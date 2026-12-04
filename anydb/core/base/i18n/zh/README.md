@@ -64,7 +64,7 @@ fn main() -> Result<(), Error> {
 ### 数值与类型
 
 - `PgNumeric`：有限十进制加 `NaN`、`Infinity`、`-Infinity`，排序遵循 PostgreSQL；支持解析、格式化与半远离零舍入。
-- `SqlType`：PostgreSQL 19 内建类型与扩展类型（`i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128`、`vector`），`oid` / `from_oid` 双向映射。
+- `SqlType`：PostgreSQL 19 内建类型、无符号与高位宽扩展类型（`i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128`、`vector`），以及 MariaDB 与 Oracle 的 `year`、`set64`、`binary_float`、`binary_double`、`raw`、`blob`、`clob`；`oid` / `from_oid` 双向映射，扩展类型同时提供数组 OID 的正反映射。
 - `OidMap`：PostgreSQL 原生 OID 与固定扩展区间 `EXT_BASE`。
 
 ### 数据模型
