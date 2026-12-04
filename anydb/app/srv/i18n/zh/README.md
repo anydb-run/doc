@@ -10,6 +10,49 @@
 
 `pg` 特性同时启用 Wire 服务与管理端；只启用 `mariadb`、`oracle` 或 `valkey` 时，`serve` 只绑定对应引擎的默认端口，管理端不可用。各单特性均可独立编译，互不拉取无关协议栈。
 
+## 自定义插件
+
+`ServerApp` 默认装载当前特性启用的全部内置扩展，并可在其上叠加自定义扩展。无状态插件由 `with_auto_plugin` 在启动时自动安装，`with_plugin` 则只注册扩展、等待 `CREATE EXTENSION`：
+
+```rust
+use std::process::ExitCode;
+
+use anydb_srv::{PgPlugin, PluginFuncDef, PluginManifest, ServerApp};
+
+#[derive(Clone)]
+struct HelloPlugin;
+
+impl PgPlugin for HelloPlugin {
+  fn manifest(&self) -> PluginManifest {
+    PluginManifest::simple("hello_ext", "1.0", "自定义扩展示例")
+  }
+
+  fn func_li(&self) -> Vec<PluginFuncDef> {
+    Vec::new()
+  }
+}
+
+fn main() -> ExitCode {
+  ServerApp::new().with_auto_plugin(HelloPlugin).run_cli()
+}
+```
+
+持有 `Rc`、`Cell` 等核内状态的插件用 `with_plugin_factory` 或 `with_auto_plugin_factory`，工厂闭包跨核传递，插件实例本身不要求 `Send`，由每个工作核重建：
+
+```rust
+let app = ServerApp::new().with_auto_plugin_factory(|| MyCorePlugin::new());
+```
+
+完整示例见 `examples/custom_plugin.rs`。
+
+不需要的内置扩展可在 `Cargo.toml` 中裁剪，同时保留所需引擎特性：
+
+```toml
+anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
+```
+
+启用 `pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore` 中的哪些，就只编入哪些；未启用的扩展及其依赖不会进入二进制。
+
 ## 构建与运行
 
 ```bash
