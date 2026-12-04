@@ -13,7 +13,11 @@ PostgreSQL 19 原生 C-ABI 动态扩展加载宿主。
 - `isn`：`int8` 存储类型、`DefineCustomBoolVariable` 注册的 `isn.weak` GUC、`errsave` 错误码与 `set_config_option`。
 - `uuid-ossp`：`uuid_in`/`uuid_out`、MD5/SHA-1 增量摘要，校验 v3/v5 结果与上游回归值一致。
 - `earthdistance`：`point` 参数编解码与浮点距离计算。
+- `btree_gin`：真实的 GIN 操作符类安装脚本、`gin_btree_consistent` 调用，以及宿主补齐的整数、浮点、文本、日期时间、`numeric`、`varbit`、`inet` 等核心比较函数。
+- `pg_stat_statements`：完整升级脚本链、GUC 定义路径、`pg_stat_statements_reset` 与集合返回入口在缺少 `shared_preload_libraries` 时的上游错误路径。
 
-构建脚本在发现 PostgreSQL 19 服务端头文件时，会编译镜像于 `ref/protocol/postgres/contrib` 的上游源码。头文件目录可用 `PG_ABI_PG19_INCLUDE` 指定，源码目录可用 `PG_ABI_PG19_CONTRIB` 指定；未找到头文件时测试自动跳过，不影响普通构建。
+集成测试用小型 SQL 宿主真实执行扩展安装脚本，覆盖 `CREATE TYPE`/`CREATE FUNCTION`/`CREATE OPERATOR`/`CREATE CAST`/`CREATE AGGREGATE` 等语句，并通过本地 C 夹具验证 `FuncCallContext` 集合返回、SPI 子查询、GUC 状态与 `palloc`/`MemoryContext` 分配、重置、删除生命周期。
+
+构建脚本在发现 PostgreSQL 19 服务端头文件时，会编译镜像于 `ref/protocol/postgres/contrib` 的上游源码。头文件目录可用 `PG_ABI_PG19_INCLUDE` 指定，源码目录可用 `PG_ABI_PG19_CONTRIB` 指定。上游构建启用后，任一预期模块缺失或编译失败都会直接终止构建；只有完全未找到 PostgreSQL 19 头文件时测试才跳过。
 
 为覆盖上述扩展，宿主补齐了 `hash_bytes`、`pg_strfold`/`str_tolower`/`varstr_cmp`、`pg_mblen_*`、`pg_crc32_table`、`pg_number_of_ones`、`pg_popcount_optimized`、`pq_*` 二进制收发、`pg_cryptohash_*`、`uuid_in`/`uuid_out`、`reloptions` 与溢出安全分配等 ABI 符号。Linux 使用 `--export-dynamic` 导出宿主符号，macOS 使用 `-Wl,-undefined,dynamic_lookup`。
