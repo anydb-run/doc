@@ -37,6 +37,12 @@ instance.shutdown().await?;
 - `EmbedReplBackend`：实现 `pg/repl` 的 `ReplBackend`；槽位与快照水位通过乐观 Percolator 事务做原子 compare-and-put，变更流来自同一 keyspace 的 CDC。
 - `UsageFlushMsg`：`Copy` 计费切片，经 `hio::chan` 从工作核送往 Infra 核。
 
+## 特性门控
+
+`pg` 特性启用完整的 SQL 执行链、Tier-2、全文检索与分区能力，并拉取 `sql/*`、`anydb_fts`、`anydb_partition` 等依赖；`mariadb`、`oracle`、`valkey` 目前只注册各自的 `EngineModuleSpi` 描述符，不引入 SQL 栈。
+
+仅需非 PostgreSQL 引擎时可使用 `--no-default-features --features valkey`（或 `mariadb`、`oracle`）：嵌入层只暴露配置、模块描述、运行时指标与计费切片，`AnyDbInstance`、`EmbedSqlSession` 等 SQL 类型不参与编译。
+
 ## 配置
 
 `AnyDbConfig` 覆盖 keyspace、选核、work_mem、TiKV 9 调优、gRPC 压缩、AutoID 缓存、TLS、计费刷写与冷层占位。`pd_endpoint_li` 为空时使用进程内确定性 mock 集群；非空时连接 PD、解析或创建 keyspace、发现 store 并建立真实 TiKV 客户端。

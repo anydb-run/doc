@@ -6,6 +6,10 @@
 
 真实集群启动走 `server::run_topology`：由 `anydb::run_topology` 建立 `N + 1` 绑定拓扑（Infra 核 + 工作核），每个工作核绑定自己的监听器，首个工作核同时承载管理端。`--mock` 配置仍走单线程 `serve`，供确定性测试直接驱动。
 
+同时启用多个引擎特性时，同一工作核在绑定 PostgreSQL 监听器之外，还会按 `EngineModuleSpi` 描述符为其余引擎绑定默认端口（MariaDB `3306`、Oracle `1521`、Valkey `6379`），全部协议共享同一个 `hio` 事件循环。非 PostgreSQL 引擎的协议处理由各自的服务 crate 后续接入，当前装配负责监听、工作核数量与优雅关停。
+
+`pg` 特性同时启用 Wire 服务与管理端；只启用 `mariadb`、`oracle` 或 `valkey` 时，`serve` 只绑定对应引擎的默认端口，管理端不可用。各单特性均可独立编译，互不拉取无关协议栈。
+
 ## 构建与运行
 
 ```bash
