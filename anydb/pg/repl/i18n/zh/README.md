@@ -1,0 +1,77 @@
+# anydb_pg_repl
+
+标准 PostgreSQL 19 与 TiKV 之间的双向逻辑复制。
+
+出站方向把 TiKV CDC 转换成 `pgoutput` v1–v4，未改动的 PostgreSQL 19 从库可以直接对 `anydb` 执行 `CREATE SUBSCRIPTION`。
+
+入站方向消费标准主库，保留未变化的 TOAST 列，并给每笔写入打标，避免出站 CDC 把写入弹回主库。
+
+## 出站
+
+`LsnTsoCodec` 把一个 TiKV 提交时间戳映射成三个 PostgreSQL 位置：
+
+```text
+Begin.final_lsn   = commit_ts << 1
+Commit.commit_lsn = commit_ts << 1
+Commit.end_lsn    = (commit_ts << 1) | 1
+```
+
+该映射在 TSO 低 59 位上构成全序。启动时用 `assert_commit_ts` 拒绝超出窗口的时间戳。
+
+`PrimaryKeepalive.wal_end` 不超过 `(min_unflushed_commit_ts - 1) << 1`，心跳不会确认尚未送达从库的事务。
+
+`ReplHandlerSpi` 处理 `IDENTIFY_SYSTEM`、`TIMELINE_HISTORY`、`CREATE_REPLICATION_SLOT`、`DROP_REPLICATION_SLOT`、`READ_REPLICATION_SLOT` 与 `START_REPLICATION ... LOGICAL`。`systemid` 取 `hash64(pd_cluster_id, keyspace_id)`，不暴露 PD 标识。
+
+`START_REPLICATION` 的 `streaming`、`two_phase` 与 `messages` 选项原样进入 `StreamSetup` 与发布流。`streaming` 要求 `proto_version` 至少为 2，`two_phase` 至少为 3 且槽位创建时启用了 `two_phase`，否则返回协议错误。
+
+槽位状态写入 `SYS_REPL_SLOT`，租约 epoch 单调递增。获取、确认与释放都是对已读行的 compare-and-put 写入，两个 worker 不可能同时赢得同一 epoch；旧 worker 会得到 `LeaseFenced`，不会覆盖已确认位置。每次 `StandbyStatusUpdate` 都以 `confirmed_commit_ts - 1` 调用 PD `UpdateServiceSafePointV2`，服务名为带 keyspace 前缀的 `anydb_ks{id}_slot_{id}`。
+
+`SYS_REPL_SNAPSHOT` 在集群级保存 `SNAPSHOT 'export' | 'use' | 'nothing'` 的记录，落到任意核的 `tablesync` worker 都能读到同一个 `snapshot_ts`。导出快照时还会注册 PD 服务安全点，避免初始 `COPY` 完成前被 GC 回收。
+
+## 帧
+
+`ResolvedHeap` 把数据流与 `SYS_META_OBJ` / `SYS_DDL_JOB` 事件按 `(commit_ts, start_ts)` 合并成一条顺序。
+
+- 模式 A 的 `TRUNCATE` 在自身提交时间戳发出 `Truncate ('T')`，带上语句的 `CASCADE` 与 `RESTART IDENTITY` 选项位，登记退役的旧作用域，并屏蔽 `old_scope_id` 的延迟删除键。
+- 扩展类型（`i8..u128`、`vector`）在引用它的第一条 `Relation ('R')` 之前发送 `Type ('Y')`。
+- `Relation` 只设置 `0x01` 主键标志；`NOT NULL` 与默认值由从库目录提供。
+- 冷缺失的 `OldValue` 在 `commit_ts - 1` 回查；仍缺失则报错，绝不把更新当作插入。
+- v4 中止记录携带 24 字节的 `abort_lsn` / `abort_time`。
+- 事务逐行产出，每行之间会清空发送队列，单条流最多缓冲 64 MiB（`ReplConfig::max_buffer_len`）。
+
+## 入站
+
+```rust
+use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+
+async fn subscribe() -> anydb_pg_repl::Result<()> {
+  let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+  cfg.ssl_mode = SslMode::VerifyFull;
+  cfg.publication_li = vec!["pub".into()];
+  let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+  let identity = subscriber.identify_system().await?;
+  assert_eq!(identity.timeline, 1);
+  Ok(())
+}
+```
+
+`SslMode` 接受 `disable`、`allow`、`prefer`、`require`、`verify-ca` 与 `verify-full`。
+
+`PgReplSubscriber` 依次执行 `IDENTIFY_SYSTEM`、`CREATE_REPLICATION_SLOT`、初始 `COPY` 与 `START_REPLICATION ... (origin 'none', proto_version '4')`。`applied_lsn` 给出最后落盘的提交位点，调用方可持久化并在重连后传给 `resume_from`。
+
+`InboundState` 把收到的消息应用到 `InboundSink`。`Origin` 记录最新上游来源位点并消费，`Message` 被消费但不改变状态，`BeginPrepare` 开启两阶段事务，`Prepare` 再交给 `InboundSink::prepare`。遇到 `'u'` 列时先读取 TiKV 当前行再写回原值，绝不写成 `NULL`。
+
+落盘钩子同时收到 `session_replication_role = replica`，引擎给每笔事务打上 `REPL_INBOUND_SOURCE = 1`，配合出站 `filter_loop` 形成双向零回环。
+
+## 后端边界
+
+`ReplBackend` 是唯一的存储契约。部署层用 keyspace 客户端、目录缓存与 PD 客户端实现它；`pg/repl` 位于 `pg/server` 之下，只依赖 `pg/spi`。
+
+`PgReplService` 实现 `ReplHandlerSpi`，连接仍由服务端持有，由它按 PostgreSQL 19 `tablesync` 的要求混合路由 SQL 与复制指令。
+
+## 限制
+
+- 拒绝物理复制指令（`BASE_BACKUP`、`UPLOAD_MANIFEST`）。
+- `REPLICA IDENTITY NOTHING` 的表上的 `DELETE` 会被拒绝：`pgoutput` 无法给出键元组。
+- `prefer` 先走 TLS，仅在服务端拒绝升级时回退明文；`allow` 先走明文，服务端拒绝明文时改用 TLS 重试。认证失败不会重试。
+- 引擎与后端解耦；TiKV 适配器与 PostgreSQL 19 容器端到端测试属于部署与集成层。

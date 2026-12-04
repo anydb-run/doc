@@ -1,0 +1,9 @@
+# AnyDB 性能评测套件
+
+AnyDB 独立性能评测工作区，覆盖 OLTP、HTAP、Vector、亿级 Valkey 容器、多租户隔离、百万空闲连接、CDC 与账单计量微基准。
+
+## 运行冒烟测试
+
+```bash
+cargo bench -p anydb_bench -- --smoke
+```

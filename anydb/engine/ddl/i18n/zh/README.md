@@ -1,0 +1,66 @@
+# anydb_ddl
+
+anydb 的在线 DDL 执行器。
+
+`DdlJob` 按 `hash64(tenant_id)` 分散到 `SYS_DDL_JOB` 的多个分片，不同租户的 `CREATE`、`ALTER`、`DROP` 各走各的键，没有全局锁，也没有热点行。
+
+`TRUNCATE` 与 `DROP TABLE` 只在一个目录事务里交换物理表号或作用域、摘除表描述，并把旧的行区间与全部索引区间写入 GC 队列。区间销毁由每 Keyspace 的 `GcCoordinator` 驱动：仅当 PD API v2 的 GC 安全点与服务安全点都越过 `drop_ts` 后，才调用 `unsafe_destroy_range`，因此前台耗时与表大小无关。
+
+`CREATE INDEX` 按 `Absent -> DeleteOnly -> WriteOnly -> WriteReorg -> Public` 四阶段推进：`WriteOnly` 起新写入维护索引，`WriteReorg` 期间按有界事务回填存量行，只有 `Public` 对优化器可见，每个阶段的进度都写入 `SYS_DDL_JOB`。
+
+`ADD COLUMN DEFAULT <常量>` 只更新 `ColumnMeta::default_val` 并递增 `table_version`；读取端按默认值补列，无需扫描。`random()`、序列等易变默认值改为有界批次回填。
+
+`ALTER TABLE` 只重写目录描述与 OID 映射，禁止改变物理表号或作用域；改变物理身份必须使用 `TRUNCATE`。
+
+共享 Region 的 Mode A 表使用 `StaleRead(target_ts)` 加事务差异回写，不冻结 Region；仅独占物理表在管理员授权且 `target_ts >= gc_safe_point` 时调用 Region 级 flashback。
+
+所有目录写入与其 `commit_ts` 同事务提交，CDC 观察到的结构变更与 DML 严格按提交顺序排列。
+
+## 使用
+
+```rust
+use anydb_catalog::TableMeta;
+use anydb_ddl::{DdlExecutor, DdlQueue, Error};
+use anydb_kv::MockCluster;
+
+async fn demo(
+  cluster: MockCluster,
+  queue: DdlQueue<MockCluster>,
+  meta: &TableMeta,
+) -> Result<(), Error> {
+  let mut executor = DdlExecutor::new(cluster, 1, 1)?;
+  let shard = queue.shard_of(meta.tenant_id.get());
+  // 同一租户的 DDL 串行，其他分片不受影响。
+  if let Some(_lease) = queue.try_lease(shard) {
+    executor.truncate_table(meta).await?;
+  }
+  Ok(())
+}
+```
+
+## 接口
+
+### 分片队列
+
+- `DdlQueue::new`、`shard_of`：按租户散列到固定分片。
+- `DdlQueue::submit`、`next`、`pending`、`complete`：写入、读取与删除分片内的任务。
+- `DdlQueue::try_lease`：租用单个分片；不同分片可以同时被租用。
+
+### 表重建与回收
+
+- `DdlExecutor::truncate_table`：Mode B 分配新物理表号，Mode A 推进作用域，返回旧区间对应的 GC 任务。
+- `DdlExecutor::drop_table`：摘除表描述与 OID 映射，并登记全部区间。
+- `DdlExecutor::alter_table`：递增表版本并原子重写描述与 OID 映射；物理身份变化会被拒绝。
+- `DdlExecutor::create_index`：在线建索引，返回最终描述、回填行数、`job_id` 与分片；失败时把任务标记为 `Failed`，已提交的阶段可据此续跑。
+- `DdlOutcome.reset_byte_li` / `ResetTableByte`：`DROP`、`TRUNCATE` 在提交时清零对应表的逻辑字节计数，计费侧无需等待漂移对账。
+- `GcQueue::enqueue`、`drain`、`advance_and_drain`：仅在安全点越过 `drop_ts` 后删除区间。
+- `GcQueue::acquire_lease`：通过目录行的比较并写获取或续租；并发竞争时只有一个核心成功，过期租约用更高 `lease_epoch` 围栏。
+- `prefix_next`、`table_range`：无溢出的区间上界，`i64::MAX` 时结束于 `b'u'`。
+
+### 列与恢复
+
+- `DdlExecutor::add_column`：常量默认值直接写目录；易变默认值返回 `BackfillJob`。
+- `DdlExecutor::run_backfill`：沿本地 Region 缓存切分扫描任务，按批次重写存量行；请求带 `not_fill_cache` 与 `internal_ddl` 来源，写冲突时缩小批次重试，循环间协作让出调度，整体受 `TimeoutBudget` 约束。
+- `DdlExecutor::flashback_shared`：`StaleRead` 扫描加差异回写，行与全部二级索引在同一事务恢复，不冻结 Region。
+- `DdlExecutor::flashback_isolated`：校验管理员授权与安全点后调用 `RegionFlashbackHook`。
+- `load_table`：按目录对象键读取最新表描述。

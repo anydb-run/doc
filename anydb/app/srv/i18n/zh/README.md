@@ -1,0 +1,87 @@
+# anydbd
+
+`anydbd` 是 anydb 的服务守护进程：在 `N` 个工作核上绑定 PostgreSQL 监听器，由独立的 Infra 核承载 catalog CDC、GC 与计费，并同时提供 Prometheus 管理端。
+
+它面向需要在单机或容器内跑多租户 PostgreSQL 兼容服务的场景。每个工作核绑定自己的 `SO_REUSEPORT` 监听器，没有中心调度；每个会话只属于一个核。
+
+真实集群启动走 `server::run_topology`：由 `anydb::run_topology` 建立 `N + 1` 绑定拓扑（Infra 核 + 工作核），每个工作核绑定自己的监听器，首个工作核同时承载管理端。`--mock` 配置仍走单线程 `serve`，供确定性测试直接驱动。
+
+## 构建与运行
+
+```bash
+cargo build -p anydbd
+target/debug/anydbd --mock --worker-core-cnt 2
+```
+
+`--mock` 使用进程内确定性集群，适合开发与集成测试。不带该参数时读取 `--pd-endpoint-li`，经 PD 解析 keyspace、发现 store 并建立真实的 TiKV 客户端。
+
+停止进程使用 `SIGTERM` 或 `SIGINT`：服务停止接收新连接，空闲连接收到 `FATAL 57P01` 后关闭；仍然活跃的会话最多等待 `--shutdown-grace-ms`，超时后通过中止令牌回滚并回收。
+
+`/metrics` 的 `anydb_conn{state="active"|"idle"}` 取自各 `ServerStat`，反映当前会话与停放连接数，而不是语句执行计数。
+
+## 命令行
+
+- `--config <PATH>`：读取 `.nt` 配置文件。
+- `--keyspace <NAME>`：API v2 keyspace 名，默认 `anydb`。
+- `--keyspace-id <24-BIT>`：显式的 keyspace 标识。
+- `--auto-create-keyspace <true|false>`：keyspace 缺失时经 PD API v2 创建，默认开启；显式 `false` 覆盖默认值。
+- `--worker-core-cnt <N>`：SQL 工作核数量；另有 1 个 Infra 核。
+- `--pin-cpu-li <0,2,4>`：显式 CPU 绑定列表。
+- `--default-tenant-timeout <MS>`：`CREATE TENANT` 创建期模板，默认 `0` 表示不限。
+- `--tls-mode <disabled|allow|require>`：传输安全模式；显式 `disabled` 不会被证书对改写为 `allow`。
+- `--tls-cert <PATH>` / `--tls-key <PATH>`：服务端证书与私钥。
+- `--plain-listen <ADDR>` / `--tls-listen <ADDR>`：明文与独立 TLS 监听地址；两者同时生效。
+- `--admin-listen <ADDR>`：管理端地址，默认 `127.0.0.1:9187`。
+- `--pg-port <PORT>`：本地 socket 文件名中的端口。
+- `--uds-dir <DIR>`：本地 socket 目录；设置后额外监听 `.s.PGSQL.<port>`。
+- `--shutdown-grace-ms <MS>`：关停宽限期，默认 `30000`。
+- `--grpc-compression <none|gzip>` 及 `--grpc-gzip-level`、`--grpc-compress-min-byte`、`--grpc-max-decode-byte`：TiKV gRPC 压缩。
+- `--autoid-max-entries`、`--autoid-min-step`、`--autoid-max-step`、`--autoid-max-step-i32`、`--autoid-ttl-ms`：AutoID 缓存。
+- `--pd-endpoint-li <A,B>`：逗号分隔的 PD 地址。
+- `--mock`：使用进程内确定性集群。
+
+优先级固定为：命令行 > `.nt` 文件 > 内置默认。
+
+## 配置文件
+
+```nt
+keyspace: anydb
+worker_core_cnt: 2
+pin_cpu_li: 0, 2
+plain_listen: 0.0.0.0:5432
+admin_listen: 127.0.0.1:9187
+default_tenant_timeout: 0
+tls_mode: disabled
+tikv:
+  pd_endpoint_li:
+  grpc_compression: none
+  grpc_gzip_level: 2
+  grpc_compress_min_byte: 1024
+  grpc_max_decode_byte: 67108864
+autoid:
+  max_entries: 65536
+  min_step: 8
+  max_step: 32768
+  max_step_i32: 4096
+  ttl_ms: 60000
+usage:
+  flush_interval_ms: 1000
+  hourly_retention_day: 90
+  daily_retention_month: 24
+```
+
+`autoid.max_entries` 与 `autoid.max_entry` 都可用，二者等价。
+
+`default_tenant_timeout` 只影响 `CREATE TENANT` 未显式给出限额时的创建期模板，不是运行期硬上限。
+
+## 管理端
+
+- `GET /healthz`：就绪检查，返回 `ok`。
+- `GET /livez`：存活检查，返回 `ok`。
+- `GET /metrics`：Prometheus 文本，包含连接数、TSO 延迟、TiKV `slow_score`、CDC 延迟、计费刷写、paging/bucket 回退、锁解析、Region 重试与复制延迟。连接数与请求计数来自工作核的实时计数器，查询后会立即变化。
+
+每个管理端连接在独立任务中处理，读请求头有超时，并发数有上限，慢客户端不会阻塞 `/metrics`、`/healthz` 或 `/livez`。
+
+## 网络与内核
+
+监听器启用 `SO_REUSEPORT` 与 `TCP_DEFER_ACCEPT`，并为连接设置 keep-alive 与尽力而为的 `TCP_USER_TIMEOUT`。仅依赖 `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf` 的 sysctl 自动调优，不钳制 `SO_RCVBUF`，避免关闭接收窗口自动调优。
