@@ -7,6 +7,7 @@ anydb_net 为单核共享网络传输与百万连接脱水池，基于 hio 提�
 - 零拷贝池化缓冲 RecvBuf，复用各核 BufPool 并支持大帧堆回退
 - 协议无关监听器 NetListener 与连接封装 NetConn，支持 TCP/UDS、ALPN 协商、SNI 提取与 kTLS 卸载
 - 三层空闲连接池 IdleConnPool，通过 IdleSessionSpi 将活跃连接脱水至 IdleTcpSet 与冷页区 PageArena，并以 1 Hz 周期清理超时或取消的连接
+- 停放连接的短请求经 `IdleTcpSet::try_recv`、`try_send` 与 `rearm` 就地处理，不解除停放；处理完重新武装一次性监听，协议未消费的字节作为前缀交给恢复路径
 - 跨核取消路由 CancelRouter 与无锁关停闩 Shutdown
 
 ## 接口与用法
