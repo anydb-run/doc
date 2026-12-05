@@ -67,7 +67,7 @@ message Account [id = 200] {
 - `FdlFile::render_rust`：渲染 Rust 模型。
 - `Error`：`line`、`col`、`snippet` 与结构化 `ErrorKind`。
 
-每个 message、enum 与 union 都会生成 `FORY_SCHEMA_META` 常量，类型为 `ForySchemaMeta`，包含 Type ID、字段 Tag ID、类型描述与 wire type，供系统目录和强类型表注册。
+每个 message、enum 与 union 都会生成 `FORY_SCHEMA_META` 常量，类型为 `ForySchemaMeta`，包含 Type ID、字段 Tag ID、类型描述与 wire type，供系统目录和强类型表注册。生成的 `ForyTypeDef::type_def` 直接返回 `TypeDef::new` 的结果，不使用 `expect`。
 
 ## 命令行
 
@@ -92,7 +92,7 @@ bun tool/fdlGen.js schema/ out/ --check
 - 行注释 `//` 与块注释 `/* ... */`。
 - `package`（含 `alias`）、`import`、文件级 `option`。
 - `message`、`enum`、`union`，以及 message 内的嵌套声明与限定名引用。
-- 字段修饰符 `optional`、`repeated`、`ref`；集合元素同样支持 `optional` 与 `ref`。
+- 字段修饰符 `optional`、`repeated`、`ref`；集合元素支持 `optional`，但 `ref` 只用于直接字段，出现在集合元素或集合字段上会显式报错。
 - 标量：`bool`、`int8`/`uint8` 到 `int64`/`uint64`、`i8` 到 `u128`、`float32`、`float64`、`string`、`bytes`、`uuid`、`timestamp`、`numeric`/`decimal`、`json`、`jsonb`。
 - `list<T>`、`map<K, V>`，可嵌套。
 - Tag 写法 `= N` 或 `id = N`，也接受字段选项 `[id = N]`；声明级 `[id = N]`。
@@ -125,7 +125,7 @@ bun tool/fdlGen.js schema/ out/ --check
 | `list<T>` | `Vec<T>` |
 | `map<K, V>` | `BTreeMap<K, V>` |
 | `optional` | `Option<T>` |
-| `ref` | `Box<T>`，仅用于直接字段；集合元素忽略该修饰 |
+| `ref` | `Box<T>`，仅用于直接字段；集合元素或集合字段使用 `ref` 会被拒绝 |
 
 生成文件首行固定为 `// DON'T EDIT , GEN BY anydb_fdl`。
 

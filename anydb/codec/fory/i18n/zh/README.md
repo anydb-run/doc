@@ -91,7 +91,7 @@ fn main() {
 
 ## 自描述编码
 
-`ForyEncode`、`ForyDecode`、`ForyTypeDef` 供代码生成的模型直接实现，无需过程宏。
+`ForyEncode`、`ForyDecode`、`ForyTypeDef` 供代码生成的模型直接实现，无需过程宏。`ForyTypeDef::type_def` 返回 `Result<TypeDef>`，生成代码不再用 `expect` 吞掉模式错误。
 
 - `EncodeContext::write_root` 写出头字节、引用标记与内联 `TypeDef`，随后写结构体数据。
 - `DecodeContext::read_root` 读取同一帧；嵌套结构用 `read_struct_field`，可选结构用 `read_opt_struct_field`。
@@ -107,7 +107,7 @@ fn main() {
 
 `TypeDef` 由 `FieldDef` 组成，字段用 `ColId` 作为 Tag ID，构造时按 Fory 的跨语言顺序排序：非空原生标量、可空原生标量、其余字段按 Tag ID。
 
-`MetaContext` 以 `(table_id, schema_ver)` 保存模式版本，并通过类型 ID 保存嵌套结构；`codec` 返回绑定该版本的 `TableCodec`。`encode_shared` / `decode_shared` 写出的行只包含数据体，字段顺序与空值标记由共享模式确定。
+`TypeCatalog` 以 `(table_id, schema_ver)` 保存模式版本，并通过类型 ID 保存嵌套结构；`codec` 返回绑定该版本的 `TableCodec`。`encode_shared` / `decode_shared` 写出的行只包含数据体，字段顺序与空值标记由共享模式确定。
 
 解码支持四种演进：
 
@@ -128,5 +128,5 @@ fn main() {
 
 - `SplitHelper::split`：值不超过 `SPLIT_RECORD_SIZE`（80KB）时写入 `tuple_int(0)`；超过时按块写入 `tuple_int(1)`、`tuple_int(2)`……，键保持字典序。
 - `SplitHelper::join` / `SplitJoiner`：按后缀重组，拒绝重复、缺块和混用布局；版本记录位于 `tuple_int(-1)`。
-- `Frame::pack_adaptive`：小于 `COMPRESS_MIN` 的值原样返回；更大值仅在 LZ4 加帧后确实变小时压缩。
-- `Frame::unpack`：校验魔数、版本、原始长度与 CRC32，未加帧的输入直接借用。
+- `Frame::pack_adaptive`：小于 `COMPRESS_MIN` 的值原样返回；更大值仅在 LZ4 压缩体小于原值时加帧。
+- `Frame::unpack`：校验魔数、版本、原始长度与 CRC32，未加帧的输入直接借用；解压后的大小默认上限为 `FRAME_RAW_MAX`（64 MiB），确需更大负载时用 `Frame::unpack_with_max` 显式放宽。
