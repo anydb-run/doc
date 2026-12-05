@@ -60,6 +60,9 @@ instance.shutdown().await?;
 
 - 一条 `SimpleQuery` 可以包含多条语句：`execute_simple` 按解析器给出的语句边界逐条执行，返回每条语句的输出，并在第一条失败处停止。显式事务中的失败会回滚当前事务并进入 `Failed` 状态。`SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` 在当前事务内维护保存点深度，事务外使用返回 `25P01`；`BEGIN ISOLATION LEVEL ...` 按请求的隔离级别开启事务，串行化事务的写偏斜在提交时由谓词校验拒绝并返回 `40001`。
 - 挂起的 Portal 在首次 `Execute` 时物化全部行并缓存；后续 `Execute` 只按偏移切片，不会重放 DML。超时在绑定之前检查。
+- 数据修改型 CTE 先执行 `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`，把返回行物化为 `VALUES` 关系后再执行主语句；不支持没有 `RETURNING` 的修改型 CTE。隐式事务下整个语句在同一事务内提交。
+- SQL 游标由 `DECLARE ... CURSOR FOR` 在事务内物化，`FETCH`/`MOVE` 支持 `NEXT`、`PRIOR`、`FIRST`、`LAST`、`ALL`、`FORWARD` 与 `BACKWARD`，`CLOSE` 关闭单个或全部游标；提交或回滚时关闭非持有游标，`WITH HOLD` 返回 `0A000`。
+- `now()`、`current_timestamp` 等语句时间在同一语句的所有行与表达式之间保持一致。
 - 非 `RETURNING` 的 DML 仍按实际影响行数生成 `INSERT 0 N`、`UPDATE N`、`DELETE N`。
 - `ON CONFLICT DO UPDATE` 从冲突行出发只覆盖 `SET` 列，`EXCLUDED` 与目标表列可同时参与表达式；开启 `anydb.on_conflict_defer_autoid` 时，先探测主键与唯一索引冲突，再分配 AutoID，写入失败会回退最后一次分配。同一命令内第二次命中同一冲突目标返回 `21000`，`DO UPDATE`、`DO SELECT` 与 `MERGE` 各自携带 PostgreSQL 原文提示。
 
