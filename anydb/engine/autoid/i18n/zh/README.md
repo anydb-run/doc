@@ -36,7 +36,7 @@ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
 ### 窗口与步长
 
 - `AutoIdKey`：`(tenant_id, db_id, seq_id)`；`seq_id` 可取表 ID 与列号的组合，或序列 OID。
-- `AutoIdKind::Int8` / `Int4`：上限分别为 `i64::MAX` 与 `i32::MAX`。
+- `AutoIdKind`：`Int2` / `Int4` / `Int8` 对应 SQL 序列；`Oid`、`PhysTable`、`Tenant`、`Database`、`Schema`、`Table`、`Scope`、`View`、`Sequence`、`RowId`、`GinDoc`、`GcTask`、`DdlJob` 对应集群全局标识域。
 - `AutoIdCfg`：`max_entry = 65536`、`ttl_ms = 60000`、`min_step = 8`、`max_step = 32768`、`max_step_i32 = 4096`。
 - 冷启动 `step = 8`；窗口在 TTL 内耗尽则 `step = (step * 2).min(max_step)`。
 - TTL 过期但窗口未耗尽时丢弃剩余 ID：未消费或空闲超过两个 TTL 重置为 8；已消费过半保持原步长，避免阈值附近振荡；否则按 `used.next_power_of_two()` 收缩一级。
@@ -60,4 +60,5 @@ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
 - 键为 `b't' || encode_i64(SYS_AUTOID=133) || b"_r" || tenant_id_be || db_id_be || seq_id_be`。
 - `TiKvAutoIdStore`：在 `SYS_AUTOID` 上按同一 `start_ts` 先读后写，缺失行使用 `Assertion::NotExist`，存在行使用 `Assertion::Exist`；冲突后按 1–16 毫秒的有界抖动退避重试，最多 16 轮，耗尽返回 `40001`。
 - `AutoIdStore::fetch_add_budget`：把调用方的语句 `TimeoutBudget` 传入读、预写与提交，在每轮开始前检查截止时间，超时返回 `57014`。
-- `MemAutoIdStore`：单线程内存实现，供测试与单机运行；`pause_next_fetch()` 可暴露单飞去重窗口。
+- `MemAutoIdStore`：单线程内存实现，供测试与单机运行；`pause_next_fetch()` 是仅内存实现暴露的确定性测试钩子。
+- `SysIdAllocator`：在同一个自适应窗口缓存之上提供表、模式、视图、序列、OID、行号、GIN 文档号、GC 任务号与 DDL 作业号分配；所有无状态节点共享同一水位行。
