@@ -9,8 +9,10 @@
 - 直接复用 `hio_req` 的 HPACK，读写缓冲来自 `hio_buf`。
 - 发出 `SETTINGS_HEADER_TABLE_SIZE = 0`、`SETTINGS_ENABLE_PUSH = 0` 与 4 MiB 初始窗口。
 - 保留响应尾部 `HEADERS` 中的 `grpc-status` 与 `grpc-message`，也正确处理只有尾部的错误响应。
-- 处理 `DATA`、`WINDOW_UPDATE`、`PING`、`RST_STREAM` 与 `GOAWAY`；流句柄析构时会发送 `RST_STREAM(CANCEL)`。
-- `BatchCmdMux` 用 `GenSlab` 以 `request_id` 做 O(1) 分派，超时自动回收槽位，并读取 `health_feedback.slow_score` 与 `transport_layer_load`。
+- 处理 `DATA`、`WINDOW_UPDATE`、`PING`、`RST_STREAM` 与 `GOAWAY`；超过对端最大帧的请求头自动拆为 `HEADERS` + `CONTINUATION`，流级流控错误只重置单条流。
+- 连接级接收窗口独立于单流消费，读泵在帧到达时立即回补，慢消费者不会阻塞同连接上的其他流。
+- 本地请求半关闭后，未收到远端 `END_STREAM` 就丢弃接收端仍会发送 `RST_STREAM(CANCEL)`，避免泄漏服务端流工作。
+- `BatchCmdMux` 用 `GenSlab` 以 `request_id` 做 O(1) 分派；单帧最多 64 条且不超过 4 MiB，超时槽位在发送前被过滤，流死亡后 `is_usable()` 让新请求 O(1) 快速失败。
 - 双向流支持自定义请求头，例如 CDC 的 `features: stream-multiplexing`。
 - 可选 `gzip`：按帧自适应，小包与不可压缩包保持 `0x00`，大包才压缩；响应侧按 `grpc-encoding` 解包，并以 `max_decode_byte_cnt` 拦截压缩炸弹。
 - 纯 Rust 解压缩（`flate2` + `zlib-rs`），不引入 C 工具链。
@@ -83,11 +85,12 @@ let resp = mux.submit(BatchReq::default(), TimeoutBudget::empty(), Instant::now(
 
 - `connect(host, port, cfg)`：经 `hio_dns` 建连，默认 h2c。
 - `unary(path, req, budget, now)`：按预算调用 `hio::time::timeout_at`，超时或取消时发送 `RST_STREAM(CANCEL)`。
-- `unary_with(path, req, opt, budget, now)`：附带自定义请求头。
+- `unary_with(path, req, extra_header_li, budget, now)`：附带借用形式的自定义请求头；存在截止时间时同时发送 `grpc-timeout`。
 - `bidi_stream(path, extra_header_li)`：返回 `GrpcSender` 与 `GrpcReceiver`。
 
 ### `BatchCmdMux`
 
 - `open(&channel)`：建立常驻 `tikvpb.Tikv/BatchCommands` 流。
-- `submit(req, budget, now)`：按 `request_id` 等待响应；服务端漏回时预算到期并清理槽位。
+- `submit(req, budget, now)`：按 `request_id` 等待响应；服务端漏回时预算到期并清理槽位，已取消的事务写入不会继续发往 TiKV。
 - `pending_cnt()`、`health_feedback()`、`transport_layer_load()`：观测未完成请求与 Store 健康信号。
+- `is_usable()`：流是否仍可承载命令；`close()` 结束请求方向。
