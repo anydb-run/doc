@@ -64,7 +64,7 @@ async fn main() -> io::Result<()> {
 - `Listener::bind_tcp`：`bind_reused` 绑定 TCP，多个核可绑定同一地址。
 - `Listener::bind_uds`：绑定 Unix 域套接字；`uds_path(port)` 给出 PostgreSQL 默认路径。
 - `Listener::accept`：接受连接并按需完成 `SSLRequest`/TLS 协商，返回 `Incoming::Conn` 或 `Incoming::Cancel`。
-- `Listener::serve` / `serve_concurrent`：内联处理或每连接一个本地任务；停机后排空在途会话。
+- `Listener::serve`：内联处理每条会话；并发会话统一交给 `anydb_net::CoreServer` 调度。
 - `NetCfg`：配置帧通道、TLS、`TlsMode`、取消路由、启动超时与 `TCP_NODELAY`（默认开启）；`tcp_defer_accept`、`keep_alive` 与 `tcp_user_timeout` 分别映射 `TCP_DEFER_ACCEPT`、`TCP_KEEP*` 与 `TCP_USER_TIMEOUT`，默认关闭，选项后端不支持时只记录调试日志而不中断接受；`effective_tls_mode` 给出实际执行策略。
 - 监听不设置 `SO_RCVBUF`/`SO_SNDBUF`，把收发送缓冲交给内核自动调优。
 
