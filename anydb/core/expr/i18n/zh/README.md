@@ -71,7 +71,7 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 - `ExprIr`、`ExprId`、`ExprNode`：扁平表达式树，节点与参数分存两个切片，支持 `'static const` 常量与编译期折叠。
 - `EvalCtx`、`eval_row`：单行求值，使用固定栈帧迭代执行，算术与比较不分配。
 - `eval_batch`、`eval_batch_project`：列式微批求值，过滤与 `int4` 算术投影走 SIMD，更新 `SelVec`，结果与单行求值一致。
-- `cast_kind`、`can_cast`：编译期转换矩阵，区分隐式、赋值与显式。
+- `can_cast`、`type_class`：编译期转换矩阵，区分隐式、赋值与显式。
 - `FuncId`、`FUNC_BY_NAME`：`phf` 完美散列的内置函数注册表。
 - `is_tikv_pushable`、`TiKvPushdownPolicy`、`PushdownGuard`：TiKV 下推语义判定，按 `ExprIr` 公共子表达式记忆化，复杂度 `O(V + E)`。
 - `SchemaHint`、`ColumnHint`：列与参数的静态类型、`numeric` 精度与文本排序规则。
