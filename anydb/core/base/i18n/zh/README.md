@@ -73,7 +73,7 @@ fn main() -> Result<(), Error> {
 - `OwnedDatum`：拥有文本、字节串与向量，可重新借出为 `Datum`。
 - `PgInterval`：PostgreSQL `interval` 的月、日与微秒三段表示，月与日是日历量而非固定时长。
 - `RowSlice<'a>`：`SmallVec` 内联 16 个值的行。
-- `BatchChunk`：定宽列缓冲、空值位图与 `SelVec` 活跃行选择；`SelVec` 支持全选、位掩码与 `RoaringBitmap`。
+- `BatchChunk`：定宽列缓冲、空值位图与 `SelVec` 活跃行选择；`SelVec` 支持全选与位掩码。
 
 ### 超时
 
@@ -90,4 +90,4 @@ fn main() -> Result<(), Error> {
 - `PgDiag`：映射 PostgreSQL v3 `ErrorResponse` 的 `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` 字段，提供 `with_detail`、`with_hint`、`with_position`、`with_object` 及高频报错构造器。
 - `pg_err`：由 `tool/pgErrSync.js` 从 PostgreSQL 19 生成的 269 个 SQLSTATE 常量与 3603 条报错模板；`lookup_errmsg_sqlstate` 按字面量片段匹配消息并返回 SQLSTATE。
 - `Result<T>`：固定使用 `Error` 的结果别名。
-- `crc32`、`now_us`、`is_valid`：记录校验、微秒级粗粒度时钟与不构建 DOM 的 JSON 合法性检查。
+- `crc32`、`now_us`：记录校验与微秒级粗粒度时钟。
