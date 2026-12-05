@@ -63,7 +63,6 @@ message Account [id = 200] {
 - `parse`：只解析，返回 `FdlFile`。
 - `parse_checked`：解析并校验。
 - `to_rust`：解析、校验并渲染。
-- `FdlFile::validate`：校验 Tag ID、Type ID、字段与枚举名称、类型引用、值循环。
 - `FdlFile::render_rust`：渲染 Rust 模型。
 - `Error`：`line`、`col`、`snippet` 与结构化 `ErrorKind`。
 
