@@ -123,8 +123,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 ### 类型 OID 与 Datum
 
-- `ArrayOid`：标准类型数组 OID 与 `EXT_BASE` 之后的扩展整数数组 OID。
-- `array_oid`、`element_oid`、`is_array_oid`、`type_len`：标量 OID 与数组 OID 的双向映射及 `typlen`；`vector` 为变长类型。
+- `array_oid`、`element_oid`、`is_array_oid`、`type_len`：标量 OID 与数组 OID 的统一映射，直接复用 `anydb_pg_err::OidMap` 与 `SqlType`，不维护重复的数组 OID 表；`typlen` 覆盖定宽类型，`cstring` 为 `-2`，`vector` 为变长。
 - `DynamicOidMap`：按复制流中的 `Type ('Y')` 学习发布端动态 OID，按 OID 或类型名双向查询 `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128` 与 `vector`。
 - `encode_datum_text`、`encode_datum_binary`：整数用 `itoa`、浮点用 `zmij` 直接写入输出缓冲区。
 - `encode_datum_typed`：按列类型区分 `inet` 与 `cidr` 的文本前缀与二进制 `is_cidr` 标志；`timestamptz` 文本追加 `+00` 偏移。
