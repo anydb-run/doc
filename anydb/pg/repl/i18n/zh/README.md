@@ -24,7 +24,7 @@ Commit.end_lsn    = (commit_ts << 1) | 1
 
 `START_REPLICATION` 的 `streaming`、`two_phase` 与 `messages` 选项原样进入 `StreamSetup` 与发布流。`streaming` 要求 `proto_version` 至少为 2，`two_phase` 至少为 3 且槽位创建时启用了 `two_phase`，否则返回协议错误。
 
-槽位状态写入 `SYS_REPL_SLOT`，租约 epoch 单调递增。获取、确认与释放都是对已读行的 compare-and-put 写入，两个 worker 不可能同时赢得同一 epoch；旧 worker 会得到 `LeaseFenced`，不会覆盖已确认位置。每次 `StandbyStatusUpdate` 都以 `confirmed_commit_ts - 1` 调用 PD `UpdateServiceSafePointV2`，服务名为带 keyspace 前缀的 `anydb_ks{id}_slot_{id}`。
+槽位状态写入 `SYS_REPL_SLOT`，租约 epoch 单调递增。获取、确认与释放都是对已读行的 compare-and-put 写入，两个 worker 不可能同时赢得同一 epoch；旧 worker 会得到 `LeaseFenced`，不会覆盖已确认位置。每次 `StandbyStatusUpdate` 都以 `confirmed_commit_ts - 1` 调用 PD `SetGCBarrier` 安装 GC Barrier，标识为带 keyspace 前缀的 `anydb_ks{id}_slot_{id}`。
 
 `SYS_REPL_SNAPSHOT` 在集群级保存 `SNAPSHOT 'export' | 'use' | 'nothing'` 的记录，落到任意核的 `tablesync` worker 都能读到同一个 `snapshot_ts`。导出快照时还会注册 PD 服务安全点，避免初始 `COPY` 完成前被 GC 回收。
 

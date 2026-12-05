@@ -144,10 +144,11 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 
 每条事件都校验 keyspace 前缀并剥离后再发射；`filter_loop` 过滤低 8 位非零的复制写入。
 
-### GC
+### 垃圾回收
 
-`GcCoordinator` 只推进 API v2 安全点：
+`GcCoordinator` 使用 PD 9 原生 GC Barrier，不再使用已废弃的安全点接口：
 
-- `UpdateServiceSafePointV2` 的服务标识形如 `anydb_ks{id}_slot_{slot}`
-- 仅 lease holder 写入
-- `min(gc_safe_point, service_safe_point) >= drop_ts` 后才允许销毁范围
+- barrier 标识形如 `anydb_ks{id}_slot_{slot}`
+- 仅 lease holder 通过 `SetGCBarrier` 安装、`DeleteGCBarrier` 移除
+- 通过 `AdvanceTxnSafePoint` 推进事务安全点，由 PD 结合 `gc_life_time` 推导 GC 安全点
+- `GetGCState` 报告的事务安全点与 GC 安全点都不早于 `drop_ts` 后才允许销毁范围
