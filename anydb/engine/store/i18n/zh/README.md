@@ -6,11 +6,13 @@ anydb 的行存储与事务路由。
 
 Mode A 共享表的每个读写键都带 `_scope_id`，扫描区间钳制在 `[0x04 || scope, 0x04 || (scope + 1))` 内，租户之间不会串读。
 
-事务层统一驱动悲观、乐观与流水线三种形态：单键点锁使用 `WakeUpModeForceLock`，多键批锁使用 `WakeUpModeNormal`；`FOR SHARE` / `FOR KEY SHARE` 映射为排他悲观锁并支持 `NOWAIT`、`SKIP LOCKED`。
+事务层统一驱动悲观、乐观与流水线三种形态：单键点锁使用 `WakeUpModeForceLock`，多键批锁使用 `WakeUpModeNormal`；`FOR SHARE` / `FOR KEY SHARE` 映射为 TiKV 9 共享锁，`FOR UPDATE` / `FOR NO KEY UPDATE` 映射为排他锁，均支持 `NOWAIT`、`SKIP LOCKED`。
 
-`SAVEPOINT` 在本地叠加层中按深度保存写入与 `NOTIFY`，回滚子事务只释放本层新加的行锁，外层锁保持不动。
+`READ COMMITTED` 默认开启 `RcCheckTs`：冲突在 `TimeoutBudget` 内做有界重试；分页扫描在刷新时间戳时重开整个扫描，避免同一语句跨页看到不同快照。
 
-`SERIALIZABLE` 通过点读键的 `Mutation::Lock` 与表级 `SYS_SSI_EPOCH` 版本行校验，在提交时拒绝并发的写偏斜并返回 `40001`。
+`SAVEPOINT` 在本地叠加层中按深度保存写入、`NOTIFY` 与每个键的锁强度，回滚子事务只释放本层新加的行锁；本层把外层共享锁升级为排他锁时，回滚会降级回共享锁，外层锁保持不动。待释放锁用哈希集合去重，回滚成本与本层锁数成正比。
+
+`SERIALIZABLE` 通过点读键的 `Mutation::Lock` 与表级 `SYS_SSI_EPOCH` 版本行校验，在提交时拒绝并发的写偏斜并返回 `40001`。读集锁与纪元行预写都带 `DoConstraintCheck`，避免 TiKV 9 跳过版本冲突检查；直接调用 `SqlTxn::scan*` 时按区间前缀自动登记表级纪元。
 
 ## 使用
 
@@ -38,15 +40,15 @@ async fn demo(cluster: MockCluster) -> Result<(), Error> {
 - `TableStore::row_key`、`row_range`：带作用域的行键与区间。
 - `TableStore::get`、`batch_get`、`scan`：按列掩码读取，缺失列补目录默认值；`batch_get` 先查事务叠加层，其余键合并为一次快照批读，供 `BatchPointGet` 与 `IndexLookUp` 回表使用。
 - `TableStore::scan_index`：扫描二级索引；`SERIALIZABLE` 下同时登记表级谓词版本。键区间把 `Included` / `Excluded` 端点转换为半开扫描边界。
-- `TableStore::put_row`、`insert`、`update`、`delete`：写入与二级索引维护；`put_row` 不维护索引；`tier_policy` 拒绝写入时返回 `Error::ReadOnlyTier`（`25006`）。删除与更新复用已读出的原始行长度，索引字节差按实际旧条目计一次。
-- `TableStore::index_backfill_write`：为一行生成在线建索引所需的历史条目，供 DDL 回填使用；部分索引拒绝的行返回 `None`。
+- `TableStore::put_row`、`insert`、`update`、`delete`：写入与二级索引维护；`put_row` 不维护索引；`tier_policy` 拒绝写入时返回 `Error::ReadOnlyTier`（`25006`）。`insert` 为主行键与非降级 `NULL` 唯一索引键附加 `Assertion::NotExist`，重复插入由预写拒绝。删除与更新复用已读出的原始行长度，删除只解码键与谓词所需列。
+- `TableStore::prepare_backfill`：为在线建索引生成可复用的索引规格，供 DDL 回填逐行复用。
 - `encode_row`、`decode_row`：Row v2 编解码；载荷去标签，`decode_row` 按 TiKV 规范对原始载荷重算 CRC32。
 
 ### 事务
 
 - `SqlTxn::begin_mock`、`begin_tikv`：创建事务，`SqlTxnCfg` 指定隔离级别、并发模式、`txn_source` 与超时预算。
 - `SqlTxn::get`、`batch_get`、`scan`、`put`、`delete`：点读先查叠加层，再读 TiKV 快照；`batch_get` 只把未命中叠加层的键送入一次批量快照读；扫描分页读取并合并本地写入，本地删除不会让结果少于 `limit`；流水线刷写后的范围扫描返回不支持。
-- `SqlTxn::lock_key_li`、`get_for_update`：按 `LockStrength` 与 `LockWaitPolicy` 加锁；`NoWait` 返回 `55P03`，`SkipLocked` 跳过冲突键。
+- `SqlTxn::lock_key_li`、`get_for_update`：按 `LockStrength` 与 `LockWait` 加锁；`NoWait` 返回 `55P03`，`SkipLocked` 跳过冲突键。
 - `SqlTxn::savepoint`、`release_savepoint`、`rollback_to_savepoint`、`notify`：子事务写入与通知缓冲。
 - `SqlTxn::flush_chunk`：仅在无悲观锁且无保存点时启用流水线刷写；刷写后拒绝 `ROLLBACK TO SAVEPOINT`。
 - `SqlTxn::commit`、`rollback`：提交前执行 SSI 校验，回滚立即释放全部锁。
