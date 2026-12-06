@@ -15,7 +15,7 @@ use anydb_autoid::{
 
 async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
   let cache = BoundedAutoIdCache::new(MemAutoIdStore::new(), AutoIdCfg::default())?;
-  let key = AutoIdKey::new(7, 9, 42);
+  let key = AutoIdKey::column(7, 9, 0, 42)?;
   let id = cache.alloc_one(key, AutoIdKind::Int8, 0).await?;
 
   // 冲突重试未消费的最后一个 ID 时原位回收，不留空洞。
@@ -35,7 +35,7 @@ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
 
 ### 窗口与步长
 
-- `AutoIdKey`：`(tenant_id, db_id, seq_id)`；`seq_id` 可取表 ID 与列号的组合，或序列 OID。
+- `AutoIdKey`：由 `AutoIdKey::system(kind, tenant_id, db_id)` 或 `AutoIdKey::column(tenant_id, db_id, table_id, col_id)` 构造；列序列把 31 位表号与 32 位列号编码进 `seq_id`，系统标识域用最高位标记。
 - `AutoIdKind`：`Int2` / `Int4` / `Int8` 对应 SQL 序列；`Oid`、`PhysTable`、`Tenant`、`Database`、`Schema`、`Table`、`Scope`、`View`、`Sequence`、`RowId`、`GinDoc`、`GcTask`、`DdlJob` 对应集群全局标识域。
 - `AutoIdCfg`：`max_entry = 65536`、`ttl_ms = 60000`、`min_step = 8`、`max_step = 32768`、`max_step_i32 = 4096`。
 - 冷启动 `step = 8`；窗口在 TTL 内耗尽则 `step = (step * 2).min(max_step)`。
