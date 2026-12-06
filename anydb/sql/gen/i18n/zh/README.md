@@ -41,6 +41,7 @@ fn main() -> Result<(), anydb_gen::Error> {
 
 ```rust
 use anydb_gen::{ExplainOption, explain};
+use anydb_sql_dialect::PgDialect;
 
 fn run(plan: &anydb_plan::PlanRef) -> Result<String, anydb_gen::Error> {
   let option_li = [
@@ -48,6 +49,6 @@ fn run(plan: &anydb_plan::PlanRef) -> Result<String, anydb_gen::Error> {
     (String::from("format"), String::from("json")),
   ];
   let option = ExplainOption::from_option_li(&option_li)?;
-  explain(plan, &option, &(), &(), None)
+  explain::<PgDialect>(plan, &option, &(), &(), None)
 }
 ```

@@ -10,15 +10,15 @@ PL/pgSQL、MariaDB PSM 与 Oracle PL/SQL 共用的过程控制流与异常处理
 
 ## 接口
 
-- `RoutineHostSpi`：静态宿主机契约，负责执行 SQL、打开游标与关闭游标。
-- `RoutineCursorSpi`：只向前读取一行，由宿主机实现。
-- `VarScope`：词法作用域，按由内到外的顺序查找变量，支持帧嵌套、常量与同名遮蔽。
+- `RoutineHostSpi`：静态宿主机契约，负责预编译与执行计划、执行 SQL、打开与关闭游标、求值宿主表达式、保存点与事务控制、通知投递与协作检查点。
+- `RoutineCursorSpi`：提供列名、只向前读取一行并报告已读行数，由宿主机实现。
+- `VarScope` 与 `VarValue`：词法作用域按由内到外查找变量，支持帧嵌套、常量、同名遮蔽，以及标量、记录与数组三类值；`RoutinePlace` 表示变量、字段与下标组成的目标。
 - `RoutineVm`：解释器，执行语句树并维护最近一次读取是否命中、影响行数与已打开游标。
 - `RoutineBlock`：语句体加异常处理器列表。
-- `RoutineStmt`：声明、赋值、条件、三类循环、循环控制、返回、抛出异常、执行 SQL 与游标操作。
+- `RoutineStmt`：声明、赋值、条件、三类循环、循环控制、返回与返回集合、抛出与读取诊断、执行 SQL、游标操作与事务控制。
 - `RoutineFlow`：语句产生的非局部控制流。
 - `ExceptionWhen`：按 SQLSTATE 精确匹配、按两位错误类匹配，或捕获其余条件。
-- `Diagnostic`：SQLSTATE 与消息。
+- `Diagnostic`：SQLSTATE、消息与八项结构化字段，统一装箱以保持错误体积。
 - `RoutineExpr`：驱动控制流所需的常量、变量、算术、比较与三值逻辑。
 
 ## 运行模型
