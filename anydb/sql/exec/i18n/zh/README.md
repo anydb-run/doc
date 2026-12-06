@@ -51,7 +51,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## 编译与热路径
 
-`compile::compile` 把 `PlanIr` 降为 `PhysExec`：过滤、投影、限制、去重、排序、聚合（含分组集与 `HAVING`）、窗口（含 `QUALIFY`）、哈希连接、集合运算、CTE 引用、相关 `LATERAL` 与递归 CTE 由编译器直接生成；TiKV DAG、点查、索引回表、系统目录、DML 与 `ANALYZE` 等需要存储句柄的叶子通过 `LeafFn` 回调注入。`LeafFn` 由编译器和执行器共享：相关 `LATERAL` 按左行重建右子树，递归 CTE 按工作表迭代重建递归步。
+`compile::compile` 把 `PlanIr` 降为 `PhysExec`：过滤、投影、限制、去重、排序、聚合（含分组集与 `HAVING`）、窗口（含 `QUALIFY`）、哈希连接、集合运算、CTE 引用、相关 `LATERAL` 与递归 CTE 由编译器直接生成；TiKV DAG、点查、索引回表、系统目录、DML 与 `ANALYZE` 等需要存储句柄的叶子通过 `LeafBuilder` 静态契约注入。`LeafBuilder` 由编译器和执行器共享：相关 `LATERAL` 按左行重建右子树，递归 CTE 按工作表迭代重建递归步。
 
 - 复合 `ON` 谓词拆成两侧列等值键与残余谓词：键进哈希桶，残余在 `左行 || 右行` 上校验，`INNER`/`OUTER`/`SEMI`/`ANTI` 语义一致。
 - 标量、`EXISTS` 与常量左值的 `IN` 子查询在首次拉取前执行一次，结果写入各表达式共享的槽位；需要外层行的相关子查询暂未按行求值。

@@ -1,6 +1,6 @@
 # anydb_trigger
 
-anydb 的 PostgreSQL 19 触发器引擎：按名分派、行改写后重校验、转换表落盘、复制角色过滤与递归保护。
+anydb 的 SQL 触发器引擎：按名分派、行改写后重校验、转换表落盘、复制角色过滤与递归保护。
 
 触发器定义按 `tgname` 字典序排定，同一 `(时机, 粒度, 事件)` 相位共用一次分派。没有触发器的普通表只做一次位与，批量写入不会为触发器付出额外遍历。
 
@@ -64,7 +64,7 @@ if !table_mask.intersects(need) {
 
 `UPDATE OF col_li` 只匹配执行器给出的 `SET` 目标列，多个事件用 `OR` 组合时也只约束其中的 `UPDATE` 事件。`WHEN (...)` 在调用触发器函数之前求值；语句级触发器的 `WHEN` 不接触行值。
 
-建表阶段的非法组合会带 PostgreSQL 错误码拒绝：
+建表阶段的非法组合会带 SQLSTATE 错误码拒绝：
 
 | 情况 | SQLSTATE |
 | --- | --- |
@@ -115,7 +115,7 @@ capture.clear(&mut spill)?;
 runner.after_row(Event::Update, Some(&old), Some(&new), &target_col_li, Some(&mut capture))?;
 ```
 
-引擎通过 `invoke_row_with_transition` 把完整的 `TransitionTable` 交给宿主。
+引擎通过 `invoke_row` 的 `transition` 参数把完整的 `TransitionTable` 交给宿主。
 
 按 Issue 37 的策略，`INSERT ... ON CONFLICT DO UPDATE` 不携带转换表。规划阶段调用：
 
@@ -145,17 +145,20 @@ set.check_on_conflict_update()?; // SQLSTATE 0A000
 `TriggerHost` 承担所有需要执行器的动作：
 
 - `eval_when` 求值 `WHEN`，语句级调用时两个行镜像都为空；
-- `invoke_row`、`invoke_statement` 调用触发器函数；
-- `invoke_row_with_transition` 调用带转换表的行触发器，默认转发到 `invoke_row`；
+- `invoke_row` 调用行触发器，统一接收 `&TableMeta`、`RowView` 与可选的 `&TransitionTable`；
+- `invoke_statement` 调用语句触发器，同样接收 `&TableMeta` 与可选的 `&TransitionTable`；
 - `recompute_generated` 重算生成列；
 - `check_expr` 求值 `CHECK`；
-- `index_key` 生成索引键，部分索引返回 `None`；
-- `route_partition` 决定分区改投。
+- `index_entry` 生成索引条目，部分索引返回 `None`；
+- `route_partition` 决定分区改投；
+- `checkpoint` 协作响应取消与超时。
+
+`TriggerRunner::with_abort` 接入取消令牌；`TriggerSet::for_dialect::<D>` 按方言的 `TRIGGER_ORDER` 决定同名相位内的触发顺序。
 
 `TransitionSpill` 只搬运已封段的字节：
 
-- `write` 落一段并返回 `SpillHandle`；
+- `write(Vec<u8>)` 落一段并返回 `SpillHandle`；
 - `read` 读回一段；
-- `release` 回收一段。
+- `discard` 回收一段。
 
 两个 trait 的错误经 `HostFailure` 携带 SQLSTATE 原样穿透；引擎自身错误由 `EngineError` 给出，`Error::sqlstate()` 统一查询。
