@@ -30,13 +30,13 @@ anydb 的其余层只处理相对逻辑键。本 crate 是唯一注入和剥离 
 ```rust
 use hio::MockRuntime;
 use anydb_base::TimeoutBudget;
-use anydb_kv::{MockCluster, MockTxn, TxnCfg};
+use anydb_kv::{MockCluster, TiKvTxn, TxnCfg};
 
 let rt = MockRuntime::new()?;
 rt.block_on(async {
   let cluster = MockCluster::new();
   let codec = cluster.codec("anydb")?;
-  let mut txn = MockTxn::begin(
+  let mut txn = TiKvTxn::begin_mock(
     cluster.clone(),
     codec.clone(),
     TxnCfg::new(),
@@ -93,16 +93,19 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 
 ### 事务
 
-`MockTxn` 与 `TiKvTxn` 实现同一状态机，`KvTxnHandle` 通过 `enum_dispatch` 统一两者。
+全仓只有一套事务状态机 `TiKvTxn<B>`，`B` 为 `MockTiKvClient`、`TiKvClient` 或统一的 `KvBackend`。`TiKvTxn::begin_mock` 直接启动内存事务，`begin` / `begin_at` 接受任意 `KvClient` 后端。
 
-`MockTxn`、`TiKvTxn` 与 `KvTxnHandle` 在构造时固化 `keyspace_id`：
+`TiKvTxn<B>` 在构造时固化 `keyspace_id`：
 
 - `keyspace_id`、`assert_keyspace`：在提交、预写与悲观加锁入口校验单 keyspace 约束，拒绝跨 keyspace 事务
-- `put`、`delete`、`lock_key`：写入本地缓冲
-- `lock`：悲观锁，单键使用 `WakeUpModeForceLock`，多键使用 `WakeUpModeNormal`
+- `put`、`delete`、`lock_key`、`shared_lock_key`：写入本地缓冲
+- `lock`：排他悲观锁，单键使用 `WakeUpModeForceLock`，多键使用 `WakeUpModeNormal`
+- `lock_shared`：TiKV 9 共享锁，多个共享持有者可以共存，排他锁与共享锁互斥；真实客户端发送 `Op::SharedLock` 并携带 `TXN_PROTOCOL_VERSION`
 - `flush_chunk`、`buffer_batch_get`：乐观 Pipelined DML 的早刷与读己之写
 - `commit`：单 Region 走 1PC，跨 Region 有界事务走 Async Commit，否则 2PC
 - `rollback`：释放锁并丢弃缓冲
+
+`LockedKey::shared_lock_li` 递归展开 `LockInfo` 中的共享锁容器，`LockResolver` 会逐个解析容器内的持有者，避免只清除空容器。
 
 `TimeoutBudget` 决定 `max_execution_duration_ms` 与等锁预算。等锁超时返回 `55P03`，
 语句与事务超时分别映射 `57014` 与 `25P04`。
