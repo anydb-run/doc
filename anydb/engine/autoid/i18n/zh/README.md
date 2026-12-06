@@ -35,7 +35,7 @@ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
 
 ### 窗口与步长
 
-- `AutoIdKey`：由 `AutoIdKey::system(kind, tenant_id, db_id)` 或 `AutoIdKey::column(tenant_id, db_id, table_id, col_id)` 构造；列序列把 31 位表号与 32 位列号编码进 `seq_id`，系统标识域用最高位标记。
+- `AutoIdKey`：由 `AutoIdKey::system(kind, tenant_id, db_id)` 或 `AutoIdKey::column(tenant_id, db_id, table_id, col_id)` 构造；列序列把 31 位表号与 32 位列号编码进 `seq_id`，系统标识域用最高位标记。`from_raw(tenant_id, db_id, seq_id)` 从 `SYS_AUTOID` 解出的三元组重建同一个键。
 - `AutoIdKind`：`Int2` / `Int4` / `Int8` 对应 SQL 序列；`Oid`、`PhysTable`、`Tenant`、`Database`、`Schema`、`Table`、`Scope`、`View`、`Sequence`、`RowId`、`GinDoc`、`GcTask`、`DdlJob` 对应集群全局标识域。
 - `AutoIdCfg`：`max_entry = 65536`、`ttl_ms = 60000`、`min_step = 8`、`max_step = 32768`、`max_step_i32 = 4096`。
 - 冷启动 `step = 8`；窗口在 TTL 内耗尽则 `step = (step * 2).min(max_step)`。
@@ -46,7 +46,7 @@ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
 
 - `BoundedAutoIdCache`：`hio_slab::Slab` 槽位、侵入式 `u32` 双向链表与 `ihash::HashMap` 索引；命中、插入、淘汰均为 O(1)。
 - 注册 `hio::try_register_reclaim`，内存压力时裁到半容量；`reclaim(target_cnt)` 可主动裁剪。
-- `sweep_expired(now_ms)` 清理空闲窗口；`invalidate(key)` / `invalidate_tenant(tenant_id)` 用于 DROP。
+- `sweep_expired(now_ms)` 清理空闲窗口；`invalidate(key)` / `invalidate_tenant(tenant_id)` / `invalidate_table(tenant_id, db_id, table_id)` 用于 DROP 与远端 DDL 失效，`clear()` 清空全量缓存。
 - 同一热键的并发分配经本地 `SingleFlight` 合并为一次存储 RPC，等待者共享新窗口。
 
 ### 批量与生命周期

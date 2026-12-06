@@ -30,9 +30,9 @@ instance.shutdown().await?;
 
 ## 核心类型
 
-- `AnyDbInstance`：拥有 Infra 核与 `worker_core_cnt` 个工作核；负责选核、跨核 mesh、计费与控制队列。
+- `AnyDbInstance`：拥有 Infra 核与 `worker_core_cnt` 个工作核；负责选核、有序 CDC 失效广播、计费与控制队列。
 - `SessionHandle`：`!Send` 的嵌入式 SQL 句柄，绑定当前 reactor。语句经 `anydb_parser -> anydb_plan -> anydb_exec` 执行，虚拟表由 `anydb_sysview` 合成，`EXPLAIN` 由 `anydb_gen` 渲染；支持多表 JOIN、`WHERE`、聚合、窗口函数、`ORDER BY`、`MERGE`、`COPY ... TO`、`UPDATE`、`DELETE`、`ON CONFLICT`、显式事务与扩展协议参数。
-- `EmbedAuthLookup`：实现 `AuthLookupSpi`，按 TLS SNI、`tenant` 参数、`user@tenant`、默认租户的顺序解析登录，并按租户/库/角色三层连接数上限准入。
+- `PgTenantAuth`：基于 `TenantPlane` 的登录解析与连接准入，按 TLS SNI、`tenant` 参数、`user@tenant`、默认租户的顺序路由，并通过 `SYS_CONN_LEASE` 在租户/库/角色三层执行连接数上限。
 - `EmbedSqlSession`：实现 `SqlSessionSpi`，供 `pg/server` 在 PG Wire 连接上直接驱动。
 - `EmbedReplBackend`：实现 `pg/repl` 的 `ReplBackend`；槽位与快照水位通过乐观 Percolator 事务做原子 compare-and-put，变更流来自同一 keyspace 的 CDC。
 - `UsageFlushMsg`：`Copy` 计费切片，经 `hio::chan` 从工作核送往 Infra 核。
@@ -79,8 +79,8 @@ instance.shutdown().await?;
 
 `new()` 通过 `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` 选核；`pin_cpu_li` 非空时使用 `Placement::PinList`。受限容器拒绝绑定 CPU 时保留所选核并记录一次明确告警。
 
-`run_topology()` 使用 `hio::run_each` 启动真实的 `N + 1` 个绑定线程：每个线程内部调用 `pin_verify`，Infra 核收集各工作核的 `CoreState` 构造 `WakeMatrix`，转发调用方提供的失效消息，压实计费切片，并在真实集群上推进 GC 安全点。工作核各自建立引擎并运行调用方提供的工作循环。
+`run_topology()` 使用 `hio::run_each` 启动真实的 `N + 1` 个绑定线程：每个线程内部调用 `pin_verify`，Infra 核收集各工作核的 `CoreState`，把 `ChangeWatcher` 拆出的接收端点交给对应工作核，压实计费切片，并在真实集群上推进 GC 安全点。工作核各自建立引擎并运行调用方提供的工作循环。
 
-Infra 核独占 catalog CDC 广播、GC 协调与计费压实；工作核之间不共享可写业务状态。嵌入式单线程装配使用 `MeshSpscMatrix` 与 `WakeMatrix`；`run_topology` 用 `hio::chan` 传递失效、计费与控制消息，并由 `WakeMatrix` 唤醒目标核。
+Infra 核独占有序 catalog CDC 流水线、GC 协调与计费压实；工作核之间不共享可写业务状态。`CdcPipeline` 把已提交变更投影为紧凑的 `InvalidationKey`，`ChangeWatcher` 按提交顺序投递到每个工作核的 catalog、租户、AutoID 与分区失效处理器；工作核环形队列满时合并为一次全量失效，恢复后再投递，不静默丢包。嵌入式单线程装配与 `run_topology` 使用同一套 `ChangeWatcher` 端点。
 
 单例槽位是进程级原子标记：同进程的第二个实例返回 `Error::DuplicateInstance`，首个实例析构后释放。`shutdown()` 停止接收工作并释放该标记；不产生残留句柄。
