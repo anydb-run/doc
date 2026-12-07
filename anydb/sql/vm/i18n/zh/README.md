@@ -12,14 +12,18 @@ PL/pgSQL、MariaDB PSM 与 Oracle PL/SQL 共用的过程控制流与异常处理
 
 - `RoutineHostSpi`：静态宿主机契约，负责预编译与执行计划、执行 SQL、打开与关闭游标、求值宿主表达式、保存点与事务控制、通知投递与协作检查点。
 - `RoutineCursorSpi`：提供列名、只向前读取一行并报告已读行数，由宿主机实现。
-- `VarScope` 与 `VarValue`：词法作用域按由内到外查找变量，支持帧嵌套、常量、同名遮蔽，以及标量、记录与数组三类值；`RoutinePlace` 表示变量、字段与下标组成的目标。
+- `VarScope` 与 `VarValue`：词法作用域按由内到外查找变量，支持帧嵌套、常量、`NOT NULL`、同名遮蔽，以及标量、记录与数组三类值；记录按声明的字段名寻址，数组下标从 1 开始；`RoutinePlace` 表示变量、字段与下标组成的目标。
+- `DeclareStmt`：声明名、`VarKind`（标量、记录、数组）、初始值、常量与 `NOT NULL` 标记。
 - `RoutineVm`：解释器，执行语句树并维护最近一次读取是否命中、影响行数与已打开游标。
 - `RoutineBlock`：语句体加异常处理器列表。
-- `RoutineStmt`：声明、赋值、条件、三类循环、循环控制、返回与返回集合、抛出与读取诊断、执行 SQL、游标操作与事务控制。
-- `RoutineFlow`：语句产生的非局部控制流。
-- `ExceptionWhen`：按 SQLSTATE 精确匹配、按两位错误类匹配，或捕获其余条件。
+- `RoutineStmt`：声明、赋值、条件、三类循环、循环控制、返回与多列 `RETURN NEXT`、抛出与读取诊断、执行 SQL、游标操作与事务控制。
+- `ExceptionWhen`：按 SQLSTATE 精确匹配、按两位错误类匹配、`AnyOf` 多条件匹配，或捕获其余条件。
 - `Diagnostic`：SQLSTATE、消息与八项结构化字段，统一装箱以保持错误体积。
 - `RoutineExpr`：驱动控制流所需的常量、变量、算术、比较与三值逻辑。
+
+## 诊断
+
+`GET STACKED DIAGNOSTICS` 在活动处理器之外返回 `0Z002`；`SELECT ... INTO` 命中多行返回 `P0003`；`RAISE ... USING` 在运行时求值消息、详情、提示与对象字段，并覆盖静态条件。
 
 ## 运行模型
 

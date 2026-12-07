@@ -108,7 +108,9 @@ walsender 复制文本协议由独立入口解析，不经过 SQL 词法器，�
 ### 入口
 
 - `parse`：解析 `;` 分隔的多条语句，返回 `Parsed`（`AstArena` 与顶层 `StmtId` 列表）。
+- `parse_with`：按 `ParseOpt` 解析多条语句，可调小递归深度上限。
 - `parse_expression`：解析单个表达式，返回 arena 与 `ExprAstId`。
+- `parse_expression_with`：按 `ParseOpt` 解析单个表达式。
 - `parse_replication_cmd`：解析一条 walsender 复制命令，返回 `ReplicationCmd`。
 - `Lexer`：逐个产出 `Token`。
 - `lookup`：查询编译期关键字表。
@@ -128,7 +130,7 @@ walsender 复制文本协议由独立入口解析，不经过 SQL 词法器，�
 ### 诊断
 
 - `Error`：类别、消息、行、列与字节偏移；`sqlstate` 返回 `42601`、`54001` 或 `22025`，`to_pg_diag` 附带线上位置。
-- 嵌套深度超过 256 层返回 `stack depth limit exceeded`。
+- 嵌套深度超过 `ParseOpt::max_depth`（默认 192，零值恢复默认）返回 `stack depth limit exceeded`。
 
 ## 回归门禁
 
