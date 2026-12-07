@@ -80,6 +80,8 @@ impl PlSqlHost for MyHost {
 
 `PlSqlHost` 是零开销的 `!Send` trait，调用方在单核内以静态分发传入。解释器只把 SQL 文本与参数交给宿主，表达式中的函数调用与类型转换也走宿主，因此这里不依赖目录与类型 I/O。
 
+`LoweredRoutine` 是编译产物降维到 `anydb_sql_vm` 的冻结入口：它保存例程名与共享虚拟机的入口块，`run` 以 PostgreSQL 表达式语义在调用核上执行。编译表示可继续演进，调用方只依赖这一处签名。
+
 `EXCEPTION` 的保存点深度通过 `PlSqlHost::savepoint_depth` 暴露；`TableStore` 在深度大于零时推迟乐观 `kv_flush`，避免已落盘键无法本地弹出。
 
 函数缓存按 OID 或源文本哈希索引，使用侵入式链表维护 LRU，查找、提升与淘汰均为 `O(1)`。

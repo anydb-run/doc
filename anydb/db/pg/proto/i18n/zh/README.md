@@ -117,6 +117,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 - `FrameDecoder`：`feed` 追加字节，`take_frame`、`take_fe`、`take_be`、`take_startup` 取出完整报文。
 - `MAX_FRAME_LEN`：默认单帧上限 64 MiB；缓冲区超过上限即拒绝。
+- `MAX_UNAUTH_FRAME_LEN`：认证完成前的单帧上限 16 KiB，避免未认证连接放大缓冲区。
 - `MAX_PARAM_COUNT`、`MAX_FIELD_COUNT`、`MAX_ARRAY_LEN`：参数、结果列与数组元素计数上限。
 - `MAX_SASL_METHOD`：一次认证请求中通告的 SASL 机制数量上限。
 - `MAX_STARTUP_PACKET_LEN`：启动包上限，与 PostgreSQL 的 10000 字节一致。
