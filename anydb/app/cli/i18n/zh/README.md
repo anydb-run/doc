@@ -37,14 +37,14 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 | `--password <PASSWORD>` | 密码；未给出时读取 `PGPASSWORD` |
 | `--database <DATABASE>` | 目标数据库 |
 | `--tenant <TENANT>` | 会话租户；优先于 `role@tenant` 中的租户 |
-| `--keyspace <KEYSPACE>` | API v2 keyspace，默认 `anydb` |
+| `--keyspace-prefix <PREFIX>` | API v2 keyspace 前缀，默认 `anydb` |
 | `--pd <PD>` | PD HTTP 地址，默认 `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`、`allow`、`prefer`、`require`、`verify-ca`、`verify-full` |
 | `--no-tls` | 强制明文，忽略 `sslmode` |
 | `--format <FORMAT>` | `table`、`json`、`csv`，默认 `table` |
 | `--config <PATH>` | 读取 `.nt` 配置文件 |
 
-显式给出的 `--keyspace` 会作为启动参数 `keyspace` 发送给 anydbd，并同时供 `keyspace` / `doctor` 子命令访问 PD API v2。
+显式给出的 `--keyspace-prefix` 会作为启动参数 `keyspace` 发送给 anydbd，并同时供 `keyspace` / `doctor` 子命令访问 PD API v2。
 
 登录路由与 `pg/server` 对齐：
 
@@ -63,7 +63,7 @@ user: postgres
 password: secret
 database: postgres
 tenant: acme
-keyspace: anydb
+keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
@@ -161,7 +161,7 @@ anydb billing export --kind daily --out daily.csv
 
 ```bash
 anydb doctor
-anydb --keyspace anydb doctor --format json
+anydb --keyspace-prefix anydb doctor --format json
 ```
 
 依次检查 PD 版本、API v2 keyspace 状态、Region 数量、Store 列表（含 `slow_score`，若 PD 提供）、以及 PostgreSQL 端口的明文连通性与 `SSLRequest` 响应。PD、TiKV（Region 数量或 Store 状态）或 PostgreSQL 探测失败，以及 keyspace 缺失、未启用、Store 离线、墓碑或 `slow_score` 高于 1 时返回非零退出码，诊断结果仍会完整输出。
