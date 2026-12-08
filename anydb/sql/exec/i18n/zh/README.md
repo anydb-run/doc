@@ -33,9 +33,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - 哈希连接使用静态 `xor_filter` 运行时过滤器：负命中跳过精确桶查找，正命中仍做等值核对。构建端超过 `work_mem` 时切换到 Grace 哈希分区，分区不再收缩时改用块嵌套循环，避免无限递归落盘。
 - 排序与落盘段用带 CRC32 的 `anydb_fory` 帧；校验失败的过滤器直接丢弃，改为无过滤扫描。有序段保持调用方的 `SortKeySpec` 顺序，降序键会禁用 memcomparable 摘要。
 - `SpillManager` 使用 `hio_buf::AlignedBuf` 写入，丢弃段时删除对应的 `spill-{id}.run` 文件，并在 `Drop` 时释放全部段。
+- `DmlHostSpi` 是协议无关的写入宿主契约。`InsertExec` 在非延迟路径先分配标识、跑 `before_row` 与生成列、核对分区，再探测仲裁；延迟路径先探测，未命中才分配并复查。`UpdateExec`、`DeleteExec` 与 `MergeExec` 依次调用 `before_stmt`、`before_row`、生成列、`CHECK`、分区改投、外键，自定义索引一律在存储写入成功后维护，随后才是 `after_row` 与 `after_stmt`。默认实现只校验空值并编码主键，带触发器的方言覆盖对应钩子。
+- `defer_auto_id` 与 `defer_default` 在 `DmlHostSpi` 上通过 `target_meta`、`has_before_insert_trigger` 与 `has_partition_key` 统一求值，外层宿主重写这些方法后不会被内层 `DmlHost` 静默覆盖。只有存在显式非空仲裁、冲突表达式不读取 `EXCLUDED.<列名>`，且该列不是 `BEFORE INSERT` 触发器、`CHECK`、分区键、生成列或任何唯一键的一部分时才延迟。省略列的 `DEFAULT nextval(...)` 同样可以等待仲裁探测，冲突命中时不消费序列值；同一行兼有可延迟与不可延迟默认列时，不可延迟列在首轮探测前求值，可延迟列保留空占位并在探测未命中后求值，即使没有自治列也遵循同一顺序。
+- `SysViewHostSpi` 用 `open_scan`、`next_batch`、`close_scan` 句柄逐批输出系统视图；`SysScanExec` 首次拉取时打开句柄，批次耗尽后关闭。`LIMIT` 提前截断、父算子报错或取消时，`Drop` 通过冷路径关闭未读完的句柄。`PgSysViewProvider` 用 `VecDeque` 从队首逐批弹出，避免重复切片复制。
+- `DataChunk` 按列存储，过滤、投影、哈希连接、聚合与落盘段直接读取列切片并以列向量构建输出；`SpillManager` 按列编码批次，有序段摘要不再整批行转置。
 - `InsertExec` 支持 `ON CONFLICT DO NOTHING / DO UPDATE / DO SELECT`、`RETURNING WITH (OLD, NEW)`、主键与二级唯一索引冲突探测、`DO SELECT` 的精确锁强度，以及仲裁探测未命中后才分配 AutoID。未提供的列交给目录默认值补齐。
 - `UpdateExec` 与 `InsertExec` 逐块拉取输入并流式输出 `RETURNING WITH (OLD, NEW)`；唯一索引表达式在构造时编译一次，主键或二级唯一键改动的行统一走 `replace_row` 搬移，并沿用同一冲突探测。
-- `UpdateExec`、`DeleteExec` 与 `MergeExec` 通过 `TableStore` 维护主键、唯一与二级索引，并拒绝只读层上的写入。
+- `UpdateExec`、`DeleteExec` 与 `MergeExec` 通过 `TableStore` 维护主键、唯一与二级索引，自定义索引只在存储写入成功后更新，删除未命中时不触碰索引；跨分区 `UPDATE` 除目标分区主键外还校验目标分区的维护二级唯一索引，并拒绝只读层上的写入。
 - `MergeExec` 按顺序执行 PG 19 的 `MERGE` 子句，等值连接目标走哈希索引探测，同一目标行被多个源行匹配时返回 `21000`。目标行先过策略 `USING`，`UPDATE`/`INSERT` 产生的新行再过 `WITH CHECK`，失败返回 `42501`。
 - `InsertExec` 的 `DO UPDATE` 在 `旧行 || 新行` 上求值，`EXCLUDED` 列读取待插入行；新行同样经过 `WITH CHECK`。
 - `IndexLookUpExec` 把有序去重的索引页流入有界 `batch_get`，动态增大页大小并应用残余选择。
@@ -59,5 +63,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 - `EvalScratch` 挂在 `ScalarExpr::Bound` 上复用字面量槽，并用 `SmallVec` 复用列与参数通道，逐行求值不再分配。
 - `SUM` 以 `i128` 或 `BigDecimal` 累加，滑窗回退与溢出切换保持对称；`sum(int2/int4)` 按 PG 规则加宽为 `int8`，`sum(int8)` 与 128 位输入返回 `numeric`，不饱和截断。
+- `HierarchyExec` 把 `CONNECT BY` 的等值合取拆成 `PRIOR` 列与子行列对，一次扫描建立父键邻接索引；深度优先走查用活跃路径集合判环，`SYS_CONNECT_BY_PATH` 由可回退长度的路径缓冲区增量拼接，整体为线性扫描加输出规模。
+- `AggregateExec` 在接收输入时直接折叠哈希表并按字节计量 `work_mem`，计量同时覆盖分组键堆内存、`DISTINCT` 集合与 `string_agg`、`array_agg`、`jsonb_agg` 等可变状态；超限后按分组哈希刷新到溢写分区。输出未溢写时从内存表分页；已溢写时逐个分区装载，若单个分区折叠后仍超过 `work_mem`，按递增深度与独立盐值再次哈希为子分区并逐子分区流式排出，倾斜数据也不会整片驻留；既无递归溢写设备也无溢写目录时，单个分区超出 `work_mem` 直接返回内存超限错误，不会无界驻留。多分组集同样受 `work_mem` 或溢写目录约束。
+- `SequenceExec` 按每个序列独立的 `SequenceMeta` 步进 `START`、`INCREMENT`、`MIN`、`MAX` 与 `CYCLE`，用 `checked_add` 处理 `i64::MAX` 与 `i64::MIN` 边界。配置分布式 `AutoIdCache` 时，任意合法元数据都从跨节点持久单调 tick 确定性映射到对应值，越过边界按 `CYCLE` 精确回绕或报告耗尽；没有缓存时使用本地游标。
 - `SortedExec::with_limit` 用 `BinaryHeap` 保留最小的 N 行，超过上限的行立即淘汰。
 - 唯一冲突探测会编译并求值表达式键与部分索引谓词，只检查实际进入索引的行。

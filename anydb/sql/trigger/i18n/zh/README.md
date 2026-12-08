@@ -6,6 +6,8 @@ anydb 的 SQL 触发器引擎：按名分派、行改写后重校验、转换表
 
 `BEFORE` 行触发器改写 `NEW` 后，引擎依次重算生成列、复查 `NOT NULL` 与 `CHECK`、重建二级索引键、汇报分区路由；返回 `NULL` 得到 `Action::Skip`，整行被丢弃。
 
+执行器的 `DmlHostSpi` 与这条链路一一对应：`before_row` 负责改写并返回 `Keep` 或 `Skip`，随后是生成列、`CHECK`、分区改投、外键与自定义索引，最后由 `after_row` 收尾。
+
 转换表在 `work_mem` 内驻留，超出后由 `anydb_fory` 的 `Frame` 封段交给宿主的 `TransitionSpill`：小段原样保存，较大段附加 CRC32 并按需 LZ4 压缩。回放逐段解码，峰值内存约为两个封段（编码与解码各一份）加驻留尾部，与转换表总行数无关。
 
 所有宿主接口都是 `!Send`，触发器链始终留在拥有该会话的 `hio` 核上。
