@@ -16,6 +16,8 @@ Mode A 共享表的每个读写键都带 `_scope_id`，扫描区间钳制在 `[0
 
 ## 使用
 
+以下示例启用 `mock` 特性，直接驱动进程内模拟集群：
+
 ```rust
 use anydb_kv::MockCluster;
 use anydb_store::{Error, SqlTxn, SqlTxnCfg};
@@ -46,7 +48,7 @@ async fn demo(cluster: MockCluster) -> Result<(), Error> {
 
 ### 事务
 
-- `SqlTxn::begin_mock`、`begin_tikv`：创建事务，`SqlTxnCfg` 指定隔离级别、并发模式、`txn_source` 与超时预算。
+- `SqlTxn::begin_mock`、`begin_tikv`：创建事务，`SqlTxnCfg` 指定隔离级别、并发模式、`txn_source` 与超时预算。`begin_mock` 只在启用 `mock` 特性时编译；生产构建默认不引入进程内模拟集群。
 - `SqlTxn::get`、`batch_get`、`scan`、`put`、`delete`：点读先查叠加层，再读 TiKV 快照；`batch_get` 只把未命中叠加层的键送入一次批量快照读；扫描分页读取并合并本地写入，本地删除不会让结果少于 `limit`；流水线刷写后的范围扫描返回不支持。
 - `SqlTxn::lock_key_li`、`get_for_update`：按 `LockStrength` 与 `LockWait` 加锁；`NoWait` 返回 `55P03`，`SkipLocked` 跳过冲突键。
 - `SqlTxn::savepoint`、`release_savepoint`、`rollback_to_savepoint`、`notify`：子事务写入与通知缓冲；基础深度不记录叠加上层撤销日志，`RELEASE` 与 `ROLLBACK TO` 直接移出子事务日志并并入父层，不为每个键做克隆。
