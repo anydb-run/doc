@@ -14,7 +14,7 @@ anydb 的 PostgreSQL 19 会话状态机：认证登录、SQL 与复制协议分�
 pg/net Listener
       |
       v
-  pg/server  -- AuthLookupSpi --> 租户、数据库、角色元数据
+  pg/server  -- EngineAuthSpi --> 租户、数据库、角色元数据
       |
       +-- SqlSessionSpi      简单查询、扩展查询、执行与回滚
       +-- ReplHandlerSpi     replication=database 命令与 CopyBoth 流
@@ -41,7 +41,7 @@ use anydb_pg_server::{Server, ServerCfg, SessionOpenSpi, TlsMode};
 // 每个核构造一次；CancelCfg 可选，用于跨核 CancelRequest。
 fn start<A, O>(auth: A, open: &mut O, listener: anydb_pg_net::Listener)
 where
-  A: anydb_pg_spi::AuthLookupSpi,
+  A: anydb_engine_spi::EngineAuthSpi<Lookup = anydb_pg_proto::AuthLookup>,
   O: SessionOpenSpi,
 {
   let cfg = ServerCfg {
@@ -71,11 +71,11 @@ where
 3. 复合角色名 `<role>@<tenant>`；
 4. 单租户或嵌入式部署配置的默认租户。
 
-`AuthLookupSpi` 按 `(tenant_id, name)` 返回租户隔离的角色、数据库与超时上限；随后校验 `min_nonzero(tenant.max_conn, database.max_conn, role.conn_limit)`，超额返回 `53300`。
+`EngineAuthSpi` 按 `(tenant_id, name)` 返回租户隔离的角色、数据库与超时上限；随后校验 `min_nonzero(tenant.max_conn, database.max_conn, role.conn_limit)`，超额返回 `53300`。
 
-认证固定使用 SCRAM-SHA-256，校验子来自角色的 `RoleMeta.scram_verifier`。角色的 `rolvaliduntil`（`RoleMeta.valid_until_us`）已过期时同样以 `28P01` 拒绝，客户端无法据此区分密码错误与凭据过期。成功后按 PG 19 顺序发送 `server_version=19.0`、`server_version_num=190000`、编码、`DateStyle`、`TimeZone`、`integer_datetimes`、`standard_conforming_strings` 与 `is_superuser`，再发 `BackendKeyData` 与首个 `ReadyForQuery`。
+认证固定使用 SCRAM-SHA-256，校验子来自角色的 `TenantRole.credential`。角色的 `rolvaliduntil`（`TenantRole.valid_until_us`）已过期时同样以 `28P01` 拒绝，客户端无法据此区分密码错误与凭据过期。成功后按 PG 19 顺序发送 `server_version=19.0`、`server_version_num=190000`、编码、`DateStyle`、`TimeZone`、`integer_datetimes`、`standard_conforming_strings` 与 `is_superuser`，再发 `BackendKeyData` 与首个 `ReadyForQuery`。
 
-`SessionAuth` 在认证时一次写入并保持不可变，其中的数据库名是裸名，与目录里的 `pg_database.datname` 一致。
+`SessionIdentity` 在认证时一次写入，并以 `Rc<SessionIdentity>` 在活动会话与停放会话之间共享；其中的数据库名是裸名，与目录里的 `pg_database.datname` 一致。
 
 ## 查询协议
 
@@ -105,7 +105,7 @@ where
 
 超时、取消与断开都会先触发 `AbortToken`，再调用 `abort_and_rollback()` 释放悲观锁与未提交事务。
 
-租户、数据库与角色的上限在登录时写入不可变 `SessionAuth`；每次 `SET` 后按这些上限重新求解。已认证连接要感知事后下调的元数据上限，需要重新登录。
+租户、数据库与角色的上限在登录时写入不可变 `SessionIdentity`；每次 `SET` 后按这些上限重新求解。已认证连接要感知事后下调的元数据上限，需要重新登录。
 
 会话还暴露 `anydb.on_conflict_defer_autoid`（默认 `on`），由 `SET`、`SHOW`、`RESET` 直接回答。
 
@@ -113,15 +113,13 @@ where
 
 会话在 `ReadyForQuery('I')` 且读写缓冲为空时脱水：
 
-- socket 与 `IdleConn` 元数据一起停进 `hio::idle::IdleTcpSet<IdleConn>`，元数据以内联调用方状态保存，不再有第二份 slab 与 token 映射；
-- 另存一份紧凑的 `IdleKey` 列表供扫描使用，`IdleConn.slot_idx` 让取回、挂断与关闭都是 $O(1)$ 交换删除；
-- 不留 `TaskCell`，不留 `TimerNode`。
+- socket 与紧凑的 `PgIdleSession` 一起停进 `anydb_net::IdleConnPool`；该结构上限 112 字节，认证信息用 `Rc<SessionIdentity>` 共享，不复制身份；
+- 停放连接不保留执行器任务、定时器或活动取消注册，只在 `IdleCancel` 中保留中止源与定长密钥；
+- `GucDelta` 与 `PrepTable` 用 `Box` 按需持有；深休眠时序列化为 `DehydratedOverlay`，恢复时再解码；
+- 每秒一次粗扫描执行 `idle_session_timeout`，命中后重新取回连接并发送 `FATAL 57P05`；
+- 连接再次可读时从空闲集合取回，重新打开执行器、恢复 GUC 与命名预备语句，然后继续处理报文。取回与关闭路径沿用监听器的 `StreamCfg`，不再退回到默认配置。
 
-空页回收由 `IdleTcpSet::reclaim_idle` 完成，同时回收 `hio_idle` 的唤醒页；`IdleStore` 在列表空置或明显过容量时同步收缩。
-
-`GucDelta`、`PrepTable` 与用户态 TLS 状态都用 `Box` 按需持有。每秒一次粗扫描执行 `idle_session_timeout`；空闲超过 60 秒时把会话覆盖层序列化进 `PageArena`，并对未使用的尾页调用 `hio::buf` 的冷页提示。
-
-连接再次可读时从空闲集合取回，重新打开执行器、恢复 GUC 与命名预备语句，然后继续处理报文。本地 socket 没有停放路径，因此 `ServerCfg.idle_park` 对它自动关闭，会话保持活跃。
+本地 socket 没有停放路径，因此 `ServerCfg.idle_park` 对它自动关闭，会话保持活跃。
 
 ## 取消
 
