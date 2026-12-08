@@ -1,8 +1,8 @@
 # anydb_pg_proto
 
-PostgreSQL v3 线协议的纯 Rust 编解码器：前后端报文、分包粘包状态机、SCRAM-SHA-256 双向握手、对接 `anydb_base::Datum` 的文本与二进制格式，以及逻辑复制所需的 `CopyBoth` 与 `pgoutput` v1–v4 编解码。
+PostgreSQL v3 线协议的纯 Rust 编解码器：前后端报文、SCRAM-SHA-256 双向握手、对接 `anydb_base::Datum` 的文本与二进制格式，以及逻辑复制所需的 `CopyBoth` 与 `pgoutput` v1–v4 编解码。
 
-不依赖异步运行时，不持有 socket。报文直接借用收到的字节，编码写入调用方缓冲区。帧解码器支持任意分片与粘包，并限制单帧字节数与参数数量。
+不依赖异步运行时，不持有 socket。报文直接借用收到的字节；编码写入调用方实现的 `WireBuf`，网络层可直接写入池化发送块并在原地回填四字节长度。分片与粘包由网络层负责，本 crate 只校验单帧字节数与参数数量。
 
 扩展查询的 `Parse` 参数 OID、`Bind` 参数值与格式码在常见规模内直接内联存放（8 个参数、2 个格式码），每条消息不为这些列表单独分配堆内存；超出内联容量时才回退到堆。
 
@@ -17,7 +17,7 @@ use std::error::Error;
 
 use anydb_base::{Datum, SqlType};
 use anydb_pg_proto::{
-  AuthKind, DecodeBuf, FeMessage, FeStartupPacket, FrameDecoder, ProtocolVersion,
+  AuthKind, DecodeBuf, FeMessage, FeStartupPacket, ProtocolVersion,
   StartupParamBuilder, encode_datum_binary,
 };
 
@@ -33,22 +33,15 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // 查询与 Sync 粘在同一段字节里，帧解码器按任意分片切出报文
+  // 查询与 Sync 是相邻的两个报文，解析器从同一段字节依次取出
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
-  let mut decoder = FrameDecoder::with_default_limit();
-  for chunk in wire.chunks(3) {
-    decoder.feed(chunk)?;
-  }
-  {
-    let message = decoder.take_fe(AuthKind::Password)?.unwrap();
-    assert_eq!(message, FeMessage::Query { query: "SELECT 1" });
-  }
-  {
-    let message = decoder.take_fe(AuthKind::Password)?.unwrap();
-    assert_eq!(message, FeMessage::Sync);
-  }
+  let mut input = wire.as_slice();
+  let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+  assert_eq!(message, FeMessage::Query { query: "SELECT 1" });
+  let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+  assert_eq!(message, FeMessage::Sync);
 
   // 扩展整数使用固定 OID 与大端二进制格式
   let mut binary = Vec::new();
@@ -65,7 +58,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 完整示例见 `examples/wire_round_trip.rs`。
 
-解码结果借用解码器缓冲区，因此要在下一次取帧前丢弃上一条报文。
+解码结果借用输入字节，因此要在下一次解析前丢弃上一条报文。
 
 ### 认证
 
@@ -113,10 +106,10 @@ fn main() -> Result<(), Box<dyn Error>> {
 - `SqlState`：五字节 SQLSTATE，常用条件以关联常量提供；包含事务超时 `25P04`、空闲事务超时 `25P03`、锁不可用 `55P03`、空闲会话超时 `57P05`、失败事务 `25P02`、死锁 `40P01` 与活动事务内禁用操作 `25001`。
 - `FieldDescription`：列名、表 OID、属性号、类型 OID、宽度、类型修饰与格式；`new_array` 生成一维数组列，元素类型没有数组 OID 时返回 `None`。
 
-### 帧与限制
+### 编码与限制
 
-- `FrameDecoder`：`feed` 追加字节，`take_frame`、`take_fe`、`take_be`、`take_startup` 取出完整报文。
-- `MAX_FRAME_LEN`：默认单帧上限 64 MiB；缓冲区超过上限即拒绝。
+- `WireBuf`：编码目标接口，`Vec<u8>` 是默认实现；网络层可为池化发送块实现它，从而直接把报文写入发送块。
+- `MAX_FRAME_LEN`：默认单帧上限 64 MiB；声明的长度超过上限即拒绝。
 - `MAX_UNAUTH_FRAME_LEN`：认证完成前的单帧上限 16 KiB，避免未认证连接放大缓冲区。
 - `MAX_PARAM_COUNT`、`MAX_FIELD_COUNT`、`MAX_ARRAY_LEN`：参数、结果列与数组元素计数上限。
 - `MAX_SASL_METHOD`：一次认证请求中通告的 SASL 机制数量上限。
