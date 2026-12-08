@@ -1,12 +1,12 @@
 # anydb_partition
 
-anydb 的声明式分区与物化视图层。
+anydb 的声明式分区层。
 
 `RANGE`、`LIST`、`HASH` 与多层子分区共用一份分区目录。每个分区拥有独立的 `phys_table_id`，`DROP PARTITION` 只需销毁一个物理区间，耗时与历史行数无关。
 
 分区裁剪不依赖 TiKV 尚未实现的 `TypePartitionTableScan`：规划器先按谓词裁剪，再把命中分区展开为有界并发的 `Append`。范围路由是连续边界上的二分查找，列表路由是一次规范化元组查找，哈希路由是一次取模查找。
 
-跨分区 `UPDATE` 在源、目标物理表不同时禁止一阶段提交，统一走一条 Percolator 事务。物化视图支持原子换表全量刷新，以及基于唯一键外连接的最小集合并发刷新；CDC 增量维护只接受代数可维护的查询，并用 `SYS_IVM_LEASE` 单写者租约围栏多节点刷新。
+跨分区 `UPDATE` 在源、目标物理表不同时禁止一阶段提交，统一走一条 Percolator 事务。物化视图刷新与 CDC 增量维护见 `anydb_ddl`。
 
 ## 使用
 
