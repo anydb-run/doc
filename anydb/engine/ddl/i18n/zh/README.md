@@ -1,6 +1,6 @@
 # anydb_ddl
 
-anydb 的在线 DDL 执行器。
+anydb 的在线 DDL 与物化视图刷新层。
 
 `DdlJob` 按 `hash64(tenant_id)` 分散到 `SYS_DDL_JOB` 的多个分片，不同租户的 `CREATE`、`ALTER`、`DROP` 各走各的键，没有全局锁，也没有热点行。
 
@@ -13,6 +13,8 @@ anydb 的在线 DDL 执行器。
 `ALTER TABLE` 只重写目录描述与 OID 映射，禁止改变物理表号或作用域；改变物理身份必须使用 `TRUNCATE`。
 
 共享 Region 的 Mode A 表使用 `StaleRead(target_ts)` 加事务差异回写，不冻结 Region；仅独占物理表在管理员授权且 `target_ts >= gc_safe_point` 时调用 Region 级 flashback。
+
+物化视图支持原子换表全量刷新，以及基于唯一键外连接的并发刷新。并发刷新按唯一键分页读取两侧快照，按有界事务提交最小差异，不把任一快照整体读入内存。CDC 增量维护只接受代数可维护的查询，并用 `SYS_IVM_LEASE` 单写者租约围栏多节点刷新。
 
 所有目录写入与其 `commit_ts` 同事务提交，CDC 观察到的结构变更与 DML 严格按提交顺序排列。
 
