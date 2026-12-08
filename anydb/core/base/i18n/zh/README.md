@@ -4,6 +4,8 @@ anydb 各层共用的基础类型：租户与对象标识、权限位、键区�
 
 它只依赖 `anydb_int`，不做 IO。上层用它描述租户隔离、键空间边界、线上类型与失败语义。
 
+`OwnedDatum`、`SqlDecimal` 与时间戳类型同时被 SQL 引擎、`core/tuple` 行编码和 `kv/tikv` 解码路径使用，因此高精度十进制与时间依赖保持在 crate 级共享，不按 SQL 方言拆分特性。
+
 ## 使用
 
 ```rust

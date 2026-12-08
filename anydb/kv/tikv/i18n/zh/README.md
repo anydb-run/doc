@@ -25,7 +25,7 @@ anydb 的其余层只处理相对逻辑键。本 crate 是唯一注入和剥离 
 
 ## 使用
 
-`MockCluster` 是确定性的内存模拟器，可被多个不同 keyspace 的客户端共享，适合测试。
+`MockCluster` 是确定性的内存模拟器，只有启用 `mock` 特性时才编译；发布构建默认关闭该特性，不包含模拟集群与第三个 TiPB 解释器。启用后，多个不同 keyspace 的客户端可以共享同一个模拟集群。
 
 ```rust
 use hio::MockRuntime;
@@ -93,7 +93,7 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 
 ### 事务
 
-全仓只有一套事务状态机 `TiKvTxn<B>`，`B` 为 `MockTiKvClient`、`TiKvClient` 或统一的 `KvBackend`。`TiKvTxn::begin_mock` 直接启动内存事务，`begin` / `begin_at` 接受任意 `KvClient` 后端。
+全仓只有一套事务状态机 `TiKvTxn<B>`，`B` 为 `MockTiKvClient`、`TiKvClient` 或统一的 `KvBackend`。启用 `mock` 特性后，`TiKvTxn::begin_mock` 直接启动内存事务，`begin` / `begin_at` 接受任意 `KvClient` 后端。
 
 `TiKvTxn<B>` 在构造时固化 `keyspace_id`：
 
@@ -131,7 +131,7 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 - 未开启缓存时按 Store 合并为 `StoreBatchTask`
 - 含 `TopN` 或分区 `Limit` 时把 `paging_size` 置零
 
-`compile_expr_ir` 把 `ExprIr` 编译为 `tipb::Expr`，不可下推的表达式返回本地错误。
+`anydb_copr::compile_expr_ir` 把 `ExprIr` 编译为 `tipb::Expr`，不可下推的表达式返回本地错误；wire 类型标签统一由 `anydb_kv::field_tp` 提供，避免解码与下推编译各写一份。
 
 ### 资源计量
 

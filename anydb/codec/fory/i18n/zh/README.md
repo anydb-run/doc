@@ -25,11 +25,12 @@ match Frame::unpack(&packed).expect("解包") {
 use anydb_fory::Frame;
 
 let mut out = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out).expect("打包");
+let mut scratch = Vec::new();
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("打包");
 ```
 
 ## 接口
 
 - `Frame::pack_adaptive`：短负载与不可压缩负载原样返回；以帧魔数开头的原始负载始终加帧，保证两种形式可区分。
-- `Frame::pack_adaptive_into`：写入调用方缓冲，复用已分配的容量。
+- `Frame::pack_adaptive_into`：写入调用方缓冲，并用独立的 `scratch` 复用压缩缓冲区；重复压缩同一尺寸时不再重新清零。
 - `Frame::unpack`：未加帧的输入直接借用，加帧的输入解压后返回自有字节。

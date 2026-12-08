@@ -66,6 +66,16 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 
 完整示例见 `examples/expr.rs`。
 
+## 特性
+
+默认不启用任何方言特性，只编译与方言无关的标量内核与 PostgreSQL 语义。
+
+- `pg`：PostgreSQL 语义与下推判定。
+- `mariadb`：MariaDB 算术、`ENUM`/`SET`、`YEAR`、向量文本转换、JSON 与 `MATCH AGAINST` 模块。
+- `oracle`：Oracle 专用函数，包括 `NVL`、`DECODE`、`TO_CHAR`、日期与正则分支。
+
+各上层 crate 只开启自己实际求值的方言，Valkey 与控制面构建因此不会编译 SQL 方言表达式。
+
 ## 接口
 
 - `ExprIr`、`ExprId`、`ExprNode`：扁平表达式树，节点与参数分存两个切片，支持 `'static const` 常量与编译期折叠。
