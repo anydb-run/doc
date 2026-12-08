@@ -31,7 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 - 只有根节点调用 `PhysExec::pull_portal` 时才会应用扩展协议的 `max_row`；父子算子之间的 `next_chunk` 始终拉取完整批次。
 - 哈希连接使用静态 `xor_filter` 运行时过滤器：负命中跳过精确桶查找，正命中仍做等值核对。构建端超过 `work_mem` 时切换到 Grace 哈希分区，分区不再收缩时改用块嵌套循环，避免无限递归落盘。
-- 排序与落盘段用带 CRC32 的 `anydb_fory` 帧；校验失败的过滤器直接丢弃，改为无过滤扫描。有序段保持调用方的 `SortKeySpec` 顺序，降序键会禁用 memcomparable 摘要。
+- 排序与落盘段用带 CRC32 的 `anydb_frame` 帧；校验失败的过滤器直接丢弃，改为无过滤扫描。有序段保持调用方的 `SortKeySpec` 顺序，降序键会禁用 memcomparable 摘要。
 - `SpillManager` 使用 `hio_buf::AlignedBuf` 写入，丢弃段时删除对应的 `spill-{id}.run` 文件，并在 `Drop` 时释放全部段。
 - `DmlHostSpi` 是协议无关的写入宿主契约。`InsertExec` 在非延迟路径先分配标识、跑 `before_row` 与生成列、核对分区，再探测仲裁；延迟路径先探测，未命中才分配并复查。`UpdateExec`、`DeleteExec` 与 `MergeExec` 依次调用 `before_stmt`、`before_row`、生成列、`CHECK`、分区改投、外键，自定义索引一律在存储写入成功后维护，随后才是 `after_row` 与 `after_stmt`。默认实现只校验空值并编码主键，带触发器的方言覆盖对应钩子。
 - `defer_auto_id` 与 `defer_default` 在 `DmlHostSpi` 上通过 `target_meta`、`has_before_insert_trigger` 与 `has_partition_key` 统一求值，外层宿主重写这些方法后不会被内层 `DmlHost` 静默覆盖。只有存在显式非空仲裁、冲突表达式不读取 `EXCLUDED.<列名>`，且该列不是 `BEFORE INSERT` 触发器、`CHECK`、分区键、生成列或任何唯一键的一部分时才延迟。省略列的 `DEFAULT nextval(...)` 同样可以等待仲裁探测，冲突命中时不消费序列值；同一行兼有可延迟与不可延迟默认列时，不可延迟列在首轮探测前求值，可延迟列保留空占位并在探测未命中后求值，即使没有自治列也遵循同一顺序。
