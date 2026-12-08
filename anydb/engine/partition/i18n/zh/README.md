@@ -80,6 +80,7 @@ async fn scan_window<H: PartitionHost>(
 
 - `FanoutBudget`：包装 `kv/flow` 的自适应窗口，`max_in_flight` 决定单窗并发上限。
 - `AppendPlan::execute`：按窗口提交扫描，宿主在窗口内并发执行，窗口数随分区数线性增长，同时在途扫描数保持有界。
+- `AppendPlan::execute_stream`：每完成一页就把它交给调用方消费，不保留历史分区行；回调返回 `ControlFlow::Break` 时立即停止，不再扫描后续分区，并在每轮窗口开始时检查语句预算。
 - `OrderedAppendPlan`：当 `ORDER BY` 以完整范围分区键开头且没有残余过滤谓词时，按分区顺序扫描并提前终止；默认分区、非范围策略或非对齐排序自动退回普通 `Append`。短页未耗尽会被视为宿主违约。
 
 ### 跨分区行移动
@@ -88,18 +89,3 @@ async fn scan_window<H: PartitionHost>(
 - `move_row`：锁定旧行并校验其值与计划中的旧行一致，删除旧行与索引，校验目标边界与唯一约束，插入新行与索引，按 PostgreSQL 顺序触发 `BEFORE UPDATE`、`BEFORE/AFTER DELETE`、`BEFORE/AFTER INSERT` 与 `RETURNING`；`BEFORE UPDATE` 事件同时携带 OLD 与 NEW 值。锁定值不一致时返回 `40001`，避免移动已被并发修改的行。
 - 源、目标物理表不同时 `MoveTxnReq::forbid_one_pc` 恒为真；后端仍返回一阶段提交时报错。
 - `MoveHost`：事务内加锁、读写行与索引、唯一性探测、触发器的 `!Send` 宿主角。
-
-### 物化视图
-
-- `MatView::new_without_data`：创建未填充视图；此时并发刷新返回 `55000`，全量刷新会标记为已填充。
-- `refresh_full`：原子交换 `phys_table_id`，随后一次 `unsafe_destroy_range` 回收旧表。
-- `refresh_concurrently`：要求视图已填充且存在非部分、简单列的唯一索引，且快照表不能就是当前可见表；按唯一键做 `IS NOT DISTINCT FROM` 外匹配，只提交 `DELETE`/`UPDATE`/`INSERT` 的最小集合。宿主须以同一快照读取两份数据，并用 `expected_phys_table_id` 拒绝过期差异。
-- `validate_concurrent`：未填充或无合适唯一索引时返回 `55000`。
-- `MatViewHost`：换表、快照扫描与单事务差异应用的宿主角。
-
-### 增量维护与租约
-
-- `ViewShape::eligibility`：接受单表过滤投影、有界 PK/FK 内连接与 `COUNT`/`SUM`/`AVG`；拒绝 `MIN`、`MAX`、`DISTINCT`、窗口函数。
-- `action_for`：可维护视图的增删改返回 `Delta`；`TRUNCATE`、`ALTER` 以及不可维护视图一律回退 `FullRefresh`。
-- `ivm_lease_key`：租约行位于 `SYS_IVM_LEASE`，键为租户、数据库与视图。
-- `acquire`、`renew`、`mark_applied`、`release`：比较并写；`acquire` 拒绝 `LEASE_NO_OWNER` 哨兵（返回 `22023`），过期租约以更高 epoch 接管，旧写者在下一次写入时被围栏。delta 应用与 `applied_ts` 推进必须在同一宿主事务内完成，或由 delta 自身保证幂等。

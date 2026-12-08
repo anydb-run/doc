@@ -87,15 +87,23 @@ fn main() -> Result<(), anydb_plan::Error> {
 
 `ANALYZE` 生成等高直方图与 Count-Min Sketch，存放在 `SYS_STATS`；`AnalyzePlan` 携带 `REQ_TYPE_ANALYZE`、采样参数与 `internal_stats` 资源策略，扫描不填充块缓存。连接枚举在 8 表以内使用自底向上动态规划，9 表起退化为贪心；等值连接按索引有序性选择 `MergeJoin`，否则选择 `HashJoin`，非等值退化为 `NestedLoopJoin`。
 
+## 计划缓存
+
+`PlanCache` 由每个核上的 `Rc<RefCell<...>>` 共享，按 CLOCK 淘汰，容量与命中率可直接读取。`PlanKey` 固定方言引擎、目录纪元、租户、库、角色、行级安全旁路、`search_path`、时区、参数类型与归一化 SQL，任一项变化都会生成独立条目；`PlanScope::new` 显式接收引擎，避免多方言共用缓存时被默认标成 PostgreSQL。`retain_epoch` 在 DDL 或统计更新后丢弃旧纪元计划。
+
 ## 接口
 
 - `SchemaSnapshot`：从 DDL 构建离线目录，与在线目录使用同一套 `anydb_catalog` 行模型。
 - `Binder` 与 `bind_sql`：把一条 SQL 绑定为 `PlanIr`。
-- `TiKvPushdownSplitter`：把逻辑计划拆成 `TiKvExec` 与 `LocalExec`。
+- `TiKvPushdownSplitter` 与 `split_per_leaf`：把逻辑计划拆成 `TiKvExec` 与 `LocalExec`，按连接屏障为每个叶子维护独立的索引与区间上下文。
 - `prune_scan`、`scope_range`、`register_scope_col`：键区间裁剪与 Mode A 句柄对齐。
 - `analyze_aggregate`、`detect_partition_top_n`、`detect_vector_top_n`：下推合法性判定。
+- `OptimizerPipeline`：读取 `SYS_STATS` 的统计驱动入口，负责基数估算、连接重排与点选择率。
+- `select_index`、`IndexProbe`、`IndexPredicate`：按等值前缀、范围、覆盖与排序打分选择二级索引，完全无关的索引返回 `None`。
 - `Histogram`、`CountMinSketch`、`ColumnStat`、`TableStat`、`reorder`：基数估算与连接排序。
 - `AnalyzePlan`：`REQ_TYPE_ANALYZE` 的列或索引统计请求元数据。
+- `PlanCache`、`PlanKey`、`PlanScope` 与 `shared_plan_cache`：每核共享的参数化计划缓存，键包含方言引擎、目录纪元、租户、库、角色、`search_path`、时区与参数类型。
+- `evaluate_policy`、`select_policy`、`select_using_policy`、`select_check_policy` 与 `PolicySelection`：协议无关的行级安全策略选择。
 
 ## 分组与行锁
 
@@ -105,6 +113,8 @@ fn main() -> Result<(), anydb_plan::Error> {
 
 ## 行级安全
 
-绑定器按 `PolicyCmd`（`SELECT`/`INSERT`/`UPDATE`/`DELETE`/`ALL`）与角色名筛选策略。`PERMISSIVE` 谓词先 OR，`RESTRICTIVE` 谓词再 AND，两组最后 AND；没有任何 `PERMISSIVE` 策略时按默认拒绝处理。超级用户与 `BYPASSRLS` 角色跳过全部策略。
+绑定器按 `PolicyCommand`（`SELECT`/`INSERT`/`UPDATE`/`DELETE`/`ALL`）与角色名筛选策略；`PolicyOp` 额外覆盖 `MERGE` 与 `INSERT ... ON CONFLICT DO UPDATE` 这类跨命令语句。
+
+`PolicySelection` 把命中的策略分成 `permissive_li` 与 `restrictive_li` 两组：`permissive_using_li` 与 `permissive_check_li` 的谓词逐条 OR，`restrictive_using_li` 与 `restrictive_check_li` 的谓词逐条 AND，两组再整体 AND。没有 `USING` 的策略不参与读过滤，没有有效 `WITH CHECK` 的策略不参与写校验；任一分支缺少许可策略时按默认拒绝处理，不会以空条件放行。超级用户与 `BYPASSRLS` 角色跳过全部策略。
 
 `MERGE` 的目标行先过 `UPDATE`/`DELETE` 的 `USING`，`UPDATE` 与 `INSERT` 动作各自携带 `WITH CHECK`。策略谓词与用户 `WHERE` 保持分层：下推到 TiKV 的用户表达式必须命中泄漏证明白名单，其余留在策略之上的本地过滤；键区间裁剪与运行时过滤器同样跳过非泄漏证明的用户谓词。

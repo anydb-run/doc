@@ -66,3 +66,15 @@ async fn demo(
 - `DdlExecutor::flashback_shared`：`StaleRead` 扫描加差异回写，行与全部二级索引在同一事务恢复，不冻结 Region。
 - `DdlExecutor::flashback_isolated`：校验管理员授权与安全点后调用 `RegionFlashbackHook`。
 - `load_table`：按目录对象键读取最新表描述。
+
+### 物化视图与增量维护
+
+- `MatView`：视图标识、名称、可见物理表、单调刷新代数、是否已填充与候选唯一索引列表；`MatView::new` 创建已填充视图，`MatView::new_without_data` 创建未填充视图。
+- `UniqueIndex`、`UniqueIndexSpec`：并发刷新所需的唯一索引描述；只有有效、非部分、非延迟、非表达式的简单列唯一索引可用于差异匹配。
+- `validate_concurrent`：拒绝未填充视图或缺少合适唯一索引的并发刷新，返回 `55000`。
+- `refresh_full`：原子交换 `phys_table_id`，把旧表区间交给 `DestroyHost` 延迟回收，并推进刷新代数。
+- `refresh_concurrently`：按唯一键分页读取新旧快照，以有界事务提交最小差异；`begin_refresh` 先占用按视图的刷新围栏，第二个并发刷新直接收到 `RefreshEpochChanged`，中途失败则释放围栏并标记视图需要全量重载，避免可见表停留在无标记的半刷新状态。
+- `MatViewHost`：换表、共享读时间戳、分页快照扫描、单事务差异应用、刷新围栏占用与失败释放的宿主角；差异应用必须校验 `expected_phys_table_id` 与 `expected_refresh_epoch`。
+- `ViewShape`、`action_for`：判断查询是否可增量维护；单表过滤投影、有界主外键内连接与 `COUNT`/`SUM`/`AVG` 生成 `Delta`，其余情况回退全量刷新。
+- `ivm_lease_key`：增量维护租约位于 `SYS_IVM_LEASE`，键由租户、数据库与视图组成。
+- `acquire`、`renew`、`mark_applied`、`release`：以比较并写维护租约；`acquire` 拒绝零所有者哨兵（返回 `22023`），过期租约以更高 epoch 接管，旧写者在下一次写入时被围栏。
