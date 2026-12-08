@@ -1,4 +1,4 @@
-# anydb_fory
+# anydb_frame
 
 自适应压缩帧，为记录、页与溢写文件提供带 CRC32 完整性校验的 LZ4 编码。
 
@@ -7,7 +7,7 @@
 ## 使用
 
 ```rust
-use anydb_fory::{Frame, FrameBody};
+use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
 let packed = Frame::pack_adaptive(&raw).expect("打包");
@@ -22,7 +22,7 @@ match Frame::unpack(&packed).expect("解包") {
 高频调用可复用同一块缓冲：
 
 ```rust
-use anydb_fory::Frame;
+use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
