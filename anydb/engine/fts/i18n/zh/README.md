@@ -9,40 +9,38 @@ anydb 的三项二级能力：全文检索、行级安全与集群事件通知�
 `TsVector` 保存按词典序排列的词元、位置和权重；`TsQuery` 支持 `&`、`|`、`!` 与 `<->` 位置短语。
 
 ```rust
-use anydb_fts::fts::{TsConfig, TsQuery, TsVector, ts_rank};
+use anydb_fts_core::{TsConfig, TsQuery, TsVector};
 
 let vector = TsVector::from_text("the quick brown fox", TsConfig::English);
 assert_eq!(vector.position_li("quick"), [2]);
 
 let query = TsQuery::parse("'quick' <-> 'brown'").unwrap();
 assert!(query.matches(&vector));
-let score = ts_rank(&query, &vector);
 ```
 
 英语配置丢弃停用词，但位置计数照常前进，因此跨停用词的短语间距与 PostgreSQL 一致。分词只做 ASCII 小写折叠；多字节字符按原字节保留。
 
-倒排索引不把一整条 posting list 放进一个键：
+倒排索引不把一整条 posting list 放进一个键。所有行共享 `t{phys}_i{idx}{scope}` 前缀，`ShardedGin::with_prefix` 允许非 SQL 引擎换成 `v{tenant}{db}V{ver}` 逻辑前缀：
 
-- 在线写入只追加 `t{phys}_i{idx}{scope}{词元}\x01{doc_id}`，值为 `+1`，墓碑为 `-1`。不同行写不同文档编号，不会争抢同一个压缩块键。
-- 后台归并把增量写成 `t{phys}_i{idx}{scope}\x00{u48 分片}{词元}`，值为 `roaring::RoaringBitmap`。每片最多 `2^16` 个文档偏移，通常只有几 KiB，远低于 TiKV 1.5 MiB Raft 条目上限。
-- 词元到分片的目录 `\x06{词元}\x01{u48 分片}` 让查询只访问有数据的分片；归并只扫描两段增量键范围，不再遍历全部索引行。
-- 文档行 `\x02{doc_id}` 保存句柄与 `tsvector`，句柄反查 `\x03{类型}{句柄}` 保存文档编号。
-- 文档编号单调递增，以 4096 为窗口持久化到 `\x05` 水位行；重启、删除和压缩都不会让编号回退。
+- `\x00 || 词元 || \x01 || u48 分片`：压缩分片，值为 `roaring::RoaringBitmap`，每片最多 `2^16` 个文档偏移。
+- `\x02 || doc_id`：文档到句柄的紧凑行；`\x03 || 类型 || 句柄`：句柄到文档编号。
+- `\x04 || 词元 || \x01 || doc_id`：在线写入的 `+1` / `-1` 增量。
+- `\x06 || doc_id`：完整 `tsvector`，只在短语或排序精确校验时读取。
+- `\x07 || doc_id`：BM25 统计行，编码文档长度与每个词元的词频，排序不必重读完整向量。
 
-查询按 32 位分片分别做交集、并集和差集。`<->` 短语与 `ts_rank` 先用位图筛出候选，再回表读取真实 `tsvector` 精确校验，因此位图只承担 lossy 预过滤。对短语查询取反时不能直接减去这个 lossy 共现集合，所以 `!('quick' <-> 'brown')` 以全部文档为候选，由精确校验接受 `"brown quick"`。合并重复的带权词元时保留 PostgreSQL 的最高优先级，即 `A > B > C > D`，与 ASCII 字节序相反。
+文档编号由 `anydb_autoid` 的 `GinDoc` 序列分配，重启、删除和压缩都不会回退。
+
+布尔求值先把查询编译成后缀程序，再迭代执行，不为每个节点创建装箱 future。`Not` 用流式补集扫描文档行，不再先物化全部文档；`And` 的负项直接从前项结果中扣除。短语取反与带权取反仍需按位置或权重精确校验，因此保留全集候选，由回表校验收窄。回表校验按 `SCAN_PAGE` 分页读取向量与句柄，宽查询不会同时驻留全部向量。
 
 ```rust
 use anydb_base::IndexId;
-use anydb_fts::gin::{GinConfig, MemGinStore, ShardedGin};
+use anydb_fts::gin::{GinConfig, ShardedGin};
 
 let cfg = GinConfig::new(1024, IndexId::new(7), None);
-let mut store = MemGinStore::new();
-let mut gin = ShardedGin::open(&mut store, cfg).unwrap();
-gin.insert(&mut store, &anydb_index::Handle::Int(1), "quick brown fox").unwrap();
-gin.compact(&mut store).unwrap();
+let gin = ShardedGin::new(cfg).unwrap();
 ```
 
-生产环境实现 `GinStore`，把 `put`/`delete` 缓冲进当前事务，把 `scan` 读在事务快照上；`MemGinStore` 用于嵌入与测试。
+生产环境用 `TiKvGinStore` 把 `GinStore` 绑定到当前 `SqlTxn`；每个读写方法都先检查并应用调用方的 `TimeoutBudget`，过期预算在发出批量请求前返回 `Error::Timeout`。`GinStore` 的其余实现可用于嵌入与测试。
 
 ## 行级安全
 
