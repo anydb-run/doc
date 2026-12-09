@@ -1,0 +1,37 @@
+# anydb_pg_engine
+
+进程内 PostgreSQL 19 引擎。它把目录、会话、DDL、DML、例程、二层状态与逻辑复制组装成可被线协议服务器驱动的静态模块。
+
+## 它解决什么问题
+
+PostgreSQL 的执行栈远大于线协议本身。把引擎与协议服务器混在一个应用层包里，会让其他引擎被迫链接这套解析器与执行器，也让应用层膨胀到难以审查。
+
+本 crate 只保留 PostgreSQL 引擎部分：
+
+- 目录持久化、租户目录与描述符缓存
+- 会话执行 `parser -> plan -> exec -> sysview -> gen` 全链路
+- DDL、DML、分区、索引、触发器与 PL/pgSQL 例程
+- 二层状态（HNSW、GIN、全文检索、溢写）
+- 双向逻辑复制与插件扩展宿主
+
+协议无关的 Keyspace、目录变更订阅、GC 与配置来自 [`anydb_runtime`](https://crates.io/crates/anydb_runtime)；线协议服务器来自 `anydb_pg_server`。
+
+## 使用方式
+
+```rust
+use anydb_engine_spi::EngineModuleSpi;
+use anydb_pg_engine::PgModule;
+
+assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+```
+
+`PgModule` 绑定真实的租户认证、入站复制、`pgoutput` 出站与线协议服务器类型，应用层直接注册，无需占位实现。
+
+## 特性
+
+- 空特性：引擎本体
+- `mock`：启用进程内 TiKV/PD 模拟器，供测试与单机调试
+- `pg_abi`：链接原生 C 扩展宿主
+- `builtin_all` 与单项扩展特性（`pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore`）：启用内置扩展
+
+`mock` 不会进入发布构建。
