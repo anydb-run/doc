@@ -33,19 +33,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - 哈希连接使用静态 `xor_filter` 运行时过滤器：负命中跳过精确桶查找，正命中仍做等值核对。构建端超过 `work_mem` 时切换到 Grace 哈希分区，分区不再收缩时改用块嵌套循环，避免无限递归落盘。
 - 排序与落盘段用带 CRC32 的 `anydb_frame` 帧；校验失败的过滤器直接丢弃，改为无过滤扫描。有序段保持调用方的 `SortKeySpec` 顺序，降序键会禁用 memcomparable 摘要。
 - `SpillManager` 使用 `hio_buf::AlignedBuf` 写入，丢弃段时删除对应的 `spill-{id}.run` 文件，并在 `Drop` 时释放全部段。
-- `DmlHostSpi` 是协议无关的写入宿主契约。`InsertExec` 在非延迟路径先分配标识、跑 `before_row` 与生成列、核对分区，再探测仲裁；延迟路径先探测，未命中才分配并复查。`UpdateExec`、`DeleteExec` 与 `MergeExec` 依次调用 `before_stmt`、`before_row`、生成列、`CHECK`、分区改投、外键，自定义索引一律在存储写入成功后维护，随后才是 `after_row` 与 `after_stmt`。默认实现只校验空值并编码主键，带触发器的方言覆盖对应钩子。
+- `DmlHostSpi` 是协议无关的写入宿主契约。`InsertExec` 在非延迟路径先分配标识、跑 `before_row` 与生成列、核对分区，再探测仲裁；延迟路径先探测，未命中才分配并复查。`UpdateExec`、`DeleteExec` 与 `MergeExec` 依次调用 `before_stmt`、`before_row`、生成列、`CHECK`、分区改投、外键，自定义索引一律在存储写入成功后维护，随后才是 `after_row` 与 `after_stmt`。路由在锁定与探测之前完成：写子分区前先设置 schema fence，`UPDATE` 与 `DELETE` 会用 `target.projection` 重映射句柄；主键或分区键变化时先删旧行再插新行，并在目标子分区重新探测唯一键。默认实现只校验空值并编码主键，带触发器的方言覆盖对应钩子。
 - `defer_auto_id` 与 `defer_default` 在 `DmlHostSpi` 上通过 `target_meta`、`has_before_insert_trigger` 与 `has_partition_key` 统一求值，外层宿主重写这些方法后不会被内层 `DmlHost` 静默覆盖。只有存在显式非空仲裁、冲突表达式不读取 `EXCLUDED.<列名>`，且该列不是 `BEFORE INSERT` 触发器、`CHECK`、分区键、生成列或任何唯一键的一部分时才延迟。省略列的 `DEFAULT nextval(...)` 同样可以等待仲裁探测，冲突命中时不消费序列值；同一行兼有可延迟与不可延迟默认列时，不可延迟列在首轮探测前求值，可延迟列保留空占位并在探测未命中后求值，即使没有自治列也遵循同一顺序。
 - `SysViewHostSpi` 用 `open_scan`、`next_batch`、`close_scan` 句柄逐批输出系统视图；`SysScanExec` 首次拉取时打开句柄，批次耗尽后关闭。`LIMIT` 提前截断、父算子报错或取消时，`Drop` 通过冷路径关闭未读完的句柄。`PgSysViewProvider` 用 `VecDeque` 从队首逐批弹出，避免重复切片复制。
 - `DataChunk` 按列存储，过滤、投影、哈希连接、聚合与落盘段直接读取列切片并以列向量构建输出；`SpillManager` 按列编码批次，有序段摘要不再整批行转置。
-- `InsertExec` 支持 `ON CONFLICT DO NOTHING / DO UPDATE / DO SELECT`、`RETURNING WITH (OLD, NEW)`、主键与二级唯一索引冲突探测、`DO SELECT` 的精确锁强度，以及仲裁探测未命中后才分配 AutoID。未提供的列交给目录默认值补齐。
-- `UpdateExec` 与 `InsertExec` 逐块拉取输入并流式输出 `RETURNING WITH (OLD, NEW)`；唯一索引表达式在构造时编译一次，主键或二级唯一键改动的行统一走 `replace_row` 搬移，并沿用同一冲突探测。
-- `UpdateExec`、`DeleteExec` 与 `MergeExec` 通过 `TableStore` 维护主键、唯一与二级索引，自定义索引只在存储写入成功后更新，删除未命中时不触碰索引；跨分区 `UPDATE` 除目标分区主键外还校验目标分区的维护二级唯一索引，并拒绝只读层上的写入。
-- `MergeExec` 按顺序执行 PG 19 的 `MERGE` 子句，等值连接目标走哈希索引探测，同一目标行被多个源行匹配时返回 `21000`。目标行先过策略 `USING`，`UPDATE`/`INSERT` 产生的新行再过 `WITH CHECK`，失败返回 `42501`。
+- `InsertExec` 支持 `ON CONFLICT DO NOTHING / DO UPDATE / DO SELECT`、`RETURNING WITH (OLD, NEW)`、主键与二级唯一索引冲突探测、`DO SELECT` 的精确锁强度，以及仲裁探测未命中后才分配 AutoID。仲裁索引先于其他唯一约束探测：表达式仲裁只接受绑定的索引，普通列仲裁只匹配同列集合的普通索引，目标为空时任意主键或唯一键都可命中；只有仲裁未命中时才把其余约束冲突报告为 `23505`。`NULLS DISTINCT` 降级为普通记录的条目既不加锁也不参与冲突探测。`DO UPDATE` 改写分区键时把行从旧分区搬到新分区，同一语句已插入的行再次被改写返回 `21000`。未提供的列交给目录默认值补齐。
+- `UpdateExec` 与 `InsertExec` 逐块拉取输入并流式输出 `RETURNING WITH (OLD, NEW)`；唯一索引表达式在构造时编译一次，主键或二级唯一键改动的行统一走 `replace_row` 搬移，并沿用同一冲突探测。`UPDATE ... FROM` 在锁定行、通过 `WHERE` 与 `BEFORE` 之后才登记已改写句柄，后到的重复匹配直接跳过，不会误报 `21000`；无主键表跨分区移动时由宿主分配新句柄。
+- `UpdateExec`、`DeleteExec` 与 `MergeExec` 通过 `TableStore` 维护主键、唯一与二级索引，自定义索引只在存储写入成功后更新，删除未命中时不触碰索引；跨分区 `UPDATE` 除目标分区主键外还校验目标分区的维护二级唯一索引，并拒绝只读层上的写入。目标子分区的唯一探测用子表的完整投影编译，行值与列标识一并重映射。
+- `MergeExec` 按顺序执行 PG 19 的 `MERGE` 子句，等值连接目标走哈希索引探测，同一目标行被多个源行匹配时返回 `21000`。目标行先过策略 `USING`，`UPDATE`/`INSERT` 产生的新行再过 `WITH CHECK`，失败返回 `42501`。所有谓词与赋值都经异步求值，`nextval`/`currval` 可在语句内重新取值；`UPDATE` 支持分区搬移，`INSERT` 为无主键表分配句柄并按子分区重编译唯一探测，省略列的易变默认值由宿主求值。并发删除使锁定行消失时，`DELETE` 分支不触发 `AFTER` 触发器也不输出 `RETURNING`。
 - `InsertExec` 的 `DO UPDATE` 在 `旧行 || 新行` 上求值，`EXCLUDED` 列读取待插入行；新行同样经过 `WITH CHECK`。
 - `IndexLookUpExec` 把有序去重的索引页流入有界 `batch_get`，动态增大页大小并应用残余选择。
 - `TableSampleExec` 先把 `LocalRegionCache` 边界与表区间求交，再剥离 keyspace 前缀：`REGIONS()` 每 Region 取一行，`BERNOULLI` 与 `SYSTEM` 分别按行或整 Region 采样。
 - `AnalyzeExec` 构造原生 `REQ_TYPE_ANALYZE` 请求，使用 `internal_stats` 计量与 `not_fill_cache`，把直方图、FM-Sketch 与 MCV 统计写入 `SYS_STATS`。索引统计在本地回退路径直接采样二级索引前缀，按索引键列计算 NDV、MCV 与直方图。
-- `CopyFromExec` 增量解析文本与 CSV 行，支持带引号的多行字段与双引号转义；仅在乐观、无锁且无保存点的事务里使用流水线刷写。
+- `CopyFromExec` 增量解析文本与 CSV 行，支持带引号的多行字段与双引号转义；仅在乐观、无锁且无保存点的事务里使用流水线刷写。悲观路径先锁定主键与全部唯一探测键，行策略 `WITH CHECK` 通过异步谓词求值。`CopyToExec` 按输入批次逐块格式化，CSV 遵循 RFC 4180 的引号、双引号与换行规则，并区分 `NULL` 标记与同名字面量；每块格式化结果都计入 `work_mem`。
 
 ## 边界
 
@@ -58,7 +58,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `compile::compile` 把 `PlanIr` 降为 `PhysExec`：过滤、投影、限制、去重、排序、聚合（含分组集与 `HAVING`）、窗口（含 `QUALIFY`）、哈希连接、集合运算、CTE 引用、相关 `LATERAL` 与递归 CTE 由编译器直接生成；TiKV DAG、点查、索引回表、系统目录、DML 与 `ANALYZE` 等需要存储句柄的叶子通过 `LeafBuilder` 静态契约注入。`LeafBuilder` 由编译器和执行器共享：相关 `LATERAL` 按左行重建右子树，递归 CTE 按工作表迭代重建递归步。
 
 - 复合 `ON` 谓词拆成两侧列等值键与残余谓词：键进哈希桶，残余在 `左行 || 右行` 上校验，`INNER`/`OUTER`/`SEMI`/`ANTI` 语义一致。
-- 标量、`EXISTS` 与常量左值的 `IN` 子查询在首次拉取前执行一次，结果写入各表达式共享的槽位；需要外层行的相关子查询暂未按行求值。
+- 标量、`EXISTS` 与常量左值的 `IN` 子查询在首次拉取前执行一次，结果写入各表达式共享的槽位；需要外层行的相关子查询按行求值。查询侧由 `CorrelatedSubqueryExec` 重放子计划；DML 内的相关子查询由 `DmlCorrelatedSubquery` 在锁定当前行后刷新共享槽位，`wrap_subquery` 会把这些引用排除出一次性预求值。
 - `HAVING`、`QUALIFY` 与聚合/窗口之上的投影通过槽位通道读取算子追加的结果列。
 
 - `EvalScratch` 挂在 `ScalarExpr::Bound` 上复用字面量槽，并用 `SmallVec` 复用列与参数通道，逐行求值不再分配。
