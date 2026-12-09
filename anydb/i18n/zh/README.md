@@ -15,7 +15,7 @@ AnyDB 是纯 Rust 编写的分布式多协议数据库，基于 [TiKV](https://g
 | PostgreSQL(PG) | `5432` | `pg` | PostgreSQL 19 协议与 `pgoutput` 双向逻辑复制 |
 | MariaDB(MySQL) | `3306` | `mariadb` | MariaDB 11.8 协议与 Binlog 双向复制 |
 | Oracle(IvorySQL) | `1521` | `oracle` | 参考 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 语义、TNS 协议与逻辑变更流 |
-| Valkey(Redis) | `6379` | `valkey` | Valkey 8/9 协议、Lua 5.1 与 `PSYNC2`/AOF 复制 |
+| Valkey(Redis) | `6379` | `valkey` | Valkey 9.2 协议（默认 RESP2，支持 `HELLO 3` 升级 RESP3）、Lua 5.1/Function（默认 RESP2，支持 `setresp(3)` 启用 RESP3）与 `PSYNC2`/AOF 复制 |
 
 主流程兼容性与开源应用、管理端工具的端到端回归测试位于 [compat](https://atomgit.com/anydb/compat)。
 
