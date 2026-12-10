@@ -126,6 +126,10 @@ fn main() -> Result<(), Box<dyn Error>> {
 - `pg_lsn` 解码为 `Uint8`，`varbit` 文本解码为 `Text`，二者在 `Datum` 中没有独立变体。
 - `timestamp` 的 `infinity` 与多维数组不在 `Datum` 表达范围内，返回 `Unsupported` 错误。
 - `encode_array_text`、`decode_array_text`、`encode_array_binary`、`decode_array_binary`：一维数组的文本与二进制格式，逐元素按声明类型编码。
+- `encode_record_binary`、`decode_record_binary`：匿名复合 `record`（OID 2249）的二进制字段序列，字段载荷按各自类型原样保留，可嵌套 `text[]` 等数组。
+- `encode_record_array_binary`、`decode_record_array_binary`：`_record` 数组（OID 2287）的二进制往返，数组头与每个元素长度统一由定长结构解析。
+- `ArrayHead`、`ArrayDimHead`、`RecordHead`、`RecordFieldHead`：`zerocopy` 定长结构，使用大端 `I32`/`U32`，数组与复合记录的前缀不再手工按字节偏移切片。
+- `RECORD_OID`、`RECORD_ARRAY_OID`、`UNKNOWN_OID`：`record`、`_record` 与 `unknown` 的标准 OID 常量；`unknown` 参数在文本与二进制格式下都按文本绑定。
 
 ### SCRAM 与 MD5
 
