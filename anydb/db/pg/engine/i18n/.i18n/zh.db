@@ -2023,3 +2023,28 @@ _GojbSemJblchqyzfyB9cg # Caracteristici
 qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: linkează gazda de extensii C native
 7PoD6fMtB32BSxw8czsQ3Q `builtin_all` și caracteristicile pentru extensii individuale (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): activează extensiile încorporate
 zkgRn2NGro0B8x2OVOcbCw `mock` nu intră în build-urile de release.
+@README.md/el/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Εντός-διαδικασίας κινητήρας PostgreSQL 19. Συγκροτεί καταλόγους, συνεδρίες, DDL, DML, ρουτίνες, δευτερογενή κατάσταση και λογική αναπαραγωγή σε ένα στατικό module που οδήγεται από διακομιστή πρωτοκόλλου καλωδίου.
+eq8mcCBJFOGdFgRS14TjyA # Ποιο πρόβλημα επιλύει
+n3bDwhqtYQt4db0t4ctKyQ Το stack εκτέλεσης του PostgreSQL υπερβαίνει κατά πολύ το ίδιο το πρωτόκολλο καλωδίου. Η ανάμειξη κινητήρα και διακομιστή πρωτοκόλλου σε ένα πακέτο επιπέδου εφαρμογής επιβάλλει στους υπόλοιπους κινητήρες να συνδέουν αυτόν τον αναλυτή και εκτελεστή, ενώ φουσκώνει το επίπεδο εφαρμογής σε σημείο αδυναμίας ανασκόπησης.
+LyM-mCIKBc1KIxFNwyNbLg Το παρόν crate διατηρεί μόνο το τμήμα του κινητήρα PostgreSQL:
+9p6wripGLVqfnUED4AWykw Μόνιμη αποθήκευση καταλόγου, κατάλογοι ενοικιαστών και δεξαμενή περιγραφέων
+SuvgFej6BuKShGK684vZuA Εκτέλεση συνεδρίας της πλήρους αλυσίδας `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, διαμερισματοποίηση, δείκτες, triggers και PL/pgSQL ρουτίνες
+gqF_5w3KXK63jzGPLAoZYQ Δευτερογενής κατάσταση (HNSW, GIN, αναζήτηση πλήρους κειμένου, υπερχύλιση)
+6utMKPodPvEwcNZPbh5xLA Αμφίδρομη λογική αναπαραγωγή και υποδοχή επεκτάσεων
+125f7rSmUZCtwt_Nmb2B_A Πρωτοκολλο-άγνωστα Keyspace, συνδρομές σε αλλαγές καταλόγου, GC και ρυθμίσεις προέρχονται από το [`anydb_runtime`](https://crates.io/crates/anydb_runtime); ο server του wire protocol προέρχεται από το `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Τρόπος χρήσης
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw Το `PgModule` δεσμεύει πραγματική πιστοποίηση ενοικιαστή, εισερχόμενη αναπαραγωγή, εξερχόμενη μέσω `pgoutput` και τύπους server του wire protocol· το επίπεδο εφαρμογής καταγράφεται απευθείας, χωρίς placeholder υλοποιήσεις.
+_GojbSemJblchqyzfyB9cg # Χαρακτηριστικά
+-N0KRh6uNcKa9Bc0uDPlDw Κανένα feature: το καθαρό engine
+5x5mWkVQmzWY3t2LvIarKw `mock`: ενεργοποιεί ενδο-διεργασίας προσομοιωτή TiKV/PD, για δοκιμές και αποσφαλμάτωση single-node
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: συνδέει native C extension host
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` και μεμονωμένα extension features (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ενεργοποιούν built-in extensions
+zkgRn2NGro0B8x2OVOcbCw Το `mock` δεν περιλαμβάνεται σε release builds.
