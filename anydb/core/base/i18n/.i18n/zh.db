@@ -134,3 +134,1091 @@ avs0nBHtG8CXPjZPDtIW5g `PgDiag`: Maps the `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d
 oZnoDzmaxuchMP7IdnereQ `pg_err`: 269 SQLSTATE constants and 3,603 error-message templates generated from PostgreSQL 19 by `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` matches messages by literal fragments and returns the SQLSTATE.
 eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: A result alias that always uses `Error`.
 eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: Record checksums and a coarse-grained clock with microsecond resolution.
+@README.md/no/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ Felles basertyper som deles mellom alle lag i anydb: identifikatorer for leietakere og objekter, tillatelsesbiter, nøkkelintervaller, versjonstidsstempel, PostgreSQL-tallverdier, nullkopierte `Datum`, kolonnebaserte mikrobatcher og enhetlig feilhåndtering.
+Atv_ac9n-hs81wLKk2iMvA Den avhenger bare av `anydb_int` og utfører ikke IO. Overordnede lag bruker den til å beskrive leietakerisolasjon, grenser for nøkkelrommet, online-typer og feilsemantikk.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` og tidsstempeltyper brukes samtidig av SQL-motoren, radkodingen i `core/tuple` og avkodingsstien i `kv/tikv`. Derfor holdes høypresisjonsdesimaler og tidsavhengigheter delt på crate-nivå, uten at funksjonene splittes etter SQL-dialekt.
+BToVobQvOJ2eIicmbQg8UA # Bruk
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // Leietaker 0 er reservert for systemkatalogen; forretningsleietakere må ha en verdi ulik null.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Halvåpent intervall [prefix, strinc(prefix)); et prefix bestående utelukkende av 0xFF strekker seg til slutten av nøkkelrommet.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric støtter NaN samt positiv og negativ uendelig.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Kolonnebaserte mikrobatcher lagrer kolonner med fast bredde og bruker en separat bitmap for å registrere nullverdier.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Grensesnitt
+LdY7rqBJaBWcsFZtaTX0sA # Identifikatorer og tillatelser
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64`-identifikator for leietakere, der `SYS` er 0 og reservert for systemkatalogen; `check_user` avslår systemleietakere.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: identifikatorer for fire nivåer av navnerom og katalogobjekter (`ScopeId` brukes til å isolere innledende deler av delte maler i Mode A, og `ColId` brukes også som Fory Tag ID).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: administrativ rekkevidde for roller, med `ClusterSuperuser`, `TenantAdmin` og `DatabaseScoped`. Defineres unikt i hele lageret; `to_u8` / `from_u8` brukes til kodning og avkoding av metadata.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: lagringsgenerasjon; `advance` brukes til O(1)-avskjæring og isolering av gamle oppgaver.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: tillatelsesbitene `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` og `MAINTAIN`, med støtte for bitvise operasjoner og kombinasjonen `ALL`.
+XqfPjB_EHkoXapkV5hqisA # Lagdelt lagring
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid` og `Cold`; varmestien bruker som standard `Hot`.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly` og `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: lagdeling og skrivepolicy for `Copy`; `HOT_ONLY` er standardverdien uten ekstra kostnader, og `is_hot_only` og `allows_write` er `const fn`; både `Cold` og `ReadOnly` avslår skriveroperasjoner.
+VTb_kKJP50KSFD5DA9E57g # Nøkkelintervaller
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: tre typer endepunkter – `Unbounded`, `Included` og `Excluded`.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: halvåpent intervall `[begin, end)` med `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` og `fingerprint`.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: den umiddelbare etterfølgeren til et prefix; et tomt prefix eller et prefix bestående utelukkende av `0xFF` returnerer `None`.
+b3vqF_4LMoOy0T5v_55fxA # Versjoner og nøkkelrom
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: en 64-biters monoton Timestamp Oracle tildelt av TiKV PD (de øvre 46 bitene representerer fysiske millisekunder, og de nedre 18 bitene en logisk teller). Tilbyr `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: validerer den 24-biters keyspace-ID-en for TiKV API v2 (øvre grense `MAX_KEYSPACE_ID = 0x00FF_FFFF`). `api_v2_prefix` returnerer 4 byte `[b'x', b2, b1, b0]`; `api_v2_upper_bound` angir en eksklusiv øvre grense, og en keyspace med siste bit satt returnerer `[b'y']` for å samsvare med TiKV-regelen om at `end_key` ikke må være tom.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: det fysiske nøkkelprefixet som lagres i en inline-stabel (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`). Tilbyr `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` og `range`.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: det klusterbaserte rotisolationsområdet for TiKV, som omfatter `Default` (`"anydb"`), `Named` (konstruert med `named` og validert for å være ikke-tomt og ikke inneholde `'/'`) og `Id(KeyspaceId)`.
+2xk01VzHzMwRy06JtERZFQ # Tallverdier og typer
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: endelig presisjonstall med `NaN`, `Infinity` og `-Infinity`; sorteringen følger PostgreSQL. Støtter parsing, formatering og avrunding med halve enheter bort fra null.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: innebygde typer i PostgreSQL 19, usignerte typer og utvidelser med høy bitbredde (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), samt `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` og `clob` fra MariaDB og Oracle. `oid` / `from_oid` gir toveis kartlegging, og utvidede typer tilbyr også direkte kartlegging av tilhørende array-OID-er.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: nativ PostgreSQL-OID og det faste utvidelsesintervallet `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # Datamodell
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: låner tekst, bytestrømmer og tallverdier for nullkopiert avkoding. Omfatter også `Date` (dager siden Unix-epoken), `Time` / `TimeTz` (mikrosekunder), `Interval`, `Vector`, `Oid` og `Jsonb`.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: eier tekst, bytestrømmer og vektorer og kan låne dem ut igjen som `Datum`.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: PostgreSQLs `interval` representert med tre deler – måneder, dager og mikrosekunder. Måneder og dager er kalenderbaserte størrelser, ikke faste tidsvarianter.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: Rad med 16 inline-verdier i `SmallVec`.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: Fastbredde-kolonpuffer, nullverdi-bitmap og aktiv radvelg med `SelVec`; `SelVec` støtter fullvalg og bitmaske.
+My8QI8IVbI9kQ1uCi7B_9A # Tidsgrenser
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: Fem tidsgrenstyper: statement, transaksjon, inaktivitet i transaksjon, låsevent og inaktivitet i sesjon; `sqlstate` og `message` samsvarer med SQLSTATE og originaltekst i PostgreSQL 19, `is_fatal` skiller mellom `ERROR` og `FATAL`.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: Hardt tak pålagt av ethvert nivå: tenant, database eller rolle; `strict_multi_tenant` gir standardverdier for multi-tenant-isolasjon; `0` betyr at nivået har intet tak. `validate_child` forkaster barnnivå-konfigurasjoner bredere enn forelder, `validate_explicit_set` forkaster både verdier utover grensen og eksplisitt `0` når forelder er ulik null (bruk `RESET` for arv), `clamp_to` strammer eksisterende konfigurasjon ved kjørstid i henhold til forelder.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: Tidsgrenseverdi requestet av sesjonen; `0` betyr ikke requestet, kan ikke omgå noe ikke-null tak.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` henter den laveste ikke-null-verdien blant sesjonsforespørsel, tenant, database og rolle (fire nivåer); `lock_ttl_cap_ms` bestemmes kun av de tre siste nivåene, det finnes ingen prosessnivå global tak.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: Henter laveste gyldige tilkoblingstak blant tenant, database og rolle; `0` og negative tall betyr at nivået er ubegrenset eller arves, returnerer `0` hvis ingen av de tre nivåene har tak.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: Tre sett med `Instant` frister for statement, transaksjon og lås; tilbyr `effective_deadline`, `remaining_ms`, `remaining_dur` og `expired_kind`; ved uavgjort lås prioriteres, transaksjonstidsgrrense rapporteres først pga. `FATAL`.
+eK93ydLbNpvUBP-qDxlvGw # Feil og verktøy
+FFqrR5acEzu1194WMqksqg `Error`: Klassifisert feil, `sqlstate` kartlegges til PostgreSQL SQLSTATE, `is_retryable` markerer gjenntagen konflikt, `to_pg_diag` konverteres til online diagnostikk.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: Kartlegger feltene `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` fra PostgreSQL v3 `ErrorResponse`, tilbyr `with_detail`, `with_hint`, `with_position`, `with_object` samt konstruktører for vanlige feilmeldinger.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: 269 SQLSTATE-konstanter og 3603 feilmeldingsmal generert fra PostgreSQL 19 av `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` samsvarer meldinger med bokstavelige fragmenter og returnerer SQLSTATE.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: Resultatalias som alltid bruker `Error`.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: Sjekksumkontroll og mikrosekund-nøyaktig grovkornet klokk.
+@README.md/ms/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ Jenis asas yang dikongsi oleh semua lapisan anydb: pengecam penyewa dan objek, bit kebenaran, julat kunci, cap versi, nilai PostgreSQL, `Datum` salinan-sifar, mikro kelompok lajur dan ralat seragam.
+Atv_ac9n-hs81wLKk2iMvA Ia hanya bergantung pada `anydb_int` dan tidak melakukan IO. Lapisan atas menggunakannya untuk menerangkan pengasingan penyewa, sempadan ruang kunci, jenis dalam talian dan semantik kegagalan.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` dan jenis cap masa digunakan serentak oleh enjin SQL, pengekodan baris `core/tuple` dan laluan penyahkodan `kv/tikv`. Oleh itu, perpuluhan berketepatan tinggi dan kebergantungan masa dikekalkan sebagai perkongsian peringkat crate, tanpa memisahkan ciri mengikut dialek SQL.
+BToVobQvOJ2eIicmbQg8UA # Penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // Penyewa nombor 0 dikhaskan untuk direktori sistem; penyewa perniagaan mestilah bukan sifar.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Julat separa terbuka [prefix, strinc(prefix)); awalan 0xFF sepenuhnya dilanjutkan sehingga ke penghujung ruang kunci.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric menyokong NaN serta ketakterhinggaan positif dan negatif.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Mikro kelompok lajur menyimpan lajur lebar tetap dan menggunakan peta bit berasingan untuk merekodkan nilai kosong.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Antara muka
+LdY7rqBJaBWcsFZtaTX0sA # Pengecam dan kebenaran
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: pengecam penyewa `u64`, `SYS` ialah 0 dan dikhaskan untuk direktori sistem; `check_user` menolak penyewa sistem.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: pengecam ruang nama empat peringkat dan objek direktori (`ScopeId` digunakan untuk pengasingan awalan templat kongsi Mod A, manakala `ColId` juga digunakan sebagai Fory Tag ID).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: skop pentadbiran peranan, iaitu `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`. Definisi ini unik di seluruh repositori; `to_u8` / `from_u8` disediakan untuk pengekodan dan penyahkodan metadata.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: generasi storan; `advance` digunakan untuk memangkas dan mengasingkan tugasan lama dalam O(1).
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: bit kebenaran `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`, yang menyokong operasi bit dan gabungan `ALL`.
+XqfPjB_EHkoXapkV5hqisA # Hierarki storan
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; laluan panas secara lalai ialah `Hot`.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: strategi penyalinan dan penulisan untuk hierarki; `HOT_ONLY` ialah nilai lalai tanpa kos tambahan, manakala `is_hot_only` dan `allows_write` ialah `const fn`. `Cold` atau `ReadOnly` kedua-duanya menolak penulisan.
+VTb_kKJP50KSFD5DA9E57g # Julat kunci
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: tiga jenis titik akhir—`Unbounded`, `Included`, `Excluded`.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: julat separa terbuka `[begin, end)`, menyediakan `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` dan `fingerprint`.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: susulan terdekat bagi awalan; awalan kosong atau awalan 0xFF sepenuhnya mengembalikan `None`.
+b3vqF_4LMoOy0T5v_55fxA # Versi dan ruang kunci
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: Timestamp Oracle 64-bit monotonik yang diperuntukkan oleh TiKV PD (46 bit atas untuk milisaat fizikal + 18 bit bawah untuk kaunter logik), menyediakan `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: mengesahkan ID keyspace kluster 24-bit TiKV API v2 (had atas `MAX_KEYSPACE_ID = 0x00FF_FFFF`). `api_v2_prefix` menghasilkan 4 bait `[b'x', b2, b1, b0]`; `api_v2_upper_bound` memberikan sempadan atas eksklusif, dengan keyspace terakhir mengembalikan `[b'y']` untuk memadankan peraturan `end_key` TiKV yang tidak kosong.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: awalan kunci fizikal yang disimpan dalam timbunan tinline (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), menyediakan `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` dan `range`.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: domain pengasingan akar peringkat kluster TiKV, merangkumi `Default` (`"anydb"`), `Named` (dibina oleh `named` dan disemak untuk bukan kosong serta tidak mengandungi `'/'`), dan `Id(KeyspaceId)`.
+2xk01VzHzMwRy06JtERZFQ # Nilai dan jenis
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: perpuluhan terhingga berserta `NaN`, `Infinity` dan `-Infinity`; susunan mengikut PostgreSQL; menyokong penghuraian, pemformatan dan pembundaran separa menjauhi sifar.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: jenis terbina dalam PostgreSQL 19, jenis lanjutan tanpa tanda dan lebar tinggi (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), serta `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` daripada MariaDB dan Oracle; `oid` / `from_oid` menyediakan pemetaan dua hala, manakala jenis lanjutan turut menyediakan pemetaan terbalik bagi OID tatasusunan.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: pemetaan antara OID asli PostgreSQL dan julat lanjutan tetap `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # Model data
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: meminjam teks, rentetan bait dan nilai untuk penyahkodan salinan-sifar; turut terdapat `Date` (hari sejak era Unix), `Time` / `TimeTz` (mikrosaat), `Interval`, `Vector`, `Oid` dan `Jsonb`.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: memiliki teks, rentetan bait dan vektor, yang boleh dipinjam semula sebagai `Datum`.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: perwakilan tiga bahagian bagi `interval` PostgreSQL iaitu bulan, hari dan mikrosaat; bulan dan hari merupakan kuantiti kalendar, bukan tempoh tetap.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: baris yang menyepadu 16 nilai secara dalaman dalam `SmallVec`.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: penimbal lajur lebar tetap, bitmap nilai kosong dan pemilihan baris aktif `SelVec`; `SelVec` menyokong pemilihan semua dan topeng bit.
+My8QI8IVbI9kQ1uCi7B_9A # Tamat masa
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: lima jenis tamat masa—kenyataan, transaksi, masa lengang dalam transaksi, penantian kunci dan masa lengang sesi; `sqlstate` dan `message` sepadan dengan SQLSTATE dan teks asal PostgreSQL 19, manakala `is_fatal` membezakan `ERROR` daripada `FATAL`.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: had keras yang dikenakan pada mana-mana peringkat penyewa, pangkalan data atau peranan; `strict_multi_tenant` memberikan nilai lalai untuk pengasingan berbilang penyewa; `0` bermakna tiada had pada peringkat tersebut. `validate_child` menolak konfigurasi peringkat anak yang lebih longgar daripada peringkat induk, manakala `validate_explicit_set` turut menolak nilai yang melampaui had dan `0` yang ditetapkan secara eksplisit apabila peringkat induk bukan sifar (sebaliknya menggunakan `RESET` untuk mewarisi nilai), dan `clamp_to` mengetatkan konfigurasi sedia ada mengikut peringkat induk semasa masa jalan.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: nilai tamat masa yang diminta oleh sesi; `0` bermakna tiada permintaan dibuat dan tidak boleh memintas sebarang had bukan sifar.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` mengambil nilai bukan sifar terkecil daripada empat peringkat iaitu permintaan sesi, penyewa, pangkalan data dan peranan; `lock_ttl_cap_ms` hanya ditentukan oleh tiga peringkat terakhir dan tiada had global peringkat proses.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: mengambil had sambungan berkesan terkecil daripada tiga peringkat penyewa, pangkalan data dan peranan; `0` dan nombor negatif bermakna peringkat tersebut tidak dihadkan atau mewarisi nilai, dan jika ketiga-tiga peringkat tidak menetapkan had, ia mengembalikan `0`.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: tiga set tarikh akhir `Instant` untuk kenyataan, transaksi dan kunci, serta menyediakan `effective_deadline`, `remaining_ms`, `remaining_dur` dan `expired_kind`; jika terdapat seri, kunci diberi keutamaan, manakala tamat masa transaksi dilaporkan dahulu kerana `FATAL` mempunyai keutamaan.
+eK93ydLbNpvUBP-qDxlvGw # Ralat dan alatan
+FFqrR5acEzu1194WMqksqg `Error`: ralat yang dikelaskan, dengan `sqlstate` memetakan SQLSTATE PostgreSQL, `is_retryable` menandakan konflik yang boleh dicuba semula, dan `to_pg_diag` menukarnya kepada diagnosis dalam talian.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: memetakan medan `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` dalam `ErrorResponse` PostgreSQL v3, serta menyediakan `with_detail`, `with_hint`, `with_position`, `with_object` dan pembina untuk ralat yang kerap berlaku.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: 269 pemalar SQLSTATE dan 3603 templat ralat yang dijana daripada PostgreSQL 19 oleh `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` memadankan mesej berdasarkan cebisan literal dan mengembalikan SQLSTATE.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: alias hasil yang sentiasa menggunakan `Error`.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: semakan rekod dan jam kasar bertahap mikrosaat.
+@README.md/mr/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ anydb च्या सर्व स्तरांसाठी सामायिक मूलभूत प्रकार: टेनंट आणि ऑब्जेक्ट ओळख, अनुमती-बिट्स, की-अंतराल, आवृत्ती-टाइमस्टॅम्प, PostgreSQL संख्या, शून्य-कॉपी `Datum`, कॉलम-आधारित मायक्रो-बॅच आणि एकसमान त्रुटी.
+Atv_ac9n-hs81wLKk2iMvA ते केवळ `anydb_int` वर अवलंबून असते आणि IO करत नाही. वरचे स्तर त्याचा वापर टेनंट विलगीकरण, की-स्पेसच्या सीमा, ऑनलाइन प्रकार आणि अपयशाची सिमॅन्टिक्स वर्णन करण्यासाठी करतात.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` आणि टाइमस्टॅम्प प्रकार SQL इंजिन, `core/tuple` रो-एन्कोडिंग आणि `kv/tikv` डिकोडिंग पथ या सर्वांकडे वापरले जातात. त्यामुळे उच्च-अचूकतेचे दशांश आणि वेळ-अवलंबित्व crate-स्तरावर सामायिक राहतात; त्यांची वैशिष्ट्ये SQL dialect नुसार विभागली जात नाहीत.
+BToVobQvOJ2eIicmbQg8UA # वापर
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0 क्रमांकाचा टेनंट सिस्टम डायरेक्टरीसाठी राखून ठेवलेला आहे; व्यावसायिक टेनंटची किंमत शून्याहून वेगळी असणे आवश्यक आहे.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // अर्ध-खुला अंतराल [prefix, strinc(prefix)); पूर्ण 0xFF उपसर्ग की-स्पेसच्या शेवटपर्यंत विस्तारित होतो.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric मध्ये NaN आणि धन/ऋण अनंत समर्थित आहेत.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // कॉलम-आधारित मायक्रो-बॅच स्थिर-रुंदीचे कॉलम साठवतात आणि रिक्त मूल्यांची नोंद करण्यासाठी स्वतंत्र बिटमॅप वापरतात.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # इंटरफेस
+LdY7rqBJaBWcsFZtaTX0sA # ओळख आणि अनुमती
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64` टेनंट ओळख; `SYS` हे 0 असून सिस्टम डायरेक्टरीसाठी राखून ठेवलेले आहे; `check_user` सिस्टम टेनंट नाकारते.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: चार-स्तरीय नेमस्पेस आणि डायरेक्टरी ऑब्जेक्ट ओळख (`ScopeId` हे Mode A मधील सामायिक टेम्प्लेटच्या प्रारंभिक विलगीकरणासाठी वापरले जाते; `ColId` हे Fory Tag ID सुद्धा आहे).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: भूमिकेची प्रशासकीय व्याप्ती—`ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`; संपूर्ण रिपॉझिटरीत हे अद्वितीयपणे परिभाषित केले जाते; `to_u8` / `from_u8` मेटाडेटा एन्कोडिंग-डिकोडिंगसाठी उपलब्ध आहेत.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: स्टोरेज जनरेशन; `advance` हे O(1) ट्रंकेशन आणि जुन्या कार्यांचे विलगीकरण करण्यासाठी वापरले जाते.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN` अनुमती-बिट्स; बिटवाइज ऑपरेशन्स आणि `ALL` संयोजन समर्थित.
+XqfPjB_EHkoXapkV5hqisA # स्टोरेजचे स्तरीकरण
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; हॉट पथासाठी डीफॉल्ट `Hot` आहे.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: `Copy` चे स्तरीकरण आणि लेखन धोरण; `HOT_ONLY` हे शून्य-खर्चाचे डीफॉल्ट मूल्य आहे; `is_hot_only` आणि `allows_write` हे `const fn` आहेत; `Cold` किंवा `ReadOnly` दोन्ही लेखन नाकारतात.
+VTb_kKJP50KSFD5DA9E57g # की-अंतराल
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: `Unbounded`, `Included`, `Excluded` अशा तीन प्रकारचे टोक.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: अर्ध-खुला अंतराल `[begin, end)`; `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` आणि `fingerprint` उपलब्ध.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: उपसर्गाचा लगेच पुढील मूल्य; रिक्त उपसर्ग किंवा पूर्ण `0xFF` उपसर्ग असल्यास `None` परत करते.
+b3vqF_4LMoOy0T5v_55fxA # आवृत्ती आणि की-स्पेस
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: TiKV PD द्वारे वाटप केलेला 64-बिट मोनोटोनिक Timestamp Oracle (उच्च 46 बिट्स भौतिक मिलिसेकंद + निम्न 18 बिट्स लॉजिकल काउंटर); `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes` उपलब्ध.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: TiKV API v2 च्या 24-bit क्लस्टर keyspace ID ची पडताळणी (कमाल मूल्य `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` 4 बाइट्स `[b'x', b2, b1, b0]` परत करते; `api_v2_upper_bound` अपवर्जक वरची सीमा देते—शेवटचा keyspace असल्यास TiKV च्या रिक्त नसलेल्या `end_key` नियमाशी जुळवण्यासाठी `[b'y']` परत करते.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: इनलाइन स्टॅक स्टोरेजमधील भौतिक की उपसर्ग (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` आणि `range` उपलब्ध.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV क्लस्टर-स्तरीय मूल विलगीकरण डोमेन; यात `Default` (`"anydb"`), `Named` (`named` द्वारे तयार केलेले, रिक्त नसलेले आणि `'/'` नसलेले) आणि `Id(KeyspaceId)` यांचा समावेश होतो.
+2xk01VzHzMwRy06JtERZFQ # संख्या आणि प्रकार
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: मर्यादित दशांशासह `NaN`, `Infinity`, `-Infinity`; क्रमवारी PostgreSQL नुसार; विश्लेषण, फॉर्मॅटिंग आणि अर्ध-दूर-शून्य राउंडिंग समर्थित.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19 मधील अंतर्निहित प्रकार, असंकेतित आणि उच्च-रुंदीचे विस्तारित प्रकार (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), तसेच MariaDB आणि Oracle मधील `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` द्विदिश मॅपिंग; विस्तारित प्रकारांसाठी अॅरे OID चे प्रत्यक्ष आणि प्रतिलोम मॅपिंगही उपलब्ध.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQL मूळ OID आणि स्थिर विस्तारित कक्षा `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # डेटा मॉडेल
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: टेक्स्ट, बाइट-स्ट्रिंग आणि संख्या उधार घेते; शून्य-कॉपी डिकोडिंग; याव्यतिरिक्त `Date` (Unix epoch चे दिवस), `Time` / `TimeTz` (मायक्रोसेकंद), `Interval`, `Vector`, `Oid` आणि `Jsonb` उपलब्ध.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: टेक्स्ट, बाइट-स्ट्रिंग आणि वेक्टरचे मालकी असते; त्यांना पुन्हा `Datum` म्हणून उधार देता येते.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: PostgreSQL `interval` चे महिने, दिवस आणि मायक्रोसेकंद अशी तीन-भागी सादरीकरण; महिने आणि दिवस हे कॅलेंडर-आधारित प्रमाण आहेत, स्थिर कालावधी नाहीत.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: `SmallVec` मध्ये अंतर्निहित 16 मूल्यांची ओळ.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: स्थिर-रुंदीचे स्तंभ बफर, रिक्त-मूल्य बिटमॅप आणि `SelVec` सक्रिय ओळ निवड; `SelVec` सर्व निवड आणि बिटमास्क समर्थित करते.
+My8QI8IVbI9kQ1uCi7B_9A # टाइमआउट
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: स्टेटमेंट, ट्रान्झॅक्शन, ट्रान्झॅक्शनमधील निष्क्रियता, लॉक प्रतीक्षा आणि सत्र निष्क्रियता अशा पाच प्रकारचे टाइमआउट; `sqlstate` आणि `message` हे PostgreSQL 19 च्या SQLSTATE आणि मूळ मजकुराशी जुळतात, `is_fatal` हे `ERROR` आणि `FATAL` यांत फरक करतो.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: टेनंट, डेटाबेस किंवा रोलपैकी कोणत्याही स्तरावर लादलेली कडक कमाल मर्यादा; `strict_multi_tenant` हे बहु-टेनंट विलगीकरणासाठीचे डीफॉल्ट मूल्य देते; `0` याचा अर्थ त्या स्तरावर मर्यादा नाही. `validate_child` पालक स्तरापेक्षा अधिक शिथिल असलेली उपस्तर कॉन्फिगरेशन नाकारते, `validate_explicit_set` पालक स्तर शून्य नसल्यास मर्यादा ओलांडणारे मूल्य आणि स्पष्ट `0` दोन्ही नाकारते (त्याऐवजी `RESET` ने वारसा घ्या), `clamp_to` रनटाइममध्ये पालक स्तरानुसार विद्यमान कॉन्फिगरेशन कडक करते.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: सत्राने विचारलेले टाइमआउट मूल्य; `0` याचा अर्थ विनंती केलेली नाही, आणि कोणत्याही शून्येतर मर्यादेचा बायपास करता येत नाही.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` सत्राच्या विनंती आणि टेनंट, डेटाबेस, रोल या चार स्तरांमधील किमान शून्येतर मूल्य घेतो; `lock_ttl_cap_ms` फक्त उरलेल्या तीन स्तरांनी निर्धारित केला जातो, प्रक्रिया-स्तरावरील कोणतीही सार्वत्रिक कमाल मर्यादा नाही.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: टेनंट, डेटाबेस आणि रोल या तीन स्तरांमधील किमान प्रभावी कनेक्शन मर्यादा घेतो; `0` आणि ऋण मूल्य याचा अर्थ त्या स्तरावर मर्यादा नाही किंवा वारसा घ्या; तीनही स्तरांवर मर्यादा नसल्यास `0` परत केले जाते.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: स्टेटमेंट, ट्रान्झॅक्शन आणि लॉक या तीन गटांसाठीचे `Instant` समाप्तीकाल; `effective_deadline`, `remaining_ms`, `remaining_dur` आणि `expired_kind` प्रदान करते; बरोबरीत लॉकला प्राधान्य, ट्रान्झॅक्शन टाइमआउट `FATAL` मुळे आधी अहवाल केला जातो.
+eK93ydLbNpvUBP-qDxlvGw # त्रुटी आणि साधने
+FFqrR5acEzu1194WMqksqg `Error`: वर्गीकृत त्रुटी; `sqlstate` हे PostgreSQL SQLSTATE शी मॅप करते, `is_retryable` हे पुन्हा प्रयत्न करता येणारे संघर्ष चिन्हांवित करते, `to_pg_diag` हे ऑनलाइन निदानात रूपांतरित करते.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: PostgreSQL v3 `ErrorResponse` च्या `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` फील्डशी मॅप करते; `with_detail`, `with_hint`, `with_position`, `with_object` आणि वारंवार येणाऱ्या त्रुटींचे कंस्ट्रक्टर प्रदान करते.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: `tool/pgErrSync.js` द्वारे PostgreSQL 19 मधून तयार केलेले 269 SQLSTATE स्थिरांक आणि 3603 त्रुटी-साचे; `lookup_errmsg_sqlstate` हे मजकुरातील अक्षरशः तुकड्यांशी जुळवून SQLSTATE परत करते.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: `Error` वापरणारे निश्चित परिणामाचे अलियास.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: रेकॉर्ड तपासणी आणि मायक्रोसेकंद-स्तरावरील स्थूल-ग्रेड क्लॉक.
+@README.md/gu/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ anydbના તમામ સ્તરો માટે સામાન્ય મૂળભૂત પ્રકારો: ટેનન્ટ અને ઑબ્જેક્ટ ઓળખ, પરવાનગી બિટ્સ, કી અંતરાલ, વર્ઝન ટ્સ્ટેમ્પ, PostgreSQL સંખ્યાત્મક મૂલ્યો, શૂન્ય-નકલ `Datum`, કૉલમ-આધારિત માઇક્રો-બેચ અને એકીકૃત ત્રુટિ.
+Atv_ac9n-hs81wLKk2iMvA તે માત્ર `anydb_int` પર નિર્ભર છે અને કોઈ IO કરતું નથી. ઉપરના સ્તરો તેનો ઉપયોગ ટેનન્ટ અલગાવ, કી-સ્પેસ સીમાઓ, ઑનલાઇન પ્રકારો અને નિષ્ફળતાના અર્થશાસ્ત્રનું વર્ણન કરવા માટે કરે છે.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` અને ટાઇમસ્ટેમ્પ પ્રકારોનો ઉપયોગ SQL એન્જિન, `core/tuple` રો-એન્કોડિંગ અને `kv/tikv` ડિકોડિંગ પાથ ત્રણેય દ્વારા થાય છે; તેથી ઉચ્ચ-ચોકસાઈવાળા દશાંશ અને સમય-આધારિત પ્રકારો crate-સ્તરે શેર કરવામાં આવે છે અને SQL ડાયાલેક્ટ પ્રમાણે વિશેષતાઓને અલગ કરવામાં આવતી નથી.
+BToVobQvOJ2eIicmbQg8UA # ઉપયોગ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0 નંબરનો ટેનન્ટ સિસ્ટમ ડિરેક્ટરી માટે સુરક્ષિત છે; વ્યવસાયિક ટેનન્ટ્સ માટે તે શૂન્યથી અલગ હોવો જરૂરી છે.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // અર્ધ-ખુલ્લો અંતરાલ [prefix, strinc(prefix)); સંપૂર્ણ 0xFF પ્રીફિક્સ કી-સ્પેસના અંત સુધી વિસ્તરે છે.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric, NaN અને ધન/ઋણ અનંતને સપોર્ટ કરે છે.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // કૉલમ-આધારિત માઇક્રો-બેચ સ્થિર-પહોળાઈવાળા કૉલમ સાચવે છે અને ખાલી મૂલ્યો દર્શાવવા માટે અલગ બિટમેપનો ઉપયોગ કરે છે.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # ઇન્ટરફેસ
+LdY7rqBJaBWcsFZtaTX0sA # ઓળખ અને પરવાનગીઓ
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64` ટેનન્ટ ઓળખ; `SYS`નું મૂલ્ય 0 છે અને તે સિસ્ટમ ડિરેક્ટરી માટે સુરક્ષિત છે; `check_user` સિસ્ટમ ટેનન્ટને નકારે છે.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: ચાર-સ્તરીય નેમ્સ્પેસ અને ડિરેક્ટરી ઑબ્જેક્ટ ઓળખો (`ScopeId`નો ઉપયોગ Mode Aમાં શેર કરેલા ટેમ્પ્લેટના પ્રારંભિક અલગાવ માટે થાય છે, અને `ColId` Fory Tag ID તરીકે પણ ઉપયોગમાં આવે છે).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: ભૂમિકાની વહીવટી વ્યાપકતા—`ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`; આખા વેરહાઉસમાં અનન્ય રીતે વ્યાખ્યાયિત, અને `to_u8` / `from_u8` મેટાડેટા એન્કોડિંગ-ડિકોડિંગ માટે ઉપલબ્ધ છે.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: સ્ટોરેજ પેઢી; `advance`નો ઉપયોગ O(1)માં જૂના કાર્યોને કાપી નાખવા અને અલગ કરવા માટે થાય છે.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN` પરવાનગી બિટ્સ; બિટવાઇઝ સંચાલન અને `ALL` સંયોજનને સપોર્ટ કરે છે.
+XqfPjB_EHkoXapkV5hqisA # સ્ટોરેજ સ્તરીકરણ
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; હોટ પાથ માટે ડિફૉલ્ટ `Hot` છે.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: `Copy`નું સ્તરીકરણ અને લેખન નીતિ; `HOT_ONLY` શૂન્ય-ખર્ચવાળું ડિફૉલ્ટ મૂલ્ય છે, અને `is_hot_only` તથા `allows_write` `const fn` છે; `Cold` અથવા `ReadOnly` બંને લેખનને નકારે છે.
+VTb_kKJP50KSFD5DA9E57g # કી અંતરાલ
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: `Unbounded`, `Included`, `Excluded`—ત્રણ પ્રકારના અંતબિંદુઓ.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: અર્ધ-ખુલ્લો અંતરાલ `[begin, end)`; `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` અને `fingerprint` પ્રદાન કરે છે.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: પ્રીફિક્સનો તરત પછી આવતો પ્રીફિક્સ; ખાલી પ્રીફિક્સ અથવા સંપૂર્ણ `0xFF` પ્રીફિક્સ માટે `None` પાછું આપે છે.
+b3vqF_4LMoOy0T5v_55fxA # વર્ઝન અને કી-સ્પેસ
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: TiKV PD દ્વારા ફાળવવામાં આવેલો 64-બિટ મોનોટોનિક Timestamp Oracle (ઉચ્ચ 46 બિટ્સ ભૌતિક મિલિસેકન્ડ + નીચા 18 બિટ્સ લૉજિકલ કાઉન્ટર); `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes` પ્રદાન કરે છે.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: TiKV API v2ના 24-બિટ ક્લસ્ટર keyspace IDની ચકાસણી કરે છે (ઉચ્ચતમ મૂલ્ય `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` 4 બાઇટ `[b'x', b2, b1, b0]` આપે છે; `api_v2_upper_bound` અપવાદાત્મક ઉપરી સીમા આપે છે, જ્યારે અંતિમ keyspace માટે `[b'y']` પાછું આપે છે, જે TiKVના ખાલી ન હોય એવા `end_key` નિયમ સાથે સુસંગત છે.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: ઇનલાઇન સ્ટેક સ્ટોરેજનો ભૌતિક કી પ્રીફિક્સ (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` અને `range` પ્રદાન કરે છે.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV ક્લસ્ટર-સ્તરીય મૂળ અલગાવ ડોમેન; તેમાં `Default` (`"anydb"`), `Named` (`named` દ્વારા બનાવાયેલ અને ખાલી ન હોવા તથા `'/'` વિનાનું હોવું ચકાસાયેલ) અને `Id(KeyspaceId)` સામેલ છે.
+2xk01VzHzMwRy06JtERZFQ # સંખ્યાત્મક મૂલ્યો અને પ્રકારો
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: સીમિત દશાંશ સાથે `NaN`, `Infinity` અને `-Infinity`; ક્રમસંરચના PostgreSQLને અનુસરે છે; વિશ્લેષણ, ફોર્મેટિંગ અને અર્ધ-દૂરથી શૂન્ય તરફ રાઉન્ડિંગને સપોર્ટ કરે છે.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19ના અંતર્નિહિત પ્રકારો, અસંકેતિત અને ઉચ્ચ-પહોળાઈવાળા વિસ્તૃત પ્રકારો (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), તેમજ MariaDB અને Oracleના `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` દ્વિદિશાત્મક મેપિંગ પ્રદાન કરે છે, અને વિસ્તૃત પ્રકારો માટે એરે OIDનું સકારાત્મક અને પ્રતિલોમ મેપિંગ પણ ઉપલબ્ધ છે.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQLના મૂળ OID અને સ્થિર વિસ્તૃતિ અંતરાલ `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # ડેટા મોડેલ
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: ટેક્સ્ટ, બાઇટ સ્ટ્રિંગ અને સંખ્યાત્મક મૂલ્યોને ઉધાર લે છે અને શૂન્ય-નકલ ડિકોડિંગ કરે છે; આ ઉપરાંત `Date` (Unix યુગના દિવસો), `Time` / `TimeTz` (માઇક્રોસેકન્ડ), `Interval`, `Vector`, `Oid` અને `Jsonb` પણ છે.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: ટેક્સ્ટ, બાઇટ સ્ટ્રિંગ અને વેક્ટરનું સ્વામિત્વ ધરાવે છે અને તેને ફરીથી `Datum` તરીકે ઉધાર આપી શકે છે.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: PostgreSQL `interval`ના મહિના, દિવસ અને માઇક્રોસેકન્ડના ત્રણ ભાગોનું નિરૂપણ; મહિના અને દિવસો સ્થિર સમયગાળાને બદલે કેલેન્ડર-આધારિત માત્રાઓ છે.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: `SmallVec` માં 16 મૂલ્યો ઇનલાઇન ધરાવતો પંક્તિ.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: નિશ્ચિત પહોળાઈ ધરાવતી કૉલમ બફર, null વિટામિન અને `SelVec` દ્વારા સક્રિય પંક્તિ પસંદગી; `SelVec` સંપૂર્ણ પસંદગી અને બિટ માસ્ક સપોર્ટ કરે છે.
+My8QI8IVbI9kQ1uCi7B_9A # ટાઇમઆઉટ
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: વિધિ, વહિવટ, વહિવટમાં આલસ્ય, લોક રાંધવું અને સેશન આલસ્ય — આ પાંચ પ્રકારનાં ટાઇમઆઉટ; `sqlstate` અને `message` PostgreSQL 19 ના SQLSTATE અને મૂળ લખાણને અનુરૂપ છે; `is_fatal` દ્વારા `ERROR` અને `FATAL` વચ્ચેનો તફાવત ચોખ્ખો છે.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: ટેનન્ટ, ડેટાબેઝ કે ભૂમિકા — કોઈપણ સ્તરે લાગુ પડતી કઠોર મર્યાદા; `strict_multi_tenant` મલ્ટી-ટેનન્ટ અલગતા માટે કામદાર મૂલ્ય આપે છે; `0` અર્થ છે કે તે સ્તરે કોઈ મર્યાદા નથી. `validate_child` પિતા સ્તર કરતા વધુ પહોળી બાળ સ્તરની સમૂહ રચના ઇનકાર કરે છે, `validate_explicit_set` પિતા સ્તર શૂન્ય ન હોય ત્યારે મર્યાદા વધારે મૂલ્ય અને સ્પષ્ટ `0` બંને ઇનકાર કરે છે (બદલે `RESET` વારસા લો), `clamp_to` ચાલતી વખતે પિતા સ્તર પ્રમાણે અસ્તિત્વમાં રહેલી સમૂહ રચના નીચે ખેંચે છે.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: સેશન દ્વારા મંગલવાલેલ ટાઇમઆઉટ મૂલ્ય; `0` અર્થ છે કે કોઈ મંગલ નથી, અને કોઈ પણ શૂન્ય-અન્ય મર્યાદાને વળગી શકાતું નથી.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` સેશન મંગલ અને ટેનન્ટ, ડેટાબેઝ, ભૂમિકા — ચારેય સ્તરોમાંથી સૌથી નાનું શૂન્ય-અન્ય મૂલ્ય લે છે; `lock_ttl_cap_ms` માત્ર પછળના ત્રણ સ્તરો દ્વારા નક્કી થાય છે, પ્રક્રિયા-સ્તરીક સાર્વત્રિક મર્યાદા અસ્તિત્વમાં નથી.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: ટેનન્ટ, ડેટાબેઝ, ભૂમિકા ત્રણેય સ્તરોમાંથી સૌથી નાની યોગ્ય કનક્શન મર્યાદા લે છે; `0` અને ઋણ સંખ્યા અર્થ છે કે તે સ્તરે મર્યાદા નથી અથવા વારસા છે, ત્રણેય સ્તરો મર્યાદા મૂકે નહીં તો `0` પરત કરે છે.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: વિધિ, વહિવટ અને લોક — ત્રણ જૂથોના `Instant` ડીડલાઇન; `effective_deadline`, `remaining_ms`, `remaining_dur` અને `expired_kind` પૂરું પાડે છે; સમાનતામાં લોક પ્રાધાન્ય ધરાવે છે, વહિવટ ટાઇમઆઉટ `FATAL` પ્રાધાન્ય કારણે પ્રથમ રિપોર્ટ થાય છે.
+eK93ydLbNpvUBP-qDxlvGw # ભૂલો અને સાધનો
+FFqrR5acEzu1194WMqksqg `Error`: વર્ગીકૃત ભૂલ; `sqlstate` PostgreSQL SQLSTATE પ્રતિચ્છેદન, `is_retryable` ફરી પ્રયાસ કરી શકાય તેવી ટકર ચિહ્નિત કરે, `to_pg_diag` ઓનલાઇન નિદાનમાં રૂપાંતર કરે છે.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: PostgreSQL v3 `ErrorResponse` ના `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` ક્ષેત્રોનું પ્રતિચ્છેદન; `with_detail`, `with_hint`, `with_position`, `with_object` અને ઊંચી-આવૃત્તિ ભૂલ માળખાકી યોગ્યતાઓ પૂરી પાડે છે.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: `tool/pgErrSync.js` દ્વારા PostgreSQL 19 થી ઘઉંચેલ 269 SQLSTATE અચળાંક અને 3603 ભૂલ ટેમ્પ્લેટ; `lookup_errmsg_sqlstate` સાહિત્ય ટુકડા પ્રમાણે સંદેશ મેચ કરી SQLSTATE પરત કરે છે.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: `Error` પર આધારિત સ્થિર પરિણામ ઉદ્દેશપુરવા.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: નોંધ ચકાસણી અને માઇક્રોસેકન્ડ સ્તરે ઘટતી ઘડિયાળ.
+@README.md/ja/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ anydb 各層で共用される基礎型：テナントとオブジェクトの識別子、権限ビット、キー範囲、バージョンスタンプ、PostgreSQL 数値、ゼロコピー `Datum`、列型マイクロバッチ、統一エラー。
+Atv_ac9n-hs81wLKk2iMvA `anydb_int` のみに依存し、IO を行わない。上位層でテナント分離、キー空間の境界、オンライン型、失敗セマンティクスを記述するために使用する。
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`、`SqlDecimal` およびタイムスタンプ型は、SQL エンジン、`core/tuple` の行エンコード、`kv/tikv` のデコードパスで同時に使用されるため、高精度 10 進数と時間依存は crate 単位で共有し、SQL ダイアレクトで機能を分割しない。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0 番テナントはシステムディレクトリに予約されており、業務テナントは非ゼロである必要がある。
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // 半開区間 [prefix, strinc(prefix))。全 `0xFF` プレフィックスはキー空間の末尾まで延伸する。
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric は NaN と正負の無限大をサポートする。
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // 列型マイクロバッチは固定幅列を保存し、独立したビットマップで NULL 値を記録する。
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # インターフェース
+LdY7rqBJaBWcsFZtaTX0sA # 識別と権限
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`：`u64` テナント識別子。`SYS` は 0 でありシステムディレクトリに予約。`check_user` はシステムテナントを拒否する。
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`、`SchemaId`、`TableId`、`ScopeId`、`ColId`、`IndexId`、`RoleId`、`Oid`：4 階層ネームスペースとカタログオブジェクト識別子（`ScopeId` は Mode A の共有テンプレート先頭分離に、`ColId` は同時に Fory Tag ID として使用）。
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`：ロールの管理スコープ。`ClusterSuperuser`、`TenantAdmin`、`DatabaseScoped`。リポジトリ全体で唯一の定義であり、`to_u8` / `from_u8` がメタデータの符号化・復号に供される。
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`：ストレージ世代。`advance` は O(1) 截断と旧タスクの分離に使用される。
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`：`USAGE`、`CREATE`、`CONNECT`、`SELECT`、`INSERT`、`UPDATE`、`DELETE`、`TRUNCATE`、`REFERENCES`、`TRIGGER`、`MAINTAIN` の権限ビット。ビット演算と `ALL` の組み合わせをサポート。
+XqfPjB_EHkoXapkV5hqisA # ストレージ階層
+2F7wQtPnntj8WnbnVBYemg `StorageTier`：`Hot`、`Hybrid`、`Cold`。ホットパスの既定値は `Hot`。
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`：`ReadWrite`、`AppendOnly`、`ReadOnly`。
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`：`Copy` による階層と書込ポリシー。`HOT_ONLY` はゼロオーバーヘッドの既定値。`is_hot_only` と `allows_write` は `const fn`。`Cold` または `ReadOnly` のいずれも書込を拒否する。
+VTb_kKJP50KSFD5DA9E57g # キー範囲
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`：`Unbounded`、`Included`、`Excluded` の 3 種の端点。
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`：半開区間 `[begin, end)`。`new`、`checked`、`all`、`prefix_range`、`contains`、`is_empty`、`fingerprint` を提供する。
+qB5ROc0INhqNhUg0ze7TBw `strinc`：プレフィックスの直後の後継値。空プレフィックスまたは全 `0xFF` プレフィックスは `None` を返す。
+b3vqF_4LMoOy0T5v_55fxA # バージョンとキー空間
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`：TiKV PD が割り当てる 64 ビット単調 Timestamp Oracle（上 46 ビット物理ミリ秒 + 下 18 ビット論理カウンタ）。`compose`、`physical_ms`、`logical`、`to_be_bytes` / `from_be_bytes` を提供する。
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`：TiKV API v2 の 24-bit クラスター keyspace ID を検証（上限 `MAX_KEYSPACE_ID = 0x00FF_FFFF`）。`api_v2_prefix` は 4 バイト `[b'x', b2, b1, b0]` を出力。`api_v2_upper_bound` は排他的上界を返し、最上位 keyspace は `[b'y']` を返して TiKV の非空 `end_key` ルールに適合する。
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`：インラインスタック保存の物理キープレフィックス（`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`）。`from_keyspace`、`from_slice`、`pack` / `strip`、`pack_range`、`range` を提供する。
+ke--W6NsWY2is3w8Jl-1sw `RootScope`：TiKV クラスターレベルのルート分離ドメイン。`Default`（`"anydb"`）、`Named`（`named` で構築し、非空かつ `'/'` を含まないことを検証）、`Id(KeyspaceId)` を含む。
+2xk01VzHzMwRy06JtERZFQ # 数値と型
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`：有限 10 進数に `NaN`、`Infinity`、`-Infinity` を加えた型。順序付けは PostgreSQL に準拠。解析、フォーマット、half-away-from-zero 丸めをサポート。
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`：PostgreSQL の 19 内蔵型、符号なしおよび上位幅拡張型（`i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128`、`vector`）、さらに MariaDB と Oracle の `year`、`set64`、`binary_float`、`binary_double`、`raw`、`blob`、`clob`。`oid` / `from_oid` の双方向マッピング。拡張型には配列 OID の正反変換も提供。
+iRrETNtzj8G5FGnRL7RBZg `OidMap`：PostgreSQL ネイティブ OID と固定拡張区間 `EXT_BASE`。
+rtqbh3f33TLNIovWgw_LMQ # データモデル
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`：文字列、バイト列、数値を借用し、ゼロコピーでデコード。他に `Date`（Unix エポックからの日数）、`Time` / `TimeTz`（マイクロ秒）、`Interval`、`Vector`、`Oid`、`Jsonb`。
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`：文字列、バイト列、ベクトルを所有し、`Datum` として再借用可能。
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`：PostgreSQL `interval` の月・日・マイクロ秒の 3 段表現。月と日は暦量であり、固定の時間間隔ではない。
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`：`SmallVec` により 16 値をインライン化された行。
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`：固定幅カラムバッファ、NULL ビットマップ、および `SelVec` アクティブ行選択。`SelVec` は全選択とビットマスクをサポートする。
+My8QI8IVbI9kQ1uCi7B_9A # タイムアウト
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`：ステートメント・トランザクション・トランザクション内アイドル・ロック待ち・セッションアイドルの 5 種タイムアウト。`sqlstate` と `message` は PostgreSQL 19 の SQLSTATE と原文に対応し、`is_fatal` は `ERROR` と `FATAL` を区別する。
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`：テナント・データベース・ロールのいずれかの層で課せられるハード上限。`strict_multi_tenant` はマルチテナント分離のデフォルト値を定義する。`0` は当該層に上限なしを意味する。`validate_child` は親層より緩い子層の設定を拒否し、`validate_explicit_set` は親層が非ゼロ時に範囲超過値と明示的な `0` を同時に拒否する（代わりに `RESET` で継承を使用）、`clamp_to` は実行時に親層に基づき既存設定を絞り込む。
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`：セッションが要求するタイムアウト値。`0` は要求なしを意味し、いかなる非ゼロ上限も回避できない。
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`：`resolve` はセッション要求とテナント・データベース・ロールの 4 層から最小の非ゼロ値を取得する。`lock_ttl_cap_ms` は後 3 層のみで決定され、プロセスレベルのグローバル上限は存在しない。
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`：テナント・データベース・ロールの 3 層から最小の有効な接続上限を取得する。`0` と負数は当該層に制限なしまたは継承を意味し、3 層とも制限がない場合は `0` を返す。
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`：ステートメント・トランザクション・ロックの 3 組の `Instant` 締切。`effective_deadline`、`remaining_ms`、`remaining_dur`、`expired_kind` を提供する。同点時はロックが優先され、トランザクションタイムアウトは `FATAL` により優先的に報告される。
+eK93ydLbNpvUBP-qDxlvGw # エラーとユーティリティ
+FFqrR5acEzu1194WMqksqg `Error`：分類されたエラー。`sqlstate` は PostgreSQL SQLSTATE にマッピングし、`is_retryable` はリトライ可能なコンフリクトを識別し、`to_pg_diag` はワイアレベル診断に変換する。
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`：PostgreSQL v3 `ErrorResponse` の `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` フィールドをマッピング。`with_detail`、`with_hint`、`with_position`、`with_object` および高頻度エラーのコンストラクタを提供する。
+oZnoDzmaxuchMP7IdnereQ `pg_err`：`tool/pgErrSync.js` により PostgreSQL 19 から生成された 269 件の SQLSTATE 定数と 3603 件のエラーメッセージテンプレート。`lookup_errmsg_sqlstate` はリテラル部分一致でメッセージを照合し SQLSTATE を返す。
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`：`Error` を固定で使用する結果型のエイリアス。
+eQjt6NDxmWGWHpboDTXCjQ `crc32`、`now_us`：レコード検証とマイクロ秒単位の粗粒度クロック。
+@README.md/lt/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ Bendras visų anydb sluoksnių bazinis tipas: tenanto ir objektų identifikatoriai, leidimų bitai, raktų intervalai, versijos žymos, PostgreSQL skaičiai, nulinio kopijavimo `Datum`, stulpeliniai mikrobatch'ai ir bendras klaidų tipas.
+Atv_ac9n-hs81wLKk2iMvA Jis priklauso tik nuo `anydb_int` ir neatlieka I/O. Aukštesni sluoksniai jį naudoja tenantų izoliacijai, raktų erdvės riboms, tinkliniams tipams ir klaidų semantikai apibūdinti.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` ir laiko žymos tipai vienu metu naudojami SQL variklio, `core/tuple` eilučių kodavimo ir `kv/tikv` dekodavimo takų; todėl didelės tikslumo dešimtainiai ir su laiku susiję priklausomybės išlieka bendri crate lygmeniu, o funkcionalumas neskirstomas pagal SQL dialektus.
+BToVobQvOJ2eIicmbQg8UA # Naudojimas
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0 numerio tenantas rezervuojamas sistemos katalogui; verslo tenantai privalo būti nenuliniai.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Pusiau atviras intervalas [prefix, strinc(prefix)); visi 0xFF prefiksai tęsiasi iki raktų erdvės pabaigos.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric palaiko NaN bei teigiamą ir neigiamą begalybę.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Stulpeliniai mikrobatch'ai saugo pastovaus pločio stulpelius ir atskiru bitų žemėlapiu žymi tuščias reikšmes.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Sąsajos
+LdY7rqBJaBWcsFZtaTX0sA # Identifikatoriai ir leidimai
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64` tenanto identifikatorius; `SYS` yra 0 ir rezervuojamas sistemos katalogui; `check_user` atmeta sistemos tenantus.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: keturių lygių erdvių pavadinimų ir katalogo objektų identifikatoriai (`ScopeId` naudojamas Mode A bendro šablono pradiniam izoliavimui, o `ColId` taip pat tarnauja kaip Fory Tag ID).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: vaidmens administracinis aprėpis – `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`; viso saugykloje apibrėžtas tik vienas kartas, `to_u8` / `from_u8` naudojami metaduomenų kodavimui ir dekodavimui.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: saugojimo kartos žyma; `advance` naudojamas O(1) apkarpyti ir izoliuoti senas užduotis.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: leidimų bitai – `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`; palaikomos bitinės operacijos ir `ALL` derinys.
+XqfPjB_EHkoXapkV5hqisA # Saugojimo sluoksniavimas
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; karštasis takas pagal numatytuosius nustatymus yra `Hot`.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: `Copy` sluoksniavimo ir rašymo politika; `HOT_ONLY` yra nulinės sąnaudos numatytoji reikšmė, o `is_hot_only` ir `allows_write` yra `const fn`; `Cold` arba `ReadOnly` atvejais rašymas atmetamas.
+VTb_kKJP50KSFD5DA9E57g # Raktų intervalai
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: trys galūnių tipai – `Unbounded`, `Included`, `Excluded`.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: pusiau atviras intervalas `[begin, end)`; pateikia `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` ir `fingerprint`.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: artimiausias prefikso sekantis elementas; tuščiam prefiksui arba visiems 0xFF prefiksams grąžina `None`.
+b3vqF_4LMoOy0T5v_55fxA # Versijos ir raktų erdvė
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: TiKV PD skiriamas 64 bitų monotoniškas Timestamp Oracle (aukštieji 46 bitai – fizinės milisekundės + apatiniai 18 – loginis skaitiklis); pateikia `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: patikrina TiKV API v2 24 bitų klasterio keyspace ID (viršutinė riba `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` grąžina 4 baitus `[b'x', b2, b1, b0]`; `api_v2_upper_bound` pateikia išskirtinę viršutinę ribą, o paskutinis keyspace grąžina `[b'y']`, kad atitiktų TiKV taisyklę, pagal kurią `end_key` negali būti tuščias.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: vidinės krūvos saugojimo fizinio rakto prefiksas (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); pateikia `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` ir `range`.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV klasterio lygio pagrindinė izoliacijos sritis, apimanti `Default` (`"anydb"`), `Named` (sukuriama naudojant `named` ir tikrinama, kad būtų ne tuščia ir neturėtų `'/'`) bei `Id(KeyspaceId)`.
+2xk01VzHzMwRy06JtERZFQ # Skaičiai ir tipai
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: baigtinis dešimtainis skaičius su `NaN`, `Infinity` ir `-Infinity`; rūšiavimas atitinka PostgreSQL; palaiko parsavimą, formatavimą ir apvalinimą pusiau tolyn nuo nulio.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19 įdiegti tipai, be ženklo ir didelės bitų apimties papildomi tipai (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), taip pat MariaDB ir Oracle tipai `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` užtikrina abipusį atvaizdavimą, o papildomi tipai taip pat pateikia masyvų OID tiesioginį ir atvirkštinį atvaizdą.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQL natūralūs OID ir fiksuotas papildomų tipų intervalas `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # Duomenų modelis
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: pasiskolintas tekstas, baitų sekos ir skaičiai, dekodavimas be kopijavimo; taip pat yra `Date` (dienų skaičius nuo Unix epochos), `Time` / `TimeTz` (mikrosekundės), `Interval`, `Vector`, `Oid` ir `Jsonb`.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: tekstas, baitų sekos ir vektoriai, priklausančių objektui; juos galima iš naujo pasiskolinti kaip `Datum`.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: PostgreSQL `interval` atstovavimas trimis dalimis – mėnesiais, dienomis ir mikrosekundėmis; mėnesiai ir dienos yra kalendoriniai dydžiai, o ne fiksuoto trukmės vienetai.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: `SmallVec` eilutė su 16 inline reikšmių.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: fiksuoto pločio stulpelių buferiai, nullų bitinė masė ir `SelVec` aktyvių eilučių atranka; `SelVec` palaiko pilną atranką ir bitų kaukes.
+My8QI8IVbI9kQ1uCi7B_9A # Laiko baigimai
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: penki laiko baigimų tipai – sakinys, transakcija, neveiklumas transakcijos viduje, spynų laukimas ir sesijos neveiklumas; `sqlstate` ir `message` atitinka PostgreSQL 19 SQLSTATE ir originalų žinutės tekstą, `is_fatal` atskiria `ERROR` nuo `FATAL`.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: kietas limitas, taikomas bet kuriame – nuomininko, duomenų bazės ar vaidmens – lygmenyje; `strict_multi_tenant` nustato kelių nuomininkų izoliacijos numatytąją reikšmę; `0` reiškia, kad tame lygmenyje limitas netaikomas. `validate_child` atmėša dukterinio lygmens konfigūracijas, platesnes už tėvų lygmenį; `validate_explicit_set`, kai tėvų lygmuo ne nulis, atmėša tiek ribas viršijančias reikšmes, tiek eksplisitus `0` (vietoj to naudoti `RESET` paveldėjimui); `clamp_to` vykdomojoje aplinkoje pagal tėvų lygmenį daro esamus nustatymus griežtesnius.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: sesijos prašomas laiko baigimo reikšmė; `0` reiškia, kad neprašyta, ir negalima apeiti jokio ne nulio limito.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` paima mažiausią ne nulinę reikšmę iš keturių lygmenų: sesijos prašymo, nuomininko, duomenų bazės ir vaidmens; `lock_ttl_cap_ms` nustatoma tik paskeliais trimis lygmenimis, procesų lygio globalaus limito nėra.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: paima mažiausią veiksmingą jungčių limitą iš nuomininko, duomenų bazės ir vaidmens lygmenų; `0` ir neigiamos reikšmės atitinkamai reiškia, kad tame lygmenyje limitas netaikomas arba paveldimas, kai nė vienas iš trijų lygmenų limito netaiko, grąžinamas `0`.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: trys `Instant` laiko baigimų grupės – sakinio, transakcijos ir spynų; pateikiamos `effective_deadline`, `remaining_ms`, `remaining_dur` ir `expired_kind`; esant lygumui spynų limitas turi prioritetą, transakcijos laiko baigimas dėl `FATAL` pranešamas pirmiausia.
+eK93ydLbNpvUBP-qDxlvGw # Klaidos ir įrankiai
+FFqrR5acEzu1194WMqksqg `Error`: klasifikuota klaida; `sqlstate` atitinka PostgreSQL SQLSTATE, `is_retryable` ženkliną kartojamus konfliktus, `to_pg_diag` konvertuoja į protokolo diagnostiką.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: atspindi PostgreSQL v3 `ErrorResponse` laukus `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d`, pateikia `with_detail`, `with_hint`, `with_position`, `with_object` bei dažnų klaidų konstruktoriai.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: 269 SQLSTATE konstantos ir 3603 klaidų šablonai, generuojami iš PostgreSQL 19 per `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` pagal literalinus fragmentus atitinka žinutes ir grąžina SQLSTATE.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: rezultatų alias, fiksuojantis `Error` naudojimą.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: įrašų patikrinimas ir mikrosekundių tikslumo grubaus grūdis laikrodis.
+@README.md/uz/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ anydb qatlamlarining hammasida umumiy asosiy turlar: tenant va obyekt identifikatorlari, ruxsat bitlari, kalit oraliqlari, versiya tamg'alari, PostgreSQL sonlari, nol nusxalashli `Datum`, ustunli mikro-batchlar va yagona xato turlari.
+Atv_ac9n-hs81wLKk2iMvA U faqat `anydb_int`ga bog'liq bo'lib, IO amalini bajarmaydi. Yuqori qatlam undan tenant izolyatsiyasi, kalit makoni chegaralari, onlayn turlar va nosozlik semantikasini tavsiflash uchun foydalanadi.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` va timestamp turlari SQL mexanizmi, `core/tuple` qator kodlashi hamda `kv/tikv` dekodlash yo'llari tomonidan bir vaqtda ishlatiladi. Shu sababli yuqori aniqlikdagi o'nlik sonlar va vaqtga bog'liqlik crate darajasida umumiy saqlanadi, SQL dialektlari bo'yicha xususiyatlarga ajratilmaydi.
+BToVobQvOJ2eIicmbQg8UA # Foydalanish
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0-raqamli ijarachi tizim katalogi uchun saqlangan; biznes ijarachilari nolga teng bo'lmasligi shart.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Yarmochiq interval [prefix, strinc(prefix)); to'liq 0xFF prefiksi kalitlar fazosining oxirigacha cho'ziladi.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric NaN va musbat/manfiy cheksizliklarni qo'llab-quvvatlaydi.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Ustunli mikro-batch doimiy kenglikdagi ustunlarni saqlaydi va bo'sh qiymatlarni alohida bitmap orqali qayd etadi.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interfeys
+LdY7rqBJaBWcsFZtaTX0sA # Identifikatorlar va huquqlar
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64` ijarachi identifikatori, `SYS` qiymati 0 bo'lib tizim katalogi uchun saqlangan; `check_user` tizim ijarachilarini rad etadi.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: to'rt darajali nomlash fazosi va katalog obyektlari identifikatorlari (`ScopeId` Mode A'dagi umumiy shablon prefiks izolyatsiyasi uchun ishlatiladi, `ColId` esa bir vaqtda Fory Tag ID sifatida ham xizmat qiladi).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: rol ma'muriy kengligi, `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`, butun omborda yagona ta'rif, `to_u8` / `from_u8` metama'lumotlarni kodlash va dekodlash uchun.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: saqlash avlodi, `advance` O(1) tartibda kesish va eski vazifalarni ajratish uchun ishlatiladi.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN` huquq bitlari, bit amallari va `ALL` kombinatsiyasini qo'llab-quvvatlaydi.
+XqfPjB_EHkoXapkV5hqisA # Saqlash qatlamlari
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; issiq yo'l uchun standart qiymat `Hot`.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: `Copy` qatlami va yozish siyosati, `HOT_ONLY` nol xarajatli standart qiymat, `is_hot_only` va `allows_write` — `const fn`; `Cold` yoki `ReadOnly` yozishni rad etadi.
+VTb_kKJP50KSFD5DA9E57g # Kalit oraliqlari
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: `Unbounded`, `Included`, `Excluded` — uch xil chek nuqta.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: yarmochiq interval `[begin, end)`, `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` va `fingerprint` funksiyalarini taqdim etadi.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: prefiksning yaqin keyingi qiymati; bo'sh prefiks yoki to'liq `0xFF` prefiksi `None` qaytaradi.
+b3vqF_4LMoOy0T5v_55fxA # Versiya va kalitlar fazosi
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: TiKV PD tomonidan ajratiladigan 64 bitli monoton Timestamp Oracle (yuqori 46 bit — fizik millisekund + quyi 18 bit — mantiqiy sanoq), `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes` funksiyalarini taqdim etadi.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: TiKV API v2 uchun 24-bitli klaster keyspace ID'ni tekshiradi (yuqori chegara `MAX_KEYSPACE_ID = 0x00FF_FFFF`), `api_v2_prefix` 4 baytli `[b'x', b2, b1, b0]` natijasini chiqaradi; `api_v2_upper_bound` eksklyuziv yuqori chegarani beradi, oxirgi keyspace TiKV'ning bo'sh bo'lmagan `end_key` qoidasiga mos kelish uchun `[b'y']` qaytaradi.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: ichki yig'mada saqlanadigan fizik kalit prefiksi (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` va `range` funksiyalarini taqdim etadi.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV klaster darajasidagi ildiz izolyatsiya sohasi, `Default` (`"anydb"`), `Named` (`named` orqali yaratiladi, bo'sh emasligi va ichida `'/'` yo'qligi tekshiriladi) va `Id(KeyspaceId)`ni o'z ichiga oladi.
+2xk01VzHzMwRy06JtERZFQ # Sonlar va turlar
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: chekli o'nlik sonlar hamda `NaN`, `Infinity`, `-Infinity`; tartiblash PostgreSQL'ga muvofiq; tahlil, formatlash va nol uzoq tomonga yarmicha yuvarlashni qo'llab-quvvatlaydi.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19'ning ichki turlari, ishorasiz va yuqori kenglikdagi kengaytirilgan turlar (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), shuningdek MariaDB va Oracle'ning `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` turlari; `oid` / `from_oid` ikki tomonlama moslash, kengaytirilgan turlar bir vaqtda massiv OID'lari uchun to'g'ri va teskari moslashni taqdim etadi.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQL'ning asl OID'lari va `EXT_BASE` doimiy kengaytirilgan oraliq.
+rtqbh3f33TLNIovWgw_LMQ # Ma'lumotlar modeli
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: matn, baytli ketma-ketlik va sonlarni qarz olib, nol nusxalash bilan dekodlaydi; shuningdek `Date` (Unix davr boshidan sanalgun kuni), `Time` / `TimeTz` (mikrosekund), `Interval`, `Vector`, `Oid` va `Jsonb`.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: matn, baytli ketma-ketlik va vektorlarga egalik qiladi, ularni `Datum` sifatida qayta qarzga berish mumkin.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: PostgreSQL `interval` turining oy, kun va mikrosekunddan iborat uch qismli ifodasi; oy va kunlar doimiy vaqt birliklari emas, balki kalendar miqdorlaridir.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: `SmallVec` ichida 16 ta qiymatni inline saqlaydigan qator.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: o'zgaruvchan emas kenglikdagi ustun buferlari, bo'sh qiymatlar bitmapi va `SelVec` faol qatorlar tanlovi; `SelVec` butun tanlov hamda bit niqoblarini qo'llab-quvvatlaydi.
+My8QI8IVbI9kQ1uCi7B_9A # Vaqt cheklovi
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: operator, tranzaksiya, tranzaksiya ichida bo'sh tashlanish, qulfoch kutish va sessiya bo'sh tashlanishi — besh xil vaqt cheklovi; `sqlstate` va `message` PostgreSQL 19 ning SQLSTATE va asl matniga mos keladi, `is_fatal` `ERROR` va `FATAL` ni farqlaydi.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: ijarechi, ma'lumotlar bazasi yoki rol qatlamlaridan istalgan qatlamda qo'llanadigan qat'iy yuqori chegara; `strict_multi_tenant` ko'p ijarechali ajratilish uchun standart qiymatni beradi; `0` shu qatlamda cheklov yo'qligini bildiradi. `validate_child` ota-qatlamdan kengroq bo'lgan farzand-qatlam sozlamalarini rad etadi; `validate_explicit_set` ota-qatlam nola bo'lganda chegaradan oshgan qiymatlar hamda aniq `0` ni (o'rniga `RESET` orqali meros olishni) bir vaqtda rad etadi; `clamp_to` ish vaqtida ota-qatlam asosida mavjud sozlamalarni qat'iyroq qiladi.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: sessiya so'ragan vaqt cheklovi qiymati; `0` so'rov yo'qligini bildiradi, har qanday nola yuqori chekaradan o'tib ketish imkoni yo'q.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` sessiya so'rovi, ijarechi, ma'lumotlar bazasi va rol — to'rt qatlamdagi eng kichik nola qiymatni oladi; `lock_ttl_cap_ms` faqat oxirgi uch qatlam tomonidan belgilanadi, jarion darajasidagi global yuqori chegara mavjud emas.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: ijarechi, ma'lumotlar bazasi va rol uch qatlamidagi eng kichik faol ulanish chegarasini oladi; `0` va manfiy sonlar shu qatlamda cheklov yo'qligini yoki meros olishni bildiradi, uch qatlam ham cheklov qo'ymagan bo'lsa `0` qaytariladi.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: operator, tranzaksiya va qulfoch uch guruhdagi `Instant` oxirgi muddatlar; `effective_deadline`, `remaining_ms`, `remaining_dur` va `expired_kind` usullarini taqdim etadi; durang holatida qulfoch ustuvor, tranzaksiya vaqt cheklovi esa `FATAL` sabab birinchi bo'lib hisobot beriladi.
+eK93ydLbNpvUBP-qDxlvGw # Xatolar va vositalar
+FFqrR5acEzu1194WMqksqg `Error`: turlar bo'yicha tasniflangan xato; `sqlstate` PostgreSQL SQLSTATE ga moslanadi, `is_retryable` takrorlash mumkin bo'lgan kelishmovuqlarni belgilaydi, `to_pg_diag` onlayn diagnostikaga aylantiradi.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: PostgreSQL v3 `ErrorResponse` ning `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` maydonlariga moslanadi; `with_detail`, `with_hint`, `with_position`, `with_object` hamda yuqori chastotali xato konstruktorlarini taqdim etadi.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: `tool/pgErrSync.js` orqali PostgreSQL 19 dan generatsiya qilingan 269 ta SQLSTATE doimiysi va 3603 ta xato shabloni; `lookup_errmsg_sqlstate` literal fragment bo'yicha xabar moslashini tekshirib SQLSTATE ni qaytaradi.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: doim `Error` ishlatiladigan natija aliasi.
+eQjt6NDxmWGWHpboDTXCjQ `crc32` va `now_us`: yozuvlarni tekshirish va mikrosanali qorag' donadorli soat.
+@README.md/eu/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ `anydb`-ren geruza guztietan partekatutako oinarrizko motak: arrendatzaile- eta objektu-identifikatzaileak, baimen-bitak, giltza-tarteak, bertsio-txapak, PostgreSQL-ko zenbakiak, zero-kopiatuzko `Datum`ak, zutabe-estiloko mikro-loteak eta akats-sistema bateratua.
+Atv_ac9n-hs81wLKk2iMvA `anydb_int`-ren mende baino ez dago, eta ez du IOrik egiten. Geruza goragoek arrendatzaileen isolamendua, giltza-espazioko mugak, online motak eta hutsegitearen semantika deskribatzeko erabiltzen dute.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` eta timestamp motak SQL motorrak, `core/tuple`-ren ilara-kodetzeak eta `kv/tikv`-ren deskodetze-bideek batera erabiltzen dituzte; beraz, doitasun handiko zenbaki hamartarrak eta denborarekin lotutako mendekotasunak crate-mailan partekatzen dira, ez SQL dialektoaren arabera bereizita.
+BToVobQvOJ2eIicmbQg8UA # Erabilera
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0 zenbakiko arrendatzailea sistema-direktorioarentzat gordetzen da; negozio-arrendatzaileek ez-zeroak izan behar dute.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // [prefix, strinc(prefix)) tarte erdi-jeita; 0xFF guztizkoa den prefijoa giltza-espazioaren amaieraraino hedatzen da.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL-ko numeric motak NaN eta infinitu positibo/negatiboak onartzen ditu.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Zutabe-estiloko mikro-loteek zabalera finkoko zutabeak gordetzen dituzte, eta bit-mapa independenteak erabiltzen dituzte balio hutsak erregistratzeko.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interfazeak
+LdY7rqBJaBWcsFZtaTX0sA # Identifikatzaileak eta baimenak
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64` motako arrendatzaile-identifikatzailea; `SYS` 0 da eta sistema-direktorioarentzat gordetzen da; `check_user`-k arrendatzaile sistemikoak baztertzen ditu.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: lau mailako izendapen-espazioko eta direktorio-objektuetako identifikatzaileak (`ScopeId` Mode A-ko partekatutako ereduen aurreko isolamendurako erabiltzen da, `ColId` Fory Tag ID gisa ere bai).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: rolaren administrazio-eremua; `ClusterSuperuser`, `TenantAdmin` eta `DatabaseScoped` balioak. Biltegi osoan bakarra da, eta `to_u8` / `from_u8` metadaten kodetze-deskodetzean erabiltzen dira.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: biltegiratzearen belaunaldia; `advance` O(1) trukatzean eta zeregin zaharrak isolatzean erabiltzen da.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN` baimen-bitak; bit-operazioak eta `ALL` konbinazioa onartzen ditu.
+XqfPjB_EHkoXapkV5hqisA # Biltegiratze-geruzak
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid` eta `Cold`; bide beroak `Hot` du lehenetsita.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly` eta `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: `Copy`-ren geruzaketa eta idazte-politika; `HOT_ONLY` kosturik gabeko balio lehenetsia da, eta `is_hot_only` eta `allows_write` `const fn` dira; `Cold` edo `ReadOnly` moduek idazketak baztertzen dituzte.
+VTb_kKJP50KSFD5DA9E57g # Giltza-tarteak
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: hiru mutur-mota: `Unbounded`, `Included` eta `Excluded`.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: `[begin, end)` tarte erdi-jeita; `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` eta `fingerprint` eskaintzen ditu.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: prefijoaren hurrengo hurbilena; prefijo hutsak edo 0xFF guztizkoa denak `None` itzultzen du.
+b3vqF_4LMoOy0T5v_55fxA # Bertsioak eta giltza-espazioa
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: TiKV PD-k esleitutako 64 biteko Timestamp Oracle monotonoa (goiko 46 bitek milisegundo fisikoak, beheko 18ek zenbaketa logikoa); `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes` eskaintzen ditu.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: TiKV API v2-ko 24 biteko klusterrako keyspace IDa egiaztatzen du (goi-muga `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix`-k 4 byteko `[b'x', b2, b1, b0]` itzultzen du; `api_v2_upper_bound`-k goi-muga esklusiboa ematen du, eta azken keyspace-ak `[b'y']` itzultzen du, TiKVren `end_key` ez-hutsaren arauarekin bat etorriko.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: barruko stackean biltegiratutako giltza fisikoaren prefijoa (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` eta `range` eskaintzen ditu.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV klusterraren mailako isolamendu-eremu nagusia; `Default` (`"anydb"`), `Named` (`named`-k sortzen du eta ez-hutsa dela eta `'/'`-rik ez duela egiaztatzen du) eta `Id(KeyspaceId)` barne hartzen ditu.
+2xk01VzHzMwRy06JtERZFQ # Zenbakiak eta motak
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: doitasun finituko zenbaki hamartarrak, baita `NaN`, `Infinity` eta `-Infinity` ere; ordenamendua PostgreSQL-renari jarraiki. Azpizpena, formatatzea eta zeroarekiko erdibideko (half-away-from-zero) biribiltzea onartzen ditu.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19-ren barne-motak, sinatu gabeko motak eta zabalera handiko hedapen-motak (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), baita MariaDB-ren eta Oracleko `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` eta `clob` motak ere; `oid` / `from_oid` bidezko bi noranzkoeko mapaketa, eta hedapen-motek arrayen OIDetarako aurrera eta atzerako mapaketa ere eskaintzen dute.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQL-ren jatorrizko OIDak eta `EXT_BASE` hedapen-tarte finkoa.
+rtqbh3f33TLNIovWgw_LMQ # Datu-eredua
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: testu-, byte-kate- eta zenbaki-erreferentziak; zero-kopiatuz deskodetzen dira. Halaber, `Date` (Unix-en jatorrizko egun kopurua), `Time` / `TimeTz` (mikrosegundoak), `Interval`, `Vector`, `Oid` eta `Jsonb` daude.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: testu-, byte-kate- eta bektore-jabekuntza duena; berriro `Datum` gisa maileguan eman daiteke.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: PostgreSQLko `interval` motaren hiru ataleko adierazpena: hilabeteak, egunak eta mikrosegundoak; hilabeteak eta egunak egutegi-kopuruak dira, ez denbora-tarte finkoak.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: `SmallVec`-ek 16 balio lerrokoak inlinean gordetzen ditu.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: zabalera finkoko zutabe-buferrak, balio hutsen bit-mapak eta `SelVec`-ren lerro aktiboen hautapena; `SelVec`-k hautapen osoa eta bit-maskarak onartzen ditu.
+My8QI8IVbI9kQ1uCi7B_9A # Denbora-muga
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: bost denbora-muga mota — esaldienak, transakzioenak, transakzio barruko lasaitasunak, blokeo-itxaropenak eta saioaren lasaitasunak; `sqlstate` eta `message` PostgreSQL 19ko SQLSTATEarekin eta jatorrizko mezuarekin bat datoz, eta `is_fatal`-k `ERROR` eta `FATAL` bereizten ditu.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: inquilinoaren, datu-basearen edo rolaren edozein geruzan ezar daitekeen goren-muga gogorra; `strict_multi_tenant`-ek hainbat inquilinoren isolamendurako balio lehenetsia ematen du; `0`-k geruza horretan mugarik ez dagoela adierazten du. `validate_child`-k guraso-geruzakoa baino zabalagoa den azpigeruzaren konfigurazioa baztertzen du; `validate_explicit_set`-k, guraso-geruzan balio ez-zeroa dagoenean, muga gainditzen duten balioak eta `0` esplizitua biak batera baztertzen ditu (`RESET` bidez oinordetzan hartzera aldatuz); `clamp_to`-k, exekuzioan, guraso-geruzaren arabera estutzen du dagoeneko ezarritako konfigurazioa.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: saioak eskatutako denbora-mugak; `0`-k eskatu ez dela adierazten du, eta ezin du inolako goren-muga ez-zeroa saihestu.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve`-k saioaren eskaera eta inquilinoaren, datu-basearen eta rolaren lau geruzetako balio ez-zero txikiena hartzen du; `lock_ttl_cap_ms` azken hiru geruzek bakarrik zehazten dute, eta ez dago prozesu-mailako goren-muga globalik.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: inquilinoaren, datu-basearen eta rolaren hiru geruzetako konekzio-goren-muga eraginkor txikiena hartzen du; `0` eta balio negatiboek geruza horretan mugarik ez dagoela edo oinordetzan hartzen dela adierazten dute, eta hiru geruzetan mugarik ez badago, `0` itzultzen du.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: esaldien, transakzioen eta blokeoen `Instant` amaiera-puntu hiru talde; `effective_deadline`, `remaining_ms`, `remaining_dur` eta `expired_kind` eskaintzen ditu. Berdinketan blokeoek dute lehentasuna; transakzioen denbora-muga, berriz, `FATAL` delako lehenbailehen jakitarazten da.
+eK93ydLbNpvUBP-qDxlvGw # Akatsak eta tresnak
+FFqrR5acEzu1194WMqksqg `Error`: akatsen sailkapena; `sqlstate` PostgreSQLren SQLSTATEarekin mapatzen da, `is_retryable`-k berriro saia daitezkeen gatazkak markatzen ditu, eta `to_pg_diag` lineako diagnostikora bihurtzen du.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: PostgreSQL v3ko `ErrorResponse`-ren `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` eremuak mapatzen ditu; `with_detail`, `with_hint`, `with_position`, `with_object` eta akats ohikoen eraikitzaileak eskaintzen ditu.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: `tool/pgErrSync.js` tresnak PostgreSQL 19tik sortutako 269 SQLSTATE konstante eta 3603 akats-eredu; `lookup_errmsg_sqlstate`-k mezuak literalen fragmentuen arabera parekatzen ditu eta SQLSTATEa itzultzen du.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: `Error` erabiltzen duen emaitza-aliase finkoa.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: baliozkotze-erregistroak eta mikrosegundoko zehaztasun groseko ordua.
+@README.md/ky/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ anydb'нин бардык катмарлары үчүн жалпы негизги типтер: тенанттар жана объект идентификаторлору, уруксат биттери, ачкыч аралыктары, версия тамгалары, PostgreSQL сандык маанилери, нөл көчүрүүдөгү `Datum`, багандык микропартиялар жана бирдиктүү ката иштетүү.
+Atv_ac9n-hs81wLKk2iMvA Ал болгону `anydb_int`'ке көз каранды жана IO жүргүзбөйт. Жогорку катмарлар аны тенанттарды ажыратуу, ачкыч мейкиндигинин чек аралары, онлайн типтер жана ката семантикасын сүрөттөө үчүн колдонот.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` жана таймстамп типтери SQL кыймылдаткычы, `core/tuple` сап коддоосу жана `kv/tikv` декоддоо жолу тарабынан бир убакта колдонулат, ошондуктан жогорку тактыктагы ондук санариптер менен убакытка байланыштуу функциялар crate деңгээлинде бөлүшүлүп, SQL диалекттери боюнча өзгөчөлүктөргө бөлүнбөйт.
+BToVobQvOJ2eIicmbQg8UA # Колдонуу
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0-номерлүү тенант система каталогун үчүн запаста кармалат, ишкердик тенанттар нөлдөн айырмалуу болушу керек.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Жарым ачык аралык [prefix, strinc(prefix)); бардыгы 0xFF болгон префикс ачкыч мейкиндигинин аягына чейин созулат.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric NaN жана оң/терс чексиздикти колдойт.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Багандык микропартиялар туруктуу туурасындагы багандарды сактайт жана бош маанилерди өзүнчө биттик карта менен белгилейт.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Интерфейстер
+LdY7rqBJaBWcsFZtaTX0sA # Идентификаторлор жана уруксаттар
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64` форматындагы тенант идентификатору, `SYS` — 0 жана система каталогун үчүн запаста кармалат; `check_user` система тенантын четтетет.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: төрт деңгээлдеги аталыш мейкиндиги жана каталог объекттеринин идентификаторлору (`ScopeId` Mode A'дагы бөлүшүлгөн шаблондун алдыңкы ажыратуусу үчүн колдонулат, `ColId` ошондой эле Fory Tag ID катары да колдонулат).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: ролдун административдик кеңирилик деңгээли — `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`; бүтүндөй кампада бир гана аныкталат, `to_u8` / `from_u8` метадата коддоо жана декоддоо үчүн колдонулат.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: сактоо системасынын мууну, `advance` O(1) операциясы менен эски тапшырмаларды кыскартуу жана ажыратуу үчүн колдонулат.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN` уруксат биттери; биттик операцияларды жана `ALL` комбинациясын колдойт.
+XqfPjB_EHkoXapkV5hqisA # Сактоонун катмарлуу түзүмү
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; ысык жол демейкиде `Hot` болуп эсептелет.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: `Copy` үчүн катмарлоо жана жазуу саясаты; `HOT_ONLY` — кошумча чыгымсыз демейки маани, `is_hot_only` жана `allows_write` — `const fn`; `Cold` же `ReadOnly` жазууну четтетет.
+VTb_kKJP50KSFD5DA9E57g # Ачкыч аралыктары
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: `Unbounded`, `Included`, `Excluded` деген үч түрдөгү учтар.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: жарым ачык аралык `[begin, end)`; `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` жана `fingerprint` ыкмаларын сунуштайт.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: префикстин дароо кийинки мааниси; бош префикс же бардыгы `0xFF` болгон префикс `None` кайтарат.
+b3vqF_4LMoOy0T5v_55fxA # Версиялар жана ачкыч мейкиндиги
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: TiKV PD тарабынан бөлүнгөн 64 биттик монотондук Timestamp Oracle (жогорку 46 бит — физикалык миллисекунда + төмөнкү 18 бит — логикалык санагыч); `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes` ыкмаларын сунуштайт.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: TiKV API v2 үчүн 24 биттик кластердик keyspace IDсин текшерет (жогорку чек `MAX_KEYSPACE_ID = 0x00FF_FFFF`), `api_v2_prefix` 4 байттык `[b'x', b2, b1, b0]` форматын чыгарат; `api_v2_upper_bound` эксклюзивтүү жогорку чекти берет, акыркы keyspace үчүн TiKV'нүн бош эмес `end_key` эрежесине шайкеш келтирүү максатында `[b'y']` кайтарат.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: ички стек сактагычындагы физикалык ачкыч префикси (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` жана `range` ыкмаларын сунуштайт.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV кластеринин деңгээлиндеги негизги ажыратуу аймагы; `Default` (`"anydb"`), `Named` (`named` аркылуу түзүлүп, бош эмес жана `'/'` белгисин камтыбаганы текшерилет) жана `Id(KeyspaceId)` варианттарын камтыйт.
+2xk01VzHzMwRy06JtERZFQ # Сандык маанилер жана типтер
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: чектелген ондук санариптерге кошумча `NaN`, `Infinity` жана `-Infinity` маанилерин камтыйт; иреттөө PostgreSQL эрежелерине шайкеш келет; талдоону, форматтоону жана нөлдөн бир аз алыстаганда тегеректөөнү колдойт.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19'дун ички типтери, белгисиз жана жогорку разряддуу кеңейтилген типтер (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), ошондой эле MariaDB жана Oracle'тын `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` типтери; `oid` / `from_oid` эки тараптуу дал келтирүүнү камсыздайт, кеңейтилген типтер үчүн массив OIDлеринин түз жана тескери дал келтирүүсү да берилет.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQL'дин нативдик OIDлери жана туруктуу кеңейтилген диапазон `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # Маалымат модели
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: текстти, байттык сапты жана сандык маанини карызга алып, нөл көчүрүү менен декоддойт; мындан тышкары `Date` (Unix эрасынан бери өткөн күндөр), `Time` / `TimeTz` (микросекундалар), `Interval`, `Vector`, `Oid` жана `Jsonb` бар.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: текстти, байттык сапты жана векторду ээлик кылат, аларды кайрадан `Datum` катары карызга бере алат.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: PostgreSQL `interval` типинин айлар, күндөр жана микросекундалардан турган үч бөлүктүү көрсөтүлүшү; айлар жана күндөр туруктуу убакыт аралыктары эмес, календардык чоңдуктар болуп саналат.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: `SmallVec` ичинде 16 маанини ички жол катары сактайт.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: туруктуу өлчөмдүү булак буферлери, бош маанилер биттик сүрөтү жана `SelVec` активдүү жолдорду тандоо; `SelVec` толук тандалышты жана бит масканы колдоот.
+My8QI8IVbI9kQ1uCi7B_9A # Мөөнөт ашуу
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: сүйлөм, транзакция, транзакция ичинде боштурулгандык, блоктоо күтүү жана сессиянын боштугу — беш түрдүү мөөнөт ашуу; `sqlstate` жана `message` PostgreSQL 19дөгү SQLSTATE жана жазуу текстине туура келет, `is_fatal` `ERROR` менен `FATAL`ды айырмалайт.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: жашуучу, база же роль каалаган бир деңгээлинде коюлган катуу чек; `strict_multi_tenant` көп жашуучу изоляциясынын болжолдуу маанисин берет; `0` ошол деңгээлде чек жок дегенди билдирет. `validate_child` ата деңгээлден кеңирек болгон бала деңгээл конфигурациясын четке какат, `validate_explicit_set` ата деңгээли нөл эмес болгондо чектен сыртка чыккан маанини жана ачык `0`ду (ордуна `RESET` мурас алууну колдонуу) бир убакта четке какат, `clamp_to` иштөө учурунда ата деңгээлге ылайык мурдагы конфигурацияны кысартат.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: сессия суроосундагы мөөнөт ашуу мааниси, `0` суроо кылынбаганын билдирет, нөл эмес чектен өтүп кетүүгө мүмкүн эмес.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` сессия суроосу менен жашуучу, база, роль дөрбөн деңгээлден эң кичине нөл эмес маанини алат; `lock_ttl_cap_ms` акыркы үч деңгээл менен гана аныкталат, процесс деңгээлиндеги жалпы чек жок.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: жашуучу, база, роль үч деңгээлден эң кичине жарактуу байланыш чекин алат, `0` жана терс сандар ошол деңгээлде чек жок же мурас алууну билдирет, үч деңгээл тең чек коюшпаса `0` кайтарылат.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: сүйлөм, транзакция жана блоктоо үч топ `Instant` акыркы мөөнөттөр, `effective_deadline`, `remaining_ms`, `remaining_dur` жана `expired_kind` берет; тең болгондо блоктоо артыкчылыкты алат, транзакция мөөнөт ашуусу `FATAL` болгондуктан артыкчылык менен кабарланат.
+eK93ydLbNpvUBP-qDxlvGw # Ката жана куралдар
+FFqrR5acEzu1194WMqksqg `Error`: классификацияланган ката, `sqlstate` PostgreSQL SQLSTATEга дал келет, `is_retryable` кайталоого мүмкүн болгон чыгышты белгилейт, `to_pg_diag` онлайн диагностикага айландырат.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: PostgreSQL v3 `ErrorResponse`дун `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` талааларына дал келет, `with_detail`, `with_hint`, `with_position`, `with_object` жана жогорку жыштыктагы ката түзүүчүлөрүн берет.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: `tool/pgErrSync.js` аркылуу PostgreSQL 19дан түзүлгөн 269 SQLSTATE турактуусу жана 3603 ката шаблону; `lookup_errmsg_sqlstate` сөзбелги бөлүктөрү боюнча билдирүүнү дал келтирип SQLSTATE кайтарат.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: `Error` колдонгон туруктуу натыйжа псевдониму.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: жазуу текшерүүсү жана микросекунддук ири бөлүктүү саат.
+@README.md/ml/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ anydb-യുടെ എല്ലാ ലെയറുകളും പങ്കിടുന്ന അടിസ്ഥാന തരങ്ങൾ: ടെനന്റും ഓബ്ജക്റ്റ് ഐഡന്റിഫയറുകളും, അനുമതി ബിറ്റുകൾ, കീ റേഞ്ചുകൾ, വേർഷൻ ടൈംസ്റ്റാമ്പുകൾ, PostgreSQL നമ്പറികൾ, സീറോ-കോപ്പി `Datum`, കോളം-അധിഷ്ഠിത മൈക്രോ-ബാച്ചുകളും ഒരുക്കിയ തെറ്റുകളും.
+Atv_ac9n-hs81wLKk2iMvA ഇത് `anydb_int`-നെ മാത്രമേ ആശ്രയിക്കൂ; IO നടത്തുന്നില്ല. മുകളിലെ ലെയറുകൾ ഇത് ഉപയോഗിച്ച് ടെനന്റ് വേർതിരിക്കൽ, കീ സ്പേസ് അതിരുകൾ, ഓൺലൈൻ തരങ്ങളും പരാജയ സെമാന്റിക്സും വിവരിക്കുന്നു.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal`, ടൈംസ്റ്റാമ്പ് തരങ്ങൾ എന്നിവ SQL എഞ്ചിൻ, `core/tuple` റോ എൻകോഡിങ്, `kv/tikv` ഡീകോഡിങ് പാത എന്നിവയിൽ ഒരേസമയം ഉപയോഗിക്കപ്പെടുന്നു. അതിനാൽ ഉയർന്ന കൃത്യതയുള്ള ദശാംശങ്ങളും സമയ ആശ്രിതത്വവും ക്രേറ്റ് നിലയിൽ പങ്കിടുന്നു; SQL ഡയലക്റ്റുകൾക്കനുസരിച്ച് സവിശേഷതകൾ വേർതിരിക്കുന്നില്ല.
+BToVobQvOJ2eIicmbQg8UA # ഉപയോഗം
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0-ാം ടെനന്റ് സിസ്റ്റം ഡയറക്ടറിക്കായി സംരക്ഷിച്ചിരിക്കുന്നു; ബിസിനസ് ടെനന്റുകൾ പൂജ്യമല്ലാത്തതായിരിക്കണം.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // അർധ-തുറന്ന ഇടവേള [prefix, strinc(prefix)); മുഴുവൻ 0xFF പ്രീഫിക്സ് കീ സ്പേസിന്റെ അവസാനം വരെ നീളുന്നു.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric-ൽ NaN-ഉം ധനാത്മക/ഋണാത്മക അനന്തവും പിന്തുണയ്ക്കുന്നു.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // കോളം-അധിഷ്ഠിത മൈക്രോ-ബാച്ചുകൾ സ്ഥിര-വീതിയുള്ള കോളങ്ങൾ സൂക്ഷിക്കുകയും ശൂന്യ മൂല്യങ്ങൾ രേഖപ്പെടുത്താൻ വേർതിരിച്ച ബിറ്റ്മാപ്പുകൾ ഉപയോഗിക്കുകയും ചെയ്യുന്നു.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # ഇന്റർഫേസുകൾ
+LdY7rqBJaBWcsFZtaTX0sA # ഐഡന്റിഫിക്കേഷനും അനുമതികളും
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64` ടെനന്റ് ഐഡന്റിഫയർ; `SYS` എന്നത് 0 ആണ്, സിസ്റ്റം ഡയറക്ടറിക്കായി സംരക്ഷിച്ചിരിക്കുന്നു; `check_user` സിസ്റ്റം ടെനന്റുകളെ നിരസിക്കുന്നു.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: നാല് നിലകളിലുള്ള നെയിംസ്പേസുകളും ഡയറക്ടറി ഓബ്ജക്റ്റ് ഐഡന്റിഫയറുകളും (`ScopeId` Mode A-യിലെ ഷെയർഡ് ടെംപ്ലേറ്റ് പ്രീഫിക്സ് വേർതിരിക്കലിനായി ഉപയോഗിക്കുന്നു; `ColId` Fory Tag ID ആയും ഉപയോഗിക്കുന്നു).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: റോളിന്റെ ഭരണപരമായ വ്യാപ്തി; `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped` എന്നിവ. മുഴുവൻ റിപ്പോസിറ്ററിയിലും അനന്തര നിർവചനം; `to_u8` / `from_u8` മെറ്റാഡാറ്റ എൻകോഡിങ്/ഡീകോഡിങ്ങിനായി ഉപയോഗിക്കുന്നു.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: സ്റ്റോറേജ് പീരിയഡ്; `advance` O(1) ട്രങ്കേറ്റിങ്ങിനും പഴയ ടാസ്കുകളെ വേർതിരിക്കുന്നതിനും ഉപയോഗിക്കുന്നു.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN` അനുമതി ബിറ്റുകൾ; ബിറ്റ്‌വൈസ് പ്രവർത്തനങ്ങളും `ALL` സംയോജനവും പിന്തുണയ്ക്കുന്നു.
+XqfPjB_EHkoXapkV5hqisA # സ്റ്റോറേജ് ലെയറിങ്
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold` എന്നിവ; ഹോട്ട് പാതയ്ക്ക് ഡിഫോൾട്ടായി `Hot` ആണ്.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly` എന്നിവ.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: `Copy`-യുടെ ലെയറിങ്ങും എഴുത്ത് നയവും; `HOT_ONLY` ശൂന്യ-ചെലവുള്ള ഡിഫോൾട്ട് മൂല്യമാണ്; `is_hot_only`, `allows_write` എന്നിവ `const fn` ആണ്; `Cold` അല്ലെങ്കിൽ `ReadOnly` എന്നിവയിൽ എഴുത്ത് നിരസിക്കപ്പെടുന്നു.
+VTb_kKJP50KSFD5DA9E57g # കീ റേഞ്ചുകൾ
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: `Unbounded`, `Included`, `Excluded` എന്നീ മൂന്ന് അന്ത്യബിന്ദു തരങ്ങൾ.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: അർധ-തുറന്ന ഇടവേള `[begin, end)`; `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty`, `fingerprint` എന്നിവ നൽകുന്നു.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: പ്രീഫിക്സിന്റെ തൊട്ടടുത്ത അടുത്ത മൂല്യം; ശൂന്യ പ്രീഫിക്സോ മുഴുവൻ `0xFF` പ്രീഫിക്സോ ആണെങ്കിൽ `None` തിരികെ നൽകുന്നു.
+b3vqF_4LMoOy0T5v_55fxA # വേർഷനും കീ സ്പേസും
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: TiKV PD നൽകുന്ന 64-ബിറ്റ് മോണോട്ടോണിക് Timestamp Oracle (ഉയർന്ന 46 ബിറ്റ് ഭൗതിക മില്ലിസെക്കൻഡ് + താഴ്ന്ന 18 ബിറ്റ് ലോജിക്കൽ കൗണ്ടർ); `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes` എന്നിവ നൽകുന്നു.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: TiKV API v2-യുടെ 24-ബിറ്റ് ക്ലസ്റ്റർ keyspace ID സ്ഥിരീകരിക്കുന്നു (മേൽപരിധി `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` 4 ബൈറ്റ് `[b'x', b2, b1, b0]` പുറത്തുവിടുന്നു; `api_v2_upper_bound` ഒഴിവാക്കൽ മേൽപരിധി നൽകുന്നു, അവസാന keyspace-ന് `[b'y']` തിരികെ നൽകി TiKV-യുടെ ശൂന്യമല്ലാത്ത `end_key` നിയമവുമായി പൊരുത്തപ്പെടുന്നു.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: ഇൻലൈൻ സ്റ്റാക്ക് സ്റ്റോറേജിലെ ഭൗതിക കീ പ്രീഫിക്സ് (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range`, `range` എന്നിവ നൽകുന്നു.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV ക്ലസ്റ്റർ നിലയിലുള്ള റൂട്ട് ഐസൊലേഷൻ ഡൊമെയ്ൻ; `Default` (`"anydb"`), `Named` (`named` ഉപയോഗിച്ച് നിർമിക്കുകയും ശൂന്യമല്ലെന്നും `'/'` ഉൾപ്പെടുന്നില്ലെന്നും സ്ഥിരീകരിക്കുക), `Id(KeyspaceId)` എന്നിവ ഉൾപ്പെടുന്നു.
+2xk01VzHzMwRy06JtERZFQ # നമ്പറികളും തരങ്ങളും
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: പരിമിത ദശാംശങ്ങളും `NaN`, `Infinity`, `-Infinity` എന്നിവയും; ക്രമീകരണം PostgreSQL-നനുസരിച്ചാണ്; പാർസിങ്, ഫോർമാറ്റിങ്, പൂജ്യത്തിൽനിന്ന് അർധദൂരം റൗണ്ടിങ് എന്നിവ പിന്തുണയ്ക്കുന്നു.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19-ന്റെ അന്തർനിർമിത തരങ്ങൾ, അടിസ്ഥാനമില്ലാത്തതും ഉയർന്ന-വീതിയുള്ളതുമായ വിപുലീകരണ തരങ്ങൾ (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), കൂടാതെ MariaDB-യും Oracle-ഉം നൽകുന്ന `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` എന്നിവ; `oid` / `from_oid` ഇരുദിശാ മാപ്പിങ് നൽകുന്നു; വിപുലീകരണ തരങ്ങൾക്ക് ആറേ ഓയിഡിയുടെ നേരിട്ടുള്ള/പ്രതി മാപ്പിങ്ങും ലഭ്യമാണ്.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQL-ന്റെ നേറ്റീവ OID-കളും സ്ഥിര വിപുലീകരണ ഇടവേളയായ `EXT_BASE`-ഉം.
+rtqbh3f33TLNIovWgw_LMQ # ഡാറ്റാ മോഡൽ
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: ടെക്സ്റ്റ്, ബൈറ്റ്‌സ്ട്രിങ്ങുകൾ, നമ്പറികൾ എന്നിവയിൽനിന്ന് ബോറോ ചെയ്യുന്നു; സീറോ-കോപ്പി ഡീകോഡിങ്. കൂടാതെ `Date` (Unix എപ്പോക്കിലെ ദിവസങ്ങൾ), `Time` / `TimeTz` (മൈക്രോസെക്കൻഡുകൾ), `Interval`, `Vector`, `Oid`, `Jsonb` എന്നിവയും ഉണ്ട്.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: ടെക്സ്റ്റ്, ബൈറ്റ്‌സ്ട്രിങ്ങുകൾ, വെക്ടറുകൾ എന്നിവ ഉടമയായിരിക്കുന്നു; `Datum` ആയി വീണ്ടും ബോറോ ചെയ്യാം.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: PostgreSQL `interval`-ന്റെ മാസം, ദിവസം, മൈക്രോസെക്കൻഡ് എന്നീ മൂന്ന് ഭാഗങ്ങളിലുള്ള പ്രതിനിധാനം; മാസവും ദിവസവും സ്ഥിരമായ സമയദൈർഘ്യങ്ങളല്ല, കലണ്ടർ അടിസ്ഥാനമുള്ള അളവുകളാണ്.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: `SmallVec`-ൽ ഇൻലൈൻ ചെയ്ത 16 മൂല്യങ്ങളുള്ള ഒരു വരി.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: സ്ഥിര-വീതിയുള്ള കോളം ബഫർ, ശൂന്യമൂല്യ ബിറ്റ്മാപ്പ്, `SelVec` ആക്ടീവ് റോ തിരഞ്ഞെടുപ്പ്; `SelVec` മുഴുവൻ തിരഞ്ഞെടുക്കലും ബിറ്റ് മാസ്കും പിന്തുണയ്ക്കുന്നു.
+My8QI8IVbI9kQ1uCi7B_9A # ടൈംഔട്ട്
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: സ്റ്റേറ്റ്മെന്റ്, ട്രാൻസാക്ഷൻ, ട്രാൻസാക്ഷനുള്ളിലെ നിഷ്ക്രിയാവസ്ഥ, ലോക്ക് കാത്തിരിപ്പ്, സെഷൻ നിഷ്ക്രിയാവസ്ഥ എന്നീ അഞ്ച് ടൈംഔട്ട് തരങ്ങൾ; `sqlstate`-ഉം `message`-ഉം PostgreSQL 19-ലെ SQLSTATE-യും യഥാർത്ഥ സന്ദേശവും അനുരൂപമാണ്, `is_fatal` `ERROR`-ഉം `FATAL`-ഉം വേർതിരിക്കുന്നു.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: ടെനന്റ്, ഡാറ്റാബേസ്, റോൾ എന്നിവയിൽ ഏതെങ്കിലും നിലയിൽ ഏർപ്പെടുത്തുന്ന കർശനമായ പരമാവധി; `strict_multi_tenant` മൾട്ടി-ടെനന്റ് വേർതിരിവിനുള്ള ഡിഫോൾട്ട് മൂല്യം നൽകുന്നു; `0` ആ നിലയിൽ പരിധിയില്ലെന്ന് സൂചിപ്പിക്കുന്നു. `validate_child` പിതൃനിലയേക്കാൾ ഇളവുള്ള സബ്-നില കൺഫിഗറേഷനുകൾ നിരസിക്കുന്നു; `validate_explicit_set` പിതൃനില ശൂന്യമല്ലെങ്കിൽ പരിധി ലംഘിക്കുന്ന മൂല്യങ്ങളും വ്യക്തമായി നൽകിയ `0`-ഉം നിരസിച്ച്, പകരം `RESET` വഴി പാരമ്പര്യം സ്വീകരിക്കുന്നു; `clamp_to` റൺടൈമിൽ പിതൃനിലയനുസരിച്ച് നിലവിലെ കൺഫിഗറേഷൻ കർശനമാക്കുന്നു.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: സെഷൻ അഭ്യർത്ഥിക്കുന്ന ടൈംഔട്ട് മൂല്യം; `0` അഭ്യർത്ഥനയില്ലെന്ന് സൂചിപ്പിക്കുന്നു, ഒരു ശൂന്യമല്ലാത്ത പരിധിയെയും ഇത് മറികടക്കാനാവില്ല.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` സെഷൻ അഭ്യർത്ഥനയും ടെനന്റ്, ഡാറ്റാബേസ്, റോൾ എന്നീ നാല് നിലകളിലെയും ഏറ്റവും ചെറിയ ശൂന്യമല്ലാത്ത മൂല്യം എടുക്കുന്നു; `lock_ttl_cap_ms` പിന്നിലെ മൂന്ന് നിലകൾ മാത്രം നിർണയിക്കുന്നു, പ്രോസസ്-നിലയിലെ ആഗോള പരിധിയൊന്നുമില്ല.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: ടെനന്റ്, ഡാറ്റാബേസ്, റോൾ എന്നീ മൂന്ന് നിലകളിലെ ഏറ്റവും ചെറിയ സജീവ കണക്ഷൻ പരിധി എടുക്കുന്നു; `0`-ഉം ഋണാത്മക മൂല്യങ്ങളും ആ നിലയിൽ പരിധിയില്ലെന്നോ പാരമ്പര്യം സ്വീകരിക്കുന്നുവെന്നോ സൂചിപ്പിക്കുന്നു, മൂന്ന് നിലകളിലും പരിധി നിശ്ചയിച്ചിട്ടില്ലെങ്കിൽ `0` തിരികെ നൽകുന്നു.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: സ്റ്റേറ്റ്മെന്റ്, ട്രാൻസാക്ഷൻ, ലോക്ക് എന്നീ മൂന്ന് ഗ്രൂപ്പുകളിലെ `Instant` അവസാനസമയങ്ങൾ; `effective_deadline`, `remaining_ms`, `remaining_dur`, `expired_kind` എന്നിവ നൽകുന്നു; സമനിലയിൽ ലോക്കിന് മുൻഗണന, ട്രാൻസാക്ഷൻ ടൈംഔട്ട് `FATAL` ആയതിനാൽ മുൻഗണനയോടെ റിപ്പോർട്ട് ചെയ്യുന്നു.
+eK93ydLbNpvUBP-qDxlvGw # പിശകുകളും ഉപകരണങ്ങളും
+FFqrR5acEzu1194WMqksqg `Error`: വർഗ്ഗീകരിച്ച പിശക്; `sqlstate` PostgreSQL SQLSTATE-യുമായി മാപ്പ് ചെയ്യുന്നു, `is_retryable` പുനരാവർത്തനം ചെയ്യാവുന്ന കൂട്ടുമുട്ടലുകൾ അടയാളപ്പെടുത്തുന്നു, `to_pg_diag` ഓൺലൈൻ ഡയഗ്നോസ്റ്റിക്സിലേക്ക് പരിവർത്തനം ചെയ്യുന്നു.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: PostgreSQL v3-ലെ `ErrorResponse`-യിലെ `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` ഫീൽഡുകളുമായി മാപ്പ് ചെയ്യുന്നു; `with_detail`, `with_hint`, `with_position`, `with_object` എന്നിവയും പതിവ് പിശക് നിർമാതാക്കളും നൽകുന്നു.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: `tool/pgErrSync.js` ഉപയോഗിച്ച് PostgreSQL 19-ൽ നിന്ന് സൃഷ്ടിച്ച 269 SQLSTATE കോൺസ്റ്റന്റുകളും 3603 പിശക് ടെംപ്ലേറ്റുകളും; `lookup_errmsg_sqlstate` സന്ദേശത്തിലെ ലിറ്റ്റ്ററൽ ഭാഗങ്ങളുമായി പൊരുത്തപ്പെടുത്തി SQLSTATE തിരികെ നൽകുന്നു.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: `Error` ഉപയോഗിക്കുന്ന ഫലത്തിനുള്ള ഒരു അലിയാസ്.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: റെക്കോർഡ് പരിശോധനയും മൈക്രോസെക്കൻഡ്-നിലയിലെ ഏകദേശ ക്ലോക്കും.
+@README.md/tr/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ anydb'nin tüm katmanlarında ortak kullanılan temel türler: kiracı ve nesne tanımlayıcıları, izin bayrakları, anahtar aralıkları, sürüm damgaları, PostgreSQL sayısal değerleri, sıfır kopyalamalı `Datum`, sütun tabanlı mikro toplu işlemler ve birleşik hata yönetimi.
+Atv_ac9n-hs81wLKk2iMvA Yalnızca `anydb_int`'e bağımlıdır, IO gerçekleştirmez. Üst katmanlar kiracı izolasyonunu, anahtar uzayı sınırlarını, çevrimiçi türleri ve hata anlambilimini tanımlamak için bunu kullanır.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` ve zaman damgası türleri eşzamanlı olarak SQL motoru, `core/tuple` satır kodlaması ve `kv/tikv` kod çözme yolları tarafından kullanılır; bu nedenle yüksek hassasiyetli ondalıklı sayılar ve zamanla ilgili bağımlılıklar crate düzeyinde paylaşılır, SQL lehçesine göre özelliklere ayrılmaz.
+BToVobQvOJ2eIicmbQg8UA # Kullanım
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0 numaralı kiracı sistem dizinleri için ayrılmıştır; iş kiracıları sıfırdan farklı olmalıdır.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Yarı açık aralık [prefix, strinc(prefix)); tamamen 0xFF olan önek, anahtar uzayının sonuna kadar uzanır.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric, NaN ile pozitif ve negatif sonsuz değerleri destekler.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Sütun tabanlı mikro toplu işlemler sabit genişlikli sütunları kaydeder ve boş değerleri ayrı bir bitmap ile izler.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Arayüzler
+LdY7rqBJaBWcsFZtaTX0sA # Tanımlayıcılar ve İzinler
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64` kiracı tanımlayıcısı; `SYS` 0'dır ve sistem dizinleri için ayrılmıştır; `check_user` sistem kiracılarını reddeder.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: Dört seviyeli ad alanı ve dizin nesnesi tanımlayıcıları (`ScopeId`, Mode A'da paylaşılan şablonların önek izolasyonu için kullanılır; `ColId` aynı zamanda Fory Tag ID olarak da işlev görür).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: Rolün idari kapsamı; `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`. Tüm depo için benzersiz tanımlama; `to_u8` / `from_u8` meta veri kodlama ve kod çözme için kullanılır.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: Depolama nesli; `advance`, O(1) kesme ve eski görevlerin izolasyonu için kullanılır.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN` izin bayrakları; bit düzeyinde işlemleri ve `ALL` kombinasyonunu destekler.
+XqfPjB_EHkoXapkV5hqisA # Depolama Katmanları
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; sıcak yol varsayılan olarak `Hot`'tur.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: `Copy`'nin katmanlama ve yazma politikası; `HOT_ONLY` sıfır ek maliyetli varsayılan değerdir, `is_hot_only` ve `allows_write` `const fn`'dir; `Cold` veya `ReadOnly` yazmayı reddeder.
+VTb_kKJP50KSFD5DA9E57g # Anahtar Aralıkları
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: `Unbounded`, `Included`, `Excluded` olmak üzere üç uç nokta türü.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: Yarı açık aralık `[begin, end)`; `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` ve `fingerprint` sağlar.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: Öneğin hemen sonraki değeri; boş önek veya tamamen `0xFF` olan önek `None` döndürür.
+b3vqF_4LMoOy0T5v_55fxA # Sürüm ve Anahtar Uzayı
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: TiKV PD tarafından tahsis edilen 64 bit monotonik Timestamp Oracle (yüksek 46 bit fiziksel milisaniye + düşük 18 bit mantıksal sayaç); `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes` sağlar.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: TiKV API v2'nin 24 bit küme keyspace ID'sini doğrular (üst sınır `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` 4 baytlık `[b'x', b2, b1, b0]` çıktısı verir; `api_v2_upper_bound` hariç tutucu üst sınırı sunar, son keyspace TiKV'nin boş olmayan `end_key` kuralıyla eşleşmesi için `[b'y']` döndürür.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: Dahili yığın depolamasındaki fiziksel anahtar öneki (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` ve `range` sağlar.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV küme düzeyindeki kök izolasyon alanı; `Default` (`"anydb"`), `Named` (`named` ile oluşturulur, boş olmadığı ve `'/'` içermediği doğrulanır) ve `Id(KeyspaceId)` içerir.
+2xk01VzHzMwRy06JtERZFQ # Sayısal Değerler ve Türler
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: Sonlu ondalıklı sayılar ile `NaN`, `Infinity`, `-Infinity`; sıralama PostgreSQL'i takip eder; ayrıştırma, biçimlendirme ve sıfırdan yarı uzak yuvarlamayı destekler.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19 yerleşik türleri, işaretsiz ve geniş genişlikli genişletilmiş türler (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), ayrıca MariaDB ve Oracle'ın `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` türleri; `oid` / `from_oid` çift yönlü eşleme, genişletilmiş türler aynı zamanda dizi OID'lerinin ileri ve geri eşlemelerini sunar.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQL yerel OID'leri ile sabit genişletme aralığı `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # Veri Modeli
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: Metin, bayt dizisi ve sayısal değerleri ödünc alır, sıfır kopyalamalı kod çözme; ayrıca `Date` (Unix dönemi gün sayısı), `Time` / `TimeTz` (mikrosaniye), `Interval`, `Vector`, `Oid` ve `Jsonb` bulunur.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: Metin, bayt dizisi ve vektörlere sahip olur, `Datum` olarak yeniden ödünç verilebilir.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: PostgreSQL `interval` türünün ay, gün ve mikrosaniye olmak üzere üç parçalı temsili; ay ve gün, sabit süreler yerine takvim tabanlı miktarlardır.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: `SmallVec` içinde satır başına 16 değeri satır içi olarak saklayan satır tipi.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: Sabit genişlikli sütun arabelleği, boş değer bitmap'i ve `SelVec` ile aktif satır seçimi; `SelVec` tümünü seçme ve bit maskesi desteği sunar.
+My8QI8IVbI9kQ1uCi7B_9A # Zaman aşımı
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: İfade, işlem, işlem içi boşta bekleme, kilit bekleme ve oturum boşta bekleme olmak üzere beş tür zaman aşımı; `sqlstate` ve `message` alanları PostgreSQL 19'un SQLSTATE kodu ve orijinal mesajıyla eşleşir, `is_fatal` ise `ERROR` ile `FATAL` durumlarını ayırt eder.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: Kiracı, veritabanı veya rol katmanlarından herhangi birinde uygulanan katı üst sınır; `strict_multi_tenant` çoklu kiracı izolasyonu için varsayılan değeri belirler; `0` bu katmanda sınır konulmadığını gösterir. `validate_child`, üst katmandan daha gevşek alt katman yapılandırmalarını reddeder; `validate_explicit_set`, üst katman sıfır değilken hem sınırı aşan değerleri hem de açık `0` değerini reddeder (bunun yerine `RESET` ile kalıtım kullanılır); `clamp_to` ise çalışma zamanında mevcut yapılandırmayı üst katmana göre daraltır.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: Oturum tarafından istenen zaman aşımı değeri; `0` istek yapılmadığını gösterir ve sıfır olmayan herhangi bir üst sınırı aşamaz.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve`, oturum isteği ile kiracı, veritabanı ve rol olmak üzere dört katmandaki en küçük sıfır olmayan değeri alır; `lock_ttl_cap_ms` yalnızca son üç katman tarafından belirlenir ve işlem düzeyinde genel bir üst sınır bulunmaz.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: Kiracı, veritabanı ve rol olmak üzere üç katmandaki en küçük geçerli bağlantı üst sınırını alır; `0` ve negatif değerler bu katmanda sınır konulmadığını veya kalıtım olduğunu gösterir, üç katmanın hiçbiri sınır belirlemediğinde `0` döndürülür.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: İfade, işlem ve kilit için üç `Instant` bitiş süresi grubu; `effective_deadline`, `remaining_ms`, `remaining_dur` ve `expired_kind` yöntemlerini sunar; eşitlik durumunda kilit önceliklidir, işlem zaman aşımı ise `FATAL` nedeniyle önce bildirilir.
+eK93ydLbNpvUBP-qDxlvGw # Hatalar ve araçlar
+FFqrR5acEzu1194WMqksqg `Error`: Kategorize edilmiş hata; `sqlstate` PostgreSQL SQLSTATE'ine eşlenir, `is_retryable` yeniden denenebilir çakışmaları işaretler, `to_pg_diag` ise çevrimiçi teşhis formatına dönüştürür.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: PostgreSQL v3 `ErrorResponse`'un `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` alanlarına eşlenir; `with_detail`, `with_hint`, `with_position`, `with_object` ve sık karşılaşılan hata oluşturma yapılandırıcılarını sunar.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: `tool/pgErrSync.js` tarafından PostgreSQL 19'dan üretilen 269 SQLSTATE sabiti ve 3603 hata şablonu; `lookup_errmsg_sqlstate`, mesajdaki tam metin parçacıklarına göre eşleştirme yaparak SQLSTATE döndürür.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: Sabit olarak `Error` kullanan sonuç takma adı.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: Bütünlük denetimi ve mikrosaniye düzeyinde kaba taneli saat.
+@README.md/vi/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ Các kiểu cơ sở dùng chung cho mọi tầng của anydb: định danh tenant và đối tượng, bit quyền, khoảng khóa, dấu phiên bản, số PostgreSQL, `Datum` sao chép không, vi lô cột và lỗi thống nhất.
+Atv_ac9n-hs81wLKk2iMvA Nó chỉ phụ thuộc vào `anydb_int`, không thực hiện IO. Tầng trên dùng nó để mô tả cô lập tenant, ranh giới không gian khóa, kiểu trực tuyến và ngữ nghĩa thất bại.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` và các kiểu dấu thời gian được sử dụng đồng thời bởi công cụ SQL, mã hóa hàng `core/tuple` và đường giải mã `kv/tikv`; do đó, phụ thuộc thập phân độ chính xác cao và thời gian được chia sẻ ở cấp crate, không tách đặc tính theo phương ngôn SQL.
+BToVobQvOJ2eIicmbQg8UA # Sử dụng
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // Tenant số 0 được dành riêng cho thư mục hệ thống; tenant nghiệp vụ phải khác không.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Khoảng bán mở [prefix, strinc(prefix)); tiền tố toàn 0xFF kéo dài đến cuối không gian khóa.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric hỗ trợ NaN và vô cùng dương, âm.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Vi lô cột lưu trữ các cột có độ rộng cố định và dùng bitmap riêng để ghi nhận giá trị rỗng.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Giao diện
+LdY7rqBJaBWcsFZtaTX0sA # Định danh và quyền
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: định danh tenant `u64`, `SYS` là 0 và được dành riêng cho thư mục hệ thống; `check_user` từ chối tenant hệ thống.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: định danh không gian tên bốn cấp và đối tượng thư mục (`ScopeId` dùng để cô lập tiền tố mẫu chia sẻ trong Mode A, `ColId` đồng thời dùng làm Fory Tag ID).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: phạm vi hành chính của vai trò, gồm `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`; định nghĩa duy nhất trong toàn kho, `to_u8` / `from_u8` dùng cho mã hóa/giải mã siêu dữ liệu.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: thế hệ lưu trữ, `advance` dùng để cắt ngắn và cô lập các tác vụ cũ trong O(1).
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: các bit quyền `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`, hỗ trợ phép toán bit và tổ hợp `ALL`.
+XqfPjB_EHkoXapkV5hqisA # Phân tầng lưu trữ
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; đường nóng mặc định là `Hot`.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: chính sách phân tầng và ghi của `Copy`, `HOT_ONLY` là giá trị mặc định không tốn chi phí, `is_hot_only` và `allows_write` là `const fn`; `Cold` hoặc `ReadOnly` đều từ chối ghi.
+VTb_kKJP50KSFD5DA9E57g # Khoảng khóa
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: ba loại điểm cuối `Unbounded`, `Included`, `Excluded`.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: khoảng bán mở `[begin, end)`, cung cấp `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` và `fingerprint`.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: phần kế tiếp ngay sát của tiền tố; tiền tố rỗng hoặc tiền tố toàn `0xFF` trả về `None`.
+b3vqF_4LMoOy0T5v_55fxA # Phiên bản và không gian khóa
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: Timestamp Oracle đơn điệu 64 bit do TiKV PD cấp phát (46 bit cao là mili giây vật lý + 18 bit thấp là bộ đếm logic), cung cấp `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: xác minh keyspace ID 24-bit của TiKV API v2 (giới hạn trên `MAX_KEYSPACE_ID = 0x00FF_FFFF`), `api_v2_prefix` xuất ra 4 byte `[b'x', b2, b1, b0]`; `api_v2_upper_bound` đưa ra giới hạn trên loại trừ, keyspace cuối cùng trả về `[b'y']` để khớp với quy tắc `end_key` khác rỗng của TiKV.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: tiền tố khóa vật lý được lưu trữ trong ngăn xếp nội tuyến (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), cung cấp `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` và `range`.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: miền cô lập cấp cụm TiKV, bao gồm `Default` (`"anydb"`), `Named` (được tạo bởi `named` và kiểm tra khác rỗng, không chứa `'/'`) và `Id(KeyspaceId)`.
+2xk01VzHzMwRy06JtERZFQ # Số và kiểu
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: thập phân hữu hạn cộng với `NaN`, `Infinity`, `-Infinity`, thứ tự sắp xếp tuân theo PostgreSQL; hỗ trợ phân tích, định dạng và làm tròn bán rời xa không.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: các kiểu tích hợp sẵn của PostgreSQL 19, các kiểu mở rộng không dấu và độ rộng cao (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), cùng với `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` của MariaDB và Oracle; ánh xạ hai chiều `oid` / `from_oid`, các kiểu mở rộng đồng thời cung cấp ánh xạ thuận và nghịch của OID mảng.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: OID gốc của PostgreSQL và khoảng mở rộng cố định `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # Mô hình dữ liệu
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: mượn văn bản, chuỗi byte và số, giải mã sao chép không; ngoài ra còn có `Date` (số ngày kể từ kỷ nguyên Unix), `Time` / `TimeTz` (micro giây), `Interval`, `Vector`, `Oid` và `Jsonb`.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: sở hữu văn bản, chuỗi byte và vector, có thể cho mượn lại dưới dạng `Datum`.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: biểu diễn ba phần tháng, ngày và micro giây của `interval` trong PostgreSQL; tháng và ngày là đại lượng lịch chứ không phải khoảng thời gian cố định.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: Hàng gộp liền kề 16 giá trị trong `SmallVec`.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: Đệm cột độ rộng cố định, bitmap giá trị rỗng và `SelVec` chọn hàng đang hoạt động; `SelVec` hỗ trợ chọn tất cả và mặt nạ bit.
+My8QI8IVbI9kQ1uCi7B_9A # Hết thời gian chờ
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: Năm loại hết thời gian chờ: câu lệnh, giao dịch, rảnh trong giao dịch, chờ khóa và phiên rảnh; `sqlstate` và `message` tương ứng SQLSTATE và văn bản gốc của PostgreSQL 19, `is_fatal` phân biệt `ERROR` và `FATAL`.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: Giới hạn cứng áp dụng ở bất kỳ tầng nào trong số người thuê, cơ sở dữ liệu hoặc vai trò; `strict_multi_tenant` cung cấp giá trị mặc định cho cô lập đa người thuê; `0` có nghĩa là tầng đó không đặt giới hạn. `validate_child` từ chối cấu hình tầng con rộng hơn tầng cha, `validate_explicit_set` khi tầng cha khác không cũng từ chối cả giá trị vượt ngưỡng lẫn giá trị `0` chỉ định rõ (chuyển sang `RESET` để kế thừa), `clamp_to` siết chặt cấu hình hiện có theo tầng cha tại thời điểm chạy.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: Giá trị hết thời gian chờ do phiên yêu cầu, `0` có nghĩa là chưa yêu cầu, không thể vượt qua bất kỳ giới hạn khác không nào.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` lấy giá trị nhỏ nhất khác không trong bốn tầng: yêu cầu của phiên, người thuê, cơ sở dữ liệu và vai trò; `lock_ttl_cap_ms` chỉ do ba tầng sau quyết định, không tồn tại giới hạn toàn cục ở cấp tiến trình.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: Lấy giới hạn kết nối hiệu dụng nhỏ nhất trong ba tầng người thuê, cơ sở dữ liệu và vai trò; `0` và số âm có nghĩa là tầng đó không giới hạn hoặc kế thừa, nếu cả ba tầng đều không đặt giới hạn thì trả về `0`.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: Ba nhóm thời hạn kết thúc dạng `Instant` cho câu lệnh, giao dịch và khóa, cung cấp `effective_deadline`, `remaining_ms`, `remaining_dur` và `expired_kind`; khi bằng nhau thì khóa được ưu tiên, hết thời gian chờ giao dịch được báo trước do `FATAL`.
+eK93ydLbNpvUBP-qDxlvGw # Lỗi và công cụ
+FFqrR5acEzu1194WMqksqg `Error`: Lỗi phân loại, `sqlstate` ánh xạ SQLSTATE của PostgreSQL, `is_retryable` đánh dấu xung đột có thể thử lại, `to_pg_diag` chuyển thành chẩn đoán trực tuyến.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: Ánh xạ các trường `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` của `ErrorResponse` v3 trong PostgreSQL, cung cấp `with_detail`, `with_hint`, `with_position`, `with_object` và các hàm khởi tạo cho lỗi thường gặp.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: 269 hằng số SQLSTATE và 3603 mẫu thông báo lỗi được sinh từ PostgreSQL 19 bởi `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` khớp thông báo theo đoạn văn tự và trả về SQLSTATE.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: Bí danh kết quả luôn dùng `Error`.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: Kiểm tra tính toàn vẹn và đồng hồ thô ở độ phân giải micro giây.
+@README.md/zh-TW/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ anydb 各層共用的基礎類型：租戶與物件標識、權限位、鍵區間、版本戳、PostgreSQL 數值、零複製 `Datum`、列式微批次與統一錯誤。
+Atv_ac9n-hs81wLKk2iMvA 它只依賴 `anydb_int`，不做 IO。上層用它描述租戶隔離、鍵空間邊界、線上類型與失敗語義。
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`、`SqlDecimal` 與時間戳類型同時被 SQL 引擎、`core/tuple` 行編碼和 `kv/tikv` 解碼路徑使用，因此高精度十進制與時間依賴保持在 crate 級共享，不按 SQL 方言拆分特性。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0 號租戶保留給系統目錄，業務租戶必須非零。
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // 半開區間 [prefix, strinc(prefix))；全 0xFF 前綴延伸到鍵空間末尾。
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric 支援 NaN 與正負無窮。
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // 列式微批次保存定寬列，並用獨立位圖記錄空值。
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # 介面
+LdY7rqBJaBWcsFZtaTX0sA # 標識與權限
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`：`u64` 租戶標識，`SYS` 為 0 並保留給系統目錄；`check_user` 拒絕系統租戶。
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`、`SchemaId`、`TableId`、`ScopeId`、`ColId`、`IndexId`、`RoleId`、`Oid`：四級命名空間與目錄物件標識（`ScopeId` 用於 Mode A 共享範本前導隔離，`ColId` 同時用作 Fory Tag ID）。
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`：角色行政廣度，`ClusterSuperuser`、`TenantAdmin`、`DatabaseScoped`，全倉庫唯一定義，`to_u8` / `from_u8` 供元資料編解碼。
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`：儲存代際，`advance` 用於 O(1) 截斷與隔離舊任務。
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`：`USAGE`、`CREATE`、`CONNECT`、`SELECT`、`INSERT`、`UPDATE`、`DELETE`、`TRUNCATE`、`REFERENCES`、`TRIGGER`、`MAINTAIN` 權限位，支援位運算與 `ALL` 組合。
+XqfPjB_EHkoXapkV5hqisA # 儲存分層
+2F7wQtPnntj8WnbnVBYemg `StorageTier`：`Hot`、`Hybrid`、`Cold`，熱路徑預設 `Hot`。
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`：`ReadWrite`、`AppendOnly`、`ReadOnly`。
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`：`Copy` 的分層與寫策略，`HOT_ONLY` 為零開銷預設值，`is_hot_only` 與 `allows_write` 為 `const fn`；`Cold` 或 `ReadOnly` 均拒絕寫入。
+VTb_kKJP50KSFD5DA9E57g # 鍵區間
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`：`Unbounded`、`Included`、`Excluded` 三種端點。
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`：半開區間 `[begin, end)`，提供 `new`、`checked`、`all`、`prefix_range`、`contains`、`is_empty` 與 `fingerprint`。
+qB5ROc0INhqNhUg0ze7TBw `strinc`：前綴的緊鄰後繼；空前綴或全 `0xFF` 前綴返回 `None`。
+b3vqF_4LMoOy0T5v_55fxA # 版本與鍵空間
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`：TiKV PD 分配的 64 位單調 Timestamp Oracle（高 46 位物理毫秒 + 低 18 位邏輯計數器），提供 `compose`、`physical_ms`、`logical`、`to_be_bytes` / `from_be_bytes`。
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`：校驗 TiKV API v2 的 24-bit 叢集 keyspace ID（上限 `MAX_KEYSPACE_ID = 0x00FF_FFFF`），`api_v2_prefix` 輸出 4 位元組 `[b'x', b2, b1, b0]`；`api_v2_upper_bound` 給出排他上界，末位 keyspace 返回 `[b'y']` 以匹配 TiKV 的非空 `end_key` 規則。
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`：內聯棧儲存的物理鍵前綴（`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`），提供 `from_keyspace`、`from_slice`、`pack` / `strip`、`pack_range` 與 `range`。
+ke--W6NsWY2is3w8Jl-1sw `RootScope`：TiKV 叢集級根隔離域，包含 `Default`（`"anydb"`）、`Named`（`named` 構造並校驗非空且不含 `'/'`）與 `Id(KeyspaceId)`。
+2xk01VzHzMwRy06JtERZFQ # 數值與類型
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`：有限十進制加 `NaN`、`Infinity`、`-Infinity`，排序遵循 PostgreSQL；支援解析、格式化與半遠離零捨入。
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`：PostgreSQL 19 內建類型、無符號與高位寬擴展類型（`i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128`、`vector`），以及 MariaDB 與 Oracle 的 `year`、`set64`、`binary_float`、`binary_double`、`raw`、`blob`、`clob`；`oid` / `from_oid` 雙向映射，擴展類型同時提供陣列 OID 的正反映射。
+iRrETNtzj8G5FGnRL7RBZg `OidMap`：PostgreSQL 原生 OID 與固定擴展區間 `EXT_BASE`。
+rtqbh3f33TLNIovWgw_LMQ # 資料模型
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`：借用文字、位元組串與數值，零複製解碼；另有 `Date`（Unix 紀元天數）、`Time` / `TimeTz`（微秒）、`Interval`、`Vector`、`Oid` 與 `Jsonb`。
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`：擁有文字、位元組串與向量，可重新借出為 `Datum`。
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`：PostgreSQL `interval` 的月、日與微秒三段表示，月與日是日曆量而非固定時長。
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`：`SmallVec` 內聯 16 個值的行。
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`：定寬列緩衝、空值位圖與 `SelVec` 活躍行選擇；`SelVec` 支援全選與位掩碼。
+My8QI8IVbI9kQ1uCi7B_9A # 超時
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`：語句、事務、事務內閒置、鎖等待與會話閒置五種超時，`sqlstate` 與 `message` 對應 PostgreSQL 19 的 SQLSTATE 和原文，`is_fatal` 區分 `ERROR` 與 `FATAL`。
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`：租戶、資料庫或角色任一層施加的硬上限，`strict_multi_tenant` 給出多租戶隔離的預設值；`0` 表示該層不設限。`validate_child` 拒絕寬於父層的子層配置，`validate_explicit_set` 在父層非零時同時拒絕越界值與顯式 `0`（改用 `RESET` 繼承），`clamp_to` 在執行時依父層收緊既有配置。
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`：會話請求的超時值，`0` 表示未請求，不能繞過任何非零上限。
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`：`resolve` 取會話請求與租戶、資料庫、角色四層中的最小非零值；`lock_ttl_cap_ms` 只由後三層決定，不存在行程級全域上限。
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`：取租戶、資料庫、角色三層中最小的有效連線上限，`0` 與負數表示該層不限或繼承，三層都不設限時返回 `0`。
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`：語句、事務與鎖三組 `Instant` 截止時間，提供 `effective_deadline`、`remaining_ms`、`remaining_dur` 與 `expired_kind`；平局時鎖優先，事務超時因 `FATAL` 優先上報。
+eK93ydLbNpvUBP-qDxlvGw # 錯誤與工具
+FFqrR5acEzu1194WMqksqg `Error`：分類錯誤，`sqlstate` 映射 PostgreSQL SQLSTATE，`is_retryable` 標記可重試衝突，`to_pg_diag` 轉為線上診斷。
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`：映射 PostgreSQL v3 `ErrorResponse` 的 `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` 欄位，提供 `with_detail`、`with_hint`、`with_position`、`with_object` 及高頻報錯建構器。
+oZnoDzmaxuchMP7IdnereQ `pg_err`：由 `tool/pgErrSync.js` 從 PostgreSQL 19 生成的 269 個 SQLSTATE 常數與 3603 條報錯範本；`lookup_errmsg_sqlstate` 依字面量片段匹配訊息並返回 SQLSTATE。
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`：固定使用 `Error` 的結果別名。
+eQjt6NDxmWGWHpboDTXCjQ `crc32`、`now_us`：記錄校驗與微秒級粗粒度時鐘。
+@README.md/hu/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ Az anydb minden rétegénél használt alapvető típusok: bérlői és objektumazonosítók, jogosultsági bitjelek, kulcstartományok, verziójelzők, PostgreSQL-számok, nullaköltségű `Datum`-ok, oszlopalapú mikrobatchek és egységes hibakezelés.
+Atv_ac9n-hs81wLKk2iMvA Kizárólag az `anydb_int`-től függ, és nem végez I/O-t. A felette lévő rétegek a bérlők elkülönítésének, a kulcstér határainak, az online típusoknak és a hibajelzési szemantikának a leírására használják.
+atXsJ6c9fOT1A6Ld1Jgoxw Az `OwnedDatum`, az `SqlDecimal` és az időbélyeg-típusok egyszerre használhatók az SQL-motorban, a `core/tuple` sor-kódolásban és a `kv/tikv` dekódolási útvonalban; ezért a nagy pontosságú tizedesek és az időfüggések crate-szinten maradnak megosztva, és nem különülnek el SQL-dialektusonként.
+BToVobQvOJ2eIicmbQg8UA # Használat
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // A 0. bérlőt a rendszerkönyvtárnak tartjuk fenn; a üzleti bérlők azonosítója nem lehet nulla.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Félnyílt intervallum: [prefix, strinc(prefix)); a teljesen 0xFF-ből álló prefix a kulcstér végéig terjed.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // A PostgreSQL numeric típusa támogatja a NaN-t, valamint a pozitív és negatív végtelent.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Az oszlopalapú mikrobatchek rögzített szélességű oszlopokat tárolnak, az üres értékeket pedig külön bitmapben jelölik.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interfészek
+LdY7rqBJaBWcsFZtaTX0sA # Azonosítók és jogosultságok
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64` bérlőazonosító; a `SYS` értéke 0, és a rendszerkönyvtárnak van fenntartva; a `check_user` elutasítja a rendszerbérlőt.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: négy szintű névtér- és könyvtárobjektum-azonosítók (a `ScopeId` a Mode A megosztott sablonjainak előtag-alapú elkülönítésére szolgál, a `ColId` pedig egyben Fory Tag ID-ként is működik).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: a szerepkör adminisztrációs hatóköre; értékei: `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`. Az egész kódbázisban egyértelműen definiálva van; a `to_u8` / `from_u8` függvények a metaadatok kódolásához és dekódolásához szolgálnak.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: tárolási generáció; az `advance` az O(1) időigényű visszavágáshoz és a régi feladatok elkülönítéséhez használatos.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: jogosultsági bitjelek: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`; támogatja a bitműveleteket és az `ALL` kombinációt.
+XqfPjB_EHkoXapkV5hqisA # Tárolási rétegek
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; a forró útvonal alapértelmezés szerint `Hot`.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: a `Copy` rétegelválasztási és írási stratégiája; a `HOT_ONLY` a nullaköltségű alapértelmezés, az `is_hot_only` és az `allows_write` pedig `const fn`; a `Cold` és a `ReadOnly` egyaránt megtagadja az írást.
+VTb_kKJP50KSFD5DA9E57g # Kulcstartományok
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: háromféle végpont: `Unbounded`, `Included` és `Excluded`.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: félnyílt intervallum `[begin, end)`; a következő műveleteket biztosítja: `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` és `fingerprint`.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: a prefix közvetlen utódja; üres prefix vagy teljesen `0xFF`-ből álló prefix esetén `None` értéket ad vissza.
+b3vqF_4LMoOy0T5v_55fxA # Verziók és kulcsterek
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: a TiKV PD által kiosztott 64 bites monoton Timestamp Oracle (felső 46 bit fizikai millimásodperc + alsó 18 bit logikai számláló); a következő műveleteket biztosítja: `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: a TiKV API v2 24 bites, klaszter-szintű keyspace-azonosítójának ellenőrzése (felső határ: `MAX_KEYSPACE_ID = 0x00FF_FFFF`); az `api_v2_prefix` négy bájtos `[b'x', b2, b1, b0]` kimenetet ad; az `api_v2_upper_bound` kizáró felső határt ad meg: az utolsó keyspace esetén `[b'y']` értéket ad vissza, hogy megfeleljen a TiKV nem üres `end_key`-szabályának.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: inline, veremen alapuló tárolású fizikai kulcs-prefix (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); a következő műveleteket biztosítja: `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` és `range`.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV-klaszterszintű gyökér-elkülönítési tartomány; a következőket tartalmazza: `Default` (`"anydb"`), `Named` (a `named` konstruktor létrehozza és ellenőrzi, hogy nem üres, és nem tartalmaz `'/'` karaktert), valamint `Id(KeyspaceId)`.
+2xk01VzHzMwRy06JtERZFQ # Számok és típusok
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: véges tizedes számok, valamint `NaN`, `Infinity` és `-Infinity`; rendezése a PostgreSQL szabályait követi; támogatja a beolvasást, a formázást és a nullától távolodó fél-kerekítést.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19 beépített típusai, előjel nélküli és nagy bit-szélességű bővített típusok (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), továbbá a MariaDB és az Oracle `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` típusai; az `oid` / `from_oid` kétirányú leképezést biztosít, a bővített típusok pedig az array OID-k pozitív és fordított leképezését is kínálják.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQL natív OID-jei és a rögzített bővítési tartomány, az `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # Adatmodell
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: szöveg, bájttömb és számok kölcsönvett hivatkozásai nullaköltségű dekódoláshoz; ezenkívül elérhető a `Date` (Unix-epocha szerinti napok száma), a `Time` / `TimeTz` (mikromásodpercek), az `Interval`, a `Vector`, az `Oid` és a `Jsonb`.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: szöveg, bájttömb és vektorok tulajdonosa; ezekből `Datum` hivatkozások újra kölcsönözhetők.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: a PostgreSQL `interval` típusának háromrészes reprezentációja hónapokban, napokban és mikromásodpercekben; a hónapok és napok naptári mennyiségek, nem rögzített időtartamok.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: a `SmallVec` 16 értéket inline tároló sora.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: rögzített szélességű oszloppuffer, nullbit-térkép és `SelVec` aktív sorok kiválasztása; a `SelVec` támogatja a teljes kijelölést és a bitmaszkot.
+My8QI8IVbI9kQ1uCi7B_9A # Időtúllépés
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: öt típusú időtúllépés: utasítás, tranzakció, tranzakción belüli tétlenség, zárvárakozás és munkamenet-tétlenség; az `sqlstate` és a `message` a PostgreSQL 19 SQLSTATE-jéhez és eredeti szövegéhez igazodik, az `is_fatal` az `ERROR` és a `FATAL` megkülönböztetésére szolgál.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: a bérlő, az adatbázis vagy a szerepkör szintjén alkalmazott merev felső korlát; a `strict_multi_tenant` megadja a többbérlős izoláció alapértelmezett értékét; a `0` azt jelenti, hogy az adott szinten nincs korlát. A `validate_child` elutasítja a szülőszintnél lazább alszint-konfigurációkat, a `validate_explicit_set` akkor, ha a szülőszint értéke nem nulla, a határokon túli értékeket és az explicit `0`-t is elutasítja (ehelyett `RESET` használatával öröklődik), a `clamp_to` futásidőben a szülőszintnek megfelelően szigorítja a meglévő konfigurációt.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: a munkamenet által kért időtúllépési értékek; a `0` azt jelenti, hogy nem történt kérés, és egyetlen nem nulla felső korlátot sem lehet megkerülni.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: a `resolve` a munkamenet kérésének, valamint a bérlő, az adatbázis és a szerepkör négy szintjének legkisebb nem nulla értékét veszi; a `lock_ttl_cap_ms`-t kizárólag az utolsó három szint határozza meg, folyamat szintű globális felső korlát nem létezik.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: a bérlő, az adatbázis és a szerepkör három szintjének legkisebb érvényes csatlakozási felső határát adja; a `0` és a negatív értékek azt jelzik, hogy az adott szinten nincs korlát, illetve öröklődik; ha egyik szint sem állít be korlátot, `0`-t ad vissza.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: az utasítások, a tranzakciók és a zárolások három `Instant` lejárati ideje; biztosítja az `effective_deadline`, a `remaining_ms`, a `remaining_dur` és az `expired_kind` értékeket; döntetlen esetén a zárolás kap prioritást, a tranzakciós időtúllépést pedig a `FATAL` miatt elsőként jelentik.
+eK93ydLbNpvUBP-qDxlvGw # Hibák és segédprogramok
+FFqrR5acEzu1194WMqksqg `Error`: hibák osztályozása; az `sqlstate` a PostgreSQL SQLSTATE-jéhez van leképezve, az `is_retryable` megjelöli az újrapróbálható ütközéseket, a `to_pg_diag` pedig online diagnosztikai formátumra alakítja.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: a PostgreSQL v3 `ErrorResponse` `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` mezőinek leképezése; biztosítja a `with_detail`, a `with_hint`, a `with_position`, az `with_object` és a gyakori hibaüzenetekhez készült konstruktorokat.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: a `tool/pgErrSync.js` által a PostgreSQL 19-ből generált 269 SQLSTATE-állandó és 3603 hibaüzenet-sablon; a `lookup_errmsg_sqlstate` szöveges fragmentumok alapján illeszti az üzeneteket, és visszaadja a hozzájuk tartozó SQLSTATE-et.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: az `Error`-t használó eredmények rögzített típusaliasa.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: ellenőrzési értékek rögzítéséhez, illetve mikroszekundumos durva szemléletű órához.
+@README.md/sl/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ Skupne osnovne vrste za vse plasti anydb: identifikatorji najemnikov in objektov, dovoljenja, intervali ključev, časovni žigi, vrednosti PostgreSQL, `Datum` brez kopiranja, stolpčni mikrobatchi in enotna obravnava napak.
+Atv_ac9n-hs81wLKk2iMvA Odvisen je samo od `anydb_int` in ne izvaja vhodno-izhodnih operacij. Višje
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` in tipi časovnih žigov so skupaj v uporabi za SQL gonilo, kodiranje vrstic v `core/tuple` in odkodirane poti v `kv/tikv`; zato decimali visoke natančnosti in časovne odvisnosti ostajajo deljene na stopnji crate-ja, ne razdeljene po SQL narekih.
+BToVobQvOJ2eIicmbQg8UA # Uporaba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // Tenant 0 je rezerviran za sistemski katalog; poslovni tenanti morajo biti različni od nič.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Polodprto območje [prefix, strinc(prefix)); polni 0xFF predpona se razteza do konca prostora ključev.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric podpira NaN ter pozitivno in negativno neskončnost.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Stolpčna mikro-šarža shranjuje stolpce fiksne širine in z ločenim bitnim zemljevidom beleži prazne vrednosti.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Vmesnik
+LdY7rqBJaBWcsFZtaTX0sA # Identitete in pooblastila
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: identifikator tenanta `u64`; `SYS` je 0 in rezerviran za sistemski katalog; `check_user` zavrne sistemski tenant.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: identifikatorji imenskih prostorov in katalogskih objektov na štirih ravneh (`ScopeId` za izolacijo skupne predloške v načinu A; `ColId` hkrati služi kot Fory ID značke).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: upravljalna širina vlog – `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`; edina definicija v celotnem skladišču; `to_u8` / `from_u8` za kodiranje in odkodiranje metapodatkov.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: generacija shranjevanja; `advance` za odrez v O(1) in izolacijo starih nalog.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: pravilni bitovi `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`; podpira bitne operacije in kombinacijo `ALL`.
+XqfPjB_EHkoXapkV5hqisA # Shranjevanje v plasteh
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; vroča pot privzeto uporablja `Hot`.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: plast in pisna politika za `Copy`; `HOT_ONLY` je privzeta vrednost brez stroškov; `is_hot_only` in `allows_write` sta `const fn`; `Cold` ali `ReadOnly` zavrneta pisanje.
+VTb_kKJP50KSFD5DA9E57g # Območja ključev
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: trije končni točki – `Unbounded`, `Included`, `Excluded`.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: polodprto območje `[begin, end)`; ponuja `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` in `fingerprint`.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: neposredni naslednik predpone; prazna predpona ali polni `0xFF` predpona vrne `None`.
+b3vqF_4LMoOy0T5v_55fxA # Verzije in prostori ključev
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: 64-bitni monotonen časovni orakel, dodeljen s strani TiKV PD (višjih 46 bitov fizikalni milisekundi + nižjih 18 bitov logični števec); ponuja `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: preverja 24-bitni ID ključnega prostora clusterja za TiKV API v2 (zgornja meja `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` izpiše 4 byte `[b'x', b2, b1, b0]`; `api_v2_upper_bound` da izključujočo zgornjo mejo – zadnji ključni prostor vrne `[b'y']`, da ustreza TiKV pravilu o nepraznem `end_key`.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: predpona fizičnega ključa s shrambo na trgu na stacku (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); ponuja `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` in `range`.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: korenski izolacijski domen na raven clusterja TiKV; vsebuje `Default` (`"anydb"`), `Named` (konstrukcija z `named` validacijo, da ni prazno in ne vsebuje `'/'`) in `Id(KeyspaceId)`.
+2xk01VzHzMwRy06JtERZFQ # Števila in tipi
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: končne decimalne vrednosti ob `NaN`, `Infinity`, `-Infinity`; razvrščanje sledi PostgreSQL; podpira razlago, oblikovanje in zaokroževanje na pol navzven od nič.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: 19 vgrajenih tipov PostgreSQL, brezpredznaki in razširjeni tipi z večjo širino (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), ter MariaDB in Oracle `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` dvosmerna preslikava; razširjeni tipi hkrati ponujajo direktno in inverzno preslikavo OID-jev nizov.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: nativni OID PostgreSQL in fiksno razširjeno območje `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # Podatkovni model
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: posojeno besedilo, nizi bajtov in številke; odkodiranje brez kopiranja; poleg tega `Date` (štev dni od Unix ere), `Time` / `TimeTz` (mikrosekunde), `Interval`, `Vector`, `Oid` in `Jsonb`.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: lastnik besedila, nizov bajtov in vektorjev; lahko znova posodi kot `Datum`.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: trosegmentna predstava `interval` v PostgreSQL (meseci, dnevi, mikrosekunde); meseci in dnevi so koledarske količine, ne fiksna trajanja.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: vrstica s 16 vgrajenimi vrednostmi v `SmallVec`.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: polnoširinski stolpčni seznami, bitni zemljevid vrednosti NULL in izbor aktivnih vrstic s `SelVec`; `SelVec` podpira izbiro vseh in bitno masko.
+My8QI8IVbI9kQ1uCi7B_9A # Časovanja
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: pet vrst časovanj – izjave, transakcije, neaktivnosti v transakciji, čakanja na klen in neaktivnosti seje; `sqlstate` in `message` ustrezata SQLSTATE in izvirnemu sporočilu v PostgreSQL 19; `is_fatal` razlikuje `ERROR` in `FATAL`.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: trda zgornja mea, ki jo naloži katerakoli od ravni najemnika, baze podatkov ali vlogi; `strict_multi_tenant` določa privzeto vrednost za izolacijo več najemnikov; `0` pomeni, da ta raven nima omejitve. `validate_child` zavrne nastavitve na podrejeni ravni, ki so širše od nadrejene, `validate_explicit_set` pa kadar je nadrejena raven različna od nič, zavrne tako vrednosti zunaj obsega kot eksplicitno `0` (namesto tega uporabite `RESET` za dedovanje), `clamp_to` pa v času izvajanja po nadrejeni ravni zoži obstoječe nastavitve.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: vrednost časovanja, ki jo seja zahteva; `0` pomeni, da ni bila zahtevana, in ne more obiti nobene zgornje meje, ki je različna od nič.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` vzame najmanjšo vrednost, različno od nič, med zahtevo seje in ravmi najemnika, baze podatkov in vlog; `lock_ttl_cap_ms` je določeno izključno s zadnjimi tremi ravmi, na ravni procesa ne obstaja nobena globalna zgornja mea.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: vzame najmanjšo veljavno zgornjo mejo povezav med ravmi najemnika, baze podatkov in vlog; `0` in negativna števila pomenijo, da ta raven nima omejitve ali da deduje, če nobena od treh ravni nima omejitve, vrne `0`.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: trije sklopi rokov `Instant` za izjavo, transakcijo in klen; ponuja `effective_deadline`, `remaining_ms`, `remaining_dur` in `expired_kind`; v primeru izenačenja ima klen prednost, časovanje transakcije pa se zaradi `FATAL` prijavi prvi.
+eK93ydLbNpvUBP-qDxlvGw # Napake in orodja
+FFqrR5acEzu1194WMqksqg `Error`: razvrščena napaka; `sqlstate` preslika SQLSTATE v PostgreSQL, `is_retryable` označi ponovljive spore, `to_pg_diag` pa pretvori v diagnostiko na omrežju.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: preslika polja `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` v PostgreSQLovem `ErrorResponse` (v3); ponuja `with_detail`, `with_hint`, `with_position`, `with_object` ter konstruktorje za pogoste napake.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: 269 konstant SQLSTATE in 3603 predlogov sporočil napak, generiranih iz PostgreSQL 19 s `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` ujema sporočila po literalnih fragmentih in vrne SQLSTATE.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: tipovni alias rezultata, ki vedno uporablja `Error`.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: kontrola zapisov in ura z grobo ločljivostjo v mikrosekundah.
+@README.md/tt/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ anydb катламнары арасында уртак нигез типлары: тенант һәм объект идентификаторлары, хак битләре, ачкыч аралыклары, версия тамгалары, PostgreSQL саннары, нуль-копия `Datum`, колонкалы микропакетлар һәм бердөрес хаталар.
+Atv_ac9n-hs81wLKk2iMvA Ул бары тик `anydb_int`-ка гына тәкъәлләнгән, IO эшләми. Югары катламнар аша тенант аерылуын, ачкыч киңлеге чикләрен, эшләүче типларны һәм китеп калу мәгънәләрен тасвирлыйлар.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal` һәм тугъан-вакыт типлары бер үк вакытта SQL движогы, `core/tuple` юл кодлавы һәм `kv/tikv` декодлау юллары тарафыннан кулланыла, шуңа югары тугрылыклы унарлы һәм вакыт бәйлелекләре crate дәрәҗәсендә уртак итеп тотыла, SQL диалектлары буенча аерылмый.
+BToVobQvOJ2eIicmbQg8UA # Куллану
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // 0-нче тенант систем каталогына сакланган, эшчән тенантлар нульдән аерылырга тиеш.
+2zv3uBD8YoFkeFi1ydPikQ let tenant = TenantId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(tenant.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Ярым ачык аралык [prefix, strinc(prefix)); тулы 0xFF алды ачкыч киңлегенең ахырына сузыла.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric NaN һәм уңай/тискәре чиксезлеккәләрне хуплый.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Колонкалы микропакет билгеле киңлектәге колонкаларны саклый һәм аерым битмапа аша буш кыйммәтләрне теркәли.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Интерфейс
+LdY7rqBJaBWcsFZtaTX0sA # Билгеләр һәм хаклар
+K0OOSmHdJjQzDKnCDKPi6w `TenantId`: `u64` тенант идентификаторы, `SYS` 0 булып систем каталогына сакланган; `check_user` систем тенантын кире төшәрә.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: дүрт урынлы атлау киңлеге һәм каталог объект идентификаторлары (`ScopeId` Mode A уртак шаблон алды аерылуы өчен кулланыла, `ColId` шул ук вакытта Fory Tag ID булып тора).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: роль администрация киңлеге, `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`, бөтен репозиторийдә бердәнбер билгеләмә, `to_u8` / `from_u8` метамәгълүмат кодлау/декодлау өчен.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: саклау буыны, `advance` O(1) кисү һәм иске эшләүчеләрне аеру өчен.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN` хак битләре, бит операцияләрен һәм `ALL` берләшмәсен хуплый.
+XqfPjB_EHkoXapkV5hqisA # Саклау катламнары
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`, ылыгу юлы башта `Hot`.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: `Copy` катлам һәм язды кагыйдәсе, `HOT_ONLY` нуль чыгым булган баштагы кыйммәт, `is_hot_only` һәм `allows_write` `const fn` булып тора; `Cold` яки `ReadOnly` яздыны кире төшәрә.
+VTb_kKJP50KSFD5DA9E57g # Ачкыч аралыклары
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: `Unbounded`, `Included`, `Excluded` өч оч.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: ярым ачык аралык `[begin, end)`, `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` һәм `fingerprint` тәкъдим итә.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: алдының якын иячесе; буш алды яки тулы `0xFF` алды `None` кайтарачак.
+b3vqF_4LMoOy0T5v_55fxA # Версия һәм ачкыч киңлеге
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: TiKV PD бүленгән 64 битле monotonic Timestamp Oracle (югары 46 бит физик миллисекунд + асты 18 бит логик санлагыч), `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes` тәкъдим итә.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: TiKV API v2 24-битле кластер keyspace ID (чик `MAX_KEYSPACE_ID = 0x00FF_FFFF`) тикшерү, `api_v2_prefix` 4 байт `[b'x', b2, b1, b0]` чыгара; `api_v2_upper_bound` мөстәкыйль югары чик бирә, соңгы keyspace TiKV буш булмаган `end_key` кагыйдәсенә туры китерү өчен `[b'y']` кайтарачак.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: эчке калку саклау физик ачкыч алдысы (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` һәм `range` тәкъдим итә.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV кластер дәрәҗәсендәге тамыр аерылу өлкәсе, `Default` (`"anydb"`), `Named` (`named` төзү һәм буш булмавын һәм `'/'` юклыгын тикшерү) һәм `Id(KeyspaceId)` кочерә.
+2xk01VzHzMwRy06JtERZFQ # Саннар һәм типлар
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: чикле унарлы саннарга `NaN`, `Infinity`, `-Infinity` өстәлгән, тәртипләү PostgreSQL-га буйсына; парсинг, форматлау һәм нульдән ярты алыс якынлаштыруны хуплый.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19 төп типлары, тамгасыз һәм югары киңлекле киңәйтелгән типлар (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), шулай ук MariaDB һәм Oracle `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` ике яклы бәйләнеш, киңәйтелгән типлар массив OID-ның уңай һәм кире бәйләнешен дә тәкъдим итә.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQL төп OID һәм даими киңәйтү аралыгы `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # Мәгълүмат моделе
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: алынган текст, байт цепочкасы һәм саннар, нуль-копия декодлау; шулай ук `Date` (Unix эра көннәре), `Time` / `TimeTz` (микросекунд), `Interval`, `Vector`, `Oid` һәм `Jsonb`.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: текст, байт цепочкасы һәм векторны үзенеке итеп тоту, `Datum` итеп яңадан бирелә ала.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: PostgreSQL `interval` ае, көн һәм микросекунд өч бүлекле аңлатмасы, ай һәм көн календарь зурлыклары, даими вакыт түгел.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: `SmallVec` эчендә 16 кыйммәтне эчтә керткән юл.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: билгеле киңлекле баганалар буферы, буш кыйммәтләр битмагы һәм `SelVec` актив юллар сайлавы; `SelVec` тулы сайлау һәм бит-масканы яхшылау.
+My8QI8IVbI9kQ1uCi7B_9A # Чик вакыт
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: сыя, транзакция, транзакция эчендә көтү, килештерү көтүе һәм сессия көтүе — биш төрле чик вакыт; `sqlstate` һәм `message` PostgreSQL 19 SQLSTATE һәм бәйге мәтәннәренә туры килә, `is_fatal` `ERROR` белән `FATAL` аермасын күрсәтә.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: тенант, маглюмат базасы яки роль дәрәҗәсеннән теләсә кайсы катламда куелган каты чик; `strict_multi_tenant` күп-тенант аеруы өчен юллык кыйммәт бирә; `0` димәк бу катламда чик юк. `validate_child` ата катламнан киңрәк булган бала катлам конфигурацияләрен кире кага, `validate_explicit_set` ата катлам нульдән аерма булганда чиктан тышка чыккан кыйммәтләрне һәм ачык `0`ны кире кага (`RESET` аша мирас алуны куллануга күчерелә), `clamp_to` эшләү вакытында ата катлам буенча булган конфигурацияләрне кысып җыя.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: сессия таләп иткән чик вакыт кыйммәте; `0` димәк таләп ителмәгән, теләсә кайсы нульдән аерма чик артып китә алмый.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` сессия таләбе белән тенант, маглюмат базасы, роль дүрт катламнан иң кечкенә нульдән аерма кыйммәтне ала; `lock_ttl_cap_ms` соңгы өч катлам белән генә билгеләнә, процесс дәрәҗәсендә глобаль чик юк.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: тенант, маглюмат базасы, роль өч катламыннан иң кечкенә эффектив тоташу чиге алына; `0` һәм тискәре саннар димәк, бу катламда чик юк яки мирас, өч катлам да чик кушканда `0` кайтарыла.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: сыя, транзакция һәм килештерү өч төркеме `Instant` чик вакытлары; `effective_deadline`, `remaining_ms`, `remaining_dur` һәм `expired_kind` бирелә; тиңлек булганда килештерү өстенлек ала, транзакция чик вакыты `FATAL` өстенлеге белән хәбәр ителә.
+eK93ydLbNpvUBP-qDxlvGw # Хаталар һәм кораллар
+FFqrR5acEzu1194WMqksqg `Error`: төрләнгән хата; `sqlstate` PostgreSQL SQLSTATE-га туры китерелә, `is_retryable` кабатланырга мөмкин булган конфликтны билгели, `to_pg_diag` сызыктагы диагностикага әйләндерә.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: PostgreSQL v3 `ErrorResponse` кырларын туры китерә — `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d`; `with_detail`, `with_hint`, `with_position`, `with_object` һәм еш саналган хата конструкторлары бирелә.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: `tool/pgErrSync.js` аша PostgreSQL 19 дан 269 SQLSTATE константасы һәм 3603 хата шаблоны җыелган; `lookup_errmsg_sqlstate` литерал өлеше буенча хата хәбәрен табып SQLSTATE кайтара.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: `Error` белән ныклык нәтиҗә алиасы.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: журнал тикшерү һәм микросекунд дәрәҗәсендәге түбән төгәллекле сәгать.

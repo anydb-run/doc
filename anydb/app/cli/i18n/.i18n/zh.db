@@ -11438,3 +11438,432 @@ VTqKjAPxK5oG-WFBbCekKg יצירת SQL, ניתוח משך זמן, פורמט JSON
 6qbDv8tScWfcc5LGW7vBUw משיב mock קל משקל ל-PG Wire שנבנה באמצעות מאזין `pg/net`: אימות cleartext ו-SCRAM-SHA-256, `shell -c`, `billing current`, בדיקה מלאה של DDL של `tenant create` ככתבו, והעברה שקופה של `42501`.
 iqAEWgeU68nNZIiWSpNV1g ב-`sslmode=allow` — לאחר שטקסט רגיל נדחה בקוד `28000`, מתחברים מחדש ומשדרגים ל-TLS; גם לאחר שגיאה ב-`hash_page` החיבור עדיין ניתן לריבוי שימוש.
 ktlOUcUEUfqYvR-5y_hqYQ מדמים קצוות PD ו-PG כדי לוודא ש-`doctor` מחזיר קוד יציאה שאינו אפס במקרים של: Store מחוץ למערכת או בעומס גבוה, מספר Regions חסר, ודחיית TLS חובה.
+@README.md/pa/lExHXUdTTTeMFoo2MMVmXg
+YBL9zFMYA9-_veRNTyF2jQ # anydb_cli
+HHmZswD2yyaH1pwOvbQC2A `anydb` ਐ anydb ਦਾ ਸਮੁੱਚਾ ਕਮਾਂਡ-ਲਾਈਨ ਪ੍ਰਵੇਸ਼ ਬਿੰਦੂ: ਇਹ ਨਾ ਸਿਰਫ਼ ਪਿਊਰ Rust ਵਿੱਚ ਲਿਖਿਆ PostgreSQL v3 ਇੰਟਰਐਕਟਿਵ ਕਲਾਇੰਟ ਹੁੰਦਾ ਐ, ਬਲਕਿ ਟੈਨੰਟ, ਡਾਟਾਬੇਸ, ਰੋਲ, ਰਿਪਲੀਕੇਸ਼ਨ ਤੇ ਬਿਲਿੰਗ ਲਈ ਵਨ-ਸਟਾਪ ਓਪਰੇਸ਼ਨਸ ਟੂਲ ਵੀ ਐ। ਬਾਇਨਰੀ ਦਾ ਨਾਮ `anydb` ਐ, crate ਦਾ ਨਾਮ `anydb_cli` ਐ, ਜਾਂਜਿਹਾ ਜਾਣ-ਬੁੱਝ ਕੇ `app/embed` 'ਤੇ ਨਿਰਭਰਤਾ ਨਹੀਂ ਕਰਦਾ, ਇਸ ਕਰਕੇ ਇਹ ਇੰਬੈਡਡ ਇੰਜਣ ਨਾਲ ਸਮਾਨਾਂਤਰੀ ਤੌਰ 'ਤੇ ਬਣਾਇਾ ਜਾ ਸਕਦਾ ਐ।
+gPwq839nNbRE-U0WBFBO7w ਪ੍ਰੋਟੋਕੋਲ ਪਰਤ ਸਿੱਧਾ [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) ਦਾ ਫ੍ਰੇਮਿੰਗ ਤੇ TLS ਟ੍ਰਾਂਸਫ਼ਰ ਤੇ [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) ਦੇ ਸਟਾਰਟਅੱਪ ਪੈਕਟ, SCRAM-SHA-256, `RowDescription` ਤੇ `DataRow` ਇੰਕੋਡਿੰਗ/ਡੀਕੋਡਿੰਗ ਦਾ ਪੁਨਰਉਪਯੋਗ ਕਰਦਾ ਐ। keyspace ਤੇ ਆਡਿਟ ਕਮਾਂਡ PD HTTP API v2 ਰਾਹੀਂ ਐਕਸੈਸ ਕਰਦੇ ਨੂੰ; TiKV ਕਲਾਇੰਟ ਰਨਟਾਈਮ ਸ਼ੁਰੂ ਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ।
+_GojbSemJblchqyzfyB9cg # ਖਾਸ ਗੁਣ
+Fpzgyn5XNpK-71DXUGWg1A ਇੱਕ-ਕੋਰ `hio` ਰਨਟਾਈਮ; ਕਨੈਕਸ਼ਨ, TLS ਤੇ PD HTTP ਬੇਨਤੀਆਂ ਮੌਜੂਦਾ ਕੋਰ 'ਤੇ ਹੀ ਪੂਰੀਆਂ ਹੁੰਦੀਆਂ ਨੂੰ, ਕ੍ਰਾਸ-ਥ੍ਰੈਡ ਸ਼ੇਅਰਡ ਸਟੇਟ ਨਹੀਂ।
+LmAo75VzF1vNbF2nc_vtPg `clap_args` ਕਮਾਂਡ-ਲਾਈਨ ਪਾਰਸਿੰਗ ਦੀ ਦੇਖਭਾਲ ਕਰਦਾ ਐ, ਆਟੋਮੇਟਿਕ `--version` / `--help` ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਐ; ਹਰ ਸਬਕਮਾਂਡ ਦਾ ਆਪਣਾ ਵੱਖਰਾ ਮਦਦ ਪੰਨਾ ਐ।
+9wkieBIH_kKz6fU9Wc1YWg `serde_nt` NestedText ਕਨਫਿਗਰੇਸ਼ਨ ਪੜ੍ਹਦਾ ਐ; ਪ੍ਰੀਓਰਿਟੀ ਹਮੇਸ਼ਾ: ਕਮਾਂਡ-ਲਾਈਨ > ਐਨਵਾਇਰਨਮੈਂਟ ਵੇਰੀਏਬਲ > `.nt` > ਡਿਫੌਲਟ ਮੁੱਲ।
+x1gzqLUwlYXMxVH5klRZXw ਓਥੰਤਿਕਰਣ cleartext, MD5 ਤੇ SCRAM-SHA-256 (RFC 5802 / 7677) ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਐ।
+1RlvOFd1vF8Fp1ehjhXieg `--sslmode disable|allow|prefer|require|verify-ca|verify-full` ਤੇ `--no-tls` ਟ੍ਰਾਂਸਫ਼ਰ ਸੁਰੱਖਿਆ ਕੰਟਰੋਲ ਕਰਦੇ ਨੂੰ; `--no-tls` ਦੀ ਪ੍ਰੀਓਰਿਟੀ ਸਭ ਤੋਂ ਉੱਪਰ ਏ।
+_r9CscGW8VIVLnP92VLMMg ਨਤੀਜੇ ਹਮੇਸ਼ਾ ਅਲਾਈਨਡ ਟੇਬਲ, CSV ਜਾਂ JSON ਵਿੱਚ ਆਉਟਪੁੱਟ ਹੁੰਦੇ ਨੂੰ; JSON 'ਤੇ ਇੰਟੀਜ਼ਰ, ਫਲੋਟ ਤੇ ਬੂਲੀਅਨ ਮੁੱਲ ਆਪਣਾ ਮੂਲ ਟਾਈਪ ਰੱਖਦੇ ਨੂੰ, ਬਾਕੀ ਸੰਕੇਤਾਂ ਸਤਰ ਵਜੋਂ ਆਉਟਪੁੱਟ ਹੁੰਦੀਆਂ ਨੂੰ।
+KMEm1wTqnEQZBOrUGFX1wg ਜਦੋਂ `42501` ਸਰਵਰ ਵੱਲੋਂ ਮੁਹੱਈਆ ਹੋਵੇ, ਪ੍ਰੋਸੈਸ ਗੈਰ-ਸਿਫ਼ਰ ਕੋਡ ਨਾਲ ਬਾਹਰ ਨਿਕਲਦਾ ਐ ਤੇ ਕਾਰਵਾਈ-ਯੋਗ HINT ਛਾਪਦਾ ਐ।
+z24SmW2tfWaVgCCaNpgLLQ # ਬਿਲਡ ਤੇ ਚਲਾਉਣਾ
+84MNbPqybBXcVFq6tDEmOA ```bash
+my0cKULu0uRDpOuBa3yWdQ cargo build -p anydb_cli
+T0ZPtX6tJ4PQ_BQaSQ48-A target/debug/anydb --help
+j9puHgaNvpb1sY_XsgqlVw ```
+iTKhKopJg0IctwKqTywDhQ ਸਿੱਧਾ ਚਲਾਇਆ ਵੀ ਜਾ ਸਕਦਾ ਐ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+qZiNTjloH74rQBZyPWAAhw cargo run -p anydb_cli -- shell -c "SELECT 1"
+j9puHgaNvpb1sY_XsgqlVw ```
+Vle3qOzSVKoxGErBWaDA7A # ਗਲੋਬਲ ਚੋਣਾਂ
+7FVcdhi27N_-7yLDOLLJnw | ਚੋਣ | ਵੇਰਵਾ |
+rZYCPpds8JT9509LryrEBQ | `--host <HOST>` | PostgreSQL / anydbd ਐਡਰੈਸ, ਡਿਫੌਲਟ `127.0.0.1` |
+k6o5hVkPeej0GdBYiCZRCQ | `--port <PORT>` | ਪੋਰਟ, ਡਿਫੌਲਟ `5432` |
+PcZIsXEWiG5fg_pxPGCehw | `--user <USER>` | ਲਾਗਿਨ ਰੋਲ, `role@tenant` ਵਜੋਂ ਲਿਖੀ ਜਾ ਸਕਦੀ ਐ |
+HwUDDLgAF7cRGA5kIAAr6g | `--password <PASSWORD>` | ਪਾਸਵਰਡ; ਨਾ ਦੇਣ 'ਤੇ `PGPASSWORD` ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਐ |
+FrVi5w9GTG-JVinY-nTj1Q | `--database <DATABASE>` | ਟਾਰਗਟ ਡਾਟਾਬੇਸ |
+Jk20UORu-E3oaho9tG2iww | `--tenant <TENANT>` | ਸੈਸ਼ਨ ਟੈਨੰਟ; `role@tenant` ਵਿੱਚ ਟੈਨੰਟ 'ਤੇ ਪਹਿਲਾਂ ਅਹਾਦਾ ਰੱਖਦਾ ਐ |
+ArZcRh-EQ5JeLTAYbzriAw | `--keyspace-prefix <PREFIX>` | API v2 keyspace ਪ੍ਰੈਫਿਕਸ, ਡਿਫੌਲਟ `anydb` |
+-YM5zRFufCFpNz8XlRa1zQ | `--pd <PD>` | PD HTTP ਐਡਰੈਸ, ਡਿਫੌਲਟ `127.0.0.1:2379` |
+th3dsyyxYeb8s05VW0PjGw | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
+SewofICwe-8lQXcL_YbFUA | `--no-tls` | ਮਜਬੂਰੀ ਨਾਲ ਪਲੇਨਟੈਕਸਟ, `sslmode` ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਦਾ ਐ |
+Vm8jQ-BIPaRaHuJXeLRWew | `--format <FORMAT>` | `table`, `json`, `csv`, ਡਿਫੌਲਟ `table` |
+agHFX39nsKsnY4w_fmbBZA | `--config <PATH>` | `.nt` ਕਨਫਿਗ ਫਾਈਲ ਪੜ੍ਹਦਾ ਐ |
+gHQgPRi5fGzkCHWXhp_ENw ਸਾਫ਼ ਦਿੱਤਾ ਗਿਆ `--keyspace-prefix` anydbd ਨੂੰ ਸਟਾਰਟਅੱਪ ਪੈਰਾਮੀਟਰ `keyspace` ਵਜੋਂ ਭੇਜਿਆ ਜਾਂਦਾ ਐ, ਤੇ ਇੱਕੋ ਵੇਲੇ `keyspace` / `doctor` ਸਬਕਮਾਂਡ PD API v2 'ਤੇ ਐਕਸੈਸ ਕਰਨ ਲਈ ਵੀ ਵਰਤਿਆ ਜਾਂਦਾ ਐ।
+UjE3rVZxUXewYR6cUqOwrg ਲਾਗਿਨ ਰਾਊਟਿੰਗ `pg/server` ਨਾਲ ਮੇਲ ਰੱਖਦੀ ਐ:
+juota_i_aGqyfD7NtTNjrQ `--tenant` ਸਟਾਰਟਅੱਪ ਪੈਰਾਮੀਟਰ `tenant` ਤੇ `options=-c tenant=...` ਰਾਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ ਐ।
+6kVzk8jAe0qNkVpzqy4wOg `--user role@tenant` ਮੁੱਖ ਰੋਲ ਨਾਮ ਸਿੱਧਾ ਸਰਵਰ ਨੂੰ ਰਿਜੋਲਿਵ ਕਰਨ ਲਈ ਦਿੰਦਾ ਐ।
+0Ix2bI_mQ8j1NaWnoc2PYQ TLS SNI `--host` ਵਰਤਦਾ ਐ; ਜਦੋਂ ਸਰਟੀਫਿਕੇਟ `<tenant>.domain` ਰਿਐਵੇਨਸ਼ ਦੇ ਅਧਾਰ 'ਤੇ ਢੱਕਦੇ ਨੂੰ, ਸਰਵਰ ਸਭ ਤੋਂ ਆਖ ਵਾਲਾ ਲੇਬਲ ਲੈ ਕੇ ਟੈਨੰਟ ਮਿਲ ਲੈਂਦਾ ਐ।
+pBhL04gOvw3Xu_tw27ur7Q # ਕਨਫਿਗਰੇਸ਼ਨ ਫਾਈਲ
+E03m2ZSTTGh-6KDMG70Sbg NestedText ਕਨਫਿਗਰੇਸ਼ਨ ਉਦਾਹਰਨ:
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+ZUdc4QsSFOpGaNml_0AWaw host: db.internal
+hBvN5cPyXijOm25YZeyOUA port: 5432
+bkU9g6E2y4bE9RyVLQyO7Q user: postgres
+FqAzn2OBwtDQqNi4buoC2w password: secret
+ZmTqc5QXb9nqdNsdfF2ElA database: postgres
+w7CdEoLkKQY-EEQCzDxuxA tenant: acme
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+UZU1ZDgC_t2qe7t3q7Psmg pd: 127.0.0.1:2379
+P9fwUOA34qK4gctF6miPGg sslmode: prefer
+FOrG8KjMBVoz8xzNHogcfA format: json
+8Zt1wNubZfAXP7DPvZ8ULw default_tenant_timeout: 5s
+j9puHgaNvpb1sY_XsgqlVw ```
+SWNXHYojIT9NESDS94MQPA `default_tenant_timeout` ਸਿਰਫ਼ ਤਾਂ `statement_timeout` ਦਾ ਫੌਲਬੈਕ ਕੰਮ ਕਰਦਾ ਐ ਜਦੋਂ `tenant create` / `tenant set-timeout` ਵਿੱਚ ਕੋਈ ਟਾਈਮਆਊਟ ਪੈਰਾਮੀਟਰ ਸਾਫ਼ ਨਾ ਦਿੱਤਾ ਗਿਆ ਹੋਵੇ। CLI ਕੋਈ ਗਲੋਬਲ ਹਾਰਡ ਕੈਪ ਨਾ ਲਾਉਂਦਾ, ਅੰਤਿਮ ਸੀਮਾ ਟੈਨੰਟ, ਡਾਟਾਬੇਸ, ਰੋਲ ਤੇ ਸੈਸ਼ਨ — ਇਹਨਾਂ ਚਾਰ ਪਰਤਾਂ ਦੇ ਗੈਰ-ਸਿਫ਼ਰ ਸਭ ਤੋਂ ਛੋਟੇ ਮੁੱਲ ਤੋਂ ਤੈਅ ਹੁੰਦੀ ਐ।
+9sjPcEVKdLibhvDtCIs9TA # ਸਬਕਮਾਂਡ
+ivlITIM0Jqihs_UR1kQthw # `shell`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ji79dhJOzYed-FRgSicE9g anydb shell
+IiGECMegzCTjq8NfgrctNA anydb shell -c "SELECT * FROM pg_roles"
+zmBr9isWL7Os7snJMx7cOg anydb --user alice@acme --format json shell -c "SELECT 1"
+j9puHgaNvpb1sY_XsgqlVw ```
+fH7UIhng2mvEqEExVq3gsA `-c` ਦੁਹਰਾਇਆ ਜਾ ਸਕਦਾ ਐ। ਇੰਟਰਐਕਟਿਵ ਮੋਡ `;` ਨਾਲ ਸਟੇਟਮੈਂਟ ਖਤਮ ਕਰਦਾ ਐ, `\q`, `quit`, `exit` ਨਾਲ ਬਾਹਰ ਨਿਕਲਣਾ। `RowDescription` ਤੇ `DataRow` ਪ੍ਰੋਟੋਕੋਲ ਪਰਤ ਵੱਲੋਂ ਸਿੱਧਾ ਪਾਰਸ ਹੁੰਦੇ ਨੂੰ, ਟੇਬਲ ਮੋਡ ਕਲੱਮ ਚੌੜਾਈ ਹਿਸਾਬ ਲਈ ਰੋਅ ਜੋੜਦਾ ਐ; CSV / JSON ਵੀ ਸਮਰਥਿਤ ਨੂੰ।
+xW68NdPY01fWFOeCbs6ypw # `keyspace`
+84MNbPqybBXcVFq6tDEmOA ```bash
+LVuLxdJrsPs7uRTxpnxS4A anydb keyspace list
+f22onnvneLOpQKJKTBVubg anydb keyspace load anydb --auto-create
+oeXLQjCGtaB2ZZ5SprkG5g anydb keyspace create anydb
+EgOOuZ_6o5g6mizo6axV3Q anydb keyspace state anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+qbz_ejD5XWMxrt71--Pe-A `load` ਡਿਫੌਲਟ ਤੌਰ 'ਤੇ ਸਿਰਫ਼ ਲੋਡ ਕਰਦਾ ਐ; ਗ਼ੈਰ-ਮੌਜੂਦਗੀ 'ਤੇ `--auto-create` ਨਾਲ `POST /pd/api/v2/keyspaces` ਰਾਹੀਂ ਜਾਂਦਾ ਐ। `state` ਜਦੋਂ ਸਥਿਤੀ `ENABLED` ਨਾ ਹੋਵੇ ਤਾਂ ਗੈਰ-ਸਿਫ਼ਰ ਐਗਜ਼ਿਟ ਕੋਡ ਮੁਹੱਈਆ ਕਰਦਾ ਐ।
+RM0F2yfeMg3w-fkc8nJDjw # `tenant`
+84MNbPqybBXcVFq6tDEmOA ```bash
+hmapiMH12jV_AnmKI16QIA anydb tenant create acme --statement-timeout 5s --max-conn 100
+nCLP6dqhvpoMmdwri-3rXw anydb tenant list
+PIhdimDicLMgDDw8w0o0iQ anydb tenant set-timeout acme --lock-timeout 1s
+JRTGwBY0xB7sU__pbC0z8w anydb tenant set-tls acme require
+Rx0jrsNjL15LV1HkN9z69A anydb tenant use acme
+7fegJHolktWgNegXNGJ62w anydb tenant drop acme --cascade
+j9puHgaNvpb1sY_XsgqlVw ```
+e_FGwgJFnjuv8Rkghsfnjg `tenant use` ਮੌਜੂਦਾ ਸੈਸ਼ਨ ਵਿੱਚ `SET anydb.tenant` ਚਲਾਉਂਦਾ ਐ, ਪ੍ਰੋਸੈਸ ਬਾਹਰ ਨਿਕਲਣ 'ਤੇ ਨਾ ਰਹਿੰਦਾ; ਅੱਗੋਂ ਕਮਾਂਡਾਂ ਲਈ ਸਾਫ਼ `--tenant acme` ਦੇਣਾ।
+PsdOu82uwDUfsCnaBv12CA ਟਾਈਮਆਊਟ ਪੈਰਾਮੀਟਰਾਂ ਵਿੱਚ `ms`, `s`, `m`, `h`, `d` ਸੱਫਿਕਸ ਦਾ ਸਮਰਥਨ ਐ, ਜੋ `CREATE TENANT ... WITH (...)` ਜਾਂ `ALTER TENANT ... SET (...)` ਪੈਦਾ ਕਰਦੇ ਨੂੰ।
+wikkMneDsHwwqhbAQH7UZA # `database`
+84MNbPqybBXcVFq6tDEmOA ```bash
+E3GYHA0E97QUX1Mp61cnyw anydb database create app --statement-timeout 2s --max-conn 20
+pFraehlqX4WcndlXxYe3hQ anydb database alter app --lock-timeout 500ms
+qcjUJoItbfTN5fWTzeAVTQ anydb database alter app --reset all
+aJkNab6mjYhdg3VVrTJQag anydb database list
+j9puHgaNvpb1sY_XsgqlVw ```
+UamoTsi-_srujQybOAE5PQ ਜਦੋਂ `SET` ਮੌਜੂਦਾ ਟੈਨੰਟ ਕੈਪ ਓਪਰ ਕਰੇ ਜਾਂ ਟੈਨੰਟ-ਅੰਦਰ ਕੈਪ `0` 'ਤੇ ਰੱਖੇ, ਸਰਵਰ `42501` ਮੁਹੱਈਆ ਕਰਦਾ ਐ; CLI ਇਸੇ ਤਰ੍ਹਾਂ ਡਿਸਪਲੇਅ ਕਰਦਾ ਐ ਤੇ ਮੁੱਲ ਘਟਾਣ ਜਾਂ `TenantAdmin` ਨਾਲ ਜੋੜੇ ਦਾ ਸੁਝਾਵਾਂਦਾ। `RESET` ਨਾਲ ਅਧ-ਪਰਤਾਂ ਫਿਰ ਤੋਂ ਟੈਨੰਟ ਕੈਪ ਮਿਲ ਕੇ ਲੈ ਲੈਂਦੀਆਂ ਨੂੰ।
+CL6wh8xJQpQ8c_tTkpJTXg # `role`
+84MNbPqybBXcVFq6tDEmOA ```bash
+mmBUi5gBMRCCiyIN_LN0uA anydb role create alice --login --conn-limit 5 --role-password secret
+uHJ8iTVcIHlaKE6S4YV-7Q anydb role alter alice --statement-timeout 1s
+jFnpd2iwD6IRzrSoFJefJA anydb role alter alice --reset idle-session
+iiy8Aq0Q1JQH-e-A7SxTtg anydb role list
+8fqT2Ty2l9pJIku45EYbhg anydb role drop alice
+j9puHgaNvpb1sY_XsgqlVw ```
+YNeZLhTMLY6F-xWnvSdCYg ਰੋਲ `SYS_META_ROLE` (ਭੌਤਿਕ ਟੇਬਲ 14) ਵਿੱਚ ਰਖੇ ਹੋਵੇ, ਟੈਨੰਟ ਅਨੁਸਾਰ ਆਲੋਚਿਤ; ਸ਼ਾਮਲ ਨਾਮ ਵਾਲੇ ਰੋਲ ਹੋਰ ਟੈਨੰਟਾਂ ਵਿੱਚ ਨਾ ਦਿਖਦੇ। `--conn-limit` ਤੇ ਟਾਈਮਆਊਟ ਕੈਪ ਵੀ ਟੈਨੰਟ ਸੀਲਿੰਗ ਨਾਲ ਬੱਝੇ ਹੋਵੇ।
+AtKVicrSvrjXRSHFzUqf_Q # `repl`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ROUyRe1tvbML11emOzYmfw anydb repl pub-list
+FaxDOwGLT0yeLnN2N8VmOg anydb repl sub-list
+70-Xi98uwGuYjZ234ma6TQ anydb repl slot-status
+OGPGeyZWk2lhanrwz-IvTQ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
+_8F9CPiEKqVNDq9uOuLjUg --target-host replica.internal --target-password secret
+j9puHgaNvpb1sY_XsgqlVw ```
+29CAcPOIAAEqTJc8Dp8IOA `verify-sync` `ORDER BY <pk>` ਅਨੁਸਾਰ keyset ਪੇਜਿੰਗ ਕਰਦਾ ਹੈ (`WHERE (pk...) > (last_pk...)`) ਅਤੇ ਹਰ ਕਤਾਰ ਲਈ 256-ਬਿੱਟ ਨਿਰਧਾਰਤ XOF ਹੈਸ਼ (`ihash`) ਦੀ ਸਟ੍ਰੀਮਿੰਗ ਗਣਨਾ ਕਰਦਾ ਹੈ; ਮੈਮੋਰੀ ਵਰਤੋਂ O(1) ਹੈ। ਹਰ ਬਲਾਕ ਵਿੱਚ ਕਤਾਰਾਂ ਦੀ ਗਿਣਤੀ ਅਤੇ ਹੈਸ਼ ਦੀ ਤੁਲਨਾ ਕੀਤੀ ਜਾਂਦੀ ਹੈ; ਪਹਿਲੇ ਅੰਤਰ ਉੱਤੇ ਜਾਂਚੀਆਂ ਕਤਾਰਾਂ ਦੀ ਗਿਣਤੀ ਦਰਸਾਈ ਜਾਂਦੀ ਹੈ ਅਤੇ ਗੈਰ-ਸਿਫ਼ਰ ਐਗਜ਼ਿਟ ਕੋਡ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। `--sslmode` / `--no-tls` ਦੋਵਾਂ ਸਿਰਿਆਂ ਉੱਤੇ ਇੱਕੋ ਸਮੇਂ ਲਾਗੂ ਹੁੰਦੇ ਹਨ।
+YppvTeKSQbq8AsGUlmqcfw # `usage` / `billing`
+84MNbPqybBXcVFq6tDEmOA ```bash
+zqsy2dWR_FVZTLLFGoa2gA anydb usage tenant
+cj9ZwpFzSaTrnc25-RdwLg anydb usage database --tenant-id 1
+bpQ7FBtx8FJiQjfv8M951w anydb billing current --format json
+bSENbGU_RGgC5SayVgptTw anydb billing hourly --limit 24
+IcIXJ5S68vhhWCRCSW9SFQ anydb billing export --kind daily --out daily.csv
+j9puHgaNvpb1sY_XsgqlVw ```
+6e-GRwoN8UnA4slmHssg3w ਕੇਵਲ-ਪੜ੍ਹਨ ਵਾਲੇ ਕਵੇਰੀ `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` ਅਤੇ `pg_billing_usage_daily`। `export` ਗਲੋਬਲ ਫਾਰਮੈਟ `table` ਹੋਣ ਉੱਤੇ ਆਪਣੇ ਆਪ CSV ਵਰਤਦਾ ਹੈ; JSON ਐਕਸਪੋਰਟ ਕਰਨ ਲਈ `--format json` ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।
+inj3SHfVj6yUL7wVMzQC6Q # `doctor`
+84MNbPqybBXcVFq6tDEmOA ```bash
+AhYyI1xo6ry56w_ijaRlyA anydb doctor
+QJTqtNqRFjARxZKQbp2MZQ anydb --keyspace-prefix anydb doctor --format json
+j9puHgaNvpb1sY_XsgqlVw ```
+-nOIGtSWORKdjTNiWHJbLQ ਕ੍ਰਮਵਾਰ PD ਵਰਜਨ, API v2 keyspace ਦੀ ਸਥਿਤੀ, Regionਾਂ ਦੀ ਗਿਣਤੀ, Store ਸੂਚੀ (`slow_score` ਸਮੇਤ, ਜੇ PD ਉਪਲਬਧ ਕਰਵਾਵੇ), ਅਤੇ PostgreSQL ਪੋਰਟ ਉੱਤੇ ਪਲੇਨ-ਟੈਕਸਟ ਕਨੈਕਟਿਵਿਟੀ ਤੇ `SSLRequest` ਪ੍ਰਤੀਕਿਰਿਆ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ। PD, TiKV (Regionਾਂ ਦੀ ਗਿਣਤੀ ਜਾਂ Store ਦੀ ਸਥਿਤੀ) ਜਾਂ PostgreSQL ਡਿਟੈਕਸ਼ਨ ਅਸਫਲ ਹੋਣ, ਜਾਂ keyspace ਗਾਇਬ, ਅਸਕ੍ਰਿਆ, Store ਆਫ਼ਲਾਈਨ, ਟੈਂਬਸਟੋਨ ਹੋਣ ਜਾਂ `slow_score` 1 ਤੋਂ ਵੱਧ ਹੋਣ ਉੱਤੇ ਗੈਰ-ਸਿਫ਼ਰ ਐਗਜ਼ਿਟ ਕੋਡ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਡਾਇਗਨੋਸਟਿਕ ਨਤੀਜੇ ਫਿਰ ਵੀ ਪੂਰੇ ਤੌਰ ’ਤੇ ਆਉਟਪੁੱਟ ਹੁੰਦੇ ਹਨ।
+2SXThE-49v78eDuk_bPCRQ # TLS ਵਿਆਖਿਆ
+FtZnnfDG5jFzx6xh1MrPgg `disable`: ਕੇਵਲ ਪਲੇਨ-ਟੈਕਸਟ `StartupMessage` ਭੇਜਦਾ ਹੈ।
+KgCEWIWOif0XqmTP-DbAgQ `allow`: ਪਹਿਲਾਂ ਪਲੇਨ-ਟੈਕਸਟ `StartupMessage` ਭੇਜਦਾ ਹੈ; ਜੇ ਸਰਵਰ ਨਕਾਰ ਦੇਵੇ (ਜਿਵੇਂ `28000`), ਤਾਂ ਮੁੜ ਕਨੈਕਟ ਕਰਕੇ `SSLRequest` ਰਾਹੀਂ TLS ਵਿੱਚ ਅੱਪਗ੍ਰੇਡ ਕਰਦਾ ਹੈ। libpq ਨਾਲ ਸੰਗਤ।
+EG-jNVM6yuiB3cOKfyUUyA `prefer`: ਪਹਿਲਾਂ `SSLRequest` ਭੇਜਦਾ ਹੈ; ਜੇ ਸਰਵਰ ਸਵੀਕਾਰ ਕਰੇ ਤਾਂ TLS ਵਿੱਚ ਅੱਪਗ੍ਰੇਡ ਕਰਦਾ ਹੈ, ਜੇ ਨਕਾਰੇ ਜਾਂ ਹੈਂਡਸ਼ੇਕ ਅਸਫਲ ਹੋਵੇ ਤਾਂ ਪਲੇਨ-ਟੈਕਸਟ ’ਤੇ ਵਾਪਸ ਆ ਜਾਂਦਾ ਹੈ।
+R3Cy8I9p8Ju328FtQKJF8w `require`: TLS ਵਿੱਚ ਅੱਪਗ੍ਰੇਡ ਕਰਨਾ ਲਾਜ਼ਮੀ ਹੈ, ਪਰ ਸਰਟੀਫਿਕੇਟਾਂ ਦੀ ਜਾਂਚ ਨਹੀਂ ਕਰਦਾ (libpq ਦੇ ਅਰਥ-ਨਿਯਮਾਂ ਨਾਲ ਸੰਗਤ)।
+SanHp91R_BZuIsxIJtFsbg `verify-ca`: ਸਰਟੀਫਿਕੇਟ ਚੇਨ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ, ਪਰ ਹੋਸਟਨਾਮ ਦੀ ਨਹੀਂ; `verify-full`: ਸਰਟੀਫਿਕੇਟ ਚੇਨ ਅਤੇ ਹੋਸਟਨਾਮ ਦੋਵਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ। ਰੂਟ ਸਰਟੀਫਿਕੇਟ ਲਈ ਪਹਿਲਾਂ `SSL_CERT_FILE` ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ; ਨਹੀਂ ਤਾਂ ਆਮ ਸਿਸਟਮ ਬੰਡਲਾਂ (Debian, RHEL, Alpine ਆਦਿ ਦੇ ਪਥ) ਨੂੰ ਕ੍ਰਮਵਾਰ ਖੋਜਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਅੰਤ ਵਿੱਚ `SSL_CERT_DIR` ਡਾਇਰੈਕਟਰੀ ’ਤੇ ਵਾਪਸ ਆਇਆ ਜਾਂਦਾ ਹੈ।
+UwhQtMZa1BNES7UTf9Bcag # ਜਾਣੇ-ਪਛਾਣੇ ਸੀਮਾ-ਮਾਮਲੇ
+FtzP4dw00H5Df5bKF3ZHFg `repl slot-status` `pg_replication_slots` ਦਾ ਮੂਲ LSN ਆਉਟਪੁੱਟ ਕਰਦਾ ਹੈ; `pgoutput` ਦੇ ਐਂਡ-ਟੂ-ਐਂਡ ਲੇਟੈਂਸੀ ਅਤੇ TiKV ਦੇ `ResolvedTs` ਲਈ TiKV/CDC ਰਨਟਾਈਮ ਨਾਲ ਸਿੱਧਾ ਕਨੈਕਸ਼ਨ ਚਾਹੀਦਾ ਹੈ, ਪਰ ਇਹ CLI ਉਹ ਕਨੈਕਸ਼ਨ ਸਥਾਪਤ ਨਹੀਂ ਕਰਦਾ।
+Q_tyTmFKRvKPDOrrh9orSw `doctor` PD, keyspace, Regionਾਂ ਦੀ ਕੁੱਲ ਗਿਣਤੀ, Store ਸਿਹਤ (PD ਵੱਲੋਂ ਉਪਲਬਧ ਕਰਵਾਏ `slow_score` ਸਮੇਤ) ਅਤੇ PG ਪੋਰਟ ਦੀ ਪਹੁੰਚਯੋਗਤਾ ਦੱਸਦਾ ਹੈ; ਹਰ ਤਾਲਿਕਾ ਦੀ Region ਵੰਡ ਅਤੇ ਹੌਟਸਪਾਟ ਲਈ ਵਾਧੂ PD ਅੰਕੜਾ ਇੰਟਰਫੇਸ ਚਾਹੀਦੇ ਹਨ।
+-HuqRz9hpjSPBXRYoDRO-Q # ਟੈਸਟਿੰਗ
+84MNbPqybBXcVFq6tDEmOA ```bash
+7fxB7qrMJTd-tdhbSgosHQ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+9Addd_W5g-2tRjGWbYERaA ਟੈਸਟ ਕਵਰੇਜ:
+fpEph1v7JcWhEFnRKdwOCQ `clap_args` ਪਾਰਸਿੰਗ, `serde_nt` ਕੌਨਫਿਗਰੇਸ਼ਨ ਪ੍ਰਾਥਮਿਕਤਾ, `--sslmode` / `--no-tls` ਅਤੇ `role@tenant` ਟਾਰਗੇਟ ਫਾਰਮੈਟਿੰਗ।
+VTqKjAPxK5oG-WFBbCekKg SQL ਜਨਰੇਸ਼ਨ, ਸਮੇਂ ਦੀ ਮਿਆਦ ਦਾ ਪਾਰਸਿੰਗ, JSON/CSV ਫਾਰਮੈਟਿੰਗ ਅਤੇ ਹੈਸ਼ ਬਲਾਕਿੰਗ ਲੌਜਿਕ।
+6qbDv8tScWfcc5LGW7vBUw `pg/net` ਲਿਸਨਰ ਦੀ ਵਰਤੋਂ ਨਾਲ ਬਣਾਇਆ ਹਲਕਾ mock PG Wire ਰਿਸਪਾਂਡਰ: ਪਲੇਨ-ਟੈਕਸਟ ਅਤੇ SCRAM-SHA-256 ਪ੍ਰਮਾਣੀਕਰਨ, `shell -c`, `billing current`, `tenant create` DDL ਦੀ ਅਕਸਰ-ਜਿਵੇਂ-ਵੈਧਤਾ, ਅਤੇ `42501` ਪਾਰਥਰੂ।
+iqAEWgeU68nNZIiWSpNV1g `sslmode=allow` ਪਲੇਨ-ਟੈਕਸਟ ਦੇ `28000` ਨਾਲ ਨਕਾਰੇ ਜਾਣ ਤੋਂ ਬਾਅਦ ਮੁੜ ਕਨੈਕਟ ਕਰਕੇ TLS ਵਿੱਚ ਅੱਪਗ੍ਰੇਡ ਕਰਦਾ ਹੈ; `hash_page` ਵਿੱਚ ਗਲਤੀ ਤੋਂ ਬਾਅਦ ਵੀ ਕਨੈਕਸ਼ਨ ਮੁੜ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।
+ktlOUcUEUfqYvR-5y_hqYQ PD ਅਤੇ PG ਐਂਡਪੋਇੰਟਾਂ ਦੀ ਨਕਲ ਕਰਕੇ ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ ਕਿ ਆਫ਼ਲਾਈਨ ਜਾਂ ਉੱਚ-ਲੋਡ ਵਾਲੇ Store, ਗਾਇਬ Regionਾਂ ਦੀ ਗਿਣਤੀ, ਜਾਂ ਲਾਜ਼ਮੀ TLS ਦੇ ਨਕਾਰੇ ਜਾਣ ਵੇਲੇ `doctor` ਗੈਰ-ਸਿਫ਼ਰ ਐਗਜ਼ਿਟ ਕੋਡ ਵਾਪਸ ਕਰਦਾ ਹੈ।
+@README.md/tg/lExHXUdTTTeMFoo2MMVmXg
+YBL9zFMYA9-_veRNTyF2jQ # anydb_cli
+HHmZswD2yyaH1pwOvbQC2A `anydb` нуқтаи ягонаи дохилии фармонҳо (CLI) барои anydb мебошад: ҳам муштарии интерактивии PostgreSQL v3 аст, ки комилан бо Rust навишта шудааст, ҳам васи ягонаи амалиётӣ барои ҷанба, мағоза, нақшҳо, такрор ва ҳисобубарорӣ. Номи бинарӣ `anydb` ва номи crate `anydb_cli` аст; ба таври ҳадсӣ ба `app/embed` вобастагӣ надорад, бинобар ин метавонад ҳамзамон бо муҳаррики ҷисмшуда сохта шавад.
+gPwq839nNbRE-U0WBFBO7w Сатҳи протокол барои тақсимоти ҳиссаҳо ва интиқоли TLS бевосита аз [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), барои пакетаи оғоз, SCRAM-SHA-256 ва кодишикунии `RowDescription` ва `DataRow` аз [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) истифода мекушояд. Фармонҳои keyspace ва санҷиш тавассути PD HTTP API v2 дастрасанд; лозим нест, ки муҳаррики истифодабарандаи TiKV-ро оғоз кард.
+_GojbSemJblchqyzfyB9cg # Хусусиятҳо
+Fpzgyn5XNpK-71DXUGWg1A Муҳаррики `hio`-и якҳаста: пайвастшавӣ, TLS ва дархостҳои PD HTTP ҳама дар ҳастаи ҷорӣ иҷро мешаванд, ҳолати иштироки байнирезӣ нест.
+LmAo75VzF1vNbF2nc_vtPg `clap_args` таҳлили сатҳи фармонро ба уҳда дорад, дастиги худкори `--version` / `--help`-ро дорад; ҳар як зерфармон саҳифаи мустақили кӯмак дорад.
+9wkieBIH_kKz6fU9Wc1YWg `serde_nt` созаи NestedText-ро меخوانад; тартиби афзалӣ собит аст: сатҳи фармон > тағйирёбҳои муҳит > `.nt` > қимматҳои пешфарз.
+x1gzqLUwlYXMxVH5klRZXw Санҷиши ҳуши дастрасӣ cleartext, MD5 ва SCRAM-SHA-256-ро (RFC 5802 / 7677) дастгирӣ мекунад.
+1RlvOFd1vF8Fp1ehjhXieg `--sslmode disable|allow|prefer|require|verify-ca|verify-full` ва `--no-tls` амнияти интиқолро идора мекунанд; `--no-tls` афзалияти баландтарин дорад.
+_r9CscGW8VIVLnP92VLMMg Натиҷаҳо бошакл ба якҷадвали мутобиқ, CSV ё JSON хориҷ карда мешаванд; дар JSON қимматҳои бутун, даҳӣ ва мантиқӣ намуди аслии худро нигоҳ медоранд, боқимондаҳо ҳамчун рӯйхати аломҳо хориҷ мешаванд.
+KMEm1wTqnEQZBOrUGFX1wg Вақте `42501` аз сервер бармегардад, раванд бо коди ғайри-сифрӣ хатм мешавад ва HINT-и амалишавандаро чоп мекунад.
+z24SmW2tfWaVgCCaNpgLLQ # Сохтан ва иҷро
+84MNbPqybBXcVFq6tDEmOA ```bash
+my0cKULu0uRDpOuBa3yWdQ cargo build -p anydb_cli
+T0ZPtX6tJ4PQ_BQaSQ48-A target/debug/anydb --help
+j9puHgaNvpb1sY_XsgqlVw ```
+iTKhKopJg0IctwKqTywDhQ Метавонед бевосита иҷро кунед:
+84MNbPqybBXcVFq6tDEmOA ```bash
+qZiNTjloH74rQBZyPWAAhw cargo run -p anydb_cli -- shell -c "SELECT 1"
+j9puHgaNvpb1sY_XsgqlVw ```
+Vle3qOzSVKoxGErBWaDA7A # Интихоботи ҷамъиятӣ
+7FVcdhi27N_-7yLDOLLJnw | Интихобот | Шарҳ |
+rZYCPpds8JT9509LryrEBQ | `--host <HOST>` | Суроғаи PostgreSQL / anydbd, пешфарз `127.0.0.1` |
+k6o5hVkPeej0GdBYiCZRCQ | `--port <PORT>` | Порту, пешфарз `5432` |
+PcZIsXEWiG5fg_pxPGCehw | `--user <USER>` | Нақши даромиш, метавонад ба шакли `role@tenant` нависанда шавад |
+HwUDDLgAF7cRGA5kIAAr6g | `--password <PASSWORD>` | Парол; агар надиҳа шавад, аз `PGPASSWORD` меояд |
+FrVi5w9GTG-JVinY-nTj1Q | `--database <DATABASE>` | Мағозаи маълумоти мақсаднок |
+Jk20UORu-E3oaho9tG2iww | `--tenant <TENANT>` | Ҷанбаи сессия; афзалтар аз ҷанбаи `role@tenant` |
+ArZcRh-EQ5JeLTAYbzriAw | `--keyspace-prefix <PREFIX>` | Қаблаи keyspace-и API v2, пешфарз `anydb` |
+-YM5zRFufCFpNz8XlRa1zQ | `--pd <PD>` | Суроғаи PD HTTP, пешфарз `127.0.0.1:2379` |
+th3dsyyxYeb8s05VW0PjGw | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
+SewofICwe-8lQXcL_YbFUA | `--no-tls` | Маҷбуркунии матни ошкор, `sslmode`-ро бовоб мекунад |
+Vm8jQ-BIPaRaHuJXeLRWew | `--format <FORMAT>` | `table`, `json`, `csv`, пешфарз `table` |
+agHFX39nsKsnY4w_fmbBZA | `--config <PATH>` | Хондани файли созаи `.nt` |
+gHQgPRi5fGzkCHWXhp_ENw `--keyspace-prefix`, ки ба таври равшан дода шудааст, ҳамчун параметри оғозии `keyspace` ба anydbd фиристода мешавад ва ҳамзамон барои зерфармонҳои `keyspace` / `doctor` барои дастрасӣ ба PD API v2 истифода мешавад.
+UjE3rVZxUXewYR6cUqOwrg Рутинги даромиш бо `pg/server` мувофиқ аст:
+juota_i_aGqyfD7NtTNjrQ `--tenant` тавассути параметри оғозии `tenant` ва `options=-c tenant=...` гузарида мешавад.
+6kVzk8jAe0qNkVpzqy4wOg `--user role@tenant` номи нақши мураккабро бевосита ба сервер барои таҳлил супорад.
+0Ix2bI_mQ8j1NaWnoc2PYQ TLS SNI аз `--host` истифода мекунад; вақте гувоҳнома тибқи муқарради `<tenant>.domain` вобаста аст, сервер ҷанбаро аз чапи чаптарини ному мегиряд.
+pBhL04gOvw3Xu_tw27ur7Q # Файли соза
+E03m2ZSTTGh-6KDMG70Sbg Намунаи созаи NestedText:
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+ZUdc4QsSFOpGaNml_0AWaw host: db.internal
+hBvN5cPyXijOm25YZeyOUA port: 5432
+bkU9g6E2y4bE9RyVLQyO7Q user: postgres
+FqAzn2OBwtDQqNi4buoC2w password: secret
+ZmTqc5QXb9nqdNsdfF2ElA database: postgres
+w7CdEoLkKQY-EEQCzDxuxA tenant: acme
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+UZU1ZDgC_t2qe7t3q7Psmg pd: 127.0.0.1:2379
+P9fwUOA34qK4gctF6miPGg sslmode: prefer
+FOrG8KjMBVoz8xzNHogcfA format: json
+8Zt1wNubZfAXP7DPvZ8ULw default_tenant_timeout: 5s
+j9puHgaNvpb1sY_XsgqlVw ```
+SWNXHYojIT9NESDS94MQPA `default_tenant_timeout` танҳо вақте, ки `tenant create` / `tenant set-timeout` ҳеҷ параметри таъхирро равшан надиҳа бошад, ҳамчун `statement_timeout`-и охирин истифода мешавад. CLI ҳеҷ сарҳади сахти ҷамъиятӣ қатъ намекунад; маҳдудияти ниҳоӣ аз рӯи чор қабати ҷанба, мағоза, нақш ва сессия қиммати минималии ғайри-сифрӣ гирифта мешавад.
+9sjPcEVKdLibhvDtCIs9TA # Зерфармонҳо
+ivlITIM0Jqihs_UR1kQthw # `shell`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ji79dhJOzYed-FRgSicE9g anydb shell
+IiGECMegzCTjq8NfgrctNA anydb shell -c "SELECT * FROM pg_roles"
+zmBr9isWL7Os7snJMx7cOg anydb --user alice@acme --format json shell -c "SELECT 1"
+j9puHgaNvpb1sY_XsgqlVw ```
+fH7UIhng2mvEqEExVq3gsA `-c` такрорӣ кардан мумкин аст. Дар ҳолати интерактивӣ ҷумлаҳо бо `;` мепаймоянд; `\q`, `quit`, `exit` барои хатм истифода мешаванд. `RowDescription` ва `DataRow` бевосита аз сатҳи протокол таҳлил мешаванд; дар ҳолати ҷадвалӣ сатрҳо ҷамъ карда мешаванд, то андозаи сутунҳоро ҳисоб кунанд; CSV / JSON низ дастгирӣ мешаванд.
+xW68NdPY01fWFOeCbs6ypw # `keyspace`
+84MNbPqybBXcVFq6tDEmOA ```bash
+LVuLxdJrsPs7uRTxpnxS4A anydb keyspace list
+f22onnvneLOpQKJKTBVubg anydb keyspace load anydb --auto-create
+oeXLQjCGtaB2ZZ5SprkG5g anydb keyspace create anydb
+EgOOuZ_6o5g6mizo6axV3Q anydb keyspace state anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+qbz_ejD5XWMxrt71--Pe-A `load` пешфарз танҳо бор мекунад; агар не бошад, `--auto-create`-ро илова кунед ва `POST /pd/api/v2/keyspaces`-ро иҷро кунед. `state` вақте ҳолат `ENABLED` набошад, коди хатми ғайри-сифриро бармегардонад.
+RM0F2yfeMg3w-fkc8nJDjw # `tenant`
+84MNbPqybBXcVFq6tDEmOA ```bash
+hmapiMH12jV_AnmKI16QIA anydb tenant create acme --statement-timeout 5s --max-conn 100
+nCLP6dqhvpoMmdwri-3rXw anydb tenant list
+PIhdimDicLMgDDw8w0o0iQ anydb tenant set-timeout acme --lock-timeout 1s
+JRTGwBY0xB7sU__pbC0z8w anydb tenant set-tls acme require
+Rx0jrsNjL15LV1HkN9z69A anydb tenant use acme
+7fegJHolktWgNegXNGJ62w anydb tenant drop acme --cascade
+j9puHgaNvpb1sY_XsgqlVw ```
+e_FGwgJFnjuv8Rkghsfnjg `tenant use` дар сессияи ҷорӣ `SET anydb.tenant`-ро иҷро мекунад; баъд аз хатми раванд нигоҳ нашуда мешавад. Дар фармонҳои оянда `--tenant acme`-ро равшан гузаронед.
+PsdOu82uwDUfsCnaBv12CA Параметрҳои таъхир пасономаҳои `ms`, `s`, `m`, `h`, `d`-ро дастгирӣ мекунанд ва `CREATE TENANT ... WITH (...)` ё `ALTER TENANT ... SET (...)`-ро ҳосил мекунанд.
+wikkMneDsHwwqhbAQH7UZA # `database`
+84MNbPqybBXcVFq6tDEmOA ```bash
+E3GYHA0E97QUX1Mp61cnyw anydb database create app --statement-timeout 2s --max-conn 20
+pFraehlqX4WcndlXxYe3hQ anydb database alter app --lock-timeout 500ms
+qcjUJoItbfTN5fWTzeAVTQ anydb database alter app --reset all
+aJkNab6mjYhdg3VVrTJQag anydb database list
+j9puHgaNvpb1sY_XsgqlVw ```
+UamoTsi-_srujQybOAE5PQ Вақте `SET` аз сарҳади ҷанбаи ҷорӣ баробар шавад ё сарҳади дохили ҷанбаро `0` гузорад, сервер `42501`-ро бармегардонад; CLI онро ҳамон тавр нишон медиҳад ва бовар медиҳад, ки қимматро паст кунед ё бо `TenantAdmin` тамос гиред. `RESET` қабати зеринро дубора мероси сарҳади ҷанба мекунад.
+CL6wh8xJQpQ8c_tTkpJTXg # `role`
+84MNbPqybBXcVFq6tDEmOA ```bash
+mmBUi5gBMRCCiyIN_LN0uA anydb role create alice --login --conn-limit 5 --role-password secret
+uHJ8iTVcIHlaKE6S4YV-7Q anydb role alter alice --statement-timeout 1s
+jFnpd2iwD6IRzrSoFJefJA anydb role alter alice --reset idle-session
+iiy8Aq0Q1JQH-e-A7SxTtg anydb role list
+8fqT2Ty2l9pJIku45EYbhg anydb role drop alice
+j9puHgaNvpb1sY_XsgqlVw ```
+YNeZLhTMLY6F-xWnvSdCYg Нақшҳо дар `SYS_META_ROLE` (ҷадвали физикӣ 14) нигоҳ дошта мешаванд, аз рӯи ҷанба ҷудокӣ карда мешаванд; нақшҳои ҳамном дар ҷанбаҳои дигар надида мешаванд. `--conn-limit` ва сарҳади таъхир низ бо сарҳади ҷанба (ceiling) муқайданд.
+AtKVicrSvrjXRSHFzUqf_Q # `repl`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ROUyRe1tvbML11emOzYmfw anydb repl pub-list
+FaxDOwGLT0yeLnN2N8VmOg anydb repl sub-list
+70-Xi98uwGuYjZ234ma6TQ anydb repl slot-status
+OGPGeyZWk2lhanrwz-IvTQ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
+_8F9CPiEKqVNDq9uOuLjUg --target-host replica.internal --target-password secret
+j9puHgaNvpb1sY_XsgqlVw ```
+29CAcPOIAAEqTJc8Dp8IOA `verify-sync` тавассути `ORDER BY <pk>` паҳншавии keyset-ро анҷом медиҳад (`WHERE (pk...) > (last_pk...)`), хэши муайянкунандаи XOF-и 256-битиро (`ihash`) хат ба хат бо ҷараён ҳисоб мекунад ва истеъмолоти хотира O(1) аст. Дар ҳар блок шумораи сатрҳо ва хэш муқоиса мешаванд; дар аввалин фарқ шумораи сатрҳои санҷидашуда маълум карда шуда, рамзи баромади ғайрисифр баргардонда мешавад. `--sslmode` / `--no-tls` ҳамзамон ба ҳарду тараф таъсир мерасонанд.
+YppvTeKSQbq8AsGUlmqcfw # `usage` / `billing`
+84MNbPqybBXcVFq6tDEmOA ```bash
+zqsy2dWR_FVZTLLFGoa2gA anydb usage tenant
+cj9ZwpFzSaTrnc25-RdwLg anydb usage database --tenant-id 1
+bpQ7FBtx8FJiQjfv8M951w anydb billing current --format json
+bSENbGU_RGgC5SayVgptTw anydb billing hourly --limit 24
+IcIXJ5S68vhhWCRCSW9SFQ anydb billing export --kind daily --out daily.csv
+j9puHgaNvpb1sY_XsgqlVw ```
+6e-GRwoN8UnA4slmHssg3w Пурсишҳои танҳо-хонданӣ аз `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` ва `pg_billing_usage_daily`. Ҳангоми `export`, агар форматҳои умумӣ `table` бошад, ба таври худкор ба CSV мегузарад; барои содир кардани JSON метавон `--format json`-ро истифода бурд.
+inj3SHfVj6yUL7wVMzQC6Q # `doctor`
+84MNbPqybBXcVFq6tDEmOA ```bash
+AhYyI1xo6ry56w_ijaRlyA anydb doctor
+QJTqtNqRFjARxZKQbp2MZQ anydb --keyspace-prefix anydb doctor --format json
+j9puHgaNvpb1sY_XsgqlVw ```
+-nOIGtSWORKdjTNiWHJbLQ Пайдарпай версияи PD, ҳолати keyspace-и API v2, шумораи Region, рӯйхати Store (аз ҷумла `slow_score`, агар PD онро пешниҳод кунад), инчунин пайвастшавии матни одӣ ва вокуниши `SSLRequest`-ро дар порти PostgreSQL месанҷад. Агар санҷиши PD, TiKV (шумораи Region ё ҳолати Store) ё PostgreSQL ноком шавад, ё keyspace вуҷуд надошта бошад, фаъол нашуда бошад, Store офлайн бошад, дар ҳолати қабр бошад ё `slow_score` аз 1 зиёд бошад, рамзи баромади ғайрисифр баргардонда мешавад; бо вуҷуди ин, натиҷаҳои ташхис пурра маълум карда мешаванд.
+2SXThE-49v78eDuk_bPCRQ # Шарҳи TLS
+FtZnnfDG5jFzx6xh1MrPgg `disable`: танҳо `StartupMessage`-и матни одиро мефиристад.
+KgCEWIWOif0XqmTP-DbAgQ `allow`: аввал `StartupMessage`-и матни одиро мефиристад; агар сервер рад кунад (масалан, бо `28000`), дубора пайваст шуда, тавассути `SSLRequest` ба TLS мегузарад. Бо libpq мувофиқ аст.
+EG-jNVM6yuiB3cOKfyUUyA `prefer`: аввал `SSLRequest` мефиристад; агар сервер қабул кунад, ба TLS мегузарад; агар рад кунад ё мувофиқасозӣ ноком шавад, ба матни одӣ бармегардад.
+R3Cy8I9p8Ju328FtQKJF8w `require`: ҳатман бояд ба TLS гузаронида шавад, аммо сертификат санҷида намешавад (маънояш бо libpq мувофиқ аст).
+SanHp91R_BZuIsxIJtFsbg `verify-ca`: занҷираи сертификатро санҷида, номи мизбонро санҷиш намекунад; `verify-full`: ҳам занҷираи сертификат ва ҳам номи мизбонро санҷиш мекунад. Сертификати реша аввалан `SSL_CERT_FILE`-ро мехонад; агар он вуҷуд надошта бошад, пайдарпай бандлҳои маъмулии система (масирҳои Debian, RHEL, Alpine ва ғайра) санҷида мешаванд ва дар ниҳоят ба паҳлуи `SSL_CERT_DIR` бармегардад.
+UwhQtMZa1BNES7UTf9Bcag # Сарҳадҳои маълум
+FtzP4dw00H5Df5bKF3ZHFg `repl slot-status` LSN-и аслии `pg_replication_slots`-ро маълум мекунад; барои таъхири саросарии `pgoutput` ва `ResolvedTs`-и TiKV пайвастшавии мустақим ба TiKV/CDC дар вақти иҷро лозим аст, аммо ин CLI чунин пайвастшавиро ташкил намекунад.
+Q_tyTmFKRvKPDOrrh9orSw `doctor` ҳолати PD, keyspace, шумораи умумии Region, саломатии Store (аз ҷумла `slow_score`-и аз ҷониби PD пешниҳодшуда) ва дастрасии порти PG-ро нишон медиҳад; барои тақсимоти Region-ҳо ва нуқтаҳои гарм дар ҳар ҷадвал интерфейси иловагии оморӣи PD лозим аст.
+-HuqRz9hpjSPBXRYoDRO-Q # Санҷиш
+84MNbPqybBXcVFq6tDEmOA ```bash
+7fxB7qrMJTd-tdhbSgosHQ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+9Addd_W5g-2tRjGWbYERaA Доираи санҷиш:
+fpEph1v7JcWhEFnRKdwOCQ Таҳлили `clap_args`, афзалияти конфигуратсияи `serde_nt`, форматибандии ҳадафи `--sslmode` / `--no-tls` ва `role@tenant`.
+VTqKjAPxK5oG-WFBbCekKg Тавлиди SQL, таҳлили муддат, форматибандии JSON/CSV ва мантиқи ба қисмҳо ҷудо кардани хэш.
+6qbDv8tScWfcc5LGW7vBUw Сервери сабукмизоҷи ҷавобдиҳандаи PG Wire, ки бо listener-и `pg/net` сохта шудааст: тасдиқи матни одӣ ва SCRAM-SHA-256, `shell -c`, `billing current`, DDL-и `tenant create` бо санҷиши аслӣ, инчунин гузарондани `42501`.
+iqAEWgeU68nNZIiWSpNV1g `sslmode=allow` пас аз рад шудани пайвастшавии матни одӣ бо `28000` дубора пайваст шуда, ба TLS мегузарад; пас аз хатои `hash_page` ҳам пайвастшавиро боз истифода бурдан мумкин аст.
+ktlOUcUEUfqYvR-5y_hqYQ Нуқтаҳои иттилоотии PD ва PG-ро моделсозӣ карда, санҷиш мекунанд, ки ҳангоми офлайн ё боршидид будани Store, набудани шумораи зарурии Region, ё рад шудани TLS-и ҳатмӣ `doctor` рамзи баромади ғайрисифр баргардонад.
+@README.md/kn/lExHXUdTTTeMFoo2MMVmXg
+YBL9zFMYA9-_veRNTyF2jQ # anydb_cli
+HHmZswD2yyaH1pwOvbQC2A `anydb` ಎಂಬುದು anydb ನ ಏಕೀಕೃತ ಕಮಾಂಡ್ ಲೈನ್ ಪ್ರವೇಶ ಬಿಂದುವಾಗಿದೆ: ಇದು ಶುದ್ಧ Rust ನಿರ್ಮಾಣದ PostgreSQL v3 ಇಂಟರ್‌ಅಕ್ಟಿವ್ ಕ್ಲೈಂಟ್ ಆಗಿದ್ದಂತೆಯೇ, ಟೆನೆಂಟ್‌ಗಳು, ಡೇಟಾಬೇಸ್‌ಗಳು, ಪಾತ್ರಗಳು, ರಪ್ಲಿಕೇಷನ್ ಮತ್ತು ಬಿಲ್ಯಿಂಗ್‌ಗೆ ಒಂದೇ ಸ್ಥಾನದ ಕಾರ್ಯಸಾಧ್ಯತೆ ಉಪಕರಣವೂ ಹೌದು. ಬೈನರಿಯ ಹೆಸರು `anydb`, ಕ್ರೇಟ್ ಹೆಸರು `anydb_cli`, ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ `app/embed` ಮೇಲೆ ಅವಲಂಬನೆ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಅಂತರ್ಗತ ಎಂಜಿನ್‌ನ ಜೊತೆಗೆ ಸಮಾಂತರವಾಗಿ ನಿರ್ಮಿಸಬಹುದು.
+gPwq839nNbRE-U0WBFBO7w ಪ್ರೋಟೋಕಾಲ್ ಪದರ [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) ನ ಫ್ರೇಮಿಂಗ್ ಮತ್ತು TLS ಸಾಗಣೆಯನ್ನು, [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) ನ ಸ್ಟಾರ್ಟ್‌ಅಪ್ ಪ್ಯಾಕೆಟ್‌ಗಳನ್ನು, SCRAM-SHA-256, `RowDescription` ಮತ್ತು `DataRow` ಕೋಡ್‌ಡಿಕೋಡಿಂಗ್ ಅನ್ನು ನೇರವಾಗಿ ಪುನರ್‌ಬಳಕೆ ಮಾಡಿಕೊಳ್ಳುತ್ತದೆ. ಕೀಸ್‌ಪೇಸ್ ಮತ್ತು ಪರಿಶೀಲನೆ ಕಮಾಂಡ್‌ಗಳು PD HTTP API v2 ಮೂಲಕ ಪ್ರವೇಶಿಸುತ್ತವೆ; TiKV ಕ್ಲೈಂಟ್ ರನ್‌ಟೈಮ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಬೇಕೆಂದಿಲ್ಲ.
+_GojbSemJblchqyzfyB9cg # ಲಕ್ಷಣಗಳು
+Fpzgyn5XNpK-71DXUGWg1A ಏಕ-ಕೋರ್ `hio` ರನ್‌ಟೈಮ್ — ಸಂಪರ್ಕಗಳು, TLS ಮತ್ತು PD HTTP ಅನುಮೋದನೆಗಳು ಒಟ್ಟು ಸದ್ಯದ ಕೋರ್‌ನಲ್ಲಿ ಮುಗಿಯುತ್ತವೆ, ಕ್ರಾಸ್-ಥ್ರೀಡ್ ಹಂಚಿಕೆ ಸ್ಥಿತಿ ಇಲ್ಲ.
+LmAo75VzF1vNbF2nc_vtPg `clap_args` ಕಮಾಂಡ್ ಲೈನ್ ಪಾರ್ಸಿಂಗ್ ಅನ್ನು ನಿರ್ವಹಿಸುತ್ತದೆ, ಸ್ವಯಂಚಾಲಿತ `--version` / `--help` ಬೆಂಬಲಿಸುತ್ತದೆ; ಪ್ರತಿ ಉಪಕಮಾಂಡ್‌ಗೆ ಸ್ವತಂತ್ರ ಸಹಾಯ ಪುಟವಿದೆ.
+9wkieBIH_kKz6fU9Wc1YWg `serde_nt` NestedText ಕಾನ್ಫಿಗ್ ಅನ್ನು ಓದುತ್ತದೆ; ಆದ್ಯತೆ ಕಮಾಂಡ್ ಲೈನ್ > ಪರಿಸರ ವೇರಿಯಬಲ್‌ಗಳು > `.nt` > ಮೂಲ ಮೌಲ್ಯಗಳೆಂದು ಏಕರೂಪವಾಗಿದೆ.
+x1gzqLUwlYXMxVH5klRZXw ಪ್ರಮಾಣೀಕರಣವು ಕ್ಲೀರ್‌ಟೆಕ್ಸ್ಟ್, MD5 ಮತ್ತು SCRAM-SHA-256 (RFC 5802 / 7677) ಬೆಂಬಲಿಸುತ್ತದೆ.
+1RlvOFd1vF8Fp1ehjhXieg `--sslmode disable|allow|prefer|require|verify-ca|verify-full` ಮತ್ತು `--no-tls` ಸಾಗಣೆ ಸುರಕ್ಷತೆಯನ್ನು ನಿಯಂತ್ರಿಸುತ್ತವೆ; `--no-tls` ಗೆ ಅತ್ಯಧಿಕ ಆದ್ಯತೆ.
+_r9CscGW8VIVLnP92VLMMg ಫಲಿತಾಂಶಗಳನ್ನು ಸಮರ್ಪಿತ ಟೇಬಲ್‌ಗಳು, CSV ಅಥವಾ JSON ಆಗಿ ಏಕರೂಪವಾಗಿ ಹೊರಹಾಕಲಾಗುತ್ತದೆ; JSON ನಲ್ಲಿ ಪೂರ್ಣಾಂಕ, ಛೇದಮಾನ್ಯ ಮತ್ತು ಸತ್ಯ/ಮಿಥ್ಯ ಮೌಲ್ಯಗಳು ಮೂಲ ಪ್ರಕಾರಗಳನ್ನು ಕಾಪಾಡಿಕೊಳ್ಳುತ್ತವೆ, ಉಳಿದವುಗಳನ್ನು ಸ್ಟ್ರಿಂಗ್ ಆಗಿ ಹೊರಹಾಕಲಾಗುತ್ತದೆ.
+KMEm1wTqnEQZBOrUGFX1wg `42501` ಅನ್ನು ಸರ್ವರ್ ವಾಪಸ್ಸಿಸಿದಾಗ, ಪ್ರಕ್ರಿಯೆ ಶೂನ್ಯವಲ್ಲದ ಕೋಡ್‌ನಲ್ಲಿ ನಿರ್ಗಮಿಸಿ ಕಾರ್ಯಸಾಧ್ಯ HINT ಅನ್ನು ಮುದ್ರಿಸುತ್ತದೆ.
+z24SmW2tfWaVgCCaNpgLLQ # ನಿರ್ಮಾಣ ಮತ್ತು ಚಾಲನೆ
+84MNbPqybBXcVFq6tDEmOA ```bash
+my0cKULu0uRDpOuBa3yWdQ cargo build -p anydb_cli
+T0ZPtX6tJ4PQ_BQaSQ48-A target/debug/anydb --help
+j9puHgaNvpb1sY_XsgqlVw ```
+iTKhKopJg0IctwKqTywDhQ ನೇರವಾಗಿ ಚಾಲನೆ ಮಾಡಬಹುದು:
+84MNbPqybBXcVFq6tDEmOA ```bash
+qZiNTjloH74rQBZyPWAAhw cargo run -p anydb_cli -- shell -c "SELECT 1"
+j9puHgaNvpb1sY_XsgqlVw ```
+Vle3qOzSVKoxGErBWaDA7A # ಸಾರ್ವತ್ರಿಕ ಆಯ್ಕೆಗಳು
+7FVcdhi27N_-7yLDOLLJnw | ಆಯ್ಕೆ | ವಿವರಣೆ |
+rZYCPpds8JT9509LryrEBQ | `--host <HOST>` | PostgreSQL / anydbd ವಿಳಾಸ, ಮೂಲ `127.0.0.1` |
+k6o5hVkPeej0GdBYiCZRCQ | `--port <PORT>` | ಪೋರ್ಟ್, ಮೂಲ `5432` |
+PcZIsXEWiG5fg_pxPGCehw | `--user <USER>` | ಲಾಗಿನ್ ಪಾತ್ರ, `role@tenant` ಎಂದು ಬರೆಯಬಹುದು |
+HwUDDLgAF7cRGA5kIAAr6g | `--password <PASSWORD>` | ಪಾಸ್‌ವರ್ಡ್; ನೀಡದಿದ್ದರೆ `PGPASSWORD` ಓದಲಾಗುತ್ತದೆ |
+FrVi5w9GTG-JVinY-nTj1Q | `--database <DATABASE>` | ಗುರಿ ಡೇಟಾಬೇಸ್ |
+Jk20UORu-E3oaho9tG2iww | `--tenant <TENANT>` | ಸೆಷನ್ ಟೆನೆಂಟ್; `role@tenant` ನಲ್ಲಿನ ಟೆನೆಂಟ್‌ಗಿಂತ ಆದ್ಯತೆ |
+ArZcRh-EQ5JeLTAYbzriAw | `--keyspace-prefix <PREFIX>` | API v2 ಕೀಸ್‌ಪೇಸ್ ಪ್ರಿಫಿಕ್ಸ್, ಮೂಲ `anydb` |
+-YM5zRFufCFpNz8XlRa1zQ | `--pd <PD>` | PD HTTP ವಿಳಾಸ, ಮೂಲ `127.0.0.1:2379` |
+th3dsyyxYeb8s05VW0PjGw | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
+SewofICwe-8lQXcL_YbFUA | `--no-tls` | ಬಲವಂತ ಪ್ಲೇನ್‌ಟೆಕ್ಸ್ಟ್, `sslmode` ನಿರ್ಲಕ್ಷಿಸುತ್ತದೆ |
+Vm8jQ-BIPaRaHuJXeLRWew | `--format <FORMAT>` | `table`, `json`, `csv`, ಮೂಲ `table` |
+agHFX39nsKsnY4w_fmbBZA | `--config <PATH>` | `.nt` ಕಾನ್ಫಿಗ್ ಫೈಲ್ ಓದು |
+gHQgPRi5fGzkCHWXhp_ENw ಸ್ಪಷ್ಟವಾಗಿ ನೀಡಿದ `--keyspace-prefix` ಅನ್ನು anydbd ಗೆ ಸ್ಟಾರ್ಟ್‌ಅಪ್ ಪ್ಯಾರಾಮೀಟರ್ `keyspace` ಆಗಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ, ಅದು `keyspace` / `doctor` ಉಪಕಮಾಂಡ್‌ಗಳೂ PD API v2 ಗೆ ಪ್ರವೇಶಿಸಲು ಬಳಸುತ್ತವೆ.
+UjE3rVZxUXewYR6cUqOwrg ಲಾಗಿನ್ ರೌಟಿಂಗ್ `pg/server` ಜೊತೆ ಸಮನ್ವಯವಾಗಿದೆ:
+juota_i_aGqyfD7NtTNjrQ `--tenant` ಅನ್ನು ಸ್ಟಾರ್ಟ್‌ಅಪ್ ಪ್ಯಾರಾಮೀಟರ್ `tenant` ಮತ್ತು `options=-c tenant=...` ಮೂಲಕ ಪಟ್ಟೆ ಮಾಡಲಾಗುತ್ತದೆ.
+6kVzk8jAe0qNkVpzqy4wOg `--user role@tenant` ಸಂಯುಕ್ತ ಪಾತ್ರ ಹೆಸ್ರನ್ನು ನೇರವಾಗಿ ಸರ್ವರ್‌ಗೆ ಪರಿಹರಿಸಲು ಕೊಡುತ್ತದೆ.
+0Ix2bI_mQ8j1NaWnoc2PYQ TLS SNI `--host` ಅನ್ನು ಬಳಸುತ್ತದೆ; ಪ್ರಮಾಣಪತ್ರಗಳು `<tenant>.domain` ಒಪ್ಪಂದದ ಪ್ರಕಾರ ಮುಚ್ಚುಮುಟ್ಟಾದಾಗ, ಸರ್ವರ್ ಅತ್ಯಂತ ಎಡದ ಲೇಬಲ್‌ನಿಂದ ಟೆನೆಂಟ್‌ ಅನ್ನು ಗುರುತಿಸುತ್ತದೆ.
+pBhL04gOvw3Xu_tw27ur7Q # ಕಾನ್ಫಿಗ್ ಫೈಲ್
+E03m2ZSTTGh-6KDMG70Sbg NestedText ಕಾನ್ಫಿಗ್ ಉದಾಹರಣೆ:
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+ZUdc4QsSFOpGaNml_0AWaw host: db.internal
+hBvN5cPyXijOm25YZeyOUA port: 5432
+bkU9g6E2y4bE9RyVLQyO7Q user: postgres
+FqAzn2OBwtDQqNi4buoC2w password: secret
+ZmTqc5QXb9nqdNsdfF2ElA database: postgres
+w7CdEoLkKQY-EEQCzDxuxA tenant: acme
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+UZU1ZDgC_t2qe7t3q7Psmg pd: 127.0.0.1:2379
+P9fwUOA34qK4gctF6miPGg sslmode: prefer
+FOrG8KjMBVoz8xzNHogcfA format: json
+8Zt1wNubZfAXP7DPvZ8ULw default_tenant_timeout: 5s
+j9puHgaNvpb1sY_XsgqlVw ```
+SWNXHYojIT9NESDS94MQPA `default_tenant_timeout` ಕೇವಲ `tenant create` / `tenant set-timeout` ಯಾವುದೇ ಟೈಮ್‌ಅೌಟ್ ಪ್ಯಾರಾಮೀಟರ್ ಅನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ನೀಡದಿದ್ದಾಗ, `statement_timeout` ಫಾಲ್‌ಬ್ಯಾಕ್ ಆಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ. CLI ಯಾವುದೇ ಸಾರ್ವತ್ರಿಕ ಗರಿಷ್ಠ ಮಿತಿ ಹೇರುತ್ತಿಲ್ಲ; ಅಂತಿಮ ಮಿತಿ ಟೆನೆಂಟ್, ಡೇಟಾಬೇಸ್, ಪಾತ್ರ ಮತ್ತು ಸೆಷನ್ — ಈ ನಾಲ್ಕು ಪದರಗಳಲ್ಲಿ ಶೂನ್ಯವಲ್ಲದ ಕನಿಷ್ಠ ಮೌಲ್ಯದಿಂದ ನಿರ್ಧರಿಸಲ್ಪಡುತ್ತದೆ.
+9sjPcEVKdLibhvDtCIs9TA # ಉಪಕಮಾಂಡ್‌ಗಳು
+ivlITIM0Jqihs_UR1kQthw # `shell`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ji79dhJOzYed-FRgSicE9g anydb shell
+IiGECMegzCTjq8NfgrctNA anydb shell -c "SELECT * FROM pg_roles"
+zmBr9isWL7Os7snJMx7cOg anydb --user alice@acme --format json shell -c "SELECT 1"
+j9puHgaNvpb1sY_XsgqlVw ```
+fH7UIhng2mvEqEExVq3gsA `-c` ಪುನರ್‌ವರ್ತಿಸಬಹುದಾದದ್ದು. ಇಂಟರ್‌ಅಕ್ಟಿವ್ ಮೋಡ್‌ನಲ್ಲಿ `;` ಆಗಿ ಉತ್ತರದ ಅಂತ್ಯ; `\q`, `quit`, `exit` ನಿರ್ಗಮಿಸಲು. `RowDescription` ಮತ್ತು `DataRow` ಪ್ರೋಟೋಕಾಲ್ ಪದರದಿಂದ ನೇರವಾಗಿ ಪಾರ್ಸಿಂಗ್ ಆಗುತ್ತವೆ; ಟೇಬಲ್ ಮೋಡ್ ಸತರಗಳನ್ನು ಸಂಗ್ರಹಿಸಿ ಸ್ತಂಭ ಅಗಲ ಲೆಕ್ಕಿಸುತ್ತದೆ; CSV / JSON ಕೂಡ ಬೆಂಬಲಿಸಲ್ಪಟ್ಟಿದೆ.
+xW68NdPY01fWFOeCbs6ypw # `keyspace`
+84MNbPqybBXcVFq6tDEmOA ```bash
+LVuLxdJrsPs7uRTxpnxS4A anydb keyspace list
+f22onnvneLOpQKJKTBVubg anydb keyspace load anydb --auto-create
+oeXLQjCGtaB2ZZ5SprkG5g anydb keyspace create anydb
+EgOOuZ_6o5g6mizo6axV3Q anydb keyspace state anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+qbz_ejD5XWMxrt71--Pe-A `load` ಮೂಲವಾಗಿ ಕೇವಲ ಲೋಡ್ ಮಾಡುತ್ತದೆ; ಕೊರತೆ ಇದ್ದಾಗ `--auto-create` ಸೇರಿಸಿ `POST /pd/api/v2/keyspaces` ಮೂಲಕ ಹೋಗಿ. ಸ್ಥಿತಿ `ENABLED` ಅಲ್ಲದಿದ್ದಾಗ `state` ಶೂನ್ಯವಲ್ಲದ ನಿರ್ಗಮನ ಕೋಡ್ ವಾಪಸ್ಸಿಸುತ್ತದೆ.
+RM0F2yfeMg3w-fkc8nJDjw # `tenant`
+84MNbPqybBXcVFq6tDEmOA ```bash
+hmapiMH12jV_AnmKI16QIA anydb tenant create acme --statement-timeout 5s --max-conn 100
+nCLP6dqhvpoMmdwri-3rXw anydb tenant list
+PIhdimDicLMgDDw8w0o0iQ anydb tenant set-timeout acme --lock-timeout 1s
+JRTGwBY0xB7sU__pbC0z8w anydb tenant set-tls acme require
+Rx0jrsNjL15LV1HkN9z69A anydb tenant use acme
+7fegJHolktWgNegXNGJ62w anydb tenant drop acme --cascade
+j9puHgaNvpb1sY_XsgqlVw ```
+e_FGwgJFnjuv8Rkghsfnjg `tenant use` ಸದ್ಯದ ಸೆಷನ್‌ನಲ್ಲಿ `SET anydb.tenant` ಚಾಲಿಸುತ್ತದೆ, ಪ್ರಕ್ರಿಯೆ ನಿರ್ಗಮಿಸಿದ ನಂತರ ಸಂರಕ್ಷಿತವಾಗುವುದಿಲ್ಲ; ಪರವರ್ತನೆಯ ಕಮಾಂಡ್‌ಗಳಿಗೆ ಸ್ಪಷ್ಟವಾಗಿ `--tenant acme` ಪಟ್ಟೆ ಮಾಡಿ.
+PsdOu82uwDUfsCnaBv12CA ಟೈಮ್‌ಅೌಟ್ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳಿಗೆ `ms`, `s`, `m`, `h`, `d` ಪ್ರತ್ಯೇಕ ಬೆಂಬಲ; ಇವು `CREATE TENANT ... WITH (...)` ಅಥವಾ `ALTER TENANT ... SET (...)` ಉತ್ಪಾದಿಸುತ್ತವೆ.
+wikkMneDsHwwqhbAQH7UZA # `database`
+84MNbPqybBXcVFq6tDEmOA ```bash
+E3GYHA0E97QUX1Mp61cnyw anydb database create app --statement-timeout 2s --max-conn 20
+pFraehlqX4WcndlXxYe3hQ anydb database alter app --lock-timeout 500ms
+qcjUJoItbfTN5fWTzeAVTQ anydb database alter app --reset all
+aJkNab6mjYhdg3VVrTJQag anydb database list
+j9puHgaNvpb1sY_XsgqlVw ```
+UamoTsi-_srujQybOAE5PQ `SET` ಸದ್ಯದ ಟೆನೆಂಟ್ ಮಿತಿ ಮೀರಿದಾಗ ಅಥವಾ ಟೆನೆಂಟ್ ಒಳಗಿನ ಮಿತಿಯನ್ನು `0` ಆಗಿ ಸೆಟ್ ಮಾಡಿದಾಗ, ಸರ್ವರ್ `42501` ವಾಪಸ್ಸಿಸುತ್ತದೆ; CLI ಅದನ್ನು ಇರುವ ಪ್ರಕಾರ ತೋರಿಸಿ ಮೌಲ್ಯ ಕಡಿಮೆ ಮಾಡೋದು ಅಥವಾ `TenantAdmin` ಸಂಪರ್ಕಿಸಿ ಎಂದು ಸೂಚಿಸುತ್ತದೆ. `RESET` ಉಪ-ಪದರಗಳು ಟೆನೆಂಟ್ ಮಿತಿಯನ್ನು ಮತ್ತೆ ಪಡೆಯಲು ಮಾಡುತ್ತದೆ.
+CL6wh8xJQpQ8c_tTkpJTXg # `role`
+84MNbPqybBXcVFq6tDEmOA ```bash
+mmBUi5gBMRCCiyIN_LN0uA anydb role create alice --login --conn-limit 5 --role-password secret
+uHJ8iTVcIHlaKE6S4YV-7Q anydb role alter alice --statement-timeout 1s
+jFnpd2iwD6IRzrSoFJefJA anydb role alter alice --reset idle-session
+iiy8Aq0Q1JQH-e-A7SxTtg anydb role list
+8fqT2Ty2l9pJIku45EYbhg anydb role drop alice
+j9puHgaNvpb1sY_XsgqlVw ```
+YNeZLhTMLY6F-xWnvSdCYg ಪಾತ್ರಗಳು `SYS_META_ROLE` (ಭೌತಿಕ ಟೇಬಲ್ 14) ನಲ್ಲಿ ಸಂಗ್ರಹಿಸಲ್ಪಡುತ್ತವೆ, ಟೆನೆಂಟ್‌ಗಳಾಗಿ ಪ್ರತ್ಯೇಕವಾಗಿವೆ; ಏಕನಾಮದ ಪಾತ್ರವು ಬೇರೆ ಟೆನೆಂಟ್‌ಗಳಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ. `--conn-limit` ಮತ್ತು ಟೈಮ್‌ಅೌಟ್ ಮಿತಿಗಳು ಟೆನೆಂಟ್ ಮೇಲ್‌ಮಿತಿಯಿಂದಲೂ ನಿಯಂತ್ರಿತವಾಗಿವೆ.
+AtKVicrSvrjXRSHFzUqf_Q # `repl`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ROUyRe1tvbML11emOzYmfw anydb repl pub-list
+FaxDOwGLT0yeLnN2N8VmOg anydb repl sub-list
+70-Xi98uwGuYjZ234ma6TQ anydb repl slot-status
+OGPGeyZWk2lhanrwz-IvTQ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
+_8F9CPiEKqVNDq9uOuLjUg --target-host replica.internal --target-password secret
+j9puHgaNvpb1sY_XsgqlVw ```
+29CAcPOIAAEqTJc8Dp8IOA `verify-sync` ನಿರ್ದಿಷ್ಟ `ORDER BY <pk>` ಅನ್ನು ಅನುಸರಿಸಿ keyset ಪುಟೀಕರಣವನ್ನು ನಿರ್ವಹಿಸುತ್ತದೆ (`WHERE (pk...) > (last_pk...)`), ಸಾಲು ಬೇರೆ ಸಾಲಾಗಿ ಪ್ರವಾಹಿತವಾಗಿ 256-ಬಿಟ್ ನಿರ್ಣಾಯಕ XOF ಹ್ಯಾಶ್ (`ihash`) ಅನ್ನು ಲೆಕ್ಕಹಾಕುತ್ತದೆ; ಮೆಮೊರಿ ಬಳಕೆ O(1). ಪ್ರತಿ ಬ್ಲಾಕ್‌ನಲ್ಲಿ ಸಾಲುಗಳ ಸಂಖ್ಯೆ ಮತ್ತು ಹ್ಯಾಶ್‌ಗಳನ್ನು ಹೋಲಿಸಲಾಗುತ್ತದೆ; ಮೊದಲ ವ್ಯತ್ಯಾಸದಲ್ಲಿ ಪರಿಶೀಲಿಸಲಾದ ಸಾಲುಗಳ ಸಂಖ್ಯೆಯನ್ನು ಹೊರಹಾಕಿ ಶೂನ್ಯವಲ್ಲದ ಎಕ್ಸಿಟ್ ಕೋಡ್ ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. `--sslmode` / `--no-tls` ಎರಡೂ ತುದಿಗಳಿಗೆ ಏಕಕಾಲದಲ್ಲಿ ಅನ್ವಯಿಸುತ್ತದೆ.
+YppvTeKSQbq8AsGUlmqcfw # `usage` / `billing`
+84MNbPqybBXcVFq6tDEmOA ```bash
+zqsy2dWR_FVZTLLFGoa2gA anydb usage tenant
+cj9ZwpFzSaTrnc25-RdwLg anydb usage database --tenant-id 1
+bpQ7FBtx8FJiQjfv8M951w anydb billing current --format json
+bSENbGU_RGgC5SayVgptTw anydb billing hourly --limit 24
+IcIXJ5S68vhhWCRCSW9SFQ anydb billing export --kind daily --out daily.csv
+j9puHgaNvpb1sY_XsgqlVw ```
+6e-GRwoN8UnA4slmHssg3w `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` ಮತ್ತು `pg_billing_usage_daily` ಅನ್ನು ಕೇವಲ-ಓದು ಪ್ರಶ್ನೆಗಳಾಗಿ ಪಡೆಯಲಾಗುತ್ತದೆ. `export` ಸಮಗ್ರ ಫಾರ್ಮಾಟ್ ಆಗಿ `table` ಆಗಿರುವಾಗ ಸ್ವಯಂಚಾಲಿತವಾಗಿ CSVಗೆ ಬದಲಾಗುತ್ತದೆ; JSON ಅನ್ನು ರಫ್ತು ಮಾಡಲು `--format json` ಅನ್ನು ಬಳಸಬಹುದು.
+inj3SHfVj6yUL7wVMzQC6Q # `doctor`
+84MNbPqybBXcVFq6tDEmOA ```bash
+AhYyI1xo6ry56w_ijaRlyA anydb doctor
+QJTqtNqRFjARxZKQbp2MZQ anydb --keyspace-prefix anydb doctor --format json
+j9puHgaNvpb1sY_XsgqlVw ```
+-nOIGtSWORKdjTNiWHJbLQ ಕ್ರಮವಾಗಿ PD ಆವೃತ್ತಿ, API v2 keyspace ಸ್ಥಿತಿ, Regionಗಳ ಸಂಖ್ಯೆ, Storeಗಳ ಪಟ್ಟಿ (`slow_score` ಸಹಿತ, PD ಒದಗಿಸಿದರೆ), ಹಾಗೂ PostgreSQL ಪೋರ್ಟ್‌ನ ಸ್ಪಷ್ಟ-ಪಠ್ಯ ಸಂಪರ್ಕಸಾಧ್ಯತೆ ಮತ್ತು `SSLRequest` ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. PD, TiKV (Regionಗಳ ಸಂಖ್ಯೆ ಅಥವಾ Store ಸ್ಥಿತಿ) ಅಥವಾ PostgreSQL ಪತ್ತೆಹಚ್ಚುವಿಕೆ ವಿಫಲವಾದರೆ, ಅಥವಾ keyspace ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲದಿದ್ದರೆ, ಸಕ್ರಿಯವಾಗಿಲ್ಲದಿದ್ದರೆ, Store ಆಫ್‌ಲೈನ್ ಆಗಿದ್ದರೆ, tombstone ಸ್ಥಿತಿಯಲ್ಲಿದ್ದರೆ ಅಥವಾ `slow_score` 1ಕ್ಕಿಂತ ಹೆಚ್ಚಿದ್ದರೆ ಶೂನ್ಯವಲ್ಲದ ಎಕ್ಸಿಟ್ ಕೋಡ್ ಅನ್ನು ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ; ಆದರೂ ರೋಗನಿರ್ಣಯದ ಪರಿಣಾಮಗಳನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಹೊರಹಾಕಲಾಗುತ್ತದೆ.
+2SXThE-49v78eDuk_bPCRQ # TLS ವಿವರಣೆ
+FtZnnfDG5jFzx6xh1MrPgg `disable`: ಸ್ಪಷ್ಟ-ಪಠ್ಯದ `StartupMessage` ಅನ್ನು ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.
+KgCEWIWOif0XqmTP-DbAgQ `allow`: ಮೊದಲು ಸ್ಪಷ್ಟ-ಪಠ್ಯದ `StartupMessage` ಅನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತದೆ; ಸರ್ವರ್ ನಿರಾಕರಿಸಿದರೆ (ಉದಾ. `28000`), ಮರುಸಂಪರ್ಕಿಸಿ `SSLRequest` ಮೂಲಕ TLSಗೆ ಅಪ್‌ಗ್ರೇಡ್ ಮಾಡಲಾಗುತ್ತದೆ. libpqಗೆ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ.
+EG-jNVM6yuiB3cOKfyUUyA `prefer`: ಮೊದಲು `SSLRequest` ಅನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತದೆ; ಸರ್ವರ್ ಒಪ್ಪಿದರೆ TLSಗೆ ಅಪ್‌ಗ್ರೇಡ್ ಮಾಡಲಾಗುತ್ತದೆ, ನಿರಾಕರಿಸಿದರೆ ಅಥವಾ ಹ್ಯಾಂಡ್‌ಶೇಕ್ ವಿಫಲವಾದರೆ ಸ್ಪಷ್ಟ-ಪಠ್ಯಕ್ಕೆ ಹಿಂದಿರುಗಲಾಗುತ್ತದೆ.
+R3Cy8I9p8Ju328FtQKJF8w `require`: TLSಗೆ ಅಪ್‌ಗ್ರೇಡ್ ಮಾಡುವುದು ಕಡ್ಡಾಯ, ಆದರೆ ಪ್ರಮಾಣಪತ್ರಗಳನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ (libpq ಅರ್ಥಕ್ಕೆ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ).
+SanHp91R_BZuIsxIJtFsbg `verify-ca`: ಪ್ರಮಾಣಪತ್ರ ಶೃಂಖಲೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ, ಆದರೆ ಹೋಸ್ಟ್‌ನಾಮವನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ; `verify-full`: ಪ್ರಮಾಣಪತ್ರ ಶೃಂಖಲೆ ಮತ್ತು ಹೋಸ್ಟ್‌ನಾಮ ಎರಡನ್ನೂ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ಮೂಲ ಪ್ರಮಾಣಪತ್ರವನ್ನು ಮೊದಲು `SSL_CERT_FILE`ನಿಂದ ಓದಲಾಗುತ್ತದೆ; ಅದು ಇಲ್ಲದಿದ್ದರೆ ಸಾಮಾನ್ಯ ಸಿಸ್ಟಂ bundleಗಳನ್ನು (Debian, RHEL, Alpine ಮುಂತಾದ ಪಥಗಳು) ಕ್ರಮವಾಗಿ ಪತ್ತೆಹಚ್ಚಲಾಗುತ್ತದೆ; ಕೊನೆಯಲ್ಲಿ `SSL_CERT_DIR` ಡೈರೆಕ್ಟರಿಗೆ ಹಿಂದಿರುಗಲಾಗುತ್ತದೆ.
+UwhQtMZa1BNES7UTf9Bcag # ತಿಳಿದಿರುವ ಮಿತಿಗಳು
+FtzP4dw00H5Df5bKF3ZHFg `repl slot-status` ಔಟ್‌ಪುಟ್ `pg_replication_slots`ನ ಮೂಲ LSN ಅನ್ನು ನೀಡುತ್ತದೆ; `pgoutput` ಅಂತ್ಯದಿಂದ ಅಂತ್ಯಕ್ಕೆ ವಿಳಂಬ ಮತ್ತು TiKV `ResolvedTs`ಗೆ TiKV/CDC ರನ್‌ಟೈಮ್‌ಗೆ ನೇರ ಸಂಪರ್ಕ ಅಗತ್ಯವಿದ್ದರೂ, ಈ CLI ಅಂತಹ ಸಂಪರ್ಕವನ್ನು ಸ್ಥಾಪಿಸುವುದಿಲ್ಲ.
+Q_tyTmFKRvKPDOrrh9orSw `doctor` PD, keyspace, Regionಗಳ ಒಟ್ಟು ಸಂಖ್ಯೆ, Store ಆರೋಗ್ಯ (PD ಬಹಿರಂಗಪಡಿಸಿದ `slow_score` ಸಹಿತ) ಮತ್ತು PG ಪೋರ್ಟ್‌ನ ಸಂಪರ್ಕಸಾಧ್ಯತೆಯನ್ನು ನೀಡುತ್ತದೆ; ಪ್ರತಿ ಕೋಷ್ಟಕದ Region ವಿತರಣೆ ಮತ್ತು ಹಾಟ್‌ಸ್ಪಾಟ್‌ಗಳಿಗೆ ಹೆಚ್ಚುವರಿ PD ಅಂಕಿಅಂಶಗಳ API ಅಗತ್ಯವಿದೆ.
+-HuqRz9hpjSPBXRYoDRO-Q # ಪರೀಕ್ಷೆ
+84MNbPqybBXcVFq6tDEmOA ```bash
+7fxB7qrMJTd-tdhbSgosHQ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+9Addd_W5g-2tRjGWbYERaA ಪರೀಕ್ಷೆಯ ವ್ಯಾಪ್ತಿ:
+fpEph1v7JcWhEFnRKdwOCQ `clap_args` ವಿಶ್ಲೇಷಣೆ, `serde_nt` ಕಾನ್ಫಿಗರೇಶನ್ ಆದ್ಯತೆ, `--sslmode` / `--no-tls` ಮತ್ತು `role@tenant` ಗುರಿ ಫಾರ್ಮಾಟಿಂಗ್.
+VTqKjAPxK5oG-WFBbCekKg SQL ರಚನೆ, ಅವಧಿ ವಿಶ್ಲೇಷಣೆ, JSON/CSV ಫಾರ್ಮಾಟಿಂಗ್ ಮತ್ತು ಹ್ಯಾಶ್ ಬ್ಲಾಕಿಂಗ್ ತರ್ಕ.
+6qbDv8tScWfcc5LGW7vBUw `pg/net` ಲಿಸನರ್ ಬಳಸಿ ನಿರ್ಮಿಸಿದ ಸಣ್ಣಪುಟ್ಟ mock PG Wire ಪ್ರತಿಕ್ರಿಯಾಕಾರ: cleartext ಮತ್ತು SCRAM-SHA-256 ಪ್ರಮಾಣೀಕರಣ, `shell -c`, `billing current`, `tenant create` DDLಗಳನ್ನು ಮೂಲ ರೂಪದಲ್ಲೇ ಪರಿಶೀಲಿಸುವುದು, ಹಾಗೂ `42501` ಪಾಸ್‌ಥ್ರೂ.
+iqAEWgeU68nNZIiWSpNV1g `sslmode=allow` ಸ್ಪಷ್ಟ-ಪಠ್ಯವನ್ನು `28000` ನಿರಾಕರಿಸಿದ ನಂತರ ಮರುಸಂಪರ್ಕಿಸಿ TLSಗೆ ಅಪ್‌ಗ್ರೇಡ್ ಮಾಡುತ್ತದೆ; `hash_page` ದೋಷದ ನಂತರವೂ ಸಂಪರ್ಕವನ್ನು ಮರುಬಳಕೆ ಮಾಡಬಹುದು.
+ktlOUcUEUfqYvR-5y_hqYQ PD ಮತ್ತು PG ಎಂಡ್‌ಪಾಯಿಂಟ್‌ಗಳನ್ನು ಅನುಕರಿಸಿ, ಆಫ್‌ಲೈನ್ ಅಥವಾ ಹೆಚ್ಚಿನ ಲೋಡ್‌ನಲ್ಲಿರುವ Storeಗಳು, ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲದ Regionಗಳ ಸಂಖ್ಯೆ, ಅಗತ್ಯ TLS ನಿರಾಕರಿಸಲ್ಪಟ್ಟ ಸಂದರ್ಭಗಳಲ್ಲಿ `doctor` ಶೂನ್ಯವಲ್ಲದ ಎಕ್ಸಿಟ್ ಕೋಡ್ ಅನ್ನು ಹಿಂತಿರುಗಿಸುವುದನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ.

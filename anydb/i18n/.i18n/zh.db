@@ -5302,3 +5302,71 @@ dxUItOJ4sgn5bkc55bXSQA `default_tenant_timeout`: ନୂତନ ଟେନାଣ୍
 kg6hONaKqqvalH2b9DbUQQ `tls_mode`: ଟ୍ରାନ୍ସପୋର୍ଟ ସୁରକ୍ଷା ମୋଡ୍, `disabled`, `allow`, `require` ସମର୍ଥିତ।
 gI_mUnd2mzYNIx8S1SPOgQ `tikv.pd_endpoint_li`: କମା ଦ୍ୱାରା ପୃଥକ PD ନୋଡ୍ ଠିକଣା ତାଲିକା।
 LaUaFT1rufnGFyHrPsyx2Q କାର୍ଯ୍ୟଦକ୍ଷତା ଚାପ ପରୀକ୍ଷଣ ଏବଂ ତୁଳନା ଫଳାଫଳ ପାଇଁ [bench](https://atomgit.com/anydb/bench) ଦେଖନ୍ତୁ।
+@README.md/ml/TJDAHOgtAsB29E-0mVfb2g
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+-KTMgOgBgObdD_EApUfh7Q AnyDB എന്നത് Rust-ൽ പൂർണ്ണമായും എഴുതിയ ഒരു ഡിസ്ട്രിബ്യൂട്ടഡ് മൾട്ടി-പ്രോട്ടോകോൾ ഡാറ്റാബേസാണ്. [TiKV](https://github.com/tikv/tikv) കീ-വെല്യൂ സ്ടോറേജിനും ഓരോ കോറിനുമുള്ള ലോക്ക്-ഫ്രീ സ്ക്കീഡുളിംഗിനും അടിസ്ഥാനമാക്കി നിർമ്മിച്ചതാണ്; PostgreSQL(PG), MariaDB(MySQL), Oracle(IvorySQL), Valkey(Redis) എന്ന നാല് പ്രോട്ടോകോളുകളുമായി ഓറിജിനൽ കോമ്പാറ്റിബിലിറ്റി നൽകുന്നു.
+q5U1zpIL0OvXk7j0bpWAMw ബാഷ്ചരിയത പ്രോട്ടോകോളുകളെ ഒരൊറ്റ ഡിസ്ട്രിബ്യൂട്ടഡ് സ്ടോറേജ്, മൾട്ടി-ടെനന്റ്, മീറ്ററിംഗ് ഫൗണ്ടേഷനിൽ ഒന്നിപ്പിക്കുന്നു; വ്യത്യസ്ത ഇഞ്ചിനുകൾക്ക് വേറേ ക്ലസ്റ്ററുകൾ പരിചരിക്കേണ്ടതില്ല. കോടിക്കണക്കിന് സ്കെയിലിന് താഴെയുള്ള സ്മുത്ത് ഹോറിസോണ്ടൽ സ്കെയിൽ-അപ്പ് ഉം കോടിക്കണക്കിന് ഐഡിൽ കണക്ഷനുകൾ ഹോസ്റ്റ് ചെയ്യുന്നതും പിന്തുണയ്ക്കുന്നു.
+5Frg_O8CBeEfcNEb-lCeHQ സ്വതന്ത്ര പ്രൈമറിയായി പ്രവർത്തിക്കുന്നതിന് പുറമെ, AnyDB നിലവിലെ PostgreSQL(PG), MariaDB(MySQL), Oracle, Valkey(Redis) പ്രൈമറി ഡാറ്റാബേസുകളുടെ റിപ്പ്ലിക്കായും നേരിട്ട് അറ്റാച്ച് ചെയ്യാം; റിമോട്ട് ബാക്കപ്പ്, റീഡ്-ഒൺലി ആനലിറ്റിക്സ് ഓഫ്‌ലോഡിംഗും ഘട്ടപടി നീക്കവും വേണ്ടി.
+0DCwu9UJrEN-qgx8a1mZ4Q # പ്രോട്ടോകോൾ പിന്തുണ
+ckg5sQyM0aqyRE0p9HNIbg സെർവർ ഡിഫോൾട്ടായി എല്ലാ പ്രോട്ടോകോളുകളും പ്രവർത്തനക്ഷമമാക്കുന്നു; Cargo ഫീച്ചർ ഫ്ലാഗുകൾ വഴി ആവശ്യാനുസരണം ട്രിം ചെയ്യാം. ഓരോ പ്രോട്ടോകോളും സ്വന്തം പോർട്ടിൽ ലിസ്റ്റൻ ചെയ്യുകയും കോൺഫിഗററബിൾ പാരിഫക്സ് വഴി അതിന്റെ Keyspace തിരിച്ചിടുകയും ചെയ്യുന്നു; അതിനാൽ ഒരൊറ്റ TiKV ക്ലസ്റ്റർ പല AnyDB ഇൻസ്റ്റാൻസുകളെയും മറിച്ചുപൊക്കങ്ങളില്ലാതെ ഏറ്റ് ചേർക്കാം.
+sG290IeN-TnoE4kd-q3--Q | പ്രോട്ടോകോൾ | ഡിഫോൾട്ട് പോർട്ട് | ഫീച്ചർ ഫ്ലാഗ് | കോമ്പാറ്റിബിലിറ്റിയും റിപ്ലിക്കേഷൻ പരിധിയും |
+VpOMimSEcRsp8BfVx2A5mw | PostgreSQL(PG) | `5432` | `pg` | PostgreSQL 19 പ്രോട്ടോകോളും `pgoutput` ദ്വിദിശ ലോജിക്കൽ റിപ്ലിക്കേഷനും |
+p2uVuE_QR31esQ0J386VIg | MariaDB(MySQL) | `3306` | `mariadb` | MariaDB 11.8 പ്രോട്ടോകോളും Binlog ദ്വിദിശ റിപ്ലിക്കേഷനും |
+PnmG-lOcuPgyLquxqGdNkA | Oracle(IvorySQL) | `1521` | `oracle` | [IvorySQL](https://github.com/IvorySQL/IvorySQL) സെമന്തിക്സ്, TNS പ്രോട്ടോകോളും ലോജിക്കൽ চেഞ്ച് സ്ട്രീമും പരിഗണിച്ചിരിക്കുന്നു |
+IjoIId2G6amY0RHsSo1jMA | Valkey(Redis) | `6379` | `valkey` | Valkey 9.2 പ്രോട്ടോകോൾ (ഡിഫോൾട്ട് RESP2, `HELLO 3` വഴി RESP3-ലേക്ക് അപ്‌ഗ്രേഡ്), Lua 5.1/Function (ഡിഫോൾട്ട് RESP2, `setresp(3)` വഴി RESP3 പ്രവർത്തനക്ഷമമാക്കുന്നു) ഉം `PSYNC2`/AOF റിപ്ലിക്കേഷനും |
+_YhbGOTHvxErB9MoS2QR7w പ്രൈമറി ഫ്ലോ കോമ്പാറ്റിബിലിറ്റിയും ഓപ്പൻ-സോഴ്സ് ആപ്പ്, അഡ്മിൻ ടൂളുകൾക്കുള്ള എൻഡ്-റ്റു-എൻഡ് റെഗ്രഷൻ ടെസ്റ്റുകളും [compat](https://atomgit.com/anydb/compat)-ൽ കാണാം.
+WkRmsWfP5dnusC_md9gnXg # റിപ്ലിക്കയും റിമോട്ട് ബാക്കപ്പും
+u-kzBnrN4Awyqi0qfiZoFQ ഓരോ പ്രോട്ടോകോളിന്റെ ഓറിജിനൽ റിപ്ലിക്കേഷൻ സ്ട്രീമുകൾ ഉപയോഗിച്ച്, നിലവിലെ ബിസിനസ് പ്രൈമറിയും ആപ്പ് കോഡും മാറ്റാതെ AnyDB റിപ്ലിക്കയായി ഡാറ്റ സിങ്ക് ചെയ്യാം:
+pbqG1aDDLC2nfnkw0-2TBg റിമോട്ട് ഡിസാസ്റ്റർ-റികവറി ബാക്കപ്പ്: ഡാറ്റ് സെന്റർ കടന്ന് അപ്‌സ്റ്റ്രീം പ്രൈമറിയിലെ മാറ്റങ്ങൾ സബ്‌സ്ക്രൈബ് ചെയ്ത് ഒരൊറ്റ TiKV ക്ലസ്റ്ററിൽ കേന്ദ്രീകരിച്ച് പർസിസ്റ്റ് ചെയ്യുന്നു.
+1jYq33xgqXCzzcABqACg7w റീഡ്-ഒൺലിയും റിപ്പോർട്ട് ഓഫ്‌ലോഡിംഗും: ബിസിനസ് റീഡ്-ഒൺലി ക്വറികൾ, സ്റ്റാറ്റിസ്റ്റിക്കൽ എക്സ്‌പോർട്ട്, ബാക്കപ്പ് പൂളുകൾ കൈകാര്യം ചെയ്ത് സോഴ്സ് പ്രൈമരിയുടെ അമിതഭാരം കുറയ്ക്കുന്നു.
+Nc_3hte2ZrwTe8XMa465NA ദ്വിദിശ ലൂപ്പ്-പ്രിവൻഷനും ഗ്രേ സ്വിച്ചോവറും: ട്രാൻസാക്ഷൻ സോഴ്സ് ഐഡന്റിഫിക്കേഷൻ വഴി ലൂപ്പ് റിപ്ലിക്കേഷൻ ഒഴിവാക്കുന്നു; മിഗ്രേഷൻ കാലത്ത് ഡൂവൽ-റൈറ്റ് കോംപാരിസണും സ്വിച്ചോവർ ഡ്രിൽസിനും പിന്തുണ നൽകുന്നു.
+nhlTWpuq4rZSgqLPCMrtxQ # മൾട്ടി-ടെനൻസിയും ഗവേണൻസും
+ir3hZs-QibGARC162X8ALA ടെനന്റ്-ഡാറ്റാബേസ് അസ്തരണം: `u64`-ലെവൽ ടെനന്റുകളും `u64`-ലെവൽ ഡാറ്റാബേസ് ഐഡന്റിഫിയേഴ്സുകളും പിന്തുണയ്ക്കുന്നു; ഐഡിൽ ടെനന്റ് ഏകദേശം 1 KB മെറ്റാഡാറ്റ മാത്രം എടുക്കുന്നു, പ്രത്യേക ത്രെഡുകളോ വിട്ര Region-ുകളോ നൽകുന്നില്ല.
+jlsEnGdSdAAuGLxT_XedeQ കണക്ഷൻ സ്ക്കീഡുളിംഗും ഡിഹൈഡ്രേഷനും: [hio](https://crates.io/crates/hio) അടിസ്ഥാനമാക്കി ഓരോ കോറിലും ബൈൻഡിംഗ്, ലോക്ക്-ഫ്രീ നെറ്റ്‌വർക്ക് ഇവന്റ് ലൂപ്പ് പ്രാപ്തിയ്ക്കുന്നു; ഐഡിൽ കണക്ഷൻ സ്റ്റേറ്റ് ഡിഹൈഡ്രേറ്റ് ചെയ്ത് പാർക്ക് ചെയ്യാം, മെമറി ഫ്ലോർ നിയന്ത്രിച്ച്.
+U3M_SkhjX53ImsABNs1nfg ചതുപ്പ്-ലെവൽ ടൈം-ഔട്ട് ഗവേണൻസ്: ടെനന്റ്, ഡാറ്റാബേസ്, ഉപയോക്താവ്, സെഷൻ എന്നീ നാല് തലങ്ങളിലെ ഏറ്റവും ചെറിയ നോൺ-സീറോ മൂല്യം ടൈം-ഔട്ട് മുന്നിൽപ്പിൻ ആയി എടുത്ത് സ്ലോ ക്വറികളും ദൈർഘ്യമേറിയ ട്രാൻസാക്ഷനുകളും ഒരൊറ്റ ക്രമവിധാനത്തിൽ നിയന്ത്രിക്കുന്നു.
+YwP8M4X_R6unxYOeAdwhzQ ഉപയോഗ അടിസ്ഥാന ബില്ലിംഗ്: ടെന്റന്റ്, ഡാറ്റാബേസ്, ഉപയോക്താവ് എന്നിവയുടെ അടിസ്ഥാനത്തിൽ റീഡ്/റൈറ്റ്, കംപ്യൂട്ടേഷൻ, സ്റ്റോറേജ് ഉപയോഗം റിയൽ-ടൈമിൽ കണക്കാക്കുന്നു; മൾട്ടി-ടെന്റന്റ് ബില്ലിംഗ് സിസ്റ്റം നിർമ്മിക്കുന്നത് എളുപ്പമാക്കുന്നു.
+yNb9VK9EyCtGaEkudGPIVQ # വലിയ സ്കെയിൽ കോൺটেണറുകളും ചൈനീസ് ടോക്കനൈസേഷനും
+_JXNeo2hMcySF0gaLi0Qxw കോടിലക്ഷണ കോൺটেനർ സ്ടോറേജ്: Valkey(Redis)-ൽ Hash, Set, ZSet, List, Stream, Bitmap എന്നിവ വെർഷൻഡ് സബ്-കീകളായി വിഭജിച്ച് TiKV-ൽ സംരക്ഷിക്കുന്നു; വലിയ കോൺটেനറുകൾ മൂസ് ചെയ്യുന്നത് വെർഷൻ സ്വിച്ച് + ബാക്ക്ഗ്രൗണ്ട് ആസിൻക് ക്ലീൻ-അപ്പ് വഴിയാണ്; ബ്ലോക്കിംഗ് ക്യൂകൾ চেഞ്ച് സ്ട്രീം + ഇൻടർ-കോർ നോട്ടിഫിക്കേഷൻ വഴി വാക്കണിപ്പിക്കുന്നു.
+GGu0nFVDfLSRWUJ_6pcUPg ചൈനീസ് ടോക്കനൈസേഷനും ഫുൾ-ടെക്സ് സെർച്ചും: SQL ഫുൾ-ടെക്സ് സെർച്ചും Valkey സെർച്ചും [mcut](https://crates.io/crates/mcut) ചൈനീസ് ടോക്കനൈസേഷനും [lexf](https://crates.io/crates/lexf) ലെമ്മാടൈസേഷനും പങ്കിട്ട് ഇൻവേർട്ടഡ് ഇൻഡക്സ് പണിയുന്നു.
+e5QSxt0CfYUJNO7txhyywQ # മൊഡ്യൂൾ ഘടന
+yY87aF66koAtTLVYnr21fA | ഡയറക്ടറി | ചുമതല |
+ZmIEHrkJ0cTcoGnS0K1keQ | `core/` | പ്രോട്ടോകോൾ-സ്വാതന്ത്ര്യമായ ടൈപ്പുകൾ, അരിത്മെറ്റിക് എൻകോഡിംഗ്, ട്യൂപിൾ സീരിയാലൈസേഷൻ, വെക്ടറൈസ്ഡ് എക്സ്പ്രഷൻ ഇവലവേഷൻ |
+5bFBpKsolb_4A_Qt5bESvg | `codec/` | ബൈനറി എൻകോഡിംഗും കോഡ് ജനറേഷൻ ടൂളുകളും |
+7jfzpZsT2m7qjVS2ffvXOw | `kv/` | TiKV gRPC ട്രാൻസ്പോർട്ട് ലേയർ, ഫ്ലോ കൺട്രോൾ, Keyspace ഹാൻഡിളുകൾ, ട്രാൻസാക്ഷൻ കോർഡിനേഷൻ |
+p0Bm-Cs396pDCXxxUS0ehQ | `engine/` | കാറ്റലോഗ് മെറ്റാഡാറ്റ, AutoID, ഇൻഡക്സുകൾ, ട്രാൻസാക്ഷണൽ സ്ടോറേജ്, ഓൺലൈൻ DDL, പാർട്ടിഷനിംഗ്, ഫുൾ-ടെക്സ് സെർച്ച് |
+Bb-a0PQ5KDcVBxs0yF6WnQ | `pg/` | PostgreSQL വയർ പ്രോട്ടോകോൾ, നെറ്റ്‌വർക്ക് ആക്സസ്, SPI, ലോജിക്കൽ റിപ്ലിക്കേഷൻ, സെർവർ |
+jS0076u6a0RDUPlc-xx_6w | `sql/` | SQL പാഴിംഗ്, ഒപ്റ്റിമൈസർ, എക്സിക്യൂഷൻ പ്ലാൻ ജനറേഷൻ, സിസ്റ്റം വിയേഴ്സ്, പ്രൊസീഡ്യറൽ ലാൻഗ്വേജ്, ട്രിഗറുകൾ |
+C_DTjr2QRfeRb4Rb33zlaA | `plugin/` | ബിൽറ്റ്-ഇൻ എക്സ്റ്റെൻഷൻ പ്ലഗിനുകളും PG C ABI കോമ്പാറ്റിബിലിറ്റി ആഡാപ്റ്ററും |
+OdeZcHPKLvZoZesRXvnNxg | `app/` | എംബെഡഡ് റൺടൈം, സെർവീസ് ഡീമൺ, കമാൻഡ്-ലൈൻ ടൂളുകൾ |
+7kXYSzffnD_yGt_y8jI2UA | `tests/` | കോർ കോമ്പാറ്റിബിലിറ്റി ബെഞ്ച്മാർക്കുകളും എൻഡ്-റ്റു-എൻഡ് വെരിഫിക്കേഷൻ കേസുകളും |
+z24SmW2tfWaVgCCaNpgLLQ # ബിൽഡ് റൺ ചെയ്യൽ
+84MNbPqybBXcVFq6tDEmOA ```bash
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+fZfA0SLOS8sQcJyajLj2aw cargo build -p anydb_srv
+e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features pg
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
+dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
+kIyBcBidHA-3LUzMll6P4Q ./test.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+X3Ms5ThAXpn_2cNV7-Lt7g കോൺഫിഗറേഷൻ ഫയൽ [NestedText](https://nestedtext.org/) ഫോർമാറ്റ് ഉപയോഗിക്കുന്നു ([serde_nt](https://crates.io/crates/serde_nt) പാഴ്സ് ചെയ്യുന്നു):
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+qkFvvSfUs6k0-PdyWLksdA tls_mode: allow
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+zTszHW7V5t-0cc154jro6A pd_endpoint_li: 127.0.0.1:2379
+j9puHgaNvpb1sY_XsgqlVw ```
+FjTmCUv_dLXuYCIZwZSIjQ `keyspace`: API v2 Keyspace പേര്.
+GHPzmvZdzaCjue7ROUgpGQ `auto_create_keyspace`: Keyspace ഇല്ലെങ്കിൽ PD വഴി ഓട്ടോ-ക്രിയേറ്റ് ചെയ്യണോ.
+uq_BhCSn4x_vvD9cPzVu7g `worker_core_cnt`: വർക്കർ കോർ എണ്ണം; അതിന് പുറമെ CDC, GC-ക്കായി 1 ഇൻഫ്രാസ്റ്റ്രാക്ചർ കോർ ഓട്ടോമാറ്റിക്കായി നൽകുന്നു.
+rFDNql4OF25KuFNRf48wQA `plain_listen`: പ്ലെയിൻടെക്സ്റ്റ സെർവീസ് ലിസ്റ്റൻ ഏഡ്രസ്.
+tfq-d9sp9wZT-tIpCJQDjw `admin_listen`: അഡ്മിൻ മോനിലിറ്റിംഗ് മെട്രിക്സ് ലിസ്റ്റൻ ഏഡ്രസ്.
+dxUItOJ4sgn5bkc55bXSQA `default_tenant_timeout`: പുതിയ ടെനന്റുകൾക്കുള്ള ഡിഫോൾട്ട് ടൈം-ഔട്ട് ടെംപ്ലേറ്റ് (മില്ലിസെക്കൻഡ്; `0` എന്നാൽ നിയന്ത്രണം ഇല്ല).
+kg6hONaKqqvalH2b9DbUQQ `tls_mode`: ട്രാൻസ്പോർട്ട് സുരക്ഷാ മോഡ്; `disabled`, `allow`, `require` പിന്തുണയ്ക്കുന്നു.
+gI_mUnd2mzYNIx8S1SPOgQ `tikv.pd_endpoint_li`: കോമ-സെപറേറ്റഡ് PD നോഡ് ഏഡ്രസ് ലിസ്റ്റ്.
+LaUaFT1rufnGFyHrPsyx2Q പെർഫോർമൻസ് ലോഡ് ടെസ്റ്റും ടൂർ-കോംപാരിസൻ ഫലങ്ങളും [bench](https://atomgit.com/anydb/bench)-ൽ കാണാം.
