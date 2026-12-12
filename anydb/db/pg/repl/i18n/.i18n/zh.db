@@ -98,3 +98,553 @@ s75kS854d3nZIsBL-gHR5g Reject physical replication commands (`BASE_BACKUP`, `UPL
 9EA8xhzBIvVirYccPoahzw `DELETE` on tables with `REPLICA IDENTITY NOTHING` is rejected: `pgoutput` cannot supply the key tuple.
 oVEDvKMGkPRhmdkJfUT0bA `prefer` attempts TLS first and falls back to plaintext only when the server refuses the upgrade; `allow` attempts plaintext first and retries with TLS when the server rejects plaintext. Authentication failures are not retried.
 QDi5cArTaOavJGlh2r_Cqg The engine is decoupled from the backend; end-to-end testing of the TiKV adapter with a PostgreSQL 19 container belongs to the deployment and integration layer.
+@README.md/fi/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw Kaksisuuntainen logiinen replikointi standardin PostgreSQL 19:n ja TiKV:n välillä.
+446hljm2xzj8MrkVmllFbw Poispäin suuntaava muuntaa TiKV CDC:n muotoon `pgoutput` v1–v4; muuttamaton PostgreSQL 19 -tiedoslaaja voi suorittaa `CREATE SUBSCRIPTION`-komenنون suoraan kohdetta `anydb` vasten.
+bHegtl4p33AQvCikXlVkjg Sisäänpäin suuntaava kuluttaa standardia primääriä, säilyttää muuttumattomat TOAST-sarakkeet ja merkitsee jokaisen kirjoituksen, jotta poispäin suuntaava CDC ei palauta kirjoitusta primäärille.
+szrxPYP1q4gFAjPXBq0lXw # Poispäin
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec` kartottaa yhden TiKV:n commit-aikaleiman kolmeen PostgreSQL-positioon:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw Kartutus muodostaa täydellisjärjestyksen TSO:n alemmilla 59 bitalla. Käynnistyksessä `assert_commit_ts` hylkää ikkunan ulkopuolella olevat aikaleimat.
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end` ei ylitä arvoa `(min_unflushed_commit_ts - 1) << 1`; sykepalaa ei vahvista transaktioita, jotka eivät ole vielä saapuneet tiedoslaajalle.
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi` käsittelee komennot `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` ja `START_REPLICATION ... LOGICAL`. Kenttä `systemid` saa arvon `hash64(pd_cluster_id, keyspace_id)`; PD-tunnistetta ei paljasteta.
+UD0gU5g_YiCkTq8qN8YIPw `START_REPLICATION`-komenon optiot `streaming`, `two_phase` ja `messages` siirtyvät muuttamattomina `StreamSetup`:iin ja julkaisuvirtaan. `streaming` vaatii `proto_version`-arvon vähintään 2, `two_phase` vähintään 3 ja että `two_phase` oli otettu käyttöön slotsiin luotaessa; muuten palautetaan protokollavirhe.
+hAq93NPPmijykkb1SsP9cw Slotin tila kirjoitetaan tauluun `SYS_REPL_SLOT`; vuokraus-epoch kasvaa monotonisesti. Hankinta, vahvistus ja vapautus ovat kaikkea aiemmin luettua riviä kohtaan suoritettuja compare-and-put-kirjoituksia, joten kaksi workeria ei voi voittaa samaa epochia samanaikaisesti. Vanhentunut worker saa virheen `LeaseFenced` eikä ylikirjoita vahvistettua positiota. Jokainen `StandbyStatusUpdate` kutsuu PD:n `SetGCBarrier`-menetelmää argumeentilla `confirmed_commit_ts - 1` asentaakseen GC-aidon; tunnistekoodi on `anydb_ks{id}_slot_{id}` keyspace-etuliitteellä.
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT` säilyttää clusterssa tasolla tiedostoja arvosta `SNAPSHOT 'export' | 'use' | 'nothing'`; `tablesync`-worker missä tahdossa ydin voi lukea saman `snapshot_ts`:n. Kuvaeksportoinnissa rekisteröidään myös PD:n palveluturvasa, jotta GC ei rekylisi dataa ennen alkuperäisen `COPY`:n loppumista.
+RPEwrtspWp-VGVqzKrMISA # Puitteet
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap` sulauttaa datavirran ja tapahtumat `SYS_META_OBJ` / `SYS_DDL_JOB` yhdeksi järjestykseksi avainparilla `(commit_ts, start_ts)`.
+pQ_ag--G2scb52zjzEn8-Q Muoti A:n `TRUNCATE` lähettää `Truncate ('T')`-viestin omassa commit-aikaleimassaan, mukana lauseen `CASCADE`- ja `RESTART IDENTITY`-valitsimet, kirjaa eläkeytetyn vanhan scopeen ja peittää `old_scope_id`:n viivästyneet poistoaavaimet.
+C1w2GpQC3d_2g7hf1ukQKA Lajennetyypit (`i8..u128`, `vector`) lähetetään `Type ('Y')`-viestinä ennen ensimmäistä `Relation ('R')`-viestiä, joka viittaa niihin.
+C8GY57_FyeMUe3unmGAefg `Relation` asettaa ainoastaan `0x01`-pääavainlipan; `NOT NULL`-rajoitteet ja oletusarvot tulee tiedoslaajan hakemistosta.
+OkJ-XOd8SYERcqgv-VtnrA Kylmä osumattomuus `OldValue`:lle haetaan takaisin arvolla `commit_ts - 1`; jos se on yhä puuttuva, syntyy virhe — päivitystä ei koskaan tulkita lisäykseksi.
+nd1nqatMsCDNN-spgazwvg v4:n keskeytystietue sisältää 24 tavun kentät `abort_lsn` / `abort_time`.
+sueH6HDBM8qQm-jEmCFMKQ Transaktiot luodaan rivi kerrallaan; lähetysjono tyhjennetään jokaisen rivin jälkeen. Yksittäinen virta buforoi enintään 64 MiB (`ReplConfig::max_buffer_len`).
+lwplfgPrz2trFT_hGF_s_A # Sisäänpäin
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode` hyväksyy arvot `disable`, `allow`, `prefer`, `require`, `verify-ca` ja `verify-full`.
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber` suorittaa peräkkäin komennot `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, alkuperäinen `COPY` ja `START_REPLICATION ... (origin 'none', proto_version '4')`. Kenttä `applied_lsn` ilmoittaa viimeisen levylle tallennetun commit-paikan; kutsuja voi persistoida sen ja välittää sen `resume_from`-argumentiksi uudelleen yhteydenoton jälkeen.
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState` soveltaa saapuneet viestit kohteeseen `InboundSink`. `Origin` kirjaa uusimman ylästream-lähdeposition ja kulutetaan; `Message` kulutetaan muuttamatta tilaa; `BeginPrepare` avaa kahden vaiheen transaktion; `Prepare` siirretään eteenpäin menetelmään `InboundSink::prepare`. Jos kohdataan saraketta `'u'`, TiKV:n nykyinen rivi luetaan ensin ja alkuperäinen arvo kirjoitetaan takaisin — arvoa ei koskaan tulkita `NULL`:iksi.
+XLEBkhPwCHaIthMDvIaL4A Tallennushakkeri saa myös arvon `session_replication_role = replica`; moottori merkitsee jokaisen transaktion arvoilla `REPL_INBOUND_SOURCE = 1`, ja yhdessä poispäin suuntaavan `filter_loop`:in kanssa tämä varmistaa kaksisuuntaisen nolupyörörakenteen.
+5r8TCHg6uoDx-IRNCYy8Qg # Taka-rajapinta
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend` on ainoa tallennussopimus. Lajittelukerros toteuttaa sen keyspace-asiakkaiden, hakemistovälimuistin ja PD-asiakkaiden avulla; `pg/repl` sijaitsee moduulin `pg/server` alla ja riippuu ainoastaan moduulista `pg/spi`.
+eMiFZXztXTRgxD1vq1CcZw `PgReplService` toteuttaa rajapinnan `ReplHandlerSpi`; yhteys pysyy palvelinpuolella, ja se ohjeistaa sekä SQL-komentoja että replikointikomentoja sekaisin PostgreSQL 19:n `tablesync`-vaatimusten mukaisesti.
+nmAtaccWUD6RQrG2CMvjXg # Rajoitukset
+s75kS854d3nZIsBL-gHR5g Fyysiset kopiointikomennot (`BASE_BACKUP`, `UPLOAD_MANIFEST`) hylätään.
+9EA8xhzBIvVirYccPoahzw Tauluilla, joilla on `REPLICA IDENTITY NOTHING`, `DELETE`-komentot hylätään: `pgoutput` ei pysty tuottamaan avaintuplea.
+oVEDvKMGkPRhmdkJfUT0bA `prefer` yrittää ensin TLS:ää ja palaa selkokieleen vain, jos palvelin hylkää yhteyspäivityksen; `allow` yrittää ensin selkokieltä, ja jos palvelin hylkää selkokielen, yrittää uudelleen TLS:llä. Vahvistusvirheitä ei yritetä uudelleen.
+QDi5cArTaOavJGlh2r_Cqg Moottori on eristetty backendistä; TiKV-sovittimen ja PostgreSQL 19 -kontin päästä päähän -testit kuuluvat käyttöönotto- ja integraatiokerrokseen.
+@README.md/mr/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw प्रमाणित PostgreSQL 19 आणि TiKV यांच्यामधील द्विदिशीय लॉजिकल प्रतिकृतीकरण.
+446hljm2xzj8MrkVmllFbw बाहेरकी दिशेने TiKV CDC ला `pgoutput` v1–v4 मध्ये रूपांतरित केले जाते; बदल न केलेला PostgreSQL 19 रिप्लिका सिस्टीम `anydb` वर थेट `CREATE SUBSCRIPTION` चालवू शकते.
+bHegtl4p33AQvCikXlVkjg आतची दिशेने प्रमाणित प्रामरी सिस्टीमचा उपभोग घेतला जातो, बदल न झालेल्या TOAST कॉलम्स जतन केल्या जातात, आणि प्रत्येक लेखनाला टॅग लावले जाते, ज्यामुळे बाहेरकी CDC लेखन प्रामरीकडे परत ढकळू शकत नाही.
+szrxPYP1q4gFAjPXBq0lXw # बाहेरकी
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec` हे एक TiKV कमिट टाइम्स्टॅम्प तीन PostgreSQL स्थितींमध्ये मानचित्रित करते:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw हे मानचित्र TSO च्या कमी 59 बिट्सवर पूर्ण क्रम रचते. सुरूवातीला `assert_commit_ts` च्या मदतीने खिडकीबाहेरच्या टाइम्स्टॅम्प नाकारले जातात.
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end` हे `(min_unflushed_commit_ts - 1) << 1` पेक्षा जास्त नसते; हार्टबीट अजून रिप्लिककडे पोहोचलेले नसलेले व्यवहार निश्चित करत नाही.
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi` हे `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` आणि `START_REPLICATION ... LOGICAL` हाताळते. `systemid` हे `hash64(pd_cluster_id, keyspace_id)` घेते, PD ओळख बाहेर पुरा करत नाही.
+UD0gU5g_YiCkTq8qN8YIPw `START_REPLICATION` चे `streaming`, `two_phase` आणि `messages` पर्याय उघड्या रूपात `StreamSetup` आणि प्रकाशन प्रवाहात जातात. `streaming` साठी `proto_version` कमीत कमी 2 आवश्यक आहे, `two_phase` साठी कमीत कमी 3 आणि स्लॉट तयारीच्या वेळी `two_phase` सुरू असणे आवश्यक आहे, अन्यथा प्रोटोकॉल त्रुटी परतते.
+hAq93NPPmijykkb1SsP9cw स्लॉट स्थिती `SYS_REPL_SLOT` मध्ये लिहिली जाते, लीज epoch एकदिशीय वाढते. प्राप्त करणे, निश्चित करणे आणि मुक्त करणे ही सर्व वाचलेल्या ओळीवर compare-and-put लेखन आहेत; दोन वर्कर एकाच epoch वर एकत्र जिंकू शकत नाहीत. जुना वर्कर `LeaseFenced` मिळवतो आणि निश्चित केलेली स्थिती ओव्हरराइट करत नाही. प्रत्येक `StandbyStatusUpdate` `confirmed_commit_ts - 1` ने PD `SetGCBarrier` सुरू करून GC Barrier स्थापित करते; ओळख keyspace पुरावा असलेली `anydb_ks{id}_slot_{id}` असते.
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT` क्लस्टर स्तरावर `SNAPSHOT 'export' | 'use' | 'nothing'` नोंद जतन करते; कोणत्याही कोअरवरील `tablesync` वर्कर त्याच `snapshot_ts` वाचू शकते. स्नॅपशॉट निर्याद करताना PD सेवा सुरक्षा बिंदू नोंदवला जातो, ज्यामुळे सुरुवातीची `COPY` पूर्ण होण्यापूर्वी GC ने त्याला उकाढण्याची शक्यता टाळली जाते.
+RPEwrtspWp-VGVqzKrMISA # फ्रेम्स
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap` हे डेटा प्रवाह आणि `SYS_META_OBJ` / `SYS_DDL_JOB` घटना `(commit_ts, start_ts)` नुसार एका क्रमात एकत्रित करते.
+pQ_ag--G2scb52zjzEn8-Q मोड A मधील `TRUNCATE` त्याच्या स्वतःच्या कमिट टाइम्स्टॅम्पवर `Truncate ('T')` पाठवतो, विधानाच्या `CASCADE` आणि `RESTART IDENTITY` पर्याय बिट्ससह; निष्क्रिय जुने scope नोंदवते आणि `old_scope_id` च्या विलंबित पुसण्याच्या की ब्लॉक करते.
+C1w2GpQC3d_2g7hf1ukQKA विस्तारित प्रकार (`i8..u128`, `vector`) त्यांच्या संदर्भाच्या पहिल्या `Relation ('R')` पूर्वी `Type ('Y')` पाठवले जातात.
+C8GY57_FyeMUe3unmGAefg `Relation` फक्त `0x01` प्राथमिक की फ्लॅग सेट करते; `NOT NULL` आणि डिफॉल्ट मूल्यांचे रिप्लिका कॅटलॉग देते.
+OkJ-XOd8SYERcqgv-VtnrA थंड अप्राप्त `OldValue` `commit_ts - 1` वर पुनरावलोकन केला जातो; अजून अप्राप्त असल्यास त्रुटी आठवली जाते. अपडेटला कधीही इन्सर्ट मानले जात नाही.
+nd1nqatMsCDNN-spgazwvg v4 रद्दीकरण नोंद 24 बायटची `abort_lsn` / `abort_time` जतन करते.
+sueH6HDBM8qQm-jEmCFMKQ व्यवहार ओळनुसार तयार केले जातात, प्रत्येक ओळच्यामध्ये पाठवण्याचा संच मोकळा केला जातो, आणि एक प्रवाह जास्तीत जास्त 64 MiB बफर करू शकतो (`ReplConfig::max_buffer_len`).
+lwplfgPrz2trFT_hGF_s_A # आतची
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode` `disable`, `allow`, `prefer`, `require`, `verify-ca` आणि `verify-full` स्वीकारते.
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber` अनुक्रमाने `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, सुरुवातीची `COPY` आणि `START_REPLICATION ... (origin 'none', proto_version '4')` चालवते. `applied_lsn` शेवटी डिस्कवर झालेले कमिट स्थान देते; कॉलर ते टिकवू शकतो आणि पुनःजोडणी नंतर `resume_from` मध्ये द्यायला शकतो.
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState` मिळालेल्या संदेश `InboundSink` वर लागू करते. `Origin` नवीनतम अपस्ट्रीम स्रोत स्थान नोंदवतो आणि खर्चित करतो, `Message` खर्चित होतो पण स्थिती बदलत नाही, `BeginPrepare` द्विपथ व्यवहार सुरू करते, `Prepare` पुढे `InboundSink::prepare` कडे देतो. `'u'` कॉलम आल्यास TiKV च्या सध्याच्या ओळी वाचून मूळ किंमत परत लिहिली जाते, कधीही `NULL` लिहिली जात नाही.
+XLEBkhPwCHaIthMDvIaL4A डिस्कवर करण्याचा हुक एकाच वेळी `session_replication_role = replica` मिळवतो, इंजिन प्रत्येक व्यवहाराला `REPL_INBOUND_SOURCE = 1` टॅग लावते, आणि बाहेरकी `filter_loop` द्विदिशीय शून्य लूप तयार करते.
+5r8TCHg6uoDx-IRNCYy8Qg # बॅक-एंड हद्द
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend` एकमेव स्टोरेज करार आहे. वितरण तह keyspace क्लायंट, कॅटलॉग कॅश आणि PD क्लायंट वापरून त्याचे रूपांतर करून घेते; `pg/repl` हे `pg/server` च्या खाली आहे आणि फक्त `pg/spi` वर अवलंबून आहे.
+eMiFZXztXTRgxD1vq1CcZw `PgReplService` `ReplHandlerSpi` अंमलबजावणी करते; कनेक्शन अजून सर्व्हर-साइडकडे ठेवले जाते, आणि ते PostgreSQL 19 `tablesync` च्या आवश्यकतांनुसार SQL आणि प्रतिकृती निर्देश मिश्रित रूटिंग करते.
+nmAtaccWUD6RQrG2CMvjXg # मर्यादा
+s75kS854d3nZIsBL-gHR5g भौतिक प्रतिकृतीकरण निर्देश (`BASE_BACKUP`, `UPLOAD_MANIFEST`) नाकारले जातात.
+9EA8xhzBIvVirYccPoahzw `REPLICA IDENTITY NOTHING` असलेल्या टेबलवरील `DELETE` नाकारले जाईल: `pgoutput` की टपल देऊ शकत नाही.
+oVEDvKMGkPRhmdkJfUT0bA `prefer` प्रथम TLS वापरतो आणि केवळ सर्व्हरने अपग्रेड नाकारल्यास क्लेअर-टेक्स्टवर परततो; `allow` प्रथम क्लेअर-टेक्स्ट वापरतो आणि सर्व्हरने क्लेअर-टेक्स्ट नाकारल्यास TLS वापरून पुन्हा प्रयत्न करतो. प्रमाणीकरण अपयशी झाल्यास पुन्हा प्रयत्न केले जात नाही.
+QDi5cArTaOavJGlh2r_Cqg इंजिन आणि बॅकएंड यांचा वियोग केला आहे; TiKV ॲडॅप्टर आणि PostgreSQL 19 कंटेनरची एंड-टू-एंड चाचणी ही डिप्लॉयमेंट आणि इंटिग्रेशन स्तरातील आहे.
+@README.md/fr/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw Réplication logique bidirectionnelle entre PostgreSQL 19 standard et TiKV.
+446hljm2xzj8MrkVmllFbw En sortie, le CDC de TiKV est converti en `pgoutput` v1–v4 ; une base esclave PostgreSQL 19 non modifiée peut directement exécuter `CREATE SUBSCRIPTION` sur `anydb`.
+bHegtl4p33AQvCikXlVkjg En entrée, le flux consomme la base principale standard, conserve les colonnes TOAST inchangées et marque chaque écriture afin d'éviter que le CDC sortant ne renvoie les écritures vers la base principale.
+szrxPYP1q4gFAjPXBq0lXw # Sortie
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec` associe un horodatage de validation TiKV à trois emplacements PostgreSQL :
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw Cette correspondance établit un ordre total sur les 59 bits de poids faible du TSO. Au démarrage, `assert_commit_ts` rejette les horodatages dépassant la fenêtre autorisée.
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end` ne dépasse pas `(min_unflushed_commit_ts - 1) << 1` ; les battements de cœur ne valident pas les transactions qui n'ont pas encore été livrées à la base esclave.
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi` traite `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` et `START_REPLICATION ... LOGICAL`. Le `systemid` est calculé comme `hash64(pd_cluster_id, keyspace_id)` et n'expose pas l'identifiant du PD.
+UD0gU5g_YiCkTq8qN8YIPw Les options `streaming`, `two_phase` et `messages` de `START_REPLICATION` sont transmises telles quelles à `StreamSetup` et au flux de publication. `streaming` exige une `proto_version` d'au moins 2, tandis que `two_phase` exige au moins 3 et que le slot ait été créé avec `two_phase` activé ; sinon, une erreur de protocole est renvoyée.
+hAq93NPPmijykkb1SsP9cw L'état du slot est écrit dans `SYS_REPL_SLOT`, avec une époque de bail strictement croissante. L'acquisition, la confirmation et la libération s'effectuent toutes par des écritures compare-and-put sur les lignes déjà lues ; deux workers ne peuvent pas remporter simultanément la même époque. L'ancien worker reçoit `LeaseFenced` et ne remplace pas les emplacements déjà confirmés. Chaque `StandbyStatusUpdate` appelle `SetGCBarrier` du PD avec `confirmed_commit_ts - 1` pour installer une barrière de GC, identifiée par le préfixe de keyspace `anydb_ks{id}_slot_{id}`.
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT` conserve au niveau du cluster les enregistrements `SNAPSHOT 'export' | 'use' | 'nothing'`. N'importe quel worker `tablesync` du cluster peut lire le même `snapshot_ts`. Lors de l'exportation du snapshot, un point de sécurité du service PD est également enregistré pour éviter que les données ne soient réclaimées par la GC avant la fin du `COPY` initial.
+RPEwrtspWp-VGVqzKrMISA # Trames
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap` fusionne le flux de données et les événements `SYS_META_OBJ` / `SYS_DDL_JOB` en une séquence unique ordonnée par `(commit_ts, start_ts)`.
+pQ_ag--G2scb52zjzEn8-Q En mode A, un `TRUNCATE` émet `Truncate ('T')` à son propre horodatage de validation, inclut les bits d'options `CASCADE` et `RESTART IDENTITY` de l'instruction, enregistre les anciens portées désactivées et masque les clés de suppression différée portant `old_scope_id`.
+C1w2GpQC3d_2g7hf1ukQKA Les types étendus (`i8..u128`, `vector`) sont précédés d'un `Type ('Y')` avant la première `Relation ('R')` qui y fait référence.
+C8GY57_FyeMUe3unmGAefg `Relation` définit uniquement le bit de clé primaire `0x01` ; les contraintes `NOT NULL` et les valeurs par défaut sont fournies par le répertoire de la base esclave.
+OkJ-XOd8SYERcqgv-VtnrA Pour une valeur manquante en froid, `OldValue` est recherchée à `commit_ts - 1` ; si elle demeure absente, une erreur est levée. Une mise à jour n'est jamais traitée comme une insertion.
+nd1nqatMsCDNN-spgazwvg Les enregistrements d'annulation v4 incluent 24 octets pour `abort_lsn` / `abort_time`.
+sueH6HDBM8qQm-jEmCFMKQ Les transactions sont produites ligne par ligne ; la file d'envoi est vidée entre chaque ligne, et un seul flux ne met en mémoire tampon que 64 MiB au maximum (`ReplConfig::max_buffer_len`).
+lwplfgPrz2trFT_hGF_s_A # Entrée
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode` accepte `disable`, `allow`, `prefer`, `require`, `verify-ca` et `verify-full`.
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber` exécute successivement `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, le `COPY` initial, puis `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` indique le dernier emplacement de validation persisté ; l'appelant peut le sauvegarder et le transmettre à `resume_from` après une reconnexion.
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState` applique les messages reçus à `InboundSink`. `Origin` enregistre le dernier emplacement source amont et le consomme ; `Message` est consommé sans modifier l'état ; `BeginPrepare` ouvre une transaction en deux phases, puis `Prepare` la transmet à `InboundSink::prepare`. Lorsqu'une colonne `'u'` est rencontrée, la ligne TiKV actuelle est d'abord lue avant que sa valeur d'origine ne soit réécrite ; aucune valeur `NULL` n'est jamais insérée.
+XLEBkhPwCHaIthMDvIaL4A Lorsque le hook de persistance reçoit simultanément `session_replication_role = replica`, le moteur marque chaque transaction avec `REPL_INBOUND_SOURCE = 1`, ce qui, combiné à la `filter_loop` sortante, établit une boucle bidirectionnelle sans rétroaction.
+5r8TCHg6uoDx-IRNCYy8Qg # Frontières du backend
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend` constitue le seul contrat de stockage. La couche de déploiement l'implémente à l'aide du client keyspace, du cache de répertoire et du client PD ; `pg/repl` se situe sous `pg/server` et ne dépend que de `pg/spi`.
+eMiFZXztXTRgxD1vq1CcZw `PgReplService` implémente `ReplHandlerSpi`. La connexion reste détenue par le serveur, qui route de manière mixte les instructions SQL et de réplication conformément aux exigences du `tablesync` de PostgreSQL 19.
+nmAtaccWUD6RQrG2CMvjXg # Limites
+s75kS854d3nZIsBL-gHR5g Refus des commandes de copie physique (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+9EA8xhzBIvVirYccPoahzw Les `DELETE` sur les tables `REPLICA IDENTITY NOTHING` sont refusés : `pgoutput` ne peut pas fournir les tuples de clé.
+oVEDvKMGkPRhmdkJfUT0bA `prefer` tente TLS d'abord et ne bascule sur le texte clair que si le serveur refuse la mise à niveau ; `allow` tente le texte clair d'abord et réessaie en TLS si le serveur le refuse. Les échecs d'authentification ne déclenchent pas de nouvelle tentative.
+QDi5cArTaOavJGlh2r_Cqg Le moteur est découplé du backend ; les tests de bout en bout de l'adaptateur TiKV avec le conteneur PostgreSQL 19 relèvent de la couche de déploiement et d'intégration.
+@README.md/pt/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw Replicação lógica bidirecional entre o PostgreSQL 19 padrão e o TiKV.
+446hljm2xzj8MrkVmllFbw Na direção de saída, o TiKV CDC é convertido para `pgoutput` v1–v4. Uma réplica do PostgreSQL 19 inalterada pode executar diretamente `CREATE SUBSCRIPTION` em `anydb`.
+bHegtl4p33AQvCikXlVkjg Na direção de entrada, consome a réplica principal padrão, preserva as colunas TOAST inalteradas e marca cada gravação para evitar que o CDC de saída reenvie as gravações para a réplica principal.
+szrxPYP1q4gFAjPXBq0lXw # Saída
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec` mapeia um carimbo de data/hora de commit do TiKV para três posições do PostgreSQL:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw Esse mapeamento estabelece uma ordem total nos 59 bits menos significativos do TSO. Na inicialização, `assert_commit_ts` rejeita carimbos de data/hora fora da janela.
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end` não excede `(min_unflushed_commit_ts - 1) << 1`; os heartbeats não confirmam transações que ainda não foram entregues à réplica.
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi` processa `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` e `START_REPLICATION ... LOGICAL`. O `systemid` utiliza `hash64(pd_cluster_id, keyspace_id)`, sem expor o identificador do PD.
+UD0gU5g_YiCkTq8qN8YIPw As opções `streaming`, `two_phase` e `messages` de `START_REPLICATION` são passadas inalteradas para `StreamSetup` e para o fluxo de publicação. `streaming` exige `proto_version` de pelo menos 2; `two_phase` exige pelo menos 3 e que `two_phase` tenha sido habilitado na criação do slot; caso contrário, retorna um erro de protocolo.
+hAq93NPPmijykkb1SsP9cw O estado do slot é gravado em `SYS_REPL_SLOT`, com a epoch do lease aumentando monotonicamente. A obtenção, a confirmação e a liberação são todas escritas do tipo compare-and-put nas linhas já lidas; dois workers não podem ganhar simultaneamente a mesma epoch. O worker antigo recebe `LeaseFenced` e não sobrescreve a posição já confirmada. Cada `StandbyStatusUpdate` chama `SetGCBarrier` do PD com `confirmed_commit_ts - 1` para instalar uma barreira de GC, identificada pelo prefixo de keyspace `anydb_ks{id}_slot_{id}`.
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT` armazena em nível de cluster registros de `SNAPSHOT 'export' | 'use' | 'nothing'`. Qualquer worker de `tablesync` em qualquer núcleo pode ler o mesmo `snapshot_ts`. Ao exportar o snapshot, também é registrado um ponto seguro no serviço PD para evitar que os dados sejam coletados pela GC antes da conclusão do `COPY` inicial.
+RPEwrtspWp-VGVqzKrMISA # Quadros
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap` mescla o fluxo de dados e os eventos `SYS_META_OBJ` / `SYS_DDL_JOB` em uma única sequência ordenada por `(commit_ts, start_ts)`.
+pQ_ag--G2scb52zjzEn8-Q O `TRUNCATE` do modo A emite `Truncate ('T')` em seu próprio carimbo de data/hora de commit, incluindo os bits das opções `CASCADE` e `RESTART IDENTITY` da instrução, registra o escopo antigo aposentado e bloqueia as chaves de exclusão adiada de `old_scope_id`.
+C1w2GpQC3d_2g7hf1ukQKA Tipos estendidos (`i8..u128`, `vector`) enviam `Type ('Y')` antes da primeira `Relation ('R')` que os referencia.
+C8GY57_FyeMUe3unmGAefg `Relation` define apenas a flag de chave primária `0x01`; `NOT NULL` e valores padrão são fornecidos pelo catálogo da réplica.
+OkJ-XOd8SYERcqgv-VtnrA `OldValue` ausente em uma leitura a frio é recuperado em `commit_ts - 1`; se ainda assim faltar, ocorre um erro. Atualizações nunca são tratadas como inserções.
+nd1nqatMsCDNN-spgazwvg Os registros de aborto v4 carregam 24 bytes de `abort_lsn` / `abort_time`.
+sueH6HDBM8qQm-jEmCFMKQ As transações são produzidas linha a linha; entre cada linha, a fila de envio é esvaziada. Um único fluxo pode bufferizar no máximo 64 MiB (`ReplConfig::max_buffer_len`).
+lwplfgPrz2trFT_hGF_s_A # Entrada
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode` aceita `disable`, `allow`, `prefer`, `require`, `verify-ca` e `verify-full`.
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber` executa sequencialmente `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, o `COPY` inicial e `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` fornece a última posição de commit gravada em disco; o chamador pode persisti-la e passá-la a `resume_from` após a reconexão.
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState` aplica as mensagens recebidas ao `InboundSink`. `Origin` registra a posição mais recente da origem upstream e a consome; `Message` é consumida sem alterar o estado; `BeginPrepare` inicia uma transação de duas fases, e `Prepare` a encaminha para `InboundSink::prepare`. Ao encontrar uma coluna `'u'`, primeiro lê a linha atual do TiKV e depois grava o valor original, nunca escrevendo `NULL`.
+XLEBkhPwCHaIthMDvIaL4A Quando o hook de gravação em disco também recebe `session_replication_role = replica`, o motor marca cada transação com `REPL_INBOUND_SOURCE = 1`, o que, combinado com o `filter_loop` de saída, forma um loop bidirecional sem retroalimentação.
+5r8TCHg6uoDx-IRNCYy8Qg # Fronteira do backend
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend` é o único contrato de armazenamento. A camada de implantação o implementa com clientes de keyspace, cache de catálogo e cliente PD; `pg/repl` fica abaixo de `pg/server` e depende apenas de `pg/spi`.
+eMiFZXztXTRgxD1vq1CcZw `PgReplService` implementa `ReplHandlerSpi`. A conexão continua sendo mantida pelo servidor, que mistura e roteia SQL e comandos de replicação conforme exigido pelo `tablesync` do PostgreSQL 19.
+nmAtaccWUD6RQrG2CMvjXg # Limitações
+s75kS854d3nZIsBL-gHR5g Recusar instruções de cópia física (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+9EA8xhzBIvVirYccPoahzw Um `DELETE` em tabela com `REPLICA IDENTITY NOTHING` será recusado: `pgoutput` não consegue fornecer a tupla de chave.
+oVEDvKMGkPRhmdkJfUT0bA `prefer` tenta TLS primeiro e só recorre a texto simples se o servidor recusar a negociação; `allow` tenta texto simples primeiro e, se o servidor recusar, retenta com TLS. Falhas de autenticação não são repetidas.
+QDi5cArTaOavJGlh2r_Cqg O motor e o backend estão desacoplados; o adaptador TiKV e os testes de ponta a ponta com o contêiner PostgreSQL 19 pertencem à camada de implantação e integração.
+@README.md/da/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw To-vejs logisk replikering mellem standard PostgreSQL 19 og TiKV.
+446hljm2xzj8MrkVmllFbw I udgående retning konverteres TiKV CDC til `pgoutput` v1–v4, og en uændret PostgreSQL 19-slavedatabase kan direkte udføre `CREATE SUBSCRIPTION` mod `anydb`.
+bHegtl4p33AQvCikXlVkjg I indgående retning konsumeres standardhoveddatabasen, uændrede TOAST-søjler bevares, og hver indsættelse mærkes, så udgående CDC ikke sender skriftsætningerne tilbage til hoveddatabasen.
+szrxPYP1q4gFAjPXBq0lXw # Udgående
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec` kortlægger et TiKV-afslutningstidspunkt til tre PostgreSQL-positioner:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw Kortlægningen etablerer en totalordning over de 59 laveste bit i TSO. Ved opstart afvises tidspunkter uden for vinduet med `assert_commit_ts`.
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end` overskrider ikke `(min_unflushed_commit_ts - 1) << 1`, så hjerteslag bekræfter ikke transaktioner, der endnu ikke er leveret til slavedatabasen.
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi` behandler `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` og `START_REPLICATION ... LOGICAL`. `systemid` er `hash64(pd_cluster_id, keyspace_id)` og afslører ikke PD-identifikatoren.
+UD0gU5g_YiCkTq8qN8YIPw Indstillingerne `streaming`, `two_phase` og `messages` i `START_REPLICATION` føres uændret videre til `StreamSetup` og publiceringsstrømmen. `streaming` kræver `proto_version` på mindst 2, mens `two_phase` kræver mindst 3 og at `two_phase` var aktiveret ved slotoprettelse; ellers returneres en protokolf fejl.
+hAq93NPPmijykkb1SsP9cw Slottets status skrives til `SYS_REPL_SLOT`, og lejeperiodens epoch øges monotont. Hentning, bekræftelse og frigivelse udføres alle som compare-and-put-skrivninger til allerede læste rækker, så to workers aldrig kan vinde samme epoch; den gamle worker modtager `LeaseFenced` og overskriver ikke den bekræftede position. Hver `StandbyStatusUpdate` kalder PD's `SetGCBarrier` med `confirmed_commit_ts - 1` for at installere en GC-barriere, identificeret som `anydb_ks{id}_slot_{id}` med keyspace-præfiks.
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT` gemmer på klyngeplan poster for `SNAPSHOT 'export' | 'use' | 'nothing'`, så enhver `tablesync`-worker på enhver kerne kan læse den samme `snapshot_ts`. Ved eksport af et snapshot registreres desuden et sikkerhedspunkt i PD-tjenesten, så det ikke genindsamles af GC, før den indledende `COPY` er afsluttet.
+RPEwrtspWp-VGVqzKrMISA # Rammer
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap` slår datastrømme og hændelser fra `SYS_META_OBJ` / `SYS_DDL_JOB` sammen til én sekventiel strøm efter `(commit_ts, start_ts)`.
+pQ_ag--G2scb52zjzEn8-Q En `TRUNCATE` i mønster A udsender ved sit eget afslutningstidspunkt `Truncate ('T')` med sætningsmulighederne `CASCADE` og `RESTART IDENTITY` som bits, registrerer det udfasede gamle scope og blokerer de udsatte sletningsnøgler for `old_scope_id`.
+C1w2GpQC3d_2g7hf1ukQKA Udvidede typer (`i8..u128`, `vector`) sender `Type ('Y')`, før den første `Relation ('R')`, der refererer til dem, sendes.
+C8GY57_FyeMUe3unmGAefg `Relation` sætter kun primærnøgleflaget `0x01`; `NOT NULL` og standardværdier leveres af slavedatabasens katalog.
+OkJ-XOd8SYERcqgv-VtnrA Ved en kold manglende `OldValue` udføres en tilbagesøgning ved `commit_ts - 1`; hvis den stadig mangler, returneres en fejl, og en opdatering behandles aldrig som en indsættelse.
+nd1nqatMsCDNN-spgazwvg Et annulleringspost i v4 indeholder 24 bytes til `abort_lsn` / `abort_time`.
+sueH6HDBM8qQm-jEmCFMKQ Transaktioner produceres række for række, og sendekøen tømmes mellem hver række; én strøm kan højst buffre 64 MiB (`ReplConfig::max_buffer_len`).
+lwplfgPrz2trFT_hGF_s_A # Indgående
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode` accepterer `disable`, `allow`, `prefer`, `require`, `verify-ca` og `verify-full`.
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber` udfører efter tur `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, den indledende `COPY` og `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` angiver den seneste afsluttede position på disk, som kalderen kan vedvare gemme og sende til `resume_from` efter genopretning.
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState` anvender modtagne meddelelser på `InboundSink`. `Origin` registrerer den seneste position fra upstream-kilden og konsumerer den, `Message` konsumeres uden at ændre status, `BeginPrepare` indleder en to-faset transaktion, og `Prepare` videresendes til `InboundSink::prepare`. Ved en `'u'`-søjle læses den aktuelle TiKV-række først, hvorefter den oprindelige værdi skrives tilbage; der skrives aldrig `NULL`.
+XLEBkhPwCHaIthMDvIaL4A Når posten på disk samtidig modtager `session_replication_role = replica`, mærker motoren hver transaktion med `REPL_INBOUND_SOURCE = 1`, hvilket sammen med den udgående `filter_loop` etablerer en tovejs loop-fri forbindelse.
+5r8TCHg6uoDx-IRNCYy8Qg # Backendgrænse
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend` er den eneste lagringsaftale. Implementeringslaget realiserer den med keyspace-klienter, katalogcaching og PD-klienter; `pg/repl` ligger under `pg/server` og afhænger kun af `pg/spi`.
+eMiFZXztXTRgxD1vq1CcZw `PgReplService` implementerer `ReplHandlerSpi`, mens forbindelsen fortsat holdes af serveren, som blander SQL og replikeringskommandoer efter PostgreSQL 19's krav til `tablesync`.
+nmAtaccWUD6RQrG2CMvjXg # Begrænsninger
+s75kS854d3nZIsBL-gHR5g Afvis fysiske replikationskommandoer (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+9EA8xhzBIvVirYccPoahzw `DELETE` på tabeller med `REPLICA IDENTITY NOTHING` afvises: `pgoutput` kan ikke levere nøgle-tupler.
+oVEDvKMGkPRhmdkJfUT0bA `prefer` forsøger først TLS og falder kun tilbage til klartekst, hvis serveren afviser opgraderingen; `allow` forsøger først klartekst og genforsøger med TLS, hvis serveren afviser klarteksten. Godkendelsesfejl medfører ikke et genforsøg.
+QDi5cArTaOavJGlh2r_Cqg Motoren er decouplet fra backenden; end-to-end-tester med TiKV-adapteren og PostgreSQL 19-containeren hører til distributions- og integrationslaget.
+@README.md/es/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw Replicación lógica bidireccional entre PostgreSQL 19 estándar y TiKV.
+446hljm2xzj8MrkVmllFbw En la dirección de salida, el CDC de TiKV se convierte a `pgoutput` v1–v4. Las réplicas de PostgreSQL 19 sin modificaciones pueden ejecutar directamente `CREATE SUBSCRIPTION` sobre `anydb`.
+bHegtl4p33AQvCikXlVkjg En la dirección de entrada, se consume la base de datos maestra estándar, se conservan las columnas TOAST sin cambios y se etiqueta cada escritura para evitar que el CDC de salida devuelva las escrituras a la base de datos maestra.
+szrxPYP1q4gFAjPXBq0lXw # Dirección de salida
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec` mapea una marca de tiempo de confirmación de TiKV a tres posiciones de PostgreSQL:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw Este mapeo establece un orden total en los 59 bits menos significativos del TSO. Durante el arranque, `assert_commit_ts` rechaza las marcas de tiempo que excedan la ventana.
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end` no supera `(min_unflushed_commit_ts - 1) << 1`; los latidos no confirman transacciones que aún no se han entregado a la réplica.
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi` gestiona `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` y `START_REPLICATION ... LOGICAL`. El `systemid` toma `hash64(pd_cluster_id, keyspace_id)` y no expone el identificador de PD.
+UD0gU5g_YiCkTq8qN8YIPw Las opciones `streaming`, `two_phase` y `messages` de `START_REPLICATION` se pasan sin cambios a `StreamSetup` y al flujo de publicación. `streaming` requiere que `proto_version` sea al menos 2; `two_phase` requiere al menos 3 y que `two_phase` estuviera habilitado al crear el slot. De lo contrario, se devuelve un error de protocolo.
+hAq93NPPmijykkb1SsP9cw El estado del slot se escribe en `SYS_REPL_SLOT` y la época del arrendamiento aumenta de forma monótona. La obtención, confirmación y liberación son escrituras compare-and-put sobre filas ya leídas; dos workers no pueden ganar simultáneamente la misma época. El worker antiguo recibe `LeaseFenced` y no sobrescribe la posición ya confirmada. Cada `StandbyStatusUpdate` llama a `SetGCBarrier` de PD con `confirmed_commit_ts - 1` para instalar una barrera de GC, identificada como `anydb_ks{id}_slot_{id}` con el prefijo del keyspace.
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT` guarda a nivel de clúster registros de `SNAPSHOT 'export' | 'use' | 'nothing'`. Cualquier worker de `tablesync` en cualquier núcleo puede leer el mismo `snapshot_ts`. Al exportar una instantánea, también se registra un punto seguro del servicio PD para evitar que la GC la elimine antes de que finalice el `COPY` inicial.
+RPEwrtspWp-VGVqzKrMISA # Tramas
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap` fusiona el flujo de datos y los eventos de `SYS_META_OBJ` / `SYS_DDL_JOB` en una única secuencia ordenada por `(commit_ts, start_ts)`.
+pQ_ag--G2scb52zjzEn8-Q En el modo A, un `TRUNCATE` emite `Truncate ('T')` con su propia marca de tiempo de confirmación, incluye los bits de las opciones `CASCADE` y `RESTART IDENTITY` de la instrucción, registra los ámbitos antiguos retirados y bloquea las claves de eliminación diferida de `old_scope_id`.
+C1w2GpQC3d_2g7hf1ukQKA Los tipos extendidos (`i8..u128`, `vector`) envían `Type ('Y')` antes de que se utilice la primera `Relation ('R')` que los referencie.
+C8GY57_FyeMUe3unmGAefg `Relation` solo establece el bit de clave primaria `0x01`; `NOT NULL` y los valores predeterminados los proporciona el catálogo de la réplica.
+OkJ-XOd8SYERcqgv-VtnrA Los `OldValue` que falten durante una recuperación en frío se buscan en `commit_ts - 1`; si siguen sin encontrarse, se genera un error. Nunca se trata una actualización como una inserción.
+nd1nqatMsCDNN-spgazwvg Los registros de aborto de v4 incluyen 24 bytes para `abort_lsn` / `abort_time`.
+sueH6HDBM8qQm-jEmCFMKQ Las transacciones se generan fila por fila; entre cada fila se vacía la cola de envío, y un único flujo puede almacenar en búfer como máximo 64 MiB (`ReplConfig::max_buffer_len`).
+lwplfgPrz2trFT_hGF_s_A # Dirección de entrada
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode` acepta `disable`, `allow`, `prefer`, `require`, `verify-ca` y `verify-full`.
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber` ejecuta sucesivamente `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, el `COPY` inicial y `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` indica la última posición de confirmación registrada en disco; el llamador puede persistirla y transmitirla a `resume_from` tras reconectarse.
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState` aplica los mensajes recibidos a `InboundSink`. `Origin` registra la última posición de origen del upstream y la consume; `Message` se consume sin modificar el estado; `BeginPrepare` inicia una transacción de dos fases, y `Prepare` la delega a `InboundSink::prepare`. Al encontrarse con una columna `'u'`, primero se lee la fila actual de TiKV y luego se escribe de nuevo su valor original; nunca se escribe `NULL`.
+XLEBkhPwCHaIthMDvIaL4A El gancho de escritura en disco también recibe `session_replication_role = replica`. El motor etiqueta cada transacción con `REPL_INBOUND_SOURCE = 1` y, junto con el `filter_loop` de salida, forma un bucle bidireccional sin retroalimentación.
+5r8TCHg6uoDx-IRNCYy8Qg # Frontera del backend
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend` es el único contrato de almacenamiento. La capa de despliegue lo implementa mediante clientes de keyspace, cachés de catálogos y clientes de PD; `pg/repl` se encuentra debajo de `pg/server` y solo depende de `pg/spi`.
+eMiFZXztXTRgxD1vq1CcZw `PgReplService` implementa `ReplHandlerSpi`. La conexión sigue siendo gestionada por el servidor, que mezcla y enruta las instrucciones SQL y de replicación según los requisitos de `tablesync` de PostgreSQL 19.
+nmAtaccWUD6RQrG2CMvjXg # Limitaciones
+s75kS854d3nZIsBL-gHR5g Se rechazan las instrucciones de copia física (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+9EA8xhzBIvVirYccPoahzw Los `DELETE` en tablas con `REPLICA IDENTITY NOTHING` serán rechazados: `pgoutput` no puede proporcionar la tupla de clave.
+oVEDvKMGkPRhmdkJfUT0bA `prefer` intenta primero TLS y solo retrocede a texto plano si el servidor rechaza la actualización; `allow` intenta primero texto plano y, si el servidor lo rechaza, reintenta usando TLS. Los fallos de autenticación no se reintentan.
+QDi5cArTaOavJGlh2r_Cqg El motor y el backend están desacoplados; las pruebas de extremo a extremo del adaptador TiKV con el contenedor de PostgreSQL 19 pertenecen a la capa de despliegue e integración.
+@README.md/ro/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw Replicare logică bidirecțională între PostgreSQL 19 standard și TiKV.
+446hljm2xzj8MrkVmllFbw În direcția de ieșire, TiKV CDC este transformat în `pgoutput` v1–v4; o bază de date secundară PostgreSQL 19 nemodificată poate executa direct `CREATE SUBSCRIPTION` pe `anydb`.
+bHegtl4p33AQvCikXlVkjg În direcția de intrare, se consumă baza de date principală standard, se păstrează coloanele TOAST neschimbate și se etichetează fiecare scriere, pentru a preveni ca CDC-ul de ieșire să trimită scrierile înapoi la baza de date principală.
+szrxPYP1q4gFAjPXBq0lXw # Ieșire
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec` mapează un marcaj temporal de commit din TiKV la trei poziții PostgreSQL:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw Această mapare constituie o ordine totală pe cei 59 de biți inferiori ai TSO-ului. La pornire, `assert_commit_ts` respinge marcajele temporale care depășesc fereastra.
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end` nu depășește `(min_unflushed_commit_ts - 1) << 1`; heartbeat-ul nu confirmă tranzacții care nu au fost încă livrate bazei de date secundare.
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi` gestionează `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` și `START_REPLICATION ... LOGICAL`. `systemid` preia valoarea `hash64(pd_cluster_id, keyspace_id)` și nu expune identificatorul PD.
+UD0gU5g_YiCkTq8qN8YIPw Opțiunile `streaming`, `two_phase` și `messages` din `START_REPLICATION` sunt transmise nemodificate către `StreamSetup` și fluxul de publicare. `streaming` necesită `proto_version` de cel puțin 2, iar `two_phase` de cel puțin 3 și ca slotul să fi fost creat cu `two_phase` activat; în caz contrar se returnează o eroare de protocol.
+hAq93NPPmijykkb1SsP9cw Starea slotului este scrisă în `SYS_REPL_SLOT`, iar epoch-ul închirierii crește monoton. Obținerea, confirmarea și eliberarea sunt operații compare-and-put pe rândurile deja citite; doi workeri nu pot câștiga simultan același epoch. Workerul vechi primește `LeaseFenced` și nu suprascrie poziția deja confirmată. Fiecare `StandbyStatusUpdate` apelează PD `SetGCBarrier` cu `confirmed_commit_ts - 1` pentru a instala o barieră GC, identificată ca `anydb_ks{id}_slot_{id}` cu prefixul keyspace-ului.
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT` salvează la nivel de cluster înregistrări `SNAPSHOT 'export' | 'use' | 'nothing'`; orice worker `tablesync` de pe orice nucleu poate citi același `snapshot_ts`. La exportarea instantanei se înregistrează și un punct de siguranță al serviciului PD, pentru a preveni eliminarea prin GC înainte de finalizarea `COPY`-ului inițial.
+RPEwrtspWp-VGVqzKrMISA # Cadre
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap` combină fluxul de date și evenimentele `SYS_META_OBJ` / `SYS_DDL_JOB` într-o singură secvență ordonată după `(commit_ts, start_ts)`.
+pQ_ag--G2scb52zjzEn8-Q În modul A, `TRUNCATE` emite `Truncate ('T')` la propriul marcaj temporal de commit, incluzând biții pentru opțiunile `CASCADE` și `RESTART IDENTITY` ale instrucțiunii, înregistrează vechiul domeniu retras și blochează cheile de ștergere întârziată din `old_scope_id`.
+C1w2GpQC3d_2g7hf1ukQKA Tipurile extinse (`i8..u128`, `vector`) trimit `Type ('Y')` înainte de prima `Relation ('R')` care le referă.
+C8GY57_FyeMUe3unmGAefg `Relation` setează doar indicatorul de cheie primară `0x01`; constrângerile `NOT NULL` și valorile implicite sunt furnizate de directorul bazei de date secundare.
+OkJ-XOd8SYERcqgv-VtnrA Un `OldValue` lipsă la pornirea la rece se interoghează retroactiv la `commit_ts - 1`; dacă tot nu este găsit se returnează o eroare, actualizarea nu este niciodată tratată ca inserare.
+nd1nqatMsCDNN-spgazwvg Înregistrările de anulare v4 conțin 24 de octeți pentru `abort_lsn` / `abort_time`.
+sueH6HDBM8qQm-jEmCFMKQ Tranzacțiile sunt generate rând cu rând; între rânduri coada de trimitere este golită, iar un singur flux poate bufferiza cel mult 64 MiB (`ReplConfig::max_buffer_len`).
+lwplfgPrz2trFT_hGF_s_A # Intrare
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode` acceptă `disable`, `allow`, `prefer`, `require`, `verify-ca` și `verify-full`.
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber` execută succesiv `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, `COPY`-ul inițial și `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` indică ultima poziție de commit scrisă pe disc; apelantul o poate persista și o poate transmite ulterior prin `resume_from` după reconectare.
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState` aplică mesajele primite la `InboundSink`. `Origin` înregistrează cea mai recentă poziție a sursei din amonte și o consumă; `Message` este consumat, dar nu modifică starea; `BeginPrepare` inițiază o tranzacție în două faze, iar `Prepare` o transmite către `InboundSink::prepare`. La întâlnirea unei coloane `'u'`, se citește mai întâi rândul curent din TiKV și se rescrie valoarea originală, fără a scrie niciodată `NULL`.
+XLEBkhPwCHaIthMDvIaL4A Când hook-ul de scriere pe disc primește simultan `session_replication_role = replica`, motorul adaugă fiecărei tranzacții eticheta `REPL_INBOUND_SOURCE = 1`, ceea ce, împreună cu `filter_loop` de ieșire, realizează o replicare bidirecțională fără buclă proprie.
+5r8TCHg6uoDx-IRNCYy8Qg # Frontiera de backend
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend` reprezintă singurul contract de stocare. Stratul de implementare îl realizează prin clientul keyspace, memoria cache a directorului și clientul PD; `pg/repl` se află sub `pg/server` și depinde doar de `pg/spi`.
+eMiFZXztXTRgxD1vq1CcZw `PgReplService` implementează `ReplHandlerSpi`; conexiunea rămâne deținută de server, care mixează și direcționează instrucțiunile SQL și de replicare conform cerințelor `tablesync` din PostgreSQL 19.
+nmAtaccWUD6RQrG2CMvjXg # Limite
+s75kS854d3nZIsBL-gHR5g Se resping instrucțiunile de replicare fizică (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+9EA8xhzBIvVirYccPoahzw Instrucțiunile `DELETE` pe tabelele cu `REPLICA IDENTITY NOTHING` vor fi respinse: `pgoutput` nu poate furniza tuplul de chei.
+oVEDvKMGkPRhmdkJfUT0bA `prefer` folosește mai întâi TLS și revine la text clar doar dacă serverul refuză upgrade-ul; `allow` folosește mai întâi text clar și, dacă serverul îl refuză, reîncearcă cu TLS. Autentificarea eșuată nu este reîncercată.
+QDi5cArTaOavJGlh2r_Cqg Motorul este decuplat de backend; testarea end-to-end a adaptorului TiKV cu un container PostgreSQL 19 face parte din stratul de implementare și integrare.
+@README.md/gl/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw Replicación lóxica bidireccional entre PostgreSQL 19 estándar e TiKV.
+446hljm2xzj8MrkVmllFbw Na dirección de saída, o TiKV CDC convértese en `pgoutput` v1–v4; as réplicas non modificadas de PostgreSQL 19 poden executar directamente `CREATE SUBSCRIPTION` sobre `anydb`.
+bHegtl4p33AQvCikXlVkjg Na dirección de entrada, consómese a base de datos principal estándar, consérvanse as columnas TOAST sen cambios e engádense etiquetas a cada escritura para evitar que o CDC de saída devolva as escrituras á base de datos principal.
+szrxPYP1q4gFAjPXBq0lXw # Saída
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec` mapea unha marca temporal de confirmación de TiKV a tres posicións de PostgreSQL:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw Este mapeamento establece unha orde total nos 59 bits inferiores do TSO. Ao iniciar, `assert_commit_ts` rexeita as marcas temporais que estean fóra da xanela.
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end` non supera `(min_unflushed_commit_ts - 1) << 1`; as pulsacións de corazón non confirman transaccións que aínda non chegaron á réplica.
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi` procesa `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` e `START_REPLICATION ... LOGICAL`. O `systemid` obtense de `hash64(pd_cluster_id, keyspace_id)` e non expón identificadores de PD.
+UD0gU5g_YiCkTq8qN8YIPw As opcións `streaming`, `two_phase` e `messages` de `START_REPLICATION` pásanse tal cal a `StreamSetup` e ao fluxo de publicación. `streaming` require que `proto_version` sexa polo menos 2; `two_phase` require polo menos 3 e que `two_phase` estivese activado ao crear o slot; en caso contrario, devólvese un erro de protocolo.
+hAq93NPPmijykkb1SsP9cw O estado do slot escríbese en `SYS_REPL_SLOT` e a época do alugueiro aumenta de forma monótona. A obtención, confirmación e liberación son escrituras compare-and-put sobre as liñas xa lidas; dous workers non poden gañar simultaneamente a mesma época. O worker anterior recibe `LeaseFenced` e non sobreescribe as posicións xa confirmadas. Cada `StandbyStatusUpdate` chama a `SetGCBarrier` de PD con `confirmed_commit_ts - 1` para instalar unha barreira de GC, identificada mediante o prefixo de keyspace `anydb_ks{id}_slot_{id}`.
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT` garda a nivel de clúster rexistros de `SNAPSHOT 'export' | 'use' | 'nothing'`; calquera worker de `tablesync` de calquera núcleo pode ler o mesmo `snapshot_ts`. Ao exportar a instantánea tamén rexístrase un punto seguro do servizo PD para evitar que a GC a elimine antes de que remate o `COPY` inicial.
+RPEwrtspWp-VGVqzKrMISA # Fotogramas
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap` fusiona o fluxo de datos e os eventos de `SYS_META_OBJ` / `SYS_DDL_JOB` nunha única secuencia ordenada por `(commit_ts, start_ts)`.
+pQ_ag--G2scb52zjzEn8-Q O `TRUNCATE` do modo A emite `Truncate ('T')` na súa propia marca temporal de confirmación, inclúe os bits das opcións `CASCADE` e `RESTART IDENTITY` da instrución, rexistra os ámbitos antigos retirados e bloquea as claves de eliminación diferida de `old_scope_id`.
+C1w2GpQC3d_2g7hf1ukQKA Os tipos estendidos (`i8..u128`, `vector`) envían `Type ('Y')` antes da primeira `Relation ('R')` que os referencie.
+C8GY57_FyeMUe3unmGAefg `Relation` só establece a bandeira de clave primaria `0x01`; as restricións `NOT NULL` e os valores predeterminados son proporcionados polo catálogo da réplica.
+OkJ-XOd8SYERcqgv-VtnrA Os `OldValue` ausentes durante a inicialización búscanse en `commit_ts - 1`; se seguen sen atoparse, prodúcese un erro e nunca se trata unha actualización como unha inserción.
+nd1nqatMsCDNN-spgazwvg Os rexistros de cancelación de v4 inclúen 24 bytes de `abort_lsn` / `abort_time`.
+sueH6HDBM8qQm-jEmCFMKQ As transaccións prodúcense liña por liña; entre cada liña baleírase a cola de envío, e un único fluxo pode almacenar como máximo 64 MiB (`ReplConfig::max_buffer_len`).
+lwplfgPrz2trFT_hGF_s_A # Entrada
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode` acepta `disable`, `allow`, `prefer`, `require`, `verify-ca` e `verify-full`.
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber` executa sucesivamente `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, o `COPY` inicial e `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` indica a última posición de confirmación gravada en disco; o chamador pode persistila e transmitila a `resume_from` tras reconectarse.
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState` aplica as mensaxes recibidas a `InboundSink`. `Origin` rexistra e consome a última posición da fonte ascendente; `Message` consúmese sen modificar o estado; `BeginPrepare` inicia unha transacción de dúas fases, e `Prepare` pásaa a `InboundSink::prepare`. Ao atopar unha columna `'u'`, primeiro léese a liña actual de TiKV e despois escríbese de novo o valor orixinal, sen escribir nunca `NULL`.
+XLEBkhPwCHaIthMDvIaL4A Cando o gancho de gravado en disco recibe tamén `session_replication_role = replica`, o motor engade a cada transacción `REPL_INBOUND_SOURCE = 1`, o que, xunto co `filter_loop` de saída, forma un bucle bidireccional sen retroalimentación.
+5r8TCHg6uoDx-IRNCYy8Qg # Fronteiras do backend
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend` é o único contrato de almacenamento. A capa de implementación realízao mediante clientes de keyspace, caché de catálogos e clientes de PD; `pg/repl` sitúase baixo `pg/server` e só depende de `pg/spi`.
+eMiFZXztXTRgxD1vq1CcZw `PgReplService` implementa `ReplHandlerSpi`. A conexión segue en poder do servidor, que se encarga de encamiñar de forma mixta as instrucións SQL e de replicación segundo os requisitos de `tablesync` de PostgreSQL 19.
+nmAtaccWUD6RQrG2CMvjXg # Limitacións
+s75kS854d3nZIsBL-gHR5g Rexeita os comandos de replicación física (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+9EA8xhzBIvVirYccPoahzw Rexeitaranse os `DELETE` en táboas con `REPLICA IDENTITY NOTHING`: `pgoutput` non pode fornecer a tupla de clave.
+oVEDvKMGkPRhmdkJfUT0bA `prefer` usa primeiro TLS e só recorre a texto plano cando o servidor rexeita o paso a TLS; `allow` usa primeiro texto plano e, se o servidor o rexeita, volve intentalo con TLS. Os fallos de autenticación non se reintentan.
+QDi5cArTaOavJGlh2r_Cqg O motor está desacoplado do backend; as probas de extremo a extremo do adaptador de TiKV co contedor de PostgreSQL 19 pertencen á capa de despregue e integración.
+@README.md/et/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw Standardne kahepoolne loogiline replikatsioon PostgreSQL 19 ja TiKV vahel.
+446hljm2xzj8MrkVmllFbw Väljuvas suunas teisendatakse TiKV CDC vormingusse `pgoutput` v1–v4; muutmata PostgreSQL 19 järelkoopia suudab `anydb` jaoks otse täita käsu `CREATE SUBSCRIPTION`.
+bHegtl4p33AQvCikXlVkjg Sisenevas suunas tarbitakse standardsest põhikoopiast, säilitatakse muutumatuid TOAST-i veergu ja märgistatakse iga kirjutamine, et väljuv CDC ei tagastaks kirjutusi põhikoopiale.
+szrxPYP1q4gFAjPXBq0lXw # Väljuv suund
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec` kaardistab ühe TiKV kinnituse ajatempli kolme PostgreSQL-i asukoha:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw Kaardistus loob TSO madalaima 59 bitti põhjal täieliku järjestuse. Käivitamisel lükkab `assert_commit_ts` tagasi aknast välja jäävad ajatemplid.
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end` ei ületa väärtust `(min_unflushed_commit_ts - 1) << 1`; südamelöögid ei kinnita transaktioone, mis pole veel järelkoopiale jõudnud.
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi` töötleb `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` ja `START_REPLICATION ... LOGICAL`. `systemid` võetakse väärtusest `hash64(pd_cluster_id, keyspace_id)`; PD identifikaatorit ei avaldata.
+UD0gU5g_YiCkTq8qN8YIPw Valikud `streaming`, `two_phase` ja `messages` käskudest `START_REPLICATION` lähevad muutumatult `StreamSetup`-i ja avaldamisvoogu. `streaming` nõuab `proto_version` vähemalt 2, `two_phase` aga vähemalt 3 ning see peab olema lubatud juba sloti loomisel; vastasel juhul tagastatakse protokolli viga.
+hAq93NPPmijykkb1SsP9cw Sloti olek kirjutatakse `SYS_REPL_SLOT`-i; lease'i epoch kasvab monotoonselt. Hankimine, kinnitamine ja vabastamine toimuvad juba loetud rea compare-and-put-kirjutustena – kaks workerit ei saa sama epoch'i korraga võita; vanem worker saab vea `LeaseFenced` ega kirjuta üle juba kinnitatud asukohta. Iga `StandbyStatusUpdate` kutsub PD-sse `SetGCBarrier` väärtusega `confirmed_commit_ts - 1`, et paigaldada GC tõkke, mille tuvastusmärk on keyspace'i eesliitega `anydb_ks{id}_slot_{id}`.
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT` salvestab klasteri tasemel kirjeid `SNAPSHOT 'export' | 'use' | 'nothing'`; iga tuuma `tablesync` worker suudab lugeda sama `snapshot_ts`-i. Pildi eksportimisel registreeritakse ka PD-teenuse turvapunkt, et seda ei vabastataks GC poolt enne algse `COPY`-töö lõppemist.
+RPEwrtspWp-VGVqzKrMISA # Kaadrid
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap` ühendab andmevoo ja sündmused `SYS_META_OBJ` / `SYS_DDL_JOB` üheks järjestuseks võtme `(commit_ts, start_ts)` järgi.
+pQ_ag--G2scb52zjzEn8-Q Režiimi A `TRUNCATE` saadab omaenda kinnituse ajatempli juures `Truncate ('T')`, kaasates käsu valikud `CASCADE` ja `RESTART IDENTITY`, registreerib kasutusest kõrvaldatud vanad ulatused ning blokeerib `old_scope_id` viivitatud kustutamise võtmed.
+C1w2GpQC3d_2g7hf1ukQKA Lahtitüüpide (`i8..u128`, `vector`) kohta saadetakse `Type ('Y')` enne esimest neid viitavat `Relation ('R')`-i.
+C8GY57_FyeMUe3unmGAefg `Relation` seab ainult põhi võtme märgi `0x01`; `NOT NULL` ja vaikeväärtused tagab järelkoopia kataloog.
+OkJ-XOd8SYERcqgv-VtnrA Külmalt puuduv `OldValue` otsitakse tagasi ajatempli `commit_ts - 1` juures; kui see on endiselt puudu, tekitatakse viga – uuendust ei käsitata kunagi sisestusena.
+nd1nqatMsCDNN-spgazwvg v4 tühistusmärge kannab 24 baiti andmeid `abort_lsn` / `abort_time`.
+sueH6HDBM8qQm-jEmCFMKQ Transaktsioonid genereeritakse read kaupa; iga rea vahel tühjendatakse saatmisjärjekord. Üks voog võib puhverdada maksimaalselt 64 MiB (`ReplConfig::max_buffer_len`).
+lwplfgPrz2trFT_hGF_s_A # Sisenev suund
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode` aktsepteerib väärtusi `disable`, `allow`, `prefer`, `require`, `verify-ca` ja `verify-full`.
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber` täidab järjest `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, algse `COPY`-töö ja `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` annab viimase kettale kirjutatud kinnituse asukoha; kutsuja võib selle püsivalt salvestada ja pärast ühenduse taastamist edastada parameetrina `resume_from`.
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState` rakendab vastu võetud sõnumeid `InboundSink`-is. `Origin` salvestab viimase ülemvoolu allika asukoha ja tarbib selle; `Message` tarbitakse, kuid ei muuda olekut; `BeginPrepare` alustab kaheastmelist transaktiooni, mille `Prepare` edastab seejärel `InboundSink::prepare`-le. Kui kohatakse veergu `'u'`, loetakse kõigepealt TiKV-i praegune rida ja kirjutatakse tagasi algne väärtus – `NULL`-i ei kirjutata kunagi.
+XLEBkhPwCHaIthMDvIaL4A Kui kettalekirjutamise haak saab samal ajal `session_replication_role = replica`, märgistab mootor iga transaktiooni väärtusega `REPL_INBOUND_SOURCE = 1`, mis koos väljuva `filter_loop`-iga moodustab kahepoolse null-tsüklilise lahenduse.
+5r8TCHg6uoDx-IRNCYy8Qg # Backendi piir
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend` on ainus salvestuslehe. Paigalduskiht rakendab seda keyspace'i kliendi, kataloogipuhvri ja PD kliendi abil; `pg/repl` asub `pg/server` all ja sõltub ainult `pg/spi`-st.
+eMiFZXztXTRgxD1vq1CcZw `PgReplService` rakendab `ReplHandlerSpi`-d. Ühenduse hoiab endiselt server, mis segab PostgreSQL 19 `tablesync`-i nõuete kohaselt SQL-i ja replikatsioonikäsklusi.
+nmAtaccWUD6RQrG2CMvjXg # Piirangud
+s75kS854d3nZIsBL-gHR5g Füüsilise replikatsiooni käsklused (`BASE_BACKUP`, `UPLOAD_MANIFEST`) keelatakse.
+9EA8xhzBIvVirYccPoahzw Tabelitel, kus on määratud `REPLICA IDENTITY NOTHING`, keelatakse `DELETE`: `pgoutput` ei suuda esitada võtmekogumit.
+oVEDvKMGkPRhmdkJfUT0bA `prefer` kasutab esmalt TLS-i ja langeb tagasi avatud ühendusele ainult siis, kui server keeldub ülesviimisest; `allow` kasutab esmalt avatud ühendust ja kui server seda keeldub, proovitakse TLS-i abil uuesti. Autentimise ebaõnnestumisel katsetust ei korrata.
+QDi5cArTaOavJGlh2r_Cqg Mootor on tagaosast lahti seotud; TiKV adapteri ja PostgreSQL 19 konteineri otsast otsani testid kuuluvad paigaldus- ja integratsioonitasandile.
+@README.md/hy/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw Ստանդարտ PostgreSQL 19 և TiKV միջև երկու ուղղությունների տրամաբանական ռեպլիկացիա։
+446hljm2xzj8MrkVmllFbw Դուրսհոսքի ուղղությունը TiKV CDC-ն փոխակերպում է `pgoutput` v1–v4, և անփոփոխ PostgreSQL 19 սլեյվները կարող են անմիջապես `anydb`-ի նկատմամբ կատարել `CREATE SUBSCRIPTION`։
+bHegtl4p33AQvCikXlVkjg Մուտքհոսքի ուղղությունը սպառում է ստանդարտ գլխավոր բազան, պահպանում է անփոփոխ TOAST սյունակները և յուրաքանչյուր գրության վրա դրոշմ է դնում՝ խուսափելու, որ դուրսհոսքի CDC-ն գրումը հետ փսթ է անի գլխավոր բազա։
+szrxPYP1q4gFAjPXBq0lXw # Դուրսհոսք
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec`-ը TiKV-ի մեկ կատարման ատամնաբերնի արժեքը արտապատկերում է PostgreSQL-ի երեք դիրքի վրա․
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw Այս արտապատկերումը TSO-ի ցածր 59 բիթերի վրա կազմում է լրիվ կարգ։ Գործարկման ժամանակ `assert_commit_ts`-ը մերժում է պատուհանի սահմաններից դուրս ատամնաբերնի արժեքները։
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end`-ը չի գերազանցում `(min_unflushed_commit_ts - 1) << 1`-ը, և սրտխփոցները չեն հաստատում դեռևս սլեյվ չհասած գործարքները։
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi`-ն մշակում է `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` և `START_REPLICATION ... LOGICAL` հրամանները։ `systemid`-ը վերցվում է որպես `hash64(pd_cluster_id, keyspace_id)`՝ PD նույնականացուցիչը չբացահայտելով։
+UD0gU5g_YiCkTq8qN8YIPw `START_REPLICATION`-ի `streaming`, `two_phase` և `messages` տարբերակները անփոփոխ փոխանցվում են `StreamSetup` և հրապարակման հոսք։ `streaming`-ը պահանջում է `proto_version` առնվազն 2, իսկ `two_phase`-ը՝ առնվազն 3 և սլոտի ստեղծման ժամանակ `two_phase`-ի ակտիվացում, այլապես վերադարձվում է արձանագրության սխալ։
+hAq93NPPmijykkb1SsP9cw Սլոտի վիճակը գրվում է `SYS_REPL_SLOT`-ում, իսկ վարձակալության epoch-ը միապաղաղ աճում է։ Ստացումը, հաստատումը և ազատումը բոլորը կատարվում են որպես արդեն կարդացված տողերի նկատմամբ compare-and-put գրումներ․ երկու worker-ները չեն կարող միաժամանակ շահել նույն epoch-ը։ Հին worker-ը ստանում է `LeaseFenced` և չի գրանցում արդեն հաստատված դիրքերը։ Յուրաքանչյուր `StandbyStatusUpdate`-ի ժամանակ `confirmed_commit_ts - 1`-ով կանչվում է PD-ի `SetGCBarrier`-ը՝ GC Barrier տեղադրելու համար, նշված keyspace-ի նախածանցով՝ `anydb_ks{id}_slot_{id}`։
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT`-ը կլաստերի մակարդակով պահպանում է `SNAPSHOT 'export' | 'use' | 'nothing'` գրառումները, և ցանկացած միջուկի `tablesync` worker-ը կարող է կարդալ նույն `snapshot_ts`-ը։ Սնապատկերը արտածելիս նաև գրանցվում է PD ծառայության անվտանգության կետ՝ խուսափելու, որ սկզբնական `COPY`-ն ավարտվելուց առաջ այն հավաքվի GC-ի կողմից։
+RPEwrtspWp-VGVqzKrMISA # Ֆրեյմներ
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap`-ը տվյալների հոսքը և `SYS_META_OBJ` / `SYS_DDL_JOB` իրադարձությունները միավորում է մեկ հերթական հոսքի մեջ՝ ըստ `(commit_ts, start_ts)`-ի։
+pQ_ag--G2scb52zjzEn8-Q A ռեժիմի `TRUNCATE`-ն իր կատարման ատամնաբերնի արժեքում ուղարկում է `Truncate ('T')`՝ ներառելով հրահանգի `CASCADE` և `RESTART IDENTITY` տարբերակների բիթերը, գրանցում ծառայությունից դուրս գալիս հին տիրույթը և արգելափակում `old_scope_id`-ի ուշացված ջնջման բանալիները։
+C1w2GpQC3d_2g7hf1ukQKA Ընդլայնված տիպերը (`i8..u128`, `vector`) ուղարկվում են որպես `Type ('Y')`՝ դրանց հղում անող առաջին `Relation ('R')`-ից առաջ։
+C8GY57_FyeMUe3unmGAefg `Relation`-ը սահմանում է միայն `0x01` հիմնական բանալու նշանը․ `NOT NULL`-ը և լռելյայն արժեքը տրամադրվում են սլեյվի կատալոգով։
+OkJ-XOd8SYERcqgv-VtnrA `OldValue`-ի սառը բացակայության դեպքում այն վերադարձվում է `commit_ts - 1` դիրքից․ եթե դեռևս բացակայում է, առաջանում է սխալ, և թարմացումը երբեք չի համարվում որպես ներդրում։
+nd1nqatMsCDNN-spgazwvg v4-ի ընդհատման գրառումը պարունակում է 24 բայթանոց `abort_lsn` / `abort_time`։
+sueH6HDBM8qQm-jEmCFMKQ Գործարքները արտադրվում են տող առ տող, և յուրաքանչյուր տողի միջև ուղարկման հերթը մաքրվում է․ մեկ հոսքը բուֆերացնում է առավելագույնը 64 MiB (`ReplConfig::max_buffer_len`)։
+lwplfgPrz2trFT_hGF_s_A # Մուտքհոսք
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode`-ն ընդունում է `disable`, `allow`, `prefer`, `require`, `verify-ca` և `verify-full`։
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber`-ը հերթականությամբ կատարում է `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, սկզբնական `COPY` և `START_REPLICATION ... (origin 'none', proto_version '4')`։ `applied_lsn`-ը տալիս է վերջին սկավառակի վրա գրված կատարման դիրքը, և կանչող կողմը կարող է այն մշտապես պահել և վերամիացումից հետո փոխանցել `resume_from`։
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState`-ն ստացված հաղորդագրությունները կիրառում է `InboundSink`-ի նկատմամբ։ `Origin`-ը գրանցում է վերջին վերին հոսքի աղբյուրի դիրքը և սպառում այն, `Message`-ը սպառվում է, բայց վիճակը չի փոխվում, `BeginPrepare`-ը բացում է երկփուլ գործարքը, իսկ `Prepare`-ն փոխանցվում է `InboundSink::prepare`-ին։ `'u'` սյունակի հանդիպման դեպքում նախ կարդվում է TiKV-ի ներկայիս տողը, ապա գրվում է սկզբնական արժեքը․ `NULL` երբեք չի գրվում։
+XLEBkhPwCHaIthMDvIaL4A Սկավառակի վրա գրման կախիչը միաժամանակ ստանում է `session_replication_role = replica`․ շարժիչը յուրաքանչյուր գործարքին դնում է `REPL_INBOUND_SOURCE = 1` դրոշը, ինչը դուրսհոսքի `filter_loop`-ի հետ միասին ապահովում է երկու ուղղությունների զրոյական օղակ։
+5r8TCHg6uoDx-IRNCYy8Qg # Հետին սահման
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend`-ը պահպանման միակ պայմանագիրն է։ Գործարկման շերտը այն իրականացնում է keyspace-ի հաճախորդի, կատալոգի կաշեպահի և PD-ի հաճախորդի միջոցով․ `pg/repl`-ը գտնվում է `pg/server`-ի ներքո և կախված է միայն `pg/spi`-ից։
+eMiFZXztXTRgxD1vq1CcZw `PgReplService`-ն իրականացնում է `ReplHandlerSpi`-ն, իսկ կապը շարունակում է պահել սերվերի կողմը, որն էլ PostgreSQL 19-ի `tablesync`-ի պահանջներին համապատասխան խառնառոտում է SQL և ռեպլիկացիայի հրամանները։
+nmAtaccWUD6RQrG2CMvjXg # Սահմանափակումներ
+s75kS854d3nZIsBL-gHR5g Մերժել ֆիզիկական պատճենման հրահանգները (`BASE_BACKUP`, `UPLOAD_MANIFEST`)։
+9EA8xhzBIvVirYccPoahzw `REPLICA IDENTITY NOTHING` ունեցող աղյուսակների վրա `DELETE`-ը մերժվում է: `pgoutput`-ը չի կարող տրամադրել բանալու տուպլ։
+oVEDvKMGkPRhmdkJfUT0bA `prefer`-ը նախ օգտագործում է TLS, և միայն սերվերի կողմից TLS անցման մերժման դեպքում վերադառնում է բաց տեքստի: `allow`-ը նախ օգտագործում է բաց տեքստ, իսկ սերվերը բաց տեքստը մերժելիս TLS-ով վերափորձում է։ Հավաստագրման ձախողման դեպքում վերափորձ չի կատարվում։
+QDi5cArTaOavJGlh2r_Cqg Շարժիչը և հետնաբաժինը անկախ են միմյանցից: TiKV ադապտերի և PostgreSQL 19 կոնտեյների վերջի-վերջ թեստավորումը պատկանում է տեղակայման և ինտեգրման շերտին։
+@README.md/ja/Idw8Oxf4MctKnjLjhAKcZw
+ux1qduEp6fjljukajSHKSQ # anydb_pg_repl
+h3VR19ic0fNB2SNqjVKMzw 標準 PostgreSQL 19 と TiKV 間の双方向ロジカルレプリケーション。
+446hljm2xzj8MrkVmllFbw 送信側では TiKV CDC を `pgoutput` v1–v4 に変換し、変更されていない PostgreSQL 19 スレーブは `anydb` に対して直接 `CREATE SUBSCRIPTION` を実行できます。
+bHegtl4p33AQvCikXlVkjg 受信側では標準プライマリを消費し、変更されていない TOAST 列を保持します。また各書き込みにタグを付け、送信側 CDC が書き込みをプライマリにループバックするのを防ぎます。
+szrxPYP1q4gFAjPXBq0lXw # 送信側
+fcKgtFDfALvdHN_VAHegDA `LsnTsoCodec` は TiKV のコミットタイムスタンプを 3 つの PostgreSQL 位置にマッピングします。
+GnmLvQW5ugSKK6rcLVfdxw ```text
+xcDL3CGNTaHvTJC6uZ7J6Q Begin.final_lsn   = commit_ts << 1
+q1Ve8YX2X0y0Ty8FuD96KA Commit.commit_lsn = commit_ts << 1
+ygbV0oeso_rajBWsFZbjrQ Commit.end_lsn    = (commit_ts << 1) | 1
+j9puHgaNvpb1sY_XsgqlVw ```
+cCyZWpzRdI2TimpvPdVZcw このマッピングは TSO の下位 59 ビット上で全順序を構成します。起動時に `assert_commit_ts` でウィンドウ外のタイムスタンプを拒否します。
+gXpfGbGgRIK0Cgz0y-fY-A `PrimaryKeepalive.wal_end` は `(min_unflushed_commit_ts - 1) << 1` を超えず、ハートビートはスレーブにまだ配信されていないトランザクションをコミットしません。
+p9H62hoInTm_a0CO6gkwqQ `ReplHandlerSpi` は `IDENTIFY_SYSTEM`、`TIMELINE_HISTORY`、`CREATE_REPLICATION_SLOT`、`DROP_REPLICATION_SLOT`、`READ_REPLICATION_SLOT`、`START_REPLICATION ... LOGICAL` を処理します。`systemid` は `hash64(pd_cluster_id, keyspace_id)` を取得し、PD の識別子を公開しません。
+UD0gU5g_YiCkTq8qN8YIPw `START_REPLICATION` の `streaming`、`two_phase`、`messages` オプションはそのまま `StreamSetup` とパブリッシュストリームに引き継がれます。`streaming` は `proto_version` が 2 以上であることを要求し、`two_phase` は 3 以上でスロット作成時に `two_phase` が有効であることを要求します。満たされない場合はプロトコルエラーを返します。
+hAq93NPPmijykkb1SsP9cw スロット状態は `SYS_REPL_SLOT` に書き込まれ、リースのエポックは単調増加します。取得・確認・解放はいずれも既読行に対する compare-and-put であり、2 つのワーカーが同時に同一エポックを獲得することはありません。古いワーカーには `LeaseFenced` が返され、既確定位置を上書きしません。各 `StandbyStatusUpdate` で `confirmed_commit_ts - 1` を引数に PD の `SetGCBarrier` を呼び出して GC バリアを設置し、識別子は keyspace プレフィックス付きの `anydb_ks{id}_slot_{id}` です。
+e0heroYN0xAB-JSFh-eUWQ `SYS_REPL_SNAPSHOT` はクラスタレベルで `SNAPSHOT 'export' | 'use' | 'nothing'` のレコードを保存し、どのコアの `tablesync` ワーカーからも同一の `snapshot_ts` を読み取れます。スナップショットのエクスポート時には PD サービスセーフポイントを登録し、初期 `COPY` が完了する前に GC で回収されるのを防ぎます。
+RPEwrtspWp-VGVqzKrMISA # フレーム
+jrvCVN6cj8acuKu2oqRQyA `ResolvedHeap` はデータストリームと `SYS_META_OBJ` / `SYS_DDL_JOB` イベントを `(commit_ts, start_ts)` で 1 つのシーケンスに統合します。
+pQ_ag--G2scb52zjzEn8-Q モード A の `TRUNCATE` は自身のコミットタイムスタンプで `Truncate ('T')` を送信し、ステートメントの `CASCADE` と `RESTART IDENTITY` のオプションビットを付与します。さらに引退する旧スコープを登録し、`old_scope_id` の遅延削除キーをマスクします。
+C1w2GpQC3d_2g7hf1ukQKA 拡張型（`i8..u128`、`vector`）はそれを参照する最初の `Relation ('R')` より前に `Type ('Y')` を送信します。
+C8GY57_FyeMUe3unmGAefg `Relation` は `0x01` の主キーフラグのみを設定し、`NOT NULL` とデフォルト値はスレーブのカタログが提供します。
+OkJ-XOd8SYERcqgv-VtnrA コールドミスの `OldValue` は `commit_ts - 1` で再照会します。それでも欠如している場合はエラーとなり、更新を挿入として扱うことは決してありません。
+nd1nqatMsCDNN-spgazwvg v4 の中止レコードは 24 バイトの `abort_lsn` / `abort_time` を保持します。
+sueH6HDBM8qQm-jEmCFMKQ トランザクションは行単位で生成され、各行の間に送信キューをクリアします。1 ストリームあたりのバッファ上限は 64 MiB（`ReplConfig::max_buffer_len`）です。
+lwplfgPrz2trFT_hGF_s_A # 受信側
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+FYtrsQgTOqZWK0pccO1gKA use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
+Lf97OFiyN4HpPHCiSKLYNg async fn subscribe() -> anydb_pg_repl::Result<()> {
+VcIu3Ox32GAvKwyWKHaVwg let mut cfg = SubscriberCfg::new("publisher", 5432, "repl", "app", "secret", "slot_a");
+U8rsTlVEKso69Bc_Gh2zuA cfg.ssl_mode = SslMode::VerifyFull;
+uOAAyrplXB0Ca3h0ddIa0A cfg.publication_li = vec!["pub".into()];
+JwrUbiuObktZg7TfYPj1_Q let mut subscriber = PgReplSubscriber::connect(cfg).await?;
+v_9r2s8b45RsEFDBCxHUNQ let identity = subscriber.identify_system().await?;
+pfqfZsiTvhgC7D8oj6STTA assert_eq!(identity.timeline, 1);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+W1qt_e7vaot21Q3NqwK1Vg `SslMode` は `disable`、`allow`、`prefer`、`require`、`verify-ca`、`verify-full` を受け付けます。
+SwkE8uBFTEnWkF28fcPuvQ `PgReplSubscriber` は順に `IDENTIFY_SYSTEM`、`CREATE_REPLICATION_SLOT`、初期 `COPY`、`START_REPLICATION ... (origin 'none', proto_version '4')` を実行します。`applied_lsn` は最後にディスクに書き込まれたコミット位置を返し、呼び出し側はこれを永続化して再接続時に `resume_from` に渡せます。
+S9hZX6QdUqdFBXV8pRuVfQ `InboundState` は受信したメッセージを `InboundSink` に適用します。`Origin` は最新のアップストリームソース位置を記録して消費し、`Message` は消費されますが状態は変わりません。`BeginPrepare` は 2 段階トランザクションを開始し、`Prepare` は `InboundSink::prepare` に渡されます。`'u'` 列に遭遇した場合は TiKV の現在の行を読み取ってから元の値を書き戻し、`NULL` とすることは決してありません。
+XLEBkhPwCHaIthMDvIaL4A ディスク書き込みフックが `session_replication_role = replica` を同時に受信すると、エンジンは各トランザクションに `REPL_INBOUND_SOURCE = 1` をタグ付けします。これにより送信側の `filter_loop` と合わせて双方向ゼロループが実現されます。
+5r8TCHg6uoDx-IRNCYy8Qg # バックエンド境界
+xCIpxwfpGkhdHLpIzy3Y6w `ReplBackend` は唯一のストレージ契約です。デプロイ層は keyspace クライアント、カタログキャッシュ、PD クライアントで実装します。`pg/repl` は `pg/server` 配下にあり、`pg/spi` のみに依存します。
+eMiFZXztXTRgxD1vq1CcZw `PgReplService` は `ReplHandlerSpi` を実装し、接続は依然としてサーバー側が保持します。サーバーが PostgreSQL 19 の `tablesync` の要件に基づき SQL とレプリケーションコマンドを混合ルーティングします。
+nmAtaccWUD6RQrG2CMvjXg # 制限
+s75kS854d3nZIsBL-gHR5g 物理コピーコマンド（`BASE_BACKUP`、`UPLOAD_MANIFEST`）を拒否します。
+9EA8xhzBIvVirYccPoahzw `REPLICA IDENTITY NOTHING` が設定されているテーブルに対する `DELETE` は拒否されます：`pgoutput` はキーのタプルを出力できません。
+oVEDvKMGkPRhmdkJfUT0bA `prefer` はまず TLS を使用し、サーバー側がアップグレードを拒否した場合のみプレーンテキストにフォールバックします。`allow` はまずプレーンテキストを使用し、サーバー側がプレーンテキストを拒否した場合は TLS に切り替えて再試行します。認証失敗時には再試行されません。
+QDi5cArTaOavJGlh2r_Cqg エンジンとバックエンドは分離されています。TiKV アダプターと PostgreSQL 19 コンテナの E2E テストは、デプロイメントおよび統合レイヤーに属します。
