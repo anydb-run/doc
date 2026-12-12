@@ -3536,3 +3536,247 @@ p5on9B8IkNFjDjWWaHhikQ `PlSqlHost` je beznákladný trait `!Send`, ktorý volaj�
 uf3N1dhmLVM8E9cyxFc_Xg `LoweredRoutine` je zmrazený vstupný bod, ktorým sa výsledok kompilácie redukuje na `anydb_sql_vm`: uchováva názov rutiny a vstupný blok zdieľaného virtuálneho stroja, `run` vykonáva na volajúcom jadre podľa sémantiky výrazov PostgreSQL. Kompilačná reprezentácia môže ďalej napredovať a volajúci sa spolieha iba na tento jediný podpis.
 2fFRUGHu8Fz7GjjevWcTlA Hĺbka záložných bodov `EXCEPTION` sa odhaľuje prostredníctvom `PlSqlHost::savepoint_depth`; `TableStore` pri hĺbke väčšej než nula odkladá optimistické `kv_flush`, aby sa zabránilo tomu, že by sa už zapísané kľúče nedali lokálne odstrániť.
 SjLylFRVXxhncFIhR7upfQ Vyrovnávacia pamäť funkcií je indexovaná podľa OID alebo hashu zdrojového textu a pomocou intruzívneho zoznamu udržiava poradie LRU; vyhľadávanie, posúvanie na začiatok aj vyradzovanie prebiehajú v čase `O(1)`.
+@README.md/sw/U3AcNpdYG3IAzW3NaOLlcg
+418p8x5tRQfnYo9rnOIpYg # anydb_plpgsql
+TCIeLyEHS6F2BCr-PoViyA Mkadirishaji, mfafanuzi, na injini ya sub-transaksi za hitilafu ya PL/pgSQL katika PostgreSQL 19.
+8qSacoBb19DqfXCwbuE75g Hukadirisha `CREATE FUNCTION`, `CREATE PROCEDURE`, na sehemu zisizo na jina za `DO` kuwa IR yenye fahirisi, kisha kuitendesha kwenye reaktari ya `hio` inayohusika; nafasi za vigezo hupewa nambari wakati wa ukadirishaji, na wakati wa utekelezaji huzipata moja kwa moja kwa fahirisi ya `Vec<OwnedDatum>`, bila kutafuta majina.
+BToVobQvOJ2eIicmbQg8UA # Matumizi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+14mDHfd1Q0WO6vVhkCM5UA use std::rc::Rc;
+ex9YjjiZZufBai_0WX8FsQ use anydb_base::OwnedDatum;
+79YbEs4wdDa8zFcaiE5hjw use anydb_plpgsql::{
+E0bTPb6SgbmgcoN84xTAEg CallCfg, FnCache, PlSqlHost, Result, RetKind, SqlOutcome, compile_create, invoke, key_for_oid,
+id1Oj1WOuisui9rFDYoObA fn main() -> Result<()> {
+HxR6XcFrvN2W2OAGw-Dm1A let src = r#"
+d-bc8lWoQ8av6NJUZ6ysCw CREATE FUNCTION add(a int, b int) RETURNS int LANGUAGE plpgsql AS $$
+1MQ6WK4PXo1gKQEdaF2HgQ BEGIN
+nEaQME3FMLllFhBVXrIFEA RETURN a + b;
+-59qVDKSx2kxM3T-HtQulg END;
+7WRw3AAFKqVK5cObNNL0kg let func = compile_create(src)?;
+3OeHCbnIPR4n6oZxgiz7Uw assert_eq!(func.ret, RetKind::Scalar);
+DrcLjXs-2o-D62YW6XC2Lg // Kila kiini lina kachio chake; baada ya kukutwa, IR iliyokadirishwa tayari hutumiwa tena moja kwa moja.
+QrmaVDxroV5YPinwNOPf_Q let mut cache = FnCache::new(64);
+mDfG23t6VMtl6QgMaH7S4A cache.insert(key_for_oid(42), Rc::new(func));
+GkTN18tO982YuBfWK5a1vA let func = cache.get(key_for_oid(42)).expect("cached");
+pR0u98DNY2ij0ZQbhZac2g let mut host = MyHost;
+qrJEQBTtZJkUfIxG3YEX_Q let args = [OwnedDatum::Int4(1), OwnedDatum::Int4(2)];
+KdFR0CYa96-XgkmwD745Mg let result = invoke(&func, &mut host, &args, CallCfg::nested())?;
+w27QbiZTWShOcpe9lIYDXg assert_eq!(result.scalar, Some(OwnedDatum::Int4(3)));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+g3dYg6thk9Ge2_0BpOaD-Q // Kitekelezaji halisi hufunga prepare/execute kwenye transaksi na katalogi ya TiKV.
+HHL5DH8GyNes0VNJSOElOA struct MyHost;
+u3h9T5N6O8Lp5oQPtZ4Nkw impl PlSqlHost for MyHost {
+ewuZfo-Sb7go4pmNO8sBBA type Plan = u32;
+l8By4xpd4QtQNgX5RtR6gA fn prepare(&mut self, _sql: &str) -> Result<u32> { Ok(0) }
+tHpK0GPp3ecfTlH0v2H0SA fn execute(&mut self, _plan: u32, _param_li: &[OwnedDatum]) -> Result<SqlOutcome> {
+Plutmjy8gEzqgomPWI8QJQ Ok(SqlOutcome::tagged("OK"))
+2Z-d5_zJX26Nyn6LYRTVIg fn eval_expr(&mut self, _sql: &str, _param_li: &[OwnedDatum]) -> Result<OwnedDatum> {
+P0HO0eLkvzd4eFLC7_JgbQ Ok(OwnedDatum::Null)
+sJQhsYdgv32byppBsuDTAg fn push_savepoint(&mut self) -> Result<()> { Ok(()) }
+SyXp3T5cMPrvPFHoPfcsaw fn release_savepoint(&mut self) -> Result<()> { Ok(()) }
+CYnnj7smScnmZvovAbsy7A fn rollback_savepoint(&mut self) -> Result<()> { Ok(()) }
+oExsXalqFxU-UFJ-sTzYKA fn savepoint_depth(&self) -> u32 { 0 }
+qbtzddP3Ky4l-smgdcM99w fn commit(&mut self) -> Result<()> { Ok(()) }
+o7oIscBw9A1ojbx2eJY2Tg fn rollback_txn(&mut self) -> Result<()> { Ok(()) }
+j9puHgaNvpb1sY_XsgqlVw ```
+h3-FlukpqTQu1eVBnacZnQ # Uwezo
+-3fxq0jUEd3z823wKncxoA Vigezo na maudhui yaliyorudishwa: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, vigezo vya msingi, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+2Q5pXsU2Wz_bkUz2ep3xWQ Mtiririko wa udhibiti: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, na `EXECUTE ... USING` ya kidinamiki.
+CoZz_OtMuS1neH1rUkUQ1w Hitilafu: Sehemu yenye `EXCEPTION` inapovuliwa, pointi ya uhifadhi ya kimficho huingizwa; baada ya kuzuiwa, ni maandishi ya sehemu hiyo na mifungo mipya ya hofu tu ndiyo yaliyopinduliwa, huku vigezo vya ndani vikihifadhiwa na transaksi ikirudi kuwa inayotumika (bila kuingia katika `25P02`), na `GET STACKED DIAGNOSTICS` hujazwa.
+jUe6_s2EdFTI6tmSmgcW8A Udhibiti wa transaksi: Ni `CALL procedure()` ya kiwango cha juu isiyo ya atomiki pekee inayoruhusiwa kutekeleza `COMMIT`/`ROLLBACK`; ndani ya transaksi dhahiri, vitendaji vya kawaida, vitendaji vya kichochezi na sehemu za `EXCEPTION`, kurudishwa kunatoa `2D000`. Kwenye `FOR rec IN SELECT` inayovuka `COMMIT`, kura hujengwa kama data kabla ya kuingia katika mzunguko.
+UzwAUGeCuqT_9LQNVXbphQ Uchanganuzi wa ndani wa `LANGUAGE sql`: `InlineEligibility` huchunguza ubadilika, ukadiriaji tena, ulinganishaji wa `STRICT`, `SECURITY DEFINER`, `SET` ya kiwango cha kitendaji na mizunguko ya wito wa kujirudia.
+LCLFzT3pd31rRy2P40tFXg # Maana
+mkKdSEDgL3sCC_0lS2LgLA `DECLARE ... CONSTANT` lazima iwe na thamani ya awali; kutoa thamani kwa konstanti hukataliwa wakati wa ukadirishaji; kuandika `NULL` katika kigezo cha `NOT NULL` kunatoa `22004`.
+xXAxctA1lvPvrcDeHZ2uOg `GET CURRENT DIAGNOSTICS` hukubali `ROW_COUNT` pekee; `GET STACKED DIAGNOSTICS` hukubali viwanja vya hitilafu, na inapokuwa hak
+6me__EaH9fagwV2UkKiH1w `AND` / `OR` hufuata mantiki ya thamani tatu ya SQL kwa kukata tawi mapema; hivyo `false AND expr` haikadirii `expr`.
+EK2Sg3kqPanb-ZbgF14AqQ Unaposhirikiana ndani ya bloku, nafasi zilizotangazwa ndani ya bloku hiyo hurejeshwa; bloku ya `DECLARE` iliyo ndani ya mzunguko huanza na vigezo vilivyo tupu kila mzunguko.
+VBhG5dkT0iTUeJzRhe498A Lebo ya `END` lazima iwe sawa na lebo ya bloku au mzunguko; bloku zilizofungwa ndani lazima zimalizwe kwa semikolon.
+hnLsPHJ15b1hYflOPfSEmQ Funsheni ya `RETURNS SETOF record` yenye vigezo vya `OUT` hurejesha safu kwa kutumia `RETURN NEXT;`; funsheni ya skali yenye vigezo vya `OUT` hurejesha safu ya tokeo inapofika mwishoni mwa utekelezaji.
+R4p3V5-UleBIajsEpRnC7A # Ubunifu
+p5on9B8IkNFjDjWWaHhikQ `PlSqlHost` ni trait ya `!Send` iliyo bila gharama; upande unaoita huipitisha kwa usambazaji thabiti ndani ya kiini kimoja. Mchambizi huupa mwenyeji maandishi ya SQL na vigezo pekee; hata miito ya funsheni na mageuzi ya aina katika vielmo hupitia mwenyeji, hivyo hapa haitegemei katalogi wala I/O ya aina.
+uf3N1dhmLVM8E9cyxFc_Xg `LoweredRoutine` ni mlango uliosindikwa wa matokeo ya utengenezaji kupunguzwa hadi `anydb_sql_vm`: huhifadhi jina la rutini na bloku ya kuingilia ya mashine bandia inayoshirikiwa, na `run` huitekeleza kwenye kiini cha kuita kwa kutumia semantiki ya vielmo vya PostgreSQL. Muundo wa utengenezaji unaweza kuendelea kubadilika; upande unaoita unategemea saini hii pekee.
+2fFRUGHu8Fz7GjjevWcTlA Unda wa sehemu za uhifadhi za `EXCEPTION` hufichuliwa kupitia `PlSqlHost::savepoint_depth`; `TableStore` huaahiri `kv_flush` ya matumaini wakati unda ni zaidi ya sifuri, ili kuepuka fungu zilizotikwa kwenye diski kutoweza kufutwa ndani.
+SjLylFRVXxhncFIhR7upfQ Kikumbusho cha funsheni hupangiliwa kwa OID au chaguo-msingi cha maandishi ya chanzo; hutumia orodha yenye viungo vya kuingilia kudumisha LRU, na utafutaji, kuinua, na kuondoa vyote ni `O(1)`.
+@README.md/fi/U3AcNpdYG3IAzW3NaOLlcg
+418p8x5tRQfnYo9rnOIpYg # anydb_plpgsql
+TCIeLyEHS6F2BCr-PoViyA PostgreSQL 19:n PL/pgSQL-kääntäjä, -tulkki ja poikkeusten alitapahtumamoottori.
+8qSacoBb19DqfXCwbuE75g Se kääntää `CREATE FUNCTION`-, `CREATE PROCEDURE`-lauseet sekä nimettömät `DO`-lohkot indeksoiduksi IR:ksi, joka suoritetaan niihin kuuluvaan `hio`-reaktoriin; muuttujapaikat numeroidaan käännösaikana, ja ajoaikana niitä luetaan suoraan `Vec<OwnedDatum>`-indeksillä ilman nimihakua.
+BToVobQvOJ2eIicmbQg8UA # Käyttö
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+14mDHfd1Q0WO6vVhkCM5UA use std::rc::Rc;
+ex9YjjiZZufBai_0WX8FsQ use anydb_base::OwnedDatum;
+79YbEs4wdDa8zFcaiE5hjw use anydb_plpgsql::{
+E0bTPb6SgbmgcoN84xTAEg CallCfg, FnCache, PlSqlHost, Result, RetKind, SqlOutcome, compile_create, invoke, key_for_oid,
+id1Oj1WOuisui9rFDYoObA fn main() -> Result<()> {
+HxR6XcFrvN2W2OAGw-Dm1A let src = r#"
+d-bc8lWoQ8av6NJUZ6ysCw CREATE FUNCTION add(a int, b int) RETURNS int LANGUAGE plpgsql AS $$
+1MQ6WK4PXo1gKQEdaF2HgQ BEGIN
+nEaQME3FMLllFhBVXrIFEA RETURN a + b;
+-59qVDKSx2kxM3T-HtQulg END;
+7WRw3AAFKqVK5cObNNL0kg let func = compile_create(src)?;
+3OeHCbnIPR4n6oZxgiz7Uw assert_eq!(func.ret, RetKind::Scalar);
+DrcLjXs-2o-D62YW6XC2Lg // Yksi välimuisti ydintä kohti; osuman jälkeen jo käännettyä IR:ää käytetään suoraan uudelleen.
+QrmaVDxroV5YPinwNOPf_Q let mut cache = FnCache::new(64);
+mDfG23t6VMtl6QgMaH7S4A cache.insert(key_for_oid(42), Rc::new(func));
+GkTN18tO982YuBfWK5a1vA let func = cache.get(key_for_oid(42)).expect("cached");
+pR0u98DNY2ij0ZQbhZac2g let mut host = MyHost;
+qrJEQBTtZJkUfIxG3YEX_Q let args = [OwnedDatum::Int4(1), OwnedDatum::Int4(2)];
+KdFR0CYa96-XgkmwD745Mg let result = invoke(&func, &mut host, &args, CallCfg::nested())?;
+w27QbiZTWShOcpe9lIYDXg assert_eq!(result.scalar, Some(OwnedDatum::Int4(3)));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+g3dYg6thk9Ge2_0BpOaD-Q // Todellinen suoritin yhdistää prepare/execute-toiminnot TiKV:n transaktioihin ja hakemistoon.
+HHL5DH8GyNes0VNJSOElOA struct MyHost;
+u3h9T5N6O8Lp5oQPtZ4Nkw impl PlSqlHost for MyHost {
+ewuZfo-Sb7go4pmNO8sBBA type Plan = u32;
+l8By4xpd4QtQNgX5RtR6gA fn prepare(&mut self, _sql: &str) -> Result<u32> { Ok(0) }
+tHpK0GPp3ecfTlH0v2H0SA fn execute(&mut self, _plan: u32, _param_li: &[OwnedDatum]) -> Result<SqlOutcome> {
+Plutmjy8gEzqgomPWI8QJQ Ok(SqlOutcome::tagged("OK"))
+2Z-d5_zJX26Nyn6LYRTVIg fn eval_expr(&mut self, _sql: &str, _param_li: &[OwnedDatum]) -> Result<OwnedDatum> {
+P0HO0eLkvzd4eFLC7_JgbQ Ok(OwnedDatum::Null)
+sJQhsYdgv32byppBsuDTAg fn push_savepoint(&mut self) -> Result<()> { Ok(()) }
+SyXp3T5cMPrvPFHoPfcsaw fn release_savepoint(&mut self) -> Result<()> { Ok(()) }
+CYnnj7smScnmZvovAbsy7A fn rollback_savepoint(&mut self) -> Result<()> { Ok(()) }
+oExsXalqFxU-UFJ-sTzYKA fn savepoint_depth(&self) -> u32 { 0 }
+qbtzddP3Ky4l-smgdcM99w fn commit(&mut self) -> Result<()> { Ok(()) }
+o7oIscBw9A1ojbx2eJY2Tg fn rollback_txn(&mut self) -> Result<()> { Ok(()) }
+j9puHgaNvpb1sY_XsgqlVw ```
+h3-FlukpqTQu1eVBnacZnQ # Ominaisuudet
+-3fxq0jUEd3z823wKncxoA Parametrit ja palautusarvot: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skaalari, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+2Q5pXsU2Wz_bkUz2ep3xWQ Ohjausvirta: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE` sekä dynaaminen `EXECUTE ... USING`.
+CoZz_OtMuS1neH1rUkUQ1w Poikkeukset: `EXCEPTION`-lohkoon mentäessä pinnaan lisätään implisiittinen tallennuspiste; poikkeuksen käsittelyn jälkeen vain kyseisen lohkon kirjoitukset ja uudet pessimistiset lukot peruutetaan, paikalliset muuttujat säilyvät ja transaktio on jälleen käytettävissä (ei siirry `25P02`-tilaan), ja `GET STACKED DIAGNOSTICS` täytetään.
+jUe6_s2EdFTI6tmSmgcW8A Transaktiohallinta: vain ylimmän tason ei-atomisessa `CALL procedure()`-kutsussa sallitaan `COMMIT`/`ROLLBACK`; eksplisiittisissä transaktioissa, tavallisissa funktioissa, triggereissä ja `EXCEPTION`-lohkoissa palautetaan `2D000`. `COMMIT`-kutsun ylittävässä `FOR rec IN SELECT`-kursorissa rivityyppi materialisoidaan jo silmukkaan mentäessä.
+UzwAUGeCuqT_9LQNVXbphQ `LANGUAGE sql`-sisälinja-analyysi: `InlineEligibility` tarkistaa muuttuvuuden, toistuvan arvioinnin, `STRICT`-yhteensovituksen, `SECURITY DEFINER`-asetuksen, funktion tasoiset `SET`-määritykset sekä rekursiivisten kutsujen kierret.
+LCLFzT3pd31rRy2P40tFXg # Semantiikka
+mkKdSEDgL3sCC_0lS2LgLA `DECLARE ... CONSTANT`-määrittelyssä on oltava alkuarvo; arvon antaminen vakiolle kielletään käännösaikana; `NULL`-arvon kirjoittaminen `NOT NULL`-muuttujaan aiheuttaa virheen `22004`.
+xXAxctA1lvPvrcDeHZ2uOg `GET CURRENT DIAGNOSTICS` hyväksyy vain `ROW_COUNT`-arvon; `GET STACKED DIAGNOSTICS` hyväksyy poikkeustiedot, mutta palauttaa virheen `0Z002`, jos aktiivista käsittelijää ei ole.
+6me__EaH9fagwV2UkKiH1w `AND` / `OR` oikosulkevat SQL:n kolmen arvon logiikan mukaisesti, joten `false AND expr` ei arvioi `expr`-lauseketta.
+EK2Sg3kqPanb-ZbgF14AqQ Lohkoon mentäessä sen määrittelemät paikat nollataan; silmukan sisällä oleva `DECLARE`-lohko alkaa jokaisella iteraatiolla tyhjistä muuttujista.
+VBhG5dkT0iTUeJzRhe498A `END`-tunnoksen on vastattava lohkon tai silmukan tunnusta, ja sisäkkäiset lohkot on päätettävä puolipisteellä.
+hnLsPHJ15b1hYflOPfSEmQ `OUT`-parametreja sisältävä `RETURNS SETOF record`-funktio palauttaa rivin `RETURN NEXT;`-lauseella; `OUT`-parametreja sisältävä skaarifunktio palauttaa tulostusrivin, kun suoritus etenee loppuun.
+R4p3V5-UleBIajsEpRnC7A # Suunnittelu
+p5on9B8IkNFjDjWWaHhikQ `PlSqlHost` on nollakustannuksellinen `!Send`-trait, jonka kutsuja välittää yhden ytimen sisällä staattisella hajautuksella. Tulkki luovuttaa isännälle vain SQL-tekstin ja parametrit; myös ilmaisujen funktion kutsut ja tyyppimuunnokset ohjataan isännälle, joten tässä ei ole riippuvuutta hakemistoon tai tyyppien I/O:hon.
+uf3N1dhmLVM8E9cyxFc_Xg `LoweredRoutine` on käännöstuotteen `anydb_sql_vm`-tasolle alennettu jäätynyt sisäänkäyntipiste: se tallentaa routine-nimen ja jaetun virtuaalikoneen sisäänkäyntilohkon, ja `run` suorittaa sen kutsuytimellä PostgreSQL-ilmaisujen semantiikalla. Käännösesitys voi kehittyä jatkossakin, ja kutsuja luottaa ainoastaan tähän rajapintaan.
+2fFRUGHu8Fz7GjjevWcTlA `EXCEPTION`-tallennuspisteiden syvyys paljastetaan `PlSqlHost::savepoint_depth`-ominaisuudella; kun syvyys on suurempi kuin nolla, `TableStore` lykkää optimistista `kv_flush`-toimintaa, jotta jo levylle kirjoitettuja avaimia ei tarvitse poistaa paikallisesti.
+SjLylFRVXxhncFIhR7upfQ Funktioiden välimuisti on indeksoitu OID:n tai lähdekoodin hajautusarvon mukaan; LRU-hallinnassa käytetään invasiivista linkkilistaa, ja haku, nostaminen sekä poisto ovat kaikki `O(1)`-operaatioita.
+@README.md/mk/U3AcNpdYG3IAzW3NaOLlcg
+418p8x5tRQfnYo9rnOIpYg # anydb_plpgsql
+TCIeLyEHS6F2BCr-PoViyA PL/pgSQL компилаер, интерпретатор и под-транзакциски двигател за исклучоци во PostgreSQL 19.
+8qSacoBb19DqfXCwbuE75g Тој ги компајлира `CREATE FUNCTION`, `CREATE PROCEDURE` и анонимните блокови `DO` во индексирани IR и ги извршува на припадниот `hio` реактор; слотовите за променливи се нумерираат во фаза на компајлирање, а при извршување се читаат директно преку индексот на `Vec<OwnedDatum>`, без пребарување по име.
+BToVobQvOJ2eIicmbQg8UA # Употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+14mDHfd1Q0WO6vVhkCM5UA use std::rc::Rc;
+ex9YjjiZZufBai_0WX8FsQ use anydb_base::OwnedDatum;
+79YbEs4wdDa8zFcaiE5hjw use anydb_plpgsql::{
+E0bTPb6SgbmgcoN84xTAEg CallCfg, FnCache, PlSqlHost, Result, RetKind, SqlOutcome, compile_create, invoke, key_for_oid,
+id1Oj1WOuisui9rFDYoObA fn main() -> Result<()> {
+HxR6XcFrvN2W2OAGw-Dm1A let src = r#"
+d-bc8lWoQ8av6NJUZ6ysCw CREATE FUNCTION add(a int, b int) RETURNS int LANGUAGE plpgsql AS $$
+1MQ6WK4PXo1gKQEdaF2HgQ BEGIN
+nEaQME3FMLllFhBVXrIFEA RETURN a + b;
+-59qVDKSx2kxM3T-HtQulg END;
+7WRw3AAFKqVK5cObNNL0kg let func = compile_create(src)?;
+3OeHCbnIPR4n6oZxgiz7Uw assert_eq!(func.ret, RetKind::Scalar);
+DrcLjXs-2o-D62YW6XC2Lg // По еден кеш по јадро; по погодок, директно се реупотребува веќе компајлираниот IR.
+QrmaVDxroV5YPinwNOPf_Q let mut cache = FnCache::new(64);
+mDfG23t6VMtl6QgMaH7S4A cache.insert(key_for_oid(42), Rc::new(func));
+GkTN18tO982YuBfWK5a1vA let func = cache.get(key_for_oid(42)).expect("cached");
+pR0u98DNY2ij0ZQbhZac2g let mut host = MyHost;
+qrJEQBTtZJkUfIxG3YEX_Q let args = [OwnedDatum::Int4(1), OwnedDatum::Int4(2)];
+KdFR0CYa96-XgkmwD745Mg let result = invoke(&func, &mut host, &args, CallCfg::nested())?;
+w27QbiZTWShOcpe9lIYDXg assert_eq!(result.scalar, Some(OwnedDatum::Int4(3)));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+g3dYg6thk9Ge2_0BpOaD-Q // Вистинскиот извршувач ги поврзува prepare/execute со транзакцијата и директориумот на TiKV.
+HHL5DH8GyNes0VNJSOElOA struct MyHost;
+u3h9T5N6O8Lp5oQPtZ4Nkw impl PlSqlHost for MyHost {
+ewuZfo-Sb7go4pmNO8sBBA type Plan = u32;
+l8By4xpd4QtQNgX5RtR6gA fn prepare(&mut self, _sql: &str) -> Result<u32> { Ok(0) }
+tHpK0GPp3ecfTlH0v2H0SA fn execute(&mut self, _plan: u32, _param_li: &[OwnedDatum]) -> Result<SqlOutcome> {
+Plutmjy8gEzqgomPWI8QJQ Ok(SqlOutcome::tagged("OK"))
+2Z-d5_zJX26Nyn6LYRTVIg fn eval_expr(&mut self, _sql: &str, _param_li: &[OwnedDatum]) -> Result<OwnedDatum> {
+P0HO0eLkvzd4eFLC7_JgbQ Ok(OwnedDatum::Null)
+sJQhsYdgv32byppBsuDTAg fn push_savepoint(&mut self) -> Result<()> { Ok(()) }
+SyXp3T5cMPrvPFHoPfcsaw fn release_savepoint(&mut self) -> Result<()> { Ok(()) }
+CYnnj7smScnmZvovAbsy7A fn rollback_savepoint(&mut self) -> Result<()> { Ok(()) }
+oExsXalqFxU-UFJ-sTzYKA fn savepoint_depth(&self) -> u32 { 0 }
+qbtzddP3Ky4l-smgdcM99w fn commit(&mut self) -> Result<()> { Ok(()) }
+o7oIscBw9A1ojbx2eJY2Tg fn rollback_txn(&mut self) -> Result<()> { Ok(()) }
+j9puHgaNvpb1sY_XsgqlVw ```
+h3-FlukpqTQu1eVBnacZnQ # Можности
+-3fxq0jUEd3z823wKncxoA Параметри и враќање: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, скалари, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+2Q5pXsU2Wz_bkUz2ep3xWQ Контрола на текот: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, динамичен `EXECUTE ... USING`.
+CoZz_OtMuS1neH1rUkUQ1w Исклучоци: при влегување во блок со `EXCEPTION` се става имплицитна точка за зачувување; по фаќање се враќаат само записите и новите песимистички заклучоци на тој блок, локалните променливи се задржуваат, а транзакцијата останува употреблива (без да се влезе во `25P02`), и се пополнува `GET STACKED DIAGNOSTICS`.
+jUe6_s2EdFTI6tmSmgcW8A Контрола на транзакции: само неатомскиот `CALL procedure()` на највисоко ниво дозволува `COMMIT`/`ROLLBACK`; во експлицитна транзакција, обична функција, тригер или внатре во `EXCEPTION` блок се враќа `2D000`. Курсорот во `FOR rec IN SELECT` што го прекршува `COMMIT` е веќе материјализиран при влегување во циклусот.
+UzwAUGeCuqT_9LQNVXbphQ Инлајн-анализа на `LANGUAGE sql`: `InlineEligibility` проверува променливост, повторливо пресметување, усогласеност со `STRICT`, `SECURITY DEFINER`, поставувања на ниво на функција и циклуси на рекурзивни повици.
+LCLFzT3pd31rRy2P40tFXg # Семантика
+mkKdSEDgL3sCC_0lS2LgLA `DECLARE ... CONSTANT` мора да има почетна вредност; доделувањето кон константа се одбива во фаза на компајлирање; пишувањето `NULL` во променлива `NOT NULL` дава грешка `22004`.
+xXAxctA1lvPvrcDeHZ2uOg `GET CURRENT DIAGNOSTICS` прифаќа само `ROW_COUNT`; `GET STACKED DIAGNOSTICS` прифаќа полиња на исклучоци, а при отсуство на активен обработувач дава грешка `0Z002`.
+6me__EaH9fagwV2UkKiH1w `AND` / `OR` ги применуваат краткото исклучување според SQL логиката со три вредности, па затоа `false AND expr` не го пресметува `expr`.
+EK2Sg3kqPanb-ZbgF14AqQ При влегување во блок се ресетираат слотовите декларирани во тој блок; блокови со `DECLARE` во циклус секоја итерација започнуваат со празни променливи.
+VBhG5dkT0iTUeJzRhe498A Ознаката `END` мора да се совпаѓа со ознаката на блокот или циклусот, а вгнездените блокови мора да завршуваат со точка-запирка.
+hnLsPHJ15b1hYflOPfSEmQ Функција со `RETURNS SETOF record` и параметри `OUT` ги враќа редовите со `RETURN NEXT;`; скаларна функција со параметри `OUT` го враќа излезниот ред кога стигне до крајот на извршувањето.
+R4p3V5-UleBIajsEpRnC7A # Дизајн
+p5on9B8IkNFjDjWWaHhikQ `PlSqlHost` е бездотраен `!Send` тријт, а повикувачот го проследува преку статичка дистрибуција во рамките на едно јадро. Интерпретаторот му предава на домаќинот само SQL-текстот и параметрите; повиците на функции и претворањата на типови во изразите исто така минуваат преку домаќинот, па затоа овде не се потпира на директориумот ниту на I/O за типови.
+uf3N1dhmLVM8E9cyxFc_Xg `LoweredRoutine` е замрзната влезна точка со која резултатот од компајлирањето се сведува на `anydb_sql_vm`: ја зачувува името на рутината и влезниот блок на заедничкиот виртуелен машин, а `run` го извршува на повикувачкото јадро според семантиката на PostgreSQL изразите. Компајлираната репрезентација може дополнително да се развива, а повикувачот зависи само од оваа сигнатура.
+2fFRUGHu8Fz7GjjevWcTlA Длабочината на точките за зачувување на `EXCEPTION` се изложува преку `PlSqlHost::savepoint_depth`; кога длабочината е поголема од нула, `TableStore` ја одложува оптимистичката `kv_flush`, за да не се случи веќе записаните клучеви да не можат локално да се отстрани.
+SjLylFRVXxhncFIhR7upfQ Кешот на функции е индексиран по OID или по хешот на изворниот текст; LRU-редоследот се одржува со инвазивна врзана листа, а пребарувањето, подигнувањето и елиминирањето се изведуваат за `O(1)`.
+@README.md/el/U3AcNpdYG3IAzW3NaOLlcg
+418p8x5tRQfnYo9rnOIpYg # anydb_plpgsql
+TCIeLyEHS6F2BCr-PoViyA Μεταγλωττιστής, διερμηνέας και μηχανή υποσυναλλαγών εξαιρέσεων PL/pgSQL για PostgreSQL 19.
+8qSacoBb19DqfXCwbuE75g Μεταγλωττίζει τα `CREATE FUNCTION`, τα `CREATE PROCEDURE` και τα ανώνυμα μπλοκ `DO` σε IR με ευρετηρίαση, το οποίο εκτελείται στον αντίστοιχο σωρό `hio`· οι θέσεις μεταβλητών αριθμούνται κατά τη μεταγλώττιση και κατά την εκτέλεση ανακτώνται απευθείας με δείκτη από το `Vec<OwnedDatum>`, χωρίς αναζήτηση ονομάτων.
+BToVobQvOJ2eIicmbQg8UA # Χρήση
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+14mDHfd1Q0WO6vVhkCM5UA use std::rc::Rc;
+ex9YjjiZZufBai_0WX8FsQ use anydb_base::OwnedDatum;
+79YbEs4wdDa8zFcaiE5hjw use anydb_plpgsql::{
+E0bTPb6SgbmgcoN84xTAEg CallCfg, FnCache, PlSqlHost, Result, RetKind, SqlOutcome, compile_create, invoke, key_for_oid,
+id1Oj1WOuisui9rFDYoObA fn main() -> Result<()> {
+HxR6XcFrvN2W2OAGw-Dm1A let src = r#"
+d-bc8lWoQ8av6NJUZ6ysCw CREATE FUNCTION add(a int, b int) RETURNS int LANGUAGE plpgsql AS $$
+1MQ6WK4PXo1gKQEdaF2HgQ BEGIN
+nEaQME3FMLllFhBVXrIFEA RETURN a + b;
+-59qVDKSx2kxM3T-HtQulg END;
+7WRw3AAFKqVK5cObNNL0kg let func = compile_create(src)?;
+3OeHCbnIPR4n6oZxgiz7Uw assert_eq!(func.ret, RetKind::Scalar);
+DrcLjXs-2o-D62YW6XC2Lg // Μία προσωρινή μνήμη ανά πυρήνα· μετά από επιτυχημένη αναζήτηση, επαναχρησιμοποιείται απευθείας το ήδη μεταγλωττισμένο IR.
+QrmaVDxroV5YPinwNOPf_Q let mut cache = FnCache::new(64);
+mDfG23t6VMtl6QgMaH7S4A cache.insert(key_for_oid(42), Rc::new(func));
+GkTN18tO982YuBfWK5a1vA let func = cache.get(key_for_oid(42)).expect("cached");
+pR0u98DNY2ij0ZQbhZac2g let mut host = MyHost;
+qrJEQBTtZJkUfIxG3YEX_Q let args = [OwnedDatum::Int4(1), OwnedDatum::Int4(2)];
+KdFR0CYa96-XgkmwD745Mg let result = invoke(&func, &mut host, &args, CallCfg::nested())?;
+w27QbiZTWShOcpe9lIYDXg assert_eq!(result.scalar, Some(OwnedDatum::Int4(3)));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+g3dYg6thk9Ge2_0BpOaD-Q // Ο πραγματικός εκτελεστής συνδέει το prepare/execute με τις συναλλαγές και τον κατάλογο του TiKV.
+HHL5DH8GyNes0VNJSOElOA struct MyHost;
+u3h9T5N6O8Lp5oQPtZ4Nkw impl PlSqlHost for MyHost {
+ewuZfo-Sb7go4pmNO8sBBA type Plan = u32;
+l8By4xpd4QtQNgX5RtR6gA fn prepare(&mut self, _sql: &str) -> Result<u32> { Ok(0) }
+tHpK0GPp3ecfTlH0v2H0SA fn execute(&mut self, _plan: u32, _param_li: &[OwnedDatum]) -> Result<SqlOutcome> {
+Plutmjy8gEzqgomPWI8QJQ Ok(SqlOutcome::tagged("OK"))
+2Z-d5_zJX26Nyn6LYRTVIg fn eval_expr(&mut self, _sql: &str, _param_li: &[OwnedDatum]) -> Result<OwnedDatum> {
+P0HO0eLkvzd4eFLC7_JgbQ Ok(OwnedDatum::Null)
+sJQhsYdgv32byppBsuDTAg fn push_savepoint(&mut self) -> Result<()> { Ok(()) }
+SyXp3T5cMPrvPFHoPfcsaw fn release_savepoint(&mut self) -> Result<()> { Ok(()) }
+CYnnj7smScnmZvovAbsy7A fn rollback_savepoint(&mut self) -> Result<()> { Ok(()) }
+oExsXalqFxU-UFJ-sTzYKA fn savepoint_depth(&self) -> u32 { 0 }
+qbtzddP3Ky4l-smgdcM99w fn commit(&mut self) -> Result<()> { Ok(()) }
+o7oIscBw9A1ojbx2eJY2Tg fn rollback_txn(&mut self) -> Result<()> { Ok(()) }
+j9puHgaNvpb1sY_XsgqlVw ```
+h3-FlukpqTQu1eVBnacZnQ # Ικανότητες
+-3fxq0jUEd3z823wKncxoA Παράμετροι και επιστροφές: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, αριθμητικές τιμές, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+2Q5pXsU2Wz_bkUz2ep3xWQ Ροή ελέγχου: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, δυναμικό `EXECUTE ... USING`.
+CoZz_OtMuS1neH1rUkUQ1w Εξαιρέσεις: κατά την είσοδο σε μπλοκ με `EXCEPTION` καταχωρείται ένα μη ρητό σημείο αποθήκευσης· μετά την αντιμετώπιση, ανακαλούνται μόνο οι εγγραφές και τα νέα απαισιόδοξα κλειδώματα αυτού του μπλοκ, οι τοπικές μεταβλητές διατηρούνται και η συναλλαγή παραμένει διαθέσιμη (χωρίς είσοδο στην κατάσταση `25P02`), ενώ συμπληρώνεται το `GET STACKED DIAGNOSTICS`.
+jUe6_s2EdFTI6tmSmgcW8A Έλεγχος συναλλαγών: μόνο η μη ατομική `CALL procedure()` στο ανώτατο επίπεδο επιτρέπει `COMMIT`/`ROLLBACK`· σε εμφανείς συναλλαγές, συνηθισμένες συναρτήσεις, triggers και εντός μπλοκ `EXCEPTION` επιστρέφεται η κατάσταση `2D000`. Τα cursors `FOR rec IN SELECT` που εκτείνονται πέρα από ένα `COMMIT` έχουν ήδη υλοποιηθεί κατά την είσοδο στον βρόχο.
+UzwAUGeCuqT_9LQNVXbphQ Ανάλυση ενσωμάτωσης για `LANGUAGE sql`: το `InlineEligibility` ελέγχει τη μεταβλητότητα, την επαναλαμβανόμενη αξιολόγηση, τη συμβατότητα με `STRICT`, το `SECURITY DEFINER`, τις ρυθμίσεις σε επίπεδο συνάρτησης και τους κύκλους αναδρομικών κλήσεων.
+LCLFzT3pd31rRy2P40tFXg # Σημασιολογία
+mkKdSEDgL3sCC_0lS2LgLA Το `DECLARE ... CONSTANT` πρέπει να συνοδεύεται από αρχική τιμή· η ανάθεση τιμής σε σταθερά απορρίπτεται κατά τη μεταγλώττιση· η εγγραφή `NULL` σε μεταβλητή `NOT NULL` προκαλεί το σφάλμα `22004`.
+xXAxctA1lvPvrcDeHZ2uOg Το `GET CURRENT DIAGNOSTICS` δέχεται μόνο το `ROW_COUNT`· το `GET STACKED DIAGNOSTICS` δέχεται πεδία εξαιρέσεων και, όταν δεν υπάρχει ενεργός επεξεργαστής, προκαλεί το σφάλμα `0Z002`.
+6me__EaH9fagwV2UkKiH1w Τα `AND` / `OR` εφαρμόζουν βραχεία αξιολόγηση σύμφωνα με τη λογική τριών τιμών του SQL· επομένως, το `false AND expr` δεν αξιολογεί το `expr`.
+EK2Sg3kqPanb-ZbgF14AqQ Κατά την είσοδο σε ένα μπλοκ, οι θέσεις που δηλώθηκαν σε αυτό επαναρυθμίζονται· ένα μπλοκ `DECLARE` εντός βρόχου ξεκινά κάθε επανάληψη με κενές μεταβλητές.
+VBhG5dkT0iTUeJzRhe498A Η ετικέτα `END` πρέπει να συμφωνεί με την ετικέτα του μπλοκ ή του βρόχου, ενώ τα εσωτερικά μπλοκ πρέπει να καταλήγουν με επισήμωμα.
+hnLsPHJ15b1hYflOPfSEmQ Μια συνάρτηση `RETURNS SETOF record` με παραμέτρους `OUT` επιστρέφει γραμμές με `RETURN NEXT;`· μια αριθμητική συνάρτηση με παραμέτρους `OUT` επιστρέφει τις γραμμές εξόδου όταν φτάνει στο τέλος της εκτέλεσης.
+R4p3V5-UleBIajsEpRnC7A # Σχεδιασμός
+p5on9B8IkNFjDjWWaHhikQ Το `PlSqlHost` είναι ένα μηδενικού κόστους trait `!Send`, το οποίο ο καλών εισάγει μέσω στατικής διανομής εντός του ίδιου πυρήνα. Ο διερμηνέας παραδίδει στον οικοδεσπότη μόνο το κείμενο SQL και τις παραμέτρους· οι κλήσεις συναρτήσεων και οι μετατροπές τύπων στις εκφράσεις περνούν επίσης από τον οικοδεσπότη, επομένως εδώ δεν υπάρχει εξάρτηση από τον κατάλογο ή από την εισαγωγή/εξαγωγή τύπων.
+uf3N1dhmLVM8E9cyxFc_Xg Το `LoweredRoutine` είναι η παγωμένη είσοδος στην οποία αναγάγεται το αποτέλεσμα της μεταγλώττισης για το `anydb_sql_vm`: αποθηκεύει το όνομα της ρουτίνας και το μπλοκ εισόδου του κοινόχρηστου εικονικού μηχανήματος, ενώ το `run` εκτελείται στον καλούντα πυρήνα με τη σημασιολογία εκφράσεων της PostgreSQL. Η αναπαράσταση μεταγλώττισης μπορεί να εξελίσσεται περαιτέρω, ενώ ο καλών εξαρτάται μόνο από αυτή την υπογραφή.
+2fFRUGHu8Fz7GjjevWcTlA Το βάθος των σημείων αποθήκευσης του `EXCEPTION` εκτίθεται μέσω του `PlSqlHost::savepoint_depth`· όταν το βάθος είναι μεγαλύτερο από μηδέν, το `TableStore` αναβάλλει την αισιόδοξη `kv_flush`, ώστε να αποφεύγονται περιπτώσεις όπου ήδη αποθηκευμένα στο δίσκο κλειδιά δεν μπορούν να αφαιρεθούν τοπικά.
+SjLylFRVXxhncFIhR7upfQ Η προσωρινή μνήμη των συναρτήσεων ευρετηριάζεται με βάση το OID ή το hash του κώδικα πηγής και διατηρεί μια διεισδυτική συνδεδεμένη λίστα LRU· η αναζήτηση, η αναβάθμιση και η αποβολή πραγματοποιούνται όλες σε `O(1)`.
