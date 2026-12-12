@@ -32,3 +32,1380 @@ j9puHgaNvpb1sY_XsgqlVw ```
 H08mKqtrtD9pl-qNqha1sQ # Type metadata
 jxEleeJ6C2YI3sZsaf2i8g `OidMap` and `PgTypeMeta` are shared by `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql`, and `db/pg/sysview`. The `typlen` values in `pg_type` directory rows and row descriptions, as well as extension type announcements for logical replication, are all sourced from here to avoid each layer maintaining its own numeric table.
 jkNUMGkTNpnxuy6s-A2JmA Extension types cover `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, and `clob`. The OIDs for both scalars and one-dimensional arrays fall within the reserved range following `OidMap::EXT_BASE`.
+@README.md/bg/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Диагностика на PostgreSQL 19, каталог на SQLSTATE и споделяни метаданни за типове и вградени функции в `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Структура на модулите
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` е полезният товар на диагностиката по канала на PostgreSQL и е алиас към споделяния `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Генерирани константи на SQLSTATE, имена на условия и шаблони за съобщения; навън се излагат `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` и `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` поддържа OID-овете на `pg_type` и OID-овете на масивите и е единственият източник на номерата на типове PostgreSQL в цялата работна област.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` дава еднородно `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` и `typelem` за всеки тип, като същевременно осигурява съответствие на имената на разширени типове и разрешаване на имена на типове.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Пълен списък с имената на вградени функции, използван едновременно от свързвателя, депарсера и речника `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Характеристики
+fjgH07Li2c0U3PaRrQIMjg По подразбиране характеристиките са празни. `errmsg-lookup` се включва само когато инструмент или тест трябва да намери шаблон за съобщение на PostgreSQL по SQLSTATE; производствените образи по подразбиране не включват тази таблица:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Метаданни за типове
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` и `PgTypeMeta` се споделят от `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` и `db/pg/sysview`. Редовете в каталога `pg_type`, `typlen` в описанията на редовете и обявленията за разширени типове при логическа репликация вземат стойностите си от тук, за да се избегне поддържането на отделна числова таблица във всяко ниво.
+jkNUMGkTNpnxuy6s-A2JmA Разширените типове обхващат `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` и `clob`; OID-овете както на скаларите, така и на едномерните масиви попадат в запазения диапазон след `OidMap::EXT_BASE`.
+@README.md/da/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19-diagnostik, SQLSTATE-katalog samt delte metadata om typer og indbyggede funktioner i `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Modulstruktur
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` er en diagnostiklast for PostgreSQL-tilslutninger og er et alias for den delte `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Genererede SQLSTATE-konstanter, betingelsesnavne og meddelelsesskabeloner. Udvendigt eksponeres `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` og `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` opretholder OID'er og array-OID'er for `pg_type` og er den eneste kilde til PostgreSQL-typeidentifikatorer i hele arbejdsområdet.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` angiver ensartet `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` og `typelem` for hver type og tilbyder samtidig kortlægning af udvidede typenavne og navneopløsning for typer.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: En samlet liste over indbyggede funktionsnavne, som binderen, afparseren og `pg_proc`-ordbogen alle kan slå op i.
+_GojbSemJblchqyzfyB9cg # Funktioner
+fjgH07Li2c0U3PaRrQIMjg Standardfunktionerne er tomme. `errmsg-lookup` aktiveres kun, når et værktøj eller en test skal slå PostgreSQL-meddelelsesskabeloner op ud fra SQLSTATE. Produktionsimages indeholder som standard ikke denne tabel:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Type-metadata
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` og `PgTypeMeta` deles af `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` og `db/pg/sysview`. Rækker i `pg_type`-kataloget, `typlen` i rækkebeskrivelserne og meddelelser om udvidede typer til logisk replikering hentes alle herfra, så hvert lag ikke skal opretholde sin egen tabel med tal.
+jkNUMGkTNpnxuy6s-A2JmA Udvidede typer omfatter `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` og `clob`. OID'er for både skalarer og endimensionale array ligger i det reserverede interval efter `OidMap::EXT_BASE`.
+@README.md/no/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnostikk for PostgreSQL 19, SQLSTATE-katalogen samt felles type- og innebygd funksjonsmetadata i `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Modulstruktur
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` er en PostgreSQL-tilkoblingsdiagnostikkbody og er et alias for den delte `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Genererte SQLSTATE-konstanter, betingelsesnavn og meldingsskabeloner. Eksponerer `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` og `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` vedlikeholder OID-ene og array-OID-ene fra `pg_type` og er den eneste kilden til PostgreSQL-typenumre i hele arbeidsområdet.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` gir enhetlig tilgang til `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` og `typelem` for hver type, samt kartlegging av utvidede typenavn og oppløsning av typenavn.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: En fullstendig liste over innebygde funksjonsnavn, som binderen, avparseren og `pg_proc`-ordboken kan slå opp i sammen.
+_GojbSemJblchqyzfyB9cg # Funksjonalitet
+fjgH07Li2c0U3PaRrQIMjg Standardfunksjonaliteten er tom. `errmsg-lookup` aktiveres bare når et verktøy eller en test trenger å slå opp PostgreSQL-meldingsskabeloner ut fra SQLSTATE. Produksjonsbilder inkluderer ikke denne tabellen som standard:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Type-metadata
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` og `PgTypeMeta` deles av `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` og `db/pg/sysview`. Rekker i `pg_type`-katalogen, `typlen` i rekkebeskrivelsene og kunngjøringer av utvidede typer for logisk replikering hentes alle herfra, slik at hvert lag slipper å vedlikeholde sin egen numeriske tabell.
+jkNUMGkTNpnxuy6s-A2JmA Utvidede typer dekker `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` og `clob`. OID-ene for både skalartyper og endimensjonale array ligger i det reserverte området etter `OidMap::EXT_BASE`.
+@README.md/el/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Διαγνωστικά PostgreSQL 19, κατάλογος SQLSTATE, καθώς και κοινά μεταδεδομένα τύπων και ενσωματωμένων συναρτήσεων από το `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Δομή μονάδων
+tuf0lklxJtlWAaP2RRDahA `pg_err`: Το `PgDiag` αποτελεί φορτίο διαγνωστικών γραμμής του PostgreSQL και είναι συνώνυμο με το κοινόχρηστο `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Παράγει σταθερές SQLSTATE, ονόματα συνθηκών και πρότυπα μηνυμάτων, εκθέτοντας τα `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` και `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: Ο `OidMap` διατηρεί τα OID και τα OID στοιχείων πινάκων του `pg_type` και αποτελεί τη μοναδική πηγή αριθμήσεων τύπων PostgreSQL για ολόκληρο το περιβάλλον εργασίας.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: Το `PgTypeMeta` παρέχει ομογενοποιημένα για κάθε τύπο τα `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` και `typelem`, καθώς και αντιστοίχιση επεκταμένων ονομάτων τύπων και ανάλυση ονομάτων τύπων.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Πλήρης κατάλογος ονομάτων ενσωματωμένων συναρτήσεων, ο οποίος αναζητάται κοινά από τον δέσμη, τον αναλυτή αντιστροφής και το λεξικό `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Χαρακτηριστικά
+fjgH07Li2c0U3PaRrQIMjg Τα προεπιλεγμένα χαρακτηριστικά είναι κενά. Το `errmsg-lookup` ενεργοποιείται μόνο όταν ένα εργαλείο ή ένα τεστ χρειάζεται να αναζητά αντίστροφα τα πρότυπα μηνυμάτων του PostgreSQL βάσει SQLSTATE· οι παραγωγικές εικόνες δεν το περιλαμβάνουν εξ ορισμού:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Μεταδεδομένα τύπων
+jxEleeJ6C2YI3sZsaf2i8g Το `OidMap` και το `PgTypeMeta` χρησιμοποιούνται κοινά από τα `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` και `db/pg/sysview`. Οι γραμμές του καταλόγου `pg_type`, το `typlen` των περιγραφών γραμμών και οι ανακοινώσεις επεκταμένων τύπων για τη λογική αντιγραφή αντλούνται όλες από εδώ, ώστε κανένα επίπεδο να μην χρειάζεται να διατηρεί δικό του αριθμητικό πίνακα.
+jkNUMGkTNpnxuy6s-A2JmA Οι επεκταμένοι τύποι καλύπτουν τα `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` και `clob`. Τα OID τόσο των απλών τιμών όσο και των μονοδιάστατων πινάκων βρίσκονται στην κρατούμενη περιοχή μετά το `OidMap::EXT_BASE`.
+@README.md/mk/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Диагностика на PostgreSQL 19, каталог на SQLSTATE и заеднички метадата за типови и вградени функции во `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Структура на модулите
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` е товар за дијагностика на PostgreSQL преку мрежата, со алијас кон заедничкиот `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: генерирани константи на SQLSTATE, имиња на услови и шаблони за пораки; надвор ги изложува `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` и `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` ги чува OID-овите на `pg_type` и на нивните низи, и претставува единствен извор на PostgreSQL-ознаки за типови во целата работна средина.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` доследно ги дава `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` и `typelem` за секој тип, а обезбедува и мапирање на имиња на проширени типови и нивно разрешување.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: целосна табела со имиња на вградените функции, заеднички достапна за обврнувачот, деконструираниот парсер и речникот `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Карактеристики
+fjgH07Li2c0U3PaRrQIMjg Подразбилените карактеристики се празни. `errmsg-lookup` се активира само кога алатката или тестовите треба по SQLSTATE да го најдат шаблонот на PostgreSQL-порака; производните имиџи по правило не ја содржат оваа табела:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Метаподатоци за типови
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` и `PgTypeMeta` се заеднички користи од `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` и `db/pg/sysview`. Редовите од каталогот `pg_type`, `typlen` од описите на редовите и објавите на проширени типови за логичко реплицирање ги земаат вредностите одтука, со што се избегнува секој слој одржува сопствена табела со бројки.
+jkNUMGkTNpnxuy6s-A2JmA Проиширените типови ги опфаќаат `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` и `clob`; OID-овите и на скаларите и на еднодимензионалните низи се наоѓаат во резервираниот опсег по `OidMap::EXT_BASE`.
+@README.md/pa/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 ਦੇ ਡਾਇਗਨੋਸਟਿਕਸ, SQLSTATE ਡਾਇਰੈਕਟਰੀ, ਅਤੇ `db/pg/*` ਵਿੱਚ ਸਾਂਝੇ ਕੀਤੇ ਟਾਈਪਾਂ ਅਤੇ ਬਿਲਟ-ਇਨ ਫੰਕਸ਼ਨਾਂ ਦਾ ਮੈਟਾਡਾਟਾ।
+e5QSxt0CfYUJNO7txhyywQ # ਮੋਡੀਊਲ ਢਾਂਚਾ
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag` PostgreSQL ਲਾਈਨ-ਲੈਵਲ ਡਾਇਗਨੋਸਟਿਕ ਪੇਲੋਡ ਹੈ, ਜੋ ਸਾਂਝੇ `anydb_base::SqlDiag` ਦਾ ਐਲਿਆਸ ਹੈ।
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：ਤਿਆਰ ਕੀਤੇ SQLSTATE ਸਥਿਰਾਂਕ, ਕੰਡੀਸ਼ਨ ਨਾਂ ਅਤੇ ਸੁਨੇਹਾ ਟੈਂਪਲੇਟ, ਜੋ ਬਾਹਰ `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ਅਤੇ `lookup_errmsg_sqlstate` ਉਪਲਬਧ ਕਰਦਾ ਹੈ।
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap` `pg_type` ਦੇ OID ਅਤੇ ਐਰੇ OID ਨੂੰ ਸੰਭਾਲਦਾ ਹੈ, ਅਤੇ ਪੂਰੇ ਵਰਕਸਪੇਸ ਵਿੱਚ PostgreSQL ਟਾਈਪ ਨੰਬਰਾਂ ਦਾ ਇਕੋ ਸਰੋਤ ਹੈ।
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta` ਹਰ ਟਾਈਪ ਲਈ `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ਅਤੇ `typelem` ਨੂੰ ਇਕਸਾਰ ਢੰਗ ਨਾਲ ਉਪਲਬਧ ਕਰਾਉਂਦਾ ਹੈ, ਨਾਲ ਹੀ ਐਕਸਟੈਂਸ਼ਨ ਟਾਈਪ ਨਾਂ ਦਾ ਮੈਪਿੰਗ ਅਤੇ ਟਾਈਪ ਨਾਂ ਰੈਜ਼ੋਲਿਊਸ਼ਨ ਵੀ ਦਿੰਦਾ ਹੈ।
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：ਬਿਲਟ-ਇਨ ਫੰਕਸ਼ਨ ਨਾਂ ਦੀ ਪੂਰੀ ਸੂਚੀ, ਜੋ ਬਾਈਂਡਰ, ਡੀਪਾਰਸਰ ਅਤੇ `pg_proc` ਡਿਕਸ਼ਨਰੀ ਸਾਂਝੇ ਤੌਰ ’ਤੇ ਕਵੇਰੀ ਕਰਦੇ ਹਨ।
+_GojbSemJblchqyzfyB9cg # ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ
+fjgH07Li2c0U3PaRrQIMjg ਡਿਫਾਲਟ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਖਾਲੀ ਹਨ। `errmsg-lookup` ਕੇਵਲ ਉਦੋਂ ਚਾਲੂ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਕਿਸੇ ਟੂਲ ਜਾਂ ਟੈਸਟ ਨੂੰ SQLSTATE ਦੇ ਆਧਾਰ ’ਤੇ PostgreSQL ਸੁਨੇਹਾ ਟੈਂਪਲੇਟ ਦੀ ਉਲਟ-ਖੋਜ ਕਰਨ ਦੀ ਲੋੜ ਹੋਵੇ; ਪ੍ਰੋਡਕਸ਼ਨ ਇਮੇਜ ਵਿੱਚ ਡਿਫਾਲਟ ਤੌਰ ’ਤੇ ਇਹ ਟੇਬਲ ਸ਼ਾਮਲ ਨਹੀਂ ਹੁੰਦੀ:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # ਟਾਈਪ ਮੈਟਾਡਾਟਾ
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ਅਤੇ `PgTypeMeta` ਨੂੰ `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ਅਤੇ `db/pg/sysview` ਸਾਂਝੇ ਤੌਰ ’ਤੇ ਵਰਤਦੇ ਹਨ। `pg_type` ਡਾਇਰੈਕਟਰੀ ਦੀਆਂ ਲਾਈਨਾਂ, ਲਾਈਨ ਵੇਰਵਿਆਂ ਦਾ `typlen`, ਅਤੇ ਲੌਜਿਕਲ ਰਿਪਲੀਕੇਸ਼ਨ ਦਾ ਐਕਸਟੈਂਸ਼ਨ ਟਾਈਪ ਐਲਾਨ—ਸਭ ਕੁਝ ਇੱਥੋਂ ਹੀ ਮੁੱਲ ਲੈਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਹਰ ਪਰਤ ਆਪਣੀ ਵੱਖਰੀ ਨੰਬਰ-ਟੇਬਲ ਨਾ ਸੰਭਾਲੇ।
+jkNUMGkTNpnxuy6s-A2JmA ਐਕਸਟੈਂਸ਼ਨ ਟਾਈਪਾਂ ਵਿੱਚ `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ਅਤੇ `clob` ਸ਼ਾਮਲ ਹਨ; ਸਕੇਲਰ ਅਤੇ ਇਕ-ਅਯਾਮੀ ਐਰੇ ਦੇ OID ਸਾਰੇ `OidMap::EXT_BASE` ਤੋਂ ਬਾਅਦ ਦੇ ਰਿਜ਼ਰਵ ਕੀਤੇ ਖੇਤਰ ਵਿੱਚ ਆਉਂਦੇ ਹਨ।
+@README.md/tr/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 teşhisleri, SQLSTATE dizini ve `db/pg/*` tarafından paylaşılan tür ile yerleşik işlev meta verileri.
+e5QSxt0CfYUJNO7txhyywQ # Modül yapısı
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag`, PostgreSQL bağlantı teşhis yüküdür; paylaşılan `anydb_base::SqlDiag` yapısına takma ad olarak atanır.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Oluşturulan SQLSTATE sabitleri, koşul adları ve mesaj şablonları; dışarıya `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ve `lookup_errmsg_sqlstate` işlevlerini sunar.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap`, `pg_type` tablosundaki OID'leri ve dizi OID'lerini yönetir; tüm çalışma alanı için tek PostgreSQL tür numarası kaynağıdır.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta`, her tür için `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ve `typelem` alanlarını standart bir biçimde sunar; aynı zamanda genişletilmiş tür adları için eşleme ve tür adı çözümlemesi sağlar.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Bağlayıcı, ters ayrıştırıcı ve `pg_proc` sözlüğü tarafından ortaklaşa sorgulanan yerleşik işlev adlarının tam listesi.
+_GojbSemJblchqyzfyB9cg # Özellikler
+fjgH07Li2c0U3PaRrQIMjg Varsayılan özellikler boş bırakılmıştır. `errmsg-lookup` özelliği yalnızca bir araç veya testin SQLSTATE üzerinden PostgreSQL mesaj şablonlarını tersine araması gerektiğinde etkinleştirilir; üretim imajları bu tabloyu varsayılan olarak içermez:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Tür meta verileri
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ve `PgTypeMeta`, `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ve `db/pg/sysview` tarafından ortaklaşa kullanılır. `pg_type` dizini satırları, satır açıklamalarındaki `typlen` değeri ve mantıksal kopyalamanın genişletilmiş tür bildirimleri bu yapıdan alınır; böylece her katmanın ayrı bir sayısal tabloyu yönetmesi önlenir.
+jkNUMGkTNpnxuy6s-A2JmA Genişletilmiş türler `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ve `clob` türlerini kapsar; skaler ve tek boyutlu dizilerin OID'leri `OidMap::EXT_BASE` değerinden sonraki ayrılmış aralıkta yer alır.
+@README.md/pl/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnostyka PostgreSQL 19, katalog SQLSTATE oraz współdzielone metadane typów i funkcji wbudowanych w `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Struktura modułów
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` to ładunek diagnostyczny linii PostgreSQL, będący aliasem współdzielonego `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: generuje stałe SQLSTATE, nazwy warunków i szablony komunikatów, udostępniając na zewnątrz `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` oraz `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` zarządza identyfikatorami OID z `pg_type` oraz tablicami OID i stanowi jedyne źródło numeracji typów PostgreSQL w całym obszarze roboczym.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ujednolica informacje o każdym typie, podając jego `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` i `typelem`, a także zapewnia mapowanie nazw typów rozszerzeń oraz ich parsowanie.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: pełna lista nazw funkcji wbudowanych, udostępniana do wspólnego wyszukiwania wiążącemu, deparserowi oraz słownikowi `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Funkcjonalności
+fjgH07Li2c0U3PaRrQIMjg Domyślnie funkcjonalności są puste. `errmsg-lookup` jest włączane tylko wtedy, gdy narzędzie lub testy potrzebują odpytywania szablonów komunikatów PostgreSQL na podstawie SQLSTATE; domyślne obrazy produkcyjne nie zawierają tej tabeli:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadane typów
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` i `PgTypeMeta` są współdzielone przez `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` oraz `db/pg/sysview`. Wiersze katalogu `pg_type`, `typlen` w opisach wierszy oraz deklaracje typów rozszerzeń w replikacji logicznej pobierają stąd dane, co pozwala uniknąć utrzymywania przez poszczególne warstwy osobnych tabel numerów.
+jkNUMGkTNpnxuy6s-A2JmA Typy rozszerzeń obejmują `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` i `clob`; identyfikatory OID zarówno typów skalarnych, jak i jednowymiarowych tablic mieszczą się w zarezerwowanym zakresie po `OidMap::EXT_BASE`.
+@README.md/nn/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19-diagnostikk, SQLSTATE-katalogen og metadata om delte typar og innebygde funksjonar i `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Modulstruktur
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` er diagnostikklast for PostgreSQL-tilkoplingar og er eit alias for den delte `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Genererte SQLSTATE-konstantar, vilkårnamn og meldingsskjema; eksponerer `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` og `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` held oversikt over OID-ar og array-OID-ar frå `pg_type` og er den einaste kjelda til PostgreSQL-typenummer i heile arbeidsområdet.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` gir uniformt `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` og `typelem` for kvar type, og handterer òg kartlegging av utvidingstypenamn og oppklaring av typenamn.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Fullstendig liste over namn på innebygde funksjonar, til felles oppslag for bindaren, avparseren og `pg_proc`-ordboka.
+_GojbSemJblchqyzfyB9cg # Eigenskapar
+fjgH07Li2c0U3PaRrQIMjg Standard eigenskapar er tom. `errmsg-lookup` blir berre aktivert når eit verktøy eller ein test treng å slå opp PostgreSQL-meldingsskjema ut frå SQLSTATE. Produksjonsavbildingar inneheld ikkje denne tabellen som standard:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadata om typar
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` og `PgTypeMeta` blir delte mellom `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` og `db/pg/sysview`. Katalogrekkjer i `pg_type`, `typlen` i rekkjebeskrivingar og kunngjeringar om utvidingstypar for logisk replikering hentar alle verdiar herfrå, slik at ingen lag skal halde ved like ein eigen numerisk tabell.
+jkNUMGkTNpnxuy6s-A2JmA Utvidingstypar omfattar `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` og `clob`. OID-ar for både skalarar og eindimensjonale arrayar ligg i det reserverte området etter `OidMap::EXT_BASE`.
+@README.md/nl/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnose, de SQLSTATE-directory en de metadata van gedeelde typen en ingebouwde functies in `db/pg/*` voor PostgreSQL 19.
+e5QSxt0CfYUJNO7txhyywQ # Modulestructuur
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` is de diagnostische payload van de PostgreSQL-lijn, met een alias naar de gedeelde `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: gegenereerde SQLSTATE-constanten, conditienamen en berichtensjablonen; exposeert extern `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` en `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` beheert de OID's en array-OID's van `pg_type` en is de enige bron voor PostgreSQL-typenummers in de gehele werkruimte.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` geeft voor elk type uniform de `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` en `typelem` weer, en biedt tevens mappen voor uitgebreide typenamen en naamresolutie voor typen.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: een volledige naamlijst van ingebouwde functies, die gezamenlijk wordt geraadpleegd door de binder, de deserializer en de `pg_proc`-dictionary.
+_GojbSemJblchqyzfyB9cg # Kenmerken
+fjgH07Li2c0U3PaRrQIMjg Standaard zijn er geen kenmerken ingeschakeld. `errmsg-lookup` wordt alleen geactiveerd wanneer een tool of test PostgreSQL-berichtensjablonen moet opzoeken op basis van SQLSTATE; productie-images bevatten deze tabel standaard niet:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadata van typen
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` en `PgTypeMeta` worden gedeeld door `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` en `db/pg/sysview`. De `typlen` in de rijen van de `pg_type`-directory, de rijbeschrijvingen en de aankondigingen van uitgebreide typen voor logische replicatie worden hier allemaal vandaan gehaald, zodat elke laag niet zijn eigen numerieke tabel hoeft te onderhouden.
+jkNUMGkTNpnxuy6s-A2JmA Uitgebreide typen omvatten `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` en `clob`. De OID's van scalairen en eendimensionale arrays bevinden zich allemaal in het gereserveerde bereik na `OidMap::EXT_BASE`.
+@README.md/sk/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnostika PostgreSQL 19, adresár SQLSTATE a metadáta typov a zabudovaných funkcií zdieľaných v `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Štruktúra modulov
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` je diagnostická záťaž linky PostgreSQL; aliasom na zdieľaný `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: generované konštanty SQLSTATE, názvy podmienok a šablóny správ; sprístupňuje `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` a `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` udržiava OID typov a polí z `pg_type`; jediný zdroj číselných identifikátorov typov PostgreSQL pre celé pracovné prostredie.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` jednotne poskytuje pre každý typ hodnoty `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` a `typelem`, pričom zároveň zabezpečuje mapovanie rozšírených názvov typov a ich rezolúciu.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: úplný zoznam názvov zabudovaných funkcií, ktorý spoločne využívajú väzba, deparsovač a slovník `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Funkcionality
+fjgH07Li2c0U3PaRrQIMjg Predvolene nie je aktivovaná žiadna funkcionálnosť. `errmsg-lookup` sa zapne iba vtedy, keď nástroj alebo test potrebuje podľa SQLSTATE vyhľadať šablónu správy PostgreSQL; produkčné verzie ju predvolene neobsahujú:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadáta typov
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` a `PgTypeMeta` zdieľajú `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` a `db/pg/sysview`. Riadky adresára `pg_type`, hodnoty `typlen` v popisoch riadkov aj oznámenia rozšírených typov pri logickom kopírovaní čerpajú údaje odtiaľto, aby každá vrstva nemusela udržiavať vlastnú tabuľku číselných hodnôt.
+jkNUMGkTNpnxuy6s-A2JmA Rozšírené typy zahŕňajú `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` a `clob`; OID skalárov aj jednorozmerných polí patria do rezervovaného rozsahu za `OidMap::EXT_BASE`.
+@README.md/tl/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnosis ng PostgreSQL 19, direktoryo ng SQLSTATE, at metadata ng mga type at built-in function na pinagsasaluhan sa `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Istraktura ng module
+tuf0lklxJtlWAaP2RRDahA `pg_err`: Ang `PgDiag` ay payload para sa diagnosis ng linya ng PostgreSQL, na naka-alias sa shared na `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Nagbuong mga constant ng SQLSTATE, pangalan ng kondisyon, at template ng mensahe; inilalantad nito ang `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition`, at `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: Pinapanatili ng `OidMap` ang mga OID at array OID ng `pg_type`, at ito ang nag-iisang pinagmumulan ng mga numero ng type ng PostgreSQL sa buong workspace.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: Ang `PgTypeMeta` ay nagbibigay nang pormal na paraan ng `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray`, at `typelem` para sa bawat type; nagbibigay din ito ng mapping para sa mga pangalan ng extension type at pag-resolve ng pangalan ng type.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Kumpletong listahan ng mga pangalan ng built-in function, na maaaring hanapin nang sabay-sabay ng binder, deparser, at diksyunaryo ng `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Mga feature
+fjgH07Li2c0U3PaRrQIMjg Walang feature na naka-enable bilang default. Ang `errmsg-lookup` ay i-e-enable lamang kapag kailangan ng tool o test na hanapin ang template ng mensahe ng PostgreSQL batay sa SQLSTATE; hindi kasama ang talahanayang ito sa production image bilang default:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadata ng type
+jxEleeJ6C2YI3sZsaf2i8g Ang `OidMap` at `PgTypeMeta` ay pinagsasaluhan ng `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql`, at `db/pg/sysview`. Ang mga linya ng direktoryo ng `pg_type`, ang `typlen` sa deskripsyon ng bawat linya, at ang mga anunsyo ng extension type para sa logical replication ay kumukuha lahat ng data mula rito, upang maiwasan ang bawat layer na magpanatili ng sarili nitong talahanayan ng mga numero.
+jkNUMGkTNpnxuy6s-A2JmA Sinasaklaw ng mga extension type ang `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, at `clob`; ang mga OID para sa mga scalar at one-dimensional array ay nasa reserved range pagkatapos ng `OidMap::EXT_BASE`.
+@README.md/hr/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 dijagnostika, SQLSTATE katalog te zajednički metapodaci o tipovima i ugrađenim funkcijama iz `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Struktura modula
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` je dijagnostičko opterećenje PostgreSQL veze, simbolički naziv (alias) za zajednički `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: generirane SQLSTATE konstante, nazivi uvjeta i predloške poruka; javni API izlaže `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` i `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` održava OID-ove iz `pg_type` te OID-ove nizova i jedini je izvor PostgreSQL oznaka tipova za cijelo radno područje.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` objedinjeno navodi `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` i `typelem` za svaki tip, te pruža preslikavanje naziva proširenih tipova i rezoluciju naziva tipova.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: cjelovita tablica naziva ugrađenih funkcija, koju zajednički koriste veznik, deparser i rječnik `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Značajke
+fjgH07Li2c0U3PaRrQIMjg Zadani skup značajki prazan je. `errmsg-lookup` uključuje se tek kad alat ili test treba po SQLSTATE-u pretražiti unazad predložak PostgreSQL poruke; produkcijska slika tu tablicu zadanom ne sadrži:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metapodaci o tipovima
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` i `PgTypeMeta` dijele `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` i `db/pg/sysview`. Redci kataloga `pg_type`, `typlen` iz opisa redaka te obavijesti o proširenim tipovima za logičku replikaciju preuzimaju se odatle, kako svaki sloj ne bi zasebno održavao vlastitu tablicu brojeva.
+jkNUMGkTNpnxuy6s-A2JmA Prošireni tipovi obuhvaćaju `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` i `clob`; OID-ovi skalara i jednodimenzionalnih nizova nalaze se u rezerviranom rasponu iza `OidMap::EXT_BASE`.
+@README.md/af/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19-diagnostiek, die SQLSTATE-katalogus, asook die gedeelde tipe- en ingeboude-funksiemetadata onder `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Modulestruktuur
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` is die PostgreSQL-lyn-diagnose-uitsending en word na die gedeelde `anydb_base::SqlDiag` gealiasseer.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Genereerde SQLSTATE-konstantes, voorwaardename en boodskapsjablone; stel `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` en `lookup_errmsg_sqlstate` buite beskikbaar.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` handhaaf die OID's en array-OID's van `pg_type`, en is die enigste bron van PostgreSQL-tipekoderings vir die hele werkruimte.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` verskaf eenvormig elke tipe se `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` en `typelem`, en bied addisionele tipe-naammappery en tipe-naamontleding.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Die volledige lys van ingeboude funksienames, wat deur die binder, die ontparser en die `pg_proc`-woordeboek saam geraadpleeg word.
+_GojbSemJblchqyzfyB9cg # Kenmerke
+fjgH07Li2c0U3PaRrQIMjg Die verstekkenmerke is leeg. `errmsg-lookup` word slegs geaktiveer wanneer 'n hulpmiddel of toets PostgreSQL-boodskapsjablone volgens SQLSTATE moet opsoek; produksie-afbeeldings bevat hierdie tabel verstek nie:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Tipesmetadata
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` en `PgTypeMeta` word gedeel deur `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` en `db/pg/sysview`. Die `typlen`-waardes in `pg_type`-katalogusreëls, -beskrywings, asook die uitgebreide tipe-aankondigings vir logiese replikasie word almal hieruit verkry, sodat elke laag nie sy eie nommertabel hoef te handhaaf nie.
+jkNUMGkTNpnxuy6s-A2JmA Uitgebreide tipe dek `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` en `clob`. Die OID's van skalêre waardes en eendimensionele arrays val almal binne die voorafbeslote gebied ná `OidMap::EXT_BASE`.
+@README.md/cy/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnosis PostgreSQL 19, catalog SQLSTATE, a metaddata cyffredin ar gyfer teip a ffwythiadau mewn-gorffenedig o dan `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Strwythur y modiwlau
+tuf0lklxJtlWAaP2RRDahA `pg_err`: mae `PgDiag` yn llwyth diagnosis g-wydd PostgreSQL, wedi'i aliesio i `anydb_base::SqlDiag` cyffredin.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: cysonion SQLSTATE, enwau amod a phathelloedd neges wedi'u cynhyrchu; datganiad allanol o `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` a `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: mae `OidMap` yn cadw OIDs a OIDs arae `pg_type`, ac yn ffynhonnell unig ar gyfer rhifau teip PostgreSQL ar draws y gweithle gyfan.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: mae `PgTypeMeta` yn darparu'n unffurfol `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` a `typelem` ar gyfer pob teip, gan gynnwys fapio enwau teip ehangiad a dadansoddi enw teip.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: tabl cyflawn o enwau ffwythiadau mewn-gorffenedig, i'w ymchwilio gan y bender, y daddegydd a'r geiriadur `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Nodweddion
+fjgH07Li2c0U3PaRrQIMjg Mae nodweddion diofyn yn wag. Dim ond pan fo angen i offer neu brogion adolygu pathelloedd neges PostgreSQL yn ôl SQLSTATE y mae `errmsg-lookup` yn cael ei alluogoli; nid yw ddelweddau cynhyrchu'n cynnwys y tabl hwn yn natrys:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metaddata teip
+jxEleeJ6C2YI3sZsaf2i8g Caiff `OidMap` a `PgTypeMeta` eu rhannu gan `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` a `db/pg/sysview`. Mae rhesi catalog `pg_type`, `typlen` disgrifiadau rhes, a hysbysiadau teip ehangiad ar gyfer copiogi rhyngweithiol yn cael eu cymryd o'r fan hyn, gan atal pob haen gynnal ei tabl rhifau ei hun.
+jkNUMGkTNpnxuy6s-A2JmA Mae teipiau ehangiad yn amgylchynu `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` a `clob`; mae OIDs sglwr a araeau un-dimensiwn yn gorwedd yn y ystod gadwedig ar ôl `OidMap::EXT_BASE`.
+@README.md/ru/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Диагностика PostgreSQL 19, каталог SQLSTATE, а также общие метаданные типов и встроенных функций из `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Структура модулей
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` — полезная нагрузка диагностики по каналу PostgreSQL, псевдоним общего типа `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: генерируемые константы SQLSTATE, имена условий и шаблоны сообщений; наружу экспонируются `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` и `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` хранит OID и OID массивов из `pg_type` и является единственным источником номеров типов PostgreSQL для всего workspace.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` унифицированно предоставляет для каждого типа `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` и `typelem`, а также обеспечивает сопоставление имён расширенных типов и разрешение имён типов.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: полный список имён встроенных функций, используемый привязчиком, депарсером и словарём `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Возможности
+fjgH07Li2c0U3PaRrQIMjg По умолчанию список возможностей пуст. `errmsg-lookup` включается только тогда, когда инструменту или тесту нужно по SQLSTATE искать шаблон сообщения PostgreSQL; в производных образах эта таблица по умолчанию не включена:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Метаданные типов
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` и `PgTypeMeta` совместно используются модулями `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` и `db/pg/sysview`. Строки каталога `pg_type`, значение `typlen` в описании строк и объявления расширенных типов при логической репликации — всё это берётся оттуда, чтобы избежать дублирования таблиц числовых кодов на разных уровнях.
+jkNUMGkTNpnxuy6s-A2JmA Расширенные типы охватывают `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` и `clob`; OID скаляров и одномерных массивов находятся в зарезервированном диапазоне после `OidMap::EXT_BASE`.
+@README.md/hu/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg A PostgreSQL 19 diagnosztikája, az SQLSTATE-katalógus, valamint a `db/pg/*` által megosztott típusok és beépített függvények metaadatai.
+e5QSxt0CfYUJNO7txhyywQ # Modulstruktúra
+tuf0lklxJtlWAaP2RRDahA `pg_err`: A `PgDiag` a PostgreSQL hálózati diagnosztikai terhe, aliasként a megosztott `anydb_base::SqlDiag`-ra mutat.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Az előállított SQLSTATE-állandók, feltételnevek és üzenetsablonok; külsőleg az `SQLSTATE_*`, a `lookup_sqlstate`, a `lookup_condition` és a `lookup_errmsg_sqlstate` elemek érhetők el.
+5Hp6W77wTbDkISyOSss2Xw `oid`: Az `OidMap` karbantartja a `pg_type` OID-jeit és tömb-OID-jeit, és az egész munkaterület egyetlen, hiteles PostgreSQL-típusazonosító-forrása.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: A `PgTypeMeta` egységesen megadja minden típushoz az `oid`-t, a `typname`-t, a `typlen`-t, a `typalign`-t, a `typbyval`-t, a `typarray`-t és a `typelem`-t, emellett a bővítménytípusok névleképezését és a típusnevek felbontását is biztosítja.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: A beépített függvények teljes névlistája, amelyet a kötőprogram, a visszafejtő és a `pg_proc` szótár együttesen kérdez le.
+_GojbSemJblchqyzfyB9cg # Jellemzők
+fjgH07Li2c0U3PaRrQIMjg Az alapértelmezett jellemzők listája üres. Az `errmsg-lookup` csak akkor kerül engedélyezésre, ha az eszköz vagy a teszt SQLSTATE alapján vissza kell keresnie a PostgreSQL üzenetsablonjait; a termelési képek alapértelmezés szerint nem tartalmazzák ezt a táblázatot:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Típusmetaadatok
+jxEleeJ6C2YI3sZsaf2i8g Az `OidMap`-et és a `PgTypeMeta`-t a `db/pg/proto`, a `db/pg/repl`, a `db/pg/binder`, a `db/pg/deparse`, a `db/pg/plpgsql` és a `db/pg/sysview` együttesen használja. A `pg_type` katalógussorai, a sormegosztások `typlen` értékei és a logikai replikáció bővítménytípus-közleményei mind innen veszik az adatokat, így az egyes rétegeknek nem kell külön-külön karbantartaniuk egy-egy numerikus táblázatot.
+jkNUMGkTNpnxuy6s-A2JmA A bővítménytípusok lefedik az `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` és `clob` típusokat; a skaláris és egydimenziós tömbök OID-jei mind az `OidMap::EXT_BASE` utáni fenntartott tartományba kerülnek.
+@README.md/sr/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Дијагностика PostgreSQL-а 19, каталог SQLSTATE-а, као и заједничке метадате типова и уграђених функција из `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Структура модула
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` је дијагностички терет PostgreSQL везе, алијас до заједничког `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Генерисане константе SQLSTATE-а, називи услова и шаблони порука; споља излаже `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` и `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` чува OID-ове из `pg_type` и OID-ове низова, и представља једини извор PostgreSQL-ових бројева типова за цели радни простор.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` доследно обезбеђује `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` и `typelem` за сваки тип, уз мапирање назива проширених типова и разрешавање назива типова.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Комплетна табела назива уграђених функција, за заједничко упитивање биндеру, депарсеру и речнику `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Карактеристике
+fjgH07Li2c0U3PaRrQIMjg Подразумевана листа карактеристика је празна. `errmsg-lookup` укључује се само када алат или тест треба по SQLSTATE-у да пронађе шаблон PostgreSQL-ове поруке; производна слика је по правилу не садржи:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Метаподаци о типовима
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` и `PgTypeMeta` деље су међу `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` и `db/pg/sysview`. Редови каталога `pg_type`, `typlen` у описима редова и објаве проширених типова за логичку репликацију све се узимају одавде, како би се избегло да сваки слој одржава сопствену табелу бројева.
+jkNUMGkTNpnxuy6s-A2JmA Проширени типови обухватају `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` и `clob`; OID-ови скалара и једнодимензионалних низова налазе се у резервисаном опсегу после `OidMap::EXT_BASE`.
+@README.md/gd/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Sgrùdadh PostgreSQL 19, clàr SQLSTATE, agus meata-dàta nan seòrsaichean agus nan gnìomhan togte a tha air an roinn ann an `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Structar nam modalan
+tuf0lklxJtlWAaP2RRDahA `pg_err`: Is e `PgDiag` a' phàighead-dhàta sgrùdaidh loidhne PostgreSQL, ainm-eile do `anydb_base::SqlDiag` a tha air a roinn.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Na seasmhachan SQLSTATE, ainmean cumhaichean agus teamplaidean teachdaireachd a chaidh a ghineadh; a' nochdadh `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` agus `lookup_errmsg_sqlstate` don taobh a-muigh.
+5Hp6W77wTbDkISyOSss2Xw `oid`: Cumaidh `OidMap` suas OIDean `pg_type` agus OIDean nam buidhnean, agus 's e an t-aon thùs airson àireamhan seòrsa PostgreSQL anns an raon-obrach gu lèir a th' ann.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: Bheir `PgTypeMeta` seachad `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` agus `typelem` airson gach seòrsa ann an dòigh aonaichte, cuideachd le mapadh ainmean seòrsaichean leudachaidh agus mìneachadh ainmean seòrsa.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Liosta iomlan ainmean nan gnìomhan togte, airson co-chomhairle a dhèanamh le chèile leis a' bhuidhneadair, an dì-mhìneadair agus clàr `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Feartan
+fjgH07Li2c0U3PaRrQIMjg Chan eil feartan àbhaisteach ann an-dràsta. Chan eilear a' comasachadh `errmsg-lookup` ach nuair a bhios feum aig inneal no deuchainn air teamplaidean teachdaireachd PostgreSQL a lorg a rèir SQLSTATE; chan eil an clàr seo ann am mìrean cinneasachaidh gu àbhaisteach:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Meata-dàta seòrsa
+jxEleeJ6C2YI3sZsaf2i8g Tha `OidMap` agus `PgTypeMeta` air an roinn le `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` agus `db/pg/sysview`. Tha loidhnichean clàir `pg_type`, `typlen` ann am mìneachaidhean loidhne, agus foillseachaidhean seòrsaichean leudachaidh airson lethbhreacadh loidsigeach uile a' faighinn an dàta bho seo, gus nach cum gach leasachadh suas aon liosta àireamhan air leth.
+jkNUMGkTNpnxuy6s-A2JmA Còmhdaichidh seòrsaichean leudachaidh `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` agus `clob`; tha OIDean nan scalar agus nam buidhnean aon-mheudach uile taobh a-staigh na raoin glèidhte às dèidh `OidMap::EXT_BASE`.
+@README.md/uk/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Діагностика PostgreSQL 19, каталог SQLSTATE та спільні метадані про типи й вбудовані функції в `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Структура модулів
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` — це корисне навантаження діагностики лінії PostgreSQL, що є псевдонімом спільного `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: згенеровані константи SQLSTATE, імена умов і шаблони повідомлень; зовні відкриває `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` та `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` підтримує OID для `pg_type` та OID масивів і є єдиним джерелом номерів типів PostgreSQL для всього робочого простору.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` уніфіковано надає для кожного типу `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` і `typelem`, а також забезпечує відображення імен розширених типів і розв'язання імен типів.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: повна таблиця імен вбудованих функцій, що використовується спільно прив'язувачем, деконструктором та словником `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Особливості
+fjgH07Li2c0U3PaRrQIMjg За замовчуванням особливостей немає. `errmsg-lookup` вмикається лише тоді, коли інструменту або тесту потрібен зворотний пошук шаблонів повідомлень PostgreSQL за SQLSTATE; у виробничих образах ця таблиця за замовчуванням відсутня:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Метадані типів
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` і `PgTypeMeta` спільно використовуються `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` та `db/pg/sysview`. Рядки каталогу `pg_type`, значення `typlen` у описах рядків, а також оголошення розширених типів для логічного копіювання — усе це береться звідси, щоб кожен шар не мусив окремо підтримувати власну числову таблицю.
+jkNUMGkTNpnxuy6s-A2JmA Розширені типи охоплюють `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` і `clob`; OID скалярів і одновимірних масивів розташовані в зарезервованому діапазоні після `OidMap::EXT_BASE`.
+@README.md/ca/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Metadades de diagnòstic de PostgreSQL 19, catàleg SQLSTATE i tipus compartits i funcions integrades de `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Estructura dels mòduls
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` és la càrrega útil de diagnòstic de la línia de PostgreSQL, amb un alias cap al `anydb_base::SqlDiag` compartit.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: constants SQLSTATE generades, noms de condicions i plantilles de missatges; exposa externament `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` i `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` manté els OID de `pg_type` i els OID d'arrays, i és l'única font de numeració de tipus de PostgreSQL de tot l'entorn de treball.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` proporciona de manera unificada l'`oid`, el `typname`, el `typlen`, el `typalign`, el `typbyval`, el `typarray` i el `typelem` de cada tipus, i també ofereix el mapament de noms de tipus d'extensió i la resolució de noms de tipus.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: llista completa de noms de funcions integrades, accessible conjuntament pel vinculador, el desparsejador i el diccionari `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Característiques
+fjgH07Li2c0U3PaRrQIMjg Per defecte, no hi ha cap característica activada. `errmsg-lookup` només s'activa quan una eina o les proves necessiten cercar inversament les plantilles de missatges de PostgreSQL a partir de SQLSTATE; les imatges de producció no porten aquesta taula per defecte:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadades de tipus
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` i `PgTypeMeta` són compartits per `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` i `db/pg/sysview`. Les línies del catàleg `pg_type`, el `typlen` de la descripció de línia i les declaracions de tipus d'extensió de la replicació lògica prenen els valors d'aquí, per evitar que cada capa mantingui la seva pròpia taula numèrica.
+jkNUMGkTNpnxuy6s-A2JmA Les extensions de tipus cobreixen `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` i `clob`; els OID tant dels escalars com dels arrays unidimensionals es troben dins del rang reservat posterior a `OidMap::EXT_BASE`.
+@README.md/sw/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 utambuzi, orodha ya SQLSTATE, pamoja na metadeta ya aina na vitendaji vilivyoundwa tayari vinavyoshirikiwa katika `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Muundo wa moduli
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag` ni mzigo wa utambuzi wa mstari wa PostgreSQL, na ni jina jingine la `anydb_base::SqlDiag` inayoshirikiwa.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：Huzalisha vigezo vya SQLSTATE, majina ya hali na kiolezo cha ujumbe; hufichua `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` na `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap` hudumisha OID za `pg_type` na OID za mizunguko, na ndiyo chanzo pekee cha nambari za aina za PostgreSQL katika eneo lote la kazi.
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta` hutoa kwa kila aina `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` na `typelem` kwa namna ya muungano; pia hutoa uunganishaji wa majina ya aina za upanuzi na utatuzi wa majina ya aina.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：Orodha kamili ya majina ya vitendaji vilivyoundwa tayari, inayotumika na kiunganishi, kitendaji cha kutafsiri tena na kamusi ya `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Sifa
+fjgH07Li2c0U3PaRrQIMjg Chaguo-msingi ni tupu. `errmsg-lookup` huwekwa kweni tu zana au majaribio yanapohitaji kutafuta kiolezo cha ujumbe wa PostgreSQL kwa kutumia SQLSTATE; picha za uzalishaji kwa kawaida hazijazwa na orodha hii：
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadeta ya aina
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` na `PgTypeMeta` hutumiwa kwa pamoja na `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` na `db/pg/sysview`. Mistari ya orodha ya `pg_type`, `typlen` katika maelezo ya mistari, na matangazo ya aina za upanuzi ya uigaji wa kimantiki yote huchukuliwa kutoka hapa, ili kuepuka kila tabaka kudumisha orodha yake ya nambari.
+jkNUMGkTNpnxuy6s-A2JmA Aina za upanuzi hujumuisha `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` na `clob`; OID za vigezo na mizunguko ya pande moja zote ziko katika eneo lililotengwa baada ya `OidMap::EXT_BASE`.
+@README.md/kk/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 диагностикасы, SQLSTATE каталогы және `db/pg/*` ортақ типтер мен ішкі функциялардың метадеректері.
+e5QSxt0CfYUJNO7txhyywQ # Модуль құрылымы
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` — PostgreSQL желілік диагностикалық жүк, ол ортақ `anydb_base::SqlDiag` типіне балама ретінде анықталады.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: SQLSTATE тұрақтыларын, шарт атауларын және хабарлама үлгілерін жасайтын модуль; сыртқа `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` және `lookup_errmsg_sqlstate` функцияларын ұсынады.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` типтердің `pg_type` OID-тері мен массив OID-терін сақтайды және бүкіл жұмыс аймағындағы PostgreSQL тип нөмірлерінің жалғыз дереккөзі болып табылады.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` әр тип үшін `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` және `typelem` мәндерін бірыңғай түрде ұсынады, сондай-ақ кеңейтілген тип атауларының сәйкестендіруін және тип атауларын талдауды қамтамасыз етеді.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Ішкі функциялардың толық атаулар тізімі; оны байланыстырушы, кері талдаушы және `pg_proc` сөздігі бірлесіп іздейді.
+_GojbSemJblchqyzfyB9cg # Сипаттамалар
+fjgH07Li2c0U3PaRrQIMjg Әдепкі сипаттамалар бос. `errmsg-lookup` құралға немесе тестке SQLSTATE бойынша PostgreSQL хабарлама үлгілерін кері іздеу қажет болғанда ғана қосылады; өндірістік образдарда бұл кесте әдепкі бойынша қамтылмайды:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Тип метадеректері
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` пен `PgTypeMeta` деректерін `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` және `db/pg/sysview` модульдері ортақ пайдаланады. `pg_type` каталогының жолдары, жол сипаттамаларындағы `typlen` мәндері, логикалық репликациядағы кеңейтілген типтер туралы хабарламалар осы жерден алынады, бұл әр қабаттың сандық кестені өз бетінше сақтауын болдырмайды.
+jkNUMGkTNpnxuy6s-A2JmA Кеңейтілген типтер `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` және `clob` типтерін қамтиды; скалярлар мен бірөлшемді массивтердің OID-тері де `OidMap::EXT_BASE` мәнінен кейінгі резервтелген аралықта орналасады.
+@README.md/fi/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 -diagnostiikka, SQLSTATE-hakemisto sekä `db/pg/*` -kansion jaetut tyyppien ja sisäänrakennettujen funktioiden metatiedot.
+e5QSxt0CfYUJNO7txhyywQ # Moduulirakenne
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` on PostgreSQL-yhteyksen diagnostiikkakuorma, ja se on aliaksia jaetulle tyypille `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Generoidut SQLSTATE-vakiot, ehtojen nimet ja viestipohjat; moduuli altistaa julkisesti `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ja `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` ylläpitää `pg_type`:n OID-arvoja ja taulukoiden OID-arvoja, ja se on koko työtilan ainoa PostgreSQL-tyyppitunnisteiden lähde.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` tarjoaa yhtenäisesti kunkin tyypin `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ja `typelem` sekä laajennustyyppien nimitäytemerkinnät ja tyyppinimien tulostuksen.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Sisäänrakennettujen funktioiden kokonaisluettelo, jota bindausmoduuli, käänteistulkitsija ja `pg_proc`-sanakirja käyttävät yhdessä.
+_GojbSemJblchqyzfyB9cg # Ominaisuudet
+fjgH07Li2c0U3PaRrQIMjg Oletusominaisuudet ovat tyhjiä. `errmsg-lookup` otetaan käyttöön vain, jos työkalu tai testi tarvitsee PostgreSQL-viestipohjien hakemista SQLSTATE-koodin perusteella; tuotantokuvassa tätä taulukoa ei sisällytetä oletusarvolla:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Tyyppimetatiedot
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ja `PgTypeMeta` ovat jaettuja moduuleille `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ja `db/pg/sysview`. `pg_type`-hakemiston rivit, rivikuvauksen `typlen` sekä loogisen replikoinnin laajennustyyppien ilmoitukset noutavat arvonsa täältä, jotta eri kerrokset eivät ylläpitäisi omia numeroituksiaan.
+jkNUMGkTNpnxuy6s-A2JmA Laajennustyypit kattavat `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ja `clob`. Skalaarien ja yhdenulotteisten taulukoiden OID-arvot sijoittuvat kaikkia `OidMap::EXT_BASE`-arvon jälkeiselle varatuille väliin.
+@README.md/ro/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnostice PostgreSQL 19, directorul SQLSTATE, precum și metadatele tipurilor și funcțiilor încorporate partajate din `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Structura modulelor
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` este un pachet de diagnostice al conexiunii PostgreSQL, alias pentru `anydb_base::SqlDiag` partajat.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: generează constante SQLSTATE, nume de condiții și șabloane de mesaje, expunând `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` și `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` menține OID-urile din `pg_type` și OID-urile de tablou, fiind singura sursă a numerelor de tip PostgreSQL pentru întregul spațiu de lucru.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` oferă în mod unificat pentru fiecare tip `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` și `typelem`, precum și maparea numelor de tipuri extinse și rezolvarea numelor de tipuri.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: tabelul complet al numelor de funcții încorporate, interogat în comun de către legător, descompunător și dicționarul `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Caracteristici
+fjgH07Li2c0U3PaRrQIMjg Caracteristicile implicite sunt goale. `errmsg-lookup` este activat doar când un instrument sau un test trebuie să caute invers șabloanele de mesaje PostgreSQL pe baza SQLSTATE; imaginile de producție nu includ implicit acest tabel:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadate de tip
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` și `PgTypeMeta` sunt partajate de `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` și `db/pg/sysview`. Rândurile din directorul `pg_type`, `typlen` din descrierile de rând și anunțurile de tipuri extinse din replicarea logică preiau toate valorile de aici, pentru a evita ca fiecare strat să-și mențină propriul tabel numeric.
+jkNUMGkTNpnxuy6s-A2JmA Tipurile extinse acoperă `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` și `clob`; OID-urile pentru scalari și tablouri unidimensionale se află toate în intervalul rezervat de după `OidMap::EXT_BASE`.
+@README.md/lt/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 diagnostika, SQLSTATE katalogas ir bendrinami tipų bei įdiegtųjų funkcijų metaduomenys iš `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Modulių struktūra
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` yra PostgreSQL linijos diagnostikos naudingoji apkrova, aliasas į bendrinamą `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: generuojamos SQLSTATE konstantos, sąlygų pavadinimai ir pranešimų šablonai; viešai pateikiamos `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ir `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` prižiūri `pg_type` OID ir masyvų OID – visa darbo srityje vienintelis PostgreSQL tipų numeravimo šaltinis.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` vienodai pateikia kiekvieno tipo `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ir `typelem`, taip pat užtikrina papildomų tipų pavadinimų atitikmenis ir tipų pavadinimų analizę.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: išsamus įdiegtųjų funkcijų pavadinimų sąrašas, kurį bendrai naudoja surišėjas, atvirkštinis parseris ir `pg_proc` žodynas.
+_GojbSemJblchqyzfyB9cg # Savybės
+fjgH07Li2c0U3PaRrQIMjg Numatytosios savybės tuščios. `errmsg-lookup` įjungiamas tik tada, kai įrankiui arba testui reikia pagal SQLSTATE atvirkščiai ieškoti PostgreSQL pranešimo šablono; gamybos instancijoje šis žodynas pagal nutylėjimą neįtraukiamas:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Tipų metaduomenys
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ir `PgTypeMeta` bendrai naudojami moduliuose `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ir `db/pg/sysview`. `pg_type` katalogo eilutės, eilučių aprašų `typlen` ir logiškojo kopijavimo papildomų tipų deklaracijos – viskas semama iš čia, kad kiekvienas lygis neprivalėtų atskirai prižiūrėti savo skaičių lentelės.
+jkNUMGkTNpnxuy6s-A2JmA Papildomi tipai apima `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ir `clob`; skaliarinių tipų ir vienmačių masyvų OID patenka į rezervuotą intervalą po `OidMap::EXT_BASE`.
+@README.md/ms/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnostik PostgreSQL 19, direktori SQLSTATE, serta metadata jenis dan fungsi terbina dalam `db/pg/*` yang dikongsi.
+e5QSxt0CfYUJNO7txhyywQ # Struktur modul
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` ialah muatan diagnostik saluran PostgreSQL, dengan nama samaran kepada `anydb_base::SqlDiag` yang dikongsi.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Menjana pemalar SQLSTATE, nama keadaan, dan templat mesej, serta mendedahkan `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition`, dan `lookup_errmsg_sqlstate` kepada luaran.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` menyelenggara OID `pg_type` dan OID tatasusunan, dan merupakan sumber tunggal bagi nombor jenis PostgreSQL untuk seluruh ruang kerja.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` menyediakan secara seragam `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray`, dan `typelem` bagi setiap jenis, di samping menyediakan pemetaan nama jenis lanjutan dan penghuraian nama jenis.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Senarai lengkap nama fungsi terbina dalam, untuk pertanyaan bersama oleh pengikat, penghurai songsang, dan kamus `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Ciri
+fjgH07Li2c0U3PaRrQIMjg Ciri lalai adalah kosong. `errmsg-lookup` hanya diaktifkan apabila alat atau ujian perlu mencari templat mesej PostgreSQL secara songsang berdasarkan SQLSTATE; imej pengeluaran tidak menyertakan jadual ini secara lalai:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadata jenis
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` dan `PgTypeMeta` dikongsi oleh `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql`, dan `db/pg/sysview`. Baris direktori `pg_type`, `typlen` dalam perihalan baris, serta pengumuman jenis lanjutan bagi replikasi logik semuanya mengambil nilai dari sini, bagi mengelakkan setiap lapisan menyelenggara jadual nombornya sendiri.
+jkNUMGkTNpnxuy6s-A2JmA Jenis lanjutan meliputi `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, dan `clob`; OID bagi skalar dan tatasusunan satu dimensi semuanya terletak dalam julat terpelihara selepas `OidMap::EXT_BASE`.
+@README.md/si/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 විනිශ්චය, SQLSTATE විෂයතලය සහ `db/pg/*` හි බෙදාගත් වර්ග සහ අභ්‍යන්තර ශ්‍රිත මෙටාදතාව.
+e5QSxt0CfYUJNO7txhyywQ # මොඩියුල් ව්‍යුහය
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag` යනු PostgreSQL රෙව්ල විනිශ්චය පාර්ශ්ව දත්ත (payload) වන අතර, එය බෙදාගත් `anydb_base::SqlDiag` වෙත විකල්ව නම් කෙරේ.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：නිපදවන SQLSTATE නියත, කොන්දේසි නාම සහ පණිවිඩ ආකෘති; බාහිරට `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` සහ `lookup_errmsg_sqlstate` අනාවරණය කරයි.
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap` විසින් `pg_type` හි OID සහ ඇරේ OID පවත්වාගෙන යන අතර, මුළු කාර්ය ප්‍රදේශයටම අනන්‍ය PostgreSQL වර්ග අංක මූලාශ්‍රය වේ.
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta` විසින් සෑම වර්ගයකටම `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` සහ `typelem` එකම විදිහට සපයන අතර, විස්තාරණ වර්ග නාම සම්බන්ධතා සහ වර්ග නාම විශ්ලේෂණය ද සපයයි.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：අභ්‍යන්තර ශ්‍රිත නාමවල සම්පූර්ණ ලැයිස්තුවක් වන අතර, බයින්ඩර්, අන්‍ය-විශ්ලේෂක සහ `pg_proc` ශබ්දකෝෂය එක්ව සෙවීමට භාවිත වේ.
+_GojbSemJblchqyzfyB9cg # ලක්ෂණ
+fjgH07Li2c0U3PaRrQIMjg සාමාන්‍ය ලක්ෂණ හිස් වේ. `errmsg-lookup` සක්‍රිය වන්නේ මෙවලමකට හෝ පරීක්ෂණයකට SQLSTATE අනුව PostgreSQL පණිවිඩ ආකෘති ප්‍රති-සෙවීමට අවශ්‍ය වන විට පමණි; නිෂ්පාදන පින්තූර සාමාන්‍යයෙන් මෙම වගුව අඩංගු නොවේ:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # වර්ග මෙටාදතා
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` සහ `PgTypeMeta` යන දෙකම `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` සහ `db/pg/sysview` විසින් බෙදාගනු ලැබේ. `pg_type` විෂයතල පේළි, පේළි විස්තරවල `typlen` සහ තාර්කික පිටපත්කරණයේ විස්තාරණ වර්ග ප්‍රකාශන සියල්ල මෙයින් අගයන් ලබාගන්නා බැවින්, සෑම ස්තරයක්ම වෙන වෙනම සංඛ්‍යා වගුවක් පවත්වාගෙන යාම වැළක්වේ.
+jkNUMGkTNpnxuy6s-A2JmA විස්තාරණ වර්ග `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` සහ `clob` ආවරණය කරයි; ස්කේලර් සහ එක-මාන ඇරේවල OID සියල්ල `OidMap::EXT_BASE` පසු වන වෙන්කර ඇති පරාසය තුළ පිහිටයි.
+@README.md/az/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 diaqnostikası, SQLSTATE kataloqu, eləcə də `db/pg/*` tərəfindən paylaşılan tiplərin və daxili funksiyaların metaməlumatları.
+e5QSxt0CfYUJNO7txhyywQ # Modul strukturu
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` PostgreSQL xətti üzrə diaqnostik yüküdür və paylaşılabilən `anydb_base::SqlDiag` tipinə alternativ adlandırılmışdır.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: SQLSTATE sabitlərini, şərt adlarını və mesaj şablonlarını yaradır; kənar istifadə üçün `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` və `lookup_errmsg_sqlstate` funksiyalarını təqdim edir.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` `pg_type` tipinin OID-lərini və massiv OID-lərini saxlayır; bütün iş sahəsi üçün PostgreSQL tip nömrələrinin yeganə mənbəyidir.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` hər tip üçün `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` və `typelem` məlumatlarını vahid şəkildə təqdim edir; həmçinin genişləndirilmiş tip adlarının uyğunlaşdırılmasını və tip adlarının təhlilini həyata keçirir.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Daxili funksiyaların tam ad siyahısıdır; bağlayıcı, tərs təhlilçi və `pg_proc` lüğəti tərəfindən birgə sorğu üçün istifadə olunur.
+_GojbSemJblchqyzfyB9cg # Xüsusiyyətlər
+fjgH07Li2c0U3PaRrQIMjg Varsayılan xüsusiyyətlər boşdur. `errmsg-lookup` yalnız alət və ya test SQLSTATE əsasında PostgreSQL mesaj şablonunu geri axtarmalı olduqda aktivləşdirilir; istehsal mühiti imicləri bu cədvəli varsayılan olaraq ehtiva etmir:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Tip metaməlumatları
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` və `PgTypeMeta` `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` və `db/pg/sysview` tərəfindən birgə istifadə olunur. `pg_type` kataloqundakı sətirlər, sətr təsvirlərindəki `typlen` dəyərləri və məntiqi kopyalanan genişləndirilmiş tiplərin elanları məhz buradan götürülür; beləliklə, hər bir səviyyənin ayrıca ədədlər cədvəli saxlamasına ehtiyac qalmır.
+jkNUMGkTNpnxuy6s-A2JmA Genişləndirilmiş tiplər `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` və `clob` tiplərini əhatə edir; skalyar və birölçülü massiv OID-lərinin hamısı `OidMap::EXT_BASE`-dən sonrakı ehtiyat intervalına düşür.
+@README.md/cs/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnostika PostgreSQL 19, katalog SQLSTATE a sdílená metadata typů a vestavěných funkcí v `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Struktura modulů
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` je diagnostická zátěž trasy PostgreSQL a alias sdíleného `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: generované konstanty SQLSTATE, názvy podmínek a šablony zpráv; navenek zpřístupňuje `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` a `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` spravuje OID z `pg_type` a pole OID a je jediným zdrojem čísel typů PostgreSQL v celém pracovním prostředí.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` jednotně poskytuje pro každý typ `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` a `typelem`, zároveň nabízí mapování názvů rozšířených typů a rozlišování názvů typů.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: úplný seznam názvů vestavěných funkcí, který společně dotazují vazba, deparsovač a slovník `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Funkcionality
+fjgH07Li2c0U3PaRrQIMjg Výchozí funkcionality jsou prázdné. `errmsg-lookup` se aktivuje pouze tehdy, když nástroj nebo test potřebuje podle SQLSTATE vyhledat šablonu zprávy PostgreSQL; produkční obrazy ji výchoze neobsahují:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadata typů
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` a `PgTypeMeta` sdílejí moduly `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` a `db/pg/sysview`. Řádky katalogu `pg_type`, `typlen` v popisech řádků i oznámení rozšířených typů pro logickou replikaci odebírají data odsud, aby každá vrstva nemusela udržovat vlastní číselnou tabulku.
+jkNUMGkTNpnxuy6s-A2JmA Rozšířené typy zahrnují `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` a `clob`; OID skalárních hodnot i jednorozměrných polí spadají do rezervované oblasti za `OidMap::EXT_BASE`.
+@README.md/or/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 ର ଡାୟାଗ୍ନୋସ୍ଟିକ୍ସ, SQLSTATE ଡିରେକ୍ଟୋରି, ଏବଂ `db/pg/*` ର ସେୟାର୍ ଟାଇପ୍ ଓ ଅନ୍ତର୍ନିହିତ ଫଙ୍କସନ୍ ମେଟାଡାଟା।
+e5QSxt0CfYUJNO7txhyywQ # ମଡ୍ୟୁଲ୍ ଗଠନ
+tuf0lklxJtlWAaP2RRDahA `pg_err`:`PgDiag` ହେଉଛି PostgreSQL ରୈଖିକ ଡାୟାଗ୍ନୋସ୍ଟିକ୍ସ ପେଲୋଡ୍, ଯାହା ସେୟାର୍ଡ `anydb_base::SqlDiag` ର ଏକ ଆଲିଆସ୍।
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: ଉତ୍ପନ୍ନ SQLSTATE କନ୍‌ଷ୍ଟାଣ୍ଟ୍, କଣ୍ଡିସନ୍ ନାମ ଓ ସନ୍ଦେଶ ଟେମ୍ପ୍ଲେଟ୍; ବାହ୍ୟ ଦିଗରେ `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ଓ `lookup_errmsg_sqlstate` ପ୍ରକାଶ କରେ।
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` `pg_type` ର OID ଓ ଆରେ OID ରକ୍ଷଣାବେକ୍ଷଣ କରେ, ଏହା ସମଗ୍ର ୱାର୍କସ୍ପେସ୍‌ରେ PostgreSQL ଟାଇପ୍ ନମ୍ବରର ଏକମାତ୍ର ଉତ୍ସ।
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ପ୍ରତ୍ୟେକ ଟାଇପ୍ ପାଇଁ `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ଓ `typelem` ଏକସ୍ଥଳରେ ଦେଏ, ସହିତ ଏକ୍ସଟେନ୍ସନ୍ ଟାଇପ୍ ନାମ ମ୍ୟାପିଂ ଓ ଟାଇପ୍ ନାମ ରିଜଲଭିଂ ପ୍ରଦାନ କରେ।
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: ଅନ୍ତର୍ନିହିତ ଫଙ୍କସନ୍ ନାମର ସମ୍ପୂର୍ଣ୍ଣ ତାଲିକା, ଯାହାକୁ ବାଇଣ୍ଡର୍, ଡିପାର୍ସର୍ ଓ `pg_proc` ଡିକ୍ସନାରୀ ମିଳିତ ଭାବେ ଖୋଜନ୍ତି।
+_GojbSemJblchqyzfyB9cg # ବୈଶିଷ୍ଟ୍ୟ
+fjgH07Li2c0U3PaRrQIMjg ଡିଫଲ୍ଟ ବୈଶିଷ୍ଟ୍ୟ ଖାଲି। `errmsg-lookup` କେବଳ ଟୁଲ୍ କିମ୍ବା ଟେଷ୍ଟ୍‌କୁ SQLSTATE ଆଧାରରେ PostgreSQL ସନ୍ଦେଶ ଟେମ୍ପ୍ଲେଟ୍ ଉତ୍ତରଦିଗରେ ଖୋଜିବାକୁ ଆବଶ୍ୟକ ହେଲେ ସକ୍ରିୟ ହୁଏ; ପ୍ରଡକ୍ସନ୍ ଇମେଜ୍‌ରେ ଡିଫଲ୍ଟ ଭାବେ ଏହି ଟେବୁଲ୍ ରହେ ନାହିଁ:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # ଟାଇପ୍ ମେଟାଡାଟା
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ଓ `PgTypeMeta`କୁ `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ଓ `db/pg/sysview` ସେୟାର୍ କରନ୍ତି। `pg_type` ଡିରେକ୍ଟୋରି ଲାଇନ୍, ଲାଇନ୍ ବର୍ଣ୍ଣନାର `typlen`, ଲଜିକାଲ୍ ରେପ୍ଲିକେସନ୍‌ର ଏକ୍ସଟେନ୍ସନ୍ ଟାଇପ୍ ଘୋଷଣା—ସବୁ ଏଠାରୁ ମୂଲ୍ୟ ନିଏ, ଯାହାଦ୍ୱାରା ପ୍ରତ୍ୟେକ ସ୍ତର ନିଜ ନିଜ ସଂଖ୍ୟା ଟେବୁଲ୍ ରକ୍ଷଣାବେକ୍ଷଣ କରିବାର ଆବଶ୍ୟକତା ଦୂର ହୁଏ।
+jkNUMGkTNpnxuy6s-A2JmA ଏକ୍ସଟେନ୍ସନ୍ ଟାଇପ୍ `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ଓ `clob`କୁ ଅନ୍ତର୍ଭୁକ୍ତ କରେ; ସ୍କାଲାର୍ ଓ ଏକମାତ୍ରିକ ଆରେର OID `OidMap::EXT_BASE` ପରେ ଥିବା ସଂରକ୍ଷିତ ପରିସରରେ ରହେ।
+@README.md/vi/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Chẩn đoán PostgreSQL 19, danh mục SQLSTATE, cùng siêu dữ liệu về kiểu và hàm tích hợp sẵn dùng chung trong `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Cấu trúc mô-đun
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` là tải trọng chẩn đoán trên đường truyền PostgreSQL, được đặt biệt danh thành `anydb_base::SqlDiag` dùng chung.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Các hằng số SQLSTATE, tên điều kiện và mẫu thông báo được sinh ra, đồng thời cung cấp ra bên ngoài `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` và `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` duy trì OID và OID mảng của `pg_type`, là nguồn duy nhất về số hiệu kiểu PostgreSQL trong toàn bộ không gian làm việc.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` cung cấp thống nhất `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` và `typelem` cho mỗi kiểu, đồng thời hỗ trợ ánh xạ tên kiểu mở rộng và phân giải tên kiểu.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Bảng tổng hợp tên hàm tích hợp sẵn, để trình liên kết, trình phân tích ngược và từ điển `pg_proc` cùng truy vấn.
+_GojbSemJblchqyzfyB9cg # Tính năng
+fjgH07Li2c0U3PaRrQIMjg Tính năng mặc định là rỗng. `errmsg-lookup` chỉ được kích hoạt khi công cụ hoặc bài kiểm tra cần tra ngược mẫu thông báo PostgreSQL theo SQLSTATE; bản dựng sản xuất mặc định không bao gồm bảng này:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Siêu dữ liệu kiểu
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` và `PgTypeMeta` được dùng chung bởi `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` và `db/pg/sysview`. Các dòng danh mục `pg_type`, `typlen` trong mô tả dòng, và thông báo kiểu mở rộng của sao chép logic đều lấy giá trị từ đây, tránh việc mỗi tầng tự duy trì một bảng số liệu riêng.
+jkNUMGkTNpnxuy6s-A2JmA Các kiểu mở rộng bao gồm `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` và `clob`. OID của kiểu vô hướng và mảng một chiều đều nằm trong khoảng dự phòng sau `OidMap::EXT_BASE`.
+@README.md/sv/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19-diagnostik, SQLSTATE-katalog samt metadata för delade typer och inbyggda funktioner i `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Modulstruktur
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` är en diagnostikpayload för PostgreSQL-anslutningar, alias för den delade `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Genererade SQLSTATE-konstanter, villkorsnamn och meddelandemallar. Exponerar `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` och `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` hanterar OID:er för `pg_type` samt array-OID:er och är den enda källan till PostgreSQL-typnummer i hela arbetsytan.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` tillhandahåller enhetligt för varje typ: `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` och `typelem`, samt mappning av utökade typnamn och typnamnsresolution.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Komplett lista över inbyggda funktionsnamn, tillgänglig för bindaren, avparsern och `pg_proc`-ordlistan.
+_GojbSemJblchqyzfyB9cg # Funktioner
+fjgH07Li2c0U3PaRrQIMjg Standardfunktionerna är tomma. `errmsg-lookup` aktiveras endast när ett verktyg eller en testmiljö behöver slå upp PostgreSQL-meddelandemallar utifrån SQLSTATE. Produktionsavbilder inkluderar inte denna tabell som standard:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Typmetadata
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` och `PgTypeMeta` delas av `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` och `db/pg/sysview`. Rader i `pg_type`-katalogen, `typlen` i radbeskrivningar samt tillkännagivanden av utökade typer vid logisk replikering hämtas alla härifrån, så att inget lager behöver underhålla en egen numerisk tabell.
+jkNUMGkTNpnxuy6s-A2JmA Utökade typer omfattar `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` och `clob`. OID:er för både skalärer och endimensionella arrayer ligger inom det reserverade intervallet efter `OidMap::EXT_BASE`.
+@README.md/ky/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 диагностикасы, SQLSTATE каталогу жана `db/pg/*` бөлүштүрүлгөн түрлөр менен ички функциялардын метадаталары.
+e5QSxt0CfYUJNO7txhyywQ # Модулдун түзүлүшү
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` — PostgreSQL линиясынын диагностикалык жүгү; ал бөлүштүрүлгөн `anydb_base::SqlDiag` түрүнүн алиасы.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Генерацияланган SQLSTATE туруктуулары, шарт аталыштары жана билдирүү шаблондору; сыртка `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` жана `lookup_errmsg_sqlstate` ачылат.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` `pg_type` таблицасындагы OIDлерди жана массив OIDлерин сактайт; бул бүткүл иштөө аймагында PostgreSQL түр номерлеринин жалгыз булагы.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ар бир түр үчүн `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` жана `typelem` маанилерин бирдиктүү берет; ошондой эле кеңейтилген түр аталыштарынын сөздүгүн жана түр аталыштарын талдоону камсыздайт.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Ички функциялардын аталыштарынын жалпы таблицасы; байлоочу, тескери талдоочу жана `pg_proc` сөздүгү аны биргелешип колдонот.
+_GojbSemJblchqyzfyB9cg # Өзгөчөлүктөр
+fjgH07Li2c0U3PaRrQIMjg Демейки өзгөчөлүктөр бош. `errmsg-lookup` гана курал же тест SQLSTATE боюнча PostgreSQL билдирүү шаблондорун тескерисинче издөө керек болсо иштетилет; өндүрүштүк образ демейкиде бул таблицаны камтыбайт:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Түрлөрдүн метадаталары
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` жана `PgTypeMeta` `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` жана `db/pg/sysview` тарабынан биргелешип колдонулат. `pg_type` каталогундагы саптар, сап сүрөттөмөлөрүндөгү `typlen` жана логикалык репликациядагы кеңейтилген түрлөрдүн жарыялануу маалыматтары баары ушул жерден алынат; ар бир катмар өзүнчө сандык таблицаны кармоо талап кылынбашы үчүн.
+jkNUMGkTNpnxuy6s-A2JmA Кеңейтилген түрлөр `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` жана `clob` түрлөрүн камтыйт; скалярдык жана бир өлчөмдүү массивдердин OIDлөрү `OidMap::EXT_BASE` маанисинен кийинки запастагы аралыкка кирет.
+@README.md/fa/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg عیب‌یابی PostgreSQL 19، فهرست SQLSTATE و متادیتای انواع و توابع داخلیِ به‌اشتراک‌گذاشته‌شده در `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # ساختار ماژول‌ها
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` باری برای عیب‌یابی در مسیر PostgreSQL است که به `anydb_base::SqlDiag`ِ به‌اشتراک‌گذاشته‌شده اشاره می‌کند.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: ثابت‌های SQLSTATE، نام‌های شرایط و قالب‌های پیامِ تولیدشده را فراهم می‌کند و `SQLSTATE_*`، `lookup_sqlstate`، `lookup_condition` و `lookup_errmsg_sqlstate` را در دسترس قرار می‌دهد.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` شناسه‌های OID و آرایه‌های OID مربوط به `pg_type` را نگه‌داری می‌کند و منبع یکتای شماره‌گذاری انواع PostgreSQL در سراسر فضای کاری است.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` برای هر نوع، `oid`، `typname`، `typlen`، `typalign`، `typbyval`، `typarray` و `typelem` را به‌صورت یکپارچه ارائه می‌دهد و همچنین نگاشت نام‌های انواع افزونه و تجزیه‌ی نام‌های نوع را فراهم می‌کند.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: فهرست کامل نام‌های توابع داخلی که توسط بایندر، تجزیه‌گر معکوس و دیکشنری `pg_proc` مشترکاً مورد استفاده قرار می‌گیرد.
+_GojbSemJblchqyzfyB9cg # قابلیت‌ها
+fjgH07Li2c0U3PaRrQIMjg قابلیت‌های پیش‌فرض خالی‌اند. قابلیت `errmsg-lookup` تنها زمانی فعال می‌شود که ابزار یا آزمایشی به جست‌وجوی معکوس قالب‌های پیام PostgreSQL بر اساس SQLSTATE نیاز داشته باشد؛ تصویر تولیدی به‌طور پیش‌فرض این جدول را دربرنمی‌گیرد:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # متادیتای نوع
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` و `PgTypeMeta` به‌اشتراک‌گذاری شده توسط `db/pg/proto`، `db/pg/repl`، `db/pg/binder`، `db/pg/deparse`، `db/pg/plpgsql` و `db/pg/sysview` هستند. سطرهای فهرست `pg_type`، مقدار `typlen` در توضیحات سطر و اعلام‌های انواع افزونه در بازنمایی منطقی همگی مقادیر خود را از اینجا دریافت می‌کنند تا هر لایه مجبور نباشد جدول اعداد خود را نگه‌داری کند.
+jkNUMGkTNpnxuy6s-A2JmA انواع افزونه شامل `i8`، `u8`، `u16`، `u32`، `u64`، `i128`، `u128`، `vector`، `year`، `set64`، `binary_float`، `binary_double`، `raw`، `blob` و `clob` می‌شوند؛ شناسه‌های OID مقادیر اسکالر و آرایه‌های یک‌بعدی همگی در محدوده‌ی محفوظ پس از `OidMap::EXT_BASE` قرار دارند.
+@README.md/ug/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 دىئاگنوستىكىسى، SQLSTATE كاتالوگى ۋە `db/pg/*` دا ئورتاق ئىشلىتىلىدىغان تىپ بىلەن ئىچكى قۇرۇلما فۇنكسىيە مېتا سانلىق مەلۇماتلىرى.
+e5QSxt0CfYUJNO7txhyywQ # مودۇل قۇرۇلمىسى
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag` بولسا PostgreSQL لىنىيە دىئاگنوستىكا يۈكى بولۇپ، ئورتاق `anydb_base::SqlDiag` غا ئالماشتۇرۇلىدۇ.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：ھاسىل قىلىنغان SQLSTATE تۇراقلىق قىممەتلەر، شەرت ناملىرى ۋە ئۇقتۇرۇش قېلىپلىرى؛ سىرتقا `SQLSTATE_*`، `lookup_sqlstate`، `lookup_condition` ۋە `lookup_errmsg_sqlstate` ئېلان قىلىنىدۇ.
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap` بولسا `pg_type` نىڭ OID ۋە ماسسىۋ OID لىرىنى ساقلايدۇ ھەمدە پۈتكۈل خىزمەت رايونىدىكى PostgreSQL تىپ نومۇرىنىڭ بىردىنبىر مەنبەسى ھېسابلىنىدۇ.
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta` ھەر بىر تىپنىڭ `oid`، `typname`، `typlen`، `typalign`، `typbyval`، `typarray` ۋە `typelem` قىممەتلىرىنى بىرلىككە كەلتۈرۈپ بېرىدۇ، شۇنىڭ بىلەن بىللە كېڭەيتىلگەن تىپ ناملىرىنىڭ ئالماشتۇرۇلۇشى ۋە تىپ نامىنى تەھلىل قىلىش ئىقتىدارىنىمۇ تەمىنلەيدۇ.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：ئىچكى قۇرۇلما فۇنكسىيە ناملىرىنىڭ ئومۇمىي تىزىملىكى، باغلىغۇچى، تەتۈر تەھلىللىگۈچى ۋە `pg_proc` سۆزلۈكى بىرلىكتە ئىزدەش ئۈچۈن ئىشلىتىلىدۇ.
+_GojbSemJblchqyzfyB9cg # ئالاھىدىلىكلەر
+fjgH07Li2c0U3PaRrQIMjg كۆڭۈلدىكى ئالاھىدىلىك بوش. `errmsg-lookup` پەقەت قورال ياكى سىناق SQLSTATE ئارقىلىق PostgreSQL ئۇقتۇرۇش قېلىپىنى تەتۈر ئىزدەشكە موھتاج بولغاندىلا قوزغىتىلىدۇ؛ ئىشلەپچىقىرىش نۇسخىسىدا بۇ جەدۋەل كۆڭۈلدىكى ھالدا بولمايدۇ:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # تىپ مېتا سانلىق مەلۇماتى
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ۋە `PgTypeMeta` نى `db/pg/proto`، `db/pg/repl`، `db/pg/binder`، `db/pg/deparse`، `db/pg/plpgsql` ۋە `db/pg/sysview` ئورتاق ئىشلىتىدۇ. `pg_type` كاتالوگ قۇر سېرىقلىرى، قۇر تەسۋىرىدىكى `typlen` ۋە لوگىكىلىق كۆپەيتىشنىڭ كېڭەيتىلگەن تىپ ئېلانلىرىنىڭ ھەممىسى مۇشۇ يەردىن قىممەت ئالىدۇ، بۇ ئارقىلىق ھەر قاتلامنىڭ ئايرىم سان جەدۋىلى ساقلاپ قېلىشىدىن ساقلىنىلىدۇ.
+jkNUMGkTNpnxuy6s-A2JmA كېڭەيتىلگەن تىپلار `i8`، `u8`، `u16`، `u32`، `u64`، `i128`، `u128`، `vector`، `year`، `set64`، `binary_float`، `binary_double`، `raw`، `blob` ۋە `clob` نى قاپلايدۇ؛ سكالار ۋە بىر ئۆلچەملىك ماسسىۋلارنىڭ OID لىرىنىڭ ھەممىسى `OidMap::EXT_BASE` دىن كېيىنكى ئايرىپ قويۇلغان دائىرىگە جايلاشقان.
+@README.md/ml/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 ഡയഗ്നോസ്റ്റിക്സ്, SQLSTATE ഡയറക്ടറി, കൂടാതെ `db/pg/*` പങ്കിടുന്ന ടൈപ്പുകളുടെയും അകത്തെ ഫങ്ഷനുകളുടെയും മെറ്റാഡാറ്റ.
+e5QSxt0CfYUJNO7txhyywQ # മോഡ്യൂൾ ഘടന
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` എന്നത് PostgreSQL ലൈൻ ഡയഗ്നോസ്റ്റിക് പേലോഡാണ്; പങ്കിട്ട `anydb_base::SqlDiag`-ലേക്ക് അലിയാസ് ചെയ്തിരിക്കുന്നു.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: ജെനറേറ്റഡ് SQLSTATE കോൺസ്റ്റന്റുകൾ, കണ്ടീഷൻ പേരുകൾ, മെസ്സേജ് ടെംപ്ലേറ്റുകൾ; പുറം ലോകത്തിന് `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition`, `lookup_errmsg_sqlstate` എന്നിവ എക്സ്പോസ് ചെയ്യുന്നു.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` എന്നത് `pg_type`-ന്റെ OID-കളും ആറേ OID-കളും നിലനിർത്തുന്നു; മുഴുവൻ വർക്ക്സ്പേസിലും PostgreSQL ടൈപ്പ് നമ്പറുകൾക്കുള്ള ഏക സ്രോതസ്സാണിത്.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ഓരോ ടൈപ്പിനും `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray`, `typelem` എന്നിവ ഏകീകൃതമായി നൽകുന്നു; കൂടാതെ വിപുലീകരണ ടൈപ്പ് പേര് മാപ്പിങ്ങും ടൈപ്പ് പേര് പരിഹാരവും നൽകുന്നു.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: അകത്തെ ഫങ്ഷൻ പേരുകളുടെ സമഗ്ര പട്ടിക; ബൈൻഡർ, ഡീപാർസർ, `pg_proc` ഡിക്ഷണറി എന്നിവ പൊതുവായി ക്വറി ചെയ്യുന്നതിനുള്ളതാണ്.
+_GojbSemJblchqyzfyB9cg # സവിശേഷതകൾ
+fjgH07Li2c0U3PaRrQIMjg ഡിഫോൾട്ട് സവിശേഷതകൾ ഒഴിഞ്ഞതാണ്. `errmsg-lookup` ടൂളിനോ ടെസ്റ്റിനോ SQLSTATE അനുസരിച്ച് PostgreSQL മെസ്സേജ് ടെംപ്ലേറ്റുകൾ തിരിച്ച് കണ്ടെത്തേണ്ട സാഹചര്യത്തിൽ മാത്രം സജീവമാക്കുന്നു; പ്രൊഡക്ഷൻ ഇമേജുകളിൽ ഈ ടേബിൾ ഡിഫോൾട്ടായി ഉൾപ്പെടുന്നില്ല:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # ടൈപ്പ് മെറ്റാഡാറ്റ
+jxEleeJ6C2YI3sZsaf2i8g `OidMap`, `PgTypeMeta` എന്നിവ `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql`, `db/pg/sysview` എന്നിവ പങ്കിടുന്നു. `pg_type` ഡയറക്ടറി റോകൾ, റോ വിവരണങ്ങളിലെ `typlen`, ലോജിക്കൽ റിപ്ലിക്കേഷനിലെ വിപുലീകരണ ടൈപ്പ് പ്രഖ്യാപനങ്ങൾ എന്നിവയെല്ലാം ഇവിടെനിന്നാണ് മൂല്യങ്ങൾ എടുക്കുന്നത്; അതുവഴി ഓരോ ലെയറും വ്യത്യസ്തമായി ഒരു നമ്പർ ടേബിൾ നിലനിർത്തേണ്ടത് ഒഴിവാക്കുന്നു.
+jkNUMGkTNpnxuy6s-A2JmA വിപുലീകരണ ടൈപ്പുകൾ `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` എന്നിവ ഉൾക്കൊള്ളുന്നു; സ്കെയ്ലറുകളുടെയും ഒരു-മാന ആറയുകളുടെയും OID-കൾ എല്ലാം `OidMap::EXT_BASE`-ന് ശേഷമുള്ള റിസർവ്ഡ് പരിധിയിലാണ് വരുന്നത്.
+@README.md/gu/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 ની નિદાન, SQLSTATE ડિરેક્ટરી, તથા `db/pg/*` માં શેર કરાયેલા પ્રકારો અને અંતર્નિહિત ફંક્શનોનું મેટાડેટા.
+e5QSxt0CfYUJNO7txhyywQ # મોડ્યુલ સંરચના
+tuf0lklxJtlWAaP2RRDahA `pg_err`:`PgDiag` એ PostgreSQL લાઇન નિદાન પેલોડ છે, જે શેર કરાયેલા `anydb_base::SqlDiag` નું બીજું નામ છે.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: જનિત SQLSTATE સ્થિરાંકો, શરતોનાં નામ અને સંદેશ ટેમ્પ્લેટ્સ; બહારની દુનિયાને `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` અને `lookup_errmsg_sqlstate` ઉપલબ્ધ કરાવે છે.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` એ `pg_type` ના OID અને એરે OID નું રક્ષણ કરે છે અને સમગ્ર વર્કસ્પેસમાં PostgreSQL પ્રકાર નંબરોનો એકમાત્ર સ્રોત છે.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` દરેક પ્રકાર માટે `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` અને `typelem` એકસરખી રીતે પૂરા પાડે છે; સાથે જ વિસ્તૃત પ્રકારનાં નામોનું મેપિંગ અને પ્રકારનાં નામોનું વિશ્લેષણ પણ પૂરું પાડે છે.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: અંતર્નિહિત ફંક્શનોની સંપૂર્ણ નામસૂચિ, જે બાઇન્ડર, ડિપેરસર અને `pg_proc` ડિક્શનરી દ્વારા સામૂહિક રીતે શોધવામાં આવે છે.
+_GojbSemJblchqyzfyB9cg # લક્ષણો
+fjgH07Li2c0U3PaRrQIMjg ડિફૉલ્ટ લક્ષણો ખાલી છે. `errmsg-lookup` માત્ર ત્યારે જ સક્રિય થાય છે જ્યારે કોઈ ટૂલ અથવા પરીક્ષણને SQLSTATE અનુસાર PostgreSQL સંદેશ ટેમ્પ્લેટ પાછા શોધવાની જરૂર પડે; ઉત્પાદન ઇમેજમાં ડિફૉલ્ટ રીતે આ કોષ્ટક સામેલ નથી:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # પ્રકાર મેટાડેટા
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` અને `PgTypeMeta` નો ઉપયોગ `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` અને `db/pg/sysview` દ્વારા સામૂહિક રીતે થાય છે. `pg_type` ડિરેક્ટરીની હરોળો, હરોળ વર્ણનોનું `typlen`, તથા તાર્કિક નકલ માટે વિસ્તૃત પ્રકારના જાહેરનામ – આ બધાં અહીંથી જ મૂલ્યો લે છે, જેથી દરેક સ્તરે અલગ અલગ સંખ્યાત્મક કોષ્ટક જાળવવાની જરૂર પડતી નથી.
+jkNUMGkTNpnxuy6s-A2JmA વિસ્તૃત પ્રકારોમાં `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` અને `clob` સામેલ છે; સ્કેલર અને એક-પરિમાણીય એરેના OID બધા `OidMap::EXT_BASE` પછીના અનામત વિસ્તારમાં આવે છે.
+@README.md/eo/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnostiko de PostgreSQL 19, katalogo de SQLSTATE, kaj komume dividataj metadatumoj pri tipoj kaj enkonstruitaj funkcioj en `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Strukturo de moduloj
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` estas la diagnostika ŝarĝo de la PostgreSQL-linio; ĝi estas la alinomo por la komuna `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: ĝenerataj konstantoj de SQLSTATE, nomoj de kondiĉoj kaj ŝablonoj de mesaĝoj; eksteren eksponas `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` kaj `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` prizorgas la OID-ojn de `pg_type` kaj la OID-ojn de vektoroj; ĝi estas la sola fonto de tipaj numeroj de PostgreSQL en la tuta laborspaco.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` unue donas por ĉiu tipo la `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` kaj `typelem`, kaj samtempe provizas mapadon de vastigitaj tipnomoj kaj ilian analizadon.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: kompleta listo de nomoj de enkonstruitaj funkcioj, komune konsultata de la ligilo, la malkodilo kaj la vortaro `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Trajtoj
+fjgH07Li2c0U3PaRrQIMjg La defaŭltaj trajtoj estas malplenaj. `errmsg-lookup` estas aktivigata nur kiam ilo aŭ testo bezonas serĉi la mesaĝ-ŝablonon de PostgreSQL laŭ SQLSTATE; produktaj bildoj defaŭlte ne enhavas tiun tabelon:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadatumoj pri tipoj
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` kaj `PgTypeMeta` estas komune uzataj de `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` kaj `db/pg/sysview`. La katalogaj linioj de `pg_type`, la `typlen` en liniaj priskriboj kaj la anoncoj de vastigitaj tipoj por logika kopiado prenas valorojn ĉiuj de tie, por eviti ke ĉiu nivelo memstare prizorgu sian propran numeran tablon.
+jkNUMGkTNpnxuy6s-A2JmA Vastigitaj tipoj kovras `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` kaj `clob`; la OID-oj de skalaroj kaj unudimensiaj vektoroj troviĝas ĉiuj en la rezervita intervalo post `OidMap::EXT_BASE`.
+@README.md/he/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg מידע מטא על הדיאגנוסטיקה של PostgreSQL 19, ספרית SQLSTATE, וסוגים ופונקציות מובנות משותפים ב־`db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # מבנה המודולים
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` הוא עומס הדיאגנוסטיקה של פרוטוקול המסלול (wire) של PostgreSQL, מוגדר כברירת מחדל ל־`anydb_base::SqlDiag` המשותף.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: קבועי SQLSTATE, שמות תנאים ותבניות הודעות שנוצרו אוטומטית; חושף כלפי חוץ את `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ו־`lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` תוחזק את ה־OID של `pg_type` ואת ה־OID של מערכים, והוא המקור היחיד למספרי סוגי PostgreSQL בכל שטח העבודה.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` מספק באופן אחיד עבור כל סוג את `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ו־`typelem`, וכן מציע מיפוי של שמות סוגים מורחבים ויכולת ליישוב שמות סוגים.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: רשימה מלאה של שמות פונקציות מובנות, המשמשת את המַבְנֶה (binder), את מפרק הקוד (deparser) ואת מילון `pg_proc` לחיפוש משותף.
+_GojbSemJblchqyzfyB9cg # תכונות
+fjgH07Li2c0U3PaRrQIMjg ברירת המחדל היא שאין תכונות פעילות. `errmsg-lookup` מופעלת רק כאשר הכלי או הבדיקה זקוקים לחיפוש הפוך של תבניות ההודעות של PostgreSQL לפי SQLSTATE; גרסת הייצור אינה כוללת את הטבלה הזאת כברירת מחדל:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # מידע מטא על סוגים
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ו־`PgTypeMeta` משותפים בין `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ו־`db/pg/sysview`. שורות ספרית ה־`pg_type`, ה־`typlen` המתואר בכל שורת תיאור, וההודעות על סוגים מורחבים בשיבוט לוגי — כולם שואבים את הערכים מכאן, כדי למנוע מכל שכבה לתחזק טבלת מספרים משלה.
+jkNUMGkTNpnxuy6s-A2JmA הסוגים המורחבים כוללים את `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ו־`clob`. ה־OID של סקלרים ומערכים חד־ממדיים נמצאים כולם בטווח השמור שאחרי `OidMap::EXT_BASE`.
+@README.md/sl/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Podatki o diagnostiki PostgreSQL 19, katalog SQLSTATE ter metapodatki o vrstah in vgrajenih funkcijah iz `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Struktura modulov
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` predstavlja podatkovno telo diagnostike povezave PostgreSQL in je sinonim za skupno rabljeno `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Izdeluje konstante SQLSTATE, imena pogojev in predloge sporočil ter javno izpostavlja `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` in `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` vzdržuje OID-je iz `pg_type` in nizovne OID-je ter je edini vir številk vrst PostgreSQL za celotno delovno okolje.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` enotno zagotavlja `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` in `typelem` za vsako vrsto, poleg tega pa omogoča preslikavo razširjenih imen vrst in razčlenjevanje imen vrst.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Celoten seznam imen vgrajenih funkcij, ki ga skupaj uporabljajo vezalec, razčlenjevalec in slovar `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Značilnosti
+fjgH07Li2c0U3PaRrQIMjg Privzete značilnosti so prazne. `errmsg-lookup` se omogoči le, če orodje ali test potrebuje iskanje predlog PostgreSQLovih sporočil po SQLSTATE; produkcijske slike te tabele privzeto ne vsebujejo:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metapodatki o vrstah
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` in `PgTypeMeta` skupno uporabljajo `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` in `db/pg/sysview`. Vrednosti za vrstice kataloga `pg_type`, `typlen` v opisih vrstic ter objave razširjenih vrst pri logičnem kopiranju se prav tako črpajo od tod, da vsaka plast ne bi morala vzdrževati lastne tabele številk.
+jkNUMGkTNpnxuy6s-A2JmA Razširjene vrste zajemajo `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` in `clob`; OID-ji skalarjev in enorazsežnih nizov so v rezerviranem območju za `OidMap::EXT_BASE`.
+@README.md/th/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg ข้อมูลเมตาด้านการวินิจฉัยของ PostgreSQL 19, ไดเรกทอรี SQLSTATE และข้อมูลเมตาของประเภทและฟังก์ชันในตัวที่ใช้ร่วมกันใน `db/pg/*`
+e5QSxt0CfYUJNO7txhyywQ # โครงสร้างโมดูล
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` คือข้อมูลการวินิจฉัยบนสายของ PostgreSQL ซึ่งเป็นชื่อเล่นของ `anydb_base::SqlDiag` ที่ใช้ร่วมกัน
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: ค่าคงที่ SQLSTATE, ชื่อเงื่อนไข และเทมเพลตข้อความที่สร้างโดยอัตโนมัติ โดยเปิดเผย `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` และ `lookup_errmsg_sqlstate` สู่ภายนอก
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` ดูแล OID และ OID อาร์เรย์ของ `pg_type` และเป็นแหล่งข้อมูลหมายเลขประเภท PostgreSQL เพียงแห่งเดียวสำหรับทั้งเวิร์กสเปซ
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ให้ข้อมูลที่เป็นมาตรฐานของแต่ละประเภท ได้แก่ `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` และ `typelem` พร้อมทั้งจัดการการจับคู่ชื่อประเภทส่วนขยายและการแยกแยะชื่อประเภท
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: ตารางรวมชื่อฟังก์ชันในตัว ซึ่งตัวผูกมัด, ตัวแยกแยะย้อนกลับ และดิกชันนารี `pg_proc` ใช้ค้นหาร่วมกัน
+_GojbSemJblchqyzfyB9cg # คุณสมบัติ
+fjgH07Li2c0U3PaRrQIMjg คุณสมบัติเริ่มต้นเป็นค่าว่าง `errmsg-lookup` จะถูกเปิดใช้งานก็ต่อเมื่อเครื่องมือหรือการทดสอบจำเป็นต้องค้นหาเทมเพลตข้อความของ PostgreSQL โดยใช้ SQLSTATE เท่านั้น โดยภาพสำหรับใช้งานจริงจะไม่รวมตารางนี้มาด้วยโดยค่าเริ่มต้น:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # ข้อมูลเมตาของประเภท
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` และ `PgTypeMeta` ถูกใช้ร่วมกันโดย `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` และ `db/pg/sysview` แถวในไดเรกทอรี `pg_type`, `typlen` ในคำอธิบายแถว และการประกาศประเภทส่วนขยายสำหรับการจำลองเชิงตรรกะ ล้วนดึงค่าจากที่นี่ เพื่อหลีกเลี่ยงไม่ให้แต่ละชั้นต้องดูแลตารางตัวเลขของตนเองแยกกัน
+jkNUMGkTNpnxuy6s-A2JmA ประเภทส่วนขยายครอบคลุม `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` และ `clob` โดย OID ของสเกลาร์และอาร์เรย์หนึ่งมิติทั้งหมดจะอยู่ในช่วงที่สงวนไว้หลัง `OidMap::EXT_BASE`
+@README.md/ta/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 நோயறிதல்கள், SQLSTATE பட்டியல், மேலும் `db/pg/*`-இல் பகிரக்கப்படும் வகை மற்றும் உள்ளமைவு செயல்பாடு தரவுத்தளத் தகவல்கள்.
+e5QSxt0CfYUJNO7txhyywQ # கூறு கட்டமைப்பு
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` என்பது PostgreSQL வயர் நோயறிதல் சுமை; இது பகிரப்பட்ட `anydb_base::SqlDiag`-க்கு மாறுபெயராக உள்ளது.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: உருவாக்கப்பட்ட SQLSTATE மாறிலிகள், நிபந்தனைப் பெயர்கள் மற்றும் செய்தி வார்ப்புருக்கள்; `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` மற்றும் `lookup_errmsg_sqlstate` ஆகியவற்றை வெளிப்படுத்துகிறது.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` என்பது `pg_type`-இன் OID-களையும் அணி OID-களையும் பராமரிக்கிறது; முழுப் பணிப்பகுதிக்கும் PostgreSQL வகை எண் மூலமாக உள்ளது.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ஒவ்வொரு வகைக்கும் `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` மற்றும் `typelem` ஆகியவற்றை ஒரே தரத்தில் வழங்குகிறது; அதேநேரத்தில் நீட்டிப்பு வகைப் பெயர் பொருத்தமும் வகைப் பெயர் தீர்மையும் வழங்குகிறது.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: உள்ளமைவு செயல்பாடுகளின் முழுப் பெயர்ப்பட்டியல்; இணைப்பாளர், எதிர்ப்பகுப்பாளர் மற்றும் `pg_proc` அகராதியால் இணைந்து தேடப்படுகிறது.
+_GojbSemJblchqyzfyB9cg # அம்சங்கள்
+fjgH07Li2c0U3PaRrQIMjg இயல்புநிலை அம்சங்கள் காலியாக உள்ளன. `errmsg-lookup` கருவி அல்லது சோதனை SQLSTATE அடிப்படையில் PostgreSQL செய்தி வார்ப்புருக்களை எதிர்த்தேட வேண்டிய நேரத்தில் மட்டுமே இயக்கப்படும்; உற்பத்தி பிரதி இப்பட்டியலை இயல்பாகக் கொள்ளாது:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # வகை தரவுத்தளத் தகவல்கள்
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` மற்றும் `PgTypeMeta` ஆகியவை `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` மற்றும் `db/pg/sysview` ஆகியவற்றால் பகிரப்படுகின்றன. `pg_type` பட்டியல் வரிகள், வரி விவரணைகளிலுள்ள `typlen`, மேலும் தர்க்கப் நகலெடுப்பின் நீட்டிப்பு வகை அறிவிப்புகள் அனைத்தும் இங்கிருந்தே மதிப்புகளைப் பெறுகின்றன; இதனால் ஒவ்வொரு அடுக்கும் தனியாக எண் பட்டியலைப் பராமரிக்க வேண்டியதில்லை.
+jkNUMGkTNpnxuy6s-A2JmA நீட்டிப்பு வகைகள் `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` மற்றும் `clob` ஆகியவற்றை உள்ளடக்குகின்றன; தனிம மற்றும் ஒருபரிமாண அணி OID-கள் அனைத்தும் `OidMap::EXT_BASE`-க்குப் பிந்தைய ஒதுக்கப்பட்ட வரம்பில் அமைகின்றன.
+@README.md/sq/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnostikimet e PostgreSQL 19, katalogu SQLSTATE, si dhe metadata e llojeve të ndara dhe e funksioneve të integruara në `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Struktura e moduleve
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` është ngarkesa diagnostikuese e linjës PostgreSQL, e aliasuar te `anydb_base::SqlDiag` e ndarë.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Gjen konstantet SQLSTATE, emrat e kushteve dhe shabllonet e mesazheve; ekspozon jashtë `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` dhe `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` mban OID-et e `pg_type` dhe OID-et e vektorëve; është burimi i vetëm i numërimeve të llojeve PostgreSQL në të gjithë hapësirën e punës.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ofron në mënyrë të unifikuar `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` dhe `typelem` për çdo lloj, si dhe hartimin e emrave të llojeve të zgjeruara dhe analizimin e emrave të llojeve.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Lista e plotë e emrave të funksioneve të integruara, e përdorur së bashku nga lidhësi, deparseri dhe fjalori `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Karakteristikat
+fjgH07Li2c0U3PaRrQIMjg Karakteristikat në default janë bosh. `errmsg-lookup` aktivizohet vetëm kur mjetet ose testet kanë nevojë të kërkojnë në mënyrë të kundërt shabllonet e mesazheve PostgreSQL sipas SQLSTATE; imazhet e prodhimit në default nuk e përfshijnë këtë tabelë:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadata-ja e llojeve
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` dhe `PgTypeMeta` përdoren së bashku nga `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` dhe `db/pg/sysview`. Rreshtat e katalogut `pg_type`, `typlen` në përshkrimet e rreshtave dhe njoftimet e llojeve të zgjeruara të replikimit logjik marrin të gjitha vlerat nga këtu, duke shmangur që çdo shtresë të mbajë një tabelë numerike të vetë.
+jkNUMGkTNpnxuy6s-A2JmA Llojet e zgjeruara përfshijnë `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` dhe `clob`; OID-et e skalarëve dhe të vektorëve njëdimensionalë biein të gjitha brenda intervalit të rezervuar pas `OidMap::EXT_BASE`.
+@README.md/mn/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19-ийн оношилгоо, SQLSTATE-ийн каталог, мөн `db/pg/*`-ийн хамтран ашигладаг төрөл болон суурь функцийн метадата.
+e5QSxt0CfYUJNO7txhyywQ # Модулийн бүтэц
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` нь PostgreSQL-ийн шугамын оношилгооны ачаалал бөгөөд хамтран ашигладаг `anydb_base::SqlDiag`-ийн хувь нэр юм.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Үүсгэсэн SQLSTATE тогтмолууд, нөхцөлийн нэр болон мессежийн загварууд; гадагш `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` болон `lookup_errmsg_sqlstate`-ийг нээж буй.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` нь `pg_type`-ийн OID болон массивын OID-ийг удирдаж, бүх ажлын орны PostgreSQL төрлийн дугаарын цорын ганц эх сурвалж юм.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` нь төрөл бүрийн `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` болон `typelem`-ийг нэгдүүлэн өгөхөөс гадна өргөтгөсөн төрлийн нэрийн тохируулга болон төрлийн нэр тайлбарлагчийг хэрэглэгчдэд олгодог.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Суурь функцийн нэрийн нийт жагсаалт бөгөөд холбогч, эсрэг тайллагч болон `pg_proc` толийн хамтын хайлда ашиглагдана.
+_GojbSemJblchqyzfyB9cg # Үзүүлэлт
+fjgH07Li2c0U3PaRrQIMjg Анхны үзүүлэлт хоосон байна. `errmsg-lookup` нь зөвхөн хэрэгсэл эсвэл тест SQLSTATE-аар PostgreSQL-ийн мессежийн загварыг эсрэгээр хайх шаардлагатай үед л идэвхждэг; үйлдвэрийн дүрс анхнаасаа уг хүснэгтгүйгээр цуглуулдаг:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Төрлийн метадата
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` болон `PgTypeMeta`-г `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` болон `db/pg/sysview` хамтран ашигладаг. `pg_type` каталогийн мөр, мөрийн тайлбар дахь `typlen`, логик хуулбарын өргөтгөсөн төрлийн мэдэгдлийн утгууд бүгд эндээс авдаг тул давхарга бүр өөр өөрийн тоон хүснэгт тусаад хадгалах шаардлагагүй.
+jkNUMGkTNpnxuy6s-A2JmA Өргөтгөсөн төрлүүд нь `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` болон `clob`-ийг хамарна; скаляр болон нэг хэмжээст массивын OID-ууд нь `OidMap::EXT_BASE`-ийн дараах хадгалагдсан мужид орно.
+@README.md/ur/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 کی تشخیصات، SQLSTATE ڈائریکٹری، اور `db/pg/*` میں مشترک اقسام اور اندرونی فنکشنز کے میٹا ڈیٹا۔
+e5QSxt0CfYUJNO7txhyywQ # ماڈیول کی ساخت
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag`، PostgreSQL لائن تشخیص کا پیلوڈ ہے، جو مشترک `anydb_base::SqlDiag` کا متبادل نام ہے۔
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：تیار کردہ SQLSTATE مستقلات، شرائط کے ناموں اور پیغامات کے ٹیمپلیٹس کو بیرونی طور پر دستیاب بناتا ہے، بشمول `SQLSTATE_*`، `lookup_sqlstate`، `lookup_condition` اور `lookup_errmsg_sqlstate`۔
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap`، `pg_type` کے OID اور اَریز کے OID کو برقرار رکھتا ہے، اور پورے ورک اسپیس میں PostgreSQL قسمی نمبروں کا واحد ماخذ ہے۔
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta` ہر قسم کے لیے `oid`، `typname`، `typlen`، `typalign`، `typbyval`، `typarray` اور `typelem` کو یکجا طور پر فراہم کرتا ہے، نیز توسیعی قسموں کے ناموں کا نقشہ اور قسمی ناموں کی تشریح بھی فراہم کرتا ہے۔
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：اندرونی فنکشنز کے ناموں کی مکمل فہرست، جسے بائنڈر، ڈیپارسر اور `pg_proc` ڈکشنری مشترکہ طور پر تلاش کرتے ہیں۔
+_GojbSemJblchqyzfyB9cg # خصوصیات
+fjgH07Li2c0U3PaRrQIMjg بطورِ ڈیفالٹ کوئی خصوصیات شامل نہیں ہیں۔ `errmsg-lookup` صرف اس صورت میں فعال ہوتا ہے جب ٹول یا ٹیسٹ کو SQLSTATE کے مطابق PostgreSQL پیغام ٹیمپلیٹس کو الٹا تلاش کرنے کی ضرورت ہو؛ پروڈکشن امیج میں یہ جدول بطورِ ڈیفالٹ شامل نہیں ہوتا:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # قسمی میٹا ڈیٹا
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` اور `PgTypeMeta` کو `db/pg/proto`، `db/pg/repl`، `db/pg/binder`، `db/pg/deparse`، `db/pg/plpgsql` اور `db/pg/sysview` مشترکہ طور پر استعمال کرتے ہیں۔ `pg_type` ڈائریکٹری کی قطاریں، قطار کی وضاحت میں `typlen`، اور منطقی نقل کے توسیعی قسموں کے اعلانات سبھی یہیں سے قدریں حاصل کرتے ہیں، تاکہ ہر تہہ الگ الگ عددی جدول برقرار نہ رکھے۔
+jkNUMGkTNpnxuy6s-A2JmA توسیعی اقسام `i8`، `u8`، `u16`، `u32`، `u64`، `i128`، `u128`، `vector`، `year`، `set64`، `binary_float`، `binary_double`، `raw`، `blob` اور `clob` کو کور کرتی ہیں؛ اسکیلر اور یک بُعدی اَریز کے OID سبھی `OidMap::EXT_BASE` کے بعد کے محفوظ شدہ وقفے میں آتے ہیں۔
+@README.md/kn/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 ರೋಗನಿರ್ಣಯ, SQLSTATE ನಿರ್ದೇಶಿಕೆ, ಮತ್ತು `db/pg/*` ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಲಾದ ಪ್ರಕಾರಗಳ ಹಾಗೂ ಅಂತರ್ನಿರ್ಮಿತ ಕಾರ್ಯಗಳ ಮೆಟಾಡೇಟಾ.
+e5QSxt0CfYUJNO7txhyywQ # ಮಾಡ್ಯೂಲ್ ರಚನೆ
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` ಎಂಬುದು PostgreSQL ಸಂಪರ್ಕದ ರೋಗನಿರ್ಣಯ ಲೋಡ್ ಆಗಿದ್ದು, ಹಂಚಿಕೊಳ್ಳಲಾದ `anydb_base::SqlDiag` ಗೆ ಪರ್ಯಾಯವಾಗಿದೆ.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: ತಯಾರಿಸಲಾದ SQLSTATE ಸ್ಥಿರಾಂಕಗಳು, ಷರತ್ತುಗಳ ಹೆಸರುಗಳು ಮತ್ತು ಸಂದೇಶ ಟೆಂಪ್ಲೇಟ್‌ಗಳು; ಹೊರಭಾಗಕ್ಕೆ `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ಮತ್ತು `lookup_errmsg_sqlstate` ಅನ್ನು ಬಹಿರಂಗಪಡಿಸುತ್ತದೆ.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` ನಿರ್ವಹಿಸುವುದು `pg_type` ನ OID ಮತ್ತು ಅರೆಗಳ OID ಗಳನ್ನು; ಇದು ಇಡೀ ಕಾರ್ಯಕ್ಷೇತ್ರದಲ್ಲಿ PostgreSQL ಪ್ರಕಾರ ಸಂಖ್ಯೆಗಳ ಏಕೈಕ ಮೂಲವಾಗಿದೆ.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ಪ್ರತಿಯೊಂದು ಪ್ರಕಾರದ `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ಮತ್ತು `typelem` ಅನ್ನು ಏಕೀಕೃತವಾಗಿ ಒದಗಿಸುತ್ತದೆ; ಜೊತೆಗೆ ವಿಸ್ತರಿತ ಪ್ರಕಾರಗಳ ಹೆಸರು ಮ್ಯಾಪಿಂಗ್ ಮತ್ತು ಪ್ರಕಾರ ಹೆಸರು ವಿಶ್ಲೇಷಣೆಯನ್ನೂ ಒದಗಿಸುತ್ತದೆ.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: ಅಂತರ್ನಿರ್ಮಿತ ಕಾರ್ಯಗಳ ಹೆಸರುಗಳ ಸಂಪೂರ್ಣ ಪಟ್ಟಿ; ಬೈಂಡರ್, ಅನ್‌ಪಾರ್ಸರ್ ಮತ್ತು `pg_proc` ಡಿಕ್ಷನರಿಗಳು ಒಟ್ಟಾಗಿ ಹುಡುಕಲು ಬಳಸುತ್ತವೆ.
+_GojbSemJblchqyzfyB9cg # ವೈಶಿಷ್ಟ್ಯಗಳು
+fjgH07Li2c0U3PaRrQIMjg ಡೀಫಾಲ್ಟ್ ವೈಶಿಷ್ಟ್ಯಗಳು ಖಾಲಿಯಾಗಿವೆ. `errmsg-lookup` ಅನ್ನು ಉಪಕರಣ ಅಥವಾ ಪರೀಕ್ಷೆಗಳು SQLSTATE ಆಧಾರದ ಮೇಲೆ PostgreSQL ಸಂದೇಶ ಟೆಂಪ್ಲೇಟ್‌ಗಳನ್ನು ಹಿಮ್ಮುಖವಾಗಿ ಹುಡುಕಬೇಕಾದಾಗ ಮಾತ್ರ ಸಕ್ರಿಯಗೊಳಿಸಲಾಗುತ್ತದೆ; ಉತ್ಪಾದನಾ ಇಮೇಜ್‌ಗಳು ಡೀಫಾಲ್ಟ್ ಆಗಿ ಈ ಪಟ್ಟಿಯನ್ನು ಒಳಗೊಂಡಿರುವುದಿಲ್ಲ:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # ಪ್ರಕಾರ ಮೆಟಾಡೇಟಾ
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ಮತ್ತು `PgTypeMeta` ಅನ್ನು `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ಮತ್ತು `db/pg/sysview` ಹಂಚಿಕೊಳ್ಳುತ್ತವೆ. `pg_type` ನಿರ್ದೇಶಿಕೆ ಸಾಲುಗಳು, ಸಾಲು ವಿವರಣೆಗಳಲ್ಲಿನ `typlen` ಮತ್ತು ತಾರ್ಕಿಕ ನಕಲಿನ ವಿಸ್ತರಿತ ಪ್ರಕಾರ ಪ್ರಕಟಣೆಗಳು ಎಲ್ಲವೂ ಇಲ್ಲಿಂದ ಮೌಲ್ಯಗಳನ್ನು ಪಡೆಯುತ್ತವೆ; ಹೀಗೆ ಪ್ರತಿಯೊಂದು ಪದರವೂ ಸಂಖ್ಯಾ ಪಟ್ಟಿಯನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ನಿರ್ವಹಿಸುವುದನ್ನು ತಪ್ಪಿಸಲಾಗುತ್ತದೆ.
+jkNUMGkTNpnxuy6s-A2JmA ವಿಸ್ತರಿತ ಪ್ರಕಾರಗಳು `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ಮತ್ತು `clob` ಅನ್ನು ಒಳಗೊಂಡಿವೆ; ಸ್ಕೇಲರ್‌ಗಳು ಮತ್ತು ಏಕ-ಆಯಾಮದ ಅರೆಗಳ OID ಗಳು ಎಲ್ಲವೂ `OidMap::EXT_BASE` ನಂತರದ ಮೀಸಲಿಟ್ಟ ವ್ಯಾಪ್ತಿಯಲ್ಲಿವೆ.
+@README.md/bn/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19-এর ডায়াগনস্টিক্স, SQLSTATE ডিরেক্টরি এবং `db/pg/*`-এ শেয়ার করা টাইপ ও বিল্ট-ইন ফাংশনের মেটাডেটা।
+e5QSxt0CfYUJNO7txhyywQ # মডিউলের কাঠামো
+tuf0lklxJtlWAaP2RRDahA `pg_err`:`PgDiag` হলো PostgreSQL লাইন-ডায়াগনস্টিক্স পেলোড, যা শেয়ার করা `anydb_base::SqlDiag`-এর অ্যালিয়াস।
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`:জেনারেট করা SQLSTATE কনস্ট্যান্ট, কন্ডিশনের নাম এবং মেসেজ টেমপ্লেট; বাহ্যিকভাবে `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` এবং `lookup_errmsg_sqlstate` প্রদান করে।
+5Hp6W77wTbDkISyOSss2Xw `oid`:`OidMap` `pg_type`-এর OID এবং অ্যারে OID রক্ষণাবেক্ষণ করে; এটি সমগ্র ওয়ার্কস্পেসে PostgreSQL টাইপ নম্বরের একমাত্র উৎস।
+pG0lxaLosVEcMPIO9w6luA `pg_type`:`PgTypeMeta` প্রতিটি টাইপের `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` এবং `typelem` একীভূতভাবে প্রদান করে; সঙ্গে এক্সটেনশন টাইপের নাম-ম্যাপিং ও টাইপ-নাম রেজোলিউশনও দেয়।
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`:বিল্ট-ইন ফাংশনের সম্পূর্ণ নাম-তালিকা, যা বাইন্ডার, ডিপার্সার এবং `pg_proc` ডিকশনারি—সবাই মিলে কোয়েরি করে।
+_GojbSemJblchqyzfyB9cg # বৈশিষ্ট্য
+fjgH07Li2c0U3PaRrQIMjg ডিফল্ট বৈশিষ্ট্যগুলো খালি। `errmsg-lookup` শুধু তখনই সক্রিয় হয়, যখন কোনো টুল বা টেস্টকে SQLSTATE অনুযায়ী PostgreSQL মেসেজ টেমপ্লেট উল্টোভাবে খুঁজতে হয়; প্রোডাকশন ইমেজে ডিফল্টভাবে এই টেবিলটি থাকে না:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # টাইপ মেটাডেটা
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` এবং `PgTypeMeta`-কে `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` এবং `db/pg/sysview` সবাই শেয়ার করে। `pg_type` ডিরেক্টরির লাইন, লাইন-বিবরণের `typlen` এবং লজিক্যাল রেপ্লিকেশনের এক্সটেনশন টাইপ অ্যানাউন্সমেন্ট—সবই এখান থেকে মান নেয়, যাতে প্রতিটি স্তর আলাদাভাবে নিজস্ব সংখ্যা-তালিকা রক্ষণাবেক্ষণ না করে।
+jkNUMGkTNpnxuy6s-A2JmA এক্সটেনশন টাইপগুলো `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` এবং `clob`-কে কভার করে; স্কেলার ও একমাত্রিক অ্যারের OID-গুলো `OidMap::EXT_BASE`-এর পরবর্তী সংরক্ষিত পরিসরে থাকে।
+@README.md/tg/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Диетсозии PostgreSQL 19, каталоги SQLSTATE, инчунин метадатаи навъҳо ва функсияҳои сохташудаи муштарак дар `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Сохтори модулҳо
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` бори диетсозии хатти PostgreSQL буда, ба `anydb_base::SqlDiag`-и муштарак алиас дода мешавад.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: константаҳои тавлидшудаи SQLSTATE, номҳои шартҳо ва қолабҳои паёмҳоро фароҳам меорад ва `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ва `lookup_errmsg_sqlstate`-ро ба берун мебарорад.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` OID-ҳои `pg_type` ва OID-ҳои массивҳоро нигоҳ медорад ва дар тамоми фазои кор сарчашмаи ягонаи рақамҳои навъҳои PostgreSQL мебошад.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` барои ҳар як навъ `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ва `typelem`-ро якҷоя пешниҳод мекунад, ҳамчунин ҳамбастагии номҳои навъҳои васеъшаванда ва таҳлили номҳои навъҳоро таъмин менамояд.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: рӯйхати умумии номҳои функсияҳои сохташуда, ки барои пурсиши муштараки бандкунанда, таҳлилгари баръакс ва луғати `pg_proc` пешбинӣ шудааст.
+_GojbSemJblchqyzfyB9cg # Хусусиятҳо
+fjgH07Li2c0U3PaRrQIMjg Хусусияти пешфарз холӣ аст. `errmsg-lookup` танҳо ҳангоме фаъол карда мешавад, ки абзор ё санҷиш барои пайдо кардани қолаби паёми PostgreSQL аз рӯйи SQLSTATE ниёз дошта бошад; дар образҳои истеҳсолӣ ин ҷадвал ба таври пешфарз мавҷуд нест:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Метадатаи навъҳо
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ва `PgTypeMeta` аз ҷониби `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ва `db/pg/sysview` истифода мешаванд. Сатрҳои каталоги `pg_type`, `typlen` дар тавсифи сатрҳо ва эълонҳои навъҳои васеъшавандаи нусхабардории мантиқӣ ҳама аз ин ҷо гирифта мешаванд, то ҳар як қабат ҷадвали рақамии худро нигоҳ надорад.
+jkNUMGkTNpnxuy6s-A2JmA Навъҳои васеъшаванда `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ва `clob`-ро фаро мегиранд; OID-ҳои скалярҳо ва массивҳои якченака ҳама дар фосилаи захирашуда пас аз `OidMap::EXT_BASE` ҷойгир мешаванд.
+@README.md/eu/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 diagnostika, SQLSTATE katalogoa, eta `db/pg/*`-ko mota partekatuen eta funtzio eraikituen metadatuei buruzkoa.
+e5QSxt0CfYUJNO7txhyywQ # Moduluen egitura
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` PostgreSQL-ko diagnostika-kargaren egitura da, eta partekatutako `anydb_base::SqlDiag`-ren aliasa da.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: SQLSTATE konstanteak, baldintza-izenak eta mezu-ereduak sortzen ditu, eta `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` eta `lookup_errmsg_sqlstate` kanpora eskaintzen ditu.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap`-ek `pg_type`-ko OIDak eta array-OIDak mantentzen ditu, eta lan-eremu osoan PostgreSQL-ko mota-zenbakiak lortzeko iturri bakarra da.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta`-k mota bakoitzaren `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` eta `typelem` bateratuz eskaintzen ditu; gainera, mota hedatuen izenen mapaketa eta mota-izenen deskonposizioa eskaintzen ditu.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: funtzio eraikituen izenen zerrenda osoa da, bindatzaileak, deskonposatzaileak eta `pg_proc` hiztegiak elkarrekin kontsultatzeko.
+_GojbSemJblchqyzfyB9cg # Ezaugarriak
+fjgH07Li2c0U3PaRrQIMjg Lehenetsitako ezaugarriak hutsik daude. `errmsg-lookup` ezaugarria SQLSTATE baten arabera PostgreSQL-ko mezu-ereduak bilatu behar diren tresna edo probetan bakarrik aktibatzen da; ekoizpen-irudiek, lehenetsita, ez dute taula hori barne hartzen:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Mota-metadatuak
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` eta `PgTypeMeta` `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` eta `db/pg/sysview`-ek partekatzen dituzte. `pg_type` katalogoko errenkaden eta errenkada-deskribapenetako `typlen` balioak, baita erreplikazio logikoaren mota hedatuen adierazpenak ere, hemendik hartzen dira; horrela, geruza bakoitzak zenbakien taula propio bat mantendu behar izatea saihesten da.
+jkNUMGkTNpnxuy6s-A2JmA Mota hedatuek `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` eta `clob` hartzen dituzte barne; eskalarren eta array unidimensionaleten OID guztiak `OidMap::EXT_BASE`-ren ondorengo erreserbatutako tartean kokatzen dira.
+@README.md/id/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnosis PostgreSQL 19, direktori SQLSTATE, serta metadata tipe dan fungsi bawaan yang dibagikan di `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Struktur modul
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` adalah muatan diagnosis jalur PostgreSQL, dengan alias ke `anydb_base::SqlDiag` yang dibagikan.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Menghasilkan konstanta SQLSTATE, nama kondisi, dan templat pesan; mengekspos `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition`, serta `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` mengelola OID dari `pg_type` dan OID larik, serta menjadi satu-satunya sumber penomoran tipe PostgreSQL untuk seluruh area kerja.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` secara terpadu menyediakan `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray`, dan `typelem` untuk setiap tipe, sekaligus menyediakan pemetaan nama tipe ekstensi dan resolusi nama tipe.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Daftar lengkap nama fungsi bawaan yang dapat dicari bersama oleh pengikat, pengurai balik, dan kamus `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Fitur
+fjgH07Li2c0U3PaRrQIMjg Fitur bawaan kosong. `errmsg-lookup` hanya diaktifkan ketika alat atau pengujian perlu mencari balik templat pesan PostgreSQL berdasarkan SQLSTATE; citra produksi secara default tidak menyertakan tabel ini:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadata tipe
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` dan `PgTypeMeta` digunakan bersama oleh `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql`, dan `db/pg/sysview`. Baris direktori `pg_type`, `typlen` dalam deskripsi baris, serta deklarasi tipe ekstensi untuk replikasi logis semuanya mengambil nilai dari sini, sehingga setiap lapisan tidak perlu memelihara tabel numerik secara terpisah.
+jkNUMGkTNpnxuy6s-A2JmA Tipe ekstensi mencakup `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, dan `clob`. OID untuk skalar dan larik satu dimensi semuanya berada dalam rentang cadangan setelah `OidMap::EXT_BASE`.
+@README.md/zh-TW/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 診斷、SQLSTATE 目錄，以及 `db/pg/*` 共享的類型與內建函數元數據。
+e5QSxt0CfYUJNO7txhyywQ # 模組結構
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag` 是 PostgreSQL 線路診斷載荷，別名指向共享的 `anydb_base::SqlDiag`。
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：生成的 SQLSTATE 常量、條件名與訊息範本，對外公開 `SQLSTATE_*`、`lookup_sqlstate`、`lookup_condition` 與 `lookup_errmsg_sqlstate`。
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap` 維護 `pg_type` 的 OID 與陣列 OID，是整個工作區唯一的 PostgreSQL 類型編號來源。
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta` 統一提供每個類型的 `oid`、`typname`、`typlen`、`typalign`、`typbyval`、`typarray` 與 `typelem`，同時提供擴展類型名稱映射與類型名稱解析。
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：內建函數名稱總表，供綁定器、反解析器與 `pg_proc` 字典共同查詢。
+_GojbSemJblchqyzfyB9cg # 特性
+fjgH07Li2c0U3PaRrQIMjg 預設特性為空。`errmsg-lookup` 只有在工具或測試需要根據 SQLSTATE 反查 PostgreSQL 訊息範本時才會啟用，生產映像預設不內含該表：
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # 類型元數據
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` 與 `PgTypeMeta` 由 `db/pg/proto`、`db/pg/repl`、`db/pg/binder`、`db/pg/deparse`、`db/pg/plpgsql` 與 `db/pg/sysview` 共用。`pg_type` 目錄列、列描述的 `typlen`、邏輯複製的擴展類型宣告都從這裡取值，避免各層各自維護一份數字表。
+jkNUMGkTNpnxuy6s-A2JmA 擴展類型涵蓋 `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128`、`vector`、`year`、`set64`、`binary_float`、`binary_double`、`raw`、`blob` 與 `clob`，標量與一維陣列的 OID 都落在 `OidMap::EXT_BASE` 之後的保留區間。
+@README.md/ga/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnóisíochtaí PostgreSQL 19, catagóir SQLSTATE, agus miotaseonraí ar na cineálacha agus ar na feidhmeanna bunúsacha atá in áirithe ag `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Struchtúr na modúl
+tuf0lklxJtlWAaP2RRDahA `pg_err`: Is é `PgDiag` an t-ualach diagnóiseach do líne PostgreSQL, aliché don `anydb_base::SqlDiag` atá in áirithe.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Tairisigh SQLSTATE ghinthe, ainmneacha coinníollacha agus teimpléid teachtaireachta, ag nochtadh `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` agus `lookup_errmsg_sqlstate` don taobh amuigh.
+5Hp6W77wTbDkISyOSss2Xw `oid`: Cothabhálann `OidMap` OIDanna `pg_type` agus OIDanna na bhfearainn, agus is é an t-aon fhoinse d'uimhreacha cineáil PostgreSQL é ar fud an spáis oibre.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: Soláthraíonn `PgTypeMeta` go haonfhoirmeach `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` agus `typelem` do gach cineál, agus soláthraíonn sé freisin mapáil ainmneacha cineálacha leathnaithe agus réiteach ainmneacha cineálacha.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Liosta iomlán ainmneacha feidhmeanna bunúsacha, ar féidir leis an gceanglódóir, an díréiteoir agus dicteanár `pg_proc` iad a chuardach le chéile.
+_GojbSemJblchqyzfyB9cg # Gnéithe
+fjgH07Li2c0U3PaRrQIMjg Níl aon ghné réamhshocraithe. Ní ghníomhachtaítear `errmsg-lookup` ach nuair a bhíonn gá ag uirlis nó ag tástáil le teimpléid teachtaireachtaí PostgreSQL a lorgaíú de réir SQLSTATE; ní bhíonn an tábla seo san íomhá táirgeachta go réamhshocraithe:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Miotaseonraí na gcineálacha
+jxEleeJ6C2YI3sZsaf2i8g Comhroinntear `OidMap` agus `PgTypeMeta` ag `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` agus `db/pg/sysview`. Is as seo a thagann línte catagóire `pg_type`, `typlen` na n-earraíonna líne, agus fógraí cineálacha leathnaithe don chóipeáil loighciúil, rud a sheachnaíonn go gcaithfeadh gach sraith a thábla uimhreacha féin a chothabháil.
+jkNUMGkTNpnxuy6s-A2JmA Cumhdaíonn cineálacha leathnaithe `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` agus `clob`; tá OIDanna na scálair agus na bhfearainn aon-thoise go léir sa raon coinnithe tar éis `OidMap::EXT_BASE`.
+@README.md/lv/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 diagnostika, SQLSTATE katalogs, kā arī `db/pg/*` kopīgotie tipi un iebūvēto funkciju metadati.
+e5QSxt0CfYUJNO7txhyywQ # Moduļu struktūra
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` ir PostgreSQL kanāla diagnostikas slodze, kas ir sinonīms kopīgajam `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: ģenerē SQLSTATE konstantes, nosacījumu nosaukumus un ziņojumu veidnes, eksportējot `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` un `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` uztur `pg_type` OID un masīvu OID; tā ir vienīgā PostgreSQL tipu numuru avota vieta visā darba telpā.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` vienoti norāda katra tipa `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` un `typelem`, kā arī nodrošina paplašinājuma tipu nosaukumu kartēšanu un tipu nosaukumu analīzi.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: iebūvēto funkciju nosaukumu pilnais saraksts, ko kopīgi meklē bindētājs, pretanalizētājs un `pg_proc` vārdnīca.
+_GojbSemJblchqyzfyB9cg # Funkcionalitātes
+fjgH07Li2c0U3PaRrQIMjg Noklusējuma funkcionalitātes ir tukšas. `errmsg-lookup` tiek aktivizēta tikai tad, ja rīkam vai testam nepieciešams pēc SQLSTATE pretmeklēt PostgreSQL ziņojuma veidni; ražošanas attēlos šī tabula noklusējuma nav iekļauta:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Tipu metadati
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` un `PgTypeMeta` kopīgi izmanto `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` un `db/pg/sysview`. `pg_type` kataloga rindu, rindu aprakstu `typlen` un loģiskās kopēšanas paplašinājuma tipu paziņojumus vērtības ņem no šejienes, lai katrais slānis neuzturētu atsevišķu skaitļu tabulu.
+jkNUMGkTNpnxuy6s-A2JmA Paplašinājuma tipi aptver `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` un `clob`; gan skaitlisko vērtību, gan viendimensionālo masīvu OID atrodas rezervētajā diapazonā pēc `OidMap::EXT_BASE`.
+@README.md/uz/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 diagnostikasi, SQLSTATE katalogi hamda `db/pg/*` tomonidan ulashiladigan tur va ichki funksiyalar metama’lumotlari.
+e5QSxt0CfYUJNO7txhyywQ # Modul tuzilishi
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` — PostgreSQL protokoli diagnostika yuklamasi bo‘lib, u ulashilgan `anydb_base::SqlDiag` ga aliasdir.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: yaratilgan SQLSTATE konstantalari, shart nomlari va xabar shablonlari bo‘lib, tashqariga `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` va `lookup_errmsg_sqlstate` ni taqdim etadi.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` `pg_type` ning OID lari va massiv OID larini yuritadi hamda butun ish maydoni uchun PostgreSQL tur raqamlarining yagona manbai hisoblanadi.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` har bir tur uchun `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` va `typelem` qiymatlarini yagona tarzda beradi, shuningdek, kengaytirilgan tur nomlarini xaritalash va tur nomlarini tahlil qilish imkonini taqdim etadi.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: ichki funksiya nomlarining umumiy ro‘yxati bo‘lib, undan bog‘lovchi, teskari tahlil qiluvchi va `pg_proc` lug‘ati birgalikda qidiruv uchun foydalanadi.
+_GojbSemJblchqyzfyB9cg # Xususiyatlar
+fjgH07Li2c0U3PaRrQIMjg Standart xususiyatlar bo‘sh. `errmsg-lookup` faqat vositalar yoki testlar SQLSTATE bo‘yicha PostgreSQL xabar shablonlarini qayta qidirishi zarur bo‘lgandagina yoqiladi; ishlab chiqarish obrazlarida bu jadval standart bo‘yicha kiritilmaydi:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Tur metama’lumotlari
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` va `PgTypeMeta` dan `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` hamda `db/pg/sysview` birgalikda foydalanadi. `pg_type` katalogi qatorlari, qator tavsiflaridagi `typlen` qiymatlari va mantiqiy replikatsiyadagi kengaytirilgan tur e’lonlari qiymatlarni shu yerdan oladi, bu esa har bir qatlamning raqamlar jadvalini alohida yuritishining oldini oladi.
+jkNUMGkTNpnxuy6s-A2JmA Kengaytirilgan turlar `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` va `clob` ni qamrab oladi; skalyar va bir o‘lchovli massivlarning OID lari `OidMap::EXT_BASE` dan keyingi zaxiralangan oraliqqa to‘g‘ri keladi.
+@README.md/et/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 diagnostika, SQLSTATE kataloog ning `db/pg/*` jagatud tüüpide ja sisseehitatud funktsioonide metaandmed.
+e5QSxt0CfYUJNO7txhyywQ # Moodulite struktuur
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` on PostgreSQL'i diagnostikapakk, mis on jagatud `anydb_base::SqlDiag` alias.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: genereerib SQLSTATE konstandid, tingimuste nimetused ja sõnumimallid ning avaldab `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ja `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` haldab `pg_type` OID-sid ja massiivide OID-sid ning on kogu tööruumi ainus PostgreSQL'i tüübinumbrite allikas.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` esitab ühtselt iga tüübi `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ja `typelem`, samuti pakub laiendustüüpide nimede kaardistamist ja tüübinimede lahendamist.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: sisseehitatud funktsioonide täielik nimistu, mida siduja, taganalüüsija ja `pg_proc` sõnastik ühiselt päringuteks kasutavad.
+_GojbSemJblchqyzfyB9cg # Omadused
+fjgH07Li2c0U3PaRrQIMjg Vaikimisi omadused on tühjad. `errmsg-lookup` aktiveeritakse ainult siis, kui tööriist või test vajab PostgreSQL'i sõnumimallide tagasipäringut SQLSTATE järgi; tootmisversioonid ei sisalda seda tabelit vaikimisi:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Tüüpide metaandmed
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ja `PgTypeMeta` on jagatud `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ja `db/pg/sysview` vahel. `pg_type` kataloogi read, readeskriptsioonide `typlen` ning loogilise kopeerimise laiendustüüpide deklaratsioonid võtavad kõik väärtused sealt, vältimaks iga kihi eraldi numbrilise tabeli haldamist.
+jkNUMGkTNpnxuy6s-A2JmA Laiendustüübid hõlmavad `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ja `clob`; nii skalarite kui ka ühemõõtmeliste massiivide OID-d paiknevad `OidMap::EXT_BASE` järgses reservatsioonivahemikus.
+@README.md/mr/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 चे निदान, SQLSTATE इन्डेक्स, तसेच `db/pg/*` मधील सामायिक प्रकार आणि अंतर्निहित फलनांचे मेटाडेटा.
+e5QSxt0CfYUJNO7txhyywQ # मॉड्यूल संरचना
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` हे PostgreSQL प्रोटोकॉल-लाइन निदान पेलोड आहे; ते सामायिक `anydb_base::SqlDiag` चे पर्यायवाची आहे.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: निर्मित SQLSTATE स्थिरांक, अटींची नावे आणि संदेश नमुने; बाह्यरूपाने `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` आणि `lookup_errmsg_sqlstate` उपलब्ध करून देते.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` हे `pg_type` चे OID आणि अ‍ॅरे OID कायम ठेवते; संपूर्ण वर्कस्पेससाठी PostgreSQL प्रकार क्रमांकांचे हे एकमेव स्रोत आहे.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` प्रत्येक प्रकारासाठी `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` आणि `typelem` एकसमानपणे प्रदान करते; तसेच विस्तारित प्रकारांच्या नावांचे मॅपिंग आणि प्रकारनाम विश्लेषणही देते.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: अंतर्निहित फलनांची संपूर्ण नावसूची; बाइंडर, डीपॅर्सर आणि `pg_proc` शब्दकोश यांसाठी सामायिक शोध-स्रोत.
+_GojbSemJblchqyzfyB9cg # वैशिष्ट्ये
+fjgH07Li2c0U3PaRrQIMjg डीफॉल्ट वैशिष्ट्ये रिक्त आहेत. `errmsg-lookup` फक्त साधन किंवा चाचणीने SQLSTATE नुसार PostgreSQL संदेश नमुने उलट शोधण्याची आवश्यकता असल्यासच सक्रिय केले जाते; उत्पादन इमेजमध्ये ही तालिका डीफॉल्टनुसार समाविष्ट नसते:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # प्रकार मेटाडेटा
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` आणि `PgTypeMeta` हे `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` आणि `db/pg/sysview` यांमध्ये सामायिक आहेत. `pg_type` इन्डेक्स प्रविष्टी, रॉ-वर्णनातील `typlen`, आणि लॉजिकल रिप्लिकेशनमधील विस्तारित प्रकारांची घोषणा—या सर्वत्र हीच माहिती वापरली जाते; त्यामुळे प्रत्येक स्तरावर स्वतंत्र क्रमांक-तालिका कायम ठेवण्याची गरज टाळली जाते.
+jkNUMGkTNpnxuy6s-A2JmA विस्तारित प्रकारांमध्ये `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` आणि `clob` यांचा समावेश आहे; स्केलर आणि एकमितीय अ‍ॅरे या दोन्हींचे OID, `OidMap::EXT_BASE` नंतरच्या आरक्षित क्षेत्रात येतात.
+@README.md/it/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Metadati condivisi per la diagnostica di PostgreSQL 19, il catalogo SQLSTATE e i tipi e le funzioni integrate in `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Struttura dei moduli
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` è il payload diagnostico della linea PostgreSQL, alias del condiviso `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: genera costanti SQLSTATE, nomi di condizione e template di messaggio; espone all'esterno `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` e `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` mantiene gli OID di `pg_type` e gli OID degli array; è l'unica fonte di numerazione dei tipi PostgreSQL in tutto il workspace.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` fornisce in modo unificato `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` e `typelem` per ciascun tipo, offrendo anche la mappatura dei nomi dei tipi estesi e la risoluzione dei nomi di tipo.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: tabella generale dei nomi delle funzioni integrate, consultata congiuntamente da binder, deparser e dizionario `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Caratteristiche
+fjgH07Li2c0U3PaRrQIMjg Le caratteristiche predefinite sono vuote. `errmsg-lookup` viene abilitata solo quando strumenti o test necessitano di risolvere i template di messaggio PostgreSQL tramite SQLSTATE; le immagini di produzione non la includono per impostazione predefinita:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadati dei tipi
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` e `PgTypeMeta` sono condivisi da `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` e `db/pg/sysview`. Le righe del catalogo `pg_type`, il `typlen` nelle descrizioni di riga e le dichiarazioni di tipi estesi nella replica logica attingono tutte da qui, evitando che ogni livello mantenga una propria tabella numerica.
+jkNUMGkTNpnxuy6s-A2JmA I tipi estesi coprono `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` e `clob`; gli OID degli scalari e degli array unidimensionali ricadono tutti nell'intervallo riservato successivo a `OidMap::EXT_BASE`.
+@README.md/is/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 greiningar, SQLSTATE-skráar, sem og samnýttar metagögn um gerðir og innbyggð föll í `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Einingaruppbygging
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` er greiningarhluti PostgreSQL-línunnar og er samheiti fyrir samnýtta `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Myndar SQLSTATE-fastana, skilyrðisheiti og skilaboðamynstur; veitir aðgang að `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` og `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` heldur utan um OID og fylkja-OID úr `pg_type` og er eina uppspretta PostgreSQL-gerðarnúmera í öllu vinnusvæðinu.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` veitir samræmd gögn um `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` og `typelem` fyrir hverja gerð, auk vörpunar á útvíkluð gerðarnöfn og greiningar gerðarnafna.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Heildarlisti yfir nöfn innbyggðra falla, sem bindillinn, endurgreinarinn og `pg_proc`-orðabókin nota sameiginlega.
+_GojbSemJblchqyzfyB9cg # Eiginleikar
+fjgH07Li2c0U3PaRrQIMjg Sjálfgefnir eiginleikar eru engir. `errmsg-lookup` er aðeins virkjað þegar verkfæri eða prófanir þurfa að leita PostgreSQL-skilaboðamynstri út frá SQLSTATE; framleiðsluútgáfur innihalda þessa töflu ekki sjálfgefið:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metagögn um gerðir
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` og `PgTypeMeta` eru samnýtt af `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` og `db/pg/sysview`. Gildi úr `pg_type`-skrárreglum, `typlen` í lýsingum reglna og tilkynningar um útvíklaðar gerðir í rökfræðilegri afritun eru öll tekin þaðan til að koma í veg fyrir að hvert lag haldi eigin töflu yfir töluleg gildi.
+jkNUMGkTNpnxuy6s-A2JmA Útvíklaðar gerðir ná yfir `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` og `clob`. OID fyrir stakgildi og einsvíð fylki falla öll innan varðgefsins á eftir `OidMap::EXT_BASE`.
+@README.md/ko/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 진단, SQLSTATE 디렉터리 및 `db/pg/*`에서 공유하는 타입과 내장 함수 메타데이터.
+e5QSxt0CfYUJNO7txhyywQ # 모듈 구조
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag`은 PostgreSQL 라인 진단 페이로드이며, 공유 `anydb_base::SqlDiag`에 별칭으로 연결됩니다.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: 생성된 SQLSTATE 상수, 조건명 및 메시지 템플릿으로, 대외적으로 `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition`, `lookup_errmsg_sqlstate`를 노출합니다.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap`은 `pg_type`의 OID와 배열 OID를 관리하며, 워크스페이스 전체에서 유일한 PostgreSQL 타입 번호 출처입니다.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta`는 각 타입의 `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray`, `typelem`을 일관되게 제공하며, 확장 타입명 매핑과 타입명 해석도 함께 제공합니다.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: 내장 함수명 전체 목록으로, 바인더, 역파싱기 및 `pg_proc` 딕셔너리가 함께 조회합니다.
+_GojbSemJblchqyzfyB9cg # 기능
+fjgH07Li2c0U3PaRrQIMjg 기본 기능은 비어 있습니다. `errmsg-lookup`은 도구나 테스트에서 SQLSTATE 기준으로 PostgreSQL 메시지 템플릿을 역조회해야 할 때만 활성화되며, 프로덕션 이미지는 기본적으로 해당 테이블을 포함하지 않습니다:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # 타입 메타데이터
+jxEleeJ6C2YI3sZsaf2i8g `OidMap`과 `PgTypeMeta`는 `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql`, `db/pg/sysview`에서 공유합니다. `pg_type` 디렉터리 행, 행 설명의 `typlen`, 논리 복제의 확장 타입 공지는 모두 여기서 값을 가져오므로 각 계층이 개별적으로 숫자 테이블을 유지하지 않습니다.
+jkNUMGkTNpnxuy6s-A2JmA 확장 타입은 `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`를 포함하며, 스칼라와 1차원 배열의 OID는 모두 `OidMap::EXT_BASE` 이후의 예약된 범위에 속합니다.
+@README.md/hi/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 का निदान, SQLSTATE निर्देशिका, तथा `db/pg/*` में साझा किए गए प्रकारों और अंतर्निहित फ़ंक्शनों का मेटाडेटा।
+e5QSxt0CfYUJNO7txhyywQ # मॉड्यूल संरचना
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` PostgreSQL के लाइन-लैवल निदान पेलोड है, जो साझा `anydb_base::SqlDiag` का उपनाम है।
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: उत्पन्न SQLSTATE स्थिरांक, कंडीशन नाम और संदेश टेम्पलेट; बाहरी रूप से `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` तथा `lookup_errmsg_sqlstate` उपलब्ध कराए जाते हैं।
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` `pg_type` के OID तथा ऐरे OID को बनाए रखता है; यह समर्पित कार्यक्षेत्र में PostgreSQL प्रकार संख्या का एकमात्र स्रोत है।
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` प्रत्येक प्रकार के लिए `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` और `typelem` को एकीकृत रूप में प्रदान करता है, साथ ही विस्तारित प्रकार-नाम मैपिंग और प्रकार-नाम विश्लेषण भी उपलब्ध कराता है।
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: अंतर्निहित फ़ंक्शन नामों की समग्र सूची; बाइंडर, डीपार्सर तथा `pg_proc` डिक्शनरी—all इसे संयुक्त रूप से क्वेरी करते हैं।
+_GojbSemJblchqyzfyB9cg # विशेषताएँ
+fjgH07Li2c0U3PaRrQIMjg डिफ़ॉल्ट विशेषताएँ खाली हैं। `errmsg-lookup` केवल तभी सक्षम होता है जब टूल या परीक्षण को SQLSTATE के आधार पर PostgreSQL संदेश टेम्पलेट उलटे-खोजने की आवश्यकता हो; प्रोडक्शन इमेज में डिफ़ॉल्ट रूप से यह तालिका शामिल नहीं होती:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # प्रकार मेटाडेटा
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` और `PgTypeMeta` को `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` तथा `db/pg/sysview` द्वारा साझा किया जाता है। `pg_type` निर्देशिका-प्रविष्टियाँ, प्रविष्टि-विवरण का `typlen`, तथा लॉजिकल रेप्लिकेशन के विस्तारित प्रकार-घोषणाएँ—all इसी से मान लेते हैं, ताकि प्रत्येक परत को अपनी संख्यात्मक तालिका अलग से बनाए रखने की आवश्यकता न पड़े।
+jkNUMGkTNpnxuy6s-A2JmA विस्तारित प्रकार `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` तथा `clob` को कवर करते हैं; स्केलर और एक-आयामी ऐरे के OID दोनों `OidMap::EXT_BASE` के पश्चात् के आरक्षित क्षेत्र में आते हैं।
+@README.md/ka/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19-ის დიაგნოსტიკა, SQLSTATE-ის კატალოგი და `db/pg/*`-ში საერთო ტიპებისა და შიდა ფუნქციების მეტადატები.
+e5QSxt0CfYUJNO7txhyywQ # მოდულების სტრუქტურა
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` არის PostgreSQL-ის პროტოკოლის დიაგნოსტიკის ტვირთი, რომელიც ალიასია საერთო `anydb_base::SqlDiag`-ზე.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: წარმოებული SQLSTATE-ის მუდმივები, პირობების სახელები და შეტყობინებების შაბლონები; გარეთ ამჟღავნებულია `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` და `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` ავლენს `pg_type`-ის OID-ებსა და მასივების OID-ებს და მთელი სამუშაო სივრცისთვის PostgreSQL-ის ტიპების ნომრების ერთადერთი წყაროა.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ერთიანად მისაწოდებს თითოეული ტიპისთვის `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` და `typelem`-ს, აგრეთვე უზრუნველყოფს გაფართოებული ტიპების სახელების მესიერებსა და ტიპების სახელების განმარტვას.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: შიდა ფუნქციების სახელების საერთო სია, რომელსაც ერთობლივად იყენებენ ბაინდერი, დეპარსერი და `pg_proc`-ის ლექსიკონი.
+_GojbSemJblchqyzfyB9cg # მახასიათებლები
+fjgH07Li2c0U3PaRrQIMjg ნაგულისხმევ მახასიათებლები ცარიელია. `errmsg-lookup` იწამდება მხოლოდ მაშინ, როდესაც ინსტრუმენტს ან ტესტს სჭირდება PostgreSQL-ის შეტყობინებების შაბლონების SQLSTATE-ის მიხედვით უკუძიება; პროდუქციულ იმიჯებში ეს ცხრილი ნაგულისხმევად არ შედის:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # ტიპების მეტადატები
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` და `PgTypeMeta` საერთოდ იყენებენ `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` და `db/pg/sysview`. `pg_type`-ის კატალოგის სტრიქონები, სტრიქონის აღწერაში `typlen` და ლოგიკური რეპლიკაციის გაფართოებული ტიპების განცხადებები ყველა აქედან იღებს მნიშვნელობებს, რათა თითოეულმა ფენამ ცალ-ცალკე არ შეინარჩუნოს ციფრული ცხრილი.
+jkNUMGkTNpnxuy6s-A2JmA გაფართოებული ტიპები მოიცავს `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` და `clob`-ს; სკალარული და ერთგანზომილებიანი მასივების OID-ებიც `OidMap::EXT_BASE`-ის შემდეგ მდებარე დათმობილ დიაპაზონშია.
+@README.md/ku/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnostîka PostgreSQL 19, kataloga SQLSTATE, û metadaya cureyên parvekirî û fonksiyonên hundirîn ên di `db/pg/*` de.
+e5QSxt0CfYUJNO7txhyywQ # Avahiya modulê
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` barê diagnostîkê yê xeta PostgreSQL e, wekî navgoyî ji `anydb_base::SqlDiag` ya parvekirî tê naskirin.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Konstanteyên SQLSTATE, navên şertan û şablonên peyaman ên çêkirî; ji derve re `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` û `lookup_errmsg_sqlstate` pêşkêş dike.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` OID-ên `pg_type` û OID-ên rêzikan diparêze; çavkaniya yekane ya hejmarên cureyên PostgreSQL e li tevahiya qada xebatê.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ji bo her cureyê bi awayekî yekgirtî `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` û `typelem` peyda dike; herwiha nexşandina navên cureyên berfirehkirî û şîrovekirina navên cureyan jî pêşkêş dike.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Lîsteya giştî ya navên fonksiyonên hundirîn e ku girêder, şîrovekarê berevajî û ferhengê `pg_proc` bi hev re jê dipirsin.
+_GojbSemJblchqyzfyB9cg # Taybetmendî
+fjgH07Li2c0U3PaRrQIMjg Taybetmendiyên standard vala ne. `errmsg-lookup` tenê dema amûr an ceribandin hewce bike ku li gorî SQLSTATE şablonên peyaman ên PostgreSQL li pey hev bibîne tê çalak kirin; wêneyên hilberê bi standard vê tabloyê bi xwe re nînin:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadaya cureyan
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` û `PgTypeMeta` ji aliyê `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` û `db/pg/sysview` ve bi hevpar tên bikaranîn. Rêzên kataloga `pg_type`, `typlen` di danasîna rêzan de û ragihandinên cureyên berfirehkirî yên kopîkirina lojîkî hemû ji vir hêmanên xwe digirin, da ku her qat neçar nemîne tabloyeke hejmaran bi serê xwe biparêze.
+jkNUMGkTNpnxuy6s-A2JmA Cureyên berfirehkirî `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` û `clob` digirin nav xwe; OID-ên hem skaleran û hem jî rêzikên yek-ralî di navbera veqetandî ya piştî `OidMap::EXT_BASE` de cih digirin.
+@README.md/te/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 నిర్ధారణలు, SQLSTATE కేటలాగ్, అలాగే `db/pg/*` లోని పంచుకునే టైపులు మరియు అంతర్నిర్మిత ఫంక్షన్ మెటాడేటా.
+e5QSxt0CfYUJNO7txhyywQ # మాడ్యూల్ నిర్మాణం
+tuf0lklxJtlWAaP2RRDahA `pg_err`:`PgDiag` అనేది PostgreSQL లైన్ నిర్ధారణ పేలోడ్; ఇది పంచుకునే `anydb_base::SqlDiag` కు అలియాస్‌గా ఉంటుంది.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: తయారుచేసిన SQLSTATE స్థిరాంకాలు, షరతు పేర్లు మరియు సందేశ టెంప్లేట్‌లు; బాహ్యంగా `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` మరియు `lookup_errmsg_sqlstate` లను అందిస్తుంది.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` అనేది `pg_type` యొక్క OIDలు మరియు అరే OIDలను నిర్వహిస్తుంది; ఇది మొత్తం వర్క్‌స్పేస్‌లో PostgreSQL టైపు నంబర్లకు ఏకైక మూలం.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ప్రతి టైపుకు `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` మరియు `typelem` వివరాలను ఏకీకృతంగా అందిస్తుంది; అలాగే విస్తరణ టైపు పేర్ల మ్యాపింగ్ మరియు టైపు పేర్ల విశ్లేషణను కూడా అందిస్తుంది.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: అంతర్నిర్మిత ఫంక్షన్ పేర్ల సంపూర్ణ జాబితా; బైండర్, డీపార్సర్ మరియు `pg_proc` డిక్షనరీలు కలిసి వెతకడానికి ఉపయోగిస్తాయి.
+_GojbSemJblchqyzfyB9cg # లక్షణాలు
+fjgH07Li2c0U3PaRrQIMjg డిఫాల్ట్ లక్షణాలు ఖాళీగా ఉంటాయి. `errmsg-lookup` సాధనం లేదా పరీక్ష SQLSTATE ఆధారంగా PostgreSQL సందేశ టెంప్లేట్‌ను వెనక్కి వెతకాల్సినప్పుడు మాత్రమే సక్రియం చేయబడుతుంది; ఉత్పాదన ఇమేజ్‌లలో ఈ టేబుల్ డిఫాల్ట్‌గా ఉండదు:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # టైపు మెటాడేటా
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` మరియు `PgTypeMeta` లను `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` మరియు `db/pg/sysview` లు పంచుకుంటాయి. `pg_type` కేటలాగ్ ప్రవేశాలు, ప్రవేశ వివరణలలోని `typlen`, మరియు లాజికల్ రెప్లికేషన్‌లోని విస్తరణ టైపు ప్రకటనలు అన్నీ ఇక్కడి నుంచే విలువలను తీసుకుంటాయి; తద్వారా ప్రతి పొర స్వయంగా ఒక డిజిటల్ టేబుల్‌ను నిర్వహించాల్సిన అవసరం తప్పుతుంది.
+jkNUMGkTNpnxuy6s-A2JmA విస్తరణ టైపులు `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` మరియు `clob` లను కవర్ చేస్తాయి; స్కాలర్‌లు మరియు ఏక-మితి అరేల OIDలు అన్నీ `OidMap::EXT_BASE` తర్వాత రిజర్వ్ చేసిన పరిధిలో ఉంటాయి.
+@README.md/ja/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 の診断、SQLSTATE ディレクトリ、および `db/pg/*` で共有される型と組み込み関数のメタデータ。
+e5QSxt0CfYUJNO7txhyywQ # モジュール構造
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag` は PostgreSQL のワイヤーレベル診断ペイロードで、共有の `anydb_base::SqlDiag` にエイリアスされています。
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：生成された SQLSTATE 定数、条件名、メッセージテンプレート。`SQLSTATE_*`、`lookup_sqlstate`、`lookup_condition`、`lookup_errmsg_sqlstate` を外部に公開します。
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap` は `pg_type` の OID と配列 OID を管理し、ワークスペース全体で唯一の PostgreSQL 型番号のソースです。
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta` は各型の `oid`、`typname`、`typlen`、`typalign`、`typbyval`、`typarray`、`typelem` を一貫して提供するとともに、拡張型名のマッピングと型名の解析もサポートします。
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：組み込み関数名の全リスト。バインダー、デパーサー、`pg_proc` 辞書が共通で照会します。
+_GojbSemJblchqyzfyB9cg # 機能
+fjgH07Li2c0U3PaRrQIMjg デフォルトの機能は空です。`errmsg-lookup` は、ツールやテストで SQLSTATE に基づいて PostgreSQL のメッセージテンプレートを逆引きする場合にのみ有効化され、本番環境のイメージにはデフォルトでこのテーブルは含まれません。
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # 型メタデータ
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` と `PgTypeMeta` は `db/pg/proto`、`db/pg/repl`、`db/pg/binder`、`db/pg/deparse`、`db/pg/plpgsql`、`db/pg/sysview` で共有されます。`pg_type` ディレクトリの行、行記述子の `typlen`、ロジカルレプリケーションの拡張型宣言はいずれもここから値を取得し、各層が個別に数値テーブルを維持するのを防ぎます。
+jkNUMGkTNpnxuy6s-A2JmA 拡張型は `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128`、`vector`、`year`、`set64`、`binary_float`、`binary_double`、`raw`、`blob`、`clob` をカバーします。スカラー型と一次元配列の OID はいずれも `OidMap::EXT_BASE` 以降の予約済み範囲に割り当てられます。
+@README.md/ar/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg تشخيصات PostgreSQL 19، ودليل SQLSTATE، والبيانات الوصفية المشتركة للأنواع والدوال المدمجة في `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # بنية الوحدات
+tuf0lklxJtlWAaP2RRDahA `pg_err`: حمولة تشخيصات مسار PostgreSQL في `PgDiag`، مرادفة لـ `anydb_base::SqlDiag` المشتركة.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: ثوابت SQLSTATE مولّدة وأسماء الشروط وقوالب الرسائل، تُعرّض للواجهة الخارجية `SQLSTATE_*` و`lookup_sqlstate` و`lookup_condition` و`lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: تُديم `OidMap` معرفات OID الخاصة بـ `pg_type` ومعرفات المصفوفات OID، وهي المصدر الوحيد لأرقام أنواع PostgreSQL في مساحة العمل بأكملها.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: تُوفّر `PgTypeMeta` بشكل موحد لكل نوع `oid` و`typname` و`typlen` و`typalign` و`typbyval` و`typarray` و`typelem`، كما تُوفّر تعيين أسماء الأنواع الممتدة وتحليل أسماء الأنواع.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: قائمة شاملة بأسماء الدوال المدمجة، تُستخدم للاستعلام المشترك من قِبَل أداة الربط وأداة التحليل العكسي وقاموس `pg_proc`.
+_GojbSemJblchqyzfyB9cg # الميزات
+fjgH07Li2c0U3PaRrQIMjg الميزات الافتراضية فارغة. لا يُفعَّل `errmsg-lookup` إلّا عندما تحتاج أداة أو اختبار إلى البحث عكسيًا عن قوالب رسائل PostgreSQL عبر SQLSTATE، ولا تُضمِّن صور الإنتاج هذا الجدول افتراضيًا:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # البيانات الوصفية للأنواع
+jxEleeJ6C2YI3sZsaf2i8g تتشارك `OidMap` و`PgTypeMeta` وحدات `db/pg/proto` و`db/pg/repl` و`db/pg/binder` و`db/pg/deparse` و`db/pg/plpgsql` و`db/pg/sysview`. وتُستمد منها صفوف دليل `pg_type` وقيمة `typlen` في أوصاف الصفوف وإعلانات الأنواع الممتدة للنسخ المنطقي، لتجنّب احتفاظ كل طبقة بجدول أرقام خاصّ بها.
+jkNUMGkTNpnxuy6s-A2JmA تغطي الأنواع الممتدة `i8` و`u8` و`u16` و`u32` و`u64` و`i128` و`u128` و`vector` و`year` و`set64` و`binary_float` و`binary_double` و`raw` و`blob` و`clob`، وتقع معرفات OID لكلّ من القيم القياسية والمصفوفات أحادية البُعد ضمن النطاق المحجوز الواصل بعد `OidMap::EXT_BASE`.
+@README.md/tt/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 диагностикасы, SQLSTATE каталогы, шулай ук `db/pg/*` өлкәсендә уртак төр һәм эчке функцияләр метадаталары.
+e5QSxt0CfYUJNO7txhyywQ # Модуль төзелеше
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` — PostgreSQL линиясе диагностикасы йөкләмәсе; ул уртак `anydb_base::SqlDiag` белән тәңгәлләндерелгән.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: барлыкка китерелгән SQLSTATE константалары, шарт исемнәре һәм хәбәр шаблоннары; тышка `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` һәм `lookup_errmsg_sqlstate` ачыла.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` `pg_type` өчен OIDларны һәм массив OIDларын саклый; ул бөтен эш өлкәсе өчен PostgreSQL төр номерларының бердәнбер чыганагы.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` һәр төр өчен `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` һәм `typelem` мәгълүматларын бердәй рәвештә бирә, шулай ук киңәйтелгән төр исемнәренә картау һәм төр исемнәрен ачыклау мөмкинлеген тәэмин итә.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: эчке функцияләрнең исемнәр исемлеге; ул бәйләүче, кире ачыклагыч һәм `pg_proc` сүзлеге өчен уртак эзләү чыганагы.
+_GojbSemJblchqyzfyB9cg # Үзенчәлекләр
+fjgH07Li2c0U3PaRrQIMjg Килешелгәнчә үзенчәлекләр исемлеге буш. `errmsg-lookup` корал яки тестка SQLSTATE буенча PostgreSQL хәбәр шаблоннарын кире эзләү кирәк булганда гына кабызыла; җитештерү образында ул килешенгәнчә кертелми:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Төр метадаталары
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` һәм `PgTypeMeta` `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` һәм `db/pg/sysview` модульләре тарафыннан уртак кулланыла. `pg_type` каталогы юллары, юл тасвирламаларындагы `typlen` һәм логик күчерү киңәйтелгән төр белдерүләре нәкъ моннан мәгълүмат ала; шулай итеп, һәр катлам саннар таблицасын аерым алып бармый.
+jkNUMGkTNpnxuy6s-A2JmA Киңәйтелгән төрләр `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` һәм `clob` төрләрен колачлый; скаляр һәм бер үлчәмле массив OIDлары да `OidMap::EXT_BASE` аннан соңгы сакланган аралыкка керә.
+@README.md/lo/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg ແມ່ແບບຂໍ້ມູນການວິເຄາະ PostgreSQL 19, ດາຣ໌ເຊກ SQLSTATE, ແລະ ເມຕາຂອງປະເພດ ແລະ ຟັງຊັນໃນຕົວທີ່ແບ່ງປັນຢູ່ `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # ໂຄງສ້າງໂມດູນ
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` ແມ່ນພາກບັນທຶກການວິເຄາະທາງເສັ້ນຂໍ້ມູນຂອງ PostgreSQL, ເຊິ່ງມີຊື່ຫຼິ້ນເປັນ `anydb_base::SqlDiag` ທີ່ແບ່ງປັນກັນ.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: ຄ່າຄົງທີ່ SQLSTATE ທີ່ຖືກສ້າງຂຶ້ນ, ຊື່ເງື່ອນໄຂ ແລະ ແມ່ແບບຂໍ້ຄວາມ, ໂດຍເປີດໃຫ້ໃຊ້ຈາກພາຍນອກ: `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ແລະ `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` ດຳເນີນການບັນທຶກ OID ແລະ ອາເຣ OID ຂອງ `pg_type`, ເຊິ່ງເປັນແຫຼ່ງຂໍ້ມູນລະຫັດປະເພດ PostgreSQL ດຽວກັນສຳລັບທັງໝົດຂອງພື້ນທີ່ເຮັດວຽກ.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ໃຫ້ຂໍ້ມູນຢ່າງເປັນເອກະພາບສຳລັບແຕ່ລະປະເພດ ລວມມີ `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ແລະ `typelem`, ພ້ອມທັງໃຫ້ການຈັບຄູ່ຊື່ປະເພດຂະຫຍາຍ ແລະ ການແກ້ໄຂຊື່ປະເພດ.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: ຕາຕະລາງລວມຂອງຊື່ຟັງຊັນໃນຕົວ, ເຊິ່ງໃຊ້ສຳລັບການສອດແນມຮ່ວມກັນໂດຍຕົວຜູກ, ຕົວແກ້ໄຂກັບຄືນ ແລະ ຄຳຖະໜາ `pg_proc`.
+_GojbSemJblchqyzfyB9cg # ຄຸນສົມບັດ
+fjgH07Li2c0U3PaRrQIMjg ຄຸນສົມບັດໂດຍປົກກະຕິແມ່ນວ່າງເປົ່າ. `errmsg-lookup` ຈະຖືກເປີດໃຊ້ກໍ່ຕໍ່ເມື່ອເຄື່ອງມື ຫຼື ການທົດສອບຕ້ອງການສອດແນມກັບຄືນໄປຫາແມ່ແບບຂໍ້ຄວາມ PostgreSQL ດ້ວຍ SQLSTATE; ເວີຊັນຜະລິດໂດຍປົກກະຕິຈະບໍ່ລວມຕາຕະລາງນີ້ໄວ້:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # ເມຕາຂອງປະເພດ
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` ແລະ `PgTypeMeta` ຖືກໃຊ້ຮ່ວມກັນໂດຍ `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ແລະ `db/pg/sysview`. ຂໍ້ມູນຈາກດາຣ໌ເຊກ `pg_type`, `typlen` ໃນຄຳອະທິບາຍແຕ່ລະແຖວ ແລະ ການປະກາດປະເພດຂະຫຍາຍສຳລັບການກັບຄືນແບບເຫຼືອທາງການລ້ວນແຕ່ດຶງຂໍ້ມູນຈາກບ່ອນນີ້, ເພື່ອຫຼີກລ່ຽງບໍ່ໃຫ້ແຕ່ລະຊັ້ນຕ້ອງດຳເນີນການບັນທຶກຕາຕະລາງຕົວເລກຂອງຕົນເອງ.
+jkNUMGkTNpnxuy6s-A2JmA ປະເພດຂະຫຍາຍລວມມີ `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ແລະ `clob`; OID ຂອງທັງສະກາລາ ແລະ ອາເຣໜຶ່ງມິຕິລ້ວນແຕ່ຢູ່ໃນຊ່ວງທີ່ຈອງໄວ້ຫຼັງ `OidMap::EXT_BASE`.
+@README.md/de/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnose, SQLSTATE-Verzeichnis sowie gemeinsam genutzte Metadaten zu Typen und integrierten Funktionen unter `db/pg/*` in PostgreSQL 19.
+e5QSxt0CfYUJNO7txhyywQ # Modulstruktur
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` ist die Diagnose-Nutzlast der PostgreSQL-Leitung und wird als Alias auf das gemeinsam genutzte `anydb_base::SqlDiag` abgebildet.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Generiert SQLSTATE-Konstanten, Bedingungsnamen und Nachrichtenvorlagen; stellt `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` und `lookup_errmsg_sqlstate` nach außen bereit.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` verwaltet die OIDs von `pg_type` sowie Array-OIDs und ist die einzige Quelle für PostgreSQL-Typnummern im gesamten Arbeitsbereich.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` liefert für jeden Typ einheitlich `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` und `typelem`; zudem werden die Abbildung von Erweiterungstypnamen und die Auflösung von Typnamen bereitgestellt.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: Die vollständige Tabelle der integrierten Funktionsnamen, die gemeinsam vom Binder, Deparser und dem `pg_proc`-Wörterbuch abgefragt wird.
+_GojbSemJblchqyzfyB9cg # Features
+fjgH07Li2c0U3PaRrQIMjg Die Standard-Features sind leer. `errmsg-lookup` wird nur aktiviert, wenn ein Tool oder Test die PostgreSQL-Nachrichtenvorlage anhand des SQLSTATE zurückverfolgen muss; Produktions-Images enthalten diese Tabelle standardmäßig nicht:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Typmetadaten
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` und `PgTypeMeta` werden von `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` und `db/pg/sysview` gemeinsam genutzt. Die Verzeichniszeilen von `pg_type`, das `typlen` in den Zeilenbeschreibungen sowie die Ankündigungen von Erweiterungstypen für die logische Replikation beziehen ihre Werte alle hieraus, sodass keine Ebene eine eigene numerische Tabelle pflegen muss.
+jkNUMGkTNpnxuy6s-A2JmA Erweiterungstypen umfassen `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` und `clob`; die OIDs von Skalaren und eindimensionalen Arrays liegen alle im reservierten Bereich hinter `OidMap::EXT_BASE`.
+@README.md/es/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Metadatos de diagnóstico de PostgreSQL 19, catálogo SQLSTATE y tipos y funciones integradas compartidos en `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Estructura de módulos
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` es la carga de diagnóstico en línea de PostgreSQL, alias de `anydb_base::SqlDiag` compartido.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: constantes SQLSTATE generadas, nombres de condiciones y plantillas de mensajes; expone `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` y `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` mantiene los OID de `pg_type` y los OID de matrices; es la única fuente de identificación de tipos de PostgreSQL en todo el espacio de trabajo.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` proporciona de forma unificada el `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` y `typelem` de cada tipo, y ofrece además el mapeo de nombres de tipos de extensión y la resolución de nombres de tipos.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: tabla completa de nombres de funciones integradas, consultada conjuntamente por el enlazador, el desanalizador y el diccionario `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Características
+fjgH07Li2c0U3PaRrQIMjg Por defecto no hay características activas. `errmsg-lookup` solo se habilita cuando una herramienta o prueba necesita buscar plantillas de mensajes de PostgreSQL a partir de un SQLSTATE; las imágenes de producción no incluyen esa tabla por defecto:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadatos de tipos
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` y `PgTypeMeta` son compartidos por `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` y `db/pg/sysview`. Las filas del catálogo `pg_type`, el `typlen` de las descripciones de fila y los anuncios de tipos de extensión en la réplica lógica toman sus valores de aquí, para evitar que cada capa mantenga su propia tabla numérica.
+jkNUMGkTNpnxuy6s-A2JmA Los tipos de extensión abarcan `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` y `clob`; los OID de escalares y de matrices unidimensionales caen en el rango reservado posterior a `OidMap::EXT_BASE`.
+@README.md/pt/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnósticos do PostgreSQL 19, diretório SQLSTATE e metadados de tipos e funções integradas compartilhados em `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Estrutura dos módulos
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` é a carga de diagnóstico de linha do PostgreSQL, com alias para o `anydb_base::SqlDiag` compartilhado.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: constantes SQLSTATE, nomes de condição e modelos de mensagem gerados; expõe externamente `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` e `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: o `OidMap` mantém os OIDs e OIDs de array do `pg_type`, sendo a fonte única de numeração de tipos PostgreSQL em todo o workspace.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: o `PgTypeMeta` fornece de forma unificada o `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` e `typelem` de cada tipo, além de mapear nomes de tipos estendidos e resolver nomes de tipos.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: tabela completa de nomes de funções integradas, consultada em conjunto pelo binder, pelo deparser e pelo dicionário `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Recursos
+fjgH07Li2c0U3PaRrQIMjg Os recursos padrão são vazios. O `errmsg-lookup` só é ativado quando ferramentas ou testes precisam consultar modelos de mensagem do PostgreSQL por SQLSTATE; as imagens de produção não incluem essa tabela por padrão:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadados de tipos
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` e `PgTypeMeta` são compartilhados por `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` e `db/pg/sysview`. As linhas do diretório `pg_type`, o `typlen` nas descrições de linha e os anúncios de tipos estendidos da replicação lógica obtêm seus valores aqui, evitando que cada camada mantenha sua própria tabela numérica.
+jkNUMGkTNpnxuy6s-A2JmA Os tipos estendidos cobrem `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` e `clob`; os OIDs de escalares e arrays unidimensionais ficam todos no intervalo reservado após `OidMap::EXT_BASE`.
+@README.md/fr/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnostiques PostgreSQL 19, répertoire SQLSTATE, ainsi que métadonnées des types et fonctions intégrées partagées dans `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Structure des modules
+tuf0lklxJtlWAaP2RRDahA `pg_err` : `PgDiag` correspond à la charge utile de diagnostic de la connexion PostgreSQL, avec un alias vers le type partagé `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen` : génère les constantes SQLSTATE, les noms de conditions et les modèles de messages, et expose `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` et `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid` : `OidMap` gère les OID de `pg_type` ainsi que les OID de tableaux, et constitue la source unique des numéros de type PostgreSQL pour l'ensemble de l'espace de travail.
+pG0lxaLosVEcMPIO9w6luA `pg_type` : `PgTypeMeta` fournit uniformément pour chaque type son `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` et `typelem`, tout en assurant la correspondance des noms de types étendus et leur résolution.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin` : liste complète des noms de fonctions intégrées, consultable conjointement par le lieur, le décompilateur et le dictionnaire `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Fonctionnalités
+fjgH07Li2c0U3PaRrQIMjg Aucune fonctionnalité n'est activée par défaut. `errmsg-lookup` n'est activée que si l'outil ou les tests doivent rechercher les modèles de messages PostgreSQL à partir d'un SQLSTATE ; les images de production ne l'incluent pas par défaut :
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Métadonnées des types
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` et `PgTypeMeta` sont partagés par `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` et `db/pg/sysview`. Les lignes du répertoire `pg_type`, le champ `typlen` des descriptions de lignes ainsi que les annonces de types étendus pour la réplication logique en tirent toutes leurs valeurs, évitant ainsi que chaque couche ne maintienne sa propre table numérique.
+jkNUMGkTNpnxuy6s-A2JmA Les types étendus couvrent `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` et `clob` ; les OID des scalaires et des tableaux unidimensionnels se situent tous dans la plage réservée après `OidMap::EXT_BASE`.
+@README.md/gl/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Diagnósticos de PostgreSQL 19, catálogo SQLSTATE, e metadados dos tipos e funcións integradas compartidos en `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Estrutura dos módulos
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` é a carga de diagnóstico da liña de PostgreSQL, con alias ao tipo compartido `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: xera constantes SQLSTATE, nomes de condición e modelos de mensaxe; expón `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` e `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` mantén os OID de `pg_type` e os OID de arrays, e é a única fonte de numeración de tipos de PostgreSQL en todo o espazo de traballo.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` fornece de maneira unificada o `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` e `typelem` de cada tipo, e tamén ofrece un mapeo de nomes de tipos de extensión e resolución de nomes de tipos.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: lista completa de nomes de funcións integradas, consultada conxuntamente polo vinculador, o desanalizador e o dicionario `pg_proc`.
+_GojbSemJblchqyzfyB9cg # Funcionalidades
+fjgH07Li2c0U3PaRrQIMjg As funcionalidades predeterminadas son baleiras. `errmsg-lookup` só se activa cando unha ferramenta ou unha proba precise buscar inversamente os modelos de mensaxe de PostgreSQL segundo o SQLSTATE; as imaxes de produción non inclúen esta táboa por defecto:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Metadados dos tipos
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` e `PgTypeMeta` son compartidos por `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` e `db/pg/sysview`. As liñas do catálogo `pg_type`, o `typlen` descrito nas liñas e as declaracións de tipos de extensión da réplica lóxica obtñen os seus valores de aquí, evitando que cada capa manteña a súa propia táboa numérica.
+jkNUMGkTNpnxuy6s-A2JmA Os tipos de extensión abranguen `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` e `clob`; tanto os OID dos escalares como os dos arrays dunha dimensión sitúanse no intervalo reservado posterior a `OidMap::EXT_BASE`.
+@README.md/hy/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19-ի ախտորոշման տվյալներ, SQLSTATE-ի ցանկ, ինչպես նաև `db/pg/*`-ում կիսվող տեսակների և ներկառուցված ֆունկցիաների մետատվյալներ։
+e5QSxt0CfYUJNO7txhyywQ # Մոդուլների կառուցվածք
+tuf0lklxJtlWAaP2RRDahA `pg_err`․ `PgDiag`-ը PostgreSQL-ի հաղորդագրման ախտորոշման բեռնվածքն է, որը համաճանչ է կիսվող `anydb_base::SqlDiag`-ի։
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`․ ստեղծված SQLSTATE հաստատուններ, պայմանների անուններ և հաղորդագրությունների ձևանմուշներ, դուրս բերվում են որպես `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` և `lookup_errmsg_sqlstate`։
+5Hp6W77wTbDkISyOSss2Xw `oid`․ `OidMap`-ը պահպանում է `pg_type`-ի OID-երը և զանգվածային OID-երը, լինելով ամբողջ աշխատանքային տարածքում PostgreSQL-ի տեսակների համարների միակ աղբյուրը։
+pG0lxaLosVEcMPIO9w6luA `pg_type`․ `PgTypeMeta`-ն միասնական կերպով տրամադրում է յուրաքանչյուր տեսակի `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` և `typelem` արժեքները, ինչպես նաև ընդլայնված տեսակների անունների համապատասխանեցումն ու տեսակի անվան վերլուծությունը։
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`․ ներկառուցված ֆունկցիաների անունների ընդհանուր ցանկ, որը հարցնում են կապակցիչը, հակավերլուծիչը և `pg_proc` բառարանը։
+_GojbSemJblchqyzfyB9cg # Հատկություններ
+fjgH07Li2c0U3PaRrQIMjg Լռելյայն հատկությունների ցանկը դատարկ է։ `errmsg-lookup`-ը միացվում է միայն այն դեպքում, երբ գործիքին կամ թեստին անհրաժեշտ է SQLSTATE-ի համաձայն հակադարձ որոնել PostgreSQL-ի հաղորդագրությունների ձևանմուշները․ արտադրական կրպակներում այս ցանկը լռելյայն չի ներառվում․
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Տեսակների մետատվյալներ
+jxEleeJ6C2YI3sZsaf2i8g `OidMap`-ն ու `PgTypeMeta`-ն կիսվում են `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` և `db/pg/sysview` մոդուլների կողմից։ `pg_type` ցանկի տողերի, տողային նկարագրությունների `typlen`-ի և տրամաբանական պատճենման ընդլայնված տեսակների հայտարարությունների արժեքները վերցվում են այստեղից՝ խուսափելով յուրաքանչյուր շերտի կողմից թվային ցանկի առանձին պահպանումից։
+jkNUMGkTNpnxuy6s-A2JmA Ընդլայնված տեսակները ընդգրկում են `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` և `clob`։ Սկալյարների և մեկչափ զանգվածների OID-երը գտնվում են `OidMap::EXT_BASE`-ից հետո պահվող միջակայքում։
+@README.md/ne/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 को निदान, SQLSTATE निर्देशिका, तथा `db/pg/*` मा साझा प्रकार र आन्तरिक फलन मेटाडेटा।
+e5QSxt0CfYUJNO7txhyywQ # मोड्यूल संरचना
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` PostgreSQL लाइन निदान पेलोड हो, जसको उपनाम साझा `anydb_base::SqlDiag` हो।
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: उत्पन्न गरिएका SQLSTATE स्थिरांक, सर्तका नाम र सन्देश टेम्प्लेट; बाहिर `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` र `lookup_errmsg_sqlstate` प्रकट गर्छ।
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` ले `pg_type` का OID र सरणी OID कायम राख्छ, र यो सम्पूर्ण कार्यक्षेत्रमा PostgreSQL प्रकार सङ्ख्याको एकमात्र स्रोत हो।
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` ले प्रत्येक प्रकारका `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` र `typelem` एकीकृत रूपमा उपलब्ध गराउँछ; साथै विस्तारित प्रकार नामको म्यापिङ र प्रकार नाम विश्लेषण पनि प्रदान गर्छ।
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: आन्तरिक फलन नामको समग्र सूची, जसलाई बाइन्डर, डिपार्सर र `pg_proc` डिक्सनरी सबैले संयुक्त रूपमा खोज्न सक्छन्।
+_GojbSemJblchqyzfyB9cg # विशेषताहरू
+fjgH07Li2c0U3PaRrQIMjg डिफल्ट विशेषताहरू खाली छन्। `errmsg-lookup` उपकरण वा परीक्षणले SQLSTATE अनुसार PostgreSQL सन्देश टेम्प्लेट पछाडि खोज्न आवश्यक परेको अवस्थामा मात्र सक्रिय हुन्छ; उत्पादन इमेजमा डिफल्ट रूपमा यो तालिका समावेश हुँदैन:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # प्रकार मेटाडेटा
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` र `PgTypeMeta` लाई `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` र `db/pg/sysview` ले साझा गर्छन्। `pg_type` निर्देशिकाका पङ्क्तिहरू, पङ्क्ति विवरणका `typlen`, र तार्किक प्रतिलिपिका विस्तारित प्रकार घोषणाहरू सबै यहीँबाट मान लिन्छन्, जसले प्रत्येक तहले छुट्टाछुट्टै सङ्ख्या तालिका कायम राख्नुपर्ने अवस्था हटाउँछ।
+jkNUMGkTNpnxuy6s-A2JmA विस्तारित प्रकारहरूले `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` र `clob` लाई समेट्छन्; स्केलर र एक-आयामी सरणीका OID हरू सबै `OidMap::EXT_BASE` पछिको आरक्षित दायराभित्र पर्छन्।
+@README.md/my/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 ၏ ဂဏန်းများ၊ SQLSTATE ကဏ္ဍများနှင့် `db/pg/*` တွင် မျှဝေထားသော အမျိုးအစားများနှင့် အတွင်းသုံးဖန်ရှင် မက်တာဒေတာများ။
+e5QSxt0CfYUJNO7txhyywQ # မော်ဂျူးဖွဲ့စည်းပုံ
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag` သည် PostgreSQL လိုင်းဂဏန်းဒေတာပုံထည်ဖြစ်ပြီး၊ မျှဝေထားသော `anydb_base::SqlDiag` သို့ အမည်ချိတ်ထားသည်။
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：ဖန်တီးထားသော SQLSTATE ကိန်းသေများ၊ အခြေအနေအမည်များနှင့် သတင်းစာရင်းသဘာဝစံပုံစံများကို၊ အပြင်ဘက်သို့ `SQLSTATE_*`၊ `lookup_sqlstate`၊ `lookup_condition` နှင့် `lookup_errmsg_sqlstate` တို့ကို ဖွင့်လှစ်ပေးသည်။
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap` သည် `pg_type` ၏ OID များနှင့် အယ်ရေး OID များကို ထိန်းသိမ်းပြီး၊ လုပ်ငန်းခွင်တစ်ခုလုံးအတွက် PostgreSQL အမျိုးအစားနံပါတ်၏ တစ်ခုတည်းသော အရင်းအမြစ်ဖြစ်သည်။
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta` သည် အမျိုးအစားတစ်ခုစီအတွက် `oid`၊ `typname`၊ `typlen`၊ `typalign`၊ `typbyval`၊ `typarray` နှင့် `typelem` တို့ကို တစ်စည်းတစ်သိုင်း ပေးပြီး၊ တိုးချဲ့အမျိုးအစားအမည် ချိတ်ဆက်မှုနှင့် အမျိုးအစားအမည် ဖြေရှင်းပေးမှုကိုလည်း ပံ့ပိုးပေးသည်။
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：အတွင်းသုံးဖန်ရှင်အမည်များ၏ စုစည်းဇယားဖြစ်ပြီး၊ ချိတ်ဆက်သတ်မှတ်သူ၊ ပြန်ဖြေရှင်းသူနှင့် `pg_proc` ဒစ်ရှင်နရီတို့ အတူတကွ ရှာဖွေအသုံးပြုနိုင်သည်။
+_GojbSemJblchqyzfyB9cg # လက်ဆောင်များ
+fjgH07Li2c0U3PaRrQIMjg မူလသတ်မှတ်ချက်အရ လက်ဆောင်များမှာ ဘာမှမရှိ။ `errmsg-lookup` ကို ကိရိယာ သို့မဟုတ် စမ်းသပ်မှုများက SQLSTATE အရ PostgreSQL သတင်းစာရင်းသဘာဝစံပုံစံများကို ပြန်လည်ရှာဖွေရန် လိုအပ်သည့်အခါသာ ဖွင့်သုံးပြီး၊ ထုတ်လုပ်မှုအတွက် အိုင်းမိတ်တွင် ယင်းဇယားကို မူလသတ်မှတ်ချက်အရ မပါဝင်ပါ။
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # အမျိုးအစားမက်တာဒေတာ
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` နှင့် `PgTypeMeta` တို့ကို `db/pg/proto`၊ `db/pg/repl`၊ `db/pg/binder`၊ `db/pg/deparse`၊ `db/pg/plpgsql` နှင့် `db/pg/sysview` တို့က မျှဝေအသုံးပြုကြသည်။ `pg_type` ကဏ္ဍတန်းများ၊ တန်းဖော်ပြချက်ရှိ `typlen`၊ ယုတ္တိဗေဒဆိုင်ရာ ပြန်လည်ကူးယူမှုအတွက် တိုးချဲ့အမျိုးအစားကြေညာချက်များ အားလုံးကို ဤနေရာမှ တန်ဖိုးယူသဖြင့် အလွှာတစ်ခုစီက ကိန်းဂဏန်းဇယားကို သီးခြားထိန်းသိမ်းနေရခြင်းမှ ရှောင်ရှားနိုင်သည်။
+jkNUMGkTNpnxuy6s-A2JmA တိုးချဲ့အမျိုးအစားများတွင် `i8`၊ `u8`၊ `u16`၊ `u32`၊ `u64`၊ `i128`၊ `u128`၊ `vector`၊ `year`၊ `set64`၊ `binary_float`၊ `binary_double`၊ `raw`၊ `blob` နှင့် `clob` တို့ ပါဝင်ပြီး၊ စကေလာနှင့် တစ်ဖက်သတ်အယ်ရေးများ၏ OID များသည် `OidMap::EXT_BASE` နောက်ဘက်ရှိ သီးသန့်ထားရှိသော နယ်ပယ်အတွင်း၌ ရှိကြသည်။
+@README.md/am/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg የPostgreSQL 19 ምርመራ፣ የSQLSTATE ዳይሬክቶሪ፣ እንዲሁም በ`db/pg/*` የሚካፈሉት የዓይነትና የቀዳሚ ፋንክሽን ሜታዳታ።
+e5QSxt0CfYUJNO7txhyywQ # የሞዱል አወቃቀር
+tuf0lklxJtlWAaP2RRDahA `pg_err`፦ `PgDiag` የPostgreSQL ሊንክ ምርመራ ጭነት ሲሆን፣ ወደ የጋራው `anydb_base::SqlDiag` የሚያንደራጅ ስም ነው።
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`፦ የሚፈጠሩ SQLSTATE ቋሚዎች፣ የምህዋር ስሞችና የመልእክት ቅርጻ ቅርጾችን ያቀርባል፤ `SQLSTATE_*`፣ `lookup_sqlstate`፣ `lookup_condition` እና `lookup_errmsg_sqlstate`ንም ለውጭ ያጋልጣል።
+5Hp6W77wTbDkISyOSss2Xw `oid`፦ `OidMap` የ`pg_type` OIDዎችንና የአሬይ OIDዎችን ይጠብቃል፤ በመላው የሥራ ስፍራ ውስጥ የPostgreSQL የዓይነት ቁጥር አንድ ያለው ምንጭ ነው።
+pG0lxaLosVEcMPIO9w6luA `pg_type`፦ `PgTypeMeta` ለእያንዳንዱ ዓይነት `oid`፣ `typname`፣ `typlen`፣ `typalign`፣ `typbyval`፣ `typarray` እና `typelem`ን በአንድነት ይሰጣል፤ እንዲሁም የተስፋፋ ዓይነት ስም ማንካትና የዓይነት ስም ትንተናን ያቀርባል።
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`፦ የቀዳሚ ፋንክሽኖች ሙሉ ዝርዝር ሲሆን፣ ባይንደሩ፣ የተቃራኒ ትንተና አድራጊው እና የ`pg_proc` ዲክሽነሪ በጋራ ለመፈለግ ያገለግላል።
+_GojbSemJblchqyzfyB9cg # ባህሪያት
+fjgH07Li2c0U3PaRrQIMjg የነባሪ ባህሪያት ባዶ ናቸው። `errmsg-lookup` የሚነቃው መሣሪያው ወይም ሙከራው በSQLSTATE መሠረት የPostgreSQL የመልእክት ቅርጻ ቅርጽን በተቃራኒ ለመፈለግ ሲያስፈልግ ብቻ ነው፤ የምርት ምሪጅ በነባሪ ይህንን ሰንጠረዥ አያካትትም፦
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # የዓይነት ሜታዳታ
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` እና `PgTypeMeta` በ`db/pg/proto`፣ `db/pg/repl`፣ `db/pg/binder`፣ `db/pg/deparse`፣ `db/pg/plpgsql` እና `db/pg/sysview` በጋራ ይጠቀሙባቸዋል። የ`pg_type` ዳይሬክቶሪ ረድፎች፣ በረድፍ መግለጫ ውስጥ ያለው `typlen` እና የሎጂካል ቅጂ የተስፋፋ ዓይነት መግለጫዎች ሁሉ ከዚህ ነው የሚወሰዱት፤ በዚህም እያንዳንዱ ንብርብር የራሱን የቁጥር ሰንጠረዥ እንዳይጠብቅ ይደረጋል።
+jkNUMGkTNpnxuy6s-A2JmA የማስፋፊያ ዓይነቶች `i8`፣ `u8`፣ `u16`፣ `u32`፣ `u64`፣ `i128`፣ `u128`፣ `vector`፣ `year`፣ `set64`፣ `binary_float`፣ `binary_double`፣ `raw`፣ `blob` እና `clob`ን ይሸፍናሉ፤ የስካላሮች እና የአንድ-ልኬታዊ ማረፋዎች OIDዎች ሁሉ ከ `OidMap::EXT_BASE` በኋላ ባለው የተጠበቀ ክልል ውስጥ ይገኛሉ።
+@README.md/ckb/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg دیاریانۆزی PostgreSQL 19، پێڕستی SQLSTATE، هەروەها مێتاداتای جۆرە هاوبەشەکان و فانکشنە ناوخۆییەکان لە `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # پێکهاتەی مۆدیولەکان
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag` بارگەی دیاریانۆزی ڕێڕەوی PostgreSQL ـە و بە `anydb_base::SqlDiag` ـی هاوبەش ناوبەند دەکرێت.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：نەگۆڕەکانی SQLSTATE، ناوی مەرجەکان و شابلۆنی پەیامە دروستکراوەکان؛ `SQLSTATE_*`، `lookup_sqlstate`، `lookup_condition` و `lookup_errmsg_sqlstate` بۆ دەرەوە ئاشکرا دەکات.
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap` OID ـەکانی `pg_type` و OID ـەکانی ئارایەکان ڕادەگرێت و لە سەرانسەری ناوچەی کاردا تەنها سەرچاوەی ژمارەی جۆرەکانی PostgreSQL ـە.
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta` بۆ هەر جۆرێک `oid`، `typname`، `typlen`، `typalign`، `typbyval`، `typarray` و `typelem` بە شێوەیەکی یەکگرتوو دابین دەکات؛ هەروەها نەخشاندنی ناوی جۆرە فراوانکراوەکان و شیکردنەوەی ناوی جۆر پێشکەش دەکات.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：پێڕستی گشتیی ناوی فانکشنە ناوخۆییەکان، کە بۆ پرسیارکردنی هاوبەش لەلایەن بەستەرەوە، شیکەرەوەی پێچەوانە و فەرهەنگی `pg_proc` بەکاردێت.
+_GojbSemJblchqyzfyB9cg # تایبەتمەندییەکان
+fjgH07Li2c0U3PaRrQIMjg تایبەتمەندییە بنەڕەتییەکان بەتاڵن. `errmsg-lookup` تەنها کاتێک چالاک دەکرێت کە ئامراز یان تاقیکردنەوە پێویستی بە پێچەوانەپێکردنەوەی شابلۆنی پەیامی PostgreSQL بەپێی SQLSTATE هەبێت؛ وێنەی بەرهەمهێنان بە شێوەی بنەڕەتی ئەم پێڕستە لەخۆ ناگرێت:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # مێتاداتای جۆرەکان
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` و `PgTypeMeta` لەلایەن `db/pg/proto`، `db/pg/repl`، `db/pg/binder`، `db/pg/deparse`، `db/pg/plpgsql` و `db/pg/sysview` بە هاوبەشی بەکاردێن. ڕیزەکانی پێڕستی `pg_type`، `typlen` ـی وەسفەکانی ڕیز و ڕاگەیاندنی جۆرە فراوانکراوەکانی کۆپیکردنی لۆجیکی هەموویان لەمێوە بەها وەردەگرن، بۆ ئەوەی هەر چینێک خۆی پێڕستێکی ژمارەیی بەڕێوە نەبات.
+jkNUMGkTNpnxuy6s-A2JmA جۆرە فراوانکراوەکان `i8`، `u8`، `u16`، `u32`، `u64`، `i128`، `u128`، `vector`، `year`، `set64`، `binary_float`، `binary_double`، `raw`، `blob` و `clob` دەگرنەوە؛ OID ـەکانی هەم سکیلەرەکان و هەم ئارایە یەک‌ڕەهەندەکان لە ناوچەی پارێزراوی دوای `OidMap::EXT_BASE` ـدان.
+@README.md/as/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 ৰোগনিৰ্ণয়, SQLSTATE নিৰ্দেশিকা, আৰু `db/pg/*`-ত থকা শ্বেয়াৰ কৰা টাইপ আৰু অন্তৰ্নিহিত ফাংচনৰ মেটাডেটা।
+e5QSxt0CfYUJNO7txhyywQ # মডিউলৰ গঠন
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag` হৈছে PostgreSQL লাইন-ৰোগনিৰ্ণয় পেলোড, যি শ্বেয়াৰ কৰা `anydb_base::SqlDiag`-লৈ আলিয়াছ কৰে।
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：উৎপন্ন কৰা SQLSTATE ধ্ৰুৱক, চৰ্তৰ নাম আৰু বাৰ্তাৰ টেমপ্লেটসমূহ; বাহিৰলৈ `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` আৰু `lookup_errmsg_sqlstate` প্ৰকাশ কৰে।
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap`-এ `pg_type`-ৰ OID আৰু অৰে-আইডআইওসমূহ বজাই ৰাখে; সমগ্ৰ কাৰ্যক্ষেত্ৰৰ বাবে PostgreSQL টাইপ নম্বৰৰ একমাত্ৰ উৎস।
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta`-এ প্ৰতিটো টাইপৰ `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` আৰু `typelem` একে ঠাইত প্ৰদান কৰে; লগতে এক্সটেণ্ডেড টাইপৰ নাম মেপিং আৰু টাইপ নাম বিশ্লেষণো কৰে।
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：অন্তৰ্নিহিত ফাংচনৰ নামৰ সম্পূৰ্ণ তালিকা, যিয়ে বাইণ্ডাৰ, ডিপাৰ্ছাৰ আৰু `pg_proc` ডিকচনাৰী একেলগে কুৱাৰী কৰিব পাৰে।
+_GojbSemJblchqyzfyB9cg # বৈশিষ্ট্য
+fjgH07Li2c0U3PaRrQIMjg ডিফল্ট বৈশিষ্ট্যসমূহ খালী। `errmsg-lookup` কেৱল সঁজুলি বা পৰীক্ষাত SQLSTATE অনুসৰি PostgreSQL বাৰ্তাৰ টেমপ্লেট উল্টা বিচাৰিব লগীয়া হ’লেহে সক্ৰিয় কৰা হয়; প্ৰডাকচন ইমেজত ডিফল্টভাৱে এই তালিকা অন্তৰ্ভুক্ত নহয়:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # টাইপ মেটাডেটা
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` আৰু `PgTypeMeta`-ক `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` আৰু `db/pg/sysview`-এ একেলগে ব্যৱহাৰ কৰে। `pg_type` নিৰ্দেশিকাৰ ৰ’-সমূহ, ৰ’-বিৱৰণীৰ `typlen`, আৰু লজিকেল ৰেপ্লিকেচনৰ এক্সটেণ্ডেড টাইপ ঘোষণা—সকলো ইয়াৰ পৰাই মূল্য লয়; ফলত প্ৰতিটো স্তৰে নিজা নিজা সংখ্যা-তালিকা বজাই ৰাখিব নালাগে।
+jkNUMGkTNpnxuy6s-A2JmA এক্সটেণ্ডেড টাইপসমূহে `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` আৰু `clob` অন্তৰ্ভুক্ত কৰে; স্কেলাৰ আৰু একমাত্ৰিক অৰেৰ OID-সমূহ `OidMap::EXT_BASE`-ৰ পিছৰ সংৰক্ষিত পৰিসৰত পৰে।
+@README.md/be/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg Дыягностыка PostgreSQL 19, каталог SQLSTATE, а таксама агульныя метаданыя тыпаў і ўбудаваных функцый з `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Структура модуляў
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` — нагрузка праводнай дыягностыкі PostgreSQL, альяс да агульнага `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: генеруе канстанты SQLSTATE, назвы ўмоў і шаблоны паведамленняў; знешне даступныя `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` і `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` падтрымлівае OID і OID масіваў з `pg_type` і з'яўляецца адзіным крыніцам нумараў тыпаў PostgreSQL для ўсёй працоўнай прасторы.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` аднастайна задае для кожнага тыпу `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` і `typelem`, а таксама забяспечвае адлюстраванне назў пашыраных тыпаў і разбор назў тыпаў.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: поўная табліца назў убудаваных функцый, якая агульна выкарыстоўваецца біндарам, дэпарсерам і слоўнікам `pg_proc` для пошуку.
+_GojbSemJblchqyzfyB9cg # Асаблівасці
+fjgH07Li2c0U3PaRrQIMjg Паводле змаўчання асаблівасці адсутнічаюць. `errmsg-lookup` актывуецца толькі тады, калі інструменту або тэсту патрэбны зваротны пошук шаблёнаў паведамленняў PostgreSQL па SQLSTATE; у вытворчым зборцы гэтая табліца паводле змаўчання не ўваходзіць:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Метаданыя тыпаў
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` і `PgTypeMeta` агульна выкарыстоўваюцца ў `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` і `db/pg/sysview`. З іх бярэцца звестка пра радкі каталогу `pg_type`, значэнне `typlen` у апісанні радкаў, а таксама аб'явы пашыраных тыпаў для лагічнага капіравання — гэта пазбягае таго, каб кожны ўзровень падтрымліваў уласную лікавую табліцу.
+jkNUMGkTNpnxuy6s-A2JmA Пашыраныя тыпы ахопліваюць `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` і `clob`; OID скаляраў і аднамерных масіваў размяшчаюцца ў зарэзерваваным дыяпазоне пасля `OidMap::EXT_BASE`.
+@README.md/km/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg មេតាទិន្នន័យបញ្ជីពិសោធន៍ PostgreSQL 19 បញ្ជី SQLSTATE ព្រមទាំងមេតាទិន្នន័យប្រភេទ និងអនុគមន៍កំណត់ជាមុនដែលចែករំលែកនៅ `db/pg/*`។
+e5QSxt0CfYUJNO7txhyywQ # រចនាសម្ព័ន្ធម៉ូឌុល
+tuf0lklxJtlWAaP2RRDahA `pg_err`៖ `PgDiag` គឺជាផ្ទុកទិន្នន័យបញ្ជីពិសោធន៍តាមខ្សែររបស់ PostgreSQL ដែលមានឈ្មោះហៅក្រៅ ចូលទៅ `anydb_base::SqlDiag` ដែលចែករំលែក។
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`៖ ថេរ SQLSTATE ដែលបង្កើត ឈ្មោះលក្ខខណ្ឌ និងគំរូសារ ហើយបង្ហាញ `SQLSTATE_*` `lookup_sqlstate` `lookup_condition` និង `lookup_errmsg_sqlstate` ទៅខាងក្រៅ។
+5Hp6W77wTbDkISyOSss2Xw `oid`៖ `OidMap` រក្សាទុក OID និង OID អារេរបស់ `pg_type` ជាប្រភពតែមួយគត់នៃលេខកំណត់ប្រភេទ PostgreSQL សម្រាប់ទីតាំងការងារទាំងមូល។
+pG0lxaLosVEcMPIO9w6luA `pg_type`៖ `PgTypeMeta` ផ្តល់យ៉ាងឯកភាពនូវ `oid` `typname` `typlen` `typalign` `typbyval` `typarray` និង `typelem` សម្រាប់ប្រភេទនីមួយៗ ព្រមទាំងផ្តល់ការផ្គូផ្គងឈ្មោះប្រភេទពង្រីក និងការវិភាគឈ្មោះប្រភេទ។
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`៖ បញ្ជីពេញលេញនៃឈ្មោះអនុគមន៍កំណត់ជាមុន ដែលឧបករណ៍ភ្ជាប់ ឧបករណ៍វិភាគបញ្ច្រាស និងឌិកស្យូនារី `pg_proc` សុទ្ធតែស្វែងរករួមគ្នា។
+_GojbSemJblchqyzfyB9cg # លក្ខណៈពិសេស
+fjgH07Li2c0U3PaRrQIMjg លក្ខណៈពិសេសស្តង់ដារគឺទទេ។ `errmsg-lookup` ត្រូវបានបើកប្រើតែនៅពេលឧបករណ៍ ឬការធ្វើតេស្តត្រូវការស្វែងរកគំរូសារ PostgreSQL តាម SQLSTATE ប៉ុណ្ណោះ ហើយការចែកចាយផលិតកម្មមិនរួមបញ្ចូលតារាងនេះជាស្តង់ដារទេ៖
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # មេតាទិន្នន័យប្រភេទ
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` និង `PgTypeMeta` ត្រូវបានចែករំលែកដោយ `db/pg/proto` `db/pg/repl` `db/pg/binder` `db/pg/deparse` `db/pg/plpgsql` និង `db/pg/sysview`។ ទិន្នន័យតាមជួររបស់បញ្ជី `pg_type` `typlen` ក្នុងការពិពណ៌នាជួរ និងការប្រកាសប្រភេទពង្រីកសម្រាប់ការចម្លងតាមតក្កវិជ្ជា សុទ្ធតែទាញយកតម្លៃពីទីនេះ ដើម្បីជៀសវាងការរក្សាតារាងលេខដាច់ដោយឡែកនៅតាមស្រទាប់នីមួយៗ។
+jkNUMGkTNpnxuy6s-A2JmA ប្រភេទពង្រីកគ្របដណ្តប់លើ `i8` `u8` `u16` `u32` `u64` `i128` `u128` `vector` `year` `set64` `binary_float` `binary_double` `raw` `blob` និង `clob` ហើយ OID របស់ទាំងស្កាលារ និងអារេមួយវិមាត្រ សុទ្ធតែស្ថិតនៅក្នុងចន្លោះរក្សាទុកបន្ទាប់ពី `OidMap::EXT_BASE`។

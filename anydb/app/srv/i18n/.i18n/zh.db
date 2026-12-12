@@ -7313,3 +7313,288 @@ FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`៖ អត្ថបទ Prometheus រួម
 uZe9tajyEgpaOfOwc9RYEw ក្នុងក្នុងការតភ្ជាប់គ្រប់គ្រងម្តងមួយៗត្រូវបានដំណើរការក្នុង task ដាច់ដោយឡែក ការស្តើស request header មាន timeout ចំនួន concurrent មានដែនកំណត់ ក្នុងក្នុងការស្តើសមិនអាចរាំងស្ទះ `/metrics` `/healthz` ឬ `/livez` បានទេ។
 rI_pz6PvTjc6Sesx1thdbA # បណ្តាញ និង kernel
 Zz-TQ-XE3Giv3hT_al7JEQ listener ត្រូវបានបើកដើម្បីប្រើ `SO_REUSEPORT` និង `TCP_DEFER_ACCEPT` ហើយកំណត់ keep-alive និង `TCP_USER_TIMEOUT` ដោយប្រើបាច់ខ្លាំង។ ពឹងផ្សងលើការកែតម្រូវដោយស្វ័យប្រវត្តិ sysctl សម្រាប់ `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf` ប៉ុន្តែមិនកំណត់ `SO_RCVBUF` ទេ ដើម្បីមិនបិទការកែតម្រូវដោយស្វ័យប្រវត្តិរបស់ receive window។
+@README.md/ug/KhdlRJFwqpsCgGAsK6dVog
+tPRNMvN6Mp-kJEDshBwlfA # anydbd
+oNr2KOnGnIFeBv1KlxPMaQ `anydbd` بولسا anydb نىڭ خىزمەت دايمونى: `N` ئىش كېرىكىدە PostgreSQL ئاۋاز قوبۇل قىلغۇچلىرىنى باغلايدۇ، مۇستەقىل Infra كېرىكى catalog CDC، GC ۋە بىلىك ساناشنى ئۈستىگە ئالىدۇ، شۇ ۋاقىتتا Prometheus باشقۇرۇش ئۇچۇرىنىمۇ تەمىنلەيدۇ.
+MonIQ-ye70zEJJkrHUvrsQ ئۇ يەككە ماشىنا يامۇر بۇرچۇردا كۆپ ئىجareaچىلىق PostgreSQL ماسلىشىش خىزمىتىنى ئىجرا قىلىش زۆرۈر بولغان ئەھۋاللارغا ئېھتىياجى بار. ھەر بىر ئىش كېرىكى ئۆزىنىڭ `SO_REUSEPORT` ئاۋاز قوبۇل قىلغۇچىسىنى باغلايدۇ، مەركىزىي تەنظىملەش يوق؛ ھەر بىر سېسسىيە پەقەت بىر كېرىككە تەۋە.
+ePYftOECzRwt4al9O89o7A ھەقىقىي كۇلاپلاشتۇرۇشنىڭ قوزغىلىشى `server::run_topology` ئارقىلىق بولىدۇ: `anydb::run_topology` `N + 1` باغلىنىش توبوپولوگىيەسىنى (Infra كېرىكى + ئىش كېرەكلەر) قۇرۇپ، ھەر بىر ئىش كېرىكى ئۆز ئاۋاز قوبۇل قىلغۇچىسىنى باغلايدۇ، بىرىنچى ئىش كېرىكى باشقۇرۇش ئۇچۇرىنىمۇ توشۇيدۇ. `--mock` سەپىلىمى ئالاھىدە يەككە ئىپ ۋاقىت `serve` نى ئىشلىتىپ، مۇقەددەرلىك تەستىللەشكە بىۋاسىتە يۆتكىلىدۇ.
+BfkypFSAafNuv50D5FWu4Q بىرلا ۋاقىتتا كۆپ ئىنژېنېرلىق ئالاھىدىلىكلەرنى قوزغىغاندا، بىر ئىش كېرىكى PostgreSQL ئاۋاز قوبۇل قىلغۇچىسىدىن باشقا، `EngineModuleSpi` تەسۋىرىچىسى بويىچە باشقا ئىنژېنېرلىقلارنىڭ كۆپ ئاساسىي پورتلىرىنىمۇ باغلايدۇ (MariaDB `3306`، Oracle `1521`، Valkey `6379`)، بارلىق پروتوكوللار بىرلا `hio` ۋاقىت تۇرۇبىنى ئورتاق ئىشلىتىدۇ. PostgreSQL بولمىغان ئىنژېنېرلىقلارنىڭ پروتوكول بىر تەرەپ قىلىشى ئالاقىدار خىزمەت crate لىرى تەرىپىدىن كېيىن قوشۇلىدۇ، نۆۋەتتە ئۇرۇقلاش پۈتۈنلەي ئاۋازلاش، ئىش كېرىك سانى ۋە سىلىق توختىتىشنى جەزملەشتۈرىدۇ.
+hJmoIGr18rJLG_D5zaU3pQ `pg` ئالاھىدىلىكى ھەم Wire خىزمىتى ھەم باشقۇرۇش ئۇچۇرىنى قوزغىيدۇ؛ پەقەت `mariadb`، `oracle` يامۇر `valkey` قوزغىلانغاندا، `serve` پەقەت ماس ئىنژېنېرلىقنىڭ كۆپ ئاساسىي پورتىنى باغلايدۇ، باشقۇرۇش ئۇچۇرى ئىشلىتىشكە بولمايدۇ. ھەر بىر يەككە ئالاھىدىلىك ئالاقىدار پروتوكول ستېكىنىنى تارتىپ ئالماستۇرماستىن مۇستەقىل تۈرۈلدۈرۈلىدۇ.
+5TcEXpxWXeBIjj8uZ6hkRQ # ئۆزلىك رەت قىلىنغان قوشۇلمىلار
+kHadeh1uRFlwTviKPJcPiw `ServerApp` چوقۇمدا نۆۋەتتىكى ئالاھىدىلىكلەر قوزغىغان بارلىق ئىچكى كېڭەيتىلمىلەرنى ئۈزۈپ، ئۈستىسىگە ئۆزلىك كېڭەيتىلمىلەرنى قوشالايدۇ. ھالسىز قوشۇلمىلار قوزغىغاندا `with_auto_plugin` ئارقىلىق ئاپتوماسلاشتۇرۇلىدۇ، `with_plugin` بولسا پەقەت كېڭەيتىلمىنى دېڭىزلاپ، `CREATE EXTENSION` كۈتەدۇ:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LAv62248HeKmCbj7gH4iBw use std::process::ExitCode;
+wJAYWnfDoLraOCC7N1T9Vg use anydb_srv::{PgPlugin, PluginFuncDef, PluginManifest, ServerApp};
+ZdYes6FF404lEjFzf4LAJw #[derive(Clone)]
+OWZghzpezXtABOtLuTIffA struct HelloPlugin;
+-1cTd0hLGdsI-mx5NWi_sA impl PgPlugin for HelloPlugin {
+xhLxd7L-yTs-hZ63ywwgVA fn manifest(&self) -> PluginManifest {
+vScL_2Vkv9_WUAF06gcfXg PluginManifest::simple("hello_ext", "1.0", "ئۆزلىك كېڭەيتىلمە مىسال")
+qkimPobZ941RtsENvoG85g fn func_li(&self) -> Vec<PluginFuncDef> {
+ytLI9YXIN6WALLczEuoyLA Vec::new()
+PF6gIIwE_wMDbrviqlb7WQ fn main() -> ExitCode {
+cqA_YnaOrrvKdruF04jAdg ServerApp::new().with_auto_plugin(HelloPlugin).run_cli()
+j9puHgaNvpb1sY_XsgqlVw ```
+OmuWZLRl8QUXaigWBBqayw `Rc`، `Cell` قاتارلىق كېرىك ئىچى ھالەتلىرىنى تۇتىدىغان قوشۇلمىلار `with_plugin_factory` يامۇر `with_auto_plugin_factory` ئىشلىتىدۇ، زۇۋاڭ خۇزۇنلىقى كېرەكلەر ئارىسىدا يۆتكىلىدۇ، قوشۇلما ئۈستىنى ئۆزى `Send` نى تەلەپ قىلمايدۇ، ھەر بىر ئىش كېرىكى قۇرۇپ سىلىيدۇ:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+htgDo4lexoZxAmtI8GuQlQ let app = ServerApp::new().with_auto_plugin_factory(|| MyCorePlugin::new());
+j9puHgaNvpb1sY_XsgqlVw ```
+VmahFyyJN0EtQMk4Tev8Qw تولۇق مىسال `examples/custom_plugin.rs` تەڭدە.
+EzWLJt-f40Oi3-nRCjzQSQ كېرەكسىز ئىچكى كېڭەيتىلمىلەرنى `Cargo.toml` دىن كېسىپ تاشلاپ، كېرەكلىك ئىنژېنېرلىق ئالاھىدىلىكلەرنى ساقلاپ قېلىش مۇمكىن:
+ZNri_SDlIeLT2qy4hspmvA ```toml
+nwSOyU7l7hg3s92FGLkFEg anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
+j9puHgaNvpb1sY_XsgqlVw ```
+E3PAwGyuOxX_ER7_5lGKfg `pg_trgm`، `pgcrypto`، `uuid_ossp`، `citext`، `unaccent`، `fuzzystrmatch`، `pgvector`، `hstore` نىڭ قايسىلىرى قوزغىلانسا، پەقەت ئۇلارلا تۈرۈلىدۇ؛ قوزغالماغان كېڭەيتىلمىلەر ۋە ئۇلارنىڭ باغلىقلىرى ئىككىلىككە كىرمەيدۇ.
+z24SmW2tfWaVgCCaNpgLLQ # تۈرۈش ۋە ئىجرا قىلىش
+84MNbPqybBXcVFq6tDEmOA ```bash
+dVehn5xTSTiLB8U2UlkVzQ cargo build -p anydbd
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+j9puHgaNvpb1sY_XsgqlVw ```
+9f2ypNF4xY1Gb3WAxbHJNw `--mock` جەريان ئىچىدە مۇقەددەرلىك كۇلاپلاشتۇرۇشنى ئىشلىتىپ، ئىجادىيەت ۋە بىرلەشتۈرۈلگەن تەستىللەشكە ماس كېلىدۇ. بۇ پارامېتىرسىز بولسا `--pd-endpoint-li` نى ئوقۇپ، PD ئارقىلىق keyspace نى ھەل قىلىپ، store لارنى بايقىپ ھەقىقىي TiKV كىلىنتىنى قۇرۇدۇ.
+k25lrH1-7k5Aq6H-Bzw1YA جەريانى توختىتىش `SIGTERM` يامۇر `SIGINT` بىلەن بولىدۇ: خىزمەت يېڭى ئالاقىلەرنى قوبۇل قىلىشنى توختىتىدۇ، بوش ئالاقىلەر `FATAL 57P01` ئالغىنىدا تۇتۇۋېتىلىدۇ؛ تېخى پائال بولغان سېسسىيىلەر ئەڭ كۆپ `--shutdown-grace-ms` سۈرىدە كۈتىلىدۇ، ۋاقىت تائىنلانغاندىن كېيىن بۇزۇش بەلگىسى ئارقىلىق كەينىگە قايتۇرۇپ قايتىلاپ ئىشلىتىلىدۇ.
+Zok1BKx1q59B9rQaUBsBXA `/metrics` تىكى `anydb_conn{state="active"|"idle"}` ھەر بىر `ServerStat` تىن ئېلىنىپ، نۆۋەتتىكى سېسسىيە ۋە تۇنۇپ تۇرغان ئالاقە سانىنى ئىسپاتلايدۇ، جۈملە ئىجرا سىزىقى ئەمەس.
+4Qnhsrd4sgKgfOLc3q_a1Q # بۇيرۇق قۇرى
+8pKYQBl2h7v_m3w6qWruig `--config <PATH>`: `.nt` سەپىلىم ھۆججىتىنى ئوقۇش.
+qq7oPVcZuV5psOOYQgx0rw `--keyspace <NAME>`: API v2 keyspace ئاتى، چوقۇمدا `anydb`.
+YI9LvMzWYZXKcFlMKm_JtQ `--keyspace-id <24-BIT>`: ئاۋازلىق keyspace بەلگىسى.
+W9Iie8hyQUpeFM5lo9ivtQ `--auto-create-keyspace <true|false>`: keyspace يوق بولسا PD API v2 ئارقىلىق قۇرۇلىدۇ، چوقۇمدا قوزغىتىلغان؛ ئاۋازلىق `false` چوقۇمدا بولىدۇ.
+pMGl77dqXKampoY0hMSWNA `--worker-core-cnt <N>`: SQL ئىش كېرىك سانى؛ قوشۇمچە 1 Infra كېرىكى بار.
+Idb4cJ3pgj26hqOyTQXh7w `--pin-cpu-li <0,2,4>`: ئاۋازلىق CPU باغلىنىش تىزىملىكى.
+uXw63P-48bObqKb8kmd0hQ `--default-tenant-timeout <MS>`: `CREATE TENANT` قۇرۇلۇش دەۋرى قەلىپى، چوقۇمدا `0` بولسا چەكلەنسىز دېمەك.
+G1TDy-XA61OWNMGwgeeJOA `--tls-mode <disabled|allow|require>`: يەتكۈزۈش بىخەتەرلىك ھالىتى؛ ئاۋازلىق `disabled` گۇۋاھنامە جۈپلىرى تەرىپىدىن `allow` غا يېزىلمايدۇ.
+G-KGfZ-tcM_9vzvwPYxtJA `--tls-cert <PATH>` / `--tls-key <PATH>`: خىزمەت تەرەپ گۇۋاھنامىسى ۋە شەخسىي ئاچقۇچ.
+cAGAcFywd_mfF5M2yFhEDQ `--plain-listen <ADDR>` / `--tls-listen <ADDR>`: ئاساسىي ۋە مۇستەقىل TLS ئاۋازلاش ئادرېسلار؛ ئىككىلىسى بىر ۋاقىتتا ئىشلىتىلىدۇ.
+-GXyPHo_OkhaVaBUR1Vm9A `--admin-listen <ADDR>`: باشقۇرۇش ئۇچۇرى ئادرېسى، چوقۇمدا `127.0.0.1:9187`.
+QRx7Jwvsp-rDgCeNHnqBNQ `--pg-port <PORT>`: يەككە socket ھۆججەت ئاتىدىكى پورت.
+6DdcinRilO5MmMzuK591MA `--uds-dir <DIR>`: يەككە socket مۇنتى؛ بەلگىلەنگەندە قوشۇمچە `.s.PGSQL.<port>` دا ئاۋازلايدۇ.
+kAKYqCb3k3ySAekqup3xpw `--shutdown-grace-ms <MS>`: توختىتىش كەڭ پەرەز ۋاقتى، چوقۇمدا `30000`.
+brOg5vr_ZR_wHRF9WYy0Ig `--grpc-compression <none|gzip>` ۋە `--grpc-gzip-level`، `--grpc-compress-min-byte`، `--grpc-max-decode-byte`: TiKV gRPC قىسىش.
+uMINcrimTIjEPuOte6jZtQ `--autoid-max-entries`، `--autoid-min-step`، `--autoid-max-step`، `--autoid-max-step-i32`، `--autoid-ttl-ms`: AutoID كېڭەش.
+lZ3Z_xRbX-6Jt_jsqqCCqg `--pd-endpoint-li <A,B>`: تۈگۈن ئاجرىلغان PD ئادرېسلار.
+BK-eFcl4GeNWMaYXKPJdLQ `--mock`: جەريان ئىچىدە مۇقەددەرلىك كۇلاپلاشتۇرۇشنى ئىشلىتىش.
+YzmoaA5AK291fy4RZi_r5A ئاۋۋالقىلىقلىق تەرتىپى مۇقىم: كوماندا قۇرىلىشى > `.nt` ھۆججىتى > كىرگۈزۈلگەن ئۆگزىلەر.
+pBhL04gOvw3Xu_tw27ur7Q # سوزلاش ھۆججىتى
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+XQB0Ut9tHHRP4YNs3edicA worker_core_cnt: 2
+GS_2hWMPKHe0aLmkTzzJCQ pin_cpu_li: 0, 2
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+IJALeFTD4A2L15IqR9sKFg pd_endpoint_li:
+rknRVwmHQb5Cq7y31YbWzw grpc_compression: none
+yvVXWKygelne2H755H4F0g grpc_gzip_level: 2
+hZbhWepMRDMOnms5Xq0Waw grpc_compress_min_byte: 1024
+JzKW3PzrUyUEoawYIXbYNQ grpc_max_decode_byte: 67108864
+jMrsU5Rl-kjLhSC7deOytA autoid:
+NIP7VeNkyJrI6Q4cdFyzrw max_entries: 65536
+IrsBJOZf1OBePkI-nwo7EA min_step: 8
+4a7ObIqRtqMwHX55qGa2Aw max_step: 32768
+-_3_5A7f23p22qc4XxF5ig max_step_i32: 4096
+_eqgAlryWOEF8JILEdZnlQ ttl_ms: 60000
+MiJTrbdjx_3j03aNEfw1rA usage:
+OyxjyKaUYP7Ry515wSHR9A flush_interval_ms: 1000
+f_iCfSGtrIhweuFtweUaXg hourly_retention_day: 90
+thUTstrwb7wb63TG_ncZPw daily_retention_month: 24
+j9puHgaNvpb1sY_XsgqlVw ```
+e2YQnl9ksFFRhmKSORk7Xw `autoid.max_entries` ۋە `autoid.max_entry` ئىككىسىمۇ ئىشلىتىلەلەيدۇ، ئۇلار بىر-بىرىگە تەڭ.
+t5cIVdzWajNlGEL3z4QveA `default_tenant_timeout` پەقەت `CREATE TENANT` چەكلىمىنى ئېنىق بېرىلمىگەن ھاللاردا ياساش باسقۇچى قېلىپىغا تەسىر كۆرسىتىدۇ، ئىشلەتمە باسقۇچىدىكى قاتتىق يۇقىرى چەك ئەمەس.
+AqgWTTqkt1rAjPimu3WH3g # باشقۇرۇش تەرەپ
+zqZec6G7lIyMNdP9Cphqcw `GET /healthz`：تەييارلىق تەكشۈرۈش، `ok` قايتۇرىدۇ.
+MVup1x3nA5E3qqmGvUAQGg `GET /livez`：ياشاش تەكشۈرۈش، `ok` قايتۇرىدۇ.
+FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`：Prometheus تېكىستى، ئۇلاش سانى، TSO كېچىكىشى، TiKV `slow_score`، CDC كېچىكىشى، ھېسابلاش سۈزۈش، paging/bucket قايتىش، قۇلۇپ يېشىش، Region قايتا سىنىق ۋە كۆچۈرۈش كېچىكىشىنى ئۆز ئىچىگە ئالىدۇ. ئۇلاش سانى ۋە تەلەپ سانى خىزمەت يادروسىدىكى ھەقىقىي ۋاقىتلىق سانغۇچلاردىن كېلىدۇ، سوراقتىن كېيىن زوھۇر ئۆزگىرىدۇ.
+uZe9tajyEgpaOfOwc9RYEw ھەر بىر باشقۇرۇش تەرەپ ئۇلىشى ئايرىم ۋاзадدا بېھىملەندۈرۈلىدۇ، تەلەپ تېرىقىنى ئوقۇشتا ۋاقىت چەكلىمىسى بار، پاراللېللۇق سانىدا يۇقىرى چەك بار، ئاستا مۇشۈكىلەر `/metrics`، `/healthz` ياكى `/livez` نى توسمايدۇ.
+rI_pz6PvTjc6Sesx1thdbA # تارماق ۋە كېرنېل
+Zz-TQ-XE3Giv3hT_al7JEQ كۈزەتكۈچلەر `SO_REUSEPORT` ۋە `TCP_DEFER_ACCEPT` نى ئاچىدۇ، ئۇلاشلار ئۈچۈن keep-alive ۋە مۇمكىنلىك چەۋىدە `TCP_USER_TIMEOUT` نى تەۋسىيە قىلىدۇ. پەقەت `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf` sysctl ئاپتوماتىك تۈزىتىشلىرىگە تايىنىدۇ، `SO_RCVBUF` نى تىزغىمايدۇ، قوبۇل ئويۇنى ئاپتوماتىك تۈزىتىشىنى تاقاشنىڭدىن ساقلىنىدۇ.
+@README.md/si/KhdlRJFwqpsCgGAsK6dVog
+tPRNMvN6Mp-kJEDshBwlfA # anydbd
+oNr2KOnGnIFeBv1KlxPMaQ `anydbd` යනු anydb හි සේවා ඩේමන් ක්‍රියාවලියයි: `N` වැඩ කරන කෝර් මත PostgreSQL සවන්දෙන්නන් බඳින අතර, ස්වාධීන Infra කෝර් එකක් මගින් catalog CDC, GC සහ ගාස්තු ගණනය දරාගෙන, එසේම Prometheus කළමනාකරණ අන්තයද සපයයි.
+MonIQ-ye70zEJJkrHUvrsQ මෙය තනි යන්ත්‍රයක හෝ කන්ටේනරයක් තුළ බහු-දායක PostgreSQL අනුකූල සේවා ධාවනය කිරීමට අවශ්‍ය අවස්ථා සඳහා යොමු වේ. සෑම වැඩ කරන කෝර් එකක්ම තමන්ගේම `SO_REUSEPORT` සවන්දෙන්නා බඳින අතර, මධ්‍යම කාලසටහන්කරණයක් නොමැත; සෑම සැසියක්ම අයත් වන්නේ එක් කෝර් එකකට පමණි.
+ePYftOECzRwt4al9O89o7A සැබෑ පොකුරු ආරම්භය `server::run_topology` හරහා සිදු වේ: `anydb::run_topology` මගින් `N + 1` බන්ධන ටොපොලොජිය (Infra කෝර් + වැඩ කරන කෝර්) ගොඩනඟන අතර, සෑම වැඩ කරන කෝර් එකක්ම තමන්ගේම සවන්දෙන්නා බඳින අතර, පළමු වැඩ කරන කෝර් එකම කළමනාකරණ අන්තයද දරාගනී. `--mock` වින්‍යාසය තවමත් තනි-නූල් `serve` හරහා යන අතර, නිශ්චයාත්මක පරීක්ෂණ සෘජුවම මෙහෙයවීම සඳහා ය.
+BfkypFSAafNuv50D5FWu4Q එකවර එන්ජින් විශේෂාංග කිහිපයක් සක්‍රීය කළ විට, එම වැඩ කරන කෝර් එකම PostgreSQL සවන්දෙන්නා බැඳීමට අමතරව, `EngineModuleSpi` විස්තරකයට අනුව අනෙකුත් එන්ජින් සඳහා පෙරනිමි වරායන් (MariaDB `3306`, Oracle `1521`, Valkey `6379`) බඳී, සියලුම ප්‍රොටෝකෝල එකම `hio` සිදුවීම් ලූපය බෙදාගනී. PostgreSQL නොවන එන්ජින් සඳහා ප්‍රොටෝකෝල හැසිරවීම ඒ ඒ සේවා crate මගින් පසුව සම්බන්ධ කෙරේ; වර්තමාන සම්පාදනය මගින් සවන්දීම, වැඩ කරන කෝර් ගණන සහ සුමට වසාදැමීම සිදු කරයි.
+hJmoIGr18rJLG_D5zaU3pQ `pg` විශේෂාංගය එකවර Wire සේවාව සහ කළමනාකරණ අන්තය සක්‍රීය කරයි; `mariadb`, `oracle` හෝ `valkey` පමණක් සක්‍රීය කළ විට, `serve` බඳින්නේ අදාළ එන්ජිමේ පෙරනිමි වරාය පමණක් වන අතර, කළමනාකරණ අන්තය ලබාගත නොහැක. එක් එක් තනි විශේෂාංගය ස්වාධීනව සම්පාදනය කළ හැකි අතර, එකිනෙකා අදාළ නොවන ප්‍රොටෝකෝල තට්ටු ඇද නොගනී.
+5TcEXpxWXeBIjj8uZ6hkRQ # අභිරුචි ප්ලගින
+kHadeh1uRFlwTviKPJcPiw `ServerApp` පෙරනිමියෙන් වර්තමාන විශේෂාංගය මගින් සක්‍රීය කරන සියලුම අභ්‍යන්තර දිගු පූරණය කරන අතර, ඒ මතට අභිරුචි දිගු එකතු කළ හැක. තත්ත්ව රහිත ප්ලගින ආරම්භයේදී `with_auto_plugin` මගින් ස්වයංක්‍රීයව ස්ථාපනය වන අතර, `with_plugin` සිදු කරන්නේ දිගු ලියාපදිංචි කිරීම පමණක් වන අතර, `CREATE EXTENSION` සඳහා රැඳී සිටී:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LAv62248HeKmCbj7gH4iBw use std::process::ExitCode;
+wJAYWnfDoLraOCC7N1T9Vg use anydb_srv::{PgPlugin, PluginFuncDef, PluginManifest, ServerApp};
+ZdYes6FF404lEjFzf4LAJw #[derive(Clone)]
+OWZghzpezXtABOtLuTIffA struct HelloPlugin;
+-1cTd0hLGdsI-mx5NWi_sA impl PgPlugin for HelloPlugin {
+xhLxd7L-yTs-hZ63ywwgVA fn manifest(&self) -> PluginManifest {
+vScL_2Vkv9_WUAF06gcfXg PluginManifest::simple("hello_ext", "1.0", "අභිරුචි දිගු උදාහරණය")
+qkimPobZ941RtsENvoG85g fn func_li(&self) -> Vec<PluginFuncDef> {
+ytLI9YXIN6WALLczEuoyLA Vec::new()
+PF6gIIwE_wMDbrviqlb7WQ fn main() -> ExitCode {
+cqA_YnaOrrvKdruF04jAdg ServerApp::new().with_auto_plugin(HelloPlugin).run_cli()
+j9puHgaNvpb1sY_XsgqlVw ```
+OmuWZLRl8QUXaigWBBqayw `Rc`, `Cell` වැනි කෝර-ආන්තික ස්ථිතිය රඳවා ගන්නා ප්ලගිනු සඳහා `with_plugin_factory` හෝ `with_auto_plugin_factory` භාවිතා කරන්න; ෆැක්ටරි ක්ලෝස්ජරය කෝර අතර ගමන් කරන අතර, ප්ලගිනු උදාහරණයට `Send` අවශ්‍ය නොවන අතර සෑම වෘත්තික කෝරයක්ම ඒවා නැවත ගොඩනඹයි:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+htgDo4lexoZxAmtI8GuQlQ let app = ServerApp::new().with_auto_plugin_factory(|| MyCorePlugin::new());
+j9puHgaNvpb1sY_XsgqlVw ```
+VmahFyyJN0EtQMk4Tev8Qw සම්පූර්ණ උදාහරණයක් `examples/custom_plugin.rs` ලේඛනයේ දැක්වේ.
+EzWLJt-f40Oi3-nRCjzQSQ අවශ්‍ය නොවන සම්මත විස්තාර `Cargo.toml` හි ඉවත් කළ හැක; අවශ්‍ය ජිනේරා විශේෂාංශ රැකගනිමින්:
+ZNri_SDlIeLT2qy4hspmvA ```toml
+nwSOyU7l7hg3s92FGLkFEg anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
+j9puHgaNvpb1sY_XsgqlVw ```
+E3PAwGyuOxX_ER7_5lGKfg `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` අතරින් කුමක් සක්‍රිය කරයිද යන අනුව ඒවායින් පමණක් සංස්කරණයට ඇතුළත් වේ; සක්‍රිය නොකළ විස්තාර සහ ඒවායේ විරඳීම් බයිනරියට ඇතුළත් නොවේ.
+z24SmW2tfWaVgCCaNpgLLQ # සංස්කරණය සහ ධාවනය
+84MNbPqybBXcVFq6tDEmOA ```bash
+dVehn5xTSTiLB8U2UlkVzQ cargo build -p anydbd
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+j9puHgaNvpb1sY_XsgqlVw ```
+9f2ypNF4xY1Gb3WAxbHJNw `--mock` ක්‍රියාකාරී ආභ්‍යන්තර නිර්ණයක ක්ලස්ටරයක් භාවිතා කරයි; සංවර්ධන සහ ඒකාබද්ධ පරීක්ෂණ සඳහා සුදුසුය. මෙම පරාමිතිය නොදැමුවහොත් `--pd-endpoint-li` කියවා, PD ඔස්සේ keyspace විශ්ලේෂණය කර, store සොයා ගෙන, සැබෑ TiKV පාරිභෝගිකයෙකු ගොඩනඟයි.
+k25lrH1-7k5Aq6H-Bzw1YA ප්‍රක්‍රියාව නවත්වීමට `SIGTERM` හෝ `SIGINT` භාවිතා කරයි: සේවය නව සම්බන්ධතා ලබා ගැනීම නවත්වයි, නිෂ්ක්‍රීය සම්බන්ධතා `FATAL 57P01` ලැබීමෙන් පසු වසා දමයි; තවමත් සක්‍රීය සැසි උපරිම වශයෙන් `--shutdown-grace-ms` කාලයක් බලා සිටී, කාලය ඉක්මවුවහොත් අවලංගු කිරීමේ ටෝකනයක් මගින් ප්‍රතිපලනය කර නැවත ලබා ගනී.
+Zok1BKx1q59B9rQaUBsBXA `/metrics` හි `anydb_conn{state="active"|"idle"}` විවිධ `ServerStat` වලින් ලැබෙන අතර, එය වාක්‍ය ක්‍රියාත්මක කිරීම් ගණය වනවාට වඩා වත්මන් සැසි සහ නැවතුම් සම්බන්ධතා සංඛ්‍යාව පරාවර්තනය කරයි.
+4Qnhsrd4sgKgfOLc3q_a1Q # ප්‍රවේශ පේළිය
+8pKYQBl2h7v_m3w6qWruig `--config <PATH>`: `.nt` සැකසුම් ගොනුව කියවයි.
+qq7oPVcZuV5psOOYQgx0rw `--keyspace <NAME>`: API v2 keyspace නාමය, ඉතිරි තත්ත්වය `anydb`.
+YI9LvMzWYZXKcFlMKm_JtQ `--keyspace-id <24-BIT>`: පැහැදිලි keyspace සනාක්ෂණය.
+W9Iie8hyQUpeFM5lo9ivtQ `--auto-create-keyspace <true|false>`: keyspace නොමැති විට PD API v2 හරහා නිර්මාණය කෙරේ, ඉතිරි තත්ත්වය වියත්; පැහැදිලි `false` ඉතිරි තත්ත්වය වෙනස් කරයි.
+pMGl77dqXKampoY0hMSWNA `--worker-core-cnt <N>`: SQL වැඩ කේන්ද්‍ර ගණන; තවත් Infra කේන්ද්‍රයක් 1ක් ඇත.
+Idb4cJ3pgj26hqOyTQXh7w `--pin-cpu-li <0,2,4>`: පැහැදිලි CPU බැඳීමේ ලැයිස්තුව.
+uXw63P-48bObqKb8kmd0hQ `--default-tenant-timeout <MS>`: `CREATE TENANT` නිර්මාණ කාලය සඳහා ආකෘතිය; ඉතිරි තත්ත්වය `0` යනු සීමාවක් නොමැති බවයි.
+G1TDy-XA61OWNMGwgeeJOA `--tls-mode <disabled|allow|require>`: ගමන් රක්ෂණ ආකාරය; පැහැදිලි `disabled` මුද්‍රණ යුගලයක් විසින් `allow` බවට වෙනස් නොකරනු ලැබේ.
+G-KGfZ-tcM_9vzvwPYxtJA `--tls-cert <PATH>` / `--tls-key <PATH>`: සේවා දායක මුද්‍රණය සහ පෞද්ගලික යතුර.
+cAGAcFywd_mfF5M2yFhEDQ `--plain-listen <ADDR>` / `--tls-listen <ADDR>`: පැහැදිලි පෙළ සහ ස්වාධීන TLS ෆ්‍යුරුම් ලෙමින්; දෙකම එකවරම ක්‍රියාත්මක වේ.
+-GXyPHo_OkhaVaBUR1Vm9A `--admin-listen <ADDR>`: ප්‍රතිකාරක ලෙමින්, ඉතිරි තත්ත්වය `127.0.0.1:9187`.
+QRx7Jwvsp-rDgCeNHnqBNQ `--pg-port <PORT>`: දේශීය socket ගොනු නාමය තුළ ඇති පෝර්ටය.
+6DdcinRilO5MmMzuK591MA `--uds-dir <DIR>`: දේශීය socket ආකෘතිය; සැකසූ පසු අමතරව `.s.PGSQL.<port>` ෆ්‍යුරුම් කරයි.
+kAKYqCb3k3ySAekqup3xpw `--shutdown-grace-ms <MS>`: නවැවීමේ ප්‍රතිපාත්‍රීත කාලය, ඉතිරි තත්ත්වය `30000`.
+brOg5vr_ZR_wHRF9WYy0Ig `--grpc-compression <none|gzip>` සහ `--grpc-gzip-level`, `--grpc-compress-min-byte`, `--grpc-max-decode-byte`: TiKV gRPC සම්පීඩනය.
+uMINcrimTIjEPuOte6jZtQ `--autoid-max-entries`, `--autoid-min-step`, `--autoid-max-step`, `--autoid-max-step-i32`, `--autoid-ttl-ms`: AutoID කැශය.
+lZ3Z_xRbX-6Jt_jsqqCCqg `--pd-endpoint-li <A,B>`: කොමාවලින් වෙන් කරන PD ලෙමින්.
+BK-eFcl4GeNWMaYXKPJdLQ `--mock`: ප්‍රවාහක තුළ නිර්ණයාත්මක ක්ලස්ටරයක් භාවිතා කරයි.
+YzmoaA5AK291fy4RZi_r5A ප්‍රමුඛතා පහත පරිදි ස්ථිරවී ඇත: කමාන්ඩ් පෙළ > `.nt` ගොනුව > අභ්‍යන්තර පෙරනිමිය.
+pBhL04gOvw3Xu_tw27ur7Q # විනිශ්චය ගොනුව
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+XQB0Ut9tHHRP4YNs3edicA worker_core_cnt: 2
+GS_2hWMPKHe0aLmkTzzJCQ pin_cpu_li: 0, 2
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+IJALeFTD4A2L15IqR9sKFg pd_endpoint_li:
+rknRVwmHQb5Cq7y31YbWzw grpc_compression: none
+yvVXWKygelne2H755H4F0g grpc_gzip_level: 2
+hZbhWepMRDMOnms5Xq0Waw grpc_compress_min_byte: 1024
+JzKW3PzrUyUEoawYIXbYNQ grpc_max_decode_byte: 67108864
+jMrsU5Rl-kjLhSC7deOytA autoid:
+NIP7VeNkyJrI6Q4cdFyzrw max_entries: 65536
+IrsBJOZf1OBePkI-nwo7EA min_step: 8
+4a7ObIqRtqMwHX55qGa2Aw max_step: 32768
+-_3_5A7f23p22qc4XxF5ig max_step_i32: 4096
+_eqgAlryWOEF8JILEdZnlQ ttl_ms: 60000
+MiJTrbdjx_3j03aNEfw1rA usage:
+OyxjyKaUYP7Ry515wSHR9A flush_interval_ms: 1000
+f_iCfSGtrIhweuFtweUaXg hourly_retention_day: 90
+thUTstrwb7wb63TG_ncZPw daily_retention_month: 24
+j9puHgaNvpb1sY_XsgqlVw ```
+e2YQnl9ksFFRhmKSORk7Xw `autoid.max_entries` සහ `autoid.max_entry` යන දෙකම භාවිත කළ හැකි අතර, ඒවා සමාන වේ.
+t5cIVdzWajNlGEL3z4QveA `default_tenant_timeout` බලපාන්නේ `CREATE TENANT` හි පැහැදිලිව සීමාවක් නොදක්වා ඇති විට නිර්මාණ කාලීන ආකෘතියට පමණක් වන අතර, ක්‍රියාකාරී කාලීන දැඩි උපරිමයක් නොවේ.
+AqgWTTqkt1rAjPimu3WH3g # කළමනාකරණ අන්තය
+zqZec6G7lIyMNdP9Cphqcw `GET /healthz`: සූදානම්කම් පරීක්ෂාවක් වන අතර `ok` ආපසු ලබා දෙයි.
+MVup1x3nA5E3qqmGvUAQGg `GET /livez`: ජීවිත පරීක්ෂාවක් වන අතර `ok` ආපසු ලබා දෙයි.
+FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`: Prometheus පෙළ ආකාරයේ දත්ත වන අතර, සම්බන්ධතා සංඛ්‍යාව, TSO ප්‍රමාදය, TiKV `slow_score`, CDC ප්‍රමාදය, ගාස්තුකරණ ලිවීම්, paging/bucket පසුබැසීම්, ලොක් විශ්ලේෂණය, Region නැවත උත්සාහ කිරීම් සහ පිටපත්කරණ ප්‍රමාද ඇතුළත් වේ. සම්බන්ධතා සංඛ්‍යාව සහ ඉල්ලීම් ගණන වැඩ කෝර් ප්‍රාණවත් ගණකවලින් ලබා ගන්නා බැවින්, ප්‍රශ්නයක් කළ පසු ඒවා වහාම වෙනස් වේ.
+uZe9tajyEgpaOfOwc9RYEw සෑම කළමනාකරණ අන්ත සම්බන්ධතාවක්ම ස්වාධීන කාර්යයක් තුළ සැකසේ. කියවීමේ ඉල්ලීම් හැඩතල සඳහා කාලසීමාවක් ඇති අතර, සමකාලීන සම්බන්ධතා සංඛ්‍යාවට උපරිම සීමාවක් ඇත. මන්දගාමී පාරිභෝගිකයන් `/metrics`, `/healthz` හෝ `/livez` අවහිර නොකරයි.
+rI_pz6PvTjc6Sesx1thdbA # ජාලය සහ කර්නලය
+Zz-TQ-XE3Giv3hT_al7JEQ නිරීක්ෂකය `SO_REUSEPORT` සහ `TCP_DEFER_ACCEPT` සක්‍රිය කරන අතර, සම්බන්ධතා සඳහා keep-alive සහ හැකි තරම් `TCP_USER_TIMEOUT` සකසයි. `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf` යන sysctl ස්වයංක්‍රීය සමතුලිත කිරීම් මත පමණක් රඳා පවතින අතර, `SO_RCVBUF` සීමා නොකරන බැවින් පිළිගැනීමේ කවුළුවේ ස්වයංක්‍රීය සමතුලිත කිරීම අවහිර නොවේ.
+@README.md/gd/KhdlRJFwqpsCgGAsK6dVog
+tPRNMvN6Mp-kJEDshBwlfA # anydbd
+oNr2KOnGnIFeBv1KlxPMaQ 'S e `anydbd` an dàimhean-seirbheis airson anydb: nasgairean PostgreSQL air `N` chruith-obair, le crùch-Infra neo-eisimeach a' giùlan catalog CDC, GC is cunntas, agus a' toirt crìoch-admin Prometheus aig an aon àm.
+MonIQ-ye70zEJJkrHUvrsQ Tha e airson suidheachaidhean a dh'fheumas seirbheisean co-ionann ri PostgreSQL iomadh-tuasaid air inneal aon no ann an soitheag. Bidh gach crùch-obair a' ceangal a dh'nasgaire `SO_REUSEPORT` fhèin gun sheòladaireachd mheadhanach; tha gach seisean an urra ri aon chrùch a-mhàin.
+ePYftOECzRwt4al9O89o7A Tha toiseachadh còmhda fìor a' dol tro `server::run_topology`: tha `anydb::run_topology` a' stèidheachadh toipe ceangail `N + 1` (crùch-Infra + cruith-obair), bidh gach crùch-obair a' ceangal a dh'nasgaire fhèin, agus bidh a' chiad chrùch-obair cuideachd a' giùlan crìoch-admin. Tha an rèiteachadh `--mock` fhathast a' cleachdadh `serve` aon-snàithe airson deuchainnean cinnteach a stèidheachadh gu dìreach.
+BfkypFSAafNuv50D5FWu4Q Nuair a tha feartan iomadh-innle fosgailte aig an aon àm, bidh an aon chrùch-obair, os cionn nasgairean PostgreSQL a ceangal, a' ceangal puirt àbhaisteach airson innleannan eile a-rèir tuairisgeul `EngineModuleSpi` (MariaDB `3306`, Oracle `1521`, Valkey `6379`), a h-uile protocal a' roinn an aon lùb-thachartasan `hio`. Tha làimhseachadh prothacal airson innleannan neo-PostgreSQL ga cheangal le na cratean-seirbheis aca fhèin nas fhaide air adhart; tha an cruachadh làithreach a' dèiligeadh ri nasg, àireamh cruith-obair, is sguir dhona.
+hJmoIGr18rJLG_D5zaU3pQ Bidh feart `pg` a' cur an sàs seirbheis Wire is crìoch-admin; nuair nach eil ach `mariadb`, `oracle`, no `valkey` fosgailte, bidh `serve` a' ceangal port àbhaisteach an innleain fhreagairtich a-mhàin, agus chan eil crìoch-admin ri fhaighinn. Faodar gach feart singilte a chruinneachadh gu neo-eisimeach gun uachdar prothacal neo-cheangailte a tharraing a-steach.
+5TcEXpxWXeBIjj8uZ6hkRQ # Leacain gnàthaichte
+kHadeh1uRFlwTviKPJcPiw Tha `ServerApp` a' laadhadh gach leudachadh stèidhichte a tha fosgailte leis an fheart làithreach, agus faodaidh e leacain gnàthaichte a chruachadh oirre. Bidh leacain gun stàth air an stàladh fèin-ghluasach aig toiseach le `with_auto_plugin`, fad 's a tha `with_plugin` a' clàradh an leudachaidh a-mhàin agus a' feitheamh ri `CREATE EXTENSION`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LAv62248HeKmCbj7gH4iBw use std::process::ExitCode;
+wJAYWnfDoLraOCC7N1T9Vg use anydb_srv::{PgPlugin, PluginFuncDef, PluginManifest, ServerApp};
+ZdYes6FF404lEjFzf4LAJw #[derive(Clone)]
+OWZghzpezXtABOtLuTIffA struct HelloPlugin;
+-1cTd0hLGdsI-mx5NWi_sA impl PgPlugin for HelloPlugin {
+xhLxd7L-yTs-hZ63ywwgVA fn manifest(&self) -> PluginManifest {
+vScL_2Vkv9_WUAF06gcfXg PluginManifest::simple("hello_ext", "1.0", "Eisimpleir leudachaidh gnàthaichte")
+qkimPobZ941RtsENvoG85g fn func_li(&self) -> Vec<PluginFuncDef> {
+ytLI9YXIN6WALLczEuoyLA Vec::new()
+PF6gIIwE_wMDbrviqlb7WQ fn main() -> ExitCode {
+cqA_YnaOrrvKdruF04jAdg ServerApp::new().with_auto_plugin(HelloPlugin).run_cli()
+j9puHgaNvpb1sY_XsgqlVw ```
+OmuWZLRl8QUXaigWBBqayw Bidh leacain a' cumail `Rc`, `Cell` no stàth eile taobh a-staigh a' chruich a' cleachdadh `with_plugin_factory` no `with_auto_plugin_factory`; tha an dàrrach factoir air a chur air adhart thar cruith, chan eil feum air `Send` airson an eisimpleir leacan fhèin, ath-thogail le gach crùch-obair:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+htgDo4lexoZxAmtI8GuQlQ let app = ServerApp::new().with_auto_plugin_factory(|| MyCorePlugin::new());
+j9puHgaNvpb1sY_XsgqlVw ```
+VmahFyyJN0EtQMk4Tev8Qw Faic `examples/custom_plugin.rs` airson eisimpleir iomlan.
+EzWLJt-f40Oi3-nRCjzQSQ Faodaidh leudachaidhean stèidhichte nach eil a dhìth a bhith air an gearradh ann an `Cargo.toml`, a' cumail feartan innle a dh'fheumar:
+ZNri_SDlIeLT2qy4hspmvA ```toml
+nwSOyU7l7hg3s92FGLkFEg anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
+j9puHgaNvpb1sY_XsgqlVw ```
+E3PAwGyuOxX_ER7_5lGKfg Bidh na feartan `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` a tha fosgailte a' ciallachadh gun tèid iad a-mhàin a chruinneachadh; chan eil leudachaidhean dùinte is an urraidhean aca a' dol a-steach don bhit-iomair.
+z24SmW2tfWaVgCCaNpgLLQ # Cruinneachadh is ruith
+84MNbPqybBXcVFq6tDEmOA ```bash
+dVehn5xTSTiLB8U2UlkVzQ cargo build -p anydbd
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+j9puHgaNvpb1sY_XsgqlVw ```
+9f2ypNF4xY1Gb3WAxbHJNw Bidh `--mock` a' cleachdadh còmhda cinnteach taobh a-staigh a' phròiseis, freagarrach airson leasachaidh is deuchainnean cruinneachaidh. Gun an paramadair seo, bidh e a' leughadh `--pd-endpoint-li`, a' dearbhadh keyspace tro PD, a' lorg stòran agus a' stèidheachd tiùchar TiKV fìor.
+k25lrH1-7k5Aq6H-Bzw1YA Bidh stad an phròiseis a' cleachdadh `SIGTERM` no `SIGINT`: bidh a' bhuaidh a' stad ghabhail ceanglaichean ùra, gheibh ceanglaichean suaitheadh `FATAL 57P01` agus bidh iad a' dùnadh; bidh seiseanan fhathast gnìomhach a' feitheamh suas gu `--shutdown-grace-ms`, an dèidh cuing theid an ticean stadach a thilleadh air ais agus a ghlanadh.
+Zok1BKx1q59B9rQaUBsBXA Tha `anydb_conn{state="active"|"idle"}` bho `/metrics` air a ghabhail bho gach `ServerStat`, a' nochdadh àireamhan seiseanan làithreach is ceanglaichean suaitheadh, chan ann àireamhachd caitheamh seunasan.
+4Qnhsrd4sgKgfOLc3q_a1Q # Loidhne-òrdugh
+8pKYQBl2h7v_m3w6qWruig `--config <PATH>`: Bidh e a' leughadh faill-rèiteachaidh `.nt`.
+qq7oPVcZuV5psOOYQgx0rw `--keyspace <NAME>`: Ainm keyspace API v2, àbhaist `anydb`.
+YI9LvMzWYZXKcFlMKm_JtQ `--keyspace-id <24-BIT>`: Sònrachadh keyspace soilleir.
+W9Iie8hyQUpeFM5lo9ivtQ `--auto-create-keyspace <true|false>`: Cruthaich tro PD API v2 nuair a tha keyspace a dhìth, fosgailte gu àbhaisteach; `false` soilleir a' còmhdach an àbhaist.
+pMGl77dqXKampoY0hMSWNA `--worker-core-cnt <N>`: Àireamh cruith-obair SQL; a-rò 1 crùch-Infra.
+Idb4cJ3pgj26hqOyTQXh7w `--pin-cpu-li <0,2,4>`: Liosta ceangail CPU soilleir.
+uXw63P-48bObqKb8kmd0hQ `--default-tenant-timeout <MS>`: Inneal ùine cruthachaidh `CREATE TENANT`, àbhaist `0` a' ciallachadh gun chrìoch.
+G1TDy-XA61OWNMGwgeeJOA `--tls-mode <disabled|allow|require>`: Dòigh tèarainteachd còmhdhail; chan eil `disabled` soilleir ga ath-sgrìobhadh gu `allow` le paidhir dhìreachan.
+G-KGfZ-tcM_9vzvwPYxtJA `--tls-cert <PATH>` / `--tls-key <PATH>`: Dìreach agus euchar fhuar a' bhuaidh.
+cAGAcFywd_mfF5M2yFhEDQ `--plain-listen <ADDR>` / `--tls-listen <ADDR>`: Seòladairean nasg tèaraint is TLS eadar-dhealaichte; bidh an dà ann an gnìomh aig an aon àm.
+-GXyPHo_OkhaVaBUR1Vm9A `--admin-listen <ADDR>`: Seòladh crìoch-admin, àbhaist `127.0.0.1:9187`.
+QRx7Jwvsp-rDgCeNHnqBNQ `--pg-port <PORT>`: Port ann am faill-ainm a' phròcaid ionadail.
+6DdcinRilO5MmMzuK591MA `--uds-dir <DIR>`: Earbal a' phròcaid ionadail; nuair a tha stèidhichte, bidh e nasgadh air `.s.PGSQL.<port>` cuideachd.
+kAKYqCb3k3ySAekqup3xpw `--shutdown-grace-ms <MS>`: Ùine gràis dhùnadh, àbhaist `30000`.
+brOg5vr_ZR_wHRF9WYy0Ig `--grpc-compression <none|gzip>` is `--grpc-gzip-level`, `--grpc-compress-min-byte`, `--grpc-max-decode-byte`: Co-mhiotachd gRPC TiKV.
+uMINcrimTIjEPuOte6jZtQ `--autoid-max-entries`, `--autoid-min-step`, `--autoid-max-step`, `--autoid-max-step-i32`, `--autoid-ttl-ms`: Prìomh-shrù AutoID.
+lZ3Z_xRbX-6Jt_jsqqCCqg `--pd-endpoint-li <A,B>`: Seòladairean PD air an sgaradh le comma.
+BK-eFcl4GeNWMaYXKPJdLQ `--mock`: Bidh e a' cleachdadh còmhda cinnteach taobh a-staigh a' phròiseis.
+YzmoaA5AK291fy4RZi_r5A Tha an t-òrdugh-cumhachd stèidhichte: loidhne-àithne > faidhle `.nt` > roghainn àbhaisteach togte.
+pBhL04gOvw3Xu_tw27ur7Q # Faidhle-rèiteachaidh
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+XQB0Ut9tHHRP4YNs3edicA worker_core_cnt: 2
+GS_2hWMPKHe0aLmkTzzJCQ pin_cpu_li: 0, 2
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+IJALeFTD4A2L15IqR9sKFg pd_endpoint_li:
+rknRVwmHQb5Cq7y31YbWzw grpc_compression: none
+yvVXWKygelne2H755H4F0g grpc_gzip_level: 2
+hZbhWepMRDMOnms5Xq0Waw grpc_compress_min_byte: 1024
+JzKW3PzrUyUEoawYIXbYNQ grpc_max_decode_byte: 67108864
+jMrsU5Rl-kjLhSC7deOytA autoid:
+NIP7VeNkyJrI6Q4cdFyzrw max_entries: 65536
+IrsBJOZf1OBePkI-nwo7EA min_step: 8
+4a7ObIqRtqMwHX55qGa2Aw max_step: 32768
+-_3_5A7f23p22qc4XxF5ig max_step_i32: 4096
+_eqgAlryWOEF8JILEdZnlQ ttl_ms: 60000
+MiJTrbdjx_3j03aNEfw1rA usage:
+OyxjyKaUYP7Ry515wSHR9A flush_interval_ms: 1000
+f_iCfSGtrIhweuFtweUaXg hourly_retention_day: 90
+thUTstrwb7wb63TG_ncZPw daily_retention_month: 24
+j9puHgaNvpb1sY_XsgqlVw ```
+e2YQnl9ksFFRhmKSORk7Xw Tha `autoid.max_entries` is `autoid.max_entry` an dà chuid rim faighinn, agus tha iad co-ionann.
+t5cIVdzWajNlGEL3z4QveA Cha bheir `default_tenant_timeout` buaidh ach air an teampall ùine-cruthachaidh nuair nach tèid crìoch shònraichte a thoirt seachad ann an `CREATE TENANT`; chan e crìoch chruaidh rè ruith a th' ann.
+AqgWTTqkt1rAjPimu3WH3g # Buill-ràinig rianachd
+zqZec6G7lIyMNdP9Cphqcw `GET /healthz`: sgrùdadh deiseil, a' tilleadh `ok`.
+MVup1x3nA5E3qqmGvUAQGg `GET /livez`: sgrùdadh beòthachd, a' tilleadh `ok`.
+FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`: teacsa Prometheus, a' gabhail a-steach àireamh nan ceanglaichean, dàil TSO, `slow_score` TiKV, dàil CDC, sgrìobhadh cìsean a-mach, tilleadh gu paging/bucket, mìneachadh glasaidhean, ath-dheuchdainnean Region is dàil co-shìnte. Tha àireamh nan ceanglaichean is cunntasan iarrtasan a' tighinn bho chunntairean fìor-ùine nan nòdan-obrach, agus atharraichidh iad sa bhad às dèidh iarrtais.
+uZe9tajyEgpaOfOwc9RYEw Tha gach ceangal ris an bh-uill-ràinig rianachd air a làimhseachadh ann am pròiseas fa leth; tha crìoch-ùine ann airson ceann an iarrtais a leughadh, tha uachdar ann airson an àireamh de chonnarraich, agus cha chuir luchd-ceangail slaodach bacadh air `/metrics`, `/healthz` no `/livez`.
+rI_pz6PvTjc6Sesx1thdbA # Lìonra is eintinn
+Zz-TQ-XE3Giv3hT_al7JEQ Tha an lorgaire a' comasachadh `SO_REUSEPORT` is `TCP_DEFER_ACCEPT`, agus a' suidheachadh keep-alive is `TCP_USER_TIMEOUT` a rèir a' chùis airson ceanglaichean. Chan eil e ach an urra ri rèiteachadh fèin-obrachail sysctl air `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf`, gun `SO_RCVBUF` a chuingealachadh, gus dùnadh rèiteachadh fèin-obrachail na h-uinneige-gabhail a sheachnadh.

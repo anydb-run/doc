@@ -12,3 +12,570 @@ uhY4hrr-Fe2rILteqeAPfg # Key Capabilities
 sNgNhsZz8arLgP0kbNwmSw Unified `TsConfig` (supports automatic language detection, Simplified/Traditional Chinese, and languages including English, French, German, Spanish, Russian, Arabic, Hebrew, Japanese, and Korean)
 hdrelUgI9irP-4hnqP1tog Construction and serialization of `TsVector` (retains 1-based term positions to support `<->` and `<N>` phrase proximity retrieval)
 s-GYb3iXC-CKQuzfOTBBQg Parsing and evaluation of `TsQuery` (prefix matching, weight-based filtering, Boolean and phrase operators, and `ts_rank` relevance scoring)
+@README.md/es/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Un núcleo multilingüe de tokenización y consulta de texto completo, desacoplado de dialectos SQL específicos y motores de almacenamiento. En su capa inferior, se basa en [mcut](https://crates.io/crates/mcut) para la segmentación de texto en chino y textos mixtos, y combina [lexf](https://crates.io/crates/lexf) para la normalización de formas léxicas. Además, está disponible para su reutilización en `core/expr`, `engine/fts` y el módulo de búsqueda de texto completo de Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Capacidades principales
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` unificado (compatible con detección automática de idioma, chino simplificado y tradicional, inglés, francés, alemán, español, ruso, árabe, hebreo, japonés, coreano, etc.)
+hdrelUgI9irP-4hnqP1tog Construcción y serialización de `TsVector` (conserva la información de posición de palabras basada en 1 para admitir búsquedas de distancia de frases con `<->` y `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Análisis y evaluación de `TsQuery` (coincidencia de prefijos, filtrado por peso, operadores booleanos y de frases, y puntuación de relevancia con `ts_rank`)
+@README.md/pt/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Núcleo multilíngue de segmentação e consulta de texto completo, desacoplado de dialetos SQL específicos e de motores de armazenamento; na camada base, utiliza [mcut](https://crates.io/crates/mcut) para segmentação de chinês e textos mistos, em combinação com [lexf](https://crates.io/crates/lexf) para normalização de formas lexicais, e é reutilizado por `core/expr`, `engine/fts` e pelo módulo de busca de texto completo do Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Principais funcionalidades
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` unificado (suporta detecção automática de idioma, chinês simplificado e tradicional, inglês, francês, alemão, espanhol, russo, árabe, hebraico, japonês, coreano, etc.)
+hdrelUgI9irP-4hnqP1tog Construção e serialização de `TsVector` (mantém posições de palavras baseadas em 1 para permitir busca por distância de frases com `<->` e `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Análise e avaliação de `TsQuery` (correspondência por prefixo, filtragem por peso, operadores booleanos e de frase, pontuação de relevância com `ts_rank`)
+@README.md/nl/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Een meertalige fulltext-tokenisatie- en querykernel, losgekoppeld van specifieke SQL-dialecten en opslagmotoren, gebaseerd op [mcut](https://crates.io/crates/mcut) voor het tokeniseren van Chinees en gemengde teksten, gecombineerd met [lexf](https://crates.io/crates/lexf) voor lemma-normalisatie, en herbruikbaar door `core/expr`, `engine/fts` en de Valkey fulltext-searchmodule.
+uhY4hrr-Fe2rILteqeAPfg # Belangrijkste functionaliteiten
+sNgNhsZz8arLgP0kbNwmSw Gelijkvormige `TsConfig` (ondersteunt automatische taalherkenning, vereenvoudigd en traditioneel Chinees, Engels, Frans, Duits, Spaans, Russisch, Arabisch, Hebreeuws, Japans, Koreaans, enz.)
+hdrelUgI9irP-4hnqP1tog Constructie en serialisatie van `TsVector` (behoudt 1-based positie-informatie ter ondersteuning van `<->`- en `<N>`-fraseafstandzoekingen)
+s-GYb3iXC-CKQuzfOTBBQg Parsing en evaluatie van `TsQuery` (prefixmatching, wegingsfilters, Booleaanse en frase-operatoren, relevantiescoring via `ts_rank`)
+@README.md/hr/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Višeznačni jezgreni modul za segmentaciju i pretraživanje punog teksta, neovisan o konkretnom SQL dijalektu i mehanizmu pohrane; na podnoj razini koristi [mcut](https://crates.io/crates/mcut) za segmentaciju kineskog i miješanog teksta te [lexf](https://crates.io/crates/lexf) za normalizaciju oblika riječi, a istovremeno ga mogu ponovno koristiti `core/expr`, `engine/fts` i modul za punotekstnu pretragu Valkeyja.
+uhY4hrr-Fe2rILteqeAPfg # Glavne mogućnosti
+sNgNhsZz8arLgP0kbNwmSw Ujednačeni `TsConfig` (podržava automatsku detekciju jezika te kineski (pojednostavljeni i tradicionalni), engleski, francuski, njemački, španjolski, ruski, arapski, hebrejski, japanski, korejski i druge jezike)
+hdrelUgI9irP-4hnqP1tog Izgradnja i serializacija `TsVector` (zadržava informacije o pozicijama riječi s početkom od 1 kako bi se omogućila pretraga udaljenosti fraza pomoću `<->` i `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Analiza i evaluacija `TsQuery` (podudaranje prefiksa, filtriranje po težini, booleovski i operateri za fraze te izračun relevantnosti pomoću `ts_rank`)
+@README.md/uk/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Багатомовне ядро для розбиття тексту на слова та пошуку, незалежне від конкретних діалектів SQL і механізмів зберігання. На нижньому рівні використовує [mcut](https://crates.io/crates/mcut) для розбиття китайських і змішаних текстів на слова, а також [lexf](https://crates.io/crates/lexf) для нормалізації форм слів. Ядро також доступне для повторного використання в `core/expr`, `engine/fts` та модулі повнотекстового пошуку Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Основні можливості
+sNgNhsZz8arLgP0kbNwmSw Уніфікований `TsConfig` (підтримує автоматичне визначення мови, спрощену й традиційну китайську, а також англійську, французьку, німецьку, іспанську, російську, арабську, іврит, японську, корейську тощо)
+hdrelUgI9irP-4hnqP1tog Побудова та серіалізація `TsVector` (збереження інформації про позиції слів, починаючи з 1, для підтримки пошуку за фразовою відстанню за допомогою `<->` і `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Парсинг і обчислення `TsQuery` (пошук за префіксом, фільтрація за вагою, булеві та фразові оператори, оцінювання релевантності за допомогою `ts_rank`)
+@README.md/sw/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Kiini cha ugawaji wa maneno na utafutaji wa maandishi yote cha multilanguage, kilichotenganishwa na dialekti mahususi za SQL na injini za uhifadhi; kiwango cha chini hutegemea [mcut](https://crates.io/crates/mcut) kugawanya maneno ya Kichina na maandishi ya mchanganyiko, na kichanganya [lexf](https://crates.io/crates/lexf) kukamilisha usawa wa maumbo ya maneno, huku kikikaa kwa `core/expr`, `engine/fts`, na moduli ya utafutaji wa maandishi yote ya Valkey ili kutumika tena.
+uhY4hrr-Fe2rILteqeAPfg # Uwezo mkuu
+sNgNhsZz8arLgP0kbNwmSw Kuwashirikisha `TsConfig` (linatafutwa kiotomatiki, Kichina cha urahisishwa na cha jadi, Kiangalizi, Kifaransa, Kijerumani, Kihispania, Kirusi, Kiarabu, Kiyahudi, Kijapani, Kikorea, na lugha nyingine)
+hdrelUgI9irP-4hnqP1tog Kujenga na kuserialisha `TsVector` (huhifadhi taarifa za nafasi za maneno za 1-based ili kuingiliza utafutaji wa umbali wa maneno ya `<->` na `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Kuchanganua na kukokotoa `TsQuery` (utambuzi wa awali, kuchuja kwa uzito, opereta za Boolean na za maneno, kupima uhusiano kwa `ts_rank`)
+@README.md/lt/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Daugiakalbis visapusiško teksto žodžių skaidymo ir paieškos branduolys, atjungtas nuo konkrečių SQL dialektų ir saugyklų variklių. Jo pagrindas – [mcut](https://crates.io/crates/mcut), skirtas kinų bei mišriam tekstui skaidyti, kartu su [lexf](https://crates.io/crates/lexf), atliekančiu žodžių formų normalizavimą. Jį taip pat naudoja `core/expr`, `engine/fts` ir Valkey visapusiško teksto paieškos modulis.
+uhY4hrr-Fe2rILteqeAPfg # Pagrindinės galimybės
+sNgNhsZz8arLgP0kbNwmSw Vieninga `TsConfig` (palaiko automatinę kalbos nustatymo funkciją, supaprastintą ir tradicinę kinų kalbą, anglų, prancūzų, vokiečių, ispanų, rusų, arabų, hebrajų, japonų, korėjiečių ir kt.)
+hdrelUgI9irP-4hnqP1tog `TsVector` kūrimas ir serializavimas (išsaugoma 1-based žodžių pozicijų informacija, kad būtų galima atlikti `<->` ir `<N>` frazių atstumo paiešką)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` analizavimas ir vertinimas (priešdėlio atitikimas, svorio filtravimas, loginiai ir frazių operatoriai, `ts_rank` susijungumo įvertinimas)
+@README.md/be/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Шматмоўнае ядро для тэкставога сінтаксічнага аналізу і пошуку, аддзялёнае ад канкрэтнай дыялекты SQL і рухавіка ховання даных. На ніжнім узроўні яно абапіраецца на [mcut](https://crates.io/crates/mcut) для разбіўкі кітайскіх і змешаных тэкстаў на словы, а з дапамогай [lexf](https://crates.io/crates/lexf) ажыццяўляе звод словаформ да асновы, і адначасова даступнае для `core/expr`, `engine/fts` і модуля тэкставога пошуку Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Асноўныя магчымасці
+sNgNhsZz8arLgP0kbNwmSw Адзіны `TsConfig` (падтрымлівае аўтаматычнае вызначэнне мовы, спрошчаны і традыцыйны кітайскі, англійскую, французскую, нямецкую, іспанскую, рускую, арабскую, іўрыт, японскую, карэйскую і іншыя мовы)
+hdrelUgI9irP-4hnqP1tog Стварэнне і серыялізацыя `TsVector` (захаванне інфармацыі аб пазіцыях слоў з нумараваннем ад 1 для падтрымкі пашуку фразавых адлегласцей праз `<->` і `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Разбор і вылічэнне `TsQuery` (пярэфікснае супадзенне, фільтрацыя паводле вагі, булевыя і фразавыя аператары, ацэнка рэлевантнасці праз `ts_rank`)
+@README.md/uz/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Aniq SQL dialektlari va saqlash dvigatellaridan mustaqil bo‘lgan ko‘p tilli to‘liq matnli so‘zlarga ajratish va qidiruv yadrosi; pastki qatlamda xitoycha hamda aralash matnlarni so‘zlarga ajratish uchun [mcut](https://crates.io/crates/mcut) asosida ishlaydi, so‘z shakllarini birlashtirish uchun [lexf](https://crates.io/crates/lexf) dan foydalanadi; `core/expr`, `engine/fts` hamda Valkey to‘liq matnli qidiruv modulida qayta ishlatiladi.
+uhY4hrr-Fe2rILteqeAPfg # Asosiy imkoniyatlar
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` ni birlashtirish (avtomatik til aniqlash, soddalashtirilgan va an’anaviy xitoycha, ingliz, fransuz, nemis, ispan, rus, arab, hind, yapon va koreys tillarini qo‘llab-quvvatlaydi)
+hdrelUgI9irP-4hnqP1tog `TsVector` ni tuzish va serializatsiya qilish (`<->` va `<N>` fraza masofasi qidiruvlarini qo‘llab-quvvatlash uchun 1-asosli so‘z pozitsiyasi ma’lumotlarini saqlab qoladi)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` ni tahlil qilish va hisoblash (prefiks mosligi, og‘irlik filtri, bulev va fraza operatorlari, `ts_rank` moslik baholash)
+@README.md/sk/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Viacjazyčné jadro plnotextovej segmentácie a dopytovania, odlúčené od konkrétnych SQL dialektov a ukladacích motorov. V spodnej vrstve využíva [mcut](https://crates.io/crates/mcut) na segmentáciu čínskeho a zmiešaného textu a spolu s [lexf](https://crates.io/crates/lexf) zabezpečuje normalizáciu tvarov slov. Zároveň ho môžu opakovane využívať `core/expr`, `engine/fts` a modul plnotextového vyhľadávania Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Hlavné funkcie
+sNgNhsZz8arLgP0kbNwmSw Jednotný `TsConfig` (podporuje automatickú detekciu jazyka, zjednodušenú aj tradičnú čínštinu, angličtinu, francúzštinu, nemčinu, španielčinu, ruštinu, arabčinu, hebrejštinu, japončinu, kórejčinu a ďalšie jazyky)
+hdrelUgI9irP-4hnqP1tog Konštrukcia a serializácia `TsVector` (zachováva 1-based informácie o pozíciách slov na podporu vyhľadávania vzdialenosti fráz `<->` a `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Parsovanie a vyhodnocovanie `TsQuery` (zhodnotenie predpony, filtrovanie podľa váhy, booleovské a frázové operátory, hodnotenie relevancie pomocou `ts_rank`)
+@README.md/gd/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Crann-cridhe ioma-chànanach airson sgaradh-facail is rannsachaidh iomlan-text, neo-eisimeileach bho shàl SQL sònraichte is bho innleadairean-stòraidh; air a bhunait, stèidhichte air [mcut](https://crates.io/crates/mcut) airson sgaradh facal ann an teacsa Sìonais is measgaichte, còmhla ri [lexf](https://crates.io/crates/lexf) airson cruthan-facail a chur còmhla, agus rim faighinn airson ath-chleachdadh le `core/expr`, `engine/fts` agus modul rannsachaidh iomlan-text Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Prìomh chomasan
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` aon-ghnèitheach (a' toirt taic do lorg fèin-obrachail cànan, Sìonais shimplichte is traidiseanta, Beurla, Fraingis, Gearmailtis, Spàinntis, Ruisis, Arabais, Iodha, Seapanais is Coirèanais)
+hdrelUgI9irP-4hnqP1tog `TsVector` a thogail agus a shèirealachadh (a' gleidheadh fiosrachadh suidheachaidh facal 1-based gus taic a thoirt do rannsachadh astair abairtean le `<->` is `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` a mhìneachadh is a luachadh (co-fhreagairt ro-ràdh, sgaoileadh cuideim, gnìomhaichean Booleach is abairtean, sgòr co-fhreagarraichd `ts_rank`)
+@README.md/ru/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Мультиязычное ядро полнотекстовой сегментации и запросов, не привязанное к конкретным диалектам SQL и механизмам хранения; на нижнем уровне использует [mcut](https://crates.io/crates/mcut) для сегментации китайского и смешанного текста, а также [lexf](https://crates.io/crates/lexf) для лемматизации; ядро может повторно использоваться модулями `core/expr`, `engine/fts` и модулем полнотекстового поиска Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Основные возможности
+sNgNhsZz8arLgP0kbNwmSw Единый `TsConfig` (поддерживает автоматическое определение языка, упрощённый и традиционный китайский, английский, французский, немецкий, испанский, русский, арабский, хинди, японский, корейский и другие)
+hdrelUgI9irP-4hnqP1tog Создание и сериализация `TsVector` (сохраняет 1-базовую нумерацию позиций слов для поддержки поиска фраз по расстоянию через операторы `<->` и `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Разбор и вычисление `TsQuery` (префиксное сопоставление, фильтрация по весу, булевы и фразовые операторы, оценка релевантности `ts_rank`)
+@README.md/or/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ ନିର୍ଦ୍ଦିଷ୍ଟ SQL ଡାଏଲେକ୍ଟ ଓ ଷ୍ଟୋରେଜ୍ ଇଞ୍ଜିନ୍‌ଠାରୁ ସ୍ୱାଧୀନ ଏକ ବହୁଭାଷା ପୂର୍ଣ୍ଣ-ପାଠ ଶବ୍ଦ-ବିଭାଜନ ଓ ଖୋଜା କୋର୍, ଯାହା ଅଧସ୍ତଳରେ [mcut](https://crates.io/crates/mcut) ଆଧାରରେ ଚୀନୀ ଓ ମିଶ୍ରିତ ପାଠ୍ୟର ଶବ୍ଦ-ବିଭାଜନ କରେ ଏବଂ [lexf](https://crates.io/crates/lexf) ସହ ମିଶି ଶବ୍ଦ-ରୂପ ସମନ୍ୱୟ ସମ୍ପାଦନ କରେ; ଏହା `core/expr`, `engine/fts` ଓ Valkeyର ପୂର୍ଣ୍ଣ-ପାଠ ଖୋଜା ମଡ୍ୟୁଲ୍‌ରେ ମଧ୍ୟ ପୁନଃବ୍ୟବହାରଯୋଗ୍ୟ।
+uhY4hrr-Fe2rILteqeAPfg # ମୁଖ୍ୟ କ୍ଷମତା
+sNgNhsZz8arLgP0kbNwmSw ଏକକ `TsConfig`（ସ୍ୱୟଂଚାଳିତ ଭାଷା ଚିହ୍ନଟ, ସରଳୀକୃତ ଓ ପାରମ୍ପରିକ ଚୀନୀ, ଇଂରାଜୀ, ଫରାସୀ, ଜର୍ମାନ୍, ସ୍ପାନିଶ୍, ରୁଷୀ, ଆରବୀ, ହିବ୍ରୁ, ଜାପାନୀ, କୋରିଆନ୍ ଇତ୍ୟାଦି ଭାଷା ସମର୍ଥନ କରେ）
+hdrelUgI9irP-4hnqP1tog `TsVector` ନିର୍ମାଣ ଓ ସିରିଆଲାଇଜେସନ୍（`<->` ଓ `<N>` ବାକ୍ୟାଂଶ-ଦୂରତା ଖୋଜାକୁ ସମର୍ଥନ କରିବା ପାଇଁ 1-based ଶବ୍ଦ-ସ୍ଥାନ ସୂଚନା ସଂରକ୍ଷିତ ରଖାଯାଏ）
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` ବିଶ୍ଳେଷଣ ଓ ମୂଲ୍ୟାୟନ（ପ୍ରିଫିକ୍ସ ମେଳ, ଓଜନ-ଆଧାରିତ ଫିଲ୍ଟରିଂ, ବୁଲିୟନ୍ ଓ ବାକ୍ୟାଂଶ ଅପରେଟର୍, `ts_rank` ସମ୍ପର୍କିତତା ସ୍କୋରିଂ）
+@README.md/eu/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ SQL dialekto eta biltegiratze-motor jakin batzuetatik desakoplatutako hizkuntza anitzetako testu-osoko hitz-sakabanatze eta -kontsulta nukleoa; beheko geruzan [mcut](https://crates.io/crates/mcut) erabiltzen da txinerako eta testu mistorako hitzak zatitzeko, eta [lexf](https://crates.io/crates/lexf) tresnarekin batera hitz-formak normalizatzeko; gainera, `core/expr`, `engine/fts` eta Valkeyren testu-osoko bilaketa-moduluak baliatzeko eskaintzen da.
+uhY4hrr-Fe2rILteqeAPfg # Ahalmen nagusiak
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` bateratua (hizkuntza automatikoki detektatzeko, txineraren forma sinplifikatu eta tradizionalentzat, eta ingelesez, frantsesez, alemanez, gaztelaniaz, errusieraz, arabieraz, hebreeraz, japonieraz eta koreerazko testuentzat)
+hdrelUgI9irP-4hnqP1tog `TsVector` eraikitzea eta serializatzea (1-etik hasitako hitz-posizioen informazioa gordetzen du, `<->` eta `<N>` bidezko esaldi-distantziako bilaketak ahalbidetzeko)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` analisatzea eta ebaluatzea (prefixoen bidezko parekatzea, pisuaren arabeko iragazketa, boolear eta esaldi-operadoreak, eta `ts_rank` bidezko erlazio-puntuazioa)
+@README.md/ug/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ كونكرېت SQL دىيالېكتى ۋە ساقلاش ماتورىدىن مۇستەقىل بولغان كۆپ تىللىق تولۇق مەزمۇن سۆز بۆلۈش ۋە ئىزدەش يادروسى؛ ئاساسىي قاتلىمىدا [mcut](https://crates.io/crates/mcut) نى ئاساس قىلىپ جۇڭگو تىلى ۋە ئارىلاش تېكىستلەرنى سۆزگە بۆلىدۇ، شۇنىڭ بىلەن بىللە [lexf](https://crates.io/crates/lexf) نى بىرلەشتۈرۈپ سۆز شەكلىنى بىرلىككە كەلتۈرىدۇ، شۇنداقلا `core/expr`، `engine/fts` ۋە Valkey نىڭ تولۇق مەزمۇن ئىزدەش مودۇللىرى تەرىپىدىن قايتا ئىشلىتىلىدۇ.
+uhY4hrr-Fe2rILteqeAPfg # ئاساسىي ئىقتىدارلار
+sNgNhsZz8arLgP0kbNwmSw بىرلىككە كەلتۈرۈلگەن `TsConfig` (ئاپتوماتىك تىل بايقاش، ئاددىيلاشتۇرۇلغان ۋە ئەنئەنىۋى جۇڭگو تىلى، ئىنگلىز، فىرانسۇز، گېرمان، ئىسپان، رۇس، ئەرەب، ئىبرانىيە، ياپون ۋە كورېيە تىللىرىنى قوللايدۇ)
+hdrelUgI9irP-4hnqP1tog `TsVector` نى قۇرۇش ۋە سېرىيلاشتۇرۇش (1-دىن باشلىنىدىغان سۆز ئورنى ئۇچۇرىنى ساقلاپ، `<->` ۋە `<N>` ئىپادە-جۈملىسى ئارىلىقىنى ئىزدەشنى قوللايدۇ)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` نى تەھلىل قىلىش ۋە قىممەتلەندۈرۈش (باشقىسىم ماسلاشتۇرۇش، ئېغىرلىق سۈزۈش، بۇل ۋە ئىپادە-جۈملىسى ئوپېراتورلىرى، `ts_rank` مۇناسىۋەتچانلىق بالى)
+@README.md/fi/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Kieliryhmäkohtainen kokonaistekstien tokenisointia ja hakua käsittelevä ydin, joka on irtautettu tietystä SQL-murteesta ja tallennusmoottorista. Pohjana on [mcut](https://crates.io/crates/mcut) kiinalaisen ja sekatekstin tokenisoimiseksi sekä [lexf](https://crates.io/crates/lexf) sanamuotojen normalisoimiseksi. Sen käyttävät myös `core/expr`, `engine/fts` ja Valkeyn kokonaistekstihakumoduuli.
+uhY4hrr-Fe2rILteqeAPfg # Keskeiset ominaisuudet
+sNgNhsZz8arLgP0kbNwmSw Yhtenäinen `TsConfig` (tukee automaattista kielentunnistusta sekä yksinkertaistettua ja perinteistä kiinaa, englantia, ranskaa, saksaa, espanjaa, venäjää, arabiaa, hepreaa, japania ja koreaa)
+hdrelUgI9irP-4hnqP1tog `TsVector`in rakentaminen ja sarjakuvaus (säilyttää 1-pohjaiset sanapaikkatiedot `<->`- ja `<N>`-lauseiden etäisyyshausta varten)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`-kyselyiden jäsennys ja arviointi (etuliitteen vastaavuus, painotusfiltraus, booleiset ja lauseoperaattorit, `ts_rank`-askeuttomuuslaskenta)
+@README.md/no/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ En språkuavhengig kjerne for fulltekstsegmentering og -søking, frikoblet fra spesifikke SQL-dialekter og lagringsmotorer. Underlaget benytter [mcut](https://crates.io/crates/mcut) til segmentering av kinesisk og blandet tekst, kombinert med [lexf](https://crates.io/crates/lexf) for lemmatisering. Den kan dessuten gjenbrukes av `core/expr`, `engine/fts` og Valkeys fulltekstsøkemodul.
+uhY4hrr-Fe2rILteqeAPfg # Hovedfunksjonalitet
+sNgNhsZz8arLgP0kbNwmSw Enhetlig `TsConfig` (understøtter automatisk språkdeteksjon, forenklet og tradisjonell kinesisk samt engelsk, fransk, tysk, spansk, russisk, arabisk, hebraisk, japansk, koreansk og andre språk)
+hdrelUgI9irP-4hnqP1tog Bygging og serialisering av `TsVector` (bevarer 1-basert posisjonsinformasjon for å støtte `<->` og `<N>`-frasesøk basert på avstand)
+s-GYb3iXC-CKQuzfOTBBQg Parsing og evaluering av `TsQuery` (prefiksmatching, vektfiltrering, booleske operatorer og fraseoperatorer samt relevansvurdering med `ts_rank`)
+@README.md/th/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ แกนหลักสำหรับการแบ่งคำและค้นหาเต็มรูปแบบหลายภาษาที่ไม่ผูกติดกับ dialect ของ SQL หรือ storage engine เฉพาะเจาะจง โดยชั้นล่างใช้ [mcut](https://crates.io/crates/mcut) ในการแบ่งคำสำหรับภาษาจีนและข้อความผสมผสาน พร้อมผสานกับ [lexf](https://crates.io/crates/lexf) เพื่อทำ word normalization ทั้งยังนำกลับมาใช้ร่วมกันได้ใน `core/expr`、`engine/fts` และโมดูลค้นหาเต็มรูปแบบของ Valkey
+uhY4hrr-Fe2rILteqeAPfg # ความสามารถหลัก
+sNgNhsZz8arLgP0kbNwmSw รวม `TsConfig` ให้เป็นหนึ่งเดียว (รองรับการตรวจจับภาษาอัตโนมัติ ภาษาจีนตัวย่อและตัวเต็ม รวมถึงภาษาอังกฤษ ฝรั่งเศส เยอรมัน สเปน รัสเซีย อาหรับ ฮีบรู ญี่ปุ่น เกาหลี และภาษาอื่น ๆ)
+hdrelUgI9irP-4hnqP1tog สร้างและ serialize `TsVector` (คงข้อมูลตำแหน่งคำแบบ 1-based ไว้เพื่อรองรับการค้นหาตามระยะห่างของวลีด้วย `<->` และ `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg วิเคราะห์และประเมินค่า `TsQuery` (การจับคู่คำขึ้นต้น การกรองตามน้ำหนัก ตัวดำเนินการแบบบูลีนและแบบวลี รวมถึงการให้คะแนนความเกี่ยวข้องด้วย `ts_rank`)
+@README.md/cy/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Grŵr canolog amlieithog ar gyfer rhannu geiriau a chwiliadau testun llawn, sy'n annibynnol ar dafodiaeth SQL benodol a modd storio. Mae'n seiliedig ar [mcut](https://crates.io/crates/mcut) ar gyfer rhannu testun Tsieineaidd a chymysg, gan gyfuno â [lexf](https://crates.io/crates/lexf) i uno ffurfiau geiriau, ac ar gael i'w aildefnyddio gan `core/expr`, `engine/fts` a modwl chwiliad testun llawn Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Prif alluoedd
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` unedig (gan gefnodi canfod awtomatig iaith, Tsieinëeg syml a thraddodiadol, ac iaithoedd fel Saesneg, Ffrangeg, Almaeneg, Sbaeneg, Rwseg, Arabeg, Hebraeg, Japaneg a Coreaeg)
+hdrelUgI9irP-4hnqP1tog Creu a chyfresiogi `TsVector` (gan gadw gwybodaeth safle geiriau 1-based er mwyn cefnogi chwiliadau pellter ymadroddion `<->` a `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Dadansoddi a gwerthuso `TsQuery` (cyfatebiad rhagddodiad, hidlo pwysau, gweithredyddion bolean a ymadroddion, a sgorio perthnasedd `ts_rank`)
+@README.md/id/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Inti segmentasi dan pencarian teks lengkap multibahasa yang terlepas dari dialek SQL dan mesin penyimpanan spesifik. Lapisan dasar menggunakan [mcut](https://crates.io/crates/mcut) untuk pemotongan kata pada teks Mandarin dan campuran, serta menggabungkan [lexf](https://crates.io/crates/lexf) untuk normalisasi bentuk kata, dan dapat digunakan kembali oleh `core/expr`, `engine/fts`, serta modul pencarian teks lengkap Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Kemampuan utama
+sNgNhsZz8arLgP0kbNwmSw Menyatukan `TsConfig` (mendukung deteksi bahasa otomatis, bahasa Mandarin Sederhana dan Tradisional, serta bahasa Inggris, Prancis, Jerman, Spanyol, Rusia, Arab, Ibrani, Jepang, dan Korea)
+hdrelUgI9irP-4hnqP1tog Membangun dan menyerialisasi `TsVector` (mempertahankan informasi posisi kata 1-based untuk mendukung pencarian jarak frasa `<->` dan `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Menganalisis dan mengevaluasi `TsQuery` (pencocokan awalan, penyaringan bobot, operator Boolean dan frasa, serta penilaian relevansi `ts_rank`)
+@README.md/da/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ En sprog- og databaseuafhængig kerne til fuldteksttokenisering og -søgning, frikoblet fra specifikke SQL-dialekter og lagringsmotorer. Underlaget bruger [mcut](https://crates.io/crates/mcut) til tokenisering af kinesisk og blandet tekst samt [lexf](https://crates.io/crates/lexf) til lemmatisering. Kernen genbruges af `core/expr`, `engine/fts` samt Valkeys fuldtekstsøgningsmodul.
+uhY4hrr-Fe2rILteqeAPfg # Hovedfunktioner
+sNgNhsZz8arLgP0kbNwmSw Enartet `TsConfig` (understøtter automatisk sprogdetektion, forenklet og traditionelt kinesisk, engelsk, fransk, tysk, spansk, russisk, arabisk, hebraisk, japansk, koreansk m.fl.)
+hdrelUgI9irP-4hnqP1tog Bygning og serialisering af `TsVector` (bevarer 1-baserede ordpositionsdata for at understøtte `<->` og `<N>`-frasedistancsøgning)
+s-GYb3iXC-CKQuzfOTBBQg Fortolkning og evaluering af `TsQuery` (præfiksmatchning, vægtfiltrering, booleske og fraseoperatorer samt relevansscore med `ts_rank`)
+@README.md/hi/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ किसी विशिष्ट SQL डायलेक्ट और स्टोरेज इंजन से निर्भरता-मुक्त बहुभाषी पूर्ण-पाठ टोकनाइज़ेशन व क्वेरी कोर, जिसका आधार [mcut](https://crates.io/crates/mcut) पर आधारित चीनी व मिश्रित पाठ टोकनाइज़ेशन है, साथ ही [lexf](https://crates.io/crates/lexf) से शब्द-रूप एकत्रीकरण होता है, और इसे `core/expr`, `engine/fts` तथा Valkey पूर्ण-पाठ खोज मॉड्यूल में पुनः उपयोग हेतु उपलब्ध कराया गया है।
+uhY4hrr-Fe2rILteqeAPfg # मुख्य क्षमताएँ
+sNgNhsZz8arLgP0kbNwmSw एकीकृत `TsConfig` (स्वचालित भाषा पहचान, सरल व पारंपरिक चीनी, अंग्रेज़ी, फ़्रेंच, जर्मन, स्पैनिश, रूसी, अरबी, हिब्रू, जापानी, कोरियाई आदि भाषाओं का समर्थन)
+hdrelUgI9irP-4hnqP1tog `TsVector` का निर्माण व सीरियलाइज़ेशन (`<->` तथा `<N>` वाक्यांश-दूरी खोज के समर्थन हेतु 1-आधारित शब्द-स्थान जानकारी का संरक्षण)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` का विश्लेषण व मूल्यांकन (प्रिफ़िक्स मैचिंग, वेट फ़िल्टरिंग, बूलियन व वाक्यांश ऑपरेटर, `ts_rank` संबंधितता स्कोरिंग)
+@README.md/af/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ 'n Taal-onafhanklike kern vir volledigeteks-ontleding en -soektogte, ontkoppel van spesifieke SQL-dialekte en bergingsmotore; die onderlaag gebruik [mcut](https://crates.io/crates/mcut) om Chinese en gemengde teks te segmenteer, en kombineer dit met [lexf](https://crates.io/crates/lexf) vir woordvormnormalisering, terwyl dit hergebruik word deur `core/expr`, `engine/fts` en Valkey se volledigetekssoekmodule.
+uhY4hrr-Fe2rILteqeAPfg # Hoofvermoëns
+sNgNhsZz8arLgP0kbNwmSw Unifiseerde `TsConfig` (ondersteun outomatiese taaldeteksie, vereenvoudigde en tradisionele Chinees, asook Engels, Frans, Duits, Spaans, Russies, Arabies, Hebreeus, Japans en Koreaans)
+hdrelUgI9irP-4hnqP1tog Bou en serialiseer `TsVector` (behoud 1-gebaseerde woordposisie-inligting om `<->`- en `<N>`-frasedistansiesoektogte te ondersteun)
+s-GYb3iXC-CKQuzfOTBBQg Ontleed en evalueer `TsQuery` (vooraanpassing, gewigfiltrering, Booleaanse en frase-operatore, en `ts_rank`-relevansiegradering)
+@README.md/sr/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Вишејезично језгро за сегментацију и претрагу пуног текста, независно од конкретних SQL дијалеката и механизама складиштења; у позадини се ослања на [mcut](https://crates.io/crates/mcut) за сегментацију кинеског и мешовитог текста, и на [lexf](https://crates.io/crates/lexf) за морфолошку нормализацију; заједнички се користи у `core/expr`, `engine/fts` и Valkey модулу за пунотекстовну претрагу.
+uhY4hrr-Fe2rILteqeAPfg # Кључне могућности
+sNgNhsZz8arLgP0kbNwmSw Уједињени `TsConfig` (подржава аутоматску детекцију језика, поједностављени и традиционални кинески, енглески, француски, немачки, шпански, руски, арапски, хебрејски, јапански, корејски и др.)
+hdrelUgI9irP-4hnqP1tog Конструкција и серијализација `TsVector` (чува 1-индексиране информације о позицијама речи ради подршке претраги фразе по удаљености `<->` и `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Парсирање и израчунавање `TsQuery` (поклапање префикса, филтрирање по тежини, булови и фразни оператори, `ts_rank` прорачун релевантности)
+@README.md/hu/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Egy a konkrét SQL-dialektusoktól és tárolómotoroktól független, többnyelvű teljes szöveges szegmentáló és lekérdező mag; belsőleg a [mcut](https://crates.io/crates/mcut) eszközt használja a kínai és vegyes szövegek szavakra bontásához, a [lexf](https://crates.io/crates/lexf) pedig a szótani alakok egybesegítéséhez, és a `core/expr`, az `engine/fts`, valamint a Valkey teljes szöveges keresési modul számára is elérhető.
+uhY4hrr-Fe2rILteqeAPfg # Főbb képességek
+sNgNhsZz8arLgP0kbNwmSw Egységes `TsConfig` (automatikus nyelvfelismeréssel, valamint egyszerűsített és hagyományos kínai, angol, francia, német, spanyol, orosz, arab, héber, japán és koreai nyelvekkel)
+hdrelUgI9irP-4hnqP1tog `TsVector` létrehozása és sorozatba rendezése (az 1-alapú szópozíciós információk megtartásával a `<->` és az `<N>` kifejezés-távolság szerinti keresések támogatásához)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` elemzése és kiértékelése (előtag-megfeleltetés, súlyozott szűrés, boole-i és kifejezés-kezelő operátorok, `ts_rank` relevanciaértékelés)
+@README.md/ca/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Un nucli multilingüe de segmentació i consulta de text complet, desacoblat de dialectes SQL i motors d'emmagatzematge específics, basat a nivell inferior en [mcut](https://crates.io/crates/mcut) per segmentar xinès i text mixt, i combinat amb [lexf](https://crates.io/crates/lexf) per normalitzar les formes dels mots; alhora, està disponible per a reutilització per part de `core/expr`, `engine/fts` i el mòdul de cerca de text complet de Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Capacitats principals
+sNgNhsZz8arLgP0kbNwmSw Unificació de `TsConfig` (compatibilitat amb detecció automàtica de l'idioma, xinès simplificat i tradicional, anglès, francès, alemany, castellà, rus, àrab, hebreu, japonès, coreà i altres idiomes)
+hdrelUgI9irP-4hnqP1tog Construcció i serialització de `TsVector` (conservació de la informació de posicions dels mots basada en 1 per permetre cerques de distància de frases amb `<->` i `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Anàlisi i avaluació de `TsQuery` (correspondència de prefixos, filtratge per ponderació, operadors booleans i de frases, i puntuació de rellevància mitjançant `ts_rank`)
+@README.md/ar/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ نواة متعددة اللغات لتقسيم الكلمات والاستعلام عن النص الكامل، مستقلة عن لهجات SQL المحددة ومحركات التخزين. تعتمد في بنيتها التحتية على [mcut](https://crates.io/crates/mcut) لتقطيع النصوص الصينية والمختلطة، وتدمجها مع [lexf](https://crates.io/crates/lexf) لإتمام توحيد أشكال الكلمات، كما يمكن إعادة استخدامها في `core/expr` و`engine/fts` ووحدات البحث النصي الكامل في Valkey.
+uhY4hrr-Fe2rILteqeAPfg # القدرات الرئيسية
+sNgNhsZz8arLgP0kbNwmSw توحيد `TsConfig` (يدعم الكشف التلقائي عن اللغة، والصينية المبسطة والتقليدية، بالإضافة إلى الإنجليزية والفرنسية والألمانية والإسبانية والروسية والعربية والعبرية واليابانية والكورية وغيرها)
+hdrelUgI9irP-4hnqP1tog بناء وتحويل `TsVector` إلى صيغة متسلسلة (مع الاحتفاظ بمعلومات مواضع الكلمات ذات الترتيب 1-based لدعم عمليات البحث عن العبارات باستخدام `<->` و`<N>`)
+s-GYb3iXC-CKQuzfOTBBQg تحليل وتقييم `TsQuery` (بما يشمل مطابقة البادئات، وتصفية الأوزان، والعاملات المنطقية وعوامل العبارات، وتقييم الصلة باستخدام `ts_rank`)
+@README.md/bg/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Многоезично ядро за пълнотекстово разделяне на думи и изпитване на заявките, отделено от конкретния SQL диалект и механизъм за съхранение. На ниско ниво използва [mcut](https://crates.io/crates/mcut) за разделяне на китайски и смесен текст, като съчетава резултатите с [lexf](https://crates.io/crates/lexf) за обединяване на словоформи. Предназначено за повторно използване от `core/expr`, `engine/fts` и модула за пълнотекстово търсене на Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Основни възможности
+sNgNhsZz8arLgP0kbNwmSw Единен `TsConfig` (поддържа автоматично определяне на езика, китайски в опростен и традиционен вариант, английски, френски, немски, испански, руски, арабски, иврит, японски, корейски и др.)
+hdrelUgI9irP-4hnqP1tog Създаване и сериализиране на `TsVector` (запазва 1-базираната информация за позициите на думите, за да поддържа търсене на фрази по разстояние чрез `<->` и `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Разбор и изчисляване на `TsQuery` (съвпадение по префикс, филтриране по тегло, булеви и фразови оператори, оценяване на релевантност чрез `ts_rank`)
+@README.md/is/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Fjöltyngja kjarni fyrir heildartextaorðaskiptingu og leit, óháður tilteknum SQL-dialektum og geymsluvélmengjum; undirbúningurinn byggist á [mcut](https://crates.io/crates/mcut) til að skipta kínverskum og blönduðum texta í orð og nýtir [lexf](https://crates.io/crates/lexf) til að staðla orðformum, og er endurnýtanlegur fyrir `core/expr`, `engine/fts` og Valkey-heildartextaleitarúletil.
+uhY4hrr-Fe2rILteqeAPfg # Helstu eiginleikar
+sNgNhsZz8arLgP0kbNwmSw Sameiginlegur `TsConfig` (styður sjálfvirka tungumálsgreiningu, einfaldaða og hefðbundna kínversku, ensku, frönsku, þýsku, spænsku, rússnesku, arabísku, hebreísku, japönsku, kóresku o.fl.)
+hdrelUgI9irP-4hnqP1tog Smíði og raðun `TsVector` (varðveitir 1-grundaða orðstöðuupplýsingar til að styðja `<->` og `<N>` leitir eftir frasafrástöðu)
+s-GYb3iXC-CKQuzfOTBBQg Greining og útreikningur `TsQuery` (forskeytisviðmiðun, vægirhöfðun, bólsk og frasa-aðgerðir, `ts_rank` tengslamörk)
+@README.md/it/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Un nucleo multilingue per la segmentazione e la ricerca full-text, disaccoppiato da specifici dialetti SQL e motori di archiviazione. Il livello sottostante si basa su [mcut](https://crates.io/crates/mcut) per la segmentazione del testo cinese e misto, integrando [lexf](https://crates.io/crates/lexf) per la normalizzazione delle forme lessicali. È inoltre riutilizzabile da `core/expr`, `engine/fts` e dal modulo di ricerca full-text di Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Funzionalità principali
+sNgNhsZz8arLgP0kbNwmSw Configurazione unificata di `TsConfig` (supporta il rilevamento automatico della lingua, cinese semplificato e tradizionale, inglese, francese, tedesco, spagnolo, russo, arabo, ebraico, giapponese, coreano, ecc.)
+hdrelUgI9irP-4hnqP1tog Costruzione e serializzazione di `TsVector` (conserva le informazioni sulla posizione 1-based per supportare la ricerca per vicinanza di frasi con `<->` e `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Analisi ed esecuzione di `TsQuery` (corrispondenza di prefissi, filtraggio per peso, operatori booleani e di frase, punteggio di rilevanza con `ts_rank`)
+@README.md/ky/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Конкреттүү SQL диалекттеринен жана сактоо кыймылдаткычтарынан көз карандысыз болгон көп тилдүү толук тексттик сөздөргө бөлүү жана издөө өзөгү; негизинде [mcut](https://crates.io/crates/mcut) аркылуу кытай тилиндеги жана аралаш тексттерди сөздөргө бөлөт, ошондой эле [lexf](https://crates.io/crates/lexf) менен айкалышып сөз формаларын бир калыпка келтирет; мындан тышкары `core/expr`, `engine/fts` жана Valkeyдин толук тексттик издөө модулу тарабынан кайра колдонулат.
+uhY4hrr-Fe2rILteqeAPfg # Негизги мүмкүнчүлүктөрү
+sNgNhsZz8arLgP0kbNwmSw `TsConfig`ти бирдиктештирүү (автоматтык тилди аныктоону, жөнөкөйлөтүлгөн жана салттуу кытай тилдерин, ошондой эле англис, француз, немис, испан, орус, араб, иврит, жапон жана корей тилдерин колдойт)
+hdrelUgI9irP-4hnqP1tog `TsVector`ти түзүү жана сериалдаштыруу (1ден башталган сөз позицияларынын маалыматын сактап, `<->` жана `<N>` фразалык аралык издөөлөрүн колдоо)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`ти талдоо жана эсептөө (префикске ылайык дал келтирүү, салмак боюнча чыпкалоо, булдук жана фразалык операторлор, `ts_rank` жарашыктуулук упайын эсептөө)
+@README.md/tl/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Multilingual na full-text tokenization at query core na walang koneksyon sa partikular na SQL dialect o storage engine; nakabase sa [mcut](https://crates.io/crates/mcut) para sa pag-tokenize ng Chinese at mixed-text, at pinagsasama ang [lexf](https://crates.io/crates/lexf) para sa lemmatization, at ginagamit din ng `core/expr`, `engine/fts`, at ng Valkey full-text search module.
+uhY4hrr-Fe2rILteqeAPfg # Mga Pangunahing Kakayahan
+sNgNhsZz8arLgP0kbNwmSw Pinag-isang `TsConfig` (sumusuporta sa awtomatikong pagtukoy ng wika, Simplified at Traditional Chinese, Ingles, Pranses, Aleman, Espanyol, Ruso, Arabe, Hebreo, Hapon, Koreano, at iba pang wika)
+hdrelUgI9irP-4hnqP1tog Paggawa at pag-serialize ng `TsVector` (pinapanatili ang 1-based na posisyon ng salita para sa suporta sa `<->` at `<N>` na phrase distance retrieval)
+s-GYb3iXC-CKQuzfOTBBQg Pagsusuri at pag-evaluate ng `TsQuery` (prefix matching, weight filtering, Boolean at phrase operators, at `ts_rank` relevance scoring)
+@README.md/ja/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ 特定のSQL方言やストレージエンジンに依存しない多言語全文トークナイザ＆クエリコア。基盤層では [mcut](https://crates.io/crates/mcut) を用いて中国語および混合テキストの単語分割を行い、[lexf](https://crates.io/crates/lexf) と組み合わせることで語形を正規化する。`core/expr`、`engine/fts`、および Valkey の全文検索モジュールで再利用可能。
+uhY4hrr-Fe2rILteqeAPfg # 主な機能
+sNgNhsZz8arLgP0kbNwmSw `TsConfig`の統一（自動言語検出、簡体字・繁体字中国語、英語・フランス語・ドイツ語・スペイン語・ロシア語・アラビア語・ヘブライ語・日本語・韓国語などの言語をサポート）
+hdrelUgI9irP-4hnqP1tog `TsVector`の構築とシリアライズ（1-based の単語位置情報を保持し、`<->` および `<N>` によるフレーズ距離検索に対応）
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`の解析と評価（接頭辞マッチ、重み付けフィルタリング、ブール演算子・フレーズ演算子、`ts_rank` による関連性スコアリング）
+@README.md/tr/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Belirli bir SQL lehçesinden ve depolama motorundan bağımsız, çok dilli tam metin ayrıştırma ve sorgulama çekirdeği. Altyapısında [mcut](https://crates.io/crates/mcut) ile Çince ve karma metinlerin sözcük ayrımı yapılır, ardından [lexf](https://crates.io/crates/lexf) ile sözcük biçimlerinin birleştirilmesi tamamlanır. Aynı zamanda `core/expr`, `engine/fts` ve Valkey tam metin arama modülü tarafından yeniden kullanılabilir.
+uhY4hrr-Fe2rILteqeAPfg # Temel Yetenekler
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` standartlaştırma (otomatik dil tespiti, basitleştirilmiş ve geleneksel Çince, İngilizce, Fransızca, Almanca, İspanyolca, Rusça, Arapça, İbranice, Japonca, Korece gibi dilleri destekler)
+hdrelUgI9irP-4hnqP1tog `TsVector` oluşturma ve serileştirme (`<->` ve `<N>` ifade mesafesi aramalarını desteklemek için 1 tabanlı sözcük konum bilgilerini korur)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` ayrıştırma ve değerlendirme (ön ek eşleştirme, ağırlık filtreleme, Boole ve ifade operatörleri, `ts_rank` alaka düzeyi puanlaması)
+@README.md/fr/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Noyau multilingue de segmentation et de requête plein texte, indépendant des dialectes SQL et des moteurs de stockage. Il s'appuie sur [mcut](https://crates.io/crates/mcut) pour la segmentation du chinois et des textes mixtes, et combine [lexf](https://crates.io/crates/lexf) pour la normalisation des formes de mots. Il est réutilisable par `core/expr`, `engine/fts` ainsi que par le module de recherche plein texte de Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Fonctionnalités principales
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` unifié (prend en charge la détection automatique de la langue, le chinois simplifié et traditionnel, ainsi que l'anglais, le français, l'allemand, l'espagnol, le russe, l'arabe, l'hébreu, le japonais, le coréen, etc.)
+hdrelUgI9irP-4hnqP1tog Construction et sérialisation de `TsVector` (conserve les positions des mots en base 1 pour permettre les recherches de distance de phrase avec `<->` et `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Analyse et évaluation de `TsQuery` (correspondance de préfixe, filtrage par poids, opérateurs booléens et de phrase, score de pertinence `ts_rank`)
+@README.md/de/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Von konkreten SQL-Dialekten und Speicher-Engines entkoppelter, sprachübergreifender Volltext-Tokenisierungs- und Abfragekern, der auf [mcut](https://crates.io/crates/mcut) (Tokenisierung chinesischer und gemischter Texte) und [lexf](https://crates.io/crates/lexf) (Lemmatisierung) aufbaut und von `core/expr`, `engine/fts` sowie dem Valkey-Volltextsuchmodul wiederverwendet wird.
+uhY4hrr-Fe2rILteqeAPfg # Hauptfunktionen
+sNgNhsZz8arLgP0kbNwmSw Einheitlicher `TsConfig` (unterstützt automatische Spracherkennung sowie vereinfachtes und traditionelles Chinesisch, Englisch, Französisch, Deutsch, Spanisch, Russisch, Arabisch, Hebräisch, Japanisch, Koreanisch u. a.)
+hdrelUgI9irP-4hnqP1tog Erstellung und Serialisierung von `TsVector` (behalten die 1-basierten Positionsangaben bei, um Phrasensuchen mit `<->` und `<N>` zu ermöglichen)
+s-GYb3iXC-CKQuzfOTBBQg Analyse und Auswertung von `TsQuery` (Präfixmatch, Gewichtungsfilter, boolesche und Phrasenoperatoren sowie Relevanzbewertung per `ts_rank`)
+@README.md/ml/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ നിർദ്ദിഷ്ട SQL ഡയലക്റ്റുകളിലും സ്റ്റോറേജ് എഞ്ചിനുകളിലുമായി നിന്ന് വേർപെടുത്തിയ മൾട്ടി-ലിംഗ് ഫുൾ-ടെക്സ്റ്റ് ടോക്കൺലൈസേഷൻ-ക്വറി കോർ; അടിസ്ഥാനത്തിൽ [mcut](https://crates.io/crates/mcut) ഉപയോഗിച്ച് ചൈനീസ്-മിശ്ര ടെക്സ്റ്റ് ടോക്കൺലൈസേഷൻ നടത്തുകയും [lexf](https://crates.io/crates/lexf) ചേർത്ത് വാക്കുരൂപ-സമന്വയനം പൂർത്തിയാക്കുകയും ചെയ്യുന്നു, `core/expr`, `engine/fts`, Valkey ഫുൾ-ടെക്സ്റ്റ് തിരച്ചിൽ മോഡ്യൂൾ എന്നിവയിലും പുനരുപയോഗിക്കാനും സഹായിക്കുന്നു.
+uhY4hrr-Fe2rILteqeAPfg # പ്രധാന കഴിവുകൾ
+sNgNhsZz8arLgP0kbNwmSw ഏകീകരിച്ച `TsConfig`（സ്വയം ഭാഷ തിരിച്ചറിയാനും, ലളിത/പരമ്പരാഗത ചൈനീസ്, ഇംഗ്ലീഷ്, ഫ്രഞ്ച്, ജർമൻ, സ്പാനിഷ്, റഷ്യൻ, അറബിക്, ഹിബ്രു, ജാപ്പനീസ്, കൊറിയൻ തുടങ്ങിയ ഭാഷകൾ പിന്തുണയ്ക്കുന്നു）
+hdrelUgI9irP-4hnqP1tog `TsVector` നിർമ്മണവും സീരിയലൈസേഷനും（`<->`, `<N>` ഫ്രേസ് ദൂര തിരച്ചിൽ പിന്തുണയ്ക്കാൻ 1-based വാക്ക്-സ്ഥാന വിവരങ്ങൾ സംരക്ഷിക്കുന്നു）
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` വിശകലനവും മൂല്യനിർണയവും（പ്രീഫിക്സ് പൊരുത്തം, വെയ്റ്റ് ഫിൽട്ടറിംഗ്, ബൂളിയൻ-ഫ്രേസ് ഓപ്പറേറ്ററുകൾ, `ts_rank` സംബന്ധിതത്വ സ്കോറിംഗ്）
+@README.md/el/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Πολυγλωσσικός πυρήνας τμηματισμού και ερωτήσεων πλήρους κειμένου, αποσυνδεδεμένος από συγκεκριμένες διαλέκτους SQL και μηχανές αποθήκευσης· στο βασικό επίπεδο βασίζεται στο [mcut](https://crates.io/crates/mcut) για τον τμηματισμό κινεζικού και μεικτού κειμένου και στο [lexf](https://crates.io/crates/lexf) για την κανονικοποίηση μορφολογικών μορφών, ενώ διατίθεται προς επαναχρησιμοποίηση από το `core/expr`, το `engine/fts` και το μονάδα πλήρους αναζήτησης του Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Βασικές δυνατότητες
+sNgNhsZz8arLgP0kbNwmSw Ενιαίος `TsConfig` (υποστηρίζει αυτόματη ανίχνευση γλώσσας, απλοποιημένα και παραδοσιακά κινεζικά, αγγλικά, γαλλικά, γερμανικά, ισπανικά, ρωσικά, αραβικά, εβραϊκά, ιαπωνικά, κορεατικά και άλλες γλώσσες)
+hdrelUgI9irP-4hnqP1tog Δημιουργία και σειριοποίηση `TsVector` (διατηρεί πληροφορίες θέσης λέξεων με βάση το 1 για υποστήριξη αναζητήσεων φράσεων βάσει απόστασης με `<->` και `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Ανάλυση και αξιολόγηση `TsQuery` (αντιστοίχιση προθέματος, φιλτράρισμα βάσει βαρύτητας, λογικοί και τελεστές φράσεων, βαθμολόγηση συνάφειας μέσω `ts_rank`)
+@README.md/gu/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ ચોક્કસ SQL ડાયાલેક્ટ અને સ્ટોરેજ એન્જિનથી અલિપ્ત બહુભાષી સંપૂર્ણ-પાઠ વિભાજન અને શોધનું મુખ્ય યંત્ર; તેનો તળિયો [mcut](https://crates.io/crates/mcut) પર આધારિત છે, જે ચીની તથા મિશ્ર પાઠના શબ્દ-વિભાજન કરે છે, તથા [lexf](https://crates.io/crates/lexf) સાથે મળીને શબ્દ-રૂપ-એકીકરણ પૂર્ણ કરે છે; તે `core/expr`, `engine/fts` અને Valkey સંપૂર્ણ-પાઠ શોધ મોડ્યુલ દ્વારા પુનઃઉપયોગ માટે ઉપલબ્ધ છે।
+uhY4hrr-Fe2rILteqeAPfg # મુખ્ય ક્ષમતાઓ
+sNgNhsZz8arLgP0kbNwmSw `TsConfig`નું એકીકરણ (સ્વયંચાલિત ભાષા ઓળખ, સરળીકૃત અને પરંપરાગત ચીની, અંગ્રેજી, ફ્રેન્ચ, જર્મન, સ્પેનિશ, રશિયન, અરબી, હિબ્રૂ, જાપાનીઝ, કોરિયન વગેરે ભાષાઓને સમર્થન)
+hdrelUgI9irP-4hnqP1tog `TsVector`નું નિર્માણ અને સિરિયલાઇઝેશન (`<->` અને `<N>` વાક્યાંશ-દૂરી શોધને સમર્થન આપવા માટે 1-આધારિત શબ્દ-સ્થાન માહિતી જાળવી રાખે છે)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`નું વિશ્લેષણ અને મૂલ્યાંકન (ઉપસર્ગ-મેળ, વેઇટ ફિલ્ટરિંગ, બૂલિયન અને વાક્યાંશ ઓપરેટરો, `ts_rank` સંબંધિતતા સ્કોરિંગ)
+@README.md/kk/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Нақты SQL диалектілері мен сақтау қозғалтқыштарынан бөлінген көптілді толық мәтінді сөздерге бөлу және сұрау ядросы; негізінде [mcut](https://crates.io/crates/mcut) арқылы қытай тіліндегі және аралас мәтіндердегі сөздерді бөлу жүргізіледі, [lexf](https://crates.io/crates/lexf) көмегімен сөз формаларын біріктіреді; оны `core/expr`, `engine/fts` және Valkey толық мәтінді іздеу модулі де қайта пайдалана алады.
+uhY4hrr-Fe2rILteqeAPfg # Негізгі мүмкіндіктер
+sNgNhsZz8arLgP0kbNwmSw Бірыңғай `TsConfig` (автоматты тіл анықтау, қарапайым және дәстүрлі қытай, ағылшын, француз, неміс, испан, орыс, араб, иврит, жапон, корей тілдерін қолдау)
+hdrelUgI9irP-4hnqP1tog `TsVector` құрылымын жасау және сериалдау (`<->` және `<N>` фразалық қашықтықпен іздеуді қолдау үшін 1-нен басталатын сөз позициялары ақпаратын сақтау)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` сұрауын талдау және бағалау (алғышартпен сәйкестендіру, салмақ бойынша іріктеу, булдік және фразалық операторлар, `ts_rank` сәйкестік балын есептеу)
+@README.md/pa/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ ਕਿਸੇ ਖ਼ਾਸ SQL ਡਾਇਲੈਕਟ ਜਾਂ ਸਟੋਰੇਜ਼ ਇੰਜ਼ਿਨ ਤੋਂ ਸੁਤੰਤਰ ਬਹੁ-ਭਾਸ਼ਾ ਫੁੱਲ-ਟੈਕਸਟ ਟੋਕਨਾਈਜ਼ੇਸ਼ਨ ਅਤੇ ਕੁਐਰੀ ਕੋਰ, ਜਿਸਦੀ ਨੀਂਹ [mcut](https://crates.io/crates/mcut) 'ਤੇ ਹੈ ਜੋ ਚੀਨੀ ਅਤੇ ਮਿਸ਼ਰਿਤ ਟੈਕਸਟ ਦੇ ਸ਼ਬਦ-ਵੰਡ ਲਈ ਵਰਤਦਾ ਹੈ, ਨਾਲ ਹੀ [lexf](https://crates.io/crates/lexf) ਰਾਹੀਂ ਲੈਮਾ ਨਾਰਮਲਾਈਜ਼ੇਸ਼ਨ ਪੂਰੀ ਕਰਦਾ ਹੈ, ਅਤੇ `core/expr`, `engine/fts` ਤੇ Valkey ਫੁੱਲ-ਟੈਕਸਟ ਸਰਚ ਮੋਡਿਊਲਾਂ ਵੱਲੋਂ ਮੁੜ-ਵਰਤੋਧਾਨ ਹੈ।
+uhY4hrr-Fe2rILteqeAPfg # ਮੁੱਖ ਸਮਰਥਾਵਾਂ
+sNgNhsZz8arLgP0kbNwmSw ਇੱਕੀਕ੍ਰਿਤ `TsConfig` (ਆਟੋਮੈਟਿਕ ਭਾਸ਼ਾ ਪਛਾਣ, ਸਰਲ/ਪਰੰਪਰਾਗਤ ਚੀਨੀ, ਅੰਗਰੇਜ਼ੀ, ਫ਼ਰੈਂਚ, ਜਰਮਨ, ਸਪੇਨਿਸ਼, ਰੂਸੀ, ਅਰਬੀ, ਹਿਬਰੂ, ਜਪਾਨੀ, ਕੋਰੀਆਈ ਆਦਿ ਭਾਸ਼ਾਵਾਂ ਦਾ ਸਮਰਥਨ)
+hdrelUgI9irP-4hnqP1tog `TsVector` ਦਾ ਨਿਰਮਾਣ ਅਤੇ ਸੀਰੀਅਲਾਈਜ਼ੇਸ਼ਨ (`<->` ਅਤੇ `<N>` ਫ਼ਰੇਜ਼-ਦੂਰੀ ਰੀਟ੍ਰੀਵਲ ਲਈ 1-ਅਧਾਰਿਤ ਸ਼ਬਦ-ਸਥਾਨ ਜਾਣਕਾਰੀ ਬਰਕਰਾਰ ਰੱਖਦਾ ਹੈ)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਅਤੇ ਮੁਲਾਂਕਣ (ਪ੍ਰੈਫਿਕਸ ਮੈਚਿੰਗ, ਵੇਟਿੰਗ ਫ਼ਿਲਟਰਿੰਗ, ਬੂਲੀਅਨ ਅਤੇ ਫ਼ਰੇਜ਼ ਓਪਰੇਟਰ, `ts_rank` ਰੇਲੀਵੰਸ ਸਕੋਰਿੰਗ)
+@README.md/kn/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ ನಿರ್ದಿಷ್ಟ SQL ಡೈಲೆಕ್ಟ್‌ಗಳು ಮತ್ತು ಸ್ಟೋರೇಜ್ ಎಂಜಿನ್‌ಗಳಿಂದ ಸ್ವತಂತ್ರವಾಗಿರುವ ಬಹುಭಾಷಾ ಸಂಪೂರ್ಣ-ಪಠ್ಯ ಪದವಿಭಜನೆ ಮತ್ತು ಹುಡುಕಾಟ ಕೋರ್, ಅಡಿಪಾಯದಲ್ಲಿ [mcut](https://crates.io/crates/mcut) ಆಧರಿಸಿ ಚೀನೀ ಮತ್ತು ಮಿಶ್ರ ಪಠ್ಯಗಳನ್ನು ಪದಗಳಾಗಿ ವಿಭಜಿಸಿ, [lexf](https://crates.io/crates/lexf) ಜೊತೆ ಸೇರಿಸಿ ಪದರೂಪ ಏಕೀಕರಣ ಮಾಡಿ, `core/expr`, `engine/fts` ಮತ್ತು Valkey ಸಂಪೂರ್ಣ-ಪಠ್ಯ ಹುಡುಕಾಟ ಮಾಡ್ಯೂಲ್‌ಗಳಿಗೆ ಮರುಬಳಕೆಗೆ ಒದಗಿಸುತ್ತದೆ.
+uhY4hrr-Fe2rILteqeAPfg # ಪ್ರಮುಖ ಸಾಮರ್ಥ್ಯಗಳು
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` ಅನ್ನು ಏಕೀಕರಿಸುವುದು (ಸ್ವಯಂಚಾಲಿತ ಭಾಷಾ ಪತ್ತೆ, ಸರಳೀಕೃತ ಮತ್ತು ಸಾಂಪ್ರದಾಯಿಕ ಚೀನೀ, ಇಂಗ್ಲಿಷ್, ಫ್ರೆಂಚ್, ಜರ್ಮನ್, ಸ್ಪ್ಯಾನಿಷ್, ರಷ್ಯನ್, ಅರಬಿಕ್, ಹಿಬ್ರೂ, ಜಪಾನೀಸ್, ಕೊರಿಯನ್ ಮುಂತಾದ ಭಾಷೆಗಳನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ)
+hdrelUgI9irP-4hnqP1tog `TsVector` ಅನ್ನು ನಿರ್ಮಿಸಿ ಸೀರಿಯಲೈಸ್ ಮಾಡುವುದು (`<->` ಮತ್ತು `<N>` ವಾಕ್ಯಾಂಶ ದೂರ ಹುಡುಕಾಟವನ್ನು ಬೆಂಬಲಿಸಲು 1-ಆಧಾರಿತ ಪದಸ್ಥಾನ ಮಾಹಿತಿಯನ್ನು ಉಳಿಸುತ್ತದೆ)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` ಅನ್ನು ವಿಶ್ಲೇಷಿಸಿ ಮೌಲ್ಯ ನಿರ್ಣಯಿಸುವುದು (ಪೂರ್ವಪ್ರತ್ಯಯ ಪೊರೆತ, ತೂಕ ಆಧಾರಿತ ಶೋಧನೆ, ಬೂಲಿಯನ್ ಮತ್ತು ವಾಕ್ಯಾಂಶ ಆಪರೇಟರ್‌ಗಳು, `ts_rank` ಸಂಬಂಧಿತತೆ ಅಂಕೀಕರಣ)
+@README.md/fa/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ هستهٔ چندزبانهٔ واژه‌شکنی و جست‌وجوی متن کامل که از گویش‌های مشخص SQL و موتورهای ذخیره‌سازی مستقل است؛ لایهٔ زیرمجموعه بر پایهٔ [mcut](https://crates.io/crates/mcut) برای واژه‌شکنی متن چینی و متون ترکیبی عمل می‌کند و با ترکیب [lexf](https://crates.io/crates/lexf) به هم‌رسانی شکل واژه‌ها می‌پردازد؛ هم‌زمان برای `core/expr`، `engine/fts` و ماژول جست‌وجوی متن کامل Valkey نیز قابل استفاده مجدد است.
+uhY4hrr-Fe2rILteqeAPfg # قابلیت‌های اصلی
+sNgNhsZz8arLgP0kbNwmSw یکپارچه‌سازی `TsConfig` (پشتیبانی از تشخیص خودکار زبان، چینی ساده و سنتی، و زبان‌هایی از جمله انگلیسی، فرانسوی، آلمانی، اسپانیایی، روسی، عربی، عبری، ژاپنی و کره‌ای)
+hdrelUgI9irP-4hnqP1tog ساخت و سریال‌سازی `TsVector` (حفظ اطلاعات موقعیت واژه‌ها با شمارش 1-based برای پشتیبانی از جست‌وجوی فاصلهٔ عبارات با `<->` و `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg تجزیه و ارزیابی `TsQuery` (تطبیق پیشوند، فیلتر بر اساس وزن، عملگرهای بولی و عبارتی، و امتیازدهی ارتباطی با `ts_rank`)
+@README.md/ur/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ مخصوص SQL ڈائالیکٹس اور اسٹوریج انجنز سے آزاد کثیراللغتی مکمل متن تقسیم اور تلاش کا مرکزی ماڈیول؛ بنیادی طور پر [mcut](https://crates.io/crates/mcut) پر مبنی چینی اور مخلوط متن کی تقسیم، اور [lexf](https://crates.io/crates/lexf) کے ذریعے الفاظ کی صورتوں کا یکجاؤ، جبکہ `core/expr`، `engine/fts` اور Valkey کے مکمل متن تلاش ماڈیولز کے لیے بھی قابلِ استعمال۔
+uhY4hrr-Fe2rILteqeAPfg # بنیادی صلاحیتیں
+sNgNhsZz8arLgP0kbNwmSw متحدہ `TsConfig` (خودکار زبان کی شناخت، سادہ اور روایتی چینی، انگریزی، فرانسیسی، جرمن، ہسپانوی، روسی، عربی، عبرانی، جاپانی، کوریائی وغیرہ کی حمایت)
+hdrelUgI9irP-4hnqP1tog `TsVector` کی تشکیل اور سیرلائزیشن (1-based الفاظ کی پوزیشنوں کی معلومات برقرار رکھتے ہوئے تاکہ `<->` اور `<N>` فقراتی فاصلے کی تلاش ممکن ہو)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` کی تشریح اور قدر کا تعین (پیشگی مطابقت، وزن کے لحاظ سے فلٹرنگ، بولیئن اور فقراتی آپریٹرز، `ts_rank` مطابقتی اسکورنگ)
+@README.md/ro/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Un nucleu multilingv de tokenizare și interogare full-text, decuplat de dialectele SQL și de motoarele de stocare; la nivel de bază, folosește [mcut](https://crates.io/crates/mcut) pentru segmentarea textului chinezesc și mixt, combinat cu [lexf](https://crates.io/crates/lexf) pentru lematizarea cuvintelor, fiind reutilizat de `core/expr`, `engine/fts` și modulul de căutare full-text Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Funcționalități principale
+sNgNhsZz8arLgP0kbNwmSw Unificare `TsConfig` (detectare automată a limbii, chineză simplificată/tradițională, engleză, franceză, germană, spaniolă, rusă, arabă, ebraică, japoneză, coreeană etc.)
+hdrelUgI9irP-4hnqP1tog Construirea și serializarea `TsVector` (păstrează informația de poziție 1-based a cuvintelor pentru a susține interogări de proximitate a frazelor cu `<->` și `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Analiza și evaluarea `TsQuery` (potrivire cu prefix, filtrare după pondere, operatori booleeni și de frază, scor de relevanță `ts_rank`)
+@README.md/ms/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Teras pemecahan perkataan dan pertanyaan teks penuh berbilang bahasa yang terpisah daripada dialek SQL dan enjin storan tertentu; lapisan bawah berdasarkan [mcut](https://crates.io/crates/mcut) untuk pemecahan perkataan teks Cina dan campuran, serta menggabungkan [lexf](https://crates.io/crates/lexf) untuk penggabungan bentuk perkataan, dan turut digunakan semula oleh `core/expr`, `engine/fts` serta modul carian teks penuh Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Keupayaan utama
+sNgNhsZz8arLgP0kbNwmSw Menyeragamkan `TsConfig`（menyokong pengesanan bahasa automatik、Cina ringkas dan tradisional、serta bahasa Inggeris、Perancis、Jerman、Sepanyol、Rusia、Arab、Hindi、Jepun、Korea dan lain-lain）
+hdrelUgI9irP-4hnqP1tog Membina dan menserialkan `TsVector`（mengekalkan maklumat kedudukan perkataan berasaskan 1 untuk menyokong carian jarak frasa `<->` dan `<N>`）
+s-GYb3iXC-CKQuzfOTBBQg Menghurai dan menilai `TsQuery`（padanan awalan、penapisan pemberat、operator Boolean dan frasa、serta pemarkahan kerelevanan `ts_rank`）
+@README.md/vi/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Nhân xử lý phân từ và truy vấn toàn văn đa ngôn ngữ, độc lập với phương ngữ SQL và công cụ lưu trữ cụ thể; lớp dưới dựa trên [mcut](https://crates.io/crates/mcut) để cắt từ cho văn bản tiếng Trung và hỗn hợp, kết hợp [lexf](https://crates.io/crates/lexf) để quy nhất dạng từ, đồng thời phục vụ tái sử dụng bởi `core/expr`, `engine/fts` và mô-đun tìm kiếm toàn văn Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Khả năng chính
+sNgNhsZz8arLgP0kbNwmSw Thống nhất `TsConfig` (hỗ trợ tự động phát hiện ngôn ngữ, tiếng Trung giản thể và phồn thể, tiếng Anh, Pháp, Đức, Tây Ban Nha, Nga, Ả Rập, Do Thái, Nhật, Hàn và các ngôn ngữ khác)
+hdrelUgI9irP-4hnqP1tog Xây dựng và tuần tự hóa `TsVector` (giữ thông tin vị trí từ bắt đầu từ 1 để hỗ trợ truy vấn khoảng cách cụm từ `<->` và `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Phân tích và thực thi `TsQuery` (khớp tiền tố, lọc theo trọng số, toán tử Boolean và cụm từ, tính điểm liên quan bằng `ts_rank`)
+@README.md/sv/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Språkoberoende kärna för fulltextsegmentering och -sökning, frikopplad från specifika SQL-dialekter och lagringsmotorer. Bygger på [mcut](https://crates.io/crates/mcut) för segmentering av kinesiska och blandad text samt på [lexf](https://crates.io/crates/lexf) för lemmatisering, och är gemensam för `core/expr`, `engine/fts` samt Valkeys fulltextsökmodul.
+uhY4hrr-Fe2rILteqeAPfg # Huvudfunktioner
+sNgNhsZz8arLgP0kbNwmSw Enhetlig `TsConfig` (stöd för automatisk språkdetektering, förenklad och traditionell kinesiska samt engelska, franska, tyska, spanska, ryska, arabiska, hebreiska, japanska, koreanska m. fl.)
+hdrelUgI9irP-4hnqP1tog Bygge och serialisering av `TsVector` (bevarar 1-baserad ordpositionsinfo för att stödja `<->`- och `<N>`-frasavståndssökning)
+s-GYb3iXC-CKQuzfOTBBQg Parsning och utvärdering av `TsQuery` (prefixmatchning, viktfiltrering, booleska och frasoperatorer samt `ts_rank`-relevanspoäng)
+@README.md/he/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ ליבת פילוח וחיפוש טקסט רב־לשוני, המנותקת מסוגלי SQL וממנועי אחסון ספציפיים. בשכבה התחתונה היא מבוססת על [mcut](https://crates.io/crates/mcut) לפילוח טקסט סיני ומעורב, ומשולבת עם [lexf](https://crates.io/crates/lexf) לצורך מיזוג צורות מילים. כמו כן, היא זמינה לשימוש חוזר על ידי `core/expr`, `engine/fts` וכן מודול החיפוש הטקסטואלי של Valkey.
+uhY4hrr-Fe2rILteqeAPfg # יכולות עיקריות
+sNgNhsZz8arLgP0kbNwmSw אחידת `TsConfig` (תומכת בזיהוי אוטומטי של שפה, בסינית מקוצרת ומסורתית, וכן בשפות כגון אנגלית, צרפתית, גרמנית, ספרדית, רוסית, ערבית, הבריתית, יפנית וקוריאנית)
+hdrelUgI9irP-4hnqP1tog בנייה וסידור של `TsVector` (שומרת על מידע מיקום המילים בסימון 1-based כדי לתמוך בחיפוש קרבת ביטויים באמצעות `<->` ו`<N>`)
+s-GYb3iXC-CKQuzfOTBBQg ניתוח וחישוב של `TsQuery` (התאמת קידומת, סינון לפי משקל, אופרטורים בוליאניים ושל ביטויים, וכן ציון רלוונטיות באמצעות `ts_rank`)
+@README.md/zh-TW/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ 與具體 SQL 方言與儲存引擎解耦的多語言全文分詞與查詢核心，底層基於 [mcut](https://crates.io/crates/mcut) 進行中文與混合文本切詞，並結合 [lexf](https://crates.io/crates/lexf) 完成詞形歸併，同時供 `core/expr`、`engine/fts` 以及 Valkey 全文搜尋模組複用。
+uhY4hrr-Fe2rILteqeAPfg # 主要功能
+sNgNhsZz8arLgP0kbNwmSw 統一 `TsConfig`（支援自動語種檢測、簡繁中文、英法德西俄阿希日韓等語種）
+hdrelUgI9irP-4hnqP1tog 建立與序列化 `TsVector`（保留 1-based 詞位資訊以支援 `<->` 與 `<N>` 短語距離檢索）
+s-GYb3iXC-CKQuzfOTBBQg 解析並求值 `TsQuery`（前綴匹配、權重過濾、布爾與短語運算子、`ts_rank` 相關性評分）
+@README.md/mr/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ विशिष्ट SQL डायलेक्ट आणि स्टोरेज इंजिनपासून सुलभ असलेला बहुभाषी पूर्ण-मजकूर शब्दविभाजन व क्वेरी कोर; हा [mcut](https://crates.io/crates/mcut) वर आधारित असून चिनी आणि मिश्रित मजकूराचे शब्दविभाजन करतो, तसेच [lexf](https://crates.io/crates/lexf) वापरून शब्दरूपांचे एकीकरण पूर्ण करतो. `core/expr`, `engine/fts` तसेच Valkey च्या पूर्ण-मजकूर शोध मॉड्यूलद्वारे पुनर्वापरासाठी उपलब्ध.
+uhY4hrr-Fe2rILteqeAPfg # प्रमुख क्षमता
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` चे एकीकरण (स्वयंचलित भाषा ओळख, सुलभ व पारंपरिक चिनी, तसेच इंग्रजी, फ्रेंच, जर्मन, स्पॅनिश, रशियन, अरबी, हिब्रू, जपानी, कोरियन इत्यादी भाषांचे समर्थन)
+hdrelUgI9irP-4hnqP1tog `TsVector` चे निर्माण व सीरियलायझेशन (1-आधारित शब्दस्थान माहिती जतन करून `<->` आणि `<N>` वाक्यांश-अंतर शोधांचे समर्थन देते)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` चे विश्लेषण व मूल्यांकन (उपसर्ग जुळणी, वेटेज फिल्टरिंग, बूलियन व वाक्यांश ऑपरेटर्स, `ts_rank` संबंधितता गुणांकन)
+@README.md/bn/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ নির্দিষ্ট SQL ডায়ালেক্ট ও স্টোরেজ ইঞ্জিন থেকে স্বাধীন বহুভাষিক পূর্ণ-টেক্সট শব্দবিভাজন ও কোয়েরি কোর, অন্তঃস্থলে [mcut](https://crates.io/crates/mcut)-এর ওপর ভিত্তি করে চীনা ও মিশ্র টেক্সট শব্দবিভাজন সম্পন্ন করে এবং [lexf](https://crates.io/crates/lexf) সংযোগে শব্দরূপ একীভরণ সম্পন্ন করে, পাশাপাশি `core/expr`, `engine/fts` এবং Valkey পূর্ণ-টেক্সট সার্চ মডিউলে পুনঃব্যবহারের সুবিধা প্রদান করে।
+uhY4hrr-Fe2rILteqeAPfg # প্রধান সক্ষমতা
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` একীভাবন (স্বয়ংক্রিয় ভাষা শনাক্তকরণ, সরলীকৃত ও ঐতিহ্যবাহী চীনা, ইংরেজি, ফরাসি, জার্মান, স্প্যানিশ, রাশিয়ান, আরবি, হিব্রু, জাপানি, কোরিয়ানসহ বিভিন্ন ভাষা সমর্থন)
+hdrelUgI9irP-4hnqP1tog `TsVector` নির্মাণ ও সিরিয়ালাইজেশন (`<->` ও `<N>` বাক্যাংশ-দূরত্ব অনুসন্ধান সমর্থনের জন্য 1-ভিত্তিক শব্দস্থান তথ্য সংরক্ষণ)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` বিশ্লেষণ ও মূল্যায়ন (প্রিফিক্স মিল, ওজনভিত্তিক ফিল্টারিং, বুলিয়ান ও বাক্যাংশ অপারেটর, `ts_rank` সংশ্লিষ্টতা স্কোরিং)
+@README.md/pl/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Wielojęzyczne jądro tokenizacji i zapytań pełnotekstowych, niezależne od konkretnych dialektów SQL i silników przechowywania danych. W warstwie niskopoziomowej wykorzystuje [mcut](https://crates.io/crates/mcut) do tokenizacji tekstu chińskiego i mieszanego oraz [lexf](https://crates.io/crates/lexf) do normalizacji form słów. Jest współdzielone przez `core/expr`, `engine/fts` oraz moduł wyszukiwania pełnotekstowego Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Główne możliwości
+sNgNhsZz8arLgP0kbNwmSw Ujednolicony `TsConfig` (obsługuje automatyczną detekcję języka, chiński uproszczony i tradycyjny, a także angielski, francuski, niemiecki, hiszpański, rosyjski, arabski, hebrajski, japoński, koreański i inne)
+hdrelUgI9irP-4hnqP1tog Tworzenie i serializacja `TsVector` (z zachowaniem informacji o pozycjach słów w systemie 1-based, co umożliwia wyszukiwanie fraz za pomocą `<->` i `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Analiza i ewaluacja `TsQuery` (dopasowywanie prefiksów, filtrowanie według wag, operatory logiczne i frazowe oraz obliczanie podobieństwa za pomocą `ts_rank`)
+@README.md/ga/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Croílár ilteangach do roinnt focal téacs iomláin agus do chuardach, atá neamhspleách ar dhialaite SQL ar leith nó ar inneall stórála ar leith; bunaithe ar [mcut](https://crates.io/crates/mcut) chun téacs Shínise agus téacs measctha a roinnt, i gcomhaire le [lexf](https://crates.io/crates/lexf) chun foirmeacha focal a chomhchuibhisiú, agus ar fáil chun athúsáid a dhéanamh leis ag `core/expr`, `engine/fts` agus modúl cuardaigh téacs iomláin Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Príomhchumais
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` aonfhoirmeach (ag tacú le braite uathoibríoch teanga, le Shínis shimplí agus le Shínis thraidisiúnta, agus le teangacha amhail Béarla, Fraincis, Gearmáinis, Spáinnis, Rúisis, Arabais, Eabhráis, Seapáinis agus Cóiréis)
+hdrelUgI9irP-4hnqP1tog `TsVector` a thógáil agus a shérialú (ag coinneáil faisnéise suíomh focal 1-bhunaithe chun cuardaigh inbhunaithe frásaí `<->` agus `<N>` a chumasc)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` a anailísiú agus a mheas (maithiúnas réamhfhocail, scagadh meáchain, oibreoirí booleacha agus frásacha, agus scóráil gaolmhaireachta `ts_rank`)
+@README.md/sl/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Razkopljano od konkretnih SQL-dialektov in shranjevalnih mehanizmov, večjezično jedro za razčlenjevanje in iskanje polnega besedila. V ozadju uporablja [mcut](https://crates.io/crates/mcut) za razčlenjevanje kitajščine in mešanega besedila ter [lexf](https://crates.io/crates/lexf) za združevanje oblik besed; ponujeno je za ponovno uporabo modulom `core/expr`, `engine/fts` ter Valkeyjevim modulu za iskanje polnega besedila.
+uhY4hrr-Fe2rILteqeAPfg # Glavne zmogljivosti
+sNgNhsZz8arLgP0kbNwmSw Enoten `TsConfig` (podpira samodejno zaznavanje jezika, poenostavljeno in tradicionalno kitajščino ter angleščino, francoščino, nemščino, španščino, ruščino, arabščino, hebrejščino, japonščino, korejščino in druge jezike)
+hdrelUgI9irP-4hnqP1tog Izgradnja in serializacija `TsVector` (ohrani informacije o položaju besed s 1-temi indeksi za podporo iskanju fraz po razdalji z operatorjema `<->` in `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Parsiranje in ovrednotenje `TsQuery` (ujemanje predpon, filtriranje po teži, logični in frazni operatorji ter ocenjevanje sorodnosti z `ts_rank`)
+@README.md/et/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Mitmekeelne täistekstide segmenteerimise ja päringute tuum, eraldatud konkreetsetest SQL-i dialektidest ja salvestusmootoritest. Aluskiht põhineb [mcut](https://crates.io/crates/mcut) hiina- ja segatekstide sõnadeks lõhestamisel ning [lexf](https://crates.io/crates/lexf) sõnavormide normaliseerimisel. Seda taaskasutavad `core/expr`, `engine/fts` ja Valkey täistekstotsingu moodul.
+uhY4hrr-Fe2rILteqeAPfg # Peamised võimalused
+sNgNhsZz8arLgP0kbNwmSw Ühtne `TsConfig` (toetab automaatset keeletuvastust, lihtsustatud ja traditsioonilist hiina kirja ning inglise, prantsuse, saksa, hispaania, vene, araabia, heebrea, jaapani ja korea keelt)
+hdrelUgI9irP-4hnqP1tog `TsVector` koostamine ja serialeerimine (säilitab sõnapositsioonide 1-põhise teabe, et toetada `<->` ja `<N>` fraaside kauguse otsingut)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` analüüsimine ja hindamine (eesliite sobitamine, kaalutud filtreerimine, boole'i- ja fraasideoperaatorid ning `ts_rank` asjakohasuse hinneandmine)
+@README.md/az/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Konkret SQL dialektlərindən və saxlama mühərriklərindən asılı olmayan çoxdilli tammetn sözlərə bölünmə və sorğu nüvəsi; altda [mcut](https://crates.io/crates/mcut) əsasında çin və qarışıq mətnlərin sözlərə bölünməsi həyata keçirilir, [lexf](https://crates.io/crates/lexf) ilə sözlərin forması standartlaşdırılır və eyni zamanda `core/expr`, `engine/fts` və Valkey-in tammetn axtarış modulu tərəfindən yenidən istifadə oluna bilər.
+uhY4hrr-Fe2rILteqeAPfg # Əsas imkanlar
+sNgNhsZz8arLgP0kbNwmSw `TsConfig`-in vahidləşdirilməsi (avtomatik dil müəyyənləşdirməsi, sadələşdirilmiş və ənənəvi çincə, ingilis, fransız, alman, ispan, rus, ərəb, ivrit, yapon və korey dillərini dəstəkləyir)
+hdrelUgI9irP-4hnqP1tog `TsVector`-in qurulması və serialaşdırılması (`<->` və `<N>` ifadə məsafəsi axtarışlarını dəstəkləmək üçün 1-dən başlayan söz mövqeləri məlumatını qoruyur)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`-nin təhlili və qiymətləndirilməsi (sətrbaşı uyğunlaşması, çəki filtrləri, bulean və ifadə operatorları, `ts_rank` uyğunluq balı)
+@README.md/ku/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Navenda pirzimanî ya parçekirina peyvan û lêgerîna tevahî ya ji dialekta taybet a SQL û motora depokirinê serbixwe ye; di asta binîn de bi [mcut](https://crates.io/crates/mcut) ve metna Çînî û tevlihev parçe dike, û bi [lexf](https://crates.io/crates/lexf) re yekbûna şêweyên peyvan temam dike; herwiha ji `core/expr`, `engine/fts` û modûla lêgerîna tevahî ya Valkey ve tê dubare bikaranîn.
+uhY4hrr-Fe2rILteqeAPfg # Kapasîteyên sereke
+sNgNhsZz8arLgP0kbNwmSw Yekkirina `TsConfig` (piştgiriya tespîtkirina xweser a ziman, Çînîya sade û kevneşopî, Îngilîzî, Fransî, Almanî, Spanyî, Rûsî, Erebî, Îbranî, Japonî, Koreyî û zimanên din)
+hdrelUgI9irP-4hnqP1tog Avakirin û seriyalîzekirina `TsVector` (agahiyên cihê peyvan ên 1-based diparêjin da ku lêgerîna dûrahiya hevokan bi `<->` û `<N>` piştgirî bikin)
+s-GYb3iXC-CKQuzfOTBBQg Şîrovekirin û nirxandina `TsQuery` (hevgirtina pêşgir, parzûnkirina bi giranî, operatorên Boolean û hevokan, û pûandana têkiliyê bi `ts_rank`)
+@README.md/tt/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Конкрет SQL диалектларыннан һәм саклау движокларыннан бәйсез күптелле тулы текст бүлү һәм эзләү үзәге; нигездә [mcut](https://crates.io/crates/mcut) ярдәмендә кытай һәм катнаш текстларны сүзләргә бүлү үтәлә, ә [lexf](https://crates.io/crates/lexf) ярдәмендә сүз формалары берләштерелә; шуңа күрә `core/expr`, `engine/fts` һәм Valkey тулы текст эзләү модуле тарафыннан кабат кулланыла ала.
+uhY4hrr-Fe2rILteqeAPfg # Төп мөмкинлекләр
+sNgNhsZz8arLgP0kbNwmSw `TsConfig`ны бердәйләштерү (автоматик тел ачыклауны, гадиләштерелгән һәм традицион кытай телләрен, инглиз, француз, алман, испан, рус, гарәп, фарсы, япон һәм корей телләрен хуплый)
+hdrelUgI9irP-4hnqP1tog `TsVector` төзү һәм сериаллаштыру (1-нән башланучы сүз позицияләре турындагы мәгълүматны саклап, `<->` һәм `<N>` фразалар арасындагы ераклык буенча эзләүне хуплау)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`ны аңлату һәм исәпләү (префикс белән туры китерү, авырлык буенча фильтрлау, булеан һәм фраза операторлары, `ts_rank` тиешлелек баллы)
+@README.md/as/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ নিৰ্দিষ্ট SQL উপভাষা আৰু ষ্ট'ৰেজ ইঞ্জিনৰ পৰা বিযুক্ত বহুভাষিক সম্পূৰ্ণ-পাঠ বিভাজন আৰু অনুসন্ধান কাৰ, অন্তৰ্নিহিতভাৱে [mcut](https://crates.io/crates/mcut)-ৰ ওপৰত ভিত্তি কৰি চীনা আৰু মিশ্ৰ পাঠৰ শব্দ বিভাজন কৰে, লগতে [lexf](https://crates.io/crates/lexf)-ৰ সহায়ত শব্দৰূপ একীকৰণ সম্পন্ন কৰে; একে সময়তে `core/expr`, `engine/fts` আৰু Valkey-ৰ সম্পূৰ্ণ-পাঠ অনুসন্ধান মডিউলে পুনৰ ব্যৱহাৰৰ বাবে উপলব্ধ।
+uhY4hrr-Fe2rILteqeAPfg # মুখ্য সক্ষমতাসমূহ
+sNgNhsZz8arLgP0kbNwmSw `TsConfig`-ক একীকৃত কৰা (স্বয়ংক্ৰিয় ভাষা চিনাক্তকৰণ, সৰলীকৃত আৰু পৰম্পৰাগত চীনা, ইংৰাজী, ফৰাচী, জাৰ্মান, স্পেনিছ, ৰাছিয়ান, আৰবী, হিব্ৰু, জাপানী, কোৰিয়ান আদি ভাষা সমৰ্থন কৰে)
+hdrelUgI9irP-4hnqP1tog `TsVector` নিৰ্মাণ আৰু ছিৰিয়েলাইজ কৰা (1-based শব্দ-স্থানৰ তথ্য সংৰক্ষণ কৰি `<->` আৰু `<N>` বাক্যাংশ-দূৰত্ব অনুসন্ধান সমৰ্থন কৰে)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` বিশ্লেষণ আৰু মূল্যায়ন কৰা (উপসৰ্গ-মিল, ওজন-ভিত্তিক ফিল্টাৰিং, বুলিয়ান আৰু বাক্যাংশ অপাৰেটৰ, `ts_rank`-ৰ সংশ্লিষ্টতা-স্ক'ৰিং)
+@README.md/cs/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Vícejazyčné jádro pro fulltextovou segmentaci a dotazování, odpojené od konkrétního SQL dialektu a úložného enginu. Ve spodní vrstvě využívá [mcut](https://crates.io/crates/mcut) k segmentaci čínského a smíšeného textu a společně s [lexf](https://crates.io/crates/lexf) provádí normalizaci tvarů slov. Zároveň je k dispozici pro opětovné využití v `core/expr`, `engine/fts` i modulu fulltextového vyhledávání Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Hlavní možnosti
+sNgNhsZz8arLgP0kbNwmSw Unifikovaný `TsConfig` (podporuje automatickou detekci jazyka, zjednodušenou i tradiční čínštinu, angličtinu, francouzštinu, němčinu, španělštinu, ruštinu, arabštinu, hebrejštinu, japonštinu, korejštinu a další jazyky)
+hdrelUgI9irP-4hnqP1tog Vytváření a serializace `TsVector` (zachovává 1-based pozice slov pro podporu frázového vyhledávání podle vzdálenosti pomocí `<->` a `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Analýza a vyhodnocení `TsQuery` (shoda podle předpony, filtrování podle váhy, booleovské a frázové operátory, hodnocení relevance pomocí `ts_rank`)
+@README.md/am/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ ከተወሰኑ SQL ዳይሌክቶችና የማከማቻ ሞተሮች ነጻ የሆነ ባለብዙ ቋንቋ ሙሉ ጽሑፍ ቶከናይዘርና የመጠይቅ ማዕከል፤ በመሠረቱ [mcut](https://crates.io/crates/mcut) ላይ ተመስርቶ የቻይንኛና የተቀላቀለ ጽሑፍ ከፍፍል ያከናውናል፣ [lexf](https://crates.io/crates/lexf)ንም በማጣመር የቃል ቅርጽ ውህደት ያጠናቅቃል፤ በተመሳሳይ ጊዜም ለ`core/expr`፣ `engine/fts` እና ለValkey ሙሉ ጽሑፍ ፍለጋ ሞዱል እንደገና ለመጠቀም ይሰጣል።
+uhY4hrr-Fe2rILteqeAPfg # ዋና ችሎታዎች
+sNgNhsZz8arLgP0kbNwmSw የተዋሃደ `TsConfig`（የቋንቋ ራስ-ሰር መለየት፣ ቀለል ያለና ባህላዊ ቻይንኛ፣ እንግሊዝኛ፣ ፈረንሳይኛ፣ ጀርመንኛ፣ ስፓንኛ፣ ራሽያኛ፣ አረብኛ፣ ግሪክኛ፣ ጃፓንኛና ኮሪያኛን ጨምሮ ቋንቋዎችን ይደግፋል）
+hdrelUgI9irP-4hnqP1tog `TsVector`ን መገንባትና ተከታታይ ማድረግ（1-based የቃል ቦታ መረጃን በመጠበቅ `<->` እና `<N>` የሐረግ ርቀት ፍለጋን ይደግፋል）
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`ን መተንተንና መገምገም（የፕሪፊክስ ማዛመድ፣ በክብደት ማጣራት፣ የቡሊያንና የሐረግ ኦፐሬተሮች፣ የ`ts_rank` ተዛማጅነት ነጥብ ስጦታ）
+@README.md/ta/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ குறிப்பிட்ட SQL வகைகள் மற்றும் சேமிப்பு எஞ்சின்களிலிருந்து சுதந்திரமாகச் செயல்படும் பன்மொழி முழு-உரைப் பிரிப்பு மற்றும் தேடல் அணு; அடிப்படை அமைப்பில் [mcut](https://crates.io/crates/mcut) மூலம் சீன மற்றும் கலப்பு உரைகளின் சொல் பிரிப்பைச் செய்கிறது, [lexf](https://crates.io/crates/lexf) உடன் இணைந்து சொல் வடிவ ஒருங்கிணைப்பை முடிக்கிறது; `core/expr`, `engine/fts` மற்றும் Valkey முழு-உரைத் தேடல் பிரிவுகளாலும் மறுபயன்பாடு செய்யப்படுகிறது.
+uhY4hrr-Fe2rILteqeAPfg # முக்கியத் திறன்கள்
+sNgNhsZz8arLgP0kbNwmSw `TsConfig`-ஐ ஒருங்கிணைத்தல் (தானியங்கி மொழிக் கண்டறிதல், எளிமைப்படுத்தப்பட்ட மற்றும் பாரம்பரிய சீனம், ஆங்கிலம், பிரெஞ்சு, ஜெர்மன், ஸ்பானிஷ், ரஷ்யன், அரபு, ஹிப்ரூ, ஜப்பானியம், கொரியம் உள்ளிட்ட மொழிகளை ஆதரிப்பது)
+hdrelUgI9irP-4hnqP1tog `TsVector`-ஐ உருவாக்கி தொடராக்குதல் (1-அடிப்படையிலான சொல் நிலைத் தகவல்களைப் பாதுகாத்து `<->` மற்றும் `<N>` சொற்றொடர் தொலைவுத் தேடல்களை ஆதரிப்பது)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`-ஐப் பகுப்பாய்வு செய்து மதிப்பிடுதல் (முன்னொடிப் பொருந்தல், எடை வடிகாட்டி, பூலியன் மற்றும் சொற்றொடர் செயலிகள், `ts_rank` தொடர்பு மதிப்பெண்)
+@README.md/si/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ නිශ්චිත SQL උපභාෂා සහ ගබඩා එන්ජින් වෙන් කළ බහුභාෂා සම්පූර්ණ-පෙළ වචන විභජනය සහ සෙවුම් කේන්ද්‍රයකි; පහළ මට්ටමේ චීන සහ මිශ්‍ර පෙළ වචන විභජනය [mcut](https://crates.io/crates/mcut) මත පදනම් වන අතර, වචන ආකාර ඒකාකරණය [lexf](https://crates.io/crates/lexf) මගින් සිදු කෙරේ. `core/expr`, `engine/fts` සහ Valkey සම්පූර්ණ-පෙළ සෙවුම් මොඩියුලය විසින් ද ප්‍රයෝජනයට ගත හැකිය.
+uhY4hrr-Fe2rILteqeAPfg # ප්‍රධාන හැකියාවන්
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` ඒකාකරණය (ස්වයංක්‍රීය භාෂා හඳුනාගැනීම, සරල සහ සාම්ප්‍රදායික චීන, ඉංග්‍රීසි, ප්‍රංශ, ජර්මානු, ස්පාඤ්ඤ, රුසියානු, අරාබි, හිබ්‍රූ, ජපන් සහ කොරියානු භාෂා සඳහා සහාය)
+hdrelUgI9irP-4hnqP1tog `TsVector` ගොඩනැගීම සහ අනුක්‍රමණය (1-පදනම් වචන ස්ථාන තොරතුරු ආරක්ෂා කර `<->` සහ `<N>` වාක්‍යාංශ දුර සෙවුම් සඳහා සහාය දීම)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` විශ්ලේෂණය සහ වටිනාකම් නිර්ණය (පෙරපද ගළපුම්, බර පාදක පෙරීම, බූලීය සහ වාක්‍යාංශ ක්‍රියාකාරක, `ts_rank` සම්බන්ධතා ලකුණු නිර්ණය)
+@README.md/mk/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Повеќејазично јадро за сегментација и пребарување на полн текст, одвоено од конкретниот SQL дијалект и механизмот за складирање; во основата користи [mcut](https://crates.io/crates/mcut) за сегментација на кинески и мешани текстови, а во комбинација со [lexf](https://crates.io/crates/lexf) го извршува нормализирањето на зборовните облици, притоа е достапно за повторно користење од `core/expr`, `engine/fts` и модулот за полнотекстовно пребарување на Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Главни можности
+sNgNhsZz8arLgP0kbNwmSw Унифициран `TsConfig` (поддржува автоматско детектирање на јазикот, поедноставен и традиционален кинески, англиски, француски, германски, шпански, руски, арапски, хебрејски, јапонски и корејски)
+hdrelUgI9irP-4hnqP1tog Конструирање и серијализација на `TsVector` (ја задржува 1-based информацијата за позиција на зборовите за да се поддржи фразно далечинско пребарување со `<->` и `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Парсирање и евалуација на `TsQuery` (соодветствување по префикс, филтрирање според тежина, булеви и фразни оператори, `ts_rank` оценување на релевантноста)
+@README.md/ka/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ მრავალენოვანი სრულტექსტიანი ტოკენიზაციისა და მოძიების ბირთვი, რომელიც დამოუკიდებელია კონკრეტული SQL დიალექტებისა და შენახვის ძრავებისგან; ქვედა დონეზე ეფუძნება [mcut](https://crates.io/crates/mcut)-ს ჩინური და შერეული ტექსტების ტოკენებად დაყოფისთვის და აერთიანებს [lexf](https://crates.io/crates/lexf)-ს სიტყვების ფორმების გამოსწორებისთვის; ამასთან, ხელმისაწვდომია `core/expr`, `engine/fts` და Valkey-ის სრულტექსტიანი ძიების მოდულებისთვის.
+uhY4hrr-Fe2rILteqeAPfg # ძირითადი შესაძლებლობები
+sNgNhsZz8arLgP0kbNwmSw `TsConfig`-ის გაერთიანება (მხარს უჭერს ენის ავტომატურ განსაზღვრას, მარტივ და ტრადიციულ ჩინურს, ინგლისურს, ფრანგულს, გერმანულს, ესპანურს, რუსულს, არაბულს, ებრაულს, იაპონურს, კორეულს და სხვა ენებს)
+hdrelUgI9irP-4hnqP1tog `TsVector`-ის შექმნა და სერიალიზაცია (ინარჩუნებს 1-based ტოკენის პოზიციებს, რათა უზრუნველყოს `<->` და `<N>` ფრაზული მანძილის ძიება)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`-ის გაშლა და შეფასება (წინართა შესაბამისობა, წონის მიხედვით ფილტრაცია, ბულიანური და ფრაზული ოპერატორები, `ts_rank` შესაბამისობის შეფასება)
+@README.md/te/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ నిర్దిష్ట SQL డయాలెక్ట్‌ల మరియు స్టోరేజ్ ఇంజిన్‌ల నుంచి విడదీసిన బహుభాషా ఫుల్-టెక్స్ట్ టోకనైజేషన్, క్వెరీ కోర్ — అడుగుభాగంలో [mcut](https://crates.io/crates/mcut) ఆధారంగా చైనీస్ మరియు మిక్స్డ్ టెక్స్ట్ టోకనైజేషన్, [lexf](https://crates.io/crates/lexf) ద్వారా పదరూప సంయోగం; `core/expr`, `engine/fts` అలాగే Valkey ఫుల్-టెక్స్ట్ సెర్చ్ మోడ్యూల్‌లలో పునర్నిర్మాణానికి ఉపయోగించవచ్చు.
+uhY4hrr-Fe2rILteqeAPfg # ప్రధాన సామర్థ్యాలు
+sNgNhsZz8arLgP0kbNwmSw `TsConfig`ను ఏకీకృతం చేయడం (స్వయంచాలక భాష గుర్తింపు, సరళీకృత/సంప్రదాయ చైనీస్, ఇంగ్లీష్, ఫ్రెంచ్, జర్మన్, స్పానిష్, రష్యన్, అరబిక్, హిబ్రూ, జపనీస్, కొరియన్ తదితర భాషలకు మద్దతు)
+hdrelUgI9irP-4hnqP1tog `TsVector`ను నిర్మించి సీరియలైజ్ చేయడం (`<->` మరియు `<N>` ఫ్రేస్‌ఫీల్డ్ డిస్టెన్స్ సెర్చ్‌లకు మద్దతు ఇవ్వడానికి 1-బేస్డ్ పద-స్థాన సమాచారాన్ని నిలుపుకోవడం)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`ను పార్స్ చేసి విలువ నిర్ణయించడం (ప్రిఫిక్స్ మ్యాచింగ్, వెయిట్ ఫిల్టరింగ్, బూలియన్ మరియు ఫ్రేస్‌ఫీల్డ్ ఆపరేటర్లు, `ts_rank` రిలేవెన్స్ స్కోరింగ్)
+@README.md/km/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ ស្នូលការបំបែកពាក្យ និងស្វែងរកអត្ថបទពេញលេញច្រើនភាសា ដែលមិនពឹងផ្អែកលើ dialect SQL និង storage engine ជាក់លាក់ ផ្នែកខាងក្រោមប្រើ [mcut](https://crates.io/crates/mcut) សម្រាប់បំបែកពាក្យអក្សរចិន និងអត្ថបទលាយ ហើយប្រើ [lexf](https://crates.io/crates/lexf) សម្រាប់រួមបញ្ចូលទម្រង់ពាក្យ អាចត្រូវបានប្រើរួមគ្នាដោយ `core/expr`、`engine/fts` និងម៉ូឌុលស្វែងរកអត្ថបទពេញលេញរបស់ Valkey។
+uhY4hrr-Fe2rILteqeAPfg # សមត្ថភាពសំខាន់ៗ
+sNgNhsZz8arLgP0kbNwmSw រៀបចំ `TsConfig` ជាឯក (គាំទ្រការរកឃើញភាសាដោយស្វ័យប្រវត្តិ អក្សរចិនសាមញ្ញ និងប្រពៃណី ភាសាអង់គ្លេស បារាំង អាល្លឺម៉ង់ ស្ប៉ាញ់ រុស្ស៊ី ហេប្រឺ ជប៉ុន កូរ៉េ ជាដើម)
+hdrelUgI9irP-4hnqP1tog បង្កើត និងធ្វើ serialization ឱ្យ `TsVector` (រក្សាព័ត៌មានទីតាំងពាក្យបែប 1-based ដើម្បីគាំទ្រការស្វែងរកវាក្យសម្ព័ន្ធដោយ `<->` និង `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg វិភាគ និងគណនា `TsQuery` (ការត្រូវគ្នាតាមបុព្វបទ ការបំបាត់តាមទម្ងន់ អុបឺរ៉ាទ័របូលីន និងវាក្យសម្ព័ន្ធ `ts_rank` ការវាយតម្លៃភាពពាក់ព័ន្ធ)
+@README.md/nn/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Ein fleirspråkleg kjerne for fulltekstsegmentering og -søking, frikopla frå spesifikke SQL-dialektar og lagringsmotorar. Underlaget byggjer på [mcut](https://crates.io/crates/mcut) for segmentering av kinesisk og blanda tekst, og kombinerer dette med [lexf](https://crates.io/crates/lexf) for normalisering av ordformer. Han er òg gjenbruksbar i `core/expr`, `engine/fts` og fulltekstsøkemodulen i Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Hovudfunksjonar
+sNgNhsZz8arLgP0kbNwmSw Ein samla `TsConfig` (støttar automatisk språkgjenkjenning, forenkla og tradisjonell kinesisk, engelsk, fransk, tysk, spansk, russisk, arabisk, hebraisk, japansk, koreansk og fleire andre språk)
+hdrelUgI9irP-4hnqP1tog Byggjing og serialisering av `TsVector` (bevarer 1-basert ordposisjonsinformasjon for å støtte `<->` og frasesøking med avstand uttrykt med `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Parseting og utrekning av `TsQuery` (prefiksmatching, vektfiltrering, booleske og fraseoperatorar, relevanspoengsetting med `ts_rank`)
+@README.md/mn/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Тодорхой SQL диалект болон хадгалах хөдөлгүүрээс үл хамаарах олон хэлт бүхэл текстийн үг задалж хайх гол модуль. Доод түвшиндээ [mcut](https://crates.io/crates/mcut)-д тулгуурлан хятад болон холимог текстийг үгчлэхийн зэрэгцээ [lexf](https://crates.io/crates/lexf)-ийг ашиглан үгийн хэлбэрийг нэгтгэнэ. `core/expr`, `engine/fts` болон Valkey-ийн бүхэл текстийн хайх модулиудад дахин ашиглахад зориулагдсан.
+uhY4hrr-Fe2rILteqeAPfg # Гол боломжууд
+sNgNhsZz8arLgP0kbNwmSw `TsConfig`-ийг нэгтгэнэ (хэлийг автоматаар илрүүлэх, хялбарчилсан болон уламжлалт хятад, англи, франц, герман, испани, орос, араб, грек, япон, солонгос зэрэг хэлүүдийг дэмжинэ)
+hdrelUgI9irP-4hnqP1tog `TsVector`-ийг бүтээж, сериалчилна (1-based үгийн байрлалын мэдээллийг хадгалж, `<->` болон `<N>` фразын зайн хайлтыг дэмжинэ)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery`-ийг задлан шинжилж, тооцоолно (префиксийн тохиролт, жингийн шүүлтүүр, булеан болон фразын операторууд, `ts_rank` холбогдлын оноо)
+@README.md/gl/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Un núcleo multilingüe de tokenización e consulta de texto completo, desacoplado de dialectos SQL concretos e motores de almacenamento; na súa base, emprega [mcut](https://crates.io/crates/mcut) para segmentar textos en chinés e mixtos, e combina [lexf](https://crates.io/crates/lexf) para a normalización de formas léxicas, podendo ser reutilizado por `core/expr`, `engine/fts` e o módulo de busca de texto completo de Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Capacidades principais
+sNgNhsZz8arLgP0kbNwmSw Unificación de `TsConfig` (compatible coa detección automática de idioma, chinés simplificado e tradicional, inglés, francés, alemán, español, ruso, árabe, hebreo, xaponés, coreano, entre outros idiomas)
+hdrelUgI9irP-4hnqP1tog Construción e serialización de `TsVector` (consérvanse as posicións de palabra baseadas en 1 para soportar a busca de proximidade de frases con `<->` e `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Análise e avaliación de `TsQuery` (coincidencia de prefixos, filtrado por peso, operadores booleanos e de frases, puntuación de relevancia con `ts_rank`)
+@README.md/eo/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Plilingva kerno de plena-teksta segmentado kaj demando, sendependa de specifaj SQL-dialektoj kaj konserviloj; la suba tavolo uzas [mcut](https://crates.io/crates/mcut) por segmenti ĉinan kaj miksitan tekston, kaj kombinas [lexf](https://crates.io/crates/lexf) por leksika formnormaligo, samtempe disponebla por reuzo de `core/expr`, `engine/fts` kaj la Valkey-plena-teksta-serĉmodulo.
+uhY4hrr-Fe2rILteqeAPfg # Ĉefaj kapabloj
+sNgNhsZz8arLgP0kbNwmSw Unuigita `TsConfig` (subtenanta aŭtomatan lingvodektekon, simpligitan kaj tradician ĉinan, kaj la lingvojn angla, franca, germana, hispana, rusa, araba, hebrea, japana, korea ktp.)
+hdrelUgI9irP-4hnqP1tog Konstruado kaj seriigo de `TsVector` (konservante 1-bazajn vortopoziciojn por subteni `<->` kaj `<N>` frazajn distancajn serĉojn)
+s-GYb3iXC-CKQuzfOTBBQg Parsado kaj taksado de `TsQuery` (antaŭmetaĉa kongruo, peza filtrado, buleaj kaj frazaj operatoroj, kongrueca poentado per `ts_rank`)
+@README.md/ko/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ 특정 SQL 방언과 스토리지 엔진에 종속되지 않는 다국어 전체 텍스트 분절 및 쿼리 코어로, 저층에서는 [mcut](https://crates.io/crates/mcut)을 기반으로 중국어 및 혼합 텍스트를 분절하고, [lexf](https://crates.io/crates/lexf)와 결합하여 단어 형태를 정규화하며, `core/expr`, `engine/fts` 및 Valkey 전체 텍스트 검색 모듈에서 재사용할 수 있도록 제공합니다
+uhY4hrr-Fe2rILteqeAPfg # 주요 기능
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` 통합(자동 언어 감지, 간체/번체 중국어, 영어·프랑스어·독일어·스페인어·러시아어·아랍어·히브리어·일본어·한국어 등 지원)
+hdrelUgI9irP-4hnqP1tog `TsVector` 생성 및 직렬화(1-based 단어 위치 정보를 보존하여 `<->` 및 `<N>` 구문 거리 검색 지원)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` 파싱 및 평가(접두사 일치, 가중치 필터링, 불리언 및 구문 연산자, `ts_rank` 관련성 점수)
+@README.md/my/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ တိကျသော SQL ဘာသာစကားအမျိုးမျိုးနှင့် storage engine များမှ လွတ်လပ်သော မိုလ်တီဘာသာစကား full-text ဝေါ့ဒ်ခွဲခြမ်းခြင်းနှင့် query core တစ်ခုဖြစ်ပြီး၊ အောက်ခြေအနေဖြင့် [mcut](https://crates.io/crates/mcut) ကို အသုံးပြု၍ တရုတ်ဘာသာနှင့် ရောစပ်သော စာသားများကို ဝေါ့ဒ်ခွဲခြမ်းကာ [lexf](https://crates.io/crates/lexf) နှင့် ပေါင်းစပ်၍ ဝေါ့ဒ်ပုံစံများကို တစ်သမတ်တည်းပြန်လည်စီစဉ်သည်၊ ထို့အပြင် `core/expr`၊ `engine/fts` နှင့် Valkey ၏ စာသားအပြည့်အဝရှာဖွေရေး module တို့တွင် ပြန်လည်အသုံးပြုနိုင်သည်။
+uhY4hrr-Fe2rILteqeAPfg # အဓိကစွမ်းဆောင်ရည်များ
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` ကို တစ်သမတ်တည်းစနစ်အဖြစ် စီမံထားသည် (အလိုအလျောက် ဘာသာစကား သိရှိနိုင်ခြင်း၊ တရုတ်စာ ရိုးရှင်းနှင့် ရိုးရာပုံစံများ၊ အင်္ဂလိပ်၊ ပြင်သစ်၊ ဂျာမနီ၊ စပိန်၊ ရုရှား၊ အာရဗီ၊ ဟီဘရူး၊ ဂျပန်နှင့် ကိုရီးယား စတဲ့ ဘာသာစကားများကို ပံ့ပိုးပေးသည်)
+hdrelUgI9irP-4hnqP1tog `TsVector` ကို တည်ဆောက်ခြင်းနှင့် serialization (1-based ဝေါ့ဒ်နေရာအချက်အလက်များကို ထိန်းသိမ်းထားသဖြင့် `<->` နှင့် `<N>` ဖင့် စကားစု အကွာအဝေး ရှာဖွေမှုများကို ပံ့ပိုးနိုင်သည်)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` ကို ဖတ်ရှုသုံးသပ်ကာ တွက်ချက်ခြင်း (ရှေ့ဆုံးစာလုံးကိုက်ညီမှု၊ အလေးချိန်ဖြင့် ရွေးချယ်ခြင်း၊ ဘူးလီယန်နှင့် စကားစုဆိုင်ရာ operators၊ `ts_rank` ဆိုင်ရာ သက်ဆိုင်မှုအမှတ်ပေးခြင်း)
+@README.md/tg/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Ядрои бисёрзабонаи тақсимкунии калимаҳо ва ҷустуҷӯи пурраи матн, ки аз диалектҳои мушаххаси SQL ва муҳаррикҳои захиракунии додаҳо мустақил аст; дар қабати поёнӣ бар асоси [mcut](https://crates.io/crates/mcut) калимаҷудоии матни чинӣ ва омехтаро иҷро мекунад ва бо [lexf](https://crates.io/crates/lexf) яксонсозии шаклҳои калимаро ба иқдом меорад, ҳамзамон барои истифодаи такрорӣ аз ҷониби `core/expr`, `engine/fts` ва модули ҷустуҷӯи пурраи матни Valkey пешбинӣ шудааст.
+uhY4hrr-Fe2rILteqeAPfg # Имкониятҳои асосӣ
+sNgNhsZz8arLgP0kbNwmSw Якгона кардани `TsConfig` (бо дастгирии муайянкунии худкори забон, чинии содашуда ва анъанавӣ, инчунин забонҳои англисӣ, фаронсавӣ, олмонӣ, испанӣ, русӣ, арабӣ, ивритӣ, ҷопонӣ ва корейсӣ)
+hdrelUgI9irP-4hnqP1tog Сохтани ва сериализатсияи `TsVector` (бо нигоҳ доштани иттилооти мавқеи калимаҳо бо рақамгузории аз 1 оғозшаванда барои дастгирии ҷустуҷӯи фосилаи ибораҳо бо `<->` ва `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Таҳлил ва арзёбии `TsQuery` (мувофиқати префиксӣ, филтркунии вазнӣ, операторҳои булӣ ва иборагӣ, баҳогузории алоқамандӣ бо `ts_rank`)
+@README.md/lv/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Daudzvalodu pilnteksta vārdu dalīšanas un vaicājumu kodols, kas nav saistīts ar konkrētiem SQL dialektiem un datu glabāšanas dzinējiem; pamatā izmanto [mcut](https://crates.io/crates/mcut) ķīniešu un jauktu tekstu vārdu sadalīšanai, apvienojot to ar [lexf](https://crates.io/crates/lexf) vārdu formu normalizācijai, un to var atkārtoti izmantot modulī `core/expr`, `engine/fts` un Valkey pilnteksta meklēšanas modulī.
+uhY4hrr-Fe2rILteqeAPfg # Galvenās iespējas
+sNgNhsZz8arLgP0kbNwmSw Vienots `TsConfig` (atbalsta automātisku valodas noteikšanu, vienkāršā un tradicionālā ķīniešu, angļu, franču, vācu, spāņu, krievu, arābu, ebreju, japāņu un korejiešu valodas)
+hdrelUgI9irP-4hnqP1tog `TsVector` izveide un serializācija (saglabā 1-bāzes vārdu pozīciju informāciju, lai atbalstītu `<->` un `<N>` frāžu attāluma meklēšanu)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` parsēšana un izvērtēšana (prefiksu atbilstība, svara filtrēšana, Boolea un frāžu operatori, `ts_rank` saistītības punktu piešķiršana)
+@README.md/sq/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Një bërthamë shumëgjuhëshe e shkëputur nga dialektet konkrete SQL dhe motorët e ruajtjes, për ndarjen e tekstit në fjalë dhe kërkimin me tekst të plotë; në nivelin bazë bazohet në [mcut](https://crates.io/crates/mcut) për ndarjen e tekstit kinez dhe të përzier, ndërsa përdor [lexf](https://crates.io/crates/lexf) për bashkimin e formave të fjalëve; ofrohet gjithashtu për përdorim të përbashkët nga `core/expr`, `engine/fts` dhe moduli i kërkimit me tekst të plotë i Valkey.
+uhY4hrr-Fe2rILteqeAPfg # Aftësitë kryesore
+sNgNhsZz8arLgP0kbNwmSw Unifikon `TsConfig` (mbështet zbulimin automatik të gjuhës, kinezishten e thjeshtuar dhe tradicionale, si edhe anglishten, frëngjishten, gjermanishten, spanjishten, rusishten, arabishten, hebraishten, japonishten, koreanishten etj.)
+hdrelUgI9irP-4hnqP1tog Ndërtimin dhe serializimin e `TsVector` (ruan informacionin e pozicioneve të fjalëve me indeksim 1-based për të mbështetur kërkimet me distancë frazash `<->` dhe `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg Analizimin dhe vlerësimin e `TsQuery` (përshtatja me parashtesa, filtrimi sipas peshës, operatorët Boolean dhe të frazave, si dhe vlerësimi i përputhshmërisë me `ts_rank`)
+@README.md/ne/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ विशिष्ट SQL डायलेक्ट र स्टोरेज इन्जिनबाट स्वतन्त्र बहुभाषिक पूर्ण-पाठ शब्दविभाजन तथा खोज कर्नेल, जसको आधारभूत तहले [mcut](https://crates.io/crates/mcut) मार्फत चिनियाँ र मिश्रित पाठको शब्द विभाजन गर्छ र [lexf](https://crates.io/crates/lexf) सँग शब्दरूप एकीकरण पूरा गर्छ; साथै यसलाई `core/expr`, `engine/fts` र Valkey पूर्ण-पाठ खोज मोड्युलले पुनःप्रयोग गर्न सक्छन्।
+uhY4hrr-Fe2rILteqeAPfg # मुख्य क्षमताहरू
+sNgNhsZz8arLgP0kbNwmSw `TsConfig` एकीकरण (स्वचालित भाषा पहिचान, सरलीकृत र परम्परागत चिनियाँ, अङ्ग्रेजी, फ्रान्सेली, जर्मन, स्पेनिस, रुसी, अरबी, हिब्रू, जापानी, कोरियाली आदि भाषा समर्थन)
+hdrelUgI9irP-4hnqP1tog `TsVector` निर्माण तथा सिरियलाइजेसन (`<->` र `<N>` वाक्यांश दूरी खोज समर्थन गर्न 1-आधारित शब्दस्थान सूचना कायम राख्छ)
+s-GYb3iXC-CKQuzfOTBBQg `TsQuery` विश्लेषण तथा मूल्याङ्कन (उपसर्ग मिलान, भार छनोट, बुलियन र वाक्यांश अपरेटर, `ts_rank` सम्बन्धितता स्कोरिङ)
+@README.md/lo/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ ແກນສຳລັບການແບ່ງຄຳ ແລະ ການຄົ້ນຫາເນື້ອຫາເຕັມຫຼາຍພາສາ ທີ່ແຍກອອກຈາກ SQL dialect ແລະ ເຄື່ອງຈັກເກັບຂໍ້ມູນ, ພື້ນຖານໃຊ້ [mcut](https://crates.io/crates/mcut) ເພື່ອແບ່ງຄຳໃນຂໍ້ຄວາມພາສາຈີນ ແລະ ຂໍ້ຄວາມປະສົມ, ພ້ອມທັງໃຊ້ [lexf](https://crates.io/crates/lexf) ເພື່ອລວມຮູບແບບຄຳເປັນຮູບພື້ນຖານ, ແລະ ສາມາດນຳໃຊ້ຮ່ວມກັບ `core/expr`, `engine/fts` ແລະ ໂມດູນຄົ້ນຫາເນື້ອຫາເຕັມຂອງ Valkey.
+uhY4hrr-Fe2rILteqeAPfg # ຄວາມສາມາດຫຼັກ
+sNgNhsZz8arLgP0kbNwmSw ເຊື່ອມໂຍງ `TsConfig` ໃຫ້ເປັນໜຶ່ງດຽວ (ສະໜັບສະໜູນການກວດຈັບພາສາອັດຕະໂນມັດ, ພາສາຈີນຕົວຍັບ ແລະ ຕົວເຕັມ, ເອັງກິດ, ຝຣັ່ງ, ເຢຍລະມັນ, ສະເປນ, ຣັດເຊຍ, ອາຣັບ, ຮີບຣູ, ຍີ່ປຸ່ນ, ເກົາຫຼີ ແລະ ອື່ນໆ)
+hdrelUgI9irP-4hnqP1tog ສ້າງ ແລະ ເຊີຣີໄລຢ໌ `TsVector` (ຮັກສາຂໍ້ມູນຕຳແໜ່ງຄຳແບບ 1-based ເພື່ອສະໜັບສະໜູນການຄົ້ນຫາໄລຍະຫ່າງໝວດຄຳດ້ວຍ `<->` ແລະ `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg ວິເຄາະ ແລະ ຄຳນວນ `TsQuery` (ການຈັບຄູ່ຄຳຂຶ້ນຕົ້ນ, ການກັ່ນຕອງຕາມນ້ຳໜັກ, ໂຕດຳເນີນການບູລີນ ແລະ ໝວດຄຳ, ການໃຫ້ຄະແນນຄວາມກ່ຽວຂ້ອງດ້ວຍ `ts_rank`)
+@README.md/ckb/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ ناوکی چەندزمانەی دابەشکردنی وشە و گەڕان بۆ دەقی تەواو، کە لە دایالێکتە دیاریکراوەکانی SQL و ئەندازیارییەکانی هەڵگرتن سەربەخۆیە؛ لە ژێرەوە پشت بە [mcut](https://crates.io/crates/mcut) دەبەستێت بۆ وشەدابەشکردنی چینی و دەقی تێکەڵ، و لەگەڵ [lexf](https://crates.io/crates/lexf) یەکخستنی شێوەکانی وشە ئەنجام دەدات، هەروەها لەلایەن `core/expr`، `engine/fts` و مۆدیولی گەڕانی دەقی تەواوی Valkeyەوە بەکارهێنانی دووبارەی بۆ دەکرێت.
+uhY4hrr-Fe2rILteqeAPfg # تواناکانی سەرەکی
+sNgNhsZz8arLgP0kbNwmSw یەکگرتنی `TsConfig` (پشتگیری لە دۆزینەوەی خۆکاری زمان، چینی سادەکراو و نەریتی، و زمانەکانی ئینگلیزی، فەڕەنسی، ئەڵمانی، ئیسپانی، ڕووسی، عەرەبی، یۆنانی، ژاپۆنی و کۆری و زمانەکانی تر)
+hdrelUgI9irP-4hnqP1tog دروستکردن و سێریالکردنی `TsVector` (هەڵگرتنی زانیاری شوێنی وشە بە 1-based بۆ پشتگیری لە گەڕانی دووریی ڕستە بە `<->` و `<N>`)
+s-GYb3iXC-CKQuzfOTBBQg شیکردنەوە و هەڵسەنگاندنی `TsQuery` (گونجاندنی پێشگر، پاڵاوتنی کێش، ئۆپەراتەرە بولییەکان و ڕستەییەکان، و نمرەدانانی پەیوەندیداری بە `ts_rank`)
+@README.md/hy/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ Կոնկրետ SQL դիալեկտներից և պահպանման շարժիչներից անկախ բազմալեզու ամբողջական տեքստային բառաբաժանման և հարցումների միջուկ, որը հիմքում օգտագործում է [mcut](https://crates.io/crates/mcut)՝ չինարեն և խառը տեքստերը բառաբաժանելու համար, և [lexf](https://crates.io/crates/lexf)-ի հետ համատեղ կատարում է բառաձևերի նորմալացում, միաժամանակ վերօգտագործվում է `core/expr`-ի, `engine/fts`-ի և Valkey-ի ամբողջական տեքստային որոնման մոդուլների կողմից։
+uhY4hrr-Fe2rILteqeAPfg # Հիմնական հնարավորությունները
+sNgNhsZz8arLgP0kbNwmSw Միավորել `TsConfig`-ը (աջակցում է լեզվի ավտոմատ հայտնաբերմանը, պարզեցված և ավանդական չինարենին, անգլերեն, ֆրանսերեն, գերմաներեն, իսպաներեն, ռուսերեն, արաբերեն, հունարեն, ճապոներեն, կորեերեն և այլ լեզուների)
+hdrelUgI9irP-4hnqP1tog Կառուցել և սերիալիզացնել `TsVector`-ը (պահպանել 1-based բառային դիրքերի տեղեկատվությունը՝ `<->` և `<N>` արտահայտությունների հեռավորության որոնումն ապահովելու համար)
+s-GYb3iXC-CKQuzfOTBBQg Վերլուծել և գնահատել `TsQuery`-ն (նախածանցային համընկնում, կշիռների զտում, բուլյան և արտահայտությունների օպերատորներ, `ts_rank` արդիականության գնահատում)

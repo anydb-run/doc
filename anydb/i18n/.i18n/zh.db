@@ -5370,3 +5370,275 @@ dxUItOJ4sgn5bkc55bXSQA `default_tenant_timeout`: പുതിയ ടെനന്
 kg6hONaKqqvalH2b9DbUQQ `tls_mode`: ട്രാൻസ്പോർട്ട് സുരക്ഷാ മോഡ്; `disabled`, `allow`, `require` പിന്തുണയ്ക്കുന്നു.
 gI_mUnd2mzYNIx8S1SPOgQ `tikv.pd_endpoint_li`: കോമ-സെപറേറ്റഡ് PD നോഡ് ഏഡ്രസ് ലിസ്റ്റ്.
 LaUaFT1rufnGFyHrPsyx2Q പെർഫോർമൻസ് ലോഡ് ടെസ്റ്റും ടൂർ-കോംപാരിസൻ ഫലങ്ങളും [bench](https://atomgit.com/anydb/bench)-ൽ കാണാം.
+@README.md/ta/TJDAHOgtAsB29E-0mVfb2g
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+-KTMgOgBgObdD_EApUfh7Q AnyDB என்பது முழுமையாக Rust-இல் எழுதப்பட்ட பகிர்வு பல-சமூக தரவுத்தளமாகும்; [TiKV](https://github.com/tikv/tikv) விவரக்கு-மதிப்பு சேமிப்பு மற்றும் நியூகிய-சரக்கு-தொடர்பு சீரமைப்பை அடிப்படையாகக் கொண்டது; PostgreSQL(PG), MariaDB(MySQL), Oracle(IvorySQL), Valkey(Redis) ஆகிய நான்கு சமூகங்களுடன் இயல்பாகப் பொருந்துகிறது.
+q5U1zpIL0OvXk7j0bpWAMw இது பல சமூகங்களை ஒரே பகிர்வு சேமிப்பு, பல-கையாளர் மற்றும் அளவிட்டல் அடிப்படையின் மீது ஒருமுகப்படுத்துகிறது, வெவ்வேறு இயந்திரங்களுக்கு தனித்தனி குளஸ்களை பராமரிக்க தேவையில்லை; கோடிக்கணக்கிற்கு கீழே விரிவான குறுக்கேற்றி நீளத்தையும் கோடிக்கணக்கில் திரிந்த இணைப்புகளை நிர்வகிப்பதையும் ஆதரிக்கிறது.
+5Frg_O8CBeEfcNEb-lCeHQ தனித்தன்மையான முதன்மை தரவுத்தளமாக செயல்படுவதற்கு علاوه, AnyDB சமநிலையான PostgreSQL(PG), MariaDB(MySQL), Oracle, Valkey(Redis) முதன்மை தரவுத்தளங்களின் நகலாக நேரடியாக பொருத்தப்படலாம், இடத்தவறிய பதிப்பு, மட்டும்-படித்தல் பகுப்பாய்வு பகிர்வு மற்றும் படிப்படியான மாற்றத்திற்காக.
+0DCwu9UJrEN-qgx8a1mZ4Q # சமூக ஆதரவு
+ckg5sQyM0aqyRE0p9HNIbg சேவையகம் இயல்பாக எல்லா சமூகங்களையும் இயக்குகிறது, தேவைப்படி Cargo அம்ச அடையாளங்கள் மூலம் குறைக்கலாம்; ஒவ்வொரு சமூகமும் தனி பார்ட்டில் காசல்பட, சீரமைக்க முடியும் முன்வழியில் தனித்த Keyspace-களைப் பிரிப்பதால், ஒரே TiKV குளஸ் பல தடையின்றி AnyDB நிகழ்வுகளை தாங்கலாம்.
+sG290IeN-TnoE4kd-q3--Q | சமூகம் | இயல்பு பார்ட் | அம்ச அடையாளம் | பொருத்தம் மற்றும் நகல் வரம்பு |
+VpOMimSEcRsp8BfVx2A5mw | PostgreSQL(PG) | `5432` | `pg` | PostgreSQL 19 சமூகமும் `pgoutput` இருபுறம் எண்ணியல் நகலும் |
+p2uVuE_QR31esQ0J386VIg | MariaDB(MySQL) | `3306` | `mariadb` | MariaDB 11.8 சமூகமும் Binlog இருபுற நகலும் |
+PnmG-lOcuPgyLquxqGdNkA | Oracle(IvorySQL) | `1521` | `oracle` | [IvorySQL](https://github.com/IvorySQL/IvorySQL) அர்த்தம், TNS சமூகமும் எண்ணியல் மாற்றப் பாய்வும் |
+IjoIId2G6amY0RHsSo1jMA | Valkey(Redis) | `6379` | `valkey` | Valkey 9.2 சமூகம் (இயல்பு RESP2, `HELLO 3` மூலம் RESP3-க்கு மேம்படுத்துதல்), Lua 5.1/Function (இயல்பு RESP2, `setresp(3)` மூலம் RESP3 இயக்குதல்) மற்றும் `PSYNC2`/AOF நகல் |
+_YhbGOTHvxErB9MoS2QR7w முக்கியப் பாய்வு பொருத்தமும் திறந்த-ஆதார செயலிகள், நிர்வாக கருவிகளின் முனை-முனை மீள்பரிசோதனைகள் [compat](https://atomgit.com/anydb/compat) இல் உள்ளன.
+WkRmsWfP5dnusC_md9gnXg # நகல் தரவுத்தளமும் இடத்தவறிய பதிப்பும்
+u-kzBnrN4Awyqi0qfiZoFQ ஒவ்வொரு சமூகத்தின் இயல்பு நகல் பாய்வுகள் மூலம் இணைப்பதால், AnyDB தற்போதைய காரிய முதன்மை தரவுத்தளத்தையும் செயலிக் குறியீடையும் மாற்றாமல் நகல் தரவுத்தளமாகத் தரவை சமநிலைப்படுத்தலாம்:
+pbqG1aDDLC2nfnkw0-2TBg இடத்தவறிய ஆபத்து மீள்புனரமைப்பு பதிப்பு: தரவு மையங்களுக்கு இடையே மேலோட்ட முதன்மை மாற்றங்களைப் பதிவு செய்து, ஒரே TiKV குளஸில் மையப்படுத்தி நிலைமையாக்குகிறது.
+1jYq33xgqXCzzcABqACg7w மட்டும்-படித்தல் மற்றும் அறிக்கை பகிர்வு: காரிய மட்டும்-படித்தல் வினாக்கள், புள்ளியியல் ஏற்றுமதி மற்றும் பதிப்பு இழுப்புகளை ஏற்று, மூல முதன்மை தரவுத்தளத்தின் கட்டத்தைக் குறைக்கிறது.
+Nc_3hte2ZrwTe8XMa465NA இருபுறம் மறு-சுழற்சி தடுப்பு மற்றும் சாதுரிய மாற்று: மாற்று மூல அடையாளம் மூலம் சுழற்சி நகலைத் தடுக்கிறது, மாற்ற காலத்தில் இரு-எழுத ஒப்பீடு மற்றும் மாற்று பயிற்சிகளை ஆதரிக்கிறது.
+nhlTWpuq4rZSgqLPCMrtxQ # பல-கையாளர் மற்றும் ஆளுமைப்பு
+ir3hZs-QibGARC162X8ALA கையாளர் மற்றும் தரவுத்தள விலக்கம்: `u64` நிலை கையாளர்கள் மற்றும் `u64` நிலை தரவுத்தள அடையாளங்களை ஆதரிக்கிறது; திரிந்த கையாளர்கள் சுமார் 1 KB மெட்டாடேட்டாவை மட்டுமே பயன்படுத்துகின்றன, தனி ஸ்ரெட்கள் அல்லது வெற்று Region-கள் ஒதுக்கப்படுவதில்லை.
+jlsEnGdSdAAuGLxT_XedeQ இணைப்பு சீரமைப்பு மற்றும் உலர்வை: [hio](https://crates.io/crates/hio) அடிப்படையில் நியூகிய-இணைப்பு மற்றும் சரக்கு-தொடர்பு நிகழ்வு சுழற்சியை செயல்படுத்துகிறது, திரிந்த இணைப்பு நிலை உலர்ந்து நிறுத்தப்படுவதால் நிதரி அடிப்பகுதியைக் கட்டுப்படுத்துகிறது.
+U3M_SkhjX53ImsABNs1nfg நான்கு-நிலை காலக்காப்பு ஆளுமைப்பு: கையாளர், தரவுத்தளம், பயனர், அமர்வு என நான்கு அடுக்குகளிலிருந்து குறைந்த சூனியம்-அல்ல மதிப்பை காலக்காட்டு உச்சமாக எடுத்து, மெதுவான வினாக்களும் நீண்ட transacitions-களும் ஒரே மாதிரி கட்டுப்படுத்தப்படுகின்றன.
+YwP8M4X_R6unxYOeAdwhzQ பயன்பாட்டு பிரிவினை: கையாளர், தரவுத்தளம், பயனர் அடிப்படையில் படி/எழுது, கணக்கீட்டு மற்றும் சேமிப்பு பயன்பாட்டை நிகழ்நேர புள்ளியியல் பதிவு செய்கிறது, பல-கையாளர் கட்டண அமைப்பை உருவாக்குவதற்கு வசதியாக.
+yNb9VK9EyCtGaEkudGPIVQ # மிகப்பெரிய கொள்கலன்களும் சீன சொல் பகுப்பாய்வும்
+_JXNeo2hMcySF0gaLi0Qxw நூறகிணக்க கொள்கலன் சேமிப்பு: Valkey(Redis) கீழ் Hash, Set, ZSet, List, Stream, Bitmap என versioned subkey-களாக TiKV-ல் சேமிக்கப்படுகின்றன; பெரிய கொள்கலன் நீக்குதல் version மாற்றத்துடன் பின்னணி இசையல் சுத்திகரிப்பு மூலம் நிறைவடைகிறது, அடைப்பு வரிசைகள் மாற்றப் பாய்வு மற்றும் நியூகிய-இடையே அறிவிப்புகள் மூலம் விழிக்கப்படுகின்றன.
+GGu0nFVDfLSRWUJ_6pcUPg சீன மொழிப் பிரித்தல் மற்றும் முழு-உரைத் தேடல்: SQL முழு-உரைத் தேடலும் Valkey தேடலும் [mcut](https://crates.io/crates/mcut) சீன மொழிப் பிரித்தலையும் [lexf](https://crates.io/crates/lexf) சொல் வடிவ ஒருங்கிணைப்பையும் பகிர்ந்து கொண்டு தலைகீழ் குறியீட்டை உருவாக்குகின்றன.
+e5QSxt0CfYUJNO7txhyywQ # தொகுதிக் கட்டமைப்பு
+yY87aF66koAtTLVYnr21fA | கோப்புறை | பொறுப்பு |
+ZmIEHrkJ0cTcoGnS0K1keQ | `core/` | நெறிமுறை சார்பற்ற வகைகள், கணித குறியாக்கம், தொகுதித் தொடராக்கம் மற்றும் திசையன் வெளிப்பாட்டு மதிப்பீடு |
+5bFBpKsolb_4A_Qt5bESvg | `codec/` | பைனரி குறியாக்கம் மற்றும் குறியீட்டு உருவாக்கக் கருவிகள் |
+7jfzpZsT2m7qjVS2ffvXOw | `kv/` | TiKV gRPC பரிமாற்ற அடுக்கு, ஓட்டக் கட்டுப்பாடு, Keyspace கையாளிகள் மற்றும் பரிவர்த்தனை ஒருங்கிணைப்பு |
+p0Bm-Cs396pDCXxxUS0ehQ | `engine/` | கோப்புறை உபதரவு, AutoID, குறியீடுகள், பரிவர்த்தனைச் சேமிப்பகம், ஆன்லைன் DDL, பிரிவுகள் மற்றும் முழு-உரைத் தேடல் |
+Bb-a0PQ5KDcVBxs0yF6WnQ | `pg/` | PostgreSQL வரி நெறிமுறை, வலை அணுகல், SPI, தர்க்கபூர்வ நகலெடுத்தல் மற்றும் சர்வர் |
+jS0076u6a0RDUPlc-xx_6w | `sql/` | SQL பகுப்பாய்வு, மேம்படுத்தி, செயல்பாட்டுத் திட்ட உருவாக்கம், அமைப்புப் பார்வைகள், செயல்முறை மொழிகள் மற்றும் தூண்டிகள் |
+C_DTjr2QRfeRb4Rb33zlaA | `plugin/` | உள்ளமைக்கப்பட்ட விரிவாக்கக் கூறுகள் மற்றும் PG C ABI பொருந்துத்தகுதல் ஏற்றி |
+OdeZcHPKLvZoZesRXvnNxg | `app/` | உட்பொதித்த செயல்பாட்டு நேரம், சேவை காவல் நிரல்கள் மற்றும் கட்டளை வரி கருவிகள் |
+7kXYSzffnD_yGt_y8jI2UA | `tests/` | முக்கியப் பொருந்துத்தகு மதிப்பீடுகள் மற்றும் முன்முனை-முடிவு சரிபார்ப்பு வழக்குகள் |
+z24SmW2tfWaVgCCaNpgLLQ # உருவாக்குதல் மற்றும் இயக்குதல்
+84MNbPqybBXcVFq6tDEmOA ```bash
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+fZfA0SLOS8sQcJyajLj2aw cargo build -p anydb_srv
+e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features pg
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
+dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
+kIyBcBidHA-3LUzMll6P4Q ./test.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+X3Ms5ThAXpn_2cNV7-Lt7g அமைப்புக் கோப்புகள் [NestedText](https://nestedtext.org/) வடிவத்தைப் பயன்படுத்துகின்றன ([serde_nt](https://crates.io/crates/serde_nt) மூலம் பகுப்பாய்வு செய்யப்படுகின்றன):
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+qkFvvSfUs6k0-PdyWLksdA tls_mode: allow
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+zTszHW7V5t-0cc154jro6A pd_endpoint_li: 127.0.0.1:2379
+j9puHgaNvpb1sY_XsgqlVw ```
+FjTmCUv_dLXuYCIZwZSIjQ `keyspace`: API v2 Keyspace பெயர்.
+GHPzmvZdzaCjue7ROUgpGQ `auto_create_keyspace`: Keyspace இல்லையெனில் PD மூலம் தானாக உருவாக்க வேண்டுமா.
+uq_BhCSn4x_vvD9cPzVu7g `worker_core_cnt`: வேலை செய்யும் கோர்களின் எண்ணிக்கை; மேலும் CDC மற்றும் GC-க்காக 1 உள்கட்டமைப்பு கோர் தானாக ஒதுக்கப்படும்.
+rFDNql4OF25KuFNRf48wQA `plain_listen`: பிளெயின்-டெக்ஸ்ட் சேவைக்கான கேட்பு முகவரி.
+tfq-d9sp9wZT-tIpCJQDjw `admin_listen`: நிர்வாகப் பக்கம் மற்றும் கண்காணிப்பு அளவீடுகளுக்கான கேட்பு முகவரி.
+dxUItOJ4sgn5bkc55bXSQA `default_tenant_timeout`: புதிதாக உருவாக்கப்படும் வாடிக்கையாளர்களுக்கான இயல்புநிலைக் காலவரைய வார்ப்பு (மில்லிவினாடிகள்; `0` என்றால் வரம்பில்லை).
+kg6hONaKqqvalH2b9DbUQQ `tls_mode`: பரிமாற்றப் பாதுகாப்பு நிலை; `disabled`, `allow`, `require` ஆகியவை ஆதரிக்கப்படுகின்றன.
+gI_mUnd2mzYNIx8S1SPOgQ `tikv.pd_endpoint_li`: கம்மா-பிரிக்கப்பட்ட PD நோடு முகவரிகளின் பட்டியல்.
+LaUaFT1rufnGFyHrPsyx2Q செயல்திறன் அழுத்தச் சோதனை மற்றும் ஒப்பீட்டு முடிவுகளை [bench](https://atomgit.com/anydb/bench)-இல் காணலாம்.
+@README.md/ku/TJDAHOgtAsB29E-0mVfb2g
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+-KTMgOgBgObdD_EApUfh7Q AnyDB danegehek belavkirî ya pir-protokol e ku bi Rust-a saf hatiye nivîsandin, li ser hilanîna kilîd-nirx a [TiKV](https://github.com/tikv/tikv) û plansazkirina bêqefl a her core hatiye avakirin, û bi awayekî xwezayî bi çar protokolên PostgreSQL(PG), MariaDB(MySQL), Oracle(IvorySQL) û Valkey(Redis) re lihevhatî ye.
+q5U1zpIL0OvXk7j0bpWAMw Ew gelek protokolan li ser heman bingeha hilanîna belavkirî, pir-kirayî û pîvandinê kom dike, da ku ji bo motorên cuda komik bi cuda neyên domandin; her wiha berfirehkirina horîzontal a nerm a di bin asta deh mîlyonan de û mêvandariya mîlyonan girêdanên bêkar piştgirî dike.
+5Frg_O8CBeEfcNEb-lCeHQ Ji bilî ku wek danegeha serekî ya serbixwe bixebite, AnyDB dikare rasterast wek replîka danegehên serekî yên heyî PostgreSQL(PG), MariaDB(MySQL), Oracle, Valkey(Redis) were girêdan, ji bo paşvegirtina li cihê din, veqetandina analîza tenê-xwendinê û koçberiya gav bi gav.
+0DCwu9UJrEN-qgx8a1mZ4Q # Piştgiriya protokolan
+ckg5sQyM0aqyRE0p9HNIbg Li aliyê serverê bi xwerû hemû protokol têne çalak kirin, û bi guheztinên taybetmendiyê yên Cargo dikare li gorî hewcedariyê were kêm kirin; her protokol li porteke cuda guhdarî dike, û bi pêşgireke mîhengbar her Keyspace ji hev vediqetîne, ji ber vê yekê komek TiKV dikare gelek sazgehên AnyDB yên bê destwerdan hilgire.
+sG290IeN-TnoE4kd-q3--Q | Protokol | Porta xwerû | Guheztina taybetmendiyê | Qada lihevhatinê û replîkasyonê |
+VpOMimSEcRsp8BfVx2A5mw | PostgreSQL(PG) | `5432` | `pg` | Protokola PostgreSQL 19 û replîkasyona mentiqî ya du alî bi `pgoutput` |
+p2uVuE_QR31esQ0J386VIg | MariaDB(MySQL) | `3306` | `mariadb` | Protokola MariaDB 11.8 û replîkasyona du alî ya Binlog |
+PnmG-lOcuPgyLquxqGdNkA | Oracle(IvorySQL) | `1521` | `oracle` | Li gorî semantîka [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokola TNS û herikîna guhertinên mentiqî |
+IjoIId2G6amY0RHsSo1jMA | Valkey(Redis) | `6379` | `valkey` | Protokola Valkey 9.2 (bi xwerû RESP2, piştgiriya bilindkirina RESP3 bi `HELLO 3`), Lua 5.1/Function (bi xwerû RESP2, piştgiriya çalakkirina RESP3 bi `setresp(3)`) û replîkasyona `PSYNC2`/AOF |
+_YhbGOTHvxErB9MoS2QR7w Testên regresyona dawî-bi-dawî yên lihevhatina herikîna sereke û sepanên çavkaniya vekirî, amûrên aliyê rêveberiyê li [compat](https://atomgit.com/anydb/compat) in.
+WkRmsWfP5dnusC_md9gnXg # Ji depoyê û yedekgirtina dûr
+u-kzBnrN4Awyqi0qfiZoFQ Bi saya têketina herikîna kopiyê ya xwerû ya protokolan, AnyDB dikare bêyî guhertina depoya sereke ya karûbarê heyî û koda sepandinê, wekî depoya alîkar daneyan hevaheng bike:
+pbqG1aDDLC2nfnkw0-2TBg Yedekgirtina vegera ji felaketan a dûr: guhertinên depoya sereke ya jorîn ji navbera navendên daneyan ve abone dike û wan bi awayekî navendî di heman komê TiKV de bi domdarî diparêze.
+1jYq33xgqXCzzcABqACg7w Parvekirina xwendinê tenê û raporê: daxwazên xwendinê tenê yên karûbarê, derxistina statîstîkan û kişandina yedekan digire ser xwe, da ku zexta li ser depoya sereke ya çavkanî kêm bike.
+Nc_3hte2ZrwTe8XMa465NA Parastina dualî ya dijî çerxê û veguhastina gav-bi-gav: bi nîşankirina çavkaniya tranzaksiyonan ji kopiyên çerxê diparêze û di dema koçkirinê de berawirdkirina nivîsandina dualî û manevrayên veguhastinê piştgirî dike.
+nhlTWpuq4rZSgqLPCMrtxQ # Pir-xwedî û rêveberî
+ir3hZs-QibGARC162X8ALA Veqetandina xwedî û daneygehê: nîşanderên xwedî yên asta `u64` û daneygehên asta `u64` piştgirî dike; xwediyên vala tenê nêzîkî 1 KB metadaneyan digirin, bêyî ku têl an Region-ên vala yên serbixwe veqetînin.
+jlsEnGdSdAAuGLxT_XedeQ Rêxistina girêdanê û hişkkirinê: li ser bingeha [hio](https://crates.io/crates/hio), girêdana her navendê û çerxa bûyerên torê ya bêqefl pêk tîne; rewşa girêdanên vala dikare were hişkkirin û rawestandin da ku asta bingehîn a bîrê were kontrolkirin.
+U3M_SkhjX53ImsABNs1nfg Rêveberiya dema derengiyê ya çar-astî: li gorî xwedî, daneygeh, bikarhêner û rûniştinê, nirxa herî biçûk a ne-sifir wekî sînorê dema derengiyê digire û daxwazên hêdî û tranzaksiyonên dirêj bi awayekî yekgirtî sînordar dike.
+YwP8M4X_R6unxYOeAdwhzQ Parvekirina hesabên bikaranînê: bikaranîna xwendin-nivîsandin, hesabkirin û depokirinê li gorî xwedî, daneygeh û bikarhêner di dema rastîn de statîstîk dike, da ku avakirina pergala hesabkirinê ya pir-xwedî hêsan bike.
+yNb9VK9EyCtGaEkudGPIVQ # Konteynerên gelek û parvekirina peyvên Çînî
+_JXNeo2hMcySF0gaLi0Qxw Depokirina bi sedan milyon konteyneran: Hash, Set, ZSet, List, Stream û Bitmap di Valkey(Redis) de li gorî mifteyên jêrîn ên guhertoyî tên parçekirin û di TiKV de tên depokirin; jêbirina konteynerên mezin bi guhertina guhertoyan û paqijkirina paşve ya asînkron tê temamkirin, û rêzên astengkirî bi herikîna guhertinê û agahdarkirina navbera navendan tên hişyarkirin.
+GGu0nFVDfLSRWUJ_6pcUPg Tokenîzasyona çînî û lêgerîna tevahî-nivîsê: Lêgerîna tevahî-nivîsê ya SQL û lêgerîna Valkey bi hev re tokenîzasyona çînî ya [mcut](https://crates.io/crates/mcut) û lematîzasyona [lexf](https://crates.io/crates/lexf) bikar tînin da ku îndeksa berevajî ava bikin.
+e5QSxt0CfYUJNO7txhyywQ # Struktura modûlê
+yY87aF66koAtTLVYnr21fA | Peldank | Erk |
+ZmIEHrkJ0cTcoGnS0K1keQ | `core/` | Cureyên bêprotokol, kodkirina arîtmetîk, serialîzasyona tuple û nirxandina îfadeya vektorî |
+5bFBpKsolb_4A_Qt5bESvg | `codec/` | Amûrên kodkirina binarî û hilberîna kodê |
+7jfzpZsT2m7qjVS2ffvXOw | `kv/` | Qata veguhastinê ya TiKV gRPC, kontrola herikînê, destikên Keyspace û hevrêzkirina transaksiyonan |
+p0Bm-Cs396pDCXxxUS0ehQ | `engine/` | Metedata peldankan, AutoID, îndeks, hilanîna transaksiyonan, DDL-ya serhêl, dabeşkirin û lêgerîna tevahî-nivîsê |
+Bb-a0PQ5KDcVBxs0yF6WnQ | `pg/` | Protokola têl a PostgreSQL, gihîştina torê, SPI, dubarekirina mentiqî û aliyê serverê |
+jS0076u6a0RDUPlc-xx_6w | `sql/` | Parsekirina SQL, optimîzker, hilberîna plana bicihanînê, dîmenên pergalê, zimanê prosedurî û trigger |
+C_DTjr2QRfeRb4Rb33zlaA | `plugin/` | Pêvekên berfirehkirinê yên navxweyî û adaptera lihevhatinê ya PG C ABI |
+OdeZcHPKLvZoZesRXvnNxg | `app/` | Runtime-ya vehewandî, daemona xizmetê û amûrên rêzika fermanê |
+7kXYSzffnD_yGt_y8jI2UA | `tests/` | Testên nirxandina lihevhatina bingehîn û rastpêvajiya dawî-bi-dawî |
+z24SmW2tfWaVgCCaNpgLLQ # Avakirin û Xebitandin
+84MNbPqybBXcVFq6tDEmOA ```bash
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+fZfA0SLOS8sQcJyajLj2aw cargo build -p anydb_srv
+e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features pg
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
+dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
+kIyBcBidHA-3LUzMll6P4Q ./test.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+X3Ms5ThAXpn_2cNV7-Lt7g Konfîgurasyon bi formata [NestedText](https://nestedtext.org/) tê bikaranîn (ji aliyê [serde_nt](https://crates.io/crates/serde_nt) ve tê parsekirin):
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+qkFvvSfUs6k0-PdyWLksdA tls_mode: allow
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+zTszHW7V5t-0cc154jro6A pd_endpoint_li: 127.0.0.1:2379
+j9puHgaNvpb1sY_XsgqlVw ```
+FjTmCUv_dLXuYCIZwZSIjQ `keyspace`: Navê Keyspace ya API v2.
+GHPzmvZdzaCjue7ROUgpGQ `auto_create_keyspace`: Ka dema Keyspace tune be bi PD bixweber were afirandin.
+uq_BhCSn4x_vvD9cPzVu7g `worker_core_cnt`: Hejmara navendên kar; wekî din 1 navenda bingehîn bixweber tê veqetandin ji bo CDC û GC.
+rFDNql4OF25KuFNRf48wQA `plain_listen`: Adresa guhdarîkirina xizmeta nivîsa sade.
+tfq-d9sp9wZT-tIpCJQDjw `admin_listen`: Adresa guhdarîkirina aliyê rêveberiyê û pîvanên çavdêriyê.
+dxUItOJ4sgn5bkc55bXSQA `default_tenant_timeout`: Şablona dema betalê ya standard a kirêkarên nû (mîlîçirke, `0` tê wateya bêsînor).
+kg6hONaKqqvalH2b9DbUQQ `tls_mode`: Moda ewlehiya veguhastinê, `disabled`, `allow` û `require` piştgirî dike.
+gI_mUnd2mzYNIx8S1SPOgQ `tikv.pd_endpoint_li`: Lîsteya adresên girêdanên PD yên bi vîrgul veqetandî.
+LaUaFT1rufnGFyHrPsyx2Q Encamên ceribandina performansê û berawirdkirinê li [bench](https://atomgit.com/anydb/bench) bibînin.
+@README.md/lo/TJDAHOgtAsB29E-0mVfb2g
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+-KTMgOgBgObdD_EApUfh7Q AnyDB ແມ່ນຖານຂໍ້ມູນແບບກະຈາຍຫຼາຍໂປຣໂຕຄອນທີ່ຂຽນດ້ວຍ Rust ລ້ວນ, ສ້າງຂຶ້ນເທິງພື້ນຖານການເກັບຂໍ້ມູນແບບຄີ-ຄ່າ [TiKV](https://github.com/tikv/tikv) ແລະ ການຈັດສັນງານແບບບໍ່ໃຊ້ລັອກຕໍ່ແຕ່ລະຄອບ; ຮອງຮັບໂປຣໂຕຄອນທັງສີ່ຄື PostgreSQL(PG), MariaDB(MySQL), Oracle(IvorySQL) ແລະ Valkey(Redis) ໂດຍກົງ.
+q5U1zpIL0OvXk7j0bpWAMw ມັນລວບລວມຫຼາຍໂປຣໂຕຄອນເຂົ້າສູ່ພື້ນຖານການເກັບຂໍ້ມູນແບບກະຈາຍ, ການຈັດການຜູ້ເຊົ່າຫຼາຍລາຍ ແລະ ການວັດແທກການໃຊ້ງານຊຸດດຽວກັນ, ຫຼີກລ່ຽງການດູແລຄລັສເຕີແຍກຕ່າງຫາກສຳລັບແຕ່ລະເອັນຈິນ; ພ້ອມກັນນັ້ນຍັງຮອງຮັບການຂະຫຍາຍແບບແນວນອນຢ່າງລຽບງ່າຍໃນຂະໜາດຕ່ຳກວ່າສິບລ້ານໜ່ວຍ ແລະ ການຈັດການການເຊື່ອມຕໍ່ທີ່ຫວ່າງເປົ່າລະດັບລ້ານ.
+5Frg_O8CBeEfcNEb-lCeHQ ນອກຈາກການເຮັດວຽກເປັນຖານຂໍ້ມູນຫຼັກແບບອິດສະຫຼະແລ້ວ, AnyDB ຍັງສາມາດຕິດຕັ້ງເປັນຖານຂໍ້ມູນຍ່ອຍຂອງຖານຂໍ້ມູນຫຼັກ PostgreSQL(PG), MariaDB(MySQL), Oracle ຫຼື Valkey(Redis) ທີ່ມີຢູ່ໄດ້ໂດຍກົງ, ເພື່ອໃຊ້ໃນການສຳຮອງຂໍ້ມູນຕ່າງຖິ່ນ, ການແບ່ງໂຫຼດການວິເຄາະແບບອ່ານຢ່າງດຽວ ແລະ ການຍ້າຍຂໍ້ມູນແບບຄ່ອຍເປັນຄ່ອຍໄປ.
+0DCwu9UJrEN-qgx8a1mZ4Q # ການຮອງຮັບໂປຣໂຕຄອນ
+ckg5sQyM0aqyRE0p9HNIbg ໂດຍປົກກະຕິແລ້ວ ເຊີບເວີຈະເປີດໃຊ້ໂປຣໂຕຄອນທັງໝົດ, ສາມາດຕັດອອກຕາມຄວາມຕ້ອງການໄດ້ໂດຍໃຊ້ Cargo feature; ແຕ່ລະໂປຣໂຕຄອນຟັງຢູ່ເທິງພອດທີ່ແຍກຈາກກັນ ແລະ ແຍກ Keyspace ຂອງຕົນອອກດ້ວຍຄຳນຳໜ້າທີ່ກຳນົດໄດ້, ດັ່ງນັ້ນ TiKV ຄລັສເຕີຊຸດດຽວຈຶ່ງສາມາດຮອງຮັບ AnyDB ຫຼາຍໂຕທີ່ບໍ່ກະທົບກັນໄດ້.
+sG290IeN-TnoE4kd-q3--Q | ໂປຣໂຕຄອນ | ພອດເລີ່ມຕົ້ນ | ສະວິດເປີດໃຊ້ຄຸນສົມບັດ | ຂອບເຂດການຮອງຮັບ ແລະ ການສຳເນົາ |
+VpOMimSEcRsp8BfVx2A5mw | PostgreSQL(PG) | `5432` | `pg` | ໂປຣໂຕຄອນ PostgreSQL 19 ແລະ ການສຳເນົາແບບເຫດຜົນສອງທິດທາງດ້ວຍ `pgoutput` |
+p2uVuE_QR31esQ0J386VIg | MariaDB(MySQL) | `3306` | `mariadb` | ໂປຣໂຕຄອນ MariaDB 11.8 ແລະ ການສຳເນົາ Binlog ສອງທິດທາງ |
+PnmG-lOcuPgyLquxqGdNkA | Oracle(IvorySQL) | `1521` | `oracle` | ອ້າງອີງຄວາມໝາຍຂອງ [IvorySQL](https://github.com/IvorySQL/IvorySQL), ໂປຣໂຕຄອນ TNS ແລະ ກະແສການປ່ຽນແປງແບບເຫດຜົນ |
+IjoIId2G6amY0RHsSo1jMA | Valkey(Redis) | `6379` | `valkey` | ໂປຣໂຕຄອນ Valkey 9.2 (ໂດຍປົກກະຕິໃຊ້ RESP2, ຮອງຮັບການອັບເກຣດເປັນ RESP3 ດ້ວຍ `HELLO 3`), Lua 5.1/Function (ໂດຍປົກກະຕິໃຊ້ RESP2, ຮອງຮັບການເປີດ RESP3 ດ້ວຍ `setresp(3)`) ແລະ ການສຳເນົາ `PSYNC2`/AOF |
+_YhbGOTHvxErB9MoS2QR7w ການທົດສອບ regression ແບບ end-to-end ສຳລັບຄວາມສາມາດໃນການຮອງຮັບຂະບວນການຫຼັກ, ແອັບພລິເຄຊັນແຫຼ່ງເປີດ ແລະ ເຄື່ອງມືຈັດການຢູ່ທີ່ [compat](https://atomgit.com/anydb/compat).
+WkRmsWfP5dnusC_md9gnXg # ຖານຂໍ້ມູນຍ່ອຍ ແລະ ການສຳຮອງຂໍ້ມູນຕ່າງຖິ່ນ
+u-kzBnrN4Awyqi0qfiZoFQ ດ້ວຍການເຊື່ອມຕໍ່ຜ່ານກະແສການສຳເນົາແບບເດີມຂອງແຕ່ລະໂປຣໂຕຄອນ, AnyDB ສາມາດເຮັດວຽກເປັນຖານຂໍ້ມູນຍ່ອຍເພື່ອຊິງຂໍ້ມູນໄດ້ໂດຍບໍ່ຕ້ອງປ່ຽນແປງຖານຂໍ້ມູນຫຼັກທຸລະກິດ ແລະ ລະຫັດແອັບພລິເຄຊັນທີ່ມີຢູ່:
+pbqG1aDDLC2nfnkw0-2TBg ການສຳຮອງຂໍ້ມູນເພື່ອຟື້ນຟູຈາກໄພພິບັດຕ່າງຖິ່ນ: ຈອງຮັບການປ່ຽນແປງຈາກຖານຂໍ້ມູນຫຼັກຕົ້ນທາງຂ້າມຫ້ອງເຄື່ອງ ແລະ ເກັບຮັກສາໄວ້ຢ່າງລວມສູນໃນ TiKV ຄລັສເຕີຊຸດດຽວກັນ.
+1jYq33xgqXCzzcABqACg7w ການແບ່ງໂຫຼດການອ່ານຢ່າງດຽວ ແລະ ການສ້າງລາຍງານ: ຮັບຜິດຊອບການສອບຖາມແບບອ່ານຢ່າງດຽວຂອງທຸລະກິດ, ການສົ່ງອອກສະຖິຕິ ແລະ ການດຶງຂໍ້ມູນສຳຮອງ, ເພື່ອຫຼຸດຄວາມກົດດັນໃຫ້ແກ່ຖານຂໍ້ມູນຫຼັກຕົ້ນທາງ.
+Nc_3hte2ZrwTe8XMa465NA ການປ້ອງກັນວົງຈອນຢ້ອນກັບສອງທິດທາງ ແລະ ການປ່ຽນຜ່ານແບບຄ່ອຍເປັນຄ່ອຍໄປ: ໃຊ້ຕົວລະບຸແຫຼ່ງທີ່ມາຂອງທຸລະກຳເພື່ອຫຼີກລ່ຽງການສຳເນົາຢ້ອນກັບ, ຮອງຮັບການຂຽນຄູ່ ແລະ ການທົດລອງປ່ຽນຜ່ານໃນຊ່ວງຍ້າຍຂໍ້ມູນ.
+nhlTWpuq4rZSgqLPCMrtxQ # ການຈັດການຜູ້ເຊົ່າຫຼາຍລາຍ ແລະ ການຄຸ້ມຄອງ
+ir3hZs-QibGARC162X8ALA ການແຍກຜູ້ເຊົ່າ ແລະ ຖານຂໍ້ມູນ: ຮອງຮັບຕົວລະບຸຜູ້ເຊົ່າ ແລະ ຖານຂໍ້ມູນໃນລະດັບ `u64`; ຜູ້ເຊົ່າທີ່ຫວ່າງເປົ່າຈະໃຊ້ຂໍ້ມູນ meta ພຽງປະມານ 1 KB, ໂດຍບໍ່ຈັດສັນ thread ຫຼື Region ຫວ່າງເປົ່າແຍກຕ່າງຫາກ.
+jlsEnGdSdAAuGLxT_XedeQ ການຈັດສັນການເຊື່ອມຕໍ່ ແລະ ການປິດການໃຊ້ງານ: ໃຊ້ [hio](https://crates.io/crates/hio) ເພື່ອຈັດສັນແຕ່ລະຄອບ ແລະ ສ້າງ event loop ເຄືອຂ່າຍແບບບໍ່ໃຊ້ລັອກ; ສະຖານະການເຊື່ອມຕໍ່ທີ່ຫວ່າງເປົ່າສາມາດຖືກປິດການໃຊ້ງານໄວ້ເພື່ອຄວບຄຸມຂັ້ນຕ່ຳຂອງໜ່ວຍຄວາມຈຳ.
+U3M_SkhjX53ImsABNs1nfg ການຄຸ້ມຄອງເວລາໝົດໄລຍະສີ່ລະດັບ: ເອົາຄ່າຕ່ຳສຸດທີ່ບໍ່ແມ່ນສູນຈາກສີ່ລະດັບຄື ຜູ້ເຊົ່າ, ຖານຂໍ້ມູນ, ຜູ້ໃຊ້ ແລະ ເຊສຊັນ ເພື່ອກຳນົດຂອບເຂດເວລາສູງສຸດ, ກຳນົດຂໍ້ຈຳກັດຢ່າງເປັນເອກະພາບສຳລັບການສອບຖາມທີ່ຊ້າ ແລະ ທຸລະກຳທີ່ດຳເນີນດົນ.
+YwP8M4X_R6unxYOeAdwhzQ ການແບ່ງຄ່າໃຊ້ຈ່າຍຕາມການໃຊ້ງານ: ນັບສະຖິຕິການອ່ານ-ຂຽນ, ການຄຳນວນ ແລະ ການເກັບຂໍ້ມູນແບບ real-time ຕາມຜູ້ເຊົ່າ, ຕາມຖານຂໍ້ມູນ ແລະ ຕາມຜູ້ໃຊ້, ເພື່ອສະດວກໃນການສ້າງລະບົບຄິດຄ່າບໍລິການສຳລັບຜູ້ເຊົ່າຫຼາຍລາຍ.
+yNb9VK9EyCtGaEkudGPIVQ # ການເກັບກ່ຽວ container ຈຳນວນຫຼາຍ ແລະ ການແບ່ງຄຳພາສາຈີນ
+_JXNeo2hMcySF0gaLi0Qxw ການເກັບກ່ຽວ container ລະດັບຮ້ອຍລ້ານໜ່ວຍ: Hash, Set, ZSet, List, Stream ແລະ Bitmap ໃນ Valkey(Redis) ຈະຖືກແຍກເປັນ sub-key ຕາມເວີຊັນ ແລະ ເກັບໄວ້ໃນ TiKV; ການລຶບ container ໃຫຍ່ຈະດຳເນີນການໂດຍການປ່ຽນເວີຊັນ ພ້ອມກັບການລ້າງຂໍ້ມູນແບບ asynchronous ໃນພື້ນຫຼັງ, ສ່ວນຄິວແບບບລັອກຈະຖືກປຸກໃຫ້ເຮັດວຽກໂດຍອາໄສກະແສການປ່ຽນແປງ ແລະ ການແຈ້ງເຕືອນລະຫວ່າງຄອບ.
+GGu0nFVDfLSRWUJ_6pcUPg ການແບ່ງຄຳພາສາຈີນ ແລະ ການຄົ້ນຫາເນື້ອຫາທັງໝົດ: ການຄົ້ນຫາເນື້ອຫາທັງໝົດໃນ SQL ແລະ ການຄົ້ນຫາໃນ Valkey ໃຊ້ຮ່ວມກັນ [mcut](https://crates.io/crates/mcut) ສຳລັບການແບ່ງຄຳພາສາຈີນ ແລະ [lexf](https://crates.io/crates/lexf) ສຳລັບການລວມຮູບຄຳ ເພື່ອສ້າງດັດຊະນີແບບປີ້ນກັບ.
+e5QSxt0CfYUJNO7txhyywQ # ໂຄງສ້າງໂມດູນ
+yY87aF66koAtTLVYnr21fA | ໄດເຣັກຕໍຣີ | ໜ້າທີ່ຮັບຜິດຊອບ |
+ZmIEHrkJ0cTcoGnS0K1keQ | `core/` | ປະເພດທີ່ບໍ່ຂຶ້ນກັບໂປຣໂຕຄອນ, ການເຂົ້າລະຫັດແບບເລກຄະນິດ, ການສະລີອາລີເຊທັບພູນ ແລະ ການປະເມີນຜົນນິພົດແບບເວັກເຕີ |
+5bFBpKsolb_4A_Qt5bESvg | `codec/` | ເຄື່ອງມືສຳລັບການເຂົ້າລະຫັດແບບບິນນາລີ ແລະ ການສ້າງລະຫັດ |
+7jfzpZsT2m7qjVS2ffvXOw | `kv/` | ຊັ້ນການສົ່ງຂໍ້ມູນ TiKV gRPC, ການຄວບຄຸມການໄຫຼ, ຕົວຈັບ Keyspace ແລະ ການປະສານງານທຳນຽມ |
+p0Bm-Cs396pDCXxxUS0ehQ | `engine/` | ເມຕາດາຕາຂອງໄດເຣັກຕໍຣີ, AutoID, ດັດຊະນີ, ການເກັບຂໍ້ມູນທຳນຽມ, DDL ແບບອອນລາຍ, ການແບ່ງພາກ ແລະ ການຄົ້ນຫາເນື້ອຫາທັງໝົດ |
+Bb-a0PQ5KDcVBxs0yF6WnQ | `pg/` | ໂປຣໂຕຄອນທາງສາຍ PostgreSQL, ການເຊື່ອມຕໍ່ເຄືອຂ່າຍ, SPI, ການສຳເນົາແບບລໍຈິກ ແລະ ຝ່າຍເຊີບເວີ |
+jS0076u6a0RDUPlc-xx_6w | `sql/` | ການແຍກວິເຄາະ SQL, ຕົວປັບປຸງໃຫ້ເໝາະສົມ, ການສ້າງແຜນການປະຕິບັດ, ວິວລະບົບ, ພາສາໂປຣຊີຈູແອລ ແລະ ທຣິກເກີ |
+C_DTjr2QRfeRb4Rb33zlaA | `plugin/` | ປລັກອິນສ່ວນຂະຫຍາຍທີ່ມີໃນຕົວ ແລະ ການປັບຕົວໃຫ້ເຂົ້າກັນໄດ້ກັບ PG C ABI |
+OdeZcHPKLvZoZesRXvnNxg | `app/` | ຣັນທາມຝັງຕົວ, ດີມອນບໍລິການ ແລະ ເຄື່ອງມືຄຳສັ່ງທາງສາຍ |
+7kXYSzffnD_yGt_y8jI2UA | `tests/` | ການປະເມີນຄວາມເຂົ້າກັນໄດ້ຂອງແກນຫຼັກ ແລະ ກໍລະນີກວດສອບແບບຕົ້ນທາງຈົນຈົບ |
+z24SmW2tfWaVgCCaNpgLLQ # ການສ້າງ ແລະ ການດຳເນີນງານ
+84MNbPqybBXcVFq6tDEmOA ```bash
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+fZfA0SLOS8sQcJyajLj2aw cargo build -p anydb_srv
+e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features pg
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
+dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
+kIyBcBidHA-3LUzMll6P4Q ./test.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+X3Ms5ThAXpn_2cNV7-Lt7g ໄຟລ໌ການຕັ້ງຄ່າໃຊ້ຮູບແບບ [NestedText](https://nestedtext.org/) (ວິເຄາະໂດຍ [serde_nt](https://crates.io/crates/serde_nt)):
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+qkFvvSfUs6k0-PdyWLksdA tls_mode: allow
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+zTszHW7V5t-0cc154jro6A pd_endpoint_li: 127.0.0.1:2379
+j9puHgaNvpb1sY_XsgqlVw ```
+FjTmCUv_dLXuYCIZwZSIjQ `keyspace`: ຊື່ Keyspace ຂອງ API v2.
+GHPzmvZdzaCjue7ROUgpGQ `auto_create_keyspace`: ວ່າຈະສ້າງ Keyspace ອັດຕະໂນມັດຜ່ານ PD ຫຼືບໍ່ ເມື່ອບໍ່ມີ Keyspace.
+uq_BhCSn4x_vvD9cPzVu7g `worker_core_cnt`: ຈຳນວນຄໍຣເວີກ, ນອກຈາກນັ້ນຈະຈັດສັນຄໍຣພື້ນຖານໂຄງສ້າງ 1 ຄໍຣໂດຍອັດຕະໂນມັດ ເພື່ອຮັບຜິດຊອບ CDC ແລະ GC.
+rFDNql4OF25KuFNRf48wQA `plain_listen`: ທີ່ຢູ່ຮັບຟັງຂອງບໍລິການແບບບໍ່ເຂົ້າລະຫັດ.
+tfq-d9sp9wZT-tIpCJQDjw `admin_listen`: ທີ່ຢູ່ຮັບຟັງຂອງຝ່າຍບໍລິຫານ ແລະ ເມຕຣິກການຕິດຕາມ.
+dxUItOJ4sgn5bkc55bXSQA `default_tenant_timeout`: ແມ່ແບບການໝົດເວລາເລີ່ມຕົ້ນສຳລັບເທແນນທີ່ສ້າງໃໝ່ (ມິນລິວິນາທີ, `0` ໝາຍເຖິງບໍ່ຈຳກັດ).
+kg6hONaKqqvalH2b9DbUQQ `tls_mode`: ໂໝດຄວາມປອດໄພຂອງການສົ່ງຂໍ້ມູນ, ຮອງຮັບ `disabled`, `allow`, `require`.
+gI_mUnd2mzYNIx8S1SPOgQ `tikv.pd_endpoint_li`: ລາຍການທີ່ຢູ່ໂນດ PD ທີ່ແຍກດ້ວຍຈຸລະພາກ.
+LaUaFT1rufnGFyHrPsyx2Q ຜົນການທົດສອບພາລະເພື່ອວັດປະສິດທິພາບ ແລະ ການປຽບທຽບ ເບິ່ງໄດ້ທີ່ [bench](https://atomgit.com/anydb/bench).
+@README.md/lv/TJDAHOgtAsB29E-0mVfb2g
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+-KTMgOgBgObdD_EApUfh7Q AnyDB ir tīri Rust valodā rakstīta izplatīta daudzprotokolu datubāze, kas balstīta uz [TiKV](https://github.com/tikv/tikv) atslēgu-vērtību krātuvi un bezbloķēšanas plānošanu katram kodolam, un tā natīvi atbalsta četrus protokolus: PostgreSQL(PG), MariaDB(MySQL), Oracle(IvorySQL) un Valkey(Redis).
+q5U1zpIL0OvXk7j0bpWAMw Tā apvieno vairākus protokolus vienā izplatītas krātuves, daudznomnieku un uzskaites pamatnē, izvairoties no atsevišķu klasteru uzturēšanas dažādiem dzinējiem; vienlaikus tā atbalsta vienmērīgu horizontālo mērogošanu līdz desmit miljonu līmenim un miljonu tukšgaitas savienojumu mitināšanu.
+5Frg_O8CBeEfcNEb-lCeHQ Papildus darbībai kā neatkarīgai primārajai datubāzei AnyDB var arī tieši pievienoties kā esošas PostgreSQL(PG), MariaDB(MySQL), Oracle, Valkey(Redis) primārās datubāzes sekundārā datubāze — attālinātai dublēšanai, tikai lasāmas analīzes sadalei un pakāpeniskai migrācijai.
+0DCwu9UJrEN-qgx8a1mZ4Q # Protokolu atbalsts
+ckg5sQyM0aqyRE0p9HNIbg Serverī pēc noklusējuma ir iespējoti visi protokoli, un tos var pēc vajadzības sašaurināt ar Cargo līdzekļu slēdžiem; katrs protokols klausās atsevišķā portā un pēc konfigurējama prefiksa izolē savu Keyspace, tāpēc viens TiKV klasteris var mitināt vairākus savstarpēji netraucējošus AnyDB eksemplārus.
+sG290IeN-TnoE4kd-q3--Q | Protokols | Noklusējuma ports | Līdzekļa slēdzis | Saderības un replicēšanas tvērums |
+VpOMimSEcRsp8BfVx2A5mw | PostgreSQL(PG) | `5432` | `pg` | PostgreSQL 19 protokols un `pgoutput` divvirzienu loģiskā replicēšana |
+p2uVuE_QR31esQ0J386VIg | MariaDB(MySQL) | `3306` | `mariadb` | MariaDB 11.8 protokols un Binlog divvirzienu replicēšana |
+PnmG-lOcuPgyLquxqGdNkA | Oracle(IvorySQL) | `1521` | `oracle` | Atsauce uz [IvorySQL](https://github.com/IvorySQL/IvorySQL) semantiku, TNS protokolu un loģisko izmaiņu plūsmu |
+IjoIId2G6amY0RHsSo1jMA | Valkey(Redis) | `6379` | `valkey` | Valkey 9.2 protokols (pēc noklusējuma RESP2, atbalsta `HELLO 3` uzlabošanu uz RESP3), Lua 5.1/Function (pēc noklusējuma RESP2, atbalsta `setresp(3)` RESP3 iespējošanai) un `PSYNC2`/AOF replicēšana |
+_YhbGOTHvxErB9MoS2QR7w Galvenās plūsmas saderības un atvērtā pirmkoda lietojumprogrammu, pārvaldības rīku gala regresijas testi atrodas [compat](https://atomgit.com/anydb/compat).
+WkRmsWfP5dnusC_md9gnXg # Sekundārās datubāzes un attālinātā dublēšana
+u-kzBnrN4Awyqi0qfiZoFQ Izmantojot katra protokola natīvo replicēšanas plūsmu, AnyDB var sinhronizēt datus kā sekundārā datubāze, nemainot esošo biznesa primāro datubāzi un lietojumprogrammas kodu:
+pbqG1aDDLC2nfnkw0-2TBg Attālinātā katastrofu atkopšanas dublēšana: starp datu centriem abonē augšupējās primārās datubāzes izmaiņas un centralizēti tās saglabā vienā TiKV klasterī.
+1jYq33xgqXCzzcABqACg7w Tikai lasāmo vaicājumu un pārskatu sadale: pārņem biznesa tikai lasāmos vaicājumus, statistikas eksportu un dublējumu lejupielādi, mazinot slodzi uz avota primāro datubāzi.
+Nc_3hte2ZrwTe8XMa465NA Divvirzienu cilpu novēršana un pakāpeniska pārslēgšana: ar transakciju izcelsmes identifikatoru novērš cilpveida replicēšanu, atbalsta dubultās rakstīšanas salīdzināšanu un pārslēgšanas mēģinājumus migrācijas laikā.
+nhlTWpuq4rZSgqLPCMrtxQ # Daudznomnieku vide un pārvaldība
+ir3hZs-QibGARC162X8ALA Nomnieku un datubāžu izolācija: atbalsta `u64` līmeņa nomnieku un `u64` līmeņa datubāžu identifikatorus; tukšgaitas nomnieks aizņem tikai aptuveni 1 KB metadatu, nepiešķirot atsevišķu pavedienu vai tukšu Region.
+jlsEnGdSdAAuGLxT_XedeQ Savienojumu plānošana un atūdeņošana: uz [hio](https://crates.io/crates/hio) pamata ir realizēta saistīšana ar katru kodolu un bezbloķēšanas tīkla notikumu cilpa; tukšgaitas savienojumu stāvokli var atūdeņot un novietot, lai kontrolētu atmiņas apakšējo robežu.
+U3M_SkhjX53ImsABNs1nfg Četru līmeņu taimautu pārvaldība: pēc nomnieka, datubāzes, lietotāja un sesijas četriem līmeņiem tiek ņemta mazākā nulles vērtība kā taimauta augšējā robeža, vienoti ierobežojot lēnus vaicājumus un garas transakcijas.
+YwP8M4X_R6unxYOeAdwhzQ Patēriņa atsevišķa uzskaite: reāllaikā pēc nomnieka, datubāzes un lietotāja uzskaita lasīšanas, rakstīšanas, skaitļošanas un krātuves patēriņu, atvieglojot daudznomnieku norēķinu sistēmas izveidi.
+yNb9VK9EyCtGaEkudGPIVQ # Milzīgs konteineru apjoms un ķīniešu valodas vārdu segmentācija
+_JXNeo2hMcySF0gaLi0Qxw Simtiem miljonu konteineru krātuve: Valkey(Redis) Hash, Set, ZSet, List, Stream, Bitmap tiek sadalīti pa versijotām apakšatslēgām un glabāti TiKV; lielu konteineru dzēšana tiek veikta ar versijas pārslēgšanu kopā ar fona asinhrono tīrīšanu, bet bloķējošās rindas tiek modinātas ar izmaiņu plūsmu un starpkodolu paziņojumiem.
+GGu0nFVDfLSRWUJ_6pcUPg Ķīniešu valodas vārdu segmentācija un pilnteksta meklēšana: SQL pilnteksta meklēšana un Valkey meklēšana kopīgi izmanto [mcut](https://crates.io/crates/mcut) ķīniešu valodas vārdu segmentāciju un [lexf](https://crates.io/crates/lexf) lemmatizāciju, lai veidotu invertēto indeksu.
+e5QSxt0CfYUJNO7txhyywQ # Moduļu struktūra
+yY87aF66koAtTLVYnr21fA | Direktorijs | Atbildība |
+ZmIEHrkJ0cTcoGnS0K1keQ | `core/` | No protokola neatkarīgi tipi, aritmētiskā kodēšana, kortežu serializācija un vektorizēta izteiksmju izvērtēšana |
+5bFBpKsolb_4A_Qt5bESvg | `codec/` | Binārās kodēšanas un koda ģenerēšanas rīki |
+7jfzpZsT2m7qjVS2ffvXOw | `kv/` | TiKV gRPC transporta slānis, plūsmas kontrole, Keyspace rokturi un darījumu koordinācija |
+p0Bm-Cs396pDCXxxUS0ehQ | `engine/` | Kataloga metadati, AutoID, indeksi, darījumu krātuve, tiešsaistes DDL, sadalīšana un pilnteksta meklēšana |
+Bb-a0PQ5KDcVBxs0yF6WnQ | `pg/` | PostgreSQL vadu protokols, tīkla piekļuve, SPI, loģiskā replicēšana un servera puse |
+jS0076u6a0RDUPlc-xx_6w | `sql/` | SQL parsēšana, optimizētājs, izpildes plānu ģenerēšana, sistēmas skati, procesuālā valoda un trigeri |
+C_DTjr2QRfeRb4Rb33zlaA | `plugin/` | Iebūvēti paplašinājumu spraudņi un PG C ABI saderības adaptācija |
+OdeZcHPKLvZoZesRXvnNxg | `app/` | Iegultais izpildlaiks, servisa dēmons un komandrindas rīki |
+7kXYSzffnD_yGt_y8jI2UA | `tests/` | Pamatkodola saderības novērtēšanas un no gala līdz galam validācijas testgadījumi |
+z24SmW2tfWaVgCCaNpgLLQ # Būvēšana un palaišana
+84MNbPqybBXcVFq6tDEmOA ```bash
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+fZfA0SLOS8sQcJyajLj2aw cargo build -p anydb_srv
+e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features pg
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
+dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
+kIyBcBidHA-3LUzMll6P4Q ./test.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+X3Ms5ThAXpn_2cNV7-Lt7g Konfigurācijas fails ir [NestedText](https://nestedtext.org/) formātā (to parsē [serde_nt](https://crates.io/crates/serde_nt)):
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+qkFvvSfUs6k0-PdyWLksdA tls_mode: allow
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+zTszHW7V5t-0cc154jro6A pd_endpoint_li: 127.0.0.1:2379
+j9puHgaNvpb1sY_XsgqlVw ```
+FjTmCUv_dLXuYCIZwZSIjQ `keyspace`: API v2 Keyspace nosaukums.
+GHPzmvZdzaCjue7ROUgpGQ `auto_create_keyspace`: vai automātiski izveidot Keyspace, izmantojot PD, ja tas trūkst.
+uq_BhCSn4x_vvD9cPzVu7g `worker_core_cnt`: darba kodolu skaits; papildus automātiski piešķir 1 infrastruktūras kodolu, kas atbild par CDC un GC.
+rFDNql4OF25KuFNRf48wQA `plain_listen`: vienkāršā teksta pakalpojuma klausīšanās adrese.
+tfq-d9sp9wZT-tIpCJQDjw `admin_listen`: administrācijas un monitoringa metriku klausīšanās adrese.
+dxUItOJ4sgn5bkc55bXSQA `default_tenant_timeout`: jauna nomnieka noklusējuma noildzes veidne (milisekundes, `0` nozīmē bez ierobežojuma).
+kg6hONaKqqvalH2b9DbUQQ `tls_mode`: transporta drošības režīms, atbalsta `disabled`, `allow`, `require`.
+gI_mUnd2mzYNIx8S1SPOgQ `tikv.pd_endpoint_li`: ar komatu atdalīts PD mezglu adrešu saraksts.
+LaUaFT1rufnGFyHrPsyx2Q Veiktspējas stresa testu un salīdzinājuma rezultāti skatāmi [bench](https://atomgit.com/anydb/bench).

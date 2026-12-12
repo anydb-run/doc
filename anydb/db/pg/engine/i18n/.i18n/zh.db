@@ -48,3 +48,1978 @@ _GojbSemJblchqyzfyB9cg # Features
 qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: links the native C extension host
 7PoD6fMtB32BSxw8czsQ3Q `builtin_all` and individual extension features (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): enable built-in extensions
 zkgRn2NGro0B8x2OVOcbCw `mock` is excluded from release builds.
+@README.md/zh-TW/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ 行程內 PostgreSQL 19 引擎。它把目錄、會話、DDL、DML、例程、二層狀態與邏輯複製組裝成可被線協定伺服器驅動的靜態模組。
+eq8mcCBJFOGdFgRS14TjyA # 它解決什麼問題
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL 的執行棧遠大於線協定本身。把引擎與協定伺服器混在一個應用層包裡，會讓其他引擎被迫連結這套解析器與執行器，也讓應用層膨脹到難以審查。
+LyM-mCIKBc1KIxFNwyNbLg 本 crate 只保留 PostgreSQL 引擎部分：
+9p6wripGLVqfnUED4AWykw 目錄持久化、租戶目錄與描述子快取
+SuvgFej6BuKShGK684vZuA 會話執行 `parser -> plan -> exec -> sysview -> gen` 全鏈路
+89oGgp-B8523rqCMqErlag DDL、DML、分區、索引、觸發器與 PL/pgSQL 例程
+gqF_5w3KXK63jzGPLAoZYQ 二層狀態（HNSW、GIN、全文檢索、溢寫）
+6utMKPodPvEwcNZPbh5xLA 雙向邏輯複製與外掛擴充宿主
+125f7rSmUZCtwt_Nmb2B_A 協定無關的 Keyspace、目錄變更訂閱、GC 與配置來自 [`anydb_runtime`](https://crates.io/crates/anydb_runtime)；線協定伺服器來自 `anydb_pg_server`。
+-jA4sh3el9sVpw1769CQGg # 使用方式
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` 綁定真實的租戶認證、入站複製、`pgoutput` 出站與線協定伺服器型別，應用層直接註冊，無需佔位實作。
+_GojbSemJblchqyzfyB9cg # 特性
+-N0KRh6uNcKa9Bc0uDPlDw 空特性：引擎本體
+5x5mWkVQmzWY3t2LvIarKw `mock`：啟用行程內 TiKV/PD 模擬器，供測試與單機調試
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`：連結原生 C 擴充宿主
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` 與單項擴充特性（`pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore`）：啟用內建擴充
+zkgRn2NGro0B8x2OVOcbCw `mock` 不會進入發布構建。
+@README.md/pt/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Motor PostgreSQL 19 em processo. Ele agrega catálogo, sessões, DDL, DML, rotinas, estado de segundo nível e réplica lógica em um módulo estático dirigido pelo servidor do protocolo de linha.
+eq8mcCBJFOGdFgRS14TjyA # O problema que resolve
+n3bDwhqtYQt4db0t4ctKyQ A pilha de execução do PostgreSQL é muito maior que o próprio protocolo de linha. Misturar motor e servidor de protocolo em um único pacote de camada de aplicação força outros motores a vincular esse conjunto de analisador e executor, e faz a camada de aplicação inchar a ponto de se tornar difícil de auditar.
+LyM-mCIKBc1KIxFNwyNbLg Este crate mantém apenas a parte do motor PostgreSQL:
+9p6wripGLVqfnUED4AWykw Persistência de catálogo, catálogo de tenant e cache de descritores
+SuvgFej6BuKShGK684vZuA Ciclo completo de execução de sessão: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, particionamento, índices, gatilhos e rotinas PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Estado de segundo nível (HNSW, GIN, busca full-text, transbordo)
+6utMKPodPvEwcNZPbh5xLA Réplica lógica bidirecional e anfitrião de extensões de plugin
+125f7rSmUZCtwt_Nmb2B_A Keyspace agnóstico de protocolo, assinatura de mudanças de catálogo, GC e configuração vêm de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); o servidor do protocolo de linha vem de `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Como usar
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` vincula autenticação de tenant real, réplica de entrada, saída `pgoutput` e tipos de servidor de protocolo de linha; a camada de aplicação registra diretamente, sem implementações placeholder.
+_GojbSemJblchqyzfyB9cg # Features
+-N0KRh6uNcKa9Bc0uDPlDw Sem features: o corpo do motor
+5x5mWkVQmzWY3t2LvIarKw `mock`: habilita simulador em processo de TiKV/PD, para testes e depuração em máquina única
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: vincula anfitrião nativo de extensões C
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` e features de extensão individual (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): habilitam extensões incorporadas
+zkgRn2NGro0B8x2OVOcbCw `mock` não é incluído em builds de release.
+@README.md/gl/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Motor de PostgreSQL 19 dentro do proceso. Agrupa o catálogo, as sesións, DDL, DML, rutinas, estado de segundo nivel e a réplica lóxica nun módulo estático que pode ser impulsado por un servidor de protocolo en liña.
+eq8mcCBJFOGdFgRS14TjyA # Que problema resolve
+n3bDwhqtYQt4db0t4ctKyQ A pila de execución de PostgreSQL é moito maior que o propio protocolo en liña. Mezclar o motor co servidor de protocolo nun só paquete de capa de aplicación obrigaría a outros motores a enlazar este conxunto de analisador e executor, e faría que a capa de aplicación se inflase ata ser difícil de revisar.
+LyM-mCIKBc1KIxFNwyNbLg Este crate só conserva a parte do motor de PostgreSQL:
+9p6wripGLVqfnUED4AWykw Persistencia do catálogo, catálogos de inquilino e caché de descritores
+SuvgFej6BuKShGK684vZuA Execución da sesión por todo o camiño: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, particións, índices, disparadores e rutinas PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Estado de segundo nivel (HNSW, GIN, busca en texto completo, desbordamento)
+6utMKPodPvEwcNZPbh5xLA Réplica lóxica bidireccional e hóspede de extensións de enchufe
+125f7rSmUZCtwt_Nmb2B_A A Keyspace independente de protocolo, a suscripción a cambios no catálogo, o GC e a configuración proceden de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); o servidor de protocolo en liña procede de `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Modo de uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` enlaza a autenticación real de inquilino, a réplica de entrada, `pgoutput` de saída e o tipo de servidor de protocolo en liña; a capa de aplicación rexístrase directamente, sen necesidade de implementación de comodín.
+_GojbSemJblchqyzfyB9cg # Características
+-N0KRh6uNcKa9Bc0uDPlDw Característica baleira: o propio motor
+5x5mWkVQmzWY3t2LvIarKw `mock`: activa o simulador de TiKV/PD dentro do proceso, para probas e depuración en un só nodo
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: enlaza o hóspede de extensións nativas en C
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` e características de extensión individual (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): activan as extensións integradas
+zkgRn2NGro0B8x2OVOcbCw `mock` non se inclúe na compilación de publicación.
+@README.md/pl/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Silnik PostgreSQL 19 działający wewnątrz procesu. Łączy katalogi, sesje, DDL, DML, procedury, stan warstwy drugiej oraz replikację logiczną w statyczny moduł sterowany przez serwer protokołu liniowego.
+eq8mcCBJFOGdFgRS14TjyA # Jaki problem rozwiązuje
+n3bDwhqtYQt4db0t4ctKyQ Stos wykonawczy PostgreSQL jest znacznie większy niż sam protokół liniowy. Umieszczenie silnika i serwera protokołu w jednym pakiecie warstwy aplikacji zmusza inne silniki do linkowania z tym parserem i wykonawcą oraz powoduje, że warstwa aplikacji rozrasta się do nieprzeglądalności.
+LyM-mCIKBc1KIxFNwyNbLg Niniejszy crate zawiera jedynie część silnika PostgreSQL:
+9p6wripGLVqfnUED4AWykw Trwałe przechowywanie katalogów, katalogi najemców oraz pamięć podręczna deskryptorów
+SuvgFej6BuKShGK684vZuA Pełny łańcuch wykonawczy sesji: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partycjonowanie, indeksy, wyzwalacze oraz procedury PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Stan warstwy drugiej (HNSW, GIN, wyszukiwanie pełnotekstowe, zrzuty)
+6utMKPodPvEwcNZPbh5xLA Dwukierunkowa replikacja logiczna oraz host rozszerzeń wtyczkowych
+125f7rSmUZCtwt_Nmb2B_A Niezależne od protokołu Keyspace, subskrypcje zmian katalogów, GC oraz konfiguracja pochodzą z [`anydb_runtime`](https://crates.io/crates/anydb_runtime); serwer protokołu liniowego pochodzi z `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Sposób użycia
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` wiąże rzeczywistą autentykację najemców, replikację przychodzącą, wyjście `pgoutput` oraz typ serwera protokołu liniowego; warstwa aplikacji rejestruje go bezpośrednio, bez implementacji zastępczej.
+_GojbSemJblchqyzfyB9cg # Funkcjonalności
+-N0KRh6uNcKa9Bc0uDPlDw Brak funkcjonalności: sam silnik
+5x5mWkVQmzWY3t2LvIarKw `mock`: Włącza symulator TiKV/PD działający wewnątrz procesu, do testów i debugowania na pojedynczej maszynie
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Linkuje natywnego hosta rozszerzeń C
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` oraz pojedyncze funkcjonalności rozszerzeń (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Włączają wbudowane rozszerzenia
+zkgRn2NGro0B8x2OVOcbCw `mock` nie jest włączany do wersji wydawniczych.
+@README.md/fr/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Moteur PostgreSQL 19 intégré au processus. Il assemble le catalogue, les sessions, le DDL, le DML, les routines, l'état de bas niveau et la réplication logique en modules statiques pilotables par un serveur de protocole linéaire.
+eq8mcCBJFOGdFgRS14TjyA # Problèmes résolus
+n3bDwhqtYQt4db0t4ctKyQ La pile d'exécution de PostgreSQL est bien plus volumineuse que le protocole linéaire lui-même. Mélanger le moteur et le serveur de protocole dans un même paquet de couche applicative obligerait les autres moteurs à se lier à cet analyseur et à cet exécuteur, tout en gonflant la couche applicative au point de la rendre difficile à auditer.
+LyM-mCIKBc1KIxFNwyNbLg Ce crate ne conserve que la partie moteur de PostgreSQL :
+9p6wripGLVqfnUED4AWykw Pérennisation du catalogue, catalogues de locataires et cache des descripteurs
+SuvgFej6BuKShGK684vZuA Exécution complète des sessions selon le pipeline `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partitionnement, index, déclencheurs et routines PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ État de bas niveau (HNSW, GIN, recherche plein texte, déversement)
+6utMKPodPvEwcNZPbh5xLA Réplication logique bidirectionnelle et hôte d'extensions de plugins
+125f7rSmUZCtwt_Nmb2B_A Le Keyspace indépendant du protocole, l'abonnement aux modifications du catalogue, le GC et la configuration proviennent de [`anydb_runtime`](https://crates.io/crates/anydb_runtime) ; le serveur de protocole linéaire provient de `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Mode d'emploi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` lie l'authentification réelle du locataire, la réplication entrante, la sortie `pgoutput` et le type de serveur de protocole linéaire ; la couche applicative l'enregistre directement, sans implémentation fantôme requise.
+_GojbSemJblchqyzfyB9cg # Fonctionnalités
+-N0KRh6uNcKa9Bc0uDPlDw Fonctionnalité vide : le moteur lui-même
+5x5mWkVQmzWY3t2LvIarKw `mock` : active l'émulateur TiKV/PD intégré au processus, destiné aux tests et au débogage en environnement autonome
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi` : lie l'hôte natif des extensions C
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` et les fonctionnalités d'extension individuelles (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`) : active les extensions intégrées
+zkgRn2NGro0B8x2OVOcbCw `mock` n'est pas inclus dans les builds de production.
+@README.md/hr/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ In-process PostgreSQL 19 engine. Sklapa katalog, sesije, DDL, DML, procedure, sekundarno stanje i logičku replikaciju u statički modul koji vodi server žičanog protokola.
+eq8mcCBJFOGdFgRS14TjyA # Koji problem rješava
+n3bDwhqtYQt4db0t4ctKyQ Izvršni stup PostgreSQLa znatno je veći od samog žičanog protokola. Miješanje enginea i servera protokola u istom crateu na sloju aplikacije natjera ostale engineove da linkaju ovaj parser i izvršitelj, a sloj aplikacije napuhuje do točke gdje ga je teško pregledati.
+LyM-mCIKBc1KIxFNwyNbLg Ovaj crate zadržava samo PostgreSQL engine:
+9p6wripGLVqfnUED4AWykw Persistencija kataloga, tenant katalog i keš deskriptora
+SuvgFej6BuKShGK684vZuA Izvršavanje sesije kroz cijeli lanac `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, particioniranje, indeksi, triggeri i PL/pgSQL procedure
+gqF_5w3KXK63jzGPLAoZYQ Sekundarno stanje (HNSW, GIN, pretraga punog teksta, spill)
+6utMKPodPvEwcNZPbh5xLA Dvosmjerna logička replikacija i domaćin za plugin proširenja
+125f7rSmUZCtwt_Nmb2B_A Protokol-neovisni Keyspace, pretplata na promjene kataloga, GC i konfiguracija dolaze iz [`anydb_runtime`](https://crates.io/crates/anydb_runtime); server žičanog protokola dolazi iz `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Način korištenja
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` veže stvarnu tenant autentifikaciju, dolaznu replikaciju, `pgoutput` odlaznu i tipove servera žičanog protokola; sloj aplikacije registrira ih izravno, bez placeholder implementacija.
+_GojbSemJblchqyzfyB9cg # Značajke
+-N0KRh6uNcKa9Bc0uDPlDw Prazne značajke: sam engine
+5x5mWkVQmzWY3t2LvIarKw `mock`: omogućuje in-process TiKV/PD simulator za testiranje i debug na jednom čvoru
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: linka domaćina nativnih C proširenja
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` i pojedinačne značajke proširenja (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): omogućuju ugrađena proširenja
+zkgRn2NGro0B8x2OVOcbCw `mock` se ne uključuje u release izgradnju.
+@README.md/id/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Mesin PostgreSQL 19 in-proses. Ia merangkai direktori, sesi, DDL, DML, rutin, status lapisan kedua, dan replikasi logis menjadi modul statis yang dapat digerakkan oleh server protokol wire.
+eq8mcCBJFOGdFgRS14TjyA # Masalah yang dipecahkan
+n3bDwhqtYQt4db0t4ctKyQ Tumpukan eksekusi PostgreSQL jauh lebih besar daripada protokol wire itu sendiri. Mencampur mesin dan server protokol dalam satu paket lapisan aplikasi akan memaksa mesin lain menautkan parser dan eksekutor ini, sekaligus membuat lapisan aplikasi membengkak hingga sulit ditinjau.
+LyM-mCIKBc1KIxFNwyNbLg Crate ini hanya mempertahankan bagian mesin PostgreSQL:
+9p6wripGLVqfnUED4AWykw Persistensi direktori, direktori tenant, dan cache deskriptor
+SuvgFej6BuKShGK684vZuA Rangkaian lengkap eksekusi sesi: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partisi, indeks, trigger, dan rutin PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Status lapisan kedua (HNSW, GIN, pencarian teks penuh, spill)
+6utMKPodPvEwcNZPbh5xLA Replikasi logis dua arah dan host ekstensi plugin
+125f7rSmUZCtwt_Nmb2B_A Keyspace yang independen dari protokol, langganan perubahan direktori, GC, dan konfigurasi berasal dari [`anydb_runtime`](https://crates.io/crates/anydb_runtime); server protokol wire berasal dari `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Cara penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` mengikat autentikasi tenant yang sebenarnya, replikasi masuk, keluaran `pgoutput`, dan jenis server protokol wire; lapisan aplikasi dapat langsung mendaftarkannya tanpa perlu implementasi placeholder.
+_GojbSemJblchqyzfyB9cg # Fitur
+-N0KRh6uNcKa9Bc0uDPlDw Fitur kosong: inti mesin
+5x5mWkVQmzWY3t2LvIarKw `mock`: mengaktifkan emulator TiKV/PD in-proses untuk pengujian dan debugging standalone
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: menautkan host ekstensi C native
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` dan fitur ekstensi individual (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): mengaktifkan ekstensi bawaan
+zkgRn2NGro0B8x2OVOcbCw `mock` tidak akan disertakan dalam build rilis.
+@README.md/lt/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ In-procesio PostgreSQL 19 variklis. Jis surenka katalogą, sesijas, DDL, DML, rutinas, antrinio lygio būseną ir loginį kopijavimą į statinį modulį, valdomą laidinio protokolo serverio.
+eq8mcCBJFOGdFgRS14TjyA # Kokios problemos jis sprendžia
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL vykdymo grandinė yra žymiai didesnė už patį laidinio protokolo kanalą. Variklio ir protokolo serverio sujungimas vienoje programų sluoksnio pakuotėje priveria kitus variklius siekti šiuos parserius ir vykdyklius, o patį programų sluoksnį padaro per didelį, kad jį būtų galima apžiūrėti.
+LyM-mCIKBc1KIxFNwyNbLg Šiame krate išlaikoma tik PostgreSQL variklio dalis:
+9p6wripGLVqfnUED4AWykw katalogo išsaugojimas, nuomininkų katalogas ir deskriptorių talpykla
+SuvgFej6BuKShGK684vZuA sesijos `parser -> plan -> exec -> sysview -> gen` visos grandinės vykdymas
+89oGgp-B8523rqCMqErlag DDL, DML, dalijimas, indeksai, triggeriai ir PL/pgSQL rutinos
+gqF_5w3KXK63jzGPLAoZYQ antrinio lygio būsenos (HNSW, GIN, visadalinė teksto paieška, persiuncimas)
+6utMKPodPvEwcNZPbh5xLA dvišalis loginis kopijavimas ir įskiepių plėtremių priimtukas
+125f7rSmUZCtwt_Nmb2B_A Protokolo nepriklausoma Raktų erdvė, katalogo pokyčių prenumerata, GC ir konfigūracija gaunami iš [`anydb_runtime`](https://crates.io/crates/anydb_runtime); laidinio protokolo serveris – iš `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Naudojimas
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` sujungia tikrąjį nuomininkų tapatybės patvirtinimą, įeinantį kopijavimą, `pgoutput` išeinantį srautą ir laidinio protokolo serverio tipus; programų sluoksnis registruojamas tiesiogiai, be tuščių įgyvendinimų.
+_GojbSemJblchqyzfyB9cg # Funkcionalumai
+-N0KRh6uNcKa9Bc0uDPlDw Tuščias funkcionalumas: variklio pagrindas
+5x5mWkVQmzWY3t2LvIarKw `mock`: įjungia in-proceso TiKV/PD imitatorių, skirtą testavimui ir vieno mazgo derinimui
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: sieja natyvinių C plėtremių priimtuką
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ir atskiros plėtremių funkcionalumai (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): įjungia įgultas plėtremes
+zkgRn2NGro0B8x2OVOcbCw `mock` nesiejamas su išleisto suradymo versija.
+@README.md/ko/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ 프로세스 내 PostgreSQL 19 엔진입니다. 디렉터리, 세션, DDL, DML, 루틴, 2계층 상태 및 로직 복제를 조합하여 라인 프로토콜 서버가 구동할 수 있는 정적 모듈로 구성합니다.
+eq8mcCBJFOGdFgRS14TjyA # 어떤 문제를 해결하는가
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL의 실행 스택은 라인 프로토콜 자체보다 훨씬 큽니다. 엔진과 프로토콜 서버를 하나의 애플리케이션 계층 패키지에 혼합하면 다른 엔진이 이 파서와 실행기에 강제로 연결되어야 하며, 애플리케이션 계층이 검토하기 어려울 정도로 비대해집니다.
+LyM-mCIKBc1KIxFNwyNbLg 이 crate는 PostgreSQL 엔진 부분만 유지합니다.
+9p6wripGLVqfnUED4AWykw 디렉터리 영속화, 테넌트 디렉터리 및 디스크립터 캐시
+SuvgFej6BuKShGK684vZuA 세션이 `parser -> plan -> exec -> sysview -> gen` 전체 경로를 실행
+89oGgp-B8523rqCMqErlag DDL, DML, 파티션, 인덱스, 트리거 및 PL/pgSQL 루틴
+gqF_5w3KXK63jzGPLAoZYQ 2계층 상태(HNSW, GIN, 전체 텍스트 검색, 스플래시)
+6utMKPodPvEwcNZPbh5xLA 양방향 로직 복제 및 플러그인 확장 호스트
+125f7rSmUZCtwt_Nmb2B_A 프로토콜과 무관한 Keyspace, 디렉터리 변경 구독, GC 및 구성은 [`anydb_runtime`](https://crates.io/crates/anydb_runtime)에서 제공되며, 라인 프로토콜 서버는 `anydb_pg_server`에서 제공됩니다.
+-jA4sh3el9sVpw1769CQGg # 사용 방법
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule`은 실제 테넌트 인증, 수신 복제, `pgoutput` 송신 및 라인 프로토콜 서버 유형을 바인딩하며, 애플리케이션 계층에서 플레이스홀더 구현 없이 직접 등록할 수 있습니다.
+_GojbSemJblchqyzfyB9cg # 기능
+-N0KRh6uNcKa9Bc0uDPlDw 기본 기능: 엔진 본체
+5x5mWkVQmzWY3t2LvIarKw `mock`: 프로세스 내 TiKV/PD 시뮬레이터를 활성화하여 테스트 및 단일 머신 디버깅에 사용합니다
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: 네이티브 C 확장 호스트에 연결합니다
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` 및 개별 확장 기능(`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): 내장 확장을 활성화합니다
+zkgRn2NGro0B8x2OVOcbCw `mock`은 릴리스 빌드에 포함되지 않습니다.
+@README.md/it/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Motore PostgreSQL 19 in-process. Assembla cataloghi, sessioni, DDL, DML, routine, stato del secondo livello e replicazione logica in moduli statici pilotabili da un server del protocollo a riga.
+eq8mcCBJFOGdFgRS14TjyA # Quale problema risolve
+n3bDwhqtYQt4db0t4ctKyQ Lo stack di esecuzione di PostgreSQL è molto più ampio del protocollo a riga stesso. Mescolare il motore e il server del protocollo in un unico pacchetto del livello applicativo costringerebbe altri motori a collegarsi a questo parser ed esecutore, gonfiando inoltre il livello applicativo fino a renderlo difficilmente ispezionabile.
+LyM-mCIKBc1KIxFNwyNbLg Questo crate conserva solo la parte relativa al motore PostgreSQL:
+9p6wripGLVqfnUED4AWykw Persistenza dei cataloghi, cataloghi dei tenant e cache dei descrittori
+SuvgFej6BuKShGK684vZuA Esecuzione completa della sessione lungo l'intera pipeline `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partizionamento, indici, trigger e routine PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Stato del secondo livello (HNSW, GIN, ricerca full-text, spill)
+6utMKPodPvEwcNZPbh5xLA Replicazione logica bidirezionale e host per estensioni a plugin
+125f7rSmUZCtwt_Nmb2B_A Keyspace indipendente dal protocollo, sottoscrizioni alle modifiche dei cataloghi, GC e configurazione provengono da [`anydb_runtime`](https://crates.io/crates/anydb_runtime); il server del protocollo a riga proviene da `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Modalità d'uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` si lega all'autenticazione reale dei tenant, alla replicazione in ingresso, all'output `pgoutput` e al tipo di server del protocollo a riga; il livello applicativo lo registra direttamente, senza necessità di implementazioni segnaposto.
+_GojbSemJblchqyzfyB9cg # Funzionalità
+-N0KRh6uNcKa9Bc0uDPlDw Nessuna funzionalità: il motore stesso
+5x5mWkVQmzWY3t2LvIarKw `mock`: abilita l'emulatore in-process di TiKV/PD, per test e debug su singola macchina
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: collega l'host nativo per le estensioni in C
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` e funzionalità di singole estensioni (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): abilita le estensioni integrate
+zkgRn2NGro0B8x2OVOcbCw `mock` non viene incluso nelle build di rilascio.
+@README.md/tr/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ İşlem içi PostgreSQL 19 motoru. Dizin, oturum, DDL, DML, rutin, ikinci katman durum ve mantıksal replikasyonu, hat protokolü sunucusu tarafından yönlendirilebilen statik modüller halinde bir araya getirir.
+eq8mcCBJFOGdFgRS14TjyA # Hangi sorunu çözüyor?
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL'in yürütme yığını, hat protokolünün kendisinden çok daha büyüktür. Motoru ve protokol sunucusunu tek bir uygulama katmanı paketinde birleştirmek, diğer motorları bu ayrıştırıcı ve yürütücü setine bağlanmaya zorlar; aynı zamanda uygulama katmanını incelenmesi zor bir boyuta taşır.
+LyM-mCIKBc1KIxFNwyNbLg Bu crate yalnızca PostgreSQL motoru kısmını korur:
+9p6wripGLVqfnUED4AWykw Dizin kalıcılığı, kiracı dizini ve tanımlayıcı önbelleği
+SuvgFej6BuKShGK684vZuA Oturumun `parser -> plan -> exec -> sysview -> gen` tam zincir yürütmesi
+89oGgp-B8523rqCMqErlag DDL, DML, bölümlendirme, indeks, tetikleyici ve PL/pgSQL rutinleri
+gqF_5w3KXK63jzGPLAoZYQ İkinci katman durumu (HNSW, GIN, tam metin arama, taşma yazımı)
+6utMKPodPvEwcNZPbh5xLA Çift yönlü mantıksal replikasyon ve eklenti uzantı ana makinesi
+125f7rSmUZCtwt_Nmb2B_A Protokolden bağımsız Keyspace, dizin değişikliği abonelikleri, GC ve yapılandırma [`anydb_runtime`](https://crates.io/crates/anydb_runtime) modülünden; hat protokolü sunucusu ise `anydb_pg_server` modülünden gelir.
+-jA4sh3el9sVpw1769CQGg # Kullanım şekli
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule`, gerçek kiracı kimlik doğrulaması, gelen replikasyon, `pgoutput` gidiş yönlendirmesi ve hat protokolü sunucusu türüne bağlanır; uygulama katmanı doğrudan kaydeder, dolgu kodu yazmaya gerek kalmaz.
+_GojbSemJblchqyzfyB9cg # Özellikler
+-N0KRh6uNcKa9Bc0uDPlDw Boş özellik: motorun kendisi
+5x5mWkVQmzWY3t2LvIarKw `mock`: Testler ve tek makine hata ayıklaması için işlem içi TiKV/PD simülatörünü etkinleştirir
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Yerel C uzantı ana makinesine bağlanır
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ve tek tek uzantı özellikleri (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): yerleşik uzantıları etkinleştirir
+zkgRn2NGro0B8x2OVOcbCw `mock` sürüm derlemelerine dahil edilmez.
+@README.md/is/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ PostgreSQL 19-vél í ferli. Hún sameinar mappur, sessa, DDL, DML, aðgerðir, ástand á öðru lagi og rökfræðilega afritun í kyrra einingu sem línuprótóki-server getur rekið.
+eq8mcCBJFOGdFgRS14TjyA # Hvaða vandamál leysir þetta
+n3bDwhqtYQt4db0t4ctKyQ Keyrslustakkur PostgreSQL er mun meiri en línuprótókið sjálft. Ef vélin og prótókollserverinn eru settir saman í einn pakka á forritunarlaginu, neyðist önnur vélar til að tengjast þessum greinara og keyrslukerfi, og forritunarlagið þenjast út svo mikið að erfitt er að yfirfara það.
+LyM-mCIKBc1KIxFNwyNbLg Þessi crate varðveitir aðeins PostgreSQL-vélarhlutann:
+9p6wripGLVqfnUED4AWykw Varanleg geymsla mappukerfis, leigjendamappur og skilgreiningargrunnur
+SuvgFej6BuKShGK684vZuA Heildarkeðja sesskeyrslu: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, skipting, vísar, atvik og PL/pgSQL-aðgerðir
+gqF_5w3KXK63jzGPLAoZYQ Ástand á öðru lagi (HNSW, GIN, textaleit, spill á disk)
+6utMKPodPvEwcNZPbh5xLA Rökfræðileg afritun í báðum stefnum og hýsi fyrir viðbótaviðmót
+125f7rSmUZCtwt_Nmb2B_A Prótóki-óháð Keyspace, áskriftir að breytingum á mappum, GC og stillingar koma úr [`anydb_runtime`](https://crates.io/crates/anydb_runtime); línuprótóki-serverinn kemur úr `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Notkun
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` tengir raunverulega leigjendavottun, innkomandi afritun, `pgoutput`-útgang og tegund línuprótóki-servers; forritunarlagið skráir þetta beint án staðgengilsútfærslu.
+_GojbSemJblchqyzfyB9cg # Eiginleikar
+-N0KRh6uNcKa9Bc0uDPlDw Enginn eiginleiki: vélin sjálf
+5x5mWkVQmzWY3t2LvIarKw `mock`: Virkjar innbyggðan TiKV/PD-hermi fyrir prófanir og einnótsaðgerðir
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Tengist innbyggðu C-útvíkkunarhýsi
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` og einstakar útvíkkunareiginleikar (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): virkja innbyggðar útvíkkanir
+zkgRn2NGro0B8x2OVOcbCw `mock` kemur ekki með í útgáfubyggingum.
+@README.md/sq/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Motori PostgreSQL 19 brenda procesit. Ai mblidh direktorët, seancat, DDL-në, DML-në, rutinat, gjendjen e nivelit të dytë dhe replikimin logjik në një modul statik që mund të drejtohet nga serveri i protokollit të linjës.
+eq8mcCBJFOGdFgRS14TjyA # Çfarë problemi zgjidh?
+n3bDwhqtYQt4db0t4ctKyQ Stiva e ekzekutimit e PostgreSQL-it është shumë më e madhe se vetë protokollin e linjës. Përzjerja e motorit me serverin e protokollit në një paketë të vetme të shtresës së aplikacionit do t'i detyronte motorët e tjerë të lidheshin me këtë analizues dhe ekzekutues, duke e fryrë shtresën e aplikacionit deri në pikën e pamundësisë së auditimit.
+LyM-mCIKBc1KIxFNwyNbLg Ky crate mban vetëm pjesën e motorit PostgreSQL:
+9p6wripGLVqfnUED4AWykw Perdurimi i direktorëve, direktorët e qirëtarëve dhe keshi i deskriptorëve
+SuvgFej6BuKShGK684vZuA Zinxhiri i plotë i ekzekutimit të seancës: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, particionet, indekset, triggerat dhe rutinat PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Gjendja e nivelit të dytë (HNSW, GIN, kërkimi i plotë i tekstit, shkarkimi)
+6utMKPodPvEwcNZPbh5xLA Replikimi logjik dydrejtimësh dhe mikpritësi i zgjerimeve me pluginë
+125f7rSmUZCtwt_Nmb2B_A Keyspace-ja e pavarur nga protokollin, abonimet ndaj ndryshimeve të direktorëve, GC-ja dhe konfigurimi vijnë nga [`anydb_runtime`](https://crates.io/crates/anydb_runtime); serveri i protokollit të linjës vjen nga `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Mënyra e përdorimit
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` lidhet me autentikimin real të qirëtarëve, replikimin hyrës, daljen `pgoutput` dhe llojin e serverit të protokollit të linjës; shtresa e aplikacionit e regjistron drejtpërdrejt, pa nevojë për implementime zëvendësuese.
+_GojbSemJblchqyzfyB9cg # Karakteristikat
+-N0KRh6uNcKa9Bc0uDPlDw Karakteristika bosh: vetë motori
+5x5mWkVQmzWY3t2LvIarKw `mock`: Aktivizon emuluesin TiKV/PD brenda procesit, për testim dhe debugim në makinë të vetme
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Lidh mikpritësin e zgjerimeve C origjinale
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` dhe karakteristikat e zgjerimeve individuale (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Aktivizon zgjerimet e integruara
+zkgRn2NGro0B8x2OVOcbCw `mock` nuk përfshihet në ndërtimet e publikuara.
+@README.md/am/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ በሂደት ውስጥ የሚሰራ የPostgreSQL 19 ኢንጂን። ካታሎግ፣ ስሪት፣ DDL፣ DML፣ ሮቲኖች፣ የሁለተኛ ደረጃ ሁኔታ እና ሎጂካል ሪፕሊኬሽንን በመዋሃድ፣ በየላይን ፕሮቶኮል ሰርቨር ሊነዳ የሚችል ስታቲክ ሞዱል ይፈጥራል።
+eq8mcCBJFOGdFgRS14TjyA # ምን ችግር ይፈታል?
+n3bDwhqtYQt4db0t4ctKyQ የPostgreSQL የአስፈጻጸም ስታክ ከየላይን ፕሮቶኮሉ በራሱ በጣም ሰፊ ነው። ኢንጂኑን ከፕሮቶኮል ሰርቨሩ ጋር በአንድ የአፕሊኬሽን ሽፋን ጥቅል ውስጥ መዋሃድ፣ ሌሎች ኢንጂኖችን ይህን ፓርሰር እና ኤክዘክዩተር ስርዓት እንዲያገናኙ ያስገድዳል፤ በተጨማሪም የአፕሊኬሽን ሽፋኑን ለመመርመር ከባድ እንዲሆን ያደርገዋል።
+LyM-mCIKBc1KIxFNwyNbLg ይህ crate የPostgreSQL ኢንጂን ክፍልን ብቻ ይጠብቃል፦
+9p6wripGLVqfnUED4AWykw የካታሎግ ቅጥያ፣ የተኔንት ካታሎግ እና የዲስክሪፕተር ካሽ
+SuvgFej6BuKShGK684vZuA ስሪቶች `parser -> plan -> exec -> sysview -> gen` ሙሉ ሰንሰለትን ያስፈጽማሉ
+89oGgp-B8523rqCMqErlag DDL፣ DML፣ ፓርቲሽን፣ ኢንዴክስ፣ ትሪገሮች እና የPL/pgSQL ሮቲኖች
+gqF_5w3KXK63jzGPLAoZYQ የሁለተኛ ደረጃ ሁኔታ (HNSW፣ GIN፣ የሙሉ-ጽሑፍ ፍለጋ፣ ስፖል)
+6utMKPodPvEwcNZPbh5xLA ሁለት-አቅጣጫዊ ሎጂካል ሪፕሊኬሽን እና የፕላግ-ኤክስቴንሽን ሆስት
+125f7rSmUZCtwt_Nmb2B_A ከፕሮቶኮል ነጻ Keyspace፣ የካታሎግ ለውጥ ምዝገባ፣ GC እና ኮንፊግሬሽን ከ[`anydb_runtime`](https://crates.io/crates/anydb_runtime) ይመጣሉ፤ የላይን ፕሮቶኮል ሰርቨር ደግሞ ከ`anydb_pg_server` ይመጣል።
+-jA4sh3el9sVpw1769CQGg # የአጠቃቀም ዘዴ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` እውነተኛ የተኔንት ማረጋገጫ፣ የገቢ ሪፕሊኬሽን፣ የ`pgoutput` የውጤ እና የላይን ፕሮቶኮል ሰርቨር ዓይነትን ያስተሳስራል፤ የአፕሊኬሽን ሽፋኑም ምንም የቦታ-ማኖሪያ አፈጻጸም ሳያስፈልገው በቀጥታ ይመዘግባል።
+_GojbSemJblchqyzfyB9cg # ባህሪያት
+-N0KRh6uNcKa9Bc0uDPlDw ባዶ ባህሪ፦ የኢንጂኑ ዋና ክፍል
+5x5mWkVQmzWY3t2LvIarKw `mock`፦ በሂደት ውስጥ የሚሰራ TiKV/PD ሲሙሌተርን ለሙከራ እና ለአንድ-ማሽን ዲባግ ያብራራል
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`፦ የፕሪቴቪቭ C ማስፋፊያ ሆስትን ያገናኛል
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` እና የግለሰብ ማስፋፊያ ባህሪያት (`pg_trgm`፣ `pgcrypto`፣ `uuid_ossp`፣ `citext`፣ `unaccent`፣ `fuzzystrmatch`፣ `pgvector`፣ `hstore`)፦ የተዋሃጁ ማስፋፊያዎችን ያብራራሉ
+zkgRn2NGro0B8x2OVOcbCw `mock` በየመልቀቂያ ግንባታ ውስጥ አይገባም።
+@README.md/tg/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Муҳаррики дохилии PostgreSQL 19. Он директорияҳо, нишастҳо, DDL, DML, рутинҳо, ҳолати қабати дуюм ва репликасияи мантиқиро ба модули статикӣ муттаҳид мекунад, ки метавонад аз ҷониби сервери протоколи хаттӣ идора шавад.
+eq8mcCBJFOGdFgRS14TjyA # Он кадом мушкилро ҳал мекунад
+n3bDwhqtYQt4db0t4ctKyQ Тӯби иҷрои PostgreSQL хеле аз худи протоколи хаттӣ калонтар аст. Омехта кардани муҳаррик бо сервери протокол дар як бастаи қабати татбиқӣ дигар муҳаррикҳоро маҷбур мекунад, ки ба ин парсер ва иҷрокунанда пайваст шаванд, ва қабати татбиқиро ба андозае васеъ мекунад, ки дигар тафтиш кардан душвор мешавад.
+LyM-mCIKBc1KIxFNwyNbLg Ин crate танҳо қисми муҳаррики PostgreSQL-ро нигоҳ медорад:
+9p6wripGLVqfnUED4AWykw Дармондакунии директория, директорияи иҷоранишин ва кэши дескрипторҳо
+SuvgFej6BuKShGK684vZuA Иҷрои пурраи занҷираи нишаст `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, бахшбандӣ, индексҳо, триггерҳо ва рутинҳои PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Ҳолати қабати дуюм (HNSW, GIN, ҷустуҷӯи матни пурра, навиштани иловагӣ)
+6utMKPodPvEwcNZPbh5xLA Репликасияи мантиқии дуҷониба ва мизбони васеъкуниҳои плагинӣ
+125f7rSmUZCtwt_Nmb2B_A Keyspace-и мустақил аз протокол, обуна ба тағйироти директория, GC ва танзимот аз [`anydb_runtime`](https://crates.io/crates/anydb_runtime) меоянд; сервери протоколи хаттӣ аз `anydb_pg_server` меояд.
+-jA4sh3el9sVpw1769CQGg # Тарзи истифода
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` тасдиқи воқеии иҷоранишин, репликасияи воридшаванда, баромади `pgoutput` ва навъи сервери протоколи хаттиро пайваст мекунад; қабати татбиқӣ онро мустақиман сабт мекунад ва ба иҷрои ҷойгузин ниёз надорад.
+_GojbSemJblchqyzfyB9cg # Хусусиятҳо
+-N0KRh6uNcKa9Bc0uDPlDw Хусусияти холӣ: худи муҳаррик
+5x5mWkVQmzWY3t2LvIarKw `mock`: эмулятори дохилии TiKV/PD-ро барои санҷиш ва ислоҳи хатоҳо дар як дастгоҳ фаъол мекунад
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: мизбони васеъкуниҳои аслии C-ро пайваст мекунад
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ва хусусиятҳои васеъкунии алоҳида (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): васеъкуниҳои сохташударо фаъол мекунад
+zkgRn2NGro0B8x2OVOcbCw `mock` ба сохтани нашр ворид намешавад.
+@README.md/fa/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ موتور درون‌فرآیندی PostgreSQL 19. این موتور دایرکتوری، نشست، DDL، DML، روتین‌ها، وضعیت لایهٔ دوم و بازنویسی منطقی را در قالب ماژول‌های ایستا گرد هم می‌آورد که توسط سرور پروتکل خطی هدایت می‌شوند.
+eq8mcCBJFOGdFgRS14TjyA # این چه مسئله‌ای را حل می‌کند؟
+n3bDwhqtYQt4db0t4ctKyQ پشتهٔ اجرای PostgreSQL بسیار بزرگ‌تر از خود پروتکل خطی است. ترکیب موتور و سرور پروتکل در یک بستهٔ لایهٔ برنامه‌ای، موتورهای دیگر را مجبور می‌کند به این تحلیل‌گر و اجراگر لینک بزنند و لایهٔ برنامه‌ای را تا حدی متورم می‌کند که بررسی آن دشوار می‌شود.
+LyM-mCIKBc1KIxFNwyNbLg این crate تنها بخش موتور PostgreSQL را نگه می‌دارد:
+9p6wripGLVqfnUED4AWykw پایداری‌سازی دایرکتوری، دایرکتوری مستأجر و کشِ توصیف‌گرها
+SuvgFej6BuKShGK684vZuA اجرای کامل نشست در سراسر زنجیرهٔ `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL، DML، پارتیشن‌بندی، شاخص، تریگر و روتین‌های PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ وضعیت لایهٔ دوم (HNSW، GIN، جست‌وجوی متن کامل، overflow)
+6utMKPodPvEwcNZPbh5xLA بازنویسی منطقی دوطرفه و میزبان افزونه‌های پلاگین
+125f7rSmUZCtwt_Nmb2B_A Keyspace مستقل از پروتکل، اشتراک‌گذاری تغییرات دایرکتوری، GC و پیکربندی از [`anydb_runtime`](https://crates.io/crates/anydb_runtime) تأمین می‌شوند؛ سرور پروتکل خطی نیز از `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # نحوهٔ استفاده
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` احراز هویت واقعی مستأجر، بازنویسی ورودی، خروجی `pgoutput` و نوع سرور پروتکل خطی را به‌هم متصل می‌کند؛ لایهٔ برنامه‌ای مستقیماً آن را ثبت می‌کند و نیازی به پیاده‌سازی placeholder نیست.
+_GojbSemJblchqyzfyB9cg # ویژگی‌ها
+-N0KRh6uNcKa9Bc0uDPlDw ویژگی خالی: خود موتور
+5x5mWkVQmzWY3t2LvIarKw `mock`: شبیه‌ساز درون‌فرآیندی TiKV/PD را فعال می‌کند؛ برای تست و عیب‌یابی تک‌نود
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: میزبان افزونه‌های C بومی را لینک می‌کند
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` و ویژگی‌های افزونه‌ای منفرد (`pg_trgm`، `pgcrypto`، `uuid_ossp`، `citext`، `unaccent`، `fuzzystrmatch`، `pgvector`، `hstore`): افزونه‌های داخلی را فعال می‌کند
+zkgRn2NGro0B8x2OVOcbCw `mock` در ساخت انتشاری وارد نمی‌شود.
+@README.md/es/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Motor PostgreSQL 19 integrado en el proceso. Combina directorios, sesiones, DDL, DML, rutinas, estado de capa 2 y replicación lógica en módulos estáticos que pueden ser impulsados por un servidor de protocolo de línea.
+eq8mcCBJFOGdFgRS14TjyA # Qué problema resuelve
+n3bDwhqtYQt4db0t4ctKyQ La pila de ejecución de PostgreSQL es mucho más grande que el propio protocolo de línea. Mezclar el motor con el servidor de protocolo en un único paquete de capa de aplicación obliga a otros motores a enlazar con este analizador y ejecutor, además de inflar la capa de aplicación hasta hacerla difícil de revisar.
+LyM-mCIKBc1KIxFNwyNbLg Este crate solo conserva la parte del motor PostgreSQL:
+9p6wripGLVqfnUED4AWykw Persistencia de directorios, directorios de inquilinos y caché de descriptores
+SuvgFej6BuKShGK684vZuA Ejecución completa de sesiones a través de `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, particiones, índices, disparadores y rutinas PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Estado de capa 2 (HNSW, GIN, búsqueda de texto completo, volcado)
+6utMKPodPvEwcNZPbh5xLA Replicación lógica bidireccional y alojamiento de extensiones de complementos
+125f7rSmUZCtwt_Nmb2B_A Keyspace independiente del protocolo, suscripción a cambios de directorio, GC y configuración provienen de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); el servidor de protocolo de línea proviene de `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Modo de uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` vincula la autenticación real del inquilino, la replicación entrante, la salida mediante `pgoutput` y el tipo de servidor de protocolo de línea; la capa de aplicación lo registra directamente, sin necesidad de implementaciones de marcador de posición.
+_GojbSemJblchqyzfyB9cg # Características
+-N0KRh6uNcKa9Bc0uDPlDw Característica vacía: el motor en sí
+5x5mWkVQmzWY3t2LvIarKw `mock`: activa el simulador integrado de TiKV/PD para pruebas y depuración en una sola máquina
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: enlaza con el alojamiento nativo de extensiones en C
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` y características de extensiones individuales (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): activa las extensiones integradas
+zkgRn2NGro0B8x2OVOcbCw `mock` no se incluye en las compilaciones de lanzamiento.
+@README.md/ar/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ محرك PostgreSQL 19 داخل العملية. يجمع بين الدليل والجلسات وعمليات DDL وDML والروتينات وحالة الطبقة الثانية والنسخ المنطقي في وحدات ثابتة يمكن تشغيلها بواسطة خادم بروتوكول الخط.
+eq8mcCBJFOGdFgRS14TjyA # ما المشكلة التي يحلها؟
+n3bDwhqtYQt4db0t4ctKyQ كومة تنفيذ PostgreSQL أكبر بكثير من بروتوكول الخط نفسه. دمج المحرك مع خادم البروتوكول في حزمة واحدة من طبقة التطبيقات يجبر المحركات الأخرى على الارتباط بمحلل ومُنفِّذ هذه الحزمة، كما يُضخّم طبقة التطبيقات لدرجة يصعب معها مراجعتها.
+LyM-mCIKBc1KIxFNwyNbLg تحتفظ هذه الحزمة (crate) بجزء محرك PostgreSQL فقط:
+9p6wripGLVqfnUED4AWykw تثبيت الدليل، ودليل المستأجرين، وتخزين واصفات الذاكرة المؤقتة
+SuvgFej6BuKShGK684vZuA تنفيذ الجلسات عبر المسار الكامل `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag عمليات DDL وDML والتقسيم والفهارس والمُشغِّلات وروتينات PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ حالة الطبقة الثانية (HNSW وGIN والبحث النصي الكامل والكتابة الفائضة)
+6utMKPodPvEwcNZPbh5xLA النسخ المنطقي ثنائي الاتجاه واستضافة ملحقات الإضافات
+125f7rSmUZCtwt_Nmb2B_A تأتي Keyspace المستقلة عن البروتوكول والاشتراكات في تغييرات الدليل وجمع المهملات (GC) والإعدادات من [`anydb_runtime`](https://crates.io/crates/anydb_runtime)؛ أما خادم بروتوكول الخط فيأتي من `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # طريقة الاستخدام
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw يربط `PgModule` مصادقة المستأجر الحقيقية والنسخ الوارد ومخرج `pgoutput` ونوع خادم بروتوكول الخط؛ ثم تقوم طبقة التطبيقات بالتسجيل مباشرةً دون الحاجة إلى تنفيذات مؤقتة.
+_GojbSemJblchqyzfyB9cg # الميزات
+-N0KRh6uNcKa9Bc0uDPlDw لا توجد ميزات: جسم المحرك نفسه
+5x5mWkVQmzWY3t2LvIarKw `mock`: يفعّل محاكي TiKV/PD داخل العملية للاختبار والتصحيح على جهاز واحد
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: يربط بمضيف ملحقات C الأصلي
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` وميزات الإضافات الفردية (`pg_trgm` و`pgcrypto` و`uuid_ossp` و`citext` و`unaccent` و`fuzzystrmatch` و`pgvector` و`hstore`): تفعّل الإضافات المدمجة
+zkgRn2NGro0B8x2OVOcbCw لن تُدرج `mock` في إصدارات النشر.
+@README.md/nl/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ In-proces PostgreSQL 19-engine. Het assembleert catalogi, sessies, DDL, DML, routines, state op niveau 2 en logische replicatie tot statische modules die door een line-protocolserver kunnen worden aangedreven.
+eq8mcCBJFOGdFgRS14TjyA # Welk probleem lost het op
+n3bDwhqtYQt4db0t4ctKyQ De uitvoeringsstack van PostgreSQL is veel groter dan het line-protocol zelf. Engine en protocolserver in één applicatielaagpakket mengen, dwingt andere engines om deze parser en executor te linken en laat de applicatielaag zo opzwellen dat ze niet meer goed te reviewen is.
+LyM-mCIKBc1KIxFNwyNbLg Deze crate behoudt alleen het PostgreSQL-enginedeel:
+9p6wripGLVqfnUED4AWykw Persistente catalogi, tenantcatalogi en descriptorcache
+SuvgFej6BuKShGK684vZuA Volledige sessie-uitvoeringsketen: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partities, indexen, triggers en PL/pgSQL-routines
+gqF_5w3KXK63jzGPLAoZYQ State op niveau 2 (HNSW, GIN, full-text search, spilling)
+6utMKPodPvEwcNZPbh5xLA Tweerichtingslogische replicatie en plugin-extensie-host
+125f7rSmUZCtwt_Nmb2B_A Protocolonafhankelijke Keyspace, abonnementen op cataloguswijzigingen, GC en configuratie komen van [`anydb_runtime`](https://crates.io/crates/anydb_runtime); de line-protocolserver komt van `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Gebruik
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` bindt echte tenant-authenticatie, inkomende replicatie, `pgoutput`-uitgaande verbindingen en het line-protocolservertype; de applicatielaag registreert deze direct, zonder placeholder-implementaties.
+_GojbSemJblchqyzfyB9cg # Features
+-N0KRh6uNcKa9Bc0uDPlDw Geen features: de engine zelf
+5x5mWkVQmzWY3t2LvIarKw `mock`: schakelt een in-proces TiKV/PD-simulator in voor tests en debuggen op een enkele machine
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: linkt naar de host voor native C-extensies
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` en afzonderlijke extensiefuncties (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): schakelt ingebouwde extensies in
+zkgRn2NGro0B8x2OVOcbCw `mock` wordt niet opgenomen in release-builds.
+@README.md/ru/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Встроенный в процесс движок PostgreSQL 19. Он объединяет каталоги, сессии, DDL, DML, процедуры, состояние второго уровня и логическую репликацию в статические модули, управляемые сервером wire-протокола.
+eq8mcCBJFOGdFgRS14TjyA # Какие задачи он решает
+n3bDwhqtYQt4db0t4ctKyQ Стек выполнения PostgreSQL значительно крупнее самого wire-протокола. Смешивание движка и сервера протокола в одном пакете прикладного уровня вынуждает другие движки связываться с этим парсером и исполнителем, а также раздувает прикладной слой до состояния, когда его становится трудно обследовать.
+LyM-mCIKBc1KIxFNwyNbLg Этот crate содержит только часть движка PostgreSQL:
+9p6wripGLVqfnUED4AWykw Персистентное хранение каталогов, каталоги арендаторов и кэш дескрипторов
+SuvgFej6BuKShGK684vZuA Полный цикл выполнения сессии `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, партиционирование, индексы, триггеры и процедуры PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Состояние второго уровня (HNSW, GIN, полнотекстовый поиск, spil-переполнение)
+6utMKPodPvEwcNZPbh5xLA Двусторонняя логическая репликация и хост для плагин-расширений
+125f7rSmUZCtwt_Nmb2B_A Независимые от протокола Keyspace, подписки на изменения каталогов, GC и конфигурация берутся из [`anydb_runtime`](https://crates.io/crates/anydb_runtime); сервер wire-протокола — из `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Способ использования
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` привязывает реальную аутентификацию арендаторов, входящую репликацию, исходящий `pgoutput` и тип сервера wire-протокола; прикладной слой регистрирует его напрямую, без необходимости в заглушках.
+_GojbSemJblchqyzfyB9cg # Возможности
+-N0KRh6uNcKa9Bc0uDPlDw Пустая возможность: сам движок
+5x5mWkVQmzWY3t2LvIarKw `mock`: включает встроенный эмулятор TiKV/PD для тестирования и отладки на одном узле
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: связывает хост для нативных C-расширений
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` и отдельные фичи расширений (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): включают встроенные расширения
+zkgRn2NGro0B8x2OVOcbCw `mock` не входит в release-сборки.
+@README.md/ja/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ プロセス内 PostgreSQL 19 エンジン。ディレクトリ、セッション、DDL、DML、ルーチン、レイヤー2状態、およびロジカルレプリケーションを組み込み、ラインプロトコルサーバーにより駆動可能な静的モジュールとして提供します。
+eq8mcCBJFOGdFgRS14TjyA # 解決する問題
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL の実行スタックはラインプロトコル自体を大きく超えます。エンジンとプロトコルサーバーを同一のアプリケーション層パッケージに混在させると、他のエンジンもこのパーサーと実行器にリンクせざるを得なくなり、アプリケーション層がレビュー困難なほど肥大化します。
+LyM-mCIKBc1KIxFNwyNbLg この crate では PostgreSQL エンジン部分のみを保持します：
+9p6wripGLVqfnUED4AWykw ディレクトリ永続化、テナントディレクトリ、および記述子キャッシュ
+SuvgFej6BuKShGK684vZuA セッションが `parser -> plan -> exec -> sysview -> gen` の全リンクを実行
+89oGgp-B8523rqCMqErlag DDL、DML、パーティショニング、インデックス、トリガー、および PL/pgSQL ルーチン
+gqF_5w3KXK63jzGPLAoZYQ レイヤー2状態（HNSW、GIN、全文検索、スプーリング）
+6utMKPodPvEwcNZPbh5xLA 双方向ロジカルレプリケーションとプラグイン拡張のホスト
+125f7rSmUZCtwt_Nmb2B_A プロトコルに依存しない Keyspace、ディレクトリ変更サブスクリプション、GC および設定は [`anydb_runtime`](https://crates.io/crates/anydb_runtime) から取得します。ラインプロトコルサーバーは `anydb_pg_server` から取得します。
+-jA4sh3el9sVpw1769CQGg # 使用方法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` に実際のテナント認証、受信レプリケーション、`pgoutput` 送信、およびラインプロトコルサーバーのタイプをバインドし、アプリケーション層で直接登録します。ダミー実装は不要です。
+_GojbSemJblchqyzfyB9cg # 機能
+-N0KRh6uNcKa9Bc0uDPlDw 空の機能：エンジン本体
+5x5mWkVQmzWY3t2LvIarKw `mock`：プロセス内 TiKV/PD エミュレータを有効にし、テストとスタンドアロンデバッグに対応
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`：ネイティブ C 拡張ホストにリンク
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` および個々の拡張機能（`pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore`）：組み込み拡張を有効に
+zkgRn2NGro0B8x2OVOcbCw `mock` はリリースビルドには含まれません。
+@README.md/tl/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ In-prosesong PostgreSQL 19 engine. Pinagsasama-sama nito ang directory, session, DDL, DML, routine, layer-2 state, at logical replication sa mga static module na maaaring patakbuhin ng line-protocol server.
+eq8mcCBJFOGdFgRS14TjyA # Anong problema ang nilulutas nito
+n3bDwhqtYQt4db0t4ctKyQ Ang execution stack ng PostgreSQL ay malaki na kaysa sa line protocol mismo. Ang pagsasama ng engine at protocol server sa iisang application-layer package ay magpipilit sa ibang engine na i-link ang parser at executor na ito, at magpapalaki rin sa application layer hanggang sa maging mahirap itong suriin.
+LyM-mCIKBc1KIxFNwyNbLg Pinapanatili lang ng crate na ito ang bahagi ng PostgreSQL engine:
+9p6wripGLVqfnUED4AWykw Directory persistence, tenant directory, at descriptor cache
+SuvgFej6BuKShGK684vZuA Buong execution chain ng session: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partitioning, index, trigger, at mga PL/pgSQL routine
+gqF_5w3KXK63jzGPLAoZYQ Layer-2 state (HNSW, GIN, full-text search, spill)
+6utMKPodPvEwcNZPbh5xLA Dual-way logical replication at host para sa mga plugin extension
+125f7rSmUZCtwt_Nmb2B_A Ang protocol-agnostic na Keyspace, directory-change subscription, GC, at configuration ay mula sa [`anydb_runtime`](https://crates.io/crates/anydb_runtime); ang line-protocol server ay mula sa `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Paano gamitin
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw Ang `PgModule` ay nagba-bind sa tunay na tenant authentication, inbound replication, `pgoutput` outbound, at uri ng line-protocol server; direktang ire-rehistro ito ng application layer nang hindi nangangailangan ng placeholder implementation.
+_GojbSemJblchqyzfyB9cg # Mga feature
+-N0KRh6uNcKa9Bc0uDPlDw Walang feature: ang mismong engine
+5x5mWkVQmzWY3t2LvIarKw `mock`: I-enable ang in-process TiKV/PD simulator para sa testing at single-node debugging
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: I-link ang native C extension host
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` at mga indibidwal na extension feature (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): I-enable ang mga built-in na extension
+zkgRn2NGro0B8x2OVOcbCw Hindi isasama ang `mock` sa release build.
+@README.md/af/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ 'n In-proses PostgreSQL 19-enjin. Dit versamel die katalogus, sessies, DDL, DML, roetines, laag-2-toestand en logiese replikasie tot statiese modules wat deur 'n lynprotokolbediener aangedryf kan word.
+eq8mcCBJFOGdFgRS14TjyA # Watter probleem los dit op?
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL se uitvoerstapel is veel groter as die lynprotokol self. Deur die enjin en die protokolbediener in een toepassingslaagpakket saam te voeg, word ander enjins gedwing om hierdie ontleder en uitvoerder te koppel, en word die toepassingslaag so geïnfleërd dat dit moeilik word om te hersien.
+LyM-mCIKBc1KIxFNwyNbLg Hierdie crate behou slegs die PostgreSQL-enjindeel:
+9p6wripGLVqfnUED4AWykw Katalogusduurbaarheid, huurderkatalogusse en deskriptorkas
+SuvgFej6BuKShGK684vZuA Sessie-uitvoering oor die volle ketting: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partisionering, indekse, snellers en PL/pgSQL-roetines
+gqF_5w3KXK63jzGPLAoZYQ Laag-2-toestand (HNSW, GIN, volteksoek, oorstroomskryf)
+6utMKPodPvEwcNZPbh5xLA Wedersydse logiese replikasie en gasheer vir invoegstukuitbreidings
+125f7rSmUZCtwt_Nmb2B_A Protokolonafhanklike Keyspace, katalogusveranderingsintekeninge, GC en konfigurasie kom uit [`anydb_runtime`](https://crates.io/crates/anydb_runtime); die lynprotokolbediener kom uit `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Gebruikswyse
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` bind werklike huurdergoedkeuring, inkomende replikasie, `pgoutput`-uitgaande verkeer en die lynprotokolbedienertipe; die toepassingslaag registreer dit direk, sonder 'n plekhouerimplementering.
+_GojbSemJblchqyzfyB9cg # Kenmerke
+-N0KRh6uNcKa9Bc0uDPlDw Geen kenmerke nie: die enjin self
+5x5mWkVQmzWY3t2LvIarKw `mock`: Akteiveer die in-proses TiKV/PD-simulator, vir toetsing en enkelmasjien-ontfouting
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Koppel aan die gasheer vir inheemse C-uitbreidings
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` en individuele uitbreidingskenmerke (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Akteiveer ingeboude uitbreidings
+zkgRn2NGro0B8x2OVOcbCw `mock` word nie in vrystellingsbouings ingesluit nie.
+@README.md/sk/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Procesový engine PostgreSQL 19. Zloží katalóg, reláciu, DDL, DML, rutiny, stav druhej vrstvy a logickú replikáciu do statických modulov, ktoré môže ovládať server sieťového protokolu.
+eq8mcCBJFOGdFgRS14TjyA # Aký problém rieši
+n3bDwhqtYQt4db0t4ctKyQ Vykonávací stack PostgreSQL je podstatne väčší než samotný sieťový protokol. Zoskupenie enginu a servera protokolu do jedného balíka aplikačnej vrstvy by prinútilo ostatné enginy prepojiť sa s týmto analyzátorom a vykonávačom a zároveň by aplikačná vrstva narástla do rozmerov, ktoré by bolo ťažké preskúmať.
+LyM-mCIKBc1KIxFNwyNbLg Tento crate zachováva iba časť enginu PostgreSQL:
+9p6wripGLVqfnUED4AWykw Trvalé ukladanie katalógov, katalógy tenantov a vyrovnávacia pamäť deskriptorov
+SuvgFej6BuKShGK684vZuA Celý reťazec relácie: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partície, indexy, spúšťače a rutiny PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Stav druhej vrstvy (HNSW, GIN, fulltextové vyhľadávanie, prepisovanie)
+6utMKPodPvEwcNZPbh5xLA Obojsmerná logická replikácia a hostiteľ rozšírení pomocou pluginov
+125f7rSmUZCtwt_Nmb2B_A Protokolovo nezávislé Keyspace, odber zmien katalógov, GC a konfigurácia pochádzajú z [`anydb_runtime`](https://crates.io/crates/anydb_runtime); server sieťového protokolu pochádza z `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Spôsob použitia
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` viaže skutočnú autentifikáciu tenantov, prichádzajúcu replikáciu, odchádzajúci `pgoutput` a typ servera sieťového protokolu; aplikačná vrstva ich priamo zaregistruje bez potreby náhradnej implementácie.
+_GojbSemJblchqyzfyB9cg # Funkcionality
+-N0KRh6uNcKa9Bc0uDPlDw Žiadna funkcionálna položka: samotný engine
+5x5mWkVQmzWY3t2LvIarKw `mock`: Aktivuje interný emulátor TiKV/PD na testovanie a ladenie v samostatnom procese
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Prepojí hostiteľa natívnych C rozšírení
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` a jednotlivé rozširujúce funkcionality (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Aktivuje zabudované rozšírenia
+zkgRn2NGro0B8x2OVOcbCw `mock` sa nezahrnie do produkčnej zostavy.
+@README.md/eu/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Prozesu-barreko PostgreSQL 19 motorra. Katalogoak, saioak, DDL, DML, errutinak, bigarren mailako egoerak eta erreplikazio logikoa, kable-protokoloaren zerbitzariak gidatu ditzakeen modulu estatikoan bildu egiten ditu.
+eq8mcCBJFOGdFgRS14TjyA # Zer arazo konpontzen du?
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQLen exekuzio-estakaia kable-protokoloa bera baino askoz handiagoa da. Motorra eta protokolo-zerbitzaria aplikazio-geruzako crate batean nahasteak beste motorrei analisatzaile eta exekutzaile hauekin lotzera behartzen ditu, eta aplikazio-geruza berrikustea zaildu arte handitzen du.
+LyM-mCIKBc1KIxFNwyNbLg Crate honek PostgreSQL motorraren zatia baino ez du gordetzen:
+9p6wripGLVqfnUED4AWykw Katalogoen iraunkortasuna, arrendatzaileen katalogoak eta deskriptoreen cachea
+SuvgFej6BuKShGK684vZuA Saioek `parser -> plan -> exec -> sysview -> gen` kate osoa exekutatzen dute
+89oGgp-B8523rqCMqErlag DDL, DML, partizioak, indizeak, triggerrak eta PL/pgSQL errutinak
+gqF_5w3KXK63jzGPLAoZYQ Bigarren mailako egoerak (HNSW, GIN, testu-osoko bilaketa, gainditzea)
+6utMKPodPvEwcNZPbh5xLA Bi noranzkoetako erreplikazio logikoa eta plugin/hedapenen ostalaria
+125f7rSmUZCtwt_Nmb2B_A Protokoloarekiko independenteak diren Keyspace, katalogo-aldaketen harpidetzak, GC eta konfigurazioa [`anydb_runtime`](https://crates.io/crates/anydb_runtime) liburutik datoz; kable-protokoloaren zerbitzaria, berriz, `anydb_pg_server`-tik.
+-jA4sh3el9sVpw1769CQGg # Erabilera-modua
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule`-k benetako arrendatzaile-egiaztapena, sarrerako erreplikazioa, `pgoutput` irteera eta kable-protokoloaren zerbitzari-mota lotzen ditu; aplikazio-geruzak zuzenean erregistratu behar du, inplementazio-ordezkoen beharrik gabe.
+_GojbSemJblchqyzfyB9cg # Ezaugarriak
+-N0KRh6uNcKa9Bc0uDPlDw Ezaugarrik ez: motorraren bera
+5x5mWkVQmzWY3t2LvIarKw `mock`: prozesu-barreko TiKV/PD simulagailua aktibatzen du, probetarako eta makina bakarreko arazketarako
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: C jatorrizko hedapenen ostalariarekin lotzen du
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` eta banakako hedapen-ezaugarriak (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): barneko hedapenak aktibatzen ditu
+zkgRn2NGro0B8x2OVOcbCw `mock` ez da argitalpeneko eraikuntzetan sartuko.
+@README.md/sl/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Procesni mehanik PostgreSQL 19. Kataloge, seje, DDL, DML, rutine, stanje drugega nivoja in logično replikacijo združi v statične module, ki jih poganja strežnik linijskega protokola.
+eq8mcCBJFOGdFgRS14TjyA # Katero težavo rešuje
+n3bDwhqtYQt4db0t4ctKyQ Izvršilna veriga PostgreSQLa je bistveno večja od samega linijskega protokola. Mehanik in strežnik protokola v istem paketu aplikacijske plasti prisilita druge mehanike k povezovanju tega parserja in izvrševalnika ter aplikacijsko plast napuhtata do meje, ko pregledovanje postane težavno.
+LyM-mCIKBc1KIxFNwyNbLg Ta crate ohranja le del mehanika PostgreSQL:
+9p6wripGLVqfnUED4AWykw Trajno shranjevanje katalogov, katalogi najemnikov in predpomnilnik deskriptorjev
+SuvgFej6BuKShGK684vZuA Izvedba seje po celotni verigi `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, particioniranje, indeksi, sprožilci in rutine PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Stanje drugega nivoja (HNSW, GIN, polno besedilno iskanje, izpis)
+6utMKPodPvEwcNZPbh5xLA Dvosmerna logična replikacija in gostitelj razširitev vtičnikov
+125f7rSmUZCtwt_Nmb2B_A Protokolsko neodvisni Keyspace, naročila na spremembe katalogov, GC in konfiguracija izvirajo iz [`anydb_runtime`](https://crates.io/crates/anydb_runtime); strežnik linijskega protokola pa iz `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Uporaba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` poveže resnično avtentikacijo najemnikov, vhodno replikacijo, izhodni `pgoutput` in vrsto strežnika linijskega protokola; aplikacijska plast ga registrira neposredno, brez potrebe po nadomestni implementaciji.
+_GojbSemJblchqyzfyB9cg # Značilnosti
+-N0KRh6uNcKa9Bc0uDPlDw Brez značilnosti: samo jedro mehanika
+5x5mWkVQmzWY3t2LvIarKw `mock`: omogoči procesni simulator TiKV/PD za testiranje in odpravljanje napak na eni napravi
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: poveže gostitelja izvornih razširitev v C
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` in posamezne značilnosti razširitev (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): omogoči vgrajene razširitve
+zkgRn2NGro0B8x2OVOcbCw `mock` se ne vključi v objavljene gradnje.
+@README.md/pa/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ ਪ੍ਰੋਸੈਸ-ਅੰਦਰ PostgreSQL 19 ਇੰਜਣ। ਇਹ ਡਾਇਰੈਕਟਰੀ, ਸੈਸ਼ਨ, DDL, DML, ਰੂਟੀਨ, ਲੇਅਰ-2 ਸਟੇਟ ਅਤੇ ਲੌਜਿਕਲ ਰਿਪਲੀਕੇਸ਼ਨ ਨੂੰ ਇੱਕ ਸਟੈਟਿਕ ਮੋਡਿਊਲ ਵਿੱਚ ਜੋੜਦਾ ਹੈ, ਜਿਸ ਨੂੰ ਲਾਈਨ-ਪ੍ਰੋਟੋਕੋਲ ਸਰਵਰ ਚਲਾ ਸਕਦਾ ਹੈ।
+eq8mcCBJFOGdFgRS14TjyA # ਇਹ ਕਿਹੜੀ ਸਮੱਸਿਆ ਹੱਲ ਕਰਦਾ ਹੈ
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL ਦਾ ਇਜ਼ੈਕਸ਼ਨ ਸਟੈਕ ਲਾਈਨ-ਪ੍ਰੋਟੋਕੋਲ ਨਾਲੋਂ ਕਿਤੇ ਵੱਡਾ ਹੈ। ਇੰਜਣ ਅਤੇ ਪ੍ਰੋਟੋਕੋਲ ਸਰਵਰ ਨੂੰ ਇੱਕੋ ਐਪਲੀਕੇਸ਼ਨ-ਲੇਅਰ ਪੈਕੇਜ ਵਿੱਚ ਮਿਲਾਉਣ ਨਾਲ ਹੋਰ ਇੰਜਣਾਂ ਨੂੰ ਇਸ ਪਾਰਸਰ ਅਤੇ ਇਜ਼ੈਕਿਊਟਰ ਨਾਲ ਲਿੰਕ ਕਰਨਾ ਲਾਜ਼ਮੀ ਹੋ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਐਪਲੀਕੇਸ਼ਨ ਲੇਅਰ ਵੀ ਇੰਨੀ ਫੁੱਲ ਜਾਂਦੀ ਹੈ ਕਿ ਉਸ ਦੀ ਸਮੀਖਿਆ ਕਰਨੀ ਔਖੀ ਹੋ ਜਾਂਦੀ ਹੈ।
+LyM-mCIKBc1KIxFNwyNbLg ਇਹ crate ਸਿਰਫ਼ PostgreSQL ਇੰਜਣ ਦਾ ਹਿੱਸਾ ਰੱਖਦਾ ਹੈ:
+9p6wripGLVqfnUED4AWykw ਡਾਇਰੈਕਟਰੀ ਪਰਸਿਸਟੈਂਸ, ਟੈਨੈਂਟ ਡਾਇਰੈਕਟਰੀ ਅਤੇ ਡਿਸਕ੍ਰਿਪਟਰ ਕੈਸ਼
+SuvgFej6BuKShGK684vZuA ਸੈਸ਼ਨ ਵਿੱਚ `parser -> plan -> exec -> sysview -> gen` ਦਾ ਪੂਰਾ ਲਿੰਕ ਚਲਾਉਣਾ
+89oGgp-B8523rqCMqErlag DDL, DML, ਪਾਰਟੀਸ਼ਨ, ਇੰਡੈਕਸ, ਟ੍ਰਿਗਰ ਅਤੇ PL/pgSQL ਰੂਟੀਨ
+gqF_5w3KXK63jzGPLAoZYQ ਲੇਅਰ-2 ਸਟੇਟ (HNSW, GIN, ਫੁੱਲ-ਟੈਕਸਟ ਸਰਚ, ਓਵਰਫਲੋ ਰਾਈਟ)
+6utMKPodPvEwcNZPbh5xLA ਦੋ-ਤਰਫ਼ਾ ਲੌਜਿਕਲ ਰਿਪਲੀਕੇਸ਼ਨ ਅਤੇ ਪਲੱਗਇਨ ਐਕਸਟੈਂਸ਼ਨ ਹੋਸਟ
+125f7rSmUZCtwt_Nmb2B_A ਪ੍ਰੋਟੋਕੋਲ-ਨਿਰਪੇਖ Keyspace, ਡਾਇਰੈਕਟਰੀ ਬਦਲਾਅ ਸਬਸਕ੍ਰਿਪਸ਼ਨ, GC ਅਤੇ ਕਾਨਫਿਗਰੇਸ਼ਨ [`anydb_runtime`](https://crates.io/crates/anydb_runtime) ਤੋਂ ਲਏ ਜਾਂਦੇ ਹਨ; ਲਾਈਨ-ਪ੍ਰੋਟੋਕੋਲ ਸਰਵਰ `anydb_pg_server` ਤੋਂ ਲਿਆ ਜਾਂਦਾ ਹੈ।
+-jA4sh3el9sVpw1769CQGg # ਵਰਤੋਂ ਦਾ ਢੰਗ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` ਨੂੰ ਅਸਲ ਟੈਨੈਂਟ ਪ੍ਰਮਾਣੀਕਰਨ, ਇਨਬਾਊਂਡ ਰਿਪਲੀਕੇਸ਼ਨ, `pgoutput` ਆਊਟਬਾਊਂਡ ਅਤੇ ਲਾਈਨ-ਪ੍ਰੋਟੋਕੋਲ ਸਰਵਰ ਦੀ ਕਿਸਮ ਨਾਲ ਬੰਨ੍ਹਿਆ ਜਾਂਦਾ ਹੈ; ਐਪਲੀਕੇਸ਼ਨ ਲੇਅਰ ਇਸ ਨੂੰ ਸਿੱਧਾ ਰਜਿਸਟਰ ਕਰ ਸਕਦੀ ਹੈ, ਕਿਸੇ ਪਲੇਸਹੋਲਡਰ ਲਾਗੂਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ।
+_GojbSemJblchqyzfyB9cg # ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ
+-N0KRh6uNcKa9Bc0uDPlDw ਖਾਲੀ ਵਿਸ਼ੇਸ਼ਤਾ: ਇੰਜਣ ਦਾ ਮੁੱਖ ਹਿੱਸਾ
+5x5mWkVQmzWY3t2LvIarKw `mock`: ਪ੍ਰੋਸੈਸ-ਅੰਦਰ TiKV/PD ਸਿਮੂਲੇਟਰ ਚਾਲੂ ਕਰਦਾ ਹੈ, ਟੈਸਟਿੰਗ ਅਤੇ ਸਿੰਗਲ-ਮਸ਼ੀਨ ਡੀਬੱਗਿੰਗ ਲਈ
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: ਨੇਟਿਵ C ਐਕਸਟੈਂਸ਼ਨ ਹੋਸਟ ਨਾਲ ਲਿੰਕ ਕਰਦਾ ਹੈ
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ਅਤੇ ਵਿਅਕਤੀਗਤ ਐਕਸਟੈਂਸ਼ਨ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ਅੰਦਰੂਨੀ ਐਕਸਟੈਂਸ਼ਨ ਚਾਲੂ ਕਰਦੀਆਂ ਹਨ
+zkgRn2NGro0B8x2OVOcbCw `mock` ਰਿਲੀਜ਼ ਬਿਲਡ ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ ਹੁੰਦਾ।
+@README.md/uk/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Внутрішньопроцесний рушій PostgreSQL 19. Він об'єднує каталоги, сеанси, DDL, DML, процедури, стан другого рівня та логічне реплікування у статичні модулі, якими може керувати сервер лінійного протоколу.
+eq8mcCBJFOGdFgRS14TjyA # Яку проблему він розв'язує
+n3bDwhqtYQt4db0t4ctKyQ Стек виконання PostgreSQL значно перевищує сам лінійний протокол. Об'єднання рушія з сервером протоколу в одному пакеті рівня застосунків змушує інші рушії підключати цей парсер та виконавець, а також призводить до роздування рівня застосунків до стану, коли його стає важко аудитувати.
+LyM-mCIKBc1KIxFNwyNbLg Цей crate зберігає лише частину рушія PostgreSQL:
+9p6wripGLVqfnUED4AWykw Постійне зберігання каталогів, каталоги орендарів і кеш дескрипторів
+SuvgFej6BuKShGK684vZuA Повний ланцюг виконання сеансу: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, партиціонування, індекси, тригери та процедури PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Стан другого рівня (HNSW, GIN, повнотекстовий пошук, спливи)
+6utMKPodPvEwcNZPbh5xLA Двостороннє логічне реплікування та хост для розширень-плагінів
+125f7rSmUZCtwt_Nmb2B_A Незалежні від протоколу Keyspace, підписка на зміни каталогів, GC і конфігурація походять із [`anydb_runtime`](https://crates.io/crates/anydb_runtime); сервер лінійного протоколу — із `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Спосіб використання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` прив'язує справжню автентифікацію орендарів, вхідне реплікування, вихідний `pgoutput` і тип сервера лінійного протоколу; рівень застосунків реєструє його безпосередньо, без потреби в реалізації-заміснику.
+_GojbSemJblchqyzfyB9cg # Можливості
+-N0KRh6uNcKa9Bc0uDPlDw Порожня можливість: власне тіло рушія
+5x5mWkVQmzWY3t2LvIarKw `mock`: увімкнути внутрішньопроцесний симулятор TiKV/PD для тестування та налагодження на одному комп'ютері
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: підключити хост для нативних розширень на C
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` та окремі можливості розширень (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): увімкнути вбудовані розширення
+zkgRn2NGro0B8x2OVOcbCw `mock` не потрапляє до релізних збірок.
+@README.md/hu/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Beágyazott PostgreSQL 19-es motor. A könyvtárat, az üléseket, a DDL-t, a DML-t, a rutinokat, a második szintű állapotot és a logikai replikációt olyan statikus modulokká állítja össze, amelyeket egy vinyulapi-protokoll-kiszolgáló vezérelhet.
+eq8mcCBJFOGdFgRS14TjyA # Milyen problémát old meg?
+n3bDwhqtYQt4db0t4ctKyQ A PostgreSQL végrehajtási veremje jóval nagyobb, mint maga a vinyulapi-protokoll. Ha a motort és a protokoll-kiszolgálót egyetlen alkalmazásrétegi csomagba keverjük, a többi motort arra kényszerítjük, hogy kapcsolódjon ehhez az elemzőhöz és végrehajtóhoz, az alkalmazásréteg pedig olyan mértékben felduzzad, hogy már nehezen ellenőrizhető.
+LyM-mCIKBc1KIxFNwyNbLg Ez a crate kizárólag a PostgreSQL motorját tartalmazza:
+9p6wripGLVqfnUED4AWykw A könyvtár tartós tárolása, a bérlői könyvtár és a leírók gyorsítótára
+SuvgFej6BuKShGK684vZuA Az ülés végrehajtásának teljes lánca: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partíciók, indexek, triggerek és PL/pgSQL-rutinok
+gqF_5w3KXK63jzGPLAoZYQ Második szintű állapot (HNSW, GIN, teljes szöveges keresés, túlcsordulásos kiírás)
+6utMKPodPvEwcNZPbh5xLA Kétkirányú logikai replikáció és bővítmény-bővítési gazdagép
+125f7rSmUZCtwt_Nmb2B_A A protokolltól független Keyspace, a könyvtárváltozások előfizetése, a GC és a konfiguráció a [`anydb_runtime`](https://crates.io/crates/anydb_runtime) csomagból származik; a vinyulapi-protokoll-kiszolgáló pedig az `anydb_pg_server` csomagból.
+-jA4sh3el9sVpw1769CQGg # Használat
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw A `PgModule` valódi bérlői hitelesítést, bejövő replikációt, `pgoutput` kimenetet és vinyulapi-protokoll-kiszolgáló-típust köt össze; az alkalmazásréteg közvetlenül regisztrálhatja, helyettesítő megvalósítás nélkül.
+_GojbSemJblchqyzfyB9cg # Jellemzők
+-N0KRh6uNcKa9Bc0uDPlDw Üres jellemző: maga a motor
+5x5mWkVQmzWY3t2LvIarKw `mock`: engedélyezi a beágyazott TiKV/PD-szimulátort teszteléshez és egygépes hibakereséshez
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: a natív C-bővítmény-gazdagéphez kapcsolódik
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` és egyedi bővítmény-jellemzők (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): engedélyezik a beépített bővítményeket
+zkgRn2NGro0B8x2OVOcbCw A `mock` nem kerül be a kiadási összeállításba.
+@README.md/bg/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Вътрешнопроцесен механизъм на PostgreSQL 19. Той събира каталози, сесии, DDL, DML, процедури, състояние на второ ниво и логическо репликиране в статични модули, задвижвани от сървър за протокол на ниво линия.
+eq8mcCBJFOGdFgRS14TjyA # Какъв проблем решава
+n3bDwhqtYQt4db0t4ctKyQ Изпълнителният стек на PostgreSQL е много по-голям от самия протокол на ниво линия. Събирането на механизма и сървъра за протокола в един пакет на приложното ниво принуждава останалите механизми да се свързват с този парсер и изпълнител и раздува приложното ниво до степен, при която то става трудно за преглед.
+LyM-mCIKBc1KIxFNwyNbLg Този crate запазва само частта с механизма на PostgreSQL:
+9p6wripGLVqfnUED4AWykw Персистентност на каталози, каталози на наематели и кешове на дескриптори
+SuvgFej6BuKShGK684vZuA Пълен изпълнителен поток на сесията `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, партиции, индекси, тригери и процедури на PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Състояние на второ ниво (HNSW, GIN, пълно текстово търсене, изливане)
+6utMKPodPvEwcNZPbh5xLA Двупосочно логическо репликиране и хост за плъгин разширения
+125f7rSmUZCtwt_Nmb2B_A Независимите от протокола Keyspace, абонаментите за промени в каталозите, GC и конфигурацията идват от [`anydb_runtime`](https://crates.io/crates/anydb_runtime); сървърът за протокол на ниво линия идва от `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Начин на използване
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` се свързва с реална аутентификация на наематели, входящо репликиране, изходящ `pgoutput` и типове сървър за протокол на ниво линия; приложното ниво го регистрира директно, без да е необходима реализация на заместител.
+_GojbSemJblchqyzfyB9cg # Характеристики
+-N0KRh6uNcKa9Bc0uDPlDw Без активирани характеристики: основата на механизма
+5x5mWkVQmzWY3t2LvIarKw `mock`: активира симулатор на TiKV/PD в рамките на процеса, предназначен за тестване и отстраняване на грешки на единична машина
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: свързва хоста за нативни C разширения
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` и отделни характеристики за разширения (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): активират вградени разширения
+zkgRn2NGro0B8x2OVOcbCw `mock` не се включва в издаваните сборки.
+@README.md/az/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Proses daxilində PostgreSQL 19 mühərriki. Kataloqları, sessiyaları, DDL, DML, rutinləri, ikinci səviyyə vəziyyətini və məntiqi replikasiyanı xətt protokolu serveri tərəfindən idarə oluna bilən statik modullara birləşdirir.
+eq8mcCBJFOGdFgRS14TjyA # Bu hansı problemi həll edir?
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL-in icra yığını xətt protokolunun özündən xeyli böyükdür. Mühərriki və protokolu serverini eyni tətbiq qatı paketinə qoşmaqla digər mühərriklər bu ayrışdırıcı və icra mexanizminə məcburi bağlanmağa məcbur olur, tətbiq qatı isə yoxlamaq çətin olacaq qədər şişir.
+LyM-mCIKBc1KIxFNwyNbLg Bu crate yalnız PostgreSQL mühərriki hissəsini saxlayır:
+9p6wripGLVqfnUED4AWykw Kataloqların diskə saxlanması, tenant kataloqları və deskriptor keşi
+SuvgFej6BuKShGK684vZuA Sessiyanın `parser -> plan -> exec -> sysview -> gen` tam icra zənciri
+89oGgp-B8523rqCMqErlag DDL, DML, bölmələndirmə, indekslər, tetikleyicilər və PL/pgSQL rutinləri
+gqF_5w3KXK63jzGPLAoZYQ İkinci səviyyə vəziyyəti (HNSW, GIN, tam mətn axtarışı, overflow)
+6utMKPodPvEwcNZPbh5xLA İkitərəfli məntiqi replikasiya və plugin genişləndirmə hostu
+125f7rSmUZCtwt_Nmb2B_A Protokoldan asılı olmayan Keyspace, kataloq dəyişikliklərinə abunəlik, GC və konfiqurasiya [`anydb_runtime`](https://crates.io/crates/anydb_runtime) paketindən; xətt protokolu serveri isə `anydb_pg_server` paketindən gəlir.
+-jA4sh3el9sVpw1769CQGg # İstifadə qaydası
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` real tenant autentifikasiyasını, daxil olan replikasiyanı, `pgoutput` çıxışını və xətt protokolu serveri növünü bağlayır; tətbiq qatı onu birbaşa qeydiyyatdan keçirir, placeholder implementasiyası tələb olunmur.
+_GojbSemJblchqyzfyB9cg # Xüsusiyyətlər
+-N0KRh6uNcKa9Bc0uDPlDw Boş xüsusiyyət: yalnız mühərrikin özü
+5x5mWkVQmzWY3t2LvIarKw `mock`: proses daxilində TiKV/PD emulyatorunu aktivləşdirir; testlər və tək maşında debaqinq üçün
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: yerli C genişləndirmə hostuna bağlanır
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` və ayrı-ayrı genişləndirmə xüsusiyyətləri (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): daxili genişləndirmələri aktivləşdirir
+zkgRn2NGro0B8x2OVOcbCw `mock` buraxılış qurğusuna daxil edilmir.
+@README.md/cy/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Peiriant PostgreSQL 19 o fewn y broses. Mae'n cyfuno catalog, sesiynau, DDL, DML, rhutlenni, cyflwr haen ddeuol a chollediad rhesymegol i ffurfio modwl statig y gall gweinydd protocol llinell ei yrru.
+eq8mcCBJFOGdFgRS14TjyA # Pa broblem yw hi'n ei datrys?
+n3bDwhqtYQt4db0t4ctKyQ Mae stac gweithrediad PostgreSQL yn llawer mwy na'r protocol llinell ei hun. Mae cymysgu'r peiriant a'r gweinydd protocol mewn un pecyn haen aplication yn gorfod peiriannau eraill i gysylltu â'r parser a'r gweithredydd hyn, ac yn chwyddo'r haen aplication i radd sy'n ei gwneud hi'n anodd ei ailwerthuso.
+LyM-mCIKBc1KIxFNwyNbLg Mae'r crate hwn yn cadw dim ond rhan peiriant PostgreSQL:
+9p6wripGLVqfnUED4AWykw Parhad catalog, catalog tenantiaid a chach disgrifiwyr
+SuvgFej6BuKShGK684vZuA Gweithrediad sesiwn ar hyd y gadwyn gyfan: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, rhannu, mynegai, trowchynnau a rhutlenni PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Cyflwr haen ddeuol (HNSW, GIN, chwiliad testun llawn, sgrio'n)
+6utMKPodPvEwcNZPbh5xLA Collediad rhesymegol deugyfeiriadol a gwesteiwr estyniadau plwgin
+125f7rSmUZCtwt_Nmb2B_A Mae Keyspace annibynnol ar brotool, tanysgrifiadau newid catalog, GC a gynllunio yn dod o [`anydb_runtime`](https://crates.io/crates/anydb_runtime); mae'r gweinydd protocol llinell yn dod o `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Sut i'w ddefnyddio
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw Mae `PgModule` yn rhwymo dilysiant tenant go iawn, collediad mewnbwn, allbwn `pgoutput` a mathau gweinydd protocol llinell; mae'r haen aplication yn cofrestru'n uniongyrchol, heb angen gweithrediad lleoli.
+_GojbSemJblchqyzfyB9cg # Nodweddion
+-N0KRh6uNcKa9Bc0uDPlDw Nodwedd wag: corff y peiriant
+5x5mWkVQmzWY3t2LvIarKw `mock`: yn galluogi efelychydd TiKV/PD o fewn y broses, ar gyfer profi ac atgyweirio ar un peiriant
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: yn cysylltu gwesteiwr estyniad C brodorol
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` a nodweddion estyniad unigol (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): yn galluogi estyniadau mewnol
+zkgRn2NGro0B8x2OVOcbCw Ni fydd `mock` yn cael ei gynnwys mewn adeiladau rhyddhau.
+@README.md/kk/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Ішкі процестік PostgreSQL 19 қозғалтқышы. Ол каталогтарды, сессияларды, DDL, DML, рутиндерді, екінші деңгейлі күйлер мен логикалық репликацияны желілік протокол сервері арқылы басқарылатын статикалық модульдерге біріктіреді.
+eq8mcCBJFOGdFgRS14TjyA # Бұл қандай мәселені шешеді
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL-дің орындау стегі желілік протоколдың өзінен әлдеқайда үлкен. Қозғалтқыш пен протокол серверін бір қолданба деңгейіндегі пакетке араластыру басқа қозғалтқыштарды осы талдауыш пен орындаушыны міндетті түрде байланыстыруға мәжбүрлейді, сонымен қатар қолданба деңейін тексеруді қиындататын деңгейге дейін кеңейтеді.
+LyM-mCIKBc1KIxFNwyNbLg Бұл crate тек PostgreSQL қозғалтқышының бөлігін ғана сақтайды:
+9p6wripGLVqfnUED4AWykw Каталогтарды тұрақты сақтау, tenanт каталогтары мен дескрипторлар кэші
+SuvgFej6BuKShGK684vZuA Сессияда `parser -> plan -> exec -> sysview -> gen` толық жолын орындау
+89oGgp-B8523rqCMqErlag DDL, DML, бөлімдер, индекстер, триггерлер мен PL/pgSQL рутиндері
+gqF_5w3KXK63jzGPLAoZYQ Екінші деңгейлі күйлер (HNSW, GIN, толық мәтіндік іздеу, ағынды жазу)
+6utMKPodPvEwcNZPbh5xLA Екіжақты логикалық репликация мен плагин кеңейтулерінің хосты
+125f7rSmUZCtwt_Nmb2B_A Протоколға тәуелсіз Keyspace, каталог өзгерістеріне жазылу, GC және конфигурация [`anydb_runtime`](https://crates.io/crates/anydb_runtime) модулінен алынады; желілік протокол сервері `anydb_pg_server` модулінен алынады.
+-jA4sh3el9sVpw1769CQGg # Қолдану тәсілі
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` нақты tenanт аутентификациясын, кіретін репликацияны, `pgoutput` шығатын репликация мен желілік протокол серверінің түрін байланыстырады; қолданба деңгейі оны тікелей тіркейді, орнына қою іске асырулары қажет емес.
+_GojbSemJblchqyzfyB9cg # Сипаттамалар
+-N0KRh6uNcKa9Bc0uDPlDw Бос сипаттама: қозғалтқыштың өз денесі
+5x5mWkVQmzWY3t2LvIarKw `mock`: ішкі процестік TiKV/PD эмуляторын қосу, тестілеу мен жекелеген машинадағы әзірлеу үшін
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: нативті C кеңейтулерінің хостымен байланысу
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` және жекелеген кеңейту сипаттамалары (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ішкі кеңейтулерді қосу
+zkgRn2NGro0B8x2OVOcbCw `mock` релиздік құрастыруларға енгізілмейді.
+@README.md/sw/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Kiendelezi cha PostgreSQL 19 ndani ya mchakoto. Hujumuisha saraka, vikao, DDL, DML, taratibu, hali ya tabaka la pili na uhariri wa kimantiki kuwa moduli tuli inayoweza kuendeshwa na seva ya protokoli ya waya.
+eq8mcCBJFOGdFgRS14TjyA # Chini inasuluhisha tatizo gani
+n3bDwhqtYQt4db0t4ctKyQ Staki ya utekelezaji wa PostgreSQL ni kubwa zaidi kuliko protokoli ya waya yenyewe. Kuchanganya kiendelezi na seva ya protokoli katika kifurushi kimoja cha tabaka la programu kunalazimisha viendelezi vingine kuunganisha kifurushi hiki cha uchanganuzi na utekelezaji, na pia kukuza tabaka la programu hadi kufikia kiwango cha kushindwa kukitathmini.
+LyM-mCIKBc1KIxFNwyNbLg Kifurushi hiki hushikilia sehemu ya kiendelezi cha PostgreSQL pekee:
+9p6wripGLVqfnUED4AWykw Hifadhi endelevu ya saraka, saraka za wakodiwa na kashé ya vifafanua
+SuvgFej6BuKShGK684vZuA Mfululizo kamili wa utekelezaji wa kikao: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, vipande, fahirisi, vichochezi na taratibu za PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Hali ya tabaka la pili (HNSW, GIN, utafutaji wa maandishi kamili, kupitisha)
+6utMKPodPvEwcNZPbh5xLA Uhariri wa kimantiki wa pande mbili na mwenyeji wa upanuzi wa vichujio
+125f7rSmUZCtwt_Nmb2B_A Keyspace isiyotegemea protokoli, usajili wa mabadiliko ya saraka, GC na mipangilio hutokana na [`anydb_runtime`](https://crates.io/crates/anydb_runtime); seva ya protokoli ya waya hutokana na `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Jinsi ya kutumia
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` huinganisha uthibitishaji halisi wa wakodiwa, uhariri wa kuingia, `pgoutput` wa kutoka na aina za seva ya protokoli ya waya; tabaka la programu huliandikisha moja kwa moja bila alama za nafasi.
+_GojbSemJblchqyzfyB9cg # Sifa
+-N0KRh6uNcKa9Bc0uDPlDw Sifa tupu: kiendelezi chenyewe
+5x5mWkVQmzWY3t2LvIarKw `mock`: Huwezesha kifaa cha kuiga cha TiKV/PD ndani ya mchakoto, kwa ajili ya majaribio na utatuzi wa matatizo kwenye kifaa kimoja
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Huunganisha mwenyeji wa upanuzi wa asili wa C
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` na sifa za upanuzi binafsi (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Huwezesha upanuzi uliojengewa ndani
+zkgRn2NGro0B8x2OVOcbCw `mock` haitaingia katika ujenzi wa kutolewa.
+@README.md/hi/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ प्रोसेस-इंटर्नल PostgreSQL 19 इंजन। यह कैटलॉग, सेशन, DDL, DML, रूटीन, लेयर-2 स्टेट और लॉजिकल रेप्लिकेशन को वायर प्रोटोकॉल सर्वर द्वारा संचालित किया जा सकने वाले एक स्टैटिक मॉड्यूल में संगठित करता है।
+eq8mcCBJFOGdFgRS14TjyA # यह क्या समस्या हल करता है
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL का एक्ज़ीक्यूशन स्टैक वायर प्रोटोकॉल से कहीं बड़ा है। इंजन और प्रोटोकॉल सर्वर को एक एप्लीकेशन-लेयर पैकेज में मिलाने पर अन्य इंजनों को इस पार्सर और एक्ज़ीक्यूटर से लिंक करना पड़ता है, और एप्लीकेशन लेयर इतनी सूज जाती है कि उसे ऑडिट करना कठिन हो जाता है।
+LyM-mCIKBc1KIxFNwyNbLg यह crate केवल PostgreSQL इंजन का हिस्सा रखता है:
+9p6wripGLVqfnUED4AWykw कैटलॉग पर्सिस्टेंस, टेनेंट कैटलॉग और डिस्क्रिप्टर कैश
+SuvgFej6BuKShGK684vZuA सेशन में `parser -> plan -> exec -> sysview -> gen` पूरा पाइपलाइन
+89oGgp-B8523rqCMqErlag DDL, DML, पार्टिशन, इंडेक्स, ट्रिगर और PL/pgSQL रूटीन
+gqF_5w3KXK63jzGPLAoZYQ लेयर-2 स्टेट (HNSW, GIN, फुल-टेक्स्ट सर्च, स्पिलओवर)
+6utMKPodPvEwcNZPbh5xLA द्वि-दिशीय लॉजिकल रेप्लिकेशन और प्लगइन एक्सटेंशन होस्ट
+125f7rSmUZCtwt_Nmb2B_A प्रोटोकॉल-निर्भरता-मुक्त Keyspace, कैटलॉग चेंज सब्सक्रिप्शन, GC और कॉन्फ़िगरेशन [`anydb_runtime`](https://crates.io/crates/anydb_runtime) से आते हैं; वायर प्रोटोकॉल सर्वर `anydb_pg_server` से आता है।
+-jA4sh3el9sVpw1769CQGg # उपयोग विधि
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` वास्तविक टेनेंट ऑथेंटिकेशन, इनबाउंड रेप्लिकेशन, `pgoutput` आउटबाउंड और वायर प्रोटोकॉल सर्वर टाइप को बाइंड करता है; एप्लीकेशन लेयर इसे सीधे रजिस्टर करती है, कोई प्लेसहोल्डर कार्यान्वयन आवश्यक नहीं।
+_GojbSemJblchqyzfyB9cg # विशेषताएँ
+-N0KRh6uNcKa9Bc0uDPlDw कोई विशेषता नहीं: इंजन का मुख्य भाग
+5x5mWkVQmzWY3t2LvIarKw `mock`: प्रोसेस-इंटर्नल TiKV/PD सिमुलेटर सक्षम करता है, परीक्षण और सिंगल-मशीन डीबगिंग के लिए
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: नेटिव C एक्सटेंशन होस्ट से लिंक करता है
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` और एकल एक्सटेंशन विशेषताएँ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): अंतर्निहित एक्सटेंशन सक्षम करता है
+zkgRn2NGro0B8x2OVOcbCw `mock` रिलीज़ बिल्ड में शामिल नहीं होता है।
+@README.md/sr/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ PostgreSQL 19 механизам унутар процеса. Спаја директоријуме, сесије, DDL, DML, процедуре, стање другог нивоа и логичку репликацију у статичке модуле које покреће сервер за линијски протокол.
+eq8mcCBJFOGdFgRS14TjyA # Који проблем решава
+n3bDwhqtYQt4db0t4ctKyQ Стек за извршавање PostgreSQL-а знатно је шире од самог линијског протокола. Спојање механизма и сервера протокола у један пакет апликационог слоја приморава друге механизме да повежу овај парсер и извршни систем, а апликациони слој надува до таче где постаје тешко прегледатан.
+LyM-mCIKBc1KIxFNwyNbLg Овај crate задржава само део PostgreSQL механизма:
+9p6wripGLVqfnUED4AWykw Перзистентност директоријума, директоријуми закупца и кеш дескриптора
+SuvgFej6BuKShGK684vZuA Цео ток извршавања сесије `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, партиције, индекси, тригери и PL/pgSQL процедуре
+gqF_5w3KXK63jzGPLAoZYQ Стање другог нивоа (HNSW, GIN, пунотекстовна претрага, изливање)
+6utMKPodPvEwcNZPbh5xLA Двосмерна логичка репликација и хост за проширења-додашке
+125f7rSmUZCtwt_Nmb2B_A Keyspace независан од протокола, претплате на промене директоријума, GC и конфигурација потичу из [`anydb_runtime`](https://crates.io/crates/anydb_runtime); сервер за линијски протокол потиче из `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Начин коришћења
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` се везује за стварну аутентификацију закупца, прилазну репликацију, излазни `pgoutput` и тип сервера за линијски протокол; апликациони слој га региструје директно, без имплементације-замењивача.
+_GojbSemJblchqyzfyB9cg # Карактеристике
+-N0KRh6uNcKa9Bc0uDPlDw Празне карактеристике: сам механизам
+5x5mWkVQmzWY3t2LvIarKw `mock`: омогућава симулатор TiKV/PD унутар процеса за тестирање и отклањање грешака на једној машини
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: повежује хост за изворна C проширења
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` и појединачне карактеристике проширења (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): омогућавају уграђена проширења
+zkgRn2NGro0B8x2OVOcbCw `mock` се не укључује у издавачки билд.
+@README.md/uz/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Protsess ichidagi PostgreSQL 19 mexanizmi. U kataloqlar, sessiyalar, DDL, DML, rutinlar, ikkinchi qatlam holati va mantiqiy replikatsiyani sim protokoli serveri tomonidan boshqariladigan statik modullarga birlashtiradi.
+eq8mcCBJFOGdFgRS14TjyA # U qanday muammoni hal qiladi
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL ijro stog'i sim protokolinin oʻzidan ancha kattadir. Mexanizmni protokol serveri bilan bir ilova qatlami paketiga aralashtirish boshqa mexanizmlarni ushbu tahlilgich va ijrochiga bogʻlanishga majbur qiladi, shuningdek, ilova qatlamini tekshirish qiyin boʻladigan darajada shishib ketadi.
+LyM-mCIKBc1KIxFNwyNbLg Ushbu crate faqat PostgreSQL mexanizmi qismini saqlab qoladi:
+9p6wripGLVqfnUED4AWykw Katalog doimiy saqlash, ijarachilar katalogi va deskriptorlar keshi
+SuvgFej6BuKShGK684vZuA Sessiyada `parser -> plan -> exec -> sysview -> gen` butun zanjirining ijrosi
+89oGgp-B8523rqCMqErlag DDL, DML, boʻlimlash, indekslar, triggerlar va PL/pgSQL rutinlari
+gqF_5w3KXK63jzGPLAoZYQ Ikkinchi qatlam holati (HNSW, GIN, toʻliq matnli qidiruv, oshirib yozish)
+6utMKPodPvEwcNZPbh5xLA Ikki tomonlama mantiqiy replikatsiya va plagin kengaytmalarining hosti
+125f7rSmUZCtwt_Nmb2B_A Protokoldan mustaqil Keyspace, katalog oʻzgarishlariga obuna boʻlish, GC va konfiguratsiya [`anydb_runtime`](https://crates.io/crates/anydb_runtime) dan olinadi; sim protokol serveri esa `anydb_pg_server` dan olinadi.
+-jA4sh3el9sVpw1769CQGg # Ishlatish usuli
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` haqiqiy ijarachi autentifikatsiyasi, kiruvchi replikatsiya, `pgoutput` chiquvchi qismi va sim protokol serveri turini bogʻlaydi; ilova qatlami uni toʻgʻridan-toʻgʻri roʻyxatdan oʻtkazadi, placeholder implementatsiya talab etilmaydi.
+_GojbSemJblchqyzfyB9cg # Xususiyatlar
+-N0KRh6uNcKa9Bc0uDPlDw Boʻsh xususiyat: mexanizmning oʻzi
+5x5mWkVQmzWY3t2LvIarKw `mock`: Protsess ichidagi TiKV/PD emulyatorini yoqadi, sinovlar va yagona kompyuterda debug qilish uchun
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Asli C kengaytmalarining hostiga bogʻlanadi
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` va alohida kengaytma xususiyatlari (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ichki kengaytmalarni yoqadi
+zkgRn2NGro0B8x2OVOcbCw `mock` chiqariladigan buildga kiritilmaydi.
+@README.md/lv/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ PostgreSQL 19 procesa dzinējs. Tas saliek katalogus, sesijas, DDL, DML, procedūras, otrā līmeņa stāvokli un loģisko replikāciju statiskā modulī, ko vadās līnijas protokola serveris.
+eq8mcCBJFOGdFgRS14TjyA # Kādu problēmu tas atrisina
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL izpildes steks ir ievērojami lielāks par pašu līnijas protokolu. Ja dzinēju un protokola serveri sajauc vienā lietojumprogrammas slāņa paketē, citi dzinēji tiks piespiesti piesaistīt šo parsētāja un izpildītāja kopumu, savukārt lietojumprogrammas slānis izpleties tik ļoti, ka to kļūst grūti pārbaudīt.
+LyM-mCIKBc1KIxFNwyNbLg Šajā crate saglabāts tikai PostgreSQL dzinēja daļa:
+9p6wripGLVqfnUED4AWykw Katalogu noturīgā glabāšana, īrnieku katalogi un deskriptoru kešatmiņa
+SuvgFej6BuKShGK684vZuA Sesijas pilnā izpildes ķēde: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, šķirošana, indeksi, trigeri un PL/pgSQL procedūras
+gqF_5w3KXK63jzGPLAoZYQ Otrā līmeņa stāvoklis (HNSW, GIN, pilnteksta meklēšana, izplūde)
+6utMKPodPvEwcNZPbh5xLA Divvirzienu loģiskā replikācija un spraudņu paplašinājumu hosts
+125f7rSmUZCtwt_Nmb2B_A No protokola neatkarīgais Keyspace, katalogu izmaiņu abonementi, GC un konfigurācija nāk no [`anydb_runtime`](https://crates.io/crates/anydb_runtime); līnijas protokola serveris nāk no `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Lietošanas veids
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` piesaista reālu īrnieku autentifikāciju, ienākošo replikāciju, `pgoutput` izeju un līnijas protokola servera tipu; lietojumprogrammas slānis to reģistrē tieši, aizstājējimplementācijas nav nepieciešamas.
+_GojbSemJblchqyzfyB9cg # Funkcijas
+-N0KRh6uNcKa9Bc0uDPlDw Tukša funkcija: dzinēja pamatdaļa
+5x5mWkVQmzWY3t2LvIarKw `mock`: iespējo procesā darbojošos TiKV/PD simulatoru testēšanai un atkļūdošanai uz vienas mašīnas
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: piesaista vietējo C paplašinājumu hostu
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` un atsevišķi paplašinājuma slēdzeņi (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): iespējo iebūvētos paplašinājumus
+zkgRn2NGro0B8x2OVOcbCw `mock` netiek iekļauts izlaides būvē.
+@README.md/eo/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Interna-al-proceza PostgreSQL-19-motoro. Ĝi kunigas katalogojn, sesiojn, DDL, DML, procedurojn, du-nivelan staton kaj logikan kopiadon en statikajn modulojn, kiujn povas funkciigi liniprotokola servilo.
+eq8mcCBJFOGdFgRS14TjyA # Kiun problemon ĝi solvas?
+n3bDwhqtYQt4db0t4ctKyQ La plenuma stako de PostgreSQL estas multe pli granda ol la liniprotokolo mem. Kunigi la motoron kun la protokola servilo en unu aplika tavolapakaĵo devigus aliajn motorojn ligiĝi al ĉi tiu analizilo kaj plenumilo, kaj ankaŭ ŝveligus la aplikan tavolon ĝis grado, kiu malfaciligus ĝian revizion.
+LyM-mCIKBc1KIxFNwyNbLg Ĉi tiu crate konservas nur la PostgreSQL-motoran parton:
+9p6wripGLVqfnUED4AWykw Daŭrigo de katalogoj, lokantaj katalogoj kaj priskribilbufero
+SuvgFej6BuKShGK684vZuA Sesia plenumado laŭ la tuta ĉeno `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partigoj, indeksoj, stimuloj kaj PL/pgSQL-proceduroj
+gqF_5w3KXK63jzGPLAoZYQ Du-nivela stato (HNSW, GIN, plena-teksta serĉo, verŝado)
+6utMKPodPvEwcNZPbh5xLA Dudeirekta logika kopiado kaj gastiganto de kromprogramaj etendoj
+125f7rSmUZCtwt_Nmb2B_A Protokolo-sendependaj Keyspace, abonoj pri katalogaj ŝanĝoj, GC kaj agordoj devenas de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); la liniprotokola servilo devenas de `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Uzmaniero
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` ligas realan lokantan autentigon, enirantan kopiadon, elirantan `pgoutput` kaj tipon de liniprotokola servilo; la aplika tavolo povas ĝin rekte registri, sen bezono de pleniga implemento.
+_GojbSemJblchqyzfyB9cg # Trajtoj
+-N0KRh6uNcKa9Bc0uDPlDw Nula trajto: la motoro mem
+5x5mWkVQmzWY3t2LvIarKw `mock`: ebligas internprocezan TiKV/PD-simulilon por testoj kaj unumashina deĵifrado
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: ligas la gastiganton de nativaj C-etendoj
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` kaj apartaj etendaj trajtoj (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ebligas enkonstruitajn etendojn
+zkgRn2NGro0B8x2OVOcbCw `mock` ne eniros la publikigitan konstruon.
+@README.md/no/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ PostgreSQL 19-motor i prosessen. Den setter sammen kataloger, økter, DDL, DML, rutiner, L2-tilstand og logisk replikering til statiske moduler som kan drives av en linjeprotokollserver.
+eq8mcCBJFOGdFgRS14TjyA # Hvilke problemer løser den?
+n3bDwhqtYQt4db0t4ctKyQ Kjørestakken til PostgreSQL er langt større enn selve linjeprotokollen. Å blande motoren og protokollserveren i én applikasjonslagspakke tvinger andre motorer til å koble til denne parseren og dette kjøremiljøet, samtidig som applikasjonslaget vokser til det blir vanskelig å granske.
+LyM-mCIKBc1KIxFNwyNbLg Denne crate-en beholder kun PostgreSQL-motordelen:
+9p6wripGLVqfnUED4AWykw Katalogpersistens, leierkataloger og deskriptorhurtigbuffer
+SuvgFej6BuKShGK684vZuA Full kjede for øktkjøring: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partisjonering, indekser, triggere og PL/pgSQL-rutiner
+gqF_5w3KXK63jzGPLAoZYQ L2-tilstand (HNSW, GIN, fulltekstsøk, spilling)
+6utMKPodPvEwcNZPbh5xLA Toveis logisk replikering og vertskap for pluginutvidelser
+125f7rSmUZCtwt_Nmb2B_A Protokolluavhengige Keyspace, abonnementer på katalogendringer, GC og konfigurasjon kommer fra [`anydb_runtime`](https://crates.io/crates/anydb_runtime); linjeprotokollserveren kommer fra `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Slik brukes den
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` kobler til ekte leierautentisering, innkommende replikering, `pgoutput`-utgående kommunikasjon og type for linjeprotokollserver. Applikasjonslaget registrerer den direkte, uten behov for placeholder-implementasjoner.
+_GojbSemJblchqyzfyB9cg # Funksjoner
+-N0KRh6uNcKa9Bc0uDPlDw Ingen funksjoner: selve motoren
+5x5mWkVQmzWY3t2LvIarKw `mock`: Aktiverer en TiKV/PD-emulator i prosessen, for testing og feilsøking på én maskin
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Kobler til vertskap for native C-utvidelser
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` og individuelle utvidelsesfunksjoner (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Aktiverer innebygde utvidelser
+zkgRn2NGro0B8x2OVOcbCw `mock` inkluderes ikke i publiseringsbygg.
+@README.md/vi/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Engine PostgreSQL 19 trong tiến trình. Nó kết hợp catalog, phiên làm việc, DDL, DML, chương trình con, trạng thái lớp hai và sao chép logic thành các mô-đun tĩnh có thể được điều khiển bởi máy chủ giao thức wire.
+eq8mcCBJFOGdFgRS14TjyA # Vấn đề nó giải quyết
+n3bDwhqtYQt4db0t4ctKyQ Ngăn xếp thực thi của PostgreSQL lớn hơn nhiều so với bản thân giao thức wire. Việc trộn lẫn engine và máy chủ giao thức vào cùng một gói lớp ứng dụng sẽ buộc các engine khác phải liên kết với bộ phân tích và bộ thực thi này, đồng thời làm lớp ứng dụng phình to đến mức khó rà soát.
+LyM-mCIKBc1KIxFNwyNbLg Crate này chỉ giữ lại phần engine PostgreSQL:
+9p6wripGLVqfnUED4AWykw Lưu trữ bền vững catalog, catalog tenant và bộ đệm descriptor
+SuvgFej6BuKShGK684vZuA Chuỗi thực thi đầy đủ của phiên làm việc `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, phân vùng, chỉ mục, trigger và chương trình con PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Trạng thái lớp hai (HNSW, GIN, tìm kiếm toàn văn, ghi tràn)
+6utMKPodPvEwcNZPbh5xLA Sao chép logic hai chiều và host mở rộng plugin
+125f7rSmUZCtwt_Nmb2B_A Keyspace độc lập với giao thức, đăng ký thay đổi catalog, GC và cấu hình lấy từ [`anydb_runtime`](https://crates.io/crates/anydb_runtime); máy chủ giao thức wire lấy từ `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Cách sử dụng
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` liên kết xác thực tenant thực tế, sao chép đầu vào, đầu ra `pgoutput` và kiểu máy chủ giao thức wire; lớp ứng dụng đăng ký trực tiếp, không cần triển khai giữ chỗ.
+_GojbSemJblchqyzfyB9cg # Tính năng
+-N0KRh6uNcKa9Bc0uDPlDw Tính năng rỗng: bản thân engine
+5x5mWkVQmzWY3t2LvIarKw `mock`: Kích hoạt trình giả lập TiKV/PD trong tiến trình, phục vụ kiểm thử và gỡ lỗi trên máy đơn
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Liên kết host mở rộng C bản địa
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` và các tính năng mở rộng riêng lẻ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Kích hoạt các mở rộng tích hợp sẵn
+zkgRn2NGro0B8x2OVOcbCw `mock` sẽ không được đưa vào bản phát hành.
+@README.md/be/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Унутрыпрацэсны рухавік PostgreSQL 19. Ён аб'ядноўвае каталогі, сеансы, DDL, DML, працэдуры, стан другога ўзроўню і лагічную рэплікацыю ў статычныя модулі, якімі можа кіраваць сервер лінейнага пратакола.
+eq8mcCBJFOGdFgRS14TjyA # Якую праблему ён вырашае
+n3bDwhqtYQt4db0t4ctKyQ Стэк выканання PostgreSQL значна большы за сам лінейны пратакол. Аб'яднанне рухавіка і сервера пратакола ў адным пакэце прыкладнога ўзроўню прымушае іншыя рухавікі падключаць гэты парсер і выканаўца, а таксама прыводзіць да разбухання прыкладнога ўзроўню да цяжкасцяў рэвізіі.
+LyM-mCIKBc1KIxFNwyNbLg Гэты crate захоўвае толькі частку рухавіка PostgreSQL:
+9p6wripGLVqfnUED4AWykw Пастаяннае захоўванне каталогаў, каталогі арэндатараў і кэш дэскрыптараў
+SuvgFej6BuKShGK684vZuA Поўны ланцужок выканання сеансу `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, партыцыянаванне, індексы, трыгеры і працэдуры PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Стан другога ўзроўню (HNSW, GIN, паўнатэкставы пошук, перапоўненне)
+6utMKPodPvEwcNZPbh5xLA Двухбаковая лагічная рэплікацыя і хост пашырэнняў-плагінаў
+125f7rSmUZCtwt_Nmb2B_A Незалежныя ад пратакола Keyspace, падпіскі на змены каталогаў, GC і канфігурацыя паходзяць з [`anydb_runtime`](https://crates.io/crates/anydb_runtime); сервер лінейнага пратакола — з `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Спосаб выкарыстання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` звязвае рэальную аўтэнтыфікацыю арэндатараў, уваходную рэплікацыю, выхадны `pgoutput` і тып сервера лінейнага пратакола; прыкладны ўзровень рэгіструе яго непасрэдна, без заглушачных рэалізацый.
+_GojbSemJblchqyzfyB9cg # Асаблівасці
+-N0KRh6uNcKa9Bc0uDPlDw Пустая асаблівасць: сам рухавік
+5x5mWkVQmzWY3t2LvIarKw `mock`: уключае ўнутрыпрацэсны эмулятар TiKV/PD для тэставання і адладкі на адным камп'ютары
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: звязвае хост натыўных C-пашырэнняў
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` і асобныя асаблівасці пашырэнняў (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): уключаюць убудаваныя пашырэнні
+zkgRn2NGro0B8x2OVOcbCw `mock` не ўваходзіць у рэлізныя зборкі.
+@README.md/tt/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Процессы эчендәге PostgreSQL 19 движогы. Ул каталогны, утырышларны, DDL, DML, рутиннарны, икенче катлам халәтен һәм логик репликацияне сызык протоколы серверы белән идарә ителә торган статик модульгә берләштерә.
+eq8mcCBJFOGdFgRS14TjyA # Ул нинди мәсьәләне хәл итә
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL башкару стегы сызык протоколының үзеннән күпкә зуррак. Движок белән протокол серверын бер үк кушымта катламы пакетына берләштерү башка движокларны бу парсер һәм башкаргыч системасына бәйләнергә мәҗбүр итә, шулай ук кушымта катламын тикшерү кыен булырлык дәрәҗәдә зурайта.
+LyM-mCIKBc1KIxFNwyNbLg Бу crate PostgreSQL движогы өлешен генә саклый:
+9p6wripGLVqfnUED4AWykw Каталогны даими саклау, ялланучы каталоглары һәм дескрипторлар кэшы
+SuvgFej6BuKShGK684vZuA Утырышта `parser -> plan -> exec -> sysview -> gen` тулы эшчәнлек юлын башкару
+89oGgp-B8523rqCMqErlag DDL, DML, бүленешләр, индекслар, триггерлар һәм PL/pgSQL рутиннары
+gqF_5w3KXK63jzGPLAoZYQ Икенче катлам халәте (HNSW, GIN, тулы текст эзләве, сыгудан чыгу)
+6utMKPodPvEwcNZPbh5xLA Ике яклы логик репликация һәм плагин киңәйтмәләре хосты
+125f7rSmUZCtwt_Nmb2B_A Протоколга бәйле булмаган Keyspace, каталог үзгәрешләренә язылу, GC һәм көйләүләр [`anydb_runtime`](https://crates.io/crates/anydb_runtime) дан алына; сызык протоколы серверы `anydb_pg_server` дан алына.
+-jA4sh3el9sVpw1769CQGg # Куллану ысулы
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` чын ялланучы аутентификациясен, керүче репликацияне, `pgoutput` чыгуын һәм сызык протоколы серверы төрен бәйләй; кушымта катламы аны турыдан-туры теркәй, плашка-гамәлләр кирәкми.
+_GojbSemJblchqyzfyB9cg # Үзенчәлекләр
+-N0KRh6uNcKa9Bc0uDPlDw Буш үзенчәлек: движокның үзе
+5x5mWkVQmzWY3t2LvIarKw `mock`: процессы эчендәге TiKV/PD эмуляторын кабызу, тестлар һәм бер машинадагы төзәтү өчен
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: табигый C киңәйтмәләре хостына бәйләнү
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` һәм аерым киңәйтмә үзенчәлекләре (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): эчке киңәйтмәләрне кабызу
+zkgRn2NGro0B8x2OVOcbCw `mock` релиз җыелмасына кермәячәк.
+@README.md/ku/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Motorê PostgreSQL 19 ê hundirî pêvajoyê ye. Ew peldank, rûniştin, DDL, DML, rutin, rewşa qata duyemîn û kopîkirina lojîkî kom dike û vediguherîne modulekî statîk ku ji aliyê servera protokola xêzî ve tê ajotin.
+eq8mcCBJFOGdFgRS14TjyA # Ew kîjan pirsgirêkê çareser dike?
+n3bDwhqtYQt4db0t4ctKyQ Stacka pêkanînê ya PostgreSQL ji protokola xêzî bi xwe gelek mezintir e. Girêdana motorê û servera protokolê di paketeke qata sepandinê de, motorên din neçar dike ku bi vê analîzer û pêkînerê re girêdanê bikin, her wiha qata sepandinê ewqas mezin dibe ku kontrolkirina wê dijwar dibe.
+LyM-mCIKBc1KIxFNwyNbLg Ev crate tenê beşa motora PostgreSQL diparêze:
+9p6wripGLVqfnUED4AWykw Parastina domdar a peldankan, peldankên kirêkaran û depoya desenderan
+SuvgFej6BuKShGK684vZuA Pêkanîna rûniştinê ya tevahî rêça `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, parçekirin, indeks, trigger û rutinên PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Rewşa qata duyemîn (HNSW, GIN, lêgerîna tevahî-tekstê, berdan)
+6utMKPodPvEwcNZPbh5xLA Kopîkirina lojîkî ya herdualî û hosteya berfirehkirinên pîlan
+125f7rSmUZCtwt_Nmb2B_A Keyspace-ya bêalîgir a protokolê, aboneya guhertinên peldankan, GC û mîheng ji [`anydb_runtime`](https://crates.io/crates/anydb_runtime) tên; servera protokola xêzî ji `anydb_pg_server` tê.
+-jA4sh3el9sVpw1769CQGg # Awayê bikaranînê
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` nasnameya kirêkarê rastîn, kopîkirina têketinê, derketina `pgoutput` û cureyên servera protokola xêzî girêdide; qata sepandinê rasterast tomar dike, bêyî pêdiviya pêkanînên cihgir.
+_GojbSemJblchqyzfyB9cg # Taybetmendî
+-N0KRh6uNcKa9Bc0uDPlDw Bê taybetmendî: bingeha motorê
+5x5mWkVQmzWY3t2LvIarKw `mock`: simulatorka TiKV/PD ya hundirî pêvajoyê çalak dike, ji bo ceribandin û debugkirina li ser makîneyeke tenê
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: hosteya berfirehkirinên C yên xwezayî girêdide
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` û taybetmendiyên berfirehkirinên takekesî (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): berfirehkirinên hundirîn çalak dike
+zkgRn2NGro0B8x2OVOcbCw `mock` di avakirina belavkirinê de nayê xistin.
+@README.md/he/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ מנוע PostgreSQL 19 בתוך התהליך. הוא מאגד קטלוגים, סשנים, DDL, DML, שגרות, מצב ברמה שנייה ושכפול לוגי למודולים סטטיים שנשלטים על ידי שרת פרוטוקול קווי.
+eq8mcCBJFOGdFgRS14TjyA # איזו בעיה הוא פותר
+n3bDwhqtYQt4db0t4ctKyQ ערימת הביצוע של PostgreSQL גדולה בהרבה מהפרוטוקול הקווי עצמו. מיזוג המנוע ושרת הפרוטוקול בחבילת שכבת יישום אחת יאלץ מנועים אחרים לקשר את המנתח והמבצע האלה, וגם יגדיל את שכבת היישום עד שקשה לבחון אותה.
+LyM-mCIKBc1KIxFNwyNbLg ה-Crate הזה שומר רק על חלק המנוע של PostgreSQL:
+9p6wripGLVqfnUED4AWykw שמירה מתמשכת של קטלוגים, קטלוגי tenents ומטמון מתארים
+SuvgFej6BuKShGK684vZuA ביצוע סשן דרך שרשרת מלאה: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, חלוקה לאזורים, אינדקסים, מעצרים ושגרות PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ מצב ברמה שנייה (HNSW, GIN, חיפוש טקסט מלא, שפיכה)
+6utMKPodPvEwcNZPbh5xLA שכפול לוגי דו-כיווני ומארח להרחבות תוספים
+125f7rSmUZCtwt_Nmb2B_A Keyspace בלתי תלוי בפרוטוקול, מנויים לשינויי קטלוגים, GC והגדרות מגיעים מ-[`anydb_runtime`](https://crates.io/crates/anydb_runtime); שרת הפרוטוקול הקווי מגיע מ-`anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # דרך השימוש
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` מקשר לאימות tenents אמיתי, שכפול נכנס, יציאת `pgoutput` ולסוגי שרת פרוטוקול קווי; שכבת היישום רושמת אותו ישירות, ללא צורך במימוש נציג.
+_GojbSemJblchqyzfyB9cg # תכונות
+-N0KRh6uNcKa9Bc0uDPlDw תכונה ריקה: המנוע עצמו
+5x5mWkVQmzWY3t2LvIarKw `mock`: מפעיל מדמה TiKV/PD בתוך התהליך, לצורך בדיקות וניפוי מקומי
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: מקשר למארח הרחבות C מקוריות
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ותכונות הרחבה יחידות (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): מפעיל הרחבות מובנות
+zkgRn2NGro0B8x2OVOcbCw `mock` לא יכלל בבניית פרסום.
+@README.md/ug/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ جەريان ئىچىدىكى PostgreSQL 19 ماتورى. ئۇ مودىر، سېئانس، DDL، DML، روتىن، ئىككىنچى قاتلام ھالىتى ۋە لوگىكىلىق كۆپەيتىشنى سىزىقلىق پروتوكول مۇلازىمېتىرى تەرىپىدىن ھەرىكەتلەندۈرۈلىدىغان تۇراقلىق مودۇلغا توپلايدۇ.
+eq8mcCBJFOGdFgRS14TjyA # بۇ قانداق مەسىلىنى ھەل قىلىدۇ
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL نىڭ ئىجرا قاتلىمى سىزىقلىق پروتوكولنىڭ ئۆزىدىن خېلىلا چوڭ. ماتور بىلەن پروتوكول مۇلازىمېتىرىنى بىرلا قوللانما قاتلىمى crate دا ئارىلاشتۇرۇش، باشقا ماتورلارنى مەجبۇرىي ھالدا بۇ تەھلىللىگۈچ ۋە ئىجرا قىلغۇچقا ئۇلىنىشقا ئېلىپ كېلىدۇ، شۇنداقلا قوللانما قاتلىمىنى تەكشۈرۈش تەس بولىدىغان دەرىجىدە كېڭەيتىدۇ.
+LyM-mCIKBc1KIxFNwyNbLg بۇ crate پەقەت PostgreSQL ماتورىنىڭ تۆۋەندىكى قىسىملىرىنى ساقلاپ قالىدۇ:
+9p6wripGLVqfnUED4AWykw مودىرنى مۇداۋىم ساقلاش، ئىجارەدار مودىرلىرى ۋە دېسكرىپتور كېشىسى
+SuvgFej6BuKShGK684vZuA سېئانس ئىجرا قىلىش `parser -> plan -> exec -> sysview -> gen` پۈتكۈل زەنجىرى
+89oGgp-B8523rqCMqErlag DDL، DML، بۆلۈك، ئىندېكس، تىرىگگېر ۋە PL/pgSQL روتىنلىرى
+gqF_5w3KXK63jzGPLAoZYQ ئىككىنچى قاتلام ھالىتى (HNSW، GIN، پۈتۈن مەزمۇن ئىزدەش، ئېشىپ كېتىش)
+6utMKPodPvEwcNZPbh5xLA ئىككى تەرەپلىمە لوگىكىلىق كۆپەيتىش ۋە قوشۇمچە كېڭەيتىش مېھمانخانىسى
+125f7rSmUZCtwt_Nmb2B_A پروتوكولدىن مۇستەقىل Keyspace، مودىر ئۆزگىرىشىگە ئەگىشىپ خەۋەر قوبۇل قىلىش، GC ۋە تەڭشەكلەر [`anydb_runtime`](https://crates.io/crates/anydb_runtime) دىن كېلىدۇ؛ سىزىقلىق پروتوكول مۇلازىمېتىرى `anydb_pg_server` دىن كېلىدۇ.
+-jA4sh3el9sVpw1769CQGg # ئىشلىتىش ئۇسۇلى
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` ھەقىقىي ئىجارەدار كىملىك تەستىقلاش، كىرىش كۆپەيتىش، `pgoutput` چىقىش ۋە سىزىقلىق پروتوكول مۇلازىمېتىرى تۈرلىرىگە باغلىنىدۇ؛ قوللانما قاتلىمى بىۋاسىتە خاتىرىلىيەلەيدۇ، ۋاقىتلىق ئەمەلگە ئاشۇرۇش ھاجەتسىز.
+_GojbSemJblchqyzfyB9cg # ئالاھىدىلىكلەر
+-N0KRh6uNcKa9Bc0uDPlDw بوش ئالاھىدىلىك: ماتورنىڭ ئۆزى
+5x5mWkVQmzWY3t2LvIarKw `mock`: جەريان ئىچىدىكى TiKV/PD تەقلىدلىگۈچىسىنى قوزغىتىدۇ، سىناق ۋە يەككە ماشىنا دېباكىغا ئىشلىتىلىدۇ
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: ئەسلى C كېڭەيتىش مېھمانخانىسىغا ئۇلىنىدۇ
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ۋە يەككە كېڭەيتىش ئالاھىدىلىكلىرى (`pg_trgm`، `pgcrypto`، `uuid_ossp`، `citext`، `unaccent`، `fuzzystrmatch`، `pgvector`، `hstore`): ئىچكى كېڭەيتىشلەرنى قوزغىتىدۇ
+zkgRn2NGro0B8x2OVOcbCw `mock` نەشر قىلىنىدىغان قۇرۇلۇشقا كىرگۈزۈلمەيدۇ.
+@README.md/ta/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ தொகுப்புள்ளி PostgreSQL 19 எஞ்சின். அது டைரக்டரி, செஷன், DDL, DML, ரூட்டின்கள், இரு-அடுக்கு நிலை மற்றும் தர்க்க ரீதியான நகலெடுப்பை லைன் புரோட்டோகால் சர்வரால் இயக்கக்கூடிய நிலையான மாட்யூலாக ஒருங்கிணைக்கிறது.
+eq8mcCBJFOGdFgRS14TjyA # இது எந்தப் பிரச்சினையைத் தீர்க்கிறது?
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL-இன் செயல்நிறைவேற்று ஸ்டேக், லைன் புரோட்டோகாலை விட மிகப் பெரியது. எஞ்சினையும் புரோட்டோகால் சர்வரையும் ஒரே பயன்பாட்டு அடுக்கு பேக்கேஜில் கலப்பது, மற்ற எஞ்சின்கள் இந்தப் பார்சர்–செயல்நிறைவேற்றி தொகுப்பை இணைக்க வேண்டிய நிலைக்குத் தள்ளப்படுவதற்குக் காரணமாகிறது; பயன்பாட்டு அடுக்கைச் சரிபார்க்க முடியாத அளவுக்கு வீங்கச் செய்கிறது.
+LyM-mCIKBc1KIxFNwyNbLg இந்த crate, PostgreSQL எஞ்சின் பகுதியை மட்டுமே பேணுகிறது:
+9p6wripGLVqfnUED4AWykw டைரக்டரி நிலைப்புத்தி, வாடகையாளர் டைரக்டரி மற்றும் விவரக்குறிப்பு கேஷ்
+SuvgFej6BuKShGK684vZuA செஷன் `parser -> plan -> exec -> sysview -> gen` முழுப் பாதையையும் செயல்படுத்துகிறது
+89oGgp-B8523rqCMqErlag DDL, DML, பிரிவுகள், குறிப்பேடுகள், ட்ரிக்கர்கள் மற்றும் PL/pgSQL ரூட்டின்கள்
+gqF_5w3KXK63jzGPLAoZYQ இரு-அடுக்கு நிலை (HNSW, GIN, முழு-உரைத் தேடல், ஓவர்ஃப்ளோ எழுதுதல்)
+6utMKPodPvEwcNZPbh5xLA இருதிசை தர்க்க நகலெடுப்பு மற்றும் பிளக்கின் விரிவாக்க ஹோஸ்ட்
+125f7rSmUZCtwt_Nmb2B_A புரோட்டோகால் சார்பற்ற Keyspace, டைரக்டரி மாற்றச் சந்தா, GC மற்றும் அமைப்புகள் [`anydb_runtime`](https://crates.io/crates/anydb_runtime) இலிருந்து பெறப்படுகின்றன; லைன் புரோட்டோகால் சர்வர் `anydb_pg_server` இலிருந்து பெறப்படுகிறது.
+-jA4sh3el9sVpw1769CQGg # பயன்படுத்தும் முறை
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` உண்மையான வாடகையாளர் சான்றிதழ், உள்வரும் நகலெடுப்பு, `pgoutput` வெளியேறும் சேவை மற்றும் லைன் புரோட்டோகால் சர்வர் வகைகளுடன் இணைக்கப்படுகிறது; பயன்பாட்டு அடுக்கு நேரடியாகப் பதிவுசெய்யலாம், இடம்பிடிப்பு செயல்பாடுகள் தேவையில்லை.
+_GojbSemJblchqyzfyB9cg # அம்சங்கள்
+-N0KRh6uNcKa9Bc0uDPlDw அம்சமில்லை: எஞ்சினின் மூலப்பகுதி
+5x5mWkVQmzWY3t2LvIarKw `mock`: தொகுப்புள்ளி TiKV/PD உருவகப்படுத்தியை இயக்குகிறது; சோதனை மற்றும் தனி-யந்திர பிழைத்திருத்தலுக்காக
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: அசல் C விரிவாக்க ஹோஸ்ட்டுடன் இணைக்கிறது
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` மற்றும் தனித்தனி விரிவாக்க அம்சங்கள் (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): உள்ளமைக்கப்பட்ட விரிவாக்கங்களை இயக்குகின்றன
+zkgRn2NGro0B8x2OVOcbCw `mock` வெளியீட்டு கட்டமைப்பில் சேர்க்கப்படாது.
+@README.md/ne/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ प्रोसेसभित्रको PostgreSQL 19 इन्जिन। यसले क्याट्यालग, सेशन, DDL, DML, रुटिन, दुई-स्तरीय अवस्था र लोजिकल रेप्लिकेसनलाई जोडेर वायर प्रोटोकल सर्भरद्वारा सञ्चालन गर्न सकिने स्ट्याटिक मोड्युल बनाउँछ।
+eq8mcCBJFOGdFgRS14TjyA # यसले कुन समस्या समाधान गर्छ
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL को एक्जिक्युसन स्ट्याक वायर प्रोटोकलभन्दा निकै ठूलो छ। इन्जिन र प्रोटोकल सर्भरलाई एउटो एप्लिकेसन-लेभल प्याकेजमा मिसाउँदा अन्य इन्जिनहरूले यो पार्सर र एक्जिक्युटरसँग लिङ्क गर्न बाध्य हुन्छन्, साथै एप्लिकेसन-लेभल पनि समीक्षा गर्न गाह्रो हुने गरी फुलिन्छ।
+LyM-mCIKBc1KIxFNwyNbLg यो crate ले PostgreSQL इन्जिनका भागहरू मात्र राख्छ:
+9p6wripGLVqfnUED4AWykw क्याट्यालग पर्सिस्टेन्स, टेन्यान्ट क्याट्यालग र डिस्क्रिप्टर क्यास
+SuvgFej6BuKShGK684vZuA सेशनमा `parser -> plan -> exec -> sysview -> gen` सम्पूर्ण चेनको निष्पादन
+89oGgp-B8523rqCMqErlag DDL, DML, पार्टिसन, इन्डेक्स, ट्रिगर र PL/pgSQL रुटिन
+gqF_5w3KXK63jzGPLAoZYQ दुई-स्तरीय अवस्था (HNSW, GIN, फुल-टेक्स्ट सर्च, स्पिलओभर)
+6utMKPodPvEwcNZPbh5xLA दुईतर्फी लोजिकल रेप्लिकेसन र प्लगइन एक्सटेन्सन होस्ट
+125f7rSmUZCtwt_Nmb2B_A प्रोटोकल-निरपेक्ष Keyspace, क्याट्यालग परिवर्तन सब्सक्रिप्सन, GC र कन्फिगरेसन [`anydb_runtime`](https://crates.io/crates/anydb_runtime) बाट आउँछन्; वायर प्रोटोकल सर्भर `anydb_pg_server` बाट आउँछ।
+-jA4sh3el9sVpw1769CQGg # प्रयोग गर्ने तरिका
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` ले वास्तविक टेन्यान्ट प्रमाणीकरण, इनबाउन्ड रेप्लिकेसन, `pgoutput` आउटबाउन्ड र वायर प्रोटोकल सर्भर प्रकारसँग बाइन्ड गर्छ; एप्लिकेसन-लेभलले कुनै पनि प्लेसहोल्डर कार्यान्वयनबिना सिधै रजिस्टर गर्न सक्छ।
+_GojbSemJblchqyzfyB9cg # विशेषताहरू
+-N0KRh6uNcKa9Bc0uDPlDw खाली विशेषता: इन्जिनको मूल भाग
+5x5mWkVQmzWY3t2LvIarKw `mock`: प्रोसेसभित्रको TiKV/PD सिम्युलेटर सक्रिय गर्छ, जुन परीक्षण र सिंगल-नोड डिबगिङका लागि हो
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: नेटिभ C एक्सटेन्सन होस्टसँग लिङ्क गर्छ
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` र व्यक्तिगत एक्सटेन्सन विशेषताहरू (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): इनबिल्ट एक्सटेन्सनहरू सक्रिय गर्छ
+zkgRn2NGro0B8x2OVOcbCw `mock` रिलिज बिल्डमा समावेश हुँदैन।
+@README.md/as/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ প্ৰক্ৰিয়া-অভ্যন্তৰীণ PostgreSQL 19 ইঞ্জিন। ই ডাইৰেক্টৰী, ছেশ্যন, DDL, DML, ৰুটিন, লেয়াৰ-2 অৱস্থা আৰু লজিকেল ৰেপ্লিকেচনক লাইন-প্ৰট'ক'ল ছাৰ্ভাৰে চালনা কৰিব পৰা ষ্টেটিক মডিউল হিচাপে একত্ৰিত কৰে।
+eq8mcCBJFOGdFgRS14TjyA # ই কি সমস্যা সমাধান কৰে
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL-ৰ এক্সিকিউচন ষ্টেক লাইন-প্ৰট'ক'লতকৈ বহুত ডাঙৰ। ইঞ্জিন আৰু প্ৰট'ক'ল ছাৰ্ভাৰক এটা এপ্লিকেচন-লেয়াৰ পেকেজত মিহলালে, আন ইঞ্জিনসমূহকো এই পাৰছাৰ আৰু এক্সিকিউটৰ লিংক কৰিবলৈ বাধ্য কৰা হয়, লগতে এপ্লিকেচন-লেয়াৰো পৰ্যালোচনা কৰা কঠিন হ'ব পৰা পৰিমাণে ফুলি যায়।
+LyM-mCIKBc1KIxFNwyNbLg এই crate-এ কেৱল PostgreSQL ইঞ্জিনৰ অংশবোৰ ৰাখে:
+9p6wripGLVqfnUED4AWykw ডাইৰেক্টৰী পাৰ্চিষ্টেন্স, টেনেণ্ট ডাইৰেক্টৰী আৰু ডেস্ক্ৰিপ্টৰ কেছ
+SuvgFej6BuKShGK684vZuA ছেশ্যনে `parser -> plan -> exec -> sysview -> gen` সম্পূৰ্ণ লিংকটো এক্সিকিউট কৰে
+89oGgp-B8523rqCMqErlag DDL, DML, পাৰ্টিচন, ইণ্ডেক্স, ট্ৰিগাৰ আৰু PL/pgSQL ৰুটিন
+gqF_5w3KXK63jzGPLAoZYQ লেয়াৰ-2 অৱস্থা (HNSW, GIN, টেক্সট ৰিট্ৰিভেল, ৰাইট-অভাৰফ্ল')
+6utMKPodPvEwcNZPbh5xLA দ্বিমুখী লজিকেল ৰেপ্লিকেচন আৰু প্লাগইন এক্সটেণশ্যন হোষ্ট
+125f7rSmUZCtwt_Nmb2B_A প্ৰট'ক'ল-নিৰপেক্ষ Keyspace, ডাইৰেক্টৰী পৰিৱৰ্তন ছাবস্ক্ৰিপচন, GC আৰু কনফিগাৰেচন [`anydb_runtime`](https://crates.io/crates/anydb_runtime)-ৰ পৰা আহে; লাইন-প্ৰট'ক'ল ছাৰ্ভাৰ `anydb_pg_server`-ৰ পৰা আহে।
+-jA4sh3el9sVpw1769CQGg # ব্যৱহাৰ পদ্ধতি
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule`-এ প্ৰকৃত টেনেণ্ট প্ৰমাণীকৰণ, ইনবাউণ্ড ৰেপ্লিকেচন, `pgoutput` আউটবাউণ্ড আৰু লাইন-প্ৰট'ক'ল ছাৰ্ভাৰৰ প্ৰকাৰ লিংক কৰে; এপ্লিকেচন-লেয়াৰে প্লেছহোল্ডাৰ বাস্তৱায়ন নোহোৱাকৈ পোনপটীয়াকৈ ৰেজিষ্টাৰ কৰিব পাৰে।
+_GojbSemJblchqyzfyB9cg # বৈশিষ্ট্যসমূহ
+-N0KRh6uNcKa9Bc0uDPlDw বৈশিষ্ট্য নাই: ইঞ্জিনৰ মূল অংশ
+5x5mWkVQmzWY3t2LvIarKw `mock`: প্ৰক্ৰিয়া-অভ্যন্তৰীণ TiKV/PD এমুলেটৰ সক্ৰিয় কৰে, যিটো টেষ্টিং আৰু ছিংগল-ন'ড ডিবাগিংৰ বাবে ব্যৱহাৰ কৰা হয়
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: নেটিভ C এক্সটেণশ্যন হোষ্ট লিংক কৰে
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` আৰু পৃথক এক্সটেণশ্যন বৈশিষ্ট্যসমূহ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): অন্তৰ্নিহিত এক্সটেণশ্যনসমূহ সক্ৰিয় কৰে
+zkgRn2NGro0B8x2OVOcbCw `mock` ৰিলিজ বিল্ডত অন্তৰ্ভুক্ত নহয়।
+@README.md/ka/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ პროცესში ჩაშენებული PostgreSQL 19-ის ძრავა. ის კატალოგებს, სესიებს, DDL-ს, DML-ს, პროცედურებს, მეორე დონის მდგომარეობასა და ლოგიკურ რეპლიკაციას აერთიანებს სტატიკურ მოდულებად, რომელსაც პროტოკოლის სერვერი მართავს.
+eq8mcCBJFOGdFgRS14TjyA # რა პრობლემას აგვარებს ის
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL-ის შესრულების სტეკი ბევრად აღემატება პროტოკოლს. ძრავისა და პროტოკოლის სერვერის ერთივე აპლიკაციური ფენის crate-ში შერწყმა სხვა ძრავებს იძულებს დაუკავშირდნენ ამ პარსერსა და აღმასრულებელს, ამასთან აპლიკაციური ფენა იზრდება ისე, რომ მისი აუდიტირება რთულდება.
+LyM-mCIKBc1KIxFNwyNbLg ეს crate ინარჩუნებს მხოლოდ PostgreSQL-ის ძრავის ნაწილს:
+9p6wripGLVqfnUED4AWykw კატალოგის მდგრადი შენახვა, ტენანტის კატალოგი და დესკრიპტორების ქეში
+SuvgFej6BuKShGK684vZuA სესიის შესრულების სრული ჯაჭვი: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, პარტიციონირება, ინდექსები, ტრიგერები და PL/pgSQL-ის პროცედურები
+gqF_5w3KXK63jzGPLAoZYQ მეორე დონის მდგომარეობა (HNSW, GIN, სრულტექსტიანი ძიება, გადატუმბვა)
+6utMKPodPvEwcNZPbh5xLA ორმხრივი ლოგიკური რეპლიკაცია და გაფართოებების ჰოსტი
+125f7rSmUZCtwt_Nmb2B_A პროტოკოლიდან დამოუკიდებელი Keyspace, კატალოგის ცვლილებების გამოწერა, GC და კონფიგურაცია მომდინარეობს [`anydb_runtime`](https://crates.io/crates/anydb_runtime)-დან; პროტოკოლის სერვერი — `anydb_pg_server`-დან.
+-jA4sh3el9sVpw1769CQGg # გამოყენების წესი
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` უკავშირებს რეალურ ტენანტის ავტენტიფიკაციას, შემომავალ რეპლიკაციას, `pgoutput`-ის გამომავალ კავშირსა და პროტოკოლის სერვერის ტიპს; აპლიკაციური ფენა მას პირდაპირ რეგისტრირებს, მსხვეფლ-განხორციელების გარეშე.
+_GojbSemJblchqyzfyB9cg # მახასიათებლები
+-N0KRh6uNcKa9Bc0uDPlDw მახასიათებლების გარეშე: ძრავის საკუთრივი სხეული
+5x5mWkVQmzWY3t2LvIarKw `mock`: აქტიურებს პროცესში ჩაშენებულ TiKV/PD-ის სიმულატორს ტესტირებისა და ერთკომპიუტერიანი დეგუინგისთვის
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: უკავშირებს ნატურალური C გაფართოებების ჰოსტს
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` და ცალკეული გაფართოებების მახასიათებლები (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): აქტიურებს ჩაშენებულ გაფართოებებს
+zkgRn2NGro0B8x2OVOcbCw `mock` გამოსაცემ build-ში არ შედის.
+@README.md/my/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ ပရိုဆက်အတွင်း PostgreSQL 19 အင်ဂျင်။ ၎င်းသည် ကာတယ်လော့ဂ်၊ ဆက်ရှင်၊ DDL၊ DML၊ ရိုက်တင်များ၊ ဒုတိယအဆင့်အခြေအနေနှင့် လောဂျစ်ပေါင်းစပ်မှုတို့ကို မျဉ်းပရိုတိုကောဆာဗာဖြင့် မောင်းနှင်နိုင်သော တည်ငြိမ်မော်ဂျူးအဖြစ် ပေါင်းစပ်ဖွဲ့စည်းထားသည်။
+eq8mcCBJFOGdFgRS14TjyA # ၎င်းသည် မည်သည့်ပြဿနာကို ဖြေရှင်းသနည်း
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL ၏ အကောင်အထည်ဖော်မှုစတက်သည် မျဉ်းပရိုတိုကောကိုယ်တိုင်ထက် အလွန်ကျယ်ပြန့်သည်။ အင်ဂျင်နှင့် ပရိုတိုကောဆာဗာတို့ကို အက်ပ်လေယာပက်ကေ့ချ်တစ်ခုတည်းတွင် ရောထွေးထားခြင်းက အခြားအင်ဂျင်များကို ဤ parser နှင့် executor တို့နှင့် ချိတ်ဆက်ရန် အတင်းအကျပ်လိုအပ်စေပြီး အက်ပ်လေယာကိုလည်း စစ်ဆေးရန်ခက်ခဲအောင် တိုးပွားစေသည်။
+LyM-mCIKBc1KIxFNwyNbLg ဤ crate တွင် PostgreSQL အင်ဂျင်အပိုင်းကိုသာ ထားရှိသည်။
+9p6wripGLVqfnUED4AWykw ကာတယ်လော့ဂ် အမြဲတမ်းသိမ်းဆည်းမှု၊ tenant ကာတယ်လော့ဂ်နှင့် descriptor cache
+SuvgFej6BuKShGK684vZuA ဆက်ရှင်တွင် `parser -> plan -> exec -> sysview -> gen` လမ်းကြောင်းလျှောက်လုံး အကောင်အထည်ဖော်မှု
+89oGgp-B8523rqCMqErlag DDL၊ DML၊ ချိတ်လွှတ်မှု၊ index များ၊ trigger များနှင့် PL/pgSQL ရိုက်တင်များ
+gqF_5w3KXK63jzGPLAoZYQ ဒုတိယအဆင့်အခြေအနေများ (HNSW၊ GIN၊ full-text search၊ spill)
+6utMKPodPvEwcNZPbh5xLA နှစ်ဘက်သဘော လောဂျစ်ပေါင်းစပ်မှုနှင့် plugin extension host
+125f7rSmUZCtwt_Nmb2B_A ပရိုတိုကောနှင့် မသက်ဆိုင်သော Keyspace၊ ကာတယ်လော့ဂ်ပြောင်းလဲမှု subscribe များ၊ GC နှင့် configuration တို့ကို [`anydb_runtime`](https://crates.io/crates/anydb_runtime) မှ ရရှိသည်။ မျဉ်းပရိုတိုကောဆာဗာကို `anydb_pg_server` မှ ရရှိသည်။
+-jA4sh3el9sVpw1769CQGg # အသုံးပြုပုံ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` သည် တကယ့် tenant ချစ်စစ်မှု၊ inbound replication၊ `pgoutput` outbound နှင့် မျဉ်းပရိုတိုကောဆာဗာအမျိုးအစားတို့ကို ချိတ်ဆက်ပေးသဖြင့် အက်ပ်လေယာတွင် placeholder အကောင်အထည်ဖော်မှု မလိုဘဲ တိုက်ရိုက် register လုပ်နိုင်သည်။
+_GojbSemJblchqyzfyB9cg # လက္ခဏာများ
+-N0KRh6uNcKa9Bc0uDPlDw လက္ခဏာမရှိ: အင်ဂျင်ကိုယ်တိုင်
+5x5mWkVQmzWY3t2LvIarKw `mock`: ပရိုဆက်အတွင်း TiKV/PD စမ်းသပ်ကိရိယာကို အသက်ဝင်စေပြီး စမ်းသပ်မှုနှင့် single-node debug အတွက် အသုံးပြုရန်
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: မူလ C extension host နှင့် ချိတ်ဆက်သည်
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` နှင့် တစ်ခုချင်းစီသော extension လက္ခဏာများ (`pg_trgm`၊ `pgcrypto`၊ `uuid_ossp`၊ `citext`၊ `unaccent`၊ `fuzzystrmatch`၊ `pgvector`၊ `hstore`): အတွင်းသွင်း extension များကို အသက်ဝင်စေသည်
+zkgRn2NGro0B8x2OVOcbCw `mock` သည် release build တွင် ပါဝင်မည်မဟုတ်ပေ။
+@README.md/th/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ เอนจิน PostgreSQL 19 ภายในโพรเซส ตัวนี้ประกอบไดเรกทอรี, เซสชัน, DDL, DML, รูทีน, สถานะระดับสอง และการทำซ้ำเชิงตรรกะเข้าด้วยกันให้เป็นโมดูลสแตติกที่เซิร์ฟเวอร์โปรโตคอลแบบสายสามารถขับเคลื่อนได้
+eq8mcCBJFOGdFgRS14TjyA # แก้ปัญหาอะไร
+n3bDwhqtYQt4db0t4ctKyQ สแต็กการประมวลผลของ PostgreSQL มีขนาดใหญ่กว่าตัวโปรโตคอลแบบสายมาก การรวมเอนจินกับเซิร์ฟเวอร์โปรโตคอลไว้ในแพ็กเกจชั้นแอปพลิเคชันเดียวกัน จะทำให้เอนจินอื่นถูกบังคับให้ลิงก์ชุดพาร์เซอร์และเอ็กซีคิวเตอร์นี้ และยังทำให้ชั้นแอปพลิเคชันขยายใหญ่จนตรวจสอบได้ยาก
+LyM-mCIKBc1KIxFNwyNbLg crate นี้อุดมเฉพาะส่วนของเอนจิน PostgreSQL เท่านั้น:
+9p6wripGLVqfnUED4AWykw การเพอร์ซีสต์ไดเรกทอรี, ไดเรกทอรีผู้เช่า และแคชดีสคริปเตอร์
+SuvgFej6BuKShGK684vZuA การประมวลผลเซสชันแบบครบวงจร `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, พาร์ติชัน, อินเด็กซ์, ทริกเกอร์ และรูทีน PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ สถานะระดับสอง (HNSW, GIN, การค้นหาฟูลเท็กซ์, การโอเวอร์ฟลว์)
+6utMKPodPvEwcNZPbh5xLA การทำซ้ำเชิงตรรกะสองทิศทางและโฮสต์ส่วนขยายปลั๊กอิน
+125f7rSmUZCtwt_Nmb2B_A Keyspace ที่ไม่ขึ้นกับโปรโตคอล, การซัพสไคร์เบ็ดเสร็จไดเรกทอรี, GC และการกำหนดค่ามาจาก [`anydb_runtime`](https://crates.io/crates/anydb_runtime); เซิร์ฟเวอร์โปรโตคอลแบบสายมาจาก `anydb_pg_server`
+-jA4sh3el9sVpw1769CQGg # วิธีใช้งาน
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` จะผูกกับการยืนยันตัวตนผู้เช่าจริง, การทำซ้ำขาเข้า, `pgoutput` ขาออก และประเภทเซิร์ฟเวอร์โปรโตคอลแบบสาย ชั้นแอปพลิเคชันลงทะเบียนได้โดยตรงโดยไม่ต้องมี implementation แบบ placeholder
+_GojbSemJblchqyzfyB9cg # ฟีเจอร์
+-N0KRh6uNcKa9Bc0uDPlDw ฟีเจอร์ว่าง: ตัวเอนจินเอง
+5x5mWkVQmzWY3t2LvIarKw `mock`: เปิดใช้งานซิมูเลเตอร์ TiKV/PD ภายในโพรเซส สำหรับทดสอบและดีบักบนเครื่องเดียว
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: ลิงก์โฮสต์ส่วนขยาย C ดั้งเดิม
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` และฟีเจอร์ส่วนขยายรายรายการ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): เปิดใช้งานส่วนขยายในตัว
+zkgRn2NGro0B8x2OVOcbCw `mock` จะไม่ถูกรวมเข้าในการบิลด์เวอร์ชันเผยแพร่
+@README.md/ml/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ പ്രോസസ്-അകത്തെ PostgreSQL 19 എഞ്ചിൻ. ഡയറക്ടറികൾ, സെഷനുകൾ, DDL, DML, റൂട്ടീനുകൾ, സെക്കൻഡ്-ലേയർ സ്റ്റേറ്റ്, ലോജിക്കൽ റിപ്ലിക്കേഷൻ എന്നിവ ലൈൻ പ്രോട്ടോകോൾ സർവർ ഡ്രൈവ് ചെയ്യാവുന്ന സ്റ്റാറ്റിക് മോഡ്യൂളുകളായി ഇത് സംയോജിപ്പിക്കുന്നു.
+eq8mcCBJFOGdFgRS14TjyA # ഇത് എന്ത് പ്രശ്നം പരിഹരിക്കുന്നു
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL-ന്റെ എക്സിക്യൂഷൻ സ്റ്റാക്ക് ലൈൻ പ്രോട്ടോകോളിനേക്കാൾ വളരെ വലുതാണ്. എഞ്ചിനെയും പ്രോട്ടോകോൾ സർവറിനെയും ഒരേ ആപ്ലിക്കേഷൻ ലേയർ പാക്കേജിൽ കൂട്ടിച്ചേർക്കുന്നത് മറ്റ് എഞ്ചിനുകളെ ഈ പാർസറും എക്സിക്യൂട്ടറും ലിങ്ക് ചെയ്യാൻ നിർബന്ധിക്കുകയും, ആപ്ലിക്കേഷൻ ലേയർ പരിശോധിക്കാൻ പ്രയാസകരമായത്ര വിപുലമാക്കുകയും ചെയ്യുന്നു.
+LyM-mCIKBc1KIxFNwyNbLg ഈ crate PostgreSQL എഞ്ചിൻ ഭാഗം മാത്രമേ നിലനിർത്തു:
+9p6wripGLVqfnUED4AWykw ഡയറക്ടറി പെർസിസ്റ്റൻസ്, ടെനന്റ് ഡയറക്ടറികൾ, ഡിസ്ക്രിപ്റ്റർ കാഷ്
+SuvgFej6BuKShGK684vZuA സെഷൻ എക്സിക്യൂഷൻ `parser -> plan -> exec -> sysview -> gen` മുഴുവൻ പാത
+89oGgp-B8523rqCMqErlag DDL, DML, പാർട്ടീഷനിംഗ്, ഇൻഡെക്സുകൾ, ട്രിഗറുകൾ, PL/pgSQL റൂട്ടീനുകൾ
+gqF_5w3KXK63jzGPLAoZYQ സെക്കൻഡ്-ലേയർ സ്റ്റേറ്റ് (HNSW, GIN, ഫുൾടെക്സ്റ്റ് സെർച്ച്, ഓവർഫ്ലോ റൈറ്റ്)
+6utMKPodPvEwcNZPbh5xLA ദ്വിദിശ ലോജിക്കൽ റിപ്ലിക്കേഷൻ, പ്ലഗിൻ എക്സ്റ്റെൻഷൻ ഹോസ്റ്റ്
+125f7rSmUZCtwt_Nmb2B_A പ്രോട്ടോകോൾ-നിരപേക്ഷമായ Keyspace, ഡയറക്ടറി മാറ്റ സബ്സ്‌ക്രിപ്ഷൻ, GC, കോൺഫിഗറേഷൻ എന്നിവ [`anydb_runtime`](https://crates.io/crates/anydb_runtime)-ൽ നിന്നാണ്; ലൈൻ പ്രോട്ടോകോൾ സർവർ `anydb_pg_server`-ൽ നിന്നാണ്.
+-jA4sh3el9sVpw1769CQGg # ഉപയോഗരീതി
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` യഥാർത്ഥ ടെനന്റ് അധികാരവിലാസം, ഇൻബൗണ്ട് റിപ്ലിക്കേഷൻ, `pgoutput` ഔട്ട്ബൗണ്ട്, ലൈൻ പ്രോട്ടോകോൾ സർവർ ടൈപ്പ് എന്നിവ ബൈൻഡ് ചെയ്യുന്നു; ആപ്ലിക്കേഷൻ ലേയർ നേരിട്ട് രജിസ്റ്റർ ചെയ്യാം, പ്ലേസഹോൾഡർ ഇംപ്ലിമെന്റേഷൻ ആവശ്യമില്ല.
+_GojbSemJblchqyzfyB9cg # ഫീച്ചറുകൾ
+-N0KRh6uNcKa9Bc0uDPlDw വിട് ഫീച്ചർ: എഞ്ചിൻ കോർ
+5x5mWkVQmzWY3t2LvIarKw `mock`: പ്രോസസ്-അകത്തെ TiKV/PD സിമുലേറ്റർ സജീവമാക്കുന്നു; ടെസ്റ്റിംഗിനും സിംഗിൾ-നോഡ് ഡീബഗ്ഗിംഗിനും
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: നേറ്റീവ് C എക്സ്റ്റെൻഷൻ ഹോസ്റ്റുമായി ലിങ്ക് ചെയ്യുന്നു
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all`-ഉം അൽപ എക്സ്റ്റെൻഷൻ ഫീച്ചറുകളും (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ഇൻബിൽറ്റ് എക്സ്റ്റെൻഷനുകൾ സജീവമാക്കുന്നു
+zkgRn2NGro0B8x2OVOcbCw `mock` റിലീസ് ബിൽഡിൽ ഉൾപ്പെടില്ല.
+@README.md/ms/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Enjin PostgreSQL 19 dalam proses. Ia merapatkan direktori, sesi, DDL, DML, rutin, keadaan lapisan kedua dan replikasi logik menjadi modul statik yang boleh dipacu oleh pelayan protokol baris.
+eq8mcCBJFOGdFgRS14TjyA # Masalah yang diselesaikannya
+n3bDwhqtYQt4db0t4ctKyQ Tindanan pelaksanaan PostgreSQL jauh lebih besar daripada protokol baris itu sendiri. Menggabungkan enjin dengan pelayan protokol ke dalam satu pakej lapisan aplikasi akan memaksa enjin lain untuk memautkan parser dan pelaksana ini, serta menyebabkan lapisan aplikasi mengembang sehingga sukar untuk disemak.
+LyM-mCIKBc1KIxFNwyNbLg Crate ini hanya mengekalkan bahagian enjin PostgreSQL:
+9p6wripGLVqfnUED4AWykw Pemerkasaan direktori, direktori penyewa dan cache deskriptor
+SuvgFej6BuKShGK684vZuA Laluan penuh pelaksanaan sesi: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partisi, indeks, pencetus dan rutin PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Keadaan lapisan kedua (HNSW, GIN, carian teks penuh, limpahan)
+6utMKPodPvEwcNZPbh5xLA Replikasi logik dua hala dan hos sambungan pemalam
+125f7rSmUZCtwt_Nmb2B_A Keyspace bebas protokol, langganan perubahan direktori, GC dan konfigurasi datang daripada [`anydb_runtime`](https://crates.io/crates/anydb_runtime); pelayan protokol baris datang daripada `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Cara penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` mengikat pengesahan penyewa sebenar, replikasi masuk, keluaran `pgoutput` dan jenis pelayan protokol baris; lapisan aplikasi boleh mendaftar secara terus tanpa memerlukan pelaksanaan pemegang tempat.
+_GojbSemJblchqyzfyB9cg # Ciri-ciri
+-N0KRh6uNcKa9Bc0uDPlDw Ciri kosong: enjin itu sendiri
+5x5mWkVQmzWY3t2LvIarKw `mock`: Mengaktifkan simulator TiKV/PD dalam proses untuk ujian dan penyahpepijat peranti tunggal
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Memautkan hos sambungan C asli
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` dan ciri sambungan individu (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Mengaktifkan sambungan terbina dalam
+zkgRn2NGro0B8x2OVOcbCw `mock` tidak akan disertakan dalam binaan keluaran.
+@README.md/ga/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Innill inmheán-phróisis PostgreSQL 19. Comhcheanglaíonn sé an chlár, seisiúin, DDL, DML, rúitíní, staid an dara leibhéil agus cóipeáil loighciúil ina mhodúl statach ar féidir le freastalaí prótacail líne a stiúradh.
+eq8mcCBJFOGdFgRS14TjyA # Cad é an fhadhb a réitíonn sé?
+n3bDwhqtYQt4db0t4ctKyQ Tá stac feidhmiúcháin PostgreSQL i bhfad níos mó ná an prótacal líne féin. Má chuireann tú an t-innill agus an freastalaí prótacail i bpacáiste aonair ar leibhéal an fheidhmchláir, cuirfear ar innill eile éirí chun an anailiseoir agus an gníomhaí seo a nascadh, agus méadóidh an leibhéal feidhmchláir go dtí nach féidir é a scrúdú go héasca.
+LyM-mCIKBc1KIxFNwyNbLg Ní choinníonn an crate seo ach cuid innill PostgreSQL:
+9p6wripGLVqfnUED4AWykw Coinníocht catalóige, catalóg sealbhóirí agus taisceán curadh
+SuvgFej6BuKShGK684vZuA Feidhmiú seisiúin ar an gceangal iomlán `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, páirtithe, innéacsanna, brúiteoirí agus rúitíní PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Staid an dara leibhéil (HNSW, GIN, cuardach téacs iomlán, scriú amach)
+6utMKPodPvEwcNZPbh5xLA Cóipeáil loighciúil dhá-threo agus óstach leathnúcháin phlugáin
+125f7rSmUZCtwt_Nmb2B_A Tá Keyspace neamhspleách ar phrótacal, fógraíochtaí athrú catalóige, GC agus socrúcháin ó [`anydb_runtime`](https://crates.io/crates/anydb_runtime); tagann an freastalaí prótacail líne ó `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Conas é a úsáid
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw Ceanglaíonn `PgModule` fíordheimhniú sealbhóirí, cóipeáil ionchuir, aschuir `pgoutput` agus cineálacha an fhreastalaí prótacail líne; cláraíonn an leibhéal feidhmchláir é go díreach, gan gá le cur i bhfeidhm áitbhreithe.
+_GojbSemJblchqyzfyB9cg # Gnéithe
+-N0KRh6uNcKa9Bc0uDPlDw Gné folamh: an t-innill féin
+5x5mWkVQmzWY3t2LvIarKw `mock`: Cumasaíonn sé insamhlóir TiKV/PD inmheánach, chun tástálacha agus deisiú aonair a dhéanamh
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Nascann sé óstach leathún C dúchasaigh
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` agus gnéithe leathún aonair (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Cumasaíonn sé leathnúcháin ionsuithe
+zkgRn2NGro0B8x2OVOcbCw Ní bheidh `mock` i mbunleagan foilsithe.
+@README.md/sv/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Inomprocess-motor för PostgreSQL 19. Den sätter ihop kataloger, sessioner, DDL, DML, rutiner, lager-2-tillstånd och logisk replikering till statiska moduler som kan drivas av en linjeprotokollserver.
+eq8mcCBJFOGdFgRS14TjyA # Vilket problem löser den?
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQLs exekveringsstack är betydligt större än själva linjeprotokollet. Att blanda motor och protokollserver i ett enda applikationslager tvingar andra motorer att länka till parser och exekutor, och sväller applikationslagret till svårgranskad omfång.
+LyM-mCIKBc1KIxFNwyNbLg Denna crate innehåller endast PostgreSQL-motordelen:
+9p6wripGLVqfnUED4AWykw Katalogpersistens, hyresgästkataloger och deskriptorcachning
+SuvgFej6BuKShGK684vZuA Sessionsexekvering av hela kedjan `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partitionering, index, triggare och PL/pgSQL-rutiner
+gqF_5w3KXK63jzGPLAoZYQ Lager-2-tillstånd (HNSW, GIN, fulltextsökning, spillning)
+6utMKPodPvEwcNZPbh5xLA Tvåvägs logisk replikering och värdmiljö för pluginut tillägg
+125f7rSmUZCtwt_Nmb2B_A Protokolloberoende Keyspace, prenumerationer på katalogändringar, GC och konfiguration kommer från [`anydb_runtime`](https://crates.io/crates/anydb_runtime); linjeprotokollservern kommer från `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Användning
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` binder till verklig hyresgästanteckning, inkommande replikering, `pgoutput`-utgående och linjeprotokollservertypen; applikationslagret registrerar den direkt utan platshållarimplementationer.
+_GojbSemJblchqyzfyB9cg # Funktioner
+-N0KRh6uNcKa9Bc0uDPlDw Inga funktioner: motorn i sig
+5x5mWkVQmzWY3t2LvIarKw `mock`: Aktiverar en inomprocess-simulator för TiKV/PD för testning och felsökning på en enskild maskin
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Länkar till värdmiljö för nativa C-tillägg
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` och enskilda tilläggsfunktioner (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Aktiverar inbyggda tillägg
+zkgRn2NGro0B8x2OVOcbCw `mock` inkluderas inte i releasabyggen.
+@README.md/mr/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ प्रक्रिया-अंतर्गत PostgreSQL 19 इंजिन. ते डायरेक्टरी, सत्र, DDL, DML, रूटीन, द्वितीय-स्तरीय स्थिती आणि लॉजिकल रेप्लिकेशन यांना एका स्टॅटिक मॉड्यूलमध्ये एकत्रित करते, ज्याला लाइन-प्रोटोकॉल सर्व्हरद्वारे चालवले जाऊ शकते.
+eq8mcCBJFOGdFgRS14TjyA # हे कोणती समस्या सोडवते
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL चा एक्झिक्यूशन स्टॅक लाइन-प्रोटोकॉलपेक्षा खूप मोठा आहे. इंजिन आणि प्रोटोकॉल सर्व्हर यांना एकाच अॅप्लिकेशन-लेअर पॅकेजमध्ये मिसळल्यास इतर इंजिनांना ही पार्सर आणि एक्झिक्युटर लिंक करावी लागते; तसेच अॅप्लिकेशन-लेअर इतके फुगते की त्याचे परीक्षण करणे कठीण होते.
+LyM-mCIKBc1KIxFNwyNbLg हे crate केवळ PostgreSQL इंजिनचा भाग राखते:
+9p6wripGLVqfnUED4AWykw डायरेक्टरी पर्सिस्टन्स, टेनंट डायरेक्टरी आणि डिस्क्रिप्टर कॅश
+SuvgFej6BuKShGK684vZuA सत्रात `parser -> plan -> exec -> sysview -> gen` ची संपूर्ण पाइपलाइन अंमलबजावणी
+89oGgp-B8523rqCMqErlag DDL, DML, पार्टिशनिंग, इंडेक्स, ट्रिगर आणि PL/pgSQL रूटीन
+gqF_5w3KXK63jzGPLAoZYQ द्वितीय-स्तरीय स्थिती (HNSW, GIN, फुल-टेक्स्ट सर्च, ओव्हरफ्लो राइट)
+6utMKPodPvEwcNZPbh5xLA द्विदिश लॉजिकल रेप्लिकेशन आणि प्लगइन एक्सटेंशन होस्ट
+125f7rSmUZCtwt_Nmb2B_A प्रोटोकॉल-निरपेक्ष Keyspace, डायरेक्टरी बदल सब्सक्रिप्शन, GC आणि कॉन्फिगरेशन हे [`anydb_runtime`](https://crates.io/crates/anydb_runtime) मधून मिळतात; लाइन-प्रोटोकॉल सर्व्हर `anydb_pg_server` मधून मिळते.
+-jA4sh3el9sVpw1769CQGg # वापरपद्धती
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` वास्तविक टेनंट प्रमाणीकरण, इनबाउंड रेप्लिकेशन, `pgoutput` आउटबाउंड आणि लाइन-प्रोटोकॉल सर्व्हर प्रकारांशी बाइंड होते; अॅप्लिकेशन-लेअरने थेट रजिस्टर करू शकते, स्थानधारक अंमलबजावणीची गरज नाही.
+_GojbSemJblchqyzfyB9cg # वैशिष्ट्ये
+-N0KRh6uNcKa9Bc0uDPlDw रिक्त वैशिष्ट्य: इंजिनचा मुख्य भाग
+5x5mWkVQmzWY3t2LvIarKw `mock`: परीक्षण आणि सिंगल-नोड डिबगिंगसाठी प्रक्रिया-अंतर्गत TiKV/PD सिम्युलेटर सक्रिय करते
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: मूळ C एक्सटेंशन होस्टशी लिंक करते
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` आणि वैयक्तिक एक्सटेंशन वैशिष्ट्ये (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): अंतर्निहित एक्सटेंशन सक्रिय करतात
+zkgRn2NGro0B8x2OVOcbCw `mock` रिलीज बिल्डमध्ये समाविष्ट केले जात नाही.
+@README.md/mn/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Процессын доторх PostgreSQL 19 движок. Энэ нь каталог, сесс, DDL, DML, рутин, хоёрдугаар түвшний төлөв болон логикийн репликацийг шугаман протоколын серверээр удирдуулж болох статик модулиудад нэгтгэнэ.
+eq8mcCBJFOGdFgRS14TjyA # Энэ нь ямар асуудлыг шийддэг вэ
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL-ийн гүйцэтгэх стек нь шугаман протоколын өөрөөсөө хавьгүй том. Движок болон протоколын серверийг нэг хэрэглээний давхаргын багцад хольж байвал бусад движок уг тайллагч, гүйцэтгэгчтэй холбогдох шаардлагатай болж, хэрэглээний давхарга нь хянахад хэцүү хэмжээнд өргөжинө.
+LyM-mCIKBc1KIxFNwyNbLg Энэ crate нь PostgreSQL-ийн зөвхөн движогийн хэсгийг хадгална:
+9p6wripGLVqfnUED4AWykw Каталогиудын тогтворжуулалт, түрээслэгчийн каталог болон дескрипторын кэш
+SuvgFej6BuKShGK684vZuA Сессийн `parser -> plan -> exec -> sysview -> gen` бүх гинжин хэлхээний гүйцэтгэл
+89oGgp-B8523rqCMqErlag DDL, DML, хуваалт, индекс, триггер болон PL/pgSQL рутинууд
+gqF_5w3KXK63jzGPLAoZYQ Хоёрдугаар түвшний төлөв (HNSW, GIN, бүтэн текст хайлт, шилжүүлэн бичлэг)
+6utMKPodPvEwcNZPbh5xLA Хоёр талт логикийн репликац болон плагин өргөтгөлийн хост
+125f7rSmUZCtwt_Nmb2B_A Протоголоос үл хамаарах Keyspace, каталогийн өөрчлөлтийн захиалга, GC болон тохиргоо нь [`anydb_runtime`](https://crates.io/crates/anydb_runtime)-аас ирнэ; шугаман протоколын сервер нь `anydb_pg_server`-ээс ирнэ.
+-jA4sh3el9sVpw1769CQGg # Хэрэглэх арга
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` нь бодит түрээслэгчийн баталгаажуулалт, орох репликац, `pgoutput`-ын гарах болон шугаман протоколын серверийн төрлүүдтэй холбогдоно. Хэрэглээний давхарга нь орлуулагч хэрэгжилт шаардлагагүйгээр шууд бүртгүүлнэ.
+_GojbSemJblchqyzfyB9cg # Өвөрмөц боломжууд
+-N0KRh6uNcKa9Bc0uDPlDw Хоосон боломж: движогийн өөрөө
+5x5mWkVQmzWY3t2LvIarKw `mock`: Процессын доторх TiKV/PD симуляторыг идэвхжүүлж, тест болон ганцаарчилсан тохируулгад ашиглана
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Угсаа залгамжлан гарсан C өргөтгөлийн хосттой холбогдоно
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` болон тус тусын өргөтгөлийн боломжууд (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): дотоод өргөтгөллүүдийг идэвхжүүлнэ
+zkgRn2NGro0B8x2OVOcbCw `mock` нь гаргах барилгад багтаахгүй.
+@README.md/et/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Protsessisisene PostgreSQL 19 mootor. See koondab kataloogid, seansid, DDL-i, DML-i, rutiinid, teise taseme oleku ja loogilise replikatsiooni staatiliseks mooduliks, mida saab juhtida jooneprotokollipõhise serveriga.
+eq8mcCBJFOGdFgRS14TjyA # Millise probleemi see lahendab
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQLi täitmishunnik on jooneprotokolli endast palju suurem. Mootori ja protokolli serveri segamine ühte rakenduskihi paketti sunniks teisi mootoreid selle analüsaatori ja täituri külge linkima ning paisutaks rakenduskihi nii suureks, et seda oleks raske läbi vaadata.
+LyM-mCIKBc1KIxFNwyNbLg See crate hoiab alles ainult PostgreSQLi mootori osa:
+9p6wripGLVqfnUED4AWykw Kataloogide püsiv salvestamine, tenantide kataloogid ja deskriptorite vahemälu
+SuvgFej6BuKShGK684vZuA Seansi täitmise kogu ahel: `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partitsioneerimine, indeksid, käivitajad ja PL/pgSQLi rutiinid
+gqF_5w3KXK63jzGPLAoZYQ Teise taseme olek (HNSW, GIN, täistekstiuuring, ülevool)
+6utMKPodPvEwcNZPbh5xLA Kahepoolne loogiline replikatsioon ja pistikprogrammi laienduste host
+125f7rSmUZCtwt_Nmb2B_A Protokollisõltumatud Keyspace, kataloogimuutuste tellimused, GC ja konfiguratsioon pärinevad [`anydb_runtime`](https://crates.io/crates/anydb_runtime) moodulist; jooneprotokollipõhine server pärineb `anydb_pg_server` moodulist.
+-jA4sh3el9sVpw1769CQGg # Kasutusviis
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` seob tegeliku tenantide autentimise, sissetuleva replikatsiooni, `pgoutput` väljamineku ja jooneprotokollipõhise serveri tüübi; rakenduskiht registreerib selle otse, täiteid ei ole vaja.
+_GojbSemJblchqyzfyB9cg # Omadused
+-N0KRh6uNcKa9Bc0uDPlDw Puuduvad omadused: mootori põhiosa
+5x5mWkVQmzWY3t2LvIarKw `mock`: aktiveerib protsessisisese TiKV/PD emulaatori testideks ja üksikmasina silumiseks
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: linkib kohalike C-laienduste hostiga
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ja üksikute laienduste omadused (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): aktiveerivad sisseehitatud laiendused
+zkgRn2NGro0B8x2OVOcbCw `mock` ei sisaldu avaldatud koostistes.
+@README.md/mk/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Внатрешен PostgreSQL 19 механизам. Тој ги собира каталогот, сесиите, DDL, DML, рутините, состојбата на второ ниво и логичката репликација во статички модули што серверот за жичен протокол може да ги погони.
+eq8mcCBJFOGdFgRS14TjyA # Каков проблем решава?
+n3bDwhqtYQt4db0t4ctKyQ Извршниот стек на PostgreSQL е далеку поголем од самиот жичен протокол. Ако механизмот и серверот за протокол се сместат во еден пакет на апликациско ниво, другите механизми ќе бидат приморани да се врзуваат за овој парсер и извршуваач, а апликацискиот слој ќе надува до тешко за преглед.
+LyM-mCIKBc1KIxFNwyNbLg Овој crate го задржува само делот со PostgreSQL механизмот:
+9p6wripGLVqfnUED4AWykw Перзистентно чување на каталогот, каталог на tenant и кеш на дескриптори
+SuvgFej6BuKShGK684vZuA Целосен тек на извршување на сесијата `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, партиционирање, индекси, тригери и PL/pgSQL рутини
+gqF_5w3KXK63jzGPLAoZYQ Состојба на второ ниво (HNSW, GIN, пребарување по цел текст, преливување)
+6utMKPodPvEwcNZPbh5xLA Двонасочна логичка репликација и хост за приклучоци и проширувања
+125f7rSmUZCtwt_Nmb2B_A Протоколно-независниот Keyspace, претплати на промени во каталогот, GC и конфигурацијата се земаат од [`anydb_runtime`](https://crates.io/crates/anydb_runtime); серверот за жичен протокол се зема од `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Начин на употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` се врзува за вистинска автентификација на tenant, внесувачка репликација, излезна `pgoutput` и тип на сервер за жичен протокол; апликацискиот слој директно го регистрира, без потреба од placeholder реализација.
+_GojbSemJblchqyzfyB9cg # Карактеристики
+-N0KRh6uNcKa9Bc0uDPlDw Празна карактеристика: самиот механизам
+5x5mWkVQmzWY3t2LvIarKw `mock`: овозможува внатрешен TiKV/PD симулатор, за тестирање и дебагирање на standalone
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: врзување на хост за изворни C-проширувања
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` и поединечни карактеристики за проширувања (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): вклучува вградени проширувања
+zkgRn2NGro0B8x2OVOcbCw `mock` нема да влезе во release изградбата.
+@README.md/ky/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Процесс ичиндеги PostgreSQL 19 кыймылдаткычы. Ал каталогдорду, сессияларды, DDL, DML, жол-жоболорду, экинчи деңгээлдеги абалды жана логикалык репликацияны сызыктуу протокол сервери иштете турган статикалык модулга бириктирет.
+eq8mcCBJFOGdFgRS14TjyA # Ал кандай көйгөйдү чечет
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL'дин аткаруу стегки сызыктуу протоколдон алда канча чоң. Кыймылдаткычты протокол сервери менен бир колдонмо катмарынын пакетине айкалыштыруу башка кыймылдаткычтарды бул талдоочу жана аткаруучуга сөзсүз байланыштырууга мажбурлайт, ошондой эле колдонмо катмарын карап чыгуу кыйын болгор деңгээлге чейин кеңейтет.
+LyM-mCIKBc1KIxFNwyNbLg Бул crate PostgreSQL кыймылдаткычынын бөлүктөрүн гана сактайт:
+9p6wripGLVqfnUED4AWykw Каталогдорду туруктуу сактоо, tenant каталогдору жана дескрипторлор кэши
+SuvgFej6BuKShGK684vZuA Сессияда `parser -> plan -> exec -> sysview -> gen` толук чынжырын аткаруу
+89oGgp-B8523rqCMqErlag DDL, DML, бөлүктөө, индекстер, триггерлер жана PL/pgSQL жол-жоболору
+gqF_5w3KXK63jzGPLAoZYQ Экинчи деңгээлдеги абал (HNSW, GIN, толук текст издөө, ашыкча жазуу)
+6utMKPodPvEwcNZPbh5xLA Эки тараптуу логикалык репликация жана плагин кеңейтмелеринин хосту
+125f7rSmUZCtwt_Nmb2B_A Протоколго көз каранды эмес Keyspace, каталог өзгөрүүлөрүнө жазылуу, GC жана конфигурация [`anydb_runtime`](https://crates.io/crates/anydb_runtime) модулуна таандык; сызыктуу протокол сервери `anydb_pg_server` модулуна таандык.
+-jA4sh3el9sVpw1769CQGg # Колдонуу ыкмасы
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` чыныгы tenant аутентификациясын, кириш репликациясын, `pgoutput` чыгышын жана сызыктуу протокол серверинин түрүн байланыштырат; колдонмо катмары аны түздөн-түз каттайт, ордун толтуруучу ишке ашыруу талап кылынбайт.
+_GojbSemJblchqyzfyB9cg # Өзгөчөлүктөр
+-N0KRh6uNcKa9Bc0uDPlDw Бош өзгөчөлүк: кыймылдаткычтын өзү
+5x5mWkVQmzWY3t2LvIarKw `mock`: процесс ичиндеги TiKV/PD эмуляторун иштетет, тестирлөө жана бир машинадагы отурукташтыруу үчүн колдонулат
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: нативдүү C кеңейтмелеринин хостуна байланышат
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` жана жекече кеңейтме өзгөчөлүктөрү (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ичинен орнотулган кеңейтмелерди иштетет
+zkgRn2NGro0B8x2OVOcbCw `mock` релиздик курулушка киргизилбейт.
+@README.md/si/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ ප්‍රොසෙස්-අභ්‍යන්තර PostgreSQL 19 එන්ජිමක්. එය විෂයතල, සැසි, DDL, DML, රූටීන්, දෙවන-තල තත්ත්වය සහ තාර්කික පිටපත්කරණය රේඛීය ප්‍රොටෝකෝල සර්වරයක් මඟින් පාලනය කළ හැකි ස්ථිර මොඩියුලයක් ලෙස එක් කරයි.
+eq8mcCBJFOGdFgRS14TjyA # එය විසඳන ගැටලුව
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL හි ක්‍රියාත්මක කිරීමේ තට්ටුව රේඛීය ප්‍රොටෝකෝලයට වඩා ඉතා විශාලය. එන්ජිම සහ ප්‍රොටෝකෝල සර්වරය එකම යෙදුම්-තල පැකේජයකට මිශ්‍ර කිරීමෙන්, අනෙකුත් එන්ජිම් මෙම විශ්ලේෂකය සහ ක්‍රියාත්මකකරු සමඟ සම්බන්ධ වීමට බල කරන අතර, යෙදුම්-තලය පරීක්ෂා කිරීමට අසීරු තරම් පුළුල් වේ.
+LyM-mCIKBc1KIxFNwyNbLg මෙම crate එක PostgreSQL එන්ජිමේ කොටස පමණක් රඳවයි:
+9p6wripGLVqfnUED4AWykw විෂයතල ස්ථිරගත කිරීම, ටෙනන්ට් විෂයතල සහ විස්තරකරු කැෂය
+SuvgFej6BuKShGK684vZuA `parser -> plan -> exec -> sysview -> gen` සම්පූර්ණ මාර්ගය සහිත සැසි ක්‍රියාත්මක කිරීම
+89oGgp-B8523rqCMqErlag DDL, DML, කොටස්කරණය, දර්ශක, ට්‍රිගර් සහ PL/pgSQL රූටීන්
+gqF_5w3KXK63jzGPLAoZYQ දෙවන-තල තත්ත්වය (HNSW, GIN, පූර්ණ-පෙළ සෙවීම, ඕවර්ෆ්ලෝ ලිවීම)
+6utMKPodPvEwcNZPbh5xLA ද්විමාර්ගී තාර්කික පිටපත්කරණය සහ ප්ලගින් විස්තාරණය හෝස්ට්
+125f7rSmUZCtwt_Nmb2B_A ප්‍රොටෝකෝලයෙන් ස්වාධීන Keyspace, විෂයතල වෙනස්කම් සබ්ස්ක්‍රිප්ෂන, GC සහ වින්‍යාසය [`anydb_runtime`](https://crates.io/crates/anydb_runtime) වෙතින් ලැබේ; රේඛීය ප්‍රොටෝකෝල සර්වරය `anydb_pg_server` වෙතින් ලැබේ.
+-jA4sh3el9sVpw1769CQGg # භාවිතා කිරීම
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` සැබෑ ටෙනන්ට් සත්‍යාපනය, ප්‍රවේශ පිටපත්කරණය, `pgoutput` පිටවීම සහ රේඛීය ප්‍රොටෝකෝල සර්වර වර්ගය සමඟ බැඳේ; යෙදුම්-තලය සෘජුවම ලියාපදිංචි කරයි, තැන්පතු ක්‍රියාත්මක කිරීමක් අවශ්‍ය නොවේ.
+_GojbSemJblchqyzfyB9cg # විශේෂාංග
+-N0KRh6uNcKa9Bc0uDPlDw හිස් විශේෂාංගය: එන්ජිමේ මූලික කොටස
+5x5mWkVQmzWY3t2LvIarKw `mock`: ප්‍රොසෙස්-අභ්‍යන්තර TiKV/PD අනුකරණය සක්‍රිය කරයි; පරීක්ෂණ සහ තනි-යන්ත්‍ර අදියරගත කිරීම සඳහා
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: මුල් C විස්තාරණ හෝස්ට් සමඟ සම්බන්ධ කරයි
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` සහ තනි විස්තාරණ විශේෂාංග (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ඇතුළත් විස්තාරණ සක්‍රිය කරයි
+zkgRn2NGro0B8x2OVOcbCw `mock` නිකුත් කිරීමේ ගොඩනැගීමේට ඇතුළත් නොවේ.
+@README.md/ur/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ عمل کے اندر PostgreSQL 19 انجن۔ یہ کیٹلاگ، سیشنز، DDL، DML، روٹینز، دوسرے درجے کی حالت اور منطقی نقل کو ایسٹک ماڈیول میں ڈھالتا ہے جسے وائر پروٹوکول سرور چلا سکتا ہے۔
+eq8mcCBJFOGdFgRS14TjyA # یہ کس مسئلے کا حل ہے
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL کا ایکزیکیشن اسٹیک وائر پروٹوکول خود سے کہیں بڑا ہے۔ انجن اور پروٹوکول سرور کو ایک ہی ایپلیکیشن لیئر پیکیج میں ملا دینے سے دوسرے انجنز کو یہ پارسر اور ایکزیکیوٹر لازمی لنک کرنا پڑتا ہے، اور ایپلیکیشن لیئر اتنا پھول جاتا ہے کہ اس کا جائزہ لینا مشکل ہو جاتا ہے۔
+LyM-mCIKBc1KIxFNwyNbLg یہ crate صرف PostgreSQL انجن کا حصہ برقرار رکھتا ہے:
+9p6wripGLVqfnUED4AWykw کیٹلاگ پرسیسٹنس، ٹیننٹ کیٹلاگ اور ڈسکرپٹر کیش
+SuvgFej6BuKShGK684vZuA سیشن ایکزیکوشن `parser -> plan -> exec -> sysview -> gen` کا مکمل چین
+89oGgp-B8523rqCMqErlag DDL، DML، پارٹیشننگ، انڈکسز، ٹرگرز اور PL/pgSQL روٹینز
+gqF_5w3KXK63jzGPLAoZYQ دوسرے درجے کی حالت (HNSW، GIN، فل ٹیکسٹ سرچ، اوورفلو رائٹ)
+6utMKPodPvEwcNZPbh5xLA دو طرفہ منطقی نقل اور پلگ اِن ایکسٹینشنز کا ہوسٹ
+125f7rSmUZCtwt_Nmb2B_A پروٹوکول سے آزاد Keyspace، کیٹلاگ تبدیلی سبسکرپشنز، GC اور کنفیگوریشن [`anydb_runtime`](https://crates.io/crates/anydb_runtime) سے آتے ہیں؛ وائر پروٹوکول سرور `anydb_pg_server` سے آتا ہے۔
+-jA4sh3el9sVpw1769CQGg # استعمال کا طریقہ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` حقیقی ٹیننٹ تصدیق، انباؤنڈ نقل، `pgoutput` آؤٹباؤنڈ اور وائر پروٹوکول سرور کی قسموں سے منسلک ہوتا ہے؛ ایپلیکیشن لیئر اسے براہِ راست رجسٹر کرتا ہے، کسی پلیسہولڈر امپلیمنٹیشن کی ضرورت نہیں۔
+_GojbSemJblchqyzfyB9cg # فیچرز
+-N0KRh6uNcKa9Bc0uDPlDw کوئی فیچر نہیں: انجن کا خود حصہ
+5x5mWkVQmzWY3t2LvIarKw `mock`: عمل کے اندر TiKV/PD ایمولیٹر فعال کرتا ہے، ٹیسٹنگ اور سنگل مشین ڈیبگنگ کے لیے
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: نیٹو C ایکسٹینشنز کے ہوسٹ سے لنک کرتا ہے
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` اور انفرادی ایکسٹینشن فیچرز (`pg_trgm`، `pgcrypto`، `uuid_ossp`، `citext`، `unaccent`، `fuzzystrmatch`، `pgvector`، `hstore`): بلٹ اِن ایکسٹینشنز فعال کرتے ہیں
+zkgRn2NGro0B8x2OVOcbCw `mock` ریلیز بلڈز میں شامل نہیں ہوگا۔
+@README.md/km/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ ម៉ាស៊ីន PostgreSQL 19 ក្នុងដំណើរការ។ វារៀបចំបញ្ជី, សេសាន, DDL, DML, រូទីន, ស្ថានភាពស្រទាប់ទីពីរ និងការចម្លងតាមតក្កវិជ្ជា ទៅជាម៉ូឌុលស្តាទិចដែលអាចត្រូវបានជំរុញដោយម៉ាស៊ីនមេពិធីការបន្ទាត់។
+eq8mcCBJFOGdFgRS14TjyA # វាដោះស្រាយបញ្ហាអ្វីខ្លះ
+n3bDwhqtYQt4db0t4ctKyQ ស្តេកប្រតិបត្តិរបស់ PostgreSQL ធំជាងពិធីការបន្ទាត់ខ្លួនឯងច្រើន។ ការរួមបញ្ចូលម៉ាស៊ីននិងម៉ាស៊ីនមេពិធីការទៅក្នុងកញ្ចប់ស្រទាប់កម្មវិធីតែមួយ នឹងបង្ខំឱ្យម៉ាស៊ីនផ្សេងទៀតត្រូវភ្ជាប់ទៅនឹងអ្នកវិភាគនិងអ្នកប្រតិបត្តិនេះ ហើយធ្វើឱ្យស្រទាប់កម្មវិធីរីកធំដល់ថ្នាក់ពិបាកត្រួតពិនិត្យ។
+LyM-mCIKBc1KIxFNwyNbLg crate នេះរក្សាទុកតែផ្នែកម៉ាស៊ីន PostgreSQL ប៉ុណ្ណោះ៖
+9p6wripGLVqfnUED4AWykw ការរក្សាទុកបញ្ជីយូរអង្វែង, បញ្ជីអ្នកជួល និងកាស៊ែររោបិយ
+SuvgFej6BuKShGK684vZuA សេសានប្រតិបត្តិខ្សែចង្អុរពេញ `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, ការបែងចែក, សន្ទស្សន៍, ត្រីហ្គឺ និងរូទីន PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ ស្ថានភាពស្រទាប់ទីពីរ (HNSW, GIN, ការស្វែងរកអត្ថបទពេញ, ការសរសេរលើស)
+6utMKPodPvEwcNZPbh5xLA ការចម្លងតាមតក្កវិជ្ជាទ្វេទិស និងមេដ្ឋានសម្រាប់ពង្រីកផ្នែកបន្ថែម
+125f7rSmUZCtwt_Nmb2B_A Keyspace ដែលមិនពឹងផ្អែកលើពិធីការ, ការចុះឈ្មោះសម្ដើងការផ្លាស់ប្តូរបញ្ជី, GC និងការកំណត់រចនាសម្ព័ន្ធមកពី [`anydb_runtime`](https://crates.io/crates/anydb_runtime) ។ ម៉ាស៊ីនមេពិធីការបន្ទាត់មកពី `anydb_pg_server` ។
+-jA4sh3el9sVpw1769CQGg # របៀបប្រើ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` តភ្ជាប់ការផ្ទៀងផ្ទាត់អ្នកជួលពិតប្រាកដ, ការចម្លងចូល, `pgoutput` ចេញ និងប្រភេទម៉ាស៊ីនមេពិធីការបន្ទាត់។ ស្រទាប់កម្មវិធីចុះឈ្មោះដោយផ្ទាល់ មិនចាំបាច់មានការអនុវត្តជំនួសទេ។
+_GojbSemJblchqyzfyB9cg # លក្ខណៈពិសេស
+-N0KRh6uNcKa9Bc0uDPlDw លក្ខណៈទទេ៖ ម៉ាស៊ីនខ្លួនឯង
+5x5mWkVQmzWY3t2LvIarKw `mock`៖ បើកស៊ីមុយឡា TiKV/PD ក្នុងដំណើរការ សម្រាប់ការធ្វើតេស្តនិងការដោះស្រាយបញ្ហាតាមម៉ាស៊ីនតែមួយ
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`៖ ភ្ជាប់មេដ្ឋានពង្រីក C ដើម
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` និងលក្ខណៈពិសេសពង្រីកនីមួយៗ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`)៖ បើកការពង្រីកដែលបានបញ្ចូលជាស្តង់ដារ
+zkgRn2NGro0B8x2OVOcbCw `mock` នឹងមិនត្រូវបានបញ្ចូលទៅក្នុងការកសាងចេញផ្សាយទេ។
+@README.md/fi/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Prosessin sisäinen PostgreSQL 19 -moottori. Se kootaa hakemistot, istunnot, DDL:n, DML:n, rutiniinit, toisen tason tilan ja loogisen replikoinnin staattisiksi moduuleiksi, joita linjaprotokollapalvelin voi ajaa.
+eq8mcCBJFOGdFgRS14TjyA # Mitä ongelmaa se ratkaisee?
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL:n suorituspinon koko on huomattavasti suurempi kuin linjaprotokolla itsessään. Kun moottori ja protokollapalvelin yhdistetään samaan sovelluskerran pakettiin, muut moottorit joutuvat linkittämään tämän analysointi- ja suoritusketjun, ja sovelluskerta paisuu vaikeasti tarkasteltavaksi.
+LyM-mCIKBc1KIxFNwyNbLg Tämä crate sisältää ainoastaan PostgreSQL-moottorin osan:
+9p6wripGLVqfnUED4AWykw Hakemistojen pysyvä tallennus, vuokraajahakemistot ja kuvailemien välimuisti
+SuvgFej6BuKShGK684vZuA Istunnon suoritus koko ketjussa `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, osittelu, indeksit, laukaisimet ja PL/pgSQL-rutiniinit
+gqF_5w3KXK63jzGPLAoZYQ Toisen tason tila (HNSW, GIN, täystekstihaku, ylityöskentely)
+6utMKPodPvEwcNZPbh5xLA Kaksisuuntainen looginen replikointi sekä laajennusmoduulien isäntä
+125f7rSmUZCtwt_Nmb2B_A Protokollasta riippumattomat Keyspace, hakemistomuutosten tilaukset, GC ja asetukset peräisin moduulista [`anydb_runtime`](https://crates.io/crates/anydb_runtime); linjaprotokollapalvelin moduulista `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Käyttö
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` sitoo todellisen vuokraajatodennuksen, tuloreplikoinnin, `pgoutput`-lähtöreplikoinnin ja linjaprotokollapalvelintyypin. Sovelluskerta rekisteröi sen suoraan ilman paikanvaraista toteutusta.
+_GojbSemJblchqyzfyB9cg # Ominaisuudet
+-N0KRh6uNcKa9Bc0uDPlDw Ei ominaisuuksia: moottorin ydin
+5x5mWkVQmzWY3t2LvIarKw `mock`: ottaa käyttöön prosessin sisäisen TiKV/PD-emulaattorin testaukseen ja yksikkökoneen vianmääritykseen
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: linkkaa alkuperäisen C-laajennuksen isännän
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ja yksittäiset laajennusominaisuudet (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ottaa käyttöön sisäänrakennetut laajennukset
+zkgRn2NGro0B8x2OVOcbCw `mock` ei sisälly julkaisukokoonpanoon.
+@README.md/bn/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ প্রসেস-অভ্যন্তরীণ PostgreSQL 19 ইঞ্জিন। এটি ডিরেক্টরি, সেশন, DDL, DML, রুটিন, দ্বিতীয় স্তরের স্টেট এবং লজিক্যাল রেপ্লিকেশনকে এমন একটি স্থির মডিউলে একত্র করে যাকে লাইন-প্রোটোকল সার্ভার দ্বারা চালিত করা যায়।
+eq8mcCBJFOGdFgRS14TjyA # এটি কোন সমস্যা সমাধান করে
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL-এর এক্সিকিউশন স্ট্যাক লাইন-প্রোটোকলটির তুলনায় অনেক বড়। ইঞ্জিন ও প্রোটোকল সার্ভারকে একটি অ্যাপ্লিকেশন-লেয়ার প্যাকেজে মিশিয়ে দিলে অন্য ইঞ্জিনগুলোকে এই পার্সার ও এক্সিকিউটর সেটের সঙ্গে লিংক করতে বাধ্য হতে হয়, এবং অ্যাপ্লিকেশন-লেয়ার এতটাই ফুলে যায় যে পর্যালোচনা করা কঠিন হয়ে পড়ে।
+LyM-mCIKBc1KIxFNwyNbLg এই crate-এ শুধুমাত্র PostgreSQL ইঞ্জিনের অংশ রাখা হয়েছে:
+9p6wripGLVqfnUED4AWykw ডিরেক্টরি পারসিস্টেন্স, টেন্যান্ট ডিরেক্টরি এবং ডেস্ক্রিপ্টর ক্যাশ
+SuvgFej6BuKShGK684vZuA সেশনে `parser -> plan -> exec -> sysview -> gen` সম্পূর্ণ লিংক-চেইন এক্সিকিউশন
+89oGgp-B8523rqCMqErlag DDL, DML, পার্টিশন, ইনডেক্স, ট্রিগার এবং PL/pgSQL রুটিন
+gqF_5w3KXK63jzGPLAoZYQ দ্বিতীয় স্তরের স্টেট (HNSW, GIN, ফুল-টেক্সট সার্চ, ওভারফ্লো)
+6utMKPodPvEwcNZPbh5xLA দ্বিমুখী লজিক্যাল রেপ্লিকেশন এবং প্লাগইন এক্সটেনশন হোস্ট
+125f7rSmUZCtwt_Nmb2B_A প্রোটোকল-নিরপেক্ষ Keyspace, ডিরেক্টরি পরিবর্তনের সাবস্ক্রিপশন, GC এবং কনফিগারেশন [`anydb_runtime`](https://crates.io/crates/anydb_runtime) থেকে আসে; লাইন-প্রোটোকল সার্ভার `anydb_pg_server` থেকে আসে।
+-jA4sh3el9sVpw1769CQGg # ব্যবহারের পদ্ধতি
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` বাস্তব টেন্যান্ট অথেন্টিকেশন, ইনকামিং রেপ্লিকেশন, `pgoutput` আউটগোয়িং এবং লাইন-প্রোটোকল সার্ভার ধরনের সঙ্গে বাইন্ড করে; অ্যাপ্লিকেশন-লেয়ার সরাসরি রেজিস্টার করতে পারে, কোনো প্লেসহোল্ডার বাস্তবায়নের প্রয়োজন নেই।
+_GojbSemJblchqyzfyB9cg # বৈশিষ্ট্য
+-N0KRh6uNcKa9Bc0uDPlDw খালি বৈশিষ্ট্য: ইঞ্জিনের মূল অংশ
+5x5mWkVQmzWY3t2LvIarKw `mock`: প্রসেস-অভ্যন্তরীণ TiKV/PD সিমুলেটর সক্রিয় করে, পরীক্ষা ও স্ট্যান্ড-অ্যালোন ডিবাগিংয়ের জন্য
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: নেটিভ C এক্সটেনশন হোস্টের সঙ্গে লিংক করে
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` এবং পৃথক এক্সটেনশন বৈশিষ্ট্যসমূহ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): অন্তর্নির্মিত এক্সটেনশন সক্রিয় করে
+zkgRn2NGro0B8x2OVOcbCw `mock` রিলিজ বিল্ডে অন্তর্ভুক্ত হবে না।
+@README.md/de/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ In-Prozess-PostgreSQL-19-Engine. Sie setzt Verzeichnisse, Sitzungen, DDL, DML, Routinen, Layer-2-Zustände und logische Replikation zu statischen Modulen zusammen, die von einem Line-Protocol-Server angesteuert werden können.
+eq8mcCBJFOGdFgRS14TjyA # Welches Problem löst es?
+n3bDwhqtYQt4db0t4ctKyQ Der Ausführungsstapel von PostgreSQL ist weit umfangreicher als das Line Protocol selbst. Fasst man Engine und Protokollserver in einem einzigen Paket der Anwendungsschicht zusammen, werden andere Engines gezwungen, diesen Parser und Executor mitzulinken, und auch die Anwendungsschicht bläht sich derart auf, dass sie kaum noch prüfbar ist.
+LyM-mCIKBc1KIxFNwyNbLg Dieses Crate behält ausschließlich den Teil der PostgreSQL-Engine bei:
+9p6wripGLVqfnUED4AWykw Persistenz der Verzeichnisse, Mandantenverzeichnisse und Deskriptor-Cache
+SuvgFej6BuKShGK684vZuA Sitzungen führen die gesamte Kette `parser -> plan -> exec -> sysview -> gen` aus
+89oGgp-B8523rqCMqErlag DDL, DML, Partitionierung, Indizes, Trigger und PL/pgSQL-Routinen
+gqF_5w3KXK63jzGPLAoZYQ Layer-2-Zustände (HNSW, GIN, Volltextsuche, Spill)
+6utMKPodPvEwcNZPbh5xLA Bidirektionale logische Replikation und Host für Plugin-Erweiterungen
+125f7rSmUZCtwt_Nmb2B_A Protokollunabhängige Keyspaces, das Abonnement von Verzeichnisänderungen, GC und Konfiguration stammen aus [`anydb_runtime`](https://crates.io/crates/anydb_runtime); der Line-Protocol-Server stammt aus `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Verwendung
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` bindet echte Mandantenauthentifizierung, eingehende Replikation, `pgoutput`-Ausgabe und den Typ des Line-Protocol-Servers; die Anwendungsschicht registriert es direkt, ohne Platzhalterimplementierungen.
+_GojbSemJblchqyzfyB9cg # Features
+-N0KRh6uNcKa9Bc0uDPlDw Leeres Feature: die Engine selbst
+5x5mWkVQmzWY3t2LvIarKw `mock`: aktiviert einen In-Prozess-TiKV/PD-Simulator für Tests und Debugging auf einem einzelnen Rechner
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: linkt den Host für native C-Erweiterungen
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` und einzelne Erweiterungs-Features (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): aktivieren integrierte Erweiterungen
+zkgRn2NGro0B8x2OVOcbCw `mock` gelangt nicht in Release-Builds.
+@README.md/gd/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Inneal PostgreSQL 19 taobh a-staigh a' phròiseis. Bidh e a' togail stiùiridh, seiseanan, DDL, DML, rutin, staid dàrna ìre is lethbhreacadh loidsigeach gu modailean stèidhichte a ghabhas stiùireadh le frithealaiche pròtacail loidhne.
+eq8mcCBJFOGdFgRS14TjyA # Dè an duilgheadas a tha e a' fuasgladh?
+n3bDwhqtYQt4db0t4ctKyQ Tha stac giùlain PostgreSQL fada nas motha na am pròtacal loidhne fhèin. Ma mheasgaicheas tu am modh-obrach is an frithealaiche pròtacail ann an aon phacad còmhdhail, bheir sin air innealan eile a cheangal ris an luchd-mion-sgrùdaidh is an luchd-giullaidh seo, agus fàsaidh an còmhdhail cho mòr 's nach eil e furasta a sgrùdadh.
+LyM-mCIKBc1KIxFNwyNbLg Chan eil an crate seo a' cumail ach pàirt inneal PostgreSQL:
+9p6wripGLVqfnUED4AWykw Stèidheachd stiùiridh, stiùiridhean sealbhadairean is tasgadan deasachaidhean
+SuvgFej6BuKShGK684vZuA Giùlan iomlan nan seiseanan `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, roinneadh, clàran-amais, trigeran is rutin PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Staid dàrna ìre (HNSW, GIN, lorg teacsa slàn, sgrìobhadh a-mach)
+6utMKPodPvEwcNZPbh5xLA Lethbhreacadh loidsigeach dà-thaobhach is taigh-òsta leudachaidhean plugan
+125f7rSmUZCtwt_Nmb2B_A Tha Keyspace neo-eisimeileach bho phròtacal, fo-sgrìobhaidhean airson atharrachaidhean stiùiridh, GC is rèiteachadh bho [`anydb_runtime`](https://crates.io/crates/anydb_runtime); tha frithealaiche pròtacail loidhne bho `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Mar a chleachdar e
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw Nasgaichidh `PgModule` dearbhadh sealbhadairean fìor, lethbhreacadh a-steach, `pgoutput` a-mach is seòrsaichean frithealaiche pròtacail loidhne; clàraichidh an còmhdhail gu dìreach gun luachan àiteachaidh a bhith a dhìth.
+_GojbSemJblchqyzfyB9cg # Feartan
+-N0KRh6uNcKa9Bc0uDPlDw Gun fheart: am modh-obrach fhèin
+5x5mWkVQmzWY3t2LvIarKw `mock`: cuiridh air dòigh emuladair TiKV/PD taobh a-staigh a' phròiseis airson deuchainnean is deasachadh air inneal aonaranach
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: ceanglaicheas taigh-òsta leudachaidhean C thùsail
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` is feartan leudachaidh fa leth (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): cuiridh air dòigh leudachaidhean togte
+zkgRn2NGro0B8x2OVOcbCw Nì `mock` a dhol a-steach do thogail foillseachaidh.
+@README.md/ca/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Motor PostgreSQL 19 dins del procés. Assembla el directori, les sessions, el DDL, el DML, les rutines, l'estat de segon nivell i la replicació lògica en mòduls estàtics que pot impulsar un servidor de protocol de línia.
+eq8mcCBJFOGdFgRS14TjyA # Quin problema resol?
+n3bDwhqtYQt4db0t4ctKyQ La pila d'execució de PostgreSQL és molt més gran que el protocol de línia mateix. Mesclar el motor amb el servidor de protocol dins d'un únic paquet de capa d'aplicació obliga altres motors a enllaçar amb aquest analitzador i executor, i fa que la capa d'aplicació es torni tan voluminosa que resulta difícil de revisar.
+LyM-mCIKBc1KIxFNwyNbLg Aquest crate només conserva la part del motor PostgreSQL:
+9p6wripGLVqfnUED4AWykw Persistència del directori, directoris de locataris i memòria cau de descriptors
+SuvgFej6BuKShGK684vZuA Execució completa de sessions segons el flux `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, particions, índexs, disparadors i rutines PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Estat de segon nivell (HNSW, GIN, cerca de text complet i desbordament)
+6utMKPodPvEwcNZPbh5xLA Replicació lògica bidireccional i allotjament d'extensions de complements
+125f7rSmUZCtwt_Nmb2B_A El Keyspace independent del protocol, la subscripció als canvis del directori, la GC i la configuració provenen de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); el servidor de protocol de línia prové de `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Com utilitzar-lo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` vincula l'autenticació real del locatari, la replicació entrant, la sortida mitjançant `pgoutput` i el tipus de servidor de protocol de línia; la capa d'aplicació el registra directament, sense necessitat d'implementacions fictícies.
+_GojbSemJblchqyzfyB9cg # Funcionalitats
+-N0KRh6uNcKa9Bc0uDPlDw Funcionalitat buida: el motor mateix
+5x5mWkVQmzWY3t2LvIarKw `mock`: activa l'emulador TiKV/PD dins del procés, per a proves i depuració en una sola màquina
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: enllaça amb l'allotjament d'extensions C natives
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` i funcionalitats d'extensions individuals (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): activen les extensions integrades
+zkgRn2NGro0B8x2OVOcbCw `mock` no s'inclou en les compilacions de publicació.
+@README.md/da/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ In-process PostgreSQL 19-motor. Den samler kataloger, sessioner, DDL, DML, rutiner, L2-tilstand og logisk replikering til statiske moduler, som kan drives af en wire-protokolserver.
+eq8mcCBJFOGdFgRS14TjyA # Hvilket problem løser den?
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQLs eksekveringsstak er langt større end wire-protokollen selv. At blande motor og protokollserver i én applikationslags-pakke tvinger andre motorer til at linke denne parser og eksekutor, og får applikationslaget til at vokse til det er svært at gennemgå.
+LyM-mCIKBc1KIxFNwyNbLg Denne crate beholder kun PostgreSQL-motordelen:
+9p6wripGLVqfnUED4AWykw Katalogpersistens, lejer-kataloger og deskriptor-cache
+SuvgFej6BuKShGK684vZuA Sessionseksekvering af hele kæden `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partitionering, indekser, triggere og PL/pgSQL-rutiner
+gqF_5w3KXK63jzGPLAoZYQ L2-tilstand (HNSW, GIN, fuldtextsøgning, spill)
+6utMKPodPvEwcNZPbh5xLA Tovejs logisk replikering og vært for pluginudvidelser
+125f7rSmUZCtwt_Nmb2B_A Protokoluafhængig Keyspace, abonnementer på katalogændringer, GC og konfiguration stammer fra [`anydb_runtime`](https://crates.io/crates/anydb_runtime); wire-protokolserveren stammer fra `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Sådan bruges den
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` binder ægte lejer-godkendelse, indgående replikering, `pgoutput`-udgående og wire-protokolserver-typen; applikationslaget registrerer den direkte uden behov for placeholder-implementeringer.
+_GojbSemJblchqyzfyB9cg # Funktioner
+-N0KRh6uNcKa9Bc0uDPlDw Ingen funktioner: selve motoren
+5x5mWkVQmzWY3t2LvIarKw `mock`: Aktiverer en TiKV/PD-emulator i processen til test og fejlfinding på én maskine
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Lænker til værten for native C-udvidelser
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` og individuelle udvidelsesfunktioner (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Aktiverer indbyggede udvidelser
+zkgRn2NGro0B8x2OVOcbCw `mock` medtages ikke i releases.
+@README.md/cs/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Procesně integrovaný engine PostgreSQL 19. Sdružuje katalogy, session, DDL, DML, rutiny, stav druhé úrovně a logickou replikaci do statického modulu, který lze řídit serverem linkového protokolu.
+eq8mcCBJFOGdFgRS14TjyA # Co tento modul řeší
+n3bDwhqtYQt4db0t4ctKyQ Spouštěcí zásobník PostgreSQL je podstatně rozsáhlejší než samotný linkový protokol. Spojení enginu se serverem protokolu do jednoho balíčku aplikační vrstvy by donutilo ostatní enginy propojit s tímto analyzátorem a spouštěčem a zároveň by aplikační vrstvu natolik rozrostlo, že by ji bylo obtížné kontrolovat.
+LyM-mCIKBc1KIxFNwyNbLg Tento crate zachovává pouze část enginu PostgreSQL:
+9p6wripGLVqfnUED4AWykw Přetrvávání katalogů, katalogy tenantů a vyrovnávací paměť deskriptorů
+SuvgFej6BuKShGK684vZuA Celý spouštěcí řetězec session `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partitionování, indexy, spouštěče a rutiny PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Stav druhé úrovně (HNSW, GIN, fulltextové vyhledávání, výpis do souboru)
+6utMKPodPvEwcNZPbh5xLA Dvousměrná logická replikace a hostitel pluginových rozšíření
+125f7rSmUZCtwt_Nmb2B_A Protokolově nezávislé Keyspace, odběry změn katalogů, GC a konfigurace pocházejí z [`anydb_runtime`](https://crates.io/crates/anydb_runtime); server linkového protokolu pochází z `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Způsob použití
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` propojí skutečnou autentizaci tenantů, příchozí replikaci, odchozí `pgoutput` a typ serveru linkového protokolu; aplikační vrstva jej přímo registruje bez nutnosti placeholder implementací.
+_GojbSemJblchqyzfyB9cg # Funkcionality
+-N0KRh6uNcKa9Bc0uDPlDw Žádné funkcionality: samotné jádro enginu
+5x5mWkVQmzWY3t2LvIarKw `mock`: Povolí interní emulátor TiKV/PD pro testování a ladění na jednom stroji
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Propojí hostitele nativních rozšíření v jazyce C
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` a samostatné funkcionality rozšíření (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Povolí vestavěná rozšíření
+zkgRn2NGro0B8x2OVOcbCw `mock` není zahrnuto do produkční sestavy.
+@README.md/te/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ ప్రాసెస్-లోకల్ PostgreSQL 19 ఇంజిన్. ఇది డైరెక్టరీలు, సెషన్‌లు, DDL, DML, రూటీన్‌లు, సెకండ్రీ స్థితి మరియు లాజికల్ రెప్లికేషన్‌ను లైన్-ప్రోటోకాల్ సర్వర్ ద్వారా నడిపించగల స్థిర మాడ్యూల్‌గా ఏకీకృతం చేస్తుంది.
+eq8mcCBJFOGdFgRS14TjyA # ఇది ఏ సమస్యను పరిష్కరిస్తుంది
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL యొక్క ఎగ్జిక్యూషన్ స్టాక్ లైన్-ప్రోటోకాల్‌కంటే చాలా పెద్దది. ఇంజిన్‌ను ప్రోటోకాల్ సర్వర్‌తో ఒకే అప్లికేషన్-లేయర్ ప్యాకేజీలో కలపడం వల్ల ఇతర ఇంజిన్‌లు ఈ పార్సర్ మరియు ఎగ్జిక్యూటర్‌ను బలవంతంగా లింక్ చేయాల్సి వస్తుంది, అలాగే అప్లికేషన్-లేయర్ సమీక్షించడం కష్టమయ్యేంతగా విస్తరిస్తుంది.
+LyM-mCIKBc1KIxFNwyNbLg ఈ crate PostgreSQL ఇంజిన్ భాగాన్ని మాత్రమే నిలుపుకుంటుంది:
+9p6wripGLVqfnUED4AWykw డైరెక్టరీ పెర్సిస్టెన్స్, టెనెంట్ డైరెక్టరీలు మరియు డిస్క్రిప్టర్ క్యాష్
+SuvgFej6BuKShGK684vZuA సెషన్‌లో `parser -> plan -> exec -> sysview -> gen` పూర్తి లింక్ ఎగ్జిక్యూషన్
+89oGgp-B8523rqCMqErlag DDL, DML, పార్టిషనింగ్, ఇండెక్స్‌లు, ట్రిగ్గర్‌లు మరియు PL/pgSQL రూటీన్‌లు
+gqF_5w3KXK63jzGPLAoZYQ సెకండ్రీ స్థితి (HNSW, GIN, ఫుల్‌టెక్స్ సెర్చ్, ఓవర్‌ఫ్లో రైట్‌లు)
+6utMKPodPvEwcNZPbh5xLA ద్వైద లాజికల్ రెప్లికేషన్ మరియు ప్లగిన్ ఎక్స్‌టెన్షన్ హోస్ట్
+125f7rSmUZCtwt_Nmb2B_A ప్రోటోకాల్-నిరపేక్ష Keyspace, డైరెక్టరీ మార్పుల సబ్‌స్క్రిప్షన్, GC మరియు కాన్ఫిగరేషన్‌లు [`anydb_runtime`](https://crates.io/crates/anydb_runtime) నుండి వస్తాయి; లైన్-ప్రోటోకాల్ సర్వర్ `anydb_pg_server` నుండి వస్తుంది.
+-jA4sh3el9sVpw1769CQGg # ఉపయోగించే విధానం
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` నిజమైన టెనెంట్ ఆథెంటికేషన్, ఇన్‌బౌండ్ రెప్లికేషన్, `pgoutput` ఔట్‌బౌండ్ మరియు లైన్-ప్రోటోకాల్ సర్వర్ రకాలతో బైండ్ అవుతుంది; అప్లికేషన్-లేయర్ నేరుగా రిజిస్టర్ చేయవచ్చు, స్థానభర్తి అమలు అవసరం లేదు.
+_GojbSemJblchqyzfyB9cg # ఫీచర్‌లు
+-N0KRh6uNcKa9Bc0uDPlDw ఖాళీ ఫీచర్: ఇంజిన్ ప్రధాన భాగం
+5x5mWkVQmzWY3t2LvIarKw `mock`: ప్రాసెస్-లోకల్ TiKV/PD ఎమ్యులేటర్‌ను సక్రియం చేస్తుంది; పరీక్షలు మరియు సింగిల్-మెషీన్ డీబగ్గింగ్ కోసం
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: నేటివ్ C ఎక్స్‌టెన్షన్ హోస్ట్‌తో లింక్ చేస్తుంది
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` మరియు వ్యక్తిగత ఎక్స్‌టెన్షన్ ఫీచర్‌లు (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): అంతర్నిర్మిత ఎక్స్‌టెన్షన్‌లను సక్రియం చేస్తాయి
+zkgRn2NGro0B8x2OVOcbCw `mock` రిలీజ్ బిల్డ్‌లో భాగం కాదు.
+@README.md/nn/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ PostgreSQL 19-motor i prosessen. Han set katalogar, økter, DDL, DML, rutinar, L2-tilstand og logisk replikering saman til ein statisk modul som kan drivast av ein linjeprotokollserver.
+eq8mcCBJFOGdFgRS14TjyA # Kva problem løyser han?
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL-utføringsstakken er langt større enn sjølve linjeprotokollen. Dersom ein blander motor og protokollserver i eitt applikasjonslagspakke, blir andre motorar tvinga til å lenke til denne parsaren og utføraren, og applikasjonslaget blir så stort at det er vanskeleg å granske.
+LyM-mCIKBc1KIxFNwyNbLg Denne crate-en held berre på PostgreSQL-motordelen:
+9p6wripGLVqfnUED4AWykw Katalogpersistens, leigetakarkatalogar og deskriptorcache
+SuvgFej6BuKShGK684vZuA Øktutføring over heile kjeda `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partisjonering, indeksar, triggerar og PL/pgSQL-rutinar
+gqF_5w3KXK63jzGPLAoZYQ L2-tilstand (HNSW, GIN, fulltekstsøking, overskriving)
+6utMKPodPvEwcNZPbh5xLA Tovegss logisk replikering og pluginutvidingsvertskap
+125f7rSmUZCtwt_Nmb2B_A Protokolluavhengig Keyspace, abonnement på katalogendringar, GC og konfigurasjon kjem frå [`anydb_runtime`](https://crates.io/crates/anydb_runtime); linjeprotokollserveren kjem frå `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Bruksmåte
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` bind verkeleg leigetakarautentisering, innkommande replikering, utgåande `pgoutput` og linjeprotokollservertypar, og applikasjonslaget registrerer det direkte utan placeholder-implementasjonar.
+_GojbSemJblchqyzfyB9cg # Funksjonar
+-N0KRh6uNcKa9Bc0uDPlDw Ingen funksjonar: sjølve motoren
+5x5mWkVQmzWY3t2LvIarKw `mock`: Aktiverer ein TiKV/PD-emulator i prosessen for testing og feilsøking på éin maskin
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: Lenkjer opphavleg C-utvidingsvertskap
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` og individuelle utvidingsfunksjonar (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Aktiverer innebygde utvidingar
+zkgRn2NGro0B8x2OVOcbCw `mock` blir ikkje teken med i releasbygget.
+@README.md/or/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ ପ୍ରକ୍ରିୟା-ଅଭ୍ୟନ୍ତରୀଣ PostgreSQL 19 ଇଞ୍ଜିନ୍। ଏହା ଡିରେକ୍ଟୋରୀ, ସେସନ୍, DDL, DML, ରୁଟିନ୍, ଲେୟର୍-୨ ଅବସ୍ଥା ଏବଂ ଲଜିକାଲ୍ ରେପ୍ଲିକେସନ୍‌କୁ ଏକତ୍ର କରି ଏପରି ଷ୍ଟାଟିକ୍ ମଡ୍ୟୁଲ୍‌ଗୁଡ଼ିକ ଗଠନ କରେ, ଯାହାକୁ ଲାଇନ୍-ପ୍ରୋଟୋକଲ୍ ସର୍ଭର ଦ୍ୱାରା ଚାଲିତ କରାଯାଇପାରିବ।
+eq8mcCBJFOGdFgRS14TjyA # ଏହା କେଉଁ ସମସ୍ୟା ସମାଧାନ କରେ
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQLର ଏକ୍ଜିକ୍ୟୁସନ୍ ଷ୍ଟାକ୍ ଲାଇନ୍-ପ୍ରୋଟୋକଲ୍‌ଠାରୁ ବହୁତ ବଡ଼। ଇଞ୍ଜିନ୍‌କୁ ପ୍ରୋଟୋକଲ୍ ସର୍ଭର ସହିତ ଏକା ପରି ଆପ୍ଲିକେସନ୍-ଲେୟର୍ ପ୍ୟାକେଜ୍‌ରେ ମିଶାଇଦେଲେ, ଅନ୍ୟ ଇଞ୍ଜିନ୍‌ଗୁଡ଼ିକୁ ଏହି ପାର୍ସର୍ ଓ ଏକ୍ଜିକ୍ୟୁଟର୍ ସହ ଲିଙ୍କ୍ କରିବାକୁ ବାଧ୍ୟ ହେବ; ଏହା ଆପ୍ଲିକେସନ୍-ଲେୟର୍‌କୁ ମଧ୍ୟ ସମୀକ୍ଷା କରିବା କଷ୍ଟକର ହେବା ପର୍ଯ୍ୟନ୍ତ ବଢ଼ାଇଦେବ।
+LyM-mCIKBc1KIxFNwyNbLg ଏହି crate କେବଳ PostgreSQL ଇଞ୍ଜିନ୍‌ର ନିମ୍ନଲିଖିତ ଅଂଶଗୁଡ଼ିକୁ ରଖେ:
+9p6wripGLVqfnUED4AWykw ଡିରେକ୍ଟୋରୀ ପର୍ସିଷ୍ଟେନ୍ସ, ଟେନାଣ୍ଟ ଡିରେକ୍ଟୋରୀ ଏବଂ ଡିସ୍କ୍ରିପ୍ଟର୍ କ୍ୟାଶ୍
+SuvgFej6BuKShGK684vZuA ସେସନ୍‌ରେ `parser -> plan -> exec -> sysview -> gen` ସମ୍ପୂର୍ଣ୍ଣ ଲିଙ୍କ୍‌ର ଏକ୍ଜିକ୍ୟୁସନ୍
+89oGgp-B8523rqCMqErlag DDL, DML, ପାର୍ଟିସନ୍, ଇଣ୍ଡେକ୍ସ, ଟ୍ରିଗର୍ ଏବଂ PL/pgSQL ରୁଟିନ୍
+gqF_5w3KXK63jzGPLAoZYQ ଲେୟର୍-୨ ଅବସ୍ଥା (HNSW, GIN, ଫୁଲ୍-ଟେକ୍ସ୍ଟ ସର୍ଚ୍ଚ, ଓଭରଫ୍ଲୋ ଲେଖା)
+6utMKPodPvEwcNZPbh5xLA ଦ୍ୱିମୁଖୀ ଲଜିକାଲ୍ ରେପ୍ଲିକେସନ୍ ଏବଂ ପ୍ଲଗିନ୍ ଏକ୍ସଟେନ୍ସନ୍ ହୋଷ୍ଟ
+125f7rSmUZCtwt_Nmb2B_A ପ୍ରୋଟୋକଲ୍-ନିରପେକ୍ଷ Keyspace, ଡିରେକ୍ଟୋରୀ ପରିବର୍ତ୍ତନ ସବ୍ସ୍କ୍ରିପ୍ସନ୍, GC ଏବଂ କନଫିଗରେସନ୍ [`anydb_runtime`](https://crates.io/crates/anydb_runtime)ରୁ ଆସେ; ଲାଇନ୍-ପ୍ରୋଟୋକଲ୍ ସର୍ଭର `anydb_pg_server`ରୁ ଆସେ।
+-jA4sh3el9sVpw1769CQGg # ବ୍ୟବହାର ପଦ୍ଧତି
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` ବାସ୍ତବ ଟେନାଣ୍ଟ ଅଥେଣ୍ଟିକେସନ୍, ଇନ୍‌ବାଉଣ୍ଡ ରେପ୍ଲିକେସନ୍, `pgoutput` ଆଉଟ୍‌ବାଉଣ୍ଡ ଏବଂ ଲାଇନ୍-ପ୍ରୋଟୋକଲ୍ ସର୍ଭର ପ୍ରକାର ସହ ବାଇଣ୍ଡ ହୁଏ; ଆପ୍ଲିକେସନ୍-ଲେୟର୍ ପ୍ରତ୍ୟକ୍ଷରେ ଏହାକୁ ରେଜିଷ୍ଟର୍ କରିପାରିବ, କୌଣସି ଷ୍ଟବ୍ କାର୍ଯ୍ୟାନ୍ୱୟନର ଆବଶ୍ୟକତା ନାହିଁ।
+_GojbSemJblchqyzfyB9cg # ବୈଶିଷ୍ଟ୍ୟ
+-N0KRh6uNcKa9Bc0uDPlDw ଖାଲି ବୈଶିଷ୍ଟ୍ୟ: ଇଞ୍ଜିନ୍‌ର ମୂଳ ଅଂଶ
+5x5mWkVQmzWY3t2LvIarKw `mock`: ପ୍ରକ୍ରିୟା-ଅଭ୍ୟନ୍ତରୀଣ TiKV/PD ସିମ୍ୟୁଲେଟର୍ ସକ୍ରିୟ କରେ, ପରୀକ୍ଷଣ ଏବଂ ସିଙ୍ଗଲ୍-ମେସିନ୍ ଡିବଗିଂ ପାଇଁ
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: ନେଟିଭ୍ C ଏକ୍ସଟେନ୍ସନ୍ ହୋଷ୍ଟ ସହ ଲିଙ୍କ୍ କରେ
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ଏବଂ ପୃଥକ୍ ଏକ୍ସଟେନ୍ସନ୍ ବୈଶିଷ୍ଟ୍ୟଗୁଡ଼ିକ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ଅନ୍ତର୍ନିହିତ ଏକ୍ସଟେନ୍ସନ୍‌ଗୁଡ଼ିକୁ ସକ୍ରିୟ କରେ
+zkgRn2NGro0B8x2OVOcbCw `mock` ରିଲିଜ୍ ବିଲ୍ଡରେ ଅନ୍ତର୍ଭୁକ୍ତ ହେବ ନାହିଁ।
+@README.md/gu/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ પ્રોસેસ-અંદર PostgreSQL 19 એન્જિન. તે ડિરેક્ટરી, સેશન, DDL, DML, રૂટિન્સ, લેયર-2 સ્ટેટ અને લૉજિકલ રેપ્લિકેશનને એકત્ર કરીને એક સ્ટેટિક મોડ્યુલ બનાવે છે, જે લાઇન-પ્રોટોકોલ સર્વર દ્વારા ચલાવી શકાય છે.
+eq8mcCBJFOGdFgRS14TjyA # તે કયી સમસ્યા ઉકેલે છે
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQLનું એક્ઝિક્યુશન સ્ટેક લાઇન-પ્રોટોકોલ કરતાં ઘણું મોટું છે. એન્જિન અને પ્રોટોકોલ સર્વરને એક જ એપ્લિકેશન-લેયર પૅકેજમાં ભેળવવાથી અન્ય એન્જિન્સને આ પાર્સર અને એક્ઝિક્યુટર સાથે લિંક કરવાની ફરજ પડે છે, અને એપ્લિકેશન-લેયર એટલું ફૂલી જાય છે કે તેની સમીક્ષા કરવી મુશ્કેલ બને છે.
+LyM-mCIKBc1KIxFNwyNbLg આ crate માત્ર PostgreSQL એન્જિનનો ભાગ જ રાખે છે:
+9p6wripGLVqfnUED4AWykw ડિરેક્ટરી પરસિસ્ટન્સ, ટેનન્ટ ડિરેક્ટરી અને ડિસ્ક્રિપ્ટર કૅશ
+SuvgFej6BuKShGK684vZuA સેશનમાં `parser -> plan -> exec -> sysview -> gen`ની સંપૂર્ણ ચેઇનનું એક્ઝિક્યુશન
+89oGgp-B8523rqCMqErlag DDL, DML, પાર્ટિશનિંગ, ઇન્ડેક્સ, ટ્રિગર્સ અને PL/pgSQL રૂટિન્સ
+gqF_5w3KXK63jzGPLAoZYQ લેયર-2 સ્ટેટ (HNSW, GIN, ફુલ-ટેક્સ્ટ સર્ચ, ઓવરફ્લો રાઇટ)
+6utMKPodPvEwcNZPbh5xLA બે-દિશા લૉજિકલ રેપ્લિકેશન અને પ્લગઇન એક્સ્ટેન્શન હોસ્ટ
+125f7rSmUZCtwt_Nmb2B_A પ્રોટોકોલથી સ્વતંત્ર Keyspace, ડિરેક્ટરી પરિવર્તન સબ્સ્ક્રિપ્શન, GC અને કૉન્ફિગરેશન [`anydb_runtime`](https://crates.io/crates/anydb_runtime)માંથી મળે છે; લાઇન-પ્રોટોકોલ સર્વર `anydb_pg_server`માંથી મળે છે.
+-jA4sh3el9sVpw1769CQGg # ઉપયોગની રીત
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` વાસ્તવિક ટેનન્ટ ઑથેન્ટિકેશન, ઇનબાઉન્ડ રેપ્લિકેશન, `pgoutput` આઉટબાઉન્ડ અને લાઇન-પ્રોટોકોલ સર્વર પ્રકાર સાથે બંધાય છે; એપ્લિકેશન-લેયર તેને સીધું રજિસ્ટર કરી શકે છે, કોઈ સ્ટબ અમલીકરણની જરૂર નથી.
+_GojbSemJblchqyzfyB9cg # સુવિધાઓ
+-N0KRh6uNcKa9Bc0uDPlDw ખાલી સુવિધા: એન્જિનનું મૂળ ભાગ
+5x5mWkVQmzWY3t2LvIarKw `mock`: પ્રોસેસ-અંદર TiKV/PD એમ્યુલેટર સક્રિય કરે છે, ટેસ્ટિંગ અને સિંગલ-મશીન ડીબગિંગ માટે
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: નેટિવ C એક્સ્ટેન્શન હોસ્ટ સાથે લિંક કરે છે
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` અને વ્યક્તિગત એક્સ્ટેન્શન સુવિધાઓ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): અંતર્નિહિત એક્સ્ટેન્શન્સ સક્રિય કરે છે
+zkgRn2NGro0B8x2OVOcbCw `mock` રિલીઝ બિલ્ડમાં સામેલ થતું નથી.
+@README.md/ckb/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ ئەنجینی PostgreSQL 19 لە ناو پرۆسەکەدا. ئەمە دایرێکتۆری، سەشن، DDL، DML، ڕووتین، دۆخی چینەی دووەم و ڕیکلایزەکردنی لۆجیکی پێکەوە کۆدەکاتەوە بۆ مۆدیولی جێگیر کە دەتوانرێت لەلایەن سێرڤەری پرۆتۆکۆلی هێڵییەوە بەڕێوە ببرێت.
+eq8mcCBJFOGdFgRS14TjyA # چ کێشەیەک چارەسەر دەکات
+n3bDwhqtYQt4db0t4ctKyQ ستێکی جێبەجێکردنی PostgreSQL زۆر لە خودی پرۆتۆکۆلی هێڵی گەورەترە. تێکەڵکردنی ئەنجین و سێرڤەری پرۆتۆکۆل لە یەک پاکێتی چینەی بەرنامەدا، ئەنجینەکانی دیکە ناچار دەکات بەو شیکەرەوە و جێبەجێکەرەوە پەیوەست بن، هەروەها چینەی بەرنامە هێندە گەورە دەکات کە پشکنینی دژوار بێت.
+LyM-mCIKBc1KIxFNwyNbLg ئەم crate تەنها بەشی ئەنجینی PostgreSQL ڕادەگرێت:
+9p6wripGLVqfnUED4AWykw هەمیشەدارکردنی دایرێکتۆری، دایرێکتۆریی کڕیار و کاشی وەسفکەرەکان
+SuvgFej6BuKShGK684vZuA جێبەجێکردنی سەشن لە تەواوی زنجیرەی `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL، DML، پارچەکردن، ئیندێکس، تریگەر و ڕووتینەکانی PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ دۆخی چینەی دووەم (HNSW، GIN، گەڕانی دەق‌تەواو، نووسینەوە بۆ دەرەوە)
+6utMKPodPvEwcNZPbh5xLA ڕیکلایزەکردنی لۆجیکی دوولایەنە و میزبەنی درێژکراوەی پڵەگین
+125f7rSmUZCtwt_Nmb2B_A Keyspaceی سەربەخۆ لە پرۆتۆکۆل، سابسکرایبی گۆڕانی دایرێکتۆری، GC و ڕێکخستنەکان لە [`anydb_runtime`](https://crates.io/crates/anydb_runtime) وەردەگیرێن؛ سێرڤەری پرۆتۆکۆلی هێڵی لە `anydb_pg_server` وەردەگیرێت.
+-jA4sh3el9sVpw1769CQGg # شێوازی بەکارهێنان
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` پشتگیری لە ڕاستکردنەوەی کڕیار، ڕیکلایزەکردنی هاتوو، دەرچوونی `pgoutput` و جۆری سێرڤەری پرۆتۆکۆلی هێڵی دەکات؛ چینەی بەرنامە ڕاستەوخۆ تۆماری دەکات و پێویستی بە جێبەجێکردنی جێگرەوە نییە.
+_GojbSemJblchqyzfyB9cg # تایبەتمەندییەکان
+-N0KRh6uNcKa9Bc0uDPlDw تایبەتمەندیی بەتاڵ: خودی ئەنجین
+5x5mWkVQmzWY3t2LvIarKw `mock`: ئەمۆڵەتەری TiKV/PD لە ناو پرۆسەکەدا چالاک دەکات بۆ تاقیکردنەوە و هەڵەدۆزینەوەی تاک‌کۆمپیوتەر
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: بە میزبەنی درێژکراوەی Cی ڕەسەنەوە پەیوەست دەبێت
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` و تایبەتمەندیی درێژکراوە تاکەکەسییەکان (`pg_trgm`، `pgcrypto`، `uuid_ossp`، `citext`، `unaccent`، `fuzzystrmatch`، `pgvector`، `hstore`): درێژکراوە ناوخۆییەکان چالاک دەکات
+zkgRn2NGro0B8x2OVOcbCw `mock` لە بنیاتنانی بڵاوکراوەدا بەکارناهێنرێت.
+@README.md/lo/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ ເຄື່ອງຈັກ PostgreSQL 19 ໃນໂປຣເຊສ. ມັນເອົາໄດເຣັກທໍຣີ, ເຊຊັນ, DDL, DML, ໂຣຕີນ, ສະຖານະຊັ້ນສອງ ແລະ ການຊ້ອນແບບເຫດຜົນມາປະກອບເປັນໂມດູນສະຖຽນທີ່ສາມາດຂັບເຄື່ອນໂດຍເຊີບເວີໂປຣໂຕຄອລແບບເສັ້ນໄດ້.
+eq8mcCBJFOGdFgRS14TjyA # ມັນແກ້ໄຂບັນຫາຫຍັງ
+n3bDwhqtYQt4db0t4ctKyQ ສະແຕັກການດຳເນີນງານຂອງ PostgreSQL ມີຂະໜາດໃຫຍ່ກວ່າໂປຣໂຕຄອລແບບເສັ້ນເອງຫຼາຍ. ການປະສົມເຄື່ອງຈັກກັບເຊີບເວີໂປຣໂຕຄອລໄວ້ໃນແພັກຊັ້ນແອັບພລິເຄຊັນດຽວກັນ ຈະເຮັດໃຫ້ເຄື່ອງຈັກອື່ນໆຖືກບັງຄັບໃຫ້ເຊື່ອມຕໍ່ກັບຕົວແຍກສ່ວນ ແລະ ຕົວດຳເນີນງານຊຸດນີ້, ທັງຍັງເຮັດໃຫ້ຊັ້ນແອັບພລິເຄຊັນຂະຫຍາຍຕົວຈົນກວດສອບໄດ້ຍາກ.
+LyM-mCIKBc1KIxFNwyNbLg crate ນີ້ຮັກສາໄວ້ພຽງສ່ວນເຄື່ອງຈັກ PostgreSQL ເທົ່ານັ້ນ:
+9p6wripGLVqfnUED4AWykw ການບັນທຶກໄດເຣັກທໍຣີຢ່າງຄົງຄົງ, ໄດເຣັກທໍຣີຜູ້ໃຊ້ ແລະ ແຄຊໂດເຄສເກເຕີ
+SuvgFej6BuKShGK684vZuA ການດຳເນີນງານຂອງເຊຊັນຕາມຂະບວນການເຕັມຮູບແບບ `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, ການແບ່ງພາກ, ດັດຊະນີ, ໂຕກະຕຸ້ນ ແລະ ໂຣຕີນ PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ ສະຖານະຊັ້ນສອງ (HNSW, GIN, ການຄົ້ນຫາຂໍ້ຄວາມເຕັມ, ການທອບຂ້າມ)
+6utMKPodPvEwcNZPbh5xLA ການຊ້ອນແບບເຫດຜົນສອງທິດທາງ ແລະ ເຄື່ອງແມ່ຂອງການຂະຫຍາຍແບບພລັກອິນ
+125f7rSmUZCtwt_Nmb2B_A Keyspace ທີ່ບໍ່ຂຶ້ນກັບໂປຣໂຕຄອນ, ການຕິດຕາມການປ່ຽນແປງແຄຣທາລອກ, GC ແລະ ການຕັ້ງຄ່າ ມາຈາກ [`anydb_runtime`](https://crates.io/crates/anydb_runtime); ເຊີບເວີໂປຣໂຕຄອນແບບເສັ້ນ ມາຈາກ `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # ວິທີການໃຊ້ງານ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` ຜູກຕິດການຢືນຢັນຕົວຕົນຂອງຜູ້ໃຊ້ທີ່ແທ້ຈິງ, ການສຳຜັນຂໍ້ມູນເຂົ້າ, `pgoutput` ສຳລັບການສົ່ງຂໍ້ມູນອອກ ແລະ ປະເພດເຊີບເວີໂປຣໂຕຄອນແບບເສັ້ນ, ຊັ້ນແອັບພລິເຄຊັນລົງທະບຽນໂດຍກົງ, ບໍ່ຈຳເປັນຕ້ອງໃຊ້ຕົວຕົງ.
+_GojbSemJblchqyzfyB9cg # ຄຸນສົມບັດ
+-N0KRh6uNcKa9Bc0uDPlDw ຄຸນສົມບັດປົງ: ໂຕເຄື່ອງຈັກເອງ
+5x5mWkVQmzWY3t2LvIarKw `mock`: ເປີດໃຊ້ຕົວຈຳລອງ TiKV/PD ໃນໂປຣເຊສ, ສຳລັບການທົດສອບ ແລະ ການດີບັກແບບເຄື່ອງດຽວ
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: ເຊື່ອມຕໍ່ໂຮສຂອງສ່ວນຂະຫຍາຍ C ແບບເດີມ
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ແລະ ຄຸນສົມບັດສ່ວນຂະຫຍາຍແຕ່ລະໂຕ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ເປີດໃຊ້ສ່ວນຂະຫຍາຍທີ່ສ້າງຕິດມາພ້ອມ
+zkgRn2NGro0B8x2OVOcbCw `mock` ຈະບໍ່ຖືກລວມເຂົ້າໃນການສ້າງແບບປ່ອຍອອກ.
+@README.md/kn/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ ಪ್ರಕ್ರಿಯೆಯೊಳಗಿನ PostgreSQL 19 ಎಂಜಿನ್. ಇದು ಡೈರೆಕ್ಟರಿ, ಸೆಷನ್, DDL, DML, ರೂಟಿನ್‌ಗಳು, ಲೇಯರ್-2 ಸ್ಥಿತಿ ಮತ್ತು ಲಾಜಿಕಲ್ ರೆಪ್ಲಿಕೇಷನ್‌ಗಳನ್ನು ಸಂಯೋಜಿಸಿ, ಲೈನ್ ಪ್ರೋಟೋಕಾಲ್ ಸರ್ವರ್‌ಗಳಿಂದ ಚಾಲಿತವಾಗಬಲ್ಲ ಸ್ಥಿರ ಮಾಡ್ಯೂಲ್‌ಗಳನ್ನಾಗಿ ರೂಪಿಸುತ್ತದೆ.
+eq8mcCBJFOGdFgRS14TjyA # ಇದು ಯಾವ ಸಮಸ್ಯೆಯನ್ನು ಪರಿಹರಿಸುತ್ತದೆ
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL ನ ಎಕ್ಸಿಕ್ಯೂಷನ್ ಸ್ಟ್ಯಾಕ್ ಲೈನ್ ಪ್ರೋಟೋಕಾಲ್‌ಗಿಂತ ಬಹಳ ದೊಡ್ಡದಾಗಿದೆ. ಎಂಜಿನ್ ಮತ್ತು ಪ್ರೋಟೋಕಾಲ್ ಸರ್ವರ್‌ಗಳನ್ನು ಒಂದೇ ಅಪ್ಲಿಕೇಶನ್-ಲೇಯರ್ ಪ್ಯಾಕೇಜ್‌ನಲ್ಲಿ ಮಿಶ್ರಣ ಮಾಡಿದರೆ, ಇತರ ಎಂಜಿನ್‌ಗಳು ಈ ಪಾರ್ಸರ್ ಮತ್ತು ಎಕ್ಸಿಕ್ಯೂಟರ್‌ಗಳನ್ನು ಕಡ್ಡಾಯವಾಗಿ ಲಿಂಕ್ ಮಾಡಬೇಕಾಗುತ್ತದೆ; ಅಲ್ಲದೆ ಅಪ್ಲಿಕೇಶನ್-ಲೇಯರ್ ಪ್ಯಾಕೇಜ್ ಪರಿಶೀಲಿಸಲಾಗದಷ್ಟು ದೊಡ್ಡದಾಗುತ್ತದೆ.
+LyM-mCIKBc1KIxFNwyNbLg ಈ crate PostgreSQL ಎಂಜಿನ್ ಭಾಗವನ್ನು ಮಾತ್ರ ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ:
+9p6wripGLVqfnUED4AWykw ಡೈರೆಕ್ಟರಿ ಪರ್ಸಿಸ್ಟೆನ್ಸ್, ಟೆನೆಂಟ್ ಡೈರೆಕ್ಟರಿ ಮತ್ತು ಡಿಸ್ಕ್ರಿಪ್ಟರ್ ಕ್ಯಾಶ್
+SuvgFej6BuKShGK684vZuA ಸೆಷನ್‌ನಲ್ಲಿ `parser -> plan -> exec -> sysview -> gen` ಸಂಪೂರ್ಣ ಲಿಂಕ್ ಚೈನ್ ಕಾರ್ಯನಿರ್ವಹಣೆ
+89oGgp-B8523rqCMqErlag DDL, DML, ಪಾರ್ಟಿಷನ್, ಇಂಡೆಕ್ಸ್, ಟ್ರಿಗರ್‌ಗಳು ಮತ್ತು PL/pgSQL ರೂಟಿನ್‌ಗಳು
+gqF_5w3KXK63jzGPLAoZYQ ಲೇಯರ್-2 ಸ್ಥಿತಿ (HNSW, GIN, ಪೂರ್ಣಪಠ್ಯ ಹುಡುಕಾಟ, ಓವರ್ಫ್ಲೋ ರೈಟ್)
+6utMKPodPvEwcNZPbh5xLA ದ್ವಿಮುಖ ಲಾಜಿಕಲ್ ರೆಪ್ಲಿಕೇಷನ್ ಮತ್ತು ಪ್ಲಗಿನ್ ವಿಸ್ತರಣೆಗಳ ಹೋಸ್ಟ್
+125f7rSmUZCtwt_Nmb2B_A ಪ್ರೋಟೋಕಾಲ್-ನಿರಪೇಕ್ಷ Keyspace, ಡೈರೆಕ್ಟರಿ ಬದಲಾವಣೆಗಳ ಸಬ್ಸ್ಕ್ರಿಪ್ಷನ್, GC ಮತ್ತು ಕಾನ್ಫಿಗರೇಷನ್‌ಗಳು [`anydb_runtime`](https://crates.io/crates/anydb_runtime) ನಿಂದ ಬರುತ್ತವೆ; ಲೈನ್ ಪ್ರೋಟೋಕಾಲ್ ಸರ್ವರ್ `anydb_pg_server` ನಿಂದ ಬರುತ್ತದೆ.
+-jA4sh3el9sVpw1769CQGg # ಬಳಕೆಯ ವಿಧಾನ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` ನೈಜ ಟೆನೆಂಟ್ ಪ್ರಮಾಣೀಕರಣ, ಇನ್‌ಬೌಂಡ್ ರೆಪ್ಲಿಕೇಷನ್, `pgoutput` ಔಟ್‌ಬೌಂಡ್ ಮತ್ತು ಲೈನ್ ಪ್ರೋಟೋಕಾಲ್ ಸರ್ವರ್ ಪ್ರಕಾರಗಳನ್ನು ಬೈಂಡ್ ಮಾಡುತ್ತದೆ; ಅಪ್ಲಿಕೇಶನ್-ಲೇಯರ್ ನೇರವಾಗಿ ನೋಂದಾಯಿಸಬಹುದು, ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್ ಅನುಷ್ಠಾನಗಳ ಅಗತ್ಯವಿಲ್ಲ.
+_GojbSemJblchqyzfyB9cg # ವೈಶಿಷ್ಟ್ಯಗಳು
+-N0KRh6uNcKa9Bc0uDPlDw ಖಾಲಿ ವೈಶಿಷ್ಟ್ಯ: ಎಂಜಿನ್‌ನ ಮೂಲ ಭಾಗ
+5x5mWkVQmzWY3t2LvIarKw `mock`: ಪ್ರಕ್ರಿಯೆಯೊಳಗಿನ TiKV/PD ಎಮ್ಯುಲೇಟರ್ ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ; ಪರೀಕ್ಷೆ ಮತ್ತು ಸ್ಟ್ಯಾಂಡ್‌ಅಲೋನ್ ಡೀಬಗಿಂಗ್‌ಗಾಗಿ
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: ಮೂಲ C ವಿಸ್ತರಣೆ ಹೋಸ್ಟ್‌ಗಳನ್ನು ಲಿಂಕ್ ಮಾಡುತ್ತದೆ
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` ಮತ್ತು ಪ್ರತ್ಯೇಕ ವಿಸ್ತರಣಾ ವೈಶಿಷ್ಟ್ಯಗಳು (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ಒಳಗೊಂಡಿರುವ ವಿಸ್ತರಣೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ
+zkgRn2NGro0B8x2OVOcbCw `mock` ರಿಲೀಸ್ ಬಿಲ್‌ಗಳಲ್ಲಿ ಸೇರುವುದಿಲ್ಲ.
+@README.md/ro/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Motor PostgreSQL 19 în proces. Asamblează catalogul, sesiunile, DDL, DML, rutinele, starea de nivel doi și replicarea logică într-un modul static ce poate fi condus de un server de protocol wire.
+eq8mcCBJFOGdFgRS14TjyA # Ce problemă rezolvă
+n3bDwhqtYQt4db0t4ctKyQ Stiva de execuție PostgreSQL este mult mai amplă decât protocolul wire în sine. Amestecarea motorului și a serverului de protocol într-un singur pachet de nivel aplicație ar obliga celelalte motoare să linkeze acest parser și executor, iar stratul aplicației s-ar umfla până ar deveni greu de auditat.
+LyM-mCIKBc1KIxFNwyNbLg Acest crate păstrează doar partea de motor PostgreSQL:
+9p6wripGLVqfnUED4AWykw Persistența catalogului, cataloagele de tenanți și cache-ul de descriptori
+SuvgFej6BuKShGK684vZuA Execuția sesiunii pe întreg lanțul `parser -> plan -> exec -> sysview -> gen`
+89oGgp-B8523rqCMqErlag DDL, DML, partiționare, indecși, trigger-e și rutine PL/pgSQL
+gqF_5w3KXK63jzGPLAoZYQ Stare de nivel doi (HNSW, GIN, căutare full-text, spill)
+6utMKPodPvEwcNZPbh5xLA Replicare logică bidirecțională și gazdă pentru extensii de tip plugin
+125f7rSmUZCtwt_Nmb2B_A Keyspace-ul independent de protocol, abonările la modificările catalogului, GC și configurarea provin din [`anydb_runtime`](https://crates.io/crates/anydb_runtime); serverul de protocol wire provine din `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Mod de utilizare
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` leagă autentificarea reală a tenanților, replicarea inbound, outbound-ul `pgoutput` și tipul serverului de protocol wire; stratul aplicației îl înregistrează direct, fără implementări placeholder.
+_GojbSemJblchqyzfyB9cg # Caracteristici
+-N0KRh6uNcKa9Bc0uDPlDw Fără caracteristici: motorul propriu-zis
+5x5mWkVQmzWY3t2LvIarKw `mock`: activează simulatorul TiKV/PD în proces, pentru teste și depanare pe o singură mașină
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: linkează gazda de extensii C native
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` și caracteristicile pentru extensii individuale (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): activează extensiile încorporate
+zkgRn2NGro0B8x2OVOcbCw `mock` nu intră în build-urile de release.
