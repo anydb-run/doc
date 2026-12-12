@@ -1,0 +1,34 @@
+$Ff8ieMQy93lUAlJ4yWss7A
+VsfzE3pdIaMYcbCio8cttA # anydb_copr
+_n_HrtzI6LnYIGNlb04nNg 把优化器判定可下推的 `ExprIr` 子树编译为 TiPB 表达式，供 SQL 规划与 TiKV Coprocessor 共用。
+l9xf4cIH7i1BcD3Oa8EOLA 编译前再次确认表达式可下推，不可下推的子树直接报错，由上层留在本地求值。独立成 crate 后，KV 客户端不再依赖 SQL 表达式、函数与分词栈。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+830hcppyK_8ODqoQ0eqkiw use anydb_copr::compile_expr_ir;
+5k6rgkVlNTeDfe1VaZC-nA use anydb_expr::EvalPolicy;
+PV0zYRQtXH7FaK5OFalw6g fn push_down<'a>(
+KL3DUniCJGt1rDCvlU5nlQ ir: &anydb_expr::ExprIr<'a>,
+0_nMX5cvp2ZpEfNQuaD4Aw root: anydb_expr::ExprId,
+EODl18ybx85hbfxntJYcmA schema: &anydb_expr::SchemaHint<'a>,
+VpYnp-iN6Hw6MvM043afEA ) -> anydb_kv::KvResult<anydb_kv_proto::tipb::Expr> {
+usTINpX7zNOHveqnK6IejA compile_expr_ir(ir, root, schema, EvalPolicy::PG)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # 接口
+VEy0Z_b0OoA8-YL1Uv8wFg `compile_expr_ir`：校验可下推性，把根节点及其参数编译为带类型签名的 TiPB 表达式。
+@README.md/en/Ff8ieMQy93lUAlJ4yWss7A
+VsfzE3pdIaMYcbCio8cttA # anydb_copr
+_n_HrtzI6LnYIGNlb04nNg Compile `ExprIr` subtrees that the optimizer determines can be pushed down into TiPB expressions for shared use by SQL planning and TiKV Coprocessor.
+l9xf4cIH7i1BcD3Oa8EOLA Before compilation, reconfirm that the expression can be pushed down. Any subtree that cannot be pushed down causes an immediate error and is left for the upper layer to evaluate locally. Once separated into its own crate, the KV client no longer depends on the SQL expression, function, and tokenization stack.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+830hcppyK_8ODqoQ0eqkiw use anydb_copr::compile_expr_ir;
+5k6rgkVlNTeDfe1VaZC-nA use anydb_expr::EvalPolicy;
+PV0zYRQtXH7FaK5OFalw6g fn push_down<'a>(
+KL3DUniCJGt1rDCvlU5nlQ ir: &anydb_expr::ExprIr<'a>,
+0_nMX5cvp2ZpEfNQuaD4Aw root: anydb_expr::ExprId,
+EODl18ybx85hbfxntJYcmA schema: &anydb_expr::SchemaHint<'a>,
+VpYnp-iN6Hw6MvM043afEA ) -> anydb_kv::KvResult<anydb_kv_proto::tipb::Expr> {
+usTINpX7zNOHveqnK6IejA compile_expr_ir(ir, root, schema, EvalPolicy::PG)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # API
+VEy0Z_b0OoA8-YL1Uv8wFg `compile_expr_ir`: Validates pushdown eligibility and compiles the root node and its arguments into a TiPB expression with type signatures.

@@ -1,0 +1,134 @@
+$c6x89WTZCUTpe5gWkAAGMg
+MLDBowVG6QBBgkS2QICprg # PostgreSQL 定宽整数与向量扩展
+HsRElF8gLYDHF5X_qWNi8w PostgreSQL 缺少单字节整数，也没有无符号整数。本扩展补齐七个定长类型：
+Lb2Qi5w2UrlmHD1NV-BUeg `i8`：有符号 8 位，`-128` 到 `127`
+DyvirerQTUfE4rF-LGYnXw `u8`：无符号 8 位，`0` 到 `255`
+7RTsea7_VuXZXjmA3lDavw `u16`：无符号 16 位，`0` 到 `65535`
+_Ej2GcQ06MXteFJji7DQwQ `u32`：无符号 32 位，`0` 到 `4294967295`
+qxSL898EOSPGLGiuUKWTLw `u64`：无符号 64 位，`0` 到 `18446744073709551615`
+Z90_fO_35GluXYygR9sDNg `i128`：有符号 128 位
+tczbDVjOUD7_Kxg0DUMDtg `u128`：无符号 128 位
+ZzaftFbZ3GASCMx8eOQpRA 前五种按值传递；`i128` 与 `u128` 是 16 字节定长类型，按引用传递。全部运算委托 `anydb_int`，与 anydb 引擎共用同一份检查算术、十进制解析与大端字节实现。
+y1aGn7geirGrHGY4lSaDKQ `vector` 类型提供与 pgvector 和 TiKV `VectorFloat32` 兼容的稠密向量，文本与二进制收发、距离算子、比较算子与索引齐备。
+4hZR5xh1i1rh15f-AfF42A # 安装
+wrrKVvgOD6gqGrtKB4PSIQ ```sql
+fCHMILtGgikZ4UMIHcOYYw CREATE EXTENSION anydb_pgext;
+j9puHgaNvpb1sY_XsgqlVw ```
+sArcuSPjaWOjbyPNokY9ig `docker/pg/` 下的镜像会在构建阶段编译安装扩展，并在首次初始化时执行上面的语句。
+BToVobQvOJ2eIicmbQg8UA # 使用
+wrrKVvgOD6gqGrtKB4PSIQ ```sql
+RskTnyKJ2WXmsW0Hbx-1yg CREATE TABLE counter (
+y8Lkg0Uv0Dwuvk7PjDP7nA id u32 PRIMARY KEY,
+wM2gWz1855niG8XooYKL7A delta i8 NOT NULL DEFAULT 1,
+-ILYUvbeOtD4ivw0ira50w total u64 NOT NULL DEFAULT 0
+gcKrWaRIlLbjRpkkf4aIhQ INSERT INTO counter VALUES (1, 3, 7), (2, -2, 9);
+_aV2Zk80JZjjLyX4mhbq8w SELECT id, total + delta FROM counter ORDER BY id;
+1kGM1oC7J95aRCKOB-JD1w SELECT sum(total), avg(total), min(total), max(total) FROM counter;
+Rerf12Y07_nkjSW_yhK6zA SELECT bit_and(total), bit_or(total), bit_xor(total) FROM counter;
+j9puHgaNvpb1sY_XsgqlVw ```
+9gYeFUlufj5DBwtkRk1Cvw 七个类型之间，以及它们与 `int2`、`int4`、`int8` 之间有四则、位、比较算子；与 `real`、`double precision`、`numeric` 之间有四则与比较算子。另含一元 `-` 与 `~`，以及整型的 `<<` 与 `>>`。
+61GbQiUc-z2znRu_WOukfg 算术全程检查：结果越界报 `22003`，除零报 `22012`，负数或超宽移位报 `22023`，文本非法报 `22P02`。混合符号的窄整型运算在 `i128` 域求值；含 `u128` 时在 `u128` 域求值，负的有符号操作数报 `22003`。
+txF4QaujhS1JQss-eWlopw # 转换
+Al6BXqoAvIrRMNIYf6Jzlw 无损加宽为隐式转换，例如 `u8` 到 `int4`、`u64` 到 `i128`。
+f6npFhRKXZ5IGPstaQhjTQ 同符号收窄为赋值转换，例如 `u32` 到 `u16`、`i128` 到 `i8`。
+KDBf5yHmO3nl38gV6gr83A 跨符号或可能越界为显式转换，例如 `u8` 到 `i8`、`u128` 到 `i128`。
+VXK0Y4OghQkXzJiuWi5JCA 扩展到 `numeric` 为隐式转换（精确），反向为赋值转换；与浮点的双向转换均为赋值（有损）。
+ZLaTnFJggFe7Lalf3DQ7sg 所有收窄转换在运行期检查目标范围，不会截断。
+Z3nAxzHI1p7SQroqFloziw # 索引与聚合
+cfkqKuAPIsuRF36KuP4rEg 每种类型提供默认 `btree` 与 `hash` 操作符类，并加入 `integer_ops` 家族以支持跨类型比较。聚合函数包含 `sum`、`avg`、`min`、`max`、`bit_and`、`bit_or`、`bit_xor`。`avg` 用 `numeric` 累加，任意位宽都不丢精度。
+QVpRx1x5SRL61Tk6dfUStA # 向量
+O2grQS-MCgkIyvTgLs3_Ig `vector` 存储 1 到 16000 个有限 `float4`。文本写作 `[1,2.5,-3]`，方括号内外可有空格。空向量、`NaN` 与无穷报 `22000`，文本语法错误报 `22P02`。
+wrrKVvgOD6gqGrtKB4PSIQ ```sql
+ZMtczvzvsqwbG-A8h3YuJQ CREATE TABLE embedding (
+Gj-0LR4Z6B5E_TcjU0ruoA id u64 PRIMARY KEY,
+U2xMnys84OKFOOls-qTUYg value vector NOT NULL
+V_5CiP368ssr3KdqhgrOwQ INSERT INTO embedding VALUES ('1'::u64, '[1.0, 2.5, -3]');
+IXz9cDUL7EWHjMWT33iL7w SELECT id, l2_distance(value, '[1,2,3]'::vector) AS d
+27woFUjHsgkMVdq34bAaXQ FROM embedding ORDER BY d LIMIT 10;
+j9puHgaNvpb1sY_XsgqlVw ```
+X54G2XtqLwYGqA0Z1KD7KA `<->` 与 `l2_distance`：欧氏距离。
+Y4USrUGgWaZzY2wU8Sn6MA `<=>` 与 `cosine_distance`：余弦距离；零向量得 `NaN`。
+RFMJrGDo_oncr5ExBsPAiQ `<#>`：内积的相反数，与 pgvector 一致；内积本身用 `inner_product`。
+OybHDfiCU9cxfh5CrReFCw `l1_distance`：曼哈顿距离。
+lg7o8KVb81cI9WBJMsKp-A `vector_dims`：维度。
+83Yx1lk9ncEMtaHVxhOoFg 距离在 `float4` 上累加，开方在 `float8` 上完成，与 TiKV 的 `VectorFloat32` 一致。维度不同的两个向量报 `22000`。
+JTkdT5jAX8t2XzGWYELfEA 比较算子 `=`、`<>`、`<`、`<=`、`>`、`>=` 先按元素、再按维度字典序比较，与 PostgreSQL 数组一致，配有默认的 `btree` 与 `hash` 操作符类。主键、唯一约束、`ORDER BY`、哈希与归并连接都可直接使用。
+Hhx1PPOdV1L8boeBNLSV5Q 二进制格式为 2 字节大端维度、2 字节保留字段（恒为 0）与若干 4 字节大端浮点，与 pgvector 一致，二进制 `COPY` 与逻辑复制可无损往返。
+8bzhQ99zqSTscOZkZH7HOg 暂不支持 `vector(n)` 列级维度修饰符，维度在输入时检查。
+cUS6ZfBRpGHjZEHX2ifVoQ # 向量转换
+3ZtUrwOmZ1qMHjigqR-f5g `real[]` 到 `vector` 为赋值转换，反向为隐式转换；数组为空、非一维报 `22000`，含 `NULL` 元素报 `22004`。
+d3PftrjokQ8kGu4AP10pdg `text` 到 `vector` 为赋值转换，走类型输入函数。
+V3O8WWiFKgrjsNeMw6B_JQ # 构建
+t0HM_QUz6RNexlV6LqWhgg 本目录是独立 Cargo 工作空间，不属于根工作空间。根 `.cargo/config.toml` 的 `build-std = ["std", "panic_abort"]` 会与 pgrx 要求的 `panic = "unwind"` 冲突，因此统一经 `./build.sh` 在仓库外的工作目录执行：
+84MNbPqybBXcVFq6tDEmOA ```bash
+oOB5m8JUA71IMj31iPmSBg ./build.sh test
+Zc2Af1qA2vutweRP4kLiCg ./build.sh clippy
+j9puHgaNvpb1sY_XsgqlVw ```
+JhE0REN6xg4Ce2-1kwR_qg `docker/pg/Dockerfile` 以仓库根为上下文，复制 `pgext/`、`core/int/` 与根清单后在镜像内安装扩展。
+@README.md/en/c6x89WTZCUTpe5gWkAAGMg
+MLDBowVG6QBBgkS2QICprg # PostgreSQL Fixed-Width Integer and Vector Extensions
+HsRElF8gLYDHF5X_qWNi8w PostgreSQL lacks single-byte integers and unsigned integers. This extension adds seven fixed-width types:
+Lb2Qi5w2UrlmHD1NV-BUeg `i8`: signed 8-bit, from `-128` to `127`
+DyvirerQTUfE4rF-LGYnXw `u8`: unsigned 8-bit, from `0` to `255`
+7RTsea7_VuXZXjmA3lDavw `u16`: unsigned 16-bit, from `0` to `65535`
+_Ej2GcQ06MXteFJji7DQwQ `u32`: unsigned 32-bit, from `0` to `4294967295`
+qxSL898EOSPGLGiuUKWTLw `u64`: unsigned 64-bit, from `0` to `18446744073709551615`
+Z90_fO_35GluXYygR9sDNg `i128`: signed 128-bit
+tczbDVjOUD7_Kxg0DUMDtg `u128`: unsigned 128-bit
+ZzaftFbZ3GASCMx8eOQpRA The first five types are passed by value; `i128` and `u128` are 16-byte fixed-width types passed by reference. All operations are delegated to `anydb_int`, sharing the same arithmetic checking, decimal parsing, and big-endian byte implementation as the anydb engine.
+y1aGn7geirGrHGY4lSaDKQ The `vector` type provides dense vectors compatible with pgvector and TiKV's `VectorFloat32`, with full support for text and binary I/O, distance operators, comparison operators, and indexing.
+4hZR5xh1i1rh15f-AfF42A # Installation
+wrrKVvgOD6gqGrtKB4PSIQ ```sql
+fCHMILtGgikZ4UMIHcOYYw CREATE EXTENSION anydb_pgext;
+j9puHgaNvpb1sY_XsgqlVw ```
+sArcuSPjaWOjbyPNokY9ig The image under `docker/pg/` compiles and installs the extension during the build phase and executes the statements above during its first initialization.
+BToVobQvOJ2eIicmbQg8UA # Usage
+wrrKVvgOD6gqGrtKB4PSIQ ```sql
+RskTnyKJ2WXmsW0Hbx-1yg CREATE TABLE counter (
+y8Lkg0Uv0Dwuvk7PjDP7nA id u32 PRIMARY KEY,
+wM2gWz1855niG8XooYKL7A delta i8 NOT NULL DEFAULT 1,
+-ILYUvbeOtD4ivw0ira50w total u64 NOT NULL DEFAULT 0
+gcKrWaRIlLbjRpkkf4aIhQ INSERT INTO counter VALUES (1, 3, 7), (2, -2, 9);
+_aV2Zk80JZjjLyX4mhbq8w SELECT id, total + delta FROM counter ORDER BY id;
+1kGM1oC7J95aRCKOB-JD1w SELECT sum(total), avg(total), min(total), max(total) FROM counter;
+Rerf12Y07_nkjSW_yhK6zA SELECT bit_and(total), bit_or(total), bit_xor(total) FROM counter;
+j9puHgaNvpb1sY_XsgqlVw ```
+9gYeFUlufj5DBwtkRk1Cvw Among the seven types, and between them and `int2`, `int4`, and `int8`, there are arithmetic, bitwise, and comparison operators. Between them and `real`, `double precision`, and `numeric`, there are arithmetic and comparison operators. Additional operators include unary `-` and `~`, as well as `<<` and `>>` for integers.
+61GbQiUc-z2znRu_WOukfg Arithmetic operations are fully checked: overflow raises `22003`, division by zero raises `22012`, negative or excessively wide shifts raise `22023`, and invalid text raises `22P02`. Narrow-integer operations mixing signed types are evaluated in the `i128` domain; if `u128` is involved, they are evaluated in the `u128` domain, and negative signed operands raise `22003`.
+txF4QaujhS1JQss-eWlopw # Conversions
+Al6BXqoAvIrRMNIYf6Jzlw Lossless widening is an implicit conversion, for example, from `u8` to `int4` or from `u64` to `i128`.
+f6npFhRKXZ5IGPstaQhjTQ Narrowing within the same sign domain is an assignment conversion, for example, from `u32` to `u16` or from `i128` to `i8`.
+KDBf5yHmO3nl38gV6gr83A Cross-sign conversions or conversions that may overflow are explicit conversions, for example, from `u8` to `i8` or from `u128` to `i128`.
+VXK0Y4OghQkXzJiuWi5JCA Converting to `numeric` is an implicit conversion (exact), while the reverse is an assignment conversion. Both directions to and from floating-point types are assignment conversions (lossy).
+ZLaTnFJggFe7Lalf3DQ7sg All narrowing conversions check the target range at runtime and do not truncate.
+Z3nAxzHI1p7SQroqFloziw # Indexing and Aggregation
+cfkqKuAPIsuRF36KuP4rEg Each type provides default `btree` and `hash` operator classes and is added to the `integer_ops` family to support cross-type comparisons. Aggregate functions include `sum`, `avg`, `min`, `max`, `bit_and`, `bit_or`, and `bit_xor`. `avg` accumulates using `numeric`, preserving precision regardless of bit width.
+QVpRx1x5SRL61Tk6dfUStA # Vectors
+O2grQS-MCgkIyvTgLs3_Ig `vector` stores between 1 and 16000 finite `float4` values. Text representation uses `[1,2.5,-3]`, with optional spaces inside and outside the brackets. Empty vectors, `NaN`, and infinity raise `22000`; invalid text syntax raises `22P02`.
+wrrKVvgOD6gqGrtKB4PSIQ ```sql
+ZMtczvzvsqwbG-A8h3YuJQ CREATE TABLE embedding (
+Gj-0LR4Z6B5E_TcjU0ruoA id u64 PRIMARY KEY,
+U2xMnys84OKFOOls-qTUYg value vector NOT NULL
+V_5CiP368ssr3KdqhgrOwQ INSERT INTO embedding VALUES ('1'::u64, '[1.0, 2.5, -3]');
+IXz9cDUL7EWHjMWT33iL7w SELECT id, l2_distance(value, '[1,2,3]'::vector) AS d
+27woFUjHsgkMVdq34bAaXQ FROM embedding ORDER BY d LIMIT 10;
+j9puHgaNvpb1sY_XsgqlVw ```
+X54G2XtqLwYGqA0Z1KD7KA `<->` and `l2_distance`: Euclidean distance.
+Y4USrUGgWaZzY2wU8Sn6MA `<=>` and `cosine_distance`: Cosine distance; yields `NaN` for zero vectors.
+RFMJrGDo_oncr5ExBsPAiQ `<#>`: The negation of the inner product, consistent with pgvector; the inner product itself is computed with `inner_product`.
+OybHDfiCU9cxfh5CrReFCw `l1_distance`: Manhattan distance.
+lg7o8KVb81cI9WBJMsKp-A `vector_dims`: Vector dimension.
+83Yx1lk9ncEMtaHVxhOoFg Distances are accumulated in `float4` and square roots are computed in `float8`, consistent with TiKV's `VectorFloat32`. Vectors with different dimensions raise `22000`.
+JTkdT5jAX8t2XzGWYELfEA Comparison operators `=`, `<>`, `<`, `<=`, `>`, and `>=` compare elements first and then dimensions lexicographically, consistent with PostgreSQL arrays. Default `btree` and `hash` operator classes are provided. Primary keys, unique constraints, `ORDER BY`, hash joins, and merge joins can all be used directly.
+Hhx1PPOdV1L8boeBNLSV5Q The binary format consists of a 2-byte big-endian dimension, a 2-byte reserved field (always 0), and one or more 4-byte big-endian floating-point values, consistent with pgvector. Binary `COPY` and logical replication can round-trip data without loss.
+8bzhQ99zqSTscOZkZH7HOg `vector(n)` column-level dimension modifiers are not yet supported; dimensions are checked at input.
+cUS6ZfBRpGHjZEHX2ifVoQ # Vector Conversions
+3ZtUrwOmZ1qMHjigqR-f5g `real[]` to `vector` is an assignment conversion; the reverse is an implicit conversion. Arrays that are empty or not one-dimensional raise `22000`, and arrays containing `NULL` elements raise `22004`.
+d3PftrjokQ8kGu4AP10pdg `text` to `vector` is an assignment conversion that uses the type's input function.
+V3O8WWiFKgrjsNeMw6B_JQ # Building
+t0HM_QUz6RNexlV6LqWhgg This directory is a standalone Cargo workspace and is not part of the root workspace. The `build-std = ["std", "panic_abort"]` setting in the root `.cargo/config.toml` conflicts with the `panic = "unwind"` requirement of pgrx. Therefore, all builds are uniformly executed outside the repository in a working directory via `./build.sh`:
+84MNbPqybBXcVFq6tDEmOA ```bash
+oOB5m8JUA71IMj31iPmSBg ./build.sh test
+Zc2Af1qA2vutweRP4kLiCg ./build.sh clippy
+j9puHgaNvpb1sY_XsgqlVw ```
+JhE0REN6xg4Ce2-1kwR_qg `docker/pg/Dockerfile` uses the repository root as its context, copies `pgext/`, `core/int/`, and the root manifest, and then installs the extension inside the image.

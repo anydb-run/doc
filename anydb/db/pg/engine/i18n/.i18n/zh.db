@@ -1,0 +1,50 @@
+$cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ 进程内 PostgreSQL 19 引擎。它把目录、会话、DDL、DML、例程、二层状态与逻辑复制组装成可被线协议服务器驱动的静态模块。
+eq8mcCBJFOGdFgRS14TjyA # 它解决什么问题
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL 的执行栈远大于线协议本身。把引擎与协议服务器混在一个应用层包里，会让其他引擎被迫链接这套解析器与执行器，也让应用层膨胀到难以审查。
+LyM-mCIKBc1KIxFNwyNbLg 本 crate 只保留 PostgreSQL 引擎部分：
+9p6wripGLVqfnUED4AWykw 目录持久化、租户目录与描述符缓存
+SuvgFej6BuKShGK684vZuA 会话执行 `parser -> plan -> exec -> sysview -> gen` 全链路
+89oGgp-B8523rqCMqErlag DDL、DML、分区、索引、触发器与 PL/pgSQL 例程
+gqF_5w3KXK63jzGPLAoZYQ 二层状态（HNSW、GIN、全文检索、溢写）
+6utMKPodPvEwcNZPbh5xLA 双向逻辑复制与插件扩展宿主
+125f7rSmUZCtwt_Nmb2B_A 协议无关的 Keyspace、目录变更订阅、GC 与配置来自 [`anydb_runtime`](https://crates.io/crates/anydb_runtime)；线协议服务器来自 `anydb_pg_server`。
+-jA4sh3el9sVpw1769CQGg # 使用方式
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` 绑定真实的租户认证、入站复制、`pgoutput` 出站与线协议服务器类型，应用层直接注册，无需占位实现。
+_GojbSemJblchqyzfyB9cg # 特性
+-N0KRh6uNcKa9Bc0uDPlDw 空特性：引擎本体
+5x5mWkVQmzWY3t2LvIarKw `mock`：启用进程内 TiKV/PD 模拟器，供测试与单机调试
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`：链接原生 C 扩展宿主
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` 与单项扩展特性（`pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore`）：启用内置扩展
+zkgRn2NGro0B8x2OVOcbCw `mock` 不会进入发布构建。
+@README.md/en/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ In-process PostgreSQL 19 engine. It assembles catalog, session, DDL, DML, routines, second-tier state, and logical replication into a static module driven by the wire-protocol server.
+eq8mcCBJFOGdFgRS14TjyA # The Problem It Solves
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL's execution stack is far larger than the wire protocol itself. Mixing the engine and the protocol server into a single application-layer crate forces other engines to link this parser and executor, and bloats the application layer until it is difficult to audit.
+LyM-mCIKBc1KIxFNwyNbLg This crate retains only the PostgreSQL engine portion:
+9p6wripGLVqfnUED4AWykw Catalog persistence, tenant catalog, and descriptor cache
+SuvgFej6BuKShGK684vZuA Session execution: the full `parser -> plan -> exec -> sysview -> gen` pipeline
+89oGgp-B8523rqCMqErlag DDL, DML, partitioning, indexes, triggers, and PL/pgSQL routines
+gqF_5w3KXK63jzGPLAoZYQ Second-tier state (HNSW, GIN, full-text search, spill)
+6utMKPodPvEwcNZPbh5xLA Bidirectional logical replication and the plugin extension host
+125f7rSmUZCtwt_Nmb2B_A Protocol-agnostic Keyspace, catalog change subscription, GC, and configuration come from [`anydb_runtime`](https://crates.io/crates/anydb_runtime); the wire-protocol server comes from `anydb_pg_server`.
+-jA4sh3el9sVpw1769CQGg # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule` wires up real tenant authentication, inbound replication, `pgoutput` outbound, and wire-protocol server types; the application layer registers it directly—no placeholder stubs required.
+_GojbSemJblchqyzfyB9cg # Features
+-N0KRh6uNcKa9Bc0uDPlDw No features enabled: the engine core
+5x5mWkVQmzWY3t2LvIarKw `mock`: enables an in-process TiKV/PD simulator for testing and single-node debugging
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: links the native C extension host
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` and individual extension features (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): enable built-in extensions
+zkgRn2NGro0B8x2OVOcbCw `mock` is excluded from release builds.

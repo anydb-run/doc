@@ -1,0 +1,110 @@
+$scPGDu5CbLQK5pB9egIqIg
+3p5w74MRmoOte2r22bESfA # anydb_net
+KQq7IXzGYF8goJGBCq8eng anydb_net 为单核共享网络传输与百万连接脱水池，基于 hio 提供协议无关的监听器、TLS 协商与三层空闲连接托管。
+_iwWTMs7hgaj_ucI4hvpHQ 核心能力：
+qdvq_qGi6dppH_gm6-z2Dw 零拷贝池化缓冲 RecvBuf，复用各核 BufPool 并支持大帧堆回退
+k1F89SKmSZpc_wmjRwwY_w 协议无关监听器 NetListener 与连接封装 NetConn，支持 TCP/UDS、ALPN 协商、SNI 提取与 kTLS 卸载
+Zb53dC_yTnPEX9HXxRcOiA 三层空闲连接池 IdleConnPool，通过 IdleSessionSpi 将活跃连接脱水至 IdleTcpSet 与冷页区 PageArena，并以 1 Hz 周期清理超时或取消的连接
+VK8lqooSF73Qfn3yffdqWQ 停放连接的短请求经 `IdleTcpSet::try_recv`、`try_send` 与 `rearm` 就地处理，不解除停放；处理完重新武装一次性监听，协议未消费的字节作为前缀交给恢复路径
+ZRmgKfG0yK-bWdpY7P3OpA 跨核取消路由 CancelRouter 与无锁关停闩 Shutdown
+Ff4nYFnZA_4hQWGxPxNM_Q # 接口与用法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+HA8z4_Zywhe6saSzh0gSEw use core::time::Duration;
+HlLZLsne9JOJsLadTqYYPw use std::net::Ipv4Addr;
+60B3z_S5yRTf7x16M4MwEA use anydb_engine_spi::{DehydratedOverlay, IdleSessionSpi};
+rXQnOORAsRpNieTHc94RZg use anydb_net::{
+WgbZJ-LC6S1XFzUC0J90fQ IdleConnPool, IdleParkReq, IdleTls, ListenerCfg, NetListener, TlsAcceptorSlot, TlsSource,
+IoxBjNzwKEFDHfY033DKGA use hio::{net::current_net_core, sync::AbortSource};
+0AjiL0o_n3rATDSjexPnig // 定义协议会话状态并实现脱水生命周期
+2KQs7GeOM3DUCL5j108liA struct DemoSession {
+KISgM0XdeAOft9l6nnMA9w deadline_ms: u64,
+gc9pLR-PzumnzjN0jd5d9Q impl IdleSessionSpi for DemoSession {
+IOoaj4n3kqM1l0dXrkBbyg fn can_dehydrate(&self) -> bool {
+JtLSkl93x854fY8uFO98ug true
+QkvIjDkH6rEL_PMtZE9l7g fn idle_deadline_ms(&self) -> u64 {
+Oy9re0pia5t3_0OScsrwRA self.deadline_ms
+jGcj2AhTI_crV5iORpK9lg fn dehydrate_overlay(&mut self) -> Option<DehydratedOverlay> {
+fJJ4cYPKtrN1TnT_jMcksQ None
+1T-04bgzE8AnW4oKueuhZQ fn rehydrate_overlay(&mut self, _overlay: DehydratedOverlay) -> anydb_base::Result<()> {
+IiaUsE3iirBwE11e74ZaEA Ok(())
+IxiIdN6IOkmIzggO83FOcg async fn demo(cert_der: Vec<u8>, key_der: Vec<u8>) -> anydb_net::Result<()> {
+XGJaN9HTV9fpcfWro2MVRg // 配置支持 ALPN 的 TLS 槽位并绑定 TCP 监听
+5YpXyUaHFzSxzVZjofWL0g let slot = TlsAcceptorSlot::with_alpn(
+-mahR3Wngdz0qHvspXm7OQ TlsSource::der(cert_der, key_der),
+nq8NSqkkuwJTdcpAEcfhwg vec![b"postgresql".to_vec(), b"valkey".to_vec()],
+kDlYoPdgNPksYf9Xz4tViA let listener = NetListener::bind_tcp(
+Z8DRZw1jdfX4R1_LCsHKqA current_net_core(),
+NzSYL7sQmVG2f0EoyhfvlA (Ipv4Addr::LOCALHOST, 0),
+cgMMRL6mygjN2oxur6dXrw ListenerCfg::default(),
+x0vzNP2PHBx5Zz1GYeEIGA // 接收连接并升级为 TLS，同时捕获 SNI 与 ALPN
+c7aIhy0XfIlukrvwB8xzOA let conn = listener.accept_tls(&slot).await?;
+hRrRcy07H04O0Mrc6WUIvA let _sni = conn.sni_host();
+ap2Nc83gw4cFj83rD0rPpw let _alpn = conn.alpn();
+JafBSnHZECgMZviPQkOG6Q // 脱水并托管到三层空闲连接池
+NM6oRkBCcufZS6DlZU7WRg let (transport, mode) = conn.into_idle_transport()?;
+vjmqHS1yQMeM1NsOZQLc3g let mut pool = IdleConnPool::new(Duration::from_secs(1), 64)?;
+P0jHfoAgR7bExrbMSrkH9g let abort = AbortSource::new();
+NbJDsGBpMhUAG-We_ZEETw pool.park(IdleParkReq {
+OISNlDjzrSXim39squTg0A id: 1,
+pYKnalLTOI5lTJ2UUq1FOg io: transport.io,
+Nr73hTob3B4izVvzOGeseQ tls: IdleTls::from_parts(mode, transport.tls),
+-p0cj9KrrBRMWFhCzCEBsA abort: abort.token(),
+M9GMMNMO25pVASObWHq6ug session: DemoSession { deadline_ms: 0 },
+DZ1aSLyaismxQrFyGtJ7mw deep_at_ms: 0,
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/en/scPGDu5CbLQK5pB9egIqIg
+3p5w74MRmoOte2r22bESfA # anydb_net
+KQq7IXzGYF8goJGBCq8eng anydb_net is a single-core shared network transport and million-connection dehydration pool, providing protocol-agnostic listeners, TLS negotiation, and three-tier idle connection hosting on top of hio.
+_iwWTMs7hgaj_ucI4hvpHQ Core capabilities:
+qdvq_qGi6dppH_gm6-z2Dw Zero-copy pooled buffer RecvBuf, reusing per-core BufPool with large-frame heap fallback
+k1F89SKmSZpc_wmjRwwY_w Protocol-agnostic listener NetListener and connection wrapper NetConn, supporting TCP/UDS, ALPN negotiation, SNI extraction, and kTLS offload
+Zb53dC_yTnPEX9HXxRcOiA Three-tier idle connection pool IdleConnPool, dehydrating active connections into IdleTcpSet and the cold page arena PageArena via IdleSessionSpi, with a 1 Hz periodic sweep of timed-out or cancelled connections
+VK8lqooSF73Qfn3yffdqWQ Short requests on parked connections are handled in place via `IdleTcpSet::try_recv`, `try_send`, and `rearm` without unparking; once processed, a one-shot listener is re-armed and unconsumed protocol bytes are passed as a prefix to the resumption path
+ZRmgKfG0yK-bWdpY7P3OpA Cross-core cancellation router CancelRouter and lock-free shutdown latch Shutdown
+Ff4nYFnZA_4hQWGxPxNM_Q # Interface and Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+HA8z4_Zywhe6saSzh0gSEw use core::time::Duration;
+HlLZLsne9JOJsLadTqYYPw use std::net::Ipv4Addr;
+60B3z_S5yRTf7x16M4MwEA use anydb_engine_spi::{DehydratedOverlay, IdleSessionSpi};
+rXQnOORAsRpNieTHc94RZg use anydb_net::{
+WgbZJ-LC6S1XFzUC0J90fQ IdleConnPool, IdleParkReq, IdleTls, ListenerCfg, NetListener, TlsAcceptorSlot, TlsSource,
+IoxBjNzwKEFDHfY033DKGA use hio::{net::current_net_core, sync::AbortSource};
+0AjiL0o_n3rATDSjexPnig // Define the protocol session state and implement the dehydration lifecycle
+2KQs7GeOM3DUCL5j108liA struct DemoSession {
+KISgM0XdeAOft9l6nnMA9w deadline_ms: u64,
+gc9pLR-PzumnzjN0jd5d9Q impl IdleSessionSpi for DemoSession {
+IOoaj4n3kqM1l0dXrkBbyg fn can_dehydrate(&self) -> bool {
+JtLSkl93x854fY8uFO98ug true
+QkvIjDkH6rEL_PMtZE9l7g fn idle_deadline_ms(&self) -> u64 {
+Oy9re0pia5t3_0OScsrwRA self.deadline_ms
+jGcj2AhTI_crV5iORpK9lg fn dehydrate_overlay(&mut self) -> Option<DehydratedOverlay> {
+fJJ4cYPKtrN1TnT_jMcksQ None
+1T-04bgzE8AnW4oKueuhZQ fn rehydrate_overlay(&mut self, _overlay: DehydratedOverlay) -> anydb_base::Result<()> {
+IiaUsE3iirBwE11e74ZaEA Ok(())
+IxiIdN6IOkmIzggO83FOcg async fn demo(cert_der: Vec<u8>, key_der: Vec<u8>) -> anydb_net::Result<()> {
+XGJaN9HTV9fpcfWro2MVRg // Configure a TLS slot with ALPN support and bind a TCP listener
+5YpXyUaHFzSxzVZjofWL0g let slot = TlsAcceptorSlot::with_alpn(
+-mahR3Wngdz0qHvspXm7OQ TlsSource::der(cert_der, key_der),
+nq8NSqkkuwJTdcpAEcfhwg vec![b"postgresql".to_vec(), b"valkey".to_vec()],
+kDlYoPdgNPksYf9Xz4tViA let listener = NetListener::bind_tcp(
+Z8DRZw1jdfX4R1_LCsHKqA current_net_core(),
+NzSYL7sQmVG2f0EoyhfvlA (Ipv4Addr::LOCALHOST, 0),
+cgMMRL6mygjN2oxur6dXrw ListenerCfg::default(),
+x0vzNP2PHBx5Zz1GYeEIGA // Accept the connection, upgrade to TLS, and capture SNI and ALPN
+c7aIhy0XfIlukrvwB8xzOA let conn = listener.accept_tls(&slot).await?;
+hRrRcy07H04O0Mrc6WUIvA let _sni = conn.sni_host();
+ap2Nc83gw4cFj83rD0rPpw let _alpn = conn.alpn();
+JafBSnHZECgMZviPQkOG6Q // Dehydrate and hand off to the three-tier idle connection pool
+NM6oRkBCcufZS6DlZU7WRg let (transport, mode) = conn.into_idle_transport()?;
+vjmqHS1yQMeM1NsOZQLc3g let mut pool = IdleConnPool::new(Duration::from_secs(1), 64)?;
+P0jHfoAgR7bExrbMSrkH9g let abort = AbortSource::new();
+NbJDsGBpMhUAG-We_ZEETw pool.park(IdleParkReq {
+OISNlDjzrSXim39squTg0A id: 1,
+pYKnalLTOI5lTJ2UUq1FOg io: transport.io,
+Nr73hTob3B4izVvzOGeseQ tls: IdleTls::from_parts(mode, transport.tls),
+-p0cj9KrrBRMWFhCzCEBsA abort: abort.token(),
+M9GMMNMO25pVASObWHq6ug session: DemoSession { deadline_ms: 0 },
+DZ1aSLyaismxQrFyGtJ7mw deep_at_ms: 0,
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```

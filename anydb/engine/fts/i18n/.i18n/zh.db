@@ -1,0 +1,182 @@
+$VybNO5QPEMgbMfhakCAlDg
+uy7xmb2e_D209OE9E5AgJA # anydb_fts
+MwGDzM5ODP-LFuDksRHDaQ anydb 的三项二级能力：全文检索、行级安全与集群事件通知。
+s0N9q9naxp5luYIL96jAaA 三个子系统彼此独立，都按单核所有权设计：会话、计划缓存和存储句柄不跨线程共享，跨核只通过 `hio_mesh` 传递消息。
+Euc3-qUSbExfkgKPe3TjaA # 全文检索
+z2KXTJPbMD382vltJVuufg `TsVector` 保存按词典序排列的词元、位置和权重；`TsQuery` 支持 `&`、`|`、`!` 与 `<->` 位置短语。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BJwBIRwOKudES7rRk5rQgg use anydb_fts_core::{TsConfig, TsQuery, TsVector};
+YjSfXQVRlKGsfe90bKlTvA let vector = TsVector::from_text("the quick brown fox", TsConfig::English);
+XtIMIFJ6aVx-eK_9LeDtmw assert_eq!(vector.position_li("quick"), [2]);
+dovcIBcbUkcLOwxAWv7Fyw let query = TsQuery::parse("'quick' <-> 'brown'").unwrap();
+_JlGGO-u_oWJj8_xxI_bsQ assert!(query.matches(&vector));
+j9puHgaNvpb1sY_XsgqlVw ```
+020EhfQwK2sBstUrB8YChA 英语配置丢弃停用词，但位置计数照常前进，因此跨停用词的短语间距与 PostgreSQL 一致。分词只做 ASCII 小写折叠；多字节字符按原字节保留。
+alpyMKzVzdHMdiDDP6WQHg 倒排索引不把一整条 posting list 放进一个键。所有行共享 `t{phys}_i{idx}{scope}` 前缀，`ShardedGin::with_prefix` 允许非 SQL 引擎换成 `v{tenant}{db}V{ver}` 逻辑前缀：
+2ykrY6atHCumnXPLAPWhJg `\x00 || 词元 || \x01 || u48 分片`：压缩分片，值为 `roaring::RoaringBitmap`，每片最多 `2^16` 个文档偏移。
+HF3R-989kFUZgthsR97CaA `\x02 || doc_id`：文档到句柄的紧凑行；`\x03 || 类型 || 句柄`：句柄到文档编号。
+CTuY8NcSNsosDhp5zv5YRw `\x04 || 词元 || \x01 || doc_id`：在线写入的 `+1` / `-1` 增量。
+BH9vdW8SBOEKEVsFQxR4Jg `\x06 || doc_id`：完整 `tsvector`，只在短语或排序精确校验时读取。
+WwQ-9XyQbL8ENYDWWvgcKg `\x07 || doc_id`：BM25 统计行，编码文档长度与每个词元的词频，排序不必重读完整向量。
+i57jkwGpoYiG6UgP52IrUA 文档编号由 `anydb_autoid` 的 `GinDoc` 序列分配，重启、删除和压缩都不会回退。
+11yMUmTQLlIDIRL1HfcKGQ 布尔求值先把查询编译成后缀程序，再迭代执行，不为每个节点创建装箱 future。`Not` 用流式补集扫描文档行，不再先物化全部文档；`And` 的负项直接从前项结果中扣除。短语取反与带权取反仍需按位置或权重精确校验，因此保留全集候选，由回表校验收窄。回表校验按 `SCAN_PAGE` 分页读取向量与句柄，宽查询不会同时驻留全部向量。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+vIHV5uyTKBnOb7QFC7Yrxg use anydb_base::IndexId;
+BrX5E8WaZ3aOUY85464a5A use anydb_fts::gin::{GinConfig, ShardedGin};
+ij41SYDdA10vOwi7eFJP_g let cfg = GinConfig::new(1024, IndexId::new(7), None);
+cCave6qDhxzRBK27M848KA let gin = ShardedGin::new(cfg).unwrap();
+j9puHgaNvpb1sY_XsgqlVw ```
+LYmNw6JSxgwZV1VWDoMYkQ 生产环境用 `TiKvGinStore` 把 `GinStore` 绑定到当前 `SqlTxn`；每个读写方法都先检查并应用调用方的 `TimeoutBudget`，过期预算在发出批量请求前返回 `Error::Timeout`。`GinStore` 的其余实现可用于嵌入与测试。
+Fj_SWbZgDXqmszoB8YXJLA # 行级安全
+I07poIfgykd0CjGDLhZZQQ `RlsPolicy` 对应一行 `pg_policy`。`RlsPlanner::compile` 把一个 `RlsRequest` 编译成 `using`、`check`、安全屏障和计划缓存键。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nR1-5vs-Z8KIROdU4u0OHw use anydb_base::RoleId;
+a6ydFtguOG7441kJAS8s2Q use anydb_fts::rls::{Cmd, PolicyCmd, RlsExpr, RlsPlanner, RlsPolicy, RlsRequest, RlsRow};
+bdjYMiIQSFkZ8EtjGHnWqA let policies = vec![
+ScWr-VEDzym92mHmuCfg1A RlsPolicy::permissive(1, 100, PolicyCmd::Select).with_using(RlsExpr::pred("owner", true)),
+4TTqVXaYoY3Pw8msZ3sv-A RlsPolicy::restrictive(2, 100, PolicyCmd::Select).with_using(RlsExpr::pred("region", true)),
+ZYRSrJKIlJuD5MdJ9Rfe_A let request = RlsRequest::new(100, RoleId(7), Cmd::Select, &policies);
+bAIlfOTU6iXuv4Ypqu_JAw let plan = RlsPlanner::compile(&request).unwrap();
+XuiT71i2JlziIkTx0KZR3A let row = RlsRow::new().with_pred("owner", true).with_pred("region", true);
+i3EhtZ35NjPRqy7Q2jN40Q assert!(plan.visible(&row).unwrap());
+j9puHgaNvpb1sY_XsgqlVw ```
+dszafCejw-fhrjcKh14G4w 组合规则与 PostgreSQL 一致：`PERMISSIVE` 策略先做 `OR`，`RESTRICTIVE` 策略再做 `AND`，两组之间 `AND`。没有任何 applicable 的宽松策略时默认拒绝。策略的 `role_li` 为空表示 `PUBLIC`。
+zr6CGTOhdK_V7q2Wk5zUvw `WITH CHECK` 覆盖 `INSERT`、`UPDATE`、`INSERT ... ON CONFLICT DO UPDATE`、`MERGE` 与 `COPY FROM`。更新语句未写 `WITH CHECK` 时回退到 `USING`。校验失败返回 `Error::RlsViolation`，SQLSTATE 为 `42501`；错误报告第一个真正贡献了 `WITH CHECK` 表达式的策略，而不是仅参与 `USING` 或仅用于 `SELECT` 的策略。
+S3JU9hU37AMvvVI9OQFp0Q `LEAKPROOF` 屏障把策略谓词拆成两部分：
+uqwVBatnWVTlygW5BVs8bA `barrier.pushdown` 只含 leakproof 表达式，可安全下推到存储或索引；
+KTlLI67co-_-zx0gdmggDA `barrier.local` 含其余表达式，必须在屏障之上求值。
+O9mh_oYEEvQIWI-LjWAlHA 用户提供的非 leakproof 条件永远不会先于策略谓词执行，`1 / (secret - 10)` 看不到被策略隐藏的行。`AND` 逐项拆分，只要 `OR` 中有一个非 leakproof 分支，整个 `OR` 留在本地。
+nqQygk6VX7jH8wQuj5cFwA 模式 A 的 `_scope_id` 谓词始终加入 `using` 和 `check`，且位于 `BYPASSRLS` 之下。超级用户只跨同库行，不能跨租户。
+-aBvFIOVB78KkiByrMNN6g 计划缓存键 `PlanCacheKey { role_id, bypass_rls, policy_version, mode_a_scope }` 包含视图安全上下文解析后的有效角色，以及固化进谓词的模式 A 作用域。`SECURITY DEFINER` 视图按属主角色匹配策略，并通过 `SecurityMode::definer` 显式携带属主的 `bypass_rls`/`is_owner` 标志，因此具备 `BYPASSRLS` 或表属主身份的调用者也无法提升该函数权限；`SECURITY INVOKER` 使用调用者自身的标志。
+rhhCX77n7U1psVc_eGpf6Q `INSERT ... ON CONFLICT DO UPDATE` 与 `MERGE` 一条语句可能走多个分支。`RlsPlan::branch_check_li` 与 `branch_using_li` 为每个动作保留独立谓词；`enforce_branch` 与 `visible_branch` 只校验实际执行的分支，`enforce` 则保留所有分支的保守 `AND`。
+3PwDPeE1DaS3ovVqVelMpw `FilterPlan::barrier` 表示策略谓词与用户条件合并后是否仍需要屏障；即使策略全部 leakproof，只要用户条件不 leakproof，该标志仍为真。
+2CeDElSDE0rmxPkgiIIUqw # 集群通知
+RFpUsErt-rJPwB41RROxgw `NotifyBuffer` 在事务内暂存 `NOTIFY`：
+u8EIRiicMaYgvBmF7oVh0g 载荷上限 8000 字节，频道名上限 63 字节；
+PDKqOOXvb8xkCRAv2bUBUA 同一事务内 `(频道, 载荷)` 去重；
+x94GcCUca0eq57_wSbCNcw `SAVEPOINT` 记录深度，`RELEASE` 把内层通知合并到父层，`ROLLBACK TO` 只丢弃内层；
+RuOD6VO9_DdSpFBTH4W1dQ 只有调用方 `COMMIT` 时 `commit_buffer` 才会把存活通知写入同一事务的 `MutationOverlay`。
+7mmuFagqNK2jeBv7jnxmow `SYS_NOTIFY_LOG` 的键为：
+GnmLvQW5ugSKK6rcLVfdxw ```text
+qXSVzw-VDCbAcSQZWLYefA t{10}_r {tenant_id} {database_id} {time_bucket} {start_ts} {seq}
+j9puHgaNvpb1sY_XsgqlVw ```
+P2qxulcjGspRAoGpbeK-PA 所有扫描和 GC 都从 `(tenant_id, database_id)` 前缀开始，跨租户不可见。时间桶按 TSO 物理毫秒每 60 秒切分，GC 只删除整桶，不触碰当前桶。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+3CH6a8ufiUdgCkPxAY0xWg use anydb_base::{DatabaseId, TenantId};
+oRe5nVeJ2ATcV06SdvU9BQ use anydb_fts::notify::{MemNotifyLog, NotifyBuffer, commit_buffer};
+EW713BEhuVohn7i631Ua0w let mut log = MemNotifyLog::new();
+VxmOrFSZRQRup06c6nFJ1g let mut buffer = NotifyBuffer::new();
+A_UTA8Xy8aCWT1yVU6GT2g buffer.notify("orders", "created").unwrap();
+V-B6O85iPPC8qNlxvq2iqw commit_buffer(&mut buffer, &mut log, TenantId(1), DatabaseId(2), 1 << 18).unwrap();
+j9puHgaNvpb1sY_XsgqlVw ```
+CNxALOwpx5uLVS0-DIM77Q `NotifyHub` 在构造时接收启动 `now_tso`，从该时间戳开始订阅，不回放更早历史。`poll` 每次都从该水位重扫，并按持久化键去重：键按 `start_ts` 排序，但事务按提交顺序可见，若用键序做水位，晚提交的长事务会被永久跳过。去重集合就是这个正确性的代价；`advance_since_ts` 把水位推进到 GC 安全提交界，并清理界下所有键，使长期订阅下集合大小保持有界。
+pyeDALtJN4OnpDBZggZFGA `poll` 把 `'A'` 帧放入目标会话队列，再通过 `WakeMatrix` 的 `CoreWakeGate` 唤醒对应 Worker Core；运行中的核不会产生系统调用，只有睡眠边沿才真正唤醒。`drain_core_frame_li` 把一个核的全部待发帧交给 Infra Core，由它经 mesh 发送；最终 `SessionNotifyQueue` 由 Worker Core 自己持有，并调用 `ready_for_query` 释放。
+fLTjNDbXbXZ8VMBz5hWgGg 每个会话的帧只在 `ReadyForQuery('I')` 边界发出。`T` 或 `E` 边界继续缓存，因此通知不会插进多行 `DataRow` 中间。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+Be5AbhVKebTlM21eQlNLLg use hio_mesh::WakeMatrix;
+f87fdD6jyZJm0-8saNkR6g use anydb_fts::notify::{NotifyHub, ReadyTag, SessionId};
+j9puHgaNvpb1sY_XsgqlVw ```
+esRzUdXOTDxlcTA8VvWLEQ # 使用约束
+7mhEyOh4V6DvSm49tyOUDg 一个索引、一个频道订阅集合由一个核拥有；写者不共享内存，跨核通过 `hio_mesh` 交付。
+JamcZwkN4YFdUbnJZe2cJA 文档位置使用 `u16`，单文档可表示 16383 个词元位置。
+0DTWXm8sQNmNZolzcI6-Mg 分词只折叠 ASCII 大小写；分词器不做词干化，`english` 配置只过滤停用词。
+zO6Ne6SI57dqOao9Iz6rZg 位置短语的操作数必须是词元或短语链；布尔子表达式参与 `<->` 时无法给出位置区间。
+cIxnPsGFKofp-yg0JiRXEQ `NotifyHub` 按 Hub 级水位订阅，靠键去重保证晚提交事务不丢；持久化日志本身不是提交序队列。
+arVS5fXKTjcCvaaHwGAVoA `drain_core_frame_li` 是跨核交接点：帧离开 Hub 映射，经 mesh 到达拥有该会话的 Worker。
+vnUSOtKlqoSjj_9nvCPTBA GC 以整时间桶为单位，当前桶不会提前清理。
+-HuqRz9hpjSPBXRYoDRO-Q # 测试
+CnjFpa36G3hQyB_0b46w_Q `engine/fts/tests/` 覆盖：
+wDunjfhaiMnM3-zN8zHI1Q 10 万文档高频词交集、经分片目录的跨分片压缩归并、短语 `<->` 与距离 `<N>`、墓碑与重建；
+N514b9wCHMHUGxHTnA86lQ RLS 宽松/严格组合、默认拒绝、`WITH CHECK` 的 `42501`、ON CONFLICT/`MERGE` 分支校验、`LEAKPROOF` 屏障、模式 A 作用域与计划缓存键；
+JjY0YIJec1V6081Rd3OZ3w 通知去重、`SAVEPOINT` 回滚、提交/回滚写日志、租户与库隔离、启动历史不回放、晚提交事务、跨核帧交接、睡眠核唤醒、`ReadyForQuery('I')` 帧边界。
+@README.md/en/VybNO5QPEMgbMfhakCAlDg
+uy7xmb2e_D209OE9E5AgJA # anydb_fts
+MwGDzM5ODP-LFuDksRHDaQ anydb's three secondary capabilities: full-text search, row-level security, and cluster event notification.
+s0N9q9naxp5luYIL96jAaA The three subsystems are independent of one another and all follow a single-core ownership model: sessions, plan caches, and storage handles are not shared across threads; cross-core communication goes exclusively through `hio_mesh`.
+Euc3-qUSbExfkgKPe3TjaA # Full-Text Search
+z2KXTJPbMD382vltJVuufg `TsVector` stores tokens, positions, and weights in lexicographic order; `TsQuery` supports `&`, `|`, `!`, and `<->` positional phrases.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BJwBIRwOKudES7rRk5rQgg use anydb_fts_core::{TsConfig, TsQuery, TsVector};
+YjSfXQVRlKGsfe90bKlTvA let vector = TsVector::from_text("the quick brown fox", TsConfig::English);
+XtIMIFJ6aVx-eK_9LeDtmw assert_eq!(vector.position_li("quick"), [2]);
+dovcIBcbUkcLOwxAWv7Fyw let query = TsQuery::parse("'quick' <-> 'brown'").unwrap();
+_JlGGO-u_oWJj8_xxI_bsQ assert!(query.matches(&vector));
+j9puHgaNvpb1sY_XsgqlVw ```
+020EhfQwK2sBstUrB8YChA The English configuration drops stop words but position counters still advance, so phrase gaps across stop words match PostgreSQL. Tokenization performs only ASCII case folding; multi-byte characters are preserved as raw bytes.
+alpyMKzVzdHMdiDDP6WQHg The inverted index does not store an entire posting list in a single key. All rows share the `t{phys}_i{idx}{scope}` prefix; `ShardedGin::with_prefix` lets non-SQL engines switch to a `v{tenant}{db}V{ver}` logical prefix:
+2ykrY6atHCumnXPLAPWhJg `\x00 || term || \x01 || u48 shard`: compressed shard; value is a `roaring::RoaringBitmap`, each shard holds at most `2^16` document offsets.
+HF3R-989kFUZgthsR97CaA `\x02 || doc_id`: compact document-to-handle row; `\x03 || type || handle`: handle-to-document-number.
+CTuY8NcSNsosDhp5zv5YRw `\x04 || term || \x01 || doc_id`: `+1` / `-1` deltas for online writes.
+BH9vdW8SBOEKEVsFQxR4Jg `\x06 || doc_id`: full `tsvector`, read only during exact phrase or sort verification.
+WwQ-9XyQbL8ENYDWWvgcKg `\x07 || doc_id`: BM25 statistics row encoding document length and per-term frequency, so ranking need not re-read the full vector.
+i57jkwGpoYiG6UgP52IrUA Document numbers are assigned by the `GinDoc` sequence in `anydb_autoid` and never roll back across restarts, deletions, or compactions.
+11yMUmTQLlIDIRL1HfcKGQ Boolean evaluation first compiles the query into a postfix program, then executes it iteratively without allocating a boxed future per node. `Not` uses a streaming complement scan over document rows instead of materializing all documents up front; negative terms in `And` are subtracted directly from the preceding result. Negated phrases and weighted negations still require exact positional or weight verification, so the full candidate set is retained and narrowed by table-lookup checks. Table-lookup verification reads vectors and handles in `SCAN_PAGE`-sized batches, so broad queries do not hold all vectors in memory at once.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+vIHV5uyTKBnOb7QFC7Yrxg use anydb_base::IndexId;
+BrX5E8WaZ3aOUY85464a5A use anydb_fts::gin::{GinConfig, ShardedGin};
+ij41SYDdA10vOwi7eFJP_g let cfg = GinConfig::new(1024, IndexId::new(7), None);
+cCave6qDhxzRBK27M848KA let gin = ShardedGin::new(cfg).unwrap();
+j9puHgaNvpb1sY_XsgqlVw ```
+LYmNw6JSxgwZV1VWDoMYkQ In production, `TiKvGinStore` binds `GinStore` to the current `SqlTxn`; every read/write method first checks and applies the caller's `TimeoutBudget`, returning `Error::Timeout` before issuing a batch request if the budget has expired. The remaining implementations of `GinStore` are available for embedding and testing.
+Fj_SWbZgDXqmszoB8YXJLA # Row-Level Security
+I07poIfgykd0CjGDLhZZQQ `RlsPolicy` maps to a row in `pg_policy`. `RlsPlanner::compile` compiles an `RlsRequest` into `using`, `check`, a security barrier, and a plan cache key.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nR1-5vs-Z8KIROdU4u0OHw use anydb_base::RoleId;
+a6ydFtguOG7441kJAS8s2Q use anydb_fts::rls::{Cmd, PolicyCmd, RlsExpr, RlsPlanner, RlsPolicy, RlsRequest, RlsRow};
+bdjYMiIQSFkZ8EtjGHnWqA let policies = vec![
+ScWr-VEDzym92mHmuCfg1A RlsPolicy::permissive(1, 100, PolicyCmd::Select).with_using(RlsExpr::pred("owner", true)),
+4TTqVXaYoY3Pw8msZ3sv-A RlsPolicy::restrictive(2, 100, PolicyCmd::Select).with_using(RlsExpr::pred("region", true)),
+ZYRSrJKIlJuD5MdJ9Rfe_A let request = RlsRequest::new(100, RoleId(7), Cmd::Select, &policies);
+bAIlfOTU6iXuv4Ypqu_JAw let plan = RlsPlanner::compile(&request).unwrap();
+XuiT71i2JlziIkTx0KZR3A let row = RlsRow::new().with_pred("owner", true).with_pred("region", true);
+i3EhtZ35NjPRqy7Q2jN40Q assert!(plan.visible(&row).unwrap());
+j9puHgaNvpb1sY_XsgqlVw ```
+dszafCejw-fhrjcKh14G4w The combination rules match PostgreSQL: `PERMISSIVE` policies are `OR`-ed first, `RESTRICTIVE` policies are `AND`-ed second, and the two groups are `AND`-ed together. Default deny applies when no permissive policy is applicable. An empty `role_li` on a policy means `PUBLIC`.
+zr6CGTOhdK_V7q2Wk5zUvw `WITH CHECK` applies to `INSERT`, `UPDATE`, `INSERT ... ON CONFLICT DO UPDATE`, `MERGE`, and `COPY FROM`. If an update statement omits `WITH CHECK`, it falls back to `USING`. A validation failure returns `Error::RlsViolation` with SQLSTATE `42501`; the error reports the first policy that actually contributed a `WITH CHECK` expression, not one that only participated in `USING` or was used solely for `SELECT`.
+S3JU9hU37AMvvVI9OQFp0Q The `LEAKPROOF` barrier splits the policy predicate into two parts:
+uqwVBatnWVTlygW5BVs8bA `barrier.pushdown` contains only leakproof expressions and can be safely pushed down to storage or indexes;
+KTlLI67co-_-zx0gdmggDA `barrier.local` contains the remaining expressions and must be evaluated above the barrier.
+O9mh_oYEEvQIWI-LjWAlHA User-supplied non-leakproof conditions are never evaluated before the policy predicate; `1 / (secret - 10)` cannot see rows hidden by the policy. `AND` is split term by term, and if any `OR` branch is non-leakproof, the entire `OR` stays local.
+nqQygk6VX7jH8wQuj5cFwA The Mode A `_scope_id` predicate is always added to `using` and `check`, and sits below `BYPASSRLS`. Superusers can only cross rows within the same database, not across tenants.
+-aBvFIOVB78KkiByrMNN6g The plan cache key `PlanCacheKey { role_id, bypass_rls, policy_version, mode_a_scope }` includes the effective role after resolving the view's security context, plus the Mode A scope baked into the predicate. A `SECURITY DEFINER` view matches policies as the owner role and explicitly carries the owner's `bypass_rls`/`is_owner` flags via `SecurityMode::definer`, so even a caller holding `BYPASSRLS` or table-owner identity cannot escalate privileges through the function; `SECURITY INVOKER` uses the caller's own flags.
+rhhCX77n7U1psVc_eGpf6Q `INSERT ... ON CONFLICT DO UPDATE` and `MERGE` statements may traverse multiple branches. `RlsPlan::branch_check_li` and `branch_using_li` keep independent predicates for each action; `enforce_branch` and `visible_branch` validate only the branch actually executed, while `enforce` retains the conservative `AND` of all branches.
+3PwDPeE1DaS3ovVqVelMpw `FilterPlan::barrier` indicates whether a barrier is still required after merging the policy predicate with user conditions; the flag remains true as long as user conditions are non-leakproof, even if all policy predicates are leakproof.
+2CeDElSDE0rmxPkgiIIUqw # Cluster Notifications
+RFpUsErt-rJPwB41RROxgw `NotifyBuffer` buffers `NOTIFY` within a transaction:
+u8EIRiicMaYgvBmF7oVh0g Payload is capped at 8000 bytes; channel name at 63 bytes;
+PDKqOOXvb8xkCRAv2bUBUA `(channel, payload)` pairs are deduplicated within the same transaction;
+x94GcCUca0eq57_wSbCNcw `SAVEPOINT` records the depth; `RELEASE` merges inner notifications into the parent level; `ROLLBACK TO` discards only the inner level;
+RuOD6VO9_DdSpFBTH4W1dQ `commit_buffer` writes the liveness notification into the `MutationOverlay` of the same transaction only when the caller issues `COMMIT`.
+7mmuFagqNK2jeBv7jnxmow The key for `SYS_NOTIFY_LOG` is:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+qXSVzw-VDCbAcSQZWLYefA t{10}_r {tenant_id} {database_id} {time_bucket} {start_ts} {seq}
+j9puHgaNvpb1sY_XsgqlVw ```
+P2qxulcjGspRAoGpbeK-PA All scans and GC runs start from the `(tenant_id, database_id)` prefix and are invisible across tenants. Time buckets are split every 60 seconds on TSO physical milliseconds; GC deletes only whole buckets and does not touch the current bucket.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+3CH6a8ufiUdgCkPxAY0xWg use anydb_base::{DatabaseId, TenantId};
+oRe5nVeJ2ATcV06SdvU9BQ use anydb_fts::notify::{MemNotifyLog, NotifyBuffer, commit_buffer};
+EW713BEhuVohn7i631Ua0w let mut log = MemNotifyLog::new();
+VxmOrFSZRQRup06c6nFJ1g let mut buffer = NotifyBuffer::new();
+A_UTA8Xy8aCWT1yVU6GT2g buffer.notify("orders", "created").unwrap();
+V-B6O85iPPC8qNlxvq2iqw commit_buffer(&mut buffer, &mut log, TenantId(1), DatabaseId(2), 1 << 18).unwrap();
+j9puHgaNvpb1sY_XsgqlVw ```
+CNxALOwpx5uLVS0-DIM77Q `NotifyHub` receives the startup `now_tso` at construction and begins subscribing from that timestamp without replaying earlier history. Each `poll` rescans from this watermark and deduplicates by persisted key: keys are sorted by `start_ts`, but transactions are visible in commit order. If key order were used as the watermark, late-committed long transactions would be permanently skipped. The dedup set is the price of this correctness; `advance_since_ts` advances the watermark to the GC-safe commit boundary and purges all keys below it, keeping the set size bounded under long-running subscriptions.
+pyeDALtJN4OnpDBZggZFGA `poll` places the `'A'` frame into the target session queue, then wakes the corresponding Worker Core via the `CoreWakeGate` in `WakeMatrix`. A running core does not issue system calls; only a sleep edge triggers an actual wake. `drain_core_frame_li` hands all pending frames of a core to the Infra Core, which dispatches them over the mesh. The `SessionNotifyQueue` is ultimately held by the Worker Core itself, which invokes `ready_for_query` to release it.
+fLTjNDbXbXZ8VMBz5hWgGg Frames for each session are emitted only at the `ReadyForQuery('I')` boundary. `T` or `E` boundaries continue to be buffered, so notifications are never injected between multiple `DataRow` rows.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+Be5AbhVKebTlM21eQlNLLg use hio_mesh::WakeMatrix;
+f87fdD6jyZJm0-8saNkR6g use anydb_fts::notify::{NotifyHub, ReadyTag, SessionId};
+j9puHgaNvpb1sY_XsgqlVw ```
+esRzUdXOTDxlcTA8VvWLEQ # Usage Constraints
+7mhEyOh4V6DvSm49tyOUDg Each index and channel subscription set is owned by a single core; writers do not share memory, and cross-core delivery is performed via `hio_mesh`.
+JamcZwkN4YFdUbnJZe2cJA Document positions use `u16`, allowing a single document to represent up to 16383 token positions.
+0DTWXm8sQNmNZolzcI6-Mg Tokenization folds only ASCII case; the tokenizer performs no stemming, and the `english` configuration filters only stopwords.
+zO6Ne6SI57dqOao9Iz6rZg Positional-phrase operands must be tokens or phrase chains; a boolean subexpression participating in `<->` cannot yield a position range.
+cIxnPsGFKofp-yg0JiRXEQ `NotifyHub` subscribes at the Hub-level watermark and relies on key-based deduplication to guarantee that late-committed transactions are not lost; the persisted log itself is not a commit-ordered queue.
+arVS5fXKTjcCvaaHwGAVoA `drain_core_frame_li` is the cross-core handoff point: frames leave the Hub mapping and traverse the mesh to reach the Worker that owns the session.
+vnUSOtKlqoSjj_9nvCPTBA GC operates in whole time-bucket units; the current bucket is never cleaned up early.
+-HuqRz9hpjSPBXRYoDRO-Q # Tests
+CnjFpa36G3hQyB_0b46w_Q `engine/fts/tests/` covers:
+wDunjfhaiMnM3-zN8zHI1Q high-frequency-word intersection over 100k documents, cross-shard compressed merge via shard directories, phrase `<->` and distance `<N>`, tombstones and rebuild;
+N514b9wCHMHUGxHTnA86lQ RLS permissive/strict combinations, default-deny, `42501` from `WITH CHECK`, ON CONFLICT/`MERGE` branch validation, `LEAKPROOF` barriers, Pattern A scoping and plan-cache keys;
+JjY0YIJec1V6081Rd3OZ3w notification deduplication, `SAVEPOINT` rollback, commit/rollback log writes, tenant and database isolation, no replay of startup history, late-committed transactions, cross-core frame handoff, sleeping-core wake, and `ReadyForQuery('I')` frame boundaries.

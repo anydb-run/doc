@@ -1,0 +1,34 @@
+$M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 诊断、SQLSTATE 目录，以及 `db/pg/*` 共享的类型与内建函数元数据。
+e5QSxt0CfYUJNO7txhyywQ # 模块结构
+tuf0lklxJtlWAaP2RRDahA `pg_err`：`PgDiag` 是 PostgreSQL 线路诊断载荷，别名到共享的 `anydb_base::SqlDiag`。
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`：生成的 SQLSTATE 常量、条件名与消息模板，对外暴露 `SQLSTATE_*`、`lookup_sqlstate`、`lookup_condition` 与 `lookup_errmsg_sqlstate`。
+5Hp6W77wTbDkISyOSss2Xw `oid`：`OidMap` 维护 `pg_type` 的 OID 与数组 OID，是整个工作区唯一的 PostgreSQL 类型编号来源。
+pG0lxaLosVEcMPIO9w6luA `pg_type`：`PgTypeMeta` 统一给出每个类型的 `oid`、`typname`、`typlen`、`typalign`、`typbyval`、`typarray` 与 `typelem`，同时提供扩展类型名映射和类型名解析。
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`：内建函数名总表，供绑定器、反解析器与 `pg_proc` 字典共同查询。
+_GojbSemJblchqyzfyB9cg # 特性
+fjgH07Li2c0U3PaRrQIMjg 默认特性为空。`errmsg-lookup` 只有在工具或测试需要按 SQLSTATE 反查 PostgreSQL 消息模板时才启用，生产镜像默认不携带该表：
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # 类型元数据
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` 与 `PgTypeMeta` 由 `db/pg/proto`、`db/pg/repl`、`db/pg/binder`、`db/pg/deparse`、`db/pg/plpgsql` 与 `db/pg/sysview` 共用。`pg_type` 目录行、行描述的 `typlen`、逻辑复制的扩展类型公告都从这里取值，避免各层各自维护一份数字表。
+jkNUMGkTNpnxuy6s-A2JmA 扩展类型覆盖 `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128`、`vector`、`year`、`set64`、`binary_float`、`binary_double`、`raw`、`blob` 与 `clob`，标量与一维数组的 OID 都落在 `OidMap::EXT_BASE` 之后的保留区间。
+@README.md/en/M21IckILLW385Dgcb1cDQQ
+IveVf5SQYnATZQi3I7V9gw # anydb_pg_err
+eGDGh8bNyN2bJeWdPI_5hg PostgreSQL 19 diagnostics, the SQLSTATE directory, and the shared type and built-in function metadata under `db/pg/*`.
+e5QSxt0CfYUJNO7txhyywQ # Module structure
+tuf0lklxJtlWAaP2RRDahA `pg_err`: `PgDiag` is the diagnostic payload for PostgreSQL connections, aliased to the shared `anydb_base::SqlDiag`.
+LJAuxoL4W5S0ZbYteK5LVA `pg_err_gen`: Generated SQLSTATE constants, condition names, and message templates; exposes `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition`, and `lookup_errmsg_sqlstate`.
+5Hp6W77wTbDkISyOSss2Xw `oid`: `OidMap` maintains the OIDs and array OIDs from `pg_type`, serving as the single source of PostgreSQL type numbers across the entire workspace.
+pG0lxaLosVEcMPIO9w6luA `pg_type`: `PgTypeMeta` uniformly provides each type's `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray`, and `typelem`, while also offering extension type name mappings and type-name resolution.
+DQ3yoMOOhAi8eT_0Phy0ag `builtin`: A complete registry of built-in function names, shared by the binder, deparser, and `pg_proc` dictionary.
+_GojbSemJblchqyzfyB9cg # Features
+fjgH07Li2c0U3PaRrQIMjg No features are enabled by default. `errmsg-lookup` is only enabled when a tool or test needs to reverse-lookup PostgreSQL message templates by SQLSTATE; production images do not carry this table by default:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+DL6FETPpo5bFfu-jo4D74g cargo test -p anydb_pg_err --features errmsg-lookup
+j9puHgaNvpb1sY_XsgqlVw ```
+H08mKqtrtD9pl-qNqha1sQ # Type metadata
+jxEleeJ6C2YI3sZsaf2i8g `OidMap` and `PgTypeMeta` are shared by `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql`, and `db/pg/sysview`. The `typlen` values in `pg_type` directory rows and row descriptions, as well as extension type announcements for logical replication, are all sourced from here to avoid each layer maintaining its own numeric table.
+jkNUMGkTNpnxuy6s-A2JmA Extension types cover `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, and `clob`. The OIDs for both scalars and one-dimensional arrays fall within the reserved range following `OidMap::EXT_BASE`.

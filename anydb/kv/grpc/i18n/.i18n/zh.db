@@ -1,0 +1,136 @@
+$_emZ34K3_DCex-akWucc5w
+7QsEhY-P7UMsvVdWXkGC5g # anydb_grpc
+cq42cnrWoWLxltvc-gfgCw 运行在 `hio` 单核事件循环上的明文 HTTP/2（h2c）gRPC 客户端。
+BPHWKukeFzCNUaEOQY9aVQ 每个连接只有一条读任务和一条写任务；请求与响应都在当前核完成，没有 `tokio`、`tonic`、`hyper` 或 `ring`。
+_GojbSemJblchqyzfyB9cg # 特性
+z31AmjWzC-mgwSxttKUW-g 直接复用 `hio_req` 的 HPACK，读写缓冲来自 `hio_buf`。
+CxjJfKcd9EmDvII35Y8JIg 发出 `SETTINGS_HEADER_TABLE_SIZE = 0`、`SETTINGS_ENABLE_PUSH = 0` 与 4 MiB 初始窗口。
+Pr0OJKOEUYVDu6Q4HCgu5Q 保留响应尾部 `HEADERS` 中的 `grpc-status` 与 `grpc-message`，也正确处理只有尾部的错误响应。
+BOiIK8DOwQt9WhfM-M7E1w 处理 `DATA`、`WINDOW_UPDATE`、`PING`、`RST_STREAM` 与 `GOAWAY`；超过对端最大帧的请求头自动拆为 `HEADERS` + `CONTINUATION`，流级流控错误只重置单条流。
+39z6TmlYj3x039fEoqAWSg 连接级接收窗口独立于单流消费，读泵在帧到达时立即回补，慢消费者不会阻塞同连接上的其他流。
+1_ae663fW7oWciBnxsLDpg 本地请求半关闭后，未收到远端 `END_STREAM` 就丢弃接收端仍会发送 `RST_STREAM(CANCEL)`，避免泄漏服务端流工作。
+Xq7cdB0kcEyFPr1Pog8HvA `BatchCmdMux` 用 `GenSlab` 以 `request_id` 做 O(1) 分派；单帧最多 64 条且不超过 4 MiB，超时槽位在发送前被过滤，流死亡后 `is_usable()` 让新请求 O(1) 快速失败。
+dYZDEA4HUhRpxaPQNC2K8Q 双向流支持自定义请求头，例如 CDC 的 `features: stream-multiplexing`。
+QU5R19SXY7BY2XUpN3hSNw 可选 `gzip`：按帧自适应，小包与不可压缩包保持 `0x00`，大包才压缩；响应侧按 `grpc-encoding` 解包，并以 `max_decode_byte_cnt` 拦截压缩炸弹。
+_R9arjWxdBwP9h_JR_CFdw 纯 Rust 解压缩（`flate2` + `zlib-rs`），不引入 C 工具链。
+BToVobQvOJ2eIicmbQg8UA # 使用
+3tE48YvoMRc2AXP2p3u9yg 开启 `gzip`：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UHYUF2PU0W1FqYn_QdPxKw use anydb_grpc::{GrpcCompression, GrpcCompressionCfg, H2Cfg};
+6BRAzB0f6cGayN4nyda7pQ let cfg = H2Cfg {
+fnfb6_OaqI8fgssdgfp_OQ compression: GrpcCompressionCfg {
+fUxLO2r38UlBN0eNMNmEBA outbound: GrpcCompression::gzip(2, 1024),
+i9Q6roD9TVJp6gH7WkugYw accept_encoding: true,
+w_C0iyJw9LWQRcPsSpatEQ max_decode_byte_cnt: 64 * 1024 * 1024,
+LFg5tqwKlq0TThJuOrasSQ ..H2Cfg::default()
+j9puHgaNvpb1sY_XsgqlVw ```
+8bglVBlXP3Kwu3Tvv8bMPg 默认 `GrpcCompression::None`，现有调用无需改动。
+42Ml_AEhnMBjIMGMkvl4_A 一元调用：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+f94FwoZPV22moywsjsIOaw use std::time::Instant;
+_mFBEwGykxV8McE6E2syRw use anydb_base::TimeoutBudget;
+TjTDcIy4x_PTjtruy_vkvw use anydb_grpc::{GrpcChannel, H2Cfg};
+m7wN2smT6_9qivl__8It8g use anydb_kv_proto::{kvrpcpb::{GetRequest, GetResponse}, path};
+kgH-cq-vf6GLcyb1_WXcUg let channel = GrpcChannel::connect("127.0.0.1", 20160, H2Cfg::default()).await?;
+uuygzG1ftqRT9qYpZIqS-Q let req = GetRequest { key: b"k".to_vec(), version: 1, ..GetRequest::default() };
+wsVgIcXJZHgd0gO_-MJz0g let resp: GetResponse =
+ACNNYW3ut1f27P-Y_53Yzg channel.unary(path::tikv::KV_GET, &req, TimeoutBudget::empty(), Instant::now()).await?;
+j9puHgaNvpb1sY_XsgqlVw ```
+DVIxLbA_NysTlfDGIE8o-g 双向流：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+8mCGjwSpZ259RFCLuXUWXw use anydb_kv_proto::{cdcpb::{ChangeDataEvent, ChangeDataRequest}, path};
+fpLjWETpOX61slQOhTIcng let (mut tx, mut rx) =
+b184BTbJcqJVYXaA1GCbPA channel.bidi_stream(path::cdc::EVENT_FEED_V2, &[("features", "stream-multiplexing")])?;
+GWtEl1bLGObKa6y3HhxxSA tx.send_msg(&ChangeDataRequest::default()).await?;
+yCHW70D7J_qVT6Zo2KVMow let event: ChangeDataEvent = rx.recv_msg().await?;
+j9puHgaNvpb1sY_XsgqlVw ```
+GICR6CgEgPD1FctMY85yrw 批量命令：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nS2Xho_9vgQk7AoLZObJ4Q use anydb_kv_proto::tikvpb::BatchReq;
+s8t4Ob6a2vPGYoliezYckg let mut mux = BatchCmdMux::open(&channel)?;
+LT5gLjbGxQzjHFz1N-Oeqg let resp = mux.submit(BatchReq::default(), TimeoutBudget::empty(), Instant::now()).await?;
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # 接口
+1NsVearDgIuXgoXSkyCmlw # `H2Cfg`
+9oD5qO8S5Qn4tNGGCO8MVw `initial_window`：每流接收窗口。
+5I9CdTkZisG-Fl_nw6DzNg `max_header_block`：可接受的最大头部块。
+ct6qKClAPEBl_IwQl_rapA `compression`：`GrpcCompressionCfg`，包含发送策略、是否接受响应压缩与单帧解压上限。
+FCumCBwkFLq5FXX1b2rdSg `GrpcCompression` 只有 `None` 和 `Gzip { level, min_byte_cnt }` 两种取值。`level` 会被收敛到 `1..=9`，`encoded_len < min_byte_cnt` 的帧不压缩；压缩结果不小于原包时同样回退 `0x00`。
+Dq7gwfeRTmFRwoz_xIN0Ig # `GrpcChannel`
+f6bFR1lwtN8YYqG3WSjlbw `connect(host, port, cfg)`：经 `hio_dns` 建连，默认 h2c。
+N2cYJB_jt3YKSMr6vyjB_Q `unary(path, req, budget, now)`：按预算调用 `hio::time::timeout_at`，超时或取消时发送 `RST_STREAM(CANCEL)`。
+yYIjnxoXn81_7Lf9Vb804Q `unary_with(path, req, extra_header_li, budget, now)`：附带借用形式的自定义请求头；存在截止时间时同时发送 `grpc-timeout`。
+5tSDaR4FBqbbQhzOlXIzuA `bidi_stream(path, extra_header_li)`：返回 `GrpcSender` 与 `GrpcReceiver`。
+nQIEdphFQw9zMyRqxNFH7w # `BatchCmdMux`
+pAxhhOxNAD93uAGPamOQBA `open(&channel)`：建立常驻 `tikvpb.Tikv/BatchCommands` 流。
+q9nKpWruNlwWOaaloGdayQ `submit(req, budget, now)`：按 `request_id` 等待响应；服务端漏回时预算到期并清理槽位，已取消的事务写入不会继续发往 TiKV。
+iQnI2o_nU4UuJuCH9iDVhA `pending_cnt()`、`health_feedback()`、`transport_layer_load()`：观测未完成请求与 Store 健康信号。
+B9fASyYvTkl4E3Jafurihw `is_usable()`：流是否仍可承载命令；`close()` 结束请求方向。
+@README.md/en/_emZ34K3_DCex-akWucc5w
+7QsEhY-P7UMsvVdWXkGC5g # anydb_grpc
+cq42cnrWoWLxltvc-gfgCw A plaintext HTTP/2 (h2c) gRPC client running on the `hio` single-core event loop.
+BPHWKukeFzCNUaEOQY9aVQ Each connection has exactly one read task and one write task; requests and responses are all handled on the current core, with no `tokio`, `tonic`, `hyper`, or `ring`.
+_GojbSemJblchqyzfyB9cg # Features
+z31AmjWzC-mgwSxttKUW-g Reuses `hio_req`'s HPACK directly; read and write buffers come from `hio_buf`.
+CxjJfKcd9EmDvII35Y8JIg Sends `SETTINGS_HEADER_TABLE_SIZE = 0`, `SETTINGS_ENABLE_PUSH = 0`, and a 4 MiB initial window.
+Pr0OJKOEUYVDu6Q4HCgu5Q Preserves `grpc-status` and `grpc-message` in response trailer `HEADERS`, and correctly handles error responses that carry only trailers.
+BOiIK8DOwQt9WhfM-M7E1w Handles `DATA`, `WINDOW_UPDATE`, `PING`, `RST_STREAM`, and `GOAWAY`; request headers exceeding the peer's maximum frame size are automatically split into `HEADERS` + `CONTINUATION`, and stream-level flow-control errors reset only the single stream.
+39z6TmlYj3x039fEoqAWSg The connection-level receive window is independent of per-stream consumption; the read pump replenishes it as soon as frames arrive, so a slow consumer does not block other streams on the same connection.
+1_ae663fW7oWciBnxsLDpg After a local request half-close, the receiving side still sends `RST_STREAM(CANCEL)` to discard even if the remote `END_STREAM` has not yet arrived, preventing leaked server-side stream work.
+Xq7cdB0kcEyFPr1Pog8HvA `BatchCmdMux` uses `GenSlab` with `request_id` for O(1) dispatch; each frame carries at most 64 entries and does not exceed 4 MiB. Expired slots are filtered before sending, and after the stream dies, `is_usable()` lets new requests fail fast in O(1).
+dYZDEA4HUhRpxaPQNC2K8Q Bidirectional streams support custom request headers, e.g., CDC's `features: stream-multiplexing`.
+QU5R19SXY7BY2XUpN3hSNw Optional `gzip`: adaptive per frame—small and incompressible packets stay `0x00`, only large ones are compressed; on the response side, decompression follows `grpc-encoding`, and `max_decode_byte_cnt` guards against compression bombs.
+_R9arjWxdBwP9h_JR_CFdw Pure Rust decompression (`flate2` + `zlib-rs`), with no C toolchain introduced.
+BToVobQvOJ2eIicmbQg8UA # Usage
+3tE48YvoMRc2AXP2p3u9yg Enable `gzip`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UHYUF2PU0W1FqYn_QdPxKw use anydb_grpc::{GrpcCompression, GrpcCompressionCfg, H2Cfg};
+6BRAzB0f6cGayN4nyda7pQ let cfg = H2Cfg {
+fnfb6_OaqI8fgssdgfp_OQ compression: GrpcCompressionCfg {
+fUxLO2r38UlBN0eNMNmEBA outbound: GrpcCompression::gzip(2, 1024),
+i9Q6roD9TVJp6gH7WkugYw accept_encoding: true,
+w_C0iyJw9LWQRcPsSpatEQ max_decode_byte_cnt: 64 * 1024 * 1024,
+LFg5tqwKlq0TThJuOrasSQ ..H2Cfg::default()
+j9puHgaNvpb1sY_XsgqlVw ```
+8bglVBlXP3Kwu3Tvv8bMPg Defaults to `GrpcCompression::None`; existing callers need no changes.
+42Ml_AEhnMBjIMGMkvl4_A Unary call:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+f94FwoZPV22moywsjsIOaw use std::time::Instant;
+_mFBEwGykxV8McE6E2syRw use anydb_base::TimeoutBudget;
+TjTDcIy4x_PTjtruy_vkvw use anydb_grpc::{GrpcChannel, H2Cfg};
+m7wN2smT6_9qivl__8It8g use anydb_kv_proto::{kvrpcpb::{GetRequest, GetResponse}, path};
+kgH-cq-vf6GLcyb1_WXcUg let channel = GrpcChannel::connect("127.0.0.1", 20160, H2Cfg::default()).await?;
+uuygzG1ftqRT9qYpZIqS-Q let req = GetRequest { key: b"k".to_vec(), version: 1, ..GetRequest::default() };
+wsVgIcXJZHgd0gO_-MJz0g let resp: GetResponse =
+ACNNYW3ut1f27P-Y_53Yzg channel.unary(path::tikv::KV_GET, &req, TimeoutBudget::empty(), Instant::now()).await?;
+j9puHgaNvpb1sY_XsgqlVw ```
+DVIxLbA_NysTlfDGIE8o-g Bidirectional stream:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+8mCGjwSpZ259RFCLuXUWXw use anydb_kv_proto::{cdcpb::{ChangeDataEvent, ChangeDataRequest}, path};
+fpLjWETpOX61slQOhTIcng let (mut tx, mut rx) =
+b184BTbJcqJVYXaA1GCbPA channel.bidi_stream(path::cdc::EVENT_FEED_V2, &[("features", "stream-multiplexing")])?;
+GWtEl1bLGObKa6y3HhxxSA tx.send_msg(&ChangeDataRequest::default()).await?;
+yCHW70D7J_qVT6Zo2KVMow let event: ChangeDataEvent = rx.recv_msg().await?;
+j9puHgaNvpb1sY_XsgqlVw ```
+GICR6CgEgPD1FctMY85yrw Batch commands:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nS2Xho_9vgQk7AoLZObJ4Q use anydb_kv_proto::tikvpb::BatchReq;
+s8t4Ob6a2vPGYoliezYckg let mut mux = BatchCmdMux::open(&channel)?;
+LT5gLjbGxQzjHFz1N-Oeqg let resp = mux.submit(BatchReq::default(), TimeoutBudget::empty(), Instant::now()).await?;
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interface
+1NsVearDgIuXgoXSkyCmlw # `H2Cfg`
+9oD5qO8S5Qn4tNGGCO8MVw `initial_window`: per-stream receive window.
+5I9CdTkZisG-Fl_nw6DzNg `max_header_block`: maximum acceptable header block.
+ct6qKClAPEBl_IwQl_rapA `compression`: a `GrpcCompressionCfg` containing the send policy, whether to accept response compression, and a per-frame decompression limit.
+FCumCBwkFLq5FXX1b2rdSg `GrpcCompression` has only two variants: `None` and `Gzip { level, min_byte_cnt }`. `level` is clamped to `1..=9`; frames where `encoded_len < min_byte_cnt` are not compressed; if the compressed result is not smaller than the original, it also falls back to `0x00`.
+Dq7gwfeRTmFRwoz_xIN0Ig # `GrpcChannel`
+f6bFR1lwtN8YYqG3WSjlbw `connect(host, port, cfg)`: establishes the connection via `hio_dns`, defaulting to h2c.
+N2cYJB_jt3YKSMr6vyjB_Q `unary(path, req, budget, now)`: invokes `hio::time::timeout_at` per the budget; sends `RST_STREAM(CANCEL)` on timeout or cancellation.
+yYIjnxoXn81_7Lf9Vb804Q `unary_with(path, req, extra_header_li, budget, now)`: carries custom request headers in borrowed form; also sends `grpc-timeout` when a deadline is present.
+5tSDaR4FBqbbQhzOlXIzuA `bidi_stream(path, extra_header_li)`: returns a `GrpcSender` and a `GrpcReceiver`.
+nQIEdphFQw9zMyRqxNFH7w # `BatchCmdMux`
+pAxhhOxNAD93uAGPamOQBA `open(&channel)`: opens a persistent `tikvpb.Tikv/BatchCommands` stream.
+q9nKpWruNlwWOaaloGdayQ `submit(req, budget, now)`: awaits the response keyed by `request_id`; if the server fails to reply, the budget expires and the slot is cleaned up; cancelled transactional writes are not forwarded to TiKV.
+iQnI2o_nU4UuJuCH9iDVhA `pending_cnt()`, `health_feedback()`, `transport_layer_load()`: observe outstanding requests and Store health signals.
+B9fASyYvTkl4E3Jafurihw `is_usable()`: whether the stream can still carry commands; `close()` terminates the request direction.

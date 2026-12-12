@@ -1,0 +1,90 @@
+$H8sC8cUstomOzndPaFq72A
+DWLnB3pYW6TNaFftHN6-NA # anydb_autoid
+iJCC9ppXy7nxU6NA3e4ndg anydb 的自适应自增 ID 分配与有界内存窗口。
+ZqLbEhT3-EbJLNowq1S8iA 每条序列在内存保留一段已领取的 ID，普通插入不再访问 TiKV；窗口耗尽时才用一次条件更新领取下一段。步长从 8 起步，若在 1 分钟内耗尽则翻倍，空闲超时后按实际用量收缩，既让批量插入保持少量 RPC，也把重启或驱逐后的空洞压到很小。
+FOAFzkuJRD1v8_SZdXjyIA 窗口存放在固定容量的 LRU 中，单核最多常驻 `65536` 条序列，因此租户数量增长不会推高堆内存。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+Rt47l_ZMTWgRKUvXmCIKnA use anydb_autoid::{
+uUhwcnM0jzI6_RfIe44Nkw AutoIdCfg, AutoIdKey, AutoIdKind, BoundedAutoIdCache, MemAutoIdStore,
+rvCGqflAA8KFe9HUi0jmvQ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
+MqAVP4TICBLNU6m5nwaICg let cache = BoundedAutoIdCache::new(MemAutoIdStore::new(), AutoIdCfg::default())?;
+a3wbtz1X3v0Ua24zo7M2xQ let key = AutoIdKey::column(7, 9, 0, 42)?;
+d-gjV1QASq5WysEcrBFjnQ let id = cache.alloc_one(key, AutoIdKind::Int8, 0).await?;
+d1qyWJrWq2X-QX1ZPXoAXQ // 冲突重试未消费的最后一个 ID 时原位回收，不留空洞。
+bLBjtDTS4_FEhS2s2h7LcA assert!(cache.try_rollback_last(key, id));
+d-gjV1QASq5WysEcrBFjnQ let id = cache.alloc_one(key, AutoIdKind::Int8, 0).await?;
+sWGm-PdRrIhqz8yStpJ7QQ // 多行 INSERT 一次领取连续区间。
+2-PwmBwMWFd6KAT-25aeSw let range = cache.alloc_batch(key, AutoIdKind::Int8, 100, 0).await?;
+_YLQU593dQP0W0XBSDSkuA assert!(range.start() > &id);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+SPyi7IeZEA5SO5N6RZLlBQ `now_ms` 由调用方传入，测试可精确控制 TTL 边界；生产环境用单调毫秒时钟。
+chuYXfB1PfdE_QTkVw4REw # 接口
+RNY74U34k4z47hsGYrjltQ # 窗口与步长
+b_5rFe6XoR5EiXY-qmpIqQ `AutoIdKey`：由 `AutoIdKey::system(kind, tenant_id, db_id)` 或 `AutoIdKey::column(tenant_id, db_id, table_id, col_id)` 构造；列序列把 31 位表号与 32 位列号编码进 `seq_id`，系统标识域用最高位标记。`from_raw(tenant_id, db_id, seq_id)` 从 `SYS_AUTOID` 解出的三元组重建同一个键。
+NicE752eb0USH13p6Fy-wA `AutoIdKind`：`Int2` / `Int4` / `Int8` 对应 SQL 序列；`Oid`、`PhysTable`、`Tenant`、`Database`、`Schema`、`Table`、`Scope`、`View`、`Sequence`、`RowId`、`GinDoc`、`GcTask`、`DdlJob` 对应集群全局标识域。
+7_5KzSjo_gJiQZ9pKaZAeA `AutoIdCfg`：`max_entry = 65536`、`ttl_ms = 60000`、`min_step = 8`、`max_step = 32768`、`max_step_i32 = 4096`。
+eW0Y7ZAnPswV5b8UdF8apw 冷启动 `step = 8`；窗口在 TTL 内耗尽则 `step = (step * 2).min(max_step)`。
+V32q6d3fpAfzXZBcMt9WKQ TTL 过期但窗口未耗尽时丢弃剩余 ID：未消费或空闲超过两个 TTL 重置为 8；已消费过半保持原步长，避免阈值附近振荡；否则按 `used.next_power_of_two()` 收缩一级。
+R9-Hhgkz4eRiFDAGVlLoqA 每次领取都按 `type_max - current` 钳制，绝不超过列类型上限；真正耗尽后返回 `AutoIdErr::Overflow`，SQLSTATE 为 `22003`。
+u_xFpLplMyCH8SpJC8vwVA # 有界缓存
+wD-m_urSiK3z-TAYKOlX8A `BoundedAutoIdCache`：`hio_slab::Slab` 槽位、侵入式 `u32` 双向链表与 `ihash::HashMap` 索引；命中、插入、淘汰均为 O(1)。
+d89Q3p9WRIJw_MDADfrWug 注册 `hio::try_register_reclaim`，内存压力时裁到半容量；`reclaim(target_cnt)` 可主动裁剪。
+NthIfoxwd9oiP44W2MCGcQ `sweep_expired(now_ms)` 清理空闲窗口；`invalidate(key)` / `invalidate_tenant(tenant_id)` / `invalidate_table(tenant_id, db_id, table_id)` 用于 DROP 与远端 DDL 失效，`clear()` 清空全量缓存。
+Kx1ZO_3MrXIjUZDY_XVDFw 同一热键的并发分配经本地 `SingleFlight` 合并为一次存储 RPC，等待者共享新窗口。
+OmMg-crrTrrzZRg9PT38ew # 批量与生命周期
+9DH7d_M8J4gKfLMIm6hTjQ `alloc_batch(key, kind, count, now_ms)`：缓存余量足够时直接切分；不足时按 `step.max(count.next_power_of_two()).max(count)` 单次领取，保证返回连续区间且严格递增；类型余量不足时返回 `Overflow`，并保留缓存中剩余 ID 供单行分配。
+cScWeCQyi7K1OF9ehPAtqA `try_rollback_last(key, allocated_id)`：仅当该 ID 仍是本地窗口最后一个已交付值时回退 `next`，供 `ON CONFLICT` 重试使用。
+V1cbNjgbp-W-mZu8mqM3hw `rebase(key, kind, min_next_val, now_ms)`：单调推进存储水位，并用返回水位同步本地窗口；显式 `INSERT`、`setval`、`RESTART` 之后不会碰撞。本地窗口末端同步抬高到水位，到达类型上限后不再发起无谓的存储请求。
+MbjPGzCPzMChxtoNAYU7tA # 存储
+NmmWnHu4UhPkvwnWUaXshw 键为 `b't' || encode_i64(SYS_AUTOID=133) || b"_r" || tenant_id_be || db_id_be || seq_id_be`。
+vORn8sUtlxYuOqc4toevCA `TiKvAutoIdStore`：在 `SYS_AUTOID` 上按同一 `start_ts` 先读后写，缺失行使用 `Assertion::NotExist`，存在行使用 `Assertion::Exist`；冲突后按 1–16 毫秒的有界抖动退避重试，最多 16 轮，耗尽返回 `40001`。
+NAnEF_uRQWlIXC9iWcA7Sw `AutoIdStore::fetch_add_budget`：把调用方的语句 `TimeoutBudget` 传入读、预写与提交，在每轮开始前检查截止时间，超时返回 `57014`。
+xQ3gsuZhpOOXDsJJVJPAbA `MemAutoIdStore`：单线程内存实现，供测试与单机运行；`pause_next_fetch()` 是仅内存实现暴露的确定性测试钩子。
+nFY4wdoHWweUlSc-AMprhg `SysIdAllocator`：在同一个自适应窗口缓存之上提供表、模式、视图、序列、OID、行号、GIN 文档号、GC 任务号与 DDL 作业号分配；所有无状态节点共享同一水位行。
+@README.md/en/H8sC8cUstomOzndPaFq72A
+DWLnB3pYW6TNaFftHN6-NA # anydb_autoid
+iJCC9ppXy7nxU6NA3e4ndg Adaptive auto-increment ID allocation and bounded memory window for anydb.
+ZqLbEhT3-EbJLNowq1S8iA Each sequence retains a batch of claimed IDs in memory so that ordinary inserts no longer touch TiKV; the next batch is claimed with a single conditional update only when the window is exhausted. The step starts at 8 and doubles if the window is exhausted within a minute, then shrinks to match actual usage after an idle timeout—keeping batch inserts to a handful of RPCs while also minimizing gaps after restarts or evictions.
+FOAFzkuJRD1v8_SZdXjyIA Windows are stored in a fixed-capacity LRU, so at most `65536` sequences are resident per core; growing tenant counts do not push up heap memory.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+Rt47l_ZMTWgRKUvXmCIKnA use anydb_autoid::{
+uUhwcnM0jzI6_RfIe44Nkw AutoIdCfg, AutoIdKey, AutoIdKind, BoundedAutoIdCache, MemAutoIdStore,
+rvCGqflAA8KFe9HUi0jmvQ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
+MqAVP4TICBLNU6m5nwaICg let cache = BoundedAutoIdCache::new(MemAutoIdStore::new(), AutoIdCfg::default())?;
+a3wbtz1X3v0Ua24zo7M2xQ let key = AutoIdKey::column(7, 9, 0, 42)?;
+d-gjV1QASq5WysEcrBFjnQ let id = cache.alloc_one(key, AutoIdKind::Int8, 0).await?;
+d1qyWJrWq2X-QX1ZPXoAXQ // When a conflict retry leaves the last allocated ID unconsumed, reclaim it in place without leaving a gap.
+bLBjtDTS4_FEhS2s2h7LcA assert!(cache.try_rollback_last(key, id));
+d-gjV1QASq5WysEcrBFjnQ let id = cache.alloc_one(key, AutoIdKind::Int8, 0).await?;
+sWGm-PdRrIhqz8yStpJ7QQ // A multi-row INSERT claims a contiguous range in one go.
+2-PwmBwMWFd6KAT-25aeSw let range = cache.alloc_batch(key, AutoIdKind::Int8, 100, 0).await?;
+_YLQU593dQP0W0XBSDSkuA assert!(range.start() > &id);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+SPyi7IeZEA5SO5N6RZLlBQ `now_ms` is passed in by the caller so tests can precisely control TTL boundaries; production uses a monotonic millisecond clock.
+chuYXfB1PfdE_QTkVw4REw # Interface
+RNY74U34k4z47hsGYrjltQ # Window and Step
+b_5rFe6XoR5EiXY-qmpIqQ `AutoIdKey`: constructed via `AutoIdKey::system(kind, tenant_id, db_id)` or `AutoIdKey::column(tenant_id, db_id, table_id, col_id)`; column sequences encode a 31-bit table number and a 32-bit column number into `seq_id`, with the system identifier domains marked by the highest bit. `from_raw(tenant_id, db_id, seq_id)` reconstructs the same key from the triple decoded out of `SYS_AUTOID`.
+NicE752eb0USH13p6Fy-wA `AutoIdKind`: `Int2` / `Int4` / `Int8` map to SQL sequences; `Oid`, `PhysTable`, `Tenant`, `Database`, `Schema`, `Table`, `Scope`, `View`, `Sequence`, `RowId`, `GinDoc`, `GcTask`, `DdlJob` map to cluster-wide identifier domains.
+7_5KzSjo_gJiQZ9pKaZAeA `AutoIdCfg`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+eW0Y7ZAnPswV5b8UdF8apw Cold start sets `step = 8`; if the window is exhausted within the TTL, `step = (step * 2).min(max_step)`.
+V32q6d3fpAfzXZBcMt9WKQ When the TTL expires but the window is not exhausted, the remaining IDs are discarded: if unconsumed or idle for more than two TTLs, reset to 8; if more than half consumed, keep the current step to avoid oscillation near the threshold; otherwise shrink by one level via `used.next_power_of_two()`.
+R9-Hhgkz4eRiFDAGVlLoqA Every claim is clamped to `type_max - current` so it never exceeds the column type upper bound; true exhaustion returns `AutoIdErr::Overflow` with SQLSTATE `22003`.
+u_xFpLplMyCH8SpJC8vwVA # Bounded Cache
+wD-m_urSiK3z-TAYKOlX8A `BoundedAutoIdCache`: `hio_slab::Slab` slots, an intrusive `u32` doubly-linked list, and an `ihash::HashMap` index; hit, insert, and eviction are all O(1).
+d89Q3p9WRIJw_MDADfrWug Registers `hio::try_register_reclaim` to trim to half capacity under memory pressure; `reclaim(target_cnt)` allows proactive trimming.
+NthIfoxwd9oiP44W2MCGcQ `sweep_expired(now_ms)` cleans up idle windows; `invalidate(key)` / `invalidate_tenant(tenant_id)` / `invalidate_table(tenant_id, db_id, table_id)` handle DROP and remote DDL invalidation; `clear()` flushes the entire cache.
+Kx1ZO_3MrXIjUZDY_XVDFw Concurrent allocations on the same hot key are coalesced via a local `SingleFlight` into a single storage RPC; waiters share the new window.
+OmMg-crrTrrzZRg9PT38ew # Batch and Lifecycle
+9DH7d_M8J4gKfLMIm6hTjQ `alloc_batch(key, kind, count, now_ms)`: when the cache has sufficient headroom, simply carves it out; otherwise claims once via `step.max(count.next_power_of_two()).max(count)`, guaranteeing a contiguous, strictly increasing range; if type headroom is insufficient, returns `Overflow` and retains the remaining IDs in the cache for single-row allocation.
+cScWeCQyi7K1OF9ehPAtqA `try_rollback_last(key, allocated_id)`: rolls back `next` only if the ID is still the last delivered value in the local window, for use by `ON CONFLICT` retries.
+V1cbNjgbp-W-mZu8mqM3hw `rebase(key, kind, min_next_val, now_ms)`: monotonically advances the storage watermark and syncs the local window with the returned value; no collisions after explicit `INSERT`, `setval`, or `RESTART`. The local window tail is raised to the watermark, and once the type upper bound is reached, no further unnecessary storage requests are issued.
+MbjPGzCPzMChxtoNAYU7tA # Storage
+NmmWnHu4UhPkvwnWUaXshw The key is `b't' || encode_i64(SYS_AUTOID=133) || b"_r" || tenant_id_be || db_id_be || seq_id_be`.
+vORn8sUtlxYuOqc4toevCA `TiKvAutoIdStore`: on `SYS_AUTOID`, reads then writes under the same `start_ts`; missing rows use `Assertion::NotExist`, existing rows use `Assertion::Exist`. On conflict, retries with bounded jittered backoff of 1–16 ms, up to 16 rounds; exhaustion returns `40001`.
+NAnEF_uRQWlIXC9iWcA7Sw `AutoIdStore::fetch_add_budget`: passes the caller's statement `TimeoutBudget` through read, pre-write, and commit, checking the deadline before each round; timeout returns `57014`.
+xQ3gsuZhpOOXDsJJVJPAbA `MemAutoIdStore`: a single-threaded in-memory implementation for testing and standalone use; `pause_next_fetch()` is a deterministic test hook exposed only by the in-memory implementation.
+nFY4wdoHWweUlSc-AMprhg `SysIdAllocator`: provides allocation of table, schema, view, sequence, OID, row number, GIN document number, GC task number, and DDL job number on top of the same adaptive window cache; all stateless nodes share the same watermark row.

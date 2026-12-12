@@ -1,0 +1,86 @@
+$rrNz332bc22LyqLvDQ25pw
+e7k1inbcrfEqHYEed69rqQ # anydb_sysview
+AncGtYyoNC_Y7EXXi9MGMg PostgreSQL 19 的虚拟系统目录：实时合成 `pg_catalog` 与 `information_schema`，不落盘、不复制、不等待同步。
+ADaNca8sv0lo98xmZicW4Q 它解决多租户场景下系统表膨胀的问题：一百万张表不会产生一百万行物理目录，客户端看到的对象始终与当前目录一致。
+sPFiXDrCrfNLKPS6t77vPA # 扫描
+yFvzcmkADO1NelBP3wbJfg `VirtualSysTableScan` 按块流式输出行。枚举时内存恒定；谓词 `oid = X`、`attrelid = X` 或 `(relnamespace, relname)` 会被解析为一次 `SYS_META_OID` 点查，不会遍历整个命名空间。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tXP50_3ti8QyWHVGK7xiDg use anydb_base::{DatabaseId, RoleId, TenantId};
+K4i-EqMjXO_SjkPRU-eNHA use anydb_plan::SchemaSnapshot;
+rneJkMipx_yx5AUAkitf8w use anydb_sysview::{
+05gZl0U_Jr3vE0Mx6Gz7Fw Lookup, SessionAuth, SnapshotSource, SysContext, VirtualSysTableScan, relation,
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+xZ8ZnVuNP7t6zS2JRuddKQ let snapshot = SchemaSnapshot::from_ddl("CREATE TABLE public.orders (id int8, name text);")?;
+LZcRapxSzv4Y3NaAVse7fA let source = SnapshotSource::from_snapshot(&snapshot);
+9fDOc_PH1luV-gjNSY7lPw let session = SessionAuth::database_scoped(
+RzqQHNsarwnQUPpMGymFfw TenantId::new(1),
+eQQiir8GyOlF3t-b3LZiGw DatabaseId::new(1),
+PLVon6FmSd3iAAZ7pPzmYg RoleId::new(10),
+pU-CK1M21GxT_fNBv3edUQ "anydb",
+FmmZswTuytsNkrS2QpszKQ "tenant_a",
+N-5v7HMOZSAE5GT93LfYMQ "alice",
+OscCJMBrrb5ldtfBQuQM7w let ctx = SysContext::new(session, 1_700_000_000, 4242);
+DAbSU01EUbS1tZKshscQEw let spec = relation("pg_attribute").ok_or("missing pg_attribute")?;
+bpeH5G1M2MlR_SIVRxEBoA let lookup = Lookup::by_attrelid(16_384);
+S0wUeYSEfJFHGu0vmBr0xA let row_li = VirtualSysTableScan::new(spec, &source, &ctx, lookup).collect();
+y1Y0woVToYyfH4u5Zysmyw println!("{} attribute rows", row_li.len());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+XrG3Ijex7idMUe9T_ja4bw `SessionAuth` 的 `RoleScope` 决定物理可见域：库级角色只读当前库，租户管理员读整个租户，集群超级用户跨租户。跨租户隔离不依赖 SQL `WHERE`。
+DP0XooDxGfipwbg9FOmbaw 静态字典在编译期生成：`pg_type`、`pg_proc`、`pg_operator`、`pg_am`、`pg_cast`、`pg_language`、`pg_collation`、`pg_tablespace` 等，查询不分配堆内存。
+6ccvxGWH_sfB_fVwcpbnRQ # 目录覆盖
+TFjQV_CYiuMKh93QgqRfhg 核心目录包含 PG 17/18/19 列演进：`pg_constraint.contype = 'n'`、`conenforced`、`conperiod`、`pg_database.datlocale`、`pg_class.relallfrozen`、`pg_class.relrowsecurity` 反映表的行安全开关、`pg_attribute.attgenerated`，以及隐式 `tableoid`、`xmin`。
+_9vD-FjMDcLsEw2iEjMt6w 序列、约束、默认值、策略与触发器的 OID 由同一张快照级分配表按固定顺序生成：FNV-1a 种子加线性探测，先保留已存储 OID，多个对象永不重号。
+fZnL37aIzOP3TJXwNc8jyw `pg_roles`、`pg_user`、`pg_authid` 与 `pg_db_role_setting` 由租户角色目录合成：连接上限、有效期与权限标志取自角色元数据，数据库与角色的超时上限分别投影为设置行；来源未提供角色元数据时回退为会话自身角色。
+JyS5M6fl_CImZTj6UgZ8tA `pg_database.datconnlimit` 反映数据库连接上限，`0`（继承/不限）映射为 `-1`。
+zUBnAjpvUaa_775j6D3ZZg 监控视图覆盖 pgAdmin 4 仪表盘与对象树：`pg_stat_activity`、`pg_stat_gssapi`、`pg_stat_ssl`、`pg_stat_database`、`pg_stat_all_tables`、`pg_statio_all_*`、`pg_statio_all_sequences`、`pg_stat_replication`、`pg_stat_subscription`、`pg_stat_subscription_stats` 等。`rolbypassrls` 反映角色的真实 `BYPASSRLS` 属性，超级用户回退为真。
+7Zgy67MjErkEAtkLImBrPw 全套 `information_schema`：`tables`、`columns`、`views`、`schemata`、`table_constraints`、`key_column_usage`、`routines`、`parameters`、`triggers`、`sequences` 等。
+ybzfySJXY2UsPKziKx8iHg `pg_trigger` 由外键生成内部触发器行，`pg_policy`/`pg_policies` 投影策略命令、宽松或限制模式与角色列表，`pg_policies.schemaname` 由表所属模式解析；`information_schema.triggers` 与 `information_schema.sequences` 由表与序列目录实时合成。
+HNLGy2DI6ZR-M338GTgVNA # 计费视图
+82jt0_4Cfw2zHoM_JiIn7Q `pg_stat_tenant_usage`（9001）到 `pg_billing_current`（9005）是只读虚拟视图，每租户零存储。
+94ggGaOeGhq7Q_OynZfLxg `storage_byte_sec` 使用 `u128` 与延迟结转：空闲库不写空桶，读取时用当前逻辑大小乘以经过的秒数。`pg_stat_tenant_usage` 把同一租户的全部可见库聚合成一行；`pg_billing_current` 的 `storage_gb_month`、`storage_gib_month` 同样基于结转后的字节秒计算。
+TNgMqXoORVItDZq-Jps-qA # 系统函数
+dzwTinj0abnPA6sXyP-XYw `SysFuncEval` 评估 `version()`、`current_database()`、`current_setting()`、`set_config()`、`format_type()`、`pg_get_expr()`、`pg_get_viewdef()`、`pg_get_triggerdef()`、`pg_get_ruledef()`、`pg_get_partkeydef()`、`pg_get_partbounddef()`、`pg_size_pretty()`、权限与描述函数等。触发器、规则与分区描述符通过 `MetaSource` 的可选方法按 OID 查询，索引与约束查找覆盖会话的可见作用域（租户管理员与集群超级用户可跨库），缺失时返回未找到错误。`pg_get_viewdef` 同时接受视图 OID；`pg_database_size` 在当前可见库中查找，并计入索引字节。`set_config` 的修改在同一会话内可见。
+@README.md/en/rrNz332bc22LyqLvDQ25pw
+e7k1inbcrfEqHYEed69rqQ # anydb_sysview
+AncGtYyoNC_Y7EXXi9MGMg Virtual system catalog for PostgreSQL 19: real-time synthesis of `pg_catalog` and `information_schema` with no disk writes, no replication, and no sync waits.
+ADaNca8sv0lo98xmZicW4Q It addresses system-table bloat in multi-tenant scenarios: one million tables do not produce one million physical catalog rows, and objects visible to clients always reflect the current catalog state.
+sPFiXDrCrfNLKPS6t77vPA # Scan
+yFvzcmkADO1NelBP3wbJfg `VirtualSysTableScan` streams rows block by block. Memory usage stays constant during enumeration; predicates such as `oid = X`, `attrelid = X`, or `(relnamespace, relname)` are resolved into a single `SYS_META_OID` point lookup, without traversing the entire namespace.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tXP50_3ti8QyWHVGK7xiDg use anydb_base::{DatabaseId, RoleId, TenantId};
+K4i-EqMjXO_SjkPRU-eNHA use anydb_plan::SchemaSnapshot;
+rneJkMipx_yx5AUAkitf8w use anydb_sysview::{
+05gZl0U_Jr3vE0Mx6Gz7Fw Lookup, SessionAuth, SnapshotSource, SysContext, VirtualSysTableScan, relation,
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+xZ8ZnVuNP7t6zS2JRuddKQ let snapshot = SchemaSnapshot::from_ddl("CREATE TABLE public.orders (id int8, name text);")?;
+LZcRapxSzv4Y3NaAVse7fA let source = SnapshotSource::from_snapshot(&snapshot);
+9fDOc_PH1luV-gjNSY7lPw let session = SessionAuth::database_scoped(
+RzqQHNsarwnQUPpMGymFfw TenantId::new(1),
+eQQiir8GyOlF3t-b3LZiGw DatabaseId::new(1),
+PLVon6FmSd3iAAZ7pPzmYg RoleId::new(10),
+pU-CK1M21GxT_fNBv3edUQ "anydb",
+FmmZswTuytsNkrS2QpszKQ "tenant_a",
+N-5v7HMOZSAE5GT93LfYMQ "alice",
+OscCJMBrrb5ldtfBQuQM7w let ctx = SysContext::new(session, 1_700_000_000, 4242);
+DAbSU01EUbS1tZKshscQEw let spec = relation("pg_attribute").ok_or("missing pg_attribute")?;
+bpeH5G1M2MlR_SIVRxEBoA let lookup = Lookup::by_attrelid(16_384);
+S0wUeYSEfJFHGu0vmBr0xA let row_li = VirtualSysTableScan::new(spec, &source, &ctx, lookup).collect();
+y1Y0woVToYyfH4u5Zysmyw println!("{} attribute rows", row_li.len());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+XrG3Ijex7idMUe9T_ja4bw The `RoleScope` in `SessionAuth` determines the physical visibility domain: database-level roles read only the current database, tenant administrators read the entire tenant, and cluster superusers span tenants. Cross-tenant isolation does not rely on SQL `WHERE` clauses.
+DP0XooDxGfipwbg9FOmbaw Static dictionaries are generated at compile time: `pg_type`, `pg_proc`, `pg_operator`, `pg_am`, `pg_cast`, `pg_language`, `pg_collation`, `pg_tablespace`, and others. Queries against them allocate no heap memory.
+6ccvxGWH_sfB_fVwcpbnRQ # Catalog Coverage
+TFjQV_CYiuMKh93QgqRfhg Core catalogs incorporate column evolution across PG 17/18/19: `pg_constraint.contype = 'n'`, `conenforced`, `conperiod`, `pg_database.datlocale`, `pg_class.relallfrozen`, `pg_class.relrowsecurity` (reflecting the table's row-level security switch), `pg_attribute.attgenerated`, as well as implicit `tableoid` and `xmin`.
+_9vD-FjMDcLsEw2iEjMt6w OIDs for sequences, constraints, defaults, policies, and triggers are generated in a fixed order by a single snapshot-level allocation table: FNV-1a seeding with linear probing, reserving already-stored OIDs first so that multiple objects never collide.
+fZnL37aIzOP3TJXwNc8jyw `pg_roles`, `pg_user`, `pg_authid`, and `pg_db_role_setting` are synthesized from the tenant role catalog: connection limits, validity periods, and privilege flags are taken from role metadata, while database and role timeout limits are projected as setting rows respectively; when the source does not provide role metadata, the session's own role is used as a fallback.
+JyS5M6fl_CImZTj6UgZ8tA `pg_database.datconnlimit` reflects the database connection limit; `0` (inherited / unlimited) maps to `-1`.
+zUBnAjpvUaa_775j6D3ZZg Monitoring views cover the pgAdmin 4 dashboards and object tree: `pg_stat_activity`, `pg_stat_gssapi`, `pg_stat_ssl`, `pg_stat_database`, `pg_stat_all_tables`, `pg_statio_all_*`, `pg_statio_all_sequences`, `pg_stat_replication`, `pg_stat_subscription`, `pg_stat_subscription_stats`, and more. `rolbypassrls` reflects a role's actual `BYPASSRLS` attribute; for superusers it falls back to true.
+7Zgy67MjErkEAtkLImBrPw Full `information_schema` suite: `tables`, `columns`, `views`, `schemata`, `table_constraints`, `key_column_usage`, `routines`, `parameters`, `triggers`, `sequences`, and more.
+ybzfySJXY2UsPKziKx8iHg `pg_trigger` generates internal trigger rows from foreign keys; `pg_policy` / `pg_policies` project policy commands, permissive or restrictive mode, and role lists; `pg_policies.schemaname` is resolved from the table's owning schema; `information_schema.triggers` and `information_schema.sequences` are synthesized in real time from the table and sequence catalogs.
+HNLGy2DI6ZR-M338GTgVNA # Billing Views
+82jt0_4Cfw2zHoM_JiIn7Q `pg_stat_tenant_usage` (9001) through `pg_billing_current` (9005) are read-only virtual views with zero per-tenant storage.
+94ggGaOeGhq7Q_OynZfLxg `storage_byte_sec` uses `u128` with lazy carry-forward: idle databases do not write empty buckets; on read, the current logical size is multiplied by the elapsed seconds. `pg_stat_tenant_usage` aggregates all visible databases of a given tenant into a single row; `pg_billing_current`'s `storage_gb_month` and `storage_gib_month` are likewise computed from the carried-forward byte-seconds.
+TNgMqXoORVItDZq-Jps-qA # System Functions
+dzwTinj0abnPA6sXyP-XYw `SysFuncEval` evaluates `version()`, `current_database()`, `current_setting()`, `set_config()`, `format_type()`, `pg_get_expr()`, `pg_get_viewdef()`, `pg_get_triggerdef()`, `pg_get_ruledef()`, `pg_get_partkeydef()`, `pg_get_partbounddef()`, `pg_size_pretty()`, privilege and description functions, and more. Triggers, rules, and partition descriptors are queried by OID through optional `MetaSource` methods; index and constraint lookups cover the session's visible scope (tenant administrators and cluster superusers can span databases), returning a not-found error when absent. `pg_get_viewdef` also accepts a view OID; `pg_database_size` searches within the currently visible database and includes index bytes. Modifications made by `set_config` are visible within the same session.

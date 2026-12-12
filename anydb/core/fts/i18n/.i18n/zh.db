@@ -1,0 +1,14 @@
+$OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ 与具体 SQL 方言与存储引擎解耦的多语言全文分词与查询核，底层基于 [mcut](https://crates.io/crates/mcut) 进行中文与混合文本切词，并结合 [lexf](https://crates.io/crates/lexf) 完成词形归并，同时供 `core/expr`、`engine/fts` 以及 Valkey 全文搜索模块复用。
+uhY4hrr-Fe2rILteqeAPfg # 主要能力
+sNgNhsZz8arLgP0kbNwmSw 统一 `TsConfig`（支持自动语种检测、简繁中文、英法德西俄阿希日韩等语种）
+hdrelUgI9irP-4hnqP1tog 构建与序列化 `TsVector`（保留 1-based 词位信息以支持 `<->` 与 `<N>` 短语距离检索）
+s-GYb3iXC-CKQuzfOTBBQg 解析并求值 `TsQuery`（前缀匹配、权重过滤、布尔与短语算子、`ts_rank` 相关性打分）
+@README.md/en/OAwIUrqBLlSoYOQnO2e0EQ
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+Y0I0HVA2pcVvtoCn9sVNEQ A multilingual full-text tokenization and query core decoupled from specific SQL dialects and storage engines. Under the hood, it uses [mcut](https://crates.io/crates/mcut) for tokenizing Chinese and mixed-language text, combined with [lexf](https://crates.io/crates/lexf) for morphological normalization, and is shared by `core/expr`, `engine/fts`, and the Valkey full-text search module.
+uhY4hrr-Fe2rILteqeAPfg # Key Capabilities
+sNgNhsZz8arLgP0kbNwmSw Unified `TsConfig` (supports automatic language detection, Simplified/Traditional Chinese, and languages including English, French, German, Spanish, Russian, Arabic, Hebrew, Japanese, and Korean)
+hdrelUgI9irP-4hnqP1tog Construction and serialization of `TsVector` (retains 1-based term positions to support `<->` and `<N>` phrase proximity retrieval)
+s-GYb3iXC-CKQuzfOTBBQg Parsing and evaluation of `TsQuery` (prefix matching, weight-based filtering, Boolean and phrase operators, and `ts_rank` relevance scoring)

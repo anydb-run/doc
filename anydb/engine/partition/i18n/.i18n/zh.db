@@ -1,0 +1,130 @@
+$bxl3xSabR-NKDNh0mYteXQ
+U6Q1OddHJTvr5fVMjeO5Ug # anydb_partition
+d1Psm4g2hnY-a_wKCsXDAA anydb 的声明式分区层。
+vbxKNCOkods7zalbEkN36w `RANGE`、`LIST`、`HASH` 与多层子分区共用一份分区目录。每个分区拥有独立的 `phys_table_id`，`DROP PARTITION` 只需销毁一个物理区间，耗时与历史行数无关。
+qMHNcuryiuRFd3FFN_Zbjw 分区裁剪不依赖 TiKV 尚未实现的 `TypePartitionTableScan`：规划器先按谓词裁剪，再把命中分区展开为有界并发的 `Append`。范围路由是连续边界上的二分查找，列表路由是一次规范化元组查找，哈希路由是一次取模查找。
+-wqE-dXrR4Af8GYscGfKGw 跨分区 `UPDATE` 在源、目标物理表不同时禁止一阶段提交，统一走一条 Percolator 事务。物化视图刷新与 CDC 增量维护见 `anydb_ddl`。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+PI-Xvwwx7cQRcm0xexwhDA use anydb_base::ColId;
+G_4NWqhoPJd-XN-oMNV_uQ use anydb_partition::{
+u2yH0W93qcTW2Q5HgG3UKw AppendPlan, BoundValue, FanoutBudget, PartBound, PartPred, PartValue, Partition,
+FHBm3OArriqjtoAtTyfiJw PartitionDirectory, PartitionHost, PartitionMeta, PartitionScheme, PartitionStrategy,
+r7R2Sq4OvQR6lRlnMpNIOw ScanReq, SchemeCfg,
+SoxCKUpr3y_2jHTXv24ZIQ fn directory() -> anydb_partition::Result<PartitionDirectory> {
+qtF7ZhjU7hasvCmGzvZlMg let scheme = PartitionScheme::new(
+a3ubEwQOW9CLJLligQttNg SchemeCfg::new(
+eLrSNYL7vJOmU-jWx-BHYA "orders",
+JNGLTz6ZZzyZ3iM3r3YdIA vec![ColId::new(1)],
+XTBIiRtjf53NKJmKBoveaA PartitionStrategy::Range,
+B2rGHrzi1NubahnTfhn5Cw vec![
+J9_dAzt6oOQ7Xzn03-_yQg Partition::new(
+f-i54wOPsjPdTfCnoofYVA PartitionMeta::new("orders_2025", 11, 1001),
+R-7p2BQ9SMrukhaIrMOGRQ PartBound::Range {
+e0dT2hPF8G35yd2Z296s7w lower: vec![BoundValue::Value(PartValue::Int(1))],
+b2Q3DBVwIbXc7Wq9i5Sl0A upper: vec![BoundValue::Value(PartValue::Int(100))],
+J9_dAzt6oOQ7Xzn03-_yQg Partition::new(
+gm0hZYxszNpfcXP8jKh2nA PartitionMeta::new("orders_2026", 12, 1002),
+R-7p2BQ9SMrukhaIrMOGRQ PartBound::Range {
+umz3QkugVbLFj2qW81D_qQ lower: vec![BoundValue::Value(PartValue::Int(100))],
+5_7cMF3ayx43rwENulzDuQ upper: vec![BoundValue::Value(PartValue::Int(200))],
+Dh7ReoG5VisHFcX_pcJp6A Ok(PartitionDirectory::new(scheme))
+IDhv_1PFJm_ZXonhb0S2rQ async fn scan_window<H: PartitionHost>(
+OGCn9iK8g_bKHCSNNKamvQ host: &H,
+7uYOQewH1dIkQn8PKeVVbg dir: &PartitionDirectory,
+JPL3Vx9LMGOK52BMDMGhbA order_id: i64,
+qZAa-sk3TiFhjy1p0nrbvQ ) -> anydb_partition::Result<usize> {
+E7-TvsT5cSHKL2mJzKOB6Q let leaf = dir.route(&[vec![PartValue::Int(order_id)]])?;
+J3KNvroemgaPlSav2kmLlQ let pruned = dir.prune(&[PartPred::Point(vec![PartValue::Int(order_id)])])?;
+mS6uDtK4QRtD4eXfdMZl2A let plan = AppendPlan::new(pruned);
+qKdiQ9vUtqdbA2uFc4jH0A // 命中一个分区时只发一次扫描；命中上万分区时窗口仍不超过预算。
+nDmnX4uBzppktnzpaTIQsQ let outcome = plan
+UacI_Gxv1gijrcW5O-70bw .execute(host, &FanoutBudget::balanced(), &ScanReq::full(leaf.phys_table_id))
+bjV-xUabXpSLx3Gc8w-l5g .await?;
+crH_hzdbU5cQXRbhDCwT2w Ok(outcome.row_cnt)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # 接口
+24ig7mzu7OEVvvZXqWTAng # 分区目录
+MHrCyU5wUbqi64K4W3s9Mw `SchemeCfg`、`PartitionScheme::new`：声明分区键、策略与根表身份；构造时校验边界宽度、类型与重叠。
+t__I90RGNRGaVOPf_d26tA `PartitionMeta`：分区名、逻辑表号、物理表号、可选的 `TierPolicy` 覆盖与生命周期状态。
+bHjWAba1t80GhsoLVsn_uA `PartitionDirectory::route`：按每一层的分区键路由到叶子分区，供 `INSERT`/`UPDATE` 使用。
+LiUSKB_vXdVjDhlVHxOzMQ `PartitionDirectory::prune`：按 `PartPred` 裁剪，返回按范围顺序排列的叶子列表；`Detached` 分区自动排除。
+i_lhMz0GLRpz_xeve2owwg `PartitionDirectory::attach`、`create_default`：新增分区前扫描 `DEFAULT` 分区的存量行，命中新边界或显式分区时拒绝。
+aM_re1sZeCgppreN42Kxtw `PartitionDirectory::set_tier_policy`：按分区覆盖表级策略；`Hash` 分区拒绝基于范围的自动分层。
+HdVvDmsDzkDGG-ffairx7g `begin_detach`、`poll_detach`、`drop_partition`：两阶段摘除；先拒绝新写入并等待该分区及其子树下每个叶子物理表的旧事务排空，再销毁这些物理表，失败后可重复调用。
+OgTTf2z50kUJqiUVXK1tzw `PartitionDirectory::publication_identity`：`publish_via_partition_root` 为真时逻辑表号取根表，物理表号始终指向叶子分区。
+gaJwgElYfmyiX2ZjvubEgA # 扇出与有序早停
+-HMpn_tS9Q4v2UL7IdnbRw `FanoutBudget`：包装 `kv/flow` 的自适应窗口，`max_in_flight` 决定单窗并发上限。
+jRVwxNxqpYW_WYgHzpsiyg `AppendPlan::execute`：按窗口提交扫描，宿主在窗口内并发执行，窗口数随分区数线性增长，同时在途扫描数保持有界。
+kENAeSwxdyj953Pxt44USg `AppendPlan::execute_stream`：每完成一页就把它交给调用方消费，不保留历史分区行；回调返回 `ControlFlow::Break` 时立即停止，不再扫描后续分区，并在每轮窗口开始时检查语句预算。
+bI07c-_RaX-Kg8pPSGzEsg `OrderedAppendPlan`：当 `ORDER BY` 以完整范围分区键开头且没有残余过滤谓词时，按分区顺序扫描并提前终止；默认分区、非范围策略或非对齐排序自动退回普通 `Append`。短页未耗尽会被视为宿主违约。
+NW8rzHP-TlgEMf_DTBGA9w # 跨分区行移动
+pCQgz_KrwI3cgJiueEMchQ `MovePlan`：源/目标路径、两层分区键、旧行与新行及其索引项、需要复检的唯一约束。
+SCsPTwyoNSvXxxYJ-grZ1g `move_row`：锁定旧行并校验其值与计划中的旧行一致，删除旧行与索引，校验目标边界与唯一约束，插入新行与索引，按 PostgreSQL 顺序触发 `BEFORE UPDATE`、`BEFORE/AFTER DELETE`、`BEFORE/AFTER INSERT` 与 `RETURNING`；`BEFORE UPDATE` 事件同时携带 OLD 与 NEW 值。锁定值不一致时返回 `40001`，避免移动已被并发修改的行。
+M36G01XLONq62PD87y6zWQ 源、目标物理表不同时 `MoveTxnReq::forbid_one_pc` 恒为真；后端仍返回一阶段提交时报错。
+yz6qWS8AVThFqSQMlTy6xw `MoveHost`：事务内加锁、读写行与索引、唯一性探测、触发器的 `!Send` 宿主角。
+@README.md/en/bxl3xSabR-NKDNh0mYteXQ
+U6Q1OddHJTvr5fVMjeO5Ug # anydb_partition
+d1Psm4g2hnY-a_wKCsXDAA The declarative partitioning layer of anydb.
+vbxKNCOkods7zalbEkN36w `RANGE`, `LIST`, `HASH`, and multi-level subpartitioning share a single partition directory. Each partition has its own `phys_table_id`, and `DROP PARTITION` only needs to destroy a single physical range, with execution time independent of historical row count.
+qMHNcuryiuRFd3FFN_Zbjw Partition pruning does not depend on `TypePartitionTableScan`, which TiKV has yet to implement. The planner first prunes according to predicates, then expands the matching partitions into bounded-concurrency `Append` operations. Range routing performs a binary search over contiguous boundaries, list routing performs a single normalized tuple lookup, and hash routing performs a single modulo-based lookup.
+-wqE-dXrR4Af8GYscGfKGw For cross-partition `UPDATE`, one-phase commit is prohibited when the source and target physical tables differ; all such operations follow a single Percolator transaction. For materialized view refresh and CDC incremental maintenance, see `anydb_ddl`.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+PI-Xvwwx7cQRcm0xexwhDA use anydb_base::ColId;
+G_4NWqhoPJd-XN-oMNV_uQ use anydb_partition::{
+u2yH0W93qcTW2Q5HgG3UKw AppendPlan, BoundValue, FanoutBudget, PartBound, PartPred, PartValue, Partition,
+FHBm3OArriqjtoAtTyfiJw PartitionDirectory, PartitionHost, PartitionMeta, PartitionScheme, PartitionStrategy,
+r7R2Sq4OvQR6lRlnMpNIOw ScanReq, SchemeCfg,
+SoxCKUpr3y_2jHTXv24ZIQ fn directory() -> anydb_partition::Result<PartitionDirectory> {
+qtF7ZhjU7hasvCmGzvZlMg let scheme = PartitionScheme::new(
+a3ubEwQOW9CLJLligQttNg SchemeCfg::new(
+eLrSNYL7vJOmU-jWx-BHYA "orders",
+JNGLTz6ZZzyZ3iM3r3YdIA vec![ColId::new(1)],
+XTBIiRtjf53NKJmKBoveaA PartitionStrategy::Range,
+B2rGHrzi1NubahnTfhn5Cw vec![
+J9_dAzt6oOQ7Xzn03-_yQg Partition::new(
+f-i54wOPsjPdTfCnoofYVA PartitionMeta::new("orders_2025", 11, 1001),
+R-7p2BQ9SMrukhaIrMOGRQ PartBound::Range {
+e0dT2hPF8G35yd2Z296s7w lower: vec![BoundValue::Value(PartValue::Int(1))],
+b2Q3DBVwIbXc7Wq9i5Sl0A upper: vec![BoundValue::Value(PartValue::Int(100))],
+J9_dAzt6oOQ7Xzn03-_yQg Partition::new(
+gm0hZYxszNpfcXP8jKh2nA PartitionMeta::new("orders_2026", 12, 1002),
+R-7p2BQ9SMrukhaIrMOGRQ PartBound::Range {
+umz3QkugVbLFj2qW81D_qQ lower: vec![BoundValue::Value(PartValue::Int(100))],
+5_7cMF3ayx43rwENulzDuQ upper: vec![BoundValue::Value(PartValue::Int(200))],
+Dh7ReoG5VisHFcX_pcJp6A Ok(PartitionDirectory::new(scheme))
+IDhv_1PFJm_ZXonhb0S2rQ async fn scan_window<H: PartitionHost>(
+OGCn9iK8g_bKHCSNNKamvQ host: &H,
+7uYOQewH1dIkQn8PKeVVbg dir: &PartitionDirectory,
+JPL3Vx9LMGOK52BMDMGhbA order_id: i64,
+qZAa-sk3TiFhjy1p0nrbvQ ) -> anydb_partition::Result<usize> {
+E7-TvsT5cSHKL2mJzKOB6Q let leaf = dir.route(&[vec![PartValue::Int(order_id)]])?;
+J3KNvroemgaPlSav2kmLlQ let pruned = dir.prune(&[PartPred::Point(vec![PartValue::Int(order_id)])])?;
+mS6uDtK4QRtD4eXfdMZl2A let plan = AppendPlan::new(pruned);
+qKdiQ9vUtqdbA2uFc4jH0A // Only a single scan is issued when one partition is matched; when tens of thousands of partitions are matched, the window still stays within budget.
+nDmnX4uBzppktnzpaTIQsQ let outcome = plan
+UacI_Gxv1gijrcW5O-70bw .execute(host, &FanoutBudget::balanced(), &ScanReq::full(leaf.phys_table_id))
+bjV-xUabXpSLx3Gc8w-l5g .await?;
+crH_hzdbU5cQXRbhDCwT2w Ok(outcome.row_cnt)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interfaces
+24ig7mzu7OEVvvZXqWTAng # Partition Directory
+MHrCyU5wUbqi64K4W3s9Mw `SchemeCfg`, `PartitionScheme::new`: Declare the partition key, strategy, and root table identity; validate boundary width, type, and overlaps during construction.
+t__I90RGNRGaVOPf_d26tA `PartitionMeta`: Partition name, logical table ID, physical table ID, optional `TierPolicy` override, and lifecycle state.
+bHjWAba1t80GhsoLVsn_uA `PartitionDirectory::route`: Route to leaf partitions based on the partition key at each level, for use by `INSERT`/`UPDATE`.
+LiUSKB_vXdVjDhlVHxOzMQ `PartitionDirectory::prune`: Prune according to `PartPred` and return a list of leaves sorted by range order; `Detached` partitions are automatically excluded.
+i_lhMz0GLRpz_xeve2owwg `PartitionDirectory::attach`, `create_default`: Before adding a new partition, scan the existing rows in the `DEFAULT` partition and reject the operation if the new boundary or an explicit partition is hit.
+aM_re1sZeCgppreN42Kxtw `PartitionDirectory::set_tier_policy`: Override table-level policies on a per-partition basis; `Hash` partitions reject range-based automatic tiering.
+HdVvDmsDzkDGG-ffairx7g `begin_detach`, `poll_detach`, `drop_partition`: Two-phase detachment; first reject new writes and wait for all outstanding transactions in the partition and its sub-tree leaf physical tables to drain, then destroy those physical tables. Retriable on failure.
+OgTTf2z50kUJqiUVXK1tzw `PartitionDirectory::publication_identity`: When `publish_via_partition_root` is true, the logical table ID is taken from the root table, while the physical table ID always points to the leaf partition.
+gaJwgElYfmyiX2ZjvubEgA # Fanout and Ordered Early Termination
+-HMpn_tS9Q4v2UL7IdnbRw `FanoutBudget`: Wraps the adaptive window from `kv/flow`; `max_in_flight` determines the per-window concurrency cap.
+jRVwxNxqpYW_WYgHzpsiyg `AppendPlan::execute`: Submit scans in windows; the host executes them concurrently within each window. The number of windows grows linearly with the number of partitions, while the number of in-flight scans remains bounded.
+kENAeSwxdyj953Pxt44USg `AppendPlan::execute_stream`: Pass each completed page to the caller for consumption without retaining historical partition rows. If the callback returns `ControlFlow::Break`, stop immediately without scanning subsequent partitions, and check the statement budget at the start of each window.
+bI07c-_RaX-Kg8pPSGzEsg `OrderedAppendPlan`: When `ORDER BY` begins with the full range partition key and no residual filter predicates exist, scan partitions in order and terminate early. Default partitions, non-range strategies, or misaligned sort orders automatically fall back to a regular `Append`. An unconsumed short page is treated as a host violation.
+NW8rzHP-TlgEMf_DTBGA9w # Cross-Partition Row Movement
+pCQgz_KrwI3cgJiueEMchQ `MovePlan`: Source/target paths, two-level partition keys, old and new rows along with their index entries, and unique constraints requiring revalidation.
+SCsPTwyoNSvXxxYJ-grZ1g `move_row`: Lock the old row and verify its values match the planned old row. Delete the old row and its indexes, validate the target boundary and unique constraints, then insert the new row and its indexes. Fire `BEFORE UPDATE`, `BEFORE/AFTER DELETE`, `BEFORE/AFTER INSERT`, and `RETURNING` triggers in PostgreSQL order; `BEFORE UPDATE` events carry both OLD and NEW values. If the locked row's values do not match, return `40001` to avoid moving a row that has been concurrently modified.
+M36G01XLONq62PD87y6zWQ When the source and target physical tables differ, `MoveTxnReq::forbid_one_pc` is always true; the backend still returns an error for one-phase commit.
+yz6qWS8AVThFqSQMlTy6xw `MoveHost`: The `!Send` host responsible for locking, reading and writing rows and indexes, uniqueness probing, and trigger firing within a transaction.

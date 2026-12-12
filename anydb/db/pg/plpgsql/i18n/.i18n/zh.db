@@ -1,0 +1,122 @@
+$U3AcNpdYG3IAzW3NaOLlcg
+418p8x5tRQfnYo9rnOIpYg # anydb_plpgsql
+TCIeLyEHS6F2BCr-PoViyA PostgreSQL 19 的 PL/pgSQL 编译器、解释器与异常子事务引擎。
+8qSacoBb19DqfXCwbuE75g 它把 `CREATE FUNCTION`、`CREATE PROCEDURE` 与匿名 `DO` 块编译成带索引的 IR，在所属 `hio` 反应堆上执行；变量槽在编译期编号，运行时直接用 `Vec<OwnedDatum>` 下标读取，不做名字查找。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+14mDHfd1Q0WO6vVhkCM5UA use std::rc::Rc;
+ex9YjjiZZufBai_0WX8FsQ use anydb_base::OwnedDatum;
+79YbEs4wdDa8zFcaiE5hjw use anydb_plpgsql::{
+E0bTPb6SgbmgcoN84xTAEg CallCfg, FnCache, PlSqlHost, Result, RetKind, SqlOutcome, compile_create, invoke, key_for_oid,
+id1Oj1WOuisui9rFDYoObA fn main() -> Result<()> {
+HxR6XcFrvN2W2OAGw-Dm1A let src = r#"
+d-bc8lWoQ8av6NJUZ6ysCw CREATE FUNCTION add(a int, b int) RETURNS int LANGUAGE plpgsql AS $$
+1MQ6WK4PXo1gKQEdaF2HgQ BEGIN
+nEaQME3FMLllFhBVXrIFEA RETURN a + b;
+-59qVDKSx2kxM3T-HtQulg END;
+7WRw3AAFKqVK5cObNNL0kg let func = compile_create(src)?;
+3OeHCbnIPR4n6oZxgiz7Uw assert_eq!(func.ret, RetKind::Scalar);
+DrcLjXs-2o-D62YW6XC2Lg // 每核一个缓存；命中后直接复用已编译 IR。
+QrmaVDxroV5YPinwNOPf_Q let mut cache = FnCache::new(64);
+mDfG23t6VMtl6QgMaH7S4A cache.insert(key_for_oid(42), Rc::new(func));
+GkTN18tO982YuBfWK5a1vA let func = cache.get(key_for_oid(42)).expect("cached");
+pR0u98DNY2ij0ZQbhZac2g let mut host = MyHost;
+qrJEQBTtZJkUfIxG3YEX_Q let args = [OwnedDatum::Int4(1), OwnedDatum::Int4(2)];
+KdFR0CYa96-XgkmwD745Mg let result = invoke(&func, &mut host, &args, CallCfg::nested())?;
+w27QbiZTWShOcpe9lIYDXg assert_eq!(result.scalar, Some(OwnedDatum::Int4(3)));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+g3dYg6thk9Ge2_0BpOaD-Q // 真实执行器把 prepare/execute 接到 TiKV 事务与目录上。
+HHL5DH8GyNes0VNJSOElOA struct MyHost;
+u3h9T5N6O8Lp5oQPtZ4Nkw impl PlSqlHost for MyHost {
+ewuZfo-Sb7go4pmNO8sBBA type Plan = u32;
+l8By4xpd4QtQNgX5RtR6gA fn prepare(&mut self, _sql: &str) -> Result<u32> { Ok(0) }
+tHpK0GPp3ecfTlH0v2H0SA fn execute(&mut self, _plan: u32, _param_li: &[OwnedDatum]) -> Result<SqlOutcome> {
+Plutmjy8gEzqgomPWI8QJQ Ok(SqlOutcome::tagged("OK"))
+2Z-d5_zJX26Nyn6LYRTVIg fn eval_expr(&mut self, _sql: &str, _param_li: &[OwnedDatum]) -> Result<OwnedDatum> {
+P0HO0eLkvzd4eFLC7_JgbQ Ok(OwnedDatum::Null)
+sJQhsYdgv32byppBsuDTAg fn push_savepoint(&mut self) -> Result<()> { Ok(()) }
+SyXp3T5cMPrvPFHoPfcsaw fn release_savepoint(&mut self) -> Result<()> { Ok(()) }
+CYnnj7smScnmZvovAbsy7A fn rollback_savepoint(&mut self) -> Result<()> { Ok(()) }
+oExsXalqFxU-UFJ-sTzYKA fn savepoint_depth(&self) -> u32 { 0 }
+qbtzddP3Ky4l-smgdcM99w fn commit(&mut self) -> Result<()> { Ok(()) }
+o7oIscBw9A1ojbx2eJY2Tg fn rollback_txn(&mut self) -> Result<()> { Ok(()) }
+j9puHgaNvpb1sY_XsgqlVw ```
+h3-FlukpqTQu1eVBnacZnQ # 能力
+-3fxq0jUEd3z823wKncxoA 参数与返回：`IN`、`OUT`、`INOUT`、`VARIADIC`、`DEFAULT`，标量、`RETURNS TABLE`、`RETURNS SETOF`、`RETURN NEXT`、`RETURN QUERY`。
+2Q5pXsU2Wz_bkUz2ep3xWQ 控制流：`DECLARE ... BEGIN ... END`、`IF/ELSIF/ELSE`、`CASE`、`LOOP`、`WHILE`、`FOR i IN ...`、`FOR rec IN SELECT ...`、`EXIT`/`CONTINUE`、`RAISE`、动态 `EXECUTE ... USING`。
+CoZz_OtMuS1neH1rUkUQ1w 异常：进入带 `EXCEPTION` 的块时压入隐式保存点；捕获后只回滚本块写入与新悲观锁，局部变量保留，事务恢复可用（不进入 `25P02`），并填充 `GET STACKED DIAGNOSTICS`。
+jUe6_s2EdFTI6tmSmgcW8A 事务控制：仅顶层非原子 `CALL procedure()` 允许 `COMMIT`/`ROLLBACK`；显式事务、普通函数、触发器与 `EXCEPTION` 块内返回 `2D000`。跨 `COMMIT` 的 `FOR rec IN SELECT` 游标在进入循环时已物化。
+UzwAUGeCuqT_9LQNVXbphQ `LANGUAGE sql` 内联分析：`InlineEligibility` 检查易变性、重复求值、`STRICT` 对齐、`SECURITY DEFINER`、函数级 `SET` 与递归调用环。
+LCLFzT3pd31rRy2P40tFXg # 语义
+mkKdSEDgL3sCC_0lS2LgLA `DECLARE ... CONSTANT` 必须带初始值；对常量的赋值在编译期拒绝；向 `NOT NULL` 变量写入 `NULL` 时报 `22004`。
+xXAxctA1lvPvrcDeHZ2uOg `GET CURRENT DIAGNOSTICS` 只接受 `ROW_COUNT`；`GET STACKED DIAGNOSTICS` 接受异常字段，且在没有活动处理器时报 `0Z002`。
+6me__EaH9fagwV2UkKiH1w `AND` / `OR` 按 SQL 三值逻辑短路，因此 `false AND expr` 不会求值 `expr`。
+EK2Sg3kqPanb-ZbgF14AqQ 进入块时重置该块声明的槽位，循环内的 `DECLARE` 块每次迭代都从空变量开始。
+VBhG5dkT0iTUeJzRhe498A `END` 标签必须与块或循环标签一致，嵌套块必须以分号结束。
+hnLsPHJ15b1hYflOPfSEmQ 带 `OUT` 参数的 `RETURNS SETOF record` 函数用 `RETURN NEXT;` 返回行；带 `OUT` 参数的标量函数在执行到结尾时返回输出行。
+R4p3V5-UleBIajsEpRnC7A # 设计
+p5on9B8IkNFjDjWWaHhikQ `PlSqlHost` 是零开销的 `!Send` trait，调用方在单核内以静态分发传入。解释器只把 SQL 文本与参数交给宿主，表达式中的函数调用与类型转换也走宿主，因此这里不依赖目录与类型 I/O。
+uf3N1dhmLVM8E9cyxFc_Xg `LoweredRoutine` 是编译产物降维到 `anydb_sql_vm` 的冻结入口：它保存例程名与共享虚拟机的入口块，`run` 以 PostgreSQL 表达式语义在调用核上执行。编译表示可继续演进，调用方只依赖这一处签名。
+2fFRUGHu8Fz7GjjevWcTlA `EXCEPTION` 的保存点深度通过 `PlSqlHost::savepoint_depth` 暴露；`TableStore` 在深度大于零时推迟乐观 `kv_flush`，避免已落盘键无法本地弹出。
+SjLylFRVXxhncFIhR7upfQ 函数缓存按 OID 或源文本哈希索引，使用侵入式链表维护 LRU，查找、提升与淘汰均为 `O(1)`。
+@README.md/en/U3AcNpdYG3IAzW3NaOLlcg
+418p8x5tRQfnYo9rnOIpYg # anydb_plpgsql
+TCIeLyEHS6F2BCr-PoViyA PostgreSQL 19's PL/pgSQL compiler, interpreter, and exception sub-transaction engine.
+8qSacoBb19DqfXCwbuE75g It compiles `CREATE FUNCTION`, `CREATE PROCEDURE`, and anonymous `DO` blocks into indexed IR, which runs on the owning `hio` reactor; variable slots are numbered at compile time and read directly by index via `Vec<OwnedDatum>` at runtime, with no name lookup.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+14mDHfd1Q0WO6vVhkCM5UA use std::rc::Rc;
+ex9YjjiZZufBai_0WX8FsQ use anydb_base::OwnedDatum;
+79YbEs4wdDa8zFcaiE5hjw use anydb_plpgsql::{
+E0bTPb6SgbmgcoN84xTAEg CallCfg, FnCache, PlSqlHost, Result, RetKind, SqlOutcome, compile_create, invoke, key_for_oid,
+id1Oj1WOuisui9rFDYoObA fn main() -> Result<()> {
+HxR6XcFrvN2W2OAGw-Dm1A let src = r#"
+d-bc8lWoQ8av6NJUZ6ysCw CREATE FUNCTION add(a int, b int) RETURNS int LANGUAGE plpgsql AS $$
+1MQ6WK4PXo1gKQEdaF2HgQ BEGIN
+nEaQME3FMLllFhBVXrIFEA RETURN a + b;
+-59qVDKSx2kxM3T-HtQulg END;
+7WRw3AAFKqVK5cObNNL0kg let func = compile_create(src)?;
+3OeHCbnIPR4n6oZxgiz7Uw assert_eq!(func.ret, RetKind::Scalar);
+DrcLjXs-2o-D62YW6XC2Lg // One cache per core; on a hit, the compiled IR is reused directly.
+QrmaVDxroV5YPinwNOPf_Q let mut cache = FnCache::new(64);
+mDfG23t6VMtl6QgMaH7S4A cache.insert(key_for_oid(42), Rc::new(func));
+GkTN18tO982YuBfWK5a1vA let func = cache.get(key_for_oid(42)).expect("cached");
+pR0u98DNY2ij0ZQbhZac2g let mut host = MyHost;
+qrJEQBTtZJkUfIxG3YEX_Q let args = [OwnedDatum::Int4(1), OwnedDatum::Int4(2)];
+KdFR0CYa96-XgkmwD745Mg let result = invoke(&func, &mut host, &args, CallCfg::nested())?;
+w27QbiZTWShOcpe9lIYDXg assert_eq!(result.scalar, Some(OwnedDatum::Int4(3)));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+g3dYg6thk9Ge2_0BpOaD-Q // The real executor wires prepare/execute to TiKV transactions and the catalog.
+HHL5DH8GyNes0VNJSOElOA struct MyHost;
+u3h9T5N6O8Lp5oQPtZ4Nkw impl PlSqlHost for MyHost {
+ewuZfo-Sb7go4pmNO8sBBA type Plan = u32;
+l8By4xpd4QtQNgX5RtR6gA fn prepare(&mut self, _sql: &str) -> Result<u32> { Ok(0) }
+tHpK0GPp3ecfTlH0v2H0SA fn execute(&mut self, _plan: u32, _param_li: &[OwnedDatum]) -> Result<SqlOutcome> {
+Plutmjy8gEzqgomPWI8QJQ Ok(SqlOutcome::tagged("OK"))
+2Z-d5_zJX26Nyn6LYRTVIg fn eval_expr(&mut self, _sql: &str, _param_li: &[OwnedDatum]) -> Result<OwnedDatum> {
+P0HO0eLkvzd4eFLC7_JgbQ Ok(OwnedDatum::Null)
+sJQhsYdgv32byppBsuDTAg fn push_savepoint(&mut self) -> Result<()> { Ok(()) }
+SyXp3T5cMPrvPFHoPfcsaw fn release_savepoint(&mut self) -> Result<()> { Ok(()) }
+CYnnj7smScnmZvovAbsy7A fn rollback_savepoint(&mut self) -> Result<()> { Ok(()) }
+oExsXalqFxU-UFJ-sTzYKA fn savepoint_depth(&self) -> u32 { 0 }
+qbtzddP3Ky4l-smgdcM99w fn commit(&mut self) -> Result<()> { Ok(()) }
+o7oIscBw9A1ojbx2eJY2Tg fn rollback_txn(&mut self) -> Result<()> { Ok(()) }
+j9puHgaNvpb1sY_XsgqlVw ```
+h3-FlukpqTQu1eVBnacZnQ # Capabilities
+-3fxq0jUEd3z823wKncxoA Parameters and returns: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, scalars, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+2Q5pXsU2Wz_bkUz2ep3xWQ Control flow: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynamic `EXECUTE ... USING`.
+CoZz_OtMuS1neH1rUkUQ1w Exceptions: entering a block with `EXCEPTION` pushes an implicit savepoint; after a catch, only writes and new pessimistic locks made in that block are rolled back, local variables are preserved, the transaction remains usable (without entering `25P02`), and `GET STACKED DIAGNOSTICS` is populated.
+jUe6_s2EdFTI6tmSmgcW8A Transaction control: only top-level non-atomic `CALL procedure()` permits `COMMIT`/`ROLLBACK`; explicit transactions, ordinary functions, triggers, and `EXCEPTION` blocks return `2D000`. A `FOR rec IN SELECT` cursor that spans a `COMMIT` is materialized when the loop begins.
+UzwAUGeCuqT_9LQNVXbphQ `LANGUAGE sql` inline analysis: `InlineEligibility` checks volatility, repeated evaluation, `STRICT` alignment, `SECURITY DEFINER`, function-level `SET`, and recursive call cycles.
+LCLFzT3pd31rRy2P40tFXg # Semantics
+mkKdSEDgL3sCC_0lS2LgLA `DECLARE ... CONSTANT` must have an initial value; assignment to a constant is rejected at compile time; writing `NULL` to a `NOT NULL` variable raises `22004`.
+xXAxctA1lvPvrcDeHZ2uOg `GET CURRENT DIAGNOSTICS` accepts only `ROW_COUNT`; `GET STACKED DIAGNOSTICS` accepts exception fields and raises `0Z002` when no active handler exists.
+6me__EaH9fagwV2UkKiH1w `AND` / `OR` short-circuit per SQL three-valued logic, so `false AND expr` does not evaluate `expr`.
+EK2Sg3kqPanb-ZbgF14AqQ Entering a block resets the slots it declared; a `DECLARE` block inside a loop starts with empty variables on each iteration.
+VBhG5dkT0iTUeJzRhe498A An `END` label must match the label of its block or loop; nested blocks must terminate with a semicolon.
+hnLsPHJ15b1hYflOPfSEmQ A `RETURNS SETOF record` function with `OUT` parameters returns rows via `RETURN NEXT;`; a scalar function with `OUT` parameters returns the output row when execution reaches the end.
+R4p3V5-UleBIajsEpRnC7A # Design
+p5on9B8IkNFjDjWWaHhikQ `PlSqlHost` is a zero-overhead `!Send` trait; callers pass it via static dispatch within a single core. The interpreter hands only SQL text and parameters to the host, and function calls and type conversions in expressions also go through the host, so this layer does not depend on catalogs or type I/O.
+uf3N1dhmLVM8E9cyxFc_Xg `LoweredRoutine` is the frozen entry point after lowering compiled output into `anydb_sql_vm`: it stores the routine name and the entry block of the shared virtual machine, and `run` executes on the calling core with PostgreSQL expression semantics. The compilation representation can continue to evolve, while callers depend only on this one signature.
+2fFRUGHu8Fz7GjjevWcTlA The savepoint depth for `EXCEPTION` is exposed via `PlSqlHost::savepoint_depth`; when the depth is greater than zero, `TableStore` defers optimistic `kv_flush` to avoid making already-persisted keys impossible to pop locally.
+SjLylFRVXxhncFIhR7upfQ The function cache is indexed by OID or source-text hash and maintains an LRU list via an intrusive linked list; lookups, promotions, and evictions are all `O(1)`.

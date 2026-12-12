@@ -1,0 +1,50 @@
+$vPaI0s15XXa2Vu4UpwYjBg
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+NUWWNC5SE06XbgUoLf2E7g 自适应压缩帧，为记录、页与溢写文件提供带 CRC32 完整性校验的 LZ4 编码。
+CxgTf8M8hQLzDqMq0kn3Ww 短负载与不可压缩负载原样保存，只有压缩确有收益时才加帧。帧头记录原始长度与 IEEE CRC-32，解包时统一校验魔数、版本、长度与校验和，能发现截断与损坏。解压结果默认上限为 64 MiB。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+aH2FjAEOXrgIXCiTBbc4Rg let packed = Frame::pack_adaptive(&raw).expect("打包");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+ypAOVKmbbVLhWtZxeEnobQ match Frame::unpack(&packed).expect("解包") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+c1M1XoHTS2K9ccs7gBiiYw FrameBody::Borrowed(_) => unreachable!("可压缩负载会加帧"),
+j9puHgaNvpb1sY_XsgqlVw ```
+3IhJ_CGjKm5UfoeGJ8V39g 高频调用可复用同一块缓冲：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+op1vviRtkX1cc9mDhn-OgQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("打包");
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # 接口
+2PDDrPXCT_1AEg5ExhyCrg `Frame::pack_adaptive`：短负载与不可压缩负载原样返回；以帧魔数开头的原始负载始终加帧，保证两种形式可区分。
+gUv0PV7r8oG0QsTjrZ__tA `Frame::pack_adaptive_into`：写入调用方缓冲，并用独立的 `scratch` 复用压缩缓冲区；重复压缩同一尺寸时不再重新清零。
+jf-TbrKxR0wvswaLHwdWMA `Frame::unpack`：未加帧的输入直接借用，加帧的输入解压后返回自有字节。
+@README.md/en/vPaI0s15XXa2Vu4UpwYjBg
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+NUWWNC5SE06XbgUoLf2E7g Adaptive compression frames, providing LZ4 encoding with CRC32 integrity checks for records, pages, and spill files.
+CxgTf8M8hQLzDqMq0kn3Ww Short payloads and incompressible payloads are stored as-is; a frame is added only when compression actually yields a benefit. The frame header records the original length and IEEE CRC-32. On unpack, the magic number, version, length, and checksum are all verified, detecting truncation and corruption. The default maximum for decompressed output is 64 MiB.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+aH2FjAEOXrgIXCiTBbc4Rg let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+ypAOVKmbbVLhWtZxeEnobQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+c1M1XoHTS2K9ccs7gBiiYw FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+3IhJ_CGjKm5UfoeGJ8V39g For high-frequency calls, reuse the same buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+op1vviRtkX1cc9mDhn-OgQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interface
+2PDDrPXCT_1AEg5ExhyCrg `Frame::pack_adaptive`: Short payloads and incompressible payloads are returned as-is; raw payloads beginning with the frame magic number are always framed, ensuring the two forms can be distinguished.
+gUv0PV7r8oG0QsTjrZ__tA `Frame::pack_adaptive_into`: Writes into the caller's buffer and reuses the compression buffer via a separate `scratch`; when repeatedly compressing the same size, it no longer re-zeroes the buffer.
+jf-TbrKxR0wvswaLHwdWMA `Frame::unpack`: Unframed input is borrowed directly; framed input is decompressed and returned as owned bytes.

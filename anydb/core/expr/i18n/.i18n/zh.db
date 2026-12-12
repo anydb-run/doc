@@ -1,0 +1,162 @@
+$UtdFyJhP5TU5GPx0AN3dDQ
+sGZWW5IIasyd6aL4ZcwzVg # anydb_expr
+9tjHX1_ND9CWOBLKNMtDdw anydb 的纯计算标量表达式内核。
+zJNg2YqcUg0xrPr7gd2wYQ 表达式编译为扁平切片 `ExprIr`，同一份 IR 同时驱动零分配单行求值与基于 `fearless_simd` 的列式微批求值。内置函数覆盖 PostgreSQL 19 常用标量、扩展整型与 JSONB。
+unmxzjBhCivFhgiUeiP6sg 不依赖解析器、目录与存储引擎，可以脱离数据库连接离线运行。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+HlIgy0yYW-V3NFpna4J82w use anydb_base::{BatchChunk, Datum, SqlType};
+gWAxlpP2muURyn5VKjtHUA use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
+ntBmsdwiwFy9rEb3JNbtcA // 常量表达式：2 + 3，直接驻留只读段。
+e_bmjwYkh7pvMAhxbAtufw const SUM_NODE_LI: &[ExprNode] = &[
+B_LCg3os7LSwhl5GIyHVwg ExprNode::Int4(2),
+vfQm47a6jhx7rOCudTtrnA ExprNode::Int4(3),
+4NRsMC0kIvibjv8yBNRuhQ ExprNode::Binary {
+QKeAdyH-i-kZB_WD-nC63A op: BinaryOp::Add,
+acXhgbhdHhJkJFpRvK-g8g left: ExprId(0),
+nGcncxilIkD7qgEGYBfT0w right: ExprId(1),
+4HvvN_hle5VXzmD8meqr6Q const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
+5nGrYum7EzHzbta-qf916w // 常量折叠在编译期完成。
+mpT9ZHfxzGzMypiTYu-HtQ const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
+-_SFL8MqXTymqnzRG4A0Xw assert_eq!(SUM_FOLDED, Some(5));
+jT9MYqGZbghbmApAZKtX-w // 单行求值：列值由求值上下文提供。
+VXn_85fgqkB9zb4uJqX2Eg const ROW_NODE_LI: &[ExprNode] = &[
+jUIC2UVl92nqD8w8YvSPEQ ExprNode::Column(0),
+vfQm47a6jhx7rOCudTtrnA ExprNode::Int4(3),
+4NRsMC0kIvibjv8yBNRuhQ ExprNode::Binary {
+QKeAdyH-i-kZB_WD-nC63A op: BinaryOp::Add,
+acXhgbhdHhJkJFpRvK-g8g left: ExprId(0),
+nGcncxilIkD7qgEGYBfT0w right: ExprId(1),
+8CLnkv5VHyxKhTGIs7OxXA let row = [Datum::Int4(7)];
+3YLwO2kUgOMTVCTp4CTKEQ let ctx = EvalCtx::new(&row, &[]);
+M97OiNtLELNsKeHvP9LI2g let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
+r_i_7Y_gCb2ULnob4km9lw assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
+QZBrIJlcvXVsL2F6ZM8WFw // 列式求值：同一份 IR 过滤微批并更新选择向量。
+2Bm3-jGM45cHLu6kikQb3Q const FILTER_NODE_LI: &[ExprNode] = &[
+jUIC2UVl92nqD8w8YvSPEQ ExprNode::Column(0),
+jFgM-ewoni_-jRsCZurgBA ExprNode::Int4(5),
+4NRsMC0kIvibjv8yBNRuhQ ExprNode::Binary {
+JiwWRYZvJ98AiKT7tkxmyw op: BinaryOp::Gt,
+acXhgbhdHhJkJFpRvK-g8g left: ExprId(0),
+nGcncxilIkD7qgEGYBfT0w right: ExprId(1),
+6RxftxunbqHFbeCG7Jfcug let mut batch = BatchChunk::new(&[SqlType::Int4])?;
+74pzqC-qFV4YVyk32L4KPA batch.push_row(&[Datum::Int4(3)])?;
+GcQIxsuc0SHG8qAT1IV-qQ batch.push_row(&[Datum::Int4(9)])?;
+RjN79wg4pkYLd9nRYofE3A batch.push_row(&[Datum::Null])?;
+eOWEhk7jqodVaeHKDE9f6A let filter = ExprIr::from_node_li(FILTER_NODE_LI);
+ogsseqE96EnrUKK4xX2n5Q eval_batch(&filter, ExprId(2), &mut batch, &[])?;
+LNZ5wCUzz6d_ZLzJA8Djng assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
+1u9PdQS1nMHeTsLCPdo9fg # Ok::<(), anydb_expr::Error>(())
+j9puHgaNvpb1sY_XsgqlVw ```
+UGR3L-e156czTaQSv4tT6Q 完整示例见 `examples/expr.rs`。
+_GojbSemJblchqyzfyB9cg # 特性
+iA9akPber_wRmxRGuxjWsA 默认不启用任何方言特性，只编译与方言无关的标量内核与 PostgreSQL 语义。
+UA8OXZ_54i1i7Gb0XwsOOA `pg`：PostgreSQL 语义与下推判定。
+Qcrr4Nb1lEtRA4KhWLTdYg `mariadb`：MariaDB 算术、`ENUM`/`SET`、`YEAR`、向量文本转换、JSON 与 `MATCH AGAINST` 模块。
+AGOTPN_IQKXIR5W4TYywHw `oracle`：Oracle 专用函数，包括 `NVL`、`DECODE`、`TO_CHAR`、日期与正则分支。
+fGpFcjjzjjLJnbyaXYL3zQ 各上层 crate 只开启自己实际求值的方言，Valkey 与控制面构建因此不会编译 SQL 方言表达式。
+chuYXfB1PfdE_QTkVw4REw # 接口
+hWKWdkCywH8Bx5wzeB1GSA `ExprIr`、`ExprId`、`ExprNode`：扁平表达式树，节点与参数分存两个切片，支持 `'static const` 常量与编译期折叠。
+DheXhQ2l6yQawqLlPvy-uw `EvalCtx`、`eval_row`：单行求值，使用固定栈帧迭代执行，算术与比较不分配。
+1RUFcxrl030dESCvtTqbeA `eval_batch`、`eval_batch_project`：列式微批求值，过滤与 `int4` 算术投影走 SIMD，更新 `SelVec`，结果与单行求值一致。
+Y_wQEVX4wNFdghoqFLOeAw `can_cast`、`type_class`：编译期转换矩阵，区分隐式、赋值与显式。
+LFKf5Sd7ErhqDHcM587uuw `FuncId`、`FUNC_BY_NAME`：`phf` 完美散列的内置函数注册表。
+tK-pQGXqhwmhV19FNsRzNA `is_tikv_pushable`、`TiKvPushdownPolicy`、`PushdownGuard`：TiKV 下推语义判定，按 `ExprIr` 公共子表达式记忆化，复杂度 `O(V + E)`。
+o6F7ruTS-1yMvUig6PEmhw `SchemaHint`、`ColumnHint`：列与参数的静态类型、`numeric` 精度与文本排序规则。
+HchLtObSWIsA-83jWHdh7Q # 内置函数
+06U2jTiwVV8-AzuZ-Qsbhg 字符串：`lower`、`upper`、`casefold`、`length`、`substr`、`strpos`、`replace`、`split_part`、`like`、`ilike`、`format`，子串搜索基于 `memchr::memmem`。
+3YH92mGb8ACj39X8xxc02w 正则：仅用户正则算子与 `regexp_*` 函数使用 `regex` 与 `fancy-regex`。
+sASm_CiiX-curyN34RAuHw 时间与 UUID：`now`、`date_trunc`、`extract`、`age`、`timezone`，以及 `uuidv4`、`uuidv7`。
+KI2CXa7aR5dL0RR9Vtss8w JSONB：`->`、`->>`、`#>`、`#>>`、`@>`、`?` 对应的函数，基于 `sonic-rs`。
+eM7uOAK9Iw1uJ_NShWwyTw 数学与哈希：`abs`、`ceil`、`floor`、`round`、`sqrt`、`power`、`crc32` 等。
+EXrT2HxiFJ0YHbmfUiurxw 向量：`vec_l1_distance`、`vec_l2_distance`、`vec_cosine_distance`、`vec_negative_inner_product`、`vec_l2_norm`、`vec_dims`，微核与 TiKV `VectorFloat32` 一致。
+Z2XGlYIWP7QqJ89R6Ce9aA 扩展整型 `i8` 到 `u128` 的溢出与除零检查委托 `anydb_int`。
+ZwsSyXdBNY1tGwYDJ0An8g # TiKV 下推
+YGE6g2wFPXjwwV1X6ekeGQ `ExactPushable`：三值逻辑、`IS NULL`、整型与定长二进制比较、`vec_l2_norm` 与 `vec_dims` 等语义完全等价的算子。
+HimRr8tc-JCQb-Y-KZUMfQ `GuardPushable`：需要执行层证明条件后才可下推。浮点算子要求操作数与结果有限；整型除法要求除数非零且商不溢出；向量距离要求 `f32` 累加不溢出；余弦距离还要求非零向量；`numeric` 要求精度不超过 38。
+iAqj08nH4tzrQYgzzH06lA `LocalOnly`：浮点转为整数、无界或超 38 位 `numeric`、正则 `~`/`~*`、非 C 排序规则、`JSONB` 与 `INET` 等无法与 TiKV 保持一致的算子，以及 TiPB 编译器无法落地的 `Int128`/`Uint128`/`Uuid` 字面量与未替换参数。
+LCLFzT3pd31rRy2P40tFXg # 语义
+_srsAZs71giPEFMXXsgWWQ 三值逻辑：`AND`、`OR` 短路；`NOT`、`IS [NOT] DISTINCT FROM`、`CASE`、`COALESCE`、`NULLIF` 与 PostgreSQL 一致。
+-YJkrgE-Tkc8TUoBFazk5Q 溢出返回 `22003`，除零返回 `22012`。
+JBD8h63uZxs9XShHeaA6SA 批处理过滤只保留结果为 `TRUE` 的行，已有选择向量按位取交集。
+@README.md/en/UtdFyJhP5TU5GPx0AN3dDQ
+sGZWW5IIasyd6aL4ZcwzVg # anydb_expr
+9tjHX1_ND9CWOBLKNMtDdw The pure-compute scalar expression kernel of anydb.
+zJNg2YqcUg0xrPr7gd2wYQ Expressions are compiled into a flat slice of `ExprIr`; the same IR drives both zero-allocation single-row evaluation and `fearless_simd`-based columnar micro-batch evaluation. Built-in functions cover common PostgreSQL 19 scalars, extended integers, and JSONB.
+unmxzjBhCivFhgiUeiP6sg It has no dependency on a parser, catalog, or storage engine, and can run offline without a database connection.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+HlIgy0yYW-V3NFpna4J82w use anydb_base::{BatchChunk, Datum, SqlType};
+gWAxlpP2muURyn5VKjtHUA use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
+ntBmsdwiwFy9rEb3JNbtcA // Constant expression: 2 + 3, resides directly in the read-only segment.
+e_bmjwYkh7pvMAhxbAtufw const SUM_NODE_LI: &[ExprNode] = &[
+B_LCg3os7LSwhl5GIyHVwg ExprNode::Int4(2),
+vfQm47a6jhx7rOCudTtrnA ExprNode::Int4(3),
+4NRsMC0kIvibjv8yBNRuhQ ExprNode::Binary {
+QKeAdyH-i-kZB_WD-nC63A op: BinaryOp::Add,
+acXhgbhdHhJkJFpRvK-g8g left: ExprId(0),
+nGcncxilIkD7qgEGYBfT0w right: ExprId(1),
+4HvvN_hle5VXzmD8meqr6Q const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
+5nGrYum7EzHzbta-qf916w // Constant folding is completed at compile time.
+mpT9ZHfxzGzMypiTYu-HtQ const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
+-_SFL8MqXTymqnzRG4A0Xw assert_eq!(SUM_FOLDED, Some(5));
+jT9MYqGZbghbmApAZKtX-w // Single-row evaluation: column values are supplied by the evaluation context.
+VXn_85fgqkB9zb4uJqX2Eg const ROW_NODE_LI: &[ExprNode] = &[
+jUIC2UVl92nqD8w8YvSPEQ ExprNode::Column(0),
+vfQm47a6jhx7rOCudTtrnA ExprNode::Int4(3),
+4NRsMC0kIvibjv8yBNRuhQ ExprNode::Binary {
+QKeAdyH-i-kZB_WD-nC63A op: BinaryOp::Add,
+acXhgbhdHhJkJFpRvK-g8g left: ExprId(0),
+nGcncxilIkD7qgEGYBfT0w right: ExprId(1),
+8CLnkv5VHyxKhTGIs7OxXA let row = [Datum::Int4(7)];
+3YLwO2kUgOMTVCTp4CTKEQ let ctx = EvalCtx::new(&row, &[]);
+M97OiNtLELNsKeHvP9LI2g let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
+r_i_7Y_gCb2ULnob4km9lw assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
+QZBrIJlcvXVsL2F6ZM8WFw // Columnar evaluation: the same IR filters a micro-batch and updates the selection vector.
+2Bm3-jGM45cHLu6kikQb3Q const FILTER_NODE_LI: &[ExprNode] = &[
+jUIC2UVl92nqD8w8YvSPEQ ExprNode::Column(0),
+jFgM-ewoni_-jRsCZurgBA ExprNode::Int4(5),
+4NRsMC0kIvibjv8yBNRuhQ ExprNode::Binary {
+JiwWRYZvJ98AiKT7tkxmyw op: BinaryOp::Gt,
+acXhgbhdHhJkJFpRvK-g8g left: ExprId(0),
+nGcncxilIkD7qgEGYBfT0w right: ExprId(1),
+6RxftxunbqHFbeCG7Jfcug let mut batch = BatchChunk::new(&[SqlType::Int4])?;
+74pzqC-qFV4YVyk32L4KPA batch.push_row(&[Datum::Int4(3)])?;
+GcQIxsuc0SHG8qAT1IV-qQ batch.push_row(&[Datum::Int4(9)])?;
+RjN79wg4pkYLd9nRYofE3A batch.push_row(&[Datum::Null])?;
+eOWEhk7jqodVaeHKDE9f6A let filter = ExprIr::from_node_li(FILTER_NODE_LI);
+ogsseqE96EnrUKK4xX2n5Q eval_batch(&filter, ExprId(2), &mut batch, &[])?;
+LNZ5wCUzz6d_ZLzJA8Djng assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
+1u9PdQS1nMHeTsLCPdo9fg # Ok::<(), anydb_expr::Error>(())
+j9puHgaNvpb1sY_XsgqlVw ```
+UGR3L-e156czTaQSv4tT6Q See `examples/expr.rs` for a complete example.
+_GojbSemJblchqyzfyB9cg # Features
+iA9akPber_wRmxRGuxjWsA By default, no dialect features are enabled; only the dialect-agnostic scalar kernel and PostgreSQL semantics are compiled.
+UA8OXZ_54i1i7Gb0XwsOOA `pg`: PostgreSQL semantics and pushdown determination.
+Qcrr4Nb1lEtRA4KhWLTdYg `mariadb`: MariaDB arithmetic, `ENUM`/`SET`, `YEAR`, vector text conversion, JSON, and the `MATCH AGAINST` module.
+AGOTPN_IQKXIR5W4TYywHw `oracle`: Oracle-specific functions, including `NVL`, `DECODE`, `TO_CHAR`, date and regular-expression branches.
+fGpFcjjzjjLJnbyaXYL3zQ Each upstream crate enables only the dialects it actually evaluates; Valkey and control-plane builds therefore do not compile SQL dialect expressions.
+chuYXfB1PfdE_QTkVw4REw # Interfaces
+hWKWdkCywH8Bx5wzeB1GSA `ExprIr`, `ExprId`, `ExprNode`: a flat expression tree where nodes and arguments are stored in two separate slices, supporting `'static const` constants and compile-time folding.
+DheXhQ2l6yQawqLlPvy-uw `EvalCtx`, `eval_row`: single-row evaluation executed iteratively on a fixed stack frame; arithmetic and comparisons perform no allocations.
+1RUFcxrl030dESCvtTqbeA `eval_batch`, `eval_batch_project`: columnar micro-batch evaluation; filtering and `int4` arithmetic projections use SIMD, update the `SelVec`, and produce results consistent with single-row evaluation.
+Y_wQEVX4wNFdghoqFLOeAw `can_cast`, `type_class`: a compile-time cast matrix distinguishing implicit, assignment, and explicit casts.
+LFKf5Sd7ErhqDHcM587uuw `FuncId`, `FUNC_BY_NAME`: a built-in function registry using `phf` perfect hashing.
+tK-pQGXqhwmhV19FNsRzNA `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV pushdown semantics determination, memoized over common subexpressions in `ExprIr` with `O(V + E)` complexity.
+o6F7ruTS-1yMvUig6PEmhw `SchemaHint`, `ColumnHint`: static type, `numeric` precision, and text collation for columns and parameters.
+HchLtObSWIsA-83jWHdh7Q # Built-in functions
+06U2jTiwVV8-AzuZ-Qsbhg Strings: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; substring search is backed by `memchr::memmem`.
+3YH92mGb8ACj39X8xxc02w Regular expressions: only user-defined regex operators and `regexp_*` functions use `regex` and `fancy-regex`.
+sASm_CiiX-curyN34RAuHw Time and UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, as well as `uuidv4` and `uuidv7`.
+KI2CXa7aR5dL0RR9Vtss8w JSONB: functions corresponding to `->`, `->>`, `#>`, `#>>`, `@>`, and `?`, backed by `sonic-rs`.
+eM7uOAK9Iw1uJ_NShWwyTw Math and hashing: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32`, and more.
+EXrT2HxiFJ0YHbmfUiurxw Vectors: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; the micro-kernel is consistent with TiKV's `VectorFloat32`.
+Z2XGlYIWP7QqJ89R6Ce9aA Overflow and division-by-zero checks for extended integers (`i8` through `u128`) are delegated to `anydb_int`.
+ZwsSyXdBNY1tGwYDJ0An8g # TiKV pushdown
+YGE6g2wFPXjwwV1X6ekeGQ `ExactPushable`: operators whose semantics are fully equivalent to TiKV, including three-valued logic, `IS NULL`, integer and fixed-length binary comparisons, `vec_l2_norm`, and `vec_dims`.
+HimRr8tc-JCQb-Y-KZUMfQ `GuardPushable`: pushable only after the execution layer proves the required conditions. Floating-point operators require operands and results to be finite; integer division requires a non-zero divisor and a quotient that does not overflow; vector-distance operators require that `f32` accumulation does not overflow; cosine distance additionally requires non-zero vectors; `numeric` requires precision not exceeding 38 digits.
+iAqj08nH4tzrQYgzzH06lA `LocalOnly`: operators that cannot be kept consistent with TiKV, such as float-to-integer conversion, unbounded or >38-digit `numeric` values, regex `~`/`~*`, non-C collations, `JSONB`, and `INET`, as well as `Int128`/`Uint128`/`Uuid` literals and unreplaced parameters that the TiPB compiler cannot emit.
+LCLFzT3pd31rRy2P40tFXg # Semantics
+_srsAZs71giPEFMXXsgWWQ Three-valued logic: `AND` and `OR` short-circuit; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, and `NULLIF` follow PostgreSQL semantics.
+-YJkrgE-Tkc8TUoBFazk5Q Overflow returns `22003`; division by zero returns `22012`.
+JBD8h63uZxs9XShHeaA6SA Batch filtering retains only rows whose result is `TRUE`; an existing selection vector is intersected bitwise.

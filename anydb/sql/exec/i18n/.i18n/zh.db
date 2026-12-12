@@ -1,0 +1,110 @@
+$fgalL2MpgpZd5pa4yH0Gug
+9sm-AaQya4JsrRCgJqFNVw # anydb_exec
+Hlo0E52L98-qRtGqIsFTow PostgreSQL 19 在 TiKV 9 上的向量化拉取执行器。
+5fLo-ATFxS-vbUa37EuRpg 它把绑定后的计划变成单核流水线：TiKV DAG 与点查输出行批次，本地算子负责连接、聚合、窗口、递归 CTE、写入、`COPY` 与落盘，每个批次边界都检查取消与语句/事务截止时间。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+zX4mZVG-ZUMLGOjPQ-Gbwg use hio::MockRuntime;
+QP2ONEiflZB2iwWSiEq7Kw use anydb_base::{OwnedDatum, SqlType, TimeoutBudget};
+cdBoHcFYyHIGlywP4jdcbQ use anydb_exec::{ExecContext, PhysExec, ValuesExec};
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+jPkitIXU1lluPabMog81bw let rt = MockRuntime::new()?;
+YQ3W4aXrLjpA7Qan4giQwg rt.block_on(async {
+XaSB4BK0qeujJaeuzLOqcQ let mut exec = PhysExec::Values(ValuesExec::new(
+mWgQOMWnTLnzTVnGwBX8xg vec![SqlType::Int8],
+P2-larKd8h5dksACCVhguw vec![vec![OwnedDatum::Int8(1)]],
+cU8FaAksDO2K2D1JUxwCKw let mut ctx = ExecContext::new(TimeoutBudget::empty());
+0b4YOUwvsbRwNlLOeOp6gQ let chunk = exec.next_chunk(&mut ctx).await?.expect("批次");
+AIXdm6a159W6ee4gR3FhSw assert_eq!(chunk.row_len(), 1);
+IRhK4_VCvuHqW0cFuYbQLg Ok::<(), Box<dyn std::error::Error>>(())
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+s1S551GPZYFIulyX10tDnQ # 算子
+HYCj77PZg6hkoM60G5rUqw 只有根节点调用 `PhysExec::pull_portal` 时才会应用扩展协议的 `max_row`；父子算子之间的 `next_chunk` 始终拉取完整批次。
+ykNqA98DOY6pSm22U9NJEg 哈希连接使用静态 `xor_filter` 运行时过滤器：负命中跳过精确桶查找，正命中仍做等值核对。构建端超过 `work_mem` 时切换到 Grace 哈希分区，分区不再收缩时改用块嵌套循环，避免无限递归落盘。
+nLsoCRq8YzGO24yVwgbcHg 排序与落盘段用带 CRC32 的 `anydb_frame` 帧；校验失败的过滤器直接丢弃，改为无过滤扫描。有序段保持调用方的 `SortKeySpec` 顺序，降序键会禁用 memcomparable 摘要。
+zbM3SmU-AO211f6ZbHpExA `SpillManager` 使用 `hio_buf::AlignedBuf` 写入，丢弃段时删除对应的 `spill-{id}.run` 文件，并在 `Drop` 时释放全部段。
+q3RibygznMVl3bvhQCBl6Q `DmlHostSpi` 是协议无关的写入宿主契约。`InsertExec` 在非延迟路径先分配标识、跑 `before_row` 与生成列、核对分区，再探测仲裁；延迟路径先探测，未命中才分配并复查。`UpdateExec`、`DeleteExec` 与 `MergeExec` 依次调用 `before_stmt`、`before_row`、生成列、`CHECK`、分区改投、外键，自定义索引一律在存储写入成功后维护，随后才是 `after_row` 与 `after_stmt`。路由在锁定与探测之前完成：写子分区前先设置 schema fence，`UPDATE` 与 `DELETE` 会用 `target.projection` 重映射句柄；主键或分区键变化时先删旧行再插新行，并在目标子分区重新探测唯一键。默认实现只校验空值并编码主键，带触发器的方言覆盖对应钩子。
+qbMo87hiFRGRE2VTo5m0CQ `defer_auto_id` 与 `defer_default` 在 `DmlHostSpi` 上通过 `target_meta`、`has_before_insert_trigger` 与 `has_partition_key` 统一求值，外层宿主重写这些方法后不会被内层 `DmlHost` 静默覆盖。只有存在显式非空仲裁、冲突表达式不读取 `EXCLUDED.<列名>`，且该列不是 `BEFORE INSERT` 触发器、`CHECK`、分区键、生成列或任何唯一键的一部分时才延迟。省略列的 `DEFAULT nextval(...)` 同样可以等待仲裁探测，冲突命中时不消费序列值；同一行兼有可延迟与不可延迟默认列时，不可延迟列在首轮探测前求值，可延迟列保留空占位并在探测未命中后求值，即使没有自治列也遵循同一顺序。
+t-PHEcvoICPTeYy1DiCQlw `SysViewHostSpi` 用 `open_scan`、`next_batch`、`close_scan` 句柄逐批输出系统视图；`SysScanExec` 首次拉取时打开句柄，批次耗尽后关闭。`LIMIT` 提前截断、父算子报错或取消时，`Drop` 通过冷路径关闭未读完的句柄。`PgSysViewProvider` 用 `VecDeque` 从队首逐批弹出，避免重复切片复制。
+FHSVAkX5CLN-SQ1sPb267g `DataChunk` 每列一条强类型紧凑车道：定宽标量用连续原生数组，文本、字节与 `jsonb` 用连续字节缓冲加 `u32` 偏移表，空值位图随列存放。过滤只改写 `SelVec` 选择，不复制列数据；`CoprBatch` 一次投影即接入这些车道。
+ACNpG6zibsoWkMb98KCuGQ `InsertExec` 支持 `ON CONFLICT DO NOTHING / DO UPDATE / DO SELECT`、`RETURNING WITH (OLD, NEW)`、主键与二级唯一索引冲突探测、`DO SELECT` 的精确锁强度，以及仲裁探测未命中后才分配 AutoID。仲裁索引先于其他唯一约束探测：表达式仲裁只接受绑定的索引，普通列仲裁只匹配同列集合的普通索引，目标为空时任意主键或唯一键都可命中；只有仲裁未命中时才把其余约束冲突报告为 `23505`。`NULLS DISTINCT` 降级为普通记录的条目既不加锁也不参与冲突探测。`DO UPDATE` 改写分区键时把行从旧分区搬到新分区，同一语句已插入的行再次被改写返回 `21000`。未提供的列交给目录默认值补齐。
+CtmIokmB3NO5cLYNhY372w `UpdateExec` 与 `InsertExec` 逐块拉取输入并流式输出 `RETURNING WITH (OLD, NEW)`；唯一索引表达式在构造时编译一次，主键或二级唯一键改动的行统一走 `replace_row` 搬移，并沿用同一冲突探测。`UPDATE ... FROM` 在锁定行、通过 `WHERE` 与 `BEFORE` 之后才登记已改写句柄，后到的重复匹配直接跳过，不会误报 `21000`；无主键表跨分区移动时由宿主分配新句柄。
+CNV8tUqfpEdaXsFht2CbZQ `UpdateExec`、`DeleteExec` 与 `MergeExec` 通过 `TableStore` 维护主键、唯一与二级索引，自定义索引只在存储写入成功后更新，删除未命中时不触碰索引；跨分区 `UPDATE` 除目标分区主键外还校验目标分区的维护二级唯一索引，并拒绝只读层上的写入。目标子分区的唯一探测用子表的完整投影编译，行值与列标识一并重映射。
+Q0VzvlH-tb2cUKgR1WSJ_Q `MergeExec` 按顺序执行 PG 19 的 `MERGE` 子句，等值连接目标走哈希索引探测，同一目标行被多个源行匹配时返回 `21000`。目标行先过策略 `USING`，`UPDATE`/`INSERT` 产生的新行再过 `WITH CHECK`，失败返回 `42501`。所有谓词与赋值都经异步求值，`nextval`/`currval` 可在语句内重新取值；`UPDATE` 支持分区搬移，`INSERT` 为无主键表分配句柄并按子分区重编译唯一探测，省略列的易变默认值由宿主求值。并发删除使锁定行消失时，`DELETE` 分支不触发 `AFTER` 触发器也不输出 `RETURNING`。
+vAXuFMJQmaPA78IuKjns_w `InsertExec` 的 `DO UPDATE` 在 `旧行 || 新行` 上求值，`EXCLUDED` 列读取待插入行；新行同样经过 `WITH CHECK`。
+98RUhulRh52DSb607rHRwA `IndexLookUpExec` 把有序去重的索引页流入有界 `batch_get`，动态增大页大小并应用残余选择。
+qW9-rVcs4MKbRgv_Knnhkw `TableSampleExec` 先把 `LocalRegionCache` 边界与表区间求交，再剥离 keyspace 前缀：`REGIONS()` 每 Region 取一行，`BERNOULLI` 与 `SYSTEM` 分别按行或整 Region 采样。
+7wuT7s1Z3s1XSLtjL1ZstA `AnalyzeExec` 构造原生 `REQ_TYPE_ANALYZE` 请求，使用 `internal_stats` 计量与 `not_fill_cache`，把直方图、FM-Sketch 与 MCV 统计写入 `SYS_STATS`。索引统计在本地回退路径直接采样二级索引前缀，按索引键列计算 NDV、MCV 与直方图。
+yDa0Mu5PEKyxFqQHHh6GAw `CopyFromExec` 增量解析文本与 CSV 行，支持带引号的多行字段与双引号转义；仅在乐观、无锁且无保存点的事务里使用流水线刷写。悲观路径先锁定主键与全部唯一探测键，行策略 `WITH CHECK` 通过异步谓词求值。`CopyToExec` 按输入批次逐块格式化，CSV 遵循 RFC 4180 的引号、双引号与换行规则，并区分 `NULL` 标记与同名字面量；每块格式化结果都计入 `work_mem`。
+XTo8oueu5vGCkiFTNvORTA # 边界
+zeB9AObH3Yub0uiBoM3iKw `NULL` 不进入等值连接过滤器；构建端含 `NULL` 时禁用 `NOT IN` 短路。合并连接的 `(NULL, NULL)` 永不相等；空构建端仍为 `Left`、`Full` 与 `Anti` 保留 `NULL` 探测行。
+G0uxlhddmfLbZlmHdLPROg 绝不用 `xor_filter` 做精确去重。
+As8zeSBs4OtWvlJAkuU8xQ `PointGet` 与 `IndexLookUp` 始终保留残余选择、Mode A 作用域前缀与悲观锁；每次 TiKV、KV 与等锁等待都与取消和截止时间竞速。
+9mN-njP-2N2pdze5tZJzFQ # 编译与热路径
+Kytrgh7JvZcN9oghdkWdZw `compile::compile` 把 `PlanIr` 降为 `PhysExec`：过滤、投影、限制、去重、排序、聚合（含分组集与 `HAVING`）、窗口（含 `QUALIFY`）、哈希连接、集合运算、CTE 引用、相关 `LATERAL` 与递归 CTE 由编译器直接生成；TiKV DAG、点查、索引回表、系统目录、DML 与 `ANALYZE` 等需要存储句柄的叶子通过 `LeafBuilder` 静态契约注入。`LeafBuilder` 由编译器和执行器共享：相关 `LATERAL` 按左行重建右子树，递归 CTE 按工作表迭代重建递归步。
+d4T911uclMXS9vrzJ2KbgA 复合 `ON` 谓词拆成两侧列等值键与残余谓词：键进哈希桶，残余在 `左行 || 右行` 上校验，`INNER`/`OUTER`/`SEMI`/`ANTI` 语义一致。
+UJZkB_Dpx4bTCcKQmK-E-w 标量、`EXISTS` 与常量左值的 `IN` 子查询在首次拉取前执行一次，结果写入各表达式共享的槽位；需要外层行的相关子查询按行求值。查询侧由 `CorrelatedSubqueryExec` 重放子计划；DML 内的相关子查询由 `DmlCorrelatedSubquery` 在锁定当前行后刷新共享槽位，`wrap_subquery` 会把这些引用排除出一次性预求值。
+K2XIz-u0JOHDWZobWCR-eQ `HAVING`、`QUALIFY` 与聚合/窗口之上的投影通过槽位通道读取算子追加的结果列。
+KiQuMgLni0oNB0ZjWb0m_A `EvalScratch` 挂在 `ScalarExpr::Bound` 上复用字面量槽，并用 `SmallVec` 复用列与参数通道，逐行求值不再分配。
+QlKQt-a31_GfeM6mgy8O4g `SUM` 以 `i128` 或 `BigDecimal` 累加，滑窗回退与溢出切换保持对称；`sum(int2/int4)` 按 PG 规则加宽为 `int8`，`sum(int8)` 与 128 位输入返回 `numeric`，不饱和截断。
+IhowFreL3-7CwdA8urrChg `HierarchyExec` 把 `CONNECT BY` 的等值合取拆成 `PRIOR` 列与子行列对，一次扫描建立父键邻接索引；深度优先走查用活跃路径集合判环，`SYS_CONNECT_BY_PATH` 由可回退长度的路径缓冲区增量拼接，整体为线性扫描加输出规模。
+GiG4a7ocCYf4_dxet6_W0Q `AggregateExec` 在接收输入时直接折叠哈希表并按字节计量 `work_mem`，计量同时覆盖分组键堆内存、`DISTINCT` 集合与 `string_agg`、`array_agg`、`jsonb_agg` 等可变状态；超限后按分组哈希刷新到溢写分区。输出未溢写时从内存表分页；已溢写时逐个分区装载，若单个分区折叠后仍超过 `work_mem`，按递增深度与独立盐值再次哈希为子分区并逐子分区流式排出，倾斜数据也不会整片驻留；既无递归溢写设备也无溢写目录时，单个分区超出 `work_mem` 直接返回内存超限错误，不会无界驻留。多分组集同样受 `work_mem` 或溢写目录约束。
+H6WNoFbdL1gaMTnCZm9pew `SequenceExec` 按每个序列独立的 `SequenceMeta` 步进 `START`、`INCREMENT`、`MIN`、`MAX` 与 `CYCLE`，用 `checked_add` 处理 `i64::MAX` 与 `i64::MIN` 边界。配置分布式 `AutoIdCache` 时，任意合法元数据都从跨节点持久单调 tick 确定性映射到对应值，越过边界按 `CYCLE` 精确回绕或报告耗尽；没有缓存时使用本地游标。
+9qBvhqXmZhryiUSoQ_NP9A `SortedExec::with_limit` 用 `BinaryHeap` 保留最小的 N 行，超过上限的行立即淘汰。
+Vv2xgHjimVSnb3a03MclGA 唯一冲突探测会编译并求值表达式键与部分索引谓词，只检查实际进入索引的行。
+@README.md/en/fgalL2MpgpZd5pa4yH0Gug
+9sm-AaQya4JsrRCgJqFNVw # anydb_exec
+Hlo0E52L98-qRtGqIsFTow Vectorized pull executor for PostgreSQL 19 on TiKV 9.
+5fLo-ATFxS-vbUa37EuRpg It turns a bound plan into a single-core pipeline: TiKV DAG and point lookups emit row batches, while local operators handle joins, aggregations, window functions, recursive CTEs, writes, `COPY`, and spill-to-disk, with cancellation and statement/transaction deadlines checked at every batch boundary.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+zX4mZVG-ZUMLGOjPQ-Gbwg use hio::MockRuntime;
+QP2ONEiflZB2iwWSiEq7Kw use anydb_base::{OwnedDatum, SqlType, TimeoutBudget};
+cdBoHcFYyHIGlywP4jdcbQ use anydb_exec::{ExecContext, PhysExec, ValuesExec};
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+jPkitIXU1lluPabMog81bw let rt = MockRuntime::new()?;
+YQ3W4aXrLjpA7Qan4giQwg rt.block_on(async {
+XaSB4BK0qeujJaeuzLOqcQ let mut exec = PhysExec::Values(ValuesExec::new(
+mWgQOMWnTLnzTVnGwBX8xg vec![SqlType::Int8],
+P2-larKd8h5dksACCVhguw vec![vec![OwnedDatum::Int8(1)]],
+cU8FaAksDO2K2D1JUxwCKw let mut ctx = ExecContext::new(TimeoutBudget::empty());
+0b4YOUwvsbRwNlLOeOp6gQ let chunk = exec.next_chunk(&mut ctx).await?.expect("batch");
+AIXdm6a159W6ee4gR3FhSw assert_eq!(chunk.row_len(), 1);
+IRhK4_VCvuHqW0cFuYbQLg Ok::<(), Box<dyn std::error::Error>>(())
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+s1S551GPZYFIulyX10tDnQ # Operators
+HYCj77PZg6hkoM60G5rUqw The extended protocol's `max_row` is applied only when the root node calls `PhysExec::pull_portal`; `next_chunk` between parent and child operators always pulls full batches.
+ykNqA98DOY6pSm22U9NJEg Hash joins use a static `xor_filter` runtime filter: negative hits skip the exact bucket lookup, while positive hits still perform equality checks. When the build side exceeds `work_mem`, it switches to Grace hash partitioning; once partitions stop shrinking, it falls back to a block nested loop to avoid infinite recursive spilling.
+nLsoCRq8YzGO24yVwgbcHg Sort and spill segments use `anydb_frame` frames with CRC32; filters that fail validation are discarded outright and replaced with unfiltered scans. Ordered segments preserve the caller's `SortKeySpec` order, and descending keys disable memcomparable summaries.
+zbM3SmU-AO211f6ZbHpExA `SpillManager` writes using `hio_buf::AlignedBuf`, deletes the corresponding `spill-{id}.run` file when a segment is discarded, and releases all segments on `Drop`.
+q3RibygznMVl3bvhQCBl6Q `DmlHostSpi` is a protocol-agnostic write host contract. On the non-deferred path, `InsertExec` first allocates identifiers, runs `before_row` and generated columns, and verifies partitions before probing for arbitration; on the deferred path, it probes first and allocates and rechecks only on a miss. `UpdateExec`, `DeleteExec`, and `MergeExec` call `before_stmt`, `before_row`, generated columns, `CHECK`, partition redirection, and foreign keys in order, with custom indexes always maintained after the storage write succeeds, followed by `after_row` and `after_stmt`. Routing completes before locking and probing: the schema fence is set before writing to a subpartition, and `UPDATE` and `DELETE` remap handles using `target.projection`; when the primary key or partition key changes, the old row is deleted before the new row is inserted, and the unique key is re-probed in the target subpartition. The default implementation validates only nulls and encodes the primary key, and dialects with triggers override the corresponding hooks.
+qbMo87hiFRGRE2VTo5m0CQ `defer_auto_id` and `defer_default` are evaluated uniformly on `DmlHostSpi` via `target_meta`, `has_before_insert_trigger`, and `has_partition_key`, and overrides of these methods by an outer host are not silently overwritten by an inner `DmlHost`. Deferral occurs only when there is an explicit non-null arbitration, the conflict expression does not read `EXCLUDED.<column>`, and the column is not part of a `BEFORE INSERT` trigger, `CHECK`, partition key, generated column, or any unique key. An omitted column's `DEFAULT nextval(...)` can likewise wait for arbitration probing, and the sequence value is not consumed on a conflict hit; when the same row has both deferrable and non-deferrable default columns, the non-deferrable columns are evaluated before the first probe, while the deferrable columns retain empty placeholders and are evaluated only if the probe misses, following the same order even when no autonomous columns are present.
+t-PHEcvoICPTeYy1DiCQlw `SysViewHostSpi` emits system views batch by batch through `open_scan`, `next_batch`, and `close_scan` handles; `SysScanExec` opens the handle on the first pull and closes it once batches are exhausted. When `LIMIT` truncates early, or a parent operator errors or is cancelled, `Drop` closes unread handles via a cold path. `PgSysViewProvider` uses a `VecDeque` to pop batches from the front, avoiding repeated slice copies.
+FHSVAkX5CLN-SQ1sPb267g `DataChunk` uses one strongly typed, compact lane per column: fixed-width scalars use contiguous native arrays, text, bytes, and `jsonb` use contiguous byte buffers plus `u32` offset tables, and null bitmaps are stored alongside their columns. Filtering only rewrites the `SelVec` selection without copying column data; `CoprBatch` connects to these lanes through a single projection.
+ACNpG6zibsoWkMb98KCuGQ `InsertExec` supports `ON CONFLICT DO NOTHING / DO UPDATE / DO SELECT`, `RETURNING WITH (OLD, NEW)`, conflict detection for primary and secondary unique indexes, the exact lock strength of `DO SELECT`, and allocating AutoID only after arbitration probing misses. Arbitration indexes are probed before other unique constraints: expression arbitration accepts only bound indexes, ordinary-column arbitration matches only ordinary indexes with the same column set, and when the target is empty, any primary key or unique key can match; only when arbitration misses are conflicts with the remaining constraints reported as `23505`. Entries downgraded by `NULLS DISTINCT` to ordinary records are neither locked nor included in conflict detection. When `DO UPDATE` rewrites a partition key, the row is moved from the old partition to the new partition, and rewriting a row already inserted in the same statement returns `21000`. Omitted columns are filled with catalog defaults.
+CtmIokmB3NO5cLYNhY372w `UpdateExec` and `InsertExec` pull input chunk by chunk and stream `RETURNING WITH (OLD, NEW)`; unique index expressions are compiled once at construction, and rows whose primary key or secondary unique key changes are all moved via `replace_row`, reusing the same conflict detection. For `UPDATE ... FROM`, rewritten handles are registered only after locking rows and passing `WHERE` and `BEFORE`, and later duplicate matches are skipped outright, so `21000` is not falsely reported; when a table without a primary key moves across partitions, the host allocates a new handle.
+CNV8tUqfpEdaXsFht2CbZQ `UpdateExec`, `DeleteExec`, and `MergeExec` maintain primary, unique, and secondary indexes through `TableStore`, custom indexes are updated only after the storage write succeeds, and a delete miss does not touch indexes; a cross-partition `UPDATE` validates the target partition's maintained secondary unique indexes in addition to the target partition's primary key, and rejects writes on read-only layers. Unique probing in the target subpartition is compiled with the subtable's full projection, remapping both row values and column identifiers.
+Q0VzvlH-tb2cUKgR1WSJ_Q `MergeExec` executes the PG 19 `MERGE` clause sequentially; equality joins probe the target via a hash index, and when a target row is matched by multiple source rows it returns `21000`. Target rows first pass through the `USING` strategy, and new rows produced by `UPDATE`/`INSERT` then pass through `WITH CHECK`; failure returns `42501`. All predicates and assignments are evaluated asynchronously; `nextval`/`currval` may be re-evaluated within the statement. `UPDATE` supports partition migration; `INSERT` allocates handles for tables without primary keys and recompiles unique probes per subpartition, while mutable default values for omitted columns are evaluated by the host. When a concurrent delete causes a locked row to vanish, the `DELETE` branch does not fire `AFTER` triggers nor emit `RETURNING` output.
+vAXuFMJQmaPA78IuKjns_w In `InsertExec`, `DO UPDATE` evaluates on `old_row || new_row`; the `EXCLUDED` column reads the row to be inserted; the new row also passes through `WITH CHECK`.
+98RUhulRh52DSb607rHRwA `IndexLookUpExec` streams ordered, deduplicated index pages into a bounded `batch_get`, dynamically increasing page size and applying residual selection.
+qW9-rVcs4MKbRgv_Knnhkw `TableSampleExec` first intersects `LocalRegionCache` boundaries with table ranges, then strips the keyspace prefix: `REGIONS()` takes one row per Region, while `BERNOULLI` and `SYSTEM` sample by row or by entire Region, respectively.
+7wuT7s1Z3s1XSLtjL1ZstA `AnalyzeExec` constructs a native `REQ_TYPE_ANALYZE` request, uses `internal_stats` for measurement and `not_fill_cache`, and writes histograms, FM-Sketches, and MCV statistics into `SYS_STATS`. For index statistics on the local fallback path, it directly samples secondary-index prefixes and computes NDV, MCV, and histograms per index key column.
+yDa0Mu5PEKyxFqQHHh6GAw `CopyFromExec` incrementally parses text and CSV rows, supporting quoted multi-line fields and double-quote escaping; pipelined flushing is used only in optimistic, lock-free, savepoint-free transactions. The pessimistic path first locks the primary key and all unique probe keys; the `WITH CHECK` row strategy is enforced via asynchronous predicate evaluation. `CopyToExec` formats block by block per input batch; CSV follows RFC 4180 quoting, double-quote, and newline rules, distinguishing `NULL` markers from same-named literals; each block's formatted result is accounted in `work_mem`.
+XTo8oueu5vGCkiFTNvORTA # Boundaries
+zeB9AObH3Yub0uiBoM3iKw `NULL` does not enter the equality-join filter; when the build side contains `NULL`, the `NOT IN` short-circuit is disabled. In merge joins, `(NULL, NULL)` is never equal; an empty build side still preserves `NULL` probe rows for `Left`, `Full`, and `Anti`.
+G0uxlhddmfLbZlmHdLPROg Never use `xor_filter` for exact deduplication.
+As8zeSBs4OtWvlJAkuU8xQ `PointGet` and `IndexLookUp` always retain residual selection, Mode A scope prefixes, and pessimistic locks; every wait on TiKV, KV, or lock acquisition races against cancellation and the deadline.
+9mN-njP-2N2pdze5tZJzFQ # Compilation and Hot Paths
+Kytrgh7JvZcN9oghdkWdZw `compile::compile` lowers `PlanIr` to `PhysExec`: filters, projections, limits, deduplication, sorting, aggregation (including grouping sets and `HAVING`), windowing (including `QUALIFY`), hash joins, set operations, CTE references, correlated `LATERAL`, and recursive CTEs are generated directly by the compiler; leaves that require storage handles—TiKV DAG, point queries, index table lookups, system catalogs, DML, and `ANALYZE`—are injected via the `LeafBuilder` static contract. `LeafBuilder` is shared by the compiler and the executor: correlated `LATERAL` rebuilds the right subtree per left row, and recursive CTEs rebuild the recursive step iteratively per working-table iteration.
+d4T911uclMXS9vrzJ2KbgA Compound `ON` predicates are split into equality keys on columns from both sides and residual predicates: keys go into hash buckets, and residuals are validated on `left_row || right_row`, with consistent semantics across `INNER`/`OUTER`/`SEMI`/`ANTI`.
+UJZkB_Dpx4bTCcKQmK-E-w Scalar, `EXISTS`, and constant-left-value `IN` subqueries are executed once before the first fetch, with results written to slots shared across expressions; correlated subqueries that require outer rows are evaluated per row. On the query side, `CorrelatedSubqueryExec` replays the subplan; correlated subqueries within DML are refreshed by `DmlCorrelatedSubquery` after locking the current row, and `wrap_subquery` excludes these references from one-shot pre-evaluation.
+K2XIz-u0JOHDWZobWCR-eQ `HAVING`, `QUALIFY`, and projections above aggregates or windows read result columns appended by operators through slot channels.
+KiQuMgLni0oNB0ZjWb0m_A `EvalScratch` is attached to `ScalarExpr::Bound` to reuse literal slots and uses `SmallVec` to reuse column and parameter channels, so per-row evaluation performs no further allocation.
+QlKQt-a31_GfeM6mgy8O4g `SUM` accumulates in `i128` or `BigDecimal`, keeping sliding-window rollback and overflow switching symmetric; `sum(int2/int4)` is widened to `int8` per PG rules, `sum(int8)` and 128-bit inputs return `numeric`, with non-saturating truncation.
+IhowFreL3-7CwdA8urrChg `HierarchyExec` decomposes `CONNECT BY` equality conjunctions into `PRIOR` columns and child-row pairs, building a parent-key adjacency index in a single scan; depth-first traversal uses an active-path set for cycle detection, and `SYS_CONNECT_BY_PATH` is incrementally concatenated from a path buffer with retractable length, yielding overall complexity of linear scan plus output size.
+GiG4a7ocCYf4_dxet6_W0Q `AggregateExec` folds the hash table directly upon receiving input and meters `work_mem` in bytes, covering grouping-key heap memory, the `DISTINCT` set, and mutable state such as `string_agg`, `array_agg`, and `jsonb_agg`; on exceeding the limit, it flushes to spill partitions by group hash. When output has not spilled, it pages from the in-memory table; when spilled, it loads partitions one by one—if a single partition still exceeds `work_mem` after folding, it is rehashed into subpartitions with increasing depth and independent salts, then streamed out subpartition by subpartition so that skewed data does not remain entirely in memory; when neither recursive spill devices nor a spill directory are available, a single partition exceeding `work_mem` returns an out-of-memory error directly, with no unbounded retention. Multiple grouping sets are likewise constrained by `work_mem` or the spill directory.
+H6WNoFbdL1gaMTnCZm9pew `SequenceExec` steps through `START`, `INCREMENT`, `MIN`, `MAX`, and `CYCLE` for each sequence via its independent `SequenceMeta`, using `checked_add` to handle the `i64::MAX` and `i64::MIN` boundaries. When a distributed `AutoIdCache` is configured, any valid metadata is deterministically mapped to its corresponding value from a cross-node persistent monotonic tick; past a boundary it wraps precisely per `CYCLE` or reports exhaustion. Without a cache, a local cursor is used.
+9qBvhqXmZhryiUSoQ_NP9A `SortedExec::with_limit` uses a `BinaryHeap` to retain the smallest N rows, immediately evicting any row that exceeds the limit.
+Vv2xgHjimVSnb3a03MclGA Unique-conflict detection compiles and evaluates the expression key and partial-index predicates, checking only the rows that actually enter the index.

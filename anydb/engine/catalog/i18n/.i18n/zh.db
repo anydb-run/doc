@@ -1,0 +1,92 @@
+$kEXrZjFeegaJPNxxs6G_GQ
+v5MmoWXkCk6rDYB1qPSTpQ # anydb_catalog
+iC9cyxdFxk0EtIFuOYAWwQ anydb 的无限 `u64` 目录、双模式物理布局与毫秒级失效。
+nuocDw0bwzUI3GUCAS_AzQ `TenantId -> DatabaseId -> SchemaId -> TableId` 四级命名空间没有上限，元数据存放在 `phys_table_id` 为 `1..=1023` 的保留系统表里，按需点查单个对象，常驻内存只与热点表数量相关。
+d5H6hwK-pg16BdQb9wxwng 目录同时支持两种物理形态：Mode A 让多个逻辑表共享一个模板物理表，用全局唯一的 `scope_id` 做前导隔离；Mode B 为每张表分配独立的 `phys_table_id`。DDL 提交后由 CDC 元数据流广播定长失效消息，各 SQL 核精确淘汰单条缓存，不做全量重建。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+ogRezbVDol8RSNPnye2R3Q use anydb_catalog::{CatalogCache, TableMeta};
+mfTn1af6QONCw2pJ-J5OPg fn cached(cache: &CatalogCache, meta: TableMeta) -> usize {
+VrvZcpob3y5JSIhL9_JXhQ cache.put(meta);
+ld5VNSaHctUQFB5pTT4M7Q cache.len()
+j9puHgaNvpb1sY_XsgqlVw ```
+wbmhrz-r0cT0Re9vujHRTg 全局标识统一由 `anydb_autoid::SysIdAllocator` 分配，目录层不再持有本地分配器。
+chuYXfB1PfdE_QTkVw4REw # 接口
+KQN9QIcAOZmiXAIVhpWbFA # 命名空间与系统表
+prnNwUClVcnFUd5QNIbdnQ `SYS_META_DB`、`SYS_META_SCHEMA`、`SYS_META_OBJ`：按 `(tenant, database, schema, table)` 组织点查行。
+3WKk4CoTYOC43K5GucEOUg `SYS_META_OID`：`(tenant, database, oid) -> obj_key` 反向查找；`1..=16383` 固定留给内置引导对象，用户对象从 `16384` 开始。
+W2Xaw5qmJ2VALhbI2HtVTg CDC 元数据区间为 `[SYS_META_DB, 64)`，包含库、模式、对象、反向 OID、角色表与租户系统表；`meta_stream_range` 用九字节表前缀作边界，同时覆盖 `_r` 行空间与 `_i` 索引空间。
+drNNFTSWtlji4OTb6pb9ug 协调表位于 `[64, 71]`：`SYS_SCHEMA_VER=64`、`SYS_SCHEMA_DIFF=65`、`SYS_NODE_LEASE=66`、`SYS_DDL_LEASE=67`、`SYS_ADVISORY_LOCK=68`、`SYS_SUB_LEASE=69`、`SYS_CANCEL_SIGNAL=70`、`SYS_CONN_LEASE=71`；高频的 `SYS_SSI_EPOCH=72`。它们都不进入 CDC 元数据流。
+9Daj_yAOkY2LUQQTwJ1eUA 非 CDC 系统区 `[128, 1024)`：`SYS_USAGE_CURRENT=128`、`SYS_USAGE_BUCKET=129`、`SYS_USAGE_TABLE=130`、`SYS_USAGE_LEASE=131`、`SYS_STATS=132`、`SYS_AUTOID=133`；`is_system_key` 覆盖整段，键编解码以 `tenant_id_be || db_id_be || ... || node_id` 结尾，支持无锁按节点更新。
+F8EhxfBWGOoGvG9eQRCcuQ `SYS_AUTOID`：自增窗口水位，键为 `(tenant, database, seq)`；`autoid_tenant_prefix` / `autoid_tenant_end` 给出按租户清理的精确区间。
+W53FP7fzttX0BPzQj2t6Rg `SYS_GC_LEASE`：每 Keyspace GC 协调者的租约。持有者是 128 位进程唯一标识，过期时间取 PD TSO 物理毫秒；`Catalog::acquire_gc_lease` 用同一个 `start_ts` 完成读取、过期判定与 CAS 写入，缺失行走 `Assertion::NotExist`。
+VXMoRm9dLSiDnBw7Vp6wqw `SYS_NODE_LEASE`：节点心跳，记录节点编号、租约持有者、已应用的 schema 版本与最老活跃事务 `start_ts`。
+P3z3pVlxPjug_BDNIz8bQw 所有系统表都遵循 `b't' || encode_i64(id) || b"_r"`，可直接使用 TiKV 事务、Row v2 与 CDC。目录与自增层共用同一个提交内核：单区域且键数不超过上限时尝试一阶段提交；命中 `already_committed_ts` 直接成功；一阶段未决时只读探测主键状态；进入第二阶段后不再对副键发回滚。
+3mzBBLvOC4gPSA4sVcHoWg # 双模式物理布局
+LfjW-Zhp-VZAiikxFGm0rA `TableMeta::scope_id` 为 `Some` 时是 Mode A：前导 `Datum::U64` 编码为 `[0x04, u64_be(scope_id)]`，`scope_range` 给出 `[scope, scope + 1)` 的精确边界。
+cvMWVD8P7TXduHfI-uZm2g `scope_id` 为 `None` 时是 Mode B：`phys_table_id` 位于 `1024..=i64::MAX`。
+as0Y2EZvnD29dAoU7_wwLQ 物理表、模式、视图、序列、OID、行号、GIN 文档号、GC 任务号与 DDL 作业号统一由 `anydb_autoid` 的无状态单调窗口分配，所有计算节点共享同一水位行。
+y7IS3RWoGL4kx0wOEU-l9Q # 缓存与失效
+JrQj1paQMIOKiSMVEmP96Q `BoundedLru`：`hio_slab::Slab` 槽位加侵入式双向链表，命中、插入、淘汰均为 O(1)；槽位表与索引按需增长，空闲回收时裁剪并释放容器。
+p_FM69OlCq2xgrJWiO1eCQ `CatalogCache` 保存 `Rc<TableMeta>` 与方言扩展，命中零拷贝；`get_cached` 直接返回共享条目。
+IfwoyuLHpkJj2W_slaUvMg `CatalogInvalidation`：只含五个 `u64` 的 `Copy` 消息，可经 `hio` mesh 跨核广播；`table_id == 0` 表示清空整个缓存，其余只淘汰目标表。`apply_invalidation` 只借用 `&self`。
+gGnL1en6rsjExYW08TlKuw `MetaStream::invalidation`：把九字节元数据区间内的 CDC 事件投影为失效消息，非元数据键零分配跳过。
+31jUrUv54NG8FiMmX_GA-g # 元数据模型
+tLyUJrvfMZJm0unJ2_eBBw `TableMeta`：`pg_oid`、`phys_table_id`、`scope_id`、`temporary`、`unlogged`、`replica_identity`、`relallfrozen`、`table_version`、列、约束与索引。
+-3Y2bYNfbYzAuPNoeQuPUg `ColumnMeta`：`col_id >= 1`，`default_val` 支持 Row v2 零重写补列，`attgenerated` 区分普通、存储生成与虚拟生成列。
+oDiXioEKpiixpzSqskObZA `ConstraintMeta`：支持 PostgreSQL 17+ 的一等 `NOT NULL` 约束（`contype = 'n'`）以及 `conenforced`、`conperiod`。
+1o1tSOXgY_5WpLYmzLRSdQ `IndexMeta`：保存序号表达式字节、`nulls_not_distinct`、`INCLUDE` 列与在线状态。
+O_xbi4BmLDwNz3fhl2zCEQ `TenantMeta`：`timeout_ceiling` 是租户顶层权威，`max_conn` 限制租户连接数（`0` 为不限），`require_tls` 按租户强制 TLS。
+6ZNJy7_16gfL-gTaUBi0kw `DatabaseMeta`：除库名、所有者与排序信息外，新增 `timeout_ceiling` 与 `max_conn`，写入时不得宽于所属租户。
+6pk6ihACedh4-qy_JFZCxA `RoleMeta`：按 `(tenant_id, role_id)` 存储、`(tenant_id, name)` 建名称索引；包含 `scope`、`allowed_db_id`、登录与建库/建角色/审计/复制标志、`conn_limit`、`rolvaliduntil`、SCRAM 校验子与 `timeout_ceiling`。不同租户可各自拥有 `app`、`readonly` 等同名角色。
+Nr16pJGe_qlfoBOeXZJK4w `Catalog::update_tenant` / `update_database` / `create_role` / `alter_role` / `drop_role` / `get_role` / `get_role_by_name` / `list_role_li`：写入时校验子层不宽于租户，越界返回 SQLSTATE `42501`，同租户同名角色返回 `42710`；创建与改名以不存在断言保证名称索引唯一，删除与改名同步维护名称索引。
+8c4eL1o63A_V4_gEZvFZfw `TableMeta.tier_policy`：冷热分层与写策略，默认 `HOT_ONLY`。
+P57fOVU61ktrlJF0ri3oyQ `DatabaseMeta`：补齐 `db_id`、`owner_role_id`、`datlocale`、`datlocprovider`、`encoding`、`collate`、`ctype`。
+9OiPNMQrJwZpnJxg2APWPw 编码只有一种规范紧凑格式：固定核心字段后接可选方言 TLV 尾。数组列同时保留具体 `*Array` 与 `AnyArray + elem_type` 两种表示，`elem_type` 无损往返。
+jOsxKqMQrwqnsnFlwpSBPg 所有复合写操作在同一 `start_ts` 内完成读取校验与预写；`register_table` 写入前记录观察到的失效水位，提交后按新鲜度回填缓存。
+@README.md/en/kEXrZjFeegaJPNxxs6G_GQ
+v5MmoWXkCk6rDYB1qPSTpQ # anydb_catalog
+iC9cyxdFxk0EtIFuOYAWwQ anydb's unbounded `u64` directory, dual-mode physical layout, and millisecond-level invalidation.
+nuocDw0bwzUI3GUCAS_AzQ The four-level `TenantId -> DatabaseId -> SchemaId -> TableId` namespace has no upper limit. Metadata is stored in reserved system tables where `phys_table_id` ranges from `1..=1023`. Individual objects are queried on demand, and in-memory residency scales only with the number of hot tables.
+d5H6hwK-pg16BdQb9wxwng The directory supports two physical forms simultaneously. Mode A lets multiple logical tables share a single template physical table, using a globally unique `scope_id` as a leading isolation prefix. Mode B assigns each table its own independent `phys_table_id`. After a DDL commit, the CDC metadata stream broadcasts fixed-length invalidation messages, and each SQL core precisely evicts a single cache entry without triggering a full rebuild.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+ogRezbVDol8RSNPnye2R3Q use anydb_catalog::{CatalogCache, TableMeta};
+mfTn1af6QONCw2pJ-J5OPg fn cached(cache: &CatalogCache, meta: TableMeta) -> usize {
+VrvZcpob3y5JSIhL9_JXhQ cache.put(meta);
+ld5VNSaHctUQFB5pTT4M7Q cache.len()
+j9puHgaNvpb1sY_XsgqlVw ```
+wbmhrz-r0cT0Re9vujHRTg Global identifiers are uniformly allocated by `anydb_autoid::SysIdAllocator`. The directory layer no longer holds a local allocator.
+chuYXfB1PfdE_QTkVw4REw # Interfaces
+KQN9QIcAOZmiXAIVhpWbFA # Namespaces and system tables
+prnNwUClVcnFUd5QNIbdnQ `SYS_META_DB`, `SYS_META_SCHEMA`, `SYS_META_OBJ`: point-lookup rows organized by `(tenant, database, schema, table)`.
+3WKk4CoTYOC43K5GucEOUg `SYS_META_OID`: reverse lookup from `(tenant, database, oid) -> obj_key`. The range `1..=16383` is reserved for built-in bootstrap objects; user objects start at `16384`.
+W2Xaw5qmJ2VALhbI2HtVTg The CDC metadata interval is `[SYS_META_DB, 64)`, covering databases, schemas, objects, reverse OIDs, role tables, and tenant system tables. `meta_stream_range` uses a nine-byte table prefix as its boundary, spanning both the `_r` row space and the `_i` index space.
+drNNFTSWtlji4OTb6pb9ug Coordination tables occupy `[64, 71]`: `SYS_SCHEMA_VER=64`, `SYS_SCHEMA_DIFF=65`, `SYS_NODE_LEASE=66`, `SYS_DDL_LEASE=67`, `SYS_ADVISORY_LOCK=68`, `SYS_SUB_LEASE=69`, `SYS_CANCEL_SIGNAL=70`, `SYS_CONN_LEASE=71`; the high-frequency `SYS_SSI_EPOCH=72`. None of these enter the CDC metadata stream.
+9Daj_yAOkY2LUQQTwJ1eUA Non-CDC system region `[128, 1024)`: `SYS_USAGE_CURRENT=128`, `SYS_USAGE_BUCKET=129`, `SYS_USAGE_TABLE=130`, `SYS_USAGE_LEASE=131`, `SYS_STATS=132`, `SYS_AUTOID=133`. `is_system_key` covers the entire range. Key encoding/decoding ends with `tenant_id_be || db_id_be || ... || node_id`, enabling lock-free per-node updates.
+F8EhxfBWGOoGvG9eQRCcuQ `SYS_AUTOID`: auto-increment window watermarks, keyed by `(tenant, database, seq)`. `autoid_tenant_prefix` / `autoid_tenant_end` define the exact range for per-tenant cleanup.
+W53FP7fzttX0BPzQj2t6Rg `SYS_GC_LEASE`: lease for each Keyspace GC coordinator. The holder is a 128-bit process-unique identifier, and the expiration is taken from PD TSO physical milliseconds. `Catalog::acquire_gc_lease` uses the same `start_ts` to perform the read, expiry check, and CAS write in one pass; a missing entry follows `Assertion::NotExist`.
+VXMoRm9dLSiDnBw7Vp6wqw `SYS_NODE_LEASE`: node heartbeat recording the node number, lease holder, applied schema version, and the oldest active transaction's `start_ts`.
+P3z3pVlxPjug_BDNIz8bQw All system tables follow the `b't' || encode_i64(id) || b"_r"` format and can directly use TiKV transactions, Row v2, and CDC. The directory and auto-increment layers share the same commit kernel: a one-phase commit is attempted when the operation touches a single region and the key count stays within the limit; hitting `already_committed_ts` succeeds immediately; if the first phase is pending, a read-only probe checks the primary key state; after entering the second phase, no rollback is sent for secondary keys.
+3mzBBLvOC4gPSA4sVcHoWg # Dual-mode physical layout
+LfjW-Zhp-VZAiikxFGm0rA When `TableMeta::scope_id` is `Some`, Mode A is in effect: the leading `Datum::U64` is encoded as `[0x04, u64_be(scope_id)]`, and `scope_range` yields the exact boundary `[scope, scope + 1)`.
+cvMWVD8P7TXduHfI-uZm2g When `scope_id` is `None`, Mode B is in effect: `phys_table_id` falls in `1024..=i64::MAX`.
+as0Y2EZvnD29dAoU7_wwLQ Physical tables, schemas, views, sequences, OIDs, row numbers, GIN document numbers, GC task numbers, and DDL job numbers are all allocated via `anydb_autoid`'s stateless monotonic window. All compute nodes share the same watermark row.
+y7IS3RWoGL4kx0wOEU-l9Q # Caching and invalidation
+JrQj1paQMIOKiSMVEmP96Q `BoundedLru`: `hio_slab::Slab` slots plus an intrusive doubly linked list; hit, insert, and evict are all O(1). The slot table and index grow on demand, and idle reclamation trims and releases the containers.
+p_FM69OlCq2xgrJWiO1eCQ `CatalogCache` stores `Rc<TableMeta>` and dialect extensions; hits are zero-copy. `get_cached` returns the shared entry directly.
+IfwoyuLHpkJj2W_slaUvMg `CatalogInvalidation`: a `Copy` message containing only five `u64` values, broadcastable across cores via the `hio` mesh. A `table_id == 0` means flush the entire cache; otherwise only the target table is evicted. `apply_invalidation` borrows only `&self`.
+gGnL1en6rsjExYW08TlKuw `MetaStream::invalidation`: projects CDC events within the nine-byte metadata interval into invalidation messages; non-metadata keys are skipped with zero allocation.
+31jUrUv54NG8FiMmX_GA-g # Metadata model
+tLyUJrvfMZJm0unJ2_eBBw `TableMeta`: `pg_oid`, `phys_table_id`, `scope_id`, `temporary`, `unlogged`, `replica_identity`, `relallfrozen`, `table_version`, columns, constraints, and indexes.
+-3Y2bYNfbYzAuPNoeQuPUg `ColumnMeta`: `col_id >= 1`; `default_val` supports zero-rewrite column addition in Row v2; `attgenerated` distinguishes between regular, stored-generated, and virtual-generated columns.
+oDiXioEKpiixpzSqskObZA `ConstraintMeta`: Supports first-class `NOT NULL` constraints in PostgreSQL 17+ (`contype = 'n'`), as well as `conenforced` and `conperiod`.
+1o1tSOXgY_5WpLYmzLRSdQ `IndexMeta`: Stores the byte representation of the ordinality expression, `nulls_not_distinct`, `INCLUDE` columns, and online status.
+O_xbi4BmLDwNz3fhl2zCEQ `TenantMeta`: `timeout_ceiling` is the tenant-level authoritative ceiling; `max_conn` limits the tenant's connection count (`0` for unlimited); `require_tls` enforces TLS per tenant.
+6ZNJy7_16gfL-gTaUBi0kw `DatabaseMeta`: Beyond database name, owner, and collation info, adds `timeout_ceiling` and `max_conn`; on write, these must not exceed the owning tenant's limits.
+6pk6ihACedh4-qy_JFZCxA `RoleMeta`: Stored by `(tenant_id, role_id)` and indexed by `(tenant_id, name)`; includes `scope`, `allowed_db_id`, login/create-database/create-role/audit/replication flags, `conn_limit`, `rolvaliduntil`, SCRAM verifier, and `timeout_ceiling`. Different tenants may each have identically named roles such as `app` and `readonly`.
+Nr16pJGe_qlfoBOeXZJK4w `Catalog::update_tenant` / `update_database` / `create_role` / `alter_role` / `drop_role` / `get_role` / `get_role_by_name` / `list_role_li`: On write, validates that child-layer limits do not exceed the tenant's; out-of-bounds returns SQLSTATE `42501`, and a same-name role within the same tenant returns `42710`; creation and rename use a not-exists assertion to guarantee name-index uniqueness; deletion and rename maintain the name index synchronously.
+8c4eL1o63A_V4_gEZvFZfw `TableMeta.tier_policy`: Hot/cold tiering and write policy; defaults to `HOT_ONLY`.
+P57fOVU61ktrlJF0ri3oyQ `DatabaseMeta`: Fills in `db_id`, `owner_role_id`, `datlocale`, `datlocprovider`, `encoding`, `collate`, and `ctype`.
+9OiPNMQrJwZpnJxg2APWPw Encoding has a single canonical compact format: fixed core fields followed by an optional dialect-specific TLV trailer. Array columns retain both the concrete `*Array` and the `AnyArray + elem_type` representations; `elem_type` round-trips losslessly.
+jOsxKqMQrwqnsnFlwpSBPg All compound write operations complete read validation and pre-write within the same `start_ts`; `register_table` records the observed invalidation watermark before writing, and backfills the cache by freshness after commit.

@@ -1,0 +1,116 @@
+$8PCydslerwjeHjAUryrrow
+Q0ptZ-gIw9Ryd6VZwmN0MA # anydb_ddl
+cG2CaFWnIh6IQQWDcT8UYA anydb 的在线 DDL 与物化视图刷新层。
+sq3_JKKgeNrpGnTW8UatUw `DdlJob` 按 `hash64(tenant_id)` 分散到 `SYS_DDL_JOB` 的多个分片，不同租户的 `CREATE`、`ALTER`、`DROP` 各走各的键，没有全局锁，也没有热点行。
+drIPWkj_dIHC3rtixXUFvw `TRUNCATE` 与 `DROP TABLE` 只在一个目录事务里交换物理表号或作用域、摘除表描述，并把旧的行区间与全部索引区间写入 GC 队列。区间销毁由每 Keyspace 的 `GcCoordinator` 驱动：仅当 PD API v2 的 GC 安全点与服务安全点都越过 `drop_ts` 后，才调用 `unsafe_destroy_range`，因此前台耗时与表大小无关。
+DWF8YbYHiNu21oXNMI_edQ `CREATE INDEX` 按 `Absent -> DeleteOnly -> WriteOnly -> WriteReorg -> Public` 四阶段推进：`WriteOnly` 起新写入维护索引，`WriteReorg` 期间按有界事务回填存量行，只有 `Public` 对优化器可见，每个阶段的进度都写入 `SYS_DDL_JOB`。
+ptsZOXzMhG-kOlg6PY_CEQ `ADD COLUMN DEFAULT <常量>` 只更新 `ColumnMeta::default_val` 并递增 `table_version`；读取端按默认值补列，无需扫描。`random()`、序列等易变默认值改为有界批次回填。
+3fxPvX_vdOSo_HemzDMqbQ `ALTER TABLE` 只重写目录描述与 OID 映射，禁止改变物理表号或作用域；改变物理身份必须使用 `TRUNCATE`。
+GkF6lsKmva5kuXebxRGTLg 共享 Region 的 Mode A 表使用 `StaleRead(target_ts)` 加事务差异回写，不冻结 Region；仅独占物理表在管理员授权且 `target_ts >= gc_safe_point` 时调用 Region 级 flashback。
+ARDHtx0LC4OTsPcVMTsevA 物化视图支持原子换表全量刷新，以及基于唯一键外连接的并发刷新。并发刷新按唯一键分页读取两侧快照，按有界事务提交最小差异，不把任一快照整体读入内存。CDC 增量维护只接受代数可维护的查询，并用 `SYS_IVM_LEASE` 单写者租约围栏多节点刷新。
+AQva8d41G2SGGFlTkcRD_g 所有目录写入与其 `commit_ts` 同事务提交，CDC 观察到的结构变更与 DML 严格按提交顺序排列。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+ItYmyThlMRFgpE-fB8fKMg use anydb_catalog::TableMeta;
+EdhV_x-1X6ennp1EhmvgaQ use anydb_ddl::{DdlExecutor, DdlQueue, Error};
+zrlHoq4WHjKNL_Dfh94qvg use anydb_kv::MockCluster;
+B0q9s2Cz29tuvFUXroUMDA async fn demo(
+AeiQymGR8FmxL_F9Givpbw cluster: MockCluster,
+SaZuz1iXeKMm3la4eE9ttg queue: DdlQueue<MockCluster>,
+In50gyuoAbR9M7mtPVKFbQ meta: &TableMeta,
+UyOH_wVA2P7X_ZzdO3v5mA ) -> Result<(), Error> {
+bPjUmwXAQI6Jyfm3hsVqPQ let mut executor = DdlExecutor::new(cluster, 1, 1)?;
+AALB4KCzhKfm0JcR39bsyg let shard = queue.shard_of(meta.tenant_id.get());
+uOicQ3uF7gIrJrhGS_c4Ng // 同一租户的 DDL 串行，其他分片不受影响。
+V3GcizCZBTjdGjwrKuAw-w if let Some(_lease) = queue.try_lease(shard) {
+XJ1FOj0mKoLJtLjis9r0Sw executor.truncate_table(meta).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # 接口
+xXJQ6W_N7aN4Ezc2zxo63A # 分片队列
+73LhADcH0tAMhxZr4Up1XA `DdlQueue::new`、`shard_of`：按租户散列到固定分片。
+vw7hUGgIc1T9PB-IErtEow `DdlQueue::submit`、`next`、`pending`、`complete`：写入、读取与删除分片内的任务。
+2HyTQ5wu_npx5rjKykwC9Q `DdlQueue::try_lease`：租用单个分片；不同分片可以同时被租用。
+gcbKio5YKxnUHLAZqPF4IQ # 表重建与回收
+1IxM8NMQRlb9S6ouljB7Xg `DdlExecutor::truncate_table`：Mode B 分配新物理表号，Mode A 推进作用域，返回旧区间对应的 GC 任务。
+EMNRZ2gxX9aBBalpli3NKQ `DdlExecutor::drop_table`：摘除表描述与 OID 映射，并登记全部区间。
+WgpYGQrEoTi-Ijqr2LzIvA `DdlExecutor::alter_table`：递增表版本并原子重写描述与 OID 映射；物理身份变化会被拒绝。
+yDjz5WTBPQmU-vapWqTBUw `DdlExecutor::create_index`：在线建索引，返回最终描述、回填行数、`job_id` 与分片；失败时把任务标记为 `Failed`，已提交的阶段可据此续跑。
+7HjKW2_lfyUT6prECFWcnA `DdlOutcome.reset_byte_li` / `ResetTableByte`：`DROP`、`TRUNCATE` 在提交时清零对应表的逻辑字节计数，计费侧无需等待漂移对账。
+SZ_wGsBSrVPmbqJhxnW3bA `GcQueue::enqueue`、`drain`、`advance_and_drain`：仅在安全点越过 `drop_ts` 后删除区间。
+4IwohTZGcrTyw8C17rnAFw `GcQueue::acquire_lease`：通过目录行的比较并写获取或续租；并发竞争时只有一个核心成功，过期租约用更高 `lease_epoch` 围栏。
+mYnQkQEJl9HTvarDhnZS4A `prefix_next`、`table_range`：无溢出的区间上界，`i64::MAX` 时结束于 `b'u'`。
+0FyBgM-cRAwCzufxnWVnxA # 列与恢复
+FDv8ucXOmFT_BHLrjs62Dg `DdlExecutor::add_column`：常量默认值直接写目录；易变默认值返回 `BackfillJob`。
+uEKA423MHuC-yhcG7Fmxdg `DdlExecutor::run_backfill`：沿本地 Region 缓存切分扫描任务，按批次重写存量行；请求带 `not_fill_cache` 与 `internal_ddl` 来源，写冲突时缩小批次重试，循环间协作让出调度，整体受 `TimeoutBudget` 约束。
+oBwMX5k6m3OYkFS3L9Eepw `DdlExecutor::flashback_shared`：`StaleRead` 扫描加差异回写，行与全部二级索引在同一事务恢复，不冻结 Region。
+DmZN1AsUIeD2YX3XUSGNBw `DdlExecutor::flashback_isolated`：校验管理员授权与安全点后调用 `RegionFlashbackHook`。
+JiXxmXvd_f3ZpoZmbF5pZw `load_table`：按目录对象键读取最新表描述。
+0GlKrzQ3otpGfHZ22VXaWQ # 物化视图与增量维护
+RL6U57sDvyg5q2zJINFenQ `MatView`：视图标识、名称、可见物理表、单调刷新代数、是否已填充与候选唯一索引列表；`MatView::new` 创建已填充视图，`MatView::new_without_data` 创建未填充视图。
+5SLeJX1LjuUv1yOVA_lJsA `UniqueIndex`、`UniqueIndexSpec`：并发刷新所需的唯一索引描述；只有有效、非部分、非延迟、非表达式的简单列唯一索引可用于差异匹配。
+pEkqM6Awtj-6pNtYioW2nQ `validate_concurrent`：拒绝未填充视图或缺少合适唯一索引的并发刷新，返回 `55000`。
+nXHFX23iCbb84QEqINHA3g `refresh_full`：原子交换 `phys_table_id`，把旧表区间交给 `DestroyHost` 延迟回收，并推进刷新代数。
+cyenh4ixanRif_0q3QozXA `refresh_concurrently`：按唯一键分页读取新旧快照，以有界事务提交最小差异；`begin_refresh` 先占用按视图的刷新围栏，第二个并发刷新直接收到 `RefreshEpochChanged`，中途失败则释放围栏并标记视图需要全量重载，避免可见表停留在无标记的半刷新状态。
+XLcD2y_efwq2lv9peb8q2w `MatViewHost`：换表、共享读时间戳、分页快照扫描、单事务差异应用、刷新围栏占用与失败释放的宿主角；差异应用必须校验 `expected_phys_table_id` 与 `expected_refresh_epoch`。
+quoJtfpnTbRP2CnEf-oMHg `ViewShape`、`action_for`：判断查询是否可增量维护；单表过滤投影、有界主外键内连接与 `COUNT`/`SUM`/`AVG` 生成 `Delta`，其余情况回退全量刷新。
+7tDiDaPfEJeHGzSBiZLC8w `ivm_lease_key`：增量维护租约位于 `SYS_IVM_LEASE`，键由租户、数据库与视图组成。
+MBM-m0oH8rRbR4nHKkdYTQ `acquire`、`renew`、`mark_applied`、`release`：以比较并写维护租约；`acquire` 拒绝零所有者哨兵（返回 `22023`），过期租约以更高 epoch 接管，旧写者在下一次写入时被围栏。
+@README.md/en/8PCydslerwjeHjAUryrrow
+Q0ptZ-gIw9Ryd6VZwmN0MA # anydb_ddl
+cG2CaFWnIh6IQQWDcT8UYA The online DDL and materialized-view refresh layer of anydb.
+sq3_JKKgeNrpGnTW8UatUw `DdlJob` entries are sharded across multiple partitions of `SYS_DDL_JOB` by `hash64(tenant_id)`; `CREATE`, `ALTER`, and `DROP` from different tenants each use their own keys, with no global locks and no hot rows.
+drIPWkj_dIHC3rtixXUFvw `TRUNCATE` and `DROP TABLE` swap the physical table ID or scope and detach the table descriptor within a single catalog transaction, then enqueue the old row ranges and all index ranges into the GC queue. Range destruction is driven by the per-Keyspace `GcCoordinator`: `unsafe_destroy_range` is invoked only after both the PD API v2 GC safe point and the service safe point have passed `drop_ts`, so foreground latency is independent of table size.
+DWF8YbYHiNu21oXNMI_edQ `CREATE INDEX` advances through four stages: `Absent -> DeleteOnly -> WriteOnly -> WriteReorg -> Public`. From `WriteOnly` onward, new writes maintain the index; during `WriteReorg`, existing rows are backfilled in bounded transactions; only the `Public` state is visible to the optimizer, and the progress of each stage is recorded in `SYS_DDL_JOB`.
+ptsZOXzMhG-kOlg6PY_CEQ `ADD COLUMN DEFAULT <constant>` only updates `ColumnMeta::default_val` and increments `table_version`; the read side fills in the column with the default value without requiring a scan. Volatile defaults such as `random()` and sequences are backfilled in bounded batches instead.
+3fxPvX_vdOSo_HemzDMqbQ `ALTER TABLE` only rewrites the catalog descriptor and OID mapping; changing the physical table ID or scope is prohibited. To change the physical identity, `TRUNCATE` must be used.
+GkF6lsKmva5kuXebxRGTLg Mode A tables that share Regions use `StaleRead(target_ts)` with transactional delta write-back, without freezing the Region; only exclusively owned physical tables invoke Region-level flashback, and only when authorized by an administrator and `target_ts >= gc_safe_point`.
+ARDHtx0LC4OTsPcVMTsevA Materialized views support atomic table-swap full refresh and concurrent refresh based on unique-key outer joins. The concurrent refresh reads snapshots on both sides paged by unique key and commits the minimal delta in bounded transactions, without loading either snapshot into memory in its entirety. CDC incremental maintenance accepts only algebraically maintainable queries and uses the `SYS_IVM_LEASE` single-writer lease to fence multi-node refreshes.
+AQva8d41G2SGGFlTkcRD_g All catalog writes are committed in the same transaction as their `commit_ts`, so structural changes and DML observed by CDC are strictly ordered by commit sequence.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+ItYmyThlMRFgpE-fB8fKMg use anydb_catalog::TableMeta;
+EdhV_x-1X6ennp1EhmvgaQ use anydb_ddl::{DdlExecutor, DdlQueue, Error};
+zrlHoq4WHjKNL_Dfh94qvg use anydb_kv::MockCluster;
+B0q9s2Cz29tuvFUXroUMDA async fn demo(
+AeiQymGR8FmxL_F9Givpbw cluster: MockCluster,
+SaZuz1iXeKMm3la4eE9ttg queue: DdlQueue<MockCluster>,
+In50gyuoAbR9M7mtPVKFbQ meta: &TableMeta,
+UyOH_wVA2P7X_ZzdO3v5mA ) -> Result<(), Error> {
+bPjUmwXAQI6Jyfm3hsVqPQ let mut executor = DdlExecutor::new(cluster, 1, 1)?;
+AALB4KCzhKfm0JcR39bsyg let shard = queue.shard_of(meta.tenant_id.get());
+uOicQ3uF7gIrJrhGS_c4Ng // DDL for the same tenant is serialized; other shards are unaffected.
+V3GcizCZBTjdGjwrKuAw-w if let Some(_lease) = queue.try_lease(shard) {
+XJ1FOj0mKoLJtLjis9r0Sw executor.truncate_table(meta).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interface
+xXJQ6W_N7aN4Ezc2zxo63A # Sharded Queue
+73LhADcH0tAMhxZr4Up1XA `DdlQueue::new`, `shard_of`: Hash a tenant to a fixed shard.
+vw7hUGgIc1T9PB-IErtEow `DdlQueue::submit`, `next`, `pending`, `complete`: Write, read, and remove tasks within a shard.
+2HyTQ5wu_npx5rjKykwC9Q `DdlQueue::try_lease`: Lease a single shard; different shards can be leased concurrently.
+gcbKio5YKxnUHLAZqPF4IQ # Table Rebuild and Reclamation
+1IxM8NMQRlb9S6ouljB7Xg `DdlExecutor::truncate_table`: In Mode B, allocates a new physical table ID; in Mode A, advances the scope. Returns the GC task corresponding to the old ranges.
+EMNRZ2gxX9aBBalpli3NKQ `DdlExecutor::drop_table`: Detaches the table descriptor and OID mapping, and registers all ranges.
+WgpYGQrEoTi-Ijqr2LzIvA `DdlExecutor::alter_table`: Increments the table version and atomically rewrites the descriptor and OID mapping; changes to the physical identity are rejected.
+yDjz5WTBPQmU-vapWqTBUw `DdlExecutor::create_index`: Creates an index online; returns the final descriptor, backfilled row count, `job_id`, and shard. On failure, the job is marked `Failed`, and already-committed stages can be resumed from that point.
+7HjKW2_lfyUT6prECFWcnA `DdlOutcome.reset_byte_li` / `ResetTableByte`: `DROP` and `TRUNCATE` zero out the logical byte counter for the affected table at commit time, so the billing side does not need to wait for drift reconciliation.
+SZ_wGsBSrVPmbqJhxnW3bA `GcQueue::enqueue`, `drain`, `advance_and_drain`: Remove ranges only after the safe point has passed `drop_ts`.
+4IwohTZGcrTyw8C17rnAFw `GcQueue::acquire_lease`: Acquire or renew the lease via compare-and-write on the catalog row; under concurrent contention, only one core succeeds, and expired leases are fenced with a higher `lease_epoch`.
+mYnQkQEJl9HTvarDhnZS4A `prefix_next`, `table_range`: Overflow-free range upper bound; at `i64::MAX`, the range ends at `b'u'`.
+0FyBgM-cRAwCzufxnWVnxA # Columns and Recovery
+FDv8ucXOmFT_BHLrjs62Dg `DdlExecutor::add_column`: Constant defaults are written directly to the catalog; volatile defaults return a `BackfillJob`.
+uEKA423MHuC-yhcG7Fmxdg `DdlExecutor::run_backfill`: Splits scan tasks along the local Region cache and rewrites existing rows in batches. Requests carry `not_fill_cache` and `internal_ddl` provenance; on write conflicts the batch is shrunk and retried. The loop cooperatively yields between iterations, and the whole operation is bounded by a `TimeoutBudget`.
+oBwMX5k6m3OYkFS3L9Eepw `DdlExecutor::flashback_shared`: `StaleRead` scan with delta write-back; rows and all secondary indexes are restored in the same transaction without freezing the Region.
+DmZN1AsUIeD2YX3XUSGNBw `DdlExecutor::flashback_isolated`: Validates administrator authorization and the safe point, then invokes `RegionFlashbackHook`.
+JiXxmXvd_f3ZpoZmbF5pZw `load_table`: Reads the latest table descriptor by catalog object key.
+0GlKrzQ3otpGfHZ22VXaWQ # Materialized Views and Incremental Maintenance
+RL6U57sDvyg5q2zJINFenQ `MatView`: view identifier, name, visible physical table, monotonically increasing refresh generation, whether populated, and a list of candidate unique indexes. `MatView::new` creates a populated view; `MatView::new_without_data` creates an unpopulated view.
+5SLeJX1LjuUv1yOVA_lJsA `UniqueIndex`, `UniqueIndexSpec`: Unique index descriptors required for concurrent refresh; only valid, non-partial, non-deferred, non-expression single-column unique indexes can be used for delta matching.
+pEkqM6Awtj-6pNtYioW2nQ `validate_concurrent`: Rejects concurrent refresh on unpopulated views or views lacking a suitable unique index, returning `55000`.
+nXHFX23iCbb84QEqINHA3g `refresh_full`: Atomically swaps `phys_table_id`, hands the old table's ranges to `DestroyHost` for deferred reclamation, and advances the refresh generation.
+cyenh4ixanRif_0q3QozXA `refresh_concurrently`: Reads new and old snapshots in pages keyed by unique keys and commits the minimal diff within a bounded transaction; `begin_refresh` first acquires a per-view refresh fence, a second concurrent refresh immediately receives `RefreshEpochChanged`, and on mid-way failure the fence is released and the view is marked for a full reload, preventing the visible table from lingering in an unmarked half-refreshed state.
+XLcD2y_efwq2lv9peb8q2w `MatViewHost`: The host responsible for table swapping, shared read timestamps, paged snapshot scanning, single-transaction diff application, and refresh-fence acquisition and failure release; diff application must validate `expected_phys_table_id` and `expected_refresh_epoch`.
+quoJtfpnTbRP2CnEf-oMHg `ViewShape`, `action_for`: Determines whether a query is incrementally maintainable; single-table filter-projection, bounded primary-foreign-key inner joins, and `COUNT`/`SUM`/`AVG` produce a `Delta`; all other cases fall back to a full refresh.
+7tDiDaPfEJeHGzSBiZLC8w `ivm_lease_key`: The incremental-maintenance lease resides in `SYS_IVM_LEASE`, with the key composed of tenant, database, and view.
+MBM-m0oH8rRbR4nHKkdYTQ `acquire`, `renew`, `mark_applied`, `release`: Maintains the lease via compare-and-write; `acquire` rejects a zero-owner sentinel (returns `22023`), an expired lease is taken over at a higher epoch, and the old writer is fenced on its next write.

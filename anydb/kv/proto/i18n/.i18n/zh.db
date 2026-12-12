@@ -1,0 +1,78 @@
+$qdeTB3RFD28iQNCg4DU-lw
+XxpLjLd3oWnHfGjVWw_vlg # anydb_kv_proto
+onW2dvSBzb4Mk2jEiECUmg `anydb_kv_proto`（位于 `kv/proto`）提供 TiKV 9、PD 9 与 TiCDC 的 protobuf 消息和 gRPC 方法路径，直接以 Rust 源码检入。
+uu2yGXHu0pVYsdOHph40XA 字段号与 kvproto `08fddd37`、tipb `cf70966b` 逐字节一致，构建时不需要 `protoc`、`build.rs` 或代码生成器。
+_GojbSemJblchqyzfyB9cg # 特性
+L3XMUo65JwlRUW1RsefEew 只依赖 `prost`，没有 C 库、`tonic` 或 `tokio`。
+inNRj5LWBxzHBkSAUbiM8A 结构体字段遵循工作区命名：单值用单数，重复值加 `_li` 后缀；`#[prost]` 标签保持上游字段号。
+6-ZCR7WY0i7nPN0Mu3K7Og `path` 模块给出全部 gRPC 路径，大小写与线上一致，例如 `/tikvpb.Tikv/KVPessimisticRollback`。
+GMpCIUOcxDaiVw7p1YAYiQ GC 安全点同时提供 PD 9 的 `GetGCState`、`SetGCBarrier`、`DeleteGCBarrier`、`AdvanceGCSafePoint`、`AdvanceTxnSafePoint` 与 `GetAllKeyspacesGCStates`；Keyspace 是独立的 `keyspacepb.Keyspace` 服务。
+AZ1yZOmutoB8Cpv3lb2Tow `tipb::ScalarFuncSig` 覆盖 TiKV 9 使用的全部标量函数签名。
+kh7UWQc16Z7y931Df6EuOA `coprocessor::{REQ_TYPE_DAG, REQ_TYPE_ANALYZE}` 与 `tipb::{AnalyzeReq, AnalyzeColumnsReq, AnalyzeIndexReq, AnalyzeType}` 支持 DAG 与 `ANALYZE`；同时提供 `AnalyzeColumnsResp`、`AnalyzeIndexResp`、`AnalyzeMixedResp`、`Histogram` 与采样结构。
+VYCKvgdAM3f026fQNywYgw 冷字段使用 `Option<Box<_>>` 存放，`KvPair` 使用 `Vec<u8>`，避免每行与每个响应携带数百字节的空槽。
+w52Cark-jhVjPPjTAKzigQ `tikvpb::batch_req::Cmd` 与 `tikvpb::batch_resp::Cmd` 对称描述 `BatchCommands` 请求与响应；`cdcpb::Event` 覆盖 tag 5 的区域错误帧。
+BToVobQvOJ2eIicmbQg8UA # 使用
+WC4ZxNsYMUr119IlJ6TABQ 结构体实现 `prost::Message`，可直接编码与解码：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+0QkcogRwDWhETQCpO5A_gg use anydb_kv_proto::{kvrpcpb::{ApiVersion, Context}, path};
+sRzRimKyOe94UItUViZdxA use prost::Message;
+tVN4t8qAth-pQB1ppm1K8Q let ctx = Context {
+GuV4f0AyfMWE1HgjdhFPuQ region_id: 9,
+00VW8xK2vxJGvQ2UAhBwOQ api_version: ApiVersion::V2 as i32,
+mjWx66IBMrTytqUdqoqTyw keyspace_id: 3,
+QeTd2EZ3tuHbwU4Jq7oxHw ..Context::default()
+fh5JeVYlMTLNx2I0GfcneA let raw = ctx.encode_to_vec();
+MroMR8CxHLR8BDpIACFUNg if let Ok(back) = Context::decode(raw.as_slice()) {
+F1wHJMwfGMaPzmJsa_zT0Q assert_eq!(back.keyspace_id, 3);
+rJkiYRcUYZrbjC2oerfBLQ assert_eq!(path::tikv::KV_GET, "/tikvpb.Tikv/KvGet");
+j9puHgaNvpb1sY_XsgqlVw ```
+VS44FfCyiX5Huhqvn_YpgQ # 模块
+mwBMZTYoWlC76TZQFHtbeQ | 模块 | 内容 |
+MkL1Su-qq7K6sanbM_w5_Q | `metapb` | Store、Region、Peer、Buckets |
+OJ0jVOqq4KJ8CpkwtDL2Iw | `errorpb` | Region 级错误 |
+AiZp1cLqcExaQbWskeseWw | `kvrpcpb` | 事务读写请求、Context、错误与执行详情 |
+tBlwaUNRH4tZWXNJgRcpNQ | `coprocessor` | DAG、`ANALYZE` 与批量协处理器请求及请求类型常量 |
+oHdkqQ7uyNpEurXl0qoqyw | `tikvpb` | `BatchCommands` 消息与请求/响应命令 |
+80gNH-lWF1BDCO7DPnj7OQ | `pdpb` | PD 元数据、TSO 与 GC 安全点、GC Barrier |
+yKMhSmiz-cxW7uyytE8s2Q | `keyspacepb` | Keyspace 服务 |
+AdHyUKtwdC32zaWo-PP9MA | `cdcpb` | CDC 事件流 |
+uD-RLvznzQ5M77a2F2UaGw | `tipb` | DAG 执行器、表达式、`ANALYZE` 请求与响应 |
+@README.md/en/qdeTB3RFD28iQNCg4DU-lw
+XxpLjLd3oWnHfGjVWw_vlg # anydb_kv_proto
+onW2dvSBzb4Mk2jEiECUmg `anydb_kv_proto` (located at `kv/proto`) provides the protobuf messages and gRPC method paths for TiKV 9, PD 9, and TiCDC, checked in directly as Rust source code.
+uu2yGXHu0pVYsdOHph40XA Field numbers are byte-for-byte consistent with kvproto `08fddd37` and tipb `cf70966b`; no `protoc`, `build.rs`, or code generator is required at build time.
+_GojbSemJblchqyzfyB9cg # Features
+L3XMUo65JwlRUW1RsefEew Depends only on `prost`; no C libraries, `tonic`, or `tokio`.
+inNRj5LWBxzHBkSAUbiM8A Struct fields follow workspace naming conventions: singular for single values, `_li` suffix for repeated values; `#[prost]` attributes preserve upstream field numbers.
+6-ZCR7WY0i7nPN0Mu3K7Og The `path` module lists all gRPC paths, matching the exact casing used in production, e.g., `/tikvpb.Tikv/KVPessimisticRollback`.
+GMpCIUOcxDaiVw7p1YAYiQ GC safe point covers PD 9's `GetGCState`, `SetGCBarrier`, `DeleteGCBarrier`, `AdvanceGCSafePoint`, `AdvanceTxnSafePoint`, and `GetAllKeyspacesGCStates`; Keyspace is a separate `keyspacepb.Keyspace` service.
+AZ1yZOmutoB8Cpv3lb2Tow `tipb::ScalarFuncSig` covers all scalar function signatures used by TiKV 9.
+kh7UWQc16Z7y931Df6EuOA `coprocessor::{REQ_TYPE_DAG, REQ_TYPE_ANALYZE}` and `tipb::{AnalyzeReq, AnalyzeColumnsReq, AnalyzeIndexReq, AnalyzeType}` support DAG and `ANALYZE`; `AnalyzeColumnsResp`, `AnalyzeIndexResp`, `AnalyzeMixedResp`, `Histogram`, and sampling structs are also provided.
+VYCKvgdAM3f026fQNywYgw Cold fields are stored as `Option<Box<_>>`, and `KvPair` uses `Vec<u8>`, avoiding hundreds of bytes of empty slots in every row and every response.
+w52Cark-jhVjPPjTAKzigQ `tikvpb::batch_req::Cmd` and `tikvpb::batch_resp::Cmd` symmetrically describe `BatchCommands` requests and responses; `cdcpb::Event` covers tag-5 region error frames.
+BToVobQvOJ2eIicmbQg8UA # Usage
+WC4ZxNsYMUr119IlJ6TABQ Structs implement `prost::Message` and can be encoded and decoded directly:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+0QkcogRwDWhETQCpO5A_gg use anydb_kv_proto::{kvrpcpb::{ApiVersion, Context}, path};
+sRzRimKyOe94UItUViZdxA use prost::Message;
+tVN4t8qAth-pQB1ppm1K8Q let ctx = Context {
+GuV4f0AyfMWE1HgjdhFPuQ region_id: 9,
+00VW8xK2vxJGvQ2UAhBwOQ api_version: ApiVersion::V2 as i32,
+mjWx66IBMrTytqUdqoqTyw keyspace_id: 3,
+QeTd2EZ3tuHbwU4Jq7oxHw ..Context::default()
+fh5JeVYlMTLNx2I0GfcneA let raw = ctx.encode_to_vec();
+MroMR8CxHLR8BDpIACFUNg if let Ok(back) = Context::decode(raw.as_slice()) {
+F1wHJMwfGMaPzmJsa_zT0Q assert_eq!(back.keyspace_id, 3);
+rJkiYRcUYZrbjC2oerfBLQ assert_eq!(path::tikv::KV_GET, "/tikvpb.Tikv/KvGet");
+j9puHgaNvpb1sY_XsgqlVw ```
+VS44FfCyiX5Huhqvn_YpgQ # Modules
+mwBMZTYoWlC76TZQFHtbeQ | Module | Contents |
+MkL1Su-qq7K6sanbM_w5_Q | `metapb` | Store, Region, Peer, Buckets |
+OJ0jVOqq4KJ8CpkwtDL2Iw | `errorpb` | Region-level errors |
+AiZp1cLqcExaQbWskeseWw | `kvrpcpb` | Transactional read/write requests, Context, errors, and execution details |
+tBlwaUNRH4tZWXNJgRcpNQ | `coprocessor` | DAG, `ANALYZE`, and batch coprocessor requests plus request-type constants |
+oHdkqQ7uyNpEurXl0qoqyw | `tikvpb` | `BatchCommands` messages and request/response commands |
+80gNH-lWF1BDCO7DPnj7OQ | `pdpb` | PD metadata, TSO and GC safe point, GC Barrier |
+yKMhSmiz-cxW7uyytE8s2Q | `keyspacepb` | Keyspace service |
+AdHyUKtwdC32zaWo-PP9MA | `cdcpb` | CDC event stream |
+uD-RLvznzQ5M77a2F2UaGw | `tipb` | DAG executor, expressions, `ANALYZE` requests and responses |

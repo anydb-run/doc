@@ -1,8 +1,8 @@
 # anydb_copr
 
-Compiles the `ExprIr` subtrees the optimizer marked pushable into TiPB expressions shared by SQL planning and the TiKV coprocessor.
+Compile `ExprIr` subtrees that the optimizer determines can be pushed down into TiPB expressions for shared use by SQL planning and TiKV Coprocessor.
 
-The compiler rechecks pushability and rejects anything that must stay local. Keeping it separate lets the KV client avoid the SQL expression, function and tokenizer stacks.
+Before compilation, reconfirm that the expression can be pushed down. Any subtree that cannot be pushed down causes an immediate error and is left for the upper layer to evaluate locally. Once separated into its own crate, the KV client no longer depends on the SQL expression, function, and tokenization stack.
 
 ## Usage
 
@@ -19,6 +19,6 @@ fn push_down<'a>(
 }
 ```
 
-## Interface
+## API
 
-- `compile_expr_ir`: validates pushability and compiles the root and its arguments into a typed TiPB expression.
+- `compile_expr_ir`: Validates pushdown eligibility and compiles the root node and its arguments into a TiPB expression with type signatures.

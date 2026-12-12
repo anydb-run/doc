@@ -1,0 +1,42 @@
+$oHBgOybFnj6S85fbt5O4cw
+-Du23Wv_J-HRuFxAu8ta5g # anydb_plugin
+ggmZ021gwEto7M3DSKXC3w 内置纯 Rust PostgreSQL 扩展的单一入口，按 Cargo 特性裁剪编译。
+SZjfyacjgbjMS7h4X40EfA 包含 `pg_trgm`、`pgcrypto`、`uuid-ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector` 与 `hstore`。启用对应特性后，SQL `CREATE EXTENSION` 直接绑定纯 Rust 提供者，无需安装 `.so`。`pg_abi` 特性只向 `builtin_plugin_set` 声明原生发现能力，C-ABI 宿主位于 `anydb_pg_abi`。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tW1ZaeIKdCd3VnuP5yGt7g use anydb_plugin::builtin_plugin_set;
+i4wPQsdH8_DH-AA1Zu709A let set = builtin_plugin_set();
+Dd7B89Ron0wN2DKppLblBA assert!(set.native_abi_enabled());
+j9puHgaNvpb1sY_XsgqlVw ```
+_GojbSemJblchqyzfyB9cg # 特性
+9ulTtIo7Wi0-DXIJy4j1gw `pg_trgm`：三元组相似度与索引支持。
+Ryw6Fj9_nfejOjeMIbtokw `pgcrypto`：摘要、HMAC、对称加解密与口令散列。
+32HReFcW8O4oPYOdLBsGGg `uuid_ossp`：UUID 生成函数。
+4YNfBOrcJukE271ZH572pg `citext`：大小写不敏感文本类型。
+zuAjVytyhi-QXy0snrGHww `unaccent`：重音符号去除。
+2a1rWAPFC2nOl5EabezUbg `fuzzystrmatch`：Soundex、Levenshtein、Metaphone 等字符串匹配函数。
+0O6DjFRDrnl8UnxFgqRkyg `pgvector`：向量类型、距离函数与索引访问方法。
+LaHrObUHEHktyG-1netLtw `hstore`：键值对类型及其运算。
+Yo2r0H3NADscQxjiTKNyyg `builtin_all`：一次启用上述全部扩展。
+XU5HLxlzje2wBdefmc15ng `pg_abi`：声明原生 C-ABI 扩展发现。
+@README.md/en/oHBgOybFnj6S85fbt5O4cw
+-Du23Wv_J-HRuFxAu8ta5g # anydb_plugin
+ggmZ021gwEto7M3DSKXC3w Single entry point for built-in pure-Rust PostgreSQL extensions, with compilation tailored by Cargo features.
+SZjfyacjgbjMS7h4X40EfA Includes `pg_trgm`, `pgcrypto`, `uuid-ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, and `hstore`. After enabling the corresponding features, SQL `CREATE EXTENSION` directly binds to the pure-Rust provider, eliminating the need to install `.so` files. The `pg_abi` feature only declares native discovery capabilities to `builtin_plugin_set`; the C-ABI host resides in `anydb_pg_abi`.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tW1ZaeIKdCd3VnuP5yGt7g use anydb_plugin::builtin_plugin_set;
+i4wPQsdH8_DH-AA1Zu709A let set = builtin_plugin_set();
+Dd7B89Ron0wN2DKppLblBA assert!(set.native_abi_enabled());
+j9puHgaNvpb1sY_XsgqlVw ```
+_GojbSemJblchqyzfyB9cg # Features
+9ulTtIo7Wi0-DXIJy4j1gw `pg_trgm`: Trigram similarity and indexing support.
+Ryw6Fj9_nfejOjeMIbtokw `pgcrypto`: Digests, HMAC, symmetric encryption/decryption, and password hashing.
+32HReFcW8O4oPYOdLBsGGg `uuid_ossp`: UUID generation functions.
+4YNfBOrcJukE271ZH572pg `citext`: Case-insensitive text type.
+zuAjVytyhi-QXy0snrGHww `unaccent`: Accent removal.
+2a1rWAPFC2nOl5EabezUbg `fuzzystrmatch`: String-matching functions such as Soundex, Levenshtein, and Metaphone.
+0O6DjFRDrnl8UnxFgqRkyg `pgvector`: Vector type, distance functions, and index access methods.
+LaHrObUHEHktyG-1netLtw `hstore`: Key-value pair type and its operations.
+Yo2r0H3NADscQxjiTKNyyg `builtin_all`: Enables all of the above extensions at once.
+XU5HLxlzje2wBdefmc15ng `pg_abi`: Declares discovery of native C-ABI extensions.

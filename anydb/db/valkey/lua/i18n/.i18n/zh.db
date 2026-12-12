@@ -1,0 +1,14 @@
+$5-pj-uO5nW6wzfBK9iSqUQ
+Eb8xmgR2i749aA0t6Cz_hA # anydb_valkey_lua
+JnIiNqvp55KXZbsSlQm57g AnyDB Valkey(Redis) 兼容 Lua 5.1 脚本与 Valkey 9 Function 运行时，基于协作式无栈/寄存器异步虚拟机驱动存储命令，零线程池与零跨核阻塞。
+ZrhavzF_dOacvUPJcVONkw # 默认 RESP2 与 `setresp(3)` 启用 RESP3
+CzduPZp5EVsGnENkYoZ-bQ 对标上游 Valkey 规范，每一次 `EVAL`、`EVALSHA`、`EVAL_RO`、`EVALSHA_RO`、`FCALL`、`FCALL_RO` 调用均独立以 RESP2 初始化脚本运行环境，不继承或污染客户端连接级协议版本。
+9xDe1SYFI9z6XnKx9Gfsjw 脚本与 Function 内部同时挂载 `redis` 与 `server` 全局接口表，可通过 `redis.setresp(3)` 或 `server.setresp(3)` 显式启用 RESP3（也可随时调用 `setresp(2)` 切回），后续 `call` / `pcall` 及返回值即按最新协议版本执行双向类型转换。
+yPVFJQsTdfQewp1URUeshg 在 RESP3 模式下支持 `{ ok = ... }`、`{ err = ... }`、`{ double = ... }`、`{ big_number = ... }`、`{ verbatim_string = { format = ..., string = ... } }`、`{ map = ... }` 与 `{ set = ... }` 全量特殊类型映射；返回给客户端时再按连接会话协商版本自动编码或降级输出。
+@README.md/en/5-pj-uO5nW6wzfBK9iSqUQ
+Eb8xmgR2i749aA0t6Cz_hA # anydb_valkey_lua
+JnIiNqvp55KXZbsSlQm57g AnyDB's Valkey (Redis)–compatible Lua 5.1 scripting and Valkey 9 Function runtime, driven by a cooperative stackless/register-based async VM that executes storage commands with zero thread pools and zero cross-core blocking.
+ZrhavzF_dOacvUPJcVONkw # Default RESP2, with `setresp(3)` enabling RESP3
+CzduPZp5EVsGnENkYoZ-bQ Aligned with the upstream Valkey specification, every `EVAL`, `EVALSHA`, `EVAL_RO`, `EVALSHA_RO`, `FCALL`, and `FCALL_RO` call independently initializes the script runtime in RESP2, without inheriting or polluting the client connection-level protocol version.
+9xDe1SYFI9z6XnKx9Gfsjw Both the `redis` and `server` global interface tables are mounted inside scripts and Functions; RESP3 can be explicitly enabled via `redis.setresp(3)` or `server.setresp(3)` (or switched back at any time with `setresp(2)`), after which subsequent `call` / `pcall` invocations and return values perform bidirectional type conversion according to the latest protocol version.
+yPVFJQsTdfQewp1URUeshg In RESP3 mode, full special-type mapping is supported for `{ ok = ... }`, `{ err = ... }`, `{ double = ... }`, `{ big_number = ... }`, `{ verbatim_string = { format = ..., string = ... } }`, `{ map = ... }`, and `{ set = ... }`; when returning to the client, values are automatically encoded or downgraded per the protocol version negotiated on the connection session.

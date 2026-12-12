@@ -1,0 +1,218 @@
+$TkRSSnjuS6b8Z--srYbusA
+6nVPrPP5xJHYWi6Rt3y3Vg # anydb_pg_proto
+GnEw4U9uKejYnvj84FbUXA PostgreSQL v3 线协议的纯 Rust 编解码器：前后端报文、SCRAM-SHA-256 双向握手、对接 `anydb_base::Datum` 的文本与二进制格式，以及逻辑复制所需的 `CopyBoth` 与 `pgoutput` v1–v4 编解码。
+XqjYXDRHf57Qbsv5So6eew 不依赖异步运行时，不持有 socket。报文直接借用收到的字节；编码写入调用方实现的 `WireBuf`，网络层可直接写入池化发送块并在原地回填四字节长度。分片与粘包由网络层负责，本 crate 只校验单帧字节数与参数数量。
+PxChBkaIRJvQVf8KGL6HXg 扩展查询的 `Parse` 参数 OID、`Bind` 参数值与格式码在常见规模内直接内联存放（8 个参数、2 个格式码），每条消息不为这些列表单独分配堆内存；超出内联容量时才回退到堆。
+HZFMjWAPdf2Y-1vltb1kfQ 启动阶段支持 v3.0 至 v3.2：`CancelRequest` 与 `BackendKeyData` 的密钥长度按线上长度解析，v3.2 可携带 4 至 256 字节密钥。`PG19_PARAMETER_STATUS` 给出 PG 19 启动完成后应回传的标准参数。
+BToVobQvOJ2eIicmbQg8UA # 使用
+dxEfnvqSdV0BSbci9RLbLg # 报文与帧
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+KuLg04Zv-RwwN4ZlGr1ahA use std::error::Error;
+0EmWyDG2tNKyTeVkOErYkQ use anydb_base::{Datum, SqlType};
+WRFJtEjIqtEvn0upD6ci9Q use anydb_pg_proto::{
+WgcxC-zHZwU8mo7O1nd7VA AuthKind, DecodeBuf, FeMessage, FeStartupPacket, ProtocolVersion,
+1-Gb62w6wBQkTU930zoS8w StartupParamBuilder, encode_datum_binary,
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+8TPxzf4X6U3PzfCbhCUdGg // 启动参数借用 builder，编码完成前需保持存活
+Tmi_e66V3XZiFrU2lqES_g let mut builder = StartupParamBuilder::new();
+vZYddQ8XmXXimwP6vrRj3g builder.insert("user", "alice")?;
+Y-tk0GlKeeXtQ5Rs2Z2vEg builder.insert("database", "app")?;
+NYRTVxUZtqK9Lsea82Iuaw let startup = FeStartupPacket::StartupMessage {
+czR2sOgNH2FgDDQ9pqs6FA version: ProtocolVersion::new(3, 0),
+fxv7gdJiWM9h4AXQbqQHzA param: builder.as_param(),
+ufSjnASZpYvPVFjNB8UW1g let mut wire = Vec::new();
+FE9bpI9rlH2Jw6JXxlFNvg startup.encode(&mut wire)?;
+0XOmmGQv6UHtu4xMhWTkDQ // 查询与 Sync 是相邻的两个报文，解析器从同一段字节依次取出
+ufSjnASZpYvPVFjNB8UW1g let mut wire = Vec::new();
+TK-iKXhRWYaxnlt-cx8zAA FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
+iKqSWgL1jPCyT6XNZKaBTA FeMessage::Sync.encode(&mut wire)?;
+k5_tx8-1XKsE_DeFKB6kOQ let mut input = wire.as_slice();
+ET5UlP1L32XwELXPFEr01Q let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+y9sEjZx_iU6dj81mqfK_KA assert_eq!(message, FeMessage::Query { query: "SELECT 1" });
+ET5UlP1L32XwELXPFEr01Q let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+GfNHJbq0IbuadwXkst-loQ assert_eq!(message, FeMessage::Sync);
+Gy6_WfCm3c3Of1wp4NF09g // 扩展整数使用固定 OID 与大端二进制格式
+E9cNPsrYpXNsf0A4J-bm0A let mut binary = Vec::new();
+Bz7mQW_5CKmVLjXSALma-g encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
+xklL04g-0Ab69R73F184qw let mut buf = DecodeBuf::new();
+ZJs9zqt30SOwnewZmUyBzA assert_eq!(
+vofd02wmDH5BHlqHvceMSQ buf.decode_binary(SqlType::Int128, &binary)?,
+YlmjZojHytDrRwAF8BaKiQ Datum::Int128(i128::MIN)
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+hkhy7sHvSOl74XulnnzAQg 完整示例见 `examples/wire_round_trip.rs`。
+LO-k6f7wsYKeSJibalRxbg 解码结果借用输入字节，因此要在下一次解析前丢弃上一条报文。
+C9yrpGrdWNwpRgE68Oy4fg # 认证
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+KuLg04Zv-RwwN4ZlGr1ahA use std::error::Error;
+dOPWyU0RfrKP1hcTpe7RWw use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+06nHuTrum03mCnBNvtNdRQ // 实际部署时 verifier 来自 pg_authid
+Vk6gjp_m3QFpiClFrPtzHw let salt = b"0123456789abcdef";
+453ER9IO3gVGN9beppe_xA let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
+Gm2183TttXBYQofmM8Xa_w // 固定 nonce 便于复现；服务端可改用 ServerExchange::random
+y855OtY3VR_7kQ2QXngNEA let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
+nzPRsf__zO6RUbYDUtxWLA let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
+MgcPcWw2TObVlCLIQqzOug let client_first = client.first();
+j-Iwwcq8eVEdRQzoDU02Jg let server_first = server.client_first(&client_first)?;
+ADO2TdKzXEXco0m6ir4xhg let client_final = client.final_message(&server_first)?;
+t5RNLYiQfxpmyxQ0wlLFgw let server_final = server.client_final(&client_final)?;
+FWWLKQRvGQk68o9-GA5_Zw client.verify_server_final(&server_final)?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+CzCZNKxZF2KrockWnBvhVg 完整示例见 `examples/scram_handshake.rs`。
+chuYXfB1PfdE_QTkVw4REw # 接口
+Yj0DTvUnL0p8kTrfELKaYQ # 启动与前端
+mRtAcbUR3f9gvoO9P1Bbyg `FeStartupPacket`：`StartupMessage`、`SSLRequest`、`GSSENCRequest`、`CancelRequest`；`CancelRequest` 的 `secret` 为借用切片，长度限制为 4 至 256 字节。启动参数提供 `user`、`database`、`options`、`application_name` 访问器。
+jJharyQLofv2CJNJm8NnZg `PROTOCOL_VERSION_3`、`PROTOCOL_VERSION_3_2`：协议版本号；`SslRequest { direct }` 标记首字节即 TLS ClientHello 的直接 TLS 连接。
+lv80rEd78Tvg7BXgFNC2pw `PG19_PARAMETER_STATUS`、`SERVER_VERSION`、`SERVER_VERSION_NUM`、`CLIENT_ENCODING`、`DATE_STYLE`、`TIME_ZONE`：PG 19 启动协商参数。
+R0CZdtarlKqbfY3z4Ys-dQ `StartupParamBuilder`：拼接 `name\0value` 参数对；`StartupParam` 借用其字节迭代。
+Y9NbvwJS75Dk_d2VbVtW3Q `FeMessage`：`Query`、`Parse`、`Bind`、`Describe`、`Execute`、`Close`、`Sync`、`Flush`、`Terminate`、`CopyData`、`CopyDone`、`CopyFail`、`PasswordMessage`、`SaslInitialResponse`、`SaslResponse`。
+cRSxRkntYsTj599ryWtXvw `AuthKind`：选择共享的 `p` 标记按明文/MD5 密码还是 SASL 响应解析。
+XA4PNisTmNMWm2RiroFzMQ # 后端
+LW1pk5RVPHxNOMubuaW9DQ `BeMessage`：全部 `Authentication*`、`ParameterStatus`、`BackendKeyData`、`ReadyForQuery`、`RowDescription`、`DataRow`、`CommandComplete`、`ParseComplete`、`BindComplete`、`CloseComplete`、`NoData`、`ParameterDescription`、`EmptyQueryResponse`、`NegotiateProtocolVersion`、`ErrorResponse`、`NoticeResponse`、`NotificationResponse`、`CopyInResponse`、`CopyOutResponse`、`CopyBothResponse`、`CopyData`、`CopyDone`、`CopyFail`。
+140y8Sb42soX_MgxJTJTPg `ErrorResponse`：完整 `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` 字段。
+P4h0IEhyNBn8zcyUYychVA `SqlState`：五字节 SQLSTATE，常用条件以关联常量提供；包含事务超时 `25P04`、空闲事务超时 `25P03`、锁不可用 `55P03`、空闲会话超时 `57P05`、失败事务 `25P02`、死锁 `40P01` 与活动事务内禁用操作 `25001`。
+GpcUtXao8WzamzK_6C74og `FieldDescription`：列名、表 OID、属性号、类型 OID、宽度、类型修饰与格式；`new_array` 生成一维数组列，元素类型没有数组 OID 时返回 `None`。
+VNV_fCbXRwvuNvIP5yujqg # 编码与限制
+PRDG3GnEkEQfjNHh5lLiNQ `WireBuf`：编码目标接口，`Vec<u8>` 是默认实现；网络层可为池化发送块实现它，从而直接把报文写入发送块。
+mpDf1Swcvbym1Iezs-m8VQ `MAX_FRAME_LEN`：默认单帧上限 64 MiB；声明的长度超过上限即拒绝。
+NarMtqtL60kh02GTdlGVEA `MAX_UNAUTH_FRAME_LEN`：认证完成前的单帧上限 16 KiB，避免未认证连接放大缓冲区。
+WVuJXIAI2spOiVuKTScyiA `MAX_PARAM_COUNT`、`MAX_FIELD_COUNT`、`MAX_ARRAY_LEN`：参数、结果列与数组元素计数上限。
+ilXqNDSDQPINlzZOIe-Q4Q `MAX_SASL_METHOD`：一次认证请求中通告的 SASL 机制数量上限。
+504O3YgOH9KOnvL9VWnCvw `MAX_STARTUP_PACKET_LEN`：启动包上限，与 PostgreSQL 的 10000 字节一致。
+sYLoYdgzfV42DeH8eXN62Q # 类型 OID 与 Datum
+sBkCoFDW3-stT2aKjJz7ww `array_oid`、`element_oid`、`is_array_oid`、`type_len`：标量 OID 与数组 OID 的统一映射，直接复用 `anydb_pg_err::OidMap` 与 `SqlType`，不维护重复的数组 OID 表；`typlen` 覆盖定宽类型，`cstring` 为 `-2`，`vector` 为变长。
+jq89WADfpG1yICzPdjsjsA `DynamicOidMap`：按复制流中的 `Type ('Y')` 学习发布端动态 OID，按 OID 或类型名双向查询 `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128` 与 `vector`。
+F8Ds7pZotRptW3fHMJHS1Q `encode_datum_text`、`encode_datum_binary`：整数用 `itoa`、浮点用 `zmij` 直接写入输出缓冲区。
+wlh2MzYW0VG4XXkU7BQ_FA `encode_datum_typed`：按列类型区分 `inet` 与 `cidr` 的文本前缀与二进制 `is_cidr` 标志；`timestamptz` 文本追加 `+00` 偏移。
+IbeTFsqpxukqrU5O56X1TA `DecodeBuf`：文本与二进制解码；文本和字节串借用输入，`numeric`、转义后的 `bytea`、`vector` 与二进制 `varbit` 借用内部缓冲。
+pdqyHa16_v5x1eg2E1Fjyg 覆盖 `bool`、全部整数宽度、`float4`/`float8`、`text`、`bytea`、`uuid`、`timestamp`、`timestamptz`、`date`、`time`、`timetz`、`interval`、`vector`、`jsonb`、`pg_lsn`、`bit`/`varbit`、`inet`/`cidr` 与 `numeric`。
+eqHG6LLZeRw-fK9Bn5EQ_Q `pg_lsn` 解码为 `Uint8`，`varbit` 文本解码为 `Text`，二者在 `Datum` 中没有独立变体。
+kAKPNlfzITxp90wdXRL1gw `timestamp` 的 `infinity` 与多维数组不在 `Datum` 表达范围内，返回 `Unsupported` 错误。
+wG7gLTbFZX-oxHNzA5QJ8g `encode_array_text`、`decode_array_text`、`encode_array_binary`、`decode_array_binary`：一维数组的文本与二进制格式，逐元素按声明类型编码。
+2TcAWUfd4RRAngdaVGNKgQ `encode_record_binary`、`decode_record_binary`：匿名复合 `record`（OID 2249）的二进制字段序列，字段载荷按各自类型原样保留，可嵌套 `text[]` 等数组。
+T1QVwModo7v8wfTDq5azDw `encode_record_array_binary`、`decode_record_array_binary`：`_record` 数组（OID 2287）的二进制往返，数组头与每个元素长度统一由定长结构解析。
+OASSFK-BabhEJEzr4QH2sQ `ArrayHead`、`ArrayDimHead`、`RecordHead`、`RecordFieldHead`：`zerocopy` 定长结构，使用大端 `I32`/`U32`，数组与复合记录的前缀不再手工按字节偏移切片。
+AzYLRj9rMAwvq_b5No3ORQ `RECORD_OID`、`RECORD_ARRAY_OID`、`UNKNOWN_OID`：`record`、`_record` 与 `unknown` 的标准 OID 常量；`unknown` 参数在文本与二进制格式下都按文本绑定。
+qiewDOq2Y4m8Xdp6rrM56g # SCRAM 与 MD5
+RVZEOwmGrbGww02dgsfVMQ `ServerSecret`：解析、生成与输出 `SCRAM-SHA-256$<迭代数>:<盐>$<StoredKey>:<ServerKey>`。
+h26nObPdevl_JqSRh4utKw 客户端与服务端在 PBKDF2 前对密码应用 SASLprep（RFC 4013）；不可规范化时回退原始字节，与 PostgreSQL 一致。
+kz22fMHPOZG7jxJOnOnODA `ServerExchange`：服务端三步握手；`client_first` 返回 `server-first-message`，`client_final` 验证证明并返回 `server-final-message`。
+oWfANAFfjQmtJiwcjlzGXA `ClientExchange`：客户端握手；`first`、`final_message`、`verify_server_final`。
+5Y7apuvyqiNeNgBQAi8xXw `md5_password`：生成 PostgreSQL 旧式 `md5(md5(password || user) || salt)` 响应。
+qN7On56rhzGydWY7aatYfg # 逻辑复制
+TieNVsFpCXJf3b4og4TZTA `ReplMsg`：`CopyBoth` 流上的 `XLogData` (`'w'`)、`PrimaryKeepalive` (`'k'`)、`StandbyStatusUpdate` (`'r'`) 与 `HotStandbyFeedback` (`'h'`)；编码时不带外层 `CopyData` 标记，`parse` 同样接收其载荷。
+LUBKxJNfhhR0TW0fyKhd9Q `PgOutputMsg`：`Begin`、`Commit`、`Origin`、`Message ('M')`、`Type`、`Relation`、`Insert`、`Update`、`Delete`、`Truncate`，以及 v2 流式事务、v3 `BeginPrepare ('b')`/两阶段与 v4 扩展 `StreamAbort`；`Prepare` 与 `StreamPrepare` 布局一致，均以 `flag` 开头。v2 起流式事务在 `Message`/`Type`/`Relation` 标记字节之后紧跟 `xid`，并提供 `parse_in_stream`。
+Vv_4CpYv3u6hXI3AB6ULPw `PgOutputVersion`：`V1` 至 `V4`；`StreamAbort` 在 v2/v3 只有 `xid` 与 `subxid`，v4 追加 `abort_lsn` 与 `abort_time`，编解码严格按版本选择布局。
+1gCuWWnXy-GEdDOdZdONew `TupleData`、`TupleValue`、`OldTuple`：`'n'`、`'u'`、`'t'`、`'b'` 四种列值零拷贝借用帧字节。
+QkkW_6bu-fG5b6GQ7Kea7w `PgLsn`：`X/YYYYYYYY` 十六进制显示与解析；`PG_EPOCH_UNIX_MICRO`、`PG_EPOCH_UNIX_DAY` 给出 2000-01-01 纪元偏移。
+@README.md/en/TkRSSnjuS6b8Z--srYbusA
+6nVPrPP5xJHYWi6Rt3y3Vg # anydb_pg_proto
+GnEw4U9uKejYnvj84FbUXA Pure Rust codec for the PostgreSQL v3 wire protocol: front-end and back-end messages, bidirectional SCRAM-SHA-256 handshake, text and binary formats interoperating with `anydb_base::Datum`, and `CopyBoth` and `pgoutput` v1–v4 codecs for logical replication.
+XqjYXDRHf57Qbsv5So6eew No async runtime dependency, no socket ownership. Messages borrow the received bytes directly; encoding writes to a caller-implemented `WireBuf`, which the network layer can write directly into pooled send buffers and backfill the four-byte length in place. Framing and coalescing are handled by the network layer; this crate only validates per-frame byte counts and parameter counts.
+PxChBkaIRJvQVf8KGL6HXg For extended queries, `Parse` parameter OIDs, `Bind` parameter values, and format codes are stored inline up to common sizes (8 parameters, 2 format codes); no per-message heap allocation is made for these lists. Heap allocation kicks in only when the inline capacity is exceeded.
+HZFMjWAPdf2Y-1vltb1kfQ The startup phase supports v3.0 through v3.2: the key length for `CancelRequest` and `BackendKeyData` is parsed from the on-wire length, and v3.2 can carry keys of 4 to 256 bytes. `PG19_PARAMETER_STATUS` lists the standard parameters a server should report after PG 19 startup completes.
+BToVobQvOJ2eIicmbQg8UA # Usage
+dxEfnvqSdV0BSbci9RLbLg # Messages and Frames
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+KuLg04Zv-RwwN4ZlGr1ahA use std::error::Error;
+0EmWyDG2tNKyTeVkOErYkQ use anydb_base::{Datum, SqlType};
+WRFJtEjIqtEvn0upD6ci9Q use anydb_pg_proto::{
+WgcxC-zHZwU8mo7O1nd7VA AuthKind, DecodeBuf, FeMessage, FeStartupPacket, ProtocolVersion,
+1-Gb62w6wBQkTU930zoS8w StartupParamBuilder, encode_datum_binary,
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+8TPxzf4X6U3PzfCbhCUdGg // Startup params borrow from the builder; they must stay alive until encoding completes
+Tmi_e66V3XZiFrU2lqES_g let mut builder = StartupParamBuilder::new();
+vZYddQ8XmXXimwP6vrRj3g builder.insert("user", "alice")?;
+Y-tk0GlKeeXtQ5Rs2Z2vEg builder.insert("database", "app")?;
+NYRTVxUZtqK9Lsea82Iuaw let startup = FeStartupPacket::StartupMessage {
+czR2sOgNH2FgDDQ9pqs6FA version: ProtocolVersion::new(3, 0),
+fxv7gdJiWM9h4AXQbqQHzA param: builder.as_param(),
+ufSjnASZpYvPVFjNB8UW1g let mut wire = Vec::new();
+FE9bpI9rlH2Jw6JXxlFNvg startup.encode(&mut wire)?;
+0XOmmGQv6UHtu4xMhWTkDQ // Query and Sync are two adjacent messages; the parser extracts them sequentially from the same byte slice
+ufSjnASZpYvPVFjNB8UW1g let mut wire = Vec::new();
+TK-iKXhRWYaxnlt-cx8zAA FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
+iKqSWgL1jPCyT6XNZKaBTA FeMessage::Sync.encode(&mut wire)?;
+k5_tx8-1XKsE_DeFKB6kOQ let mut input = wire.as_slice();
+ET5UlP1L32XwELXPFEr01Q let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+y9sEjZx_iU6dj81mqfK_KA assert_eq!(message, FeMessage::Query { query: "SELECT 1" });
+ET5UlP1L32XwELXPFEr01Q let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+GfNHJbq0IbuadwXkst-loQ assert_eq!(message, FeMessage::Sync);
+Gy6_WfCm3c3Of1wp4NF09g // Extended integers use a fixed OID and big-endian binary format
+E9cNPsrYpXNsf0A4J-bm0A let mut binary = Vec::new();
+Bz7mQW_5CKmVLjXSALma-g encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
+xklL04g-0Ab69R73F184qw let mut buf = DecodeBuf::new();
+ZJs9zqt30SOwnewZmUyBzA assert_eq!(
+vofd02wmDH5BHlqHvceMSQ buf.decode_binary(SqlType::Int128, &binary)?,
+YlmjZojHytDrRwAF8BaKiQ Datum::Int128(i128::MIN)
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+hkhy7sHvSOl74XulnnzAQg See `examples/wire_round_trip.rs` for a complete example.
+LO-k6f7wsYKeSJibalRxbg Decoded results borrow from the input bytes, so the previous message must be dropped before the next parse.
+C9yrpGrdWNwpRgE68Oy4fg # Authentication
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+KuLg04Zv-RwwN4ZlGr1ahA use std::error::Error;
+dOPWyU0RfrKP1hcTpe7RWw use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+06nHuTrum03mCnBNvtNdRQ // In production, the verifier comes from pg_authid
+Vk6gjp_m3QFpiClFrPtzHw let salt = b"0123456789abcdef";
+453ER9IO3gVGN9beppe_xA let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
+Gm2183TttXBYQofmM8Xa_w // A fixed nonce keeps things reproducible; servers can switch to ServerExchange::random
+y855OtY3VR_7kQ2QXngNEA let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
+nzPRsf__zO6RUbYDUtxWLA let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
+MgcPcWw2TObVlCLIQqzOug let client_first = client.first();
+j-Iwwcq8eVEdRQzoDU02Jg let server_first = server.client_first(&client_first)?;
+ADO2TdKzXEXco0m6ir4xhg let client_final = client.final_message(&server_first)?;
+t5RNLYiQfxpmyxQ0wlLFgw let server_final = server.client_final(&client_final)?;
+FWWLKQRvGQk68o9-GA5_Zw client.verify_server_final(&server_final)?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+CzCZNKxZF2KrockWnBvhVg See `examples/scram_handshake.rs` for a complete example.
+chuYXfB1PfdE_QTkVw4REw # API
+Yj0DTvUnL0p8kTrfELKaYQ # Startup and Front-End
+mRtAcbUR3f9gvoO9P1Bbyg `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; the `secret` in `CancelRequest` is a borrowed slice with a length limit of 4 to 256 bytes. Startup parameters expose `user`, `database`, `options`, and `application_name` accessors.
+jJharyQLofv2CJNJm8NnZg `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: protocol version numbers; `SslRequest { direct }` flags a direct TLS connection where the first byte is the TLS ClientHello.
+lv80rEd78Tvg7BXgFNC2pw `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 startup negotiation parameters.
+R0CZdtarlKqbfY3z4Ys-dQ `StartupParamBuilder`: concatenates `name\0value` parameter pairs; `StartupParam` borrows its byte iterator.
+Y9NbvwJS75Dk_d2VbVtW3Q `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
+cRSxRkntYsTj599ryWtXvw `AuthKind`: selects whether the shared `p` marker is parsed as a plain/MD5 password or a SASL response.
+XA4PNisTmNMWm2RiroFzMQ # Back-End
+LW1pk5RVPHxNOMubuaW9DQ `BeMessage`: all `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
+140y8Sb42soX_MgxJTJTPg `ErrorResponse`: full `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` fields.
+P4h0IEhyNBn8zcyUYychVA `SqlState`: five-byte SQLSTATE; common conditions are available as associated constants; includes transaction timeout `25P04`, idle-in-transaction timeout `25P03`, lock not available `55P03`, idle session timeout `57P05`, failed transaction `25P02`, deadlock `40P01`, and operation disallowed in active transaction `25001`.
+GpcUtXao8WzamzK_6C74og `FieldDescription`: column name, table OID, attribute number, type OID, width, type modifier, and format; `new_array` produces a one-dimensional array column, returning `None` when the element type has no array OID.
+VNV_fCbXRwvuNvIP5yujqg # Encoding and Limits
+PRDG3GnEkEQfjNHh5lLiNQ `WireBuf`: encoding target interface; `Vec<u8>` is the default implementation; the network layer can implement it for pooled send buffers to write messages directly into the buffer.
+mpDf1Swcvbym1Iezs-m8VQ `MAX_FRAME_LEN`: default per-frame limit of 64 MiB; a declared length exceeding this limit is rejected.
+NarMtqtL60kh02GTdlGVEA `MAX_UNAUTH_FRAME_LEN`: per-frame limit of 16 KiB before authentication completes, preventing unauthenticated connections from amplifying buffer usage.
+WVuJXIAI2spOiVuKTScyiA `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: upper limits on parameter count, result column count, and array element count.
+ilXqNDSDQPINlzZOIe-Q4Q `MAX_SASL_METHOD`: upper limit on the number of SASL mechanisms advertised in a single authentication request.
+504O3YgOH9KOnvL9VWnCvw `MAX_STARTUP_PACKET_LEN`: Maximum startup packet size, matching PostgreSQL's 10000 bytes.
+sYLoYdgzfV42DeH8eXN62Q # Type OIDs and Datum
+sBkCoFDW3-stT2aKjJz7ww `array_oid`, `element_oid`, `is_array_oid`, `type_len`: unified mapping between scalar and array OIDs, directly reusing `anydb_pg_err::OidMap` and `SqlType` without maintaining a duplicate array OID table; `typlen` covers fixed-width types, `cstring` is `-2`, `vector` is variable-length.
+jq89WADfpG1yICzPdjsjsA `DynamicOidMap`: learns dynamic OIDs from the publisher based on `Type ('Y')` in the replication stream; supports bidirectional lookup by OID or type name for `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, and `vector`.
+F8Ds7pZotRptW3fHMJHS1Q `encode_datum_text`, `encode_datum_binary`: integers are written via `itoa` and floats via `zmij` directly into the output buffer.
+wlh2MzYW0VG4XXkU7BQ_FA `encode_datum_typed`: distinguishes the text prefix and binary `is_cidr` flag between `inet` and `cidr` based on the column type; appends a `+00` offset to `timestamptz` text.
+IbeTFsqpxukqrU5O56X1TA `DecodeBuf`: text and binary decoding; text and byte strings borrow from the input, while `numeric`, escaped `bytea`, `vector`, and binary `varbit` borrow from an internal buffer.
+pdqyHa16_v5x1eg2E1Fjyg Covers `bool`, all integer widths, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr`, and `numeric`.
+eqHG6LLZeRw-fK9Bn5EQ_Q `pg_lsn` decodes to `Uint8` and `varbit` text decodes to `Text`; neither has a dedicated variant in `Datum`.
+kAKPNlfzITxp90wdXRL1gw `infinity` for `timestamp` and multidimensional arrays are beyond `Datum`'s expressible range; an `Unsupported` error is returned.
+wG7gLTbFZX-oxHNzA5QJ8g `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: text and binary formats for one-dimensional arrays, encoding each element per its declared type.
+2TcAWUfd4RRAngdaVGNKgQ `encode_record_binary`, `decode_record_binary`: binary field sequence for an anonymous composite `record` (OID 2249); field payloads are kept as-is per their respective types, and arrays such as `text[]` may be nested.
+T1QVwModo7v8wfTDq5azDw `encode_record_array_binary`, `decode_record_array_binary`: binary round-trip for `_record` arrays (OID 2287); the array header and each element length are parsed uniformly via a fixed-size struct.
+OASSFK-BabhEJEzr4QH2sQ `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` fixed-size structs using big-endian `I32`/`U32`; array and composite-record prefixes are no longer sliced manually by byte offset.
+AzYLRj9rMAwvq_b5No3ORQ `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: standard OID constants for `record`, `_record`, and `unknown`; `unknown` parameters are bound as text in both text and binary formats.
+qiewDOq2Y4m8Xdp6rrM56g # SCRAM and MD5
+RVZEOwmGrbGww02dgsfVMQ `ServerSecret`: parse, generate, and emit `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+h26nObPdevl_JqSRh4utKw Both client and server apply SASLprep (RFC 4013) to the password before PBKDF2; if normalization is not possible, fall back to the raw bytes, consistent with PostgreSQL.
+kz22fMHPOZG7jxJOnOnODA `ServerExchange`: three-step server-side handshake; `client_first` returns `server-first-message`, `client_final` verifies the proof and returns `server-final-message`.
+oWfANAFfjQmtJiwcjlzGXA `ClientExchange`: client-side handshake; `first`, `final_message`, `verify_server_final`.
+5Y7apuvyqiNeNgBQAi8xXw `md5_password`: produces the legacy PostgreSQL `md5(md5(password || user) || salt)` response.
+qN7On56rhzGydWY7aatYfg # Logical Replication
+TieNVsFpCXJf3b4og4TZTA `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), and `HotStandbyFeedback` (`'h'`) on a `CopyBoth` stream; encoding omits the outer `CopyData` marker, and `parse` likewise accepts the payload.
+LUBKxJNfhhR0TW0fyKhd9Q `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, plus v2 streaming transactions, v3 `BeginPrepare ('b')`/two-phase, and v4-extended `StreamAbort`; `Prepare` and `StreamPrepare` share the same layout, both starting with `flag`. From v2 onward, streaming transactions place `xid` immediately after the `Message`/`Type`/`Relation` marker byte, and `parse_in_stream` is provided.
+Vv_4CpYv3u6hXI3AB6ULPw `PgOutputVersion`: `V1` through `V4`; `StreamAbort` carries only `xid` and `subxid` in v2/v3, v4 adds `abort_lsn` and `abort_time`; encoding and decoding strictly select the layout per version.
+1gCuWWnXy-GEdDOdZdONew `TupleData`, `TupleValue`, `OldTuple`: zero-copy borrowing of frame bytes for the four column value types `'n'`, `'u'`, `'t'`, `'b'`.
+QkkW_6bu-fG5b6GQ7Kea7w `PgLsn`: hexadecimal display and parsing of `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` and `PG_EPOCH_UNIX_DAY` provide offsets from the 2000-01-01 epoch.
