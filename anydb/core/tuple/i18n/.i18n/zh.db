@@ -4426,3 +4426,57 @@ x9pxyW-CpoGx2aNjKzokeQ Indexnyckel: `b't' || encode_i64(table_id) || b"_i" || en
 oy629eu5U19oD3kKJs-GHw `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(längd) | handle`; när längden är högst 9 byte misstolkas den av TiKV som äldre kodning, därför avvisas för korta handle.
 Hx9ZCKJ4t9wyh3CuLdkqKg `encode_scope_datum`: `_scope_id` i Mode A kodas som `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` anger det halvöppna intervallet för denna scope, och den övre gränsen för `u64::MAX` är `[0x05]`.
 GG6mlv5YUoijvLWRsf2rvw `encode_memcmp` / `decode_memcmp`: TiKV:s minnesjämförbara strängar, i grupper om 8 byte, nollfylls och markeras med `0xFF - antal utfyllnadsbyte`.
+@README.md/km/ElRO7U94UT4lWywTD6P2Fw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+b2gqO5ZcrIU245IlBHesgA ជាន់កូដ និងដេកូដរវាងតម្លៃ PostgreSQL និងទម្រង់ស្តុកទិន្នន័យ TiKV 9៖ Row Format v2, Datum ដែលអាចប្រៀបធៀបបាន, `VectorFloat32` និងគន្លឹះលក្ខណៈសម្បូរបែប។
+kSbx_qW4iJPtUjxdhRKrHQ ម៉ាស៊ីនប្រតិបត្តិការក្នុងមួយ ស្តុកទិន្នន័យជួរ TiKV និង DAG Coprocessor ប្រើជាន់នេះរួមគ្នា ដើម្បីធានាថាការសរសេរ និងការអានស្មើគ្នាតាមបាយត។ គន្លឹះទាំងអស់ជាគន្លឹះលក្ខណៈសម្បូរបែប ហើយខ្នាត `x{keyspace}` ត្រូវបានដាក់ចូល ឬដកចេញដោយ `kv/tikv` តែម្យ៉ាង។
+BToVobQvOJ2eIicmbQg8UA # ការប្រើប្រាស់
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+Kw-RXdHHWX-JVkdygWuAXQ // តម្លៃជួរប្រើទិន្នន័យ v2 រឹតតៗ ជួរ NULL ត្រឹមតែកត់ត្រា ID ជួរប៉ុណ្ណោះ។
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+SxwYjvtwIt_uw_e2JH7joA // បណ្តុបគណនាចម្ងាយសង់បូកដោយប្រើ f32 តាម TiKV។
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+hWxD89rqp6AubrpFkFf06Q // Datum ដែលអាចប្រៀបធៀបបាន៖ បញ្ច្រាស់ bit រង្វាង ធ្វើឱ្យស្តង់ដារ NaN ចំណុចក្រោមទឹក រួចដាក់ឱ្យនៅលើ +∞។
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # អ៊ីនទ្រេហ្វេ
+ukWaPpOA3S0nabZSuIso5g # ទម្រង់ជួរ v2
+h9TaPj2KfOVa3oqWO09l1A `RowColumn`៖ ID ជួរ និងទិន្នន័យរឹតតៗសម្រាប់ជួរមួយ `None` សំដៅគំរាម NULL។
+X20z_LBxUvg8nh1o8WXq-w `encode_row`៖ ជួរតូចប្រើ `u8`/`u16_le` ពេល ID ជួរលើស 255 ឬទិន្នន័យលើស 65535 បាយត នឹងប្តូរដោយស្វ័យប្រវត្តិទៅជួរធំ `u32_le`។
+D36OfkiqPWbnO2JvG47KOg `encode_row_with_checksum_stream`៖ សរសេរតម្លៃជួរដែលបានធ្វើឱ្យស្តង់ដារ តាមលំដាប់ ID ជួរកើនឡើង ទៅក្នុង CRC32 រលោង បន្ថែមទំព័រ 5 បាយត ឬ 9 បាយត ពេញម៉ាសមិនចែកចាយ buffer មធ្យម។
+rqs0i9AR1PO5Vd3N1qUoGA `RowV2`៖ ក្រោយពីរំលែក ស្វែងរកដោយ binary search តាម ID ជួរ `get` និង `is_null` មិន unserialise ជួរផ្សេងទៀត `verify_checksum_stream` គណនាឡើងវិញជាផ្នែករលោង និងប្រៀបធៀបទំព័រ។
+KR6kbHxoLvMoH1CPhViG0Q # Datum ដែលអាចប្រៀបធៀបបាន
+qTADBCDyZDIPM3QaV_iwbw `KeyDatum`៖ `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`។
+u5I-ucEUt_bUveTJXkCkUQ `encode_key` / `encode_value`៖ បង្កើតកូដគន្លឹះដែលអាចប្រៀបធៀបបាន និងកូដតម្លៃរឹតតៗរៀងរាល់បន្ទាត់ `encode_key_li` កូដតម្លៃច្រើនជាបន្តបន្ទាប់គ្នា។
+zIIFYuvwIH3SLGuQcgQ0xQ កូដគន្លឹះដែលអាចប្រៀបធៀបបាន ដាក់ `-0.0` ឱ្យស្តង់ដារទៅ `+0.0` មុន រួចដាក់ NaN ទាំងអស់ (រួមបញ្ចូល NaN អវិជ្ជមាន) ឱ្យស្តង់ដារទៅ NaN វិជ្ជមានស្តង់ដារ រួចបញ្ច្រាស់ bit រង្វាង ដូច្នេះ `NaN` ធ្ងន់ជាង +∞ ហើយស្មើនឹងខ្លួនវា។ កូដតម្លៃរក្សាសញ្ញា `-0.0` និងទិន្នន័យ NaN ដើម ស្មើ TiKV តាមបាយត។
+oqCuYKie00Wk0eM2AnXgHg ប្រវែង `COMPACT_BYTES` ប្រើ zig-zag varint មានសញ្ញា របស់ TiKV មិនមែន varint មិនមានសញ្ញាទេ។
+QVpRx1x5SRL61Tk6dfUStA # វ៉ិចទ័រ
+OcjLGaC_Y4tl_pBy5YLNtA `VectorFloat32` / `VectorFloat32Ref`៖ `u32_le` សម្រាប់វិមាត្រ បន្ថែម `f32_le` ជាបន្តបន្ទាប់គ្នា វ៉ិចទ័រទទេជា `[0, 0, 0, 0]`។
+SxJCyDTl-a7YNOyqMtiBTA ការបង្កើត និងរំលែក បដិសេធនឹងគិតលើ `NaN` និង ±∞។
+tJPcv6d56ULaUEKV3McdCg `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`៖ សង់បូកដោយប្រើ `f32` តាម TiKV។
+GxEtZqAPTKUxiP5OpSSc8Q `l2_norm`៖ សង់បូកដោយប្រើ `f64` តាម pgvector។
+uV9ZT-1cM2Gku--DAsEodw `cosine_distance`៖ វ៉ិចទ័រសូន្យ ត្រឡប់មក `NaN`។
+en5Fg-2KFbRxRiPPtjHtYQ # គន្លឹះលក្ខណៈសម្បូរបែប
+y8R_E_zEFNy_f6kvZv8UHA `encode_i64` / `decode_i64`៖ ចំនួនគត់ large-endian ដែលបញ្ច្រាស់ bit រង្វាងខ្ពស់បំផុត។
+sCQasOJML7gq5OdaUrWSnw គន្លឹះជួរ៖ `b't' || encode_i64(table_id) || b"_r" || handle`។
+x9pxyW-CpoGx2aNjKzokeQ គន្លឹះ index៖ `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || តម្លៃជួរ || [handle]`។
+oy629eu5U19oD3kKJs-GHw `encode_common_handle_index_value`៖ `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(ប្រវែង) | handle`៖ ប្រវែងមិនលើស 9 បាយត នឹងត្រូវ TiKV អានមុខជា code ចាស់ ដូច្នេះបដិសេធកើត handle ខ្លីពេក។
+Hx9ZCKJ4t9wyh3CuLdkqKg `encode_scope_datum`៖ Mode A `_scope_id` ត្រូវបាន code ជា `[0x04, u64_be(scope_id)]`៖ `scope_range` / `scope_index_range` ផ្តល់អ៊ិនទ្រ៉ាលពាក់កណ្តាលបើកសម្រាប់ scope នោះ ដែនកំណត់ខ្ពស់បំផុតសម្រាប់ `u64::MAX` ជា `[0x05]`។
+GG6mlv5YUoijvLWRsf2rvw `encode_memcmp` / `decode_memcmp`៖ ខ្សែអក្សរដែលអាចប្រៀបធៀបបានក្នុង memory របស់ TiKV រាល់ 8 បាយតជាស៊ុមមួយ បំពេញសូន្យ និងសរសេរ `0xFF - ចំនួនបាយតបំពេញ` ជាមកតា។

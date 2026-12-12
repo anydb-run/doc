@@ -7598,3 +7598,193 @@ FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`: teacsa Prometheus, a' gabhail a-steach à
 uZe9tajyEgpaOfOwc9RYEw Tha gach ceangal ris an bh-uill-ràinig rianachd air a làimhseachadh ann am pròiseas fa leth; tha crìoch-ùine ann airson ceann an iarrtais a leughadh, tha uachdar ann airson an àireamh de chonnarraich, agus cha chuir luchd-ceangail slaodach bacadh air `/metrics`, `/healthz` no `/livez`.
 rI_pz6PvTjc6Sesx1thdbA # Lìonra is eintinn
 Zz-TQ-XE3Giv3hT_al7JEQ Tha an lorgaire a' comasachadh `SO_REUSEPORT` is `TCP_DEFER_ACCEPT`, agus a' suidheachadh keep-alive is `TCP_USER_TIMEOUT` a rèir a' chùis airson ceanglaichean. Chan eil e ach an urra ri rèiteachadh fèin-obrachail sysctl air `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf`, gun `SO_RCVBUF` a chuingealachadh, gus dùnadh rèiteachadh fèin-obrachail na h-uinneige-gabhail a sheachnadh.
+@README.md/ta/KhdlRJFwqpsCgGAsK6dVog
+tPRNMvN6Mp-kJEDshBwlfA # anydbd
+oNr2KOnGnIFeBv1KlxPMaQ `anydbd`  என்பது anydb-இன் சர்வர் டேமன்: `N` வேலை அணுக்களில் PostgreSQL லிஸ்ட்னர்களைப் பிணைக்கிறது; catalog CDC, GC மற்றும் கட்டணக்கணிப்பை ஒரு தனி Infra அணு ஏற்கிறது; அதே நேரத்தில் Prometheus மேலாண்மை முனையத்தையும் வழங்குகிறது.
+MonIQ-ye70zEJJkrHUvrsQ இது ஒற்றை எந்திரம் அல்லது கான்டெய்னரில் பல-தீனன் PostgreSQL இணக்க சேவையை இயக்க வேண்டிய சூழல்களுக்கானது. ஒவ்வொரு வேலை அணுவும் தனது `SO_REUSEPORT` லிஸ்ட்னரைப் பிணைக்கிறது; மையப்படுத்தப்பட்ட ஸ்கெட்யூலிங் இல்லை; ஒவ்வொரு செயலியும் ஒரு அணுவுக்கு மட்டுமே சொந்தமானது.
+ePYftOECzRwt4al9O89o7A உண்மையான க்ளஸ்டர் தொடக்கம் `server::run_topology` வழியாகச் செல்கிறது: `anydb::run_topology` மூலம் `N + 1` பிணைப்பு டோபாலஜி (Infra அணு + வேலை அணுக்கள்) உருவாக்கப்படுகிறது; ஒவ்வொரு வேலை அணுவும் தனது லிஸ்ட்னரைப் பிணைக்கிறது; முதல் வேலை அணு மேலாண்மை முனையத்தையும் ஏற்கிறது. `--mock` அமைப்பு இன்னும் ஒற்றை-ஸ்ரெட் `serve` வழியாகச் செல்கிறது; தீர்மானிப்பு சோதனைகளை நேரடியாக இயக்க உதவுகிறது.
+BfkypFSAafNuv50D5FWu4Q பல இன்ஜின் அம்சங்கள் ஒரே நேரத்தில் இயக்கப்படும்போது, ஒரே வேலை அணு PostgreSQL லிஸ்ட்னரைப் பிணைப்பதோடு, `EngineModuleSpi` விவரணியின்படி மற்ற இன்ஜின்களுக்கான முன்னணு port-களையும் பிணைக்கிறது (MariaDB `3306`, Oracle `1521`, Valkey `6379`); அனைத்து புரோட்டோகால்களும் ஒரே `hio` நிகழ்வு-சுழற்சியைப் பகிர்ந்துகொள்கின்றன. PostgreSQL அல்லாத இன்ஜின்களின் புரோட்டோகால் செயலாக்கம் அவற்றின் சொந்த சேவை crate-களால் பின்னர் இணைக்கப்படும்; தற்போதைய அமைப்பு லிஸ்ட்னிங், வேலை அணுக்களின் எண்ணிக்கை மற்றும் மென்மையான நிறுத்தத்தைக் கவனிக்கிறது.
+hJmoIGr18rJLG_D5zaU3pQ `pg` அம்சம் Wire சேவையையும் மேலாண்மை முனையத்தையும் ஒரே நேரத்தில் இயக்குகிறது; `mariadb`, `oracle` அல்லது `valkey` மட்டும் இயக்கப்படும்போது, `serve` தொடர்புடைய இன்ஜினின் முன்னணு port-ஐ மட்டுமே பிணைக்கிறது, மேலாண்மை முனையம் கிடைக்காது. ஒவ்வொரு தனி அம்சமும் தனியாகக் கட்டப்படலாம், தொடர்பில்லாத புரோட்டோகால் ஸ்டாக்குகளை இழுக்காது.
+5TcEXpxWXeBIjj8uZ6hkRQ # தனிப்பயனாக்கப்பட்ட plugin-கள்
+kHadeh1uRFlwTviKPJcPiw `ServerApp` இயல்பாகத் தற்போதைய அம்சத்தில் இயக்கப்படும் அனைத்து உள்ளமைந்த விரிவாக்கங்களையும் ஏற்கிறது, மேலும் அவற்றின் மீது தனிப்பயனாக்கப்பட்ட விரிவாக்கங்களைச் சேர்க்கலாம். நிலை இல்லாத plugin-களை `with_auto_plugin` தொடக்க நேரத்தில் தானாக நிறுவுகிறது; `with_plugin` விரிவாக்கத்தைப் பதிவு செய்து `CREATE EXTENSION`-க்காகக் காத்திருக்கிறது:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LAv62248HeKmCbj7gH4iBw use std::process::ExitCode;
+wJAYWnfDoLraOCC7N1T9Vg use anydb_srv::{PgPlugin, PluginFuncDef, PluginManifest, ServerApp};
+ZdYes6FF404lEjFzf4LAJw #[derive(Clone)]
+OWZghzpezXtABOtLuTIffA struct HelloPlugin;
+-1cTd0hLGdsI-mx5NWi_sA impl PgPlugin for HelloPlugin {
+xhLxd7L-yTs-hZ63ywwgVA fn manifest(&self) -> PluginManifest {
+vScL_2Vkv9_WUAF06gcfXg PluginManifest::simple("hello_ext", "1.0", "தனிப்பயனாக்கப்பட்ட விரிவாக்க எடுத்துக்காட்டு")
+qkimPobZ941RtsENvoG85g fn func_li(&self) -> Vec<PluginFuncDef> {
+ytLI9YXIN6WALLczEuoyLA Vec::new()
+PF6gIIwE_wMDbrviqlb7WQ fn main() -> ExitCode {
+cqA_YnaOrrvKdruF04jAdg ServerApp::new().with_auto_plugin(HelloPlugin).run_cli()
+j9puHgaNvpb1sY_XsgqlVw ```
+OmuWZLRl8QUXaigWBBqayw `Rc`, `Cell` போன்ற அணு-உள்ள நிலைகளைக் கொண்ட plugin-களுக்கு `with_plugin_factory` அல்லது `with_auto_plugin_factory`-ஐப் பயன்படுத்தவும்; factory closure-கள் அணுக்களுக்கு இடையே கடத்தப்படுகின்றன; plugin instance-கள் `Send`-ஐத் தேவைப்படுவதில்லை; ஒவ்வொரு வேலை அணுவும் அவற்றை மீண்டும் உருவாக்குகிறது:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+htgDo4lexoZxAmtI8GuQlQ let app = ServerApp::new().with_auto_plugin_factory(|| MyCorePlugin::new());
+j9puHgaNvpb1sY_XsgqlVw ```
+VmahFyyJN0EtQMk4Tev8Qw முழு எடுத்துக்காட்டுக்கு `examples/custom_plugin.rs`-ஐப் பார்க்கவும்.
+EzWLJt-f40Oi3-nRCjzQSQ தேவையற்ற உள்ளமைந்த விரிவாக்கங்களை `Cargo.toml`-ல் நீக்குவதோடு, தேவையான இன்ஜின் அம்சங்களையும் தக்கவைத்துக்கொள்ளலாம்:
+ZNri_SDlIeLT2qy4hspmvA ```toml
+nwSOyU7l7hg3s92FGLkFEg anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
+j9puHgaNvpb1sY_XsgqlVw ```
+E3PAwGyuOxX_ER7_5lGKfg `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` ஆகியவற்றில் எவை இயக்கப்படுகின்றனவோ அவற்றை மட்டுமே கட்டவும்; இயக்கப்படாத விரிவாக்கங்களும் அவற்றின் சார்புகளும் binary-க்குள் சேர்க்கப்படாது.
+z24SmW2tfWaVgCCaNpgLLQ # கட்டமைத்தல் மற்றும் இயக்கம்
+84MNbPqybBXcVFq6tDEmOA ```bash
+dVehn5xTSTiLB8U2UlkVzQ cargo build -p anydbd
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+j9puHgaNvpb1sY_XsgqlVw ```
+9f2ypNF4xY1Gb3WAxbHJNw `--mock` in-process தீர்மானிப்பான் க்ளஸ்டரைப் பயன்படுத்துகிறது; உருவாக்கம் மற்றும் ஒருங்கிணைப்பு சோதனைகளுக்கு ஏற்றது. இந்த அளவுமதிப்பு இல்லாதபோது `--pd-endpoint-li`-ஐப் படிக்கிறது, PD வழியாக keyspace-ஐப் பிரித்து, store-களைக் கண்டறிந்து உண்மையான TiKV client-ஐ உருவாக்குகிறது.
+k25lrH1-7k5Aq6H-Bzw1YA செயல்முறையை நிறுத்த `SIGTERM` அல்லது `SIGINT`-ஐப் பயன்படுத்தவும்: சேவை புதிய இணைப்புகளை ஏற்க நிறுத்துகிறது; idle இணைப்புகள் `FATAL 57P01`-ஐப் பெற்ற பிறகு மூடப்படுகின்றன; இன்னும் செயலில் உள்ள session-கள் அதிகபட்சம் `--shutdown-grace-ms` வரை காத்திருக்கும்; காலம் கடந்த பிறகு நிறுத்தல் token மூலம் rollback செய்து மீட்கப்படும்.
+Zok1BKx1q59B9rQaUBsBXA `/metrics`-இன் `anydb_conn{state="active"|"idle"}` ஒவ்வொரு `ServerStat`-லிருந்தும் பெறப்படுகிறது; தற்போதைய session-கள் மற்றும் நிறுத்தப்பட்ட இணைப்புகளின் எண்ணிக்கையைப் பிரதிபலிக்கிறது, statement execution count-ஐ அல்ல.
+4Qnhsrd4sgKgfOLc3q_a1Q # கட்டளை வரி
+8pKYQBl2h7v_m3w6qWruig `--config <PATH>`: `.nt` அமைப்பு கோப்பைப் படிக்கிறது.
+qq7oPVcZuV5psOOYQgx0rw `--keyspace <NAME>`: API v2 keyspace பெயர்; இயல்புநிலை `anydb`.
+YI9LvMzWYZXKcFlMKm_JtQ `--keyspace-id <24-BIT>`: வெளிப்படையான keyspace அடையாளம்.
+W9Iie8hyQUpeFM5lo9ivtQ `--auto-create-keyspace <true|false>`: keyspace இல்லாதபோது PD API v2 வழியாக உருவாக்கப்படும்; இயல்புநிலை இயக்கப்பட்டது; வெளிப்படையான `false` இயல்புநிலை மதிப்பை மாற்றும்.
+pMGl77dqXKampoY0hMSWNA `--worker-core-cnt <N>`: SQL வேலை அணுக்களின் எண்ணிக்கை; மேலும் 1 Infra அணு உள்ளது.
+Idb4cJ3pgj26hqOyTQXh7w `--pin-cpu-li <0,2,4>`: வெளிப்படையான CPU பிணைப்புப் பட்டியல்.
+uXw63P-48bObqKb8kmd0hQ `--default-tenant-timeout <MS>`: `CREATE TENANT` உருவாக்கக் காலத்திற்கான மாதிரி; இயல்புநிலை `0` எல்லை இல்லை என்பதைக் குறிக்கிறது.
+G1TDy-XA61OWNMGwgeeJOA `--tls-mode <disabled|allow|require>`: பரிமாற்ற பாதுகாப்பு முறை; வெளிப்படையான `disabled` சான்று ஜோடிகளால் `allow`-ஆக மாற்றப்படாது.
+G-KGfZ-tcM_9vzvwPYxtJA `--tls-cert <PATH>` / `--tls-key <PATH>`: சர்வர் சான்று மற்றும் தனியார் சாவி.
+cAGAcFywd_mfF5M2yFhEDQ `--plain-listen <ADDR>` / `--tls-listen <ADDR>`: plain மற்றும் தனி TLS லிஸ்ட்னேஷன் முகவரிகள்; இரண்டும் ஒரே நேரத்தில் செயல்படும்.
+-GXyPHo_OkhaVaBUR1Vm9A `--admin-listen <ADDR>`: மேலாண்மை முனைய முகவரி; இயல்புநிலை `127.0.0.1:9187`.
+QRx7Jwvsp-rDgCeNHnqBNQ `--pg-port <PORT>`: local socket கோல்பெயரில் port.
+6DdcinRilO5MmMzuK591MA `--uds-dir <DIR>`: உள்ளூர் socket நிரல்; அமைக்கப்பட்ட பிறகு `.s.PGSQL.<port>`-ஐ கூடுதலாக லிஸ்ட்ன் செய்யும்.
+kAKYqCb3k3ySAekqup3xpw `--shutdown-grace-ms <MS>`: நிறுத்தல் grace period; இயல்புநிலை `30000`.
+brOg5vr_ZR_wHRF9WYy0Ig `--grpc-compression <none|gzip>` மற்றும் `--grpc-gzip-level`, `--grpc-compress-min-byte`, `--grpc-max-decode-byte`: TiKV gRPC compression.
+uMINcrimTIjEPuOte6jZtQ `--autoid-max-entries`, `--autoid-min-step`, `--autoid-max-step`, `--autoid-max-step-i32`, `--autoid-ttl-ms`: AutoID cache.
+lZ3Z_xRbX-6Jt_jsqqCCqg `--pd-endpoint-li <A,B>`: காமா-பிரித்த PD முகவரிகள்.
+BK-eFcl4GeNWMaYXKPJdLQ `--mock`: in-process தீர்மானிப்பான் க்ளஸ்டரைப் பயன்படுத்துகிறது.
+YzmoaA5AK291fy4RZi_r5A முன்னுரிமை நிலையாக: கமாண்ட் லைன் > `.nt` கோப்பு > உள்ளமைந்த இயல்புநிலை.
+pBhL04gOvw3Xu_tw27ur7Q # கான்பிகரேஷன் கோப்பு
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+XQB0Ut9tHHRP4YNs3edicA worker_core_cnt: 2
+GS_2hWMPKHe0aLmkTzzJCQ pin_cpu_li: 0, 2
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+IJALeFTD4A2L15IqR9sKFg pd_endpoint_li:
+rknRVwmHQb5Cq7y31YbWzw grpc_compression: none
+yvVXWKygelne2H755H4F0g grpc_gzip_level: 2
+hZbhWepMRDMOnms5Xq0Waw grpc_compress_min_byte: 1024
+JzKW3PzrUyUEoawYIXbYNQ grpc_max_decode_byte: 67108864
+jMrsU5Rl-kjLhSC7deOytA autoid:
+NIP7VeNkyJrI6Q4cdFyzrw max_entries: 65536
+IrsBJOZf1OBePkI-nwo7EA min_step: 8
+4a7ObIqRtqMwHX55qGa2Aw max_step: 32768
+-_3_5A7f23p22qc4XxF5ig max_step_i32: 4096
+_eqgAlryWOEF8JILEdZnlQ ttl_ms: 60000
+MiJTrbdjx_3j03aNEfw1rA usage:
+OyxjyKaUYP7Ry515wSHR9A flush_interval_ms: 1000
+f_iCfSGtrIhweuFtweUaXg hourly_retention_day: 90
+thUTstrwb7wb63TG_ncZPw daily_retention_month: 24
+j9puHgaNvpb1sY_XsgqlVw ```
+e2YQnl9ksFFRhmKSORk7Xw `autoid.max_entries` மற்றும் `autoid.max_entry` இரண்டும் பயன்படுத்தக்கூடியவை; அவை சமமானவை.
+t5cIVdzWajNlGEL3z4QveA `default_tenant_timeout` என்பது `CREATE TENANT`-இல் வரம்பு தெளிவாகக் குறிப்பிடப்படாதபோது உருவாக்கக் காலத்தின் வார்ப்புருவை மட்டுமே பாதிக்கும்; இது இயக்க நேரத்தில் செயல்படும் கடுமையான மேல்வரம்பு அல்ல.
+AqgWTTqkt1rAjPimu3WH3g # நிர்வாக இடைமுகம்
+zqZec6G7lIyMNdP9Cphqcw `GET /healthz`: தயார்நிலைச் சரிபார்ப்பு; `ok` திருப்பித் தரும்.
+MVup1x3nA5E3qqmGvUAQGg `GET /livez`: உயிர்நிலைச் சரிபார்ப்பு; `ok` திருப்பித் தரும்.
+FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`: Prometheus உரை வடிவம்; இணைப்பு எண்ணிக்கை, TSO தாமதம், TiKV `slow_score`, CDC தாமதம், கட்டண எழுதுதல், paging/bucket பின்னடைவு, பூட்டுப் பகுப்பாய்வு, Region மறுமுயற்சி, நகலெடுத்தல் தாமதம் ஆகியவற்றை உள்ளடக்கும். இணைப்பு எண்ணிக்கையும் கோரிக்கை எண்ணிக்கையும் பணி கருக்களின் நிகழ்நேர எண்ணிகளிலிருந்து பெறப்படுவதால், கேள்வி எடுக்கப்பட்டவுடன் உடனடியாக மாறும்.
+uZe9tajyEgpaOfOwc9RYEw ஒவ்வொரு நிர்வாக இடைமுக இணைப்பும் தனித்தனிப் பணியில் செயலாக்கப்படும்; வாசிப்புத் தலைப்புகளுக்கு காலவரையும், ஒரே நேர இணைப்புகளுக்கு மேல்வரம்பும் உள்ளது; மெதுவாகச் செயல்படும் வாடிக்கையாளர்கள் `/metrics`, `/healthz` அல்லது `/livez` ஆகியவற்றைத் தடுத்து நிறுத்த மாட்டார்கள்.
+rI_pz6PvTjc6Sesx1thdbA # நெட்வொர்க் மற்றும் கருவி
+Zz-TQ-XE3Giv3hT_al7JEQ கேட்பானில் `SO_REUSEPORT` மற்றும் `TCP_DEFER_ACCEPT` இயக்கப்பட்டுள்ளன; மேலும் இணைப்புகளுக்கு keep-alive மற்றும் முழுமுயற்சி `TCP_USER_TIMEOUT` அமைக்கப்பட்டுள்ளது. `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf` ஆகியவற்றின் sysctl தானியங்கிச் சீரமைப்பை மட்டுமே நம்புகிறது; `SO_RCVBUF`-ஐ கட்டுப்படுத்தாமல், ஏற்புச் சாளரத் தானியங்கிச் சீரமைப்பை முடக்காமல் வைக்கிறது.
+@README.md/te/KhdlRJFwqpsCgGAsK6dVog
+tPRNMvN6Mp-kJEDshBwlfA # anydbd
+oNr2KOnGnIFeBv1KlxPMaQ `anydbd` అనేది anydb యొక్క సర్వీస్ డీమోన్: ఇది `N` వర్క్ కోర్‌లపై PostgreSQL లిస్టనర్‌లను బైండ్ చేస్తుంది; స్వతంత్ర Infra కోర్ catalog CDC, GC మరియు బిల్లింగ్‌ను నిర్వహిస్తుంది, అలాగే Prometheus మేనేజ్‌మెంట్ ఎండపాయింట్‌ను కూడా అందిస్తుంది.
+MonIQ-ye70zEJJkrHUvrsQ ఇది ఒకే మెషీన్ లేదా కంటైనర్‌లో బహుళ-టెనెంట్ PostgreSQL అనుకూల సర్వీస్‌లను నడపాల్సిన సందర్భాల కోసం రూపొందించబడింది. ప్రతి వర్క్ కోర్ తన సొంత `SO_REUSEPORT` లిస్టనర్‌ను బైండ్ చేస్తుంది; కేంద్రీకృత షెడ్యూలింగ్ ఏదీ ఉండదు. ప్రతి సెషన్ ఒకే ఒక కోర్‌కు చెంది ఉంటుంది.
+ePYftOECzRwt4al9O89o7A వాస్తవ క్లస్టర్ ప్రారంభం `server::run_topology` ద్వారా జరుగుతుంది: `anydb::run_topology` `N + 1` బైండింగ్ టోపాలజీని (Infra కోర్ + వర్క్ కోర్‌లు) సృష్టిస్తుంది, ప్రతి వర్క్ కోర్ తన సొంత లిస్టనర్‌ను బైండ్ చేస్తుంది, మొదటి వర్క్ కోర్ మేనేజ్‌మెంట్ ఎండపాయింట్‌ను కూడా నిర్వహిస్తుంది. `--mock` కాన్ఫిగరేషన్ ఇప్పటికీ సింగిల్-థ్రెడ్ `serve`ను ఉపయోగిస్తుంది; నిర్ణయాత్మక పరీక్షలను నేరుగా నడపడానికి ఇది ఉపయోగపడుతుంది.
+BfkypFSAafNuv50D5FWu4Q ఒకేసారి అనేక ఇంజిన్ ఫీచర్‌లను సక్రియం చేసినప్పుడు, ఒకే వర్క్ కోర్ PostgreSQL లిస్టనర్‌ను బైండ్ చేయడంతో పాటు, `EngineModuleSpi` డిస్క్రిప్టర్ ప్రకారం మిగతా ఇంజిన్‌ల కోసం డిఫాల్ట్ పోర్ట్‌లను కూడా బైండ్ చేస్తుంది (MariaDB `3306`, Oracle `1521`, Valkey `6379`). అన్ని ప్రోటోకాల్‌లు ఒకే `hio` ఈవెంట్ లూప్‌ను పంచుకుంటాయి. PostgreSQL కాని ఇంజిన్‌ల ప్రోటోకాల్ ప్రాసెసింగ్‌ను వాటి సొవ్న్ సర్వీస్ క్రేట్లు తరువాత అనుసంధానిస్తాయి; ప్రస్తుత అసెంబ్లీ లిస్టింగ్, వర్క్ కోర్ సంఖ్య మరియు ఎలిగెంట్ షట్‌డౌన్‌లను నిర్వహిస్తుంది.
+hJmoIGr18rJLG_D5zaU3pQ `pg` ఫీచర్‌ను సక్రియం చేసినప్పుడు Wire సర్వీస్ మరియు మేనేజ్‌మెంట్ ఎండపాయింట్ రెండూ సక్రియమవుతాయి; `mariadb`, `oracle` లేదా `valkey`లలో ఒకటి మాత్రమే సక్రియం చేసినప్పుడు, `serve` సంబంధిత ఇంజిన్ డిఫాల్ట్ పోర్ట్‌ను మాత్రమే బైండ్ చేస్తుంది, మేనేజ్‌మెంట్ ఎండపాయింట్ అందుబాటులో ఉండదు. ప్రతి ఫీచర్‌ను స్వతంత్రంగా కంపైల్ చేయవచ్చు; పరస్పరం సంబంధం లేని ప్రోటోకాల్ స్టాక్‌లను అవి లాగ్ చేయవు.
+5TcEXpxWXeBIjj8uZ6hkRQ # కస్టమ్ ప్లగిన్‌లు
+kHadeh1uRFlwTviKPJcPiw `ServerApp` డిఫాల్ట్‌గా ప్రస్తుత ఫీచర్‌ల ద్వారా సక్రియం చేయబడిన అన్ని బిల్ట్-ఇన్ ఎక్స్‌టెన్షన్‌లను లోడ్ చేస్తుంది; వాటిపై కస్టమ్ ఎక్స్‌టెన్షన్‌లను కూడా జోడించవచ్చు. స్టేట్‌లెస్ ప్లగిన్‌లను `with_auto_plugin` ప్రారంభ సమయంలో స్వయంచాలకంగా ఇన్‌స్టాల్ చేస్తుంది; `with_plugin` మాత్రం ఎక్స్‌టెన్షన్‌ను మాత్రమే నమోదు చేసి, `CREATE EXTENSION` కోసం ఎదురుచూస్తుంది:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LAv62248HeKmCbj7gH4iBw use std::process::ExitCode;
+wJAYWnfDoLraOCC7N1T9Vg use anydb_srv::{PgPlugin, PluginFuncDef, PluginManifest, ServerApp};
+ZdYes6FF404lEjFzf4LAJw #[derive(Clone)]
+OWZghzpezXtABOtLuTIffA struct HelloPlugin;
+-1cTd0hLGdsI-mx5NWi_sA impl PgPlugin for HelloPlugin {
+xhLxd7L-yTs-hZ63ywwgVA fn manifest(&self) -> PluginManifest {
+vScL_2Vkv9_WUAF06gcfXg PluginManifest::simple("hello_ext", "1.0", "కస్టమ్ ఎక్స్‌టెన్షన్ ఉదాహరణ")
+qkimPobZ941RtsENvoG85g fn func_li(&self) -> Vec<PluginFuncDef> {
+ytLI9YXIN6WALLczEuoyLA Vec::new()
+PF6gIIwE_wMDbrviqlb7WQ fn main() -> ExitCode {
+cqA_YnaOrrvKdruF04jAdg ServerApp::new().with_auto_plugin(HelloPlugin).run_cli()
+j9puHgaNvpb1sY_XsgqlVw ```
+OmuWZLRl8QUXaigWBBqayw `Rc`, `Cell` వంటి కోర్-లోకల్ స్టేట్‌ను కలిగి ఉన్న ప్లగిన్‌ల కోసం `with_plugin_factory` లేదా `with_auto_plugin_factory`ను ఉపయోగించాలి. ఫ్యాక్టరీ క్లోజర్‌ను కోర్‌ల మధ్య ప్రసారం చేస్తారు; ప్లగిన్ ఇన్‌స్టాన్స్‌కు `Send` అవసరం లేదు, ప్రతి వర్క్ కోర్ వాటిని మళ్లీ నిర్మిస్తుంది:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+htgDo4lexoZxAmtI8GuQlQ let app = ServerApp::new().with_auto_plugin_factory(|| MyCorePlugin::new());
+j9puHgaNvpb1sY_XsgqlVw ```
+VmahFyyJN0EtQMk4Tev8Qw సంపూర్ణ ఉదాహరణకు `examples/custom_plugin.rs` చూడండి.
+EzWLJt-f40Oi3-nRCjzQSQ అవసరం లేని బిల్ట్-ఇన్ ఎక్స్‌టెన్షన్‌లను `Cargo.toml`లో తొలగించవచ్చు; అవసరమైన ఇంజిన్ ఫీచర్‌లను మాత్రం కొనసాగించవచ్చు:
+ZNri_SDlIeLT2qy4hspmvA ```toml
+nwSOyU7l7hg3s92FGLkFEg anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
+j9puHgaNvpb1sY_XsgqlVw ```
+E3PAwGyuOxX_ER7_5lGKfg `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`లలో ఏవి సక్రియం చేయబడ్డాయో అవి మాత్రమే బైనరీలో కంపైల్ అవుతాయి; సక్రియం చేయని ఎక్స్‌టెన్షన్‌లు మరియు వాటి నిర్భరతలు బైనరీలోకి వచ్చవు.
+z24SmW2tfWaVgCCaNpgLLQ # నిర్మాణం మరియు నిర్వహణ
+84MNbPqybBXcVFq6tDEmOA ```bash
+dVehn5xTSTiLB8U2UlkVzQ cargo build -p anydbd
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+j9puHgaNvpb1sY_XsgqlVw ```
+9f2ypNF4xY1Gb3WAxbHJNw `--mock` ప్రాసెస్-ఇన్ నిర్ణయాత్మక క్లస్టర్‌ను ఉపయోగిస్తుంది; ఇది అభివృద్ధి మరియు ఇంటిగ్రేషన్ పరీక్షలకు అనుకూలంగా ఉంటుంది. ఈ పారామీటర్ లేకపోతే `--pd-endpoint-li`ను చదివి, PD ద్వారా keyspaceను విశ్లేషించి, store‌లను కనుగొని, వాస్తవ TiKV క్లయింట్‌ను స్థాపిస్తుంది.
+k25lrH1-7k5Aq6H-Bzw1YA ప్రాసెస్‌ను ఆపడానికి `SIGTERM` లేదా `SIGINT`ను ఉపయోగించండి: సర్వీస్ కొత్త కనెక్షన్‌లను స్వీకరించడం ఆపుతుంది; ఖాళీగా ఉన్న కనెక్షన్‌లు `FATAL 57P01` పొందిన తరువాత మూసుకుపోతాయి. ఇంకా సక్రియంగా ఉన్న సెషన్‌లు గరిష్ఠంగా `--shutdown-grace-ms` వరకు ఎదురుచూస్తాయి; సమయం పూర్తయితే, యాబార్ట్ టోకెన్ ద్వారా
+Zok1BKx1q59B9rQaUBsBXA `/metrics` లోని `anydb_conn{state="active"|"idle"}` అనేది ప్రతి `ServerStat` నుండి తీసుకుని, ప్రస్తుత సెషన్‌లు మరియు పార్క్ చేసిన కనెక్షన్‌ల సంఖ్యను, వాక్యాల అమలు లెక్కింట్‌ను కాకుండా, ప్రతిబింబిస్తుంది.
+4Qnhsrd4sgKgfOLc3q_a1Q # కమాండ్‌లైన్
+8pKYQBl2h7v_m3w6qWruig `--config <PATH>`: `.nt` కాన్ఫిగ్ ఫైల్‌ను చదవడం.
+qq7oPVcZuV5psOOYQgx0rw `--keyspace <NAME>`: API v2 keyspace పేరు, డిఫాల్ట్ `anydb`.
+YI9LvMzWYZXKcFlMKm_JtQ `--keyspace-id <24-BIT>`: స్పష్టమైన keyspace గుర్తింపు సంకేతం.
+W9Iie8hyQUpeFM5lo9ivtQ `--auto-create-keyspace <true|false>`: keyspace అస్తిత్యంలో PD API v2 ద్వారా సృష్టించబడుతుంది, డిఫాల్ట్‌గా చాలుగుతుంది; స్పష్టమైన `false` డిఫాల్ట్ విలువను మారుస్తుంది.
+pMGl77dqXKampoY0hMSWNA `--worker-core-cnt <N>`: SQL వర్కర్ కోర్ల సంఖ్య; అదనంగా 1 టీ ఇన్ఫ్రా కోర్ ఉంది.
+Idb4cJ3pgj26hqOyTQXh7w `--pin-cpu-li <0,2,4>`: స్పష్టమైన CPU పినింగ్ జాబితా.
+uXw63P-48bObqKb8kmd0hQ `--default-tenant-timeout <MS>`: `CREATE TENANT` సృష్టించే వేళా టెంప్లేట్, డిఫాల్ట్ `0` అనంతం అని సూచిస్తుంది.
+G1TDy-XA61OWNMGwgeeJOA `--tls-mode <disabled|allow|require>`: ట్రాన్స్‌పోర్ట్ సెక్యూరిటీ మోడ్; స్పష్టమైన `disabled` సర్టిఫికేట్ జంట ద్వారా `allow` గా మార్చబడదు.
+G-KGfZ-tcM_9vzvwPYxtJA `--tls-cert <PATH>` / `--tls-key <PATH>`: సర్వర్ సర్టిఫికేట్ మరియు ప్రైవేట్ కీ.
+cAGAcFywd_mfF5M2yFhEDQ `--plain-listen <ADDR>` / `--tls-listen <ADDR>`: ప్లెయిన్ మరియు ప్రత్యేక TLS లిస్టింగ్ చిరునామాలు; రెండూ ఏకకాలంలో చాలుగుతాయి.
+-GXyPHo_OkhaVaBUR1Vm9A `--admin-listen <ADDR>`: అడ్మిన్ చిరునామా, డిఫాల్ట్ `127.0.0.1:9187`.
+QRx7Jwvsp-rDgCeNHnqBNQ `--pg-port <PORT>`: లోకల్ సోకెట్ ఫైల్ పేరులోని పోర్ట్.
+6DdcinRilO5MmMzuK591MA `--uds-dir <DIR>`: లోకల్ సోకెట్ డైరెక్టరీ; సెట్ చేస్తే అదనంగా `.s.PGSQL.<port>` పైన లిస్టింగ్ చేస్తుంది.
+kAKYqCb3k3ySAekqup3xpw `--shutdown-grace-ms <MS>`: షట్‌డౌన్ గ్రేస్ కాలం, డిఫాల్ట్ `30000`.
+brOg5vr_ZR_wHRF9WYy0Ig `--grpc-compression <none|gzip>` మరియు `--grpc-gzip-level`, `--grpc-compress-min-byte`, `--grpc-max-decode-byte`: TiKV gRPC సంపీడనం.
+uMINcrimTIjEPuOte6jZtQ `--autoid-max-entries`, `--autoid-min-step`, `--autoid-max-step`, `--autoid-max-step-i32`, `--autoid-ttl-ms`: AutoID కేష్.
+lZ3Z_xRbX-6Jt_jsqqCCqg `--pd-endpoint-li <A,B>`: కమా ధరణ పంచు PD చిరునామాలు.
+BK-eFcl4GeNWMaYXKPJdLQ `--mock`: ప్రాసెస్-అంతర నిర్ణయపరమైన క్లస్టర్‌ను ఉపయోగించడం.
+YzmoaA5AK291fy4RZi_r5A ప్రాధాన్యత క్రమం స్థిరంగా ఉంటుంది: కమాండ్‌లైన్ > `.nt` ఫైల్ > అంతర్నిర్మిత డీఫాల్ట్.
+pBhL04gOvw3Xu_tw27ur7Q # కాన్ఫిగరేషన్ ఫైల్
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+XQB0Ut9tHHRP4YNs3edicA worker_core_cnt: 2
+GS_2hWMPKHe0aLmkTzzJCQ pin_cpu_li: 0, 2
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+IJALeFTD4A2L15IqR9sKFg pd_endpoint_li:
+rknRVwmHQb5Cq7y31YbWzw grpc_compression: none
+yvVXWKygelne2H755H4F0g grpc_gzip_level: 2
+hZbhWepMRDMOnms5Xq0Waw grpc_compress_min_byte: 1024
+JzKW3PzrUyUEoawYIXbYNQ grpc_max_decode_byte: 67108864
+jMrsU5Rl-kjLhSC7deOytA autoid:
+NIP7VeNkyJrI6Q4cdFyzrw max_entries: 65536
+IrsBJOZf1OBePkI-nwo7EA min_step: 8
+4a7ObIqRtqMwHX55qGa2Aw max_step: 32768
+-_3_5A7f23p22qc4XxF5ig max_step_i32: 4096
+_eqgAlryWOEF8JILEdZnlQ ttl_ms: 60000
+MiJTrbdjx_3j03aNEfw1rA usage:
+OyxjyKaUYP7Ry515wSHR9A flush_interval_ms: 1000
+f_iCfSGtrIhweuFtweUaXg hourly_retention_day: 90
+thUTstrwb7wb63TG_ncZPw daily_retention_month: 24
+j9puHgaNvpb1sY_XsgqlVw ```
+e2YQnl9ksFFRhmKSORk7Xw `autoid.max_entries` మరియు `autoid.max_entry` రెండూ ఉపయోగించవచ్చు, రెండూ సమానమైనవి.
+t5cIVdzWajNlGEL3z4QveA `default_tenant_timeout` కేవలం `CREATE TENANT`లో పరిమితిని స్పష్టంగా సూచించనప్పుడు సృష్టించే టెంప్లేట్‌ను మాత్రమే ప్రభావితం చేస్తుంది; ఇది రన్‌టైమ్‌లోని కఠినమైన పైపరిమితి కాదు.
+AqgWTTqkt1rAjPimu3WH3g # నిర్వహణ అంతర్ముఖం
+zqZec6G7lIyMNdP9Cphqcw `GET /healthz`: సిద్ధతా తనిఖీ, `ok`ను తిరిగి ఇస్తుంది.
+MVup1x3nA5E3qqmGvUAQGg `GET /livez`: జీవిత తనిఖీ, `ok`ను తిరిగి ఇస్తుంది.
+FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`: Prometheus టెక్స్ట్, కనెక్షన్ల సంఖ్య, TSO ఆలస్యం, TiKV `slow_score`, CDC ఆలస్యం, బిల్లింగ్ రైట్-అవుట్, paging/bucket రోల్‌బ్యాక్, లాక్ పార్సింగ్, Region పునఃప్రయత్నాలు మరియు రెప్లికేషన్ ఆలస్యం వంటి వివరాలను కలిగి ఉంటుంది. కనెక్షన్ల సంఖ్య మరియు అభ్యర్థనల లెక్కలు వర్కర్ కోర్‌ల రియల్‌టైమ్ కౌంటర్ల నుంచి వస్తాయి; ప్రశ్నించిన వెంటనే అవి మారుతాయి.
+uZe9tajyEgpaOfOwc9RYEw ప్రతి నిర్వహణ అంతర్ముఖ కనెక్షన్‌ను స్వతంత్ర టాస్క్‌లో ప్రాసెస్ చేస్తారు. రీడ్ రిక్వెస్ట్ హెడర్‌లకు టైమ్‌అవుట్ ఉంటుంది, సమకాలిక కనెక్షన్ల సంఖ్యకు పైపరిమితి ఉంటుంది; నెమ్మదిగా ప్రతిస్పందించే క్లయింట్‌లు `/metrics`, `/healthz` లేదా `/livez`ను అడ్డంకి చేయవు.
+rI_pz6PvTjc6Sesx1thdbA # నెట్‌వర్క్ మరియు కెర్నెల్
+Zz-TQ-XE3Giv3hT_al7JEQ లిస్నర్ `SO_REUSEPORT` మరియు `TCP_DEFER_ACCEPT`ను సక్రియం చేస్తుంది; కనెక్షన్లకు keep-alive మరియు సాధ్యమైనంతవరకు `TCP_USER_TIMEOUT`ను సెట్ చేస్తుంది. `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf` sysctl ఆటో-ట్యూనింగ్‌ను మాత్రమే ఆధారపడి, `SO_RCVBUF`ను నియంత్రించదు; తద్వారా రిసీవ్ విండో ఆటో-ట్యూనింగ్ మూసివేయబడకుండా చూస్తుంది.
