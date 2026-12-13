@@ -2212,3 +2212,85 @@ iEW9fFmeFCs1FBMbO2sgqg docker compose down
 j9puHgaNvpb1sY_XsgqlVw ```
 Qo8lmzgNc1kJ7mLKfRF8BQ # ഇമേജ് സോഴ്‌സ് കോഡും പബ്ലിക് റിലീസുകളും
 Sgfmr3DP2Y7i4ImBLGvUXw ഡീബിയൻ മിനിമൽ അൺപ്രിവിലേജ്ഡ് ഡൈനാമിക് റൺടൈം പരിസ്ഥിതിയെ അടിസ്ഥാനമാക്കി മൾട്ടി-ആർക്കിടെക്ചർ ലഘു റൺടൈം ഇമേജുകൾ പാക്കേജ് ചെയ്തിരിക്കുന്നു. അനുബന്ധ ബിൽഡ് സ്ക്രിപ്റ്റുകളും ഡിസ്ക്രിപ്റ്റർ ഫയലുകളും പ്രധാന സോഴ്‌സ് റിപ്പോസിറ്ററിയിലെ കണ്ടെയ്നർ പാക്കേജിങ് ഉപവിഭാഗത്തിൽ നിലനിർത്തിയിരിക്കുന്നു: [GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) and [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb).
+@README.md/ug/JmqsWY-SYbSGG3W5C238bA
+FlCDESd40rFw2wip8ecNlQ # AnyDB كۇنتېينېر تەڭشەش ۋە يەرلىك يېتىشتۈرۈش مۇھىتى
+fgdQvOYGgVSgBGqa4OPf1w AnyDB نامىزەك كۇلۇستېرنى تېز قوزغىتىش ۋە تولۇق بىرلەشتۈرۈلگەن يەرلىك يېتىشتۈرۈش-خاتالىق تەھلىل مۇھىتىنى قۇرۇش ئۈچۈن كۇنتېينېر تەڭشەش قېلىپلىرى؛ ھازىرلا تۇراقلىق سانلىق مەلۇمات ھەجىمى باغلانمىسى ۋە قۇرۇلما ئىدارە تاختىسىغا ئۇرۇنۇش ئىمكىنى.
+Iv8tKLkC3MIaeosuutDa1g # تارقاتما مۇخازنى كۆچۈرۈش
+Ky7jLYUfzU2pqRU3vW6hFw ئامماھىي كود ساقلاش مۇخازىدىن تارقاتما مۇنبەرنى كۆچۈرۈپ ھازىرلا باشلاڭ — تولۇق مەنبە مۇخازنى چۈشۈرۈش زۆر ئەمەس:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+Y3SJFByOFY3C9cHl-x2qHQ خىتاي تور تارمىقىدىكى ئىشلەتكۈچىلەر AtomGit مەنبىسىدىنمۇ كۆچۈرەلەيدۇ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+LPrtaDYDCgMiffYmKNlOzA git clone --depth 1 https://atomgit.com/anydb/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+Ad50sE5mrETSG2_RH8XSHw # مۇنبەر ئۈستىلىشى
+0snhBg-YOyY5B62QDwxEoQ `.env.example`: نامىزەك كۇلۇستېر ئۈچۈن مۇھىت مىزان ئۆزگەرگۈچى ھۆججەت قېلىپى؛ كەم ئىللىك رەسىم بەلگىلىرى، مېزبىن لوپباك پورتلار ۋە مىسال ئىشەنچ ئۇچۇرلىرىنى ئۆز ئىچىگە ئالىدۇ
+HknMJizwzm9qyyMcxyHbtg `docker-compose.yml`: يېنىك نامىزەك كۇلۇستېر تەڭشەش ھۆججىتى؛ مېتاتېكست پىلانلىغۇچىنى، ئاچقۇچ-قىممەت ساقلانغۇچ تۈۋىنى ۋە ئاساسىي مۇلازىمەتنى بېسىپ قوزغىتىدۇ
+0vYS9GnlvSRC2bW2dfrQHg `conf/anydb.nt`: كۇنتېينېر ئىچىدىكى ئاساسىي مۇلازىمەت تەڭشەش قېلىپى؛ كەم ئىللىك ئوخشاش توردا پىلانلىغۇچىغا ئۇلىنىش ۋە ماسلىشىش پروتوكول پورتلارىنى كۆرسىتىش ئۈچۈن تەڭشەلگەن
+jJj82KlI01NKEAfrT4SzIw `conf/pd.toml`: يەككە كۆچۈرمە مېتاتېكست پىلانلىغۇچى تەڭشەش ھۆججىتى
+RXHdgAn3Bf-jF2gBFPWYBA `conf/tikv.toml`: ئىككىنچى ئەۋلەد ئارايۈزى ۋە TTL ئاساسلىق تازىلاش ئىقتىرىلغان تارقىتىلغان ساقلانغۇچ تەڭشەش ھۆججىتى
+i9AGqO7XUNjBbxslHqKkAg `conf/pgadmin/servers.json`: ئالدىن تەڭشەلگەن پارولسىز ئۇلىنىش پارامېتەر تىزىملىكى؛ ئارقا تەرەپ كىرگۈز پاروللىرى مۇھىت مىزان ئۆزگەرگۈچىلەر ئارقىلىق ئاپتوماتىق كىرگۈزۈلىدۇ
+eieM5TPuKwS6xzpC26apTg `dev/docker-compose.yml`: نامىزەك كۇلۇستېر ئۈستىگە كىرمەسسىز كۇنسول مۇلازىمىتى قوشقان يەرلىك يېتىشتۈرۈش ۋە خاتالىق تەھلىل تەڭشەش ھۆججىتى
+c5yt4jbs2Peq5Sow7NmRvg `dev/up.js`: ئاچقۇچلارنى ۋە سىستېما تىلىنى باشلىتىپ، بارلىق يېتىشتۈرۈش مۇلازىمەتلىرىنى قوزغىتىدىغان بىر چېكىش سىپرىتى
+RXfMrljYONKYcbId1fq2VQ `dev/down.js`: يېتىشتۈرۈش كۇلۇستېرنى توختىتىدىغان سىپرىت؛ يەرلىك تۇراقلىق سانلىق مەلۇمات مۇنبەرلىرى كەم ئىللىك ساقلىنىپ قالىدۇ
+b7kM0_sOufauTDLVv4SBvw # بىر چېكىش يەرلىك يېتىشتۈرۈش مۇھىتى
+GpTK-3Moo-pclsyme0WEUQ كۈندىلىك يەرلىك يېتىشتۈرۈش ۋە بىرلەشتۈرۈلۈش سىنىقى ئۈچۈن ماس؛ مېتاتېكست تۈۋىنى، ساقلانغۇچ دېڭىزىنى، ئاساسىي مۇلازىمەتنى ۋە قۇرۇلما ئىدارە تاختىسىنى بىرلا ۋاقىتتا قوزغىتىدۇ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+VburiqS2enmeTAiTzFRBhA cd dev
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+dgl_ZE3w71vAYxjgKF8vBw قوزغىتىش سىپرىتى تۆۋەندىكى تەڭشەكلەرنى ئاپتوماتىق ئىجرا قىلىدۇ:
+ZhiD7fKNKsroNPZwTQZ7KA بىرىنچى قېتىم ئىجرا قىلىنغاندا، پەقەت ھازىرقى ئىشلەتكۈچى ئوقۇلىدىغان يەرلىك مۇھىت تەڭشەك ھۆججىتى ھاسىل قىلىنىدۇ؛ ئارقا تەرەپ سانلىق مەلۇمات بازىسى ۋە كېشە ئۇلىنىش پاروللىرى تاسادىپ ھاسىل قىلىنىپ، ئىشەنچ ئۇچۇرلىرى بۇيرۇق سىزىق ئارگۇمېنتلىرى ياكى مۇخاز تارىخىدىن ساقلىنىلىدۇ
+5R9WvIRiJtJpNsb-fj_Ghw ئۇ ئاساسىي ئىشلىتىش سىستېمىسىنىڭ UI تېلىنى ئاپتوماتىك كېۋەشتۈرۈپ، ئۇنى console تەڭشەكلىرىگە يازىدۇ؛ بۇنىڭ بىلەن تىلنى قول بىلەن ئالماشتۇرۇش ياكى console كىرىش گۈۋاهلىرىنى كىرگۈزۈش زۆرۈرلىكى بىر تەرەپ قىلىنىدۇ
+8aMgDNN0V91q1yq4E6vT6Q console ئىچىدە بىر مۇناسىۋەت كىرگۈزۈش يېزىقى ئالدىن تەڭشەلگەن، شۇڭا سىز host ئادرېسىنى ياكى سانلىق مەلۇمات باسقۇچى پارولىنى قول بىلەن تولدۇرمىغان ھالدا، سانلىق مەلۇمات باسقۇچى ۋە جەدۋەل باشقۇرۇش ئارايۈزىنى بىۋاسىتە ئېچالايسىز
+DMadAOxGmB8zdFopN9VbUg قوزغىتىش تامام بولغاندىن كېيىن، مەسكۇپ مۇھىتىدا توركۆرگۈ ئاپتوماتىك قوزغىتىلىپ console ئېچىلىدۇ؛ ھەممە پروتوكول مۇناسىۋەت بۇيرۇقلىرى بىلەن cache كىرىش پارولىمۇ چاپتىلىدۇ
+q5Y-I1AVaOCnJQMn0UA1yw ئادەتتىكى پارامېتىر چۈشەندۈرمىلىرى:
+ZTKJYsqcE24YZcSNdgtRsQ `--pull`: قوزغىتىشتىن بۇرۇن ئامما registry دىن ئەڭ يېڭى image نى تارتىش
+BkMrhhVkUDG09PCW9cLx_A `--no-open`: قوزغىتىش ۋە تىل تەڭشەكلىرى تامام بولغاندىن كېيىن توركۆرگۈ كۆزىنى ئاپتوماتىك قوزغىتىشنى ئېتىۋېتىش
+5uBoYpgcZy6KtBoJ8ri8cA `--context`: container engine نىڭ context ئاتىنى ئېنىق كۆرسىتىش؛ ئەگەر كۆرسىتىلمىسە، ئىشلىتىشكە بولغان daemon لار ئاپتوماتىك كېۋەشتۈرۈلىدۇ
+SANP58wleU0z_WqktBH0Xg `--lang`: UI تىل كودىنى قول بىلەن ئالماشتۇرۇش؛ ئەگەر كۆرسىتىلمىسە، ئاساسىي سىستېما تېلى بىلەن ئاپتوماتىك ماسلاشتۇرۇلىدۇ
+mLEy5iPyQh2Qoa09w9l8ZA تەرەققىيات cluster نى توختىتىش:
+84MNbPqybBXcVFq6tDEmOA ```bash
+6ns_O6LHWsnfIH7PvN8Mkg # پەقەت container لارنى توختىتىپ ئېلىۋېتىش؛ چىڭ تۇتۇلغان سانلىق مەلۇمات ۋە يەرلىك پارول تەڭشەكلىرى ساقلىنىپ قالىدۇ
+N0Rnr8gzWDEGk-GBQwJHQQ ./down.js
+vaQOawx1hAz3YNVemIxCBw # container لارنى توختىتىپ، چىڭ تۇتۇلغان سانلىق مەلۇمات ئادرېسىنىمۇ تازىلاش
+7pP26XZ5HTCloUBMgBIQcA ./down.js --clean
+j9puHgaNvpb1sY_XsgqlVw ```
+tvNG4JMi3ZK71VVU2yDiZg # Demo cluster نى قوزغىتىش
+Lvm69Bx111ipaOhiY2mntw تۆۋەندىكى تەشكىللىنمە ئەڭ ئاز ئېنىقلىق ياكى سېرۋېر سىناق قوزغىتىشلىرىغا ماس، چىڭ تۇتۇلغان ئادرېسلارنى ئاساسىي مەشغۇلات ئادرېسىغا ئېنىق بوغۇلدۇرىدۇ:
+Z3MSrARSIGCf5RWrlw1XJg چىڭ تۇتۇلغان بوغۇلدۇرۇش ئادرېسىنى قۇرۇپ، ئارقا تەرەپتە قوزغىتىش:
+84MNbPqybBXcVFq6tDEmOA ```bash
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+a_DdJW5BModuxvV3S8jAoA ئاساسىي مەشغۇلاتتىن container غا سانلىق مەلۇمات بوغۇلدۇرۇش باغلىنىشلىرى تۆۋەندىكىچە:
+W4Sh9rtwsLCmbKlf5nPcUQ `./data/pd` scheduler container ئادرېسى `/pd-data` غا بوغۇلدۇرۇلىدۇ؛ cluster توپولوگىيىسى ۋە ۋاقىت بەلگىسى ھالىتى چىڭ تۇتۇلۇپ ساقلىنىدۇ
+zdWOJWR99RiB3H7AWiF2Hg `./data/tikv` storage container ئادرېسى `/tikv-data` غا بوغۇلدۇرۇلىدۇ؛ ئاساسلىق key-value سانلىق مەلۇماتلىرى ۋە خاتىرىلەر چىڭ تۇتۇلۇپ ساقلىنىدۇ
+7_UTfuEPhmClp6jJsj9-ow Demo تەشكىللىنمىسى ئادەتتە پەقەت host نىڭ loopback ئادرېسىغا باغلىنىدۇ ۋە مۇھىت تەڭشەكلىرى ئارقىلىق پارولسىز يەرلىك تېز سىناق كىرىشنى ئىمكان قىلىدۇ؛ ئامما ئېلان قىلىش ياكى ھەقىقىي ئىشلىتىشكە جايلاشتۇرۇش ئۈچۈن، مەسىلە مۇھىت ھۆججىتىگە قاراپ كىرىش گۈۋاهلىرىنى ئايرىم تەڭشەپ، پارولسىز بېلگىسىنى ئېلىۋېتىڭ
+2blmv18XvQOYZ0e-KF8VQA cluster ھالىتىنى تەكشۈرۈش ۋە endpoint لارنى سىناش:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+MfxRER9iS3UMbEVVJxelBA ھەر بىر ماسلىشىشچان پروتوكول پورتىغا سىناق مۇراسى بويىچە ئۇلىنىش:
+84MNbPqybBXcVFq6tDEmOA ```bash
+S4VplU86QvQTC-oeqEpQ5w # PostgreSQL پروتوكول پورتىغا ئۇلىنىش
+KccEpqd3uySeE4x5QVX20w psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+6e1mht8q5pE3bLIJyZ5VQg # MariaDB پروتوكول پورتىغا ئۇلىنىڭ
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+7KxXanvdllu0UtdnWBEc_A # Valkey پروتوكول پورتىغا ئۇلىنىڭ
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+Fnd84PWBQPYBnM2oKbpADw دىسكىغا يېزىشنى تەكشۈرۈڭ، توختىتىڭ ياكى سانلىق مەلۇماتلارنى قايتا تەڭشەڭ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+Qo8lmzgNc1kJ7mLKfRF8BQ # رەسىم مەنبە كودى ۋە ئاشكارا نەشرىلەر
+Sgfmr3DP2Y7i4ImBLGvUXw كۆپ ئارخىتېكتۇرىلىق يېنىك يۈرۈش رەسىملىرى Debian نىڭ ئەڭ ئاددىي، ھوقۇقى چەكلەنگەن ھەرىكەتچان يۈرۈش مۇھىتىغا ئاساسەن قاپلانغان. مۇناسىۋەتلىك ياساش قوراللىرى ۋە تەسۋىر ھۆججەتلىرى ئاساسىي مەنبە ئامبىرىدىكى قاپ قىلىش تارماق قىسمىدا ساقلىنىدۇ: [GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) ۋە [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb).
