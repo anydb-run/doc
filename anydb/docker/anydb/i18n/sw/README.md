@@ -1,86 +1,40 @@
-# Uwekaji wa AnyDB kwa Kontena na Utoaji wa Taswira
+# Uundaji wa taswira za kontena za AnyDB na utoaji kwenye mtandao wa umma
 
-Hutoa taswira za kontena za usanifu mbalimbali za AnyDB, klabu ya onesho ya ndani ya uorchestrishaji, na zana za utoaji kwa mtandao wa umma.
+Hutoa ufafanuzi wa taswira za kontena za AnyDB zenye usanifu mbalimbali, usanidi wa huduma za msingi, na zana za kiotomatiki za kuzalisha na kusindikiza.
 
-Taswira zimefungwa kwenye mazingira ya uendeshaji ya kidijitali ya kidogo zaidi, huku zikizingatia ukubwa mdogo na uwezo wa upanuzi wa nje; mara tu zinapofunguliwa zinaweza kuunganishwa na klabu ya TiKV ili kupata huduma za protokoli za PostgreSQL, MariaDB na Valkey.
+Taswira inajenga kwenye msingi rahisi wa muda wa uendeshaji; huku ikipunguza ukubwa, bado ina uwezo wa kupakia kwa dinamu moduli za ziada za nje, na mara tu inapofunguliwa inaweza kuunganishwa na kundi la hifadhi ya ufunguo-thamani lililotawanyika na kutoa huduma zinazolingana na protokoli husika.
 
 ## Maelezo ya Saraka
 
-- `.dockerignore`: Orodha ya ruhusu ya muktadha wa ujenzi, inayoruhusu tu bidhaa za ukokotoaji na saraka ya usanifu wa kawaida
-- `.env`: Vigezo vya mazingira vya lebo za taswira za kawaida na bandari zilizounganishwa kwenye mashine mwenyeji zinazotumiwa katika uorchestrishaji wa onesho
+- `.dockerignore`: Orodha ya ruhusu ya muktadha wa uundaji; inaruhusu tu matokeo ya utengenezaji wa mtambuka na direktori ya usanidi wa kawaida
 - `Dockerfile`: Ufafanuzi wa taswira nyepesi ya mazingira ya uendeshaji kwa ajili ya kupakia bidhaa za usanifu mbalimbali
 - `Dockerfile.source`: Ufafanuzi wa ujenzi huru wa hatua nyingi kutoka msimbo chanzo, bila mazingira ya ukokotoaji wa mtambuka
-- `dist.js`: Skripti ya ukokotoaji wa usanifu mbalimbali na utoaji kwa ghala la mtandao wa umma, iliyotengenezwa kwa Bun
-- `docker-compose.yml`: Faili ya uorchestrishaji ya klabu ya onesho ya nodi moja, inayounganisha wazi saraka ya data ya kudumu
-- `conf/anydb.nt`: Kiolezo cha usanifu wa huduma kuu ndani ya kontena; kwa kawaida huunganishwa na nodi za PD kwenye mtandao uleule
-- `conf/pd.toml`: Usanifu wa huduma ya PD yenye nakala moja
-- `conf/tikv.toml`: Usanifu wa hifadhi ya TiKV wenye kufungua kiolesura cha kizazi cha pili na TTL
+- `dist.js`: Skripti inayotumia Bun kwa utengenezaji wa usanifu mbalimbali, utoaji kwenye ghala la umma, na usawazishaji wa ukurasa wa maelezo
+- `conf/anydb.nt`: Kiolezo cha usanidi wa kawaida wa seva kinachopakwa ndani ya taswira
+
+## Kuanzisha haraka kundi la kontena
+
+Mazingira ya matumizi ya kila siku, mpangilio wa maonyesho, na mazingira ya maendeleo ya ndani ya kubofya mara moja yenye dhibitiwa ya usimamizi yamegawanywa na kuwekwa katika ghala dogo la kujitegemea. Tafadhali nakili moja kwa moja ghala hilo la uwekaji ili kuanzisha:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Anzisha kundi dogo la maonyesho (hupachika moja kwa moja ./data/pd na ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Au tumia skripti ya kubofya mara moja ya maendeleo na ukaguzi ili kuanzisha mazingira kamili ya ndani yenye dhibitiwa iliyojengewa ndani
+cd dev && ./up.js
+```
+
+Ukikosa uwezo wa kufikia GitHub, unaweza kutumia anwani ya AtomGit badala yake kunakili: `https://atomgit.com/anydb/docker.git`. Kwa maelezo zaidi kuhusu direktori na chaguo, tazama [Ghala la Uwekaji wa Kontena](https://github.com/anydb-run/docker).
 
 ## Uchaguzi wa Taswira na Mkakati wa Ujenzi
 
-- Msingi wa uendeshaji hutumia toleo lisilo la mamlaka la [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), linalohifadhi tu maktaba ndogo za kidijitali za uendeshaji na vyeti, huku likiondoa tafizishaji wa amri na msimamizi wa vifurushi; hupunguza ukubwa lakini hudumisha uwezo wa kupakia kwa kidijitali upanuzi wa nje wa PostgreSQL
+- Msimu wa uendeshaji unatumia toleo lisilo na mamlaka la [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), linalohifadhi tu maktaba ndogo zaidi za muda wa uendeshaji na vyeti, linaloondoa mfasiri wa amri na msimamizi wa vifurushi, na wakati huo huo linahifadhi uwezo wa kupakia kwa dinamu moduli za ziada za nje
 - Wakati wa ukokotoaji, uboreshaji kamili wa wakati wa kiungo, kitengo kimoja cha ukokotoaji, sera ya kukataa hitilafu moja kwa moja na ukataji wa alama hufunguliwa; baada ya kuzalisha faili zinazotekelezwa za usanifu mbalimbali kwa ukokotoaji wa mtambuka kwenye mashine mwenyeji, zinaingizwa moja kwa moja kwenye taswira ya msingi
 - Kwa upande wa msingi wa maagizo ya kichakataji, majukwaa ya kompyuta za mezani na seva lazima yaelewe maagizo ya AVX2 na AES; majukwaa ya vifaa vilivyojengwa ndani na seva zenye msongamano mkubwa lazima yaelewe maagizo ya ulinzi wa ziada na maagizo ya vekta
-
-## Kuanzisha Klabu ya Onesho
-
-Uorchestrishaji huu utaanzisha kwa wakati mmoja nodi ya upangaji wa metadeta, nodi ya hifadhi ya thamani-funguo iliyoenea na huduma kuu; pia utaunga moja kwa moja saraka ya data ya kudumu kwenye saraka ya kazi ya mashine mwenyeji, ili kurahisisha ufuatiliaji wa uandikishaji kwenye diski na kudumisha hali baada ya kujenga tena kontena.
-
-1. Unda saraka ya kiungo cha kudumu kwenye mashine mwenyeji na uanze klabu nyuma:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Uhusiano wa kiungo cha data kati ya mashine mwenyeji na kontena ni huu:
-
-- `./data/pd` huungwa kwenye nodi ya upangaji `/pd-data`, kwa ajili kuhifadhi kwa kudumu muundo wa klabu na hali ya ugawaji wa vibonyezo vya wakati
-- `./data/tikv` huungwa kwenye nodi ya hifadhi `/tikv-data`, kwa ajili kuhifadhi kwa kudumu data ya msingi ya thamani-funguo na rekodi
-
-3. Angalia hali afya ya klabu na vipimo vya ndani vya utambuzi:
-
-```bash
-# Angalia hali ya uendeshaji wa kontena na vipimo vya afya
-docker compose ps
-
-# Fanya zana ya ndani ya utambuzi ili kuthibitisha uunganishaji kati ya nodi ya metadeta, injini ya hifadhi na usikilizaji wa protokoli
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Fikia vipimo vya afya na uhai vya upande wa usimamizi
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Ungana na bandari za usikilizaji wa protokoli mbalimbali ili kupata uzoefu wa kusoma na kuandika:
-
-```bash
-# Ungana na bandari ya protokoli ya PostgreSQL
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Ungana na bandari ya protokoli ya MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Ungana na bandari ya protokoli ya Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Angalia saraka ya kudumu, kisha zima na urekebishie data:
-
-```bash
-# Angalia faili za data zilizohifadhiwa kwenye saraka iliyoungwa kwenye mashine mwenyeji
-ls -lh data/tikv data/pd
-
-# Zima na uondoe kontena tu, huku ukidumisha data ya diski ya mashine mwenyeji ili iweze kurejeshwa mara nyingine
-docker compose down
-
-# Ikiwa unahitaji kuanzisha klabu mpya kabisa, safisha saraka ya data ya ndani
-rm -rf data/pd data/tikv
-```
-
-Ikiwa mashine mwenyeji imefungua muktadha wa mchakato wa ushindi wenye jina la kujitegemea, ongeza kiendelezi `--context` au toa kigezo cha mazingira kinachohusika kabla ya kutekeleza amri za uorchestrishaji.
 
 ## Ukokotoaji na Utoaji kwa Mtandao wa Umma
 
@@ -93,7 +47,7 @@ Ikiwa mashine mwenyeji imefungua muktadha wa mchakato wa ushindi wenye jina la k
 
 ### Mchakato wa Utoaji kwa Mbofyo Mmoja
 
-Baada ya kuingia kwenye saraka ya kontena, unaweza kufanya uchunguzi wa awali, utoaji rasmi kwa mtandao wa umma au uthibitishaji wa ndani wa usanifu mmoja, kulingana na mahitaji:
+Baada ya kuingia katika direktori ya upakiaji wa taswira, unaweza kufanya maonyesho, utoaji rasmi kwenye mtandao wa umma, kusasisha ukurasa wa maelezo pekee, au kuthibitisha usanifu mmoja wa ndani kulingana na mahitaji:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Onyesha muktadha uliotambuliwa, jina la ghala, toleo na mfuatano wa amri zitakazofanyika
 ./dist.js --dry-run
 
-# Kokotoa bidhaa za usanifu mbalimbali kwa mtambuka, uunde taswira yenye orodha mseto na uitoe kwenye ghala la umma
+# Tengeneza matokeo ya usanifu mbili kwa utengenezaji wa mtambuka, uunde taswira yenye orodha mseto, usindikize kwenye ghala la umma, na usawazishe ukurasa wa maelezo wa Kiingereza
 ./dist.js
+
+# Sawazisha tu ukurasa wa maelezo wa Kiingereza wa ghala kwenye Docker Hub; haina kushawishi utengenezaji wala utoaji wa taswira
+./dist.js --readme-only
 
 # Jenga taswira ya usanifu wa sasa hapa ndani tu kwa ajili ya uthibitishaji; usiitoe kwenye mtandao wa umma
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Maelezo ya chaguo za kawaida za skripti:
 - `--builder`: Badilisha jina la mfano wa jengo la usanifu mbalimbali
 - `--skip-build`: Ruka hatua ya ukokotoaji, na tumia moja kwa moja bidhaa zilizopo tayari kwenye saraka lengwa ya ndani ili kuzifunga upya
 - `--no-push`: Zima hatua ya utoaji kwa mtandao wa umma; wakati wa kujenga kwa jukwaa moja, ingiza moja kwa moja kwenye ghala la taswira la ndani
+- `--readme`: Kueleza wazi njia ya hati itakayotumiwa kusasisha ukurasa wa maelezo wa ghala la Docker Hub (kwa chaguo-msingi, hupendelea hati ya mizizi ya ghala la uwekaji; iwapo inapozidi kikomo, hurudi kwenye hati ya chanzo cha Kiingereza safi iliyojengewa ndani)
+- `--readme-only`: Sawazisha na kusasisha tu ukurasa wa maelezo wa ghala la Docker Hub; puuza utengenezaji na utoaji wa taswira
+- `--no-readme`: Baada ya kusindikiza taswira, puuza usawazishaji wa ukurasa wa maelezo wa ghala la Docker Hub
 - `--dry-run`: Onyesha tu matokeo ya uchanganuzi na mpango wa amri; usiandae ukokotoaji halisi wala utoaji wa taswira
 
 ### Ujenzi Huru wa Hatua Nyingi Kutoka Msimbo Chanzo
 
-Katika mazingira ya kujumlisha mwendelezo ambayo hayana kikokotoaji cha mtambuka kilichowekwa tayari, unaweza kutekeleza faili ya kawaida ya maelezo ya hatua nyingi kwenye saraka kuu ya eneo la kazi la msimbo ili kukamilisha ufungaji na utoaji:
+Katika mazingira ya uendelezaji endelevu yasiyo na vya kutengeneza mtambuka vilivyopakwa tayari, unaweza kufanya kazi katika direktori mizizi ya eneo kuu la msimbo kwa kutumia faili ya kawaida
 
 ```bash
 cd anydb

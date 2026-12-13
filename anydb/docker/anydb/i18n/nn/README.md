@@ -1,86 +1,40 @@
-# Containerisert tilsetjing og publisering av bilete for AnyDB
+# Bygging og publisering av AnyDB-containerbilete på offentlege register
 
-Tilrettlegg fleirarkitektur- containarbilete, lokale demo-klyngear og publiske publiseringverktøy for AnyDB.
+Tilhandlar definisjonar for fleirarkitektur-containerbilete for AnyDB, grunnleggjande tenestekonfigurasjonar og automatiserte verktøy for kompilering og publisering.
 
-Biletene byggjer på minimal dynamisk køyringsmiljø-pakking, og balanserer kompakkt volum med evne til ytre utviding. Dei er klare rett frå boksen til å koplast til TiKV-klyngear og gi tilgang til PostgreSQL-, MariaDB- og Valkey-protokolltjenester.
+Bileta er pakka rundt ein minimalistisk dynamisk køyretidsbase som reduserer storleiken, men framleis tek vare på evna til å laste eksterne utvidingsmodular dynamisk. Dei er klare til bruk for å kople seg til distribuerte nøkkel-verdi-lagringsklynger og tilby tenester med kompatible protokollar.
 
 ## Forklaring av mappestrukturen
 
-- `.dockerignore`: Kvithitelist for byggjekonteksten, berre slepper gjennom kompilerde artefakt og standardkonfigurasjonsmapper
-- `.env`: Standardbiletemerk og vertsmaskin-kartlagde portmiljøvariablar brukt i demo-orkestreringa
+- `.dockerignore`: Kvitteliste for byggjekonteksten som berre slepp gjennom produkt frå krysskompilering og standardkonfigurasjonskatalogar
 - `Dockerfile`: Lettvakta køyringsbilete-definisjon for kryssarkitektur-pakking av artefakt
 - `Dockerfile.source`: Sjølstendig fleirfases kjeldecode-bygjedefinisjon for miljø utan krysskompilering
-- `dist.js`: Kryssarkitektur-kompilering og push til publisk lager basert på Bun
-- `docker-compose.yml`: Orkestreringsfil for enkelt-nodus demo-klynge, med eksplisitt montering av persistente datamappar
-- `conf/anydb.nt`: Konfigurasjonsmal for hovudtjeneren i containaren, standardvis koplar til PD-noden i same nettverk
-- `conf/pd.toml`: Konfigurasjon for enkeltkopi av PD-tjenesten
-- `conf/tikv.toml`: TiKV-lagringskonfigurasjon med andre generasjon grensesnitt og TTL slått på
+- `dist.js`: Skript basert på Bun for kryssarkitekturkompilering, publisering til offentlege register og synkronisering av oversiktsida
+- `conf/anydb.nt`: Standardmal for tenarsidiskonfigurasjon som blir pakka inn i biletet
+
+## Snabbstart av containerklynge
+
+Kvardagsleg bruk, demonstrasjonsopplegg og ein lokal ein-klikks utviklingsmiljø med administrasjonskonsoll er flytta til eit eige underlager. Klon berre dette distribusjonslageret for å starte:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Start ein lett demonstrasjonsklynge (monterer automatisk ./data/pd og ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Eller bruk skriptet for ein-klikks utvikling og feilsøking for å starte eit komplett lokalt miljø med innebygd kontrollkonsoll
+cd dev && ./up.js
+```
+
+Når GitHub ikkje er tilgjengeleg, kan du i staden klona med AtomGit-adressa: `https://atomgit.com/anydb/docker.git`. Sjå [containerdistribusjonslageret](https://github.com/anydb-run/docker) for meir informasjon om katalogar og alternativ.
 
 ## Val av bilete og byggjestrategi
 
-- Køyringsgrunnen bygger på den privilegjerlause varianten av [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), med berre minimale køyringsdynamske bibliotek og sertifikat. Kommandotolkar og pakkehandsamarar er fjerna, noko som reduserer storleiken medan evna til å dynamisk lasta ytre PostgreSQL-utvidingar blir bevart.
+- Køyretidsbasen nyttar den ikkje-privilegerte varianten [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless). Han inneheld berre dei minste nødvendige dynamiske køyretidsbiblioteka og sertifikata, og fjernar kommandotolkar og pakkehanterarar, samstundes som evna til å lasta eksterne utvidingar dynamisk blir teken vare på
 - Ved kompileringsfasen er full leink-optimalisering, enkel kompileringsenheit, direkte avbrot ved unormalhendingar og symbolklipping aktiver. Etter krysskompilering på vertsmaskinen til to-arkitektur-køyrbare filar, blir dei direkte innsatte i biletegrunnen.
 - For prosessorinstruksjonsbaselinen krev desktop- og tjenerplattformer støtte for AVX2- og AES-instruksjonssett, medan innbyrda og høgdatatettleikstjenerplattformer krev støtte for utvida kryptering og vektorinstruksjonssett.
-
-## Starte demo-klynga
-
-Orkestreringa under startar samstundes metadataskeptingsnoden, distribuerde nøkkel-verdi-lagringssnoden og hovudtjeneren, og monterer persistente datamappar direkte til vertsmaskinens arbeidsmappe, noko som gjer det enklare å observera skrivehandlingar til disket og halda stand etter at containaren er bygd på nytt.
-
-1. Opprett vertsmaskinens persistente monteringsmappe og start klynga i bakgrunnen:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Mappinga mellom vertsmaskin og containar datavolum er som følgjer:
-
-- `./data/pd` er montert til skeptingsnoden `/pd-data`, for varig lagring av klyngetopologi og tidsstempel-tilsegningsstand
-- `./data/tikv` er montert til lagringsnoden `/tikv-data`, for varig lagring av grunnleggande nøkkel-verdi- og loggdata
-
-3. Kontroller helsen til klynga og dei innebygde sondene:
-
-```bash
-# Sjå køyrings- og helsekontrollstatus for containaren
-docker compose ps
-
-# Kjør innebygde diagnostikkverktøy, verifiser tilgjengelegheit for metadatnodar, lagringssmotorar og protokolllyttarar
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Tilgang til helse- og livssondar på administrasjonsenden
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Kopla til lytteportane for kvart protokoll og prøv lesing og skriving:
-
-```bash
-# Kopla til PostgreSQL-protokollporten
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Kopla til MariaDB-protokollporten
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Kopla til Valkey-protokollporten
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Sjå persistente mappar, stopp og nullstill data:
-
-```bash
-# Sjå persistente datfiler i vertsmaskinens monteringsmappe
-ls -lh data/tikv data/pd
-
-# Stopp og last av containaren berre, hal vertsmaskinens datadisk for neste gjenoppretting
-docker compose down
-
-# Rydda lokal datamappe når du treng å initialisere klynga på nytt
-rm -rf data/pd data/tikv
-```
-
-Dersom vertsmaskinen har ein separat namngjeve demon-kontekst aktiv, legg til `--context`-parameteren eller eksport den tilsvarande miljøvariablen før du kjører orkestreringskommandoen.
 
 ## Kompilere og publisera til publeg nettverk
 
@@ -93,7 +47,7 @@ Dersom vertsmaskinen har ein separat namngjeve demon-kontekst aktiv, legg til `-
 
 ### Publisering med eitt klikk
 
-Etter at du har gått inn i containarmappen, kan du utføre forhåndsvising, formell publeg push eller lokal enkel-arkitektur verifisering etter behov:
+Når du har gått inn i katalogen for bildepakking, kan du etter behov køyra førehandsvising, publisering til offentlege register, berre oppdatering av oversiktsida eller lokal validering for éin arkitektur:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Forhåndsvising av identifisert kontekst, lagernavn, versjonsnummer og kommandoserieset som skal kjørist
 ./dist.js --dry-run
 
-# Krysskompilere to-arkitektur-artefakt, lage kombinert manifest-bilete og pushe til publeg lager
+# Krysskompiler produkt for to arkitekturar, opprett eit bilete med blandingsliste, publiser det til offentlege register og synkroniser den engelske oversiktsida
 ./dist.js
+
+# Synkroniser berre den engelske oversiktsida for lageret til Docker Hub, utan å utløysa kompilering eller publisering av biletet
+./dist.js --readme-only
 
 # Bygg berre bilete for gjeldande arkitektur lokalt for verifisering, utan push til publeg nettverk
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Forklaring av vanlege skriptalternativ:
 - `--builder`: Overskriv fleirarkitektur-byggjarinstansens namn.
 - `--skip-build`: Hopp over kompileringssteget og gjenbruk eksisterande utgjevingsartefaktar i lokal målmappe for å ny pakke.
 - `--no-push`: Slå av push til publeg nettverk. Ved enkelt plattformer byggjast direkte inn i lokal biletebibliotek.
+- `--readme`: Spesifiserer uttrykkeleg kva dokumentasjonssti som skal nyttast til å oppdatera oversiktssida for Docker Hub-lageret (standard er dokumentasjonen i rotkatalogen til distribusjonslageret; ved tidsavgrensing blir den innebygde reinengelske kjeldekildesida brukt)
+- `--readme-only`: Synkroniserer og oppdaterer berre oversiktssida for Docker Hub-lageret, og hoppar over kompilering og publisering av biletet
+- `--no-readme`: Hoppar over synkronisering av oversiktssida for Docker Hub-lageret etter at biletet er publisert
 - `--dry-run`: Skriv ut berre analyse-resultat og kommandoplan, utan å utløyse reell kompilerings eller bilete-push.
 
 ### Sjølstendig fleirfases kjeldecode-bygging
 
-I kontinuerleg integrasjonsmiljø utan forinstallert krysskompilar, kan standard fleirfases skildringsfil køyrast frå rotmappen i kodelområdet for å fullføre pakking og push:
+I CI-miljø utan på førehand installerte krysskompilarar kan du køyra standardfilen for fleirstegsbygg i rotkatalogen til hovudkodearbeidsområdet for å fullføra pakking og publisering:
 
 ```bash
 cd anydb

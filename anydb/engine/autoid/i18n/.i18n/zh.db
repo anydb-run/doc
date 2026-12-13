@@ -88,3 +88,93 @@ vORn8sUtlxYuOqc4toevCA `TiKvAutoIdStore`: on `SYS_AUTOID`, reads then writes und
 NAnEF_uRQWlIXC9iWcA7Sw `AutoIdStore::fetch_add_budget`: passes the caller's statement `TimeoutBudget` through read, pre-write, and commit, checking the deadline before each round; timeout returns `57014`.
 xQ3gsuZhpOOXDsJJVJPAbA `MemAutoIdStore`: a single-threaded in-memory implementation for testing and standalone use; `pause_next_fetch()` is a deterministic test hook exposed only by the in-memory implementation.
 nFY4wdoHWweUlSc-AMprhg `SysIdAllocator`: provides allocation of table, schema, view, sequence, OID, row number, GIN document number, GC task number, and DDL job number on top of the same adaptive window cache; all stateless nodes share the same watermark row.
+@README.md/zh-TW/H8sC8cUstomOzndPaFq72A
+DWLnB3pYW6TNaFftHN6-NA # anydb_autoid
+iJCC9ppXy7nxU6NA3e4ndg anydb 的自適應自增 ID 分配與有界記憶體窗口。
+ZqLbEhT3-EbJLNowq1S8iA 每條序列在記憶體保留一段已領取的 ID，普通插入不再存取 TiKV；窗口耗盡時才用一次條件更新領取下一段。步長從 8 起步，若在 1 分鐘內耗盡則翻倍，閒置逾時後按實際用量收縮，既讓批次插入保持少量 RPC，也把重啟或逐出後的空洞壓到很小。
+FOAFzkuJRD1v8_SZdXjyIA 窗口儲放在固定容量的 LRU 中，單核最多常駐 `65536` 條序列，因此租戶數量增長不會推高堆記憶體。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+Rt47l_ZMTWgRKUvXmCIKnA use anydb_autoid::{
+uUhwcnM0jzI6_RfIe44Nkw AutoIdCfg, AutoIdKey, AutoIdKind, BoundedAutoIdCache, MemAutoIdStore,
+rvCGqflAA8KFe9HUi0jmvQ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
+MqAVP4TICBLNU6m5nwaICg let cache = BoundedAutoIdCache::new(MemAutoIdStore::new(), AutoIdCfg::default())?;
+a3wbtz1X3v0Ua24zo7M2xQ let key = AutoIdKey::column(7, 9, 0, 42)?;
+d-gjV1QASq5WysEcrBFjnQ let id = cache.alloc_one(key, AutoIdKind::Int8, 0).await?;
+d1qyWJrWq2X-QX1ZPXoAXQ // 衝突重試未消費的最後一個 ID 時原位回收，不留空洞。
+bLBjtDTS4_FEhS2s2h7LcA assert!(cache.try_rollback_last(key, id));
+d-gjV1QASq5WysEcrBFjnQ let id = cache.alloc_one(key, AutoIdKind::Int8, 0).await?;
+sWGm-PdRrIhqz8yStpJ7QQ // 多行 INSERT 一次領取連續區間。
+2-PwmBwMWFd6KAT-25aeSw let range = cache.alloc_batch(key, AutoIdKind::Int8, 100, 0).await?;
+_YLQU593dQP0W0XBSDSkuA assert!(range.start() > &id);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+SPyi7IeZEA5SO5N6RZLlBQ `now_ms` 由呼叫端傳入，測試可精確控制 TTL 邊界；生產環境用單調毫秒時鐘。
+chuYXfB1PfdE_QTkVw4REw # 介面
+RNY74U34k4z47hsGYrjltQ # 窗口與步長
+b_5rFe6XoR5EiXY-qmpIqQ `AutoIdKey`：由 `AutoIdKey::system(kind, tenant_id, db_id)` 或 `AutoIdKey::column(tenant_id, db_id, table_id, col_id)` 建構；欄序列把 31 位表編號與 32 位欄編號編碼進 `seq_id`，系統識別域用最高位標記。`from_raw(tenant_id, db_id, seq_id)` 從 `SYS_AUTOID` 解出的三元組重建同一個鍵。
+NicE752eb0USH13p6Fy-wA `AutoIdKind`：`Int2` / `Int4` / `Int8` 對應 SQL 序列；`Oid`、`PhysTable`、`Tenant`、`Database`、`Schema`、`Table`、`Scope`、`View`、`Sequence`、`RowId`、`GinDoc`、`GcTask`、`DdlJob` 對應叢集全域識別域。
+7_5KzSjo_gJiQZ9pKaZAeA `AutoIdCfg`：`max_entry = 65536`、`ttl_ms = 60000`、`min_step = 8`、`max_step = 32768`、`max_step_i32 = 4096`。
+eW0Y7ZAnPswV5b8UdF8apw 冷啟動 `step = 8`；窗口在 TTL 內耗盡則 `step = (step * 2).min(max_step)`。
+V32q6d3fpAfzXZBcMt9WKQ TTL 過期但窗口未耗盡時丟棄剩餘 ID：未消費或閒置超過兩個 TTL 重置為 8；已消費過半保持原步長，避免閾值附近振盪；否則按 `used.next_power_of_two()` 收縮一級。
+R9-Hhgkz4eRiFDAGVlLoqA 每次領取都按 `type_max - current` 鉗制，絕不超過欄型上限；真正耗盡後回傳 `AutoIdErr::Overflow`，SQLSTATE 為 `22003`。
+u_xFpLplMyCH8SpJC8vwVA # 有界快取
+wD-m_urSiK3z-TAYKOlX8A `BoundedAutoIdCache`：`hio_slab::Slab` 槽位、侵入式 `u32` 雙向串列與 `ihash::HashMap` 索引；命中、插入、淘汰均為 O(1)。
+d89Q3p9WRIJw_MDADfrWug 註冊 `hio::try_register_reclaim`，記憶體壓力時裁到半容量；`reclaim(target_cnt)` 可主動裁剪。
+NthIfoxwd9oiP44W2MCGcQ `sweep_expired(now_ms)` 清理閒置窗口；`invalidate(key)` / `invalidate_tenant(tenant_id)` / `invalidate_table(tenant_id, db_id, table_id)` 用於 DROP 與遠端 DDL 失效，`clear()` 清空全量快取。
+Kx1ZO_3MrXIjUZDY_XVDFw 同一熱鍵的並發分配經本機 `SingleFlight` 合併為一次儲存 RPC，等待者共享新窗口。
+OmMg-crrTrrzZRg9PT38ew # 批次與生命週期
+9DH7d_M8J4gKfLMIm6hTjQ `alloc_batch(key, kind, count, now_ms)`：快取餘量足夠時直接切分；不足時按 `step.max(count.next_power_of_two()).max(count)` 單次領取，保證回傳連續區間且嚴格遞增；型別餘量不足時回傳 `Overflow`，並保留快取中剩餘 ID 供單行分配。
+cScWeCQyi7K1OF9ehPAtqA `try_rollback_last(key, allocated_id)`：僅當該 ID 仍是本機窗口最後一個已交付值時回退 `next`，供 `ON CONFLICT` 重試使用。
+V1cbNjgbp-W-mZu8mqM3hw `rebase(key, kind, min_next_val, now_ms)`：單調推進儲存水位，並用回傳水位同步本機窗口；顯式 `INSERT`、`setval`、`RESTART` 之後不會碰撞。本機窗口末端同步抬高到水位，到達型別上限後不再發起無謂的儲存請求。
+MbjPGzCPzMChxtoNAYU7tA # 儲存
+NmmWnHu4UhPkvwnWUaXshw 鍵為 `b't' || encode_i64(SYS_AUTOID=133) || b"_r" || tenant_id_be || db_id_be || seq_id_be`。
+vORn8sUtlxYuOqc4toevCA `TiKvAutoIdStore`：在 `SYS_AUTOID` 上按同一 `start_ts` 先讀後寫，缺失行使用 `Assertion::NotExist`，存在行使用 `Assertion::Exist`；衝突後按 1–16 毫秒的有界抖動退避重試，最多 16 輪，耗盡回傳 `40001`。
+NAnEF_uRQWlIXC9iWcA7Sw `AutoIdStore::fetch_add_budget`：把呼叫端的語句 `TimeoutBudget` 傳入讀、預寫與提交，在每輪開始前檢查截止時間，逾時回傳 `57014`。
+xQ3gsuZhpOOXDsJJVJPAbA `MemAutoIdStore`：單執行緒記憶體實作，供測試與單機執行；`pause_next_fetch()` 是僅記憶體實作暴露的確定性測試鉤子。
+nFY4wdoHWweUlSc-AMprhg `SysIdAllocator`：在同一個自適應窗口快取之上提供表、模式、檢視、序列、OID、行號、GIN 文件號、GC 任務號與 DDL 作業號分配；所有無狀態節點共享同一水位行。
+@README.md/sk/H8sC8cUstomOzndPaFq72A
+DWLnB3pYW6TNaFftHN6-NA # anydb_autoid
+iJCC9ppXy7nxU6NA3e4ndg Adaptívna priradba auto-increment ID v anydb a ohraničené pamäťové okno.
+ZqLbEhT3-EbJLNowq1S8iA Každá sekvencia si v pamäti drží blok vydaných ID, bežné vloženie už nepristupuje k TiKV; ďalší blok sa vyžiada jednou podmienenou aktualizáciou až po vyčerpaní okna. Krok štartuje na 8, ak sa vyčerpá do jednej minúty, zdvojnásobí sa, po vypršaní nečinnosti sa zmenší podľa skutočného použitia – tak sa hromadné vloženie drží na minimálnom počte RPC, pričom diery po reštarte alebo vyhnaní zostávajú malé.
+FOAFzkuJRD1v8_SZdXjyIA Okná sú uložené v LRU so fixnou kapacitou; jadro trvalo drží v pamäti maximálne `65536` sérií, takže rast počtu tenantov nerozširuje kôpkovú pamäť.
+BToVobQvOJ2eIicmbQg8UA # Použitie
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+Rt47l_ZMTWgRKUvXmCIKnA use anydb_autoid::{
+uUhwcnM0jzI6_RfIe44Nkw AutoIdCfg, AutoIdKey, AutoIdKind, BoundedAutoIdCache, MemAutoIdStore,
+rvCGqflAA8KFe9HUi0jmvQ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
+MqAVP4TICBLNU6m5nwaICg let cache = BoundedAutoIdCache::new(MemAutoIdStore::new(), AutoIdCfg::default())?;
+a3wbtz1X3v0Ua24zo7M2xQ let key = AutoIdKey::column(7, 9, 0, 42)?;
+d-gjV1QASq5WysEcrBFjnQ let id = cache.alloc_one(key, AutoIdKind::Int8, 0).await?;
+d1qyWJrWq2X-QX1ZPXoAXQ // Pri opätovnom skúšaní konfliktu sa nezkonzumované posledné ID rekurzuje na mieste bez ponechania diery.
+bLBjtDTS4_FEhS2s2h7LcA assert!(cache.try_rollback_last(key, id));
+d-gjV1QASq5WysEcrBFjnQ let id = cache.alloc_one(key, AutoIdKind::Int8, 0).await?;
+sWGm-PdRrIhqz8yStpJ7QQ // Viacradičný INSERT si raz vezme spojitý rozsah.
+2-PwmBwMWFd6KAT-25aeSw let range = cache.alloc_batch(key, AutoIdKind::Int8, 100, 0).await?;
+_YLQU593dQP0W0XBSDSkuA assert!(range.start() > &id);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+SPyi7IeZEA5SO5N6RZLlBQ `now_ms` prechádza volajúca strana, testy tak presne ovládajú hranicu TTL; v produkcii sa používa monotónny milisekundový časomery.
+chuYXfB1PfdE_QTkVw4REw # Rozhranie
+RNY74U34k4z47hsGYrjltQ # Okno a krok
+b_5rFe6XoR5EiXY-qmpIqQ `AutoIdKey`: konštruuje sa cez `AutoIdKey::system(kind, tenant_id, db_id)` alebo `AutoIdKey::column(tenant_id, db_id, table_id, col_id)`; stĺpcová sekvencia zakóduje 31-bitové číslo tabuľky a 32-bitové číslo stĺpca do `seq_id`, systémový identifikátor sa označí najvyšším bitom. `from_raw(tenant_id, db_id, seq_id)` z trojice rozbaľovanej z `SYS_AUTOID` rekonštruuje ten istý kľúč.
+NicE752eb0USH13p6Fy-wA `AutoIdKind`: `Int2` / `Int4` / `Int8` zodpovedajú SQL sekvenciám; `Oid`, `PhysTable`, `Tenant`, `Database`, `Schema`, `Table`, `Scope`, `View`, `Sequence`, `RowId`, `GinDoc`, `GcTask`, `DdlJob` zodpovedajú globálnym identifikačným priestorom klastra.
+7_5KzSjo_gJiQZ9pKaZAeA `AutoIdCfg`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+eW0Y7ZAnPswV5b8UdF8apw Pri studenom štarte `step = 8`; ak sa okno vyčerpá v rámci TTL, `step = (step * 2).min(max_step)`.
+V32q6d3fpAfzXZBcMt9WKQ Keď TTL vyprší, ale okno nie je vyčerpané, zostávajúce ID sa zahodia: nezkonzumované alebo nečinné dlhšie ako dva TTL sa resetujú na 8; ak je spotreba nad polovicou, krok zostane nezmenený, aby sa predišlo oscilácii okolo prahu; inak sa zmenší o jednu úroveň podľa `used.next_power_of_two()`.
+R9-Hhgkz4eRiFDAGVlLoqA Každé vyžiadanie sa striktne ohraničí na `type_max - current`, nikdy neprekročí hornú hranicu typu stĺpca; po skutočnom vyčerpaní sa vráti `AutoIdErr::Overflow` so SQLSTATE `22003`.
+u_xFpLplMyCH8SpJC8vwVA # Ohraničená keš
+wD-m_urSiK3z-TAYKOlX8A `BoundedAutoIdCache`: sloty `hio_slab::Slab`, invazívny `u32` dvojzoznam a index `ihash::HashMap`; trefa, vloženie aj vyvrhávanie majú složitkosť O(1).
+d89Q3p9WRIJw_MDADfrWug Registrovaním `hio::try_register_reclaim` sa pri tlake na pamäť odstrihne na polovicu kapacity; `reclaim(target_cnt)` umožňuje proaktívne odstrihanie.
+NthIfoxwd9oiP44W2MCGcQ `sweep_expired(now_ms)` upratuje nečinné okná; `invalidate(key)` / `invalidate_tenant(tenant_id)` / `invalidate_table(tenant_id, db_id, table_id)` slúžia na neplatnosť po DROP a vzdialenej DDL, `clear()` vymaže celú keš.
+Kx1ZO_3MrXIjUZDY_XVDFw Súbežné priradenia pre ten istý horúci kľúč sa cez lokálne `SingleFlight` zlúčia do jedného RPC do úložiska; čakajúci zdieľajú nové okno.
+OmMg-crrTrrzZRg9PT38ew # Hromadové a životný cyklus
+9DH7d_M8J4gKfLMIm6hTjQ `alloc_batch(key, kind, count, now_ms)`: ak keš má dostatok prebytku, hneď ho rozdelí; ak nie, vezme raz podľa `step.max(count.next_power_of_two()).max(count)`, čím zaručí späť spojitý a striktne rastúci rozsah; pri nedostatočnom type sa vráti `Overflow`, pričom v keši zostávajúce ID sa ponechávajú pre jednoradičnú priradbu.
+cScWeCQyi7K1OF9ehPAtqA `try_rollback_last(key, allocated_id)`: stiahne `next` späť len vtedy, keď dané ID je stále posledná doručená hodnota lokálneho okna – slúži pre opätovné skúsenie pri `ON CONFLICT`.
+V1cbNjgbp-W-mZu8mqM3hw `rebase(key, kind, min_next_val, now_ms)`: monotónne posunie úložiskovú hladinu a synchronizuje lokálne okno podľa vrátenej hladiny; po explícitnom `INSERT`, `setval` alebo `RESTART` sa nedeje kolízia. Koniec lokálneho okna sa synchronne zdvihne na hladinu; po dosiahnutí hornice typu sa už neposielajú zbytočné požiadavky do úložiska.
+MbjPGzCPzMChxtoNAYU7tA # Úložisko
+NmmWnHu4UhPkvwnWUaXshw Kľúč je `b't' || encode_i64(SYS_AUTOID=133) || b\"_r\" || tenant_id_be || db_id_be || seq_id_be`.
+vORn8sUtlxYuOqc4toevCA `TiKvAutoIdStore`: na `SYS_AUTOID` sa najprv číta a potom zapisuje pri rovnakom `start_ts`; chýbajúce riadky sa overujú pomocou `Assertion::NotExist`, existujúce pomocou `Assertion::Exist`; po konflikte sa opakuje s ohraničeným náhodným odstupom 1–16 ms, maximálne 16 kol; po vyčerpaní sa vráti `40001`.
+NAnEF_uRQWlIXC9iWcA7Sw `AutoIdStore::fetch_add_budget`: prechádza volajúcu stranu `TimeoutBudget` príkazu do čítania, prebehu a komitovania; na začiatku každého kola sa skontroluje časový limit, po jeho prekročení sa vráti `57014`.
+xQ3gsuZhpOOXDsJJVJPAbA `MemAutoIdStore`: jednovlákňová pamäťová implementácia pre testovanie a jednonódoý spustenie; `pause_next_fetch()` je deterministické testovacie háčikovanie dostupné len v pamäťovej implementácii.
+nFY4wdoHWweUlSc-AMprhg `SysIdAllocator`: na rovnakej adaptívnej oknovej keši poskytuje priradenie čísiel tabuľiek, schém, pohľadov, sekvencií, OID, riadkov, GIN dokumentov, GC úloh a DDL zadaní; všetky bezstavové uzly zdieľajú ten istý riadok hladiny.

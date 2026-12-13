@@ -1,86 +1,40 @@
-# Gosodiad Cyfansylledig a Rhyddhau Delweddau AnyDB
+# Sefyll a chyhoeddi delweddau cynhwysydd AnyDB ar y rhyngrwyd cyhoeddus
 
-Darparu delweddau cyfansylledig aml-architecture ar gyfer AnyDB, clwstwr arddangos lleol a drefnir, a thoffel rhyddhau cyhoeddus.
+Darperir diffiniadau delweddau cynhwysydd aml-adeilad ar gyfer AnyDB, cyfluniadau gwasanaethau sylfaenol a thulliau cyfleu awtomatig ar gyfer compilio a phwsho.
 
-Mae'r delwedd yn seiliedig ar wrthodiad gweithredol dyleu mwyaf, gan gydbalau maint cyfath a galluoedd ystodol allanol, ac yn barod i gysylltu â chlustwr TiKV i brofi gwasanaethau protocol PostgreSQL, MariaDB a Valkey.
+Mae'r delwedd wedi'i phacio ar sail sylfaen weithredol ddeinamig syml iawn; er ei bod yn lleihau maint, mae'n cadw'r gallu i lwytho modwlau estyniad allanol yn ddeinamig. Ar ôl ei hagor, gall gysylltu'n uniongyrchol â chlystyrau storio allwedd-gwerth dosbarthiedig a darparu gwasanaethau sy'n cydymffurfio â'r protocolau perthnasol.
 
 ## Eglurhad Rhagor
 
-- `.dockerignore` : rhestr wen cyd-destun adeiladu, yn dim ond caniatáu cynnyrch cyfarch a rhagor osodiant rhagosodol
-- `.env` : label delwedd rhagosodol a newidynnau amgylchedd porth mapio gweinydd goel ar gyfer trefniad arddangos
+- `.dockerignore`: rhestr gwyn cyd-destun bacio, sy'n caniatáu dim ond cynnyrch compilio croes a'r cyfeiriadur cyfluniadau rhagosodedig
 - `Dockerfile` : diffiniad delwedd gweithredol hwyrdd ar gyfer pacio cynnyrch rhyng-architecture
 - `Dockerfile.source` : diffiniad adeiladu ffynhonnell aml-gradfa annibynnol ar gyfer amgylchedd heb gyfarch croes
-- `dist.js` : sgript cyfarch rhyng-architecture a gosod i storffordd gyhoeddus yn seiliedig ar Bun
-- `docker-compose.yml` : ffeil trefni clwstwr arddangos un-nod, yn cysylltu rhagor data cyddal yn fwriadol
-- `conf/anydb.nt` : rhwyll osodiant gwasanaeth prif o fewn y cyfansylled, yn cysylltu â nod PD yn yr un rhwydwaith yn rhagosodol
-- `conf/pd.toml` : osodiad gwasanaeth PD un-adorannol
-- `conf/tikv.toml` : osodiad storio TiKV â rhyngwyneb ail genhedlaeth a TTL ar gael
+- `dist.js`: sgript compilio ar draws adeiladau, pwsho i storfeydd cyhoeddus a chysoni tudalen gyflwyniad ar sail Bun
+- `conf/anydb.nt`: templed cyfluniad gwasanaethwr rhagosodedig a gynnwysir yn y delwedd
+
+## Cychwyn cyflym clystyrau cynhwysyddion
+
+Mae'r amgylchedd datblygu un-clic lleol ar gyfer profi dyddiol, trefniadau arddangos a phanel rheoli wedi'i drosglwyddo i adfeiliad unigol ar wahân. Cloniwch yr adfeiliad gosod hwn yn uniongyrchol i'w gychwyn:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Cychwyn clystywr arddangos ysgafn (mewngludiad awtomatig o ./data/pd a ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Neu defnyddiwch y sgript datblygu a gwallgynnal un-clic i gychwyn yr amgylchedd lleol cyflawn sy'n cynnwys panel rheoli mewnol
+cd dev && ./up.js
+```
+
+Os na ellir cyrchu GitHub, gellir defnyddio cyfeiriad AtomGit i'w gloni: `https://atomgit.com/anydb/docker.git`. Am fwy o wybodaeth am gyfeiriaduron a dewisiadau, gweler [Adfeiliad Gosod Cynhwysyddion](https://github.com/anydb-run/docker).
 
 ## Dewis Delwedd a Stratheg Adeiladu
 
-- Defnyddia'r sail weithredol amrywiad dim bwerus [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), yn dim ond cadw llyfrgelloedd gweithredol dyleu mwyaf a thystysgrifau, gan dynnu dehonglydd gorchymyn a rheolydd pecynnau, yn lleihau maint tra'n cadw gallu llwytho dyleu estyniadau PostgreSQL allanol
+- Mae'r sylfaen weithredol yn defnyddio newidig heb hawliau arbennig o [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), sy'n cadw dim ond y llyfrgelloedd dynamig weithredol a'r tystysgrifau mwyaf sylfaenol, gan ddileu'r dehonglydd gorchymyn a'r rheolydd pecynnau, ond yn dal i gadw'r gallu i lwytho estyniadau allanol yn ddeinamig
 - Ar y pwyth cyfarch, caiff optimeiddio cysylltu llawn, un adran cyfarch, stratega gwrthod uniongyrchol a thoriad symbolau eu galluogwn; ar ôl cyfarch croes ar y gweinydd goel i gynhyrchu ffeiliau gweithredol dwy-architecture, llwythir yn uniongyrchol i'r delwedd sail
 - Yn nhermau llinell sail gorchymynion prosesydd, mae platfformau gwyneb a gweinydd yn gofyn cefnogaeth i setiau gorchymyn AVX2 a AES, tra bod platfformau mewnosodol a gweinyddiau dwysedd uchel yn gofyn cefnogaeth i setiau gorchymyn amgryptio estynedig a vector
-
-## Lansiadu Clwstwr Arddangos
-
-Bydd y trefniad canlynol yn lansio nod trefnu metadata, nod storio allwedd-gwerth dosbarthol a'r gwasanaeth prif ar yr un pryd, gan gysylltu rhagor data cyddal yn uniongyrchol â rhagor gwaith y gweinydd goel, i ffwyddo gwylio ysgrifennu disg a chadw cyflwr ar ôl adeiladu'r cyfansylled eto.
-
-1. Creu rhagor cysylltu cyddal y gweinydd goel a lansio'r clwstwr yn y cefndir:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Perthynas mapio cwl data gweinydd goel a chyfansylled fel a ganlyn:
-
-- Caiff `./data/pd` ei gysylltu at `/pd-data` ar y nod trefnu, i cadw toffaoleg y clwstwr a chyflwr dosynnu amrc yn barhaus
-- Caiff `./data/tikv` ei gysylltu at `/tikv-data` ar y nod storio, i cadw data allwedd-gwerth a log is-lefel yn barhaus
-
-3. Gwiriadu cyflwr iechyd y clwstwr a phrobe gwrthodol mewnol:
-
-```bash
-# Gweld Cyflwr Gweithrediad a Gwrthod Iechyd y Cyfansylled
-docker compose ps
-
-# Gweithredu offer diagnoswcydd mewnol, cadarnhau cysylltedd nod metadata, injan storio a chlywed protocol
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Myned i brob iechyd a byw terfyn rhagosodol
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Cysylltu â phorthi clywed protocol gwahanol ar gyfer brofi darllen a chofnodi:
-
-```bash
-# Cysylltu â phorth protocol PostgreSQL
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Cysylltu â phorth protocol MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Cysylltu â phorth protocol Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Gweld rhagor cyddal, ateb a hailosod data:
-
-```bash
-# Gwiriadu ffeiliau data cyddal o dan rhagor cysylltu'r gweinydd goel
-ls -lh data/tikv data/pd
-
-# Dim ond ateb ac ehodi'r cyfansylled, cadw data disg y gweinydd goel ar gyfer adferiad nesaf
-docker compose down
-
-# Pori rhagor data lleol pan fod angen dehollio clwstwr yn llawn newydd
-rm -rf data/pd data/tikv
-```
-
-Os mae gweinydd goel wedi galluogwn cyd-destun gwyliwr enwigun annibynnol, ychwanegwch y newidyn `--context` neu allforwch y newidyn amgylchedd cyfatebol cyn gweithredu'r gorchymyn trefni.
 
 ## Cyfarch a Rhyddhau i'r Rhwydwaith Cyhoeddus
 
@@ -93,7 +47,7 @@ Os mae gweinydd goel wedi galluogwn cyd-destun gwyliwr enwigun annibynnol, ychwa
 
 ### Broses Rhyddhau Un-Tag
 
-Ar ôl myned i rhagor y cyfansylled, gellir gweithredu rhagolygiad, gosodiad ffurfiol i'r rhwydwaith cyhoeddus neu ddilysrwydd un-architecture lleol yn ôl anghenion:
+Ar ôl mynd i mewn i gyfeiriadur pacio'r delwedd, gellir, yn ôl yr angen, gynnal rhagolwg, pwsho swyddogol i'r rhyngrwyd cyhoeddus, diweddaru'r dudalen gyflwyniad yn unig, neu brofi ar un adeilad yn lleol:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Rhagolygu'r cyd-destun a adnabyddir, enw storffordd, rhif fersiwn a dilyniad gorchymynion i'w gweithredu
 ./dist.js --dry-run
 
-# Cyfarch croes cynnyrch dwy-architecture, creu delwedd llwythol gymhlyg a'i gosod i storffordd gyhoeddus
+# Compilio croes cynnyrch ar gyfer dau adeilad, creu delwedd â rhestr gymysg, pwsho i storfeydd cyhoeddus a chysoni'r dudalen gyflwyniad Saesneg
 ./dist.js
+
+# Dim ond cysoni'r dudalen gyflwyniad Saesneg o'r stôr i Docker Hub, heb ysgogi compilio na phwsho'r delwedd
+./dist.js --readme-only
 
 # Dim ond adeiladu delwedd platfform presennol yn lleol ar gyfer dilysrwydd, heb gosod i'r rhwydwaith cyhoeddus
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Eglurhad o opsiynau sgript cyffredin:
 - `--builder` : gorwedd enw ffenwydd adeiladwr aml-architecture
 - `--skip-build` : heidio cam adeiladu cyfarwr, aildefnyddio cynnyrch rhyddhau sydd eisoes yn y rhagor targed lleol i ail-pecynnu
 - `--no-push` : cau gweithred gosod i'r rhwydwaith cyhoeddus; ar adeilad un-platfform, llwythir yn uniongyrchol i lyfrgell delweddau lleol
+- `--readme`: nodi'n benodol y llwybr dogfen i'w ddefnyddio i ddiweddaru tudalen gyflwyniad storfeydd Docker Hub (fel arfer, defnyddir y ddogfen wreiddiol yn adfeiliad y gosod yn flaenoriaethol; os yw'n rhoi dros y terfyn, dychwelir i'r ddogfen ffynhonnell Saesneg fewnosodedig)
+- `--readme-only`: dim ond cysoni a diweddaru tudalen gyflwyniad storfeydd Docker Hub, gan neidio dros y compilio a phwsho'r delwedd
+- `--no-readme`: ar ôl pwsho'r delwedd, neidio dros gysoni tudalen gyflwyniad storfeydd Docker Hub
 - `--dry-run` : dim ond argraffu canlyniadau dadansoddi a chynllun gorchymynion, heb ddeffro cyfarch go iawn neu gosod delwedd
 
 ### Adeiladu Ffynhonnell Aml-Graddfa Annibynnol
 
-Yn amgylchedd cydgylchedd parhaus heb gyfarwr croes wedi'i osod yn gynnar, gellir gweithredu ffeil disgrifiad aml-gradfa safonol o'r rhagor gwreiddiol o'r gweithle cod i gwblhau pecynnu a gosod:
+Mewn amgylcheddau integreiddio parhaus heb gompiliwr croes wedi'i osod ymlaen llaw, gellir rhedeg y ffeil disgrifiadol aml-gam safonol yn nhybrwyn y gwaithgornel god brifol i gwblhau pacio a phwsho:
 
 ```bash
 cd anydb

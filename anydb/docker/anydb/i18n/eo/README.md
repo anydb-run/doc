@@ -1,86 +1,40 @@
-# AnyDB kontenera deplojo kaj bildpublikigo
+# Konstruado de AnyDB-kontenajra bildo kaj publika interreta eldono
 
-Provizas plurarkitekturajn kontenerajn bildojn por AnyDB, lokan demonstracian orkestritan klustron kaj publikretan publikan ilaron.
+Provas plurarkitekturajn kontenajrajn bildodefinojn por AnyDB, bazajn servokonfigurojn kaj aŭtomatajn kompil- kaj puŝilojn.
 
-La bildoj baziĝas sur minimuma dinamika rulumtempa enkapsulado, kun ekvilibro inter kompakteco kaj eksteraj etendoj; malfermante la skatelon, eblas konekti al TiKV-klustro kaj sperti la protokolservojn de PostgreSQL, MariaDB kaj Valkey.
+La bildo estas pakita surbaze de minimumisma dinamika rultempa fundamento; ĝi reduktas la volumenon, sed konservas la kapablon dinamike ŝargi eksternajn etendajn modulojn. Tuj post elpako ĝi povas konektiĝi al distribuata ŝlosilvalora konservoklastro kaj provizi kongruajn protokolservojn.
 
 ## Kataloga priskribo
 
-- `.dockerignore`: Permeslista de la konstrukonteksto, permesante nur la kompilaĵojn kaj la difaltan konfiguran dosierujon
-- `.env`: Difaltaj etikedoj de la bildoj uzataj de la demonstracia orkestrado kaj miliecaj variabloj por gastigilaj mapitaj pordoj
+- `.dockerignore`: blanklisto de la konstrua kunteksto, kiu permesas nur la kruc-kompilitajn produktojn kaj la norman konfigurdirektorion
 - `Dockerfile`: Leĝera rulumtempa bilda difino por paki produktarojn tra pluraj arkitekturoj
 - `Dockerfile.source`: Sendepa plurfaza fontkoda konstrua difino por medioj sen kruc-kompililo
-- `dist.js`: Krucarkitektura kompilo kaj publi depozeja puŝskripto bazita sur Bun
-- `docker-compose.yml`: Ununoda demonstracia klustra orkestra dosiero, eksplicite montanta daŭrajn datudosierujojn
-- `conf/anydb.nt`: Konfigura ŝablono de la ĉefservo en la kontenero, difalte konektanta al PD-nodoj en la sama reto
-- `conf/pd.toml`: Unukopia PD-serva konfiguro
-- `conf/tikv.toml`: TiKV-stoka konfiguro kun duageneraciaj interfacoj kaj TTL ŝaltitaj
+- `dist.js`: skripto bazita sur Bun por plurarkitektura kompilado, puŝado al publika deponejo kaj sinkronigo de la prezenta paĝo
+- `conf/anydb.nt`: norma servera konfigura ŝablono, kiu estas enpakita en la bildon
+
+## Rapida lanĉo de kontenajra klastro
+
+La ĉiutaga sperto, la demonstrada orkestrado kaj la unuklaka hejma evoluiga medio kun administra konzolo jam estas dividitaj en apartan subdeponejon. Rekte klonu ĉi tiun deplojdeponejon por lanĉi ĝin:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Lanĉu malpezan demonstran klastro (aŭtomate montu ./data/pd kaj ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Aŭ uzu la unuklakan evoluigan kaj testan skripton por lanĉi kompletan hejman medion kun enkonstruita konzolo
+cd dev && ./up.js
+```
+
+Se GitHub ne estas atingebla, oni povas anstataŭe kloni per la AtomGit-adreso: `https://atomgit.com/anydb/docker.git`. Por pliaj klarigoj pri direktorioj kaj opcioj, vidu [la kontenajran deplojdeponejon](https://github.com/anydb-run/docker).
 
 ## Bildelektado kaj konstrustrategio
 
-- La rulumbazo uzas la neprivilegian varianton de [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), retenante nur minimumajn dinamikajn rulumtempajn bibliotekojn kaj atestilojn, forigante komandinterpretojn kaj pakaĵadministrilojn; tiel la volumo malpliiĝas, sed la kapablo dinamike ŝargi eksterajn PostgreSQL-etendojn restas
+- La rultempa fundamentbazo uzas la senprivilegian varianton de [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), konservante nur la minimumajn rultempajn dinamikejn bibliotekojn kaj atestilojn, forigante la komandan interpretiston kaj pakaĵadministrilon, sed samtempe konservante la kapablon dinamike ŝargi eksternajn etendaĵojn
 - En la kompila fazo aktivigas plenan ligationtempon optimiton, unuan kompilan union, rektan ĉesigadon de esceptoj kaj simbla trankondukon; post kruc-kompilado sur la gastigilo por produkti duarkitekturajn executeblaĵojn, tiujn rekte enmetas en la bazbildon
 - Rilate la procesoran instrukcian bazon, desktopaj kaj servilaj platformoj postulas apogon de la AVX2- kaj AES-instrukciajaroj, dum enmetitaj kaj alte densecaj servilaj platformoj postulas apogon de estendita ĉifrado kaj vektoraj instrukciajaroj
-
-## Lanĉi la demonstracian klustron
-
-La sekvanta orkestrado samtempe lanĉos la metadatan disponan nodon, la distribuatan klucvaloran stoknodon kaj la ĉefservon, kaj montos la daŭrajn datudosierujojn rekte al la gastigila labora dosierujo, por ebligi observadon de diskaj skriboj kaj konservadon de la stato post la rekonstruo de konteneroj.
-
-1. Krei la gastigilan daŭran montitan dosierujon kaj lanĉi la klustron fone:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. La mapo inter gastigilaj kaj konteneraj datuvolumoj estas jen:
-
-- `./data/pd` montita al la dispona nodo `/pd-data`, por daŭre konservi la klustran topologion kaj la tempomarkan asignatan staton
-- `./data/tikv` montita al la stoknodo `/tikv-data`, por daŭre konservi la subajn klucvalorajn kaj ĵurnalajn datumojn
-
-3. Kontroli la klustran sanan staton kaj la enmetitajn sondilajn sondilojn:
-
-```bash
-# Rigi la konteneran funkcian kaj sanan kontrolstaton
-docker compose ps
-
-# Ruli la enmetitan diagnostikan ilaron, verifiki la konekteblecon de la metadatan nodon, la stokinĝenon kaj la protokolan aŭskultadon
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Aliĝi la administran sanan kaj vivan sondilon
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Konekti al la diversaj protokolaj aŭskultaj pordoj por skribo kaj legado:
-
-```bash
-# Konekti al la PostgreSQL-protokola pordo
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Konekti al la MariaDB-protokola pordo
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Konekti al la Valkey-protokola pordo
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Rigi la daŭrajn dosierujojn, haltigi kaj restarigi la datumojn:
-
-```bash
-# Kontroli la daŭrajn datumdosierojn sub la gastigila montita dosierujo
-ls -lh data/tikv data/pd
-
-# Nur haltigi kaj demonti la kontenerojn, konservante la gastigilan diskdatumon por la sekva restaŭro
-docker compose down
-
-# Por tute nova klastro, purigi la lokajn datudosierujojn
-rm -rf data/pd data/tikv
-```
-
-Se la gastigilo uzas propranomeblan sendepan daemona kontekston, aldonu la `--context` argumenton aŭ eksportu la korespondan miliecan variablon antaŭ ruli la orkestrajn komandojn.
 
 ## Kompilo kaj publikigo al la publireto
 
@@ -93,7 +47,7 @@ Se la gastigilo uzas propranomeblan sendepan daemona kontekston, aldonu la `--co
 
 ### Unuklaka publikiga fluo
 
-En la kontenera dosierujo, eblas laŭbezone plenumi antaŭrigardon, oficialan publikretan puŝon aŭ lokan unuarkaturan verifikon:
+Post eniro en la direktorion de la bildpakaĵo, oni povas laŭbezone plenumi antaŭrigardon, formalan publikan puŝadon, nur ĝisdatigon de la prezenta paĝo aŭ lokan validigon por unu arkitekturo:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Antaŭrigardi la identigitan kontekston, depozejan nomon, versian numeron kaj la sekvon de komandoj por plenumo
 ./dist.js --dry-run
 
-# Kruc-kompili duarkitekturajn produktarojn, krei miksitajn inventarajn bildojn kaj puŝi ilin al la publi depozejo
+# Kruc-kompilu produktojn por du arkitekturoj, kreu bildon kun miksa manifestlisto, puŝu ĝin al la publika deponejo kaj sinkronigu la anglan prezentan paĝon
 ./dist.js
+
+# Sinkronigu nur la anglan prezentan paĝon de la deponejo al Docker Hub, sen lanĉi bildkompiladon aŭ puŝadon
+./dist.js --readme-only
 
 # Nur loka konstruado de la nuna arkitektura bildo por verifiko, sen publi puŝo
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Priskribo de oftaj skriptaj opcioj:
 - `--builder`: Anstataŭigi la plurarkaturan konstruilan instacnomon
 - `--skip-build`: Transiri la kompilan konstrufazon kaj rekte reuzi la ekzistantajn distribuajn produktarojn el la loka celudirektorio por repaki
 - `--no-push`: Malŝalti la publikan puŝon; por unupatforma konstruo, rekte instali en la lokan bildaran arkivon
+- `--readme`: eksplicite specifu la dokumentan vojon por ĝisdatigi la prezentan paĝon de la Docker Hub-deponejo (norme oni antaŭe uzas la dokumenton en la radiko de la deplojdeponejo; se ĝi estas tro granda, oni revenas al la enkonstruita tute angla fontdokumento)
+- `--readme-only`: nur sinkronigu kaj ĝisdatigu la prezentan paĝon de la Docker Hub-deponejo, preterlase kompiladon kaj bildpuŝadon
+- `--no-readme`: post puŝado de la bildo, preterlasu la sinkronigon de la prezentpaĝo de la Docker Hub-deponejo
 - `--dry-run`: Nur eldoni la analizrezultojn kaj la instrukcian planon, sen verda kompilo aŭ bildaran puŝo
 
 ### Sendepa fontkoda plurfaza konstruo
 
-En sen antaŭinstala kruc-kompililo daŭra integriga medio, eblas ruli la standardan plurfazan priskribodosieron en la radikala fontkodlabora dosierujo por fini la pakaĵon kaj puŝon:
+En kontinua integriĝa medio sen antaŭinstalitaj kruc-kompililoj, oni povas plenumi la norman plurfazan priskribdosieron en la radiko de la ĉefa koda laborspaco por fini la pakaĵadon kaj puŝadon:
 
 ```bash
 cd anydb

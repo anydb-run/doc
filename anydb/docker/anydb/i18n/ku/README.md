@@ -1,86 +1,40 @@
-# Danîna konteynerî ya AnyDB û belavkirina wêneyan
+# Avakirina wêneya konteynerê AnyDB û weşandina wê li ser tora giştî
 
-Wêneyên konteynerê yên pir-arkîtekturekî ji bo AnyDB, kûlusterên orkestrasyona nîşanderê yên herêmî û amûrên belavkirina ser torê giştî pêşkêş dike.
+Pênaseyên wêneyên konteynerê yên pir-arkîtekturnî ji bo AnyDB, mîhengên xizmetên bingehîn û amûrên kompîlasyon û şandina xweber peyda dike.
 
-Wêne li ser pakêkirina runtime-dînamîk a herî biçûk hatî avakirin, hem qebareya teng û hem jî karûbaza firehbûna derve diparêze, ji destpêkê ve bi kûlusterê TiKV ve girêdayî ye ji bo tecrûbeya xizmetkarên protokolên PostgreSQL, MariaDB û Valkey.
+Wêne li ser bingeheke demjimêrî ya dînamîk a herî sade hatiye avakirin; di kêmkirina qebareyê de jî, kapasîteya barkirina modûlên berfirehker ên derveyî diparêze. Piştî vekirinê dikare rasterast bi komên depokirina mifte-nirxê belavbûyî re têkiliyê dayne û xizmetên bi protokola lihevhatî peyda bike.
 
 ## Ravekirina pênînan
 
-- `.dockerignore`: Lîsteya spendokê ya konteksta avakirinê, tenê hilberên komîlasyonê û pênîna konfigurasyona bingehîn derbas dike
-- `.env`: Guherbarên hawirdorê yên nîşankirina wêneyê bingehîn û portên nîşankirî yên xweza ji bo orkestrasyona nîşanderê
+- `.dockerignore`: Lîsteya spî ya konteksta avakirinê; tenê berhemên kompîlasyona çaprazî û peldanka mîhengên standard derbas dike.
 - `Dockerfile`: Pênaseya wêneya runtime-a sivik ji bo pakêkirina hilberên pir-arkîtekturekî
 - `Dockerfile.source`: Pênaseya avakirina çavkanî ya pîşeyên pir-gavê ya serbixwe ji bo hawirdorên bê komîlasyona xweza
-- `dist.js`: Skripta komîlasyona pir-arkîtekturekî û bişandina depoya torê giştî li ser Bun
-- `docker-compose.yml`: Doseka orkestrasyona kûlusterê nîşanderê yek-nodê, pênîna daneyên domdar bi awayekî rast ve girêdayî ye
-- `conf/anydb.nt`: Şablona konfigurasyona xizmetkarê sereke di nav konteynerê de, bingehîn bi noda PD ya di heman torê de girêdayî ye
-- `conf/pd.toml`: Konfigurasyona xizmetkarê PD yek-kopyayî
-- `conf/tikv.toml`: Konfigurasyona emrarê ya TiKV bi navbera nifşa duyemîn û TTL ve vekirî
+- `dist.js`: Skîpta bingehî ya Bun ji bo kompîlasyona pir-arkîtekturnî, şandina depoya giştî û hevdemkirina rûpela danasînê.
+- `conf/anydb.nt`: Şablona mîhengên standard ên aliyê serverê ku di wêneyê de tê pakêtkirin.
+
+## Destpêkirina bilez a komeleya konteyneran
+
+Ji bo ezmûna rojane, senaryoyên nîşandanê û jîngeha pêşxistinê ya herêmî ya bi yek-klikê û konsola rêveberiyê, depoyên alî yên serbixwe hatine veqetandin. Ji bo destpêkirinê rasterast vê depoya bicihkirinê klone bikin:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Destpêkirina komeleya nîşandanê ya sivik (bi xweber ./data/pd û ./data/tikv girêdide)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# An jî bi skîpta pêşxistin û debugê ya yek-klikê, jîngeha herêmî ya temam bi konsola hundirîn destpê bikin
+cd dev && ./up.js
+```
+
+Heke nikaribin bigihîjin GitHubê, dikarin bi navnîşana AtomGit klone bikin: `https://atomgit.com/anydb/docker.git`. Ji bo agahiyên zêdetir li ser peldank û vebijarkan, binêre [depoya bicihkirina konteyneran](https://github.com/anydb-run/docker).
 
 ## Hilbijartina wêneyê û stratejiya avakirinê
 
-- Bingeha çalakkirinê guherîna bê-îxtîyar a [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) bikar tîne, tenê ktabivkên dînamîk ên runtime-a herî biçûk û basketeyan diparêze, bersivdêra fermanan û rêvebera pakêtan jê derdixe, di heman demê de qebareyê kêm dike û karûbaza barkirina dînamîk a firehbûnên PostgreSQL ên derve diparêze
+- Bingeha xebitandinê guhertoya bê-desthilat a [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) bi kar tîne; tenê kêmîn kîtabxaneyên demjimêrî û bawernameyan diparêze, şîrovekarên fermanan û rêvebirên pakêtan radibe, lê kapasîteya barkirina berfirehkerên derveyî diparêze.
 - Di dema komîlasyonê de optimîzasyona girêdana tevahî, yekînya komîlasyonê ya yekane, stratejiya rawestandina rasterast a xatereyî û birrîna nîşanan têne çalak kirin, piştî çêkirina pelên çalakkirbar ên du-arkîtekturekî bi komîlasyona xweza li ser xweza, rasterast dikeve wêneya bingehîn
 - Di aliyê bingeha fermanên prosesorê de, platformên desktop û serveryê piştgiriya komên fermanên AVX2 û AES dixwazin, platformên veavakirî û serverên tîrêjeya bilind jî piştgiriya komên fermanên şifrekevbûnê û vektoran dixwazin
-
-## Destpêkirina kûlusterê nîşanderê
-
-Orkestrasyona jêrîn di heman demê de noda plansaziya metadata, noda emrarê ya key-value-yê belavkirî û xizmetkarê sereke dikişîne, û pênîna daneyên domdar rasterast li ser pênîna kar a xweza ve girêdayî dike, da ku şopandina nivîsandina dîskê hêsan be û rewş piştî nûavakirina konteynerê were parastin.
-
-1. Pênîna girêdana domdar a xweza çêbike û kûlusterê di paşperde de dest pê bike:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Têkiliya nîşankirina cildên daneyê yên xweza û konteynerê wiha ye:
-
-- `./data/pd` li noda plansaziyê `/pd-data` ve girêdayî ye, ji bo parastina domdar a topolojiya kûlusterê û rewşa dabeşkirina destpêka demê
-- `./data/tikv` li noda emrarê `/tikv-data` ve girêdayî ye, ji bo parastina domdar a daneyên key-value yên binasorê û logan
-
-3. Rewşa tenduristiya kûlusterê û probe-yên bingehîn kontrol bike:
-
-```bash
-# Rewşa çalakiya konteynerê û kontrola tenduristiyê bibîne
-docker compose ps
-
-# Amûra teşxîsa bingehîn bimeşîne, girêdana noda metadata, motorê emrarê û navîsera protokolan kontrol bike
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Probe-yên tenduristî û jiyan a aliyê rêveberiyê bigihîje
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Bi portên navîserên her protokolê ve girêbidin ji bo tecrûbeya xwendin-û-nivîsînê:
-
-```bash
-# Bi portê protokola PostgreSQL ve girêbidin
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Girêdana bi portê protokolê MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Girêdana bi portê protokolê Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Pirtokê daîmî, rawestandina û nûkirina daneyan bibînin:
-
-```bash
-# Peywendiyên daneyên daîmî yên di pirtoka hostê de bibînin
-ls -lh data/tikv data/pd
-
-# Tenê konteynerê bisekinîne û rake, daneyên diskê hostê ji bo veguherîna paşê bimîne
-docker compose down
-
-# Dema klaster nû hatiye avakirin, pirtoka daneyên herêmî paqij bike
-rm -rf data/pd data/tikv
-```
-
-Eger host li guhertina serbixwe yê konteksta xizmetkarî (daemon) bikaribe, parametra `--context` zêde bike an guherbarê hawirperê yê têkildar derxe û paşê emirê rêvebirinê bimeşîne.
 
 ## Kompîlasyon û belavkirina li ser tora giştî
 
@@ -93,7 +47,7 @@ Eger host li guhertina serbixwe yê konteksta xizmetkarî (daemon) bikaribe, par
 
 ### Pêvajoya belavkirina bi teqezekê
 
-Piştî têketina pirtoka konteynerê, li gorî hewce pêşbînin, veguherîna fermî li ser tora giştî an piştrastkirina pîvaneke herêmî bimeşîne:
+Piştî ketina peldanka pakêtkirina wêneyê, dikarin li gorî hewcedariyê pêşdîtin, şandina fermî ya giştî, tenê nûvekirina rûpela danasînê an jî piştrastkirina herêmî ya yek-arkîtekturnî pêk bînin:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Pêşbîn a konteksta nasbûyî, navê qereya, hejmara wersiyona û rêzika emirên ji bo mebestê
 ./dist.js --dry-run
 
-# Kompîlasyona pirtî ya du pîvane, çêkirina wêneya rêzika tevlihev û veguherîna li qereya giştî
+# Berhemên kompîlasyona çaprazî yên du-arkîtekturnî çêkin, wêneyek bi lîsteya tevlihev ava bikin, wê bişînin depoya giştî û rûpela danasînê ya Îngilîzî hevdem bikin
 ./dist.js
+
+# Tenê rûpela danasînê ya Îngilîzî ya depoyê bişînin Docker Hub; kompîlasyon û şandina wêneyê nekevin
+./dist.js --readme-only
 
 # Tenê li herêmê wêneya pîvana heyî ji bo piştrastkirinê bide, li ser tora giştî ve neke
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ cd anydb/docker/anydb
 - `--builder`: Navê nûmûneya amûrê çêkirina pirtîya pîvane biguherîne
 - `--skip-build`: Gava çêkirina kompîlerê derbas bide, bi rasterast hilberînên belavkirinê yên di pirtoka herêmî de hebe bikarîne û ji nû ve pîvake
 - `--no-push`: Kariya veguherîna li ser tora giştî bigire, dema tenê yek pîvan çêkirin be, rasterast di karta wêneya herêmî de deyne
+- `--readme`: Rêya belgeya ku dê ji bo nûvekirina rûpela danasînê ya depoya Docker Hub were bikaranîn bi awayekî eşkere diyar dike (bi standard, belgeya kokê ya depoya bicihkirinê tê tercîhkirin; dema ku sînor derbas bibe, vegere belgeya çavkaniyê ya hundirîn a tenê bi Îngilîzî).
+- `--readme-only`: Tenê rûpela danasînê ya depoya Docker Hub hevdem û nûve bike; kompîlasyon û şandina wêneyê derbas bike.
+- `--no-readme`: Piştî şandina wêneyê, hevdemkirina rûpela danasînê ya depoya Docker Hub derbas bike.
 - `--dry-run`: Tenê encama analîzê û plana emirê çap bike, kompîlasyona rastîn an veguherîna wêneyê mebesta neke
 
 ### Çêkirina pir-pêla çavkaniya serbixwe
 
-Di hawirpera entegrasiya berdewayî de ku kompîlera pirtî nehatî bûyerkirin, di bingeha qada koda de dosyeya standard a pir-pêla vegotinê bimeşîne da ku pîvake û veguherîne:
+Di jîngehên yekparekirinê yên bê kompîlatorên çaprazî yên pêş-avkirî de, dikarin di peldanka kokê ya cihê xebata kodê de dosyeya standard a pênaseya gelek-qonaxan bixebitînin da ku pakêtkirin û şandinê temam bikin:
 
 ```bash
 cd anydb

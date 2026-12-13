@@ -1,86 +1,40 @@
-# AnyDB konteinerizavimas ir vaizdų skelbimas
+# AnyDB konteinerio vaizdo kūrimas ir viešajame registre paskelbimas
 
-Suteikiami kelių architektūrų AnyDB konteinerių vaizdai, vietinis demonstracinis orkestravimo klasteris ir viešojo tinklo skelbimo įrankiai.
+Pateikiami AnyDB skirti kelių architektūrų konteinerio vaizdo apibrėžimai, pagrindinių paslaugų konfigūracijos ir automatizuoti kompiliacijos bei paskelbimo įrankiai.
 
-Vaizdai sukurti remiantis minimaliu dinaminės vykdymo aplinkos paketu, derinančiu kompaktišką dydį su išorinės plėtros galimybėmis. Juos iškart galima prijungti prie TiKV klasterio ir išbandyti PostgreSQL, MariaDB bei Valkey protokolų paslaugas.
+Vaizdas sukurtas remiantis minimalios dinaminės vykdymo aplinkos pagrindu: sumažinus dydį išsaugomas gebėjimas dinamiškai įkelti išorinius papildomus modulius. Iškart tinkamai paruoštas, jis gali integruoti paskirstytą raktų–reikšmių saugyklos klasterį ir teikti suderinamų protokolų paslaugas.
 
 ## Katalogų aprašymas
 
-- `.dockerignore`: kūrimo konteksto baltasis sąrašas, leidžiantis naudoti tik kompiliacijos rezultatus ir numatytuosius konfigūracijos katalogus
-- `.env`: demonstraciniam orkestravimui naudojami numatytieji vaizdų žymenys ir priimančiosios mašinos priskirtų uostų aplinkos kintamieji
+- `.dockerignore`: kūrimo konteksto baltasis sąrašas – leidžiami tik tarparchitektūrinės kompiliacijos produktai ir numatytasis konfigūracijos katalogas
 - `Dockerfile`: lengvo vykdymo aplinkos vaizdo apibrėžtis, skirta kelių architektūrų produktams supakuoti
 - `Dockerfile.source`: nepriklausomo kelių etapų šaltinio kodo kūrimo apibrėžtis, skirta aplinkoms be kryžminės kompiliacijos
-- `dist.js`: pagal „Bun" sukurtas kelių architektūrų kompiliavimo ir skelbimo viešojoje saugykloje scenarijus
-- `docker-compose.yml`: vieno mazgo demonstracinio klasterio orkestravimo failas, aiškiai prijungiantis patvaraus duomenų katalogo vietą
-- `conf/anydb.nt`: pagrindinės paslaugos konfigūracijos šablonas konteineryje, numatytuoju būdu jungiamas su to paties tinklo PD mazgais
-- `conf/pd.toml`: vienos kopijos PD paslaugos konfigūracija
-- `conf/tikv.toml`: TiKV saugojimo konfigūracija, įjungianti antrosios kartos sąsają ir TTL
+- `dist.js`: remiantis „Bun" sukurtas skriptas, skirtas kelių architektūrų kompiliacijai, paskelbimui viešajame registre ir trumpojo aprašo sinchronizavimui
+- `conf/anydb.nt`: į vaizdą įpakavimo metu įtraukiamas numatytasis serverio konfigūracijos šablonas
+
+## Greitas konteinerių klasterio paleidimas
+
+Kasdieniniam naudojimui, demonstraciniam orkestravimui ir vienu spustelėjimu kuriamai vietinei kūrimo aplinkai su valdymo konsole sukurti atskiri subrepozitoriai. Paleidimui tiesiog klonuokite šį diegimo repozitorių:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Paleiskite lengvą demonstracinį klasterį (automatiškai prijungiami ./data/pd ir ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# arba vienu spustelėjimu vykdomu kūrimo ir derinimo skriptu paleiskite pilną vietinę aplinką su integruota valdymo konsole
+cd dev && ./up.js
+```
+
+Nepavykus pasiekti „GitHub", galima klonuoti naudojant „AtomGit" adresą: `https://atomgit.com/anydb/docker.git`. Daugiau informacijos apie katalogus ir parinktis rasite [konteinerio diegimo repozitorijuje](https://github.com/anydb-run/docker).
 
 ## Vaizdų parinkimas ir kūrimo strategija
 
-- Vykdymo pagrindas – [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) privilegijų neturintis variantas, kuriame paliktos tik minimalios dinaminės vykdymo aplinkos bibliotekos ir sertifikatai, o komandų interpretatorius bei paketų valdytojas pašalinti. Taip sumažinamas dydis, tačiau išsaugoma galimybė dinamiškai įkelti išorinius PostgreSQL plėtinius
+- Vykdymo pagrindas naudoja [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) privilegijų neturinčią versiją, kurioje paliktos tik minimalios dinaminės vykdymo bibliotekos ir sertifikatai, o komandos interpretatorius bei paketų tvarkyklė pašalinti, kartu išsaugant gebėjimą dinamiškai įkelti išorinius papildomus modulius
 - Kompiliacijos metu įjungiami pilni nuorodų optimizavimai, vieno kompiliacijos vieneto režimas, tiesioginis išimčių nutraukimas ir simbolių apkarpymas. Priimančiojoje mašinoje kryžminai sukompiliavus dviejų architektūrų vykdomuosius failus, jie iškart įdedami į bazinį vaizdą
 - Kalbant apie procesoriaus instrukcijų bazinę liniją, darbalaukio ir serverių platformoms būtina AVX2 bei AES instrukcijų rinkinių parama, o įterptosioms ir didelės tankumo serverių platformoms – papildomų šifravimo bei vektorinių instrukcijų rinkinių parama
-
-## Demonstracinio klasterio paleidimas
-
-Šis orkestravimas vienu metu paleis metaduomenų planavimo mazgą, paskirstytą raktų ir reikšmių saugyklą bei pagrindinę paslaugą. Patvaraus duomenų katalogo vieta bus tiesiogiai prijungta prie priimančiosios mašinos darbo katalogo, kad būtų galima stebėti duomenų įrašymą į diską ir išsaugoti būseną pertvarkius konteinerį.
-
-1. Sukurkite priimančiosios mašinos patvaraus prijungimo katalogą ir paleiskite klasterį fone:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Priimančiosios mašinos ir konteinerio duomenų tūrių atitikimas yra toks:
-
-- `./data/pd` prijungiamas prie planavimo mazgo katalogo `/pd-data` ir naudojamas klasterio topologijai bei žymų paskirstymo būsenai patvariai išsaugoti
-- `./data/tikv` prijungiamas prie saugojimo mazgo katalogo `/tikv-data` ir naudojamas pagrindiniams raktų ir reikšmių bei žurnalo duomenims patvariai išsaugoti
-
-3. Tikrinkite klasterio sveikatos būseną ir įskieptus sveikatos patikros taškus:
-
-```bash
-# Peržiūrėkite konteinerių veikimo ir sveikatos patikros būseną
-docker compose ps
-
-# Paleiskite įskieptą diagnostikos įrankį ir patikrinkite metaduomenų mazgo, saugojimo variklio bei protokolų klausymosi jungiamumą
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Pasiekite valdymo skydelio sveikatos ir veikimo patikros taškus
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Prijunkite prie įvairių protokolų klausymosi uostų ir išbandykite duomenų skaitymą bei rašymą:
-
-```bash
-# Prijunkite prie PostgreSQL protokolo uosto
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Prijunkite prie MariaDB protokolo uosto
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Prijunkite prie Valkey protokolo uosto
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Peržiūrėkite patvarų katalogą, sustabdykite ir išvalykite duomenis:
-
-```bash
-# Patikrinkite priimančiosios mašinos prijungtame kataloge esančius patvaraus duomenų saugojimo failus
-ls -lh data/tikv data/pd
-
-# Tik sustabdykite ir atjunkite konteinerius, išsaugodami priimančiosios mašinos disko duomenis kitam atkūrimui
-docker compose down
-
-# Kai reikia visiškai naujo klasterio inicijavimo, išvalykite vietinį duomenų katalogą
-rm -rf data/pd data/tikv
-```
-
-Jei priimančiojoje mašinoje įjungtas atskirai pavadintas demono kontekstas, prieš paleisdami orkestravimo komandą pridėkite parametrą `--context` arba eksportuokite atitinkamą aplinkos kintamąjį.
 
 ## Kompiliavimas ir skelbimas viešajame tinkle
 
@@ -93,7 +47,7 @@ Jei priimančiojoje mašinoje įjungtas atskirai pavadintas demono kontekstas, p
 
 ### Vieno paspaudimo skelbimo procesas
 
-Įėję į konteinerio katalogą, pagal poreikį galite atlikti peržiūrą, oficialų skelbimą viešajame tinkle arba vietinę vienos architektūros patikrą:
+Įėjus į vaizdo pakavimo katalogą, pagal poreikį galima atlikti peržiūrą, oficialų paskelbimą viešajame registre, tik trumpojo aprašo atnaujinimą arba vietinę vienos architektūros patikrą:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Peržiūrėkite nustatytą kontekstą, saugyklos pavadinimą, versijos numerį ir vykdominų komandų seką
 ./dist.js --dry-run
 
-# Kryžminai sukompiliuokite dviejų architektūrų produktus, sukurkite mišrojo sąrašo vaizdą ir paskelbkite jį viešojoje saugykloje
+# Tarparchitektūriškai kompiliuokite produktus dviem architektūroms, sukurkite mišrojo sąrašo vaizdą, paskelbkite jį viešajame registre ir sinchronizuokite anglų kalbos trumpąjį aprašą
 ./dist.js
+
+# Tik sinchronizuokite repozitorijos anglų kalbos trumpąjį aprašą su „Docker Hub" – vaizdo kompiliacija ir paskelbimas nebus vykdomi
+./dist.js --readme-only
 
 # Vietoje sukurkite tik dabartinės architektūros vaizdą patikrai, nepaskelbdami jo viešajame tinkle
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Dažniausiai naudojamų scenarijaus parinkčių aprašymas:
 - `--builder`: pakeiskite kelių architektūrų kūrimo priemonės instancijos pavadinimą
 - `--skip-build`: praleiskite kompiliatoriaus kūrimo etapą ir iš naujo supakuokite jau esančius išleidimo produktus vietiniame tikslo kataloge
 - `--no-push`: išjunkite skelbimo viešajame tinkle veiksmą; kuriant vienos platformos vaizdą jis tiesiogiai įdedamas į vietinę vaizdų biblioteką
+- `--readme`: aiškiai nurodo dokumento, skirta „Docker Hub" repozitorijos trumpajam aprašui atnaujinti, kelią (numatyta, kad pirmenybė teikiama diegimo repozitorijos pagrindinio katalogo dokumentui, o siekiant ribą grąžinama prie įsklepto tik anglų kalbos šaltinio dokumento)
+- `--readme-only`: tik sinchronizuoja ir atnaujina „Docker Hub" repozitorijos trumpąjį aprašą, praleidžiant kompiliaciją ir vaizdo paskelbimą
+- `--no-readme`: paskelbus vaizdą praleidžiamas „Docker Hub" repozitorijos trumpojo aprašo sinchronizavimas
 - `--dry-run`: tik atspausdinkite analizės rezultatus ir veiksmų planą, nevykdydami tikrojo kompiliavimo ar vaizdo skelbimo
 
 ### Nepriklausomas kelių etapų šaltinio kodo kūrimas
 
-Nuolatinės integracijos aplinkoje, kurioje nėra iš anksto įdiegtos kryžminės kompiliacijos priemonės, projekto šaltinio katalogo viršutinėje aibėje galite paleisti standartinį kelių etapų apibrėžties failą, kad užbaigtumėte pakavimą ir skelbimą:
+Nepertraukiamojo integravimo aplinkoje, kurioje nėra iš anksto įdiegtų tarparchitektūrinių kompiliatorių, pagrindinės kodo darbo srities pagrindiniame kataloge galima paleisti standartinį daugiapakopio aprašo failą, kad būtų užbaigtas pakavimas ir paskelbimas:
 
 ```bash
 cd anydb

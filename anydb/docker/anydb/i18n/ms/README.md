@@ -1,86 +1,40 @@
-# Penyebaran Kontena & Penerbitan Imej AnyDB
+# Pembinaan Imej Kontena AnyDB dan Penerbitan Awam
 
-Menyediakan imej kontena multi-arkitékture untuk AnyDB, klatrer susun atur demonstrasi tempatan, serta alatan penerbitan awam.
+Menyediakan definisi imej kontena berbilang seni bina, konfigurasi perkhidmatan asas, serta alat kompilasi dan tolakan automatik untuk AnyDB.
 
-Imej dibalut pada masa larian dinamik minimum, seimbangkan saiz ringkas dengan keupayaan pengembangan luaran, dan siap pakai untuk menyambung ke klatrer TiKV bagi pengalaman perkhidmatan protokol PostgreSQL, MariaDB dan Valkey.
+Imej ini dibungkus berasaskan sandaran masa jalan dinamik yang sangat ringkas, mengurangkan saiz sambil mengekalkan keupayaan untuk memuatkan modul sambungan luaran secara dinamik, dan boleh terus disambungkan ke kluster storan kunci-nilai teragih serta menyediakan perkhidmatan protokol serasi.
 
 ## Penjelasan Direktori
 
-- `.dockerignore`: Senarai putih konteks pembinaan, hanya membenarkan hasil kompilan dan direktori konfigurasi lalai
-- `.env`: Label imej lalai dan pemboleh ubah persekitaran port pemetaan hos yang digunakan untuk susun atur demonstrasi
+- `.dockerignore`: Senarai putih konteks pembinaan, hanya membenarkan hasil kompilan silang dan direktori konfigurasi lalai
 - `Dockerfile`: Takrifan imej masa larian ringan untuk pembungkusan hasil lintas-arkitékture
 - `Dockerfile.source`: Takrifan pembinaan kod sumber berbilang peringkat berdikari untuk persekitaran tanpa kompilasi silang
-- `dist.js`: Skrip kompilan lintas-arkitékture dan pesanan ke stor awam berasaskan Bun
-- `docker-compose.yml`: Fail susun atur klatrer demonstrasi nod tunggal, dengan papat direktori data kekal secara eksplisit
-- `conf/anydb.nt`: Templat konfigurasi perkhidmatan utama dalam kontena, secara lalai menyambung ke nod PD dalam rangkaian yang sama
-- `conf/pd.toml`: Konfigurasi perkhidmatan PD salinan tunggal
-- `conf/tikv.toml`: Konfigurasi storan TiKV dengan antara muka generasi kedua dan TTL yang didayakan
+- `dist.js`: Skrip berasaskan Bun untuk kompilan merentas seni bina, tolakan ke repositori awam, dan penyegerakan halaman ringkasan
+- `conf/anydb.nt`: Templat konfigurasi pelayan lalai yang dibungkus ke dalam imej
+
+## Memulakan Kluster Kontena Dengan Pantas
+
+Persekitaran pengalaman harian, orkestrasi demonstrasi, serta persekitaran pembangunan setempat sekali klik dengan konsol pengurusan telah diasingkan ke repositori sub yang berasingan. Sila klon terus repositori penggunaan ini untuk memulakannya:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Mulakan kluster demonstrasi ringan (memuatkan ./data/pd dan ./data/tikv secara automatik)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Atau gunakan skrip pembangunan dan nyahpepijat sekali klik untuk memulakan persekitaran setempat lengkap dengan konsol terbina dalam
+cd dev && ./up.js
+```
+
+Jika GitHub tidak dapat diakses, anda boleh menggunakan alamat AtomGit untuk mengklon: `https://atomgit.com/anydb/docker.git`. Untuk keterangan lanjut tentang direktori dan pilihan, rujuk [Repositori Penggunaan Kontena](https://github.com/anydb-run/docker).
 
 ## Pemilihan Imej & Strategi Pembinaan
 
-- Asas masa larian menggunakan varians bukan istimewa [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), hanya mengekalkan pustaka dinamik masa larian minimum dan sijil, membuang penafsir arahan dan pengurus pakej, mengecilkan saiz sambil mengekalkan keupayaan pemuatan dinamik sambungan PostgreSQL luaran
+- Sandaran masa jalan yang digunakan ialah varian tanpa keistimewaan [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), yang hanya mengekalkan pustaka masa jalan dinamik dan sijil paling minimum, membuang pentafsir arahan dan pengurus pakej, namun masih mengekalkan keupayaan untuk memuatkan sambungan luaran secara dinamik
 - Semasa kompilasi, pengoptimuman masa pautan penuh, unit kompilasi tunggal, dasar penghentian pengecualian langsung, dan pemotongan simbol didayakan; fail boleh laksana dwi-arkitékture dihasilkan di hos melalui kompilasi silang kemudian dimuatkan terus ke imej asas
 - Dari segi garisan asas arahan pemproses, platform desktop dan pelayan memerlukan sokongan set arahan AVX2 dan AES, manakala platform terbenam dan pelayan ketumpatan tinggi memerlukan sokongan set arahan penenkuran dan vektor lanjutan
-
-## Melancarkan Klatrer Demonstrasi
-
-Susun atur berikut akan melancarkan nod pelancongan meta, nod storan kunci-nilai teragregasi, dan perkhidmatan utama serentak, serta memapit direktori data kekal terus ke direktori kerja hos, memudahkan pemerhatian penulisan cakera dan pemeliharaan keadaan selepas pembinaan semula kontena.
-
-1. Cipta direktori papat kekal hos dan lancarkan klatrer di latar belakang:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Pemetaan volumen data antara hos dan kontena adalah seperti berikut:
-
-- `./data/pd` dipapit ke nod pelancar `/pd-data` untuk penyimpanan kekal topologi klatrer dan keadaan peruntukan timbangan
-- `./data/tikv` dipapit ke nod storan `/tikv-data` untuk penyimpanan kekal data kunci-nilai dan log peringkat bawah
-
-3. Semak keadaan sihat klatrer dan probe terimbasan terbina:
-
-```bash
-# Menonton Status Pelayaran & Pemeriksaan Kesihatan Kontena
-docker compose ps
-
-# Jalankan alatan diagnosis terbina, sahkan konektivit nod meta, enjin storan dan pendengaran protokol
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Lawat probe kesihatan dan hayat hujung pengurusan
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Sambung ke port pendengaran protokol masing-masing untuk pengalaman baca-tulis:
-
-```bash
-# Sambung ke port protokol PostgreSQL
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Sambung ke port protokol MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Sambung ke port protokol Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Tinjau direktori kekal, hentikan dan set semula data:
-
-```bash
-# Semak fail data kekal di bawah direktori papatan hos
-ls -lh data/tikv data/pd
-
-# Hanya hentikan dan nyahmuat kontena, simpan data cakera hos untuk pemulihan akan datang
-docker compose down
-
-# Bersihkan direktori data tempatan apabila perlukan penginisian klatrer baharu
-rm -rf data/pd data/tikv
-```
-
-Jika hos mengaktifkan konteks penunggu bernama bebas, tambahkan parameter `--context` atau eksport pemboleh ubah persekitaran sepadan sebelum menjalankan arahan susun atur.
 
 ## Mengkompil dan Menerbitkan ke Awaran
 
@@ -93,7 +47,7 @@ Jika hos mengaktifkan konteks penunggu bernama bebas, tambahkan parameter `--con
 
 ### Aliran Penerbitan Sekali Klik
 
-Selepas masuk ke direktori kontena, laksanakan pratonton, pesanan awam rasmi, atau pengesahan arkitékture tunggal tempatan mengikut keperluan:
+Selepas masuk ke direktori pembungkusan imej, anda boleh melaksanakan pratonton, tolakan awam rasmi, kemas kini halaman ringkasan sahaja, atau pengesahan seni bina tunggal setempat mengikut keperluan:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Pratonton konteks yang dikenal pasti, nama stor, nombor versi dan siri arahan yang akan dilaksanakan
 ./dist.js --dry-run
 
-# Kompil silang hasil dwi-arkitékture, bina imej senarai campuran dan pesanan ke stor awam
+# Kompil silang hasil dwi-seni bina, cipta imej senarai campuran, tolak ke repositori awam dan segerakkan halaman ringkasan bahasa Inggeris
 ./dist.js
+
+# Hanya segerakkan halaman ringkasan repositori bahasa Inggeris ke Docker Hub, tanpa mencetuskan kompilasi atau tolakan imej
+./dist.js --readme-only
 
 # Hanya bina imej arkitékture semasa secara tempatan untuk pengesahan, tanpa pesanan ke awam
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Penjelasan pilihan skrip biasa:
 - `--builder`: Menindih nama instans pembina berbilang arkitékture
 - `--skip-build`: Langkau langkah pembinaan pengompil, terus guna semula hasil penerbitan sedia ada dalam direktori sasaran tempatan untuk pembungkusan semula
 - `--no-push`: Matikan tindakan pesanan awam; pembinaan platform tunggal terus muatkan ke pustaka imej tempatan
+- `--readme`: Menentukan secara eksplisit laluan dokumen yang digunakan untuk mengemas kini halaman ringkasan repositori Docker Hub (lalainya memberi keutamaan pada dokumen akar repositori penggunaan; jika melebihi had, beralih kepada dokumen sumber bahasa Inggeris tulen yang terbina dalam)
+- `--readme-only`: Hanya segerakkan dan kemas kini halaman ringkasan repositori Docker Hub, dengan melangkau kompilasi dan tolakan imej
+- `--no-readme`: Selepas menolak imej, langkau penyegerakan halaman ringkasan repositori Docker Hub
 - `--dry-run`: Hanya papar hasil penguraian dan pelan arahan, tanpa mencetuskan kompilan sebenar atau pesanan imej
 
 ### Pembinaan Kod Sumber Berbilang Peringkat Berdikari
 
-Dalam persekitaran integrasi berterusan tanpa pengompil silang pramuat, jalankan fail takrif berbilang peringkat piawai di direktori akar ruang kerja kod untuk melengkapkan pembungkusan dan pesanan:
+Dalam persekitaran integrasi berterusan yang tidak mempunyai pengkompil silang terpasang, anda boleh menjalankan fail deskripsi berbilang peringkat standard di direktori akar ruang kerja kod utama untuk melengkapkan pembungkusan dan tolakan:
 
 ```bash
 cd anydb

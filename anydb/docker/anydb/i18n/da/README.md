@@ -1,86 +1,40 @@
-# AnyDB containeriseret udrulning og image-udgivelse
+# Bygning og offentlig udgivelse af AnyDB-containerimages
 
-Tilgængelige multiarkitektur container images til AnyDB, lokal demonstrations-orchestrering-cluster samt offentlige udgivelsesværktøjer.
+Tilbyder definitioner af containerimages til flere arkitekturer for AnyDB, grundlæggende servicekonfiguration samt automatiserede værktøjer til kompilering og push.
 
-Images baserer sig på minimal dynamisk runtime-indekapsling, der balancerer kompakt størrelse med eksterne udvidelsesmuligheder, og kan med det samme kobles til et TiKV-cluster for at opleve PostgreSQL-, MariaDB- og Valkey-protokoltjenester.
+Image'et er pakket omkring en minimal dynamisk runtime-basis, som reducerer størrelsen, men bevarer muligheden for dynamisk indlæsning af eksterne udvidelsesmoduler. Det er klar til brug med det samme til at tilslutte sig distribuerede key-value-lagringskluster og tilbyde kompatible protokoltjenester.
 
 ## Katalogbeskrivelse
 
-- `.dockerignore`: Buildkontekst-whitelist, tillader udelukkende compilede artefakter og standardkonfigurationskataloger
-- `.env`: Standard image-tags og værtmaskin-mappede porte som miljøvariabler til demonstrations-orchestreringen
+- `.dockerignore`: Whitelist for build-konteksten, som kun tillader krydskompilerede produkter og standardkonfigurationsmapper
 - `Dockerfile`: Letvægts runtime image-definition til tværarkitekturel artefakt-pakning
 - `Dockerfile.source`: Uafhængig flertrins kildekodebuild-definition til miljøer uden kryds-kompilation
-- `dist.js`: Bun-baseret tværarkitekturel kompilerings- og offentlig repo-push-script
-- `docker-compose.yml`: Orkestreringsfil til enkelt-node demonstrationscluster med eksplicit montering af persistente datakataloger
-- `conf/anydb.nt`: Konfigurationsskabelon for hovedtjenesten i containeren, koblet som standard til PD-noder i samme netværk
-- `conf/pd.toml`: Konfiguration for enkeltkopie PD-tjeneste
-- `conf/tikv.toml`: TiKV-opbevaringskonfiguration med anden generations interface og TTL aktiveret
+- `dist.js`: Skript baseret på Bun til krydsarkitekturel kompilering, push til offentlige repositorier og synkronisering af introduktionssiden
+- `conf/anydb.nt`: Standardkonfigurationssabel til serveren, som pakkes ind i image'et
+
+## Hurtig opstart af containerkluster
+
+Den daglige testversion, demonstrationsorkestrering samt et lokalt udviklingsmiljø med administrativ konsol er opdelt i et separat underrepositorium. Klon direkte dette deploymentsrepositorium for at starte:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Start et letvægtsdemonstrationskluster (automatisk montering af ./data/pd og ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Eller brug et enkelt-klik-udviklings- og fejlfindingsskript til at starte et komplet lokalt miljø med indbygget kontrolpanel
+cd dev && ./up.js
+```
+
+Hvis GitHub ikke kan nås, kan du i stedet klon ved hjælp af AtomGit-adressen: `https://atomgit.com/anydb/docker.git`. Se [containerdeploymentsrepositoriet](https://github.com/anydb-run/docker) for yderligere oplysninger om mapper og valgmuligheder.
 
 ## Imagevalg og build-strategi
 
-- Kørselsplatformen bruger den ikke-privilegerede variant af [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), bevarer kun minimale runtime-dynamiske biblioteker og certifikater, fjerner kommandointerprator og pakkeforvalter, reducerer størrelsen samtidig med at bevare muligheden for dynamisk indlæsning af eksterne PostgreSQL-udvidelser
+- Runtime-basisversionen bruger den ikke-privilegerede variant [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), som kun bevarer de mindste dynamiske runtime-biblioteker og certifikater, fjerner kommandointerpretatoren og pakkehåndtereren, men stadig bevarer muligheden for dynamisk indlæsning af eksterne udvidelser
 - Kompiletidsfasen aktiverer fulde linktidsoptimeringer, enkelt kompilationseenhed, direkte abort-fejlstrategi og symbol-trim; efter kryds-kompilation på værtmaskinen produceres dual-arkitektur eksekverbare filer, der direkte pakkes ind i basisimage
 - På processeudkørselsniveau kræver desktop- og serverplatforme støtte for AVX2- og AES-instruktionsæt, mens indlejrede og højtydende serverplatforme kræver støtte for udvidede krypterings- og vektorinstruktionssæt
-
-## Start demonstrationscluster
-
-Nedenstående orkestrering starter samtidspunkt metadata-scheduling-noden, distribueret nøgle-værdi opbevaringsnoden og hovedtjenesten, og monterer persistente datakataloger direkte i værtmaskinens arbejdskatalog for let observation af disk-skrivninger og bevarelse af tilstand efter containergenopbygning.
-
-1. Opret værtmaskinens persistente monteringskataloger og start cluster i baggrunden:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Værtmaskin- og container datavolumen-mapping er som følger:
-
-- `./data/pd` monteres i scheduling-noden `/pd-data` til persistent opbevaring af clustertopologi og tidsstempeltilsagns tilstand
-- `./data/tikv` monteres i opbevaringsnoden `/tikv-data` til persistent opbevaring af underliggende nøgle-værdi- og logdata
-
-3. Kontroller cluster sundhedstilstand og indbyggede probes:
-
-```bash
-# Vis containerkørsel og sundhedskontrolstatus
-docker compose ps
-
-# Kør indbyggede diagnosticværktøj, verificér metadata-noder, opbevaringsmotor og protokollenlyttende-forbindelse
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Adgang til administrativ sundheds- og liveness-probe
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Forbind til respektive protokollenlytteporte for læse/skriv-oplevelse:
-
-```bash
-# Forbind til PostgreSQL protokolport
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Forbindelsesport for MariaDB-protokol
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Forbindelsesport for Valkey-protokol
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Vis persistensmappe, stop og nulstil data:
-
-```bash
-# Kontrollér persistensdatafiler under værtens monterede mappe
-ls -lh data/tikv data/pd
-
-# Stop og afmonter kun containeren, bevar harddiskdata på værtmaskinen til næste genopretning
-docker compose down
-
-# Ryd den lokale datamappe ved behov for at initialisere en helt ny cluster
-rm -rf data/pd data/tikv
-```
-
-Hvis værtmaskinen har et separat navngivet daemon-kontekst aktiveret, skal du tilføje `--context`-parameteren eller eksportere den tilsvarende miljøvariabel, før du kører orkesteringskommandoen.
 
 ## Kompilér og udgiv til offentligt netværk
 
@@ -93,7 +47,7 @@ Hvis værtmaskinen har et separat navngivet daemon-kontekst aktiveret, skal du t
 
 ### Én-knapp-udgivelsesflow
 
-Efter at have befanget dig i containermappen kan du efter behov udføre forhåndsvisning, officiel offentlig push eller lokal single-arkitekturverifikation:
+Efter at være gået ind i image-pakningsmappen kan du efter behov udføre en forhåndsvisning, en officiel offentlig push, kun opdatere introduktionssiden eller foretage en lokal validering for én arkitektur:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Forhåndvis den identificerede kontekst, depotnavn, versionsnummer og kommandorækkefølge til udførelse
 ./dist.js --dry-run
 
-# Krydskompiler dual-arkitekturprodukter, opret blandet manifest-billede og push til offentligt depot
+# Krydskompiler produkter til to arkitekturer, opret et image med et blandet manifest, push til det offentlige repositorium og synkroniser den engelske introduktionsside
 ./dist.js
+
+# Synkroniser kun den engelske introduktionsside for repositoriet til Docker Hub uden at udløse kompilering eller push af image'et
+./dist.js --readme-only
 
 # Byg kun nuværende arkitekturs billede lokalt til verifikation, uden push til offentligt netværk
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Gennemgang af almindelige skripteindstillinger:
 - `--builder`: Overstyr multi-arkitektur byggeinstansnavn
 - `--skip-build`: Spring kompileringsbyggefasen over og genbrug de eksisterende udgivelsesprodukter i den lokale målmappe ved at ommes sig
 - `--no-push`: Slå offentlig push-handling fra; ved single-platform byggeri indlæses direkte i det lokale billedbibliotek
+- `--readme`: Angiv eksplicit stien til dokumentationen, der skal bruges til at opdatere introduktionssiden for Docker Hub-repositoriet (standardmæssigt prioriteres dokumentationen i rootmappen for deploymentsrepositoriet; ved overskridelse af grænsen falder den tilbage på den indbyggede, udelukkende engelske kilde)
+- `--readme-only`: Synkroniser og opdater kun introduktionssiden for Docker Hub-repositoriet; spring kompilering og push af image'et over
+- `--no-readme`: Spring synkronisering af introduktionssiden for Docker Hub-repositoriet over efter push af image'et
 - `--dry-run`: Udskriv kun parseresultater og kommandoplan, uden at udløse reel kompilering eller billedepush
 
 ### Uafhængig kildetekst-multifase-byggeri
 
-I et CI-miljø uden forudinstalleret krydskompilator kan du i koderområdets rodmappe køre standard multifase-beskrivelsesfil for at fuldføre pakning og push:
+I et CI-miljø uden forudinstalleret krydskompilerer kan du køre en standardbeskrivelsesfil med flere faser i rootmappen for hovedkodearbejdsområdet for at gennemføre pakning og push:
 
 ```bash
 cd anydb

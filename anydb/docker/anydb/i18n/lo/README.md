@@ -1,86 +1,40 @@
-# AnyDB ການຕິດຕັ້ງແບບກ່ອງ ແລະ ການສະແດງເມືອກ
+# ການສ້າງພາບຕາດອນ AnyDB ແລະ ການປະກາດສູ່ຮ້ານຂໍ້ມູນສາທາລະນະ
 
-ໃຫ້ເມືອກກ່ອງຫຼາຍໂຄງສ້າງສຳລັບ AnyDB, ຄລັສເຕີຈອມຈຳລອງທ້ອງຖິ່ນ ແລະ ເຄື່ອງມືສະແດງເຣສເບີທາງຜູກ.
+ໃຫ້ການກຳນົດພາບຕາດອນຫຼາຍອຸປະກອນ, ການຕັ້ງຄ່າບໍລິການພື້ນຖານ ແລະ ເຄື່ອງມືການປັບປຸງແບບອັດຕະໂນມັດ ແລະ ການສົ່ງຂໍ້ມູນ ສຳລັບ AnyDB.
 
-ເມືອກເອົາຈາກ runtime ດີນແບບນ້ອຍສຸດ, ຄຸ້ມຄ່ວງຂະໜາດແນວນັ່ງ ແລະ ຄວາມສາມາດຮັບຜັງຢ່າງ, ແປ້ນປ່ອງສາມາດຜູກກັບຄລັສເຕີ TiKV ເພື່ອໃຊ້ສານທາງ PostgreSQL, MariaDB ແລະ Valkey.
+ພາບຕາດອນບັນຈຸເທື່ອກັບພື້ນຖານການໃຊ້ງານແບບປ່ຽນທີ່ນ້ອຍທີ່ສຸດ, ຫຼຸດຂະໜາດລົງແຕ່ຍັງຮັກສາຄວາມສາມາດໃນການໂຫຼດໂມດູນຂະຫຍາຍພາຍນອກແບບປ່ຽນ, ໃຊ້ໄດ້ທັນທີເພື່ອເຊື່ອມຕໍ່ກຸ່ມເກັບຂໍ້ມູນບາງຫຼັກແບບກະຈາຍ ແລະ ອຳນວຍບໍລິການໂປຣໂທຄອນທີ່ສອດຄ່ອງ.
 
 ## ຄັດແຍກໄຟລ໌
 
-- `.dockerignore` : ສາຣະປີດ build context, ຕັດຜ່ານແຕ່ຜະລັດ compile ແລະ ແປັດເດຳ directory
-- `.env` : ສ້າງ image ກ້ອຍ ແລະ port ຕັ້ງໃນ host ສຳລັບຈອມຈຳລອງ
+- `.dockerignore`: ລາຍຊື່ເດີມຂອງບັນຍັດການສ້າງ, ໃຫ້ໄດ້ພຽງຜະຜົນການປັບປຸງຂ້າມອຸປະກອນ ແລະ ຕັດທະນາການຕັ້ງຄ່າຕັ້ງພຸ່ນຖານໄດ້ເທົ່ານັ້ນ
 - `Dockerfile` : ຫາຍຈອມ image runtime ນ້ອຍສຳລັບຕັ້ງຫຼາຍໂຄງສ້າງ
 - `Dockerfile.source` : ຫາຍຈອມ source ທີ່ແຍກຕ່າງໆ ສຳລັບແນວໃດທີ່ບໍ່ມີ cross-compilation
-- `dist.js` : ສັກຮູ້ Bun ສຳລັບການ compile ຫຼາຍໂຄງສ້າງ ແລະ ສົ່ງໃສ່ເຣສເບີທາງຜູກ
-- `docker-compose.yml` : ໄຟລຈອມຈຳລອງຄລັສເຕີ single-node, ຕັ້ງ data directory ສະແດງໃຫ້ເຫັນ
-- `conf/anydb.nt` : ສ້າງ config ສານຫຼັງໃນກ່ອງ, ຕັ້ງໄວ້ຜູກກັບ PD node ໃນເຣສເບີດຽວ
-- `conf/pd.toml` : ສ້າງ config PD service ສະເໜືອ single-copy
-- `conf/tikv.toml` : ສ້າງ config ຕັ້ງເມັມສາກ TiKV ທີ່ເປີດ API ເຮືອນທີ 2 ແລະ TTL
+- `dist.js`: ສະບຸຕປຣິດການປັບປຸງຂ້າມອຸປະກອນ, ການສົ່ງສູ່ຮ້ານຂໍ້ມູນສາທາລະນະ ແລະ ການສະແດງເຖີງໜ້າຕົ້ນສະບັບ ທີ່ພັດທະນາເທື່ອກັບ Bun
+- `conf/anydb.nt`: ຕົວຢ່າງການຕັ້ງຄ່າດ້ານເຊີເວີເບຣສ໌ ເພື່ອນຳຂຶ້ນສູ່ພາບຕາດອນ
+
+## ເລີ່ມກຸ່ມຕາດອນໆ
+
+ສະພາບການບໍລິໂພກປົກກະຕິ, ການຈັດການໂດ້ເດີມ ແລະ ເສດຖະການພັດທະນາຕົ້ນຈັດແບບເກີດໜຶ່ງໂຕ ທີ່ມີໜ້າປັບຄ່າບໍລິການ, ໄດ້ຖືກແຍກອອກເປັນຮ້ານຂໍ້ມູນຍ່ອຍອັນດຶງ, ກະລຸນາໂຄ້ບໜັງມືຮ້ານຂໍ້ມູນຈັດການດັ່ງກ່າວເພື່ອເລີ່ມການ:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# ເລີ່ມກຸ່ມຕາດອນໆແບບໜຸ່ມ (ໂທນບ່ອນ ./data/pd ແລະ ./data/tikv ທຳແນວຄິດ)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# ຫຼື ໃຊ້ສະບຸຕປຣິດການພັດທະນາແລະທົດສອບແບບເກີດໜຶ່ງເຊັ້ນເພື່ອເລີ່ມສະພາບການພັດທະນາຕັ້ງແຕ່ທ້າຍທີ່ມີໜ້າປັບຄ່າພາຍໃນ
+cd dev && ./up.js
+```
+
+ຖ້າບໍ່ສາມາດເຂົ້າຫາໄດ້ຢ່າງເກີນ GitHub, ສາມາດແກ້ໂຕ້ອັດແຖມ AtomGit ເພື່ອໂຄ້ບໜັງມື: `https://atomgit.com/anydb/docker.git`. ຂໍ້ມູນອື່ນໆກ່ຽວກັບຕັດທະນາ ແລະ ອັບຊັອນ ເບິ່ງ [ຮ້ານຂໍ້ມູນຈັດການຕາດອນໆ](https://github.com/anydb-run/docker).
 
 ## ການເລືອກ image ແລະ ຄວາມແຕກຕ່າງການຕັ້ງ
 
-- ເງິນກີນໃຊ້ runtime ທີ່ເອົາຈາກ [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) ສະເໜືອ non-privileged, ເອົາໄວ້ແຕ່ runtime library ແລະ certificate ນ້ອຍສຸດ, ຕັດ command interpreter ແລະ package manager ອອກ, ກະທຳຂະໜາດນ້ອຍລົງ ແຕ່ຍັງຮັບຜັງ PostgreSQL extension ທາງນອກໄດ້
+- ພື້ນຖານການໃຊ້ງານນຳໃຊ້ [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) ເປັນແບບປ່ຽນທີ່ບໍ່ມີໂຮກ, ຮັກສາພຽງແຕ່ສະໝອງແບບປ່ຽນໃນການໃຊ້ງານ ແລະ ແຖບປະພັດພຽງແຕ່, ຫານຕົວຜິດປັບຄູ່ ແລະ ການຈັດການເປັກ, ພ້ອມທັງຮັກສາຄວາມສາມາດໃນການໂຫຼດໂມດູນຂະຫຍາຍພາຍນອກແບບປ່ຽນ
 - ໃນການ compile, ປັດໄວ້ link-time optimization ມັນເນີ້, single compilation unit, exception abort policy ແລະ ຕັດ symbol, ທີ່ host ຜ່ານ cross-compilation ເພີ້ງຫຼາຍໂຄງສ້າງ executable ແລ້ວໃສ່ image ຕົ້ນໄປ
 - ໃນ aspect ຂອງ processor instruction baseline, ໂຄງສ້າງ desktop ແລະ server ຕ້ອງຮັບ AVX2 ແລະ AES instruction set, ໂຄງສ້າງ embedded ແລະ ເພືອດີ server ຕ້ອງຮັບ extended encryption ແລະ vector instruction set
-
-## ເປີດຄລັສເຕີຈອມຈຳລອງ
-
-ການຈອມຈຳລອງຕໍ່ໄປຈະເປີດ metadata scheduling node, distributed key-value storage node ແລະ ສານຫຼັງ ຮ່ວກັນ, ແລະ ຕັ້ງ persistent data directory ຕັ້ງໄວ້ໃນ host working directory, ເພື່ອໃຫ້ເຫັນ disk write ແລະ ຮັບສະຖານະຫຼັງຈາກ ຕັ້ງຄືນ.
-
-1. ສ້າງ host persistent mount directory ແລະ ເປີດຄລັສເຕີ background:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. ສຳພັນຂອງ host ແລະ ກ່ອງ data volume:
-
-- `./data/pd` ຕັ້ງໄວ້ໃນ scheduling node `/pd-data`, ສຳລັບຈຳລັງ cluster topology ແລະ timestamp allocation state
-- `./data/tikv` ຕັ້ງໄວ້ໃນ storage node `/tikv-data`, ສຳລັບຈຳລັງ key-value ແລະ log data
-
-3. ກວດສອບ cluster health status ແລະ built-in probe:
-
-```bash
-# ດົງເບີ່ງກ່ອງ ແລະ ສະຖານະ health check
-docker compose ps
-
-# ໃຊ້ diagnostic tool ທີ່ມີແຖວ, ກວດ metadata node, storage engine ແລະ protocol listening connectivity
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# ເຂົ້າເຣສເບີ management health ແລະ liveness probe
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. ສ້າງຂະນະຜູກສ້າງ protocol ports ທີ່ມີ:
-
-```bash
-# ຜູກ PostgreSQL protocol port
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# ຜູກ MariaDB protocol port
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# ຜູກ Valkey protocol port
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. ດົງເບີ່ງ persistent directory, ຫຼິ້ນ ແລະ ຕັ້ງຄືນ data:
-
-```bash
-# ກວດ persistent data files ທີ່ມີໃນ host mount directory
-ls -lh data/tikv data/pd
-
-# ຫຼິ້ນ ແລະ ແຍກ ກ່ອງ ການ, ຮັບ host disk data ເພື່ອຄັ້ງຕໍ່ໄປ
-docker compose down
-
-# ບໍ່ຕ້ອງການ cluster ການໃໝ່, ຕັດຖາງ local data directory
-rm -rf data/pd data/tikv
-```
-
-ຖ້າ host ມີ standalone named daemon context, ກະລຸນາ add `--context` parameter ຫຼື export ສ້າງ env variable ກ່ອນໃຊ້ command.
 
 ## Compile ແລະ ສະແດງໃສ່ເຣສເບີທາງຜູກ
 
@@ -93,7 +47,7 @@ rm -rf data/pd data/tikv
 
 ### ແຜງ flow ສະແດງ
 
-ເຂົ້າ container directory ຫຼັງ, ສາມາດ execute preview, ສະແດງເຣສເບີທາງຜູກ ຫຼື local single-arch verification:
+ເຂົ້າສູ່ຕັດທະນາທີ່ຈັດພາບຕາດອນແລ້ວ, ສາມາດປະກອບການດຶງສະບາຍ, ສົ່ງສູ່ຮ້ານຂໍ້ມູນສາທາລະນະແບບທ້ອງຖິ່ນ, ພຽງແຕ່ປັບເຖີງໜ້າຕົ້ນສະບັບ ຫຼື ກວດສອບຄວາມຖືກຕ້ອງໃນທ້ອງຖິ່ນສຳລັບອຸປະກອນດຶງດ້ວຍກັນ:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # ຕັ້ງ context, repository name, version number ແລະ command sequence ທີ່ຈະ execute
 ./dist.js --dry-run
 
-# Cross-compile ຫຼາຍໂຄງສ້າງ artifacts, ສ້າງ hybrid manifest image ແລະ ສົ່ງໃສ່ public repository
+# ປັບປຸງຂ້າມອຸປະກອນສອງຮູບແບບ, ສ້າງພາບຕາດອນສະເກາະ, ສົ່ງສູ່ຮ້ານຂໍ້ມູນສາທາລະນະ ແລະ ສະແດງເຖີງໜ້າຕົ້ນສະບັບສາມາງອັງກິດ
 ./dist.js
+
+# ພຽງແຕ່ສະແດງເຖີງໜ້າຕົ້ນສະບັບສາມາງອັງກິດຂອງຮ້ານຂໍ້ມູນ Docker Hub, ບໍ່ທັນເສື່ອການປັບປຸງ ແລະ ການສົ່ງພາບຕາດອນ
+./dist.js --readme-only
 
 # ຕັ້ງ current architecture image ທ້ອງຖິ່ນ ສຳລັບ verify, ບໍ່ສົ່ງໃສ່ public
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ cd anydb/docker/anydb
 - `--builder` : ຕັ້ງ multi-arch builder instance name
 - `--skip-build` : ຕັດ compile step, ໃຊ້ local target directory ທີ່ມີ release artifacts ເພື່ອ re-package
 - `--no-push` : ຕັດ public push action, single-platform build ເພື່ອໃສ່ local image registry ຕົ້ນໄປ
+- `--readme`: ປັບໃຊ້ໂຕ້ແຖມໂດດເດັ່ນ ເພື່ອໃຊ້ໃນການປັບເຖີງໜ້າຕົ້ນສະບັບຂອງຮ້ານຂໍ້ມູນ Docker Hub (ໂດດເດັ່ນໃຊ້ໂຕ້ແຖມຕົ້ນສະບັບຮ້ານຂໍ້ມູນຈັດການໄປກ່ອນ, ຖ້າເກີນຂີດຈໍກັດຈະກັບຄືນສູ່ຕົ້ນສະບັບສະເພາະອັງກິດທີ່ແກ້ໄວ້)
+- `--readme-only`: ພຽງແຕ່ສະແດງເຖີງໜ້າຕົ້ນສະບັບຂອງຮ້ານຂໍ້ມູນ Docker Hub, ຄວາມເສື່ອການປັບປຸງ ແລະ ການສົ່ງພາບຕາດອນ
+- `--no-readme`: ຫຼັງຈາກສົ່ງພາບຕາດອນແລ້ວ, ຄວາມສະແດງເຖີງໜ້າຕົ້ນສະບັບຂອງຮ້ານຂໍ້ມູນ Docker Hub
 - `--dry-run` : ຕັ້ງ parsing results ແລະ instruction plan, ບໍ່ trigger ເນີ້ compile ຫຼື image push
 
 ### ເອກະສານ source ເອກະສານ multi-stage build
 
-ໃນ CI environment ທີ່ບໍ່ມີ pre-installed cross-compiler, ສາມາດ execute ເອກະສານ multi-stage ທີ່ standard ໃນ code workspace root directory ເພື່ອ complete ການ ຕັ້ງ ແລະ push:
+ໃນສະພາບການດວງວຽກທີ່ບໍ່ມີຄູ່ປັບປຸງແບບຂ້າມອຸປະກອນໃສ່, ສາມາດປະກອບການລາຍລະອຽດຕັ້ງພຸ່ນຖານສາມາດ ໃນຕັດທະນາຕົ້ນແມ່ ເພື່ອຈັດພາບ ແລະ ສົ່ງ:
 
 ```bash
 cd anydb

@@ -1,86 +1,40 @@
-# Orhonare containerizată AnyDB și publicarea imaginii
+# Construirea și publicarea imaginii container AnyDB
 
-Furnizează imagini container multi-arhitectură pentru AnyDB, un cluster de demo orchestrat local și unelțe de publicare pe rețeaua publică.
+Furnizează definiții de imagini container multi-arhitectură pentru AnyDB, configurații de servicii de bază și instrumente de compilare și publicare automată.
 
-Imaginea este encapsulată într-un runtime dinamic minimal, combinând volum compact cu capacitate de extindere externă; din cutie, poate fi conectată la un cluster TiKV pentru a experimenta serviciile de protocol PostgreSQL, MariaDB și Valkey.
+Imaginea este bazată pe o platformă de rulare dinamică minimală, care reduce dimensiunea, dar păstrează capacitatea de a încărca dinamic module de extensie externe. Este gata de utilizare pentru a se conecta la un cluster distribuit de stocare cheie-valoare și pentru a oferi servicii compatibile cu protocoalele standard.
 
 ## Descrierea structurii directorului
 
-- `.dockerignore`: lista albă a contextului de compilare, permite doar produsele de compilare și directorul implicit de configurare
-- `.env`: variabile de mediu pentru etichetele de imagine implicite și porturile mapate pe gazdă, utilizate de orchestrarea demo
+- `.dockerignore`: listă albă pentru contextul de construcție, permițând doar produsele de compilare încrucișată și directorul de configurații implicite
 - `Dockerfile`: definiția imaginii de runtime ușoare pentru împachetarea produselor multi-arhitectură
 - `Dockerfile.source`: definiția de construire multi-etapă din sursă, independentă, pentru medii fără compiler de cross-compilare
-- `dist.js`: script de cross-compilare multi-arhitectură și push către repository public, bazat pe Bun
-- `docker-compose.yml`: fișier de orchestrare pentru un cluster de demo single-node, cu montare explicită a directorului de date persistente
-- `conf/anydb.nt`: șablon de configurare a serviciului principal din container, implicit se conectează la nodul PD din aceeași rețea
-- `conf/pd.toml`: configurarea serviciului PD cu replică unică
-- `conf/tikv.toml`: configurarea stocării TiKV cu interfață de a doua generație și TTL activate
+- `dist.js`: script bazat pe Bun pentru compilare multi-arhitectură, publicare în depozitul public și sincronizarea paginii de prezentare
+- `conf/anydb.nt`: șablon de configurație implicită pentru server, inclus în imagine
+
+## Pornirea rapidă a unui cluster de containere
+
+Mediul de dezvoltare locală pentru utilizare zilnică, demonstrații, orchestrare și consolă de administrare a fost separat într-un depozit subordonat independent. Clonați direct acest depozit de implementare pentru a porni:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Porniți un cluster demonstrativ ușor (montare automată a ./data/pd și ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Sau utilizați scriptul de dezvoltare și depanare cu un singur clic pentru a porni mediul local complet, cu consolă integrată
+cd dev && ./up.js
+```
+
+Dacă nu puteți accesa GitHub, puteți clona folosind adresa AtomGit: `https://atomgit.com/anydb/docker.git`. Pentru mai multe detalii despre directoare și opțiuni, consultați [depozitul de implementare a containerelor](https://github.com/anydb-run/docker).
 
 ## Selectarea imaginii și strategia de construire
 
-- Platforma de execuție utilizează varianta ne-privilegiată [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), păstrând doar bibliotecile dinamice runtime minime și certificatele, eliminând interpreterul de comenzi și managerul de pachete, reducând volumul, simultan cu păstrarea capacității de a încărca dinamic extensii externe PostgreSQL
+- Platforma de rulare utilizează varianta fără privilegii a [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), păstrând doar bibliotecile dinamice minime de rulare și certificatele, eliminând interpretorul de comenzi și managerul de pachete, dar menținând capacitatea de a încărca dinamic extensii externe
 - La compilare se activează optimizarea completă la legare, unitate unică de compilare, strategia de excepție de tip abort direct și tăierea simbolurilor; pe gazdă, prin cross-compilare se produc binare dual-arhitectură, apoi sunt încorporate direct în imaginea de bază
 - Din punctul de vedere al bazelinei de instrucțiuni de procesor, platformele desktop și server impun suport pentru seturile de instrucțiuni AVX2 și AES, iar platformele embedded și serverele de densitate ridicată impun suport pentru seturi de instrucțiuni de criptare extinsă și vectorizate
-
-## Pornirea clusterului de demo
-
-Orchestrarea de mai jos pornește simultan nodul de scheduling metadata, nodul de stocare distribuții key-value și serviciul principal, montând direct directorul de date persistente în directorul de lucru al gazdei, pentru a facilita observarea scrierilor pe disc și păstrarea stării după reconstrucția containerului.
-
-1. Creați directoarele de montare persistentă pe gazdă și porniți clusterul în fundal:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Relația de mapare a volumelor de date între gazdă și container este următoarea:
-
-- `./data/pd` este montat la nodul de scheduling pe `/pd-data`, pentru păstrarea persistentă a topologiei clusterului și a stării de alocare a ștampilelor temporale
-- `./data/tikv` este montat la nodul de stocare pe `/tikv-data`, pentru păstrarea persistentă a datelor key-value de nivel inferior și a jurnalelor
-
-3. Verificați starea de sănătate a clusterului și sondele de detectare încorporate:
-
-```bash
-# Vizualizarea stării de rulare a containerului și a verificărilor de sănătate
-docker compose ps
-
-# Rulați instrumentul de diagnostic încorporat, verificați conectivitatea nodului metadata, motorului de stocare și a ascultătorilor de protocol
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Accesați sondele de sănătate și de viabilitate pe partea de management
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Conectați-vă la porturile de ascultare ale fiecărui protocol pentru a experimenta citirea și scrierea:
-
-```bash
-# Conectați-vă la portul de protocol PostgreSQL
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Conectați-vă la portul de protocol MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Conectați-vă la portul de protocol Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Vizualizați directoarele persistente, opriți și resetați datele:
-
-```bash
-# Verificați fișierele de date persistente din directorul montat pe gazdă
-ls -lh data/tikv data/pd
-
-# Opriți și demontați doar containerul, păstrând datele de pe discul gazdei pentru recuperarea la următoarea rulare
-docker compose down
-
-# Curățați directorul local de date la inițializarea completă a clusterului
-rm -rf data/pd data/tikv
-```
-
-Dacă gazda are un context de daemon cu denumire independentă, adăugați parametru `--context` sau exportați variabila de mediu corespunzătoare înainte de a rula comanda de orchestrare.
 
 ## Compilare și publicare pe rețeaua publică
 
@@ -93,7 +47,7 @@ Dacă gazda are un context de daemon cu denumire independentă, adăugați param
 
 ### Flux de publicare cu un singur pas
 
-După intrarea în directorul container, puteți rula după necesitate: previzualizare, push public oficial sau verificare locală pe arhitectură unică:
+După intrarea în directorul de împachetare al imaginii, puteți executa, după caz, previzualizarea, publicarea oficială în depozitul public, actualizarea exclusivă a paginii de prezentare sau verificarea locală pe o singură arhitectură:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Previzualizați contextul identificat, numele repository-ului, numărul de versiune și secvența de comenzi de executat
 ./dist.js --dry-run
 
-# Cross-compilați produsele dual-arhitectură, creați o imagine cu manifest mixt și împingeți-o în repository-ul public
+# Compilați încrucișat pentru două arhitecturi, creați o imagine cu listă mixtă, publicați-o în depozitul public și sincronizați pagina de prezentare în engleză
 ./dist.js
+
+# Sincronizați doar pagina de prezentare în engleză a depozitului pe Docker Hub, fără a declanșa compilarea sau publicarea imaginii
+./dist.js --readme-only
 
 # Construiește local doar imaginea pentru arhitectura curentă pentru verificare, fără push pe rețeaua publică
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Descrierea opțiunilor frecvente ale scriptului:
 - `--builder`: suprascrie numele instanței constructorului multi-arhitectură
 - `--skip-build`: sare peste pașul de compilare, reutilizează direct produsele de distribuție existente din directorul țintă local și repachetează
 - `--no-push`: dezactivează acțiunea de push pe rețeaua publică; la construire pe o singură platformă, încarcă direct în biblioteca locală de imagini
+- `--readme`: specifică explicit calea către documentația utilizată pentru actualizarea paginii de prezentare a depozitului Docker Hub (implicit se utilizează prioritar documentația din rădăcina depozitului de implementare; în caz de depășire a limitelor, se revine la documentația sursă integrată, exclusiv în engleză)
+- `--readme-only`: sincronizează și actualizează doar pagina de prezentare a depozitului Docker Hub, omițând compilarea și publicarea imaginii
+- `--no-readme`: după publicarea imaginii, omite sincronizarea paginii de prezentare a depozitului Docker Hub
 - `--dry-run`: afișează doar rezultatele de analiză și planul de comenzi, fără a declanșa compilare reală sau push de imagini
 
 ### Construire multi-etapă din sursă, independentă
 
-În medii de integrare continuă fără compiler de cross-compilare preinstalat, puteți rula fișierul de descriere multi-etapă standard din directorul rădăcină al spațiului de lucru al codului pentru a finaliza împachetarea și push-ul:
+Într-un mediu de integrare continuă fără compilatoare încrucișate preinstalate, puteți rula fișierul standard de descriere multi-fază din rădăcina spațiului de lucru al codului principal pentru a finaliza împachetarea și publicarea:
 
 ```bash
 cd anydb

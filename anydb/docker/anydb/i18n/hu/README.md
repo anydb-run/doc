@@ -1,86 +1,40 @@
-# AnyDB konténeres telepítése és lemezközi kiadás
+# Az AnyDB konténerek képmásának elkészítése és nyilvános közzététele
 
-Az AnyDB-hez több architektúrára készült konténerlemezképeket, helyi bemutató-orchestrációs klasztert és nyilvános kiadási eszközöket biztosít.
+Az AnyDB-hoz több architektúrára kiterjedő konténerképmás-definíciókat, alapvető szolgáltatás-konfigurációkat, valamint automatizált fordítási és közzétételi eszközöket biztosít.
 
-A lemezkép egy minimális dinamikus futásidejű alapon épül, így kompakt méretet és külső bővíthetőséget egyaránt kínál; használatba vétel után közvetlenül csatlakoztatható TiKV-klaszterhez a PostgreSQL-, MariaDB- és Valkey-protokollszolgáltatások kipróbálására.
+A képmás egy minimális, dinamikus futtatókörnyezeti alapon épül fel: méretét csökkentve ugyanakkor megőrzi a külső bővítménymodulok dinamikus betöltésének lehetőségét, és használatba vétel után közvetlenül csatlakoztatható elosztott kulcs-érték tárolóklaszterekhez kompatibilis protokollszolgáltatásokkal.
 
 ## A könyvtárstruktúra ismertetője
 
-- `.dockerignore`: a buildkontextus fehérlistája, amely csak a fordítási eredményeket és az alapértelmezett konfigurációs könyvtárat engedi át
-- `.env`: a bemutató-orchestrációhoz használt alapértelmezett lemezképcímke- és gazdagépi portleképezési környezetváltozók
+- `.dockerignore`: a buildkontextus fehérlistája, csak a keresztfordítási eredmények és az alapértelmezett konfigurációs könyvtár engedélyezettek
 - `Dockerfile`: a több architektúrára készülő eredmények csomagolására szolgáló, könnyű futásidejű lemezkedefiníció
 - `Dockerfile.source`: cross-compilation nélkül futtatható, önálló többlépcsős forráskód-build definíció
-- `dist.js`: a Bun alapú, több architektúrára történő fordítási és nyilvános tárolóba való feltöltési szkript
-- `docker-compose.yml`: egycsomópontos bemutatóklaszter-orchestrációs fájl, expliciten csatolt tartós adatkönyvtárral
-- `conf/anydb.nt`: a konténeren belüli főszolgáltatás konfigurációs sablonja, amely alapértelmezés szerint ugyanazon a hálózaton lévő PD-csomópontokhoz csatlakozik
-- `conf/pd.toml`: egy példányos PD-szolgáltatás konfigurációja
-- `conf/tikv.toml`: a második generációs interfészt és TTL-t engedélyező TiKV-tárolókonfiguráció
+- `dist.js`: a Bun alapú, több architektúrára kiterjedő fordítási, nyilvános tárolóba történő közzétételi és összefoglalóoldal-szinkronizálási szkript
+- `conf/anydb.nt`: a képmásba csomagolt alapértelmezett szerveroldali konfigurációs sablon
+
+## A konténerklaszter gyors elindítása
+
+A mindennapi használat, a bemutató-orchestráció, valamint a kezelőkonzollal rendelkező, helyi, egygombos fejlesztői környezet már külön alrepozitóba került, az elindításhoz közvetlenül klonálhatja ezt a telepítési repozitóriumot:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Könnyű bemutatóklaszter indítása (automatikus csatolás: ./data/pd és ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Vagy a beépített kezelőkonzollal rendelkező teljes helyi környezet indítása az egygombos fejlesztési és hibakeresési szkripttel
+cd dev && ./up.js
+```
+
+Ha a GitHub nem érhető el, az AtomGit-címen is klonálható: `https://atomgit.com/anydb/docker.git`. A további könyvtárak és opciók leírása a [Konténer-telepítési repozitóriumban](https://github.com/anydb-run/docker) található.
 
 ## Lemezkepecselés és buildstratégia
 
-- A futtatóalap az [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) nem privilégizált változatát használja: csak a minimális futásidejű dinamikus könyvtárakat és tanúsítványokat tartalmazza, a parancsértelmezőt és csomaggazdálkodót pedig eltávolítja. Ez csökkenti a méretet, miközben megőrzi a külső PostgreSQL-bővítmények dinamikus betöltésének lehetőségét.
+- A futtatóalap az [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) nem privilégizált változatát használja, csak a minimális futtatóidő-dinamikus könyvtárakat és tanúsítványokat tartalmazza, a parancsmagyarázót és a csomagkezelőt elhagyva, ugyanakkor megőrizve a külső bővítmények dinamikus betöltésének lehetőségét
 - A fordítás során teljes linkelési optimalizálás, egységes fordítási egység, közvetlen kivétel-megszakítási stratégia és szimbólumlevágás lép életbe; a gazdagépen cross-compilation segítségével elkészült, két architektúrára szóló futtatható fájlokat közvetlenül az alaplemezképbe helyezik.
 - Processorutasítások minimális szintjével kapcsolatban az asztali és szerverplatformoknak támogatniuk kell az AVX2- és AES-utasításkészleteket, a beágyazott és nagy sűrűségű szerverplatformoknak pedig a kiterjesztett titkosítási és vektorutasításokat.
-
-## A bemutatóklaszter indítása
-
-A következő orchestráció egyszerre indítja el a metadatagazdálkodási csomópontot, az elosztott kulcs-érték tároló csomópontot és a főszolgáltatást, a tartós adatkönyvtárat pedig közvetlenül a gazdagép munkakönyvtárához csatolja, így könnyen figyelhető a lemezre történő írás, az állapot pedig a konténer újrakészítése után is megmarad.
-
-1. Hozzon létre tartós csatolási könyvtárat a gazdagépen, majd indítsa el háttérben a klasztert:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. A gazdagép és a konténer adagtárolói közötti leképezés a következő:
-
-- `./data/pd` a `/pd-data` könyvtárhoz van csatolva a gazdálkodási csomóponton, a klaszter topológiájának és az időbélyeg-kihelyezési állapot tartós tárolására
-- `./data/tikv` a `/tikv-data` könyvtárhoz van csatolva a tárolócsomóponton, az alacsonyabb réteg kulcs-érték adatainak és naplóinak tartós tárolására
-
-3. Ellenőrizze a klaszter egészségállapotát és a beépített érzékelőpontokat:
-
-```bash
-# Megtekinti a konténerek futását és az egészség-ellenőrzés állapotát
-docker compose ps
-
-# Futtatja a beépített diagnosztikai eszközt, amely ellenőrzi a metadatacsomópont, a tárolómotor és a protokollfigyelő elérhetőségét
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Eléri a kezelőfelület egészség- és életjel-érzékelőpontjait
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Csatlakozzon a különféle protokollfigyelő portokhoz az olvasási és írási funkciók kipróbálásához:
-
-```bash
-# Csatlakozás a PostgreSQL-protokoll portjához
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Csatlakozás a MariaDB-protokoll portjához
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Csatlakozás a Valkey-protokoll portjához
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Nézze meg a tartós könyvtárakat, állítsa le és állítsa vissza az adatokat:
-
-```bash
-# Megtekinti a gazdagépen csatolt könyvtár tartós adagfájljait
-ls -lh data/tikv data/pd
-
-# Csak leállítja és leválasztja a konténereket, miközben megőrzi a gazdagép lemezen lévő adatokat a következő helyreállításhoz
-docker compose down
-
-# Új klaszter inicializálásakor törli a helyi adatkönyvtárat
-rm -rf data/pd data/tikv
-```
-
-Ha a gazdagépen név szerint elkülönített démonkontextus van beállítva, adja hozzá a `--context` paramétert, vagy exportálja az ehöz tartozó környezetváltozót az orchestrációs parancs futtatása előtt.
 
 ## Fordítás és nyilvános kiadás
 
@@ -93,7 +47,7 @@ Ha a gazdagépen név szerint elkülönített démonkontextus van beállítva, a
 
 ### Egyszerűsített kiadási folyamat
 
-A konténerkönyvtárba lépve szükség szerint elvégezhető előnézet, hivatalos nyilvános feltöltés vagy helyi, egy architektúrára szóló ellenőrzés:
+A képmás csomagolási könyvtárába lépve igény szerint elvégezhető az előnézet, a hivatalos nyilvános közzététel, az összefoglalóoldal frissítése vagy a helyi, egy architektúrára vonatkozó ellenőrzés:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Előnézet: az észlelt kontextus, tárolónév, verziószám és a végrehajtandó parancsok sora
 ./dist.js --dry-run
 
-# Cross-compilation a két architektúrára, vegyes listájú lemezkép készítése és feltöltése a nyilvános tárolóba
+# Két architektúrára kiterjedő keresztfordítási eredmények elkészítése, vegyes listás képmás létrehozása, nyilvános tárolóba történő közzététele és az angol nyelvű összefoglalóoldal szinkronizálása
 ./dist.js
+
+# Csak a repozitórium angol nyelvű összefoglalóoldalának szinkronizálása a Docker Hubbal, a képmás fordítása és közzététele nélkül
+./dist.js --readme-only
 
 # Csak helyi build az aktuális architektúrára ellenőrzés céljából, nyilvános feltöltés nélkül
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ A gyakran használt szkriptopciók ismertetője:
 - `--builder`: felülírja a több architektúrára építő buildelő példánévét
 - `--skip-build`: átugorja a fordítóprogram buildelését, és közvetlenül az elérési útvonalban már meglévő kiadási eredményeket csomagolja újra
 - `--no-push`: letiltja a nyilvános feltöltést; egyszintű build esetén az eredményeket közvetlenül a helyi lemezképtárolóba helyezi
+- `--readme`: explicit módon megadja a Docker Hub-repozitórium összefoglalóoldalának frissítéséhez használt dokumentáció elérési útját (alapértelmezés szerint előnyben részesíti a telepítési repozitórium gyökérdokumentumát, méretkorlát-túllépés esetén visszalép a beépített, kizárólag angol nyelvű forrásdokumentációra)
+- `--readme-only`: kizárólag a Docker Hub-repozitórium összefoglalóoldalának szinkronizálása és frissítése, a fordítás és a képmás közzététele kihagyása
+- `--no-readme`: A kép feltöltése után kihagyja a Docker Hub-tár leírásoldalának szinkronizálását
 - `--dry-run`: csak kiírja az elemzés eredményeit és a parancsrendtervet, anélkül, hogy valódi fordítást vagy lemezképfeltöltést indítana
 
 ### Önálló forráskódú többlépcsős build
 
-Olyan folyamatos integrációs környezetben, ahol nincs előre telepített cross-compiler, a kódmunkaterület gyökérkönyvtárában futtatható a standard többlépcsős definíciófájl a csomagolás és feltöltés elvégzéséhez:
+Olyan folyamatos integrációs környezetben, amelyben nincs előre telepített keresztkompilátor, a fő kódmunkaterület gyökérkönyvtárában futtatható a szabványos többlépcsős leírófájl a csomagolás és a feltöltés elvégzéséhez:
 
 ```bash
 cd anydb

@@ -1,86 +1,40 @@
-# AnyDB 容器化部署與映像發布
+# AnyDB 容器映像檔建置與公開網域發布
 
-提供面向 AnyDB 的多架構容器映像、本地演示編排集群以及公網發布工具。
+提供針對 AnyDB 的多架構容器映像檔定義、基礎服務設定以及自動化編譯與推送工具。
 
-映像基於最小動態運行時封裝，兼顧緊湊體積與外部擴展能力，開箱即可對接 TiKV 集群體驗 PostgreSQL、MariaDB 與 Valkey 協定服務。
+映像檔以極簡動態執行時基底封裝而成，在縮減體積的同時，仍保留動態載入外部擴充模組的能力，開箱即能與分散式鍵值儲存叢集對接，並提供相容協定服務。
 
 ## 目錄說明
 
-- `.dockerignore`：建置上下文白名單，僅放行編譯產物與預設設定目錄
-- `.env`：演示編排使用的預設映像標籤與宿主機映射埠環境變數
+- `.dockerignore`：建置情境白名單，僅放行交叉編譯產物與預設設定目錄
 - `Dockerfile`：面向跨架構產物打包的輕量運行時映像定義
 - `Dockerfile.source`：面向無交叉編譯環境的獨立多階段原始碼建置定義
-- `dist.js`：基於 Bun 的跨架構編譯與公網儲存庫推送腳本
-- `docker-compose.yml`：單節點演示集群編排檔案，顯式掛載持久化資料目錄
-- `conf/anydb.nt`：容器內主服務設定模板，預設對接同網路內的 PD 節點
-- `conf/pd.toml`：單副本 PD 服務設定
-- `conf/tikv.toml`：開啟第二代介面與 TTL 的 TiKV 儲存設定
+- `dist.js`：基於 Bun 的跨架構編譯、公開網域倉庫推送與簡介頁同步指令碼
+- `conf/anydb.nt`：打包至映像檔中的預設伺服器端設定範本
+
+## 快速啟動容器叢集
+
+日常體驗、示範編排，以及內含管理控制台的本機一鍵開發環境，已拆分為獨立子倉庫，請直接複製該部署倉庫以啟動：
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# 啟動輕量示範叢集（自動掛載 ./data/pd 與 ./data/tikv）
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# 或使用一鍵開發除錯指令碼，啟動內建控制台的完整本機環境
+cd dev && ./up.js
+```
+
+無法存取 GitHub 時，可改用 AtomGit 位址複製：`https://atomgit.com/anydb/docker.git`。更多目錄與選項說明請見 [容器部署倉庫](https://github.com/anydb-run/docker)。
 
 ## 映像選型與建置策略
 
-- 運行底層採用 [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) 非特權變體，僅保留最小運行時動態函式庫與憑證，剔除命令解譯器與封裝管理器，在縮減體積的同時保留動態載入外部 PostgreSQL 擴展的能力
+- 執行時基底採用 [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) 的非特權變體，僅保留最簡執行時動態函式庫與憑證，移除命令解釋器與套件管理器，同時保留動態載入外部擴充模組的能力
 - 編譯期啟用全量連結時最佳化、單編譯單元、直接中止例外策略與符號裁減，在宿主機經交叉編譯產出雙架構可執行檔案後直接裝入底層映像
 - 處理器指令基線方面，桌面及伺服器平台要求支援 AVX2 與 AES 指令集，嵌入式與高密度伺服器平台要求支援擴展加密與向量指令集
-
-## 啟動演示集群
-
-以下編排會同時拉起元資料調度節點、分散式鍵值儲存節點以及主服務，並將持久化資料目錄直接掛載至宿主機工作目錄，便於觀察磁碟寫入並在重建容器後保留狀態。
-
-1. 建立宿主機持久化掛載目錄並背景啟動集群：
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. 宿主機與容器資料卷映射關係如下：
-
-- `./data/pd` 掛載至調度節點 `/pd-data`，用於持久保存集群拓撲與時間戳分配狀態
-- `./data/tikv` 掛載至儲存節點 `/tikv-data`，用於持久保存底層鍵值與日誌資料
-
-3. 檢查集群健康狀態與內建偵測探针：
-
-```bash
-# 查看容器運行與健康檢查狀態
-docker compose ps
-
-# 運行內建診斷工具，校驗元資料節點、儲存引擎與協定監聽連通性
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# 存取管理端健康與存活探针
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. 連接各協定監聽埠進行讀寫體驗：
-
-```bash
-# 連接 PostgreSQL 協定埠
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# 連接 MariaDB 協定埠
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# 連接 Valkey 協定埠
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. 查看持久化目錄、停止與重置資料：
-
-```bash
-# 檢查宿主機掛載目錄下的持久化資料檔案
-ls -lh data/tikv data/pd
-
-# 僅停止並卸載容器，保留宿主機磁碟資料以便下次恢復
-docker compose down
-
-# 需要全新初始化集群時清理本地資料目錄
-rm -rf data/pd data/tikv
-```
-
-若宿主機啟用了獨立命名的守護程式上下文，請附加 `--context` 參數或匯出對應環境變數後再執行編排命令。
 
 ## 編譯與發布到公網
 
@@ -93,7 +47,7 @@ rm -rf data/pd data/tikv
 
 ### 一鍵發布流程
 
-進入容器目錄後，可視需求執行預覽、正式公網推送或本地單架構驗證：
+進入映像檔打包目錄後，可視需要執行預覽、正式公開網域推送、僅更新簡介頁，或本機單一架構驗證：
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # 預覽識別到的上下文、儲存庫名稱、版本號與待執行命令序列
 ./dist.js --dry-run
 
-# 交叉編譯雙架構產物，製作混合清單映像並推送至公網儲存庫
+# 交叉編譯雙架構產物，建立混合清單映像檔，推送至公開網域倉庫並同步英文簡介頁
 ./dist.js
+
+# 僅同步倉庫英文簡介頁至 Docker Hub，不觸發映像檔編譯與推送
+./dist.js --readme-only
 
 # 僅在本地建置當前架構映像用於驗證，不向公網推送
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ cd anydb/docker/anydb
 - `--builder`：覆蓋多架構建置器實例名稱
 - `--skip-build`：跳過編譯器建置步驟，直接重用本地目標目錄中已有的發行產物重新封裝
 - `--no-push`：關閉公網推送動作，單平台建置時直接裝入本地映像庫
+- `--readme`：明確指定用於更新 Docker Hub 倉庫簡介頁的文件路徑（預設優先使用部署倉庫根目錄文件，超過限制時則回退至內建的純英文原始文件）
+- `--readme-only`：僅同步更新 Docker Hub 倉庫簡介頁，跳過編譯與映像檔推送
+- `--no-readme`：推送映像檔後跳過同步 Docker Hub 倉庫簡介頁
 - `--dry-run`：僅列印解析結果與指令計畫，不觸發實際編譯或映像推送
 
 ### 獨立原始碼多階段建置
 
-在無預裝交叉編譯器的持續整合環境，可在程式碼工作區根目錄執行標準多階段描述檔案完成封包推送：
+在未預裝交叉編譯器的持續整合環境中，可在主程式碼工作區根目錄執行標準多階段描述檔，以完成打包與推送：
 
 ```bash
 cd anydb
