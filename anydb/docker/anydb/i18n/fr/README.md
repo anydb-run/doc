@@ -1,86 +1,40 @@
-# Déploiement conteneurisé et publication d'images AnyDB
+# Construction et publication publique des images conteneur AnyDB
 
-Fournit des images conteneurs multi-architectures pour AnyDB, un cluster d'orchestration de démonstration local ainsi que des outils de publication sur le réseau public.
+Fournit des définitions d'images conteneur multi-architectures pour AnyDB, des configurations de services de base ainsi que des outils de compilation et de déploiement automatisés.
 
-L'image est encapsulée autour d'un temps d'exécution dynamique minimal, alliant compacité et capacité d'extension externe. Elle permet dès le départ de se connecter à un cluster TiKV pour expérimenter les protocoles PostgreSQL, MariaDB et Valkey.
+L'image est encapsulée à partir d'une base d'exécution dynamique minimaliste, réduisant sa taille tout en conservant la capacité de charger dynamiquement des modules d'extension externes. Elle est prête à l'emploi pour se connecter à des clusters de stockage clé-valeur distribués et fournir des services compatibles avec les protocoles existants.
 
 ## Description du répertoire
 
-- `.dockerignore` : liste blanche du contexte de construction, n'autorisant que les produits de compilation et le répertoire de configuration par défaut
-- `.env` : variables d'environnement pour les étiquettes d'images par défaut et les ports de mappage de la machine hôte utilisés dans l'orchestration de démonstration
+- `.dockerignore` : liste blanche du contexte de construction, n'autorisant que les produits de compilation croisée et le répertoire de configuration par défaut.
 - `Dockerfile` : définition d'une image légère pour le temps d'exécution, destinée à l'emballage de produits multi-architectures
 - `Dockerfile.source` : définition de construction multi-étapes indépendante pour le code source, sans environnement de compilation croisée
-- `dist.js` : script de compilation multi-architectures et de publication vers un dépôt public, basé sur Bun
-- `docker-compose.yml` : fichier d'orchestration pour un cluster de démonstration mono-nœud, avec montage explicite d'un répertoire de données persistantes
-- `conf/anydb.nt` : modèle de configuration du service principal dans le conteneur, se connectant par défaut à un nœud PD du même réseau
-- `conf/pd.toml` : configuration du service PD en version mono-réplique
-- `conf/tikv.toml` : configuration de stockage TiKV activant l'interface de deuxième génération et le TTL
+- `dist.js` : script basé sur Bun pour la compilation multi-architectures, le déploiement sur un registre public et la synchronisation de la page de présentation.
+- `conf/anydb.nt` : modèle de configuration serveur par défaut inclus dans l'image.
+
+## Démarrage rapide d'un cluster de conteneurs
+
+L'environnement de développement local, les orchestrations de démonstration ainsi que l'environnement de développement complet avec console d'administration ont été séparés dans un sous-dépôt indépendant. Veuillez cloner directement ce dépôt de déploiement pour le lancer :
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Démarrer un cluster de démonstration léger (montage automatique de ./data/pd et ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Ou utiliser le script de développement et de débogage en un clic pour lancer l'environnement local complet avec console intégrée
+cd dev && ./up.js
+```
+
+En cas d'impossibilité d'accéder à GitHub, vous pouvez utiliser l'adresse AtomGit pour le clonage : `https://atomgit.com/anydb/docker.git`. Pour plus d'informations sur les répertoires et les options, consultez le [dépôt de déploiement conteneur](https://github.com/anydb-run/docker).
 
 ## Sélection d'image et stratégie de construction
 
-- La base d'exécution utilise la variante non privilégiée de [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), ne conservant que les bibliothèques dynamiques et certificats minimaux du temps d'exécution, tout en éliminant l'interpréteur de commandes et le gestionnaire de paquets. Cela réduit la taille tout en préservant la capacité de charger dynamiquement des extensions PostgreSQL externes.
+- La base d'exécution utilise la variante non privilégiée de [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), ne conservant que les bibliothèques dynamiques et les certificats minimaux nécessaires à l'exécution, tout en éliminant l'interpréteur de commandes et le gestionnaire de paquets, mais en préservant la capacité de charger dynamiquement des extensions externes.
 - Pendant la compilation, l'optimisation complète en temps de liaison, l'unité de compilation unique, la stratégie d'arrêt immédiat en cas d'exception et la suppression des symboles sont activées. Après avoir produit des exécutables pour deux architectures par compilation croisée sur la machine hôte, ceux-ci sont directement intégrés à l'image de base.
 - Concernant la base d'instructions du processeur, les plateformes de bureau et serveur doivent prendre en charge les jeux d'instructions AVX2 et AES, tandis que les plateformes embarquées et serveurs à haute densité doivent prendre en charge les instructions de chiffrement étendues et vectorielles.
-
-## Démarrage du cluster de démonstration
-
-L'orchestration suivante lance simultanément le nœud d'ordonnancement des métadonnées, le nœud de stockage clé-valeur distribué ainsi que le service principal. Le répertoire de données persistantes est directement monté sur le répertoire de travail de la machine hôte, ce qui facilite l'observation des écritures disque et la conservation de l'état après reconstruction des conteneurs.
-
-1. Créer le répertoire de montage persistant sur la machine hôte et démarrer le cluster en arrière-plan :
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. La relation de mappage entre les volumes de données de la machine hôte et des conteneurs est la suivante :
-
-- `./data/pd` est monté sur `/pd-data` dans le nœud d'ordonnancement, pour sauvegarder de manière persistante la topologie du cluster et l'état d'allocation des horodatages
-- `./data/tikv` est monté sur `/tikv-data` dans le nœud de stockage, pour sauvegarder de manière persistante les données clé-valeur sous-jacentes et les journaux
-
-3. Vérifier l'état de santé du cluster et les sondes de détection intégrées :
-
-```bash
-# Afficher l'état d'exécution et de santé des conteneurs
-docker compose ps
-
-# Exécuter l'outil de diagnostic intégré pour vérifier la connectivité du nœud de métadonnées, du moteur de stockage et de l'écouteur de protocoles
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Accéder aux sondes de santé et de vivacité de l'interface d'administration
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Se connecter aux ports d'écoute des différents protocoles pour tester les opérations de lecture/écriture :
-
-```bash
-# Se connecter au port du protocole PostgreSQL
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Se connecter au port du protocole MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Se connecter au port du protocole Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Consulter les répertoires persistants, arrêter et réinitialiser les données :
-
-```bash
-# Vérifier les fichiers de données persistantes dans le répertoire monté sur la machine hôte
-ls -lh data/tikv data/pd
-
-# Arrêter et décharger uniquement les conteneurs, en conservant les données disque de la machine hôte pour une récupération ultérieure
-docker compose down
-
-# Nettoyer le répertoire de données local lorsqu'une initialisation complète du cluster est nécessaire
-rm -rf data/pd data/tikv
-```
-
-Si la machine hôte utilise un contexte de démon nommé de manière indépendante, veuillez ajouter le paramètre `--context` ou exporter la variable d'environnement correspondante avant d'exécuter la commande d'orchestration.
 
 ## Compilation et publication sur le réseau public
 
@@ -93,7 +47,7 @@ Si la machine hôte utilise un contexte de démon nommé de manière indépendan
 
 ### Processus de publication en une seule étape
 
-Une fois dans le répertoire du conteneur, vous pouvez exécuter selon vos besoins une prévisualisation, une publication officielle sur le réseau public ou une vérification locale mono-architecture :
+Une fois dans le répertoire de packaging de l'image, vous pouvez exécuter selon vos besoins des prévisualisations, des déploiements publics officiels, des mises à jour de la seule page de présentation ou des vérifications locales pour une architecture unique :
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Prévisualiser le contexte détecté, le nom du dépôt, le numéro de version et la séquence de commandes à exécuter
 ./dist.js --dry-run
 
-# Compiler croisé les produits pour deux architectures, créer une image à manifeste mixte et la publier dans le dépôt public
+# Compiler des produits pour deux architectures, créer une image avec manifeste mixte, la déployer sur le registre public et synchroniser la page de présentation en anglais
 ./dist.js
+
+# Synchroniser uniquement la page de présentation en anglais du dépôt sur Docker Hub, sans déclencher la compilation ni le déploiement de l'image
+./dist.js --readme-only
 
 # Construire uniquement localement l'image pour l'architecture actuelle à des fins de vérification, sans la publier sur le réseau public
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Explication des options courantes du script :
 - `--builder` : remplacer le nom de l'instance du constructeur multi-architectures
 - `--skip-build` : sauter l'étape de construction du compilateur et réutiliser directement les produits de distribution existants dans le répertoire cible local pour un nouvel emballage
 - `--no-push` : désactiver l'action de publication sur le réseau public. Lors d'une construction mono-architecture, l'image est directement chargée dans la bibliothèque d'images locale
+- `--readme` : spécifie explicitement le chemin du document à utiliser pour mettre à jour la page de présentation du dépôt Docker Hub (par défaut, le document racine du dépôt de déploiement est privilégié ; en cas de dépassement de la limite, il revient au document source intégré en anglais uniquement).
+- `--readme-only` : synchronise uniquement la mise à jour de la page de présentation du dépôt Docker Hub, en sautant la compilation et le déploiement de l'image.
+- `--no-readme` : saute la synchronisation de la page de présentation du dépôt Docker Hub après le déploiement de l'image.
 - `--dry-run` : afficher uniquement les résultats de l'analyse et le plan des commandes, sans déclencher de compilation réelle ni de publication d'image
 
 ### Construction multi-étapes indépendante à partir du code source
 
-Dans un environnement d'intégration continue sans compilateur croisé préinstallé, il est possible d'exécuter le fichier de description multi-étapes standard à la racine de l'espace de travail du code pour effectuer l'emballage et la publication :
+Dans un environnement d'intégration continue sans compilateur croisé préinstallé, vous pouvez exécuter le fichier de description standard multi-étapes à la racine de l'espace de travail du code principal pour effectuer le packaging et le déploiement :
 
 ```bash
 cd anydb

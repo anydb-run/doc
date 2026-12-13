@@ -1,86 +1,40 @@
-# Desplegament containeritzat i publicació d'imatges d'AnyDB
+# Construcció i publicació pública d'imatges de contenidor d'AnyDB
 
-Imatges de contenedors multiarquitectura per a AnyDB, clústers de demostració local amb orquestració i eines de publicació a xarxes públiques.
+Ofereix definicions d'imatges de contenidor multiarquitectura per a AnyDB, configuració de serveis bàsics i eines de compilació i desplegament automatitzats.
 
-Les imatges es basen en un encapsulament de temps d'execució dinàmic mínim que equilibra una mida compacta amb la capacitat d'extensió externa; des
+La imatge es basa en una base d'execució dinàmica minimalista, que redueix la mida i alhora conserva la capacitat de carregar externament mòduls d'extensió. De manera immediata, es pot connectar a clústers distribuïts d'emmagatzematge clau-valor i oferir serveis amb protocols compatibles.
 
 ## Descripció del directori
 
-- `.dockerignore`：llista de permisos del context de compilació, que només deixa passar els artefactes compilats i el directori de configuració per defecte
-- `.env`：variables d'entorn amb les etiquetes d'imatge per defecte i els ports mapejats de l'amfitrió que s'utilitzen en l'orquestració de demostració
+- `.dockerignore`: llista blanca del context de construcció; només permet els productes de compilació creuada i el directori de configuració predeterminat
 - `Dockerfile`：definició de la imatge de temps d'execució lleugera per empaquetar artefactes entre arquitectures
 - `Dockerfile.source`：definició de la construcció de codi font multietape independent per a entorns sense compilació creuada
-- `dist.js`：script de compilació entre arquitectures i enviament al repositori públic basat en Bun
-- `docker-compose.yml`：fitxer d'orquestració del clúster de demostració de sol nucli, amb muntatge explícit del directori de dades persistent
-- `conf/anydb.nt`：plantilla de configuració del servei principal dins el contenidor, connectat per defecte amb el node PD de la mateixa xarxa
-- `conf/pd.toml`：configuració del servei PD de còpia única
-- `conf/tikv.toml`：configuració d'emmagatzematge de TiKV amb la interfície de segona generació i el TTL activats
+- `dist.js`: script basat en Bun per a la compilació multiarquitectura, el desplegament en repositoris públics i la sincronització de la pàgina de descripció
+- `conf/anydb.nt`: plantilla de configuració predeterminada del servidor que s'inclou a la imatge
+
+## Arrencada ràpida del clúster de contenidors
+
+L'entorn d'experiència habitual, l'orquestració per a demostracions i l'entorn de desenvolupament local d'un sol clic amb consola d'administració s'han dividit en un repositori secundari independent. Cloneu directament aquest repositori de desplegament per iniciar-lo:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Inicia un clúster de demostració lleuger (munta automàticament ./data/pd i ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# O utilitza el script de desenvolupament i depuració d'un sol clic per iniciar l'entorn local complet amb consola integrada
+cd dev && ./up.js
+```
+
+Si no es pot accedir a GitHub, es pot clonar mitjançant l'adreça d'AtomGit: `https://atomgit.com/anydb/docker.git`. Per obtenir més informació sobre els directoris i les opcions, consulteu el [repositori de desplegament de contenidors](https://github.com/anydb-run/docker).
 
 ## Selecció d'imatges i estratègia de construcció
 
-- La base d'execució utilitza la variant no privilegiada de [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), que només conserva les llibreries dinàmiques mínimes de temps d'execució i els certificats, elimina l'interpretador d'ordres i el gestor de paquets, i redueix la mida alhora que manté la capacitat de carregar dinàmicament extensions externes de PostgreSQL
+- La base d'execució utilitza la variant no privilegiada de [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), que només conserva les biblioteques dinàmiques mínimes d'execució i els certificats, elimina l'intèrpret d'ordres i el gestor de paquets i, alhora, manté la capacitat de carregar externament extensions
 - En temps de compilació s'activen l'optimització completa de vinculació, la unitat de compilació única, l'estratègia d'interrupció directa d'excepcions i el retall de símbols; després de generar executables de doble arquitectura mitjançant compilació creuada a l'amfitrió, s'incorporen directament a la imatge base
 - Pel que fa a la línia base d'instruccions del processador, les plataformes d'escriptori i servidor requereixen suport per al conjunt d'instruccions AVX2 i AES, mentre que les plataformes embebudes i de servidors d'alta densitat requereixen suport per a les instruccions d'xifratge estès i vectorials
-
-## Iniciar el clúster de demostració
-
-L'orquestració següent inicia simultàniament el node d'agrupament de metadades, el node d'emmagatzematge clau-valor distribuït i el servei principal, i munta directament el directori de dades persistent al directori de treball de l'amfitrió, per facilitar l'observació de les escriptures a disc i conservar l'estat en reconstruir el contenidor.
-
-1. Crear el directori de muntatge persistent de l'amfitrió i iniciar el clúster en segon pla:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. La relació de mapeig entre el volum de dades de l'amfitrió i el contenidor és la següent:
-
-- `./data/pd` s'munta al `/pd-data` del node d'agrupament per emmagatzemar de forma persistent la topologia del clúster i l'estat d'assignació de marques temporals
-- `./data/tikv` s'munta al `/tikv-data` del node d'emmagatzematge per emmagatzemar de forma persistent les dades de claus i valors subjacents i els registres
-
-3. Comprovar l'estat de salut del clúster i les sondes integrades:
-
-```bash
-# Visualitzar l'estat d'execució i de comprovació de salut dels contenidors
-docker compose ps
-
-# Executar l'eina de diagnòstic integrada per validar la connectivitat del node de metadades, el motor d'emmagatzematge i els ports d'escolta de protocols
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Accedir a les sondes de salut i supervivència del costat d'administració
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Connectar-se als ports d'escolta de cada protocol per provar lectures i escriptures:
-
-```bash
-# Connectar al port del protocol PostgreSQL
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Connectar al port del protocol MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Connectar al port del protocol Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Visualitzar el directori persistent, aturar i reiniciar les dades:
-
-```bash
-# Comprovar els fitxers de dades persistents al directori muntat de l'amfitrió
-ls -lh data/tikv data/pd
-
-# Aturar i desmuntar els contenidors sense eliminar les dades del disc de l'amfitrió, per poder restaurar-les la propera vegada
-docker compose down
-
-# Netejar el directori de dades local quan calgui inicialitzar un clúster completament nou
-rm -rf data/pd data/tikv
-```
-
-Si l'amfitrió ha activat un context de demoni amb un nom independent, afegiu el paràmetre `--context` o exporteu la variable d'entorn corresponent abans d'executar la comanda d'orquestració.
 
 ## Compilació i publicació a la xarxa pública
 
@@ -93,7 +47,7 @@ Si l'amfitrió ha activat un context de demoni amb un nom independent, afegiu el
 
 ### Procés de publicació en un sol pas
 
-Un cop dins del directori del contenidor, segons les necessitats es pot executar una vista prèvia, un enviament oficial a la xarxa pública o una verificació local d'una sola arquitectura:
+Un cop dins del directori de paquetatge de la imatge, podeu executar, segons les necessitats, una vista prèvia, un desplegament públic oficial, només l'actualització de la pàgina de descripció o una comprovació local d'una única arquitectura:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Vista prèvia del context detectat, el nom del repositori, el número de versió i la seqüència de comandes a executar
 ./dist.js --dry-run
 
-# Compilar creuat els artefactes de doble arquitectura, crear una imatge de manifest mixt i enviar-la al repositori públic
+# Compila creuadament productes per a dues arquitectures, crea una imatge amb manifest mixt, desplega-la en un repositori públic i sincronitza la pàgina de descripció en anglès
 ./dist.js
+
+# Només sincronitza la pàgina de descripció en anglès del repositori amb Docker Hub, sense activar la compilació ni el desplegament de la imatge
+./dist.js --readme-only
 
 # Construir només localment la imatge de l'arquitectura actual per a validació, sense enviar-la a la xarxa pública
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Descripció de les opcions habituals del script:
 - `--builder`: substitueix el nom de la instància del constructor multiarquitectura
 - `--skip-build`: ometeix el pas de construcció del compilador i reutilitza directament els artefactes d'alliberament existents al directori objectiu local per tornar-los a empaquetar
 - `--no-push`: desactiva l'acció d'enviament a la xarxa pública; en una construcció de sol plataforma, carrega directament a la biblioteca local d'imatges
+- `--readme`: especifica explícitament la ruta del document que s'utilitzarà per actualitzar la pàgina de descripció del repositori de Docker Hub (per defecte, es prioritza el document arrel del repositori de desplegament i, quan superi el límit, es torna al document d'origen integrat exclusivament en anglès)
+- `--readme-only`: només sincronitza i actualitza la pàgina de descripció del repositori de Docker Hub; omet la compilació i el desplegament de la imatge
+- `--no-readme`: després de desplegar la imatge, omet la sincronització de la pàgina de descripció del repositori de Docker Hub
 - `--dry-run`: només imprimeix els resultats de l'interpretació i el pla d'ordres, sense desencadenar cap compilació real ni enviament d'imatge
 
 ### Construcció de codi font multietape independent
 
-En un entorn d'integració contínua sense un compilador creuat preinstal·lat, es pot executar el fitxer de descripció multietape estàndard des del directori arrel de l'àrea de treball del codi per completar l'empaquetament i l'enviament:
+En entorns d'integració contínua sense compiladors creuats preinstal·lats, podeu executar des de l'arrel de l'espai de treball principal del codi un fitxer de descripció estàndard de múltiples fases per completar el paquetatge i el desplegament:
 
 ```bash
 cd anydb

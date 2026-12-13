@@ -1,86 +1,40 @@
-# AnyDB-konteïnerimplementasie en beeldpublikasie
+# Die bou en openbare netwerkpublisering van AnyDB-kontainerbeelde
 
-Bied multiduie arkitektuurkonteïnerbeelde vir AnyDB, plaaslike demokluster-orkestrasie en openbare netwerkpublikasie-instrumente.
+Bied multiargitektuur-kontainerbeelddefinisië, basiese dienskonfigurasies en outomatiese vertaal- en stoothulpmiddels vir AnyDB.
 
-Beelde is gebaseer op 'n minima dinamiese runtime-omskepeling wat kompakte grootte met eksterne uitbreidingsvermoë in balans hou; out-of-the-box kan dit gebruik word om 'n TiKV-kluister te koppel en toegang tot PostgreSQL-, MariaDB- en Valkey-protokolbedienings te verkry.
+Die beeld is om ’n uiterst minimale dinamiese tydraamwerkbasis ingepak. Dit verminder die omvang terwyl die vermoë om eksterne uitbreidingsmodules dinamies te laai behoue word, en kan dadelik aan ’n verspreide sleutel-waardebergingkluster gekoppel word om versoenbare protokoeldienste te bied.
 
 ## Gidsverklaring
 
-- `.dockerignore`: kompileringkonteks-witlys; slegs produkkompilering en verstelde konfigurasiegids word toegelaat
-- `.env`: verstelde beeldetikette en hostmasien-gekaarte poorte-omgewingsverwysers wat vir demokluster-orkestrasie gebruik word
+- `.dockerignore`: ’n Whitelist vir die boukonteks wat slegs gekruis-vertaalde uitvoerprodukte en die verstekkonfigurasiekatalogus toelaat
 - `Dockerfile`: ligte runtime-beelddefinisie vir kruis-arkitektuurprodukpakkete
 - `Dockerfile.source`: onafhanklike multiduie bronkode-kompilieringdefinisie vir omgewings sonder kruiskompilering
-- `dist.js`: op Bun-gebaseerde kruis-arkitektuurgeskiedknie en openbare netwerkrepousitoe-drukkieskript
-- `docker-compose.yml`: enkelpunt demokluster-orkestrasiebestand, wat die permanente data-gids uitdruklik aan die hostmasien koppel
-- `conf/anydb.nt`: hooftdienskonfigurasiesjabloon binne die konteïner, koppel standaard aan die PD-knoop in dieselfde netwerk
-- `conf/pd.toml`: enkelskiet PD-dienskonfigurasie
-- `conf/tikv.toml`: TiKV-bergkonfigurasie met tweedee generasie koppelvlak en TTL aktief
+- `dist.js`: ’n Bun-gebaseerde skrip vir multiargitektuur-vertaling, stooting na ’n openbare argief en sinchronisering van die oorsigblad
+- `conf/anydb.nt`: Die verstekbedienerkonfigurasiesjabloon wat in die beeld ingepak word
+
+## Vinnige opstart van ’n kontainerkluster
+
+Die daaglikse ervaring, demonstrasie-orkestrasie en die eenklik-ontwikkelingsomgewing met ’n bestuurskonsole is in ’n afsonderlike subargief verdeel. Kloon direk dié implementeringsargief om dit te begin:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Begin ’n ligte demonstrasiekluster (monter outomaties ./data/pd en ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Of gebruik die eenklik-ontwikkelings- en opsporingskrip om ’n volledige plaaslike omgewing met ’n ingeboude konsole te begin
+cd dev && ./up.js
+```
+
+As GitHub nie toeganklik is nie, kan die AtomGit-adres gebruik word om te kloon: `https://atomgit.com/anydb/docker.git`. Vir meer inligting oor katalogusse en opsies, sien [Kontainerimplementeringsargief](https://github.com/anydb-run/docker).
 
 ## Beeldkeuse en boustrategie
 
-- Die runtime-basis gebruik die niegeprivileerde variante van [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), behou slegs die minima dinamiese runtimebibliotieke en sertifikate, skakel die opdragtolk en pakketbestuurder uit, en verminder grootte terwyl die vermoë om eksterne PostgreSQL-ekstensies dinamies te laai behou word
+- Die uitvoerbasis gebruik die nie-privilegieerde variant van [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless). Dit behou slegs die minimum dinamiese tydraamwerkbiblioteeke en sertifisate, verwyder die opdragvertaler en pakkethanteraar, en behou terselfdertyd die vermoë om eksterne uitbreidings dinamies te laai.
 - Tydens kompilering word voltydse skakeltyd-optimalisering, enkele kompileringseenheid, direkte onderbrekingsstrategie en simboolafsnit aktief; die dubbel-arkitektuur uitvoerbare lêers wat op die hostmasien deur kruiskompilering geproduseer word, word direk in die basisbeeld gelaa
 - Op prosessorinstruksie-baseline-vlak vereis desktop- en bedienerplatforms ondersteuning vir AVX2- en AES-instruksiegroepe, terwyl ingesluit en hoëdigte bedienerplatforms uitgebreide enkripsie- en vektorinstruksiegroepe vereis
-
-## Demokluster begin
-
-Die volgende orkestrasie sal gelyktydig die metadata-bedienknoop, gedistribueerde sleutel-waarde-bergknoop en die hooftdiens aktiveer, en die permanente data-gids word direk aan die hostmasien-werkligging gekoppel, sodat skrywings na die skakel waargeneem kan word en die toestand behou word nadat die konteïner herbou is.
-
-1. Skep die hostmasien-permanente koppelgids en begin die kluister in die agtergrond:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Die hostmasien- en konteïner-datalêerkaartverhouding is soos volg:
-
-- `./data/pd` word aan die bedienknoop se `/pd-data` gekoppel, vir permanente stoor van kluister-topologie en tydstempel-toewysingsstatus
-- `./data/tikv` word aan die bergknoop se `/tikv-data` gekoppel, vir permanente stoor van onderliggende sleutel-waarde- en logdata
-
-3. Kontroleer die kluister-gesondheid en ingeboude ontdekkingsproet:
-
-```bash
-# Konteïner-draaistatus en gesondheidstoetse besigtig
-docker compose ps
-
-# Bieboude diagnostiese gereedskap uitvoer, verifieer metadata-knuoppunte, berginjin en protokol-monitor-verbinding
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Beheernood gesondheid- en lewenskragproet toegang
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Koppel aan die protokol-monitorpoorte vir lees-skryf-ervaring:
-
-```bash
-# Koppel aan die PostgreSQL-protokolport
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Verbind die MariaDB-protokolport
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Verbind die Valkey-protokolport
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Beskik die persistensiegids, stop en herstel die data:
-
-```bash
-# Inspecteer die persistensiedata-lêers onder die gelaaide gids van die gasheerstelsel
-ls -lh data/tikv data/pd
-
-# Stop en laai die kontener af, behou die gasheer-diskdata vir die volgende herstel
-docker compose down
-
-# Skoon die plaaslike datagids af wanneer 'n nuwe kluster-inisialisering vereis word
-rm -rf data/pd data/tikv
-```
-
-As die gasheerstelsel 'n onafhanklik benoemde hoorganger-konteks geaktiveer het, voeg die `--context`-parameter by of eksporteer die ooreenstemmende omgewingsveranderlike voordat die orkestrasie-opdragte geloods word.
 
 ## Kompilering en publikasie op die publieke netwerk
 
@@ -93,7 +47,7 @@ As die gasheerstelsel 'n onafhanklik benoemde hoorganger-konteks geaktiveer het,
 
 ### Een-klik-publikasiestroom
 
-Nadat jy die konteinergids betree het, kan jy volgens behoefting 'n voorskou, 'n formele publiek-netwerkstoot of 'n plaaslike enkel-argitektuur-verifikasie uitvoer:
+Nadat jy die beeld se inpakkatalogus betree het, kan jy na gelang van die behoeftes ’n voorskou uitvoer, dit amptelik oor die openbare netwerk stoot, slegs die oorsigblad opdateer of plaaslike enkelargitektuurverifikasie uitvoer:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Voorskou die herkende konteks, depotnaam, weergaenummer en die op te uitvoer opdragreeks
 ./dist.js --dry-run
 
-# Kru-kompileer dubbel-argitektuur-artefakte, skep 'n gemengde manifest-beeld en stoot na die publieke netwerkdepot
+# Vertaal gekruis na twee argitektuurprodukte, skep ’n gemengde manifestbeeld, stoot dit na die openbare argief en sinchroniseer die Engelse oorsigblad
 ./dist.js
+
+# Sinchroniseer slegs die Engelse oorsigblad van die argief na Docker Hub, sonder om beeldvertaling en -stoting te aktiveer
+./dist.js --readme-only
 
 # Bou slegs die huidige argitektuurbeeld plaaslik vir verifikasie, stoot nie na die publieke netwerk nie
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Verduidelikings van algemene skryfopsies:
 - `--builder`: Oorsteek die multi-argitektuur-bouwer-instantienaam
 - `--skip-build`: Slaan die kompilierbou-stap oor en hergebruik direk die bestaande versie-artefakte in die plaaslike teikengids om te repak
 - `--no-push`: Deaktiveer die publiek-netwerkstoot-aksie; by enkelplatformbou word die beeld direk in die plaaslike beeldmagasyn gelaai
+- `--readme`: Spesifiseer eksplisiet die dokumentasiepad wat gebruik word om die Docker Hub-argiefoorsigblad op te dateer (verstek gebruik eers die dokumentasie in die implementeringsargief se wortel; wanneer die beperking oorskry word, val dit terug op die ingeboude Engelse brondokumentasie)
+- `--readme-only`: Sinchroniseer en werk slegs die Docker Hub-argiefoorsigblad by, en slaan vertaling en beeldstoting oor
+- `--no-readme`: Slaan die sinchronisering van die Docker Hub-argiefoorsigblad oor nadat die beeld gestoot is
 - `--dry-run`: Druk slegs die ontbindingsresultate en opdragplan, aktiveer geen werklike kompiling of beeldstoot nie
 
 ### Onafhanklike bronkode-meestapsbou
 
-In 'n aanhoudende integrasie-omgewing sonder vooraf geïnstalleerde kru-kompilers kan die standaard meestaps-beskryfingskryf in die kode-werkruimte se wortelgids geloods word om pakkies te stoot:
+In ’n deurlopende-integrasieomgewing sonder vooraf geïnstalleerde kruisvertalers, kan die standaard multi-fase-beskryfingslêer in die wortel van die hoofkode-werkruimte uitgevoer word om die inpakking en stoting te voltooi:
 
 ```bash
 cd anydb

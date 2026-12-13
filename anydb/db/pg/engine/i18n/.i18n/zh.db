@@ -2048,3 +2048,28 @@ _GojbSemJblchqyzfyB9cg # Χαρακτηριστικά
 qayR-Yzy0SQwSM3SBIaEuw `pg_abi`: συνδέει native C extension host
 7PoD6fMtB32BSxw8czsQ3Q `builtin_all` και μεμονωμένα extension features (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ενεργοποιούν built-in extensions
 zkgRn2NGro0B8x2OVOcbCw Το `mock` δεν περιλαμβάνεται σε release builds.
+@README.md/hy/cigVXB7dAG9DenOegLjEkg
+v35jeFdq1o_iCbq_7PLG5g # anydb_pg_engine
+SBMN9t6fWWoPePffwAArdQ Գործընթացի ներսում գործող PostgreSQL 19 շարժիչ։ Այն կատալոգները, նստավայրերը, DDL-ը, DML-ը, ռուտինները, երկրորդ մակարդակի վիճակը և տրամաբանական ռեպլիկացիան միավորում է ստատիկ մոդուլի, որը կարող է աշխատեցնել գծային արձանագրության սերվերը։
+eq8mcCBJFOGdFgRS14TjyA # Ի՞նչ խնդիր է լուծում
+n3bDwhqtYQt4db0t4ctKyQ PostgreSQL-ի կատարման կույտը շատ ավելի մեծ է, քան գծային արձանագրությունն ինքնին։ Շարժիչն ու արձանագրության սերվերը մեկ կիրառման մակարդակի փաթեթում խառնելը կստիպի մյուս շարժիչներին կապվել այս վերլուծիչի ու կատարողի հետ, իսկ կիրառման մակարդակը կընդարձակվի մինչև այն աստիճան, որ դժվար կլինի այն ստուգել։
+LyM-mCIKBc1KIxFNwyNbLg Այս crate-ը պահպանում է միայն PostgreSQL շարժիչի մասը՝
+9p6wripGLVqfnUED4AWykw Կատալոգի մշտական պահպանում, վարձակալների կատալոգներ և դեսկրիպտորների կեշ
+SuvgFej6BuKShGK684vZuA Նստավայրի կատարում՝ `parser -> plan -> exec -> sysview -> gen` ամբողջական շղթայով
+89oGgp-B8523rqCMqErlag DDL, DML, բաժանումներ, ինդեքսներ, շարժիչներ և PL/pgSQL ռուտիններ
+gqF_5w3KXK63jzGPLAoZYQ Երկրորդ մակարդակի վիճակ (HNSW, GIN, ամբողջական տեքստային որոնում, գերհոսք)
+6utMKPodPvEwcNZPbh5xLA Երկկողմանի տրամաբանական ռեպլիկացիա և խմբաթղթերի ընդլայնումների սպասարկիչ
+125f7rSmUZCtwt_Nmb2B_A Արձանագրությունից անկախ Keyspace-ը, կատալոգի փոփոխությունների բաժանորդագրությունը, GC-ն և կարգավորումները վերցված են [`anydb_runtime`](https://crates.io/crates/anydb_runtime)-ից, իսկ գծային արձանագրության սերվերը՝ `anydb_pg_server`-ից։
+-jA4sh3el9sVpw1769CQGg # Օգտագործման եղանակ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+t8XrivOd1HOgCnwfbTPWXw use anydb_engine_spi::EngineModuleSpi;
+RmFdYYHKm90Q8v-Cu93zSg use anydb_pg_engine::PgModule;
+TqKcBiQHRfnUOjKPi1Rqzw assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+j9puHgaNvpb1sY_XsgqlVw ```
+Gr7Z8S3_b7V_UIN3fMkgrw `PgModule`-ը կապում է վարձակալի իրական հավաստագրումը, մուտքային ռեպլիկացիան, `pgoutput` ելքային հոսքը և գծային արձանագրության սերվերի տեսակը։ Կիրառման մակարդակը կարող է դրան անմիջապես գրանցել՝ առանց պարտադիր իրացումների։
+_GojbSemJblchqyzfyB9cg # Հնարավորություններ
+-N0KRh6uNcKa9Bc0uDPlDw Դատարկ հնարավորություն՝ շարժիչի հիմնական մաս
+5x5mWkVQmzWY3t2LvIarKw `mock`․ միացնում է գործընթացի ներսում գործող TiKV/PD էմուլյատորը՝ թեստավորման և մեկ մեքենայի վրա աղբյուրների որոնման համար
+qayR-Yzy0SQwSM3SBIaEuw `pg_abi`․ կապում է բնիկ C ընդլայնումների սպասարկիչը
+7PoD6fMtB32BSxw8czsQ3Q `builtin_all` և առանձին ընդլայնումների հնարավորություններ (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`)․ միացնում է ներկառուցված ընդլայնումները
+zkgRn2NGro0B8x2OVOcbCw `mock`-ը չի ներառվի թողարկման կառուցման մեջ։

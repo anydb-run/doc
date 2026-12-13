@@ -1,86 +1,40 @@
-# Triển khai container AnyDB và phát hành ảnh
+# Xây dựng và phát hành công khai image container AnyDB
 
-Cung cấp ảnh container đa kiến trúc cho AnyDB, cụm demo điều phối cục bộ và công cụ phát hành lên kho công cộng.
+Cung cấp định nghĩa image container đa kiến trúc, cấu hình dịch vụ cơ bản và công cụ tự động biên dịch, đẩy lên kho cho AnyDB.
 
-Ảnh được đóng gói trên runtime động tối thiểu, cân bằng giữa kích thước nhỏ gọn và khả năng mở rộng bên ngoài, sẵn sàng kết nối cụm TiKV ngay khi triển khai để trải nghiệm dịch vụ giao thức PostgreSQL, MariaDB và Valkey.
+Image được đóng gói dựa trên nền tảng runtime động tối giản, vừa giảm dung lượng vừa giữ lại khả năng tải module mở rộng bên ngoài một cách động, có thể kết nối ngay với cụm lưu trữ khóa-giá trị phân tán và cung cấp dịch vụ tương thích giao thức.
 
 ## Mô tả thư mục
 
-- `.dockerignore`: Danh sách trắng ngữ cảnh build, chỉ cho phép sản phẩm biên dịch và thư mục cấu hình mặc định
-- `.env`: Biến môi trường chứa tag ảnh mặc định và cổng ánh xạ máy chủ cho cụm demo
+- `.dockerignore`: Danh sách trắng cho ngữ cảnh xây dựng, chỉ cho phép các sản phẩm biên dịch chéo và thư mục cấu hình mặc định đi qua
 - `Dockerfile`: Định nghĩa ảnh runtime nhẹ phục vụ đóng gói sản phẩm đa kiến trúc
 - `Dockerfile.source`: Định nghĩa build nhiều giai đoạn từ nguồn độc lập cho môi trường không có bộ biên dịch chéo
-- `dist.js`: Script biên dịch đa kiến trúc và đẩy lên kho công cộng dựa trên Bun
-- `docker-compose.yml`: File điều phối cụm demo một nút, gắn rõ ràng thư mục dữ liệu lưu trữ
-- `conf/anydb.nt`: Mẫu cấu hình dịch vụ chính trong container, mặc định kết nối nút PD trong cùng mạng
-- `conf/pd.toml`: Cấu hình dịch vụ PD một bản sao
-- `conf/tikv.toml`: Cấu hình lưu trữ TiKV bật giao diện thế hệ hai và TTL
+- `dist.js`: Script biên dịch đa kiến trúc, đẩy lên kho công khai và đồng bộ trang giới thiệu dựa trên Bun
+- `conf/anydb.nt`: Mẫu cấu hình máy chủ mặc định được đóng gói vào image
+
+## Khởi động nhanh cụm container
+
+Môi trường trải nghiệm hàng ngày, dàn dựng demo và môi trường phát triển cục bộ một-click tích hợp bảng điều khiển quản lý đã được tách thành kho con độc lập, vui lòng clone trực tiếp kho triển khai này để khởi động:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Khởi động cụm demo nhẹ (tự động gắn ./data/pd và ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Hoặc sử dụng script phát triển và gỡ lỗi một-click để khởi động môi trường cục bộ đầy đủ tích hợp sẵn bảng điều khiển
+cd dev && ./up.js
+```
+
+Nếu không thể truy cập GitHub, có thể dùng địa chỉ AtomGit để clone: `https://atomgit.com/anydb/docker.git`. Xem thêm giải thích về các thư mục và tùy chọn tại [kho triển khai container](https://github.com/anydb-run/docker).
 
 ## Lựa chọn ảnh và chiến lược build
 
-- Nền tảng runtime sử dụng biến thể không đặc quyền [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), chỉ giữ lại thư viện động runtime tối thiểu và chứng chỉ, loại bỏ trình diễn dịch lệnh và trình quản lý gói, thu nhỏ kích thước vẫn giữ khả năng nạp động mở rộng PostgreSQL bên ngoài
+- Nền tảng runtime sử dụng biến thể không đặc quyền [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), chỉ giữ lại thư viện động và chứng chỉ runtime tối thiểu, loại bỏ trình thông dịch lệnh và trình quản lý gói, đồng thời vẫn duy trì khả năng tải module mở rộng bên ngoài một cách động
 - Giai đoạn biên dịch bật tối ưu thời liên kết toàn bộ, đơn vị biên dịch đơn, chiến lược dừng ngoại lệ trực tiếp và cắt giảm biểu tượng, sau khi biên dịch chéo trên máy chủ tạo tệp thực thi kép kiến trúc thì nạp trực tiếp vào ảnh nền
 - Về cơ sở chỉ lệnh bộ xử lý, nền tảng desktop và server yêu cầu hỗ trợ bộ chỉ lệnh AVX2 và AES, nền tảng nhúng và server mật độ cao yêu cầu hỗ trợ bộ chỉ lệnh mã hóa mở rộng và vector
-
-## Khởi động cụm demo
-
-Định nghĩa điều phối dưới đây sẽ khởi động đồng thời nút lập lịch metadata, nút lưu trữ key-value phân tán và dịch vụ chính, đồng thời gắn trực tiếp thư mục dữ liệu lưu trữ vào thư mục làm việc của máy chủ, thuận tiện quan sát ghi đĩa và bảo toàn trạng thái sau khi tạo lại container.
-
-1. Tạo thư mục gắn lưu trữ trên máy chủ và khởi động cụm ở nền:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Quan hệ ánh xạ volume dữ liệu giữa máy chủ và container như sau:
-
-- `./data/pd` gắn vào `/pd-data` của nút lập lịch, dùng để lưu trữ lâu dài trạng thái tô pô cụm và phân phối dấu thời gian
-- `./data/tikv` gắn vào `/tikv-data` của nút lưu trữ, dùng để lưu trữ lâu dài dữ liệu key-value nền và nhật ký
-
-3. Kiểm tra trạng thái sức khỏe cụm và probe thăm dò tích hợp:
-
-```bash
-# Xem trạng thái chạy container và kết quả kiểm tra sức khỏe
-docker compose ps
-
-# Chạy công cụ chẩn đoán tích hợp, kiểm tra kết nối nút metadata, engine lưu trữ và cổng giao thức
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Truy cập probe sức khỏe và probe hoạt động phía quản trị
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Sử dụng các cổng giao thức để trải nghiệm đọc ghi:
-
-```bash
-# Kết nối cổng giao thức PostgreSQL
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Kết nối cổng giao thức MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Kết nối cổng giao thức Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Xem thư mục lưu trữ, dừng và đặt lại dữ liệu:
-
-```bash
-# Kiểm tra tệp dữ liệu lưu trữ trong thư mục gắn của máy chủ
-ls -lh data/tikv data/pd
-
-# Chỉ dừng và gỡ container, giữ dữ liệu đĩa máy chủ để khôi phục lần sau
-docker compose down
-
-# Dọn thư mục dữ liệu cục bộ khi cần khởi tạo cụm hoàn toàn mới
-rm -rf data/pd data/tikv
-```
-
-Nếu máy chủ đã bật ngữ cảnh daemon đặt tên riêng, hãy thêm tham số `--context` hoặc xuất biến môi trường tương ứng trước khi chạy lệnh điều phối.
 
 ## Biên dịch và phát hành lên công cộng
 
@@ -93,7 +47,7 @@ Nếu máy chủ đã bật ngữ cảnh daemon đặt tên riêng, hãy thêm t
 
 ### Quy trình phát hành một chạm
 
-Sau khi vào thư mục container, có thể chạy xem trước, đẩy chính thức lên công cộng hoặc kiểm chứng kiến trúc đơn cục bộ theo nhu cầu:
+Sau khi vào thư mục đóng gói image, có thể thực hiện xem trước, đẩy lên kho công khai chính thức, chỉ cập nhật trang giới thiệu hoặc xác minh đơn kiến trúc cục bộ tùy theo nhu cầu:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Xem trước ngữ cảnh nhận diện, tên kho, phiên bản và chuỗi lệnh sắp thực thi
 ./dist.js --dry-run
 
-# Biên dịch chéo sản phẩm kép kiến trúc, tạo ảnh manifest hỗn hợp và đẩy lên kho công cộng
+# Biên dịch chéo sản phẩm cho hai kiến trúc, tạo image manifest hỗn hợp, đẩy lên kho công khai và đồng bộ trang giới thiệu tiếng Anh
 ./dist.js
+
+# Chỉ đồng bộ trang giới thiệu tiếng Anh của kho lên Docker Hub, không kích hoạt biên dịch và đẩy image
+./dist.js --readme-only
 
 # Chỉ build ảnh kiến trúc hiện tại ở cục bộ để kiểm chứng, không đẩy lên công cộng
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Mô tả tùy chọn script thường dùng:
 - `--builder`: Ghi đè tên instance bộ build đa kiến trúc
 - `--skip-build`: Bỏ qua bước build compiler, trực tiếp tái sử dụng sản phẩm phát hành có sẵn trong thư mục đích cục bộ để đóng gói lại
 - `--no-push`: Tắt hành động đẩy lên công cộng, khi build đơn nền tảng thì nạp trực tiếp vào kho ảnh cục bộ
+- `--readme`: Chỉ định rõ đường dẫn tài liệu dùng để cập nhật trang giới thiệu kho Docker Hub (mặc định ưu tiên sử dụng tài liệu gốc của kho triển khai, khi vượt hạn mức sẽ chuyển về tài liệu nguồn thuần tiếng Anh tích hợp sẵn)
+- `--readme-only`: Chỉ đồng bộ cập nhật trang giới thiệu kho Docker Hub, bỏ qua biên dịch và đẩy image
+- `--no-readme`: Sau khi đẩy image, bỏ qua việc đồng bộ trang giới thiệu kho Docker Hub
 - `--dry-run`: Chỉ in kết quả phân tích và kế hoạch lệnh, không kích hoạt biên dịch hay đẩy ảnh thực
 
 ### Build nhiều giai đoạn từ nguồn độc lập
 
-Trong môi trường CI không có bộ biên dịch chéo cài sẵn, có thể chạy tệp mô tả nhiều giai đoạn tiêu chuẩn ở thư mục gốc vùng làm việc mã nguồn để hoàn tất đóng gói và đẩy:
+Trong môi trường CI không cài đặt sẵn trình biên dịch chéo, có thể chạy tệp mô tả đa giai đoạn tiêu chuẩn tại thư mục gốc của không gian làm việc mã nguồn chính để hoàn tất đóng gói và đẩy lên:
 
 ```bash
 cd anydb

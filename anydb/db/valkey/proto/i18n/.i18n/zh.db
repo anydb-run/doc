@@ -12,3 +12,570 @@ uX-7Y2yCalWLc57_1x0h6w # Protocol negotiation and default compatibility with RES
 iHWSJeNGwEnbDLhwffpBFg New client connections and internal script invocations uniformly start with RESP2 as the default protocol, and switch the connection version via `HELLO 2` / `HELLO 3` and `RESET`.
 oXx2N4abzaTeBSGULsxfqA `ScriptReply` and the response encoder have built-in complete RESP2 fallback rules: RESP3 null values, booleans, double-precision floats, maps, sets, pushes, and verbatim strings are automatically written in RESP2 sessions as `$ -1`, `:1 / :0`, bulk strings, and flat arrays per Valkey 9.2 rules.
 KicuA87B_XD_raDoOxhumA Command and argument payloads are always kept binary-safe (raw `&[u8]` slices), without forced UTF-8 casting or character truncation.
+@README.md/es/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Paquete central de codificación/decodificación del protocolo de línea AnyDB Valkey (Redis), que ofrece análisis de tramas RESP2/RESP3 con cero copias y en streaming, una estructura de metadatos de 451 comandos y un escritor de respuestas multi-versión.
+uX-7Y2yCalWLc57_1x0h6w # Negociación del protocolo y compatibilidad predeterminada con RESP2
+iHWSJeNGwEnbDLhwffpBFg Tanto las nuevas conexiones de cliente como las llamadas internas a scripts utilizan RESP2 como protocolo inicial predeterminado, y cambian la versión de la conexión mediante `HELLO 2` / `HELLO 3` y `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` y el codificador de respuestas incorporan reglas completas de degradación a RESP2: los valores nulos, booleanos, flotantes de doble precisión, mapas, conjuntos, envíos y cadenas con atributos de RESP3 se escriben automáticamente en sesiones RESP2 como `$ -1`, `:1 / :0`, cadenas en bloque y arreglos planos, siguiendo las reglas de Valkey 9.2.
+KicuA87B_XD_raDoOxhumA Los comandos y las cargas útiles de los parámetros se mantienen siempre seguros para datos binarios (como slices originales de `&[u8]`), sin conversiones forzadas a UTF-8 ni recortes de caracteres.
+@README.md/id/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Paket inti pengodean dan penguraian protokol lini AnyDB Valkey (Redis), menyediakan analisis frame RESP2/RESP3 streaming tanpa salinan, struktur metadata 451 perintah, serta penulisan respons multi-versi.
+uX-7Y2yCalWLc57_1x0h6w # Negosiasi protokol dan kompatibilitas default RESP2
+iHWSJeNGwEnbDLhwffpBFg Koneksi klien baru dan pemanggilan skrip internal secara seragam menggunakan RESP2 sebagai protokol awal default, lalu beralih versi koneksi melalui `HELLO 2` / `HELLO 3` dan `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` dan pengekod respons secara bawaan memiliki aturan penurunan versi RESP2 yang lengkap: nilai null, boolean, floating-point presisi ganda, pemetaan, himpunan, dorongan, serta string literal pada RESP3 secara otomatis ditulis dalam sesi RESP2 sesuai aturan Valkey 9.2 menjadi `$ -1`, `:1 / :0`, string batch, dan array datar.
+KicuA87B_XD_raDoOxhumA Perintah dan muatan parameter sepenuhnya dijaga aman secara biner (iris `&[u8]` mentah), tanpa konversi paksa ke UTF-8 maupun pemotongan karakter.
+@README.md/hu/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Az AnyDB Valkey (Redis) vonalprotokolljának kódolási és dekódolási magcsomagja; folyamatos, nullamásolásos RESP2/RESP3-keret-elemzést, 451 parancs metaadatszerkezetét, valamint többverziós válaszírókat kínál.
+uX-7Y2yCalWLc57_1x0h6w # Protokolltárgyalás és alapértelmezett RESP2-kompatibilitás
+iHWSJeNGwEnbDLhwffpBFg Az új klienscsatlakozások és a belső szkripthívások egységesen RESP2-t használják alapértelmezett kezdőprotokollként, a csatlakozás verziója pedig a `HELLO 2` / `HELLO 3` és a `RESET` parancsokkal kapcsolható.
+oXx2N4abzaTeBSGULsxfqA A `ScriptReply` és a válasz-kódoló beépített, teljes RESP2-visszaállítási szabályokat tartalmaz: a RESP3 üres értékei, logikai értékei, kettős pontosságú lebegőpontos számai, mappái, halmazai, push-üzenetei és verbatim-karakterláncok RESP2-munkamenetben automatikusan a Valkey 9.2 szabályai szerint `$ -1`, `:1 / :0`, tömbösített karakterláncok és lapos tömbök formájában kerülnek kiírásra.
+KicuA87B_XD_raDoOxhumA A parancsok és a paraméterterhek mindvégig binárisan biztonságosak maradnak (eredeti `&[u8]` szeletekként), UTF-8-ra történő erőltetett átalakítás vagy karakterek levágása nélkül.
+@README.md/sk/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Jadro balíka na kódovanie a dekódovanie lineárneho protokolu AnyDB Valkey (Redis); poskytuje streamové vyhodnocovanie rámikov RESP2/RESP3 s nulovou kópiou, štruktúry metadát 451 príkazov a zapisovače odpovedí pre viaceré verzie.
+uX-7Y2yCalWLc57_1x0h6w # Dohoda o protokole a predvolená kompatibilita s RESP2
+iHWSJeNGwEnbDLhwffpBFg Nové pripojenia klientov a interné volania skriptov jednotlivo používajú RESP2 ako predvolený počiatočný protokol a verziu spojenia prepínajú pomocou príkazov `HELLO 2` / `HELLO 3` a `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` a kodér odpovedí majú zabudované úplné pravidlá pre návrat k RESP2: prázdna hodnota, logická hodnota, plávajúce číslo s dvojitou presnosťou, matica, množina, push a doslovný reťazec v RESP3 sa v relácii RESP2 automaticky podľa pravidiel Valkey 9.2 zapisujú ako `$ -1`, `:1 / :0`, objemový reťazec a ploché pole.
+KicuA87B_XD_raDoOxhumA Príkazy aj náklad parametrov sa bez výnimky uchovávajú ako binárne bezpečné (pôvodné rezy `&[u8]`), bez núteného prevodu na UTF-8 ani orezávania znakov.
+@README.md/kk/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) wire-протоколын кодтау/декодтау негізгі пакеті, ағындық нөл-копиялау RESP2/RESP3 кадрларын талдауды, 451 бұйрық мета-құрылымын және көп нұсқалы жауап жазушыларын ұсынады.
+uX-7Y2yCalWLc57_1x0h6w # Протоколдық келісім және RESP2-мен негізгі үйлесімділік
+iHWSJeNGwEnbDLhwffpBFg Жаңа клиенттік байланыстар мен ішкі скрипт шақырулары бірыңғай түрде RESP2-ді негізгі бастапқы протокол ретінде қолданады, ал `HELLO 2` / `HELLO 3` және `RESET` арқылы байланыс нұсқасын ауыстырады.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` мен жауап кодтағышыда толық RESP2 төмендету ережелері іске асырылған: RESP3-тің бос мәндері, бульдік мәндер, қос дәлдіктегі нақты сандар, аңықтамалар, жиынтықтар, іткерулер мен сөзбе-сөз мәтіндер RESP2 сессиясында Valkey 9.2 ережелеріне сәйкес автоматты түрде `$ -1`, `:1 / :0`, топтасты мәтіндер мен жалпақ массивтер ретінде жазылады.
+KicuA87B_XD_raDoOxhumA Бұйрықтар мен параметр жүктемелері бірыңғай түрде екі жалпылы қорғанысты сақтайды (бастапқы `&[u8]` тізімдері), UTF-8-ге мәжбүрлі аудару немесе таңбалайшы қию арқылы өткізілмейді.
+@README.md/gu/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) વાયર પ્રોટોકોલ એન્કોડિંગ-ડિકોડિંગ કોર પેકેજ, જે સ્ટ્રીમિંગ જીરો-કૉપિ RESP2/RESP3 ફ્રેમ પાર્સિંગ, 451 કમાન્ડ મેટાડેટા સ્ટ્રક્ચર અને મલ્ટિ-વર્શન રિસ્પોન્સ રાઇટર પ્રદાન કરે છે.
+uX-7Y2yCalWLc57_1x0h6w # પ્રોટોકોલ નેગોશિયેશન અને RESP2 ડિફૉલ્ટ કંપેટિબિલિટી
+iHWSJeNGwEnbDLhwffpBFg નવા ક્લાયન્ટ કનેક્શન અને આંતરિક સ્ક્રિપ્ટ કૉલ એકરૂપ રીતે RESP2 ને ડિફૉલ્ટ શરૂઆતી પ્રોટોકોલ તરીકે અપનાવે છે, અને `HELLO 2` / `HELLO 3` તથા `RESET` દ્વારા કનેક્શન વર્શન સ્વિચ કરે છે.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` અને રિસ્પોન્સ એન્કોડર માં સંપૂર્ણ RESP2 ફૉલબેક નિયમો સ્વયંસિદ્ધ રીતે રજૂ છે: RESP3 ના નલ મૂલ્ય, બૂલિયન, ડબલ-પ્રિસિઝન ફ્લોટિંગ-પોઇન્ટ, મેપ, સેટ, પુશ અને વર્બેટિમ સ્ટ્રિંગ RESP2 સેશનમાં સ્વયંભૂ Valkey 9.2 નિયમો પ્રમાણે `$ -1`, `:1 / :0`, બલ્ક સ્ટ્રિંગ અને ફ્લેટ એરે તરીકે લખાય છે.
+KicuA87B_XD_raDoOxhumA કમાન્ડ અને પેરામીટર પેલોઇલ્ટ હંમેશા બાઈનારી-સેફ (મૂળભૂત `&[u8]` સ્લાઇસ) રાખવામાં આવે છે, UTF-8 ફોર્સેડ કાસ્ટિંગ અથવા ક્ષાર કપાણ દ્વારા નહીં.
+@README.md/et/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) liiniprotokollide kodeerimise ja dekodeerimise põhipakett, mis pakub voolupõhist nullkoopiata RESP2/RESP3 raamide analüüsi, 451 käsu metainfostruktuure ning mitmeversioonilisi vastuse kirjutajaid.
+uX-7Y2yCalWLc57_1x0h6w # Protokolliläbirääkimine ja vaikimisi RESP2 ühilduvus
+iHWSJeNGwEnbDLhwffpBFg Uued klientühendused ja sisemised skriptikõned kasutavad ühtsealt vaikimisi algprotokollina RESP2, ühenduse versiooni vahetatakse käskudega `HELLO 2` / `HELLO 3` ja `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ja vastusekodeerija sisaldavad sisseehitatud täielikke RESP2 tagasivõtmise reegleid: RESP3 tühiväärtused, boole'väärtused, topeltpikkusega komaarvud, kaardistused, hulgad, tõuked ja sõnasõnalised stringid kirjutatakse RESP2 seansis automaatselt Valkey 9.2 reeglite kohaselt kujul `$ -1`, `:1 / :0`, plokistringidena ja lamedate massiividena.
+KicuA87B_XD_raDoOxhumA Käsude ja parameetrite kasuload säilitatakse alati binaarselt ohutult (algsed `&[u8]` lõiked) ning neid ei teisendata sunniviisiliselt UTF-8 kodeeringusse ega kärbita märke.
+@README.md/ko/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) 와이어 프로토콜 인코딩/디코딩 핵심 패키지로, 스트리밍 제로 카피 RESP2/RESP3 프레임 파싱, 451개 명령 메타데이터 구조 및 다중 버전 응답 작성기를 제공합니다.
+uX-7Y2yCalWLc57_1x0h6w # 프로토콜 협상 및 RESP2 기본 호환
+iHWSJeNGwEnbDLhwffpBFg 새 클라이언트 연결과 내부 스크립트 호출은 모두 RESP2를 기본 시작 프로토콜로 사용하며, `HELLO 2` / `HELLO 3` 및 `RESET`을 통해 연결 버전을 전환합니다.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` 및 응답 인코더에는 완전한 RESP2 하향 호환 규칙이 내장되어 있습니다. RESP3의 null 값, 불리언, 배정밀도 부동소수점, 맵, 집합, 푸시 및 문자열별 값은 RESP2 세션에서 Valkey 9.2 규칙에 따라 자동으로 `$ -1`, `:1 / :0`, 배치 문자열 및 평면 배열로 작성됩니다.
+KicuA87B_XD_raDoOxhumA 명령 및 파라미터 페이로드는 모두 바이너리 안전성을 유지합니다(원시 `&[u8]` 슬라이스). UTF-8으로 강제 변환하거나 문자를 잘라내지 않습니다.
+@README.md/gd/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Pàcag cridhe còdachaidh is de-chòdachaidh pròtacal loidhne AnyDB Valkey (Redis), a' toirt seachad sgrùdadh frèam RESP2/RESP3 sruthail gun chopa, structaran meata-dàta airson 451 òrdugh, agus sgrìobhadair freagairt ioma-sgìreachd.
+uX-7Y2yCalWLc57_1x0h6w # Co-dhùnaidh pròtacail agus co-chòrdadh bunaiteach ri RESP2
+iHWSJeNGwEnbDLhwffpBFg Tha ceanglaichean cliant ùra is gairmean sgrìobhainn taobh a-staigh a' gabhail RESP2 mar phròtacal tòiseachaidh bunaiteach, agus thathar a' tionndadh sgìreachd a' cheangail tro `HELLO 2` / `HELLO 3` is `RESET`.
+oXx2N4abzaTeBSGULsxfqA Tha `ScriptReply` is an eadar-aghaidh sgrìobhaidh freagairt a' toirt a-steach riaghailtean làn ìsleachaidh RESP2: ann an seiseanan RESP2, thathar a' sgrìobhadh gu fèin-ghluaiseach luachan falamh, buillean, àireamhan dà-shuidheachaidh, mapaichean, cruinneachaidhean, puist is sreathan le caractar fa-leth bho RESP3 mar `$ -1`, `:1 / :0`, sreathan bulk is suimean rèidh, a rèir riaghailtean Valkey 9.2.
+KicuA87B_XD_raDoOxhumA Tha òrdughan is luchadan paramadair air an cumail gu sàbhailte binnear (mar sheòrsa `&[u8]` tùsail), gun fhorsachadh gu UTF-8 no gearradh charactaran.
+@README.md/tl/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Core package ng AnyDB Valkey(Redis) para sa pag-encode at pag-decode ng wire protocol, na nagbibigay ng streaming zero-copy na pag-parse ng RESP2/RESP3 frame, 451 na command metadata structure, at multi-version response writer.
+uX-7Y2yCalWLc57_1x0h6w # Negosyasyon ng protocol at default na compatibility sa RESP2
+iHWSJeNGwEnbDLhwffpBFg Ang mga bagong koneksyon ng client at mga internal na script call ay parehong gumagamit ng RESP2 bilang default na panimulang protocol, at pinapalit ang bersyon ng koneksyon sa pamamagitan ng `HELLO 2` / `HELLO 3` at `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` at response encoder ay may built-in na kumpletong RESP2 downgrade rules: ang null, boolean, double-precision float, map, set, push, at verbatim string ng RESP3 ay awtomatikong isinusulat sa RESP2 session ayon sa mga panuntunan ng Valkey 9.2 bilang `$ -1`, `:1 / :0`, bulk string, at flat array.
+KicuA87B_XD_raDoOxhumA Ang mga command at parameter payload ay palaging nananatiling binary-safe (orihinal na `&[u8]` slice), nang hindi dumadaan sa sapilitang conversion ng UTF-8 o pag-truncate ng character.
+@README.md/fr/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Paquet central de codage/décodage du protocole de niveau fil AnyDB Valkey (Redis), offrant l'analyse en flux et sans copie des trames RESP2/RESP3, des structures de métadonnées pour 451 commandes ainsi qu'un écrivain de réponses multi-version.
+uX-7Y2yCalWLc57_1x0h6w # Négociation du protocole et compatibilité par défaut avec RESP2
+iHWSJeNGwEnbDLhwffpBFg Les nouvelles connexions client et les appels de scripts internes utilisent uniformément RESP2 comme protocole de départ par défaut et basculent la version de la connexion via `HELLO 2` / `HELLO 3` et `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` et l'encodeur de réponses intègrent des règles complètes de rétrogradation vers RESP2 : les valeurs nulles, booléennes, flottants double précision, mappings, ensembles, messages de poussée et chaînes verbatim de RESP3 sont automatiquement écrits dans une session RESP2 selon les règles Valkey 9.2 sous la forme `$ -1`, `:1 / :0`, chaînes en lot et tableaux aplatis.
+KicuA87B_XD_raDoOxhumA Les commandes et les charges utiles des paramètres sont systématiquement conservées en toute sécurité binaire (tranches brutes `&[u8]`), sans transformation forcée en UTF-8 ni troncature de caractères.
+@README.md/el/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Πυρηνικό πακέτο κωδικοποίησης/αποκωδικοποίησης πρωτοκόλλου γραμμής για το AnyDB Valkey (Redis), που παρέχει ανάλυση πλαισίων RESP2/RESP3 σε ροή και χωρίς αντιγραφή, δομές μεταδεδομένων για 451 εντολές και συγγραφείς απόκρισης πολλαπλών εκδόσεων.
+uX-7Y2yCalWLc57_1x0h6w # Διαπραγμάτευση πρωτοκόλλου και προεπιλεγμένη συμβατότητα με RESP2
+iHWSJeNGwEnbDLhwffpBFg Οι νέες συνδέσεις πελατών και οι εσωτερικές κλήσεις σε σενάρια χρησιμοποιούν ομοιόμορφα το RESP2 ως προεπιλεγμένο αρχικό πρωτόκολλο, ενώ η έκδοση της σύνδεσης αλλάζει μέσω `HELLO 2` / `HELLO 3` και `RESET`.
+oXx2N4abzaTeBSGULsxfqA Ο `ScriptReply` και ο κωδικοποιητής απόκρισης ενσωματώνουν πλήρεις κανόνες υποβάθμισης στο RESP2: οι κενές τιμές, οι λογικές τιμές, τα δεκαδικοί αριθμοί διπλής ακρίβειας, οι αντιστοιχίσεις, τα σύνολα, οι ώσεις και οι συμβολοσειρές κατά λέξη του RESP3 γράφονται αυτόματα σε συνεδρίες RESP2 σύμφωνα με τους κανόνες του Valkey 9.2 ως `$ -1`, `:1 / :0`, μαζικές συμβολοσειρές και επίπεδα πινάκων.
+KicuA87B_XD_raDoOxhumA Οι εντολές και τα φορτία παραμέτρων διατηρούνται πάντοτε ασφαλές στο επίπεδο των δυαδικών δεδομένων (ως αρχικά τεμάχια `&[u8]`), χωρίς υποχρεωτική μετατροπή σε UTF-8 ή περικοπή χαρακτήρων.
+@README.md/no/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Kjernepakke for koding og dekoding av AnyDB Valkey(Redis)-trådsprotokollen, som tilbyr strømmebasert nullkopiert analyse av RESP2/RESP3-rammer, metadatastrukturer for 451 kommandoer og responskribenter for flere versjoner.
+uX-7Y2yCalWLc57_1x0h6w # Protokollforhandling og standard bakoverkompatibilitet med RESP2
+iHWSJeNGwEnbDLhwffpBFg Nye klientforbindelser og interne skriptanrop bruker enhetlig RESP2 som standardstartprotokoll, og koblingsversjonen skiftes med `HELLO 2` / `HELLO 3` og `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` og responskoderen inneholder komplette innebyggede nedgraderingsregler for RESP2: Nullverdier, booleske verdier, dobbeltflyttall, kart, samlinger, pusher og ord-for-ord-strenger i RESP3 skrives automatisk i RESP2-sesjoner i henhold til Valkey 9.2-reglene som `$ -1`, `:1 / :0`, bulkstrenger og flate arrays.
+KicuA87B_XD_raDoOxhumA Kommandoer og parameterlast holdes alltid binærsikre (som opprinnelige `&[u8]`-skiver), uten tvungen UTF-8-konvertering eller tegnbeskjæring.
+@README.md/pl/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Rdzeniowy pakiet kodowania i dekodowania protokołu liniowego AnyDB Valkey(Redis), dostarczający strumieniowe, bezkopiujące parsowanie ramek RESP2/RESP3, struktury metadanych dla 451 poleceń oraz pisarki odpowiedzi obsługujące wiele wersji.
+uX-7Y2yCalWLc57_1x0h6w # Uzgadnianie protokołu i domyślna kompatybilność z RESP2
+iHWSJeNGwEnbDLhwffpBFg Nowe połączenia z klientem oraz wewnętrzne wywołania skryptów domyślnie rozpoczynają się od protokołu RESP2, a wersję połączenia przełącza się za pomocą `HELLO 2` / `HELLO 3` oraz `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` oraz koder odpowiedzi mają wbudowane kompletne reguły degradacji do RESP2: wartości puste, wartości logiczne, liczby podwójnej precyzji, mapy, zbiory, komunikaty push oraz ciągi znaków dosłowne w sesji RESP2 są automatycznie zapisywane zgodnie z regułami Valkey 9.2 jako `$ -1`, `:1 / :0`, ciągi znaków bulk oraz płaskie tablice.
+KicuA87B_XD_raDoOxhumA Polecenia i ładunki parametrów zawsze pozostają bezpieczne binarnie (jako oryginalne wycinki `&[u8]`), bez przymusowej konwersji na UTF-8 ani obcinania znaków.
+@README.md/fa/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A پکیج مرکزی رمزگذاری/رمزگشایی پروتکل خطی AnyDB Valkey (Redis)؛ ارائه‌دهندهٔ تجزیهٔ فریم‌های RESP2/RESP3 به‌شکل جریان‌ای و بدون کپی، ساختار دادهٔ متای ۴۵۱ فرمان و نویسندهٔ پاسخ‌های چندنسخه‌ای.
+uX-7Y2yCalWLc57_1x0h6w # مذاکرهٔ پروتکل و سازگاری پیش‌فرض با RESP2
+iHWSJeNGwEnbDLhwffpBFg اتصال‌های جدید کلاینت و فراخوانی‌های اسکریپتی داخلی همگی به‌طور یکپارچه از RESP2 به‌عنوان پروتکل آغازین پیش‌فرض استفاده می‌کنند و از طریق `HELLO 2` / `HELLO 3` و `RESET` نسخهٔ اتصال را جابه‌جا می‌کنند.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` و کدگذار پاسخ‌ها قواعد کامل تنزل به RESP2 را به‌صورت داخلی در بر می‌گیرند: مقادیر خالی، بولی، اعداد ممیزشناور با دقت مضاعف، نگاشت‌ها، مجموعه‌ها، پیام‌های Push و رشته‌های لفظی RESP3 در نشست‌های RESP2 به‌طور خودکار طبق قواعد Valkey 9.2 به‌شکل `$ -1`، `:1 / :0`، رشته‌های توده‌ای و آرایه‌های تخت نوشته می‌شوند.
+KicuA87B_XD_raDoOxhumA بار دادهٔ فرمان‌ها و پارامترها همواره امنِ باینری (برش‌های خام `&[u8]`) باقی می‌ماند و هیچ‌گاه از طریق تبدیل اجباری UTF-8 یا برش کاراکتر عبور نمی‌کند.
+@README.md/vi/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Gói cốt lõi mã hóa/giải mã giao thức dòng AnyDB Valkey (Redis), cung cấp phân tích khung RESP2/RESP3 không sao chép theo luồng, cấu trúc siêu dữ liệu cho 451 lệnh và bộ ghi phản hồi đa phiên bản.
+uX-7Y2yCalWLc57_1x0h6w # Thỏa thuận giao thức và tương thích mặc định với RESP2
+iHWSJeNGwEnbDLhwffpBFg Kết nối client mới và các cuộc gọi script nội bộ đều sử dụng RESP2 làm giao thức khởi tạo mặc định, đồng thời chuyển đổi phiên bản kết nối thông qua `HELLO 2` / `HELLO 3` và `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` và bộ mã hóa phản hồi tích hợp sẵn quy tắc hạ cấp RESP2 đầy đủ: các giá trị null, boolean, số dấu phẩy động độ chính xác kép, map, set, push và chuỗi verbatim của RESP3 sẽ tự động được ghi thành `$ -1`, `:1 / :0`, chuỗi bulk và mảng phẳng theo quy tắc Valkey 9.2 trong phiên RESP2.
+KicuA87B_XD_raDoOxhumA Lệnh và payload tham số đều được giữ nguyên an toàn nhị phân (slice `&[u8]` gốc), không ép kiểu sang UTF-8 hay cắt bớt ký tự.
+@README.md/ro/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Pachetul central de codificare/decodificare a protocolului pe cablu AnyDB Valkey (Redis), care oferă analiză în flux a cadrelor RESP2/RESP3 fără copiere, 451 de structuri de metadate pentru comenzi și un scriitor de răspunsuri multi-versiune.
+uX-7Y2yCalWLc57_1x0h6w # Negocierea protocolului și compatibilitatea implicită cu RESP2
+iHWSJeNGwEnbDLhwffpBFg Noile conexiuni de client și apelurile interne de script folosesc în mod unificat RESP2 ca protocol implicit de pornire, comutând versiunea conexiunii prin `HELLO 2` / `HELLO 3` și `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` și codificatorul de răspunsuri includ reguli complete de retrogradare la RESP2: valorile nule, booleenele, numerele în virgulă mobilă de precizie dublă, mapările, mulțimile, notificările de push și șirurile verbatim din RESP3 sunt convertite automat într-o sesiune RESP2 în `$ -1`, `:1 / :0`, șiruri în masă și tablouri plate, conform regulilor Valkey 9.2.
+KicuA87B_XD_raDoOxhumA Comenzile și încărcăturile parametrilor rămân întotdeauna sigure din punct de vedere binar (felii brute de tip `&[u8]`), fără conversie forțată la UTF-8 sau trunchiere de caractere.
+@README.md/it/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Pacchetto core di codifica/decodifica del protocollo lineare AnyDB Valkey (Redis), che offre analisi in streaming a copia zero dei frame RESP2/RESP3, strutture metadato per 451 comandi e writer di risposta multi-versione.
+uX-7Y2yCalWLc57_1x0h6w # Negoziazione del protocollo e compatibilità predefinita con RESP2
+iHWSJeNGwEnbDLhwffpBFg Le nuove connessioni client e le chiamate di script interne utilizzano uniformemente RESP2 come protocollo di avvio predefinito, passando alla versione di connessione tramite `HELLO 2` / `HELLO 3` e `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` e il codificatore di risposte integrano complete regole di downgrade a RESP2: i valori null, i booleani, i numeri a virgola mobile a doppia precisione, le mappe, i set, i push e le stringhe verbatim di RESP3 vengono automaticamente scritti in una sessione RESP2 come `$ -1`, `:1 / :0`, stringhe bulk e array piatti secondo le regole di Valkey 9.2.
+KicuA87B_XD_raDoOxhumA I comandi e i payload dei parametri mantengono sempre la sicurezza binaria (slice `&[u8]` grezze), senza conversioni forzate in UTF-8 né troncamento dei caratteri.
+@README.md/ru/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Ядро кодирования/декодирования линейного протокола AnyDB Valkey (Redis): потоковый разбор кадров RESP2/RESP3 без промежуточного копирования, метаданные для 451 команды и модули записи ответов для нескольких версий.
+uX-7Y2yCalWLc57_1x0h6w # Согласование протокола и обратная совместимость с RESP2 по умолчанию
+iHWSJeNGwEnbDLhwffpBFg Новые клиентские соединения и внутренние вызовы скриптов единообразно используют RESP2 в качестве начального протокола; переключение версии соединения выполняется командами `HELLO 2` / `HELLO 3` и `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` и кодировщик ответов содержат встроенные полные правила понижения до RESP2: пустые значения, логические значения, числа двойной точности, отображения, наборы, push-сообщения и литеральные строки из RESP3 в сессии RESP2 автоматически записываются по правилам Valkey 9.2 как `$ -1`, `:1 / :0`, bulk-строки и плоские массивы.
+KicuA87B_XD_raDoOxhumA Команды и полезная нагрузка параметров всегда остаются бинарно-безопасными (исходные срезы `&[u8]`), без принудительного преобразования в UTF-8 или усечения символов.
+@README.md/he/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A חבילת ליבה לקידוד ופיענוח פרוטוקול הקו של AnyDB Valkey(Redis), המספקת ניתוח זרם ללא העתקה של מסגרות RESP2/RESP3, מבנה מטא-דאטה ל-451 פקודות וכותב תגובות לתצורות גרסאות מרובות.
+uX-7Y2yCalWLc57_1x0h6w # משא ומתן פרוטוקול ותאימות ברירת המחדל ל-RESP2
+iHWSJeNGwEnbDLhwffpBFg חיבור לקוח חדש וקריאות סקריפט פנימיות משתמשים באופן אחיד ב-RESP2 כפרוטוקול התחלתי ברירת המחדל, ומתחלפים בין גרסאות החיבור באמצעות `HELLO 2` / `HELLO 3` ו-`RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ומקודד התגובות כוללים כללי ירידה גרסאית מלאים ל-RESP2: ערך ריק, בוליאני, נקודה צפה במדויק כפול, מפה, קבוצה, דחיפה ומחרוזת מילולית מ-RESP3 נכתבים אוטומטית במושב RESP2 בהתאם לכללי Valkey 9.2 כ-`$ -1`, `:1 / :0`, מחרוזות גושיות ומערכים שטוחים.
+KicuA87B_XD_raDoOxhumA נטענות הפקודות והפרמטרים נשמרים תמיד כבטוחים מבחינה בינארית (פוריות `&[u8]` גולמיות), ללא המרה כפויה דרך UTF-8 או גזירת תווים.
+@README.md/uk/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Ядерний пакет кодування/декодування мережевого протоколу AnyDB Valkey (Redis), що забезпечує потокове розбирання кадрів RESP2/RESP3 без копіювання, метадані для 451 команди та записувачі відповідей для кількох версій.
+uX-7Y2yCalWLc57_1x0h6w # Узгодження протоколу та вбудована сумісність із RESP2
+iHWSJeNGwEnbDLhwffpBFg Нові підключення клієнтів і внутрішні виклики скриптів за замовчуванням використовують RESP2 як початковий протокол, а версію підключення перемикають за допомогою `HELLO 2` / `HELLO 3` та `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` і кодувальник відповідей містять вбудовані повні правила відкату до RESP2: порожнє значення, булеві значення, числа з плаваючою комою подвійної точності, мапи, множини, push-повідомлення та вербативні рядки RESP3 у сесії RESP2 автоматично записуються за правилами Valkey 9.2 як `$ -1`, `:1 / :0`, пакетний рядок і плоский масив.
+KicuA87B_XD_raDoOxhumA Команди та навантаження параметрів завжди зберігаються як безпечні для двійкових даних (вихідні срези `&[u8]`), без примусового перетворення на UTF-8 чи обрізання символів.
+@README.md/ga/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Pacáiste lárnach chún prótacail líne AnyDB Valkey(Redis) a chódú agus a dhíchódú, a sholáthraíonn anailís sreangán RESP2/RESP3 gan chóipeáil, struchtúir meiteashonraí do 451 ordú, agus scríbhneoirí freagartha illeagain.
+uX-7Y2yCalWLc57_1x0h6w # Comhaontú prótacail agus comhoiriúnacht réamhshocraithe le RESP2
+iHWSJeNGwEnbDLhwffpBFg Úsáidtear RESP2 mar phrotacal réamhshocraithe tosaigh le haghaidh nascadh cliant nua agus glaoiteacha scripte inmheánacha araon, agus athraítear leagan an naisc trí `HELLO 2` / `HELLO 3` agus `RESET`.
+oXx2N4abzaTeBSGULsxfqA Tá rialacha iomlána ísleáite RESP2 ionsuite in `ScriptReply` agus san encoder freagartha: scríobhtar luachanna folmha, booleacha, uimhreacha snámhphointe dúbailte, léarscáileanna, tacair, brúiteanna agus sreanganna le fíorfhocail ó RESP3 go huathoibríoch i seisiún RESP2 mar `$ -1`, `:1 / :0`, sreanganna slán agus sraitheanna cothromaithe, de réir rialacha Valkey 9.2.
+KicuA87B_XD_raDoOxhumA Coinnítear orduithe agus luchtanna sonraí argóintí go léir sábháilte ó thaobh bhinéid de (mar shliotáin bhunaidh `&[u8]`), gan iad a fhorchur go UTF-8 ná carachtair a ghearradh.
+@README.md/ar/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A حزمة أساسية لترميز وفك ترميز بروتوكول الخط في AnyDB Valkey (Redis)، توفّر تحليلًا تدفقيًا بإلغاء النسخ لإطارات RESP2/RESP3، وبنية بيانات وصفية لـ 451 أمرًا، وكتّاب استجابة متعددي الإصدارات.
+uX-7Y2yCalWLc57_1x0h6w # التفاوض على البروتوكول والتوافق الافتراضي مع RESP2
+iHWSJeNGwEnbDLhwffpBFg يتّبع إنشاء اتصال عميل جديد أو استدعاء سكربت داخلي بروتوكول RESP2 افتراضيًا كنقطة انطلاق، ويتم تبديل إصدار الاتصال عبر `HELLO 2` / `HELLO 3` و`RESET`.
+oXx2N4abzaTeBSGULsxfqA تتضمن `ScriptReply` وكتّاب الاستجابة قواعد كاملة مدمجة للرجوع إلى RESP2: تُكتب القيم الفارغة، والقيم المنطقية، وأعداد الفاصلة العائمة مزدوجة الدقة، والخرائط، والمجموعات، والإرسالات الدفعية، والسلاسل النصية الحرفية من RESP3 تلقائيًا ضمن جلسة RESP2 وفق قواعد Valkey 9.2 على هيئة `$ -1` و`:1 / :0` وسلاسل نصية مجمعة ومصفوفات مسطحة.
+KicuA87B_XD_raDoOxhumA تُحفظ أحمال الأوامر ومعاملاتها آمنةً ثنائيًا دائمًا (شرائح `&[u8]` خام)، من دون تحويل قسري إلى UTF-8 أو اقتصاص للرموز.
+@README.md/gl/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Paquete central de codificación e decodificación do protocolo de liña de AnyDB Valkey (Redis), que ofrece análise de fluxos de fotogramas RESP2/RESP3 sen copias, unha estrutura de metadatos con 451 comandos e un gravador de respostas multi-versión.
+uX-7Y2yCalWLc57_1x0h6w # Negociación do protocolo e compatibilidade predeterminada con RESP2
+iHWSJeNGwEnbDLhwffpBFg As novas conexións de cliente e as chamadas internas a scripts usan RESP2 como protocolo inicial predeterminado, e alternan a versión da conexión mediante `HELLO 2` / `HELLO 3` e `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` e o codificador de respostas incorporan regras completas de redución a RESP2: os valores baleiros, booleanos, flotantes de dobre precisión, mapeos, conxuntos, envíos e cadeas verbatim de RESP3 escríbense automaticamente nunha sesión RESP2 segundo as regras de Valkey 9.2 como `$ -1`, `:1 / :0`, cadeas en bloque e arrays planos.
+KicuA87B_XD_raDoOxhumA Tanto os comandos como as cargas útiles dos parámetros manteñen sempre a seguridade binaria (fatixas orixinais `&[u8]`), sen conversións forzadas a UTF-8 nin recortes de caracteres.
+@README.md/sv/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Kärnpaket för kodning och avkodning av AnyDB Valkey(Redis) linjeprotokoll, som erbjuder strömbaserad nollkopierad analys av RESP2/RESP3-ramar, 451 kommandos metadatastrukturer samt svarsskrivare i flera versioner.
+uX-7Y2yCalWLc57_1x0h6w # Protokollförhandling och bakåtkompatibilitet med RESP2 som standard
+iHWSJeNGwEnbDLhwffpBFg Nya klientanslutningar och interna skriptanrop använder enhetligt RESP2 som standardstartprotokoll, och byter anslutningsversion via `HELLO 2` / `HELLO 3` samt `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` och svarskodaren har inbyggda fullständiga nedgraderingsregler till RESP2: RESP3:s nullvärden, booleska värden, flyttal med dubbel precision, mappningar, samlingar, push-meddelanden och verbatimsträngar skrivs i en RESP2-session automatiskt enligt Valkey 9.2-reglerna som `$ -1`, `:1 / :0`, bulksträngar respektive platta arrayer.
+KicuA87B_XD_raDoOxhumA Kommandon och parameterbelastningen hålls alltid binärsäkra (ursprungliga `&[u8]`-slices), utan tvångskonvertering till UTF-8 eller teckenbeskärning.
+@README.md/ja/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) ワイヤープロトコルのエンコード/デコードに特化したコアパッケージ。ストリーミング方式のゼロコピーによる RESP2/RESP3 フレーム解析、451 件のコマンドメタデータ構造、および複数バージョン対応のレスポンス書き込み機能を備えます。
+uX-7Y2yCalWLc57_1x0h6w # プロトコル交渉と RESP2 へのデフォルト互換
+iHWSJeNGwEnbDLhwffpBFg 新規クライアント接続および内部スクリプト呼び出しは、いずれもデフォルトの開始プロトコルとして RESP2 を採用し、`HELLO 2` / `HELLO 3` および `RESET` で接続バージョンを切り替えます。
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` とレスポンスエンコーダには、RESP2 への完全なダウングレード規則が組み込まれています。RESP3 の null 値、ブール値、倍精度浮動小数点数、マップ、集合、プッシュ、および逐語文字列は、RESP2 セッションにおいて Valkey 9.2 の規則に従い、自動的に `$ -1`、`:1 / :0`、バッチ文字列、およびフラット配列として書き出されます。
+KicuA87B_XD_raDoOxhumA コマンドおよびパラメータペイロードはすべてバイナリセーフ（生の `&[u8]` スライス）を維持し、UTF-8 による強制変換や文字の切り捨ては行いません。
+@README.md/te/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) వైర్ ప్రోటోకాల్ ఎన్‌కోడింగ్/డీకోడింగ్ కోర్ ప్యాకేజీ; స్ట్రీమింగ్ జీరో-కాపీ RESP2/RESP3 ఫ్రేమ్ పార్సింగ్, 451 కమాండ్ మెటా-డేటా నిర్మాణాలు, అలాగే మల్టీ-వెర్షన్ రెస్పాన్స్ రైటర్‌లను అందిస్తుంది.
+uX-7Y2yCalWLc57_1x0h6w # ప్రోటోకాల్ నెగోషియేషన్ మరియు RESP2 డీఫాల్ట్ కాంపాటిబిలిటీ
+iHWSJeNGwEnbDLhwffpBFg కొత్త క్లయింట్ కనెక్షన్‌లు మరియు అంతర్గత స్క్రిప్ట్ కాల్‌లు రెండింటిలోనూ RESP2ను డీఫాల్ట్ ప్రారంభ ప్రోటోకాల్‌గా గ్రహిస్తాయి, `HELLO 2` / `HELLO 3` మరియు `RESET` ద్వారా కనెక్షన్ వెర్షన్‌ను మార్చడం జరుగుతుంది.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` మరియు రెస్పాన్స్ ఎన్‌కోడర్‌లలో పూర్తి RESP2 డౌన్‌గ్రేడ్ నియమాలు అంతర్నిర్మితంగా ఉన్నాయి: RESP3 యొక్క null, బూలియన్, డబుల్-ప్రిసిజన్ ఫ్లోట్, మ్యాప్, సెట్, పుష్, మరియు వర్బేటీమ్ స్ట్రింగ్‌లు RESP2 సెషన్‌లలో Valkey 9.2 నియమాల ప్రకారం స్వయంచాలకంగా `$ -1`, `:1 / :0`, బల్క్ స్ట్రింగ్, మరియు ఫ్లాట్ అరేలుగా రాయబడతాయి.
+KicuA87B_XD_raDoOxhumA కమాండ్‌లు మరియు పారామీటర్ పేలోడ్‌లు ఎల్లప్పుడూ బైనరీ-సేఫ్‌గా (మూల `&[u8]` స్లైస్‌లుగా) నిలవడం జరుగుతుంది; UTF-8 బలవంతపు రూపాంతరం లేదా అక్షర క్రిప్పింగ్ జరగదు.
+@README.md/sw/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Kifurushi cha msingi cha codec ya itifaki ya mtandaoni ya AnyDB Valkey(Redis), kinachotoa uchanganuzi wa fremu za RESP2/RESP3 za mtiririko bila kuiga data, muundo wa meto wa amri 451, na waandishi wa majibu ya vituo nyingi.
+uX-7Y2yCalWLc57_1x0h6w # Ushauriano wa itifaki na uendelezaji wa awali wa RESP2
+iHWSJeNGwEnbDLhwffpBFg Uunganishaji mpya wa mteja na maitamio ya skripti ya ndani hutumia RESP2 kama itifaki ya awali kwa pamoja, kisha hubadilisha toleo la uunganishaji kwa kutumia `HELLO 2` / `HELLO 3` na `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` na kiandishi cha majibu vina kanuni kamili za ndani za kushuka hadi RESP2: thamani tupu, thamani za boolean, namba za kiasi cha double, ramani, seti, matangazo na mifuanyiko ya maneno ya RESP3 huandikwa kiotomatiki katika mazungumzo ya RESP2 kulingana na kanuni za Valkey 9.2 kuwa `$ -1`, `:1 / :0`, mifuanyiko ya mifuanyiko na mifumo iliyolegeza.
+KicuA87B_XD_raDoOxhumA Amri na mizigo ya vigezo zote hubaki salama kwa mfumo wa binary (vipande vya awali vya `&[u8]`), bila kubadilishwa kwa nguvu kuwa UTF-8 wala kukatwa kwa herufi.
+@README.md/mk/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Основен пакет за кодирање/декодирање на линискиот протокол на AnyDB Valkey (Redis), кој обезбедува стриминг анализа на RESP2/RESP3 рамки без копирање, метадански структури за 451 команди и пишувач за одговори со повеќе верзии.
+uX-7Y2yCalWLc57_1x0h6w # Договорување на протоколот и замесена компатибилност со RESP2
+iHWSJeNGwEnbDLhwffpBFg Невите клиентски врски и повиките на внатрешни скрипти по замесено започнуваат со RESP2 како стартен протокол, а верзијата на врската се менува преку `HELLO 2` / `HELLO 3` и `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` и одговорниот енкодер вградено ги содржат целосните правила за враќање на RESP2: празната вредност, логичката вредност, дуплата прецизна сочлена бројка, мапа, множество, потис и дословната низа од RESP3 автоматски се запишуваат во RESP2-сесија според правилата на Valkey 9.2 како `$ -1`, `:1 / :0`, групирани низи и рамни низи.
+KicuA87B_XD_raDoOxhumA Командите и товарот на параметрите секогаш се задржуваат бинарно безбедно (оригинални `&[u8]` сечки), без принудно претворање во UTF-8 или отсечка на знаци.
+@README.md/ku/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Pakêta bingehîn a kodkirin û vekodîna protokola xêzî ya AnyDB Valkey(Redis), ku analîza çarçoveyên RESP2/RESP3 a herikbar û bê-kopî, avahiya metayetîyên 451 fermanan û nivîskarên bersivê yên pir-versiyonê pêşkêş dike.
+uX-7Y2yCalWLc57_1x0h6w # Hevpeymaniya protokolê û lihevhatina bingehîn a RESP2
+iHWSJeNGwEnbDLhwffpBFg Girêdanên nû yên karyar û bangkirinên skriptên hundirîn bi yekgirtîbûn RESP2 wekî protokola destpêkê ya bingehîn digirin, û bi `HELLO 2` / `HELLO 3` û `RESET` versiyona girêdanê diguherînin.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` û kodkerê bersivê rêzikên temam ên paşveçûna RESP2 di xwe de hene: nirxên vala, boolean, hejmarên xal-kevnar ên du-qatî, nexşe, kom, push û stringên bi-tûk di civîna RESP2 de, bi awayekî xweber li gorî rêzikên Valkey 9.2 wek `$ -1`, `:1 / :0`, stringên mezin û arrayên pûç tên nivîsandin.
+KicuA87B_XD_raDoOxhumA Ferman û barê parametreyan bi hemû awayî ewlehiya binary têne parastin (slice-ên orîjînal ên `&[u8]`), bêyî veguherandina bi zorê ya UTF-8 an qutkirina karakteran.
+@README.md/sq/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Paketi kryesor i kodimit/dekodimit të protokollit të linjës AnyDB Valkey (Redis), i cili ofron analizimin e rrjedhshëm me zero-kopim të kuadrove RESP2/RESP3, strukturat metadatomike për 451 komanda dhe shkruesit e përgjigjeve për shumë versione.
+uX-7Y2yCalWLc57_1x0h6w # Pajtimi i protokollit dhe përputhshmëria e parazgjedhur me RESP2
+iHWSJeNGwEnbDLhwffpBFg Lidhjet e reja me klientin dhe thirrjet e skriptëve të brendshëm përdorin në mënyrë të njëtrajtshme RESP2 si protokoll fillestar të parazgjedhur dhe kalojnë midis versioneve të lidhjes përmes `HELLO 2` / `HELLO 3` dhe `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` dhe koduesi i përgjigjeve kanë të integruara rregulla të plota për rënie në RESP2: vlerat e zbrazëta, booleanët, numrat me saktësi të dyfishtë, hartat, bashkësitë, njoftimet (push) dhe vargjet me prefiks (verbatim) në RESP3 shndërrohen automatikisht në sesionet RESP2 sipas rregullave të Valkey 9.2, duke u shkruar si `$ -1`, `:1 / :0`, vargje në formë batch dhe vektorë të sheshtë.
+KicuA87B_XD_raDoOxhumA Ngarkesat e komandave dhe parametrave ruhen gjithmonë të sigurta për binarët (feta origjinale `&[u8]`), pa konvertim të detyruar në UTF-8 ashtu edhe pa prerje karakteresh.
+@README.md/am/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A የAnyDB Valkey(Redis) የመስመር ፕሮቶኮል ኮዲንግ/ዲኮዲንግ ዋና ፓኬጅ፤ ስትሪም ያለውን ዜሮ-ኮፒ RESP2/RESP3 ፍሬም ትንታኔ፣ 451 የትእዛዝ መቶራዊ መዋቅሮችን እና ለብዙ ስሪቶች የሚሰራ የምላሽ ጽሟጻጊዎችን ያቀርባል።
+uX-7Y2yCalWLc57_1x0h6w # የፕሮቶኮል ምክክር እና ከRESP2 ጋር የግንዛቤ ዝምድና
+iHWSJeNGwEnbDLhwffpBFg አዳዲስ የደንበኛ ግንኙነቶች እና የውስጥ ስክሪፕት ጥሪዎች በሁሉም ጊዜ RESP2ን እንደ መደበኛ መነሻ ፕሮቶኮል ይጠቀማሉ፤ የግንኙነቱን ስሪት ደግሞ በ`HELLO 2` / `HELLO 3` እና በ`RESET` ይቀይራሉ።
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` እና የምላሽ ኢንኮደሮች ሙሉ የRESP2 ዝቅ ያደንቂ ደንቦችን ያስገቡ ናቸው፦ በRESP3 ያሉ ባዶ እሴቶች፣ ቡሊያንዎች፣ ከፍተኛ ትክክለኛነት ያላቸው ፍሎቶች፣ ማፕዎች፣ ሴቶች፣ ምልክቶች እና ቃላት በቃላት የተጻፉ ስትሪንጎች በRESP2 ስሪት ውስጥ በValkey 9.2 ደንቦች መሠረት በራሳቸው `$ -1`፣ `:1 / :0`፣ ባች ስትሪንጎች እና ጠፍጣፋ አረፋዎች ሆነው ይጻፋሉ።
+KicuA87B_XD_raDoOxhumA ትእዛዞችና የመለኪያ ጭነቶች በሁሉም ጊዜ ባይነሪ ደህንነት ይጠበቃሉ፤ የመጀመሪያውን `&[u8]` ስሊስ ይጠቀማሉ፣ በUTF-8 ግድ የማለፍም ሆነ ፊደላትን በመቁረጥ አይቀይሩም።
+@README.md/fi/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB:n Valkey(Redis)-linjaprotokollan koodaus- ja purkupaketti; tarjoaa suoratoimisen nollakopiointisen RESP2/RESP3-kehyksen analysoinnin, 451 komennon metatietorakenteen sekä useiden versioiden vastauskirjoittimen.
+uX-7Y2yCalWLc57_1x0h6w # Protokollaneuvottelu ja oletusyhteensopivuus RESP2:n kanssa
+iHWSJeNGwEnbDLhwffpBFg Uudet asiakasyhteydet ja sisäiset skriptikutsut käyttävät oletusarvoisesti RESP2:ta aloitusprotokollana, ja yhteyden versiota vaihdetaan komendoilla `HELLO 2` / `HELLO 3` sekä `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ja vastauskoodaaja sisältävät täydelliset RESP2-taaksepäinsovitussäännöt: RESP3:n tyhjät arvot, totuusarvot, kakspistetuken liukuluvut, kartiot, joukot, lähetetyt arvot ja merkkimerkityt merkkijonot kirjoitetaan RESP2-istunnoissa automaattisesti Valkey 9.2 -sääntöjen mukaisesti muodoissa `$ -1`, `:1 / :0` sekä massamerkkijonoina ja tasaisina taulukkoina.
+KicuA87B_XD_raDoOxhumA Komennot ja parametrien hyötykuorma säilytetään aina binaarisesti turvallisina alkuperäisinä `&[u8]`-viipaleina ilman UTF-8-pakotettua muunnosta tai merkkien leikkaamista.
+@README.md/ca/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Paquet central de codificació i descodificació del protocol de línia d'AnyDB Valkey (Redis), que ofereix anàlisi de trames RESP2/RESP3 en flux i sense còpies, una estructura de metadades de 451 comandes i escriptors de resposta per a múltiples versions.
+uX-7Y2yCalWLc57_1x0h6w # Negociació del protocol i compatibilitat predeterminada amb RESP2
+iHWSJeNGwEnbDLhwffpBFg Tant les noves connexions de client com les crides internes a scripts utilitzen RESP2 com a protocol inicial predeterminat, i canvien la versió de la connexió mitjançant `HELLO 2` / `HELLO 3` i `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` i el codificador de respostes incorporen regles completes de retrocompatibilitat amb RESP2: els valors nuls, els booleans, els nombres de coma flotant de doble precisió, els mapes, els conjunts, les notificacions i les cadenes literals de RESP3 s'escriuen automàticament en una sessió RESP2 com `$ -1`, `:1 / :0`, cadenes en massa i arrays plans, seguint les regles de Valkey 9.2.
+KicuA87B_XD_raDoOxhumA Tant les comandes com les càrregues útils dels paràmetres es mantenen sempre segures per a dades binàries (amb talls `&[u8]` originals), sense conversió forçada a UTF-8 ni retallat de caràcters.
+@README.md/sr/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Osnovni paket za koderanje i dekoderanje linijskog protokola AnyDB Valkey(Redis); pruža strimovanje bez kopiranja za analizu RESP2/RESP3 kadrova, metastrukture za 451 komandu i pisare odgovora za više verzija.
+uX-7Y2yCalWLc57_1x0h6w # Pregovori o protokolu i podrazumevana kompatibilnost sa RESP2
+iHWSJeNGwEnbDLhwffpBFg Nova klijentska povezivanja i interni pozivi skripti jednoliko koriste RESP2 kao podrazumni početni protokol, a verzija veze se prebacuje pomoću `HELLO 2` / `HELLO 3` i `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` i enkoder odgovora imaju ugrađena potpuna pravila za povlačenje na RESP2: prazne vrednosti, bojeve, brojevi dvostruke preciznosti pokretnog zareza, mape, skupovi, potisnute vrednosti i doslovni nizovi znakova iz RESP3 u RESP2 sesiji se automatski zapisuju prema pravilima Valkey 9.2 kao `$ -1`, `:1 / :0`, grupisani niz znakova i ravni nizovi.
+KicuA87B_XD_raDoOxhumA Tereti komandi i argumenata uvek ostaju bezbedni za binarne podatke (izvorni `&[u8]` rezovi), bez prisilne konverzije u UTF-8 ili odsecanja znakova.
+@README.md/be/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Асноўны пакет кадавання і дэкадавання пратакольнага пратокa AnyDB Valkey(Redis), які забяспечвае патокавае разбіранне кадр RESP2/RESP3 без капіравання даных, метаструктуры 451 каманды і запісвальнікі адказаў для некалькіх версій.
+uX-7Y2yCalWLc57_1x0h6w # Пагадненне пратакола і сумяшчальнасць з RESP2 па змаўчанні
+iHWSJeNGwEnbDLhwffpBFg Пры стварэнні новага кліентскага злучэння і ўнутраным выкліках сцэнарыяў RESP2 абіраецца пратаколам па змаўчанні; версія злучэння пераключаецца з дапамогай `HELLO 2` / `HELLO 3` і `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` і кодзіроўшчык адказаў утрымліваюць поўны набор правілаў дэградацыі да RESP2: пустое значэнне, булевыя велічыні, лікі звышдакладнасці з рухомай коскай, мапы, мноствы, паштовыя паведамленні і літаральныя радкі RESP3 аўтаматычна запісваюцца ў сесіі RESP2 паводле правілаў Valkey 9.2 як `$ -1`, `:1 / :0`, радковікі вялікага аб'ёму і сплясканыя масівы.
+KicuA87B_XD_raDoOxhumA Каманды і загрузкі параметраў заўсёды захоўваюць бінарную бяспеку (зыходныя зрэзы `&[u8]`), без прымусовага пераўтварэння ў UTF-8 або абразання сімвалаў.
+@README.md/eu/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey (Redis) kable-protokoloaren kodetze-deskodetze pakete zentralea; fluxu bidezko zero-kopia RESP2/RESP3 marken analisia, 451 aginduren metadatu-egiturak eta bertsio anitzeko erantzun-idazleak eskaintzen ditu.
+uX-7Y2yCalWLc57_1x0h6w # Protokoloen negoziazioa eta RESP2rekin berezko bateragarritasuna
+iHWSJeNGwEnbDLhwffpBFg Bezero-konexio berriak eta barruko eskuizkrien deialdiak RESP2 erabiltzen dute hasierako protokolo gisa, eta `HELLO 2` / `HELLO 3` eta `RESET` bidez aldatzen da konexioaren bertsioa.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply`-k eta erantzun-kodetzaileak RESP2ra jaisteko arau osoak dituzte barnean: RESP3ko balio hutsak, balio booleoak, bikoitza zehaztasuneko flotatzaileak, mapak, bildumak, bidalketak eta hitzez hitzeko kateak Valkey 9.2ren arauen arabera idazten dira automatikoki RESP2ko saioetan: `$ -1`, `:1 / :0`, kate multzoak eta array lausoak.
+KicuA87B_XD_raDoOxhumA Agindiak eta parametroen kargak bitseguruak mantentzen dira beti (jatorrizko `&[u8]` zatikiak), UTF-8rako beharrezko bihurketarik edo karaktere-trenkamendurik gabe.
+@README.md/tt/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) сызык протоколын кодлау/декодлау өзен пакеты: агымлы нуль күчерүле RESP2/RESP3 кадрларын анализлау, 451 команда метамәгълүматы структурасы һәм берничә версияле җавап яздыргыч тәкъдим итә.
+uX-7Y2yCalWLc57_1x0h6w # Протоколны килешү һәм RESP2 белән элеккечә ярашлылык
+iHWSJeNGwEnbDLhwffpBFg Яңа клиент тоташулары да, эчке скрипт чакырулары да башта RESP2 протоколын стандарт итеп куллана; тоташу версиясе `HELLO 2` / `HELLO 3` һәм `RESET` ярдәмендә алыштырыла.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` һәм җавап кодлаучы эчендә RESP2 версиясенә төшерүнең тулы кагыйдәләре урнаштырылган: RESP3-тагы буш кыйммәт, логик кыйммәт, югары төгәллектәге йөзлек сан, мап, җыелма, этәрелгән мәгълүмат һәм сүзгә-сүз җыелма Valkey 9.2 кагыйдәләре буенча RESP2 сеансында автоматик рәвештә `$ -1`, `:1 / :0`, пакетлы җыелма һәм яссы массив рәвешендә языла.
+KicuA87B_XD_raDoOxhumA Командалар һәм параметр йөкләре һәрвакыт бинар яктан имин килеш (беренчел `&[u8]` слайслары рәвешендә) саклана; аларны UTF-8-гә мәҗбүри үзгәртү яки символларын кыскарту юл куйылмый.
+@README.md/eo/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) linia-protokola kod- kaj malkod-kerna paketo, kiu provizas fluigan senkopian analizon de RESP2/RESP3-kadroj, metadatumstrukturojn de 451 komandoj kaj plurversian respondskribilon.
+uX-7Y2yCalWLc57_1x0h6w # Protokola proponado kaj defaŭlta RESP2-kongrueco
+iHWSJeNGwEnbDLhwffpBFg Novaj klientaj konektoj kaj internaj skriptaj alvokoj unue uzas RESP2 kiel defaŭltan komenca protokolo, kaj ŝanĝas la konektan version per `HELLO 2` / `HELLO 3` kaj `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` kaj la respondkodigo enhavas kompletajn enkonstruitajn RESP2-malsuprenigajn regulojn: nuloj, buleoj, duoble precizaj flosnumeroj, mapoj, aroj, puŝoj kaj vortecaj ĉenoj de RESP3 estas aŭtomate skribataj en RESP2-sesioj laŭ la Valkey 9.2-reguloj kiel `$ -1`, `:1 / :0`, amasaj ĉenoj kaj plataj vektoroj.
+KicuA87B_XD_raDoOxhumA Komandoj kaj parametroŝarĝoj ĉiam konserviĝas binare sekuraj (krudaj `&[u8]`-tranĉaĵoj), sen UTF-8-a fortigo aŭ fortranĉado de signoj.
+@README.md/is/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Kjarnapakki AnyDB Valkey(Redis) fyrir kóðun og afkóðun línuprótons, sem veitir streymisbundna núllafritandi greiningu á RESP2/RESP3-kerrum, gagnasnið fyrir 451 skipun og svarritara fyrir margar útgáfur.
+uX-7Y2yCalWLc57_1x0h6w # Prótolsamkomulag og sjálfgefin samhæfni við RESP2
+iHWSJeNGwEnbDLhwffpBFg Bæði nýjar viðskiptavinn tengingar og innri skiptaköll nota RESP2 sem sjálfgefna upphafsprótól, en tengingarútgáfa er skipt um með `HELLO 2` / `HELLO 3` og `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` og svarritarinn innihalda fullfjölgaðar niðurstigunarreglur fyrir RESP2: tóm gildi, booleans, tvístöðugleifur, kort, mengi, sendi og staf-fyrir-staf-strengir úr RESP3 eru sjálfkrafa rituð í RESP2-samskiptum samkvæmt reglum Valkey 9.2 sem `$ -1`, `:1 / :0`, hóprestir og flatar fylkir.
+KicuA87B_XD_raDoOxhumA Skipanir og stikagögn eru alltaf haldin örugg í tvíundarformi (upphaflegir `&[u8]`-skurðir), án þess að umbreyta þeim í UTF-8 eða skera af stafina.
+@README.md/lv/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey (Redis) līnijas protokola kodēšanas un dekodēšanas kodolpakotne, kas nodrošina straumētas bez kopēšanas RESP2/RESP3 kadru analīzi, 451 komandu metadatu struktūras un daudzversiju atbilžu rakstītāju.
+uX-7Y2yCalWLc57_1x0h6w # Protokola vienošanās un RESP2 noklusējuma saderība
+iHWSJeNGwEnbDLhwffpBFg Jauniem klienta savienojumiem un iekšējiem skriptu izsaukumiem pēc noklusējuma vienmēr tiek izmantots RESP2 kā sākuma protokols, bet savienojuma versiju pārslēdz, izmantojot `HELLO 2` / `HELLO 3` un `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` un atbilšu kodētājā ir iebūvēti pilnīgi RESP2 lejupslēgšanas noteikumi: RESP3 tukšā vērtība, booleans, dubultās precizitātes peldošais komats, karte, kopa, paziņojums un vārda pa vārdam virkne RESP2 sesijā saskaņā ar Valkey 9.2 noteikumiem tiek automātiski rakstīti kā `$ -1`, `:1 / :0`, masveida virkne un plakans masīvs.
+KicuA87B_XD_raDoOxhumA Komandu un parametru slodze vienmēr tiek saglabāta bināri drošā formātā (sākotnējais `&[u8]` šķēlums), neveicot UTF-8 piespiedu pārveidošanu vai simbolu apgriešanu.
+@README.md/ka/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) ხაზოვანი პროტოკოლის კოდირებისა და დეკოდირების ძირითადი პაკეტი, რომელიც უზრუნველყოფს ნაკადურ, ნულ-დამსახურებულ RESP2/RESP3 ჩარჩოების ანალიზს, 451 ბრძანების მეტა-მონაცემთა სტრუქტურასა და მრავალვერსიანი რეაგირების მწერლებს.
+uX-7Y2yCalWLc57_1x0h6w # პროტოკოლის შეთანხმება და RESP2-თან დეფოლტური თავსებადობა
+iHWSJeNGwEnbDLhwffpBFg ახალი კლიენტის კავშირის შექმნისა და შიდა სკრიპტის გამოძახებისას ერთობლივად გამოიყენება RESP2 როგორც დეფოლტური საწყისი პროტოკოლი, ხოლო კავშირის ვერსიის გადართვა ხდება `HELLO 2` / `HELLO 3` და `RESET`-ის მეშვეობით.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply`-სა და რეაგირების კოდირებში ჩაშენებულია RESP2-ზე დაქვეითების სრული წესები: RESP3-ის ცარიელი მნიშვნელობა, ბულის მნიშვნელობა, ორმაგი სიზუსტის ნამდვილი რიცხვი, მანქანა, ნაკრები, პუში და სიტყვასიტყვითი სტრიქონი RESP2 სესიაში ავტომატურად იწერება Valkey 9.2-ის წესების შესაბამისად როგორც `$ -1`, `:1 / :0`, ბალქ სტრიქონი და ბრტყელი მასივი.
+KicuA87B_XD_raDoOxhumA ბრძანებისა და არგუმენტების ტვირთი ყოველთვის ინარჩუნებს ბინარულ უსაფრთხოებას (პირველყოფილი `&[u8]` სლაისი), UTF-8-ზე ძლიერი გარდაქმნის ან სიმბოლოების მოჭრის გარეშე.
+@README.md/hr/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) paket za kodiranje i dekodiranje linijskog protokola; omogućuje strimiranje s nulom kopiranja okvira RESP2/RESP3, strukturu metapodataka za 451 naredbu te pisac odgovora za više verzija.
+uX-7Y2yCalWLc57_1x0h6w # Pregovaranje protokola i zadana kompatibilnost s RESP2-om
+iHWSJeNGwEnbDLhwffpBFg Pri novim klijentskim vezama i internim pozivima skripti kao zadani početni protokol koristi se RESP2, a verzija veze mijenja se naredbama `HELLO 2` / `HELLO 3` i `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` i koder odgovora sadrže ugrađena potpuna pravila za pad na RESP2: prazne vrijednosti, booleove, brojevi dvostruke preciznosti, mape, skupovi, poruke i doslovne niske iz RESP3-a u RESP2 sesiji automatski se zapisuju prema pravilima Valkeyja 9.2 kao `$ -1`, `:1 / :0`, bulk niske i ravni nizovi.
+KicuA87B_XD_raDoOxhumA Naredbe i podaci parametara uvijek ostaju binarno sigurni (izvorni `&[u8]` rezovi), bez prisilnog pretvaranja u UTF-8 ili obrezivanja znakova.
+@README.md/nl/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Kernelpakket voor codering en decodering van het Valkey(Redis)-lijnprotocol in AnyDB, met streamende zero-copy frameparsing voor RESP2/RESP3, een metadatastructuur voor 451 commando's en een respons-schrijver voor meerdere versies.
+uX-7Y2yCalWLc57_1x0h6w # Protocolonderhandeling en standaard-RESP2-compatibiliteit
+iHWSJeNGwEnbDLhwffpBFg Nieuwe clientverbindingen en interne scriptaanroepen gebruiken standaard RESP2 als startprotocol; de versie van de verbinding wordt omgeschakeld via `HELLO 2` / `HELLO 3` en `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` en de responsencoder bevatten volledige ingebouwde RESP2-downgraderegels: nullwaarden, booleaanse waarden, dubbel-precision floating-pointwaarden, mappen, verzamelingen, pushberichten en bulkstrings uit RESP3 worden in een RESP2-sessie automatisch volgens de Valkey 9.2-regels geschreven als `$ -1`, `:1 / :0`, bulkstrings en platte arrays.
+KicuA87B_XD_raDoOxhumA Commando's en de payload van parameters blijven uitsluitend binary-safe (als oorspronkelijke `&[u8]`-slices), zonder gedwongen UTF-8-conversie of karakterafkapping.
+@README.md/ur/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) وائر پروٹوکول انکوڈنگ/ڈیکوڈنگ کا مرکزی پیکیج، جو اسٹریمنگ زیرو-کاپی RESP2/RESP3 فریمز کی پارسنگ، 451 کمانڈز کے میٹا ڈیٹا اسٹرکچرز اور ملٹی ورژن رسپانس رائیٹرز فراہم کرتا ہے۔
+uX-7Y2yCalWLc57_1x0h6w # پروٹوکول مذاکرات اور RESP2 کے ساتھ ڈیفالٹ مطابقت
+iHWSJeNGwEnbDLhwffpBFg نئے کلائنٹ کنکشنز اور اندرونی اسکرپٹ کالز دونوں کے لیے RESP2 کو بطور ڈیفالٹ ابتدائی پروٹوکول استعمال کیا جاتا ہے، جبکہ `HELLO 2` / `HELLO 3` اور `RESET` کے ذریعے کنکشن ورژن تبدیل کیا جا سکتا ہے۔
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` اور رسپانس انکوڈر میں مکمل RESP2 ڈاؤن گریڈنگ کے قواعد پہلے سے موجود ہیں: RESP3 کے خالی قدر، بولین، ڈبل پریسیشن فلوٹنگ پوائنٹ، میپ، سیٹ، پش اور لیٹرل اسٹرنگز کو RESP2 سیشن میں Valkey 9.2 کے قواعد کے مطابق خودکار طور پر `$ -1`، `:1 / :0`، بچ اسٹرنگز اور فلیٹ ایرز میں لکھا جاتا ہے۔
+KicuA87B_XD_raDoOxhumA کمانڈز اور پیرامیٹر لوڈز ہمیشہ بائنری سیف (اصل `&[u8]` اسلائیس) رکھے جاتے ہیں، اور انہیں UTF-8 کے ذریعے زبردستی تبدیل یا کریکٹر تراش نہیں کیا جاتا۔
+@README.md/hy/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) գծային արձանագրության կոդավորման-վերծանման հիմնական փաթեթը. ապահովում է հոսքային՝ առանց պատճենման RESP2/RESP3 շրջանակների վերծանում, 451 հրամանի մետատվյալների կառուցվածք և բազմատարբերակ արձագանքների գրիչ։
+uX-7Y2yCalWLc57_1x0h6w # Արձանագրության բանակցություն և RESP2-ի լռելյայն համատեղելիություն
+iHWSJeNGwEnbDLhwffpBFg Հաճախորդի նոր կապերն ու ներքին սկրիպտային կանչները լռելյայն սկզբնական արձանագրություն որպես RESP2 են կիրառում, իսկ կապի տարբերակը փոխվում է `HELLO 2` / `HELLO 3` և `RESET` հրամաններով։
+oXx2N4abzaTeBSGULsxfqA `ScriptReply`-ը և արձագանքի կոդավորիչը ներկառուցված են RESP2-ի ամբողջական նվազեցման կանոններով. RESP3-ի դատարկ արժեքները, բուլյան արժեքները, կրկնակի ճշգրտության լողացող կետով թվերը, քարտեզները, բազմությունները, հրապարակումները և բառ առ բառ շաղակիրները RESP2 նստաշրջանում ինքնաբերաբար գրվում են Valkey 9.2 կանոններով՝ համապատասխանաբար `$ -1`, `:1 / :0`, զանգվածային շաղակիրներ և հարթ զանգվածներ։
+KicuA87B_XD_raDoOxhumA Հրամաններն ու պարամետրերի բեռը մշտապես պահպանվում են որպես բայթային ապահով տվյալներ (նախնական `&[u8]` կտորներ)՝ առանց UTF-8-ով հարկադիր փոխակերպման կամ նիշերի կրճատման։
+@README.md/as/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) ৰ লাইন-প্ৰট'ক'ল এনক'ডা-ডিক'ডা মূল পেকেজ, যিয়ে ষ্ট্ৰীমিং জিৰ'কপি RESP2/RESP3 ফ্ৰেম বিশ্লেষণ, 451টা কমাণ্ডৰ মেটাডাটা ষ্ট্ৰাকচাৰ আৰু বহু-সংস্কৰণৰ ৰেসপ'নছ ৰাইটাৰ প্ৰদান কৰে।
+uX-7Y2yCalWLc57_1x0h6w # প্ৰট'ক'ল আলোচনা আৰু RESP2-ৰ ডিফ'ল্ট সামঞ্জস্যতা
+iHWSJeNGwEnbDLhwffpBFg নতুন ক্লায়েণ্ট সংযোগ আৰু আভ্যন্তৰীণ স্ক্ৰিপ্ট কল দুয়োটাতে RESP2-ক ডিফ'ল্ট আৰম্ভণি প্ৰট'ক'ল হিচাপে গ্ৰহণ কৰা হয়, আৰু `HELLO 2` / `HELLO 3` আৰু `RESET`-ৰ জৰিয়তে সংযোগৰ সংস্কৰণ সলনি কৰা হয়।
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` আৰু ৰেসপ'নছ এনক'ডাৰত সম্পূৰ্ণ RESP2 ডাউনগ্ৰেড নিয়ম অন্তৰ্নিহিত: RESP3-ৰ শূন্য মান, বুলিয়ান, ডাবল-প্ৰিচিজন ফ্ল'টিং-প'ইণ্ট, মেপ, ছেট, পুছ আৰু ভাৰবেটিম ষ্ট্ৰিং—সকলো RESP2 ছেশ্যনত Valkey 9.2-ৰ নিয়ম অনুসৰি স্বয়ংক্ৰিয়ভাৱে `$ -1`, `:1 / :0`, বাল্ক ষ্ট্ৰিং আৰু ফ্লেট এৰে হিচাপে লিখা হয়।
+KicuA87B_XD_raDoOxhumA কমাণ্ড আৰু প্ৰেৰাৰ পে'লড সদায় বাইনাৰি-চেফ ৰখা হয় (মূল `&[u8]` স্লাইচ), কোনো UTF-8 জোৰকৈ ৰূপান্তৰ বা অক্ষৰ কাটি-সাইলন নহয়।
+@README.md/tg/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Бастаи асосии рамзгузорӣ ва рамзкушоии протоколи хаттии AnyDB Valkey(Redis), ки таҳлили ҷараёнии чаҳорчӯбаҳои RESP2/RESP3 бо нул-кӯчонӣ, сохтори додаҳои метавии 451 фармон ва навиштакунандаи ҷавобҳои чандверсияро пешниҳод мекунад.
+uX-7Y2yCalWLc57_1x0h6w # Мувофиқаи протокол ва мутобиқати пешфарз бо RESP2
+iHWSJeNGwEnbDLhwffpBFg Пайвастшавии нави муштарӣ ва даъвоҳои дохилии скриптҳо якҷоя ба RESP2 ҳамчун протоколи ибтидоии пешфарз омада, версияи пайвастшавӣ тавассути `HELLO 2` / `HELLO 3` ва `RESET` иваз карда мешавад.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ва рамзкуни ҷавоб қоидаҳои пурраи пасткунии RESP2-ро дохил доранд: қимати холӣ, булӣ, адади нуқтаи шинокунандаи дақиқии дукарата, харита, маҷмӯа, паёми пуш ва сатри калима ба калимаи RESP3 дар муомилаи RESP2 тавассути қоидаҳои Valkey 9.2 ба таври худкор чун `$ -1`, `:1 / :0`, сатри силсилавӣ ва массиви ҳамвор навишта мешаванд.
+KicuA87B_XD_raDoOxhumA Бори фармонҳо ва параметрҳо ҳамеша ба таври бехатар барои додаҳои байнитӣ нигоҳ дошта мешаванд (тасмаи аслии `&[u8]`), бе табдили маҷбурӣ ба UTF-8 ё буридани аломатҳо.
+@README.md/cy/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Pecyn craidd codiad/dadgodiant protocol llinell AnyDB Valkey(Redis), sy'n darparu dadansoddiad fframiau RESP2/RESP3 yn friddiadol heb gopïo, strwythurau meta-ddata ar gyfer 451 o orchymyn, ac ysgrifennwyr ymateb aml-fersiwn.
+uX-7Y2yCalWLc57_1x0h6w # Negodi protocol a chydnawsedd rhagfur â RESP2
+iHWSJeNGwEnbDLhwffpBFg Mae cysylltiadau cleient newydd a galwadau sgript fewnol yn defnyddio RESP2 fel protocol cychwynnol rhagfur, ac yn newid fersiwn y cysylltiad drwy `HELLO 2` / `HELLO 3` a `RESET`.
+oXx2N4abzaTeBSGULsxfqA Mae `ScriptReply` a'r codwr ymateb yn cynnwys rheol lawn o ostwng i RESP2: mae gwerthoedd gwag, gwerthoedd boolean, rhifau degoglydd dwbl, mapiau, setiau, gwerthoedd sythgedynnol a strignau gair-er-gair o RESP3 yn cael eu hysgrifennu'n awtomatig fel `$ -1`, `:1 / :0`, strignau swmp a chyfresi fflat mewn sesiynau RESP2 yn ôl rheolau Valkey 9.2.
+KicuA87B_XD_raDoOxhumA Cadweir carg gorchymyn a pharamedr yn binïal-ddiogel bob amser (slice `&[u8]` craidd), heb orfodi trosi i UTF-8 na chopïo nodau.
+@README.md/km/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) ផ្នែកស្នូលសម្រាប់កូដនិងដេកូដក្បួនដោះស្រាយបណ្តាញ ដែលផ្តល់ការវិភាគហ្វ្រេម RESP2/RESP3 ប្រកបដោយស្ទ្រីម និងគ្មានការចម្លង រចនាសម្ព័ន្ធដូរសញ្ញាសម្រាប់បញ្ជាចំនួន 451 ព្រមទាំងឧបករណ៍សរសេរឆ្លើយតបសម្រាប់កំណែជាច្រើន។
+uX-7Y2yCalWLc57_1x0h6w # ការចរចាក្បួនដោះស្រាយ និងការស៊ីសង្វាក់ជាមួយ RESP2 ជាស្តង់ដារ
+iHWSJeNGwEnbDLhwffpBFg ការបង្កើតការតភ្ជាប់ក្រាហ្វិកថ្មី និងការហៅប្រើស្គ្រីបខាងក្នុង សុទ្ធតែប្រើ RESP2 ជាក្បួនដោះស្រាយចាប់ផ្តើមស្តង់ដារ ហើយប្តូរកំណែនៃការតភ្ជាប់តាមរយៈ `HELLO 2` / `HELLO 3` និង `RESET`។
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` និងឧបករណ៍កូដឆ្លើយតបមានច្បាប់បញ្ចុះកំណែ RESP2 ពេញលេញក្នុងខ្លួន៖ តម្លៃទទេ តម្លៃបូលីយ៉ាន់ ចំនួនទសភាគភាពជាក់លាក់ទ្វេ ម៉ាប សំណុំ ការផ្ញើ និងខ្សែអក្សរតាមអក្សរនៃ RESP3 នឹងត្រូវសរសេរដោយស្វ័យប្រវត្តិក្នុងកំណត់របៀប RESP2 តាមច្បាប់ Valkey 9.2 ជា `$ -1` ចំណត់ `:1 / :0` ខ្សែអក្សរបាច់ និងអារេរាប់។
+KicuA87B_XD_raDoOxhumA បញ្ជា និងបន្ទុកប៉ារ៉ាម៉ែត្រទាំងអស់ត្រូវរក្សាសុវត្ថិភាពប៊ីនារី (ជាស្លាយ `&[u8]` ដើម) ដោយមិនប្រែក្លាយជា UTF-8 ដោយបង្ខំ ឬកាត់តអក្សរឡើយ។
+@README.md/ky/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) сым протоколун коддоо-декоддоонун негизги пакети: агымдуу нөл-көчүрүү RESP2/RESP3 кадрларын талдоо, 451 буйруктун метадата түзүмдөрү жана көп нускалуу жооп жазуучулары камтылган.
+uX-7Y2yCalWLc57_1x0h6w # Протокол боюнча макулдашуу жана RESP2 менен демейки шайкештик
+iHWSJeNGwEnbDLhwffpBFg Жаңы кардар туташуулары жана ички скрипт чакыруулары бирдей RESP2ни демейки баштапкы протокол катары колдонуп, туташуунун нускасын `HELLO 2` / `HELLO 3` жана `RESET` аркылуу алмаштырат.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` жана жооп коддогучу ичинде RESP2ге толук төмөндөтүү эрежелери бар: RESP3төгү бош маанилер, булеандар, эки тактыктагы учуруучу сан, маанилер картасы, топтомдор, түртмөлөр жана сөз сайын саптар RESP2 сессиясында Valkey 9.2 эрежелери боюнча автоматтык түрдө `$ -1`, `:1 / :0`, массалык саптар жана жалпак массивдер катары жазылат.
+KicuA87B_XD_raDoOxhumA Буйруктар жана параметрлердин жүктөмдөрү ар дайым бинардык коопсуз абалда (баштапкы `&[u8]` слайстарында) сакталат, UTF-8 аркылуу мажбурлап которуу же символдорду кыскартуу жүргүзүлбөйт.
+@README.md/uz/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) liniya protokoli kodlash-dekodlashning asosiy paketi bo‘lib, oqimli nol nusxalash RESP2/RESP3 kadrini tahlil qilish, 451 ta buyruq meta-ma’lumotlari strukturalari hamda ko‘p versiyali javob yozuvchisini taqdim etadi.
+uX-7Y2yCalWLc57_1x0h6w # Protokol muzokarasi va RESP2 bilan standart moslik
+iHWSJeNGwEnbDLhwffpBFg Yangi mijoz ulanishlari va ichki skript chaqiruvlari RESP2 ni standart boshlang‘ich protokol sifatida qo‘llaydi, ulanish versiyasi esa `HELLO 2` / `HELLO 3` hamda `RESET` orqali almashtiriladi.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` va javob kodlovchisi RESP2 ga pasaytirishning to‘liq qoidalari ichida ishlaydi: RESP3 dagi bo‘sh qiymatlar, mantiqiy qiymatlar, yuqori aniqlikdagi o‘nlik kasrlar, xaritalar, to‘plamlar, pushlar va so‘zma-so‘z satrlar RESP2 sessiyasida Valkey 9.2 qoidalariga muvofiq avtomatik ravishda `$ -1`, `:1 / :0`, massivli satrlar va tekis massivlar ko‘rinishida yoziladi.
+KicuA87B_XD_raDoOxhumA Buyruqlar va parametrlar yuklamalari doimo ikkilik xavfsizlikni saqlaydi (dastlabki `&[u8]` kesmalari), UTF-8 ga majburiy o‘zgartirish yoki belgilarni kesib tashlashdan o‘tkazilmaydi.
+@README.md/af/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis)-lynprotokol-kodeer/ontkodeer-kernpakket wat stroomende nul-kopie RESP2/RESP3-raamontleding, 451 bevel-metadatastrukture en 'n meerweergawe-responsskrywer verskaf.
+uX-7Y2yCalWLc57_1x0h6w # Protokolonderhandeling en standaard RESP2-kompatibiliteit
+iHWSJeNGwEnbDLhwffpBFg Nuwe kliënteverbindings en interne skriptoeproepe gebruik RESP2 as die standaard beginprotokol en skakel die verbindingsweergawe via `HELLO 2` / `HELLO 3` en `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` en die responsskooder bevat ingeboude, volledige RESP2-afdaalreëls: RESP3 se leë waardes, boolese waardes, dubbelpresisie-float-waardes, mappinge, versamelings, stootmeldings en letterlikte stringe word in RESP2-sessies outomaties volgens Valkey 9.2 reëls geskryf as `$ -1`, `:1 / :0`, massastrings en plat rye.
+KicuA87B_XD_raDoOxhumA Bevels en parameterbelaste word altyd binêrveilig gehou (ruwe `&[u8]`-snitte), sonder UTF-8-dwingskakeling of karakterafsnyping.
+@README.md/cs/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Jádro balíčku pro kódování a dekódování lineárního protokolu AnyDB Valkey (Redis); poskytuje streamové zpracování rámců RESP2/RESP3 s nulovým kopírováním, metadatovou strukturu 451 příkazů a zapisovače odpovědí pro více verzí.
+uX-7Y2yCalWLc57_1x0h6w # Dohoda o protokolu a výchozí kompatibilita s RESP2
+iHWSJeNGwEnbDLhwffpBFg Nová spojení s klientem i interní volání skriptů používají jako výchozí počáteční protokol RESP2 a verzi spojení přepínají pomocí `HELLO 2` / `HELLO 3` a `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` i kodér odpovědí obsahují vestavěná pravidla pro úplný přechod zpět k RESP2: prázdná hodnota, logická hodnota, hodnota s dvojitou přesností, mapa, sada, push zpráva a verbatim řetězec z RESP3 se v relaci RESP2 automaticky zapisují podle pravidel Valkey 9.2 jako `$ -1`, `:1 / :0`, hromadný řetězec a ploché pole.
+KicuA87B_XD_raDoOxhumA Příkazy i užitečná data parametrů se vždy uchovávají jako binárně bezpečná (původní řezy `&[u8]`), bez vynuceného převodu na UTF-8 ani ořezávání znaků.
+@README.md/ms/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Pakej teras penyahkodan/pengekodan protokol wayar AnyDB Valkey(Redis), menyediakan penghuraian bingkai RESP2/RESP3 penstriman tanpa salinan, struktur data meta untuk 451 arahan, serta penulis respons berbilang versi.
+uX-7Y2yCalWLc57_1x0h6w # Rundingan protokol dan keserasian lalai dengan RESP2
+iHWSJeNGwEnbDLhwffpBFg Sambungan klien baharu dan panggilan skrip dalaman kedua-duanya menggunakan RESP2 sebagai protokol permulaan lalai, dan menukar versi sambungan melalui `HELLO 2` / `HELLO 3` serta `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` dan pengekod respons mempunyai peraturan penurunan taraf RESP2 yang lengkap secara terbina dalam: nilai kosong, boolean, titik apung kejituan berganda, pemetaan, set, dorongan, dan rentetan verbatim dalam RESP3 akan ditulis secara automatik dalam sesi RESP2 mengikut peraturan Valkey 9.2 sebagai `$ -1`, `:1 / :0`, rentetan buluk, dan tatasusunan rata.
+KicuA87B_XD_raDoOxhumA Muatan arahan dan parameter semuanya dikekalkan selamat secara binari (hirisan `&[u8]` asal), tanpa penukaran paksa kepada UTF-8 atau pemotongan aksara.
+@README.md/da/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Kernetpakke til kodning og afkodning af AnyDB Valkey(Redis) wire-protokol, der tilbyder strømbaseret nul-kopi-RESP2/RESP3-frameanalyse, 451 kommandometadatastrukturer samt skribenter til svar i flere versioner.
+uX-7Y2yCalWLc57_1x0h6w # Protokollforhandling og standardkompatibilitet med RESP2
+iHWSJeNGwEnbDLhwffpBFg Nye klientforbindelser og interne scriptkald bruger begge RESP2 som standardstartprotokol, og skifter forbindelsesversion via `HELLO 2` / `HELLO 3` samt `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` og svarkoderen indeholder indbyggede, komplette regler for nedgradering til RESP2: RESP3-værdierne null, boolean, dobbeltpræcisionsflydetal, mapping, samling, push og atomstreng konverteres automatisk i en RESP2-session til `$ -1`, `:1 / :0`, bulkstreng og flade arrayer ifølge Valkey 9.2-reglerne.
+KicuA87B_XD_raDoOxhumA Kommandoer og parameterpayloader bevares altid binært sikre (som oprindelige `&[u8]`-slices) uden tvungen konvertering til UTF-8 eller beskæring af tegn.
+@README.md/ug/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) سىزىق پروتوكولى كودلاش-دېكودلاش يادرولۇق پاكېتى، ئېقىنلىق نۆل-كۆچۈرۈش RESP2/RESP3 رامكا تەھلىلى، 451 خىل بۇيرۇق مېتاتېكست قۇرۇلمىسى ۋە كۆپ نەشرلىك جاۋاب يېزغۇچىنى تەمىنلەيدۇ.
+uX-7Y2yCalWLc57_1x0h6w # پروتوكول كېلىشىملىشىشى ۋە RESP2 نىڭ كۆڭۈلدىكى ماسلىشىشچانلىقى
+iHWSJeNGwEnbDLhwffpBFg يېڭى خېرىدار ئۇلىنىشى ۋە ئىچكى سىنارىيە چاقىرىقلىرى بىردەك RESP2 نى كۆڭۈلدىكى باشلىنىش پروتوكولى قىلىپ ئالىدۇ، ئۇلىنىش نەشرى `HELLO 2` / `HELLO 3` ۋە `RESET` ئارقىلىق ئالماشتۇرۇلىدۇ.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ۋە جاۋاب كودلىغۇچىدا تولۇق RESP2 تۆۋەنلەتمە قائىدىلىرى كىرگۈزۈلگەن: RESP3 نىڭ بوش قىممىتى، لوگىكىلىق قىممىتى، قوش دەرىجىلىك ئۈزۈك سان، ماترىتسا، توپلام، ئىتتىرىش ۋە سىمانە سۆز زەنجىرى RESP2 سۇھبەت مەزگىلىدە Valkey 9.2 قائىدىسى بويىچە ئاپتوماتىك ھالدا `$ -1`، `:1 / :0`، توپلام سىمانە سۆز زەنجىرى ۋە تەكلىك تىزىق شەكلىدە يېزىلىدۇ.
+KicuA87B_XD_raDoOxhumA بۇيرۇق ۋە پارامېتىر يۈكلىمىلەر ھەمىشە بىنارىي بىخەتەرلىكتە ساقلىنىدۇ (ئەسلى `&[u8]` كېسىملىرى)، UTF-8 ئارقىلىق زورلاپ ئۆزگەرتىلمەيدۇ ياكى بەلگە بويىچە كېسىلمەيدۇ.
+@README.md/th/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A แพ็กเกจหลักสำหรับการเข้ารหัส-ถอดรหัสโปรโตคอลสาย AnyDB Valkey (Redis) รองรับการวิเคราะห์เฟรม RESP2/RESP3 แบบสตรีมมิงไร้การคัดลอกข้อมูล พร้อมโครงสร้างเมตาดาท้าคำสั่ง 451 รายการ และตัวเขียนการตอบสนองหลายเวอร์ชัน
+uX-7Y2yCalWLc57_1x0h6w # การเจรจาโปรโตคอลและความเข้ากันได้กับ RESP2 โดยค่าเริ่มต้น
+iHWSJeNGwEnbDLhwffpBFg การเชื่อมต่อไคลเอนต์ใหม่และการเรียกใช้สคริปต์ภายในใช้ RESP2 เป็นโปรโตคอลเริ่มต้นโดยค่าเสมอ และสามารถสลับเวอร์ชันการเชื่อมต่อผ่าน `HELLO 2` / `HELLO 3` และ `RESET`
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` และตัวเข้ารหัสการตอบสนองมีกฎการลดระดับเป็น RESP2 แบบสมบูรณ์ในตัว: ค่าว่าง, บูลีน, เลขทศนิยมความละเอียดคู่, แมป, เซต, การส่งข้อความแบบพุช และสตริงแบบคำต่อคำของ RESP3 จะถูกเขียนเป็น `$ -1`, `:1 / :0`, สตริงแบบแบตช์ และอาร์เรย์แบบแบนโดยอัตโนมัติตามกฎ Valkey 9.2 ในเซสชัน RESP2
+KicuA87B_XD_raDoOxhumA คำสั่งและข้อมูลพารามิเตอร์จะรักษาความปลอดภัยในรูปแบบไบนารีไว้เสมอ (สไลซ์ `&[u8]` ดั้งเดิม) โดยไม่มีการบังคับแปลงเป็น UTF-8 หรือตัดทอนตัวอักษร
+@README.md/zh-TW/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) 線協議編解碼核心套件，提供串流式零拷貝 RESP2/RESP3 幀解析、451 個命令中繼資料結構以及多版本回應寫入器。
+uX-7Y2yCalWLc57_1x0h6w # 協議協商與 RESP2 預設相容
+iHWSJeNGwEnbDLhwffpBFg 新建立客戶端連線與內部腳本呼叫統一以 RESP2 作為預設起始協議，並透過 `HELLO 2` / `HELLO 3` 與 `RESET` 切換連線版本。
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` 與回應編碼器內建完整的 RESP2 降階規則：RESP3 的空值、布林、雙精度浮點、映射、集合、推送與逐字字串在 RESP2 會話中自動依 Valkey 9.2 規則寫為 `$ -1`、`:1 / :0`、批量字串與扁平陣列。
+KicuA87B_XD_raDoOxhumA 命令與參數載荷一律保持二進位安全（原始 `&[u8]` 切片），不經過 UTF-8 強制轉換或字元裁切。
+@README.md/mr/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) वायर प्रोटोकॉल एन्कोडिंग-डिकोडिंगचे मुख्य पॅकेज, जे स्ट्रीमिंग झिरो-कॉपी RESP2/RESP3 फ्रेम विश्लेषण, 451 कमांड मेटा-डेटा संरचना आणि बहु-आवृत्ती प्रतिसाद लेखक प्रदान करते.
+uX-7Y2yCalWLc57_1x0h6w # प्रोटोकॉल समझौता आणि RESP2 ची डीफॉल्ट सुसंगतता
+iHWSJeNGwEnbDLhwffpBFg नवीन क्लायंट कनेक्शन आणि अंतर्गत स्क्रिप्ट कॉल या दोन्हींसाठी RESP2 हा डीफॉल्ट सुरुवातीचा प्रोटोकॉल म्हणून वापरला जातो; `HELLO 2` / `HELLO 3` आणि `RESET` यांद्वारे कनेक्शनची आवृत्ती बदलता येते.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` आणि प्रतिसाद एन्कोडरमध्ये RESP2 डाउनग्रेडसाठी संपूर्ण नियम अंगभूत आहेत: RESP3 मधील रिक्त मूल्य, बूलियन, डबल-प्रिसिजन फ्लोटिंग-पॉइंट, मॅप, सेट, पुश आणि लिटरल स्ट्रिंग यांना RESP2 सत्रात Valkey 9.2 च्या नियमांनुसार स्वयंचलितपणे `$ -1`, `:1 / :0`, बल्क स्ट्रिंग आणि फ्लॅट अॅरे म्हणून लिहिले जाते.
+KicuA87B_XD_raDoOxhumA कमांड आणि पॅरामीटर पेलोड या सर्वांना बाइनरी-सुरक्षित स्वरूपात (मूळ `&[u8]` स्लाइस) जतन केले जाते; UTF-8 मध्ये जबरदस्तीचे रूपांतर किंवा वर्ण कापकापडी केली जात नाही.
+@README.md/tr/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) hat protokolü kodlama/çözme çekirdek paketi; akış tabanlı sıfır kopyalı RESP2/RESP3 çerçeve ayrıştırma, 451 komut meta veri yapısı ve çok versiyonlu yanıt yazıcıları sağlar。
+uX-7Y2yCalWLc57_1x0h6w # Protokol müzakeresi ve varsayılan RESP2 uyumluluğu
+iHWSJeNGwEnbDLhwffpBFg Yeni istemci bağlantıları ve dahili betik çağrıları, varsayılan başlangıç protokolü olarak RESP2'yi kullanır ve bağlantı versiyonu `HELLO 2` / `HELLO 3` ile `RESET` üzerinden değiştirilir。
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ve yanıt kodlayıcısı, yerleşik tam RESP2 geri düşürme kurallarına sahiptir: RESP3'ün boş değerleri, boole değerleri, çift hassasiyetli kayan nokta sayılar, haritalar, kümler, itme mesajları ve harfi dizgiler, RESP2 oturumlarında Valkey 9.2 kurallarına göre otomatik olarak `$ -1`, `:1 / :0`, toplu dizgi ve düz diziler olarak yazılır。
+KicuA87B_XD_raDoOxhumA Komutlar ve parametre yükleri, her zaman ikili güvenli (orijinal `&[u8]` dilim) olarak korunur; UTF-8'e zorla dönüştürülmez veya karakter kırpılmaz。
+@README.md/or/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) ରାଇନ୍ ପ୍ରୋଟୋକଲ୍ ଇଂକୋଡିଂ-ଡିକୋଡିଂର ମୂଳ ପ୍ୟାକେଜ୍, ଯାହା ଷ୍ଟ୍ରିମିଂ ଜିରୋ-କପି RESP2/RESP3 ଫ୍ରେମ୍ ବିଶ୍ଳେଷଣ, 451ଟି କମାଣ୍ଡ ମେଟାଡାଟା ଗଠନ ଏବଂ ବହୁ-ସଂସ୍କରଣ ପ୍ରତିକ୍ରିୟା ଲେଖକ ପ୍ରଦାନ କରେ।
+uX-7Y2yCalWLc57_1x0h6w # ପ୍ରୋଟୋକଲ୍ ସହମତି ଏବଂ RESP2 ସ୍ୱାଭାବିକ ସୁସଙ୍ଗତତା
+iHWSJeNGwEnbDLhwffpBFg ନୂତନ କ୍ଲାଏଣ୍ଟ୍ ସଂଯୋଗ ଏବଂ ଆଭ୍ୟନ୍ତରୀଣ ସ୍କ୍ରିପ୍ଟ କଲ୍‌ଗୁଡ଼ିକ ସମସ୍ତେ ପ୍ରାରମ୍ଭିକ ସ୍ୱାଭାବିକ ପ୍ରୋଟୋକଲ୍ ଭାବରେ RESP2 ବ୍ୟବହାର କରନ୍ତି, ଏବଂ `HELLO 2` / `HELLO 3` ଓ `RESET` ମାଧ୍ୟମରେ ସଂଯୋଗ ସଂସ୍କରଣ ବଦଳାଯାଏ।
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ଏବଂ ପ୍ରତିକ୍ରିୟା ଏଂକୋଡର୍‌ରେ ପୂର୍ଣ୍ଣ RESP2 ଡାଉନଗ୍ରେଡ୍ ନିୟମ ଅନ୍ତର୍ଭୁକ୍ତ: RESP3 ର ଶୂନ୍ୟ ମୂଲ୍ୟ, ବୁଲିୟାନ୍, ଡବଲ୍-ପ୍ରିସିଜନ୍ ଫ୍ଲୋଟ୍, ମ୍ୟାପ୍, ସେଟ୍, ପୁଶ୍ ଓ ଭର୍ବେଟିମ୍ ଷ୍ଟ୍ରିଙ୍ଗ୍ RESP2 ସେସନ୍‌ରେ Valkey 9.2 ନିୟମ ଅନୁଯାୟୀ ସ୍ୱୟଂଚାଳିତ ଭାବରେ `$ -1`, `:1 / :0`, ବ୍ୟାଚ୍ ଷ୍ଟ୍ରିଙ୍ଗ୍ ଓ ଫ୍ଲାଟ୍ ଆରେ ଭାବରେ ଲେଖାଯାଏ।
+KicuA87B_XD_raDoOxhumA କମାଣ୍ଡ ଓ ପାରାମିଟର୍ ପେଲୋଡ୍‌ଗୁଡ଼ିକ ସର୍ବଦା ବାଇନେରୀ-ସୁରକ୍ଷିତ ରହେ (ମୂଳ `&[u8]` ସ୍ଲାଇସ୍), UTF-8 ଦ୍ୱାରା ଜୋରକରି ରୂପାନ୍ତରଣ କିମ୍ବା ଅକ୍ଷର କାଟିବା କରାଯାଏ ନାହିଁ।
+@README.md/ml/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) ലൈൻ പ്രോട്ടോക്കോൾ എൻകോഡിംഗ്/ഡീകോഡിംഗ് കോർ പാക്കേജ്; സ്ട്രീമിംഗ് സീറോ-കോപ്പി RESP2/RESP3 ഫ്രെയിം പേഴ്സിംഗ്, 451 കമാൻഡുകളുടെ മെറ്റാഡാറ്റാ ഘടനകൾ, മൾട്ടി-വേർഷൻ റെസ്പോൺസ് റൈറ്ററുകളും നൽകുന്നു.
+uX-7Y2yCalWLc57_1x0h6w # പ്രോട്ടോക്കോൾ നെഗോഷിയേഷനും RESP2 ഡീഫോൾട്ട് കോംപാറ്റിബിലിറ്റിയും
+iHWSJeNGwEnbDLhwffpBFg പുതിയ ക്ലയന്റ് കണക്ഷനുകളും ആന്തരിക സ്ക്രിപ്റ്റ് കോളുകളും RESP2-യെ ഡീഫോൾട്ട് സ്ടാർട്ട് പ്രോട്ടോക്കോളായി തുടങ്ങുന്നു; `HELLO 2` / `HELLO 3` എന്നിവയും `RESET` ഉപയോഗിച്ച് കണക്ഷൻ വേർഷൻ മാറ്റുന്നു.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply`-ഉം റെസ്പോൺസ് എൻകോഡറും സമ്പൂർണ RESP2 ഡൗൺഗ്രേഡ് നിയമങ്ങൾ ഉൾക്കൊള്ളുന്നു: RESP3-ലെ null, ബൂളിയൻ, ഡബിൾ-പ്രിസിഷൻ ഫ്ലോട്ട്, മാപ്പ്, സെറ്റ്, പുഷ്, ലിറ്ററൽ സ്ട്രിംഗ് എന്നിവ RESP2 സെഷനിൽ Valkey 9.2 നിയമങ്ങൾ പ്രകാരം ക്രമമായി `$ -1`, `:1 / :0`, ബൾക്ക് സ്ട്രിംഗുകൾ, ഫ്ലാറ്റ് ആറേക്കുകൾ എന്നിവയായി എഴുതപ്പെടുന്നു.
+KicuA87B_XD_raDoOxhumA കമാൻഡുകളും പാരാമീറ്റർ പേലോഡുകളും എല്ലായ്പ്പോഴും ബൈനറി-സേഫ് (മൂല `&[u8]` സ്ലൈസുകൾ) ആയി നിലനിർത്തുന്നു; UTF-8-ലേക്ക് നിർബന്ധിത പരിവർത്തനമോ അക്ഷര ഫലിപ്പമോ ചെയ്യുന്നില്ല.
+@README.md/my/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) လိုင်းပရိုတိုကော အင်ကုဒ်/ဒီကုဒ်အခြေပြု အဓိကပက်ကေ့ချ်ဖြစ်ပြီး၊ စီးဆင်းမှုအခြေပြု ချိုးဖော်မကူး RESP2/RESP3 ဖရိမ်ဖတ်ရှင်းခြင်း၊ ကော်မန်ဒ် 451 ခု၏ မက်တာဒေတာဖွဲ့စည်းပုံနှင့် ဗားရှင်းအသီးသီးအတွက် တုံ့ပြန်ချက်ရေးသားသူတို့ကို ဖြေပေးသည်။
+uX-7Y2yCalWLc57_1x0h6w # ပရိုတိုကောညှိနှိုင်းခြင်းနှင့် RESP2 လားမတူစွာကိုက်ညီမှု
+iHWSJeNGwEnbDLhwffpBFg ဖောက်သည်ချိတ်ဆက်မှုအသစ်များနှင့် အတွင်းပိုင်းစကရစ်အသုံးပြုမှုများအားလုံးတွင် RESP2 ကို အခြေခံအစပရိုတိုကောအဖြစ် တစ်ပြေးတည်းသတ်မှတ်ထားပြီး `HELLO 2` / `HELLO 3` နှင့် `RESET` တို့ဖြင့် ချိတ်ဆက်မှုဗားရှင်းကို ပြောင်းလဲနိုင်သည်။
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` နှင့် တုံ့ပြန်ချက်အင်ကုဒါတွင် RESP2 အဆင့်လျှော့ခြင်းစည်းမျဉ်းအပြည့်အစုံကို အတွင်းပိုင်းထည့်သွင်းထားသည်။ RESP3 ၏ null တန်ဖိုး၊ ဘူးလီယန်၊ ဒွိအတိကျစွန်းကင်း၊ မက်ပီန်၊ စုစည်းမှု၊ ပူးရှ်နှင့် စာလုံးတစ်လုံးစီသောစာကြောင်းများကို RESP2 ဆက်သွယ်မှုတွင် Valkey 9.2 စည်းမျဉ်းများအလိုက် `$ -1`၊ `:1 / :0`၊ စုစည်းစာကြောင်းနှင့် ပြားတည်းသောအေရေများအဖြစ် အလိုအလျောက်ရေးသားသည်။
+KicuA87B_XD_raDoOxhumA ကော်မန်ဒ်နှင့် ပါရာမီတာပို့ဆောင်ဝန်များအားလုံးကို ဘိုင်နာရီဘက်စုန်းအဖြစ် မူတည်၍ ထိန်းသိမ်းထားပြီး (မူလ `&[u8]` စလို့စ်) UTF-8 ဖင့် အတင်းအကျပ်ပြောင်းခြင်း သို့မဟုတ် အက္ခရာဖြတ်တောက်ခြင်း မပြုလုပ်ပါ။
+@README.md/bn/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) লাইন প্রোটোকল এনকোডিং-ডিকোডিং কোর প্যাকেজ; স্ট্রিমিং জিরো-কপি RESP2/RESP3 ফ্রেম প্যাটিং, ৪৫১টি কমান্ডের মেটা-ডেটা স্ট্রাকচার এবং মাল্টি-ভার্সন রেসপন্স রাইটার প্রদান করে।
+uX-7Y2yCalWLc57_1x0h6w # প্রোটোকল নেকোসিয়েশন এবং RESP2 ডিফল্ট সামঞ্জস্য
+iHWSJeNGwEnbDLhwffpBFg নতুন ক্লায়েন্ট কানেকশন ও অভ্যন্তরীণ স্ক্রিপ্ট কল—উভয়ই RESP2-কে ডিফল্ট শুরুর প্রোটোকল হিসেবে গ্রহণ করে, এবং `HELLO 2` / `HELLO 3` ও `RESET` দিয়ে কানেকশন ভার্সন পরিবর্তন করা হয়।
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ও রেসপন্স এনকোডারে পূর্ণাঙ্গ RESP2 ডাউনগ্রেড নিয়ম অন্তর্নির্মিত: RESP3-এর নাল, বুলিয়ান, ডাবল-প্রিসিশন ফ্লোট, ম্যাপ, সেট, পুশ ও ভেরব্যাটিম স্ট্রিং RESP2 সেশনে স্বয়ংক্রিয়ভাবে Valkey 9.2 নিয়ম অনুসারে `$ -1`, `:1 / :0`, ব্যাচ স্ট্রিং ও ফ্ল্যাট অ্যারে হিসেবে লেখা হয়।
+KicuA87B_XD_raDoOxhumA কমান্ড ও প্যারামিটার প্যোলোড সর্বদা বাইনারি-সেফ রাখা হয় (মূল `&[u8]` স্লাইস হিসেবে); UTF-8-এ জোরপূর্বক কনভার্শন বা অক্ষর ক্লিপিং করা হয় না।
+@README.md/pt/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Pacote central de codificação/decodificação do protocolo de linha AnyDB Valkey (Redis), que oferece análise de frames RESP2/RESP3 com streaming e zero cópia, estrutura de metadados para 451 comandos e gravador de respostas multi-versão.
+uX-7Y2yCalWLc57_1x0h6w # Negociação de protocolo e compatibilidade padrão com RESP2
+iHWSJeNGwEnbDLhwffpBFg Novas conexões de cliente e chamadas internas de scripts usam RESP2 como protocolo inicial padrão, alternando a versão da conexão por meio de `HELLO 2` / `HELLO 3` e `RESET`.
+oXx2N4abzaTeBSGULsxfqA O `ScriptReply` e o codificador de respostas incluem regras completas de downgrade para RESP2: valores nulos, booleanos, floats de dupla precisão, mapeamentos, conjuntos, envios e strings com prefixo de RESP3 são automaticamente convertidos em `$ -1`, `:1 / :0`, strings em lote e arrays planos em sessões RESP2, seguindo as regras do Valkey 9.2.
+KicuA87B_XD_raDoOxhumA Comandos e cargas úteis de parâmetros permanecem inteiramente seguros para dados binários (fatias brutas de `&[u8]`), sem conversão forçada para UTF-8 nem truncamento de caracteres.
+@README.md/hi/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey (Redis) लाइन प्रोटोकॉल एन्कोडिंग-डिकोडिंग का कोर पैकेज, जो स्ट्रीमिंग ज़ीरो-कॉपी RESP2/RESP3 फ़्रेम पार्सिंग, 451 कमांड मेटा-डेटा स्ट्रक्चर और मल्टी-वर्ज़न रिस्पॉन्स राइटर प्रदान करता है।
+uX-7Y2yCalWLc57_1x0h6w # प्रोटोकॉल नेगोशिएशन और RESP2 डिफ़ॉल्ट कम्पैटिबिलिटी
+iHWSJeNGwEnbDLhwffpBFg नए क्लाइंट कनेक्शन और इंटरनल स्क्रिप्ट कॉल दोनों के लिए RESP2 को डिफ़ॉल्ट शुरुआती प्रोटोकॉल के रूप में इस्तेमाल किया जाता है, और `HELLO 2` / `HELLO 3` तथा `RESET` के ज़रिए कनेक्शन वर्ज़न स्विच किया जाता है।
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` और रिस्पॉन्स एन्कोडर में RESP2 डाउनग्रेड के लिए पूरी नियम-सेट अंतर्निहित है: RESP3 के नल वैल्यू, बूलियन, डबल-प्रिसिजन फ़्लोट, मैप, सेट, पुश और वर्बेटाइम स्ट्रिंग्स को RESP2 सेशन में Valkey 9.2 नियमों के अनुसार स्वचालित रूप से `$ -1`, `:1 / :0`, बल्क स्ट्रिंग्स और फ़्लैट ऐरेज़ के रूप में लिखा जाता है।
+KicuA87B_XD_raDoOxhumA कमांड और पैरामीटर पेलोड को हमेशा बाइनरी-सेफ़ रखा जाता है (मूल `&[u8]` स्लाइस), UTF-8 में ज़बरदस्ती बदले या कैरेक्टर काटे बिना।
+@README.md/de/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) – Kernpaket zur Kodierung und Dekodierung des Zeilenprotokolls; bietet streambasierte Zero-Copy-Frame-Parser für RESP2/RESP3, eine Metadatenstruktur für 451 Befehle sowie einen Multi-Version-Response-Writer.
+uX-7Y2yCalWLc57_1x0h6w # Protokollverhandlung und Standardkompatibilität mit RESP2
+iHWSJeNGwEnbDLhwffpBFg Neue Client-Verbindungen und interne Skriptaufrufe verwenden einheitlich RESP2 als standardmäßiges Startprotokoll und wechseln die Verbindungsversion über `HELLO 2` / `HELLO 3` sowie `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` und der Response-Encoder enthalten vollständige integrierte RESP2-Abwärtskompatibilitätsregeln: Leere Werte, boolesche Werte, Gleitkommazahlen mit doppelter Genauigkeit, Maps, Sets, Pushes und atomare Zeichenketten aus RESP3 werden in einer RESP2-Sitzung automatisch gemäß den Valkey-9.2-Regeln als `$ -1`, `:1 / :0` bzw. als Bulk-Strings und flache Arrays ausgegeben.
+KicuA87B_XD_raDoOxhumA Befehle und Parameter-Payloads bleiben ausnahmslos binärsicher (als rohe `&[u8]`-Slices) und werden weder zwangsweise in UTF-8 konvertiert noch zeichenweise gekürzt.
+@README.md/bg/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Основен пакет за кодиране и декодиране на протокола на AnyDB Valkey (Redis), осигуряващ потоково разчитане на RESP2/RESP3 рамки без копиране на данни, метаданни структури за 451 команди и писачи за отговори в множество версии.
+uX-7Y2yCalWLc57_1x0h6w # Преговори за протокола и обратно съвместимост по подразбиране с RESP2
+iHWSJeNGwEnbDLhwffpBFg При установяване на нови клиентски връзки и вътрешни извиквания на скриптове по подразбиране се използва RESP2 като начален протокол, а версията на връзката се превключва чрез `HELLO 2` / `HELLO 3` и `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` и кодирателят на отговорите вграждат пълни правила за сваляне до RESP2: празната стойност, булевите стойности, числата с плаваща запетая с двойна точност, картите, множествата, излъчванията и вербатимните низове от RESP3 се записват автоматично в сесия на RESP2 според правилата на Valkey 9.2 като `$ -1`, `:1 / :0`, масови низове и плоски масиви.
+KicuA87B_XD_raDoOxhumA Командите и полезният товар на параметрите се запазват винаги като бинарно безопасни (оригинални срезове `&[u8]`), без принудително преобразуване към UTF-8 или отрязване на знаци.
+@README.md/az/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey (Redis) xətt protokolu kodlaşdırma-açma əsas paketi; axınlı sıfır köçürməli RESP2/RESP3 çərçivə təhlili, 451 əmrin meta-məlumat strukturu və çoxversiyalı cavab yazıcısı təqdim edir.
+uX-7Y2yCalWLc57_1x0h6w # Protokol razılaşdırması və RESP2 ilə default uyğunluq
+iHWSJeNGwEnbDLhwffpBFg Yeni müştəri bağlantıları və daxili skript çağırışları default olaraq RESP2-ni başlanğıc protokolu kimi istifadə edir və `HELLO 2` / `HELLO 3` ilə `RESET` vasitəsilə bağlantı versiyasını dəyişdirir.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` və cavab kodlayıcısı tam RESP2 aşağı salma qaydalarını daxili əhatə edir: RESP3-dəki boş dəyər, bəli/xeyr, ikiqat dəqiqlikli üzən nöqtəli ədəd, xəritə, kolleksiya, push və vubatim string, RESP2 sessiyasında Valkey 9.2 qaydalarına uyğun avtomatik şəkildə `$ -1`, `:1 / :0`, toplu string və yastı massiv kimi yazılır.
+KicuA87B_XD_raDoOxhumA Əmrlər və parametrlərin yükü mütləq ikili təhlükəsiz formatda saxlanılır (ilkin `&[u8]` dilimləri); UTF-8-ə zorla çevrilmə və ya simvol kəsilməsi tətbiq olunmur.
+@README.md/pa/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) ਲਾਈਨ ਪ੍ਰੋਟੋਕੋਲ ਐਨਕੋਡਿੰਗ-ਡੀਕੋਡਿੰਗ ਦਾ ਮੁੱਖ ਪੈਕੇਜ, ਜੋ ਸਟ੍ਰੀਮਿੰਗ ਜ਼ੀਰੋ-ਕਾਪੀ RESP2/RESP3 ਫ੍ਰੇਮ ਵਿਸ਼ਲੇਸ਼ਣ, 451 ਕਮਾਂਡਾਂ ਦੇ ਮੈਟਾ-ਡੇਟਾ ਸਟਰਕਚਰ ਅਤੇ ਬਹੁ-ਵਰਜ਼ਨ ਰਿਸਪਾਂਸ ਰਾਈਟਰ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ।
+uX-7Y2yCalWLc57_1x0h6w # ਪ੍ਰੋਟੋਕੋਲ ਸਹਿਮਤੀ ਅਤੇ RESP2 ਨਾਲ ਡਿਫਾਲਟ ਅਨੁਕੂਲਤਾ
+iHWSJeNGwEnbDLhwffpBFg ਨਵੇਂ ਕਲਾਇੰਟ ਕਨੈਕਸ਼ਨਾਂ ਅਤੇ ਅੰਦਰੂਨੀ ਸਕ੍ਰਿਪਟ ਕਾਲਾਂ ਦੋਵੇਂ RESP2 ਨੂੰ ਡਿਫਾਲਟ ਸ਼ੁਰੂਆਤੀ ਪ੍ਰੋਟੋਕੋਲ ਵਜੋਂ ਵਰਤਦੇ ਹਨ, ਅਤੇ ਕਨੈਕਸ਼ਨ ਵਰਜ਼ਨ ਨੂੰ `HELLO 2` / `HELLO 3` ਅਤੇ `RESET` ਰਾਹੀਂ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ।
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ਅਤੇ ਰਿਸਪਾਂਸ ਐਨਕੋਡਰ ਵਿੱਚ ਪੂਰੀ RESP2 ਡਾਊਨਗ੍ਰੇਡ ਨੀਤੀ ਅੰਦਰੂਨੀ ਤੌਰ 'ਤੇ ਬਿਲਟ-ਇਨ ਹੈ: RESP3 ਦੇ ਖਾਲੀ ਮੁੱਲ, ਬੂਲੀਅਨ, ਡਬਲ-ਪ੍ਰਿਸਿਜ਼ਨ ਫਲੋਟਿੰਗ-ਪੁਆਇੰਟ, ਮੈਪ, ਸੈੱਟ, ਪੁਸ਼ ਅਤੇ ਲਿਟਰਲ ਸਟ੍ਰਿੰਗਾਂ ਨੂੰ RESP2 ਸੈਸ਼ਨ ਵਿੱਚ Valkey 9.2 ਨਿਯਮਾਂ ਅਨੁਸਾਰ ਆਪਣੇ ਆਪ `$ -1`, `:1 / :0`, ਬੈਚ ਸਟ੍ਰਿੰਗਾਂ ਅਤੇ ਫਲੈਟ ਐਰੇ ਵਜੋਂ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ।
+KicuA87B_XD_raDoOxhumA ਕਮਾਂਡਾਂ ਅਤੇ ਪੈਰਾਮੀਟਰ ਪੇਲੋਡ ਨੂੰ ਹਮੇਸ਼ਾ ਬਾਈਨਰੀ-ਸੁਰੱਖਿਅਤ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ (ਮੂਲ `&[u8]` ਸਲਾਈਸ ਵਜੋਂ), UTF-8 ਰਾਹੀਂ ਜ਼ਬਰਦਸਤੀ ਰੂਪਾਂਤਰਣ ਜਾਂ ਕਿਰਦਾਰ ਕਟੌਤੀ ਤੋਂ ਬਿਨਾਂ।
+@README.md/kn/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) ವೈರ್ ಪ್ರೋಟೋಕಾಲ್ ಎನ್‌ಕೋಡಿಂಗ್/ಡಿಕೋಡಿಂಗ್ ಮುಖ್ಯ ಪ್ಯಾಕೇಜ್; ಸ್ಟ್ರೀಮಿಂಗ್ ಶೂನ್ಯ-ನಕಲು RESP2/RESP3 ಫ್ರೇಮ್ ವಿಶ್ಲೇಷಣೆ, 451 ಕಮಾಂಡ್ ಮೆಟಾ-ಡೇಟಾ ರಚನೆಗಳು ಮತ್ತು ಬಹು-ಆವೃತ್ತಿ ಪ್ರತಿಕ್ರಿಯೆ ಬರಹಗಾರಗಳನ್ನು ಒದಗಿಸುತ್ತದೆ.
+uX-7Y2yCalWLc57_1x0h6w # ಪ್ರೋಟೋಕಾಲ್ ಸಮನ್ವಯ ಮತ್ತು RESP2 ಡೀಫಾಲ್ಟ್ ಸಾಮ್ಯತೆ
+iHWSJeNGwEnbDLhwffpBFg ಹೊಸ ಕ್ಲೈಂಟ್ ಕನೆಕ್ಷನ್‌ಗಳು ಮತ್ತು ಆಂತರಿಕ ಸ್ಕ್ರಿಪ್ಟ್ ಕರೆಗಳು RESP2 ಅನ್ನು ಡೀಫಾಲ್ಟ್ ಆರಂಭಿಕ ಪ್ರೋಟೋಕಾಲ್‌ ಆಗಿ ಒಮ್ಮೆಲೇ ಬಳಸುತ್ತವೆ; `HELLO 2` / `HELLO 3` ಮತ್ತು `RESET` ಮೂಲಕ ಕನೆಕ್ಷನ್ ಆವೃತ್ತಿಯನ್ನು ಬದಲಾಯಿಸಬಹುದು.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ಮತ್ತು ಪ್ರತಿಕ್ರಿಯೆ ಎನ್‌ಕೋಡರ್‌ನಲ್ಲಿ ಸಂಪೂರ್ಣ RESP2 ಡೌನ್‌ಗ್ರೇಡ್ ನಿಯಮಗಳು ಅಂತರ್ನಿರ್ಮಿತವಾಗಿವೆ: RESP3‌ನ null ಮೌಲ್ಯ, ಬೂಲಿಯನ್, ಡಬಲ್-ಪ್ರಿಸಿಷನ್ ಫ್ಲೋಟಿಂಗ್, ಮ್ಯಾಪ್, ಸೆಟ್, ಪುಷ್ ಮತ್ತು verbatim ಸ್ಟ್ರಿಂಗ್‌ಗಳನ್ನು RESP2 ಸೆಷನ್‌ನಲ್ಲಿ Valkey 9.2 ನಿಯಮಗಳ ಪ್ರಕಾರ ಸ್ವಯಂಚಾಲಿತವಾಗಿ `$ -1`, `:1 / :0`, ಬ್ಯಾಲ್ಕ್ ಸ್ಟ್ರಿಂಗ್ ಮತ್ತು ಸಮತಟ್ಟು ಆರೇಗಳಾಗಿ ಬರೆಯಲಾಗುತ್ತದೆ.
+KicuA87B_XD_raDoOxhumA ಕಮಾಂಡ್ ಮತ್ತು ಪ್ಯಾರಾಮೀಟರ್ ಪೇಲೋಡ್‌ಗಳು ಎಲ್ಲವೂ ಬೈನರಿ-ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಯುತ್ತವೆ (ಮೂಲ `&[u8]` ಸ್ಲೈಸ್‌ಗಳು); UTF-8 ಮೂಲಕ ಬಲವಂತವಾದ ಪರಿವರ್ತನೆ ಅಥವಾ ಅಕ್ಷರ ಕಡಿತವನ್ನು ಮಾಡಲಾಗುವುದಿಲ್ಲ.
+@README.md/ne/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) लाइन प्रोटोकल एन्कोडिङ-डिकोडिङको केन्द्रिय प्याकेज, जसले स्ट्रिमिङ जीरो-कपी RESP2/RESP3 फ्रेम विश्लेषण, 451 वटा कमाण्ड मेटाडेटा संरचना र बहु-संस्करण प्रतिक्रिया लेखक उपलब्ध गराउँछ।
+uX-7Y2yCalWLc57_1x0h6w # प्रोटोकल सन्धि र RESP2 डिफल्ट रूपमा अनुकूलता
+iHWSJeNGwEnbDLhwffpBFg नयाँ क्लाइन्ट कनेक्सन र आन्तरिक स्क्रिप्ट कल दुवैले डिफल्ट सुरुवाती प्रोटोकलका रूपमा RESP2 प्रयोग गर्छन्, र `HELLO 2` / `HELLO 3` तथा `RESET` मार्फत कनेक्सन संस्करण स्विच गरिन्छ।
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` र प्रतिक्रिया एन्कोडरमा पूर्ण RESP2 डाउनग्रेड नियम अंतर्निहित छन्: RESP3 का खाली मान, बुलियन, डबल-प्रिसिजन फ्लोट, म्याप, सेट, पुश र लिटरल स्ट्रिङहरू RESP2 सत्रमा Valkey 9.2 का नियमअनुसार स्वतः `$ -1`, `:1 / :0`, बल्क स्ट्रिङ र फ्ल्याट एरेका रूपमा लेखिन्छन्।
+KicuA87B_XD_raDoOxhumA कमाण्ड र प्यारामिटर पेलोड सधैं बाइनरी-सुरक्षित रहन्छ (मूल `&[u8]` स्लाइस), UTF-8 मा जबरदस्ती रूपान्तरण वा अक्षर काटन गरिँदैन।
+@README.md/sl/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) – osrednji paket za kodiranje in dekodiranje žičnega protokola; zagotavlja pretokno razčlenjevanje okvirjev RESP2/RESP3 brez kopiranja, podatkovne strukture s 451 metapodatki o ukazih ter pisalnik odzivov za več različic.
+uX-7Y2yCalWLc57_1x0h6w # Usklajevanje protokola in privzeta združljivost z RESP2
+iHWSJeNGwEnbDLhwffpBFg Nove klientske povezave in notranji klici skriptov privzeto uporabljajo RESP2 kot začetni protokol; prek `HELLO 2` / `HELLO 3` in `RESET` je mogoče preklopiti različico povezave.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` in kodirnik odzivov imata vgrajena popolna pravila za vračanje na RESP2: prazne vrednosti, logične vrednosti, zvezna števila z dvojno natančnostjo, preslikave, množice, push sporočila in verbatim nizi se v seji RESP2 samodejno zapišejo v skladu s pravili Valkey 9.2 kot `$ -1`, `:1 / :0`, množični nizi in ravne matrike.
+KicuA87B_XD_raDoOxhumA Ukazi in podatkovna obremenitev parametrov se vedno ohranijo binarno varni (izvirni rez `&[u8]`), brez prisilne pretvorbe v UTF-8 ali obrezovanja znakov.
+@README.md/nn/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A Kjernepakke for koding og dekoding av AnyDB Valkey(Redis)-linjeprotokollen, med strøymd nullkopiering for parsing av RESP2/RESP3-rammar, metadatastrukturar for 451 kommandoar og skrivarar for fleire versjonar av svar.
+uX-7Y2yCalWLc57_1x0h6w # Protokollforhandling og standardkompatibilitet med RESP2
+iHWSJeNGwEnbDLhwffpBFg Både nye klienttilkoplingar og interne skriptkall bruker samla RESP2 som standardstartprotokoll, og versjonen på tilkoplinga blir bytt med `HELLO 2` / `HELLO 3` og `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` og svarkodaren har innebygde, fullstendige nedgraderingsreglar til RESP2: RESP3 sine tomme verdiar, bool-verdiar, dobbeltflyttal, kart, samlingar, pushar og leksikalske strengar blir automatisk skrivne som `$ -1`, `:1 / :0`, bulkstrengar og flate arrayar i RESP2-sesjonar, i samsvar med Valkey 9.2-reglane.
+KicuA87B_XD_raDoOxhumA Kommandoar og parameterlast blir alltid halde binærtrygge (som opphavlege `&[u8]`-slicingar), utan tvungen konvertering til UTF-8 eller bortskjering av teikn.
+@README.md/ta/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) நெறிமுறை குறியாக்க-விலக்காக்க மையப் பொட்டலம்; ஸ்ட்ரீம் முறையில் பூஜ்ய-பிரதி RESP2/RESP3 ஃபிரேம்களைப் பகுப்பாய்வு செய்தல், 451 கட்டளைகளின் உளவியல் தரவு அமைப்புகள் மற்றும் பல-பதிப்பு பதில் எழுத்திகள் ஆகியவற்றை வழங்குகிறது.
+uX-7Y2yCalWLc57_1x0h6w # நெறிமுறை ஒப்புதல் மற்றும் RESP2 இயல்புநிலைப் பொருந்தும் தன்மை
+iHWSJeNGwEnbDLhwffpBFg புதிய கிளையண்டி இணைப்புகள் மற்றும் உள்ளக ஸ்கிரிப்ட் அழைப்புகள் அனைத்தும் RESP2-ஐ இயல்புநிலைத் தொடக்க நெறிமுறையாகப் பயன்படுத்துகின்றன; `HELLO 2` / `HELLO 3` மற்றும் `RESET` மூலம் இணைப்பின் பதிப்பு மாற்றப்படுகிறது.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` மற்றும் பதில் குறியாக்கியில் முழுமையான RESP2 தாழ்வு விதிகள் உள்ளமைக்கப்பட்டுள்ளன: RESP3-இன் வெற்று மதிப்பு, பூலியன், இரட்டை-துல்லிய மிதவை, மேப்பிங், தொகுப்பு, தள்ளல் மற்றும் அகச்சுழித் தொடர்கள் RESP2 அமர்வுகளில் Valkey 9.2 விதிகளின்படி தானாகவே `$ -1`, `:1 / :0`, தொகுதித் தொடர்களாகவும் தட்டையான அணிகளாகவும் எழுதப்படுகின்றன.
+KicuA87B_XD_raDoOxhumA கட்டளைகளும் அளவுருச் சுமைகளும் எப்போதும் இருபதிவு-பாதுகாப்பாக (அசல் `&[u8]` சுருள்களாக) வைக்கப்படுகின்றன; UTF-8 மூலம் வற்புறுத்தி மாற்றவோ எழுத்துகள் வெட்டவோ இல்லை.
+@README.md/lt/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey (Redis) linijinio protokolo kodavimo ir dekodavimo pagrindinis paketas, teikiantis srautinį nulinio kopijavimo RESP2/RESP3 kadrų analizavimą, 451 komandos metaduomenų struktūrą ir kelių versijų atsakymų rašiklį.
+uX-7Y2yCalWLc57_1x0h6w # Protokolo derinimas ir numatytasis RESP2 suderinamumas
+iHWSJeNGwEnbDLhwffpBFg Kurant naują kliento ryšį ir atliekant vidinius skriptų kvietimus, kaip numatytasis pradinis protokolas visada naudojamas RESP2, o ryšio versija perjungiama komandomis `HELLO 2` / `HELLO 3` ir `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ir atsakymų koduotuve įdiegtos pilnos RESP2 atgalinio pritaikymo taisyklės: RESP3 tuščia vertė, loginė vertė, dvigubo tikslumo slankstelio skaičius, žodynėlis, rinkinys, stūmimo pranešimas ir baitų eilutė RESP2 sesijoje automatiškai užrašomos pagal Valkey 9.2 taisykles kaip `$ -1`, `:1 / :0`, masinės eilutės ir plokščiosios masyvai.
+KicuA87B_XD_raDoOxhumA Komandų ir parametrų naštą visada išlaikoma binariškai saugiai (pradiniai `&[u8]` griežinėliai), be priverstinio konvertavimo į UTF-8 ar simbolių apkarpymo.
+@README.md/mn/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) шугамын протоколын кодчлол, тайлчлалын гол багц бөгөөд урсгал тэнцэтгэлгүй RESP2/RESP3 фреймийн тайлалт, 451 командын метадомогийн бүтэц болон олон хувилбарын хариу бичигчийг санал болгодог.
+uX-7Y2yCalWLc57_1x0h6w # Протоколын тохиролцоо болон RESP2-ын анхдагч нийцтэй байдал
+iHWSJeNGwEnbDLhwffpBFg Шинэ клиент холболт болон дотоод скриптийн дуудлага хоёулаа анхдагч протоколоор RESP2-ыг ашиглах бөгөөд `HELLO 2` / `HELLO 3` болон `RESET`-ээр холболтын хувилбарыг солино.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` болон хариу кодлогчид RESP2 руу бууруулах бүрэн дүрэм суулгагдсан: RESP3-ын хоосон утга, булын утга, нарийвчлалтай хувиргагч тоо, зураглал, олонлог, түлхэлт болон шинжлэгдсэн тэмдэгт мөрүүд RESP2 сессэд Valkey 9.2-ын дүрмийн дагуу автоматаар `$ -1`, `:1 / :0`, багцлагдсан тэмдэгт мөр болон хавтгай массив болгон бичигдэнэ.
+KicuA87B_XD_raDoOxhumA Команд болон параметрийн ачааллыг аль алаа хоёртын аюулгүй хэвээр хадгална (анхны `&[u8]` цуваа), UTF-8-аар хүчээр хөрвүүлэлт хийхгүй, тэмдэгтийг хасахгүй.
+@README.md/si/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A AnyDB Valkey(Redis) වයර් ප්‍රොටෝකෝල කේතන-විකේතන මූලික පැකේජය; ප්‍රවාහාත්මක ශුන්‍ය-පිටපත් RESP2/RESP3 ෆ්‍රේම් විශ්ලේෂණය, විධාන 451ක මෙටා-දත්ත ව්‍යුහය සහ බහු-සංස්කරණ ප්‍රතිචාර ලේඛකය සපයයි.
+uX-7Y2yCalWLc57_1x0h6w # ප්‍රොටෝකෝල සාකච්ඡාව සහ RESP2 මූලික අනුකූලතාව
+iHWSJeNGwEnbDLhwffpBFg නව පාරිභෝගික සම්බන්ධතා සහ අභ්‍යන්තර ස්ක්‍රිප්ට් කැඳවීම් සියල්ල RESP2 එක මූලික ආරම්භක ප්‍රොටෝකෝලය ලෙස ඒකාබද්ධව භාවිත කරන අතර, `HELLO 2` / `HELLO 3` සහ `RESET` මඟින් සම්බන්ධතා සංස්කරණය මාරු කරයි.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` සහ ප්‍රතිචාර කේතකය තුළ RESP2 පහත්-සංස්කරණ නීති පුරා අන්තර්නිර්මිත වේ: RESP3 හි ශූන්‍ය අගය, බූලියන්, ද්වි-සංඛ්‍යා ඉඳිකුරු ප්‍රාක්කල්ප, මැප්, සංග්‍රහය, පුෂ් සහ අක්ෂර-අක්ෂර අනුරාජ්‍ය RESP2 සැසිවලදී Valkey 9.2 නීති අනුව ස්වයංක්‍රීයව `$ -1`, `:1 / :0`, ප්‍රමාණිත අනුරාජ්‍ය සහ සමතලා ඇරේ ලෙස ලියනු ලැබේ.
+KicuA87B_XD_raDoOxhumA විධාන සහ පරාමිති පාර්ශ්වය සියලුම අවස්ථාවලදී බයිනරි-ආරක්ෂිතව (මුල් `&[u8]` ස්ලයිස් ලෙස) තබාගන්නා අතර, UTF-8 මඟින් බලහත්කාරයෙන් පරිවර්තනය කිරීමක් හෝ අක්ෂර කපා දැමීමක් සිදු නොකෙරේ.
+@README.md/ckb/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A پاکێژی ناوەندی کۆدکردن و کۆدشکاندنی پرۆتۆکۆڵی هێڵی Valkey(Redis) بۆ AnyDB، کە شیکردنەوەی فریمی RESP2/RESP3 بە شێوەی ڕەوت و بێ کۆپیکردن، 451 پێکهاتەی داتای مێتای فەرمان و نووسەری وەڵامی چەند وەشان پیشانی دەدات.
+uX-7Y2yCalWLc57_1x0h6w # هاوکاری پرۆتۆکۆڵ و سازگاریی بنەڕەتی لەگەڵ RESP2
+iHWSJeNGwEnbDLhwffpBFg پەیوەندیی نوێی کڕیار و بانگکردنی ناوخۆیی سکریپت هەردووکیان بە شێوەیەکی یەکخۆ بە پرۆتۆکۆڵی RESP2 وەک پرۆتۆکۆڵی بنەڕەتی دەستپێک دەکەن، و بە `HELLO 2` / `HELLO 3` و `RESET` وەشانی پەیوەندی دەگۆڕدرێت.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` و کۆدکەری وەڵام یاساکانی تەواوی دابەزاندن بۆ RESP2یان لەخۆگرتووە: بەها بەتاڵەکان، بۆلیەکان، ژمارەی فڵۆتی دوو-دەقە، نەخشەکان، کۆمەڵەکان، پەیام ناردەکان و زنجیرەپێوەرییە پیت‌بەپیتەکانی RESP3 لە دانوستاندنی RESP2دا بە خۆکارانە بەپێی یاساکانی Valkey 9.2 وەک `$ -1`، `:1 / :0`، زنجیرەپێوەری کۆمەڵەیی و ئارایەی تەخت دەنووسرێنەوە.
+KicuA87B_XD_raDoOxhumA باربەری فەرمان و پارامەتەر هەمیشە بە شێوەی سەلامەتی باینری (سلاسی سەرەتایی `&[u8]`) دەمێنرێتەوە و بە زۆر بە UTF-8 ناگۆڕدرێت یان کاراکتەرەکانی کورت ناکرێتەوە.
+@README.md/lo/IrZeeZkk60tFIuHC6zBLKQ
+Gl9RwPakYAXt_QukFSeInA # anydb_valkey_proto
+s1QIDSzsuqKnBfQyR_DK7A ຊຸດຫຼັກເຂົ້າລະຫັດ-ແຍກສະຫຼັກໂປຣໂຕຄອນແບບເສັ້ນ AnyDB Valkey(Redis), ສະໜອງການວິເຄາະຟຣີມ RESP2/RESP3 ແບບສະຕຣີມບໍ່ຕ້ອງຊ້ຳຂໍ້ມູນ, ໂຄງສ້າງຂໍ້ມູນເມຕາ 451 ຄຳສັ່ງ ແລະ ເຄື່ອງຂຽນຜົນຕອບສະໜອງຫຼາຍເວີຊັນ.
+uX-7Y2yCalWLc57_1x0h6w # ການເຈລະຈາໂປຣໂຕຄອນ ແລະ ການຮອງຮັບ RESP2 ເປັນຄ່າເລີ່ມຕົ້ນ
+iHWSJeNGwEnbDLhwffpBFg ການສ້າງການເຊື່ອມຕໍ່ລູກຄ້າໃໝ່ ແລະ ການເອີ້ນສະກຣິບພາຍໃນທັງໝົດໃຊ້ RESP2 ເປັນໂປຣໂຕຄອນເລີ່ມຕົ້ນດ້ານຄ່າ, ແລະ ສະຫຼັບເວີຊັນການເຊື່ອມຕໍ່ໂດຍໃຊ້ `HELLO 2` / `HELLO 3` ແລະ `RESET`.
+oXx2N4abzaTeBSGULsxfqA `ScriptReply` ແລະ ເຄື່ອງຂຽນຜົນຕອບສະໜອງມີກົດການຫຼຸດລະດັບເປັນ RESP2 ຄົບຖ້ວນແທ່ງ: ຄ່າຫວ່າງ, ຄ່າບູລີ, ຕົວເລກທົດສະນິຍົມ double-precision, ແມັບ, ເຊັດ, ການດັນຂໍ້ມູນ ແລະ ສະຕຣິງ verbatim ຂອງ RESP3 ຈະຖືກຂຽນໂດຍອັດຕະໂນມັດໃນເຊຊັນ RESP2 ຕາມກົດ Valkey 9.2 ເປັນ `$ -1`, `:1 / :0`, ສະຕຣິງແບບ bulk ແລະ ແຣເຢ່ຍແບບແຜ່ນ.
+KicuA87B_XD_raDoOxhumA ຄຳສັ່ງ ແລະ ໂຫຼດຂໍ້ມູນຂອງພາຣາມິເຕີໃຫ້ຮັກສາຄວາມປອດໄພດ້ານໄບນາຣີ (ເປັນ slice `&[u8]` ດັ້ງເດີມ) ທັງໝົດ, ບໍ່ຜ່ານການບັງຄັບປ່ຽນເປັນ UTF-8 ຫຼື ການຕັດຕໍ່ຕົວອັກສອນ.

@@ -7788,3 +7788,98 @@ FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`: Prometheus టెక్స్ట్, క�
 uZe9tajyEgpaOfOwc9RYEw ప్రతి నిర్వహణ అంతర్ముఖ కనెక్షన్‌ను స్వతంత్ర టాస్క్‌లో ప్రాసెస్ చేస్తారు. రీడ్ రిక్వెస్ట్ హెడర్‌లకు టైమ్‌అవుట్ ఉంటుంది, సమకాలిక కనెక్షన్ల సంఖ్యకు పైపరిమితి ఉంటుంది; నెమ్మదిగా ప్రతిస్పందించే క్లయింట్‌లు `/metrics`, `/healthz` లేదా `/livez`ను అడ్డంకి చేయవు.
 rI_pz6PvTjc6Sesx1thdbA # నెట్‌వర్క్ మరియు కెర్నెల్
 Zz-TQ-XE3Giv3hT_al7JEQ లిస్నర్ `SO_REUSEPORT` మరియు `TCP_DEFER_ACCEPT`ను సక్రియం చేస్తుంది; కనెక్షన్లకు keep-alive మరియు సాధ్యమైనంతవరకు `TCP_USER_TIMEOUT`ను సెట్ చేస్తుంది. `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf` sysctl ఆటో-ట్యూనింగ్‌ను మాత్రమే ఆధారపడి, `SO_RCVBUF`ను నియంత్రించదు; తద్వారా రిసీవ్ విండో ఆటో-ట్యూనింగ్ మూసివేయబడకుండా చూస్తుంది.
+@README.md/lo/KhdlRJFwqpsCgGAsK6dVog
+tPRNMvN6Mp-kJEDshBwlfA # anydbd
+oNr2KOnGnIFeBv1KlxPMaQ `anydbd` ແມ່ນ daemon ຂອງບໍລິການ anydb: ສຳເນັ້ນ PostgreSQL listener ໃນ `N` ແກນເຮັດວຽກ, ໂດຍແກນ Infra ແຍກອອກຮັບຜິດຊອບ catalog CDC, GC ແລະ ຄວບຄຸມຄ່າໃຊ້ຈ່າຍ, ແລະ ສະຫນອງຕຳແໜ່ງການຈັດການ Prometheus ເຖິງ.
+MonIQ-ye70zEJJkrHUvrsQ ເນັ້ນໃສ່ສະຖານະການທີ່ຕ້ອງການexecuting multi-tenant ບໍລິການທີ່ຮອງຮັບ PostgreSQL ໃນເຄື່ອງດຽວ ຫຼື ໃນ container. ແຕ່ລະແກນເຮັດວຽກສຳເນັ້ນ `SO_REUSEPORT` listener ຂອງຕົນເອງ, ບໍ່ມີການຈັດແບ່ງກາງ; ແຕ່ລະ session ເອກະຜົນແກນດຽວເທົ່ານັ້ນ.
+ePYftOECzRwt4al9O89o7A ການເປີດ cluster ສິ່ງຈິງໃຊ້ `server::run_topology`: ໂດຍ `anydb::run_topology` ສ້າງ topology ສຳເນັ້ນ `N + 1` (ແກນ Infra + ແກນເຮັດວຽກ), ແຕ່ລະແກນເຮັດວຽກສຳເນັ້ນ listener ຂອງຕົນເອງ, ແກນເຮັດວຽກຕໍ່ໜ້າສະຫນອງຕຳແໜ່ງການຈັດການຮ່ວມກັນ. ການຕັ້ງຄ່າ `--mock` ຍັງໃຊ້ `serve` ແບບ single-thread ຕໍ່ໄປ, ເພື່ອໃຫ້ deterministic test ດຳເນີນໄດ້ໂດຍກົງ.
+BfkypFSAafNuv50D5FWu4Q ເມື່ອເປີດ feature ທີ່ແມ່ນ engine ຫຼາຍກວ່າໜຶ່ງຮ່ວມກັນ, ແກນເຮັດວຽກດຽວກັນນອກຈາກສຳເນັ້ນ PostgreSQL listener, ຈະສຳເນັ້ນ default port ສຳລັບ engine ອື່ນຕາມ `EngineModuleSpi` descriptor (MariaDB `3306`, Oracle `1521`, Valkey `6379`), ໂປຣໂທຄໍທັງໝົດຮ່ວມ event loop ດຽວກັນ `hio`. ການດຳເນີນໂປຣໂທຄໍ engine ທີ່ບໍ່ແມ່ນ PostgreSQL ຈະຖືກເຊື່ອມຕໍ່ໂດຍ service crate ຂອງຕົນເອງໃນອຸດຕະສາທິກ, ການສ້າງແບບປັດຈຸບັນຮັບຜິດຊອບການຫຼາກຟັງ, ຈຳນວນແກນເຮັດວຽກ ແລະ ການປິດແບບ graceful.
+hJmoIGr18rJLG_D5zaU3pQ Feature `pg` ເປີດທັງ Wire ບໍລິການ ແລະ ຕຳແໜ່ງການຈັດການ; ເມື່ອເປີດພຽງແຕ່ `mariadb`, `oracle` ຫຼື `valkey`, `serve` ຈະສຳເນັ້ນ default port ຂອງ engine ແນວນນັ້ນເທົ່ານັ້ນ, ຕຳແໜ່ງການຈັດການບໍ່ໄດ້ໃຊ້. ຕະຫຼອດ feature ແຕ່ລະຕົ້ນສາມາດ compile ເປັນເອກະລາກໂດຍບໍ່ແກ້ໄຂ protocol stack ທີ່ບໍ່ກ່ຽວ.
+5TcEXpxWXeBIjj8uZ6hkRQ # ຕຶກສ້າງ plugin ເອງ
+kHadeh1uRFlwTviKPJcPiw `ServerApp` ດຶງຂະຫຍາຍ (extension) ທີ່ແນ່ນອນທັງໝົດທີ່ feature ປັດຈຸບັນເປີດໄວ້, ແລະ ສາມາດເພີ່ມ extension ເອກະລາກທັບເທິງ. ຕະຫຼອດ plugin ທີ່ບໍ່ມີ state ຖືກ install ອັດຕະໂນມັດເວລາເປີດໂດຍ `with_auto_plugin`, ສ່ວນ `with_plugin` ຈະທະລາຍ registration ຂອງ extension ເທົ່ານັ້ນ, ຢູ່ລໍຖ້າ `CREATE EXTENSION`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LAv62248HeKmCbj7gH4iBw use std::process::ExitCode;
+wJAYWnfDoLraOCC7N1T9Vg use anydb_srv::{PgPlugin, PluginFuncDef, PluginManifest, ServerApp};
+ZdYes6FF404lEjFzf4LAJw #[derive(Clone)]
+OWZghzpezXtABOtLuTIffA struct HelloPlugin;
+-1cTd0hLGdsI-mx5NWi_sA impl PgPlugin for HelloPlugin {
+xhLxd7L-yTs-hZ63ywwgVA fn manifest(&self) -> PluginManifest {
+vScL_2Vkv9_WUAF06gcfXg PluginManifest::simple("hello_ext", "1.0", "ຕຶກສ້າງຂະຫຍາຍສຳລັບນຳສະເໜີ")
+qkimPobZ941RtsENvoG85g fn func_li(&self) -> Vec<PluginFuncDef> {
+ytLI9YXIN6WALLczEuoyLA Vec::new()
+PF6gIIwE_wMDbrviqlb7WQ fn main() -> ExitCode {
+cqA_YnaOrrvKdruF04jAdg ServerApp::new().with_auto_plugin(HelloPlugin).run_cli()
+j9puHgaNvpb1sY_XsgqlVw ```
+OmuWZLRl8QUXaigWBBqayw ຕະຫຼອດ plugin ທີ່ກັກໄວ້ `Rc`, `Cell` ແລະ state ໃນແກນ ໃຊ້ `with_plugin_factory` ຫຼື `with_auto_plugin_factory`, ຕະຫຼອດ factory closure ຖືກສົ່ງຜ່ານແກນ, ຕະຫຼອດ instance ຂອງ plugin ໃນຕົນເອງບໍ່ຕ້ອງການ `Send`, ໂດຍແຕ່ລະແກນເຮັດວຽກສ້າງໃໝ່:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+htgDo4lexoZxAmtI8GuQlQ let app = ServerApp::new().with_auto_plugin_factory(|| MyCorePlugin::new());
+j9puHgaNvpb1sY_XsgqlVw ```
+VmahFyyJN0EtQMk4Tev8Qw ຕຶກສ້າງແບບໝົດແບບໃສ່ໄປດຶງ `examples/custom_plugin.rs`.
+EzWLJt-f40Oi3-nRCjzQSQ ຕະຫຼອດ extension ທີ່ແນ່ນອນທີ່ບໍ່ຕ້ອງການສາມາດຕັດລັດໃນ `Cargo.toml`, ແລະ ຮັກສາ engine feature ທີ່ຕ້ອງການໄວ້:
+ZNri_SDlIeLT2qy4hspmvA ```toml
+nwSOyU7l7hg3s92FGLkFEg anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
+j9puHgaNvpb1sY_XsgqlVw ```
+E3PAwGyuOxX_ER7_5lGKfg ຄົນໃດໃນ `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` ທີ່ເປີດໄວ້, ຈະ compile ເຂົ້າມາພຽງແຕ່ຄົນນັ້ນ; extension ແລະ ຂໍ້ຕ້ອງການຂອງມັນທີ່ບໍ່ໄດ້ເປີດຈະບໍ່ເຂົ້າໄປໃນ binary.
+z24SmW2tfWaVgCCaNpgLLQ # ການສ້າງ ແລະ ການເຮັດວຽກ
+84MNbPqybBXcVFq6tDEmOA ```bash
+dVehn5xTSTiLB8U2UlkVzQ cargo build -p anydbd
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+j9puHgaNvpb1sY_XsgqlVw ```
+9f2ypNF4xY1Gb3WAxbHJNw `--mock` ໃຊ້ deterministic cluster ໃນ process, ເໝາະສຳລັບການພັດທະນາ ແລະ ການ test ຕ່າງສ່ວນ. ບໍ່ມີ parameter ນີ້ ຈະອ່ານ `--pd-endpoint-li`, ຫາ keyspace ຜ່ານ PD, ຄົ້ນຫາ store ແລະ ສ້າງ TiKV client ສິ່ງຈິງ.
+k25lrH1-7k5Aq6H-Bzw1YA ການຢຸດ process ໃຊ້ `SIGTERM` ຫຼື `SIGINT`: ບໍລິການຢຸດຮັບ connection ໃໝ່, connection ທີ່ປັ່ນໄວ້ຈະຮັບ `FATAL 57P01` ກ່ອນປິດ; session ທີ່ຍັງ active ຢູ່ຈະລໍຖ້າສູງສຸດ `--shutdown-grace-ms`, ຫຼ້າສິ້ນສຸດຈະ rollback ແລະ ສຶກສົ່ງຄືນຜ່ານ abort token.
+Zok1BKx1q59B9rQaUBsBXA `/metrics` ຂອງ `anydb_conn{state="active"|"idle"}` ໄດ້ຈາກແຕ່ລະ `ServerStat`, ສະທ້ອນ session ແລະ ຈຳນວນ connection ທີ່ປັ່ນໄວ້ປັດຈຸບັນ, ບໍ່ແມ່ນຈຳນວນການດຳເນີນ statement.
+4Qnhsrd4sgKgfOLc3q_a1Q # ລາຍການ command line
+8pKYQBl2h7v_m3w6qWruig `--config <PATH>`: ອ່ານ file ຕັ້ງຄ່າ `.nt`.
+qq7oPVcZuV5psOOYQgx0rw `--keyspace <NAME>`: ຊື່ keyspace ຂອງ API v2, default ແມ່ນ `anydb`.
+YI9LvMzWYZXKcFlMKm_JtQ `--keyspace-id <24-BIT>`: keyspace identifier ທີ່ລະບຸຊີ້ແຈ່.
+W9Iie8hyQUpeFM5lo9ivtQ `--auto-create-keyspace <true|false>`: ສ້າງ keyspace ຜ່ານ PD API v2 ເມື່ອບໍ່ມີ, ເປີດໄວ້ default; ລະບຸ `false` ຈະ cover default.
+pMGl77dqXKampoY0hMSWNA `--worker-core-cnt <N>`: ຈຳນວນແກນເຮັດວຽກ SQL; ທັງໝົດມີ 1 ແກນ Infra.
+Idb4cJ3pgj26hqOyTQXh7w `--pin-cpu-li <0,2,4>`: ລາຍການ CPU binding ທີ່ລະບຸຊີ້ແຈ່.
+uXw63P-48bObqKb8kmd0hQ `--default-tenant-timeout <MS>`: ເໝດທາງການສ້າງ `CREATE TENANT`, default `0` ໝາຍຄວາມວ່າບໍ່ມີສັນ.
+G1TDy-XA61OWNMGwgeeJOA `--tls-mode <disabled|allow|require>`: ໂໝດປ້ອງກັນໄວ້ຖ່າຍ; ລະບຸ `disabled` ຈະບໍ່ຖືກປ່ຽນເປັນ `allow` ໂດຍ certificate pair.
+G-KGfZ-tcM_9vzvwPYxtJA `--tls-cert <PATH>` / `--tls-key <PATH>`: certificate ແລະ private key ຂອງ server.
+cAGAcFywd_mfF5M2yFhEDQ `--plain-listen <ADDR>` / `--tls-listen <ADDR>`: ທີ່ position ຫຼາກຟັງ plaintext ແລະ TLS ແຍກກັນ; ທັງສອງກະທຳພາບຮ່ວມກັນ.
+-GXyPHo_OkhaVaBUR1Vm9A `--admin-listen <ADDR>`: ທີ່ position ຕຳແໜ່ງການຈັດການ, default `127.0.0.1:9187`.
+QRx7Jwvsp-rDgCeNHnqBNQ `--pg-port <PORT>`: port ໃນຊື່ file local socket.
+6DdcinRilO5MmMzuK591MA `--uds-dir <DIR>`: ດິ່ນ local socket; ເມື່ອຕັ້ງໄວ້ ຈະຫຼາກຟັງພໍ່ສ່ວນ `.s.PGSQL.<port>` ແຮງ.
+kAKYqCb3k3ySAekqup3xpw `--shutdown-grace-ms <MS>`: ໄລຍະຄວາມກຽດການປິດ, default `30000`.
+brOg5vr_ZR_wHRF9WYy0Ig `--grpc-compression <none|gzip>` ແລະ `--grpc-gzip-level`, `--grpc-compress-min-byte`, `--grpc-max-decode-byte`: TiKV gRPC compression.
+uMINcrimTIjEPuOte6jZtQ `--autoid-max-entries`, `--autoid-min-step`, `--autoid-max-step`, `--autoid-max-step-i32`, `--autoid-ttl-ms`: AutoID cache.
+lZ3Z_xRbX-6Jt_jsqqCCqg `--pd-endpoint-li <A,B>`: ທີ່ address PD ແຍກດ້ວຍ comma.
+BK-eFcl4GeNWMaYXKPJdLQ `--mock`: ໃຊ້ deterministic cluster ໃນ process.
+YzmoaA5AK291fy4RZi_r5A ລຳດັບຄວາມສຳຄັນຖືກກຳນົດຄົງທີ່: ຄຳສັ່ງ > ເຟີລ໌ `.nt` > ຄ່າເລີ່ມຕົ້ນໃນໂຕ.
+pBhL04gOvw3Xu_tw27ur7Q # ເຟີລ໌ການກຳນົດຄ່າ
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+XQB0Ut9tHHRP4YNs3edicA worker_core_cnt: 2
+GS_2hWMPKHe0aLmkTzzJCQ pin_cpu_li: 0, 2
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+IJALeFTD4A2L15IqR9sKFg pd_endpoint_li:
+rknRVwmHQb5Cq7y31YbWzw grpc_compression: none
+yvVXWKygelne2H755H4F0g grpc_gzip_level: 2
+hZbhWepMRDMOnms5Xq0Waw grpc_compress_min_byte: 1024
+JzKW3PzrUyUEoawYIXbYNQ grpc_max_decode_byte: 67108864
+jMrsU5Rl-kjLhSC7deOytA autoid:
+NIP7VeNkyJrI6Q4cdFyzrw max_entries: 65536
+IrsBJOZf1OBePkI-nwo7EA min_step: 8
+4a7ObIqRtqMwHX55qGa2Aw max_step: 32768
+-_3_5A7f23p22qc4XxF5ig max_step_i32: 4096
+_eqgAlryWOEF8JILEdZnlQ ttl_ms: 60000
+MiJTrbdjx_3j03aNEfw1rA usage:
+OyxjyKaUYP7Ry515wSHR9A flush_interval_ms: 1000
+f_iCfSGtrIhweuFtweUaXg hourly_retention_day: 90
+thUTstrwb7wb63TG_ncZPw daily_retention_month: 24
+j9puHgaNvpb1sY_XsgqlVw ```
+e2YQnl9ksFFRhmKSORk7Xw `autoid.max_entries` ແລະ `autoid.max_entry` ສາມາດໃຊ້ໄດ້ທັງສອງ, ທັງສອງມີຄວາມໝາຍເທົ່າທຽມກັນ.
+t5cIVdzWajNlGEL3z4QveA `default_tenant_timeout` ສົ່ງຜົນກະທົບພຽງແຕ່ແມ່ແບບໄລຍະສ້າງຂອງ `CREATE TENANT` ເມື່ອບໍ່ໄດ້ລະບຸຂີດຈຳກັດຢ່າງຊັດເຈນ, ບໍ່ແມ່ນຂີດຈຳກັດສູງສຸດໃນໄລຍະເຮັດວຽກ.
+AqgWTTqkt1rAjPimu3WH3g # ສ່ວນການຈັດການ
+zqZec6G7lIyMNdP9Cphqcw `GET /healthz`: ການກວດສອບຄວາມພ້ອມໃຊ້ງານ, ສົ່ງຄືນ `ok`.
+MVup1x3nA5E3qqmGvUAQGg `GET /livez`: ການກວດສອບຄວາມຢູ່ລອດ, ສົ່ງຄືນ `ok`.
+FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`: ຂໍ້ຄວາມແບບ Prometheus, ລວມມີຈຳນວນການເຊື່ອມຕໍ່, ເວລາດຶງດູນຂອງ TSO, `slow_score` ຂອງ TiKV, ເວລາດຶງດູນຂອງ CDC, ການຂຽນສູນກັດຄ່າບໍລິການ, ການຍ້ອນກັບ paging/bucket, ການວິເຄາະລັອກ, ການລອງໃໝ່ຂອງ Region ແລະ ເວລາດຶງດູນຂອງການກັບຄູ່. ຈຳນວນການເຊື່ອມຕໍ່ ແລະ ຈຳນວນການຂໍຮ້ອງມາຈາກຕົວນັບແບບເວລາຈິງຂອງແກນເຮັດວຽກ, ຈະປ່ຽນແປງທັນທີຫຼັງຈາກການສອບຖາມ.
+uZe9tajyEgpaOfOwc9RYEw ການເຊື່ອມຕໍ່ແຕ່ລະອັນຂອງສ່ວນການຈັດການຖືກປະມວນຜົນໃນທາງດຽວກັນ, ການອ່ານຫົວຂໍ້ມູນມີການໝົດເວລາ, ຈຳນວນການເຮັດວຽກພ້ອມກັນມີຂີດຈຳກັດ, ລູກຄ້າທີ່ຊ້າຈະບໍ່ຂັດຂວາງ `/metrics`, `/healthz` ຫຼື `/livez`.
+rI_pz6PvTjc6Sesx1thdbA # ເຄືອຂ່າຍ ແລະ ແກນລະບົບ
+Zz-TQ-XE3Giv3hT_al7JEQ ຕົວຮັບການເຊື່ອມຕໍ່ເປີດໃຊ້ `SO_REUSEPORT` ແລະ `TCP_DEFER_ACCEPT`, ພ້ອມທັງຕັ້ງຄ່າ keep-alive ແລະ `TCP_USER_TIMEOUT` ແບບພະຍາຍາມເຮັດເຕັມທີ່ສຸດໃຫ້ແກ່ການເຊື່ອມຕໍ່. ອາໄສພຽງການປັບຄ່າອັດຕະໂນມັດຂອງ sysctl ທີ່ກ່ຽວຂ້ອງກັບ `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf`, ບໍ່ຈຳກັດ `SO_RCVBUF`, ເພື່ອຫຼີກລ່ຽງການປິດການປັບຂະໜາດໜ້າຕ່າງຮັບຂໍ້ມູນໂດຍອັດຕະໂນມັດ.

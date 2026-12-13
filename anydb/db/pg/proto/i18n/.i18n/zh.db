@@ -8827,3 +8827,221 @@ LUBKxJNfhhR0TW0fyKhd9Q `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M'
 Vv_4CpYv3u6hXI3AB6ULPw `PgOutputVersion`: de `V1` a `V4`; en v2/v3, `StreamAbort` només inclou `xid` i `subxid`, mentre que v4 hi afegeix `abort_lsn` i `abort_time`; la codificació i la descodificació seleccionen el format estrictament segons la versió.
 1gCuWWnXy-GEdDOdZdONew `TupleData`, `TupleValue`, `OldTuple`: els quatre tipus de valors de columna (`'n'`, `'u'`, `'t'`, `'b'`) presten els bytes de marc amb còpia zero.
 QkkW_6bu-fG5b6GQ7Kea7w `PgLsn`: visualització i anàlisi en hexadecimal de `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` i `PG_EPOCH_UNIX_DAY` proporcionen el desplaçament de l'època 2000-01-01.
+@README.md/da/TkRSSnjuS6b8Z--srYbusA
+6nVPrPP5xJHYWi6Rt3y3Vg # anydb_pg_proto
+GnEw4U9uKejYnvj84FbUXA En ren Rust-encoder/decoder til PostgreSQL v3 wire-protokollen: front- og backendmeddelelser, tovejshåndtryk med SCRAM-SHA-256, tekst- og binærformater integreret med `anydb_base::Datum` samt `CopyBoth` og `pgoutput` v1–v4-kodning til logisk replikering.
+XqjYXDRHf57Qbsv5So6eew Kræver ingen asynkron køretid og besidder ikke sockets. Meddelelser låner direkte de modtagne bytes; ved kodning skrives der til en `WireBuf`, som implementeres af kaldende kode, så netværkslaget kan skrive direkte til puljede sendeblokke og efterfølgende indsætte de fire bytes med længden på stedet. Fragmentering og sammenføjning af pakker håndteres af netværkslaget; dette crate validerer kun antallet af bytes og parametre i en enkelt ramme.
+PxChBkaIRJvQVf8KGL6HXg OID'erne for `Parse`-parametre i udvidede forespørgsler samt værdier og formatkoder for `Bind`-parametre gemmes direkte inline inden for typiske størrelser (8 parametre og 2 formatkoder). Hver meddelelse allokerer ikke separat hukommelse på heapen til disse lister; først når inline-kapaciteten overskrides, falder der tilbage på heapen.
+HZFMjWAPdf2Y-1vltb1kfQ Under opstart understøttes v3.0 til v3.2: nøglelængden i `CancelRequest` og `BackendKeyData` fortolkes ud fra den faktiske længde på tråden; v3.2 kan bære nøgler på 4 til 256 bytes. `PG19_PARAMETER_STATUS` angiver de standardparametre, der skal returneres efter afslutningen af PG 19-opstarten.
+BToVobQvOJ2eIicmbQg8UA # Brug
+dxEfnvqSdV0BSbci9RLbLg # Meddelelser og rammer
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+KuLg04Zv-RwwN4ZlGr1ahA use std::error::Error;
+0EmWyDG2tNKyTeVkOErYkQ use anydb_base::{Datum, SqlType};
+WRFJtEjIqtEvn0upD6ci9Q use anydb_pg_proto::{
+WgcxC-zHZwU8mo7O1nd7VA AuthKind, DecodeBuf, FeMessage, FeStartupPacket, ProtocolVersion,
+1-Gb62w6wBQkTU930zoS8w StartupParamBuilder, encode_datum_binary,
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+8TPxzf4X6U3PzfCbhCUdGg // Opstartsparametre låner fra en builder og skal forblive gyldige, indtil kodningen er færdig
+Tmi_e66V3XZiFrU2lqES_g let mut builder = StartupParamBuilder::new();
+vZYddQ8XmXXimwP6vrRj3g builder.insert("user", "alice")?;
+Y-tk0GlKeeXtQ5Rs2Z2vEg builder.insert("database", "app")?;
+NYRTVxUZtqK9Lsea82Iuaw let startup = FeStartupPacket::StartupMessage {
+czR2sOgNH2FgDDQ9pqs6FA version: ProtocolVersion::new(3, 0),
+fxv7gdJiWM9h4AXQbqQHzA param: builder.as_param(),
+ufSjnASZpYvPVFjNB8UW1g let mut wire = Vec::new();
+FE9bpI9rlH2Jw6JXxlFNvg startup.encode(&mut wire)?;
+0XOmmGQv6UHtu4xMhWTkDQ // Forespørgslen og Sync er to efterfølgende meddelelser, som parseren henter sekventielt fra det samme byteområde
+ufSjnASZpYvPVFjNB8UW1g let mut wire = Vec::new();
+TK-iKXhRWYaxnlt-cx8zAA FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
+iKqSWgL1jPCyT6XNZKaBTA FeMessage::Sync.encode(&mut wire)?;
+k5_tx8-1XKsE_DeFKB6kOQ let mut input = wire.as_slice();
+ET5UlP1L32XwELXPFEr01Q let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+y9sEjZx_iU6dj81mqfK_KA assert_eq!(message, FeMessage::Query { query: "SELECT 1" });
+ET5UlP1L32XwELXPFEr01Q let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+GfNHJbq0IbuadwXkst-loQ assert_eq!(message, FeMessage::Sync);
+Gy6_WfCm3c3Of1wp4NF09g // Udvidede heltal bruger en fast OID og big-endian-binærformat
+E9cNPsrYpXNsf0A4J-bm0A let mut binary = Vec::new();
+Bz7mQW_5CKmVLjXSALma-g encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
+xklL04g-0Ab69R73F184qw let mut buf = DecodeBuf::new();
+ZJs9zqt30SOwnewZmUyBzA assert_eq!(
+vofd02wmDH5BHlqHvceMSQ buf.decode_binary(SqlType::Int128, &binary)?,
+YlmjZojHytDrRwAF8BaKiQ Datum::Int128(i128::MIN)
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+hkhy7sHvSOl74XulnnzAQg Se `examples/wire_round_trip.rs` for et komplet eksempel.
+LO-k6f7wsYKeSJibalRxbg Afkodningsresultatet låner fra inputbytesene, så den foregående meddelelse skal kasseres, før næste afkodning foretages.
+C9yrpGrdWNwpRgE68Oy4fg # Godkendelse
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+KuLg04Zv-RwwN4ZlGr1ahA use std::error::Error;
+dOPWyU0RfrKP1hcTpe7RWw use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+06nHuTrum03mCnBNvtNdRQ // I en faktisk implementering kommer verifieren fra pg_authid
+Vk6gjp_m3QFpiClFrPtzHw let salt = b"0123456789abcdef";
+453ER9IO3gVGN9beppe_xA let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
+Gm2183TttXBYQofmM8Xa_w // En fast nonce gør eksemplet reproducerbart; serveren kan i stedet bruge ServerExchange::random
+y855OtY3VR_7kQ2QXngNEA let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
+nzPRsf__zO6RUbYDUtxWLA let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
+MgcPcWw2TObVlCLIQqzOug let client_first = client.first();
+j-Iwwcq8eVEdRQzoDU02Jg let server_first = server.client_first(&client_first)?;
+ADO2TdKzXEXco0m6ir4xhg let client_final = client.final_message(&server_first)?;
+t5RNLYiQfxpmyxQ0wlLFgw let server_final = server.client_final(&client_final)?;
+FWWLKQRvGQk68o9-GA5_Zw client.verify_server_final(&server_final)?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+CzCZNKxZF2KrockWnBvhVg Se `examples/scram_handshake.rs` for et komplet eksempel.
+chuYXfB1PfdE_QTkVw4REw # Grænseflader
+Yj0DTvUnL0p8kTrfELKaYQ # Opstart og frontend
+mRtAcbUR3f9gvoO9P1Bbyg `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` i `CancelRequest` er et lånt slice med en længde på 4 til 256 bytes. Opstartsparametrene tilbyder accessorer til `user`, `database`, `options` og `application_name`.
+jJharyQLofv2CJNJm8NnZg `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: protokolversionsnumre; `SslRequest { direct }` markerer en direkte TLS-forbindelse, hvor den første byte straks er en TLS ClientHello.
+lv80rEd78Tvg7BXgFNC2pw `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: opstartsparametre til PG 19-forhandling.
+R0CZdtarlKqbfY3z4Ys-dQ `StartupParamBuilder`: sammensætter parameterrækker i formatet `name\0value`; `StartupParam` låner fra dens byteiterator.
+Y9NbvwJS75Dk_d2VbVtW3Q `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
+cRSxRkntYsTj599ryWtXvw `AuthKind`: vælger, om den delte `p`-markør skal fortolkes som klartext/MD5-adgangskode eller som et SASL-svar.
+XA4PNisTmNMWm2RiroFzMQ # Backend
+LW1pk5RVPHxNOMubuaW9DQ `BeMessage`: alle `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
+140y8Sb42soX_MgxJTJTPg `ErrorResponse`: de fuldstændige felter `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
+P4h0IEhyNBn8zcyUYychVA `SqlState`: en femtegnss SQLSTATE; almindeligt forekommende betingelser angives via relaterede konstanter. Herunder tidsfrist for transaktioner `25P04`, tidsfrist for inaktive transaktioner `25P03`, utilgængelig lås `55P03`, tidsfrist for inaktive sessioner `57P05`, mislykket transaktion `25P02`, deadlock `40P01` samt forbudte operationer under en aktiv transaktion `25001`.
+GpcUtXao8WzamzK_6C74og `FieldDescription`: kolonnenavn, tabel-OID, attributnummer, type-OID, bredde, typemodifikator og format; `new_array` genererer en endimensionel arraykolonne og returnerer `None`, hvis elementtypen ikke har en array-OID.
+VNV_fCbXRwvuNvIP5yujqg # Kodning og begrænsninger
+PRDG3GnEkEQfjNHh5lLiNQ `WireBuf`: grænseflade til kodning; `Vec<u8>` er standardimplementeringen. Netværkslaget kan implementere den for puljede sendeblokke, så meddelelser kan skrives direkte deri.
+mpDf1Swcvbym1Iezs-m8VQ `MAX_FRAME_LEN`: standardgrænsen for en enkelt ramme er 64 MiB; længder, der overstiger grænsen, afvises.
+NarMtqtL60kh02GTdlGVEA `MAX_UNAUTH_FRAME_LEN`: grænsen for en enkelt ramme før godkendelse er 16 KiB, så ubekræftede forbindelser ikke kan blæse bufferten op.
+WVuJXIAI2spOiVuKTScyiA `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: øvre grænser for antallet af parametre, resultatsøjler og arrayelementer.
+ilXqNDSDQPINlzZOIe-Q4Q `MAX_SASL_METHOD`: øvre grænse for antallet af SASL-mekanismer, der kan annonceres i én godkendelsesforespørgsel.
+504O3YgOH9KOnvL9VWnCvw `MAX_STARTUP_PACKET_LEN`: maks. startpakkestørrelse, svarer til PostgresSQLs 10.000 byte.
+sYLoYdgzfV42DeH8eXN62Q # Typer OID og Datum
+sBkCoFDW3-stT2aKjJz7ww `array_oid`, `element_oid`, `is_array_oid`, `type_len`: ensartet mapping mellem skalar-OID'er og array-OID'er, genbruger direkte `anydb_pg_err::OidMap` og `SqlType` uden at opretholde en redundant array-OID-tabel; `typlen` dækker fastbredde-typer, `cstring` er `-2`, og `vector` er variabelt lang.
+jq89WADfpG1yICzPdjsjsA `DynamicOidMap`: lærer publikantens dynamiske OID'er fra `Type ('Y')` i replikationsstrømmen og understøtter tovejsopslag efter OID eller typenavn for `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` og `vector`.
+F8Ds7pZotRptW3fHMJHS1Q `encode_datum_text`, `encode_datum_binary`: heltal koderes med `itoa`, flydende tal med `zmij`, og begge skrives direkte til outputbufferten.
+wlh2MzYW0VG4XXkU7BQ_FA `encode_datum_typed`: skelner efter kolonnetypen mellem tekstpræfikser for `inet` og `cidr` samt det binære `is_cidr`-flag; `timestamptz`-tekst får tilføjet `+00`-offset.
+IbeTFsqpxukqrU5O56X1TA `DecodeBuf`: tekst- og binærdekodning; tekst og bytestrenge låner input, mens `numeric`, escapet `bytea`, `vector` og binær `varbit` låner den interne buffer.
+pdqyHa16_v5x1eg2E1Fjyg Dækker `bool`, alle heltalsbredder, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` og `numeric`.
+eqHG6LLZeRw-fK9Bn5EQ_Q `pg_lsn` dekodes som `Uint8`, og tekstbaseret `varbit` dekodes som `Text`; ingen af dem har en uafhængig variant i `Datum`.
+kAKPNlfzITxp90wdXRL1gw `timestamp`-værdien `infinity` og flerdimensionale arrayer ligger uden for `Datums` repræsentationsområde og returnerer `Unsupported`-fejl.
+wG7gLTbFZX-oxHNzA5QJ8g `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: tekst- og binærformater for endimensionale arrayer, hvor hvert element koderes efter sin deklarerede type.
+2TcAWUfd4RRAngdaVGNKgQ `encode_record_binary`, `decode_record_binary`: binær feltsekvens for anonyme sammensatte `record`-typer (OID 2249); feltindholdet bevares uændret efter den respektive type, og arrayer som `text[]` kan næstes.
+T1QVwModo7v8wfTDq5azDw `encode_record_array_binary`, `decode_record_array_binary`: binær ind- og udlevering af `_record`-arrayer (OID 2287); arrayhovedet og hvert elements længde parsers ensartet via fastlængdestrukturer.
+OASSFK-BabhEJEzr4QH2sQ `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy`-strukturer med fast længde, der bruger big-endian `I32`/`U32`; præfikser for arrayer og sammensatte poster skal ikke længere skæres ud manuelt via byteoffsets.
+AzYLRj9rMAwvq_b5No3ORQ `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: standard OID-konstanter for `record`, `_record` og `unknown`; parametre af typen `unknown` bindes som tekst i både tekst- og binærformat.
+qiewDOq2Y4m8Xdp6rrM56g # SCRAM og MD5
+RVZEOwmGrbGww02dgsfVMQ `ServerSecret`: parser, genererer og udskriver `SCRAM-SHA-256$<iterationer>:<salt>$<StoredKey>:<ServerKey>`.
+h26nObPdevl_JqSRh4utKw Klienten og serveren anvender SASLprep (RFC 4013) på adgangskoden før PBKDF2; hvis normalisering ikke er mulig, tilbagefalder de til de oprindelige byte, som i PostgreSQL.
+kz22fMHPOZG7jxJOnOnODA `ServerExchange`: serverens tretrins håndtryk; `client_first` returnerer `server-first-message`, og `client_final` verificerer beviset og returnerer `server-final-message`.
+oWfANAFfjQmtJiwcjlzGXA `ClientExchange`: klientens håndtryk; `first`, `final_message`, `verify_server_final`.
+5Y7apuvyqiNeNgBQAi8xXw `md5_password`: genererer PostgresSQLs ældre `md5(md5(password || user) || salt)`-respons.
+qN7On56rhzGydWY7aatYfg # Logisk replikering
+TieNVsFpCXJf3b4og4TZTA `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) og `HotStandbyFeedback` (`'h'`) på `CopyBoth`-strømme; ved kodning medtages det ydre `CopyData`-mærke ikke, og `parse` modtager ligeledes kun nyttelasten.
+LUBKxJNfhhR0TW0fyKhd9Q `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate` samt strømbaserede transaktioner i v2, `BeginPrepare ('b')`/to-fase i v3 og `StreamAbort`-udvidelsen i v4; `Prepare` og `StreamPrepare` har identisk layout og begynder begge med `flag`. Fra v2 følger `xid` umiddelbart efter `Message`/`Type`/`Relation`-mærkebytesene i strømbaserede transaktioner, og `parse_in_stream` stilles til rådighed.
+Vv_4CpYv3u6hXI3AB6ULPw `PgOutputVersion`: `V1` til `V4`; `StreamAbort` indeholder i v2/v3 kun `xid` og `subxid`, mens v4 tilføjer `abort_lsn` og `abort_time`. Kodning og dekoding vælger layoutet strengt efter version.
+1gCuWWnXy-GEdDOdZdONew `TupleData`, `TupleValue`, `OldTuple`: Fire kolonnetyper – `'n'`, `'u'`, `'t'` og `'b'` – låner ramme-bytes med nul-kopiering.
+QkkW_6bu-fG5b6GQ7Kea7w `PgLsn`: Hexadecimale visning og fortolkning af `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` og `PG_EPOCH_UNIX_DAY` angiver epokeoffset for 2000-01-01.
+@README.md/ckb/TkRSSnjuS6b8Z--srYbusA
+6nVPrPP5xJHYWi6Rt3y3Vg # anydb_pg_proto
+GnEw4U9uKejYnvj84FbUXA کۆدکەر و کۆدشکێنەری تەواو Rust بۆ پرۆتۆکۆڵی هێڵی PostgreSQL v3: پەیامەکانی پێشەوە و دواوە، دەستپێکردنی دوولایەنەی SCRAM-SHA-256، فۆرماتە دەقەیی و دووانەییەکانی پەیوەست بە `anydb_base::Datum`، هەروەها کۆدکردن و کۆدشکانانی `CopyBoth` و `pgoutput` v1–v4 بۆ کۆپیکردنی لۆجیکی.
+XqjYXDRHf57Qbsv5So6eew ڕەفتاری ناهەماهەنگ و هەڵگرتنی socket نییە. پەیامەکان ڕاستەوخۆ لە بایتە وەرگیراوەکان قەرز دەکەن؛ کۆدکردن بۆ `WireBuf`ێک دەنووسرێت کە لایەنی بانکار پێکدەهێنێت، و لایەنی تۆڕ دەتوانێت ڕاستەوخۆ بۆ بلۆکی ناردنی پۆڵکردوو بنووسێت و لە شوێنی خۆیدا درێژیی چوار بایتی پڕ بکاتەوە. پارچەکردن و یەکخستنی پاکێتەکان بەرپرسیارێتیی لایەنی تۆڕە؛ ئەم crate تەنها ژمارەی بایت و ژمارەی پارامەتەرەکانی هەر فریمێک دەپشکنێت.
+PxChBkaIRJvQVf8KGL6HXg OIDـەکانی پارامەتەری `Parse` لە پرسیاری فراوانکراو، هەروەها بەها و کۆدی فۆرماتی پارامەتەرەکانی `Bind`، لە قەبارە باوەکاندا ڕاستەوخۆ بە شێوەی ناوخۆیی هەڵدەگیرێن (8 پارامەتەر، 2 کۆدی فۆرمات)؛ هەر پەیامێک بۆ ئەم لیستانە بیرگەی heap بە تەنیا تەرخان ناکات؛ تەنها کاتێک لە توانای ناوخۆیی تێپەڕن، بۆ heap دەگەڕێتەوە.
+HZFMjWAPdf2Y-1vltb1kfQ لە قۆناغی دەستپێکردندا پشتگیری لە v3.0 تا v3.2 دەکرێت: درێژیی کلیلی `CancelRequest` و `BackendKeyData` بەپێی درێژیی ڕاستەقینەی هێڵ شیکاری دەکرێت؛ v3.2 دەتوانێت کلیلی 4 تا 256 بایت هەڵبگرێت. `PG19_PARAMETER_STATUS` ئەو پارامەتەرە ستانداردانە دەخەڕێتەوە کە دوای تەواوبوونی دەستپێکردنی PG 19 دەبێت بنێردرێن.
+BToVobQvOJ2eIicmbQg8UA # بەکارهێنان
+dxEfnvqSdV0BSbci9RLbLg # پەیام و فریم
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+KuLg04Zv-RwwN4ZlGr1ahA use std::error::Error;
+0EmWyDG2tNKyTeVkOErYkQ use anydb_base::{Datum, SqlType};
+WRFJtEjIqtEvn0upD6ci9Q use anydb_pg_proto::{
+WgcxC-zHZwU8mo7O1nd7VA AuthKind, DecodeBuf, FeMessage, FeStartupPacket, ProtocolVersion,
+1-Gb62w6wBQkTU930zoS8w StartupParamBuilder, encode_datum_binary,
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+8TPxzf4X6U3PzfCbhCUdGg // پارامەتەرەکانی دەستپێکردن لە builder قەرز دەکەن و پێویستە تا تەواوبوونی کۆدکردن بەردەوام بن
+Tmi_e66V3XZiFrU2lqES_g let mut builder = StartupParamBuilder::new();
+vZYddQ8XmXXimwP6vrRj3g builder.insert("user", "alice")?;
+Y-tk0GlKeeXtQ5Rs2Z2vEg builder.insert("database", "app")?;
+NYRTVxUZtqK9Lsea82Iuaw let startup = FeStartupPacket::StartupMessage {
+czR2sOgNH2FgDDQ9pqs6FA version: ProtocolVersion::new(3, 0),
+fxv7gdJiWM9h4AXQbqQHzA param: builder.as_param(),
+ufSjnASZpYvPVFjNB8UW1g let mut wire = Vec::new();
+FE9bpI9rlH2Jw6JXxlFNvg startup.encode(&mut wire)?;
+0XOmmGQv6UHtu4xMhWTkDQ // Query و Sync دوو پەیامی لەگەڵ یەکترن و شیکەرەوەکە بە ڕیز لە هەمان پارچە بایتەوەیان دەردەهێنێت
+ufSjnASZpYvPVFjNB8UW1g let mut wire = Vec::new();
+TK-iKXhRWYaxnlt-cx8zAA FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
+iKqSWgL1jPCyT6XNZKaBTA FeMessage::Sync.encode(&mut wire)?;
+k5_tx8-1XKsE_DeFKB6kOQ let mut input = wire.as_slice();
+ET5UlP1L32XwELXPFEr01Q let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+y9sEjZx_iU6dj81mqfK_KA assert_eq!(message, FeMessage::Query { query: "SELECT 1" });
+ET5UlP1L32XwELXPFEr01Q let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+GfNHJbq0IbuadwXkst-loQ assert_eq!(message, FeMessage::Sync);
+Gy6_WfCm3c3Of1wp4NF09g // ژمارە تەواوە فراوانکراوەکان OIDـی جێگیر و فۆرماتی دووانەی big-endian بەکاردەهێنن
+E9cNPsrYpXNsf0A4J-bm0A let mut binary = Vec::new();
+Bz7mQW_5CKmVLjXSALma-g encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
+xklL04g-0Ab69R73F184qw let mut buf = DecodeBuf::new();
+ZJs9zqt30SOwnewZmUyBzA assert_eq!(
+vofd02wmDH5BHlqHvceMSQ buf.decode_binary(SqlType::Int128, &binary)?,
+YlmjZojHytDrRwAF8BaKiQ Datum::Int128(i128::MIN)
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+hkhy7sHvSOl74XulnnzAQg نموونەی تەواو لە `examples/wire_round_trip.rs` ببینە.
+LO-k6f7wsYKeSJibalRxbg ئەنجامی کۆدشکاندن لە بایتەکانی هاتوو قەرز دەکات، بۆیە پێش شیکردنەوەی داهاتوو دەبێت پەیامی پێشوو فڕێ بدرێت.
+C9yrpGrdWNwpRgE68Oy4fg # پشتڕاستکردنەوە
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+KuLg04Zv-RwwN4ZlGr1ahA use std::error::Error;
+dOPWyU0RfrKP1hcTpe7RWw use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+06nHuTrum03mCnBNvtNdRQ // لە جێبەجێکردنی ڕاستەقینەدا verifier لە pg_authid دێت
+Vk6gjp_m3QFpiClFrPtzHw let salt = b"0123456789abcdef";
+453ER9IO3gVGN9beppe_xA let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
+Gm2183TttXBYQofmM8Xa_w // nonceـی جێگیر بۆ دووبارە دروستکردنەوەی دۆخ گونجاوە؛ لایەنی سێرڤەر دەتوانێت ServerExchange::random بەکاربهێنێت
+y855OtY3VR_7kQ2QXngNEA let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
+nzPRsf__zO6RUbYDUtxWLA let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
+MgcPcWw2TObVlCLIQqzOug let client_first = client.first();
+j-Iwwcq8eVEdRQzoDU02Jg let server_first = server.client_first(&client_first)?;
+ADO2TdKzXEXco0m6ir4xhg let client_final = client.final_message(&server_first)?;
+t5RNLYiQfxpmyxQ0wlLFgw let server_final = server.client_final(&client_final)?;
+FWWLKQRvGQk68o9-GA5_Zw client.verify_server_final(&server_final)?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+CzCZNKxZF2KrockWnBvhVg نموونەی تەواو لە `examples/scram_handshake.rs` ببینە.
+chuYXfB1PfdE_QTkVw4REw # ڕووکارەکان
+Yj0DTvUnL0p8kTrfELKaYQ # دەستپێکردن و لایەنی پێشەوە
+mRtAcbUR3f9gvoO9P1Bbyg `FeStartupPacket`: `StartupMessage`، `SSLRequest`، `GSSENCRequest`، `CancelRequest`؛ `secret`ـی `CancelRequest` sliceـێکی قەرزکراوە و درێژییەکەی لە 4 تا 256 بایت سنووردارە. پارامەتەرەکانی دەستپێکردن accessorsـەکانی `user`، `database`، `options` و `application_name` پێشکەش دەکەن.
+jJharyQLofv2CJNJm8NnZg `PROTOCOL_VERSION_3`، `PROTOCOL_VERSION_3_2`: ژمارەی وەشانی پرۆتۆکۆڵ؛ `SslRequest { direct }` نیشانەی ئەوەیە کە یەکەم بایت هەر TLS ClientHelloـیە و پەیوەندیی TLSـی ڕاستەوخۆیە.
+lv80rEd78Tvg7BXgFNC2pw `PG19_PARAMETER_STATUS`، `SERVER_VERSION`، `SERVER_VERSION_NUM`، `CLIENT_ENCODING`، `DATE_STYLE`، `TIME_ZONE`: پارامەتەرەکانی گفتوگۆی دەستپێکردنی PG 19.
+R0CZdtarlKqbfY3z4Ys-dQ `StartupParamBuilder`: جووتە پارامەتەرەکانی `name\0value` پێکدەهێنێت؛ `StartupParam` لە iteratorـی بایتەکانی قەرز دەکات.
+Y9NbvwJS75Dk_d2VbVtW3Q `FeMessage`: `Query`، `Parse`، `Bind`، `Describe`، `Execute`، `Close`، `Sync`، `Flush`، `Terminate`، `CopyData`، `CopyDone`، `CopyFail`، `PasswordMessage`، `SaslInitialResponse`، `SaslResponse`.
+cRSxRkntYsTj599ryWtXvw `AuthKind`: هەڵبژاردنی ئەوەی کە نیشانەی هاوبەشی `p` بەپێی وشەی نهێنیی دەقەیی/MD5 یان وەڵامی SASL شیکاری بکرێتەوە.
+XA4PNisTmNMWm2RiroFzMQ # لایەنی دواوە
+LW1pk5RVPHxNOMubuaW9DQ `BeMessage`: هەموو `Authentication*`، `ParameterStatus`، `BackendKeyData`، `ReadyForQuery`، `RowDescription`، `DataRow`، `CommandComplete`، `ParseComplete`، `BindComplete`، `CloseComplete`، `NoData`، `ParameterDescription`، `EmptyQueryResponse`، `NegotiateProtocolVersion`، `ErrorResponse`، `NoticeResponse`، `NotificationResponse`، `CopyInResponse`، `CopyOutResponse`، `CopyBothResponse`، `CopyData`، `CopyDone`، `CopyFail`.
+140y8Sb42soX_MgxJTJTPg `ErrorResponse`: هەموو مەیدانەکانی `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` بە تەواوی.
+P4h0IEhyNBn8zcyUYychVA `SqlState`: SQLSTATEـی پێنج‌بایتی؛ مەرجە باوەکان بە نیشانە پەیوەستەکان پێشکەش دەکرێن: تێپەڕبوونی کاتی تراکنز `25P04`، تێپەڕبوونی کاتی تراکنزی بێکار `25P03`، بەردەستنەبوونی قوفڵ `55P03`، تێپەڕبوونی کاتی دانیشینی بێکار `57P05`، تراکنزی شکستخواردوو `25P02`، قوفڵی مردوو `40P01` و کردارە قەدەغەکراوەکان لەناو تراکنزی چالاک `25001`.
+GpcUtXao8WzamzK_6C74og `FieldDescription`: ناوی ستوون، OIDـی جدول، ژمارەی تایبەتمەندی، OIDـی جۆر، پانی، مۆدیفایەری جۆر و فۆرمات؛ `new_array` ستوونێکی ئارایەی یەک‌ڕەهەندی دروست دەکات، کاتێک جۆری توخمەکان OIDـی ئارایە نەبێت `None` دەگەڕێنێتەوە.
+VNV_fCbXRwvuNvIP5yujqg # کۆدکردن و سنوورەکان
+PRDG3GnEkEQfjNHh5lLiNQ `WireBuf`: ڕووکاری ئامانجی کۆدکردنە؛ `Vec<u8>` جێبەجێکردنی بنەڕەتییە. لایەنی تۆڕ دەتوانێت ئەمە بۆ بلۆکی ناردنی پۆڵکردوو جێبەجێ بکات، تا پەیامەکان ڕاستەوخۆ بۆ بلۆکی ناردن بنووسێت.
+mpDf1Swcvbym1Iezs-m8VQ `MAX_FRAME_LEN`: سنووری بنەڕەتیی هەر فریمێک 64 MiBـە؛ هەر درێژییەک کە لەم سنوورە زیاتر بێت ڕەت دەکرێتەوە.
+NarMtqtL60kh02GTdlGVEA `MAX_UNAUTH_FRAME_LEN`: سنووری هەر فریمێک پێش تەواوبوونی پشتڕاستکردنەوە 16 KiBـە، بۆ ئەوەی پەیوەندییە پشتڕاستنەکراوەکان ناتوانای گەورەکردنی buffer نەبێت.
+WVuJXIAI2spOiVuKTScyiA `MAX_PARAM_COUNT`، `MAX_FIELD_COUNT`، `MAX_ARRAY_LEN`: سنووری ژمارەی پارامەتەر، ستوونی ئەنجام و توخمی ئارایە.
+ilXqNDSDQPINlzZOIe-Q4Q `MAX_SASL_METHOD`: زۆرترین ژمارەی ڕێکارەکانی SASL کە لە داواکارییەکی پشتڕاستکردنەوەدا ڕادەگەیەنرێن.
+504O3YgOH9KOnvL9VWnCvw `MAX_STARTUP_PACKET_LEN`: سنووری سەرەوەی پاکێتی دەستپێکردن، هاوتای 10000 بایتی PostgreSQL.
+sYLoYdgzfV42DeH8eXN62Q # جۆر، OID و Datum
+sBkCoFDW3-stT2aKjJz7ww `array_oid`، `element_oid`، `is_array_oid`، `type_len`: نەخشاندنی یەکگرتووی OIDی اسکالەر و OIDی ئارایە؛ ڕاستەوخۆ `anydb_pg_err::OidMap` و `SqlType` دووبارە بەکاربهێنن و هیچ خشتەیەکی دووبارەی OIDی ئارایە بەڕێوە نابرێت؛ `typlen` جۆرە پانی-جێگیرەکان دەپۆشێت، `cstring` بریتییە لە `-2`، `vector` پانی گۆڕاوە.
+jq89WADfpG1yICzPdjsjsA `DynamicOidMap`: بە پشتبەستن بە `Type ('Y')` لە ڕەوتی کۆپیکردندا، OIDە دینامیکییەکانی لای بڵاوکەرەوە فێر دەبێت و بە OID یان ناوی جۆر، بە شێوەی دوولایەنە `i8`، `u8`، `u16`، `u32`، `u64`، `i128`، `u128` و `vector` دەدۆزێتەوە.
+F8Ds7pZotRptW3fHMJHS1Q `encode_datum_text`، `encode_datum_binary`: ژمارە تەواوەکان بە `itoa` و ژمارە خاڵ‌لێوانەکان بە `zmij` ڕاستەوخۆ دەنووسرێنەوە بۆ بافەری دەرچوون.
+wlh2MzYW0VG4XXkU7BQ_FA `encode_datum_typed`: بەپێی جۆری ستوون، پێشگرە دەقییەکانی `inet` و `cidr` و ئاڵای باینری `is_cidr` جیا دەکاتەوە؛ بۆ دەقی `timestamptz`یش ئۆفرستی `+00` زیاد دەکات.
+IbeTFsqpxukqrU5O56X1TA `DecodeBuf`: کۆدشکاندنەوەی دەقی و باینری؛ دەق و زنجیرەی بایت قەرز لە داهاتن دەگرن، بەڵام `numeric`، `bytea`ی کۆدکراو، `vector` و باینری `varbit` قەرز لە بافەری ناوخۆیی دەگرن.
+pdqyHa16_v5x1eg2E1Fjyg `bool`، هەموو پانییەکانی ژمارە تەواو، `float4`/`float8`، `text`، `bytea`، `uuid`، `timestamp`، `timestamptz`، `date`، `time`، `timetz`، `interval`، `vector`، `jsonb`، `pg_lsn`، `bit`/`varbit`، `inet`/`cidr` و `numeric` دەپۆشێت.
+eqHG6LLZeRw-fK9Bn5EQ_Q `pg_lsn` بە `Uint8` کۆدشکێنرێتەوە و دەقی `varbit` بە `Text` کۆدشکێنرێتەوە؛ هەردووکیان لە `Datum`دا هیچ جۆرێکی سەربەخۆیان نییە.
+kAKPNlfzITxp90wdXRL1gw `infinity`ی `timestamp` و ئارایە فرەڕەهەندەکان لە مەودای نوێنەرایەتیی `Datum`دا نین و هەڵەی `Unsupported` دەگەڕێنەوە.
+wG7gLTbFZX-oxHNzA5QJ8g `encode_array_text`، `decode_array_text`، `encode_array_binary`، `decode_array_binary`: فۆرماتی دەقی و باینری ئارایەی یەک‌ڕەهەند؛ هەر توخمێک بەپێی جۆری ڕاگەیەنراو کۆد دەکرێت.
+2TcAWUfd4RRAngdaVGNKgQ `encode_record_binary`، `decode_record_binary`: زنجیرەی مەیدانی باینری `record`ی پێکەوە-پێکهاتاوی نادیار (OID 2249)؛ باری مەیدانەکان بە جۆری خۆیان وەک خۆی دەمێنێتەوە و دەتوانێت ئارایەی وەک `text[]` ناوچین بکات.
+T1QVwModo7v8wfTDq5azDw `encode_record_array_binary`، `decode_record_array_binary`: هاتوچۆی باینری ئارایەی `_record` (OID 2287)؛ سەری ئارایە و درێژی هەر توخمێک بە شێوەی یەکگرتوو لەلایەن پێکهاتەی پانی-جێگیرەوە شیکردنەوە دەکرێت.
+OASSFK-BabhEJEzr4QH2sQ `ArrayHead`، `ArrayDimHead`، `RecordHead`، `RecordFieldHead`: پێکهاتە پانی-جێگیرەکانی `zerocopy` کە `I32`/`U32`ی مێگەندە بەکاربهێنن؛ پێشگرەکانی ئارایە و تۆمارە پێکەوە-پێکهاتووەکان چیتر بە دەست و بەپێی ئۆفرستی بایتی دابەش ناکرێن.
+AzYLRj9rMAwvq_b5No3ORQ `RECORD_OID`، `RECORD_ARRAY_OID`، `UNKNOWN_OID`: نەگۆڕە ستانداردەکانی OID بۆ `record`، `_record` و `unknown`؛ پارامەتری `unknown` لە هەردوو فۆرماتی دەقی و باینریدا بەپێی دەق بەستەڵەک دەکرێت.
+qiewDOq2Y4m8Xdp6rrM56g # SCRAM و MD5
+RVZEOwmGrbGww02dgsfVMQ `ServerSecret`: شیکردنەوە، دروستکردن و دەرچوونی `SCRAM-SHA-256$<ژمارەی دووبارەکردنەوە>:<نمە>$<StoredKey>:<ServerKey>`.
+h26nObPdevl_JqSRh4utKw کڕیار و سێرڤەر پێش PBKDF2، وشەی نهێنی بە SASLprep (RFC 4013) دەخەنە سەر؛ ئەگەر نەزمکردن بەسن نەبێت، دەگەڕێنەوە بۆ بایتە ڕەسەنەکان، هاوتای PostgreSQL.
+kz22fMHPOZG7jxJOnOnODA `ServerExchange`: پێکدادانی سێ‌هەنگاویی سێرڤەر؛ `client_first` وەڵامی `server-first-message` دەگەڕێنێتەوە و `client_final` سەلماندنەکە پشتڕاست دەکاتەوە و `server-final-message` دەگەڕێنێتەوە.
+oWfANAFfjQmtJiwcjlzGXA `ClientExchange`: پێکدادانی کڕیار؛ `first`، `final_message`، `verify_server_final`.
+5Y7apuvyqiNeNgBQAi8xXw `md5_password`: وەڵامی کۆنی PostgreSQL بە شێوەی `md5(md5(password || user) || salt)` دروست دەکات.
+qN7On56rhzGydWY7aatYfg # کۆپیی لۆجیکی
+TieNVsFpCXJf3b4og4TZTA `ReplMsg`: لە ڕەوتی `CopyBoth`دا `XLogData` (`'w'`)، `PrimaryKeepalive` (`'k'`)، `StandbyStatusUpdate` (`'r'`) و `HotStandbyFeedback` (`'h'`)؛ لە کاتی کۆدکردندا نیشانەی دەرەکی `CopyData` لەگەڵ نایەنێت و `parse`یش تەنها باریان وەردەگرێت.
+LUBKxJNfhhR0TW0fyKhd9Q `PgOutputMsg`: `Begin`، `Commit`، `Origin`، `Message ('M')`، `Type`، `Relation`، `Insert`، `Update`، `Delete`، `Truncate`، هەروەها مامەڵەی ڕەوتی وەشانی v2، `BeginPrepare ('b')`ی وەشانی v3 و پرۆسەی دوو-قۆناغی و `StreamAbort`ی فراوانکراوی وەشانی v4؛ پێکهاتەی `Prepare` و `StreamPrepare` یەکسانە و هەردووکیان بە `flag` دەست پێ دەکەن. لە وەشانی v2ەوە، مامەڵەی ڕەوتی دوای بایتەکانی نیشانەی `Message`/`Type`/`Relation` ڕاستەوخۆ `xid` دەهێنێت و `parse_in_stream`یش دابین دەکات.
+Vv_4CpYv3u6hXI3AB6ULPw `PgOutputVersion`: لە `V1` تا `V4`؛ `StreamAbort` لە v2/v3 تەنها `xid` و `subxid`ی هەیە، بەڵام v4 `abort_lsn` و `abort_time`یش زیاد دەکات؛ کۆدکردن و کۆدشکاندنەوە بە تەواوی بەپێی وەشان پێکهاتەکە هەڵدەبژێرێت.
+1gCuWWnXy-GEdDOdZdONew `TupleData`، `TupleValue`، `OldTuple`: بەکارهێنانی فریمە باایتەکان بە «نۆ-کۆپی» بۆ چوار جۆری بەهای ستوونی `'n'`، `'u'`، `'t'`، `'b'`.
+QkkW_6bu-fG5b6GQ7Kea7w `PgLsn`: پیشاندان و شیکردنەوەی `X/YYYYYYYY` بە بنەما-١٦؛ `PG_EPOCH_UNIX_MICRO` و `PG_EPOCH_UNIX_DAY` لادانی سەردەمی 2000-01-01 دەدەن.

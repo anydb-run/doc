@@ -7855,3 +7855,197 @@ YvG5cVHH9G1ZdYhPhU4pFg Os yw'r dyfnder mewnbynnu'n fwy na `ParseOpt::max_depth` 
 KZ03lSRzFBRNjBKyny9bqw # Rheol mynediad ad-dro
 WrK2XmGqqOwiE-RWDIaPlA Darllenir yr holl setiau Tier-1 o `tool/pg_manifest.json` gan y profion integreiddio, a dehonglir pob datganiad yn `pg/src/test/regress/sql` un ar ôl y llall.
 r6GefMKdDbowNeEP2MFlRQ Dim ond yr enghreifftiau negyddol wedi'u labelu gyda `expected` fel camgymeriad, ynghyd â rhannau clampio nad ydynt yn cael eu hanfon i'r gwasanaeth (megis ehangu newidynnau psql (`:name`) a byfferiadau ymholiad `\p`/`\r`), y caiff eu hepgor; mae'r gweddill o ddatganiadau Tier-1 i gyd heb fethiant dehongli.
+@README.md/eo/hDawii0l8oRRvKPSaojwRg
+So-9PL_eSEixo_q0ideKQQ # anydb_parser
+30Pcr7RY5rJ10zjZW5_TNQ PostgreSQL 19 SQL-antaŭfaco: DFA-vortanalizilo por unuopa skanado, plata `AstArena` kaj rekursie malsuprenira analizilo.
+XT8CKw5DNsynsV7tp9QIiQ Kovras demandojn, DML, DDL, rajtojn, transakciojn, diagnozajn instrukciojn, plulokecajn plivastigojn kaj komandojn por logica kopiado; provizas plivastigitajn entjerajn tipojn `i8`..`u128` kaj la parametrojn `$n` kaj `:name`.
+nzTDQtqww3iDbezi9DgkEA Identigiloj kaj literaloj estas rekte pruntitaj el la fontkodo; ŝlosilvortoj estas klasifikitaj per kompiltempa `phf`-tabulo. Nodoj de instrukcioj, esprimoj kaj frazoj estas konservitaj en seninterrompa nodoaro kaj adresitaj per `StmtId`, `ExprAstId` kaj `NodeList`; unuopa nodo ne produktas `Box` nek nestitan `Vec`.
+BToVobQvOJ2eIicmbQg8UA # Uzo
+nH3SwAK-AVz5OByyrF87yg Analizi demandon kaj kontroli CTE-ojn kaj arooperaciojn:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+xIQtFSKkx1Phwo0IQynpJQ use anydb_parser::{Node, SetExpr, parse};
+7dRLdUVQWs_Cu8VG6hNc0Q fn main() -> anydb_parser::Result<()> {
+msr6QcVxgweGFZO46RUymw // Analizi rekursian CTE-on
+rrksPbxSt7XBC5RwU1Ni9Q let parsed = parse(
+G-oDNJH7azAxpqzEIH1tQQ "WITH RECURSIVE t(n) AS \
+JDnEyRk2zU2bJfNIHqxovA (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
+WARPNdMITNi9z9wIr1wrAA SELECT * FROM t",
+DZldhuqbawPnyWcbsWnCcA let stmt = parsed.stmt(parsed.stmt_li[0]).as_select().unwrap();
+v7dY6b65QuJU1A4vTNa61w assert!(stmt.with.as_ref().unwrap().recursive);
+OAJhXnVVmCXMhyH6f4Weew let Node::SetExpr(SetExpr::SetOp { all, .. }) = parsed.arena.node(stmt.body) else {
+9YcZkSqmoGuCwcT8HCULQw unreachable!();
+8Z5581nJigL5HJkLFA5TBA assert!(all);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+lKJJrqjI-VF3kyXkOtMH5A Analizi DML-on kaj kontroli konflikto-traktadon kaj `RETURNING`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+NeRQ--fpgzarUIgbXFURRg use anydb_parser::{Stmt, parse};
+7dRLdUVQWs_Cu8VG6hNc0Q fn main() -> anydb_parser::Result<()> {
+1SDROV7ZmaeV9B_OMoelxA // Plurrekta VALUES, ON CONFLICT kaj RETURNING
+rrksPbxSt7XBC5RwU1Ni9Q let parsed = parse(
+PprIK1jf9tHdseHtNsz0Hg "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
+FgkO7heT1wNJmgJ0OPCtFA ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
+AhGWDCNuFUZCvHCJm6Wv4w let Stmt::Insert(insert) = parsed.stmt(parsed.stmt_li[0]) else {
+9YcZkSqmoGuCwcT8HCULQw unreachable!();
+WQ8pRmdK5lg4zZjRMEyGTw assert!(insert.on_conflict.is_some());
+kte3CUs-lVGk3vJoMyqa7A assert!(!parsed.arena.list_slice(insert.returning_li).is_empty());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+jZDvfOOnE3beCiONWUVHjA Kiam oni analizas nur esprimojn, uzu `parse_expression`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+gmHJl3vcgnvmgTdEWEN4Bg use anydb_parser::{Expr, parse_expression};
+7dRLdUVQWs_Cu8VG6hNc0Q fn main() -> anydb_parser::Result<()> {
+zBkIUmhW105s9v5ht4Ck3g // Plivastigitaj tipoj kaj nomitaj parametroj
+OJ_stBwmA0Vv5yc58j2P5A let (arena, id) = parse_expression("a::u64 + :delta")?;
+EdraOjr0yyYttuTkbjsAtQ let Expr::Binary { op, .. } = arena.expr(id) else {
+9YcZkSqmoGuCwcT8HCULQw unreachable!();
+stCZYoQIFoNqmED6dKx0Xg assert_eq!(op.as_str(), "+");
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+i9iGxhn6vc8fsVWL9GnU2Q # Kovro de instrukcioj
+UN_SRlMfWUGAUU-740jNIQ Demandoj kaj datummanipulado:
+dlufdz5V8dh1NWutUB7RRA `SELECT`: `WITH [RECURSIVE]`, arooperacioj, grupaj aroj, fenestroj, `ORDER BY`/`LIMIT`/`FETCH`, vicaŝlosado, funkcioj en `FROM`, `WITH ORDINALITY` kaj `ROWS FROM`.
+ZyIv_ZSMirrdFR74fziqow Vektoraj operatoroj `<->`, `<=>`, `<#>` kaj `<+>` estas analizataj laŭ la prioritato de ĝeneralaj operatoroj kaj povas esti uzataj en la cellokoj, `WHERE` kaj `ORDER BY`.
+JTyQzDee3qoE4sUNl_2P1g `INSERT`: plurrekta `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+gq0lmIAkrNrd7QBJbaqn5Q PG 19 sintaksa kontrolado de `DO SELECT`: manko de `RETURNING`, manko de arbitracia celo aŭ konflikto de aliasoj en `RETURNING WITH` ĉiuj kaŭzas eraron `42601` dum analizado; kiam oni transformas nur unu flankon, koincido de eksplicita aliaso kun la defaŭlta `old`/`new` de la alia flanko ankaŭ estas eraro.
+o1tb9WAhcswAFaf37GT6Aw `UPDATE`: asignoj per `SET`, `FROM`, `WHERE CURRENT OF` kaj `RETURNING`.
+MRRoWeaFPyrxuC1y9TqO4A `DELETE`: `USING`, `WHERE CURRENT OF` kaj `RETURNING`.
+AaX1PUqVdwufmQxvsNLxdA `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, ligita fonto kaj `RETURNING`.
+oI5AHuCQesrsiFlOeYup0w `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/vojo/`PROGRAM`, demanda fonto kaj ĉiuj formoj de opcioj.
+DoqM54T-gnVJx97IM5QNCQ DDL kaj rajtoj:
+cq4Ra5X_qFEQ8RoreeGP0A `CREATE/ALTER/DROP TENANT`, `USE TENANT`, kaj seancaj parametroj kiel `tenant` per `SET`/`SHOW`/`RESET`.
+JhH78PTCoOuun9DgqRQFoA `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
+n9erg6Dla_PcoAhtz7wMoA Kolumnaj kaj tabelaj limigoj, ĉefaj kaj eksteraj ŝlosiloj, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` de `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT` kaj identigaj kolumnoj.
+Cdfyhsp1pZ2w7PubY_k5gQ `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, partaj indeksoj kaj alirmetodoj por `INDEX`, inkluzive de la operatoraj klasoj `vector_l2_ops`, `vector_cosine_ops` kaj `vector_ip_ops` por `hnsw`/`ivfflat`.
+y4fuINuYE3v6B5EzpaDj_Q `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (kun listo de kolumnoj kaj `WHERE`) kaj `FOR TABLES IN SCHEMA`.
+hY5n_912inNA-sz5wfumoQ `CREATE/ALTER/DROP SUBSCRIPTION`: konektaĵo, listo de publikigoj, `REFRESH`, `ENABLE`/`DISABLE` kaj opcioj.
+xwRE-sa2kd-ZWbrva9EKFQ `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
+n9gkHYzCMSspGRgp8LwqtQ Rovnivela sekureco: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+cq3si8geAmMFxSVBbin87Q `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
+twl4Ryyz-rdrJBVS4H6SwA Regado kaj diagnozado:
+ZEgAQHI2Zf2VKL0hJ4vlRQ `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
+2KAe72VP4diA2u8inG_uIw `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
+zrKRI_FNbyeJLifnmqtQWw Opcioj de `EXPLAIN`: `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` kaj `FORMAT`, kaj `DO $$ ... $$`.
+oP24EdG0P2q62F5Xyt0mzw Strukturaj utilaj instrukcioj: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+vfGWYPKDrI_hXV0zg17anQ PostgreSQL-instrukcioj, kiuj ne estas modelitaj unu post alia (ekz. `REINDEX`), post sukcesa kontrolado de parencaj paroj restas kiel `Stmt::Generic`, konservante ŝlosilvorton kaj gamon; kontraŭleĝaj instrukcioj komenciĝantaj per nekonata vorto aŭ cifero tuj raportas eraron.
+mvuWOSXoelbqSWgmbc90ig La teksta kopiprotokolo de walsender estas parsata per aparta enirejo, sen trapasi la SQL-vortigilon, kaj kovras `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` kaj `START_REPLICATION`.
+chuYXfB1PfdE_QTkVw4REw # Interfacoj
+NHhuLBOAzIABqlWeTYMDRA # Enirejoj
+ZLuMAWjlS7ahSBHlzdGxqw `parse`: parsas plurajn instrukciojn apartigitajn per `;` kaj returnas `Parsed` (`AstArena` kaj supran liston da `StmtId`).
+XZeG_P_dvjD37JK8csbGfg `parse_with`: parsas plurajn instrukciojn laŭ `ParseOpt`, kun agordebla supra limo de rekureca profundo.
+pCm5hFP423qINoJF_BmHLQ `parse_expression`: parsas unu esprimon kaj returnas arenon kaj `ExprAstId`.
+ctom5Z07Q8CD936qygh-Aw `parse_expression_with`: parsas unu esprimon laŭ `ParseOpt`.
+XsZnuS85SsDh778QXFqyYQ `parse_replication_cmd`: parsas unu walsender-kopikomon kaj returnas `ReplicationCmd`.
+-IGcjtcJ-usxim5e466n3A `Lexer`: unu post alia produktas `Token`.
+Ynle6vbZ0tkNFiExAyx_GQ `lookup`: serĉas en la kompilempoka ŝlosilvorta tabelo.
+R_Yz3DoCoFQAwz-CTHTaqQ # Nodoaj poŝoj
+gtNq1QqFqB6FspV-1e0D4A `AstArena`: unuopa nodoa poŝo kaj subnoda ligpoŝo; `push`, `push_expr`, `push_stmt`, `push_list`.
+nIYDkfu9yooM41Gyxk5d9A `StmtId`, `ExprAstId`, `NodeId`: `u32`-indeksaj teniloj; `Span` registras bajtan intervalon.
+YdJKYDKqIMCsBBUnRtGApg `NodeList`: kontinua subnoda intervalo; `list_slice` kaj `list_iter` ne bezonas asignadon.
+ff4j0VKi-IioNDwOUfH-hA `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` kaj `Generic`.
+Zv6pTa-MJO-0JQ2UROvIIQ # Esprimoj
+410c-l_t5GEtoN1WG2z9yA `Expr`: kolonreferenco, literalo, parametro, unuopa/duba operacio, predikatserio de `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, forta konvertado, subskribo, kamposelektado, funkcivoko, `CASE`, masivo, vikonstruado, subdemando, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
+k3wUNYWUfKDHHmr5ESLeFw `TypeName`: kvalifikita nomo, tipmodifilo, masivodimensio kaj parsita `SqlType`.
+DWorwFxwdSUaESOVNy-3aQ # Diagnozoj
+NRhs0Tg8SKFM4Jb1XCqsPg `Error`: kategorio, mesaĝo, linio, kolumno kaj bajta ofseto; `sqlstate` returnas `42601`, `54001` aŭ `22025`, kaj `to_pg_diag` aldonas fontpozicion.
+YvG5cVHH9G1ZdYhPhU4pFg Se la nestuma profundo superas `ParseOpt::max_depth` (defaŭlte 192; nula valoro restarigas la defaŭlton), ĝi returnas `stack depth limit exceeded`.
+KZ03lSRzFBRNjBKyny9bqw # Regresaj pordoj
+WrK2XmGqqOwiE-RWDIaPlA Integraj testoj legas ĉiujn Tier-1-testajn kolektajn el `tool/pg_manifest.json` kaj parsas unu post alia la instrukciojn en `pg/src/test/regress/sql`.
+r6GefMKdDbowNeEP2MFlRQ Oni preterlasas nur la negativajn ekzemplojn, kiujn `expected` markas kiel erarojn, kaj la fiksaĵfragmentojn, kiuj ne estas sendataj al la servilo (psql-variabeloj (`:name`), `\p`/`\r`-demandobufroj, ktp.); ĉiuj restaj Tier-1-instrukcioj havas nulan parsan malsukceson.
+@README.md/gd/hDawii0l8oRRvKPSaojwRg
+So-9PL_eSEixo_q0ideKQQ # anydb_parser
+30Pcr7RY5rJ10zjZW5_TNQ PostgreSQL 19 SQL àrd-ghnè: inneal-brathaidh faclan DFA airson aon sgan, `AstArena` rèidh agus mìneachadair sìos-ath-chuingeachail.
+XT8CKw5DNsynsV7tp9QIiQ Còmhdhail chunntasan, DML, DDL, còraichean, gnothaichean, abairtean breithneachaidh, leudachaidhean ioma-theanta agus òrdughan lethbhreacachd loidsigeach; a' toirt seachdan seòrsaichean slànu-àireamhan leudachail `i8`..`u128` agus nam paramadairean `$n` agus `:name`.
+nzTDQtqww3iDbezi9DgkEA Thathar a' gabhail aithnichearan agus litearailean gu dìreach bhon t-sòrs-chòd; thathar a' seòrsachadh iarrtasan tro chlàr `phf` aig ùine-cho-dhèanaimh. Thathar a' stòradh nódan abairtean, abairtean agus fo-ábharan ann am pùl nódan leantainneach, gan seòladh le `StmtId`, `ExprAstId` agus `NodeList`; cha chruthaich nód fa leth `Box` no `Vec` nestachaidh.
+BToVobQvOJ2eIicmbQg8UA # Cleachdadh
+nH3SwAK-AVz5OByyrF87yg Mìneachadh chunntasan agus sgrùdadh CTE agus obrachaidhean seata:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+xIQtFSKkx1Phwo0IQynpJQ use anydb_parser::{Node, SetExpr, parse};
+7dRLdUVQWs_Cu8VG6hNc0Q fn main() -> anydb_parser::Result<()> {
+msr6QcVxgweGFZO46RUymw // Mìneachadh CTE ath-chuingeachail
+rrksPbxSt7XBC5RwU1Ni9Q let parsed = parse(
+G-oDNJH7azAxpqzEIH1tQQ "WITH RECURSIVE t(n) AS \
+JDnEyRk2zU2bJfNIHqxovA (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
+WARPNdMITNi9z9wIr1wrAA SELECT * FROM t",
+DZldhuqbawPnyWcbsWnCcA let stmt = parsed.stmt(parsed.stmt_li[0]).as_select().unwrap();
+v7dY6b65QuJU1A4vTNa61w assert!(stmt.with.as_ref().unwrap().recursive);
+OAJhXnVVmCXMhyH6f4Weew let Node::SetExpr(SetExpr::SetOp { all, .. }) = parsed.arena.node(stmt.body) else {
+9YcZkSqmoGuCwcT8HCULQw unreachable!();
+8Z5581nJigL5HJkLFA5TBA assert!(all);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+lKJJrqjI-VF3kyXkOtMH5A Mìneachadh DML agus sgrùdadh làimhseachaidh choimheadachdan agus `RETURNING`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+NeRQ--fpgzarUIgbXFURRg use anydb_parser::{Stmt, parse};
+7dRLdUVQWs_Cu8VG6hNc0Q fn main() -> anydb_parser::Result<()> {
+1SDROV7ZmaeV9B_OMoelxA // VALUES ioma-sreath, ON CONFLICT agus RETURNING
+rrksPbxSt7XBC5RwU1Ni9Q let parsed = parse(
+PprIK1jf9tHdseHtNsz0Hg "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
+FgkO7heT1wNJmgJ0OPCtFA ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
+AhGWDCNuFUZCvHCJm6Wv4w let Stmt::Insert(insert) = parsed.stmt(parsed.stmt_li[0]) else {
+9YcZkSqmoGuCwcT8HCULQw unreachable!();
+WQ8pRmdK5lg4zZjRMEyGTw assert!(insert.on_conflict.is_some());
+kte3CUs-lVGk3vJoMyqa7A assert!(!parsed.arena.list_slice(insert.returning_li).is_empty());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+jZDvfOOnE3beCiONWUVHjA Nuair a nìthar abairtean a-mhàin a mhìneachadh, cleachd `parse_expression`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+gmHJl3vcgnvmgTdEWEN4Bg use anydb_parser::{Expr, parse_expression};
+7dRLdUVQWs_Cu8VG6hNc0Q fn main() -> anydb_parser::Result<()> {
+zBkIUmhW105s9v5ht4Ck3g // Seòrsaichean leudachail agus paramadairean ainmichte
+OJ_stBwmA0Vv5yc58j2P5A let (arena, id) = parse_expression("a::u64 + :delta")?;
+EdraOjr0yyYttuTkbjsAtQ let Expr::Binary { op, .. } = arena.expr(id) else {
+9YcZkSqmoGuCwcT8HCULQw unreachable!();
+stCZYoQIFoNqmED6dKx0Xg assert_eq!(op.as_str(), "+");
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+i9iGxhn6vc8fsVWL9GnU2Q # Còmhdhail abairtean
+UN_SRlMfWUGAUU-740jNIQ Cunntasan agus giullachd dàta:
+dlufdz5V8dh1NWutUB7RRA `SELECT`: `WITH [RECURSIVE]`, obrachaidhean seata, seataichean-grùpa, uinneagan, `ORDER BY`/`LIMIT`/`FETCH`, glasadh sreathan, gnìomhan `FROM`, `WITH ORDINALITY` agus `ROWS FROM`.
+ZyIv_ZSMirrdFR74fziqow Thathar a' mìneachadh nan gnìomhaichean vectar `<->`, `<=>`, `<#>` agus `<+>` a rèir prìomhachas nan gnìomhaichean coitcheann; faodar an cleachdadh anns na colbhan targaid, `WHERE` agus `ORDER BY`.
+JTyQzDee3qoE4sUNl_2P1g `INSERT`: `VALUES` ioma-sreath, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+gq0lmIAkrNrd7QBJbaqn5Q Sgrùdadh teicheadh PG 19 airson `DO SELECT`: ma tha `RETURNING` a dhìth, ma tha an targaid cho-dhùnaidh a dhìth, no ma tha còmhstri ainmean ann an `RETURNING WITH`, thèid `42601` a thilleadh aig ùine-mhìneachaidh; nuair a nìthar aon taobh a-mhàin ath-sgrìobhadh, thèid mearachd a thoirt seachad cuideachd ma tha ainm soilleir co-ionann ris an ainm àbhaisteach `old`/`new` air an taobh eile.
+o1tb9WAhcswAFaf37GT6Aw `UPDATE`: luachachaidhean `SET`, `FROM`, `WHERE CURRENT OF` agus `RETURNING`.
+MRRoWeaFPyrxuC1y9TqO4A `DELETE`: `USING`, `WHERE CURRENT OF` agus `RETURNING`.
+AaX1PUqVdwufmQxvsNLxdA `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, tùs ceangailte agus `RETURNING`.
+oI5AHuCQesrsiFlOeYup0w `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/slighe/`PROGRAM`, tùs cunntais agus cruthan nan roghainnean uile.
+DoqM54T-gnVJx97IM5QNCQ DDL agus còraichean:
+cq4Ra5X_qFEQ8RoreeGP0A `CREATE/ALTER/DROP TENANT`, `USE TENANT`, agus paramadairean seisein leithid `tenant` ann an `SET`/`SHOW`/`RESET`.
+JhH78PTCoOuun9DgqRQFoA `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
+n9erg6Dla_PcoAhtz7wMoA Cuingealachaidhean colbh, cuingealachaidhean clàir, iuchraichean prìomhach agus ioma-chlàraichte, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` le `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` agus colbhan sònraichte.
+Cdfyhsp1pZ2w7PubY_k5gQ `UNIQUE`, `CONCURRENTLY`, `INCLUDE` airson `INDEX`, clàran-pàirt agus dòighean ruigsinn, a' gabhail a-steach nan seòrsaichean gnìomhaiche `vector_l2_ops`, `vector_cosine_ops` agus `vector_ip_ops` airson `hnsw`/`ivfflat`.
+y4fuINuYE3v6B5EzpaDj_Q `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (liosta cholbhan agus `WHERE`), `FOR TABLES IN SCHEMA`.
+hY5n_912inNA-sz5wfumoQ `CREATE/ALTER/DROP SUBSCRIPTION`: sreang-cheangail, liosta foillseachaidhean, `REFRESH`, `ENABLE`/`DISABLE` agus roghainnean.
+xwRE-sa2kd-ZWbrva9EKFQ `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
+n9gkHYzCMSspGRgp8LwqtQ Sàbhailteachd aig ìre-sreath: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+cq3si8geAmMFxSVBbin87Q `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
+twl4Ryyz-rdrJBVS4H6SwA Smachd agus breithneachadh:
+ZEgAQHI2Zf2VKL0hJ4vlRQ `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
+2KAe72VP4diA2u8inG_uIw `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
+zrKRI_FNbyeJLifnmqtQWw Roghainnean `EXPLAIN` leithid `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` agus `FORMAT`, cuideachd `DO $$ ... $$`.
+oP24EdG0P2q62F5Xyt0mzw Abairtean innealan structarail: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+vfGWYPKDrI_hXV0zg17anQ Thèid abairtean PostgreSQL nach deach a mhòdachadh fa leth (leithid `REINDEX`) a chumail mar `Stmt::Generic` le am facal-clàraichte agus an raon, às dèidh don dearbhadh co-fhreagairt brèidlean a bhitheag; thèid mearachd a thogail sa bhad airson abairtean mì-laghail a thòisicheas le facal neo-aithnichte no àireamh.
+mvuWOSXoelbqSWgmbc90ig Bidh pròtacal teacsa lethbhreacachaidh walsender air a pharsadh tro phuing-inntrigidh fa leth, gun a dhol tro leabharlann-sgaoilte SQL, agus bidh e a' còmhdach `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` agus `START_REPLICATION`.
+chuYXfB1PfdE_QTkVw4REw # Eadar-aghaidhean
+NHhuLBOAzIABqlWeTYMDRA # Puingean-inntrigidh
+ZLuMAWjlS7ahSBHlzdGxqw `parse`: parsaidh e iomadh abairt air an sgaradh le `;` agus tilleadh le `Parsed` (`AstArena` agus liosta `StmtId` aig an ìre as àirde).
+XZeG_P_dvjD37JK8csbGfg `parse_with`: parsaidh e iomadh abairt a rèir `ParseOpt`; faodar crìoch-dhòigh an doimhneachd ath-chur a lùghdachadh.
+pCm5hFP423qINoJF_BmHLQ `parse_expression`: parsaidh e aon abairt fhìn agus tilleadh leis an arena agus `ExprAstId`.
+ctom5Z07Q8CD936qygh-Aw `parse_expression_with`: parsaidh e aon abairt fhìn a rèir `ParseOpt`.
+XsZnuS85SsDh778QXFqyYQ `parse_replication_cmd`: parsaidh e aon òrdugh lethbhreacachaidh walsender agus tilleadh le `ReplicationCmd`.
+-IGcjtcJ-usxim5e466n3A `Lexer`: gineadh e `Token` aon às dèidh a chèile.
+Ynle6vbZ0tkNFiExAyx_GQ `lookup`: lorgaidh e ann an clàr faclan-clàraichte aig àm co-dhèanamh.
+R_Yz3DoCoFQAwz-CTHTaqQ # Pulaichean nòdan
+gtNq1QqFqB6FspV-1e0D4A `AstArena`: aon phulaich nòdan agus pulaich cheangail nòdan fo-cheann; `push`, `push_expr`, `push_stmt`, `push_list`.
+nIYDkfu9yooM41Gyxk5d9A `StmtId`, `ExprAstId`, `NodeId`: làimhseadairean-innleabhaird `u32`; clàraicheas `Span` raon bhitt-bean.
+YdJKYDKqIMCsBBUnRtGApg `NodeList`: raon leantainneach de nòdan fo-cheann; chan eil feum air cothlamachadh airson `list_slice` no `list_iter`.
+ff4j0VKi-IioNDwOUfH-hA `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` agus `Generic`.
+Zv6pTa-MJO-0JQ2UROvIIQ # Abairtean
+410c-l_t5GEtoN1WG2z9yA `Expr`: iomradh colbha, litearal, paramadair, obrachadh aon-argamaid/dà-argamaid, briathran-cumhachais `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, cruth-atharrachadh, fo-chnàirb, taghadh raoin, gairm gnìomh, `CASE`, suim, togail loidhne, fo-cheist, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
+k3wUNYWUfKDHHmr5ESLeFw `TypeName`: ainm cuingichte, modhachaidhean seòrsa, tomhasan suime agus `SqlType` air a pharsadh.
+DWorwFxwdSUaESOVNy-3aQ # Breithneachaidhean
+NRhs0Tg8SKFM4Jb1XCqsPg `Error`: roinn, teachdaireachd, loidhne, colbh agus eadar-theachd bhitt-bean; thilleadh le `42601`, `54001` no `22025` airson `sqlstate`, agus cuiridh `to_pg_diag` suidheachadh air-loidhne ris.
+YvG5cVHH9G1ZdYhPhU4pFg Ma bhios an doimhneachd snàithleach nas àirde na `ParseOpt::max_depth` (192 mar àbhaist, agus ath-nuadhachadh chun an àbhaist ma tha e neoni), thilleadh le `stack depth limit exceeded`.
+KZ03lSRzFBRNjBKyny9bqw # Geataichean tilleadh
+WrK2XmGqqOwiE-RWDIaPlA Leughaidh deuchainnean amalaichte a h-uile seata Tier-1 bho `tool/pg_manifest.json` agus parsaidh iad gach abairt ann an `pg/src/test/regress/sql` fa leth.
+r6GefMKdDbowNeEP2MFlRQ Seachain dìreach na h-eisimpleirean àicheil aig a bheil an comharra `expected` mar mhearachd, a bharrachd air pìosan suidheachaidh nach tèid a chur chun an t-seirbheis leithid leudachadh chaochladairean psql (`:name`) agus bufairean ceist `\p`/`\r`; cha bhi mearachd pharsaidh sam bith aig a h-uile abairt Tier-1 eile.

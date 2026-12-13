@@ -1,86 +1,40 @@
-# Kontajnerové nasadenie a zverejňovanie obrazov AnyDB
+# Tvorba kontajnerových obrazov AnyDB a ich zverejnenie do verejného úložiska
 
-Ponúkame obrazov kontajnerov pre viacero architektúr určený pre AnyDB, lokálny demonštračný orchestrý klaster aj nástroje na zverejnenie vo verejnej sieti.
+Ponúka definície kontajnerových obrazov pre viacero architektúr pre AnyDB, konfiguráciu základných služieb a nástroje na automatizovanú kompiláciu aj odosielanie.
 
-Obraz je založený na minimalizovanom dynamickom runtime prostredí, ktoré spája kompaktnú veľkosť s možnosťou externého rozšírenia. Po spustení sa dá bez ďalšej konfigurácie pripojiť k klastru TiKV a vyskúšať si služby s protokólmi PostgreSQL, MariaDB aj Valkey.
+Obraz je založený na minimalistickej dynamicky spúšťanej základni, ktorá pri súčasnom znížení veľkosti zachováva schopnosť dynamicky načítavať externé rozširujúce moduly. Pripravený je hneď na pripojenie k distribuovanému clusteru úložiska kľúč–hodnota a na poskytovanie služieb s kompatibilným protokolom.
 
 ## Vysvetlenie adresára
 
-- `.dockerignore`: Zoznam povolených položiek v kontexte zostavenia; púšťa len kompilačné výstupy a adresáre predvolených konfigurácií
-- `.env`: Premenné prostredia s predvolenými značkami obrazov a mapovanými portmi hostiteľského stroja pre demonštračnú orchestráciu
+- `.dockerignore`: Biely zoznam kontextu zostavenia, ktorý povoľuje iba produkty krížovej kompilácie a priečinok predvolených nastavení.
 - `Dockerfile`: Definícia ľahkého runtime obrazu určeného na balenie výstupov pre viacero architektúr
 - `Dockerfile.source`: Definícia nezávislého viacfázového zostavenia zo zdrojového kódu pre prostredia bez krížovej kompilácie
-- `dist.js`: Skript založený na Bune na krížovú kompiláciu pre viacero architektúr a odoslanie do verejného úložiska
-- `docker-compose.yml`: Orchestračný súbor pre jedenúzelový demonštračný klaster s explicitným pripojením adresára perzistentných údajov
-- `conf/anydb.nt`: Šablóna konfigurácie hlavnej služby v kontajneri, ktorá sa predvolene pripája k uzlu PD v rovnakej sieti
-- `conf/pd.toml`: Konfigurácia služby PD s jediným replikátom
-- `conf/tikv.toml`: Konfigurácia úložiska TiKV s zapnutým rozhraním druhej generácie a TTL
+- `dist.js`: Skript založený na Bun na kompiláciu pre viaceré architektúry, odosielanie do verejného úložiska a synchronizáciu stránky s prehľadom.
+- `conf/anydb.nt`: Predvolená šablóna konfigurácie servera zabalená do obrazu.
+
+## Rýchle spustenie kontajnerového clusteru
+
+Príležitostné skúšanie, orchestrácia prednážok a lokálne vývojové prostredie na jedno kliknutie vrátane administratívnej konzoly boli rozdelené do samostatného podrepozitára. Pre spustenie ho priamo naklónujte:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Spustenie ľahkého démonštracieho clusteru (automaticky sa pripojí ./data/pd a ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Alebo spustenie kompletného lokálneho prostredia vrátane integrovanej konzoly pomocou skriptu na vývoj a ladenie na jedno kliknutie
+cd dev && ./up.js
+```
+
+Ak nemáte prístup k GitHubu, môžete na klonovanie použiť adresu AtomGit: `https://atomgit.com/anydb/docker.git`. Ďalšie informácie o priečinkoch a možnostiach nájdete v [repozitári na nasadenie kontajnerov](https://github.com/anydb-run/docker).
 
 ## Výber obrazu a stratégia zostavenia
 
-- Spodná runtime platforma používa neprivilegovanú variantu [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), ktorá zachováva iba minimálne dynamické knižnice runtime prostredia a certifikáty, pričom odstraňuje interpret príkazov a správcu balíkov. Tým sa znižuje veľkosť a zároveň si zachováva schopnosť dynamicky načítavať externé rozšírenia PostgreSQL.
+- Spúšťacia základňa používa neprivilegovanú variantu [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), ktorá zachováva iba minimálne dynamické knižnice a certifikáty potrebné na spustenie, odstraňuje interpret príkazov aj správca balíkov, no zároveň ponecháva schopnosť dynamicky načítavať externé rozširovania.
 - Počas kompilácie sa zapnú úplná optimalizácia pri linkovaní, jednotné jednotky kompilácie, stratégia okamžitého ukončenia pri výnimkách a orezávanie symbolov. Na hostiteľskom stroji sa krížovou kompiláciou vytvoria spustiteľné súbory pre dve architektúry a priamo sa nainštalujú do základného obrazu.
 - Pokiaľ ide o základnú sadu inštrukcií procesora, stolné a serverové platformy musia podporovať sady inštrukcií AVX2 a AES, zatiaľ čo vstavané systémy a vysokohustotné servery musia podporovať rozšírené šifrovacie a vektorové sady inštrukcií.
-
-## Spustenie demonštračného klastera
-
-Nasledujúca orchestrácia súčasne spustí uzol plánovania metadát, uzol distribuovaného úložiska kľúč-hodnota a hlavnú službu. Adresár perzistentných údajov sa priamo pripojí k pracovnému adresáru hostiteľského stroja, čo umožňuje sledovať zápisy na disk a zachovať stav aj po znovuzostavení kontajnera.
-
-1. Vytvorte na hostiteľskom stroji adresár pre perzistentné pripojenie a spustite klaster na pozadí:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Mapovanie dátových zväzkov medzi hostiteľským strojom a kontajnerom je nasledujúce:
-
-- `./data/pd` sa pripája k adresáru `/pd-data` uzla plánovania a slúži na perzistentné ukladanie topológie klastera a stavu prideľovania časových pečiatok
-- `./data/tikv` sa pripája k adresáru `/tikv-data` uzla úložiska a slúži na perzistentné ukladanie podkladových údajov kľúč-hodnota a protokolov
-
-3. Skontrolujte stav zdravia klastera a zabudované sondy:
-
-```bash
-# Zobrazenie stavu spúšťania kontajnerov a kontrol zdravia
-docker compose ps
-
-# Spustenie zabudovaných diagnostických nástrojov na overenie konektivity uzla metadát, úložného enginu a počúvania protokolov
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Prístup ku kontrolám zdravia a životaschopnosti na strane správcu
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Pripojte sa k jednotlivým portom počúvania protokolov a vyskúšajte čítanie aj zápis:
-
-```bash
-# Pripojenie k portu protokolu PostgreSQL
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Pripojenie k portu protokolu MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Pripojenie k portu protokolu Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Zobrazenie perzistentných adresárov, zastavenie a resetovanie údajov:
-
-```bash
-# Kontrola súborov perzistentných údajov v pripojenom adresári hostiteľského stroja
-ls -lh data/tikv data/pd
-
-# Zastavenie a odmontovanie iba kontajnera so zachovaním údajov na disku hostiteľského stroja pre nasledujúce obnovenie
-docker compose down
-
-# Vymazanie lokálneho adresára údajov pri potrebe úplne nového inicializovania klastera
-rm -rf data/pd data/tikv
-```
-
-Ak je na hostiteľskom stroji povolený samostatne pomenovaný kontext démona, pred spustením príkazu orchestrácie pridajte parameter `--context` alebo exportujte príslušnú premennú prostredia.
 
 ## Kompilácia a zverejnenie vo verejnej sieti
 
@@ -93,7 +47,7 @@ Ak je na hostiteľskom stroji povolený samostatne pomenovaný kontext démona, 
 
 ### Jednokrokový postup zverejnenia
 
-Po prechode do adresára kontajnera možno podľa potreby vykonať náhľad, oficiálne odoslanie do verejnej siete alebo lokálne overenie pre jednu architektúru:
+Po vstupe do priečinka s balením obrazu môžete podľa potreby vykonať náhľad, oficiálne odoslanie do verejného úložiska, len aktualizáciu stránky s prehľadom alebo lokálne overenie pre jednu architektúru:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Náhľad identifikovaného kontextu, názvu úložiska, verzie a poradia príkazov, ktoré sa majú vykonať
 ./dist.js --dry-run
 
-# Krížová kompilácia výstupov pre dve architektúry, vytvorenie obrazu so zmiešaným zoznamom a odoslanie do verejného úložiska
+# Krížová kompilácia produktov pre dve architektúry, vytvorenie obrazu so zmiešaným zoznamom, odoslanie do verejného úložiska a synchronizácia anglickej stránky s prehľadom
 ./dist.js
+
+# Len synchronizácia anglickej stránky s prehľadom úložiska na Docker Hub, bez spustenia kompilácie aj odoslania obrazu
+./dist.js --readme-only
 
 # Lokálne zostavenie iba obrazu pre aktuálnu architektúru na overenie bez odosielania do verejnej siete
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Vysvetlenie bežne používaných možností skriptu:
 - `--builder`：Prepísanie názvu inštancie multiarchitektúrneho zostavovača
 - `--skip-build`：Preskočenie kroku zostavenia kompilátora; priame opätovné zabalenie existujúcich výstupných produktov v miestnom cieľovom adresári
 - `--no-push`：Vypnutie akcie zverejnenia do verejnej siete; pri zostavení jednej platformy sa priamo nainštaluje do miestnej knižnice obrazov
+- `--readme`: Explicitne určuje cestu k dokumentu použitému na aktualizáciu stránky s prehľadom úložiska Docker Hub (predvolene sa uprednostňuje dokument v koreni repozitára nasadenia; po prekročení limitu sa prejde na vstavaný výlučne anglický zdrojový dokument).
+- `--readme-only`: Aktualizuje iba stránku s prehľadom úložiska Docker Hub a preskočí kompiláciu aj odoslanie obrazu.
+- `--no-readme`: Po odoslaní obrazu preskočí synchronizáciu stránky s prehľadom úložiska Docker Hub.
 - `--dry-run`：Len vypísanie výsledkov analýzy a plánu príkazov bez spustenia skutočného zostavenia alebo zverejnenia obrazu
 
 ### Nezávislé viacfázové zostavenie zo zdrojového kódu
 
-V prostredí nepretržitej integrácie bez predinštalovaného crosskompilátora možno v koreňovom adresári pracovného priestoru kódu spustiť štandardný súbor popisujúci viacfázové zostavenie a dokončiť zabalenie a zverejnenie:
+V prostredí nepretržitej integrácie bez predinštalovaného nástroja na krížovú kompiláciu môžete v koreni hlavného pracovného priestoru kódu spustiť štandardný súbor s popisom viacfázového zostavenia a dokončiť tak balenie aj odoslanie:
 
 ```bash
 cd anydb

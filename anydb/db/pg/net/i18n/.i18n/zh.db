@@ -6718,3 +6718,255 @@ sppY4kvIeyXtGQwKYZeomw ලිවීම් පැත්ත රාමු අනු
 dvZB9c5hhn1AqW0io4riIA TLS වින්යාසය rustls විසින් `Arc` සමඟ රඳවා ගනී, මෙය මෙම ක්රේටියේ එකම හවුල් මායිම වේ; සම්බන්ධතාව ගොඩනැගීමෙන් පසු එක් එක් කෝරයේ රැඳවෙන්නේ `Rc<TlsAcceptor>` සහ `Rc<BufPool>` පමණි.
 fiQX5zOT_0BsZiC1NWnyAg අවලංගු කිරීමේ ඉල්ලීම් ඕනෑම කෝරයකට වැටිය හැක, `CancelHub` pid අනුව පමණක් ලැබීම් පෙට්ටිය තෝරාගනී, අගුලක් හඳුන්වා නොදේ; ඉලක්ක කෝරය නියත-කාල සංසන්දනයකින් බයිට් 16ක MAC හෝ ව්යුත්පන්න යතුරක් සත්යාපනය කරයි, එය සමත් වූ පසුව පමණක් මෙම කෝරයේ `AbortSource` මගින් සැසියට දන්වයි.
 zgoiFXYu0WPGb5JOT0d9JQ සෘජු TLS `MSG_PEEK` මගින් එක් බයිටයක් පමණක් පරීක්ෂා කරයි, ලැබීම් පෝලිම පරිභෝජනය නොකරයි; හස්ත සම්බන්ධතාව, සත්යාපනය සහ ප්රතිචක්රීකරණ රාමු සියල්ලම එකම `PgStream` කට්ටලය සහ කෝරය අනුව බෆර තටාකය නැවත භාවිත කරයි.
+@README.md/fi/wXZuYdBYgnSbRIRPyurjzQ
+-ASgAHgNfT5uf03yZAATpw # anydb_pg_net
+zVXn7vUVfgg9EdqAQF0oww anydb:n verkkopääsykerros: jokainen hio-työydin kuuntelee itsenäisesti TCP- ja Unix-domain-soketteja, suorittaa PostgreSQL-aloitusneuvottelun ja TLS-päivityksen sekä tarjoaa kierrätettävän pakkauksenjakovirran, ydinten välisen peruutusreitityksen ja siistynyt sulkeutumisen.
+Lud_3p4OnojKPu3lOEX2qQ [hio](https://atomgit.com/net3/hio) -pohjainen yhden ytimen ajoaika: kuumat reitit eivät jaa tilaa säikeiden välillä. Sulkeutuminen ajaa signaalin watch-mekanismin ja nollapuskurisen sulkeutumisbroadcastin, eikä kausittuja kyselyitä ole.
+_GojbSemJblchqyzfyB9cg # Ominaisuudet
+YzCpbzMMmajLWW4NeRRNWg Jokainen ydin kuuntelee samaa TCP-osoitetta `bind_reused`-ominaisuudella, ja ydin jakaa yhteydet ytimien vakoille; sama rajapinta tukee myös `/tmp/.s.PGSQL.<port>` -muotoisia paikallisia soketteja.
+N4i_OPj-jPIARY49YJgciw Aloituspaketti hyväksyy pääversion 3 minkä tahansa aliversion; aliversiot, jotka ovat korkeampia kuin 3.2, ohjataan palvelimelle takaisinvetoon, ja se lähettää `NegotiateProtocolVersion`-viestin. Siirto-okerros ei hylkää niitä etukäteen.
+l4X-wzh2sm3oi66-znv9jQ `SSLRequest` päivitetään paikan päällä [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) -toteutukseksi, ja yhteys käyttää tämän ytimen `NetCore::shared_pool()` -puskurialuetta.
+PTdxWufgy38haBpPILT6ag Kun ensimmäinen tavu on `0x16`, yhteys käsitellään suorana TLS-yhteytenä (`sslnegotiation=direct`): ensin tehdään peek-tunnistus, tavut jäävät ytimen vastaanottojonoon, ja TLS-kerros lukee ClientHelon suoraan ilman etuliitteen yhdistelyä tai `SSLRequest`-viestin odottamista.
+eGZqJkNAN0X8v-XqjWS7QQ Kun `hio`-ominaisuuden `tls`-tuki on käytössä, siirretään kTLS:ään: käsittelyllä valmistaessa salausavain luovutetaan ytimelle, ja käyttäjätilan TLS-tila nollataan. Ytimen merkintöjen rajalla ilmoittama `-EIO` (etäpään `close_notify`) normalisoidaan tavalliseksi EOF:ksi.
+R-Qs4Pqiil8ox2NkkJpqqA `NetCfg::tls_mode` tarjoaa tilat `Disabled`, `Allow` ja `Require`: jos varmenteita ei ole määritetty, `Allow` palautuu tilaan `Disabled`, joten palvelin voidaan käynnistää ilman varmenteita; `Require` palauttaa selkokieliselle `StartupMessage`-viestille SQLSTATE-koodin `28000`.
+EX8lrNm3LBrdGczxl3oZuQ TLS-varmenteet voidaan vaihtaa kuumana yhdellä ytimellä `TlsAcceptorSlot`-ominaisuuden avulla. SIGHUP käynnistää tiedostojen uudelleenlatauksen, ja kesken olevat käsittelyt jatkavat vanhoilla varmenteilla.
+F0TYRf-NjYxpO2oqiuQXhQ `PgStream` vuokraa 4 KiB:n lohkon puskurialueelta vasta ensimmäisen lukan yhteydessä, eikä tavallisia paketteja kopioida. Tyhjäkäynnillä se ei pidä hallussaan luku- tai kirjoituspuskureita, ja odotus rajoittuu `AsyncReadable::readable()`-kutsuun; aikakatkaisu ei peruuta kesken olevaa `io.read`-operaatiota.
+zl86rODAJBKaQzJwOi2GHg Selkokielisiä ja kTLS-yhteyksiä voidaan kuivata `into_idle`-operaatiolla tilaan `IdleState` ja parkkeerata `hio::idle::IdleTcpSet` -joukkoon. `from_idle` palauttaa yhteyden jatkolukemiseen; jos puskurissa on vielä tavuja, palautetaan `WouldBlock`. Selkokielinen ensimmäinen luku käyttää `recv_managed()`-operaatiota.
+DgmCLRq6N6g6qDCKz7o0mw `CancelHub` reitittää `CancelReq`-viestit istunnon ytimeen kaavalla `pid % core_cnt`; `CancelRegistry` säilyttää vain 16 tavun avainistetun MAC-arvon, ja `derive_cancel_secret` voi tuottaa tilattoman avaimen `pid`:n, yhteyden sukupolven ja protokollaversion perusteella.
+vMU44z12rcwIt933bl9K5w `Shutdown` herää `watch_shutdown_with`- ja `hio::chan`-sulkeutumisbroadcasteista, eikä `wait()` käytä kyselyjaksoa.
+bHq-6-JjXJwIFNOKxq6Dpw Asiakkaat käyttävät yhtenäisesti `connect_tcp` (Happy Eyeballs v2) - ja `connect_uds`-operaatioita yhteyden muodostamiseen; `PgReplClient` tarjoaa lähtevän loogisen kopioinnin yhteyden.
+BToVobQvOJ2eIicmbQg8UA # Käyttö
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+4GYqsV70qgp3Kl3YtZaVBw use std::{io, net::Ipv4Addr};
+fzIS6TjoM22PUp5Od2EHWw use hio::net::current_net_core;
+7WXp1ZpRjcziJE9De3gsHA use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
+Pu0cLlPrn5LX9I8w7H_f7w // Kaikki protokollapaketit aloituspaketin echo-vastauksen jälkeen.
+0yj0nvXG3VHbzTM2DRa70Q async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
+-pMxZbSAFs_qFFXJDqQmUg let _startup = conn.read_startup().await?;
+KyCSzFb4nKq4wMMDvs4bPQ while let Some(frame) = conn.read_frame().await? {
+Q3rjXBYrvXLYUbhjY8Rczg let body = frame.body.to_vec();
+ffTiVePm5eHe81-fUqTqhQ conn.write_frame(b'Z', &body).await?;
+i63p8mWSeGIga-tSWuYbXQ // Jos luettavia pyyntöjä ei ole, data kirjoitetaan välittömästi takaisin viiveisen ACK:n välttämiseksi.
+84O6PCW32XkQn-FWcdvp1w if conn.stream.buffered_in() == 0 {
+YoLHt50sQT5-XcQRYjS0aQ conn.flush().await?;
+tQMnqnTkSmHVfNq82lmsIg conn.flush().await
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+a7O8JNjB-h8Vn8ZxxvAkiQ async fn main() -> io::Result<()> {
+omZDpJ5Jjka2i81QjelbSQ let listener = Listener::bind_tcp(
+Z8DRZw1jdfX4R1_LCsHKqA current_net_core(),
+-YhE0M1Cerq3GjDFQWzLuQ (Ipv4Addr::LOCALHOST, 5432),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+shXCGSou_mbT7ZIn3nO4RA let stop = Shutdown::new();
+e_wO4c3HR08IxKdlduNMGg let _ = stop.arm();
+2kp8FMIPUHm8hLpwC4kVrA listener.serve(stop, async |conn| echo(conn).await).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+EI2demfZuagsSBHOeHj-_g Moniydinkäytössä käytetään `#[hio::main(core_cnt = 2, mode = "each")]`-annotaatiota; jokainen ydin suorittaa saman kiinnityksen logiikan, jolloin osoite voidaan kierrättää. Täydellinen esimerkki on tiedostossa `examples/echo.rs`.
+chuYXfB1PfdE_QTkVw4REw # Rajapinnat
+EC8_o2rnI3cvD--KSTIh2Q # Kuuntelu
+7Gsrb1fH1iUTz2VZzmsmkQ `Listener::bind_tcp`: kiinnittää TCP:n `bind_reused`-ominaisuudella; useat ytimet voivat kiinnittyä samaan osoitteeseen.
+S3mX-Zz1zDvONj7lOOjEYw `Listener::bind_uds`: kiinnittää Unix-domain-soketin; `uds_path(port)` antaa PostgreSQL:n oletuspolun.
+THbqX66_FFp_L7YQWWu02A `Listener::accept`: hyväksyy yhteyden ja suorittaa tarvittaessa `SSLRequest`-/TLS-neuvottelun; palauttaa `Incoming::Conn`- tai `Incoming::Cancel`-arvon.
+F1yuTqah2RicuwzwRXj49g `Listener::serve`: käsittelee jokaisen istunnon inline-tilassa; samanaikaiset istunnot ohjataan yhtenäisesti `anydb_net::CoreServer`-sääntelijälle.
+wT99ihHp5Pnfj3BRIa2Psw `NetCfg`: määrittää pakettikanavan, TLS:n, `TlsMode`-tilan, peruutusreitityksen, aloituksen aikarajan ja `TCP_NODELAY`-asetuksen (oletusarvoisesti käytössä). `tcp_defer_accept`, `keep_alive` ja `tcp_user_timeout` vastaavat vastaavasti `TCP_DEFER_ACCEPT`-, `TCP_KEEP*`- ja `TCP_USER_TIMEOUT`-asetuksia; ne ovat oletusarvoisesti pois päältä, ja jos alusta ei tue niitä, niistä kirjoitetaan vain debug-logeja ilman vastaanoton keskeyttämistä. `effective_tls_mode` kertoo käytännössä toteutetun TLS-strategian.
+5pq7U21XV21cuSAFS9bTdw Kuuntelija ei aseta `SO_RCVBUF`-/`SO_SNDBUF`-arvoja, vaan jättää vastaanotto- ja lähetyspuskurit ytimen automaattisen säätelyn varaan.
+dyU7ZZJZcO-u_MZ6H2z3Qg # Istunnot
+tzkyxspO1-63B-3CKYuwFw `Conn::read_startup`: lukee aloituspaketin.
+rGnTp48riZFv-Fd6L-cjCw `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: tyypitetyt pakettien luku- ja kirjoitusoperaatiot.
+rf6QV5F9ejcJS29nxea1KQ `PgStream::buffered_in`: puskuroitujen mutta käyttämättömien pyyntötavujen määrä.
+piwiq1cZkUyNSwLcRvy1Fg `PgStream::pending_out`: flushia odottavien vastaustavujen määrä.
+40AwraJTjdMtlOq6tMPA9A `Conn::into_idle` / `Conn::from_idle`: tyhjäkäyntiyhteyden kuivaus ja palautus; `PgStream::into_idle` palauttaa `Error::IdleWouldBlock`-virheen, jos vastaanotto- tai lähetyspuskureita on vielä jäljellä.
+Dx-G7TiRkkbojlZYNPgZvA # TLS
+eLgfCHkKShQZ51dMLq32cg `TlsMode::{Disabled, Allow, Require}`: selkokielinen, sekasortoinen ja pakollinen TLS; `Require` hylkää selkokielisen aloituksen ja vastaa SQLSTATE-koodilla `28000`.
+8m30-jODfSbivHYrWsJA2g `TlsSource::pem` / `der`: Sertifikaatin lähde; tukee PEM-tiedostoja tai ajoaikana generoituja DER-tiedostoja.
+Ek372JVCoFjuF3CAE6TJIQ `TlsAcceptorSlot::new` / `with_pool`: Luo tämän ytimen acceptorin ja jakaa puskuripoolin.
+CD2Au14sxxkw-S3Rwru61w `TlsAcceptorSlot::reload` / `install`: Lue sertifikaatti uudelleen tai korvaa se.
+P80TldykP5qa2MrXuJbjrQ `TlsAcceptorSlot::arm_reload`: SIGHUP käynnistää automaattisen kuumakorvauksen.
+45yIxpuNrnvMExKz2LiPww # Peruutukset ja sammutus
+0PiGmkrQMM5rCZgz-tOLOw `CancelReq`: Kiinteäkokoinen POD, joka sisältää pid:n, avaimen pituuden ja 256 tavun avainpuskurin; `new` tarkistaa 4–256 tavun pituuden, ja `secret_slice` ottaa voimassa olevan etuliitteen.
+8apMbMBlExiotYZMu4OMxw `CancelHub::new`: Luo jokaiselle ytimelle lukittoman vastaanottolaatikon.
+x0PwH69zRfAAZe5JB-2azw `CancelHub::pid_for` / `owner_of` / `route`: Määritä, paikanna ja reititä täydellinen `CancelReq` pid:n perusteella; `route_u32` on yhteensopiva vanhojen ilman avainta tehtyjen kutsujen kanssa.
+WYSrHo7mrPJBqU5GDAXQYA `CancelRegistry::register(pid, secret)` / `cancel(&req)`: Rekisteröi tämän ytimen istunto ja suorita vakioajoinen tarkistus; merkintä tallentaa vain 16 tavun MAC:n; `register_u32` on yhteensopiva vanhojen kutsujen kanssa.
+HcCm_rBtRF0BmUIz0MhhmA `CancelRegistry::register_derived` / `derive_cancel_secret`: Johda tilattomasti `CancelKey` `pid:n`, `conn_epoch:n` ja protokollaversion perusteella; joutilaat istunnot eivät tarvitse avainten tallentamista.
+vAwcPpPdH-RNbDWR6hpV-A `is_ktls_close_notify`: Tunnistaa kTLS-tallenteiden rajat osoittavan `EIO`:n.
+LU7OSxyPK-UHeMU6QHP-Lw `serve_cancel`: Käsittele peruutuspyynnöt istunnon ytimellä; epäonnistunut tarkistus ei käynnistä `AbortToken`-ilmoitusta.
+0jvq2FzLLDUFp4apltP3Fg `Shutdown`: Kloonaa jaetut SIGINT/SIGTERM-lukitukset ja sammutuslähetys; `wait` odottaa tapahtumavetoisesti, ja `trigger` käynnistää manuaalisesti.
+8gRamIIg3sLKdsvqdjW6qQ # Asiakas
+nB2JPFzuLhtSBWyJ1IV0uQ `connect_tcp`: Happy Eyeballs v2, jossa nimi ensin ratkaistaan kaksipinoisesti ja yhteydet kilpailevat vuorottelemalla.
+H2TL-UXi2XRV-uakcoyrPg `connect_uds`: Yhteyden muodostaminen paikalliseen pistorasiaan.
+5EFZ108pyyQ_zmPHOvTbyw `dial`: Valinta yhdistetysti `Endpoint`-määritteen perusteella.
+7BJyWshLPKBi0t4mavdX-Q `ReplCfg`, `PgReplClient`: Käynnistyy parametrilla `replication=database` ja käyttää SCRAM-SHA-256-tunnistautumista; käyttäjätilan TLS on valinnainen (avainten poiminta ei ole käytössä); `start_replication` lähettää `START_REPLICATION`-käsikytkeen ja kuluttaa syötettä `CopyBothResponse`:een asti, minkä jälkeen välitetään `XLogData`, `PrimaryKeepalive` ja `StandbyStatusUpdate`; `stream_mut` mahdollistaa muiden replikointikomentojen käyttää samaa kehyskanavaa.
+8150OYis0ov3R2e6fBT3Yg # Suunnittelun keskeiset kohdat
+eoIAx-FaG2DgJMi0lCvIYw Lukupuskurit vuokrataan `BufPool`-poolista: ensimmäinen lohko on kiinteästi 4 KiB, ja kun kehys saapuu yhden tai kahden lukuoperaation aikana, se lainataan suoraan ilman kehyskohtaista kopiointia. Yli 64 KiB:n poolin rajan ylittävät kehykset siirtyvät pinopuskuriin, jonka kapasiteetti kaksinkertaistetaan nykyisen koon mukaan; lukeminen on amortisoidusti O(n). Kun puskuri on kulutettu kokonaan, yli neljän lukupalkin puskurit vapautetaan; kirjoituspuskurit palautetaan heti flushin jälkeen, eivätkä joutilaat yhteydet käytä käyttäjätilan puskureita.
+sppY4kvIeyXtGQwKYZeomw Kirjoitukset kertyvät erinä kehyksittäin. Kun erä ylittää ensimmäisen osion kapasiteetin, avataan toinen osio, eikä ensimmäistä osiota enää kopioida kokonaan suurempaan puskuriin; flush välittää molemmat osiot `hio_buf::IoPair`-parina yhdelle `writev`-kutsulle, jolloin putkitettu vastaus aiheuttaa yleensä vain yhden järjestelmäkutsun.
+dvZB9c5hhn1AqW0io4riIA TLS-konfiguraation pitää rustls `Arc`-viittauksella, mikä on tämän crate:n ainoa jaettu rajapinta; yhteyden muodostamisen jälkeen kukin ydin säilyttää vain `Rc<TlsAcceptor>`- ja `Rc<BufPool>`-viittaukset.
+fiQX5zOT_0BsZiC1NWnyAg Peruutuspyynnöt voivat kohdistua mille tahansa ytimelle; `CancelHub` valitsee vastaanottolaatikon vain pid:n perusteella ilman lukkoja. Kohdeydin tarkistaa 16 tavun MAC:n tai johdetun avaimen vakioajoisella vertailulla, ja vasta hyväksynnän jälkeen tämän ytimen `AbortSource` ilmoittaa asiasta istunnolle.
+zgoiFXYu0WPGb5JOT0d9JQ Suoraan TLS:iin käytetään `MSG_PEEK`-merkintää ainoastaan yhden tavun tutkimiseen kuluttamatta vastaanottojonon dataa; kätisotku, tunnistautuminen ja replikointikehykset käyttävät samaa `PgStream`-kanavaa sekä ydinperusteista puskuripoolia.
+@README.md/ms/wXZuYdBYgnSbRIRPyurjzQ
+-ASgAHgNfT5uf03yZAATpw # anydb_pg_net
+zVXn7vUVfgg9EdqAQF0oww Lapisan akses rangkaian anydb: setiap teras kerja hio memantau soket TCP dan domain Unix secara bebas, melengkapkan rundingan permulaan PostgreSQL dan penaiktarafan TLS, serta menyediakan aliran berbingkai yang boleh diguna semula, penghalaan pembatalan rentas teras, dan penutupan terkawal.
+Lud_3p4OnojKPu3lOEX2qQ Masa jalan satu teras berasaskan [hio](https://atomgit.com/net3/hio) tidak berkongsi keadaan rentas bebenang dalam laluan panas. Penutupan didorong oleh pemerhatian isyarat dan siaran penutupan tanpa penimbal, tanpa pertanyaan berjadual.
+_GojbSemJblchqyzfyB9cg # Ciri-ciri
+YzCpbzMMmajLWW4NeRRNWg Setiap teras menggunakan `bind_reused` untuk memantau alamat TCP yang sama, dan kernel mengagihkan sambungan ke baris gilir setiap teras; set antara muka yang sama juga menyokong soket tempatan dalam bentuk `/tmp/.s.PGSQL.<port>`.
+N4i_OPj-jPIARY49YJgciw Pek permulaan menerima mana-mana versi sub bagi versi utama 3; versi sub melebihi 3.2 diserahkan kepada pelayan untuk turun taraf dan menghantar `NegotiateProtocolVersion`, manakala lapisan penghantaran tidak menolaknya lebih awal.
+l4X-wzh2sm3oi66-znv9jQ `SSLRequest` dinaik taraf di tempat kepada [hio_tls](https://atomgit.com/net3/hio/tree/main/tls), dan sambungan berkongsi kolam penimbal `NetCore::shared_pool()` teras ini.
+PTdxWufgy38haBpPILT6ag Apabila bait pertama ialah `0x16`, ia diproses sebagai TLS langsung (`sslnegotiation=direct`): `peek` dilakukan dahulu untuk mengesan, dan bait tersebut kekal dalam baris gilir penerimaan kernel; lapisan TLS membaca `ClientHello` secara langsung tanpa perlu menggabungkan awalan atau menunggu `SSLRequest`.
+eGZqJkNAN0X8v-XqjWS7QQ Selepas ciri `tls` bagi `hio` diaktifkan, kTLS digunakan: sebaik sahaja jabat tangan selesai, kunci trafik diserahkan kepada kernel dan keadaan TLS mod pengguna disifar; kernel melaporkan `-EIO` (iaitu `close_notify` daripada pihak jauh) pada sempadan rekod, yang diseragamkan sebagai EOF biasa.
+R-Qs4Pqiil8ox2NkkJpqqA `NetCfg::tls_mode` menyediakan `Disabled`, `Allow`, dan `Require`: apabila sijil tidak dikonfigurasikan, `Allow` turun taraf kepada `Disabled`, membolehkan permulaan tanpa sijil; `Require` mengembalikan SQLSTATE `28000` untuk `StartupMessage` teks biasa.
+EX8lrNm3LBrdGczxl3oZuQ Sijil TLS boleh diganti secara panas pada satu teras melalui `TlsAcceptorSlot`; SIGHUP mencetuskan pembacaan semula fail, manakala jabat tangan yang sedang berjalan terus menggunakan sijil lama.
+F0TYRf-NjYxpO2oqiuQXhQ `PgStream` hanya meminjam blok 4 KiB daripada kolam penimbal semasa bacaan pertama; bingkai biasa tidak disalin. Apabila lengang, ia tidak memegang penimbal bacaan atau penulisan, dan penantian lengang hanya meliputi `AsyncReadable::readable()`; tamat tempoh tidak membatalkan `io.read` yang sedang berjalan.
+zl86rODAJBKaQzJwOi2GHg Sambungan teks biasa dan kTLS boleh dinyahhidrat kepada `IdleState` melalui `into_idle`, lalu diparkir ke dalam `hio::idle::IdleTcpSet`; `from_idle` menyambung semula bacaan berikutnya, dan jika masih terdapat bait dalam penimbal, ia mengembalikan `WouldBlock`. Bacaan pertama bagi teks biasa menggunakan `recv_managed()`.
+DgmCLRq6N6g6qDCKz7o0mw `CancelHub` menghalakan `CancelReq` ke teras tempat sesi berada berdasarkan `pid % core_cnt`; `CancelRegistry` hanya menyimpan MAC berkunci 16 bait, dan `derive_cancel_secret` boleh menjana kunci tanpa keadaan berdasarkan `pid`, generasi sambungan, dan versi protokol.
+vMU44z12rcwIt933bl9K5w `Shutdown` diaktifkan oleh `watch_shutdown_with` dan siaran penutupan `hio::chan`; `wait()` tidak menetapkan selang pertanyaan.
+bHq-6-JjXJwIFNOKxq6Dpw Klien menggunakan `connect_tcp` (Happy Eyeballs v2) dan `connect_uds` secara seragam untuk membuat panggilan; `PgReplClient` menyediakan sambungan replikasi logik keluar.
+BToVobQvOJ2eIicmbQg8UA # Penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+4GYqsV70qgp3Kl3YtZaVBw use std::{io, net::Ipv4Addr};
+fzIS6TjoM22PUp5Od2EHWw use hio::net::current_net_core;
+7WXp1ZpRjcziJE9De3gsHA use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
+Pu0cLlPrn5LX9I8w7H_f7w // Pantulkan semula setiap bingkai protokol selepas pek permulaan.
+0yj0nvXG3VHbzTM2DRa70Q async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
+-pMxZbSAFs_qFFXJDqQmUg let _startup = conn.read_startup().await?;
+KyCSzFb4nKq4wMMDvs4bPQ while let Some(frame) = conn.read_frame().await? {
+Q3rjXBYrvXLYUbhjY8Rczg let body = frame.body.to_vec();
+ffTiVePm5eHe81-fUqTqhQ conn.write_frame(b'Z', &body).await?;
+i63p8mWSeGIga-tSWuYbXQ // Jika tiada permintaan untuk dibaca, data ditulis balik serta-merta bagi mengelakkan kelewatan ACK.
+84O6PCW32XkQn-FWcdvp1w if conn.stream.buffered_in() == 0 {
+YoLHt50sQT5-XcQRYjS0aQ conn.flush().await?;
+tQMnqnTkSmHVfNq82lmsIg conn.flush().await
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+a7O8JNjB-h8Vn8ZxxvAkiQ async fn main() -> io::Result<()> {
+omZDpJ5Jjka2i81QjelbSQ let listener = Listener::bind_tcp(
+Z8DRZw1jdfX4R1_LCsHKqA current_net_core(),
+-YhE0M1Cerq3GjDFQWzLuQ (Ipv4Addr::LOCALHOST, 5432),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+shXCGSou_mbT7ZIn3nO4RA let stop = Shutdown::new();
+e_wO4c3HR08IxKdlduNMGg let _ = stop.arm();
+2kp8FMIPUHm8hLpwC4kVrA listener.serve(stop, async |conn| echo(conn).await).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+EI2demfZuagsSBHOeHj-_g Dalam masa jalan berbilang teras, gunakan `#[hio::main(core_cnt = 2, mode = "each")]`; setiap teras boleh melaksanakan logik pengikatan yang sama untuk mengguna semula alamat. Contoh lengkap terdapat dalam `examples/echo.rs`.
+chuYXfB1PfdE_QTkVw4REw # Antara muka
+EC8_o2rnI3cvD--KSTIh2Q # Pemantauan
+7Gsrb1fH1iUTz2VZzmsmkQ `Listener::bind_tcp`: mengikat TCP dengan `bind_reused`, membolehkan beberapa teras mengikat alamat yang sama.
+S3mX-Zz1zDvONj7lOOjEYw `Listener::bind_uds`: mengikat soket domain Unix; `uds_path(port)` memberikan laluan lalai PostgreSQL.
+THbqX66_FFp_L7YQWWu02A `Listener::accept`: menerima sambungan dan, jika perlu, melengkapkan rundingan `SSLRequest`/TLS, lalu mengembalikan `Incoming::Conn` atau `Incoming::Cancel`.
+F1yuTqah2RicuwzwRXj49g `Listener::serve`: memproses setiap sesi secara dalam talian; sesi serentak semuanya diserahkan kepada `anydb_net::CoreServer` untuk penjadualan.
+wT99ihHp5Pnfj3BRIa2Psw `NetCfg`: mengkonfigurasikan saluran bingkai, TLS, `TlsMode`, penghalaan pembatalan, tamat tempoh permulaan, dan `TCP_NODELAY` (diaktifkan secara lalai); `tcp_defer_accept`, `keep_alive`, dan `tcp_user_timeout` masing-masing dipetakan kepada `TCP_DEFER_ACCEPT`, `TCP_KEEP*`, dan `TCP_USER_TIMEOUT`, dan dilumpuhkan secara lalai. Jika bahagian belakang tidak menyokong pilihan tersebut, ia hanya mencatat log nyahpepijat tanpa mengganggu penerimaan; `effective_tls_mode` menunjukkan polisi sebenar yang dilaksanakan.
+5pq7U21XV21cuSAFS9bTdw Pemantauan tidak menetapkan `SO_RCVBUF`/`SO_SNDBUF`, sebaliknya menyerahkan penimbalan penerimaan dan penghantaran kepada penalaan automatik kernel.
+dyU7ZZJZcO-u_MZ6H2z3Qg # Sesi
+tzkyxspO1-63B-3CKYuwFw `Conn::read_startup`: membaca pek permulaan.
+rGnTp48riZFv-Fd6L-cjCw `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: bacaan dan penulisan bingkai bertipe.
+rf6QV5F9ejcJS29nxea1KQ `PgStream::buffered_in`: bilangan bait permintaan yang telah ditimbal tetapi belum digunakan.
+piwiq1cZkUyNSwLcRvy1Fg `PgStream::pending_out`: bilangan bait respons yang menunggu untuk di-flush.
+40AwraJTjdMtlOq6tMPA9A `Conn::into_idle` / `Conn::from_idle`: menyahhidrat dan memulihkan sambungan lengang; `PgStream::into_idle` mengembalikan `Error::IdleWouldBlock` jika masih terdapat penimbalan penghantaran atau penerimaan.
+Dx-G7TiRkkbojlZYNPgZvA # TLS
+eLgfCHkKShQZ51dMLq32cg `TlsMode::{Disabled, Allow, Require}`: teks biasa, hibrid, dan TLS wajib; `Require` menolak permulaan teks biasa dan memetakan kepada `28000`.
+8m30-jODfSbivHYrWsJA2g `TlsSource::pem` / `der`：Sumber sijil, menyokong fail PEM atau DER yang dijana pada masa jalan.
+Ek372JVCoFjuF3CAE6TJIQ `TlsAcceptorSlot::new` / `with_pool`：Mewujudkan penerima pada teras ini dan berkongsi kumpulan penimbal.
+CD2Au14sxxkw-S3Rwru61w `TlsAcceptorSlot::reload` / `install`：Baca semula atau gantikan sijil.
+P80TldykP5qa2MrXuJbjrQ `TlsAcceptorSlot::arm_reload`：Ganti panas secara automatik apabila menerima SIGHUP.
+45yIxpuNrnvMExKz2LiPww # Pembatalan dan Penutupan
+0PiGmkrQMM5rCZgz-tOLOw `CancelReq`：POD panjang tetap yang membawa pid, panjang kunci dan penimbal kunci 256 bait; `new` mengesahkan antara 4 hingga 256 bait, manakala `secret_slice` mengambil awalan yang sah.
+8apMbMBlExiotYZMu4OMxw `CancelHub::new`：Mewujudkan peti masuk tanpa kunci untuk setiap teras.
+x0PwH69zRfAAZe5JB-2azw `CancelHub::pid_for` / `owner_of` / `route`：Menetapkan, mencari lokasi dan menghalakan `CancelReq` lengkap berdasarkan pid; `route_u32` serasi dengan panggilan lama yang tiada kunci.
+WYSrHo7mrPJBqU5GDAXQYA `CancelRegistry::register(pid, secret)` / `cancel(&req)`：Pendaftaran sesi teras ini dan pengesahan masa tetap; entri hanya menyimpan MAC 16 bait; `register_u32` serasi dengan panggilan lama.
+HcCm_rBtRF0BmUIz0MhhmA `CancelRegistry::register_derived` / `derive_cancel_secret`：Menjana `CancelKey` tanpa keadaan berdasarkan `pid`, `conn_epoch` dan versi protokol; sesi lengang tidak perlu menyimpan kunci.
+vAwcPpPdH-RNbDWR6hpV-A `is_ktls_close_notify`：Mengenal pasti `EIO` pada sempadan rekod kTLS.
+LU7OSxyPK-UHeMU6QHP-Lw `serve_cancel`：Mengendalikan permintaan pembatalan pada teras tempat sesi berada; pengesahan yang gagal tidak akan mencetuskan `AbortToken`.
+0jvq2FzLLDUFp4apltP3Fg `Shutdown`：Menyalin selak SIGINT/SIGTERM dan siaran penutupan yang dikongsi; `wait` menunggu secara dipacu peristiwa, manakala `trigger` mencetuskannya secara manual.
+8gRamIIg3sLKdsvqdjW6qQ # Klien
+nB2JPFzuLhtSBWyJ1IV0uQ `connect_tcp`：Happy Eyeballs v2, nama diselesaikan terlebih dahulu menggunakan kedua-dua timbunan protokol sebelum perlumbaan berselang-seli.
+H2TL-UXi2XRV-uakcoyrPg `connect_uds`：Menyambung ke soket tempatan.
+5EFZ108pyyQ_zmPHOvTbyw `dial`：Memilih berdasarkan `Endpoint` secara seragam.
+7BJyWshLPKBi0t4mavdX-Q `ReplCfg`、`PgReplClient`：Dimulakan dengan `replication=database` dan pengesahan SCRAM-SHA-256; TLS mod pengguna boleh dipilih (pengekstrakan kunci tidak diaktifkan). `start_replication` menghantar `START_REPLICATION` dan mengendalikan sehingga `CopyBothResponse`, kemudian menghantar dan menerima `XLogData`, `PrimaryKeepalive` serta `StandbyStatusUpdate`; `stream_mut` membolehkan arahan replikasi lain menggunakan saluran bingkai yang sama.
+8150OYis0ov3R2e6fBT3Yg # Aspek Reka Bentuk Utama
+eoIAx-FaG2DgJMi0lCvIYw Penimbal bacaan dipinjam daripada `BufPool`: blok pertama ditetapkan pada 4 KiB; apabila satu bingkai tiba dalam satu hingga dua bacaan, ia dipinjam terus tanpa salinan bingkai demi bingkai. Bingkai yang melebihi had kumpulan 64 KiB akan beralih kepada penimbal longgokan, dengan kapasiti digandakan mengikut saiz semasa, dan bacaan menjadi O(n) secara teragih; selepas penimbal digunakan sepenuhnya, penimbal yang melebihi 4 blok bacaan akan dibebaskan. Penimbal tulis dipulangkan serta-merta selepas `flush`, dan sambungan lengang tidak menggunakan penimbal mod pengguna.
+sppY4kvIeyXtGQwKYZeomw Penulisan dikumpul secara berkelompok mengikut bingkai. Apabila saiz kelompok melebihi kapasiti segmen pertama, segmen kedua dibuka dan segmen pertama tidak lagi disalin sepenuhnya ke dalam penimbal yang lebih besar; `flush` menyerahkan kedua-dua segmen kepada satu `writev` menggunakan `hio_buf::IoPair`, jadi respons berperingkat biasanya hanya menghasilkan satu panggilan sistem.
+dvZB9c5hhn1AqW0io4riIA Konfigurasi TLS dipegang oleh rustls menggunakan `Arc`, yang merupakan satu-satunya sempadan perkongsian dalam crate ini; selepas sambungan diwujudkan, setiap teras hanya menyimpan `Rc<TlsAcceptor>` dan `Rc<BufPool>`.
+fiQX5zOT_0BsZiC1NWnyAg Permintaan pembatalan mungkin sampai ke mana-mana teras. `CancelHub` hanya memilih peti masuk berdasarkan pid tanpa memperkenalkan kunci; teras sasaran mengesahkan MAC 16 bait atau kunci terbitan melalui perbandingan masa tetap, dan hanya selepas itu `AbortSource` teras ini akan memaklumkan sesi.
+zgoiFXYu0WPGb5JOT0d9JQ TLS langsung menggunakan `MSG_PEEK` untuk mengesan hanya satu bait tanpa menggunakan barisan penerimaan; jabat tangan, pengesahan dan bingkai replikasi semuanya menggunakan `PgStream` yang sama serta kumpulan penimbal mengikut teras.
+@README.md/ka/wXZuYdBYgnSbRIRPyurjzQ
+-ASgAHgNfT5uf03yZAATpw # anydb_pg_net
+zVXn7vUVfgg9EdqAQF0oww anydb-ის ქსელური წვდომის ფენა: თითოეული hio სამუშაო ბირთვი დამოუკიდებლად უსმენს TCP-სა და Unix-ის დომენის სოკეტებს, ახორციელებს PostgreSQL-ის დაწყების მოლაპარაკებასა და TLS-ის განახლებას, ასევე უზრუნველყოფს გამოსაყენებელ ფრაგმენტებულ ნაკადებს, ბირთვთაშორის გაუქმების მარშრუტიზაციასა და ელეგანტურ გამორთვას.
+Lud_3p4OnojKPu3lOEX2qQ [hio](https://atomgit.com/net3/hio)-ზე დაფუძნებული ერთბირთვიანი რუნტაიმში თბილი გზები თრედებს შორის მდგომარეობას არ იზიარებს. გამორთვას ახორციელებს სიგნალების watch-ი და ნულოვანი ბუფერის დახურვის ბროდკასტი; დროითი გამოკითხვა არ არსებობს.
+_GojbSemJblchqyzfyB9cg # მახასიათებლები
+YzCpbzMMmajLWW4NeRRNWg თითოეული ბირთვი `bind_reused`-ით უსმენს იმავე TCP მისამართს; ბირთვი კავშირებს თითოეული ბირთვის რიგებში ანაწილებს; იგივე ინტერფეისი მხარს უჭერს `/tmp/.s.PGSQL.<port>` ფორმის ლოკალურ სოკეტებსაც.
+N4i_OPj-jPIARY49YJgciw დაწყების პაკეტი იღებს მთავარი ვერსიის 3 ნებისმიერ ქვევერსიას; 3.2-ზე მაღალი ქვევერსიები გადაეცემა სერვერს, რომელიც უკან დაიხევს და გამოაგზავნის `NegotiateProtocolVersion`-ს; გადაცემის ფენა მათ წინასწარ არ უარყოფს.
+l4X-wzh2sm3oi66-znv9jQ `SSLRequest` ადგილზე განახლდება [hio_tls](https://atomgit.com/net3/hio/tree/main/tls)-ად; კავშირი იზიარებს ამ ბირთვის `NetCore::shared_pool()` ბუფერულ ბაზას.
+PTdxWufgy38haBpPILT6ag თუ პირველი ბაიტი `0x16`-ია, მუშაობა ხდება პირდაპირ TLS-ით (`sslnegotiation=direct`): ჯერ ხდება peek-გამოკვლევა, ბაიტები კი რჩება ბირთვის მიმღებ რიგში; TLS-ფენა პირდაპირ კითხულობს ClientHello-ს, პრეფიქსის შეერთება ან `SSLRequest`-ის დალოდება არ არის საჭირო.
+eGZqJkNAN0X8v-XqjWS7QQ `hio`-ის `tls` მახასიათებლის ჩართვის შემდეგ გამოიყენება kTLS: ხელშეკრულების დასრულებისთანავე ტრეფიკის გასაღები გადაეცემა ბირთვს, ხოლო მომხმარებლის რეჟიმის TLS-მდგომარეობა ნულდება; ბირთვი ჩანაწერის საზღვრებზე მოწოდებულ `-EIO`-ს (მოპირდაპირე მხარის `close_notify`) ნორმალიზებს როგორც ჩვეულებრივ EOF-ს.
+R-Qs4Pqiil8ox2NkkJpqqA `NetCfg::tls_mode` გთავაზობს `Disabled`-ს, `Allow`-ს და `Require`-ს: სერტიფიკატის არარსებობისას `Allow` გადადის `Disabled` რეჟიმში, რაც სერტიფიკატის გარეშე დაწყების საშუალებას იძლევა; `Require` კი პირდაპირ `StartupMessage`-ს უბრუნებს SQLSTATE `28000`-ს.
+EX8lrNm3LBrdGczxl3oZuQ TLS-სერტიფიკატი `TlsAcceptorSlot`-ის მეშვეობით ცვლილება თითო ბირთვზე ხდება ცხელად; SIGHUP იწვევს ფაილის ხელახლა წაკითხვას, ხოლო მიმდინარე ხელშეკრულებები კვლავ იყენებს ძველ სერტიფიკატს.
+F0TYRf-NjYxpO2oqiuQXhQ `PgStream` პირველი კითხვისას იქირავებს 4 KiB ბლოკს ბუფერული ბაზიდან; ჩვეულებრივი კადრები არ კოპირდება. უქმ მდგომარეობაში ის არ ინახავს წაკითხვისა და დაწერის ბუფერებს; უქმ ლოდინს მხოლოდ `AsyncReadable::readable()` მოიცავს, ხოლო დროის ამოწურვისას მიმდინარე `io.read` არ გაუქმდება.
+zl86rODAJBKaQzJwOi2GHg პირდაპირი და kTLS-კავშირები შეიძლება `into_idle`-ით გაშრეს და გადავიდეს `IdleState`-ში, შემდეგ კი `hio::idle::IdleTcpSet`-ში ჩაისაფროს; `from_idle` აღადგენს შემდგომ კითხვას, ხოლო თუ ბუფერში ჯერ კიდევ არის ბაიტები, დააბრუნებს `WouldBlock`-ს. პირდაპირი კავშირის პირველი კითხვა ხორციელდება `recv_managed()`-ით.
+DgmCLRq6N6g6qDCKz7o0mw `CancelHub` `pid % core_cnt`-ის მიხედვით ადგენს `CancelReq`-ის მარშრუტს სესიის მქონე ბირთვამდე; `CancelRegistry` ინახავს მხოლოდ 16-ბაიტიან keyed MAC-ს, ხოლო `derive_cancel_secret` შეუძლია `pid`-ის, კავშირის თაობისა და პროტოკოლის ვერსიის მიხედვით მდგომარეობის გარეშე გამოიყვანოს გასაღები.
+vMU44z12rcwIt933bl9K5w `Shutdown`-ს აღვიძებს `watch_shutdown_with` და `hio::chan`-ის დახურვის ბროდკასტი; `wait()`-ს არ აქვს გამოკითხვის ინტერვალი.
+bHq-6-JjXJwIFNOKxq6Dpw კლიენტები ერთიანად იყენებენ `connect_tcp`-ს (Happy Eyeballs v2) და `connect_uds`-ს დიალისთვის; `PgReplClient` უზრუნველყოფს გამომავალი ლოგიკური რეპლიკაციის კავშირს.
+BToVobQvOJ2eIicmbQg8UA # გამოყენება
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+4GYqsV70qgp3Kl3YtZaVBw use std::{io, net::Ipv4Addr};
+fzIS6TjoM22PUp5Od2EHWw use hio::net::current_net_core;
+7WXp1ZpRjcziJE9De3gsHA use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
+Pu0cLlPrn5LX9I8w7H_f7w // დაწყების პაკეტის შემდეგ მომხვედრი ყოველი პროტოკოლური კადრის ექო.
+0yj0nvXG3VHbzTM2DRa70Q async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
+-pMxZbSAFs_qFFXJDqQmUg let _startup = conn.read_startup().await?;
+KyCSzFb4nKq4wMMDvs4bPQ while let Some(frame) = conn.read_frame().await? {
+Q3rjXBYrvXLYUbhjY8Rczg let body = frame.body.to_vec();
+ffTiVePm5eHe81-fUqTqhQ conn.write_frame(b'Z', &body).await?;
+i63p8mWSeGIga-tSWuYbXQ // თუ წასაკითხი მოთხოვნა არ არსებობს, დაუყოვნებლივ დააბრუნეთ წერით, რათა თავიდან აიცილოთ დაყოვნებული ACK.
+84O6PCW32XkQn-FWcdvp1w if conn.stream.buffered_in() == 0 {
+YoLHt50sQT5-XcQRYjS0aQ conn.flush().await?;
+tQMnqnTkSmHVfNq82lmsIg conn.flush().await
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+a7O8JNjB-h8Vn8ZxxvAkiQ async fn main() -> io::Result<()> {
+omZDpJ5Jjka2i81QjelbSQ let listener = Listener::bind_tcp(
+Z8DRZw1jdfX4R1_LCsHKqA current_net_core(),
+-YhE0M1Cerq3GjDFQWzLuQ (Ipv4Addr::LOCALHOST, 5432),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+shXCGSou_mbT7ZIn3nO4RA let stop = Shutdown::new();
+e_wO4c3HR08IxKdlduNMGg let _ = stop.arm();
+2kp8FMIPUHm8hLpwC4kVrA listener.serve(stop, async |conn| echo(conn).await).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+EI2demfZuagsSBHOeHj-_g მრავალბირთვიან რუნტაიმში გამოიყენეთ `#[hio::main(core_cnt = 2, mode = "each")]`; თითოეულმა ბირთვმა იმავე ბაინდინგის ლოგიკა უნდა შეასრულოს, რათა მისამართი გაიყოს. სრული მაგალითი იხილეთ `examples/echo.rs`-ში.
+chuYXfB1PfdE_QTkVw4REw # ინტერფეისები
+EC8_o2rnI3cvD--KSTIh2Q # უსმენა
+7Gsrb1fH1iUTz2VZzmsmkQ `Listener::bind_tcp`: `bind_reused`-ით TCP-ზე ბაინდინგი; რამდენიმე ბირთვს შეუძლია იმავე მისამართზე ბაინდინგი.
+S3mX-Zz1zDvONj7lOOjEYw `Listener::bind_uds`: Unix-ის დომენის სოკეტზე ბაინდინგი; `uds_path(port)` გვაძლევს PostgreSQL-ის დეფოლტურ მისამართს.
+THbqX66_FFp_L7YQWWu02A `Listener::accept`: კავშირის მიღება და საჭიროებისამებრ `SSLRequest`/TLS-ის მოლაპარაკების შესრულება; აბრუნებს `Incoming::Conn`-ს ან `Incoming::Cancel`-ს.
+F1yuTqah2RicuwzwRXj49g `Listener::serve`: თითოეული სესიის ინლაინ დამუშავება; კონკურენტული სესიები ერთიანად გადაეცემა `anydb_net::CoreServer`-ს დისპეტჩინგისთვის.
+wT99ihHp5Pnfj3BRIa2Psw `NetCfg`: კონფიგურირებს კადრების არხს, TLS-ს, `TlsMode`-ს, გაუქმების მარშრუტიზაციას, დაწყების დროის ზღვარსა და `TCP_NODELAY`-ს (დეფოლტურად ჩართულია); `tcp_defer_accept`, `keep_alive` და `tcp_user_timeout` შესაბამისად შეესაბამება `TCP_DEFER_ACCEPT`-ს, `TCP_KEEP*`-ს და `TCP_USER_TIMEOUT`-ს; დეფოლტურად გამორთულია, ხოლო თუ ოპციები ბექენდში მხარდაჭერილი არ არის, მხოლოდ დებაგის ჟურნალში იწერება და მიღება არ წყდება; `effective_tls_mode` აჩვენებს რეალურად შესრულებულ სტრატეგიას.
+5pq7U21XV21cuSAFS9bTdw უსმენისას `SO_RCVBUF`/`SO_SNDBUF` არ ინიშნება; მიღებისა და გაგზავნის ბუფერები ბირთვის ავტომატურ ოპტიმიზაციას უტოვებს.
+dyU7ZZJZcO-u_MZ6H2z3Qg # სესიები
+tzkyxspO1-63B-3CKYuwFw `Conn::read_startup`: დაწყების პაკეტის წაკითხვა.
+rGnTp48riZFv-Fd6L-cjCw `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: ტიპიზებული კადრების წაკითხვა და დაწერა.
+rf6QV5F9ejcJS29nxea1KQ `PgStream::buffered_in`: ბუფერში არსებულ, მაგრამ ჯერ დაუკმაყოფილებელ მოთხოვნის ბაიტების რაოდენობა.
+piwiq1cZkUyNSwLcRvy1Fg `PgStream::pending_out`: flush-ის დასალოდებელი პასუხის ბაიტების რაოდენობა.
+40AwraJTjdMtlOq6tMPA9A `Conn::into_idle` / `Conn::from_idle`: უქმი კავშირის გაშრობა და აღდგენა; `PgStream::into_idle` იმ შემთხვევაში, თუ წაკითხვისა და დაწერის ბუფერები კვლავ არსებობს, აბრუნებს `Error::IdleWouldBlock`-ს.
+Dx-G7TiRkkbojlZYNPgZvA # TLS
+eLgfCHkKShQZ51dMLq32cg `TlsMode::{Disabled, Allow, Require}`: პირდაპირი, შერეული და სავალდებულო TLS; `Require` უარყოფს პირდაპირ დაწყებას და უკავშირდება `28000`-ს.
+8m30-jODfSbivHYrWsJA2g `TlsSource::pem` / `der`：სერტიფიკატის წყარო; მხარდაჭერილია PEM ფაილები ან რუნტაიმზე გენერირებული DER.
+Ek372JVCoFjuF3CAE6TJIQ `TlsAcceptorSlot::new` / `with_pool`：ამ ბირთვის acceptor-ის შექმნა და საერთო ბუფერული აუზის გამოყენება.
+CD2Au14sxxkw-S3Rwru61w `TlsAcceptorSlot::reload` / `install`：სერტიფიკატის ხელახლა წაკითხვა ან ჩანაცვლება.
+P80TldykP5qa2MrXuJbjrQ `TlsAcceptorSlot::arm_reload`：SIGHUP-ით ავტომატური ცხელი ჩანაცვლება.
+45yIxpuNrnvMExKz2LiPww # გაუქმება და გამორთვა
+0PiGmkrQMM5rCZgz-tOLOw მუდმივი ზომის POD, რომელიც შეიცავს pid-ს, საიდუმლო გასაღების სიგრძესა და 256-ბაიტიან საიდუმლო გასაღების ბუფერს; `new` ამოწმებს 4-დან 256 ბაიტამდე სიგრძეს, ხოლო `secret_slice` იღებს მოქმედ პრეფიქსს.
+8apMbMBlExiotYZMu4OMxw `CancelHub::new`：თითოეული ბირთვისთვის ლოკის გარეშე მიღების ყუთის შექმნა.
+x0PwH69zRfAAZe5JB-2azw `CancelHub::pid_for` / `owner_of` / `route`：pid-ის მიხედვით განაწილება, პოზიციონირება და სრული `CancelReq`-ის მისამართზე გაგზავნა; `route_u32` თავსებადია ძველ, საიდუმლო გასაღების გარეშე მოწოდებებთან.
+WYSrHo7mrPJBqU5GDAXQYA `CancelRegistry::register(pid, secret)` / `cancel(&req)`：ამ ბირთვის სესიის რეგისტრაცია და მუდმივი დროით ვალიდაცია; ჩანაწერში ინახება მხოლოდ 16-ბაიტიანი MAC; `register_u32` თავსებადია ძველ მოწოდებებთან.
+HcCm_rBtRF0BmUIz0MhhmA `CancelRegistry::register_derived` / `derive_cancel_secret`：`pid`-ის, `conn_epoch`-ისა და პროტოკოლის ვერსიის მიხედვით მდგომარეობის გარეშე `CancelKey`-ის წარმოება; უმოქმედო სესიებს საიდუმლო გასაღების შენახვა არ სჭირდებათ.
+vAwcPpPdH-RNbDWR6hpV-A `is_ktls_close_notify`：kTLS ჩანაწერის საზღვარზე `EIO`-ის ამოცნობა.
+LU7OSxyPK-UHeMU6QHP-Lw `serve_cancel`：სესიის ბირთვზე გაუქმების მოთხოვნების დამუშავება; ვალიდაციის წარუმატებლობა `AbortToken`-ს არ იწვევს.
+0jvq2FzLLDUFp4apltP3Fg SIGINT/SIGTERM-ის საერთო ლატჩისა და დახურვის ბროდკასტის კლონირება; `wait` მოვლენებით მართული დალოდებაა, ხოლო `trigger` — ხელით გააქტიურება.
+8gRamIIg3sLKdsvqdjW6qQ # კლიენტი
+nB2JPFzuLhtSBWyJ1IV0uQ `connect_tcp`：Happy Eyeballs v2; სახელი ჯერ ორმაგი სტეკით რეზოლვდება, შემდეგ კი მონაცვლეობითი სწრაფობის შეჯიბრი ხდება.
+H2TL-UXi2XRV-uakcoyrPg `connect_uds`：ადგილობრივი სოკეტით დაკავშირება.
+5EFZ108pyyQ_zmPHOvTbyw `Endpoint`-ის მიხედვით ერთიანი არჩევანი.
+7BJyWshLPKBi0t4mavdX-Q `replication=database`-ით დაწყება, SCRAM-SHA-256 ავტენტიფიკაცია, ფარგლებში მომხმარებლის რეჟიმის TLS (საიდუმლო გასაღების ამოღება არ არის ჩართული); `start_replication` აგზავნის `START_REPLICATION`-ს და იღებს მას `CopyBothResponse`-მდე, შემდეგ კი აგზავნის და იღებს `XLogData`-ს, `PrimaryKeepalive`-სა და `StandbyStatusUpdate`-ს; `stream_mut` საშუალებას აძლევს სხვა რეპლიკაციის ბრძანებებს იმავე ჩარჩოს არხი გამოიყენონ.
+8150OYis0ov3R2e6fBT3Yg # დიზაინის ძირითადი წერტილები
+eoIAx-FaG2DgJMi0lCvIYw წაკითხვის ბუფერები `BufPool`-დან იქირავება: პირველი ბლოკი მუდმივად 4 KiB-ია; თუ ჩარჩო ერთ ან ორ წაკითხვაში მოდის, ის პირდაპირ იქირავება და ჩარჩოებშუა კოპირება არ ხდება. 64 KiB-ის აუზის ზღვარს რომ აღემატება ჩარჩოები, ისინი ჰიპის ბუფერზე გადადიან, რომლის მოცულობაც მიმდინარე ზომის მიხედვით ორმაგდება, ხოლო წაკითხვა დაფარული O(n)-ია; სრული მოხმარების შემდეგ 4-ზე მეტი წაკითხვის ბლოკის მქონე ბუფერები გათავისუფლდება, ხოლო დაწერის ბუფერები flush-ის შემდეგ დაბრუნდება; უმოქმედო კავშირები მომხმარებლის რეჟიმის ბუფერებს არ იკავებენ.
+sppY4kvIeyXtGQwKYZeomw დაწერის მხარე ჩარჩოებს პაკეტებად აგროვებს. თუ პაკეტი პირველი მონაკვეთის მოცულობას აღემატება, იხსნება მეორე მონაკვეთი და პირველი მონაკვეთი მთლიანად უფრო დიდ ბუფერში აღარ კოპირდება; flush-ისას `hio_buf::IoPair` ამ ორ მონაკვეთს ერთ `writev`-ს გადასცემს, ამიტომ პიპლაინური პასუხი, როგორც წესი, მხოლოდ ერთ სისტემურ ზარს წარმოქმნის.
+dvZB9c5hhn1AqW0io4riIA TLS-ის კონფიგურაცია rustls-ის მიერ `Arc`-ით ინახება; ეს ამ crate-ის ერთადერთი საერთო საზღვარია. კავშირის დამყარების შემდეგ თითოეულ ბირთვს რჩება მხოლოდ `Rc<TlsAcceptor>` და `Rc<BufPool>`.
+fiQX5zOT_0BsZiC1NWnyAg გაუქმების მოთხოვნები ნებისმიერ ბირთვზე შეიძლება მოხვდეს; `CancelHub` მხოლოდ pid-ის მიხედვით ირჩევს მიღების ყუთს და ლოკებს არ უშვებს. სამიზნე ბირთვი მუდმივი დროით შედარებით ამოწმებს 16-ბაიტიან MAC-ს ან წარმოებულ საიდუმლო გასაღებს; მხოლოდ წარმატების შემდეგ აცნობებს სესიას ამ ბირთვის `AbortSource`.
+zgoiFXYu0WPGb5JOT0d9JQ პირდაპირი TLS `MSG_PEEK`-ით მხოლოდ ერთ ბაიტს ამოწმებს და მიღების რიგის მოხმარებას არ იწვევს; ხელის სახსო, ავტენტიფიკაცია და რეპლიკაციის ჩარჩოები იყენებს იმავე `PgStream`-სა და ბირთვზე დაყოფილ ბუფერულ აუზს.

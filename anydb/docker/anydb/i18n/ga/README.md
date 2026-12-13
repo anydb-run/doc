@@ -1,86 +1,40 @@
-# Suíomh aonadaithe agus scaoileadh íomhánna AnyDB
+# Tógáil íomhá coimeádáin AnyDB agus foilsiú poiblí ar an gcóras
 
-Tugtar íomhánna aonaid il-architechtúil do AnyDB, cluaisíní eagrúcháin taispeántáin áitiúla, agus uirlisí scaoilte ar an eangáil phoiblic.
+Cuirtear síos ar íomhánna coimeádáin il-ealaíne do AnyDB, ar chumraíochtaí bunseirbhíse agus ar uirlisí uathoibríocha le haghaidh comhcheangal agus seoladh ar fáil.
 
-Bunaithe ar chomhghabháil réitithe dinimiciúla íosta, a choimeád ar dhá thaobh méid dlúith agus cumas leathnú seachtrach, tá an íomhá réidh as an ngluas chun cluaisín TiKV a chomhcheangal chun seirbhísí comhshó PostgreSQL, MariaDB agus Valkey a bhrath.
+Tá an t-íomhá bunaithe ar bhonn riteach dinimiciúil éadrom; agus a mhéid á laghdú, coinnítear an cumas modúil leathanaigh sheachtracha a luchtú go dinimiciúil. Is féidir léi nasc a dhéanamh le clúster stórála eochairluacha dáilte agus seirbhísí a chur ar fáil ag baint úsáid as prótacail chomhoiriúnacha gan aon chuspóir.
 
 ## Míniú na ngluaisní
 
-- `.dockerignore`: liosta bán chomhthéacs tógála, a cheadaíonn toráin chompiúilte agus gluaisne choigrithe réamhshocraithe amháin
-- `.env`: athairíochtaí comhshaoil ar leibhéil réamhshocraithe íomhánna agus pointí aonaid a shéascann ar an óstáig
+- `.dockerignore`: liosta bán don chomhthéacs tógála; ní cheadaítear ach torthaí an chomhchomhcheangail agus an treoraí cumraíochta réamhshocraithe
 - `Dockerfile`: sonrú íomhá athrúneacha éasca don phacáistiú toráin tras-architeachtúil
 - `Dockerfile.source`: sonrú tógáil foinse il-chaighide neamhspleách do chomhshoideanna gan comh-chomhpháirchiú
-- `dist.js`: scriopt chomhpháirchiú tras-architeachtúil agus bhrú go gaaradóir poiblik bunaithe ar Bun
-- `docker-compose.yml`: comhaid eagrúcháin chlaitsín taispeántáin aon-nód, a gceanglaíonn go léiriúil gluaisne shonraithe buan
-- `conf/anydb.nt`: teimpléad comhagráit seirbhís phríomha laistigh den aonad, a dhéanann comhcheangal le nod PD sa chuid céanna den eangáil mar réamhshocrú
-- `conf/pd.toml`: comhagrád seirbhís PD aon-ghloca
-- `conf/tikv.toml`: comhagrád stórála TiKV a chuirfeadh idirlinn dháú ginealaigh agus TTL ar siúl
+- `dist.js`: scriopt bunaithe ar Bun le haghaidh comhcheangal il-ealaíne, seoladh chuig stór poiblí agus comhthráthú leathanaigh chur síos
+- `conf/anydb.nt`: teimpléad cumraíochta réamhshocraithe don fhreastalaí a phacáiltear san íomhá
+
+## Tosaigh clúster coimeádán go tapa
+
+Roinneadh an t-eispéireas laethúil, an t-eagrú taispeántais agus an timpeallacht forbartha uathoibríoch áitiúil lena n-áirítear consól bainistíochta ina fo-thaisceán ar leith. Clónaigh an taisceáin leaganachta seo go díreach chun é a thosú:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Tosaigh clúster taispeántais éadrom (mónaítear ./data/pd agus ./data/tikv go huathoibríoch)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Nó bain úsáid as an scriopt forbartha agus deannaigh uathoibríoch chun timpeallacht iomlán áitiúil lena n-áirítear consól ionsuite a thosú
+cd dev && ./up.js
+```
+
+Mura bhfuil rochtain agat ar GitHub, is féidir leat seoladh AtomGit a úsáid chun é a chlónáil: `https://atomgit.com/anydb/docker.git`. Féach [Taisceáin leaganachta coimeádán](https://github.com/anydb-run/docker) le haghaidh tuilleadh eolais faoi threoracha agus roghanna.
 
 ## Roghnú íomhánna agus straitéis tógála
 
-- Tá bonn athrúneacha [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) leathnú neamhphríobhaideach ann, a choinníonn leabharlainne dinimiciúla athrúneacha íosta agus teileiféid amháin, a dhímhníonn léiriúir ordaithe agus bainisteoir pacáistí, agus a choinníonn cumas leabharlainne seachtracha PostgreSQL a lódáil go dinimiciúil agus an méid a laghdú ag an am céanna.
+- Úsáideann an bonn riteach an leagan neamh-údaraithe [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), nach gcoinníonn ach na leabharlanna riteacha dinimiciúla agus na teastais is lú; scriostar an t-eadraimhordaitheoir agus an bainisteoir pacáistí, agus coinnítear an cumas leathanaigh sheachtracha a luchtú go dinimiciúil
 - Ag an am comhpháirchiú, cuir optimíocht nasc uile, aon aonad comhpháirchiú, straitéis ceatalacha cealaigh dhíreach, agus stríopa sionmbaí ar siúl; tar éis comh-chomhpháirchiú ar an óstáig chun comhadanna rithiúla dhá-architeachtúil a tháirgeadh, cuir isteach sa bhabh ionad.
 - I gcóras na mbonnlínte tionscnaimh phróiseóra, tá tacar tionscnaimh AVX2 agus AES riachtanach do phlátaí deisc agus freastalaí; tá tacar tionscnaimh faidhlikigh leathnaithe agus veictear riachtanach do phlátaí leabaithe agus freastalaí dlúthais
-
-## Tosaigh cluaisín taispeántáin
-
-Tosaíonn an eagrú thíos an nod scéimseachta meiteashonra, an nod stórála eangáilín isluachaithe, agus an phríomhseirbhís ag an am céanna, agus a gceanglaíonn go díreach gluaisne shonraithe buan go gcomhaid oibrithe na hoibrithe, a chuidiú le scríobhán díosc a bhrath agus stádas a choinneáil tar éis an aonaid a athchruthú.
-
-1. Cruthaigh gluaisne ceangail bhuan na hoibrithe agus toscaigh an cluaisín ar an gcúlra:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Seo thíos é gaol na sraith shonraithe aonaid agus an óstáig:
-
-- `./data/pd` ceanglaítear go dtí `/pd-data` ar an nod scéimseachta, chun toipíocht an chlaitsín agus stádas dáileála stampaí ama a choinneáil go buan
-- `./data/tikv` ceanglaítear go dtí `/tikv-data` ar an nod stórála, chun sonraí bun-eangail isluachaithe agus logacha a choinneáil go buan
-
-3. Seiceáil stádas sláinte an chlaitsín agus léana inmheánacha:
-
-```bash
-# Féach ar stádas rith an aonaid agus ar sheiceáil shláinte
-docker compose ps
-
-# Rith uirlis dhianóiseachta inmheánach, a bhrath comhghaolúlacht nod meiteashonra, innlín stórála agus áiseanna comhshó
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Roinn leibéil riaracháin agus léana beatha a bhrath
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Comhcheangail leis na pointí áiseála comhshó ar gach port chun ríomh agus léamh a bhrath:
-
-```bash
-# Comhcheangail le port comhshó PostgreSQL
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Ceanglaigh le porta phrótacail MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Ceanglaigh le porta phrótacail Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Féach ar an ngnéad sonraí maireachtála, stop agus athshocraigh na sonraí:
-
-```bash
-# Seiceáil comhadí sonraí maireachtála faoi ghnéad mhonca an chórais óstaigh
-ls -lh data/tikv data/pd
-
-# Ní stopp agus fág an tionscraí amháin, coinníonn sonraí díosca an chórais óstaigh chun é a chur ar ais an chéad uair eile
-docker compose down
-
-# Glan an gnéad sonraí áitiúil nuair a theastaíonn clúster nua a chur chun cinn
-rm -rf data/pd data/tikv
-```
-
-Má tá comhthéacs daoiní ar a ainm féin cumtha ag an gcóras óstach, cuir an t-argaimh `--context` leis nó eascaigh an athróg chomhshuaigha chomhfhreagraigh ar aghaidh sula ritear na huairimh ordaithe.
 
 ## Compáil agus scaoileadh chuig an idirlíon phoiblik
 
@@ -93,7 +47,7 @@ Má tá comhthéacs daoiní ar a ainm féin cumtha ag an gcóras óstach, cuir a
 
 ### Próiseas scaoilthe le h-aon bhuaisce
 
-Iar gnéad an tionscraí istigh, féadfar réamhamharc, tairgint poiblik oifigiúil, nó deimhniú aon-aicchiúil áitiúil a rith de réir is gá:
+Tar éis dul isteach i dtreoraí pacála na híomhá, féadfar, de réir mar is gá, réamhamharc a dhéanamh, seoladh poiblí oifigiúil, nuashonrú leathanaigh chur síos amháin, nó fíordheimhniú áitiúil aon-ealaíne:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Réamhamharc an chomhthéacs a aithníodh, ainm an asgnaí, an uimhir chuingis agus an seicheamh ordaithe atá le rith
 ./dist.js --dry-run
 
-# Traschompáil táirgí dhá-aidicchiúil, déan íomhá liostáin mheáchain agus tairg go dtí an asgnaí poiblik
+# Comhcheangail torthaí do dhá ealaín, cruthaigh íomhá liosta mheasctha, seol chuig an stór poiblí agus comhthráthaigh an leathanach cur síos Béarla
 ./dist.js
+
+# Comhthráthaigh leathanach cur síos Béarla an stóir le Docker Hub amháin; ná déan comhcheangal ná seoladh na híomhá a dhéanamh
+./dist.js --readme-only
 
 # Tóg íomhá an aidicchiúil láithreach go háitiúil amháin chun deimhniú, gan tairgint chuig an idirlíon poiblik
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Míniú ar roghanna gnáthscriptse:
 - `--builder`: sáraigh ainm an sampla tógthaí il-aicchiúil
 - `--skip-build`: léim céim tógtha an chompailteora, úsáid go díreach táirgí scaoilthe atá ann cheana sa ghnéad sprioc áitiúil chun iad a athphacáil
 - `--no-push`: sionsaigh gníomh tairginte poiblice, nuair a bhfuil tógtha aon-phlaifórtha, cuir go díreach isteach sa eagrán íomhtha áitiúil
+- `--readme`: sonraigh go sainráite an bealach chuig an doiciméad a úsáidtear chun leathanach cur síos stór Docker Hub a nuashonrú (is é an doiciméad ag bun an taisceáin leaganachta an rogha réamhshocraithe; má bhíonn sé rófhada, filítear ar an bhfoinsí Béarla ionsuite)
+- `--readme-only`: comhthráthaigh agus nuashonraigh leathanach cur síos stór Docker Hub amháin; fágtar an comhcheangal agus an seoladh íomhá ar lár
+- `--no-readme`: tar éis an íomhá a sheoladh, fágtar comhthráthú leathanaigh chur síos stór Docker Hub ar lár
 - `--dry-run`: priontáil toraidh an anailísithe agus plean na n-ordaithe amháin, gan compáil fhíor ná tairgint íomhtha a bhrú
 
 ### Tógtha ilchéimniu foinsechóimhe neamhspleách
 
-I gcomhshuaig éifeachtaithe in-leanúna gan traschompailtóra réamhshuite, is féidir an chumraíocht ilchéimniu chaighdeánach a rith ó shnáith an spás oibre chód chun an phacáil agus an tairgint a chríochnú:
+I dtimpeallacht leanúnach comhtháthaithe gan comhcheanglaí réamhshuiteáilte, féadfar an comhad cur síos il-chéim caighdeánach a rith ag bun an spáis oibre príomhchód chun an pacáil agus an seoladh a chríochnú:
 
 ```bash
 cd anydb

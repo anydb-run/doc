@@ -6640,3 +6640,84 @@ LCLFzT3pd31rRy2P40tFXg # Semantika
 _srsAZs71giPEFMXXsgWWQ Uch qiymatli mantiq: `AND`, `OR` qisqa yo'l; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` PostgreSQL bilan mos.
 -YJkrgE-Tkc8TUoBFazk5Q Toshib ketish `22003` qaytaradi, nolga bo'lish `22012` qaytaradi.
 JBD8h63uZxs9XShHeaA6SA Batch filtratsiya faqat natijasi `TRUE` bo'lgan qatorlarni saqlaydi, mavjud tanlov vektorlari bitma-bit kesishma olinadi.
+@README.md/gu/UtdFyJhP5TU5GPx0AN3dDQ
+sGZWW5IIasyd6aL4ZcwzVg # anydb_expr
+9tjHX1_ND9CWOBLKNMtDdw anydb નું શુદ્ધ ગણનાત્મક સ્કેલર એક્સપ્રેશન કર્નેલ.
+zJNg2YqcUg0xrPr7gd2wYQ એક્સપ્રેશન સપાટ સ્લાઇસ `ExprIr` તરીકે કમ્પાઇલ થાય છે; એ જ IR શૂન્ય-આલોકનવાળા એક-રોજ મૂલ્યાંકન અને `fearless_simd` પર આધારિત કૉલમ-વાઇઝ માઇક્રો-બેચ મૂલ્યાંકન — બંનેને સંચાલિત કરે છે. અંતર્નિહિત ફંક્શનો PostgreSQL 19 માં સામાન્ય રીતે ઉપયોગમાં લેવાતા સ્કેલર, વિસ્તૃત પૂર્ણાંકો અને JSONB ને આવરી લે છે.
+unmxzjBhCivFhgiUeiP6sg પાર્સર, ડિરેક્ટરી અને સ્ટોરેજ એન્જિન પર નિર્ભર ન હોવાથી તે ડેટાબેસ કનેક્શન વિના ઑફલાઇન ચાલી શકે છે.
+BToVobQvOJ2eIicmbQg8UA # ઉપયોગ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+HlIgy0yYW-V3NFpna4J82w use anydb_base::{BatchChunk, Datum, SqlType};
+gWAxlpP2muURyn5VKjtHUA use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
+ntBmsdwiwFy9rEb3JNbtcA // સ્થિર એક્સપ્રેશન: 2 + 3, સીધું જ રીડ-ઓનલી સેગમેન્ટમાં રહે છે.
+e_bmjwYkh7pvMAhxbAtufw const SUM_NODE_LI: &[ExprNode] = &[
+B_LCg3os7LSwhl5GIyHVwg ExprNode::Int4(2),
+vfQm47a6jhx7rOCudTtrnA ExprNode::Int4(3),
+4NRsMC0kIvibjv8yBNRuhQ ExprNode::Binary {
+QKeAdyH-i-kZB_WD-nC63A op: BinaryOp::Add,
+acXhgbhdHhJkJFpRvK-g8g left: ExprId(0),
+nGcncxilIkD7qgEGYBfT0w right: ExprId(1),
+4HvvN_hle5VXzmD8meqr6Q const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
+5nGrYum7EzHzbta-qf916w // સ્થિર-મૂલ્ય ફોલ્ડિંગ કમ્પાઇલ સમયે પૂર્ણ થાય છે.
+mpT9ZHfxzGzMypiTYu-HtQ const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
+-_SFL8MqXTymqnzRG4A0Xw assert_eq!(SUM_FOLDED, Some(5));
+jT9MYqGZbghbmApAZKtX-w // એક-રોજ મૂલ્યાંકન: કૉલમનાં મૂલ્યો મૂલ્યાંકન સંદર્ભ દ્વારા પૂરાં પાડવામાં આવે છે.
+VXn_85fgqkB9zb4uJqX2Eg const ROW_NODE_LI: &[ExprNode] = &[
+jUIC2UVl92nqD8w8YvSPEQ ExprNode::Column(0),
+vfQm47a6jhx7rOCudTtrnA ExprNode::Int4(3),
+4NRsMC0kIvibjv8yBNRuhQ ExprNode::Binary {
+QKeAdyH-i-kZB_WD-nC63A op: BinaryOp::Add,
+acXhgbhdHhJkJFpRvK-g8g left: ExprId(0),
+nGcncxilIkD7qgEGYBfT0w right: ExprId(1),
+8CLnkv5VHyxKhTGIs7OxXA let row = [Datum::Int4(7)];
+3YLwO2kUgOMTVCTp4CTKEQ let ctx = EvalCtx::new(&row, &[]);
+M97OiNtLELNsKeHvP9LI2g let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
+r_i_7Y_gCb2ULnob4km9lw assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
+QZBrIJlcvXVsL2F6ZM8WFw // કૉલમ-વાઇઝ મૂલ્યાંકન: એ જ IR માઇક્રો-બેચને ફિલ્ટર કરે છે અને સિલેક્શન વેક્ટર અપડેટ કરે છે.
+2Bm3-jGM45cHLu6kikQb3Q const FILTER_NODE_LI: &[ExprNode] = &[
+jUIC2UVl92nqD8w8YvSPEQ ExprNode::Column(0),
+jFgM-ewoni_-jRsCZurgBA ExprNode::Int4(5),
+4NRsMC0kIvibjv8yBNRuhQ ExprNode::Binary {
+JiwWRYZvJ98AiKT7tkxmyw op: BinaryOp::Gt,
+acXhgbhdHhJkJFpRvK-g8g left: ExprId(0),
+nGcncxilIkD7qgEGYBfT0w right: ExprId(1),
+6RxftxunbqHFbeCG7Jfcug let mut batch = BatchChunk::new(&[SqlType::Int4])?;
+74pzqC-qFV4YVyk32L4KPA batch.push_row(&[Datum::Int4(3)])?;
+GcQIxsuc0SHG8qAT1IV-qQ batch.push_row(&[Datum::Int4(9)])?;
+RjN79wg4pkYLd9nRYofE3A batch.push_row(&[Datum::Null])?;
+eOWEhk7jqodVaeHKDE9f6A let filter = ExprIr::from_node_li(FILTER_NODE_LI);
+ogsseqE96EnrUKK4xX2n5Q eval_batch(&filter, ExprId(2), &mut batch, &[])?;
+LNZ5wCUzz6d_ZLzJA8Djng assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
+1u9PdQS1nMHeTsLCPdo9fg # Ok::<(), anydb_expr::Error>(())
+j9puHgaNvpb1sY_XsgqlVw ```
+UGR3L-e156czTaQSv4tT6Q સંપૂર્ણ ઉદાહરણ માટે `examples/expr.rs` જુઓ.
+_GojbSemJblchqyzfyB9cg # સુવિધાઓ
+iA9akPber_wRmxRGuxjWsA ડિફૉલ્ટ રીતે કોઈપણ ડાયલેક્ટ સુવિધા સક્રિય નથી; માત્ર ડાયલેક્ટથી સ્વતંત્ર સ્કેલર કર્નેલ અને PostgreSQL સિમેન્ટિક્સ જ કમ્પાઇલ થાય છે.
+UA8OXZ_54i1i7Gb0XwsOOA `pg`: PostgreSQL સિમેન્ટિક્સ અને પુશડાઉન નિર્ણય.
+Qcrr4Nb1lEtRA4KhWLTdYg `mariadb`: MariaDB અંકગણિત, `ENUM`/`SET`, `YEAR`, વેક્ટર-ટેક્સ્ટ રૂપાંતરણ, JSON અને `MATCH AGAINST` મોડ્યુલ.
+AGOTPN_IQKXIR5W4TYywHw `oracle`: Oracle-વિશિષ્ટ ફંક્શનો, જેમાં `NVL`, `DECODE`, `TO_CHAR`, તારીખો અને રેગ્યુલર એક્સપ્રેશન શાખાઓ સામેલ છે.
+fGpFcjjzjjLJnbyaXYL3zQ દરેક ઉચ્ચ-સ્તરીય crate માત્ર પોતાના વાસ્તવિક મૂલ્યાંકન માટે જરૂરી ડાયલેક્ટ સક્રિય કરે છે; તેથી Valkey અને કન્ટ્રોલ-પ્લેન બિલ્ડ SQL ડાયલેક્ટ એક્સપ્રેશન કમ્પાઇલ કરતા નથી.
+chuYXfB1PfdE_QTkVw4REw # ઇન્ટરફેસ
+hWKWdkCywH8Bx5wzeB1GSA `ExprIr`, `ExprId`, `ExprNode`: સપાટ એક્સપ્રેશન ટ્રી; નોડ્સ અને પેરામીટર અલગ-અલગ બે સ્લાઇસમાં સંગ્રહિત હોય છે, અને તે `'static const` સ્થિર મૂલ્યો તથા કમ્પાઇલ-સમયના ફોલ્ડિંગને સપોર્ટ કરે છે.
+DheXhQ2l6yQawqLlPvy-uw `EvalCtx`, `eval_row`: એક-રોજ મૂલ્યાંકન; સ્થિર સ્ટેક ફ્રેમનો ઉપયોગ કરીને પુનરાવર્તી રીતે નિષ્પાદન થાય છે અને અંકગણિત તથા તુલનાઓ માટે કોઈ આલોકન થતું નથી.
+1RUFcxrl030dESCvtTqbeA `eval_batch`, `eval_batch_project`: કૉલમ-વાઇઝ માઇક્રો-બેચ મૂલ્યાંકન; ફિલ્ટરિંગ અને `int4` અંકગણિત પ્રોજેક્શન SIMDનો ઉપયોગ કરે છે, `SelVec` અપડેટ કરે છે અને પરિણામ એક-રોજ મૂલ્યાંકન સાથે સુસંગત રહે છે.
+Y_wQEVX4wNFdghoqFLOeAw `can_cast`, `type_class`: કમ્પાઇલ-સમયનું રૂપાંતરણ મેટ્રિક્સ, જે અંતર્નિહિત, એસાઇનમેન્ટ અને સ્પષ્ટ રૂપાંતરણોમાં ભેદ કરે છે.
+LFKf5Sd7ErhqDHcM587uuw `FuncId`, `FUNC_BY_NAME`: `phf` પરફેક્ટ હેશિંગવાળું અંતર્નિહિત ફંક્શન રજિસ્ટ્રી.
+tK-pQGXqhwmhV19FNsRzNA `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV પુશડાઉન સિમેન્ટિક્સના નિર્ણય; `ExprIr`ના સામાન્ય ઉપ-એક્સપ્રેશનને મેમોરાઇઝ કરીને જટિલતા `O(V + E)` રાખે છે.
+o6F7ruTS-1yMvUig6PEmhw `SchemaHint`, `ColumnHint`: કૉલમો અને પેરામીટરોના સ્થિર પ્રકારો, `numeric`ની ચોકસાઈ અને ટેક્સ્ટ સોર્ટિંગ નિયમો.
+HchLtObSWIsA-83jWHdh7Q # અંતર્નિહિત ફંક્શનો
+06U2jTiwVV8-AzuZ-Qsbhg સ્ટ્રિંગ્સ: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; સબસ્ટ્રિંગ શોધ `memchr::memmem` પર આધારિત છે.
+3YH92mGb8ACj39X8xxc02w રેગ્યુલર એક્સપ્રેશન્સ: માત્ર યુઝર-પરિભાષિત રેગ્યુલર ઓપરેટરો અને `regexp_*` ફંક્શનો જ `regex` તથા `fancy-regex`નો ઉપયોગ કરે છે.
+sASm_CiiX-curyN34RAuHw સમય અને UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, તેમજ `uuidv4`, `uuidv7`.
+KI2CXa7aR5dL0RR9Vtss8w JSONB: `->`, `->>`, `#>`, `#>>`, `@>`, `?` સાથે સંબંધિત ફંક્શનો; `sonic-rs` પર આધારિત.
+eM7uOAK9Iw1uJ_NShWwyTw ગણિત અને હેશ: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` વગેરે.
+EXrT2HxiFJ0YHbmfUiurxw વેક્ટર્સ: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; માઇક્રોકોર TiKVના `VectorFloat32` સાથે સુસંગત છે.
+Z2XGlYIWP7QqJ89R6Ce9aA `i8`થી `u128` સુધીના વિસ્તૃત પૂર્ણાંકો માટે ઓવરફ્લો અને શૂન્યથી ભાગવાની ચકાસણી `anydb_int`ને સોંપવામાં આવે છે.
+ZwsSyXdBNY1tGwYDJ0An8g # TiKV પુશડાઉન
+YGE6g2wFPXjwwV1X6ekeGQ `ExactPushable`: ત્રણ-મૂલ્ય તર્ક, `IS NULL`, પૂર્ણાંક અને સ્થિર-લંબાઈના બાઇનરી તુલનાઓ, `vec_l2_norm` અને `vec_dims` જેવા સંપૂર્ણપણે સમતુલ્ય સિમેન્ટિક ઓપરેટરો.
+HimRr8tc-JCQb-Y-KZUMfQ `GuardPushable`: પુશડાઉન કરી શકાય તે પહેલાં એક્ઝિક્યુશન સ્તરે શરતોનું પ્રમાણીકરણ જરૂરી છે. ફ્લોટિંગ-પોઇન્ટ ઓપરેટરો માટે ઑપરેન્ડ્સ અને પરિણામ મર્યાદિત હોવા જોઈએ; પૂર્ણાંક ભાગવાળા ઓપરેટરો માટે ભાજક શૂન્ય ન હોવો જોઈએ અને ભાગફળ ઓવરફ્લો ન થવું જોઈએ; વેક્ટર અંતર માટે `f32` એક્યુમ્યુલેશન ઓવરફ્લો ન થવું જોઈએ; કોસાઇન અંતર માટે વેક્ટર શૂન્ય ન હોવું જોઈએ; `numeric` માટે ચોકસાઈ 38થી વધુ ન હોવી જોઈએ.
+iAqj08nH4tzrQYgzzH06lA `LocalOnly`: ફ્લોટિંગ-પોઇન્ટને પૂર્ણાંકમાં રૂપાંતરિત કરવા, અમર્યાદિત અથવા 38થી વધુ બિટના `numeric`, રેગ્યુલર એક્સપ્રેશન `~`/`~*`, C સિવાયના સોર્ટિંગ નિયમો, `JSONB` અને `INET` જેવા TiKV સાથે સુસંગત રાખી શકાય નહીં તેવા ઓપરેટરો, તેમજ TiPB કમ્પાઇલર અમલમાં મૂકી ન શકે તેવા `Int128`/`Uint128`/`Uuid` લિટરલ્સ અને અપ્રતિસ્થાપિત પેરામીટરો.
+LCLFzT3pd31rRy2P40tFXg # સિમેન્ટિક્સ
+_srsAZs71giPEFMXXsgWWQ ત્રણ-મૂલ્ય તર્ક: `AND` અને `OR` શોર્ટ-સર્કિટ કરે છે; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` અને PostgreSQL સાથે સુસંગત છે.
+-YJkrgE-Tkc8TUoBFazk5Q ઓવરફ્લો પર `22003` અને શૂન્યથી ભાગવા પર `22012` પાછા કરે છે.
+JBD8h63uZxs9XShHeaA6SA બેચ ફિલ્ટરિંગ માત્ર `TRUE` પરિણામવાળી હરોળો જ રાખે છે અને અસ્તિત્વમાં રહેલા સિલેક્શન વેક્ટરનું બિટવાઇઝ ઇન્ટરસેક્શન કરે છે.

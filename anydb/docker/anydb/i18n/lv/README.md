@@ -1,86 +1,40 @@
-# AnyDB konteinerizēta izvietojuma un attēlu publicēšana
+# AnyDB konteinera attēla izveide un publicēšana publiskajā tīklā
 
-Sniegti AnyDB domāti dažādu arhitektūru konteineru attēli, lokāla demonstrācijas orķestrēšanas klastera un publiskās izplatīšanas rīki.
+Nodrošina AnyDB vairāku arhitektūru konteinera attēlu definīcijas, pamatpakalpojumu konfigurāciju un automatizētus kompilēšanas un publicēšanas rīkus.
 
-Attēls balstīts uz minimāla dinamiskā darba vides apvalku, apvienojot kompaktu apjomu ar ārējo paplašinājumu iespējām; tūlīt gatavs pieslēgt TiKV klasteri un izmantot PostgreSQL, MariaDB un Valkey protokola pakalpojumus.
+Attēls ir iepakots uz minimālas dinamiskās izpildvides pamata, samazinot izmēru, vienlaikus saglabājot iespēju dinamiski ielādēt ārējos paplašinājuma moduļus. Tas ir gatavs tūlītējai izmantošanai, lai savienotos ar izkliedētu atslēgu–vērtību glabāšanas klasteri un nodrošinātu saderīgu protokola pakalpojumus.
 
 ## Kataloga apraksts
 
-- `.dockerignore`: būvniecības konteksta atļaušanas saraksts, kas ļauj tikai kompilācijas izstrādājumus un noklusēto konfigurācijas katalogu
-- `.env`: demonstrācijas orķestrēšanai izmantotās noklusētās attēla etiķetes un mājsaimniecības mašinas atspoguļoto portu vides mainīgie
+- `.dockerignore`: būvēšanas konteksta baltā saraksta fails, kas atļauj tikai šķērskompilēšanas rezultātus un noklusējuma konfigurācijas direktorijas
 - `Dockerfile`: vieglas darba vides attēla definīcija dažādu arhitektūru izstrādājumu iepakojumam
 - `Dockerfile.source`: neatkarīga daudzposma avota koda būvniecības definīcija bez krusteniskās kompilācijas vides
-- `dist.js`: uz Bun balstīts dažādu arhitektūru kompilācijas un publiskā repositoija pārsūtīšanas skripts
-- `docker-compose.yml`: vienzīmes demonstrācijas klastera orķestrēšanas fails ar skaidri pievienotiem noturības datu katalogiem
-- `conf/anydb.nt`: konteinera galvenā pakalpojuma konfigurācijas veidne, noklusēti vērsta uz PD mezglu tajā pašā tīklā
-- `conf/pd.toml`: vienkopijas PD pakalpojuma konfigurācija
-- `conf/tikv.toml`: TiKV krātuves konfigurācija ar otrais paaudzes saskarni un TTL
+- `dist.js`: uz Bun balstīts skripts šķērsarhitektūru kompilēšanai, publiskajā repozitorijā publicēšanai un satura lapas sinhronizēšanai
+- `conf/anydb.nt`: noklusējuma servera konfigurācijas veidne, kas tiek iekļauta attēlā
+
+## Ātra konteinera klastera palaišana
+
+Ikdienas lietošanas, demonstrācijas orķestrēšanas un vietējās viena klikšķa izstrādes vides ar administrēšanas konsoli ir izdalītas atsevišķā apakšrepozitorijā. Lai tās palaistu, klonējiet šo nodošanas repozitoriju:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Palaist vieglu demonstrācijas klasteri (automātiski piesaistot ./data/pd un ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Vai izmantot viena klikšķa izstrādes un atkļūdošanas skriptu, lai palaistu pilnīgu vietējo vidi ar iebūvētu vadības konsoli
+cd dev && ./up.js
+```
+
+Ja nav pieejams GitHub, klonēšanai var izmantot AtomGit adresi: `https://atomgit.com/anydb/docker.git`. Plašāku informāciju par direktorijām un opcijām skatiet [konteinera nodošanas repozitorijā](https://github.com/anydb-run/docker).
 
 ## Attēla izvēle un būvniecības stratēģija
 
-- Darba vide izmanto [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) atļauju versiju, saglabājot tikai minimālās dinamiskās darba vides bibliotēkas un sertifikātus, noņemot komandu interpretatoru un paketes pārvaldnieku, samazinot apjomu vienlaikus saglabājot spēju dinamiski ielādēt ārējos PostgreSQL paplašinājumus
+- Izpildvides pamatā tiek izmantots [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) nepilnvarotais variants, kurā saglabātas tikai minimālās dinamiskās izpildvides bibliotēkas un sertifikāti, bet ir izņemti komandu interpretatori un pakotņu pārvaldnieki, vienlaikus saglabājot iespēju dinamiski ielādēt ārējos paplašinājumus
 - Kompilācijas fāzē iedarbināta pilna saites laika optimizācija, viena kompilācijas vienība, tieša izņēmuma beigšanas stratēģija un symbolu apgriešana; pēc krusteniskās kompilācijas mājsaimniecības mašīnā divu arhitektūru izpildāmas datnes tiek tieši ievietotas darba vides attēlā
 - Procesora instrukciju bāzes ziņā: darbvirsmas un servera platformām jāatbalsta AVX2 un AES instrukciju kopas, iebūvētajām un blīvās serveru platformām — paplašinātas šifrēšanas un vektoru instrukciju kopas
-
-## Demonstrācijas klastera palaišana
-
-Šī orķestrācija vienlaikus palaiž metadatu plānošanas mezglu, izkliedētās atslēgu-vērtību krātuves mezglu un galveno pakalpojumu, kā arī noturības datu katalogus tieši pievieno mājsaimniecības mašinas darba katalogam, lai varētu novērot diska rakstīšanu un saglabātu stāvokli pēc konteineru atjaunošanas.
-
-1. Izveidojiet mājsaimniecības mašinas noturības pievienojuma katalogu un fonā palaidiet klasteri:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Mājsaimniecības mašinas un konteinera datu tilpumu atbilstība:
-
-- `./data/pd` pievienots plānošanas mezglam `/pd-data` noturīgai klastera topoloģijas un laika zīmogu piešķiršanas stāvokļa saglabāšanai
-- `./data/tikv` pievienots krātuves mezglam `/tikv-data` noturīgai pamatnes atslēgu-vērtību un žurnāla datu saglabāšanai
-
-3. Pārbaudiet klastera veselības stāvokli un iebūvētos diagnostikas atskaites punktus:
-
-```bash
-# Skatīt konteinera darbības un veselības pārbaudes stāvokli
-docker compose ps
-
-# Palaist iebūvētos diagnostikas rīkus, lai pārbaudītu metadatu mezglu, krātuves dzinēju un protokla klausīšanās savienojamību
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Piekļūt administrācijas saskarnes veselības un dzīvotspējas atskaites punktiem
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Savienojieties ar katru protokla klausīšanās portu, lai izmēģinātu lasīšanu un rakstīšanu:
-
-```bash
-# Savienojieties ar PostgreSQL protokola portu
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# MariaDB protola portu savienojums
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Valkey protola portu savienojums
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Skatiet pastāvīgās datu katalogu, apturiet un atiestatiet datus:
-
-```bash
-# Pārbaudiet pastāvīgo datu failus hosta piesaistītajā katalogā
-ls -lh data/tikv data/pd
-
-# Apturiet un atvienojiet konteineri, saglabājot hosta diska datus nākamajai atjaunošanai
-docker compose down
-
-# Notīriet lokālo datu katalogu, ja ir jāizveido pilnīgi jauns klasteris
-rm -rf data/pd data/tikv
-```
-
-Ja hostā ir iespējots neatkarīgi nosaukts daemons konteksts, pievienojiet `--context` parametru vai eksportējiet atbilstošo vides mainīgo pirms orķestrācijas komandas izpildes.
 
 ## Kompilēšana un publicēšana publiskajā tīklā
 
@@ -93,7 +47,7 @@ Ja hostā ir iespējots neatkarīgi nosaukts daemons konteksts, pievienojiet `--
 
 ### Publicēšanas process ar vienu klikšķi
 
-Pārvietojoties uz konteinera katalogu, pēc vajadzības var izpildīt priekšskatījumu, oficiālu publiskā tīkla pārsūtīšanu vai lokālu vienas arhitektūras validāciju:
+Pēc iekļūšanas attēla iepakojuma direktorijā pēc vajadzības varat veikt priekšskatīšanu, oficiālu publicēšanu publiskajā tīklā, atjaunināt tikai satura lapu vai veikt lokālu vienas arhitektūras pārbaudi:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Priekšskatiet atpazīto kontekstu, reģistra nosaukumu, versijas numuru un komandu sēklu, kas jāizpilda
 ./dist.js --dry-run
 
-# Šķērskompilējiet divu arhitektūru produktus, izveidojiet jauktu manifestas attēlu un nosūtiet to publiskajā reģistārā
+# Šķērskompilēt divu arhitektūru rezultātus, izveidot jaukta saraksta attēlu, publicēt publiskajā repozitorijā un sinhronizēt angļu satura lapu
 ./dist.js
+
+# Sinhronizēt tikai repozitorija angļu satura lapu Docker Hub, neizraisot attēla kompilēšanu un publicēšanu
+./dist.js --readme-only
 
 # Tikai lokāli uzbūvējiet pašreizējās arhitektūras attēlu validācijai, nepārsūtot to publiskajā tīklā
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Bieži izmantoto skripta opciju apraksts:
 - `--builder`: Pārtver daudzu arhitektūru būvētāja instance nosaukumu
 - `--skip-build`: Izlaiž kompilatora būvniecības soli, tieši atkārtoti izmanto jau esošos izdevuma produktus lokālajā mērķa katalogā un tos atjauc
 - `--no-push`: Atslēdz publiskā tīkla pārsūtīšanas darbību; vienas platformas būvniecībā tieši ielādz lokālajā attēlu bibliotēkā
+- `--readme`: tieši norāda dokumentācijas ceļu, kas tiks izmantots Docker Hub repozitorija satura lapas atjaunināšanai (noklusējuma kārtā priekšroka tiek dota nodošanas repozitorija saknes dokumentācijai; tās nepietiekamības gadījumā tiek izmantota iebūvētā angļu avota dokumentācija)
+- `--readme-only`: sinhronizēt un atjaunināt tikai Docker Hub repozitorija satura lapu, izlaižot kompilēšanu un attēla publicēšanu
+- `--no-readme`: pēc attēla publicēšanas izlaist Docker Hub repozitorija satura lapas sinhronizēšanu
 - `--dry-run`: Tikai izdod analīzes rezultātus un komandu plānu, neizsaukot īstu kompilēšanu vai attēlu pārsūtīšanu
 
 ### Neatkarīga avota koda daudzposmu būvniecība
 
-Nepārtrauktās integrācijas vidē bez iepriekš instalēta šķērskompilatora, koda darba platnes saknes katalogā var izpildīt standartizētu daudzposmu apraksta failu, lai pabeigtu iepakošanas un pārsūtīšanas procesu:
+Nepārtrauktās integrācijas vidē, kurā nav iepriekš instalēti šķērskompilētāji, galvenā koda darba zonas saknē var izpildīt standarta daudzposmu apraksta failu, lai pabeigtu iepakojumu un publicēšanu:
 
 ```bash
 cd anydb

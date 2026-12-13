@@ -1,86 +1,40 @@
-# AnyDB Konteynerleştirilmiş Dağıtım ve İmaj Yayını
+# AnyDB Konteyner Görüntüsü Derlemesi ve Halka Açık Yayınlama
 
-AnyDB için çok mimarili konteyner imajları, yerel demo orkestrasyon kümesi ve halka açık yayın araçları sağlar.
+AnyDB için çok mimarili konteyner görüntü tanımları, temel servis yapılandırmaları ve otomatik derleme-yükleme araçları sağlar.
 
-İmajlar, minimal dinamik çalışma zamanı üzerine paketlenmiştir; kompakt boyut ile harici genişletilebilirliği dengeler. Kurulduğu andan itibaren TiKV kümelerine bağlanarak PostgreSQL, MariaDB ve Valkey protokol hizmetlerini deneyimlemenizi sağlar.
+Görüntü, son derece sade bir dinamik çalışma zamanı temelinden paketlenmiştir; boyutu küçültürken harici genişletme modüllerini dinamik olarak yükleme yeteneğini korur. Kurulduğu andan itibaren dağıtık anahtar-değer depolama kümelerine bağlanabilir ve uyumlu protokol hizmetleri sunabilir.
 
 ## Dizin Açıklamaları
 
-- `.dockerignore`: Derleme bağlamı beyaz listesi; yalnızca derleme çıktıları ve varsayılan yapılandırma dizinlerine izin verir
-- `.env`: Demo orkestrasyonda kullanılan varsayılan imaj etiketleri ve ana makine eşleşme portlarına ilişkin ortam değişkenleri
+- `.dockerignore`: Derleme bağlamı beyaz listesi; yalnızca çapraz derleme çıktıları ve varsayılan yapılandırma dizinlerine izin verir
 - `Dockerfile`: Çapraz mimari ürün paketlemesi için hafif çalışma zamanı imajı tanımı
 - `Dockerfile.source`: Çapraz derleme ortamı olmayan bağımsız çok aşamalı kaynak kodu derleme tanımı
-- `dist.js`: Bun tabanlı çapraz mimari derleme ve halka açık depo yükleme betiği
-- `docker-compose.yml`: Tek düğümlü demo kümesi orkestrasyon dosyası; kalıcı veri dizinini açıkça bağlar
-- `conf/anydb.nt`: Konteyner içindeki ana hizmet yapılandırma şablonu; varsayılan olarak aynı ağdaki PD düğümlerine bağlanır
-- `conf/pd.toml`: Tek kopyalı PD hizmeti yapılandırması
-- `conf/tikv.toml`: İkinci nesil arayüzü ve TTL'yi etkinleştiren TiKV depolama yapılandırması
+- `dist.js`: Bun tabanlı çapraz mimari derleme, halka açık depoya yükleme ve tanıtım sayfası senkronizasyon betiği
+- `conf/anydb.nt`: Görüntüye paketlenen varsayılan sunucu yapılandırma şablonu
+
+## Konteyner Kümesini Hızla Başlatma
+
+Günlük kullanım, demo düzenlemesi ve yönetim konsolu içeren yerel tek tıkla geliştirme ortamı bağımsız alt depolara ayrılmıştır; başlatmak için lütfen bu dağıtım deposunu klonlayın:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Hafif demo kümesini başlat (otomatik olarak ./data/pd ve ./data/tikv'yi bağlar)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Veya yerleşik konsol içeren tam yerel ortamı başlatmak için tek tıkla geliştirme ve hata ayıklama betiğini kullanın
+cd dev && ./up.js
+```
+
+GitHub'a erişilemiyorsa AtomGit adresi kullanılarak klonlanabilir: `https://atomgit.com/anydb/docker.git`. Daha fazla dizin ve seçenek açıklaması için [Konteyner Dağıtım Deposu](https://github.com/anydb-run/docker) adresine bakın.
 
 ## İmaj Seçimi ve Derleme Stratejisi
 
-- Çalışma temeli olarak [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) ayrıcalıksız sürümü kullanılır; yalnızca minimal çalışma zamanı dinamik kütüphaneleri ve sertifikalar korunur, komut yorumlayıcıları ve paket yöneticileri kaldırılır. Bu sayede boyut azaltılırken harici PostgreSQL uzantılarını dinamik olarak yükleme yeteneği korunur
+- Çalışma zamanı temeli, [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) ayrıcalıksız varyantını kullanır; yalnızca en küçük çalışma zamanı dinamik kütüphaneleri ve sertifikaları korunur, komut yorumlayıcısı ve paket yöneticisi kaldırılır, ancak harici genişletmeleri dinamik olarak yükleme yeteneği muhafaza edilir
 - Derleme sırasında tam bağlantı zamanı optimizasyonları, tek derleme birimi, istisnaların doğrudan sonlandırılması ve sembol kesimi etkinleştirilir. Ana makinede çapraz derleme ile çift mimarili yürütülebilir dosyalar oluşturulduktan sonra doğrudan temel imaja yüklenir
 - İşlemci komut seti taban çizgisi açısından, masaüstü ve sunucu platformlarının AVX2 ve AES komut setlerini desteklemesi; gömülü ve yüksek yoğunluklu sunucu platformlarının ise genişletilmiş şifreleme ve vektör komut setlerini desteklemesi gerekir
-
-## Demo Kümeyi Başlatma
-
-Aşağıdaki orkestrasyon; meta veri yönlendirme düğümünü, dağıtık anahtar-değer depolama düğümünü ve ana hizmeti aynı anda başlatır, kalıcı veri dizinini ise doğrudan ana makinenin çalışma dizinine bağlar. Bu, disk yazmalarını gözlemlemeyi ve konteyner yeniden oluşturulduktan sonra durumu korumayı kolaylaştırır.
-
-1. Ana makinede kalıcı bağlama dizinini oluşturun ve kümeyi arka planda başlatın:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Ana makine ile konteyner veri birimleri arasındaki eşleşme aşağıdaki gibidir:
-
-- `./data/pd`, küme topolojisini ve zaman damgası atama durumunu kalıcı olarak saklamak üzere yönlendirme düğümündeki `/pd-data` dizinine bağlanır
-- `./data/tikv`, alt katman anahtar-değer ve günlük verilerini kalıcı olarak saklamak üzere depolama düğümündeki `/tikv-data` dizinine bağlanır
-
-3. Kümenin sağlık durumunu ve yerleşik denetim uç noktalarını kontrol edin:
-
-```bash
-# Konteyner çalışma ve sağlık denetimi durumunu görüntüleyin
-docker compose ps
-
-# Yerleşik teşhis aracını çalıştırarak meta veri düğümü, depolama motoru ve protokol dinleme bağlantısını doğrulayın
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Yönetim arayüzündeki sağlık ve canlılık denetim uç noktalarına erişin
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Okuma-yazma deneyimi için çeşitli protokol dinleme portlarına bağlanın:
-
-```bash
-# PostgreSQL protokol portuna bağlanın
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# MariaDB protokol portuna bağlanın
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Valkey protokol portuna bağlanın
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Kalıcı dizinleri görüntüleyin, durdurun ve verileri sıfırlayın:
-
-```bash
-# Ana makinedeki bağlı dizinlerdeki kalıcı veri dosyalarını kontrol edin
-ls -lh data/tikv data/pd
-
-# Yalnızca konteyneri durdurun ve ayırın; ana makinedeki disk verilerini bir sonraki kurtarma işlemi için koruyun
-docker compose down
-
-# Yepyeni bir küme başlatmanız gerektiğinde yerel veri dizinini temizleyin
-rm -rf data/pd data/tikv
-```
-
-Ana makinede adlandırılmış bağımsız daemon bağlamı etkinleştirilmişse, orkestrasyon komutunu çalıştırmadan önce `--context` parametresini ekleyin veya ilgili ortam değişkenini dışa aktarın.
 
 ## Derleme ve Halka Açık Yayın
 
@@ -93,7 +47,7 @@ Ana makinede adlandırılmış bağımsız daemon bağlamı etkinleştirilmişse
 
 ### Tek Tıkla Yayın Süreci
 
-Konteyner dizinine girdikten sonra ihtiyaca göre önizleme, resmi halka açık yükleme veya yerel tek mimarili doğrulama işlemlerini gerçekleştirebilirsiniz:
+Görüntü paketleme dizinine girdikten sonra, ihtiyaca göre önizleme, resmi halka açık yayına yükleme, yalnızca tanıtım sayfasını güncelleme veya yerel tek mimarili doğrulama işlemlerini gerçekleştirebilirsiniz:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Tanımlanan bağlamı, depo adını, sürüm numarasını ve yürütülecek komut dizisini önizleyin
 ./dist.js --dry-run
 
-# Çift mimarili ürünleri çapraz derleyin, karma manifestolu imajı oluşturun ve halka açık depoya yükleyin
+# Çapraz derleme ile çift mimari çıktı oluştur, karma manifestli görüntü hazırla, halka açık depoya yükle ve İngilizce tanıtım sayfasını senkronize et
 ./dist.js
+
+# Yalnızca depo İngilizce tanıtım sayfasını Docker Hub'a senkronize et; görüntü derlemesi ve yüklemesi tetikleme
+./dist.js --readme-only
 
 # Yalnızca yerel olarak mevcut mimari imajını derleyin ve doğrulayın; halka açık depoya yükleme yapmayın
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Sık kullanılan betik seçeneklerinin açıklamaları:
 - `--builder`: Çok mimarili derleyici örneği adını geçersiz kılar
 - `--skip-build`: Derleyici derleme adımını atlar ve doğrudan yerel hedef dizindeki mevcut sürüm ürünlerini yeniden paketler
 - `--no-push`: Halka açık yükleme işlemini devre dışı bırakır; tek platformlu derlemede imajı doğrudan yerel imaj kütüphanesine yükler
+- `--readme`: Docker Hub depo tanıtım sayfasını güncellemek için kullanılacak belge yolunu açıkça belirtir (varsayılan olarak öncelikle dağıtım deposunun kök belgesi kullanılır; sınırı aşarsa yerleşik yalnızca İngilizce kaynak belgeye geri dönülür)
+- `--readme-only`: Yalnızca Docker Hub depo tanıtım sayfasını senkronize edip güncelle; derleme ve görüntü yüklemesini atla
+- `--no-readme`: Görüntüyü yükledikten sonra Docker Hub depo tanıtım sayfası senkronizasyonunu atla
 - `--dry-run`: Yalnızca ayrıştırma sonuçlarını ve komut planını yazdırır; gerçek derleme veya imaj yükleme işlemi başlatmaz
 
 ### Bağımsız Kaynak Kodu Çok Aşamalı Derleme
 
-Önceden yüklenmiş çapraz derleyici bulunmayan sürekli entegrasyon ortamlarında, kod çalışma alanının kök dizininde standart çok aşamalı tanım dosyasını çalıştırarak paketleme ve yükleme işlemini tamamlayabilirsiniz:
+Önceden yüklenmiş çapraz derleyici bulunmayan sürekli entegrasyon ortamlarında, ana kod çalışma alanının kök dizininde standart çok aşamalı betik dosyasını çalıştırarak paketleme ve yükleme işlemini tamamlayabilirsiniz:
 
 ```bash
 cd anydb

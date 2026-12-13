@@ -2704,3 +2704,36 @@ inxTXjgrrTFSaaoWUmHNHQ `parse_text`: ການວິເຄາະເລກທົ�
 yrJIM8nudWGBa6-9kiKiOg `encode_memcmp` / `decode_memcmp`：ການເຂົ້າລະຫັດແບບ Big-endian ທີ່ຮັກສາລຳດັບ, ໃຫ້ເຊື່ອມໃສ່ໃຊ້ຊ້າໃນສະຖານະການຕ່າງໆເຊັ່ນ ກີດສຳຊັກ。
 ygm0AwlFg3hTO4HHmo17xA `to_i128` / `to_u128` / `from_i128` / `from_u128`：ການປ່ຽນຮູບຂ້າມຄວາມກວ້າງ, ຖ້າເກີນຂອບເຂດ ສົ່ງຄືນ `OutOfRange`。
 E0a36W8ljH8K9kfIvfCi9Q `Int8`、`Uint8`、`Int16`、`Uint16`、`Int32`、`Uint32`、`Int64`、`Uint64`、`Int128`、`Uint128`：ປະເພດສະເພາະ。
+@README.md/is/oXufKWEvKw4FPytsrvDzbA
+vYUuY7abpKtOQrZby770ZQ # anydb_int
+vMg6iWOueOcjlDviAkBVUg Fastebreidda heiltöuskjarni sem er sameignt öllum anydb-hreyflum.
+Ly4CYUGG889erJpgjAvCtw Tekur um `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `i128`, `u128`. Allar reikningsaðgerðir innihalda athrifir: yfirföll, deiling með núlli og ógilt bitaskautun skila hver um sig skýrri villu.
+ZqI1Ups6toYMTdN98iaV2g Vafnistefnur eru nefndar eftir bitabreidd, `Int16` er 16-bita táknað heiltala. `int2`, `int4` og `int8` í SQL-málinu eru nefndar eftir byltum og eru ólíkar bitabreiddarnefningunni í þessari einingu; athugaðu greiningu við varp á milli laga.
+X5shz-_pAzMT-Sg_lAHmBg Engar ytri keyrslutímahagstirðir, notar `#![no_std]`. Tíundarformun notar stoðpuff; úttaksmarkmið ákvarðar kalli.
+BToVobQvOJ2eIicmbQg8UA # Notkun
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+ggp1UNH03rVc_zMlGsrJPg use anydb_int::{ExtInt, ExtIntError, Int8, Uint64};
+2ysnIiW_ZTai3Xzf0BFmAg fn main() -> Result<(), ExtIntError> {
+OXpSDrWBlbt49kScY9ebgA // Yfirföll skila None; try_* varðveitir tiltekið ástæðu.
+lKELCMYLxJNqcU2Uo5b7mg assert_eq!(Int8::new(127).checked_add(Int8::new(1)), None);
+QMlLRS4F472Z8mCN8TgOYQ assert_eq!(Int8::new(120).try_add(Int8::new(7))?, Int8::new(127));
+N2AEz1UCuB2J0YofbzDr-g // Tvífurkóðun og -afkóðun er fastebreidd með stóraenda.
+1jX9gA50XoqForG5T7C_zA let value = Uint64::new(18_446_744_073_709_551_615);
+USJpYmAX3TWZgN-j4v6BOg let mut buf = [0_u8; 8];
+KZvxL-wFafir0HnWWEYysQ value.encode_be(&mut buf)?;
+2RXCYDt2mzUm8Cu8me4fIQ assert_eq!(Uint64::decode_be(&buf)?, value);
+FYpI1JE9lsyR5Cu6KYJKiw // Tíundartexti gefur út gegnum Display, undirlag endurnýtir stoðpuff.
+VW6Z-hKLDlR-jEC7CMRqGw assert_eq!(value.to_string(), "18446744073709551615");
+fxKUpxzjIUSas4CUf-tTCQ assert_eq!(Uint64::parse_text("42")?, Uint64::new(42));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Snúningur
+-whlPtpXgGeWlgVPDLEzrg `ExtInt`: Athrifareikningur, bitafræðing, skautskifting, texta- og tvífurkóðun sameiginlegur fyrir tíu breiddir.
+HaPuc4qW0lDu3rW_UVokIg `checked_*`: Yfirföll eða deiling með núlli skila `None`, í samræmi við staðlað safn.
+0Y5bVwEPWjYxfcP7ilkn4Q `try_*`: Söfthan, dráttur, margföldun, deiling og afgangur skila `ExtIntError`, greinir á `OutOfRange` og `DivisionByZero`.
+inxTXjgrrTFSaaoWUmHNHQ `parse_text`: Tíundargreining, styður valfrjálst plus eða mínus; ótáknaðar tegundir hafsa mínus, ASCII-bil á byrjun og endi er hunsað.
+5iZu1ZTyddeSHLdaTq9QVA `ExtIntError`: `InvalidInput` (ógilt texti), `OutOfRange` (út fyrir mörk), `DivisionByZero`, `InvalidShift` og `BufferTooSmall` (ekki næg stoðpuff).
+6_V4p8Tk-Buyelry6PK4KA `encode_be` / `decode_be`: Fastebreidd stóraenda byltakóðun og -afkóðun, ósammisrunið lengd skilar villu.
+yrJIM8nudWGBa6-9kiKiOg `encode_memcmp` / `decode_memcmp`: Raðvarðveitt stóraendakóðun, endurnýtanlegt í viðgangi eins og gagnvísibreytur.
+ygm0AwlFg3hTO4HHmo17xA `to_i128` / `to_u128` / `from_i128` / `from_u128`: Breytur milli breidda, út fyrir mörk skila `OutOfRange`.
+E0a36W8ljH8K9kfIvfCi9Q `Int8`, `Uint8`, `Int16`, `Uint16`, `Int32`, `Uint32`, `Int64`, `Uint64`, `Int128`, `Uint128`: Tiltekna tegundir.

@@ -1,86 +1,40 @@
-# Kontejnerska namestitev in objava podobe AnyDB
+# Gradnja kontejnerskih slik AnyDB in objava v javnem repozitoriju
 
-Na voljo so večarhitekturne kontejnerske podobe za AnyDB, lokalni demonstracijski orkestracijski klaster ter orodja za objavo na javnem spletu.
+Ponuja definicije večarhitekturnih kontejnerskih slik za AnyDB, konfiguracije osnovnih storitev ter orodja za avtomatizirano kompilacijo in pošiljanje.
 
-Podoba temelji na minimalnem dinamičnem izvajalnem okolju, ki združuje majhno velikost z možnostjo zunanje razširljivosti; že ob uporabi jo je mogoče povezati s klastrom TiKV in preizkusiti storitve s protokoli PostgreSQL, MariaDB in Valkey.
+Slika temelji na minimalistični osnovi z dinamičnim izvajalnim okoljem; zmanjša prostornino, vendar ohranja možnost dinamičnega nalaganja zunanjih razširitvenih modulov. Takoj po zagonu se lahko poveže z razpršenim ključno-vrednostnim shrambnim klasterjem in zagotavlja storitve z združljivimi protokoli.
 
 ## Opis imenikov
 
-- `.dockerignore`: seznam dovoljenih elementov gradbenega konteksta, ki omogoča le prevedene izdelke in privzete imenike konfiguracije
-- `.env`: spremenljivke okolja za privzete oznake podobe in preslikave vrat gostitelja v demonstracijski orkestraciji
+- `.dockerignore`: beleznik gradbenega konteksta, ki omogoča le izdelke prečne kompilacije in privzete imenike konfiguracije
 - `Dockerfile`: opredelitev lahke izvajalne podobe za pakiranje večarhitekturnih izdelkov
 - `Dockerfile.source`: opredelitev neodvisne večfazne gradnje izvorne kode za okolja brez prečne kompilacije
-- `dist.js`: skripta za večarhitekturno kompilacijo in pošiljanje v javno skladišče, napisana v Bunu
-- `docker-compose.yml`: datoteka za orkestracijo enojnodnega demonstracijskega klasterja, ki eksplicitno pripenja trajni imenik podatkov
-- `conf/anydb.nt`: predloga konfiguracije glavne storitve v kontejnerju, ki privzeto komunicira z vozlišči PD v isti omrežni povezavi
-- `conf/pd.toml`: konfiguracija storitve PD z enim samim zapisom
-- `conf/tikv.toml`: konfiguracija shranjevanja TiKV z omogočenim vmesnikom druge generacije in TTL-jem
+- `dist.js`: skript za večarhitekturno kompilacijo, pošiljanje v javni repozitorij in sinhronizacijo pojasnilne strani na osnovi Bena
+- `conf/anydb.nt`: privzeta predloga konfiguracije strežnika, vključena v sliko
+
+## Hitri zagon kontejnerskega klasterja
+
+Vsakodnevna uporaba, orkestracija za predstavitve ter enoklikno razvijalsko okolje z upravljavsko konzolo so razdeljeni v ločen podrepozitorij. Za zagon neposredno klonirajte ta razporeditveni repozitorij:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Zagon lahkega predstavitvenega klasterja (samodejno priklopi ./data/pd in ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Ali pa z enokliknim skriptom za razvoj in odpravljanje napak zaženite celotno lokalno okolje z vgrajeno konzolo
+cd dev && ./up.js
+```
+
+Če dostopa do GitHuba ni mogoče, lahko namesto tega klonirate z naslovom AtomGit: `https://atomgit.com/anydb/docker.git`. Več informacij o imenikih in možnostih najdete v [repozitoriju za razporeditev kontejnerjev](https://github.com/anydb-run/docker).
 
 ## Izbira podobe in strategija gradnje
 
-- Za izvajalno osnovo se uporablja neprivilegirana različica [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), ki ohranja le najmanjši nabor dinamičnih knjižnic in certifikatov ter odstranjuje interpretator ukazov in upravitelja paketov, s čimer se zmanjša velikost, hkrati pa se ohrani možnost dinamičnega nalaganja zunanjih razširitev za PostgreSQL.
+- Izvajalna osnova uporablja neprivilegirano različico [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), ki ohranja le najmanjši nabor dinamičnih knjižnic in certifikatov, odstrani interpretator ukazov ter upravitelja paketov, vendar ohranja možnost dinamičnega nalaganja zunanjih razširitvenih modulov
 - Med kompilacijo se vključijo popolna optimizacija med povezovanjem, ena sama enota kompilacije, strategija neposredne prekinitve izjem in obrezovanje simbolov. Ko so na gostitelju s prečno kompilacijo izdelani izvedljivi datoteki za dve arhitekturi, se neposredno vključita v osnovno podobo.
 - Kar zadeva osnovne nabori navodil procesorja, namizne in strežniške platforme morajo podpirati nabori navodil AVX2 in AES, medtem ko morajo vgrajene platforme in strežniki z visoko gostoto podpirati razširjene šifrirne ter vektorske nabori navodil.
-
-## Zagon demonstracijskega klasterja
-
-Naslednja orkestracija bo hkrati zagnala vozlišče za usmerjanje metapodatkov, vozlišče porazdeljenega shranjevanja ključ–vrednost in glavno storitev, trajni imenik podatkov pa bo neposredno pripenja v delovni imenik gostitelja, kar olajša opazovanje zapisov na disk in ohranja stanje po ponovnem zagonu kontejnerja.
-
-1. Ustvarite trajni pripenjani imenik na gostitelju in v ozadju zaženite klaster:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Povezave med podatkovnimi prostori gostitelja in kontejnerja so naslednje:
-
-- `./data/pd` se pripenja na `/pd-data` v vozlišču za usmerjanje in se uporablja za trajno shranjevanje topologije klasterja ter stanja dodeljevanja časovnih žigov
-- `./data/tikv` se pripenja na `/tikv-data` v shranjevalnem vozlišču in se uporablja za trajno shranjevanje osnovnih podatkov ključ–vrednost ter dnevniških podatkov
-
-3. Preverite zdravstveno stanje klasterja in vgrajene preizkusne točke:
-
-```bash
-# Ogled delovanja kontejnerjev in stanja preizkusov zdravja
-docker compose ps
-
-# Zagon vgrajenega diagnostičnega orodja za preverjanje povezljivosti z vozliščem metapodatkov, shranjevalnim pogonom in poslušalkami protokolov
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Dostop do preizkusnih točk zdravja in življenjske sposobnosti upravljalnega vmesnika
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Povežite se z ustreznimi poslušalkami protokolov in preizkusite branje ter pisanje:
-
-```bash
-# Povezava z vrati protokola PostgreSQL
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# Povezava z vrati protokola MariaDB
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Povezava z vrati protokola Valkey
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Preglejte trajne imenike, ustavite in ponastavite podatke:
-
-```bash
-# Pregled datotek trajnih podatkov v pripenjanem imeniku gostitelja
-ls -lh data/tikv data/pd
-
-# Ustavite in odstranite le kontejnerje, pri čemer podatki na disku gostitelja ostanejo ohranjeni za naslednjo obnovitev
-docker compose down
-
-# Če potrebujete povsem novo inicializacijo klasterja, počistite lokalni imenik podatkov
-rm -rf data/pd data/tikv
-```
-
-Če je gostitelj omogočil zasebno poimenovani kontekst za demonov proces, pred izvedbo orkestracijskega ukaza dodajte parameter `--context` ali izvozite ustrezno spremenljivko okolja.
 
 ## Kompilacija in objava na javnem spletu
 
@@ -93,7 +47,7 @@ rm -rf data/pd data/tikv
 
 ### Postopek objave z enim ukazom
 
-Po prehodu v imenik kontejnerja lahko po potrebi izvedete predogled, uradno objavo na javnem spletu ali lokalno preverjanje za eno arhitekturo:
+Po vstopu v imenik za izdelavo slike lahko po potrebi izvedete predogled, uradno pošiljanje v javni repozitorij, samo posodobitev pojasnilne strani ali lokalno preverjanje za eno arhitekturo:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Predogled prepoznanega konteksta, imena skladišča, različice in zaporedja ukazov, ki jih bo treba izvesti
 ./dist.js --dry-run
 
-# Prečna kompilacija izdelkov za dve arhitekturi, izdelava podobe s kombiniranim seznamom manifestov in pošiljanje v javno skladišče
+# Prečna kompilacija izdelkov za dve arhitekturi, izdelava slike s kombiniranim seznamom, pošiljanje v javni repozitorij in sinhronizacija angleške pojasnilne strani
 ./dist.js
+
+# Sinhronizacija samo angleške pojasnilne strani repozitorija z Docker Hubom, brez sprožitve kompilacije in pošiljanja slike
+./dist.js --readme-only
 
 # Lokalna gradnja podobe samo za trenutno arhitekturo zaradi preverjanja, brez pošiljanja na javni splet
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Pojasnila običajnih možnosti skripte:
 - `--builder`: nadomesti ime primernika za večarhitekturno gradnjo
 - `--skip-build`: preskoči korak gradnje prevajalnika in ponovno zapakira že obstoječe objavljene izdelke v lokalnem ciljnem imeniku
 - `--no-push`: onemogoči pošiljanje na javni splet; pri gradnji za eno platformo se podoba neposredno shrani v lokalno knjižnico podob
+- `--readme`: izrecno določi pot do dokumentacije, ki se uporabi za posodobitev pojasnilne strani repozitorija Docker Hub (privzeto ima prednost dokumentacija v korenu razporeditvenega repozitorija, ob prekoračitvi roka pa se uporabi vgrajena izvirna dokumentacija izključno v angleščini)
+- `--readme-only`: sinhronizira in posodobi samo pojasnilno stran repozitorija Docker Hub ter preskoči kompilacijo in pošiljanje slike
+- `--no-readme`: po pošiljanju slike preskoči sinhronizacijo pojasnilne strani repozitorija Docker Hub
 - `--dry-run`: prikaže le razčlenjene rezultate in načrt ukazov, ne da bi sprožila dejansko kompilacijo ali pošiljanje podobe
 
 ### Neodvisna večfazna gradnja iz izvorne kode
 
-V okoljih za neprekinjeno integracijo brez prednameščenih prečnih prevajalnikov lahko v korenskem imeniku delovnega prostora z izvorno kodo izvedete standardno večfazno opredelitev, da dokončate pakiranje in pošiljanje:
+V okoljih za neprekinjeno integracijo, v katerih prečni prevajalci niso vnaprej nameščeni, lahko v korenu glavnega delovnega prostora kode izvedete standardni večfazni opisnik za izdelavo in pošiljanje slike:
 
 ```bash
 cd anydb
