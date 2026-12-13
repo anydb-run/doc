@@ -194,3 +194,395 @@ EIT5NAcnDpRvwVUvmF0sLw Run:
 GnmLvQW5ugSKK6rcLVfdxw ```text
 UwfpPzKOTsWMiMUi6FYfnA cargo nextest run -p anydb_pg_server
 j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/zh-TW/hLudfFRElDbFAxB9mxW-Qw
+GVFQSyCpmYjA5nyonV4FIQ # anydb_pg_server
+Mn2JJZjSHXZ8gelqRrQ44g anydb 的 PostgreSQL 19 會話狀態機：認證登入、SQL 與複製協定分流、五類超時、閒置連線停放。
+CxSmCOnp2A6mpgqsBotINQ # 解決什麼問題
+XdrinKCh6-m9RK8NDmmEaA `pg/net` 只負責收發位元組與 TLS 握手，引擎只公開 SQL 與複製介面，兩者之間還缺一層協定狀態機。本 crate 補齊這層：它將 `StartupMessage` 解析為登入請求，經租戶路由完成 SCRAM-SHA-256 認證，再把後續封包按語法分派給 `SqlSessionSpi` 或 `ReplHandlerSpi`。
+V3ZUHanODzcGcJCSrVfsMg 會話始終留在接受連線的那個 `hio` 核心上。執行期間沒有跨核心鎖、原子計數或共享會話狀態；閒置連線連任務與定時器都不保留。
+YXasA4Nj2k6oIN4vUKijsA # 架構
+GnmLvQW5ugSKK6rcLVfdxw ```text
+o0HeTh_pqPN-2h9zD6Df5A pg/net Listener
+zFkf2lgbyLzn1zhSqefGxg v
+vIpSezzQfaA-RCZURFrPJQ pg/server  -- EngineAuthSpi --> 租戶、資料庫、角色原數據
+Ovb24wph7u8YlJNHW9nj-Q +-- SqlSessionSpi      簡單查詢、擴展查詢、執行與回滾
+TQvqmRUUXjhFhcydLSCy_A +-- ReplHandlerSpi     replication=database 命令與 CopyBoth 流
+j9puHgaNvpb1sY_XsgqlVw ```
+iUrIKrHswjB6CuBcMafQ4Q `Server<S, R, A>` 針對三個 SPI 的泛型：`S` 執行 SQL，`R` 處理複製，`A` 解析登入原數據並校驗連線配額。另外由 `SessionOpenSpi` 在認證成功後建立 `S` 與 `R` 實例。
+8NAPGh81KjkuJKL8MLiSPw `Server::stat()` 傳回本核心的 `ServerStat`，其中 `active()` 是註冊中的會話數，`idle()` 是停放連線數；兩者都是 `Cell` 計數，同一 reactor 上的管理端可直接讀取。
+rWmXXt6l46jc532WYJvrlA # 優雅中斷
+ki2v6iIVNX_MinGlAJ8KOQ `stop` 命中後接受任務退出，`Server::run` 依次：
+tsu2vxYqwU9sJfBqJTrEqw 從閒置表中取出每個連線，傳送 `FATAL 57P01`（`terminating connection due to administrator command`）後關閉並釋放槽位；
+6Z-hqVJswKEbjlWelqWq-Q 在 `ServerCfg::shutdown_grace`（預設 30 秒）內等待活躍會話完成；
+7Ze5Igejh8aUS6wrkwa_Qg 超時後對仍註冊的會話呼叫 `CancelRegistry::abort_all`，讓執行器回滾；
+0IXLoA3zKx3HgRirEIuGYw 會話在兩幀之間等待時也會監聽中斷記號，因此中斷或取消能喚醒讀取並先回滾；仍阻塞的會話再由任務句柄取消，確保中斷不會無限等待。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+sruwU69GeZ77mDRd8JLUyg use anydb_pg_server::{Server, ServerCfg, SessionOpenSpi, TlsMode};
+NJbWGYxTv5aZqxJjTb1QGw // 每個核心構造一次；CancelCfg 可選，用於跨核 CancelRequest。
+0K8IsBv_eJjrqWkIulqXuA fn start<A, O>(auth: A, open: &mut O, listener: anydb_pg_net::Listener)
+5dRZB98uSaWDrzu5e0WGCw where
+TgjknETVVa2RnvUXbtTjfw A: anydb_engine_spi::EngineAuthSpi<Lookup = anydb_pg_proto::AuthLookup>,
+ZBeRcbF5PiLE0EcXwjh9LA O: SessionOpenSpi,
+uH0fRyfueVbLZo9bPBR85Q let cfg = ServerCfg {
+S77J5x6oEuobzR5evWldhg tls_mode: TlsMode::Allow,
+Y809DxoahCycgHswYgn4HQ default_tenant: Some("acme".into()),
+HEBJXIjv9p7GcQz9P-EeEQ ..ServerCfg::default()
+41in6NwZOPTUbl1698XErw let net = cfg.listener_cfg(anydb_pg_net::NetCfg::default());
+55T_KlByW_A1dhyeJPUdIA let mut server = Server::new(cfg, auth, None).expect("server");
+ExCcfkKcbh-i6bW6psRZMg // listener 由呼叫方用 net 設定綁定，見 examples 與整合測試。
+BE6G7Kalcd-fws8JA5AXEA let _ = (server, listener, open);
+j9puHgaNvpb1sY_XsgqlVw ```
+2UUG-2G2Qu5ErGyAeQ2Tzg `ServerCfg::listener_cfg` 將 `Disabled` 變成「無憑證、`SSLRequest` 回 `N`」，將 `Require` 的拒絕延後到啟動封包階段，從而能向客戶端傳回 `28000` 而不是直接中斷。
+nTdBwhl3-ML0avhjaUirTw # 啟動與登入
+HI37HoiS1tJTFlw2z6A7GQ `StartupMessage` 支援 `user`、`database`、`options`、`tenant` 與 `replication=database`。
+UrPZIU08iIWJHdnop1glRA 主版本必須為 3；次版本高於 3.2 時回落到 3.2，並先傳送 `NegotiateProtocolVersion`。以 `_pq_.` 開頭的未知啟動參數同樣透過該訊息回報，客戶端據此判斷哪些協定擴展未被接受。
+GwldCMDmflgGCwWh983fEw 租戶來源按優先順序解析：
+-yDqhjO7oIOUw97rsWvKWw TLS SNI 的 `<tenant>.domain`；
+rV7wjEHPubD425bXSQdT7Q `options -c tenant=...` 或 `-c anydb.tenant=...`；
+D-IyFhg08DEC2QMkQy1xwQ 複合角色名 `<role>@<tenant>`；
+E99ObK3eant9sDCmDss_IQ 單租戶或嵌入式部署設定的預設租戶。
+-L7KU-KIKZ6_dCHcWxLOsA `EngineAuthSpi` 按 `(tenant_id, name)` 傳回租戶隔離的角色、資料庫與超時上限；隨後校驗 `min_nonzero(tenant.max_conn, database.max_conn, role.conn_limit)`，超出則傳回 `53300`。
+3X1SD5v1fDf1BkiMp2OwVg 認證固定使用 SCRAM-SHA-256，校驗子來自角色的 `TenantRole.credential`。角色的 `rolvaliduntil`（`TenantRole.valid_until_us`）已過期時同樣以 `28P01` 拒絕，客戶端無法據此區分密碼錯誤與憑證過期。成功後按 PG 19 順序傳送 `server_version=19.0`、`server_version_num=190000`、編碼、`DateStyle`、`TimeZone`、`integer_datetimes`、`standard_conforming_strings` 與 `is_superuser`，再傳送 `BackendKeyData` 與第一個 `ReadyForQuery`。
+HxwP4bZoWz2jqb8YHqUo9w `SessionIdentity` 在認證時一次寫入，並以 `Rc<SessionIdentity>` 在活動會話與停放會話之間共享；其中的資料庫名是裸名，與目錄中的 `pg_database.datname` 一致。
+oDkyJEqx7JkcYKT7JCCaYQ # 查詢協定
+6zdPETjnKKiW25x_QpOsEg 簡單查詢按頂層分號拆分，拆分使用 `anydb_parser` 的字法分析器，因此引號、美元引用、註解與轉逸字串中的分號不會誤拆。單條出錯即停止後續語句。
+29Ls1ItomFCnRWxUXKBarA 擴展查詢支援 `Parse`、`Bind`、`Describe`、`Execute`、`Close`、`Flush` 與 `Sync`。出錯後忽略封包直到 `Sync`；`Execute` 達到 `max_row` 時傳回 `PortalSuspended`。
+fBSb6RMCFj3b-TAg1Hwugw `SET TRANSACTION SNAPSHOT '<id>'` 在事務區塊外傳回 `25001`，在事務內交給執行器關聯全叢集快照。
+Cguu-FIpHAw5A1VLsFFIRQ # 複製分流
+GKbkqmISj_SErvyI1_xvkA `replication=database` 連線不整條交給複製層。每個簡單查詢片段都先判斷是否為複製命令：`IDENTIFY_SYSTEM`、`CREATE_REPLICATION_SLOT`、`START_REPLICATION` 等進入 `ReplHandlerSpi`，其餘仍然是 SQL。同一個連線可依序執行 `BEGIN`、`COPY ... TO STDOUT` 與 `START_REPLICATION`，適配 PG 19 的 `CreateSubscription` 與 tablesync。
+m-OasthylQrBMem_GEyI8Q `START_REPLICATION` 傳回的流依 `CopyBothResponse`、`CopyData`、`CopyDone` 與 `CommandComplete` 編碼，同時讀取訂閱端傳來的 `StandbyStatusUpdate`。
+My8QI8IVbI9kQ1uCi7B_9A # 超時
+mTbGWrr4nz85btMC2wNc_w 五個 GUC 都由 `EffectiveTimeout::resolve(session, tenant, database, role)` 計算，每層取最小非零值。`0` 只表示該層未設，不能關閉上層上限；沒有全域執行階段硬性上限。
+LAPmxY6VecDhCMEhr7Ibhw | GUC | SQLSTATE | 級別 |
+Dnztq9pVk0Ivb7N-2r31Wg | `statement_timeout` | `57014` | ERROR |
+XpuFXxWpy9Z3OXJvtCM2Xw | `lock_timeout` | `55P03` | ERROR，僅在實際鎖等待期間計時，與 statement 同時到期時優先 |
+KmtCbUp2f_ecys1X0OqVBA | `transaction_timeout` | `25P04` | FATAL |
+2XJLh7-CBPRVkfTcISaK8g | `idle_in_transaction_session_timeout` | `25P03` | FATAL |
+fU8NInv_Oe1os7wjv-nGhQ | `idle_session_timeout` | `57P05` | FATAL |
+_lmPrnkiH26bBgUxXbG3yg 超時、取消與中斷都會先觸發 `AbortToken`，再呼叫 `abort_and_rollback()` 釋放悲觀鎖與未提交事務。
+u2pwoiu-e__Sx8UYZUBshw 租戶、資料庫與角色的上限在登入時寫入不可變 `SessionIdentity`；每次 `SET` 後依這些上限重新求解。已認證連線若要感知事後下調的元資料上限，需要重新登入。
+FRVXyuiHme7Bw7wMb7CdDA 會話也公開 `anydb.on_conflict_defer_autoid`（預設 `on`），由 `SET`、`SHOW`、`RESET` 直接回應。
+ABAf5oAOfJxQVGEFJ_vaiA # 閒置連線
+h4YTUbpqLV0JUjhnwzF1Tg 會話在 `ReadyForQuery('I')` 且讀寫緩衝為空時脫水：
+3SEG9ZsXEa1rEGPmc8rzlw socket 與精簡的 `PgIdleSession` 一起停入 `anydb_net::IdleConnPool`；該結構上限 112 位元組，認證資訊以 `Rc<SessionIdentity>` 共享，不複製身分；
+j0C746TJn40Eb4opkUa6SQ 停放連線不保留執行器任務、定時器或活動取消註冊，只在 `IdleCancel` 中保留中斷來源與定長金鑰；
+lWtkoI6Sh6c6w5aSCBFZjg `GucDelta` 與 `PrepTable` 以 `Box` 按需持有；深休眠時序列化為 `DehydratedOverlay`，恢復時再解碼；
+jCwkeLQXGCnV9jzMNMnOmA 每秒一次粗粒度掃描執行 `idle_session_timeout`，命中後重新取回連線並傳送 `FATAL 57P05`；
+ue9ox2CVwukqM6sccjZJaw 連線再次可讀時從閒置集合取回，重新開啟執行器、恢復 GUC 與命名預備語句，然後繼續處理封包。取回與關閉路徑沿用監聽器的 `StreamCfg`，不再退回預設設定。
+R7_VE-pITJ0kDgfLGBhVDg 本機 socket 沒有停放路徑，因此 `ServerCfg.idle_park` 對它自動關閉，會話保持活躍。
+ZQANZB8B5W1FbI6RCw7o6w # 取消
+HJNITc_F350N6jvSAyNOlQ 活躍連線在 `CancelRegistry` 中保存金鑰的定長 MAC。協定 3.0 使用 4 位元組金鑰，協定 3.2 使用衍生出的 16 位元組金鑰，校驗全部為常數時間。
+pU-sFqL-U8qVBsMFUh5Pig 閒置連線不保留 `CancelRegistry` 項，只保留一個含中斷來源與定長金鑰的停放項：`CancelRequest` 到達後依 `pid`、`conn_epoch` 與協定版本重新衍生並比較。取消經 `CancelHub` 投送至連線所屬核，喚醒等待中的語句；停放的連線在下次掃描時收到 `57014` 並關閉。
+BiXJHnsiDGhWZ1BjyiwluA # 傳輸安全
+SbuS3n0L-9jxp-VcGtoONQ `Disabled`：無憑證，`SSLRequest` 回 `N`，接受明文。
+AeKeDo-yftvPz9kFeGDmew `Allow`：同一監聽同時接受明文與 TLS，支援 PG 17 直接 TLS 的 `0x16` 起始與核心 TLS 卸載。
+ZpjIM55fAxSXuA9QRG4fIA `Require`：明文啟動傳回 `28000`；租戶的 `require_tls` 也傳回 `28000`。
+dZr_E7fcu4fznktXAfu2nw SNI 由傳輸整合方在 `serve_conn` 時傳入。`pg/net` 目前的監聽器不公開 SNI，生產入口使用預設租戶或 `options`/複合角色名完成路由；測試直接傳入 SNI 覆蓋優先序。
+-HuqRz9hpjSPBXRYoDRO-Q # 測試
+b4iyddVpJvmAZF_GQkwbjg 整合測試用真實迴圈 TCP 與 TLS 連線，並實作三個 SPI 的模擬執行器：
+eS5lrhko7_qa0SemD-cHHw 啟動、參數突發、`user@tenant`、`options`、SNI、SCRAM 與 `28P01`；
+-vMbhSa5Ov5t6Oo-NIcKOg 多語句遇錯停止、完整 `ErrorResponse` 欄位、擴展查詢 `'E'` 狀態與 `Sync` 恢復、`PortalSuspended`；
+PqbstrgRRK6Hn_vqCMrf9A `replication=database` 同連線混合 SQL 與複製命令；
+BREuYBksYZWXxAbzwKbc9w 五個超時、租戶上限與零值繞過、FATAL 關閉；
+NzPY9l9RPNALV36P3Ej9Sw `CancelRequest` 的活躍與停放兩條路徑、錯誤金鑰、3.0 與 3.2；
+4L99_SYObKw5LBOLcM-KCw `IdleTcpSet` 停放/取回、GUC 與預備語句恢復、深休眠頁序列化；
+fpfRkYN5HgkS2EJcM64lXw TLS 升級、直接 TLS 與 `Disabled` 回 `N`。
+EIT5NAcnDpRvwVUvmF0sLw 執行：
+GnmLvQW5ugSKK6rcLVfdxw ```text
+UwfpPzKOTsWMiMUi6FYfnA cargo nextest run -p anydb_pg_server
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/sw/hLudfFRElDbFAxB9mxW-Qw
+GVFQSyCpmYjA5nyonV4FIQ # anydb_pg_server
+Mn2JJZjSHXZ8gelqRrQ44g Mashine ya hali ya mazungumzo ya PostgreSQL 19 ya anydb: kuthibitisha na kuingia, ugawaji wa mikataba ya SQL na ya utangamizi, aina tano za muda uliopita, na uwekaji wa viungo visivyotumika.
+CxSmCOnp2A6mpgqsBotINQ # Tatizo gani linatatuliwa
+XdrinKCh6-m9RK8NDmmEaA `pg/net` inahusika pekee na kutuma na kupokea baiti pamoja na mkanganio wa TLS; injini huonyesha pekee vifaa vya SQL na ya utangamizi; kati yao bado kuna tabaka moja la mashine ya hali ya mikataba. Crate hii hujaza tabaka hilo: huchanganua `StartupMessage` kuwa ombi la kuingia, hufikia uthibitishaji wa SCRAM-SHA-256 kupitia njia ya mteja, kisha inagawa ujumbe unaofuata kulingana na muundo wake kwa `SqlSessionSpi` au `ReplHandlerSpi`.
+V3ZUHanODzcGcJCSrVfsMg Mazungumzo hubaki daima kwenye kiini kilekile cha `hio` kilichopokea muunganisho. Wakati wa uendeshaji hakuna kufunga, kiasi cha atomiki wala hali ya mazungumzo zinazoshirikiwa zinazovuka viini; viungo visivyotumika havihifadhi hata jukumu wala taima.
+YXasA4Nj2k6oIN4vUKijsA # Muundo
+GnmLvQW5ugSKK6rcLVfdxw ```text
+o0HeTh_pqPN-2h9zD6Df5A pg/net Listener
+zFkf2lgbyLzn1zhSqefGxg v
+vIpSezzQfaA-RCZURFrPJQ pg/server  -- EngineAuthSpi --> metadeta ya mteja, hifadhidata, nafasi
+Ovb24wph7u8YlJNHW9nj-Q +-- SqlSessionSpi      maombi rahisi, maombi ya kupanuliwa, utekelezaji na kurudisha nyuma
+TQvqmRUUXjhFhcydLSCy_A +-- ReplHandlerSpi     amri za replication=database na mtiririko wa CopyBoth
+j9puHgaNvpb1sY_XsgqlVw ```
+iUrIKrHswjB6CuBcMafQ4Q `Server<S, R, A>` ina vigawo vitatu vya SPI: `S` hutekeleza SQL, `R` hudhibiti utangamizi, na `A` huchanganua metadeta ya kuingia na kuthibitisha idadi ya viungo. Pia, `SessionOpenSpi` huunda mifano ya `S` na `R` baada ya uthibitishaji kufanikiwa.
+8NAPGh81KjkuJKL8MLiSPw `Server::stat()` hurudulia `ServerStat` ya kiini hiki; ndiyo `active()` ni idadi ya mazungumzo yaliyosajiliwa na `idle()` ni idadi ya viungo vilivyowekwa; zote ni hesabu za `Cell`, hivyo kiungo cha usimamizi kwenye reactor ileile kinaweza kuzisoma moja kwa moja.
+rWmXXt6l46jc532WYJvrlA # Kuzimwa kwa ustadi
+ki2v6iIVNX_MinGlAJ8KOQ Baada ya `stop` kugusa, jukumu la kupokea linatoka; `Server::run` hufanya hivi kwa mfululizo:
+tsu2vxYqwU9sJfBqJTrEqw Huchukua kila muunganisho kutoka kwenye orodha ya visivyotumika, hutuma `FATAL 57P01` (`terminating connection due to administrator command`), kisha hufunga na kutoa nafasi zake;
+6Z-hqVJswKEbjlWelqWq-Q Husubiri kwa muda wa `ServerCfg::shutdown_grace` (kwa chaguo-msingi sekunde 30) ili mazungumzo yanayoendelea yakamilishe kazi zao;
+7Ze5Igejh8aUS6wrkwa_Qg Muda ukipita, huita `CancelRegistry::abort_all` kwa mazungumzo ambayo bado yamesajiliwa, ili waendeshe waturudishe nyuma;
+0IXLoA3zKx3HgRirEIuGYw Mazungumzo yanaposubiri kati ya fremu pia huhakikisha alama ya kughairiwa; hivyo kuzimwa au kughairiwa kunaweza kuamsha upakuzaji na kuanza kurudisha nyuma kwanza. Mazungumzo ambayo bado yamekwama hutolewa na kiashiria cha jukumu, kuhakikisha kuzimwa hakusubiri milele.
+BToVobQvOJ2eIicmbQg8UA # Matumizi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+sruwU69GeZ77mDRd8JLUyg use anydb_pg_server::{Server, ServerCfg, SessionOpenSpi, TlsMode};
+NJbWGYxTv5aZqxJjTb1QGw // Kila kiini huundwa mara moja; CancelCfg ni hiari, hutumiwa kwa CancelRequest zinazovuka viini.
+0K8IsBv_eJjrqWkIulqXuA fn start<A, O>(auth: A, open: &mut O, listener: anydb_pg_net::Listener)
+5dRZB98uSaWDrzu5e0WGCw where
+TgjknETVVa2RnvUXbtTjfw A: anydb_engine_spi::EngineAuthSpi<Lookup = anydb_pg_proto::AuthLookup>,
+ZBeRcbF5PiLE0EcXwjh9LA O: SessionOpenSpi,
+uH0fRyfueVbLZo9bPBR85Q let cfg = ServerCfg {
+S77J5x6oEuobzR5evWldhg tls_mode: TlsMode::Allow,
+Y809DxoahCycgHswYgn4HQ default_tenant: Some("acme".into()),
+HEBJXIjv9p7GcQz9P-EeEQ ..ServerCfg::default()
+41in6NwZOPTUbl1698XErw let net = cfg.listener_cfg(anydb_pg_net::NetCfg::default());
+55T_KlByW_A1dhyeJPUdIA let mut server = Server::new(cfg, auth, None).expect("server");
+ExCcfkKcbh-i6bW6psRZMg // listener huambatishwa na mpiga ombi kwa kutumia usanidi wa net; tazama examples na majaribio ya ujumuishaji.
+BE6G7Kalcd-fws8JA5AXEA let _ = (server, listener, open);
+j9puHgaNvpb1sY_XsgqlVw ```
+2UUG-2G2Qu5ErGyAeQ2Tzg `ServerCfg::listener_cfg` hubadilisha `Disabled` kuwa "hakuna cheti, `SSLRequest` inarudisha `N`"; huahirisha ukataji wa `Require` hadi hatua ya pakiti ya kuanzisha, hivyo kuiruhusu kuirudishia mteja `28000` badala ya kuvunja muunganisho moja kwa moja.
+nTdBwhl3-ML0avhjaUirTw # Uanzishaji na kuingia
+HI37HoiS1tJTFlw2z6A7GQ `StartupMessage` inasaidia `user`, `database`, `options`, `tenant` na `replication=database`.
+UrPZIU08iIWJHdnop1glRA Toleo kuu lazima liwe 3; ikiwa toleo la pili ni zaidi ya 3.2, hushuka hadi 3.2 na kwanza kutuma `NegotiateProtocolVersion`. Vigezo vya kuanzisha visivyojulikana vinavyoanza na `_pq_.` pia hurudishwa kupitia ujumbe huu; mteja kulingana na hilo hubaini ni vipanuzi vipi vya mikataba havikubaliwi.
+GwldCMDmflgGCwWh983fEw Chanzo cha mteja huchanganuliwa kwa mpangilio wa kipaumbele:
+-yDqhjO7oIOUw97rsWvKWw `<tenant>.domain` ya TLS SNI;
+rV7wjEHPubD425bXSQdT7Q `options -c tenant=...` au `-c anydb.tenant=...`;
+D-IyFhg08DEC2QMkQy1xwQ Jina la nafasi linalojumlisha `<role>@<tenant>`;
+E99ObK3eant9sDCmDss_IQ Mteja chaguo-msingi wa usanidi wa mteja mmoja au wa uwekaji wa ndani.
+-L7KU-KIKZ6_dCHcWxLOsA `EngineAuthSpi` hurudisha nafasi, hifadhidata na mipaka ya muda ya mtengano wa mteja kwa mujibu wa `(tenant_id, name)`; kisha huthibitisha `min_nonzero(tenant.max_conn, database.max_conn, role.conn_limit)` na kurudisha `53300` ikiwa kikomo kimevukwa.
+3X1SD5v1fDf1BkiMp2OwVg Uthibitishaji hutumia SCRAM-SHA-256 daima; chaguo-msingi cha uthibitishaji hutolewa kutoka `TenantRole.credential` ya nafasi. Ikiwa `rolvaliduntil` ya nafasi (`TenantRole.valid_until_us`) imepitwa na wakati, pia hukataliwa kwa `28P01`; mteja hawezi kutofautisha kati ya nenosiri lisilo sahihi na uthibitishaji uliopita muda. Baada ya kufanikiwa, kwa mpangilio wa PG 19 hutumwa `server_version=19.0`, `server_version_num=190000`, msimbo, `DateStyle`, `TimeZone`, `integer_datetimes`, `standard_conforming_strings` na `is_superuser`, kisha `BackendKeyData` na `ReadyForQuery` ya kwanza.
+HxwP4bZoWz2jqb8YHqUo9w `SessionIdentity` huandikwa mara moja wakati wa uthibitishaji, na `Rc<SessionIdentity>` hushirikiwa kati ya mazungumzo yanayoendelea na yaliyowekwa; jina la hifadhidata lililo ndani ni jina la kawaida, linalolingana na `pg_database.datname` kwenye saraka.
+oDkyJEqx7JkcYKT7JCCaYQ # Mikataba ya maombi
+6zdPETjnKKiW25x_QpOsEg Maombi rahisi hugawanywa kulingana na alama za semikolo za kiwango cha juu; ugawaji huo hutumia leksikari ya `anydb_parser`, hivyo semikolo zilizo ndani ya manukato, marejeo ya dola, maoni au tamthilia zilizoeiwa hazigawanywi kimakosa. Hitilafu moja inakomesha maombi yote yanayofuata.
+29Ls1ItomFCnRWxUXKBarA Maombi ya kupanuliwa yanasaidia `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Flush` na `Sync`. Baada ya hitilafu, ujumbe hupuuzwa hadi `Sync`; ikiwa `Execute` inafikia `max_row`, hurudisha `PortalSuspended`.
+fBSb6RMCFj3b-TAg1Hwugw `SET TRANSACTION SNAPSHOT '<id>'` inaporodhewa nje ya kundi la shughuli hurudisha `25001`; ikiwa ndani ya shughuli, huipitishwa kwa waendeshe ili ihusishe snapshot ya klabu nzima.
+Cguu-FIpHAw5A1VLsFFIRQ # Ugawaji wa utangamizi
+GKbkqmISj_SErvyI1_xvkA `replication=database` haipitishwi kama muunganisho mzima kwa tabaka la uigaji. Kila kipande rahisi cha ombi huchunguzwa kwanza ili kuamua kama ni amri ya uigaji: `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, `START_REPLICATION` na kadhalika huingia `ReplHandlerSpi`, huku vingine vikibaki kuwa SQL. Muunganisho mmoja unaweza kutekeleza kwa mfululizo `BEGIN`, `COPY ... TO STDOUT` na `START_REPLICATION`, ili kuendana na `CreateSubscription` na tablesync za PG 19.
+m-OasthylQrBMem_GEyI8Q Mtiririko unaorudishwa na `START_REPLICATION` hupakiajiwa kwenye `CopyBothResponse`, `CopyData`, `CopyDone` na `CommandComplete`, huku `StandbyStatusUpdate` inayotumwa na upande wa usajili ikiwasomwa pia.
+My8QI8IVbI9kQ1uCi7B_9A # Kutarajiwa umepita
+mTbGWrr4nz85btMC2wNc_w GUC zote tano huhesabiwa kwa `EffectiveTimeout::resolve(session, tenant, database, role)`, na kila tabaka huchukua thamani ndogo zaidi isiyo sifuri. `0` inamaanisha tu kuwa tabaka hilo halijawekwa; haiwezi kuzima kikomo cha tabaka la juu, na hakuna kikomo kamili cha muda wa uendeshaji katika mfumo mzima.
+LAPmxY6VecDhCMEhr7Ibhw | GUC | SQLSTATE | Kiwango |
+Dnztq9pVk0Ivb7N-2r31Wg | `statement_timeout` | `57014` | ERROR |
+XpuFXxWpy9Z3OXJvtCM2Xw | `lock_timeout` | `55P03` | ERROR, hupimwa wakati tu wa kusubiri kufuli, na inapokwisha wakati huohuo na statement, hupewa kipaumbele |
+KmtCbUp2f_ecys1X0OqVBA | `transaction_timeout` | `25P04` | FATAL |
+2XJLh7-CBPRVkfTcISaK8g | `idle_in_transaction_session_timeout` | `25P03` | FATAL |
+fU8NInv_Oe1os7wjv-nGhQ | `idle_session_timeout` | `57P05` | FATAL |
+_lmPrnkiH26bBgUxXbG3yg Kutarajiwa umepita, kufutwa na kuvunjika kwa muunganisho kote huanzisha kwanza `AbortToken`, kisha huiita `abort_and_rollback()` ili kuachia kufuli za kinzani na matranza yasiyokamilika.
+u2pwoiu-e__Sx8UYZUBshw Vikomo vya mwenyekiti, database na jukumu huandikwa wakati wa kuingia kwenye `SessionIdentity` isiyobadilika; baada ya kila `SET`, vikomo hivyo hupatikana upya kwa mujibu wa vikomo hivyo. Muunganisho uliothibitishwa unahitaji kuingia tena ili kuona mabadiliko ya baadaye ya vikomo vya metadeta.
+FRVXyuiHme7Bw7wMb7CdDA Session pia hufichua `anydb.on_conflict_defer_autoid` (chaguo-msingi `on`), ambayo hujibiwa moja kwa moja kwa `SET`, `SHOW` na `RESET`.
+ABAf5oAOfJxQVGEFJ_vaiA # Muunganisho usio na shughuli
+h4YTUbpqLV0JUjhnwzF1Tg Session hujikunja wakati iko kwenye `ReadyForQuery('I')` na mabafu ya kusoma na upakiaji yakiwa matupu:
+3SEG9ZsXEa1rEGPmc8rzlw Socket pamoja na `PgIdleSession` nyembamba huhifadhiwa kwenye `anydb_net::IdleConnPool`; muundo huu una kikomo cha baiti 112, na taarifa za uthibitishaji hushirikiwa kwa `Rc<SessionIdentity>` bila kunakili utambulisho;
+j0C746TJn40Eb4opkUa6SQ Muunganisho uliohifadhiwa haubaki na majukumu ya mtendaji, majeraha au usajili wa kufutwa kwa shughuli; katika `IdleCancel` hubaki tu chanzo cha kufuta na ufunguo wa urefu thabiti;
+lWtkoI6Sh6c6w5aSCBFZjg `GucDelta` na `PrepTable` huhifadhiwa kwa `Box` kadiri inavyohitajika; wakati wa usingizi mzito, huhifadhiwa kama `DehydratedOverlay` na kurekebishwa wakati wa kurejesha;
+jCwkeLQXGCnV9jzMNMnOmA Kila sekunde, ukaguzi wa jumla hutekeleza `idle_session_timeout`; ukikuta muunganisho unaolingana, huuinua tena na kutuma `FATAL 57P05`;
+ue9ox2CVwukqM6sccjZJaw Muunganisho unapoweza kusomwa tena, huchukuliwa kutoka kwenye mkusanyiko wa yasiyo na shughuli, mtendaji hufunguliwa upya, GUC na majina ya maandalizi hurejeshwa, kisha ujumbe unaendelea kushughulikiwa. Njia za kuinua na kufunga zinaendelea kutumia `StreamCfg` ya msikilizaji, bila kurudi kwenye usanidi wa chaguo-msingi.
+R7_VE-pITJ0kDgfLGBhVDg Socket za ndani hazina njia ya kuhifadhiwa, hivyo `ServerCfg.idle_park` huzizima moja kwa moja kwa ajili yake, na session hubaki ikiwa hai.
+ZQANZB8B5W1FbI6RCw7o6w # Kufuta
+HJNITc_F350N6jvSAyNOlQ Muunganisho hai huhifadhi MAC ya urefu thabiti ya ufunguo kwenye `CancelRegistry`. Kwa protokoli 3.0, hutumika ufunguo wa baiti 4; kwa protokoli 3.2, hutumika ufunguo wa baiti 16 uliotokana naye, na ukaguzi wote hufanywa kwa muda thabiti.
+pU-sFqL-U8qVBsMFUh5Pig Muunganisho usio na shughuli haubaki na kipengele cha `CancelRegistry`, bali hubaki tu kipengele kilichohifadhiwa chenye chanzo cha kufuta na ufunguo wa urefu thabiti: `CancelRequest` inapofika, ufunguo hupatikana upya na kulinganishwa kwa kutumia `pid`, `conn_epoch` na toleo la protokoli. Ombi la kufuta hapelekwa kupitia `CancelHub` kwenye kiini ambacho muunganisho unamiliki, na kuamsha statement iliyokuwa ikisubiri; muunganisho uliohifadhiwa hupokea `57014` wakati wa ukaguzi unaofuata na kufungwa.
+BiXJHnsiDGhWZ1BjyiwluA # Usalama wa uwasilishaji
+SbuS3n0L-9jxp-VcGtoONQ `Disabled`: Hakuna cheti; `SSLRequest` hujibu `N`, na maandishi ya kawaida yanakubalika.
+AeKeDo-yftvPz9kFeGDmew `Allow`: Msikilizaji mmoja hukubali maandishi ya kawaida na TLS kwa wakati mmoja, na kutoa msaada kwa mwanzo wa `0x16` wa TLS ya moja kwa moja ya PG 17 pamoja na upakuaji wa TLS wa kernel.
+ZpjIM55fAxSXuA9QRG4fIA `Require`: Uanzishaji kwa maandishi ya kawaida hujibu `28000`; `require_tls` ya mwenyekiti pia hujibu `28000`.
+dZr_E7fcu4fznktXAfu2nw SNI hapelekwa na sehemu ya uunganishaji wa uwasilishaji wakati wa `serve_conn`. Msikilizaji wa sasa wa `pg/net` haufichui SNI; kwenye mlango wa uzalishaji, mwenyekiti wa chaguo-msingi au jina la `options`/la jukumu linalojumlisha hutumiwa kukamilisha uelekezaji; katika majaribio, SNI hapelekwa moja kwa moja ili kuzidi kipaumbele.
+-HuqRz9hpjSPBXRYoDRO-Q # Majaribio
+b4iyddVpJvmAZF_GQkwbjg Majaribio ya ujumuishaji hutumia muunganisho halisi wa TCP wa kuzunguka na TLS, na hutekeleza watendaji wa uigaji wa SPI tatu:
+eS5lrhko7_qa0SemD-cHHw Uanzishaji, miale ya ghafla ya vigezo, `user@tenant`, `options`, SNI, SCRAM na `28P01`;
+-vMbhSa5Ov5t6Oo-NIcKOg Kuwama kwa statement nyingi zinapokutana na hitilafu, ujanja kamili wa `ErrorResponse`, hali ya uchunguzi wa `E` na urejeshaji wa `Sync`, `PortalSuspended`;
+PqbstrgRRK6Hn_vqCMrf9A Kuchanganya SQL na amri za uigaji kwenye muunganisho mmoja kwa `replication=database`;
+BREuYBksYZWXxAbzwKbc9w Vikomo vitano vya muda, vikomo vya mwenyekiti na kupindukia thamani ya sifuri, kufungwa kwa FATAL;
+NzPY9l9RPNALV36P3Ej9Sw Njia mbili za `CancelRequest`—ya hai na iliyohifadhiwa, ufunguo usio sahihi, toleo 3.0 na 3.2;
+4L99_SYObKw5LBOLcM-KCw Kuhifadhiwa/kuinuliwa kwa `IdleTcpSet`, kurejesha GUC na maandalizi, na kuhifadhiwa kwenye ukurasa wakati wa usingizi mzito;
+fpfRkYN5HgkS2EJcM64lXw Kuongezwa kwa TLS, TLS ya moja kwa moja na `Disabled` inayojibu `N`.
+EIT5NAcnDpRvwVUvmF0sLw Kuendesha:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+UwfpPzKOTsWMiMUi6FYfnA cargo nextest run -p anydb_pg_server
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/hu/hLudfFRElDbFAxB9mxW-Qw
+GVFQSyCpmYjA5nyonV4FIQ # anydb_pg_server
+Mn2JJZjSHXZ8gelqRrQ44g Az anydb PostgreSQL 19-es munkamenet-állapotgépe: hitelesített bejelentkezés, SQL- és replikációs protokollok szétválasztása, öt típusú időtúllépés, üres csatlakozások leparkolása.
+CxSmCOnp2A6mpgqsBotINQ # Milyen problémát old meg?
+XdrinKCh6-m9RK8NDmmEaA A `pg/net` kizárólag a bájtok küldéséért és fogadásáért, valamint a TLS-egyeztetésért felelős; a motor kizárólag SQL- és replikációs interfészeket kínál, a kettő között pedig még hiányzik egy protokoll-állapotgép. Ez a crate pótolja ezt a réteget: a `StartupMessage`-t bejelentkezési kérelmmé elemzi, a bérlői útválasztás után elvégzi a SCRAM-SHA-256 hitelesítést, majd a következő csomagokat szintaxisuk alapján a `SqlSessionSpi` vagy a `ReplHandlerSpi` felé irányítja.
+V3ZUHanODzcGcJCSrVfsMg A munkamenet végig azon az `hio`-magon marad, amelyen a csatlakozást elfogadta. Futás közben nincs magok közötti zár, atomi változó vagy megosztott munkamenet-állapot; az üres csatlakozásokhoz még feladat vagy időzítő sem tartozik.
+YXasA4Nj2k6oIN4vUKijsA # Architektúra
+GnmLvQW5ugSKK6rcLVfdxw ```text
+o0HeTh_pqPN-2h9zD6Df5A pg/net Listener
+zFkf2lgbyLzn1zhSqefGxg v
+vIpSezzQfaA-RCZURFrPJQ pg/server  -- EngineAuthSpi --> bérlői, adatbázis- és szerepkör-metadatok
+Ovb24wph7u8YlJNHW9nj-Q +-- SqlSessionSpi      egyszerű lekérdezések, kiterjesztett lekérdezések, végrehajtás és visszaállítás
+TQvqmRUUXjhFhcydLSCy_A +-- ReplHandlerSpi     replication=database parancsok és CopyBoth-folyamok
+j9puHgaNvpb1sY_XsgqlVw ```
+iUrIKrHswjB6CuBcMafQ4Q A `Server<S, R, A>` három generikus SPI-t használ: `S` végrehajtja az SQL-t, `R` kezeli a replikációt, `A` pedig elemzi a bejelentkezési metadatákat és ellenőrzi a csatlakozási kvótákat. A `SessionOpenSpi` a sikeres hitelesítés után létrehozza az `S`- és `R` példányokat.
+8NAPGh81KjkuJKL8MLiSPw A `Server::stat()` a jelenlegi mag `ServerStat`-jét adja vissza, amelyben az `active()` a regisztrált munkamenetek, az `idle()` pedig a leparkolt csatlakozások számát jelzi; mindkettő `Cell`-számláló, így az ugyanazon a reaktoron futó kezelőoldal közvetlenül olvashatja őket.
+rWmXXt6l46jc532WYJvrlA # Zökkenőmentes leállítás
+ki2v6iIVNX_MinGlAJ8KOQ Amikor a `stop` beüt, a fogadó feladat kilép; a `Server::run` sorrendben a következőket hajtja végre:
+tsu2vxYqwU9sJfBqJTrEqw kivesz minden csatlakozást az üres csatlakozások táblázatából, elküldi a `FATAL 57P01` („terminating connection due to administrator command") üzenetet, majd bezárja őket és felszabadítja a rések;
+6Z-hqVJswKEbjlWelqWq-Q a `ServerCfg::shutdown_grace` (alapértelmezés szerint 30 másodperc) ideje alatt megvárja, amíg az aktív munkamenetek befejeződnek;
+7Ze5Igejh8aUS6wrkwa_Qg időtúllépés után a továbbra is regisztrált munkameneteknél meghívja a `CancelRegistry::abort_all` függvényt, hogy a végrehajtók visszaállítsák a tranzakciókat;
+0IXLoA3zKx3HgRirEIuGYw a munkamenetek két képkocka közötti várakozás közben is figyelik a megszakítási jelzőt, így a leállítás vagy a törlés ébresztheti fel őket az olvasáshoz, és előbb visszaállítják a tranzakciót; a továbbra is blokkolt munkameneteket a feladatkezelő törli, ezzel garantálva, hogy a leállítás ne várjon végtelenig.
+BToVobQvOJ2eIicmbQg8UA # Használat
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+sruwU69GeZ77mDRd8JLUyg use anydb_pg_server::{Server, ServerCfg, SessionOpenSpi, TlsMode};
+NJbWGYxTv5aZqxJjTb1QGw // Minden magon egyszer létrehozandó; a CancelCfg opcionális, és a magok közötti CancelRequest-ek kezelésére szolgál.
+0K8IsBv_eJjrqWkIulqXuA fn start<A, O>(auth: A, open: &mut O, listener: anydb_pg_net::Listener)
+5dRZB98uSaWDrzu5e0WGCw where
+TgjknETVVa2RnvUXbtTjfw A: anydb_engine_spi::EngineAuthSpi<Lookup = anydb_pg_proto::AuthLookup>,
+ZBeRcbF5PiLE0EcXwjh9LA O: SessionOpenSpi,
+uH0fRyfueVbLZo9bPBR85Q let cfg = ServerCfg {
+S77J5x6oEuobzR5evWldhg tls_mode: TlsMode::Allow,
+Y809DxoahCycgHswYgn4HQ default_tenant: Some("acme".into()),
+HEBJXIjv9p7GcQz9P-EeEQ ..ServerCfg::default()
+41in6NwZOPTUbl1698XErw let net = cfg.listener_cfg(anydb_pg_net::NetCfg::default());
+55T_KlByW_A1dhyeJPUdIA let mut server = Server::new(cfg, auth, None).expect("server");
+ExCcfkKcbh-i6bW6psRZMg // A listenert a hívó fél hálózati beállítással köti; lásd az examples mappát és az integrációs teszteket.
+BE6G7Kalcd-fws8JA5AXEA let _ = (server, listener, open);
+j9puHgaNvpb1sY_XsgqlVw ```
+2UUG-2G2Qu5ErGyAeQ2Tzg A `ServerCfg::listener_cfg` a `Disabled` értéket „tanúsztvány nélkül, az `SSLRequest`-re `N`-nel válaszolva" módra alakítja; a `Require` elutasítását pedig a csatlakozási csomag szakaszáig halasztja, így a kliensnek `28000`-et küldhet, ahelyett, hogy közvetlenül megszakítaná a kapcsolatot.
+nTdBwhl3-ML0avhjaUirTw # Indítás és bejelentkezés
+HI37HoiS1tJTFlw2z6A7GQ A `StartupMessage` támogatja a `user`, `database`, `options`, `tenant` és `replication=database` paramétereket.
+UrPZIU08iIWJHdnop1glRA A fő verziónak 3-nak kell lennie; ha a mellékverzió 3.2-nél magasabb, 3.2-re esik vissza, és először elküldi a `NegotiateProtocolVersion` üzenetet. Az `_pq_.` előtaggal rendelkező ismeretlen indítási paramétereket szintén ezen az üzeneten keresztül jelzi vissza, a kliens ebből megállapíthatja, mely protokollbővítményeket nem fogadta el.
+GwldCMDmflgGCwWh983fEw A bérlő forrásai prioritás szerint:
+-yDqhjO7oIOUw97rsWvKWw TLS SNI esetén a `<tenant>.domain`;
+rV7wjEHPubD425bXSQdT7Q `options -c tenant=...` vagy `-c anydb.tenant=...`;
+D-IyFhg08DEC2QMkQy1xwQ a `<role>@<tenant>` összetett szerepkörnév;
+E99ObK3eant9sDCmDss_IQ egyetlen bérlős vagy beágyazott telepítési konfiguráció esetén a véletlen bérlő.
+-L7KU-KIKZ6_dCHcWxLOsA A `EngineAuthSpi` a `(tenant_id, name)` alapján visszaadja a bérlőszintén elkülönített szerepkört, adatbázist és időkorlátokat; ezután ellenőrzi a `min_nonzero(tenant.max_conn, database.max_conn, role.conn_limit)` értéket, túllépés esetén `53300`-at visszaadva utasítja el a kapcsolatot.
+3X1SD5v1fDf1BkiMp2OwVg A hitelesítéshez mindig SCRAM-SHA-256 használatos; a névjegyzék a szerepkör `TenantRole.credential` mezőjéből származik. Ha a szerepkör `rolvaliduntil` mezője (`TenantRole.valid_until_us`) lejárt, szintén `28P01` hibával utasítja el a kapcsolatot, így a kliens nem tudja megkülönböztetni a rossz jelszót a lejárt hitelesítőadattól. Sikeres hitelesítés után a PG 19 sorrendjében elküldi a `server_version=19.0`, `server_version_num=190000`, a kódolást, a `DateStyle`-t, az `TimeZone`-t, az `integer_datetimes`-t, a `standard_conforming_strings`-t és az `is_superuser`-t, majd a `BackendKeyData`-t és az első `ReadyForQuery` üzenetet.
+HxwP4bZoWz2jqb8YHqUo9w A `SessionIdentity` a hitelesítéskor egyszer kerül kiírásra, majd `Rc<SessionIdentity>` formájában megosztják az aktív és a leparkolt munkamenetek között; az adatbázisneve csupán a név, megegyezik a könyvtárban található `pg_database.datname` értékével.
+oDkyJEqx7JkcYKT7JCCaYQ # Lekérdezési protokoll
+6zdPETjnKKiW25x_QpOsEg Az egyszerű lekérdezéseket a felső szintű pontosvesszők szerint bontja szét; ehhez az `anydb_parser` szavalogizálóját használja, így az idézőjelekben, dollárrefenciákban, megjegyzésekben és escape-sztringekben szereplő pontosvesszők nem okoznak téves felbontást. Egyetlen hiba esetén a további utasítások végrehajtása leáll.
+29Ls1ItomFCnRWxUXKBarA Az kiterjesztett lekérdezések támogatják a `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Flush` és `Sync` műveleteket. Hiba esetén az üzeneteket figyelmen kívül hagyja egészen a `Sync`-ig; ha az `Execute` eléri a `max_row` értéket, `PortalSuspended`-et küld vissza.
+fBSb6RMCFj3b-TAg1Hwugw A `SET TRANSACTION SNAPSHOT '<id>'` tranzakciós blokon kívül `25001`-et visszaadva utasítja el a kérést, tranzakción belül pedig átadja a végrehajtónak, hogy kapcsolja össze a teljes klaszter pillanatképével.
+Cguu-FIpHAw5A1VLsFFIRQ # Replikációs szétválasztás
+GKbkqmISj_SErvyI1_xvkA Az `replication=database` kapcsolatot nem adjuk át teljes egészében a replikációs rétegnek. Minden egyszerű lekérdezési fragmentumot először az ellenőrizzük, hogy replikációs parancs-e: az `IDENTIFY_SYSTEM`, a `CREATE_REPLICATION_SLOT`, a `START_REPLICATION` stb. a `ReplHandlerSpi`-be kerül, a többi továbbra is SQL marad. Ugyanazon a kapcsolaton egymásafterra végrehajtható a `BEGIN`, a `COPY ... TO STDOUT` és a `START_REPLICATION`, így támogatva a PG 19 `CreateSubscription`-ját és a tablesyncot.
+m-OasthylQrBMem_GEyI8Q A `START_REPLICATION` által visszaadott áramlás `CopyBothResponse`, `CopyData`, `CopyDone` és `CommandComplete` kódolással jelenik meg, miközben az előfizető oldalról érkező `StandbyStatusUpdate` üzeneteket is beolvasjuk.
+My8QI8IVbI9kQ1uCi7B_9A # Időtúllépés
+mTbGWrr4nz85btMC2wNc_w Mindegyik GUC-ot az `EffectiveTimeout::resolve(session, tenant, database, role)` számítja ki; minden réteg a legkisebb, nem nulla értéket veszi. A `0` csak azt jelenti, hogy az adott réteg nem lett beállítva, és nem kapcsolhatja ki a felette lévő réteg felső korlátját; globális futásidejű kemény korlát nincs.
+LAPmxY6VecDhCMEhr7Ibhw | GUC | SQLSTATE | Szint |
+Dnztq9pVk0Ivb7N-2r31Wg | `statement_timeout` | `57014` | ERROR |
+XpuFXxWpy9Z3OXJvtCM2Xw | `lock_timeout` | `55P03` | ERROR, csak a tényleges zárolási várakozás idején mér; ha egy időben jár le az utasítás időkorlátja, ez élvez priorité |
+KmtCbUp2f_ecys1X0OqVBA | `transaction_timeout` | `25P04` | FATAL |
+2XJLh7-CBPRVkfTcISaK8g | `idle_in_transaction_session_timeout` | `25P03` | FATAL |
+fU8NInv_Oe1os7wjv-nGhQ | `idle_session_timeout` | `57P05` | FATAL |
+_lmPrnkiH26bBgUxXbG3yg Az időtúllépés, a törlés és a kapcsolat megszakítása esetén mindhárom előbb `AbortToken`-t vált ki, majd `abort_and_rollback()` hívásával felszabadítja a pesszimista zárolásokat és a be nem fejezett tranzakciókat.
+u2pwoiu-e__Sx8UYZUBshw A bérlő, az adatbázis és a szerepkör felső korlátjait a bejelentkezéskor a módosíthatatlan `SessionIdentity`-be írjuk; minden `SET` után ezeket a korlátakat figyelembe véve számoljuk újra az értékeket. A már hitelesített kapcsolatok az utólag csökkentett metaadat-korlátok észleléséhez újra bejelentkezést igényelnek.
+FRVXyuiHme7Bw7wMb7CdDA A munkamenet továbbá elérhetővé teszi az `anydb.on_conflict_defer_autoid` paramétert (alapértelmezés szerint `on`), amelyet a `SET`, `SHOW` és `RESET` közvetlenül válaszol.
+ABAf5oAOfJxQVGEFJ_vaiA # Inaktív kapcsolatok
+h4YTUbpqLV0JUjhnwzF1Tg A munkamenet akkor hidratálódik, amikor `ReadyForQuery('I')` állapotban van és az olvasási-írási pufferek üresek:
+3SEG9ZsXEa1rEGPmc8rzlw A socketet és a tömör `PgIdleSession`-t együtt parkoljuk az `anydb_net::IdleConnPool`-ba; a struktúra mérete legfeljebb 112 bájt, a hitelesítési adatokat `Rc<SessionIdentity>`-vel osztjuk meg, a személyazonosság nem kerül másolásra;
+j0C746TJn40Eb4opkUa6SQ A parkolt kapcsolatok nem tartanak meg futtatófeladatokat, időzítőket vagy aktív törlési bejegyzéseket; az `IdleCancel`-ban csak a megszakítási forrást és egy rögzített hosszúságú kulcsot őrizzük;
+lWtkoI6Sh6c6w5aSCBFZjg A `GucDelta` és a `PrepTable` `Box`-ban kerül tárolásra igény szerint; mély alvás esetén `DehydratedOverlay` formátumba sorosítjuk, visszaállításnál pedig dekódoljuk;
+jCwkeLQXGCnV9jzMNMnOmA Másodpercenkénti durva átvizsgálás hajtja végre az `idle_session_timeout` eljárást; találat esetén a kapcsolatot visszaveszük és `FATAL 57P05` üzenetet küldünk;
+ue9ox2CVwukqM6sccjZJaw Amikor a kapcsolat ismét olvasható, az inaktív halmazból visszaveszük, újraindítjuk a futtatót, visszaállítjuk a GUC-eket és a nevesített előkészített utasításokat, majd folytatjuk az üzenetek feldolgozását. A visszavétel és a bezárás útvonala a figyelő `StreamCfg`-jét használja, nem tér vissza az alapértelmezett konfigurációra.
+R7_VE-pITJ0kDgfLGBhVDg A helyi socketeknél nincs parkolási útvonal, ezért a `ServerCfg.idle_park` rájuk automatikusan kikapcsol, a munkamenetek pedig aktívak maradnak.
+ZQANZB8B5W1FbI6RCw7o6w # Törlés
+HJNITc_F350N6jvSAyNOlQ Az aktív kapcsolatok a `CancelRegistry`-ben tárolják a kulcs rögzített hosszúságú MAC-ét. A 3.0-s protokoll 4 bájtos kulcsot, a 3.2-s protokoll származtatott 16 bájtos kulcsot használ; a ellenőrzés mindkét esetben konstans időben történik.
+pU-sFqL-U8qVBsMFUh5Pig Az inaktív kapcsolatok nem tartanak `CancelRegistry`-bejegyzést, csak egy parkolt elemet, amely a megszakítási forrást és egy rögzített hosszúságú kulcsot tartalmazza: ha `CancelRequest` érkezik, a `pid`, a `conn_epoch` és a protokollverzió alapján újra levezetjük és összehasonlítjuk. A törlést a `CancelHub` továbbítja a kapcsolathoz tartozó magra, felébresztve a várakozó utasítást; a parkolt kapcsolatok a következő átvizsgáláskor `57014` üzenetet kapnak és bezáródnak.
+BiXJHnsiDGhWZ1BjyiwluA # Adatátviteli biztonság
+SbuS3n0L-9jxp-VcGtoONQ `Disabled`: nincs tanúsítvány, az `SSLRequest`-re `N`-nel válaszolunk, a tisztaszöveg elfogadott.
+AeKeDo-yftvPz9kFeGDmew `Allow`: ugyanaz a figyelő egyszerre fogad tisztaszöveget és TLS-t; támogatja a PG 17 közvetlen TLS-ének `0x16`-cal kezdődő kezdeményezését és a kernel TLS-leterhelés-mentesítését.
+ZpjIM55fAxSXuA9QRG4fIA `Require`: tisztaszöveges indításkor `28000`-at adunk vissza; a bérlő `require_tls` beállítása szintén `28000`-val válaszol.
+dZr_E7fcu4fznktXAfu2nw Az SNI-t az adatátvitelt integráló oldalség adja át a `serve_conn` hívásakor. A `pg/net` jelenlegi figyelője nem teszi elérhetővé az SNI-t; a termelési belépési pontok az alapértelmezett bérlőt vagy az `options`/összetett szerepkörnevet használják az útválasztáshoz; a tesztek közvetlenül adják át az SNI-t a prioritás felülírásához.
+-HuqRz9hpjSPBXRYoDRO-Q # Tesztelés
+b4iyddVpJvmAZF_GQkwbjg Az integrációs tesztek valódi loopback TCP- és TLS-kapcsolatokat használnak, és a három SPI-hez szimulált futtatót implementálnak:
+eS5lrhko7_qa0SemD-cHHw indítás, paraméterrobbanás, `user@tenant`, `options`, SNI, SCRAM és `28P01`;
+-vMbhSa5Ov5t6Oo-NIcKOg öbbutasításos hibaütközés utáni leállítás, a `ErrorResponse` teljes mezőhalmaza, kiterjesztett lekérdezés `'E'` állapota és `Sync`-alapú helyreállítás, `PortalSuspended`;
+PqbstrgRRK6Hn_vqCMrf9A `replication=database` esetén SQL- és replikációs parancsok keverése ugyanazon a kapcsolaton;
+BREuYBksYZWXxAbzwKbc9w az öt időtúllépés, a bérlői korlátok és a nullérték-megkerülés, FATAL-os bezárás;
+NzPY9l9RPNALV36P3Ej9Sw a `CancelRequest` aktív és parkolt útvonala, hibás kulcs, 3.0 és 3.2 protokoll;
+4L99_SYObKw5LBOLcM-KCw `IdleTcpSet` parkolás/visszavétel, GUC-ek és előkészített utasítások helyreállítása, mély alvás oldalsorítása;
+fpfRkYN5HgkS2EJcM64lXw TLS-felfokozás, közvetlen TLS és `Disabled` esetén `N` válasz.
+EIT5NAcnDpRvwVUvmF0sLw Futtatás:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+UwfpPzKOTsWMiMUi6FYfnA cargo nextest run -p anydb_pg_server
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/fi/hLudfFRElDbFAxB9mxW-Qw
+GVFQSyCpmYjA5nyonV4FIQ # anydb_pg_server
+Mn2JJZjSHXZ8gelqRrQ44g anydb:n PostgreSQL 19 -istunnon tilakone: tunnistautuminen ja kirjautuminen, SQL- ja replikointiprotokollien reititys, viisi aikakatkaisutyyppiä sekä tyhjien yhteyksien pysäköinti.
+CxSmCOnp2A6mpgqsBotINQ # Mitä ongelmaa ratkaistaan
+XdrinKCh6-m9RK8NDmmEaA `pg/net` hoitaa vain bittien lähettämisen ja vastaanottamisen sekä TLS-kättelyn. Moottori paljastaa ainoastaan SQL- ja replikointirajapinnat, joiden väliltä puuttuu vielä protokollan tilakone. Tämä crate täydentää puuttuvan kerroksen: se käsittää `StartupMessage`-viestin kirjautumispyynnöksi, suorittaa tenant-reitityksen kautta SCRAM-SHA-256-tunnistautumisen ja ohjaa sen jälkeen seuraavat paketit syntaksin perusteella joko `SqlSessionSpi`- tai `ReplHandlerSpi`-rajapinnalle.
+V3ZUHanODzcGcJCSrVfsMg Istunto pysyy aina siinä `hio`-ytimessä, joka vastaanotti yhteyden. Suoritusajassa ei käytetä ydinten välistä lukkoja, atomisia muuttujia eikä jaettua istuntotilaa; tyhjille yhteyksille ei säilytetä edes tehtäviä tai aikastimia.
+YXasA4Nj2k6oIN4vUKijsA # Arkkitehtuuri
+GnmLvQW5ugSKK6rcLVfdxw ```text
+o0HeTh_pqPN-2h9zD6Df5A pg/net Listener
+zFkf2lgbyLzn1zhSqefGxg v
+vIpSezzQfaA-RCZURFrPJQ pg/server  -- EngineAuthSpi --> tenant-, tietokanta- ja roolien metatiedot
+Ovb24wph7u8YlJNHW9nj-Q +-- SqlSessionSpi      yksinkertaiset kyselyt, laajennetut kyselyt, suoritus ja peruutus
+TQvqmRUUXjhFhcydLSCy_A +-- ReplHandlerSpi     replication=database-komennot sekä CopyBoth-virrat
+j9puHgaNvpb1sY_XsgqlVw ```
+iUrIKrHswjB6CuBcMafQ4Q `Server<S, R, A>` käyttää kolmea yleismuotoista SPI:tä: `S` suorittaa SQL-kyselyjä, `R` käsittelee replikointia ja `A` tulkkee kirjautumistiedot sekä tarkistaa yhteyskiintiöt. Lisäksi `SessionOpenSpi` luo `S`- ja `R`-instanssit onnistuneen tunnistautumisen jälkeen.
+8NAPGh81KjkuJKL8MLiSPw `Server::stat()` palauttaa kyseisen ytimen `ServerStat`-tiedot, joista `active()` kertoo rekisteröityjen istuntojen määrän ja `idle()` pysäköityjen yhteyksien määrän. Molemmat ovat `Cell`-laskureita, joten samalla reaktorilla toimiva hallintakomponentti voi lukea ne suoraan.
+rWmXXt6l46jc532WYJvrlA # Sileä sammutus
+ki2v6iIVNX_MinGlAJ8KOQ Kun `stop`-toiminto käynnistyy, vastaanottotehtävä poistuu ja `Server::run` suorittaa seuraavat vaiheet peräkkäin:
+tsu2vxYqwU9sJfBqJTrEqw Se poimii jokaisen tyhjien yhteyksien luettelosta, lähettää `FATAL 57P01`-virheen (`terminating connection due to administrator command`), sulkee yhteyden ja vapauttaa paikan;
+6Z-hqVJswKEbjlWelqWq-Q Se odottaa enintään `ServerCfg::shutdown_grace`-ajan (oletusarvo 30 sekuntia), että aktiiviset istunnot saavat työnsä päätökseen;
+7Ze5Igejh8aUS6wrkwa_Qg Ajanjakson umpeuduttua se kutsuu `CancelRegistry::abort_all`-metodia edelleen rekisteröidyille istunnoille, jotta suorittimet peruuttavat käynnissä olevat toiminnot;
+0IXLoA3zKx3HgRirEIuGYw Istunnot tarkkailevat keskeytysmerkkejä myös kahden ruudun välisen odotuksen aikana, joten sammutus tai peruutus voi herättää lukutoiminnan ja saada sen suorittamaan peruutuksen ensin. Edelleen estyneet istunnot peruutetaan tehtäväohjainten kautta, jotta sammutus ei jää loputtomaan odotukseen.
+BToVobQvOJ2eIicmbQg8UA # Käyttö
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+sruwU69GeZ77mDRd8JLUyg use anydb_pg_server::{Server, ServerCfg, SessionOpenSpi, TlsMode};
+NJbWGYxTv5aZqxJjTb1QGw // Rakennetaan kerran kutakin ydintä kohti; CancelCfg on valinnainen ja tarvitaan ydinten välisiin CancelRequest-pyyntöihin.
+0K8IsBv_eJjrqWkIulqXuA fn start<A, O>(auth: A, open: &mut O, listener: anydb_pg_net::Listener)
+5dRZB98uSaWDrzu5e0WGCw where
+TgjknETVVa2RnvUXbtTjfw A: anydb_engine_spi::EngineAuthSpi<Lookup = anydb_pg_proto::AuthLookup>,
+ZBeRcbF5PiLE0EcXwjh9LA O: SessionOpenSpi,
+uH0fRyfueVbLZo9bPBR85Q let cfg = ServerCfg {
+S77J5x6oEuobzR5evWldhg tls_mode: TlsMode::Allow,
+Y809DxoahCycgHswYgn4HQ default_tenant: Some("acme".into()),
+HEBJXIjv9p7GcQz9P-EeEQ ..ServerCfg::default()
+41in6NwZOPTUbl1698XErw let net = cfg.listener_cfg(anydb_pg_net::NetCfg::default());
+55T_KlByW_A1dhyeJPUdIA let mut server = Server::new(cfg, auth, None).expect("server");
+ExCcfkKcbh-i6bW6psRZMg // Kutsuja määrittää listenerin net-kirjastolla. Katso examples ja integraatiotestit.
+BE6G7Kalcd-fws8JA5AXEA let _ = (server, listener, open);
+j9puHgaNvpb1sY_XsgqlVw ```
+2UUG-2G2Qu5ErGyAeQ2Tzg `ServerCfg::listener_cfg` muuntaa `Disabled`-asetuksen tilaksi, jossa ei käytetä varmenteita ja `SSLRequest`-viestiin vastataan `N`:llä. Se viivästyttää `Require`-asetuksen hylkäyksen aloituspaketin käsittelyvaiheeseen, jolloin asiakkaalle voidaan palauttaa `28000`-virhe sen sijaan, että yhteys katkaistaisiin välittömästi.
+nTdBwhl3-ML0avhjaUirTw # Käynnistys ja kirjautuminen
+HI37HoiS1tJTFlw2z6A7GQ `StartupMessage` tukee parametreja `user`, `database`, `options`, `tenant` sekä `replication=database`.
+UrPZIU08iIWJHdnop1glRA Pääversion on oltava 3. Jos sivuversio on suurempi kuin 3.2, se alennetaan 3.2:een ja ensin lähetetään `NegotiateProtocolVersion`. Myös tuntemattomat `_pq_.`-etuliitteiset käynnistysparametrit ilmoitetaan tämän viestin kautta, jotta asiakas voi päätellä, mitkä protokollalaajennukset eivät hyväksytty.
+GwldCMDmflgGCwWh983fEw Tenant-lähde määritetään seuraavassa prioriteteissa:
+-yDqhjO7oIOUw97rsWvKWw TLS SNI:n `<tenant>.domain`;
+rV7wjEHPubD425bXSQdT7Q `options -c tenant=...` tai `-c anydb.tenant=...`;
+D-IyFhg08DEC2QMkQy1xwQ Yhdistetty roolinimi `<role>@<tenant>`;
+E99ObK3eant9sDCmDss_IQ Oletus tenant yksittäisen tenantin tai upotetun käyttöönoton määrityksestä.
+-L7KU-KIKZ6_dCHcWxLOsA `EngineAuthSpi` palauttaa `(tenant_id, name)`-avaimella tenant-eristetyt roolit, tietokannat ja aikakatkaisurajat. Sen jälkeen tarkistetaan arvo `min_nonzero(tenant.max_conn, database.max_conn, role.conn_limit)`, ja ylityksen yhteydessä palautetaan `53300`.
+3X1SD5v1fDf1BkiMp2OwVg Tunnistautumisessa käytetään aina SCRAM-SHA-256:tta, ja tarkistuskoodi otetaan roolin `TenantRole.credential`-kentästä. Jos roolin `rolvaliduntil` (`TenantRole.valid_until_us`) voimassaoloaika on umpeutunut, yhteys hylätään myös `28P01`-virheellä. Asiakas ei pysty erottamaan tästä, johtuiko hylkäys väärästä salasanasta vai vanhentuneista tunnustiedoista. Onnistuneen tunnistautumisen jälkeen lähetetään PG 19 -järjestyksessä `server_version=19.0`, `server_version_num=190000`, koodaus, `DateStyle`, `TimeZone`, `integer_datetimes`, `standard_conforming_strings` ja `is_superuser`, minkä jälkeen lähetetään `BackendKeyData` ja ensimmäinen `ReadyForQuery`.
+HxwP4bZoWz2jqb8YHqUo9w `SessionIdentity` kirjoitetaan kerran tunnistautumisen yhteydessä, ja sitä jaetaan `Rc<SessionIdentity>`-viittauksena aktiivisten ja pysäköityjen istuntojen välillä. Sen sisältämä tietokannan nimi on pelkkä nimi ja vastaa hakemistossa olevaa `pg_database.datname`-arvoa.
+oDkyJEqx7JkcYKT7JCCaYQ # Kyselyprotokolla
+6zdPETjnKKiW25x_QpOsEg Yksinkertaiset kyselyt jaetaan ylätasolla esiintyvien puolipisteiden mukaan. Jaossa käytetään `anydb_parser`-kirjaston leksikointityökalua, joten lainausmerkkien, dollariviittauksien, kommenttien ja eskaapamerkkien sisältämien merkkijonojen puolipisteet eivät aiheuta virheellistä jakamista. Yksikin virhe keskeyttää kaikkien seuraavien lauseiden käsittelyn.
+29Ls1ItomFCnRWxUXKBarA Laajennetut kyselyt tukevat `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Flush` ja `Sync`-toimintoja. Virheen jälkeen kaikki paketit ohitetaan seuraavaan `Sync`-viestiin asti. Jos `Execute` saavuttaa `max_row`-rajan, palautetaan `PortalSuspended`.
+fBSb6RMCFj3b-TAg1Hwugw `SET TRANSACTION SNAPSHOT '<id>'` palauttaa transaktiokomennon ulkopuolella `25001`-virheen, mutta transaktion sisällä se välittää komennon suorittimelle, joka yhdistää sen koko klusterin snapshottiin.
+Cguu-FIpHAw5A1VLsFFIRQ # Replikoinnin reititys
+GKbkqmISj_SErvyI1_xvkA `replication=database`-yhteyttä ei siirretä kokonaisuudessaan replikointikerrokselle. Jokainen yksinkertainen kyselyosuus tarkistetaan ensin replikointikomennoksi: `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, `START_REPLICATION` ja vastaavat ohjautuvat `ReplHandlerSpi`-komponentille, kun taas muut pysyvät SQL-kyselyinä. Samalla yhteydellä voidaan suorittaa peräkkäin `BEGIN`, `COPY ... TO STDOUT` ja `START_REPLICATION`, jotta tuetaan PG 19:n `CreateSubscription`-toimintoa ja tablesyncia.
+m-OasthylQrBMem_GEyI8Q `START_REPLICATION`-komennon palauttama virta koodataan muodoilla `CopyBothResponse`, `CopyData`, `CopyDone` ja `CommandComplete`, samalla kun tilauksen puolelta vastaanotetaan `StandbyStatusUpdate`-viestejä.
+My8QI8IVbI9kQ1uCi7B_9A # Aikakatkot
+mTbGWrr4nz85btMC2wNc_w Kaikki viisi GUC-arvoa lasketaan funktion `EffectiveTimeout::resolve(session, tenant, database, role)` avulla, ja jokainen kerros ottaa pienimmän nollasta poikkeavan arvon. `0` tarkoittaa vain sitä, ettei kyseiselle kerrokselle ole asetettu arvoa, eikä se voi poistaa ylempien kerrosten ylärajaa; järjestelmällä ei ole yleistä kovaa suoritusajan ylärajaa.
+LAPmxY6VecDhCMEhr7Ibhw | GUC | SQLSTATE | Taso |
+Dnztq9pVk0Ivb7N-2r31Wg | `statement_timeout` | `57014` | ERROR |
+XpuFXxWpy9Z3OXJvtCM2Xw | `lock_timeout` | `55P03` | ERROR; aikaa mitataan vain todellisen lukkojonotuksen aikana, ja jos se päättyy samaan aikaan lauselon kanssa, lukkoa koskeva aikakatko valitaan ensisijaisesti |
+KmtCbUp2f_ecys1X0OqVBA | `transaction_timeout` | `25P04` | FATAL |
+2XJLh7-CBPRVkfTcISaK8g | `idle_in_transaction_session_timeout` | `25P03` | FATAL |
+fU8NInv_Oe1os7wjv-nGhQ | `idle_session_timeout` | `57P05` | FATAL |
+_lmPrnkiH26bBgUxXbG3yg Aikakatkot, peruutukset ja katkaisut käynnistävät ensin `AbortToken`-ilmoituksen ja kutsuvat sen jälkeen `abort_and_rollback()`-funktiota vapauttaakseen pessimistiset lukot sekä vahvistamattomat transaktiot.
+u2pwoiu-e__Sx8UYZUBshw Vuokralaisen, tietokannan ja roolin ylärajat kirjoitetaan kirjautumisen yhteydessä muuttumattomaan `SessionIdentity`-tietorakenteeseen. Jokaisen `SET`-komennon jälkeen rajat lasketaan uudelleen näiden ylärajojen perusteella. Todennetun yhteyden on kirjauduttava uudelleen, jotta se havaitsee myöhemmin alennetut metatietojen ylärajat.
+FRVXyuiHme7Bw7wMb7CdDA Istunto tarjoaa lisäksi `anydb.on_conflict_defer_autoid`-asetuksen (oletusarvo `on`), jota voidaan muuttaa suoraan komennoilla `SET`, `SHOW` ja `RESET`.
+ABAf5oAOfJxQVGEFJ_vaiA # Joutimassa olevat yhteydet
+h4YTUbpqLV0JUjhnwzF1Tg Istunto kuivataan, kun se on tilassa `ReadyForQuery('I')` ja sekä luku- että kirjoituspuskurit ovat tyhjiä:
+3SEG9ZsXEa1rEGPmc8rzlw socket ja kompakti `PgIdleSession`-tietorakenne siirretään yhdessä `anydb_net::IdleConnPool`-pooliin; tietorakenteen enimmäiskoko on 112 tavua, ja todennustiedot jaetaan `Rc<SessionIdentity>`-viittauksella ilman identiteetin kopiointia;
+j0C746TJn40Eb4opkUa6SQ Pooliin sijoitetut yhteydet eivät säilytä suorittimen tehtäviä, ajastimia tai aktiivisten peruutusten rekisteröintiä, vaan `IdleCancel`-tietorakenteeseen tallennetaan vain keskeytyslähde ja kiinteän kokoinen avain;
+lWtkoI6Sh6c6w5aSCBFZjg `GucDelta` ja `PrepTable` pidetään tarpeen mukaan `Box`-säiliöissä; syvässä lepotilassa ne serialisoidaan muotoon `DehydratedOverlay` ja deserialisoidaan palautettaessa;
+jCwkeLQXGCnV9jzMNMnOmA Kerran sekunnissa suoritetaan karkea tarkastus `idle_session_timeout`-asetuksen mukaisesti; osuman jälkeen yhteys noudetaan uudelleen ja lähetetään `FATAL 57P05`;
+ue9ox2CVwukqM6sccjZJaw Kun yhteys on jälleen luettavissa, se noudetaan joutimassa olevien yhteyksien joukosta, suoritin avataan uudelleen, GUC-asetukset ja nimetyt valmiit lausunnot palautetaan, minkä jälkeen viestien käsittely jatkuu. Nouto- ja sulkemispoluilla käytetään kuuntelijan `StreamCfg`-asetuksia eikä paluuta oletusasetuksiin tehdä.
+R7_VE-pITJ0kDgfLGBhVDg Paikallisilla socketeilla ei ole pooliin sijoittamisen polkua, joten `ServerCfg.idle_park` poistuu niistä automaattisesti käytöstä ja istunnot pysyvät aktiivisina.
+ZQANZB8B5W1FbI6RCw7o6w # Peruutus
+HJNITc_F350N6jvSAyNOlQ Aktiiviset yhteydet tallentavat `CancelRegistry`-rekisteriin avaimen kiinteän kokoisen MAC-arvon. Protokollaversiossa 3.0 käytetään 4 tavun avainta ja versiossa 3.2 johdettua 16 tavun avainta; kaikki tarkistukset suoritetaan vakioajassa.
+pU-sFqL-U8qVBsMFUh5Pig Joutimassa olevat yhteydet eivät säilytä `CancelRegistry`-kohdetta, vaan ainoastaan sijoitettu kohde, joka sisältää keskeytyslähteen ja kiinteän kokoisen avaimen: kun `CancelRequest` saapuu, avain johdetaan uudelleen ja verrataan `pid`:n, `conn_epoch`:n sekä protokollaversion perusteella. Peruutus toimitetaan `CancelHub`-komponentin kautta yhteyden ytimeen ja herättää odottavan lausunnon; sijoitettu yhteys vastaanottaa seuraavalla tarkastuskerralla virheen `57014` ja sulkeutuu.
+BiXJHnsiDGhWZ1BjyiwluA # Siirtoturvallisuus
+SbuS3n0L-9jxp-VcGtoONQ `Disabled`: Ei varmenteita; `SSLRequest` vastaa `N` ja selkokoodattu tieto hyväksytään.
+AeKeDo-yftvPz9kFeGDmew `Allow`: Sama kuuntelija hyväksyy sekä selkokoodatun että TLS-yhteyden; tuki kattaa PG 17:n suoran TLS:n `0x16`-alkutunnuksen sekä ytimen TLS-offloadingin.
+ZpjIM55fAxSXuA9QRG4fIA `Require`: Selkokoodattu käynnistys palauttaa `28000`; myös vuokralaisen `require_tls` palauttaa `28000`.
+dZr_E7fcu4fznktXAfu2nw SNI välitetään siirtointegroinnin toimesta `serve_conn`-kutsun yhteydessä. Nykyinen `pg/net`-kuuntelija ei paljasta SNI-arvoa, joten tuotantopäätepisteet reitittävät oletusvuokralaisen tai `options`-/yhdistettyjen roolinimien perusteella; testauksessa SNI välitetään suoraan ja se ohittaa prioriteetit.
+-HuqRz9hpjSPBXRYoDRO-Q # Testaus
+b4iyddVpJvmAZF_GQkwbjg Integraatiotestit käyttävät todellisia TCP- ja TLS-yhteyksiä loopback-verkkoliitäntään sekä toteuttavat kolmen SPI:n simuloidut suorittimet:
+eS5lrhko7_qa0SemD-cHHw käynnistys, parametrien äkilliset päivitykset, `user@tenant`, `options`, SNI, SCRAM ja `28P01`;
+-vMbhSa5Ov5t6Oo-NIcKOg useiden lausuntojen pysähtyminen virheen kohdatessa, täydelliset `ErrorResponse`-kentät, laajennetun kyselyn `'E'`-tila ja `Sync`-palautus sekä `PortalSuspended`;
+PqbstrgRRK6Hn_vqCMrf9A `replication=database`-tilassa samalla yhteydellä yhdistellään SQL- ja replikointikomentoja;
+BREuYBksYZWXxAbzwKbc9w viisi aikakatkoa, vuokralaisten ylärajat ja nolla-arvojen ohitus sekä FATAL-sulkeminen;
+NzPY9l9RPNALV36P3Ej9Sw `CancelRequest`-viestin aktiivisen ja sijoitetun yhteyden polut, virheelliset avaimet sekä protokollaversiot 3.0 ja 3.2;
+4L99_SYObKw5LBOLcM-KCw `IdleTcpSet`-pooliin sijoittaminen ja sieltä noutaminen, GUC-asetusten ja valmiiden lausuntojen palauttaminen sekä syvän lepotilan sivujen serialisointi;
+fpfRkYN5HgkS2EJcM64lXw TLS-päivitys, suora TLS sekä `Disabled`-tilan `N`-vastaus.
+EIT5NAcnDpRvwVUvmF0sLw Suoritus:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+UwfpPzKOTsWMiMUi6FYfnA cargo nextest run -p anydb_pg_server
+j9puHgaNvpb1sY_XsgqlVw ```
