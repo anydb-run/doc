@@ -53,6 +53,23 @@ Duke u mbështetur në rrjedhat natyrale të kopjimit të çdo protokollit, AnyD
 | `app/` | Koha e punimit e brendshme, procesi ruajtës i shërbimit dhe mjetet e komandave |
 | `tests/` | Vlerësimi i gjetësisë kryesore dhe rastet e verifikimit fund-në-fund |
 
+## Nisje e shpejtë e kontejnerit
+
+Klononi [depozitën e pavarur për deploy-in e kontejnerit AnyDB](https://github.com/anydb-run/docker) për të provuar me një klikim një klaster demonstrues ose një mjedis zhvillimi lokal me konsolë të integruar:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Klasteri minimal demonstrues (të dhënat ruhen në ./data/pd dhe ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Ose niseni mjedisin e zhvillimit lokal me një klikim, me konsolën pgAdmin pa fjalëkalim
+cd dev && ./up.js
+```
+
+Në rrjetet brenda vendit mund të përdorni adresën e AtomGit `https://atomgit.com/anydb/docker.git`; për më shumë konfigurime dhe shpjegime të parametrave, shihni [docker](https://atomgit.com/anydb/docker).
+
 ## Ndërtimi dhe ekzekutimi
 
 ```bash

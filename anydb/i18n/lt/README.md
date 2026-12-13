@@ -53,6 +53,23 @@ Pasitelkiant kiekvieno protokolo natyvius kopijavimo srautus, AnyDB gali sinchro
 | `app/` | Įterptinė vykdomoji aplinka, paslaugų demonai ir komandų eilutės įrankiai |
 | `tests/` | Pagrindinio suderinamumo vertinimai ir galinių galų patikros testai |
 
+## Greitas konteinerio paleidimas
+
+Nukopijuokite nepriklausomą [„AnyDB" konteinerio diegimo saugyklą](https://github.com/anydb-run/docker) ir vienu spustelėjimu išbandykite demonstracinį klasterį arba vietinę kūrimo aplinką su integruota konsole:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimalus demonstracinis klasteris (duomenys išsaugomi aplankuose ./data/pd ir ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# arba vienu spustelėjimu paleiskite vietinę kūrimo aplinką su „pgAdmin" konsole, kuriai nereikia slaptažodžio
+cd dev && ./up.js
+```
+
+Vietiniame tinkle galite naudoti „AtomGit" adresą `https://atomgit.com/anydb/docker.git`; daugiau informacijos apie konfigūraciją ir parametrus rasite [docker](https://atomgit.com/anydb/docker).
+
 ## Kompiliavimas ir paleidimas
 
 ```bash

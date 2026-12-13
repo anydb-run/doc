@@ -53,6 +53,23 @@ Dzięki integracji z natywnymi strumieniami replikacji poszczególnych protokoł
 | `app/` | Osadzony czas wykonania, demon usług i narzędzia wiersza poleceń |
 | `tests/` | Testy oceny podstawowej kompatybilności i przypadki walidacji end-to-end |
 
+## Szybkie uruchamianie kontenera
+
+Wystarczy sklonować niezależne [repozytorium wdrożenia kontenerów AnyDB](https://github.com/anydb-run/docker), aby jednym poleceniem wypróbować demonstracyjny klaster lub lokalne środowisko deweloperskie z wbudowaną konsolą:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimalny klaster demonstracyjny (dane są trwale zapisywane w ./data/pd i ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Lub uruchom lokalne środowisko deweloperskie jednym poleceniem z konsolą pgAdmin bez hasła
+cd dev && ./up.js
+```
+
+W sieci chińskiej można zamiast tego użyć adresu AtomGit `https://atomgit.com/anydb/docker.git`; więcej informacji o konfiguracji i parametrach znajduje się w [docker](https://atomgit.com/anydb/docker).
+
 ## Budowanie i uruchamianie
 
 ```bash

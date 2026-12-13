@@ -53,6 +53,23 @@ AnyDB शुद्ध Rust में लिखा गया एक वितर�
 | `app/` | एम्बेडेड रनटाइम, सेवा डीमन और कमांड-लाइन उपकरण |
 | `tests/` | कोर संगति माप और एंड-टू-एंड सत्यापन परीक्षण स्थान |
 
+## कंटेनर को तेज़ी से शुरू करें
+
+स्वतंत्र [AnyDB कंटेनर डेप्लॉयमेंट रिपॉज़िटरी](https://github.com/anydb-run/docker) को क्लोन करके आप एक-क्लिक में डेमो क्लस्टर या अंतर्निहित कंसोल वाला लोकल डेवलपमेंट एनवायरनमेंट अनुभव कर सकते हैं:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# न्यूनतम डेमो क्लस्टर (डेटा पर्सिस्टेंस ./data/pd और ./data/tikv में माउंट की गई है)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# या बिना पासवर्ड वाले pgAdmin कंसोल सहित लोकल एक-क्लिक डेवलपमेंट एनवायरनमेंट शुरू करें
+cd dev && ./up.js
+```
+
+घरेलू नेटवर्क में AtomGit पता `https://atomgit.com/anydb/docker.git` का उपयोग कर सकते हैं; अधिक कॉन्फ़िगरेशन और पैरामीटर विवरण के लिए [docker](https://atomgit.com/anydb/docker) देखें।
+
 ## निर्माण और चालू करना
 
 ```bash

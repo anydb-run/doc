@@ -53,6 +53,23 @@ Per la neologiaj kopi-ŝpoj de ĉiu protokolo, AnyDB povas kiel subdatabazo sink
 | `app/` | Enkonstruita ekzeka medio, serva daemonoj kaj komandililoj |
 | `tests/` | Kerna kompateca takso kaj fin-al-fina kontrolaj kazoj |
 
+## Rapida starto de la ujo
+
+Klonu la sendependan [deponilon de AnyDB por ujo-deployado](https://github.com/anydb-run/docker), kaj per unu komando provu la demonstran klusteron aŭ la lokan evoluigan medion kun enkonstruita konzolo:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimuma demonstra klusto (datumoj daŭripere montitaj ĉe ./data/pd kaj ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Aŭ startigu la lokan unu-komandon evoluigan medion kun senpasvorta pgAdmin-konzolo
+cd dev && ./up.js
+```
+
+Por enlanda retaro, oni povas anstataŭe uzi la AtomGit-adreson `https://atomgit.com/anydb/docker.git`; pli da agordoj kaj klarigoj pri parametroj troviĝas en [docker](https://atomgit.com/anydb/docker).
+
 ## Konstrukto kaj ekzoko
 
 ```bash

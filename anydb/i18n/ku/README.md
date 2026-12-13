@@ -53,6 +53,23 @@ Bi saya têketina herikîna kopiyê ya xwerû ya protokolan, AnyDB dikare bêyî
 | `app/` | Runtime-ya vehewandî, daemona xizmetê û amûrên rêzika fermanê |
 | `tests/` | Testên nirxandina lihevhatina bingehîn û rastpêvajiya dawî-bi-dawî |
 
+## Destpêkirina bilez a konteyneran
+
+Tenê [depoya belavkirina konteynerên AnyDB](https://github.com/anydb-run/docker) a serbixwe klone bikin da ku bi yek klîkê komeke nîşandanê an jî hawîrdoreke pêşxistina herêmî ya bi konsola hundirîn biceribînin:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Komeke nîşandanê ya herî kêm (daneyên mayînde li ./data/pd û ./data/tikv tên girêdan)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# An jî hawîrdoreke pêşxistina herêmî ya bi yek klîkê û konsola pgAdmin a bêşîfreyê dest pê bikin
+cd dev && ./up.js
+```
+
+Ji bo torên navxweyî, hûn dikarin cihê wê navnîşana AtomGit `https://atomgit.com/anydb/docker.git` bi kar bînin; ji bo agahiyên zêdetir ên mîheng û parametran, binêrin [docker](https://atomgit.com/anydb/docker).
+
 ## Avakirin û Xebitandin
 
 ```bash

@@ -53,6 +53,23 @@ Drwy gyfrwng ateb at y llusg copïo gwrthrychol ar gyfer pob protocol, gall AnyD
 | `app/` | Rheolaith mewnblanedig, proses gwarchod gweinydd a thollau llinell gorchymyn |
 | `tests/` | Asesu cydlyniad craidd a achosion dilysiad ar draws y ddwy drefn |
 
+## Cychwyn Cyflym y Cynhwysydd
+
+Clonwch y [gwareth gosod cynhwysydd AnyDB](https://github.com/anydb-run/docker) annibynnol i brofi clwstwr arddangos neu amgylchedd datblygu lleol â chonsol yn fewnol mewn un clic:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Clwstwr arddangos lleaf (data parhaus wedi'i fowntio i ./data/pd ac ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Neu cychwyn amgylchedd datblygu lleol un clic â chonsol pgAdmin heb gyfrinair
+cd dev && ./up.js
+```
+
+Ar gyfer rhwydweithiau domestig, gellir defnyddio cyfeiriad AtomGit `https://atomgit.com/anydb/docker.git` yn lle hynny; gweler [docker](https://atomgit.com/anydb/docker) am ragor o gyfluniadau a manylion am baramedrau.
+
 ## Adeiladu a Gweithrediad
 
 ```bash

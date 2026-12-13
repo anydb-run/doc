@@ -53,6 +53,23 @@ End-to-End-Regressionstests zur Kompatibilität des Hauptflusses mit Open-Source
 | `app/` | Eingebettete Laufzeitumgebung, Service-Daemons und Kommandozeilen-Tools |
 | `tests/` | Tests zur zentralen Kompatibilität und End-to-End-Validierung |
 
+## Container-Schnellstart
+
+Klonen Sie das eigenständige [AnyDB-Container-Deployment-Repository](https://github.com/anydb-run/docker), um mit einem Klick ein Demo-Cluster oder eine lokale Entwicklungsumgebung mit integrierter Konsole zu starten:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimales Demo-Cluster (persistente Datenvolumen unter ./data/pd und ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# oder eine lokale One-Click-Entwicklungsumgebung mit passwortfreier pgAdmin-Konsole starten
+cd dev && ./up.js
+```
+
+Für Netzwerke in China kann stattdessen die AtomGit-Adresse `https://atomgit.com/anydb/docker.git` verwendet werden; weitere Konfigurations- und Parameterdetails finden Sie unter [docker](https://atomgit.com/anydb/docker).
+
 ## Erstellen und Ausführen
 
 ```bash

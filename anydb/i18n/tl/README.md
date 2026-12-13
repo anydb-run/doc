@@ -53,6 +53,23 @@ Gamit ang native replication stream ng bawat protocol, maaaring mag-sync ang Any
 | `app/` | Embedded runtime, service daemon, at command-line tool |
 | `tests/` | Core compatibility benchmark at end-to-end validation test case |
 
+## Mabilis na pagsimula ng container
+
+I-clone ang hiwalay na [AnyDB container deployment repository](https://github.com/anydb-run/docker) para sa one-click na pagsubok ng demo cluster o ng local development environment na may built-in console:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Pinakamaliit na demo cluster (naka-mount ang data persistence sa ./data/pd at ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# O simulan ang local one-click development environment na may password-free na pgAdmin console
+cd dev && ./up.js
+```
+
+Sa mga network sa loob ng China, maaaring palitan sa AtomGit address na `https://atomgit.com/anydb/docker.git`; para sa karagdagang configuration at paliwanag ng mga parameter, tingnan ang [docker](https://atomgit.com/anydb/docker).
+
 ## Build at Run
 
 ```bash

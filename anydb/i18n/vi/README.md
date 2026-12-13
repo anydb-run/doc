@@ -53,6 +53,23 @@ Nhờ luồng sao chép bản địa của từng giao thức, AnyDB có thể �
 | `app/` | Môi trường chạy nhúng, tiến trình nền dịch vụ và công cụ dòng lệnh |
 | `tests/` | Trường hợp đánh giá tương thích cốt lõi và xác thực đầu-cuối |
 
+## Khởi động nhanh container
+
+Clone repo triển khai container AnyDB độc lập [tại đây](https://github.com/anydb-run/docker) là có thể trải nghiệm cụm demo hoặc môi trường phát triển cục bộ có tích hợp bảng điều khiển với một nút bấm:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Cụm demo tối thiểu (dữ liệu được mount bền vững tại ./data/pd và ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Hoặc khởi động môi trường phát triển cục bộ một nút bấm có bảng điều khiển pgAdmin không cần mật khẩu
+cd dev && ./up.js
+```
+
+Mạng nội địa có thể dùng thay thế bằng địa chỉ AtomGit `https://atomgit.com/anydb/docker.git`; xem thêm thông tin cấu hình và tham số tại [docker](https://atomgit.com/anydb/docker).
+
 ## Biên dịch và chạy
 
 ```bash

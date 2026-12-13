@@ -53,6 +53,23 @@ Izmantojot katra protokola natīvo replicēšanas plūsmu, AnyDB var sinhronizē
 | `app/` | Iegultais izpildlaiks, servisa dēmons un komandrindas rīki |
 | `tests/` | Pamatkodola saderības novērtēšanas un no gala līdz galam validācijas testgadījumi |
 
+## Ātra konteinera palaišana
+
+Klonsējiet neatkarīgo [AnyDB konteinera izvietošanas repozitoriju](https://github.com/anydb-run/docker), lai ar vienu klikšķi izmēģinātu demonstrācijas klasteri vai vietējo izstrādes vidi ar iebūvētu konsoli:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimālais demonstrācijas klasteris (dati tiek saglabāti mapēs ./data/pd un ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Vai arī palaidiet vietējo izstrādes vidi ar vienu klikšķi un bezparoles pgAdmin konsoli
+cd dev && ./up.js
+```
+
+Ķīnas tīklā var izmantot AtomGit adresi `https://atomgit.com/anydb/docker.git`; papildu konfigurācijas un parametru aprakstus skatiet [docker](https://atomgit.com/anydb/docker).
+
 ## Būvēšana un palaišana
 
 ```bash

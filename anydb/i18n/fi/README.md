@@ -53,6 +53,23 @@ Tukeutumalla kunkin protokollan natiiveihin replikointivirtauksiin, AnyDB voi sy
 | `app/` | Sisäänrakennettu ajonaikainen ympäristö, palvelun vartija ja komentorivityökalut |
 | `tests/` | Ydinyhteensopivuuden arviointi ja päästä päähän validointikokeet |
 
+## Konteinerin nopea käynnistys
+
+Kloonaa itsenäinen [AnyDB-kontainerin käyttöönottoarkisto](https://github.com/anydb-run/docker), niin voit yhdellä komennolla kokeilla esittelyklusteria tai sisäänrakennetulla konsolilla varustettua paikallista kehitysympäristöä:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Pienin esittelyklusteri (tietojen pysyvä tallennus on kytkettynä kohteisiin ./data/pd ja ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Tai käynnistä paikallinen yhden komennon kehitysympäristö, joka sisältää salasanaattoman pgAdmin-konsolin
+cd dev && ./up.js
+```
+
+Kiinassa sijaitsevan verkon yhteydessä voit käyttää AtomGit-osoitetta `https://atomgit.com/anydb/docker.git`; lisätietoja asetuksista ja parametreista on [docker](https://atomgit.com/anydb/docker).
+
 ## Kääntäminen ja suorittaminen
 
 ```bash

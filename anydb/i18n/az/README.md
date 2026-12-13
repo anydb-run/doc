@@ -53,6 +53,23 @@ Hər protokolun təbii təkrar qəbol axınından istifadə edərək, AnyDB möv
 | `app/` | Qoşulmuş (embedded) çalışma zamanı mühiti, xidmət daemonları və komut sətiri alətləri |
 | `tests/` | Əsas uyğunluq qiymətləndirməsi və sona qədər yoxlama halları |
 
+## Konteynerin sürətli işə salınması
+
+Müstəqil [AnyDB konteyner yerləşdirmə anbarını](https://github.com/anydb-run/docker) klonlayaraq nümayiş klasterini və ya daxili konsolu olan yerli inkişaf mühitini bir kliklə sınaya bilərsiniz:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimal nümayiş klasteri (məlumatlar ./data/pd və ./data/tikv yollarına kalıcı şəkildə bağlanır)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Və ya parolsuz pgAdmin konsolu ilə yerli bir kliklik inkişaf mühitini işə salın
+cd dev && ./up.js
+```
+
+Ölkə daxili şəbəkədə AtomGit ünvanından `https://atomgit.com/anydb/docker.git` istifadə edilə bilər; daha çox konfiqurasiya və parametr izahatı üçün [docker](https://atomgit.com/anydb/docker) sənədinə baxın.
+
 ## Qurulma və icra
 
 ```bash

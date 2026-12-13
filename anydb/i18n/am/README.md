@@ -53,6 +53,23 @@ AnyDB እንደ ራሱ የሚሠራ ዋና መረጃ ማከማቻ ከመሆን �
 | `app/` | የተዋሃደ የሥራ ጊዜ፣ የአገልጋይ ዳሞን እና የቃል ገመድ መሣሪያዎች |
 | `tests/` | የመሠረታዊ ዝምድና ግምገማዎች እና ከጫፍ እስከ ጫፍ የማረጋገጫ ሁኔታዎች |
 
+## የኮንቴነር ፈጣን ማስጀመር
+
+የተናጠለውን [የAnyDB ኮንቴነር የማስፈራሪያ ሪፖዚቶሪ](https://github.com/anydb-run/docker) በመቅዳት፣ የምሳሌ ክላስተርን ወይም በውስጥ የተገጠመ መቆጣጠሪያ ገጽ ያለውን የአካል ማሽን የልማት አካባቢ በአንድ ጠብታ ደተኛ መሞከር ይችላሉ፦
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# አነስተኛ የምሳሌ ክላስተር (ውሂቡ በ ./data/pd እና ./data/tikv ውስጥ በቋሚነት ይቀመጣል)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# ወይም ያለ ምስጢር ቃል pgAdmin መቆጣጠሪያ ገጽ ያለውን የአካል ማሽን በአንድ ጠብታ ደተኛ የልማት አካባቢ ያስጀምሩ
+cd dev && ./up.js
+```
+
+በቻይና ውስጥ ላሉ አውታረ መረቦች `https://atomgit.com/anydb/docker.git` የሚለውን የAtomGit አድራሻ መጠቀም ይችላሉ፤ ተጨማሪ አደራደሮችና የመለኪያዎች መግለጫዎችን [docker](https://atomgit.com/anydb/docker) ላይ ያያሉ።
+
 ## ግንባታ እና ማስኬድ
 
 ```bash

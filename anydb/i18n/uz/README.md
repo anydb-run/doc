@@ -53,6 +53,23 @@ Har bir protokoling asl replikatsiya oqimidan foydalanish orqali, AnyDB mavjud b
 | `app/` | Ichiga o'rnatilgan runtime, xizmat demonlari va komand qatori vositalari |
 | `tests/` | Asosiy moslik baholash va uchdan-uchga tekshirish test holatlari |
 
+## Konteynerni tez ishga tushirish
+
+Mustaqil [AnyDB konteynerini joylashtirish ombori](https://github.com/anydb-run/docker) ni klonlash orqali namoyish klasteri yoki ichki konsolli mahalliy ishlab chiqish muhitini bir bosishda sinab koʻrishingiz mumkin:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimal namoyish klasteri (maʼlumotlar doimiy manzilga ./data/pd va ./data/tikv kataloglariga ulanadi)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Yoki parolsiz pgAdmin konsoli bilan mahalliy bir bosishli ishlab chiqish muhitini ishga tushiring
+cd dev && ./up.js
+```
+
+Ichki tarmoqda AtomGit manzili `https://atomgit.com/anydb/docker.git` dan foydalanish mumkin; qoʻshimcha sozlamalar va parametrlar tushuntirishlari uchun [docker](https://atomgit.com/anydb/docker) ga qarang.
+
 ## Qurish va ishga tushirish
 
 ```bash

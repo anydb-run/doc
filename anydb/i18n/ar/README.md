@@ -53,6 +53,23 @@ AnyDB هو قاعدة بيانات موزّعة متعدّدة البروتوك�
 | `app/` | بيئة تنفيذ مدمجة، عمليات مراقبة الخدمات، وأدوات سطر الأوامر |
 | `tests/` | تقييمات توافقية للمحرّك وحقول اختبار من الطرف إلى الطرف |
 
+## التشغيل السريع للحاويات
+
+استنسخ مستودع نشر حاويات [AnyDB المستقل](https://github.com/anydb-run/docker) لتجربة العنقود التجريبي أو بيئة التطوير المحلية المزودة بوحدة تحكم مدمجة بنقرة واحدة:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# العنقود التجريبي الأدنى (بيانات مثبتة في ./data/pd و./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# أو تشغيل بيئة التطوير المحلية بنقرة واحدة المزودة بوحدة تحكم pgAdmin بدون كلمة مرور
+cd dev && ./up.js
+```
+
+يمكن لشبكات داخل الصين استخدام عنوان AtomGit البديل `https://atomgit.com/anydb/docker.git`؛ لمزيد من التكوينات وشرح المعلمات راجع [docker](https://atomgit.com/anydb/docker).
+
 ## البناء والتشغيل
 
 ```bash

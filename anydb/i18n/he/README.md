@@ -53,6 +53,23 @@ AnyDB הוא בסיס נתונים מבוזר רב־פרוטוקול, שכתוב
 | `app/` | שדון משוריין, תהליך שירות ומשגי וכלי שורת־פקודות |
 | `tests/` | בדיקות התאמה ליבתיות ובדיקות אימות מקצה־לקצה |
 
+## הפעלה מהירה של מכלים
+
+שכפלו את [מאגר פריסת המכלים של AnyDB](https://github.com/anydb-run/docker) הנפרד כדי לחוות בלחיצה אחת אשכול הדגמה או סביבת פיתוח מקומית הכוללת לוח בקרה מובנה:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# אשכול הדגמה מינימלי (נתונים מותקנים בקבוע ב־./data/pd וב־./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# או הפעילו סביבת פיתוח מקומית בלחיצה אחת הכוללת לוח בקרת pgAdmin ללא סיסמה
+cd dev && ./up.js
+```
+
+ברשתות בתוך סין ניתן להשתמש בכתובת AtomGit `https://atomgit.com/anydb/docker.git`; להסברים נוספים על תצורות ופרמטרים, עיינו ב־[docker](https://atomgit.com/anydb/docker).
+
 ## בנייה והרצה
 
 ```bash

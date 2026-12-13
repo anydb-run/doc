@@ -53,6 +53,23 @@ Með því að nýta innbyggð afritunastreymi hvers prótóllar getur AnyDB sam
 | `app/` | Innbyggður keyrslumiljós, þjónustuvörsluþræðir og skipalínutæki |
 | `tests/` | Grundvallarsamkvæmnismat og end-to-end-staðfestingartilraunir |
 
+## Fljótleg ræsing ílátanna
+
+Klónaðu sjálfstæða [AnyDB-ílaðaútfærsluforsíðuna](https://github.com/anydb-run/docker) til að reyna sýningarklasi eða staðbundna þróunarumhverfi með innbyggðum stjórnborði með einum smelli:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minnsta sýningarklasi (gögn geymd varanlega í ./data/pd og ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Eða ræstu staðbundið þróunarumhverfi með einum smelli og pgAdmin-stjórnborði án lykilorðs
+cd dev && ./up.js
+```
+
+Á innlendum neti má í stað þess nota AtomGit-heimilið `https://atomgit.com/anydb/docker.git`; frekari upplýsingar um stillingar og stækir eru í [docker](https://atomgit.com/anydb/docker).
+
 ## Smíði og keyrsla
 
 ```bash

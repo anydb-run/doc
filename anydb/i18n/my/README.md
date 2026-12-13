@@ -53,6 +53,23 @@ Protocol အလိုက် native replication stream ကို ဝင်ဆက�
 | `app/` | Embedded runtime, service daemon နှင့် command-line tools |
 | `tests/` | Core compatibility evaluation နှင့် end-to-end verification test cases |
 
+## ကွန်တိန်နာကို လျင်မြန်စွာ စတင်ခြင်း
+
+ကိုယ်ပိုင်လွတ်လပ်သော [AnyDB ကွန်တိန်နာ တပ်ဆင်ရေး ရီပိုသို](https://github.com/anydb-run/docker) ကို ကလုန်းယူလိုက်ရုံဖြင့် ဒီမိုစထရက်စ် ကလပ်စတား သို့မဟုတ် အတွင်းပိုင်း ကွန်ဆိုးလ် ပါဝင်သော ဒေသခံ ဖွံ့ဖြိုးရေး ပတ်ဝန်းကျင်ကို တစ်ချက်တည်းဖြင့် စမ်းသပ်နိုင်သည်
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# အနည်းဆုံး ဒီမိုစထရက်စ် ကလပ်စတား (ဒေတာကို ./data/pd နှင့် ./data/tikv တွင် ထာဝရသိမ်းဆည်းထားသည်)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# သို့မဟုတ် ဝှက်စာမလိုသော pgAdmin ကွန်ဆိုးလ် ပါဝင်သည့် ဒေသခံ တစ်ချက်တည်း ဖွံ့ဖြိုးရေး ပတ်ဝန်းကျင်ကို စတင်မည်
+cd dev && ./up.js
+```
+
+တရုတ်ပြည်အတွင်းက ကွန်ရက်များတွင် AtomGit လိပ်စာ `https://atomgit.com/anydb/docker.git` ကို အစားထိုးအသုံးပြုနိုင်သည်။ ပိုမိုသော ချိန်ညှိမှုများနှင့် ပါရာမီတာရှင်းလင်းချက်များကို [docker](https://atomgit.com/anydb/docker) တွင် တွေ့နိုင်သည်။
+
 ## တည်ဆောက်ပြီး အလုပ်လုပ်ခြင်း
 
 ```bash

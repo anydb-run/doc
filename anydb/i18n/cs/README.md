@@ -53,6 +53,23 @@ Díky napojení na nativní replikační toky jednotlivých protokolů může An
 | `app/` | Embedded runtime, démon služby a nástroje příkazového řádku |
 | `tests/` | Testy základní kompatibility a end-to-end ověřovací případy |
 
+## Rychlé spuštění kontejneru
+
+Stačí naklonovat samostatný [repozitář pro nasazení kontejnerů AnyDB](https://github.com/anydb-run/docker) a jedním příkazem si vyzkoušet demonstrační cluster nebo místní vývojové prostředí s vestavěnou konzolí:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimální demonstrační cluster (trvalá data jsou připojena v ./data/pd a ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Nebo spusťte místní vývojové prostředí s jedním příkazem, včetně konzole pgAdmin bez hesla
+cd dev && ./up.js
+```
+
+Pro sítě v Číně lze použít adresu AtomGit `https://atomgit.com/anydb/docker.git`; další konfigurace a vysvětlení parametrů najdete v [docker](https://atomgit.com/anydb/docker).
+
 ## Sestavení a spuštění
 
 ```bash

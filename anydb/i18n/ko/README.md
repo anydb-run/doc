@@ -53,6 +53,23 @@ AnyDB는 순수 Rust로 작성된 분산 다중 프로토콜 데이터베이스�
 | `app/` | 임베디드 런타임, 서비스 데몬 및 커맨드라인 도구 |
 | `tests/` | 핵심 호환성 평가 및 end-to-end 검증 케이스 |
 
+## 컨테이너 빠른 시작
+
+독립된 [AnyDB 컨테이너 배포 저장소](https://github.com/anydb-run/docker)를 클론하면 한 번의 클릭으로 데모 클러스터 또는 내장 콘솔이 포함된 로컬 개발 환경을 바로 체험할 수 있습니다:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# 최소 데모 클러스터(데이터 영속성 마운트: ./data/pd 및 ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# 또는 비밀번호가 필요 없는 pgAdmin 콘솔을 갖춘 로컬 원클릭 개발 환경 시작
+cd dev && ./up.js
+```
+
+중국 내 네트워크의 경우 AtomGit 주소 `https://atomgit.com/anydb/docker.git`를 사용하면 됩니다. 추가 구성 및 매개변수 설명은 [docker](https://atomgit.com/anydb/docker)에서 확인하세요.
+
 ## 빌드 및 실행
 
 ```bash

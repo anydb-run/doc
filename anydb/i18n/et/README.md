@@ -53,6 +53,23 @@ Kasutades iga protokolli kohalikku kopeerimisvoolu, saab AnyDB ilma olemasoleva 
 | `app/` | Sisestatud käituskeskkond, teeninduse taustaprotsessid ja käsureatööriistad |
 | `tests/` | Põhise ühilduvuse hindamine ja lõpust-lõpuni kontrolli testjuhud |
 
+## Konteineri kiire käivitamine
+
+Kloneerige iseseisev [AnyDB konteinerite juurutusrepositoorium](https://github.com/anydb-run/docker), et ühe klõpsuga proovida demoklastrit või kohalikku arenduskeskkonda sisseehitatud konsooliga:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimaalne demoklastr (andmete püsiv mount asukohtades ./data/pd ja ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Või käivitage kohalik üheklõpsuline arenduskeskkond koos paroolivaba pgAdmin konsooliga
+cd dev && ./up.js
+```
+
+Hiina siseriiklikes võrgus võite kasutada AtomGit aadressi `https://atomgit.com/anydb/docker.git`; täiendava konfiguratsiooni ja parameetrite selgituste kohta vt [docker](https://atomgit.com/anydb/docker).
+
 ## Koostamine ja käivitamine
 
 ```bash

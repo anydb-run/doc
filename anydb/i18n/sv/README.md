@@ -53,6 +53,23 @@ Genom att ansluta via respektive protokolls inbyggda replikationsströmar kan An
 | `app/` | Inbäddad runtime, tjänstemonitorprocess och kommandoradsverktyg |
 | `tests/` | Huvudkompatibilitetsbedömning och end-to-end-verifieringsfall |
 
+## Snabbstart för containrar
+
+Klona det fristående [AnyDB container-utförselrepository](https://github.com/anydb-run/docker) för att med ett klick prova ett demokluster eller en lokal utvecklingsmiljö med inbyggd konsol:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimale demokluster (persistenta datavolymer monterade i ./data/pd och ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# eller starta en lokal en-klicks utvecklingsmiljö med lösenordsfri pgAdmin-konsol
+cd dev && ./up.js
+```
+
+Med kinesisk nätverksanslutning kan du istället använda AtomGit-adressen `https://atomgit.com/anydb/docker.git`; fler konfigurations- och parameterbeskrivningar finns i [docker](https://atomgit.com/anydb/docker).
+
 ## Byggning och körning
 
 ```bash

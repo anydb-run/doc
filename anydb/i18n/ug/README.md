@@ -53,6 +53,23 @@ Server تەرىپى ئاساسلىق ھالەتتە بارلىق پروتوكو�
 | `app/` | ئىچىپ قويۇلغان runtime، خىزمەت daemon ۋە command قۇرىتىلغان سۇپا قوراللار |
 | `tests/` | ئاساسلىق توغرا كېلىش ئىزدەن ۋە ئۇچ-ئۇچتىن تەكشۈرۈش ھاللار |
 
+## كونېيېرنى تېز قوزغىتىش
+
+مۇستەقىل [AnyDB كونېيېر يەرلىشتۈرۈش ئامبىرى](https://github.com/anydb-run/docker) نى كولىرلاپ، بىر بۇدۇق بىلەن كۆرگەزمە توپلىمى ياكى ئىچكى كونترول تاختىسى بار يەرلىك تەرەققىيات مۇھىتىنى سىناپ باقسىڭىز بولىدۇ:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# ئەڭ ئاددىي كۆرگەزمە توپلىمى (سانلىق مەلۇماتلار ./data/pd ۋە ./data/tikv غا مۇقىم يۈكلىنىپ ئۇلانغان)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# ياكى پارولسىز pgAdmin كونترول تاختىسى بار يەرلىك بىر بۇدۇق تەرەققىيات مۇھىتىنى قوزغىتىش
+cd dev && ./up.js
+```
+
+دۆلەت ئىچى تورىدا AtomGit ئادرېسى `https://atomgit.com/anydb/docker.git` نى ئىشلىتىشكە بولىدۇ؛ تېخىمۇ كۆپ تەڭشەش ۋە پارامېتىر چۈشەندۈرۈشلىرى [docker](https://atomgit.com/anydb/docker) دا بار.
+
 ## قۇرۇش ۋە ئىجرا
 
 ```bash

@@ -53,6 +53,23 @@ AnyDB เป็นฐานข้อมูลแบบกระจายที�
 | `app/` | runtime แบบฝังตัว daemon process และเครื่องมือแบบ command-line |
 | `tests/` | การประเมินความเข้ากันได้ของแกนหลักและเคสการยืนยันแบบ end-to-end |
 
+## การเริ่มต้นใช้งานคอนเทนเนอร์อย่างรวดเร็ว
+
+เพียงโคลน [คลังสำหรับปรับใช้คอนเทนเนอร์ AnyDB](https://github.com/anydb-run/docker) ที่เป็นอิสระ ก็สามารถสัมผัสประสบการณ์คลัสเตอร์สาธิตหรือสภาพแวดล้อมการพัฒนาบนเครื่องที่มีคอนโซลในตัวได้ในคลิกเดียว:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# คลัสเตอร์สาธิตขนาดเล็กสุด (ข้อมูลถูกจัดเก็บถาวรที่ ./data/pd และ ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# หรือเริ่มสภาพแวดล้อมการพัฒนาบนเครื่องในคลิกเดียวที่มีคอนโซล pgAdmin แบบไม่ต้องใช้รหัสผ่าน
+cd dev && ./up.js
+```
+
+สำหรับเครือข่ายในประเทศ สามารถเปลี่ยนไปใช้ที่อยู่ AtomGit `https://atomgit.com/anydb/docker.git` ได้ สำหรับข้อมูลการกำหนดค่าและพารามิเตอร์เพิ่มเติม โปรดดูที่ [docker](https://atomgit.com/anydb/docker)
+
 ## การสร้างและการใช้งาน
 
 ```bash

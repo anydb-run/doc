@@ -53,6 +53,23 @@ Protokolo bakoitzeko jatorrizko erreplikazio-fluxuak baliatuz, AnyDB dagokion ne
 | `app/` | Barruko exekuzio-denbora, zerbitzu mezu-prozesuak eta komando-lerro tresnak |
 | `tests/` | Lehenetsitako konpatibiltasun-ebaluazioak eta muturatutako egiaztapen-erabilketak |
 
+## Ontziaren abiarazpen azkarra
+
+Klonatu [AnyDB ontzi-deploy biltegia](https://github.com/anydb-run/docker) independentea, eta berehala esperimentatu erakustalde-kluster batekin edo barruko kontsola duen tokiko garapen-ingurune batekin:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Erakustalde-kluster minimoa (datuen iraunkortasuna ./data/pd eta ./data/tikv muntaketa-puntuetan)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Edo abiarazi tokiko garapen-ingurune bat, pasahitzik gabeko pgAdmin kontsola duen, klik bakar batean
+cd dev && ./up.js
+```
+
+Txinako barneko sareetan, AtomGit helbidea erabil daiteke: `https://atomgit.com/anydb/docker.git`; konfigurazio- eta parametro deskribapen gehiagorako, ikus [docker](https://atomgit.com/anydb/docker).
+
 ## Eraikuntza eta exekuzioa
 
 ```bash

@@ -53,6 +53,23 @@ Kwa kutumia mikondo ya asili ya nakala ya kila mkataba, AnyDB inaweza kusawazish
 | `app/` | Mzunguko wa utendaji uliojengwa ndani, programu ya hadithi ya huduma na zana za mstari wa amri |
 | `tests/` | Tathmini za mwingiliano wa msingi na vigezo vya uthibitishaji kutoka mwisho hadi mwisho |
 
+## Zindua kontena haraka
+
+Kopa [hifadhi ya uwekaji wa kontena ya AnyDB](https://github.com/anydb-run/docker) iliyojitenga ili uweze kupata moja kwa moja kundi la majaribio au mazingira ya maendeleo ya ndani yenye kidhibiti cha ndani:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Kundi dogo zaidi la majaribio (data hudumu kwa kuunganishwa kwenye ./data/pd na ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Au zindua mazingira ya maendeleo ya ndani ya kubonyeza mara moja yenye kidhibiti cha pgAdmin kisichohitaji nenosiri
+cd dev && ./up.js
+```
+
+Kwa mtandao wa ndani wa China, unaweza kubadilisha kuwa anwani ya AtomGit `https://atomgit.com/anydb/docker.git`; kwa maelezo zaidi ya mipangilio na vigezo, tazama [docker](https://atomgit.com/anydb/docker).
+
 ## Ujenzi na Uendeshaji
 
 ```bash

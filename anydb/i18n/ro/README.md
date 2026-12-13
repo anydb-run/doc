@@ -53,6 +53,23 @@ Beneficiind de fluxurile native de replicare ale fiecărui protocol, AnyDB poate
 | `app/` | Runtime integrat, daemon de serviciu și instrumente de linie de comandă |
 | `tests/` | Evaluare compatibilitate centrală și cazuri de verificare end-to-end |
 
+## Pornire rapidă a containerului
+
+Clonați depozitul independent [AnyDB – depozit de implementare a containerului](https://github.com/anydb-run/docker) pentru a experimenta cu un singur clic un cluster de demonstrație sau un mediu de dezvoltare local cu consolă integrată:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Cluster minim de demonstrație (persistența datelor este montată în ./data/pd și ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Sau porniți un mediu de dezvoltare local cu un singur clic, incluzând consola pgAdmin fără parolă
+cd dev && ./up.js
+```
+
+Pentru rețelele din China, puteți utiliza în schimb adresa AtomGit `https://atomgit.com/anydb/docker.git`; pentru mai multe configurații și explicații privind parametrii, consultați [docker](https://atomgit.com/anydb/docker).
+
 ## Construire și rulare
 
 ```bash

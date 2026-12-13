@@ -53,6 +53,23 @@ Kroz ugrađene tokove replikacije pojedinih protokola, AnyDB može sinkronizirat
 | `app/` | Ugrađeni runtime, servisni daemon i CLI alati |
 | `tests/` | Jedrni testovi kompatibilnosti i end-to-end provjere |
 
+## Brzo pokretanje kontejnera
+
+Klonirajte zasebni [AnyDB repozitorij za implementaciju kontejnera](https://github.com/anydb-run/docker) kako biste jednim klikom isprobali demonstracijski klaster ili lokalno razvojno okruženje s ugrađenom konzolom:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimalni demonstracijski klaster (trajno pohranjivanje podataka u ./data/pd i ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Ili pokrenite lokalno razvojno okruženje jednim klikom s pgAdmin konzolom bez lozinke
+cd dev && ./up.js
+```
+
+Korisnici na kineskoj mreži mogu umjesto toga upotrijebiti AtomGit adresu `https://atomgit.com/anydb/docker.git`; više informacija o konfiguraciji i parametrima potražite u [docker](https://atomgit.com/anydb/docker).
+
 ## Izgradnja i pokretanje
 
 ```bash

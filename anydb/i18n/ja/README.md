@@ -53,6 +53,23 @@ AnyDB は純 Rust で実装された分散型マルチプロトコルデータ�
 | `app/` | 組み込みランタイム、サービスデーモン、コマンドラインツール |
 | `tests/` | コア互換性評価とエンドツーエンド検証ケース |
 
+## コンテナの高速起動
+
+独立した [AnyDB コンテナデプロイリポジトリ](https://github.com/anydb-run/docker) をクローンするだけで、デモクラスタや内蔵コンソール付きのローカル開発環境をワンクリックで体験できます：
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# 最小デモクラスタ（データは ./data/pd と ./data/tikv に永続化マウント）
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# または、パスワード不要の pgAdmin コンソール付きローカル開発環境をワンクリックで起動
+cd dev && ./up.js
+```
+
+中国国内のネットワークでは、AtomGit のアドレス `https://atomgit.com/anydb/docker.git` を使用できます。詳細な設定とパラメータについては、[docker](https://atomgit.com/anydb/docker) を参照してください。
+
 ## ビルドと実行
 
 ```bash

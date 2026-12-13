@@ -53,6 +53,23 @@ Deur ingeboude replikasiestrome van elke protokol te benut, kan AnyDB data as â€
 | `app/` | Ingebedde tydraamwerk, diensdemon en opdragreÃ«ltone |
 | `tests/` | Kernversoenbaarheidstoetse en end-to-end-verifikasiegevalle |
 
+## Vinnige start van die houer
+
+Kloon die onafhanklike [AnyDB-houerverspreidingshulpbron](https://github.com/anydb-run/docker) om met een klik 'n demonstrasiekluster of 'n plaaslike ontwikkelingsomgewing met 'n ingeboude beheerpaneel te ervaar:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimum demonstrasiekluster (data word persistent aangekoppel aan ./data/pd en ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Of begin 'n plaaslike eenklik-ontwikkelingsomgewing met 'n pgAdmin-beheerpaneel sonder wagwoord
+cd dev && ./up.js
+```
+
+Vir binnelandse netwerke kan die AtomGit-adres `https://atomgit.com/anydb/docker.git` gebruik word; sien [docker](https://atomgit.com/anydb/docker) vir meer konfigurasie- en parameterverduidelikings.
+
 ## Bou en uitvoering
 
 ```bash

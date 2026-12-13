@@ -53,6 +53,23 @@ Via de native reproductiestromen van de diverse protocollen kan AnyDB data synch
 | `app/` | Ingebouwde runtime, service daemon en commandoregeltools |
 | `tests/` | Kerncompatibiliteitstevenementen en einde-voor-einde validatiegevalen |
 
+## Snelle containerstart
+
+Kloon de aparte [AnyDB container-deployrepositorie](https://github.com/anydb-run/docker) om met één klik een demo-cluster of een lokale ontwikkelomgeving met ingebouwde console te proberen:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimaal demo-cluster (gegevens persistent gemount in ./data/pd en ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Of start de lokale one-click ontwikkelomgeving met een pgAdmin-console zonder wachtwoord
+cd dev && ./up.js
+```
+
+Voor netwerken in China kun je in plaats daarvan het AtomGit-adres `https://atomgit.com/anydb/docker.git` gebruiken; voor meer configuratie- en parameterinformatie zie [docker](https://atomgit.com/anydb/docker).
+
 ## Compileren en uitvoeren
 
 ```bash

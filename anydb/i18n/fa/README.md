@@ -53,6 +53,23 @@ AnyDB یک پایگاه داده توزیع‌شده و چندپروتکوله�
 | `app/` | پیکربندی جاسازی‌شده، سرویس محافظ و ابزار خط فرمان |
 | `tests/` | ارزیابی سازگاری هسته‌ای و موارد اعتبارسنجی سرآیند تا سرآیند |
 
+## راه‌اندازی سریع کانتینر
+
+با کلون کردن [ریپوزیتوری مستقل استقرار کانتینر AnyDB](https://github.com/anydb-run/docker) می‌توانید با یک کلیک کلستر نمایشی یا محیط توسعه محلی دارای کنسول داخلی را تجربه کنید:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# حداقل کلستر نمایشی (داده‌های ماندگار در ./data/pd و ./data/tikv منتقل می‌شوند)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# یا راه‌اندازی محیط توسعه محلی یک‌کلیکی با کنسول pgAdmin بدون نیاز به گذرواژه
+cd dev && ./up.js
+```
+
+برای شبکه‌های داخلی چین می‌توانید از آدرس AtomGit یعنی `https://atomgit.com/anydb/docker.git` استفاده کنید؛ توضیحات بیشتری درباره پیکربندی و پارامترها را در [docker](https://atomgit.com/anydb/docker) بیابید.
+
 ## ساخت و اجرا
 
 ```bash

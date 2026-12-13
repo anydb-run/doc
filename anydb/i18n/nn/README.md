@@ -53,6 +53,23 @@ Gjå inngylde replikasjonsstrømar for kvar protokoll kan AnyDB som sekundærbas
 | `app/` | Inngjengd kørningsmiljø, tenestevaktar og kommandolinjeverktøy |
 | `tests/` | Kjernes kompatibilitetsvurdering og ende-til-ende verifikasjonstilfelle |
 
+## Rask oppstart av container
+
+Klon det uavhengige [AnyDB-containerdepotet](https://github.com/anydb-run/docker) for å med eitt klikk prøve ut ei demonstrasjonsklynge eller eit lokalt utviklingsmiljø med innebygd konsoll:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minste demonstrasjonsklynge (data er persisterte og monterte på ./data/pd og ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Eller start eit lokalt utviklingsmiljø med eitt klikk, med passordslaus pgAdmin-konsoll
+cd dev && ./up.js
+```
+
+Frå kinesisk nettverk kan du i staden bruke AtomGit-adressa `https://atomgit.com/anydb/docker.git`; for fleire konfigurasjonar og parameterforklaringar, sjå [docker](https://atomgit.com/anydb/docker).
+
 ## Bygging og køring
 
 ```bash

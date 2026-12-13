@@ -53,6 +53,23 @@ Grazie all'accesso ai flussi di replica nativi di ciascun protocollo, AnyDB può
 | `app/` | Runtime embedded, daemon di servizio e strumenti da riga di comando |
 | `tests/` | Valutazione della compatibilità principale e casi di verifica end-to-end |
 
+## Avvio rapido del container
+
+Clona il repository indipendente [di distribuzione container AnyDB](https://github.com/anydb-run/docker) per provare con un solo clic un cluster di dimostrazione o un ambiente di sviluppo locale con console integrata:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Cluster di dimostrazione minimo (dati persistiti in ./data/pd e ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Oppure avvia un ambiente di sviluppo locale con un solo clic e console pgAdmin senza password
+cd dev && ./up.js
+```
+
+Per le reti in Cina è possibile utilizzare l'indirizzo AtomGit `https://atomgit.com/anydb/docker.git`; per ulteriori configurazioni e descrizioni dei parametri, consulta [docker](https://atomgit.com/anydb/docker).
+
 ## Compilazione ed esecuzione
 
 ```bash

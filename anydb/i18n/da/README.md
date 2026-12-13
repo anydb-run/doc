@@ -53,6 +53,23 @@ Ved forbinding via protokollernes native replikationsstrømme kan AnyDB synkroni
 | `app/` | Indlejret runtime, service-dæmoner og kommandolinjeværktøjer |
 | `tests/` | Kernekompatibilitetsvurderinger og end-to-end-valideringstest |
 
+## Hurtig opstart af container
+
+Klon det uafhængige [AnyDB-containerudrulningsarkiv](https://github.com/anydb-run/docker) for med ét klik at afprøve et demonstrationscluster eller et lokalt udviklingsmiljø med indbygget konsol:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimalt demonstrationscluster (data-persistens monteres i ./data/pd og ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Eller start et lokalt udviklingsmiljø med ét klik og et passwordfrit pgAdmin-konsol
+cd dev && ./up.js
+```
+
+På kinesiske netværk kan du i stedet bruge AtomGit-adressen `https://atomgit.com/anydb/docker.git`; se [docker](https://atomgit.com/anydb/docker) for flere konfigurationer og parameterbeskrivelser.
+
 ## Bygning og kørsel
 
 ```bash

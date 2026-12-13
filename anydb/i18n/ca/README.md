@@ -53,6 +53,23 @@ Gràcies a l’accés als fluxos de replicació natius de cada protocol, AnyDB p
 | `app/` | Entorn d’execució integrat, dimonis de servei i eines de línia d’ordres |
 | `tests/` | Avaluació de compatibilitat bàsica i casos de verificació de cap a cap |
 
+## Arrencada ràpida del contenidor
+
+Fes un clon del [repositori independent de desplegament de contenidors AnyDB](https://github.com/anydb-run/docker) per provar amb un sol clic el clúster de demostració o l'entorn de desenvolupament local amb consola integrada:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Clúster de demostració mínim (dades persistents vinculades a ./data/pd i ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# O inicia l'entorn de desenvolupament local d'un sol clic amb consola pgAdmin sense contrasenya
+cd dev && ./up.js
+```
+
+Per a xarxes xineses, pots utilitzar l'adreça d'AtomGit `https://atomgit.com/anydb/docker.git`; per a més configuracions i descripcions dels paràmetres, consulta [docker](https://atomgit.com/anydb/docker).
+
 ## Construcció i execució
 
 ```bash

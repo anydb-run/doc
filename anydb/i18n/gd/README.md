@@ -53,6 +53,23 @@ Le sruthan cothlachaidh bhunaiteach gach pròtacal, faodaidh AnyDB dàta a chur 
 | `app/` | Ruith-fadainn a-staigh, smachd seirbheis is innealan loidhne-òrduigh |
 | `tests/` | Deuchainnean co-choireachd bhunait is cùisean dearbhadh bho thàth gu tachd |
 
+## Tòiseachadh luath nan coimeasgaidhean
+
+Clonaich an stòras neo-eisimeileach [stòras sgaoilidh coimeasgaidh AnyDB](https://github.com/anydb-run/docker) gus clàr-taisbeanaidh deuchainn no àrainneachd leasachaidh ionadail le consol a-staigh fheuchainn le aon chliog:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Clàr-taisbeanaidh deuchainn as lugha (le dàta seasmhach air a shuidheachadh aig ./data/pd agus ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# No tòisich àrainneachd leasachaidh ionadail le aon chliog aig a bheil consol pgAdmin gun fhacal-faire
+cd dev && ./up.js
+```
+
+Air lìonraidhean ann an Sìona, faodar an seòladh AtomGit `https://atomgit.com/anydb/docker.git` a chleachdadh an àite; airson tuilleadh fiosrachaidh mu chur-rèiteachaidhean agus paramadairean, faic [docker](https://atomgit.com/anydb/docker).
+
 ## Togail is ruith
 
 ```bash

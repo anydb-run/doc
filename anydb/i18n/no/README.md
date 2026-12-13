@@ -53,6 +53,23 @@ Ved å koble seg inn på protokollenes innfødte replikeringsstrømmer kan AnyDB
 | `app/` | Innebygd kjøretid, tjenestedemoner og kommandolinjeverktøy |
 | `tests/` | Kjernebaserte kompatibilitetstester og end-to-end-valideringsfall |
 
+## Rask oppstart av containere
+
+Klon den uavhengige [AnyDB deploy-repo for containere](https://github.com/anydb-run/docker) for å med ett klikk teste et demokluster eller et lokalt utviklingsmiljø med innebygd konsoll:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimalkluster (data blir varig montert i ./data/pd og ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Eller start et lokalt ett-klikk-utviklingsmiljø med passordfritt pgAdmin-konsoll
+cd dev && ./up.js
+```
+
+Ved kinesiske nettverk kan du i stedet bruke AtomGit-adressen `https://atomgit.com/anydb/docker.git`; for mer informasjon om konfigurasjon og parametre, se [docker](https://atomgit.com/anydb/docker).
+
 ## Bygging og kjøring
 
 ```bash

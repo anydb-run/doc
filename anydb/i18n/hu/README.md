@@ -53,6 +53,23 @@ A protokollok natív replikációs áramai segítségével az AnyDB meglévő ü
 | `app/` | Beágyazott futásidő, szolgáltatási démonok és parancssori eszközök |
 | `tests/` | Fő kompatibilitási értékelések és végponttól végpontig terjedő ellenőrzési tesztesetek |
 
+## Konténerek gyors indítása
+
+Klónozza a független [AnyDB-konténer-telepítési tárolót](https://github.com/anydb-run/docker), és egyetlen paranccsal kipróbálhatja a bemutatóklasztert vagy a beépített konzolos helyi fejlesztői környezetet:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimális bemutatóklaszter (az adatok perzisztens köte a ./data/pd és a ./data/tikv útvonalakon)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Vagy indítsa el a jelszómentes pgAdmin-konzolos, egyetlen paranccsal elérhető helyi fejlesztői környezetet
+cd dev && ./up.js
+```
+
+Belföldi hálózaton az AtomGit-cím használható: `https://atomgit.com/anydb/docker.git`; további konfigurációs és paraméterleírások a [docker](https://atomgit.com/anydb/docker) oldalon.
+
 ## Fordítás és futtatás
 
 ```bash

@@ -53,6 +53,23 @@ Trí shreabhanna athchóipeála indigh gach prótacal a chur isteach, is féidir
 | `app/` | Runtaim isteach, daonach seirbhíse agus uirlisí línis eoláisteach |
 | `tests/` | Tástáil comhordachta bhunúsach agus cásanna dearbhaíochta tosaigh-deireanaigh |
 
+## Tosú tapa le huirlisí
+
+Clónaigh an stór neamhspleách [leaganuithe huirlisí AnyDB](https://github.com/anydb-run/docker) chun clúster léirithe nó timpeallacht forbartha áitiúil le comhéadan ionsuite a thriail le cliceáil amháin:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Clúster léirithe íosta (le sonraí seasta naiscthe ag ./data/pd agus ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Nó tosú le timpeallacht forbartha áitiúil aon-chliceáil le comhéadan pgAdmin gan focal faire
+cd dev && ./up.js
+```
+
+Ar líonraí sa tSín, féadfar seoladh AtomGit `https://atomgit.com/anydb/docker.git` a úsáid in ionad; féach [docker](https://atomgit.com/anydb/docker) le haghaidh tuilleadh eolais faoi chumraíochtaí agus paraiméadair.
+
 ## Tógáil agus Rith
 
 ```bash

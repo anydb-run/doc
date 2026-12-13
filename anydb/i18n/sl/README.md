@@ -53,6 +53,23 @@ S priklopom na izvorne replikacijske tokove posameznih protokolov lahko AnyDB ko
 | `app/` | Vgrajeni izvajalni čas, storitveni demoni in orodja ukazne vrstice |
 | `tests/` | Ocenjevanje osnovne združljivosti in celoviti preizkusni primeri |
 
+## Hitri zagon vsebnikov
+
+Klonirajte neodvisni [repozitorij za razporeditev vsebnikov AnyDB](https://github.com/anydb-run/docker) in z enim klikom izkusite demonstracijski klaster ali lokalno razvojno okolje z vgrajeno nadzorno ploščo:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimalni demonstracijski klaster (trajno shranjevanje podatkov je priklopljeno v ./data/pd in ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Ali pa zaženite lokalno enoklikno razvojno okolje z nadzorno ploščo pgAdmin brez gesla
+cd dev && ./up.js
+```
+
+V omrežjih na Kitajskem lahko uporabite naslov AtomGit `https://atomgit.com/anydb/docker.git`; več informacij o konfiguraciji in parametrih najdete v [docker](https://atomgit.com/anydb/docker).
+
 ## Gradnja in zagon
 
 ```bash

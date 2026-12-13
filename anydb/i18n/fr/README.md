@@ -53,6 +53,23 @@ Grâce à l'intégration des flux de réplication natifs de chaque protocole, An
 | `app/` | Exécutable embarqué, démon de service et outils en ligne de commande |
 | `tests/` | Évaluation de compatibilité du noyau et cas de validation de bout en bout |
 
+## Démarrage rapide des conteneurs
+
+Cloner le [répertoire indépendant de déploiement conteneur AnyDB](https://github.com/anydb-run/docker) permet de tester en un clic le cluster de démonstration ou l'environnement de développement local avec console intégrée :
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Cluster de démonstration minimal (persistance des données montée dans ./data/pd et ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Ou lancer l'environnement de développement local en un clic avec console pgAdmin sans mot de passe
+cd dev && ./up.js
+```
+
+Pour les réseaux chinois, utiliser plutôt l'adresse AtomGit `https://atomgit.com/anydb/docker.git` ; pour plus de détails sur la configuration et les paramètres, se reporter à [docker](https://atomgit.com/anydb/docker).
+
 ## Construction et exécution
 
 ```bash
