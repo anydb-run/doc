@@ -39,6 +39,8 @@ docker compose up -d
 - `./data/pd` mounts to the scheduler node at `/pd-data`, persisting cluster topology and timestamp allocation state
 - `./data/tikv` mounts to the storage node at `/tikv-data`, persisting underlying key-value and log data
 
+The demo orchestration binds only to the host loopback address `127.0.0.1` by default, and enables quick local trial of the passwordless access protocol via the environment variable `ANYDB_VALKEY_ALLOW_NO_PASSWORD`; for production deployment, remove this environment variable and set `ANYDB_VALKEY_PASSWORD` instead.
+
 3. Check cluster health status and built-in probe endpoints:
 
 ```bash

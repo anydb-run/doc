@@ -103,8 +103,11 @@ cd anydb/docker/anydb
 # 预览识别到的上下文、仓库名、版本号与待执行命令序列
 ./dist.js --dry-run
 
-# 交叉编译双架构产物，制作混合清单镜像并推送至公网仓库
+# 交叉编译双架构产物，制作混合清单镜像，推送至公网仓库并同步英文简介页
 ./dist.js
+
+# 仅同步仓库英文简介页至 Docker Hub，不触发镜像编译与推送
+./dist.js --readme-only
 
 # 仅在本地构建当前架构镜像用于验证，不向公网推送
 ./dist.js --no-push --platforms linux/arm64
@@ -120,6 +123,9 @@ cd anydb/docker/anydb
 - `--builder`：覆盖多架构构建器实例名称
 - `--skip-build`：跳过编译器构建步骤，直接复用本地目标目录中已有的发行产物重新封包
 - `--no-push`：关闭公网推送动作，单平台构建时直接装入本地镜像库
+- `--readme`：显式指定用于更新 Docker Hub 仓库简介页的 Markdown 文件路径（默认优先使用根目录英文文档，超限时回退至纯英文源文档）
+- `--readme-only`：仅同步更新 Docker Hub 仓库简介页，跳过编译与镜像推送
+- `--no-readme`：推送镜像后跳过同步 Docker Hub 仓库简介页
 - `--dry-run`：仅打印解析结果与指令计划，不触发真实编译或镜像推送
 
 ### 独立源码多阶段构建
