@@ -39,6 +39,8 @@ docker compose up -d
 - `./data/pd` 挂载至调度节点 `/pd-data`，用于持久保存集群拓扑与时间戳分配状态
 - `./data/tikv` 挂载至存储节点 `/tikv-data`，用于持久保存底层键值与日志数据
 
+演示编排默认仅绑定宿主机回环地址 `127.0.0.1`，并通过环境变量 `ANYDB_VALKEY_ALLOW_NO_PASSWORD` 允许本地快速试用免密接入协议；生产部署请移除该环境变量并改为设置 `ANYDB_VALKEY_PASSWORD`。
+
 3. 检查集群健康状态与内置探测探针：
 
 ```bash

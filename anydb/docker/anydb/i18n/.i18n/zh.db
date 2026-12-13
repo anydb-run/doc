@@ -6238,3 +6238,963 @@ oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
 vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
 o6qhh2nEO_mpRVkakhHfHg --push .
 j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ga/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # Suíomh aonadaithe agus scaoileadh íomhánna AnyDB
+x8ebnZELs8szQKSvRzM3qQ Tugtar íomhánna aonaid il-architechtúil do AnyDB, cluaisíní eagrúcháin taispeántáin áitiúla, agus uirlisí scaoilte ar an eangáil phoiblic.
+uugYNRx67p6jaksObOPgjA Bunaithe ar chomhghabháil réitithe dinimiciúla íosta, a choimeád ar dhá thaobh méid dlúith agus cumas leathnú seachtrach, tá an íomhá réidh as an ngluas chun cluaisín TiKV a chomhcheangal chun seirbhísí comhshó PostgreSQL, MariaDB agus Valkey a bhrath.
+tXNFpiWzO8U1TCSguQhSMg # Míniú na ngluaisní
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: liosta bán chomhthéacs tógála, a cheadaíonn toráin chompiúilte agus gluaisne choigrithe réamhshocraithe amháin
+0aOjpYYeujRSssnxJy-wqQ `.env`: athairíochtaí comhshaoil ar leibhéil réamhshocraithe íomhánna agus pointí aonaid a shéascann ar an óstáig
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: sonrú íomhá athrúneacha éasca don phacáistiú toráin tras-architeachtúil
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: sonrú tógáil foinse il-chaighide neamhspleách do chomhshoideanna gan comh-chomhpháirchiú
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: scriopt chomhpháirchiú tras-architeachtúil agus bhrú go gaaradóir poiblik bunaithe ar Bun
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: comhaid eagrúcháin chlaitsín taispeántáin aon-nód, a gceanglaíonn go léiriúil gluaisne shonraithe buan
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: teimpléad comhagráit seirbhís phríomha laistigh den aonad, a dhéanann comhcheangal le nod PD sa chuid céanna den eangáil mar réamhshocrú
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: comhagrád seirbhís PD aon-ghloca
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: comhagrád stórála TiKV a chuirfeadh idirlinn dháú ginealaigh agus TTL ar siúl
+b6FGXMRGmDB8NT6Wzx0oIg # Roghnú íomhánna agus straitéis tógála
+zojBsmlYW03ZbgBrB0oxYQ Tá bonn athrúneacha [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) leathnú neamhphríobhaideach ann, a choinníonn leabharlainne dinimiciúla athrúneacha íosta agus teileiféid amháin, a dhímhníonn léiriúir ordaithe agus bainisteoir pacáistí, agus a choinníonn cumas leabharlainne seachtracha PostgreSQL a lódáil go dinimiciúil agus an méid a laghdú ag an am céanna.
+ms2n7d-6m1Exp4WDV3ZcLA Ag an am comhpháirchiú, cuir optimíocht nasc uile, aon aonad comhpháirchiú, straitéis ceatalacha cealaigh dhíreach, agus stríopa sionmbaí ar siúl; tar éis comh-chomhpháirchiú ar an óstáig chun comhadanna rithiúla dhá-architeachtúil a tháirgeadh, cuir isteach sa bhabh ionad.
+PaONDSMeQcOizYkKrmIPzA I gcóras na mbonnlínte tionscnaimh phróiseóra, tá tacar tionscnaimh AVX2 agus AES riachtanach do phlátaí deisc agus freastalaí; tá tacar tionscnaimh faidhlikigh leathnaithe agus veictear riachtanach do phlátaí leabaithe agus freastalaí dlúthais
+_ztgAJw_9o0_oflUqoKlAg # Tosaigh cluaisín taispeántáin
+c5pCyhJKH5y0Dg5PZPa3WA Tosaíonn an eagrú thíos an nod scéimseachta meiteashonra, an nod stórála eangáilín isluachaithe, agus an phríomhseirbhís ag an am céanna, agus a gceanglaíonn go díreach gluaisne shonraithe buan go gcomhaid oibrithe na hoibrithe, a chuidiú le scríobhán díosc a bhrath agus stádas a choinneáil tar éis an aonaid a athchruthú.
+D2GlO77hCmLuqKR2naTFIQ Cruthaigh gluaisne ceangail bhuan na hoibrithe agus toscaigh an cluaisín ar an gcúlra:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Seo thíos é gaol na sraith shonraithe aonaid agus an óstáig:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` ceanglaítear go dtí `/pd-data` ar an nod scéimseachta, chun toipíocht an chlaitsín agus stádas dáileála stampaí ama a choinneáil go buan
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` ceanglaítear go dtí `/tikv-data` ar an nod stórála, chun sonraí bun-eangail isluachaithe agus logacha a choinneáil go buan
+bmX-zQpdwq5i_z2KUju3hQ Seiceáil stádas sláinte an chlaitsín agus léana inmheánacha:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Féach ar stádas rith an aonaid agus ar sheiceáil shláinte
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Rith uirlis dhianóiseachta inmheánach, a bhrath comhghaolúlacht nod meiteashonra, innlín stórála agus áiseanna comhshó
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Roinn leibéil riaracháin agus léana beatha a bhrath
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Comhcheangail leis na pointí áiseála comhshó ar gach port chun ríomh agus léamh a bhrath:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Comhcheangail le port comhshó PostgreSQL
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Ceanglaigh le porta phrótacail MariaDB
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Ceanglaigh le porta phrótacail Valkey
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Féach ar an ngnéad sonraí maireachtála, stop agus athshocraigh na sonraí:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Seiceáil comhadí sonraí maireachtála faoi ghnéad mhonca an chórais óstaigh
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Ní stopp agus fág an tionscraí amháin, coinníonn sonraí díosca an chórais óstaigh chun é a chur ar ais an chéad uair eile
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Glan an gnéad sonraí áitiúil nuair a theastaíonn clúster nua a chur chun cinn
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Má tá comhthéacs daoiní ar a ainm féin cumtha ag an gcóras óstach, cuir an t-argaimh `--context` leis nó eascaigh an athróg chomhshuaigha chomhfhreagraigh ar aghaidh sula ritear na huairimh ordaithe.
+bhcBbWeSNpLuO7rGWIfdOQ # Compáil agus scaoileadh chuig an idirlíon phoiblik
+s9B10edvsoYxIHsAIQ5iAA # Éilimh chomhshuaigh
+Td_UqDx9acIodot27GPnUQ An rithtseachta Bun atá ag teastáil don script scaoilte a rith
+mJtV-j1lFRImo9OUbt9vlQ Ceadúnas an tslabhra uirlisí a chumraigh le comhéireamh Rust noctaigín ar leith agus comhpháiríreacha foinse an leabharlainne chaighdeánach
+5lR1jvU_q1B9Jjh1ZpvS2w Zig agus tógthaí cuimsithe chun traschompáil idir aicchiúirí
+F7pvAG2tkkfEL8I48LoYpg Comhshuaig inneála tionscraí a raibh logáil isteach fiansa ar an asgnaí poiblik déanta go roimhe sin
+OKlXFbh4rPC8-fANM1HQ_g # Próiseas scaoilthe le h-aon bhuaisce
+CenglXP04B3NHuIpM8VbkA Iar gnéad an tionscraí istigh, féadfar réamhamharc, tairgint poiblik oifigiúil, nó deimhniú aon-aicchiúil áitiúil a rith de réir is gá:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Réamhamharc an chomhthéacs a aithníodh, ainm an asgnaí, an uimhir chuingis agus an seicheamh ordaithe atá le rith
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Traschompáil táirgí dhá-aidicchiúil, déan íomhá liostáin mheáchain agus tairg go dtí an asgnaí poiblik
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Tóg íomhá an aidicchiúil láithreach go háitiúil amháin chun deimhniú, gan tairgint chuig an idirlíon poiblik
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Míniú ar roghanna gnáthscriptse:
+3tIU5IL3kQMlmH9N7OFptw `--image`: sáraigh ainm an asgnaí íomhtha sprioc, nuair nach bhfuil sé curtha, loighdiúil an athróg chomhshuaigha nó asgnaí réamhshocraithe an chuntais logáilte isteach anois
+jSj_8ih8V9CYw7zZISbb3w `--tag`: cuir dearbhaithe ar an gcluaisín íomhtha don scaoladh ar leith, go réamhshocraithe scaoiltear cluaisín cuingis, cluaisín cuingis le huimhir shimplí agus cluaisín "is déanaí" réamhshocraithe
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: sáraigh liosta platfórm tógtha sprioc, go réamhshocraithe cuimsíonn sé aicchiúil próiseáil coitianta ríomhaireon pearsanta agus óstaí ceo
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: sáraigh iarmhéid an laigh leibhríse bonn is ísle a ghlacann le comhoibriú don sprioc
+l7aen3Nczga6WALgTJhr_A `--context`: sórsigh ainm an chomhthéacs inneála tionscraí go soiléir, nuair nach bhfuil sé curtha, aithníonn go huathoibríoch gach nod beo
+MZ1droywcVGcxrQD0Xf_KA `--builder`: sáraigh ainm an sampla tógthaí il-aicchiúil
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: léim céim tógtha an chompailteora, úsáid go díreach táirgí scaoilthe atá ann cheana sa ghnéad sprioc áitiúil chun iad a athphacáil
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: sionsaigh gníomh tairginte poiblice, nuair a bhfuil tógtha aon-phlaifórtha, cuir go díreach isteach sa eagrán íomhtha áitiúil
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: priontáil toraidh an anailísithe agus plean na n-ordaithe amháin, gan compáil fhíor ná tairgint íomhtha a bhrú
+SSe3nIzteSI3_AGTlNxXoA # Tógtha ilchéimniu foinsechóimhe neamhspleách
+ixlnQ-qJxzxsle4z5FvIUg I gcomhshuaig éifeachtaithe in-leanúna gan traschompailtóra réamhshuite, is féidir an chumraíocht ilchéimniu chaighdeánach a rith ó shnáith an spás oibre chód chun an phacáil agus an tairgint a chríochnú:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/or/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # AnyDB ର କଣ୍ଟେନରାଇଜଡ୍ ଡିପ୍ଲଏମେଣ୍ଟ ଏବଂ ଇମେଜ୍ ପ୍ରକାଶନ
+x8ebnZELs8szQKSvRzM3qQ AnyDB ପାଇଁ ମଲ୍ଟି-ଆର୍କିଟେକ୍ଚର କଣ୍ଟେନର ଇମେଜ୍, ସ୍ଥାନୀୟ ଡିମୋ ଅର୍କେଷ୍ଟ୍ରେସନ୍ କ୍ଲଷ୍ଟର ଏବଂ ପବ୍ଲିକ୍ ନେଟୱର୍କ ପ୍ରକାଶନ ଉପକରଣ ପ୍ରଦାନ କରେ।
+uugYNRx67p6jaksObOPgjA ଇମେଜ୍ ସର୍ବନିମ୍ନ ଡାଇନାମିକ୍ ରନ୍‌ଟାଇମ୍ ଉପରେ ଆଧାରିତ, କମ୍‌ପାକ୍ଟ ଆକାର ଏବଂ ବାହ୍ୟରୁ ଏକ୍ସଟେନ୍ସନ୍ କ୍ଷମତାକୁ ସମନ୍ୱୟ କରେ; ବାକ୍ସରୁ ବାହାର କରିବାରୁ TiKV କ୍ଲଷ୍ଟର ସହ PostgreSQL, MariaDB ଓ Valkey ପ୍ରୋଟୋକଲ୍ ସେଭା ଉପଭୋଗ କରିପାରିବ।
+tXNFpiWzO8U1TCSguQhSMg # ଡିରେକ୍ଟରୀ ବର୍ଣ୍ଣନା
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: ନିର୍ମାଣ ସମ୍ପୂର୍ଣ୍ଣକ ପାଇଁ ସ୍ୱିଟଲିଷ୍ଟ, କେବଳ କମ୍ପାଇଲ୍ଡ ଆର୍ଟିଫ୍ୟାକ୍ଟ ଏବଂ ଡିଫଲ୍ଟ କନଫିଗ୍ ଡିରେକ୍ଟରୀକୁ ମାତ୍ର ଅନୁମତି ଦିଏ
+0aOjpYYeujRSssnxJy-wqQ `.env`: ଡିମୋ ଅର୍କେଷ୍ଟ୍ରେସନ୍ ପାଇଁ ଡିଫଲ୍ଟ ଇମେଜ୍ ଟ୍ୟାଗ୍ ଏବଂ ହୋଷ୍ଟ୍ ମ୍ୟାପ୍ଡ ପୋର୍ଟ ପରିବେଶ ଚଳରାଶି
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: କ୍ରସ୍-ଆର୍କିଟେକ୍ଚର ଆର୍ଟିଫ୍ୟାକ୍ଟ ପ୍ୟାକେଜିଂ ପାଇଁ ହଲାଇଟ୍ୱେଟ୍ଟ ରନ୍‌ଟାଇମ୍ ଇମେଜ୍ ସଂଜ୍ଞା
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: କ୍ରସ୍-କମ୍ପାଇଲ୍ ବିନା ଇନ୍ଭାଇରୋନମେଣ୍ଟ ପାଇଁ ସ୍ୱାଧୀନ ମଲ୍ଟି-ଷ୍ଟେଜ୍ ସୌତ୍ସ କୋଡ୍ ନିର୍ମାଣ ସଂଜ୍ଞା
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: Bun ଉପରେ ଆଧାରିତ କ୍ରସ୍-ଆର୍କିଟେକ୍ଚର କମ୍ପାଇଲେସନ୍ ଏବଂ ପବ୍ଲିକ୍ ରିପୋଜିଟରୀକୁ ପ୍{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: ଏକକ-ନୋଡ୍ ଡିମୋ କ୍ଲଷ୍ଟର ଅର୍କେଷ୍ଟ୍ରେସନ୍ ଫାଇଲ୍, ସ୍ଥାୟୀ ଡାଟା ଡିରେକ୍ଟରୀକୁ ସ୍ପଷ୍ଟ ଭାବେ ମାଉଣ୍ଟ କରେ
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: କଣ୍ଟେନର୍‌ର ମୁଖ୍ୟ ସେବା କନଫିଗରେସନ୍ ଟେମ୍ପଲେଟ୍, ଡିଫଲ୍ଟରେ ସମାନ ନେଟୱର୍କର PD ନୋଡ୍‌ଗୁଡ଼ିକ ସହ ସଂଯୋଗ କରେ
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: ଏକକ-ରେପ୍ଲିକା PD ସେବା କନଫିଗରେସନ୍
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: ଦ୍ୱିତୀୟ ପିଢ଼ିର ଇଣ୍ଟରଫେସ୍ ଏବଂ TTL ସକ୍ରିୟ କରୁଥିବା TiKV ଷ୍ଟୋରେଜ୍ କନଫିଗରେସନ୍
+b6FGXMRGmDB8NT6Wzx0oIg # ଇମେଜ୍ ଚୟନ ଏବଂ ନିର୍ମାଣ ରଣନୀତି
+zojBsmlYW03ZbgBrB0oxYQ ରନ୍‌ଟାଇମ୍ ବେସ୍‌ଟି [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) ର ଅ-ପ୍ରିଭିଲେଜ୍ ଭେରିଆଣ୍ଟ୍ ବ୍ୟବହାର କରେ; କେବଳ ସର୍ବନିମ୍ନ ରନ୍‌ଟାଇମ୍ ଡାଇନାମିକ୍ ଲାଇବ୍ରେରୀ ଏବଂ ସର୍ଟିଫିକେଟ୍ ରଖି, କମାଣ୍ଡ ଇଣ୍ଟରପ୍ରିଟର୍ ଓ ପ୍ୟାକେଜ୍ ମ୍ୟାନେଜର୍‌କୁ ହଟାଇ ଆକାର ହ୍ରାସ କରେ, ତଥାପି ବାହ୍ୟ PostgreSQL ଏକ୍ସଟେନ୍ସନ୍‌କୁ ଡାଇନାମିକ୍ ଭାବେ ଲୋଡ୍ କରିବାର କ୍ଷମତା ବଜାୟ ରଖେ
+ms2n7d-6m1Exp4WDV3ZcLA କମ୍ପାଇଲ୍ ସମୟରେ ସମ୍ପୂର୍ଣ୍ଣ ଲିଙ୍କ୍-ଟାଇମ୍ ଅପ୍ଟିମାଇଜେସନ୍, ଏକକ କମ୍ପାଇଲ୍ ୟୁନିଟ୍, ଏକ୍ସେପ୍ସନ୍‌କୁ ସିଧାସଳଖ ବନ୍ଦ କରିବା ରଣନୀତି ଏବଂ ସିମ୍ବଲ୍ କଟିଂ ସକ୍ରିୟ କରାଯାଏ; ହୋଷ୍ଟ୍‌ରେ କ୍ରସ୍-କମ୍ପାଇଲ୍ କରି ଦୁଇ-ଆର୍କିଟେକ୍ଚର୍ ଏକ୍ସିକ୍ୟୁଟେବଲ୍ ତିଆରି ହେବା ପରେ ସେଗୁଡ଼ିକୁ ସିଧାସଳଖ ବେସ୍ ଇମେଜ୍‌ରେ ସନ୍ନିବେଶ କରାଯାଏ
+PaONDSMeQcOizYkKrmIPzA ପ୍ରୋସେସର୍ ନିର୍ଦ୍ଦେଶ ବେସ୍‌ଲାଇନ୍‌ରେ, ଡେସ୍କଟପ୍ ଏବଂ ସର୍ଭର୍ ପ୍ଲାଟଫର୍ମଗୁଡ଼ିକୁ AVX2 ଓ AES ନିର୍ଦ୍ଦେଶ ସେଟ୍ ସମର୍ଥନ କରିବାକୁ ପଡ଼େ; ଏମ୍ବେଡେଡ୍ ଏବଂ ଉଚ୍ଚ-ଘନତା ସର୍ଭର୍ ପ୍ଲାଟଫର୍ମଗୁଡ଼ିକୁ ବିସ୍ତାରିତ ଏନ୍‌କ୍ରିପ୍ସନ୍ ଓ ଭେକ୍ଟର୍ ନିର୍ଦ୍ଦେଶ ସେଟ୍ ସମର୍ଥନ କରିବାକୁ ପଡ଼େ
+_ztgAJw_9o0_oflUqoKlAg # ଡିମୋ କ୍ଲଷ୍ଟର୍ ଆରମ୍ଭ କରନ୍ତୁ
+c5pCyhJKH5y0Dg5PZPa3WA ନିମ୍ନଲିଖିତ ଅର୍କେଷ୍ଟ୍ରେସନ୍ ଏକାସାଙ୍ଗେ ମେଟାଡାଟା ସ୍କେଡ୍ୟୁଲିଂ ନୋଡ୍, ବଣ୍ଟିତ କୀ-ଭାଲ୍ୟୁ ଷ୍ଟୋରେଜ୍ ନୋଡ୍ ଏବଂ ମୁଖ୍ୟ ସେବାକୁ ଚାଲୁ କରେ; ସ୍ଥାୟୀ ଡାଟା ଡିରେକ୍ଟରୀକୁ ସିଧାସଳଖ ହୋଷ୍ଟ୍‌ର କାର୍ଯ୍ୟ ଡିରେକ୍ଟରୀରେ ମାଉଣ୍ଟ କରେ, ଯାହା ଡିସ୍କ ଲେଖନକୁ ପର୍ଯ୍ୟବେକ୍ଷଣ କରିବା ଏବଂ କଣ୍ଟେନର୍ ପୁନର୍ନିର୍ମାଣ ପରେ ଅବସ୍ଥା ବଜାୟ ରଖିବାକୁ ସହଜ କରେ
+D2GlO77hCmLuqKR2naTFIQ ହୋଷ୍ଟ୍‌ରେ ସ୍ଥାୟୀ ମାଉଣ୍ଟ ଡିରେକ୍ଟରୀ ସୃଷ୍ଟି କରି ପୃଷ୍ଠଭୂମିରେ କ୍ଲଷ୍ଟର୍ ଆରମ୍ଭ କରନ୍ତୁ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ ହୋଷ୍ଟ୍ ଏବଂ କଣ୍ଟେନର୍ ଡାଟା ଭଲ୍ୟୁମ୍ ମ୍ୟାପିଂ ସମ୍ପର୍କ ନିମ୍ନପ୍ରକାର:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` ସ୍କେଡ୍ୟୁଲିଂ ନୋଡ୍‌ର `/pd-data` ରେ ମାଉଣ୍ଟ ହୁଏ, ଯାହା କ୍ଲଷ୍ଟର୍ ଟୋପୋଲୋଜି ଏବଂ ଟାଇମ୍‌ଷ୍ଟାମ୍ପ ବଣ୍ଟନ ଅବସ୍ଥାକୁ ସ୍ଥାୟୀ ଭାବେ ସଂରକ୍ଷଣ କରେ
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` ଷ୍ଟୋରେଜ୍ ନୋଡ୍‌ର `/tikv-data` ରେ ମାଉଣ୍ଟ ହୁଏ, ଯାହା ଅଧୋସ୍ତରୀୟ କୀ-ଭାଲ୍ୟୁ ଏବଂ ଲଗ୍ ଡାଟାକୁ ସ୍ଥାୟୀ ଭାବେ ସଂରକ୍ଷଣ କରେ
+bmX-zQpdwq5i_z2KUju3hQ କ୍ଲଷ୍ଟର୍‌ର ସ୍ୱାସ୍ଥ୍ୟ ଅବସ୍ଥା ଏବଂ ଅନ୍ତର୍ନିହିତ ଡିଟେକ୍ସନ୍ ପ୍ରୋବ୍‌ଗୁଡ଼ିକ ଯାଞ୍ଚ କରନ୍ତୁ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # କଣ୍ଟେନର୍ ଚାଲୁ ଅବସ୍ଥା ଏବଂ ସ୍ୱାସ୍ଥ୍ୟ ଯାଞ୍ଚ ଅବସ୍ଥା ଦେଖନ୍ତୁ
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # ଅନ୍ତର୍ନିହିତ ଡାୟାଗ୍ନୋଷ୍ଟିକ୍ ଉପକରଣ ଚଳାଇ ମେଟାଡାଟା ନୋଡ୍, ଷ୍ଟୋରେଜ୍ ଇଞ୍ଜିନ୍ ଏବଂ ପ୍ରୋଟୋକଲ୍ ଲିସେନିଂର ସଂଯୋଗକୁ ଯାଞ୍ଚ କରନ୍ତୁ
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # ପରିଚାଳନା ପକ୍ଷର ସ୍ୱାସ୍ଥ୍ୟ ଏବଂ ଲାଇଭ୍‌ନେସ୍ ପ୍ରୋବ୍‌ଗୁଡ଼ିକୁ ଆକ୍ସେସ୍ କରନ୍ତୁ
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA ବିଭିନ୍ନ ପ୍ରୋଟୋକଲ୍ ଲିସେନିଂ ପୋର୍ଟ ସହ ସଂଯୋଗ କରି ପଠନ-ପଠନ ଅନୁଭବ କରନ୍ତୁ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # PostgreSQL ପ୍ରୋଟୋକଲ୍ ପୋର୍ଟ ସହ ସଂଯୋଗ କରନ୍ତୁ
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # MariaDB ପ୍ରୋଟୋକୋଲ୍ ପୋର୍ଟ ସହ ସଂଯୋଗ କରନ୍ତୁ
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Valkey ପ୍ରୋଟୋକୋଲ୍ ପୋର୍ଟ ସହ ସଂଯୋଗ କରନ୍ତୁ
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg ସ୍ଥାୟୀକୃତ ଡିରେକ୍ଟୋରୀ ଯାଞ୍ଚ କରନ୍ତୁ, ବନ୍ଦ ଓ ଡାଟା ରିସେଟ୍ କରନ୍ତୁ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # ହୋଷ୍ଟ୍ ମେସିନ୍‌ର ମାଉଣ୍ଟ୍ କରାଯାଇଥିବା ଡିରେକ୍ଟୋରୀରେ ଥିବା ସ୍ଥାୟୀକୃତ ଡାଟା ଫାଇଲ୍‌ଗୁଡ଼ିକ ଯାଞ୍ଚ କରନ୍ତୁ
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # କେବଳ କଣ୍ଟେନର୍‌କୁ ବନ୍ଦ କରି ଅନମାଉଣ୍ଟ୍ କରନ୍ତୁ, ହୋଷ୍ଟ୍ ଡିସ୍କ୍‌ର ଡାଟା ଅକ୍ଷୁଣ୍ଣ ରଖନ୍ତୁ ପରବର୍ତ୍ତୀ ଥର ପୁନରୁଦ୍ଧାର ପାଇଁ
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # କ୍ଲଷ୍ଟର୍‌କୁ ସମ୍ପୂର୍ଣ୍ଣ ନୂଆ ଭାବେ ଆରମ୍ଭ କରିବା ଆବଶ୍ୟକ ହେଲେ ସ୍ଥାନୀୟ ଡାଟା ଡିରେକ୍ଟୋରୀ ସଫା କରନ୍ତୁ
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg ଯଦି ହୋଷ୍ଟ୍ ମେସିନ୍‌ରେ ସ୍ୱତନ୍ତ୍ର ନାମିତ ଡାଏମନ୍ ପ୍ରକ୍ରିୟା ପରିପ୍ରେକ୍ଷ୍ୟ ସକ୍ରିୟ ରହିଛି, ତେବେ ଅର୍କେଷ୍ଟ୍ରେସନ୍ କମାଣ୍ଡ୍ ଚଳାଇବା ପୂର୍ବରୁ `--context` ପାରାମିଟର୍ ଯୋଡ଼ନ୍ତୁ କିମ୍ବା ସମ୍ପୃକ୍ତ ପରିବେଶ ଚଳକ ରପ୍ତାନି କରନ୍ତୁ।
+bhcBbWeSNpLuO7rGWIfdOQ # କମ୍ପାଇଲ୍ କରି ସାର୍ବଜନୀନ ନେଟୱର୍କରେ ପ୍ରକାଶ କରନ୍ତୁ
+s9B10edvsoYxIHsAIQ5iAA # ପରିବେଶ ଆବଶ୍ୟକତା
+Td_UqDx9acIodot27GPnUQ ପ୍ରକାଶ ସ୍କ୍ରିପ୍ଟ୍ ଚଳାଇବା ପାଇଁ ଆବଶ୍ୟକ Bun ରନ୍‌ଟାଇମ୍
+mJtV-j1lFRImo9OUbt9vlQ ଟୁଲ୍‌ଚେନ୍ କନଫିଗରେସନ୍‌ରେ ନିର୍ଦ୍ଦିଷ୍ଟ ସଂସ୍କରଣର ନାଇଟ୍
+5lR1jvU_q1B9Jjh1ZpvS2w ବହୁ-ଆର୍କିଟେକ୍ଚର କ୍ରସ୍-କମ୍ପାଇଲିଂ ପାଇଁ Zig ଓ ପ୍ୟାକେଜ୍ଡ ବୁଇଲ୍ଡର
+F7pvAG2tkkfEL8I48LoYpg ଲକ୍ଷ୍ୟ ସାର୍ବଜନୀନ ଇମେଜ୍ ରେପୋଜିଟୋରୀ ପାଇଁ ପ୍ରାୟେକ୍ଷିକ ଭାବେ ପ୍ରମାଣୀକରଣ ଲଗିନ୍ ସମ୍ପୂର୍ଣ୍ଣ କରାଯାଇଥିବା କଣ୍ଟେନର ଇନ୍ଜିନ୍ ପରିବେଶ
+OKlXFbh4rPC8-fANM1HQ_g # ଏକ-କ୍ଲିକ୍ ପ୍ରକାଶନ ପ୍ରକ୍ରିୟା
+CenglXP04B3NHuIpM8VbkA କଣ୍ଟେନର ଡାଇରେକ୍ଟରୀରେ ପ୍ରବେଶ ପରେ, ଆବଶ୍ୟକତା ଅନୁସାରେ ପ୍ରିଭ୍ୟୁ, ଅଫିସିଆଲ୍ ପବ୍ଲିକ୍ ପୁଶ୍ କିମ୍ବା ସ୍ଥାନୀୟ ଏକ-ଆର୍କିଟେକ୍ଚର ପ୍ରମାଣନ କରାଯାଇପାରେ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # ଚିହ୍ନିତ ଡକ୍ସଟେକ୍ଷ୍ଟ, ରେପୋଜିଟୋରୀ ନାମ, ଭର୍ସନ ନମ୍ବର ଓ ସମ୍ଭାବ୍ୟ କମାଣ୍ଡ କ୍ରମର ପ୍ରିଭ୍ୟୁ
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # ଦ୍ୱି-ଆର୍କିଟେକ୍ଚର ଉତ୍ପାଦର କ୍ରସ୍-କମ୍ପାଇଲିଂ କରି ମିଶ୍ଡ ମାନିଫେଷ୍ଟ ଇମେଜ୍ ତਿਆରିକରି ପବ୍ଲିକ୍ ରେପୋଜିଟୋରୀରେ ପୁଶ୍ କରିବ
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # କେବଳ ସ୍ଥାନୀୟ ଭାବରେ ବର୍ତ୍ତମାନ ଥିବା ଆର୍କିଟେକ୍ଚର ଇମେଜ୍ ବୁଇଲ୍ଡ କରି ପ୍ରମାଣନ ପାଇଁ ବ୍ୟବହାର କରିବ, ପବ୍ଲିକ୍ରେ ପୁଶ୍ ନକରିବ
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA ସାଧାରଣ ସ୍କ୍ରିପ୍ଟ ବିକଳ୍ପ ବିବରଣୀ:
+3tIU5IL3kQMlmH9N7OFptw `--image`：ଲକ୍ଷ୍ୟ ଇମେଜ୍ ରେପୋଜିଟୋରୀ ନାମ ଅବଦାରଣ କରିବ, ନଦେଲେ ପ୍ରଥମେ ପରିବେଶ ଚଳରାଶି କିମ୍ବା ବର୍ତ୍ତମାନ ଲଗିନ୍‌ କରାଯାଇଥିବା ଖାତାର ଡିଫଲ୍ଟ ରେପୋଜିଟୋରୀ ପଢ଼ାଯିବ
+jSj_8ih8V9CYw7zZISbb3w `--tag`：ନିର୍ଦ୍ଦିଷ୍ଟ ପ୍ରକାଶନ ପାଇଁ ଇମେଜ୍ ଟାଗ୍ ଅନୁଦାନ କରିବ, ଅନୁପସ୍ଥିତରେ ଏକସାଙ୍ଗରେ ଭର୍ସନ ଟାଗ୍, ଭର୍ସନ-କମିଟ୍ ସାରାଂଶ ଟାଗ୍ ଓ ଡିଫଲ୍ଟ ଲେଟେଷ୍ଟ ଟାଗ୍ ପ୍ରକାଶନ ହେବ
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`：ଲକ୍ଷ୍ୟ ବୁଇଲ୍ଡ ପ୍ଲାଟଫର୍ମ ତାଲିକା ଅବଦାରଣ କରିବ, ଡିଫଲ୍ଟରେ ସାଧାରଣ ପର୍ସନାଲ୍ କମ୍ପ୍ୟୁଟର ଓ କ୍ଲାଉଡ୍ ହୋଷ୍ଟ ପ୍ରୋସେସର ଆର୍କିଟେକ୍ଚର ଅନ୍ତର୍ଭୁକ୍ତ
+MTNpPrCPXA9HwiDXSjYriA `--glibc`：ଲକ୍ଷ୍ୟ ମୌଳିକ ଲାଇବ୍ରେରୀର ନିମ୍ନତମ ସମ୍ପାତିକତା ଭର୍ସନର ସରଣାମୀ ଅବଦାରଣ କରିବ
+l7aen3Nczga6WALgTJhr_A `--context`：କଣ୍ଟେନର ଇନ୍ଜିନ୍ ଡକ୍ସଟେକ୍ଷ୍ଟ ନାମ ସ୍ପଷ୍ଟ ଭାବରେ ନିର୍ଦ୍ଦେଶନ କରିବ, ନଦେଲେ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ସକ୍ରିୟ ନୋଡ୍ ଗୁଡ଼ିକୁ ଗୋଟିଏ ପରେ ଗୋଟିଏ ଡିଟେକ୍ଟ କରାଯିବ
+MZ1droywcVGcxrQD0Xf_KA `--builder`：ବହୁ-ଆର୍କିଟେକ୍ଚର ବୁଇଲ୍ଡର ନଷ୍ଟେନ୍ସ ନାମ ଅବଦାରଣ କରିବ
+aeJqdCeEkAuBVd1awGpIww `--skip-build`：କମ୍ପାଇଲର ବୁଇଲ୍ଡ ପଦକ୍ଷେପ ଅତିକ୍ରମ କରି ସିଧା ସ୍ଥଳରେ ସ୍ଥାନୀୟ ଲକ୍ଷ୍ୟ ଡାଇରେକ୍ଟରୀରେ ପୂର୍ବରୁ ଥିବା ବିତରଣ ଉତ୍ପାଦକୁ ପୁନଃ-ପ୍ୟାକେଜ୍ କରିବ
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`：ପବ୍ଲିକ୍ ପୁଶ୍ କ୍ରିୟା ବନ୍ଦ କରିବ, ଏକ-ପ୍ଲାଟଫର୍ମ ବୁଇଲ୍ଡ ସମୟରେ ସିଧା ସ୍ଥଳରେ ସ୍ଥାନୀୟ ଇମେଜ୍ ଲାଇବ୍ରେରୀରେ ରଖିବ
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`：କେବଳ ପ୍ରତିଦାୟନ ଫଳାଫଳ ଓ ନିର୍ଦ୍ଦେଶ ଯୋଜନା ମୁଦ୍ରଣ କରିବ, ପ୍ରକୃତ କମ୍ପାଇଲିଂ କିମ୍ବା ଇମେଜ୍ ପୁଶ୍ ଟ୍ରିଗର୍ ନକରିବ
+SSe3nIzteSI3_AGTlNxXoA # ସ୍ୱାଧୀନ ସର୍ସ କୋଡ୍ ବହୁ-ପର୍ଯ୍ୟାୟ ବୁଇଲ୍ଡ
+ixlnQ-qJxzxsle4z5FvIUg ପୂର୍ବନିର୍ମିତ କ୍ରସ୍-କମ୍ପାଇଲର ନଥିବା CI ପରିବେଶରେ, କୋଡ୍ ଓର୍କସ୍ପେସର ମୂଳ ଡାଇରେକ୍ଟରୀରେ ପ୍ରମାଣିକ ବହୁ-ପର୍ଯ୍ୟାୟ ବର୍ଣ୍ଣନା ଫାଇଲ୍ ଚାଳନା କରି ପ୍ୟାକେଜିଂ ଓ ପୁଶ୍ ସମ୍ପୂର୍ଣ୍ଣ କରାଯାଇପାରେ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/uk/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # Контейнерне розгортання AnyDB та публікація образів
+x8ebnZELs8szQKSvRzM3qQ Забезпечує багатоплатформні контейнерні образи для AnyDB, локальні демонстраційні оркестровані кластери та інструменти публікації у загальнодоступні репозиторії.
+uugYNRx67p6jaksObOPgjA Образи базуються на мінімальному динамічному рантаймі, що поєднує компактний обсяг із можливістю зовнішнього розширення; одразу готові до підключення до кластера TiKV для роботи з протокольними службами PostgreSQL, MariaDB та Valkey.
+tXNFpiWzO8U1TCSguQhSMg # Опис каталогів
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: білий список контексту збирання, що пропускає лише артефакти компіляції та каталог конфігурацій за замовчуванням
+0aOjpYYeujRSssnxJy-wqQ `.env`: змінні середовища міток образів за замовчуванням та портів мапінгу на хості для демонстраційної оркестрації
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: визначення легкого runtime-образу для пакування кросплатформних артефактів
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: незалежне багатостадійне збирання з вихідного коду для середовищ без крос-компіляції
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: скрипт крос-компіляції та публікації у загальнодоступні репозиторії на основі Bun
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: файл оркестрації демо-кластера з одним вузлом, з явним підключенням каталогу персистентних даних
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: шаблон конфігурації основної служби в контейнері, за замовчуванням підключений до вузла PD в межах однієї мережі
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: конфігурація служби PD з одним репліком
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: конфігурація сховища TiKV з увімкненою другою генерацією інтерфейсу та TTL
+b6FGXMRGmDB8NT6Wzx0oIg # Вибір базового образу та стратегія збирання
+zojBsmlYW03ZbgBrB0oxYQ За базування для виконання використовується непривілейований варіант [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), у якому зберігаються лише мінімальні динамічні бібліотеки рантайму та сертифікати, прибрано інтерпретатор команд і менеджер пакетів, що дозволяє зменшити обсяг, водночас зберігаючи можливість динамічного завантаження зовнішніх розширень PostgreSQL
+ms2n7d-6m1Exp4WDV3ZcLA На етапі компіляції увімкнено повну оптимізацію на етапі лінкування, єдину одиницю компіляції, стратегію прямого переривання винятків та скорочення символів; після крос-компіляції на хості отримані виконувані файли для двох архітектур безпосередньо встановлюють у базовий образ
+PaONDSMeQcOizYkKrmIPzA Щодо базових інструкцій процесора: платформи для десктопів і серверів потребують підтримки наборів інструкцій AVX2 та AES, а вбудовані та високощільні серверні платформи — розширених наборів інструкцій шифрування та векторних обчислень
+_ztgAJw_9o0_oflUqoKlAg # Запуск демонстраційного кластера
+c5pCyhJKH5y0Dg5PZPa3WA Наведена нижче оркестрація одночасно запускає вузол розподілу метаданих, вузол розподіленого key-value сховища та основну службу, а також безпосередньо підключує каталог персистентних даних до робочого каталогу хоста, що полегшує спостереження за записом на диск та збереження стану після перетворення контейнерів.
+D2GlO77hCmLuqKR2naTFIQ Створити каталог для персистентного підключення на хості та запустити кластер у фоновому режимі:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Відповідність між томами даних хоста та контейнера наведена нижче:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` підключено до `/pd-data` на вузлі розподілу метаданих для персистентного зберігання топології кластера та стану призначення часових міток
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` підключено до `/tikv-data` на вузлі сховища для персистентного зберігання базових key-value даних та журналів
+bmX-zQpdwq5i_z2KUju3hQ Перевірити стан здоров'я кластера та вбудовані діагностичні зонди:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Перегляд стану роботи контейнерів та перевірки здоров'я
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Запуск вбудованого діагностичного інструмента для перевірки з'єднання з вузлом метаданих, рушієм сховища та протокольними слухачами
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Доступ до зондів здоров'я та доступності на сторінці керування
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Підключитися до портів протокольних слухачів для спроб читання та запису:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Підключення до порту протоколу PostgreSQL
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Порт підключення до протоколу MariaDB
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Порт підключення до протоколу Valkey
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Перегляд каталогу зберігання, зупинка та скидання даних:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Перевірка файлів постійних даних у каталозі призначення хоста
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Зупинка та зняття контейнера без видалення; дані на диску хоста зберігаються для наступного відновлення
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Очищення локального каталогу даних при повному переініціалізуванні кластера
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Якщо на хості активовано іменований контекст демон-процесу, додайте параметр `--context` або експортуйте відповідну змінну середовища, перш ніж виконати оркестраційні команди.
+bhcBbWeSNpLuO7rGWIfdOQ # Компіляція та публікація у відкритий інтернет
+s9B10edvsoYxIHsAIQ5iAA # Вимоги до середовища
+Td_UqDx9acIodot27GPnUQ Рунтайм Bun, необхідний для запуску скрипту публікації
+mJtV-j1lFRImo9OUbt9vlQ Налаштування інструментального ланцюга із зазначеною nightly-версією компілятора Rust та компонентами вихідного коду стандартної бібліотеки
+5lR1jvU_q1B9Jjh1ZpvS2w Zig та обгортковий збирач для перехресної компіляції між архітектурами
+F7pvAG2tkkfEL8I48LoYpg Середовище контейнерного рушія, в якому вже виконано автентифіковане приєднання до цільового публічного реєстру образів
+OKlXFbh4rPC8-fANM1HQ_g # Однокроковий процес публікації
+CenglXP04B3NHuIpM8VbkA Після переходу до каталогу контейнера за потреби виконайте попередній перегляд, офіційне штовхування у відкритий інтернет або локальну перевірку для однієї архітектури:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Попередній перегляд виявленого контексту, назви репозиторію, номера версії та черги команд для виконання
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Перехресна компіляція для двох архітектур, створення образу з комбінованим маніфестом та штовхування у публічний реєстр
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Тільки локальна збірка образу для поточної архітектури з метою перевірки, без штовхування у відкритий інтернет
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Опис поширених опцій скрипту:
+3tIU5IL3kQMlmH9N7OFptw `--image`: перевизначення назви цільового реєстру образів; якщо не вказано, пріоритетно читається змінна середовища або реєстр за замовчуванням поточного облікового запису
+jSj_8ih8V9CYw7zZISbb3w `--tag`: додавання вказаних міток образу для публікації; за замовчуванням одночасно публікуються мітка версії, мітка версії з хешем коміта та мітка за замовчуванням `latest`
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: перевизначення списку цільових платформ збірки; за замовчуванням охоплює поширені архітектури процесорів персональних комп'ютерів та хмарних хостів
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: перевизначення суфікса мінімально сумісної версії базової бібліотеки
+l7aen3Nczga6WALgTJhr_A `--context`: явне вказування назви контексту контейнерного рушія; якщо не вказано, автоматично послідовно виявляються активні вузли
+MZ1droywcVGcxrQD0Xf_KA `--builder`: перевизначення назви інстансу багатоплатформного збирача
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: пропускання кроку збирання компілятором, безпосереднє повторне використання наявних дистрибутивних артефактів у локальному цільовому каталозі для пакування
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: вимкнення штовхування у відкритий інтернет; при збірці для однієї платформи образ безпосередньо встановлюється у локальний реєстр
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: виведення лише результатів розбору та плану команд, без факту компіляції чи штовхування образів
+SSe3nIzteSI3_AGTlNxXoA # Незалежна багатостадійна збірка з вихідного коду
+ixlnQ-qJxzxsle4z5FvIUg У середовищі CI без попередньо встановлених перехресних компіляторів можна запустити стандартний описник багатостадійного процесу в корені робочого каталогу для пакування та штовхування:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/af/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # AnyDB-konteïnerimplementasie en beeldpublikasie
+x8ebnZELs8szQKSvRzM3qQ Bied multiduie arkitektuurkonteïnerbeelde vir AnyDB, plaaslike demokluster-orkestrasie en openbare netwerkpublikasie-instrumente.
+uugYNRx67p6jaksObOPgjA Beelde is gebaseer op 'n minima dinamiese runtime-omskepeling wat kompakte grootte met eksterne uitbreidingsvermoë in balans hou; out-of-the-box kan dit gebruik word om 'n TiKV-kluister te koppel en toegang tot PostgreSQL-, MariaDB- en Valkey-protokolbedienings te verkry.
+tXNFpiWzO8U1TCSguQhSMg # Gidsverklaring
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: kompileringkonteks-witlys; slegs produkkompilering en verstelde konfigurasiegids word toegelaat
+0aOjpYYeujRSssnxJy-wqQ `.env`: verstelde beeldetikette en hostmasien-gekaarte poorte-omgewingsverwysers wat vir demokluster-orkestrasie gebruik word
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: ligte runtime-beelddefinisie vir kruis-arkitektuurprodukpakkete
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: onafhanklike multiduie bronkode-kompilieringdefinisie vir omgewings sonder kruiskompilering
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: op Bun-gebaseerde kruis-arkitektuurgeskiedknie en openbare netwerkrepousitoe-drukkieskript
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: enkelpunt demokluster-orkestrasiebestand, wat die permanente data-gids uitdruklik aan die hostmasien koppel
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: hooftdienskonfigurasiesjabloon binne die konteïner, koppel standaard aan die PD-knoop in dieselfde netwerk
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: enkelskiet PD-dienskonfigurasie
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: TiKV-bergkonfigurasie met tweedee generasie koppelvlak en TTL aktief
+b6FGXMRGmDB8NT6Wzx0oIg # Beeldkeuse en boustrategie
+zojBsmlYW03ZbgBrB0oxYQ Die runtime-basis gebruik die niegeprivileerde variante van [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), behou slegs die minima dinamiese runtimebibliotieke en sertifikate, skakel die opdragtolk en pakketbestuurder uit, en verminder grootte terwyl die vermoë om eksterne PostgreSQL-ekstensies dinamies te laai behou word
+ms2n7d-6m1Exp4WDV3ZcLA Tydens kompilering word voltydse skakeltyd-optimalisering, enkele kompileringseenheid, direkte onderbrekingsstrategie en simboolafsnit aktief; die dubbel-arkitektuur uitvoerbare lêers wat op die hostmasien deur kruiskompilering geproduseer word, word direk in die basisbeeld gelaa
+PaONDSMeQcOizYkKrmIPzA Op prosessorinstruksie-baseline-vlak vereis desktop- en bedienerplatforms ondersteuning vir AVX2- en AES-instruksiegroepe, terwyl ingesluit en hoëdigte bedienerplatforms uitgebreide enkripsie- en vektorinstruksiegroepe vereis
+_ztgAJw_9o0_oflUqoKlAg # Demokluster begin
+c5pCyhJKH5y0Dg5PZPa3WA Die volgende orkestrasie sal gelyktydig die metadata-bedienknoop, gedistribueerde sleutel-waarde-bergknoop en die hooftdiens aktiveer, en die permanente data-gids word direk aan die hostmasien-werkligging gekoppel, sodat skrywings na die skakel waargeneem kan word en die toestand behou word nadat die konteïner herbou is.
+D2GlO77hCmLuqKR2naTFIQ Skep die hostmasien-permanente koppelgids en begin die kluister in die agtergrond:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Die hostmasien- en konteïner-datalêerkaartverhouding is soos volg:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` word aan die bedienknoop se `/pd-data` gekoppel, vir permanente stoor van kluister-topologie en tydstempel-toewysingsstatus
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` word aan die bergknoop se `/tikv-data` gekoppel, vir permanente stoor van onderliggende sleutel-waarde- en logdata
+bmX-zQpdwq5i_z2KUju3hQ Kontroleer die kluister-gesondheid en ingeboude ontdekkingsproet:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Konteïner-draaistatus en gesondheidstoetse besigtig
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Bieboude diagnostiese gereedskap uitvoer, verifieer metadata-knuoppunte, berginjin en protokol-monitor-verbinding
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Beheernood gesondheid- en lewenskragproet toegang
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Koppel aan die protokol-monitorpoorte vir lees-skryf-ervaring:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Koppel aan die PostgreSQL-protokolport
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Verbind die MariaDB-protokolport
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Verbind die Valkey-protokolport
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Beskik die persistensiegids, stop en herstel die data:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Inspecteer die persistensiedata-lêers onder die gelaaide gids van die gasheerstelsel
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Stop en laai die kontener af, behou die gasheer-diskdata vir die volgende herstel
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Skoon die plaaslike datagids af wanneer 'n nuwe kluster-inisialisering vereis word
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg As die gasheerstelsel 'n onafhanklik benoemde hoorganger-konteks geaktiveer het, voeg die `--context`-parameter by of eksporteer die ooreenstemmende omgewingsveranderlike voordat die orkestrasie-opdragte geloods word.
+bhcBbWeSNpLuO7rGWIfdOQ # Kompilering en publikasie op die publieke netwerk
+s9B10edvsoYxIHsAIQ5iAA # Omgewingsvereistes
+Td_UqDx9acIodot27GPnUQ Die Bun-runtime wat nodig is om die publikasieskryf te laat loop
+mJtV-j1lFRImo9OUbt9vlQ Die gereedskatketting-konfigurasie wat 'n gespesifieerde weergawe van die nagbou-Rust-kompilier en standaardbibliotek-bronkodekomponente instel
+5lR1jvU_q1B9Jjh1ZpvS2w Zig en die omskakelbouwer vir kru-argitektuur-kompilering
+F7pvAG2tkkfEL8I48LoYpg 'n Konteinermoteer-omgewing waar die outentisering-inlogging by die teikenpublieke beelddepot reeds voltooi is
+OKlXFbh4rPC8-fANM1HQ_g # Een-klik-publikasiestroom
+CenglXP04B3NHuIpM8VbkA Nadat jy die konteinergids betree het, kan jy volgens behoefting 'n voorskou, 'n formele publiek-netwerkstoot of 'n plaaslike enkel-argitektuur-verifikasie uitvoer:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Voorskou die herkende konteks, depotnaam, weergaenummer en die op te uitvoer opdragreeks
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Kru-kompileer dubbel-argitektuur-artefakte, skep 'n gemengde manifest-beeld en stoot na die publieke netwerkdepot
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Bou slegs die huidige argitektuurbeeld plaaslik vir verifikasie, stoot nie na die publieke netwerk nie
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Verduidelikings van algemene skryfopsies:
+3tIU5IL3kQMlmH9N7OFptw `--image`: Oorsteek die teikenbeelddepotnaam; indien nie oorgedra word nie, word die omgewingsveranderlike of die tipes depot van die tans aangemelde rekening gelees
+jSj_8ih8V9CYw7zZISbb3w `--tag`: Voeg die gespesifieerde publikasiebeeldetiket by; as geen opgegee word nie, word die weergave-etiket, die weergawe-plussamentvatting-etiket en die tipes nuutste etiket gelyktydig gepubliseer
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: Oorsteek die teikenboulplatformlys; tipes dek algemene persoonlike rekenaars en wol-gasheer-prossessorargitekture
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: Oorsteek die teikenbasisbiblioteek se minimum-kompatibiliteitsweerga-suffiks
+l7aen3Nczga6WALgTJhr_A `--context`: Wyses die konteinermoteer-kontekstnaam eksplisiet; indien nie oorgedra word nie, word aktiewe knoppes outomaties een vir een opgespoor
+MZ1droywcVGcxrQD0Xf_KA `--builder`: Oorsteek die multi-argitektuur-bouwer-instantienaam
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: Slaan die kompilierbou-stap oor en hergebruik direk die bestaande versie-artefakte in die plaaslike teikengids om te repak
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: Deaktiveer die publiek-netwerkstoot-aksie; by enkelplatformbou word die beeld direk in die plaaslike beeldmagasyn gelaai
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: Druk slegs die ontbindingsresultate en opdragplan, aktiveer geen werklike kompiling of beeldstoot nie
+SSe3nIzteSI3_AGTlNxXoA # Onafhanklike bronkode-meestapsbou
+ixlnQ-qJxzxsle4z5FvIUg In 'n aanhoudende integrasie-omgewing sonder vooraf geïnstalleerde kru-kompilers kan die standaard meestaps-beskryfingskryf in die kode-werkruimte se wortelgids geloods word om pakkies te stoot:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/lv/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # AnyDB konteinerizēta izvietojuma un attēlu publicēšana
+x8ebnZELs8szQKSvRzM3qQ Sniegti AnyDB domāti dažādu arhitektūru konteineru attēli, lokāla demonstrācijas orķestrēšanas klastera un publiskās izplatīšanas rīki.
+uugYNRx67p6jaksObOPgjA Attēls balstīts uz minimāla dinamiskā darba vides apvalku, apvienojot kompaktu apjomu ar ārējo paplašinājumu iespējām; tūlīt gatavs pieslēgt TiKV klasteri un izmantot PostgreSQL, MariaDB un Valkey protokola pakalpojumus.
+tXNFpiWzO8U1TCSguQhSMg # Kataloga apraksts
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: būvniecības konteksta atļaušanas saraksts, kas ļauj tikai kompilācijas izstrādājumus un noklusēto konfigurācijas katalogu
+0aOjpYYeujRSssnxJy-wqQ `.env`: demonstrācijas orķestrēšanai izmantotās noklusētās attēla etiķetes un mājsaimniecības mašinas atspoguļoto portu vides mainīgie
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: vieglas darba vides attēla definīcija dažādu arhitektūru izstrādājumu iepakojumam
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: neatkarīga daudzposma avota koda būvniecības definīcija bez krusteniskās kompilācijas vides
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: uz Bun balstīts dažādu arhitektūru kompilācijas un publiskā repositoija pārsūtīšanas skripts
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: vienzīmes demonstrācijas klastera orķestrēšanas fails ar skaidri pievienotiem noturības datu katalogiem
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: konteinera galvenā pakalpojuma konfigurācijas veidne, noklusēti vērsta uz PD mezglu tajā pašā tīklā
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: vienkopijas PD pakalpojuma konfigurācija
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: TiKV krātuves konfigurācija ar otrais paaudzes saskarni un TTL
+b6FGXMRGmDB8NT6Wzx0oIg # Attēla izvēle un būvniecības stratēģija
+zojBsmlYW03ZbgBrB0oxYQ Darba vide izmanto [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) atļauju versiju, saglabājot tikai minimālās dinamiskās darba vides bibliotēkas un sertifikātus, noņemot komandu interpretatoru un paketes pārvaldnieku, samazinot apjomu vienlaikus saglabājot spēju dinamiski ielādēt ārējos PostgreSQL paplašinājumus
+ms2n7d-6m1Exp4WDV3ZcLA Kompilācijas fāzē iedarbināta pilna saites laika optimizācija, viena kompilācijas vienība, tieša izņēmuma beigšanas stratēģija un symbolu apgriešana; pēc krusteniskās kompilācijas mājsaimniecības mašīnā divu arhitektūru izpildāmas datnes tiek tieši ievietotas darba vides attēlā
+PaONDSMeQcOizYkKrmIPzA Procesora instrukciju bāzes ziņā: darbvirsmas un servera platformām jāatbalsta AVX2 un AES instrukciju kopas, iebūvētajām un blīvās serveru platformām — paplašinātas šifrēšanas un vektoru instrukciju kopas
+_ztgAJw_9o0_oflUqoKlAg # Demonstrācijas klastera palaišana
+c5pCyhJKH5y0Dg5PZPa3WA Šī orķestrācija vienlaikus palaiž metadatu plānošanas mezglu, izkliedētās atslēgu-vērtību krātuves mezglu un galveno pakalpojumu, kā arī noturības datu katalogus tieši pievieno mājsaimniecības mašinas darba katalogam, lai varētu novērot diska rakstīšanu un saglabātu stāvokli pēc konteineru atjaunošanas.
+D2GlO77hCmLuqKR2naTFIQ Izveidojiet mājsaimniecības mašinas noturības pievienojuma katalogu un fonā palaidiet klasteri:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Mājsaimniecības mašinas un konteinera datu tilpumu atbilstība:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` pievienots plānošanas mezglam `/pd-data` noturīgai klastera topoloģijas un laika zīmogu piešķiršanas stāvokļa saglabāšanai
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` pievienots krātuves mezglam `/tikv-data` noturīgai pamatnes atslēgu-vērtību un žurnāla datu saglabāšanai
+bmX-zQpdwq5i_z2KUju3hQ Pārbaudiet klastera veselības stāvokli un iebūvētos diagnostikas atskaites punktus:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Skatīt konteinera darbības un veselības pārbaudes stāvokli
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Palaist iebūvētos diagnostikas rīkus, lai pārbaudītu metadatu mezglu, krātuves dzinēju un protokla klausīšanās savienojamību
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Piekļūt administrācijas saskarnes veselības un dzīvotspējas atskaites punktiem
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Savienojieties ar katru protokla klausīšanās portu, lai izmēģinātu lasīšanu un rakstīšanu:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Savienojieties ar PostgreSQL protokola portu
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # MariaDB protola portu savienojums
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Valkey protola portu savienojums
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Skatiet pastāvīgās datu katalogu, apturiet un atiestatiet datus:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Pārbaudiet pastāvīgo datu failus hosta piesaistītajā katalogā
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Apturiet un atvienojiet konteineri, saglabājot hosta diska datus nākamajai atjaunošanai
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Notīriet lokālo datu katalogu, ja ir jāizveido pilnīgi jauns klasteris
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Ja hostā ir iespējots neatkarīgi nosaukts daemons konteksts, pievienojiet `--context` parametru vai eksportējiet atbilstošo vides mainīgo pirms orķestrācijas komandas izpildes.
+bhcBbWeSNpLuO7rGWIfdOQ # Kompilēšana un publicēšana publiskajā tīklā
+s9B10edvsoYxIHsAIQ5iAA # Vides prasības
+Td_UqDx9acIodot27GPnUQ Bun izpildes vide, kas nepieciešama publicēšanas skripta izpildei
+mJtV-j1lFRImo9OUbt9vlQ Rīku ķēdes konfigurācija ar noteiktā versijas nakts Rust kompilatoru un standarta bibliotēkas avota koda komponentēm
+5lR1jvU_q1B9Jjh1ZpvS2w Zig un iesaiņotājs būvētājs šķērskompilācijai starp arhitektūrām
+F7pvAG2tkkfEL8I48LoYpg Konteinera dzināja vide, kurā jau ir pabeigta autentifikācija un pieteikšanās mērķa publiskajā attēlu reģistārā
+OKlXFbh4rPC8-fANM1HQ_g # Publicēšanas process ar vienu klikšķi
+CenglXP04B3NHuIpM8VbkA Pārvietojoties uz konteinera katalogu, pēc vajadzības var izpildīt priekšskatījumu, oficiālu publiskā tīkla pārsūtīšanu vai lokālu vienas arhitektūras validāciju:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Priekšskatiet atpazīto kontekstu, reģistra nosaukumu, versijas numuru un komandu sēklu, kas jāizpilda
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Šķērskompilējiet divu arhitektūru produktus, izveidojiet jauktu manifestas attēlu un nosūtiet to publiskajā reģistārā
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Tikai lokāli uzbūvējiet pašreizējās arhitektūras attēlu validācijai, nepārsūtot to publiskajā tīklā
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Bieži izmantoto skripta opciju apraksts:
+3tIU5IL3kQMlmH9N7OFptw `--image`: Pārtver mērķa attēlu reģistra nosaukumu; ja nav norādīts, prioritāri tiek lasīts vides mainīgais vai esošā pieteikta konta noklusētais reģistrs
+jSj_8ih8V9CYw7zZISbb3w `--tag`: Pievieno norādītā izdevuma attēla etiķeti; ja nav norādīta, vienlaikus publicē versijas etiķeti, versijas ar kopa apakšsummas etiķeti un noklusēto jaunāko etiķeti
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: Pārtver mērķa būvniecības platformu sarakstu; noklusēti ietver visbiežāk sastopamās personālā datora un mākoņu servera procesoru arhitektūras
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: Pārtver mērķa pamatbibliotēkas minimālās saderības versijas sufiksu
+l7aen3Nczga6WALgTJhr_A `--context`: Eksplicīti norāda konteinera dzināja konteksta nosaukumu; ja nav norādīts, automātiski pa vienam meklē aktīvos mezglos
+MZ1droywcVGcxrQD0Xf_KA `--builder`: Pārtver daudzu arhitektūru būvētāja instance nosaukumu
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: Izlaiž kompilatora būvniecības soli, tieši atkārtoti izmanto jau esošos izdevuma produktus lokālajā mērķa katalogā un tos atjauc
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: Atslēdz publiskā tīkla pārsūtīšanas darbību; vienas platformas būvniecībā tieši ielādz lokālajā attēlu bibliotēkā
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: Tikai izdod analīzes rezultātus un komandu plānu, neizsaukot īstu kompilēšanu vai attēlu pārsūtīšanu
+SSe3nIzteSI3_AGTlNxXoA # Neatkarīga avota koda daudzposmu būvniecība
+ixlnQ-qJxzxsle4z5FvIUg Nepārtrauktās integrācijas vidē bez iepriekš instalēta šķērskompilatora, koda darba platnes saknes katalogā var izpildīt standartizētu daudzposmu apraksta failu, lai pabeigtu iepakošanas un pārsūtīšanas procesu:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/gd/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # Suidheachadh Soitrich is Foillseachadh Ìomhaighean AnyDB
+x8ebnZELs8szQKSvRzM3qQ A' toirt seachad ìomhaighean soitrich ioma-argamaid, cruinneachadh eagar taisbeanaidh ionadail, agus innealan foillseachaidh eadar-lìn phùbail airson AnyDB.
+uugYNRx67p6jaksObOPgjA Tha an ìomhaigh stèidhichte air ceàrnag ruith-ama dinimiseach as lugha, a' cothlamadh meud teann ri comas leudachaidh sheacharra, deiseil as a' bhogsa airson ceangal ri cruinneachadh TiKV agus eòlas air seirbheisean aont PostgreSQL, MariaDB is Valkey.
+tXNFpiWzO8U1TCSguQhSMg # Mìneachadh Earrachan
+kXi9Oj9mMfsk55OffOZHXQ `` `.dockerignore`: Liosta geal co-theacsa togail, a' cheadachadh a-mhàin toraidhean iompadaidh is earrachan cur-ràta àbhaisteach``
+0aOjpYYeujRSssnxJy-wqQ `` `.env`: Clàran ìomhaigh àbhaisteach is caochladairean àrainneachd port-mapadh òise airson an eagar taisbeanaidh``
+OsnoDaCzvazaiqQKyfFxxg `` `Dockerfile`: Mìneachadh ìomhaigh ruith-ama saor airson pacadh toraidhean ioma-argamaid``
+qfi1TZwQjg4LV44ZU7w45A `` `Dockerfile.source`: Mìneachadh togail tùis-iarrtais ioma-then euslaichte airson àrainneachd gun iompadh-eadar-argamaid``
+R508ZugHNZRRy2WJhjyGGQ `` `dist.js`: Sgrìobhainn iompaidh ioma-argamaid stèidhichte air Bun, a' put gu stòr eadar-lìn phùbail``
+jDBstWfPracvZUm3yAO1Kw `` `docker-compose.yml`: Faile eagar cruinneachaidh taisbeanaidh aon-nòda, a' glacadh earrachan dàta maireannaich gu dearbhte``
+MqT-umnWSopxzOAoNJSLmw `` `conf/anydb.nt`: Teamplaid cur-ràta seirbheis phrìomhach anns an soitrich, le nòdan PD san eadar-lìon aon-usha mar an àbhaist``
+W7xe19xGue63VQ00YOqD1A `` `conf/pd.toml`: Cur-ràta seirbheis PD le aon-èisteachd``
+lNjiX-TfOvXbJ94q4gtNwg `` `conf/tikv.toml`: Cur-ràta stòraidh TiKV le eadar-aghaidh an dara ginealach is TTL air``
+b6FGXMRGmDB8NT6Wzx0oIg # Taghadh Ìomhaigh is Siostam Togail
+zojBsmlYW03ZbgBrB0oxYQ Tha am bonn ruith a' cleachdadh an t-seòrsa neo-phrìobaid [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), a' cumail a-mhàin na leabharlannan dinimiseach as lugha is teistasan, a' toirt air falbh mìneachairean àraimn is stàlraichean pacaid, a' lùghdachadh a' mheid ach a' cumail comas leudachadh seacharra PostgreSQL a luchdachadh gu dinimiseach
+ms2n7d-6m1Exp4WDV3ZcLA Aig ùine iompaidh, thèid optimisation ceangail gu lèir, aonad iompaidh aon, poileasaidh stad tuiseal is gearradh comharran a chur an gnìomh; às dèidh iompadh-eadar-argamaid air an òise a chruthachadh nan cruthan-eileamaid ioma-argamaid, thèid sin a chur gu dìreach a-steach don ìomhaigh bhonndu
+PaONDSMeQcOizYkKrmIPzA Ann an bun-loidhne stiùiriche, feumar taic airson seata-ordughan AVX2 is AES air foirmealan deasg is seirbheise, agus taic airson seata-ordughan crioptaraidh leudach is vector air foirmealan ann-usb is seirbheiseach àrd-dùmhlachd
+_ztgAJw_9o0_oflUqoKlAg # Tòisich air an Cruinneachadh Taisbeanaidh
+c5pCyhJKH5y0Dg5PZPa3WA Thèid an t-eagar a leanas nòd seilbhidh meata-dhàta, nòd stòraidh iuchair-luach sgaoilte, is a' phrìomh-sheirbheis a thogail aig an aon àm, agus na h-earrachan dàta maireannaich a ghlacadh gu dìreach gu earrach-obrach an òise, gus sgrùdadh sgrìobhadh diosca a dhèanamh furasta agus staid a chumail às dèidh an soitrich a thogail a-rithist.
+D2GlO77hCmLuqKR2naTFIQ Cruthaich earrachan glacadh maireannach an òise agus tòisich air a' chruinneachadh sa chùl:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Seo mapadh dàta-rolan òise gu soitrich:
+u1M9mCq0P-q0DPgR4ozQmw `` `./data/pd` glacadh gu `/pd-data` an nòd seilbhidh, airson stòradh maireannach toposaid a' chruinneachaidh is staid stàmp-ùine``
+I97H55nV0XgQu0RfYtDtqQ `` `./data/tikv` glacadh gu `/tikv-data` an nòd stòraidh, airson stòradh maireannach dàta iuchair-luach is loian bonnarach``
+bmX-zQpdwq5i_z2KUju3hQ Sgrùd slàinte a' chruinneachaidh is snaidhmean probe a-staigh:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Faic staid ruith an soitrich is sgrùdadh slàinte
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Runn innealan deighinios a-staigh, dearbhaich ceangal nòd meata-dhàta, eidsin stòraidh is luisneach aont
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Fosgail snaidhmean slàinte is beatha an roinn rianachd
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Ceangail ris na portaichean luisneach aont airson eòlas leugh-sgrìobh:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Ceangail ris a' phort aont PostgreSQL
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Ceangail ri port pròtacail MariaDB
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Ceangail ri port pròtacail Valkey
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Seall am fo-luchd seasmhach, stad is ath-shuidhich an dàta:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Dèan sgrùdadh air faidhlichean dàta seasmhaich fo an fho-luchd ceangailte air an òstair
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Stad is thoir an container a-mach a-mhàin, an dàta-dascaidh an òstair a chumail airson ath-ghabhail an ath-thuras
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Glan am fo-luchd dàta ionadail nuair a tha ath-thòiseachadh slàn a' chlàstar riatanach
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Ma tha co-theacs daemon le ainm neo-eisimeileach air an òstair, cuir a-steach an t-argamaid `--context` no àirich an caochladair àrainneachd co-fhreagair roimhe gu bheil na h-òrdughan cruinneilteachd a' ruith。
+bhcBbWeSNpLuO7rGWIfdOQ # Co-dhèan agus leasaich chun an lìon pooblach
+s9B10edvsoYxIHsAIQ5iAA # Feumalachdan an àrainneachd
+Td_UqDx9acIodot27GPnUQ An rèiteachd-ruith Bun a tha riatanach airson an sgeòil leasachaidh a ruith
+mJtV-j1lFRImo9OUbt9vlQ Cruthachadh suite-innealan a shuidhich an t-seachdaineachan co-dhèanaiche Rust den tùs aig a' bharainn sònraichte le pàirtean tùs an stòrais-lìonra inbheach
+5lR1jvU_q1B9Jjh1ZpvS2w Zig is togadair-lùbair airson co-dhèanadh eadar-structar
+F7pvAG2tkkfEL8I48LoYpg Àrainneachd einnsean container far a bheil dearbhadh-loghadh an stòrais ìomhaighean pooblach air a chrìochnachadh roimhe
+OKlXFbh4rPC8-fANM1HQ_g # Pròiseas leasachaidh le aon bhuanna
+CenglXP04B3NHuIpM8VbkA An dèidh dol a-steach don fho-luchd container, faodaidh tu ro-shealladh, putadh poiblach foirmileach no dearbhadh aon-structar ionadail a ruith mar a dh'fheumas tu:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Ro-shealladh air a' cho-theacs a chomharrachadh, ainm an stòrais, àireamh a' bharainn is an t-siudh chumhachd a tha ri ruith
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Co-dhèan toradh dà-structar gu h-eadar-structar, dèan ìomhaigh liosta-mheasgaichte is put a stòras pooblach
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Tog ìomhaigh an structair làithreach sa bhaile a-mhàin airson dearbhadh, gun putadh chun an lìon poiblach
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Mìneachadh air roghainnean cumanta an sgeòil:
+3tIU5IL3kQMlmH9N7OFptw `--image`: cuir an àite ainm stòrais ìomhaighean san amharc, nuair nach eil air a chur, gabh caochladair àrainneachd no stòras àileagan an acaunt a tha air a logadh a-steach a-rèir na prìomhaireachd
+jSj_8ih8V9CYw7zZISbb3w `--tag`: cùm tag ìomhaighe a' leasachaidh a shuidhich, gu àileagan cuir a-mach tag barainn, tag barainn le geàrr-chunntas cùm-pàighe is tag mu dheireadh àileagan aig an aon àm
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: cuir an àite liosta nan cruthan-togail san amharc, gu àileagan còmhas structaran pròiseasair cumanta air PC is òstair sgàin
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: cuir an àite earbsan barainn as ìsle co-chòrdail an stòrais-lìonra bunasach san amharc
+l7aen3Nczga6WALgTJhr_A `--context`: seòl ainm co-theax einnsean container gu soilleir, nuair nach eil air a chur, lorg aon-à-àon a' chnothain bheidh chruinn
+MZ1droywcVGcxrQD0Xf_KA `--builder`: cuir an àite ainm eisimpleir togadair ioma-structar
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: leum an t-atharrachadh togail a' cho-dhèanaiche, cleachd na toradh leasachaidh a tha ann mu thràth san fho-luchd targaid ionadail gu dìreach airson an pacach a dhèanamh a-rithist
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: dhùn an gnìomh putadh poiblach, nuair a thogaidh tu aon phlata-form, luchdaich a-steach gu dìreach san stòras ìomhaighean ionadail
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: thoir a-mach toraidhean an parsaidh is phlan nan àireamhan a-mhàin, gun a bhith a' toirt thairbh co-dhèan fìor no putadh ìomhaighe
+SSe3nIzteSI3_AGTlNxXoA # Togail iom-obrach à tharsainn-labhairt neo-eisimeileach
+ixlnQ-qJxzxsle4z5FvIUg Ann an àrainneachd cuingilheach leantainneach gun cho-dhèanaiche eadar-structar ro-mhàth, faodaidh tu faidhle-mìneachaidh iom-obrach inbheach a ruith bhon fho-luchd freumh an t-seòrsa-innleachaidh gus am paca is a' phutadh a chrìochnachadh:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ku/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # Danîna konteynerî ya AnyDB û belavkirina wêneyan
+x8ebnZELs8szQKSvRzM3qQ Wêneyên konteynerê yên pir-arkîtekturekî ji bo AnyDB, kûlusterên orkestrasyona nîşanderê yên herêmî û amûrên belavkirina ser torê giştî pêşkêş dike.
+uugYNRx67p6jaksObOPgjA Wêne li ser pakêkirina runtime-dînamîk a herî biçûk hatî avakirin, hem qebareya teng û hem jî karûbaza firehbûna derve diparêze, ji destpêkê ve bi kûlusterê TiKV ve girêdayî ye ji bo tecrûbeya xizmetkarên protokolên PostgreSQL, MariaDB û Valkey.
+tXNFpiWzO8U1TCSguQhSMg # Ravekirina pênînan
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: Lîsteya spendokê ya konteksta avakirinê, tenê hilberên komîlasyonê û pênîna konfigurasyona bingehîn derbas dike
+0aOjpYYeujRSssnxJy-wqQ `.env`: Guherbarên hawirdorê yên nîşankirina wêneyê bingehîn û portên nîşankirî yên xweza ji bo orkestrasyona nîşanderê
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: Pênaseya wêneya runtime-a sivik ji bo pakêkirina hilberên pir-arkîtekturekî
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: Pênaseya avakirina çavkanî ya pîşeyên pir-gavê ya serbixwe ji bo hawirdorên bê komîlasyona xweza
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: Skripta komîlasyona pir-arkîtekturekî û bişandina depoya torê giştî li ser Bun
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: Doseka orkestrasyona kûlusterê nîşanderê yek-nodê, pênîna daneyên domdar bi awayekî rast ve girêdayî ye
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: Şablona konfigurasyona xizmetkarê sereke di nav konteynerê de, bingehîn bi noda PD ya di heman torê de girêdayî ye
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: Konfigurasyona xizmetkarê PD yek-kopyayî
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: Konfigurasyona emrarê ya TiKV bi navbera nifşa duyemîn û TTL ve vekirî
+b6FGXMRGmDB8NT6Wzx0oIg # Hilbijartina wêneyê û stratejiya avakirinê
+zojBsmlYW03ZbgBrB0oxYQ Bingeha çalakkirinê guherîna bê-îxtîyar a [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) bikar tîne, tenê ktabivkên dînamîk ên runtime-a herî biçûk û basketeyan diparêze, bersivdêra fermanan û rêvebera pakêtan jê derdixe, di heman demê de qebareyê kêm dike û karûbaza barkirina dînamîk a firehbûnên PostgreSQL ên derve diparêze
+ms2n7d-6m1Exp4WDV3ZcLA Di dema komîlasyonê de optimîzasyona girêdana tevahî, yekînya komîlasyonê ya yekane, stratejiya rawestandina rasterast a xatereyî û birrîna nîşanan têne çalak kirin, piştî çêkirina pelên çalakkirbar ên du-arkîtekturekî bi komîlasyona xweza li ser xweza, rasterast dikeve wêneya bingehîn
+PaONDSMeQcOizYkKrmIPzA Di aliyê bingeha fermanên prosesorê de, platformên desktop û serveryê piştgiriya komên fermanên AVX2 û AES dixwazin, platformên veavakirî û serverên tîrêjeya bilind jî piştgiriya komên fermanên şifrekevbûnê û vektoran dixwazin
+_ztgAJw_9o0_oflUqoKlAg # Destpêkirina kûlusterê nîşanderê
+c5pCyhJKH5y0Dg5PZPa3WA Orkestrasyona jêrîn di heman demê de noda plansaziya metadata, noda emrarê ya key-value-yê belavkirî û xizmetkarê sereke dikişîne, û pênîna daneyên domdar rasterast li ser pênîna kar a xweza ve girêdayî dike, da ku şopandina nivîsandina dîskê hêsan be û rewş piştî nûavakirina konteynerê were parastin.
+D2GlO77hCmLuqKR2naTFIQ Pênîna girêdana domdar a xweza çêbike û kûlusterê di paşperde de dest pê bike:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Têkiliya nîşankirina cildên daneyê yên xweza û konteynerê wiha ye:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` li noda plansaziyê `/pd-data` ve girêdayî ye, ji bo parastina domdar a topolojiya kûlusterê û rewşa dabeşkirina destpêka demê
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` li noda emrarê `/tikv-data` ve girêdayî ye, ji bo parastina domdar a daneyên key-value yên binasorê û logan
+bmX-zQpdwq5i_z2KUju3hQ Rewşa tenduristiya kûlusterê û probe-yên bingehîn kontrol bike:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Rewşa çalakiya konteynerê û kontrola tenduristiyê bibîne
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Amûra teşxîsa bingehîn bimeşîne, girêdana noda metadata, motorê emrarê û navîsera protokolan kontrol bike
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Probe-yên tenduristî û jiyan a aliyê rêveberiyê bigihîje
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Bi portên navîserên her protokolê ve girêbidin ji bo tecrûbeya xwendin-û-nivîsînê:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Bi portê protokola PostgreSQL ve girêbidin
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Girêdana bi portê protokolê MariaDB
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Girêdana bi portê protokolê Valkey
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Pirtokê daîmî, rawestandina û nûkirina daneyan bibînin:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Peywendiyên daneyên daîmî yên di pirtoka hostê de bibînin
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Tenê konteynerê bisekinîne û rake, daneyên diskê hostê ji bo veguherîna paşê bimîne
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Dema klaster nû hatiye avakirin, pirtoka daneyên herêmî paqij bike
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Eger host li guhertina serbixwe yê konteksta xizmetkarî (daemon) bikaribe, parametra `--context` zêde bike an guherbarê hawirperê yê têkildar derxe û paşê emirê rêvebirinê bimeşîne.
+bhcBbWeSNpLuO7rGWIfdOQ # Kompîlasyon û belavkirina li ser tora giştî
+s9B10edvsoYxIHsAIQ5iAA # Şert û mercên hawirperê
+Td_UqDx9acIodot27GPnUQ Rûniştina Bun a ji bo mebesta skripta belavkirinê
+mJtV-j1lFRImo9OUbt9vlQ Pêkhateya zincîra amrê ji bo versiyona destnîşankirî ya kompîlerê Rust ê şevê û komponentên çavkaniya karta xweber
+5lR1jvU_q1B9Jjh1ZpvS2w Zig û amûrê çêkirina piband ji bo kompîlasyona pirtî di navbera pîvanan de
+F7pvAG2tkkfEL8I48LoYpg Hûrbûna motorê konteynerê ku di berê de peyva bûyara navçeya wêneyê giştî ya hedefkirî temam bibe
+OKlXFbh4rPC8-fANM1HQ_g # Pêvajoya belavkirina bi teqezekê
+CenglXP04B3NHuIpM8VbkA Piştî têketina pirtoka konteynerê, li gorî hewce pêşbînin, veguherîna fermî li ser tora giştî an piştrastkirina pîvaneke herêmî bimeşîne:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Pêşbîn a konteksta nasbûyî, navê qereya, hejmara wersiyona û rêzika emirên ji bo mebestê
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Kompîlasyona pirtî ya du pîvane, çêkirina wêneya rêzika tevlihev û veguherîna li qereya giştî
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Tenê li herêmê wêneya pîvana heyî ji bo piştrastkirinê bide, li ser tora giştî ve neke
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Şiroveya vebijarkên skriptên gelemperî:
+3tIU5IL3kQMlmH9N7OFptw `--image`: Navê qereya wêneya hedefkirî biguherîne, dema nehatibê dane, guherbarê hawirperê an qereya bingehîn a hevkêşeya nûkirî bigire
+jSj_8ih8V9CYw7zZISbb3w `--tag`: Etîketa wêneya belavkirinê zêde bike, bi bingehîn etîketa wersiyona, etîketa wersiyonê bi kurtasiya bişîlêkirinê û etîketa nû ya bingehînê bi hev re belav bike
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: Lîsteya pîvanên çêkirina hedefkirî biguherîne, bi bingehîn pîvanên processorên computerên kesane û hostên meynê yên gelemperî vedigire
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: Dawîya nîşana versiyona kêm a li hevhatina karta bingehîn a hedefkirî biguherîne
+l7aen3Nczga6WALgTJhr_A `--context`: Navê konteksta motorê konteynerê bi awayekî zelal nîşan bike, dema nehatibê dane, bi xweber goşe bi goşe nodeyên serbilind bibîne
+MZ1droywcVGcxrQD0Xf_KA `--builder`: Navê nûmûneya amûrê çêkirina pirtîya pîvane biguherîne
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: Gava çêkirina kompîlerê derbas bide, bi rasterast hilberînên belavkirinê yên di pirtoka herêmî de hebe bikarîne û ji nû ve pîvake
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: Kariya veguherîna li ser tora giştî bigire, dema tenê yek pîvan çêkirin be, rasterast di karta wêneya herêmî de deyne
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: Tenê encama analîzê û plana emirê çap bike, kompîlasyona rastîn an veguherîna wêneyê mebesta neke
+SSe3nIzteSI3_AGTlNxXoA # Çêkirina pir-pêla çavkaniya serbixwe
+ixlnQ-qJxzxsle4z5FvIUg Di hawirpera entegrasiya berdewayî de ku kompîlera pirtî nehatî bûyerkirin, di bingeha qada koda de dosyeya standard a pir-pêla vegotinê bimeşîne da ku pîvake û veguherîne:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/as/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # AnyDB কনটেইনাৰাইজেশ্যন ডিপ্লয়মেণ্ট আৰু ইমেজ প্ৰকাশন
+x8ebnZELs8szQKSvRzM3qQ AnyDB-ৰ বাবে বহু-আৰ্কিটেক্টাৰ কনটেইনাৰ ইমেজ, স্থানীয় ডেম' অৰ্কেষ্ট্ৰেটেড ক্লাষ্টাৰ আৰু পাব্লিক ৰিলিজ টুল প্ৰদান কৰা হৈছে।
+uugYNRx67p6jaksObOPgjA ইমেজটো সৰ্বকম ডাইনামিক ৰাণ্টাইম পৰিচয়ত সাজি দিয়া, যিটোৰে কম আকাৰ আৰু বাহ্যিক এক্সটেন্শ্যন ক্ষমতা দুয়োপাক ৰক্ষা কৰা হৈছে, প্ৰস্তুতিৰ পিছতেই TiKV ক্লাষ্টাৰৰ সৈতে সংযোগ কৰি PostgreSQL, MariaDB আৰু Valkey প্ৰট'ক'ল সেৱা প্ৰৱেশ কৰিব পাৰি।
+tXNFpiWzO8U1TCSguQhSMg # ডিৰেক্টৰী বিৱৰণ
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`-ত: বিল্ড ক'নটেক্সটৰ হোৱাটিলিষ্ট, কেৱল কম্পাইলেশ্যন পণ্য আৰু মূলডিফ'ল্ট ক'নফিগ ডিৰেক্টৰী প্ৰৱেশ কৰা
+0aOjpYYeujRSssnxJy-wqQ `.env`-ত: ডেম' অৰ্কেষ্ট্ৰেশ্যনৰ মূলডিফ'ল্ট ইমেজ টেগ আৰু হ'ষ্ট মেপ পেৰ্ট পৰিৱেশ চলক
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`-ত: ক্ৰ'ছ-আৰ্কিটেক্টাৰ পণ্য পেকেজিং-ৰ বাবে হালকা ৰাণ্টাইম ইমেজ সংজ্ঞা
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`-ত: ক্ৰ'ছ-কম্পাইলেশ্যন অৱস্থান নথিাকৈ স্বতন্ত্ৰ বহু-পৰ্যায় স'ৰ্স বিল্ড সংজ্ঞা
+R508ZugHNZRRy2WJhjyGGQ `dist.js`-ত: Bun-ভিত্তিক ক্ৰ'ছ-আৰ্কিটেক্টাৰ কম্পাইলেশ্যন আৰু পাব্লিক ৰিপ'জিটৰী পুছ স্ক্ৰিপ্ট
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`-ত: এক-ন'ড ডেম' ক্লাষ্টাৰ অৰ্কেষ্ট্ৰেশ্যন ফাইল, স্পষ্টভাৱে স্থিৰকৰণ ডাটা ডিৰেক্টৰী মাউণ্ট কৰা
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`-ত: কনটেইনাৰৰ ভিতৰত মূল সেৱা ক'নফিগ টেমপ্লেট, মূলডিফ'ল্টতে একে নেটৱৰ্কৰ PD ন'ডৰ সৈতে সংযোগ
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`-ত: এক-ৰিপ্লিকা PD সেৱা ক'নফিগ
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`-ত: দ্বিতীয় প্ৰজন্ম ইণ্টাৰফেস আৰু TTL চালু কৰা TiKV ষ্ট'ৰেজ ক'নফিগ
+b6FGXMRGmDB8NT6Wzx0oIg # ইমেজ পছন্দ আৰু বিল্ড পদ্ধতি
+zojBsmlYW03ZbgBrB0oxYQ ৰাণ্টাইম বেছ হিচাপে [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) নন-প্ৰিভিলেজড ভেৰিয়েণ্ট দিয়া হৈছে, য'ত কেৱল সৰ্বকম ৰাণ্টাইম ডাইনামিক লাইব্ৰেৰী আৰু চেৰ্টিফিকেট ৰক্ষা কৰি কমাণ্ড ইণ্টাৰপ্ৰিটাৰ আৰু পেকেজ মেনেজাৰ বাদ দিয়া হৈছে, আকাৰ সৰু কৰাৰ সৈতে-সৈতে বাহ্যিক PostgreSQL এক্সটেন্শ্যন ডাইনামিকলি ল'ড কৰাৰ ক্ষমতা ৰক্ষা কৰি ৰখা হৈছে
+ms2n7d-6m1Exp4WDV3ZcLA কম্পাইলেশ্যনৰ সময়ত পূৰ্ণ লিংক-টাইম অপ্টিমাইজেচ্যন, এক-কম্পাইলেশ্যন ইউনিট, ডাইৰেক্ট-এৰ্ট এক্সেপচ্যন পলিসী আৰু ছিম্ব'ল ট্ৰিমিং চালু কৰি হ'ষ্টতকৈ ক্ৰ'ছ-কম্পাইলেশ্যনৰ জৰিয়তে দুটা আৰ্কিটেক্টাৰৰ এক্সিকিউটেবল ফাইল উৎপন্ন কৰি পিছত প্ৰত্যক্ষভাৱে বেছ ইমেজত ভৰণ কৰা হৈছে
+PaONDSMeQcOizYkKrmIPzA প্ৰ'চেছাৰ ইণষ্ট্ৰেকচ্যন বেছলাইনৰ ক্ষেত্ৰত, ডেস্কট'প আৰু চাৰ্ভাৰ প্লেটফ'ৰ্মত AVX2 আৰু AES ইণষ্ট্ৰেকচ্যন ছেটৰ সহায় আৱশ্যক, এমবেডেড আৰু হাই-ডেনচিটি চাৰ্ভাৰ প্লেটফ'ৰ্মত এক্সটেন্ডেড ক্ৰিপ্ট'গ্ৰাফী আৰু ভেক্টাৰ ইণষ্ট্ৰেকচ্যন ছেটৰ সহায় আৱশ্যক
+_ztgAJw_9o0_oflUqoKlAg # ডেম' ক্লাষ্টাৰ আৰম্ভ কৰা
+c5pCyhJKH5y0Dg5PZPa3WA তলত দিয়া অৰ্কেষ্ট্ৰেশ্যনে একেলগে মেটাডাটা ষ্কেডিউলিং ন'ড, বিতৰণ কী-ভেলু ষ্ট'ৰেজ ন'ড আৰু মূল সেৱা আৰম্ভ কৰিব, আৰু স্থিৰকৰণ ডাটা ডিৰেক্টৰী প্ৰত্যক্ষভাৱে হ'ষ্টৰ কাম-ডিৰেক্টৰীত মাউণ্ট কৰিব, যাতে ডিস্ক লিখাত পৰ্যবেক্ষণ কৰিব পাৰি আৰু কনটেইনাৰ পুনৰ্মাৰ্ফণ কৰাৰ পিছতো অৱস্থা ৰক্ষা হৈ থাকে।
+D2GlO77hCmLuqKR2naTFIQ হ'ষ্টৰ স্থিৰকৰণ মাউণ্ট ডিৰেক্টৰী সৃষ্টি কৰি বেকগাউণ্ডত ক্লাষ্টাৰ আৰম্ভ কৰক:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ হ'ষ্ট আৰু কনটেইনাৰৰ ডাটা ভ'লিউ মেপিং সম্পৰ্ক তলত দিয়া ধৰণে:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` ষ্কেডিউলিং ন'ডত `/pd-data`-ত মাউণ্ট, ক্লাষ্টাৰ ট'প'লজী আৰু টাইমষ্টেম্প বণ্টন অৱস্থা স্থিৰকৰণৰ বাবে
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` ষ্ট'ৰেজ ন'ডত `/tikv-data`-ত মাউণ্ট, মূল স্তৰৰ কী-ভেলু আৰু ল'গ ডাটা স্থিৰকৰণৰ বাবে
+bmX-zQpdwq5i_z2KUju3hQ ক্লাষ্টাৰৰ স্বাস্থ্য অৱস্থা আৰু নিৰ্মিত প্ৰ'ব পৰীক্ষা:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # কনটেইনাৰ চলা অৱস্থা আৰু স্বাস্থ্য পৰীক্ষা অৱস্থা চোৱা
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # নিৰ্মিত নিন্ধা টুল চলাই মেটাডাটা ন'ড, ষ্ট'ৰেজ ইঞ্জিন আৰু প্ৰট'ক'ল লিছেৰ সংযোগ পৰীক্ষা কৰা
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # এডমিন হেলথ আৰু লিভেনেস প্ৰ'ব অৱত্যাগ কৰা
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA প্ৰতিটো প্ৰট'ক'ল লিছেৰ পেৰ্টত সংযোগ কৰি পঢ়া-লিখা প্ৰৱেশ কৰক:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # PostgreSQL প্ৰট'ক'ল পেৰ্টত সংযোগ কৰা
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # MariaDB প্ৰটোকল পৰ্টত সংযোগ কৰক
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Valkey প্ৰটোকল পৰ্টত সংযোগ কৰক
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg স্থায়ী ডাইৰেকটৰী চোৱা, বন্ধ কৰা আৰু ডাটা ৰিছেট কৰা:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # হষ্টত মেউণ্ট কৰা ডাইৰেকটৰীৰ তলত থকা স্থায়ী ডাটা ফাইলসমূহ পৰীক্ষা কৰক
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # কেৱল কণ্টেনাৰ বন্ধ কৰি আনমেউণ্ট কৰক, হষ্ট ডিস্কত ডাটা ৰাখি ৰাওক যাতে পৰৱৰ্তী পুনৰুদ্ধাৰ সম্ভৱ হয়
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # সম্পূৰ্ণ নতুন ক্লাষ্টৰ প্ৰাৰম্ভ কৰিবলৈ স্থানীয় ডাটা ডাইৰেকটৰী চাবুত কৰক
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg যদি হষ্টত সুনিৰ্দিষ্ট নামৰ ডেমেন কনটেক্সট সচল কৰা থাকে, তেন্তে `--context` প্যারামিটাৰ যোগ কৰক বা প্ৰাসংগিক পৰিৱৰ্তকীয় চলক প্ৰদান কৰি তাৰ পিছত অৰ্কেষ্ট্ৰেচন কমাণ্ড চলাওক।
+bhcBbWeSNpLuO7rGWIfdOQ # কম্পাইল কৰি পাবলিক নেটৱৰ্কত প্ৰকাশ কৰা
+s9B10edvsoYxIHsAIQ5iAA # পৰিৱেশৰ প্ৰয়োজনীয়তা
+Td_UqDx9acIodot27GPnUQ প্ৰকাশ স্ক্ৰিপ্ট চলাবলৈ প্ৰয়োজনীয় Bun ৰাণ্ডাইম
+mJtV-j1lFRImo9OUbt9vlQ নিৰ্দিষ্ট সংস্কৰণৰ নাইটলী Rust কম্পাইলাৰ আৰু ষ্টাণ্ডাৰ্ড লাইব্ৰেৰী সৰ্স কম্পোনেন্ট থকা টুলচেইন কনফিগুৰেশ্যন
+5lR1jvU_q1B9Jjh1ZpvS2w ক্ৰ'ছ-আৰ্কিটেক্চাৰ ক্ৰ'ছ-কম্পাইলেশ্যনৰ বাবে Zig আৰু ৰেপাৰ বিল্ডাৰ
+F7pvAG2tkkfEL8I48LoYpg লক্ষ্য পাবলিক ইমেজ ৰিপ'জিতৰীৰ প্ৰমাণীকৰণ লগইন আগতে সম্পন্ন কৰা কণ্টেনাৰ ইঞ্জিন পৰিৱেশ
+OKlXFbh4rPC8-fANM1HQ_g # এক-ক্লিক প্ৰকাশ প্ৰক্ৰিয়া
+CenglXP04B3NHuIpM8VbkA কণ্টেনাৰ ডাইৰেকটৰীত প্ৰৱেশ কৰাৰ পিছত, প্ৰয়োজন অনুসৰি প্ৰিভিউ, আমাৰ পাবলিক পু'শ বা স্থানীয় এক-আৰ্কিটেক্চাৰ প্ৰমাণন কৰিব পাৰি:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # চিনাক্ত কৰা কনটেক্সট, ৰিপ'জিতৰীৰ নাম, সংস্কৰণ নম্বৰ আৰু চলোৱাৰ বাবে ৰখা কমাণ্ড ক্ৰমৰ প্ৰিভিউ
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # দু-আৰ্কিটেক্চাৰ উৎপাদন ক্ৰ'ছ-কম্পাইল কৰি মিক্সড ম্যানিফে'ষ্ট ইমেজ প্ৰস্তুত কৰি পাবলিক ৰিপ'জিতৰীত পু'শ কৰা
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # কেৱল স্থানীয়ভাৱেৰে বৰ্তমান আৰ্কিটেক্চাৰৰ ইমেজ বিল্ড কৰি প্ৰমাণন কৰা, পাবলিকত পু'শ নকৰা
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA সাধাৰণ স্ক্ৰিপ্ট অপচনৰ বৰ্ণনা:
+3tIU5IL3kQMlmH9N7OFptw `--image` : লক্ষ্য ইমেজ ৰিপ'জিতৰীৰ নাম সলনি কৰা, প্ৰদান নকৰিলে প্ৰথমে পৰিৱৰ্তকীয় চলক বা বৰ্তমান লগইন কৰা একাউণ্টৰ ডিফল্ট ৰিপ'জিতৰী পঢ়ি লোৱা হয়
+jSj_8ih8V9CYw7zZISbb3w `--tag` : নিৰ্দিষ্ট প্ৰকাশৰ ইমেজ টেগ যোগ কৰা, সূচকীয়ভাৱে সংস্কৰণ টেগ, সংস্কৰণ+কমিট সাৰাংশ টেগ আৰু ডিফল্ট ৰেটেস্ট টেগ একেলগে প্ৰকাশ কৰা
+XC6G0UuF1FhO8KBtlUl1aA `--platforms` : লক্ষ্য বিল্ড প্ল্যাটফৰ্ম তালিকা সলনি কৰা, ডিফল্টতে সাধাৰণ পাৰ্সনেল কম্পিউটাৰ আৰু ক্লাউড হ'ষ্ট প্ৰ'চেছৰ আৰ্কিটেক্চাৰ অন্তৰ্ভুক্ত
+MTNpPrCPXA9HwiDXSjYriA `--glibc` : লক্ষ্য ফাউণ্ডেশ্যন লাইব্ৰেৰীৰ ন্যূনতম সুসংগতি সংস্কৰণৰ সফিক্স সলনি কৰা
+l7aen3Nczga6WALgTJhr_A `--context` : কণ্টেনাৰ ইঞ্জিন কনটেক্সটৰ নাম স্পষ্টভাৱে নিৰ্দিষ্ট কৰা, প্ৰদান নকৰিলে স্বয়ংক্ৰিয়ভাৱে জীয়া ন'ডসমূহ প্ৰত্যেক চিনাক্ত কৰিবলৈ বিচৰা হয়
+MZ1droywcVGcxrQD0Xf_KA `--builder` : বহু-আৰ্কিটেক্চাৰ বিল্ডাৰ ইনষ্টাংছৰ নাম সলনি কৰা
+aeJqdCeEkAuBVd1awGpIww `--skip-build` : কম্পাইলাৰ বিল্ড পৰ্যায় পৰিহাস কৰি, স্থানীয় লক্ষ্য ডাইৰেকটৰীত ইতিমধ্যে থকা প্ৰকাশ উৎপাদন পুনৰ পেকেজ কৰি ব্যৱহাৰ কৰা
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push` : পাবলিক পু'শ ক্ৰিয়া বন্ধ কৰা, এক-প্ল্যাটফৰ্ম বিল্ডৰ ক্ষেত্ৰত পোনপটীয়াকৈ স্থানীয় ইমেজ ৰিপ'জিতৰীত ভৰণ কৰা
+RYuwSfWDdI17b_AI8XHU-w `--dry-run` : কেৱল বিশ্লেষণ ফলাফল আৰু নিৰ্দেশনা পৰিকল্পনা প্ৰিণ্ট কৰা, প্ৰকৃত কম্পাইল বা ইমেজ পু'শ প্ৰৱৰ্তন নকৰা
+SSe3nIzteSI3_AGTlNxXoA # স্বতন্ত্ৰ সৰ্স কোড বহু-পৰ্যায় বিল্ড
+ixlnQ-qJxzxsle4z5FvIUg আগতীয়াকৈ খাটা ক্ৰ'ছ-কম্পাইলাৰ নথকা কণ্টিনিউছ ইণ্টেগ্ৰেশ্যন পৰিৱেশত, কোড ৱৰ্কস্পেচৰ মূল ডাইৰেকটৰীত মানক বহু-পৰ্যায় বৰ্ণনামূলক ফাইল চলাই পেকেজিং আৰু পু'শ সম্পন্ন কৰিব পাৰি:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/kn/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # AnyDB ಕಂಟೇನರ್ ಡಿಪ್ಲಾಯ್‌ಮೆಂಟ್ ಮತ್ತು ಇಮೇಜ್ ರಿಲೀಸ್
+x8ebnZELs8szQKSvRzM3qQ AnyDB ಗಾಗಿ ಮಲ್ಟಿ-ಅರ್ಕಿಟೆಕ್ಚರ್ ಕಂಟೇನರ್ ಇಮೇಜ್‌ಗಳು, ಸ್ಥಳೀಯ ಡೆಮೋ ಆರ್ಕೆಸ್ಟ್ರೇಟೆಡ್ ಕ್ಲಸ್ಟರ್ ಮತ್ತು ಪಾಬ್ಲಿಕ್ ರಿಲೀಸ್ ಟೂಲ್‌ಗಳನ್ನು ಒದಗಿಸಲಾಗಿದೆ.
+uugYNRx67p6jaksObOPgjA ಇಮೇಜ್‌ಗಳು ಕನಿಷ್ಠ ಡೈನಾಮಿಕ್ ರನ್‌ಟೈಮ್ ಪ್ಯಾಕೇಜಿಂಗ್‌ನ ಆಧಾರದ ಮೇಲೆ ನಿರ್ಮಿಸಲಾಗಿದೆ; ಸಂಕೋಚಿತ ಗಾತ್ರ ಮತ್ತು ವಾಹ್ಯ ವಿಸ್ತಾರಣೆ ಸಾಮರ್ಥ್ಯವನ್ನು ಸಮತೋಲನಗೊಳಿಸಿ, ಅಂಡ್ಬೋಕ್ಸ್‌ನಲ್ಲಿ TiKV ಕ್ಲಸ್ಟರ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ PostgreSQL, MariaDB ಮತ್ತು Valkey ಪ್ರೋಟೋಕಾಲ್ ಸೇವೆಗಳ ಅನುಭವಕ್ಕೆ ಸಿದ್ಧಗೊಂಡಿದೆ.
+tXNFpiWzO8U1TCSguQhSMg # ಡಿರೆಕ್ಟರಿಯ ವಿವರಣೆ
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: ಬಿಲ್ಡ್ ಕಂಟೆಕ್ಸ್ಟ್ ವೈಟ್‌ಲಿಸ್ಟ್; ಕಂಪೈಲ್ ಆದ ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಡಿಫಾಲ್ಟ್ ಕಾನ್ಫಿಗುರೇಶನ್ ಡಿರೆಕ್ಟರೀಗಳನ್ನು ಮಾತ್ರ ಅನುಮತಿಸಲಾಗುತ್ತದೆ
+0aOjpYYeujRSssnxJy-wqQ `.env`: ಡೆಮೋ ಆರ್ಕೆಸ್ಟ್ರೇಶನ್‌ಗೆ ಬಳಸುವ ಡಿಫಾಲ್ಟ್ ಇಮೇಜ್ ಟ್ಯಾಗ್‌ಗಳು ಮತ್ತು ಹೋಸ್ಟ್-ಮ್ಯಾಪ್ ಮಾಡಲಾದ ಪೋರ್ಟ್‌ಗಳ ಎನ್‌ವೈರನ್‌ಮೆಂಟ್ ವೇರಿಯಬಲ್‌ಗಳು
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: ಕ್ರಾಸ್-ಅರ್ಕಿಟೆಕ್ಚರ್ ಉತ್ಪನ್ನ ಪ್ಯಾಕೇಜಿಂಗ್‌ಗೆ ಸುಲಭ ರನ್‌ಟೈಮ್ ಇಮೇಜ್ ವ್ಯಾಖ್ಯಾನ
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: ಕ್ರಾಸ್-ಕಂಪೈಲೇಶನ್ ಪರಿಸರವಿಲ್ಲದ ಸ್ಥಿತಿಗೆ ಸ್ವಾವಲಂಬನಾಪೂರ್ಣ ಮಲ್ಟಿ-ಸ್ಟೇಜ್ ಸೋರ್ಸ್ ಕೋಡ್ ಬಿಲ್ಡ್ ವ್ಯಾಖ್ಯಾನ
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: Bun ಆಧಾರಿತ ಕ್ರಾಸ್-ಅರ್ಕಿಟೆಕ್ಚರ್ ಕಂಪೈಲೇಶನ್ ಮತ್ತು ಪಾಬ್ಲಿಕ್ ರಿಪೋಸಿಟರಿ ಪುಶ್ ಸ್ಕ್ರಿಪ್ಟ್
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: ಏಕ-ನೋಡ್ ಡೆಮೋ ಕ್ಲಸ್ಟರ್ ಆರ್ಕೆಸ್ಟ್ರೇಶನ್ ಫೈಲ್; ಪರ್ಸಿಸ್ಟೆಂಟ್ ಡೇಟಾ ಡಿರೆಕ್ಟರಿಯನ್ನು ಖಚಿತವಾಗಿ ಮಾಂಟ್ ಮಾಡಲಾಗಿದೆ
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: ಕಂಟೇನರ್ ಒಳಗಿನ ಪ್ರಮುಖ ಸೇವೆ ಕಾನ್ಫಿಗ್ ಟೆಂಪ್ಲೇಟ್; ಡಿಫಾಲ್ಟ್‌ವಾಗಿ ಅದೇ ನೆಟ್‌ವರ್ಕ್‌ನ ಒಳಗಿನ PD ನೋಡ್‌ಗಳಿಗೆ ಸಂಪರ್ಕಿಸಲಾಗಿದೆ
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: ಏಕ-ನಕಲ್ PD ಸೇವೆ ಕಾನ್ಫಿಗುರೇಶನ್
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: ದ್ವಿತೀಯ-ಪೀಠಿ ಇಂಟರ್ಫೇಸ್‌ಗಳು ಮತ್ತು TTL ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸುವ TiKV ಸ್ಟೋರೇಜ್ ಕಾನ್ಫಿಗುರೇಶನ್
+b6FGXMRGmDB8NT6Wzx0oIg # ಇಮೇಜ್ ಆಯ್ಕೆ ಮತ್ತು ಬಿಲ್ಡ್ ಸ್ಟ್ರ್ಯಾಟಜಿ
+zojBsmlYW03ZbgBrB0oxYQ ರನ್ನಿಂಗ್ ಬೇಸ್‌ಗೆ [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) ಅಹಿತವಿಶಿಷ್ಟ ರೂಪಾಂತರವನ್ನು ಅಳವಡಿಸಲಾಗಿದೆ, ಕನಿಷ್ಠ ರನ್ನಟೈಮ್ ಡೈನಮಿಕ್ ಲೈಬ್ರರಿಗಳು ಮತ್ತು ಪ್ರಮಾಣಪತ್ರಗಳನ್ನು ಮಾತ್ರ ಉಳಿಸಿ, ಕೋಮಾಂಡ್ ಇಂಟರ್‌ಪ್ರಿಟರ್‌ಗಳು ಮತ್ತು ಪ್ಯಾಕೇಜ್ ನಿರ್ವಾಹಕಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ; ಗಾತ್ರವನ್ನು ಕಡಿಮೆ ಮಾಡಿದರೂ ಹೊರಗಿನ PostgreSQL ವಿಸ್ತರಣೆಗಳನ್ನು ಡೈನಮಿಕ್ ಆಗಲೋಡ್ ಮಾಡುವ ಸಾಮರ್ಥ್ಯವನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗಿದೆ
+ms2n7d-6m1Exp4WDV3ZcLA ಸಂಪೀಲನಾ ಅವಧಿಯಲ್ಲಿ ಪೂರ್ಣ ಲಿಂಕ್-ಟೈಮ್ ಆಪ್ಟಿಮೈಸೇಶನ್, ಏಕ ಸಂಪೀಲನಾ ಏಕೀಕರಣ, ನೇರ ಅಭಿಮುಖ ಅಪಘಾತ ನಿಯೋಜನೆ ಮತ್ತು ಸಿಂಘಳ ಪತ್ತೆಕೊಯ್ತವನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ; ಹೋಸ್ಟ್ ಮಷಿನಿನಿಂದ ಕ್ರಾಸ್-ಸಂಪೀಲನೆಯ ಮೂಲಕ ದ್ವಿ-ಆರ್ಕಿಟೆಕ್ಚರ್ ಎಕ್ಸಿಕ್ಯುಟೆಬಲ್ ಫೈಲ್‌ಗಳನ್ನು ಉತ್ಪಾದಿಸಿದ ನಂತರ ಅವುಗಳನ್ನು ನೇರವಾಗಿ ಬೇಸ್ ಇಮೇಜ್‌ಗೆ ನೆಲೆಗೊಳಿಸಲಾಗುತ್ತದೆ
+PaONDSMeQcOizYkKrmIPzA ಪ್ರೊಸೆಸರ್ ಸೂಚನೆ ಮೂಲಸೌಕರ್ಯದ ದೃಷ್ಟಿಯಿಂದ, ಡೆಸ್ಕ್‌ಟಾಪ್ ಮತ್ತು ಸರ್ವರ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ಗಳಿಗೆ AVX2 ಮತ್ತು AES ಸೂಚನೆ ಸೆಟ್‌ಗಳ ಬೆಂಬಲ ಅಗತ್ಯವಿದೆ; ಎಂಬೆಡೆಡ್ ಮತ್ತು ಅಧಿ-ಗಾಹತೆ ಸರ್ವರ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ಗಳಿಗೆ ವಿಸ್ತೃತ ರಹಸ್ಯೀಕರಣ ಮತ್ತು ವೆಕ್ಟರ್ ಸೂಚನೆ ಸೆಟ್‌ಗಳ ಬೆಂಬಲ ಅಗತ್ಯವಿದೆ
+_ztgAJw_9o0_oflUqoKlAg # ಪ್ರದರ್ಶನ ಕ್ಲಸ್ಟರ್‌ನನ್ನು ಪ್ರಾರಂಭಿಸಿ
+c5pCyhJKH5y0Dg5PZPa3WA ಈ ಕ್ಯೂರೇಶನ್ ಮೆಟಾಡೇಟಾ ಸ್ಕೆಡ್ಯೂಲಿಂಗ್ ನೋಡ್‌ಗಳನ್ನು, ವಿತರಣಾತಮಾ ಕೀ-ಮೌಲ್ಯ ಸಂಗ್ರಹಣಾ ನೋಡ್‌ಗಳನ್ನು ಮತ್ತು ಮುಖ್ಯ ಸೇವೆಯನ್ನು ಒಟ್ಟಿಗೆ ಪ್ರಾರಂಭಿಸುತ್ತದೆ; ಸ್ಥಿರೀಕೃತ ಡೇಟಾ ಡೈರೆಕ್ಟರಿಯನ್ನು ಹೋಸ್ಟ್ ಮಷಿನ್ ಕಾರ್ಯ ಡೈರೆಕ್ಟರಿಗೆ ನೇರವಾಗಿ ಲಗ್ ಮಾಡುವ ಮೂಲಕ ಡಿಸ್ಕ್ ಬರವಿಗೆ ಅವಲೋಕನ ಮಾಡಲು ಮತ್ತು ಕಂಟೇನರ್ ಪುನರ್ನಿರ್ಮಾಣದ ನಂತರ ಸ್ಥಿತಿಯನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲು ಸುಲಭಗೊಳಿಸಲಾಗಿದೆ
+D2GlO77hCmLuqKR2naTFIQ ಹೋಸ್ಟ್ ಮಷಿನ್ ಸ್ಥಿರೀಕರಣ ಲಗ್ ಡೈರೆಕ್ಟರಿಯನ್ನು ರಚಿಸಿ ಮತ್ತು ಹಿಮ್ಮುಖದಲ್ಲಿ ಕ್ಲಸ್ಟರ್‌ನನ್ನು ಪ್ರಾರಂಭಿಸಿ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ ಹೋಸ್ಟ್ ಮಷಿನ್ ಮತ್ತು ಕಂಟೇನರ್ ಡೇಟಾ ವ್ಯೂಲ್‌ಗಳ ನಡುವಿನ ಮ್ಯಾಪ್ಪಿಂಗ್ ಸಂಬಂಧ ಈ ಕೆಳಗಿನಂತಿದೆ:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` ನಿಯಂತ್ರಣ ನೋಡ್‌ನ `/pd-data` ಗೆ ಲಗ್ ಮಾಡಲಾಗಿದೆ; ಕ್ಲಸ್ಟರ್ ಟೋಪೋಲಾಜಿ ಮತ್ತು ಟೈಮ್‌ಸ್ಟಾಂಬ್ ವಿಭಜನೆ ಸ್ಥಿತಿಯನ್ನು ಸ್ಥಿರವಾಗಿ ಸಂಗ್ರಹಿಸಲು
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` ಸಂಗ್ರಹಣಾ ನೋಡ್‌ನ `/tikv-data` ಗೆ ಲಗ್ ಮಾಡಲಾಗಿದೆ; ಕೆಳಮಟ್ಟದ ಕೀ-ಮೌಲ್ಯ ಮತ್ತು ಲಾಗ್ ಡೇಟಾವನ್ನು ಸ್ಥಿರವಾಗಿ ಸಂಗ್ರಹಿಸಲು
+bmX-zQpdwq5i_z2KUju3hQ ಕ್ಲಸ್ಟರ್ ಆರೋಗ್ಯ ಸ್ಥಿತಿಯನ್ನು ಮತ್ತು ಆಂತರಿಕ ಪ್ರೋಬ್ ಪರೀಕ್ಷಕಗಳನ್ನು ಪರಿಶೀಲಿಸಿ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # ಕಂಟೇನರ್ ಚಾಲನೆ ಮತ್ತು ಆರೋಗ್ಯ ಪರಿಶೋಧನೆ ಸ್ಥಿತಿಯನ್ನು ನೋಡಿ
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # ಆಂತರಿಕ ಡಯಾಫೋಸ್ಟಿಕ್ ಸಾಧನವನ್ನು ಚಾಲನೆ ಮಾಡಿ; ಮೆಟಾಡೇಟಾ ನೋಡ್, ಸಂಗ್ರಹಣಾ ಇಂಜಿನ್ ಮತ್ತು ಪ್ರೋಟೋಕಾಲ್ ಲಿಸ್ಟನರ್ ಸಂಪರ್ಕ ಗುಣಪಟ್ಟಿಯನ್ನು ಪರಿಶೀಲಿಸಿ
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # ನಿರ್ವಾಹಕ ತರಪು ಆರೋಗ್ಯ ಮತ್ತು ಜೀವಂತಿಕೆ ಪ್ರೋಬ್‌ಗಳಿಗೆ ಪ್ರವೇಶಿಸಿ
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA ವಿವಿಧ ಪ್ರೋಟೋಕಾಲ್ ಲಿಸ್ಟನರ್ ಪೋರ್ಟ್‌ಗಳಿಗೆ ಸಂಪರ್ಕಿಸಿ ಓದು-ಬರಹ ಅನುಭವಿಸಿ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # PostgreSQL ಪ್ರೋಟೋಕಾಲ್ ಪೋರ್ಟಿಗೆ ಸಂಪರ್ಕಿಸಿ
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # MariaDB ಪ್ರೊಟೋಕಾಲ್ ಪೋರ್ಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Valkey ಪ್ರೊಟೋಕಾಲ್ ಪೋರ್ಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg ಸತ್ಯತಾ ನಿರ್ದೇಶನಿ, ನಿಲ್ಲಿಸುವಿಕೆ ಮತ್ತು ಡೇಟಾ ಪುನಃಸ್ಥಾಪನೆಯನ್ನು ವೀಕ್ಷಿಸಿ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # ಹೋಸ್ಟ್ ಯಂತ್ರದ ಮೌಂಟ್ ಮಾಡಲಾದ ನಿರ್ದೇಶನಿಯಲ್ಲಿರುವ ಸತ್ಯತಾ ಡೇಟಾ ಫೈಲ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # ಕಂಟೇನರ್‌ಗಳನ್ನು ಕೇವಲ ನಿಲ್ಲಿಸಿ ಮತ್ತು ಅನ್‌ಮೌಂಟ್ ಮಾಡಿ; ಮುಂದಿನ ಪುನಃಸ್ಥಾಪನೆಗೆ ಹೋಸ್ಟ್ ಡಿಸ್ಕ್‌ನ ಡೇಟಾವನ್ನು ಉಳಿಸಿಕೊಳ್ಳಿ
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # ಪೂರ್ತಿಯಾಗಿ ಹೊಸ ಕ್ಲಸ್ಟರ್‌ಗಳನ್ನು ಆರಂಭಿಸಬೇಕಾದಾಗ ಸ್ಥಳೀಯ ಡೇಟಾ ನಿರ್ದೇಶನಿಯನ್ನು ಶುದ್ಧಿಗೊಳಿಸಿ
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg ಹೋಸ್ಟ್ ಯಂತ್ರದಲ್ಲಿ ಪ್ರತ್ಯೇಕ ಹೆಸರಿಡಲಾದ ಡೀಮನ್ ಸಂದರ್ಭವನ್ನು ಸಕ್ರಮಗೊಳಿಸಲಾಗಿದ್ದರೆ, `--context` ಪರಮಿತಿಯನ್ನು ಸೇರಿಸಿ ಅಥವಾ ಸಂಬಂಧಿಸಿದ ವರಿಯೇಬಲ್‌ಗಳನ್ನು ರವಾಸಿಗೊಳಿಸಿ, ನಂತರ ಆರ್ಕೆಸ್ಟ್ರೇಷನ್ ಆದೇಶಗಳನ್ನು ನಡೆಸಿ.
+bhcBbWeSNpLuO7rGWIfdOQ # ಸಾರ್ವಜನಿಕ ನೆಟ್‌ವರ್ಕ್‌ಗೆ ಕಾಂಪೈಲ್ ಮಾಡಿ ಮತ್ತು ರಿಲೀಸ್ ಮಾಡಿ
+s9B10edvsoYxIHsAIQ5iAA # ಪರಿಸರದ ಅಗತ್ಯತೆಗಳು
+Td_UqDx9acIodot27GPnUQ ರಿಲೀಸ್ ಸ್ಕ್ರಿಪ್ಟ್‌ಗಳನ್ನು ಚಾಲನೆ ಮಾಡಲು ಬೇಕಾಗಿರುವ Bun ರನ್‌ಟೈಮ್
+mJtV-j1lFRImo9OUbt9vlQ ಟೂಲ್‌ಚೇನ್ ಸಂಯೋಜನೆಯಲ್ಲಿ ನಿರ್ದಿಷ್ಟ ಆವೃತ್ತಿಯ ನೈಟ್‌ಲಿ Rust ಕಂಪೈಲರ್ ಮತ್ತು ಸ್ಟ್ಯಾಂಡರ್ಡ್ ಲೈಬ್ರರಿ ಮೂಲ ಘಟಕಗಳು
+5lR1jvU_q1B9Jjh1ZpvS2w ಕ್ರಾಸ್-ಆರ್ಕಿಟೆಕ್ಚರ್ ಕ್ರಾಸ್-ಕಾಂಪೈಲಿಂಗ್‌ಗೆ Zig ಮತ್ತು ವ್‌ರ್ಯಾಪರ್ ಬಿಲ್ಡರ್
+F7pvAG2tkkfEL8I48LoYpg ಲಕ್ಷ್ಯ ಸಾರ್ವಜನಿಕ ಇಮೇಜ್ ರಿಪೋಸಿಟರಿಯ ಅಧಿಕೃತ ಲಾಗಿನ್ ಮುಂಗಡ ಪೂರ್ಣಗೊಳಿಸಲಾಗಿರುವ ಕಂಟೇನರ್ ಇಂಜಿನ್ ಪರಿಸರ
+OKlXFbh4rPC8-fANM1HQ_g # ಒಂದು ಕ್ಲಿಕ್‌ನಲ್ಲಿ ರಿಲೀಸ್ ಪ್ರಕ್ರಿಯೆ
+CenglXP04B3NHuIpM8VbkA ಕಂಟೇನರ್ ನಿರ್ದೇಶನಿಗೆ ಪ್ರವೇಶಿಸಿದ ನಂತರ, ಬೇಕಾದಂತೆ ಪ್ರಿವ್ಯೂ, ಅಧಿಕೃತ ಸಾರ್ವಜನಿಕ ಪುಶ್ ಅಥವಾ ಸ್ಥಳೀಯ ಏಕ-ಆರ್ಕಿಟೆಕ್ಚರ್ ಪರಿಶೀಲನೆಯನ್ನು ನಡೆಸಬಹುದು:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # ಗುರುತಿಸಿದ ಸಂದರ್ಭ, ರಿಪೋಸಿಟರಿ ಹೆಸರು, ಆವೃತ್ತಿ ಸಂಖ್ಯೆ ಮತ್ತು ನಡೆಸಬೇಕಾದ ಆದೇಶ ಶ್ರೇಣಿಯ ಪ್ರಿವ್ಯೂ
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # ದ್ವಿ-ಆರ್ಕಿಟೆಕ್ಚರ್ ಉತ್ಪನ್ನಗಳನ್ನು ಕ್ರಾಸ್-ಕಾಂಪೈಲ್ ಮಾಡಿ, ಮಿಶ್ರ್ ಮ್ಯಾನಿಫೆಸ್ಟ್ ಇಮೇಜ್‌ಗಳನ್ನು ತಯಾರಿಸಿ ಮತ್ತು ಸಾರ್ವಜನಿಕ ರಿಪೋಸಿಟರಿಗೆ ಪುಶ್ ಮಾಡಿ
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # ಕೇವಲ ಸ್ಥಳೀಯವಾಗಿ ಇಂದಿನ ಆರ್ಕಿಟೆಕ್ಚರ್ ಇಮೇಜ್‌ಗಳನ್ನು ಪರಿಶೀಲನೆಗಾಗಿ ಬಿಲ್ಡ್ ಮಾಡಿ, ಸಾರ್ವಜನಿಕ ನೆಟ್‌ವರ್ಕ್‌ಗೆ ಪುಶ್ ಮಾಡಬೇಡಿ
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA ಸಾಮಾನ್ಯ ಸ್ಕ್ರಿಪ್ಟ್ ಆಯ್ಕೆಗಳ ವಿವರಣೆ:
+3tIU5IL3kQMlmH9N7OFptw `--image`: ಲಕ್ಷ್ಯ ಇಮೇಜ್ ರಿಪೋಸಿಟರಿ ಹೆಸರನ್ನು ಮುಚ್ಚಿಹಾಕಿ; ನೀಡದಿದ್ದರೆ ವರಿಯೇಬಲ್ ಅಥವಾ ಇಂದಿಗೆ ಲಾಗಿನ್ ಆದ ಖಾತೆಯ ಡಿಫಾಲ್ಟ್ ರಿಪೋಸಿಟರಿಗಿನಿಂದ ಮೊದಲಿಗೆ ಓದಿ
+jSj_8ih8V9CYw7zZISbb3w `--tag`: ನಿರ್ದಿಷ್ಟ ರಿಲೀಸ್‌ಗೆ ಇಮೇಜ್ ಟ್ಯಾಗ್‌ಗಳನ್ನು ಸೇರಿಸಿ; ಇಲ್ಲದಿದ್ದರೆ ಆವೃತ್ತಿ ಟ್ಯಾಗ್, ಆವೃತ್ತಿ+ಕಮಿಟ್ ಸಮಾರೋಹ ಟ್ಯಾಗ್ ಮತ್ತು ಡಿಫಾಲ್ಟ್ ಲೇಟೆಸ್ಟ್ ಟ್ಯಾಗ್‌ಗಳನ್ನು ಒಟ್ಟಿಗೆ ರಿಲೀಸ್ ಮಾಡಲಾಗುತ್ತದೆ
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: ಲಕ್ಷ್ಯ ಬಿಲ್ಡ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಪಟ್ಟಿಯನ್ನು ಮುಚ್ಚಿಹಾಕಿ; ಡಿಫಾಲ್ಟ್‌ಾಗಿ ಸಾಮಾನ್ಯ ಪಿ‌ಸಿ ಮತ್ತು ಕ್ಲೌಡ್ ಹೋಸ್ಟ್ ಪ್ರೊಸೆಸರ್ ಆರ್ಕಿಟೆಕ್ಚರ್‌ಗಳನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: ಲಕ್ಷ್ಯ ಮೂಲಭೂತ ಲೈಬ್ರರಿ ಕನಿಷ್ಠ ಸುಸಂಗತ ಆವೃತ್ತಿ ಬಳಿಪ್ರತ್ಯೆಯನ್ನು ಮುಚ್ಚಿಹಾಕಿ
+l7aen3Nczga6WALgTJhr_A `--context`: ಕಂಟೇನರ್ ಇಂಜಿನ್ ಸಂದರ್ಭ ಹೆಸರನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ನಿರ್ಧರಿಸಿ; ನೀಡದಿದ್ದರೆ ಸಕ್ರಿಯ ನೋಡ್‌ಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಒಂದೊಂದಾಗಿ ಪತ್ತೆಹಚ್ಚಲಾಗುತ್ತದೆ
+MZ1droywcVGcxrQD0Xf_KA `--builder`: ಬಹು-ಆರ್ಕಿಟೆಕ್ಚರ್ ಬಿಲ್ಡರ್ ಉದಾಹರಣೆ ಹೆಸರನ್ನು ಮುಚ್ಚಿಹಾಕಿ
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: ಕಂಪೈಲರ್ ಬಿಲ್ಡ್ ಹಂತವನ್ನು ಬಿಟ್ಟು, ಸ್ಥಳೀಯ ಲಕ್ಷ್ಯ ನಿರ್ದೇಶನಿಯಲ್ಲಿ ಮೊದಲಿನಿಂದ ಇರುವ ರಿಲೀಸ್ ಉತ್ಪನ್ನಗಳನ್ನು ಮರುಬಳಕೆ ಮಾಡಿ ಮರುಪ್ಯಾಕೇಜ್ ಮಾಡಿ
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: ಸಾರ್ವಜನಿಕ ಪುಶ್ ಕ್ರಿಯೆಯನ್ನು ನಿಲ್ಲಿಸಿ; ಏಕ-ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಿಲ್ಡ್‌ನಲ್ಲಿ ನೇರವಾಗಿ ಸ್ಥಳೀಯ ಇಮೇಜ್ ಲೈಬ್ರೆರಿಯಲ್ಲಿ ಸೇರಿಸಿ
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: ಪ್ಯಾರ್ಸಿಂಗ್ ಫಲಿತಾಂಶ ಮತ್ತು ಆದೇಶ ಯೋಜನೆಯನ್ನು ಮುದ್ರಿಸಿ; ಸಹಜ ಕಾಂಪೈಲೇಶನ್ ಅಥವಾ ಇಮೇಜ್ ಪುಶ್‌ನು ಪ್ರಚೋದಿಸಬೇಡಿ
+SSe3nIzteSI3_AGTlNxXoA # ಸ್ವಾಯತ್ತ ಮೂಲ ಕೋಡ್ ಬಹು-ಹಂತ ಬಿಲ್ಡ್
+ixlnQ-qJxzxsle4z5FvIUg ಮುಂಗಡ ಸ್ಥಾಪಿಸಿದ ಕ್ರಾಸ್-ಕಂಪೈಲರ್ ಇಲ್ಲದ ಸತ್ತ್ವಾದ ಹಂತಗಳ ಇಂಟಿಗ್ರೇಷನ್ ಪರಿಸರದಲ್ಲಿ, ಕೋಡ್ ಕಾರ್ಯದ ಖಾನೆಯ ಮೂಲ ನಿರ್ದೇಶನಿಯಲ್ಲಿ ಪ್ರಮಾಣಿತ ಬಹು-ಹಂತವಾದ ವಿವರಣೆ ಫೈಲ್‌ನನ್ನು ಚಾಲನೆ ಮಾಡಿ ಪ್ಯಾಕೇಜಿಂಗ್ ಮತ್ತು ಪುಶ್‌ ಪೂರ್ಣಗೊಳಿಸಬಹುದು:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/eu/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # AnyDB-ren deployamendu kontainerizatua eta irudi-argitaldeta
+x8ebnZELs8szQKSvRzM3qQ AnyDB-rentzat arkitetura aniztako kontainer irudiak, demo-orrera lokalak eta argitaldeta publikoko tresnak eskaintzen ditu.
+uugYNRx67p6jaksObOPgjA Irudia oin dinamiko minimalista baten oinarrian eraikitakoa da, tamaina txikia eta kanpoko hedapen-gaitasuna uztartzen dituena; TiKV taldearekin lotzeko prest dago, PostgreSQL, MariaDB eta Valkey protokolo-zerbitzuak esperimentatzeko.
+tXNFpiWzO8U1TCSguQhSMg # Zuzenbide-azalpenak
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: Eraikuntza-testuinguruko zerrenda zuria, konpilazio-ostaturik eta konfiguraio lehenetsi-direktorio soilik utzituta
+0aOjpYYeujRSssnxJy-wqQ `.env`: Demo-orkerak erabiltzen dituen irudi-zenbaketa lehenetsiak eta ostalarri-portu-mapaketa ingurumen-aldagaiak
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: Arkitektura arteko ostalen paketatzerako oin arinaren irudi-definizioa
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: Kruaz-kompilazio ingurune gabeentzako kode iturriko etapa anitzeko eraikuntza independentearen definizioa
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: Bun oinarriko arkitetura arteko konpilazioa eta gordailu publikora push egiteko scripta
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: Nodo bakarreko demo-taldera oreratze-fitxategia, iraulen datu-direktorioak esplizituki muntatuta
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: Kontainer barneko zerbitzu nagusiko konfiguraioa, berez sare bereko PD nodoarekin lotzeko
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: Kopiatu bakarreko PD zerbitzuaren konfiguraioa
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: Bigarren belaunaldiko interfazeak eta TTL gaitutako TiKV bilketa-konfiguraioa
+b6FGXMRGmDB8NT6Wzx0oIg # Irudi-hautaketa eta eraikuntza-estrategia
+zojBsmlYW03ZbgBrB0oxYQ Denbora erabilerako oinarria [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) bertsio ez-privilegiatua da, oin dinamiko liburuak eta ziurtagiriak soilik mantenduta, aginte-interpretatzaileak eta paketa-kudeatzaileak kenduta; tamaina txikitzeaz gain, kanpoko PostgreSQL hedapenak dinamikoki kargatzeko gaitasuna mantentzen du
+ms2n7d-6m1Exp4WDV3ZcLA Konpilazioan, loturako optimizazio osoa, unitate bakarretako konpilazioa, abort zuzeneko erantzukizun estrategia eta sinboloen ariketa gaituta; ostalarrian kruaz-kompilazio bidez bi arkiteturako exekutatzaileak sortu eta zuzenean oinirritako irudira sartuta
+PaONDSMeQcOizYkKrmIPzA Prozesadore-instrukzio osasuna aldetik, mahaigain eta zerbitzari plataformek AVX2 eta AES instrukzio-multzoa egin behar dute; metatu eta dentsitate handiko zerbitzari plataformek zifratze zabaltua eta bektore instrukzio-multzoa egin behar dute
+_ztgAJw_9o0_oflUqoKlAg # Demo-taldera abiarazi
+c5pCyhJKH5y0Dg5PZPa3WA Hurrengo orereketa metadata zuzendaritza-nodoak, banatutako tekla-balio bilketa nodoak eta zerbitzu nagusia aldi berean abiatuko ditu, iraulen datu-direktorioak ostalarri-lan-eremura zuzenean muntatuz, disko idazketak behatzeko eta kontainera berriro eraikitzean egoera mantentzeko.
+D2GlO77hCmLuqKR2naTFIQ Ostalarriko iraulen muntazio-direktorioak sortu eta atzealdean taldera abiarazi:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Ostalarri eta kontainer arteko datu-balio-mapaketa honako hau da:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` zuzendaritza-nodoaren `/pd-data`-n muntatuta, talde-topologia eta ordu-marka banaketa egoera iraun-biltzeko
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` bilketa-nodoaren `/tikv-data`-n muntatuta, oinarriko tekla-balioa eta erregistro-datua iraun-biltzeko
+bmX-zQpdwq5i_z2KUju3hQ Talde-saaskun-egoera eta barneko detekzio-proba egiaztatu:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Kontaineren martxan dagoen eta saaskun-egiaztapen egoera ikusi
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Barneko diagnostika tresnak exekutatu, metadata-nodoen, bilketa-motorearen eta protokolo entzunariaren konexioa egiaztatzeko
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Kudeaketa aldeko saaskun eta bizia probak sar
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Protokoro entzun portu bakoitza konektatu irakurketa eta idazketa esperientzia lortzeko:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # PostgreSQL protokoro portua konektatu
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # MariaDB protokoloaren ataka konektatzeko
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Valkey protokoloaren ataka konektatzeko
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Datu iraunkorren direktorioa ikusteko, geldiarazteko eta berrezartzeko:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Ostalariaren muntatutako direktorioan dauden datu iraunkorren fitxategiak egiaztatzeko
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Kontainerra geldiarazi eta kendu soilik, ostalariaren diskoan dauden datuak hurrengo berreskurapenerako gordetzen
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Klusterra guztiz berri abiarazi behar denean, datu lokalaren direktorioa garbitu
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Ostalariak izen bereiziko daemon-testuingurua aktibatuta badu, gehitu `--context` parametroa edo esportatu dagokion ingurune-aldagaia orkestrazio-komandoa exekutatu aurretik.
+bhcBbWeSNpLuO7rGWIfdOQ # Konpilatu eta sare publikora argitaratu
+s9B10edvsoYxIHsAIQ5iAA # Ingurunearen eskakizunak
+Td_UqDx9acIodot27GPnUQ Argitaratze-eskriptea exekutatzeko behar den Bun run-timea
+mJtV-j1lFRImo9OUbt9vlQ Toolchain-a bertsio zehatz baten Rust gaueko konpiladorearen eta estandar-liburutegiaren iturri-osagaiak konfiguratzeko
+5lR1jvU_q1B9Jjh1ZpvS2w Arkitektura desberdinak zeharkatuz zeharkako konpilazioa egiteko Zig eta pakete-eraikitzailea
+F7pvAG2tkkfEL8I48LoYpg Helburuko irudi publikoen biltegian autentifikazioa aldez aurretik amaitu duen kontainerraren motorraren ingurunea
+OKlXFbh4rPC8-fANM1HQ_g # Klik bateko argitaratze-prozesua
+CenglXP04B3NHuIpM8VbkA Kontainerraren direktorioan sartu ondoren, beharrenez egin ahal da aurrebista, sare publikora bultzatze ofiziala edo tokiko arkitektura bakarreko egiaztapena:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Identifikatutako testuingurua, biltegiko izena, bertsio-zenbakia eta exekutatuko komando-sekuentzia aurrebistan
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Bi arkitekturako produktuak zeharkako konpilazioz sortu, zerrenda mistoko irudia prestatu eta sare publikoko biltegira bultzatu
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Tokian bakarrik egungo arkitekturaren irudia eraiki egiaztapenerako, sare publikora bultzatu gabe
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Ohiko eskripte-aukeren azalpena:
+3tIU5IL3kQMlmH9N7OFptw `--image`: Helburuko irudi-biltegiko izena gainidazteko; adierazi ezean, lehentasunez irakurri ingurune-aldagaia edo saioa duen kontuaren biltegi lehenetsia
+jSj_8ih8V9CYw7zZISbb3w `--tag`: Argitaratutako irudiari etiketa zehatz bat gehitzeko; balio lehenetsian, bertsio-eta, bertsioa-plus-commit-laburpen-eta lehenetsitako azken etiketak argitaratzen dira
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: Helburuko eraikuntza-plataformen zerrenda gainidazteko; lehenetsiz, PC eta zerbitzari hodelu ohikoen prozesadore-arkitektura hartzen ditu barne
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: Helburuko oinarrizko liburutegiaren gutxieneko bertsio-kompatibilitatearen sufixa gainidazteko
+l7aen3Nczga6WALgTJhr_A `--context`: Kontainerraren motorraren testuinguru-izena esplizituki zehazteko; adierazi ezean, aktibo dauden nodoak banan-banan detektatzen ditu automatikoki
+MZ1droywcVGcxrQD0Xf_KA `--builder`: Arkitektura anitzeko eraikitzaile-instantziaren izena gainidazteko
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: Konpiladorearen eraikuntza-urratsa saltatzeko, eta tokiko helburu-direktorioan dauden argitalpen-produktuak berrerabiliz berriro paketea sortzeko
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: Sare publikora bultzatzearen ekintza desaktibatzeko; plataforma bakarreko eraikuntzan, irudia zuzenean instalatzen da tokiko irudi-biltegian
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: Azterketaren emaitzak eta aginduen plana bakarrik inprimatzeko, benetako konpilaziorik edo irudi-bultzatzerik abiarazi gabe
+SSe3nIzteSI3_AGTlNxXoA # Iturri-kodearen eraikuntza fase anitzeko independentea
+ixlnQ-qJxzxsle4z5FvIUg Aurrez instalatutako zeharkako konpilagairik gabeko integrazio jarraituko inguruneetan, kode-laneko espazioko erro-direktorioan fase anitzeko deskribapen-fitxategi estandarra exekutatu daiteke paketea sortu eta bultzatzeko:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
