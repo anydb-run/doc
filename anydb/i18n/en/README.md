@@ -53,6 +53,23 @@ By ingesting each protocol's native replication stream, AnyDB can synchronize da
 | `app/` | Embedded runtime, service daemon, and command-line tools |
 | `tests/` | Core compatibility evaluations and end-to-end validation test cases |
 
+## Quick Start with Containers
+
+Clone the standalone [AnyDB container deployment repository](https://github.com/anydb-run/docker) to spin up a demo cluster or a local development environment with a built-in console in one click:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Minimal demo cluster (data is persisted at ./data/pd and ./data/tikv)
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# Or start a local development environment in one click, with a passwordless pgAdmin console
+cd dev && ./up.js
+```
+
+For networks in mainland China, you can use the AtomGit URL `https://atomgit.com/anydb/docker.git` instead; see [docker](https://atomgit.com/anydb/docker) for more information on configuration options and parameters.
+
 ## Building and Running
 
 ```bash

@@ -1,0 +1,60 @@
+$zUy1LocNjOYI0-mYylZfew
+InuJcmsb-286ug55gyaWYQ # AnyDB 参考仓库
+G9Xx5n86Kpy4GgmRgb6cLg 管理 AnyDB 底层依赖、对标协议内核、参考竞品数据库与生态应用的多级只读源码清单，并提供版本检查、按需检出、焦点差分提取与提示词生成脚本。
+gIsEM20GzzO2FAa1V5PuKQ 源码目录按 .gitignore 规则按需从上游只读拉取（不向 AnyDB 仓库提交百万行外部源码），供开发对照实现与 [compat](https://atomgit.com/anydb/compat) 自动化转换脚本消费。
+wbK7q808AhzdWQWenXMOBw # 目录结构
+ycMWm9mH07wRZxmK7f8DHQ | 目录 | 定位 | 典型追踪对象 |
+DKLNypAb5VfVCyNJ2ygcDg | `base/` | 底层存储与调度依赖 | TiKV、PD |
+A17nTK7zPPkdn2fjRHkHUg | `protocol/` | 对标协议参考内核 | PostgreSQL、MariaDB、IvorySQL(Oracle)、Valkey |
+-rsGJPAnlqpYpuV7ogJFUA | `competitor/` | 同类架构与竞品参考 | TiDB、Kvrocks、Dragonfly、Neon、RisingWave |
+Yo-dyvPzCQr4kXgbGnjhcg | `eco/admin/` | 官方与主流管理控制台 | pgAdmin 4、phpMyAdmin |
+uG8cTuPY-rvXt8JTxwowvQ | `eco/app/` | 主流开源应用生态基准 | Miniflux、Listmonk、River、Umami、PostgREST、Gitea、BullMQ、Asynq |
+xJ25xd4HI2x4zQL56rHkcg | `manifest.nt` | NestedText 统一清单 | 记录仓库地址、标签正则、当前基线、焦点路径与关联转换器 |
+YwVP1H1H9_DsEdRBgYmpPA | `script/` | 版本追踪与升级引擎 | `nt.js` 解析器与 `upgrade.js` 执行器 |
+weVLK3yrnaWgilJvwlM0wg # 常用命令
+84MNbPqybBXcVFq6tDEmOA ```bash
+_JF_O1kXREEVHglAkXkaiQ bun install
+5uTauKRR8eq-3fsQQD4brQ bun test script
+F78hWYUAgvSMFLhzA5w-AA bun script/upgrade.js check
+4RRM-XD7oyo_N2FEfjAJXg bun script/upgrade.js checkout --only tikv,tidb,kvrocks
+muWwlNX-MeIH_8h-eyRj_Q bun script/upgrade.js apply --only postgres
+aAgdabtxy5mThlRG9Rc3DQ bun script/upgrade.js convert --only postgres
+j9puHgaNvpb1sY_XsgqlVw ```
+qBINCDEjk6R_TlHauPz5jQ `check`：通过 `git ls-remote` 检查远端最新标签与 `manifest.nt` 中 `pinned` 基线的差异。
+LqrOmCng_VqOYL75pq3jpA `checkout`：将指定组件当前 `pinned` 标签无 blob 按需检出到对应子目录，方便开发期间查阅参考实现。
+RoffdDgOkuk3I-xzFYWEbw `apply`：拉取旧新标签差分并聚焦 `focus_paths`，联动同级 [compat](https://atomgit.com/anydb/compat) 的转换脚本，生成供 AI 审阅的提示词并在转换全通过后更新 `pinned`。
+yENwwlixl07HKi7nM6WAsQ `convert`：对已检出目录重跑绑定的语法或错误码转换脚本。
+vz-UTOehSKO86IOiFdudjQ # 关联仓库
+KF93q8hO2T0s9fwrzlWY5g 主引擎工作区：[anydb](https://atomgit.com/anydb/anydb)
+_5PL7euvUFCiVtqYJO8_Cg 兼容性评测与转换脚本：[compat](https://atomgit.com/anydb/compat)
+iG-Kin1rJEaXrmG1Y9Z6Rg 性能压测套件：[bench](https://atomgit.com/anydb/bench)
+@README.md/en/zUy1LocNjOYI0-mYylZfew
+InuJcmsb-286ug55gyaWYQ # AnyDB Reference Repository
+G9Xx5n86Kpy4GgmRgb6cLg A multi-level read-only source manifest for managing AnyDB's underlying dependencies, benchmark protocol kernels, competitor databases, and ecosystem applications, with scripts for version checking, on-demand checkout, focused diff extraction, and prompt generation.
+gIsEM20GzzO2FAa1V5PuKQ Source directories are pulled read-only from upstream on demand per .gitignore rules (no million-line external source is committed to the AnyDB repo), serving as reference implementations for development and for the automated conversion scripts in [compat](https://atomgit.com/anydb/compat).
+wbK7q808AhzdWQWenXMOBw # Directory Structure
+ycMWm9mH07wRZxmK7f8DHQ | Directory | Role | Typical Tracked Targets |
+DKLNypAb5VfVCyNJ2ygcDg | `base/` | Underlying storage and scheduling dependencies | TiKV, PD |
+A17nTK7zPPkdn2fjRHkHUg | `protocol/` | Benchmark protocol reference kernels | PostgreSQL, MariaDB, IvorySQL(Oracle), Valkey |
+-rsGJPAnlqpYpuV7ogJFUA | `competitor/` | Same-architecture and competitor references | TiDB, Kvrocks, Dragonfly, Neon, RisingWave |
+Yo-dyvPzCQr4kXgbGnjhcg | `eco/admin/` | Official and mainstream admin consoles | pgAdmin 4, phpMyAdmin |
+uG8cTuPY-rvXt8JTxwowvQ | `eco/app/` | Mainstream open-source application ecosystem benchmarks | Miniflux, Listmonk, River, Umami, PostgREST, Gitea, BullMQ, Asynq |
+xJ25xd4HI2x4zQL56rHkcg | `manifest.nt` | NestedText unified manifest | Records repo URLs, tag regex, current baseline, focus paths, and associated converters |
+YwVP1H1H9_DsEdRBgYmpPA | `script/` | Version tracking and upgrade engine | `nt.js` parser and `upgrade.js` executor |
+weVLK3yrnaWgilJvwlM0wg # Common Commands
+84MNbPqybBXcVFq6tDEmOA ```bash
+_JF_O1kXREEVHglAkXkaiQ bun install
+5uTauKRR8eq-3fsQQD4brQ bun test script
+F78hWYUAgvSMFLhzA5w-AA bun script/upgrade.js check
+4RRM-XD7oyo_N2FEfjAJXg bun script/upgrade.js checkout --only tikv,tidb,kvrocks
+muWwlNX-MeIH_8h-eyRj_Q bun script/upgrade.js apply --only postgres
+aAgdabtxy5mThlRG9Rc3DQ bun script/upgrade.js convert --only postgres
+j9puHgaNvpb1sY_XsgqlVw ```
+qBINCDEjk6R_TlHauPz5jQ `check`: Checks the diff between the latest remote tag via `git ls-remote` and the `pinned` baseline in `manifest.nt`.
+LqrOmCng_VqOYL75pq3jpA `checkout`: Checks out the specified component's current `pinned` tag blob-less on demand to the corresponding subdirectory for easy reference implementation lookup during development.
+RoffdDgOkuk3I-xzFYWEbw `apply`: Pulls the diff between old and new tags, focuses on `focus_paths`, triggers the conversion scripts in the sibling [compat](https://atomgit.com/anydb/compat) repo, generates prompts for AI review, and updates `pinned` after all conversions pass.
+yENwwlixl07HKi7nM6WAsQ `convert`: Re-runs the bound syntax or error-code conversion scripts on a checked-out directory.
+vz-UTOehSKO86IOiFdudjQ # Related Repositories
+KF93q8hO2T0s9fwrzlWY5g Main engine workspace: [anydb](https://atomgit.com/anydb/anydb)
+_5PL7euvUFCiVtqYJO8_Cg Compatibility evaluation and conversion scripts: [compat](https://atomgit.com/anydb/compat)
+iG-Kin1rJEaXrmG1Y9Z6Rg Performance stress-testing suite: [bench](https://atomgit.com/anydb/bench)

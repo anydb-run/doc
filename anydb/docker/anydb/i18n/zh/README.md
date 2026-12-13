@@ -1,88 +1,40 @@
-# AnyDB 容器化部署与镜像发布
+# AnyDB 容器镜像构建与公网发布
 
-提供面向 AnyDB 的多架构容器镜像、本地演示编排集群以及公网发布工具。
+提供面向 AnyDB 的多架构容器镜像定义、基础服务配置以及自动化编译推送工具。
 
-镜像基于最小动态运行时封装，兼顾紧凑体积与外部扩展能力，开箱即可对接 TiKV 集群体验 PostgreSQL、MariaDB 与 Valkey 协议服务。
+镜像基于极简动态运行时底座封装，在缩减体积的同时保留动态加载外部扩展模块的能力，开箱即可对接分布式键值存储集群并提供兼容协议服务。
 
 ## 目录说明
 
-- `.dockerignore`：构建上下文白名单，仅放行编译产物与默认配置目录
-- `.env`：演示编排使用的默认镜像标签与宿主机映射端口环境变量
+- `.dockerignore`：构建上下文白名单，仅放行交叉编译产物与默认配置目录
 - `Dockerfile`：面向跨架构产物打包的轻量运行时镜像定义
 - `Dockerfile.source`：面向无交叉编译环境的独立多阶段源码构建定义
-- `dist.js`：基于 Bun 的跨架构编译与公网仓库推送脚本
-- `docker-compose.yml`：单节点演示集群编排文件，显式挂载持久化数据目录
-- `conf/anydb.nt`：容器内主服务配置模板，默认对接同网络内的 PD 节点
-- `conf/pd.toml`：单副本 PD 服务配置
-- `conf/tikv.toml`：开启第二代接口与 TTL 的 TiKV 存储配置
+- `dist.js`：基于 Bun 的跨架构编译、公网仓库推送与简介页同步脚本
+- `conf/anydb.nt`：打包进镜像的默认服务端配置模板
+
+## 快速启动容器集群
+
+日常体验、演示编排与含管理控制台的本机一键开发环境已拆分为独立子仓库，请直接克隆该部署仓库启动：
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# 启动轻量演示集群（自动挂载 ./data/pd 与 ./data/tikv）
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# 或使用一键开发调试脚本启动含内置控制台的完整本机环境
+cd dev && ./up.js
+```
+
+无法访问 GitHub 时可改用 AtomGit 地址克隆：`https://atomgit.com/anydb/docker.git`。更多目录与选项说明见 [容器部署仓库](https://github.com/anydb-run/docker)。
 
 ## 镜像选型与构建策略
 
-- 运行底座采用 [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) 非特权变体，仅保留最小运行时动态库与证书，剔除命令解释器与包管理器，在缩减体积的同时保留动态加载外部 PostgreSQL 扩展的能力
+- 运行底座采用 [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) 非特权变体，仅保留最小运行时动态库与证书，剔除命令解释器与包管理器，同时保留动态加载外部扩展的能力
 - 编译期启用全量链接时优化、单编译单元、直接中止异常策略与符号裁剪，在宿主机经交叉编译产出双架构可执行文件后直接装入底座镜像
 - 处理器指令基线方面，桌面及服务器平台要求支持 AVX2 与 AES 指令集，嵌入式与高密度服务器平台要求支持扩展加密与向量指令集
-
-## 启动演示集群
-
-以下编排会同时拉起元数据调度节点、分布式键值存储节点以及主服务，并将持久化数据目录直接挂载至宿主机工作目录，便于观察磁盘写入并在重建容器后保留状态。
-
-1. 创建宿主机持久化挂载目录并后台启动集群：
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. 宿主机与容器数据卷映射关系如下：
-
-- `./data/pd` 挂载至调度节点 `/pd-data`，用于持久保存集群拓扑与时间戳分配状态
-- `./data/tikv` 挂载至存储节点 `/tikv-data`，用于持久保存底层键值与日志数据
-
-演示编排默认仅绑定宿主机回环地址 `127.0.0.1`，并通过环境变量 `ANYDB_VALKEY_ALLOW_NO_PASSWORD` 允许本地快速试用免密接入协议；生产部署请移除该环境变量并改为设置 `ANYDB_VALKEY_PASSWORD`。
-
-3. 检查集群健康状态与内置探测探针：
-
-```bash
-# 查看容器运行与健康检查状态
-docker compose ps
-
-# 运行内置诊断工具，校验元数据节点、存储引擎与协议监听连通性
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# 访问管理端健康与存活探针
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. 连接各协议监听端口进行读写体验：
-
-```bash
-# 连接 PostgreSQL 协议端口
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# 连接 MariaDB 协议端口
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# 连接 Valkey 协议端口
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. 查看持久化目录、停止与重置数据：
-
-```bash
-# 检查宿主机挂载目录下的持久化数据文件
-ls -lh data/tikv data/pd
-
-# 仅停止并卸载容器，保留宿主机磁盘数据以便下次恢复
-docker compose down
-
-# 需要全新初始化集群时清理本地数据目录
-rm -rf data/pd data/tikv
-```
-
-若宿主机启用了独立命名的守护进程上下文，请附加 `--context` 参数或导出对应环境变量后再运行编排命令。
 
 ## 编译与发布到公网
 
@@ -95,7 +47,7 @@ rm -rf data/pd data/tikv
 
 ### 一键发布流程
 
-进入容器目录后，可按需执行预览、正式公网推送或本地单架构验证：
+进入镜像打包目录后，可按需执行预览、正式公网推送、仅更新简介页或本地单架构验证：
 
 ```bash
 cd anydb/docker/anydb
@@ -123,14 +75,14 @@ cd anydb/docker/anydb
 - `--builder`：覆盖多架构构建器实例名称
 - `--skip-build`：跳过编译器构建步骤，直接复用本地目标目录中已有的发行产物重新封包
 - `--no-push`：关闭公网推送动作，单平台构建时直接装入本地镜像库
-- `--readme`：显式指定用于更新 Docker Hub 仓库简介页的 Markdown 文件路径（默认优先使用根目录英文文档，超限时回退至纯英文源文档）
+- `--readme`：显式指定用于更新 Docker Hub 仓库简介页的文档路径（默认优先使用部署仓库根文档，超限时回退至内置纯英文源文档）
 - `--readme-only`：仅同步更新 Docker Hub 仓库简介页，跳过编译与镜像推送
 - `--no-readme`：推送镜像后跳过同步 Docker Hub 仓库简介页
 - `--dry-run`：仅打印解析结果与指令计划，不触发真实编译或镜像推送
 
 ### 独立源码多阶段构建
 
-在无预装交叉编译器的持续集成环境，可在代码工作区根目录运行标准多阶段描述文件完成打包推送：
+在无预装交叉编译器的持续集成环境，可在主代码工作区根目录运行标准多阶段描述文件完成打包推送：
 
 ```bash
 cd anydb

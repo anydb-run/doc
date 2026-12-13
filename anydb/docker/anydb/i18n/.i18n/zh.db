@@ -1246,66 +1246,32 @@ oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
 vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
 o6qhh2nEO_mpRVkakhHfHg --push .
 j9puHgaNvpb1sY_XsgqlVw ```
-$kJh4JK5PKDrzGQh-w1Rflg
-vEvWenvKYs542Vg5KEwW_g # AnyDB 容器化部署与镜像发布
-x8ebnZELs8szQKSvRzM3qQ 提供面向 AnyDB 的多架构容器镜像、本地演示编排集群以及公网发布工具。
-uugYNRx67p6jaksObOPgjA 镜像基于最小动态运行时封装，兼顾紧凑体积与外部扩展能力，开箱即可对接 TiKV 集群体验 PostgreSQL、MariaDB 与 Valkey 协议服务。
+$kbQdtEK3Sfp3bFZeZu8aAA
+tqvDZtZ5VGTNKcEy3DRnwA # AnyDB 容器镜像构建与公网发布
+cpBv0zbrUWfzw6g61UHBlg 提供面向 AnyDB 的多架构容器镜像定义、基础服务配置以及自动化编译推送工具。
+HXSAbnsfxuE2lYzrD1pMzQ 镜像基于极简动态运行时底座封装，在缩减体积的同时保留动态加载外部扩展模块的能力，开箱即可对接分布式键值存储集群并提供兼容协议服务。
 tXNFpiWzO8U1TCSguQhSMg # 目录说明
-kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`：构建上下文白名单，仅放行编译产物与默认配置目录
-0aOjpYYeujRSssnxJy-wqQ `.env`：演示编排使用的默认镜像标签与宿主机映射端口环境变量
+BEsfi9ZX02pSgqvAWXSGIw `.dockerignore`：构建上下文白名单，仅放行交叉编译产物与默认配置目录
 OsnoDaCzvazaiqQKyfFxxg `Dockerfile`：面向跨架构产物打包的轻量运行时镜像定义
 qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`：面向无交叉编译环境的独立多阶段源码构建定义
-R508ZugHNZRRy2WJhjyGGQ `dist.js`：基于 Bun 的跨架构编译与公网仓库推送脚本
-jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`：单节点演示集群编排文件，显式挂载持久化数据目录
-MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`：容器内主服务配置模板，默认对接同网络内的 PD 节点
-W7xe19xGue63VQ00YOqD1A `conf/pd.toml`：单副本 PD 服务配置
-lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`：开启第二代接口与 TTL 的 TiKV 存储配置
-b6FGXMRGmDB8NT6Wzx0oIg # 镜像选型与构建策略
-zojBsmlYW03ZbgBrB0oxYQ 运行底座采用 [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) 非特权变体，仅保留最小运行时动态库与证书，剔除命令解释器与包管理器，在缩减体积的同时保留动态加载外部 PostgreSQL 扩展的能力
-ms2n7d-6m1Exp4WDV3ZcLA 编译期启用全量链接时优化、单编译单元、直接中止异常策略与符号裁剪，在宿主机经交叉编译产出双架构可执行文件后直接装入底座镜像
-PaONDSMeQcOizYkKrmIPzA 处理器指令基线方面，桌面及服务器平台要求支持 AVX2 与 AES 指令集，嵌入式与高密度服务器平台要求支持扩展加密与向量指令集
-_ztgAJw_9o0_oflUqoKlAg # 启动演示集群
-c5pCyhJKH5y0Dg5PZPa3WA 以下编排会同时拉起元数据调度节点、分布式键值存储节点以及主服务，并将持久化数据目录直接挂载至宿主机工作目录，便于观察磁盘写入并在重建容器后保留状态。
-D2GlO77hCmLuqKR2naTFIQ 创建宿主机持久化挂载目录并后台启动集群：
+yaEYtx2YvVN0Q2UUQyXc7g `dist.js`：基于 Bun 的跨架构编译、公网仓库推送与简介页同步脚本
+RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`：打包进镜像的默认服务端配置模板
+CuNlcWZZ0-L_FoEqM53k6w # 快速启动容器集群
+PB1jgoUWoo3n6faPMClDVA 日常体验、演示编排与含管理控制台的本机一键开发环境已拆分为独立子仓库，请直接克隆该部署仓库启动：
 84MNbPqybBXcVFq6tDEmOA ```bash
-ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+fzD2l2WeDt7bq6PVcS8xgw # 启动轻量演示集群（自动挂载 ./data/pd 与 ./data/tikv）
 lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
 P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+Ke6Rtlca4KTm0EI_9m9_wQ # 或使用一键开发调试脚本启动含内置控制台的完整本机环境
+_dnqdcHvfWVEitwbdwXT7w cd dev && ./up.js
 j9puHgaNvpb1sY_XsgqlVw ```
-timxwWvPjimyxL1GG0vIRQ 宿主机与容器数据卷映射关系如下：
-u1M9mCq0P-q0DPgR4ozQmw `./data/pd` 挂载至调度节点 `/pd-data`，用于持久保存集群拓扑与时间戳分配状态
-I97H55nV0XgQu0RfYtDtqQ `./data/tikv` 挂载至存储节点 `/tikv-data`，用于持久保存底层键值与日志数据
-HH068lATnq3VNejP0IV9sA 演示编排默认仅绑定宿主机回环地址 `127.0.0.1`，并通过环境变量 `ANYDB_VALKEY_ALLOW_NO_PASSWORD` 允许本地快速试用免密接入协议；生产部署请移除该环境变量并改为设置 `ANYDB_VALKEY_PASSWORD`。
-bmX-zQpdwq5i_z2KUju3hQ 检查集群健康状态与内置探测探针：
-84MNbPqybBXcVFq6tDEmOA ```bash
-FkHuYirsiZSDzl0SQp_FJQ # 查看容器运行与健康检查状态
-ucELGxbT5q1GuGl7dJ5k6g docker compose ps
-N5LnZxpZm0iQyvL7J_aXNg # 运行内置诊断工具，校验元数据节点、存储引擎与协议监听连通性
-7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-bb7I7-usvWxJc23tz2OkGw # 访问管理端健康与存活探针
-mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
-_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
-j9puHgaNvpb1sY_XsgqlVw ```
-FyT5FWAVQg6QhWjacgs2gA 连接各协议监听端口进行读写体验：
-84MNbPqybBXcVFq6tDEmOA ```bash
-5Cv6P9H3rKrEGQJ0PNeAiw # 连接 PostgreSQL 协议端口
-yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-5Nn2Fmr1x_SfFrhpe4QWSA # 连接 MariaDB 协议端口
-sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-8ynkxtYky_a4rr_Gb1s8yw # 连接 Valkey 协议端口
-_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
-Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
-j9puHgaNvpb1sY_XsgqlVw ```
-3lPvEjR3YALMSGNxSLZVRg 查看持久化目录、停止与重置数据：
-84MNbPqybBXcVFq6tDEmOA ```bash
-Nklohnw0FU6sQsG815kWlg # 检查宿主机挂载目录下的持久化数据文件
-vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
-p4jPyxe1jH0H0_sNZlc3kg # 仅停止并卸载容器，保留宿主机磁盘数据以便下次恢复
-iEW9fFmeFCs1FBMbO2sgqg docker compose down
-sS_mvBEnK69TGmzr2Q563Q # 需要全新初始化集群时清理本地数据目录
-7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
-j9puHgaNvpb1sY_XsgqlVw ```
-PkV7wyiDnOtStQttFdXPHg 若宿主机启用了独立命名的守护进程上下文，请附加 `--context` 参数或导出对应环境变量后再运行编排命令。
+KMEqQ8tXI0RKxfh5QIXqRQ 无法访问 GitHub 时可改用 AtomGit 地址克隆：`https://atomgit.com/anydb/docker.git`。更多目录与选项说明见 [容器部署仓库](https://github.com/anydb-run/docker)。
+b6FGXMRGmDB8NT6Wzx0oIg # 镜像选型与构建策略
+MARBmPQzMmwv_hPcjQ8S_g 运行底座采用 [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) 非特权变体，仅保留最小运行时动态库与证书，剔除命令解释器与包管理器，同时保留动态加载外部扩展的能力
+ms2n7d-6m1Exp4WDV3ZcLA 编译期启用全量链接时优化、单编译单元、直接中止异常策略与符号裁剪，在宿主机经交叉编译产出双架构可执行文件后直接装入底座镜像
+PaONDSMeQcOizYkKrmIPzA 处理器指令基线方面，桌面及服务器平台要求支持 AVX2 与 AES 指令集，嵌入式与高密度服务器平台要求支持扩展加密与向量指令集
 bhcBbWeSNpLuO7rGWIfdOQ # 编译与发布到公网
 s9B10edvsoYxIHsAIQ5iAA # 环境要求
 Td_UqDx9acIodot27GPnUQ 运行发布脚本所需的 Bun 运行时
@@ -1313,13 +1279,15 @@ mJtV-j1lFRImo9OUbt9vlQ 工具链配置指定版本的夜间版 Rust 编译器及
 5lR1jvU_q1B9Jjh1ZpvS2w 用于跨架构交叉编译的 Zig 与包装构建器
 F7pvAG2tkkfEL8I48LoYpg 已提前完成目标公共镜像仓库认证登录的容器引擎环境
 OKlXFbh4rPC8-fANM1HQ_g # 一键发布流程
-CenglXP04B3NHuIpM8VbkA 进入容器目录后，可按需执行预览、正式公网推送或本地单架构验证：
+Oq__fI_zQwlxhalL5QvLLw 进入镜像打包目录后，可按需执行预览、正式公网推送、仅更新简介页或本地单架构验证：
 84MNbPqybBXcVFq6tDEmOA ```bash
 ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
 wiqoBhmcycYnCfhJmekGHg # 预览识别到的上下文、仓库名、版本号与待执行命令序列
 HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
-C-LOuek-FgDbcUAq5uybnQ # 交叉编译双架构产物，制作混合清单镜像并推送至公网仓库
+y_Uhb9oCENBovs0IZIW7Uw # 交叉编译双架构产物，制作混合清单镜像，推送至公网仓库并同步英文简介页
 qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+CcBXqU2s6DjqMksz3gvv5A # 仅同步仓库英文简介页至 Docker Hub，不触发镜像编译与推送
+BzjHMakiBqi3cPgNC0l9DA ./dist.js --readme-only
 AOonFxruGdtW0mKkph0bRg # 仅在本地构建当前架构镜像用于验证，不向公网推送
 qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
 j9puHgaNvpb1sY_XsgqlVw ```
@@ -1332,9 +1300,12 @@ l7aen3Nczga6WALgTJhr_A `--context`：显式指定容器引擎上下文名称，�
 MZ1droywcVGcxrQD0Xf_KA `--builder`：覆盖多架构构建器实例名称
 aeJqdCeEkAuBVd1awGpIww `--skip-build`：跳过编译器构建步骤，直接复用本地目标目录中已有的发行产物重新封包
 d1bBQgbAzdvtdHQLDDrdKQ `--no-push`：关闭公网推送动作，单平台构建时直接装入本地镜像库
+Z-6eu9jpVwzugdx-Od_8Ug `--readme`：显式指定用于更新 Docker Hub 仓库简介页的文档路径（默认优先使用部署仓库根文档，超限时回退至内置纯英文源文档）
+SyF9108cIulVPsO--BW44w `--readme-only`：仅同步更新 Docker Hub 仓库简介页，跳过编译与镜像推送
+95loktTjWJbQf6kVfRYaJA `--no-readme`：推送镜像后跳过同步 Docker Hub 仓库简介页
 RYuwSfWDdI17b_AI8XHU-w `--dry-run`：仅打印解析结果与指令计划，不触发真实编译或镜像推送
 SSe3nIzteSI3_AGTlNxXoA # 独立源码多阶段构建
-ixlnQ-qJxzxsle4z5FvIUg 在无预装交叉编译器的持续集成环境，可在代码工作区根目录运行标准多阶段描述文件完成打包推送：
+svPJsCP_TtIrBtIk-1VTJQ 在无预装交叉编译器的持续集成环境，可在主代码工作区根目录运行标准多阶段描述文件完成打包推送：
 84MNbPqybBXcVFq6tDEmOA ```bash
 WV2v0duk4TCu_uA_3ZCKkQ cd anydb
 ZXM66o4jv19XLiH38vlRhA docker buildx build \
@@ -1343,66 +1314,32 @@ oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
 vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
 o6qhh2nEO_mpRVkakhHfHg --push .
 j9puHgaNvpb1sY_XsgqlVw ```
-@README.md/en/kJh4JK5PKDrzGQh-w1Rflg
-vEvWenvKYs542Vg5KEwW_g # AnyDB Containerized Deployment and Image Publishing
-x8ebnZELs8szQKSvRzM3qQ Provides multi-architecture container images for AnyDB, a local demo orchestration cluster, and public release tooling.
-uugYNRx67p6jaksObOPgjA The image is built on a minimal dynamic runtime, balancing compact size with external extension capability, ready out of the box to connect to a TiKV cluster and experience PostgreSQL, MariaDB, and Valkey protocol services.
+@README.md/en/kbQdtEK3Sfp3bFZeZu8aAA
+tqvDZtZ5VGTNKcEy3DRnwA # AnyDB Container Image Build and Public Release
+cpBv0zbrUWfzw6g61UHBlg Provides multi-architecture container image definitions, base service configurations, and automated build-and-push tooling for AnyDB.
+HXSAbnsfxuE2lYzrD1pMzQ The image is built on a minimal dynamic runtime base, shrinking its footprint while retaining the ability to dynamically load external extension modules. It integrates with distributed key-value storage clusters out of the box and serves compatible protocol endpoints.
 tXNFpiWzO8U1TCSguQhSMg # Directory Layout
-kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: Build context allowlist, passing through only compiled artifacts and default configuration directories
-0aOjpYYeujRSssnxJy-wqQ `.env`: Default image tags and host-mapped port environment variables for the demo orchestration
+BEsfi9ZX02pSgqvAWXSGIw `.dockerignore`: Build context whitelist; only cross-compiled artifacts and the default configuration directory are permitted in.
 OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: Lightweight runtime image definition for cross-architecture artifact packaging
 qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: Standalone multi-stage source build definition for environments without a cross-compiler
-R508ZugHNZRRy2WJhjyGGQ `dist.js`: Bun-based cross-architecture compilation and public registry push script
-jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: Single-node demo cluster orchestration file with explicitly mounted persistent data directories
-MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: Main service configuration template inside the container, connecting to the PD node on the same network by default
-W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: Single-replica PD service configuration
-lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: TiKV storage configuration with v2 API and TTL enabled
-b6FGXMRGmDB8NT6Wzx0oIg # Image Selection and Build Strategy
-zojBsmlYW03ZbgBrB0oxYQ The runtime base uses the unprivileged variant of [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), retaining only minimal runtime shared libraries and certificates, stripping the shell interpreter and package manager, reducing size while preserving the ability to dynamically load external PostgreSQL extensions
-ms2n7d-6m1Exp4WDV3ZcLA At compile time, full LTO, single compilation unit, direct abort unwind strategy, and symbol stripping are enabled; dual-architecture executables are produced via cross-compilation on the host and packaged directly into the base image
-PaONDSMeQcOizYkKrmIPzA On the processor instruction baseline, desktop and server platforms require AVX2 and AES instruction set support, while embedded and high-density server platforms require extended cryptography and vector instruction set support
-_ztgAJw_9o0_oflUqoKlAg # Starting the Demo Cluster
-c5pCyhJKH5y0Dg5PZPa3WA The orchestration below starts the metadata scheduling node, distributed key-value storage node, and main service simultaneously, mounting persistent data directories directly to host working directories for observing disk writes and retaining state after container rebuilds.
-D2GlO77hCmLuqKR2naTFIQ Create the host persistent mount directories and start the cluster in the background:
+yaEYtx2YvVN0Q2UUQyXc7g `dist.js`: A Bun-based script for cross-architecture compilation, public registry push, and description-page sync.
+RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`: Default server-side configuration template baked into the image.
+CuNlcWZZ0-L_FoEqM53k6w # Quick-Start Container Cluster
+PB1jgoUWoo3n6faPMClDVA The day-to-day experience, demo orchestration, and one-click local development environment with an admin console have been split into a separate sub-repository. Clone that deployment repository directly to get started:
 84MNbPqybBXcVFq6tDEmOA ```bash
-ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+fzD2l2WeDt7bq6PVcS8xgw # Start the lightweight demo cluster (auto-mounts ./data/pd and ./data/tikv)
 lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
 P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+Ke6Rtlca4KTm0EI_9m9_wQ # Or use the one-click dev/debug script to launch the full local environment with the built-in console
+_dnqdcHvfWVEitwbdwXT7w cd dev && ./up.js
 j9puHgaNvpb1sY_XsgqlVw ```
-timxwWvPjimyxL1GG0vIRQ The host-to-container data volume mappings are as follows:
-u1M9mCq0P-q0DPgR4ozQmw `./data/pd` mounts to the scheduler node at `/pd-data`, persisting cluster topology and timestamp allocation state
-I97H55nV0XgQu0RfYtDtqQ `./data/tikv` mounts to the storage node at `/tikv-data`, persisting underlying key-value and log data
-HH068lATnq3VNejP0IV9sA The demo orchestration binds only to the host loopback address `127.0.0.1` by default, and enables quick local trial of the passwordless access protocol via the environment variable `ANYDB_VALKEY_ALLOW_NO_PASSWORD`; for production deployment, remove this environment variable and set `ANYDB_VALKEY_PASSWORD` instead.
-bmX-zQpdwq5i_z2KUju3hQ Check cluster health status and built-in probe endpoints:
-84MNbPqybBXcVFq6tDEmOA ```bash
-FkHuYirsiZSDzl0SQp_FJQ # Check container runtime and health check status
-ucELGxbT5q1GuGl7dJ5k6g docker compose ps
-N5LnZxpZm0iQyvL7J_aXNg # Run the built-in diagnostic tool to verify connectivity to the metadata node, storage engine, and protocol listeners
-7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-bb7I7-usvWxJc23tz2OkGw # Access the admin-side health and liveness probes
-mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
-_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
-j9puHgaNvpb1sY_XsgqlVw ```
-FyT5FWAVQg6QhWjacgs2gA Connect to each protocol listening port for read/write experience:
-84MNbPqybBXcVFq6tDEmOA ```bash
-5Cv6P9H3rKrEGQJ0PNeAiw # Connect to the PostgreSQL protocol port
-yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-5Nn2Fmr1x_SfFrhpe4QWSA # Connect to the MariaDB protocol port
-sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-8ynkxtYky_a4rr_Gb1s8yw # Connect to the Valkey protocol port
-_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
-Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
-j9puHgaNvpb1sY_XsgqlVw ```
-3lPvEjR3YALMSGNxSLZVRg Inspect persistent directories, stop and reset data:
-84MNbPqybBXcVFq6tDEmOA ```bash
-Nklohnw0FU6sQsG815kWlg # Inspect persistent data files under the host mount directories
-vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
-p4jPyxe1jH0H0_sNZlc3kg # Stop and tear down containers only, preserving host disk data for next restore
-iEW9fFmeFCs1FBMbO2sgqg docker compose down
-sS_mvBEnK69TGmzr2Q563Q # Clear local data directories when a fresh cluster initialization is needed
-7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
-j9puHgaNvpb1sY_XsgqlVw ```
-PkV7wyiDnOtStQttFdXPHg If the host has a separately named daemon context enabled, append the `--context` flag or export the corresponding environment variable before running the orchestration command.
+KMEqQ8tXI0RKxfh5QIXqRQ If GitHub is inaccessible, clone from AtomGit instead: `https://atomgit.com/anydb/docker.git`. For further directory and option details, see [Container Deployment Repository](https://github.com/anydb-run/docker).
+b6FGXMRGmDB8NT6Wzx0oIg # Image Selection and Build Strategy
+MARBmPQzMmwv_hPcjQ8S_g The runtime base uses the unprivileged variant of [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), retaining only the minimal runtime shared libraries and certificates. Shells and package managers are stripped out, while the ability to dynamically load external extensions is preserved.
+ms2n7d-6m1Exp4WDV3ZcLA At compile time, full LTO, single compilation unit, direct abort unwind strategy, and symbol stripping are enabled; dual-architecture executables are produced via cross-compilation on the host and packaged directly into the base image
+PaONDSMeQcOizYkKrmIPzA On the processor instruction baseline, desktop and server platforms require AVX2 and AES instruction set support, while embedded and high-density server platforms require extended cryptography and vector instruction set support
 bhcBbWeSNpLuO7rGWIfdOQ # Building and Publishing to Public
 s9B10edvsoYxIHsAIQ5iAA # Environment Requirements
 Td_UqDx9acIodot27GPnUQ The Bun runtime required to run the release script
@@ -1410,13 +1347,15 @@ mJtV-j1lFRImo9OUbt9vlQ Toolchain configured with a specified nightly Rust compil
 5lR1jvU_q1B9Jjh1ZpvS2w Zig and wrapper builder for cross-architecture compilation
 F7pvAG2tkkfEL8I48LoYpg Container engine environment with pre-authenticated login to the target public image registry
 OKlXFbh4rPC8-fANM1HQ_g # One-Click Release Pipeline
-CenglXP04B3NHuIpM8VbkA After entering the container directory, run preview, public push, or local single-architecture verification as needed:
+Oq__fI_zQwlxhalL5QvLLw After entering the image packaging directory, you can run a preview, a formal public push, a description-page-only update, or a local single-architecture verification as needed:
 84MNbPqybBXcVFq6tDEmOA ```bash
 ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
 wiqoBhmcycYnCfhJmekGHg # Preview the detected context, registry name, version, and pending command sequence
 HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
-C-LOuek-FgDbcUAq5uybnQ # Cross-compile dual-architecture artifacts, build a multi-arch manifest image, and push to the public registry
+y_Uhb9oCENBovs0IZIW7Uw # Cross-compile dual-architecture artifacts, build a multi-arch manifest image, push to the public registry, and sync the English description page
 qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+CcBXqU2s6DjqMksz3gvv5A # Sync the repository's English description page to Docker Hub only; no image build or push is triggered
+BzjHMakiBqi3cPgNC0l9DA ./dist.js --readme-only
 AOonFxruGdtW0mKkph0bRg # Build a current-architecture image locally for verification only, without pushing to public
 qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
 j9puHgaNvpb1sY_XsgqlVw ```
@@ -1429,9 +1368,12 @@ l7aen3Nczga6WALgTJhr_A `--context`: Explicitly specify the container engine cont
 MZ1droywcVGcxrQD0Xf_KA `--builder`: Override the multi-architecture builder instance name
 aeJqdCeEkAuBVd1awGpIww `--skip-build`: Skip the compiler build step and directly repack existing release artifacts from the local target directory
 d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: Disable public push; for single-platform builds, loads the image into the local registry directly
+Z-6eu9jpVwzugdx-Od_8Ug `--readme`: Explicitly specify the document path used to update the Docker Hub repository's description page (defaults to the deployment repository's root document; falls back to the built-in English-only source document when the size limit is exceeded)
+SyF9108cIulVPsO--BW44w `--readme-only`: Sync and update the Docker Hub repository's description page only; skip compilation and image push
+95loktTjWJbQf6kVfRYaJA `--no-readme`: Skip syncing the Docker Hub repository's description page after pushing the image
 RYuwSfWDdI17b_AI8XHU-w `--dry-run`: Print only the parsed results and command plan without triggering actual compilation or image push
 SSe3nIzteSI3_AGTlNxXoA # Standalone Multi-Stage Source Build
-ixlnQ-qJxzxsle4z5FvIUg In CI environments without pre-installed cross-compilers, run the standard multi-stage descriptor from the code workspace root to complete packaging and push:
+svPJsCP_TtIrBtIk-1VTJQ In CI environments without pre-installed cross-compilers, run the standard multi-stage descriptor file from the main code workspace root to complete packaging and push:
 84MNbPqybBXcVFq6tDEmOA ```bash
 WV2v0duk4TCu_uA_3ZCKkQ cd anydb
 ZXM66o4jv19XLiH38vlRhA docker buildx build \

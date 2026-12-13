@@ -1,0 +1,164 @@
+$ANaAyRdEsFO7r2vuGw2htw
+U0-61k_-llGGqR79coH5gA # AnyDB 容器编排与本机开发环境
+yv_2SjngkQEbud3FMHfkYw 提供用于快速启动 AnyDB 演示集群与本机一站式开发调试环境的容器编排配置，开箱挂载持久化数据卷并接入内置管理控制台。
+Svcnt6Xabr28m7Q4gwUuiQ # 克隆部署仓库
+roSSNhXB0Z-uF6b2CVmP6w 从公网代码托管仓库克隆本部署目录即可直接启动，无需下载完整主源码仓库：
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+3scB-HLYeV9qUH0BhmxqTw 国内网络环境也可以从 AtomGit 源站克隆：
+84MNbPqybBXcVFq6tDEmOA ```bash
+LPrtaDYDCgMiffYmKNlOzA git clone --depth 1 https://atomgit.com/anydb/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+tXNFpiWzO8U1TCSguQhSMg # 目录说明
+SCIrzOwhuW7Bed5fwuR04w `.env.example`：演示集群环境变量示例文件，包含默认镜像标签、宿主机回环映射端口与示例凭据
+Cu35_P8di9wNW_Aq4CeAYg `docker-compose.yml`：轻量演示集群编排文件，按序拉起元数据调度节点、键值存储节点与主服务
+kze0c8kFyNmY-juD99j6tg `conf/anydb.nt`：容器内主服务配置模板，默认接入同网络内的调度节点并开放兼容协议端口
+X2CXcFxT2_yZ5kJG_aBsPg `conf/pd.toml`：单副本元数据调度配置
+o8iVGYD4lD6DeGHtlPyzXA `conf/tikv.toml`：开启第二代接口与过期清理机制的分布式存储配置
+R98TttbtGRxdrMfjLrIEkQ `conf/pgadmin/servers.json`：预置无密码连接参数列表，通过环境变量自动注入后端登录密码
+w9oFB-LHWkcJviR7LKXWoQ `dev/docker-compose.yml`：本机开发调试编排文件，在演示集群基础上集成无登录控制台服务
+K0C11sPKAok6u0QJ5BQCKA `dev/up.js`：一键初始化密钥与系统语言并启动全套开发服务的脚本
+j1i0LIxpjfod1XY2NgP4AQ `dev/down.js`：停止开发集群容器的脚本，默认保留本地持久化数据目录
+PXWHoDFu78gW0yiIWL1vzQ # 本机一键开发环境
+S9D7o7B5d1zGTFMI_t3epw 适合日常本地研发与联调，同时启动元数据节点、存储引擎、主服务与内置管理控制台：
+84MNbPqybBXcVFq6tDEmOA ```bash
+VburiqS2enmeTAiTzFRBhA cd dev
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+eiVfnH6CltSSf93f_YASoA 启动脚本自动完成以下准备：
+pbo4q0iw7-8NBb7HYwcciQ 首次运行自动生成仅限当前用户可读的本地环境配置文件，写入随机生成的后端数据库与缓存接入密码，避免凭据直接暴露在命令行参数或仓库历史中
+gC0J9MspNLxsPduTsdCzqw 自动读取宿主机当前操作系统界面语言并写入控制台偏好配置，无需手动切换语言或输入控制台登录账号
+koYGwZMOwysKI2nlGLXf1Q 已在控制台预置连接条目，无需手动填写主机地址与数据库密码即可直接打开库表管理界面
+YtLcKFgBsyWqir26Zk3aOQ 启动就绪后在桌面环境自动打开浏览器访问控制台，并打印全部协议连接命令与缓存访问密码
+A0gySG7dUWnd-N6bH45A-g 常用参数说明：
+aMiZBKFldCXKTMaYDe98Lg `--pull`：启动前从公网镜像仓库拉取最新版本镜像
+oM-tsmpjGSMOlXF0Dg1nVw `--no-open`：完成启动与语言配置后不自动拉起浏览器窗口
+Bz6f-x0uAVnMZlCrhyI2hQ `--context`：显式指定容器引擎上下文名称，未指定时自动探测可用守护进程
+jWJSE7jJ21_Iq9DNAfShaA `--lang`：手动覆盖界面语言代码，未指定时按宿主机系统语言自动匹配
+tAIbwMBCLmy6GzHpdj4X9Q 停止开发集群：
+84MNbPqybBXcVFq6tDEmOA ```bash
+ZUM4MwIwIrP6ucMwrw7_iw # 仅停止并移除容器，保留持久化数据与本机密码配置
+N0Rnr8gzWDEGk-GBQwJHQQ ./down.js
+cTpyj0yRoIU5_ShrUllI1w # 停止容器并同时清除持久化数据目录
+7pP26XZ5HTCloUBMgBIQcA ./down.js --clean
+j9puHgaNvpb1sY_XsgqlVw ```
+_ztgAJw_9o0_oflUqoKlAg # 启动演示集群
+kjblzplnFpe2OYubMMT-Hg 以下编排适用于最小化验证或服务器试跑，将持久化目录显式挂载至宿主机工作目录：
+YrA2UJGLj_Y63SHCPrKeZQ 创建持久化挂载目录并后台启动：
+84MNbPqybBXcVFq6tDEmOA ```bash
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ 宿主机与容器数据卷映射关系如下：
+KEtGRHSO1bq04hZGYAYKIg `./data/pd` 挂载至调度节点容器目录 `/pd-data`，持久保存集群拓扑与时间戳状态
+1e5nmfkzUZ0_1bhKvYRNTg `./data/tikv` 挂载至存储节点容器目录 `/tikv-data`，持久保存底层键值与日志数据
+DTvBAJIrejbO4U631bUGGw 演示编排默认仅绑定宿主机回环地址，并通过环境变量启用本地快速试用免密接入；如需开放公网或投入生产环境，请参考示例环境文件独立配置访问凭据并移除免密开关。
+QgNzN0QqoMlNpB7bMCNUpA 检查集群状态与探针接口：
+84MNbPqybBXcVFq6tDEmOA ```bash
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+2qsE_KF3qLeprn6twhu79g 连接各兼容协议端口进行试用：
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # 连接 PostgreSQL 协议端口
+KccEpqd3uySeE4x5QVX20w psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # 连接 MariaDB 协议端口
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # 连接 Valkey 协议端口
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+aC3i7nWNVi6D5TfgUJbPFA 检查磁盘写入、停止或重置数据：
+84MNbPqybBXcVFq6tDEmOA ```bash
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+tJ2RLzuMjUh29pYUYEhROw # 镜像源码与公网发布
+6kzNweMwVng_vp8oDRNm_g 多架构轻量运行时镜像基于 Debian 极简非特权动态运行环境打包，对应构建脚本与描述文件维护于主源码仓库的容器打包子目录：[GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) 与 [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb)。
+@README.md/en/ANaAyRdEsFO7r2vuGw2htw
+U0-61k_-llGGqR79coH5gA # AnyDB Container Orchestration and Local Development Environment
+yv_2SjngkQEbud3FMHfkYw Container orchestration configurations for quickly spinning up an AnyDB demo cluster and a one-stop local development and debugging environment, with out-of-the-box persistent data volume mounts and built-in admin console access.
+Svcnt6Xabr28m7Q4gwUuiQ # Cloning the Deployment Repository
+roSSNhXB0Z-uF6b2CVmP6w Clone the deployment directory from the public code hosting repository to start immediately—no need to download the full source repository:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+3scB-HLYeV9qUH0BhmxqTw On China-based networks, you can also clone from the AtomGit source:
+84MNbPqybBXcVFq6tDEmOA ```bash
+LPrtaDYDCgMiffYmKNlOzA git clone --depth 1 https://atomgit.com/anydb/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+tXNFpiWzO8U1TCSguQhSMg # Directory Overview
+SCIrzOwhuW7Bed5fwuR04w `.env.example`: Example environment variable file for the demo cluster, including default image tags, host loopback-mapped ports, and sample credentials
+Cu35_P8di9wNW_Aq4CeAYg `docker-compose.yml`: Lightweight demo cluster orchestration file that starts the metadata scheduler, key-value storage nodes, and main service in sequence
+kze0c8kFyNmY-juD99j6tg `conf/anydb.nt`: Main service configuration template inside the container, configured by default to connect to the scheduler within the same network and expose compatibility protocol ports
+X2CXcFxT2_yZ5kJG_aBsPg `conf/pd.toml`: Single-replica metadata scheduler configuration
+o8iVGYD4lD6DeGHtlPyzXA `conf/tikv.toml`: Distributed storage configuration with second-generation interfaces and TTL-based cleanup enabled
+R98TttbtGRxdrMfjLrIEkQ `conf/pgadmin/servers.json`: Pre-configured passwordless connection parameter list; backend login passwords are injected automatically via environment variables
+w9oFB-LHWkcJviR7LKXWoQ `dev/docker-compose.yml`: Local development and debugging orchestration file that adds a login-free console service on top of the demo cluster
+K0C11sPKAok6u0QJ5BQCKA `dev/up.js`: One-click script to initialize keys and system language, then launch all development services
+j1i0LIxpjfod1XY2NgP4AQ `dev/down.js`: Script to stop the development cluster; local persistent data directories are preserved by default
+PXWHoDFu78gW0yiIWL1vzQ # One-Click Local Development Environment
+S9D7o7B5d1zGTFMI_t3epw Ideal for everyday local development and integration testing; starts the metadata node, storage engine, main service, and built-in admin console simultaneously:
+84MNbPqybBXcVFq6tDEmOA ```bash
+VburiqS2enmeTAiTzFRBhA cd dev
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+eiVfnH6CltSSf93f_YASoA The startup script automatically performs the following setup:
+pbo4q0iw7-8NBb7HYwcciQ On first run, it generates a local environment config file readable only by the current user, writing randomly generated backend database and cache connection passwords to keep credentials out of command-line arguments or repository history
+gC0J9MspNLxsPduTsdCzqw It automatically detects the host operating system's UI language and writes it into the console preference, eliminating the need to manually switch languages or enter console login credentials
+koYGwZMOwysKI2nlGLXf1Q A connection entry is pre-configured in the console, so you can open the database and table management interface directly without manually filling in host addresses or database passwords
+YtLcKFgBsyWqir26Zk3aOQ Once startup is complete, a browser is automatically launched in desktop environments to open the console, and all protocol connection commands along with the cache access password are printed
+A0gySG7dUWnd-N6bH45A-g Common parameter descriptions:
+aMiZBKFldCXKTMaYDe98Lg `--pull`: Pull the latest image from the public registry before starting
+oM-tsmpjGSMOlXF0Dg1nVw `--no-open`: Skip automatically launching a browser window after startup and language configuration are complete
+Bz6f-x0uAVnMZlCrhyI2hQ `--context`: Explicitly specify the container engine context name; if omitted, available daemons are auto-detected
+jWJSE7jJ21_Iq9DNAfShaA `--lang`: Manually override the UI language code; if omitted, it auto-matches the host system language
+tAIbwMBCLmy6GzHpdj4X9Q Stop the development cluster:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ZUM4MwIwIrP6ucMwrw7_iw # Stop and remove containers only; persistent data and local password config are retained
+N0Rnr8gzWDEGk-GBQwJHQQ ./down.js
+cTpyj0yRoIU5_ShrUllI1w # Stop containers and also clear the persistent data directory
+7pP26XZ5HTCloUBMgBIQcA ./down.js --clean
+j9puHgaNvpb1sY_XsgqlVw ```
+_ztgAJw_9o0_oflUqoKlAg # Starting the Demo Cluster
+kjblzplnFpe2OYubMMT-Hg The following orchestration is suitable for minimal verification or server trial runs, explicitly mounting persistent directories to the host working directory:
+YrA2UJGLj_Y63SHCPrKeZQ Create the persistent mount directory and start in the background:
+84MNbPqybBXcVFq6tDEmOA ```bash
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Host-to-container data volume mappings are as follows:
+KEtGRHSO1bq04hZGYAYKIg `./data/pd` is mounted to the scheduler container directory `/pd-data`, persistently storing cluster topology and timestamp state
+1e5nmfkzUZ0_1bhKvYRNTg `./data/tikv` is mounted to the storage container directory `/tikv-data`, persistently storing underlying key-value data and logs
+DTvBAJIrejbO4U631bUGGw The demo orchestration binds only to the host loopback address by default and enables password-free local quick-trial access via environment variables; to expose it publicly or deploy to production, refer to the example environment file to configure access credentials independently and remove the password-free flag.
+QgNzN0QqoMlNpB7bMCNUpA Check cluster status and probe endpoints:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+2qsE_KF3qLeprn6twhu79g Connect to each compatibility protocol port for a trial:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Connect to the PostgreSQL protocol port
+KccEpqd3uySeE4x5QVX20w psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Connect to the MariaDB protocol port
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Connect to the Valkey protocol port
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+aC3i7nWNVi6D5TfgUJbPFA Check disk writes, stop, or reset data:
+84MNbPqybBXcVFq6tDEmOA ```bash
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+tJ2RLzuMjUh29pYUYEhROw # Image Source Code and Public Releases
+6kzNweMwVng_vp8oDRNm_g Multi-architecture lightweight runtime images are packaged based on a Debian minimal unprivileged dynamic runtime environment. The corresponding build scripts and descriptor files are maintained in the container packaging subdirectory of the main source repository: [GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) and [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb).

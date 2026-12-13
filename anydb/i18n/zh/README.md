@@ -53,6 +53,23 @@ AnyDB 是纯 Rust 编写的分布式多协议数据库，基于 [TiKV](https://g
 | `app/` | 嵌入式运行时、服务守护进程与命令行工具 |
 | `tests/` | 核心兼容性评测与端到端校验用例 |
 
+## 容器快速启动
+
+克隆独立的 [AnyDB 容器部署仓库](https://github.com/anydb-run/docker) 即可一键体验演示集群或含内置控制台的本机开发环境：
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# 最小演示集群（数据持久化挂载在 ./data/pd 与 ./data/tikv）
+mkdir -p data/pd data/tikv && docker compose up -d
+
+# 或启动含免密 pgAdmin 控制台的本机一键开发环境
+cd dev && ./up.js
+```
+
+国内网络可改用 AtomGit 地址 `https://atomgit.com/anydb/docker.git`；更多配置与参数说明见 [docker](https://atomgit.com/anydb/docker)。
+
 ## 构建与运行
 
 ```bash
