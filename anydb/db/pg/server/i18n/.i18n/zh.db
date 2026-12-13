@@ -7642,3 +7642,101 @@ EIT5NAcnDpRvwVUvmF0sLw പ്രവർത്തനം:
 GnmLvQW5ugSKK6rcLVfdxw ```text
 UwfpPzKOTsWMiMUi6FYfnA cargo nextest run -p anydb_pg_server
 j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/sl/hLudfFRElDbFAxB9mxW-Qw
+GVFQSyCpmYjA5nyonV4FIQ # anydb_pg_server
+Mn2JJZjSHXZ8gelqRrQ44g Stanjski stroj sej PostgreSQL 19 v anydb: prepoznavanje prijave, razvejanje protokolov SQL in replikacije, pet vrst časovnih omejitev ter umik neaktivnih povezav.
+CxSmCOnp2A6mpgqsBotINQ # Katero težavo rešuje
+XdrinKCh6-m9RK8NDmmEaA `pg/net` skrbi le za prejem in oddajo bajtov ter rokovanje TLS; pogon izpostavlja zgolj vmesnika za SQL in replikacijo, med njima pa še manjka plast stanjskega stroja protokola. Ta crate to plast dopolni: `StartupMessage` razčleni v zahtevo za prijavo, prek usmerjanja najemnika izvede prepoznavanje SCRAM-SHA-256, nato pa nadaljnja sporočila po sintaksi razporedi `SqlSessionSpi` ali `ReplHandlerSpi`.
+V3ZUHanODzcGcJCSrVfsMg Seja ves čas ostane na tistem jedru `hio`, ki je sprejelo povezavo. Med izvajanjem ni zaklepanja med jedri, atomskih števcev ali skupnega stanja sej; pri neaktivnih povezavah se ne ohranijo niti opravila niti časovniki.
+YXasA4Nj2k6oIN4vUKijsA # Arhitektura
+GnmLvQW5ugSKK6rcLVfdxw ```text
+o0HeTh_pqPN-2h9zD6Df5A pg/net Listener
+zFkf2lgbyLzn1zhSqefGxg v
+vIpSezzQfaA-RCZURFrPJQ pg/server  -- EngineAuthSpi --> metapodatki o najemnikih, bazah podatkov in vlogah
+Ovb24wph7u8YlJNHW9nj-Q +-- SqlSessionSpi      preproste poizvedbe, razširjene poizvedbe, izvrševanje in razveljavitev
+TQvqmRUUXjhFhcydLSCy_A +-- ReplHandlerSpi     ukazi replication=database in tokovi CopyBoth
+j9puHgaNvpb1sY_XsgqlVw ```
+iUrIKrHswjB6CuBcMafQ4Q `Server<S, R, A>` uporablja tri generične SPI: `S` izvršuje SQL, `R` obdeluje replikacijo, `A` pa razčlenjuje metapodatke prijave in preverja kvote povezav. `SessionOpenSpi` po uspešni prepoznavanju ustvari primere `S` in `R`.
+8NAPGh81KjkuJKL8MLiSPw `Server::stat()` vrne `ServerStat` za to jedro, pri čemer `active()` označuje število registriranih sej, `idle()` pa število umaknjenih povezav; obe vrednosti sta števca `Cell`, zato jih lahko upravljavski del na istem reactorju neposredno prebere.
+rWmXXt6l46jc532WYJvrlA # Urejen izklop
+ki2v6iIVNX_MinGlAJ8KOQ Ko `stop` uspe, sprejemno opravilo izstopi, `Server::run` pa zaporedoma:
+tsu2vxYqwU9sJfBqJTrEqw iz neaktivne tabele vzame vsako povezavo, ji pošlje `FATAL 57P01` (`terminating connection due to administrator command`), jo zapre in sprosti režo;
+6Z-hqVJswKEbjlWelqWq-Q v `ServerCfg::shutdown_grace` (privzeto 30 s) počaka, da aktivne seje zaključijo opravilo;
+7Ze5Igejh8aUS6wrkwa_Qg po poteku časa za vse še registrirane seje pokliče `CancelRegistry::abort_all`, da izvrševalci opravijo razveljavitev;
+0IXLoA3zKx3HgRirEIuGYw seje med dvema sličicama med čakanjem poslušajo tudi žetone preklica, zato lahko izklop ali preklic prebudi branje in najprej sproži razveljavitev; še zablokirane seje nato prekliče ročaj opravila, da izklop ne čaka neskončno.
+BToVobQvOJ2eIicmbQg8UA # Uporaba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+sruwU69GeZ77mDRd8JLUyg use anydb_pg_server::{Server, ServerCfg, SessionOpenSpi, TlsMode};
+NJbWGYxTv5aZqxJjTb1QGw // Vsako jedro se ustvari enkrat; CancelCfg je izbirna in se uporablja za CancelRequest med jedri.
+0K8IsBv_eJjrqWkIulqXuA fn start<A, O>(auth: A, open: &mut O, listener: anydb_pg_net::Listener)
+5dRZB98uSaWDrzu5e0WGCw where
+TgjknETVVa2RnvUXbtTjfw A: anydb_engine_spi::EngineAuthSpi<Lookup = anydb_pg_proto::AuthLookup>,
+ZBeRcbF5PiLE0EcXwjh9LA O: SessionOpenSpi,
+uH0fRyfueVbLZo9bPBR85Q let cfg = ServerCfg {
+S77J5x6oEuobzR5evWldhg tls_mode: TlsMode::Allow,
+Y809DxoahCycgHswYgn4HQ default_tenant: Some("acme".into()),
+HEBJXIjv9p7GcQz9P-EeEQ ..ServerCfg::default()
+41in6NwZOPTUbl1698XErw let net = cfg.listener_cfg(anydb_pg_net::NetCfg::default());
+55T_KlByW_A1dhyeJPUdIA let mut server = Server::new(cfg, auth, None).expect("server");
+ExCcfkKcbh-i6bW6psRZMg // listener veže klicatelj z omrežno konfiguracijo; glej examples in integracijske teste.
+BE6G7Kalcd-fws8JA5AXEA let _ = (server, listener, open);
+j9puHgaNvpb1sY_XsgqlVw ```
+2UUG-2G2Qu5ErGyAeQ2Tzg `ServerCfg::listener_cfg` spremeni `Disabled` v »brez potrdila, `SSLRequest` odgovori z `N`«, zavrnitev pri `Require` pa odloži do faze začetnega paketa, da se odjemalcu lahko vrne `28000` namesto neposrednega prekinjanja povezave.
+nTdBwhl3-ML0avhjaUirTw # Zagon in prijava
+HI37HoiS1tJTFlw2z6A7GQ `StartupMessage` podpira `user`, `database`, `options`, `tenant` in `replication=database`.
+UrPZIU08iIWJHdnop1glRA Glavna različica mora biti 3; če je podrazličica višja od 3.2, se vrne na 3.2 in najprej pošlje `NegotiateProtocolVersion`. Neznani začetni parametri, ki se začnejo z `_pq_.`, se prav tako sporočijo prek tega sporočila, odjemalec pa na tej podlagi ugotovi, katere razširitve protokola niso bile sprejete.
+GwldCMDmflgGCwWh983fEw Vir najemnika se razčleni po naslednjem vrstnem redu prednostnosti:
+-yDqhjO7oIOUw97rsWvKWw `<tenant>.domain` iz TLS SNI;
+rV7wjEHPubD425bXSQdT7Q `options -c tenant=...` ali `-c anydb.tenant=...`;
+D-IyFhg08DEC2QMkQy1xwQ zloženo ime vloge `<role>@<tenant>`;
+E99ObK3eant9sDCmDss_IQ privzeti najemnik za konfiguracijo z enim najemnikom ali vgrajeno namestitev.
+-L7KU-KIKZ6_dCHcWxLOsA `EngineAuthSpi` po `(tenant_id, name)` vrne vlogo, bazo podatkov in zgornje meje časovnih omejitev, izolirane za najemnika; nato preveri `min_nonzero(tenant.max_conn, database.max_conn, role.conn_limit)` in ob prekoračitvi vrne `53300`.
+3X1SD5v1fDf1BkiMp2OwVg Prepoznavanje vedno uporablja SCRAM-SHA-256, preverjanje pa temelji na `TenantRole.credential` vloge. Če je `rolvaliduntil` vloge (`TenantRole.valid_until_us`) že potekel, se prijava prav tako zavrne z `28P01`; odjemalec ne more razlikovati med napačnim geslom in potekom veljavnosti poverilnic. Po uspehu se v zaporedju PG 19 pošljejo `server_version=19.0`, `server_version_num=190000`, kodiranje, `DateStyle`, `TimeZone`, `integer_datetimes`, `standard_conforming_strings` in `is_superuser`, nato pa `BackendKeyData` in prvi `ReadyForQuery`.
+HxwP4bZoWz2jqb8YHqUo9w `SessionIdentity` se ob prepoznavanju zapiše enkrat, `Rc<SessionIdentity>` pa se deli med aktivno in umaknjeno sejo; ime baze podatkov v njem je navadno ime in se ujema s `pg_database.datname` v katalogu.
+oDkyJEqx7JkcYKT7JCCaYQ # Protokol poizvedb
+6zdPETjnKKiW25x_QpOsEg Preproste poizvedbe se razdelijo po navpičnicah na najvišji ravni; za razdeljevanje se uporablja leksikalni analizator `anydb_parser`, zato navpičnice v narekovajih, dolarjevih sklicih, komentarjih in escapiranih nizih niso napačno razdeljene. Ob napaki se preostale stavke izpustijo.
+29Ls1ItomFCnRWxUXKBarA Razširjena poizvedba podpira `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Flush` in `Sync`. Ob napaki se sporočila ignorirajo do `Sync`; če `Execute` doseže `max_row`, se vrne `PortalSuspended`.
+fBSb6RMCFj3b-TAg1Hwugw `SET TRANSACTION SNAPSHOT '<id>'` zunaj transakcijskega bloka vrne `25001`, znotraj transakcije pa se posreduje izvrševalcu za povezovanje s posnetkom celotnega klasterja.
+Cguu-FIpHAw5A1VLsFFIRQ # Razvejanje replikacije
+GKbkqmISj_SErvyI1_xvkA Povezava `replication=database` se v celoti ne preda replikacijskemu sloju. Vsak fragment preproste poizvedbe se najprej preveri, ali je replikacijski ukaz: `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, `START_REPLICATION` itd. gredo v `ReplHandlerSpi`, ostalo ostane SQL. Ista povezava lahko zaporedoma izvede `BEGIN`, `COPY ... TO STDOUT` in `START_REPLICATION`, kar ustreza `CreateSubscription` in tablesync v PG 19.
+m-OasthylQrBMem_GEyI8Q Tok, ki ga vrne `START_REPLICATION`, se kodira kot `CopyBothResponse`, `CopyData`, `CopyDone` in `CommandComplete`, hkrati pa bere `StandbyStatusUpdate`, ki ga pošilja naročniška stran.
+My8QI8IVbI9kQ1uCi7B_9A # Časovna omejitev
+mTbGWrr4nz85btMC2wNc_w Vseh pet GUC se izračuna z `EffectiveTimeout::resolve(session, tenant, database, role)`, pri čemer vsak sloj vzame najmanjšo neničelno vrednost. `0` pomeni le, da ta sloj ni nastavljen, in ne more izklopiti zgornje meje; globalnega trdega zgornjega roka med izvajanjem ni.
+LAPmxY6VecDhCMEhr7Ibhw | GUC | SQLSTATE | Raven |
+Dnztq9pVk0Ivb7N-2r31Wg | `statement_timeout` | `57014` | ERROR |
+XpuFXxWpy9Z3OXJvtCM2Xw | `lock_timeout` | `55P03` | ERROR, meri se le med dejanskim čakanjem na zaklep; ob hkratnem poteku s statement ima prednost |
+KmtCbUp2f_ecys1X0OqVBA | `transaction_timeout` | `25P04` | FATAL |
+2XJLh7-CBPRVkfTcISaK8g | `idle_in_transaction_session_timeout` | `25P03` | FATAL |
+fU8NInv_Oe1os7wjv-nGhQ | `idle_session_timeout` | `57P05` | FATAL |
+_lmPrnkiH26bBgUxXbG3yg Časovna omejitev, preklic in prekinitev najprej sprožijo `AbortToken`, nato pa pokličejo `abort_and_rollback()` za sprostitev pesimističnih zaklepov in nepotrjenih transakcij.
+u2pwoiu-e__Sx8UYZUBshw Zgornje meje najemnika, baze podatkov in vloge se ob prijavi zapišejo v nespremenljiv `SessionIdentity`; po vsakem `SET` se znova izračunajo glede na te meje. Avtenticirana povezava mora za zaznavo naknadno znižanih metapodatkovnih zgornjih mej znova opraviti prijavo.
+FRVXyuiHme7Bw7wMb7CdDA Seja izpostavlja tudi `anydb.on_conflict_defer_autoid` (privzeto `on`), na kar neposredno odgovarjajo `SET`, `SHOW`, `RESET`.
+ABAf5oAOfJxQVGEFJ_vaiA # Nedejavna povezava
+h4YTUbpqLV0JUjhnwzF1Tg Seja se dehidrira, ko je v stanju `ReadyForQuery('I')` in sta bralni ter pisalni medpomnilnik prazna:
+3SEG9ZsXEa1rEGPmc8rzlw socket se skupaj s kompaktnim `PgIdleSession` odloži v `anydb_net::IdleConnPool`; ta struktura ima zgornjo mejo 112 bajtov, avtentikacijski podatki se delijo z `Rc<SessionIdentity>` in identiteta se ne kopira;
+j0C746TJn40Eb4opkUa6SQ Parkirana povezava ne ohrani opravil izvajalnika, časovnikov ali aktivnih registracij preklica; v `IdleCancel` ohrani le vir prekinitve in ključ fiksne dolžine;
+lWtkoI6Sh6c6w5aSCBFZjg `GucDelta` in `PrepTable` se po potrebi hranita v `Box`; ob globokem mirovanju se serializirata v `DehydratedOverlay` in ob obnovitvi znova dekodirata;
+jCwkeLQXGCnV9jzMNMnOmA Enkrat na sekundo grobi pregled izvaja `idle_session_timeout`; ob zadetku se povezava znova prevzame in pošlje `FATAL 57P05`;
+ue9ox2CVwukqM6sccjZJaw Ko je povezava znova berljiva, se prevzame iz nabora nedejavnih, znova odpre izvajalnik, obnovi GUC in imenovane pripravljene stavke ter nato nadaljuje obdelavo sporočil. Pot prevzema in zapiranja uporablja poslušalčev `StreamCfg` in se ne vrača na privzeto konfiguracijo.
+R7_VE-pITJ0kDgfLGBhVDg Lokalni socket nima poti za parkiranje, zato se `ServerCfg.idle_park` zanj samodejno izklopi in seja ostane dejavna.
+ZQANZB8B5W1FbI6RCw7o6w # Preklic
+HJNITc_F350N6jvSAyNOlQ Za aktivne povezave se v `CancelRegistry` shrani MAC s fiksno dolžino ključa. Protokol 3.0 uporablja 4-bajtni ključ, protokol 3.2 pa izpeljani 16-bajtni ključ; preverjanje poteka v konstantnem času.
+pU-sFqL-U8qVBsMFUh5Pig Neaktivne povezave ne ohranjajo elementa `CancelRegistry`, temveč le parkirni element z virom preklica in ključem s fiksno dolžino: ko prispe `CancelRequest`, se ključ znova izpelje in primerja glede na `pid`, `conn_epoch` ter različico protokola. Preklic se prek `CancelHub` dostavi jedru, ki mu pripada povezava, ter prebudi čakajoče poizvedbe; parkirana povezava ob naslednjem pregledu prejme `57014` in se zapre.
+BiXJHnsiDGhWZ1BjyiwluA # Varnost prenosa
+SbuS3n0L-9jxp-VcGtoONQ `Disabled`: brez potrdila, `SSLRequest` vrne `N`, sprejema nešifrirano besedilo.
+AeKeDo-yftvPz9kFeGDmew `Allow`: isti poslušalec hkrati sprejema nešifrirano besedilo in TLS, podpira začetek s `0x16` pri neposrednem TLS-ju v PG 17 ter razbremenitev TLS v jedru.
+ZpjIM55fAxSXuA9QRG4fIA `Require`: zagon z nešifriranim besedilom vrne `28000`; tudi `require_tls` najemnika vrne `28000`.
+dZr_E7fcu4fznktXAfu2nw SNI posreduje integrator prenosa med klicem `serve_conn`. Trenutni poslušalec `pg/net` ne izpostavlja SNI-ja; produktna vstopna točka uporablja privzetega najemnika ali `options`/kombinirano ime vloge za usmerjanje, testi pa SNI posredujejo neposredno, kar preglasi prednostne ravni.
+-HuqRz9hpjSPBXRYoDRO-Q # Testiranje
+b4iyddVpJvmAZF_GQkwbjg Integracijski testi uporabljajo resnične povezave TCP in TLS prek povratne zanke ter implementirajo simulirane izvajalnike za tri vmesnike SPI:
+eS5lrhko7_qa0SemD-cHHw Zagon, izbruhi parametrov, `user@tenant`, `options`, SNI, SCRAM in `28P01`;
+-vMbhSa5Ov5t6Oo-NIcKOg Ustavitev večstavkovnega izvajanja ob napaki, vsa polja `ErrorResponse`, stanje `'E'` razširjene poizvedbe in obnovitev s `Sync`, `PortalSuspended`;
+PqbstrgRRK6Hn_vqCMrf9A `replication=database` z mešanjem ukazov SQL in replikacijskih ukazov v isti povezavi;
+BREuYBksYZWXxAbzwKbc9w Pet časovnih omejitev, zgornje meje najemnikov in obhod z ničelnimi vrednostmi, zaprtje ob FATAL;
+NzPY9l9RPNALV36P3Ej9Sw `CancelRequest`: aktivna in parkirana pot, napačen ključ, različici 3.0 in 3.2;
+4L99_SYObKw5LBOLcM-KCw `IdleTcpSet`: parkiranje/prevzem, obnovitev nastavitev GUC in pripravljenih stavkov, serializacija strani pri globokem mirovanju;
+fpfRkYN5HgkS2EJcM64lXw Nadgradnja TLS, neposredni TLS in `Disabled`, ki odgovori z N.
+EIT5NAcnDpRvwVUvmF0sLw Zagon:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+UwfpPzKOTsWMiMUi6FYfnA cargo nextest run -p anydb_pg_server
+j9puHgaNvpb1sY_XsgqlVw ```
