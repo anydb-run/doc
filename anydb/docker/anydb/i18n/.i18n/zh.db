@@ -9578,3 +9578,207 @@ oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
 vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
 o6qhh2nEO_mpRVkakhHfHg --push .
 j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/fa/kbQdtEK3Sfp3bFZeZu8aAA
+tqvDZtZ5VGTNKcEy3DRnwA # ساخت تصویر کانتینر AnyDB و انتشار عمومی
+cpBv0zbrUWfzw6g61UHBlg تعریف تصاویر کانتینر چندمعماری، پیکربندی سرویس‌های پایه و ابزارهای خودکار برای کامپایل و انتشار AnyDB را فراهم می‌کند.
+HXSAbnsfxuE2lYzrD1pMzQ تصویر بر پایه یک ران‌تایم پویای مینیمال بسته‌بندی شده است؛ ضمن کاهش حجم، قابلیت بارگذاری پویای ماژول‌های افزونهٔ خارجی را حفظ می‌کند و بلافاصله پس از راه‌اندازی می‌تواند به خوشه‌های ذخیره‌سازی کلید-مقدار توزیع‌شده متصل شود و سرویس‌های سازگار با پروتکل را ارائه دهد.
+tXNFpiWzO8U1TCSguQhSMg # توضیح ساختار پوشه‌ها
+BEsfi9ZX02pSgqvAWXSGIw `.dockerignore`: فهرست سفید زمینهٔ ساخت؛ تنها محصولات کامپایل متقابل و دایرکتوری پیکربندی پیش‌فرض را عبور می‌دهد
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`؛ تعریف سبک تصویر زمانِ اجرا برای بسته‌بندی خروجی‌های درون‌معماری
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`؛ تعریف مستقل چندمرحله‌ی ساخت از سورس برای محیط فاقد کامپایلر درون‌معماری
+yaEYtx2YvVN0Q2UUQyXc7g `dist.js`: اسکریپتی مبتنی بر Bun برای کامپایل چندمعماری، انتشار به مخزن عمومی و همگام‌سازی صفحهٔ معرفی
+RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`: قالب پیکربندی پیش‌فرض سرور که در تصویر بسته‌بندی می‌شود
+CuNlcWZZ0-L_FoEqM53k6w # راه‌اندازی سریع خوشهٔ کانتینرها
+PB1jgoUWoo3n6faPMClDVA محیط‌های تجربهٔ روزمره، تنظیم نمایشی و محیط توسعهٔ یک‌کلیکی محلی همراه با کنسول مدیریت به مخزن فرعی مستقلی تقسیم‌بندی شده‌اند؛ برای راه‌اندازی، مستقیماً این مخزن استقرار را کلون کنید:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+fzD2l2WeDt7bq6PVcS8xgw # راه‌اندازی خوشهٔ نمایشی سبک (اتصال خودکار ./data/pd و ./data/tikv)
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+Ke6Rtlca4KTm0EI_9m9_wQ # یا استفاده از اسکریپت یک‌کلیکی توسعه و عیب‌یابی برای راه‌اندازی محیط کامل محلی همراه با کنسول داخلی
+_dnqdcHvfWVEitwbdwXT7w cd dev && ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+KMEqQ8tXI0RKxfh5QIXqRQ در صورت عدم دسترسی به GitHub، می‌توان با آدرس AtomGit کلون کرد: `https://atomgit.com/anydb/docker.git`. برای توضیحات بیشتر دربارهٔ دایرکتوری‌ها و گزینه‌ها، به [مخزن استقرار کانتینر](https://github.com/anydb-run/docker) مراجعه کنید.
+b6FGXMRGmDB8NT6Wzx0oIg # انتخاب تصویر و استراتژی ساخت
+MARBmPQzMmwv_hPcjQ8S_g بستر اجرایی از نسخهٔ غیرممتاز [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) استفاده می‌کند؛ تنها کمینهٔ کتابخانه‌های پویای ران‌تایم و گواهی‌ها را نگه می‌دارد، مفسر دستورات و مدیر بسته را حذف می‌کند و در عین حال قابلیت بارگذاری پویای افزونه‌های خارجی را حفظ می‌کند
+ms2n7d-6m1Exp4WDV3ZcLA در زمان کامپایل، بهینه‌سازی کامل LTO، تک واحد کامپایل، استراتژی توقف مستقیم و برش نمادها فعال می‌شوند؛ پس از تولید فایل اجرایی دو معماری روی میزبان از طریق کامپایل درون‌معماری، مستقیماً در تصویر پایه قرار می‌گیرد
+PaONDSMeQcOizYkKrmIPzA در زمینه‌ی پایه‌ی دستورهای پردازنده، پلتفرم‌های دسکتاپ و سروری به پشتیبانی از مجموعه‌دستورهای AVX2 و AES نیاز دارند و پلتفرم‌های آنبسته و سرورهای پرتراکم به پشتیبانی از مجموعه‌دستورهای رمزنگاری و برداری گسترش‌یافته نیازمندند
+bhcBbWeSNpLuO7rGWIfdOQ # کامپایل و انتشار در فضای عمومی
+s9B10edvsoYxIHsAIQ5iAA # پیش‌نیازهای محیط
+Td_UqDx9acIodot27GPnUQ محیط اجرایی Bun موردنیاز برای اجرای اسکریپت انتشار
+mJtV-j1lFRImo9OUbt9vlQ ابزار زنجیره‌ی ساخت با نسخه‌ی شبانه‌ی مشخص Rust و کامپوننت‌های سورس کتابخانه‌ی استاندارد
+5lR1jvU_q1B9Jjh1ZpvS2w Zig و بسته‌ساز درون‌معماری برای کامپایل درون‌معماری
+F7pvAG2tkkfEL8I48LoYpg محیط موتور کانتنر با احراز هویت قبلی در مخزن تصویر عمومی هدف
+OKlXFbh4rPC8-fANM1HQ_g # فرآیند انتشار یک‌مرحله‌ای
+Oq__fI_zQwlxhalL5QvLLw پس از ورود به دایرکتوری بسته‌بندی تصویر، می‌توانید بنا به نیاز پیش‌نمایش، انتشار رسمی عمومی، به‌روزرسانی صرف صفحهٔ معرفی یا اعتبارسنجی محلی یک‌معماری را اجرا کنید:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # پیش‌نمایش زمینه، نام مخزن، شماره‌ی نسخه و توالی دستورات آماده‌ی اجرا
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+y_Uhb9oCENBovs0IZIW7Uw # کامپایل متقابل محصولات دو معماری، ساخت تصویر با فهرست ترکیبی، انتشار به مخزن عمومی و همگام‌سازی صفحهٔ معرفی انگلیسی
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+CcBXqU2s6DjqMksz3gvv5A # تنها همگام‌سازی صفحهٔ معرفی انگلیسی مخزن با Docker Hub، بدون راه‌اندازی کامپایل و انتشار تصویر
+BzjHMakiBqi3cPgNC0l9DA ./dist.js --readme-only
+AOonFxruGdtW0mKkph0bRg # تنها ساخت تصویر معماری فعلی به‌صورت محلی برای اعتبارسنجی، بدون انتقال به فضای عمومی
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA توضیح گزینه‌های متداول اسکریپت:
+3tIU5IL3kQMlmH9N7OFptw `--image`؛ بازنویسی نام مخزن تصویر هدف، در نبود مقدار ابتدا از متغیر محیطی یا مخزن پیش‌فرض حساب واردشده استفاده می‌شود
+jSj_8ih8V9CYw7zZISbb3w `--tag`؛ افزودن برچسب تصویر انتشار مشخص، به‌صورت پیش‌فرض هم‌زمان برچسب نسخه، برچسب نسخه به‌پлюس خلاصه‌ی کامیت و برچسب پیش‌فرض جدید منتشر می‌شود
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`؛ بازنویسی فهرست پلتفرم‌های ساخت هدف، به‌صورت پیش‌فرض معماری‌های رایج پردازنده‌ی کامپیوتر شخصی و سرور ابری را پوشش می‌دهد
+MTNpPrCPXA9HwiDXSjYriA `--glibc`؛ بازنویسی پسوند حداقل نسخه‌ی سازگار کتابخانه‌ی پایه
+l7aen3Nczga6WALgTJhr_A `--context`؛ تعیین صریح نام زمینه‌ی موتور کانتنر، در نبود مقدار گره‌های زنده به‌صورت خودکار یکی‌یکی شناسایی می‌شوند
+MZ1droywcVGcxrQD0Xf_KA `--builder`؛ بازنویسی نام نمونه‌ی بسته‌ساز درون‌معماری
+aeJqdCeEkAuBVd1awGpIww `--skip-build`؛ عبور از مرحله‌ی ساخت کامپایلر و استفاده مستقیم از خروجی‌های موجود در پوشه‌ی هدف محلی برای بازبسته‌بندی
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`؛ غیرفعال‌سازی انتقال عمومی، در ساخت تک‌پلتفرم مستقیماً در گدامگاه تصویر محلی قرار می‌گیرد
+Z-6eu9jpVwzugdx-Od_8Ug `--readme`: مسیر مستند موردنظر برای به‌روزرسانی صفحهٔ معرفی مخزن Docker Hub را به‌صراحت مشخص می‌کند (پیش‌فرض ابتدا از مستند ریشهٔ مخزن استقرار استفاده می‌شود و در صورت طولانی‌بودن، به مستند منبع داخلی صرفاً انگلیسی بازمی‌گردد)
+SyF9108cIulVPsO--BW44w `--readme-only`: تنها صفحهٔ معرفی مخزن Docker Hub را همگام‌سازی و به‌روزرسانی می‌کند و فرایند کامپایل و انتشار تصویر را رد می‌کند
+95loktTjWJbQf6kVfRYaJA `--no-readme`: پس از انتشار تصویر، همگام‌سازی صفحهٔ معرفی مخزن Docker Hub را رد می‌کند
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`؛ تنها چاپ نتایج تفسیر و برنامه‌ی دستورات، بدون اجرای واقعی کامپایل یا انتقال تصویر
+SSe3nIzteSI3_AGTlNxXoA # ساخت چندمرحله‌ای سورس مستقل
+svPJsCP_TtIrBtIk-1VTJQ در محیط‌های یکپارچه‌سازی مداوم بدون کامپایل‌کنندهٔ متقابل از پیش‌نصب‌شده، می‌توان در ریشهٔ فضای کاری کد اصلی، فایل توصیف استاندارد چندمرحله‌ای را اجرا کرد تا فرایند بسته‌بندی و انتشار کامل شود:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/sq/kbQdtEK3Sfp3bFZeZu8aAA
+tqvDZtZ5VGTNKcEy3DRnwA # Ndërtimi i imazheve kontejneresh AnyDB dhe publikimi në rrjetin publik
+cpBv0zbrUWfzw6g61UHBlg Ofrojnë përkufizime imazhesh kontejnerish me shumë arkitektura për AnyDB, konfigurime shërbimesh bazë dhe mjetet automatizuese të kompilimit dhe shtyrjes.
+HXSAbnsfxuE2lYzrD1pMzQ Imazhi është paketuar mbi një bazë runtime dinamike minimale, duke zvogëluar madhësinë por duke ruajtur aftësinë e ngarkimit dinamik të moduleve të jashtme të zgjerimeve; menjëherë pas vendosjes mund të lidhet me klusterë depozitimi çelës-çifte të shpërndarë dhe ofron shërbime protokollash të përshtatshme.
+tXNFpiWzO8U1TCSguQhSMg # Shpjegimi i skedarëve dhe direktorive
+BEsfi9ZX02pSgqvAWXSGIw `.dockerignore`: lista e bardhë e kontekstit të ndërtimit, që lejon vetëm produktet e kompilimit kryqezor dhe direktoratët e konfigurimeve parazgjedhje
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: përkufizimi i imazhit të lehtë të rrethit ekzekutues për paketimin e produkteve me arkitektura të ndryshme
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: përkufizimi i ndërtimit të pavarur me shumë faza nga kodi burimor, për mjedise pa kompilues ndërkryqëzues
+yaEYtx2YvVN0Q2UUQyXc7g `dist.js`: skripti i kompilimit me shumë arkitektura bazuar në Bun, shtyrjes në magazinën publike dhe sinkronizimit të faqes së përmbjedhjes
+RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`: modeli i konfigurimit parazgjedhje të serverit, i paketuar në imazh
+CuNlcWZZ0-L_FoEqM53k6w # Fillim i shpejtë i klusterit të kontejnerëve
+PB1jgoUWoo3n6faPMClDVA Mjedisi i zhvillimit lokal me një klikim — për përvojë ditore, orkestrore demo dhe me konsolë administrimi — është ndarë në një nënrepozitor të pavarur; klonoje atë repozitor vendosjeje direkt për ta filluar:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+fzD2l2WeDt7bq6PVcS8xgw # Fillon klusterin demo të lehtë (ngarkon automatikisht ./data/pd dhe ./data/tikv)
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+Ke6Rtlca4KTm0EI_9m9_wQ # Ose përdorni skriptin e një-klikimi për zhvillim/debug për të nisur një mjedis vendor të plotë me konsolë të integruar
+_dnqdcHvfWVEitwbdwXT7w cd dev && ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+KMEqQ8tXI0RKxfh5QIXqRQ Nëse GitHub nuk është i arritshëm, mund të klononi duke përdorur adresën e AtomGit: `https://atomgit.com/anydb/docker.git`. Për detaje më të hollësishme për direktorët dhe opsionet, shihni [depozitën e deploy-imit me kontejner](https://github.com/anydb-run/docker).
+b6FGXMRGmDB8NT6Wzx0oIg # Zgjedhja e imazhit dhe strategjia e ndërtimit
+MARBmPQzMmwv_hPcjQ8S_g Baza e ekzekutimit përdor variantin pa privilegje të [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), duke ruajtur vetëm bibliotekat dinamike minimale të kohës së ekzekutimit dhe certifikatat, duke hequr interpretuesin e komandave dhe menaxherin e paketave, por duke ruajtur aftësinë për ngarkim dinamik të zgjerimeve të jashtme
+ms2n7d-6m1Exp4WDV3ZcLA Gjatë kompilimit aktivizohen optimizimi i plotë i kohës së lidhjes, njësi e vetme kompilimi, politika e ndërprerjes së menjëhershme të përjashtimeve dhe prerja e simboleve; pas prodhimit të ekzekutuesve me dy arkitektura përmes kompilimit ndërkryqëzues në makinën pritëse, ata instalohen drejtpërdrejt në imazhin bazë
+PaONDSMeQcOizYkKrmIPzA Për bazën e udhëzimeve të procesorit, platformat e desktopit dhe të serverëve kërkojnë mbështetje për setet e udhëzimeve AVX2 dhe AES, ndërsa platformat e integruara dhe serverët me dendësi të lartë kërkojnë mbështetje për udhëzimet e kriptimit të zgjeruar dhe ato vektoriale
+bhcBbWeSNpLuO7rGWIfdOQ # Kompilimi dhe publikimi në rrjetin publik
+s9B10edvsoYxIHsAIQ5iAA # Kërkesat e mjedisit
+Td_UqDx9acIodot27GPnUQ Rrethi ekzekutues Bun i nevojshëm për ekzekutimin e skriptit të publikimit
+mJtV-j1lFRImo9OUbt9vlQ Konfigurimi i zinxhirit të veglave me versionin e caktuar të kompilatorit natë të Rust dhe komponentët e kodit burimor të bibliotekës standarde
+5lR1jvU_q1B9Jjh1ZpvS2w Zig dhe ndërtuesi paketues për kompilimin ndërkryqëzues me arkitektura të ndryshme
+F7pvAG2tkkfEL8I48LoYpg Mjedisi i motorit të kontejnerëve me autentifikimin e kryer paraprakisht në depozitën publike të imazheve
+OKlXFbh4rPC8-fANM1HQ_g # Procesi i publikimit me një komandë
+Oq__fI_zQwlxhalL5QvLLw Pas hyrjes në direktorinë e paketimit të imazhit, mund të ekzekutoni sipas nevojës: paraprak, dërgim zyrtar në rrjetin publik, vetëm përditësim faqes së përshkrimit, ose verifikim vendor për një arkitekturë të vetme:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Parashikoni kontekstin e zbuluar, emrin e depozitës, numrin e versionit dhe sekuencën e komandave për të ekzekutuar
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+y_Uhb9oCENBovs0IZIW7Uw # Kompilim kryqëzues për dy arkitektura, krijim i imazhi me manifest të përzier, dërgim në depozitën publike dhe sinkronizim i faqes së përshkrimit në anglisht
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+CcBXqU2s6DjqMksz3gvv5A # Vetëm sinkronizim i faqes së përshkrimit në anglisht të depozitës te Docker Hub, pa ngritje të kompilimit dhe dërgimit të imazhit
+BzjHMakiBqi3cPgNC0l9DA ./dist.js --readme-only
+AOonFxruGdtW0mKkph0bRg # Ndërtoni vetëm në lokal imazhin për arkitekturën aktuale për verifikim, pa e ngarkuar në rrjetin publik
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Shpjegimi i opsioneve të zakonshme të skriptit:
+3tIU5IL3kQMlmH9N7OFptw `--image`: mbulon emrin e depozitës së imazhit të synuar; nëse nuk jepet, përparësi i jepet variablit të mjedisit ose depozitës parazgjedhure të llogarisë së aktualisht të lidhur
+jSj_8ih8V9CYw7zZISbb3w `--tag`: shton etiketën e caktuar për imazhin e publikimit; në mungesë, publikohen njëkohësisht etiketa e versionit, etiketa e versionit me përmbledhje komiti dhe etiketa parazgjedhure e fundit
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: mbulon listën e platformave të synuara për ndërtim; parazgjedhur përfshin arkitekturat e zakonshme të procesorëve për kompjuterët personalë dhe serverët në cloud
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: mbulon prapashtesën e versionit minimal të përputhshmërisë së bibliotekës bazë të synuar
+l7aen3Nczga6WALgTJhr_A `--context`: specifikon shprehimisht emrin e kontekstit të motorit të kontejnerëve; nëse nuk jepet, zbulon automatikisht një nga nyjet aktive
+MZ1droywcVGcxrQD0Xf_KA `--builder`: mbulon emrin e instancës së ndërtuesit me shumë arkitektura
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: anashkalon hapin e ndërtimit të kompilatorit dhe ripaketon drejtpërdrejt produktet ekzistuese të publikimit në direktorinë lokale të synuar
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: çaktivizon veprimin e ngarkimit në rrjetin publik; kur ndërtohet vetëm një platformë, imazhi instalohet drejtpërdrejt në bibliotekën lokale të imazheve
+Z-6eu9jpVwzugdx-Od_8Ug `--readme`: Përcakton qartë rrugën e dokumentit për përditësimin e faqes së përshkrimit të depozitës së Docker Hub (parazgjedhja përdor dokumentin rrënjë të depozitës së deploy-imit; te kufiri kalohet te dokumenti burimor i integruar, plotësisht në anglisht)
+SyF9108cIulVPsO--BW44w `--readme-only`: Vetëm sinkronizim i përditësimit të faqes së përshkrimit të depozitës së Docker Hub, duke anashkaluar kompilimin dhe dërgimin e imazhit
+95loktTjWJbQf6kVfRYaJA `--no-readme`: Pas dërgimit të imazhit, anashkalohet sinkronizimi i faqes së përshkrimit të depozitës së Docker Hub
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: vetëm printon rezultatet e analizës dhe planin e komandave, pa nisur kompilimin real apo ngarkimin e imazhit
+SSe3nIzteSI3_AGTlNxXoA # Ndërtimi i pavarur me shumë faza nga kodi burimor
+svPJsCP_TtIrBtIk-1VTJQ Në një mjedis CI pa kompilues kryqëzues të parapërgatitur, mund të ekzekutoni skedarin standard me shumë faza në rrënjën e hapësirës së punës së kodit kryesor për të përfunduar paketimin dhe dërgimin:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/eu/kbQdtEK3Sfp3bFZeZu8aAA
+tqvDZtZ5VGTNKcEy3DRnwA # AnyDB kontainer-irudiaren eraikuntza eta sare publikoan argitaratzea
+cpBv0zbrUWfzw6g61UHBlg AnyDB-rako arkitektura anitzeko kontainer-irudien definizioak, oinarrizko zerbitzuen konfigurazioa eta konpilazio- eta bidalketa automatikoko tresnak eskaintzen ditu.
+HXSAbnsfxuE2lYzrD1pMzQ Irudia oinarrizko run-time dinamiko baten gainean sortzen da; tamaina murrizteaz gain, kanpoko hedapen-moduluak dinamikoki kargatzeko gaitasuna mantentzen du. Prest dago berehala kluster banatuetako gako-balio biltegiekin konektatzeko eta protokolo bateragarrietako zerbitzuak eskaintzeko.
+tXNFpiWzO8U1TCSguQhSMg # Zuzenbide-azalpenak
+BEsfi9ZX02pSgqvAWXSGIw `.dockerignore`: eraikuntza-testuinguruaren zerrenda onartua; arkitektura gurutzatuko emaitzak eta konfigurazio-direktorio estandarra baino ez ditu onartzen
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: Arkitektura arteko ostalen paketatzerako oin arinaren irudi-definizioa
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: Kruaz-kompilazio ingurune gabeentzako kode iturriko etapa anitzeko eraikuntza independentearen definizioa
+yaEYtx2YvVN0Q2UUQyXc7g `dist.js`: Bun-en oinarritutako arkitektura anitzeko konpilazioa, sare publikoko biltegietara bidalketa eta azalpen-orriaren sinkronizazioa egiten dituen scripta
+RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`: irudian barne sartzen den zerbitzariaren konfigurazio-eredu estandarra
+CuNlcWZZ0-L_FoEqM53k6w # Kontainer-klusterra azkar abiaraztea
+PB1jgoUWoo3n6faPMClDVA Eguneroko erabilera, erakustaldien antolamendua eta kudeaketa-kontsola duen tokiko garapen-ingurune bat-batekoa biltegi azpi independenteetan banatu dira; klonatu deployment-biltegia zuzenean abiarazteko:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+fzD2l2WeDt7bq6PVcS8xgw # Abiarazi erakustaldi-kluster arina (automatikoki muntatzen ditu ./data/pd eta ./data/tikv)
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+Ke6Rtlca4KTm0EI_9m9_wQ # Edo erabili garapen- eta debug-scripta bat-batekoa, barneko kontrol-kontsola duen tokiko ingurune osoa abiarazteko
+_dnqdcHvfWVEitwbdwXT7w cd dev && ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+KMEqQ8tXI0RKxfh5QIXqRQ GitHubera sartzeko aukerik ez badago, AtomGit helbidea erabil daiteke klonatzeko: `https://atomgit.com/anydb/docker.git`. Direktorio eta aukera gehiagoren azalpenak [kontainer-deployment biltegian](https://github.com/anydb-run/docker) ikus daitezke.
+b6FGXMRGmDB8NT6Wzx0oIg # Irudi-hautaketa eta eraikuntza-estrategia
+MARBmPQzMmwv_hPcjQ8S_g Run-time oinarria [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) bertsio pribilegiorik gabekoa da; run-timearen liburutegi dinamiko eta ziurtagiri minimoak baino ez ditu gordetzen, interpretatzaileak eta pakete-kudeatzaileak kenduz, baina kanpoko hedapenak dinamikoki kargatzeko gaitasuna mantenduz
+ms2n7d-6m1Exp4WDV3ZcLA Konpilazioan, loturako optimizazio osoa, unitate bakarretako konpilazioa, abort zuzeneko erantzukizun estrategia eta sinboloen ariketa gaituta; ostalarrian kruaz-kompilazio bidez bi arkiteturako exekutatzaileak sortu eta zuzenean oinirritako irudira sartuta
+PaONDSMeQcOizYkKrmIPzA Prozesadore-instrukzio osasuna aldetik, mahaigain eta zerbitzari plataformek AVX2 eta AES instrukzio-multzoa egin behar dute; metatu eta dentsitate handiko zerbitzari plataformek zifratze zabaltua eta bektore instrukzio-multzoa egin behar dute
+bhcBbWeSNpLuO7rGWIfdOQ # Konpilatu eta sare publikora argitaratu
+s9B10edvsoYxIHsAIQ5iAA # Ingurunearen eskakizunak
+Td_UqDx9acIodot27GPnUQ Argitaratze-eskriptea exekutatzeko behar den Bun run-timea
+mJtV-j1lFRImo9OUbt9vlQ Toolchain-a bertsio zehatz baten Rust gaueko konpiladorearen eta estandar-liburutegiaren iturri-osagaiak konfiguratzeko
+5lR1jvU_q1B9Jjh1ZpvS2w Arkitektura desberdinak zeharkatuz zeharkako konpilazioa egiteko Zig eta pakete-eraikitzailea
+F7pvAG2tkkfEL8I48LoYpg Helburuko irudi publikoen biltegian autentifikazioa aldez aurretik amaitu duen kontainerraren motorraren ingurunea
+OKlXFbh4rPC8-fANM1HQ_g # Klik bateko argitaratze-prozesua
+Oq__fI_zQwlxhalL5QvLLw Irudiaren paketatze-direktorioan sartu ondoren, beharren arabera egin daitezke aurrebista, sare publikora behin betiko bidalketa, azalpen-orria bakarrik eguneratzea edo tokiko arkitektura bakarreko egiaztapena:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Identifikatutako testuingurua, biltegiko izena, bertsio-zenbakia eta exekutatuko komando-sekuentzia aurrebistan
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+y_Uhb9oCENBovs0IZIW7Uw # Arkitektura bikoitzeko emaitzak gurutzatuz konpilatu, zerrenda mistoko irudi bat sortu, sare publikoko biltegira bidali eta ingelesezko azalpen-orria sinkronizatu
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+CcBXqU2s6DjqMksz3gvv5A # Biltegiko ingelesezko azalpen-orria bakarrik sinkronizatu Docker Hubera; ez da irudiaren konpilaziorik edo bidalketarik abiarazten
+BzjHMakiBqi3cPgNC0l9DA ./dist.js --readme-only
+AOonFxruGdtW0mKkph0bRg # Tokian bakarrik egungo arkitekturaren irudia eraiki egiaztapenerako, sare publikora bultzatu gabe
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Ohiko eskripte-aukeren azalpena:
+3tIU5IL3kQMlmH9N7OFptw `--image`: Helburuko irudi-biltegiko izena gainidazteko; adierazi ezean, lehentasunez irakurri ingurune-aldagaia edo saioa duen kontuaren biltegi lehenetsia
+jSj_8ih8V9CYw7zZISbb3w `--tag`: Argitaratutako irudiari etiketa zehatz bat gehitzeko; balio lehenetsian, bertsio-eta, bertsioa-plus-commit-laburpen-eta lehenetsitako azken etiketak argitaratzen dira
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: Helburuko eraikuntza-plataformen zerrenda gainidazteko; lehenetsiz, PC eta zerbitzari hodelu ohikoen prozesadore-arkitektura hartzen ditu barne
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: Helburuko oinarrizko liburutegiaren gutxieneko bertsio-kompatibilitatearen sufixa gainidazteko
+l7aen3Nczga6WALgTJhr_A `--context`: Kontainerraren motorraren testuinguru-izena esplizituki zehazteko; adierazi ezean, aktibo dauden nodoak banan-banan detektatzen ditu automatikoki
+MZ1droywcVGcxrQD0Xf_KA `--builder`: Arkitektura anitzeko eraikitzaile-instantziaren izena gainidazteko
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: Konpiladorearen eraikuntza-urratsa saltatzeko, eta tokiko helburu-direktorioan dauden argitalpen-produktuak berrerabiliz berriro paketea sortzeko
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: Sare publikora bultzatzearen ekintza desaktibatzeko; plataforma bakarreko eraikuntzan, irudia zuzenean instalatzen da tokiko irudi-biltegian
+Z-6eu9jpVwzugdx-Od_8Ug `--readme`: Docker Hub-eko biltegiko azalpen-orria eguneratzeko erabiliko den dokumentuaren bidea adierazten du argi eta garbi (lehenetsita, deployment-biltegiko erroko dokumentua erabiltzen da; luzera-muga gaindituz gero, barneko iturri-ingelesezko dokumentura itzultzen da)
+SyF9108cIulVPsO--BW44w `--readme-only`: Docker Hub-eko biltegiko azalpen-orria bakarrik sinkronizatu eta eguneratu; konpilazioa eta irudiaren bidalketa saltatzen ditu
+95loktTjWJbQf6kVfRYaJA `--no-readme`: irudia bidali ondoren, Docker Hub-eko biltegiko azalpen-orriaren sinkronizazioa saltatzen du
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: Azterketaren emaitzak eta aginduen plana bakarrik inprimatzeko, benetako konpilaziorik edo irudi-bultzatzerik abiarazi gabe
+SSe3nIzteSI3_AGTlNxXoA # Iturri-kodearen eraikuntza fase anitzeko independentea
+svPJsCP_TtIrBtIk-1VTJQ Aurreinstalaturiko arkitektura-gurutzatuko konpilagailerik gabeko integrazio jarraituko inguruneetan, kode-laneko eremu nagusiaren erroan exekutatu daiteke etapak anitzeko deskribapen-estandarra, paketatzea eta bidalketa osatz
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```

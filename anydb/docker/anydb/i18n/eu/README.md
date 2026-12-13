@@ -1,86 +1,40 @@
-# AnyDB-ren deployamendu kontainerizatua eta irudi-argitaldeta
+# AnyDB kontainer-irudiaren eraikuntza eta sare publikoan argitaratzea
 
-AnyDB-rentzat arkitetura aniztako kontainer irudiak, demo-orrera lokalak eta argitaldeta publikoko tresnak eskaintzen ditu.
+AnyDB-rako arkitektura anitzeko kontainer-irudien definizioak, oinarrizko zerbitzuen konfigurazioa eta konpilazio- eta bidalketa automatikoko tresnak eskaintzen ditu.
 
-Irudia oin dinamiko minimalista baten oinarrian eraikitakoa da, tamaina txikia eta kanpoko hedapen-gaitasuna uztartzen dituena; TiKV taldearekin lotzeko prest dago, PostgreSQL, MariaDB eta Valkey protokolo-zerbitzuak esperimentatzeko.
+Irudia oinarrizko run-time dinamiko baten gainean sortzen da; tamaina murrizteaz gain, kanpoko hedapen-moduluak dinamikoki kargatzeko gaitasuna mantentzen du. Prest dago berehala kluster banatuetako gako-balio biltegiekin konektatzeko eta protokolo bateragarrietako zerbitzuak eskaintzeko.
 
 ## Zuzenbide-azalpenak
 
-- `.dockerignore`: Eraikuntza-testuinguruko zerrenda zuria, konpilazio-ostaturik eta konfiguraio lehenetsi-direktorio soilik utzituta
-- `.env`: Demo-orkerak erabiltzen dituen irudi-zenbaketa lehenetsiak eta ostalarri-portu-mapaketa ingurumen-aldagaiak
+- `.dockerignore`: eraikuntza-testuinguruaren zerrenda onartua; arkitektura gurutzatuko emaitzak eta konfigurazio-direktorio estandarra baino ez ditu onartzen
 - `Dockerfile`: Arkitektura arteko ostalen paketatzerako oin arinaren irudi-definizioa
 - `Dockerfile.source`: Kruaz-kompilazio ingurune gabeentzako kode iturriko etapa anitzeko eraikuntza independentearen definizioa
-- `dist.js`: Bun oinarriko arkitetura arteko konpilazioa eta gordailu publikora push egiteko scripta
-- `docker-compose.yml`: Nodo bakarreko demo-taldera oreratze-fitxategia, iraulen datu-direktorioak esplizituki muntatuta
-- `conf/anydb.nt`: Kontainer barneko zerbitzu nagusiko konfiguraioa, berez sare bereko PD nodoarekin lotzeko
-- `conf/pd.toml`: Kopiatu bakarreko PD zerbitzuaren konfiguraioa
-- `conf/tikv.toml`: Bigarren belaunaldiko interfazeak eta TTL gaitutako TiKV bilketa-konfiguraioa
+- `dist.js`: Bun-en oinarritutako arkitektura anitzeko konpilazioa, sare publikoko biltegietara bidalketa eta azalpen-orriaren sinkronizazioa egiten dituen scripta
+- `conf/anydb.nt`: irudian barne sartzen den zerbitzariaren konfigurazio-eredu estandarra
+
+## Kontainer-klusterra azkar abiaraztea
+
+Eguneroko erabilera, erakustaldien antolamendua eta kudeaketa-kontsola duen tokiko garapen-ingurune bat-batekoa biltegi azpi independenteetan banatu dira; klonatu deployment-biltegia zuzenean abiarazteko:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Abiarazi erakustaldi-kluster arina (automatikoki muntatzen ditu ./data/pd eta ./data/tikv)
+mkdir -p data/pd data/tikv
+docker compose up -d
+
+# Edo erabili garapen- eta debug-scripta bat-batekoa, barneko kontrol-kontsola duen tokiko ingurune osoa abiarazteko
+cd dev && ./up.js
+```
+
+GitHubera sartzeko aukerik ez badago, AtomGit helbidea erabil daiteke klonatzeko: `https://atomgit.com/anydb/docker.git`. Direktorio eta aukera gehiagoren azalpenak [kontainer-deployment biltegian](https://github.com/anydb-run/docker) ikus daitezke.
 
 ## Irudi-hautaketa eta eraikuntza-estrategia
 
-- Denbora erabilerako oinarria [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) bertsio ez-privilegiatua da, oin dinamiko liburuak eta ziurtagiriak soilik mantenduta, aginte-interpretatzaileak eta paketa-kudeatzaileak kenduta; tamaina txikitzeaz gain, kanpoko PostgreSQL hedapenak dinamikoki kargatzeko gaitasuna mantentzen du
+- Run-time oinarria [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) bertsio pribilegiorik gabekoa da; run-timearen liburutegi dinamiko eta ziurtagiri minimoak baino ez ditu gordetzen, interpretatzaileak eta pakete-kudeatzaileak kenduz, baina kanpoko hedapenak dinamikoki kargatzeko gaitasuna mantenduz
 - Konpilazioan, loturako optimizazio osoa, unitate bakarretako konpilazioa, abort zuzeneko erantzukizun estrategia eta sinboloen ariketa gaituta; ostalarrian kruaz-kompilazio bidez bi arkiteturako exekutatzaileak sortu eta zuzenean oinirritako irudira sartuta
 - Prozesadore-instrukzio osasuna aldetik, mahaigain eta zerbitzari plataformek AVX2 eta AES instrukzio-multzoa egin behar dute; metatu eta dentsitate handiko zerbitzari plataformek zifratze zabaltua eta bektore instrukzio-multzoa egin behar dute
-
-## Demo-taldera abiarazi
-
-Hurrengo orereketa metadata zuzendaritza-nodoak, banatutako tekla-balio bilketa nodoak eta zerbitzu nagusia aldi berean abiatuko ditu, iraulen datu-direktorioak ostalarri-lan-eremura zuzenean muntatuz, disko idazketak behatzeko eta kontainera berriro eraikitzean egoera mantentzeko.
-
-1. Ostalarriko iraulen muntazio-direktorioak sortu eta atzealdean taldera abiarazi:
-
-```bash
-cd anydb/docker/anydb
-mkdir -p data/pd data/tikv
-docker compose up -d
-```
-
-2. Ostalarri eta kontainer arteko datu-balio-mapaketa honako hau da:
-
-- `./data/pd` zuzendaritza-nodoaren `/pd-data`-n muntatuta, talde-topologia eta ordu-marka banaketa egoera iraun-biltzeko
-- `./data/tikv` bilketa-nodoaren `/tikv-data`-n muntatuta, oinarriko tekla-balioa eta erregistro-datua iraun-biltzeko
-
-3. Talde-saaskun-egoera eta barneko detekzio-proba egiaztatu:
-
-```bash
-# Kontaineren martxan dagoen eta saaskun-egiaztapen egoera ikusi
-docker compose ps
-
-# Barneko diagnostika tresnak exekutatu, metadata-nodoen, bilketa-motorearen eta protokolo entzunariaren konexioa egiaztatzeko
-docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
-
-# Kudeaketa aldeko saaskun eta bizia probak sar
-curl -sf http://127.0.0.1:9187/healthz && echo ""
-curl -sf http://127.0.0.1:9187/livez && echo ""
-```
-
-4. Protokoro entzun portu bakoitza konektatu irakurketa eta idazketa esperientzia lortzeko:
-
-```bash
-# PostgreSQL protokoro portua konektatu
-psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
-
-# MariaDB protokoloaren ataka konektatzeko
-mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-
-# Valkey protokoloaren ataka konektatzeko
-redis-cli -h 127.0.0.1 -p 6379 SET hello world
-redis-cli -h 127.0.0.1 -p 6379 GET hello
-```
-
-5. Datu iraunkorren direktorioa ikusteko, geldiarazteko eta berrezartzeko:
-
-```bash
-# Ostalariaren muntatutako direktorioan dauden datu iraunkorren fitxategiak egiaztatzeko
-ls -lh data/tikv data/pd
-
-# Kontainerra geldiarazi eta kendu soilik, ostalariaren diskoan dauden datuak hurrengo berreskurapenerako gordetzen
-docker compose down
-
-# Klusterra guztiz berri abiarazi behar denean, datu lokalaren direktorioa garbitu
-rm -rf data/pd data/tikv
-```
-
-Ostalariak izen bereiziko daemon-testuingurua aktibatuta badu, gehitu `--context` parametroa edo esportatu dagokion ingurune-aldagaia orkestrazio-komandoa exekutatu aurretik.
 
 ## Konpilatu eta sare publikora argitaratu
 
@@ -93,7 +47,7 @@ Ostalariak izen bereiziko daemon-testuingurua aktibatuta badu, gehitu `--context
 
 ### Klik bateko argitaratze-prozesua
 
-Kontainerraren direktorioan sartu ondoren, beharrenez egin ahal da aurrebista, sare publikora bultzatze ofiziala edo tokiko arkitektura bakarreko egiaztapena:
+Irudiaren paketatze-direktorioan sartu ondoren, beharren arabera egin daitezke aurrebista, sare publikora behin betiko bidalketa, azalpen-orria bakarrik eguneratzea edo tokiko arkitektura bakarreko egiaztapena:
 
 ```bash
 cd anydb/docker/anydb
@@ -101,8 +55,11 @@ cd anydb/docker/anydb
 # Identifikatutako testuingurua, biltegiko izena, bertsio-zenbakia eta exekutatuko komando-sekuentzia aurrebistan
 ./dist.js --dry-run
 
-# Bi arkitekturako produktuak zeharkako konpilazioz sortu, zerrenda mistoko irudia prestatu eta sare publikoko biltegira bultzatu
+# Arkitektura bikoitzeko emaitzak gurutzatuz konpilatu, zerrenda mistoko irudi bat sortu, sare publikoko biltegira bidali eta ingelesezko azalpen-orria sinkronizatu
 ./dist.js
+
+# Biltegiko ingelesezko azalpen-orria bakarrik sinkronizatu Docker Hubera; ez da irudiaren konpilaziorik edo bidalketarik abiarazten
+./dist.js --readme-only
 
 # Tokian bakarrik egungo arkitekturaren irudia eraiki egiaztapenerako, sare publikora bultzatu gabe
 ./dist.js --no-push --platforms linux/arm64
@@ -118,11 +75,14 @@ Ohiko eskripte-aukeren azalpena:
 - `--builder`: Arkitektura anitzeko eraikitzaile-instantziaren izena gainidazteko
 - `--skip-build`: Konpiladorearen eraikuntza-urratsa saltatzeko, eta tokiko helburu-direktorioan dauden argitalpen-produktuak berrerabiliz berriro paketea sortzeko
 - `--no-push`: Sare publikora bultzatzearen ekintza desaktibatzeko; plataforma bakarreko eraikuntzan, irudia zuzenean instalatzen da tokiko irudi-biltegian
+- `--readme`: Docker Hub-eko biltegiko azalpen-orria eguneratzeko erabiliko den dokumentuaren bidea adierazten du argi eta garbi (lehenetsita, deployment-biltegiko erroko dokumentua erabiltzen da; luzera-muga gaindituz gero, barneko iturri-ingelesezko dokumentura itzultzen da)
+- `--readme-only`: Docker Hub-eko biltegiko azalpen-orria bakarrik sinkronizatu eta eguneratu; konpilazioa eta irudiaren bidalketa saltatzen ditu
+- `--no-readme`: irudia bidali ondoren, Docker Hub-eko biltegiko azalpen-orriaren sinkronizazioa saltatzen du
 - `--dry-run`: Azterketaren emaitzak eta aginduen plana bakarrik inprimatzeko, benetako konpilaziorik edo irudi-bultzatzerik abiarazi gabe
 
 ### Iturri-kodearen eraikuntza fase anitzeko independentea
 
-Aurrez instalatutako zeharkako konpilagairik gabeko integrazio jarraituko inguruneetan, kode-laneko espazioko erro-direktorioan fase anitzeko deskribapen-fitxategi estandarra exekutatu daiteke paketea sortu eta bultzatzeko:
+Aurreinstalaturiko arkitektura-gurutzatuko konpilagailerik gabeko integrazio jarraituko inguruneetan, kode-laneko eremu nagusiaren erroan exekutatu daiteke etapak anitzeko deskribapen-estandarra, paketatzea eta bidalketa osatz
 
 ```bash
 cd anydb
