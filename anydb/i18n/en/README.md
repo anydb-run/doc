@@ -61,11 +61,11 @@ Clone the standalone [AnyDB container deployment repository](https://github.com/
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimal demo cluster (data is persisted at ./data/pd and ./data/tikv)
-mkdir -p data/pd data/tikv && docker compose up -d
+# Minimal core cluster (data persistence mounted at ./data/pd and ./data/tikv)
+./up.js
 
-# Or start a local development environment in one click, with a passwordless pgAdmin console
-cd dev && ./up.js
+# Or launch the one-click local dev environment with passwordless pgAdmin 4 and phpMyAdmin console
+./dev.js
 ```
 
 For networks in mainland China, you can use the AtomGit URL `https://atomgit.com/anydb/docker.git` instead; see [docker](https://atomgit.com/anydb/docker) for more information on configuration options and parameters.

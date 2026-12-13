@@ -1,6 +1,6 @@
-$ANaAyRdEsFO7r2vuGw2htw
+$2kl-dnj264rAqDShDdAMGg
 U0-61k_-llGGqR79coH5gA # AnyDB 容器编排与本机开发环境
-yv_2SjngkQEbud3FMHfkYw 提供用于快速启动 AnyDB 演示集群与本机一站式开发调试环境的容器编排配置，开箱挂载持久化数据卷并接入内置管理控制台。
+GRVupz_K5tKCO3SlaK3KQw 提供分层拆分的 AnyDB 最简部署编排与本机一站式开发调试环境，开箱挂载持久化数据卷，并同时集成免密 pgAdmin 4 与 phpMyAdmin 控制台且按宿主机系统语言自动配置界面语言。
 Svcnt6Xabr28m7Q4gwUuiQ # 克隆部署仓库
 roSSNhXB0Z-uF6b2CVmP6w 从公网代码托管仓库克隆本部署目录即可直接启动，无需下载完整主源码仓库：
 84MNbPqybBXcVFq6tDEmOA ```bash
@@ -12,42 +12,51 @@ j9puHgaNvpb1sY_XsgqlVw ```
 LPrtaDYDCgMiffYmKNlOzA git clone --depth 1 https://atomgit.com/anydb/docker.git anydb-docker
 TtskSdO_DXg2IjHFfNx72g cd anydb-docker
 j9puHgaNvpb1sY_XsgqlVw ```
-tXNFpiWzO8U1TCSguQhSMg # 目录说明
-SCIrzOwhuW7Bed5fwuR04w `.env.example`：演示集群环境变量示例文件，包含默认镜像标签、宿主机回环映射端口与示例凭据
-Cu35_P8di9wNW_Aq4CeAYg `docker-compose.yml`：轻量演示集群编排文件，按序拉起元数据调度节点、键值存储节点与主服务
-kze0c8kFyNmY-juD99j6tg `conf/anydb.nt`：容器内主服务配置模板，默认接入同网络内的调度节点并开放兼容协议端口
+xboaxyrFiTxtSQbnp04b5A # 目录与复用规划
+VaYfpJtxQD3n_BMlQ4T1Eg 编排配置按最简运行与开发扩展两层拆分，脚本逻辑抽取至公共模块复用，避免在多个文件重复维护相同服务定义与探测代码：
+GYzpw9x4Qo9-6v8a6f2Yjw `docker-compose.yml`：最简核心编排，仅定义元数据调度节点、键值存储节点与主服务，显式挂载持久化数据目录 `./data/pd` 与 `./data/tikv`
+BS793-AL3qEDZ66UY5sJiw `docker-compose.dev.yml`：开发扩展编排，复用最简核心网络与服务依赖并追加 pgAdmin 4 与 phpMyAdmin 管理控制台，不包含重复的底层节点定义
+wY1fjc0-OLevUnURnXlsuw `up.js`：最简集群一键启动脚本，自动生成高强度随机密钥并启动核心集群
+I7q489wadIoVXL8FSAH8yw `dev.js`：开发环境一键启动脚本，同时拉起最简核心与开发控制台并自动配置控制台语言
+ap5amm5Gy99puiqYyV243A `down.js`：统一停止脚本，默认停止并移除最简与开发全部容器同时保留 `./data/` 数据，附加 `--clean` 参数同时清空本地持久化目录
+857qFnUv0-6qv2i_kMdZfg `lib/docker.js`：复用容器上下文探测、编排命令拼装、持久化目录初始化与就绪探针逻辑
+b2GBhSg5exgUmWrP16Qwug `lib/env.js`：复用命令行参数解析、`.env` 随机凭据生成持久化（权限 `0600`）与连接摘要打印逻辑
+cE6zlQFdJ-9Jh_LlMMDxhA `lib/lang.js`：复用宿主机操作系统语言探测与多控制台语言代码映射（pgAdmin 4 与 phpMyAdmin 共用同一探测入口）
+olxsCKNPu_Zr9lGC0LDv9g `.env.example`：环境变量示例文件，包含默认镜像标签、宿主机回环映射端口与可选配置项
+IIRIJbxcLg3o2FKOU0PNxQ `conf/anydb.nt`：容器内主服务配置模板，默认接入同网络内调度节点并开放兼容协议端口
 X2CXcFxT2_yZ5kJG_aBsPg `conf/pd.toml`：单副本元数据调度配置
 o8iVGYD4lD6DeGHtlPyzXA `conf/tikv.toml`：开启第二代接口与过期清理机制的分布式存储配置
-R98TttbtGRxdrMfjLrIEkQ `conf/pgadmin/servers.json`：预置无密码连接参数列表，通过环境变量自动注入后端登录密码
-w9oFB-LHWkcJviR7LKXWoQ `dev/docker-compose.yml`：本机开发调试编排文件，在演示集群基础上集成无登录控制台服务
-K0C11sPKAok6u0QJ5BQCKA `dev/up.js`：一键初始化密钥与系统语言并启动全套开发服务的脚本
-j1i0LIxpjfod1XY2NgP4AQ `dev/down.js`：停止开发集群容器的脚本，默认保留本地持久化数据目录
+MyX9kZr7ymtA8j4irG5YHA `conf/pgadmin/servers.json`：预置免密连接配置，通过环境变量自动注入后端登录密码
 PXWHoDFu78gW0yiIWL1vzQ # 本机一键开发环境
-S9D7o7B5d1zGTFMI_t3epw 适合日常本地研发与联调，同时启动元数据节点、存储引擎、主服务与内置管理控制台：
+MMEW-f7BF3V99yT07SJGoQ 适合日常本地研发与联调，同时启动元数据节点、存储引擎、主服务、pgAdmin 4 与 phpMyAdmin：
 84MNbPqybBXcVFq6tDEmOA ```bash
-VburiqS2enmeTAiTzFRBhA cd dev
-JQStmj1w9HCmGJ62DxSefQ ./up.js
+REhIfE_7dLe1vXWFpAOndA ./dev.js
 j9puHgaNvpb1sY_XsgqlVw ```
 eiVfnH6CltSSf93f_YASoA 启动脚本自动完成以下准备：
-pbo4q0iw7-8NBb7HYwcciQ 首次运行自动生成仅限当前用户可读的本地环境配置文件，写入随机生成的后端数据库与缓存接入密码，避免凭据直接暴露在命令行参数或仓库历史中
-gC0J9MspNLxsPduTsdCzqw 自动读取宿主机当前操作系统界面语言并写入控制台偏好配置，无需手动切换语言或输入控制台登录账号
-koYGwZMOwysKI2nlGLXf1Q 已在控制台预置连接条目，无需手动填写主机地址与数据库密码即可直接打开库表管理界面
-YtLcKFgBsyWqir26Zk3aOQ 启动就绪后在桌面环境自动打开浏览器访问控制台，并打印全部协议连接命令与缓存访问密码
+POOCUxaT8A7ryFtg63Lc9g 首次运行自动生成仅限当前用户可读的本地环境文件 `.env`，写入随机生成的后端数据库与缓存接入密码，后续重启自动复用
+WelPTcpm9JJvgqQCUHwBIg 自动读取宿主机操作系统界面语言，分别生成 pgAdmin 4 与 phpMyAdmin 的界面语言配置（例如中文环境分别自动配置简体或繁体界面）
+6j7Om1LZnLaCebnLMblXaQ pgAdmin 4 默认启用免登录桌面模式并预置 `AnyDB` 连接条目，无需输入管理账号或数据库密码即可直接打开库表管理界面
+xAikxSl7uEUv2KQPhXIfmA phpMyAdmin 默认指向同网络内 `anydb:3306` 与自动匹配语言界面；若已初始化对应账户，在 `.env` 配置 `ANYDB_MARIADB_USER`（及可选 `ANYDB_MARIADB_PASSWORD`）后重跑 `./dev.js` 即可直接免密进入
+SgPZJupmgijpkFIh5NA6pg 启动就绪后在桌面环境自动打开浏览器，并打印全部协议连接命令、控制台入口与缓存访问密码
 A0gySG7dUWnd-N6bH45A-g 常用参数说明：
 aMiZBKFldCXKTMaYDe98Lg `--pull`：启动前从公网镜像仓库拉取最新版本镜像
 oM-tsmpjGSMOlXF0Dg1nVw `--no-open`：完成启动与语言配置后不自动拉起浏览器窗口
 Bz6f-x0uAVnMZlCrhyI2hQ `--context`：显式指定容器引擎上下文名称，未指定时自动探测可用守护进程
 jWJSE7jJ21_Iq9DNAfShaA `--lang`：手动覆盖界面语言代码，未指定时按宿主机系统语言自动匹配
-tAIbwMBCLmy6GzHpdj4X9Q 停止开发集群：
+VRGzl265DhGPc43T8F48Fg 停止环境：
 84MNbPqybBXcVFq6tDEmOA ```bash
 ZUM4MwIwIrP6ucMwrw7_iw # 仅停止并移除容器，保留持久化数据与本机密码配置
 N0Rnr8gzWDEGk-GBQwJHQQ ./down.js
 cTpyj0yRoIU5_ShrUllI1w # 停止容器并同时清除持久化数据目录
 7pP26XZ5HTCloUBMgBIQcA ./down.js --clean
 j9puHgaNvpb1sY_XsgqlVw ```
-_ztgAJw_9o0_oflUqoKlAg # 启动演示集群
-kjblzplnFpe2OYubMMT-Hg 以下编排适用于最小化验证或服务器试跑，将持久化目录显式挂载至宿主机工作目录：
-YrA2UJGLj_Y63SHCPrKeZQ 创建持久化挂载目录并后台启动：
+1JgaE2_8O66nJGnKUzMZpA # 启动最简集群
+C8ZE3j-UkgITwpfdfEYy5Q 仅需要基础数据库与缓存服务（无需图形控制台）时，可直接运行最简启动脚本或标准 Docker Compose 命令：
+kK9mmXhjW3fP1Q-TilkliA 一键启动最简集群（自动生成随机凭据与数据目录）：
+84MNbPqybBXcVFq6tDEmOA ```bash
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+F7cl71NV_BoUiDpCffHFdQ 或直接使用原生 Docker Compose 启动（未初始化 `.env` 时使用示例默认密码）：
 84MNbPqybBXcVFq6tDEmOA ```bash
 lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
 P58QidgcjcVv7C2jaOdyBQ docker compose up -d
@@ -55,34 +64,27 @@ j9puHgaNvpb1sY_XsgqlVw ```
 timxwWvPjimyxL1GG0vIRQ 宿主机与容器数据卷映射关系如下：
 KEtGRHSO1bq04hZGYAYKIg `./data/pd` 挂载至调度节点容器目录 `/pd-data`，持久保存集群拓扑与时间戳状态
 1e5nmfkzUZ0_1bhKvYRNTg `./data/tikv` 挂载至存储节点容器目录 `/tikv-data`，持久保存底层键值与日志数据
-DTvBAJIrejbO4U631bUGGw 演示编排默认仅绑定宿主机回环地址，并通过环境变量启用本地快速试用免密接入；如需开放公网或投入生产环境，请参考示例环境文件独立配置访问凭据并移除免密开关。
+LMOuSOMuFR8VuKwS0EoPhw 编排默认仅绑定宿主机回环地址 `127.0.0.1`；如需开放外部网络或投入生产部署，请在 `.env` 单独配置高强度 `ANYDB_PASSWORD` 与 `ANYDB_VALKEY_PASSWORD` 并妥善保管接入边界。
 QgNzN0QqoMlNpB7bMCNUpA 检查集群状态与探针接口：
 84MNbPqybBXcVFq6tDEmOA ```bash
 ucELGxbT5q1GuGl7dJ5k6g docker compose ps
 7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
 mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
 j9puHgaNvpb1sY_XsgqlVw ```
-2qsE_KF3qLeprn6twhu79g 连接各兼容协议端口进行试用：
+4ojgO5R2MF4a4KAIKsNTqw 连接各兼容协议端口（密码请查看 `./up.js` 输出或 `.env`）：
 84MNbPqybBXcVFq6tDEmOA ```bash
 5Cv6P9H3rKrEGQJ0PNeAiw # 连接 PostgreSQL 协议端口
 KccEpqd3uySeE4x5QVX20w psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
 5Nn2Fmr1x_SfFrhpe4QWSA # 连接 MariaDB 协议端口
-sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-8ynkxtYky_a4rr_Gb1s8yw # 连接 Valkey 协议端口
-_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
-Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
-j9puHgaNvpb1sY_XsgqlVw ```
-aC3i7nWNVi6D5TfgUJbPFA 检查磁盘写入、停止或重置数据：
-84MNbPqybBXcVFq6tDEmOA ```bash
-vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
-iEW9fFmeFCs1FBMbO2sgqg docker compose down
-7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+co0pzys3yKHiQVMfpsnuNA mysql -h 127.0.0.1 -P 3306 -u anydb
+sq1QY9l0fMIJMSIISvulVA # 连接 Valkey 协议端口（带认证密码）
+tJWtgnAqdRQTL_hqUpeINw redis-cli -h 127.0.0.1 -p 6379 -a <ANYDB_VALKEY_PASSWORD> PING
 j9puHgaNvpb1sY_XsgqlVw ```
 tJ2RLzuMjUh29pYUYEhROw # 镜像源码与公网发布
 6kzNweMwVng_vp8oDRNm_g 多架构轻量运行时镜像基于 Debian 极简非特权动态运行环境打包，对应构建脚本与描述文件维护于主源码仓库的容器打包子目录：[GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) 与 [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb)。
-@README.md/en/ANaAyRdEsFO7r2vuGw2htw
+@README.md/en/2kl-dnj264rAqDShDdAMGg
 U0-61k_-llGGqR79coH5gA # AnyDB Container Orchestration and Local Development Environment
-yv_2SjngkQEbud3FMHfkYw Container orchestration configurations for quickly spinning up an AnyDB demo cluster and a one-stop local development and debugging environment, with out-of-the-box persistent data volume mounts and built-in admin console access.
+GRVupz_K5tKCO3SlaK3KQw Provides a layered, split AnyDB minimal deployment orchestration and a local all-in-one development and debugging environment, with out-of-the-box persistent data volume mounting, and integrated passwordless pgAdmin 4 and phpMyAdmin consoles that automatically configure their interface language based on the host system language.
 Svcnt6Xabr28m7Q4gwUuiQ # Cloning the Deployment Repository
 roSSNhXB0Z-uF6b2CVmP6w Clone the deployment directory from the public code hosting repository to start immediately—no need to download the full source repository:
 84MNbPqybBXcVFq6tDEmOA ```bash
@@ -94,42 +96,51 @@ j9puHgaNvpb1sY_XsgqlVw ```
 LPrtaDYDCgMiffYmKNlOzA git clone --depth 1 https://atomgit.com/anydb/docker.git anydb-docker
 TtskSdO_DXg2IjHFfNx72g cd anydb-docker
 j9puHgaNvpb1sY_XsgqlVw ```
-tXNFpiWzO8U1TCSguQhSMg # Directory Overview
-SCIrzOwhuW7Bed5fwuR04w `.env.example`: Example environment variable file for the demo cluster, including default image tags, host loopback-mapped ports, and sample credentials
-Cu35_P8di9wNW_Aq4CeAYg `docker-compose.yml`: Lightweight demo cluster orchestration file that starts the metadata scheduler, key-value storage nodes, and main service in sequence
-kze0c8kFyNmY-juD99j6tg `conf/anydb.nt`: Main service configuration template inside the container, configured by default to connect to the scheduler within the same network and expose compatibility protocol ports
+xboaxyrFiTxtSQbnp04b5A # Directory and Reuse Plan
+VaYfpJtxQD3n_BMlQ4T1Eg The orchestration configuration is split into two layers—minimal runtime and development extension—with script logic extracted into shared modules for reuse, avoiding redundant maintenance of identical service definitions and probe code across multiple files:
+GYzpw9x4Qo9-6v8a6f2Yjw `docker-compose.yml`: Minimal core orchestration, defining only the metadata scheduler node, key-value storage node, and main service, with explicit persistent data directory mounts at `./data/pd` and `./data/tikv`
+BS793-AL3qEDZ66UY5sJiw `docker-compose.dev.yml`: Development extension orchestration, reusing the minimal core network and service dependencies while adding pgAdmin 4 and phpMyAdmin management consoles, without duplicating underlying node definitions
+wY1fjc0-OLevUnURnXlsuw `up.js`: One-click startup script for the minimal cluster, automatically generating a high-strength random key and launching the core cluster
+I7q489wadIoVXL8FSAH8yw `dev.js`: One-click development environment startup script, launching both the minimal core and development consoles while automatically configuring console language
+ap5amm5Gy99puiqYyV243A `down.js`: Unified stop script that by default stops and removes all minimal and development containers while preserving `./data/` data; adding the `--clean` flag also wipes the local persistent directories
+857qFnUv0-6qv2i_kMdZfg `lib/docker.js`: Shared logic for container context detection, orchestration command assembly, persistent directory initialization, and readiness probes
+b2GBhSg5exgUmWrP16Qwug `lib/env.js`: Shared logic for command-line argument parsing, `.env` random credential generation and persistence (permissions `0600`), and connection summary printing
+cE6zlQFdJ-9Jh_LlMMDxhA `lib/lang.js`: Shared logic for host OS language detection and multi-console language code mapping (pgAdmin 4 and phpMyAdmin share the same detection entry point)
+olxsCKNPu_Zr9lGC0LDv9g `.env.example`: Sample environment variables file, including default image tags, host loopback mapped ports, and optional configuration items
+IIRIJbxcLg3o2FKOU0PNxQ `conf/anydb.nt`: In-container main service configuration template, connecting by default to the scheduler node on the same network and exposing compatible protocol ports
 X2CXcFxT2_yZ5kJG_aBsPg `conf/pd.toml`: Single-replica metadata scheduler configuration
 o8iVGYD4lD6DeGHtlPyzXA `conf/tikv.toml`: Distributed storage configuration with second-generation interfaces and TTL-based cleanup enabled
-R98TttbtGRxdrMfjLrIEkQ `conf/pgadmin/servers.json`: Pre-configured passwordless connection parameter list; backend login passwords are injected automatically via environment variables
-w9oFB-LHWkcJviR7LKXWoQ `dev/docker-compose.yml`: Local development and debugging orchestration file that adds a login-free console service on top of the demo cluster
-K0C11sPKAok6u0QJ5BQCKA `dev/up.js`: One-click script to initialize keys and system language, then launch all development services
-j1i0LIxpjfod1XY2NgP4AQ `dev/down.js`: Script to stop the development cluster; local persistent data directories are preserved by default
+MyX9kZr7ymtA8j4irG5YHA `conf/pgadmin/servers.json`: Preconfigured passwordless connection settings, with backend login passwords auto-injected via environment variables
 PXWHoDFu78gW0yiIWL1vzQ # One-Click Local Development Environment
-S9D7o7B5d1zGTFMI_t3epw Ideal for everyday local development and integration testing; starts the metadata node, storage engine, main service, and built-in admin console simultaneously:
+MMEW-f7BF3V99yT07SJGoQ Ideal for daily local development and integration testing, launching the metadata node, storage engine, main service, pgAdmin 4, and phpMyAdmin simultaneously:
 84MNbPqybBXcVFq6tDEmOA ```bash
-VburiqS2enmeTAiTzFRBhA cd dev
-JQStmj1w9HCmGJ62DxSefQ ./up.js
+REhIfE_7dLe1vXWFpAOndA ./dev.js
 j9puHgaNvpb1sY_XsgqlVw ```
 eiVfnH6CltSSf93f_YASoA The startup script automatically performs the following setup:
-pbo4q0iw7-8NBb7HYwcciQ On first run, it generates a local environment config file readable only by the current user, writing randomly generated backend database and cache connection passwords to keep credentials out of command-line arguments or repository history
-gC0J9MspNLxsPduTsdCzqw It automatically detects the host operating system's UI language and writes it into the console preference, eliminating the need to manually switch languages or enter console login credentials
-koYGwZMOwysKI2nlGLXf1Q A connection entry is pre-configured in the console, so you can open the database and table management interface directly without manually filling in host addresses or database passwords
-YtLcKFgBsyWqir26Zk3aOQ Once startup is complete, a browser is automatically launched in desktop environments to open the console, and all protocol connection commands along with the cache access password are printed
+POOCUxaT8A7ryFtg63Lc9g On first run, a local environment file `.env` readable only by the current user is auto-generated, containing randomly generated backend database and cache access passwords, which are automatically reused on subsequent restarts
+WelPTcpm9JJvgqQCUHwBIg Automatically reads the host OS interface language and generates corresponding language configurations for pgAdmin 4 and phpMyAdmin (e.g., in a Chinese environment, the simplified or traditional interface is auto-configured)
+6j7Om1LZnLaCebnLMblXaQ pgAdmin 4 enables login-free desktop mode by default and presets an `AnyDB` connection entry, allowing direct access to the database and table management interface without entering an admin account or database password
+xAikxSl7uEUv2KQPhXIfmA phpMyAdmin points to `anydb:3306` on the same network by default with an auto-matched language; if the corresponding account has been initialized, configure `ANYDB_MARIADB_USER` (and optional `ANYDB_MARIADB_PASSWORD`) in `.env` then rerun `./dev.js` to enter passwordlessly
+SgPZJupmgijpkFIh5NA6pg Once startup is ready, a browser is automatically opened in the desktop environment, and all protocol connection commands, console entry points, and cache access passwords are printed
 A0gySG7dUWnd-N6bH45A-g Common parameter descriptions:
 aMiZBKFldCXKTMaYDe98Lg `--pull`: Pull the latest image from the public registry before starting
 oM-tsmpjGSMOlXF0Dg1nVw `--no-open`: Skip automatically launching a browser window after startup and language configuration are complete
 Bz6f-x0uAVnMZlCrhyI2hQ `--context`: Explicitly specify the container engine context name; if omitted, available daemons are auto-detected
 jWJSE7jJ21_Iq9DNAfShaA `--lang`: Manually override the UI language code; if omitted, it auto-matches the host system language
-tAIbwMBCLmy6GzHpdj4X9Q Stop the development cluster:
+VRGzl265DhGPc43T8F48Fg Stop the environment:
 84MNbPqybBXcVFq6tDEmOA ```bash
 ZUM4MwIwIrP6ucMwrw7_iw # Stop and remove containers only; persistent data and local password config are retained
 N0Rnr8gzWDEGk-GBQwJHQQ ./down.js
 cTpyj0yRoIU5_ShrUllI1w # Stop containers and also clear the persistent data directory
 7pP26XZ5HTCloUBMgBIQcA ./down.js --clean
 j9puHgaNvpb1sY_XsgqlVw ```
-_ztgAJw_9o0_oflUqoKlAg # Starting the Demo Cluster
-kjblzplnFpe2OYubMMT-Hg The following orchestration is suitable for minimal verification or server trial runs, explicitly mounting persistent directories to the host working directory:
-YrA2UJGLj_Y63SHCPrKeZQ Create the persistent mount directory and start in the background:
+1JgaE2_8O66nJGnKUzMZpA # Start the Minimal Cluster
+C8ZE3j-UkgITwpfdfEYy5Q When only basic database and cache services are needed (no GUI consoles), run the minimal startup script or the standard Docker Compose command directly:
+kK9mmXhjW3fP1Q-TilkliA One-click start of the minimal cluster (auto-generates random credentials and data directories):
+84MNbPqybBXcVFq6tDEmOA ```bash
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+F7cl71NV_BoUiDpCffHFdQ Or start directly with native Docker Compose (uses sample default passwords when `.env` is not initialized):
 84MNbPqybBXcVFq6tDEmOA ```bash
 lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
 P58QidgcjcVv7C2jaOdyBQ docker compose up -d
@@ -137,28 +148,21 @@ j9puHgaNvpb1sY_XsgqlVw ```
 timxwWvPjimyxL1GG0vIRQ Host-to-container data volume mappings are as follows:
 KEtGRHSO1bq04hZGYAYKIg `./data/pd` is mounted to the scheduler container directory `/pd-data`, persistently storing cluster topology and timestamp state
 1e5nmfkzUZ0_1bhKvYRNTg `./data/tikv` is mounted to the storage container directory `/tikv-data`, persistently storing underlying key-value data and logs
-DTvBAJIrejbO4U631bUGGw The demo orchestration binds only to the host loopback address by default and enables password-free local quick-trial access via environment variables; to expose it publicly or deploy to production, refer to the example environment file to configure access credentials independently and remove the password-free flag.
+LMOuSOMuFR8VuKwS0EoPhw The orchestration binds to the host loopback address `127.0.0.1` by default; to expose to external networks or deploy to production, configure a high-strength `ANYDB_PASSWORD` and `ANYDB_VALKEY_PASSWORD` in `.env` separately and properly manage the access boundary.
 QgNzN0QqoMlNpB7bMCNUpA Check cluster status and probe endpoints:
 84MNbPqybBXcVFq6tDEmOA ```bash
 ucELGxbT5q1GuGl7dJ5k6g docker compose ps
 7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
 mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
 j9puHgaNvpb1sY_XsgqlVw ```
-2qsE_KF3qLeprn6twhu79g Connect to each compatibility protocol port for a trial:
+4ojgO5R2MF4a4KAIKsNTqw Connect to each compatible protocol port (see `./up.js` output or `.env` for passwords):
 84MNbPqybBXcVFq6tDEmOA ```bash
 5Cv6P9H3rKrEGQJ0PNeAiw # Connect to the PostgreSQL protocol port
 KccEpqd3uySeE4x5QVX20w psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
 5Nn2Fmr1x_SfFrhpe4QWSA # Connect to the MariaDB protocol port
-sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
-8ynkxtYky_a4rr_Gb1s8yw # Connect to the Valkey protocol port
-_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
-Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
-j9puHgaNvpb1sY_XsgqlVw ```
-aC3i7nWNVi6D5TfgUJbPFA Check disk writes, stop, or reset data:
-84MNbPqybBXcVFq6tDEmOA ```bash
-vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
-iEW9fFmeFCs1FBMbO2sgqg docker compose down
-7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+co0pzys3yKHiQVMfpsnuNA mysql -h 127.0.0.1 -P 3306 -u anydb
+sq1QY9l0fMIJMSIISvulVA # Connect to the Valkey protocol port (with authentication password)
+tJWtgnAqdRQTL_hqUpeINw redis-cli -h 127.0.0.1 -p 6379 -a <ANYDB_VALKEY_PASSWORD> PING
 j9puHgaNvpb1sY_XsgqlVw ```
 tJ2RLzuMjUh29pYUYEhROw # Image Source Code and Public Releases
 6kzNweMwVng_vp8oDRNm_g Multi-architecture lightweight runtime images are packaged based on a Debian minimal unprivileged dynamic runtime environment. The corresponding build scripts and descriptor files are maintained in the container packaging subdirectory of the main source repository: [GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) and [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb).

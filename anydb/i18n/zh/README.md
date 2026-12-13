@@ -61,11 +61,11 @@ AnyDB 是纯 Rust 编写的分布式多协议数据库，基于 [TiKV](https://g
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# 最小演示集群（数据持久化挂载在 ./data/pd 与 ./data/tikv）
-mkdir -p data/pd data/tikv && docker compose up -d
+# 最简核心集群（数据持久化挂载在 ./data/pd 与 ./data/tikv）
+./up.js
 
-# 或启动含免密 pgAdmin 控制台的本机一键开发环境
-cd dev && ./up.js
+# 或启动含免密 pgAdmin 4 与 phpMyAdmin 控制台的本机一键开发环境
+./dev.js
 ```
 
 国内网络可改用 AtomGit 地址 `https://atomgit.com/anydb/docker.git`；更多配置与参数说明见 [docker](https://atomgit.com/anydb/docker)。

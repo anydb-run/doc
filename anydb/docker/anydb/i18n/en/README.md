@@ -20,12 +20,11 @@ The day-to-day experience, demo orchestration, and one-click local development e
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Start the lightweight demo cluster (auto-mounts ./data/pd and ./data/tikv)
-mkdir -p data/pd data/tikv
-docker compose up -d
+# Start the minimal demo cluster (auto-mounts ./data/pd and ./data/tikv)
+./up.js
 
-# Or use the one-click dev/debug script to launch the full local environment with the built-in console
-cd dev && ./up.js
+# Or start the one-click local dev environment with password-free pgAdmin and phpMyAdmin consoles (auto-adapts to system language)
+./dev.js
 ```
 
 If GitHub is inaccessible, clone from AtomGit instead: `https://atomgit.com/anydb/docker.git`. For further directory and option details, see [Container Deployment Repository](https://github.com/anydb-run/docker).

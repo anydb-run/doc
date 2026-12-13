@@ -20,12 +20,11 @@
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# 启动轻量演示集群（自动挂载 ./data/pd 与 ./data/tikv）
-mkdir -p data/pd data/tikv
-docker compose up -d
+# 启动最简演示集群（自动挂载 ./data/pd 与 ./data/tikv）
+./up.js
 
-# 或使用一键开发调试脚本启动含内置控制台的完整本机环境
-cd dev && ./up.js
+# 或启动含免密 pgAdmin 与 phpMyAdmin 控制台的本机一键开发环境（自动适配系统语言）
+./dev.js
 ```
 
 无法访问 GitHub 时可改用 AtomGit 地址克隆：`https://atomgit.com/anydb/docker.git`。更多目录与选项说明见 [容器部署仓库](https://github.com/anydb-run/docker)。
