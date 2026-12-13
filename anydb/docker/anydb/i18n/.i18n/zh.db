@@ -1,0 +1,864 @@
+$PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # AnyDB 容器化部署与镜像发布
+x8ebnZELs8szQKSvRzM3qQ 提供面向 AnyDB 的多架构容器镜像、本地演示编排集群以及公网发布工具。
+uugYNRx67p6jaksObOPgjA 镜像基于最小动态运行时封装，兼顾紧凑体积与外部扩展能力，开箱即可对接 TiKV 集群体验 PostgreSQL、MariaDB 与 Valkey 协议服务。
+tXNFpiWzO8U1TCSguQhSMg # 目录说明
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`：构建上下文白名单，仅放行编译产物与默认配置目录
+0aOjpYYeujRSssnxJy-wqQ `.env`：演示编排使用的默认镜像标签与宿主机映射端口环境变量
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`：面向跨架构产物打包的轻量运行时镜像定义
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`：面向无交叉编译环境的独立多阶段源码构建定义
+R508ZugHNZRRy2WJhjyGGQ `dist.js`：基于 Bun 的跨架构编译与公网仓库推送脚本
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`：单节点演示集群编排文件，显式挂载持久化数据目录
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`：容器内主服务配置模板，默认对接同网络内的 PD 节点
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`：单副本 PD 服务配置
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`：开启第二代接口与 TTL 的 TiKV 存储配置
+b6FGXMRGmDB8NT6Wzx0oIg # 镜像选型与构建策略
+zojBsmlYW03ZbgBrB0oxYQ 运行底座采用 [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) 非特权变体，仅保留最小运行时动态库与证书，剔除命令解释器与包管理器，在缩减体积的同时保留动态加载外部 PostgreSQL 扩展的能力
+ms2n7d-6m1Exp4WDV3ZcLA 编译期启用全量链接时优化、单编译单元、直接中止异常策略与符号裁剪，在宿主机经交叉编译产出双架构可执行文件后直接装入底座镜像
+PaONDSMeQcOizYkKrmIPzA 处理器指令基线方面，桌面及服务器平台要求支持 AVX2 与 AES 指令集，嵌入式与高密度服务器平台要求支持扩展加密与向量指令集
+_ztgAJw_9o0_oflUqoKlAg # 启动演示集群
+c5pCyhJKH5y0Dg5PZPa3WA 以下编排会同时拉起元数据调度节点、分布式键值存储节点以及主服务，并将持久化数据目录直接挂载至宿主机工作目录，便于观察磁盘写入并在重建容器后保留状态。
+D2GlO77hCmLuqKR2naTFIQ 创建宿主机持久化挂载目录并后台启动集群：
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ 宿主机与容器数据卷映射关系如下：
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` 挂载至调度节点 `/pd-data`，用于持久保存集群拓扑与时间戳分配状态
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` 挂载至存储节点 `/tikv-data`，用于持久保存底层键值与日志数据
+bmX-zQpdwq5i_z2KUju3hQ 检查集群健康状态与内置探测探针：
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # 查看容器运行与健康检查状态
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # 运行内置诊断工具，校验元数据节点、存储引擎与协议监听连通性
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # 访问管理端健康与存活探针
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA 连接各协议监听端口进行读写体验：
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # 连接 PostgreSQL 协议端口
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # 连接 MariaDB 协议端口
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # 连接 Valkey 协议端口
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg 查看持久化目录、停止与重置数据：
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # 检查宿主机挂载目录下的持久化数据文件
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # 仅停止并卸载容器，保留宿主机磁盘数据以便下次恢复
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # 需要全新初始化集群时清理本地数据目录
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg 若宿主机启用了独立命名的守护进程上下文，请附加 `--context` 参数或导出对应环境变量后再运行编排命令。
+bhcBbWeSNpLuO7rGWIfdOQ # 编译与发布到公网
+s9B10edvsoYxIHsAIQ5iAA # 环境要求
+Td_UqDx9acIodot27GPnUQ 运行发布脚本所需的 Bun 运行时
+mJtV-j1lFRImo9OUbt9vlQ 工具链配置指定版本的夜间版 Rust 编译器及标准库源码组件
+5lR1jvU_q1B9Jjh1ZpvS2w 用于跨架构交叉编译的 Zig 与包装构建器
+F7pvAG2tkkfEL8I48LoYpg 已提前完成目标公共镜像仓库认证登录的容器引擎环境
+OKlXFbh4rPC8-fANM1HQ_g # 一键发布流程
+CenglXP04B3NHuIpM8VbkA 进入容器目录后，可按需执行预览、正式公网推送或本地单架构验证：
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # 预览识别到的上下文、仓库名、版本号与待执行命令序列
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # 交叉编译双架构产物，制作混合清单镜像并推送至公网仓库
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # 仅在本地构建当前架构镜像用于验证，不向公网推送
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA 常用脚本选项说明：
+3tIU5IL3kQMlmH9N7OFptw `--image`：覆盖目标镜像仓库名称，未传时优先读取环境变量或当前已登录账号默认仓库
+jSj_8ih8V9CYw7zZISbb3w `--tag`：追加指定发布的镜像标签，缺省同时发布版本标签、版本加提交摘要标签与默认最新标签
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`：覆盖目标构建平台列表，默认涵盖常见个人电脑与云主机处理器架构
+MTNpPrCPXA9HwiDXSjYriA `--glibc`：覆盖目标基础库最低兼容版本后缀
+l7aen3Nczga6WALgTJhr_A `--context`：显式指定容器引擎上下文名称，未传时自动逐一探测存活节点
+MZ1droywcVGcxrQD0Xf_KA `--builder`：覆盖多架构构建器实例名称
+aeJqdCeEkAuBVd1awGpIww `--skip-build`：跳过编译器构建步骤，直接复用本地目标目录中已有的发行产物重新封包
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`：关闭公网推送动作，单平台构建时直接装入本地镜像库
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`：仅打印解析结果与指令计划，不触发真实编译或镜像推送
+SSe3nIzteSI3_AGTlNxXoA # 独立源码多阶段构建
+ixlnQ-qJxzxsle4z5FvIUg 在无预装交叉编译器的持续集成环境，可在代码工作区根目录运行标准多阶段描述文件完成打包推送：
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/en/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # AnyDB Containerized Deployment and Image Publishing
+x8ebnZELs8szQKSvRzM3qQ Provides multi-architecture container images for AnyDB, a local demo orchestration cluster, and public release tooling.
+uugYNRx67p6jaksObOPgjA The image is built on a minimal dynamic runtime, balancing compact size with external extension capability, ready out of the box to connect to a TiKV cluster and experience PostgreSQL, MariaDB, and Valkey protocol services.
+tXNFpiWzO8U1TCSguQhSMg # Directory Layout
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: Build context allowlist, passing through only compiled artifacts and default configuration directories
+0aOjpYYeujRSssnxJy-wqQ `.env`: Default image tags and host-mapped port environment variables for the demo orchestration
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: Lightweight runtime image definition for cross-architecture artifact packaging
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: Standalone multi-stage source build definition for environments without a cross-compiler
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: Bun-based cross-architecture compilation and public registry push script
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: Single-node demo cluster orchestration file with explicitly mounted persistent data directories
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: Main service configuration template inside the container, connecting to the PD node on the same network by default
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: Single-replica PD service configuration
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: TiKV storage configuration with v2 API and TTL enabled
+b6FGXMRGmDB8NT6Wzx0oIg # Image Selection and Build Strategy
+zojBsmlYW03ZbgBrB0oxYQ The runtime base uses the unprivileged variant of [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), retaining only minimal runtime shared libraries and certificates, stripping the shell interpreter and package manager, reducing size while preserving the ability to dynamically load external PostgreSQL extensions
+ms2n7d-6m1Exp4WDV3ZcLA At compile time, full LTO, single compilation unit, direct abort unwind strategy, and symbol stripping are enabled; dual-architecture executables are produced via cross-compilation on the host and packaged directly into the base image
+PaONDSMeQcOizYkKrmIPzA On the processor instruction baseline, desktop and server platforms require AVX2 and AES instruction set support, while embedded and high-density server platforms require extended cryptography and vector instruction set support
+_ztgAJw_9o0_oflUqoKlAg # Starting the Demo Cluster
+c5pCyhJKH5y0Dg5PZPa3WA The orchestration below starts the metadata scheduling node, distributed key-value storage node, and main service simultaneously, mounting persistent data directories directly to host working directories for observing disk writes and retaining state after container rebuilds.
+D2GlO77hCmLuqKR2naTFIQ Create the host persistent mount directories and start the cluster in the background:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ The host-to-container data volume mappings are as follows:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` mounts to the scheduler node at `/pd-data`, persisting cluster topology and timestamp allocation state
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` mounts to the storage node at `/tikv-data`, persisting underlying key-value and log data
+bmX-zQpdwq5i_z2KUju3hQ Check cluster health status and built-in probe endpoints:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Check container runtime and health check status
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Run the built-in diagnostic tool to verify connectivity to the metadata node, storage engine, and protocol listeners
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Access the admin-side health and liveness probes
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Connect to each protocol listening port for read/write experience:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Connect to the PostgreSQL protocol port
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Connect to the MariaDB protocol port
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Connect to the Valkey protocol port
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Inspect persistent directories, stop and reset data:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Inspect persistent data files under the host mount directories
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Stop and tear down containers only, preserving host disk data for next restore
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Clear local data directories when a fresh cluster initialization is needed
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg If the host has a separately named daemon context enabled, append the `--context` flag or export the corresponding environment variable before running the orchestration command.
+bhcBbWeSNpLuO7rGWIfdOQ # Building and Publishing to Public
+s9B10edvsoYxIHsAIQ5iAA # Environment Requirements
+Td_UqDx9acIodot27GPnUQ The Bun runtime required to run the release script
+mJtV-j1lFRImo9OUbt9vlQ Toolchain configured with a specified nightly Rust compiler version and std source components
+5lR1jvU_q1B9Jjh1ZpvS2w Zig and wrapper builder for cross-architecture compilation
+F7pvAG2tkkfEL8I48LoYpg Container engine environment with pre-authenticated login to the target public image registry
+OKlXFbh4rPC8-fANM1HQ_g # One-Click Release Pipeline
+CenglXP04B3NHuIpM8VbkA After entering the container directory, run preview, public push, or local single-architecture verification as needed:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Preview the detected context, registry name, version, and pending command sequence
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Cross-compile dual-architecture artifacts, build a multi-arch manifest image, and push to the public registry
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Build a current-architecture image locally for verification only, without pushing to public
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Common script options:
+3tIU5IL3kQMlmH9N7OFptw `--image`: Override the target image registry name; when omitted, reads the environment variable or the default registry of the logged-in account
+jSj_8ih8V9CYw7zZISbb3w `--tag`: Append a specified release image tag; by default publishes the version tag, version-plus-commit-sha tag, and the default latest tag simultaneously
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: Override the target build platform list; defaults to covering common PC and cloud VM processor architectures
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: Override the target C runtime minimum compatibility version suffix
+l7aen3Nczga6WALgTJhr_A `--context`: Explicitly specify the container engine context name; when omitted, probes surviving nodes automatically in sequence
+MZ1droywcVGcxrQD0Xf_KA `--builder`: Override the multi-architecture builder instance name
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: Skip the compiler build step and directly repack existing release artifacts from the local target directory
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: Disable public push; for single-platform builds, loads the image into the local registry directly
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: Print only the parsed results and command plan without triggering actual compilation or image push
+SSe3nIzteSI3_AGTlNxXoA # Standalone Multi-Stage Source Build
+ixlnQ-qJxzxsle4z5FvIUg In CI environments without pre-installed cross-compilers, run the standard multi-stage descriptor from the code workspace root to complete packaging and push:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/it/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # Distribuzione containerizzata e pubblicazione immagini di AnyDB
+x8ebnZELs8szQKSvRzM3qQ Fornisce immagini container multi-architettura per AnyDB, un cluster di orchestrazione di dimostrazione locale e strumenti di pubblicazione su rete pubblica.
+uugYNRx67p6jaksObOPgjA Le immagini si basano su un runtime dinamico minimale, bilanciando dimensioni compatte e capacità di estensione esterna: pronte all'uso per connettersi a un cluster TiKV e sperimentare i servizi di protocollo PostgreSQL, MariaDB e Valkey.
+tXNFpiWzO8U1TCSguQhSMg # Descrizione della directory
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: whitelist del contesto di build, consente solo i prodotti di compilazione e la directory di configurazione predefinita
+0aOjpYYeujRSssnxJy-wqQ `.env`: variabili d'ambiente per i tag immagine predefiniti e le porte mappate sull'host utilizzati dall'orchestrazione di dimostrazione
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: definizione dell'immagine runtime leggera per il packaging di artefatti multi-architettura
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: definizione di build multi-fase indipendente da sorgente per ambienti senza compilatore cross
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: script basato su Bun per la compilazione multi-architettura e il push al repository pubblico
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: file di orchestrazione del cluster di dimostrazione a singolo nodo, con montaggio esplicito della directory dati persistente
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: modello di configurazione del servizio principale all'interno del container, connesso di default al nodo PD nella stessa rete
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: configurazione del servizio PD a singolo replico
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: configurazione di storage TiKV con abilitazione dell'interfaccia di seconda generazione e TTL
+b6FGXMRGmDB8NT6Wzx0oIg # Scelta dell'immagine e strategia di build
+zojBsmlYW03ZbgBrB0oxYQ La base di esecuzione adotta la variante non privilegiata di [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), mantenendo solo le librerie dinamiche runtime minime e i certificati, rimuovendo l'interprete di comandi e il gestore pacchetti: riduce la dimensione pur preservando la capacità di caricare dinamicamente estensioni PostgreSQL esterne
+ms2n7d-6m1Exp4WDV3ZcLA In fase di compilazione vengono abilitati l'ottimizzazione completa al link-time, un singolo unit di compilazione, la strategia di abort diretto per le eccezioni e il trimming dei simboli; dopo la cross-compilazione sull'host che produce eseguibili dual-architettura, questi vengono inseriti direttamente nell'immagine base
+PaONDSMeQcOizYkKrmIPzA Per la baseline delle istruzioni processore, le piattaforme desktop e server richiedono il supporto di AVX2 e AES, mentre le piattaforme embedded e server ad alta densità richiedono il supporto di istruzioni di crittografia estese e vettoriali
+_ztgAJw_9o0_oflUqoKlAg # Avvio del cluster di dimostrazione
+c5pCyhJKH5y0Dg5PZPa3WA L'orchestrazione seguente avvia simultaneamente il nodo di scheduling metadati, il nodo di storage key-value distribuito e il servizio principale, montando direttamente la directory dati persistente nella directory di lavoro dell'host, per facilitare l'osservazione delle scritture su disco e la preservazione dello stato dopo la ricostruzione dei container.
+D2GlO77hCmLuqKR2naTFIQ Creare la directory di montaggio persistente sull'host e avviare il cluster in background:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Il mapping tra i volumi dati dell'host e del container è il seguente:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` viene montato sul nodo scheduler in `/pd-data`, per la persistenza della topologia del cluster e dello stato di assegnazione dei timestamp
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` viene montato sul nodo storage in `/tikv-data`, per la persistenza dei dati key-value sottostanti e dei log
+bmX-zQpdwq5i_z2KUju3hQ Verificare lo stato di salute del cluster e i probe integrati:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Verificare lo stato di esecuzione e i health check dei container
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Esecuzione dello strumento diagnostico integrato per la verifica della connettività del nodo metadati, dello storage engine e dell'ascolto protocolli
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Accesso ai probe di health e liveness lato amministrativo
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Connettersi alle porte di ascolto protocolli per sperimentare operazioni di lettura e scrittura:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Connessione alla porta protocollo PostgreSQL
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Connessione alla porta protocollo MariaDB
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Connessione alla porta protocollo Valkey
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Visualizzare la directory persistente, arrestare e azzerare i dati:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Ispezionare i file di dati persistenti nella directory montata sull'host
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Arrestare e rimuovere solo i container, preservando i dati su disco dell'host per il ripristino successivo
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Pulire la directory dati locale per inizializzare un nuovo cluster
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Se sull'host è attivo un contesto di daemon con denominazione personalizzata, aggiungere il parametro `--context` o esportare la variabile d'ambiente corrispondente prima di eseguire i comandi di orchestrazione.
+bhcBbWeSNpLuO7rGWIfdOQ # Compilazione e pubblicazione su rete pubblica
+s9B10edvsoYxIHsAIQ5iAA # Requisiti di ambiente
+Td_UqDx9acIodot27GPnUQ Runtime Bun necessario per l'esecuzione dello script di pubblicazione
+mJtV-j1lFRImo9OUbt9vlQ La toolchain deve configurare il compilatore Rust nightly della versione specificata insieme ai componenti sorgente della standard library
+5lR1jvU_q1B9Jjh1ZpvS2w Zig e il builder di wrapping per la cross-compilazione multi-architettura
+F7pvAG2tkkfEL8I48LoYpg Ambiente di engine container con autenticazione già completata sul repository di immagini pubblico di destinazione
+OKlXFbh4rPC8-fANM1HQ_g # Flusso di pubblicazione in un solo comando
+CenglXP04B3NHuIpM8VbkA Dalla directory dei container, è possibile eseguire la preview, il push formale su rete pubblica o la verifica locale single-architettura:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Anteprima del contesto rilevato, del nome repository, del numero di versione e della sequenza di comandi da eseguire
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Cross-compilazione di artefatti dual-architettura, creazione dell'immagine con manifest misto e push al repository pubblico
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Build locale dell'immagine per l'architettura corrente solo per verifica, senza push su rete pubblica
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Descrizione delle opzioni script più utilizzate:
+3tIU5IL3kQMlmH9N7OFptw `--image`: sovrascrive il nome del repository di destinazione; se non specificato, legge preferenzialmente la variabile d'ambiente o il repository predefinito dell'account attualmente autenticato
+jSj_8ih8V9CYw7zZISbb3w `--tag`: aggiunge un tag immagine per la specifica release; in assenza, pubblica contemporaneamente il tag di versione, il tag versione+riepilogo commit e il tag latest predefinito
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: sovrascrive l'elenco delle piattaforme di build di destinazione; di default copre le architetture processore comuni di PC personali e istanze cloud
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: sovrascrive il suffisso della versione minima di compatibilità della libreria di base di destinazione
+l7aen3Nczga6WALgTJhr_A `--context`: specifica esplicitamente il nome del contesto engine container; se non fornito, esplora automaticamente i nodi attivi uno per uno
+MZ1droywcVGcxrQD0Xf_KA `--builder`: sovrascrive il nome dell'istanza del builder multi-architettura
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: salta il passaggio di build del compilatore, riutilizzando direttamente gli artefatti di release esistenti nella directory locale di destinazione per il ri-packaging
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: disabilita il push su rete pubblica; in build single-platform carica direttamente l'immagine nel repository locale
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: stampa solo i risultati di parsing e il piano dei comandi, senza avviare la compilazione effettiva né il push delle immagini
+SSe3nIzteSI3_AGTlNxXoA # Build multi-fase indipendente da sorgente
+ixlnQ-qJxzxsle4z5FvIUg In ambienti CI senza cross-compilatore preinstallato, è possibile eseguire il file di descrizione multi-fase standard dalla radice dello workspace del codice per completare il packaging e il push:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/de/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # Containerisierte Bereitstellung und Image-Veröffentlichung von AnyDB
+x8ebnZELs8szQKSvRzM3qQ Stellt Multi-Arch-Container-Images für AnyDB, ein lokales Demo-Orchestrierungs-Cluster sowie ein öffentliches Release-Tool bereit.
+uugYNRx67p6jaksObOPgjA Das Image basiert auf einer minimalen dynamischen Runtime-Umhüllung, die kompaktes Volumen mit externer Erweiterbarkeit verbindet – direkt nutzbar zur Anbindung an TiKV-Cluster für PostgreSQL-, MariaDB- und Valkey-Protokollservices.
+tXNFpiWzO8U1TCSguQhSMg # Verzeichnisbeschreibung
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: Whitelist für den Build-Context, durch die ausschließlich Kompilierungs-Artefakte und das Standard-Konfigurationsverzeichnis gelassen werden
+0aOjpYYeujRSssnxJy-wqQ `.env`: Umgebungsvariablen für die Standard-Image-Tags und die auf den Host gemappten Ports der Demo-Orchestrierung
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: Leichtgewichts-Image-Definition für die Paketierung plattformübergreifender Artefakte
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: Unabhängige Multi-Stage-Quellcode-Build-Definition für Umgebungen ohne Cross-Compiler
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: Auf Bun basierendes Skript für plattformübergreifende Kompilierung und Push an öffentliche Repositories
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: Orchestrierungsdatei für ein Einzelknoten-Demo-Cluster mit expliziten Mounts persistenter Datenverzeichnisse
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: Konfigurationsvorlage des Hauptdienstes im Container, standardmäßig an PD-Knoten im selben Netzwerk angeschlossen
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: PD-Dienstkonfiguration mit einzelner Replik
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: TiKV-Speicherkonfiguration mit aktivierter zweiter Schnittstellengeneration und TTL
+b6FGXMRGmDB8NT6Wzx0oIg # Image-Auswahl und Build-Strategie
+zojBsmlYW03ZbgBrB0oxYQ Die Laufzeitbasis verwendet die Nicht-Privileg-Variante von [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), behält nur minimale dynamische Laufzeitbibliotheken und Zertifikate, entfernt Shell und Paketmanager und reduziert so das Volumen, während die Fähigkeit zum dynamischen Laden externer PostgreSQL-Erweiterungen erhalten bleibt
+ms2n7d-6m1Exp4WDV3ZcLA Zur Kompilierzeit werden vollständige Link-Time-Optimierung, eine einzelne Compilation Unit, die Direct-Aborts-Exception-Strategie und Symbol-Trimming aktiviert; nach der Cross-Kompilierung des Dual-Arch-Executables auf dem Host wird es direkt in das Basis-Image eingebunden
+PaONDSMeQcOizYkKrmIPzA Die Prozessor-Instruction-Baseline erfordert auf Desktop- und Server-Plattformen die Unterstützung der AVX2- und AES-Befehlssätze; auf Embedded- und High-Density-Server-Plattformen die Unterstützung erweiterter Krypto- und Vektor-Befehlssätze
+_ztgAJw_9o0_oflUqoKlAg # Demo-Cluster starten
+c5pCyhJKH5y0Dg5PZPa3WA Die folgende Orchestrierung startet gleichzeitig den Metadaten-Scheduling-Knoten, den verteilten Key-Value-Speicher-Knoten und den Hauptdienst und bindet die persistenter Datenverzeichnisse direkt in das Host-Arbeitsverzeichnis ein, um Festplattenschreibvorgänge zu beobachten und den Zustand nach einem Container-Neuaufbau zu erhalten.
+D2GlO77hCmLuqKR2naTFIQ Host-Verzeichnisse für persistente Mounts erstellen und den Cluster im Hintergrund starten:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Die Mapping-Beziehung zwischen Host- und Container-Volumes ist wie folgt:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` wird auf `/pd-data` am Scheduling-Knoten gemappt, zum dauerhaften Speichern der Cluster-Topologie und des Timestamp-Allokationszustands
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` wird auf `/tikv-data` am Speicher-Knoten gemappt, zum dauerhaften Speichern der zugrunde liegenden Key-Value- und Logdaten
+bmX-zQpdwq5i_z2KUju3hQ Cluster-Gesundheitsstatus und eingebettete Probes prüfen:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Zustand der Container-Ausführung und Health-Checks anzeigen
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Eingebautes Diagnose-Tool ausführen, um Konnektivität von Metadaten-Knoten, Storage-Engine und Protokoll-Listener zu verifizieren
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Admin-Health- und Liveness-Probes aufrufen
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Lesen und Schreiben über die Protokoll-Listener-Ports testen:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # PostgreSQL-Protokoll-Port verbinden
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # MariaDB-Protokoll-Port verbinden
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Valkey-Protokoll-Port verbinden
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Persistente Verzeichnisse anzeigen, Daten stoppen und zurücksetzen:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Persistente Daten-Dateien im Host-Mount-Verzeichnis überprüfen
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Nur Container stoppen und ausbinden, Host-Daten auf der Festplatte für die nächste Wiederherstellung erhalten
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Lokale Datenverzeichnisse aufräumen, wenn das Cluster vollständig neu initialisiert werden muss
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Falls der Host einen eigenbenannten Daemon-Context verwendet, den `--context`-Parameter hinzufügen oder die entsprechende Umgebungsvariable exportieren, bevor die Orchestrierungsbefehle ausgeführt werden.
+bhcBbWeSNpLuO7rGWIfdOQ # Kompilieren und öffentlich veröffentlichen
+s9B10edvsoYxIHsAIQ5iAA # Umgebungsanforderungen
+Td_UqDx9acIodot27GPnUQ Das für das Release-Skript erforderliche Bun-Runtime
+mJtV-j1lFRImo9OUbt9vlQ Toolchain-Konfiguration mit dem Nightly-Rust-Compiler und der Standard-Library-Source-Componente in einer bestimmten Version
+5lR1jvU_q1B9Jjh1ZpvS2w Zig und der Wrapper-Builder für plattformübergreifende Cross-Kompilierung
+F7pvAG2tkkfEL8I48LoYpg Eine Container-Engine-Umgebung, in der die Authentifizierung am öffentlichen Ziel-Image-Repository bereits abgeschlossen wurde
+OKlXFbh4rPC8-fANM1HQ_g # One-Click-Release-Workflow
+CenglXP04B3NHuIpM8VbkA Im Container-Verzeichnis können nach Bedarf Preview, offizieller Public-Push oder lokale Single-Arch-Validierung ausgeführt werden:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Erkennenen Context, Repository-Namen, Versionsnummer und die auszuführende Befehlssequenz anzeigen
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Dual-Arch-Artefakte per Cross-Kompilierung erstellen, Mixed-Manifest-Image erzeugen und an das öffentliche Repository pushen
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Nur das Image für die aktuelle Architektur lokal zur Validierung bauen, ohne Public-Push
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Übliche Skript-Optionen:
+3tIU5IL3kQMlmH9N7OFptw `--image`: Überschreibt den Namen des Ziel-Image-Repositories; wenn nicht angegeben, wird die Umgebungsvariable oder das Standard-Repository des angemeldeten Kontos gelesen
+jSj_8ih8V9CYw7zZISbb3w `--tag`: Fügt einen Release-Image-Tag hinzu; standardmäßig werden Versions-Tag, Versions-Commit-Summary-Tag und das Default-Latest-Tag gleichzeitig veröffentlicht
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: Überschreibt die Liste der Ziel-Build-Plattformen; standardmäßig umfasst gängige Desktop- und Cloud-Server-Prozessorarchitekturen
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: Überschreibt den Suffix für die minimale kompatible glibc-Version
+l7aen3Nczga6WALgTJhr_A `--context`: Gibt den Namen des Container-Engine-Contexts explizit an; wenn nicht angegeben, werden aktive Knoten automatisch nacheinander erkannt
+MZ1droywcVGcxrQD0Xf_KA `--builder`: Überschreibt den Namen der Multi-Arch-Builder-Instanz
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: Überspringt den Compiler-Build-Schritt und wickelt bereits vorhandene Release-Artefakte im lokalen Zielverzeichnis neu ein
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: Deaktiviert den Public-Push; bei Single-Platform-Builds wird direkt in die lokale Image-Bibliothek geladen
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: Gibt nur die Parse-Ergebnisse und den Befehlsplan aus, ohne eine echte Kompilierung oder Image-Push auszulösen
+SSe3nIzteSI3_AGTlNxXoA # Unabhängiger Multi-Stage-Quellcode-Build
+ixlnQ-qJxzxsle4z5FvIUg In CI-Umgebungen ohne vorinstallierten Cross-Compiler kann das Standard-Multi-Stage-Deskriptor im Root-Verzeichnis des Code-Arbeitsbereichs ausgeführt werden, um Packaging und Push abzuschließen:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/pt/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # Implantação em Container e Publicação de Imagens do AnyDB
+x8ebnZELs8szQKSvRzM3qQ Fornece imagens de container multiarquitetura para o AnyDB, um cluster de orquestração de demonstração local e ferramentas de publicação em repositórios públicos.
+uugYNRx67p6jaksObOPgjA As imagens são encapsuladas em um runtime dinâmico mínimo, equilibrando tamanho compacto com capacidade de extensão externa, e permitem conectar-se a um cluster TiKV para experimentar os serviços de protocolo PostgreSQL, MariaDB e Valkey sem configuração adicional.
+tXNFpiWzO8U1TCSguQhSMg # Descrição dos Diretórios
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: lista de permissão do contexto de build, permitindo apenas artefatos de compilação e o diretório de configuração padrão
+0aOjpYYeujRSssnxJy-wqQ `.env`: variáveis de ambiente com as tags de imagem padrão e as portas mapeadas no host usadas na orquestração de demonstração
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: definição de imagem de runtime leve para empacotamento de artefatos multiarquitetura
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: definição de build multiestágio independente a partir do código-fonte para ambientes sem cross-compilador
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: script baseado no Bun para compilação multiarquitetura e push em repositórios públicos
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: arquivo de orquestração de cluster de demonstração em nó único, com montagem explícita de diretórios de dados persistentes
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: modelo de configuração do serviço principal dentro do container, com conexão padrão ao nó PD na mesma rede
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: configuração do serviço PD em réplica única
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: configuração de armazenamento TiKV com interface de segunda geração e TTL habilitados
+b6FGXMRGmDB8NT6Wzx0oIg # Seleção de Imagem e Estratégia de Build
+zojBsmlYW03ZbgBrB0oxYQ O runtime base utiliza a variante não privilegiada [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), mantendo apenas as bibliotecas dinâmicas mínimas de runtime e certificados, removendo interpretadores de comandos e gerenciadores de pacotes, o que reduz o tamanho sem perder a capacidade de carregar dinamicamente extensões externas do PostgreSQL
+ms2n7d-6m1Exp4WDV3ZcLA Em tempo de compilação são habilitadas otimização completa de tempo de link, unidade de compilação única, política de abortação direta de exceções e poda de símbolos; os executáveis de dupla arquitetura são produzidos por cross-compilação no host e instalados diretamente na imagem base
+PaONDSMeQcOizYkKrmIPzA Quanto ao baseline de instruções de processador, plataformas desktop e servidor exigem suporte aos conjuntos de instruções AVX2 e AES, enquanto plataformas embarcadas e servidores de alta densidade exigem suporte a instruções estendidas de criptografia e vetoriais
+_ztgAJw_9o0_oflUqoKlAg # Iniciar o Cluster de Demonstração
+c5pCyhJKH5y0Dg5PZPa3WA A orquestração a seguir inicia simultaneamente o nó de agendamento de metadados, o nó de armazenamento chave-valor distribuído e o serviço principal, montando os diretórios de dados persistentes diretamente no diretório de trabalho do host, o que facilita observar gravações em disco e preservar o estado após a reconstrução dos containers.
+D2GlO77hCmLuqKR2naTFIQ Crie os diretórios de montagem persistente no host e inicie o cluster em segundo plano:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ O mapeamento de volumes entre host e container é o seguinte:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` montado no nó de agendamento em `/pd-data`, para preservar persistentemente a topologia do cluster e o estado de atribuição de timestamps
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` montado no nó de armazenamento em `/tikv-data`, para preservar persistentemente os dados de chave-valor em nível inferior e os logs
+bmX-zQpdwq5i_z2KUju3hQ Verifique o estado de saúde do cluster e os probes embutidos:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Verificar o estado de execução dos containers e os health checks
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Executar a ferramenta de diagnóstico embutida, validando a conectividade dos nós de metadados, do motor de armazenamento e dos listeners de protocolo
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Acessar os probes de saúde e liveness da interface de administração
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Conecte-se às portas de escuta de cada protocolo para experimentar leitura e escrita:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Conectar à porta do protocolo PostgreSQL
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Conectar à porta do protocolo MariaDB
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Conectar à porta do protocolo Valkey
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Verifique o diretório persistente, pare e redefina os dados:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Inspecionar os arquivos de dados persistentes no diretório montado no host
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Parar e desmontar apenas os containers, preservando os dados em disco no host para restauração futura
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Limpar o diretório de dados local ao inicializar um cluster totalmente novo
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Se o host tiver um contexto de daemon nomeado individualmente ativo, adicione o parâmetro `--context` ou exporte a variável de ambiente correspondente antes de executar o comando de orquestração.
+bhcBbWeSNpLuO7rGWIfdOQ # Compilar e Publicar em Repositório Público
+s9B10edvsoYxIHsAIQ5iAA # Requisitos de Ambiente
+Td_UqDx9acIodot27GPnUQ Runtime Bun necessário para executar o script de publicação
+mJtV-j1lFRImo9OUbt9vlQ Ferramenta de compilação com o compilador Rust nightly e os componentes de fonte da biblioteca padrão na versão especificada
+5lR1jvU_q1B9Jjh1ZpvS2w Zig e builder encapsulador para cross-compilação multiarquitetura
+F7pvAG2tkkfEL8I48LoYpg Ambiente de engine de container com autenticação prévia realizada no repositório público de imagens de destino
+OKlXFbh4rPC8-fANM1HQ_g # Fluxo de Publicação em Um Comando
+CenglXP04B3NHuIpM8VbkA Ao entrar no diretório do container, é possível executar, conforme a necessidade, uma visualização, um push formal em repositório público ou uma validação local de arquitetura única:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Visualizar o contexto identificado, o nome do repositório, a versão e a sequência de comandos a serem executados
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Compilar em cross os artefatos de dupla arquitetura, criar uma imagem de manifest misto e fazer push no repositório público
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Construir localmente apenas a imagem da arquitetura atual para validação, sem push em repositório público
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Descrição das opções comuns do script:
+3tIU5IL3kQMlmH9N7OFptw `--image`: sobrescreve o nome do repositório de imagem de destino; quando não informado, dá prioridade à variável de ambiente ou ao repositório padrão da conta atualmente autenticada
+jSj_8ih8V9CYw7zZISbb3w `--tag`: adiciona a tag de imagem da publicação especificada; por padrão, publica simultaneamente a tag de versão, a tag de versão com resumo do commit e a tag latest padrão
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: sobrescreve a lista de plataformas de build de destino; por padrão, abrange as arquiteturas de processador mais comuns em PCs pessoais e hosts de nuvem
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: sobrescreve o sufixo da versão mínima compatível da biblioteca base de destino
+l7aen3Nczga6WALgTJhr_A `--context`: especifica explicitamente o nome do contexto da engine de container; quando não informado, detecta automaticamente cada nó ativo
+MZ1droywcVGcxrQD0Xf_KA `--builder`: sobrescreve o nome da instância do builder multiarquitetura
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: pula a etapa de build do compilador e reutiliza diretamente os artefatos de liberação já existentes no diretório de destino local para re-empacotar
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: desativa a ação de push em repositório público; em build de plataforma única, instala diretamente no repositório local de imagens
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: imprime apenas os resultados de análise e o plano de comandos, sem acionar compilação real ou push de imagem
+SSe3nIzteSI3_AGTlNxXoA # Build Multiestágio Independente a partir do Código-Fonte
+ixlnQ-qJxzxsle4z5FvIUg Em ambientes de CI sem cross-compilador pré-instalado, é possível executar o arquivo de descrição multiestágio padrão na raiz do workspace para concluir o empacotamento e o push:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/id/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # Deployment Kontainerisasi dan Penerbitan Citra AnyDB
+x8ebnZELs8szQKSvRzM3qQ Menyediakan citra kontainer multi-arsitektur untuk AnyDB, cluster orkestrasi demo lokal, serta alat penerbitan ke repositori publik.
+uugYNRx67p6jaksObOPgjA Citra ini dikemas di atas runtime dinamis minimal, menyeimbangkan ukuran ringkas dengan kemampuan ekstensi eksternal; siap langsung diintegrasikan dengan cluster TiKV untuk layanan protokol PostgreSQL, MariaDB, dan Valkey.
+tXNFpiWzO8U1TCSguQhSMg # Penjelasan Direktori
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: whitelist konteks build, hanya membiarkan artefak kompilasi dan direktori konfigurasi default
+0aOjpYYeujRSssnxJy-wqQ `.env`: variabel lingkungan tag citra default dan port pemetaan host untuk orkestrasi demo
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: definisi citra runtime ringan untuk pengemasan artefak multi-arsitektur
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: definisi build multi-tahap independen dari sumber untuk lingkungan tanpa cross-compiler
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: skrip kompilasi multi-arsitektur dan push ke repositori publik berbasis Bun
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: file orkestrasi cluster demo single-node, dengan mount eksplisit direktori data persisten
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: template konfigurasi layanan utama di dalam kontainer, secara default terhubung ke node PD dalam jaringan yang sama
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: konfigurasi layanan PD single-replica
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: konfigurasi penyimpanan TiKV dengan antarmuka generasi kedua dan TTL diaktifkan
+b6FGXMRGmDB8NT6Wzx0oIg # Pemilihan Citra dan Strategi Build
+zojBsmlYW03ZbgBrB0oxYQ Dasar runtime menggunakan varian non-privileged [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), hanya menyimpan pustaka dinamis runtime minimal dan sertifikat, menghilangkan interpreter perintah dan package manager, sehingga mengurangi ukuran sekaligus mempertahankan kemampuan memuat ekstensi PostgreSQL eksternal secara dinamis
+ms2n7d-6m1Exp4WDV3ZcLA Saat kompilasi, diaktifkan optimasi link-time penuh, unit kompilasi tunggal, strategi abort langsung, dan pemangkasan simbol; setelah menghasilkan file eksekutabel dual-arsitektur melalui cross-compilation di host, langsung dimasukkan ke dalam citra dasar
+PaONDSMeQcOizYkKrmIPzA Untuk baseline instruksi prosesor, platform desktop dan server memerlukan dukungan set instruksi AVX2 dan AES, sedangkan platform embedded dan server berdensitas tinggi memerlukan dukungan set instruksi kriptografi ekstensif dan vektor
+_ztgAJw_9o0_oflUqoKlAg # Menjalankan Cluster Demo
+c5pCyhJKH5y0Dg5PZPa3WA Orkestrasi berikut akan sekaligus menjalankan node scheduler metadata, node penyimpanan kunci-nilai terdistribusi, serta layanan utama, dan memetakan direktori data persisten langsung ke direktori kerja host, memudahkan observasi penulisan disk dan mempertahankan status setelah kontainer dibangun ulang.
+D2GlO77hCmLuqKR2naTFIQ Buat direktori mount persisten host dan jalankan cluster di latar belakang:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Pemetaan volume data antara host dan kontainer adalah sebagai berikut:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` dipetakan ke `/pd-data` di node scheduler, untuk menyimpan secara persisten topologi cluster dan status alokasi timestamp
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` dipetakan ke `/tikv-data` di node storage, untuk menyimpan secara persisten data kunci-nilai lapisan bawah dan log
+bmX-zQpdwq5i_z2KUju3hQ Periksa status kesehatan cluster dan probe deteksi bawaan:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Periksa status runtime kontainer dan hasil health check
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Jalankan alat diagnostik bawaan, validasi konektivitas node metadata, mesin penyimpanan, dan listener protokol
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Akses probe health dan liveness pada endpoint manajemen
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Koneksi ke port listener masing-masing protokol untuk mencoba operasi baca-tulis:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Koneksi ke port protokol PostgreSQL
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Koneksi ke port protokol MariaDB
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Koneksi ke port protokol Valkey
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Periksa direktori persisten, hentikan, dan reset data:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Periksa file data persisten di bawah direktori mount host
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Hentikan dan unmount kontainer saja, pertahankan data disk host untuk pemulihan berikutnya
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Bersihkan direktori data lokal saat diperlukan inisialisasi cluster baru
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Jika host menggunakan konteks daemon dengan nama terpisah, tambahkan parameter `--context` atau ekspor variabel lingkungan yang sesuai sebelum menjalankan perintah orkestrasi.
+bhcBbWeSNpLuO7rGWIfdOQ # Kompilasi dan Penerbitan ke Repositori Publik
+s9B10edvsoYxIHsAIQ5iAA # Prasyarat Lingkungan
+Td_UqDx9acIodot27GPnUQ Runtime Bun yang diperlukan untuk menjalankan skrip penerbitan
+mJtV-j1lFRImo9OUbt9vlQ Konfigurasi toolchain dengan kompilator Rust nightly versi tertentu beserta komponen sumber pustaka standar
+5lR1jvU_q1B9Jjh1ZpvS2w Zig dan pembungkus builder untuk cross-compilation multi-arsitektur
+F7pvAG2tkkfEL8I48LoYpg Lingkungan engine kontainer yang telah autentikasi login ke repositori citra publik target
+OKlXFbh4rPC8-fANM1HQ_g # Alur Penerbitan Sekali Klik
+CenglXP04B3NHuIpM8VbkA Setelah masuk ke direktori kontainer, Anda dapat menjalankan pratinjau, push resmi ke repositori publik, atau verifikasi single-arsitektur lokal sesuai kebutuhan:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Pratinjau konteks yang terdeteksi, nama repositori, versi, dan urutan perintah yang akan dieksekusi
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Cross-compile artefak dual-arsitektur, buat citra manifest campuran, dan push ke repositori publik
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Hanya build citra arsitektur saat ini secara lokal untuk verifikasi, tanpa push ke repositori publik
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Penjelasan opsi skrip umum:
+3tIU5IL3kQMlmH9N7OFptw `--image`: overriding nama repositori citra target; jika tidak diberikan, membaca dari variabel lingkungan atau repositori default akun yang sedang login
+jSj_8ih8V9CYw7zZISbb3w `--tag`: menambahkan tag citra penerbitan tertentu; default menerbitkan tag versi, tag versi + ringkasan commit, dan tag latest default
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: overriding daftar platform build target; default mencakup arsitektur prosesor PC umum dan cloud host
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: overriding suffix versi minimum kompatibilitas pustaka dasar target
+l7aen3Nczga6WALgTJhr_A `--context`: eksplisit menentukan nama konteks engine kontainer; jika tidak diberikan, otomatis mendeteksi node yang hidup secara berurutan
+MZ1droywcVGcxrQD0Xf_KA `--builder`: overriding nama instance builder multi-arsitektur
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: melewati langkah build compiler, langsung memuat ulang artefak rilis yang ada di direktori target lokal untuk pengemasan ulang
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: menonaktifkan push ke repositori publik; untuk build single-platform, langsung masukkan ke repositori citra lokal
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: hanya mencetak hasil parsing dan rencana perintah, tanpa memicu kompilasi atau push citra sebenarnya
+SSe3nIzteSI3_AGTlNxXoA # Build Multi-Tahap Sumber Independen
+ixlnQ-qJxzxsle4z5FvIUg Di lingkungan CI tanpa cross-compiler bawaan, jalankan file deskripsi multi-tahap standar dari root workspace kode untuk menyelesaikan pengemasan dan push:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/vi/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # Triển khai container AnyDB và phát hành ảnh
+x8ebnZELs8szQKSvRzM3qQ Cung cấp ảnh container đa kiến trúc cho AnyDB, cụm demo điều phối cục bộ và công cụ phát hành lên kho công cộng.
+uugYNRx67p6jaksObOPgjA Ảnh được đóng gói trên runtime động tối thiểu, cân bằng giữa kích thước nhỏ gọn và khả năng mở rộng bên ngoài, sẵn sàng kết nối cụm TiKV ngay khi triển khai để trải nghiệm dịch vụ giao thức PostgreSQL, MariaDB và Valkey.
+tXNFpiWzO8U1TCSguQhSMg # Mô tả thư mục
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: Danh sách trắng ngữ cảnh build, chỉ cho phép sản phẩm biên dịch và thư mục cấu hình mặc định
+0aOjpYYeujRSssnxJy-wqQ `.env`: Biến môi trường chứa tag ảnh mặc định và cổng ánh xạ máy chủ cho cụm demo
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: Định nghĩa ảnh runtime nhẹ phục vụ đóng gói sản phẩm đa kiến trúc
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: Định nghĩa build nhiều giai đoạn từ nguồn độc lập cho môi trường không có bộ biên dịch chéo
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: Script biên dịch đa kiến trúc và đẩy lên kho công cộng dựa trên Bun
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: File điều phối cụm demo một nút, gắn rõ ràng thư mục dữ liệu lưu trữ
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: Mẫu cấu hình dịch vụ chính trong container, mặc định kết nối nút PD trong cùng mạng
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: Cấu hình dịch vụ PD một bản sao
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: Cấu hình lưu trữ TiKV bật giao diện thế hệ hai và TTL
+b6FGXMRGmDB8NT6Wzx0oIg # Lựa chọn ảnh và chiến lược build
+zojBsmlYW03ZbgBrB0oxYQ Nền tảng runtime sử dụng biến thể không đặc quyền [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), chỉ giữ lại thư viện động runtime tối thiểu và chứng chỉ, loại bỏ trình diễn dịch lệnh và trình quản lý gói, thu nhỏ kích thước vẫn giữ khả năng nạp động mở rộng PostgreSQL bên ngoài
+ms2n7d-6m1Exp4WDV3ZcLA Giai đoạn biên dịch bật tối ưu thời liên kết toàn bộ, đơn vị biên dịch đơn, chiến lược dừng ngoại lệ trực tiếp và cắt giảm biểu tượng, sau khi biên dịch chéo trên máy chủ tạo tệp thực thi kép kiến trúc thì nạp trực tiếp vào ảnh nền
+PaONDSMeQcOizYkKrmIPzA Về cơ sở chỉ lệnh bộ xử lý, nền tảng desktop và server yêu cầu hỗ trợ bộ chỉ lệnh AVX2 và AES, nền tảng nhúng và server mật độ cao yêu cầu hỗ trợ bộ chỉ lệnh mã hóa mở rộng và vector
+_ztgAJw_9o0_oflUqoKlAg # Khởi động cụm demo
+c5pCyhJKH5y0Dg5PZPa3WA Định nghĩa điều phối dưới đây sẽ khởi động đồng thời nút lập lịch metadata, nút lưu trữ key-value phân tán và dịch vụ chính, đồng thời gắn trực tiếp thư mục dữ liệu lưu trữ vào thư mục làm việc của máy chủ, thuận tiện quan sát ghi đĩa và bảo toàn trạng thái sau khi tạo lại container.
+D2GlO77hCmLuqKR2naTFIQ Tạo thư mục gắn lưu trữ trên máy chủ và khởi động cụm ở nền:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ Quan hệ ánh xạ volume dữ liệu giữa máy chủ và container như sau:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` gắn vào `/pd-data` của nút lập lịch, dùng để lưu trữ lâu dài trạng thái tô pô cụm và phân phối dấu thời gian
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` gắn vào `/tikv-data` của nút lưu trữ, dùng để lưu trữ lâu dài dữ liệu key-value nền và nhật ký
+bmX-zQpdwq5i_z2KUju3hQ Kiểm tra trạng thái sức khỏe cụm và probe thăm dò tích hợp:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Xem trạng thái chạy container và kết quả kiểm tra sức khỏe
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Chạy công cụ chẩn đoán tích hợp, kiểm tra kết nối nút metadata, engine lưu trữ và cổng giao thức
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Truy cập probe sức khỏe và probe hoạt động phía quản trị
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Sử dụng các cổng giao thức để trải nghiệm đọc ghi:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Kết nối cổng giao thức PostgreSQL
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Kết nối cổng giao thức MariaDB
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Kết nối cổng giao thức Valkey
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Xem thư mục lưu trữ, dừng và đặt lại dữ liệu:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Kiểm tra tệp dữ liệu lưu trữ trong thư mục gắn của máy chủ
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Chỉ dừng và gỡ container, giữ dữ liệu đĩa máy chủ để khôi phục lần sau
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Dọn thư mục dữ liệu cục bộ khi cần khởi tạo cụm hoàn toàn mới
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Nếu máy chủ đã bật ngữ cảnh daemon đặt tên riêng, hãy thêm tham số `--context` hoặc xuất biến môi trường tương ứng trước khi chạy lệnh điều phối.
+bhcBbWeSNpLuO7rGWIfdOQ # Biên dịch và phát hành lên công cộng
+s9B10edvsoYxIHsAIQ5iAA # Yêu cầu môi trường
+Td_UqDx9acIodot27GPnUQ Runtime Bun cần thiết để chạy script phát hành
+mJtV-j1lFRImo9OUbt9vlQ Cấu hình công cụ chỉ định phiên bản compiler Rust nightly và thành phần mã nguồn thư viện chuẩn
+5lR1jvU_q1B9Jjh1ZpvS2w Zig và bộ build bọc dùng cho biên dịch chéo đa kiến trúc
+F7pvAG2tkkfEL8I48LoYpg Môi trường engine container đã xác thực đăng nhập trước vào kho ảnh công cộng đích
+OKlXFbh4rPC8-fANM1HQ_g # Quy trình phát hành một chạm
+CenglXP04B3NHuIpM8VbkA Sau khi vào thư mục container, có thể chạy xem trước, đẩy chính thức lên công cộng hoặc kiểm chứng kiến trúc đơn cục bộ theo nhu cầu:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Xem trước ngữ cảnh nhận diện, tên kho, phiên bản và chuỗi lệnh sắp thực thi
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Biên dịch chéo sản phẩm kép kiến trúc, tạo ảnh manifest hỗn hợp và đẩy lên kho công cộng
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Chỉ build ảnh kiến trúc hiện tại ở cục bộ để kiểm chứng, không đẩy lên công cộng
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Mô tả tùy chọn script thường dùng:
+3tIU5IL3kQMlmH9N7OFptw `--image`: Ghi đè tên kho ảnh đích, khi không truyền thì ưu tiên đọc biến môi trường hoặc kho mặc định của tài khoản đã đăng nhập
+jSj_8ih8V9CYw7zZISbb3w `--tag`: Thêm tag ảnh cho đợt phát hành chỉ định, mặc định đồng thời phát hành tag phiên bản, tag phiên bản kèm tóm tắt commit và tag mới nhất mặc định
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: Ghi đè danh sách nền tảng build đích, mặc định bao gồm kiến trúc bộ xử lý PC và máy chủ cloud phổ biến
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: Ghi đè hậu tố phiên bản tương thích tối thiểu của thư viện nền đích
+l7aen3Nczga6WALgTJhr_A `--context`: Chỉ định rõ tên ngữ cảnh engine container, khi không truyền thì tự động dò lần lượt các nút hoạt động
+MZ1droywcVGcxrQD0Xf_KA `--builder`: Ghi đè tên instance bộ build đa kiến trúc
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: Bỏ qua bước build compiler, trực tiếp tái sử dụng sản phẩm phát hành có sẵn trong thư mục đích cục bộ để đóng gói lại
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: Tắt hành động đẩy lên công cộng, khi build đơn nền tảng thì nạp trực tiếp vào kho ảnh cục bộ
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: Chỉ in kết quả phân tích và kế hoạch lệnh, không kích hoạt biên dịch hay đẩy ảnh thực
+SSe3nIzteSI3_AGTlNxXoA # Build nhiều giai đoạn từ nguồn độc lập
+ixlnQ-qJxzxsle4z5FvIUg Trong môi trường CI không có bộ biên dịch chéo cài sẵn, có thể chạy tệp mô tả nhiều giai đoạn tiêu chuẩn ở thư mục gốc vùng làm việc mã nguồn để hoàn tất đóng gói và đẩy:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/zh-TW/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # AnyDB 容器化部署與映像發布
+x8ebnZELs8szQKSvRzM3qQ 提供面向 AnyDB 的多架構容器映像、本地演示編排集群以及公網發布工具。
+uugYNRx67p6jaksObOPgjA 映像基於最小動態運行時封裝，兼顧緊湊體積與外部擴展能力，開箱即可對接 TiKV 集群體驗 PostgreSQL、MariaDB 與 Valkey 協定服務。
+tXNFpiWzO8U1TCSguQhSMg # 目錄說明
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`：建置上下文白名單，僅放行編譯產物與預設設定目錄
+0aOjpYYeujRSssnxJy-wqQ `.env`：演示編排使用的預設映像標籤與宿主機映射埠環境變數
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`：面向跨架構產物打包的輕量運行時映像定義
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`：面向無交叉編譯環境的獨立多階段原始碼建置定義
+R508ZugHNZRRy2WJhjyGGQ `dist.js`：基於 Bun 的跨架構編譯與公網儲存庫推送腳本
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`：單節點演示集群編排檔案，顯式掛載持久化資料目錄
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`：容器內主服務設定模板，預設對接同網路內的 PD 節點
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`：單副本 PD 服務設定
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`：開啟第二代介面與 TTL 的 TiKV 儲存設定
+b6FGXMRGmDB8NT6Wzx0oIg # 映像選型與建置策略
+zojBsmlYW03ZbgBrB0oxYQ 運行底層採用 [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) 非特權變體，僅保留最小運行時動態函式庫與憑證，剔除命令解譯器與封裝管理器，在縮減體積的同時保留動態載入外部 PostgreSQL 擴展的能力
+ms2n7d-6m1Exp4WDV3ZcLA 編譯期啟用全量連結時最佳化、單編譯單元、直接中止例外策略與符號裁減，在宿主機經交叉編譯產出雙架構可執行檔案後直接裝入底層映像
+PaONDSMeQcOizYkKrmIPzA 處理器指令基線方面，桌面及伺服器平台要求支援 AVX2 與 AES 指令集，嵌入式與高密度伺服器平台要求支援擴展加密與向量指令集
+_ztgAJw_9o0_oflUqoKlAg # 啟動演示集群
+c5pCyhJKH5y0Dg5PZPa3WA 以下編排會同時拉起元資料調度節點、分散式鍵值儲存節點以及主服務，並將持久化資料目錄直接掛載至宿主機工作目錄，便於觀察磁碟寫入並在重建容器後保留狀態。
+D2GlO77hCmLuqKR2naTFIQ 建立宿主機持久化掛載目錄並背景啟動集群：
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ 宿主機與容器資料卷映射關係如下：
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` 掛載至調度節點 `/pd-data`，用於持久保存集群拓撲與時間戳分配狀態
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` 掛載至儲存節點 `/tikv-data`，用於持久保存底層鍵值與日誌資料
+bmX-zQpdwq5i_z2KUju3hQ 檢查集群健康狀態與內建偵測探针：
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # 查看容器運行與健康檢查狀態
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # 運行內建診斷工具，校驗元資料節點、儲存引擎與協定監聽連通性
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # 存取管理端健康與存活探针
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA 連接各協定監聽埠進行讀寫體驗：
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # 連接 PostgreSQL 協定埠
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # 連接 MariaDB 協定埠
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # 連接 Valkey 協定埠
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg 查看持久化目錄、停止與重置資料：
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # 檢查宿主機掛載目錄下的持久化資料檔案
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # 僅停止並卸載容器，保留宿主機磁碟資料以便下次恢復
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # 需要全新初始化集群時清理本地資料目錄
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg 若宿主機啟用了獨立命名的守護程式上下文，請附加 `--context` 參數或匯出對應環境變數後再執行編排命令。
+bhcBbWeSNpLuO7rGWIfdOQ # 編譯與發布到公網
+s9B10edvsoYxIHsAIQ5iAA # 環境要求
+Td_UqDx9acIodot27GPnUQ 執行發布腳本所需的 Bun 運行時
+mJtV-j1lFRImo9OUbt9vlQ 工具鏈設定指定版本的夜間版 Rust 編譯器及標準函式庫原始碼元件
+5lR1jvU_q1B9Jjh1ZpvS2w 用於跨架構交叉編譯的 Zig 與包裝建置器
+F7pvAG2tkkfEL8I48LoYpg 已提前完成目標公共映像儲存庫驗證登入的容器引擎環境
+OKlXFbh4rPC8-fANM1HQ_g # 一鍵發布流程
+CenglXP04B3NHuIpM8VbkA 進入容器目錄後，可視需求執行預覽、正式公網推送或本地單架構驗證：
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # 預覽識別到的上下文、儲存庫名稱、版本號與待執行命令序列
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # 交叉編譯雙架構產物，製作混合清單映像並推送至公網儲存庫
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # 僅在本地建置當前架構映像用於驗證，不向公網推送
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA 常用腳本選項說明：
+3tIU5IL3kQMlmH9N7OFptw `--image`：覆蓋目標映像儲存庫名稱，未傳時優先讀取環境變數或當前已登入帳號預設儲存庫
+jSj_8ih8V9CYw7zZISbb3w `--tag`：追加指定發布的映像標籤，預設同時發布版本標籤、版本加提交摘要標籤與預設最新標籤
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`：覆蓋目標建置平台清單，預設涵蓋常見個人電腦與雲主機處理器架構
+MTNpPrCPXA9HwiDXSjYriA `--glibc`：覆蓋目標基礎函式庫最低相容版本後綴
+l7aen3Nczga6WALgTJhr_A `--context`：顯式指定容器引擎上下文名稱，未傳時自動逐一偵測存活節點
+MZ1droywcVGcxrQD0Xf_KA `--builder`：覆蓋多架構建置器實例名稱
+aeJqdCeEkAuBVd1awGpIww `--skip-build`：跳過編譯器建置步驟，直接重用本地目標目錄中已有的發行產物重新封裝
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`：關閉公網推送動作，單平台建置時直接裝入本地映像庫
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`：僅列印解析結果與指令計畫，不觸發實際編譯或映像推送
+SSe3nIzteSI3_AGTlNxXoA # 獨立原始碼多階段建置
+ixlnQ-qJxzxsle4z5FvIUg 在無預裝交叉編譯器的持續整合環境，可在程式碼工作區根目錄執行標準多階段描述檔案完成封包推送：
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/gl/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # Desplegamento containerizado e publicación de imaxes de AnyDB
+x8ebnZELs8szQKSvRzM3qQ Proporciona imaxes de contedor multiarquitectura para AnyDB, un clúster de orquestración de demostración local e ferramentas de publicación en redes públicas.
+uugYNRx67p6jaksObOPgjA As imaxes basan nun envoltura de tempo de execución dinámico mínimo, cun equilibrio entre tamaño compacto e capacidade de extensión externa, permitindo conectar directamente a un clúster TiKV para experimentar servizos de protocolo PostgreSQL, MariaDB e Valkey.
+tXNFpiWzO8U1TCSguQhSMg # Descrición do directorio
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: lista de admitidos do contexto de compilación, só permite os produtos de compilación e o directorio de configuración predeterminado
+0aOjpYYeujRSssnxJy-wqQ `.env`: variables de ambiente para as etiquetas de imaxe predeterminadas e os portos mapeados no equipo anfitrión usados na orquestración de demostración
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: definición de imaxe de tempo de execución lixeira para empaquetar produtos entre arquitecturas
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: definición de compilación de código fonte multiestadio independente para ambientes sen compilador cruzado
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: script baseado en Bun para compilación cruzada de arquitecturas e envío ao repositorio público
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: ficheiro de orquestración dun clúster de demostración de nodo único, con montaxes explícitos de directorios de datos persistentes
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: plantilla de configuración do servizo principal dentro do contedor, conectada por defecto ao nodo PD na mesma rede
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: configuración do servizo PD de copia única
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: configuración de almacenamento TiKV con interfaz de segunda xeración e TTL activados
+b6FGXMRGmDB8NT6Wzx0oIg # Estratexia de selección de imaxe e compilación
+zojBsmlYW03ZbgBrB0oxYQ A base de execución emprega a variante non privilexada de [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), conservando só as bibliotecas dinámicas de tempo de execución mínimas e certificados, eliminando o intérprete de comandos e o xestor de paquetes, reducindo o tamaño mentres se preserva a capacidade de cargar dinamicamente extensións externas de PostgreSQL
+ms2n7d-6m1Exp4WDV3ZcLA Na fase de compilación actívanse a optimización completa de vinculación, unha unidade de compilación, a estratexia de aborte directo de excecións e o recorte de símbolos; despois de producir executables de dúas arquitecturas mediante compilación cruzada no equipo anfitrión, instálanse directamente na imaxe base
+PaONDSMeQcOizYkKrmIPzA En canto á liña base de instrucións do procesador, as plataformas de escritorio e servidor requiren soporte para os conxuntos de instrucións AVX2 e AES, mentres que as plataformas embebidas e de servidores de alta densidade requiren soporte para conxuntos de instrucións de cifrado estendido e vectoriais
+_ztgAJw_9o0_oflUqoKlAg # Iniciar o clúster de demostración
+c5pCyhJKH5y0Dg5PZPa3WA A seguinte orquestración inicia simultaneamente o nodo de planificación de metadatos, o nodo de almacenamento de pares clave-valor distribuído e o servizo principal, e monta os directorios de datos persistentes directamente no directorio de traballo do equipo anfitrión, facilitando a observación das escrituras en disco e a preservación do estado despois de reconstruír os contedores.
+D2GlO77hCmLuqKR2naTFIQ Crear os directorios de montaxe persistente no equipo anfitrión e iniciar o clúster en segundo plano:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ A relación de mapeo entre os volumes de datos do equipo anfitrión e os contedores é a seguinte:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` móntase no nodo de planificación en `/pd-data`, para almacenar persistentemente a topoloxía do clúster e o estado de asignación de marcas temporais
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` móntase no nodo de almacenamento en `/tikv-data`, para almacenar persistentemente os datos de pares clave-valor de baixo nivel e os rexistros
+bmX-zQpdwq5i_z2KUju3hQ Verificar o estado de saúde do clúster e as sondas de detección integrais:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # Verificar o estado de execución dos contedores e as comprobacións de saúde
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # Executar a ferramenta de diagnóstico integral, validar a conectividade do nodo de metadatos, o motor de almacenamento e a escucha de protocolo
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # Acceder ás sondas de saúde e vitalidade do lado de xestión
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA Conectar aos portos de escucha de cada protocolo para experimentar operacións de lectura e escritura:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Conectar ao porto de protocolo PostgreSQL
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Conectar ao porto de protocolo MariaDB
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Conectar ao porto de protocolo Valkey
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg Verificar os directorios persistentes, deter e reinicializar os datos:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # Comprobar os ficheiros de datos persistentes no directorio montado no equipo anfitrión
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # Deten e desmonta os contedores, preservando os datos en disco do equipo anfitrión para a seguinte recuperación
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # Limpar o directorio de datos local cando se necesite inicializar o clúster dende cero
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg Se o equipo anfitrión ten un contexto de demonio con nome independente activado, engada o parámetro `--context` ou exporte a variable de ambiente correspondente antes de executar o comando de orquestración.
+bhcBbWeSNpLuO7rGWIfdOQ # Compilar e publicar en rede pública
+s9B10edvsoYxIHsAIQ5iAA # Requisitos de ambiente
+Td_UqDx9acIodot27GPnUQ O tempo de execución de Bun necesario para executar o script de publicación
+mJtV-j1lFRImo9OUbt9vlQ A cadea de ferramentas configura un compilador Rust nocturno de versión especificada e os compoñentes de código fonte da biblioteca estándar
+5lR1jvU_q1B9Jjh1ZpvS2w Zig e o construtor de empaquetado para compilación cruzada entre arquitecturas
+F7pvAG2tkkfEL8I48LoYpg Un ambiente de motor de contedores xa autenticado e conectado ao repositorio público de imaxes obxectivo
+OKlXFbh4rPC8-fANM1HQ_g # Fluxo de publicación cun só botón
+CenglXP04B3NHuIpM8VbkA Despois de entrar no directorio dos contedores, pódese executar unha vista previa, un envío formal á rede pública ou unha validación local dunha única arquitectura, segundo as necesidades:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Vista previa do contexto detectado, nome do repositorio, número de versión e secuencia de comandos por executar
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # Compilar cruzadamente produtos de dúas arquitecturas, crear unha imaxe de manifiesto mesturado e enviálao ao repositorio público
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # Construír localmente só a imaxe da arquitectura actual para validación, sen enviar á rede pública
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Descrición das opcións máis comúns do script:
+3tIU5IL3kQMlmH9N7OFptw `--image`: sobreescribe o nome do repositorio de imaxes obxectivo; se non se especifica, lésase primeiro a variable de ambiente ou o repositorio predeterminado da conta conectada
+jSj_8ih8V9CYw7zZISbb3w `--tag`: engade etiquetas de imaxe para a publicación especificada; por defecto publícanse a etiqueta de versión, a etiqueta de versión máis resumo do envío e a etiqueta de última versión predeterminada
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: sobreescribe a lista de plataformas de compilación obxectivo; por defecto inclúe as arquitecturas de procesador máis comúns de PCs e máquinas virtuais na nube
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: sobreescribe o sufixo da versión mínima de compatibilidade da biblioteca básica obxectivo
+l7aen3Nczga6WALgTJhr_A `--context`: especifica explicitamente o nome do contexto do motor de contedores; se non se transmite, explóranse automaticamente os nodos vivos un a un
+MZ1droywcVGcxrQD0Xf_KA `--builder`: sobreescribe o nome da instancia do construtor multiarquitectura
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: omite o paso de compilación, reutilizando directamente os produtos de distribución existentes no directorio obxectivo local para reemballar
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: desactiva o envío á rede pública; ao construír para unha soa plataforma, instálase directamente no almacén local de imaxes
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: só imprime os resultados de análise e o plan de instrucións, sen activar unha compilación real nin un envío de imaxes
+SSe3nIzteSI3_AGTlNxXoA # Compilación de código fonte independente multiestadio
+ixlnQ-qJxzxsle4z5FvIUg En ambientes de integración continua sen compiladores cruzados preinstalados, pódese executar o ficheiro de descrición multiestadio estándar no directorio raíz do espazo de traballo de código para completar o empaquetado e o envío:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
