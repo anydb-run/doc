@@ -12502,3 +12502,275 @@ oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
 vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
 o6qhh2nEO_mpRVkakhHfHg --push .
 j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/fi/kbQdtEK3Sfp3bFZeZu8aAA
+tqvDZtZ5VGTNKcEy3DRnwA # AnyDB-säiliökuvausten rakentaminen ja julkaiseminen julkisilla palvelimilla
+cpBv0zbrUWfzw6g61UHBlg Tarjoaa AnyDB:lle moniarkkitehttuuriset säiliökuvausmääritelmät, peruspalvelujen määritykset sekä automaattiset käännös- ja julkaisutyökalut.
+HXSAbnsfxuE2lYzrD1pMzQ Kuvaus on pakattu minimaalisen dynaamisen ajonaikaisen pohjan päälle, pienentäen kokoa mutta säilyttäen kyvyn ladata ulkoisia laajennusmoduuleja dynaamisesti. Se on heti käyttövalmis yhdistettäväksi hajautettuun avainarvo-tallennusklusteriin ja tarjoaa yhteensopivien protokollien palveluja.
+tXNFpiWzO8U1TCSguQhSMg # Hakemistorakenne
+BEsfi9ZX02pSgqvAWXSGIw `.dockerignore`: Rakennusympäristön valkoluettelo, joka sallii vain ristikkäiskäännöstuotokset ja oletusmäärityshakemiston
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: Kevyt ajonaikakuvan määritelmä moniarkkitehtuuristen tuotteiden pakkaamista varten
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: Itsenäinen monivaiheinen lähdekoodin käännösmääritelmä ilman käänteiskääntämisympäristöä
+yaEYtx2YvVN0Q2UUQyXc7g `dist.js`: Bun-pohjainen skripti moniarkkitehttuuriseen kääntämiseen, julkisen arkiston julkaisemiseen ja esittelysivun synkronointiin
+RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`: Kuvaan pakattu oletusmalli palvelinmäärityksille
+CuNlcWZZ0-L_FoEqM53k6w # Säiliöklusterin nopea käynnistys
+PB1jgoUWoo3n6faPMClDVA Päivittäinen käyttö, esittelyjen orkestrointi sekä hallintakonsolia sisältävä paikallinen yhden komennon kehitysympäristö on siirretty omaan alirepositorioonsa. Kloonaa suoraan tämä käyttöönotto-repositorio käynnistämistä varten:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+fzD2l2WeDt7bq6PVcS8xgw # Käynnistä kevyt esittelyklusteri (levittää automaattisesti ./data/pd:n ja ./data/tikv:n)
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+Ke6Rtlca4KTm0EI_9m9_wQ # Tai käytä yhden komennon kehitys- ja vianmääritysskriptiä käynnistääksesi täyden paikallisen ympäristön sisäänrakennetulla konsolilla
+_dnqdcHvfWVEitwbdwXT7w cd dev && ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+KMEqQ8tXI0RKxfh5QIXqRQ Jos GitHubiin ei pääse käsiksi, kloonaukseen voi käyttää AtomGit-osoitetta: `https://atomgit.com/anydb/docker.git`. Lisätietoja hakemistoista ja vaihtoehdoista on [säiliön käyttöönotto-repositoriossa](https://github.com/anydb-run/docker).
+b6FGXMRGmDB8NT6Wzx0oIg # Kuvavalinta ja käännösstrategia
+MARBmPQzMmwv_hPcjQ8S_g Ajonaikaisena pohjana käytetään [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) -kuvan etuoikeudetonta muunnelmaa, joka sisältää vain vähimmäismäärän ajonaikaisia kirjastoja ja varmenteita, poistaa komentotulkitsijat ja pakettihallinnan, mutta säilyttää kyvyn ladata ulkoisia laajennuksia dynaamisesti
+ms2n7d-6m1Exp4WDV3ZcLA Käännösvaiheessa käytetään täydellistä linkitysoptimointia, yhden käännysyksikön mallia, poikkeusten välitöntä keskeyttämistä sekä symbolien karsimista. Isäntäkoneella tuotetaan käänteiskäännöksellä kaksiarkkitehttuurinen suoritettava tiedosto, joka asennetaan suoraan peruskuvaan.
+PaONDSMeQcOizYkKrmIPzA Suorittimen ohjeistopohjan suhteen työpöytä- ja palvelinalustoilla vaaditaan AVX2- ja AES-ohjekokonaisuuksien tuki, kun taas sulautetuissa ja korkeatiheyksissä palvelinalustoissa vaaditaan laajennettujen salaus- ja vektoriohjeiden tuki.
+bhcBbWeSNpLuO7rGWIfdOQ # Käännä ja julkaise julkiseen verkkoon
+s9B10edvsoYxIHsAIQ5iAA # Ympäristövaatimukset
+Td_UqDx9acIodot27GPnUQ Julkaisuskriptin suorittamiseen vaadittava Bun-suoritusympäristö
+mJtV-j1lFRImo9OUbt9vlQ Työkaluketjun määritys tietyn version nightly-Rust-kääntäjälle ja standardikirjaston lähdekoodikomponenteille
+5lR1jvU_q1B9Jjh1ZpvS2w Zig ja rakentamisen kääre ristikkäiskäännöstä eri arkkitehtuureille
+F7pvAG2tkkfEL8I48LoYpg Konttimotorin ympäristö, jossa kohdeyleisen kuvasäilytyspaikan tunnistautuminen on jo suoritettu
+OKlXFbh4rPC8-fANM1HQ_g # Yhden painalluksen julkaisuprosessi
+Oq__fI_zQwlxhalL5QvLLw Kun siirryt kuvan pakkaushakemistoon, voit suorittaa tarvittaessa esikatselun, julkisen julkaisun, pelkän esittelysivun päivityksen tai paikallisen yksiarkkitehttuurisen testauksen:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Esikatsele tunnistettu konteksti, säilytyspaikan nimi, versiotunnus ja suoritettavien komentojen järjestys
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+y_Uhb9oCENBovs0IZIW7Uw # Käännä ristikkäisesti kahden arkkitehtuurin tuotteet, luo monen luettelon kuva, julkaise se julkisessa arkistossa ja synkronoi englanninkielinen esittelysivu
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+CcBXqU2s6DjqMksz3gvv5A # Synkronoi vain arkiston englanninkielinen esittelysivu Docker Hubiin ilman kuvan kääntämistä tai julkaisemista
+BzjHMakiBqi3cPgNC0l9DA ./dist.js --readme-only
+AOonFxruGdtW0mKkph0bRg # Rakenna vain paikallisesti nykyisen arkkitehtuurin kuva tarkistusta varten; älä lähetä sitä julkiseen verkkoon
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Yleisten skriptivalintojen selitykset:
+3tIU5IL3kQMlmH9N7OFptw `--image`: Korvaa kohdekuvasäilytyspaikan nimen; jos argumenttia ei ole annettu, luetaan ensin ympäristömuuttujaa tai kirjautuneen käyttäjän oletussäilytyspaikkaa
+jSj_8ih8V9CYw7zZISbb3w `--tag`: Lisää määrätyn julkaisun kuvatunniste; oletusarvoisesti julkaistaan samanaikaisesti version tunniste, versio-ja-commit-yhteenveto-tunniste sekä oletusarvoinen uusin tunniste
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: Korvaa kohderakennusplatformien luettelon; oletusarvoisesti mukana yleiset henkilökohtaisten tietokoneiden ja pilvipalvelimien suoritinarkkitehtuurit
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: Korvaa kohdeperuskirjaston vähimmäisyleensopivuusversion liitteeksi
+l7aen3Nczga6WALgTJhr_A `--context`: Määritä eksplisiittisesti konttimotorin kontekstin nimi; jos argumenttia ei ole annettu, elävät solmut havaitaan automaattisesti yksi kerrallaan
+MZ1droywcVGcxrQD0Xf_KA `--builder`: Korvaa moniarkkitehttuurisen rakentajan instanssin nimen
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: Ohita kääntäjän rakennusvaihe ja käytä suoraan paikallisessa kohdehakemistossa jo olevia julkaisutuotteita uudelleenpakkaukseen
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: Poista julkisen verkkoon lähettäminen käytöstä; yhden platformin rakennus tallennetaan suoraan paikalliseen kuvalainastoon
+Z-6eu9jpVwzugdx-Od_8Ug `--readme`: Määrittää eksplisiittisesti Docker Hub-arkiston esittelysivun päivitykseen käytettävän asiakirjan polun (oletuksena käytetään ensin käyttöönotto-repositorion juurihakemiston asiakirjaa; rajan ylittäessä palautetaan sisäänrakennettu pelkästään englanninkielinen lähdeasiakirja)
+SyF9108cIulVPsO--BW44w `--readme-only`: Synkronoi ja päivitä vain Docker Hub-arkiston esittelysivu ohittaen kääntämisen ja kuvan julkaisemisen
+95loktTjWJbQf6kVfRYaJA `--no-readme`: Ohita Docker Hub-arkiston esittelysivun synkronointi kuvan julkaisemisen jälkeen
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: Tulosta vain analyysitulokset ja komennotoimeksianto; älä käynnistä varsinaista kääntämistä tai kuvan lähetystä
+SSe3nIzteSI3_AGTlNxXoA # Itsenäinen monivaiherakennus lähdekoodista
+svPJsCP_TtIrBtIk-1VTJQ Jatkuvan integraation ympäristössä, jossa ristikkäiskääntäjiä ei ole esiasennettu, pakkaus ja julkaisu voidaan suorittaa pääkoodityötilan juurihakemistossa käyttämällä standardia monivaiheista määrittelytiedostoa:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ta/kbQdtEK3Sfp3bFZeZu8aAA
+tqvDZtZ5VGTNKcEy3DRnwA # AnyDB கண்டெய்னர் இமேஜ் உருவாக்கம் மற்றும் பொது இணைய வெளியீடு
+cpBv0zbrUWfzw6g61UHBlg AnyDB-க்கான பல கட்டமைப்புகளுக்கான கண்டெய்னர் இமேஜ் வரையறைகள், அடிப்படைச் சேவை அமைப்புகள் மற்றும் தானியங்கிப் பதிப்பாக்கம்-பதிவேற்றக் கருவிகளை வழங்குகிறது.
+HXSAbnsfxuE2lYzrD1pMzQ இமேஜ் மிக எளிய இயங்குநேர அடித்தளத்தை அடிப்படையாகக் கொண்ட வரையாகும்; அளவைக் குறைப்பதோடு வெளிப்புற விரிவாக்க மாட்யூல்களை இயங்குநேரத்தில் பூக்கும் திறனையும் பேணுகிறது. எடுத்தவுடன் பகிர்வு குறியீடு-மதிப்பு சேமிப்புக் குழுமங்களுடன் இணைந்து, பொருத்தமான நெறிமுறைச் சேவைகளை வழங்குகிறது.
+tXNFpiWzO8U1TCSguQhSMg # கோப்புறை விளக்கம்
+BEsfi9ZX02pSgqvAWXSGIw `.dockerignore`： உருவாக்கச் சூழல் அனுமதிப்பட்டியல்; குறுக்குப் பதிப்பாக்க வெளியீடுகள் மற்றும் இயல்புநிலை அமைப்புக் கோப்புறைகள் மட்டுமே அனுமதிக்கப்படுகின்றன
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: பல-கட்டமைப்பு விளைவுகளைப் பொதிப்பதற்கான லேசான இயக்கநேர இமேஜ் வரையறை
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: குறுக்கு-தொகுப்பு சூழல் இல்லாத சுதேச பன்முக-நிலை மூலநிரல் தொகுப்பு வரையறை
+yaEYtx2YvVN0Q2UUQyXc7g `dist.js`： Bun அடிப்படையிலான பல அமைப்புகளுக்கான பதிப்பாக்கம், பொது இணைய களஞ்சியத்திற்குப் பதிவேற்றம் மற்றும் அறிமுகப் பக்க ஒருங்கிணைப்பு ஸ்கிரிப்ட்
+RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`： இமேஜில் சேர்க்கப்படும் இயல்புநிலைச் சேவையக அமைப்பு வார்ப்புரு
+CuNlcWZZ0-L_FoEqM53k6w # கண்டெய்னர் குழுமத்தை விரைவாகத் தொடங்குதல்
+PB1jgoUWoo3n6faPMClDVA அன்றாடப் பயன்பாடு, காட்சிப்படுத்தல் ஒழுங்கமைப்பு, மற்றும் நிர்வாகக் கட்டுப்பாட்டுத் திரையைக் கொண்ட உள்ளூர் ஒற்றை-கிளிக் உருவாக்கச் சூழல் ஆகியவை தனித்தனி துணைக் களஞ்சியங்களாகப் பிரிக்கப்பட்டுள்ளன. இந்த விநியோகக் களஞ்சியத்தை நேரடியாகக் குளோன் செய்து தொடங்கவும்：
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+fzD2l2WeDt7bq6PVcS8xgw # லேசான காட்சிப்படுத்தல் குழுமத்தைத் தொடங்குதல் (./data/pd மற்றும் ./data/tikv ஆகியவற்றைத் தானாக இணைக்கும்)
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+Ke6Rtlca4KTm0EI_9m9_wQ # அல்லது உள்ளமைக்கப்பட்ட கட்டுப்பாட்டுத் திரையைக் கொண்ட முழுமையான உள்ளூர் சூழலைத் தொடங்க ஒற்றை-கிளிக் உருவாக்க-பிழைத்திருத்த ஸ்கிரிப்ட்டைப் பயன்படுத்துதல்
+_dnqdcHvfWVEitwbdwXT7w cd dev && ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+KMEqQ8tXI0RKxfh5QIXqRQ GitHub-ஐ அணுக முடியாவிட்டால் AtomGit முகவரியைப் பயன்படுத்தி குளோன் செய்யலாம்： `https://atomgit.com/anydb/docker.git`. கோப்புறைகள் மற்றும் விருப்பங்கள் குறித்த கூடுதல் விளக்கங்களுக்கு [கண்டெய்னர் விநியோகக் களஞ்சியம்](https://github.com/anydb-run/docker) பார்க்கவும்.
+b6FGXMRGmDB8NT6Wzx0oIg # இமேஜ் தேர்வு மற்றும் தொகுப்பு உத்தி
+MARBmPQzMmwv_hPcjQ8S_g இயங்கு அடித்தளமாக [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless)-இன் சலுகைகள் இல்லாத பதிப்பு பயன்படுத்தப்படுகிறது; குறைந்தபட்ச இயங்குநேர இணைப்பு நூலகங்கள் மற்றும் சான்றிதழ்களை மட்டுமே வைத்திருந்து, கட்டளை விளக்கியையும் மென்பொருள் மேலாண்மைக் கருவியையும் நீக்குகிறது; அதேவேளையில் வெளிப்புற விரிவாக்கங்களை இயங்குநேரத்தில் பூக்கும் திறனைப் பேணுகிறது
+ms2n7d-6m1Exp4WDV3ZcLA தொகுப்பு காலத்தில் முழுமையான லிங்க்-டைம் অপ்டிமைஸ்ஊஷன், ஒற்றை-தொகுப்பு-அலகு, நேரடி அப்சர்ஷன்-அபர்ச் உத்தி மற்றும் சின்மை வெட்டுதல் செயல்படுத்தப்படுகிறது; ஹோஸ்ட்டில் குறுக்கு-தொகுப்பின் மூலம் இரு-அளவீட்டு இயக்கக்கூடிய கோப்புகள் உற்பத்தி செய்யப்பட்டு அடித்தள இமேஜில் நேரடியாக பொருத்தப்படுகின்றன
+PaONDSMeQcOizYkKrmIPzA ப்ரோசஸர் இன்ஸ்ட்ரக்ஷன் அடிப்படை பற்றி, டெஸ்க்டாப் மற்றும் சர்வர் தளங்கள் AVX2 மற்றும் AES இன்ஸ்ட்ரக்ஷன் செட்டை ஆதரிக்க வேண்டும்; எம்பெட்டெட் மற்றும் அதிக அடர்த்தி சர்வர் தளங்கள் நீட்டித்த கிரிப்டோ மற்றும் வெக்டர் இன்ஸ்ட்ரக்ஷன் செட்டை ஆதரிக்க வேண்டும்
+bhcBbWeSNpLuO7rGWIfdOQ # தொகுப்பு மற்றும் பொதுவான வலைக்கு வெளியீடு
+s9B10edvsoYxIHsAIQ5iAA # சூழல் தேவைகள்
+Td_UqDx9acIodot27GPnUQ வெளியீட்டு ஸ்கிரிப்ட்டை இயக்க தேவையான Bun இயக்ககாலம்
+mJtV-j1lFRImo9OUbt9vlQ கருவியச் சங்கிலி வடிவமைப்பில் குறிப்பிட்ட பதிப்பின் நைட்லி Rust தழுவல் கருவி மற்றும் சண்டர்ட் லைப்ரரி மூலநிரல் கூறுகள்
+5lR1jvU_q1B9Jjh1ZpvS2w பன்முக-அளவீட்டு குறுக்கு-தொகுப்பிற்கு Zig மற்றும் விர்ப்ரேப்பர் பில்டர்
+F7pvAG2tkkfEL8I48LoYpg முன்முறை நோக்கு பொதுவான இமேஜ் ரெபொஸ்லரி நம்பகப்படுத்தல் பதிவு முடிந்த கான்டெய்னர் இஞ்சின் சூழல்
+OKlXFbh4rPC8-fANM1HQ_g # ஒற்றை-செட் வெளியீட்டுப் ப்ராசஸ்
+Oq__fI_zQwlxhalL5QvLLw இமேஜ் பொதிப்புக் கோப்புறைக்குள் நுழைந்த பிறகு, தேவைக்கேற்ப முன்னோட்டப் பார்வை, அதிகாரப்பூர்வமான பொது இணையப் பதிவேற்றம், அறிமுகப் பக்கத்தை மட்டுமே புதுப்பித்தல் அல்லது உள்ளூர் ஒற்றை அமைப்புச் சரிபார்ப்பு ஆகியவற்றைச் செய்யலாம்：
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # அடையாளப்படுத்தப்பட்ட கன்டெகஸ்ட், ரெபொஸ்லரி பெயர், பதிப்பு எண் மற்றும் இயக்கப்பட வேண்டிய கம்மண்ட் வரிசைகளை முன்னோட்டம் காணுதல்
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+y_Uhb9oCENBovs0IZIW7Uw # இரு அமைப்புகளுக்கான குறுக்குப் பதிப்பாக்க வெளியீடுகளை உருவாக்கி, கலப்புப் பட்டியல் இமேஜைத் தயாரித்து, பொது இணைய களஞ்சியத்திற்குப் பதிவேற்றி, ஆங்கில அறிமுகப் பக்கத்தையும் ஒருங்கிணைத்தல்
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+CcBXqU2s6DjqMksz3gvv5A # களஞ்சியத்தின் ஆங்கில அறிமுகப் பக்கத்தை மட்டுமே Docker Hub-உடன் ஒருங்கிணைத்தல்; இமேஜ் பதிப்பாக்கம் மற்றும் பதிவேற்றம் தூண்டப்படாது
+BzjHMakiBqi3cPgNC0l9DA ./dist.js --readme-only
+AOonFxruGdtW0mKkph0bRg # உள்ளூரில் தற்போதைய அளவீட்டு இமேஜை மட்டும் உருவாக்கி சரிபார்க்க; பொதுவான வலைக்கு பஷ் செய்யாது
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA பொதுவான ஸ்கிரிப்ட் விருப்பங்கள் விளக்கம்:
+3tIU5IL3kQMlmH9N7OFptw `--image`: நோக்கு இமேஜ் ரெபொஸ்லரி பெயரை மேலெழுதுதல்; பரிமாறப்படவில்லை என்றால் சூழல் மாறி அல்லது தற்போதைய பதிவு செய்யப்பட்ட கணக்கு இயல்புநிலை ரெபொஸ்லரியை முன்னுரிமையுடன் வாசிப்பது
+jSj_8ih8V9CYw7zZISbb3w `--tag`: குறிப்பிட்ட வெளியீட்டு இமேஜ் டேக்கைச் சேர்த்தல்; இல்லையெனில் பதிப்பு டேக், பதிப்பு-சேர்ந்த கமிட் சுருக்க டேக் மற்றும் இயல்புநிலை இசுலெஸ்ட் டேக் ஒரே நேரத்தில் வெளியிடப்படும்
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: நோக்கு பில்ட் பிளாட்ஃபார்ம் பட்டியலை மேலெழுதுதல்; இயல்புநிலையில் பொதுவான PC மற்றும் கிளவுட் ஹோஸ்ட் ப்ரோசஸர் அளவீடுகள் உள்ளடங்கும்
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: நோக்கு அடிப்படை லைப்ரரி குறைந்தபட்ச ஒத்திசைவு பதிப்பு தொடர்ச்சியை மேலெழுதுதல்
+l7aen3Nczga6WALgTJhr_A `--context`: கான்டெய்னர் இஞ்சின் கன்டெகஸ்ட் பெயரை இதுவாகக் குறிப்பிடுதல்; பரிமாறப்படவில்லை என்றால் நேரடியாக உயிருள்ள நோட்களை ஒவ்வொன்றாகப் பெற்று சோதிக்கும்
+MZ1droywcVGcxrQD0Xf_KA `--builder`: பன்முக-அளவீட்டு பில்டர் இன்ஸ்டன்ஸ் பெயரை மேலெழுதுதல்
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: தொகுப்பாளர் பில்ட் படிகளைச் சேர்த்து, உள்ளூர் நோக்கு இயக்குநரில் ஏற்கனவே உள்ள வெளியீட்டு பொருள்களை மீண்டும் பயன்படுத்தி மீண்டும் ப்ராப்ளேட் செய்யுதல்
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: பொதுவான வலை பஷ் செயலை அணைத்தல்; ஒற்றை-பிளாட்ஃபார்ம் பில்ட் போது உள்ளூர் இமேஜ் லைப்ரரியில் நேரடியாக அமைத்தல்
+Z-6eu9jpVwzugdx-Od_8Ug `--readme`： Docker Hub களஞ்சிய அறிமுகப் பக்கத்தைப் புதுப்பிக்கப் பயன்படும் ஆவணத்தின் பாதையைத் தெளிவாகக் குறிப்பிடுதல் (இயல்புநிலையில் விநியோகக் களஞ்சியத்தின் மூல ஆவணத்திற்கு முன்னுரிமை; வரம்பு தாண்டினால் உள்ளமைக்கப்பட்ட ஆங்கில மூல ஆவணத்திற்குப் பின்னடைவு)
+SyF9108cIulVPsO--BW44w `--readme-only`： Docker Hub களஞ்சிய அறிமுகப் பக்கத்தை மட்டுமே ஒருங்கிணைத்துப் புதுப்பித்தல்; பதிப்பாக்கம் மற்றும் இமேஜப் பதிவேற்றத்தைத் தவிர்த்தல்
+95loktTjWJbQf6kVfRYaJA `--no-readme`： இமேஜைப் பதிவேற்றிய பிறகு Docker Hub களஞ்சிய அறிமுகப் பக்க ஒருங்கிணைப்பைத் தவிர்த்தல்
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: தீர்மானித்த முடிவுகள் மற்றும் அறிவுத் திட்டத்தை மட்டும் அச்சுத்தல்; உண்மையான தொகுப்பு அல்லது இமேஜ் பஷ் செயல்படுத்தாது
+SSe3nIzteSI3_AGTlNxXoA # சுதேச மூலநிரல் பன்முக-நிலை பில்ட்
+svPJsCP_TtIrBtIk-1VTJQ முன்பதிப்பாக்கிகள் இல்லாத தொடர்ச்சியான ஒருங்கிணைப்புச் சூழலில், முதன்மைக் குறியீட்டுப் பணிப்பகுதியின் மூலக் கோப்புறையில் தரநிலைப் பலநிலை விவரக்கோப்பை இயக்கி பொதிப்பு மற்றும் பதிவேற்றத்தை முடிக்கலாம்：
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/te/kbQdtEK3Sfp3bFZeZu8aAA
+tqvDZtZ5VGTNKcEy3DRnwA # AnyDB కంటైనర్ ఇమేజ్ నిర్మాణం మరియు పబ్లిక్ నెట్‌వర్క్ విడుదల
+cpBv0zbrUWfzw6g61UHBlg AnyDB కోసం మల్టీ-ఆర్కిటెక్చర్ కంటైనర్ ఇమేజ్ నిర్వచనాలు, ప్రాథమిక సర్వీస్ కాన్ఫిగరేషన్‌లు మరియు ఆటోమేటెడ్ కంపైల్-పుష్ సాధనాలను అందిస్తుంది.
+HXSAbnsfxuE2lYzrD1pMzQ ఇమేజ్‌ను కనిష్ఠ డైనమిక్ రన్‌టైమ్ బేస్‌పై ప్యాకేజ్ చేశారు; పరిమాణాన్ని తగ్గించడంతోపాటు బాహ్య ఎక్స్‌టెన్షన్ మాడ్యూల్‌లను డైనమిక్‌గా లోడ్ చేసే సామర్థ్యాన్ని కొనసాగిస్తుంది. వెంటనే డిస్ట్రిబ్యూటెడ్ కీ-వాల్యూ స్టోరేజ్ క్లస్టర్‌తో అనుసంధానమై సంగతి ప్రోటోకాల్ సర్వీస్‌లను అందిస్తుంది.
+tXNFpiWzO8U1TCSguQhSMg # డైరెక్టరీ వివరణ
+BEsfi9ZX02pSgqvAWXSGIw `.dockerignore`：నిర్మాణ కాంటెక్స్ట్ వైట్‌లిస్ట్; క్రాస్-కంపైల్ ఉత్పత్తులు మరియు డిఫాల్ట్ కాన్ఫిగరేషన్ డైరెక్టరీలను మాత్రమే అనుమతిస్తుంది
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: క్రాస్-ఆర్కిటెక్చర్ ఉత్పత్తుల ప్యాకేజింగ్ కోసం తేలికపాటి రన్‌టైమ్ ఇమేజ్ నిర్వచనం
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: క్రాస్-కంపైలేషన్ వాతావరణం లేని స్వతంత్ర మల్టీ-స్టేజ్ సోర్స్ కోడ్ నిర్మాణ నిర్వచనం
+yaEYtx2YvVN0Q2UUQyXc7g `dist.js`：Bun ఆధారిత క్రాస్-ఆర్కిటెక్చర్ కంపైలేషన్, పబ్లిక్ రిపాజిటరీకి పుష్ మరియు సంక్షిప్త పేజీ సింక్ స్క్రిప్ట్
+RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`：ఇమేజ్‌లో ప్యాక్ చేయబడే డిఫాల్ట్ సర్వర్ కాన్ఫిగరేషన్ టెంప్లేట్
+CuNlcWZZ0-L_FoEqM53k6w # కంటైనర్ క్లస్టర్‌ను వేగంగా ప్రారంభించడం
+PB1jgoUWoo3n6faPMClDVA రోజువారీ అనుభవం, డెమో ఆర్కెస్ట్రేషన్ మరియు మేనేజ్‌మెంట్ కన్సోల్‌తో కూడిన లోకల్ వన్-క్లిక్ డెవలప్‌మెంట్ వాతావరణాన్ని స్వతంత్ర సబ్-రిపాజిటరీగా విభజించాము. ప్రారంభించడానికి ఈ డిప్లాయ్‌మెంట్ రిపాజిటరీని నేరుగా క్లోన్ చేయండి:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+fzD2l2WeDt7bq6PVcS8xgw # లైట్‌వెయిట్ డెమో క్లస్టర్‌ను ప్రారంభించండి (./data/pd మరియు ./data/tikv స్వయంచాలకంగా మౌంట్ అవుతాయి)
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+Ke6Rtlca4KTm0EI_9m9_wQ # లేదా అంతర్నిర్మిత కంట్రోల్ కన్సోల్‌తో కూడిన పూర్తి లోకల్ వాతావరణాన్ని ప్రారంభించడానికి వన్-క్లిక్ డెవలప్‌మెంట్-డీబగ్ స్క్రిప్ట్‌ను ఉపయోగించండి
+_dnqdcHvfWVEitwbdwXT7w cd dev && ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+KMEqQ8tXI0RKxfh5QIXqRQ GitHub‌కు యాక్సెస్ లేకపోతే, AtomGit చిరునామాతో క్లోన్ చేయవచ్చు: `https://atomgit.com/anydb/docker.git`. మరిన్ని డైరెక్టరీలు మరియు ఆప్షన్ వివరణల కోసం [కంటైనర్ డిప్లాయ్‌మెంట్ రిపాజిటరీ](https://github.com/anydb-run/docker) చూడండి.
+b6FGXMRGmDB8NT6Wzx0oIg # ఇమేజ్ ఎంపిక మరియు నిర్మాణ వ్యూహం
+MARBmPQzMmwv_hPcjQ8S_g రన్‌టైమ్ బేస్‌గా [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) యొక్క నాన్-ప్రివిలెజ్డ్ వేరియంట్‌ను ఉపయోగిస్తుంది. కనిష్ఠ రన్‌టైమ్ డైనమిక్ లైబ్రరీలు మరియు సర్టిఫికేట్‌లను మాత్రమే ఉంచి, కమాండ్ ఇంటర్‌ప్రిటర్‌లు మరియు ప్యాకేజ్ మేనేజర్‌లను తొలగిస్తుంది; అయితే బాహ్య ఎక్స్‌టెన్షన్‌లను డైనమిక్‌గా లోడ్ చేసే సామర్థ్యాన్ని కొనసాగిస్తుంది.
+ms2n7d-6m1Exp4WDV3ZcLA కంపైలేషన్ సమయంలో సంపూర్ణ లింక్-టైమ్ ఆప్టిమైజేషన్, సింగిల్ కంపైలేషన్ యూనిట్, అపవాదాలను వెంటనే నిలిపివేసే వ్యూహం మరియు సింబల్ కటింగ్‌లను ఆన్ చేస్తుంది. హోస్ట్‌పై క్రాస్-కంపైల్ చేసి రెండు ఆర్కిటెక్చర్‌ల ఎగ్జిక్యుటబుల్‌లను తయారు చేసిన తర్వాత, వాటిని నేరుగా బేస్ ఇమేజ్‌లో అమర్చుతుంది
+PaONDSMeQcOizYkKrmIPzA ప్రాసెసర్ ఇన్‌స్ట్రక్షన్ బేస్‌లైన్‌కు సంబంధించి, డెస్క్‌టాప్ మరియు సర్వర్ ప్లాట్‌ఫారమ్‌లు AVX2 మరియు AES ఇన్‌స్ట్రక్షన్ సెట్‌లను మద్దతు ఇవ్వాలి; ఎంబెడెడ్ మరియు హై-డెన్సిటీ సర్వర్ ప్లాట్‌ఫారమ్‌లు విస్తృత ఎన్‌క్రిప్షన్ మరియు వెక్టర్ ఇన్‌స్ట్రక్షన్ సెట్‌లను మద్దతు ఇవ్వాలి
+bhcBbWeSNpLuO7rGWIfdOQ # కాంపైల్ చేసి పబ్లిక్ నెట్‌వర్క్‌కు రిలీజ్ చేయడం
+s9B10edvsoYxIHsAIQ5iAA # వాతావరణ అవసరాలు
+Td_UqDx9acIodot27GPnUQ రిలీజ్ స్క్రిప్ట్‌ను రన్ చేయడానికి అవసరమైన Bun రన్నైమ్
+mJtV-j1lFRImo9OUbt9vlQ టూల్‌చైన్ కాన్ఫిగరేషన్‌లో నిర్దిష్ట వర్షన్‌ను కలిగిన నైట్లీ Rust కంపైలర్ మరియు స్టాండర్డ్ లైబ్రరీ సోర్స్ కాంపోనెంట్లు
+5lR1jvU_q1B9Jjh1ZpvS2w క్రాస్-ఆర్కిటెక్చర్ క్రాస్-కంపైలేషన్‌కు Zig మరియు వ్రాప్ బీల్డర్
+F7pvAG2tkkfEL8I48LoYpg లక్ష్య పబ్లిక్ ఇమేజ్ రిపాజిటరీ‌కు ఓథెంటికేషన్ లాగిన్ ముందుగా పూర్తి చేయబడిన కంటైనర్ ఇంజిన్ వాతావరణం
+OKlXFbh4rPC8-fANM1HQ_g # వన్-క్లిక్ రిలీజ్ ప్రక్రియ
+Oq__fI_zQwlxhalL5QvLLw ఇమేజ్ ప్యాకేజింగ్ డైరెక్టరీలోకి ప్రవేశించిన తర్వాత, అవసరాన్ని బట్టి ప్రివ్యూ, అధికారిక పబ్లిక్ పుష్, సంక్షిప్త పేజీ మాత్రమే అప్‌డేట్ లేదా లోకల్ సింగిల్-ఆర్కిటెక్చర్ వెరిఫికేషన్‌ను నిర్వహించవచ్చు:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # గుర్తించిన కాంటెక్స్ట్, రిపాజిటరీ పేరు, వర్షన్ నంబర్ మరియు అమలు చేయవలసిన కమాండ్ల శ్రేణిని ప్రీవ్యూ చేయడం
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+y_Uhb9oCENBovs0IZIW7Uw # రెండు ఆర్కిటెక్చర్‌ల క్రాస్-కంపైల్ ఉత్పత్తులను తయారు చేసి, హైబ్రిడ్ మానిఫెస్ట్ ఇమేజ్‌ను రూపొందించి, పబ్లిక్ రిపాజిటరీకి పుష్ చేసి, ఇంగ్లీష్ సంక్షిప్త పేజీని సింక్ చేయండి
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+CcBXqU2s6DjqMksz3gvv5A # రిపాజిటరీ యొక్క ఇంగ్లీష్ సంక్షిప్త పేజీని మాత్రమే Docker Hub‌కు సింక్ చేయండి; ఇమేజ్ కంపైలేషన్ లేదా పుష్‌ను ప్రేరేపించకండి
+BzjHMakiBqi3cPgNC0l9DA ./dist.js --readme-only
+AOonFxruGdtW0mKkph0bRg # లోకల్‌లో ప్రస్తుత ఆర్కిటెక్చర్ ఇమేజ్‌ను మాత్రమే బీల్డ్ చేసి వాలిడేషన్‌కు ఉపయోగించడం, పబ్లిక్‌కు పుష్ చేయదు
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA సాధారణ స్క్రిప్ట్ ఆప్షన్ల వివరణ:
+3tIU5IL3kQMlmH9N7OFptw `--image`: లక్ష్య ఇమేజ్ రిపాజిటరీ పేరును ఓవర్‌రాఢ్ చేయడం, ఇవ్వనిప్పుడు వాతావరణ చరీచి లేదా ప్రస్తుత లాగిన్‌డ్ ఖాతా డీఫాల్ట్ రిపాజిటరీకి అధిక ప్రాధాన్యత ఇచ్చి చదవడం
+jSj_8ih8V9CYw7zZISbb3w `--tag`: నిర్దిష్ట రిలీజ్‌కు ఇమేజ్ టాగ్‌ను జోడించడం, లోపమైనప్పుడు వర్షన్ టాగ్, వర్షన్+కమిట్ సమ్మరీ టాగ్ మరియు డీఫాల్ట్ లేటెస్ట్ టాగ్‌లను ఏకకాలంలో రిలీజ్ చేయడం
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: లక్ష్య బీల్డ్ ప్లాట్‌ఫార్మ్ల జాబితాను ఓవర్‌రాఢ్ చేయడం, డీఫాల్ట్‌గా సాధారణ పీసీలు మరియు క్లౌడ్ హోస్ట్ ప్రాసెసర్ ఆర్కిటెక్చర్లను కవర్ చేస్తుంది
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: లక్ష్య బేస్ లైబ్రరీ కనీసం కాంపాటిబిలిటీ వర్షన్ సఫిక్స్‌ను ఓవర్‌రాఢ్ చేయడం
+l7aen3Nczga6WALgTJhr_A `--context`: కంటైనర్ ఇంజిన్ కాంటెక్స్ట్ పేరును స్పష్టంగా సూచించడం, ఇవ్వనిప్పుడు ఆల్వైవ్ నోడ్లను ఆటోమేటిక్‌గా ఒక్కొక్కటిగా డిటెక్ట్ చేస్తుంది
+MZ1droywcVGcxrQD0Xf_KA `--builder`: మల్టీ-ఆర్కిటెక్చర్ బీల్డర్ ఇన్స్టాన్స్ పేరును ఓవర్‌రాఢ్ చేయడం
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: కంపైలర్ బీల్డ్ స్టెప్‌ను స్కిప్ చేసి, లోకల్ టార్గెట్ డైరెక్టరీలో ఇప్పటికే ఉన్న రిలీజ్ ప్రోడక్ట్లను రీయూజ్ చేసి మళ్ళీ ప్యాక్ చేయడం
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: పబ్లిక్ పుష్‌ను ఆఫ్ చేయడం, సింగిల్-ప్లాట్‌ఫార్మ్ బీల్డ్‌లో నేరుగా లోకల్ ఇమేజ్ రిపాజరీ‌లో లోడ్ చేయడం
+Z-6eu9jpVwzugdx-Od_8Ug `--readme`：Docker Hub రిపాజిటరీ సంక్షిప్త పేజీని అప్‌డేట్ చేయడానికి ఉపయోగించే డాక్యుమెంట్ పాత్‌ను స్పష్టంగా నిర్దేశిస్తుంది (డిఫాల్ట్‌గా డిప్లాయ్‌మెంట్ రిపాజిటరీ రూట్ డాక్యుమెంట్‌కు ప్రాధాన్యం; పరిమితి దాటితే అంతర్నిర్మిత పూర్తిగా ఇంగ్లీష్ మూల డాక్యుమెంట్‌కు తిరిగి వెళ్తుంది)
+SyF9108cIulVPsO--BW44w `--readme-only`：Docker Hub రిపాజిటరీ సంక్షిప్త పేజీని మాత్రమే సింక్‌ చేసి అప్‌డేట్ చేయండి; కంపైలేషన్ మరియు ఇమేజ్ పుష్‌ను దాటివేయండి
+95loktTjWJbQf6kVfRYaJA `--no-readme`：ఇమేజ్‌ను పుష్ చేసిన తర్వాత Docker Hub రిపాజిటరీ సంక్షిప్త పేజీ సింక్‌ను దాటివేయండి
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: పార్స్డ్ రిసల్ట్లు మరియు కమాండ్ ప్లాన్‌ను మాత్రమే ప్రెంట్ చేయడం, నిజమైన కాంపైలేషన్ లేదా ఇమేజ్ పుష్‌ను త్రిగర్ చేయదు
+SSe3nIzteSI3_AGTlNxXoA # స్వతంత్ర సోర్స్ కోడ్ మల్టీ-స్టేజ్ బీల్డ్
+svPJsCP_TtIrBtIk-1VTJQ క్రాస్-కంపైలర్‌లు ముందుగా ఇన్‌స్టాల్ చేయని CI వాతావరణంలో, ప్రధాన కోడ్ వర్క్‌స్పేస్ రూట్ డైరెక్టరీలో ప్రామాణిక మల్టీ-స్టేజ్ డెస్క్రిప్షన్ ఫైల్‌ను నిర్వహించి ప్యాకేజింగ్ మరియు పుష్‌ను పూర్తి చేయవచ్చు:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/mr/kbQdtEK3Sfp3bFZeZu8aAA
+tqvDZtZ5VGTNKcEy3DRnwA # AnyDB कंटेनर इमेज बिल्डिंग आणि सार्वजनिक नेटवर्कवर प्रकाशन
+cpBv0zbrUWfzw6g61UHBlg AnyDB साठी बहु-आर्किटेक्चर कंटेनर इमेज व्याख्या, मूलभूत सेवा कॉन्फिगरेशन आणि स्वयंचलित संकलन-पुश साधने प्रदान करते.
+HXSAbnsfxuE2lYzrD1pMzQ इमेज अत्यल्प डायनॅमिक रनटाइम आधारावर तयार केली आहे; आकार कमी करतानाही बाह्य विस्तार मॉड्यूल डायनॅमिकपणे लोड करण्याची क्षमता कायम राखली आहे. तयार अवस्थेतच ते वितरित की-व्हॅल्यू स्टोर क्लस्टरशी जोडले जाऊ शकते आणि सुसंगत प्रोटोकॉल सेवा प्रदान करते.
+tXNFpiWzO8U1TCSguQhSMg # निर्देशिका स्पष्टीकरण
+BEsfi9ZX02pSgqvAWXSGIw `.dockerignore`: बिल्ड कॉन्टेक्स्टची व्हाइटलिस्ट; केवळ क्रॉस-कंपाइल उत्पादने आणि डीफॉल्ट कॉन्फिगरेशन डायरेक्टरींनाच अनुमती देते.
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: क्रॉस-अ‍‍र्किटेक्चर उत्पादने पॅकेज करण्यासाठी हलका रनटाइम इमेज व्याख्या
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: क्रॉस-कम्पायलर नसलेल्या वातावरणासाठी स्वतंत्र बहु-टप्पे स्रोत-कोड बिल्ड व्याख्या
+yaEYtx2YvVN0Q2UUQyXc7g `dist.js`: Bun वर आधारित क्रॉस-आर्किटेक्चर संकलन, सार्वजनिक रिपॉझिटरीवर पुश आणि परिचयपृष्ठ समन्वय स्क्रिप्ट.
+RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`: इमेजमध्ये समाविष्ट केले जाणारे डीफॉल्ट सर्व्हर कॉन्फिगरेशन टेम्प्लेट.
+CuNlcWZZ0-L_FoEqM53k6w # कंटेनर क्लस्टर वेगाने सुरू करा
+PB1jgoUWoo3n6faPMClDVA दैनंदिन अनुभव, डेमो ऑर्केस्ट्रेशन आणि व्यवस्थापन कन्सोलसह स्थानिक वन-क्लिक विकास वातावरण हे स्वतंत्र उप-रिपॉझिटरीमध्ये विभागले आहे. सुरू करण्यासाठी थेट हे डिप्लॉयमेंट रिपॉझिटरी क्लोन करा:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+fzD2l2WeDt7bq6PVcS8xgw # हलका डेमो क्लस्टर सुरू करा (./data/pd आणि ./data/tikv स्वयंचलितपणे माउंट होतात)
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+Ke6Rtlca4KTm0EI_9m9_wQ # किंवा अंतर्निहित कन्सोलसह संपूर्ण स्थानिक वातावरण सुरू करण्यासाठी वन-क्लिक विकास-डीबगिंग स्क्रिप्ट वापरा
+_dnqdcHvfWVEitwbdwXT7w cd dev && ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+KMEqQ8tXI0RKxfh5QIXqRQ GitHub पर्याप्त नसल्यास AtomGit पत्ता वापरून क्लोन करा: `https://atomgit.com/anydb/docker.git`. अधिक डायरेक्टरी आणि पर्यायांची माहिती [कंटेनर डिप्लॉयमेंट रिपॉझिटरी](https://github.com/anydb-run/docker) वर पाहा.
+b6FGXMRGmDB8NT6Wzx0oIg # इमेज निवड आणि बिल्ड रणनीती
+MARBmPQzMmwv_hPcjQ8S_g रनटाइम आधार म्हणून [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) चा नॉन-प्रिविलेज्ड व्हरिएंट वापरला जातो. यामध्ये केवळ किमान रनटाइम डायनॅमिक लायब्ररी आणि प्रमाणपत्रे ठेवली आहेत; कमांड इंटरप्रिटर व पॅकेज मॅनेजर काढून टाकण्यात आले असले, तरी बाह्य विस्तार डायनॅमिकपणे लोड करण्याची क्षमता कायम राखली आहे.
+ms2n7d-6m1Exp4WDV3ZcLA कम्पायल टप्प्यात संपूर्ण लिंक-टाइम ऑप्टिमायझेशन, एकल कम्पायल युनिट, डायरेक्ट-अबॉर्ट एक्सेप्शन पॉलिसी आणि सिम्बॉल क्लिपिंग सुरू केली जाते; होस्टवर क्रॉस-कम्पायल करून दुहेरी-अ‍‍र्किटेक्चर इक्झिक्युटेबल तयार झाल्यावर ते थेट बेस इमेजमध्ये भरले जातात
+PaONDSMeQcOizYkKrmIPzA प्रोसेसर इंस्ट्रक्शन बेसलाइन बाबतीत, डेस्कटॉप आणि सर्व्हर प्लॅटफॉर्म AVX2 आणि AES इंस्ट्रक्शन सेट समर्थन आवश्यक आहे; एम्बेडेड आणि उच्च-घनत्व सर्व्हर प्लॅटफॉर्म विस्तारित एन्क्रिप्शन आणि व्हेक्टर इंस्ट्रक्शन सेट समर्थन आवश्यक आहे
+bhcBbWeSNpLuO7rGWIfdOQ # कम्पायलेशन आणि पब्लिक नेटवर्कवर प्रकाशन
+s9B10edvsoYxIHsAIQ5iAA # वातावरण आवश्यकता
+Td_UqDx9acIodot27GPnUQ प्रकाशन स्क्रिप्ट चालवण्यासाठी आवश्यक Bun रनटाइम
+mJtV-j1lFRImo9OUbt9vlQ टूलचेनकडून विशिष्ट आवृत्तीचा नाईटली Rust कम्पायलर आणि स्टँडर्ड लायब्ररी स्रोत-कोड कम्पोनेंट कॉन्फिगर केलेले
+5lR1jvU_q1B9Jjh1ZpvS2w क्रॉस-अ‍‍र्किटेक्चर क्रॉस-कम्पायलेशनसाठी Zig आणि रापर बिल्डर
+F7pvAG2tkkfEL8I48LoYpg उद्दिष्ट पब्लिक इमेज रिपॉझिटरीवर ऑथेंटिकेशन लॉगिन पूर्ण केलेले कंटेनर इंजिन वातावरण
+OKlXFbh4rPC8-fANM1HQ_g # एक-क्लिक प्रकाशन प्रक्रिया
+Oq__fI_zQwlxhalL5QvLLw इमेज पॅकेजिंग डायरेक्टरीत प्रवेश केल्यानंतर, गरजेनुसार प्रीव्ह्यू, औपचारिक सार्वजनिक पुश, केवळ परिचयपृष्ठ अद्ययन किंवा स्थानिक एकल-आर्किटेक्चर सत्यापन चालवता येते:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # ओळखलेला कॉन्टेक्स्ट, रिपॉझिटरी नाव, आवृत्ती क्रमांक आणि चालवायची कमांड शृंखला यांचे प्रीव्ह्यू
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+y_Uhb9oCENBovs0IZIW7Uw # दोन आर्किटेक्चरसाठी क्रॉस-कंपाइल उत्पादने तयार करा, हायब्रिड मॅनिफेस्ट इमेज बनवा, सार्वजनिक रिपॉझिटरीवर पुश करा आणि इंग्रजी परिचयपृष्ठ समन्वयित करा
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+CcBXqU2s6DjqMksz3gvv5A # केवळ रिपॉझिटरीचे इंग्रजी परिचयपृष्ठ Docker Hub वर समन्वयित करा; इमेज संकलन किंवा पुश करू नका
+BzjHMakiBqi3cPgNC0l9DA ./dist.js --readme-only
+AOonFxruGdtW0mKkph0bRg # फक्त स्थानिकपणे सध्याच्या अ‍‍र्किटेक्चर इमेज सत्यापनासाठी बिल्ड करा, पब्लिक नेटवर्कवर पुश करू नका
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA सामान्य स्क्रिप्ट पर्याय स्पष्टीकरण:
+3tIU5IL3kQMlmH9N7OFptw `--image`: उद्दिष्ट इमेज रिपॉझिटरी नाव ओव्हरराइड करा; देण्यात न आल्यास पर्यावरण चल किंवा सध्या लॉगिन केलेल्या खात्याची डिफॉल्ट रिपॉझिटरी प्राधान्याने वाचा
+jSj_8ih8V9CYw7zZISbb3w `--tag`: निर्देशित प्रकाशनासाठी इमेज टॅग जोडा; डिफॉल्टपणे आवृत्ती-टॅग, आवृत्ती-प्लस-कॉमिट-सारांश-टॅग आणि डिफॉल्ट लेटेस्ट-टॅग एकत्र प्रकाशित होतात
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: उद्दिष्ट बिल्ड प्लॅटफॉर्म यादी ओव्हरराइड करा; डिफॉल्टपणे सामान्य पर्सनल संगणक आणि क्लाउड होस्ट प्रोसेसर अ‍‍र्किटेक्चर समाविष्ट
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: उद्दिष्ट बेसिक लायब्ररी किमान संयोज्य आवृत्ती सफिक्स ओव्हरराइड करा
+l7aen3Nczga6WALgTJhr_A `--context`: कंटेनर इंजिन कॉन्टेक्स्ट नाव स्पष्टपणे निर्दिष्ट करा; देण्यात न आल्यास सक्रिय नोड्स स्वयंपूर्णपणे एक-एक करून शोधले जातात
+MZ1droywcVGcxrQD0Xf_KA `--builder`: बहु-अ‍‍र्किटेक्चर बिल्डर इन्स्टन्स नाव ओव्हरराइड करा
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: कम्पायलर बिल्ड पायरी वगळून, स्थानिक उद्दिष्ट वेळ्यातील अस्तित्वात असलेली वितरण उत्पादने पुन्हा पॅकेज करा
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: पब्लिक नेटवर्क पुश कृती बंद करा; एकल-प्लॅटफॉर्म बिल्ड असताना थेट स्थानिक इमेज रिपॉझिटरीमध्ये भरले जाते
+Z-6eu9jpVwzugdx-Od_8Ug `--readme`: Docker Hub रिपॉझिटरीचे परिचयपृष्ठ अद्ययन करण्यासाठी वापरायच्या दस्तऐवजाचा पथ स्पष्टपणे निर्दिष्ट करा (डीफॉल्टने डिप्लॉयमेंट रिपॉझिटरीच्या रूटमधील दस्तऐवजाला प्राधान्य दिले जाते; मर्यादा ओलांडल्यास अंतर्निहित केवळ-इंग्रजी स्रोत दस्तऐवजाकडे वळते)
+SyF9108cIulVPsO--BW44w `--readme-only`: केवळ Docker Hub रिपॉझिटरीचे परिचयपृष्ठ समन्वयित आणि अद्ययन करा; संकलन आणि इमेज पुश टाळा.
+95loktTjWJbQf6kVfRYaJA `--no-readme`: इमेज पुश केल्यानंतर Docker Hub रिपॉझिटरीचे परिचयपृष्ठ समन्वयित करणे टाळा.
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: फक्त विश्लेषण निकाल आणि कमांड योजना छापणे; खऱ्या कम्पायलेशन किंवा इमेज पुश ट्रिगर होत नाही
+SSe3nIzteSI3_AGTlNxXoA # स्वतंत्र स्रोत-कोड बहु-टप्पे बिल्ड
+svPJsCP_TtIrBtIk-1VTJQ पूर्वस्थापित क्रॉस-कंपाइलर नसलेल्या सतत एकत्रीकरण वातावरणात, मुख्य कोड वर्कस्पेसच्या रूट डायरेक्टरीमध्ये मानक मल्टी-स्टेज डिफिनिशन फाइल चालवून पॅकेजिंग आणि पुश पूर्ण करता येते:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
