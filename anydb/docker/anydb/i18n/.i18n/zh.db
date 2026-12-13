@@ -9510,3 +9510,71 @@ oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
 vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
 o6qhh2nEO_mpRVkakhHfHg --push .
 j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/gd/kbQdtEK3Sfp3bFZeZu8aAA
+tqvDZtZ5VGTNKcEy3DRnwA # Togail ìomhaighean aonadach AnyDB is foillseachadh poblach
+cpBv0zbrUWfzw6g61UHBlg Tabhainn soilleireachaidhean ìomhaighean aonadach ioma-structar airson AnyDB, rèiteachaidhean seirbheis bhunaiteach, agus uidsichean tionalaidh is cur-a-mach fèin-ghluasadach.
+HXSAbnsfxuE2lYzrD1pMzQ Tha an ìomhaigh air a phacadh air bonn ruith-dinamach a tha cho beag 's ghabhar, a' cumail comas luchdachadh modularan earrachaidh a-muigh gu dinimigeach fhad 's a tha e a' lughdachadh meud. Faodar a cheangal ri cruinneachadh stòrais earrach-aodach sgaoilte dìreach às a' bhogsa, a' toirt seirbheisean protocol co-fhreagarrach.
+tXNFpiWzO8U1TCSguQhSMg # Mìneachadh Earrachan
+BEsfi9ZX02pSgqvAWXSGIw `.dockerignore`: Liosta geal co-theacsa togail – chan eil ach toraidhean tionalaidh-chothromach is pasgan ri-ràtaidh àbhaisteach a' faighinn cead
+OsnoDaCzvazaiqQKyfFxxg `` `Dockerfile`: Mìneachadh ìomhaigh ruith-ama saor airson pacadh toraidhean ioma-argamaid``
+qfi1TZwQjg4LV44ZU7w45A `` `Dockerfile.source`: Mìneachadh togail tùis-iarrtais ioma-then euslaichte airson àrainneachd gun iompadh-eadar-argamaid``
+yaEYtx2YvVN0Q2UUQyXc7g `dist.js`: Sgriobh tionalaidh ioma-structar stèidhichte air Bun, cur-a-mach do stòr poblach agus co-aontachadh duilleag-mìneachaidh
+RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`: Taisbeanal ri-ràtaidh seirbheiseachail àbhaisteach a tha air a phacadh san ìomhaigh
+CuNlcWZZ0-L_FoEqM53k6w # Tòiseachadh luath cruinneachaidh aonadan
+PB1jgoUWoo3n6faPMClDVA Tha eòlas latha gach latha, eagrachadh taisbeanaidh, agus àrainn leasachaidh aon-bhuthan ionadail le consol-riaghtaidh air an sgaradh gu fo-stòr neo-eisimeachaidh. Cluinn an stòr-cur-a-muigh sin gu dìreach airson tòiseachadh:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+fzD2l2WeDt7bq6PVcS8xgw # Tòisich air cruinneachadh taisbeanaidh aotrom (luchdachadh fèin-ghluasadach ./data/pd is ./data/tikv)
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+Ke6Rtlca4KTm0EI_9m9_wQ # No cleachd sgriobh leasachaidh/sgrùdaidh aon-bhuthan airson àrainn iomlan ionadail le consol a-staigh a thòiseachadh
+_dnqdcHvfWVEitwbdwXT7w cd dev && ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+KMEqQ8tXI0RKxfh5QIXqRQ Nuair nach eil GitHub ri fhaighinn, faodar an seòladh AtomGit a chleachdadh airson cluineadh: `https://atomgit.com/anydb/docker.git`. Airson tuilleadh fiosrachaidh mu phasgan is roghainnean, chì [stòr-cur-a-muigh aonadan](https://github.com/anydb-run/docker).
+b6FGXMRGmDB8NT6Wzx0oIg # Taghadh Ìomhaigh is Siostam Togail
+MARBmPQzMmwv_hPcjQ8S_g Tha an bonn ruith a' cleachdadh eadar-aghaidh neo-ùghdhrach [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless), a' cumail nan leabharlannan dinimigeach ruith as lugha is teistasan a-mhàin, a' toirt air falbh mìnichear-òrdugh is riaghailteachair pàigeadan, fhad 's a tha e a' cumail comas luchdachdh earrachaidhean a-muigh gu dinimigeach
+ms2n7d-6m1Exp4WDV3ZcLA Aig ùine iompaidh, thèid optimisation ceangail gu lèir, aonad iompaidh aon, poileasaidh stad tuiseal is gearradh comharran a chur an gnìomh; às dèidh iompadh-eadar-argamaid air an òise a chruthachadh nan cruthan-eileamaid ioma-argamaid, thèid sin a chur gu dìreach a-steach don ìomhaigh bhonndu
+PaONDSMeQcOizYkKrmIPzA Ann an bun-loidhne stiùiriche, feumar taic airson seata-ordughan AVX2 is AES air foirmealan deasg is seirbheise, agus taic airson seata-ordughan crioptaraidh leudach is vector air foirmealan ann-usb is seirbheiseach àrd-dùmhlachd
+bhcBbWeSNpLuO7rGWIfdOQ # Co-dhèan agus leasaich chun an lìon pooblach
+s9B10edvsoYxIHsAIQ5iAA # Feumalachdan an àrainneachd
+Td_UqDx9acIodot27GPnUQ An rèiteachd-ruith Bun a tha riatanach airson an sgeòil leasachaidh a ruith
+mJtV-j1lFRImo9OUbt9vlQ Cruthachadh suite-innealan a shuidhich an t-seachdaineachan co-dhèanaiche Rust den tùs aig a' bharainn sònraichte le pàirtean tùs an stòrais-lìonra inbheach
+5lR1jvU_q1B9Jjh1ZpvS2w Zig is togadair-lùbair airson co-dhèanadh eadar-structar
+F7pvAG2tkkfEL8I48LoYpg Àrainneachd einnsean container far a bheil dearbhadh-loghadh an stòrais ìomhaighean pooblach air a chrìochnachadh roimhe
+OKlXFbh4rPC8-fANM1HQ_g # Pròiseas leasachaidh le aon bhuanna
+Oq__fI_zQwlxhalL5QvLLw An dèidh a dhol a-steach don phasgan-pacadh ìomhaighe, faodar eadar-aghaidh, cur-a-mach oifigeil poblach, ùrachadh duilleag-mìneachaidh a-mhàin, no dearbhadh aon-structar ionadail a dhèanamh a rèir feum:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # Ro-shealladh air a' cho-theacs a chomharrachadh, ainm an stòrais, àireamh a' bharainn is an t-siudh chumhachd a tha ri ruith
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+y_Uhb9oCENBovs0IZIW7Uw # Tionalaidh-chothromach toraidhean dà-structar, dèan ìomhaigh lìosta measgaichte, cuir a-mach do stòr poblach is co-aontaich duilleag-mìneachaidh Bheurla
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+CcBXqU2s6DjqMksz3gvv5A # Co-aontaich duilleag-mìneachaidh Bheurla stòr do Docker Hub a-mhàin, gun a bhith a' tionndadh no a' cur a-mach ìomhaigh
+BzjHMakiBqi3cPgNC0l9DA ./dist.js --readme-only
+AOonFxruGdtW0mKkph0bRg # Tog ìomhaigh an structair làithreach sa bhaile a-mhàin airson dearbhadh, gun putadh chun an lìon poiblach
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA Mìneachadh air roghainnean cumanta an sgeòil:
+3tIU5IL3kQMlmH9N7OFptw `--image`: cuir an àite ainm stòrais ìomhaighean san amharc, nuair nach eil air a chur, gabh caochladair àrainneachd no stòras àileagan an acaunt a tha air a logadh a-steach a-rèir na prìomhaireachd
+jSj_8ih8V9CYw7zZISbb3w `--tag`: cùm tag ìomhaighe a' leasachaidh a shuidhich, gu àileagan cuir a-mach tag barainn, tag barainn le geàrr-chunntas cùm-pàighe is tag mu dheireadh àileagan aig an aon àm
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: cuir an àite liosta nan cruthan-togail san amharc, gu àileagan còmhas structaran pròiseasair cumanta air PC is òstair sgàin
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: cuir an àite earbsan barainn as ìsle co-chòrdail an stòrais-lìonra bunasach san amharc
+l7aen3Nczga6WALgTJhr_A `--context`: seòl ainm co-theax einnsean container gu soilleir, nuair nach eil air a chur, lorg aon-à-àon a' chnothain bheidh chruinn
+MZ1droywcVGcxrQD0Xf_KA `--builder`: cuir an àite ainm eisimpleir togadair ioma-structar
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: leum an t-atharrachadh togail a' cho-dhèanaiche, cleachd na toradh leasachaidh a tha ann mu thràth san fho-luchd targaid ionadail gu dìreach airson an pacach a dhèanamh a-rithist
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: dhùn an gnìomh putadh poiblach, nuair a thogaidh tu aon phlata-form, luchdaich a-steach gu dìreach san stòras ìomhaighean ionadail
+Z-6eu9jpVwzugdx-Od_8Ug `--readme`: Sònrachadh follaiseach slighe doiceas airson duilleag-mìneachaidh stòr Docker Hub a bhith ga ùrachadh (gu àbhaisteach, cleachd doiceas freumh stòr-cur-a-muigh an toiseach; nuair a thèid an t-sìneadh a bhriseadh, till air ais chun a' phrìomh-shreath Bheurla a-staigh)
+SyF9108cIulVPsO--BW44w `--readme-only`: Co-aontaich duilleag-mìneachaidh stòr Docker Hub a-mhàin, leum thar tionalaidh is cur-a-mach ìomhaighe
+95loktTjWJbQf6kVfRYaJA `--no-readme`: An dèidh an ìomhaigh a chur a-mach, leum thar co-aontachadh duilleag-mìneachaidh stòr Docker Hub
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: thoir a-mach toraidhean an parsaidh is phlan nan àireamhan a-mhàin, gun a bhith a' toirt thairbh co-dhèan fìor no putadh ìomhaighe
+SSe3nIzteSI3_AGTlNxXoA # Togail iom-obrach à tharsainn-labhairt neo-eisimeileach
+svPJsCP_TtIrBtIk-1VTJQ Ann an àrainn co-aontachaidh leantainneach far nach eil tionaladair-chothromach air a chur ann ro-làimh, faodar an t-eadar-aghaidh ioma-ghiùlain àbhaisteach a ruith ann am pasgan freumh farais-còd a' chiad ùine gus an cur-pacadh is cur-a-mach a chrìochnachadh:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
