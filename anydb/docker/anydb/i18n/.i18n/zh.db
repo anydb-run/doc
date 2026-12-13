@@ -7198,3 +7198,99 @@ oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
 vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
 o6qhh2nEO_mpRVkakhHfHg --push .
 j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/si/PdpLdx7eTN89hB6QdvE4kQ
+vEvWenvKYs542Vg5KEwW_g # AnyDB කන්ටේනර්කරණ ස්ථාපනය සහ ඉමේජ් ප්‍රකාශනය
+x8ebnZELs8szQKSvRzM3qQ AnyDB සඳහා බහු-ආකෘති කන්ටේනර් ඉමේජ්, දේශීය පෙන්වීම් සංවිධායක සමූහය සහ ජනතා ප්‍රකාශන මෙවලම් සපයයි.
+uugYNRx67p6jaksObOPgjA ඉමේජ් අඩුම සක්‍රිය ධාවික ක්‍රියාකාරකම් ආවරණය මත පදනම් වන අතර, කුඩා ප්‍රමාණය සහ බාහිර ප්‍රසාරණ හැකියාව දෙකම සමතුලිත කරයි; ආරම්භයේ සිටම TiKV සමූහයට සම්බන්ධ වී PostgreSQL, MariaDB සහ Valkey ප්‍රොටෝකෝල සේවා අත්දැකීමට සූදානම්.
+tXNFpiWzO8U1TCSguQhSMg # අඩවි විස්තර
+kXi9Oj9mMfsk55OffOZHXQ `.dockerignore`: සංයුති සන්දර්භ සුදු ලැයිස්තුව, සංයුති නිෂ්පාදන සහ මූලික වින්‍යාස ඩිරෙක්ටරිය පමණක් ඉඩ සලසයි
+0aOjpYYeujRSssnxJy-wqQ `.env`: පෙන්වීම් සංවිධායකය සඳහා මූලික ඉමේජ් ලේබල් සහ ආදර්ශක මැප් කළ පෝර්ට් පරිමේණ රාශීන්
+OsnoDaCzvazaiqQKyfFxxg `Dockerfile`: හරස්-ආකෘති නිෂ්පාදන පැකට් කිරීම සඳහා ඉතාම සුදු ධාවික ඉමේජ් විධි
+qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: හරස්-සංයුති පරිසරයක් නොමැති වෙනම බහු-අවධි මූලාශ්‍ර සංයුති විධි
+R508ZugHNZRRy2WJhjyGGQ `dist.js`: Bun මත පදනම් වූ හරස්-ආකෘති සංයුති සහ ජනතා ගබඩාවට push කිරීමේ ස්ක්‍රිප්ට්
+jDBstWfPracvZUm3yAO1Kw `docker-compose.yml`: ඒක-නෝඩ් පෙන්වීම් සමූහ සංවිධායක ගොනුව, දිර්ඝකාලීය දත්ත ඩිරෙක්ටරිය විද්‍යාත්මකව මැප් කිරීම
+MqT-umnWSopxzOAoNJSLmw `conf/anydb.nt`: කන්ටේනර් තුළ ප්‍රධාන සේවාව වින්‍යාස ජාලකය, මූලිකව සමාන ජාලය තුළ PD නෝඩ්ට සම්බන්ධ වේ
+W7xe19xGue63VQ00YOqD1A `conf/pd.toml`: ඒක-පිටපත් PD සේවාව වින්‍යාස
+lNjiX-TfOvXbJ94q4gtNwg `conf/tikv.toml`: දෙවන පෙළ ඉන්ටර්ෆේස් සහ TTL විවෘත කරන TiKV සංරක්ෂණ වින්‍යාස
+b6FGXMRGmDB8NT6Wzx0oIg # ඉමේජ් තෝරාගැනීම සහ සංයුති ඉක්මාව
+zojBsmlYW03ZbgBrB0oxYQ ධාවික පදනම [gcr.io/distroless/cc-debian13](https://github.com/GoogleContainerTools/distroless) අපෘතුදාන විචලනය භාවිතා කරයි, අඩුම ගතික පුස්තකාල සහ සහතික පමණක් තබා ගනී, විධායක ප්‍රවේශකය සහ පැකට් කළමනාකරණය ඉවත් කරන අතර, ප්‍රමාණය අඩු කරන අතරම බාහිර PostgreSQL ප්‍රසාරණ ගතිකව පූරණය කිරීමේ හැකියාව තබා ගනී
+ms2n7d-6m1Exp4WDV3ZcLA සංයුති අවස්ථාවේ සම්පූර්ණ සම්බන්ධිත-කාල ඉක්මවූ, එක-සංයුති-ඒකක, ප්‍රතිකෘති-අවසාන-ප්‍රතිපත්තිය සහ සංකේත-අස්ථාපනය සක්‍රිය කරන අතර, ආදර්ශක හරහා හරස්-සංයුති ද්වි-ආකෘති ඉතයෝජන ගොනු සාදා එය ඍජුව පදනම් ඉමේජ් තුළට ඇතුළත් කරයි
+PaONDSMeQcOizYkKrmIPzA සන්නාමක ඉන්ස්ට්‍රක්ෂන් පදනම පිළිබඳ, ඩෙස්ක්ටොප් සහ සේවර් මූලායම AVX2 සහ AES ඉන්ස්ට්‍රක්ෂන් සංචිතය සහය දක්වන බව අවශ්‍යයි; එන්බෙඩ්ඩ් සහ ඉහළ-ඝනත්ව සේවර් මූලායම විසිරුණු කේප්ට් අකුරු සහ දෛශික ඉන්ස්ට්‍රක්ෂන් සංචිතය සහය දක්වන බව අවශ්‍යයි
+_ztgAJw_9o0_oflUqoKlAg # පෙන්වීම් සමූහය ආරම්භ කිරීම
+c5pCyhJKH5y0Dg5PZPa3WA පහත සංවිධායකය මූලික දත්ත ප්‍රතිපත්ති නෝඩ්, ව්‍යාප්ත key-value සංරක්ෂණ නෝඩ් සහ ප්‍රධාන සේවාව එකවර ආරම්භ කරන අතර, දිර්ඝකාලීය දත්ත ඩිරෙක්ටරිය ආදර්ශක වැඩ් ඩිරෙක්ටරියට ඍජුව මැප් කරයි, දිර්ඝකාලීය ලේඛන අභිමතයට සහ කන්ටේනර් නැවත ගොඩනැගීමෙන් පසු අවස්ථාව රැඳවීමට පහසුයි.
+D2GlO77hCmLuqKR2naTFIQ ආදර්ශක දිර්ඝකාලීය මැප් ඩිරෙක්ටරිය සාදා සමූහය පසුපස ආරම්භ කරන්න:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+timxwWvPjimyxL1GG0vIRQ ආදර්ශක සහ කන්ටේනර් දත්ත පරිපාත මැප් සම්බන්ධය පහත පරිදි:
+u1M9mCq0P-q0DPgR4ozQmw `./data/pd` ප්‍රතිපත්ති නෝඩ් `/pd-data` වෙත මැප් — සමූහ ව්‍යුහය සහ timestamp ඉඩ සැලසුම දිර්ඝකාලීය සංරක්ෂණය සඳහා
+I97H55nV0XgQu0RfYtDtqQ `./data/tikv` සංරක්ෂණ නෝඩ් `/tikv-data` වෙත මැප් — මූලික key-value සහ තත්පර දත්ත දිර්ඝකාලීය සංරක්ෂණය සඳහා
+bmX-zQpdwq5i_z2KUju3hQ සමූහ සෞභාග්‍ය අවස්ථාව සහ ආන්තික පරීක්ෂණ ඛද්‍ය පරීක්ෂා කරන්න:
+84MNbPqybBXcVFq6tDEmOA ```bash
+FkHuYirsiZSDzl0SQp_FJQ # කන්ටේනර් ධාවන සහ සෞභාග්‍ය පරීක්ෂණ අවස්ථාව බලන්න
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+N5LnZxpZm0iQyvL7J_aXNg # ආන්තික විනිග්‍රහ මෙවලම් ද්‍රාභ්, මූලික දත්ත නෝඩ්, සංරක්ෂණ එන්ජින සහ ප්‍රොටෝකෝල අවභව සම්බන්ධතාව තහවුරු කරන්න
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+bb7I7-usvWxJc23tz2OkGw # කළමනාකරණ අනුරූ සෞභාග්‍ය සහ සජීවී ඛද්‍ය ප්‍රවේශ කරන්න
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+_Ylf8T1zU2PjjnFGIaZyCg curl -sf http://127.0.0.1:9187/livez && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+FyT5FWAVQg6QhWjacgs2gA විවිධ ප්‍රොටෝකෝල අවභව පෝර්ට් වලට සම්බන්ධ වී ලියැවීම/පූරණය අත්දැකීම:
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # PostgreSQL ප්‍රොටෝකෝල පෝර්ට් වෙත සම්බන්ධ වන්න
+yKtKBGzFPI4t4zADwutRKA psql -h 127.0.0.1 -p 5432 -U postgres -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # MariaDB ප්‍රොටෝකොල පෝර්ටයට සම්බන්ධ වන්න
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+8ynkxtYky_a4rr_Gb1s8yw # Valkey ප්‍රොටෝකොල පෝර්ටයට සම්බන්ධ වන්න
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+3lPvEjR3YALMSGNxSLZVRg නිරන්තර ළඳුන, නවත්වීම සහ දත්ත නැවත සකසන්න:
+84MNbPqybBXcVFq6tDEmOA ```bash
+Nklohnw0FU6sQsG815kWlg # හෝස්ට් මවුන්ට් කළ ළඳුන යට ඇති නිරන්තර දත්ත ගොනු පරීක්ෂා කරන්න
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+p4jPyxe1jH0H0_sNZlc3kg # ක්වන්ටේනර් නවත්වා විමැදීම පමණක් සිදු කර, ඊළඟ වාරයේ උපාංතනය සඳහා හෝස්ට් ඩිස්ක් දත්ත රැක ගන්න
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+sS_mvBEnK69TGmzr2Q563Q # නව ක්ලස්ටර් ආරම්භනයක් අවශ්‍ය වූ විට පළමු ප්‍රතිව්‍යාප්ත දත්ත ළඳුන පිරිසිදු කරන්න
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+PkV7wyiDnOtStQttFdXPHg හෝස්ට් යන්ත්‍රයේ ස්වයංක්‍රීය සේවා ඩෙමෝන් පරිච්ඡේදකයක් විශේෂ නාමකරණයෙන් සක්‍රීය වී ඇත්නම්, `--context` පරාමිතිය එකතු කරන්න හෝ අදාළ පරිසර විචල්‍යය පිටපත් කර ඉන්පසු සංවිධායක විධානය ධාවනය කරන්න.
+bhcBbWeSNpLuO7rGWIfdOQ # සම්පාදනය සහ සාර්වර්සම්පූර්ණ ජාලයට ප්‍රකාශනය
+s9B10edvsoYxIHsAIQ5iAA # පරිසර අවශ්‍යතා
+Td_UqDx9acIodot27GPnUQ ප්‍රකාශන ස්ක්‍රිප්ට් ධාවනය සඳහා අවශ්‍ය Bun ධාවන කාලය
+mJtV-j1lFRImo9OUbt9vlQ නිශ්චිත අනුවර්තනයේ රාත්‍රී මාවට Rust සම්පාදකය සහ සම්මත පුස්තකාල මූලාශ්‍ර සංරචක සඳහා මෙවලම් දාමය සකස් කිරීම
+5lR1jvU_q1B9Jjh1ZpvS2w අන්තර්-ව්‍යුහ ක්‍රොස්-සම්පාදනය සඳහා Zig සහ ආවරණ ගොඩනැගුම්කරු
+F7pvAG2tkkfEL8I48LoYpg අරමුණු සාර්වර්සම්පූර්ණ ඡායාරූප කූඩාරයේ සත්‍යකරණ ප්‍රවේශය කලින් සම්පූර්ණ කර ඇති ක්වන්ටේනර් ඉන්ජිනේරු පරිසරය
+OKlXFbh4rPC8-fANM1HQ_g # එක ළැගීමේ ප්‍රකාශන ප්‍රවාහය
+CenglXP04B3NHuIpM8VbkA ක්වන්ටේනර් ළඳුනට ඇතුළු වූ පසු, අවශ්‍යතාවයට අනුව පෙර බැලීම, නිල සාර්වර්සම්පූර්ණ ජාලයට යොමු කිරීම හෝ පළමු ප්‍රතිව්‍යාප්ත තනි ව්‍යුහ පරීක්ෂාව ධාවනය කළ හැක:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ijCaG4dpwKNlUdtVyR82CQ cd anydb/docker/anydb
+wiqoBhmcycYnCfhJmekGHg # හඳුනා ගත් පරිච්ඡේදකය, කූඩාර නාමය, අනුවර්තන සංඛ්‍යාව සහ ධාවනයට සූදානම් විධාන අනුච්චේදය පෙර බැලීම
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+C-LOuek-FgDbcUAq5uybnQ # ද්වි-ව්‍යුහ උත්පාදන ක්‍රොස්-සම්පාදනය කිරීම, මිශ්‍ර ලැයිස්තු ඡායාරූපය නිෂ්පාදනය කර සාර්වර්සම්පූර්ණ කූඩාරයට යොමු කිරීම
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+AOonFxruGdtW0mKkph0bRg # පරීක්ෂාව සඳහා පළමු ප්‍රතිව්‍යාප්තයේම නවතම ව්‍යුහයේ ඡායාරූපය ගොඩනඟන්න; සාර්වර්සම්පූර්ණ ජාලයට යොමු නොකරන්න
+qvutj4BaknF7dO23odjTuQ ./dist.js --no-push --platforms linux/arm64
+j9puHgaNvpb1sY_XsgqlVw ```
+qqT6-dWo38bq3y3YJ0pPQA භාවිතා ස්ක්‍රිප්ට් විකල්ප විස්තර:
+3tIU5IL3kQMlmH9N7OFptw `--image`: අරමුණු ඡායාරූප කූඩාර නාමය ප්‍රතිස්ථාපනය කිරීම, අපවේදනය නොකළ විට පළමුව පරිසර විචල්‍යය හෝ වර්තමාන ප්‍රවේශිත ගිණුමේ අභ්‍යන්තර කූඩාරය කියවනු ලැබේ
+jSj_8ih8V9CYw7zZISbb3w `--tag`: නිශ්චිත ප්‍රකාශනයේ ඡායාරූප ලේබල එකතු කිරීම, ඉතිරිවන විට අනුවර්තන ලේබල, අනුවර්තන + සමපාත සාරාංශ ලේබල සහ අභ්‍යන්තර නවතම ලේබල එකවර ප්‍රකාශනය කෙරේ
+XC6G0UuF1FhO8KBtlUl1aA `--platforms`: අරමුණු ගොඩනැගීමේ ව්‍යුහ ලැයිස්තුව ප්‍රතිස්ථාපනය කිරීම, අභ්‍යන්තරව සාමාන්‍ය පුද්ගලික පරිච්ඡේදක සහ වායු හෝස්ට් ප්‍රෝසසර් ව්‍යුහ ඇතුළත් වේ
+MTNpPrCPXA9HwiDXSjYriA `--glibc`: අරමුණු මූලික පුස්තකාල අවම සංයුක්තකාරී අනුවර්තන අපසු කොටස ප්‍රතිස්ථාපනය කිරීම
+l7aen3Nczga6WALgTJhr_A `--context`: ක්වන්ටේනර් ඉන්ජිනේරු පරිච්ඡේදක නාමය පැහැදිලිව නිර්ණය කිරීම, අපවේදනය නොකළ විට සක්‍රීය නෝඩ් එකින් එක ස්වයංක්‍රීයව සොයා ගනී
+MZ1droywcVGcxrQD0Xf_KA `--builder`: බහු-ව්‍යුහ ගොඩනැගුම්කරු උදාහරණ නාමය ප්‍රතිස්ථාපනය කිරීම
+aeJqdCeEkAuBVd1awGpIww `--skip-build`: සම්පාදක ගොඩනැගීමේ පියවර අනතුරුහැර යාම, පළමු ප්‍රතිව්‍යාප්ත අරමුණු ළඳුනේ දැනටමත් ඇති විකාශන උත්පාදන නැවත භාවිතා කර නැවත පැකිජ කිරීම
+d1bBQgbAzdvtdHQLDDrdKQ `--no-push`: සාර්වර්සම්පූර්ණ ජාලයට යොමු කිරීමේ ක්‍රියාව නවත්වීම, තනි ව්‍යුහ ගොඩනැගීමේදී පළමු ප්‍රතිව්‍යාප්ත ඡායාරූප කූඩාරයට සෘජුව සවි කිරීම
+RYuwSfWDdI17b_AI8XHU-w `--dry-run`: විශ්ලේෂණ ඵල සහ විධාන සැලැස්ම පමණක් ඡාපනය කිරීම, සත්‍ය සම්පාදනය හෝ ඡායාරූප යොමු කිරීම ආරම්භ නොකිරීම
+SSe3nIzteSI3_AGTlNxXoA # ස්වාධින මූලාශ්‍ර බහු-ක්‍රියාකාල ගොඩනැගීම
+ixlnQ-qJxzxsle4z5FvIUg පූර්ව-සවිකළ ක්‍රොස්-සම්පාදකයක් නොමැති අඛණ්ඩ සම්බන්ධනය පරිසරයක, කෝඩ් ක්‍රියාකාරි ළඳුනේ මූල ළඳුනෙන් සම්මත බහු-ක්‍රියාකාල වින්‍යාස ගොනුව ධාවනය කර ප්‍රයුක්ති යොමුව සම්පූර්ණ කළ හැක:
+84MNbPqybBXcVFq6tDEmOA ```bash
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+ZXM66o4jv19XLiH38vlRhA docker buildx build \
+jmAGuYIurdUCuylO1-3ktQ --platform linux/amd64,linux/arm64 \
+oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
+vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
+o6qhh2nEO_mpRVkakhHfHg --push .
+j9puHgaNvpb1sY_XsgqlVw ```
