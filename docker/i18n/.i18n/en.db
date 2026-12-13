@@ -162,3 +162,167 @@ iEW9fFmeFCs1FBMbO2sgqg docker compose down
 j9puHgaNvpb1sY_XsgqlVw ```
 Qo8lmzgNc1kJ7mLKfRF8BQ # Quellcode der Images und öffentliche Veröffentlichungen
 Sgfmr3DP2Y7i4ImBLGvUXw Laufzeitimages für mehrere Architekturen mit minimalem Ressourcenbedarf werden auf Basis einer Debian-Minimal-Umgebung ohne privilegierten dynamischen Laufzeitbetrieb verpackt. Die entsprechenden Build-Skripte und Deskriptordateien werden im Unterverzeichnis für das Container-Packaging im Haupt-Quellcode-Repository gepflegt: [GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) und [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb).
+@README.md/zh/JmqsWY-SYbSGG3W5C238bA
+FlCDESd40rFw2wip8ecNlQ # AnyDB 容器编排与本地开发环境
+fgdQvOYGgVSgBGqa4OPf1w 提供容器编排配置，用于快速启动 AnyDB 演示集群及一站式本地开发与调试环境，开箱即用地支持持久化数据卷挂载，并内置管理控制台访问入口。
+Iv8tKLkC3MIaeosuutDa1g # 克隆部署仓库
+Ky7jLYUfzU2pqRU3vW6hFw 从公共代码托管平台克隆部署目录即可快速上手——无需下载完整的源码仓库：
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+Y3SJFByOFY3C9cHl-x2qHQ 在中国大陆网络环境下，也可从 AtomGit 源克隆：
+84MNbPqybBXcVFq6tDEmOA ```bash
+LPrtaDYDCgMiffYmKNlOzA git clone --depth 1 https://atomgit.com/anydb/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+Ad50sE5mrETSG2_RH8XSHw # 目录说明
+0snhBg-YOyY5B62QDwxEoQ `.env.example`：演示集群的环境变量示例文件，包含默认镜像标签、主机回环映射端口及示例凭据
+HknMJizwzm9qyyMcxyHbtg `docker-compose.yml`：轻量级演示集群编排文件，按顺序启动元数据调度器、键值存储节点及主服务
+0vYS9GnlvSRC2bW2dfrQHg `conf/anydb.nt`：容器内主服务配置模板，默认配置为连接同一网络内的调度器并暴露兼容协议端口
+jJj82KlI01NKEAfrT4SzIw `conf/pd.toml`：单副本元数据调度器配置
+RXHdgAn3Bf-jF2gBFPWYBA `conf/tikv.toml`：分布式存储配置，已启用第二代接口及基于 TTL 的清理策略
+i9AGqO7XUNjBbxslHqKkAg `conf/pgadmin/servers.json`：预配置的免密连接参数列表；后端登录密码通过环境变量自动注入
+eieM5TPuKwS6xzpC26apTg `dev/docker-compose.yml`：本地开发与调试编排文件，在演示集群基础上增加免登录控制台服务
+c5yt4jbs2Peq5Sow7NmRvg `dev/up.js`：一键脚本，用于初始化密钥和系统语言，然后启动所有开发服务
+RXfMrljYONKYcbId1fq2VQ `dev/down.js`：停止开发集群的脚本；本地持久化数据目录默认予以保留
+b7kM0_sOufauTDLVv4SBvw # 一键本地开发环境
+GpTK-3Moo-pclsyme0WEUQ 适用于日常本地开发与集成测试；同时启动元数据节点、存储引擎、主服务及内置管理控制台：
+84MNbPqybBXcVFq6tDEmOA ```bash
+VburiqS2enmeTAiTzFRBhA cd dev
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+dgl_ZE3w71vAYxjgKF8vBw 启动脚本会自动执行以下配置：
+ZhiD7fKNKsroNPZwTQZ7KA 首次运行时，将生成一个仅当前用户可读的本地环境配置文件，并将随机生成的后端数据库与缓存连接密码写入其中，避免凭据出现在命令行参数或仓库历史中
+5R9WvIRiJtJpNsb-fj_Ghw 系统会自动检测主机操作系统的用户界面语言，并将其写入控制台偏好设置，无需手动切换语言或输入控制台登录凭据
+8aMgDNN0V91q1yq4E6vT6Q 控制台中已预配置连接条目，您无需手动填写主机地址或数据库密码，即可直接打开数据库和表管理界面
+DMadAOxGmB8zdFopN9VbUg 启动完成后，桌面环境会自动启动浏览器并打开控制台，同时打印所有协议连接命令及缓存访问密码
+q5Y-I1AVaOCnJQMn0UA1yw 常用参数说明：
+ZTKJYsqcE24YZcSNdgtRsQ `--pull`：启动前从公共注册表拉取最新镜像
+BkMrhhVkUDG09PCW9cLx_A `--no-open`：启动和语言配置完成后，跳过自动启动浏览器窗口
+5uBoYpgcZy6KtBoJ8ri8cA `--context`：显式指定容器引擎上下文名称；若省略，则自动检测可用的守护进程
+SANP58wleU0z_WqktBH0Xg `--lang`：手动覆盖用户界面语言代码；若省略，则自动匹配主机系统语言
+mLEy5iPyQh2Qoa09w9l8ZA 停止开发集群：
+84MNbPqybBXcVFq6tDEmOA ```bash
+6ns_O6LHWsnfIH7PvN8Mkg # 仅停止并移除容器；保留持久化数据和本地密码配置
+N0Rnr8gzWDEGk-GBQwJHQQ ./down.js
+vaQOawx1hAz3YNVemIxCBw # 停止容器并清除持久化数据目录
+7pP26XZ5HTCloUBMgBIQcA ./down.js --clean
+j9puHgaNvpb1sY_XsgqlVw ```
+tvNG4JMi3ZK71VVU2yDiZg # 启动演示集群
+Lvm69Bx111ipaOhiY2mntw 以下编排方式适用于最小化验证或服务器试用，会将持久化目录显式挂载到主机工作目录：
+Z3MSrARSIGCf5RWrlw1XJg 创建持久化挂载目录并在后台启动：
+84MNbPqybBXcVFq6tDEmOA ```bash
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+a_DdJW5BModuxvV3S8jAoA 主机到容器的数据卷映射如下：
+W4Sh9rtwsLCmbKlf5nPcUQ `./data/pd` 挂载到调度器容器的 `/pd-data` 目录，用于持久化存储集群拓扑和时间戳状态
+zdWOJWR99RiB3H7AWiF2Hg `./data/tikv` 挂载到存储容器的 `/tikv-data` 目录，用于持久化存储底层键值数据和日志
+7_UTfuEPhmClp6jJsj9-ow 演示编排默认仅绑定到主机回环地址，并通过环境变量启用免密码本地快速试用；如需对外暴露或部署到生产环境，请参考示例环境文件独立配置访问凭据，并移除免密码标志。
+2blmv18XvQOYZ0e-KF8VQA 检查集群状态并探测端点：
+84MNbPqybBXcVFq6tDEmOA ```bash
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+MfxRER9iS3UMbEVVJxelBA 连接到各兼容协议端口进行试用：
+84MNbPqybBXcVFq6tDEmOA ```bash
+S4VplU86QvQTC-oeqEpQ5w # 连接到 PostgreSQL 协议端口
+KccEpqd3uySeE4x5QVX20w psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+6e1mht8q5pE3bLIJyZ5VQg # 连接到 MariaDB 协议端口
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+7KxXanvdllu0UtdnWBEc_A # 连接到 Valkey 协议端口
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+Fnd84PWBQPYBnM2oKbpADw 检查磁盘写入、停止或重置数据：
+84MNbPqybBXcVFq6tDEmOA ```bash
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+Qo8lmzgNc1kJ7mLKfRF8BQ # 镜像源代码与公开发布
+Sgfmr3DP2Y7i4ImBLGvUXw 多架构轻量级运行时镜像基于 Debian 最小化的无特权动态运行时环境打包而成。相应的构建脚本和描述文件维护在主源代码存储库的容器打包子目录中：[GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) 和 [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb)。
+@README.md/cs/JmqsWY-SYbSGG3W5C238bA
+FlCDESd40rFw2wip8ecNlQ # Orchestrace kontejnerů AnyDB a místní vývojové prostředí
+fgdQvOYGgVSgBGqa4OPf1w Konfigurace orchestrace kontejnerů pro rychlé spuštění demo klastru AnyDB a komplexního místního vývojového a ladicího prostředí s předpřipravenými trvalými datovými svazky a vestavěným přístupem k administrativní konzoli.
+Iv8tKLkC3MIaeosuutDa1g # Klonování repozitáře nasazení
+Ky7jLYUfzU2pqRU3vW6hFw Skloňte adresář nasazení z veřejného repozitáře kódu pro okamžité spuštění — není třeba stahovat celé zdrojové repozitář:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+Y3SJFByOFY3C9cHl-x2qHQ V sítích v Číně lze klonovat také ze zdroje AtomGit:
+84MNbPqybBXcVFq6tDEmOA ```bash
+LPrtaDYDCgMiffYmKNlOzA git clone --depth 1 https://atomgit.com/anydb/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+Ad50sE5mrETSG2_RH8XSHw # Přehled adresářů
+0snhBg-YOyY5B62QDwxEoQ `.env.example`: Ukázkový soubor proměnných prostředí pro demo klast, včetně výchozích tagů obrazů, portů mapovaných na smyčkovou smyčku hostitele a ukázkových přihlašovacích údajů
+HknMJizwzm9qyyMcxyHbtg `docker-compose.yml`: Lehký orchetrační soubor demo klastu, který sekvenčně spustí metadata plánovač, uzly klíč-hodnotového úložiště a hlavní službu
+0vYS9GnlvSRC2bW2dfrQHg `conf/anydb.nt`: Šablona konfigurace hlavní služby v kontejneru, výchozí nastavení pro připojení k plánovači ve stejné síti a vystavení portů kompatibilního protokolu
+jJj82KlI01NKEAfrT4SzIw `conf/pd.toml`: Konfigurace metadata plánovače s jedinou replikou
+RXHdgAn3Bf-jF2gBFPWYBA `conf/tikv.toml`: Konfigurace distribuovaného úložiště s rozhraním druhé generace a povoleným čištěním na základě TTL
+i9AGqO7XUNjBbxslHqKkAg `conf/pgadmin/servers.json`: Předkonfigurovaný seznam parametrů připojení bez hesla; hesla pro přihlášení k backendu jsou automaticky injikovány pomocí proměnných prostředí
+eieM5TPuKwS6xzpC26apTg `dev/docker-compose.yml`: Orchetrační soubor pro místní vývoj a ladění, který nad demo klast přidává konzolovou službu bez přihlašování
+c5yt4jbs2Peq5Sow7NmRvg `dev/up.js`: Skript pro spuštění na jedno kliknutí, který inicializuje klíče a systémový jazyk a poté spustí všechny vývojové služby
+RXfMrljYONKYcbId1fq2VQ `dev/down.js`: Skript pro zastavení vývojového klastu; místní adresáře trvalých dat se výchozí zachovávají
+b7kM0_sOufauTDLVv4SBvw # Místní vývojové prostředí na jedno kliknutí
+GpTK-3Moo-pclsyme0WEUQ Ideální pro běžný místní vývoj a integrační testování; zároveň spustí metadata uzel, úložištní engine, hlavní službu a vestavěnou administrativní konzoli:
+84MNbPqybBXcVFq6tDEmOA ```bash
+VburiqS2enmeTAiTzFRBhA cd dev
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+dgl_ZE3w71vAYxjgKF8vBw Spouštěcí skript automaticky provede následující nastavení:
+ZhiD7fKNKsroNPZwTQZ7KA Při prvním spuštění vygeneruje místní konfigurační soubor prostředí čitelný pouze aktuálním uživatelem, do nějž zapíše náhodně generovaná hesla pro připojení k backendové databázi a mezipaměti, čímž zabrání jejich vystavení v argumentech příkazového řádku nebo historii repozitáře
+5R9WvIRiJtJpNsb-fj_Ghw Automaticky detekuje jazyk uživatelského rozhraní hostitelského operačního systému a zapíše ho do nastavení konzole, čímž odstraňuje nutnost ručního přepínání jazyků nebo zadávání přihlašovacích údajů konzole
+8aMgDNN0V91q1yq4E6vT6Q V konzoli je předkonfigurován záznam připojení, takže můžete rozhraní pro správu databází a tabulek otevřít přímo, aniž byste museli ručně vyplňovat adresy hostitelů nebo hesla databáze
+DMadAOxGmB8zdFopN9VbUg Po dokončení spuštění se v desktopových prostředích automaticky spustí prohlížeč pro otevření konzole a vypišou se veškeré příkazy pro připojení protokolů spolu s heslem pro přístup k mezipaměti
+q5Y-I1AVaOCnJQMn0UA1yw Popis běžných parametrů:
+ZTKJYsqcE24YZcSNdgtRsQ `--pull`: Stáhne nejnovější obraz z veřejného rejstříku před spuštěním
+BkMrhhVkUDG09PCW9cLx_A `--no-open`: Přeskočí automatické spuštění okna prohlížeče po dokončení spuštění a konfigurace jazyka
+5uBoYpgcZy6KtBoJ8ri8cA `--context`: Explicitně určuje název kontextu kontejnerového engine; pokud je vynechán, dostupné démoni jsou automaticky detekováni
+SANP58wleU0z_WqktBH0Xg `--lang`: Ručně přepíše kód jazyka uživatelského rozhraní; pokud je vynechán, automaticky se přizpůsobí jazyku hostitelského systému
+mLEy5iPyQh2Qoa09w9l8ZA Zastavení vývojového clusteru:
+84MNbPqybBXcVFq6tDEmOA ```bash
+6ns_O6LHWsnfIH7PvN8Mkg # Zastaví a odstraní pouze kontejnery; perzistentní data a lokální konfigurace hesla zůstávají zachovány
+N0Rnr8gzWDEGk-GBQwJHQQ ./down.js
+vaQOawx1hAz3YNVemIxCBw # Zastaví kontejnery a zároveň smaže perzistentní adresář s daty
+7pP26XZ5HTCloUBMgBIQcA ./down.js --clean
+j9puHgaNvpb1sY_XsgqlVw ```
+tvNG4JMi3ZK71VVU2yDiZg # Spuštění demo clusteru
+Lvm69Bx111ipaOhiY2mntw Následující orchestrace je vhodná pro minimální ověření nebo zkušební běhy na serveru, explicitně připojuje perzistentní adresáře do pracovního adresáře hostitele:
+Z3MSrARSIGCf5RWrlw1XJg Vytvoření adresáře pro perzistentní připojení a spuštění na pozadí:
+84MNbPqybBXcVFq6tDEmOA ```bash
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+P58QidgcjcVv7C2jaOdyBQ docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+a_DdJW5BModuxvV3S8jAoA Mapování datových svazků z hostitele do kontejneru je následující:
+W4Sh9rtwsLCmbKlf5nPcUQ `./data/pd` je připojen do adresáře `/pd-data` kontejneru scheduleru, perzistentně ukládá topologii clusteru a stav časových razítek
+zdWOJWR99RiB3H7AWiF2Hg `./data/tikv` je připojen do adresáře `/tikv-data` kontejneru pro úložiště, perzistentně ukládá základní datové páry klíč-hodnota a logy
+7_UTfuEPhmClp6jJsj9-ow Demo orchestrace se výchozí vazou pouze na loopback adresu hostitele a pomocí proměnných prostředí umožňuje lokální zkušební přístup bez hesla; pro veřejné vystavení nebo nasazení do produkce viz ukázkový soubor prostředí, kde samostatně nakonfigurujte přístupové údaje a odeberte přepínač pro přístup bez hesla.
+2blmv18XvQOYZ0e-KF8VQA Kontrola stavu clusteru a zkouška koncových bodů:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+MfxRER9iS3UMbEVVJxelBA Připojení ke každému portu kompatibilního protokolu pro zkusný běh:
+84MNbPqybBXcVFq6tDEmOA ```bash
+S4VplU86QvQTC-oeqEpQ5w # Připojení k portu protokolu PostgreSQL
+KccEpqd3uySeE4x5QVX20w psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+6e1mht8q5pE3bLIJyZ5VQg # Připojit se k portu protokolu MariaDB
+sy2ID0BEWArmSgd6eOsk3A mysql -h 127.0.0.1 -P 3306 -u root -e "SELECT VERSION();"
+7KxXanvdllu0UtdnWBEc_A # Připojit se k portu protokolu Valkey
+_ZpF5Kz6spf52Uw7Co7c5Q redis-cli -h 127.0.0.1 -p 6379 SET hello world
+Xt4QRXDOddCDNSTRy_bjIA redis-cli -h 127.0.0.1 -p 6379 GET hello
+j9puHgaNvpb1sY_XsgqlVw ```
+Fnd84PWBQPYBnM2oKbpADw Zkontrolovat zápisy na disk, zastavit nebo resetovat data:
+84MNbPqybBXcVFq6tDEmOA ```bash
+vXY0YqjyvCkzVW3QDvIGlA ls -lh data/tikv data/pd
+iEW9fFmeFCs1FBMbO2sgqg docker compose down
+7gWFbPyJ2GuB3i6gYJeI2A rm -rf data/pd data/tikv
+j9puHgaNvpb1sY_XsgqlVw ```
+Qo8lmzgNc1kJ7mLKfRF8BQ # Zdrojový kód obrazu a veřejné verze
+Sgfmr3DP2Y7i4ImBLGvUXw Lehké runtime obrazy pro více architektur jsou balíkovány na základě minimálního dynamického runtime prostředí Debian bez privilegí. Odpovídající skripty pro sestavení a popisné soubory jsou udržovány v podsložce pro balíkování kontejnerů hlavního zdrojového úložiště: [GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) a [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb).
