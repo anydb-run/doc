@@ -132,6 +132,8 @@ docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
 
 `docker/tikv.toml` 启用分区存储引擎。就绪脚本逐个检查节点的 `/engine_type` 是否返回 `partitioned-raft-kv`。同机运行时可设置 `TIKV_MEMORY_LIMIT=2g`，让每个节点按各自的内存上限计算缓存和写缓冲预算。默认值 `0` 表示不额外限制。
 
+开发集群沿用[部署仓库的 RocksDB 配置](https://atomgit.com/anydb/doc/blob/main/docker/i18n/zh/README.md#rocksdb-读写配置)，新表文件采用 XXH3 校验，写入列族使用 16 KiB 数据块，深层压实按需构建 Ribbon 过滤器。修改这些参数后依次重启各 TiKV 节点，待当前节点恢复健康再重启下一个，保留原卷。
+
 集群沿用 `pd1_master`、`tikv1_master` 等卷名，镜像默认以 `65532:65532` 运行。旧引擎的数据不会自动转换。确认可以丢弃全部开发数据后，运行 `./tool/env/reset_tikv.sh`。脚本先拉取镜像，成功后才删除 `anydb-tikv` 的卷并重建集群。`SKIP_UP=1` 只删除集群及其卷。
 
 ## 构建与运行
