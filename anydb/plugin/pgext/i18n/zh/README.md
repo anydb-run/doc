@@ -16,11 +16,11 @@ PostgreSQL 缺少单字节整数，也没有无符号整数。本扩展补齐七
 
 ## 安装
 
+将扩展安装到 PostgreSQL 19 后，在每个需要使用它的数据库中执行以下语句。
+
 ```sql
 CREATE EXTENSION anydb_pgext;
 ```
-
-`docker/pg/` 下的镜像会在构建阶段编译安装扩展，并在首次初始化时执行上面的语句。
 
 ## 使用
 
@@ -28,10 +28,10 @@ CREATE EXTENSION anydb_pgext;
 CREATE TABLE counter (
   id u32 PRIMARY KEY,
   delta i8 NOT NULL DEFAULT 1,
-  total u64 NOT NULL DEFAULT 0
+  total u64 NOT NULL DEFAULT 0::u64
 );
 
-INSERT INTO counter VALUES (1, 3, 7), (2, -2, 9);
+INSERT INTO counter VALUES (1::u32, 3, 7::u64), (2::u32, -2, 9::u64);
 
 SELECT id, total + delta FROM counter ORDER BY id;
 SELECT sum(total), avg(total), min(total), max(total) FROM counter;
@@ -99,4 +99,6 @@ FROM embedding ORDER BY d LIMIT 10;
 ./build.sh clippy
 ```
 
-`docker/pg/Dockerfile` 以仓库根为上下文，复制 `pgext/`、`core/int/` 与根清单后在镜像内安装扩展。
+修改运算符矩阵时编辑 `tool/genMatrix.js`，执行 `./build.sh gen` 重新生成 Rust 分片和 SQL。
+
+构建镜像时保留 `plugin/pgext/` 与 `core/int/` 的相对路径，并复制仓库根目录的 Cargo 清单和锁文件。执行 `./build.sh package` 生成扩展安装包。
