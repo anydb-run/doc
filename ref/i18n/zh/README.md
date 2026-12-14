@@ -16,6 +16,23 @@
 | `manifest.nt` | NestedText 统一清单 | 记录仓库地址、标签正则、当前基线、焦点路径与关联转换器 |
 | `script/` | 版本追踪与升级引擎 | `nt.js` 解析器与 `upgrade.js` 执行器 |
 
+## 同步主线源码
+
+外层开发仓库的 `./sync.js` 先更新 ref，再运行刚拉取的 `ref/script/sync.js`。脚本读取 `manifest.nt`，自动补齐 `base/tikv`、`base/pd`、`competitor/tidb`。这三个目录都检出 `master`，本地分支指向清单中 `pinned` 指定的完整提交号。其他按标签跟踪的项目只同步已经检出的目录。
+
+从开发仓库根目录执行以下命令。两台机器分别拉取相同的清单和上游对象，无需复制源码目录。
+
+```sh
+./sync.js
+ssh pj 'cd ~/rs/any && ./sync.js'
+```
+
+只更新参考仓库可运行 `./sync.js ref`。单独使用 ref 仓库时，在仓库根目录执行 `bun script/sync.js`。脚本只从上游读取。遇到未提交改动、来源不符或分支上存在自行提交的内容，先处理对应目录，再重新执行。首次替换未受管理的分离提交时，旧提交保存在该仓库的 `refs/anydb/saved/` 下。
+
+### 更新主线基线
+
+在开发仓库执行 `./upgrade.sh check --only tikv,pd,tidb` 查看主线与固定提交的差异。`apply` 跳过固定提交。确认变更后，同时修改清单、镜像构建参数、源码校验和与引用标签，执行 `./upgrade.sh checkout --only tikv,pd,tidb` 检出。逐库核对 `git branch --show-current` 和 `git rev-parse HEAD`。上游出现新提交不会改变已审查的基线。
+
 ## 常用命令
 
 ```bash

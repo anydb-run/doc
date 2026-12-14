@@ -20,7 +20,7 @@ cd anydb-docker
 
 ## 存储镜像
 
-`image/compose.yaml` 固定 PD、TiKV 的完整提交号及带短提交号的版本标签。`image/pd` 和 `image/tikv` 分别校验源码压缩包，按上游工具链编译并核对二进制的提交号。TiKV 源码来自 v9.0.0-beta.2.pre，程序打印的包版本仍为 9.0.0-beta.1。
+`image/compose.yaml` 固定三个上游仓库的主线提交。标签由 `master-` 和提交号前十二位组成。构建目录 `image/pd`、`image/tikv` 和 `image/tidb` 分别校验源码压缩包的 SHA-256，编译后验证程序输出的完整提交号。TiKV 沿用源码指定的 Rust 工具链，按架构隔离编译缓存。最简部署只运行 PD 和 TiKV，TiDB 经典内核供压测对照。
 
 在部署仓库根目录执行以下命令可为本机构建。新集群使用独立数据目录，旧数据不会自动迁移。
 
@@ -29,13 +29,13 @@ docker compose -f image/compose.yaml build
 docker compose -f image/compose.yaml config --images
 ```
 
-升级时同步修改提交号、源码校验和及标签。维护者通过 `./image/publish.sh --print` 检查目标，登录有写权限的 Docker Hub 账号后执行 `./image/publish.sh` 发布 linux/amd64 和 linux/arm64。可追加 `pd` 或 `tikv` 单独构建发布。用 `docker buildx imagetools inspect` 核对两种架构后再更新开发与压测的版本配置。
+升级时同步修改提交号、源码校验和及标签。维护者通过 `./image/publish.sh --print` 检查目标，登录有写权限的 Docker Hub 账号后分别执行 `./image/publish.sh pd` 和 `./image/publish.sh tikv` 发布 linux/amd64 和 linux/arm64。压测用 TiDB 可单独执行 `docker compose -f image/compose.yaml build tidb` 在本机构建。用 `docker buildx imagetools inspect` 核对两种架构后再更新开发与压测的版本配置。
 
 ## 目录与复用规划
 
 编排配置按最简运行与开发扩展两层拆分，脚本逻辑抽取至公共模块复用，避免在多个文件重复维护相同服务定义与探测代码：
 
-- `docker-compose.yml`：最简核心编排，仅定义元数据调度节点、键值存储节点与主服务，显式挂载持久化数据目录 `./data/storage-v9-pre2/pd` 与 `./data/storage-v9-pre2/tikv`
+- `docker-compose.yml`：最简核心编排，仅定义元数据调度节点、键值存储节点与主服务，显式挂载持久化数据目录 `./data/storage-master/pd` 与 `./data/storage-master/tikv`
 - `docker-compose.dev.yml`：开发扩展编排，复用最简核心网络与服务依赖并追加 pgAdmin 4 与 phpMyAdmin 管理控制台，不包含重复的底层节点定义
 - `up.js`：最简集群一键启动脚本，自动生成高强度随机密钥并启动核心集群
 - `dev.js`：开发环境一键启动脚本，同时拉起最简核心与开发控制台并自动配置控制台语言
@@ -95,14 +95,14 @@ docker compose -f image/compose.yaml config --images
 或直接使用原生 Docker Compose 启动（未初始化 `.env` 时使用示例默认密码）：
 
 ```bash
-mkdir -p data/storage-v9-pre2/pd data/storage-v9-pre2/tikv
+mkdir -p data/storage-master/pd data/storage-master/tikv
 docker compose up -d
 ```
 
 2. 宿主机与容器数据卷映射关系如下：
 
-- `./data/storage-v9-pre2/pd` 挂载至调度节点容器目录 `/pd-data`，持久保存集群拓扑与时间戳状态
-- `./data/storage-v9-pre2/tikv` 挂载至存储节点容器目录 `/tikv-data`，持久保存底层键值与日志数据
+- `./data/storage-master/pd` 挂载至调度节点容器目录 `/pd-data`，持久保存集群拓扑与时间戳状态
+- `./data/storage-master/tikv` 挂载至存储节点容器目录 `/tikv-data`，持久保存底层键值与日志数据
 
 编排默认仅绑定宿主机回环地址 `127.0.0.1`；如需开放外部网络或投入生产部署，请在 `.env` 单独配置高强度 `ANYDB_PASSWORD` 与 `ANYDB_VALKEY_PASSWORD` 并妥善保管接入边界。
 

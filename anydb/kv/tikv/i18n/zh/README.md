@@ -100,7 +100,7 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 - `keyspace_id`、`assert_keyspace`：在提交、预写与悲观加锁入口校验单 keyspace 约束，拒绝跨 keyspace 事务
 - `put`、`delete`、`lock_key`、`shared_lock_key`：写入本地缓冲
 - `lock`：排他悲观锁，单键使用 `WakeUpModeForceLock`，多键使用 `WakeUpModeNormal`
-- `lock_shared` 请求共享锁。当前部署协议不支持该操作，真实客户端明确返回不支持，不能用模拟器的共享锁行为推断集群能力。
+- `lock_shared` 请求共享锁。TiKV 主线支持共享锁，真实客户端尚未接通共享加锁、预写和清锁的完整协议，目前明确返回不支持。只有单键排他锁可以使用强制唤醒模式。多键排他锁使用普通模式，返回值由调用方的读值请求决定。
 - `flush_chunk`、`buffer_batch_get`：乐观 Pipelined DML 的早刷与读己之写
 - `commit`：单 Region 走 1PC，跨 Region 有界事务走 Async Commit，否则 2PC
 - `rollback`：释放锁并丢弃缓冲
@@ -151,6 +151,6 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 
 物理删除必须等待旧快照和复制读者都不再引用该范围。副本读安全时间不能用作删除许可。
 
-PD v9.0.0-beta.2.pre 支持按键空间设置回收屏障。新建键空间时显式指定 `gc_management_type=keyspace_level`。客户端拒绝全局或其他键空间的状态。请求前校验 24 位键空间编号。设置和删除屏障都要匹配所属键空间，屏障过期后可重复删除。
+PD 主线提交 `9bb55e9acb1e` 支持按键空间设置回收屏障。新建键空间时显式指定 `gc_management_type=keyspace_level`。客户端拒绝全局或其他键空间的状态。请求前校验 24 位键空间编号。设置和删除屏障都要匹配所属键空间，屏障过期后可重复删除。
 
 `GcCoordinator` 只推进事务安全点。清锁完成后还需单独推进物理回收安全点，并确认 TiKV 的回收线程采用同一作用域。验证完成前禁止据此开启物理回收。
