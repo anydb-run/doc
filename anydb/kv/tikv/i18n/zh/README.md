@@ -13,7 +13,7 @@ anydb 的其余层只处理相对逻辑键。本 crate 是唯一注入和剥离 
 
 - 单核共享传输对象 `TiKvTransport`，集中管理 PD 客户端、`TsoBatcher`、每 Store `BatchCmdMux`、Region 缓存与健康反馈
 - 轻量视图 `KeyspaceHandle`，按槽位复用同一 `TiKvTransport`，各自注入与校验 4 字节 `x{keyspace}` 前缀并独立计量开销
-- 按 Region 与热点 Bucket 路由的核内缓存，Miss 合并且钳位到 keyspace 的 MemComparable 边界
+- 按区域与热点桶路由。批量点查只向 PD 发送缓存未命中的键，按编码顺序去重并分批请求。单次操作持有已解析的区域，缓存淘汰不影响正在分组的请求。
 - `NotLeader` 与 `EpochNotMatch` 直接更新缓存，不额外访问 PD；Bucket 版本不匹配时就地刷新边界
 - 每 Store 连接池与 `BatchCmdMux`，小请求复用同一条多路复用流并回填 `slow_score`
 - 单核 TSO 微批，把同一 tick 内的请求合并成一次 PD 调用
@@ -100,12 +100,12 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 - `keyspace_id`、`assert_keyspace`：在提交、预写与悲观加锁入口校验单 keyspace 约束，拒绝跨 keyspace 事务
 - `put`、`delete`、`lock_key`、`shared_lock_key`：写入本地缓冲
 - `lock`：排他悲观锁，单键使用 `WakeUpModeForceLock`，多键使用 `WakeUpModeNormal`
-- `lock_shared`：TiKV 9 共享锁，多个共享持有者可以共存，排他锁与共享锁互斥；真实客户端发送 `Op::SharedLock` 并携带 `TXN_PROTOCOL_VERSION`
+- `lock_shared` 请求共享锁。当前部署协议不支持该操作，真实客户端明确返回不支持，不能用模拟器的共享锁行为推断集群能力。
 - `flush_chunk`、`buffer_batch_get`：乐观 Pipelined DML 的早刷与读己之写
 - `commit`：单 Region 走 1PC，跨 Region 有界事务走 Async Commit，否则 2PC
 - `rollback`：释放锁并丢弃缓冲
 
-`LockedKey::shared_lock_li` 递归展开 `LockInfo` 中的共享锁容器，`LockResolver` 会逐个解析容器内的持有者，避免只清除空容器。
+查区期间取消提交，写入和锁仍留在事务中。快速提交的预写一旦发出，结果未明时禁止回滚。服务端明确转入普通两阶段提交后，在等待提交时间戳时取消仍可回滚。
 
 `TimeoutBudget` 决定 `max_execution_duration_ms` 与等锁预算。等锁超时返回 `55P03`，
 语句与事务超时分别映射 `57014` 与 `25P04`。
@@ -116,7 +116,7 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 
 - `pack_key`、`strip_key`：出站注入，入站校验
 - `pack_range`：空上界替换为 keyspace 上界
-- `mce_bound`：供 PD `ScanRegions` 与 CDC `ObservedRange` 钳位
+- `mce_bound`：供 PD `BatchScanRegions` 与 CDC `ObservedRange` 钳位
 - `assert_keyspace_id`：校验编解码器归属的目标 keyspace 编号
 - `resolve_keyspace_layout`：按 `KeyspaceLayout` 顺序解析（并可选创建）多个 `KeyspaceSlot`
 - `validate_unsafe_destroy_range`：本地拒绝跨 keyspace、空区间与系统表范围
@@ -149,9 +149,8 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 
 ### 垃圾回收
 
-`GcCoordinator` 使用 PD 9 原生 GC Barrier，不再使用已废弃的安全点接口：
+物理删除必须等待旧快照和复制读者都不再引用该范围。副本读安全时间不能用作删除许可。
 
-- barrier 标识形如 `anydb_ks{id}_slot_{slot}`
-- 仅 lease holder 通过 `SetGCBarrier` 安装、`DeleteGCBarrier` 移除
-- 通过 `AdvanceTxnSafePoint` 推进事务安全点，由 PD 结合 `gc_life_time` 推导 GC 安全点
-- `GetGCState` 报告的事务安全点与 GC 安全点都不早于 `drop_ts` 后才允许销毁范围
+PD v9.0.0-beta.2.pre 支持按键空间设置回收屏障。新建键空间时显式指定 `gc_management_type=keyspace_level`。客户端拒绝全局或其他键空间的状态。请求前校验 24 位键空间编号。设置和删除屏障都要匹配所属键空间，屏障过期后可重复删除。
+
+`GcCoordinator` 只推进事务安全点。清锁完成后还需单独推进物理回收安全点，并确认 TiKV 的回收线程采用同一作用域。验证完成前禁止据此开启物理回收。
