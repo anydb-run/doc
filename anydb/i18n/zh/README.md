@@ -106,6 +106,18 @@ cd anydb-docker
 
 国内网络可改用 AtomGit 地址 `https://atomgit.com/anydb/docker.git`；更多配置与参数说明见 [docker](https://atomgit.com/anydb/docker)。
 
+## 本地三副本存储集群
+
+在 AnyDB 源码仓库根目录运行以下命令。编排从 `docker/.env` 读取版本，直接拉取已发布的 `anydb/pd` 和 `anydb/tikv`，无需检出镜像构建仓库。
+
+```sh
+docker compose --env-file docker/.env -f docker/docker-compose.yml pull --policy missing
+docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
+./docker/wait_ready.sh
+```
+
+升级前先核对镜像标签、处理已有数据卷。重置脚本 `tool/env/reset_tikv.sh` 会删除当前集群的数据卷，只用于可重建的测试数据。
+
 ## 构建与运行
 
 ```bash
