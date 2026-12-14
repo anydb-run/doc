@@ -29,7 +29,7 @@ docker compose -f image/compose.yaml build
 docker compose -f image/compose.yaml config --images
 ```
 
-升级时同步修改提交号、源码校验和及标签。维护者通过 `./image/publish.sh --print` 检查目标，登录有写权限的 Docker Hub 账号后分别执行 `./image/publish.sh pd` 和 `./image/publish.sh tikv` 发布 linux/amd64 和 linux/arm64。压测用 TiDB 可单独执行 `docker compose -f image/compose.yaml build tidb` 在本机构建。用 `docker buildx imagetools inspect` 核对两种架构后再更新开发与压测的版本配置。
+升级时同步修改提交号、源码校验和及标签。维护者通过 `./image/publish.sh --print` 检查目标，登录有写权限的 Docker Hub 账号后执行 `./image/publish.sh` 发布三个镜像的 linux/amd64 和 linux/arm64 版本。可追加 `pd`、`tikv` 或 `tidb` 单独发布。压测使用 `anydb/tidb`，最简部署无需拉取它。用 `docker buildx imagetools inspect` 核对两种架构后再更新开发与压测的版本配置。
 
 ## 目录与复用规划
 
