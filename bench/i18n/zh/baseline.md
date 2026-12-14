@@ -2,7 +2,7 @@
 
 本目录记录 AnyDB（PostgreSQL 线协议）与 TiDB 在同一套 TiKV 9 集群上的对称压测结果，作为后续内核优化的对照基线。
 
-当前压测配置使用 PD、TiKV 与 TiDB 的主线固定提交。TiDB 使用经典内核。在 bench 仓运行 `docker compose --env-file docker/.env -f docker/docker-compose.yml pull --policy missing pd tikv tidb` 拉取三个镜像。主线用独立数据卷，复测时记录三个程序的完整提交号，以下旧版数字仅作历史对照。
+当前压测配置使用 PD、TiKV 与 TiDB 的主线固定提交。PD 和 TiDB 均采用开源主线的 nextgen 构建。TiDB 使用 SYSTEM 键空间，AnyDB 的引擎数据使用单独的键空间。在 bench 仓运行 `docker compose --env-file docker/.env -f docker/docker-compose.yml pull --policy missing pd tikv tidb` 拉取三个镜像。主线用独立数据卷，复测时记录三个程序的完整提交号，以下旧版数字仅作历史对照。
 
 集群与两端服务均部署在本机，AnyDB 与 TiDB 共用同一个 TiKV / PD，差异只在计算层。
 
@@ -87,7 +87,7 @@ perf report --stdio --no-children -g folded
 
 ```bash
 cd bench
-PD_TAG=master-9bb55e9acb1e TIKV_TAG=master-f259d419080a \
+PD_TAG=master-9bb55e9acb1e-nextgen TIKV_TAG=master-f259d419080a \
   cargo run --release -p anydb_bench --bin valkey_bench -- \
   --out baseline/valkey-8core --flamegraph anydbd
 ```

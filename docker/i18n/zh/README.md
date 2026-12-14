@@ -20,7 +20,7 @@ cd anydb-docker
 
 ## 存储镜像
 
-`image/compose.yaml` 固定三个上游仓库的主线提交。标签由 `master-` 和提交号前十二位组成。构建目录 `image/pd`、`image/tikv` 和 `image/tidb` 分别校验源码压缩包的 SHA-256，编译后验证程序输出的完整提交号。TiKV 沿用源码指定的 Rust 工具链，按架构隔离编译缓存。最简部署只运行 PD 和 TiKV，TiDB 经典内核供压测对照。
+`image/compose.yaml` 固定三个上游仓库的主线提交。标签使用 `master-` 加提交号前十二位。PD 和 TiDB 的标签另加 `-nextgen`，二者的内核必须匹配。PD 经典内核拒绝新建按键空间回收的对象。构建目录 `image/pd`、`image/tikv` 和 `image/tidb` 分别校验源码压缩包的 SHA-256，编译后验证程序输出的完整提交号。TiKV 沿用源码指定的 Rust 工具链，按架构隔离编译缓存。最简部署只运行 PD 和 TiKV，TiDB 供压测对照。TiDB 主线版本的年月取自提交的协调世界时，升级时用源码中的 `NEXT_GEN=1 bash build/compute-tidb-release-version.sh` 核对。
 
 在部署仓库根目录执行以下命令可为本机构建。新集群使用独立数据目录，旧数据不会自动迁移。
 
