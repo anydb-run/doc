@@ -100,7 +100,7 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 - `keyspace_id`、`assert_keyspace`：在提交、预写与悲观加锁入口校验单 keyspace 约束，拒绝跨 keyspace 事务
 - `put`、`delete`、`lock_key`、`shared_lock_key`：写入本地缓冲
 - `lock`：排他悲观锁，单键使用 `WakeUpModeForceLock`，多键使用 `WakeUpModeNormal`
-- `lock_shared` 请求共享锁。TiKV 主线支持共享锁，真实客户端尚未接通共享加锁、预写和清锁的完整协议，目前明确返回不支持。只有单键排他锁可以使用强制唤醒模式。多键排他锁使用普通模式，返回值由调用方的读值请求决定。
+- `lock_shared` 请求共享锁。客户端声明事务协议版本 2，分别编码共享悲观加锁和共享预写。共享锁外层代表一组持有者，不能把它当作单个持有者处理。只有单键排他锁可以使用强制唤醒模式。多键排他锁使用普通模式，返回值由调用方的读值请求决定。
 - `flush_chunk`、`buffer_batch_get`：乐观 Pipelined DML 的早刷与读己之写
 - `commit`：单 Region 走 1PC，跨 Region 有界事务走 Async Commit，否则 2PC
 - `rollback`：释放锁并丢弃缓冲
