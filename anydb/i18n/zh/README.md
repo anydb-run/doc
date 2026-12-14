@@ -116,7 +116,7 @@ docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
 ./docker/wait_ready.sh
 ```
 
-升级前先核对镜像标签、处理已有数据卷。重置脚本 `tool/env/reset_tikv.sh` 会删除当前集群的数据卷，只用于可重建的测试数据。
+升级前先核对镜像标签、处理已有数据卷。重置脚本 `tool/env/reset_tikv.sh` 仅用于此仓的 `anydb-tikv` 开发集群。默认先拉取缺少的镜像，成功后删除测试卷并重新启动。设置 `SKIP_UP=1` 只删除测试集群及其卷。
 
 ## 构建与运行
 
