@@ -1,21 +1,21 @@
 # AnyDB
 
-AnyDB is a distributed, multi-protocol database written entirely in Rust. Built on the [TiKV](https://github.com/tikv/tikv) key-value store and lock-free per-core scheduling, it is natively compatible with four protocols: PostgreSQL (PG), MariaDB (MySQL), Oracle (IvorySQL), and Valkey (Redis).
+AnyDB is a distributed, multi-protocol database written entirely in Rust. Built on the [TiKV](https://github.com/tikv/tikv) key-value store and lock-free per-core scheduling, it currently delivers PostgreSQL (PG) and Valkey (Redis) as the main line, while continuously hardening the shared tenant, catalog, transaction, index, and garbage-collection foundation. MariaDB (MySQL) and Oracle (IvorySQL) keep their implementations and tests but are disabled by default and moved to the roadmap.
 
 It consolidates multiple protocols onto a single distributed storage, multi-tenancy, and metering foundation, eliminating the need to maintain separate clusters for different engines. It also supports smooth horizontal scaling up to the tens-of-millions scale and can host millions of idle connections.
 
-In addition to running as a standalone primary database, AnyDB can be attached directly as a replica of an existing PostgreSQL (PG), MariaDB (MySQL), Oracle, or Valkey (Redis) primary database for offsite backup, read-only analytics offloading, and incremental migration.
+In addition to running as a standalone primary database, AnyDB can be attached directly as a replica of an existing PostgreSQL (PG) or Valkey (Redis) primary database for offsite backup, read-only analytics offloading, and incremental migration. The same capabilities for MariaDB and Oracle remain on the roadmap.
 
 ## Protocol Support
 
-All protocols are enabled on the server by default and can be selectively included using Cargo feature flags. Each protocol listens on a separate port and isolates its own Keyspace using a configurable prefix, allowing a single TiKV cluster to host multiple AnyDB instances without interference.
+PostgreSQL and Valkey are enabled on the server by default and can be selectively trimmed using Cargo feature flags. MariaDB and Oracle are not part of the default feature set and require an explicit opt-in. Each protocol listens on a separate port and isolates its own Keyspace using a configurable prefix, allowing a single TiKV cluster to host multiple AnyDB instances without interference.
 
-| Protocol | Default Port | Feature Flag | Compatibility and Replication Scope |
-| --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | PostgreSQL 19 protocol and bidirectional logical replication via `pgoutput` |
-| MariaDB(MySQL) | `3306` | `mariadb` | MariaDB 11.8 protocol and bidirectional Binlog replication |
-| Oracle(IvorySQL) | `1521` | `oracle` | Semantics based on [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS protocol, and logical change streams |
-| Valkey(Redis) | `6379` | `valkey` | Valkey 9.2 protocol (RESP2 by default, with RESP3 upgrade via `HELLO 3`), Lua 5.1/Function (RESP2 by default, with RESP3 enabled via `setresp(3)`), and `PSYNC2`/AOF replication |
+| Protocol | Default Port | Feature Flag | Default State | Compatibility and Replication Scope |
+| --- | --- | --- | --- | --- |
+| PostgreSQL(PG) | `5432` | `pg` | Enabled | PostgreSQL 19 protocol and bidirectional logical replication via `pgoutput` |
+| Valkey(Redis) | `6379` | `valkey` | Enabled | Valkey 9.2 protocol (RESP2 by default, with RESP3 upgrade via `HELLO 3`), Lua 5.1/Function (RESP2 by default, with RESP3 enabled via `setresp(3)`), and `PSYNC2`/AOF replication |
+| MariaDB(MySQL) | `3306` | `mariadb` | Disabled, roadmap | MariaDB 11.8 protocol and bidirectional Binlog replication |
+| Oracle(IvorySQL) | `1521` | `oracle` | Disabled, roadmap | Semantics based on [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS protocol, and logical change streams |
 
 End-to-end regression tests covering core workflow compatibility with open-source applications and administration tools are available in [compat](https://atomgit.com/anydb/compat).
 
@@ -38,6 +38,17 @@ By ingesting each protocol's native replication stream, AnyDB can synchronize da
 
 - Storage for hundreds of millions of containers: Hash, Set, ZSet, List, Stream, and Bitmap containers in Valkey (Redis) are split into versioned subkeys and stored in TiKV. Large containers are deleted through version switching combined with asynchronous background cleanup, while wakeups for blocking queues are driven by change streams and inter-core notifications.
 - Chinese word segmentation and full-text search: SQL full-text search and Valkey Search both use [mcut](https://crates.io/crates/mcut) for Chinese word segmentation and [lexf](https://crates.io/crates/lexf) for word-form normalization to build inverted indexes.
+
+## Roadmap: MariaDB and Oracle
+
+The user-visible delivery scope for this phase is PostgreSQL, Valkey, and the shared foundation. The MariaDB and Oracle protocol, dialect, system-view, replication, and compatibility suites stay in the repository and the regression gate, but they are not part of the default distribution:
+
+- The default Cargo features of `app/srv` and `app/embed` contain only `pg`, `valkey`, `builtin_all`, and `pg_abi`; building MariaDB or Oracle requires an explicit `mariadb` or `oracle` feature.
+- Container and local development configurations default `mariadb.enabled` and `oracle.enabled` to `false`; dedicated integration configurations can turn them back on.
+- Their task cards live under `issue/next/`, grouped by compatibility suite, administration, replication, ecosystem applications, and performance. The current main line does not dispatch concurrent lanes for them.
+- `./test.sh` and `./sh/clippy.sh` keep using `--all-features`, so existing tests for both engines remain a no-regression gate rather than a current acceptance target.
+
+Re-enabling them requires draining the P0/P1 backlog of PostgreSQL, Valkey, and the shared foundation, providing at least one reproducible real-application acceptance path, and confirming that they do not take over shared executor or protocol paths again.
 
 ## Module Structure
 

@@ -1,21 +1,21 @@
 # AnyDB
 
-AnyDB 是纯 Rust 编写的分布式多协议数据库，基于 [TiKV](https://github.com/tikv/tikv) 键值存储与每核无锁调度构建，原生兼容 PostgreSQL(PG)、MariaDB(MySQL)、Oracle(IvorySQL) 与 Valkey(Redis) 四种协议。
+AnyDB 是纯 Rust 编写的分布式多协议数据库，基于 [TiKV](https://github.com/tikv/tikv) 键值存储与每核无锁调度构建。当前主线交付 PostgreSQL(PG) 与 Valkey(Redis)，并持续夯实租户、目录、事务、索引与回收等底座基础设施；MariaDB(MySQL) 与 Oracle(IvorySQL) 已保留实现与测试，但作为后续路线图，默认不启用。
 
 它将多种协议收敛到同一套分布式存储、多租户与计量底座之上，避免为不同引擎分别维护集群；同时支持千万级规模以下的平滑横向扩展与百万级空闲连接托管。
 
-除作为独立主库运行外，AnyDB 也可以直接挂载为现有 PostgreSQL(PG)、MariaDB(MySQL)、Oracle、Valkey(Redis) 主库的从库，用于异地备份、只读分析分流与渐进式迁移。
+除作为独立主库运行外，AnyDB 也可以直接挂载为现有 PostgreSQL(PG)、Valkey(Redis) 主库的从库，用于异地备份、只读分析分流与渐进式迁移。MariaDB 与 Oracle 的同类能力仍在后续路线图中。
 
 ## 协议支持
 
-服务端默认启用全部协议，可通过 Cargo 特性开关按需裁剪；各协议监听独立端口，并按可配置前缀隔离各自 Keyspace，因此单套 TiKV 集群可以承载多个互不干扰的 AnyDB 实例。
+服务端默认启用 PostgreSQL 与 Valkey，可通过 Cargo 特性开关按需裁剪；MariaDB 与 Oracle 不在默认特性中，需要显式开启。各协议监听独立端口，并按可配置前缀隔离各自 Keyspace，因此单套 TiKV 集群可以承载多个互不干扰的 AnyDB 实例。
 
-| 协议 | 默认端口 | 特性开关 | 兼容与复制范围 |
-| --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | PostgreSQL 19 协议与 `pgoutput` 双向逻辑复制 |
-| MariaDB(MySQL) | `3306` | `mariadb` | MariaDB 11.8 协议与 Binlog 双向复制 |
-| Oracle(IvorySQL) | `1521` | `oracle` | 参考 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 语义、TNS 协议与逻辑变更流 |
-| Valkey(Redis) | `6379` | `valkey` | Valkey 9.2 协议（默认 RESP2，支持 `HELLO 3` 升级 RESP3）、Lua 5.1/Function（默认 RESP2，支持 `setresp(3)` 启用 RESP3）与 `PSYNC2`/AOF 复制 |
+| 协议 | 默认端口 | 特性开关 | 默认状态 | 兼容与复制范围 |
+| --- | --- | --- | --- | --- |
+| PostgreSQL(PG) | `5432` | `pg` | 启用 | PostgreSQL 19 协议与 `pgoutput` 双向逻辑复制 |
+| Valkey(Redis) | `6379` | `valkey` | 启用 | Valkey 9.2 协议（默认 RESP2，支持 `HELLO 3` 升级 RESP3）、Lua 5.1/Function（默认 RESP2，支持 `setresp(3)` 启用 RESP3）与 `PSYNC2`/AOF 复制 |
+| MariaDB(MySQL) | `3306` | `mariadb` | 关闭，后续路线图 | MariaDB 11.8 协议与 Binlog 双向复制 |
+| Oracle(IvorySQL) | `1521` | `oracle` | 关闭，后续路线图 | 参考 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 语义、TNS 协议与逻辑变更流 |
 
 主流程兼容性与开源应用、管理端工具的端到端回归测试位于 [compat](https://atomgit.com/anydb/compat)。
 
@@ -76,6 +76,17 @@ AnyDB 是纯 Rust 编写的分布式多协议数据库，基于 [TiKV](https://g
 读者和复制任务以键空间内的屏障保护历史数据。事务安全点限制新事务可使用的快照。只有在对应范围清锁完成后，才能推进物理回收安全点。副本读进度不能授权删除。
 
 物理销毁还要确认退役提交时间及所有可能持有副本的节点，包括正在下线的节点。关于当前接口和限制，见[存储客户端](../../kv/tikv/i18n/zh/README.md#垃圾回收)。
+
+## 后续路线图：MariaDB 与 Oracle
+
+当前阶段的用户可见交付范围是 PostgreSQL、Valkey 与底座基础设施。MariaDB 与 Oracle 的协议、方言、系统视图、复制与兼容性套件仍保留在代码仓和测试门禁中，但不作为默认发行能力：
+
+- `app/srv` 与 `app/embed` 的默认 Cargo 特性只含 `pg`、`valkey`、`builtin_all` 与 `pg_abi`；构建 MariaDB 或 Oracle 需要显式加 `mariadb`/`oracle`。
+- 容器与本地开发配置默认关闭 `mariadb.enabled` 与 `oracle.enabled`，只在专用联调配置中打开。
+- 对应任务卡集中在 `issue/next/`，按兼容性套件、管理端、复制、生态应用与性能分组；当前主线不按这些卡派发并发泳道。
+- `./test.sh` 与 `./sh/clippy.sh` 继续使用 `--all-features`，把这两个引擎的既有测试作为不回归门禁，而不是当前验收目标。
+
+重新启用前，需要先清空 PostgreSQL、Valkey 与底座基础设施的 P0/P1 待办，给出至少一条可重复的真实应用验收，并确认不会反向占用共享执行器与协议路径。
 
 ## 模块结构
 
