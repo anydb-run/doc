@@ -20,16 +20,26 @@ cd anydb-docker
 
 ## 存储镜像
 
-`image/compose.yaml` 固定三个上游仓库的主线提交。标签使用 `master-` 加提交号前十二位。PD 和 TiDB 的标签另加 `-nextgen`，二者的内核必须匹配。PD 经典内核拒绝新建按键空间回收的对象。构建目录 `image/pd`、`image/tikv` 和 `image/tidb` 分别校验源码压缩包的 SHA-256，编译后验证程序输出的完整提交号。TiKV 沿用源码指定的 Rust 工具链，按架构隔离编译缓存。最简部署只运行 PD 和 TiKV，TiDB 供压测对照。TiDB 主线版本的年月取自提交的协调世界时，升级时用源码中的 `NEXT_GEN=1 bash build/compute-tidb-release-version.sh` 核对。
+启动集群时，Compose 从 `image/release.yaml` 读取已发布的 `anydb/pd` 和 `anydb/tikv`，缺少镜像时自动拉取。日常使用无需编译源码。TiDB 只用于压测对照。
 
-在部署仓库根目录执行以下命令可为本机构建。新集群使用独立数据目录，旧数据不会自动迁移。
+PD 和 TiKV 共用 `image/Dockerfile`，与 AnyDB 使用相同的 `gcr.io/distroless/cc-debian13:nonroot` 基础镜像。运行层只添加服务程序、健康检查用的 `curl` 和缺少的动态库。两个镜像共享健康检查层，均不带命令解释器或包管理器。
+
+### 本地验证
+
+只改运行环境时，直接从已发布的镜像提取各架构的程序。构建会核对完整提交号、PD 内核类型，并在最终镜像中运行版本检查。
 
 ```sh
-docker compose -f image/compose.yaml build
-docker compose -f image/compose.yaml config --images
+./image/publish.sh --skip-build --no-push
 ```
 
-升级时同步修改提交号、源码校验和及标签。维护者通过 `./image/publish.sh --print` 检查目标，登录有写权限的 Docker Hub 账号后执行 `./image/publish.sh` 发布三个镜像的 linux/amd64 和 linux/arm64 版本。可追加 `pd`、`tikv` 或 `tidb` 单独发布。压测使用 `anydb/tidb`，最简部署无需拉取它。用 `docker buildx imagetools inspect` 核对两种架构后再更新开发与压测的版本配置。
+`--no-push` 将结果载入本机，标签为 `anydb/pd:local` 和 `anydb/tikv:local`。本机需支持多架构镜像存储。若只需按当前架构从源码构建，可运行 `docker compose -f image/compose.yaml build pd tikv`，生成的镜像使用发布清单中的标签。
+
+### 升级与发布
+
+- 在 `image/compose.yaml` 更新上游提交号和版本，在对应的 Dockerfile 更新源码压缩包的 SHA-256。TiKV 使用源码指定的 Rust 工具链，按架构隔离编译缓存。
+- 在 `image/release.yaml` 更新标签。标签由 `master-` 和提交号前十二位组成，PD 和 TiDB 还需加 `-nextgen`，以匹配按键空间回收的内核。TiDB 的版本用上游 `NEXT_GEN=1 bash build/compute-tidb-release-version.sh` 核对。
+- 运行 `./image/publish.sh --print pd tikv` 核对目标。登录 Docker Hub 后，运行 `./image/publish.sh pd tikv` 从源码构建并发布。只更新运行环境时可加 `--skip-build`，这会更新已有标签。省略目标且从源码构建时还会发布 TiDB。
+- 用 `docker buildx imagetools inspect` 确认标签同时包含 `linux/amd64` 和 `linux/arm64`，再同步 AnyDB 开发集群和压测仓库的镜像配置。
 
 ## 目录与复用规划
 
@@ -67,7 +77,7 @@ docker compose -f image/compose.yaml config --images
 
 常用参数说明：
 
-- `--pull`：启动前拉取不含本地构建定义的镜像
+- `--pull`：启动前拉取所选服务的镜像，包括 PD 和 TiKV
 - `--no-open`：完成启动与语言配置后不自动拉起浏览器窗口
 - `--context`：显式指定容器引擎上下文名称，未指定时自动探测可用守护进程
 - `--lang`：手动覆盖界面语言代码，未指定时按宿主机系统语言自动匹配
@@ -96,10 +106,12 @@ docker compose -f image/compose.yaml config --images
 
 ```bash
 mkdir -p data/storage-master/pd data/storage-master/tikv
-docker compose up -d
+STORAGE_USER="$(id -u):$(id -g)" docker compose up -d
 ```
 
-2. 宿主机与容器数据卷映射关系如下：
+启动脚本默认使用当前用户的编号和组号写入挂载目录。迁移前先停机备份，确认该用户可以读写已有文件。旧目录不会自动迁移。
+
+2. 数据目录映射
 
 - `./data/storage-master/pd` 挂载至调度节点容器目录 `/pd-data`，持久保存集群拓扑与时间戳状态
 - `./data/storage-master/tikv` 挂载至存储节点容器目录 `/tikv-data`，持久保存底层键值与日志数据

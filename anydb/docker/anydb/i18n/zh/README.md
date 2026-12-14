@@ -14,13 +14,13 @@
 
 ## 快速启动容器集群
 
-日常体验、演示编排与含管理控制台的本机一键开发环境已拆分为独立子仓库，请直接克隆该部署仓库启动：
+部署仓库负责构建和发布 PD、TiKV 镜像。AnyDB 镜像只打包自身的服务端、客户端和默认配置。克隆部署仓库即可启动集群。
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# 启动最简演示集群（自动挂载 ./data/pd 与 ./data/tikv）
+# 启动最简演示集群（数据保存在 ./data/storage-master/ 下）
 ./up.js
 
 # 或启动含免密 pgAdmin 与 phpMyAdmin 控制台的本机一键开发环境（自动适配系统语言）

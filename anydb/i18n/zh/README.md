@@ -110,7 +110,7 @@ AnyDB 是纯 Rust 编写的分布式多协议数据库，基于 [TiKV](https://g
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# 最简核心集群（数据持久化挂载在 ./data/pd 与 ./data/tikv）
+# 最简核心集群（数据保存在 ./data/storage-master/ 下）
 ./up.js
 
 # 或启动含免密 pgAdmin 4 与 phpMyAdmin 控制台的本机一键开发环境
@@ -121,15 +121,18 @@ cd anydb-docker
 
 ## 本地三副本存储集群
 
-在 AnyDB 源码仓库根目录运行以下命令。编排从 `docker/.env` 读取带主线提交号的 `anydb/pd` 与 `anydb/tikv` 标签。已发布的版本可直接拉取。自行构建见[存储镜像](../../../docker/i18n/zh/README.md#存储镜像)。主线使用独立数据卷。
+开发集群复用[部署仓库](https://github.com/anydb-run/docker/blob/main/image/release.yaml)发布的 PD 和 TiKV 镜像。完整镜像名保存在 `docker/.env` 的 `PD_IMAGE` 和 `TIKV_IMAGE`。在 AnyDB 源码仓库根目录启动时，Compose 只拉取本机缺少的镜像。
 
 ```sh
-docker compose --env-file docker/.env -f docker/docker-compose.yml pull --policy missing
 docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
 ./docker/wait_ready.sh
 ```
 
-升级前先核对镜像标签、处理已有数据卷。重置脚本 `tool/env/reset_tikv.sh` 仅用于此仓的 `anydb-tikv` 开发集群。默认先拉取缺少的镜像，成功后删除测试卷并重新启动。设置 `SKIP_UP=1` 只删除测试集群及其卷。
+同一标签重新发布后，可先运行 `docker compose --env-file docker/.env -f docker/docker-compose.yml pull`。验证[本地打包的镜像](https://github.com/anydb-run/doc/blob/main/docker/i18n/zh/README.md#存储镜像)时，在启动命令前加 `PD_IMAGE=anydb/pd:local TIKV_IMAGE=anydb/tikv:local`。
+
+精简镜像默认以用户和组 `65532:65532` 运行。复用旧卷前先停机、备份，确认数据目录及其文件对该用户可写。
+
+重置脚本 `tool/env/reset_tikv.sh` 仅用于此仓的 `anydb-tikv` 开发集群。默认先拉取缺少的镜像，成功后删除测试卷并重新启动。设置 `SKIP_UP=1` 只删除测试集群及其卷。
 
 ## 构建与运行
 
