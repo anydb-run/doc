@@ -128,7 +128,7 @@ docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
 ./docker/wait_ready.sh
 ```
 
-同一标签重新发布后，可先运行 `docker compose --env-file docker/.env -f docker/docker-compose.yml pull`。验证[本地打包的镜像](https://github.com/anydb-run/doc/blob/main/docker/i18n/zh/README.md#存储镜像)时，在启动命令前加 `PD_IMAGE=anydb/pd:local TIKV_IMAGE=anydb/tikv:local`。
+同一标签重新发布后，可先运行 `docker compose --env-file docker/.env -f docker/docker-compose.yml pull --policy always`。验证[本地打包的镜像](https://atomgit.com/anydb/doc/blob/main/docker/i18n/zh/README.md#存储镜像)时，在启动命令前加 `PD_IMAGE=anydb/pd:local TIKV_IMAGE=anydb/tikv:local`。
 
 精简镜像默认以用户和组 `65532:65532` 运行。复用旧卷前先停机、备份，确认数据目录及其文件对该用户可写。
 

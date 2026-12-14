@@ -109,7 +109,7 @@ mkdir -p data/storage-master/pd data/storage-master/tikv
 STORAGE_USER="$(id -u):$(id -g)" docker compose up -d
 ```
 
-启动脚本默认使用当前用户的编号和组号写入挂载目录。迁移前先停机备份，确认该用户可以读写已有文件。旧目录不会自动迁移。
+在 Linux 和 macOS 上，启动脚本默认用当前用户和组写入挂载目录。可在 `.env` 中设置 `STORAGE_USER=用户编号:组编号` 覆盖默认值。迁移前先停机备份，确认该用户可以读写已有文件。旧目录不会自动迁移。
 
 2. 数据目录映射
 
