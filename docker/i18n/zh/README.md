@@ -20,7 +20,7 @@ cd anydb-docker
 
 ## 存储镜像
 
-启动集群时，Compose 从 `image/release.yaml` 读取已发布的 `anydb/pd` 和 `anydb/tikv`，缺少镜像时自动拉取。日常使用无需编译源码。TiDB 只用于压测对照。
+部署集群时，Compose 从 `image/release.yaml` 读取固定提交对应的 `anydb/pd` 和 `anydb/tikv`，缺少镜像时自动拉取。日常使用无需编译源码。TiDB 只用于压测对照。
 
 PD 和 TiKV 共用 `image/Dockerfile`，与 AnyDB 使用相同的 `gcr.io/distroless/cc-debian13:nonroot` 基础镜像。运行层只添加服务程序、健康检查用的 `curl` 和缺少的动态库。两个镜像共享健康检查层，均不带命令解释器或包管理器。
 
@@ -38,14 +38,25 @@ PD 和 TiKV 共用 `image/Dockerfile`，与 AnyDB 使用相同的 `gcr.io/distro
 
 - 在 `image/compose.yaml` 更新上游提交号和版本，在对应的 Dockerfile 更新源码压缩包的 SHA-256。TiKV 使用源码指定的 Rust 工具链，按架构隔离编译缓存。
 - 在 `image/release.yaml` 更新标签。标签由 `master-` 和提交号前十二位组成，PD 和 TiDB 还需加 `-nextgen`，以匹配按键空间回收的内核。TiDB 的版本用上游 `NEXT_GEN=1 bash build/compute-tidb-release-version.sh` 核对。
-- 运行 `./image/publish.sh --print pd tikv` 核对目标。登录 Docker Hub 后，运行 `./image/publish.sh pd tikv` 从源码构建并发布。只更新运行环境时可加 `--skip-build`，这会更新已有标签。省略目标且从源码构建时还会发布 TiDB。
-- 用 `docker buildx imagetools inspect` 确认标签同时包含 `linux/amd64` 和 `linux/arm64`，再同步 AnyDB 开发集群和压测仓库的镜像配置。
+- 运行 `./image/publish.sh --print pd tikv` 核对目标。登录 Docker Hub 后，运行 `./image/publish.sh pd tikv`。PD 和 TiKV 各自的提交标签和 `latest` 指向同一个多架构镜像。只更新运行环境时，加 `--skip-build` 从提交标签提取程序，重新发布这两种标签。
+- 从源码构建且省略目标时还会发布 TiDB。TiDB 只发布提交标签。
+- 用 `docker buildx imagetools inspect` 核对两种标签的摘要及 `linux/amd64`、`linux/arm64` 架构。AnyDB 源码仓库的开发集群默认拉取 `latest`。
+
+## 分区存储引擎
+
+Compose 将 `conf/tikv.toml` 挂载到容器的 `/tikv.toml`。单独运行镜像时也需要挂载配置并指定 `--config=/tikv.toml`。
+
+- `partitioned-raft-kv` 按区域隔离存储，沿用当前引擎默认的 10 GiB 区域分裂阈值，在大区域内按桶统计访问。状态接口 `/engine_type` 返回 `partitioned-raft-kv`，配置接口 `/config` 显示同义名称 `raft-kv2`。
+- 保留第二代接口和过期清理。异步提交与一阶段提交的预写可在 Raft 提交后提前应答。启用自适应批处理、读线程池伸缩、配额自动调节和资源组公平调度。
+- RocksDB 使用格式 5，优化过滤器的内存占用。默认列族和写入列族仅在刷盘时预热块缓存。关闭堆内存采样，排查内存问题时可重新开启。
+
+旧引擎留下的 `./data/tikv/db` 即使为空也会让 TiKV 选择旧引擎。`./up.js` 和 `./dev.js` 遇到该目录会停止启动。切换引擎前先停机，保留所需数据，再用成对的空目录 `./data/pd` 和 `./data/tikv` 初始化。日常重启可直接复用分区引擎的数据。`./down.js --clean` 会同时删除管理面板数据。
 
 ## 目录与复用规划
 
 编排配置按最简运行与开发扩展两层拆分，脚本逻辑抽取至公共模块复用，避免在多个文件重复维护相同服务定义与探测代码：
 
-- `docker-compose.yml`：最简核心编排，仅定义元数据调度节点、键值存储节点与主服务，显式挂载持久化数据目录 `./data/storage-master/pd` 与 `./data/storage-master/tikv`
+- `docker-compose.yml`：最简核心编排，仅定义元数据调度节点、键值存储节点与主服务，显式挂载持久化数据目录 `./data/pd` 与 `./data/tikv`
 - `docker-compose.dev.yml`：开发扩展编排，复用最简核心网络与服务依赖并追加 pgAdmin 4 与 phpMyAdmin 管理控制台，不包含重复的底层节点定义
 - `up.js`：最简集群一键启动脚本，自动生成高强度随机密钥并启动核心集群
 - `dev.js`：开发环境一键启动脚本，同时拉起最简核心与开发控制台并自动配置控制台语言
@@ -105,7 +116,7 @@ PD 和 TiKV 共用 `image/Dockerfile`，与 AnyDB 使用相同的 `gcr.io/distro
 或直接使用原生 Docker Compose 启动（未初始化 `.env` 时使用示例默认密码）：
 
 ```bash
-mkdir -p data/storage-master/pd data/storage-master/tikv
+mkdir -p data/pd data/tikv
 STORAGE_USER="$(id -u):$(id -g)" docker compose up -d
 ```
 
@@ -113,8 +124,8 @@ STORAGE_USER="$(id -u):$(id -g)" docker compose up -d
 
 2. 数据目录映射
 
-- `./data/storage-master/pd` 挂载至调度节点容器目录 `/pd-data`，持久保存集群拓扑与时间戳状态
-- `./data/storage-master/tikv` 挂载至存储节点容器目录 `/tikv-data`，持久保存底层键值与日志数据
+- `./data/pd` 挂载至调度节点容器目录 `/pd-data`，持久保存集群拓扑与时间戳状态
+- `./data/tikv` 挂载至存储节点容器目录 `/tikv-data`，持久保存底层键值与日志数据
 
 编排默认仅绑定宿主机回环地址 `127.0.0.1`；如需开放外部网络或投入生产部署，请在 `.env` 单独配置高强度 `ANYDB_PASSWORD` 与 `ANYDB_VALKEY_PASSWORD` 并妥善保管接入边界。
 
@@ -122,6 +133,7 @@ STORAGE_USER="$(id -u):$(id -g)" docker compose up -d
 
 ```bash
 docker compose ps
+docker compose exec -T tikv curl -fsS http://127.0.0.1:20180/engine_type
 docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
 curl -sf http://127.0.0.1:9187/healthz && echo ""
 ```

@@ -110,7 +110,7 @@ AnyDB 是纯 Rust 编写的分布式多协议数据库，基于 [TiKV](https://g
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# 最简核心集群（数据保存在 ./data/storage-master/ 下）
+# 最简核心集群（数据保存在 ./data/pd 和 ./data/tikv）
 ./up.js
 
 # 或启动含免密 pgAdmin 4 与 phpMyAdmin 控制台的本机一键开发环境
@@ -121,18 +121,18 @@ cd anydb-docker
 
 ## 本地三副本存储集群
 
-开发集群复用[部署仓库](https://github.com/anydb-run/docker/blob/main/image/release.yaml)发布的 PD 和 TiKV 镜像。完整镜像名保存在 `docker/.env` 的 `PD_IMAGE` 和 `TIKV_IMAGE`。在 AnyDB 源码仓库根目录启动时，Compose 只拉取本机缺少的镜像。
+开发集群复用[部署仓库](https://github.com/anydb-run/docker/blob/main/image/publish.sh)发布的 `anydb/pd:latest` 和 `anydb/tikv:latest`。镜像名由 `docker/.env` 中的 `PD_IMAGE` 和 `TIKV_IMAGE` 指定。每次启动都会拉取最新镜像。
 
 ```sh
 docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
 ./docker/wait_ready.sh
 ```
 
-同一标签重新发布后，可先运行 `docker compose --env-file docker/.env -f docker/docker-compose.yml pull --policy always`。验证[本地打包的镜像](https://atomgit.com/anydb/doc/blob/main/docker/i18n/zh/README.md#存储镜像)时，在启动命令前加 `PD_IMAGE=anydb/pd:local TIKV_IMAGE=anydb/tikv:local`。
+离线启动时，在 `up -d` 后加 `--pull never`。验证[本地打包的镜像](https://atomgit.com/anydb/doc/blob/main/docker/i18n/zh/README.md#存储镜像)时，同时在命令前加 `PD_IMAGE=anydb/pd:local TIKV_IMAGE=anydb/tikv:local`。
 
-精简镜像默认以用户和组 `65532:65532` 运行。复用旧卷前先停机、备份，确认数据目录及其文件对该用户可写。
+`docker/tikv.toml` 启用分区存储引擎。就绪脚本逐个检查节点的 `/engine_type` 是否返回 `partitioned-raft-kv`。同机运行时可设置 `TIKV_MEMORY_LIMIT=2g`，让每个节点按各自的内存上限计算缓存和写缓冲预算。默认值 `0` 表示不额外限制。
 
-重置脚本 `tool/env/reset_tikv.sh` 仅用于此仓的 `anydb-tikv` 开发集群。默认先拉取缺少的镜像，成功后删除测试卷并重新启动。设置 `SKIP_UP=1` 只删除测试集群及其卷。
+集群沿用 `pd1_master`、`tikv1_master` 等卷名，镜像默认以 `65532:65532` 运行。旧引擎的数据不会自动转换。确认可以丢弃全部开发数据后，运行 `./tool/env/reset_tikv.sh`。脚本先拉取镜像，成功后才删除 `anydb-tikv` 的卷并重建集群。`SKIP_UP=1` 只删除集群及其卷。
 
 ## 构建与运行
 

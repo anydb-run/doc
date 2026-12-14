@@ -20,7 +20,7 @@
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# 启动最简演示集群（数据保存在 ./data/storage-master/ 下）
+# 启动最简演示集群（数据保存在 ./data/pd 和 ./data/tikv）
 ./up.js
 
 # 或启动含免密 pgAdmin 与 phpMyAdmin 控制台的本机一键开发环境（自动适配系统语言）
