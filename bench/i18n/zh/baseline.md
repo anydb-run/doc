@@ -85,7 +85,7 @@ perf report --stdio --no-children -g folded
 
 ```bash
 cd bench
-PD_TAG=v9.0.0-beta.2.pre-c546b9c TIKV_TAG=v9.0.0-beta.2.pre-423f4d2 \
+PD_TAG=master-9bb55e9acb1e TIKV_TAG=master-f259d419080a \
   cargo run --release -p anydb_bench --bin valkey_bench -- \
   --out baseline/valkey-8core --flamegraph anydbd
 ```
