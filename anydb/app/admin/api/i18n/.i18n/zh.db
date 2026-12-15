@@ -1,0 +1,98 @@
+$R_pJVzZrVBLftLQy5E4hxQ
+id7aolp6hCcFkWzYmkWIkQ # AnyDB 组织管理接口
+qBMnlugnuVepfG1yDxuwtw 通过 [hivk](https://docs.rs/hivk/) 连接管理库和计费库。平台配置计算组，组织管理员给数据库用户分组，财务程序只读本组织的用量。
+ZgsGFtFgo1nk0Ole6--yUg PostgreSQL 和 Valkey 服务可按同一组织内的数据库用户读取组限时。计费明细需由后台发布。
+f-Fb9ko0qTOAGFGEWZfgTQ 这里的组织号来自当前 AnyDB 来源。软件厂商的下游站点可独立分配本地组织号，后台须根据开通回执核对两者。站内用户可加入多个组织，项目属于组织，数据库属于项目。项目成员通过 base0 查询获授权的项目，不持有组织级密码。
+mkHBVXrZNgwPniXCcVo4Rw # 查看本组织每个数据库的用量
+TXUwxfYaAHUfyOYwaV62lQ 按 UTC 自然月读取。下例用环境变量提供只读密码，列出组织 42 在 2026 年 12 月已登记的数据库。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+xAFND_8ftcb_7mFXk6J-eA `usage_page` 从游标 0 开始，返回下个游标和本页数据。字段为引擎与库号，例如 `pg:1` 和 `valkey:1`。遍历期间字段可能重复，按字段去重，禁止直接累加分页结果出账。
+VFSinpzvOufnlRh2sjc5DQ `usage(scope, "pg", 1)` 点查单库。`Scope.user` 填 `Some(7)` 可查看已发布的用户 7 明细。库未登记时返回 `None`，已登记但待同步时返回的 `Database.usage` 为 `None`。
+xGjdYNWeWMBG8ssuaQF38Q `as_of_ms` 为数据截至时间，`cpu_ns` 为当月累计计算纳秒，`storage_byte` 为当前逻辑字节，`storage_byte_sec` 为当月累计字节秒。存储按实际占用随时间累计，当前容量只供展示。CPU 仅接收执行时间，不能把包含网络等待的端到端耗时当作 CPU。
+YCnfqxSyVsPnVI1_R5QnJw # 平台发布快照
+oc7eraWqOdUmqa-jKeByjA 后台使用独立账号连接 `usage::Publisher`，且只能操作计费库的 `usage:*`。所需命令为 `HGET`、`HSET`、`HSETNX`、`EVAL` 和 `EVALSHA`。账号配置权单独授予运维程序。
+O9PzDZWQbwKovw-BKi04bQ `publish(42, scope, "pg", 1, &row)` 接收单库累计值。`Database { name, usage: None }` 仅登记缺失库，不能覆盖已有用量。随后传入 `Some(Usage { ... })` 发布实测值。同一字段只接受更新的截至时间，旧快照和相同内容重试返回 `false`，同一时刻的内容冲突会报错。累计 CPU 或字节秒下降时拒绝发布。当前容量可随删除下降。总览和用户明细是两种查询视角，不重复收费。
+Rb1CJ_qvqfALInVvNuanEA 后台用 Rust 校验整数，通过 Lua 原子比较原始内容再替换，避免大整数丢失精度。该过程只在后台执行。客户关系与价格由 [base0](https://atomgit.com/net3/base0) 的站点服务负责，业务查询不访问计费库。
+IcPwa95MlE3RoIbULi50DA # 服务读取组限时
+V4X9qsfB3v9FnR0cfQhVhw 平台用 `Admin::set_policy_password` 配置独立的只读账号。服务用 `PolicyReader::local` 连接本机套接字，其他程序可向 `PolicyReader::connect` 传入连接配置。
+c2GvKZS_8b318w74eVj2sQ `cpu_ms(Some((42, 7)))` 用一次只读脚本取组织 42 授权与用户 7 选择的交集，并返回其中最大的单次 CPU 毫秒数。交集为空或调用 `cpu_ms(None)` 时读取免费组。缺失配置、无效时限和连接失败都会报错。该账号不能修改分组或读取用量。
+hHCbn_rT020af4wRONfzBw # 管理组
+u3kMP7bJ8xvvj6xrqF6EiA 用 `Admin::connect` 连接管理库。`init` 补齐初始组，`set_group` 修改每次请求的毫秒数。`grant_group` 和 `revoke_group` 开通或暂停某组织可分配的组。
+IGg6lUV5B9k2LTmYWSgNYA `set_org_password` 在管理库配置分组账号，`set_reader_password` 在计费库配置只读账号。两个连接分别传入 `hivk::Conf` 和非空密码。远程连接应配置 `Conf::tls`。使用访问控制文件的部署需在账号变更后持久化权限。
+DQVrl-En5v5vCg9-KzRxHQ `Org::connect` 连接管理库，`group_li` 列出可分配组，`add_user_group` 和 `remove_user_group` 改变选择。`user_group_li` 取选择和授权的交集。`user_cpu_ms` 取有效组最大值，无有效组回落到免费组。仅在登录或策略刷新时查询。
+sSDVuBL_9l1miiob-UoQkw 调用方要先校验组织、用户及数据库编号。管理账号不可交给普通登录用户，下游客户不能持有厂商的全组织只读密码。
+@README.md/en/R_pJVzZrVBLftLQy5E4hxQ
+id7aolp6hCcFkWzYmkWIkQ # AnyDB Organization Management Interface
+qBMnlugnuVepfG1yDxuwtw Connect to the management and billing databases via [hivk](https://docs.rs/hivk/). The platform configures compute groups; organization admins assign database users to groups, and finance programs read only their own organization's usage.
+ZgsGFtFgo1nk0Ole6--yUg PostgreSQL and Valkey services can read group time limits by database user within the same organization. Billing details must be published by the backend.
+f-Fb9ko0qTOAGFGEWZfgTQ The organization number here comes from the current AnyDB source. Downstream sites of the software vendor can independently assign local organization numbers; the backend must cross-check both against the activation receipt. Site users can join multiple organizations; projects belong to organizations, and databases belong to projects. Project members query authorized projects through base0 and do not hold organization-level credentials.
+mkHBVXrZNgwPniXCcVo4Rw # View Usage of Each Database in This Organization
+TXUwxfYaAHUfyOYwaV62lQ Read by UTC calendar month. The example below supplies a read-only password via an environment variable and lists the registered databases for organization 42 in December 2026.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+xAFND_8ftcb_7mFXk6J-eA `usage_page` starts from cursor 0 and returns the next cursor along with the current page of data. Fields are engine and database ID, e.g., `pg:1` and `valkey:1`. Fields may duplicate during iteration; deduplicate by field, and never sum paginated results directly for billing.
+VFSinpzvOufnlRh2sjc5DQ `usage(scope, "pg", 1)` performs a point lookup for a single database. Setting `Scope.user` to `Some(7)` retrieves published details for user 7. Returns `None` if the database is not registered; returns `Database.usage` as `None` if registered but pending sync.
+xGjdYNWeWMBG8ssuaQF38Q `as_of_ms` is the data cutoff time, `cpu_ns` is cumulative compute nanoseconds for the current month, `storage_byte` is current logical bytes, and `storage_byte_sec` is cumulative byte-seconds for the current month. Storage accumulates based on actual usage over time; current capacity is for display only. CPU accepts execution time only; do not treat end-to-end latency including network wait as CPU.
+YCnfqxSyVsPnVI1_R5QnJw # Platform Publishes Snapshots
+oc7eraWqOdUmqa-jKeByjA The backend connects to `usage::Publisher` with a dedicated account restricted to `usage:*` keys in the billing database. Required commands are `HGET`, `HSET`, `HSETNX`, `EVAL`, and `EVALSHA`. Account configuration privileges are separately granted to the operations program.
+O9PzDZWQbwKovw-BKi04bQ `publish(42, scope, "pg", 1, &row)` accepts cumulative values for a single database. `Database { name, usage: None }` only registers a missing database and cannot overwrite existing usage. Subsequently pass `Some(Usage { ... })` to publish measured values. For the same field, only a newer cutoff time is accepted; stale snapshots and same-content retries return `false`, and content conflicts at the same timestamp raise an error. Publishing is rejected if cumulative CPU or byte-seconds decrease. Current capacity may decrease with deletions. Summary and user-level details are two query perspectives; no double-billing applies.
+Rb1CJ_qvqfALInVvNuanEA The backend validates integers in Rust and uses Lua to atomically compare and replace raw content, preventing precision loss with large integers. This process runs only in the backend. Customer relationships and pricing are handled by the site service in [base0](https://atomgit.com/net3/base0); business queries do not access the billing database.
+IcPwa95MlE3RoIbULi50DA # Services Read Group Time Limits
+V4X9qsfB3v9FnR0cfQhVhw The platform configures a dedicated read-only account via `Admin::set_policy_password`. Services use `PolicyReader::local` to connect through a local socket; other programs can pass connection configuration to `PolicyReader::connect`.
+c2GvKZS_8b318w74eVj2sQ `cpu_ms(Some((42, 7)))` uses a single read-only script to compute the intersection of organization 42's authorizations and user 7's selections, and returns the largest single CPU millisecond value among them. When the intersection is empty or `cpu_ms(None)` is called, the free tier is used. Missing configuration, invalid time limits, and connection failures all raise errors. This account cannot modify groupings or read usage.
+hHCbn_rT020af4wRONfzBw # Admin Groups
+u3kMP7bJ8xvvj6xrqF6EiA Use `Admin::connect` to connect to the admin database. `init` populates the initial groups; `set_group` adjusts the millisecond budget per request. `grant_group` and `revoke_group` enable or suspend the groups assignable to an organization.
+IGg6lUV5B9k2LTmYWSgNYA `set_org_password` configures the group account on the admin database; `set_reader_password` configures the read-only account on the billing database. Pass a `hivk::Conf` and a non-empty password to each connection respectively. Remote connections should configure `Conf::tls`. Deployments using access control files must persist privileges after any account change.
+DQVrl-En5v5vCg9-KzRxHQ `Org::connect` connects to the admin database. `group_li` lists assignable groups; `add_user_group` and `remove_user_group` modify the selection. `user_group_li` returns the intersection of the selection and the grants. `user_cpu_ms` takes the maximum across active groups, falling back to the free group when none is active. Query only at login or policy refresh.
+sSDVuBL_9l1miiob-UoQkw Callers must validate the organization, user, and database identifiers first. Admin accounts must never be exposed to regular login users, and downstream customers must not hold the vendor's org-wide read-only password.
