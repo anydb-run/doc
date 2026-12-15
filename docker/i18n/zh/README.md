@@ -24,6 +24,8 @@ cd anydb-docker
 
 PD 和 TiKV 共用 `image/Dockerfile`，与 AnyDB 使用相同的 `gcr.io/distroless/cc-debian13:nonroot` 基础镜像。运行层只添加服务程序、健康检查用的 `curl` 和缺少的动态库。两个镜像共享健康检查层，均不带命令解释器或包管理器。
 
+TiKV 构建阶段从 `liburing-dev` 取得 `liburing.a`，由 [rust-rocksdb](https://github.com/tikv/rust-rocksdb/pull/849) 传给 Cargo 静态链接。构建脚本核对 CMake 选中的静态库和 Cargo 链接指令，并用同一份库做读写测试。运行镜像无需安装 `liburing.so`。宿主机和容器仍需允许相应的系统调用。
+
 ### 本地验证
 
 只改运行环境时，直接从已发布的镜像提取各架构的程序。构建会核对完整提交号、PD 内核类型，并在最终镜像中运行版本检查。
@@ -37,7 +39,7 @@ PD 和 TiKV 共用 `image/Dockerfile`，与 AnyDB 使用相同的 `gcr.io/distro
 ### 升级与发布
 
 - 在 `image/compose.yaml` 更新上游提交号和版本，在对应的 Dockerfile 更新源码压缩包的 SHA-256。TiKV 使用源码指定的 Rust 工具链，按架构隔离编译缓存。
-- 在 `image/release.yaml` 更新标签。标签前缀由 `master-` 和提交号前十二位组成。PD 和 TiDB 追加 `-nextgen`，TiKV 追加存储补丁编号 `-io1`。更换补丁时同步更新发布清单和镜像版本标记，保留旧标签用于回滚。TiDB 的版本用上游 `NEXT_GEN=1 bash build/compute-tidb-release-version.sh` 核对。
+- 在 `image/release.yaml` 更新标签。标签前缀由 `master-` 和提交号前十二位组成。PD 和 TiDB 追加 `-nextgen`，TiKV 追加存储补丁编号，如 `-io2`。更换补丁时同步更新发布清单和镜像版本标记，保留旧标签用于回滚。TiDB 的版本用上游 `NEXT_GEN=1 bash build/compute-tidb-release-version.sh` 核对。
 - 运行 `./image/publish.sh --print pd tikv` 核对目标。登录 Docker Hub 后，运行 `./image/publish.sh pd tikv`。PD 和 TiKV 各自的提交标签和 `latest` 指向同一个多架构镜像。只更新运行环境时，加 `--skip-build` 从提交标签提取程序，重新发布这两种标签。
 - 从源码构建且省略目标时还会发布 TiDB。TiDB 只发布提交标签。
 - 用 `docker buildx imagetools inspect` 核对两种标签的摘要及 `linux/amd64`、`linux/arm64` 架构。AnyDB 源码仓库的开发集群默认拉取 `latest`。
@@ -83,6 +85,11 @@ docker compose logs tikv | grep 'TiKV io_uring probe' | tail -1
 已提交的请求必须等到完成才能释放缓冲区，完成事件丢失可能阻塞线程。跨线程迭代器的异步读取保持关闭。
 
 扫描预读独立控制，默认关闭。`ANYDB_TIKV_SCAN_READAHEAD=1` 允许不限定前缀且不填充缓存的全序扫描跨表文件沿用预读进度。
+
+调整预读前，先区分单个文件内的预读和跨文件扫描。以下接口仍在上游审查中，不能直接写入 `tikv.toml`。
+
+- [文件内自动预读](https://github.com/tikv/rust-rocksdb/pull/869)可按表选项设置初始窗口、最大窗口和触发前的连续读取次数。短扫描可推迟触发以减少无效读取。长扫描可逐步增大上限，同时观察吞吐、实际读取字节数和点查尾延迟。
+- [跨文件预读](https://github.com/tikv/tikv/pull/20492)允许调用方按扫描选择是否沿用预读进度，独立于是否填充块缓存。
 
 ### 在临时集群验证存储优化
 
