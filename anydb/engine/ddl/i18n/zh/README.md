@@ -2,7 +2,7 @@
 
 anydb 的在线 DDL 与物化视图刷新层。
 
-`DdlJob` 按 `hash64(tenant_id)` 分散到 `SYS_DDL_JOB` 的多个分片，不同租户的 `CREATE`、`ALTER`、`DROP` 各走各的键，没有全局锁，也没有热点行。
+`DdlJob` 按 `hash64(org_id)` 分散到 `SYS_DDL_JOB` 的多个分片，不同组织的 `CREATE`、`ALTER`、`DROP` 各走各的键，没有全局锁，也没有热点行。
 
 `TRUNCATE` 与 `DROP TABLE` 只在一个目录事务里交换物理表号或作用域、摘除表描述，并把旧的行区间与全部索引区间写入 GC 队列。区间销毁由每 Keyspace 的 `GcCoordinator` 驱动：仅当 PD API v2 的 GC 安全点与服务安全点都越过 `drop_ts` 后，才调用 `unsafe_destroy_range`，因此前台耗时与表大小无关。
 
@@ -31,8 +31,8 @@ async fn demo(
   meta: &TableMeta,
 ) -> Result<(), Error> {
   let mut executor = DdlExecutor::new(cluster, 1, 1)?;
-  let shard = queue.shard_of(meta.tenant_id.get());
-  // 同一租户的 DDL 串行，其他分片不受影响。
+  let shard = queue.shard_of(meta.org_id.get());
+  // 同一组织的 DDL 串行，其他分片不受影响。
   if let Some(_lease) = queue.try_lease(shard) {
     executor.truncate_table(meta).await?;
   }
@@ -44,7 +44,7 @@ async fn demo(
 
 ### 分片队列
 
-- `DdlQueue::new`、`shard_of`：按租户散列到固定分片。
+- `DdlQueue::new`、`shard_of`：按组织散列到固定分片。
 - `DdlQueue::submit`、`next`、`pending`、`complete`：写入、读取与删除分片内的任务。
 - `DdlQueue::try_lease`：租用单个分片；不同分片可以同时被租用。
 
@@ -76,5 +76,5 @@ async fn demo(
 - `refresh_concurrently`：按唯一键分页读取新旧快照，以有界事务提交最小差异；`begin_refresh` 先占用按视图的刷新围栏，第二个并发刷新直接收到 `RefreshEpochChanged`，中途失败则释放围栏并标记视图需要全量重载，避免可见表停留在无标记的半刷新状态。
 - `MatViewHost`：换表、共享读时间戳、分页快照扫描、单事务差异应用、刷新围栏占用与失败释放的宿主角；差异应用必须校验 `expected_phys_table_id` 与 `expected_refresh_epoch`。
 - `ViewShape`、`action_for`：判断查询是否可增量维护；单表过滤投影、有界主外键内连接与 `COUNT`/`SUM`/`AVG` 生成 `Delta`，其余情况回退全量刷新。
-- `ivm_lease_key`：增量维护租约位于 `SYS_IVM_LEASE`，键由租户、数据库与视图组成。
+- `ivm_lease_key`：增量维护租约位于 `SYS_IVM_LEASE`，键由组织、数据库与视图组成。
 - `acquire`、`renew`、`mark_applied`、`release`：以比较并写维护租约；`acquire` 拒绝零所有者哨兵（返回 `22023`），过期租约以更高 epoch 接管，旧写者在下一次写入时被围栏。

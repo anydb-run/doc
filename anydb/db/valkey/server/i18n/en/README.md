@@ -1,6 +1,6 @@
 # anydb_valkey_server
 
-AnyDB Valkey (Redis) stateless multi-core server, handling request scheduling, distributed `WATCH`/`MULTI`/`EXEC` transactions, sparse unbounded logical databases (`u64`), multi-tenant ACL, and the Pub/Sub cluster event bus.
+AnyDB Valkey (Redis) stateless multi-core server, handling request scheduling, distributed `WATCH`/`MULTI`/`EXEC` transactions, sparse unbounded logical databases (`u64`), multi-org ACL, and the Pub/Sub cluster event bus.
 
 ## Connection-Level and Script-Level Protocol Policies
 

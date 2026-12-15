@@ -4,7 +4,7 @@ anydb 的行存储与事务路由。
 
 行数据按 TiKV Row Format v2 编码并附带 CRC32 校验；`values` 内是去标签的 v2 载荷（整数按最小宽度小端、浮点用 8 字节可比编码、文本与向量为原始字节），与 TiKV `write_v2_as_datum` 对齐，校验字节则按 `encode_for_checksum` 的 `i64_le`、`u64_le`、`u32_le(len) || raw` 规范计算。校验直接对原始载荷切片重算，部分列投影不会解码或复制未请求的列。读取时按列掩码投影，缺失列自动取 `ColumnMeta::default_val`，因此 `ADD COLUMN DEFAULT <常量>` 不需要重写存量行。
 
-Mode A 共享表的每个读写键都带 `_scope_id`，扫描区间钳制在 `[0x04 || scope, 0x04 || (scope + 1))` 内，租户之间不会串读。
+Mode A 共享表的每个读写键都带 `_scope_id`，扫描区间钳制在 `[0x04 || scope, 0x04 || (scope + 1))` 内，组织之间不会串读。
 
 事务层统一驱动悲观、乐观与流水线三种形态：单键点锁使用 `WakeUpModeForceLock`，多键批锁使用 `WakeUpModeNormal`；`FOR SHARE` / `FOR KEY SHARE` 映射为 TiKV 9 共享锁，`FOR UPDATE` / `FOR NO KEY UPDATE` 映射为排他锁，均支持 `NOWAIT`、`SKIP LOCKED`。
 

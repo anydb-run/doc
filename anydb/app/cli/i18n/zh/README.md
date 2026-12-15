@@ -1,6 +1,6 @@
 # anydb_cli
 
-`anydb` 是 anydb 的统一命令行入口：既是纯 Rust 实现的 PostgreSQL v3 交互式客户端，也是租户、库、角色、复制与计费的一站式运维工具。二进制名为 `anydb`，crate 名为 `anydb_cli`，刻意不依赖 `app/embed`，因此可以与嵌入式引擎并行构建。
+`anydb` 是 anydb 的统一命令行入口：既是纯 Rust 实现的 PostgreSQL v3 交互式客户端，也是组织、库、角色、复制与计费的一站式运维工具。二进制名为 `anydb`，crate 名为 `anydb_cli`，刻意不依赖 `app/embed`，因此可以与嵌入式引擎并行构建。
 
 协议层直接复用 [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) 的分帧与 TLS 传输、[`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) 的启动包、SCRAM-SHA-256、`RowDescription` 与 `DataRow` 编解码。keyspace 与巡检命令通过 PD HTTP API v2 访问，不需要启动 TiKV 客户端运行时。
 
@@ -33,10 +33,10 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 | --- | --- |
 | `--host <HOST>` | PostgreSQL / anydbd 地址，默认 `127.0.0.1` |
 | `--port <PORT>` | 端口，默认 `5432` |
-| `--user <USER>` | 登录角色，可写成 `role@tenant` |
+| `--user <USER>` | 登录角色，可写成 `role@org` |
 | `--password <PASSWORD>` | 密码；未给出时读取 `PGPASSWORD` |
 | `--database <DATABASE>` | 目标数据库 |
-| `--tenant <TENANT>` | 会话租户；优先于 `role@tenant` 中的租户 |
+| `--org <ORG>` | 会话组织；优先于 `role@org` 中的组织 |
 | `--keyspace-prefix <PREFIX>` | API v2 keyspace 前缀，默认 `anydb` |
 | `--pd <PD>` | PD HTTP 地址，默认 `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`、`allow`、`prefer`、`require`、`verify-ca`、`verify-full` |
@@ -48,9 +48,9 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 登录路由与 `pg/server` 对齐：
 
-1. `--tenant` 通过启动参数 `tenant` 与 `options=-c tenant=...` 传递。
-2. `--user role@tenant` 直接把复合角色名交给服务端解析。
-3. TLS SNI 使用 `--host`；证书按 `<tenant>.domain` 约定覆盖时，服务端会按最左标签取得租户。
+1. `--org` 通过启动参数 `org` 与 `options=-c org=...` 传递。
+2. `--user role@org` 直接把复合角色名交给服务端解析。
+3. TLS SNI 使用 `--host`；证书按 `<org>.domain` 约定覆盖时，服务端会按最左标签取得组织。
 
 ## 配置文件
 
@@ -62,15 +62,15 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` 只在 `tenant create` / `tenant set-timeout` 未显式给出任何超时参数时，作为 `statement_timeout` 兜底。CLI 不会施加任何全局硬上限，最终限制由租户、库、角色与会话四层取非零最小值。
+`default_org_timeout` 只在 `org create` / `org set-timeout` 未显式给出任何超时参数时，作为 `statement_timeout` 兜底。CLI 不会施加任何全局硬上限，最终限制由组织、库、角色与会话四层取非零最小值。
 
 ## 子命令
 
@@ -95,20 +95,22 @@ anydb keyspace state anydb
 
 `load` 默认只加载；缺失时加 `--auto-create` 走 `POST /pd/api/v2/keyspaces`。`state` 在状态不是 `ENABLED` 时返回非零退出码。
 
-### `tenant`
+### 组织管理
+
+下列命令展示客户端语法。服务端仍在接入部分组织变更操作，包括 `ALTER ORG`。单次查询的 CPU 上限由计算组决定，独立于协议超时。
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` 在当前会话执行 `SET anydb.tenant`，进程退出后不保留；后续命令请显式传 `--tenant acme`。
+`org use` 在当前会话执行 `SET anydb.org`，进程退出后不保留；后续命令请显式传 `--org acme`。
 
-超时参数支持 `ms`、`s`、`m`、`h`、`d` 后缀，生成 `CREATE TENANT ... WITH (...)` 或 `ALTER TENANT ... SET (...)`。
+超时参数支持 `ms`、`s`、`m`、`h`、`d` 后缀，生成 `CREATE ORG ... WITH (...)` 或 `ALTER ORG ... SET (...)`。
 
 ### `database`
 
@@ -119,7 +121,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-`SET` 超出当前租户上限或把租户内上限设为 `0` 时，服务端返回 `42501`；CLI 原样显示并提示降低数值或联系 `TenantAdmin`。`RESET` 让子层重新继承租户上限。
+`SET` 超出当前组织上限或把组织内上限设为 `0` 时，服务端返回 `42501`；CLI 原样显示并提示降低数值或联系 `OrgAdmin`。`RESET` 让子层重新继承组织上限。
 
 ### `role`
 
@@ -131,7 +133,7 @@ anydb role list
 anydb role drop alice
 ```
 
-角色存放在 `SYS_META_ROLE`（物理表 14）中，按租户隔离；同名角色在其它租户不可见。`--conn-limit` 与超时上限同样受租户天花板约束。
+角色存放在 `SYS_META_ROLE`（物理表 14）中，按组织隔离；同名角色在其它组织不可见。`--conn-limit` 与超时上限同样受组织天花板约束。
 
 ### `repl`
 
@@ -148,14 +150,14 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-只读查询 `pg_stat_tenant_usage`、`pg_stat_database_usage`、`pg_billing_current`、`pg_billing_usage_hourly` 与 `pg_billing_usage_daily`。`export` 在全局格式为 `table` 时自动改用 CSV，可用 `--format json` 导出 JSON。
+只读查询 `pg_stat_org_usage`、`pg_stat_database_usage`、`pg_billing_current`、`pg_billing_usage_hourly` 与 `pg_billing_usage_daily`。`export` 在全局格式为 `table` 时自动改用 CSV，可用 `--format json` 导出 JSON。
 
 ### `doctor`
 
@@ -187,8 +189,8 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 
 测试覆盖：
 
-- `clap_args` 解析、`serde_nt` 配置优先级、`--sslmode` / `--no-tls` 与 `role@tenant` 目标格式化。
+- `clap_args` 解析、`serde_nt` 配置优先级、`--sslmode` / `--no-tls` 与 `role@org` 目标格式化。
 - SQL 生成、时长解析、JSON/CSV 格式化与哈希分块逻辑。
-- 使用 `pg/net` 监听器搭建的轻量 mock PG Wire 应答器：cleartext 与 SCRAM-SHA-256 认证、`shell -c`、`billing current`、`tenant create` DDL 原样校验，以及 `42501` 透传。
+- 使用 `pg/net` 监听器搭建的轻量 mock PG Wire 应答器：cleartext 与 SCRAM-SHA-256 认证、`shell -c`、`billing current`、`org create` DDL 原样校验，以及 `42501` 透传。
 - `sslmode=allow` 在明文被 `28000` 拒绝后重连升级 TLS；`hash_page` 出错后连接仍可复用。
 - 模拟 PD 与 PG 端点，验证离线或高负载 Store、缺失 Region 数量、必需 TLS 被拒时 `doctor` 返回非零退出码。

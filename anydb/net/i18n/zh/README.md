@@ -12,6 +12,12 @@ anydb_net 为单核共享网络传输与百万连接脱水池，基于 hio 提�
 
 ## 接口与用法
 
+`RecvBuf::read_into` 把数据读入指定范围。起点不能超过已初始化长度或终点，终点不能超过缓冲区容量或 `u32::MAX`。范围无效时返回 `InvalidInput`，原样归还池块或堆缓冲区，不发起读取。
+
+`TlsAcceptorSlot` 按精确域名、单层通配域名、默认证书的顺序选择证书。域名忽略 ASCII 大小写。`*.example.com` 匹配 `a.example.com`，不匹配 `example.com` 或 `a.b.example.com`。客户端未发送 SNI 时使用默认证书。
+
+运行中用 `TlsAcceptorSlot::insert` 更新证书。更新通配域名会重建缓存，清除子域名先前的未命中记录。直接修改 `TlsSourceTable` 后，调用 `TlsAcceptorSlot::reload` 刷新缓存。
+
 ```rust
 use core::time::Duration;
 use std::net::Ipv4Addr;
@@ -20,7 +26,7 @@ use anydb_engine_spi::{DehydratedOverlay, IdleSessionSpi};
 use anydb_net::{
   IdleConnPool, IdleParkReq, IdleTls, ListenerCfg, NetListener, TlsAcceptorSlot, TlsSource,
 };
-use hio::{net::current_net_core, sync::AbortSource};
+use hio::{current_net_core, sync::AbortSource};
 
 // 定义协议会话状态并实现脱水生命周期
 struct DemoSession {

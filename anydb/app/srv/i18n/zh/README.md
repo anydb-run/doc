@@ -2,13 +2,21 @@
 
 `anydbd` 是 anydb 的服务守护进程：在 `N` 个工作核上绑定 PostgreSQL 监听器，由独立的 Infra 核承载 catalog CDC、GC 与计费，并同时提供 Prometheus 管理端。
 
-它面向需要在单机或容器内跑多租户 PostgreSQL 兼容服务的场景。每个工作核绑定自己的 `SO_REUSEPORT` 监听器，没有中心调度；每个会话只属于一个核。
+它面向需要在单机或容器内跑多组织 PostgreSQL 兼容服务的场景。每个工作核绑定自己的 `SO_REUSEPORT` 监听器，没有中心调度；每个会话只属于一个核。
 
 真实集群启动走 `server::run_topology`：由 `anydb::run_topology` 建立 `N + 1` 绑定拓扑（Infra 核 + 工作核），每个工作核绑定自己的监听器，首个工作核同时承载管理端。`--mock` 配置仍走单线程 `serve`，供确定性测试直接驱动。
 
 同时启用多个引擎特性时，同一工作核在绑定 PostgreSQL 监听器之外，还会按 `EngineModuleSpi` 描述符为其余引擎绑定默认端口（MariaDB `3306`、Oracle `1521`、Valkey `6379`），全部协议共享同一个 `hio` 事件循环。非 PostgreSQL 引擎的协议处理由各自的服务 crate 后续接入，当前装配负责监听、工作核数量与优雅关停。
 
 `pg` 特性同时启用 Wire 服务与管理端；只启用 `mariadb`、`oracle` 或 `valkey` 时，`serve` 只绑定对应引擎的默认端口，管理端不可用。各单特性均可独立编译，互不拉取无关协议栈。
+
+## 跨引擎计算组
+
+同时设置 `ANYDB_POLICY_SOCKET` 和 `ANYDB_POLICY_PASSWORD`，让 PostgreSQL 与 Valkey 工作核通过本机套接字读取管理库。先用 `anydb-admin policy-password` 开通服务只读账号。变量缺一或为空会报错。两者均未设置时使用本地默认组，每次请求 100 毫秒。
+
+每个工作核按组织和已绑定的用户缓存时限。未绑定用户只读免费组。首次读取合并并发请求，缓存命中时无需等待管理库。活跃用户在缓存满 2.5 秒后触发后台刷新，满 5 秒后必须取得新值。空闲用户不会触发轮询。
+
+组读取包含排队最多等待 2 秒，等待不计入业务 CPU。没有有效策略时拒绝执行，PostgreSQL 会回滚打开的事务。已开始的请求沿用原预算。配置组不会改变库权限或历史用量。
 
 ## 自定义插件
 
@@ -74,7 +82,7 @@ target/debug/anydbd --mock --worker-core-cnt 2
 - `--auto-create-keyspace <true|false>`：keyspace 缺失时经 PD API v2 创建，默认开启；显式 `false` 覆盖默认值。
 - `--worker-core-cnt <N>`：SQL 工作核数量；另有 1 个 Infra 核。
 - `--pin-cpu-li <0,2,4>`：显式 CPU 绑定列表。
-- `--default-tenant-timeout <MS>`：`CREATE TENANT` 创建期模板，默认 `0` 表示不限。
+- `--default-org-timeout <MS>`：`CREATE ORG` 创建期模板，默认 `0` 表示不限。
 - `--tls-mode <disabled|allow|require>`：传输安全模式；显式 `disabled` 不会被证书对改写为 `allow`。
 - `--tls-cert <PATH>` / `--tls-key <PATH>`：服务端证书与私钥。
 - `--plain-listen <ADDR>` / `--tls-listen <ADDR>`：明文与独立 TLS 监听地址；两者同时生效。
@@ -97,7 +105,7 @@ worker_core_cnt: 2
 pin_cpu_li: 0, 2
 plain_listen: 0.0.0.0:5432
 admin_listen: 127.0.0.1:9187
-default_tenant_timeout: 0
+default_org_timeout: 0
 tls_mode: disabled
 tikv:
   pd_endpoint_li:
@@ -119,7 +127,7 @@ usage:
 
 `autoid.max_entries` 与 `autoid.max_entry` 都可用，二者等价。
 
-`default_tenant_timeout` 只影响 `CREATE TENANT` 未显式给出限额时的创建期模板，不是运行期硬上限。
+`default_org_timeout` 只影响 `CREATE ORG` 未显式给出限额时的创建期模板，不是运行期硬上限。
 
 ## 管理端
 

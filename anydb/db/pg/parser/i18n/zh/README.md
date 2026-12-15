@@ -2,7 +2,7 @@
 
 PostgreSQL 19 SQL 前端：单次扫描的 DFA 词法器、扁平 `AstArena` 与递归下降解析器。
 
-覆盖查询、DML、DDL、权限、事务、诊断语句、多租户扩展与逻辑复制命令，并提供 `i8`..`u128` 扩展整数类型、`$n` 与 `:name` 参数。
+覆盖查询、DML、DDL、权限、事务、诊断语句、多组织扩展与逻辑复制命令，并提供 `i8`..`u128` 扩展整数类型、`$n` 与 `:name` 参数。
 
 标识符与字面量直接借用源码，关键字通过编译期 `phf` 表分类；语句、表达式和子句节点存放在连续节点池中，用 `StmtId`、`ExprAstId` 与 `NodeList` 寻址，单个节点不产生 `Box` 或嵌套 `Vec`。
 
@@ -82,7 +82,7 @@ fn main() -> anydb_parser::Result<()> {
 
 DDL 与权限：
 
-- `CREATE/ALTER/DROP TENANT`、`USE TENANT`，以及 `SET`/`SHOW`/`RESET` 的 `tenant` 等会话参数。
+- `CREATE/ALTER/DROP ORG`、`USE ORG`，以及 `SET`/`SHOW`/`RESET` 的 `org` 等会话参数。
 - `CREATE/ALTER/DROP DATABASE`、`SCHEMA`、`TABLE`、`INDEX`、`VIEW`、`MATERIALIZED VIEW`、`SEQUENCE`、`TYPE`、`DOMAIN`、`ROLE`、`USER`。
 - 列约束、表约束、主外键、`CHECK`、`DEFAULT`、`GENERATED ... AS (...)` 的 `STORED`/`VIRTUAL`、`UNIQUE NULLS [NOT] DISTINCT`、标识列。
 - `INDEX` 的 `UNIQUE`、`CONCURRENTLY`、`INCLUDE`、部分索引与访问方法，含 `hnsw`/`ivfflat` 的 `vector_l2_ops`、`vector_cosine_ops`、`vector_ip_ops` 算子类。
@@ -120,7 +120,7 @@ walsender 复制文本协议由独立入口解析，不经过 SQL 词法器，�
 - `AstArena`：单一节点池与子节点链接池；`push`、`push_expr`、`push_stmt`、`push_list`。
 - `StmtId`、`ExprAstId`、`NodeId`：`u32` 索引句柄；`Span` 记录字节区间。
 - `NodeList`：连续子节点区间，`list_slice`、`list_iter` 无需分配。
-- `Stmt`：`Select`、`Insert`、`Update`、`Delete`、`Merge`、`Copy`、`Create`、`Alter`、`Drop`、`Grant`、`Truncate`、`Comment`、`Transaction`、`Prepare`、`Execute`、`Deallocate`、`Set`、`Show`、`Reset`、`Explain`、`Do`、`UseTenant`、`Vacuum`、`Analyze`、`Call`、`RefreshMaterializedView`、`Unlisten`、`Discard`、`Listen`、`Notify` 与 `Generic`。
+- `Stmt`：`Select`、`Insert`、`Update`、`Delete`、`Merge`、`Copy`、`Create`、`Alter`、`Drop`、`Grant`、`Truncate`、`Comment`、`Transaction`、`Prepare`、`Execute`、`Deallocate`、`Set`、`Show`、`Reset`、`Explain`、`Do`、`UseOrg`、`Vacuum`、`Analyze`、`Call`、`RefreshMaterializedView`、`Unlisten`、`Discard`、`Listen`、`Notify` 与 `Generic`。
 
 ### 表达式
 

@@ -2,12 +2,12 @@
 
 PostgreSQL 19 语义绑定与 TiKV 9 成本优化器。
 
-它把解析器输出的 AST 绑定为类型完备的逻辑计划，再把逻辑计划拆成 TiKV 协处理器 DAG 与本地算子，并保证 Mode A 租户边界不被绕过。
+它把解析器输出的 AST 绑定为类型完备的逻辑计划，再把逻辑计划拆成 TiKV 协处理器 DAG 与本地算子，并保证 Mode A 组织边界不被绕过。
 
 ## 使用
 
 ```rust
-use anydb_base::{DatabaseId, RoleId, TenantId};
+use anydb_base::{DatabaseId, RoleId, OrgId};
 use anydb_plan::{BindContext, PlanNode, RoleContext, SchemaSnapshot, bind_sql};
 
 fn main() -> Result<(), anydb_plan::Error> {
@@ -15,7 +15,7 @@ fn main() -> Result<(), anydb_plan::Error> {
     "CREATE TABLE account (id int8 PRIMARY KEY, name text NOT NULL);",
   )?;
   let ctx = BindContext::new(
-    TenantId::new(1),
+    OrgId::new(1),
     DatabaseId::new(1),
     "anydb",
     "alice",
@@ -39,7 +39,7 @@ fn main() -> Result<(), anydb_plan::Error> {
 - 每张表自动暴露 `tableoid`、`xmin`，并可从 `SELECT` 与 `WHERE` 引用。
 - `pg_catalog` 与 `information_schema` 的全部 100 个虚拟关系都登记在 `virtual_relation`，列名、类型与可空性同扫描器逐列一致；`NOT NULL` 列同时生成 `contype = 'n'` 约束。计费视图固定 OID 9001–9005。
 - 系统目录与计费视图只读：`INSERT`、`UPDATE`、`DELETE`、`MERGE`、`COPY FROM`、`ALTER`、`DROP`、`TRUNCATE`、`CREATE INDEX`、`FOR UPDATE`/`FOR SHARE` 一律返回 `42501`，超级用户也不例外；`COPY (SELECT ...) TO STDOUT` 保持可用。
-- `RoleScope`（定义在 `anydb_base`）限制计量视图可见性：`DatabaseScoped` 读取 `pg_stat_tenant_usage` 返回 `42501`。
+- `RoleScope`（定义在 `anydb_base`）限制计量视图可见性：`DatabaseScoped` 读取 `pg_stat_org_usage` 返回 `42501`。
 
 ## DML 冲突
 
@@ -89,7 +89,7 @@ fn main() -> Result<(), anydb_plan::Error> {
 
 ## 计划缓存
 
-`PlanCache` 由每个核上的 `Rc<RefCell<...>>` 共享，按 CLOCK 淘汰，容量与命中率可直接读取。`PlanKey` 固定方言引擎、目录纪元、租户、库、角色、行级安全旁路、`search_path`、时区、参数类型与归一化 SQL，任一项变化都会生成独立条目；`PlanScope::new` 显式接收引擎，避免多方言共用缓存时被默认标成 PostgreSQL。`retain_epoch` 在 DDL 或统计更新后丢弃旧纪元计划。
+`PlanCache` 由每个核上的 `Rc<RefCell<...>>` 共享，按 CLOCK 淘汰，容量与命中率可直接读取。`PlanKey` 固定方言引擎、目录纪元、组织、库、角色、行级安全旁路、`search_path`、时区、参数类型与归一化 SQL，任一项变化都会生成独立条目；`PlanScope::new` 显式接收引擎，避免多方言共用缓存时被默认标成 PostgreSQL。`retain_epoch` 在 DDL 或统计更新后丢弃旧纪元计划。
 
 ## 接口
 
@@ -102,7 +102,7 @@ fn main() -> Result<(), anydb_plan::Error> {
 - `select_index`、`IndexProbe`、`IndexPredicate`：按等值前缀、范围、覆盖与排序打分选择二级索引，完全无关的索引返回 `None`。
 - `Histogram`、`CountMinSketch`、`ColumnStat`、`TableStat`、`reorder`：基数估算与连接排序。
 - `AnalyzePlan`：`REQ_TYPE_ANALYZE` 的列或索引统计请求元数据。
-- `PlanCache`、`PlanKey`、`PlanScope` 与 `shared_plan_cache`：每核共享的参数化计划缓存，键包含方言引擎、目录纪元、租户、库、角色、`search_path`、时区与参数类型。
+- `PlanCache`、`PlanKey`、`PlanScope` 与 `shared_plan_cache`：每核共享的参数化计划缓存，键包含方言引擎、目录纪元、组织、库、角色、`search_path`、时区与参数类型。
 - `evaluate_policy`、`select_policy`、`select_using_policy`、`select_check_policy` 与 `PolicySelection`：协议无关的行级安全策略选择。
 
 ## 分组与行锁

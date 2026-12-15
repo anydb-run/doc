@@ -7,6 +7,8 @@
 ## 特性
 
 - 直接复用 `hio_h2::mux` 的连接多路复用、流控与 HPACK，`hio_http_base::grammar` 的字段校验，读写缓冲来自 `hio_buf`。
+- 响应头必须以唯一的 `:status` 开头，允许在最终响应之前收到 103 等信息性响应，拒绝切换协议的 101。尾部字段必须结束流，不能含伪头字段或 `content-length`。字段校验失败后连接关闭，后续请求需重新连接。
+- 发送前检查消息与前缀的总长度、请求路径与预留空间的总长度。超过共享缓冲区的容量上限时返回 `GrpcError::Protocol`。
 - 发出 `SETTINGS_HEADER_TABLE_SIZE = 0`、`SETTINGS_ENABLE_PUSH = 0` 与 4 MiB 初始窗口。
 - 保留响应尾部 `HEADERS` 中的 `grpc-status` 与 `grpc-message`，也正确处理只有尾部的错误响应。
 - 处理 `DATA`、`WINDOW_UPDATE`、`PING`、`RST_STREAM` 与 `GOAWAY`；超过对端最大帧的请求头自动拆为 `HEADERS` + `CONTINUATION`，流级流控错误只重置单条流。

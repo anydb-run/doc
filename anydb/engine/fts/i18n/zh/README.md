@@ -20,7 +20,7 @@ assert!(query.matches(&vector));
 
 英语配置丢弃停用词，但位置计数照常前进，因此跨停用词的短语间距与 PostgreSQL 一致。分词只做 ASCII 小写折叠；多字节字符按原字节保留。
 
-倒排索引不把一整条 posting list 放进一个键。所有行共享 `t{phys}_i{idx}{scope}` 前缀，`ShardedGin::with_prefix` 允许非 SQL 引擎换成 `v{tenant}{db}V{ver}` 逻辑前缀：
+倒排索引不把一整条 posting list 放进一个键。所有行共享 `t{phys}_i{idx}{scope}` 前缀，`ShardedGin::with_prefix` 允许非 SQL 引擎换成 `v{org}{db}V{ver}` 逻辑前缀：
 
 - `\x00 || 词元 || \x01 || u48 分片`：压缩分片，值为 `roaring::RoaringBitmap`，每片最多 `2^16` 个文档偏移。
 - `\x02 || doc_id`：文档到句柄的紧凑行；`\x03 || 类型 || 句柄`：句柄到文档编号。
@@ -71,7 +71,7 @@ assert!(plan.visible(&row).unwrap());
 
 用户提供的非 leakproof 条件永远不会先于策略谓词执行，`1 / (secret - 10)` 看不到被策略隐藏的行。`AND` 逐项拆分，只要 `OR` 中有一个非 leakproof 分支，整个 `OR` 留在本地。
 
-模式 A 的 `_scope_id` 谓词始终加入 `using` 和 `check`，且位于 `BYPASSRLS` 之下。超级用户只跨同库行，不能跨租户。
+模式 A 的 `_scope_id` 谓词始终加入 `using` 和 `check`，且位于 `BYPASSRLS` 之下。超级用户只跨同库行，不能跨组织。
 
 计划缓存键 `PlanCacheKey { role_id, bypass_rls, policy_version, mode_a_scope }` 包含视图安全上下文解析后的有效角色，以及固化进谓词的模式 A 作用域。`SECURITY DEFINER` 视图按属主角色匹配策略，并通过 `SecurityMode::definer` 显式携带属主的 `bypass_rls`/`is_owner` 标志，因此具备 `BYPASSRLS` 或表属主身份的调用者也无法提升该函数权限；`SECURITY INVOKER` 使用调用者自身的标志。
 
@@ -91,19 +91,19 @@ assert!(plan.visible(&row).unwrap());
 `SYS_NOTIFY_LOG` 的键为：
 
 ```text
-t{10}_r {tenant_id} {database_id} {time_bucket} {start_ts} {seq}
+t{10}_r {org_id} {database_id} {time_bucket} {start_ts} {seq}
 ```
 
-所有扫描和 GC 都从 `(tenant_id, database_id)` 前缀开始，跨租户不可见。时间桶按 TSO 物理毫秒每 60 秒切分，GC 只删除整桶，不触碰当前桶。
+所有扫描和 GC 都从 `(org_id, database_id)` 前缀开始，跨组织不可见。时间桶按 TSO 物理毫秒每 60 秒切分，GC 只删除整桶，不触碰当前桶。
 
 ```rust
-use anydb_base::{DatabaseId, TenantId};
+use anydb_base::{DatabaseId, OrgId};
 use anydb_fts::notify::{MemNotifyLog, NotifyBuffer, commit_buffer};
 
 let mut log = MemNotifyLog::new();
 let mut buffer = NotifyBuffer::new();
 buffer.notify("orders", "created").unwrap();
-commit_buffer(&mut buffer, &mut log, TenantId(1), DatabaseId(2), 1 << 18).unwrap();
+commit_buffer(&mut buffer, &mut log, OrgId(1), DatabaseId(2), 1 << 18).unwrap();
 ```
 
 `NotifyHub` 在构造时接收启动 `now_tso`，从该时间戳开始订阅，不回放更早历史。`poll` 每次都从该水位重扫，并按持久化键去重：键按 `start_ts` 排序，但事务按提交顺序可见，若用键序做水位，晚提交的长事务会被永久跳过。去重集合就是这个正确性的代价；`advance_since_ts` 把水位推进到 GC 安全提交界，并清理界下所有键，使长期订阅下集合大小保持有界。
@@ -133,4 +133,4 @@ use anydb_fts::notify::{NotifyHub, ReadyTag, SessionId};
 
 - 10 万文档高频词交集、经分片目录的跨分片压缩归并、短语 `<->` 与距离 `<N>`、墓碑与重建；
 - RLS 宽松/严格组合、默认拒绝、`WITH CHECK` 的 `42501`、ON CONFLICT/`MERGE` 分支校验、`LEAKPROOF` 屏障、模式 A 作用域与计划缓存键；
-- 通知去重、`SAVEPOINT` 回滚、提交/回滚写日志、租户与库隔离、启动历史不回放、晚提交事务、跨核帧交接、睡眠核唤醒、`ReadyForQuery('I')` 帧边界。
+- 通知去重、`SAVEPOINT` 回滚、提交/回滚写日志、组织与库隔离、启动历史不回放、晚提交事务、跨核帧交接、睡眠核唤醒、`ReadyForQuery('I')` 帧边界。

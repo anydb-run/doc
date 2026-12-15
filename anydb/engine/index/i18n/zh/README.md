@@ -9,12 +9,12 @@ anydb 的二级索引、聚簇值、向量索引与在线回填。
 ## 使用
 
 ```rust
-use anydb_base::{ColId, IndexId, OwnedDatum, TenantId};
+use anydb_base::{ColId, IndexId, OwnedDatum, OrgId};
 use anydb_index::{Handle, IndexSpec, Row};
 
 fn build() -> Result<(), anydb_index::Error> {
   let spec = IndexSpec::new(
-    TenantId::new(1),
+    OrgId::new(1),
     1024,
     None,
     IndexId::new(7),
@@ -54,7 +54,7 @@ fn build() -> Result<(), anydb_index::Error> {
 
 - `KvHnsw`：邻接行、向量行、墓碑行与待合并队列的键区间，Mode A 作用域天然隔离。
 - `KvHnswIndex::put_node`、`enqueue`、`flush_delta`、`mark_tombstone`、`search`：写入、合并、墓碑与检索；检索在稀疏图上用有界邻域补全，不会退化为全量向量扫描。
-- `KvHnswIndex::with_logical_prefix`：用调用方逻辑前缀替换 SQL 物理表前缀，供 Valkey Search 等非 SQL 引擎在独立租户与回收域共用同一实现。
+- `KvHnswIndex::with_logical_prefix`：用调用方逻辑前缀替换 SQL 物理表前缀，供 Valkey Search 等非 SQL 引擎在独立组织与回收域共用同一实现。
 - `KvHnswIndex::with_hnsw_params`：指定首次写入配置行时使用的 `M` 与 `EF_CONSTRUCTION`。
 - `UpperLayerCache`：基于 `BoundedLru` 的邻接行只读缓存；命中时不额外读取墓碑行，合并只失效被改写的键。
 

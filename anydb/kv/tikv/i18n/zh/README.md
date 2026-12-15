@@ -7,7 +7,7 @@
 ## 解决的问题
 
 anydb 的其余层只处理相对逻辑键。本 crate 是唯一注入和剥离 `x{keyspace}` 前缀的层，
-并在此拒绝越界键、空范围上界与跨租户销毁请求。
+并在此拒绝越界键、空范围上界与跨组织销毁请求。
 
 同一个传输层同时提供：
 
@@ -138,7 +138,7 @@ let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
 `RpcUsage { tikv_cpu_ns, processed_key_cnt, processed_byte_cnt, write_byte_cnt }` 汇总单个请求的 TiKV 开销。
 
 - `RpcUsage::accumulate` 从 `ExecDetailsV2` 读取 `time_detail_v2.process_wall_time_ns`、`scan_detail_v2.*` 与 `write_detail.process_nanos`。
-- 来源以 `internal_` 开头（GC、CDC、统计、DDL、计费压缩、归档）的请求不计入租户账单。
+- 来源以 `internal_` 开头（GC、CDC、统计、DDL、计费压缩、归档）的请求不计入组织账单。
 - `CoprBatch::usage`、`TiKvClient::usage` / `take_usage` 与 `KeyspaceHandle::usage` / `take_usage` 以单核 `Cell` 暴露各自累计值，多个引擎视图共享传输时互不干扰。
 
 ### CDC

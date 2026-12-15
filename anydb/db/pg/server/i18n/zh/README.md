@@ -4,7 +4,7 @@ anydb 的 PostgreSQL 19 会话状态机：认证登录、SQL 与复制协议分�
 
 ## 解决什么问题
 
-`pg/net` 只负责收发字节与 TLS 握手，引擎只暴露 SQL 与复制接口，两者之间还差一层协议状态机。本 crate 补齐这层：它把 `StartupMessage` 解析成登录请求，经租户路由完成 SCRAM-SHA-256 认证，再把后续报文按语法分派给 `SqlSessionSpi` 或 `ReplHandlerSpi`。
+`pg/net` 只负责收发字节与 TLS 握手，引擎只暴露 SQL 与复制接口，两者之间还差一层协议状态机。本 crate 补齐这层：它把 `StartupMessage` 解析成登录请求，经组织路由完成 SCRAM-SHA-256 认证，再把后续报文按语法分派给 `SqlSessionSpi` 或 `ReplHandlerSpi`。
 
 会话始终留在接受连接的那个 `hio` 核上。运行期没有跨核锁、原子量或共享会话状态；空闲连接连任务与定时器都不保留。
 
@@ -14,7 +14,7 @@ anydb 的 PostgreSQL 19 会话状态机：认证登录、SQL 与复制协议分�
 pg/net Listener
       |
       v
-  pg/server  -- EngineAuthSpi --> 租户、数据库、角色元数据
+  pg/server  -- EngineAuthSpi --> 组织、数据库、角色元数据
       |
       +-- SqlSessionSpi      简单查询、扩展查询、执行与回滚
       +-- ReplHandlerSpi     replication=database 命令与 CopyBoth 流
@@ -46,7 +46,7 @@ where
 {
   let cfg = ServerCfg {
     tls_mode: TlsMode::Allow,
-    default_tenant: Some("acme".into()),
+    default_org: Some("acme".into()),
     ..ServerCfg::default()
   };
   let net = cfg.listener_cfg(anydb_pg_net::NetCfg::default());
@@ -60,20 +60,20 @@ where
 
 ## 启动与登录
 
-`StartupMessage` 支持 `user`、`database`、`options`、`tenant` 与 `replication=database`。
+`StartupMessage` 支持 `user`、`database`、`options`、`org` 与 `replication=database`。
 
 主版本必须为 3；次版本高于 3.2 时回落到 3.2，并先发送 `NegotiateProtocolVersion`。以 `_pq_.` 开头的未知启动参数同样通过该消息回报，客户端据此判断哪些协议扩展未被接受。
 
-租户来源按优先级解析：
+组织来源按优先级解析：
 
-1. TLS SNI 的 `<tenant>.domain`；
-2. `options -c tenant=...` 或 `-c anydb.tenant=...`；
-3. 复合角色名 `<role>@<tenant>`；
-4. 单租户或嵌入式部署配置的默认租户。
+1. TLS SNI 的 `<org>.domain`；
+2. `options -c org=...` 或 `-c anydb.org=...`；
+3. 复合角色名 `<role>@<org>`；
+4. 单组织或嵌入式部署配置的默认组织。
 
-`EngineAuthSpi` 按 `(tenant_id, name)` 返回租户隔离的角色、数据库与超时上限；随后校验 `min_nonzero(tenant.max_conn, database.max_conn, role.conn_limit)`，超额返回 `53300`。
+`EngineAuthSpi` 按 `(org_id, name)` 返回组织隔离的角色、数据库与超时上限；随后校验 `min_nonzero(org.max_conn, database.max_conn, role.conn_limit)`，超额返回 `53300`。
 
-认证固定使用 SCRAM-SHA-256，校验子来自角色的 `TenantRole.credential`。角色的 `rolvaliduntil`（`TenantRole.valid_until_us`）已过期时同样以 `28P01` 拒绝，客户端无法据此区分密码错误与凭据过期。成功后按 PG 19 顺序发送 `server_version=19.0`、`server_version_num=190000`、编码、`DateStyle`、`TimeZone`、`integer_datetimes`、`standard_conforming_strings` 与 `is_superuser`，再发 `BackendKeyData` 与首个 `ReadyForQuery`。
+认证固定使用 SCRAM-SHA-256，校验子来自角色的 `OrgRole.credential`。角色的 `rolvaliduntil`（`OrgRole.valid_until_us`）已过期时同样以 `28P01` 拒绝，客户端无法据此区分密码错误与凭据过期。成功后按 PG 19 顺序发送 `server_version=19.0`、`server_version_num=190000`、编码、`DateStyle`、`TimeZone`、`integer_datetimes`、`standard_conforming_strings` 与 `is_superuser`，再发 `BackendKeyData` 与首个 `ReadyForQuery`。
 
 `SessionIdentity` 在认证时一次写入，并以 `Rc<SessionIdentity>` 在活动会话与停放会话之间共享；其中的数据库名是裸名，与目录里的 `pg_database.datname` 一致。
 
@@ -93,7 +93,7 @@ where
 
 ## 超时
 
-五个 GUC 都由 `EffectiveTimeout::resolve(session, tenant, database, role)` 计算，每层取最小非零值。`0` 只表示该层未设，不能关闭上层上限；没有全局运行期硬顶。
+五个 GUC 都由 `EffectiveTimeout::resolve(session, org, database, role)` 计算，每层取最小非零值。`0` 只表示该层未设，不能关闭上层上限；没有全局运行期硬顶。
 
 | GUC | SQLSTATE | 级别 |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ where
 
 超时、取消与断开都会先触发 `AbortToken`，再调用 `abort_and_rollback()` 释放悲观锁与未提交事务。
 
-租户、数据库与角色的上限在登录时写入不可变 `SessionIdentity`；每次 `SET` 后按这些上限重新求解。已认证连接要感知事后下调的元数据上限，需要重新登录。
+组织、数据库与角色的上限在登录时写入不可变 `SessionIdentity`；每次 `SET` 后按这些上限重新求解。已认证连接要感知事后下调的元数据上限，需要重新登录。
 
 会话还暴露 `anydb.on_conflict_defer_autoid`（默认 `on`），由 `SET`、`SHOW`、`RESET` 直接回答。
 
@@ -131,18 +131,18 @@ where
 
 - `Disabled`：无证书，`SSLRequest` 回 `N`，接受明文。
 - `Allow`：同一监听同时接受明文与 TLS，支持 PG 17 直接 TLS 的 `0x16` 起始与内核 TLS 卸载。
-- `Require`：明文启动返回 `28000`；租户的 `require_tls` 也返回 `28000`。
+- `Require`：明文启动返回 `28000`；组织的 `require_tls` 也返回 `28000`。
 
-SNI 由传输集成方在 `serve_conn` 时传入。`pg/net` 当前的监听器不暴露 SNI，生产入口使用默认租户或 `options`/复合角色名完成路由；测试直接传入 SNI 覆盖优先级。
+SNI 由传输集成方在 `serve_conn` 时传入。`pg/net` 当前的监听器不暴露 SNI，生产入口使用默认组织或 `options`/复合角色名完成路由；测试直接传入 SNI 覆盖优先级。
 
 ## 测试
 
 集成测试用真实回环 TCP 与 TLS 连接，并实现三个 SPI 的模拟执行器：
 
-- 启动、参数突发、`user@tenant`、`options`、SNI、SCRAM 与 `28P01`；
+- 启动、参数突发、`user@org`、`options`、SNI、SCRAM 与 `28P01`；
 - 多语句遇错停止、完整 `ErrorResponse` 字段、扩展查询 `'E'` 状态与 `Sync` 恢复、`PortalSuspended`；
 - `replication=database` 同连接混合 SQL 与复制命令；
-- 五个超时、租户上限与零值绕过、FATAL 关闭；
+- 五个超时、组织上限与零值绕过、FATAL 关闭；
 - `CancelRequest` 的活跃与停放两条路径、错误密钥、3.0 与 3.2；
 - `IdleTcpSet` 停放/取回、GUC 与预备语句恢复、深休眠页序列化；
 - TLS 升级、直接 TLS 与 `Disabled` 回 `N`。
