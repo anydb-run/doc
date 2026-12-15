@@ -33,10 +33,10 @@ anydb-admin --port 6380 usage 42 202612 --user 7
 anydb-admin --port 6380 publish 42 202612 pg 1 orders.json
 ```
 
-`orders.json` 中的时间为 UTC 毫秒。计费依据为 CPU 纳秒和存储字节秒。当前容量减少不会抵消此前的存储消耗。
+`orders.json` 中的 `as_of_ms` 是截至时间，按 Unix 毫秒记录。下例当月累计 CPU 时间为 1,500 毫秒，发布时填 1,500,000 微秒。1 GB 数据保留 12 小时后已删除，当前容量为零，累计存储用量仍为 500,000,000 字节·天。
 
 ```json
-{"name":"orders","usage":{"as_of_ms":1797000000000,"cpu_ns":28800000000000,"storage_byte":1073741824,"storage_byte_sec":2319282339840000}}
+{"name":"orders","usage":{"as_of_ms":1797000000000,"cpu_us":1500000,"storage_byte":0,"storage_byte_day":500000000}}
 ```
 
 ## 开通和调整计算组
