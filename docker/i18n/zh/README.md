@@ -37,7 +37,7 @@ PD 和 TiKV 共用 `image/Dockerfile`，与 AnyDB 使用相同的 `gcr.io/distro
 ### 升级与发布
 
 - 在 `image/compose.yaml` 更新上游提交号和版本，在对应的 Dockerfile 更新源码压缩包的 SHA-256。TiKV 使用源码指定的 Rust 工具链，按架构隔离编译缓存。
-- 在 `image/release.yaml` 更新标签。标签由 `master-` 和提交号前十二位组成，PD 和 TiDB 还需加 `-nextgen`，以匹配按键空间回收的内核。TiDB 的版本用上游 `NEXT_GEN=1 bash build/compute-tidb-release-version.sh` 核对。
+- 在 `image/release.yaml` 更新标签。标签前缀由 `master-` 和提交号前十二位组成。PD 和 TiDB 追加 `-nextgen`，TiKV 追加存储补丁编号 `-io1`。更换补丁时同步更新发布清单和镜像版本标记，保留旧标签用于回滚。TiDB 的版本用上游 `NEXT_GEN=1 bash build/compute-tidb-release-version.sh` 核对。
 - 运行 `./image/publish.sh --print pd tikv` 核对目标。登录 Docker Hub 后，运行 `./image/publish.sh pd tikv`。PD 和 TiKV 各自的提交标签和 `latest` 指向同一个多架构镜像。只更新运行环境时，加 `--skip-build` 从提交标签提取程序，重新发布这两种标签。
 - 从源码构建且省略目标时还会发布 TiDB。TiDB 只发布提交标签。
 - 用 `docker buildx imagetools inspect` 核对两种标签的摘要及 `linux/amd64`、`linux/arm64` 架构。AnyDB 源码仓库的开发集群默认拉取 `latest`。
@@ -64,6 +64,31 @@ Compose 将 `conf/tikv.toml` 挂载到容器的 `/tikv.toml`。单独运行镜�
 ```sh
 docker compose exec -T tikv curl -fsS http://127.0.0.1:20180/config
 ```
+
+### 可选的读取优化
+
+TiKV 正式镜像支持以下开关，默认都关闭。在部署目录的 `.env` 设置，重新创建 TiKV 容器后生效。切换开关不改变存储格式。
+
+- `ANYDB_TIKV_SCAN_READAHEAD=1` 允许全序扫描跨表文件沿用预读进度，仅作用于不限定前缀且不填充缓存的迭代器。
+- `ANYDB_TIKV_IO_URING=1` 在批量读取时尝试使用 io_uring。日志中的 `synchronous fallback` 表示探测未通过，继续同步读取。不要为了测试放宽容器权限。已提交的读请求必须等到完成才能释放缓冲区，完成事件丢失可能阻塞线程。迭代器可以跨线程移动，因此保持迭代器异步读取关闭。
+
+### 在临时集群验证存储优化
+
+在部署仓库根目录运行以下命令。需要 Docker Buildx、Compose 和 Python 3。构建只加载本机架构的 `anydb/tikv:io-local`，不修改发布标签。验证脚本创建独立网络和临时目录，不映射宿主机端口，也不读写已有集群数据。
+
+```sh
+./image/io/build.sh
+./image/io/verify.sh
+DIRECT_IO=true ./image/io/verify.sh
+```
+
+验证脚本写入随机二进制值，检查扫描结果、表文件和分区实际配置，重启后逐键校验摘要与过期状态。脚本默认请求两项读取优化，可将两个开关设为 `0` 验证默认路径。
+
+可用 `TIKV_TEST_IMAGE` 指定已加载的发布镜像，用 `TIKV_TEST_PLATFORM` 指定 `linux/amd64` 或 `linux/arm64`。跨架构运行需要宿主机支持目标架构。
+
+`DIRECT_IO=true` 只为测试集群的刷盘和压实开启直接 I/O，要求挂载目录支持。前台读和日志同步策略保持不变。
+
+构建时还会在独立 RocksDB 库验证大值分离、快照和回收。当前分区合并只迁移表文件，未处理大值文件编号冲突和索引重写，TiKV 保持大值分离关闭。
 
 ## 目录与复用规划
 
