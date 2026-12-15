@@ -20,7 +20,7 @@ assert!(query.matches(&vector));
 
 The English configuration drops stop words but position counters still advance, so phrase gaps across stop words match PostgreSQL. Tokenization performs only ASCII case folding; multi-byte characters are preserved as raw bytes.
 
-The inverted index does not store an entire posting list in a single key. All rows share the `t{phys}_i{idx}{scope}` prefix; `ShardedGin::with_prefix` lets non-SQL engines switch to a `v{org}{db}V{ver}` logical prefix:
+The inverted index does not place an entire posting list into a single key. All rows share the `t{phys}_i{idx}{scope}` prefix; `ShardedGin::with_prefix` allows non-SQL engines to switch to the `v{org}{db}V{ver}` logical prefix:
 
 - `\x00 || term || \x01 || u48 shard`: compressed shard; value is a `roaring::RoaringBitmap`, each shard holds at most `2^16` document offsets.
 - `\x02 || doc_id`: compact document-to-handle row; `\x03 || type || handle`: handle-to-document-number.
@@ -71,7 +71,7 @@ The `LEAKPROOF` barrier splits the policy predicate into two parts:
 
 User-supplied non-leakproof conditions are never evaluated before the policy predicate; `1 / (secret - 10)` cannot see rows hidden by the policy. `AND` is split term by term, and if any `OR` branch is non-leakproof, the entire `OR` stays local.
 
-The Mode A `_scope_id` predicate is always added to `using` and `check`, and sits below `BYPASSRLS`. Superusers can only cross rows within the same database, not across orgs.
+In Mode A, the `_scope_id` predicate is always added to `using` and `check`, and is positioned under `BYPASSRLS`. Superusers can only cross rows within the same database, not across organizations.
 
 The plan cache key `PlanCacheKey { role_id, bypass_rls, policy_version, mode_a_scope }` includes the effective role after resolving the view's security context, plus the Mode A scope baked into the predicate. A `SECURITY DEFINER` view matches policies as the owner role and explicitly carries the owner's `bypass_rls`/`is_owner` flags via `SecurityMode::definer`, so even a caller holding `BYPASSRLS` or table-owner identity cannot escalate privileges through the function; `SECURITY INVOKER` uses the caller's own flags.
 
@@ -94,7 +94,7 @@ The key for `SYS_NOTIFY_LOG` is:
 t{10}_r {org_id} {database_id} {time_bucket} {start_ts} {seq}
 ```
 
-All scans and GC runs start from the `(org_id, database_id)` prefix and are invisible across orgs. Time buckets are split every 60 seconds on TSO physical milliseconds; GC deletes only whole buckets and does not touch the current bucket.
+All scans and GC start from the `(org_id, database_id)` prefix, making them invisible across organizations. Time buckets are partitioned every 60 seconds by TSO physical milliseconds; GC only deletes entire buckets and does not touch the current bucket.
 
 ```rust
 use anydb_base::{DatabaseId, OrgId};
@@ -131,6 +131,7 @@ use anydb_fts::notify::{NotifyHub, ReadyTag, SessionId};
 
 `engine/fts/tests/` covers:
 
-- high-frequency-word intersection over 100k documents, cross-shard compressed merge via shard directories, phrase `<->` and distance `<N>`, tombstones and rebuild;
+- Cross-shard high-frequency term intersection and compressed merge. Tests assign document IDs starting before shard boundaries, verifying automatic merge, manual delta clearing, and hit-set consistency before and after merge;
+- Phrase `<->` and distance `<N>`, tombstones and rebuild;
 - RLS permissive/strict combinations, default-deny, `42501` from `WITH CHECK`, ON CONFLICT/`MERGE` branch validation, `LEAKPROOF` barriers, Pattern A scoping and plan-cache keys;
-- notification deduplication, `SAVEPOINT` rollback, commit/rollback log writes, org and database isolation, no replay of startup history, late-committed transactions, cross-core frame handoff, sleeping-core wake, and `ReadyForQuery('I')` frame boundaries.
+- Notification deduplication, `SAVEPOINT` rollback, commit/rollback write logs, organization and database isolation, no replay of startup history, late-commit transactions, cross-core frame handoff, sleeping-core wakeup, `ReadyForQuery('I')` frame boundary.

@@ -31,7 +31,7 @@ AnyDB 是纯 Rust 编写的分布式多协议数据库，基于 [TiKV](https://g
 
 平台和软件厂商可以分别用 [base0](https://atomgit.com/net3/base0) 管理自己的直接客户，按各自的价格出账。用户可加入多个组织，在各组织承担不同角色。组织负责付款，项目用于授权和分账。每个组织有一个名称为空的默认项目，也可创建具名项目。每个项目只属于一个组织，每个数据库只属于一个项目。
 
-组织编号只在本站有效。可信后台核验建库回执后，调用 [接入库](https://atomgit.com/anydb/anydb/tree/main/app/base0) 的 `AnyDbSource::bind`，将来源、引擎和库号绑定到本站项目。来源号对应上游实例和上游组织。项目成员仍需单独取得 AnyDB 的数据库登录和权限。
+组织编号只在本站有效。可信后台核验建库回执后，调用 [base0 接入库](https://atomgit.com/net3/base0/tree/main/anydb) 的 `AnyDbSource::bind`，将来源、引擎和库号绑定到本站项目。来源号对应上游实例和上游组织。项目成员仍需单独取得 AnyDB 的数据库登录和权限。
 
 base0 按业务命令审计。例如登记数据库归属时，PostgreSQL 通过审计视图的触发器调用处理函数，Valkey 在一次函数调用中完成处理。成功后写入 `audit_log`。读取、拒绝和失败需由可信后台另记。该日志不覆盖 AnyDB 中逐条执行的 SQL、Valkey 命令和 Lua 脚本。
 
@@ -51,7 +51,7 @@ PostgreSQL 组织管理员可按权限建库。新库创建 `public` 模式，�
 
 通过[管理命令行](https://atomgit.com/anydb/anydb/tree/main/app/admin/cli)或 [Rust 接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api) 在 Valkey 管理库配置计算组。PostgreSQL 和 Valkey 登录可显式绑定到同一组织内的数据库用户。服务用独立只读账号同步组配置。
 
-后台可向 Valkey 计费库发布每库的月累计 CPU 时间、当前逻辑容量和月累计字节秒。组织只读账号只能查看本组织的用量。`AnyDbSource::sync_month` 对照上游目录、项目绑定和历史记录导入月度快照。尚未同步的用量不能当零处理。普通查询无需访问 base0 或计费库。
+AnyDB 不依赖 base0。后台可向 Valkey 计费库发布每库的月累计 CPU 时间、当前逻辑容量和月累计字节秒。组织只读账号只能查看本组织的用量。base0 使用 `hivk` 连接这个只读库，由 `AnyDbSource::sync_month` 对照上游目录、项目绑定和历史记录导入月度快照。尚未同步的用量不能当零处理。普通查询无需访问 base0 或计费库。
 
 用户通过 base0 的 `bill_view(uid)` 查看所加入组织的开销，按权限查看项目和数据库明细。已发布的数据库用户明细可与整库总量核对，只计费一次。自动开通、按用户自动发布用量和跨组织共享库分账仍待接入。
 

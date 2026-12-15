@@ -2,13 +2,21 @@
 
 `anydbd` is the service daemon for anydb: it binds PostgreSQL listeners on `N` worker cores, with a dedicated Infra core handling catalog CDC, GC, and billing, while also exposing a Prometheus management endpoint.
 
-It targets scenarios where multi-org PostgreSQL-compatible services need to run on a single host or inside a container. Each worker core binds its own `SO_REUSEPORT` listener with no central scheduler; each session belongs to exactly one core.
+It targets scenarios where multi-organization PostgreSQL-compatible services must run on a single host or inside a container. Each worker core binds its own `SO_REUSEPORT` listener; there is no central scheduler, and each session belongs to a single core.
 
 A real cluster startup goes through `server::run_topology`: `anydb::run_topology` establishes an `N + 1` bind topology (Infra core + worker cores), where each worker core binds its own listener and the first worker core also hosts the management endpoint. The `--mock` configuration still uses single-threaded `serve`, driven directly by deterministic tests.
 
 When multiple engine features are enabled simultaneously, a worker core binds default ports for the remaining engines (MariaDB `3306`, Oracle `1521`, Valkey `6379`) in addition to the PostgreSQL listener, per the `EngineModuleSpi` descriptors. All protocols share the same `hio` event loop. Protocol handling for non-PostgreSQL engines is wired in by their respective service crates later; the current assembly is responsible for listening, worker core count, and graceful shutdown.
 
 The `pg` feature enables both the Wire service and the management endpoint; when only `mariadb`, `oracle`, or `valkey` is enabled, `serve` binds only the corresponding engine's default port and the management endpoint is unavailable. Each single feature can be compiled independently without pulling in unrelated protocol stacks.
+
+## Cross-Engine Compute Groups
+
+Set both `ANYDB_POLICY_SOCKET` and `ANYDB_POLICY_PASSWORD` so that PostgreSQL and Valkey worker cores can read the management database over a local socket. First, provision a service read-only account with `anydb-admin policy-password`. An error is raised if either variable is missing or empty. When neither is set, the local default group is used with a 100 millisecond budget per request.
+
+Each worker core caches time limits per organization and per bound user. Unbound users are placed in the read-only free group. The first read coalesces concurrent requests; on a cache hit, no wait on the management database is incurred. Active users trigger a background refresh once the cache entry is 2.5 seconds old, and a new value is mandatory after 5 seconds. Idle users do not trigger polling.
+
+A group read includes a queue wait of up to 2 seconds; this wait is not charged to business CPU. When no valid policy exists, execution is refused and PostgreSQL rolls back any open transaction. In-flight requests retain their original budget. Configuring a group does not alter database permissions or historical usage.
 
 ## Custom Plugins
 
@@ -56,7 +64,7 @@ Whichever of `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystr
 ## Build and Run
 
 ```bash
-cargo build -p anydbd
+cargo build -p anydb_srv --bin anydbd
 target/debug/anydbd --mock --worker-core-cnt 2
 ```
 
@@ -66,6 +74,12 @@ Stop the process with `SIGTERM` or `SIGINT`: the service stops accepting new con
 
 The `anydb_conn{state="active"|"idle"}` metric on `/metrics` is taken from each `ServerStat`, reflecting current session and parked connection counts rather than statement execution counts.
 
+### Debug Builds
+
+Within the workspace, development and test builds of `anydb_srv` enable level-1 optimization while preserving debug assertions and exception unwinding. This keeps the stack-unwind table for full-protocol builds small and avoids exceeding the offset range of macOS's compact unwind format.
+
+Build the server with `cargo build -p anydb_srv --all-features --bin anydbd`, then run `size -m target/debug/anydbd` to inspect the size of `__eh_frame`.
+
 ## CLI
 
 - `--config <PATH>`: Load a `.nt` configuration file.
@@ -74,7 +88,7 @@ The `anydb_conn{state="active"|"idle"}` metric on `/metrics` is taken from each 
 - `--auto-create-keyspace <true|false>`: Create the keyspace via PD API v2 when missing, enabled by default; an explicit `false` overrides the default.
 - `--worker-core-cnt <N>`: Number of SQL worker cores; plus 1 Infra core.
 - `--pin-cpu-li <0,2,4>`: Explicit CPU affinity list.
-- `--default-org-timeout <MS>`: `CREATE ORG` creation-period template; default `0` means unlimited.
+- `--default-org-timeout <MS>`: creation-time template for `CREATE ORG`; the default `0` means no limit.
 - `--tls-mode <disabled|allow|require>`: Transport security mode; an explicit `disabled` is not overridden to `allow` by a certificate pair.
 - `--tls-cert <PATH>` / `--tls-key <PATH>`: Server certificate and private key.
 - `--plain-listen <ADDR>` / `--tls-listen <ADDR>`: Plaintext and dedicated TLS listen addresses; both take effect simultaneously.
@@ -119,7 +133,7 @@ usage:
 
 Both `autoid.max_entries` and `autoid.max_entry` are available and equivalent.
 
-`default_org_timeout` only affects the creation-time template when `CREATE ORG` does not explicitly specify a limit; it is not a hard runtime upper bound.
+`default_org_timeout` only affects the creation-time template for `CREATE ORG` when no explicit quota is specified; it is not a runtime hard limit.
 
 ## Management endpoints
 

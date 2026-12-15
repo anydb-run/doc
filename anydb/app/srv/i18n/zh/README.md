@@ -64,7 +64,7 @@ anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
 ## 构建与运行
 
 ```bash
-cargo build -p anydbd
+cargo build -p anydb_srv --bin anydbd
 target/debug/anydbd --mock --worker-core-cnt 2
 ```
 
@@ -73,6 +73,12 @@ target/debug/anydbd --mock --worker-core-cnt 2
 停止进程使用 `SIGTERM` 或 `SIGINT`：服务停止接收新连接，空闲连接收到 `FATAL 57P01` 后关闭；仍然活跃的会话最多等待 `--shutdown-grace-ms`，超时后通过中止令牌回滚并回收。
 
 `/metrics` 的 `anydb_conn{state="active"|"idle"}` 取自各 `ServerStat`，反映当前会话与停放连接数，而不是语句执行计数。
+
+### 调试构建
+
+在工作区内，`anydb_srv` 的开发和测试构建启用一级优化，保留调试断言与异常展开。这样可缩小全协议构建的栈展开表，避免超出 macOS 紧凑展开格式的偏移范围。
+
+可用 `cargo build -p anydb_srv --all-features --bin anydbd` 构建服务端，再执行 `size -m target/debug/anydbd` 查看 `__eh_frame` 的大小。
 
 ## 命令行
 
