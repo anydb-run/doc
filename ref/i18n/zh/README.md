@@ -31,7 +31,11 @@ ssh pj 'cd ~/rs/any && ./sync.js'
 
 ### 更新主线基线
 
-在开发仓库执行 `./upgrade.sh check --only tikv,pd,tidb` 查看主线与固定提交的差异。`apply` 跳过固定提交。确认变更后，同时修改清单、镜像构建参数、源码校验和与引用标签，执行 `./upgrade.sh checkout --only tikv,pd,tidb` 检出。逐库核对 `git branch --show-current` 和 `git rev-parse HEAD`。上游出现新提交不会改变已审查的基线。
+TiKV 的 `origin` 指向 [AnyDB 维护的仓库](https://github.com/3tieto/tikv)，`upstream` 指向 [官方仓库](https://github.com/tikv/tikv)。两边都跟踪 `master`。`pinned` 与 Docker 构建使用同一提交，`upstream_pinned` 记录已合入的官方提交。同步时，脚本会将旧版托管的干净工作区迁移到新来源。
+
+在开发仓库运行 `./upgrade.sh tikv` 查看双方更新。确认后运行 `./upgrade.sh tikv --apply`，将官方更新合入维护分支并推送，再更新参考清单、源码校验和与构建标签。普通 `sync.js` 和 `upgrade.sh apply` 都不会推送 TiKV。
+
+PD 和 TiDB 仍手动核对主线。执行 `./upgrade.sh check --only pd,tidb`，确认后同时修改清单、镜像构建参数、校验和与引用标签，再执行 `./upgrade.sh checkout --only pd,tidb`。
 
 ## 常用命令
 
