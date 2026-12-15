@@ -128,6 +128,17 @@ docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
 ./docker/wait_ready.sh
 ```
 
+开发集群通过 `x-tikv-common` 为各 TiKV 节点加载 `docker/seccomp/tikv.json`，放行 `io_uring_setup` 和 `io_uring_enter`。PD 沿用 Docker 默认权限。`docker/.env` 中的 `ANYDB_TIKV_IO_URING=1` 开启探测。更新已有集群时，在仓库根目录逐个重建 TiKV，等当前节点恢复健康后再继续。
+
+```sh
+for node in tikv1 tikv2 tikv3; do
+  docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --no-deps --force-recreate --wait "$node" || break
+done
+docker compose --env-file docker/.env -f docker/docker-compose.yml logs tikv1 tikv2 tikv3 | grep 'TiKV io_uring probe'
+```
+
+`enabled` 表示探测成功，`synchronous fallback` 表示回退到同步读取。设为 `0` 只停用调用，收回授权还需删除 `x-tikv-common` 下的 `security_opt` 并逐个重建。详见[批量读取权限](https://atomgit.com/anydb/doc/blob/main/docker/i18n/zh/README.md#tikv-批量读取权限)。
+
 离线启动时，在 `up -d` 后加 `--pull never`。验证[本地打包的镜像](https://atomgit.com/anydb/doc/blob/main/docker/i18n/zh/README.md#存储镜像)时，同时在命令前加 `PD_IMAGE=anydb/pd:local TIKV_IMAGE=anydb/tikv:local`。
 
 `docker/tikv.toml` 启用分区存储引擎。就绪脚本逐个检查节点的 `/engine_type` 是否返回 `partitioned-raft-kv`。同机运行时可设置 `TIKV_MEMORY_LIMIT=2g`，让每个节点按各自的内存上限计算缓存和写缓冲预算。默认值 `0` 表示不额外限制。

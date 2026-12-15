@@ -65,14 +65,24 @@ Compose 将 `conf/tikv.toml` 挂载到容器的 `/tikv.toml`。单独运行镜�
 docker compose exec -T tikv curl -fsS http://127.0.0.1:20180/config
 ```
 
-### 可选的读取优化
+### TiKV 批量读取权限
 
-TiKV 正式镜像支持以下开关，默认都关闭。在部署目录的 `.env` 设置，重新创建 TiKV 容器后生效。切换开关不改变存储格式。
+`docker-compose.yml` 仅为 TiKV 加载 `seccomp/tikv.json`。复制部署文件时请保留 `seccomp` 目录。该文件基于 [Moby 默认策略](https://github.com/moby/profiles/blob/8c7b0d245fcc96dcb12ded02e1c2a976933cda90/seccomp/default.json)，只新增 `io_uring_setup` 和 `io_uring_enter`，无需特权模式。自定义策略会替换 [Docker 默认策略](https://docs.docker.com/engine/security/seccomp/)。如已有更严格的策略，请在原策略中审核并添加这两项，升级 Docker 时同步核对上游规则。
 
-- `ANYDB_TIKV_SCAN_READAHEAD=1` 允许全序扫描跨表文件沿用预读进度，仅作用于不限定前缀且不填充缓存的迭代器。
-- `ANYDB_TIKV_IO_URING=1` 在批量读取时尝试使用 io_uring。日志中的 `synchronous fallback` 表示探测未通过，继续同步读取。不要为了测试放宽容器权限。已提交的读请求必须等到完成才能释放缓冲区，完成事件丢失可能阻塞线程。迭代器可以跨线程移动，因此保持迭代器异步读取关闭。
+新部署默认设置 `ANYDB_TIKV_IO_URING=1`。已有部署若在 `.env` 中设置了 `0`，需改为 `1`。在运行中的集群更新配置后，按原部署方式重建 TiKV。单节点重建期间服务会短暂中断，数据目录保持不变。
 
-宿主机支持 io_uring 时，Docker 的默认系统调用策略仍可能拒绝创建队列。日志中的 `probe: enabled` 只表示探测读取成功。在 Linux 上验证实际负载时，需单独统计请求期间的 `io_uring_enter` 调用，排除启动探测。本次测试中，独立 RocksDB 用例完成了跨队列的批读，AnyDB 重启后读取 64 个键时未观测到提交。
+```sh
+docker compose up -d --no-deps --force-recreate --wait tikv
+docker compose logs tikv | grep 'TiKV io_uring probe' | tail -1
+```
+
+- `enabled (rc=0)` 表示探测读取成功。确认业务是否用上批读，需在启动后单独统计 `io_uring_enter` 调用。
+- `synchronous fallback` 表示探测失败，继续同步读取。检查宿主机内核和容器运行时限制。不要关闭 seccomp。
+- 将 `ANYDB_TIKV_IO_URING` 设为 `0` 并重建可停用探测和批读。如需一并收回权限，删除 TiKV 的 `security_opt` 配置后再重建，恢复 Docker 默认策略。
+
+已提交的请求必须等到完成才能释放缓冲区，完成事件丢失可能阻塞线程。跨线程迭代器的异步读取保持关闭。
+
+扫描预读独立控制，默认关闭。`ANYDB_TIKV_SCAN_READAHEAD=1` 允许不限定前缀且不填充缓存的全序扫描跨表文件沿用预读进度。
 
 ### 在临时集群验证存储优化
 
@@ -84,7 +94,7 @@ TiKV 正式镜像支持以下开关，默认都关闭。在部署目录的 `.env
 DIRECT_IO=true ./image/io/verify.sh
 ```
 
-验证脚本写入随机二进制值，检查扫描结果、表文件和分区实际配置，重启后逐键校验摘要与过期状态。脚本默认请求两项读取优化，可将两个开关设为 `0` 验证默认路径。
+验证脚本写入随机二进制值，检查扫描结果、表文件和分区实际配置，重启后逐键校验摘要与过期状态。脚本默认请求两项读取优化，允许内核不支持时回退。要确认启动和重启均成功启用 io_uring，运行 `REQUIRE_IO_URING=1 ./image/io/verify.sh`。
 
 可用 `TIKV_TEST_IMAGE` 指定已加载的发布镜像，用 `TIKV_TEST_PLATFORM` 指定 `linux/amd64` 或 `linux/arm64`。跨架构运行需要宿主机支持目标架构。
 
