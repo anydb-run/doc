@@ -17,7 +17,7 @@
 
 本实现不回收库号，也不会自动保存访问控制文件。部署方需验证目录、账号、业务数据和密钥的一致恢复。访问规则由本服务独占维护。禁止其他程序同时修改账号。参见[开库与隔离测试](https://atomgit.com/anydb/anydb/blob/main/app/admin/api/tests/valkey.rs)。
 
-在 AnyDB 根目录执行 `cargo build -p anydb_srv_mock`，再进入 `app/admin` 执行 `./test.sh --mock`。脚本先验证独立 Valkey，再用 AnyDB 的 Valkey 协议实现和内存存储验证预留、激活、读写、跨库拒绝和重试。可用 `ANYDB_MOCK` 指定已编译的程序路径。真实 TiKV 集群的故障恢复需单独验证。
+在 AnyDB 根目录执行 `cargo build -p anydb_srv_mock`，再进入 `app/admin` 执行 `./test.sh --mock`。脚本先验证独立 Valkey，再用 AnyDB 的 Valkey 协议实现和内存存储验证预留、激活、读写、跨库拒绝和重试。两端共用计费用例，验证读数发布、批量查库、只读权限和跨组织访问限制。可用 `ANYDB_MOCK` 指定已编译的程序路径。真实 TiKV 集群的故障恢复需单独验证。
 
 ## 查看本组织每个数据库的用量
 
@@ -63,6 +63,7 @@ async fn main() -> Result<()> {
 
 - `usage_page` 从游标 0 开始，返回下个游标和本页数据。字段为引擎与库号，例如 `pg:1` 和 `valkey:1`。遍历期间字段可能重复，按字段去重，禁止直接累加分页结果出账。
 - 用 `let query = scope.query("pg", 1);` 指定引擎和库号。调用 `org.usage(query).await?` 点查单库。`Scope.user` 填 `Some(7)` 可查看已发布的用户 7 明细。库未登记时返回 `None`，已登记但待同步时返回的 `Database.usage` 为 `None`。
+- 同一月份、同一用户范围使用 `org.database_li(scope, &[("pg", 1), ("valkey", 2)]).await?`。每批只发送一次 `HMGET`。缺项保留原位置，跨批汇总前核对截至时间。已有计费只读账号需重新配置限定本组织的 `HMGET` 权限。
 - `org.usage_li([query, scope.query("valkey", 1)]).await?` 批量点查，也可传入生成查询的迭代器。读取器按 `BATCH` 分批发送，结果按输入顺序排列，保留重复项和未登记库的空位。
 
 ### 快照字段

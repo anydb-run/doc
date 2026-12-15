@@ -33,6 +33,10 @@ assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 
 计算组取自认证时绑定的用户，执行 `SET ROLE` 不改变预算。诊断用量仍按登录角色汇总。远端 TiKV CPU 单独记录。执行器检测到组限时耗尽时返回 `57014`，显式事务需要回滚。协议层预切分和分块导入导出的完整计量仍在接入。
 
+PL/pgSQL 外层函数调用 SQL 函数时共用本次预算。普通调用与定义者权限调用都先验证宽松预算下能成功执行，再验证低预算下返回 CPU 超限。两层 PL/pgSQL 函数直接嵌套时仍可能出现找不到函数的错误。
+
+`COPY` 的未知格式值按[PostgreSQL 19](https://github.com/postgres/postgres/blob/REL_19_STABLE/src/backend/commands/copy.c#L586-L587) 返回 `22023`。无法识别的选项名返回 `42601`。
+
 ## 特性
 
 - 空特性：引擎本体
