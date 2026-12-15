@@ -1,7 +1,7 @@
-$R_pJVzZrVBLftLQy5E4hxQ
+$t0OPy-xWBZQB0pz8uAHC_A
 id7aolp6hCcFkWzYmkWIkQ # AnyDB 组织管理接口
 qBMnlugnuVepfG1yDxuwtw 通过 [hivk](https://docs.rs/hivk/) 连接管理库和计费库。平台配置计算组，组织管理员给数据库用户分组，财务程序只读本组织的用量。
-ZgsGFtFgo1nk0Ole6--yUg PostgreSQL 和 Valkey 服务可按同一组织内的数据库用户读取组限时。计费明细需由后台发布。
+d74d6gKQyP_dpp3IBGr0Xg 连接配置直接使用 `hivk::Conf`。Linux 默认启用 `io_uring`。如需由应用选择后端，关闭本库的默认特性，并在应用中启用所需的 [hio](https://docs.rs/hio/) 后端。
 f-Fb9ko0qTOAGFGEWZfgTQ 这里的组织号来自当前 AnyDB 来源。软件厂商的下游站点可独立分配本地组织号，后台须根据开通回执核对两者。站内用户可加入多个组织，项目属于组织，数据库属于项目。项目成员通过 base0 查询获授权的项目，不持有组织级密码。
 mkHBVXrZNgwPniXCcVo4Rw # 查看本组织每个数据库的用量
 TXUwxfYaAHUfyOYwaV62lQ 按 UTC 自然月读取。下例用环境变量提供只读密码，列出组织 42 在 2026 年 12 月已登记的数据库。
@@ -33,11 +33,13 @@ gvl-whyythJqMiUYuDs8mw cursor = next;
 IiaUsE3iirBwE11e74ZaEA Ok(())
 j9puHgaNvpb1sY_XsgqlVw ```
 xAFND_8ftcb_7mFXk6J-eA `usage_page` 从游标 0 开始，返回下个游标和本页数据。字段为引擎与库号，例如 `pg:1` 和 `valkey:1`。遍历期间字段可能重复，按字段去重，禁止直接累加分页结果出账。
-VFSinpzvOufnlRh2sjc5DQ `usage(scope, "pg", 1)` 点查单库。`Scope.user` 填 `Some(7)` 可查看已发布的用户 7 明细。库未登记时返回 `None`，已登记但待同步时返回的 `Database.usage` 为 `None`。
+qrwonxVjftKHYYNhvtzn1Q 用 `let query = scope.query("pg", 1);` 指定引擎和库号。调用 `org.usage(query).await?` 点查单库。`Scope.user` 填 `Some(7)` 可查看已发布的用户 7 明细。库未登记时返回 `None`，已登记但待同步时返回的 `Database.usage` 为 `None`。
+SW0601XbI8YY6nYyr4o42Q `org.usage_li([query, scope.query("valkey", 1)]).await?` 批量点查，也可传入生成查询的迭代器。读取器按 `BATCH` 分批发送，结果按输入顺序排列，保留重复项和未登记库的空位。
 xGjdYNWeWMBG8ssuaQF38Q `as_of_ms` 为数据截至时间，`cpu_ns` 为当月累计计算纳秒，`storage_byte` 为当前逻辑字节，`storage_byte_sec` 为当月累计字节秒。存储按实际占用随时间累计，当前容量只供展示。CPU 仅接收执行时间，不能把包含网络等待的端到端耗时当作 CPU。
 YCnfqxSyVsPnVI1_R5QnJw # 平台发布快照
 oc7eraWqOdUmqa-jKeByjA 后台使用独立账号连接 `usage::Publisher`，且只能操作计费库的 `usage:*`。所需命令为 `HGET`、`HSET`、`HSETNX`、`EVAL` 和 `EVALSHA`。账号配置权单独授予运维程序。
-O9PzDZWQbwKovw-BKi04bQ `publish(42, scope, "pg", 1, &row)` 接收单库累计值。`Database { name, usage: None }` 仅登记缺失库，不能覆盖已有用量。随后传入 `Some(Usage { ... })` 发布实测值。同一字段只接受更新的截至时间，旧快照和相同内容重试返回 `false`，同一时刻的内容冲突会报错。累计 CPU 或字节秒下降时拒绝发布。当前容量可随删除下降。总览和用户明细是两种查询视角，不重复收费。
+6ImptkT4dmzJiz-m8KXkmA `publisher.publish(42, scope.query("pg", 1), &row).await?` 接收单库累计值。`Database { name, usage: None }` 仅登记缺失库，不能覆盖已有用量。随后传入 `Some(Usage { ... })` 发布实测值。
+VKhrpqzyIpGhZjenGtt2jA 同一字段只接受更新的截至时间，旧快照和相同内容重试返回 `false`，同一时刻的内容冲突会报错。累计 CPU 或字节秒下降、已有快照无法解码时拒绝发布。当前容量可随删除下降。总览和用户明细是两种查询视角，不重复收费。
 Rb1CJ_qvqfALInVvNuanEA 后台用 Rust 校验整数，通过 Lua 原子比较原始内容再替换，避免大整数丢失精度。该过程只在后台执行。客户关系与价格由 [base0](https://atomgit.com/net3/base0) 的站点服务负责，业务查询不访问计费库。
 IcPwa95MlE3RoIbULi50DA # 服务读取组限时
 V4X9qsfB3v9FnR0cfQhVhw 平台用 `Admin::set_policy_password` 配置独立的只读账号。服务用 `PolicyReader::local` 连接本机套接字，其他程序可向 `PolicyReader::connect` 传入连接配置。
@@ -47,10 +49,10 @@ u3kMP7bJ8xvvj6xrqF6EiA 用 `Admin::connect` 连接管理库。`init` 补齐初�
 IGg6lUV5B9k2LTmYWSgNYA `set_org_password` 在管理库配置分组账号，`set_reader_password` 在计费库配置只读账号。两个连接分别传入 `hivk::Conf` 和非空密码。远程连接应配置 `Conf::tls`。使用访问控制文件的部署需在账号变更后持久化权限。
 DQVrl-En5v5vCg9-KzRxHQ `Org::connect` 连接管理库，`group_li` 列出可分配组，`add_user_group` 和 `remove_user_group` 改变选择。`user_group_li` 取选择和授权的交集。`user_cpu_ms` 取有效组最大值，无有效组回落到免费组。仅在登录或策略刷新时查询。
 sSDVuBL_9l1miiob-UoQkw 调用方要先校验组织、用户及数据库编号。管理账号不可交给普通登录用户，下游客户不能持有厂商的全组织只读密码。
-@README.md/en/R_pJVzZrVBLftLQy5E4hxQ
+@README.md/en/t0OPy-xWBZQB0pz8uAHC_A
 id7aolp6hCcFkWzYmkWIkQ # AnyDB Organization Management Interface
 qBMnlugnuVepfG1yDxuwtw Connect to the management and billing databases via [hivk](https://docs.rs/hivk/). The platform configures compute groups; organization admins assign database users to groups, and finance programs read only their own organization's usage.
-ZgsGFtFgo1nk0Ole6--yUg PostgreSQL and Valkey services can read group time limits by database user within the same organization. Billing details must be published by the backend.
+d74d6gKQyP_dpp3IBGr0Xg For connection configuration, use `hivk::Conf` directly. `io_uring` is enabled by default on Linux. To let the application choose the backend, disable this library's default feature and enable the required [hio](https://docs.rs/hio/) backend in the application.
 f-Fb9ko0qTOAGFGEWZfgTQ The organization number here comes from the current AnyDB source. Downstream sites of the software vendor can independently assign local organization numbers; the backend must cross-check both against the activation receipt. Site users can join multiple organizations; projects belong to organizations, and databases belong to projects. Project members query authorized projects through base0 and do not hold organization-level credentials.
 mkHBVXrZNgwPniXCcVo4Rw # View Usage of Each Database in This Organization
 TXUwxfYaAHUfyOYwaV62lQ Read by UTC calendar month. The example below supplies a read-only password via an environment variable and lists the registered databases for organization 42 in December 2026.
@@ -82,11 +84,13 @@ gvl-whyythJqMiUYuDs8mw cursor = next;
 IiaUsE3iirBwE11e74ZaEA Ok(())
 j9puHgaNvpb1sY_XsgqlVw ```
 xAFND_8ftcb_7mFXk6J-eA `usage_page` starts from cursor 0 and returns the next cursor along with the current page of data. Fields are engine and database ID, e.g., `pg:1` and `valkey:1`. Fields may duplicate during iteration; deduplicate by field, and never sum paginated results directly for billing.
-VFSinpzvOufnlRh2sjc5DQ `usage(scope, "pg", 1)` performs a point lookup for a single database. Setting `Scope.user` to `Some(7)` retrieves published details for user 7. Returns `None` if the database is not registered; returns `Database.usage` as `None` if registered but pending sync.
+qrwonxVjftKHYYNhvtzn1Q Use `let query = scope.query("pg", 1);` to specify the engine and database number. Call `org.usage(query).await?` to query a single database. Set `Scope.user` to `Some(7)` to view the published details for user 7. If the database is not registered, `None` is returned; if it is registered but pending synchronization, the returned `Database.usage` is `None`.
+SW0601XbI8YY6nYyr4o42Q `org.usage_li([query, scope.query("valkey", 1)]).await?` performs a batch point query; an iterator that yields queries can also be passed. The reader dispatches requests in `BATCH` groups. Results are returned in input order, preserving duplicates and empty slots for unregistered databases.
 xGjdYNWeWMBG8ssuaQF38Q `as_of_ms` is the data cutoff time, `cpu_ns` is cumulative compute nanoseconds for the current month, `storage_byte` is current logical bytes, and `storage_byte_sec` is cumulative byte-seconds for the current month. Storage accumulates based on actual usage over time; current capacity is for display only. CPU accepts execution time only; do not treat end-to-end latency including network wait as CPU.
 YCnfqxSyVsPnVI1_R5QnJw # Platform Publishes Snapshots
 oc7eraWqOdUmqa-jKeByjA The backend connects to `usage::Publisher` with a dedicated account restricted to `usage:*` keys in the billing database. Required commands are `HGET`, `HSET`, `HSETNX`, `EVAL`, and `EVALSHA`. Account configuration privileges are separately granted to the operations program.
-O9PzDZWQbwKovw-BKi04bQ `publish(42, scope, "pg", 1, &row)` accepts cumulative values for a single database. `Database { name, usage: None }` only registers a missing database and cannot overwrite existing usage. Subsequently pass `Some(Usage { ... })` to publish measured values. For the same field, only a newer cutoff time is accepted; stale snapshots and same-content retries return `false`, and content conflicts at the same timestamp raise an error. Publishing is rejected if cumulative CPU or byte-seconds decrease. Current capacity may decrease with deletions. Summary and user-level details are two query perspectives; no double-billing applies.
+6ImptkT4dmzJiz-m8KXkmA `publisher.publish(42, scope.query("pg", 1), &row).await?` accepts a cumulative value for a single database. `Database { name, usage: None }` only registers a missing database and does not override existing usage. Afterwards, pass `Some(Usage { ... })` to publish the measured value.
+VKhrpqzyIpGhZjenGtt2jA For the same field, only a newer as-of timestamp is accepted; stale snapshots and retries with identical content return `false`, and content conflicts at the same timestamp raise an error. Publication is rejected when cumulative CPU or byte-seconds decrease, or when an existing snapshot cannot be decoded. Current capacity may decrease with deletion. The overview and user detail are two query perspectives and are not double-charged.
 Rb1CJ_qvqfALInVvNuanEA The backend validates integers in Rust and uses Lua to atomically compare and replace raw content, preventing precision loss with large integers. This process runs only in the backend. Customer relationships and pricing are handled by the site service in [base0](https://atomgit.com/net3/base0); business queries do not access the billing database.
 IcPwa95MlE3RoIbULi50DA # Services Read Group Time Limits
 V4X9qsfB3v9FnR0cfQhVhw The platform configures a dedicated read-only account via `Admin::set_policy_password`. Services use `PolicyReader::local` to connect through a local socket; other programs can pass connection configuration to `PolicyReader::connect`.

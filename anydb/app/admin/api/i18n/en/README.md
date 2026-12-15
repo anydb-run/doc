@@ -2,7 +2,7 @@
 
 Connect to the management and billing databases via [hivk](https://docs.rs/hivk/). The platform configures compute groups; organization admins assign database users to groups, and finance programs read only their own organization's usage.
 
-PostgreSQL and Valkey services can read group time limits by database user within the same organization. Billing details must be published by the backend.
+For connection configuration, use `hivk::Conf` directly. `io_uring` is enabled by default on Linux. To let the application choose the backend, disable this library's default feature and enable the required [hio](https://docs.rs/hio/) backend in the application.
 
 The organization number here comes from the current AnyDB source. Downstream sites of the software vendor can independently assign local organization numbers; the backend must cross-check both against the activation receipt. Site users can join multiple organizations; projects belong to organizations, and databases belong to projects. Project members query authorized projects through base0 and do not hold organization-level credentials.
 
@@ -49,14 +49,17 @@ async fn main() -> Result<()> {
 ```
 
 - `usage_page` starts from cursor 0 and returns the next cursor along with the current page of data. Fields are engine and database ID, e.g., `pg:1` and `valkey:1`. Fields may duplicate during iteration; deduplicate by field, and never sum paginated results directly for billing.
-- `usage(scope, "pg", 1)` performs a point lookup for a single database. Setting `Scope.user` to `Some(7)` retrieves published details for user 7. Returns `None` if the database is not registered; returns `Database.usage` as `None` if registered but pending sync.
+- Use `let query = scope.query("pg", 1);` to specify the engine and database number. Call `org.usage(query).await?` to query a single database. Set `Scope.user` to `Some(7)` to view the published details for user 7. If the database is not registered, `None` is returned; if it is registered but pending synchronization, the returned `Database.usage` is `None`.
+- `org.usage_li([query, scope.query("valkey", 1)]).await?` performs a batch point query; an iterator that yields queries can also be passed. The reader dispatches requests in `BATCH` groups. Results are returned in input order, preserving duplicates and empty slots for unregistered databases.
 - `as_of_ms` is the data cutoff time, `cpu_ns` is cumulative compute nanoseconds for the current month, `storage_byte` is current logical bytes, and `storage_byte_sec` is cumulative byte-seconds for the current month. Storage accumulates based on actual usage over time; current capacity is for display only. CPU accepts execution time only; do not treat end-to-end latency including network wait as CPU.
 
 ## Platform Publishes Snapshots
 
 The backend connects to `usage::Publisher` with a dedicated account restricted to `usage:*` keys in the billing database. Required commands are `HGET`, `HSET`, `HSETNX`, `EVAL`, and `EVALSHA`. Account configuration privileges are separately granted to the operations program.
 
-`publish(42, scope, "pg", 1, &row)` accepts cumulative values for a single database. `Database { name, usage: None }` only registers a missing database and cannot overwrite existing usage. Subsequently pass `Some(Usage { ... })` to publish measured values. For the same field, only a newer cutoff time is accepted; stale snapshots and same-content retries return `false`, and content conflicts at the same timestamp raise an error. Publishing is rejected if cumulative CPU or byte-seconds decrease. Current capacity may decrease with deletions. Summary and user-level details are two query perspectives; no double-billing applies.
+`publisher.publish(42, scope.query("pg", 1), &row).await?` accepts a cumulative value for a single database. `Database { name, usage: None }` only registers a missing database and does not override existing usage. Afterwards, pass `Some(Usage { ... })` to publish the measured value.
+
+For the same field, only a newer as-of timestamp is accepted; stale snapshots and retries with identical content return `false`, and content conflicts at the same timestamp raise an error. Publication is rejected when cumulative CPU or byte-seconds decrease, or when an existing snapshot cannot be decoded. Current capacity may decrease with deletion. The overview and user detail are two query perspectives and are not double-charged.
 
 The backend validates integers in Rust and uses Lua to atomically compare and replace raw content, preventing precision loss with large integers. This process runs only in the backend. Customer relationships and pricing are handled by the site service in [base0](https://atomgit.com/net3/base0); business queries do not access the billing database.
 

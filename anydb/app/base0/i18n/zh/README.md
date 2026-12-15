@@ -11,7 +11,9 @@
 
 ## 调用
 
-后台按账期执行 `AnyDbSource { origin, reader: &reader }.sync(&route, &manifest).await`。每库按引擎和不可复用库号点查。指定用户时逐个查明细，编号 0 表示未归属。库未登记、尚待同步、时间不齐和明细合计不符都会阻止成功汇总。失败可用同一清单重放。未同步的读数不能当零处理。
+后台按账期执行 `AnyDbSource { origin, reader: &reader }.sync(&route, &manifest).await`。每库按引擎和不可复用库号点查。指定用户时，适配器用 `Scope::query` 生成查询，通过 `Reader::usage_li` 按批读取明细。用户编号 0 表示未归属。
+
+库未登记、尚待同步、时间不齐和明细合计不符都会阻止成功汇总。失败可用同一清单重放。未同步的读数不能当零处理。
 
 厂商可在 `project().bind` 的最后一个参数传入 `Some(客户编号)`，或用 `None` 保留自用成本。上游按项目和编号汇总费用。下游用 `site_db::bill::downstream::Base0Source` 读取已核对的逐库实耗，自行定价。清单分别指定上游来源号和本地来源号，下游不需要 AnyDB 的只读密码。
 

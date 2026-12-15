@@ -11,7 +11,9 @@
 
 ## Invocation
 
-The backend executes `AnyDbSource { origin, reader: &reader }.sync(&route, &manifest).await` per billing period. Each database is looked up by engine and non-reusable database ID. When specific users are designated, details are queried individually; identifier 0 denotes unattributed. Unregistered databases, pending sync, misaligned time ranges, and mismatched detail totals all prevent a successful summary. Failures can be replayed with the same manifest. Unsynchronized readings must not be treated as zero.
+The backend runs `AnyDbSource { origin, reader: &reader }.sync(&route, &manifest).await` per billing period. Each database is point-queried by engine and non-reusable DB ID. When a user is specified, the adapter builds the query via `Scope::query` and reads line items in batches through `Reader::usage_li`. User ID 0 denotes unassigned.
+
+An unregistered database, pending sync, timestamp mismatch, or line-item total discrepancy will each block a successful aggregation. Failures can be replayed with the same manifest. Unsynced readings must not be treated as zero.
 
 Vendors can pass `Some(customer_id)` as the last argument to `project().bind`, or use `None` to retain in-house costs. The upstream aggregates charges by project and identifier. The downstream uses `site_db::bill::downstream::Base0Source` to read verified per-database actual consumption and sets pricing independently. The manifest specifies upstream and local source identifiers respectively; the downstream does not require AnyDB read-only credentials.
 
