@@ -28,7 +28,7 @@ TiKV 构建阶段从 `liburing-dev` 取得 `liburing.a`，由 [rust-rocksdb](htt
 
 ### 本地验证
 
-只改运行环境时，可从构建清单中对应的已发布镜像提取各架构的程序。首次发布新提交或补丁时，必须从源码构建，省略 `--skip-build`。构建会核对完整提交号、PD 内核类型，并在最终镜像中运行版本检查。
+只改运行环境时，可从构建清单中对应的已发布镜像提取各架构的程序。首次发布新提交时，必须从源码构建，省略 `--skip-build`。构建会核对完整提交号、PD 内核类型，并在最终镜像中运行版本检查。
 
 ```sh
 ./image/publish.sh --skip-build --no-push
@@ -38,9 +38,9 @@ TiKV 构建阶段从 `liburing-dev` 取得 `liburing.a`，由 [rust-rocksdb](htt
 
 ### 升级与发布
 
-TiKV 源码取自 [AnyDB 维护的 master](https://github.com/3tieto/tikv/tree/master)。构建清单 `image/compose.yaml` 固定完整提交号和镜像标签，`image/Dockerfile` 校验源码压缩包的 SHA-256。单独克隆部署仓库即可构建，无需本地参考源码。
+TiKV 源码取自 [AnyDB 维护的 master](https://github.com/3tieto/tikv/tree/master)。构建清单 `image/compose.yaml` 固定完整提交号和镜像标签，`image/Dockerfile` 校验源码压缩包的 SHA-256。构建按 TiKV 的 `Cargo.lock` 下载依赖，无需本地参考源码或额外补丁。
 
-- 在开发仓库执行 `./upgrade.sh tikv` 比较两条主线，用 `./upgrade.sh tikv --apply` 合并官方更新并刷新构建清单。更新原生存储补丁时，同步递增构建标签和镜像版本标记中的 `-io` 编号。
+- 在开发仓库执行 `./upgrade.sh tikv` 比较两条主线，用 `./upgrade.sh tikv --apply` 合并官方更新并刷新构建清单。脚本用维护分支提交号的前 12 位生成 `master-<提交号>` 标签。
 - PD 和 TiDB 的提交号和版本仍在 `image/compose.yaml` 维护，标签见 `image/release.yaml`。更新时同时核对源码校验和。TiDB 的版本用上游 `NEXT_GEN=1 bash build/compute-tidb-release-version.sh` 核对。
 - 运行 `./image/publish.sh --print pd tikv` 核对目标。登录 Docker Hub 后，运行 `./image/publish.sh pd tikv`。PD 和 TiKV 各自的提交标签和 `latest` 指向同一个多架构镜像。只更新运行环境时，加 `--skip-build` 从提交标签提取程序，重新发布这两种标签。
 - 从源码构建且省略目标时还会发布 TiDB。TiDB 只发布提交标签。
@@ -84,7 +84,7 @@ docker compose logs tikv | grep 'TiKV io_uring probe' | tail -1
 - `synchronous fallback` 表示探测失败，继续同步读取。检查宿主机内核和容器运行时限制。不要关闭 seccomp。
 - 将 `ANYDB_TIKV_IO_URING` 设为 `0` 并重建可停用探测和批读。如需一并收回权限，删除 TiKV 的 `security_opt` 配置后再重建，恢复 Docker 默认策略。
 
-已提交的请求必须等到完成才能释放缓冲区，完成事件丢失可能阻塞线程。跨线程迭代器的异步读取保持关闭。
+RocksDB 的批读（`MultiRead`）在同一次调用中提交请求并等待完成。迭代器异步读取由 `ReadOptions.async_io` 单独控制，TiKV 沿用默认值 `false`。开启批读不会改变这个选项。
 
 扫描预读独立控制，默认关闭。`ANYDB_TIKV_SCAN_READAHEAD=1` 允许不限定前缀且不填充缓存的全序扫描跨表文件沿用预读进度。
 
