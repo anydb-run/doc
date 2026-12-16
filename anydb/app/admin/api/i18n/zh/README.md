@@ -12,7 +12,7 @@
 
 - `AdminExt` 轮换密码，用 `client.org(id)` 取得组织视图。改密时断开该账号已有会话。
 - `GroupExt` 配置计算组与授权，按用户读取单次 CPU 时限。
-- `DirectoryExt` 在专用系统库创建或查找组织。
+- `DirectoryExt` 在专用系统库登记组织、预留库名和回查申请。
 - `usage::UsageExt` 发布和查询用量。`client.reader(id)` 用标准命令读取指定组织，服务端仍校验键权限。专用计费库的 `client.read_usage(query)` 直接从登录账号取得组织号。
 
 ## 用 valkey-cli 管理
@@ -27,6 +27,23 @@ VALKEYCLI_AUTH="$SYS_PASSWORD" valkey-cli -p 6380 ANYDB.ORG.LOOKUP 17 42
 ```
 
 `ENSURE` 原子写入组织、名称索引和外部绑定，返回十进制组织号。重试复用原编号。不同来源可有相同的本地组织号。`LOOKUP` 未命中返回空。创建组织不会自动建库、分配登录或开通计费账号。
+
+### 预留库名
+
+平台为每次申请保存一个非零请求号。下例用请求号 7 为已绑定的组织预留 PostgreSQL 库名 `orders`。
+
+```sh
+VALKEYCLI_AUTH="$SYS_PASSWORD" valkey-cli -p 6380 ANYDB.DB.RESERVE 17 42 7 pg orders
+VALKEYCLI_AUTH="$SYS_PASSWORD" valkey-cli -p 6380 ANYDB.DB.LOOKUP 17 42 7
+```
+
+Rust 端复用同一连接调用 `client.reserve_db(17, 42, 7, "pg", "orders").await` 和 `client.lookup_reservation(17, 42, 7).await`。返回组织号、预留令牌、引擎和库名。已绑定组织查不到请求时返回空。
+
+- 响应丢失时沿用原请求号。相同来源、绑定和请求号只能对应同一组参数，改参数会收到 `REQUESTCONFLICT`。
+- 同一组织、同一引擎内的名称冲突返回 `NAMEINUSE`。`pg` 和 `valkey` 可以同名。库名分别最多 63 和 128 个 UTF-8 字节，不允许空名、首尾空白或控制字符。
+- 预留仅占用目录中的名称。当前没有释放接口。请勿把令牌当作库号用于登录、项目交付或计费。
+
+### 只读查询用量
 
 计费库设置 `ANYDB_VALKEY_PLANE=usage`。以下示例假设上游返回的组织号为 81。平台先用 `set_reader_password` 开通 `reader-81`。只读账号可以查本组织数据库的整库或单用户快照。分页使用标准 `HSCAN`，首次传 0，随后传返回的游标，直到它回到 0。
 
@@ -53,9 +70,13 @@ unset VALKEYCLI_AUTH
 
 本实现不回收库号，也不会自动保存访问控制文件。部署方需验证目录、账号、业务数据和密钥的一致恢复。访问规则由本服务独占维护。禁止其他程序同时修改账号。参见[开库与隔离测试](https://atomgit.com/anydb/anydb/blob/main/app/admin/api/tests/valkey.rs)。
 
-在 AnyDB 根目录构建 `cargo build -p anydb_srv --bin anydbd`，再执行 `ANYDB_TEST_PD=127.0.0.1:2379 ./app/admin/test.sh --tikv`。地址应指向可丢弃的测试集群。可用 `ANYDBD_BIN` 指定程序路径。
+在 AnyDB 根目录构建 `cargo build -p anydb_srv --bin anydbd`，再运行 `./app/admin/test.sh --tikv`。可用 `ANYDBD_BIN` 指定程序路径。
 
-脚本使用独立键空间，在 TiKV 上验证开库、受限登录、计费读写权限和重试。写入后终止计算进程，在同一键空间启动新进程，先用原凭据读取原值并检查跨库拒绝，再重试开库。测试结束会关闭进程，键空间留在测试集群。该用例不覆盖存储节点故障或自动采集用量。
+默认使用本地镜像 `anydb/pd:latest`、`anydb/tikv:latest` 和相邻的 `../docker` 配置目录。可用 `ANYDB_DOCKER_DIR` 指定目录。测试占用本机回环端口 42379 和 42160。数据只存在临时容器内，退出时删除本次容器。开发环境的 `docker/data` 不参与测试。
+
+如需复用外部测试集群，设置 `ANYDB_TEST_PD`。这种方式会保留测试键空间，请只指定可丢弃的集群。
+
+脚本并发启动独立键空间，验证系统库的组织绑定、同请求并发预留与回查，以及专用池的逻辑库分配、受限登录和计费读写权限。写入后终止计算进程，在同一键空间启动新进程，先用原凭据读取原值并检查跨库拒绝，再重试开库。测试结束会关闭计算进程。该用例不覆盖存储节点故障或自动采集用量。
 
 ## 查看本组织每个数据库的用量
 

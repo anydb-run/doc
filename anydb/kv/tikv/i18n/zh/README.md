@@ -72,7 +72,9 @@ let pg = transport.handle(KeyspaceSlot::Engine(EngineKind::Pg))?;
 assert!(sys.transport().same_transport(pg.transport()));
 ```
 
-`resolve_keyspace` 与 `resolve_keyspace_layout` 只接受 `Enabled` 状态的 keyspace；开启自动创建时，通过 PD HTTP API v2 创建后重新加载。
+`resolve_keyspace` 与 `resolve_keyspace_layout` 只接受已启用的键空间。自动创建时，每个名称的查询、创建和等待启用共用 15 秒时限。PD 返回同名已存在时，按名称回查并核对编号。等待分区切分时逐步拉长查询间隔。
+
+只有 PD 明确报告事务冲突且已回滚，退避后仍查不到该名称时，才会重发创建请求，最多重试 5 次。权限和配置错误直接返回。
 
 `H2Cfg::compression` 会透传给 PD、按需建立的每个 Store 连接以及 CDC 长连接，默认不压缩。
 
