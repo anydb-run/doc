@@ -12,7 +12,9 @@
 
 ## 跨引擎计算组
 
-同时设置 `ANYDB_POLICY_SOCKET` 和 `ANYDB_POLICY_PASSWORD`，让 PostgreSQL 与 Valkey 工作核通过本机套接字读取管理库。先用 `anydb-admin policy-password` 开通服务只读账号。变量缺一或为空会报错。两者均未设置时使用本地默认组，单次请求的 CPU 时限为 1 秒。
+专用部署可设 `ANYDB_VALKEY_PLANE=sys` 开放组织目录，或设为 `usage` 开放本组织用量查询。两者分别部署，使用独立键空间与凭据。启动时必须提供 `ANYDB_VALKEY_PASSWORD`。未设置用途时，普通监听器不提供这些命令。`SELECT` 不能切换用途。详见[管理接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api)。
+
+同时设置 `ANYDB_POLICY_SOCKET` 和 `ANYDB_POLICY_PASSWORD`，让 PostgreSQL 与 Valkey 工作核通过本机套接字读取管理库。先用 `anydb_admin::AdminExt::set_policy_password` 开通服务只读账号。变量缺一或为空会报错。两者均未设置时使用本地默认组，单次请求的 CPU 时限为 1 秒。
 
 每个工作核按组织和已绑定的用户缓存时限。未绑定用户只读免费组。首次读取合并并发请求，缓存命中时无需等待管理库。活跃用户在缓存满 2.5 秒后触发后台刷新，满 5 秒后必须取得新值。空闲用户不会触发轮询。
 

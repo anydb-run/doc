@@ -4,7 +4,43 @@
 
 连接配置直接使用 `hivk::Conf`。Linux 默认启用 `io_uring`。如需由应用选择后端，关闭本库的默认特性，并在应用中启用所需的 [hio](https://docs.rs/hio/) 后端。
 
-这里的组织号来自当前 AnyDB 来源。软件厂商的下游站点可独立分配本地组织号，后台须根据开通回执核对两者。站内用户可加入多个组织，项目属于组织，数据库属于项目。项目成员通过 base0 查询获授权的项目，不持有组织级密码。
+这里的组织号来自当前 AnyDB 来源。软件厂商的下游站点可独立分配本地组织号，后台须根据开通回执核对两者。站内用户可加入多个组织，项目属于组织，数据库属于项目。项目成员通过应用后台查询获授权的项目，不持有组织级密码。
+
+## 复用连接
+
+每个地址和账号建立一个 `hivk::Client`。`anydb_admin::connect` 使用密码登录到库 0。已有连接直接引入对应接口，无需再建连接、重复认证或切库。不同权限使用独立连接。
+
+- `AdminExt` 轮换密码，用 `client.org(id)` 取得组织视图。改密时断开该账号已有会话。
+- `GroupExt` 配置计算组与授权，按用户读取单次 CPU 时限。
+- `DirectoryExt` 在专用系统库创建或查找组织。
+- `usage::UsageExt` 发布和查询用量。`client.reader(id)` 用标准命令读取指定组织，服务端仍校验键权限。专用计费库的 `client.read_usage(query)` 直接从登录账号取得组织号。
+
+## 用 valkey-cli 管理
+
+下例假设本机分别在 6380 和 6381 部署了独立的 AnyDB 系统库和计费库。密码从环境变量传入。远程访问应启用 TLS。
+
+系统库设置 `ANYDB_VALKEY_PLANE=sys`。只有默认系统组织使用密码登录的 `default` 管理员可在库 0 执行目录操作。来源号由受信任的平台从站点登记信息取得，不接受终端用户指定。下面将来源 17 的本地组织 42 绑定到一个 AnyDB 组织。
+
+```sh
+VALKEYCLI_AUTH="$SYS_PASSWORD" valkey-cli -p 6380 ANYDB.ORG.ENSURE 17 42
+VALKEYCLI_AUTH="$SYS_PASSWORD" valkey-cli -p 6380 ANYDB.ORG.LOOKUP 17 42
+```
+
+`ENSURE` 原子写入组织、名称索引和外部绑定，返回十进制组织号。重试复用原编号。不同来源可有相同的本地组织号。`LOOKUP` 未命中返回空。创建组织不会自动建库、分配登录或开通计费账号。
+
+计费库设置 `ANYDB_VALKEY_PLANE=usage`。以下示例假设上游返回的组织号为 81。平台先用 `set_reader_password` 开通 `reader-81`。只读账号可以查本组织数据库的整库或单用户快照。分页使用标准 `HSCAN`，首次传 0，随后传返回的游标，直到它回到 0。
+
+```sh
+export VALKEYCLI_AUTH="$READER_PASSWORD"
+valkey-cli -p 6381 --user reader-81 ANYDB.USAGE.DB 202612 pg 1
+valkey-cli -p 6381 --user reader-81 ANYDB.USAGE.USER 202612 pg 1 7
+valkey-cli -p 6381 --user reader-81 HSCAN usage:81:202612 0
+unset VALKEYCLI_AUTH
+```
+
+这些命令读取已发布的累计快照。自动从引擎明细发布仍待接通。普通 Valkey 也可通过 `HGET usage:81:202612 pg:1` 和 `HGET usage:81:202612:user:7 pg:1` 读取同一数据格式。原生命令只在对应的 AnyDB 专用部署可用。
+
+测试使用 `valkey-cli`，可用 `VALKEY_CLI` 指定可执行文件。运行 `./app/admin/test.sh --policy` 还需要 `valkey-server`，可用 `VALKEY_SERVER` 指定。脚本用临时套接字验证分组、越权拒绝和工作核缓存刷新。
 
 ## 分配专用 Valkey 逻辑库
 
@@ -81,9 +117,9 @@ async fn main() -> Result<()> {
 
 共享库按用户换算，包含未归属项。调用方确认名单完整且已去重，传给 `Usage::from_shares(&shares)` 得到整库读数。空列表、不同时间、零时间或求和溢出会返回错误。请勿再用未换算的总量独立取整。
 
-后台使用独立账号连接 `usage::Publisher`，且只能操作计费库的 `usage:*`。所需命令为 `HGET`、`HSET`、`HSETNX`、`EVAL` 和 `EVALSHA`。账号配置权单独授予运维程序。
+后台使用独立发布账号，通过 `usage::UsageExt` 写入快照，且只能操作计费库的 `usage:*`。所需命令为 `HGET`、`HSET`、`HSETNX`、`EVAL` 和 `EVALSHA`。账号配置权单独授予运维程序。
 
-`publisher.publish(42, scope.query("pg", 1), &row).await?` 接收单库累计值。`Database { name, usage: None }` 仅登记缺失库，不能覆盖已有用量。随后传入 `Some(Usage { ... })` 发布实测值。
+`publisher.publish_usage(42, scope.query("pg", 1), &row).await?` 接收单库累计值。`Database { name, usage: None }` 仅登记缺失库，不能覆盖已有用量。随后传入 `Some(Usage { ... })` 发布实测值。
 
 同一字段只接受更新的截至时间，旧快照和相同内容重试返回 `false`，同一时刻的内容冲突会报错。累计 CPU 时间或存储用量下降、已有快照无法解码时拒绝发布。整库用量与同一批用户明细只计费一次。
 
@@ -91,13 +127,26 @@ async fn main() -> Result<()> {
 
 ## 服务读取组限时
 
-平台用 `Admin::set_policy_password` 配置独立的只读账号。服务用 `PolicyReader::local` 连接本机套接字，其他程序可向 `PolicyReader::connect` 传入连接配置。
+平台用 `AdminExt::set_policy_password` 配置独立的只读账号。服务用 `connect_policy` 连接本机套接字，远程程序用 `connect(conf, "policy", password)`。
 
 `cpu_ms(Some((42, 7)))` 用一次只读脚本取组织 42 授权与用户 7 选择的交集，并返回其中最大的单次 CPU 毫秒数。交集为空或调用 `cpu_ms(None)` 时读取免费组。缺失配置、无效时限和连接失败都会报错。该账号不能修改分组或读取用量。
 
 ## 管理组
 
-- 用 `Admin::connect` 连接管理库。`init` 补齐初始组，`set_group` 修改每次请求的毫秒数。`grant_group` 和 `revoke_group` 开通或暂停某组织可分配的组。
+- 用 `anydb_admin::connect` 连接管理库。`init` 补齐初始组，`set_group` 修改每次请求的毫秒数。`grant_group` 和 `revoke_group` 开通或暂停某组织可分配的组。
 - `set_org_password` 在管理库配置分组账号，`set_reader_password` 在计费库配置只读账号。两个连接分别传入 `hivk::Conf` 和非空密码。远程连接应配置 `Conf::tls`。使用访问控制文件的部署需在账号变更后持久化权限。
 - `Org::connect` 连接管理库，`group_li` 列出可分配组，`add_user_group` 和 `remove_user_group` 改变选择。`user_group_li` 取选择和授权的交集。`user_cpu_ms` 取有效组最大值，无有效组回落到免费组。仅在登录或策略刷新时查询。
 - 调用方要先校验组织、用户及数据库编号。管理账号不可交给普通登录用户，下游客户不能持有厂商的全组织只读密码。
+
+平台初始化时可用标准命令补齐缺失的组，再向组织授权。下例分别使用管理账号和组织账号。撤销授权用 `SREM cpu:org:81 paid`，移出用户用 `SREM cpu:user:81:7 paid`。
+
+```sh
+export VALKEYCLI_AUTH="$SYS_PASSWORD"
+valkey-cli -p 6380 HSETNX cpu:group free 1000
+valkey-cli -p 6380 HSETNX cpu:group paid 30000
+valkey-cli -p 6380 SADD cpu:org:81 paid
+export VALKEYCLI_AUTH="$ORG_PASSWORD"
+valkey-cli -p 6380 --user org-81 SADD cpu:user:81:7 paid
+valkey-cli -p 6380 --user org-81 SINTER cpu:org:81 cpu:user:81:7
+unset VALKEYCLI_AUTH
+```

@@ -49,7 +49,7 @@ PostgreSQL 组织管理员可按权限建库。新库创建 `public` 模式，�
 
 组织和角色元数据保存在 TiKV 的 `<prefix>_sys` 键空间。PostgreSQL 可通过 `pg_roles`、`pg_auth_members` 查看角色和成员关系，Valkey 可通过 `ACL ROLES`、`ACL GETUSER` 查看访问权限。
 
-通过[管理命令行](https://atomgit.com/anydb/anydb/tree/main/app/admin/cli)或 [Rust 接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api) 在 Valkey 管理库配置计算组。PostgreSQL 和 Valkey 登录可显式绑定到同一组织内的数据库用户。服务用独立只读账号同步组配置。
+通过`valkey-cli`或 [Rust 接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api) 在 Valkey 管理库配置计算组。PostgreSQL 和 Valkey 登录可显式绑定到同一组织内的数据库用户。服务用独立只读账号同步组配置。
 
 计量后台向 Valkey 计费库发布每库的月累计 CPU 微秒、当前逻辑字节数和月累计存储用量（字节·天）。存储按实际占用时长累计。组织只读账号只能查看本组织的用量。尚未同步的用量不能当零处理。
 
