@@ -1,14 +1,14 @@
 # anydb_pg_repl
 
-Standardna dvosmerna logična replikacija med PostgreSQL 19 in TiKV.
+Dvosmerna logična replikacija med standardnim PostgreSQLom 19 in TiKV-om.
 
-V izhodni smeri se TiKV CDC pretvori v `pgoutput` v1–v4; nespremenjeni PostgreSQL 19 sekundarni primerki lahko neposredno za `anydb` izvedejo `CREATE SUBSCRIPTION`.
+Izhodna smer pretvori TiKV CDC v `pgoutput` v1–v4; nespremenjena replika PostgreSqla 19 lahko neposredno izvede `CREATE SUBSCRIPTION` proti `anydb`.
 
-V vhodni smeri se porabljajo podatki iz standardnega primarnega primerka, ohranijo se nespremenjeni stolpci TOAST, vsakemu zapisu pa se doda oznaka, da izhodni CDC zapisa ne bi vrnil nazaj v primarni primerek.
+Vhodna smer uporablja standardno primarno instanco, ohranja nespremenjene TOAST stolpce in vsak zapis označi s oznako, da prepreči, da bi izhodni CDC zapisom poslal nazaj v primarno instanco.
 
 ## Izhodna smer
 
-`LsnTsoCodec` preslika časovni žig potrditve TiKV v tri položaje PostgreSQL:
+`LsnTsoCodec` preslika TiKV-jev časovni žig potrditve v tri položaje PostgreSqla:
 
 ```text
 Begin.final_lsn   = commit_ts << 1
@@ -16,30 +16,30 @@ Commit.commit_lsn = commit_ts << 1
 Commit.end_lsn    = (commit_ts << 1) | 1
 ```
 
-Ta preslikava zagotavlja skupni vrstni red po spodnjih 59 bitih TSO. Ob zagonu `assert_commit_ts` zavrne časovne žige zunaj okna.
+Preslikava določa totalni vrstni red po nizkih 59 bitih TSO-ja. Ob zagonu `assert_commit_ts` zavrne časovne žige, ki so zunaj tega območja.
 
-`PrimaryKeepalive.wal_end` ne preseže `(min_unflushed_commit_ts - 1) << 1`, zato srčni utrip ne potrdi transakcij, ki še niso bile dostavljene sekundarnemu primerku.
+`PrimaryKeepalive.wal_end` ne preseže `(min_unflushed_commit_ts - 1) << 1`; srčni utripi nikoli ne potrdijo transakcij, ki še niso bile dostavljene repliki.
 
-`ReplHandlerSpi` obravnava `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` in `START_REPLICATION ... LOGICAL`. `systemid` je `hash64(pd_cluster_id, keyspace_id)`, zato identifikator PD-ja ni izpostavljen.
+`ReplHandlerSpi` obravnava `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` in `START_REPLICATION ... LOGICAL`. `systemid` je nastavljen na `hash64(pd_cluster_id, keyspace_id)`, pri čemer identiteta PD-ja ni razkrita.
 
-Možnosti `streaming`, `two_phase` in `messages` iz `START_REPLICATION` se nespremenjene prenesejo v `StreamSetup` in tok objavljanja. `streaming` zahteva `proto_version` vsaj 2, `two_phase` pa vsaj 3 ter da je `two_phase` bil omogočen ob ustvarjanju reže; sicer se vrne napaka protokola.
+Možnosti `streaming`, `two_phase` in `messages` v `START_REPLICATION` se dobesedno prenesejo v `StreamSetup` in tok objavljanja. `streaming` zahteva `proto_version` ≥ 2; `two_phase` zahteva ≥ 3 in da je bila možnost `two_phase` omogočena že ob ustvarjanju režijskega mesta, sicer se vrne napaka protokola.
 
-Stanje reže se zapiše v `SYS_REPL_SLOT`, epoch najema pa se monotono povečuje. Pridobitev, potrditev in sprostitev so zapisi compare-and-put na že prebrani vrstici, zato si dva delavca ne moreta hkrati osvojiti istega epocha; stari delavec prejme `LeaseFenced` in ne prepisuje že potrjenega položaja. Vsak `StandbyStatusUpdate` s `confirmed_commit_ts - 1` v PD-ju izvede `SetGCBarrier` in namesti oviro za GC, označeno s predpono keyspaceja kot `anydb_ks{id}_slot_{id}`.
+Stanje režijskega mesta se shrani v `SYS_REPL_SLOT`; epoha najema se monotono povečuje. Pridobitev, potrditev in sprostitev so vse primerjalne operacije shranjevanja (compare-and-put) proti prej prebrani vrstici, zato si dva delavca nikoli ne moreta hkrati priboriti iste epohe; zastarel delavec prejme `LeaseFenced` in ne bo prepisal že potrjenega položaja. Vsak `StandbyStatusUpdate` pokliče PD-jev `SetGCBarrier` z `confirmed_commit_ts - 1`, da namesti oviro za avtomatsko čiščenje, označeno s `anydb_ks{id}_slot_{id}` s prefiksom prostora ključev.
 
-`SYS_REPL_SNAPSHOT` na ravni klasterja hrani zapise `SNAPSHOT 'export' | 'use' | 'nothing'`, tako da lahko `tablesync` delavec na poljubnem jedru prebere isti `snapshot_ts`. Ob izvozu posnetka se registrira tudi varnostna točka storitve PD, da GC ne bi odstranil posnetka, preden se konča začetni `COPY`.
+`SYS_REPL_SNAPSHOT` shranjuje zapiske na ravni klasterja za `SNAPSHOT 'export' | 'use' | 'nothing'`, tako da lahko delavec `tablesync` na katerem koli jedru prebere isti `snapshot_ts`. Pri izvozu posnetka se registrira tudi varnostna točka storitve PD, da začetnega `COPY` ne odstrani avtomatsko čiščenje, preden se konča.
 
-## Okvirji
+## Okvir
 
-`ResolvedHeap` združi podatkovni tok in dogodke `SYS_META_OBJ` / `SYS_DDL_JOB` v en zaporedni tok po `(commit_ts, start_ts)`.
+`ResolvedHeap` združi podatkovne tokove z dogodki `SYS_META_OBJ` / `SYS_DDL_JOB` v eno samo zaporedje, urejeno po `(commit_ts, start_ts)`.
 
-- `TRUNCATE` v načinu A ob lastnem časovnem žigu potrditve izda `Truncate ('T')` z nastavljenimi bitoma za možnosti `CASCADE` in `RESTART IDENTITY` izraza, registrira umaknjeno staro območje ter blokira ključe za odloženo brisanje z `old_scope_id`.
-- Razširjene vrste (`i8..u128`, `vector`) pred prvo `Relation ('R')`, ki nanje sklicuje, pošljejo `Type ('Y')`.
-- `Relation` nastavi samo glavno ključno zastavico `0x01`; `NOT NULL` in privzete vrednosti zagotavlja imenik sekundarnega primerka.
-- Za `OldValue`, ki manjka zaradi hladnega začetka, se izvede povratno iskanje pri `commit_ts - 1`; če še vedno manjka, se javi napaka, posodobitev pa se nikoli ne obravnava kot vstavljanje.
-- Zapisi o prekinitvi v v4 vsebujejo 24 bajtov `abort_lsn` / `abort_time`.
-- Transakcije se izdajajo po vrsticah, med vsako vrstico pa se pošiljalna vrstica izprazni; en sam tok lahko v predpomnilniku shrani največ 64 MiB (`ReplConfig::max_buffer_len`).
+- TRUNCATE v načinu A izpusti `Truncate ('T')` ob svojem časovnem žigu potrditve, pri čemer prenese možnosti `CASCADE` in `RESTART IDENTITY` iz navodila, registrira umaknjene stare obsege ter zavre ključ za odloženo brisanje za `old_scope_id`.
+- Razširitvene vrste (`i8..u128`, `vector`) pošljejo `Type ('Y')` pred prvo `Relation ('R')`, ki nanje sklicuje.
+- `Relation` nastavi samo zastorico `0x01` za primarni ključ; omejitve `NOT NULL` in privzete vrednosti zagotavlja katalog replike.
+- Hladni mankd `OldValue` se išče pri `commit_ts - 1`; če še vedno ni na voljo, se sproži napaka — posodobitve se nikoli ne obravnavajo kot vstavitve.
+- Zapisi o prekinitvi v različici v4 vsebujejo 24 bajtov `abort_lsn` / `abort_time`.
+- Transakcije se izdajajo po vrsticah; pošiljalna vrstica se med vrsticami izprazni, en sam tok pa medčuje največ 64 MiB (`ReplConfig::max_buffer_len`).
 
-## Vhodna smer
+## Vhodni tok
 
 ```rust
 use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
@@ -55,23 +55,23 @@ async fn subscribe() -> anydb_pg_repl::Result<()> {
 }
 ```
 
-`SslMode` sprejema `disable`, `allow`, `prefer`, `require`, `verify-ca` in `verify-full`.
+`SslMode` sprejema vrednosti `disable`, `allow`, `prefer`, `require`, `verify-ca` in `verify-full`.
 
-`PgReplSubscriber` zaporedoma izvede `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, začetni `COPY` in `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` podaja zadnji trajno zapisan položaj potrditve, ki ga klicatelj lahko shrani in ob ponovni povezavi posreduje prek `resume_from`.
+`PgReplSubscriber` zaporedoma izvede `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, začetni `COPY` in `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` vrne zadnjo trajno shranjeno pozicijo potrditve, ki jo klicatelj lahko trajno shrani in po ponovni povezavi preda v `resume_from`.
 
-`InboundState` prejete sporočila uporabi v `InboundSink`. `Origin` zabeleži najnovejši položaj izvora na zgoraj in ga porabi, `Message` se porabi, ne da bi spremenil stanje, `BeginPrepare` začne dvofazno transakcijo, `Prepare` pa jo preda `InboundSink::prepare`. Ob stolpcu `'u'` se najprej prebere trenutna vrstica iz TiKV-ja, nato se vanjo zapiše prvotna vrednost; `NULL` se nikoli ne zapiše.
+`InboundState` prejete sporočila uporabi na `InboundSink`. `Origin` beleži najnovejšo pozicijo zgornjega izvora in se porabi; `Message` se porabi brez spreminjanja stanja; `BeginPrepare` odpre dvofazno transakcijo, `Prepare` pa delo prenese na `InboundSink::prepare`. Ko se pojavi stolpec `'u'`, se trenutna vrstica najprej prebere iz TiKV-ja, prvotna vrednost pa se zapiše nazaj — nikoli se ne zapiše kot `NULL`.
 
-Ob zapisu na disk se hkrati prejme `session_replication_role = replica`; pogon vsaki transakciji doda oznako `REPL_INBOUND_SOURCE = 1`, kar skupaj z izhodnim `filter_loop` ustvari dvosmerno zanko brez povratnih zapisov.
+Pogreb za trajno shranjevanje prejme tudi `session_replication_role = replica`; pogon vsako transakcijo označi z `REPL_INBOUND_SOURCE = 1`, kar skupaj z izhodnim `filter_loop` tvori dvosmerno ničelno zanko.
 
-## Meje zalednega dela
+## Meja zaledja
 
-`ReplBackend` je edina pogodba za shranjevanje. Plast uvedbe ga implementira s klientom keyspaceja, predpomnilnikom imenika in klientom PD-ja; `pg/repl` je pod `pg/server` in je odvisen samo od `pg/spi`.
+`ReplBackend` je edina pogodba za shranjevanje. Vdrožitvena plast ga implementira s strankinim vmesnikom za ključni prostor, predpomnilnikom kataloga in strankinim vmesnikom za PD; `pg/repl` je pod `pg/server` in je odvisen samo od `pg/spi`.
 
-`PgReplService` implementira `ReplHandlerSpi`; povezavo obvladuje strežnik, ki v skladu z zahtevami PostgreSQL 19 `tablesync` mešano usmerja SQL in replikacijske ukaze.
+`PgReplService` implementira `ReplHandlerSpi`. Povezavo obdrži strežniška stran, ki v skladu z zahtevami PostgreSQL 19 `tablesync` meša in usmerja SQL ukaze ter ukaze za replikacijo.
 
 ## Omejitve
 
-- Zavračanje navodil za fizično kopiranje (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
-- Na tabelah z `REPLICA IDENTITY NOTHING` bo `DELETE` zavržen: `pgoutput` ne more zagotoviti ključnega tupleja.
-- `prefer` najprej poskusi TLS in se vrne na nešifrirano povezavo le, če strežnik zavrne nadgradnjo; `allow` najprej poskusi nešifrirano povezavo, ob zavrnitvi pa poskusi znova z TLS. Neuspešna avtentikacija ne sproži ponovnega poskusa.
-- Pogon in zaledni sistem sta ločena; end-to-end preizkusi adapterja TiKV s posodo PostgreSQL 19 sodijo v plast razporejanja in integracije.
+- Zavrženi so ukazi fizične replikacije (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+- Ukaz `DELETE` na tabelah z `REPLICA IDENTITY NOTHING` je zavrnjen: `pgoutput` ne more posredovati ključnega krotja.
+- Možnost `prefer` najprej poskusi vzpostaviti TLS in se na nešifrirano povezavo vrne le, če strežnik zavrne nadgradnjo; možnost `allow` najprej poskusi vzpostaviti nešifrirano povezavo in jo ponovi z TLS, če strežnik zavrne nešifrirano povezavo. Neuspešnih poizkusov overjanja ni mogoče ponoviti.
+- Pogon je ločen od zalednega sistema; končno testiranje prilagodilnika TiKV s kontejnerjem PostgreSQL 19 spada v plast uvedbe in integracije.
