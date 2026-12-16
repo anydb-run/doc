@@ -1,14 +1,20 @@
 # AnyDB 管理命令协议
 
-在 [Valkey 服务端](https://atomgit.com/anydb/anydb/tree/main/db/valkey/server)和 [Rust 管理接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api)之间共享命令名和用量键。这个包不建立连接，也不负责鉴权。
+[Valkey 服务端](https://atomgit.com/anydb/anydb/tree/main/db/valkey/server)和 [Rust 管理接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api)共用命令名和用量键。平台在系统入口的逻辑库 0 执行管理命令。业务端口不能通过切库获取管理权限。
 
-- 系统库的 `ANYDB.ORG.ENSURE` 和 `ANYDB.ORG.LOOKUP` 接收来源号和绑定号。对应同一组织的重试返回相同的十进制编号。
-- 系统库的 `ANYDB.DB.RESERVE` 接收来源号、绑定号、请求号、引擎和库名。`ANYDB.DB.LOOKUP` 只接收前三项。成功时依次返回组织号、预留令牌、引擎和库名，前两项用十进制文本传输。预留令牌只用于协调创建流程。
-- 计费库的 `ANYDB.USAGE.DB` 接收账期、引擎和库号。`ANYDB.USAGE.USER` 额外接收用户号。服务端按登录账号解析组织，再检查读取权限。
-- `usage_key(81, 202612, None)` 得到 `usage:81:202612`。给定 `Some(7)` 时，键以 `:user:7` 结尾。账期格式为 UTC 自然月，非法月份返回空值。
+## 组织
 
-系统库命令 `ANYDB.DB.CREATE <来源号> <绑定号> <请求号> <引擎> <库名> <校验串>` 在默认登录发布后返回来源号、绑定号、请求号、组织号、库号、用户号、登录角色号、引擎、库名、组织名和登录名。所有编号用十进制文本传输。仅系统管理员可在库 0 执行。
+- `ANYDB.ORG.ENSURE <来源> <绑定>` 幂等创建组织，返回引擎组织号。
+- `ANYDB.ORG.LOOKUP <来源> <绑定>` 查询绑定，不存在时返回空。
+- `ANYDB.ORG.SUSPEND <来源> <绑定> 1` 停用整个组织。传 0 恢复。返回组织号表示状态已提交，旧连接由各节点接收通知后处理。
 
-`pg` 使用 SCRAM-SHA-256 校验串，`valkey` 使用密码的 SHA-256 小写十六进制文本。Valkey 专属登录在业务端口使用，`SELECT` 只在该库内生效。
+## 数据库
 
-普通业务连接没有原生管理命令。访问示例与部署说明见[管理接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api)。
+- `ANYDB.DB.CREATE <来源> <绑定> <空间> <票号> pg|valkey <展示名> <校验串>` 创建数据库及默认用户。空间号可为 0，其余编号为正整数。PostgreSQL 使用 SCRAM-SHA-256 校验串，Valkey 使用密码 SHA-256 的小写十六进制文本。
+- `ANYDB.DB.LOOKUP <来源> <绑定> <空间> <票号>` 读取历史开通回执。未命中返回空，未发布返回 `TRYAGAIN`。恢复开通时按原参数重试创建。查询不验证登录当前是否可用。
+- 成功回执依次为来源号、绑定号、空间号、票号、组织号、库号、用户号、角色号、引擎、展示名、组织路由名和登录名。编号全部按十进制文本传输。
+
+## 用量
+
+- `ANYDB.USAGE.DB <年月> <引擎> <库号>` 和 `ANYDB.USAGE.USER <年月> <引擎> <库号> <用户号>` 在用量入口按只读登录解析组织，再执行普通哈希读取权限检查。
+- `usage_key(81, 202612, None)` 返回 `usage:81:202612`，指定 `Some(7)` 时追加 `:user:7`。月份按 UTC 计算。

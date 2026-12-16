@@ -1,14 +1,84 @@
-# AnyDB 组织管理界面
+# AnyDB 组织管理接口
 
-通过 [hivk](https://docs.rs/hivk/) 连接到管理和计费数据库。平台负责配置计算组；组织管理员将数据库用户分配到各个组，而财务程序仅能读取其所属组织的使用数据。
+复用 [hivk](https://docs.rs/hivk/) 的密码连接。平台管理组织、开库和分组。组织通过独立的只读凭据查有效组和每个数据库的用量。组织自主建库、用户授权和金额查询尚未开放。
 
-如需配置连接，请直接使用 `hivk::Conf`。在 Linux 上，`io_uring` 默认启用。若要让应用程序自行选择后端，请禁用本库的默认特性，并在应用程序中启用所需的 [hio](https://docs.rs/hio/) 后端。
+## 创建数据库
 
-此处的组织编号来自当前 AnyDB 数据源。软件供应商的下游站点可独立分配本地组织编号；后端必须将两个编号与激活收据进行交叉核对。站点用户可以加入多个组织；项目隶属于组织，数据库隶属于项目。项目成员通过 base0 查询其有权限访问的项目，且不持有组织级别的凭据。
+部署时分配来源号。来源内的绑定号对应一个业务组织。先调用 `ensure_org` 获取引擎组织号，保存后续回执时核对该编号。不要把站内组织号直接用于分组或查账。
 
-## 查看本组织中各数据库的使用情况
+以下示例在系统端口开库，用专属登录连接业务端口并选择逻辑库 7。运行前设置 `SYS_PASSWORD` 和 `DB_PASSWORD`。
 
-数据按 UTC 日历月读取。以下示例通过环境变量提供只读密码，并列出 2026 年 12 月组织 42 中已注册的数据库。
+```rust
+use std::env;
+
+use anydb_admin::{
+  DbRequest, DirectoryExt, connect,
+  error::{Error, Result},
+  valkey_verifier,
+};
+use hivk::Conf;
+
+#[hio::main]
+async fn main() -> Result<()> {
+  let sys_password = env::var("SYS_PASSWORD").map_err(|_| Error::Credential)?;
+  let password = env::var("DB_PASSWORD").map_err(|_| Error::Credential)?;
+  let mut sys = Conf::new();
+  sys.addr("127.0.0.1", 6380);
+  let client = connect(sys, "default", sys_password.as_bytes()).await?;
+  let org = client.ensure_org(17, 42).await?;
+  let request = DbRequest {
+    source: 17,
+    namespace: 0,
+    binding: 42,
+    ticket: 8,
+    engine: "valkey",
+    name: "orders",
+  };
+  let verifier = valkey_verifier(password.as_bytes())?;
+  let receipt = client.create_db(request, verifier.as_bytes()).await?;
+  if receipt.org != org {
+    return Err(Error::Order);
+  }
+  let mut business = Conf::new();
+  business.addr("127.0.0.1", 6379);
+  let db = receipt
+    .connect_valkey(business, password.as_bytes())
+    .await?;
+  db.select_db(7).await?;
+  Ok(())
+}
+```
+
+同一组织、命名空间和引擎内的展示名唯一。空间 0 为默认值。不同项目或用户可以分配不同空间，创建同名库。空间号不授予数据权限。
+
+- 每次新建使用新票号。断线后以原参数和原校验串重试，服务端返回同一个库。使用 `lookup_db(17, 42, 0, 8)` 查询已发布的开通记录。回执只证明已经开通，再次交付前用原请求复核。
+- PostgreSQL 提交 SCRAM 校验串。连接时使用回执的 `pg_database()` 取得物理名，用户名使用 `login@org_name`。名称和编号相同的其他登录不继承权限。
+- 不把平台凭据交给业务用户。命令参数、返回值和部署方式见[管理协议](https://atomgit.com/anydb/anydb/tree/main/db/valkey/admin)。
+
+## 停用与恢复
+
+平台调用 `client.set_org_suspended(17, 42, true).await?`，恢复时传 `false`。只更新组织主记录。用户名、密码、计算组和引擎授权保持不变。恢复不会解禁原本停用的登录。
+
+调用成功表示状态已提交。工作核收到变更通知后终止旧连接。不同节点之间可能有传播延迟。独立管理库和用量库的只读账号需另外撤权。
+
+## 计算组
+
+平台用 `GroupExt::init` 补齐初始配置。组 1 默认 1000 毫秒，组 2 默认 30000 毫秒。只统计语句或命令实际消耗的 CPU 时间。平台可直接在策略库执行以下命令。
+
+```text
+HSET group 2 30000
+HGETALL group
+SADD cpu:org:42 2
+SADD cpu:user:42:7 2
+```
+
+`GroupExt` 提供 `set_group`、`grant_group`、`revoke_group`、`add_user_group` 和 `remove_user_group`。平台调用前先校验组织与用户归属。组名和价格由接入方维护。
+
+组织使用 `Org::connect` 登录。`group_li` 查看授权，`user_group_li` 查看用户选择与授权的交集，`user_cpu_ms` 查看有效上限。多组取最大值，空交集才用组 1。服务端使用独立策略读账号原子读取并缓存结果。
+
+## 查看组织用量
+
+用 `AdminExt::set_reader_password` 在用量库配置组织读账号。下例读取 UTC 自然月的数据库清单。环境变量 `ANYDB_READER_PASSWORD` 只保存读账号密码。
 
 ```rust
 use std::{
@@ -48,30 +118,10 @@ async fn main() -> Result<()> {
 }
 ```
 
-- `usage_page` 从游标 0 开始，返回下一页游标以及当前页数据。字段为引擎和数据库 ID，例如 `pg:1` 和 `valkey:1`。迭代过程中字段可能会出现重复；应按字段去重，切勿直接对分页结果求和用于计费。
-- 使用 `let query = scope.query("pg", 1);` 指定引擎和数据库编号。调用 `org.usage(query).await?` 可查询单个数据库。将 `Scope.user` 设置为 `Some(7)` 即可查看用户 7 的已发布详情。如果数据库未注册，则返回 `None`；如果已注册但仍在等待同步，则返回的 `Database.usage` 为 `None`。
-- `org.usage_li([query, scope.query("valkey", 1)]).await?` 执行批量点查询；也可以传入一个生成查询的迭代器。读取器以 `BATCH` 为单位分发请求。结果按输入顺序返回，保留重复项以及未注册数据库的空槽位。
-- `as_of_ms` 是数据截止时间，`cpu_ns` 是当前月的累计计算纳秒数，`storage_byte` 是当前逻辑字节数，`storage_byte_sec` 是当前月的累计字节秒数。存储量根据实际使用情况随时间累积；当前容量仅用于显示。CPU 仅接受执行时间；请勿将包含网络等待在内的端到端延迟视为 CPU 时间。
+- `scope.query("pg", 1)` 指定引擎和库号。用 `usage` 点查或 `usage_li` 批量读取。未登记返回空，已登记但未确认时 `Database.usage` 为空，两者均不同于用量为零。
+- 设置 `Scope.user` 后可查用户明细。需要核对整库清单和确认时间时使用 `confirmed_user`。分页结果按引擎和库号去重，普通扫描不保证跨页快照一致。
+- `as_of_ms` 是统计截止时间。`cpu_us` 是月累计 CPU 微秒数，排除网络等待。`storage_byte` 是当前逻辑容量，`storage_byte_day` 是月累计字节天数。整库和用户明细不能重复计费。
 
-## 平台发布快照
+## 发布快照
 
-后端使用一个专用账户连接到 `usage::Publisher`，该账户的权限仅限于计费数据库中的 `usage:*` 键。所需命令包括 `HGET`、`HSET`、`HSETNX`、`EVAL` 和 `EVALSHA`。账户配置权限由运维程序另行授予。
-
-`publisher.publish(42, scope.query("pg", 1), &row).await?` 接受单个数据库的累计值。`Database { name, usage: None }` 仅注册缺失的数据库，不会覆盖现有的使用情况。之后，传入 `Some(Usage { ... })` 即可发布测量值。
-
-对于同一字段，仅接受更新的 as-of 时间戳；陈旧快照或内容相同的重试操作将返回 `false`，而相同时间戳下的内容冲突则会引发错误。当累计 CPU 或字节秒数减少，或无法解码现有快照时，发布操作将被拒绝。删除操作可能导致当前容量下降。概览和用户详情是两种查询视角，不会重复计费。
-
-后端在 Rust 中验证整数，并使用 Lua 原子地比较和替换原始内容，从而避免大整数出现精度丢失。此过程仅在后端执行。客户关系和定价由 [base0](https://atomgit.com/net3/base0) 中的站点服务处理；业务查询不会访问计费数据库。
-
-## 服务读取组时间限制
-
-平台通过 `Admin::set_policy_password` 配置一个专用的只读账户。服务使用 `PolicyReader::local` 通过本地套接字连接；其他程序可将连接配置传递给 `PolicyReader::connect`。
-
-`cpu_ms(Some((42, 7)))` 使用一个只读脚本计算组织 42 的授权与用户 7 的选择之间的交集，并返回其中最大的单个 CPU 毫秒值。当交集为空或调用 `cpu_ms(None)` 时，将使用免费套餐。配置缺失、无效的时间限制以及连接失败均会引发错误。此账户无法修改分组或读取使用情况。
-
-## 管理员分组
-
-- 使用 `Admin::connect` 连接到管理员数据库。`init` 用于填充初始分组；`set_group` 用于调整每个请求的毫秒预算。`grant_group` 和 `revoke_group` 用于启用或暂停可分配给组织的分组。
-- `set_org_password` 用于配置管理员数据库上的分组账户；`set_reader_password` 用于配置计费数据库上的只读账户。请分别为每个连接传入一个 `hivk::Conf` 和一个非空密码。远程连接应配置 `Conf::tls`。使用访问控制文件的部署必须在任何账户变更后持久化权限。
-- `Org::connect` 用于连接到管理员数据库。`group_li` 列出可分配的分组；`add_user_group` 和 `remove_user_group` 用于修改选择。`user_group_li` 返回选择与授权之间的交集。`user_cpu_ms` 取活动分组中的最大值，若无活动分组则回退到免费分组。仅在登录或策略刷新时进行查询。
-- 调用方必须先验证组织、用户和数据库标识符。管理员账户绝不能暴露给普通登录用户，下游客户也不得持有供应商的组织级只读密码。
+后台使用独立身份调用 `UsageExt::publish_database`，提交可信回执、账期和按用户号排序的完整累计读数。先写变更明细，再确认整库。每库由一个发布者负责，失败后先重试同一批。当前容量允许下降，累计 CPU 与字节天数不能倒退。定价、货币转换和扣款由接入方处理。
