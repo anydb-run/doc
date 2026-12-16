@@ -12,7 +12,7 @@
 
 ## 跨引擎计算组
 
-同时设置 `ANYDB_POLICY_SOCKET` 和 `ANYDB_POLICY_PASSWORD`，让 PostgreSQL 与 Valkey 工作核通过本机套接字读取管理库。先用 `anydb-admin policy-password` 开通服务只读账号。变量缺一或为空会报错。两者均未设置时使用本地默认组，每次请求 100 毫秒。
+同时设置 `ANYDB_POLICY_SOCKET` 和 `ANYDB_POLICY_PASSWORD`，让 PostgreSQL 与 Valkey 工作核通过本机套接字读取管理库。先用 `anydb-admin policy-password` 开通服务只读账号。变量缺一或为空会报错。两者均未设置时使用本地默认组，单次请求的 CPU 时限为 1 秒。
 
 每个工作核按组织和已绑定的用户缓存时限。未绑定用户只读免费组。首次读取合并并发请求，缓存命中时无需等待管理库。活跃用户在缓存满 2.5 秒后触发后台刷新，满 5 秒后必须取得新值。空闲用户不会触发轮询。
 
@@ -125,7 +125,7 @@ autoid:
   max_step_i32: 4096
   ttl_ms: 60000
 usage:
-  flush_interval_ms: 1000
+  flush_interval_ms: 60000
   hourly_retention_day: 90
   daily_retention_month: 24
 ```
@@ -133,6 +133,16 @@ usage:
 `autoid.max_entries` 与 `autoid.max_entry` 都可用，二者等价。
 
 `default_org_timeout` 只影响 `CREATE ORG` 未显式给出限额时的创建期模板，不是运行期硬上限。
+
+## 用量批量写入
+
+`usage.flush_interval_ms` 控制后台向 TiKV 写入用量的间隔，默认 60 秒。查询按计算组实时检查 CPU 时限。两项配置独立。
+
+同一收集器合并各组织的增量，收到第一笔后开始计时。持续查询不会推迟提交。空闲时没有周期性用量写入。待写条目达到容量的一半、显式刷新或正常停机时会提前尝试提交。一次刷新按目标键空间分块，失败后复用批次编号重试。
+
+单事件循环的 PostgreSQL 服务每 10 秒随心跳收取增量并检查是否到期。默认配置下，刚错过心跳的增量可能要等约 70 秒才开始写入。多核服务在收到增量时唤醒收集器。
+
+Valkey 正常停机时最多等待 1 秒接收剩余增量，再尝试提交。进程异常退出可能丢失未提交的增量。缩短间隔可以减小正常运行时的风险窗口，也会增加写入次数。
 
 ## 管理端
 
