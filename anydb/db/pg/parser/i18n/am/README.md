@@ -1,20 +1,20 @@
 # anydb_parser
 
-የ PostgreSQL 19 SQL ፊትፈትሽ፦ በአንድ ጊዜ የሚያጠና DFA ቃል አባራዊ፣ ጠፍጣፋ `AstArena` እና ወደ ታች ሪከርሲቭ ተንታኝ።
+PostgreSQL 19 SQL ፊት: አንድ-ጊዜ DFA ለክሰር፣ ቀጥተኛ `AstArena`፣ እና ተደጋጋሚ ዝርያ ጫፍሪ።
 
-የጥያቄ ማሸጊያ፣ DML፣ DDL፣ ፈቃዶች፣ ትሬንዝክሽኖች፣ የመመርመሪያ ትዕዛዞች፣ የባለብዙ ተከራይ አስፋፊዎች እና የሎጂካዊ ግልጽ ማዛዎችን ይሸፍናል፤ እንዲሁም `i8`..`u128` የተስፋፉ የሙሉ ቁጥር ዓይነቶችን፣ `$n` እና `:name` መለኪያዎችን ያቀርባል።
+ጠይቆች፣ DML፣ DDL፣ ፈቃዳት፣ ግብዓቶች፣ የምርመራ መግለጫዎች፣ የብዙ-ድርጅት ማራዘሚያዎች፣ እና የጂቦላዊ ምቀራረጥ ትዕዛዞችን ይሸፍናል፣ ከ `i8` እስከ `u128` ጨጋጨባ የሙያዊ ቁጥር ዓይነቶች እና `$n` / `:name` መለኪያዎች ያሉበት።
 
-መለያዎችና ሊቴራሎች በቀጥታ ከምንጭ ኮዱ ይወሰዳሉ፤ ቁልፍ ቃላት ደግሞ በኮምፓይል ጊዜ `phf` ሰንጠረዥ ይመደባሉ። የትዕዛዝ፣ የመግለጫ እና የቅደም ተከተል ኖዶች በተከታታይ የኖድ ማጋዘን ውስጥ ይቀመጣሉ፤ `StmtId`፣ `ExprAstId` እና `NodeList` በመጠቀም ይወሰናሉ። አንድ ኖድ `Box` ወይም የተወሳሰበ `Vec` አያመነጭም።
+ማሳያዎች እና ግለሰቦች ከምንጭ በቀጥታ ይበራሉ፤ ቁልፍ ቃላት በመፈጸም-ጊዜ `phf` ሰገል በመጠቀም ይለያያሉ። የትእዛዝ፣ የግልጽ መግለጫ፣ እና የጠቋይ ነዳት በተጠጋጋ ነዳ-ፖል ይኖራሉ እና በ `StmtId`፣ `ExprAstId`፣ እና `NodeList` ይገኛሉ፤ ምንም ነዳ `Box` ወይም ውስብ `Vec` አይለብስም።
 
-## አጠቃቀም
+## መጠቀም
 
-ጥያቄን ተንታኝ እና CTEን ከሙከራ ስራዎች ጋር ይመርምራል፦
+ጠይቅን ፈጥሮ፤ CTEs እና ስብስብ ውህደቶችን ተመልከት:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // ሪከርሲቭ CTEን ተንታኝ
+  // ተደጋጋሚ CTEን ፈጥር
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DMLን ተንታኝ እና የግጭት ማስተናገድን ከ `RETURNING` ጋር ይመርምራል፦
+DMLን ፈጥሮ እና የግጭት ቁጣን እና `RETURNING`ን ተመልከት:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // ባለብዙ ረድፍ VALUES፣ ON CONFLICT እና RETURNING
+  // ብዙ-ሥርወት VALUES፣ ON CONFLICT፣ እና RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-መግለጫዎችን ብቻ ሲተነትን `parse_expression` ይጠቀማሉ፦
+ግልጽ መግለጫዎችን ብቻ ሲፈጥሩ `parse_expression` ተጠቀሙ:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // የተስፋፉ ዓይነቶች እና ስያሜ ያላቸው መለኪያዎች
+  // ጨጋጨባ ዓይነቶች እና ስም ያላቸው መለኪያዎች
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## የትዕዛዞች ሽፋን
+## የትእዛዝ ውህደት
 
-ጥያቄዎችና የውሂብ ክዋኔዎች፦
+ጠይቆች እና የውሂብ ምዝና:
 
-- `SELECT`፦ `WITH [RECURSIVE]`፣ የሙከራ ስራዎች፣ የማኅበሪያ ስብስቦች፣ መስኮቶች፣ `ORDER BY`/`LIMIT`/`FETCH`፣ የስርዓተ ተረኛ መቆለፊያ፣ `FROM` ፋንክሽኖች፣ `WITH ORDINALITY` እና `ROWS FROM`።
-- የቬክተር ኦፐሬተሮች `<->`፣ `<=>`፣ `<#>` እና `<+>` በአጠቃላይ የኦፐሬተር ቅድሚያ መሠረት ይተነታናሉ፤ ለዒላማ ኮሎሞች፣ `WHERE` እና `ORDER BY`ም ሊጠቀሙ ይችላሉ።
-- `INSERT`፦ ባለብዙ ረድፍ `VALUES`፣ `INSERT ... SELECT`፣ `DEFAULT VALUES`፣ `OVERRIDING`፣ `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`፣ `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]` እና `RETURNING [WITH (OLD AS ..., NEW AS ...)]`።
-- የ PG 19 `DO SELECT` ስንታክስ መግቢያ ቁጥጥር፦ `RETURNING` ሲጎድል፣ የመወሰን ዒላማ ሲጎድል ወይም የ `RETURNING WITH` ስያሜ ግጭት ሲኖር በመተንተን ደረጃ `42601` ይመለሳል፤ አንዱን ወገን ብቻ ሲቀይር፣ ግልጽ ስያሜው ከሌላው ወገን ከሚጠቀመው የ default `old`/`new` ስያሜ ጋር ቢደራረብም ተመሳሳይ ስህተት ይኖራል።
-- `UPDATE`፦ `SET` ማስቀመጥ፣ `FROM`፣ `WHERE CURRENT OF` እና `RETURNING`።
-- `DELETE`፦ `USING`፣ `WHERE CURRENT OF` እና `RETURNING`።
-- `MERGE`፦ `WHEN MATCHED`፣ `WHEN NOT MATCHED [BY SOURCE]`፣ የማገናኛ ምንጭ እና `RETURNING`።
-- `COPY`፦ `FROM`/`TO`፣ `STDIN`/`STDOUT`/መንገድ/`PROGRAM`፣ የጥያቄ ምንጭ እና ሁሉም የአማራጭ ቅርጾች።
+- `SELECT`: `WITH [RECURSIVE]`፣ ስብስብ ውህደቶች፣ የቡድን ስብስባት፣ ዛፎች፣ `ORDER BY`/`LIMIT`/`FETCH`፣ የሥርወት ጎትት፣ `FROM` ተግባሮች፣ `WITH ORDINALITY`፣ እና `ROWS FROM`።
+- የቬክተር ፈጣሪዎች `<->`፣ `<=>`፣ `<#>`፣ `<+>` በመደበኛ ፈጣሪ ክብር ይፈጠራሉ እና በግላዊ ሴሎች፣ `WHERE`፣ እና `ORDER BY` ውስጥ ሊገኙ ይችላሉ።
+- `INSERT`፡ ብዙ-ረገብ `VALUES`፣ `INSERT ... SELECT`፣ `DEFAULT VALUES`፣ `OVERRIDING`፣ `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`፣ `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`፣ `RETURNING [WITH (OLD AS ..., NEW AS ...)]`።
+- PG 19 `DO SELECT` የሲንታክስ ግድባ፡ የላቀ `RETURNING`፣ የላቀ የምርጫ ዓላማ፣ ወይም የ`RETURNING WITH` አሊያስ ግጭት በፓርስ ጊዜ ሁሉም `42601` ይመልሳሉ፤ አንድ ወገን ብቻ ከተሻሻለ፣ በሌላው ወገን ከቆንጆ `old`/`new` ጋር የሚጋጭ ግልጽ አሊያስ ሆነው ይጋባል።
+- `UPDATE`፡ የ`SET` ተመጣጣኝ፣ `FROM`፣ `WHERE CURRENT OF`፣ `RETURNING`።
+- `DELETE`፡ `USING`፣ `WHERE CURRENT OF`፣ `RETURNING`።
+- `MERGE`፡ `WHEN MATCHED`፣ `WHEN NOT MATCHED [BY SOURCE]`፣ የመገናኛ ምንጭ፣ `RETURNING`።
+- `COPY`፡ `FROM`/`TO`፣ `STDIN`/`STDOUT`/መስመር/`PROGRAM`፣ የመፍትሔ ምንጭ፣ እና ሁሉም የአማራጭ ቅርጾች።
 
-DDL እና ፈቃዶች፦
+DDL እና መብቶች፡
 
-- `CREATE/ALTER/DROP TENANT`፣ `USE TENANT` እንዲሁም `SET`/`SHOW`/`RESET` ላይ `tenant` የመሳሰሉ የሰሽን መለኪያዎች።
-- `CREATE/ALTER/DROP DATABASE`፣ `SCHEMA`፣ `TABLE`፣ `INDEX`፣ `VIEW`፣ `MATERIALIZED VIEW`፣ `SEQUENCE`፣ `TYPE`፣ `DOMAIN`፣ `ROLE` እና `USER`።
-- የኮሎም ገደቦች፣ የሰንጠረዥ ገደቦች፣ ዋና እና የውጭ ቁልፎች፣ `CHECK`፣ `DEFAULT`፣ `GENERATED ... AS (...)` ላይ `STORED`/`VIRTUAL`፣ `UNIQUE NULLS [NOT] DISTINCT` እና መለያ ረድፎች።
-- የ `INDEX` `UNIQUE`፣ `CONCURRENTLY`፣ `INCLUDE`፣ ከፊል ኢንዴክሶች እና የመዳሰሻ ዘዴዎች፤ `hnsw`/`ivfflat` ላይ `vector_l2_ops`፣ `vector_cosine_ops` እና `vector_ip_ops` የኦፐሬተር ምድቦችንም ያካትታል።
-- `CREATE/ALTER/DROP PUBLICATION`፦ `FOR ALL TABLES`፣ `FOR TABLE` (የኮሎም ዝርዝር እና `WHERE`) እና `FOR TABLES IN SCHEMA`።
-- `CREATE/ALTER/DROP SUBSCRIPTION`፦ የማገናኛ ስትሪንግ፣ የህትመት ዝርዝር፣ `REFRESH`፣ `ENABLE`/`DISABLE` እና አማራጮች።
+- `CREATE/ALTER/DROP ORG`፣ `USE ORG`፣ እና ለምሳሌ `org` ያሉ የመስኮት መለኪያዎች በ`SET`/`SHOW`/`RESET` ያለፉ።
+- `CREATE/ALTER/DROP DATABASE`፣ `SCHEMA`፣ `TABLE`፣ `INDEX`፣ `VIEW`፣ `MATERIALIZED VIEW`፣ `SEQUENCE`፣ `TYPE`፣ `DOMAIN`፣ `ROLE`፣ `USER`።
+- የገበታ ግዴታዎች፣ የሰንጠረዥ ግዴታዎች፣ ዋና/ውጭ ቁልፎች፣ `CHECK`፣ `DEFAULT`፣ `GENERATED ... AS (...)` ከ`STORED`/`VIRTUAL` ጋር፣ `UNIQUE NULLS [NOT] DISTINCT`፣ እና መለያ ገበታዎች።
+- `INDEX` ለ`UNIQUE`፣ `CONCURRENTLY`፣ `INCLUDE`፣ ቁርጥና ማህተሞች፣ እና የድረስ መንገዶች፣ ለ`hnsw`/`ivfflat` ሆኑ የ`vector_l2_ops`፣ `vector_cosine_ops`፣ እና `vector_ip_ops` የአሰሪ ክፍሎችን ጨምሮ።
+- `CREATE/ALTER/DROP PUBLICATION`፡ `FOR ALL TABLES`፣ `FOR TABLE` (የገበታ ዝርዝር እና `WHERE`)፣ `FOR TABLES IN SCHEMA`።
+- `CREATE/ALTER/DROP SUBSCRIPTION`፡ የግንኙነት ሰንጠረዥ፣ የሳጺዕት ዝርዝር፣ `REFRESH`፣ `ENABLE`/`DISABLE`፣ እና አማራጮች።
 - `GRANT`/`REVOKE`፣ `TRUNCATE`፣ `COMMENT ON`፣ `LISTEN`/`NOTIFY`።
-- በስርዓተ ተረኛ ደረጃ ያለው ደህንነት፦ `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`፣ `CREATE/ALTER/DROP POLICY`።
+- የረገብ ደረጃ ደህንነት፡ `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`፣ `CREATE/ALTER/DROP POLICY`።
 - `CREATE/DROP TRIGGER`፣ `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`።
 
-ቁጥጥር እና መመርመሪያ፦
+ቁጥጥር እና ምርመራ፡
 
-- `BEGIN`/`START TRANSACTION`፣ `COMMIT`፣ `ROLLBACK`፣ `SAVEPOINT`፣ `RELEASE` እና `ROLLBACK TO`።
+- `BEGIN`/`START TRANSACTION`፣ `COMMIT`፣ `ROLLBACK`፣ `SAVEPOINT`፣ `RELEASE`፣ `ROLLBACK TO`።
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`፣ `SET`/`SHOW`/`RESET`።
-- የ `EXPLAIN` `ANALYZE`፣ `BUFFERS`፣ `VERBOSE`፣ `COSTS`፣ `SETTINGS`፣ `WAL`፣ `TIMING`፣ `SUMMARY`፣ `MEMORY`፣ `SERIALIZE [TEXT|BINARY]`፣ `TIKV` እና `FORMAT` አማራጮች፣ እንዲሁም `DO $$ ... $$`።
-- የመዋቅር መሳሪያ ትዕዛዞች፦ `VACUUM`፣ `ANALYZE`/`ANALYSE`፣ `CALL`፣ `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`፣ `UNLISTEN` እና `DISCARD`።
+- `EXPLAIN` ከ`ANALYZE`፣ `BUFFERS`፣ `VERBOSE`፣ `COSTS`፣ `SETTINGS`፣ `WAL`፣ `TIMING`፣ `SUMMARY`፣ `MEMORY`፣ `SERIALIZE [TEXT|BINARY]`፣ `TIKV`፣ እና `FORMAT` አማራጮች ጋር፣ እንዲሁም `DO $$ ... $$`።
+- የአገልግሎት ማዕዘን፡ `VACUUM`፣ `ANALYZE`/`ANALYSE`፣ `CALL`፣ `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`፣ `UNLISTEN`፣ `DISCARD`።
 
-በተለይ ለእያንዳንዱ ሞዴል አልተሰራላቸውም የሚለው PostgreSQL ቃላት (ለምሳሌ `REINDEX`)፣ የቅንፅ ጥምዝ ምርመራ ከተሳካ በኋላ፣ `Stmt::Generic` ስር ቁልፍ ቃላቱንና ክልሉን እንደገባ ይጠበቃሉ፤ ያልታወቀ ቃል ወይም በቁጥር የሚጀምሩ ህገና ቃላት በቀጥታ ስህተት ያመጣሉ።
+የ-PostgreSQL ዛሬዎች፣ በግራ ሞዴል ያልተሰጡ (ለምሳሌ `REINDEX`)፣ የክልተ ሚጥጠያ ማረጋገጫ በከፈቱ በኋላ ቁልፍ ቃላቸውን እና ክልላቸውን በ `Stmt::Generic` ሥር ይጠብቃሉ፤ ያልታወቀ ቃል ወይም ቁጥር ለጀምረው ውግዳ ቅዳሴዎች እንደ ስህተት ይውዳሉ።
 
-የwalsender ቅጂ ንግግር ዘዴ በገና ክፈት ሲፈጸም በSQL ቃል-ቀነብጥ አይገባም፤ `IDENTIFY_SYSTEM`፣ `TIMELINE_HISTORY`፣ `CREATE_REPLICATION_SLOT`፣ `DROP_REPLICATION_SLOT` እና `START_REPLICATION`ን ይሸፍናል።
+የwalsender ግልባጭ ምታበርከት ፕሮቶኮል በSQL ሊክሰሩን የሚያሳንት በተለየ ግቤት ነጥብ ይገልጻል፣ `IDENTIFY_SYSTEM`፣ `TIMELINE_HISTORY`፣ `CREATE_REPLICATION_SLOT`፣ `DROP_REPLICATION_SLOT` እና `START_REPLICATION` ያጠቃል።
 
-## መገባደፊያ
+## ገበታዎች
 
-### መግቢያ
+### ግቤት ነጥቦች
 
-- `parse`፣ በ `;` የሚለያዩ ብዙ ቃላትን የሚፈትሽ፣ `Parsed` (`AstArena` እና ላይኛው ደረጃ `StmtId` ዝርዝር) ይመልሳል።
-- `parse_with`፣ በ `ParseOpt` መሰረት ብዙ ቃላትን የሚፈትሽ፣ የጥልቀት ላይኛው ገደብ ሊቀንስ ይችላል።
-- `parse_expression`፣ አንድ ግልጽ የሚፈትሽ፣ arena እና `ExprAstId` ይመልሳል።
-- `parse_expression_with`፣ በ `ParseOpt` መሰረት አንድ ግልጽ የሚፈትሽ።
-- `parse_replication_cmd`፣ አንድ walsender ቅጂ አዋጅ የሚፈትሽ፣ `ReplicationCmd` ይመልሳል።
-- `Lexer`፣ በቀጥራ `Token` የሚፈጥር።
-- `lookup`፣ በጥቅላት ጊዜ ቁልፍ ቃላት ሰንደቅን የሚፈትሽ።
+- `parse`: በ`;` የተከፋፈሉ ቅዳሴዎችን ይገልጻል እና `Parsed` (አንድ `AstArena` በተጨምሮ ላይ ደረጃ `StmtId` ማስ) ይመልሳል።
+- `parse_with`: ባለጣ ቅዳሴዎችን በ `ParseOpt` መሠረት ይገልጻል፤ የሬክርሽን ጥልቀት ገደብ መቀነስ ይቻላል።
+- `parse_expression`: አንድ መግለጫን ይገልጻል እና አረና እና `ExprAstId` ይመልሳል።
+- `parse_expression_with`: አንድ መግለጫን በ `ParseOpt` መሠረት ይገልጻል።
+- `parse_replication_cmd`: የwalsender ምታበርከት ተዋግዣን ይገልጻል እና `ReplicationCmd` ይመልሳል።
+- `Lexer`: `Token` ክፍሎችን አንድ በአንድ ያወጣል።
+- `lookup`: የመገብተኛ ጊዜ ቁልፍ ቃል ሰንጠረዥን ይፈልጋል።
 
-### ነጥብ ማከማቻ
+### የኖድ ፖሎች
 
-- `AstArena`፣ ብርታዊ ነጥብ ማከማቻ እና ሕጩዝ ነጥብ ግንኙነት ማከማቻ፤ `push`፣ `push_expr`፣ `push_stmt`፣ `push_list`።
-- `StmtId`፣ `ExprAstId`፣ `NodeId`፣ `u32` ግልጽ ንዑስ፤ `Span` ባይት ክልል ይመዝግባል።
-- `NodeList`፣ ቀጣይ ሕጩዝ ነጥብ ክልል፣ `list_slice`፣ `list_iter` ምንም አያስፈልጉም።
-- `Stmt`፣ `Select`፣ `Insert`፣ `Update`፣ `Delete`፣ `Merge`፣ `Copy`፣ `Create`፣ `Alter`፣ `Drop`፣ `Grant`፣ `Truncate`፣ `Comment`፣ `Transaction`፣ `Prepare`፣ `Execute`፣ `Deallocate`፣ `Set`፣ `Show`፣ `Reset`፣ `Explain`፣ `Do`፣ `UseTenant`፣ `Vacuum`፣ `Analyze`፣ `Call`፣ `RefreshMaterializedView`፣ `Unlisten`፣ `Discard`፣ `Listen`፣ `Notify` እና `Generic`።
+- `AstArena`: አንድ ኖድ ፖል እና ንዑስ-ኖድ ማገናኝ ፖል፤ `push`፣ `push_expr`፣ `push_stmt`፣ `push_list`።
+- `StmtId`፣ `ExprAstId`፣ `NodeId`: `u32` ኢንዴክስ ሠልቶች፤ `Span` የባይት ክልል ይመዘግባል።
+- `NodeList`: ቀጣይ ንዑስ-ኖድ ክልል፤ `list_slice` እና `list_iter` አሎጌሽን አያስፈልጉም።
+- `Stmt`: `Select`፣ `Insert`፣ `Update`፣ `Delete`፣ `Merge`፣ `Copy`፣ `Create`፣ `Alter`፣ `Drop`፣ `Grant`፣ `Truncate`፣ `Comment`፣ `Transaction`፣ `Prepare`፣ `Execute`፣ `Deallocate`፣ `Set`፣ `Show`፣ `Reset`፣ `Explain`፣ `Do`፣ `UseOrg`፣ `Vacuum`፣ `Analyze`፣ `Call`፣ `RefreshMaterializedView`፣ `Unlisten`፣ `Discard`፣ `Listen`፣ `Notify` እና `Generic`።
 
-### ግልጾች
+### መግለጫዎች
 
-- `Expr`፣ የቅጠል ግልጽ፣ ቋሚ፣ መለክዮ፣ አንድ-ገባ/ሁለት-ገባ ስሌታ፣ `IS` ተከታታይ ማስረጃ፣ `BETWEEN`፣ `IN`፣ `LIKE`፣ `SIMILAR TO`፣ `OVERLAPS`፣ ጠንካራ መለወጥ፣ መለያ፣ መስፈርት፣ ፋንክሽን ጥሪ፣ `CASE`፣ ማዕዘን፣ ረድፍ መገንባት፣ ንዑስ ጥያቄ፣ `EXISTS`፣ `COLLATE`፣ `AT TIME ZONE`፣ `DEFAULT`።
-- `TypeName`፣ የተጠበቀ ስም፣ የምድር ማሻገሻ፣ የማዕዘን አቅጣጫ እና ከተፈተሰ `SqlType`።
+- `Expr`: የዓምድ ማሳወቂያዎች፣ ቋሚ መግለጫዎች፣ ፓራሜተሮች፣ አንድ/ሁለት ንቁ ኢረፍቶች፣ `IS`-ቤተሰብ ቅድመ-ሁኔታዎች፣ `BETWEEN`፣ `IN`፣ `LIKE`፣ `SIMILAR TO`፣ `OVERLAPS`፣ ማቅረቢያዎች፣ ሥር-ቁጥሮች፣ የመስክ ምረጥ፣ የክፈታ ጥሪዎች፣ `CASE`፣ አረክሎች፣ የሥርወት ገንባቾች፣ ሥር-ጥያቄዎች፣ `EXISTS`፣ `COLLATE`፣ `AT TIME ZONE` እና `DEFAULT`።
+- `TypeName`: የተጠበቁ ስሞች፣ የዓይነት ማሻሪያዎች፣ የአረክ ልኬቶች እና የተገልጸ `SqlType`።
 
-### ማስረጃ
+### ፍተሻዎች
 
-- `Error`፣ ግላጭ፣ መልዕክት፣ መስመር፣ አምፕላንት እና ባይት አግዝቦ፤ `sqlstate` `42601`፣ `54001` ወይም `22025` ይመልሳል፣ `to_pg_diag` በመስመሩ ላይ ያለውን ቦታ ይያዛል።
-- የተጫነ ጥልቀት `ParseOpt::max_depth`ን (ብቁ 192፣ ዜሮ ወደ ብቁ ይመልሳል) ሲካብራል `stack depth limit exceeded` ይመልሳል።
+- `Error`: ምድረኛ፣ መልዕክት፣ መስመር፣ ዓምድ እና የባይት ልዩነት፤ `sqlstate` `42601`፣ `54001` ወይም `22025` ይመልሳል፤ `to_pg_diag` የመገንኛ ቦታ ያካትታል።
+- የመጭመቂያ ጥልቀት `ParseOpt::max_depth`ን (መጀመሪያ 192፤ ዜሮ ዋጋ መጀመሪያውን ይመልሳል) ከሚጋፈል ጊዜ፣ `stack depth limit exceeded` ይመልሳል።
 
-## ሪግረሽን ግምን
+## የሬግረሽን ግብብ
 
-የአብታች ምርጫ `tool/pg_manifest.json` ውስጥ ባሉ ሁሉንም Tier-1 መገናኛዎችን ያነቃል፣ `pg/src/test/regress/sql` ቃላትን አንድ በአንድ ይፈትሳል።
+የማጣቀያ ሙከራዎች ከ`tool/pg_manifest.json` ሁሉን Tier-1 የሙከራ ቡድኖች ይጭኑ፣ በ`pg/src/test/regress/sql` ውስጥ ባሉ ሁሉንም ዛፎችንም በተናጠል ይተረጉማሉ።
 
-`expected` ምልክታት ስህተት ለሆኑ አላማካኞችን፣ እንዲሁም psql ተለዋዋጭ ማጭበርበር (`:name`) እና `\p`/`\r` ጥያቄ ቅጠል ማጥመድ ወደ አገልታይ አይላኩም የሚለውን ክፍል ይለቃል፤ ሌሎቹ ሁሉም Tier-1 ቃላት ዜሮ ምርመራ ስህተት አላቸው።
+በ`expected` ውስጥ ስህተት ሆነው የተመደቡ አሉታዊ ምሳሌዎች ብቻ፣ እንዲሁም ወደ ሰርቬሩ ማይላኩም የፊክስቸር ድብድቦች (ለምሳሌ psql ተለዋዋጭ ማስፋፋቶች (`:name`) እና `\p`/`\r` የጠይቂያ-ማጽዳቂ አዝዞች) ይቅራረባሉ፤ ቀሪ ሁሉም Tier-1 ዛፎች ዜሮ ጭልፊቶች ያላቸው መተረጉም ይገባል።

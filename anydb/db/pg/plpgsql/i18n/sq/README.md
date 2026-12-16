@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-Kompilatori, interpretuesi dhe motori i nëntransaksioneve për përjashtimet i PL/pgSQL në PostgreSQL 19.
+Kompilatori, interpretuesi dhe motori i nën-транзaksioneve të përjashtimeve PL/pgSQL për PostgreSQL 19.
 
-Ai kompton `CREATE FUNCTION`, `CREATE PROCEDURE` dhe blloqet anonime `DO` në IR me indeksim dhe i ekzekuton në reaktorin `hio` përkatës; vendet e ndryshoreve numërohen gjatë fazës së komptimit, ndërsa gjatë kohës së ekzekutimit lexohen drejtpërdrejt me indeksin e `Vec<OwnedDatum>`, pa bërë kërkim sipas emrit.
+AI kompilon bllokat `CREATE FUNCTION`, `CREATE PROCEDURE` dhe bllokat anonime `DO` në IR të indeksuar, i cili ekzekutohet në reaktorin `hio` pronësi; vendet e variablave numerohen në kohën e kompilimit dhe lexohen drejt sipas indeksi përmes `Vec<OwnedDatum>` në kohën e ekzekutimit, pa kërkim emri.
 
 ## Përdorimi
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Një kashe për çdo bërthamë; pas goditjes, IR-i i komptuar ripërdoret drejtpërdrejt.
+  // Një kesh per bërthorë; në goditje, IR-i i kompiluar ripërdoret drejt.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Ekzekutuesi real lidh prepare/execute me transaksionet dhe katalogun e TiKV.
+// Ekzekutori i vërtetë lidh prepare/execute me TRANSAKSIONET TiKV dhe katalogun.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Aftësitë
 
-- Parametrat dhe kthimet: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalarë, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Fluksi i kontrollit: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, `EXECUTE ... USING` dinamik.
-- Përjashtimet: kur hyhet në një bllok me `EXCEPTION`, shtypet një pikë ruajtjeje e fshehur; pas kapjes, zhbëhen vetëm shkrimet e këtij blloku dhe kyçjet pesimiste të reja, ndryshoret vendore ruhen dhe transaksioni rifiton disponueshmërinë (pa hyrë në `25P02`), ndërsa plotësohet `GET STACKED DIAGNOSTICS`.
-- Kontrolli i transaksioneve: vetëm `CALL procedure()` joatomik në nivelin më të lartë lejon `COMMIT`/`ROLLBACK`; transaksionet e shprehura, funksionet e zakonshme, trigger-at dhe brenda blloqeve `EXCEPTION` kthejnë `2D000`. Kurset `FOR rec IN SELECT` që shkojnë përtej `COMMIT`-it janë materializuar tashmë kur hyhet në cikël.
-- Analiza e brendshme e `LANGUAGE sql`: `InlineEligibility` kontrollon ndryshueshmërinë, vlerësimin e përsëritur, përputhjen `STRICT`, `SECURITY DEFINER`, `SET` në nivel funksioni dhe ciklethë të thirrjeve rekursive.
+- Parametrat dhe kthimet: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalare, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Rrjedha e kontrollit: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinamike `EXECUTE ... USING`.
+- Përjashtimet: hyrja në një bllok me `EXCEPTION` shton një pikë ruajtjeje impliqite; pas kapjes, vetëm shkrimet dhe kyçjet e reja pesimiste të bërë në atë bllok kthehen mbrapsht, ndryshoret lokale ruhen, TRANSAKSIONI mbetet i përdorshëm (pa hyrjen në `25P02`), dhe `GET STACKED DIAGNOSTICS` mbushet.
+- Kontrolli i transaksioneve: vetëm `CALL procedure()` joatomike në nivelin kryesor lejon `COMMIT`/`ROLLBACK`; transaksionet eksplicitë, funksionet e zakonshme, trigger-et dhe bllokët `EXCEPTION` kthejnë `2D000`. Një kursor `FOR rec IN SELECT` që përban një `COMMIT` materializohet kur fillon cikli.
+- Analiza inline e `LANGUAGE sql`: `InlineEligibility` kontrollon volatilitetin, vlerësimin e përsëritur, përputhjen me `STRICT`, `SECURITY DEFINER`, `SET` në nivel funksioni dhe ciklet e thirrjeve rekursive.
 
 ## Semantika
 
-- `DECLARE ... CONSTANT` duhet të ketë një vlerë fillestare; caktimi i vlerave ndaj konstanteve refuzohet gjatë fazës së komptimit; shkrimi i `NULL` në një ndryshore `NOT NULL` shkakton `22004`.
-- `GET CURRENT DIAGNOSTICS` pranon vetëm `ROW_COUNT`; `GET STACKED DIAGNOSTICS` pranon fushat e përjashtimeve dhe, kur nuk ka procesor aktiv, shkak
-- `AND` / `OR` zbatojnë shkurtim sipas logjikës me tre vlera të SQL-it, prandaj `false AND expr` nuk e vleron `expr`.
-- Kur hyhet në një bllok, rindërtohen slloqet e deklaruara në atë bllok; blloqet `DECLARE` brenda cikleve fillojnë me ndryshore të zbrazeta në çdo përsëritje.
-- Etiketa `END` duhet të përputhet me etiketën e bllokut ose të ciklit; blloqet e ndërthurura duhet të përfundojnë me pikëpresje.
-- Funksionet `RETURNS SETOF record` me parametrat `OUT` kthejnë rreshta me `RETURN NEXT;`; funksionet skalare me parametrat `OUT` kthejnë rreshtin e daljes kur arrijnë në fund të ekzekutimit.
+- `DECLARE ... CONSTANT` duhet të ketë një vlerë fillestare; caktimi te një konstantë refuzohet në kohën e kompilimit; shkrimi i `NULL` te një ndryshore `NOT NULL` ngrin `22004`.
+- `GET CURRENT DIAGNOSTICS` pranon vetëm `ROW_COUNT`; `GET STACKED DIAGNOSTICS` pranon fushat e përjashtimeve dhe ngrin `0Z002` kur nuk ekziston asnjë trajtor aktiv.
+- `AND` / `OR` aplikon shkurtim sipas logjikës me tre vlera në SQL, prandaj `false AND expr` nuk e vlereson `expr`.
+- Hyjra në një bllok e riçon slotet që ai deklaroi; një bllok `DECLARE` brenda një cikli fillon me ndryshore të zbrazëta në çdo përsëritje.
+- Etiketa `END` duhet të përputhet me etiketën e bllokut ose ciklit përkatës; bllokat e mbivendosura duhet të përfundojnë me pikë-pesht.
+- Një funksion `RETURNS SETOF record` me parametra `OUT` kthen rreshtat përmes `RETURN NEXT;`; një funksion skalar me parametra `OUT` kthen rreshtin e daljes kur ekzekutimi arrin në fund.
 
-## Projektim
+## Dizajn
 
-`PlSqlHost` është trait `!Send` me kosto zero; ana thirrëse e kalon me shpërndarje statike brenda të njëjtës bërthame. Interpretuesi i dorëzon hostit vetëm tekstin SQL dhe parametrat; thirrjet e funksioneve dhe shndërrimet e llojeve në shprehje kalojnë gjithashtu përmes hostit, prandaj këtu nuk ka varësi nga katalogu ose I/O-ja e llojeve.
+`PlSqlHost` është një veti `!Send` pa koste shtesë; thirrësit e kalojnë përmes dispatcherit statik brenda një bërës të vetëm. Interpretuesi i dorëzon vetëm tekstin SQL dhe parametrat host-it, dhe thirrjet e funksioneve si dhe konversionet e tipeve në shprehjet kalojnë gjithashtu përmes host-it, prandaj ky shtresë nuk varet nga kataloget ose I/O i tipeve.
 
-`LoweredRoutine` është hyrja e ngrehte ku produkti i kompilimit ulet në `anydb_sql_vm`: ruan emrin e rutinës dhe bllokun hyrës të makinës virtuale të përbashkët, `run` ekzekutohet në bërthamën e thirrëse sipas semantikës së shprehjeve të PostgreSQL. Përfaqësimi i kompilimit mund të vazhdojë të evolucionoj, ana thirrëse mbahet vetëm te ky nënshkrim.
+`LoweredRoutine` është pika e ngritur e hyrjes pas uljes së daljes së kompiluar në `anydb_sql_vm`: ruaj emrin e rutinës dhe bllokin hyrës të makinës virtuale të përbashkët, dhe `run` ekzekutohet në bërësin thirrës me semantikat e shprehjeve PostgreSQL. Paraqitja e kompilimit mund të vazhdojë të evoluojë, ndërsa thirrësit varen vetëm nga ky nënshkrim.
 
-Thellësia e pikave të ruajtjes së `EXCEPTION` zbulohet përmes `PlSqlHost::savepoint_depth`; `TableStore` e vonon `kv_flush`-in optimist kur thellësia është më e madhe se zero, për të shmangur që çelësat e shqitur në disk të mos mund të hiqen lokalisht.
+Thellësia e savepoint-it për `EXCEPTION` exponohet përmes `PlSqlHost::savepoint_depth`; kur thellësia është më e madhe se zero, `TableStore` vónon `kv_flush` optimist për të shmangur që çelësit e tashmë persistuar të bëhen të pamundshëm për t'u hequr lokalisht.
 
-Kasheja e funksioneve indeksohet sipas OID ose hash-it të tekstit burimor; përdor listë të lidhur intrusive për të ruajtur rendin LRU, kërkimi, ngritja dhe eliminimi janë të gjitha `O(1)`.
+Keshi i funksioneve indeksohet sipas OID ose hash-it të tekstit burimor dhe mbajnë një listë LRU përmes një liste të lidhur intrusive; kërkimet, promovimet dhe evikcionet janë të gjitha `O(1)`.

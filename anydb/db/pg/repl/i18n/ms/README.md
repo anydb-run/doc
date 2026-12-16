@@ -1,14 +1,14 @@
 # anydb_pg_repl
 
-Penyalinan logik dua hala antara PostgreSQL 19 standard dan TiKV.
+Replikasi logik dua hala antara PostgreSQL 19 standard dan TiKV.
 
-Arah keluar menukar TiKV CDC kepada `pgoutput` v1–v4; salinan PostgreSQL 19 yang tidak diubahsuai boleh terus melaksanakan `CREATE SUBSCRIPTION` pada `anydb`.
+Arah keluar menukarkan CDC TiKV kepada `pgoutput` v1–v4; replika PostgreSQL 19 yang tidak diubah suai boleh melaksanakan `CREATE SUBSCRIPTION` secara langsung terhadap `anydb`.
 
-Arah masuk menggunakan salinan induk standard, mengekalkan lajur TOAST yang tidak berubah, dan menanda setiap operasi tulis untuk mengelakkan CDC arah keluar menghantar semula tulisan tersebut ke salinan induk.
+Arah masuk memproses primary standard, mengekalkan lajur TOAST yang tidak berubah, dan menanda setiap operasi tulis untuk mengelakkan CDC keluar daripada menghantar semula tulis kepada primary.
 
-## Arah keluar
+## Arah Keluar
 
-`LsnTsoCodec` memetakan satu cap masa penyerahan TiKV kepada tiga kedudukan PostgreSQL:
+`LsnTsoCodec` memetakan cap masa commit TiKV kepada tiga kedudukan PostgreSQL:
 
 ```text
 Begin.final_lsn   = commit_ts << 1
@@ -16,30 +16,30 @@ Commit.commit_lsn = commit_ts << 1
 Commit.end_lsn    = (commit_ts << 1) | 1
 ```
 
-Pemetaan ini membentuk susunan total pada 59 bit rendah TSO. Semasa permulaan, `assert_commit_ts` menolak cap masa yang melebihi tetingkap.
+Pemetaan ini membentuk susunan lengkap ke atas 59 bit bawah TSO. Semasa permulaan, `assert_commit_ts` menolak cap masa di luar tetingkap tersebut.
 
-`PrimaryKeepalive.wal_end` tidak melebihi `(min_unflushed_commit_ts - 1) << 1`; isyarat jantung tidak akan mengesahkan transaksi yang belum sampai ke salinan.
+`PrimaryKeepalive.wal_end` tidak melebihi `(min_unflushed_commit_ts - 1) << 1`; denyut nadi tidak pernah mengesahkan urus tadbir yang belum dihantar kepada replika.
 
-`ReplHandlerSpi` mengendalikan `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` dan `START_REPLICATION ... LOGICAL`. `systemid` diambil daripada `hash64(pd_cluster_id, keyspace_id)` dan tidak mendedahkan pengecam PD.
+`ReplHandlerSpi` mengendalikan `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT`, dan `START_REPLICATION ... LOGICAL`. `systemid` ditetapkan kepada `hash64(pd_cluster_id, keyspace_id)`, tanpa mendedahkan identiti PD.
 
-Pilihan `streaming`, `two_phase` dan `messages` dalam `START_REPLICATION` diteruskan secara asal ke `StreamSetup` dan aliran siaran. `streaming` memerlukan `proto_version` sekurang-kurangnya 2, manakala `two_phase` sekurang-kurangnya 3 dan slot mesti dicipta dengan `two_phase` diaktifkan; jika tidak, ralat protokol dikembalikan.
+Pilihan `streaming`, `two_phase`, dan `messages` pada `START_REPLICATION` diluluskan tanpa diubah ke `StreamSetup` dan aliran terbitan. `streaming` memerlukan `proto_version` ≥ 2; `two_phase` memerlukan ≥ 3 dan bahawa `two_phase` telah diaktifkan semasa penciptaan slot, jika tidak, ralat protokol dikembalikan.
 
-Keadaan slot ditulis ke `SYS_REPL_SLOT`, dan epoch pajakan meningkat secara monotonik. Pengambilan, pengesahan dan pelepasan semuanya merupakan operasi tulis compare-and-put pada baris yang telah dibaca; dua worker tidak mungkin memenangi epoch yang sama pada masa yang sama. Worker lama akan menerima `LeaseFenced` dan tidak akan menindih kedudukan yang telah disahkan. Setiap `StandbyStatusUpdate` memanggil `SetGCBarrier` PD dengan `confirmed_commit_ts - 1` untuk memasang penghalang GC, dengan pengecam `anydb_ks{id}_slot_{id}` yang berawalan keyspace.
+Keadaan slot ditulis ke `SYS_REPL_SLOT`; epok sewa meningkat secara monoton. Pemerolehan, pengesahan dan pelepasan kesemuanya merupakan penulisan banding-dan-letak berdasarkan baris yang dibaca sebelum ini, justeru dua pekerja tidak mungkin memperoleh epok yang sama pada masa yang sama; pekerja lapuk menerima `LeaseFenced` dan tidak akan menulis ganti kedudukan yang telah disahkan. Setiap `StandbyStatusUpdate` memanggil `SetGCBarrier` PD dengan `confirmed_commit_ts - 1` untuk memasang penghalang GC, yang dikenal pasti melalui `anydb_ks{id}_slot_{id}` berawalan keyspace.
 
-`SYS_REPL_SNAPSHOT` menyimpan rekod `SNAPSHOT 'export' | 'use' | 'nothing'` pada peringkat kluster; mana-mana worker `tablesync` pada teras yang berbeza boleh membaca `snapshot_ts` yang sama. Semasa mengeksport snapshot, titik selamat perkhidmatan PD juga didaftarkan untuk mengelakkan data dipulihkan oleh GC sebelum `COPY` awal selesai.
+`SYS_REPL_SNAPSHOT` menyimpan rekod peringkat kluster bagi `SNAPSHOT 'export' | 'use' | 'nothing'`, supaya pekerja `tablesync` pada mana-mana teras boleh membaca `snapshot_ts` yang sama. Semasa mengeksport snapshot, titik selamat perkhidmatan PD juga didaftarkan untuk mengelakkan `COPY` awal daripada dituntut balik oleh GC sebelum selesai.
 
 ## Bingkai
 
-`ResolvedHeap` menggabungkan aliran data dengan peristiwa `SYS_META_OBJ` / `SYS_DDL_JOB` menjadi satu urutan mengikut `(commit_ts, start_ts)`.
+`ResolvedHeap` menggabungkan aliran data dengan peristiwa `SYS_META_OBJ` / `SYS_DDL_JOB` kepada satu jujukan tersusun mengikut `(commit_ts, start_ts)`.
 
-- `TRUNCATE` dalam mod A mengeluarkan `Truncate ('T')` pada cap masa penyerahannya sendiri, bersama bit pilihan `CASCADE` dan `RESTART IDENTITY` bagi pernyataan tersebut, mendaftar skop lama yang telah dinyahaktifkan, dan menyekat kunci pemadaman tertunda bagi `old_scope_id`.
-- Jenis lanjutan (`i8..u128`, `vector`) menghantar `Type ('Y')` sebelum `Relation ('R')` pertama yang merujuk kepadanya.
-- `Relation` hanya menetapkan tanda kunci utama `0x01`; `NOT NULL` dan nilai lalai disediakan oleh direktori salinan.
-- `OldValue` yang hilang semasa muatan sejuk disemak semula pada `commit_ts - 1`; jika masih hilang, ralat dilaporkan, dan kemas kini tidak akan sekali-kali dianggap sebagai sisipan.
-- Rekod pembatalan v4 membawa `abort_lsn` / `abort_time` sepanjang 24 bait.
-- Transaksi dijana baris demi baris; antara setiap baris, barisan hantar dikosongkan. Satu aliran boleh menyimpan sehingga 64 MiB dalam penimbal (`ReplConfig::max_buffer_len`).
+- Mod A `TRUNCATE` mengeluarkan `Truncate ('T')` pada pecah masa komitmen sendiri, membawa bit pilihan `CASCADE` dan `RESTART IDENTITY` penyataan, mendaftarkan skop lama yang telah ditarik balik, dan menyekat kekunci pembuangan berundur untuk `old_scope_id`.
+- Jenis sambungan (`i8..u128`, `vector`) menghantar `Type ('Y')` sebelum `Relation ('R')` pertama yang merujuk kepadanya.
+- `Relation` menetapkan hanya bendera kunci utama `0x01`; nilai `NOT NULL` dan lalai dibekalkan oleh katalog replika.
+- `OldValue` yang gagal hit sejuk dicari pada `commit_ts - 1`; jika masih tiada, ralat dibangkitkan—kemas kini tidak sekali pun ditangani sebagai sisipan.
+- Rekod gangguan v4 membawa 24 bait `abort_lsn` / `abort_time`.
+- Tranzaksi dikeluarkan baris demi baris; antre hantar dibuang di antara baris, dan satu aliran menimpanya sehingga 64 MiB (`ReplConfig::max_buffer_len`).
 
-## Arah masuk
+## Masuk
 
 ```rust
 use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
@@ -55,23 +55,23 @@ async fn subscribe() -> anydb_pg_repl::Result<()> {
 }
 ```
 
-`SslMode` menerima `disable`, `allow`, `prefer`, `require`, `verify-ca` dan `verify-full`.
+`SslMode` menerima `disable`, `allow`, `prefer`, `require`, `verify-ca`, dan `verify-full`.
 
-`PgReplSubscriber` melaksanakan `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, `COPY` awal dan `START_REPLICATION ... (origin 'none', proto_version '4')` secara berturutan. `applied_lsn` memberikan kedudukan penyerahan terakhir yang telah ditulis ke cakera; pemanggil boleh menyimpannya secara berterusan dan menghantarnya kepada `resume_from` selepas menyambung semula.
+`PgReplSubscriber` melaksanakan secara berurutan `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, `COPY` awal, dan `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` memberikan kedudukan komitmen yang disimpan terakhir, yang boleh disimpan oleh pemanggil dan disalurkan kepada `resume_from` selepas menyambung semula.
 
-`InboundState` menerapkan mesej yang diterima ke `InboundSink`. `Origin` merekodkan dan menggunakan kedudukan sumber huluan terkini; `Message` digunakan tetapi tidak mengubah keadaan; `BeginPrepare` memulakan transaksi dua fasa, manakala `Prepare` kemudiannya diserahkan kepada `InboundSink::prepare`. Apabila lajur `'u'` ditemui, baris semasa TiKV dibaca dahulu sebelum nilai asalnya ditulis semula; `NULL` tidak akan sekali-kali ditulis.
+`InboundState` menggunakan mesej yang diterima ke `InboundSink`. `Origin` merekodkan kedudukan sumber hulu paling terkini dan dimakan; `Message` dimakan tanpa mengubah keadaan; `BeginPrepare` membuka tranzaksi dua fasa, dan `Prepare` menyerahkan kepada `InboundSink::prepare`. Apabila lajur `'u'` ditemui, baris semasa dibaca terlebih dahulu dari TiKV dan nilai asal ditulis semula—ia tidak sekali pun ditulis sebagai `NULL`.
 
-Kaitan penulisan ke cakera turut menerima `session_replication_role = replica`; enjin menanda setiap transaksi dengan `REPL_INBOUND_SOURCE = 1`, yang bekerjasama dengan `filter_loop` arah keluar untuk membentuk gelung sifar dua hala.
+Hook kekekalan juga menerima `session_replication_role = replica`; enjin mencap setiap tranzaksi dengan `REPL_INBOUND_SOURCE = 1`, yang apabila digabungkan dengan `filter_loop` keluar, membentuk gelung sifar dua hala.
 
-## Sempadan bahagian belakang
+## Sempadan backend
 
-`ReplBackend` ialah satu-satunya kontrak storan. Lapisan penggunaan melaksanakannya menggunakan klien keyspace, cache direktori dan klien PD; `pg/repl` terletak di bawah `pg/server` dan hanya bergantung pada `pg/spi`.
+`ReplBackend` ialah kontrak storan satu-satunya. Lapisan pelaksanaan melaksanakannya dengan klien ruang kekunci, kasi katalog, dan klien PD; `pg/repl` berada di bawah `pg/server` dan bergantung hanya kepada `pg/spi`.
 
-`PgReplService` melaksanakan `ReplHandlerSpi`. Sambungan tetap dipegang oleh pelayan, yang mengagihkan SQL dan arahan replikasi secara bercampur mengikut keperluan `tablesync` PostgreSQL 19.
+`PgReplService` mengimplementasikan `ReplHandlerSpi`. Sambungan kekal dipegang oleh pihak pelayan, yang mencampurkan dan menghalakan arahan SQL dan replikasi mengikut keperluan `tablesync` PostgreSQL 19.
 
-## Had
+## Kekangan
 
-- Arahan replikasi fizikal (`BASE_BACKUP`, `UPLOAD_MANIFEST`) akan ditolak.
-- `DELETE` pada jadual yang mempunyai `REPLICA IDENTITY NOTHING` akan ditolak: `pgoutput` tidak dapat memberikan tupel kunci.
-- `prefer` akan cuba TLS dahulu, dan hanya kembali kepada sambungan tanpa TLS apabila pelayan menolak peningkatan TLS; `allow` akan cuba sambungan tanpa TLS dahulu, dan apabila pelayan menolak sambungan tanpa TLS, ia akan cuba semula dengan TLS. Kegagalan pengesahan tidak akan dicuba semula.
-- Enjin terasing daripada backend; penyesuai TiKV dan pengujian hujung-ke-hujung bagi bekas PostgreSQL 19 termasuk dalam lapisan pengedaran dan integrasi.
+- Tolak arahan replikasi fizikal (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+- `DELETE` pada jadual dengan `REPLICA IDENTITY NOTHING` ditolak: `pgoutput` tidak dapat membekalkan tupel kunci.
+- `prefer` mencuba TLS dahulu dan beralih kepada teks biasa hanya apabila pelayan menolak peningkatan; `allow` mencuba teks biasa dahulu dan mencuba semula dengan TLS apabila pelayan menolak teks biasa. Kegagalan pengesahan tidak dicuba semula.
+- Enjin dinyahgandingkan daripada backend; ujian hujung ke hujung bagi penyesuai TiKV dengan kontena PostgreSQL 19 tergolong dalam lapisan penyebaran dan integrasi.

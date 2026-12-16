@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL-i front-end: ühe läbikäiguga DFA-sõnamurdja, lame `AstArena` ja rekursiivse langemisega analüüsija.
+PostgreSQL 19 SQL esiosa: ühe läbimise DFA lekser, tasane `AstArena` ja rekursiivse allatõmbamise parser.
 
-Toetab päringuid, DML-i, DDL-i, õigusi, transaksioone, diagnostikalauseid, mitmekasutajalaiendusi ja loogilise replikatsiooni käske ning pakub `i8`..`u128` laiendatud täisarvutüüpe ja `$n` ning `:name` parameetreid.
+Katab päringud, DML, DDL, õigused, transaktsioonid, diagnostikukahud, mitmeorganisatsiooni laiendused ja loogilise replikatsiooni käsud, laiendatud täisarvutüübid `i8`–`u128` vahemikus ning `$n` / `:name` parameetrid.
 
-Identifikaatorid ja literaalid laenatakse otse lähtekoodist, võtmesõnad liigitatakse kompileerimisaegse `phf` tabeli abil; lausete, avaldiste ja klauslite sõlmed paiknevad järjestikus sõlmepoolis ning neile viidatakse `StmtId`, `ExprAstId` ja `NodeList` abil, üksik sõlm ei tekita `Box` ega pesastatud `Vec`.
+Tunnused ja literaalid laenatakse otse allikakoodist; võtсõnad klassifitseeritakse kümblaegse `phf` tabeli kaudu. Lause, avaldise ja klausli sõlmed asuvad pidevas sõlme massiivis, mida adresseeritakse `StmtId`, `ExprAstId` ja `NodeList` kaudu; üksik sõlm ei eralda `Box`-i ega sisestatud `Vec`-i.
 
-## Kasutamine
+## Kasutus
 
-Päringu parsimine ning CTE-de ja hulgatehete kontrollimine:
+Parseeri päringu ja vaata CTE-sid ning hulgatoiminguid:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Rekursiivse CTE parsimine
+  // Parseeri rekursiivset CTE-d
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML-i parsimine ning konfliktide käsitlemise ja `RETURNING`-i kontrollimine:
+Parseeri DML-i ja vaata konflikti käitlemist ning `RETURNING`-i:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Mitmerealised VALUES, ON CONFLICT ja RETURNING
+  // Mitmereahulised VALUES, ON CONFLICT ja RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Ainult avaldiste parsimisel kasutatakse `parse_expression`-it:
+Kasuta `parse_expression`-i, kui parseerid ainult avaldised:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Laiendatud tüübid ja nimelised parameetrid
+  // Laiendatud tüübid ja nimega parameetrid
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Lausete kaetus
+## Lause kaetavus
 
-Päringud ja andmetöötlus:
+Käsitlused ja andmete manipuleerimine:
 
-- `SELECT`: `WITH [RECURSIVE]`, hulgatehted, grupeerimishulgad, aknad, `ORDER BY`/`LIMIT`/`FETCH`, realukud, `FROM`-funktsioonid, `WITH ORDINALITY` ja `ROWS FROM`.
-- Vektoroperaatorid `<->`, `<=>`, `<#>` ja `<+>` parsitakse üldiste operaatorite prioriteedi järgi ning neid saab kasutada sihtveerus, `WHERE`-is ja `ORDER BY`-s.
-- `INSERT`: mitmerealised `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19 `DO SELECT` süntaksikontroll: puuduv `RETURNING`, puuduv vahekohtu sihtmärk või `RETURNING WITH` aliase konflikt tagastavad parsimise ajal `42601`; ainult ühe poole muutmisel tekib samuti viga, kui selgesõnaline alias kattub teise poole vaikimisi `old`/`new` nimega.
-- `UPDATE`: `SET`-omistus, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, hulgatoperatsioonid, rühmitushulgad, aknad, `ORDER BY`/`LIMIT`/`FETCH`, ridade lukustamine, `FROM`-funktsioonid, `WITH ORDINALITY` ja `ROWS FROM`.
+- Vektoroperatoreid `<->`, `<=>`, `<#>`, `<+>` tõlgendatakse üldise operatoori eelistusega ning need võivad esineda sihtmärgveergudes, `WHERE`-osas ja `ORDER BY`-osas.
+- `INSERT`: mitmeraudne `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` süntaksi piirangud: puuduolev `RETURNING`, puuduolev arbiteerimise siht või `RETURNING WITH` aliase konflikt tagastavad kõik parsimisel veakoodi `42601`; kui ümber kirjutatakse ainult üks pool, tekitab ka silmapaistev alias, mis kokku langeb teisel pool asuva vaikimisi `old`/`new`-ga, vea.
+- `UPDATE`: `SET` määramine, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, ühendusallikas, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/tee/`PROGRAM`, päringuallikas ja kõik valikuvormid.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, ühendamise allikas, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/tee/`PROGRAM`, päringu allikas ja kõik valikute vormid.
 
 DDL ja õigused:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT` ning `SET`/`SHOW`/`RESET` sessiooniparameetrid, sealhulgas `tenant`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` ja sessiooniparameetrid, nt `org`, `SET`/`SHOW`/`RESET` kaudu.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Veerupiirangud, tabelipiirangud, primaar- ja võõrvõtmed, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, identiteediveerud.
-- `INDEX`-i `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, osaindeksid ja juurdepääsumeetodid, sealhulgas `hnsw`/`ivfflat` operaatoriklassid `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (veergude loend ja `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: ühendusstring, publikatsioonide loend, `REFRESH`, `ENABLE`/`DISABLE` ja valikud.
+- Veergude piirangud, tabeli piirangud, pea- ja võõrvõtmed, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` koos `STORED`/`VIRTUAL`-iga, `UNIQUE NULLS [NOT] DISTINCT` ja idendifikatsiooni veerud.
+- `INDEX` koos `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, osaindeksid ja juurdepääsiviisid, sealhulgas `vector_l2_ops`, `vector_cosine_ops` ja `vector_ip_ops` operaatoriklassid `hnsw`/`ivfflat` jaoks.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (veergude nimekiri ja `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: ühenduse sõne, avaldamiste nimekiri, `REFRESH`, `ENABLE`/`DISABLE` ja valikud.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Reatasemeline turvalisus: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- Ridade tasemel turve: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
 Juhtimine ja diagnostika:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- `EXPLAIN`-i valikud `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` ja `FORMAT` ning `DO $$ ... $$`.
-- Struktureeritud tööriistalaused: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` koos `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` ja `FORMAT` valikutega ning `DO $$ ... $$`.
+- Tööriistade laused: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-PostgreSQL-i laused, mida ei modelleerita üks-ühele (nt `REINDEX`), säilitavad pärast sulgude paarisuse kontrolli läbimist märksõna ja ulatuse vormis `Stmt::Generic`; tundmatu sõna või numbriga algav ebaseaduslik lause põhjustab otse vea.
+PostgreSQLi laused, mida ei modelleerita eraldi (nt `REINDEX`), säilitavad oma märksõnad ja ulatusena `Stmt::Generic`-i pärast sulgude paariotsimise valideerimise läbimist; vigased laused, mis algavad tundmatu sõna või numbriga, tagasilülitakse vigadena.
 
-walsenderi tekstikopeerimisprotokoll analüüsitakse eraldi sisendpunkti kaudu, möödudes SQL-i sõnatuvastajast, ning see hõlmab `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` ja `START_REPLICATION`.
+Walsenderi tekstipõhine replikatsiooniprotokoll tõlgendatakse spetsiaalse sisendpunkti kaudu, mis jätab vahele SQL-iksleri, hõlmates `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` ja `START_REPLICATION`.
 
 ## Liidesed
 
 ### Sisendpunktid
 
-- `parse`: analüüsib `;`-ga eraldatud mitu lauset ja tagastab `Parsed` (`AstArena` ning tipp-tasandi `StmtId`-ide loend).
-- `parse_with`: analüüsib mitu lauset vastavalt `ParseOpt`-ile; rekursiooni sügavuse ülempiiri saab vähendada.
-- `parse_expression`: analüüsib ühe avaldise ja tagastab areeni ning `ExprAstId`.
-- `parse_expression_with`: analüüsib ühe avaldise vastavalt `ParseOpt`-ile.
-- `parse_replication_cmd`: analüüsib ühe walsenderi kopeerimiskäsu ja tagastab `ReplicationCmd`.
-- `Lexer`: toodab ükshaaval `Token`-e.
-- `lookup`: otsib kompilatsiooniaegsest märksõnaloendist.
+- `parse`: Tõlgendab mitu `;`-märgiga eraldatud lauset ja tagastab `Parsed` (mis on `AstArena` pluss ülemiste taseme `StmtId`ide loetelu).
+- `parse_with`: Tõlgendab mitu lauset vastavalt `ParseOpt`-ile; rekursiooni sügavuse piiri on võimalik langetada.
+- `parse_expression`: Tõlgendab ühe avaldise ja tagastab areeni ning `ExprAstId`.
+- `parse_expression_with`: Tõlgendab ühe avaldise vastavalt `ParseOpt`-ile.
+- `parse_replication_cmd`: Tõlgendab walsenderi replikatsiooni käsu ja tagastab `ReplicationCmd`.
+- `Lexer`: Väljastab `Token`-id ükshaaval.
+- `lookup`: Küsib koondamise aja märksõnataublit.
 
-### Sõlmede basseinid
+### Sõlme paakid
 
-- `AstArena`: üks sõlmede bassein ja alamsõlmede lingibassein; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32`-indeksiga viited; `Span` salvestab baitide vahemiku.
-- `NodeList`: järjestikuste alamsõlmede vahemik; `list_slice` ja `list_iter` ei vaja eraldamist.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` ja `Generic`.
+- `AstArena`: Üksik sõlme paak ja alam-sõlme lingi paak; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` indeksi käsitlejad; `Span` salvestab baitide vahemiku.
+- `NodeList`: järgnevate alamsõlmude vahemik; `list_slice` ja `list_iter` ei vaja mälu paigutamist.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` ja `Generic`.
 
 ### Avaldised
 
-- `Expr`: veidi viide, liiteraal, parameeter, ühe- või kaheargumendiline operatsioon, `IS`-sarja predikaadid, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, tüübi sundimine, indeks, välja valimine, funktsioonikõne, `CASE`, massiiv, rea konstrueerimine, alampäring, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: kvalifitseeritud nimi, tüübimodifikaatorid, massiivi mõõtmed ja analüüsitud `SqlType`.
+- `Expr`: veeruviited, literaalid, parameetrid, unaar- ja binaaroperatsioonid, `IS`-perekonna predikaadid, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, tüüpide teisendused, alindeksid, väljade valik, funktsioonide väljakutsed, `CASE`, massiivid, ridade konstruktorid, aluuringud, `EXISTS`, `COLLATE`, `AT TIME ZONE` ja `DEFAULT`.
+- `TypeName`: kvalifitseeritud nimed, tüübi modifitseerijad, massiivi mõõtmed ja parsitud `SqlType`.
 
 ### Diagnostika
 
-- `Error`: kategooria, sõnum, rida, veerg ja baitide nihe; `sqlstate` tagastab `42601`, `54001` või `22025`, `to_pg_diag` lisab riba asukoha.
-- Kui pesastumissügavus ületab `ParseOpt::max_depth`-i (vaikeväärtus 192, null taastab vaikeväärtuse), tagastatakse `stack depth limit exceeded`.
+- `Error`: kategooria, sõnum, rida, veerg ja baidi nihke; `sqlstate` tagastab `42601`, `54001` või `22025`; `to_pg_diag` sisaldab voo positsiooni.
+- Kui sisestussügavus ületab `ParseOpt::max_depth` (vaikimisi 192; nullväärtus taastab vaikimisi väärtuse), tagastatakse `pila sügavuse piir ületatud`.
 
-## Regressiooniuksed
+## Regressiooni värav
 
-Integreerimistestid loevad failist `tool/pg_manifest.json` kõik Tier-1 komplektid ning analüüsivad ükshaaval laused failis `pg/src/test/regress/sql`.
+Integratsioonitestid laadivad kõik Tier-1 komplektid asukohas `tool/pg_manifest.json` ja parsivad iga avalduse asukohas `pg/src/test/regress/sql` eraldi.
 
-Vahele jäetakse ainult negatiivsed näited, mille `expected` märgis näitab viga, ning psql-i muutujate laienemised (`:name`), `\p`/`\r` päringupuhvri fragmendid ja muud kliendipoolsed kattefragmentid, mida teenusele ei saadeta; kõik ülejäänud Tier-1 laused läbivad analüüsi ilma veata.
+Ainult negatiivsed näited, mis on märgitud vigadena asukohas `expected`, ning testimadala fragmendid, mida kunagi serverile ei saada—nagu psql muutujate laiendused (`:name`) ja `\p`/`\r` päringubufri käsklused—jäetakse vahele; kõik ülejäänud Tier-1 avaldused peavad parsima vigadeta.

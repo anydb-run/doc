@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-In-process PostgreSQL 19-motor. Den samler kataloger, sessioner, DDL, DML, rutiner, L2-tilstand og logisk replikering til statiske moduler, som kan drives af en wire-protokolserver.
+In-process PostgreSQL 19-motor. Den samler katalog, session, DDL, DML, rutiner, sekundær tilstand og logisk replikering i en statisk modul, der drives af wire-protokolserveren.
 
-## Hvilket problem løser den?
+## Problemet, den løser
 
-PostgreSQLs eksekveringsstak er langt større end wire-protokollen selv. At blande motor og protokollserver i én applikationslags-pakke tvinger andre motorer til at linke denne parser og eksekutor, og får applikationslaget til at vokse til det er svært at gennemgå.
+PostgreSQLs eksekveringsstak er langt større end selve wire-protokollen. Når motoren og protokolserveren blandes i ét applikationslags-crate, tvinges andre motorer til at linke denne parser og eksekverer, og applikationslaget blæses op, indtil det er svært at auditere.
 
-Denne crate beholder kun PostgreSQL-motordelen:
+Denne crate bevarer kun PostgreSQL-motordelen:
 
-- Katalogpersistens, lejer-kataloger og deskriptor-cache
-- Sessionseksekvering af hele kæden `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, partitionering, indekser, triggere og PL/pgSQL-rutiner
-- L2-tilstand (HNSW, GIN, fuldtextsøgning, spill)
-- Tovejs logisk replikering og vært for pluginudvidelser
+- Katalogpersistens, org-katalog og deskriptorcach
+- Sessionseksekvering: hele pipelineen `parser -> plan -> exec -> sysview -> gen`
+- DDL, DML, partitionering, indekser, triggers og PL/pgSQL-rutiner
+- Sekundær tilstand (HNSW, GIN, fuldtekstsøgning, spill)
+- Bidirektionel logisk replikering og pluginudvidelseshosten
 
-Protokoluafhængig Keyspace, abonnementer på katalogændringer, GC og konfiguration stammer fra [`anydb_runtime`](https://crates.io/crates/anydb_runtime); wire-protokolserveren stammer fra `anydb_pg_server`.
+Protokolagnostiske Keyspace, abonnement på katalogændringer, GC og konfiguration kommer fra [`anydb_runtime`](https://crates.io/crates/anydb_runtime); wire-protokolserveren kommer fra `anydb_pg_server`.
 
-## Sådan bruges den
+## Brug
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` binder ægte lejer-godkendelse, indgående replikering, `pgoutput`-udgående og wire-protokolserver-typen; applikationslaget registrerer den direkte uden behov for placeholder-implementeringer.
+`PgModule` kobler reel org-autentificering, indgående replikering, `pgoutput`-udgående og wire-protokolservertyper; applikationslaget registrerer den direkte—ingen placeholder-stubs er nødvendige.
 
 ## Funktioner
 
-- Ingen funktioner: selve motoren
-- `mock`: Aktiverer en TiKV/PD-emulator i processen til test og fejlfinding på én maskine
-- `pg_abi`: Lænker til værten for native C-udvidelser
-- `builtin_all` og individuelle udvidelsesfunktioner (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Aktiverer indbyggede udvidelser
+- Ingen funktioner aktiveret: motorens kerne
+- `mock`: aktiverer en in-process TiKV/PD-simulator til test og fejlfinding på én node
+- `pg_abi`: linker den native C-udvidelseshost
+- `builtin_all` og individuelle udvidelsesfunktioner (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): aktiver indbyggede udvidelser
 
-`mock` medtages ikke i releases.
+`mock` udelades fra release-bygninger.

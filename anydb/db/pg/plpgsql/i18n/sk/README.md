@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-Kompilátor, interpretér a mechanizmus výnimiek s podtransakciami PL/pgSQL v PostgreSQL 19.
+Kompilátor, interpretor a mechanizmus výnimočných podtransakcií PL/pgSQL pre PostgreSQL 19.
 
-Kompiluje `CREATE FUNCTION`, `CREATE PROCEDURE` a anonymné bloky `DO` do indexovaného IR, ktoré sa vykonáva v príslušnom reaktore `hio`; sloty premenných sa číslujú v čase kompilácie a počas behu sa načítavajú priamo indexovaním `Vec<OwnedDatum>`, bez vyhľadávania podľa mena.
+Kompiluje bloky `CREATE FUNCTION`, `CREATE PROCEDURE` a anonymné bloky `DO` do indexovaného IR, ktoré sa spúšťa na hostiteľskom reaktore `hio`; sloty premenných sa pri kompilácii číslovali a v čase spúšťania sa čítajú priamo podľa indexu cez `Vec<OwnedDatum>`, bez hľadania podľa mena.
 
 ## Použitie
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Na každé jadro pripadá jedna vyrovnávacia pamäť; po zásahu sa priamo opätovne použije už skompilované IR.
+  // Jeden cache na jadro; pri zásahu sa skompilované IR opäť použije priamo.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Skutočný vykonávač prepája prepare/execute s transakciami a adresárom TiKV.
+// Skutočný executor prepojí prepare/execute na transakcie TiKV a katalóg.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Možnosti
 
-- Parametre a návratové hodnoty: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skaláre, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Riadenie toku: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynamické `EXECUTE ... USING`.
-- Výnimky: Pri vstupe do bloku s `EXCEPTION` sa vytvorí implicitný záložný bod; po zachytení sa vrátia iba zápisy a nové pesimistické zámky vykonané v tomto bloku, lokálne premenné sa zachovajú a transakcia zostáva použiteľná (bez vstupu do `25P02`), pričom sa vyplní `GET STACKED DIAGNOSTICS`.
-- Riadenie transakcií: `COMMIT`/`ROLLBACK` povoľuje iba neatomický `CALL procedure()` na najvyššej úrovni; v rámci explicitných transakcií, bežných funkcií, spúšťačov a blokov `EXCEPTION` sa vracia `2D000`. Kurzor `FOR rec IN SELECT` prechádzajúci cez `COMMIT` sa materializuje už pri vstupe do cyklu.
-- Inline analýza `LANGUAGE sql`: `InlineEligibility` overuje mutabilu, opätovné vyhodnocovanie, zhodu s `STRICT`, `SECURITY DEFINER`, nastavenia na úrovni funkcie a cykly rekurzívnych volaní.
+- Parametre a návratové hodnoty: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalárne typy, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Riadenie toku: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynamický `EXECUTE ... USING`.
+- Výnimky: vstup do bloku s `EXCEPTION` vytlačí implicitný savepoint; po chytení sa odvolajú len zápisy a nové pesimistické zámky vykonané v danom bloku, lokálne premenné sa zachovajú, transakcia zostane použiteľná (bez vstupu do stavu `25P02`) a `GET STACKED DIAGNOSTICS` sa naplní.
+- Ovládanie transakcií: len najvyššia úroveň neatomického `CALL procedure()` umožňuje `COMMIT`/`ROLLBACK`; explicitné transakcie, bežné funkcie, triggery a bloky `EXCEPTION` vrátilia `2D000`. Kursor `FOR rec IN SELECT`, ktorý prekročí `COMMIT`, sa materializuje pri začiatku slučky.
+- Inline analýza `LANGUAGE sql`: `InlineEligibility` overuje volatilitu, opakované vyhodnocovanie, zarovnanie `STRICT`, `SECURITY DEFINER`, funkčné `SET` a rekurzívne cykly volania.
 
-## Sémantika
+## Semantika
 
-- `DECLARE ... CONSTANT` musí mať počiatočnú hodnotu; priraďovanie konštantám sa odmieta v čase kompilácie; zápis `NULL` do premennej `NOT NULL` vyvolá chybu `22004`.
-- `GET CURRENT DIAGNOSTICS` prijíma iba `ROW_COUNT`; `GET STACKED DIAGNOSTICS` prijíma polia výnimiek a pri neprítomnosti aktívneho spracovateľa vyvolá chybu `0Z002`.
-- `AND` / `OR` využívajú skracovanie podľa trojhodnotovej logiky SQL, preto sa pri `false AND expr` výraz `expr` nevyhodnocuje.
-- Pri vstupe do bloku sa resetujú sloty deklarované v tomto bloku; blok `DECLARE` v rámci cyklu sa pri každej iterácii začína s prázdnou sadou premenných.
-- Štítok `END` musí zodpovedať štítku bloku alebo cyklu a vnorené bloky sa musia končiť bodkočiarkou.
-- Funkcia `RETURNS SETOF record` s parametrom `OUT` vracia riadky pomocou `RETURN NEXT;`; skalárna funkcia s parametrom `OUT` po dosiahnutí konca vykonávania vracia výstupný riadok.
+- `DECLARE ... CONSTANT` musí mať počiatočnú hodnotu; priradenie konštante sa odmieta v čase kompilácie; zápis `NULL` do premennej `NOT NULL` spustí chybu `22004`.
+- `GET CURRENT DIAGNOSTICS` akceptuje len `ROW_COUNT`; `GET STACKED DIAGNOSTICS` akceptuje výnimkové polia a spustí chybu `0Z002`, keď neexistuje aktívny handler.
+- `AND` / `OR` používajú short-circuit podla trojstavovej logiky SQL, preto `false AND expr` nevyhodnocuje `expr`.
+- Vstúpenie do bloku resetuje sloty, ktoré deklaruje; blok `DECLARE` v slučke začína v každej iterácii s prázdnymi premennými.
+- Označenie `END` sa musí zhodovať s označením príslušného bloku alebo slučky; vnorené bloky musia končiť bodka-čiarkou.
+- Funkcia `RETURNS SETOF record` s parametrami `OUT` vráta riadky cez `RETURN NEXT;`; skalárna funkcia s parametrami `OUT` vráti výstupný riadok, keď sa vykonanie dostane na koniec.
 
-## Návrh
+## Dizajn
 
-`PlSqlHost` je beznákladný trait `!Send`, ktorý volajúci odovzdáva pomocou statickej distribúcie v rámci jedného jadra. Interpretor odovzdáva hostiteľovi iba text SQL a parametre; volania funkcií a konverzie typov v výrazoch tiež prebiehajú cez hostiteľa, takže tu nie je závislosť od adresára ani od I/O typov.
+`PlSqlHost` je trait `!Send` s nulovými nákladmi; volajúci ho odovzdávajú cez statickú dispatch v rámci jedného jadra. Interpret prehostuje hostiteľovi iba SQL text a parametre, a volania funkcií aj konverzie typov v výrazoch tiež prechádzajú cez hostiteľa, takže táto vrstva nezávisí na katalógoch ani typovom I/O.
 
-`LoweredRoutine` je zmrazený vstupný bod, ktorým sa výsledok kompilácie redukuje na `anydb_sql_vm`: uchováva názov rutiny a vstupný blok zdieľaného virtuálneho stroja, `run` vykonáva na volajúcom jadre podľa sémantiky výrazov PostgreSQL. Kompilačná reprezentácia môže ďalej napredovať a volajúci sa spolieha iba na tento jediný podpis.
+`LoweredRoutine` je zamrznutý vstupný bod po znížení kompilovaného výstupu do `anydb_sql_vm`: uchováva názov rutiny a vstupný blok zdieľaného virtuálneho stroja, a `run` sa spúšťa na volajúcom jadre so sémantikou výrazov PostgreSQL. Représentácia kompilácie môže pokračovať v vývoji, zatiaľ čo volajúci závisia len od tejto jednej signatúry.
 
-Hĺbka záložných bodov `EXCEPTION` sa odhaľuje prostredníctvom `PlSqlHost::savepoint_depth`; `TableStore` pri hĺbke väčšej než nula odkladá optimistické `kv_flush`, aby sa zabránilo tomu, že by sa už zapísané kľúče nedali lokálne odstrániť.
+Hĺbka savepointu pre `EXCEPTION` je dostupná cez `PlSqlHost::savepoint_depth`; keď je hĺbka väčšia ako nula, `TableStore` odkladá optimistické `kv_flush`, aby sa predišlo situácii, keď by boli už persistované kľúče lokálne neodobrateľné.
 
-Vyrovnávacia pamäť funkcií je indexovaná podľa OID alebo hashu zdrojového textu a pomocou intruzívneho zoznamu udržiava poradie LRU; vyhľadávanie, posúvanie na začiatok aj vyradzovanie prebiehajú v čase `O(1)`.
+Keša funkcií je indexovaná OID alebo hashom zdrojového textu a udržiava zoznam LRU cez invazívny zviazaný zoznam; vyhľadávanie, prechody aj evikcie sú všetky `O(1)`.

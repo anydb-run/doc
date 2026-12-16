@@ -1,25 +1,25 @@
 # anydb_pg_err
 
-Sgrùdadh PostgreSQL 19, clàr SQLSTATE, agus meata-dàta nan seòrsaichean agus nan gnìomhan togte a tha air an roinn ann an `db/pg/*`.
+Diagnostagan PostgreSQL 19, an clàr SQLSTATE, agus an t-meata-dhàta co-roinnte air seòrsaichean agus gnìomhan togte fo `db/pg/*`.
 
-## Structar nam modalan
+## Structar a' mhodail
 
-- `pg_err`: Is e `PgDiag` a' phàighead-dhàta sgrùdaidh loidhne PostgreSQL, ainm-eile do `anydb_base::SqlDiag` a tha air a roinn.
-- `pg_err_gen`: Na seasmhachan SQLSTATE, ainmean cumhaichean agus teamplaidean teachdaireachd a chaidh a ghineadh; a' nochdadh `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` agus `lookup_errmsg_sqlstate` don taobh a-muigh.
-- `oid`: Cumaidh `OidMap` suas OIDean `pg_type` agus OIDean nam buidhnean, agus 's e an t-aon thùs airson àireamhan seòrsa PostgreSQL anns an raon-obrach gu lèir a th' ann.
-- `pg_type`: Bheir `PgTypeMeta` seachad `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` agus `typelem` airson gach seòrsa ann an dòigh aonaichte, cuideachd le mapadh ainmean seòrsaichean leudachaidh agus mìneachadh ainmean seòrsa.
-- `builtin`: Liosta iomlan ainmean nan gnìomhan togte, airson co-chomhairle a dhèanamh le chèile leis a' bhuidhneadair, an dì-mhìneadair agus clàr `pg_proc`.
+- `pg_err`: Is e `PgDiag` am pàigheadh diagnostag airson ceanglaichean PostgreSQL, air a chur an co-ionann ris an `anydb_base::SqlDiag` co-roinnte.
+- `pg_err_gen`: Cunbhalachdan SQLSTATE, ainmean cumhaichean, agus teampaidean teachdaireachd air an gin; tha e a' toirt seachad `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition`, agus `lookup_errmsg_sqlstate`.
+- `oid`: Cumaidh `OidMap` Oidichean agus Oidichean sreatha bho `pg_type`, ag obrachadh mar an tùs aon-ghnèitheach airson àireamhan seòrsa PostgreSQL air feadh an àite-obrach gu lèir.
+- `pg_type`: Bheir `PgTypeMeta` seachad gu cothromach `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray`, agus `typelem` gach seòrsa, a bharrachd air mapadh ainmean seòrsaichean leudachaidh agus fuasgladh ainmean seòrsa.
+- `builtin`: Clàr-iomlan de ainmean gnìomhan togte, air a cho-roinn leis a' bhinneadair, an depharsair, agus an clàr-ainm `pg_proc`.
 
 ## Feartan
 
-Chan eil feartan àbhaisteach ann an-dràsta. Chan eilear a' comasachadh `errmsg-lookup` ach nuair a bhios feum aig inneal no deuchainn air teamplaidean teachdaireachd PostgreSQL a lorg a rèir SQLSTATE; chan eil an clàr seo ann am mìrean cinneasachaidh gu àbhaisteach:
+Chan eil feart sam bith air a chur an gnìomh mar bhun-stèidh. Chan eil `errmsg-lookup` air a chur an gnìomh ach nuair a dh'fheumas inneal no deuchainn teampaidean teachdaireachd PostgreSQL a lorg air ais a rèir SQLSTATE; chan eil na h-ìomhaighean cinneasachaidh a' giùlan a' chlàir seo mar bhun-stèidh:
 
 ```text
 cargo test -p anydb_pg_err --features errmsg-lookup
 ```
 
-## Meata-dàta seòrsa
+## Meata-dhàta seòrsa
 
-Tha `OidMap` agus `PgTypeMeta` air an roinn le `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` agus `db/pg/sysview`. Tha loidhnichean clàir `pg_type`, `typlen` ann am mìneachaidhean loidhne, agus foillseachaidhean seòrsaichean leudachaidh airson lethbhreacadh loidsigeach uile a' faighinn an dàta bho seo, gus nach cum gach leasachadh suas aon liosta àireamhan air leth.
+Tha `OidMap` agus `PgTypeMeta` air an co-roinn le `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql`, agus `db/pg/sysview`. Tha luachan `typlen` ann an sreathan a' chlàir `pg_type` agus tuairisgeulan sreathan, a bharrachd air foillseachaidhean seòrsa leudachaidh airson ath-riochdachadh loidsigeach, uile air an tighinn bhon tùs seo gus nach bi gach còmhdach a' cumail a chlàr àireamhach fhèin.
 
-Còmhdaichidh seòrsaichean leudachaidh `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` agus `clob`; tha OIDean nan scalar agus nam buidhnean aon-mheudach uile taobh a-staigh na raoin glèidhte às dèidh `OidMap::EXT_BASE`.
+Tha seòrsaichean leudachaidh a' còmhdach `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, agus `clob`. Tha OIDean airson scalaran agus àrraichean aon-thomhasail sa raon ris a chur ris a' leantainn `OidMap::EXT_BASE`.

@@ -1,10 +1,10 @@
 # anydb_plpgsql
 
-PostgreSQL 19 નું PL/pgSQL કમ્પાઇલર, ઇન્ટરપ્રિટર અને એક્સેપ્શન સબ-ટ્રાન્ઝેક્શન એન્જિન.
+PostgreSQL 19 ની PL/pgSQL કંપાઇલર, ઇન્ટરપ્રીટર અને એક્સેપ્શન સબ-ટ્રાન્ઝેક્શન એન્જિન.
 
-તે `CREATE FUNCTION`, `CREATE PROCEDURE` અને ગુમનામ `DO` બ્લોકોને ઇન્ડેક્સવાળા IRમાં કમ્પાઇલ કરે છે અને સંબંધિત `hio` રિએક્ટર પર અમલમાં મૂકે છે; વેરિએબલ સ્લોટ્સ કમ્પાઇલ સમયે નંબરવાળા હોય છે અને રનટાઇમમાં સીધા `Vec<OwnedDatum>` ઇન્ડેક્સ દ્વારા વાંચવામાં આવે છે, નામની શોધ થતી નથી.
+આ `CREATE FUNCTION`, `CREATE PROCEDURE` અને અનામ `DO` બ્લોક્સને ઇન્ડેક્સેડ IR માં કન્વર્ટ કરે છે, જે owner `hio` રીએક્ટર પર ચલાવાય છે; વેરિયબલ સ્લોટ્સ કોંપાઇલ ટાઇમ પર નંબરિંગ થાય છે અને રનટાઇમ પર `Vec<OwnedDatum>` દ્વારા સીધા ઇન્ડેક્સ વડે વાંચાય છે, કોઈ નામ લૂકઅપ વગર.
 
-## ઉપયોગ
+## વપરાશ
 
 ```rust
 use std::rc::Rc;
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // દરેક કોર માટે એક કેશ; હિટ થયા પછી કમ્પાઇલ કરેલ IR સીધું પુનઃપ્રયોજાય છે.
+  // પ્રતિ કોર એક કેશ; હિટ પર, કંપાઇલ્ડ IR સીધું ફરી વપરાય છે.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// વાસ્તવિક એક્ઝિક્યુટર prepare/executeને TiKV ટ્રાન્ઝેક્શન અને ડિરેક્ટરી સાથે જોડે છે.
+// વાસ્તવિક એક્સિક્યુટર prepare/execute ને TiKV ટ્રાન્ઝેક્શન્સ અને કેટાલોગ સાથે જોડે છે.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## ક્ષમતાઓ
 
-- પેરામીટર અને રિટર્ન: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, સ્કેલર, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- કન્ટ્રોલ ફ્લો: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, ડાયનેમિક `EXECUTE ... USING`।
-- અપવાદ: `EXCEPTION` ધરાવતા બ્લોકમાં પ્રવેશતી વખતે અંતર્નિહિત સેવપોઇન્ટ દબાવવામાં આવે છે; પકડ્યા પછી માત્ર આ બ્લોકમાં કરાયેલા લેખનો અને નવા પેસિમિસ્ટિક લૉક રોલબૅક થાય છે, સ્થાનિક ચલો જાળવી રાખવામાં આવે છે અને ટ્રાન્ઝેક્શન ફરીથી ઉપયોગમાં લઈ શકાય છે (`25P02`માં પ્રવેશ્યા વિના), તેમજ `GET STACKED DIAGNOSTICS` ભરવામાં આવે છે।
-- ટ્રાન્ઝેક્શન નિયંત્રણ: માત્ર ટોચના સ્તરના બિન-પરમાણુ `CALL procedure()`ને જ `COMMIT`/`ROLLBACK`ની મંજૂરી છે; સ્પષ્ટ ટ્રાન્ઝેક્શન, સામાન્ય ફંક્શન, ટ્રિગર અને `EXCEPTION` બ્લોકની અંદરથી પાછા ફરતી વખતે `2D000` મળે છે। `COMMIT`ને પાર કરતા `FOR rec IN SELECT` કર્સર લૂપમાં પ્રવેશતાં જ મેટેરિયલાઇઝ થઈ જાય છે।
-- `LANGUAGE sql` ઇનલાઇન વિશ્લેષણ: `InlineEligibility` સ્થિરતા, પુનરાવર્તિત મૂલ્યાંકન, `STRICT` સંરેખણ, `SECURITY DEFINER`, ફંક્શન-સ્તરીય `SET` અને પુનરાવર્તી કૉલ ચક્રની તપાસ કરે છે।
+- પેરામીટર્સ અને રિટર્ન્સ: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, સ્કેલર્સ, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- કંટ્રોલ ફ્લો: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, ડાયનેમિક `EXECUTE ... USING`.
+- એક્સેપ્શન્સ: `EXCEPTION` સાથે બ્લોકમાં પ્રવેશવાથી એક implicit savepoint push થાય છે; catch પછી, ફક્ત તે બ્લોકમાં થયેલ writes અને નવી pessimistic locks rollback થાય છે, local variables preserve થાય છે, transaction ઉપયોગી રહે છે (`25P02` માં પ્રવેશ્યા વિના), અને `GET STACKED DIAGNOSTICS` ભરાય છે.
+- Transaction management: માત્ર ટોપ-લેવલ non-atomic `CALL procedure()` માં `COMMIT`/`ROLLBACK` માનેવામાં આવે છે; explicit transactions, સામાન્ય functions, triggers, અને `EXCEPTION` blocks માં `2D000` પરત થાય છે. `COMMIT` ને પાર કરતો `FOR rec IN SELECT` cursor, loop શરૂ થતાં materialize થાય છે.
+- `LANGUAGE sql` inline analysis: `InlineEligibility` volatility, repeated evaluation, `STRICT` alignment, `SECURITY DEFINER`, function-level `SET`, અને recursive call cycles તપાસે છે.
 
-## અર્થવિજ્ઞાન
+## અર્થશાસ્ત્ર
 
-- `DECLARE ... CONSTANT`માં પ્રારંભિક મૂલ્ય હોવું જરૂરી છે; કોન્સ્ટન્ટને મૂલ્ય આપવાનો પ્રયાસ કમ્પાઇલ સમયે નકારી કાઢવામાં આવે છે; `NOT NULL` ચલમાં `NULL` લખતાં `22004` ત્રુટિ મળે છે।
-- `GET CURRENT DIAGNOSTICS` માત્ર `ROW_COUNT` સ્વીકારે છે; `GET STACKED DIAGNOSTICS` અપવાદ-સંબંધિત ફિલ્ડો સ્વીકારે છે અને કોઈ સક્રિય હેન્ડલર ન હોય ત્યારે `0Z002` ત્રુટિ આપે છે।
-- `AND` / `OR` SQLના ત્રણ-મૂલ્ય તર્ક મુજબ શોર્ટ-સર્કિટ થાય છે, તેથી `false AND expr`માં `expr`નું મૂલ્યાંકન થતું નથી।
-- બ્લોકમાં પ્રવેશતી વખતે આ બ્લોકમાં જાહેર કરાયેલા સ્લોટ રીસેટ થાય છે; લૂપની અંદરના `DECLARE` બ્લોક દરેક ઇટરેશનમાં ખાલી ચલોથી શરૂઆત કરે છે।
-- `END` ટૅગ બ્લોક અથવા લૂપના ટૅગ સાથે સુસંગત હોવો જોઈએ અને નેસ્ટેડ બ્લોકને અંતે સેમિકોલન હોવું જરૂરી છે।
-- `OUT` પેરામીટર ધરાવતા `RETURNS SETOF record` ફંક્શન `RETURN NEXT;` વડે રો પાછા કરે છે; `OUT` પેરામીટર ધરાવતા સ્કેલર ફંક્શન અંત સુધી નિષ્પાદિત થાય પછી આઉટપુટ રો પાછા કરે છે।
+- `DECLARE ... CONSTANT` માં પ્રારંભિક મૂલ્ય હોવું જરૂરી છે; constant માં value assign કરવા compile-time પર નકારવામાં આવે છે; `NOT NULL` variable માં `NULL` લખવાથી `22004` ઉંપડે છે.
+- `GET CURRENT DIAGNOSTICS` માત્ર `ROW_COUNT` સ્વીકારે છે; `GET STACKED DIAGNOSTICS` exception fields સ્વીકારે છે અને કોઈ active handler ન હોય ત્યારે `0Z002` ઉંપડે છે.
+- SQL three-valued logic પ્રમાણે `AND` / `OR` short-circuit થાય છે, તેથી `false AND expr` માં `expr` ની evaluation થતી નથી.
+- Block માં પ્રવેશવાથી તે દ્વારા declared થયેલા slots reset થાય છે; loop ની અંદરનો `DECLARE` block દર iteration માં ખાલી variables સાથે શરૂ થાય છે.
+- `END` label તેના block અથવા loop ની label સાથે મેચ થવી જરૂરી છે; nested blocks semicolon સાથે સમાપ્ત થવા જ જોઈએ.
+- `OUT` parameters વાળો `RETURNS SETOF record` function rows ને `RETURN NEXT;` દ્વારા પરત કરે છે; `OUT` parameters વાળો scalar function, execution અંત સુધી પહોંચે ત્યારે output row પરત કરે છે.
 
 ## ડિઝાઇન
 
-`PlSqlHost` એ શૂન્ય-ખર્ચવાળું `!Send` ટ્રેટ છે; કૉલ કરનાર એક જ કોરની અંદર સ્ટેટિક ડિસ્પેચ દ્વારા ઇનપુટ આપે છે। ઇન્ટરપ્રિટર માત્ર SQL ટેક્સ્ટ અને પેરામીટર હોસ્ટને સોંપે છે; એક્સપ્રેશનમાંના ફંક્શન કૉલ અને ટાઇપ કન્વર્ઝન પણ હોસ્ટ દ્વારા સંભાળવામાં આવે છે, તેથી અહીં ડિરેક્ટરી અને ટાઇપ I/O પર નિર્ભરતા નથી।
+`PlSqlHost` zero-overhead `!Send` trait છે; callers તેને single core માં static dispatch દ્વારા પસાર કરે છે. Interpreter host પર માત્ર SQL text અને parameters hand કરે છે, અને expressions માં function calls અને type conversions પણ host દ્વારા જ ચાલે છે, તેથી આ layer catalogs કે type I/O પર આધાર રાખતું નથી.
 
-`LoweredRoutine` કમ્પાઇલ થયેલા પરિણામને `anydb_sql_vm` સુધી ઘટાડતું ફ્રોઝન એન્ટ્રી પોઇન્ટ છે: તે રૂટીનનું નામ અને શેર્ડ વર્ચ્યુઅલ મશીનનું એન્ટ્રી બ્લોક સાચવે છે, અને `run` PostgreSQLના એક્સપ્રેશન સેમેન્ટિક્સ અનુસાર કૉલ કરનારા કોર પર નિષ્પાદિત થાય છે। કમ્પાઇલ થયેલું રૂપ આગળ વધી શકે છે, જ્યારે કૉલ કરનાર માત્ર આ એક સિગ્નેચર પર નિર્ભર રહે છે।
+`LoweredRoutine` compiled output ને `anydb_sql_vm` માં lower કર્યા બાદ frozen entry point છે: તે routine ના નામ અને shared virtual machine ના entry block ને store કરે છે, અને `run` calling core પર PostgreSQL expression semantics સાથે ચાલે છે. Compilation representation આગળ વધી શકે છે, જ્યારે callers માત્ર આ એક signature પર આધાર રાખે છે.
 
-`EXCEPTION`ના સેવપોઇન્ટની ઊંડાઈ `PlSqlHost::savepoint_depth` દ્વારા ઉપલબ્ધ કરાવવામાં આવે છે; ઊંડાઈ શૂન્યથી વધુ હોય ત્યારે `TableStore` ઑપ્ટિમિસ્ટિક `kv_flush` મુલતવી રાખે છે, જેથી ડિસ્ક પર લખાઈ ચૂકેલી કીઓ સ્થાનિક રીતે હટાવી ન શકાય તેવી સ્થિતિ ટાળી શકાય।
+`EXCEPTION` માટેનું savepoint depth `PlSqlHost::savepoint_depth` દ્વારા expose થાય છે; depth શૂન્યથી વધુ હોય ત્યારે, `TableStore` optimistic `kv_flush` ને defer કરે છે જેથી already-persisted keys ને locally pop કરવા અશક્ય ન બને.
 
-ફંક્શન કૅશ OID અથવા સોર્સ ટેક્સ્ટ હેશ દ્વારા ઇન્ડેક્સ કરાય છે અને ઇન્વેસિવ લિન્ક્ડ લિસ્ટ વડે LRU જાળવે છે; શોધ, પ્રાથમિકતા વધારવી અને બહાર કાઢવાની ક્રિયાઓ તમામ `O(1)` છે।
+Function cache OID અથવા source-text hash દ્વારા indexed છે અને intrusive linked list દ્વારા LRU list maintain કરે છે; lookups, promotions, અને evictions બધા `O(1)` છે.

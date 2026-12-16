@@ -1,8 +1,8 @@
 # anydb_tuple
 
-Kodings- og dekodingslag mellom PostgreSQL-verdier og TiKV 9-lagringsformatet: Row Format v2, komparerbare Datum, `VectorFloat32` og relative logiske nøkler.
+Koding-/avkodingslaget mellom PostgreSQL-verdier og TiKV 9-lagringsformatet: Radformat v2, komparabel Datum, `VectorFloat32` og relative logiske nøkler.
 
-Den lokale kjøremotoren, TiKV-radlagring og Coprocessor DAG deler dette laget for å sikre byte-for-byte identisk adferd ved skriving og lesing. Alle nøkler er relative logiske nøkler; prefikset `x{keyspace}` injiseres eller fjernes utelukkende av `kv/tikv`.
+Den lokale kjøremotoren, TiKV-radlagring og Coprocessor DAG deler alle dette laget, noe som garanterer byte-for-byte-konsistens mellom skriving og lesing. Nøkler er alltid relative logiske nøkler; prefikset `x{keyspace}` settes inn eller fjernes bare av `kv/tikv`.
 
 ## Bruk
 
@@ -10,7 +10,7 @@ Den lokale kjøremotoren, TiKV-radlagring og Coprocessor DAG deler dette laget f
 use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
 
 fn main() -> Result<(), anydb_tuple::Error> {
-  // Radverdier bruker en kompakt v2-last; NULL-kolonner registrerer bare kolonne-ID.
+  // Radverdier bruker kompakte v2-lastebærere; NULL-kolonner registrerer bare kolonne-ID-en.
   let id = 7_i64.to_le_bytes();
   let text = b"hello";
   let row = encode_row(&[
@@ -24,12 +24,12 @@ fn main() -> Result<(), anydb_tuple::Error> {
   assert!(parsed.is_null(3));
   assert!(!parsed.is_null(4));
 
-  // Avstandsutregninger summeres med f32 i henhold til TiKV.
+  // Avstandskjerner akkumuleres i f32, som i TiKV.
   let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
   let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
   assert_eq!(left.l2_distance(right)?, 5.0);
 
-  // Komparbare Datum: fortegnsbiten vris, og flyttall-NaN normaliseres slik at de rangeres over positivt uendelig.
+  // Komparabel Datum: fortegnbiten vris; flyttall-NaN normaliseres til å sorteres over positiv uendelig.
   let mut key = Vec::new();
   encode_key(&KeyDatum::Int(-1), &mut key)?;
   assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
@@ -41,31 +41,31 @@ fn main() -> Result<(), anydb_tuple::Error> {
 
 ### Radformat v2
 
-- `RowColumn`: Kolonne-ID og kompakt last for én kolonne; `None` betyr NULL.
-- `encode_row`: Små rader bruker `u8`/`u16_le`; når kolonne-ID overstiger 255 eller lasten overstiger 65535 byte, byttes det automatisk til store rader med `u32_le`.
-- `encode_row_with_checksum_stream`: Skriver normaliserte kolonneverdier i stigende kolonne-ID-orden til en strømbasert CRC32, legger til en hale på 5 eller 9 byte og allokere ingen mellombuffer hele veien.
-- `RowV2`: Etter parsing utføres binærsøk etter kolonne-ID; `get` og `is_null` deserialiserer ikke andre kolonner. `verify_checksum_stream` beregner kontrollsummen på nytt i strømform og sammenligner den med halen.
+- `RowColumn`: en kolonnes ID og kompakte lastebærer; `None` betegner NULL.
+- `encode_row`: små rader bruker `u8`/`u16_le`; når en kolonne-ID overstiger 255 eller en lastebærer overstiger 65535 byte, byttes det automatisk til stor-rad-formatet `u32_le`.
+- `encode_row_with_checksum_stream`: skriver normaliserte kolonneverdier i stigende kolonne-ID-orden til en strømmende CRC32, legger til en trailer på 5 eller 9 byte og allokerer ingen mellombuffer underveis.
+- `RowV2`: etter parsing utfører den binærsøk etter kolonne-ID; `get` og `is_null` deserialiserer ikke andre kolonner. `verify_checksum_stream` beregner kontrollsummen på nytt i strømmeform og sammenligner den med traileren.
 
-### Komparbare Datum
+### Komparabel Datum
 
 - `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
-- `encode_key` / `encode_value`: Genererer henholdsvis komparerbar nøkkelkoding og kompakt verdikoding; `encode_key_li` koder flere verdier sammenhengende.
-- Koding av komparbare nøkler normaliserer først `-0.0` til `+0.0`, deretter normaliseres alle `NaN`-verdier (inkludert negativ NaN) til standard positiv `NaN`, og til slutt vris fortegnsbiten. Dermed er `NaN` større enn positivt uendelig og lik seg selv. Verdikodingen bevarer fortegnet til `-0.0` og den opprinnelige NaN-lasten, slik at den er byte-for-byte identisk med TiKV.
-- Lengden til `COMPACT_BYTES` bruker TiKVs tegnede zig-zag-varint, ikke en umerket varint.
+- `encode_key` / `encode_value`: genererer henholdsvis komparabel nøkkelkoding og kompakt verdikoding; `encode_key_li` koder flere verdier etter hverandre.
+- Sammenlignbar nøkkelkoding normaliserer først `-0.0` til `+0.0`, deretter normaliseres alle `NaN`-verdier (inkludert negativ NaN) til den kanoniske positive `NaN`, og til slutt vris fortegnbiten; dermed er `NaN` større enn positiv uendelig og lik seg selv. Verdikoding bevarer fortegnet til `-0.0` og den opprinnelige NaN-dataen, noe som sikrer byte-for-byte-konsistens med TiKV.
+- Lengden i `COMPACT_BYTES` bruker TiKV's signerte zig-zag-varint, ikke en usignert varint.
 
 ### Vektorer
 
-- `VectorFloat32` / `VectorFloat32Ref`: `u32_le`-dimensjon fulgt av sammenhengende `f32_le`-verdier; en tom vektor er `[0, 0, 0, 0]`.
-- Konstruksjon og dekoding avviser uttrykkelig `NaN` og positivt/negativt uendelig.
-- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: Summeres med `f32` i henhold til TiKV.
-- `l2_norm`: Summeres med `f64` i henhold til pgvector.
-- `cosine_distance`: Returnerer `NaN` for nullvektorer.
+- `VectorFloat32` / `VectorFloat32Ref`: `u32_le`-dimensjon etterfulgt av sammenhengende `f32_le`-verdier; en tom vektor er `[0, 0, 0, 0]`.
+- Konstruksjon og avkoding avviser strengt `NaN` og positiv/negativ uendelig.
+- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: akkumuleres i `f32`, som i TiKV.
+- `l2_norm`: akkumuleres i `f64`, som i pgvector.
+- `cosine_distance`: returnerer `NaN` for nullvektorer.
 
 ### Logiske nøkler
 
-- `encode_i64` / `decode_i64`: Storstilt heltall der den øverste fortegnsbiten vris.
+- `encode_i64` / `decode_i64`: big-endian-heltall der den mest signifikante fortegnbiten er vrist.
 - Radnøkkel: `b't' || encode_i64(table_id) || b"_r" || handle`.
-- Indeksnøkkel: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || kolonneverdi || [handle]`.
-- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(lengde) | handle`; når lengden ikke overstiger 9 byte, kan TiKV feilaktig tolke den som den gamle kodingen, og derfor avvises for korte handles.
-- `encode_scope_datum`: I modus A kodes `_scope_id` som `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` angir det halvåpne intervallet for dette scopeet, og øvre grense for `u64::MAX` er `[0x05]`.
-- `encode_memcmp` / `decode_memcmp`: TiKV-sammenlignbare strenger i minnet, delt inn i grupper på 8 byte, fylles med nuller og merkes med `0xFF - antall utfyllingsbyte`.
+- Indeksnøkkel: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, kodet som `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; når lengden er 9 byte eller færre, kan TiKV feilaktig lese den som den eldre kodingen, så altfor korte håndtak avvises.
+- `encode_scope_datum`: i modus A kodes `_scope_id` som `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` gir det halvåpne intervallet for det omfanget, med en øvre grense på `u64::MAX` kodet som `[0x05]`.
+- `encode_memcmp` / `decode_memcmp`: TiKV's sammenlignbare strenger i minnet, gruppert i blokker på 8 byte, nullpadet og etterfulgt av en `0xFF - pad_bytes`-markør.

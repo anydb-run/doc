@@ -1,10 +1,10 @@
 # anydb_plpgsql
 
-PostgreSQL 19 的 PL/pgSQL 编译器、解释器与异常子事务引擎。
+PostgreSQL 19 的 PL/pgSQL 编译器、解释器及异常子事务引擎。
 
-它把 `CREATE FUNCTION`、`CREATE PROCEDURE` 与匿名 `DO` 块编译成带索引的 IR，在所属 `hio` 反应堆上执行；变量槽在编译期编号，运行时直接用 `Vec<OwnedDatum>` 下标读取，不做名字查找。
+它将 `CREATE FUNCTION`、`CREATE PROCEDURE` 及匿名 `DO` 块编译为索引化中间表示（IR），该 IR 运行于所属的 `hio` 反应器上；变量槽位在编译时编号，运行时通过 `Vec<OwnedDatum>` 直接按索引读取，无需名称查找。
 
-## 使用
+## 用法
 
 ```rust
 use std::rc::Rc;
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // 每核一个缓存；命中后直接复用已编译 IR。
+  // 每个核心一个缓存；命中时直接复用已编译的 IR。
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// 真实执行器把 prepare/execute 接到 TiKV 事务与目录上。
+// 实际执行器将 prepare/execute 对接到 TiKV 事务和目录。
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -59,29 +59,29 @@ impl PlSqlHost for MyHost {
 }
 ```
 
-## 能力
+## 功能特性
 
-- 参数与返回：`IN`、`OUT`、`INOUT`、`VARIADIC`、`DEFAULT`，标量、`RETURNS TABLE`、`RETURNS SETOF`、`RETURN NEXT`、`RETURN QUERY`。
+- 参数与返回值：`IN`、`OUT`、`INOUT`、`VARIADIC`、`DEFAULT`、标量、`RETURNS TABLE`、`RETURNS SETOF`、`RETURN NEXT`、`RETURN QUERY`。
 - 控制流：`DECLARE ... BEGIN ... END`、`IF/ELSIF/ELSE`、`CASE`、`LOOP`、`WHILE`、`FOR i IN ...`、`FOR rec IN SELECT ...`、`EXIT`/`CONTINUE`、`RAISE`、动态 `EXECUTE ... USING`。
-- 异常：进入带 `EXCEPTION` 的块时压入隐式保存点；捕获后只回滚本块写入与新悲观锁，局部变量保留，事务恢复可用（不进入 `25P02`），并填充 `GET STACKED DIAGNOSTICS`。
-- 事务控制：仅顶层非原子 `CALL procedure()` 允许 `COMMIT`/`ROLLBACK`；显式事务、普通函数、触发器与 `EXCEPTION` 块内返回 `2D000`。跨 `COMMIT` 的 `FOR rec IN SELECT` 游标在进入循环时已物化。
-- `LANGUAGE sql` 内联分析：`InlineEligibility` 检查易变性、重复求值、`STRICT` 对齐、`SECURITY DEFINER`、函数级 `SET` 与递归调用环。
+- 异常处理：进入带有 `EXCEPTION` 的块时推送隐式保存点；捕获后，仅回滚该块内执行的写入操作和新悲观锁，局部变量得以保留，事务保持可用（不会进入 `25P02` 状态），并填充 `GET STACKED DIAGNOSTICS`。
+- 事务控制：仅顶层非原子 `CALL procedure()` 允许 `COMMIT`/`ROLLBACK`；显式事务、普通函数、触发器和 `EXCEPTION` 块均返回 `2D000`。跨 `COMMIT` 的 `FOR rec IN SELECT` 游标在循环开始时物化。
+- `LANGUAGE sql` 内联分析：`InlineEligibility` 检查易变性、重复求值、`STRICT` 对齐、`SECURITY DEFINER`、函数级 `SET` 以及递归调用环。
 
 ## 语义
 
-- `DECLARE ... CONSTANT` 必须带初始值；对常量的赋值在编译期拒绝；向 `NOT NULL` 变量写入 `NULL` 时报 `22004`。
-- `GET CURRENT DIAGNOSTICS` 只接受 `ROW_COUNT`；`GET STACKED DIAGNOSTICS` 接受异常字段，且在没有活动处理器时报 `0Z002`。
-- `AND` / `OR` 按 SQL 三值逻辑短路，因此 `false AND expr` 不会求值 `expr`。
-- 进入块时重置该块声明的槽位，循环内的 `DECLARE` 块每次迭代都从空变量开始。
-- `END` 标签必须与块或循环标签一致，嵌套块必须以分号结束。
-- 带 `OUT` 参数的 `RETURNS SETOF record` 函数用 `RETURN NEXT;` 返回行；带 `OUT` 参数的标量函数在执行到结尾时返回输出行。
+- `DECLARE ... CONSTANT` 必须具有初始值；对常量的赋值在编译时被拒绝；向 `NOT NULL` 变量写入 `NULL` 会触发 `22004`。
+- `GET CURRENT DIAGNOSTICS` 仅接受 `ROW_COUNT`；`GET STACKED DIAGNOSTICS` 接受异常字段，且当不存在活跃处理器时抛出 `0Z002`。
+- `AND` / `OR` 遵循 SQL 三值逻辑进行短路求值，因此 `false AND expr` 不会对 `expr` 求值。
+- 进入块时重置其声明的变量槽；循环内的 `DECLARE` 块在每次迭代开始时变量均为空。
+- `END` 标签必须与其所在块或循环的标签匹配；嵌套块必须以分号结束。
+- 带有 `OUT` 参数的 `RETURNS SETOF record` 函数通过 `RETURN NEXT;` 返回行；带有 `OUT` 参数的标量函数在执行到达末尾时返回输出行。
 
 ## 设计
 
-`PlSqlHost` 是零开销的 `!Send` trait，调用方在单核内以静态分发传入。解释器只把 SQL 文本与参数交给宿主，表达式中的函数调用与类型转换也走宿主，因此这里不依赖目录与类型 I/O。
+`PlSqlHost` 是零开销的 `!Send` trait；调用方在单个核心内通过静态分派传递。解释器仅将 SQL 文本和参数传递给宿主，表达式中的函数调用和类型转换也经由宿主完成，因此该层不依赖目录或类型 I/O。
 
-`LoweredRoutine` 是编译产物降维到 `anydb_sql_vm` 的冻结入口：它保存例程名与共享虚拟机的入口块，`run` 以 PostgreSQL 表达式语义在调用核上执行。编译表示可继续演进，调用方只依赖这一处签名。
+`LoweredRoutine` 是将编译输出降低至 `anydb_sql_vm` 后的冻结入口点：它存储例程名称和共享虚拟机的入口块，`run` 在调用核心上以 PostgreSQL 表达式语义执行。编译表示可以继续演进，而调用方仅依赖此单一签名。
 
-`EXCEPTION` 的保存点深度通过 `PlSqlHost::savepoint_depth` 暴露；`TableStore` 在深度大于零时推迟乐观 `kv_flush`，避免已落盘键无法本地弹出。
+`EXCEPTION` 的保存点深度通过 `PlSqlHost::savepoint_depth` 暴露；当深度大于零时，`TableStore` 延迟乐观 `kv_flush`，以避免使已持久化的键无法在本地弹出。
 
-函数缓存按 OID 或源文本哈希索引，使用侵入式链表维护 LRU，查找、提升与淘汰均为 `O(1)`。
+函数缓存按 OID 或源文本哈希索引，并通过侵入式链表维护 LRU 列表；查找、提升和逐出均为 `O(1)`。

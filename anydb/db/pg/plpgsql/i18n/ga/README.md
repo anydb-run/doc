@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-Compiléir, míreachtóir agus inneall fo-thrannas eisceipte do PL/pgSQL i nPostgreSQL 19.
+Compiléir, abhruitheoir agus innleabhair fo-mhalartais eisceipte PL/pgSQL do PostgreSQL 19.
 
-Cuimiltear `CREATE FUNCTION`, `CREATE PROCEDURE` agus bloic `DO` neamhainmniúchta ina IR innéiseáilte, agus ritear iad ar an meaisín `hio` atá i gceist; uimhritear sláta athróg ag am comhairlen, agus léitear go díreach trí onaiséid `Vec<OwnedDatum>` ag am rith, gan cuardach ar ainm a dhéanamh.
+Aitreoidear bloic `CREATE FUNCTION`, `CREATE PROCEDURE` agus bloic anaonamacha `DO` go IR innéacsaithe, a rithtear ar an imoibrí `hio` atá sa cheann; uimhritear sleoibhdí athruga ag am an aitreóire agus léitear díreacha de réir innéics trí `Vec<OwnedDatum>` ag am an rith, gan aon chuardach ainm.
 
 ## Úsáid
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Glactha amháin in aghaidh an choin; tar éis bhua, athúsáidtear an IR comhairilte go díreach.
+  // Ceadán amháin in aghaidh an chuairn; ar bua, úsáidtear an IR aitreodha go díreach.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Ceanglaíonn an rithneach fíor prepare/execute le thrannais TiKV agus le catálg.
+// Ceanglaíonn an gníomhaíochtaí fíor ullmhú/rith le mallartais TiKV agus an chatalóg.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -59,29 +59,29 @@ impl PlSqlHost for MyHost {
 }
 ```
 
-## Comas
+## Cumais
 
-- Paraiméadarsí agus filleadh: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, scalach, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Sruth rialaithe: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, `EXECUTE ... USING` dinimiciúil.
-- Eisceipthe: nuair a théar isteach i mbloc le `EXCEPTION`, cuitear sábháilphointe impléiritheach; tar éis gafa, athghaibhtear scríbhinní an bloigh féin agus na gclaonta pessimistic nua amháin, coinnítear na hathróga áitiúla, tá athchóiriú trannais ar fáil (ní téar isteach i `25P02`), agus líontar `GET STACKED DIAGNOSTICS`.
-- Riailt trannais: ní cheadaítear `COMMIT`/`ROLLBACK` ach do `CALL procedure()` neamhathaimiciúil ar an leibhéal uachtaraigh; filleadh `2D000` i dtrannais soiléire, i ngnáthfheidhmeacha, i mbruaigh agus i mboic `EXCEPTION`. Tá curcáis `FOR rec IN SELECT` a thrasnaíonn `COMMIT` ábharaithe ag bpointe dul isteach sa fhrithimhíonn.
-- Anailís inlíne do `LANGUAGE sql`: seiceáiltear athraíocht, athluacháil, ailíniú `STRICT`, `SECURITY DEFINER`, `SET` ag leibhéal feidhme agus timthimpeall gairimí uathfheidhmíocha ag `InlineEligibility`.
+- Paraiméid agus filleadh: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, scálacha, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Sreabhadh rialaithe: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinimiciúil `EXECUTE ... USING`.
+- Eisceiptí: nuair a thagann leacht isteach i mbloc le `EXCEPTION`, luascannar puncta sábháilte neamhshuntasach; i ndiaidh glacadh, ní dhíorthaítear ach scríobhanna agus claonna imníochta nua a rinneadh sa bhloc sin, coimeádta athruga áitiúla, fanann an mhalartas inúsáidte (gan dul isteach i `25P02`), agus líontar `GET STACKED DIAGNOSTICS`.
+- Rialú trasghearrtha: ní cheadaíonn ach `CALL procedure()` neamh-atamaíoch leibhéal uachtarach `COMMIT`/`ROLLBACK`; filltear `2D000` as trasghearrthaí gonta, feidhmeanna coitianta, tréigheoirí, agus bloic `EXCEPTION`. Déanaimh cúrsóir `FOR rec IN SELECT` a thrasnaíonn `COMMIT` nuair a thosaíonn an lúib.
+- Anailís inléine `LANGUAGE sql`: seiceálann `InlineEligibility` inchealaíocht, luachú athráite, aontú `STRICT`, `SECURITY DEFINER`, `SET` leibhéal feidhme, agus ciorcail athghlaocha.
 
-## Semántacha
+## Semantacs
 
-- Ní mór luach tosaigh a bheith ag `DECLARE ... CONSTANT`; diúltaíonn an comhailt le heisghníomhú ar thairiseach ag am comhairlen; arsaítear `22004` nuair a scríobhtar `NULL` i n-athróg `NOT NULL`.
-- Ní ghlacann `GET CURRENT DIAGNOSTICS` ach `ROW_COUNT`; glacann `GET STACKED DIAGNOSTICS` le réimsí eisceipte, agus arsaítear `0Z002` nuair nach bhfuil láimhseálach gníomhach ann.
-- Gairideann `AND` / `OR` de réir lógach tríluachach SQL, mar sin ní luacaítear `expr` i `false AND expr`.
-- Nuair a théar isteach i mbloc, athshocraítear na sláta a dhíscríobhann an bloc sin; tosaíonn bloic `DECLARE` laistigh de fhrithimhíonn le hathróga folama ar gach amlú.
-- Ní mór don lipéad `END` a bheith comhréireach le lipéad an bhlóigh nó den fhrithimhíonn; ní mór do bhloic níos a chríochnú le nódán.
-- Úsáideann feidhmeanna `RETURNS SETOF record` le paraiméid `OUT` `RETURN NEXT;` chun línte a fhilleadh; filleann feidhmeanna scalach le paraiméid `OUT` an líne aschuir nuair a bhíonn an gníomhú ag an deireadh.
+- Ní mór luach tosaigh a bheith ag `DECLARE ... CONSTANT`; diúltaithear do shocruithe do thearnán amach ar amhradhadh; éiríonn `22004` nuair a scríobhtar `NULL` i bhéiritheach `NOT NULL`.
+- Glacann `GET CURRENT DIAGNOSTICS` le `ROW_COUNT` amháin; glacann `GET STACKED DIAGNOSTICS` réimsí eisceaváin agus éiríonn `0Z002` nuair nach bhfuil láimhneach gníomhach ann.
+- Géilleann `AND` / `OR` chun lógic thrí-uimheach SQL, mar sin ní luachóidh `false AND expr` an `expr`.
+- Nuair a thagann blóc isteach, athshocraíonn sé na slotaí a d'ghlaoigh sé; tosúann blóc `DECLARE` laistigh de lúib le hathrghaí folama ar gach aghaidhe.
+- Ní mór leibhéal `END` comhoiriúnú le leibhéal a bhloic nó a lúibe; ní mór do bhloic inaonaithe críochnú le cinnéim.
+- Filleann feidhm `RETURNS SETOF record` le paraiméadair `OUT` rónnaí trí `RETURN NEXT;`; filleann feidhm scálaireach le paraiméadair `OUT` an t-úrlar amach nuair a shroicheann ríon an deireadh.
 
 ## Dearadh
 
-Is minic trait `!Send` gan chostas é `PlSqlHost`; cuireann gairmitheoir i ngníomh trí sheoladh staiticiúil laistigh de choin amháin. Ní thugann an míreachtóir ach an téacs SQL agus na paraiméid don óstach; téann gairmithe fheidhmeanna agus tionóiriú cineálacha i nslonnaí freisin tríd an óstach, mar sin ní bhraitheann sé ar chátálg ná ar I/O cineálacha anseo.
+Is airí `!Send` gan chostas atá `PlSqlHost`; caitheann glaoitheoirí é trí sheachadadh staiticiúil laistigh de núicell amháin. Ní thugann an t-eintirpreitáir ach téacs SQL agus paraiméadair don óst, agus glaocha feidhme agus tiontaithe cineálacha i ngarsonaí tríd an óst freisin, mar sin ní bhraitheann an tsraith seo ar ghatláigh nó ar I/O cineálacha.
 
-Is é pointe isteach íon `LoweredRoutine` nuair a íonfhaighitear toradh comhairlen isteach i `anydb_sql_vm`: coinníonn sé ainm na gnáthnóiméada agus bloc isteach na VM roinnte, ritear `run` ar an coinn gairmithe le semántic slonnaí PostgreSQL. Is féidir an comhartha comhairlen a fhorbairt ar aghaidh; ní bhraitheann gairmitheoirí ach ar an gcomhartha amháin seo.
+Is pointe iontrála reoite atá `LoweredRoutine` tar éas an aschur compháirgthe a ísliú isteach i `anydb_sql_vm`: stóráiltear ainm an ghnáimh agus bloc iontrála na maioine fíochúla roinnte ann, agus ríonann `run` ar an núicell glaochóir le semántic shloinsúcháin PostgreSQL. Is féidir léiriú compháirgthe leanúnach a fhorbairt, ach ní bhraitheann glaoitheoirí ach ar an gcomhartha amháin seo.
 
-Nochtar doimhneacht sábháilphointe `EXCEPTION` trí `PlSqlHost::savepoint_depth`; má tá an doimhneacht níos mó ná nialas, déanann `TableStore` móráil ar `kv_flush` optimistic, chun a sheachaint go mbeadh eochracha atá scriosta ar dhís mí-inlíne áitiúil.
+Taispeántar doimhneacht shábháilphointe do `EXCEPTION` trí `PlSqlHost::savepoint_depth`; nuair a bhíonn an doimhneacht níos mó ná nialas, dhílaineoidh `TableStore` `kv_flush` otimistiúil chun seachaint na n-eochracha atá sábháilte cheana a bheith míchumais chun iad a bhaint go áitiúil.
 
-Innéiseáiltear an glactha fheidhmeanna de réir OID nó hasáigh an téacs fhoinse, coinnítear LRU le slabhra liosta ionfuitheach, agus is `O(1)` iad cuardach, ardú agus scrios.
+Tá an taisce ghnáimh innéadaithe de réir OID nó heas téacs-foinse agus coinníonn liosta LRU trí liosta nascata ag ionramhála; tá comhairgí, ardaithe, agus ascheithe `O(1)` uile.

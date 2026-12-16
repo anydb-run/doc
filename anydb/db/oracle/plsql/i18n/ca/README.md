@@ -1,1 +1,1 @@
-# anydb_oracle_plsql
+# Qualsevol base de dades Oracle PL/SQL

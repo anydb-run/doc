@@ -1,20 +1,20 @@
 # anydb_pg_engine
 
-In-proces PostgreSQL 19-engine. Het assembleert catalogi, sessies, DDL, DML, routines, state op niveau 2 en logische replicatie tot statische modules die door een line-protocolserver kunnen worden aangedreven.
+In-proces PostgreSQL 19-engine. Deze module combineert catalogus, sessie, DDL, DML, routines, second-tier state en logische replicatie tot een statische module die wordt aangestuurd door de wire-protocolserver.
 
-## Welk probleem lost het op
+## Het probleem dat het oplost
 
-De uitvoeringsstack van PostgreSQL is veel groter dan het line-protocol zelf. Engine en protocolserver in één applicatielaagpakket mengen, dwingt andere engines om deze parser en executor te linken en laat de applicatielaag zo opzwellen dat ze niet meer goed te reviewen is.
+De uitvoeringsstack van PostgreSQL is aanzienlijk groter dan het wire-protocol zelf. Door de engine en de protocolserver in één application-layer-crate te combineren, worden andere engines gedwongen deze parser en executor te linken, waardoor de application layer zo opzwellt dat deze moeilijk te auditen is.
 
-Deze crate behoudt alleen het PostgreSQL-enginedeel:
+Deze crate behoudt uitsluitend het PostgreSQL-enginegedeelte:
 
-- Persistente catalogi, tenantcatalogi en descriptorcache
-- Volledige sessie-uitvoeringsketen: `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, partities, indexen, triggers en PL/pgSQL-routines
-- State op niveau 2 (HNSW, GIN, full-text search, spilling)
-- Tweerichtingslogische replicatie en plugin-extensie-host
+- Cataloguspersistentie, org-catalogus en descriptorcache
+- Sessie-uitvoering: de volledige `parser -> plan -> exec -> sysview -> gen`-pipeline
+- DDL, DML, partitieverdeling, indexen, triggers en PL/pgSQL-routines
+- Second-tier state (HNSW, GIN, full-text search, spill)
+- Bidirectionele logische replicatie en de plugin-uitbreidingshost
 
-Protocolonafhankelijke Keyspace, abonnementen op cataloguswijzigingen, GC en configuratie komen van [`anydb_runtime`](https://crates.io/crates/anydb_runtime); de line-protocolserver komt van `anydb_pg_server`.
+Protocol-agnostische Keyspace, cataloguswijzigingssubscriptie, GC en configuratie zijn afkomstig van [`anydb_runtime`](https://crates.io/crates/anydb_runtime); de wire-protocolserver is afkomstig van `anydb_pg_server`.
 
 ## Gebruik
 
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` bindt echte tenant-authenticatie, inkomende replicatie, `pgoutput`-uitgaande verbindingen en het line-protocolservertype; de applicatielaag registreert deze direct, zonder placeholder-implementaties.
+`PgModule` verbindt echte org-authenticatie, inkomende replicatie, `pgoutput`-uitgaande replicatie en wire-protocolserver-types; de application layer registreert deze rechtstreeks — er zijn geen placeholder-stubs vereist.
 
-## Features
+## Functies
 
-- Geen features: de engine zelf
-- `mock`: schakelt een in-proces TiKV/PD-simulator in voor tests en debuggen op een enkele machine
-- `pg_abi`: linkt naar de host voor native C-extensies
-- `builtin_all` en afzonderlijke extensiefuncties (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): schakelt ingebouwde extensies in
+- Geen functies ingeschakeld: de enginekern
+- `mock`: schakelt een in-proces TiKV/PD-simulator in voor testen en single-node-debugging
+- `pg_abi`: linkt de native C-uitbreidingshost
+- `builtin_all` en individuele uitbreidingsfuncties (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): schakelen ingebouwde uitbreidingen in
 
-`mock` wordt niet opgenomen in release-builds.
+`mock` is uitgesloten van release-builds.

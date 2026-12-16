@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# Ralat mana-mana pangkalan data Oracle

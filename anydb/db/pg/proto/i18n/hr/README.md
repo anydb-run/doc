@@ -1,14 +1,14 @@
 # anydb_pg_proto
 
-Čisti Rustov enkoder i dekoder za liniji protokol PostgreSQLa v3: poruke prednjeg i stražnjeg dijela, dvosmjerno rukovanje SCRAM-SHA-256, tekstualni i binarni formati za spajanje s `anydb_base::Datum`, te enkodiranje i dekodiranje `CopyBoth` i `pgoutput` v1–v4 potrebni za logičku replikaciju.
+Čisti Rust codec za PostgreSQL v3 žični protokol: poruke prednje i pozadinske, dvostruko SCRAM-SHA-256 rukovanje, tekstualni i binarni formati koji interoperiraju s `anydb_base::Datum`, te `CopyBoth` i `pgoutput` v1–v4 koderi za logičku replikaciju.
 
-Ne ovisi o asinkronom runtimeu i ne drži socket. Poruke izravno posuđuju primljene bajtove; kodiranje se upisuje u `WireBuf` koji implementira pozivatelj, a mrežni sloj može izravno pisati u grupirane blokove za slanje i na licu mjesta dopuniti četverobajtnu duljinu. Fragmentaciju i spajanje poruka zadržava mrežni sloj; ovaj crate provjerava samo broj bajtova u pojedinom okviru i broj parametara.
+Bez ovisnosti o asinhronom izvršnom okruženju, bez vlasništva nad soketom. Poruke posuđuju primljene bajtove izravno; kodiranje piše u `WireBuf` koji implementira pozivač, a sloj mreže može izravno pisati u grupirane sljedne bufere i in-place popunjavati četiri-bajtnu duljinu. Okvirenje i spajanje obrađuje sloj mreže; ovaj crate samo provjerava broj bajtova po okviru i broj parametara.
 
-OID-ovi parametara `Parse` u proširenim upitima te vrijednosti i formatni kodovi parametara `Bind` pohranjuju se izravno inline u uobičajenim opsezima (8 parametara i 2 formatna koda); za svaku poruku se za te popise ne dodjeljuje zasebna memorija na hrpi. Na hrpu se prelazi tek kada se prekorači inline kapacitet.
+Za proširene upite, OID-ovi parametara za `Parse`, vrijednosti parametara za `Bind` i formatni kodovi pohranjuju se inline do uobičajenih veličina (8 parametara, 2 formatna koda); ne izvodi se dodela s grupiranjem po poruci za ove liste. Dodela s grupiranjem uključi se tek kada se pretkorači inline kapacitet.
 
-U fazi pokretanja podržane su verzije od v3.0 do v3.2: duljina ključeva u `CancelRequest` i `BackendKeyData` parsira se prema duljini na mreži, a v3.2 može nositi ključeve od 4 do 256 bajtova. `PG19_PARAMETER_STATUS` navodi standardne parametre koje treba poslati nakon dovršetka pokretanja PG-a 19.
+Faza pokretanja podržava verzije od v3.0 do v3.2: duljina ključa za `CancelRequest` i `BackendKeyData` analizira se iz duljine na žici, a v3.2 može nositi ključeve od 4 do 256 bajtova. `PG19_PARAMETER_STATUS` navodi standardne parametre koje poslužitelj treba prijaviti nakon završetka pokretanja PG 19.
 
-## Upotreba
+## Korištenje
 
 ### Poruke i okviri
 
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Parametri pokretanja posuđuju se iz buildera i moraju ostati na snazi dok kodiranje nije dovršeno
+  // Parametri pokretanja posuđeni su iz graditelja; moraju ostati živi do završetka kodiranja
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Upit i Sync dvije su susjedne poruke; parser ih redom izdvaja iz istog dijela bajtova
+  // Query i Sync su dvije susjedne poruke; analizator ih izvlači uzastopno iz istog odrezka bajtova
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // Prošireni cijeli brojevi koriste fiksni OID i big-endian binarni format
+  // Prošireni cijeli brovi koriste fiksni OID i veliki-endijanski binarni format
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,11 +56,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Potpuni primjer pogledajte u `examples/wire_round_trip.rs`.
+Pogledajte `examples/wire_round_trip.rs` za potpuni primjer.
 
-Rezultat dekodiranja posuđuje ulazne bajtove, pa prethodnu poruku treba odbačiti prije sljedećeg parsiranja.
+Otkodirani rezultati posuđuju ulazne bajtove, pa prethodna poruka mora biti odbačena prije sljedećeg parsiranja.
 
-### Autentikacija
+### Autentifikacija
 
 ```rust
 use std::error::Error;
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // U stvarnom okruženju verifier dolazi iz pg_authid
+  // U produkciji provjeritelj dolazi iz pg_authid
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // Fiksni nonce olakšava reproducibilnost; poslužitelj može umjesto njega upotrijebiti ServerExchange::random
+  // Fiksni nonce osigurava reproduktibilnost; poslužitelji mogu preći na ServerExchange::random
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Potpuni primjer pogledajte u `examples/scram_handshake.rs`.
+Pogledajte `examples/scram_handshake.rs` za potpuni primjer.
 
-## Sučelja
+## API
 
 ### Pokretanje i prednji dio
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` u `CancelRequest` posuđeni je rez s ograničenjem duljine od 4 do 256 bajtova. Parametri pokretanja nude pristupnike `user`, `database`, `options` i `application_name`.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: brojevi verzije protokola; `SslRequest { direct }` označava izravnu TLS vezu čiji je prvi bajt odmah TLS ClientHello.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: parametri za pregovaranje pri pokretanju PG-a 19.
-- `StartupParamBuilder`: spaja parove parametara u obliku `name\0value`; `StartupParam` posuđuje iteraciju nad njegovim bajtovima.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` u `CancelRequest` je posuđeni rez s ograničenjem duljine od 4 do 256 bajtova. Parametri pokretanja pružaju pristupnice `user`, `database`, `options` i `application_name`.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: brojevi verzija protokola; `SslRequest { direct }` označava izravnu TLS vezu u kojoj je prvi bajt TLS ClientHello.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: parametri pregovaranja o pokretanju u PG 19.
+- `StartupParamBuilder`: spaja parove parametara `name\0value`; `StartupParam` posuđuje svoj bajtni iterador.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: određuje hoće li se zajednička oznaka `p` parsirati kao lozinka u otvorenom tekstu/MD5 ili kao SASL odgovor.
+- `AuthKind`: određuje je li zajednička oznaka `p` parsirana kao obična/MD5 lozinka ili kao SASL odgovor.
 
 ### Stražnji dio
 
 - `BeMessage`: svi `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: potpuna polja `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState`: petobajtni SQLSTATE; često korišteni uvjeti dostupni su putem povezanih konstanti: istek transakcije `25P04`, istek neaktivne transakcije `25P03`, nedostupnost zaključavanja `55P03`, istek neaktivne sesije `57P05`, neuspjela transakcija `25P02`, mrtvo zaključavanje `40P01` te onemogućene operacije unutar aktivne transakcije `25001`.
-- `FieldDescription`: naziv stupca, OID tablice, broj atributa, OID tipa, širina, modifikator tipa i format; `new_array` generira stupac s jednodimenzionalnim nizom, a ako tip elementa nema OID niza, vraća `None`.
+- `ErrorResponse`: kompletna polja `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
+- `SqlState`: SQLSTATE od pet byteova; češći uvjeti dostupni su kao asocijirane konstante; uključuje istek vremena transakcije `25P04`, istek vremena neaktivne transakcije `25P03`, nedostupno zaključavanje `55P03`, istek vremena neaktivne sesije `57P05`, neuspjela transakcija `25P02`, mrtva blokada `40P01` i operacija nedopuštena u aktivnoj transakciji `25001`.
+- `FieldDescription`: naziv stupca, OID tablice, broj atributa, OID tipa, širina, modifikator tipa i format; `new_array` stvara stupac jedimenzionalnog niza i vraća `None` kada tip elementa nema OID niza.
 
 ### Kodiranje i ograničenja
 
-- `WireBuf`: sučelje za cilj kodiranja; `Vec<u8>` zadana je implementacija. Mrežni sloj može ga implementirati za grupirane blokove za slanje te izravno upisati poruke u te blokove.
-- `MAX_FRAME_LEN`: zadani gornji prag za pojedinačni okvir iznosi 64 MiB; okviri čija je deklarirana duljina veća od praga odbijaju se.
-- `MAX_UNAUTH_FRAME_LEN`: gornji prag za pojedinačni okvir prije dovršetka autentikacije iznosi 16 KiB, čime se sprječava povećavanje međuspremnika kod neautentificiranih veza.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: gornji pragovi za broj parametara, stupaca rezultata i elemenata niza.
-- `MAX_SASL_METHOD`: gornji prag za broj SASL mehanizama navedenih u jednom zahtjevu za autentikaciju.
-- `MAX_STARTUP_PACKET_LEN`: gornja granica paketa za pokretanje, usklađena s PostgreSQLovih 10000 bajtova.
+- `WireBuf`: sučelje za ciljno kodiranje; `Vec<u8>` je zadana implementacija; mrežni sloj može ga implementirati za poolane buferove za slanje, čime se poruke pišu izravno u bufer.
+- `MAX_FRAME_LEN`: zadano ograničenje po okviru od 64 MiB; najavljena duljina koja prelazi ovo ograničenje odbija se.
+- `MAX_UNAUTH_FRAME_LEN`: ograničenje po okviru od 16 KiB prije završetka autenticacije, koje sprečava neautentificirane veze da povećaju trošenje buffera.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: gornje granice za broj parametara, broj stupaca rezultata i broj elemenata niza.
+- `MAX_SASL_METHOD`: gornja granica za broj SASL mehanizama anonsiranih u jedinstvenom zahtjevu autenticacije.
+- `MAX_STARTUP_PACKET_LEN`: Maksimalna veličina startnog paketa, usklađ
 
 ### OID-ovi tipova i Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: ujednačeno preslikavanje skalarnih i nizovnih OID-ova; izravno ponovna uporaba `anydb_pg_err::OidMap` i `SqlType` bez održavanja duplikirane tablice nizovnih OID-ova; `typlen` nadjačava tipove fiksne širine, `cstring` ima vrijednost `-2`, a `vector` je promjenjive duljine.
-- `DynamicOidMap`: uči dinamičke OID-ove izdavača na temelju `Type ('Y')` u toku kopiranja te omogućuje dvosmjerno pretraživanje po OID-u ili nazivu tipa za `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` i `vector`.
-- `encode_datum_text`, `encode_datum_binary`: cijeli brojevi izravno se upisuju u izlazni međuspremnik pomoću `itoa`, a pomični zarez pomoću `zmij`.
-- `encode_datum_typed`: prema tipu stupca razlikuje tekstualne prefikse za `inet` i `cidr` te binarni zastavnik `is_cidr`; tekstu `timestamptz` dodaje se pomak `+00`.
-- `DecodeBuf`: dekodiranje teksta i binarnih podataka; tekst i nizovi bajtova koriste ulaz, dok `numeric`, ekscapirani `bytea`, `vector` i binarni `varbit` koriste interni međuspremnik.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: ujedinjena mapiranja između skalarnih i poljnih OID-ova, izravno ponovno korištenje `anydb_pg_err::OidMap` i `SqlType` bez održavanja duplicirane tablice poljnih OID-ova; `typlen` pokriva tipove fiksne širine, `cstring` je `-2`, `vector` je tip promjenjive dužine.
+- `DynamicOidMap`: uči dinamičke OID-ove od izdavača na temelju `Type ('Y')` u toku replikacije; podržava dvosmjerno traženje po OID-u ili imenu tipa za `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` i `vector`.
+- `encode_datum_text`, `encode_datum_binary`: cijeli brojevi upisuju se pomoću `itoa`, a decimalni brojevi pomoću `zmij` izravno u izlazni međuspremnik.
+- `encode_datum_typed`: razlikuje tekstualni prefiks i binarnu `is_cidr` zastavicu između `inet` i `cidr` prema vrsti stupca; dodaje `+00` pomak na tekst `timestamptz`.
+- `DecodeBuf`: tekstualno i binarno dekodiranje; tekstualni i bajtni nizovi posuđuju se iz ulaza, dok `numeric`, eskapirani `bytea`, `vector` i binarni `varbit` posuđuju se iz internog međuspremika.
 - Obuhvaća `bool`, sve širine cijelih brojeva, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` i `numeric`.
-- `pg_lsn` se dekodira kao `Uint8`, a tekstualni `varbit` kao `Text`; nijedan od njih nema zasebnu varijantu u `Datum`.
-- `infinity` tipa `timestamp` i višedimenzionalni nizovi nisu obuhvaćeni izražajnim rasponom `Datum`, pa se vraća pogreška `Unsupported`.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: tekstualni i binarni formati jednodimenzionalnih nizova, pri čemu se svaki element kodira prema deklariranom tipu.
-- `encode_record_binary`, `decode_record_binary`: binarni slijed polja anonimnog složenog tipa `record` (OID 2249); podaci polja ostaju netaknuti prema vlastitim tipovima, a moguće je ugnijezditi nizove poput `text[]`.
-- `encode_record_array_binary`, `decode_record_array_binary`: binarna enkodacija i dekodiranje niza `_record` (OID 2287); zaglavlje niza i duljina svakog elementa razlažu se pomoću strukture fiksne duljine.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` strukture fiksne duljine koje koriste big-endian `I32`/`U32`; prefiksi nizova i složenih zapisa više se ne izdvajaju ručno proračunavanjem pomaka bajtova.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: standardne konstante OID-a za `record`, `_record` i `unknown`; parametar `unknown` u tekstualnom i binarnom formatu veže se kao tekst.
+- `pg_lsn` dekodira se u `Uint8`, a tekst `varbit` u `Text`; nijedan od njih nema posvećenu varijantu u `Datum`.
+- `infinity` za `timestamp` i višedimenzionalni nizovi izvan su opsega kojeg `Datum` može izraziti; vraća se pogreška `Unsupported`.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: tekstualni i binarni formati za jednodimenzionalne nizove, kodiranje svakog elementa prema njegovoj deklariranoj vrsti.
+- `encode_record_binary`, `decode_record_binary`: binarni slijed polja za anonimni kompozitni `record` (OID 2249); sadržaji polja zadržavaju se nepromijenjeni prema svojim vrstama, a nizovi poput `text[]` mogu biti ugniježdeni.
+- `encode_record_array_binary`, `decode_record_array_binary`: binarni povratni prolaz za nizove `_record` (OID 2287); zaglavlje niza i duljina svakog elementa parsiraju se uniformno putem strukture fiksne veličine.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` strukture fiksne veličine koje koriste big-endian `I32`/`U32`; prefiksi nizova i kompozitnih zapisa više se ne isecaju ručno po bajtnom pomaku.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: standardne OID konstante za `record`, `_record` i `unknown`; `unknown` parametri vezuju se kao tekst u oba formata, tekstualnom i binarnom.
 
 ### SCRAM i MD5
 
-- `ServerSecret`: razlaže, generira i ispisuje `SCRAM-SHA-256$<broj iteracija>:<sol>$<StoredKey>:<ServerKey>`.
-- Klijent i poslužitelj primjenjuju SASLprep (RFC 4013) na lozinku prije PBKDF2; ako normalizacija nije moguća, vraćaju se izvorni bajtovi, u skladu s PostgreSQLom.
-- `ServerExchange`: trokorakni rukostisak poslužitelja; `client_first` vraća `server-first-message`, a `client_final` provjerava dokaz i vraća `server-final-message`.
-- `ClientExchange`: rukostisak klijenta; `first`, `final_message` i `verify_server_final`.
-- `md5_password`: generira stariji PostgreSQLov odgovor `md5(md5(password || user) || salt)`.
+- `ServerSecret`: parsiranje, generiranje i emitiranje `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- I klijent i poslužitelj primjenjuju SASLprep (RFC 4013) na lozinku prije PBKDF2; ako normalizacija nije moguća, vraća se na sirove bajtove, u skladu s PostgreSQLom.
+- `ServerExchange`: trokorak rukovanje na poslužiteljskoj strani; `client_first` vraća `server-first-message`, `client_final` provjerava dokaz i vraća `server-final-message`.
+- `ClientExchange`: rukovanje na klientskoj strani; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: proizvodi naslijeđeni PostgreSQL odgovor `md5(md5(password || user) || salt)`.
 
 ### Logička replikacija
 
-- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) i `HotStandbyFeedback` (`'h'`) u toku `CopyBoth`; pri enkodiranju ne uključuje vanjsku oznaku `CopyData`, a `parse` također prima samo njegovo korisno opterećenje.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, kao i v2 strujne transakcije, v3 `BeginPrepare ('b')`/dvofazno pripremanje i v4 proširenje `StreamAbort`; `Prepare` i `StreamPrepare` imaju isti raspored, a oba počinju poljem `flag`. Od v2 strujna transakcija slijedi odmah nakon bajtova oznaka `Message`/`Type`/`Relation` i pruža `parse_in_stream`.
-- `PgOutputVersion`: od `V1` do `V4`; `StreamAbort` u v2/v3 sadrži samo `xid` i `subxid`, dok v4 dodaje `abort_lsn` i `abort_time`; enkodacija i dekodacija strogo odabiru raspored prema verziji.
-- `TupleData`, `TupleValue`, `OldTuple`: `'n'`, `'u'`, `'t'`, `'b'` – četiri vrste vrijednosti stupaca, nultokopijsko posuđivanje bajtova okvira.
-- `PgLsn`: `X/YYYYYYYY` – prikaz i analiza u heksadecimalnom obliku; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` – pomak epoke 2000-01-01.
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) i `HotStandbyFeedback` (`'h'`) na `CopyBoth` toku; kodiranje izostavlja vanjski `CopyData` marker, a `parse` također prihvaća payload.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, plus streaming transakcije v2, v3 `BeginPrepare ('b')`/dvofazne, i v4-prošireni `StreamAbort`; `Prepare` i `StreamPrepare` dijele isti raspored, oba započinju s `flag`. Od v2 nadalje, streaming transakcije smještaju `xid` odmah nakon marker bajta `Message`/`Type`/`Relation`, a `parse_in_stream` je osiguran.
+- `PgOutputVersion`: `V1` do `V4`; `StreamAbort` nosi samo `xid` i `subxid` u v2/v3, v4 dodaje `abort_lsn` i `abort_time`; kodiranje i dekodiranje strogo odabiru raspored prema verziji.
+- `TupleData`, `TupleValue`, `OldTuple`: zero-copy posuđivanje bajtova okvira za četiri tipa vrijednosti stupca `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn`: heksadecimalni prikaz i parsiranje `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` i `PG_EPOCH_UNIX_DAY` pružaju pomake od epohe 2000-01-01.

@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL फ्रन्टएन्ड: एकल-स्क्यान DFA लेक्सर, फ्ल्याट `AstArena` र रिकर्सिभ-डिसेन्ट पार्सर।
+PostgreSQL 19 SQL फ्रन्टएन्ड: एक-पारगमन DFA लेक्सर, सपाट `AstArena`, र recursive descent parser।
 
-क्वेरी, DML, DDL, अनुमति, ट्रान्जेक्सन, डायग्नोस्टिक स्टेटमेन्ट, मल्टि-टेनेन्ट एक्सटेन्सन र लोजिकल रेप्लिकेसन कमान्डहरूलाई समेट्छ, साथै `i8`..`u128` एक्सटेन्डेड पूर्णाङ्क प्रकार र `$n` तथा `:name` प्यारामिटरहरू प्रदान गर्छ।
+जिज्ञासा, DML, DDL, अधिकार, संमेलन, निदान कथन, बहु-संस्था प्रवर्धन, र तार्किक प्रतिकृति निर्देशकहरू स्रोत, विस्तारित पूर्णाङ्क प्रकारहरू `i8`..`u128` र `$n` / `:name` पैरामिटरहरूसहित समावेश छन्।
 
-आइडेन्टिफायर र लिटरलहरू स्रोत कोडबाट सिधै उधार गरिएका छन्, र कीवर्डहरूलाई कम्पाइल-टाइम `phf` तालिकाबाट वर्गीकरण गरिन्छ; स्टेटमेन्ट, एक्सप्रेसन र क्लोज नोडहरू लगातार नोड पूलमा राखिन्छन् तथा `StmtId`, `ExprAstId` र `NodeList` मार्फत एड्रेस गरिन्छन्, जसले कुनै पनि एकल नोडमा `Box` वा नेस्टेड `Vec` उत्पन्न गर्दैन।
+व्यङ्ग्य र स्थिराङ्कहरूलाई प्रत्यक्ष रूपमा स्रोतबाट उधारो लिइन्छ; मुख्यशब्दहरू compile-time `phf` सारणीद्वारा वर्गीकृत हुन्छन्। कथन, अभिव्यक्ति, र मूलाङ्गक नोडहरू `StmtId`, `ExprAstId`, र `NodeList` द्वारा सङ्केत गरिएको निरन्तर नोड पूलमा राखिएका हुन्; कुनै पनि व्यक्तिगत नोडले `Box` वा nested `Vec` आवंटन गर्दैन।
 
 ## प्रयोग
 
-क्वेरी पार्स गरी CTE र सङ्ग्रह सञ्चालनहरू जाँच गर्ने:
+एक जिज्ञासा parse गरी CTE र सेट सञ्चालनहरूको छानबिन गर्नुहोस्:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // रिकर्सिभ CTE पार्स गर्ने
+  // पुनरावृत्त CTE parse गर्नुहोस्
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML पार्स गरी संघर्ष सम्बोधन र `RETURNING` जाँच गर्ने:
+DML parse गरी संघर्ष प्रबन्धन र `RETURNING` को छानबिन गर्नुहोस्:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // बहु-पङ्क्ति VALUES, ON CONFLICT र RETURNING
+  // बहु-पङ्क्ति VALUES, ON CONFLICT, र RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -45,19 +45,19 @@ fn main() -> anydb_parser::Result<()> {
   let Stmt::Insert(insert) = parsed.stmt(parsed.stmt_li[0]) else {
     unreachable!();
   };
-  assert!(insert.on_conflict.is_some());
+  assert
   assert!(!parsed.arena.list_slice(insert.returning_li).is_empty());
   Ok(())
 }
 ```
 
-केवल एक्सप्रेसन पार्स गर्दा `parse_expression` प्रयोग गर्ने:
+सूत्रहरू मात्र पार्स गर्दा `parse_expression` प्रयोग गर्नुहोस्:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // एक्सटेन्डेड प्रकार र नामित प्यारामिटरहरू
+  // विस्तारित टाइपहरू र नामाङकित प्यारामीटरहरू
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## स्टेटमेन्ट समावेश
+## विधान कभरेज
 
-क्वेरी र डेटा सञ्चालन:
+क्वेरीहरू र डाटा म्यानुपुलेसन:
 
-- `SELECT`: `WITH [RECURSIVE]`, सङ्ग्रह सञ्चालन, ग्रुपिङ सेट, विन्डो, `ORDER BY`/`LIMIT`/`FETCH`, पङ्क्ति लक, `FROM` फङ्क्सन, `WITH ORDINALITY` र `ROWS FROM`।
-- भेक्टर अपरेटरहरू `<->`, `<=>`, `<#>`, `<+>` लाई सामान्य अपरेटर प्राथमिकताअनुसार पार्स गरिन्छ र लक्ष्य कलम, `WHERE` तथा `ORDER BY` मा प्रयोग गर्न सकिन्छ।
-- `INSERT`: बहु-पङ्क्ति `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`।
-- PG 19 `DO SELECT` सिन्ट्याक्स नियन्त्रण: `RETURNING` अभाव, निर्णायक लक्ष्य अभाव वा `RETURNING WITH` को एलियास संघर्ष भएमा पार्सिङ चरणमै `42601` फिर्ता गरिन्छ; केवल एउटा पक्ष पुनर्लेखन गर्दा स्पष्ट एलियास र अर्को पक्षको डिफल्ट `old`/`new` बीच नाम टकराव भएमा पनि त्रुटि आउँछ।
-- `UPDATE`: `SET` असाइनमेन्ट, `FROM`, `WHERE CURRENT OF`, `RETURNING`।
-- `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`।
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, सोर्स जोड्ने, `RETURNING`।
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/पाथ/`PROGRAM`, क्वेरी सोर्स र सबै विकल्प स्वरूपहरू।
+- `SELECT`: `WITH [RECURSIVE]`, सेट अपरेसनहरू, ग्रुपिङ सेटहरू, विन्डोहरू, `ORDER BY`/`LIMIT`/`FETCH`, रो लोकिङ, `FROM` फन्क्सनहरू, `WITH ORDINALITY`, र `ROWS FROM`।
+- भेक्टर अपरेटरहरू `<->`, `<=>`, `<#>`, `<+>` सामान्य अपरेटर प्रियोरिटीसँग पार्स गरिन्छन् र यो टारगेट कलमहरू, `WHERE`, र `ORDER BY` मा देखिन सक्छन्।
+- `INSERT`: बहु-पङ्क्ति `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 मा `DO SELECT` syntax नियन्त्रण: `RETURNING` नभएको, arbitration target नभएको, वा `RETURNING WITH` alias ठाराम्बाहक — यी सबै parse गर्दा `42601` फर्काउँछन्; जब एकपक्ष मात्र पुनर्रचना गरिन्छ, अर्को पक्षको default `old`/`new` सँग ठाराम्बाहक हुने स्पष्ट alias ले पनि त्रुटि देखाउँछ।
+- `UPDATE`: `SET` सङ्कायन, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, join source, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/path/`PROGRAM`, query source, र सबै विकल्पहरूको रूपहरू।
 
-DDL र अनुमति:
+DDL र अनुमतियाँ:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, साथै `SET`/`SHOW`/`RESET` का `tenant` जस्ता सेसन प्यारामिटरहरू।
-- `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`।
-- कलम कन्स्ट्रेन्ट, तालिका कन्स्ट्रेन्ट, प्राइमरी–फरेन की, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` का `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` र आइडेन्टिटी कलमहरू।
-- `INDEX` का `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, आंशिक इन्डेक्स र एक्सेस मेथडहरू, जसमा `hnsw`/`ivfflat` का `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` अपरेटर क्लासहरू समावेश छन्।
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (कलम सूची र `WHERE`), `FOR TABLES IN SCHEMA`।
-- `CREATE/ALTER/DROP SUBSCRIPTION`: कनेक्सन स्ट्रिङ, पब्लिकेसन सूची, `REFRESH`, `ENABLE`/`DISABLE` र विकल्पहरू।
-- `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`।
-- पङ्क्ति-स्तरीय सुरक्षा: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`।
-- `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`।
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, र `SET`/`SHOW`/`RESET` मार्फत `org` जस्ता session parameterहरू।
+- `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
+- Column constraintहरू, table constraintहरू, primary/foreign keyहरू, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` को `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, र identity columnहरू।
+- `INDEX` सँग `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, partial indexहरू, र access methodहरू, जसमा `hnsw`/`ivfflat` को लागि `vector_l2_ops`, `vector_cosine_ops`, र `vector_ip_ops` operator classहरू समावेश छन्।
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (column list र `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: connection string, publication list, `REFRESH`, `ENABLE`/`DISABLE`, र विकल्पहरू।
+- `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
+- Row-level सुरक्षा: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-नियन्त्रण र डायग्नोस्टिक्स:
+नियन्त्रण र निदान:
 
-- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`।
-- `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`।
-- `EXPLAIN` का `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` र `FORMAT` विकल्पहरू, साथै `DO $$ ... $$`।
-- संरचित उपयोगिता स्टेटमेन्टहरू: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`।
+- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
+- `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
+- `EXPLAIN` सँग `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`, र `FORMAT` विकल्पहरू, साथै `DO $$ ... $$`.
+- उपयोगी statementहरू: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-PostgreSQL का हरेक व्यक्तिलाई एउटै मोडेलमा राखिएका भन्दा बाहिरका कथनहरू (जस्तै `REINDEX`) कोष्ठक जोडी सत्यापन पार गरेपछि `Stmt::Generic` मा कीवर्ड र दायरा कायम रहन्छन्; अज्ञात शब्द वा अङ्कले सुरु हुने अवैध कथनले सिधै त्रुटि दिन्छ।
+PostgreSQL स्टेटमेन्टहरू जो व्यक्तिगत रूपमा मोडेल गरिएको छैन (जस्तै `REINDEX`) ब्र्याकेट-म्याचिङ प्रमाणीकरण पार गरेपछि आफ्नै कीवर्ड र स्कोप `Stmt::Generic` को रूपमा कायम राख्छन्; अज्ञात शब्द वा संख्यासहित सुरु हुने अमान्य स्टेटमेन्टहरूलाई त्रुटिका रूपमा अस्वीकार गरिन्छ।
 
-walsender प्रतिलिपि पाठ प्रोटोकोललाई छुट्टै प्रवेशबिन्दुले विश्लेषण गर्छ, SQL लेक्सरबाट नगई `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` र `START_REPLICATION` लाई समावेश गर्छ।
+walsender टेक्स्ट प्रतिलिपि प्रोटोकल SQL लेक्सरलाई बाईपास गरेर एक समर्पित प्रवेश बिन्दु मार्फत विश्लेषण गरिन्छ, जसले `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, र `START_REPLICATION` समावेश गर्छ।
 
-## इन्टरफेस
+## इन्टरफेसहरू
 
-### प्रवेशबिन्दु
+### प्रवेश बिन्दुहरू
 
-- `parse`: `;` ले छुट्याइएका धेरै कथनहरू विश्लेषण गरी `Parsed` (`AstArena` र शीर्षस्तरीय `StmtId` सूची) फर्काउँछ।
-- `parse_with`: `ParseOpt` अनुसार धेरै कथनहरू विश्लेषण गर्छ, पुनरावर्ती गहिराइको सीमा घटाउन सकिन्छ।
-- `parse_expression`: एउटा अभिव्यक्ति विश्लेषण गरी arena र `ExprAstId` फर्काउँछ।
-- `parse_expression_with`: `ParseOpt` अनुसार एउटा अभिव्यक्ति विश्लेषण गर्छ।
-- `parse_replication_cmd`: एउटा walsender प्रतिलिपि कमाण्ड विश्लेषण गरी `ReplicationCmd` फर्काउँछ।
-- `Lexer`: एउटाएउटा गरी `Token` उत्पादन गर्छ।
-- `lookup`: कम्पाइल-समयको कीवर्ड तालिकामा खोज गर्छ।
+- `parse`: धेरै `;`-छुट्याइएका स्टेटमेन्टहरूलाई विश्लेषण गर्छ र `Parsed` फर्काउँछ (एक `AstArena` र टप-लेभल `StmtId` को सूचीसहित)।
+- `parse_with`: `ParseOpt` अनुसार धेरै स्टेटमेन्टहरूलाई विश्लेषण गर्छ; रिक्अर्सन गहिराइ सीमा घटाउन सकिन्छ।
+- `parse_expression`: एकल अभिव्यक्तिलाई विश्लेषण गर्छ र एरेना तथा `ExprAstId` फर्काउँछ।
+- `parse_expression_with`: `ParseOpt` अनुसार एकल अभिव्यक्तिलाई विश्लेषण गर्छ।
+- `parse_replication_cmd`: walsender प्रतिलिपि कमान्डलाई विश्लेषण गर्छ र `ReplicationCmd` फर्काउँछ।
+- `Lexer`: `Token`हरूलाई एक-एक गर्दै उत्पादन गर्छ।
+- `lookup`: कम्पाइल-समय कीवर्ड तालिकामा पछ्याङ्गना गर्छ।
 
-### नोड पूल
+### नोड पूलहरू
 
-- `AstArena`: एउटै नोड पूल र उप-नोड लिङ्क पूल; `push`, `push_expr`, `push_stmt`, `push_list`।
-- `StmtId`, `ExprAstId`, `NodeId`: `u32` इन्डेक्स ह्यान्डलहरू; `Span` ले बाइट दायरा दर्ज गर्छ।
-- `NodeList`: निरन्तर उप-नोड दायरा; `list_slice` र `list_iter` लाई मेमोरी आवंटन आवश्यक पर्दैन।
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` र `Generic`।
+- `AstArena`: एउटै नोड पूल र उप-नोड लिंक पूल; `push`, `push_expr`, `push_stmt`, `push_list`।
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` इन्डेक्स ह्यान्डलहरू; `Span` ले बाइट दायरा रेकर्ड गर्छ।
+- `NodeList`: निरन्तर उप-नोड दायरा; `list_slice` र `list_iter` को लागि अलोकेशन चाहिँदैन।
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify`, र `Generic`।
 
-### अभिव्यक्ति
+### अभिव्यक्तिहरू
 
-- `Expr`: कोलम सन्दर्भ, लिटरल, प्यारामिटर, एकी/द्विइ सञ्चालन, `IS` शृङ्खलाका प्रेडिकेट, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, जबरदस्ती रूपान्तरण, इन्डेक्स, फिल्ड चयन, फलन कल, `CASE`, सरणी, पङ्क्ति निर्माण, उप-क्वेरी, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`।
-- `TypeName`: सीमित नाम, प्रकार संशोधक, सरणी आयाम र विश्लेषणपछिको `SqlType`।
+- `Expr`: कलम संदर्भ, लिटरल, प्यारामिटर, युनरी/बिनरी अपरेशन, `IS`-परिवार प्रेडिकेट, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, क्यास्ट, सब्सक्रिप्ट, फिल्ड चयन, फङ्क्सन कल, `CASE`, एर्रे, रो कन्स्ट्रक्टर, सबक्वेरी, `EXISTS`, `COLLATE`, `AT TIME ZONE`, र `DEFAULT`।
+- `TypeName`: क्वालिफाइड नाम, प्रकार म्युडिफायर, एर्रे आयाम, र विश्लेषण गरिएको `SqlType`।
 
-### निदान
+### डायज्ञोस्टिक्स
 
-- `Error`: श्रेणी, सन्देश, पङ्क्ति, कोलम र बाइट स्थानान्तरण; `sqlstate` ले `42601`, `54001` वा `22025` फर्काउँछ, `to_pg_diag` ले इनलाइन स्थान समेत समावेश गर्छ।
-- नेस्टिङ गहिराइ `ParseOpt::max_depth` (डिफल्ट 192, शून्य मानले डिफल्ट पुनःस्थापना) भन्दा बढी भएमा `stack depth limit exceeded` फर्काउँछ।
+- `Error`: श्रेणी, सन्देश, पङ्क्ति, स्तम्भ, र बाइट अफसेट; `sqlstate` ले `42601`, `54001`, वा `22025` फर्काउँछ; `to_pg_diag` मा अनलाइन पोजिसन समावेश छ।
+- यदि नेस्टिङ गहिराइ `ParseOpt::max_depth` (पूर्वनिर्धारित 192; शून्य मानले पूर्वनिर्धारित बहाल गर्छ) भन्दा बढी छ भने, `stack depth limit exceeded` फर्काइन्छ।
 
-## रिग्रेसन गेटकेप
+## रेग्रेशन गेट
 
-एकीकृत परीक्षणले `tool/pg_manifest.json` मा रहेका सबै Tier-1 सुटहरू पढेर `pg/src/test/regress/sql` का कथनहरूलाई एउटाएउटा गरी विश्लेषण गर्छ।
+एकीकृत परीक्षणहरूले `tool/pg_manifest.json` बाट सबै Tier-1 सूटहरू लोड गर्छन् र `pg/src/test/regress/sql` मा रहेका प्रत्येक स्टेटमेन्टलाई व्यक्तिगत रूपमा parse गर्छन्।
 
-केवल `expected` मा त्रुटि चिन्हित नकारात्मक परीक्षणहरू, psql चर विस्तार (`:name`) र `\p`/`\r` क्वेरी बफर जस्ता सर्भरमा नपठाइने फिक्स्चर टुक्राहरू मात्र छोड्ने; बाँकी सबै Tier-1 कथनहरूमा शून्य विश्लेषण असफलता।
+`expected` मा त्रुटि रूपमा चिह्नित नेगेटिभ उदाहरणहरू, र सर्भरमा कहिल्यै पठाइने नभएका fixture fragmeantsहरू—जस्तै psql चर विस्तारहरू (`:name`) र `\p`/`\r` query-buffer कमाण्डहरू—skip गरिन्छन्; बाँकी सबै Tier-1 स्टेटमेन्टहरू शून्य विफलतासहित parse हुनुपर्छ।

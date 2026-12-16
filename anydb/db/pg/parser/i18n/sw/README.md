@@ -1,20 +1,20 @@
 # anydb_parser
 
-Kiungo cha PostgreSQL 19 SQL: kifaa cha kutambua maneno cha DFA cha ukaguzi mmoja, `AstArena` iliyolefushwa na uchanganuzi wa kurudi nyuma.
+Mwiko wa mbele wa SQL wa PostgreSQL 19: lexer ya DFA ya safari moja, `AstArena` rasi, na kielezi cha kutambua kwa kurudi.
 
-Hujumuisha maombi, DML, DDL, ruhusa, miamala, sentensi za utambuzi, upanuzi wa watajiri wengi na amri za nakala ya kimantiki, pamoja na aina za namba zilizopanuliwa za `i8`..`u128` na vigezo vya `$n` na `:name`.
+Inaunda uakilishi, DML, DDL, uhakika, michakato, vitamshi vya utambuzi, vipengele vya multi-org, na amri za replication ya mantiki, ikiwa na aina za integer zilizoongezwa kutoka `i8`..`u128` na vigezo vya `$n` / `:name`.
 
-Vitambulisho na thamani halisi vinakopwa moja kwa moja kutoka kwenye msimbo chanzo, huku maneno muhimu yakigawanywa kwa kutumia jedwali la `phf` la wakati wa ukuzaji; vifungu vya sentensi, usemi na sehemu vinahifadhiwa kwenye bwawa la vifungu lililoendelea, vikirejelewa kwa `StmtId`, `ExprAstId` na `NodeList`, bila kifungu kimoja kuzalisha `Box` au `Vec` iliyofungamana.
+Idhini na namba zinachukuliwa moja kwa moja chini; maneno mengi yanakaguliwa kupitia chati cha `phf` cha wakati wa kukusanya. Noda za vitamshi, maelezi, na sehemu zinaishi katika mto wa noda uliojumuisha unaoelekezwa kwa `StmtId`, `ExprAstId`, na `NodeList`; hakuna noda yaliotengeneza `Box` au `Vec` iliyo ngumu.
 
 ## Matumizi
 
-Changanua ombi na ukague CTE na operesheni za seti:
+Tambua uakilishi na ukagudie CTEs na michakato ya seti:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Changanua CTE ya kurudi nyuma
+  // Tambua CTE ya kurudi
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Changanua DML na ukague usuluhishaji wa migongano na `RETURNING`:
+Tambua DML na ukagudie usindikaji wa makini na `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // VALUES yenye mistari mingi, ON CONFLICT na RETURNING
+  // VALUES ya mistari mingi, ON CONFLICT, na RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Unapotumia `parse_expression` ili kuchanganua usemi pekee:
+Tumia `parse_expression` unapotambua maelezi pekee:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Aina zilizopanuliwa na vigezo vilivyo na majina
+  // Aina zilizoongezwa na vigezo vinavyopewa jina
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Sentensi zinazofunikwa
+## Ufunuo wa Vitamshi
 
-Maombi na uendeshaji wa data:
+Uakilishi na usimamizi wa data:
 
-- `SELECT`: `WITH [RECURSIVE]`, operesheni za seti, seti za vikundi, madirisha, `ORDER BY`/`LIMIT`/`FETCH`, vifaa vya kusimamisha safu, funksi za `FROM`, `WITH ORDINALITY` na `ROWS FROM`.
-- Opeleta za vekta `<->`, `<=>`, `<#>`, `<+>` zichanganuliwa kulingana na upendeleo wa jumla wa opeleta, na zinaweza kutumika katika safu lengo, `WHERE` na `ORDER BY`.
-- `INSERT`: `VALUES` ya mistari mingi, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- Kizuizi cha sintaksisi ya `DO SELECT` katika PG 19: kutokupo kwa `RETURNING`, kutokupo kwa lenga la uamuzi, au mgongano wa majina ya kifupi ya `RETURNING WITH`—yote yanarudisha `42601` wakati wa uchanganuzi; wakati upande mmoja tu unapobadilishwa, jina la kifupi lililobainishwa linapokumbana na chaguo-msingi ya `old`/`new` ya upande mwingine pia hutoa hitilafu.
-- `UPDATE`: uwekaji wa thamani kwa `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, michakato ya seti, makundi ya seti, madirisha, `ORDER BY`/`LIMIT`/`FETCH`, ulinzi wa mstari, vitendo vya `FROM`, `WITH ORDINALITY`, na `ROWS FROM`.
+- Opereta za vekta `<->`, `<=>`, `<#>`, `<+>` zinatambuliwa kwa utaratibu wa opereta za jumla na zinaweza kuonekana katika nguzo lengo, `WHERE`, na `ORDER BY`.
+- `INSERT`: safari nyingi za `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` udhibiti wa muundo: ukosefu wa `RETURNING`, ukosefu wa lengo la kurekebisha, au mgongano wa jina la kufupisha la `RETURNING WITH` zote zinarudisha `42601` wakati wa uchambuzi; ikinukodhiwa upande mmoja tu, jina la kufupisha kilichodidimishwa kinagongana na `old`/`new` chaguo-msingi upande mwingine pia hutoa kosa.
+- `UPDATE`: uwandishaji wa `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, chanzo cha kiunganisho, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/njia/`PROGRAM`, chanzo cha ombi na maumbo yote ya chaguo.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, muungano wa chanzo, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/njia/`PROGRAM`, chanzo cha utafutisho, na umbo zote za chaguo.
 
-DDL na idhini:
+DDL na haki:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, pamoja na vigezo vya kikao kama `tenant` katika `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, na vigezo vya kikatiba kama `org` kupitia `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Vizuizi vya safu, vizuizi vya meza, ufunguo kuu na ufunguo wa kigeni, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` ya `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT`, na safu za utambulisho.
-- `UNIQUE`, `CONCURRENTLY`, `INCLUDE` za `INDEX`, visanduku vya sehemu na mbinu za ufikiaji, ikiwa na aina za opeleta `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` za `hnsw`/`ivfflat`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (orodha ya safu na `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: mstari wa kiunganisho, orodha ya machapisho, `REFRESH`, `ENABLE`/`DISABLE` na chaguo.
+- Vidhibiti vya nguzo, vidhibiti vya jedwali, hisi kuu/hisi ya nje, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` yenye `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, na nguzo za utambulisho.
+- `INDEX` yenye `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, indeksi sehemu, na njia za kufikia, ikiwa ni pamoja na vikundi vya vitambuzi vya `vector_l2_ops`, `vector_cosine_ops`, na `vector_ip_ops` vya `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (orodha ya nguzo na `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: mlongo wa uunganishaji, orodha ya utoaji, `REFRESH`, `ENABLE`/`DISABLE`, na chaguo.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
 - Usalama wa kiwango cha safu: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Udhibiti na utatuzi:
+Udhibiti na utambuzi:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- Chaguo za `EXPLAIN` zinazojumuisha `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` na `FORMAT`, pamoja na `DO $$ ... $$`.
-- Amri za zana za kimuundo: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` yenye `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`, na chaguo za `FORMAT`, pamoja na `DO $$ ... $$`.
+- Amri za rasilimali: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Akiunti za PostgreSQL zisizomodeliwa kwa mstari (kama `REINDEX`) huhifadhiwa kama `Stmt::Generic` na maneno kuu na masafa yake baada ya kuthibitisha upatanisho wa mabano; akiunti zisizovuma zinazoanza na neno lisilojulikana au namba hutoa hitilafu moja kwa moja.
+Vitambo vya PostgreSQL ambavyo havijundwa kwa upo mtu (k.m., `REINDEX`) hulinda maneno yao ya msingi na eneo lao kama `Stmt::Generic` baada ya kupita ukaguzi wa usawa wa mabano; vitambo visivyo sahiya yanayozinduliwa na neno lisilofahamika au namba hukiakishwa kama makosa.
 
-Protokoli ya maandishi ya uandishi wa walsender huchanganuliwa kupitia kiolesura huru, bila kupitia chujio la maneno la SQL, na hujaza `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` na `START_REPLICATION`.
+Protokoli ya upitishaji wa walsender inachanganuliwa kupitia chanzo maalum cha kuingia kinachopitisha lexer ya SQL, ikiwa na `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, na `START_REPLICATION`.
 
-## Vizio
+## Vikao
 
-### Sehemu ya kuingilia
+### Vingira
 
-- `parse`: Huchanganulia akiunti nyingi zilizotenganishwa kwa `;`, na kurudisha `Parsed` (`AstArena` na orodha ya `StmtId` ya kiwango cha juu).
-- `parse_with`: Huchanganulia akiunti nyingi kwa mujibu wa `ParseOpt`; kiwango cha juu cha kina cha urejeshaji kinaweza kupunguzwa.
-- `parse_expression`: Huchanganulia usemi mmoja, na kurudisha arena pamoja na `ExprAstId`.
-- `parse_expression_with`: Huchanganulia usemi mmoja kwa mujibu wa `ParseOpt`.
-- `parse_replication_cmd`: Huchanganulia amri moja ya uandishi wa walsender, na kurudisha `ReplicationCmd`.
-- `Lexer`: Hutolea `Token` moja baada ya nyingine.
-- `lookup`: Huchunguza orodha ya maneno kuu ya wakati wa kutafsiri.
+- `parse`: Huchanganuza vitambo vingi vilivyotenganishwa na `;` na hurudusha `Parsed` (`AstArena` pamoja na orodha ya `StmtId` za kiwango cha juu).
+- `parse_with`: Huchanganuza vitambo vingi kulingana na `ParseOpt`; kikomo cha kina cha rekursheni hupunguzwa.
+- `parse_expression`: Huchanganuza mifumo moja na hurudusha arena na `ExprAstId`.
+- `parse_expression_with`: Huchanganuza mifumo moja kulingana na `ParseOpt`.
+- `parse_replication_cmd`: Huchanganuza agizo la upitishaji la walsender na hurudusha `ReplicationCmd`.
+- `Lexer`: Hutolea `Token` moja kwa moja.
+- `lookup`: Huchunguza jedwali la maneno ya msingi la wakati wa kusawazishia.
 
-### Ghala la vifungu
+### Vikundi vya nodi
 
-- `AstArena`: Ghala moja la vifungu pamoja na ghala la viungo vya vifungu vya ndani; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: Vitambulisho vya fahirisi vya `u32`; `Span` hurekodi masafa ya baiti.
-- `NodeList`: Masafa ya vifungu vya ndani vinavyofuatana; `list_slice` na `list_iter` hazihitaji ugawaji mpya wa nafasi.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` na `Generic`.
+- `AstArena`: Kundi moja la nodi na kundi la viungo vya nodi ndogo; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: Mishale ya fahamu `u32`; `Span` huandika mada ya baiti.
+- `NodeList`: Mada iliyoshikamana ya nodi ndogo; `list_slice` na `list_iter` havihitaji kugawa hifadhi.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify`, na `Generic`.
 
-### Vielezo
+### Mifumo
 
-- `Expr`: marejeo ya sura, thamani halisi, vigezo, operesheni za umoja/mbili, vipimo vya `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, ubadilishaji wa aina, kiungo, uchaguzi wa uga, maitikio ya vitendaji, `CASE`, mizani, uundaji wa safu, utarajio mdogo, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: jina linalopungwa, marekebisho ya aina, vipimo vya mizani na `SqlType` iliyochanganuliwa.
+- `Expr`: Maelfisho ya nguzo, halijadili, vipengele, vitendo vya mwanja mmoja/wili, vigezeko vya koo la `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, kubadilisha aina, viashiria vya chini, uchaguzi wa uga, vitegemeo vya kazi, `CASE`, mifupa, mjenzi wa safu, maswali ya chini, `EXISTS`, `COLLATE`, `AT TIME ZONE`, na `DEFAULT`.
+- `TypeName`: Majina yaliyofafanuliwa, marekebisho ya aina, vipimo vya mifupa, na `SqlType` iliyochanganuliwa.
 
-### Uchunguzi
+### Matoleo
 
-- `Error`: kategoria, ujumbe, mstari, sura na uhamisho wa baiti; `sqlstate` hurudisha `42601`, `54001` au `22025`, huku `to_pg_diag` ikiambatisha nafasi ya mstari.
-- Kina cha mkondo kinapozidi `ParseOpt::max_depth` (chaguo-msingi 192, thamani ya sifuri inarudisha chaguo-msingi), hurudisha `stack depth limit exceeded`.
+- `Error`: Aina, ujumbe, mstari, nguzo, na nafasi ya baiti; `sqlstate` hurudusha `42601`, `54001`, au `22025`; `to_pg_diag` inajumuisha nafasi ya mtandaoni.
+- Ikiwa kina cha kusongesha kizidi `ParseOpt::max_depth` (chaguo msingi 192; thamani ya sifuri inarejesha chaguo msingi), `stack depth limit exceeded` inarudishwa.
 
-## Kizingiti cha urejeshaji
+## Lile la marejeeshi
 
-Jaribio la ujumuishaji linasoma seti zote za Tier-1 zilizomo `tool/pg_manifest.json` na linachanganua kila kauli katika `pg/src/test/regress/sql` moja baada ya nyingine.
+Vipimaji vya mwingiliano hukosa vitongozo vyote vya Tier-1 kutoka `tool/pg_manifest.json` na kuchambua sentensi zote kwenye `pg/src/test/regress/sql` kimvuti kimvuti.
 
-Kipuuza tu mifano hasi iliyowekewa alama ya `expected` kuwa hitilafu, pamoja na vipande vya fixtures visivyotumwa kwenye huduma kama vile upanuzi wa vigezo vya psql (`:name`) na buffa za ombi za `\p`/`\r`; kauli zote nyingine za Tier-1 hazina hitilafu yoyote ya uchanganuzi.
+Ni mifano hasi tu iliyowekwa alama kama kosa katika `expected`, pamoja na vipande vya fixture visivyotumwa kamari kwa server—kama vile kunusurisha vigezo vya psql (`:name`) na amri za bufa ya query `\p`/`\r`—inayopuuzwa; sentensi zote zilizobaki za Tier-1 lazima zichambuliwe bila kosa chochote.

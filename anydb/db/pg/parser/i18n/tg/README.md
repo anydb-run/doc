@@ -1,20 +1,20 @@
 # anydb_parser
 
-Интерфейси SQL-и PostgreSQL 19: DFA-лексер барои як гузар, `AstArena`-и ҳамвор ва таҳлилгари коҳиши рекурсивӣ.
+Фронти SQL барои PostgreSQL 19: лексери DFA дар як гузароҳ, `AstArena`-и ҳамвор ва парсерҳи тартиби рекурсивӣ.
 
-Пӯшонидани запросҳо, DML, DDL, иҷозатҳо, транзаксияҳо, фармонҳои ташхисӣ, васеъкунии бисёрмуштариӣ ва фармонҳои репликасияи мантиқӣ; инчунин навъҳои тавсеаёфтаи бутунҳои `i8`..`u128` ва параметрҳои `$n` ва `:name`.
+Соёбҳо, DML, DDL, ҳуқуқҳо, муодилаҳо, ифодрои диагностикӣ, васеъсозии бисёр-созмонӣ ва фармони такрори мантиқӣ, бо намудҳои рақамии васеъшуда аз `i8`..`u128` ва параметрҳои `$n` / `:name`-ро фаро мегирад.
 
-Идентификаторҳо ва литералҳо мустақиман аз коди манбаъ оварда шуда, калимаҳои калидӣ бо ёрии ҷадвали `phf`-и давраи тарҷума тасниф мешаванд; гиреҳҳои фармонҳо, ифодаҳо ва бахшҳо дар ҳовзаи пайдарпайи гиреҳҳо ҷойгир шуда, бо `StmtId`, `ExprAstId` ва `NodeList` суроға мегарданд; як гиреҳ на `Box` ва на `Vec`-и даруниро ба вуҷуд намеорад.
+Идентификаторҳо ва аломҳо бевосита аз манбаъ истифода мебароянд; калимаҳо аз рӯи ҷадвали `phf`-и компил-вақтӣ ҷамъбаст мешаванд. Гиреҳҳои ифода, ибора ва шарт дар пули пайдарпаи гиреҳҳое ҷойгир шудаанд, ки бо `StmtId`, `ExprAstId` ва `NodeList` ишора мешаванд; ҳеҷ гиреҳи алоҳида `Box` ё `Vec`-и дараҷаи дохилӣ ҷудо намерад.
 
 ## Истифода
 
-Таҳлили запрос ва санҷиши CTE ва амалҳои маҷмӯавӣ:
+Парсинги соёб ва санҷиши CTE ва амалиёти маҷмӯӣ:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Таҳлили CTE-и рекурсивӣ
+  // Парсинги CTE-и рекурсивӣ
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Таҳлили DML ва санҷиши коркарди зиддиятҳо ва `RETURNING`:
+Парсинги DML ва санҷиши идоракунии мунозавот ва `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // VALUES-и бисёрсатрӣ, ON CONFLICT ва RETURNING
+  // VALUES-и бисёрқаторӣ, ON CONFLICT ва RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Ҳангоми танҳо таҳлили ифодаҳо аз `parse_expression` истифода баред:
+Агар танҳо ибораҳоро парсинг кунед, `parse_expression`-ро истифода баред:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Навъҳои тавсеаёфта ва параметрҳои номгузорӣ
+  // Намудҳои васеъшуда ва параметрҳои номдор
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Пӯшонидани фармонҳо
+## Фарогирии ифодрои
 
-Запросҳо ва амалҳои додаҳо:
+Соёбҳо ва идоракунии маълумот:
 
-- `SELECT`: `WITH [RECURSIVE]`, амалҳои маҷмӯавӣ, маҷмӯаҳои гурӯҳбандӣ, тирезаҳо, `ORDER BY`/`LIMIT`/`FETCH`, қулфи сатрҳо, функсияҳо дар `FROM`, `WITH ORDINALITY` ва `ROWS FROM`.
-- Операторҳои вектории `<->`, `<=>`, `<#>`, `<+>` мувофиқи устувории операторҳои умумӣ таҳлил шуда, барои сутунҳои ҳадаф, `WHERE` ва `ORDER BY` истифода мешаванд.
-- `INSERT`: `VALUES`-и бисёрсатрӣ, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- Маҳдудияти синтаксиси `DO SELECT` дар PG 19: номавҷудияти `RETURNING`, номавҷудияти ҳадафи ҳалли ихтилоф ё зиддияти алиасҳо дар `RETURNING WITH` ҳама дар давраи таҳлил `42601`-ро бармегардонанд; ҳангоми тағйир додани танҳо як тараф, якхела шудани алиаси ошкор бо `old`/`new`-и пешфарзи тарафи дигар низ хато медиҳад.
+- `SELECT`: `WITH [RECURSIVE]`, амалиёти маҷмӯӣ, маҷмӯи ҷамъбастӣ, раўнакҳо, `ORDER BY`/`LIMIT`/`FETCH`, қатъи қаторҳо, функсияҳои `FROM`, `WITH ORDINALITY` ва `ROWS FROM`.
+- Операторҳои векторӣ `<->`, `<=>`, `<#>`, `<+>` бо муваққатияти операторҳои умумӣ парсинг мешаванд ва метавонанд дар сутунҳои ҳадаф, `WHERE` ва `ORDER BY` пайдо шаванд.
+- `INSERT`: `VALUES` барои чанд қатор, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- Шартгузории синаксиси `DO SELECT` дар PG 19: нодорӣ будани `RETURNING`, нодорӣ будани обекти ҳамоҳангсозӣ, ё таъризи алиас дар `RETURNING WITH` ҳамаи онҳо дар лаҳзаи тафсири матн хатои `42601`-ро бармегардонанд; вақте танҳо як тараф иваз карда шавад, алиаси ошкоро, ки бо алиаси муқаррарии `old`/`new` дар тарафи дигар ба мунофиқ мерасад, инчунин хаторо мебадад.
 - `UPDATE`: таъиноти `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, пайвасткунии манбаъ, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/масир/`PROGRAM`, манбаи запрос ва ҳамаи шаклҳои вариантҳо.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, манбаи пайвастронӣ, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/роҳ/`PROGRAM`, манбаи содири шикори, ва ҳамаи шакли имконот.
 
-DDL ва иҷозатҳо:
+DDL ва ҳуқуқҳо:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, инчунин параметрҳои нишасти `tenant` ва ғайра барои `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` ва параметрҳои ҷаласа чун `org` тавассути `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Маҳдудиятҳои сутунӣ, маҳдудиятҳои ҷадвалӣ, калидҳои асосӣ ва хориҷӣ, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` бо `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` ва сутунҳои идентификаторӣ.
-- Барои `INDEX` — `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, индексҳои қисмӣ ва усулҳои дастрасӣ, аз ҷумла синфҳои операторҳои `hnsw`/`ivfflat` бо `vector_l2_ops`, `vector_cosine_ops` ва `vector_ip_ops`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (бо рӯйхати сутунҳо ва `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: занҷири пайвастшавӣ, рӯйхати нашрҳо, `REFRESH`, `ENABLE`/`DISABLE` ва вариантҳо.
+- Маҳдудкунандаҳои унвур, маҳдудкунандаҳои ҷадвал, калиди асосӣ/хориҷӣ, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` бо `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` ва унвурҳои шинос.
+- `INDEX` бо `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, индекси қисмӣ ва роҳҳои дастрасӣ, аз ҷумла синфҳои оператории `vector_l2_ops`, `vector_cosine_ops` ва `vector_ip_ops` барои `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (рӯйхати унвурҳо ва `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: риштаи пайвастшавӣ, рӯйхати нашриётҳо, `REFRESH`, `ENABLE`/`DISABLE` ва имконот.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Бехатарии сатҳи сатр: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- Амнияти сатҳи қатор: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Контрол ва ташхис:
+Мубориза ва ташхис:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- Барои `EXPLAIN` — вариантҳои `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` ва `FORMAT`, инчунин `DO $$ ... $$`.
-- Фармонҳои утилитавии сохторӣ: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` бо имконотҳои `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` ва `FORMAT`, инчунин `DO $$ ... $$`.
+- Ифодаҳои пулакӣ: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Дастурҳои PostgreSQL, ки як-як моделсозӣ нашудаанд (масалан, `REINDEX`), пас аз тасдиқони санҷиши ҷуфтшавии қавсҳо калимаҳои калидӣ ва доираи онҳоро дар `Stmt::Generic` нигоҳ медоранд; дастурҳои нодуруст бо калимаҳои ношинос ё рақам дар аввал бевосита хатогӣ медиҳанд.
+Фармонҳои PostgreSQL-е, ки ба таври алоҳида моделсозӣ нашудаанд (масалан, `REINDEX`), пас аз гузаштан аз санҷиши мутобиқати қуфлҳо калимаҳои махсус ва қаламрави худро ҳамчун `Stmt::Generic` нигоҳ медоранд; фармонҳои беэзо, ки бо калимаи номаълум ё рақам оғоз мешаванд, ҳамчун хато рад карда мешаванд.
 
-Протоколи навиштани матнии walsender аз нуқтаи вуруди алоҳида таҳлил мешавад ва лексери SQL-ро нагузашта, `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` ва `START_REPLICATION`-ро фаро мегирад.
+Протоколи такрори матнӣ-и walsender аз рӯи нуқтаи махсуси вуруд таҳлил карда мешавад, ки лексери SQL-ро ғайриолӣ мекунад ва `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` ва `START_REPLICATION`-ро фаро мегирад.
 
-## Интерфейс
+## Интерфейсҳо
 
-### Нуқтаи вуруд
+### Нуқтаҳои вуруд
 
-- `parse`: чанд дастуреро, ки бо `;` ҷудо шудаанд, таҳлил карда, `Parsed`-ро бармегардонад (`AstArena` ва рӯйхати `StmtId`-ҳои сатри болоӣ).
-- `parse_with`: чанд дастурро мувофиқи `ParseOpt` таҳлил карда, ҳадди болоии умқи рекурсияро хурд кардан мумкин аст.
-- `parse_expression`: як ифодаро таҳлил карда, arena ва `ExprAstId`-ро бармегардонад.
-- `parse_expression_with`: як ифодаро мувофиқи `ParseOpt` таҳлил мекунад.
-- `parse_replication_cmd`: як фармони репликасионии walsender-ро таҳлил карда, `ReplicationCmd`-ро бармегардонад.
-- `Lexer`: як-як `Token`-ҳоро истеҳсол мекунад.
-- `lookup`: аз ҷадвали калимаҳои калидии давраи компилятсия меҷӯяд.
+- `parse`: Чанд фармони бо `;`-таркишшударо таҳлил мекунад ва `Parsed` (яке `AstArena` ва рӯйхати `StmtId`-ҳои сатҳи боло) бармегардонад.
+- `parse_with`: Чанд фармонро мувофиқати `ParseOpt` таҳлил мекунад; ҳадди чуқурии рекурсияро паст кардан мумкин аст.
+- `parse_expression`: Ифодаи ягонаро таҳлил мекунад ва арена ва `ExprAstId`-ро бармегардонад.
+- `parse_expression_with`: Ифодаи ягонаро мувофиқати `ParseOpt` таҳлил мекунад.
+- `parse_replication_cmd`: Фармони такрорӣ-и walsender-ро таҳлил мекунад ва `ReplicationCmd`-ро бармегардонад.
+- `Lexer`: `Token`-ҳоро як ба як мебарорад.
+- `lookup`: Дар ҷадвали калимаҳои махсуси вақти компилатсия пурсуҷӯӣ мекунад.
 
-### Хазинаи гиреҳҳо
+### Пулҳои нодаҳо
 
-- `AstArena`: як хазинаи ягонаи гиреҳҳо ва хазинаи пайвасткуниҳои гиреҳҳои зерӣ; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: дастакҳои индексии `u32`; `Span` доираи байтҳоро сабт мекунад.
-- `NodeList`: доираи пайдарпайи гиреҳҳои зерӣ; `list_slice` ва `list_iter` ба тақсимоти хотира ниёз надоранд.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` ва `Generic`.
+- `AstArena`: Пули ягонаи нодаҳо ва пули пайвандҳои зер-нодаҳо; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: дорагузории индекси `u32`; `Span` ҳудуди байтҳоро қайд мекунад.
+- `NodeList`: Фасли пайвастаи зер-нодаҳо; `list_slice` ва `list_iter` тақсимот лозим намедоранд.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` ва `Generic`.
 
 ### Ифодаҳо
 
-- `Expr`: истинод ба сутун, литерал, параметр, амалҳои якҷоя/дуҷоя, предикатҳои силсилаи `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, табдили маҷбурии навъ, индекс, интихоби майдон, баррасии функсия, `CASE`, массив, сохтори сатр, зерпурсиш, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: номи муайяншуда, тавсифгари навъ, андозаи массив ва `SqlType`-и пас аз таҳлил.
+- `Expr`: Ишораҳо ба унвурҳо, қиматҳои хом, параметрҳо, амалҳои ягона/дугона, пешгуҳои оилаи `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, табдилҳо, зериндекслар, интихоби майдонҳо, даъвати функсияҳо, `CASE`, массивҳо, конструкторҳои сатрӣ, зерсорихҳо, `EXISTS`, `COLLATE`, `AT TIME ZONE` ва `DEFAULT`.
+- `TypeName`: Номи муайяншуда, ислоҳоти навъ, андозаҳои массив ва `SqlType`-и таҳлилшуда.
 
-### Ташхис
+### Диагностика
 
-- `Error`: категория, паём, сатр, сутун ва ҷойивазкунии байт; `sqlstate` қиматҳои `42601`, `54001` ё `22025`-ро бармегардонад, `to_pg_diag` ҷойгиршавии хаттиро ҳамроҳ мекунад.
-- Агар умқи қабатбандӣ аз `ParseOpt::max_depth` (дар ҳолати пешфарз 192, қимати сифр пешфарзро барқарор мекунад) зиёд шавад, паёми `stack depth limit exceeded` бармегардад.
+- `Error`: Категория, паём, сатр, унвур ва ҷойгиршавии байт; `sqlstate` қимати `42601`, `54001` ё `22025` бармегардонад; `to_pg_diag` мавқеи дохилии матнро дарбар мегирад.
+- Агар чуқурии дохилшавӣ аз `ParseOpt::max_depth` (тамоми 192; қимати сифрӣ қимати тамомро бармегардонад) зиёд шавад, `stack depth limit exceeded` баргардошта мешавад.
 
-## Санҷиши баргашт
+## Дарвозаи регрессия
 
-Санҷиши якҷоя тамоми маҷмӯаҳои Tier-1-ро аз `tool/pg_manifest.json` мехонад ва дастурҳои `pg/src/test/regress/sql`-ро як-як таҳлил мекунад.
+Тестҳои интеграционӣ ҳамаи коллексияҳои дарҷаи 1-ро аз `tool/pg_manifest.json` бор мекунад ва ҳар сарлавҳаи `pg/src/test/regress/sql`-ро алоҳиҷа таҳлил мекунад.
 
-Танҳо мисолҳои манфие, ки дар `expected` ҳамчун хато нишон дода шудаанд, инчунин қитъаҳои санҷишӣ, ки ба сервер фиристода намешаванд — васеъкунии тағйирёбандаҳои psql (`:name`) ва буферҳои пурсиши `\p`/`\r` — сарфи назар карда мешаванд; ҳамаи дастурҳои боқимондаи Tier-1 бояд бе ягон нокомии таҳлил иҷро шаванд.
+Факат мисолҳои манфӣ, ки дар `expected` ҳамчун хатоҳо ишора шудаанд, ва қисмҳои fixture, ки ҳеҷ гоҳ ба сервер ирсол намешаванд—монанди васеъкуниҳои тағйирёбандаи psql (`:name`) ва фармонҳои буфери супоришҳои `\p`/`\r`—гузаронида мешаванд; ҳамаи сарлавҳаҳои боқимонандаи дарҷаи 1 бояд бе ягон хато таҳлил шаванд.

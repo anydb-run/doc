@@ -1,37 +1,37 @@
 # anydb_pg_engine
 
-Inneal PostgreSQL 19 taobh a-staigh a' phròiseis. Bidh e a' togail stiùiridh, seiseanan, DDL, DML, rutin, staid dàrna ìre is lethbhreacadh loidsigeach gu modailean stèidhichte a ghabhas stiùireadh le frithealaiche pròtacail loidhne.
+Inneal PostgreSQL 19 a-staigh a' phròiseis. Tha e a' cruinneachadh clàr, seisean, DDL, DML, modhan, staid an dàrna ìre, agus reavachadh loidsigeach a-steach do mhodul stèidhichte a tha air a stiùireadh leis an fhrithealaiche pròtacail uèir.
 
-## Dè an duilgheadas a tha e a' fuasgladh?
+## An Duilgheadas a Tha e A' Fuasgladh
 
-Tha stac giùlain PostgreSQL fada nas motha na am pròtacal loidhne fhèin. Ma mheasgaicheas tu am modh-obrach is an frithealaiche pròtacail ann an aon phacad còmhdhail, bheir sin air innealan eile a cheangal ris an luchd-mion-sgrùdaidh is an luchd-giullaidh seo, agus fàsaidh an còmhdhail cho mòr 's nach eil e furasta a sgrùdadh.
+Tha stac chuir an gnìomh PostgreSQL fada nas motha na am pròtacal uèir fhèin. Ma chuireas an t-inneal agus am frithealaiche pròtacail a-steach do aon chrate air an ìre aplacaid, thathar a' toirt air innealan eile am breacaire agus an giùlaiche seo a cheangal, agus tha sin a' meudachadh an ìre aplacaid gus nach eil e furasta a sgrùdadh.
 
 Chan eil an crate seo a' cumail ach pàirt inneal PostgreSQL:
 
-- Stèidheachd stiùiridh, stiùiridhean sealbhadairean is tasgadan deasachaidhean
-- Giùlan iomlan nan seiseanan `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, roinneadh, clàran-amais, trigeran is rutin PL/pgSQL
-- Staid dàrna ìre (HNSW, GIN, lorg teacsa slàn, sgrìobhadh a-mach)
-- Lethbhreacadh loidsigeach dà-thaobhach is taigh-òsta leudachaidhean plugan
+- Seasmhachd clàir, clàr eagrachaidh, agus tasgadh mìneachaidh
+- Giùlan seisean: an slighe iomlan `parser -> plan -> exec -> sysview -> gen`
+- DDL, DML, roinneadh, clàran-amais, brosnachaidhean, agus modhan PL/pgSQL
+- Staid an dàrna ìre (HNSW, GIN, rannsachadh teacsa-iomlan, spill)
+- Reavachadh loidsigeach dà-shligheach agus host leudachaidh plugan
 
-Tha Keyspace neo-eisimeileach bho phròtacal, fo-sgrìobhaidhean airson atharrachaidhean stiùiridh, GC is rèiteachadh bho [`anydb_runtime`](https://crates.io/crates/anydb_runtime); tha frithealaiche pròtacail loidhne bho `anydb_pg_server`.
+Tha Keyspace neo-eisimeileach bho phròtacal, fo-sgrìobhadh air atharrachaidhean clàir, GC, agus suidheachadh a' tighinn bho [`anydb_runtime`](https://crates.io/crates/anydb_runtime); tha am frithealaiche pròtacail uèir a' tighinn bho `anydb_pg_server`.
 
-## Mar a chleachdar e
+## Cleachdadh
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
-use anydb_pg_engine::PgModule;
+cleachd a’ chlas PgModule bho anydb_pg_engine;
 
-assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+dearbhail gu bheil PgModule::KIND co-ionann ri anydb_base::EngineKind::Pg;
 ```
 
-Nasgaichidh `PgModule` dearbhadh sealbhadairean fìor, lethbhreacadh a-steach, `pgoutput` a-mach is seòrsaichean frithealaiche pròtacail loidhne; clàraichidh an còmhdhail gu dìreach gun luachan àiteachaidh a bhith a dhìth.
+`PgModule` a’ ceangal a-steach fìor dhearbhadh-inntrigidh eagrachaidh, ath-riochdachadh a-steach, `pgoutput` a-mach, agus seòrsaichean frithealaiche phròtacal ceangail; clàraichidh an t-sreath aplacaid e gu dìreach—gun fheum air stuban àiteachair;
 
 ## Feartan
 
-- Gun fheart: am modh-obrach fhèin
-- `mock`: cuiridh air dòigh emuladair TiKV/PD taobh a-staigh a' phròiseis airson deuchainnean is deasachadh air inneal aonaranach
-- `pg_abi`: ceanglaicheas taigh-òsta leudachaidhean C thùsail
-- `builtin_all` is feartan leudachaidh fa leth (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): cuiridh air dòigh leudachaidhean togte
+- Chan eil feartan air an comasachadh: cridhe an einnsein
+- `mock`: comasaicheas e samhladair TiKV/PD taobh a-staigh a’ phròiseis airson deuchainn agus mion-sgrùdadh aon-nod
+- `pg_abi`: ceanglaicheas e host an leudachaidh C thùsail
+- `builtin_all` agus feartan leudachaidh fa leth (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): comasaicheas iad leudachaidhean togte
 
-Nì `mock` a dhol a-steach do thogail foillseachaidh.
+Thathar a’ dùnadh a-mach `mock` bho thogail foillseachaidh.

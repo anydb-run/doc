@@ -1,1 +1,1 @@
-# anydb_oracle_server
+# Oracle-adatbáziskiszolgáló

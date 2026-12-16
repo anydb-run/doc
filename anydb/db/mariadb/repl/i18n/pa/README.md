@@ -1,1 +1,1 @@
-# anydb_mariadb_repl
+# ਕੋਈ ਅਨੁਵਾਦ ਨਹੀਂ

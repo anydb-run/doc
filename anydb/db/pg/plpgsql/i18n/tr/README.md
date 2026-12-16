@@ -2,7 +2,7 @@
 
 PostgreSQL 19'un PL/pgSQL derleyicisi, yorumlayıcısı ve istisna alt-işlem motoru.
 
-`CREATE FUNCTION`, `CREATE PROCEDURE` ve anonim `DO` bloklarını dizinli IR'ye derleyerek içinde bulunduğu `hio` reaktöründe yürütür; değişken yuvaları derleme zamanında numaralandırılır, çalışma zamanında doğrudan `Vec<OwnedDatum>` alt indeksiyle okunur, ad araması yapılmaz.
+`CREATE FUNCTION`, `CREATE PROCEDURE` ve adlandırılmamış `DO` bloklarını dizinli IR'a derler; bu IR, sahipli `hio` reaktöründe çalışır; değişken yuvaları derleme zamanında numaralandırılır ve çalışma zamanında `Vec<OwnedDatum>` üzerinden doğrudan dizinle okunur, isim araması yapılmaz.
 
 ## Kullanım
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Her çekirdek için bir önbellek; isabet durumunda derlenmiş IR doğrudan yeniden kullanılır.
+  // Çekirdek başına bir önbellek; isabet durumunda derlenmiş IR doğrudan yeniden kullanılır.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Gerçek yürütücü, prepare/execute işlemlerini TiKV işlemleri ve dizine bağlar.
+// Gerçek yürütücü, hazırla/çalıştır işlemlerini TiKV işlemlerine ve kataloğa bağlar.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -59,29 +59,29 @@ impl PlSqlHost for MyHost {
 }
 ```
 
-## Özellikler
+## Yetenekler
 
-- Parametreler ve dönüşler: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalerler, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Kontrol akışı: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinamik `EXECUTE ... USING`.
-- İstisnalar: `EXCEPTION` içeren bir bloğa girildiğinde örtük bir kurtarma noktası yığına eklenir; yakalama sonrasında yalnızca bu bloğun yazdıkları ve yeni karamsar kilitler geri alınır, yerel değişkenler korunur, işlem kullanılabilir durumuna döner (`25P02` durumuna girilmez) ve `GET STACKED DIAGNOSTICS` doldurulur.
-- İşlem kontrolü: Yalnızca en üst düzey atomik olmayan `CALL procedure()` işlemleri `COMMIT`/`ROLLBACK` yapabilir; açık işlemler, normal fonksiyonlar, tetikleyiciler ve `EXCEPTION` blokları içinde `2D000` döndürülür. `COMMIT` ötesi `FOR rec IN SELECT` imleçleri, döngüye girildiğinde somutlaştırılmıştır.
-- `LANGUAGE sql` satır içi analizi: `InlineEligibility`, değişkenlik, tekrarlanan değerlendirme, `STRICT` uyumu, `SECURITY DEFINER`, fonksiyon düzeyinde `SET` ve özyinelemeli çağrı döngülerini denetler.
+- Parametreler ve dönüşler: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skaler, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Akış kontrolü: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinamik `EXECUTE ... USING`.
+- İstisnalar: `EXCEPTION` içeren bir bloğa girildiğinde örtük bir kayıtlı nokta (savepoint) oluşturulur; yakalama sonrası yalnızca o blokta yapılan yazmalar ve yeni pesimistik kilitler geri alınır, yerel değişkenler korunur, işlem kullanılabilir kalmaya devam eder (`25P02` durumuna geçilmeden) ve `GET STACKED DIAGNOSTICS` doldurulur.
+- İşlem kontrolü: yalnızca üst seviye atomik olmayan `CALL procedure()`, `COMMIT`/`ROLLBACK`'a izin verir; açık işlemler, sıradan işlevler, tetikleyiciler ve `EXCEPTION` blokları `2D000` döndürür. Bir `COMMIT` içinden geçen `FOR rec IN SELECT` imleci, döngü başladığında somutlaştırılır.
+- `LANGUAGE sql` satır içi çözümleme: `InlineEligibility`, oynaklığı, yinelenen değerlendirmeyi, `STRICT` hizalamasını, `SECURITY DEFINER`'ı, işlev düzeyi `SET`'i ve özyinelemeli çağrı döngülerini denetler.
 
 ## Semantik
 
-- `DECLARE ... CONSTANT` bir başlangıç değerine sahip olmalıdır; sabitlere yapılan atamalar derleme zamanında reddedilir; `NOT NULL` bir değişkene `NULL` yazıldığında `22004` hatası verilir.
-- `GET CURRENT DIAGNOSTICS` yalnızca `ROW_COUNT` kabul eder; `GET STACKED DIAGNOSTICS` istisna alanlarını kabul eder ve aktif bir işleyici olmadığında `0Z002` hatası verir.
-- `AND` / `OR` operatörleri SQL'in üç değerli mantığına göre kısa devre yapar; bu nedenle `false AND expr` ifadesi `expr`'i değerlendirmez.
-- Bir bloğa girildiğinde, o blokta bildirilen yuvalar sıfırlanır; döngü içindeki `DECLARE` blokları her yinelemede boş değişkenlerle başlar.
-- `END` etiketi, blok veya döngü etiketiyle aynı olmalıdır; iç içe bloklar noktalı virgülle bitirilmelidir.
-- `OUT` parametreli `RETURNS SETOF record` fonksiyonları satırları `RETURN NEXT;` ile döndürür; `OUT` parametreli skaler fonksiyonlar ise yürütme sonuna ulaştığında çıktı satırını döndürür.
+- `DECLARE ... CONSTANT` başlangıç değeri taşımak zorundadır; sabite atama derleme zamanında reddedilir; bir `NOT NULL` değişkene `NULL` yazmak `22004` hatası üretir.
+- `GET CURRENT DIAGNOSTICS` yalnızca `ROW_COUNT` değerini kabul eder; `GET STACKED DIAGNOSTICS` istisna alanlarını kabul eder ve etkin bir işlemci bulunmadığında `0Z002` hatası üretir.
+- `AND` / `OR`, SQL üç değerli mantığına göre kısa devre yapar; bu nedenle `false AND expr` ifadesi `expr`'i değerlendirmez.
+- Bir bloğa girildiğinde o blokun bildirdiği yuvalar sıfırlanır; bir döngü içindeki `DECLARE` bloğu her yinelemede boş değişkenlerle başlar.
+- Bir `END` etiketi, ait olduğu blok veya döngünün etiketiyle eşleşmelidir; iç içe bloklar noktalı virgülle sonlandırılmalıdır.
+- `OUT` parametreli bir `RETURNS SETOF record` işlevi satırları `RETURN NEXT;` yoluyla döndürür; `OUT` parametreli bir skaler işlev, yürütme sona erdiğinde çıktı satırını döndürür.
 
 ## Tasarım
 
-`PlSqlHost`, sıfır ek yük gerektirmeyen bir `!Send` trait'idir; çağırıcı taraf, tek bir çekirdek içinde statik dağıtım yoluyla aktarım yapar. Yorumlayıcı, SQL metnini ve parametreleri yalnızca ana makineye iletir; ifadelerdeki fonksiyon çağrıları ve tür dönüşümleri de ana makine üzerinden yürütülür, bu nedenle burada dizine veya tür G/Ç'sine bağımlı değildir.
+`PlSqlHost`, sıfır maliyetli bir `!Send` trait'idir; çağıranlar bunu tek bir çekirdek içinde statik dağıtım yoluyla iletir. Yorumlayıcı yalnızca SQL metnini ve parametreleri konağa iletir; ifadelerdeki işlev çağrıları ve tür dönüşümleri de yine konak üzerinden geçer, bu nedenle bu katman kataloğlara veya tür G/Ç'sine bağımlı değildir.
 
-`LoweredRoutine`, derleme çıktısının `anydb_sql_vm`'e indirilen donmuş giriş noktasıdır: rutin adını ve paylaşılan sanal makinenin giriş bloğunu saklar; `run`, PostgreSQL ifade semantiğiyle çağrı yapılan çekirdek üzerinde yürütülür. Derleme temsili gelecekte geliştirilmeye devam edilebilirken çağırıcı taraf yalnızca bu imzaya güvenir.
+`LoweredRoutine`, derlenmiş çıktının `anydb_sql_vm`'e indirgemesi sonrası dondurulmuş giriş noktasıdır: rutin adı ve paylaşılan sanal makinenin giriş bloğunu saklar; `run` ise PostgreSQL ifade semantiğiyle çağıran çekirdekte çalıştırılır. Derleme temsili gelişmeye devam edebilir, oysa çağıranlar yalnızca bu tek imzaya bağımlıdır.
 
-`EXCEPTION` kurtarma noktalarının derinliği `PlSqlHost::savepoint_depth` aracılığıyla dışarıya açılır; `TableStore`, derinlik sıfırdan büyük olduğunda iyimser `kv_flush` işlemini erteleyerek diske yazılmış anahtarların yerel olarak geri alınamamasını önler.
+`EXCEPTION` için kayıt noktası derinliği `PlSqlHost::savepoint_depth` üzerinden açıklanır; derinlik sıfırdan büyük olduğunda `TableStore`, optimistik `kv_flush`'u ertelerek zaten kalıcılaştırılmış anahtarların yerel olarak çıkarılamaz hâle gelmesini engeller.
 
-Fonksiyon önbelleği, OID veya kaynak metin karma değerine göre dizinlenir ve LRU'yu yönetmek için müdahaleci bir bağlı liste kullanır; arama, yükseltme ve eleme işlemlerinin tümü `O(1)`'dir.
+İşlev önbelleği, OID veya kaynak metni karmasıyla indekslenir ve içkin bağlantılı liste yoluyla bir LRU listesi sürdürür; aramalar, yükseltmeler ve atımların tümü `O(1)`'dir.

@@ -1,1 +1,1 @@
-# anydb_oracle_server
+# pelayan oracle mana-mana pangkalan data

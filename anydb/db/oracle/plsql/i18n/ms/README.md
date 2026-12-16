@@ -1,1 +1,1 @@
-# anydb_oracle_plsql
+# Sebarang pangkalan data Oracle PL/SQL

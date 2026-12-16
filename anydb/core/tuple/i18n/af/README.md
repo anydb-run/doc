@@ -1,8 +1,8 @@
 # anydb_tuple
 
-Kodeer-/ontkoderingslaag tussen PostgreSQL-waardes en die TiKV 9-stoorformaat: Ryformaat v2, vergelykbare Datum, `VectorFloat32` en relatiewe logiese sleutels.
+Die kodeer-/dekodeerlaag tussen PostgreSQL-waardes en TiKV 9 se stoorformaat: Ryformaat v2, vergelykbare Datum, `VectorFloat32` en relatiewe logiese sleutels.
 
-Die plaaslike uitvoeringsenjin, TiKV-rystoor en Coprocessor DAG deel hierdie laag, wat verseker dat skryf- en leesoperasies byte vir byte identies is. Sleutels is altyd relatiewe logiese sleutels; die `x{keyspace}`-voorsel word slegs deur `kv/tikv` ingevoeg of verwyder.
+Die plaaslike uitvoeringsenjin, TiKV-ryberging en Coprocessor DAG deel almal hierdie laag, wat byte-vir-byte-konsekwentheid tussen skrywings en leesbeurte waarborg. Sleutels is altyd relatiewe logiese sleutels; die `x{keyspace}`-voorsel word slegs deur `kv/tikv` ingevoeg of verwyder.
 
 ## Gebruik
 
@@ -10,7 +10,7 @@ Die plaaslike uitvoeringsenjin, TiKV-rystoor en Coprocessor DAG deel hierdie laa
 use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
 
 fn main() -> Result<(), anydb_tuple::Error> {
-  // Rywaardes gebruik kompakte v2-laaie; NULL-kolomme teken slegs die kolom-ID aan.
+  // Rywaardes gebruik kompakte v2-laaie; NULL-kolomme rekord slegs die kolom-ID.
   let id = 7_i64.to_le_bytes();
   let text = b"hello";
   let row = encode_row(&[
@@ -24,12 +24,12 @@ fn main() -> Result<(), anydb_tuple::Error> {
   assert!(parsed.is_null(3));
   assert!(!parsed.is_null(4));
 
-  // Afstandekerne word volgens TiKV se metode met f32 opgetel.
+  // Afstandkerne word in f32 opgehoop, soos in TiKV.
   let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
   let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
   assert_eq!(left.l2_distance(right)?, 5.0);
 
-  // Vergelykbare Datum: die tekenbit word omgekeer, en vloptyp-NaN word genormaliseer sodat dit bo positiewe oneindig geplaas word.
+  // Vergelykbare Datum: die tekenbit word omgekeer; dryfpunt-NaN word genormaliseer om bo positiewe oneindig te sorteer.
   let mut key = Vec::new();
   encode_key(&KeyDatum::Int(-1), &mut key)?;
   assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
@@ -37,35 +37,35 @@ fn main() -> Result<(), anydb_tuple::Error> {
 }
 ```
 
-## Koppelvlak
+## Koppelvlakke
 
 ### Ryformaat v2
 
-- `RowColumn`: 'n kolom se kolom-ID en kompakte lading; `None` dui NULL aan.
-- `encode_row`: Klein rye gebruik `u8`/`u16_le`; wanneer die kolom-ID 255 oorskry of die lading meer as 65535 grepe beslaan, skakel dit outomaties oor na groot rye met `u32_le`.
-- `encode_row_with_checksum_stream`: Skryf genormaliseerde kolomwaardes in oplopende kolom-ID-volgorde na 'n stroom-CRC32, en voeg 'n stert van 5 of 9 grepe by; geen tussentydse buffertoewysing word gedurende die hele proses gedoen nie.
-- `RowV2`: Ná ontleding word 'n binêre soektog volgens kolom-ID uitgevoer; `get` en `is_null` ontserialiseer nie ander kolomme nie; `verify_checksum_stream` bereken die som stroomgewys opnieuw en vergelyk dit met die stert.
+- `RowColumn`: ’n kolom se ID en kompakte lading; `None` dui NULL aan.
+- `encode_row`: klein rye gebruik `u8`/`u16_le`; wanneer ’n kolom-ID 255 oorskry of ’n lading 65535 grepe oorskry, skakel dit outomaties oor na groot-ry-`u32_le`.
+- `encode_row_with_checksum_stream`: skryf genormaliseerde kolomwaardes in stygende kolom-ID-volgorde na ’n stromende CRC32, voeg ’n 5-byte- of 9-byte-afwerking by en allokeer deurgaans geen tussentydse buffer nie.
+- `RowV2`: na ontleding voer dit ’n binêre soektog volgens kolom-ID uit; `get` en `is_null` ontsleutel nie ander kolomme nie. `verify_checksum_stream` bereken die kontrolesom op ’n stromende wyse en vergelyk dit met die afwerking.
 
 ### Vergelykbare Datum
 
 - `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
-- `encode_key` / `encode_value`: Genereer onderskeidelik vergelykbare sleutelkoderings en kompakte waardekoderings; `encode_key_li` kodeer verskeie waardes aaneen.
-- Vergelykbare sleutelkodering normaliseer eers `-0.0` na `+0.0`, normaliseer dan alle `NaN`s (insluitend negatiewe NaN) na die positiewe standaard-`NaN`, en keer laastens die tekenbit om; gevolglik is `NaN` groter as positiewe oneindig en gelyk aan homself. Waardekodering behou die teken van `-0.0` en die oorspronklike NaN-lading, en bly byte vir byte identies aan TiKV.
-- Die lengte van `COMPACT_BYTES` gebruik TiKV se getekende zig-zag-varint, nie 'n ongetekende varint nie.
+- `encode_key` / `encode_value`: genereer onderskeidelik vergelykbare sleutelkodeering en kompakte waardekodeering; `encode_key_li` kodeer verskeie waardes agtereenvolgens.
+- Vergelykbare sleutelkodeering normaliseer eers `-0.0` na `+0.0`, normaliseer dan alle `NaN` (insluitend negatiewe NaN) na die kanonieke positiewe `NaN`, en draai uiteindelik die tekenbit om; dus is `NaN` groter as positiewe oneindigheid en gelyk aan homself. Waardekodeering behou die teken van `-0.0` en die oorspronklike NaN-laaigewig, wat byt-vir-byt-konsekwentheid met TiKV verseker.
+- Die lengte in `COMPACT_BYTES` gebruik TiKV se getekende zig-zag-varint, nie 'n ongetekende varint nie.
 
 ### Vektore
 
-- `VectorFloat32` / `VectorFloat32Ref`: 'n `u32_le`-dimensie gevolg deur aaneenlopende `f32_le`-waardes; 'n leë vektor is `[0, 0, 0, 0]`.
-- Konstruksie en ontkodering weier `NaN` en positiewe of negatiewe oneindig streng.
-- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: Word volgens TiKV se metode met `f32` opgetel.
-- `l2_norm`: Word volgens pgvector met `f64` opgetel.
-- `cosine_distance`: Gee `NaN` terug vir 'n nulvektor.
+- `VectorFloat32` / `VectorFloat32Ref`: `u32_le`-dimensie gevolg deur aaneenlopende `f32_le`-waardes; 'n leë vektor is `[0, 0, 0, 0]`.
+- Konstruksie en dekodering verwerp `NaN` en positiewe/negatiewe oneindigheid streng.
+- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: akkumuleer in `f32`, soos in TiKV.
+- `l2_norm`: akkumuleer in `f64`, soos in pgvector.
+- `cosine_distance`: gee `NaN` vir nolvektore terug.
 
 ### Logiese sleutels
 
-- `encode_i64` / `decode_i64`: 'n Big-endyngheelgetal waarvan die hoogste tekenbit omgekeer is.
+- `encode_i64` / `decode_i64`: groot-einde-hele getalle waarvan die mees betekenisvolle tekenbit omgekeer is.
 - Rysleutel: `b't' || encode_i64(table_id) || b"_r" || handle`.
-- Indekssleutel: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || kolomwaarde || [handle]`.
-- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(lengte) | handle`; wanneer die lengte nie meer as 9 grepe is nie, sal TiKV dit verkeerdelik as die ou kodering lees; daarom word te kort handles geweier.
-- `encode_scope_datum`: In Modus A word `_scope_id` gekodeer as `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` verskaf die halfopen interval vir daardie scope, en die boonste grens `u64::MAX` is `[0x05]`.
-- `encode_memcmp` / `decode_memcmp`: TiKV se geheue-vergelykbare tekenreekse word in groepe van 8 grepe verwerk; aanvullende nulle word bygevoeg en die merker `0xFF - aantal aanvullingsgrepe` word geskryf.
+- Indeksleutel: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, gekodeer as `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; wanneer die lengte 9 byte of minder is, kan TiKV dit verkeerd as die ou kodeering lees, dus word buitensporig kort handvatsels verwerp.
+- `encode_scope_datum`: in Modus A word `_scope_id` gekodeer as `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` lewer die halfopen interval vir daardie omvang, met 'n boonste grens van `u64::MAX` gekodeer as `[0x05]`.
+- `encode_memcmp` / `decode_memcmp`: TiKV se in-geheue vergelykbare stringe, gegroepeer in blokke van 8 byte, met nulopvulling, gevolg deur 'n `0xFF - pad_bytes`-merker.

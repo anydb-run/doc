@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL-vmesnik: DFA-leksikalizator z enim samim prebrskavanjem, sploščena `AstArena` in parser z rekurzivnim spustom.
+PostgreSQL 19 SQL sprednji konec: enoprehodni DFA-leksikalizator, ravna `AstArena` in parser z rekurzivnim spustom.
 
-Pokriva poizvedbe, DML, DDL, pravice, transakcije, diagnostična navodila, razširitve za večnajemniško okolje in ukaze za logično replikacijo; ponuja tudi razširjene celoštevilske tipe `i8`..`u128` ter parametre `$n` in `:name`.
+Obravnava poizvedbe, DML, DDL, privilegije, transakcije, diagnostične stavke, razširitve za več organizacij in ukaze logične replikacije, vključno z razširjenimi celoštevinskimi tipi od `i8`..`u128` ter parametri `$n` / `:name`.
 
-Identifikatorji in literalne vrednosti se neposredno izposojajo iz izvorne kode, ključne besede pa se razvrščajo prek tabele `phf` na stopnji prevajanja; vozlišča navodil, izrazov in stavkov so shranjena v neprekinjenem skladišču vozlišč ter se naslavljajo z `StmtId`, `ExprAstId` in `NodeList`, pri čemer posamezno vozlišče ne ustvari `Box` ali gnezdenega `Vec`.
+Identifikatorji in literalni podatki se neposredno izposojajo iz izvorne kode; ključne besede se razvrščajo prek tabele `phf` na stopnji prevajanja. Vozlišča stavkov, izrazov in stavčnih delov so v neprekinjenem skladišču vozlišč, naslovljenem prek `StmtId`, `ExprAstId` in `NodeList`; nobeno posamezno vozlišče ne priredi `Box` ali gnezdenega `Vec`.
 
 ## Uporaba
 
-Analizirajte poizvedbo in preverite CTE ter množične operacije:
+Obravnava poizvedbe in pregled CTE-jev ter množičnih operacij:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Analizirajte rekurzivni CTE
+  // Obravnava rekurzivnega CTE-ja
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Analizirajte DML in preverite obravnavo konfliktov ter `RETURNING`:
+Obravnava DML-ja in pregled obravnave konfliktov ter `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,7 +51,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Za analizo zgolj izrazov uporabite `parse_expression`:
+Uporaba `parse_expression` pri obravnavi zgolj izrazov:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Pokritost navodil
+## Pokritost stavkov
 
-Poizvedbe in manipulacija s podatki:
+Poizvedbe in manipulacija podatkov:
 
-- `SELECT`: `WITH [RECURSIVE]`, množične operacije, grupirane množice, okna, `ORDER BY`/`LIMIT`/`FETCH`, zaklepanje vrstic, funkcije v `FROM`, `WITH ORDINALITY` in `ROWS FROM`.
-- Vektorski operatorji `<->`, `<=>`, `<#>` in `<+>` se analizirajo glede na prednostnost splošnih operatorjev; uporabljajo se lahko v ciljnih stolpcih, `WHERE` in `ORDER BY`.
-- `INSERT`: večvrstični `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]` in `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19 nadzor sintakse `DO SELECT`: manjkajoče `RETURNING`, manjkajoči cilj arbitražnega postopka ali konflikt imen pri `RETURNING WITH` se že med analiziranjem vrnejo kot `42601`; če se prepiše le ena stran, je napaka tudi, če se eksplicitno ime ujame s privzetim `old`/`new` na drugi strani.
-- `UPDATE`: dodelitve v `SET`, `FROM`, `WHERE CURRENT OF` in `RETURNING`.
-- `DELETE`: `USING`, `WHERE CURRENT OF` in `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, povezani vir in `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/pot/`PROGRAM`, vira poizvedb in vse oblike možnosti.
+- `SELECT`: `WITH [RECURSIVE]`, množične operacije, množice grupiranja, okna, `ORDER BY`/`LIMIT`/`FETCH`, zaklepanje vrstic, funkcije v `FROM`, `WITH ORDINALITY` in `ROWS FROM`.
+- Vektorski operatorji `<->`, `<=>`, `<#>`, `<+>` se obravnavajo z generično prednostjo operatorjev in se lahko pojavijo v ciljnih stolpcih, `WHERE` ter `ORDER BY`.
+- `INSERT`: večvrstni `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` – sintaktno nadziranje: manjkajoča `RETURNING`, manjkajoč ciljni predmet arbitraže ali konflikt aliassa v `RETURNING WITH` vseh vrne `42601` ob razreševanju; ko se prepisuje le ena stran, tudi izrecni aliass, ki se na drugi strani ujema s privzetim `old`/`new`, sproži napako.
+- `UPDATE`: dodelitev `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, povezovanje vira, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/pot/`PROGRAM`, vir poizvedbe ter vse oblike možnosti.
 
-DDL in pravice:
+DDL in pooblastila:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT` ter sejni parametri, kot so `tenant`, za `SET`/`SHOW`/`RESET`.
-- `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE` in `USER`.
-- Omejitve stolpcev, omejitve tabel, primarni in tuji ključi, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` pri `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT` in identifikacijski stolpci.
-- `UNIQUE`, `CONCURRENTLY`, `INCLUDE` in delni indeksi pri `INDEX`, ter metode dostopa, vključno s razredi operatorjev `vector_l2_ops`, `vector_cosine_ops` in `vector_ip_ops` za `hnsw`/`ivfflat`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (seznam stolpcev in `WHERE`) ter `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: niz za povezavo, seznam publikacij, `REFRESH`, `ENABLE`/`DISABLE` in možnosti.
-- `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON` ter `LISTEN`/`NOTIFY`.
-- Varnost na ravni vrstic: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY` in `CREATE/ALTER/DROP POLICY`.
-- `CREATE/DROP TRIGGER` in `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` ter parametri seje, na primer `org`, prek `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
+- Omejitve stolpcev, omejitve tabel, ključni/tuji ključi, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` s `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` ter identitete stolpce.
+- `INDEX` z `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, delnimi indeksi in dostopnimi metodami, vključno z razredi operatorjev `vector_l2_ops`, `vector_cosine_ops` in `vector_ip_ops` za `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (sestavljena iz seznama stolpcev in `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: niz za povezavo, seznam publikacij, `REFRESH`, `ENABLE`/`DISABLE` ter možnosti.
+- `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
+- Varnost na ravni vrstic: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Nadzor in diagnostika:
+Upravljanje in diagnostika:
 
-- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE` in `ROLLBACK TO`.
-- `PREPARE`/`EXECUTE`/`DEALLOCATE` ter `SET`/`SHOW`/`RESET`.
-- Možnosti za `EXPLAIN`: `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` in `FORMAT`, ter `DO $$ ... $$`.
-- Strukturirana orodna navodila: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN` in `DISCARD`.
+- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
+- `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
+- `EXPLAIN` z `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` in možnostmi `FORMAT`, ter tudi `DO $$ ... $$`.
+- Pomožni stavki: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Stavki PostgreSQL, ki niso posamično modelirane (npr. `REINDEX`), po uspešni preveritvi ujemanja oklepajev ohranijo ključno besedo in obseg kot `Stmt::Generic`; nezakonita stavka, ki se začne z neznano besedo ali številko, povzročijo neposredno napako.
+PostgreSQL izjave, ki niso posamezno modelirane (npr. `REINDEX`), po prehodovanju preverjanja usklajenosti oklepajev ohranijo svoje ključne besede in obseg kot `Stmt::Generic`; neveljavne izjave, ki se začnejo z neznano besedo ali s številko, so zavržene kot napake.
 
-Besedilni protokol za kopiranje walsender se razčlenjuje prek neodvisne vhodne točke, obidejoč SQL leksikalizator, in obsega `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` in `START_REPLICATION`.
+Besedilni protokol replikacije walsenderja se razčleni prek namenske točke za vstop, ki obide SQL-leser, in pokriva `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` in `START_REPLICATION`.
 
 ## Vmesniki
 
-### Vhodne točke
+### Točke za vstop
 
-- `parse`: razčleni več stavk, ločenih s `;`, in vrne `Parsed` (`AstArena` ter seznam `StmtId` na najvišji ravni).
-- `parse_with`: razčleni več stavk v skladu z `ParseOpt` in omogoča zmanjšanje zgornje meje rekurzivne globine.
-- `parse_expression`: razčleni en sam izraz in vrne areno ter `ExprAstId`.
-- `parse_expression_with`: razčleni en sam izraz v skladu z `ParseOpt`.
-- `parse_replication_cmd`: razčleni en ukaz za kopiranje walsender in vrne `ReplicationCmd`.
-- `Lexer`: po vrsti proizvaja `Token`.
-- `lookup`: poizveduje po seznamu ključnih besed na stopnji prevajanja.
+- `parse`: Razčleni več izjav, ločenih s `;`, in vrne `Parsed` (`AstArena` skupaj s seznamom vrhovnih `StmtId`-jev).
+- `parse_with`: Razčleni več izjav v skladu s `ParseOpt`; omejitev globine rekurzije se lahko zmanjša.
+- `parse_expression`: Razčleni posamezen izraz in vrne aren ter `ExprAstId`.
+- `parse_expression_with`: Razčleni posamezen izraz v skladu s `ParseOpt`.
+- `parse_replication_cmd`: Razčleni ukaz replikacije walsenderja in vrne `ReplicationCmd`.
+- `Lexer`: Izdaja `Token`-e en po en.
+- `lookup`: Poisče v tabeli ključnih besed ob preklopu.
 
-### Skladišča vozlišč
+### Skupine vozlišč
 
-- `AstArena`: eno skladišče vozlišč in skladišče povezav med podvozlišči; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: ročaji indeksov tipa `u32`; `Span` beleži območje bajtov.
-- `NodeList`: zaporedno območje podvozlišč; `list_slice` in `list_iter` ne zahtevata alokacije.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` in `Generic`.
+- `AstArena`: Ena skupina vozlišč in skupina povezav podvozlišč; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: roči – indeksi tipa `u32`; `Span` zabeleži byte razpon.
+- `NodeList`: Zvezni razpon podvozlišč; `list_slice` in `list_iter` ne zahtevata dodelitve pomnilnika.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` in `Generic`.
 
 ### Izrazi
 
-- `Expr`: sklici na stolpce, literalni vrednosti, parametri, enarni/dvorni operaterji, predikati serije `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, siljena pretvorba tipa, indeksiranje, izbiranje polj, klici funkcij, `CASE`, matrike, konstrukcija vrstic, podvprašanja, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: kvalificirano ime, modifikatorji tipa, dimenzije matrike in razčlenjeni `SqlType`.
+- `Expr`: Sklici na stolpce, litali, parametri, unarni in binarni operacije, predikati družine `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, pretvorbe tipov, podindeksi, izbira polj, klici funkcij, `CASE`, nizi, konstruktorji vrstic, podizpisi, `EXISTS`, `COLLATE`, `AT TIME ZONE` in `DEFAULT`.
+- `TypeName`: Kvalificirana imena, modifikatorji tipov, dimenzije nizov in razčlanjeni `SqlType`.
 
-### Diagnoza
+### Diagnostika
 
-- `Error`: kategorija, sporočilo, vrstica, stolpec in premik bajta; `sqlstate` vrne `42601`, `54001` ali `22025`, `to_pg_diag` pa priloži lokacijo v izvorni kodi.
-- Če gnezdena globina preseže `ParseOpt::max_depth` (privzeto 192; ničelna vrednost obnovi privzeto), se vrne `stack depth limit exceeded`.
+- `Error`: Kategorija, sporočilo, vrstica, stolpec in byte odmik; `sqlstate` vrne `42601`, `54001` ali `22025`; `to_pg_diag` vsebuje pozicijo v vnosnem besedilu.
+- Če globina gnezdenja preseže `ParseOpt::max_depth` (privzeto 192; ničelna vrednost obnovi privzeto vrednost), se vrne `stack depth limit exceeded`.
 
-## Regresivni pregledi
+## Regresijska vrata
 
-Integracijski test prebere vse sklope Tier-1 iz `tool/pg_manifest.json` in posamično razčleni stavke v `pg/src/test/regress/sql`.
+Integracijski testi naložijo vse Tier-1 testne nize iz `tool/pg_manifest.json` in posamično razčlenijo vsako izjavo v `pg/src/test/regress/sql`.
 
-Preskoči se le negativni primeri, ki jih `expected` označi kot napake, ter deli testnih okvirjev, ki se ne pošljejo strežniku, kot so razširitve spremenljivk psql (`:name`) in predpomnilniki poizvedb `\p`/`\r`; vse preostale stavke Tier-1 morajo biti razčlenjene brez napak.
+Preskočijo se samo negativni primeri, označeni kot napake v `expected`, in delci testnih postav, ki se nikoli ne pošljejo na strežnik – kot so razširitve psql spremenljivk (`:name`) in ukazi vmesnega seznama vprašanj `\p`/`\r`; vse preostale Tier-1 izjave se morajo razčleniti brez napak.

@@ -1,12 +1,12 @@
 # anydb_pg_proto
 
-رمزگذار و رمزگشای خالص Rust برای پروتکل خطی PostgreSQL v3: پیام‌های سمت پیش‌رو و پس‌رو، دست‌دادن دوطرفه SCRAM-SHA-256، فرمت‌های متنی و باینری سازگار با `anydb_base::Datum`، و همچنین رمزگذاری و رمزگشایی `CopyBoth` و `pgoutput` v1–v4 مورد نیاز برای کپی منطقی.
+یک کدک خالص Rust برای پروتکل سیم‌بندی نسخه‌ی ۳ PostgreSQL: پیام‌های front-end و back-end، دستشک (handshake) دوسویه‌ی SCRAM-SHA-256، قالب‌های متنی و باینری که با `anydb_base::Datum` هم‌افزاری می‌کنند، و کدک‌های `CopyBoth` و `pgoutput` نسخه‌های ۱ تا ۴ برای تکثیر منطقی.
 
-بدون وابستگی به زمان‌باز اجرای غیرهمگام و بدون نگه‌داشتن socket. پیام‌ها مستقیماً بایت‌های دریافتی را وام می‌گیرند؛ کدگذاری در `WireBuf` پیاده‌سازی‌شده توسط فراخواننده نوشته می‌شود و لایه شبکه می‌تواند مستقیماً در بلوک‌های ارسالِ تخصیص‌یافته از پُل بنویسد و طول چهاربایتی را درجا بازپس‌گیری کند. تکه‌بندی و چسبیدن بسته‌ها بر عهده لایه شبکه است و این crate فقط تعداد بایت‌های تک‌فریمی و تعداد پارامترها را کنترل می‌کند.
+وابستگی به رن‌تایم async ندارد و مالکیت سوکتی هم ایجاد نمی‌کند. پیام‌ها مستقیماً بایت‌های دریافتی را ارجاع می‌دهند؛ کدگذاری روی `WireBuf` تعریف‌شده‌ی فراخوان نوشته می‌شود که لایه‌ی شبکه می‌تواند آن را مستقیماً در بافرهای ارسالِ استخری (pooled) بنویسد و مقدار چهاربایتی طول را درجا تکمیل کند. فریمینگ و ادغام (coalescing) توسط لایه‌ی شبکه انجام می‌شود؛ این کریت فقط تعداد بایت‌ها و تعداد پارامترهای هر فریم را اعتبارسنجی می‌کند.
 
-OIDهای پارامتر `Parse`، مقادیر پارامتر و کدهای فرمت `Bind` در مقیاس‌های متداول مستقیماً درون‌خطی ذخیره می‌شوند (8 پارامتر، 2 کد فرمت) و برای هر پیام حافظه توده‌ای جداگانه برای این فهرست‌ها تخصیص داده نمی‌شود؛ تنها هنگام فراتر رفتن از ظرفیت درون‌خطی به حافظه توده‌ای برمی‌گردد.
+برای پرس‌وجوهای گسترش‌یافته، شناسه‌های OID پارامترهای `Parse`، مقادیر پارامترهای `Bind` و کدهای قالب تا ابعاد رایج (۸ پارامتر، ۲ کد قالب) به‌صورت inline نگهداری می‌شوند؛ برای این فهرست‌ها تخصیص هپ (heap) به ازای هر پیام انجام نمی‌شود. تخصیص هپ تنها زمانی آغاز می‌شود که ظرفیت inline فراتر رفته باشد.
 
-مرحله راه‌اندازی از v3.0 تا v3.2 را پشتیبانی می‌کند: طول کلیدهای `CancelRequest` و `BackendKeyData` بر اساس طول سیمی تحلیل می‌شود و v3.2 می‌تواند کلیدهایی با 4 تا 256 بایت حمل کند. `PG19_PARAMETER_STATUS` پارامترهای استانداردی را که پس از تکمیل راه‌اندازی PG 19 باید بازگردانده شوند، ارائه می‌دهد.
+مرحله‌ی راه‌اندازی از نسخه‌ی ۳.۰ تا ۳.۲ را پشتیبانی می‌کند: طول کلید `CancelRequest` و `BackendKeyData` از طول روی سیم (on-wire) تحلیل می‌شود و نسخه‌ی ۳.۲ می‌تواند کلیدهایی با اندازه‌ی ۴ تا ۲۵۶ بایت را جابه‌جا کند. `PG19_PARAMETER_STATUS` فهرست پارامترهای استاندارد است که یک سرور پس از اتمام راه‌اندازی PG 19 باید گزارش دهد.
 
 ## استفاده
 
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // پارامترهای راه‌اندازی از builder وام گرفته می‌شوند و تا پیش از تکمیل کدگذاری باید زنده بمانند
+  // پارامترهای راه‌اندازی ارجاعی از builder گرفته می‌شوند؛ باید تا تکمیل کدگذاری زنده باقی بمانند
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Query و Sync دو پیام مجاور هستند و تجزیه‌گر آن‌ها را به‌ترتیب از یک بخش بایتی واحد استخراج می‌کند
+  // Query و Sync دو پیام مجاور هستند؛ پارسر آن‌ها را به‌توالی از همان برش بایتی استخراج می‌کند
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // اعداد صحیح گسترش‌یافته از OID ثابت و فرمت باینری big-endian استفاده می‌کنند
+  // اعداد صحیح گسترش‌یافته از یک OID ثابت و قالب باینری big-endian استفاده می‌کنند
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-نمونه کامل را در `examples/wire_round_trip.rs` ببینید.
+برای یک مثال کامل، به `examples/wire_round_trip.rs` مراجعه کنید.
 
-نتیجه رمزگشایی بایت‌های ورودی را وام می‌گیرد؛ بنابراین پیش از تجزیه بعدی باید پیام قبلی رها شود.
+نتایج کدگشایی‌شده از بایت‌های ورودی به‌صورت امانی استفاده می‌کنند، بنابراین پیام قبلی باید قبل از تجزیه‌ی بعدی آزاد شود.
 
 ### احراز هویت
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // در استقرار واقعی، verifier از pg_authid دریافت می‌شود
+  // در محیط تولید، تأییدکننده از pg_authid گرفته می‌شود
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // nonce ثابت امکان بازتولید را فراهم می‌کند؛ سمت سرور می‌تواند به‌جای آن از ServerExchange::random استفاده کند
+  // یک nonce ثابت بازتولیدپذیری را تضمین می‌کند؛ سرورها می‌توانند به ServerExchange::random تغییر وضعیت دهند
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-نمونه کامل را در `examples/scram_handshake.rs` ببینید.
+برای یک مثال کامل، به `examples/scram_handshake.rs` مراجعه کنید.
 
-## رابط‌ها
+## رابط برنامه‌نویسی
 
-### راه‌اندازی و سمت پیش‌رو
+### راه‌اندازی و فرانت‌اند
 
-- `FeStartupPacket`: شامل `StartupMessage`، `SSLRequest`، `GSSENCRequest` و `CancelRequest` است؛ `secret` در `CancelRequest` یک برش وام‌گرفته‌شده با محدودیت طول 4 تا 256 بایت است. پارامترهای راه‌اندازی دسترسی‌های `user`، `database`، `options` و `application_name` را فراهم می‌کنند.
-- `PROTOCOL_VERSION_3` و `PROTOCOL_VERSION_3_2`: شماره نسخه پروتکل؛ `SslRequest { direct }` نشان‌دهنده اتصال TLS مستقیم است که در آن اولین بایت همان TLS ClientHello باشد.
-- `PG19_PARAMETER_STATUS`، `SERVER_VERSION`، `SERVER_VERSION_NUM`، `CLIENT_ENCODING`، `DATE_STYLE` و `TIME_ZONE`: پارامترهای مذاکره راه‌اندازی PG 19.
-- `StartupParamBuilder`: جفت‌های پارامتر `name\0value` را می‌چسباند؛ `StartupParam` بایت‌های آن را به‌صورت تکرارکننده وام می‌گیرد.
-- `FeMessage`: شامل `Query`، `Parse`، `Bind`، `Describe`، `Execute`، `Close`، `Sync`، `Flush`، `Terminate`، `CopyData`، `CopyDone`، `CopyFail`، `PasswordMessage`، `SaslInitialResponse` و `SaslResponse` است.
-- `AuthKind`: تعیین می‌کند که نشانگر مشترک `p` باید به‌عنوان رمز عبور متنی/MD5 یا پاسخ SASL تجزیه شود.
+- `FeStartupPacket`: `StartupMessage`، `SSLRequest`، `GSSENCRequest`، `CancelRequest`؛ `secret` در `CancelRequest` یک قطعه‌ی امانی با محدودیت طول ۴ تا ۲۵۶ بایت است. پارامترهای راه‌اندازی دسترسی‌دهنده‌هایی برای `user`، `database`، `options` و `application_name` دارند.
+- `PROTOCOL_VERSION_3`، `PROTOCOL_VERSION_3_2`: شماره‌های نسخه‌ی پروتکل؛ `SslRequest { direct }` یک اتصال مستقیم TLS را علامت‌گذاری می‌کند که بایت اول آن TLS ClientHello است.
+- `PG19_PARAMETER_STATUS`، `SERVER_VERSION`، `SERVER_VERSION_NUM`، `CLIENT_ENCODING`، `DATE_STYLE`، `TIME_ZONE`: پارامترهای مذاکره‌ی راه‌اندازی PG 19.
+- `StartupParamBuilder`: جفت‌های پارامتر `name\0value` را به هم می‌چسبانند؛ `StartupParam` از iterator بایت‌های خود به‌صورت امانی استفاده می‌کند.
+- `FeMessage`: `Query`، `Parse`، `Bind`، `Describe`، `Execute`، `Close`، `Sync`، `Flush`، `Terminate`، `CopyData`، `CopyDone`، `CopyFail`، `PasswordMessage`، `SaslInitialResponse`، `SaslResponse`.
+- `AuthKind`: تعیین می‌کند که نشان‌دهنده‌ی مشترک `p` به‌عنوان رمز عبور ساده/MD5 یا پاسخ SASL تفسیر شود.
 
-### سمت پس‌رو
+### بک‌اند
 
-- `BeMessage`: شامل تمام پیام‌های `Authentication*`، `ParameterStatus`، `BackendKeyData`، `ReadyForQuery`، `RowDescription`، `DataRow`، `CommandComplete`، `ParseComplete`، `BindComplete`، `CloseComplete`، `NoData`، `ParameterDescription`، `EmptyQueryResponse`، `NegotiateProtocolVersion`، `ErrorResponse`، `NoticeResponse`، `NotificationResponse`، `CopyInResponse`، `CopyOutResponse`، `CopyBothResponse`، `CopyData`، `CopyDone` و `CopyFail` است.
-- `ErrorResponse`: تمام فیلدهای `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState`: یک SQLSTATE پنج‌بایتی که شرایط متداول آن به‌صورت ثابت‌های مرتبط ارائه شده‌اند؛ شامل زمان‌اتمام تراکنش `25P04`، زمان‌اتمام تراکنش خالی `25P03`، در دسترس‌نبودن قفل `55P03`، زمان‌اتمام نشست خالی `57P05`، تراکنش شکست‌خورده `25P02`، قفل‌زدگی `40P01` و عملیات غیرمجاز درون تراکنش فعال `25001`.
-- `FieldDescription`: نام ستون، OID جدول، شماره ویژگی، OID نوع، عرض، توضیحات نوع و فرمت؛ `new_array` یک ستون آرایه یک‌بعدی ایجاد می‌کند و اگر نوع عنصر OID آرایه نداشته باشد، `None` بازگردانده می‌شود.
+- `BeMessage`: همهٔ `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
+- `ErrorResponse`: تمامی فیلدهای `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
+- `SqlState`: SQLSTATE پنج‌بایتی؛ شرایط رایج به‌صورت ثابت‌های وابسته در دسترس هستند؛ شامل مهلت پایان تراکنش `25P04`, مهلت پایان راکددرتراکنش `25P03`, در دست نبودن قفل `55P03`, مهلت پایان جلسهٔ راکد `57P05`, تراکنش ناموفق `25P02`, گره‌میر `40P01`, و ممنوعیت عملیات در تراکنش فعال `25001`.
+- `FieldDescription`: نام ستون، OID جدول، شمارهٔ ویژگی، OID نوع، عرض، بازساز نوع، و فرمت؛ `new_array` یک ستون آرایهٔ یک‌بُعدی تولید می‌کند و در صورتی که نوع عنصر OID آرایهٔ معینی نداشته باشد، مقدار `None` برمی‌گرداند.
 
 ### کدگذاری و محدودیت‌ها
 
-- `WireBuf`: رابط مقصد کدگذاری است و `Vec<u8>` پیاده‌سازی پیش‌فرض آن است؛ لایه شبکه می‌تواند این رابط را روی بلوک‌های ارسالِ تخصیص‌یافته از پُل پیاده‌سازی کند تا پیام‌ها مستقیماً در بلوک‌های ارسال نوشته شوند.
-- `MAX_FRAME_LEN`: حداکثر پیش‌فرض تک‌فریم 64 MiB است؛ طول اعلام‌شده‌ای که از این حد فراتر رود، رد می‌شود.
-- `MAX_UNAUTH_FRAME_LEN`: حداکثر تک‌فریم پیش از تکمیل احراز هویت 16 KiB است تا از بزرگ‌نمایی بافر در اتصال‌های احراز‌نشده جلوگیری شود.
-- `MAX_PARAM_COUNT`، `MAX_FIELD_COUNT` و `MAX_ARRAY_LEN`: حداکثر شمار پارامترها، ستون‌های نتیجه و عناصر آرایه.
-- `MAX_SASL_METHOD`: حداکثر تعداد سازوکارهای SASL اعلام‌شده در یک درخواست احراز هویت.
-- `MAX_STARTUP_PACKET_LEN`: حداکثر طول بسته راه‌اندازی، منطبق با 10000 بایت در PostgreSQL.
+- `WireBuf`: رابط هدف کدگذاری؛ `Vec<u8>` پیاده‌سازی پیش‌فرض است؛ لایهٔ شبکه می‌تواند آن را برای بافرهای گروهی ارسال پیاده‌سازی کند تا پیام‌ها مستقیماً در بافر نوشته شوند.
+- `MAX_FRAME_LEN`: محدودیت پیش‌فرض هر فریم برابر 64 MiB؛ طول اعلام‌شده‌ای که از این حد فراتر رود، رد می‌شود.
+- `MAX_UNAUTH_FRAME_LEN`: محدودیت هر فریم برابر 16 KiB پیش از تکمیل احراز هویت، به‌منع افزایش مصرف بافر توسط اتصالات بدون احراز هویت.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: سقف تعداد پارامترها، تعداد ستون‌های نتیجه، و تعداد عناصر آرایه.
+- `MAX_SASL_METHOD`: سقف تعداد سازوکارهای SASL اعلان‌شده در یک درخواست احراز هویت.
+- `MAX_STARTUP_PACKET_LEN`: حداکثر اندازهٔ بستهٔ راه‌اندازی، مطابق 10000 بایت PostgreSQL.
 
-### شناسه OID نوع و Datum
+### OIDهای نوع و Datum
 
-- `array_oid`، `element_oid`، `is_array_oid`، `type_len`: نگاشت یکپارچه OID اسکالر و OID آرایه؛ مستقیماً از `anydb_pg_err::OidMap` و `SqlType` استفاده می‌شود و جدول تکراری OID آرایه نگهداری نمی‌شود؛ `typlen` انواع با عرض ثابت را پوشش می‌دهد، `cstring` برابر با `-2` و `vector` متغیرطول است.
-- `DynamicOidMap`: بر اساس `Type ('Y')` در جریان کپی، OIDهای پویای سمت انتشار را یاد می‌گیرد و بر اساس OID یا نام نوع، جست‌وجوی دوطرفه‌ای برای `i8`، `u8`، `u16`، `u32`، `u64`، `i128`، `u128` و `vector` انجام می‌دهد.
-- `encode_datum_text`، `encode_datum_binary`: اعداد صحیح با `itoa` و اعداد شناور با `zmij` مستقیماً در بافر خروجی نوشته می‌شوند.
-- `encode_datum_typed`: بر اساس نوع ستون، پیشوند متنی و پرچم باینری `is_cidr` را برای `inet` و `cidr` متمایز می‌کند؛ به متن `timestamptz` جابه‌جایی `+00` افزوده می‌شود.
-- `DecodeBuf`: رمزگشایی متنی و باینری؛ رشته‌های متنی و بایتی از ورودی استفاده می‌کنند، درحالی‌که `numeric`، `bytea` با خروجی escape‌شده، `vector` و `varbit` باینری از بافر داخلی استفاده می‌کنند.
-- پوشش `bool`، تمام عرض‌های عدد صحیح، `float4`/`float8`، `text`، `bytea`، `uuid`، `timestamp`، `timestamptz`، `date`، `time`، `timetz`، `interval`، `vector`، `jsonb`، `pg_lsn`، `bit`/`varbit`، `inet`/`cidr` و `numeric` را دارد.
-- `pg_lsn` به‌صورت `Uint8` رمزگشایی می‌شود و متن `varbit` به‌صورت `Text`؛ هیچ‌کدام در `Datum` گونهٔ مستقلی ندارند.
-- `infinity` در `timestamp` و آرایه‌های چندبعدی خارج از محدودهٔ نمایش‌پذیر `Datum` هستند و خطای `Unsupported` برمی‌گردانند.
-- `encode_array_text`، `decode_array_text`، `encode_array_binary`، `decode_array_binary`: قالب‌های متنی و باینری آرایهٔ یک‌بعدی؛ کدگذاری تک‌تک عناصر بر اساس نوع اعلام‌شده.
-- `encode_record_binary`، `decode_record_binary`: توالی باینری فیلدهای `record` مرکب گمنام (OID 2249)؛ بار مفید هر فیلد مطابق نوع خود دست‌نخورده باقی می‌ماند و آرایه‌هایی مانند `text[]` را می‌توان به‌صورت تو در تو دربر گرفت.
-- `encode_record_array_binary`، `decode_record_array_binary`: رفت‌وبرگشت باینری آرایهٔ `_record` (OID 2287)؛ سرآغاز آرایه و طول هر عنصر به‌طور یکپارچه با ساختار با طول ثابت تجزیه می‌شود.
-- `ArrayHead`، `ArrayDimHead`، `RecordHead`، `RecordFieldHead`: ساختارهای با طول ثابت `zerocopy` با استفاده از بزرگ‌انداز `I32`/`U32`؛ پیشوندهای آرایه و رکورد مرکب دیگر به‌دست بر اساس جابه‌جایی بایتی برش داده نمی‌شوند.
-- `RECORD_OID`، `RECORD_ARRAY_OID`، `UNKNOWN_OID`: ثابت‌های OID استاندارد برای `record`، `_record` و `unknown`؛ پارامتر `unknown` در هر دو قالب متنی و باینری به‌صورت متنی متصل می‌شود.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: نگاشت یکپارچه میان OIDهای اسکالر و آرایه، با استفاده مستقیم از `anydb_pg_err::OidMap` و `SqlType` بدون حفظ جدول جداگانه‌ای از OIDهای آرایه؛ `typlen` انواع پهنای ثابت را پوشش می‌دهد، `cstring` مقدار `-2` دارد و `vector` متغیر‌طول است.
+- `DynamicOidMap`: OIDهای پویا را بر اساس `Type ('Y')` در جریان تکثیر از ناشر فرا می‌گیرد؛ جستجوی دوسویه بر اساس OID یا نام نوع برای `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` و `vector` را پشتیبانی می‌کند.
+- `encode_datum_text` و `encode_datum_binary`: اعداد صحیح از طریق `itoa` و اعداد اعشاری از طریق `zmij` مستقیماً در بافر خروجی نوشته می‌شوند.
+- `encode_datum_typed`: پیشوند متنی و پرچم `is_cidr` باینری را بر اساس نوع ستون، بین `inet` و `cidr` تمایز می‌دهد؛ یک آفست `+00` را به متن `timestamptz` افزودن می‌کند.
+- `DecodeBuf`: کدگذاری معکوس متنی و باینری؛ رشته‌های متنی و بایتی از ورودی قرض می‌گیرند، در حالی که `numeric`، `bytea` فرار-شده، `vector` و `varbit` باینری از یک بافر داخلی قرض می‌گیرند.
+- پوشش `bool`، تمام عرض‌های عدد صحیح، `float4`/`float8`، `text`، `bytea`، `uuid`، `timestamp`، `timestamptz`، `date`، `time`، `timetz`، `interval`، `vector`، `jsonb`، `pg_lsn`، `bit`/`varbit`، `inet`/`cidr` و `numeric`.
+- `pg_lsn` به `Uint8` و متن `varbit` به `Text` کدگذاری معکوس می‌شوند؛ هیچ‌کدام واریانت اختصاصی در `Datum` ندارند.
+- `infinity` برای `timestamp` و آرایه‌های چندبعدی فراتر از محدوده قابل بیان `Datum` هستند؛ خطای `Unsupported` برمی‌گردد.
+- `encode_array_text`، `decode_array_text`، `encode_array_binary`، `decode_array_binary`: فرمت‌های متنی و باینری برای آرایه‌های یک‌بُعدی؛ هر عنصر بر اساس نوع اعلام‌شده آن کدگذاری می‌شود.
+- `encode_record_binary` و `decode_record_binary`: دنباله باینری میدان‌ها برای `record` ترکیبی ناشناس (OID 2249)؛ بدنه میدان‌ها بر اساس نوع مربوطه بدون تغییر نگه داشته می‌شود و آرایه‌هایی مانند `text[]` قابل تودرتوب‌سازی هستند.
+- `encode_record_array_binary` و `decode_record_array_binary`: دور-مسیر باینری برای آرایه‌های `_record` (OID 2287)؛ سرتاسل آرایه و طول هر عنصر به‌طور یکنواخت از طریق یک struct با اندازه ثابت تفسیر می‌شود.
+- `ArrayHead`، `ArrayDimHead`، `RecordHead`، `RecordFieldHead`: ساختارهای ثابت-اندازه `zerocopy` با `I32`/`U32` big-endian؛ پیشوند آرایه و ریکارد ترکیبی دیگر به‌صورت دستی با جابه‌جایی بایتی برش نمی‌خورند.
+- `RECORD_OID`، `RECORD_ARRAY_OID`، `UNKNOWN_OID`: ثابت‌های استاندارد OID برای `record`، `_record` و `unknown`؛ پارامترهای `unknown` در هر دو فرمت متنی و باینری به‌عنوان متن بایند می‌شوند.
 
 ### SCRAM و MD5
 
-- `ServerSecret`: تجزیه، تولید و خروجی `SCRAM-SHA-256$<تعداد تکرار>:<نمک>$<StoredKey>:<ServerKey>` را انجام می‌دهد.
-- مشتری و سرور پیش از PBKDF2، SASLprep (RFC 4013) را بر رمز عبور اعمال می‌کنند؛ اگر نرمال‌سازی ممکن نباشد، به بایت‌های اصلی بازمی‌گردند، مطابق با PostgreSQL.
-- `ServerExchange`: دست‌دادن سه‌مرحله‌ای سمت سرور؛ `client_first` پیام `server-first-message` را برمی‌گرداند و `client_final` اثبات را تأیید کرده و `server-final-message` را بازمی‌گرداند.
-- `ClientExchange`: دست‌دادن سمت مشتری؛ `first`، `final_message`، `verify_server_final`.
-- `md5_password`: پاسخ قدیمی PostgreSQL به‌شکل `md5(md5(password || user) || salt)` را تولید می‌کند.
+- `ServerSecret`: تجزیه، تولید و خروجی‌دهی `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- هر دو کلاینت و سرور پیش از PBKDF2، SASLprep (RFC 4013) را روی گذرواژه اعمال می‌کنند؛ اگر نرمال‌سازی ممکن نباشد، به بایت‌های خام بازمی‌گردند، مطابق با PostgreSQL.
+- `ServerExchange`: دست‌مسلطی سه‌مرحله‌ای سمت سرور؛ `client_first` مقدار `server-first-message` را برمی‌گرداند و `client_final` اثبات را بررسی و `server-final-message` را برمی‌گرداند.
+- `ClientExchange`: دست‌مسلطی سمت کلاینت؛ `first`، `final_message`، `verify_server_final`.
+- `md5_password`: پاسخ قدیمی PostgreSQL با فرمت `md5(md5(password || user) || salt)` را تولید می‌کند.
 
-### کپی منطقی
+### تکراری منطقی
 
-- `ReplMsg`: `XLogData` (`'w'`)، `PrimaryKeepalive` (`'k'`)، `StandbyStatusUpdate` (`'r'`) و `HotStandbyFeedback` (`'h'`) در جریان `CopyBoth`؛ هنگام کدگذاری برچسب بیرونی `CopyData` درج نمی‌شود و `parse` نیز بار مفید آن را دریافت می‌کند.
-- `PgOutputMsg`: `Begin`، `Commit`، `Origin`، `Message ('M')`، `Type`، `Relation`، `Insert`، `Update`، `Delete`، `Truncate`، به‌علاوهٔ تراکنش‌های جریان‌ای v2، `BeginPrepare ('b')`/دومرحله‌ای v3 و `StreamAbort` افزوده‌شده در v4؛ چیدمان `Prepare` و `StreamPrepare` یکسان است و هر دو با `flag` آغاز می‌شوند. از v2 به بعد، در تراکنش‌های جریان‌ای `xid` بلافاصله پس از بایت برچسب `Message`/`Type`/`Relation` قرار می‌گیرد و `parse_in_stream` در دسترس است.
-- `PgOutputVersion`: از `V1` تا `V4`؛ `StreamAbort` در v2/v3 فقط `xid` و `subxid` دارد، در v4 `abort_lsn` و `abort_time` افزوده شده‌اند؛ کدگذاری و رمزگشایی چیدمان را دقیقاً بر اساس نسخه انتخاب می‌کنند.
-- `TupleData`، `TupleValue`، `OldTuple`: چهار نوع مقدار ستون (`'n'`، `'u'`، `'t'`، `'b'`) بایت‌های فریم را بدون کپی (صفرکپی) به‌طور امانی به‌کار می‌برند.
-- `PgLsn`: نمایش و تحلیل شش‌ده‌گانه در قالب `X/YYYYYYYY`؛ `PG_EPOCH_UNIX_MICRO` و `PG_EPOCH_UNIX_DAY` جابجاییِ اپوک نسبت به 2000-01-01 را مشخص می‌کنند.
+- `ReplMsg`: `XLogData` (`'w'`)، `PrimaryKeepalive` (`'k'`)، `StandbyStatusUpdate` (`'r'`) و `HotStandbyFeedback` (`'h'`) در جریان `CopyBoth`؛ رمزنگاری علامت بیرونی `CopyData` را حذف می‌کند و `parse` نیز بدنه‌ی پیام را می‌پذیرد.
+- `PgOutputMsg`: `Begin`، `Commit`، `Origin`، `Message ('M')`، `Type`، `Relation`، `Insert`، `Update`، `Delete`، `Truncate`، به‌علاوه تراکنش‌های جریان‌دار نسخه ۲، `BeginPrepare ('b')`/دوفازی نسخه ۳ و `StreamAbort` گسترش‌یافته در نسخه ۴؛ `Prepare` و `StreamPrepare` چیدمان یکسانی دارند و هر دو با `flag` آغاز می‌شوند. از نسخه ۲ به بعد، تراکنش‌های جریان‌دار `xid` را بلافاصله پس از بایت نشانگر `Message`/`Type`/`Relation` قرار می‌دهند و `parse_in_stream` در دسترس است.
+- `PgOutputVersion`: از `V1` تا `V4`؛ `StreamAbort` در نسخه‌های ۲/۳ تنها `xid` و `subxid` را حمل می‌کند و نسخه ۴ `abort_lsn` و `abort_time` را اضافه می‌کند؛ رمزنگاری و رمزگشایی دقیقاً چیدمان را بر اساس نسخه انتخاب می‌کنند.
+- `TupleData`، `TupleValue`، `OldTuple`: استفاده بدون کپی از بایت‌های فریم برای چهار نوع مقدار ستونی `'n'`، `'u'`، `'t'`، `'b'`.
+- `PgLsn`: نمایش و تجزیه‌ی بیس ۱۶ `X/YYYYYYYY`؛ `PG_EPOCH_UNIX_MICRO` و `PG_EPOCH_UNIX_DAY` مقادیر جابه‌جایی از مبدأ ۲۰۰۰-۰۱-۰۱ را ارائه می‌دهند.

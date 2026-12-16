@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-Enjin PostgreSQL 19 dalam proses. Ia merapatkan direktori, sesi, DDL, DML, rutin, keadaan lapisan kedua dan replikasi logik menjadi modul statik yang boleh dipacu oleh pelayan protokol baris.
+Enjin PostgreSQL 19 dalam proses. Ia menggabungkan katalog, sesi, DDL, DML, rutin, keadaan peringkat kedua, dan replikasi logik ke dalam satu modul statik yang dipacu oleh pelayan protokol wayar.
 
-## Masalah yang diselesaikannya
+## Masalah yang Diselesaikannya
 
-Tindanan pelaksanaan PostgreSQL jauh lebih besar daripada protokol baris itu sendiri. Menggabungkan enjin dengan pelayan protokol ke dalam satu pakej lapisan aplikasi akan memaksa enjin lain untuk memautkan parser dan pelaksana ini, serta menyebabkan lapisan aplikasi mengembang sehingga sukar untuk disemak.
+Timbunan pelaksanaan PostgreSQL jauh lebih besar daripada protokol wayar itu sendiri. Menggabungkan enjin dan pelayan protokol ke dalam satu peti lapisan aplikasi memaksa enjin lain memautkan pengurai dan pelaksana ini, lalu mengembangkan lapisan aplikasi sehingga sukar diaudit.
 
-Crate ini hanya mengekalkan bahagian enjin PostgreSQL:
+Peti ini hanya mengekalkan bahagian enjin PostgreSQL:
 
-- Pemerkasaan direktori, direktori penyewa dan cache deskriptor
-- Laluan penuh pelaksanaan sesi: `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, partisi, indeks, pencetus dan rutin PL/pgSQL
-- Keadaan lapisan kedua (HNSW, GIN, carian teks penuh, limpahan)
+- Pemerkasaan katalog, katalog organisasi, dan sandaran cache deskriptor
+- Pelaksanaan sesi: keseluruhan saluran paip `parser -> plan -> exec -> sysview -> gen`
+- DDL, DML, pembahagian, indeks, pencetus, dan rutin PL/pgSQL
+- Keadaan peringkat kedua (HNSW, GIN, carian teks penuh, limpahan)
 - Replikasi logik dua hala dan hos sambungan pemalam
 
-Keyspace bebas protokol, langganan perubahan direktori, GC dan konfigurasi datang daripada [`anydb_runtime`](https://crates.io/crates/anydb_runtime); pelayan protokol baris datang daripada `anydb_pg_server`.
+Keyspace tidak bergantung protokol, langganan perubahan katalog, GC, dan konfigurasi datang daripada [`anydb_runtime`](https://crates.io/crates/anydb_runtime); pelayan protokol wayar datang daripada `anydb_pg_server`.
 
-## Cara penggunaan
+## Penggunaan
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` mengikat pengesahan penyewa sebenar, replikasi masuk, keluaran `pgoutput` dan jenis pelayan protokol baris; lapisan aplikasi boleh mendaftar secara terus tanpa memerlukan pelaksanaan pemegang tempat.
+`PgModule` menyambungkan pengesahan organisasi sebenar, replikasi masuk, `pgoutput` keluar, dan jenis pelayan protokol wayar; lapisan aplikasi mendaftarkannya secara langsung—tiada stub penanda tempat diperlukan.
 
 ## Ciri-ciri
 
-- Ciri kosong: enjin itu sendiri
-- `mock`: Mengaktifkan simulator TiKV/PD dalam proses untuk ujian dan penyahpepijat peranti tunggal
-- `pg_abi`: Memautkan hos sambungan C asli
-- `builtin_all` dan ciri sambungan individu (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Mengaktifkan sambungan terbina dalam
+- Tiada ciri diaktifkan: teras enjin
+- `mock`: mengaktifkan simulator TiKV/PD dalam proses untuk pengujian dan penyahpepijatan nod tunggal
+- `pg_abi`: memautkan hos sambungan C asli
+- `builtin_all` dan ciri sambungan individu (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): mengaktifkan sambungan terbina dalam
 
-`mock` tidak akan disertakan dalam binaan keluaran.
+`mock` dikecualikan daripada binaan keluaran.

@@ -1,14 +1,14 @@
 # anydb_pg_repl
 
-Macasárthas loighciúil dhá-threo idir PostgreSQL 19 caighdeánach agus TiKV.
+Dhálú loighciúil dhéthreoch idir PostgreSQL 19 caighdeánach agus TiKV.
 
-Sa treo amach, déantar TiKV CDC a thiontú go `pgoutput` v1–v4; is féidir le leithreas PostgreSQL 19 gan aon athrú `CREATE SUBSCRIPTION` a rith go díreach ar `anydb`.
+Tionónn an treo amach CDC TiKV i `pgoutput` v1–v4; is féidir le cóip PostgreSQL 19 gan aon athrú `CREATE SUBSCRIPTION` a rith in aghaidh `anydb` go díreach.
 
-Sa treo isteach, tógtaer ón bpríomhleithreas caighdeánach, coinnítear colúin TOAST nach athraíodh, agus cuirtear comhartha le gach scríbhneoireacht chun cosc a chur ar an CDC amach na scríbhneoireachtaí a bhuailt ar ais chuig an bpríomhleithreas.
+Íobhnaíonn an treo isteach príomhaí caighdeánach, coinníonn colúin TOAST neamh-athraithe, agus luaiseann gach scríobh chun cosc a chur ar an gCDC amach scríbhní a chur ar ais go dtí an príomhaí.
 
-## Treo Amach
+## Amach
 
-Mapálann `LsnTsoCodec` stampáil ama comhlánaigh TiKV go trí shuíomh PostgreSQL:
+Maipíonn `LsnTsoCodec` ama-commit TiKV go trí shuíomh PostgreSQL:
 
 ```text
 Begin.final_lsn   = commit_ts << 1
@@ -16,30 +16,30 @@ Commit.commit_lsn = commit_ts << 1
 Commit.end_lsn    = (commit_ts << 1) | 1
 ```
 
-Cruthaíonn an mapáil seo ord iomlán ar na 59 n-bith is ísle den TSO. Ag tosú, dhiúltaíonn `assert_commit_ts` do stampálacha ama atá lasmuigh den fhuinneog.
+Cruthaíonn an mhaipíocht oirdiúl iomlán thar na 59 bit íochtaracha den TSO. Ag tosú, diaightaíonn `assert_commit_ts` amaigh atá lasmuigh den fhuinneog.
 
-Ní sháraíonn `PrimaryKeepalive.wal_end` `(min_unflushed_commit_ts - 1) << 1`; ní dheimhneoidh croíthea trasacú nach seoltar go fóill chuig an leithreas.
+Ní mhaireann `PrimaryKeepalive.wal_end` thar `(min_unflushed_commit_ts - 1) << 1`; ní aithníonn léana riamh gnothachais nach seachadta fós don chóip.
 
-Déileálann `ReplHandlerSpi` le `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` agus `START_REPLICATION ... LOGICAL`. Glactar le `systemid` mar `hash64(pd_cluster_id, keyspace_id)`, gan aon aitheantóir PD a nochtadh.
+Achoisíonn `ReplHandlerSpi` `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT`, agus `START_REPLICATION ... LOGICAL`. Suiteáiltear `systemid` mar `hash64(pd_cluster_id, keyspace_id)`, gan aon aitheantas PD a nochtadh.
 
-Téann roghanna `streaming`, `two_phase` agus `messages` ó `START_REPLICATION` isteach in `StreamSetup` agus sa sruth foilsithe gan athrú. Éilíonn `streaming` go mbeadh `proto_version` ar a laghad 2, agus éilíonn `two_phase` ar a laghad 3 ina theannta sin go raibh `two_phase` cheadaite nuair a cruthaíodh an sliotán; ar an méid eile, seoltar earráid phrótacail.
+Nasctar na roghanna `streaming`, `two_phase`, agus `messages` ar `START_REPLICATION` leagan as uimh mar atá isteach i `StreamSetup` agus an sruth scaipeála. Éilíonn `streaming` ar `proto_version` ≥ 2; éilíonn `two_phase` ar ≥ 3 agus go raibh `two_phase` cumasaithe ag cruthú an sloc; má ní, fanntar earráid phrótacail.
 
-Scríobhtar staid an tslíotáin go `SYS_REPL_SLOT`, agus méadaíonn epoch an chíos go monatónach. Is scríbhneoireachtaí compare-and-put ar an sraith a léitear iad an t-éileamh, an dearbhú agus an scaoileadh; ní féidir le dhá oibrí an t-epoch céanna a bhuachan ag an am céanna; faigheann an t-oibrí seana `LeaseFenced` agus ní shcriobhfaidh sé thar an suíomh a dheimhníodh. Le gach `StandbyStatusUpdate`, gairtear `SetGCBarrier` PD ag `confirmed_commit_ts - 1` chun bacaire GC a shuiteáil, a aithnítear mar `anydb_ks{id}_slot_{id}` le réimír keyspace.
+Scriostaer stád an sloc i `SYS_REPL_SLOT`; méadaíonn eipoc an leasa go monatónach. Is scríbhní comparáidí agus cuí isteach atá ag faghdú, aitheanta, agus scaoileadh ar fad in aghaidh an rón a léitear roimhe, mar sin ní féidir le dhá oibrí an céanna eipoc a bhuann ag an am céanna; faigheann oibrí seasta `LeaseFenced` agus ní oscríobhfaidh sé suíomh aithinithe cheana. Gairíonn gach `StandbyStatusUpdate` `SetGCBarrier` PD le `confirmed_commit_ts - 1` chun barráire GC a shuiteáil, a aithnítear leis an réamhthéarma teagaispeach `anydb_ks{id}_slot_{id}`.
 
-Coinníonn `SYS_REPL_SNAPSHOT` taifid `SNAPSHOT 'export' | 'use' | 'nothing'` ar leibhéal an chnuais; is féidir le aon oibrí `tablesync` ar aon chroí an t-`snapshot_ts` céanna a léamh. Nuair a easpórtáiltear an snapshot, cláraítear freisin pointe sábháilte seirbhíse PD chun cosc a chur ar GC athchúrsáil sula gcríochnófar an `COPY` tosaigh.
+Glasaíonn `SYS_REPL_SNAPSHOT` taifid leibhéal an chlúir de `SNAPSHOT 'export' | 'use' | 'nothing'`, ionas gur féidir leis an oibrí `tablesync` ar aon chúinn an `snapshot_ts` céanna a léamh. Nuair a esportáiltear snapshot, cláraítear pointe sábháilte seirbhís PD freisin chun cosc a chur ar an `COPY` tosaigh a bheith á shgaradh ag GC sula gcríochnaíonn sé.
 
-## Fhrámaí
+## Fráma
 
-Chomhcheanglaíonn `ResolvedHeap` an sruth sonraí le himeachtaí `SYS_META_OBJ` / `SYS_DDL_JOB` ina n-ord amháin de réir `(commit_ts, start_ts)`.
+Iarmhíonn `ResolvedHeap` sruthanna sonraí le heimeachtaí `SYS_META_OBJ` / `SYS_DDL_JOB` ina seicheamh aonair in ord `(commit_ts, start_ts)`.
 
-- I mód A, seolann `TRUNCATE` `Truncate ('T')` ag a stampáil ama comhlánaigh féin, in aonaid roghanna `CASCADE` agus `RESTART IDENTITY` den abairt, cláraíonn an seanscóp a chuirtear as feidhm, agus mascáiltear na heochracha scrioite diuláithe don `old_scope_id`.
-- Seolann cineálacha leathaithe (`i8..u128`, `vector`) `Type ('Y')` roimh an gcéad `Relation ('R')` a tagann i ndáil leo.
-- Ní shocraíonn `Relation` ach an bratach phríomh-eochair `0x01`; soláthraíonn catalóg an leithreas `NOT NULL` agus luachanna réamhshocraithe.
-- Déantar an `OldValue` (fionraíoch) a fhiosrú ar `commit_ts - 1`; mura bhfuil sé ann fós, éiríonn earráid — ní láimhseálfar nuashonrú riamh mar chur isteach.
-- Iompraíonn taifid stop v4 24 bhite de `abort_lsn` / `abort_time`.
-- Gintear trasacú ó shraith go sraith; glantar an scuab sheolta idir gach sraith, agus ní bhíonn níos mó ná 64 MiB i mbuffar ar aon tsruth amháin (`ReplConfig::max_buffer_len`).
+- Soláirfidh `TRUNCATE` Mhóid A `Truncate ('T')` ag a dháta-uaire sábháilte féin, i dteannta na mbits roghnaigh `CASCADE` agus `RESTART IDENTITY` den abairt, cláraíonn scóipanna sinsearacha éirithe, agus léimníonn an eochair scrionta-anamhainnithe do `old_scope_id`.
+- Cuirfidh cineálacha forleabha (`i8..u128`, `vector`) `Type ('Y')` sula n-aitheortar iad ag an gcéad `Relation ('R')`.
+- Socróidh `Relation` comhartha eochair phríomha `0x01` amháin; soláthrófar `NOT NULL` agus luachanna réamhshocraithe ag catalog an chóipe.
+- Déanfar cuardach ar `OldValue` caillte fuartha ag `commit_ts - 1`; má bhíonn sé in easiarth go fóin, eascraíonn earráid—ní chuirtear nuashonruithe i bhfeidhm mar chur isteach.
+- Iolraíonn taifid scata v4 24 bhyte d'`abort_lsn` / `abort_time`.
+- Soláirtear trantais líne ar líne; scealann an ceo sábhála idir na línte, agus buafairíonn aon shruth 64 MiB ar a bharr (`ReplConfig::max_buffer_len`).
 
-## Treo Istigh
+## Isteach
 
 ```rust
 use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
@@ -55,23 +55,23 @@ async fn subscribe() -> anydb_pg_repl::Result<()> {
 }
 ```
 
-Glacann `SslMode` le `disable`, `allow`, `prefer`, `require`, `verify-ca` agus `verify-full`.
+Glacann `SslMode` le `disable`, `allow`, `prefer`, `require`, `verify-ca`, agus `verify-full`.
 
-Riteann `PgReplSubscriber` `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, an `COPY` tosaigh agus `START_REPLICATION ... (origin 'none', proto_version '4')` as a chéile. Tugann `applied_lsn` an suíomh comhlánaigh deireanach a scríobhadh go harddhíske; is féidir leis an tairgtheoir é a phéimeatachú agus é a sheoladh chuig `resume_from` tar éis athcheangail.
+Rinneann `PgReplSubscriber` go seicheamhach `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, an `COPY` tosaigh, agus `START_REPLICATION ... (origin 'none', proto_version '4')`. Tabhaíonn `applied_lsn` an suíomh sábháilte inbhuanaithe deiridh, is féidir leis an gcaighnéadach é a shábháil agus a chur chuig `resume_from` i ndiaidh athnasc.
 
-Cuirtear na teachtaireachtaí a fhaightear ag `InboundState` i bhfeidhm ar `InboundSink`. Cláraíonn `Origin` an suíomh is déanaí ón bhfoinse uachtair agus íocann sé; íocann `Message` gan staid a athrú; osclaíonn `BeginPrepare` trasacú dhá chéim; seoltar `Prepare` ina dhiaidh sin chuig `InboundSink::prepare`. Nuair a dhítear colún `'u'`, léitear an tsraith reatha TiKV ar dtús agus scríobhtar an luach bunaidh ar ais; ní scríobhfar `NULL` riamh.
+Cuirfidh `InboundState` na teachtaireachtaí fháighte i bhfeidhm ar `InboundSink`. Cláraíonn `Origin` an suíomh foinse uachtarach is déanaí agus tógtar; tógtar `Message` gan aon athrú ar an staid; osclaíonn `BeginPrepare` trantais dá-éagsa, agus ceannachas do `InboundSink::prepare` ag `Prepare`. Nuair a bhíonn colún `'u'` á bhfáil, léitear an líne reatha ón TiKV ar dtús agus scríobhtar an luach bunaidh ar ais—ní scríobhtar é mar `NULL` riamh.
 
-Faigheann an crocach scrioite go harddhíske `session_replication_role = replica` ag an am céanna; cuireann an t-inneall marc `REPL_INBOUND_SOURCE = 1` le gach trasacú, agus i gcomhar le `filter_loop` amach cruthaíonn sé ciorcal nialasach dhá-threo.
+Faigheann an ceanglaigh inbhuanaithe `session_replication_role = replica` freisin; brúnn an t-inneach gach trantais le `REPL_INBOUND_SOURCE = 1`, a chruthaíonn, i gcomhtháthú leis an `filter_loop` amach, sraith nialas dhá-ghníomhach.
 
-## Teorainn Chúlra
+## Comhartha cúil
 
-Is é `ReplBackend` an t-aon chonradh stórála. Oibríonn an leibhéal leaganachta é le cliant keyspace, leasclár taisce agus cliant PD; tá `pg/repl` faoi `pg/server` agus ní bhraitheann sé ach ar `pg/spi`.
+Is é `ReplBackend` an aon ghealltanas stórála. Cinneann an ceathrú suímh é le cleanta spás eochrach, caché cataloig, agus cleanta PD; tá `pg/repl` faoi `pg/server` agus braitheann sé ar `pg/spi` amháin.
 
-Oibríonn `PgReplService` `ReplHandlerSpi`; coinníonn an leath freastalaí an nasc fós, agus déanann sé na horduithe SQL agus cóipeála a mheascadh agus a rúth de réir riachtanais `tablesync` PostgreSQL 19.
+Cuireann `PgReplService` `ReplHandlerSpi` i bhfeidhm. Coinníonn an taobh freastalaí an nasc, agus meascann sé agus ródálann sé orduithe SQL agus atáirgthe de réir riachtanas `tablesync` i PostgreSQL 19.
 
-## Sriananna
+## Teorainneacha
 
-- Diúltaítear do threoracha cóipeála fisiciúla (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
-- Diúltaítear do `DELETE` ar thábla a bhfuil `REPLICA IDENTITY NOTHING` aige: ní féidir le `pgoutput` an tairisic eochrach a sholáthar.
-- Baineann `prefer` úsáid as TLS ar dtús, agus ní fhilltear ar theachtaireacht ghlan ach amháin nuair a dhiúltaíonn an freastalaí don uasghrádú; baineann `allow` úsáid as teachtaireacht ghlan ar dtús, agus nuair a dhiúltaíonn an freastalaí don teachtaireacht ghlan, déantar iarracht arís le TLS. Ní dhéanfar ath-iarracht i gcás teip fíordheimhniú.
-- Tá an t-inneall neamhspleách ón gcúlra; baineann tástálacha bhun-deireadh den uasmhéadaitheoir TiKV agus den choitir PostgreSQL 19 leis an sraith leaganais agus comhtháthaithe.
+- Diúltaigh d’orduithe atáirgthe fhisiciúla (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+- Diúltaítear do `DELETE` ar tháblaí a bhfuil `REPLICA IDENTITY NOTHING` orthu: ní féidir le `pgoutput` an eochairthupla a sholáthar.
+- Déanann `prefer` iarracht ar TLS ar dtús agus ní théann sé i dtuilleamaí gnáththéacs ach amháin nuair a dhiúltaíonn an freastalaí don uasghrádú; déanann `allow` iarracht ar ghnáththéacs ar dtús agus déanann sé athiarracht le TLS nuair a dhiúltaíonn an freastalaí don ghnáththéacs. Ní dhéantar athiarracht i gcás teipeanna fíordheimhnithe.
+- Tá an t-inneall scartha ón gcúlchóras; baineann tástáil ó cheann go ceann ar oiriúntóir TiKV le coimeádán PostgreSQL 19 leis an sraith imlonnaithe agus comhtháthaithe.

@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-Capa d'accés a xarxa d'anydb: cada nucli de treball de hio escolta de manera independent els sockets TCP i de domini Unix, completa la negociació d'inici de PostgreSQL i la millora a TLS, i proporciona fluxos de paquets reutilitzables, cancel·lació enrutada entre nuclis i apagada elegant.
+Capa d'accés a la xarxa d'anydb: cada nucli de treballador hio escolta de manera independent en sòquets TCP i de domini Unix, completa la negociació d'inici de PostgreSQL i la millora a TLS, i proporciona fluxos enquadernats reutilitzables, encaminament de cancel·lació entre nuclis i tancament elegant.
 
-Entorn d'execució d'un sol nucli basat en [hio](https://atomgit.com/net3/hio): la ruta calenta no comparteix estat entre fils. L'apagada està impulsada per un watch de senyals i una difusió de tancament sense búfer, sense sondeig per temporització.
+Entorn d'execució d'un únic nucli basat en [hio](https://atomgit.com/net3/hio); les vies crítiques no comparteixen cap estat entre fils. El tancament es gestiona mitjançant monitors de senyals i una difusió de tancament sense búfers: no hi ha sondeig periòdic.
 
-## Característiques
+## Funcionalitats
 
-- Cada nucli escolta la mateixa adreça TCP amb `bind_reused`, i el nucli distribueix les connexions entre les cues dels diferents nuclis; el mateix conjunt d'interfícies també admet sockets locals en format `/tmp/.s.PGSQL.<port>`.
-- El paquet d'inici accepta qualsevol versió secundària de la versió principal 3; les versions secundàries superiors a 3.2 es deleguen al servidor perquè rebaixi la versió i enviï `NegotiateProtocolVersion`, sense que la capa de transport les rebutgi anticipadament.
-- `SSLRequest` es millora in situ a [hio_tls](https://atomgit.com/net3/hio/tree/main/tls), i la connexió comparteix el grup de búfers `NetCore::shared_pool()` d'aquest nucli.
-- Quan el primer byte és `0x16`, es tracta com a TLS directe (`sslnegotiation=direct`): primer es fa un peek per detectar-lo, els bytes es mantenen a la cua de recepció del nucli i la capa TLS llegeix directament el ClientHello, sense necessitat d'afegir cap prefix ni esperar `SSLRequest`.
-- En activar la característica `tls` de `hio`, s'utilitza kTLS: un cop completat el protocol de submissió, les claus de xifratge del trànsit es lliuren al nucli i l'estat TLS de l'espai d'usuari es reinicialitza; els `-EIO` notificats pel nucli als límits dels registres (per un `close_notify` del costat remot) es normalitzen com a EOF habitual.
-- `NetCfg::tls_mode` ofereix `Disabled`, `Allow` i `Require`: si no hi ha cap certificat configurat, `Allow` retrocedeix a `Disabled`, cosa que permet iniciar el sistema sense certificats; `Require` retorna SQLSTATE `28000` per als `StartupMessage` en text clar.
-- Els certificats TLS es poden substituir en calent per nucli mitjançant `TlsAcceptorSlot`; SIGHUP activa la relectura dels fitxers, mentre que els protocols de submissió en curs continuen utilitzant el certificat antic.
-- `PgStream` només lloga un bloc de 4 KiB del grup de búfers en la primera lectura; els paquets normals no es copien. Quan està inactiu, no manté cap búfer de lectura ni d'escriptura; l'espera d'inactivitat només envolta `AsyncReadable::readable()`, i el temps d'espera no cancel·la cap `io.read` en curs.
-- Les connexions en text clar i amb kTLS es poden deshidratar mitjançant `into_idle` fins a l'`IdleState` i inserir-se a `hio::idle::IdleTcpSet`; `from_idle` reprèn les lectures posteriors i, si encara hi ha bytes al búfer, retorna `WouldBlock`. La primera lectura d'una connexió en text clar utilitza `recv_managed()`.
-- `CancelHub` enruta els `CancelReq` al nucli on es troba la sessió segons `pid % core_cnt`; `CancelRegistry` només conserva un MAC amb clau de 16 bytes, i `derive_cancel_secret` pot generar claus sense estat a partir del `pid`, la generació de la connexió i la versió del protocol.
-- `Shutdown` es desperta mitjançant `watch_shutdown_with` i la difusió de tancament de `hio::chan`; `wait()` no estableix cap interval de sondeig.
-- Els clients fan la connexió de manera unificada amb `connect_tcp` (Happy Eyeballs v2) i `connect_uds`; `PgReplClient` proporciona connexions de replicació lògica sortint.
+- Cada nucli escolta a la mateixa adreça TCP mitjançant `bind_reused`; el nucli distribuïeix les connexions a cues per nucli. La mateixa interfície també admet sòquets locals amb el format `/tmp/.s.PGSQL.<port>`.
+- El paquet d'inici admet qualsevol versió menor de la versió principal 3; les versions menors superiors a 3.2 es deleguen al servidor perquè faci una retrocercada i enviï `NegotiateProtocolVersion`. La capa de transport no les rebutja de manera prematura.
+- `SSLRequest` es millora in situ a [hio_tls](https://atomgit.com/net3/hio/tree/main/tls); les connexions comparteixen el grup de búfers `NetCore::shared_pool()` de cada nucli.
+- Quan el primer byte és `0x16`, s'aplica TLS directe (`sslnegotiation=direct`): es fa una inspecció prèvia perquè els bytes continuïn a la cua de recepció del nucli; la capa TLS llegeix ClientHello directament, sense concatenar prefixos ni esperar `SSLRequest`.
+- Amb la funcionalitat `tls` d'`hio` activada, el trànsit passa per kTLS: un cop completat l'intercanvi, les claus de trànsit es deleguen al nucli i l'estat TLS de l'espai d'usuari es posa a zero; `-EIO` notificat pel nucli en els límits dels registres (`close_notify` del par) es normalitza a un EOF net.
+- `NetCfg::tls_mode` ofereix `Disabled`, `Allow` i `Require`: quan no hi ha cap certificat configurat, `Allow` es degrada a `Disabled`, cosa que permet iniciar-se sense certificats; `Require` retorna SQLSTATE `28000` per un `StartupMessage` en text pla.
+- Els certificats TLS es canvien dinàmicament per nucli mitjançant `TlsAcceptorSlot`; SIGHUP activa una relectura dels fitxers, mentre que els intercanvis en curs continuen amb el certificat antic.
+- `PgStream` només pren un bloc de 4 KiB del grup de búfers en la primera lectura; els marcs normals no es copien. Quan està inactiu, no manté cap búfer de lectura ni d'escriptura; l'espera inactiva només envolta `AsyncReadable::readable()`, i un temps d'espera excedit no cancel·la una `io.read` en curs.
+- Tant les connexions en text pla com les de kTLS es poden deshidratar a `IdleState` mitjançant `into_idle` i deixar-les aparcades a `hio::idle::IdleTcpSet`; `from_idle` reprèn les lectures posteriors i retorna `WouldBlock` quan encara queden bytes emmagatzemats. La primera lectura en text pla passa per `recv_managed()`.
+- `CancelHub` enruta `CancelReq` al nucli de la sessió mitjançant `pid % core_cnt`; `CancelRegistry` només emmagatzema un MAC amb clau de 16 bytes, i `derive_cancel_secret` deriva claus sense estat a partir de `pid`, la generació de la connexió i la versió del protocol.
+- `Shutdown` es desperta mitjançant `watch_shutdown_with` i la difusió de tancament de `hio::chan`; `wait()` no utilitza cap interval d'interrogació.
+- El client unifica les trucades de `connect_tcp` (Happy Eyeballs v2) i `connect_uds`; `PgReplClient` proporciona connexions de replicació lògica sortint.
 
 ## Ús
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Echo de cada paquet de protocol després del paquet d'inici.
+// Reemet cada marc de protocol després del paquet d'inici.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // Si no hi ha cap petició pendent de lectura, s'escriu immediatament per evitar retards en l'ACK.
+    // Reemet immediatament quan no hi ha lectures pendents, evitant ACK retardats.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-En un entorn multinucli, s'utilitza `#[hio::main(core_cnt = 2, mode = "each")]`; cada nucli pot executar el mateix fragment de lògica de vinculació i reutilitzar l'adreça. Vegeu `examples/echo.rs` per a un exemple complet.
+Per a entorns d'execució multinucli, utilitzeu `#[hio::main(core_cnt = 2, mode = "each")]`; cada nucli executa la mateixa lògica d'associació per compartir l'adreça. Vegeu `examples/echo.rs` per a un exemple complet.
 
-## Interfícies
+## API
 
 ### Escolta
 
-- `Listener::bind_tcp`: vincula TCP amb `bind_reused`; diversos nuclis poden vincular-se a la mateixa adreça.
-- `Listener::bind_uds`: vincula un socket de domini Unix; `uds_path(port)` proporciona la ruta predeterminada de PostgreSQL.
-- `Listener::accept`: accepta connexions i completa, si cal, la negociació de `SSLRequest`/TLS; retorna `Incoming::Conn` o `Incoming::Cancel`.
-- `Listener::serve`: gestiona cada sessió de manera integrada; les sessions simultànies es deleguen uniformement a `anydb_net::CoreServer` per a la planificació.
-- `NetCfg`: configura el canal de paquets, TLS, `TlsMode`, l'enrutejament de cancel·lació, el temps d'espera d'inici i `TCP_NODELAY` (activat per defecte); `tcp_defer_accept`, `keep_alive` i `tcp_user_timeout` es mapegen respectivament a `TCP_DEFER_ACCEPT`, `TCP_KEEP*` i `TCP_USER_TIMEOUT`. Estan desactivats per defecte i, si el backend no admet les opcions, només es registren en el log de depuració sense interrompre l'acceptació; `effective_tls_mode` indica la política realment aplicada.
-- L'escolta no estableix `SO_RCVBUF`/`SO_SNDBUF`, sinó que deixa que el nucli ajusti automàticament els búfers de recepció i emissió.
+- `Listener::bind_tcp`: associa TCP mitjançant `bind_reused`; diversos nuclis poden associar la mateixa adreça.
+- `Listener::bind_uds`: associa un sòcol de domini Unix; `uds_path(port)` proporciona la ruta predeterminada de PostgreSQL.
+- `Listener::accept`: accepta una connexió i completa la negociació d'`SSLRequest`/TLS segons calgui, retornant `Incoming::Conn` o `Incoming::Cancel`.
+- `Listener::serve`: gestiona cada sessió de manera síncrona; les sessions simultànies es despachen uniformement a `anydb_net::CoreServer`.
+- `NetCfg`: configura els canals de marcs, TLS, `TlsMode`, l'enrutejament de cancel·lació, el temps d'espera d'inici i `TCP_NODELAY` (activat per defecte); `tcp_defer_accept`, `keep_alive` i `tcp_user_timeout` es corresponen amb `TCP_DEFER_ACCEPT`, `TCP_KEEP*` i `TCP_USER_TIMEOUT`, respectivament, i estan desactivats per defecte. Si el backend no admet una opció, es registra un missatge de depuració sense interrompre les acceptacions; `effective_tls_mode` informa de la política d'aplicació real.
+- Els oients no configuren `SO_RCVBUF`/`SO_SNDBUF`; els búfers de recepció i enviament queden a la càrrega del reajustament automàtic del nucli.
 
-### Sessió
+### Sessions
 
 - `Conn::read_startup`: llegeix el paquet d'inici.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: lectura i escriptura de paquets tipificats.
-- `PgStream::buffered_in`: nombre de bytes de petició emmagatzemats al búfer però no consumits.
-- `PgStream::pending_out`: nombre de bytes de resposta pendents de flush.
-- `Conn::into_idle` / `Conn::from_idle`: deshidratació i recuperació de connexions inactives; `PgStream::into_idle` retorna `Error::IdleWouldBlock` si encara hi ha búfers de recepció o emissió.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: E/S de trames tipades.
+- `PgStream::buffered_in`: nombre de bytes de sol·licitud emmagatzemats en búfer però encara no consumits.
+- `PgStream::pending_out`: nombre de bytes de resposta pendents de buidar.
+- `Conn::into_idle` / `Conn::from_idle`: deshidraten i restauren les connexions inactives; `PgStream::into_idle` retorna `Error::IdleWouldBlock` quan encara hi ha dades als búfers d'enviament o recepció.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: text clar, mode mixt i TLS obligatori; `Require` rebutja els inicis en text clar i els mapeja a `28000`.
-- `TlsSource::pem` / `der`: origen del certificat; admet fitxers PEM o DER generats en temps d'execució.
-- `TlsAcceptorSlot::new` / `with_pool`: crea l'acceptador d'aquest nucli i comparteix el grup de búfers.
-- `TlsAcceptorSlot::reload` / `install`: torna a llegir o substitueix el certificat.
-- `TlsAcceptorSlot::arm_reload`: recàrrega en calent automàtica mitjançant SIGHUP.
+- `TlsMode::{Disabled, Allow, Require}`: text en clar, mode mixt i TLS obligatori; `Require` rebutja l'inici en text en clar i es mapeja a `28000`.
+- `TlsSource::pem` / `der`: origen del certificat, compatible amb fitxers PEM o DER generats en temps d'execució.
+- `TlsAcceptorSlot::new` / `with_pool`: crea un acceptador per a aquest nucli, compartint un grup de búfers.
+- `TlsAcceptorSlot::reload` / `install`: recarrega o substitueix el certificat.
+- `TlsAcceptorSlot::arm_reload`: substitució en calent automàtica en rebre SIGHUP.
 
-### Cancel·lació i apagat
+### Cancel·lació i tancament
 
-- `CancelReq`: POD de longitud fixa que conté el pid, la longitud de la clau i un búfer de clau de 256 bytes; `new` valida entre 4 i 256 bytes, i `secret_slice` obté el prefix vàlid.
+- `CancelReq`: un POD de mida fixa que porta un pid, la longitud de la clau i un búfer de clau de 256 bytes; `new` valida de 4 a 256 bytes, i `secret_slice` retorna el prefix vàlid.
 - `CancelHub::new`: crea una safata d'entrada sense bloqueig per a cada nucli.
-- `CancelHub::pid_for` / `owner_of` / `route`: assigna, localitza i enruta un `CancelReq` complet segons el pid; `route_u32` és compatible amb les crides antigues sense clau.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: registra la sessió d'aquest nucli i efectua validacions de temps constant; les entrades només emmagatzemen un MAC de 16 bytes; `register_u32` és compatible amb les crides antigues.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`: genera sense estat un `CancelKey` a partir de `pid`, `conn_epoch` i la versió del protocol; les sessions inactives no necessiten desar cap clau.
-- `is_ktls_close_notify`: identifica l'`EIO` que marca el límit d'un registre kTLS.
-- `serve_cancel`: processa les sol·licituds de cancel·lació al nucli on es troba la sessió; una validació fallida no desencadena cap `AbortToken`.
-- `Shutdown`: clona el bloqueig compartit de SIGINT/SIGTERM i la difusió d'apagat; `wait` espera de manera esdevinguda, mentre que `trigger` l'activa manualment.
+- `CancelHub::pid_for` / `owner_of` / `route`: assigna, localitza i encamina una `CancelReq` completa mitjançant el pid; `route_u32` és compatible amb les crides antigues amb clau nul·la.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: registra una sessió en aquest nucli amb validació de temps constant; les entrades només emmagatzemen un MAC de 16 bytes; `register_u32` és compatible amb les crides antigues.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: deriva sense mantenir estat una `CancelKey` a partir de `pid`, `conn_epoch` i la versió del protocol; les sessions inactives no necessiten emmagatzemar claus.
+- `is_ktls_close_notify`: detecta `EIO` als límits dels registres de kTLS.
+- `serve_cancel`: processa les sol·licituds de cancel·lació en el nucli on resideix la sessió; els errors de validació no activen `AbortToken`.
+- `Shutdown`: clona el senyal compartit SIGINT/SIGTERM i la difusió de tancament; `wait` bloqueja fins que es produeix l'esdeveniment, i `trigger` l'inicia manualment.
 
 ### Client
 
-- `connect_tcp`: Happy Eyeballs v2; primer es resolen els noms amb les dues piles i després es fan les connexions concurrents de manera alternada.
-- `connect_uds`: connexió a un sòcol local.
-- `dial`: selecciona la connexió de manera unificada segons l'`Endpoint`.
-- `ReplCfg`, `PgReplClient`: s'inicia amb `replication=database` i s'autentica mitjançant SCRAM-SHA-256; admet opcionalment TLS en espai d'usuari (sense activar l'extracció de claus). `start_replication` envia `START_REPLICATION` i processa les respostes fins a `CopyBothResponse`; després intercanvia `XLogData`, `PrimaryKeepalive` i `StandbyStatusUpdate`; `stream_mut` permet que altres comandes de replicació reutilitzin el mateix canal de trames.
+- `connect_tcp`: Happy Eyeballs v2, resol el nom d'amfitrió per a pila dual primer i, a continuació, alterna les connexions.
+- `connect_uds`: connecta a un sòcol local.
+- `dial`: selecciona uniformement segons `Endpoint`.
+- `ReplCfg`, `PgReplClient`: comencen amb `replication=database`, autenticació SCRAM-SHA-256 i TLS opcional a l'espai d'usuari (sense extracció de claus); `start_replication` envia `START_REPLICATION` i consumeix fins a `CopyBothResponse`, després intercanvia `XLogData`, `PrimaryKeepalive` i `StandbyStatusUpdate`; `stream_mut` permet que altres comandes de replicació reutilitzin el mateix canal de trames.
 
-## Punts clau del disseny
+## Aspectes destacats del disseny
 
-El búfer de lectura es lloga a `BufPool`: el primer bloc té una mida fixa de 4 KiB i, si una trama arriba en una o dues lectures, es pren directament sense copiar-la per trames. Les trames que superen el límit de 64 KiB del grup passen a un búfer de pila, que duplica la seva capacitat segons la mida actual; la lectura té una complexitat amortitzada d'O(n). Un cop consumit completament, es lliuren els búfers que superin quatre blocs de lectura; els búfers d'escriptura es retornen immediatament després de fer flush, i les connexions inactives no ocupen búfers en espai d'usuari.
+Els búfers de lectura es lloguen de `BufPool`: el primer bloc té una mida fixa de 4 KiB i, quan una trama arriba en una o dues lectures, es manlleva directament sense copiar-la per trama. Les trames que superen el límit de 64 KiB del grup passen a utilitzar un búfer de l'heap, amb una capacitat que es duplica segons la mida actual i unes lectures amb complexitat amortitzada O(n); un cop consumits del tot, els búfers que superin 4 blocs de lectura s'alliberen. Els búfers d'escriptura es retornen immediatament després de buidar-los, i les connexions inactives no conserven cap búfer a l'espai d'usuari.
 
-L'escriptura s'acumula per lots segons les trames. Si un lot supera la capacitat del primer segment, s'obre un segon segment sense copiar tot el primer en un búfer més gran. En fer flush, `hio_buf::IoPair` lliura tots dos segments a una única `writev`; en condicions normals, la resposta en cadena només genera una crida al sistema.
+Les escriptures s'agrupen per trama. Quan un lot supera la capacitat del primer segment, s'obre un segon segment en lloc de copiar-ne tot el contingut en un búfer més gran; `flush` lliura tots dos segments a una única crida `writev` mitjançant `hio_buf::IoPair`, de manera que les respostes encadenades solen generar una sola crida al sistema.
 
-La configuració TLS és mantinguda per rustls mitjançant `Arc`, que constitueix l'única frontera de compartició d'aquest crate; un cop establerta la connexió, cada nucli només conserva un `Rc<TlsAcceptor>` i un `Rc<BufPool>`.
+Les configuracions TLS són gestionades per rustls mitjançant un `Arc`, l'únic límit compartit d'aquest crate; un cop establerta la connexió, cada nucli només conserva `Rc<TlsAcceptor>` i `Rc<BufPool>`.
 
-Les peticions de cancel·lació poden arribar a qualsevol nucli; `CancelHub` només selecciona la safata d'entrada per pid, sense introduir bloquejos; el nucli destinatari verifica mitjançant una comparació en temps constant el MAC de 16 bytes o la clau derivada, i només un cop superada la verificació, l'`AbortSource` del nucli actual notifica la sessió.
+Les sol·licituds de cancel·lació poden arribar a qualsevol nucli; `CancelHub` selecciona una safata d'entrada únicament pel pid, sense introduir cap bloqueig. El nucli de destinació valida un MAC de 16 bytes o una clau derivada mitjançant una comparació de temps constant i, només després de la validació, l'`AbortSource` d'aquest nucli notifica la sessió.
 
-TLS directe utilitza `MSG_PEEK` per sondejar només un byte, sense consumir la cua de recepció; el procediment de negociació, l'autenticació i els fotogrames de replicació reutilitzen el mateix conjunt de `PgStream` i el mateix grup de búfers per nucli.
+El TLS directe utilitza `MSG_PEEK` per sondejar un únic byte sense consumir la cua de recepció; els intercanvis inicials, l'autenticació i les trames de replicació reutilitzen el mateix `PgStream` i el mateix grup de búfers per nucli.

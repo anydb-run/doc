@@ -1,14 +1,14 @@
 # anydb_pg_repl
 
-Standardne kahepoolne loogiline replikatsioon PostgreSQL 19 ja TiKV vahel.
+Kahepoolne loogiline replikatsioon standardse PostgreSQL 19 ja TiKV vahel.
 
-Väljuvas suunas teisendatakse TiKV CDC vormingusse `pgoutput` v1–v4; muutmata PostgreSQL 19 järelkoopia suudab `anydb` jaoks otse täita käsu `CREATE SUBSCRIPTION`.
+Väljuv suund teisendab TiKV CDC vormingusse `pgoutput` v1–v4; muutmata PostgreSQL 19 repliik võib otse `anydb` vastu käsu `CREATE SUBSCRIPTION` täita.
 
-Sisenevas suunas tarbitakse standardsest põhikoopiast, säilitatakse muutumatuid TOAST-i veergu ja märgistatakse iga kirjutamine, et väljuv CDC ei tagastaks kirjutusi põhikoopiale.
+Sisenev suund töötleb standardset primaarinstantsi, säilitab muutumatuna TOAST-veerud ja märgistab iga kirjutise, et väljuv CDC ei tagasta kirjutisi primaarse instantsi poole.
 
 ## Väljuv suund
 
-`LsnTsoCodec` kaardistab ühe TiKV kinnituse ajatempli kolme PostgreSQL-i asukoha:
+`LsnTsoCodec` kaardistab TiKV kinnituse ajatempli kolmele PostgreSQL asukohale:
 
 ```text
 Begin.final_lsn   = commit_ts << 1
@@ -16,30 +16,30 @@ Commit.commit_lsn = commit_ts << 1
 Commit.end_lsn    = (commit_ts << 1) | 1
 ```
 
-Kaardistus loob TSO madalaima 59 bitti põhjal täieliku järjestuse. Käivitamisel lükkab `assert_commit_ts` tagasi aknast välja jäävad ajatemplid.
+Kaardistus moodustab TSO madalaima 59 biti täieliku järjestuse. Käivitamisel lükkab `assert_commit_ts` tagasi ajatemplid, mis jäävad määratletud aknast väljapoole.
 
-`PrimaryKeepalive.wal_end` ei ületa väärtust `(min_unflushed_commit_ts - 1) << 1`; südamelöögid ei kinnita transaktioone, mis pole veel järelkoopiale jõudnud.
+`PrimaryKeepalive.wal_end` ei ületa väärtust `(min_unflushed_commit_ts - 1) << 1`; südamelöögid ei kinnita kunagi transaktsioone, mida repliik pole veel vastu võtnud.
 
-`ReplHandlerSpi` töötleb `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` ja `START_REPLICATION ... LOGICAL`. `systemid` võetakse väärtusest `hash64(pd_cluster_id, keyspace_id)`; PD identifikaatorit ei avaldata.
+`ReplHandlerSpi` töötleb käske `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` ja `START_REPLICATION ... LOGICAL`. `systemid` seatakse väärtusele `hash64(pd_cluster_id, keyspace_id)`, ilma et PD identiteet avalikustataks.
 
-Valikud `streaming`, `two_phase` ja `messages` käskudest `START_REPLICATION` lähevad muutumatult `StreamSetup`-i ja avaldamisvoogu. `streaming` nõuab `proto_version` vähemalt 2, `two_phase` aga vähemalt 3 ning see peab olema lubatud juba sloti loomisel; vastasel juhul tagastatakse protokolli viga.
+Käsul `START_REPLICATION` olevad valikud `streaming`, `two_phase` ja `messages` edastatakse sõna-sõnalt struktuurile `StreamSetup` ja avaldamisvoole. `streaming` eeldab `proto_version` ≥ 2; `two_phase` eeldab ≥ 3 ning seda, et `two_phase` oleks sloti loomisel lubatud, vastasel juhul tagastatakse protokolli viga.
 
-Sloti olek kirjutatakse `SYS_REPL_SLOT`-i; lease'i epoch kasvab monotoonselt. Hankimine, kinnitamine ja vabastamine toimuvad juba loetud rea compare-and-put-kirjutustena – kaks workerit ei saa sama epoch'i korraga võita; vanem worker saab vea `LeaseFenced` ega kirjuta üle juba kinnitatud asukohta. Iga `StandbyStatusUpdate` kutsub PD-sse `SetGCBarrier` väärtusega `confirmed_commit_ts - 1`, et paigaldada GC tõkke, mille tuvastusmärk on keyspace'i eesliitega `anydb_ks{id}_slot_{id}`.
+Sloti olek kirjutatakse andmestikusse `SYS_REPL_SLOT`; liisingu ajastu suureneb monotoonselt. Omandamine, kinnitamine ja vabastamine on kõik võrdlus-ja-panek-kirjutised varem loetud rea suhtes, mistõttu ei saa kaks töötajat kunagi sama ajastu korraga võita; aegunud töötaja saab tõrke `LeaseFenced` ja ei kirjuta üle juba kinnitatud positsiooni. Iga `StandbyStatusUpdate` kutsub PD-sse `SetGCBarrier` väärtusega `confirmed_commit_ts - 1`, et paigaldada prügikoguri tõke, mida identifitseerib klahvipiirkonna eesliitega nimi `anydb_ks{id}_slot_{id}`.
 
-`SYS_REPL_SNAPSHOT` salvestab klasteri tasemel kirjeid `SNAPSHOT 'export' | 'use' | 'nothing'`; iga tuuma `tablesync` worker suudab lugeda sama `snapshot_ts`-i. Pildi eksportimisel registreeritakse ka PD-teenuse turvapunkt, et seda ei vabastataks GC poolt enne algse `COPY`-töö lõppemist.
+`SYS_REPL_SNAPSHOT` salvestab klasteritasemelisi kirjeid väärtustest `SNAPSHOT 'export' | 'use' | 'nothing'`, nii et `tablesync`-töötaja mis tahes tuumas suudab lugeda sama `snapshot_ts`. Pildi eksportimisel registreeritakse ka PD-teenuse turvapunkt, et algset `COPY`-operatsiooni ei eemaldaks prügikogur enne selle lõppu.
 
-## Kaadrid
+## Kaader
 
-`ResolvedHeap` ühendab andmevoo ja sündmused `SYS_META_OBJ` / `SYS_DDL_JOB` üheks järjestuseks võtme `(commit_ts, start_ts)` järgi.
+`ResolvedHeap` ühendab andmevood sündmustega `SYS_META_OBJ` / `SYS_DDL_JOB` üheks järjestuseks, mis on korrastatud paarina `(commit_ts, start_ts)`.
 
-- Režiimi A `TRUNCATE` saadab omaenda kinnituse ajatempli juures `Truncate ('T')`, kaasates käsu valikud `CASCADE` ja `RESTART IDENTITY`, registreerib kasutusest kõrvaldatud vanad ulatused ning blokeerib `old_scope_id` viivitatud kustutamise võtmed.
-- Lahtitüüpide (`i8..u128`, `vector`) kohta saadetakse `Type ('Y')` enne esimest neid viitavat `Relation ('R')`-i.
-- `Relation` seab ainult põhi võtme märgi `0x01`; `NOT NULL` ja vaikeväärtused tagab järelkoopia kataloog.
-- Külmalt puuduv `OldValue` otsitakse tagasi ajatempli `commit_ts - 1` juures; kui see on endiselt puudu, tekitatakse viga – uuendust ei käsitata kunagi sisestusena.
-- v4 tühistusmärge kannab 24 baiti andmeid `abort_lsn` / `abort_time`.
-- Transaktsioonid genereeritakse read kaupa; iga rea vahel tühjendatakse saatmisjärjekord. Üks voog võib puhverdada maksimaalselt 64 MiB (`ReplConfig::max_buffer_len`).
+- Režiimi A `TRUNCATE` väljastab `Truncate ('T')` oma kinnituskellaajamiga, edendades lause `CASCADE` ja `RESTART IDENTITY` valikubitsid, registreerides taandunud vanad ulatused ning surudes alla edasilükatud kustutamise võtme `old_scope_id` jaoks.
+- Laienenud tüübid (`i8..u128`, `vector`) saadavad `Type ('Y')` enne esimest `Relation ('R')`-t, mis neid viitab.
+- `Relation` seab ainult `0x01` põhvõtme lipu; `NOT NULL` ja vaikimisi väärtused tarnitakse dubleerija kaataloogist.
+- Külm puudujääk `OldValue` otsitakse aegts `commit_ts - 1` hetkel; kui see endiselt puudub, tõstetakse viga – uuendusi ei käsitleta kunagi sisestustena.
+- v4 katkestuse salvestused kannavad 24 baiti `abort_lsn` / `abort_time`.
+- Tehingud väljastatakse rida kaupa; saatmisjärjekorda tühjendatakse ridade vahel ja üksik voo puhul on puhverdatav maht kõige rohkem 64 MiB (`ReplConfig::max_buffer_len`).
 
-## Sisenev suund
+## Sissetulev
 
 ```rust
 use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
@@ -55,23 +55,23 @@ async fn subscribe() -> anydb_pg_repl::Result<()> {
 }
 ```
 
-`SslMode` aktsepteerib väärtusi `disable`, `allow`, `prefer`, `require`, `verify-ca` ja `verify-full`.
+`SslMode` aktsepteerib `disable`, `allow`, `prefer`, `require`, `verify-ca` ja `verify-full`.
 
-`PgReplSubscriber` täidab järjest `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, algse `COPY`-töö ja `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` annab viimase kettale kirjutatud kinnituse asukoha; kutsuja võib selle püsivalt salvestada ja pärast ühenduse taastamist edastada parameetrina `resume_from`.
+`PgReplSubscriber` teostab järjest `IDENTIFY_SYSTEM`i, `CREATE_REPLICATION_SLOT`i, algse `COPY` ja `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` näitab viimast püsiasse salvestatud kinnituspunkti, mille kutsuja võib püsiasse kirjutada ja ühenduse taastamisel edastada `resume_from`i.
 
-`InboundState` rakendab vastu võetud sõnumeid `InboundSink`-is. `Origin` salvestab viimase ülemvoolu allika asukoha ja tarbib selle; `Message` tarbitakse, kuid ei muuda olekut; `BeginPrepare` alustab kaheastmelist transaktiooni, mille `Prepare` edastab seejärel `InboundSink::prepare`-le. Kui kohatakse veergu `'u'`, loetakse kõigepealt TiKV-i praegune rida ja kirjutatakse tagasi algne väärtus – `NULL`-i ei kirjutata kunagi.
+`InboundState` rakendab vastu võetud sõnumeid `InboundSink`ule. `Origin` registreerib viimase ülesvoolu allika positsiooni ja tarbitakse; `Message` tarbitakse olekut muutmata; `BeginPrepare` avab kahefaasilise tehingu ja `Prepare` edastab `InboundSink::prepare`ile. Kui kohtab `'u'` veergu, loetakse eelkõige jooksev rida TiKV-st ja kirjutatakse tagasi algne väärtus – seda ei kirjutata kunagi `NULL`-ina.
 
-Kui kettalekirjutamise haak saab samal ajal `session_replication_role = replica`, märgistab mootor iga transaktiooni väärtusega `REPL_INBOUND_SOURCE = 1`, mis koos väljuva `filter_loop`-iga moodustab kahepoolse null-tsüklilise lahenduse.
+Püsiasse salvestamise käsi saab ka `session_replication_role = replica`; mootor paneb iga tehingule märkuse `REPL_INBOUND_SOURCE = 1`, mis koos väljumise `filter_loop`-iga moodustab kaksiksuunalise nulltsükli.
 
-## Backendi piir
+## Tagariba piir
 
-`ReplBackend` on ainus salvestuslehe. Paigalduskiht rakendab seda keyspace'i kliendi, kataloogipuhvri ja PD kliendi abil; `pg/repl` asub `pg/server` all ja sõltub ainult `pg/spi`-st.
+`ReplBackend` on ainus salvestusleping. Paigutuse kiht realiseerib selle võtmealuse klienti, kaataloogu puhvre ja PD klient; `pg/repl` asub `pg/server` all ja sõltub ainult `pg/spi`-st.
 
-`PgReplService` rakendab `ReplHandlerSpi`-d. Ühenduse hoiab endiselt server, mis segab PostgreSQL 19 `tablesync`-i nõuete kohaselt SQL-i ja replikatsioonikäsklusi.
+`PgReplService` rakendab `ReplHandlerSpi`. Ühenduse hoiab endale serveri pool, mis segab ja suunab SQL- ning replikatsioonikäsureid vastavalt PostgreSQL 19 `tablesync` nõuetele.
 
 ## Piirangud
 
-- Füüsilise replikatsiooni käsklused (`BASE_BACKUP`, `UPLOAD_MANIFEST`) keelatakse.
-- Tabelitel, kus on määratud `REPLICA IDENTITY NOTHING`, keelatakse `DELETE`: `pgoutput` ei suuda esitada võtmekogumit.
-- `prefer` kasutab esmalt TLS-i ja langeb tagasi avatud ühendusele ainult siis, kui server keeldub ülesviimisest; `allow` kasutab esmalt avatud ühendust ja kui server seda keeldub, proovitakse TLS-i abil uuesti. Autentimise ebaõnnestumisel katsetust ei korrata.
-- Mootor on tagaosast lahti seotud; TiKV adapteri ja PostgreSQL 19 konteineri otsast otsani testid kuuluvad paigaldus- ja integratsioonitasandile.
+- Füüsilised replikatsioonikäsuread (`BASE_BACKUP`, `UPLOAD_MANIFEST`) lükkatakse tagasi.
+- `DELETE` tabelitel, millel on `REPLICA IDENTITY NOTHING`, lükatakse tagasi: `pgoutput` ei suuda pakkuda võtmekorpet.
+- `prefer` üritab esmalt TLS-i ja lülitub krüpteerimata ühendusele alles siis, kui server keeldub ühenduse uuendamisest; `allow` üritab esmalt krüpteerimata ühendust ja kordab TLS-iga siis, kui server lükkab krüpteerimata ühenduse tagasi. Autentimise ebaõnnestumisi ei korrata.
+- Mootor on tagarakendusest lahkutatud; TiKV adapteri lõpust lõpuni testimine PostgreSQL 19 kontaineriga kuulub implementatsiooni- ja integreerimiskihini.

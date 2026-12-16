@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-የ PostgreSQL 19 PL/pgSQL ኮምፓይለር፣ ተተርጓሚ እና የስህተት ንዑስ-ትራንዘክሽን ኢንጂን።
+የPostgreSQL 19 PL/pgSQL ኮምፒለር፣ አንተርፕሬተር፣ እና የኤክሴፕሽን ቁልፍ-ትራንዛክሽን ኢንጂን።
 
-ይህ `CREATE FUNCTION`፣ `CREATE PROCEDURE` እና ስም የሌላቸውን `DO` ብሎኮች ወደ ቁጥር ያለው IR ይቀይራል፣ በመሰረታዊው `hio` ሪአክተር ላይም ያስፈጻል፤ የቫሪያብል ስሎቶች በኮምፓይል ጊዜ ቁጥር ይሰጣቸዋል፣ በሩንታይም ደግሞ ስም በማግኘት ሳይሆን በቀጥታ በ `Vec<OwnedDatum>` ኢንዴክስ ይነበባሉ።
+ይህ `CREATE FUNCTION`፣ `CREATE PROCEDURE`፣ እና ጥቅስ አልባ `DO` ብሎኮችን ወደ ኢንደክሰድ IR ይቀይራል፣ ይህም በገብዎቹ `hio` ሪኤክተር ላይ ይሰራል፤ የለው ጠቋሚ ክፍተቶች በማጠቃለያ ጊዜ ቁጥር ይሰጣሉ እና በራንታይም በኢንዴክስ በቀጥታ በ`Vec<OwnedDatum>` ይነቃሉ፣ ስም ፍለጋ ሳይኖር።
 
 ## አጠቃቀም
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // ለእያንዳንዱ ኮር አንድ ካሽ፤ ሲገኝ የተኮምፓይለው IR በቀጥታ ዳግም ይጠቀማል።
+  // ለእያንዳንዱ ኮር አንድ ካሺ፤ ካሺ ሲመጣ፣ የተጠበቀው IR በቀጥታ ይጠቀሙልታል።
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// እውነተኛው አፈጻጸሚ prepare/executeን ወደ TiKV ትራንዘክሽን እና ዳይሬክቶሪ ያገናኛል።
+// እውነተኛው ኪኤክህውተር prepare/executeን ከTiKV ትራንዛክሽኖች እና ከካታሎግ ጋር ይያያዛል።
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## ችሎታዎች
 
-- መለኪያዎች እና መመለሻ፦ `IN`፣ `OUT`፣ `INOUT`፣ `VARIADIC`፣ `DEFAULT`፣ ስኬላር፣ `RETURNS TABLE`፣ `RETURNS SETOF`፣ `RETURN NEXT`፣ `RETURN QUERY`።
-- የቁጥጥር ፍሰት፦ `DECLARE ... BEGIN ... END`፣ `IF/ELSIF/ELSE`፣ `CASE`፣ `LOOP`፣ `WHILE`፣ `FOR i IN ...`፣ `FOR rec IN SELECT ...`፣ `EXIT`/`CONTINUE`፣ `RAISE`፣ ዳይናሚክ `EXECUTE ... USING`።
-- ስህተት፦ `EXCEPTION` ያለውን ብሎክ ሲገባ ስውር የማስቀመጫ ነጥብ ይጫናል፤ ከተያዘ በኋላ የዚህ ብሎክ ብቻ ግብይቶችን እና አዳዲስ ፔሲሚስቲክ ሎኮችን ይመልሳል፣ የአካባቢ ቫሪያብሎች ይቆያሉ፣ ትራንዘክሽን መጠበቅ ይቻላል (`25P02` ላይ አይገባም)፣ `GET STACKED DIAGNOSTICS`ንም ይሙላል።
-- የትራንዘክሽን ቁጥጥር፦ በከፍተኛ ደረጃ ያለው አቶሚክ ያልሆነ `CALL procedure()` ብቻ `COMMIT`/`ROLLBACK`ን ይፈቅዳል፤ ግልጽ ትራንዘክሽኖች፣ መደበኛ ፈንክሽኖች፣ ትሪገሮች እና `EXCEPTION` ብሎኮች ውስጥ `2D000` ይመልሳሉ። `COMMIT`ን የሚያቋርጥ `FOR rec IN SELECT` ኩርሰር ወደ ምህዋሩ ሲገባ ይገነባል።
-- `LANGUAGE sql` የውስጥ ትንተና፦ `InlineEligibility` የለውጥነትን፣ ደጋግሞ ስሌትን፣ `STRICT` ማጣጣሚያን፣ `SECURITY DEFINER`ን፣ በፈንክሽን ደረጃ ያለውን `SET` እና የደጋጋሚ ጥሪ ዑደትን ይመረምራል።
+- ፓራሜተሮች እና መመለሻዎች፦ `IN`፣ `OUT`፣ `INOUT`፣ `VARIADIC`፣ `DEFAULT`፣ ስካላሮች፣ `RETURNS TABLE`፣ `RETURNS SETOF`፣ `RETURN NEXT`፣ `RETURN QUERY`።
+- የቁልፍ ሽክሊፍት፦ `DECLARE ... BEGIN ... END`፣ `IF/ELSIF/ELSE`፣ `CASE`፣ `LOOP`፣ `WHILE`፣ `FOR i IN ...`፣ `FOR rec IN SELECT ...`፣ `EXIT`/`CONTINUE`፣ `RAISE`፣ ዳይናሚክ `EXECUTE ... USING`።
+- ኤክሴፕሽኖች፦ ከ`EXCEPTION` ያለውን ብሎክ ሲገባ፣ ያልተገለጸ ሳቭፖይንት ይገባል፤ ከመያዝ በኋላ፣ በዚያ ብሎክ ውስጥ የተሰሩ መጻጸጎች እና አዳዲስ ፔሲሚስቲክ ሎኮች ብቻ ይመልሳሉ፣ የቦታ ላኪዎች ይጠብቃሉ፣ ትራንዛክሽኑ ተጠቃሚ ነው (በ`25P02` ውስጥ ሳይገባ)፣ እና `GET STACKED DIAGNOSTICS` ይሞላል።
+- የግብር ወሰጣ ቁጥር፡ በመጀመሪያ ደረጃ (top-level) ያልተረጋገጠ (non-atomic) `CALL procedure()` ብቻ `COMMIT`/`ROLLBACK` ይፈቅዳል፤ በቀጥታ የተጠቀሙ ግባዎች፣ አመቻኛ ክፍተቶች፣ ጥቋሮች፣ እና `EXCEPTION` ቦታዎች `2D000` ይመልሳሉ። `COMMIT`ን ያሻገረ `FOR rec IN SELECT` ኩርሰር በሎፕ በመጀመሩ ጊዜ ይገኛል።
+- `LANGUAGE sql` በግባ ውስጥ (inline) ትንቢት፡ `InlineEligibility` ውድቀት (volatility)፣ ደጋግሞ የሚገምታ (repeated evaluation)፣ `STRICT` አስተኳስ (alignment)፣ `SECURITY DEFINER`፣ ክፍተት ደረጃ `SET`፣ እና ወደ ራሱ የሚመለስ (recursive) ነጋጠ ዑደቶችን ይፈትሻል።
 
-## ምንጭ
+## ትርጉም
 
-- `DECLARE ... CONSTANT` የመጀመሪያ እሴት መኖር አለበት፤ ለቋሚ ዋጋ የሚደረግ ማዕደን በኮምፓይል ጊዜ ይጸወዋል፤ ወደ `NOT NULL` ቫሪያብል `NULL` መጻፍ `22004`ን ይገልጻል።
-- `GET CURRENT DIAGNOSTICS` `ROW_COUNT`ን ብቻ ይቀበላል፤ `GET STACKED DIAGNOSTICS` የስህተት መስኮችን ይቀበላል፣ እንዲሁም የሚሠራ ማስተናገድ ሳይኖር `0Z002` ይገልጻል።
-- `AND` / `OR` በSQL ሦስት-እሴት ሎጂክ ማጭበርበር ይፈጽማሉ፤ ስለዚህ `false AND expr` ሲሆን `expr`ን አይሰላም።
-- ብሎክ ሲገባ በዚያ ብሎክ የተገለጹትን ስሎቶች ይጠራቀማል፤ በምህዋር ውስጥ ያለው `DECLARE` ብሎክ በእያንዳንዱ ምህዋር ከባዶ ቫሪያብሎች ይጀምራል።
-- `END` መለያው ከብሎኩ ወይም ከምህዋሩ መለያ ጋር መስማማት አለበት፤ የተወላለፉ ብሎኮችም በነጥብ-ኮማ መጨረስ አለባቸው።
-- `OUT` መለኪያ ያለው `RETURNS SETOF record` ፈንክሽን `RETURN NEXT;` በመጠቀም ረዳት ይመልሳል፤ `OUT` መለኪያ ያለው ስኬላር ፈንክሽን ደግሞ ስርአቱ ሲያልቅ የውጤትን ረዳት ይመልሳል።
+- `DECLARE ... CONSTANT` መጀመሪያ ዋጋ ሊኖረው ይገባል፤ ወደ ቋሚ (constant) መለዋወጥ በምርጫ ጊዜ (compile time) ይነጻል፤ `NULL` ወደ `NOT NULL` ተለዋዋጭ ሲጻፍ `22004` ይነሳል።
+- `GET CURRENT DIAGNOSTICS` `ROW_COUNT` ብቻ ይቀበላል፤ `GET STACKED DIAGNOSTICS` ግጭት (exception) መስኮችን ይቀበላል እና የሚሰራ ሠሪ (active handler) ሲሌ `0Z002` ይነሳል።
+- `AND` / `OR` በSQL ሦስት-ቁልፍ ውሎጂክ (three-valued logic) መሠረት ጭረት (short-circuit) ያደርጋሉ፣ ስለዚህ `false AND expr` `expr`ን አይገምታም።
+- በቦታ (block) ውስጥ ለመግባት ለእሱ የተገለጹ ቦታዎችን ዳግም ይጀምራል፤ በሎፕ ውስጥ ያለ `DECLARE` ቦታ በእያንዳንዱ ዙር (iteration) ባዶ ተለዋዋጮች ይጀምራል።
+- `END` ምልክት (label) ከቦታው ወይም ከሎፕ ምልክት ጋር ማይገጥም ይገባል፤ በራስ ውስጥ ያሉ (nested) ቦታዎች በነጥብ-መስመር (semicolon) መደር መግባጀ።
+- `OUT` መለዋወጫዎች (parameters) ያሉት `RETURNS SETOF record` ክፍተት በ`RETURN NEXT;` በኩል ረድቦችን ይመልሳል፤ `OUT` መለዋወጫዎች ያሉት አንድ ረድፍ (scalar) ክፍተት ኦፕሬሽን ማብጠሙ ሲያደርስ ውጤት ረድፍን ይመልሳል።
 
-## ንድፍ
+## ቅርጫት
 
-`PlSqlHost` ዜሮ-ወጪ `!Send` ትሬት ነው፤ ጥሪው በአንድ ኮር ውስጥ በስታቲክ ዲስፓች ይላካል። ተተርጓሚው SQL ጽሑፍን እና መለኪያዎችን ብቻ ለአስተናጋጁ ይሰጣል፤ በመግለጫዎች ውስጥ ያሉ የፈንክሽን ጥሪዎች እና የዓይነት ሽግግሮችም በአስተናጋጁ ይሠራሉ፤ ስለዚህ እዚህ ዳይሬክቶሪ ወይም የዓይነት I/O ላይ አይመረኮዝም።
+`PlSqlHost` ዜሮ-ማስ (zero-overhead) `!Send` ባህሪ (trait) ነው፤ ጠቋሮች (callers) በአንድ ኮር ውስጥ በጠንካራ ድስፍች (static dispatch) ያስቀምጣሉ። አብነተኛው (interpreter) SQL ጽሕፈት እና መለዋወጫዎች ብቻ ወደ ገበፊ (host) ያስቀምጣል፤ ክፍተት ጥሪዎች እና በመግለጫዎች ውስጥ ያሉ ምርጫ ለውጦችም በገበፊ ይሄዳሉ፣ ስለዚህ እነዚህ ደረጃ (layer) ካታሎጎች (catalogs) ወይም ምርጫ I/O አይመሰከርም።
 
-`LoweredRoutine` የኮምፓይል ውጤት ወደ `anydb_sql_vm` የተቀነሰ ቀዝቃዝ መግቢያ ነው፤ የፈንክሽኑን ስም እና የጋራ ምናባዊ ማሽን መግቢያ ብሎክ ይቀምጣል፣ `run` ደግሞ በPostgreSQL የመግለጫ ምንጭ ላይ በጥሪው ኮር ይስራል። የኮምፓይል ውክልናው ወደፊት ሊራዘም ይችላል፤ ጥሪው ግን በዚህ ምልክት ብቻ ይመረኮዛል።
+`LoweredRoutine` የተጠቀመ ውጤት (compiled output) ወደ `anydb_sql_vm` ሲቀንስ (lowering) ከፍተኛ ከተጠቀመ ውጤት የተቋቋመ (frozen) መግቢያ ነው፡ የክፍተት ስም እና የተጋራ ፊርማል ማሽን (shared virtual machine) መግቢያ ቦታ ያቀዳል፤ `run` በጠቋሪ ኮር ላይ በPostgreSQL መግለጫ ትርጉም ይሰራል። የምርጫ ይዘት (compilation representation) ወደፊት ሊሻሻል ይችላል፣ ጠቋሮችም ከእነዚህ አንድ ምልክት (signature) ብቻ ነው የሚመሰከሩት።
 
-`EXCEPTION` የማስቀመጫ ነጥብ ጥልቀት በ `PlSqlHost::savepoint_depth` ይገለጻል፤ `TableStore` ጥልቀቱ ከዜሮ በላይ ሲሆን ኦፕቲሚስቲክ `kv_flush`ን ይጠብቃል፤ ድስት ላይ የተጻፉ ቁልፎች በአካባቢው ሊወገዱ እንዳይችሉ ይከላከላል።
+`EXCEPTION` ለውጫዊ (savepoint) ጥልቀት በ`PlSqlHost::savepoint_depth` ይታያል፤ ጥልቀቱ ከዜሮ ሲታብደው፣ `TableStore` ኢጂፕቴሚስቲክ (optimistic) `kv_flush`ን ይዘግዳል፣ ዋናነት ያገኙ (already-persisted) ቁልፎች (keys) በአካባቢ (locally) ሊገዙ (pop) እንዳይቻሉ ለማስወገድ።
 
-የፈንክሽን ካሹ በOID ወይም በምንጭ ጽሑፍ ሃሽ ይከፋፈላል፤ LRUን ለማስተዳደር የሚገባበትን የተጠማዘዘ ዝርዝር ይጠቀማል፤ ማግኘት፣ ማሳደግ እና ማስወገድ ሁሉም `O(1)` ናቸው።
+የክፍተት ጌጥ (cache) በOID ወይም በምንጭ ጽሕፈት hash ይገልጻል እና በintrusive linked list በኩል LRU ዝርዝር ያስቀምጣል፤ ፍለጋ (lookups)፣ ፈጠንኛ (promotions)፣ እና ማስወገድ (evictions) ሁሉም `O(1)` ናቸው።

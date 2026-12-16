@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-Nettverkstilgangslaget i anydb: Kvar hio-arbeidskjerne lyttar uavhengig etter TCP- og Unix-områdesokkatar, fullfører PostgreSQL-startforhandlingar og TLS-oppgradering, og tilbyr gjenbrukbare rammestraumar, kjernoverskridande avbrotstyring og elegant nedstenging.
+Nettilgangslaget til anydb: kvar hio-arbeidskjerne lyttar uavhengig på TCP- og Unix-domeneuttak, fullfører oppstartsforhandlingane for PostgreSQL og TLS-oppgraderinga, og tilbyr gjenbrukbare innramma straumar, kjerneoverskridande avbrotstyring og grasiøs nedstenging.
 
-I den einekjernebaserte køyretida til [hio](https://atomgit.com/net3/hio) deler ikkje den varme stien tilstand mellom trådar. Nedstenginga drivast av signalwatch og ein nullbuffra stengingskringkasting, utan tidsstyrt polling.
+Eit enklejerne-runtime basert på [hio](https://atomgit.com/net3/hio); dei varme baneane deler ingen tilstand mellom trådar. Nedstenginga blir driven av signalvakter og ei kringkasting av lukking utan bufferar – ingen periodisk polling.
 
 ## Funksjonar
 
-- Kvar kjerne nyttar `bind_reused` til å lytte på same TCP-adresse, og kjernen fordeler samborda mellom kjarnrekka; same grensesnitt støttar òg lokale sokkatar i forma `/tmp/.s.PGSQL.<port>`.
-- Startpakken godtek alle minorversjonar av hovudversjon 3; minorversjonar høgare enn 3.2 blir sendte vidare til tenaren for nedgradering og sending av `NegotiateProtocolVersion`. Transportlaget nektar ikkje sambandet på førehand.
-- `SSLRequest` blir oppgradert på staden til [hio_tls](https://atomgit.com/net3/hio/tree/main/tls), og sambandet deler bufferbassenget `NetCore::shared_pool()` til denne kjerna.
-- Når første byte er `0x16`, blir sambandet handsama som direkte TLS (`sslnegotiation=direct`): Først blir det gjort ein peek-sondering, bytea verdsn i mottakskøen til kjernen, og TLS-laget les ClientHello direkte, utan å måtte setje saman eit prefiks eller vente på `SSLRequest`.
-- Når `tls`-funksjonen i `hio` er aktivert, blir kTLS brukt: Etter at handskakinga er fullført, blir trafikknykkelen overlevert til kjernen, og TLS-tilstanden i brukarrommet blir nullstilt. `-EIO` som kjernen melder ved rekordgrenser (motparten sin `close_notify`), blir normalisert til vanleg EOF.
-- `NetCfg::tls_mode` tilbyr `Disabled`, `Allow` og `Require`: Når det ikkje er konfigurert noko sertifikat, blir `Allow` nedgradert til `Disabled`, slik at tenaren kan startast utan sertifikat; `Require` svarar med SQLSTATE `28000` på klartekst-`StartupMessage`.
-- TLS-sertifikat skiftast ut på varmt hald i éin kjerne via `TlsAcceptorSlot`. SIGHUP utløyser ei ny lesing av filene, medan pågåande handskakingar held fram med det gamle sertifikatet.
-- `PgStream` leiger først ein blokk på 4 KiB frå bufferbassenget ved den første lesinga; vanlege ramar blir ikkje kopierte. Når straumen er ledig, held han ikkje på lese- eller skrivebufferar. Ledigventinga omfattar berre `AsyncReadable::readable()`, og timeout avbryt ikkje ein pågåande `io.read`.
-- Klartekst- og kTLS-samband kan tørkast ut til `IdleState` med `into_idle` og parkerast i `hio::idle::IdleTcpSet`; `from_idle` tek opp att lesinga, og dersom det framleis finst bufferbyte, blir `WouldBlock` returnert. Den første lesinga av klartekst går via `recv_managed()`.
-- `CancelHub` dirigerer `CancelReq` til kjerna der økta ligg, basert på `pid % core_cnt`; `CancelRegistry` lagrar berre ein 16-byte keyed MAC, og `derive_cancel_secret` kan generere nøkkelen tilstandslaust ut frå `pid`, sambandsgenerasjon og protokollversjon.
-- `Shutdown` blir vekt av `watch_shutdown_with` og stengingskringkastinga frå `hio::chan`; `wait()` nyttar ikkje noko pollingintervall.
-- Klientar nyttar einsarta `connect_tcp` (Happy Eyeballs v2) og `connect_uds` til oppringing; `PgReplClient` tilbyr utgåande samband for logisk replikering.
+- Kvar kjerne lyttar på same TCP-adresse via `bind_reused`; kjernen fordelar sambindingane til kjerneviske køar. Same grensesnitt støttar òg lokale uttak av typen `/tmp/.s.PGSQL.<port>`.
+- Oppstartspakken godtek alle mindre versjonar av hovudversjon 3; mindre versjonar over 3.2 blir handsama vidare til tenaren for fallback, som sender `NegotiateProtocolVersion`. Transportlaget avviser ikkje tidleg.
+- `SSLRequest` blir oppgradert på staden til [hio_tls](https://atomgit.com/net3/hio/tree/main/tls); sambindingane deler den kjerneviske bufferpoolen `NetCore::shared_pool()`.
+- Når den første byteen er `0x16`, er direkte TLS (`sslnegotiation=direct`) gjeldande: ein kikkar først, slik at byteane verdar i mottaks køen til kjernen; TLS-laget les ClientHello direkte utan å sy saman prefiks eller vente på `SSLRequest`.
+- Når `tls`-funksjonen i `hio` er aktivert, går trafikken gjennom kTLS: når handskakinga er fullfør, blir trafikknyklane handsama vidare til kjernen, og TLS-tilstanden i brukarrommet blir nullstilt; `-EIO` som kjernen rapporterer ved rekordgrenser (peer `close_notify`), blir normalisert til ein rein EOF.
+- `NetCfg::tls_mode` tilbyr `Disabled`, `Allow` og `Require`: når det ikkje er konfigurert noko sertifikat, blir `Allow` nedgradert til `Disabled`, noko som gjer mogleg oppstart utan sertifikat; `Require` returnerer SQLSTATE `28000` for ein `StartupMessage` i klartekst.
+- TLS-sertifikat blir varmtbytte per kjerne via `TlsAcceptorSlot`; SIGHUP utløyser ei ny lesing av fila, medan pågåande handskakingar held fram med det gamle sertifikatet.
+- `PgStream` lånar berre ein 4 KiB-blokk frå bufferpoolen ved den første lesinga; vanlege ramar blir ikkje kopierte. Ingen lese- eller skrivebufferar blir haldne når systemet er inaktivt; den inaktive ventinga omsluttar berre `AsyncReadable::readable()`, og eit tidsavbrot avbryt ikkje ein pågåande `io.read`.
+- Både sambindingar i klartekst og kTLS kan dehydrerast til `IdleState` via `into_idle` og parkerast i `hio::idle::IdleTcpSet`; `from_idle` tek opp att seinare lesingar og returnerer `WouldBlock` når det framleis finst bufrerte bytear. Den første lesinga i klartekst går gjennom `recv_managed()`.
+- `CancelHub` dirigerer `CancelReq` til kjernen i økta via `pid % core_cnt`; `CancelRegistry` lagrar berre ein 16-byte MAC med nøkkel, og `derive_cancel_secret` utleier nøklar statlaust frå `pid`, tilkoplingsgenerering og protokollversjon.
+- `Shutdown` blir vekst av `watch_shutdown_with` og kringkastinga ved lukking av `hio::chan`; `wait()` nyttar ikkje noko pollingsintervall.
+- Klienten slår saman oppringing med `connect_tcp` (Happy Eyeballs v2) og `connect_uds`; `PgReplClient` tilbyr utgåande logiske replikeringstilkoplingar.
 
 ## Bruk
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Echo kvar protokollramme etter startpakken.
+// Speglar kvar protokollramme etter startpakken.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // Skriv tilbake straks det ikkje finst ventande leseforespurnader, for å unngå forseinka ACK.
+    // Skriv tilbake straks ingen lesingar står i kø, og unngår dermed forseinka ACK.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-I fleirkjernedrift nyttar ein `#[hio::main(core_cnt = 2, mode = "each")]`; kvar kjerne køyrer den same bindingslogikken og kan då dele same adresse. Sjå `examples/echo.rs` for eit fullstendig døme.
+For køyretid med fleire kjernar, bruk `#[hio::main(core_cnt = 2, mode = "each")]`; kvar kjerne køyrer den same binde-logikken for å dele adressa. Sjå `examples/echo.rs` for eit fullstendig døme.
 
-## Grensesnitt
+## API
 
 ### Lytting
 
-- `Listener::bind_tcp`: Bind TCP med `bind_reused`; fleire kjerner kan binde same adresse.
-- `Listener::bind_uds`: Bind ein Unix-områdesokkel; `uds_path(port)` gjev standardstien til PostgreSQL.
-- `Listener::accept`: Ta imot samband og fullfør ved behov `SSLRequest`/TLS-forhandlingar; returnerer `Incoming::Conn` eller `Incoming::Cancel`.
-- `Listener::serve`: Handsam kvar økt innebygd; samtidige økter blir koordinerte av `anydb_net::CoreServer`.
-- `NetCfg`: Konfigurerer rammekanalar, TLS, `TlsMode`, avbrotstyring, start-timeout og `TCP_NODELAY` (aktivert som standard); `tcp_defer_accept`, `keep_alive` og `tcp_user_timeout` svarar til høvesvis `TCP_DEFER_ACCEPT`, `TCP_KEEP*` og `TCP_USER_TIMEOUT`, deaktiverte som standard; dersom backenden ikkje støttar eit alternativ, blir det berre logga for feilsøking utan at mottakinga blir avbroten; `effective_tls_mode` gjev den faktiske strategien som blir brukt.
-- Lyttinga set ikkje `SO_RCVBUF`/`SO_SNDBUF`, men overlèt mottaks- og sendebuffrane til automatisk optimalisering av kjernen.
+- `Listener::bind_tcp`: binder TCP via `bind_reused`; fleire kjernar kan binde den same adressa.
+- `Listener::bind_uds`: binder ein Unix-domene sokkel; `uds_path(port)` gir standardstien til PostgreSQL.
+- `Listener::accept`: tek imot ei tilkopling og fullfører `SSLRequest`/TLS-forhandlinga ved behov, og returnerer `Incoming::Conn` eller `Incoming::Cancel`.
+- `Listener::serve`: handsamar kvar økt direkte; samtidige økter blir jamt fordelte til `anydb_net::CoreServer`.
+- `NetCfg`: konfigurerer rammekanalar, TLS, `TlsMode`, dirigering av kanselleringar, tidsavgrensing for oppstart og `TCP_NODELAY` (aktivert som standard); `tcp_defer_accept`, `keep_alive` og `tcp_user_timeout` svarar til høvesvis `TCP_DEFER_ACCEPT`, `TCP_KEEP*` og `TCP_USER_TIMEOUT`, og er alle deaktiverte som standard—dersom backenden ikkje støttar eit alternativ, blir det skrive ein feilsøkjingslogg utan at mottakinga av tilkoplingar blir avbroten; `effective_tls_mode` viser den faktiske handhevingspolicyen.
+- Lyttarar set ikkje `SO_RCVBUF`/`SO_SNDBUF`; mottaks- og sendebuffrane overlètast til den automatiske tilpassinga til kjernen.
 
 ### Økter
 
-- `Conn::read_startup`: Les startpakken.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: Typebasert lesing og skriving av ramar.
-- `PgStream::buffered_in`: Talet på buffererte, men ikkje konsumerte byte frå forespurnader.
-- `PgStream::pending_out`: Talet på svarbyte som ventar på flush.
-- `Conn::into_idle` / `Conn::from_idle`: Tørk ut og gjenopprett ledige samband; `PgStream::into_idle` returnerer `Error::IdleWouldBlock` dersom det framleis finst inngåande eller utgåande bufferar.
+- `Conn::read_startup`: les oppstartspakken.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: typa ramme-I/O.
+- `PgStream::buffered_in`: talet på forespurnadsbyte som er bufrerte, men enno ikkje tekne i bruk.
+- `PgStream::pending_out`: talet på responsbyte som ventar på flush.
+- `Conn::into_idle` / `Conn::from_idle`: dehydrer og gjenopprett inaktive samband; `PgStream::into_idle` returnerer `Error::IdleWouldBlock` når sende- eller mottaksbuffrane framleis inneheld byte.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: Klartekst, blanda TLS og påkravd TLS; `Require` nektar klartekst-start og svarar med `28000`.
-- `TlsSource::pem` / `der`：Sertifikatkjelde som støttar PEM-filer eller DER generert under køyring.
-- `TlsAcceptorSlot::new` / `with_pool`：Opprettar ein acceptor for denne kjernen og deler bufferpoolen.
-- `TlsAcceptorSlot::reload` / `install`：Leser sertifikata på nytt eller erstattar dei.
-- `TlsAcceptorSlot::arm_reload`：Automatisk varmt bytte ved SIGHUP.
+- `TlsMode::{Disabled, Allow, Require}`: klartekst, blanda og påkravd TLS; `Require` avviser klartekstart og kartlegg til `28000`.
+- `TlsSource::pem` / `der`: sertifikatkjelde som støttar PEM-filer eller DER generert under køyring.
+- `TlsAcceptorSlot::new` / `with_pool`: opprett ein akseptor for denne kjernen og del ein bufrabasseng.
+- `TlsAcceptorSlot::reload` / `install`: last sertifikatet på nytt eller erstatt det.
+- `TlsAcceptorSlot::arm_reload`: automatisk varmtbyte ved SIGHUP.
 
-### Avbryting og nedstenging
+### Avbrot og nedstenging
 
-- `CancelReq`：POD med fast storleik som bærer pid, nøkkellengd og ein 256 bytes nøkkelbuffer; `new` validerer 4 til 256 byte, medan `secret_slice` tek det gyldige prefikset.
-- `CancelHub::new`：Opprettar ein låsfri innboks for kvar kjerne.
-- `CancelHub::pid_for` / `owner_of` / `route`：Tildeler, lokaliserer og ruter ein heil `CancelReq` etter pid; `route_u32` er bakkompatibel med gamle kall utan nøkkel.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`：Registrering og validering med konstant tid for økter på denne kjernen; postane lagrar berre ein 16-byte MAC; `register_u32` er bakkompatibel med gamle kall.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`：Utan tilstand utleier ein `CancelKey` frå `pid`, `conn_epoch` og protokollversjon; ledige økter treng ikkje lagre nøkkelen.
-- `is_ktls_close_notify`：Identifiserer `EIO` som markerer grenser mellom kTLS-postar.
-- `serve_cancel`：Behandlar avbrytingsforespurnader på kjernen der økta ligg; valideringsfeil utløyser ikkje `AbortToken`.
-- `Shutdown`：Klonar den delte SIGINT/SIGTERM-sperringa og stengingsutsendinga; `wait` ventar hendingstyrt, medan `trigger` utløyser det manuelt.
+- `CancelReq`: ein POD med fast storleik som inneheld ein pid, nøkkellengd og ein nøkkelbufar på 256 byte; `new` validerer 4 til 256 byte, og `secret_slice` returnerer det gyldige prefikset.
+- `CancelHub::new`: opprett ein låsfri innboks for kvar kjerne.
+- `CancelHub::pid_for` / `owner_of` / `route`: tildel, finn og diriger ein heil `CancelReq` etter pid; `route_u32` er kompatibel med eldre kall utan nøkkel.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: registrer ei økt på denne kjernen med validering i konstant tid; oppføringane lagrar berre ein MAC på 16 byte; `register_u32` er kompatibel med eldre kall.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: utlei statelaust ein `CancelKey` frå `pid`, `conn_epoch` og protokollversjon; inaktive økter treng ikkje lagre nøklar.
+- `is_ktls_close_notify`: oppdag `EIO` ved grensene mellom kTLS-postar.
+- `serve_cancel`: handsam avbrotførespurnader på kjernen der økta held til; valideringsfeil utløyser ikkje `AbortToken`.
+- `Shutdown`: klon den delte SIGINT/SIGTERM-låsen og nedstengingsvarselet; `wait` blokkerer hendingstyrt, medan `trigger` startar prosessen manuelt.
 
 ### Klient
 
-- `connect_tcp`：Happy Eyeballs v2, der namnet først blir oppløyst for begge stakkane og deretter kjempar dei vekslande i kappløp.
-- `connect_uds`：Oppkalling til ein lokal sokkel.
-- `dial`：Vel einade ut frå `Endpoint`.
-- `ReplCfg`, `PgReplClient`: Startar med `replication=database` og SCRAM-SHA-256-autentisering, med valfri TLS i brukarmodus (utan aktivert nøkkelhenting); `start_replication` sender `START_REPLICATION` og les inntil `CopyBothResponse`, og sender og tek deretter imot `XLogData`, `PrimaryKeepalive` og `StandbyStatusUpdate`; `stream_mut` gjer at andre replikeringskommandoar kan gjenbruke den same rammekanalen.
+- `connect_tcp`: Happy Eyeballs v2, løyser vertsnamnet for dual-stack først og vekslar deretter mellom sambanda.
+- `connect_uds`: opprett samband til ein lokal sokkel.
+- `dial`: vel jamt basert på `Endpoint`.
+- `ReplCfg`, `PgReplClient`: startar med `replication=database`, SCRAM-SHA-256-autentisering og valfri TLS i brukarrømda (utan nøkkeluttrekking); `start_replication` sender `START_REPLICATION` og les inntil `CopyBothResponse`, før den utvekslar `XLogData`, `PrimaryKeepalive` og `StandbyStatusUpdate`; `stream_mut` gjer at andre replikeringskommandoar kan gjenbruke den same rammekanalen.
 
-## Sentrale designval
+## Hovudpunkt i utforminga
 
-Lesebuffere blir leigde frå `BufPool`: Det første blokket er fast på 4 KiB, og når ei ramme kjem inn innan éin eller to lesingar, blir han lånt direkte utan kopiering per ramme. Rammer som overstig poolgrensa på 64 KiB, går over til ein heapbuffer som doblar kapasiteten ut frå den noverande storleiken, med amortisert O(n)-lesing. Når bufferar som overstig fire leseblokkar, er heilt brukte opp, blir dei frigjevne; skrivebuffere blir leverte tilbake straks etter flush, og ledige samband tek ikkje opp bufferar i brukarmodus.
+Lesebuffere blir leigde frå `BufPool`: den første blokken er fastsett til 4 KiB, og når ei ramme kjem inn innan éin eller to lesingar, blir han lånt direkte utan kopiering per ramme. Rammer som overstig den 64 KiB-puljegrensa fell tilbake til ein heapbuffar, med dobling av kapasitet basert på den noverande storleiken og amortisert O(n)-lesingar; etter fullt forbruk blir buffere som overstig 4 leseblokker frigjevne. Skrivebuffere blir returnerte straks etter flush, og inaktive samband held ingen brukarrømsbuffere.
 
-Skrivesida samler data i batchar per ramme. Når ein batch overstig kapasiteten til det første segmentet, blir eit andre segment opna, og det første segmentet blir ikkje kopiert som heilskap til ein større buffer. Ved flush overleier `hio_buf::IoPair` dei to segmenta til eitt `writev`-kall, og respons i pipeline fører vanlegvis berre til eitt systemkall.
+Skriv blir samla i partar per ramme. Når ei part overstig kapasiteten til det første segmentet, blir eit andre segment opna i staden for å kopiere heile det første segmentet til ein større buffar; flush sender begge segmenta til éin `writev` via `hio_buf::IoPair`, slik at pipelinaresponsar vanlegvis gir eitt systemkall.
 
-TLS-konfigurasjonen blir halden av rustls som ein `Arc`, og dette er den einaste delte grensa i denne crate-en; etter at sambandet er oppretta, held kvar kjerne berre på ein `Rc<TlsAcceptor>` og ein `Rc<BufPool>`.
+TLS-konfigurasjonar blir haldne av rustls bak ein `Arc`—den einaste delte grensa i dette crate-et; etter at eit samband er oppretta, held kvar kjerne berre `Rc<TlsAcceptor>` og `Rc<BufPool>`.
 
-Avbrytingsforespurnader kan hamne på kva som helst kjerne, og `CancelHub` vel berre innboks ut frå pid utan å innføre lås. Målkjernen validerer ein 16-byte MAC eller ein utleidd nøkkel med samanlikning i konstant tid, og først etter godkjenning varslar `AbortSource` på denne kjernen økta.
+Avbrotingsforespurnader kan kome til kva som helst kjerne; `CancelHub` vel ei innboks berre ut frå pid, utan å innføre låsar. Målkjernen validerer ein 16-byte MAC eller avleidd nøkkel ved konstanttidsjamføring, og først etter validering varslar `AbortSource` på denne kjernen økta.
 
-Direkte TLS brukar `MSG_PEEK` til berre å sonde éin byte utan å tære på mottakskøen; handtrykk, autentisering og replikeringsrammar gjenbrukar alle den same `PgStream`-instansen og den kjernebaserte bufferpoolen.
+Direkte TLS bruker `MSG_PEEK` til å sonde éin byte utan å konsumere mottaks køen; handskaker, autentisering og replikeringsrammer gjenbrukar alle den same `PgStream` og den per-kjerne bufferpuljen.

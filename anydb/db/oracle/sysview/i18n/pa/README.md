@@ -1,1 +1,1 @@
-# anydb_oracle_sysview
+# ਕੋਈ ਅਨੁਵਾਦ ਨਹੀਂ

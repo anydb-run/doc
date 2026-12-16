@@ -1,1 +1,1 @@
-# anydb_oracle_parser
+# Unrhyw ddehonglydd Oracle DB

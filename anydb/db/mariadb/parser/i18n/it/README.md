@@ -1,1 +1,1 @@
-# anydb_mariadb_parser
+# Parser per anydb_mariadb

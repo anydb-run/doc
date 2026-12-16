@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-Kompiler, interpreter, dan mesin subtransaksi pengecualian PL/pgSQL di PostgreSQL 19.
+Kompilator, interpretor, dan mesin sub-transaksi pengecualian PL/pgSQL untuk PostgreSQL 19.
 
-Komponen ini mengompilasi `CREATE FUNCTION`, `CREATE PROCEDURE`, dan blok anonim `DO` menjadi IR terindeks yang dieksekusi pada reaktor `hio` miliknya; slot variabel diberi nomor saat kompilasi, dan saat runtime dibaca langsung lewat indeks `Vec<OwnedDatum>` tanpa pencarian nama.
+Mengompilasi blok `CREATE FUNCTION`, `CREATE PROCEDURE`, dan `DO` anonim menjadi IR berindeks, yang dieksekusi pada reaktor `hio` pemiliknya; slot variabel dinomori pada waktu kompilasi dan dibaca langsung melalui indeks via `Vec<OwnedDatum>` pada waktu runtime, tanpa pencarian nama.
 
 ## Penggunaan
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Satu cache per inti; setelah hit, IR yang sudah dikompilasi langsung dipakai ulang.
+  // Satu cache per core; saat hit, IR terkompilasi digunakan ulang secara langsung.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Eksekutor sesungguhnya menghubungkan prepare/execute ke transaksi dan direktori TiKV.
+// Eksekutor yang sebenarnya mengaitkan prepare/execute ke transaksi TiKV dan katalog.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -62,26 +62,26 @@ impl PlSqlHost for MyHost {
 ## Kemampuan
 
 - Parameter dan pengembalian: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalar, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Alur kontrol: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, serta `EXECUTE ... USING` dinamis.
-- Pengecualian: saat memasuki blok dengan `EXCEPTION`, titik simpan implisit ditumpukan; setelah ditangkap, hanya penulisan dan kunci pesimis baru di blok tersebut yang di-rollback, variabel lokal tetap dipertahankan, transaksi dapat dilanjutkan (tidak masuk ke `25P02`), dan `GET STACKED DIAGNOSTICS` diisi.
-- Kontrol transaksi: hanya `CALL procedure()` non-atomik di tingkat teratas yang mengizinkan `COMMIT`/`ROLLBACK`; transaksi eksplisit, fungsi biasa, pemicu, dan dalam blok `EXCEPTION` mengembalikan `2D000`. Kursor `FOR rec IN SELECT` yang melintasi `COMMIT` sudah dimaterialisasi saat perulangan dimulai.
-- Analisis inline `LANGUAGE sql`: `InlineEligibility` memeriksa kemutabilan, evaluasi berulang, keselarasan `STRICT`, `SECURITY DEFINER`, `SET` tingkat fungsi, dan siklus panggilan rekursif.
+- Alur kontrol: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, `EXECUTE ... USING` dinamis.
+- Pengecualian: memasuki blok dengan `EXCEPTION` mendorong savepoint implisit; setelah tangkapan, hanya penulisan dan kunci pesimis baru yang dibuat di blok tersebut yang di-rollback, variabel lokal tetap dipertahankan, transaksi tetap dapat digunakan (tanpa memasuki `25P02`), dan `GET STACKED DIAGNOSTICS` terisi.
+- Kendali transaksi: hanya `CALL procedure()` non-atomik di tingkat atas yang mengizinkan `COMMIT`/`ROLLBACK`; transaksi eksplisit, fungsi biasa, trigger, dan blok `EXCEPTION` mengembalikan `2D000`. Kursor `FOR rec IN SELECT` yang melampaui `COMMIT` dimaterialisasi saat loop dimulai.
+- Analisis inline `LANGUAGE sql`: `InlineEligibility` memeriksa volatilitas, evaluasi berulang, keselarasan `STRICT`, `SECURITY DEFINER`, `SET` tingkat fungsi, dan siklus panggilan rekursif.
 
 ## Semantik
 
-- `DECLARE ... CONSTANT` wajib memiliki nilai awal; penugasan ke konstanta ditolak saat kompilasi; penulisan `NULL` ke variabel `NOT NULL` menghasilkan `22004`.
-- `GET CURRENT DIAGNOSTICS` hanya menerima `ROW_COUNT`; `GET STACKED DIAGNOSTICS` menerima bidang pengecualian, dan menghasilkan `0Z002` jika tidak ada penangan aktif.
-- `AND` / `OR` melakukan evaluasi pintas sesuai logika tiga nilai SQL, sehingga `false AND expr` tidak mengevaluasi `expr`.
-- Saat memasuki blok, slot yang dideklarasikan di blok tersebut diatur ulang; blok `DECLARE` di dalam perulangan memulai setiap iterasi dengan variabel kosong.
-- Label `END` harus sesuai dengan label blok atau perulangan, dan blok bersarang harus diakhiri titik koma.
-- Fungsi `RETURNS SETOF record` dengan parameter `OUT` mengembalikan baris lewat `RETURN NEXT;`; fungsi skalar dengan parameter `OUT` mengembalikan baris keluaran saat eksekusi mencapai akhir.
+- `DECLARE ... CONSTANT` harus memiliki nilai awal; penugasan ke konstan ditolak saat kompilasi; penulisan `NULL` ke variabel `NOT NULL` memicu `22004`.
+- `GET CURRENT DIAGNOSTICS` hanya menerima `ROW_COUNT`; `GET STACKED DIAGNOSTICS` menerima field pengecualian dan memicu `0Z002` ketika tidak ada handler aktif.
+- `AND` / `OR` memotong pendek sesuai logika tiga-nilai SQL, sehingga `false AND expr` tidak mengevaluasi `expr`.
+- Memasuki suatu blok mereset slot yang di-deklarasikannya; blok `DECLARE` di dalam loop dimulai dengan variabel kosong pada setiap iterasi.
+- Label `END` harus cocok dengan label blok atau loop-nya; blok bersarang harus diakhiri dengan titik koma.
+- Fungsi `RETURNS SETOF record` dengan parameter `OUT` mengembalikan baris melalui `RETURN NEXT;`; fungsi skalar dengan parameter `OUT` mengembalikan baris keluaran saat eksekusi mencapai akhir.
 
 ## Desain
 
-`PlSqlHost` adalah trait `!Send` tanpa biaya overhead, yang diteruskan oleh pemanggil lewat distribusi statis dalam satu inti. Interpreter hanya menyerahkan teks SQL dan parameter ke host; panggilan fungsi dan konversi tipe dalam ekspresi juga melewati host, sehingga tidak bergantung pada direktori maupun I/O tipe.
+`PlSqlHost` adalah trait `!Send` tanpa overhead; pemanggil meneruskannya melalui dispatch statis dalam satu core. Interpreter hanya menyerahkan teks SQL dan parameter ke host, serta panggilan fungsi dan konversi tipe dalam ekspresi juga melewati host, sehingga lapisan ini tidak bergantung pada katalog atau I/O tipe.
 
-`LoweredRoutine` adalah entri beku hasil penurunan produk kompilasi ke `anydb_sql_vm`: ia menyimpan nama rutin dan blok entri mesin virtual bersama, lalu `run` mengeksekusinya di inti pemanggil sesuai semantik ekspresi PostgreSQL. Representasi kompilasi dapat terus dikembangkan, sementara pemanggil hanya bergantung pada satu tanda tangan ini.
+`LoweredRoutine` adalah titik masuk beku setelah keluaran terkompilasi diturunkan ke `anydb_sql_vm`: menyimpan nama rutin dan blok entri mesin virtual bersama, dan `run` dieksekusi pada core pemanggil dengan semantik ekspresi PostgreSQL. Representasi kompilasi dapat terus berkembang, sementara pemanggil hanya bergantung pada satu tanda tangan ini.
 
-Kedalaman titik simpan `EXCEPTION` diekspos lewat `PlSqlHost::savepoint_depth`; saat kedalaman lebih besar dari nol, `TableStore` menunda `kv_flush` optimistis agar kunci yang sudah ditulis ke disk tidak perlu di-pop secara lokal.
+Kedalaman savepoint untuk `EXCEPTION` dipaparkan melalui `PlSqlHost::savepoint_depth`; ketika kedalaman lebih dari nol, `TableStore` menunda `kv_flush` optimistik agar kunci yang sudah dipersist tidak menjadi tidak dapat di-pop secara lokal.
 
-Cache fungsi diindeks berdasarkan OID atau hash teks sumber, menggunakan linked list invasif untuk mengelola LRU; pencarian, promosi, dan penggantian semuanya berkompleksitas `O(1)`.
+Cache fungsi diindeks berdasarkan OID atau hash teks sumber dan mempertahankan daftar LRU melalui linked list intrusif; pencarian, promosi, dan eviksi semuanya `O(1)`.

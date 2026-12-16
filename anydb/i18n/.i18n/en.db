@@ -6878,3 +6878,261 @@ XqDVa9tNNhujcK1EieD03A `default_org_timeout`: az újonnan létrehozott szervezet
 oF-GlO0HgeU0ryZh0HDQqQ `tls_mode`: a hálózati kommunikáció biztonsági módja; támogatja a `disabled`, `allow` és `require` értékeket.
 p-9dJAl1EM38cT2TFzliAA `tikv.pd_endpoint_li`: a PD-csomópontok címeinek vesszővel elválasztott listája.
 q-_tse1x6yCcUmETJbm7fQ A teljesítményterhelési teszethez és az összehasonlító eredményekért tekintse meg a [bench](https://atomgit.com/anydb/bench) oldalt.
+@README.md/eo/cgMbn9YxjD0BT7DhuCm2Og
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+_BdMI432OlbYlMA_mXKpCw AnyDB estas disigita, multoprotokola datumobazo skribita tute en Rust. Bazita sur la [TiKV](https://github.com/tikv/tikv) ŝlos-vorta stokilo kaj senŝlosa po-kerna planado, ĝi nuntempe liveras PostgreSQL (PG) kaj Valkey (Redis) kiel la ĉeflinion, dum daŭre fortigante la komunan fondon de organizaĵo, katalogo, transakcio, indico, kaj ŝvelko-eksterigo. MariaDB (MySQL) kaj Oracle (IvorySQL) tenas siajn implementojn kaj testojn sed estas malebligitaj defaŭlte kaj translokigitaj al la vojpado.
+bveMSkM4wfspu-7V9EMZrQ Ĝi konsolidas multajn protokolojn sur ununura disigita stokilo, multutana kaj mezuradebleca fundamento, forigante la bezonon de apartaj amasaroj por malsamaj motoroj. Ĝi ankaŭ subtenas glatan horizontalan skaladon ĝis la dekmilionoj-skalon kaj povas gastigi milionojn da senaktivaj konektoj.
+CclmorRbSW7UUNxhvb3r5Q Krom funkcii kiel memstara ĉefa datumbazo, AnyDB povas esti rekte aldonita kiel repliko de ekzistanta ĉefa datumbazo PostgreSQL (PG) aŭ Valkey (Redis) por eksterloka sekurkopiado, senŝarĝigo de nur-legaj analizoj, kaj ioma migrado. La samaj kapabloj por MariaDB kaj Oracle restas en la vojkarto.
+fMnfBrmnrAwVyBun-cqpmw # Protokola Subteno
+5Nky6_iNPQffgCpp1RZfDg PostgreSQL kaj Valkey estas defaŭlte aktivigitaj sur la servilo kaj povas esti selekte forigitaj per Cargo-funkciaj flagoj. MariaDB kaj Oracle ne apartenas al la defaŭlta funkcia aro kaj postulas eksplícitan enmilitadon. Ĉiu protokolo aŭskultas sur aparta haveno kaj izolas sian propran Ŝlosilspacon per agordebla prefikso, permesante al unu TiKV-amaso gastigi plurajn AnyDB-instancojn sen interfero.
+vp8GohrNO9OdYBqzstSgAw | Protokolo | Defaŭlta Haveno | Funkcia Flag | Defaŭlta Stato | Kompatibileco kaj Amplekso de Reploko |
+-aAoH3rhyhfunJF2gDOWFw | PostgreSQL(PG) | `5432` | `pg` | Aktivigita | PostgreSQL 19 protokolo kaj ambaŭdirekta logika reploko per `pgoutput` |
+wMQxOPuPMkR4V33D2lXybQ | Valkey(Redis) | `6379` | `valkey` | Aktivigita | Valkey 9.2 protokolo (RESP2 defaŭlte, kun RESP3-aldonigo per `HELLO 3`), Lua 5.1/Funkcio (RESP2 defaŭlte, kun RESP3 aktivigita per `setresp(3)`), kaj `PSYNC2`/AOF-reploko |
+u2-BRRdL_n5BQpl3WjaN-w | MariaDB(MySQL) | `3306` | `mariadb` | Malaktivigita, vojkarto | MariaDB 11.8 protokolo kaj ambaŭdirekta Binlog-reploko |
+PA6uF2MV3L5q5jZqiE6xhA | Oracle(IvorySQL) | `1521` | `oracle` | Malaktivigita, vojkarto | Semantiko bazita sur [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS-protokolo kaj logikaj ŝanĝfluoj |
+kYZHrXmMOE_MWGQ9D4AsOA Ekstremfinaj regresaj testoj, kiuj kovras la kompatibilecon de la kerna labormaniero kun malfermfontaj aplikoj kaj administrilaj iloj, disponeblas en [compat](https://atomgit.com/anydb/compat).
+ewNKRsKsl1diaPOGidRsdg # Repliko kaj Eksterloka Sekurkopiado
+qvXBndodIxJhZeDkV2y2Tw Per enĝesto de la nativa replika fluo de ĉiu protokolo, AnyDB povas sinkronigi datumojn kiel repliko, sen modifi ekzistantajn primarajn datumbazojn aŭ aplikan kodon:
+A5NHaAEQpkgFf0iR39qTMA Eksterloka katastrofa resaniĝa sekurkopiado: abonu ŝanĝojn de supra primara datumbazaro trans datumcentroj kaj persiste konservu ilin centre en la sama TiKV-amaso.
+WW_NC-9XUFDSwlCZaEaNww Nur-lega kaj raportoda ŝarĝodeĵaro: traktu nur-legajn komercajn demandojn, statistikajn eksportojn kaj sekurkopiajn eltirojn por redukti la ŝarĝon sur la fonta primara datumbazaro.
+by9fqHp_uZsHv6qL2FI2rg Duflanka buopreventado kaj etapiga transigo: uzu transakciajn devenoidentigilojn por preventi replikajn buojn, kun subteno por duobla-skriboj komparado kaj transigaj provoj dum la migrado.
+58ysXDFvbICgvXovb7JjTg # Plurtenanteco kaj administrado
+Ln7L24Wm8HzqZi-TZYSDTg Organiza kaj datumbazara izolado: subtenas `u64`-ajn organizajn identigilojn kaj `u64`-ajn datumbazajn identigilojn. Senaktiva organizaĵo konsumas nur proksimume 1 KB de metadatumoj kaj ne ricevas dediĉitajn fadenon aŭ malplenajn Regionojn.
+_S60QGcvl7fl0WlxtAl68Q Koneksa horarado kaj senhidratiĝo: efektivigas per-kernan fiksadon kaj senŝlosilajn retajn eventociklojn per [hio](https://crates.io/crates/hio). La stato de senaktivaj konektoj povas esti senhidratiĝita kaj parkigita por teni la minimuman memortavolonombron sub kontrolo.
+y0Ahx32TXN5XY0GjSR17cg Kvarnivela tempolima administrado: la plej malgranda ne-nula valoro tra la niveloj de organizaĵo, datumbazaro, uzanto kaj sesio estas uzata kiel la tempolimo, provizante unuformajn limigojn por malrapidaj demandoj kaj longdaŭraj transakcioj.
+9lKdaC3hnbYe1olM59u4oQ Uzmezurado kaj kostalokado: provizas realtempajn statistikojn pri legoj kaj skriboj, komputado kaj stokado laŭ organizaĵo, datumbazaro kaj uzanto, faciligante la konstruon de plurorganiza faktursistemo.
+VOaY8RDiqmwjQamYRXsX9g # Masivecaj ujoj kaj ĉina vortosegmentado
+Ktt6-O76-sEb5P8d_ZyF6A Stokado por centoj da milionoj da ujoj: Hash-, Set-, ZSet-, List-, Stream- kaj Bitmap-ujoj en Valkey (Redis) estas dividitaj en versiecajn subŝlosilojn kaj konservitaj en TiKV. Grandaj ujoj estas forigitaj per versia ŝanĝo kombinita kun asinkrona fona purigado, dum vekiĝoj por blokaj vicoj estas pilotitaj de ŝanĝofluoj kaj interkernaj sciigoj.
+vn6NZN6YvUqVK1FUUknGIQ Ĉina vortosegmentado kaj plenteksta serĉado: SQL-plenteksta serĉado kaj Valkey Search ambaŭ uzas [mcut](https://crates.io/crates/mcut) por ĉinan vortosegmentadon kaj [lexf](https://crates.io/crates/lexf) por normaligo de vortformoj por konstrui inversajn indeksojn.
+4XDhkVPFoiNsNuQF_cd7HA # Vojaĝmapo: MariaDB kaj Oracle
+FtTLPEqah9iimii8Nd-65g La uzantvidebla livera amplekso por ĉi tiu fazo estas PostgreSQL, Valkey kaj la komuna fundamento. La protokolaj, dialektaj, sistemrigardaj, replikaj kaj kongruaj testaroj de MariaDB kaj Oracle restas en la deponejo kaj ĉe la regresia kontrolpunto, sed ili ne apartenas al la defaŭlta distribuado:
+cAMcwpKnbi2DZYG0Zfrbug La defaŭltaj Cargo-funkcioj de `app/srv` kaj `app/embed` enhavas nur `pg`, `valkey`, `builtin_all` kaj `pg_abi`; la konstruo de MariaDB aŭ Oracle postulas eksplicitan `mariadb`- aŭ `oracle`-funkcion.
+XxTxSBue5osr4sctCDt6iQ Kontejnaj kaj lokaj evoluigaj agordoj defaŭlte metas `mariadb.enabled` kaj `oracle.enabled` al `false`; dediĉitaj integraj agordoj povas reŝalti ilin.
+kL6Ygou2mkcAdMNDCbRINQ Iliaj taskokartoj troviĝas sub `issue/next/`, grupigitaj laŭ kongrua testaro, administrado, replikado, ekosistemaj aplikoj kaj rendimento. La nuna ĉefa linio ne asignas samtemparajn laborvojojn por ili.
+OMybS5X7A1aPtOtAal1SZw `./test.sh` kaj `./sh/clippy.sh` plu uzas `--all-features`, do la ekzistantaj testoj por ambaŭ motoroj restas regresia kontrolpunto anstataŭ nuna akcepta celo.
+qyEh7g5zYfy1LuETNSnzzQ La reŝalto postulas malplenigi la P0/P1-akumon de PostgreSQL, Valkey kaj la komuna fundamento, provizi almenaŭ unu ripeteblan akceptan vojon per reala aplikaĵo, kaj konfirmi, ke ili ne denove prenas la komunan plenuman aŭ protokolan vojon.
+SfLZha_kFl7GBksxWav3IQ # Modula strukturo
+DUuRiQzhkM2eDXyxqhQzTQ | Direktorio | Respondas pri |
+iAFaMLddTPYpgQpiXJP2zw | `core/` | Protokolo-neŭtralaj tipoj, aritmetika kodado, tuple-serialigo kaj vektorigita esprimuma pruigo |
+asVu-mhiLBfe-w2avLaYeQ | `codec/` | Binara kodado kaj kodo-generaj iloj |
+hRxngqWlm-SAz0A8_aoujA | `kv/` | TiKV-gRPC-transporta tavolo, fluokontrolo, Keyspace-traktantoj kaj transakcia kunordigo |
+FfKZ9Lz6sBgpIj9HbtBKiw | `engine/` | Katalogaj metadatoj, AutoID, indeksoj, transakcia stokado, retempa DDL, partigo kaj
+M3XO7tjIOpZVkA9HcHIXXA | `pg/` | PostgreSQL kabloprotokolo, reta eniro, SPI, logika replikado, kaj servilo |
+3xgPP0j_rLh7DmmKJcc1jw | `sql/` | SQL-analizo, optimumigilo, ĝenerado de plenumplanoj, sistemaj rigardoj, proceduraj lingvoj, kaj trigeroj |
+OcKERV1IHMYDHckyUOpFgQ | `plugin/` | Enkonstruitaj kromprogramoj kaj adaptantoj por kongrueco kun la PG C ABI |
+XMVvKe6SiSV3cUivJTLczw | `app/` | Enkorpigita plenumanta medio, serva demono, kaj komandliniaj iloj |
+kW__q0q8dpE6Fs38PCUxqQ | `tests/` | Kernaj kongruec-ekzamenoj kaj de-fino-ĝis-fino kontrolaj testkazoj |
+dOkNkaWGwF8v_zydAPzDxg # Rapida Ekstelo per Konteinedoj
+vv3BUtfIz_hiv_9CFwX6Bw Klono la memstaran [konteneran deploja-repozitorion de AnyDB](https://github.com/anydb-run/docker) por lanĉi demonstraĵan klusteron aŭ lokan evoluan medion kun enkonstruita konzolo per unu klako:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+39TaRR5RO2VAmcHKwrxWVA # Minimuma kerna klustro (datuma persisto montita ĉe ./data/pd kaj ./data/tikv)
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+4qUvKpowkVwHmN27ZYDmBA # Aŭ lanĉu la unuklakan lokan evoluigan medion kun senpasa pgAdmin 4 kaj phpMyAdmin-konzolo
+REhIfE_7dLe1vXWFpAOndA ./dev.js
+j9puHgaNvpb1sY_XsgqlVw ```
+ONYCxD3Nbw12CMEOgH5q1A Por retoj en la ĉeftero de Ĉinio, vi povas uzi la AtomGit-adreson `https://atomgit.com/anydb/docker.git` anstataŭe; vidu [docker](https://atomgit.com/anydb/docker) por pliaj informoj pri agordaj opcioj kaj parametroj.
+QBmy_Au98-El9AbUPJUk8Q # Konstruado kaj funkciigo
+84MNbPqybBXcVFq6tDEmOA ```bash
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+fZfA0SLOS8sQcJyajLj2aw cargo build -p anydb_srv
+e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features pg
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
+dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
+kIyBcBidHA-3LUzMll6P4Q ./test.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+esTYZmZproiCqXnuk-p9HA Agordaj dosieroj uzas la formaton [NestedText](https://nestedtext.org/) kaj estas analizataj per [serde_nt](https://crates.io/crates/serde_nt):
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+BeT2eFCsIn1Agt5sZKTUDA default_org_timeout: 0
+qkFvvSfUs6k0-PdyWLksdA tls_mode: allow
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+zTszHW7V5t-0cc154jro6A pd_endpoint_li: 127.0.0.1:2379
+j9puHgaNvpb1sY_XsgqlVw ```
+wDbzU2otuC3uv_o7u7YAiQ `keyspace`: Nomo de la API v2-Ŝlosilspaco.
+IXE9ypS-6YFhnklwPUucjA `auto_create_keyspace`: Ĉu aŭtomate krei la Ŝlosilspacon per PD, se ĝi mankas.
+SfNLdFgvP1qGs7oYHqzpFQ `worker_core_cnt`: Nombro de laboristaj kernoj. Unu kroma infrastruktura kerno estas aŭtomate asignita por CDC kaj GC.
+SD2iT09sBcqGjhXx-Ee7PQ `plain_listen`: Aŭskulta adreso por neĉifritaj servoj.
+Mmv7nOEnpFRYeo41RxdM2Q `admin_listen`: Aŭskulta adreso por la administra interfaco kaj monitoraj mezuroj.
+XqDVa9tNNhujcK1EieD03A `default_org_timeout`: Defaŭlta tempolimito-ŝablono por nove kreitaj organizaĵoj, en milisekundoj (`0` signifas sen limo).
+oF-GlO0HgeU0ryZh0HDQqQ `tls_mode`: Maniero de transporta sekureco; subtenas `disabled`, `allow`, kaj `require`.
+p-9dJAl1EM38cT2TFzliAA `tikv.pd_endpoint_li`: Per komoj apartigita listo de adresoj de PD-nodoj.
+q-_tse1x6yCcUmETJbm7fQ Vidu [bench](https://atomgit.com/anydb/bench) por rendimentaj streĉtestoj kaj komparaj rezultoj.
+@README.md/sq/cgMbn9YxjD0BT7DhuCm2Og
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+_BdMI432OlbYlMA_mXKpCw AnyDB është një bazë e dhënash e shpërndarë, me shumë protokole, e shkruar plotësisht në Rust. E ndërtuar mbi magazinën e vlerave me çelës [TiKV](https://github.com/tikv/tikv) dhe planifikimin pa bllokime për bërthamë, aktualisht ofron PostgreSQL (PG) dhe Valkey (Redis) si linja kryesore, ndërsa vazhdimisht po e forcon themelin e përbashkët të organizimit, katalogut, transaksioneve, indekseve dhe pastrimit të mbetjeve. MariaDB (MySQL) dhe Oracle (IvorySQL) mbajnë implementimet dhe testet e tyre, por janë të çaktivuara parazhurmësisht dhe janë zhvendosur te plani i rrugës.
+bveMSkM4wfspu-7V9EMZrQ Ajo bashkon protokole të shumta mbi një themel të vetëm të ruajtjes së shpërndarë, shumë-qirësisë dhe matjeje, duke eliminuar nevojën për të mbajtur klasterë të veçanta për motorë të ndryshëm. Gjithashtu, mbështon shkallëzim horizontal të rrjedhshëm deri në shkallën e dhjetëra milionesh dhe mund të mbajë miliona lidhje në gjendje pritjeje.
+CclmorRbSW7UUNxhvb3r5Q Përveç se të punojë si bazë e dhënash kryesore e pavarur, AnyDB mund të bashkohet drejtpërdrejt si kopje e një baze kryesore ekzistuese PostgreSQL (PG) ose Valkey (Redis) për rezervë jashtë-siti, shkarkim të analizave vetëm-për-lexim dhe migrim inkremental. Aftësitë e njëjta për MariaDB dhe Oracle vazhdojnë të jenë në planin e rrugës.
+fMnfBrmnrAwVyBun-cqpmw # Mbështetja e Protokolleve
+5Nky6_iNPQffgCpp1RZfDg PostgreSQL dhe Valkey janë të aktivizuara në serverin në mënyrë parazhurmuese dhe mund të reduktohen selektivisht duke përdorur shenjat e veçorive të Cargo. MariaDB dhe Oracle nuk përbëjnë pjesë të paketës parazhurmuese të veçorive dhe kërkojnë një përfshirje të qartë. Çdo protokol dëgjohet në një port të veçantë dhe e izolon hapësirën e vetë të çelëseve duke përdorur një paraprak të konfigurueshëm, duke lejuar që një klaster i vetëm TiKV të mbajë disa instanca AnyDB pa ndërhyrje.
+vp8GohrNO9OdYBqzstSgAw | Protokolli | Porta e parazgjedhur | Flamuri i veçorisë | Gjendja e parazgjedhur | Përputhshmëria dhe fushëveprimi i replikimit |
+-aAoH3rhyhfunJF2gDOWFw | PostgreSQL(PG) | `5432` | `pg` | E aktivizuar | Protokolli PostgreSQL 19 dhe replikim logjik dykahësh përmes `pgoutput` |
+wMQxOPuPMkR4V33D2lXybQ | Valkey(Redis) | `6379` | `valkey` | E aktivizuar | Protokolli Valkey 9.2 (RESP2 si parazgjedhje, me përmirësim në RESP3 përmes `HELLO 3`), Lua 5.1/Funksion (RESP2 si parazgjedhje, me RESP3 të aktivizuar përmes `setresp(3)`), dhe replikimi `PSYNC2`/AOF |
+u2-BRRdL_n5BQpl3WjaN-w | MariaDB(MySQL) | `3306` | `mariadb` | Çaktivizuar, në plan | Protokolli MariaDB 11.8 dhe replikim Binlog dykahësh |
+PA6uF2MV3L5q5jZqiE6xhA | Oracle(IvorySQL) | `1521` | `oracle` | Çaktivizuar, në plan | Semantika e bazuar në [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokolli TNS dhe rrjedhat logjike të ndryshimeve |
+kYZHrXmMOE_MWGQ9D4AsOA Testet e regresionit nga fundi në fund që mbulojnë përputhshmërinë e rrjedhës bazë të punës me aplikacione me burim të hapur dhe mjete administrimi janë të disponueshme në [compat](https://atomgit.com/anydb/compat).
+ewNKRsKsl1diaPOGidRsdg # Replika dhe kopje rezervë jashtë lokacionit
+qvXBndodIxJhZeDkV2y2Tw Duke përtypur rrjedhën vendase të replikimit të çdo protokoli, AnyDB mund të sinkronizojë të dhënat si replikë pa ndryshuar bazat ekzistuese të të dhënave primare as kodin e aplikacionit:
+A5NHaAEQpkgFf0iR39qTMA Rezervë për rikuperim nga katastrofat jashtë vendndodhjes: abonohuni ndaj ndryshimeve nga një primar lart në qendrat e të dhënave dhe ruajini ato qendërisht në të njëjtin klaster TiKV.
+WW_NC-9XUFDSwlCZaEaNww Zbrazje e leximeve të vetëm dhe e raportimit: trajtoni pyetjet e vetëm-lexim të biznesit, eksportet statistikore dhe tërheqjet e rezervave për të zvogëluar ngarkesën mbi primarin burim.
+by9fqHp_uZsHv6qL2FI2rg Parandalimi i cikleve dypalëshe dhe kalimi fazor: përdorni identifikuesit e origjinës së transaksioneve për të parandaluar cikle replikimi, me mbështetje për krahasime të shkrimeve të dyfishta dhe ushtrime kalimi gjatë migrimit.
+58ysXDFvbICgvXovb7JjTg # Multi-Tenancy dhe Qeverisje
+Ln7L24Wm8HzqZi-TZYSDTg Veçimi i organizatës dhe i bazës së të dhënave: mbështet identifikuesit `u64` të organizatës dhe identifikuesit `u64` të bazës së të dhënave. Një organizatë e padive konsumon vetëm rreth 1 KB metadatash dhe nuk i caktohen fije të dedikuara as Rajone bosh.
+_S60QGcvl7fl0WlxtAl68Q Programimi i lidhjeve dhe dehidratimi: zbaton fiksimin sipas bërthamës dhe qarqe të ngjarjeve të rrjetit pa kyçje duke përdorur [hio](https://crates.io/crates/hio). Gjendja e lidhjeve të padive mund të dehijatohet dhe të parkohet për të mbajtur nën kontroll nivelin minimal të memorisë.
+y0Ahx32TXN5XY0GjSR17cg Qeverisje e kohëzgjatjes me katër nivele: vlera më e vogël jo-zero mes niveleve të organizatës, bazës së të dhënave, përdoruesit dhe seancës përdoret si kufi kohëzgjatjeje, duke ofruar kufizime të njëtrajtshme për pyetjet e ngadalta dhe transaksionet me zgjatje të gjatë.
+9lKdaC3hnbYe1olM59u4oQ Matja e përdorimit dhe ndarja e kostove: ofron statistika në kohë reale për leximet dhe shkrimet, llogaritjen dhe përdorimin e ruajtjes sipas organizatës, bazës së të dhënave dhe përdoruesit, duke e bërë të lehtë ndërtimin e një sistemi faturimi për shumë organizata.
+VOaY8RDiqmwjQamYRXsX9g # Kontejnerë në shkallë masive dhe ndarja e fjalëve kineze
+Ktt6-O76-sEb5P8d_ZyF6A Ruajtja për qindra miliona kontejnerë: kontejnerët Hash, Set, ZSet, List, Stream dhe Bitmap në Valkey (Redis) ndahen në nën-çelësa me versione dhe ruhen në TiKV. Kontejnerët e mëdhenj fshihen përmes ndërrimit të versioneve të kombinuar me pastrim asinkron në sfond, ndërsa zgjimet për radhët bllokuese nxitohen nga rrjedhat e ndryshimeve dhe njoftimet ndërbërthamore.
+vn6NZN6YvUqVK1FUUknGIQ Ndarja e fjalëve kineze dhe kërkimi i plotë i tekstit: si kërkimi i plotë i tekstit në SQL, ashtu edhe Valkey Search përdorin [mcut](https://crates.io/crates/mcut) për ndarjen e fjalëve kineze dhe [lexf](https://crates.io/crates/lexf) për normalizimin e formave të fjalëve për të ndërtuar indekse të kundërta.
+4XDhkVPFoiNsNuQF_cd7HA # Harta rrugore: MariaDB dhe Oracle
+FtTLPEqah9iimii8Nd-65g Ambiti i dorëzimit i dukshëm për përdoruesit në këtë fazë është PostgreSQL, Valkey dhe baza e përbashkët. Suite-t e protokollit, dialektit, pamjeve të sistemit, replikimit dhe përputhshmërisë për MariaDB dhe Oracle mbeten në repozitor dhe në portën e regresionit, por nuk janë pjesë e shpërndarjes parazgjedhore:
+cAMcwpKnbi2DZYG0Zfrbug Veçoritë parazgjedhore të Cargo për `app/srv` dhe `app/embed` përmbajnë vetëm `pg`, `valkey`, `builtin_all` dhe `pg_abi`; ndërtimi i MariaDB ose Oracle kërkon veçorinë e qartë `mariadb` ose `oracle`.
+XxTxSBue5osr4sctCDt6iQ Konfigurimet e kontejnerit dhe të zhvillimit lokal i vendosin `mariadb.enabled` dhe `oracle.enabled` si `false` parazgjedhje; konfigurimet e përcaktuara të integrimit mund t'i aktivizojnë sërish.
+kL6Ygou2mkcAdMNDCbRINQ Kartat e detyrave të tyre ndodhen nën `issue/next/`, të grupuara sipas suite-s së përputhshmërisë, administrimit, replikimit, aplikacioneve të ekosistemit dhe performancës. Vija kryesore aktuale nuk dërgon rrugë paralele për to.
+OMybS5X7A1aPtOtAal1SZw `./test.sh` dhe `./sh/clippy.sh` vazhdojnë të përdorin `--all-features`, prandaj testimet ekzistuese për të dy motorët mbeten një portë kundër regresionit dhe jo një objektiv pranimi aktual.
+qyEh7g5zYfy1LuETNSnzzQ Riaktivizimi i tyre kërkon zbarkimin e listës së pritur P0/P1 të PostgreSQL, Valkey dhe bazës së përbashkët, sigurimin e të paktën një rrugë pranimi të riprodhueshme për aplikacione reale dhe konfirmimin se ato nuk marrin përsipër sërish rrugët e përbashkëta të ekzekutuesit ose të protokollit.
+SfLZha_kFl7GBksxWav3IQ # Struktura e moduleve
+DUuRiQzhkM2eDXyxqhQzTQ | Direktori | Përgjegjësitë |
+iAFaMLddTPYpgQpiXJP2zw | `core/` | Lloje të pavarura nga protokoll, kodim aritmetik, serializim i tuple-ve dhe vlerësim i vektorizuar i shprehjeve |
+asVu-mhiLBfe-w2avLaYeQ | `codec/` | Mjete për kodim binar dhe gjenerim kodi |
+hRxngqWlm-SAz0A8_aoujA | `kv/` | Shtresa e transportit gRPC e TiKV, kontrolli i rrjedhës, trajtimet e Keyspace dhe koordinimi i transaksioneve |
+FfKZ9Lz6sBgpIj9HbtBKiw | `engine/` | Metadëhen e katalogut, AutoID, indekse, ruajtje transaksionale, DDL në linjë, ndarje dhe kërkim i plotë tekstual |
+M3XO7tjIOpZVkA9HcHIXXA | `pg/` | Protokollin e rrjetit të PostgreSQL, hyrjen në rrjet, SPI, replikimin logjik dhe serverin |
+3xgPP0j_rLh7DmmKJcc1jw | `sql/` | Analiza e SQL, optimizuesi, gjenerimi i planeve të ekzekutimit, pamjet e sistemit, gjuhët procedurale dhe nxitësit |
+OcKERV1IHMYDHckyUOpFgQ | `plugin/` | Pluginet e zgjerimeve të integruara dhe përshtatësit e përputhshmërisë me PG C ABI |
+XMVvKe6SiSV3cUivJTLczw | `app/` | Rrethi i integruar, demoni i shërbimit dhe mjetet e linjës së komandave |
+kW__q0q8dpE6Fs38PCUxqQ | `tests/` | Vlerësime të përputhshmërisë së bazës dhe raste testimi të vlefshme nga skaji në skaj |
+dOkNkaWGwF8v_zydAPzDxg # Fillimi i shpejtë me kontejnerë
+vv3BUtfIz_hiv_9CFwX6Bw Klononi repozitorin e pavarur [të deploy-imit të kontejnerëve AnyDB](https://github.com/anydb-run/docker) për të ngritur me një klikim një klaster demonstrues ose një mjedis lokal zhvillimi me konsolë të integruar:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+39TaRR5RO2VAmcHKwrxWVA # Klaster minimal bazik (përbajtshmëria e të dhënave e montuar në ./data/pd dhe ./data/tikv)
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+4qUvKpowkVwHmN27ZYDmBA # Ose niseni mjedisin lokal të zhvillimit me një klikim, me pgAdmin 4 pa fjalëkalim dhe konsolën phpMyAdmin
+REhIfE_7dLe1vXWFpAOndA ./dev.js
+j9puHgaNvpb1sY_XsgqlVw ```
+ONYCxD3Nbw12CMEOgH5q1A Për rrjetet në Kinën kontinentale, mund të përdorni URL-në e AtomGit `https://atomgit.com/anydb/docker.git` në vend; shihni [docker](https://atomgit.com/anydb/docker) për më shumë informacion mbi opsionet dhe parametrat e konfigurimit.
+QBmy_Au98-El9AbUPJUk8Q # Ndërtimi dhe ekzekutimi
+84MNbPqybBXcVFq6tDEmOA ```bash
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+fZfA0SLOS8sQcJyajLj2aw cargo build -p anydb_srv
+e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features pg
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
+dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
+kIyBcBidHA-3LUzMll6P4Q ./test.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+esTYZmZproiCqXnuk-p9HA Skedat e konfigurimit përdorin formatin [NestedText](https://nestedtext.org/) dhe analizohen nga [serde_nt](https://crates.io/crates/serde_nt):
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+BeT2eFCsIn1Agt5sZKTUDA default_org_timeout: 0
+qkFvvSfUs6k0-PdyWLksdA tls_mode: allow
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+zTszHW7V5t-0cc154jro6A pd_endpoint_li: 127.0.0.1:2379
+j9puHgaNvpb1sY_XsgqlVw ```
+wDbzU2otuC3uv_o7u7YAiQ `keyspace`: Emri i Keyspace-ut për API-në v2.
+IXE9ypS-6YFhnklwPUucjA `auto_create_keyspace`: a nëse Keyspace-i duhet të krijohet automatikisht përmes PD-së nëse mungon.
+SfNLdFgvP1qGs7oYHqzpFQ `worker_core_cnt`: Numri i bërthamave të punëtorëve. Një bërthamë shtesë infrastrukturore alokohet automatikisht për CDC-në dhe GC-në.
+SD2iT09sBcqGjhXx-Ee7PQ `plain_listen`: Adresa e dëgjimit për shërbimet në tekst të thjeshtë.
+Mmv7nOEnpFRYeo41RxdM2Q `admin_listen`: Adresa e dëgjimit për ndërfaqen e administrimit dhe metrikat e monitorimit.
+XqDVa9tNNhujcK1EieD03A `default_org_timeout`: Shablloni parazgjedhur i kohëzgjatjes për organizatat e reja, në milisekonda (`0` do të thotë pa kufizim).
+oF-GlO0HgeU0ryZh0HDQqQ `tls_mode`: Mënyra e sigurisë së transportit; mbështet `disabled`, `allow` dhe `require`.
+p-9dJAl1EM38cT2TFzliAA `tikv.pd_endpoint_li`: Listë e ndarë me presje e adresave të nyjeve PD.
+q-_tse1x6yCcUmETJbm7fQ Shihni [bench](https://atomgit.com/anydb/bench) për testet e stresit të performancës dhe rezultatet krahasuese.
+@README.md/fi/cgMbn9YxjD0BT7DhuCm2Og
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+_BdMI432OlbYlMA_mXKpCw AnyDB on hajautettu, moniprotokollainen tietokanta, joka on kirjoitettu kokonaan Rust-kielillä. Sen perustana ovat [TiKV](https://github.com/tikv/tikv) -avainarvo-tallennusjärjestelmä ja lukitukseton per-ydin-ajoitus, ja se tarjoaa tällä hetkellä PostgreSQL (PG) ja Valkey (Redis) pääsuunnanaan, samalla kun se jatkuvasti vahvistaa yhteistä organisaatio-, kataloogijaosta, transaktio-, indeksi- ja roskankeräysperustaa. MariaDB (MySQL) ja Oracle (IvorySQL) säilyttävät toteutuksensa ja testinsä, mutta ne on poistettu käytöstä oletusarvona ja siirretty tiekarttaan.
+bveMSkM4wfspu-7V9EMZrQ Se tiivistää useat protokollat yhteen hajautettuun tallennus-, monivuokraus- ja mittausperustaan, poistaen tarpeen ylläpitää erillisiä klustereita eri moottoreille. Se tukee myös sulavaa vaakasuuntaa skaalausta kymmenien miljoonien mittakaavaan ja pystyy palvelemaan miljoonia odottavia yhteyksiä.
+CclmorRbSW7UUNxhvb3r5Q Lisäksi itsenäisenä pääasiana toimittaessaan AnyDB voidaan liittää suoraan olemassa olevan PostgreSQL (PG) tai Valkey (Redis) pääasian replikaksi paikan ulkopuolelle varakopiointia, luku-only-analyysien offloadia ja inkrementaalista migraatiota varten. Samat kyvykkyydet MariaDB:lle ja Oraclelle ovat edelleen tiekartassa.
+fMnfBrmnrAwVyBun-cqpmw # Protokollatuki
+5Nky6_iNPQffgCpp1RZfDg PostgreSQL ja Valkey ovat palvelimella oletusarvona käytössä ja niitä voi valikoivasti rajata Cargo-ominaisuuslippujen avulla. MariaDB ja Oracle eivät kuulu oletusominaisuuksiin ja vaativat nimenomaisen valinnan. Jokainen protokolla kuuntelee omaa porttiaan ja eristää oman avainavaruutensa konfiguroitavalla etuliitteellä, mikä mahdollistaa usean AnyDB-instanssin toiminnan yhtä TiKV-klusteria ilman häiriötä.
+vp8GohrNO9OdYBqzstSgAw | Protokolla | Oletusportti | Ominaisuuslappu | Oletustila | Yhteensopivuus ja replikointialue |
+-aAoH3rhyhfunJF2gDOWFw | PostgreSQL(PG) | `5432` | `pg` | Käytössä | PostgreSQL 19 -protokolla ja kaksisuuntainen logiikkareplikointi `pgoutput`:n kautta |
+wMQxOPuPMkR4V33D2lXybQ | Valkey(Redis) | `6379` | `valkey` | Käytössä | Valkey 9.2 -protokolla (RESP2 oletusarvona, RESP3-päivitys `HELLO 3`-komennolla), Lua 5.1/Funktio (RESP2 oletusarvona, RESP3 otetaan käyttöön `setresp(3)`-komennolla) sekä `PSYNC2`/AOF-replikointi |
+u2-BRRdL_n5BQpl3WjaN-w | MariaDB(MySQL) | `3306` | `mariadb` | Poissa käytöstä, tiekartta | MariaDB 11.8 -protokolla ja kaksisuuntainen Binlog-replikointi |
+PA6uF2MV3L5q5jZqiE6xhA | Oracle(IvorySQL) | `1521` | `oracle` | Poissa käytöstä, tiekartta | Semantiikka perustuu [IvorySQL](https://github.com/IvorySQL/IvorySQL):hin, TNS-protokollaan ja logiikkamuutosvirtauksiin |
+kYZHrXmMOE_MWGQ9D4AsOA Alusta loppuun -regressiotestit, jotka kattavat ydinprosessien yhteensopivuuden avoimen lähteen sovellusten ja hallintatyökalujen kanssa, ovat saatavilla osoitteessa [compat](https://atomgit.com/anydb/compat).
+ewNKRsKsl1diaPOGidRsdg # Replikat ja paikan ulkopuolelle varakointi
+qvXBndodIxJhZeDkV2y2Tw Samaistamalla jokaisen protokollan natiivinen replikaatiovirta, AnyDB voi synkronoida dataa replikoina muuttamatta olemassa olevia primääritietokantia tai sovelluskoodia:
+A5NHaAEQpkgFf0iR39qTMA Paikanulkinen katastrofiturvapalautus: tilaa muutokset ylävirtaprimääristä datakeskusten välillä ja tallenna ne pysyvästi keskitetysti samaan TiKV-klasteriin.
+WW_NC-9XUFDSwlCZaEaNww Luku- ja raportointikuormituksen siirto: käsittele luku- ja raportointikyselyt, tilastolliset vientit sekä varmuuskopiojen haku, jotta lähdeprimäärin kuorma pienenee.
+by9fqHp_uZsHv6qL2FI2rg Kaksisuuntainen silmukan esto ja vaiheittainen vaihto: käytä transaktion alkuperätunnistettavia estämään replikaatiosilmukat, tukien kaksinkertaisen kirjoituksen vertailuja ja vaihtoharjoituksia siirron aikana.
+58ysXDFvbICgvXovb7JjTg # Monivuokraus ja hallinta
+Ln7L24Wm8HzqZi-TZYSDTg Organisaation ja tietokannan eristys: tukee `u64`-organisaatiotunnistettavia ja `u64`-tietokannatunnistettavia. Tyhjillään oleva organisaatio kuluttaa vain noin 1 KB metatietoa eikä siihen varata omia säieitä tai tyhjiä Regions-alueita.
+_S60QGcvl7fl0WlxtAl68Q Yhteyden aikataulutus ja kuivattaminen: toteuttaa ydinkohtaisen kiinnittämisen ja lukuvapaat verkkotapahtumasyklit käyttäen [hio](https://crates.io/crates/hio). Tyhjillä oleva yhteyden tila voidaan kuivattaa ja pysäyttää, jotta muistipohja pysyy hallinnassa.
+y0Ahx32TXN5XY0GjSR17cg Nelitasoinen aikakatkaisun hallinta: pienin nollasta poikkeava arvo organisaation, tietokannan, käyttäjän ja istunnon tasoilla käytetään aikakatkaisurajana, mikä tarjoaa yhdenmukaisen rajoituksen hitaille kyselyille ja pitkille transaktioille.
+9lKdaC3hnbYe1olM59u4oQ Käytön mittaus ja kustannusten jaotus: tarjoaa reaaliaikaisen tilaston luku-, kirjoitus-, laskenta- ja tallennuskäytöstä organisaation, tietokannan ja käyttäjän mukaan, mikä tekee moniorganisaatioittaisen laskutusjärjestelmän rakentamisesta helpolta.
+VOaY8RDiqmwjQamYRXsX9g # Jättiläismittakaavan astelootat ja kiinalaisen kielen sananjako
+Ktt6-O76-sEb5P8d_ZyF6A Satojen miljoonien asteloottojen tallennus: Hash, Set, ZSet, List, Stream ja Bitmap -astelootot Valkeyssa (Redis) jaotellaan versioituihin alakäysihin ja tallennetaan TiKV-klasteriin. Suuret astelootot poistetaan versiovaihdolla yhdistettynä asynkroniseen taustasiivontaan, kun taas blokaavien jonojen herättämiset ajetaan muutoksien virtauksilla ja ydinten välisillä ilmoituksilla.
+vn6NZN6YvUqVK1FUUknGIQ Kiinalaisen kielen sananjako ja täystekstihaku: sekä SQL:n täystekstihaku että Valkey Search käyttävät [mcut](https://crates.io/crates/mcut) kiinalaisen kielen sananjokseen ja [lexf](https://crates.io/crates/lexf) sanamuotojen normalisointiin käänteisindexien rakentamiseen.
+4XDhkVPFoiNsNuQF_cd7HA # Tiekartta: MariaDB ja Oracle
+FtTLPEqah9iimii8Nd-65g Tämän vaiheen käyttäjille näkyvä toimituslaajuus käsittää PostgreSQLn, Valkeyn ja yhteisen perustan. MariaDB:n ja Oracle-protokolla-, dialekti-, järjestelmä-näkymä-, replikointi- ja yhteensopivuussarjat säilyvät arkistossa ja regressiotestien portilla, mutta ne eivät kuulu oletusjakeluun:
+cAMcwpKnbi2DZYG0Zfrbug `app/srv`- ja `app/embed`-projektien oletus-Cargo-ominaisuudet sisältävät vain `pg`, `valkey`, `builtin_all` ja `pg_abi`; MariaDB:n tai Oracleen rakentaminen edellyttää eksplisiittistä `mariadb`- tai `oracle`-ominaisuutta:
+XxTxSBue5osr4sctCDt6iQ Kontti- ja paikallisen kehityksen konfiguraatioissa `mariadb.enabled` ja `oracle.enabled` ovat oletusarvoisesti `false`; omistautuneet integraatiokonfiguraatiot voivat ottaa ne uudelleen käyttöön:
+kL6Ygou2mkcAdMNDCbRINQ Niiden tehtäväkortit sijaitsevat osoitteessa `issue/next/` ja on ryhmitelty yhteensopivuussarjan, hallinnoinnin, replikoinnin, ekosysteemisovellusten ja suorituskyvyn mukaan. Nykyinen päähaara ei ohjaa niille rinnakkaisia työsuorituslinjoja:
+OMybS5X7A1aPtOtAal1SZw `./test.sh` ja `./sh/clippy.sh` käyttävät edelleen `--all-features`-asetusta, joten molempien moottorien nykyiset testit toimivat edelleen regressioporttina eivätkä nykyisenä hyväksyntäkohteena:
+qyEh7g5zYfy1LuETNSnzzQ Niiden uudelleen käyttöönotto edellyttää PostgreSQLn, Valkeyn ja yhteisen perustan P0/P1-puomin tyhjentämistä, vähintään yhden toistettavan todellisen sovelluksen hyväksyntäpolun tarjoamista sekä varmistamista, etteivät ne vie jälleen hallintaansa yhteistä suoritin- tai protokollospolkua:
+SfLZha_kFl7GBksxWav3IQ # Moduulirakenne
+DUuRiQzhkM2eDXyxqhQzTQ | Hakemisto | Vastuut |
+iAFaMLddTPYpgQpiXJP2zw | `core/` | Protokollasta riippumattomat tyypit, aritmeettinen koodaus, tuplien sarjallistaminen ja vektoroidut lausekkeiden arviointitoiminnot |
+asVu-mhiLBfe-w2avLaYeQ | `codec/` | Binaarikoodaus- ja koodinluontityökalut |
+hRxngqWlm-SAz0A8_aoujA | `kv/` | TiKV:n gRPC-liikenneympäristö, virtauksen hallinta, Keyspace-käsittelyt ja transaktioiden koordinointi |
+FfKZ9Lz6sBgpIj9HbtBKiw | `engine/` | Luettelometa tiedot, AutoID, indeksit, transaktiokäyttöinen tallennus, online-DDL, osittelu ja täystekstihaun |
+M3XO7tjIOpZVkA9HcHIXXA | `pg/` | PostgreSQLn johtoporttiprotokolla, verkkotulo, SPI, looginen replikointi ja palvelin |
+3xgPP0j_rLh7DmmKJcc1jw | `sql/` | SQL-syntaksianalyysi, optimointi, suorituskaavioiden luonti, järjestelmänäkymät, proseduraaliset kielet ja laukaisimet |
+OcKERV1IHMYDHckyUOpFgQ | `plugin/` | Sisäänrakennetut laajennuspluginit ja PG:n C ABI -yhteensopivuussovittimet |
+XMVvKe6SiSV3cUivJTLczw | `app/` | Sisäänrakennettu ajoaika, palveludemoni ja komentorivityökalut |
+kW__q0q8dpE6Fs38PCUxqQ | `tests/` | Ydinyhteensopivuuden arvioinnit ja päästä-päähän-validointitestitapaukset |
+dOkNkaWGwF8v_zydAPzDxg # Nopea aloitus konteilla
+vv3BUtfIz_hiv_9CFwX6Bw Kloonaa erillinen [AnyDB-konttien käyttöönottoarkisto](https://github.com/anydb-run/docker) käynnistääksesi yhdellä napsautuksella esittelyklusterin tai paikallisen kehitysympäristön, jossa on sisäänrakennettu konsoli:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+39TaRR5RO2VAmcHKwrxWVA # Minimaalinen ydinclusteri (datan pysyvyys on liitetty kohteisiin ./data/pd ja ./data/tikv)
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+4qUvKpowkVwHmN27ZYDmBA # Tai käynnistä yhden napsautuksen paikallinen kehitysympäristö, jossa on salasanaa vaivaamaton pgAdmin 4 ja phpMyAdmin -konsoli
+REhIfE_7dLe1vXWFpAOndA ./dev.js
+j9puHgaNvpb1sY_XsgqlVw ```
+ONYCxD3Nbw12CMEOgH5q1A Kiinan mantereen verkoissa voit käyttää AtomGit-osoitetta `https://atomgit.com/anydb/docker.git`; lisätietoja määritysvaihtoehdoista ja parametreista on kohdassa [docker](https://atomgit.com/anydb/docker).
+QBmy_Au98-El9AbUPJUk8Q # Kokoaminen ja suorittaminen
+84MNbPqybBXcVFq6tDEmOA ```bash
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+fZfA0SLOS8sQcJyajLj2aw cargo build -p anydb_srv
+e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features pg
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
+dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
+kIyBcBidHA-3LUzMll6P4Q ./test.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+esTYZmZproiCqXnuk-p9HA Määritystiedostot käyttävät [NestedText](https://nestedtext.org/)-muotoa, ja niitä lukee [serde_nt](https://crates.io/crates/serde_nt):
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+BeT2eFCsIn1Agt5sZKTUDA default_org_timeout: 0
+qkFvvSfUs6k0-PdyWLksdA tls_mode: allow
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+zTszHW7V5t-0cc154jro6A pd_endpoint_li: 127.0.0.1:2379
+j9puHgaNvpb1sY_XsgqlVw ```
+wDbzU2otuC3uv_o7u7YAiQ `keyspace`: API v2:n avainavaruuden nimi.
+IXE9ypS-6YFhnklwPUucjA `auto_create_keyspace`: määrittää, luodaanko avainavaruus automaattisesti PD:n kautta, jos sitä ei löydy.
+SfNLdFgvP1qGs7oYHqzpFQ `worker_core_cnt`: työntekijäytinten määrä. Yksi ylimääräinen infrastruktuuriytin varataan automaattisesti CDC:lle ja GC:lle.
+SD2iT09sBcqGjhXx-Ee7PQ `plain_listen`: selkokielisten palvelujen kuunteluosoite.
+Mmv7nOEnpFRYeo41RxdM2Q `admin_listen`: hallintaliittymän ja valvontamittareiden kuunteluosoite.
+XqDVa9tNNhujcK1EieD03A `default_org_timeout`: oletusaikakatkaisu uudelleen luotaville organisaatioille millisekunteina (`0` tarkoittaa, ettei aikakatkaisua ole).
+oF-GlO0HgeU0ryZh0HDQqQ `tls_mode`: siirtoturvallisuustila; tuetut arvot ovat `disabled`, `allow` ja `require`.
+p-9dJAl1EM38cT2TFzliAA `tikv.pd_endpoint_li`: pilkulla erotettu luettelo PD-solmujen osoitteista.
+q-_tse1x6yCcUmETJbm7fQ Katso [bench](https://atomgit.com/anydb/bench) -sivulta suorituskykykuormitustestit ja vertailutulokset.

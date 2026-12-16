@@ -1,1 +1,1 @@
-# anydb_mariadb_err
+# Chyba anydb_mariadb

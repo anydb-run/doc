@@ -1,1 +1,1 @@
-# anydb_oracle_server
+# Serwer Oracle dla dowolnej bazy danych

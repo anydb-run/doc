@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL ශේෂාංගය: එකවර ස්කෑන්ින් DFA වචන විශ්ලේෂකයක්, සමතලා `AstArena` සහ ප්‍රතිවාදී-අවරෝහණ විශ්ලේෂකයක්.
+PostgreSQL 19 SQL ශෙෂාංගය: එක්-පාස් DFA ලෙක්සරයක්, සමතලා `AstArena` එකක් සහ පුනරාවර්තී අවරෝහණ පාර්සරයක්.
 
-ප්‍රශ්න කිරීම්, DML, DDL, අවසර, ගනුදෙනු, අනාවරණ ප්‍රකාශ, බහු-ඉජාරා ප්‍රසාරණ සහ තාර්කික පිටපත්කරණ නියෝග වලට ආවරණය කරයි; තවද `i8`..`u128` ප්‍රසාරණ පූර්ණාංක වර්ග සහ `$n` සහ `:name` පරාමිති සපයයි.
+ප්‍රශ්න, DML, DDL, විශේෂාධිකාර, ගනුදෙනු, අනාවරණ ප්‍රකාශ, බහු-සංවිධාන විස්තාර සහ තාර්කික ප්‍රතිනකලන අණු අවස්ථා වන අතර, `i8`..`u128` දක්වා විස්තෘත පූර්ණාංක වර්ග සහ `$n` / `:name` පරාමිති ද ඇතුළත් වේ.
 
-නිරූපක සහ අක්ෂරාංශ මූල කේතයෙන් සෘජුවම උපයාගන්නා අතර, විශේෂ වචන පරිවර්තන කාලීන `phf` වගුවෙන් වර්ගීකරණය කෙරේ; ප්‍රකාශ, ප්‍රකාශන සහ උපවාක්‍ය නෝඩ් අඛණ්ඩ නෝඩ ශෛලියක ගබඩා කර, `StmtId`, `ExprAstId` සහ `NodeList` මගින් ලිපිනය කරන අතර, එකක් නෝඩ විසින් `Box` හෝ ඇතුළත් `Vec` නිර්මාණය නොකරයි.
+නිරූපක සහ අක්ෂරාංශ මූලාශ්‍රයෙන් සෘජුවම ණයට ගනු ලැබේ; කීවර්ඩ් සංග්‍රහ කාලීන `phf` වගුවක් මඟින් වර්ගීකරණය කරනු ලැබේ. ප්‍රකාශ, ප්‍රකාශන සහ උපවාක්‍ය නෝඩ් `StmtId`, `ExprAstId` සහ `NodeList` මඟින් ලක්ෂ්‍ය කෙරෙන අඛණ්ඩ නෝඩ් පොකුරක පිහිටයි; කිසිදු තනි නෝඩයක් `Box` හෝ අන්තර්නිවසි `Vec` එකක් වෙන් කර නොගනී.
 
 ## භාවිතය
 
-ප්‍රශ්න කිරීම විශ්ලේෂණය කර CTE සහ සමූහ ක්‍රියාකාරකම් පරීක්ෂා කිරීම:
+ප්‍රශ්නයක් විශ්ලේෂණය කර CTE සහ සංඛ්‍යා ක්‍රියා පරීක්ෂා කරන්න:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // ප්‍රතිවාදී CTE විශ්ලේෂණය කිරීම
+  // Parse a recursive CTE
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML විශ්ලේෂණය කර ගැටුම් කළමනාකරණය සහ `RETURNING` පරීක්ෂා කිරීම:
+DML විශ්ලේෂණය කර ගැටුම් කළමනාකරණය සහ `RETURNING` පරීක්ෂා කරන්න:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // පේළි බහු VALUES, ON CONFLICT සහ RETURNING
+  // බහු-පේළි VALUES, ON CONFLICT සහ RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-ප්‍රකාශන පමණක් විශ්ලේෂණය කරන විට `parse_expression` භාවිත කරන්න:
+ප්‍රකාශන පමණක් විශ්ලේෂණය කරන විට `parse_expression` භාවිතා කරන්න:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // ප්‍රසාරණ වර්ග සහ නම්ගත පරාමිති
+  // විස්තෘත වර්ග සහ නම්ගත පරාමිති
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## ප්‍රකාශ ආවරණය
+## ප්‍රකාශ ව්‍යාප්තිය
 
-ප්‍රශ්න කිරීම් සහ දත්ත මෙහෙයුම්:
+ප්‍රශ්න සහ දත්ත ක්‍රියාකාරීත්වය:
 
-- `SELECT`: `WITH [RECURSIVE]`, සමූහ ක්‍රියාකාරකම්, සමූහ ක්‍රම, වින්ඩෝ, `ORDER BY`/`LIMIT`/`FETCH`, පේළි අගුල්, `FROM` ශ්‍රිත, `WITH ORDINALITY` සහ `ROWS FROM`.
-- වෙක්ටර් ක්‍රියාකාරක `<->`, `<=>`, `<#>`, `<+>` සාමාන්‍ය ක්‍රියාකාර ප්‍රමුඛතාව අනුව විශ්ලේෂණය කෙරෙන අතර, ඉලක්ක තීරු, `WHERE` සහ `ORDER BY` තුළ භාවිත කළ හැක.
-- `INSERT`: පේළි බහු `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19 `DO SELECT` වාක්‍ය විධි පාලනය: `RETURNING` නොමැති වීම, තීරණායක ඉලක්කයක් නොමැති වීම හෝ `RETURNING WITH` විශේෂ නාම ගැටුම් වැනි අවස්ථාවලදී විශ්ලේෂණ කාලයේදී `42601` ආපසු ලබා දේ; එක් පැත්තක් පමණක් ප්‍රතිසංස්කරණය කරන විට, පැහැදිලි විශේෂ නාමයක් අනෙක් පැත්තේ පෙරනිමි `old`/`new` සමඟ ගැටුණහොත් එයද දෝෂයක් ලෙස සලකයි.
-- `UPDATE`: `SET` අගය නියම කිරීම, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, සංඛ්‍යා ක්‍රියා, සමූහීකරණ සැත්, වින්ඩෝ, `ORDER BY`/`LIMIT`/`FETCH`, පේළි අගුළු, `FROM` ශ්‍රිත, `WITH ORDINALITY` සහ `ROWS FROM`.
+- වෙක්ටර ක්‍රියාකාරක `<->`, `<=>`, `<#>`, `<+>` සාමාන්‍ය ක්‍රියාකාර ප්‍රමුඛතාව මඟින් විශ්ලේෂණය කරනු ලබන අතර, ඉලක්ක තීරු, `WHERE` සහ `ORDER BY` තුළ ද පෙනී සිටිය හැක.
+- `INSERT`: බහු-පෙළ `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` ව්‍යුහ පාලනය: `RETURNING` ඉතිරි නොවීම, අර්බුද ඉලක්කය ඉතිරි නොවීම, හෝ `RETURNING WITH` අලිආස ගැටුම — මේ සියල්ල විශ්ලේෂණ කාලයේදී `42601` ප්‍රතිදාන වේ; එක් පසක් පමණක් නැව්-ලියූ විට, අනෙක් පසේ default `old`/`new` සමඟ ගැටෙන එක්කන් අලිආසයද ව්‍යාකූලතාවක් ඇති කරයි.
+- `UPDATE`: `SET` වෙන්කර ඇති කිරීම, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, සම්බන්ධ මූලාශ්‍ර, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/පථ/`PROGRAM`, ප්‍රශ්න කිරීම් මූලාශ්‍ර සහ සියලුම විකල්ප ආකාර.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, join මූලාශ්‍රය, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/path/`PROGRAM`, විමසුම් මූලාශ්‍රය, සහ විකල්ප සියලු ආකෘති.
 
-DDL සහ අවසර:
+DDL සහ හිමිකම්:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, සහ `SET`/`SHOW`/`RESET` හි `tenant` වැනි සැසි පරාමිති.
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, සහ `org` වැනි සැසි පරාමිතීන් `SET`/`SHOW`/`RESET` මගින්.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- තීරු සීමා, වගු සීමා, ප්‍රධාන සහ විදේශ යතුරු, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` හි `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, හඳුනාගැනීම් තීරු.
-- `INDEX` හි `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, කොටස් දර්ශක සහ ප්‍රවේශ ක්‍රම; `hnsw`/`ivfflat` හි `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` වැනි ක්‍රියාකාර පන්ති ද ඇතුළත්.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (තීරු ලැයිස්තුව සහ `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: සම්බන්ධතා පෙළ, ප්‍රකාශන ලැයිස්තු, `REFRESH`, `ENABLE`/`DISABLE` සහ විකල්ප.
+- තන්හරි සීමාකරණ, වගු සීමාකරණ, මූලික/බාහිර යතුරු, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` සමඟ `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, සහ identity තන්හරි.
+- `UNIQUE`, `CONCURRENTLY`, `INCLUDE` සහිත `INDEX`, පාර්ෂල් index, සහ ප්‍රවේශ ක්‍රම, `hnsw`/`ivfflat` සඳහා `vector_l2_ops`, `vector_cosine_ops`, සහ `vector_ip_ops` operator වර්ග ඇතුළත්.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (තන්හරි ලැයිස්තුව සහ `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: සම්බන්ධතා නිමාය, publication ලැයිස්තුව, `REFRESH`, `ENABLE`/`DISABLE`, සහ විකල්ප.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- පේළි මට්ටමේ ආරක්ෂාව: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- තන්හරි-පෙළ ආරක්ෂණය: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-පාලන සහ අනාවරණ:
+පාලනය සහ විනිශ්‍ය:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- `EXPLAIN` හි `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` සහ `FORMAT` විකල්ප, තවද `DO $$ ... $$`.
-- සැලසුම්කරණ මෙවලම් ප්‍රකාශ: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`, සහ `FORMAT` විකල්ප සහිත `EXPLAIN`, සහ `DO $$ ... $$`.
+- උපකාරී විධාන: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-එකින් එක නිරූපණය නොකළ PostgreSQL ප්‍රකාශ (උදා. `REINDEX`) වරහන් යුගලය පරීක්ෂාව සාර්ථක වූ පසු `Stmt::Generic` ලෙස වචනය සහ පරාසය ආරක්ෂා කර ගනී; නොදන්නා වචන හෝ අංකයකින් ආරම්භ වන අවලංගු ප්‍රකාශ සෘජුවම දෝෂ ලබා දෙයි.
+පුරුටේටුවර්‍ය statements අතර පුද්ගලිකව නිර්මාණය කළ නොමැතිවන (උදා: `REINDEX`) statements bracket-matching validation සාර්ථකව උරාගත් පසු `Stmt::Generic` ලෙස ඒවායේ keywords සහ scope පවත්වා ගනී; නොදන්නා වචනයක් හෝ සංඛ්‍යාවකින් ආරම්භ වන දුෂ්ට statements errors ලෙස ප්‍රතික්ෂේප වේ.
 
-walsender පිටපත් පෙළ ප්‍රොටෝකෝලය ස්වාධීන ප්‍රවේශයෙන් විශ්ලේෂණය කරන අතර SQL වචන විභේදකය හරහා යනු නැත; එය `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` සහ `START_REPLICATION` ආවරණය කරයි.
+walsender text replication protocol එක SQL lexer bypass කරන dedicated entry point හරහා parse වන අතර, `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, සහ `START_REPLICATION` ආවරණය කරයි.
 
-## අතුරුමුහුණත්
+## Interfaces
 
-### ප්‍රවේශ
+### Entry points
 
-- `parse`: `;` මඟින් වෙන් කර ඇති ප්‍රකාශ කිහිපයක් විශ්ලේෂණය කර, `Parsed` (`AstArena` සහ ඉහළම මට්ටමේ `StmtId` ලැයිස්තුව) ආපසු ලබා දෙයි.
-- `parse_with`: `ParseOpt` අනුව ප්‍රකාශ කිහිපයක් විශ්ලේෂණය කරයි; පුනරාවර්තන ගැඹුරේ උපරිම සීමාව අඩු කළ හැක.
-- `parse_expression`: එක් ප්‍රකාශනයක් විශ්ලේෂණය කර, arena සහ `ExprAstId` ආපසු ලබා දෙයි.
-- `parse_expression_with`: `ParseOpt` අනුව එක් ප්‍රකාශනයක් විශ්ලේෂණය කරයි.
-- `parse_replication_cmd`: එක් walsender පිටපත් අණක් විශ්ලේෂණය කර, `ReplicationCmd` ආපසු ලබා දෙයි.
-- `Lexer`: `Token` එකින් එක බිඳු කර නිකුත් කරයි.
-- `lookup`: සංකලන කාලීන වචන සටහන් තහඩුව සොයා බලයි.
+- `parse`: `;`-වෙන් කළ statements කිහිපයක් parse කර `Parsed` (`AstArena` එකක් සහ top-level `StmtId` ලැයිස්තුවක්) ආපසු ලබා දේ.
+- `parse_with`: `ParseOpt` අනුව statements කිහිපයක් parse කරයි; recursion depth limit අඩු කළ හැක.
+- `parse_expression`: expression එකක් parse කර arena සහ `ExprAstId` ආපසු ලබා දේ.
+- `parse_expression_with`: `ParseOpt` අනුව expression එකක් parse කරයි.
+- `parse_replication_cmd`: walsender replication command එකක් parse කර `ReplicationCmd` ආපසු ලබා දේ.
+- `Lexer`: `Token` එකක් එක වරයට emit කරයි.
+- `lookup`: compile-time keyword table විමසයි.
 
-### නෝඩ් පුල්
+### Node pools
 
-- `AstArena`: එක් නෝඩ් පුල් සහ උප-නෝඩ් සබැඳි පුල්; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32` දර්ශක හැන්ඩ්ල්; `Span` බයට් පරාසය සටහන් කරයි.
-- `NodeList`: අඛණ්ඩ උප-නෝඩ් පරාසයක්, `list_slice` සහ `list_iter` සඳහා වෙන්කර ගැනීමක් අවශ්‍ය නැත.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` සහ `Generic`.
+- `AstArena`: node pool එකක් සහ sub-node link pool එකක්; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` index handles; `Span` byte range එකක් ලියවල කරයි.
+- `NodeList`: contiguous sub-node range එකක්; `list_slice` සහ `list_iter` allocation අවශ්‍ය නොවේ.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify`, සහ `Generic`.
 
-### ප්‍රකාශන
+### Expressions
 
-- `Expr`: තීරු යොමු, අක්ෂරාත්මක අගයන්, පරාමිතීන්, ඒකාරී/ද්විඅරී ක්‍රියා, `IS` මාලාවේ ප්‍රඩිකේට්, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, පැහැදිලි පරිවර්තන, දර්ශක, ක්ෂේත්‍ර තේරීම්, ශ්‍රිත කැඳවීම්, `CASE`, ඇරේ, පේළි ගොඩනැගීම, උප-ප්‍රශ්න, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: සීමාකෘත නාම, වර්ග සංශෝධක, ඇරේ මාන සහ විශ්ලේෂණය කළ පසු ලැබෙන `SqlType`.
+- `Expr`: column references, literals, parameters, unary/binary operations, `IS`-family predicates, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, casts, subscripts, field selection, function calls, `CASE`, arrays, row constructors, subqueries, `EXISTS`, `COLLATE`, `AT TIME ZONE`, සහ `DEFAULT`.
+- `TypeName`: qualified names, type modifiers, array dimensions, සහ parse කළ `SqlType`.
 
-### රෝගනිරීක්ෂණ
+### Diagnostics
 
-- `Error`: පන්තිය, පණිවිඩය, පේළිය, තීරුව සහ බයට් විස්ථාපනය; `sqlstate` විසින් `42601`, `54001` හෝ `22025` ආපසු ලබා දෙයි, `to_pg_diag` මඟින් අන්තර්ජාල ස්ථානයද ඇතුළත් කරයි.
-- සංකීර්ණ ගැඹුර `ParseOpt::max_depth` (පෙරනිමියෙන් 192; ශුන්‍ය අගයකින් පෙරනිමියට ආපසු යයි) ඉක්මවූ විට `stack depth limit exceeded` ආපසු ලබා දෙයි.
+- `Error`: Category, message, line, column, සහ byte offset; `sqlstate` `42601`, `54001`, හෝ `22025` ආපසු ලබා දේ; `to_pg_diag` online position ඇතුළත් කරයි.
+- nesting depth `ParseOpt::max_depth` (default 192; zero value default restore කරයි) ඉක්මවුවහොත්, `stack depth limit exceeded` ආපසු ලබා දේ.
 
-## ප්‍රතිවාපන දොර
+## Regression gate
 
-ඒකාබද්ධ පරීක්ෂණ `tool/pg_manifest.json` තුළ ඇති සියලුම Tier-1 කට්ටල කියවා, `pg/src/test/regress/sql` හි ප්‍රකාශ එකින් එක විශ්ලේෂණය කරයි.
+සම්බන්ධක පරීක්ෂණ `tool/pg_manifest.json` වලින් Tier-1 දළ මාලාවන් සියල්ල ආරෝපණය කර, `pg/src/test/regress/sql` හි ප්‍රකාශයන් සියල්ල එකින් එක විශ්ලේෂණය කරයි.
 
-`expected` ලෙස දෝෂ සලකුණු කර ඇති ඍණාත්මක නිදර්ශක, එමෙන්ම psql විචල්‍ය ප්‍රසාරණ (`:name`), `\p`/`\r` ප්‍රශ්න බෆර් වැනි සේවකයාට යවනු නොලබන ශුද්ධිකරණ කොටස් පමණක් නොසලකා හරී; ඉතිරි සියලු Tier-1 ප්‍රකාශ විශ්ලේෂණය කිරීමේදී කිසිදු අසමත් වීමක් නොමැත.
+`expected` හි දෝෂ ලෙස විශේෂණය කරන සෘණ උදාහරණ පමණක් සහ සේර්වරයට කිසිදු වාරයකත් යැවිය නොලැබෙන fixture ඛණ්ඩ — psql විචල්‍ය විස්තාරණ (`:name`) සහ `\p`/`\r` query-buffer අණ යැයි — වැළකීමට ලක් වේ; ඉතිරි Tier-1 ප්‍රකාශයන් සියල්ල දෝෂ රහිතව විශ්ලේෂණය කළ යුතුය.

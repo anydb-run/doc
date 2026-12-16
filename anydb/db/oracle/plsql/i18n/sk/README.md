@@ -1,1 +1,1 @@
-# anydb_oracle_plsql
+# Žiadny preklad

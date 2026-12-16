@@ -1,14 +1,14 @@
 # anydb_pg_repl
 
-معیاری PostgreSQL 19 اور TiKV کے درمیان دو طرفہ منطقی نقل۔
+معیاری PostgreSQL 19 اور TiKV کے درمیان دوطرفہ منطقی نقلیگی۔
 
-باہر جانے والی سمت میں TiKV CDC کو `pgoutput` v1–v4 میں تبدیل کیا جاتا ہے؛ بغیر کسی تبدیلی کے PostgreSQL 19 کے غلام انستانس براہِ راست `anydb` پر `CREATE SUBSCRIPTION` چلا سکتے ہیں۔
+خارجہ سمت میں TiKV CDC کو `pgoutput` v1–v4 میں تبدیل کیا جاتا ہے؛ غیر تبدیل شدہ PostgreSQL 19 نقلہ براہِ راست `anydb` کے خلاف `CREATE SUBSCRIPTION` چلا سکتا ہے۔
 
-اندرونی سمت معیاری ماخذ انستانس سے ڈیٹا وصول کرتی ہے، غیر تبدیل شدہ TOAST کالم برقرار رکھتی ہے، اور ہر تحریر کو نشان زد کرتی ہے تاکہ باہر جانے والا CDC تحریر کو دوبارہ ماخذ انستانس پر واپس نہ بھیجے۔
+داخلہ سمت میں معیاری پرایمری کا استعمال ہوتا ہے، غیر تبدیل شدہ TOAST کالموں کو محفوظ رکھتا ہے، اور ہر لکھائی کو برچمپن کرتا ہے تاکہ خارجہ CDC لکھائیاں پرایمری کی واپس نہ بھنکیں۔
 
-## باہر جانے والی سمت
+## Outbound
 
-`LsnTsoCodec` ایک TiKV کمیٹ ٹائم اسٹیمپ کو تین PostgreSQL پوزیشنوں میں نقش کرتا ہے:
+`LsnTsoCodec` TiKV کے کمٹ ٹائم اسٹیمپ کو تین PostgreSQL پوزیشنز پر نقش کرتا ہے:
 
 ```text
 Begin.final_lsn   = commit_ts << 1
@@ -16,30 +16,30 @@ Commit.commit_lsn = commit_ts << 1
 Commit.end_lsn    = (commit_ts << 1) | 1
 ```
 
-یہ نقشہ TSO کے کم ترین 59 بٹس پر مکمل ترتیب قائم کرتا ہے۔ آغاز کے وقت `assert_commit_ts` ایسے ٹائم اسٹیمپس مسترد کرتا ہے جو ونڈو سے باہر ہوں۔
+یہ نقشہ TSO کے نچلے 59 بت پر ایک مکمل ترتیب کی تشکیل کرتا ہے۔ شروع میں، `assert_commit_ts` ونڈو سے باہر ٹائم اسٹیمپس کو مسترد کرتا ہے۔
 
-`PrimaryKeepalive.wal_end` کی قدر `(min_unflushed_commit_ts - 1) << 1` سے زیادہ نہیں ہوتی؛ اس لیے ہارٹ بیٹ ایسے معاملات کی تصدیق نہیں کرتا جو ابھی غلام انستانس تک پہنچے ہی نہ ہوں۔
+`PrimaryKeepalive.wal_end` `(min_unflushed_commit_ts - 1) << 1` سے تجاوز نہیں کرتا؛ ہارٹبیٹس ان ٹرانزیکشنز کی تصدیق کبھی نہیں کرتے جو نقلے کو ابھی موصول نہیں ہوئے۔
 
-`ReplHandlerSpi`، `IDENTIFY_SYSTEM`، `TIMELINE_HISTORY`، `CREATE_REPLICATION_SLOT`، `DROP_REPLICATION_SLOT`، `READ_REPLICATION_SLOT` اور `START_REPLICATION ... LOGICAL` کو سنبھالتا ہے۔ `systemid` کے لیے `hash64(pd_cluster_id, keyspace_id)` استعمال ہوتا ہے، اس لیے PD شناخت ظاہر نہیں ہوتی۔
+`ReplHandlerSpi` `IDENTIFY_SYSTEM`، `TIMELINE_HISTORY`، `CREATE_REPLICATION_SLOT`، `DROP_REPLICATION_SLOT`، `READ_REPLICATION_SLOT`، اور `START_REPLICATION ... LOGICAL` کا اہتمام کرتا ہے۔ `systemid` کو `hash64(pd_cluster_id, keyspace_id)` مقرر کیا جاتا ہے، PD کی شناخت ظاہر نہیں کی جاتی۔
 
-`START_REPLICATION` کے آپشنز `streaming`، `two_phase` اور `messages` کو جوں کے توں `StreamSetup` میں منتقل کرکے جاری اسٹریم میں بھیجا جاتا ہے۔ `streaming` کے لیے `proto_version` کم از کم 2 ہونا چاہیے؛ `two_phase` کے لیے کم از کم 3 اور سلاٹ بناتے وقت `two_phase` کا فعال ہونا ضروری ہے، ورنہ پروٹوکول ایرر واپس کیا جاتا ہے۔
+`START_REPLICATION` پر `streaming`، `two_phase`، اور `messages` آپشنز `StreamSetup` اور پبلش سٹریم میں لفظاً لفظاً گزرتے ہیں۔ `streaming` کے لیے `proto_version` ≥ 2 مطلوب ہے؛ `two_phase` کے لیے ≥ 3 اور یہ ضروری ہے کہ سلاٹ کی تخلیق پر `two_phase` فعال تھی، ورنہ پروٹوکول ٹردار واپس دیا جاتا ہے۔
 
-سلاٹ کی حالت `SYS_REPL_SLOT` میں لکھی جاتی ہے اور لیز کا epoch مسلسل بڑھتا رہتا ہے۔ حصول، تصدیق اور رہائی سبھی پڑھی ہوئی قطار پر compare-and-put تحریریں ہیں؛ دو workers ایک ہی epoch ایک ساتھ حاصل نہیں کر سکتے۔ پرانے worker کو `LeaseFenced` ملتا ہے اور وہ تصدیق شدہ پوزیشن کو اوور رائٹ نہیں کرتا۔ ہر `StandbyStatusUpdate` `confirmed_commit_ts - 1` کے ساتھ PD کا `SetGCBarrier` کال کرکے GC Barrier قائم کرتا ہے؛ اسے keyspace پیشگی لگے ہوئے `anydb_ks{id}_slot_{id}` کے طور پر نشان زد کیا جاتا ہے۔
+سلاٹ کی حالت `SYS_REPL_SLOT` میں لکھی جاتی ہے؛ لیز ایپاک منواتونک انداز میں بڑھتی ہے۔ حصول، تصدیق، اور رہائی ساری پہلے پڑھی گئی قطار کے خلاف کمپیئر-اینڈ-پٹ لکھائیاں ہیں، اس لیے دو ورکرز کبھی بھی ایک ہی ایپاک نہیں جیت سکتے؛ پرانا ورکر `LeaseFenced` پاتا ہے اور پہلے تصدیق شدہ پوزیشن کو مٹا نہیں سکتا۔ ہر `StandbyStatusUpdate` PD کا `SetGCBarrier` `confirmed_commit_ts - 1` کے ساتھ کال کرتا ہے تاکہ GC بیریئر لگے، جس کی شناخت کیو اسپیس پریفکس والے `anydb_ks{id}_slot_{id}` سے ہوتی ہے۔
 
-`SYS_REPL_SNAPSHOT` کلسٹر سطح پر `SNAPSHOT 'export' | 'use' | 'nothing'` کے ریکارڈ محفوظ کرتا ہے؛ کسی بھی core کے `tablesync` worker کو ایک ہی `snapshot_ts` پڑھنے کو ملتا ہے۔ اسنیشاٹ برآمد کرتے وقت PD سروس کا سیفٹی پوائنٹ بھی رجسٹر کیا جاتا ہے تاکہ ابتدائی `COPY` مکمل ہونے سے پہلے اسے GC ختم نہ کر دے۔
+`SYS_REPL_SNAPSHOT` میں `SNAPSHOT 'export' | 'use' | 'nothing'` کی کلسٹر سطح کی ریکارڈز محفوظ ہوتی ہیں، تاکہ کسی بھی کور پر `tablesync` ورکر وہی `snapshot_ts` پڑھ سکے۔ اسنپ شاٹ ایگزپورٹ کرتے وقت، PD سروس سیف پوائنٹ بھی رجسٹر کیا جاتا ہے تاکہ ابتدائی `COPY` کی تکمیل سے پہلے اسے GC کی واپسی نہ ہو۔
 
-## فریم
+## Frame
 
-`ResolvedHeap` ڈیٹا اسٹریم اور `SYS_META_OBJ` / `SYS_DDL_JOB` ایونٹس کو `(commit_ts, start_ts)` کے مطابق یکجا کرکے ایک ترتیب وار قطار بناتا ہے۔
+`ResolvedHeap` ڈیٹا سٹریمز کو `SYS_META_OBJ` / `SYS_DDL_JOB` ایونٹس کے ساتھ ایک واحد ترتیب میں جوڑتا ہے جو `(commit_ts, start_ts)` کے لحاظ سے ترتیب دی گئی ہے۔
 
-- ماڈل A میں `TRUNCATE` اپنی کمیٹ ٹائم اسٹیمپ پر `Truncate ('T')` جاری کرتا ہے؛ اس کے ساتھ اسٹیٹمنٹ کے `CASCADE` اور `RESTART IDENTITY` آپشنز کے بٹس بھی شامل ہوتے ہیں۔ یہ ریٹائر ہو چکے پرانے اسکوپز کو رجسٹر کرتا ہے اور `old_scope_id` کی تاخیری حذف شدہ کلیدوں کو بلاک کرتا ہے۔
-- توسیدی اقسام (`i8..u128`، `vector`) کو انہیں حوالہ دینے والی پہلی `Relation ('R')` سے پہلے `Type ('Y')` بھیجا جاتا ہے۔
-- `Relation` صرف `0x01` پرائمری کی نشان لگاتا ہے؛ `NOT NULL` اور ڈیفالٹ قدریں غلام انستانس کے ڈائریکٹری سے فراہم کی جاتی ہیں۔
-- فریج سے غائب `OldValue` کو `commit_ts - 1` پر دوبارہ تلاش کیا جاتا ہے؛ اگر پھر بھی نہ ملے تو ایرر دیا جاتا ہے اور اپ ڈیٹ کو کبھی بھی انسیرٹ نہیں سمجھا جاتا۔
-- v4 کے اٹھالے گئے ریکارڈز میں 24 بائٹس کا `abort_lsn` / `abort_time` شامل ہوتا ہے۔
-- ٹرانزیکشنیں قطار بہ قطار تیار کی جاتی ہیں؛ ہر قطار کے درمیان سینڈنگ کیو خالی کر دی جاتی ہے اور ایک اسٹریم زیادہ سے زیادہ 64 MiB (`ReplConfig::max_buffer_len`) تک محفوظ رکھ سکتی ہے۔
+- موڈ اے کی `TRUNCATE` اپنی commit timestamp پر `Truncate ('T')` خارج کرتی ہے، اسٹیٹمنٹ کے `CASCADE` اور `RESTART IDENTITY` آپشن بتس کے ساتھ، ریٹائرڈ old scopes رجسٹر کرتی ہے، اور `old_scope_id` کے لیے deferred-deletion key کو رد کرتی ہے۔
+- ایکسٹینشن ٹائپس (`i8..u128`, `vector`) ان کی پہلی `Relation ('R')` سے پہلے `Type ('Y')` بھیجتے ہیں جس میں ان کا حوالہ دیا گیا ہو۔
+- `Relation` صرف `0x01` primary-key فلگ سیٹ کرتی ہے؛ `NOT NULL` اور default values ریپلیکا کٹیلاگ کے ذریعے فراہم کیے جاتے ہیں۔
+- ایک cold-miss `OldValue` کو `commit_ts - 1` پر تلاش کیا جاتا ہے؛ اگر وہ اب بھی موجود نہ ہو، تو ایک ایرر اٹھایا جاتا ہے—اپڈیٹس کو کبھی انسرٹس کے طور پر نہیں سمجھا جاتا۔
+- v4 ایبرٹ ریکارڈز میں `abort_lsn` / `abort_time` کے 24 بائٹس ہوتے ہیں۔
+- ٹرانزیکشنز رو سے رو خارج کی جاتی ہیں؛ سینڈ کوئیو روؤں کے درمیان فلش کیا جاتا ہے، اور ایک سنگل اسٹریم زیادہ سے زیادہ 64 MiB (`ReplConfig::max_buffer_len`) بافر کرتا ہے۔
 
-## اندر آنے والی سمت
+## ان باؤنڈ
 
 ```rust
 use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
@@ -55,23 +55,23 @@ async fn subscribe() -> anydb_pg_repl::Result<()> {
 }
 ```
 
-`SslMode`، `disable`، `allow`، `prefer`، `require`، `verify-ca` اور `verify-full` قبول کرتا ہے۔
+`SslMode` میں `disable`, `allow`, `prefer`, `require`, `verify-ca`, اور `verify-full` قبول کیے جاتے ہیں۔
 
-`PgReplSubscriber` ترتیب سے `IDENTIFY_SYSTEM`، `CREATE_REPLICATION_SLOT`، ابتدائی `COPY` اور `START_REPLICATION ... (origin 'none', proto_version '4')` انجام دیتا ہے۔ `applied_lsn` آخری ڈسک پر لکھی گئی کمیٹ پوزیشن فراہم کرتا ہے؛ کال کرنے والا اسے مستقل طور پر محفوظ کر سکتا ہے اور دوبارہ منسلک ہونے کے بعد `resume_from` کو پاس کر سکتا ہے۔
+`PgReplSubscriber` ترتیب سے `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, ابتدائی `COPY`, اور `START_REPLICATION ... (origin 'none', proto_version '4')` چلاتا ہے۔ `applied_lsn` آخری persisted commit پوزیشن دیتا ہے، جسے کالر reconnect کے بعد persist کر کے `resume_from` کو پاس کر سکتا ہے۔
 
-`InboundState` موصولہ پیغامات کو `InboundSink` پر لاگو کرتا ہے۔ `Origin` تازہ ترین اَپ اسٹریم ماخذ پوزیشن ریکارڈ کرتا اور اسے کھاتا ہے؛ `Message` کھایا جاتا ہے مگر حالت تبدیل نہیں ہوتی؛ `BeginPrepare` دو مرحلوں والی ٹرانزیکشن شروع کرتا ہے، اور `Prepare` اسے مزید `InboundSink::prepare` کو سونپ دیتا ہے۔ `'u'` کالم سامنے آنے پر پہلے TiKV کی موجودہ قطار پڑھی جاتی ہے اور پھر اصل قدر واپس لکھی جاتی ہے؛ `NULL` کبھی نہیں لکھا جاتا۔
+`InboundState` موصول شدہ میسجز کو `InboundSink` پر لاگو کرتا ہے۔ `Origin` تازہ ترین اپ اسٹریم سورس پوزیشن ریکارڈ کرتا ہے اور consume ہوتا ہے؛ `Message` state کو بدلا بغیر consume کیا جاتا ہے؛ `BeginPrepare` ایک two-phase ٹرانزیکشن کھولتا ہے، اور `Prepare` `InboundSink::prepare` کے حوالے کرتا ہے۔ جب `'u'` کالم ملتا ہے، تو موجودہ رو پہلے TiKV سے پڑھی جاتی ہے اور اصل قیمت واپس لکھی جاتی ہے—یہ کبھی `NULL` کے طور پر نہیں لکھی جاتی۔
 
-ڈسک پر لکھنے والا ہک بھی `session_replication_role = replica` وصول کرتا ہے؛ اس پر انجن ہر ٹرانزیکشن کو `REPL_INBOUND_SOURCE = 1` کا نشان لگاتا ہے جو باہر جانے والے `filter_loop` کے ساتھ مل کر دو طرفہ زیرو لوپ بناتا ہے۔
+پراسرٹیوہ ہُک کو `session_replication_role = replica` بھی موصول ہوتا ہے؛ انجن ہر ٹرانزیکشن پر `REPL_INBOUND_SOURCE = 1` کا نشان لگاتا ہے، جو outbound `filter_loop` کے ساتھ مل کر دو سمتی zero-loop بناتا ہے۔
 
-## بیک اینڈ حدیں
+## بیک اینڈ باؤنڈری
 
-`ReplBackend` واحد اسٹوریج معاہدہ ہے۔ ڈیپلائمنٹ تہہ اسے keyspace کلائنٹ، ڈائریکٹری کیش اور PD کلائنٹ کے ذریعے نافذ کرتی ہے؛ `pg/repl`، `pg/server` کے نیچے واقع ہے اور صرف `pg/spi` پر انحصار کرتا ہے۔
+`ReplBackend` واحد اسٹوریج کنٹریکٹ ہے۔ ڈپلوائمنٹ لیئر اسے keyspace کلینٹ، کٹیلاگ کیش، اور PD کلینٹ کے ذریعے لاگو کرتا ہے؛ `pg/repl` `pg/server` کے تحت ہے اور صرف `pg/spi` پر انحصار کرتا ہے۔
 
-`PgReplService`، `ReplHandlerSpi` کو نافذ کرتا ہے؛ کنکشن سرور ہی کے پاس رہتا ہے، اور وہ PostgreSQL 19 کے `tablesync` تقاضوں کے مطابق SQL اور نقلی احکامات کو ملا کر روٹ کرتا ہے۔
+`PgReplService` `ReplHandlerSpi` کو نافذ کرتا ہے۔ کنکشن سرور کی طرف برقرار رہتا ہے، جو PostgreSQL 19 `tablesync` ضروریات کے مطابق SQL اور ریپلیکیشن کمانڈز کو ملا کر روٹ کرتا ہے۔
 
-## حدود
+## محدودیتیں
 
-- فزیکل ریپلیکیشن کے احکامات (`BASE_BACKUP`، `UPLOAD_MANIFEST`) مسترد کر دیے جاتے ہیں۔
-- `REPLICA IDENTITY NOTHING` والی ٹیبل پر `DELETE` مسترد ہو جائے گا: `pgoutput` کل ٹیپل فراہم نہیں کر سکتا۔
-- `prefer` پہلے TLS استعمال کرتا ہے، اور صرف اس صورت میں plain text پر واپس آتا ہے جب سرور TLS اپ گریڈ سے انکار کر دے؛ `allow` پہلے plain text استعمال کرتا ہے، اور اگر سرور plain text سے انکار کر دے تو TLS پر دوبارہ کوشش کرتا ہے۔ تصدیق ناکام ہونے پر دوبارہ کوشش نہیں کی جاتی۔
-- انجن اور بیک اینڈ کو علیحدہ کیا گیا ہے؛ TiKV ایڈاپٹر اور PostgreSQL 19 کنٹینر کے end-to-end ٹیسٹ تعیناتی اور انضمام کی سطح میں شامل ہیں۔
+- طیفیاتی ریپلیکیشن کمانڈز (`BASE_BACKUP`, `UPLOAD_MANIFEST`) مسترد کی جاتی ہیں۔
+- `REPLICA IDENTITY NOTHING` والے ٹیبلز پر `DELETE` مسترد ہے: `pgoutput` کل ٹیوئل فراہم نہیں کر سکتا۔
+- `prefer` پہلے TLS کی کوشش کرتا ہے اور صرف اس صورت میں plaintext پر واپس آتا ہے جب سرور اپ گریڈ سے انکار کر دے؛ `allow` پہلے plaintext کی کوشش کرتا ہے اور جب سرور plaintext مسترد کرے تو TLS کے ساتھ دوبارہ کوشش کرتا ہے۔ تصدیق کی ناکامی کی دوبارہ کوشش نہیں کی جاتی۔
+- انجن بیک اینڈ سے علیحدہ ہے؛ TiKV اڈاپٹر کا PostgreSQL 19 container کے ساتھ اینڈ ٹو اینڈ ٹیسٹنگ ڈیپلومنٹ اور انٹیگریشن لیول کی ذمہ داری ہے۔

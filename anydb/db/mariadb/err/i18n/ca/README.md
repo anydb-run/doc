@@ -1,1 +1,1 @@
-# anydb_mariadb_err
+# Error de qualsevol base de dades MariaDB

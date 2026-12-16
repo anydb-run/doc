@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# Greška Oraclea u bilo kojoj bazi podataka

@@ -1,18 +1,18 @@
 # anydb_pg_err
 
-PostgreSQL 19 teşhisleri, SQLSTATE dizini ve `db/pg/*` tarafından paylaşılan tür ile yerleşik işlev meta verileri.
+PostgreSQL 19 teşhisleri, SQLSTATE dizini ve `db/pg/*` altındaki paylaşılan tür ile yerleşik işlev meta verileri.
 
 ## Modül yapısı
 
-- `pg_err`: `PgDiag`, PostgreSQL bağlantı teşhis yüküdür; paylaşılan `anydb_base::SqlDiag` yapısına takma ad olarak atanır.
-- `pg_err_gen`: Oluşturulan SQLSTATE sabitleri, koşul adları ve mesaj şablonları; dışarıya `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ve `lookup_errmsg_sqlstate` işlevlerini sunar.
-- `oid`: `OidMap`, `pg_type` tablosundaki OID'leri ve dizi OID'lerini yönetir; tüm çalışma alanı için tek PostgreSQL tür numarası kaynağıdır.
-- `pg_type`: `PgTypeMeta`, her tür için `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ve `typelem` alanlarını standart bir biçimde sunar; aynı zamanda genişletilmiş tür adları için eşleme ve tür adı çözümlemesi sağlar.
-- `builtin`: Bağlayıcı, ters ayrıştırıcı ve `pg_proc` sözlüğü tarafından ortaklaşa sorgulanan yerleşik işlev adlarının tam listesi.
+- `pg_err`: `PgDiag`, PostgreSQL bağlantıları için teşhis verisi yüküdür ve paylaşılan `anydb_base::SqlDiag` ile takma adlandırılmıştır.
+- `pg_err_gen`: Oluşturulan SQLSTATE sabitleri, koşul adları ve mesaj şablonları; `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` ve `lookup_errmsg_sqlstate` işlevlerini sunar.
+- `oid`: `OidMap`, `pg_type` kaynağından alınan OID'leri ve dizi OID'lerini tutarak tüm çalışma alanı genelinde PostgreSQL tür numaraları için tek güvenilir kaynak görevi görür.
+- `pg_type`: `PgTypeMeta`, her türün `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` ve `typelem` değerlerini tutarlı biçimde sağlar; ayrıca uzantı türü ad eşlemeleri ve tür adı çözümlemesi de sunar.
+- `builtin`: Bağlayıcı, ayrıştırıcı ve `pg_proc` sözlüğü tarafından paylaşılan, yerleşik işlev adlarının eksiksiz bir kaydıdır.
 
 ## Özellikler
 
-Varsayılan özellikler boş bırakılmıştır. `errmsg-lookup` özelliği yalnızca bir araç veya testin SQLSTATE üzerinden PostgreSQL mesaj şablonlarını tersine araması gerektiğinde etkinleştirilir; üretim imajları bu tabloyu varsayılan olarak içermez:
+Varsayılan olarak hiçbir özellik etkin değildir. `errmsg-lookup`, yalnızca bir araç veya test PostgreSQL mesaj şablonlarını SQLSTATE üzerinden tersine aramayı gerektirdiğinde etkinleştirilir; üretim görüntüleri bu tabloyu varsayılan olarak içermez:
 
 ```text
 cargo test -p anydb_pg_err --features errmsg-lookup
@@ -20,6 +20,6 @@ cargo test -p anydb_pg_err --features errmsg-lookup
 
 ## Tür meta verileri
 
-`OidMap` ve `PgTypeMeta`, `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ve `db/pg/sysview` tarafından ortaklaşa kullanılır. `pg_type` dizini satırları, satır açıklamalarındaki `typlen` değeri ve mantıksal kopyalamanın genişletilmiş tür bildirimleri bu yapıdan alınır; böylece her katmanın ayrı bir sayısal tabloyu yönetmesi önlenir.
+`OidMap` ve `PgTypeMeta`, `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` ve `db/pg/sysview` modülleri tarafından paylaşılır. `pg_type` dizinindeki satır kayıtlarında ve satır açıklamalarındaki `typlen` değerleri ile mantıksal replikasyon için uzantı türü duyurularının tümü, her katmanın kendi sayısal tablosunu tutmasını önlemek amacıyla buradan alınır.
 
-Genişletilmiş türler `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ve `clob` türlerini kapsar; skaler ve tek boyutlu dizilerin OID'leri `OidMap::EXT_BASE` değerinden sonraki ayrılmış aralıkta yer alır.
+Uzantı türleri `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ve `clob` türlerini kapsar. Hem skalerlerin hem de tek boyutlu dizilerin OID'leri, `OidMap::EXT_BASE` değerini takip eden ayrılmış aralıkta yer alır.

@@ -1,1 +1,1 @@
-# anydb_oracle_sysview
+# Qualsiasi vista di sistema Oracle del database

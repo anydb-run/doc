@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-Motor PostgreSQL 19 integrado en el proceso. Combina directorios, sesiones, DDL, DML, rutinas, estado de capa 2 y replicación lógica en módulos estáticos que pueden ser impulsados por un servidor de protocolo de línea.
+Motor PostgreSQL 19 integrado. Combina el catálogo, la sesión, DDL, DML, rutinas, estado de segundo nivel y replicación lógica en un módulo estático impulsado por el servidor de protocolo de red.
 
-## Qué problema resuelve
+## Problema que resuelve
 
-La pila de ejecución de PostgreSQL es mucho más grande que el propio protocolo de línea. Mezclar el motor con el servidor de protocolo en un único paquete de capa de aplicación obliga a otros motores a enlazar con este analizador y ejecutor, además de inflar la capa de aplicación hasta hacerla difícil de revisar.
+La pila de ejecución de PostgreSQL es mucho más grande que el propio protocolo de red. Mezclar el motor y el servidor de protocolo en una única caja de la capa de aplicación obliga a otros motores a enlazar este analizador y ejecutor, e infla la capa de aplicación hasta el punto de dificultar su auditoría.
 
-Este crate solo conserva la parte del motor PostgreSQL:
+Esta caja conserva únicamente la parte del motor PostgreSQL:
 
-- Persistencia de directorios, directorios de inquilinos y caché de descriptores
-- Ejecución completa de sesiones a través de `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, particiones, índices, disparadores y rutinas PL/pgSQL
-- Estado de capa 2 (HNSW, GIN, búsqueda de texto completo, volcado)
-- Replicación lógica bidireccional y alojamiento de extensiones de complementos
+- Persistencia del catálogo, catálogo de la organización y caché de descriptores
+- Ejecución de sesiones: el flujo completo `parser -> plan -> exec -> sysview -> gen`
+- DDL, DML, particionamiento, índices, disparadores y rutinas PL/pgSQL
+- Estado de segundo nivel (HNSW, GIN, búsqueda de texto completo, desbordamiento)
+- Replicación lógica bidireccional y el host de extensiones de complementos
 
-Keyspace independiente del protocolo, suscripción a cambios de directorio, GC y configuración provienen de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); el servidor de protocolo de línea proviene de `anydb_pg_server`.
+El Keyspace agnóstico al protocolo, la suscripción a cambios del catálogo, la recolección de basura y la configuración provienen de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); el servidor de protocolo de red proviene de `anydb_pg_server`.
 
-## Modo de uso
+## Uso
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` vincula la autenticación real del inquilino, la replicación entrante, la salida mediante `pgoutput` y el tipo de servidor de protocolo de línea; la capa de aplicación lo registra directamente, sin necesidad de implementaciones de marcador de posición.
+`PgModule` configura la autenticación real de la organización, la replicación entrante, la salida `pgoutput` y los tipos de servidor de protocolo de red; la capa de aplicación lo registra directamente, sin necesidad de stubs de marcador de posición.
 
 ## Características
 
-- Característica vacía: el motor en sí
-- `mock`: activa el simulador integrado de TiKV/PD para pruebas y depuración en una sola máquina
-- `pg_abi`: enlaza con el alojamiento nativo de extensiones en C
-- `builtin_all` y características de extensiones individuales (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): activa las extensiones integradas
+- Sin características activadas: el núcleo del motor
+- `mock`: activa un simulador TiKV/PD integrado para pruebas y depuración en un solo nodo
+- `pg_abi`: enlaza el host de extensiones C nativo
+- `builtin_all` y características de extensiones individuales (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): activan las extensiones integradas
 
-`mock` no se incluye en las compilaciones de lanzamiento.
+`mock` se excluye de las compilaciones de lanzamiento.

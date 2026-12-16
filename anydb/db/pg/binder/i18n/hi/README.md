@@ -1,1 +1,1 @@
-# anydb_pg_binder
+# कोई db_pg_binder नहीं

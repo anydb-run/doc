@@ -1,8 +1,8 @@
-# anydb_plpgsql
+# Gwrthgyfreithiwr, dehonglwyydd a chynjyn is-ddartrasiad eithriadau PL/pgSQL ar gyfer PostgreSQL 19.
 
-Cyfieithydd, dehonglydd ac peiriant is-drafodion eithriadau PL/pgSQL ar gyfer PostgreSQL 19.
+Gwrthgyfreithiwr, dehonglydd a einjin cyn-ddartrasiad eithriadau PL/pgSQL PostgreSQL 19.
 
-Mae'n cyfieithu `CREATE FUNCTION`, `CREATE PROCEDURE` a blociau `DO` anonymaidd yn IR â mynegai, ac yn ei weithredu ar y reactor `hio` perthnasol; rhifir slytiau newid yn ystod y cyfieithu, ac yn ystod gweithredu darperir eu gwerthoedd yn uniongyrchol drwy fynegai ar `Vec<OwnedDatum>`, heb chwilio enwau.
+Mae'n gwrthgyfreithio blocoedd `CREATE FUNCTION`, `CREATE PROCEDURE` a `DO` enwog i IR ffugluniedig sy'n gweithredu ar y cynnyrch `hio` sy'n berchen arno; rhifir slotiau newidynnau amser gwrthgyfreithio a'u darllenir yn uniongyrchol drwy ffugluniad drwy `Vec<OwnedDatum>` ar amser gweithrediad, heb chwiliad enw.
 
 ## Defnydd
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Un casgliad ar gyfer pob craidd; ar ôl cyfatebiad, aildefnyddir yr IR a gyfieithwyd yn syth.
+  // Un cyfluchrau fesul craidd; ar gwrthdarpar, mae'r IR a gwrthgyfreithiwyd yn cael ei ailddefnyddio'n uniongyrchol.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Mae'r gweithredydd gwirioneddol yn cysylltu prepare/execute â thrafodion a chatalog TiKV.
+// Mae'r gweithredydd gwirioneddol yn cysylltu paratoi/gweithredu â darthasau TiKV a'r catalog.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Galluoedd
 
-- Paramedrau a gwerthoedd dychwelyd: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, sgalarau, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Llif rheoli: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, a `EXECUTE ... USING` ddeinamig.
-- Eithriadau: Wrth fynd i mewn i floc sydd ag `EXCEPTION`, caiff pwynt cadw cudd ei bwyntio; ar ôl dal yr eithriad, dim ond y newidiadau a wnaed yn y bloc hwn a'r cloiau pesimistaidd newydd y caiff eu dadwneud, tra chadwir newidynnau lleol a gall y drafodion barhau (heb fynd i `25P02`), a llenwir `GET STACKED DIAGNOSTICS`.
-- Rheolaeth trafodion: Dim ond `CALL procedure()` haen uchaf nad yw'n atomig sy'n caniatáu `COMMIT`/`ROLLBACK`; mae trafodion mynegiadol, ffwythiannau arferol, ysgogwyr a blociau `EXCEPTION` yn dychwelyd `2D000`. Mae cwrs `FOR rec IN SELECT` sy'n ymestyn dros `COMMIT` eisoes wedi'i fateroli wrth fynd i mewn i'r cylch.
-- Dadansoddiad mewn-linell `LANGUAGE sql`: Mae `InlineEligibility` yn gwirio newidioldeb, gwerthuso ailadroddol, cyd-aliniad `STRICT`, `SECURITY DEFINER`, `SET` ar lefel ffwythiant a chylchoedd galw ailadroddol.
+- Paramau a gwybodaeth ad-dro: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, sgalaraidd, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Llif rheolydd: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, `EXECUTE ... USING` dynaidd.
+- Eithriadau: mae myned i floc gyda `EXCEPTION` yn gysylltu cynnil yn anghyffredinol; ar ôl dal eithriad, dim ond ysgrifennu a chyfeirio pessimistig newydd a wnaethpwyd yn y floc hwnnw sy'n cael eu dychwelyd, mae newidynnau lleol yn cael eu cadw, mae'r dartrasiad yn parhau'n defnyddiol (heb fynedu `25P02`), a `GET STACKED DIAGNOSTICS` yn cael ei lenwi.
+- Rheolaeth trafodion: dim ond `CALL procedure()` an-atomig ar lefel uchaf sy'n caniatáu `COMMIT`/`ROLLBACK`; mae trafodion esboniol, ffwythiannau arferol, trigwyr, a chloci `EXCEPTION` yn dychwelyd `2D000`. Mae cyrsor `FOR rec IN SELECT` sy'n ymestyn dros `COMMIT` yn cael ei deillio pan mae'r dolenn yn dechrau.
+- Dadansoddeg ar-lein `LANGUAGE sql`: mae `InlineEligibility` yn gwirio hewdrusedd, gwerthusiad ailadroddus, cydlynu `STRICT`, `SECURITY DEFINER`, `SET` ar lefel ffwythiad, a sylchoedd alwau ailgyfunol.
 
-## Semanteg
+## Semegoleg
 
-- Mae `DECLARE ... CONSTANT` yn gofyn am werth cychwynnol; gwrthodir neilltuo gwerthoedd i gysonion yn ystod y cyfieithu; pan fyddir yn ysgrifennu `NULL` i newidyn `NOT NULL`, caiff `22004` ei adrodd.
-- Mae `GET CURRENT DIAGNOSTICS` yn derbyn `ROW_COUNT` yn unig; mae `GET STACKED DIAGNOSTICS` yn derbyn meysydd eithriad, ac os nad oes proseswr gweithredol, mae'n adrodd `0Z002`.
-- Mae `AND` / `OR` yn defnyddio logig tri-gwerth SQL gyda chryno, felly ni werthir `expr` pan fydd `false AND expr`.
-- Wrth fynd i mewn i floc, caiff slytiau a ddatganwyd yn y bloc hwnnw eu hailosod; mae blociau `DECLARE` o fewn cylchoedd yn dechrau o newidynnau gwag ym mhob iteriad.
-- Rhaid i label `END` gyfateb i label y bloc neu'r cylch, a rhaid i flociau nythog orffen â phuntog.
-- Mae ffwythiant `RETURNS SETOF record` ag argymhellion `OUT` yn dychwelyd rhesi drwy `RETURN NEXT;`; mae ffwythiant sgalar ag argymhellion `OUT` yn dychwelyd y rhes allbwn pan fydd yn cyrraedd diwedd y gweithrediad.
+- Rhaid i `DECLARE ... CONSTANT` gael gwerth cychwynnol; gwrthodir dynodi at gysonyn ar amser cympilo; mae ysgrifennu `NULL` i newidyn `NOT NULL` yn codi `22004`.
+- Mae `GET CURRENT DIAGNOSTICS` yn derbyn `ROW_COUNT` yn unig; mae `GET STACKED DIAGNOSTICS` yn derbyn meidd eithriadau ac yn codi `0Z002` pan na bodola gweithredydd gweithredol.
+- Mae `AND` / `OR` yn cael eu cortio yn fyr yn ôl lloeg tri-gwerth SQL, felly nid yw `false AND expr` yn gwerthusio `expr`.
+- Wrth fewnolcloch, ailosodir y sleotiau a ddatgelwyd gan y bloc; mae bloc `DECLARE` mewn dolenn yn dechrau gydag newidynnau gwag ar bob ailadroddiad.
+- Rhaid i label `END` gyfateb â label ei bloc neu ei dolenn; rhaid i blociau nythiedig orffen â rhysym.
+- Mae ffwythiant `RETURNS SETOF record` gyda pharamedrau `OUT` yn dychwelyd rhain trwy `RETURN NEXT;`; mae ffwythiant sgwlar gyda pharamedrau `OUT` yn dychwelyd y rhes allbwn pan mae gweithrediad yn cyrraedd y diwedd.
 
 ## Dyluniad
 
-Mae `PlSqlHost` yn nodiant `!Send` heb gost ychwanegol, ac mae'r galwyr yn ei basio drwy ddosbarthu statig o fewn un craidd. Dim ond testun SQL a pharamedrau y mae'r dehonglydd yn eu trosglwyddo i'r gwesteiwr; mae galwadau ffwythiant a thrawsnewidiadau mathau mewn mynegiadau hefyd yn mynd drwy'r gwesteiwr, felly nid yw hyn yn dibynnu ar y catalog na'r I/O mathau.
+Mae `PlSqlHost` yn nodwedd `!Send` dim tanioff; mae alwyr yn ei basio trwy darparhau statig o fewn un craidd. Mae'r dehonglydd yn pasio testun SQL a pharamedrau yn unig i'r gwesteiwr, ac mae alwau ffwythiannau a throsglwyddiadau math mewn dychryniadau hefyd yn mynd trwy'r gwesteiwr, felly nid yw'r haen hon yn dibynnu ar gatalogau na I/O math.
 
-Mae `LoweredRoutine` yn fynedfa rewedig sy'n lleihau cynnyrch y cyfieithiad i `anydb_sql_vm`: mae'n cadw enw'r weithdrefn a'r bloc mynediad ar gyfer y peiriant rhithwir a rennir, ac mae `run` yn ei weithredu ar y craidd galw yn unol â semanteg mynegiadau PostgreSQL. Gall y cynrychioliad cyfieithu barhau i ddatblygu, ac mae'r galwyr yn dibynnu ar y sain hon yn unig.
+Mae `LoweredRoutine` yn bwynt mewnfae osod ar ôl gostwng allbawn cyflwynedig i `anydb_sql_vm`: mae'n storio enw'r rhithop a'r bloc mewnfae o'r peiriant gryl cyfrannol, a mae `run` yn gweithredu ar y craidd alw gydag ystyrion dychryniad PostgreSQL. Gall yr gynrychiolaeth gyflwyno barhau i ddatblygu, tra bod alwyr yn dibynnu ar y llofnod unigol hwn yn unig.
 
-Mae dyfnder y pwyntiau cadw ar gyfer `EXCEPTION` yn cael ei ddatgelu drwy `PlSqlHost::savepoint_depth`; pan fydd y dyfnder yn fwy na sero, mae `TableStore` yn ohirio `kv_flush` optimistaidd er mwyn osgoi methu â dileu'n lleol allweddau sydd eisoes wedi'u sgrifennu i ddisg.
+Mae dwf y pwynt cadw ar gyfer `EXCEPTION` yn cael ei ddarganfod trwy `PlSqlHost::savepoint_depth`; pan fo'r dwf yn fwy na sero, mae `TableStore` yn oedi `kv_flush` optimeistaidd i osgoi gwneud allweddau cadwedig yn amhosib eu gwystranu'n lleol.
 
-Mae casgliad ffwythiannau wedi'i fynegai gan OID neu grynhoi testun ffynhonnell, ac mae'n defnyddio rhestr gysylltiedig ymyriadol i gynnal LRU; mae chwilio, codi a thynnu allan i gyd yn `O(1)`.
+Mae'r cyflwynadur ffwythiant wedi'i asnod trwy OID neu hash testun ffynhonnell ac yn cadw rhestr LRU trwy rhestr gysylltiedig gwrthrymaidd; mae chwiliadau, cynyddu, ac tynnu i gyd `O(1)`.

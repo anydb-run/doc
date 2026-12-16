@@ -1,12 +1,12 @@
 # anydb_pg_proto
 
-מקודד-מפענח ב-Rust טהורה לפרוטוקול ה-wire של PostgreSQL v3: הודעות front-end ו-backend, ידור הדדי SCRAM-SHA-256, התאמה לפורמטים הטקסטואליים והבינאריים של `anydb_base::Datum`, וכן קידוד ופיענוח של `CopyBoth` ושל `pgoutput` v1–v4 הנדרשים להעתקה לוגית.
+קודק Rust טהור לפרוטוקול הקו PostgreSQL v3: הודעות front-end ו־back-end, מלאפ־יד SCRAM-SHA-256 דו־כיווני, פורמטים טקסטואליים ו־בינאריים המשולבים עם `anydb_base::Datum`, וקודקים `CopyBoth` ו־`pgoutput` בגרסאות v1–v4 לרפליקציה לוגית.
 
-אינו תלוי בזמן ריצה אסינכרוני ואינו מחזיק socket. ההודעות שואבות ישירות מהבתים שהתקבלו; הקידוד נכתב ל-`WireBuf` שמיישם הקורא, כך ששכבת הרשת יכולה לכתוב ישירות לגושי שליחה מאוגמים ולמלא במקום את אורך בן-4 הבתים. פיצול וצמידת חבילות מופעלים בידי שכבת הרשת; ה-crate הזה בודק רק את מספר הבתים בכל פריים יחיד ואת מספר הפרמטרים.
+ללא תלות ב־async runtime, ללא אחיזה בשקת. ההודעות מלוות את הבייטים שהתקבלו ישירות; הקידוד כותב ל־`WireBuf` שממומש על ידי הקורא, אשר שכבת הרשת יכולה לכתוב בו ישירות ל־pooled send buffers ולהשלים את אורך ארבעת הבייטים במקום. פריימינג ואיחוד מטפלים בהם שכבת הרשת; קרייט זה מאמת בלבד את ספירת הבייטים לפריים ואת ספירת הפרמטרים.
 
-OID של פרמטרי `Parse` בשאילתות מורחבות, ערכי פרמטרי `Bind` וקודי הפורמט מאוחסנים באופן inline במידות נפוצות (8 פרמטרים ו-2 קודי פורמט), ולכן לא מוקצה זיכרון heap נפרד לכל רשימה כזו בכל הודעה; רק כאשר חורגים מהקיבולת ה-inline חוזרים ל-heap.
+בשאיפות מורחבות, OIDs של פרמטרים ב־`Parse`, ערכי פרמטרים ב־`Bind`, וקודי פורמט נשמרים inline עד גודלים שכיחים (8 פרמטרים, 2 קודי פורמט); לא מתבצעת אלוקציה ב־heap לכל רשימה בהודעה. אלוקציה ב־heap מתרחשת רק כשקיבולת ה־inline נעלמת.
 
-בשלב ההפעלה נתמכות גרסאות v3.0 עד v3.2: אורך המפתח של `CancelRequest` ושל `BackendKeyData` נקרא לפי האורך בסטרימה; ב-v3.2 ניתן לשאת מפתח באורך 4 עד 256 בתים. `PG19_PARAMETER_STATUS` מגדיר את הפרמטרים הסטנדרטיים שיש להחזיר לאחר השלמת הפעלת PG 19.
+שלב ההתחלה תומך מ־v3.0 ועד v3.2: אורך המפתח ל־`CancelRequest` ול־`BackendKeyData` נפרס מגודל ה־on-wire, ו־v3.2 יכול לשאת מפתחות באורך 4 עד 256 בייטים. `PG19_PARAMETER_STATUS` מפרט את הפרמטרים הסטנדרטיים ששרת אמור לדווח עליהם לאחר השלמת התחלת PG 19.
 
 ## שימוש
 
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // פרמטרי ההפעלה שואבים מ-builder; יש להשאיר אותם בחיים עד השלמת הקידוד
+  // פרמטרי התחלה מלווים מה־builder; עליהם להישאר חיים עד שהקידוד הושלם
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // שאילתה ו-Sync הן שתי הודעות סמוכות; המפענח שואב אותן ברצף מאותו מקטע בתים
+  // Query ו־Sync הן שתי הודעות סמוכות; הפרסר חולץ אותן בסדר מה־byte slice זהה
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // מספרים שלמים מורחבים משתמשים ב-OID קבוע ובפורמט בינארי big-endian
+  // מספרים מורחבים משתמשים ב־OID קבוע ובפורמט בינארי big-endian
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-לדוגמה מלאה, ראו `examples/wire_round_trip.rs`.
+ראו `examples/wire_round_trip.rs` לדוגמה מלאה.
 
-תוצאות הפיענוח שואבות מהבתים הקלטתיים, ולכן יש לזרוק את ההודעה הקודמת לפני הפיענוח הבא.
+תוצאות הפרשור משאילות מבייטים הכניסה, לכן יש להשמיט את ההודעה הקודמת לפני פירוש ההודעה הבאה.
 
 ### אימות
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // בפריסה בפועל, verifier מגיע מ-pg_authid
+  // בייצור, המאייד מגיע מ-pg_authid
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // nonce קבוע מקל על שחזור; השרת יכול להחליף ב-ServerExchange::random
+  // נונס קבוע שומר על שחזוריות; שרתים יכולים להחליף ל-ServerExchange::random
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-לדוגמה מלאה, ראו `examples/scram_handshake.rs`.
+ראו `examples/scram_handshake.rs` לדוגמה מלאה.
 
-## ממשקים
+## ממשק תכנות
 
-### הפעלה ו-front-end
+### אתחול וקצה לקוח
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; ה-`secret` של `CancelRequest` הוא slice שאוב, והאורך מוגבל ל-4 עד 256 בתים. פרמטרי ההפעלה מספקים גישה ל-`user`, `database`, `options` ו-`application_name`.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: גרסאות הפרוטוקול; `SslRequest { direct }` מסמן חיבור TLS ישיר שבו הבית הראשון הוא כבר TLS ClientHello.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: פרמטרי משא ומתן ההפעלה של PG 19.
-- `StartupParamBuilder`: מחבר זוגות פרמטרים בפורמט `name\0value`; `StartupParam` שואב מהם באמצעות iterator על הבתים.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; השדה `secret` ב-`CancelRequest` הוא חיתוך מושאל עם הגבלת אורך של 4 עד 256 בתים. פרמטרי ההתחלה חושפים גישה ל-`user`, `database`, `options` ו-`application_name`.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: מספרי גרסת הפרוטוקול; `SslRequest { direct }` מסמן חיבור TLS ישיר שבו הבית הראשון הוא TLS ClientHello.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: פרמטרי משא ומתן התחלה של PG 19.
+- `StartupParamBuilder`: מחבר זוגות פרמטרים של `name\0value`; `StartupParam` משאיל את מונה הבית שלו.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: קובע אם התווית `p` המשותפת תועבר לפי סיסמה בטקסט רגיל/MD5 או לפי תגובת SASL.
+- `AuthKind`: קובע האם סימון ה-`p` השותף נפרש כסיסמה רגילה/MD5 או כתגובת SASL.
 
-### backend
+### קצה שרת
 
-- `BeMessage`: כל ה-`Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: כל השדות `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState`: SQLSTATE בן חמישה בתים; תנאים נפוצים מסופקים כקבועים מקושרים; כוללים פג תוקף עסקה `25P04`, פג תוקף עסקה פסיבית `25P03`, נעילה לא זמינה `55P03`, פג תוקף מפגש פסיבי `57P05`, עסקה כושלת `25P02`, deadlock `40P01` ואיסור פעולה בתוך עסקה פעילה `25001`.
-- `FieldDescription`: שם עמודה, OID של טבלה, מספר אטריבוט, OID של סוג, רוחב, type-modifier ופורמט; `new_array` יוצר עמודת מערך חד-ממדית, ומחזיר `None` כאשר לסוג האלמנטים אין OID של מערך.
+- `BeMessage`: כל: `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
+- `ErrorResponse`: שדות מלאים של `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
+- `SqlState`: SQLSTATE באורך חמישה תווים; תנאים נפוצים זמינים כקבועים מותאמים (associated constants); כולל עיתוי עסקה `25P04`, עיתוי המתנה בתוך עסקה `25P03`, נעיל לא זמין `55P03`, עיתוי סשן פסיבי `57P05`, עסקה כושלת `25P02`, סתירה (deadlock) `40P01`, ופעולה אסורה בעסקה פעילה `25001`.
+- `FieldDescription`: שם עמודה, OID טבלה, מונה שדה, OID סוג, רוחב, מופע סוג, ופורמט; `new_array` מייצר עמודה במערך חד-ממדי, ומחזיר `None` כאשר לסוג האלמנט אין OID מערך.
 
-### קידוד ומגבלות
+### קידוד וגבולות
 
-- `WireBuf`: ממשק יעד לקידוד; `Vec<u8>` היא היישום המוגדר כברירת מחדל. שכבת הרשת יכולה ליישם אותו עבור גושי שליחה מאוגמים, וכך לכתוב הודעות ישירות לגושים אלה.
-- `MAX_FRAME_LEN`: הגבול העליון המוגדר כברירת מחדל לפריים יחיד הוא 64 MiB; אורך מוגדר החורג מהגבול יידחה.
-- `MAX_UNAUTH_FRAME_LEN`: הגבול העליון לפריים יחיד לפני השלמת האימות הוא 16 KiB, כדי למנוע הגדלה מופרזת של החוצץ במפגשים לא-מאומתים.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: הגבולות העליונים למספר הפרמטרים, עמודות התוצאה ואיברי המערך.
-- `MAX_SASL_METHOD`: הגבול העליון למספר מנגנוני ה-SASL המודעים עליהם בבקשת אימות יחידה.
-- `MAX_STARTUP_PACKET_LEN`: הגבול העליון לחבילת ההתחלה, תואם ל־10,000 בתים ב־PostgreSQL.
+- `WireBuf`: ממשק יעד לקידוד; `Vec<u8>` הוא ההתאמה ברירת המחדל; שכבת הרשת יכולה להממש אותו עבור מרווחי שליחה מנוהלים (pooled send buffers) כדי לכתוב הודעות ישירות אל המרווח.
+- `MAX_FRAME_LEN`: מגבלת פריים ברירת המחדל של 64 MiB; אורך מוצהר העולה על הגבילה יידחה.
+- `MAX_UNAUTH_FRAME_LEN`: מגבלת פריים של 16 KiB לפני השלמת הזיהוי, למניעת הגברה של שימוש במרווחי זיכרון על ידי חיבורים ללא זיהוי.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: גבולות עליונים על מספר פרמטרים, מספר עמודות תוצאה, ומספר אלמני מערך.
+- `MAX_SASL_METHOD`: גבילה עליונה למספר מנגנוני SASL המוצעים בבקשת זיהוי יחידה.
+- `MAX_STARTUP_PACKET_LEN`: גודל חבילת הפעלה (startup packet) מקסימלי, תואם ל-10000 בתים ב-PostgreSQL.
 
-### סוגי OID ו־Datum
+### OIDs סוגים ו-Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: מיפוי מאוחד של OID סקלריים ו־OID של מערכים, המשתמש ישירות ב־`anydb_pg_err::OidMap` וב־`SqlType`, ללא טיפול בטבלאות חוזרות של OID מערכים; `typlen` מכסה סוגים בעלי רוחב קבוע, `cstring` הוא `-2`, ו־`vector` הוא בעל אורך משתנה.
-- `DynamicOidMap`: לומד OID דינמיים של צד המפרסם לפי `Type ('Y')` בזרם ההעתקה, ומאפשר חיפוש דו־כיווני לפי OID או שם סוג עבור `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` ו־`vector`.
-- `encode_datum_text`, `encode_datum_binary`: מספרים שלמים נכתבים באמצעות `itoa` ומספרים עשרוניים באמצעות `zmij` ישירות לזיכרון המטמון של הפלט.
-- `encode_datum_typed`: מבחין לפי סוג העמודה בין קידמת הטקסט של `inet` לבין דגל ה־`is_cidr` בבנארי של `cidr`; לטקסט של `timestamptz` נוספת הסחת `+00`.
-- `DecodeBuf`: פענוח טקסט ובנארי; הטקסט ומחרוזות הבתים שואבים מהקלט, ואילו `numeric`, `bytea` לאחר אסקייפ, `vector` ו־`varbit` בנארי שואבים מזיכרון מטמון פנימי.
-- מכסה את `bool`, את כל רוחבי המספרים השלמים, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` ו־`numeric`.
-- `pg_lsn` מפוענח ל־`Uint8`, ו־`varbit` בטקסט מפוענח ל־`Text`; לשניהם אין וריאנטים נפרדים ב־`Datum`.
-- `infinity` של `timestamp` ומערכים רב־ממדיים אינם בתחום ההצגה של `Datum`, ולכן מוחזרת שגיאת `Unsupported`.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: פורמטים טקסטואליים ובנאריים של מערך חד־ממדי, קידוד איבר־איבר לפי הסוג המוכרז.
-- `encode_record_binary`, `decode_record_binary`: רצף שדות בנארי של `record` מורכב אנונימי (OID 2249); העומס של כל שדה נשמר כמות שהוא לפי סוגו, וניתן לשבץ מערכים כמו `text[]`.
-- `encode_record_array_binary`, `decode_record_array_binary`: העברה דו־כיוונית בנארית של מערך `_record` (OID 2287); ראש המערך ואורך כל איבר מנותחים באמצעות מבנה בעל אורך קבוע.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: מבנים קבועי־אורך של `zerocopy`, המשתמשים ב־`I32`/`U32` גדול־סדר; הקידומות של מערכים ושל רשומות מורכבות אינן נחתכות עוד ידנית לפי הזזה בבתים.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: קבועי OID התקניים של `record`, `_record` ו־`unknown`; פרמטרים מסוג `unknown` מקושרים כטקסט הן בפורמט הטקסטואלי והן בפורמט הבנארי.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: מיפוי מאוחד בין OIDs של סוגים בסיסיים (scalar) וסוגי מערכות, המחדיש ישירות את `anydb_pg_err::OidMap` ו-`SqlType` ללא תחזוקת טבלת OIDs של מערכות כפולה; `typlen` מכסה סוגים בעומק קבוע, `cstring` הוא `-2`, ו-`vector` הוא בעל אורך משתנה.
+- `DynamicOidMap`: לומד OIDs דינמיים מהמופרס (publisher) על בסיס `Type ('Y')` בזרם הרפליקציה; תומך בחיפוש דו-כיווני לפי OID או שם סוג עבור `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, ו-`vector`.
+- `encode_datum_text`, `encode_datum_binary`: מספרים שלמים נכתבים באמצעות `itoa` ושברים באמצעות `zmij` ישירות למתח הפלט.
+- `encode_datum_typed`: מבחין בין הקידומת הטקסטואלית ובין דגל `is_cidr` הבינארי של `inet` ו־`cidr` בהתאם לסוג העמודה; מוסיף הזזה `+00` לטקסט של `timestamptz`.
+- `DecodeBuf`: פיענוח טקסטואלי ובינארי; מחרוזות טקסט ומחרוזות בתים נשאילות מהקלט, בעוד ש־`numeric`, `bytea` מוצפן, `vector` ו־`varbit` בינארי נשאילים ממיתח פנימי.
+- כולל `bool`, כל רוחבי המספרים השלמים, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` ו־`numeric`.
+- `pg_lsn` מפוענח ל־`Uint8` וטקסט של `varbit` מפוענח ל־`Text`; לשניין אין וריאנט ייעודי ב־`Datum`.
+- `infinity` עבור `timestamp` ומערכים רב־ממדיים נמצאים מעבר לטווח הביטוי של `Datum`; מוחזר שגיאת `Unsupported`.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: פורמטים טקסטואליים ובינאריים למערכים חד־ממדיים, כשכל רכיב מקודן בהתאם לסוגו המוגדר.
+- `encode_record_binary`, `decode_record_binary`: רצף שדות בינארי עבור `record` מרוכב אנונימי (OID 2249); תגובות השדות נשמרות כמות שהן לפי סוגן, ומערכים כמו `text[]` יכולים להיות מקוננים.
+- `encode_record_array_binary`, `decode_record_array_binary`: מסלול הלוך־חזור בינארי למערכי `_record` (OID 2287); כותרת המערך ואורך כל רכיב נקראים באופן אחיד באמצעות סטרקט בעל גודל קבוע.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: סטרקטים בעלי גודל קבוע בגישת `zerocopy` המשתמשים ב־`I32`/`U32` בתבנית big-endian; הקידמות של מערכים ורשומות מרוכבות אינן עוד נקטעות ידנית לפי סימן בתים.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: קבועי OID סטנדרטיים עבור `record`, `_record` ו־`unknown`; פרמטרים מסוג `unknown` נקשרים כטקסט הן בפורמט הטקסטואלי והן בבינארי.
 
 ### SCRAM ו־MD5
 
-- `ServerSecret`: פענוח, יצירה והוצאת `SCRAM-SHA-256$<מספר איטרציות>:<מלח>$<StoredKey>:<ServerKey>`.
-- הלקוח והשרת חלים SASLprep (RFC 4013) על הסיסמה לפני PBKDF2; כאשר אינו ניתן לנרמול, הם חוזרים לבתים המקוריים, בהתאם ל־PostgreSQL.
-- `ServerExchange`: בר־שלום תלת־שלבי של השרת; `client_first` מחזיר את `server-first-message`, ו־`client_final` מאמת את ההוכחה ומחזיר את `server-final-message`.
-- `ClientExchange`: בר־שלום של הלקוח; `first`, `final_message`, `verify_server_final`.
-- `md5_password`: יצירת תגובה בסגנון הישן של PostgreSQL: `md5(md5(password || user) || salt)`.
+- `ServerSecret`: פירוש, יצירה והפקה של `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- גם הלקוח וגם השרת יוצרים SASLprep (RFC 4013) על הסיסמה לפני PBKDF2; אם לא ניתן לבצע נרמול, נעשה שימוש בסימן הבתים הגסים, בהתאם למדיניות PostgreSQL.
+- `ServerExchange`: לידוק צד־שרת בתלת־שלבים; `client_first` מחזיר `server-first-message`, ו־`client_final` מאמת את ההוכחה ומחזיר `server-final-message`.
+- `ClientExchange`: לידוק צד־לקוח; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: יוצר את תשובת ה-PostgreSQL המיושנת `md5(md5(password || user) || salt)`.
 
-### העתקה לוגית
+### שכפול לוגי
 
-- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) ו־`HotStandbyFeedback` (`'h'`) בזרם `CopyBoth`; בעת הקידוד אין תגית `CopyData` חיצונית, ו־`parse` מקבל אף הוא את העומס שלה.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, וכן עסקאות בזרם ב־v2, `BeginPrepare ('b')` / דו־שלבי ב־v3 ו־`StreamAbort` מורחב ב־v4; `Prepare` ו־`StreamPrepare` בעלי אותו פריסה, שניהם פותחים ב־`flag`. החל מ־v2, בעסקאות בזרם מופיע `xid` מיד אחרי בתם התגית של `Message`/`Type`/`Relation`, וסופק `parse_in_stream`.
-- `PgOutputVersion`: מ־`V1` עד `V4`; `StreamAbort` ב־v2/v3 מכיל רק `xid` ו־`subxid`, ב־v4 נוספו `abort_lsn` ו־`abort_time`; הקידוד והפענוח בוחרים בפריסה בהתאם לגרסה.
-- `TupleData`, `TupleValue`, `OldTuple`: ארבעה סוגי ערכי עמודה `'n'`, `'u'`, `'t'`, `'b'` — הלוואה ללא העתקה של בייטי המסגרת.
-- `PgLsn`: הצגה וניתוח תריסריים של `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` ו־`PG_EPOCH_UNIX_DAY` מספקים את סטיית העידן של 2000-01-01.
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), ו-`HotStandbyFeedback` (`'h'`) על זרם `CopyBoth`; הקידוד שותה את סמן `CopyData` החיצוני, ו-`parse` מקבלת גם כן את תכולת ההודעה.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, וכן תהליכי זרימה ב-v2, `BeginPrepare ('b')`/שני-שלבים ב-v3, ו-`StreamAbort` מורחב ב-v4; `Prepare` ו-`StreamPrepare` משתפים את אותו סידור, שניהם מתחילים ב-`flag`. מ-v2 ואילך, תהליכי זרימה מציבים את `xid` מיד אחרי סמן הבייט של `Message`/`Type`/`Relation`, ו-`parse_in_stream` מופיע בהיצע.
+- `PgOutputVersion`: `V1` עד `V4`; `StreamAbort` נושא רק `xid` ו-`subxid` ב-v2/v3, ב-v4 נוספים `abort_lsn` ו-`abort_time`; הקידוד והפיעוד בוחרים את הסידור לפי הגרסה בצורה מחמירה.
+- `TupleData`, `TupleValue`, `OldTuple`: הלוואה ללא העתקה של בתים מסגרה עבור ארבעת סוגי ערכי העמודות `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn`: תצוגה וניתוח להקסדצימלי של `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` ו-`PG_EPOCH_UNIX_DAY` מספקים הסרקות ממוקד האפס 2000-01-01.

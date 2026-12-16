@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-Motor PostgreSQL 19 dins del procés. Assembla el directori, les sessions, el DDL, el DML, les rutines, l'estat de segon nivell i la replicació lògica en mòduls estàtics que pot impulsar un servidor de protocol de línia.
+Motor PostgreSQL 19 integrat. Combina el catàleg, la sessió, DDL, DML, rutines, l'estat de segona capa i la replicació lògica en un mòdul estàtic gestionat pel servidor de protocol de xarxa.
 
-## Quin problema resol?
+## El problema que resol
 
-La pila d'execució de PostgreSQL és molt més gran que el protocol de línia mateix. Mesclar el motor amb el servidor de protocol dins d'un únic paquet de capa d'aplicació obliga altres motors a enllaçar amb aquest analitzador i executor, i fa que la capa d'aplicació es torni tan voluminosa que resulta difícil de revisar.
+L'entorn d'execució de PostgreSQL és molt més gran que el protocol de xarxa mateix. Combinar el motor i el servidor de protocol en un únic crat de la capa d'aplicació obliga altres motors a enllaçar aquest analitzador i executor, i infla la capa d'aplicació fins a fer-ne difícil l'auditoria.
 
-Aquest crate només conserva la part del motor PostgreSQL:
+Aquest crat només conserva la part del motor PostgreSQL:
 
-- Persistència del directori, directoris de locataris i memòria cau de descriptors
-- Execució completa de sessions segons el flux `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, particions, índexs, disparadors i rutines PL/pgSQL
-- Estat de segon nivell (HNSW, GIN, cerca de text complet i desbordament)
-- Replicació lògica bidireccional i allotjament d'extensions de complements
+- Persistència del catàleg, catàleg d'organització i memòria cau de descriptors
+- Execució de sessions: tota la cadena `parser -> plan -> exec -> sysview -> gen`
+- DDL, DML, particionament, índexs, desencadenants i rutines PL/pgSQL
+- Estat de segona capa (HNSW, GIN, cerca de text complet, desbordament)
+- Replicació lògica bidireccional i l'amfitrió d'extensions de connectors
 
-El Keyspace independent del protocol, la subscripció als canvis del directori, la GC i la configuració provenen de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); el servidor de protocol de línia prové de `anydb_pg_server`.
+Keyspace independent del protocol, subscripció a canvis del catàleg, GC i configuració provenen de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); el servidor de protocol de xarxa prové de `anydb_pg_server`.
 
-## Com utilitzar-lo
+## Ús
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` vincula l'autenticació real del locatari, la replicació entrant, la sortida mitjançant `pgoutput` i el tipus de servidor de protocol de línia; la capa d'aplicació el registra directament, sense necessitat d'implementacions fictícies.
+`PgModule` configura l'autenticació real d'organització, la replicació entrant, la sortida `pgoutput` i els tipus de servidor de protocol de xarxa; la capa d'aplicació el registra directament, sense necessitat d'esquelets ficticis.
 
 ## Funcionalitats
 
-- Funcionalitat buida: el motor mateix
-- `mock`: activa l'emulador TiKV/PD dins del procés, per a proves i depuració en una sola màquina
-- `pg_abi`: enllaça amb l'allotjament d'extensions C natives
+- Sense cap funcionalitat activada: nucli del motor
+- `mock`: activa un simulador TiKV/PD integrat per a proves i depuració en un únic node
+- `pg_abi`: enllaça l'amfitió d'extensions C natiu
 - `builtin_all` i funcionalitats d'extensions individuals (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): activen les extensions integrades
 
-`mock` no s'inclou en les compilacions de publicació.
+`mock` s'exclou de les compilacions de publicació.

@@ -1,1 +1,1 @@
-# anydb_mariadb_server
+# Sebarang pelayan MariaDB pangkalan data

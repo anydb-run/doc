@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL-19-SQL-Frontend: Einmal-Scan-DFA-Lexer, flache `AstArena` und rekursiver Abstiegsparser.
+SQL-Frontend für PostgreSQL 19: Ein-Durchlauf-DFA-Lexer, flache `AstArena` und rekursiver Absteiger-Parser.
 
-Abdeckt Abfragen, DML, DDL, Berechtigungen, Transaktionen, Diagnoseanweisungen, Multi-Tenant-Erweiterungen und logische Replikationsbefehle; stellt erweiterte Ganzzahltypen `i8`..`u128` sowie die Parameter `$n` und `:name` bereit.
+Deckt Abfragen, DML, DDL, Berechtigungen, Transaktionen, Diagnoseanweisungen, Multi-Organisation-Erweiterungen und logische Replikationsbefehle ab, mit erweiterten Ganzzahltypen von `i8`..`u128` sowie `$n`- und `:name`-Parametern.
 
-Identifizierer und Literale werden direkt aus dem Quellcode entlehnt, Schlüsselwörter werden über eine kompilierte `phf`-Tabelle klassifiziert; Anweisungs-, Ausdrucks- und Klauselknoten werden in einem zusammenhängenden Knotenpool abgelegt und über `StmtId`, `ExprAstId` sowie `NodeList` adressiert – ein einzelner Knoten erzeugt weder `Box` noch verschachtelte `Vec`.
+Bezeichner und Literale werden direkt aus dem Quelltext entliehen; Schlüsselwörter werden über eine zur Kompilierzeit erstellte `phf`-Tabelle klassifiziert. Anweisungs-, Ausdrucks- und Klauselknoten befinden sich in einem zusammenhängenden Knotenpool, der über `StmtId`, `ExprAstId` und `NodeList` adressiert wird; kein einzelner Knoten allokiert ein `Box` oder eine verschachtelte `Vec`.
 
 ## Verwendung
 
-Abfrage parsen und CTE sowie Mengenoperationen prüfen:
+Eine Abfrage parsen und CTEs sowie Mengenoperationen untersuchen:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Rekursives CTE parsen
+  // Eine rekursive CTE parsen
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML parsen und Konfliktbehandlung sowie `RETURNING` prüfen:
+DML parsen und die Konfliktbehandlung sowie `RETURNING` untersuchen:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,7 +51,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Nur zum Parsen von Ausdrücken: `parse_expression` verwenden:
+`parse_expression` verwenden, wenn nur Ausdrücke geparst werden sollen:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Abgedeckte Anweisungen
+## Abdeckung der Anweisungen
 
 Abfragen und Datenmanipulation:
 
 - `SELECT`: `WITH [RECURSIVE]`, Mengenoperationen, Gruppierungsmengen, Fenster, `ORDER BY`/`LIMIT`/`FETCH`, Zeilensperren, `FROM`-Funktionen, `WITH ORDINALITY` und `ROWS FROM`.
-- Vektoroperatoren `<->`, `<=>`, `<#>` und `<+>` werden nach der Priorität allgemeiner Operatoren geparst und können in Zielspalten, `WHERE` und `ORDER BY` verwendet werden.
+- Vektoroperatoren `<->`, `<=>`, `<#>`, `<+>` werden mit generischer Operatorpräzedenz geparst und können in Zielspalten, `WHERE` sowie `ORDER BY` vorkommen.
 - `INSERT`: mehrzeilige `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG-19-`DO SELECT`-Syntaxprüfung: Fehlendes `RETURNING`, fehlendes Schiedsziel oder ein Alias-Konflikt bei `RETURNING WITH` werden bereits während des Parsens als `42601` gemeldet; wird nur eine Seite umgeschrieben, führt ein expliziter Alias, der mit dem Standard-`old`/`new` der Gegenseite kollidiert, ebenfalls zu einem Fehler.
-- `UPDATE`: `SET`-Zuweisungen, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- PG 19 `DO SELECT`-Syntaxprüfung: Ein fehlendes `RETURNING`, ein fehlendes Arbitrierungsziel oder ein Alias-Konflikt in `RETURNING WITH` liefern zur Parsezeit `42601`; wenn nur eine Seite umgeschrieben wird, löst ein expliziter Alias, der auf der anderen Seite mit dem Standard-`old`/`new` kollidiert, ebenfalls einen Fehler aus.
+- `UPDATE`: `SET`-Zuweisung, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, Quellverknüpfung, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/Pfad/`PROGRAM`, Abfragequelle und alle Optionsformen.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, JOIN-Quelle, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/Pfad/`PROGRAM`, Abfragequelle und alle Optionsvarianten.
 
-DDL und Berechtigungen:
+DDL- und Berechtigungsanweisungen:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT` sowie `tenant` und andere Sitzungsparameter über `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` und Sitzungsparameter wie `org` über `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Spalteneinschränkungen, Tabelleneinschränkungen, Primär- und Fremdschlüssel, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` bei `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT`, Identitätsspalten.
-- `UNIQUE`, `CONCURRENTLY`, `INCLUDE` bei `INDEX`, partielle Indizes und Zugriffsmethoden, einschließlich der Operatorklassen `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` für `hnsw`/`ivfflat`.
+- Spalteneinschränkungen, Tabelleneinschränkungen, primäre/fremde Schlüssel, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` mit `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` und Identitätsspalten.
+- `INDEX` mit `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, Teilindizes und Zugriffsmethoden, einschließlich der Operatorklassen `vector_l2_ops`, `vector_cosine_ops` und `vector_ip_ops` für `hnsw`/`ivfflat`.
 - `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (Spaltenliste und `WHERE`), `FOR TABLES IN SCHEMA`.
 - `CREATE/ALTER/DROP SUBSCRIPTION`: Verbindungszeichenkette, Publikationsliste, `REFRESH`, `ENABLE`/`DISABLE` und Optionen.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Zeilensicherheit: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- Zeilenbasierte Sicherheit: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Steuerung und Diagnose:
+Steuerungs- und Diagnoseanweisungen:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` und `FORMAT`-Optionen bei `EXPLAIN` sowie `DO $$ ... $$`.
-- Strukturierungstool-Anweisungen: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` mit `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` und `FORMAT`-Optionen sowie `DO $$ ... $$`.
+- Dienstbefehle: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-PostgreSQL-Anweisungen, die nicht einzeln modelliert wurden (z. B. `REINDEX`), behalten nach bestandener Klammernpaarungsprüfung das Schlüsselwort und den Bereich als `Stmt::Generic` bei; ungültige Anweisungen, die mit unbekannten Wörtern oder Ziffern beginnen, lösen unmittelbar einen Fehler aus.
+PostgreSQL-Anweisungen, die nicht einzeln modelliert sind (z. B. `REINDEX`), behalten ihre Schlüsselwörter und ihren Geltungsbereich als `Stmt::Generic` bei, nachdem sie die Klammernabgleich-Validierung bestanden haben; ungültige Anweisungen, die mit einem unbekannten Wort oder einer Zahl beginnen, werden als Fehler abgelehnt.
 
-Das Textprotokoll für die walsender-Replikation wird über einen eigenständigen Einstiegspunkt geparst, ohne den SQL-Lexer zu durchlaufen, und umfasst `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` sowie `START_REPLICATION`.
+Das walsender-Textreplikationsprotokoll wird über einen dedizierten Einstiegspunkt geparst, der den SQL-Lexer umgeht und `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` sowie `START_REPLICATION` abdeckt.
 
 ## Schnittstellen
 
 ### Einstiegspunkte
 
-- `parse`: Parst mehrere durch `;` getrennte Anweisungen und gibt `Parsed` zurück (`AstArena` und eine Liste von `StmtId` auf oberster Ebene).
-- `parse_with`: Parst mehrere Anweisungen gemäß `ParseOpt`; die Obergrenze der Rekursionstiefe kann verkleinert werden.
+- `parse`: Parst mehrere durch `;` getrennte Anweisungen und gibt ein `Parsed` (eine `AstArena` plus eine Liste von übergeordneten `StmtId`s) zurück.
+- `parse_with`: Parst mehrere Anweisungen gemäß `ParseOpt`; die Rekursionstiefenbegrenzung kann gesenkt werden.
 - `parse_expression`: Parst einen einzelnen Ausdruck und gibt die Arena sowie eine `ExprAstId` zurück.
 - `parse_expression_with`: Parst einen einzelnen Ausdruck gemäß `ParseOpt`.
 - `parse_replication_cmd`: Parst einen walsender-Replikationsbefehl und gibt einen `ReplicationCmd` zurück.
-- `Lexer`: Liefert `Token` nacheinander aus.
-- `lookup`: Fragt die zur Kompilierzeit angelegte Schlüsselworttabelle ab.
+- `Lexer`: Gibt `Token`s nacheinander aus.
+- `lookup`: Fragt die Schlüsselworttabelle zur Kompilierzeit ab.
 
 ### Knotenpools
 
-- `AstArena`: Ein einziger Knotenpool sowie ein Pool für Unterknoten-Verknüpfungen; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32`-Indizes als Handles; `Span` zeichnet den Bytebereich auf.
-- `NodeList`: Ein zusammenhängender Bereich von Unterknoten; `list_slice` und `list_iter` erfordern keine Speicherallozierung.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` und `Generic`.
+- `AstArena`: Ein einzelner Knotenpool und ein Subknoten-Verknüpfungspool; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32`-Index-Handles; `Span` zeichnet einen Byte-Bereich auf.
+- `NodeList`: Ein zusammenhängender Subknoten-Bereich; `list_slice` und `list_iter` erfordern keine Speicherzuweisung.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` und `Generic`.
 
 ### Ausdrücke
 
-- `Expr`: Spaltenreferenzen, Literale, Parameter, ein-/zweistellige Operationen, `IS`-Prädikate, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, Typumwandlungen, Indizierung, Feldzugriffe, Funktionsaufrufe, `CASE`, Arrays, Zeilenkonstrukte, Unterabfragen, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: Qualifizierter Name, Typmodifikatoren, Array-Dimensionen sowie der geparste `SqlType`.
+- `Expr`: Spaltenreferenzen, Literale, Parameter, unäre/binäre Operationen, `IS`-Familien-Prädikate, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, Casts, Indizes, Feldauswahl, Funktionsaufrufe, `CASE`, Arrays, Zeilenkonstruktoren, Unterabfragen, `EXISTS`, `COLLATE`, `AT TIME ZONE` und `DEFAULT`.
+- `TypeName`: Qualifizierte Namen, Typmodifikatoren, Array-Dimensionen und der geparste `SqlType`.
 
 ### Diagnosen
 
-- `Error`: Kategorie, Nachricht, Zeile, Spalte und Byte-Offset; `sqlstate` liefert `42601`, `54001` oder `22025` zurück, `to_pg_diag` fügt die Quellcode-Position hinzu.
-- Wird die Verschachtelungstiefe von `ParseOpt::max_depth` überschritten (Standardwert 192, Null stellt den Standard wieder her), wird `stack depth limit exceeded` zurückgegeben.
+- `Error`: Kategorie, Nachricht, Zeile, Spalte und Byte-Offset; `sqlstate` gibt `42601`, `54001` oder `22025` zurück; `to_pg_diag` enthält die Online-Position.
+- Wenn die Verschachtelungstiefe `ParseOpt::max_depth` (Standard 192; ein Wert von Null stellt den Standard wieder her) überschreitet, wird `stack depth limit exceeded` zurückgegeben.
 
-## Regressionssicherung
+## Regressions-Gate
 
-Die Integrationstests lesen alle Tier-1-Suites aus `tool/pg_manifest.json` und parsen die Anweisungen in `pg/src/test/regress/sql` einzeln.
+Integrations-Tests laden alle Tier-1-Suites aus `tool/pg_manifest.json` und analysieren jede Anweisung in `pg/src/test/regress/sql` einzeln.
 
-Nur Negativbeispiele, deren `expected`-Markierung einen Fehler anzeigt, sowie psql-Variablenerweiterungen (`:name`) und Testhilfen wie `\p`/`\r`-Abfragepuffer, die nicht an den Server gesendet werden, werden übersprungen; alle übrigen Tier-1-Anweisungen sind ohne Parsingfehler zu verarbeiten.
+Nur negative Beispiele, die in `expected` als Fehler markiert sind, sowie Fixture-Fragmente, die niemals an den Server gesendet werden—wie psql-Variablenerweiterungen (`:name`) und `\p`/`\r`-Befehle zum Abfragepuffer—werden übersprungen; alle übrigen Tier-1-Anweisungen müssen fehlerfrei geparst werden.

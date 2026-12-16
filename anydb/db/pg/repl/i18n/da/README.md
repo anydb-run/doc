@@ -1,14 +1,14 @@
 # anydb_pg_repl
 
-To-vejs logisk replikering mellem standard PostgreSQL 19 og TiKV.
+Bidirektionel logisk replikering mellem standard PostgreSQL 19 og TiKV.
 
-I udgående retning konverteres TiKV CDC til `pgoutput` v1–v4, og en uændret PostgreSQL 19-slavedatabase kan direkte udføre `CREATE SUBSCRIPTION` mod `anydb`.
+Den udgående retning konverterer TiKV CDC til `pgoutput` v1–v4; en uforandret PostgreSQL 19-replika kan udføre `CREATE SUBSCRIPTION` direkte mod `anydb`.
 
-I indgående retning konsumeres standardhoveddatabasen, uændrede TOAST-søjler bevares, og hver indsættelse mærkes, så udgående CDC ikke sender skriftsætningerne tilbage til hoveddatabasen.
+Den indgående retning forbruger en standard primær, bevarer uforandrede TOAST-kolonner og mærker hver skrivning, så udgående CDC ikke sender skrivinger tilbage til primæren.
 
 ## Udgående
 
-`LsnTsoCodec` kortlægger et TiKV-afslutningstidspunkt til tre PostgreSQL-positioner:
+`LsnTsoCodec` kortlægger et TiKV-kommit-tidspunkt til tre PostgreSQL-positioner:
 
 ```text
 Begin.final_lsn   = commit_ts << 1
@@ -16,28 +16,28 @@ Commit.commit_lsn = commit_ts << 1
 Commit.end_lsn    = (commit_ts << 1) | 1
 ```
 
-Kortlægningen etablerer en totalordning over de 59 laveste bit i TSO. Ved opstart afvises tidspunkter uden for vinduet med `assert_commit_ts`.
+Kortlægningen danner en total orden over de 59 laveste bits i TSO. Ved opstart afviser `assert_commit_ts` tidspunkter uden for intervallet.
 
-`PrimaryKeepalive.wal_end` overskrider ikke `(min_unflushed_commit_ts - 1) << 1`, så hjerteslag bekræfter ikke transaktioner, der endnu ikke er leveret til slavedatabasen.
+`PrimaryKeepalive.wal_end` overstiger ikke `(min_unflushed_commit_ts - 1) << 1`; heartbeats anerkender aldrig transaktioner, der endnu ikke er leveret til replikata.
 
-`ReplHandlerSpi` behandler `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` og `START_REPLICATION ... LOGICAL`. `systemid` er `hash64(pd_cluster_id, keyspace_id)` og afslører ikke PD-identifikatoren.
+`ReplHandlerSpi` håndterer `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` og `START_REPLICATION ... LOGICAL`. `systemid` sættes til `hash64(pd_cluster_id, keyspace_id)`, uden at PD-identiteten afsløres.
 
-Indstillingerne `streaming`, `two_phase` og `messages` i `START_REPLICATION` føres uændret videre til `StreamSetup` og publiceringsstrømmen. `streaming` kræver `proto_version` på mindst 2, mens `two_phase` kræver mindst 3 og at `two_phase` var aktiveret ved slotoprettelse; ellers returneres en protokolf fejl.
+Mulighederne `streaming`, `two_phase` og `messages` for `START_REPLICATION` videregives uforandret til `StreamSetup` og udsendingsstrømmen. `streaming` kræver `proto_version` ≥ 2; `two_phase` kræver ≥ 3 samt at `two_phase` var aktiveret ved slot-oprettelse, ellers returneres en protokolfejl.
 
-Slottets status skrives til `SYS_REPL_SLOT`, og lejeperiodens epoch øges monotont. Hentning, bekræftelse og frigivelse udføres alle som compare-and-put-skrivninger til allerede læste rækker, så to workers aldrig kan vinde samme epoch; den gamle worker modtager `LeaseFenced` og overskriver ikke den bekræftede position. Hver `StandbyStatusUpdate` kalder PD's `SetGCBarrier` med `confirmed_commit_ts - 1` for at installere en GC-barriere, identificeret som `anydb_ks{id}_slot_{id}` med keyspace-præfiks.
+Slot-tilstanden skrives til `SYS_REPL_SLOT`; leje-epoch stiger monotont. Opkvittering, bekræftelse og frigivelse er alle compare-and-put-skrivinger mod den tidligere læste række, så to arbejdere aldrig kan vinde den samme epoch samtidigt; en forældet arbejder modtager `LeaseFenced` og overskriver ikke en allerede bekræftet position. Hver `StandbyStatusUpdate` kalder PD `SetGCBarrier` med `confirmed_commit_ts - 1` for at installere en GC-barriere, identificeret ved nøgleområdets præfiks `anydb_ks{id}_slot_{id}`.
 
-`SYS_REPL_SNAPSHOT` gemmer på klyngeplan poster for `SNAPSHOT 'export' | 'use' | 'nothing'`, så enhver `tablesync`-worker på enhver kerne kan læse den samme `snapshot_ts`. Ved eksport af et snapshot registreres desuden et sikkerhedspunkt i PD-tjenesten, så det ikke genindsamles af GC, før den indledende `COPY` er afsluttet.
+`SYS_REPL_SNAPSHOT` lagrer cluster-niveaus posteringer for `SNAPSHOT 'export' | 'use' | 'nothing'`, så at `tablesync`-arbejderen på enhver kerne kan læse den samme `snapshot_ts`. Ved eksport af et snapshot registreres også et PD-service-sikringspunkt, så den oprindelige `COPY` ikke genindsamles af GC, før den er færdig.
 
-## Rammer
+## Ramme
 
-`ResolvedHeap` slår datastrømme og hændelser fra `SYS_META_OBJ` / `SYS_DDL_JOB` sammen til én sekventiel strøm efter `(commit_ts, start_ts)`.
+`ResolvedHeap` samler datastrømme med `SYS_META_OBJ` / `SYS_DDL_JOB`-begivenheder til en enkelt sekvens sorteret efter `(commit_ts, start_ts)`.
 
-- En `TRUNCATE` i mønster A udsender ved sit eget afslutningstidspunkt `Truncate ('T')` med sætningsmulighederne `CASCADE` og `RESTART IDENTITY` som bits, registrerer det udfasede gamle scope og blokerer de udsatte sletningsnøgler for `old_scope_id`.
-- Udvidede typer (`i8..u128`, `vector`) sender `Type ('Y')`, før den første `Relation ('R')`, der refererer til dem, sendes.
-- `Relation` sætter kun primærnøgleflaget `0x01`; `NOT NULL` og standardværdier leveres af slavedatabasens katalog.
-- Ved en kold manglende `OldValue` udføres en tilbagesøgning ved `commit_ts - 1`; hvis den stadig mangler, returneres en fejl, og en opdatering behandles aldrig som en indsættelse.
-- Et annulleringspost i v4 indeholder 24 bytes til `abort_lsn` / `abort_time`.
-- Transaktioner produceres række for række, og sendekøen tømmes mellem hver række; én strøm kan højst buffre 64 MiB (`ReplConfig::max_buffer_len`).
+- Mode A's `TRUNCATE` udsender `Truncate ('T')` ved sit eget commit-tidspunkt, med statementets `CASCADE`- og `RESTART IDENTITY`-optionsbits, registrerer de nedlagte gamle scopes, og undertrykker nøglen for udskudt sletning for `old_scope_id`.
+- Udvidede typer (`i8..u128`, `vector`) sender `Type ('Y')` før den første `Relation ('R')`, der refererer til dem.
+- `Relation` sætter kun `0x01`-primærnøgleflaget; `NOT NULL` og standardværdier leveres af replica-kataloget.
+- En cold-miss `OldValue` slås op ved `commit_ts - 1`; hvis den stadig er fraværende, opstår en fejl — opdateringer behandles aldrig som indsætninger.
+- v4-abortposter indeholder 24 bytes af `abort_lsn` / `abort_time`.
+- Transaktioner udsendes række for række; send-queue'en tømmes mellem rækkerne, og en enkelt stream bufreder i højest 64 MiB (`ReplConfig::max_buffer_len`).
 
 ## Indgående
 
@@ -57,21 +57,21 @@ async fn subscribe() -> anydb_pg_repl::Result<()> {
 
 `SslMode` accepterer `disable`, `allow`, `prefer`, `require`, `verify-ca` og `verify-full`.
 
-`PgReplSubscriber` udfører efter tur `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, den indledende `COPY` og `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` angiver den seneste afsluttede position på disk, som kalderen kan vedvare gemme og sende til `resume_from` efter genopretning.
+`PgReplSubscriber` udfører sekventielt `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, den indledende `COPY` og `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` angiver den sidste persistente commit-position, som kaldesiden kan persistere og videregive til `resume_from` efter genforbindelse.
 
-`InboundState` anvender modtagne meddelelser på `InboundSink`. `Origin` registrerer den seneste position fra upstream-kilden og konsumerer den, `Message` konsumeres uden at ændre status, `BeginPrepare` indleder en to-faset transaktion, og `Prepare` videresendes til `InboundSink::prepare`. Ved en `'u'`-søjle læses den aktuelle TiKV-række først, hvorefter den oprindelige værdi skrives tilbage; der skrives aldrig `NULL`.
+`InboundState` anvender modtagne beskeder på `InboundSink`. `Origin` registrerer den seneste opstrøms kildeposition og forbruges; `Message` forbruges uden at ændre tilstanden; `BeginPrepare` åbner en to-faset transaktion, og `Prepare` delegerer til `InboundSink::prepare`. Når en `'u'`-kolonne mødes, læses den aktuelle række først fra TiKV, og den oprindelige værdi skrives tilbage — den skrives aldrig som `NULL`.
 
-Når posten på disk samtidig modtager `session_replication_role = replica`, mærker motoren hver transaktion med `REPL_INBOUND_SOURCE = 1`, hvilket sammen med den udgående `filter_loop` etablerer en tovejs loop-fri forbindelse.
+Persistering hook'en modtager også `session_replication_role = replica`; motoren stempler hver transaktion med `REPL_INBOUND_SOURCE = 1`, som sammen med den udgående `filter_loop` danner en todirektionel nulcirkel.
 
 ## Backendgrænse
 
-`ReplBackend` er den eneste lagringsaftale. Implementeringslaget realiserer den med keyspace-klienter, katalogcaching og PD-klienter; `pg/repl` ligger under `pg/server` og afhænger kun af `pg/spi`.
+`ReplBackend` er den eneste lagerkontrakt. Implementeringslaget implementerer den med en keyspace-klient, en katalogcache og en PD-klient; `pg/repl` ligger under `pg/server` og afhænger kun af `pg/spi`.
 
-`PgReplService` implementerer `ReplHandlerSpi`, mens forbindelsen fortsat holdes af serveren, som blander SQL og replikeringskommandoer efter PostgreSQL 19's krav til `tablesync`.
+`PgReplService` implementerer `ReplHandlerSpi`. Forbindelsen holdes af serveren, som blander og dirigerer SQL- og replikationskommandoer i henhold til PostgreSQL 19's `tablesync`-krav.
 
 ## Begrænsninger
 
-- Afvis fysiske replikationskommandoer (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
-- `DELETE` på tabeller med `REPLICA IDENTITY NOTHING` afvises: `pgoutput` kan ikke levere nøgle-tupler.
-- `prefer` forsøger først TLS og falder kun tilbage til klartekst, hvis serveren afviser opgraderingen; `allow` forsøger først klartekst og genforsøger med TLS, hvis serveren afviser klarteksten. Godkendelsesfejl medfører ikke et genforsøg.
-- Motoren er decouplet fra backenden; end-to-end-tester med TiKV-adapteren og PostgreSQL 19-containeren hører til distributions- og integrationslaget.
+- Fysiske replikationskommandoer (`BASE_BACKUP`, `UPLOAD_MANIFEST`) afvises.
+- `DELETE` på tabeller med `REPLICA IDENTITY NOTHING` afvises: `pgoutput` kan ikke levere nøgle-tuplen.
+- `prefer` forsøger TLS først og falder tilbage til klear tekst kun, når serveren afviser opgraderingen; `allow` forsøger klear tekst først og prøver med TLS, når serveren afviser klear tekst. Autentificeringsfejl gentages ikke.
+- Motoren er adskilt fra backenden; end-to-end-testning af TiKV-adaptøren med en PostgreSQL 19-container tilhører implementerings- og integrationslaget.

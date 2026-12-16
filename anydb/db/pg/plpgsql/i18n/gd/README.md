@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-Com-pileadair, eadar-theachdaiche agus einnsean fo-iomairt airson mearachdan ann an PL/pgSQL de PostgreSQL 19.
+Còmaidair, mìneachair, agus innle fo-thasg-obrach eadar-dhealachaidh PL/pgSQL airson PostgreSQL 19.
 
-Com-pileas e `CREATE FUNCTION`, `CREATE PROCEDURE` agus blocaichean gun ainm `DO` gu IR le clàr-amais, agus ruigeas e air an `hio` heap aig a bheil e; thèid slotan chaochladairean a àireamhachadh aig àm com-pileadh, agus aig àm ruith thèid an leughadh dìreach le clàr-amais `Vec<OwnedDatum>`, gun lorg ainmean.
+Còmaid eisean `CREATE FUNCTION`, `CREATE PROCEDURE`, agus blocaichean `DO` gun ainm gu IR le innleag, a tha a' ruith air reactor `hio` an eileach; tha slaidean caochlaidh air an àireamhadh aig ùine còmaidh agus air an leughadh gu dìreach leis an innleag tro `Vec<OwnedDatum>` aig ùine ruith, gun lorgainm.
 
 ## Cleachdadh
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Aon tasgaidh gach cridhe; nuair a bhios buileachadh ann, ath-chleachdar an IR air a chom-pileadh sa bhad.
+  // Aon chlàsm gach cridhe; nuair a bhios buail, thathar a' cleachdadh an IR còmaichte gu dìreach a-rithist.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Bidh an t-easbhaidh fìor a' ceangal prepare/execute ri iomairt TiKV agus an catalog.
+// Tha an seirbheicheadair fìor a' ceangal prepare/execute ri tasg-obraichean TiKV agus an catalag.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Comasan
 
-- Paramadairean agus toraidhean: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, scalar, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Sruth-smachd: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, agus `EXECUTE ... USING` dinimigeach.
-- Mearachdan: Nuair a thèid a-ste
-- Smachd transactain: chan eil `COMMIT`/`ROLLBACK` ceadaichte ach do `CALL procedure()` neo-atomach aig ìre as tice; thillear `2D000` taobh a-staigh transactain sònraichte, gnìomhan àbhaisteach, gineadairean is blocaichean `EXCEPTION`. Tha an cuairt `FOR rec IN SELECT` a tha a' dol thairis air `COMMIT` air a stèidheachadh nuair a thèir a-steach don lùib.
-- Mion-sgrùdadh in-lìne `LANGUAGE sql`: nì `InlineEligibility` sgrùdadh air atharrachaidheachd, luachadh dùbailte, co-sheirm `STRICT`, `SECURITY DEFINER`, `SET` aig ìre a' ghnìomh, agus cearcallan gairmean ath-chuairteachail.
+- Paramaidean is air ais: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, sgalaran, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Sruth smachd: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, `EXECUTE ... USING` dinamach.
+- Eadar-dhealachaidhean: nuair a thèid a-steach do bhloc le `EXCEPTION`, thathar a' bualadh puing-sàbhail chunnta; às dèidh ghabhail, chan eil ach sgrìobhadhean agus crìochan phaisimeach ùra a chaidh a dhèanamh anns a' bhloc sin air an toirt air ais, thèid caochladairean ionadail a chumail, tha an tasg-obrach fhathain cinneasach (gun a bhith a' dol a-steach do `25P02`), agus thathar a' lìonadh `GET STACKED DIAGNOSTICS`.
+- Smachd transachaidh: chan eil ach `CALL procedure()` neo-atomic aig an ìre as a' mhadhainn a ceadaicheas `COMMIT`/`ROLLBACK`; till transachaidhean soilleir, foinksan àbhaisteach, trùigearan, agus blocaichean `EXCEPTION` an còd `2D000`. Ma tha cursar `FOR rec IN SELECT` a' leum thairis air `COMMIT`, thèid a dhèanamh stuthach nu a bhios a' luath a' tòiseachadh.
+- Anailis `LANGUAGE sql` sa mhàidheadh: tha `InlineEligibility` a' sgrùdadh neo-choisrigteachd, meacnaichidh aithriseil, co-sheòladh `STRICT`, `SECURITY DEFINER`, `SET` aig ìre foincsein, agus cearcallan gairm ath-ghnàthach.
 
-## Semantachd
+## Semantig
 
-- Feumaidh `DECLARE ... CONSTANT` luach tòiseachaidh a bhith aige; thèid luachadh do chunbhalach a dhiùltadh aig ùine compaileadh; nuair a sgrìobhar `NULL` gu caochladair `NOT NULL`, thèid `22004` a thilgeil.
-- Chan eil `GET CURRENT DIAGNOSTICS` a' gabhail ach `ROW_COUNT`; gabhaidh `GET STACKED DIAGNOSTICS` ri fioladan euslaint, agus nuair nach eil pròiseasar gnìomhach ann, thèid `0Z002` a thilgeil.
-- Tha `AND` / `OR` a' dèanamh gearradh goirid a rèir loidsig trì-luach SQL, agus mar sin cha tèid `expr` a luachadh ann an `false AND expr`.
-- Thathar a' cur às do shuidheachaidhean a chaidh a mhìneachadh san bhlocaig nuair a thèir a-steach dha, agus bidh bloca `DECLARE` taobh a-staigh lùib a' tòiseachadh bho chreagan falamh aig gach ath-aithris.
-- Feumaidh an comharra `END` a bhith co-ionann ris an comharra bloca no lùib, agus feumaidh blocaichean neadaichte deiread le cam.
-- Bidh gnìomhan `RETURNS SETOF record` le paramadairean `OUT` a' tilleadh sreathan le `RETURN NEXT;`; bidh gnìomhan sgalarach le paramadairean `OUT` a' tilleadh sreath-taighe nuair a ruigeadh deireadh na crìochnachaidh.
+- Feumaidh `DECLARE ... CONSTANT` luach tùsail a bhith aige; thèid suidheachadh do chuanstann a dhiùltadh aig àm co-dhèanamh; ma sgrìobhas tu `NULL` do chaoineal `NOT NULL`, thèid `22004` a thogail.
+- Ghabhaidh `GET CURRENT DIAGNOSTICS` ri `ROW_COUNT` a-mhàin; gabhaidh `GET STACKED DIAGNOSTICS` raointean earràidh agus thogaidh `0Z002` nu a tha làimhseachair gnìomhach anns an eile.
+- Nì `AND` / `OR` giorr-thomhas a rèir lgig trì-luach SQL, mar sin chan eil `false AND expr` a' meacnaich `expr`.
+- A' tòiseachadh bloca ath-shuidhicheas na slochdan a dh'fhaighinn a-mach e; tòisicheas bloca `DECLARE` taobh a-staigh luath le caoinealan falamh air gach atharrais.
+- Feumaidh label `END` a bhith co-ionann ris an label aig a bhaile no a' luath; feumaidh blocaichean neachaichte crìoch a chur le semicolan.
+- Till foincsean `RETURNS SETOF record` le pàrantan `OUT` reultan tro `RETURN NEXT;`; till foincsean sgalar le pàrantan `OUT` an t-seòrsa a-mach nu a bhios an ruith a' ruighinn na deire.
 
-## Dealbhadh
+## Deallhadh
 
-'S e feart `!Send` gun chosgais a th' ann an `PlSqlHost`, a thèid a phasadaidh le sgaoileadh staitigeach ann an niughlàir singilte. Chan urraidh an eadar-mhìneachair ach teacsa SQL is paramadairean don òstair; bidh gairmean gnìomhan is tionndachaidhean seòrsa ann an slat-ghlacadh a' dol tron òstair cuideachd, agus mar sin chan eil tuairmeachadh air catalog no I/O seòrsa an seo.
+Is e feart `!Send` le neo-chosgaisean a th' air `PlSqlHost`; bidh gairmeadairean ga phasgadh tro sgaoileadh staitigeach taobh a-staigh aon chruth. Cha bheir an eadar-theangaiche ach teacsa SQL agus pàrantan dhan oidhche, agus tha gairmean foincsein agus tionndachaidhean seòrsa ann an abairtean a' dol tron oidhche cuideachd, mar sin chan eil an sgrìob air seo an urra ri cataigealachan no I/O seòrsa.
 
-'S e fo-inbhe shèidh de phròiseact coimpiutaig gu `anydb_sql_vm` a th' ann an `LoweredRoutine`: 's e ainm na rootine is bloca ionnaidh a' mhacgnaidh cho-roinnte a tha a sàbhailte, agus bidh `run` a' cur an gnìomh seimiantach slat-glacadh PostgreSQL air an niughlàir gairme. Faodaidh riochd coimpiutaig leantainn a' fàs, ach chan eil an gairme an urra ach ris an fo-sgrìobhadh aon-ghin sin.
+Is e `LoweredRoutine` an t-àite tùsail reòta às dèidh buaidh co-dhèanamh a thoilleadh gu `anydb_sql_vm`: tha e a' ghlacadh ainm na h-àidh agus am bloc tuairg aig a' mheacanaidh bhiorail cho-roinnte, agus `run` a' ruith air a' chruth a tha a' gairm le seantachas abairtean PostgreSQL. Faodaidh riochdachadh an co-dhèanamh leanmhnas a bhith ag adhartas, ach tha gairmeadairean an urra ris an t-siognatairean aon-seòrsach seo a-mhàin.
 
-Thèir doimhneachd puing-sàbhail `EXCEPTION` a nochdadh tro `PlSqlHost::savepoint_depth`; nuair a tha doimhneachd nas motha na niallas, bidh `TableStore` a' cur dachaig air `kv_flush` so-mhaireach, gus seasmhachd cheug a sheachnadh nach fhaighear a ghluasad gu in-mhùthail.
+Tha doimhneachd puing-sàbhail `EXCEPTION` air a nochdadh tro `PlSqlHost::savepoint_depth`; nu a tha an doimhneachd nas motha na neoni, maireicheas `TableStore` `kv_flush` optimistic gus an urair gun urrainn e don aonaichean a tha mu thràth air a shàbhaladh a bhith air an toirt air falbh gu àiteach.
 
-Thèir còc gnìomhan a innseach le OID no hash teacsa-tùs, le cinn-lìosta in-inbhir a' cumail LRU; lorg, togail is cur às uile `O(1)`.
+Tha cache foincsein air a innseachadh le OID no hash teacsa-tùs agus a' cumail liosta LRU tro liosta ceangail teann; tha lorgan, adhartasan, agus toirt air falbh uile `O(1)`.

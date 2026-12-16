@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-anydb ની નેટવર્ક એક્સેસ લેયર: દરેક hio કાર્યકોર TCP અને Unix ડોમેન સોકેટ્સને સ્વતંત્ર રીતે સાંભળે છે, PostgreSQL શરૂઆતની વાટાઘાટો અને TLS અપગ્રેડ પૂર્ણ કરે છે, અને પુનઃપ્રયોજ્ય ફ્રેમ્ડ સ્ટ્રીમ, કોર-પાર કેન્સલ રૂટિંગ અને સુંવાળી શટડાઉન સુવિધાઓ પૂરી પાડે છે.
+anydbની નેટવર્ક ઍક્સેસ લેયર: દરેક hio વર્કર કોર સ્વતંત્ર રીતે TCP અને Unix ડોમેન સોકેટ્સ પર સાંભળે છે, PostgreSQL સ્ટાર્ટઅપ વાટાઘાટ અને TLS અપગ્રેડ પૂર્ણ કરે છે, અને પુનઃપ્રયોજ્ય ફ્રેમ્ડ સ્ટ્રીમ્સ, ક્રોસ-કોર કેન્સલ રૂટિંગ, અને સુમેળભર્યું શટડાઉન પૂરું પાડે છે.
 
-[hio](https://atomgit.com/net3/hio) પર આધારિત સિંગલ-કોર રનટાઇમમાં હોટ પાથ થ્રેડ્સ વચ્ચે સ્ટેટ શેર કરતો નથી. શટડાઉન સિગ્નલ watch અને ઝીરો-બફર ક્લોઝ બ્રોડકાસ્ટ દ્વારા સંચાલિત થાય છે; કોઈ ટાઇમર પોલિંગ નથી.
+[hio](https://atomgit.com/net3/hio) પર આધારિત એકલ-કોર રનટાઇમ; હોટ પાથ્સ થ્રેડ્સ વચ્ચે કોઈ સ્ટેટ શેર કરતા નથી. શટડાઉન સિગ્નલ વૉચ્સ અને શૂન્ય-બફર ક્લોઝ બ્રોડકાસ્ટ દ્વારા સંચાલિત થાય છે—આવર્તી પોલિંગ નહીં.
 
 ## સુવિધાઓ
 
-- દરેક કોર `bind_reused` વડે એક જ TCP સરનામું સાંભળે છે અને કર્નેલ કનેક્શનોને વિવિધ કોર ક્યૂમાં વહેંચે છે; સમાન ઇન્ટરફેસ `/tmp/.s.PGSQL.<port>` સ્વરૂપના સ્થાનિક સોકેટ્સને પણ સપોર્ટ કરે છે.
-- સ્ટાર્ટઅપ પેકેજ મુખ્ય વર્ઝન 3ના કોઈપણ સબવર્ઝનને સ્વીકારે છે; 3.2 કરતાં ઊંચા સબવર્ઝન સર્વરને પાછા ફરીને `NegotiateProtocolVersion` મોકલવા માટે સોંપાય છે, અને ટ્રાન્સપોર્ટ લેયર અગાઉથી નકારતી નથી.
-- `SSLRequest`ને સ્થળે જ [hio_tls](https://atomgit.com/net3/hio/tree/main/tls)માં અપગ્રેડ કરવામાં આવે છે અને કનેક્શન આ કોરના `NetCore::shared_pool()` બફર પૂલને શેર કરે છે.
-- પહેલું બાઇટ `0x16` હોય ત્યારે તેને સીધા TLS (`sslnegotiation=direct`) તરીકે સંભાળવામાં આવે છે: પહેલાં peek દ્વારા તપાસ કરવામાં આવે છે, બાઇટ કર્નેલની receive queueમાં જ રહે છે, અને TLS લેયર સીધું ClientHello વાંચે છે; પ્રીફિક્સ જોડવા કે `SSLRequest`ની રાહ જોવાની જરૂર પડતી નથી.
-- `hio`ની `tls` સુવિધા સક્રિય થતાં kTLS અપનાવવામાં આવે છે: હેન્ડશેક પૂર્ણ થતાં જ ટ્રાફિક કી કર્નેલને સોંપવામાં આવે છે અને યુઝર-સ્પેસ TLS સ્ટેટ શૂન્ય થાય છે; રેકોર્ડ સીમા પર કર્નેલ દ્વારા જણાવાયેલ `-EIO` (વિરોધી પક્ષનો `close_notify`)ને સામાન્ય EOF તરીકે એકરૂપ કરવામાં આવે છે.
-- `NetCfg::tls_mode`માં `Disabled`, `Allow` અને `Require` ઉપલબ્ધ છે: સર્ટિફિકેટ કૉન્ફિગર ન હોય ત્યારે `Allow` ડિગ્રેડ થઈને `Disabled` બને છે, જેથી સર્ટિફિકેટ વિના પણ શરૂઆત કરી શકાય છે; `Require` પ્લેન-ટેક્સ્ટ `StartupMessage` માટે SQLSTATE `28000` પાછો મોકલે છે.
-- TLS સર્ટિફિકેટને `TlsAcceptorSlot` દ્વારા સિંગલ-કોર હોટ-રિપ્લેસ કરી શકાય છે; SIGHUP ફાઇલ ફરી વાંચવાનું પ્રેરિત કરે છે, જ્યારે ચાલુ હેન્ડશેક જૂના સર્ટિફિકેટનો જ ઉપયોગ કરતું રહે છે.
-- `PgStream` પહેલી વાર વાંચતી વખતે જ બફર પૂલમાંથી 4 KiB બ્લોક ભાડે લે છે; સામાન્ય ફ્રેમ્સની નકલ થતી નથી. ખાલી રહેલી સ્થિતિમાં તે read/write બફર ધારણ કરતું નથી અને idle wait માત્ર `AsyncReadable::readable()`ને ઘેરી રાખે છે; timeout થવાથી ચાલુ `io.read` કેન્સલ થતું નથી.
-- પ્લેન-ટેક્સ્ટ અને kTLS કનેક્શનને `into_idle` દ્વારા ડિહાઇડ્રેટ કરીને `IdleState`માં મૂકી શકાય છે અને તે `hio::idle::IdleTcpSet`માં park થાય છે; `from_idle` પછીના વાંચનને પુનઃસ્થાપિત કરે છે, અને હજી બફરમાં બાઇટ હોય તો `WouldBlock` પાછો મોકલે છે. પ્લેન-ટેક્સ્ટનું પહેલું વાંચન `recv_managed()` દ્વારા થાય છે.
-- `CancelHub` `pid % core_cnt` અનુસાર `CancelReq`ને સેશન ધરાવતા કોર સુધી રૂટ કરે છે; `CancelRegistry` માત્ર 16 બાઇટનું keyed MAC રાખે છે, અને `derive_cancel_secret` `pid`, કનેક્શન ઇન્કાર્નેશન તથા પ્રોટોકોલ વર્ઝનના આધારે સ્ટેટલેસ રીતે કી તૈયાર કરી શકે છે.
-- `Shutdown`ને `watch_shutdown_with` અને `hio::chan`ના ક્લોઝ બ્રોડકાસ્ટ જગાવે છે; `wait()`માં કોઈ પોલિંગ અંતર નિર્ધારિત કરવામાં આવતું નથી.
-- ક્લાઇન્ટ્સ એકસરખા રીતે `connect_tcp` (Happy Eyeballs v2) અને `connect_uds` દ્વારા ડાયલ કરે છે; `PgReplClient` આઉટબાઉન્ડ લોજિકલ રેપ્લિકેશન કનેક્શન પૂરી પાડે છે.
+- દરેક કોર `bind_reused` દ્વારા એ જ TCP એડ્રેસ પર સાંભળે છે; કર્નેલ કનેક્શનોને કોર-વિશિષ્ટ ક્યૂમાં વહેંચે છે. એ જ ઇન્ટરફેસ `/tmp/.s.PGSQL.<port>` સ્વરૂપના સ્થાનિક સોકેટ્સને પણ સપોર્ટ કરે છે.
+- સ્ટાર્ટઅપ પેકેટ મેજર વર્ઝન 3નું કોઈપણ માઇનર વર્ઝન સ્વીકારે છે; 3.2થી વધુના માઇનર વર્ઝન ફૉલબૅક માટે સર્વરને સોંપવામાં આવે છે, જે `NegotiateProtocolVersion` મોકલે છે. ટ્રાન્સપોર્ટ લેયર વહેલા તબક્કે અસ્વીકાર કરતી નથી.
+- `SSLRequest` સ્થળે જ [hio_tls](https://atomgit.com/net3/hio/tree/main/tls)માં અપગ્રેડ થાય છે; કનેક્શનો કોર-વિશિષ્ટ `NetCore::shared_pool()` બફર પૂલ શેર કરે છે.
+- જ્યારે પહેલો બાઇટ `0x16` હોય, ત્યારે ડાયરેક્ટ TLS (`sslnegotiation=direct`) અસરમાં હોય છે: પહેલાં પીક કરવામાં આવે છે જેથી બાઇટ્સ કર્નેલ રિસીવ ક્યૂમાં રહે; TLS લેયર પ્રીફિક્સ સ્ટિચિંગ કે `SSLRequest`ની રાહ વિના સીધું ClientHello વાંચે છે.
+- `hio`ની `tls` સુવિધા સક્ષમ હોય ત્યારે ટ્રાફિક kTLSમાંથી પસાર થાય છે: હેન્ડશેક પૂર્ણ થતાં જ ટ્રાફિક કીઝ કર્નેલને સોંપવામાં આવે છે અને યુઝર-સ્પેસ TLS સ્ટેટ શૂન્ય કરવામાં આવે છે; રેકોર્ડ સીમાઓ પર (પિયરના `close_notify`થી) કર્નેલ દ્વારા જણાવાયેલ `-EIO`ને સ્વચ્છ EOFમાં સામાન્ય રૂપ આપવામાં આવે છે.
+- `NetCfg::tls_mode`માં `Disabled`, `Allow` અને `Require` વિકલ્પો ઉપલબ્ધ છે: કોઈ પ્રમાણપત્ર ગોઠવેલું ન હોય ત્યારે `Allow`, `Disabled`માં ડિગ્રેડ થાય છે, જેથી શૂન્ય-પ્રમાણપત્ર સ્ટાર્ટઅપ શક્ય બને છે; `Require` પ્લેનટેક્સ્ટ `StartupMessage` માટે SQLSTATE `28000` પરત કરે છે.
+- TLS પ્રમાણપત્રો `TlsAcceptorSlot` દ્વારા કોર-વિશિષ્ટ રીતે હોટ-સ્વૅપ કરવામાં આવે છે; SIGHUP ફાઇલ ફરી વાંચવાનું પ્રેરે છે, જ્યારે ચાલુ હેન્ડશેક્સ જૂના પ્રમાણપત્ર સાથે આગળ વધે છે.
+- `PgStream` માત્ર પહેલા વાંચન દરમિયાન બફર પૂલમાંથી 4 KiB બ્લોક લે છે; સામાન્ય ફ્રેમ્સ કોપી થતા નથી. નિષ્ક્રિય હોય ત્યારે કોઈ વાંચન/લેખન બફર રાખવામાં આવતા નથી; નિષ્ક્રિય રાહ માત્ર `AsyncReadable::readable()`ને ઘેરી લે છે, અને ટાઇમઆઉટ ચાલુ `io.read`ને રદ કરતું નથી.
+- પ્લેનટેક્સ્ટ અને kTLS બંને કનેક્શનોને `into_idle` દ્વારા `IdleState`માં ડિહાઇડ્રેટ કરીને `hio::idle::IdleTcpSet`માં પાર્ક કરી શકાય છે; `from_idle` પછીના વાંચનો પુનઃશરૂ કરે છે અને બફર કરેલા બાઇટ્સ બાકી હોય ત્યારે `WouldBlock` પરત કરે છે. પહેલું પ્લેનટેક્સ્ટ વાંચન `recv_managed()`માંથી પસાર થાય છે.
+- `CancelHub` `CancelReq`ને `pid % core_cnt` દ્વારા સેશનના કોર તરફ રૂટ કરે છે; `CancelRegistry` માત્ર 16-બાઇટ કીયુડ MAC સંગ્રહિત કરે છે, અને `derive_cancel_secret` `pid`, કનેક્શન જનરેશન અને પ્રોટોકોલ વર્ઝનમાંથી કીઓને સ્ટેટલેસ રીતે ડિવાઇવ કરે છે.
+- `Shutdown` `watch_shutdown_with` અને `hio::chan` ક્લોઝ બ્રોડકાસ્ટ દ્વારા જાગૃત થાય છે; `wait()` કોઈ પોલિંગ અંતરનો ઉપયોગ કરતું નથી.
+- ક્લાયન્ટ `connect_tcp` (Happy Eyeballs v2) અને `connect_uds` ડાયલિંગને એકીકૃત કરે છે; `PgReplClient` આઉટબાઉન્ડ લોજિકલ રેપ્લિકેશન કનેક્શનો પૂરા પાડે છે.
 
 ## ઉપયોગ
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// સ્ટાર્ટઅપ પેકેજ ઇકો થયા પછીના દરેક પ્રોટોકોલ ફ્રેમ.
+// સ્ટાર્ટઅપ પેકેટ પછી દરેક પ્રોટોકોલ ફ્રેમને પ્રતિધ્વનિત કરે છે.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // વાંચવા માટે કોઈ અનુરોધ બાકી ન હોય તો તરત જ પાછું લખો, જેથી ACKમાં મોડું ન થાય.
+    // જ્યારે કોઈ રીડ્સ પેન્ડિંગ ન હોય ત્યારે તરત પાછું લખે છે, જેથી વિલંબિત ACK ટાળે છે.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-મલ્ટિ-કોર રનટાઇમમાં `#[hio::main(core_cnt = 2, mode = "each")]`નો ઉપયોગ કરો; દરેક કોર સમાન બાઇન્ડિંગ લોજિક ચલાવે તો સરનામું પુનઃપ્રયોજી શકાય છે. સંપૂર્ણ ઉદાહરણ માટે `examples/echo.rs` જુઓ.
+મલ્ટી-કોર રનટાઇમ્સ માટે, `#[hio::main(core_cnt = 2, mode = "each")]`નો ઉપયોગ કરો; દરેક કોર સરનામું શેર કરવા માટે સમાન બાઇન્ડ લોજિક ચલાવે છે. સંપૂર્ણ ઉદાહરણ માટે `examples/echo.rs` જુઓ.
 
-## ઇન્ટરફેસ
+## API
 
 ### લિસનિંગ
 
-- `Listener::bind_tcp`: `bind_reused` સાથે TCP બાઇન્ડ કરે છે; અનેક કોર એક જ સરનામું બાઇન્ડ કરી શકે છે.
-- `Listener::bind_uds`: Unix ડોમેન સોકેટ બાઇન્ડ કરે છે; `uds_path(port)` PostgreSQLનું ડિફૉલ્ટ પાથ આપે છે.
-- `Listener::accept`: કનેક્શન સ્વીકારે છે અને જરૂર પડે ત્યારે `SSLRequest`/TLS વાટાઘાટો પૂર્ણ કરીને `Incoming::Conn` અથવા `Incoming::Cancel` પાછો મોકલે છે.
-- `Listener::serve`: દરેક સેશનને inline રીતે સંભાળે છે; સમકાલીન સેશનોને એકીકૃત રીતે `anydb_net::CoreServer` દ્વારા શેડ્યૂલ કરવામાં આવે છે.
-- `NetCfg`: ફ્રેમ ચેનલ, TLS, `TlsMode`, કેન્સલ રૂટિંગ, સ્ટાર્ટઅપ ટાઇમઆઉટ અને `TCP_NODELAY` (ડિફૉલ્ટ રીતે સક્રિય) કૉન્ફિગર કરે છે; `tcp_defer_accept`, `keep_alive` અને `tcp_user_timeout` અનુક્રમે `TCP_DEFER_ACCEPT`, `TCP_KEEP*` અને `TCP_USER_TIMEOUT` સાથે મેપ થાય છે. ડિફૉલ્ટ રીતે તેઓ નિષ્ક્રિય રહે છે; જો ઓપ્શન બેકએન્ડ દ્વારા સપોર્ટ ન થતું હોય તો માત્ર ડીબગ લૉગ લખાય છે અને સ્વીકારણ અટકાવવામાં આવતું નથી; `effective_tls_mode` વાસ્તવમાં અમલમાં મૂકાતી નીતિ દર્શાવે છે.
-- લિસનર `SO_RCVBUF`/`SO_SNDBUF` સેટ કરતું નથી; receive/send બફર કર્નેલના સ્વયંચાલિત ટ્યુનિંગને સોંપે છે.
+- `Listener::bind_tcp`: `bind_reused` દ્વારા TCP બાઇન્ડ કરે છે; અનેક કોર્સ એક જ સરનામું બાઇન્ડ કરી શકે છે.
+- `Listener::bind_uds`: યુનિક્સ ડોમેન સોકેટ બાઇન્ડ કરે છે; `uds_path(port)` PostgreSQLનું ડિફૉલ્ટ પાથ આપે છે.
+- `Listener::accept`: કનેક્શન સ્વીકારે છે અને જરૂર પડે ત્યારે `SSLRequest`/TLS નેગોશિયેશન પૂર્ણ કરે છે, અને `Incoming::Conn` અથવા `Incoming::Cancel` પાછું આપે છે.
+- `Listener::serve`: દરેક સેશનને ઇનલાઇન હાંભળે છે; સમાનકાલીન સેશનોને `anydb_net::CoreServer`માં સમાન રીતે ડિસ્પેચ કરવામાં આવે છે.
+- `NetCfg`: ફ્રેમ ચેનલો, TLS, `TlsMode`, કેન્સલ રૂટિંગ, સ્ટાર્ટઅપ ટાઇમઆઉટ અને `TCP_NODELAY` (ડિફૉલ્ટ રીતે સક્રિય) સેટ કરે છે; `tcp_defer_accept`, `keep_alive`, અને `tcp_user_timeout` અનુક્રમે `TCP_DEFER_ACCEPT`, `TCP_KEEP*`, અને `TCP_USER_TIMEOUT` પર મેપ થાય છે, બધા ડિફૉલ્ટ રીતે બંધ છે—જો બેકએન્ડ કોઈ વિકલ્પને સમર્થન ન આપે, તો સ્વીકારોમાં વિક્ષેપ વિના ડીબગ લોગ નોંધાય છે; `effective_tls_mode` વાસ્તવિક અમલ નીતિ અહેવાલ આપે છે.
+- લિસનર્સ `SO_RCVBUF`/`SO_SNDBUF` રાખતા નથી; રિસિવ અને સેન્ડ બફર કર્નલના સ્વચાલિત ટ્યૂનિંગ પર છોડવામાં આવે છે.
 
-### સેશન
+### સત્રો
 
-- `Conn::read_startup`: સ્ટાર્ટઅપ પેકેજ વાંચે છે.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: ટાઇપ્ડ ફ્રેમ વાંચન અને લેખન.
-- `PgStream::buffered_in`: બફર કરાયેલા પણ હજી વપરાયા ન હોય એવા અનુરોધ બાઇટ્સની સંખ્યા.
-- `PgStream::pending_out`: flush થવાની રાહ જોઈ રહેલા પ્રતિભાવ બાઇટ્સની સંખ્યા.
-- `Conn::into_idle` / `Conn::from_idle`: ખાલી કનેક્શનને ડિહાઇડ્રેટ અને પુનઃસ્થાપિત કરે છે; `PgStream::into_idle` હજી receive/send બફર હોય તો `Error::IdleWouldBlock` પાછો મોકલે છે.
+- `Conn::read_startup`: સ્ટાર્ટઅપ પેકેટ વાંચે છે.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: ટાઇપ્ડ ફ્રેમ I/O.
+- `PgStream::buffered_in`: બફર કરાયેલ પણ હજી વપરાયેલ નથી એવા રિક્વેસ્ટ બાઇટ્સની સંખ્યા.
+- `PgStream::pending_out`: ફ્લશની રાહ જોતા રિસ્પોન્સ બાઇટ્સની સંખ્યા.
+- `Conn::into_idle` / `Conn::from_idle`: આઈડલ કનેક્શનનો સ્ટેટ સેવ કરો અને ફરી સક્રિય કરો; સેન્ડ અથવા રિસિવ બફર હજી હાજર હોય ત્યારે `PgStream::into_idle` `Error::IdleWouldBlock` ઓછાવે છે.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: પ્લેન-ટેક્સ્ટ, મિશ્ર અને ફરજિયાત TLS; `Require` પ્લેન-ટેક્સ્ટ સ્ટાર્ટઅપ નકારે છે અને `28000` સાથે મેપ થાય છે.
-- `TlsSource::pem` / `der`: પ્રમાણપત્રનો સ્રોત; PEM ફાઇલ અથવા રનટાઇમ પર બનાવેલ DER સમર્થિત છે.
-- `TlsAcceptorSlot::new` / `with_pool`: આ કોર માટે acceptor સ્થાપિત કરે છે અને બફર પૂલ શેર કરે છે.
-- `TlsAcceptorSlot::reload` / `install`: પ્રમાણપત્ર ફરી વાંચે છે અથવા તેનું બદલે છે.
-- `TlsAcceptorSlot::arm_reload`: SIGHUP પર સ્વચાલિત હોટ-રિપ્લેસમેન્ટ.
+- `TlsMode::{Disabled, Allow, Require}`: પ્લેન્ટેક્સ્ટ, મિક્સ્ડ, અને ફરજિયાત TLS; `Require` પ્લેન્ટેક્સ્ટ સ્ટાર્ટઅપ અસ્વીકાર કરે છે અને `28000` પર મેપ કરે છે.
+- `TlsSource::pem` / `der`: પ્રમાણપત્રનો સ્રોત, PEM ફાઈલો અથવા રનટાઈમ પર બનેલું DER સમર્થન.
+- `TlsAcceptorSlot::new` / `with_pool`: આ કોર માટે એસેપ્ટર સર્જિત કરવું, જે બફર પૂલ શેર કરે છે.
+- `TlsAcceptorSlot::reload` / `install`: સર્ટિફિકેટ રીલોડ કરો અથવા બદલો.
+- `TlsAcceptorSlot::arm_reload`: SIGHUP પર આપાતકાલીન ઓટોમેટિક હોટ-રિપ્લેસમેન્ટ.
 
-### રદકારણ અને શટડાઉન
+### રદ અને શટડાઉન
 
-- `CancelReq`: નિશ્ચિત-લંબાઈ POD; pid, કી-લંબાઈ અને 256 બાઇટની કી-બફર ધરાવે છે; `new` 4 થી 256 બાઇટની ચકાસણી કરે છે, `secret_slice` માન્ય પૂર્વભાગ મેળવે છે.
-- `CancelHub::new`: દરેક કોર માટે લૉક-રહિત ઇનબોક્સ સ્થાપિત કરે છે.
-- `CancelHub::pid_for` / `owner_of` / `route`: pid અનુસાર સંરચના, સ્થાન અને સંપૂર્ણ `CancelReq` નું રાઉટિંગ; `route_u32` જૂના શૂન્ય-કી કૉલ સાથે સુસંગત છે.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: આ કોરના સત્ર નોંધાવ અને સ્થિર-સમય ચકાસણી; એન્ટ્રીમાં માત્ર 16 બાઇટનું MAC સંગ્રહિત; `register_u32` જૂના કૉલ સાથે સુસંગત છે.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`: `pid`, `conn_epoch`, પ્રોટોકોલ વર્ઝન પ્રમાણે સ્ટેટ-રહિત રીતે `CancelKey` ઉત્પન્ન કરે છે; નિષ્ક્રિય સત્રોએ કી સંગ્રહિત કરવાની જરૂર નથી.
-- `is_ktls_close_notify`: kTLS રેકોર્ડની સીમા દર્શાવતું `EIO` ઓળખે છે.
-- `serve_cancel`: સત્ર જે ક
-- `Shutdown`：શેર કરેલો SIGINT/SIGTERM લૅચ અને શટડાઉન બ્રોડકાસ્ટનું ક્લોન કરે છે, `wait` ઇવેન્ટ-ડ્રિવન રીતે રાહ જુએ છે, `trigger` હાથે ટ્રિગર કરે છે.
+- `CancelReq`: નિશ્ચિત-સાઇઝ POD જે pid, કી લંબાઈ, અને 256-બાઇટ કી બફર લાવે છે; `new` 4 થી 256 બાઇટ માન્ય કરે છે, `secret_slice` માન્ય પ્રિફિક્સ પરત કરે છે.
+- `CancelHub::new`: દરેક કોર માટે લોક-ફ્રી ઇનબોક્સ સર્જિત કરવું.
+- `CancelHub::pid_for` / `owner_of` / `route`: pid દ્વારા સંપૂર્ણ `CancelReq` અલોકેટ, લોકેટ, અને રૂટ કરવું; `route_u32` પુરાણા ઝીરો-કી કૉલ્સ સાથે સુસંગત છે.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: આ કોર પર સેશન નોંધવું નિશ્ચિત-સમય માન્યતા સાથે; એન્ટ્રી ફક્ત 16-બાઇટ MAC સંગ્રહિત કરે છે; `register_u32` પુરાણા કૉલ્સ સાથે સુસંગત છે.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: સ્ટેટલેસ રીતે `pid`, `conn_epoch`, અને પ્રોટોકોલ વેરિયન્ટ માંથી `CancelKey` ડેરીવ કરવું; આઈડલ સેશન કી સંગ્રહિત કરવાની જરૂર નથી.
+- `is_ktls_close_notify`: kTLS રેકોર્ડ બાઉન્ડારી પર `EIO` શોધવું.
+- `serve_cancel`: સેશન રહેલા કોર પર રદ કરવાની વિનંતીઓ પ્રોસેસ કરવી; માન્યતા નિષ્ફળતા `AbortToken` ટ્રિગર કરતી નથી.
+- `Shutdown`: શેર કરેલા SIGINT/SIGTERM લેચ અને શટડાઉન બ્રોડકાસ્ટ ક્લોન કરવું; `wait` ઈવેન્ટ-ડ્રિવન રીતે બ્લોક થાય છે, `trigger` મેન્યુઅલી શરૂ કરે છે.
 
 ### ક્લાયન્ટ
 
-- `connect_tcp`：Happy Eyeballs v2, નામનું પહેલાં ડ્યુઅલ-સ્ટેક રિઝોલ્યુશન કરીને ત્યારબાદ ઇન્ટરલેવ્ડ રેસિંગ.
-- `connect_uds`：લોકલ સોકેટ ડાયલિંગ.
-- `dial`：`Endpoint` પ્રમાણે એકસિત્ત પસંદગી.
-- `ReplCfg`, `PgReplClient`：`replication=database` સાથે શરૂ, SCRAM-SHA-256 ઓથેન્ટિકેશન, વૈકલ્પિક યુઝર-સ્પેસ TLS (કી એક્સ્ટ્રેક્શન સક્રિય નથી), `start_replication` `START_REPLICATION` મોકલે છે અને `CopyBothResponse` સુધી કન્ઝ્યુમ કરે છે, ત્યારબાદ `XLogData`, `PrimaryKeepalive` અને `StandbyStatusUpdate`નું આપ-લે; `stream_mut` અન્ય રેપ્લિકેશન કમાન્ડ્સ માટે એક જ ફ્રેમ ચેનલનો પુનઃપ્રયોગ.
+- `connect_tcp`: Happy Eyeballs v2, પ્રથમ દ્વિ-સ્ટેક માટે હોસ્ટનેમ રિઝોલ્વ કરે છે, પછી કનેક્શન ઇન્ટરલિયવ કરે છે.
+- `connect_uds`: લોકલ સોકેટ સાથે કનેક્ટ કરવું.
+- `dial`: `Endpoint` ની પાડા સમાન રીતે વૈકલ્પિક પસંદ કરવું.
+- `ReplCfg`, `PgReplClient`: `replication=database` થી શરૂ થાય છે, SCRAM-SHA-256 authentication, option user-space TLS (key extraction વગર); `start_replication` `START_REPLICATION` મોકલે છે અને `CopyBothResponse` સુધી consume કરે છે, ત્યારબાદ `XLogData`, `PrimaryKeepalive`, અને `StandbyStatusUpdate` નું exchange થાય છે; `stream_mut` અન્ય replication commands ને સમાન frame channel ફરી વાપરવા દે છે.
 
-## ડિઝાઇન મુખ્યબિંદુઓ
+## ડિઝાઇન હાઈલાઇટ્સ
 
-રીડ બફર `BufPool`માંથી ભાડે લેવામાં આવે છે: પ્રથમ બ્લોક સ્થિર 4 KiB, એક ફ્રેમ એક થી બે રીડમાં પહોંચી શકે તો સીધું જ ઉધાર લેવામાં આવે છે, ફ્રેમ-દર-ફ્રેમ કોપી થતી નથી. 64 KiB પૂલ મર્યાદા પાર કરતા ફ્રેમો હીપ બફર પર પાછા જાય છે, ક્ષમતા હાલના કદના બમણી કરવામાં આવે છે, રીડ અમોર્ટાઇઝ્ડ O(n) છે; સંપૂર્ણપણે કન્ઝ્યુમ થયા પછી 4થી વધુ રીડ બ્લોક ધરાવતો બફર મુક્ત થાય છે, રાઇટ બફર flush પછી તરત પાછો આપવામાં આવે છે, ખાલી કનેક્શન યુઝર-સ્પેસ બફર વ્યસ્ત કરતા નથી.
+Read buffers `BufPool` થી lease લેવાય છે: પહેલો block 4 KiB ના fixed હોય છે, અને જો frame એક કે બે reads માં આવી જાય તો તે per-frame copying વગર direct borrow થાય છે. 64 KiB pool limit ને વટાવતી frames heap buffer તરફ fall back કરે છે, capacity current size આધારિત double થાય છે અને reads amortized O(n) લે છે; full consumption પછી, 4 read blocks ને વટાવતી buffers release થાય છે. Write buffers flush પછી immediately return થાય છે, અને idle connections કોઈ user-space buffers રાખતી નથી.
 
-રાઇટ સાઇડ ફ્રેમ પ્રમાણે બેચમાં સંચિત કરે છે. બેચ પ્રથમ સેગમેન્ટની ક્ષમતા પાર કરે ત્યારે બીજું સેગમેન્ટ અલગથી ખોલાય છે, પ્રથમ સેગમેન્ટને વધુ મોટા બફરમાં સંપૂર્ણ રીતે કોપી કરવામાં આવતું નથી; flush `hio_buf::IoPair` દ્વારા બંને સેગમેન્ટને એક જ `writev`માં સોંપે છે, પાઇપલાઇન પ્રતિભાવ સામાન્ય રીતે માત્ર એક સિસ્ટમ કૉલ ઉત્પન્ન કરે છે.
+Writes per frame batched થાય છે. જ્યારે batch પહેલા segment ની capacity વટાવે, ત્યારે મોટા buffer માં આખો first segment copy કરવાને બદલે બીજો segment open થાય છે; flush બંને segments એક જ `writev` ને `hio_buf::IoPair` વાપરી hand કરે છે, તેથી pipelined responses સામાન્ય રીતે એક system call માં પરિણમિત થાય છે.
 
-TLS કૉન્ફિગરેશન rustls દ્વારા `Arc`માં રાખવામાં આવે છે, આ આ crateનો એકમાત્ર શેર કરેલો બોર્ડર છે; કનેક્શન સ્થાપિત થયા પછી દરેક કોર પર માત્ર `Rc<TlsAcceptor>` અને `Rc<BufPool>` જ રાખવામાં આવે છે.
+TLS configurations rustls `Arc` પાછળ hold કરે છે—આ crate માં એકમાત્ર shared boundary; connection establish થયા પછી, દરેક core માત્ર `Rc<TlsAcceptor>` અને `Rc<BufPool>` retain કરે છે.
 
-કેન્સલ રિક્વેસ્ટ કોઈ પણ કોર પર પહોંચી શકે છે, `CancelHub` માત્ર pid પ્રમાણે ઇનબોક્સ પસંદ કરે છે, કોઈ લૉક ઉમેરતું નથી; લક્ષ્ય કોર કોન્સ્ટન્ટ-ટાઇમ કોમ્પેરિઝનથી 16-બાઇટ MAC અથવા ડેરીવ્ડ કીનું ચકાસણું કરે છે, પસાર થયા પછી જ આ કોરનો `AbortSource` સેશનને સૂચના આપે છે.
+Cancellation requests કોઈ પણ core પર land કરી શકે છે; `CancelHub` માત્ર pid દ્વારા inbox select કરે છે, કોઈ locks introduce કર્યા વગર. Target core 16-byte MAC અથવા derived key ને constant-time comparison વડે validate કરે છે, અને માત્ર validation પછી જ આ core ની `AbortSource` session ને notify કરે છે.
 
-ડાયરેક્ટ TLS માટે `MSG_PEEK` વાપરીને માત્ર એક બાઇટની જાંચ કરવામાં આવે છે, રિસીવ ક્યૂનો ડેટા ખપતો નથી; હેન્ડશેક, ઓથેન્ટિકેશન અને રેપ્લિકેશન ફ્રેમો તમામ એક જ `PgStream` અને કોર-વિશિષ્ટ બફર પૂલનો પુનઃપ્રયોગ કરે છે.
+Direct TLS `MSG_PEEK` વાપરી receive queue consume કર્યા વગર single byte probe કરે છે; handshakes, authentication, અને replication frames બધા સમાન `PgStream` અને per-core buffer pool ફરી વાપરે છે.

@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-De PL/pgSQL-compiler, -interpreter en de subtransactie-engine voor uitzonderingen in PostgreSQL 19.
+De PL/pgSQL-compiler, -interpreter en uitzonderings-subtransactie-engine van PostgreSQL 19.
 
-Het compileert `CREATE FUNCTION`, `CREATE PROCEDURE` en anonieme `DO`-blokken naar geïndexeerde IR, die wordt uitgevoerd op de bijbehorende `hio`-reactor. Variabele slots worden op compileertijd genummerd en op draaitijd rechtstreeks gelezen via indexering op `Vec<OwnedDatum>`, zonder naamopslag.
+Het compileert `CREATE FUNCTION`, `CREATE PROCEDURE` en anonieme `DO`-blokken naar geïndexeerde IR, die wordt uitgevoerd op de bezittende `hio`-reactor; variabelen-slots worden genummerd tijdens de compilatietijd en rechtstreeks op index gelezen via `Vec<OwnedDatum>` op runtime, zonder naamopzoeking.
 
 ## Gebruik
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Eén cache per kern; na een hit wordt de reeds gecompileerde IR direct hergebruikt.
+  // Eén cache per kernel; bij een hit wordt de gecompileerde IR rechtstreeks hergebruikt.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// De daadwerkelijke executor koppelt prepare/execute aan de transacties en het catalogus van TiKV.
+// De echte executor koppel prepare/execute aan TiKV-transacties en de catalogus.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Mogelijkheden
 
-- Parameters en retourwaarden: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, scalairen, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Stroombesturing: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynamische `EXECUTE ... USING`.
-- Uitzonderingen: bij het betreden van een blok met `EXCEPTION` wordt een impliciet herstelpunt op de stack geplaatst. Na opvangen worden alleen de schrijfacties en nieuwe pessimistische locks van dat blok teruggedraaid; lokale variabelen blijven behouden en de transactie blijft bruikbaar (zonder overgang naar `25P02`), en `GET STACKED DIAGNOSTICS` wordt ingevuld.
-- Transactiebesturing: alleen niet-atomaire `CALL procedure()` op het hoogste niveau staat `COMMIT`/`ROLLBACK` toe; binnen expliciete transacties, gewone functies, triggers en `EXCEPTION`-blokken wordt `2D000` geretourneerd. Een cursor in `FOR rec IN SELECT` die een `COMMIT` overspant, wordt bij het betreden van de lus al gematerialiseerd.
-- Inline-analyse voor `LANGUAGE sql`: `InlineEligibility` controleert op mutabiliteit, herhaalde evaluatie, `STRICT`-uitlijning, `SECURITY DEFINER`, `SET` op functieniveau en recursieve call-cycli.
+- Parameters en retourwaarden: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, scalars, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Stromenbesturing: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynamische `EXECUTE ... USING`.
+- Uitzonderingen: het betreden van een blok met `EXCEPTION` duwt een impliciete savepoint op; na een catch worden alleen schrijvingen en nieuwe pessimistische locks die in dat blok zijn gedaan teruggerollen, lokale variabelen worden behouden, de transactie blijft bruikbaar (zonder overgang naar `25P02`) en `GET STACKED DIAGNOSTICS` wordt ingevuld.
+- Transactiebeheer: alleen een niet-atomaire topniveau-`CALL procedure()` staat `COMMIT`/`ROLLBACK` toe; expliciete transacties, gewone functies, triggers en `EXCEPTION`-blokken retourneren `2D000`. Een `FOR rec IN SELECT`-cursor die een `COMMIT` overspant, wordt gematerialiseerd bij het starten van de lus.
+- Inlineanalyse van `LANGUAGE sql`: `InlineEligibility` controleert volatiliteit, herhaalde evaluatie, `STRICT`-uitlijning, `SECURITY DEFINER`, functie-`SET` op functieniveau en recursieve aanroepcycli.
 
 ## Semantiek
 
-- `DECLARE ... CONSTANT` vereist een initiële waarde; toewijzing aan constanten wordt op compileertijd geweigerd; het schrijven van `NULL` naar een `NOT NULL`-variabele levert `22004` op.
-- `GET CURRENT DIAGNOSTICS` accepteert alleen `ROW_COUNT`; `GET STACKED DIAGNOSTICS` accepteert uitzonderingsvelden en levert `0Z002` op als er geen actief verwerkingsblok is.
-- `AND` / `OR` gebruiken kortsluiting volgens de drierwaardelogica van SQL; daarom wordt `expr` niet geëvalueerd bij `false AND expr`.
-- Bij het betreden van een blok worden de slots die in dat blok zijn gedeclareerd gereset; een `DECLARE`-blok binnen een lus start bij elke iteratie met lege variabelen.
-- Het `END`-label moet overeenkomen met het label van het blok of de lus; geneste blokken moeten eindigen met een puntkomma.
-- Een functie met `OUT`-parameters en `RETURNS SETOF record` retourneert rijen met `RETURN NEXT;`; een scalaire functie met `OUT`-parameters retourneert bij het bereiken van het einde de uitvoerrij.
+- `DECLARE ... CONSTANT` vereist een initiële waarde; toekenning aan een constante wordt op compileertijd afgewezen; het schrijven van `NULL` in een `NOT NULL`-variabele veroorzaakt `22004`.
+- `GET CURRENT DIAGNOSTICS` accepteert alleen `ROW_COUNT`; `GET STACKED DIAGNOSTICS` accepteert uitzonderingsvelden en veroorzaakt `0Z002` wanneer er geen actieve handler bestaat.
+- `AND` / `OR` kortsluiten volgens de drie-waardige logica van SQL, dus `false AND expr` evalueert `expr` niet.
+- Het binnentreden van een blok reset de door het gedclareerde slots; een `DECLARE`-blok binnen een lus start bij elke iteratie met lege variabelen.
+- Een `END`-label moet overeenkomen met het label van het betreffende blok of de lus; geneste blokken moeten afsluiten met een puntkomma.
+- Een `RETURNS SETOF record`-functie met `OUT`-parameters retourneert rijen via `RETURN NEXT;`; een scalaire functie met `OUT`-parameters retourneert de uitvoerrij wanneer de uitvoering het einde bereikt.
 
 ## Ontwerp
 
-`PlSqlHost` is een zero-overhead `!Send`-trait; de aanroeper levert deze via statische dispatch binnen één kern. De interpreter geeft alleen de SQL-tekst en parameters door aan de host; functieaanroepen en typeconversies in expressies worden eveneens via de host afgehandeld, waardoor hier geen afhankelijkheid ontstaat van de catalogus of type-I/O.
+`PlSqlHost` is een `!Send`-trait zonder overhead; aanroepers geven het door via statische dispatch binnen een enkele core. De interpreter geeft uitsluitend SQL-tekst en parameters door aan de host, en functieaanroepen en typeconversies in expressies verlopen eveneens via de host, zodat deze laag niet afhangt van catalogi of type-I/O.
 
-`LoweredRoutine` is een bevroren instappunt waarin het compilerresultaat wordt gereduceerd tot `anydb_sql_vm`: het bewaart de routinenaam en het instapblok van de gedeelde virtuele machine, en `run` voert deze uit op de aanroepende kern volgens de expressiesemantiek van PostgreSQL. De compilatierepresentatie kan verder evolueren; de aanroeper vertrouwt uitsluitend op deze handtekening.
+`LoweredRoutine` is het bevroren ingangspunt na het verlagen van de gecompileerde uitvoer naar `anydb_sql_vm`: het slaat de routinenaam en het entrieblok van de gedeelde virtuele machine op, en `run` voert uit op de aanroepende core met de expressiesemantiek van PostgreSQL. De compilatierepresentatie kan blijven evolueren, terwijl aanroepers alleen van deze ene signatuur afhangen.
 
-De diepte van de herstelpunten van `EXCEPTION` wordt blootgesteld via `PlSqlHost::savepoint_depth`; `TableStore` stelt bij een diepte groter dan nul de optimistische `kv_flush` uit, om te voorkomen dat reeds op schijf geschreven sleutels lokaal niet meer kunnen worden verwijderd.
+De savepointdiepte voor `EXCEPTION` is blootgesteld via `PlSqlHost::savepoint_depth`; wanneer de diepte groter is dan nul, stelt `TableStore` het optimistische `kv_flush` uit om te voorkomen dat al-gepersisteerde sleutels lokaal niet meer uit de stapel te halen zijn.
 
-De functiecaché wordt geïndexeerd op OID of de hash van de brontekst en onderhoudt LRU met een invasieve gelinkte lijst; zoeken, promoveren en verwijderen zijn allemaal `O(1)`.
+De functiecache is geïndexeerd op OID of een hash van de brontekst en onderhoudt een LRU-lijst via een intrusive linked list; opzoekingen, promoties en evicties zijn allemaal `O(1)`.

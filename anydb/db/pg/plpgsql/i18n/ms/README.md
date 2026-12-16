@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-Kompilator, pentafsir dan enjin subtransaksi pengecualian PL/pgSQL dalam PostgreSQL 19.
+Penyusun, pentafsir, dan enjin sub-transaksi pengecualian PL/pgSQL untuk PostgreSQL 19.
 
-Ia mengkompil `CREATE FUNCTION`, `CREATE PROCEDURE` dan blok `DO` tanpa nama kepada IR berindeks, lalu melaksanakannya pada longgokan `hio` miliknya; slot pemboleh ubah dinomborkan semasa kompilasi dan dibaca terus melalui indeks `Vec<OwnedDatum>` semasa masa jalan, tanpa carian nama.
+Ia menyusun blok `CREATE FUNCTION`, `CREATE PROCEDURE`, dan blok `DO` tanpa nama kepada IR berindeks, yang dilaksanakan pada reaktor `hio` pemilik; slota pemboleh ubah dinomborkan pada masa susunan dan dibaca terus mengikut indeks melalui `Vec<OwnedDatum>` pada masa larian, tanpa carian nama.
 
 ## Penggunaan
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Satu cache bagi setiap teras; selepas padanan, IR yang telah dikompil digunakan semula secara terus.
+  // Satu cache bagi setiap teras; pada saat padanan, IR yang telah disusun digunakan semula secara langsung.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Pelaksana sebenar menyambungkan prepare/execute kepada transaksi dan direktori TiKV.
+// Pelandar sebenar menyambung prepare/execute kepada transaksi TiKV dan katalog.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -59,29 +59,29 @@ impl PlSqlHost for MyHost {
 }
 ```
 
-## Keupayaan
+## Kecupayaan
 
-- Parameter dan pulangan: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalar, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Aliran kawalan: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, serta `EXECUTE ... USING` dinamik.
-- Pengecualian: Apabila memasuki blok dengan `EXCEPTION`, titik simpanan tersirat ditolak ke dalam tindanan; selepas ditangkap, hanya penulisan dan kunci pesimistik baharu dalam blok ini digulung balik, manakala pemboleh ubah tempatan dikekalkan dan transaksi boleh diteruskan (tanpa memasuki `25P02`), serta `GET STACKED DIAGNOSTICS` diisi.
-- Kawalan transaksi: Hanya `CALL procedure()` bukan atomik di peringkat teratas yang dibenarkan melakukan `COMMIT`/`ROLLBACK`; transaksi eksplisit, fungsi biasa, pencetus dan dalam blok `EXCEPTION` mengembalikan `2D000`. Kursor `FOR rec IN SELECT` yang merentasi `COMMIT` telah dimaterialisasikan semasa memasuki gelung.
-- Analisis dalam talian `LANGUAGE sql`: `InlineEligibility` memeriksa kebolehubahan,
+- Parameter dan pemulangan: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalar, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Aliran kawalan: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, `EXECUTE ... USING` dinamik.
+- Pengecualian: memasuki blok dengan `EXCEPTION` menolak titik simpanan tersirat; selepas tangkapan, hanya penulisan dan kunci pesimis baharu yang dibuat dalam blok tersebut yang ditarik balik, pemboleh ubah tempatan dikekalkan, transaksi masih boleh digunakan (tanpa memasuki `25P02`), dan `GET STACKED DIAGNOSTICS` diisi.
+- Kawalan transaksi: hanya `CALL procedure()` berperingkat teratas bukan atomik yang membenarkan `COMMIT`/`ROLLBACK`; transaksi eksplisit, fungsi biasa, pencetus, dan blok `EXCEPTION` mengembalikan `2D000`. Kurser `FOR rec IN SELECT` yang merentangi `COMMIT` dimateriakan apabila gelung bermula.
+- Analisis sebaris `LANGUAGE sql`: `InlineEligibility` menyemak keterlabilan, penilaian berulang, selarasan `STRICT`, `SECURITY DEFINER`, `SET` peringkat fungsi, dan kitaran panggilan rekursif.
 
 ## Semantik
 
-- `DECLARE ... CONSTANT` mesti disertakan dengan nilai awal; pemberian nilai kepada pemalar ditolak semasa masa kompilasi; menulis `NULL` ke pemboleh ubah `NOT NULL` akan melaporkan `22004`.
-- `GET CURRENT DIAGNOSTICS` hanya menerima `ROW_COUNT`; `GET STACKED DIAGNOSTICS` menerima medan pengecualian, dan melaporkan `0Z002` apabila tiada pemproses aktif.
-- `AND` / `OR` menggunakan logik tiga nilai SQL dengan pintasan, oleh itu `false AND expr` tidak akan menilai `expr`.
-- Apabila memasuki blok, slot yang diisytiharkan dalam blok tersebut akan ditetapkan semula; blok `DECLARE` dalam gelung bermula dengan pemboleh ubah kosong pada setiap lelaran.
-- Label `END` mesti sepadan dengan label blok atau gelung, dan blok bersarang mesti diakhiri dengan titik koma.
-- Fungsi `RETURNS SETOF record` dengan parameter `OUT` mengembalikan baris menggunakan `RETURN NEXT;`; fungsi skalar dengan parameter `OUT` mengembalikan baris output apabila pelaksanaan sampai ke penghujung.
+- `DECLARE ... CONSTANT` mesti mempunyai nilai awal; penugasan kepada pemalar ditolak pada masa kompilasi; menulis `NULL` kepada pemboleh ubah `NOT NULL` menaikkan `22004`.
+- `GET CURRENT DIAGNOSTICS` hanya menerima `ROW_COUNT`; `GET STACKED DIAGNOSTICS` menerima medan pengecualian dan menaikkan `0Z002` apabila tiada pengendali aktif.
+- `AND` / `OR` menggunakan pemintasan mengikut logik tiga-nilai SQL, jadi `false AND expr` tidak menilai `expr`.
+- Memasuki blok menetapkan semula slot yang diisytiharkannya; blok `DECLARE` di dalam gelung bermula dengan pemboleh ubah kosong pada setiap iterasi.
+- Label `END` mesti sepadan dengan label blok atau gelungnya; blok bersarang mesti berakhir dengan titik koma.
+- Fungsi `RETURNS SETOF record` dengan parameter `OUT` mengembalikan baris melalui `RETURN NEXT;`; fungsi skalar dengan parameter `OUT` mengembalikan baris output apabila pengendalian mencapai akhir.
 
 ## Reka bentuk
 
-`PlSqlHost` ialah trait `!Send` tanpa kos tambahan, di mana pemanggil menghantarkannya secara statik dalam teras tunggal. Pentafsir hanya menyerahkan teks SQL dan parameter kepada hos; panggilan fungsi dan penukaran jenis dalam ungkapan juga melalui hos, justeru ia tidak bergantung pada direktori atau I/O jenis.
+`PlSqlHost` ialah ciri `!Send` tanpa kos tambahan; pemanggil luluskannya melalui pengagihan statik dalam teras tunggal. Penafsir hanya menyerahkan teks SQL dan parameter kepada hos, dan panggilan fungsi serta penukaran jenis dalam ungkapan juga melalui hos, jadi lapisan ini tidak bergantung kepada katalog atau I/O jenis.
 
-`LoweredRoutine` ialah entri beku yang menurunkan hasil kompilasi ke `anydb_sql_vm`: ia menyimpan nama rutin dan blok entri mesin maya kongsi, manakala `run` melaksanakannya pada teras panggilan mengikut semantik ungkapan PostgreSQL. Perwakilan kompilasi boleh terus dikembangkan, dan pemanggil hanya bergantung pada tandatangan ini.
+`LoweredRoutine` ialah titik masuk beku selepas penurunan output terkompil ke `anydb_sql_vm`: ia menyimpan nama rutin dan blok masuk mesin maya perkongsian, dan `run` dilaksanakan pada teras pemanggil dengan semantik ungkapan PostgreSQL. Perwakilan kompilasi boleh terus berevolusi, manakala pemanggil bergantung hanya kepada satu tanda tangan ini.
 
-Kedalaman titik simpanan `EXCEPTION` didedahkan melalui `PlSqlHost::savepoint_depth`; apabila kedalaman melebihi sifar, `TableStore` menangguhkan `kv_flush` optimistik untuk mengelakkan kunci yang telah ditulis ke cakera tidak dapat dikeluarkan secara setempat.
+Kedalaman titik simpanan untuk `EXCEPTION` didedahkan melalui `PlSqlHost::savepoint_depth`; apabila kedalaman lebih besar daripada sifar, `TableStore` menangguhkan `kv_flush` optimistik untuk mengelakkan kunci yang telah dipersatukan menjadi mustahil untuk dikeluarkan secara tempatan.
 
-Cache fungsi diindeks mengikut OID atau hash teks sumber, dan menggunakan senarai berantai invasif untuk mengekalkan LRU; carian, penaikan dan penyingkiran semuanya adalah `O(1)`.
+Cache fungsi diindeks mengikut OID atau hash teks sumber dan mengekalkan senarai LRU melalui senarai terpaut intrusif; carian, promosi, dan pelepasan semuanya `O(1)`.

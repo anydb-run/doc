@@ -1,1 +1,1 @@
-# anydb_mariadb_sysview
+# Visualizzazione di sistema di anydb per MariaDB

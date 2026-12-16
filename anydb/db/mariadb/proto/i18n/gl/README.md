@@ -1,1 +1,1 @@
-# anydb_mariadb_proto
+# Qualquera protocolo de MariaDB

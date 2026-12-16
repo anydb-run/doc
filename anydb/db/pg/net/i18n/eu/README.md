@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-anydb-ren sare-konexio geruza: hio nukleo lan bakoitzak TCP eta Unix domeinuko soketeak bereizita entzuten ditu, PostgreSQL abiarazte-negoziazioa eta TLS eguneratzea osatzen ditu, eta berrerabilgarriak diren markatutako fluxuak, nukleoarteko ezeztapen-bideratzea eta itxiera dotorea eskaintzen ditu.
+anydb-ren sareko sarbide-geruza: hio langile-nukleo bakoitzak independenteki entzuten du TCP eta Unix domeinuko soketetan, PostgreSQL-ren hasierako negoziaketa eta TLS-eko igoera osatzen ditu, eta berrerabil daitezkeen markoz inguraturiko fluxuak, nukleo arteko bertan behera uzteko bideratzea eta itxi leunak ematen ditu.
 
-[hio](https://atomgit.com/net3/hio) oinarritutako nukleo bakarreko exekuzio-ingurunea; bide beroek ez dute egoerarik partekatzen harien artean. Itxirea seinaleen watch-ek eta buferrik gabeko itxiera-broadcast-ek bultzatzen dute; ez dago denbora-tarteko inkestaldirik.
+Nukleo bakarreko exekuzio-ingurunea [hio](https://atomgit.com/net3/hio)-ren oinarrian; bide beroek ez dute egoerarik partekatzen harien artean. Itxiera seinaleen zaintzek eta zero-buferritako itxieraren zabalkundearak bultzatzen dute—ez dago aldizkako poliketa-rik.
 
 ## Ezaugarriak
 
-- Nukleo bakoitzak `bind_reused` erabiltzen du TCP helbide berean entzuteko; kernelak konexioak nukleo bakoitzaren ilarara banatzen ditu. Interfaze bereak `/tmp/.s.PGSQL.<port>` formatuko tokiko soketeak ere onartzen ditu.
-- Abiarazte-paketeak bertsio nagusi 3ko edozein azpibertsio onartzen du; 3.2tik gorako azpibertsioak zerbitzariari itzultzen zaizkio eta `NegotiateProtocolVersion` bidaltzen du; garraio-geruzak ez ditu aldez aurretik baztertzen.
-- `SSLRequest` zehazki [hio_tls](https://atomgit.com/net3/hio/tree/main/tls)-ra bertsionatzen da, eta konexioak nukleo honetako `NetCore::shared_pool()` bufer-poola partekatzen du.
-- Lehen baitia `0x16` denean, TLS zuzen bezala (`sslnegotiation=direct`) tratatzen da: lehenik peek bidez detektatzen da, baitiak nukleoaren jasotze-ilaran geratzen dira, TLS geruzak zuzenean irakurtzen du ClientHello, aurrezkiak muntatu edo `SSLRequest`-aren zain egon beharrik gabe.
-- `hio`-ren `tls` ezaugarria aktibatzean kTLS erabiltzen da: eskukada amaitu bezain laster trafikoaren giltzak nukleoari ematen zaizkio, eta erabiltzaile-espazioko TLS-egoera zeroan geratzen da; nukleoak erregistro-muturrik jakinarazitako `-EIO` (aurkako aldeko `close_notify`) normaleko EOF gisa normalizatzen da.
-- `NetCfg::tls_mode`-k `Disabled`, `Allow` eta `Require` aukerak eskaintzen ditu: ziurtagiririk konfiguratu gabe `Allow` `Disabled`-ra degradatzen da, eta ziurtagiririk gabe abiarazten da; `Require`-k testu arrunteko `StartupMessage`-i SQLSTATE `28000` itzultzen dio.
-- TLS ziurtagiriak `TlsAcceptorSlot` bidez nukleo bakarrean bero-trukean aldatzen dira; SIGHUP-ak fitxategia berrirakurtzea eragiten du, eta martxan dagoen eskukadak ziurtagiri zaharra erabiltzen jarraitzen du.
-- `PgStream`-ek lehen irakurketan bakarrik du 4 KiB-ko bloke bat bufer-pooletik maileguratzen, eta marka arruntean ez da kopiarik egiten; atsedenean ez du irakurketa- edo idazketa-buferrik eduki, atsedeneko itxaropenak `AsyncReadable::readable()` baino ez du inguratzen, eta denbora-amaitzeak ez du martxan dagoen `io.read`-a ezabatzen.
-- Testu arrunteko eta kTLS konexioak `into_idle` bidez `IdleState`-ra dehidratatu eta `hio::idle::IdleTcpSet`-ean parkatu daitezke; `from_idle`-k ondorengo irakurketak berreskuratzen ditu, oraindik buferrean byteak badaude, `WouldBlock` itzultzen du. Testu arrunteko lehen irakurketak `recv_managed()` deitzen du.
-- `CancelHub`-ek `pid % core_cnt` arabera `CancelReq`-ak saioa dagoen nukleara bideratzen ditu; `CancelRegistry`-k 16 byteko keyed MAC-a baino ez du gordetzen, eta `derive_cancel_secret`-ek `pid`-aren, konexioaren belaunaldiaren eta protokoloaren bertsioaren arabera gakoa egoerarik gabe sor dezake.
-- `Shutdown`-a `watch_shutdown_with`-ek eta `hio::chan`-eko itzitarazpen-irragarkiak pizten dute; `wait()`-ek ez du errepikatzeko tartea ezartzen.
-- Bezeroek `connect_tcp` (Happy Eyeballs v2) eta `connect_uds` erabiltzen dituzte modu bakarrean konexioa egiteko; `PgReplClient`-ek irteerako kopia logikoko konexioak eskaintzen ditu.
+- Nukleo bakoitzak TCP helbide berean entzuten du `bind_reused` bidez; kernelak konexioak nukleo bakoitzeko ilaraetara banatzen ditu. Interfaze berean `/tmp/.s.PGSQL.<port>` formatuko soketa lokaleak ere onartzen ditu.
+- Hasierako paketeak 3. bertsio nagusiaren edozein bertsio txiki onartzen du; 3.2 baino handiagoak diren bertsio txikiak zerbitzariari pasatzen zaizkio atzerako modurako, eta honek `NegotiateProtocolVersion` bidaltzen du. Garraio-geruzak ez ditu lehenbailehen baztertzen.
+- `SSLRequest` bere lekuan [hio_tls](https://atomgit.com/net3/hio/tree/main/tls)-ra igozten da; konexioek nukleo bakoitzeko `NetCore::shared_pool()` buferraren biltegia partekatzen dute.
+- Lehen baitia `0x16` bada, TLS zuzena (`sslnegotiation=direct`) eraginkorra da: lehenik begiratzen da, baitiak kernelaren jaso-ilaran geratzeko; TLS geruzak ClientHello zuzenean irakurtzen du, aurrizkiak josi gabe eta `SSLRequest`-aren zain geratu gabe.
+- `hio`-ren `tls` ezaugarria gaituta dagoenean, trafikoak kTLS bidez igarotzen da: eskukada osatzen denean, trafiko-klabeak kernelari ematen zaizkio eta erabiltzaile-tarteko TLS-egoera zerotzen da; kernelak erregistro-mugatan (berdineko `close_notify`) jakinarazitako `-EIO` bat EOF garbi batera normalizatzen da.
+- `NetCfg::tls_mode`-k `Disabled`, `Allow` eta `Require` aukerak eskaintzen ditu: ziurtagiririk konfiguratu ez dagoenean, `Allow` `Disabled`-ra jaisten da, ziurtagiririk gabeko hasiera ahalbidetuz; `Require`-k SQLSTATE `28000` itzultzen du testu arrunteko `StartupMessage`-rako.
+- TLS ziurtagiriak nukleo bakoitzeko `TlsAcceptorSlot` bidez hot-swap-ean aldatzen dira; SIGHUP-ek fitxategia berriro irakurtzeko bultzatzen du, baina abian dauden eskukadek ziurtagiri zaharrarekin jarraitzen dute.
+- `PgStream`-ek buferraren biltegietik 4 KiB-ko bloke bat hartzen du lehen irakurketan soilik; marko arruntak ez dira kopiatzen. Ez dago irakurketa-edo idazketa-buferrerik gordeak geldialdian dagoenean; geldialdiko itxaronaldia `AsyncReadable::readable()`-ren inguruan bakarrik egiten da, eta denbora-muga batek ez du bertan behera uzten abian dagoen `io.read` bat.
+- Testu arrunteko zein kTLS konexioak `IdleState`-ra deshidrata daitezke `into_idle` bidez, eta `hio::idle::IdleTcpSet`-an aparkatu; `from_idle`-k ondorengo irakurketak berreskuratzen ditu eta `WouldBlock` itzultzen du buferratutako baitiak geratzen direnean. Testu arrunteko lehen irakurketa `recv_managed()` bidez egiten da.
+- `CancelHub` modulua `CancelReq` mezuak saioaren nukleara bideratzen ditu `pid % core_cnt` bidez; `CancelRegistry` 16 byteko giltzadun MAC bat baino ez gordetzen du, eta `derive_cancel_secret` funtzioak giltzak egoerarik gabe eratzen ditu `pid`-tik, konexioaren belaunatik eta protokoloaren bertsiotik abiatuta.
+- `Shutdown` aktibatzen da `watch_shutdown_with` funtzioak eta `hio::chan` kanalaren itxieraren difusioak; `wait()` funtzioak ez du bozketaren tartea erabiltzen.
+- Bezeroak `connect_tcp` (Happy Eyeballs v2) eta `connect_uds` konexio-ekimenak bateratzen ditu; `PgReplClient` kanporako erreplikazio logikoko konexioak eskaintzen ditu.
 
 ## Erabilera
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Abiarazte-paketearen ondorengo protokolo-eremu guztiak errepikatu.
+// Abiarazte-paketearen ondoren protokolo-foi guztiak itzultzen ditu.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // Irakurketa-ekarpenik ez dagoenean berehala idatzi, ACK atzerapena saihesteko.
+    // Irakurketarik zintzilik ez dagoenean berehala bidaltzen du, ACK atzeratua saihesteko.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-Aniz-nukleoko exekuziorako `#[hio::main(core_cnt = 2, mode = "each")]` erabili; nukleo bakoitzak lotura-logika bera exekutatzean helbidea berrerabil daiteke. Adibide osoa `examples/echo.rs`-n dago.
+Nukleo anitzeko garapen-inguruneetarako, erabili `#[hio::main(core_cnt = 2, mode = "each")]`; nukleo bakoitzak konexioaren logika bera exekutatzen du helbidea partekatzeko. Ikusi `examples/echo.rs` adibide oso baterako.
 
-## Interfazea
+## APIa
 
-### Entzun
+### Entzunak
 
-- `Listener::bind_tcp`: `bind_reused`-ek TCP lotzen du; nukleo askok helbide bera lotu dezakete.
-- `Listener::bind_uds`: Unix domeinuko soketa lotzen du; `uds_path(port)`-ek PostgreSQL-en bide lehenetsia ematen du.
-- `Listener::accept`: Konexioa onartzen du eta, behar denean, `SSLRequest`/TLS negoziaketa amaitzen du; `Incoming::Conn` edo `Incoming::Cancel` itzultzen du.
-- `Listener::serve`: Saio bakoitza inline prozesatzen du; saio paralelo guztiak `anydb_net::CoreServer`-ek programatzen ditu.
-- `NetCfg`: Eremu-kanala, TLS, `TlsMode`, ezeztapen-bideraketa, abiarazte-denbora muga eta `TCP_NODELAY` (lehenetsiz gaituta) konfiguratu; `tcp_defer_accept`, `keep_alive` eta `tcp_user_timeout` hurrenez hurren `TCP_DEFER_ACCEPT`, `TCP_KEEP*` eta `TCP_USER_TIMEOUT`-era mapatzen dira, lehenetsiz desgaituta; aukera atzealdeak ez badu babesten, depurazio-erregistroa bakarrik idazten da, onarpena eten gabe; `effective_tls_mode`-k benetan exekutatzen den estrategia adierazten du.
-- Entzunak `SO_RCVBUF`/`SO_SNDBUF` ez du ezartzen; hartu- eta bidali-buferrak nukleoaren doikuntza automatikoari uzten zaizkio.
+- `Listener::bind_tcp`: `bind_reused` bidez lotzen du TCPa; nukleo anitzek helbide bera lotu dezakete.
+- `Listener::bind_uds`: Unix domeinuko soketa bat lotzen du; `uds_path(port)` funtzioak PostgreSQLen lehenetsi-ibidea ematen du.
+- `Listener::accept`: konexio bat onartzen du eta, behar denean, `SSLRequest`/TLS negoziaketa osatzen du; ondoren, `Incoming::Conn` edo `Incoming::Cancel` itzultzen du.
+- `Listener::serve`: saio bakoitza zuzenean kudeatzen du; saio konkurrenteak uniformeki `anydb_net::CoreServer`-ra bideratzen dira.
+- `NetCfg`: frame-kanalak, TLS, `TlsMode`, cancel bideratzea, abiaraztearen denbora-muga eta `TCP_NODELAY` (lehenetsiz aktibatuta) konfiguratzeko erabiltzen da; `tcp_defer_accept`, `keep_alive` eta `tcp_user_timeout` aukerak, hurrenez hurren, `TCP_DEFER_ACCEPT`, `TCP_KEEP*` eta `TCP_USER_TIMEOUT` aukerekin lotzen dira, eta guztiak desaktibatuta daude lehenetsiz. Atzerakoak aukera bat ez badu onartzen, depurazio-erregistro bat egiten da, onarpenak etengabe jarraituz; `effective_tls_mode` aukerak benetan ezarritako politika adierazten du.
+- Entzuleek ez dute `SO_RCVBUF`/`SO_SNDBUF` ezartzen; jasotze- eta bidalketa-buferrak kernelaren doikuntza automatikoari uzten zaizkio.
 
-### Saioa
+### Saioak
 
-- `Conn::read_startup`: Abiarazte-paketea irakurten du.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: Motatutako eremuen irakurgaia eta idaztekoa.
-- `PgStream::buffered_in`: Buferretan dauden baina kontsumitu gabe dauden eskaera-byte kopurua.
-- `PgStream::pending_out`: `flush`-eko zain dauden erantzun-byte kopurua.
-- `Conn::into_idle` / `Conn::from_idle`: Lasai dagoen konexioen dehidratazioa eta berreskuratzea; `PgStream::into_idle`-k `Error::IdleWouldBlock` itzultzen du, oraindik bidalketa- edo jaso-buferrak badaude.
+- `Conn::read_startup`: hasieratze-paketea irakurtzen du.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: mota jakineko frameen sarrera-irteera.
+- `PgStream::buffered_in`: buferretan dauden baina oraindik kontsumitu gabe dauden eskaera-byteen kopurua.
+- `PgStream::pending_out`: buferretara igarotzeko zain dauden erantzun-byteen kopurua.
+- `Conn::into_idle` / `Conn::from_idle`: atsedeneko konexioak dehidratatu eta berreskuratu; `PgStream::into_idle` funtzioak `Error::IdleWouldBlock` itzultzen du bidalketa- edo jasotze-buferrak oraindik badaudenez gero.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: Testu arrunta, nahasketa eta TLS behartua; `Require`-k testu arrunteko abiarazpena ukatu eta `28000`-era mapatzen du.
-- `TlsSource::pem` / `der`: ziurtapen-iturria, PEM fitxategiak edo denbora errealean sortutako DER onartzen ditu.
-- `TlsAcceptorSlot::new` / `with_pool`: nukleo honetako acceptorea sortzen du, malko-poola partekatuz.
-- `TlsAcceptorSlot::reload` / `install`: ziurtapenak berriro irakurtzen edo ordezten ditu.
-- `TlsAcceptorSlot::arm_reload`: SIGHUP bidez trukatze-bero automatikoa.
+- `TlsMode::{Disabled, Allow, Require}`: testu arrunta, nahastea eta TLS behartua; `Require`-k testu arrunteko hasieratzea baztertzen du eta `28000` kodera mapatzen da.
+- `TlsSource::pem` / `der`: ziurtagiri-iturria; PEM fitxategiak edo runtimean sortutako DER formakoak onartzen ditu.
+- `TlsAcceptorSlot::new` / `with_pool`: sortu onartzaile bat nukleo honetarako, bufer-pool bat partekatuz.
+- `TlsAcceptorSlot::reload` / `install`: berrkargatu edo ordezkatu ziurtagiria.
+- `TlsAcceptorSlot::arm_reload`: ordezkapen bero automatikoa SIGHUP seinalean.
 
-### Utzita eta geldiaraztea
+### Kancelazioa eta itxiera
 
-- `CancelReq`: finko-luzerako POD, pid, giltzaren luzera eta 256 byt-eko giltz-malkoa dakar; `new` 4tik 256ra byte egiaztatzen ditu, `secret_slice` baliozko aurrekarria harreratzen du.
-- `CancelHub::new`: nukleo bakoitzarentzat blokeo gabeko sarrera-kaxa sortzen du.
-- `CancelHub::pid_for` / `owner_of` / `route`: pid-aren arabera esleitzen, kokatzen eta `CancelReq` osoa bideratzen du; `route_u32` eski giltza-zeroko deiekin bateragarria da.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: nukleo honetako saio-enpresa eta denbora-konstanteko egiaztapena, sarrerak 16 byt-eko MAC gorde besterik ez; `register_u32` eski deiekin bateragarria da.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`: `pid`, `conn_epoch` eta protokolo-bertsioaren arabera estatu-gabetako `CancelKey` eratorrien du; saio libreak ez dute giltzik gordetzeko beharrik.
-- `is_ktls_close_notify`: kTLS erregistro-mugako `EIO` identifikatzen du.
-- `serve_cancel`: saioaren nukloan utzita-eskaera kontsumitzen du; egiaztapenak huts egin gero ez da `AbortToken` aktibatzen.
-- `Shutdown`: partekatutako SIGINT/SIGTERM kate eta geldiarazte-zabalpena klonatzen du; `wait` gertaeren bidez itxaroten du, `trigger` eskuz aktibatzen du.
+- `CancelReq`: tamaina finkoko POD bat, pid, giltza-luzera eta 256 byteko giltza-buferra darama; `new` funtzioak 4 eta 256 byte arteko balioak baliozkotzen ditu, eta `secret_slice` funtzioak baliozkoko aurrizkia itzultzen du.
+- `CancelHub::new`: sortu sarrera-kutxa blokeorik gabea nukleo bakoitzerako.
+- `CancelHub::pid_for` / `owner_of` / `route`: esleitu, kokatu eta bideratu `CancelReq` oso bat pidaren arabera; `route_u32` funtzioa bat dator giltza nuluko deialdi zaharrekin.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: erregistratu saio bat nukleo honetan denbora konstanteko baliozkotzapenarekin; sarrerek 16 byteko MAC bat baino ez dute gordetzen; `register_u32` funtzioa bat dator deialdi zaharrekin.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: deribatu egoerarik gabe `CancelKey` bat `pid`, `conn_epoch` eta protokoloaren bertsioaren arabera; atsedeneko saioek ez dute giltzak gordetzeko beharrik.
+- `is_ktls_close_notify`: detektatu `EIO` kTLS erregistroen mugen ondorioz.
+- `serve_cancel`: kontsumitu kartzelazio-eskaerak saioa dagoen nukleoan; baliozkotze-hutsegiteek ez dute `AbortToken` aktibatzen.
+- `Shutdown`: klonatu partekatutako SIGINT/SIGTERM atxikitzailea eta itxieraren difusioa; `wait` funtzioa gertaeretan oinarrituta blokeatzen du, eta `trigger` funtzioak eskuz abiarazten du.
 
 ### Bezeroa
 
-- `connect_tcp`: Happy Eyeballs v2; izena lehen bi-stackeko ebazpena, ondoren txandakako lasterketa.
-- `connect_uds`: lokaleko soket-deialdia.
-- `dial`: `Endpoint`-en arabera aukera bakartu bakarra.
-- `ReplCfg`, `PgReplClient`: `replication=database`-kin hasieratzen da, SCRAM-SHA-256 autenticazioa, aukerako erabiltzaile-espazioko TLS (giltza-erakaria gaitu gabe); `start_replication` `START_REPLICATION` bidaltzen du eta `CopyBothResponse`-ra arte kontsumitzen du, ondoren `XLogData`, `PrimaryKeepalive` eta `StandbyStatusUpdate` bidali eta jasotzen ditu; `stream_mut` beste replikazio-orduentzako marko-kanala berbera erabiltzeko.
+- `connect_tcp`: Happy Eyeballs v2; hostnamea ebazten du lehenik dual-stack-erako, eta ondoren konexioak txandakatzen ditu.
+- `connect_uds`: konektatu tokiko soket batera.
+- `dial`: aukeratu modu uniformean `Endpoint`-aren arabera.
+- `ReplCfg`, `PgReplClient`: `replication=database` balioarekin abiarazten dira, SCRAM-SHA-256 autentifikazioarekin eta, aukeran, erabiltzaile-espazioko TLSarekin (gako-ekstrakziorik gabe); `start_replication` funtzioak `START_REPLICATION` bidaltzen du eta gehienez `CopyBothResponse` kontsumitzen du; ondoren, `XLogData`, `PrimaryKeepalive` eta `StandbyStatusUpdate` trukatzen ditu; `stream_mut` funtzioak beste erreplikazio-agindu batzuei marko-kanal bera berrerabiltzen uzten die.
 
-## Diseinu-azpimarrak
+## Diseinuaren ezaugarri nagusiak
 
-Irakurketa-malkoa `BufPool`-tik iraultzan hartzen da: lehen blokea 4 KiB finkoa da, marko bat irakurketa bat edo bietan iritsi bada zuzenean maletzen da, marko-zehar kopiarik ez sortzen. 64 KiB pool-mugatik gaindiko markoak metatze-malkora itzultzen dira, gaitasuna uneko tamainaren bikoizmena da, irakurketa amortizatua O(n) da; guztiz kontsumituta eta 4 irakurketa-bloketik gaindiko malkoak askatzen dira, idazketa-malkoak flush-aren ondoren berehala itzultzen dira, konexio libreak ez dute erabiltzaile-espazioko malkorik erabiltzen.
+Irakurketa-buferrak `BufPool`-etik alokatzen dira: lehen blokea 4 KiB-koa da finkoki, eta marko bat irakurketa baten edo biaren barruan iristen bada, zuzenean maileguan hartzen da, marko bakoitzeko kopiorik egin gabe. 64 KiB-ko poolaren muga gainditzen duten markoak heap-eko buferrera pasatzen dira; haien edukiera tamaina unean oinarrituta bikoizten da, eta irakurketek amortizatutako O(n) konplexutasuna dute. Guztiz kontsumitu ondoren, 4 irakurketa-bloke baino gehiagoko buferrak askatzen dira. Idazketa-buferrak berehala itzultzen dira flushean ondoren, eta konexio geldoek ez dute erabiltzaile-espazioko buferrerik gordetzen.
 
-Idazketa-aldean marko-tarteka metatzen da. Tartea lehen atzeko gaitasuna gainditzen badu, bigarren atza irekitzen da, lehen atza guztia malko handiagoan ez da kopiatzen; flush-ak `hio_buf::IoPair`-kin bi atzak `writev` bakarrari ematen dizkie, lerro-erantzunik ohikoan deialdi-sistemiko bakarra sortzen du.
+Idazketak marko bakoitzaren arabera multzokatzen dira. Multzo batek lehen segmentuaren edukiera gainditzen duenean, bigarren segmentu bat irekitzen da, lehen segmentu osoa buferr handiago batera kopiatu beharrean; flusheak bi segmentuak `hio_buf::IoPair` bidez `writev` bakar batera pasatzen ditu, eta, beraz, pipeline-erantzunek sistema-dei bakarra sortzen dute normalean.
 
-TLS konfigurazioa rustls-ak `Arc`-kin mantentzen du; crate honetan muga partekatua bakarra da; konexioa ezarrita nukleo bakoitzak `Rc<TlsAcceptor>` eta `Rc<BufPool>` bakarrik gordetzen ditu.
+TLS konfigurazioak rustls-ek `Arc` baten atzean gordetzen ditu—kreditu honetako partekatze-muga bakarra—; konexioa ezarri ondoren, nukleo bakoitzak `Rc<TlsAcceptor>` eta `Rc<BufPool>` soilik gordetzen ditu.
 
-Utzita-eskaerek nuklo edonoren gainean egingo dute; `CancelHub`-k pid-aren arabera bakarrik hautatzen du sarrera-kaxa, ez da blokeorik sartzen; nuklo helburuak denbora-konstanteko konparazioz 16 byt-eko MAC edo eratorritako giltza egiaztatzen du, pasatuta gero nuklo horren `AbortSource`-k saioa jakinarazten du.
+Utzerik eskatzeko eskaerek nukleo edozeinetan irits daitezke; `CancelHub`-ek helbide-sarrera bat PIDaren arabera soilik hautatzen du, blokeorik sartu gabe. Nukleo helmugak 16 byteko MAC bat edo hartutako gakoa denbora konstanteko konparazio baten bidez egiaztatzen du, eta egiaztapena onartu ondoren soilik jakinarazten dio bere `AbortSource`-ek saioari.
 
-TLS zuzeneak `MSG_PEEK` erabiltzen du byte bakarra ikusteko, jasotze-zerrenda ez da kontsumitzen; elkartua, autenticazioa eta replikazio-markoek guztiak `PgStream` eta nuklo-malko-pool berdinak erabiltzen dituzte.
+TLS zuzenak `MSG_PEEK` erabiltzen du byte bakarra aztertzeko, jasotzeko ilara kontsumitu gabe; eskualdaketa, autentifikazioa eta erreplikazio-markoak `PgStream` bera eta nukleo bakoitzeko buferr-pool bera berrerabiltzen dituzte.

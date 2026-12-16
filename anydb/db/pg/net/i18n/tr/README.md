@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-anydb'nin ağ erişim katmanı: Her hio çalışma çekirdeği TCP ve Unix alan soketlerini bağımsız olarak dinler, PostgreSQL başlatma müzakeresini ve TLS yükseltmesini tamamlar; yeniden kullanılabilir çerçeve akışları, çekirdekler arası iptal yönlendirmesi ve zarif kapatma sağlar.
+anydb'nin ağ erişim katmanı: her hio işçi çekirdeği, TCP ve Unix alan soketlerinde bağımsız olarak dinler, PostgreSQL başlatma müzakeresini ve TLS yükseltmesini tamamlar; ayrıca yeniden kullanılabilir çerçevelenmiş akışlar, çekirdekler arası iptal yönlendirmesi ve zarif kapatma işlevleri sunar.
 
-[hio](https://atomgit.com/net3/hio) tabanlı tek çekirdekli çalışma zamanında sıcak yol, iş parçacıkları arasında durum paylaşımı yapmaz. Kapatma, sinyal watch ve sıfır arabellekli kapatma yayınıyla tetiklenir; zamanlayıcı sorgulaması yoktur.
+[hio](https://atomgit.com/net3/hio) tabanlı tek çekirdekli bir çalışma zamanı; sıcak yollar, iş parçacıkları arasında hiçbir durum paylaşmaz. Kapatma işlemi, sinyal izleyicileri ve sıfır arabellekli kapatma yayını tarafından yönetilir—periyodik sorgulama yapılmaz.
 
 ## Özellikler
 
-- Her çekirdek `bind_reused` ile aynı TCP adresini dinler; çekirdek bağlantıları çeşitli çekirdek kuyruklarına dağıtır. Aynı arayüz, `/tmp/.s.PGSQL.<port>` biçimindeki yerel soketleri de destekler.
-- Başlatma paketi ana sürüm 3'ün herhangi bir alt sürümünü kabul eder; 3.2'den yüksek alt sürümler sunucuya devredilir ve `NegotiateProtocolVersion` gönderilir; aktarım katmanı önceden reddetmez.
-- `SSLRequest` yerinde olarak [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) sürümüne yükseltilir; bağlantı bu çekirdeğin `NetCore::shared_pool()` arabellek havuzunu paylaşır.
-- İlk bayt `0x16` olduğunda doğrudan TLS (`sslnegotiation=direct`) olarak işlenir: Önce peek ile keşif yapılır, baytlar çekirdek alım kuyruğunda kalır, TLS katmanı ClientHello'yu doğrudan okur; önek birleştirme veya `SSLRequest` bekleme gerekmez.
-- `hio`'nun `tls` özelliği etkinleştirildiğinde kTLS kullanılır: El sıkışma tamamlandığında trafik anahtarı çekirdeğe devredilir ve kullanıcı modu TLS durumu sıfırlanır; çekirdeğin kayıt sınırlarında bildirdiği `-EIO` (karşı tarafın `close_notify`'i) normal EOF olarak normalize edilir.
-- `NetCfg::tls_mode` seçenekleri `Disabled`, `Allow` ve `Require`'dır: Sertifika yapılandırılmad
-- TLS sertifikaları `TlsAcceptorSlot` üzerinden tek çekirdekli sıcak değiştirme ile değiştirilir; SIGHUP dosyaların yeniden okunmasını tetikler, devam elindeki el sıkışma eski sertifikayı kullanmaya devam eder.
-- `PgStream` yalnızca ilk okumada tampon havuzundan 4 KiB'lik blok kiralır; normal çerçeveler kopyalanmaz; boşta durulurken okuma/yazma tamponu tutulmaz, boşta bekleme yalnızca `AsyncReadable::readable()`'i kapsar, zaman aşımı devam elindeki `io.read`'i iptal etmez.
-- Şifresiz metin ve kTLS bağlantıları `into_idle` ile `IdleState`'a kurutulur ve `hio::idle::IdleTcpSet` içine park edilir; `from_idle` sonraki okumaları yeniden başlatır, hâlâ tamponlanmış bayt varsa `WouldBlock` döndürür. Şifresiz metnin ilk okuması `recv_managed()` üzerinden yapılır.
-- `CancelHub`, `CancelReq`'i `pid % core_cnt` yöntemine göre oturumun bulunduğu çekirdeğe yönlendirir; `CancelRegistry` yalnızca 16 baytlık anahtarlı MAC tutar, `derive_cancel_secret` anahtarı `pid`, bağlantı kuşağı ve protokol sürümüne göre durum bilgisiz türetebilir.
-- `Shutdown`, `watch_shutdown_with` ile `hio::chan` kapatma yayını tarafından uyandırılır; `wait()` herhangi bir anket aralığı ayarlamaz.
-- İstemci tarafında bağlantı `connect_tcp` (Happy Eyeballs v2) ve `connect_uds` üzerinden kurular; `PgReplClient` çıkış yönlü mantıksal kopyalama bağlantıları sağlar.
+- Her çekirdek, `bind_reused` aracılığıyla aynı TCP adresinde dinler; çekirdek, bağlantıları çekirdek başına kuyruklara dağıtır. Aynı arayüz, `/tmp/.s.PGSQL.<port>` biçimindeki yerel soketleri de destekler.
+- Başlatma paketi, 3. ana sürümünün herhangi bir alt sürümünü kabul eder; 3.2'nin üzerindeki alt sürümler, yedekleme amacıyla sunucuya iletilir ve sunucu `NegotiateProtocolVersion` gönderir. Taşıma katmanı erken aşamada reddetme yapmaz.
+- `SSLRequest`, yerinde olarak [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) sürümüne yükseltilir; bağlantılar, çekirdek başına `NetCore::shared_pool()` arabellek havuzunu paylaşır.
+- İlk bayt `0x16` olduğunda, doğrudan TLS (`sslnegotiation=direct`) etkin durumdadır: baytların çekirdek alım kuyruğunda kalması için önce bir önizleme yapılır; TLS katmanı, önek birleştirme veya `SSLRequest` bekleme olmaksızın ClientHello'yu doğrudan okur.
+- `hio`'nun `tls` özelliği etkinleştirildiğinde, trafik kTLS üzerinden geçer: el sıkışma tamamlandığında, trafik anahtarları çekirdeğe devredilir ve kullanıcı alanındaki TLS durumu sıfırlanır; çekirdek tarafından kayıt sınırlarında (karşı tarafın `close_notify` mesajı) bildirilen `-EIO` hatası, temiz bir EOF olarak normalize edilir.
+- `NetCfg::tls_mode` modları `Disabled`, `Allow` ve `Require` şeklindedir: sertifika yapılandırılmadığında, `Allow` modu `Disabled` moduna düşerek sıfır sertifikalı başlatmayı mümkün kılar; `Require` modu ise düz metinli bir `StartupMessage` için SQLSTATE `28000` hatasını döndürür.
+- TLS sertifikaları, `TlsAcceptorSlot` aracılığıyla çekirdek başına sıcak bir şekilde değiştirilebilir; SIGHUP sinyali dosyanın yeniden okunmasını tetiklerken, devam eden el sıkışmalar eski sertifika ile sürer.
+- `PgStream`, arabellek havuzundan yalnızca ilk okumada 4 KiB'lik bir blok ödünç alır; normal çerçeveler kopyalanmaz. Boşta olunduğunda hiçbir okuma/yazma arabelleği tutulmaz; boşta bekleme yalnızca `AsyncReadable::readable()` işlevini sarmalar ve bir zaman aşımı, devam eden bir `io.read` işlemini iptal etmez.
+- Hem düz metin hem de kTLS bağlantıları, `into_idle` aracılığıyla `IdleState` durumuna geçirilebilir ve `hio::idle::IdleTcpSet` içinde bekletilebilir; `from_idle` sonraki okumaları yeniden başlatır ve arabelleklenmiş baytlar kaldığında `WouldBlock` hatasını döndürür. İlk düz metin okuması `recv_managed()` işlevinden geçer.
+- `CancelHub`, `CancelReq`'yi `pid % core_cnt` üzerinden oturumun çekirdeğine yönlendirir; `CancelRegistry` yalnızca 16 baytlık anahtarlı bir MAC depolar ve `derive_cancel_secret`, anahtarları `pid`, bağlantı nesli ve protokol sürümünden durum bağımsız olarak türetir.
+- `Shutdown`, `watch_shutdown_with` ve `hio::chan` kapatma yayını tarafından uyandırılır; `wait()` herhangi bir anket aralığı kullanmaz.
+- İstemci, `connect_tcp` (Happy Eyeballs v2) ve `connect_uds` arama işlemlerini birleştirir; `PgReplClient` dışa yönelik mantıksal replikasyon bağlantıları sağlar.
 
 ## Kullanım
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Başlatma paketini takiben gelen her protokol çerçevesini yankılar.
+// Başlangıç paketinden sonra her protokol çerçevesini yansıtır.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // Okunacak istek yokken hemen geri yazar, gecikmeli ACK'den kaçınır.
+    // Bekleyen okuma olmadığı durumda hemen geri yazarak gecikmeli ACK'den kaçınır.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-Çok çekirdekli çalıştırmada `#[hio::main(core_cnt = 2, mode = "each")]` kullanılır; her çekirdek aynı bağlama mantığını çalıştırarak adresi yeniden kullanır. Tam örnek için `examples/echo.rs`'a bakın.
+Çok çekirdekli çalışma zamanları için `#[hio::main(core_cnt = 2, mode = "each")]` kullanın; her çekirdek, adresi paylaşmak için aynı bağlama mantığını çalıştırır. Tam bir örnek için `examples/echo.rs` dosyasına bakın.
 
-## Arayüz
+## API
 
 ### Dinleme
 
-- `Listener::bind_tcp`: `bind_reused` ile TCP'ye bağlar; birden çok çekirdek aynı adrese bağlanabilir.
-- `Listener::bind_uds`: Unix alan soketine bağlar; `uds_path(port)` PostgreSQL varsayılan yolunu verir.
-- `Listener::accept`: Bağlantıyı kabul eder ve gerektiğinde `SSLRequest`/TLS müzakeresini tamamlar; `Incoming::Conn` veya `Incoming::Cancel` döndürür.
-- `Listener::serve`: Her oturumu satır içi işler; eşzamanlı oturumlar `anydb_net::CoreServer` tarafından topluca zamanlanır.
-- `NetCfg`: Çerçeve kanalı, TLS, `TlsMode`, iptal yönlendirmesi, başlatma zaman aşımı ve `TCP_NODELAY` (varsayılan olarak açık) yapılandırmasını sağlar; `tcp_defer_accept`, `keep_alive` ve `tcp_user_timeout` sırasıyla `TCP_DEFER_ACCEPT`, `TCP_KEEP*` ve `TCP_USER_TIMEOUT`'a eşlenir, varsayılan olarak kapalıdır; arka uç tarafından desteklenmeyen seçenekler yalnızca hata ayıklama günlüğüne yazılır, kabul işlemini kesmez; `effective_tls_mode` fiilen uygulanacak politikayı belirtir.
-- Dinleyici `SO_RCVBUF`/`SO_SNDBUF` ayarlamaz; alım/iletim tamponlarının çekirdek tarafından otomatik ayarlanmasına bırakır.
+- `Listener::bind_tcp`: `bind_reused` üzerinden TCP'ye bağlanır; birden fazla çekirdek aynı adrese bağlanabilir.
+- `Listener::bind_uds`: bir Unix alan soketini bağlar; `uds_path(port)`, PostgreSQL varsayılan yolunu verir.
+- `Listener::accept`: bir bağlantıyı kabul eder ve gerektiğinde `SSLRequest`/TLS müzakeresini tamamlayarak `Incoming::Conn` veya `Incoming::Cancel` döndürür.
+- `Listener::serve`: her oturumu doğrudan işler; eş zamanlı oturumlar `anydb_net::CoreServer`'a eşit biçimde dağıtılır.
+- `NetCfg`: çerçeve kanallarını, TLS'yi, `TlsMode`'ü, iptal yönlendirmesini, başlangıç zaman aşımını ve `TCP_NODELAY`'i (varsayılan olarak etkin) yapılandırır; `tcp_defer_accept`, `keep_alive` ve `tcp_user_timeout` sırasıyla `TCP_DEFER_ACCEPT`, `TCP_KEEP*` ve `TCP_USER_TIMEOUT`'a eşlenir, tümü varsayılan olarak kapalıdır—arka uç bir seçeneği desteklemiyorsa, bağlantı kabulünü kesmeden bir hata ayıklama günlüğü kaydedilir; `effective_tls_mode` fiili uygulama politikasını bildirir.
+- Dinleyiciler `SO_RCVBUF`/`SO_SNDBUF` ayarlarını yapmaz; alım ve gönderim arabellekleri çekirdeğin otomatik ayarlamasına bırakılır.
 
-### Oturum
+### Oturumlar
 
-- `Conn::read_startup`: Başlatma paketini okur.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: Tipli çerçeve okuma/yazma.
-- `PgStream::buffered_in`: Tamponlanmış ancak henüz tüketilmemiş istek bayt sayısı.
-- `PgStream::pending_out`: Flush bekleyen yanıt bayt sayısı.
-- `Conn::into_idle` / `Conn::from_idle`: Boşta bağlantının kurutulması ve yeniden canlandırılması; `PgStream::into_idle` hâlâ alım/iletim tamponu varsa `Error::IdleWouldBlock` döndürür.
+- `Conn::read_startup`: başlangıç paketini okur.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: türü belirlenmiş çerçeve G/Ç işlemleri.
+- `PgStream::buffered_in`: arabelleğe alınmış ancak henüz tüketilmemiş istek baytı sayısı.
+- `PgStream::pending_out`: boşaltılmayı bekleyen yanıt baytı sayısı.
+- `Conn::into_idle` / `Conn::from_idle`: boşta bağlantıları dehidrate eder ve geri yükler; `PgStream::into_idle`, gönderim veya alım arabellekleri hâlâ mevcutsa `Error::IdleWouldBlock` döndürür.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: Şifresiz metin, hibrit ve zorunlu TLS; `Require` şifresiz metin ile başlatmayı reddeder ve `28000`'e eşler.
-- `TlsSource::pem` / `der`：Sertifika kaynağı; PEM dosyalarını veya çalışma zamanında oluşturulan DER formatını destekler.
-- `TlsAcceptorSlot::new` / `with_pool`：Bu çekirdeğin acceptor'ını oluşturur ve tampon havuzunu paylaşır.
-- `TlsAcceptorSlot::reload` / `install`：Sertifikayı yeniden okur veya değiştirir.
-- `TlsAcceptorSlot::arm_reload`：SIGHUP ile otomatik sıcak geçiş yapar.
+- `TlsMode::{Disabled, Allow, Require}`: düz metin, karışık ve zorunlu TLS; `Require`, düz metinli başlangıcı reddeder ve `28000` hata koduna eşlenir.
+- `TlsSource::pem` / `der`: sertifika kaynağı; PEM dosyalarını veya çalışma zamanında oluşturulan DER formatını destekler.
+- `TlsAcceptorSlot::new` / `with_pool`: bu çekirdek için bir kabul edici oluşturur, arabellek havuzunu paylaşır.
+- `TlsAcceptorSlot::reload` / `install`: sertifikayı yeniden yükler veya değiştirir.
+- `TlsAcceptorSlot::arm_reload`: SIGHUP alındığında otomatik sıcak değiştirme.
 
 ### İptal ve kapatma
 
-- `CancelReq`：Sabit uzunluklu POD; pid, anahtar uzunluğu ve 256 baytlık anahtar tamponu taşır; `new` 4 ila 256 bayt aralığını doğrular, `secret_slice` geçerli ön eki alır.
-- `CancelHub::new`：Her çekirdek için kilitsiz bir gelen kutusu oluşturur.
-- `CancelHub::pid_for` / `owner_of` / `route`：pid'ye göre tam `CancelReq`'i tahsis eder, konumlandırır ve yönlendirir; `route_u32` eski sıfır anahtarlı çağrılarla uyumludur.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`：Bu çekirdekteki oturum kaydını ve sabit zamandaki doğrulamayı yönetir; girdiler yalnızca 16 baytlık MAC olarak saklanır; `register_u32` eski çağrılarla uyumludur.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`：`pid`'ye, `conn_epoch`'a ve protokol sürümüne göre `CancelKey`'i durumdan bağımsız olarak türetir; boşta olan oturumların anahtar saklamasına gerek kalmaz.
-- `is_ktls_close_notify`：kTLS kayıt sınırlarındaki `EIO`'yu tanır.
-- `serve_cancel`：Oturumun bulunduğu çekirdekte iptal isteklerini tüketir; doğrulama başarısızlığı `AbortToken` tetiklemez.
-- `Shutdown`：Paylaşılan SIGINT/SIGTERM mandalını ve kapatma yayılımını klonlar; `wait` olay güdümlü bekleme yapar, `trigger` manuel tetikleme gerçekleştirir.
+- `CancelReq`: bir pid, anahtar uzunluğu ve 256 baytlık bir anahtar arabelleği taşıyan sabit boyutlu bir POD; `new` 4 ila 256 bayt aralığını doğrular, `secret_slice` geçerli ön eki döndürür.
+- `CancelHub::new`: her çekirdek için kilit gerektirmeyen bir gelen kutusu oluşturur.
+- `CancelHub::pid_for` / `owner_of` / `route`: bir `CancelReq`'i pid'ye göre tahsis eder, bulur ve yönlendirir; `route_u32`, eski sıfır anahtarlı çağrılarla uyumludur.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: bir oturumu bu çekirdekte sabit süreli doğrulama ile kaydeder; girdiler yalnızca 16 baytlık bir MAC saklar; `register_u32`, eski çağrılarla uyumludur.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: `pid`, `conn_epoch` ve protokol sürümünden bir `CancelKey`'i durumsuz olarak türetir; boşta oturumların anahtar saklaması gerekmez.
+- `is_ktls_close_notify`: kTLS kayıt sınırlarında `EIO` algılar.
+- `serve_cancel`: oturumun bulunduğu çekirdek üzerindeki iptal isteklerini tüketir; doğrulama hataları `AbortToken` tetiklemez.
+- `Shutdown`: paylaşılan SIGINT/SIGTERM mandalını ve kapatma yayınlamasını klonlar; `wait` olay tabanlı olarak bloklar, `trigger` manuel olarak başlatır.
 
 ### İstemci
 
-- `connect_tcp`：Happy Eyeballs v2; ad önce çift yığın çözünürlükle işlenir, ardından eşzamanlı yarışma yapılır.
-- `connect_uds`：Yerel soket üzerinden bağlanır.
-- `dial`：`Endpoint`'e göre birleşik seçim yapar.
-- `ReplCfg`, `PgReplClient`：`replication=database` ile başlar, SCRAM-SHA-256 kimlik doğrulaması kullanır ve isteğe bağlı kullanıcı modu TLS destekler (anahtar çıkarma etkinleştirilmez); `start_replication` `START_REPLICATION` gönderir ve `CopyBothResponse`'e kadar veri tüketir; ardından `XLogData`, `PrimaryKeepalive` ve `StandbyStatusUpdate` gönderilip alınır; `stream_mut` diğer replikasyon komutlarının aynı çerçeve kanalını yeniden kullanmasını sağlar.
+- `connect_tcp`: Happy Eyeballs v2; önce çift yığınlı ağ için ana bilgisayar adını çözer, ardından bağlantıları aralıklı olarak gerçekleştirir.
+- `connect_uds`: yerel bir sokete bağlanır.
+- `dial`: `Endpoint`'e göre tekdüze bir seçim yapar.
+- `ReplCfg`, `PgReplClient`: `replication=database` ile başlar, SCRAM-SHA-256 kimlik doğrulaması, isteğe bağlı kullanıcı alanı TLS (anahtar çıkarma olmadan); `start_replication`, `START_REPLICATION` gönderir ve `CopyBothResponse`'ye kadar tüketir, ardından `XLogData`, `PrimaryKeepalive` ve `StandbyStatusUpdate` arasında veri alışverişi yapar; `stream_mut`, diğer replikasyon komutlarının aynı çerçeve kanalını yeniden kullanmasına olanak tanır.
 
-## Tasarımın temel noktaları
+## Tasarımın öne çıkan özellikleri
 
-Okuma tamponları `BufPool`'dan kiralanır: ilk blok sabit 4 KiB'tir; bir çerçeve bir veya iki okuma içinden geldiğinde doğrudan kiralanır ve çerçeve bazlı kopyalama yapılmaz. 64 KiB havuz sınırını aşan çerçeveler yığın tamponuna geri düşer, kapasite mevcut boyuta göre iki katına çıkarılır ve okuma amortize O(n)'dir; tamamen tüketildikten sonra 4'ten fazla okuma bloğunu aşan tamponlar serbest bırakılır, yazma tamponları flush'ten hemen sonra iade edilir ve boş bağlantılar kullanıcı modu tamponu işgal etmez.
+Okuma arabellekleri `BufPool`'dan kiralanır: ilk blok 4 KiB olarak sabitlenmiştir ve bir çerçeve bir veya iki okuma işlemi içinde ulaştığında, çerçeve başına kopyalama yapılmaksızın doğrudan ödünç alınır. 64 KiB havuz sınırını aşan çerçeveler yığın arabelleğine geçer; kapasite mevcut boyuta göre iki katına çıkar ve okumalar amortize O(n) zaman alır. Tamamen tüketildikten sonra 4 okuma bloğunu aşan arabellekler serbest bırakılır. Yazma arabellekleri, boşaltma işleminden hemen sonra geri verilir ve boşta bağlantılar kullanıcı alanı arabelleği tutmaz.
 
-Yazma tarafı çerçeve bazında toplu birikim yapar. Bir grup ilk bölümün kapasitesini aştığında ikinci bir bölüm açılır ve ilk bölümün tamamı daha büyük bir tampona kopyalanmaz; flush `hio_buf::IoPair` aracılığıyla iki bölümü tek bir `writev` çağrısına teslim eder, bu nedenle hat içi yanıt genellikle yalnızca bir sistem çağrısı üretir.
+Yazma işlemleri çerçeve başına gruplandırılır. Bir grup, ilk segmentin kapasitesini aştığında, tüm ilk segmenti daha büyük bir arabelleğe kopyalamak yerine ikinci bir segment açılır; boşaltma işlemi, `hio_buf::IoPair` aracılığıyla her iki segmenti tek bir `writev` çağrısına iletir, bu nedenle sıralı yanıtlar genellikle tek bir sistem çağrısıyla sonuçlanır.
 
-TLS yapılandırması rustls tarafından `Arc` ile tutulur; bu, bu crate'ın tek paylaşılan sınır noktasıdır. Bağlantı kurulduktan sonra her çekirdek yalnızca `Rc<TlsAcceptor>` ve `Rc<BufPool>` tutar.
+TLS yapılandırmaları, bu kütüphanedeki tek paylaşılan sınır olan bir `Arc` arkasında rustls tarafından tutulur; bağlantı kurulduktan sonra her çekirdek yalnızca `Rc<TlsAcceptor>` ve `Rc<BufPool>` referanslarını saklar.
 
-İptal istekleri herhangi bir çekirdeğe düşebilir; `CancelHub` yalnızca pid'ye göre gelen kutusunu seçer ve kilit kullanmaz. Hedef çekirdek, 16 baytlık MAC'i veya türetilmiş anahtarı sabit zamandaki karşılaştırma ile doğrular; yalnızca başarılı olursa bu çekirdeğin `AbortSource`'u oturuma bildirim gönderir.
+İptal istekleri herhangi bir çekirdeğe ulaşabilir; `CancelHub`, yalnızca pid'ye göre bir gelen kutusu seçerek kilit kullanmaz. Hedef çekirdek, 16 baytlık bir MAC'i veya türetilmiş bir anahtarı sabit süreli karşılaştırma yoluyla doğrular ve yalnızca doğrulama başarılı olduktan sonra bu çekirdeğin `AbortSource`'u oturuma bildirim gönderir.
 
-Doğrudan TLS, `MSG_PEEK` ile yalnızca bir baytı keşfeder ve alım kuyruğunu tüketmez; el sıkışma, kimlik doğrulama ve replikasyon çerçeveleri aynı `PgStream` ve çekirdek bazlı tampon havuzunu paylaşır.
+Doğrudan TLS, alım kuyruğunu tüketmeden tek bir baytı incelemek için `MSG_PEEK` kullanır; el sıkışma, kimlik doğrulama ve replikasyon çerçevelerinin tümü aynı `PgStream`'i ve çekirdek başına arabellek havuzunu yeniden kullanır.

@@ -1,1 +1,1 @@
-# anydb_pg_binder
+# Sebarang pengikat pangkalan data PostgreSQL

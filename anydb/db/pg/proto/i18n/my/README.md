@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-PostgreSQL v3 wire protocol အတွက် Rust သန့်သန့် encoder/decoder—front-end နှင့် back-end မက်ဆေ့စ်များ၊ SCRAM-SHA-256 နှစ်ဘက် handshake၊ `anydb_base::Datum` နှင့် ချိတ်ဆက်သော text နှင့် binary format များ၊ ပေါ်လောဂီ replication အတွက် လိုအပ်သော `CopyBoth` နှင့် `pgoutput` v1–v4 encode/decode များ။
+PostgreSQL v3 wire protocol အတွက် Pure Rust codec: front-end နှင့် back-end messages၊ bidirectional SCRAM-SHA-256 handshake၊ `anydb_base::Datum` နှင့် interoperable ဖြစ်သော text နှင့် binary formats၊ logical replication အတွက် `CopyBoth` နှင့် `pgoutput` v1–v4 codec များ။
 
-Async runtime ကို မမှီခိုဘဲ socket ကို မထိန်းထားပါ။ မက်ဆေ့စ်များသည် ရရှိထားသော byte များကို တိုက်ရိုက် borrow ယူသည်။ Encode ပြီးသော အချက်အလက်ကို caller က implement လုပ်ထားသော `WireBuf` သို့ ရေးသွင်းသည်။ Network layer က pooled send block သို့ တိုက်ရိုက်ရေးသွင်းနိုင်ပြီး မူ
+async runtime dependency မရှိ၊ socket ownership မရှိ။ Messages များက လက်ခံရရှိသော bytes များကို တိုက်ရိုက် borrow လုပ်သည်; encoding သည် caller မှ implement လုပ်ထားသော `WireBuf` သို့ ရေးသားပြီး၊ network layer က pooled send buffers သို့ တိုက်ရိုက် ရေးသားနိုင်ကာ four-byte length ကို in-place ဖြင့် backfill လုပ်နိုင်သည်။ Framing နှင့် coalescing ကို network layer က စီမံခန့်ခွဲသည်; ဤ crate သည် per-frame byte counts နှင့် parameter counts များကို စစ်ဆေးခြင်းသာ ပြုလုပ်သည်။
 
-ချဲ့ထွင်ရှာဖွေမှုတွင် `Parse` ပါရာမီတာ OID၊ `Bind` ပါရာမီတာတန်ဖိုးများနှင့် ပုံစံကုဒ်များကို ပုံမှန်အရွယ်အစားအတွင်း တိုက်ရိုက် inline သိမ်းဆည်းထားသည် (ပါရာမီတာ ၈ ခု၊ ပုံစံကုဒ် ၂ ခု)။ မက်ဆေ့တစ်ခုစီသည် ဤစာရင်းများအတွက် heap memory ကို သီးသန့်မခွဲဝေပါ။ inline capacity ကို ကျော်လွန်သည့်အခါသာ heap သို့ ပြန်လည်ဆုတ်ယူသည်။
+Extended queries အတွက် `Parse` parameter OIDs၊ `Bind` parameter values၊ format codes များကို common sizes (8 parameters၊ 2 format codes) အထိ inline တွင် သိမ်းဆည်းထားသည်; ဤ lists များအတွက် per-message heap allocation မပြုလုပ်ပါ။ Inline capacity ကျော်လွန်သည့်အခါသာ heap allocation စတင်ဖြစ်ပေါ်သည်။
 
-စတင်မှုအဆင့်တွင် v3.0 မှ v3.2 အထိ ထောက်ပံ့သည်: `CancelRequest` နှင့် `BackendKeyData` ၏ key အလျားကို wire length အတိုင်း ဖတ်ရှုသည်။ v3.2 သည် ဘိုက် ၄ မှ ၂၅၆ အထိ key များကို သယ်ဆောင်နိုင်သည်။ `PG19_PARAMETER_STATUS` သည် PG 19 စတင်မှုပြီးဆုံးပြီးနောက် ပြန်လည်ပို့သင့်သော စံပါရာမီတာများကို ဖော်ပြသည်။
+Startup phase သည် v3.0 မှ v3.2 အထိ support လုပ်သည်: `CancelRequest` နှင့် `BackendKeyData` အတွက် key length ကို on-wire length မှ parse လုပ်ပြီး၊ v3.2 သည် 4 မှ 256 bytes အထိ keys များကို carry လုပ်နိုင်သည်။ `PG19_PARAMETER_STATUS` သည် PG 19 startup ပြီးဆုံးပြီးနောက် server သည် report လုပ်သင့်သော standard parameters များကို စာရင်းပြသထားသည်။
 
-## အသုံးပြုပုံ
+## အသုံးပြုနည်း
 
-### မက်ဆေ့နှင့် ဖရိမ်များ
+### Messages နှင့် Frames
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // စတင်မှုပါရာမီတာများသည် builder ကို borrow လုပ်ထားသဖြင့် encoding ပြီးဆုံးမီ အသက်ရှင်နေရန် လိုအပ်သည်
+  // Startup params များက builder မှ borrow လုပ်သည်; encoding ပြီးဆုံးမချင်း အသက်ရှင်နေရမည်
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Query နှင့် Sync သည် အနီးစပ်ဆုံး မက်ဆေ့နှစ်ခုဖြစ်ပြီး parser သည် ဘိုက်အစုတစ်ခုတည်းမှ အစဉ်လိုက် ယူဆောင်သည်
+  // Query နှင့် Sync သည် အနီးစပ်ဆုံး message နှစ်ခုဖြစ်သည်; parser သည် အလားတူ byte slice မှ စီတစ်ချက်စီ ထုတ်ယူသည်
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // ချဲ့ထွင်ကိန်းပြည့်များသည် ပုံသေ OID နှင့် big-endian binary ပုံစံကို အသုံးပြုသည်
+  // Extended integers သည် fixed OID နှင့် big-endian binary format ကို အသုံးပြုသည်
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,11 +56,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-အပြည့်အစုံဥပမာကို `examples/wire_round_trip.rs` တွင် ကြည့်နိုင်သည်။
+`examples/wire_round_trip.rs` တွင် ပြည့်စုံသော ဥပမာကို ကြည့်ပါ။
 
-Decode ရလဒ်သည် input ဘိုက်များကို borrow လုပ်ထားသဖြင့် နောက်တစ်ကြိမ် ဖတ်ရှုမှုမပြုလုပ်မီ ယခင်မက်ဆေ့ကို ပယ်ချရမည်။
+Decode လုပ်ပြီးသော ရလဒ်များသည် input bytes မှ borrow လုပ်ထားသောကြောင့် နောက်တစ်ကြိမ် parse လုပ်မည်ဆိုပါက အရင် message ကို drop လုပ်ရပါမည်။
 
-### အတည်ပြုမှု
+### အသိအမှတ်ပြုခြင်း
 
 ```rust
 use std::error::Error;
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // လက်တွေ့တပ်ဆင်မှုတွင် verifier သည် pg_authid မှ ရရှိသည်
+  // Production environment တွင် verifier သည် pg_authid မှ လာပါသည်
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // ပုံသေ nonce သည် ထပ်တလဲလဲဖန်တီးနိုင်စေရန် အထောက်အကူပြုသည်။ server ထဲတွင် ServerExchange::random ကို အသုံးပြုနိုင်သည်
+  // Fixed nonce သုံးခြင်းဖြင့် reproducible ဖြစ်စေသည်; server များသည် ServerExchange::random သို့ ကူးပြောင်းနိုင်ပါသည်
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-အပြည့်အစုံဥပမာကို `examples/scram_handshake.rs` တွင် ကြည့်နိုင်သည်။
+`examples/scram_handshake.rs` တွင် ပြည့်စုံသော ဥပမာကို ကြည့်ပါ။
 
-## အင်တာဖေ့စ်များ
+## API
 
-### စတင်မှုနှင့် front-end
+### Startup နှင့် Front-End
 
-- `FeStartupPacket`: `StartupMessage`၊ `SSLRequest`၊ `GSSENCRequest`၊ `CancelRequest`။ `CancelRequest` ၏ `secret` သည် borrowed slice ဖြစ်ပြီး အလျားကို ဘိုက် ၄ မှ ၂၅၆ အထိ ကန့်သတ်ထားသည်။ စတင်မှုပါရာမီတာများတွင် `user`၊ `database`၊ `options` နှင့် `application_name` accessors ပါဝင်သည်။
-- `PROTOCOL_VERSION_3`၊ `PROTOCOL_VERSION_3_2`: protocol ဗားရှင်းနံပါတ်များ။ `SslRequest { direct }` သည် ပထမဘိုက်မှစ၍ TLS ClientHello ဖြစ်သော direct TLS ဆက်သွယ်မှုကို သတ်မှတ်သည်။
-- `PG19_PARAMETER_STATUS`၊ `SERVER_VERSION`၊ `SERVER_VERSION_NUM`၊ `CLIENT_ENCODING`၊ `DATE_STYLE`၊ `TIME_ZONE`: PG 19 စတင်မှုညှိနှိုင်းမှုပါရာမီတာများ။
-- `StartupParamBuilder`: `name\0value` ပါရာမီတာတွဲများကို ဆက်စပ်တည်ဆောက်သည်။ `StartupParam` သည် ၎င်း၏ ဘိုက်များကို borrow လုပ်ပြီး iterate လုပ်သည်။
-- `FeMessage`: `Query`၊ `Parse`၊ `Bind`၊ `Describe`၊ `Execute`၊ `Close`၊ `Sync`၊ `Flush`၊ `Terminate`၊ `CopyData`၊ `CopyDone`၊ `CopyFail`၊ `PasswordMessage`၊ `SaslInitialResponse`၊ `SaslResponse`။
-- `AuthKind`: မျှဝေထားသော `p` marker ကို plaintext/MD5 password သို့မဟုတ် SASL response အဖြစ် ဖတ်ရှုရန် ရွေးချယ်သည်။
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest` ထဲက `secret` သည် 4 မှ 256 bytes အထိ length limit ဖြစ်သော borrowed slice ဖြစ်ပါသည်။ Startup parameters မှ `user`, `database`, `options`, နှင့် `application_name` accessors များကို expose လုပ်ထားပါသည်။
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: protocol version numbers; `SslRequest { direct }` သည် ပထမ byte သည် TLS ClientHello ဖြစ်သော direct TLS connection ကို flag ပေးပါသည်။
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 startup negotiation parameters များ။
+- `StartupParamBuilder`: `name\0value` parameter pairs များကို concatenate လုပ်သည်; `StartupParam` သည် ၎င်း byte iterator ကို borrow လုပ်သည်။
+- `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`။
+- `AuthKind`: shared `p` marker ကို plain/MD5 password တစ်ခုအဖြစ် သို့မဟုတ် SASL response တစ်ခုအဖြစ် parse လုပ်မည်ကို select လုပ်သည်။
 
-### backend
+### Back-End
 
-- `BeMessage`: `Authentication*`၊ `ParameterStatus`၊ `BackendKeyData`၊ `ReadyForQuery`၊ `RowDescription`၊ `DataRow`၊ `CommandComplete`၊ `ParseComplete`၊ `BindComplete`၊ `CloseComplete`၊ `NoData`၊ `ParameterDescription`၊ `EmptyQueryResponse`၊ `NegotiateProtocolVersion`၊ `ErrorResponse`၊ `NoticeResponse`၊ `NotificationResponse`၊ `CopyInResponse`၊ `CopyOutResponse`၊ `CopyBothResponse`၊ `CopyData`၊ `CopyDone`၊ `CopyFail` အားလုံး ပါဝင်သည်။
-- `ErrorResponse`: အပြည့်အစုံ `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` fields များ။
-- `SqlState`: ဘိုက် ၅ ခုပါ SQLSTATE ဖြစ်ပြီး အသုံးများသော conditions များကို associated constants များဖြင့် ပံ့ပိုးထားသည်။ transaction timeout `25P04`၊ idle transaction timeout `25P03`၊ lock unavailable `55P03`၊ idle session timeout `57P05`၊ failed transaction `25P02`၊ deadlock `40P01` နှင့် active transaction အတွင်း ချုပ်ပပိတ်ထားသော operations `25001` တို့ ပါဝင်သည်။
-- `FieldDescription`: column name၊ table OID၊ attribute number၊ type OID၊ width၊ type modifier နှင့် format တို့ ပါဝင်သည်။ `new_array` သည် 1-dimensional array column ကို ဖန်တီးပြီး element type တွင် array OID မရှိပါက `None` ကို ပြန်ပေးသည်။
+- `BeMessage` : `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail` ဆိုသည့် စာရင်းအားလုံး ပါဝင်ပါသည်။
+- `ErrorResponse` : `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` ကိုယ်လုံးများအားလုံး ပါဝင်ပါသည်။
+- `SqlState` : ၅-အက္ခရာ SQLSTATE; ယေဘုယျ အခြေအနေများကို associated constants အဖြစ် ရရှိနိုင်ပါသည်; transaction timeout `25P04`, idle-in-transaction timeout `25P03`, lock not available `55P03`, idle session timeout `57P05`, failed transaction `25P02`, deadlock `40P01`, နှင့် active transaction တွင် operation disallowed `25001` တို့ ပါဝင်ပါသည်။
+- `FieldDescription` : ကော်လံအမည်, table OID, attribute number, type OID, width, type modifier, နှင့် format; `new_array` သည် တစ်-တြစ် array ကော်လံကို ဖန်တီးပြီး element type တွင် array OID မရှိပါက `None` ကို ပြန်ပေးပါသည်။
 
-### Encoding နှင့် ကန့်သတ်ချက်များ
+### Encoding နှင့် အကန့်အသတ်များ
 
-- `WireBuf`: encoding target interface ဖြစ်ပြီး `Vec<u8>` သည် default implementation ဖြစ်သည်။ network layer သည် pooled send blocks အတွက် ၎င်းကို implement လုပ်နိုင်ပြီး မက်ဆေ့များကို send block ထဲသို့ တိုက်ရိုက်ရေးသွင်းနိုင်သည်။
-- `MAX_FRAME_LEN`: default တစ်ဖရိမ်အမြင့်ဆုံး 64 MiB။ ကြေညာထားသော အလျားသည် အမြင့်ဆုံးကို ကျော်လွန်ပါက ပယ်ချမည်။
-- `MAX_UNAUTH_FRAME_LEN`: authentication မပြီးဆုံးမီ တစ်ဖရိမ်အမြင့်ဆုံး 16 KiB ဖြစ်ပြီး unauthenticated connections မှ buffer ကို အလွန်အကျွံမစွဲထွက်စေရန် ကာကွယ်သည်။
-- `MAX_PARAM_COUNT`၊ `MAX_FIELD_COUNT`၊ `MAX_ARRAY_LEN`: parameters၊ result columns နှင့် array elements ၏ count အမြင့်ဆုံးများ။
-- `MAX_SASL_METHOD`: တစ်ကြိမ်သော authentication request တွင် ကြေညာနိုင်သော SASL mechanisms အရေအတွက်၏ အမြင့်ဆုံး။
-- `MAX_STARTUP_PACKET_LEN`：စတင်ချိတ်ဆက်မှု ပါကက်အရွယ်အစား အများဆုံးကန့်သတ်ချက်ဖြစ်ပြီး PostgreSQL ၏ ဘိုက် ၁၀,၀၀၀ နှင့် ကိုက်ညီသည်။
+- `WireBuf` : encoding target interface; `Vec<u8>` သည် default implementation ဖြစ်သည်; network layer သည် pooled send buffers အတွက် message များကို buffer တွင် တိုက်ရိုက်ရေးသားရန် implement လုပ်နိုင်ပါသည်။
+- `MAX_FRAME_LEN` : default per-frame အကန့်အသတ် ၆၄ MiB; သတ်မှတ်ထားသော length ဤ အကန့်အသတ် ထက် ကျော်လွန်ပါက reject လုပ်ပါသည်။
+- `MAX_UNAUTH_FRAME_LEN` : authentication ပြီးစီးမီ per-frame အကန့်အသတ် ၁၆ KiB; unauthenticated connections များက buffer အသုံးပြုမှုကို မြှင့်တင်စေခြင်းကို ကာကွယ်ရန်။
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN` : parameter count, result column count, နှင့် array element count အတွက် အမြင့်ဆုံး အကန့်အသတ်များ။
+- `MAX_SASL_METHOD` : authentication request တစ်ခုတွင် advertise လုပ်သော SASL mechanisms အရေအတွက်၏ အမြင့်ဆုံး အကန့်အသတ်။
+- `MAX_STARTUP_PACKET_LEN` : startup packet အကြီးဆုံး အရွယ်အစား; PostgreSQL ၏ ၁၀,၀၀၀ bytes နှင့် တူညီသည်။
 
-### အမျိုးအစား OID နှင့် Datum
+### Type OIDs နှင့် Datum
 
-- `array_oid`、`element_oid`、`is_array_oid`、`type_len`：စကေလာ OID နှင့် အာရေဖ် OID တို့ကို တစ်သမတ်တည်း မြေပုံချရန် `anydb_pg_err::OidMap` နှင့် `SqlType` တို့ကို တိုက်ရိုက်ပြန်လည်အသုံးပြုပြီး ထပ်တလဲလဲ အာရေဖ် OID ဇယားများကို ထိန်းသိမ်းမည်မဟုတ်ပေ။ `typlen` သည် ကိန်းသေအလျားရှိသော အမျိုးအစားများကို ဖုံးကွယ်ပေးပြီး `cstring` သည် `-2`၊ `vector` သည် အလျားပြောင်းလဲနိုင်သော အမျိုးအစားဖြစ်သည်။
-- `DynamicOidMap`：ပုံကူးစီးဆင်းမှုထဲရှိ `Type ('Y')` ကို အခြေခံ၍ ထုတ်လွှင့်ဘက်၏ ဒိုင်းနမစ် OID များကို သင်ယူပြီး OID သို့မဟုတ် အမျိုးအစားအမည်အရ `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128` နှင့် `vector` တို့ကို နှစ်ဖက်သတ်မှတ် ရှာဖွေနိုင်သည်။
-- `encode_datum_text`、`encode_datum_binary`：ပြည့်ကိန်းများကို `itoa` ဖြင့်၊ ပုံမှန်ကိန်းများကို `zmij` ဖြင့် ထုတ်လွှတ်ဘတ်ဖ်ဖာထဲသို့ တိုက်ရိုက်ရေးသွင်းသည်။
-- `encode_datum_typed`：ကော်လံအမျိုးအစားအလိုက် `inet` နှင့် `cidr` တို့၏ စာသားရှေ့ဆက်ပိုင်းနှင့် ဘိုင်နာရီ `is_cidr` အလံတို့ကို ခွဲခြားသည်။ `timestamptz` စာသားတွင် `+00` ရွေ့လျားမှုကို ထပ်ဆောင်းသည်။
-- `DecodeBuf`：စာသားနှင့် ဘိုင်နာရီ ဖတ်ဖွင့်မှုများကို ဆောင်ရွက်သည်။ စာသားနှင့် ဘိုက်စီးရီးများသည် ဝင်ရိုးမှ အသုံးပြုခွင့်ယူပြီး `numeric`၊ escape ပြုလုပ်ပြီးသော `bytea`၊ `vector` နှင့် ဘိုင်နာရီ `varbit` တို့သည် အတွင်းဘတ်ဖ်ဖာမှ အသုံးပြုခွင့်ယူသည်။
-- `bool`၊ ပြည့်ကိန်းအလျားအားလုံး၊ `float4`/`float8`၊ `text`၊ `bytea`၊ `uuid`၊ `timestamp`၊ `timestamptz`၊ `date`၊ `time`၊ `timetz`၊ `interval`၊ `vector`၊ `jsonb`၊ `pg_lsn`၊ `bit`/`varbit`၊ `inet`/`cidr` နှင့် `numeric` တို့ကို ဖုံးကွယ်သည်။
-- `pg_lsn` ကို `Uint8` အဖြစ် ဖတ်ဖွင့်ပြီး `varbit` စာသားကို `Text` အဖြစ် ဖတ်ဖွင့်သည်။ ဤနှစ်မျိုးစလုံးသည် `Datum` တွင် သီးခြားပုံစံမရှိပေ။
-- `timestamp` ၏ `infinity` နှင့် အဆင့်မြင့်အာရေဖ်များသည် `Datum` ၏ ဖော်ပြနိုင်သည့် အကျုံးဝင်မှုအတွင်း မပါဝင်သဖြင့် `Unsupported` အမှားကို ပြန်ပို့သည်။
-- `encode_array_text`、`decode_array_text`、`encode_array_binary`、`decode_array_binary`：တစ်ဖက်သတ်အာရေဖ်များ၏ စာသားနှင့် ဘိုင်နာရီပုံစံများဖြစ်ပြီး အစိတ်အပိုင်းတစ်ခုစီကို ကြေညာထားသော အမျိုးအစားအလိုက် ကုဒ်ပြုလုပ်သည်။
-- `encode_record_binary`、`decode_record_binary`：OID 2249 ရှိသော အမည်မဲ့ composite `record` ၏ ဘိုင်နာရီ ဖီးလ်အစဉ်ဖြစ်ပြီး ဖီးလ်အကျိုးအကျေးများကို ၎င်းတို့၏ အမျိုးအစားအတိုင်း မပြောင်းလဲဘဲ ထိန်းသိမ်းထားနိုင်ကာ `text[]` ကဲ့သို့သော အာရေဖ်များကိုလည်း အလွှာခွဲ ဖွဲ့စည်းနိုင်သည်။
-- `encode_record_array_binary`、`decode_record_array_binary`：OID 2287 ရှိသော `_record` အာရေဖ်၏ ဘိုင်နာရီ သွား-လာပုံစံဖြစ်ပြီး အာရေဖ်ခေါင်းစဉ်နှင့် အစိတ်အပိုင်းတစ်ခုစီ၏ အလျားတို့ကို ကိန်းသေဖွဲ့စည်းပုံမှ တစ်သမတ်တည်း ဖတ်ဖွင့်သည်။
-- `ArrayHead`、`ArrayDimHead`、`RecordHead`、`RecordFieldHead`：`zerocopy` ကိန်းသေဖွဲ့စည်းပုံများဖြစ်ပြီး big-endian `I32`/`U32` ကို အသုံးပြုသည်။ အာရေဖ်နှင့် composite record များ၏ ရှေ့ဆက်ပိုင်းကို ဘိုက်ရွေ့လျားမှုအရ လက်ဖြင့် ခွဲယူတော့မည်မဟုတ်ပေ။
-- `RECORD_OID`、`RECORD_ARRAY_OID`、`UNKNOWN_OID`：`record`၊ `_record` နှင့် `unknown` တို့၏ စံ OID ကိန်းသတ်များဖြစ်သည်။ `unknown` ပါရာမီတာသည် စာသားနှင့် ဘိုင်နာရီပုံစံနှစ်မျိုးစလုံးတွင် စာသားအဖြစ် ချိတ်ဆက်သည်။
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len` : scalar နှင့် array OIDs အကြား unified mapping; array OID table ကို ထပ်ခါ ထပ်ခါ မထိန်းသိမ်းဘဲ `anydb_pg_err::OidMap` နှင့် `SqlType` ကို တိုက်ရိုက် ပြန်အသုံးပြုသည်; `typlen` သည် fixed-width types ကို ကြည့်ရှုသည်၊ `cstring` သည် `-2` ဖြစ်ပြီး၊ `vector` သည် variable-length ဖြစ်သည်။
+- `DynamicOidMap` : replication stream တွင် `Type ('Y')` အပေါ် အခြေခံ၍ publisher ကနေ dynamic OIDs ကို သင်ယူသည်; `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, နှင့် `vector` အတွက် OID သို့မဟုတ် type name ဖြင့် bidirectional lookup ကို ပံ့ပိုးပေးသည်။
+- `encode_datum_text`, `encode_datum_binary`: ဂဏန်းကိန်းများကို `itoa` ဖြင့်၊ ကိန်းဒဿမကိန်းများကို `zmij` ဖြင့် တိုက်ရိုက် output buffer ထဲသို့ ရေးမိမည်။
+- `encode_datum_typed`: ကော်လံအမျိုးအစားအရ `inet` နှင့် `cidr` ကြားတွင် text prefix နှင့် binary `is_cidr` flag ကို ခွဲခြားသတ်မှတ်သည်; `timestamptz` text တွင် `+00` offset ထည့်သွင်းမိမည်။
+- text နှင့် binary decoding; text နှင့် byte string များသည် input မှ borrow လုပ်ပြီး၊ `numeric`, escaped `bytea`, `vector` နှင့် binary `varbit` များသည် internal buffer မှ borrow လုပ်မိမည်။
+- `bool`, အားလုံးသော integer width များ၊ `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr`, နှင့် `numeric` များကို ပါဝင်အဖုံးလွှမ်းသည်။
+- `pg_lsn` ကို `Uint8` သို့ decode လုပ်ပြီး `varbit` text ကို `Text` သို့ decode လုပ်သည်; နှစ်မျိုးလုံးအတွက် `Datum` တွင် သီးသန့် variant မရှိပါ။
+- `timestamp` အတွက် `infinity` နှင့် multidimensional array များသည် `Datum` ၏ ပေါင်းသယ်နိုင်သော အကန့်အသတ် နอกဘက်တွင် ဖြစ်သောကြောင့် `Unsupported` error ပြန်လွှင့်မိမည်။
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: one-dimensional array များအတွက် text နှင့် binary format များ; element တစ်ခုချင်းစီကို မှတ်တမ်းတင်ထားသော အမျိုးအစားအရ encode လုပ်မိမည်။
+- `encode_record_binary`, `decode_record_binary`: anonymous composite `record` (OID 2249) အတွက် binary field sequence; field payload များကို သက်ဆိုင်ရာ အမျိုးအစားအရ အတိုင်းအတာအတိုင်း ထားရှိပြီး၊ `text[]` ကဲ့သို့သော array များကို nesting ပြုလုပ်နိုင်သည်။
+- `encode_record_array_binary`, `decode_record_array_binary`: `_record` array များ (OID 2287) အတွက် binary round-trip; array header နှင့် element တစ်ခုချင်းစီ၏ length ကို fixed-size struct တစ်ခုဖြင့် ညီညာစွာ parse လုပ်မိမည်။
+- `zerocopy` fixed-size struct များ၊ big-endian `I32`/`U32` အသုံးပြုသည်; array နှင့် composite-record prefix များကို ထပ်မံ byte offset ဖြင့် ခွဲထုတ်မလုပ်တော့ပါ။
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: `record`, `_record`, နှင့် `unknown` အတွက် စံ OID constant များ; `unknown` parameter များကို text နှင့် binary format နှစ်မျိုးလုံးတွင် text အဖြစ် bind လုပ်မိမည်။
 
 ### SCRAM နှင့် MD5
 
-- `ServerSecret`：`SCRAM-SHA-256$<လှည့်ပတ်အရေအတွက်>:<နမ့်>$<StoredKey>:<ServerKey>` ကို ဖတ်ဖွင့်၊ ဖန်တီးနှင့် ထုတ်လွှတ်သည်။
-- ဖောက်သည်ဘက်နှင့် ဝန်ဆောင်မှုပေးဘက်တို့သည် PBKDF2 မပြုလုပ်မီ ငွေစက္ကူကို SASLprep (RFC 4013) ဖြင့် ကိုင်တွယ်ကြသည်။ စံပြုမဖြစ်နိုင်ပါက PostgreSQL နှင့်အညီ မူလဘိုက်များသို့ ပြန်လည်ဆုတ်ယူသည်။
-- `ServerExchange`：ဝန်ဆောင်မှုပေးဘက်၏ အဆင့်သုံးဆင့် ချိတ်ဆက်မှုဖြစ်သည်။ `client_first` က `server-first-message` ကို ပြန်ပို့ပြီး `client_final` က သက်သေခံချက်ကို စစ်ဆေးကာ `server-final-message` ကို ပြန်ပို့သည်။
-- `ClientExchange`：ဖောက်သည်ဘက်၏ ချိတ်ဆက်မှုဖြစ်ပြီး `first`၊ `final_message` နှင့် `verify_server_final` တို့ပါဝင်သည်။
-- `md5_password`：PostgreSQL ၏ ရှေးပုံစံ `md5(md5(password || user) || salt)` တုံ့ပြန်ချက်ကို ဖန်တီးသည်။
+- `ServerSecret`: parse၊ generate၊ နှင့် `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>` ပြန်လွှင့်မိမည်။
+- client နှင့် server နှစ်မျိုးလုံးသည် PBKDF2 မတိုင်မီ password ပေါ်တွင် SASLprep (RFC 4013) ပြုလုပ်မိမည်; normalization ပြုလုပ်၍မရပါက raw bytes သို့ နောက်မပါ ပြန်သွားမိမည်၊ PostgreSQL နှင့် ကိုက်ညီသည်။
+- အဆင့်သုံးဆင့် server-side handshake; `client_first` မှ `server-first-message` ပြန်လွှင့်သည်၊ `client_final` တွင် proof ကို verify လုပ်ပြီး `server-final-message` ပြန်လွှင့်မိမည်။
+- client-side handshake; `first`, `final_message`, `verify_server_final`။
+- `md5_password`: PostgreSQL ၏ ရှေးဟောင်း `md5(md5(password || user) || salt)` တုံ့ပြန်မှုကို ထုတ်ပေးသည်။
 
-### လောဂျစ်ကော်ပီ
+### လော့ဂျစ်ကယ် ထပ်တူပြုခြင်း
 
-- `ReplMsg`：`CopyBoth` စီးဆင်းမှုပေါ်ရှိ `XLogData` (`'w'`)၊ `PrimaryKeepalive` (`'k'`)၊ `StandbyStatusUpdate` (`'r'`) နှင့် `HotStandbyFeedback` (`'h'`) တို့ဖြစ်သည်။ ကုဒ်ပြုလုပ်ရာတွင် အပြင်ဘက် `CopyData` တံဆိပ်ကို မထည့်သွင်းဘဲ `parse` ကလည်း ၎င်းတို့၏ အကျိုးအကျေးကို တိုက်ရိုက် လက်ခံသည်။
-- `PgOutputMsg`：`Begin`၊ `Commit`၊ `Origin`၊ `Message ('M')`၊ `Type`၊ `Relation`၊ `Insert`၊ `Update`၊ `Delete`၊ `Truncate` နှင့် v2 စီးဆင်းမှု transaction များ၊ v3 `BeginPrepare ('b')`/အဆင့်နှစ်ဆင့် transaction များ၊ v4 တိုးချဲ့ထားသော `StreamAbort` တို့ပါဝင်သည်။ `Prepare` နှင့် `StreamPrepare` တို့၏ ဖွဲ့စည်းပုံသည် တစ်မျိုးတည်းဖြစ်ပြီး နှစ်မျိုးစလုံးသည် `flag` ဖြင့် စတင်သည်။ v2 မှစ၍ စီးဆင်းမှု transaction များသည် `Message`/`Type`/`Relation` တံဆိပ်ဘိုက်များနောက်တွင် `xid` ကို ချက်ချင်းထည့်သွင်းပြီး `parse_in_stream` ကိုလည်း ပံ့ပိုးပေးသည်။
-- `PgOutputVersion`：`V1` မှ `V4` အထိ ဖြစ်သည်။ `StreamAbort` သည် v2/v3 တွင် `xid` နှင့် `subxid` သာပါဝင်ပြီး v4 တွင် `abort_lsn` နှင့် `abort_time` တို့ကို ထပ်ဆောင်းထားသည်။ ကုဒ်ပြုလုပ်ခြင်းနှင့် ဖတ်ဖွင့်ခြင်းတို့သည် ဗားရှင်းအလိုက် ဖွဲ့စည်းပုံကို တိတိကျကျ ရွေးချယ်သည်။
-- `TupleData`၊ `TupleValue`၊ `OldTuple` - `'n'`၊ `'u'`၊ `'t'`၊ `'b'` ကော်လံတန်ဖိုးလေးမျိုးကို ဖရိမ်ဘိုင်တစ်များမှ သုညကူးယူမှုဖြင့် ယူသုံးသည်။
-- `PgLsn` - `X/YYYYYYYY` ဆဋ္ဌမနံပါတ်ဖြင့် ပြသခြင်းနှင့် ဖတ်ရှုခြင်း；`PG_EPOCH_UNIX_MICRO`၊ `PG_EPOCH_UNIX_DAY` တို့သည် 2000-01-01 ခေတ်အစမှ အကွာအဝေးကို ဖော်ပြသည်။
+- `ReplMsg`: `CopyBoth` စီးဆင်းမှုတစ်ခုပေါ်ရှိ `XLogData` (`'w'`)၊ `PrimaryKeepalive` (`'k'`)၊ `StandbyStatusUpdate` (`'r'`) နှင့် `HotStandbyFeedback` (`'h'`) တို့ဖြစ်သည်။ ကုဒ်ပြောင်းခြင်းသည် အပြင်ဘက် `CopyData` အမှတ်အသားကို ချန်လှပ်ထားပြီး `parse` ကလည်း payload ကို အလားတူ လက်ခံသည်။
+- `PgOutputMsg`: `Begin`၊ `Commit`၊ `Origin`၊ `Message ('M')`၊ `Type`၊ `Relation`၊ `Insert`၊ `Update`၊ `Delete`၊ `Truncate` တို့အပြင် v2 စီးဆင်းသော transaction များ၊ v3 `BeginPrepare ('b')`/နှစ်အဆင့်နှင့် v4 ဖြင့် တိုးချဲ့ထားသော `StreamAbort` တို့ ပါဝင်သည်။ `Prepare` နှင့် `StreamPrepare` တို့သည် တူညီသော layout ကို မျှဝေပြီး နှစ်ခုစလုံးသည် `flag` ဖြင့် စတင်သည်။ v2 မှစ၍ စီးဆင်းသော transaction များသည် `Message`/`Type`/`Relation` အမှတ်အသားဘိုက်၏ နောက်တွင် `xid` ကို ချက်ချင်းထည့်သွင်းပြီး `parse_in_stream` ကိုလည်း ပံ့ပိုးထားသည်။
+- `PgOutputVersion`: `V1` မှ `V4` အထိဖြစ်သည်။ `StreamAbort` သည် v2/v3 တွင် `xid` နှင့် `subxid` ကိုသာ သယ်ဆောင်ပြီး v4 တွင် `abort_lsn` နှင့် `abort_time` တို့ကို ထပ်မံထည့်သွင်းထားသည်။ encoding နှင့် decoding တို့သည် version တစ်ခုစီအလိုက် layout ကို တင်းကျပ်စွာ ရွေးချယ်သည်။
+- `TupleData`၊ `TupleValue`၊ `OldTuple`: ကော်လံတန်ဖိုးအမျိုးအစားလေးမျိုးဖြစ်သော `'n'`၊ `'u'`၊ `'t'`၊ `'b'` တို့အတွက် frame ဘိုက်များကို copy မလုပ်ဘဲ ငှားရမ်းအသုံးပြုခြင်းဖြစ်သည်။
+- `PgLsn`: `X/YYYYYYYY` ကို hexadecimal ဖြင့် ပြသခြင်းနှင့် ဖတ်ရှုခြင်း၊ `PG_EPOCH_UNIX_MICRO` နှင့် `PG_EPOCH_UNIX_DAY` တို့သည် 2000-01-01 epoch မှ offset များကို ပံ့ပိုးပေးသည်။

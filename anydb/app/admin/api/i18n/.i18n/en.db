@@ -1,0 +1,867 @@
+$-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB Organization Management Interface
+drAxX--OdzccjyG-9AkR2A Connect to the management and billing databases via [hivk](https://docs.rs/hivk/). The platform configures compute groups; organization admins assign database users to groups, and finance programs read only their own organization's usage.
+L0F1a59GSuGUPskr2riVtA For connection configuration, use `hivk::Conf` directly. `io_uring` is enabled by default on Linux. To let the application choose the backend, disable this library's default feature and enable the required [hio](https://docs.rs/hio/) backend in the application.
+uYJiAkijarPDA9h8Dd11_A The organization number here comes from the current AnyDB source. Downstream sites of the software vendor can independently assign local organization numbers; the backend must cross-check both against the activation receipt. Site users can join multiple organizations; projects belong to organizations, and databases belong to projects. Project members query authorized projects through base0 and do not hold organization-level credentials.
+n89C8Ntvx0yey8ugGTDJHg # View Usage of Each Database in This Organization
+6EigLCLkS3OxkFqiidyO2g Read by UTC calendar month. The example below supplies a read-only password via an environment variable and lists the registered databases for organization 42 in December 2026.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` starts from cursor 0 and returns the next cursor along with the current page of data. Fields are engine and database ID, e.g., `pg:1` and `valkey:1`. Fields may duplicate during iteration; deduplicate by field, and never sum paginated results directly for billing.
+4AIiai1JDMaz563O_Ug9Aw Use `let query = scope.query("pg", 1);` to specify the engine and database number. Call `org.usage(query).await?` to query a single database. Set `Scope.user` to `Some(7)` to view the published details for user 7. If the database is not registered, `None` is returned; if it is registered but pending synchronization, the returned `Database.usage` is `None`.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` performs a batch point query; an iterator that yields queries can also be passed. The reader dispatches requests in `BATCH` groups. Results are returned in input order, preserving duplicates and empty slots for unregistered databases.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` is the data cutoff time, `cpu_ns` is cumulative compute nanoseconds for the current month, `storage_byte` is current logical bytes, and `storage_byte_sec` is cumulative byte-seconds for the current month. Storage accumulates based on actual usage over time; current capacity is for display only. CPU accepts execution time only; do not treat end-to-end latency including network wait as CPU.
+dlKCld8uE7UchDOqpYdTbA # Platform Publishes Snapshots
+0TFkX-Hnhdu4crEb-meD7A The backend connects to `usage::Publisher` with a dedicated account restricted to `usage:*` keys in the billing database. Required commands are `HGET`, `HSET`, `HSETNX`, `EVAL`, and `EVALSHA`. Account configuration privileges are separately granted to the operations program.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` accepts a cumulative value for a single database. `Database { name, usage: None }` only registers a missing database and does not override existing usage. Afterwards, pass `Some(Usage { ... })` to publish the measured value.
+ZWXvnutLdo2rgcf3yFyP0g For the same field, only a newer as-of timestamp is accepted; stale snapshots and retries with identical content return `false`, and content conflicts at the same timestamp raise an error. Publication is rejected when cumulative CPU or byte-seconds decrease, or when an existing snapshot cannot be decoded. Current capacity may decrease with deletion. The overview and user detail are two query perspectives and are not double-charged.
+IvnEcNegEJx17lZZbLbnHA The backend validates integers in Rust and uses Lua to atomically compare and replace raw content, preventing precision loss with large integers. This process runs only in the backend. Customer relationships and pricing are handled by the site service in [base0](https://atomgit.com/net3/base0); business queries do not access the billing database.
+Ts352MNu3gWZ7flfhqbDkA # Services Read Group Time Limits
+ydbt2BieOHWMXv-TA9az2g The platform configures a dedicated read-only account via `Admin::set_policy_password`. Services use `PolicyReader::local` to connect through a local socket; other programs can pass connection configuration to `PolicyReader::connect`.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` uses a single read-only script to compute the intersection of organization 42's authorizations and user 7's selections, and returns the largest single CPU millisecond value among them. When the intersection is empty or `cpu_ms(None)` is called, the free tier is used. Missing configuration, invalid time limits, and connection failures all raise errors. This account cannot modify groupings or read usage.
+jIieBTV5fUgan21FELrFmQ # Admin Groups
+3mNoGIGdjnL9FJtVmzH5Wg Use `Admin::connect` to connect to the admin database. `init` populates the initial groups; `set_group` adjusts the millisecond budget per request. `grant_group` and `revoke_group` enable or suspend the groups assignable to an organization.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` configures the group account on the admin database; `set_reader_password` configures the read-only account on the billing database. Pass a `hivk::Conf` and a non-empty password to each connection respectively. Remote connections should configure `Conf::tls`. Deployments using access control files must persist privileges after any account change.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` connects to the admin database. `group_li` lists assignable groups; `add_user_group` and `remove_user_group` modify the selection. `user_group_li` returns the intersection of the selection and the grants. `user_cpu_ms` takes the maximum across active groups, falling back to the free group when none is active. Query only at login or policy refresh.
+C2KYY_zmW9S3En_zAfu0Lw Callers must validate the organization, user, and database identifiers first. Admin accounts must never be exposed to regular login users, and downstream customers must not hold the vendor's org-wide read-only password.
+@README.md/fr/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # Interface de gestion des organisations AnyDB
+drAxX--OdzccjyG-9AkR2A Connectez-vous aux bases de données de gestion et de facturation via [hivk](https://docs.rs/hivk/). La plateforme configure les groupes de calcul ; les administrateurs d'organisation affectent les utilisateurs de bases de données à des groupes, et les programmes financiers ne lisent que l'utilisation de leur propre organisation.
+L0F1a59GSuGUPskr2riVtA Pour la configuration de la connexion, utilisez directement `hivk::Conf`. `io_uring` est activé par défaut sous Linux. Pour permettre à l'application de choisir le backend, désactivez la fonctionnalité par défaut de cette bibliothèque et activez le backend [hio](https://docs.rs/hio/) requis dans l'application.
+uYJiAkijarPDA9h8Dd11_A Le numéro d'organisation ici provient de la source AnyDB actuelle. Les sites en aval du fournisseur de logiciels peuvent affecter de manière indépendante des numéros d'organisation locaux ; le backend doit croiser les deux contre le reçu d'activation. Les utilisateurs du site peuvent rejoindre plusieurs organisations ; les projets appartiennent à des organisations, et les bases de données appartiennent à des projets. Les membres du projet interrogent les projets autorisés via base0 et ne détiennent pas d'identifiants au niveau organisationnel.
+n89C8Ntvx0yey8ugGTDJHg # Consulter l'utilisation de chaque base de données de cette organisation
+6EigLCLkS3OxkFqiidyO2g Lecture par mois calendaire UTC. L'exemple ci-dessous fournit un mot de passe en lecture seule via une variable d'environnement et répertorie les bases de données enregistrées de l'organisation 42 pour décembre 2026.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` démarre du curseur 0 et renvoie le prochain curseur ainsi que la page de données courante. Les champs sont l'identifiant du moteur et de la base de données, par ex. `pg:1` et `valkey:1`. Les champs peuvent être dupliqués lors de l'itération ; dédupliquez par champ et n'additionnez jamais directement les résultats paginés pour la facturation.
+4AIiai1JDMaz563O_Ug9Aw Utilisez `let query = scope.query("pg", 1);` pour spécifier le moteur et le numéro de base de données. Appelez `org.usage(query).await?` pour interroger une base de données unique. Définissez `Scope.user` sur `Some(7)` pour consulter les détails publiés de l'utilisateur 7. Si la base de données n'est pas enregistrée, `None` est retourné ; si elle est enregistrée mais en attente de synchronisation, le `Database.usage` retourné est `None`.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` effectue une requête de point par lot ; un itérateur produisant des requêtes peut également être transmis. Le lecteur répartit les requêtes par groupes de `BATCH`. Les résultats sont renvoyés dans l'ordre d'entrée, en préservant les doublons et les emplacements vides pour les bases de données non enregistrées.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` est l'heure de coupure des données, `cpu_ns` est le total de nanosecondes de calcul pour le mois en cours, `storage_byte` est le volume d'octets logiques actuels et `storage_byte_sec` est le total de secondes-octets pour le mois en cours. Le stockage s'accumule en fonction de l'utilisation réelle au fil du temps ; la capacité actuelle n'est destinée qu'à l'affichage. Le CPU n'accepte que le temps d'exécution ; ne pas considérer la latence bout en bout incluant l'attente réseau comme du CPU.
+dlKCld8uE7UchDOqpYdTbA # La plateforme publie des instantanés
+0TFkX-Hnhdu4crEb-meD7A L'arrière-plan se connecte à `usage::Publisher` avec un compte dédié restreint aux clés `usage:*` de la base de données de facturation. Les commandes requises sont `HGET`, `HSET`, `HSETNX`, `EVAL` et `EVALSHA`. Les privilèges de configuration du compte sont accordés séparément au programme d'exploitation.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` accepte une valeur cumulée pour une seule base de données. `Database { name, usage: None }` enregistre uniquement une base de données manquante sans écraser l'utilisation existante. Ensuite, transmettre `Some(Usage { ... })` pour publier la valeur mesurée.
+ZWXvnutLdo2rgcf3yFyP0g Pour le même champ, seul un horodatage as-of plus récent est accepté ; les instantanés périmés et les nouvelles tentatives avec un contenu identique renvoient `false`, et les conflits de contenu au même horodatage déclenchent une erreur. La publication est rejetée lorsque le CPU cumulé ou les secondes-octets diminuent, ou lorsqu'un instantané existant ne peut pas être décodé. La capacité actuelle peut diminuer avec la suppression. La vue d'ensemble et le détail utilisateur sont deux perspectives de requête et ne sont pas doublement facturés.
+IvnEcNegEJx17lZZbLbnHA L'arrière-plan valide les entiers en Rust et utilise Lua pour comparer et remplacer atomiquement le contenu brut, empêchant toute perte de précision avec de grands entiers. Ce processus s'exécute uniquement dans l'arrière-plan. Les relations client et la tarification sont gérées par le service du site dans [base0](https://atomgit.com/net3/base0) ; les requêtes métier n'accèdent pas à la base de données de facturation.
+Ts352MNu3gWZ7flfhqbDkA # Les services lisent les limites de temps par groupe
+ydbt2BieOHWMXv-TA9az2g La plateforme configure un compte en lecture seule dédié via `Admin::set_policy_password`. Les services utilisent `PolicyReader::local` pour se connecter via un socle local ; d'autres programmes peuvent transmettre la configuration de connexion à `PolicyReader::connect`.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` utilise un script unique en lecture seule pour calculer l'intersection des autorisations de l'organisation 42 et des sélections de l'utilisateur 7, et renvoie la plus grande valeur en millisecondes CPU parmi elles. Lorsque l'intersection est vide ou que `cpu_ms(None)` est appelé, le palier gratuit est utilisé. Une configuration manquante, des limites de temps invalides et des échecs de connexion génèrent tous des erreurs. Ce compte ne peut ni modifier les groupements ni lire les données d'utilisation.
+jIieBTV5fUgan21FELrFmQ # Groupes administrateurs
+3mNoGIGdjnL9FJtVmzH5Wg Utilisez `Admin::connect` pour vous connecter à la base de données d'administration. `init` remplit les groupes initiaux ; `set_group` ajuste le budget en millisecondes par requête. `grant_group` et `revoke_group` activent ou suspendent les groupes attribuables à une organisation.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` configure le compte de groupe sur la base de données d'administration ; `set_reader_password` configure le compte en lecture seule sur la base de données de facturation. Transmettez respectivement un `hivk::Conf` et un mot de passe non vide à chaque connexion. Les connexions distantes doivent configurer `Conf::tls`. Les déploiements utilisant des fichiers de contrôle d'accès doivent conserver les privilèges après toute modification de compte.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` se connecte à la base de données d'administration. `group_li` liste les groupes attribuables ; `add_user_group` et `remove_user_group` modifient la sélection. `user_group_li` renvoie l'intersection entre la sélection et les autorisations accordées. `user_cpu_ms` prend la valeur maximale parmi les groupes actifs, en revenant au groupe gratuit lorsqu'aucun n'est actif. N'interrogez qu'à la connexion ou lors du rafraîchissement de la politique.
+C2KYY_zmW9S3En_zAfu0Lw Les appelants doivent d'abord valider les identifiants de l'organisation, de l'utilisateur et de la base de données. Les comptes administrateurs ne doivent jamais être exposés aux utilisateurs se connectant normalement, et les clients en aval ne doivent pas détenir le mot de passe en lecture seule à l'échelle de l'organisation du fournisseur.
+@README.md/pt/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # Interface de Gerenciamento de Organização do AnyDB
+drAxX--OdzccjyG-9AkR2A Conecte-se aos bancos de dados de gerenciamento e faturamento via [hivk](https://docs.rs/hivk/). A plataforma configura grupos de computação; administradores da organização atribuem usuários de banco de dados a grupos, e programas financeiros leem apenas o uso de sua própria organização.
+L0F1a59GSuGUPskr2riVtA Para a configuração de conexão, use `hivk::Conf` diretamente. `io_uring` é habilitado por padrão no Linux. Para permitir que a aplicação escolha o backend, desative o recurso padrão desta biblioteca e habilite o backend [hio](https://docs.rs/hio/) necessário na aplicação.
+uYJiAkijarPDA9h8Dd11_A O número da organização aqui vem da fonte atual do AnyDB. Sites a jusante do fornecedor de software podem atribuir números de organização locais de forma independente; o backend deve confrontar ambos com o comprovante de ativação. Usuários do site podem se juntar a múltiplas organizações; projetos pertencem a organizações, e bancos de dados pertencem a projetos. Membros de projetos consultam projetos autorizados através do base0 e não detêm credenciais no nível da organização.
+n89C8Ntvx0yey8ugGTDJHg # Visualizar o Uso de Cada Banco de Dados Nesta Organização
+6EigLCLkS3OxkFqiidyO2g Lido por mês do calendário UTC. O exemplo abaixo fornece uma senha somente de leitura via variável de ambiente e lista os bancos de dados registrados para a organização 42 em dezembro de 2026.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` inicia a partir do cursor 0 e retorna o próximo cursor junto com a página atual de dados. Os campos são o motor e o ID do banco de dados, por exemplo, `pg:1` e `valkey:1`. Os campos podem se duplicar durante a iteração; desduplicar por campo e nunca somar resultados paginados diretamente para faturamento.
+4AIiai1JDMaz563O_Ug9Aw Use `let query = scope.query("pg", 1);` para especificar o motor e o número do banco de dados. Chame `org.usage(query).await?` para consultar um único banco de dados. Defina `Scope.user` como `Some(7)` para ver os detalhes publicados do usuário 7. Se o banco de dados não estiver registrado, `None` é retornado; se estiver registrado, mas pendente de sincronização, o `Database.usage` retornado é `None`.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` realiza uma consulta pontual em lote; também é possível passar um iterador que gera consultas. O leitor despacha as solicitações em grupos de `BATCH`. Os resultados são retornados na ordem de entrada, preservando duplicatas e espaços vazios para bancos de dados não registrados.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` é o horário de corte dos dados, `cpu_ns` é o total acumulado de nanossegundos de computação no mês corrente, `storage_byte` é o total atual de bytes lógicos e `storage_byte_sec` é o total acumulado de bytes-segundo no mês corrente. O armazenamento é acumulado com base no uso real ao longo do tempo; a capacidade atual é apenas para exibição. A CPU aceita somente o tempo de execução; não trate a latência de ponta a ponta, incluindo a espera de rede, como CPU.
+dlKCld8uE7UchDOqpYdTbA # A Plataforma Publica Snapshots
+0TFkX-Hnhdu4crEb-meD7A O backend se conecta ao `usage::Publisher` com uma conta dedicada restrita às chaves `usage:*` no banco de dados de faturamento. Os comandos necessários são `HGET`, `HSET`, `HSETNX`, `EVAL` e `EVALSHA`. Os privilégios de configuração da conta são concedidos separadamente ao programa de operações.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` aceita um valor cumulativo para um único banco de dados. `Database { name, usage: None }` apenas registra um banco de dados ausente e não substitui o uso existente. Depois, passe `Some(Usage { ... })` para publicar o valor medido.
+ZWXvnutLdo2rgcf3yFyP0g Para o mesmo campo, somente um timestamp as-of mais recente é aceito; snapshots obsoletos e novas tentativas com conteúdo idêntico retornam `false`, e conflitos de conteúdo no mesmo timestamp geram um erro. A publicação é rejeitada quando a CPU cumulativa ou os bytes-segundo diminuem, ou quando um snapshot existente não pode ser decodificado. A capacidade atual pode diminuir com exclusões. A visão geral e o detalhe do usuário são duas perspectivas de consulta e não são cobrados em dobro.
+IvnEcNegEJx17lZZbLbnHA O backend valida inteiros em Rust e usa Lua para comparar e substituir o conteúdo bruto de forma atômica, evitando perda de precisão com inteiros grandes. Esse processo é executado somente no backend. As relações com clientes e a precificação são tratadas pelo serviço do site em [base0](https://atomgit.com/net3/base0); as consultas comerciais não acessam o banco de dados de faturamento.
+Ts352MNu3gWZ7flfhqbDkA # Os Serviços Leem os Limites de Tempo do Grupo
+ydbt2BieOHWMXv-TA9az2g A plataforma configura uma conta dedicada somente leitura por meio de `Admin::set_policy_password`. Os serviços usam `PolicyReader::local` para se conectar por meio de um socket local; outros programas podem passar a configuração de conexão para `PolicyReader::connect`.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` utiliza um único script de somente leitura para calcular a interseção entre as autorizações da organização 42 e as seleções do usuário 7, retornando o maior valor individual de milissegundos de CPU entre eles. Quando a interseção estiver vazia ou `cpu_ms(None)` for chamado, a camada gratuita é utilizada. Configuração ausente, limites de tempo inválidos e falhas de conexão geram erros. Esta conta não pode modificar agrupamentos nem ler o uso.
+jIieBTV5fUgan21FELrFmQ # Grupos de Administrador
+3mNoGIGdjnL9FJtVmzH5Wg Use `Admin::connect` para se conectar ao banco de dados de administração. `init` popula os grupos iniciais; `set_group` ajusta o orçamento de milissegundos por solicitação. `grant_group` e `revoke_group` ativam ou suspendem os grupos atribuíveis a uma organização.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` configura a conta do grupo no banco de dados de administração; `set_reader_password` configura a conta de somente leitura no banco de dados de faturamento. Passe um `hivk::Conf` e uma senha não vazia para cada conexão, respectivamente. Conexões remotas devem configurar `Conf::tls`. Implantações que utilizam arquivos de controle de acesso devem persistir privilégios após qualquer alteração de conta.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` conecta-se ao banco de dados de administração. `group_li` lista os grupos atribuíveis; `add_user_group` e `remove_user_group` modificam a seleção. `user_group_li` retorna a interseção entre a seleção e as concessões. `user_cpu_ms` obtém o valor máximo entre os grupos ativos, recorrendo ao grupo gratuito quando nenhum estiver ativo. Consulte apenas no login ou na atualização de política.
+C2KYY_zmW9S3En_zAfu0Lw Os chamadores devem validar primeiro os identificadores da organização, do usuário e do banco de dados. Contas de administrador nunca devem ser expostas a usuários comuns de login, e clientes downstream não devem deter a senha de somente leitura global da organização do fornecedor.
+@README.md/zh-TW/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB 組織管理介面
+drAxX--OdzccjyG-9AkR2A 透過 [hivk](https://docs.rs/hivk/) 連線至管理與計費資料庫。平台設定運算群組；組織管理員將資料庫使用者指派至群組，財務程式僅讀取自身組織的使用量。
+L0F1a59GSuGUPskr2riVtA 連線設定請直接使用 `hivk::Conf`。`io_uring` 在 Linux 上預設啟用。若需讓應用程式自行選擇後端，請停用本函式庫的預設功能，並在應用程式中啟用所需的 [hio](https://docs.rs/hio/) 後端。
+uYJiAkijarPDA9h8Dd11_A 此處的組織編號來自目前的 AnyDB 來源。軟體廠商的下游站點可獨立指派本地方組織編號；後端必須將兩者與啟用收據交叉比對。站點使用者可加入多個組織；專案屬於組織，資料庫屬於專案。專案成員透過 base0 查詢已授權的專案，且不持有組織層級的憑證。
+n89C8Ntvx0yey8ugGTDJHg # 檢視本組織中各資料庫的使用量
+6EigLCLkS3OxkFqiidyO2g 以 UTC 曆月讀取。以下範例透過環境變數提供唯讀密碼，並列出 2026 年 12 月組織 42 的已註冊資料庫。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` 從游標 0 開始，並回傳下一游標及目前頁的資料。欄位為引擎與資料庫 ID，例如 `pg:1` 與 `valkey:1`。迭代期間欄位可能重複；請依欄位去重，切勿直接對分頁結果求和作為計費依據。
+4AIiai1JDMaz563O_Ug9Aw 使用 `let query = scope.query("pg", 1);` 指定引擎與資料庫編號。呼叫 `org.usage(query).await?` 可查詢單一資料庫。將 `Scope.user` 設為 `Some(7)` 可檢視使用者 7 的已發布詳細資訊。若資料庫未註冊，回傳 `None`；若已註冊但尚未完成同步，回傳的 `Database.usage` 為 `None`。
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` 執行批次點查詢；也可傳入會產出查詢的迭代器。讀取器以 `BATCH` 為單位分批發送請求。結果依輸入順序傳回，並保留重複項目及未註冊資料庫的空位。
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` 為資料截止時間，`cpu_ns` 為當月累計運算納秒數，`storage_byte` 為目前邏輯位元組數，`storage_byte_sec` 為當月累計位元組秒數。儲存空間依實際使用量隨時間累加；目前容量僅供顯示。CPU 僅接受執行時間；請勿將包含網路等待的端到端延遲視為 CPU。
+dlKCld8uE7UchDOqpYdTbA # 平台發布快照
+0TFkX-Hnhdu4crEb-meD7A 後端使用專用帳號連接到 `usage::Publisher`，該帳號僅限存取計費資料庫中的 `usage:*` 鍵。所需指令為 `HGET`、`HSET`、`HSETNX`、`EVAL` 及 `EVALSHA`。帳號設定權限另由運維程式授予。
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` 接受單一資料庫的累計值。`Database { name, usage: None }` 僅註冊缺少的資料庫，不會覆寫現有使用量。之後傳入 `Some(Usage { ... })` 以發布量測值。
+ZWXvnutLdo2rgcf3yFyP0g 對同一欄位，僅接受較新的 as-of 時間戳；過期快照及內容相同的重試會傳回 `false`，相同時間戳的內容衝突則拋出錯誤。當累計 CPU 或位元組秒數減少，或現有快照無法解碼時，發布將被拒絕。目前容量可能隨刪除而減少。總覽與使用者明細為兩種查詢視角，不會重複計費。
+IvnEcNegEJx17lZZbLbnHA 後端在 Rust 中驗證整數，並使用 Lua 以原子方式比較及替換原始內容，防止大整數精度損失。此程序僅在後端執行。客戶關係與計價由 [base0](https://atomgit.com/net3/base0) 中的網站服務處理；業務查詢不存取計費資料庫。
+Ts352MNu3gWZ7flfhqbDkA # 服務讀取群組時間上限
+ydbt2BieOHWMXv-TA9az2g 平台透過 `Admin::set_policy_password` 設定專用唯讀帳號。服務使用 `PolicyReader::local` 透過本地端 socket 連線；其他程式可將連線設定傳入 `PolicyReader::connect`。
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` 使用單一唯讀腳本計算組織 42 的授權與使用者 7 的選取項目之交集，並回傳其中最大的單次 CPU 毫秒值。當交集為空或呼叫 `cpu_ms(None)` 時，則會使用免費層級。缺少設定、無效的時間限制以及連線失敗都會引發錯誤。此帳號無法修改群組或讀取使用量。
+jIieBTV5fUgan21FELrFmQ # 管理員群組
+3mNoGIGdjnL9FJtVmzH5Wg 使用 `Admin::connect` 連線至管理員資料庫。`init` 會填入初始群組；`set_group` 會調整每個請求的毫秒預算。`grant_group` 和 `revoke_group` 則用於啟用或停用可指派給組織的群組。
+je2O75hoQaSdNo4qsWP1_w `set_org_password` 用於設定管理員資料庫中的群組帳號；`set_reader_password` 則用於設定計費資料庫中的唯讀帳號。請分別將 `hivk::Conf` 和非空密碼傳遞給每個連線。遠端連線應設定 `Conf::tls`。使用存取控制檔案的部署，必須在帳號變更後仍維持權限。
+nfrtVHwM-f70N1oOVSobPA `Org::connect` 用於連線至管理員資料庫。`group_li` 會列出可指派的群組；`add_user_group` 和 `remove_user_group` 可用來修改選取項目。`user_group_li` 會回傳選取項目與授權項目之交集。`user_cpu_ms` 會取得所有活動群組中的最大值，若無活動群組則會回退至免費群組。請僅在登入或政策重新載入時進行查詢。
+C2KYY_zmW9S3En_zAfu0Lw 呼叫方必須先驗證組織、使用者和資料庫識別碼。管理員帳號絕對不得一般登入使用者接觸，而下遊客戶也不得持有廠商的組織級唯讀密碼。
+@README.md/ko/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB 조직 관리 인터페이스
+drAxX--OdzccjyG-9AkR2A 관리 및 과금 데이터베이스에 [hivk](https://docs.rs/hivk/)를 통해 연결합니다. 플랫폼은 컴퓨트 그룹을 구성하며, 조직 관리자는 데이터베이스 사용자를 그룹에 할당하고, 재무 프로그램은 해당 조직의 사용량만 읽습니다.
+L0F1a59GSuGUPskr2riVtA 연결 구성을 위해 `hivk::Conf`를 직접 사용합니다. `io_uring`은 Linux에서 기본적으로 활성화되어 있습니다. 애플리케이션이 백엔드를 선택하도록 하려면 이 라이브러리의 기본 기능을 비활성화하고 애플리케이션에서 필요한 [hio](https://docs.rs/hio/) 백엔드를 활성화하십시오.
+uYJiAkijarPDA9h8Dd11_A 여기의 조직 번호는 현재 AnyDB 소스에서 가져옵니다. 소프트웨어 벤더의 하류 사이트는 로컬 조직 번호를 독립적으로 할당할 수 있으며, 백엔드는 활성화 영수증과 교차 확인해야 합니다. 사이트 사용자는 여러 조직에 가입할 수 있고, 프로젝트는 조직에 소속되며, 데이터베이스는 프로젝트에 소속됩니다. 프로젝트 멤버는 base0를 통해 승인된 프로젝트를 조회하고 조직 수준의 자격 증명을 보유하지 않습니다.
+n89C8Ntvx0yey8ugGTDJHg # 이 조직의 각 데이터베이스 사용량 보기
+6EigLCLkS3OxkFqiidyO2g UTC 달력 기준으로 월별로 읽습니다. 아래 예시는 환경 변수를 통해 읽기 전용 비밀번호를 제공하여 2026년 12월 조직 42의 등록된 데이터베이스를 나열합니다.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page`는 커서 0에서 시작하며 현재 페이지의 데이터와 함께 다음 커서를 반환합니다. 필드는 엔진 및 데이터베이스 ID로, 예: `pg:1`, `valkey:1`입니다. 반복 중 필드가 중복될 수 있으므로 필드별로 중복을 제거해야 하며, 페이징된 결과를 과금에 직접 합산하지 마십시오.
+4AIiai1JDMaz563O_Ug9Aw `let query = scope.query("pg", 1);`를 사용하여 엔진과 데이터베이스 번호를 지정합니다. 단일 데이터베이스를 조회하려면 `org.usage(query).await?`을 호출합니다. 사용자 7의 게시된 세부 정보를 보려면 `Scope.user`를 `Some(7)`으로 설정합니다. 데이터베이스가 등록되지 않았으면 `None`이 반환되며, 등록은 되었지만 동기화 중이면 반환되는 `Database.usage`가 `None`입니다.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?`는 배치 포인트 쿼리를 실행합니다. 쿼리를 생성하는 이터레이터도 전달할 수 있습니다. 리더는 요청을 `BATCH` 그룹 단위로 배포합니다. 결과는 입력 순서대로 반환되며, 중복 항목과 미등록 데이터베이스의 빈 슬롯을 유지합니다.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms`는 데이터 기준 시각, `cpu_ns`는 현재 월의 누적 컴퓨트 나노초, `storage_byte`는 현재 논리 바이트, `storage_byte_sec`는 현재 월의 누적 바이트-초입니다. 스토리지는 시간 경과에 따른 실제 사용량 기준으로 누적되며, 현재 용량은 표시 전용입니다. CPU는 실행 시간만 허용하며, 네트워크 대기 시간을 포함한 엔드투엔드 지연 시간을 CPU로 취급하지 않습니다.
+dlKCld8uE7UchDOqpYdTbA # 플랫폼 스냅샷 게시
+0TFkX-Hnhdu4crEb-meD7A 백엔드는 빌링 데이터베이스의 `usage:*` 키로 제한된 전용 계정으로 `usage::Publisher`에 연결합니다. 필요한 명령어는 `HGET`, `HSET`, `HSETNX`, `EVAL`, `EVALSHA`입니다. 계정 구성 권한은 별도로 운영 프로그램에 부여됩니다.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?`는 단일 데이터베이스에 대한 누적 값을 받아들이습니다. `Database { name, usage: None }`는 누락된 데이터베이스만 등록하고 기존 사용량을 덮어쓰지 않습니다. 이후 `Some(Usage { ... })`를 전달하여 측정값을 게시합니다.
+ZWXvnutLdo2rgcf3yFyP0g 동일 필드에서 더 새로운 as-of 타임스탬프만 허용됩니다. 오래된 스냅샷과 동일한 내용의 재시도는 `false`를 반환하며, 동일 타임스탬프에서 내용이 충돌하면 오류를 발생시킵니다. 누적 CPU 또는 바이트-초가 감소하거나 기존 스냅샷을 디코딩할 수 없는 경우 게시가 거부됩니다. 현재 용량은 삭제 시 감소할 수 있습니다. 개요와 사용자 상세는 두 가지 쿼리 관점으로 이중 과금되지 않습니다.
+IvnEcNegEJx17lZZbLbnHA 백엔드는 Rust에서 정수를 검증하고 Lua를 사용하여 원시 내용을 원자적으로 비교·교체하여 큰 정수에서 정밀도 손실을 방지합니다. 이 과정은 백엔드에서만 실행됩니다. 고객 관계와 요금은 [base0](https://atomgit.com/net3/base0)의 사이트 서비스에서 처리하며, 비즈니스 쿼리는 빌링 데이터베이스에 접근하지 않습니다.
+Ts352MNu3gWZ7flfhqbDkA # 서비스의 그룹 시간 한도 읽기
+ydbt2BieOHWMXv-TA9az2g 플랫폼은 `Admin::set_policy_password`를 통해 전용 읽기 전용 계정을 구성합니다. 서비스는 `PolicyReader::local`을 사용하여 로컬 소켓으로 연결하며, 다른 프로그램은 연결 구성을 `PolicyReader::connect`에 전달할 수 있습니다.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))`는 단일 읽기 전용 스크립트를 사용하여 조직 42의 권한과 사용자 7의 선택 간의 교집합을 계산하고, 그중 가장 큰 단일 CPU 밀리초 값을 반환합니다. 교집합이 비어 있거나 `cpu_ms(None)`이 호출되면 무료 등급이 사용됩니다. 구성 누락, 유효하지 않은 시간 제한, 연결 실패는 모두 오류를 발생시킵니다. 이 계정은 그룹 구성을 수정하거나 사용량을 읽을 수 없습니다.
+jIieBTV5fUgan21FELrFmQ # 관리자 그룹
+3mNoGIGdjnL9FJtVmzH5Wg `Admin::connect`를 사용하여 관리자 데이터베이스에 연결합니다. `init`은 초기 그룹을 채우며, `set_group`는 요청당 밀리초 예산을 조정합니다. `grant_group`과 `revoke_group`는 조직에 할당할 수 있는 그룹을 활성화하거나 중단합니다.
+je2O75hoQaSdNo4qsWP1_w `set_org_password`는 관리자 데이터베이스의 그룹 계정을 구성하고, `set_reader_password`는 청구 데이터베이스의 읽기 전용 계정을 구성합니다. 각 연결에 각각 `hivk::Conf`와 비어 있지 않은 비밀번호를 전달합니다. 원격 연결은 `Conf::tls`를 구성해야 합니다. 액세스 제어 파일을 사용하는 배포 환경은 계정 변경 후에도 권한을 유지해야 합니다.
+nfrtVHwM-f70N1oOVSobPA `Org::connect`는 관리자 데이터베이스에 연결합니다. `group_li`는 할당 가능한 그룹을 나열하고, `add_user_group`과 `remove_user_group`는 선택을 수정합니다. `user_group_li`는 선택과 부여 간의 교집합을 반환합니다. `user_cpu_ms`는 활성 그룹 중 최대값을 가져오며, 활성 그룹이 없으면 무료 그룹으로 대체합니다. 로그인 또는 정책 새로고침 시에만 쿼리해야 합니다.
+C2KYY_zmW9S3En_zAfu0Lw 호출자는 먼저 조직, 사용자 및 데이터베이스 식별자를 검증해야 합니다. 관리자 계정은 일반 로그인 사용자에게 노출되어서는 안 되며, 하위 고객은 벤더의 조직 전체 읽기 전용 비밀번호를 보유해서는 안 됩니다.
+@README.md/da/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB Organisationsadministrationsinterface
+drAxX--OdzccjyG-9AkR2A Opret forbindelse til administrations- og faktureringsdatabaserne via [hivk](https://docs.rs/hivk/). Plattformen konfigurerer beregningsgrupper; organisationsadministratorer tildeler databasebrugere til grupper, og finansprogrammer læser kun deres egen organisations forbrug.
+L0F1a59GSuGUPskr2riVtA Til forbindelseskonfiguration skal du bruge `hivk::Conf` direkte. `io_uring` er aktiveret som standard på Linux. For at lade applikationen vælge backenden skal du deaktivere bibliotekets standardfunktion og aktivere den påkrævede [hio](https://docs.rs/hio/)-backend i applikationen.
+uYJiAkijarPDA9h8Dd11_A Organisationsnummeret her stammer fra den aktuelle AnyDB-kilde. Efterfølgende sites fra softwareleverandøren kan selvstændigt tildelle lokale organisationsnumre; backenden skal krydstjekke begge mod aktiveringskvitteringen. Brugere på et site kan tilhøre flere organisationer; projekter tilhører organisationer, og databaser tilhører projekter. Projektmedlemmer forespørger autoriserede projekter gennem base0 og besidder ikke legitimationsoplysninger på organisationsniveau.
+n89C8Ntvx0yey8ugGTDJHg # Vis forbrug for hver database i denne organisation
+6EigLCLkS3OxkFqiidyO2g Læses efter UTC-kalendermåned. Eksemplet nedenfor angiver en skrivebeskyttet adgangskode via en miljøvariabel og opregner de registrerede databaser for organisation 42 i december 2026.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` starter fra cursor 0 og returnerer den næste cursor sammen med den aktuelle side data. Felterne er motor og database-ID, f.eks. `pg:1` og `valkey:1`. Felter kan optræde flere gange under iteration; fjern dubletter efter felt, og sum aldrig paginerede resultater direkte til fakturering.
+4AIiai1JDMaz563O_Ug9Aw Brug `let query = scope.query("pg", 1);` til at angive motoren og databasenummeret. Kald `org.usage(query).await?` for at forespørge en enkelt database. Angiv `Scope.user` til `Some(7)` for at se de offentliggjorte oplysninger for bruger 7. Hvis databasen ikke er registreret, returneres `None`; hvis den er registreret, men afventer synkronisering, er den returnerede `Database.usage` `None`.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` udfører en batchvis punktsøgning; der kan også overføres en iterator, der genererer forespørgsler. Læseren distribuerer anmodninger i `BATCH`-grupper. Resultaterne returneres i indtastningsrækkefølge, idet duplikater og tomme pladser for uregistrerede databaser bevares.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` er datagrænsen, `cpu_ns` er de kumulative beregningsnanosekunder for den aktuelle måned, `storage_byte` er de aktuelle logiske bytes, og `storage_byte_sec` er de kumulative byte-sekunder for den aktuelle måned. Lageret akkumuleres baseret på det faktiske forbrug over tid; den aktuelle kapacitet er kun til visning. CPU accepterer kun eksekveringstid; behandl ikke end-to-end-latens, herunder netværksventetid, som CPU.
+dlKCld8uE7UchDOqpYdTbA # Platformen offentliggør øjebliksbilleder
+0TFkX-Hnhdu4crEb-meD7A Backenden opretter forbindelse til `usage::Publisher` med en dedikeret konto, der er begrænset til `usage:*`-nøgler i faktureringsdatabasen. De krævede kommandoer er `HGET`, `HSET`, `HSETNX`, `EVAL` og `EVALSHA`. Adgang til kontoens konfigurationsindstillinger gives separat til driftsprogrammet.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` accepterer en kumulativ værdi for en enkelt database. `Database { name, usage: None }` registrerer kun en manglende database og overskriver ikke eksisterende forbrug. Herefter overføres `Some(Usage { ... })` for at offentliggøre den målte værdi.
+ZWXvnutLdo2rgcf3yFyP0g For det samme felt accepteres kun et nyere tidspunkt; forældede øjebliksbilleder og gentagne forsøg med identisk indhold returnerer `false`, og indholdsmodsigelser ved samme tidspunkt udløser en fejl. Offentliggørelse afvises, når den kumulative CPU eller byte-sekunder falder, eller når et eksisterende øjebliksbillede ikke kan afkodes. Den aktuelle kapacitet kan falde ved sletning. Oversigten og brugerdetaljerne er to perspektiver for forespørgsler og opkræves ikke dobbelt.
+IvnEcNegEJx17lZZbLbnHA Backenden validerer heltal i Rust og bruger Lua til atomært at sammenligne og erstatte råindhold, hvilket forhindrer præcisionstab ved store heltal. Denne proces udføres kun i backenden. Kunderelationer og prissætning håndteres af websitetjenesten i [base0](https://atomgit.com/net3/base0); forretningsforespørgsler har ikke adgang til faktureringsdatabasen.
+Ts352MNu3gWZ7flfhqbDkA # Tjenester læser tidsgrænser for grupper
+ydbt2BieOHWMXv-TA9az2g Platformen konfigurerer en dedikeret read-only-konto via `Admin::set_policy_password`. Tjenesterne bruger `PolicyReader::local` til at oprette forbindelse gennem en lokal sokkel; andre programmer kan overføre forbindelseskonfiguration til `PolicyReader::connect`.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` anvender et enkelt read-only-script til at beregne snitmængden mellem organisation 42's autorisationer og bruger 7's valg og returnerer den største enkeltstående CPU-millisecondværdi blandt dem. Når snitmængden er tom, eller når `cpu_ms(None)` kaldes, anvendes gratisniveauet. Manglende konfiguration, ugyldige tidsgrænser og forbindelsesfejl udløser alle fejl. Denne konto kan ikke ændre grupperinger eller læse forbrugsdata.
+jIieBTV5fUgan21FELrFmQ # Administratorgrupper
+3mNoGIGdjnL9FJtVmzH5Wg Brug `Admin::connect` til at oprette forbindelse til administrator-databasen. `init` opretter de første grupper; `set_group` justerer millisekunds budgettet pr. anmodning. `grant_group` og `revoke_group` aktiverer eller suspenderer de grupper, der kan tildeles en organisation.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` konfigurerer gruppekontoen i administrator-databasen; `set_reader_password` konfigurerer read-only-kontoen i faktureringsdatabasen. Overfør henholdsvis en `hivk::Conf` og et ikke-tomt kodeord til hver forbindelse. Fjernforbindelser skal konfigurere `Conf::tls`. Implementeringer, der bruger adgangscontrolfiler, skal bevare privilegier efter enhver kontoudskiftning.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` opretter forbindelse til administrator-databasen. `group_li` viser de grupper, der kan tildeles; `add_user_group` og `remove_user_group` ændrer valget. `user_group_li` returnerer snitmængden mellem valget og de bevilgede grupper. `user_cpu_ms` tager maksimumværdien blandt aktive grupper og falder tilbage på gratisgruppen, når ingen er aktive. Udfør kun forespørgsler ved login eller policyopdatering.
+C2KYY_zmW9S3En_zAfu0Lw Anmodere skal først validere organisations-, bruger- og databaseidentifikatorerne. Administratorkonti må aldrig gøres tilgængelige for almindelige loginbrugere, og efterfølgende kunder må ikke have leverandørens organisationsovergripende read-only-kodeord.
+@README.md/hr/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # Sučelje za upravljanje organizacijama AnyDB
+drAxX--OdzccjyG-9AkR2A Povežite se s bazama podataka za upravljanje i naplatu putem [hivk](https://docs.rs/hivk/). Platforma konfigurira računalne skupine; administratori organizacije dodjeljuju korisnike baza podataka skupinama, a financijski programi čitaju samo podatke o korištenju vlastite organizacije.
+L0F1a59GSuGUPskr2riVtA Za konfiguraciju veze izravno upotrijebite `hivk::Conf`. `io_uring` je zadano omogućen na sustavu Linux. Da biste omogućili aplikaciji da odabere pozadinski sustav, onemogućite zadanu značajku ove biblioteke i u aplikaciji omogućite potreban pozadinski sustav [hio](https://docs.rs/hio/).
+uYJiAkijarPDA9h8Dd11_A Broj organizacije ovdje potječe iz trenutačnog izvora AnyDB. Posrednički sustavi dobavljača softvera mogu samostalno dodjeljivati lokalne brojeve organizacija; pozadinski sustav mora provjeriti oba broja u odnosu na potvrdu o aktivaciji. Korisnici pojedinačnih sustava mogu pripadati više organizacija; projekti pripadaju organizacijama, a baze podataka projektima. Članovi projekta pretražuju odobrene projekte putem base0 i ne posjeduju vjerodajnice na razini organizacije.
+n89C8Ntvx0yey8ugGTDJHg # Pregled korištenja svake baze podataka u ovoj organizaciji
+6EigLCLkS3OxkFqiidyO2g Podaci se čitaju po kalendaru mjesecu UTC. Donji primjer putem varijable okruženja zadaje lozinku samo za čitanje i popisuje registrirane baze podataka za organizaciju 42 u prosincu 2026.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` počinje od kursora 0 i vraća sljedeći kursor zajedno s trenutačnom stranicom podataka. Polja su mehanizam i ID baze podataka, primjerice `pg:1` i `valkey:1`. Tijekom iteracije polja se mogu ponavljati; uklonite duplikate prema polju i nikada izravno ne zbrajajte rezultate podijeljene po stranicama radi naplate.
+4AIiai1JDMaz563O_Ug9Aw Koristite `let query = scope.query("pg", 1);` za navođenje mehanizma i broja baze podataka. Pozovite `org.usage(query).await?` za upit jedne baze podataka. Postavite `Scope.user` na `Some(7)` kako biste pregledali objavljene pojedinosti za korisnika 7. Ako baza podataka nije registrirana, vraća se `None`; ako je registrirana, ali još čeka sinhronizaciju, vraćena vrijednost `Database.usage` iznosi `None`.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` izvodi grupno upitavanje pojedinačnih točaka; može se proslijediti i iterator koji generira upite. Čitač raspoređuje zahtjeve u grupama veličine `BATCH`. Rezultati se vraćaju redoslijedom unosa, uz očuvanje duplikata i praznih mjesta za neregistrirane baze podataka.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` označava vremensku granicu podataka, `cpu_ns` ukupno vrijeme izračunavanja u nanosekundama tijekom tekućeg mjeseca, `storage_byte` trenutačnu količinu logičkih bajtova, a `storage_byte_sec` ukupne bajt-sekunde tijekom tekućeg mjeseca. Pohrana se akumulira na temelju stvarne uporabe tijekom vremena; trenutačni kapacitet služi samo prikazu. CPU prihvaća samo vrijeme izvršavanja; krajnju do kraja latenciju koja uključuje čekanje mreže nemojte obračunavati kao CPU.
+dlKCld8uE7UchDOqpYdTbA # Platforma objavljuje snimke stanja
+0TFkX-Hnhdu4crEb-meD7A Pozadinski sustav povezuje se s `usage::Publisher` putem namjenskog računa ograničenog na ključeve `usage:*` u bazi podataka za naplatu. Potrebne naredbe su `HGET`, `HSET`, `HSETNX`, `EVAL` i `EVALSHA`. Privilegije za konfiguraciju računa zasebno se dodjeljuju operativnom programu.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` prihvaća kumulativnu vrijednost za jednu bazu podataka. `Database { name, usage: None }` samo registrira nepostojeću bazu podataka i ne zamjenjuje postojeću uporabu. Nakon toga proslijedite `Some(Usage { ... })` kako biste objavili izmjerenu vrijednost.
+ZWXvnutLdo2rgcf3yFyP0g Za isto polje prihvaća se samo noviji `as-of` vremenski žig; zastarjele snimke stanja i ponovni pokušaji s identičnim sadržajem vraćaju `false`, a sukobi sadržaja pri istom vremenskom žigu izazivaju pogrešku. Objavljivanje se odbija kada se kumulativni CPU ili bajt-sekunde smanje ili kada se postojeća snimka stanja ne može dekodirati. Trenutačni kapacitet može se smanjiti brisanjem. Pregled i pojedinosti korisnika dvije su perspektive upita i ne naplaćuju se dvostruko.
+IvnEcNegEJx17lZZbLbnHA Pozadinski sustav provjerava cijele brojeve u Rustu te pomoću Lua atomski uspoređuje i zamjenjuje sirovi sadržaj, čime se sprječava gubitak preciznosti kod velikih cijelih brojeva. Taj se postupak izvodi samo u pozadinskom sustavu. Odnose s klijentima i cjenovne modele obrađuje servis stranice u [base0](https://atomgit.com/net3/base0); poslovni upiti nemaju pristup bazi podataka za naplatu.
+Ts352MNu3gWZ7flfhqbDkA # Servisi čitaju vremenska ograničenja grupe
+ydbt2BieOHWMXv-TA9az2g Platforma konfigurira namjenski račun samo za čitanje putem `Admin::set_policy_password`. Servisi koriste `PolicyReader::local` za povezivanje putem lokalnog soketa; drugi programi mogu proslijediti konfiguraciju veze funkciji `PolicyReader::connect`.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` koristi jedan skript za samočitavanje za izračunavanje presjeka ovlasti organizacije 42 i odabira korisnika 7 te vraća najveću pojedinačnu vrijednost CPU milisekundi među njima. Kada je presjek prazan ili kada se pozove `cpu_ms(None)`, koristi se besplatna razina. Nedostatak konfiguracije, nevaljani vremenski limiti i neuspjesi veze svi izazivaju pogreške. Ovaj račun ne može mijenjati grupiranja niti čitati podatke o korištenju.
+jIieBTV5fUgan21FELrFmQ # Administrativne grupe
+3mNoGIGdjnL9FJtVmzH5Wg Koristite `Admin::connect` za povezivanje s administrativnom bazom podataka. `init` popunjava početne grupe; `set_group` prilagođava proračun milisekundi po zahtjevu. `grant_group` i `revoke_group` omogućuju ili obustavljaju grupe koje se mogu dodijeliti organizaciji.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` konfigurira grupni račun na administrativnoj bazi podataka; `set_reader_password` konfigurira račun za samočitavanje na bazi podataka za naplatu. Svakom povezivanju priproslijedite `hivk::Conf` i nepraznu lozinku. Udaljene veze trebaju konfigurirati `Conf::tls`. Postavke koje koriste datoteke za kontrolu pristupa moraju trajno spremiti privilegije nakon svake promjene računa.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` povezuje se s administrativnom bazom podataka. `group_li` izlistava grupe koje se mogu dodijeliti; `add_user_group` i `remove_user_group` mijenjaju odabir. `user_group_li` vraća presjek odabira i dodjela. `user_cpu_ms` uzima najveću vrijednost među aktivnim grupama, a kada nijedna nije aktivna, prelazi na besplatnu grupu. Upite izvršavajte samo pri prijavi ili osvježavanju politike.
+C2KYY_zmW9S3En_zAfu0Lw Pozivatelji prvo moraju provjeriti identifikatore organizacije, korisnika i baze podataka. Administrativni računi nikada se ne smiju izlagati običnim korisnicima pri prijavi, a kupci u doljem toku ne smiju posjedovati lozinku za samočitavanje na razini organizacije dobavljača.
+@README.md/ru/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # Интерфейс управления организациями AnyDB
+drAxX--OdzccjyG-9AkR2A Подключение к базам данных управления и биллинга осуществляется через [hivk](https://docs.rs/hivk/). Платформа настраивает вычислительные группы; администраторы организаций назначают пользователей баз данных на группы, а финансовые программы читают только использование собственных организаций.
+L0F1a59GSuGUPskr2riVtA Для настройки подключения используйте `hivk::Conf` напрямую. `io_uring` включён по умолчанию в Linux. Чтобы приложение самостоятельно выбирало бэкенд, отключите базовую функцию этой библиотеки и включите необходимый бэкенд [hio](https://docs.rs/hio/) в приложении.
+uYJiAkijarPDA9h8Dd11_A Номер организации здесь получается из текущего источника AnyDB. Нижестоящие сайты поставщика ПО могут самостоятельно назначать локальные номера организаций; бэкенд должен сверять оба номера с чеком активации. Пользователи сайта могут состоять в нескольких организациях; проекты принадлежат организациям, а базы данных — проектам. Члены проекта запрашивают авторизованные проекты через base0 и не имеют учётных данных уровня организации.
+n89C8Ntvx0yey8ugGTDJHg # Просмотр использования каждой базы данных в этой организации
+6EigLCLkS3OxkFqiidyO2g Чтение выполняется по месяцу календаря UTC. В приведённом ниже примере пароль только для чтения передаётся через переменную окружения, после чего перечисляются зарегистрированные базы данных для организации 42 за декабрь 2026 года.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` начинает с курсора 0 и возвращает следующий курсор вместе с текущей страницей данных. Поля — это идентификатор движка и базы данных, например `pg:1` и `valkey:1`. Поля могут дублироваться при итерации; дедуплицируйте по полю и никогда не суммируйте пагинированные результаты напрямую для биллинга.
+4AIiai1JDMaz563O_Ug9Aw Используйте `let query = scope.query("pg", 1);` для указания движка и номера базы данных. Вызовите `org.usage(query).await?`, чтобы запросить одну базу данных. Задайте `Scope.user` как `Some(7)`, чтобы просмотреть опубликованные детали для пользователя 7. Если база данных не зарегистрирована, возвращается `None`; если она зарегистрирована, но ожидает синхронизации, возвращённое значение `Database.usage` будет `None`.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` выполняет пакетный точечный запрос; также можно передать итератор, возвращающий запросы. Читатель рассылает запросы группами по `BATCH`. Результаты возвращаются в порядке ввода, сохраняя дубликаты и пустые позиции для незарегистрированных баз данных.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` — время отсечки данных, `cpu_ns` — накопленные вычислительные наносекунды за текущий месяц, `storage_byte` — текущий объём в логических байтах, а `storage_byte_sec` — накопленные байт-секунды за текущий месяц. Хранилище накапливается исходя из фактического использования во времени; текущая ёмкость приведена только для отображения. CPU учитывает только время выполнения; не следует принимать сквозную задержку, включая ожидание сети, за CPU.
+dlKCld8uE7UchDOqpYdTbA # Платформа публикует снимки
+0TFkX-Hnhdu4crEb-meD7A Бэкенд подключается к `usage::Publisher` с выделенным аккаунтом, ограниченным ключами `usage:*` в базе данных биллинга. Необходимые команды: `HGET`, `HSET`, `HSETNX`, `EVAL` и `EVALSHA`. Права на настройку аккаунта отдельно выдаются программе эксплуатации.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` принимает накопленное значение для одной базы данных. `Database { name, usage: None }` только регистрирует отсутствующую базу данных и не перезаписывает существующее использование. Затем передайте `Some(Usage { ... })`, чтобы опубликовать измеренное значение.
+ZWXvnutLdo2rgcf3yFyP0g Для одного и того же поля принимается только более новый временной штамп; устаревшие снимки и повторные попытки с идентичным содержимым возвращают `false`, а конфликты содержимого при одном и том же штампе приводят к ошибке. Публикация отклоняется, если накопленные CPU или байт-секунды уменьшаются, либо если существующий снимок не удаётся декодировать. Текущая ёмкость может уменьшаться при удалении. Общий обзор и детальная информация по пользователю — это два ракурса запросов, и двойного списания не происходит.
+IvnEcNegEJx17lZZbLbnHA Бэкенд валидирует целые числа на Rust и использует Lua для атомарного сравнения и замены сырого содержимого, предотвращая потерю точности при больших целых числах. Этот процесс выполняется только в бэкенде. Взаимоотношения с клиентами и ценообразование обрабатываются сайтовым сервисом в [base0](https://atomgit.com/net3/base0); бизнес-запросы не обращаются к базе данных биллинга.
+Ts352MNu3gWZ7flfhqbDkA # Сервисы читают групповые лимиты времени
+ydbt2BieOHWMXv-TA9az2g Платформа настраивает выделенный аккаунт только для чтения через `Admin::set_policy_password`. Сервисы используют `PolicyReader::local` для подключения через локальный сокет; другие программы могут передать параметры подключения в `PolicyReader::connect`.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` использует единый скрипт только для чтения для вычисления пересечения разрешений организации 42 и выбора пользователя 7 и возвращает наибольшее значение в миллисекундах ЦП среди них. Если пересечение пусто или вызывается `cpu_ms(None)`, используется бесплатный тариф. Отсутствие конфигурации, недействительные временные ограничения и сбои подключения приводят к ошибкам. Этот аккаунт не может изменять группировки или читать данные об использовании.
+jIieBTV5fUgan21FELrFmQ # Административные группы
+3mNoGIGdjnL9FJtVmzH5Wg Используйте `Admin::connect` для подключения к базе данных администратора. `init` заполняет начальные группы; `set_group` корректирует бюджет в миллисекундах на один запрос. `grant_group` и `revoke_group` включают или приостанавливают группы, которые могут быть назначены организации.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` настраивает аккаунт группы в базе данных администратора; `set_reader_password` настраивает аккаунт только для чтения в базе данных биллинга. Передайте `hivk::Conf` и непустой пароль для каждого подключения соответственно. Удалённые подключения должны настраивать `Conf::tls`. Развёртывания, использующие файлы контроля доступа, должны сохранять привилегии после любого изменения аккаунта.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` подключается к базе данных администратора. `group_li` перечисляет назначаемые группы; `add_user_group` и `remove_user_group` изменяют выбор. `user_group_li` возвращает пересечение выбора и предоставленных разрешений. `user_cpu_ms` берёт максимальное значение среди активных групп, переходя к бесплатной группе, если ни одна не активна. Выполняйте запросы только при входе в систему или обновлении политики.
+C2KYY_zmW9S3En_zAfu0Lw Вызывающая сторона должна сначала проверить идентификаторы организации, пользователя и базы данных. Административные аккаунты ни в коем случае не должны быть доступны обычным пользователям, а нижестоящие клиенты не должны хранить общий пароль только для чтения поставщика, действующий на всю организацию.
+@README.md/zh/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB 组织管理界面
+drAxX--OdzccjyG-9AkR2A 通过 [hivk](https://docs.rs/hivk/) 连接到管理和计费数据库。平台负责配置计算组；组织管理员将数据库用户分配到各个组，而财务程序仅能读取其所属组织的使用数据。
+L0F1a59GSuGUPskr2riVtA 如需配置连接，请直接使用 `hivk::Conf`。在 Linux 上，`io_uring` 默认启用。若要让应用程序自行选择后端，请禁用本库的默认特性，并在应用程序中启用所需的 [hio](https://docs.rs/hio/) 后端。
+uYJiAkijarPDA9h8Dd11_A 此处的组织编号来自当前 AnyDB 数据源。软件供应商的下游站点可独立分配本地组织编号；后端必须将两个编号与激活收据进行交叉核对。站点用户可以加入多个组织；项目隶属于组织，数据库隶属于项目。项目成员通过 base0 查询其有权限访问的项目，且不持有组织级别的凭据。
+n89C8Ntvx0yey8ugGTDJHg # 查看本组织中各数据库的使用情况
+6EigLCLkS3OxkFqiidyO2g 数据按 UTC 日历月读取。以下示例通过环境变量提供只读密码，并列出 2026 年 12 月组织 42 中已注册的数据库。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` 从游标 0 开始，返回下一页游标以及当前页数据。字段为引擎和数据库 ID，例如 `pg:1` 和 `valkey:1`。迭代过程中字段可能会出现重复；应按字段去重，切勿直接对分页结果求和用于计费。
+4AIiai1JDMaz563O_Ug9Aw 使用 `let query = scope.query("pg", 1);` 指定引擎和数据库编号。调用 `org.usage(query).await?` 可查询单个数据库。将 `Scope.user` 设置为 `Some(7)` 即可查看用户 7 的已发布详情。如果数据库未注册，则返回 `None`；如果已注册但仍在等待同步，则返回的 `Database.usage` 为 `None`。
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` 执行批量点查询；也可以传入一个生成查询的迭代器。读取器以 `BATCH` 为单位分发请求。结果按输入顺序返回，保留重复项以及未注册数据库的空槽位。
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` 是数据截止时间，`cpu_ns` 是当前月的累计计算纳秒数，`storage_byte` 是当前逻辑字节数，`storage_byte_sec` 是当前月的累计字节秒数。存储量根据实际使用情况随时间累积；当前容量仅用于显示。CPU 仅接受执行时间；请勿将包含网络等待在内的端到端延迟视为 CPU 时间。
+dlKCld8uE7UchDOqpYdTbA # 平台发布快照
+0TFkX-Hnhdu4crEb-meD7A 后端使用一个专用账户连接到 `usage::Publisher`，该账户的权限仅限于计费数据库中的 `usage:*` 键。所需命令包括 `HGET`、`HSET`、`HSETNX`、`EVAL` 和 `EVALSHA`。账户配置权限由运维程序另行授予。
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` 接受单个数据库的累计值。`Database { name, usage: None }` 仅注册缺失的数据库，不会覆盖现有的使用情况。之后，传入 `Some(Usage { ... })` 即可发布测量值。
+ZWXvnutLdo2rgcf3yFyP0g 对于同一字段，仅接受更新的 as-of 时间戳；陈旧快照或内容相同的重试操作将返回 `false`，而相同时间戳下的内容冲突则会引发错误。当累计 CPU 或字节秒数减少，或无法解码现有快照时，发布操作将被拒绝。删除操作可能导致当前容量下降。概览和用户详情是两种查询视角，不会重复计费。
+IvnEcNegEJx17lZZbLbnHA 后端在 Rust 中验证整数，并使用 Lua 原子地比较和替换原始内容，从而避免大整数出现精度丢失。此过程仅在后端执行。客户关系和定价由 [base0](https://atomgit.com/net3/base0) 中的站点服务处理；业务查询不会访问计费数据库。
+Ts352MNu3gWZ7flfhqbDkA # 服务读取组时间限制
+ydbt2BieOHWMXv-TA9az2g 平台通过 `Admin::set_policy_password` 配置一个专用的只读账户。服务使用 `PolicyReader::local` 通过本地套接字连接；其他程序可将连接配置传递给 `PolicyReader::connect`。
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` 使用一个只读脚本计算组织 42 的授权与用户 7 的选择之间的交集，并返回其中最大的单个 CPU 毫秒值。当交集为空或调用 `cpu_ms(None)` 时，将使用免费套餐。配置缺失、无效的时间限制以及连接失败均会引发错误。此账户无法修改分组或读取使用情况。
+jIieBTV5fUgan21FELrFmQ # 管理员分组
+3mNoGIGdjnL9FJtVmzH5Wg 使用 `Admin::connect` 连接到管理员数据库。`init` 用于填充初始分组；`set_group` 用于调整每个请求的毫秒预算。`grant_group` 和 `revoke_group` 用于启用或暂停可分配给组织的分组。
+je2O75hoQaSdNo4qsWP1_w `set_org_password` 用于配置管理员数据库上的分组账户；`set_reader_password` 用于配置计费数据库上的只读账户。请分别为每个连接传入一个 `hivk::Conf` 和一个非空密码。远程连接应配置 `Conf::tls`。使用访问控制文件的部署必须在任何账户变更后持久化权限。
+nfrtVHwM-f70N1oOVSobPA `Org::connect` 用于连接到管理员数据库。`group_li` 列出可分配的分组；`add_user_group` 和 `remove_user_group` 用于修改选择。`user_group_li` 返回选择与授权之间的交集。`user_cpu_ms` 取活动分组中的最大值，若无活动分组则回退到免费分组。仅在登录或策略刷新时进行查询。
+C2KYY_zmW9S3En_zAfu0Lw 调用方必须先验证组织、用户和数据库标识符。管理员账户绝不能暴露给普通登录用户，下游客户也不得持有供应商的组织级只读密码。
+@README.md/as/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB সংগঠন প্ৰশাসন ইণ্টাৰফেছ
+drAxX--OdzccjyG-9AkR2A প্ৰশাসন আৰু বিলিং ডাটাবেছৰ সৈতে [hivk](https://docs.rs/hivk/)ৰ জৰিয়তে সংযোগ স্থাপন কৰক। প্ল্যাটফৰ্মে কম্পিউট গ্ৰুপবোৰ কনফিগাৰ কৰে; সংগঠনৰ প্ৰশাসকেবোৰে ডাটাবেছ ব্যৱহাৰকাৰীক গ্ৰুপলৈ নিয়োগ কৰে, আৰু আৰ্থনৈতিক প্ৰ'গ্ৰামবোৰে কেৱল নিজৰ সংগঠনৰ ব্যৱহাৰ পঢ়ে।
+L0F1a59GSuGUPskr2riVtA সংযোগ কনফিগাৰেশ্বনৰ বাবে পোনপটীয়াকৈ `hivk::Conf` ব্যৱহাৰ কৰক। Linux-ত `io_uring` স্বাভাৱিকভাৱে সক্রিয় থাকে। প্ৰ'গ্ৰামই ব্যাকএণ্ড বাছনি কৰিব পাৰাৰ বাবে এই লাইব্ৰেৰীৰ স্বাভাৱিক ফিচাৰ বন্ধ কৰি প্ৰ'গ্ৰামত প্ৰয়োজনীয় [hio](https://docs.rs/hio/) ব্যাকএণ্ড সক্রিয় কৰক।
+uYJiAkijarPDA9h8Dd11_A ইয়াৰ সংগঠন নম্বৰটো বৰ্তমান AnyDB উৎসৰ পৰা আহে। স'ফ্টৱেৰ উৎপাদকৰ তললৈ যোৱা স্থানবোৰে স্বতন্ত্ৰভাৱে স্থানীয় সংগঠন নম্বৰ নিৰ্ধাৰণ কৰিব পাৰে; ব্যাকএণ্ডে সক্ৰিয়ীকৰণ ৰচিটৰ সৈতে দুয়োটাই অনুভূমিক পৰীক্ষা কৰিব লাগিব। স্থানৰ ব্যৱহাৰকাৰীয়ে বহু সংগঠনত যোগদান কৰিব পাৰে; প্ৰ'জেক্টবোৰ সংগঠনৰ অংগ, আৰু ডাটাবেছবোৰ প্ৰ'জেক্টৰ অংগ। প্ৰ'জেক্ট সদস্যসকলে base0 ৰ জৰিয়তে অনুমোদিত প্ৰ'জেক্ট পুছৰ কৰে আৰু সংগঠন-স্তৰৰ প্ৰমাণপত্ৰ ৰাখে নাই।
+n89C8Ntvx0yey8ugGTDJHg # এই সংগঠনত প্ৰতিটো ডাটাবেছৰ ব্যৱহাৰ দেখা
+6EigLCLkS3OxkFqiidyO2g UTC কেলেন্ডাৰ মাহ অনুসৰি পঢ়া হয়। তলৰ উদাহৰণত পৰিৱেশ চলকৰ জৰিয়তে পঢ়া-মাত্ৰ পাসৱৰ্ড প্ৰদান কৰি ২০২৬ চনৰ ডিচেম্বৰ মাহৰ বাবে সংগঠন 42ৰ পঞ্জীয়ন কৰা ডাটাবেছবোৰ তালিকাভুক্ত কৰা হৈছে।
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` কাৰ্সাৰ 0 ৰ পৰা আৰম্ভ হয় আৰু বৰ্তমান পেজৰ ডাটাৰ সৈতে পৰৱৰ্তী কাৰ্সাৰ উভৰাই। ফিল্ডবোৰ হৈছে ইঞ্জিন আৰু ডাটাবেছ আইডি, যেনে `pg:1` আৰু `valkey:1`। ইটাৰেশ্বনৰ সময়ত ফিল্ডবোৰ পুনৰায় আহিব পাৰে; ফিল্ড অনুসৰি দূৰ্বৃত্তি কৰক, আৰু বিলিংৰ বাবে পেজযোগে ফলাফল পোনপটীয়াকৈ যোগ নকৰক।
+4AIiai1JDMaz563O_Ug9Aw `let query = scope.query("pg", 1);` ব্যৱহাৰ কৰি ইঞ্জিন আৰু ডাটাবেছ নম্বৰ নিৰ্দেশ কৰক। এটা ডাটাবেছ পুছৰ কৰিবলৈ `org.usage(query).await?` কল কৰক। ব্যৱহাৰকাৰী 7 ৰ প্ৰকাশিত বিবৰণ দেখিবলৈ `Scope.user` ক `Some(7)` ৰূপত নিৰ্ধাৰণ কৰক। যদি ডাটাবেছ পঞ্জীয়ন নহয়, `None` উভতি আহে; যদি পঞ্জীয়ন হৈ আছে কিন্তু সমন্বয়ৰ প্ৰতীক্ষাৰত থাকে, তেন্তে উভতি অহা `Database.usage` হৈছে `None`।
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` এ এটা বেচ পইণ্ট কুৱেৰী চলায়; কুৱেৰী উৎপন্ন কৰা এটা ইটাৰেটৰো পাৰি দিব পাৰি। ৰিডাৰে অনুৰোধসমূহ `BATCH` গোটত বিতৰণ কৰে। ফলাফলসমূহ ইনপুটৰ ক্ৰমত ঘূৰাই দিয়া হয়, য'ত ডুপ্লিকেট আৰু নিৰ্জ্ঞাপিত ডেটাবেছৰ বাবে খালী ঠাইবোৰ সংৰক্ষিত থাকে।
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` হৈছে ডেটাৰ কাট-অফ সময়, `cpu_ns` হৈছে চলিত মাহৰ সঞ্চিত গণনা নেন'ছেকেণ্ড, `storage_byte` হৈছে বৰ্তমানৰ লজিকেল বাইট, আৰু `storage_byte_sec` হৈছে চলিত মাহৰ সঞ্চিত বাইট-ছেকেণ্ড। ষ্ট'ৰেজ সময়ৰ সৈতে প্ৰকৃত ব্যৱহাৰৰ ওপৰত ভিত্তি কৰি সঞ্চিত হয়; বৰ্তমানৰ ধাৰণক্ষমতা কেৱল প্ৰদৰ্শনৰ বাবে। CPU-এ কেৱল নিৰ্বাহৰ সময় গ্ৰহণ কৰে; নেটৱৰ্ক অপেক্ষাৰে সহিত এণ্ড-টু-এণ্ড লেটেন্সিক CPU হিচাপে গণনা নকৰা হ'ব।
+dlKCld8uE7UchDOqpYdTbA # প্লেটফৰ্মে স্নেপশট প্ৰকাশ কৰে
+0TFkX-Hnhdu4crEb-meD7A বেকএণ্ডে বিলিং ডেটাবেছত `usage:*` কীসমূহলৈ সীমাবদ্ধ এক অভিযোজিত একাউণ্টৰ জৰিয়তে `usage::Publisher`-ৰ সৈতে সংযোগ স্থাপন কৰে। প্ৰয়োজনীয় কমাণ্ডসমূহ হ'ল `HGET`, `HSET`, `HSETNX`, `EVAL`, আৰু `EVALSHA`। একাউণ্ট কনফিগাৰেচনৰ সুবিধাসমূহ পৰিচালনা প্ৰগ্ৰামটোক পৃথকভাৱে প্ৰদান কৰা হয়।
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?`-এ এটা ডেটাবেছৰ বাবে সঞ্চিত মান গ্ৰহণ কৰে। `Database { name, usage: None }`-এ কেৱল অনুপস্থিত ডেটাবেছটো পঞ্জীয়ন কৰে আৰু বৰ্তমানৰ ব্যৱহাৰ অতিৰিক্তভাৱে পৰিবৰ্তন নকৰে। তাৰপিছত মাপ কৰা মানটো প্ৰকাশ কৰিবলৈ `Some(Usage { ... })` পাৰিব।
+ZWXvnutLdo2rgcf3yFyP0g একে ক্ষেত্ৰৰ বাবে কেৱল অধিক নতুন as-of টাইমষ্টেম্পহে গ্ৰহণ কৰা হয়; পুৰণি স্নেপশট আৰু একে বিষয়বস্তুৰে পুনৰ প্ৰয়াসে `false` ঘূৰাই দিয়ে, আৰু একে টাইমষ্টেম্পত বিষয়বস্তুৰ বিৰোধ ঘটিলে ত্ৰুটি উত্থাপন কৰা হয়। সঞ্চিত CPU বা বাইট-ছেকেণ্ড হ্ৰাস পালে, অথবা বৰ্তমানৰ স্নেপশটটো ডিক'ড কৰিব নোৱাৰিলে প্ৰকাশন প্ৰত্যাখ্যান কৰা হয়। মচি পেলাইলে বৰ্তমানৰ ধাৰণক্ষমতা হ্ৰাস পাব পাৰে। অৱলোকন আৰু ব্যৱহাৰকাৰীৰ বিৱৰণ হৈছে কুৱেৰীৰ দুটা দৃষ্টিকোণ; ইয়াৰ বাবে দুগুণ চাৰ্জ লোৱা নহয়।
+IvnEcNegEJx17lZZbLbnHA বেকএণ্ডে Rust-ত পূৰ্ণসংখ্যাসমূহৰ বৈধতা পৰীক্ষা কৰে আৰু Lua ব্যৱহাৰ কৰি কাঁচা বিষয়বস্তু পৰমাণুভাৱে তুলনা কৰি প্ৰতিস্থাপন কৰে, যাৰ ফলত বৃহৎ পূৰ্ণসংখ্যাৰ ক্ষেত্ৰত নিৰ্ভুলতাৰ ক্ষতি ৰোধ হয়। এই প্ৰক্ৰিয়া কেৱল বেকএণ্ডত চলে। গ্ৰাহক সম্পৰ্ক আৰু মূল্য [base0](https://atomgit.com/net3/base0)-ৰ ছাইট ছাৰ্ভিচে পৰিচালনা কৰে; ব্যৱসায়িক কুৱেৰীসমূহে বিলিং ডেটাবেছত অৱগত নহয়।
+Ts352MNu3gWZ7flfhqbDkA # ছাৰ্ভিচসমূহে গোটৰ সময়-সীমা পঢ়ে
+ydbt2BieOHWMXv-TA9az2g প্লেটফৰ্মে `Admin::set_policy_password`-ৰ জৰিয়তে এটা অভিযোজিত কেৱল-পঢ়া একাউণ্ট কনফিগাৰ কৰে। ছাৰ্ভিচসমূহে `PolicyReader::local` ব্যৱহাৰ কৰি স্থানীয় ছকেটৰ জৰিয়তে সংযোগ স্থাপন কৰে; অন্যান্য প্ৰগ্ৰামসমূহে `PolicyReader::connect`-লৈ সংযোগৰ কনফিগাৰেচন পাৰিব পাৰে।
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))`-এ এটা কেৱল-পঢ়া স্ক্ৰিপ্ট ব্যৱহাৰ কৰি সংস্থা 42-ৰ অনুমোদন আৰু ব্যৱহাৰকাৰী 7-ৰ পছন্দৰ মাজৰ ছেদনিৰ্ণয় কৰে, আৰু তালৰপৰা সৰ্বাধিক একক CPU মিলিছেকেণ্ড মান ঘূৰাই দিয়ে। ছেদনিৰ্ণয় শূন্য হ’লে বা `cpu_ms(None)` কৰা হ’লে মুক্ত স্তৰ ব্যৱহাৰ কৰা হয়। অনুপস্থিত কনফিগাৰেচন, অৱৈধ সময়সীমা আৰু সংযোগ বিফলতা—সকলোৱে ত্ৰুটি উত্থাপন কৰে। এই একাউণ্টে গোটসমূহ সলনি কৰিব নোৱাৰে বা ব্যৱহাৰৰ তথ্য পঢ়িব নোৱাৰে।
+jIieBTV5fUgan21FELrFmQ # প্ৰশাসক গোটসমূহ
+3mNoGIGdjnL9FJtVmzH5Wg প্ৰশাসক ডেটাবেছৰ সৈতে সংযোগ স্থাপন কৰিবলৈ `Admin::connect` ব্যৱহাৰ কৰক। `init`-এ প্ৰাৰম্ভিক গোটসমূহ পূৰ্ণ কৰে; `set_group`-এ প্ৰতিটো অনুৰোধৰ বাবে মিলিছেকেণ্ডৰ বাজেট সমন্বয় কৰে। `grant_group` আৰু `revoke_group`-এ কোনো সংস্থালৈ নিৰ্ধাৰণ কৰিব পৰা গোটসমূহ সক্ৰিয় কৰে বা স্থগিত কৰে।
+je2O75hoQaSdNo4qsWP1_w `set_org_password`-এ প্ৰশাসক ডেটাবেছত থকা গোট একাউণ্টটো কনফিগাৰ কৰে; `set_reader_password`-এ বিলিং ডেটাবেছত থকা কেৱল-পঢ়া একাউণ্টটো কনফিগাৰ কৰে। প্ৰতিটো সংযোগৰ বাবে ক্ৰমে এটা `hivk::Conf` আৰু এটা অশূন্য পাসৱৰ্ড পাছ কৰক। দূৰৱৰ্তী সংযোগসমূহে `Conf::tls` কনফিগাৰ কৰা উচিত। অধিকাৰ নিয়ন্ত্ৰণ ফাইল ব্যৱহাৰ কৰা ডিপ্লয়মেণ্টসমূহে প্ৰতিটো একাউণ্ট পৰিৱৰ্তনৰ পিছতো অধিকাৰসমূহ বজাই ৰাখিব লাগিব।
+nfrtVHwM-f70N1oOVSobPA `Org::connect`-এ প্ৰশাসক ডেটাবেছৰ সৈতে সংযোগ স্থাপন কৰে। `group_li`-এ নিৰ্ধাৰণ কৰিব পৰা গোটসমূহ তালিকাভুক্ত কৰে; `add_user_group` আৰু `remove_user_group`-এ পছন্দত পৰিৱৰ্তন কৰে। `user_group_li`-এ পছন্দ আৰু অনুমোদনৰ মাজৰ ছেদনিৰ্ণয় ঘূৰাই দিয়ে। `user_cpu_ms`-এ সক্ৰিয় গোটসমূহৰ মাজত সৰ্বাধিক মান লয় আৰু কোনো গোট সক্ৰিয় নহ’লে মুক্ত গোটলৈ ফেলবেক কৰে। কেৱল লগইন বা নীতি পুনৰুদ্ধাৰৰ সময়তে প্ৰশ্ন কৰক।
+C2KYY_zmW9S3En_zAfu0Lw কলাৰসকলে প্ৰথমে সংস্থা, ব্যৱহাৰকাৰী আৰু ডেটাবেছৰ পৰিচায়কসমূহ বৈধতা পৰীক্ষা কৰিব লাগিব। প্ৰশাসক একাউণ্টসমূহ কেতিয়াও সাধাৰণ লগইন ব্যৱহাৰকাৰীৰ সন্মুখত প্ৰকাশ কৰিব নালাগে, আৰু অনুগামী গ্ৰাহকসকলে ভেণ্ডৰৰ সংস্থা-ব্যাপী কেৱল-পঢ়া পাসৱৰ্ড ধৰি ৰাখিব নালাগে।
+@README.md/ne/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB संस्थागत व्यवस्थापन अन्तरफलक
+drAxX--OdzccjyG-9AkR2A [hivk](https://docs.rs/hivk/) मार्फत व्यवस्थापन र बिलिङ डेटाबेसहरूसँग जोडिनुहोस्। प्लेटफर्मले कम्प्युट समूहहरू कन्फिगर गर्छ; संस्थागत व्यवस्थापकहरूले डेटाबेस प्रयोगकर्ताहरूलाई समूहहरूमा नियुक्त गर्छन्, र वित्तीय कार्यक्रमहरूले केवल आफ्नै संस्थाको प्रयोगसम्बन्धी जानकारी पढ्छन्।
+L0F1a59GSuGUPskr2riVtA जोडनी कन्फिगरेसनका लागि सिधै `hivk::Conf` प्रयोग गर्नुहोस्। Linux मा `io_uring` डिफल्ट रूपमा सक्रिय हुन्छ। एप्लिकेसनले ब्याकएन्ड आफैँ छान्न पाओस् भने यस लाइब्रेरीको डिफल्ट फिचर निष्क्रिय गरी एप्लिकेसनमा आवश्यक [hio](https://docs.rs/hio/) ब्याकएन्ड सक्रिय गर्नुहोस्।
+uYJiAkijarPDA9h8Dd11_A यहाँ दिइएको संस्थागत नम्बर वर्तमान AnyDB स्रोतबाट आउँछ। सफ्टवेयर विक्रेताका अन्तर्गतका साइटहरूले स्वतन्त्र रूपमा स्थानीय संस्थागत नम्बरहरू नियुक्त गर्न सक्छन्; ब्याकएन्डले दुवै नम्बरलाई सक्रियण रसिदसँग पारस्परिक रूपमा जाँच गर्नुपर्छ। साइटका प्रयोगकर्ताहरू धेरै संस्थाहरूमा सामेल हुन सक्छन्; परियोजनाहरू संस्थाहरूसँग सम्बन्धित हुन्छन् र डेटाबेसहरू परियोजनाहरूसँग सम्बन्धित हुन्छन्। परियोजना सदस्यहरूले base0 मार्फत अधिकृत परियोजनाहरू खोज्छन् र उनीहरूसँग संस्थागत स्तरका प्रमाणीकरण विवरण हुँदैन।
+n89C8Ntvx0yey8ugGTDJHg # यस संस्थाका प्रत्येक डेटाबेसको प्रयोग हेर्नुहोस्
+6EigLCLkS3OxkFqiidyO2g युटीसी क्यालेन्डर महिनाअनुसार पढिन्छ। तलको उदाहरणमा वातावरण चर मार्फत केवल-पढ्न मिल्ने पासवर्ड उपलब्ध गराई डिसेम्बर 2026 मा संस्था 42 का दर्ता भएका डेटाबेसहरू सूचीबद्ध गरिएका छन्।
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` ले कर्सर 0 बाट सुरु गरी वर्तमान डेटा पृष्ठसँगै अर्को कर्सर फिर्ता गर्छ। क्षेत्रहरू इन्जिन र डेटाबेस आईडी हुन्, जस्तै `pg:1` र `valkey:1`। पुनरावृत्तिका क्रममा क्षेत्रहरू दोहोरिन सक्छन्; क्षेत्रअनुसार दोहोरिएका तत्त्व हटाउनुहोस् र बिलिङका लागि पृष्ठीकृत नतिजाहरूलाई कहिल्यै सिधै जोड्नुहोस् न।
+4AIiai1JDMaz563O_Ug9Aw इन्जिन र डेटाबेस नम्बर निर्दिष्ट गर्न `let query = scope.query("pg", 1);` प्रयोग गर्नुहोस्। एउटा डेटाबेस खोज्न `org.usage(query).await?` कल गर्नुहोस्। प्रयोगकर्ता 7 का प्रकाशित विवरणहरू हेर्न `Scope.user` लाई `Some(7)` मा सेट गर्नुहोस्। डेटाबेस दर्ता भएको छैन भने `None` फिर्ता हुन्छ; दर्ता भएको तर समन्वय हुन बाँकी भएको छ भने फिर्ता हुने `Database.usage` `None` हुन्छ।
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` ले ब्याच पोइन्ट क्वेरी गर्छ; क्वेरीहरू उत्पन्न गर्ने इटरेटर पनि पास गर्न सकिन्छ। रिडरले अनुरोधहरूलाई `BATCH` समूहहरूमा वितरण गर्छ। परिणामहरू इनपुटको क्रममै फर्काइन्छन्, जसले डुप्लिकेट र दर्ता नभएका डेटाबेसका लागि खाली स्लटहरू कायम राख्छ।
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` डेटाको कटअफ समय हो, `cpu_ns` चालु महिनाका लागि सञ्चित कम्प्युट न्यानोसेकेन्ड हो, `storage_byte` चालु लोजिकल बाइट हो, र `storage_byte_sec` चालु महिनाका लागि सञ्चित बाइट-सेकेन्ड हो। भण्डारण समयसँगै वास्तविक प्रयोगका आधारमा सञ्चित हुन्छ; चालु क्षमता प्रदर्शनका लागि मात्र हो। CPU ले कार्यान्वयन समय मात्र स्वीकार गर्छ; नेटवर्क प्रतीक्षासहितको अन्त-सदस्य लेटेन्सीलाई CPU नमान्नुहोस्।
+dlKCld8uE7UchDOqpYdTbA # प्लेटफर्मले स्न्यापशटहरू प्रकाशन गर्छ
+0TFkX-Hnhdu4crEb-meD7A ब्याकएन्डले बिलिङ डेटाबेसमा `usage:*` कुञ्जीहरूमा सीमित समर्पित खातासहित `usage::Publisher` मा कनेक्ट गर्छ। आवश्यक कमान्डहरू `HGET`, `HSET`, `HSETNX`, `EVAL`, र `EVALSHA` हुन्। खाता कन्फिगरेसनका अधिकारहरू सञ्चालन प्रोग्रामलाई छुट्टै प्रदान गरिन्छ।
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` ले एउटा डेटाबेसका लागि सञ्चित मान स्वीकार गर्छ। `Database { name, usage: None }` ले नभएको डेटाबेस मात्र दर्ता गर्छ र मौज्दात प्रयोगलाई ओभरराइड गर्दैन। त्यसपछि, मापन गरिएको मान प्रकाशन गर्न `Some(Usage { ... })` पास गर्नुहोस्।
+ZWXvnutLdo2rgcf3yFyP0g एउटै फिल्डका लागि नयाँ as-of टाइमस्ट्याम्प मात्र स्वीकार गरिन्छ; पुराना स्न्यापशटहरू र समान सामग्रीसहितका पुनःप्रयासहरूले `false` फर्काउँछन्, र एउटै टाइमस्ट्याम्पमा सामग्री टकराए त्रुटि उत्पन्न हुन्छ। सञ्चित CPU वा बाइट-सेकेन्ड घटेमा, वा मौज्दात स्न्यापशट डिकोड गर्न नसकिएमा प्रकाशन अस्वीकार गरिन्छ। मेटाउँदा चालु क्षमता घट्न सक्छ। अवलोकन र प्रयोगकर्ता विवरण दुई क्वेरी दृष्टिकोण हुन् र दोहोरो शुल्क लाग्दैन।
+IvnEcNegEJx17lZZbLbnHA ब्याकएन्डले Rust मा पूर्णाङ्कहरू मान्य गर्छ र ठूला पूर्णाङ्कहरूसँगै परिशुद्धता ह्रास रोक्न Lua प्रयोग गरेर कच्चा सामग्रीलाई परमाण्विक रूपमा तुलना तथा प्रतिस्थापन गर्छ। यो प्रक्रिया ब्याकएन्डमा मात्र चल्छ। ग्राहक सम्बन्ध र मूल्य निर्धारण [base0](https://atomgit.com/net3/base0) मा रहेको साइट सेवाले सम्हाल्छ; व्यावसायिक क्वेरीहरूले बिलिङ डेटाबेसमा पहुँच गर्दैनन्।
+Ts352MNu3gWZ7flfhqbDkA # सेवाहरूले समूहका समय सीमाहरू पढ्छन्
+ydbt2BieOHWMXv-TA9az2g प्लेटफर्मले `Admin::set_policy_password` मार्फत समर्पित केवल-पढ्ने खाता कन्फिगर गर्छ। सेवाहरूले स्थानीय सोकेटमार्फत कनेक्ट गर्न `PolicyReader::local` प्रयोग गर्छन्; अन्य प्रोग्रामहरूले `PolicyReader::connect` मा कनेक्सन कन्फिगरेसन पास गर्न सक्छन्।
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` ले संस्था 42 का अधिकारहरू र प्रयोगकर्ता 7 का छनोटहरूबीचको प्रतिच्छेदन गणना गर्न एउटै केवल-पढ्ने स्क्रिप्ट प्रयोग गर्छ र तीमध्ये सबैभन्दा ठूलो एकल CPU मिलिसेकेन्ड मान फिर्ता गर्छ। प्रतिच्छेदन खाली हुँदा वा `cpu_ms(None)` कल गर्दा निःशुल्क स्तर प्रयोग हुन्छ। कन्फिगरेसन नभए, अमान्य समय-सीमा, र कनेक्सन विफलता – यी सबैले त्रुटि उत्पन्न गराउँछन्। यस खाताले समूहहरू परिमार्जन गर्न वा प्रयोग विवरण पढ्न सक्दैन।
+jIieBTV5fUgan21FELrFmQ # प्रशासक समूहहरू
+3mNoGIGdjnL9FJtVmzH5Wg प्रशासक डेटाबेससँग जोडिन `Admin::connect` प्रयोग गर्नुहोस्। `init` ले प्रारम्भिक समूहहरू भर्छ; `set_group` ले प्रत्येक अनुरोधका लागि मिलिसेकेन्ड बजेट समायोजन गर्छ। `grant_group` र `revoke_group` ले कुनै संस्थालाई नियुक्त गर्न सकिने समूहहरू सक्रिय वा निष्क्रिय बनाउँछन्।
+je2O75hoQaSdNo4qsWP1_w `set_org_password` ले प्रशासक डेटाबेसमा रहेको समूह खाता कन्फिगर गर्छ; `set_reader_password` ले बिलिङ डेटाबेसमा रहेको केवल-पढ्ने खाता कन्फिगर गर्छ। प्रत्येक कनेक्सनका लागि क्रमशः एउटा `hivk::Conf` र खाली नभएको पासवर्ड पास गर्नुहोस्। दूरस्थ कनेक्सनहरूले `Conf::tls` कन्फिगर गर्नुपर्छ। पहुँच नियन्त्रण फाइल प्रयोग गर्ने परिनियोजनहरूले कुनै पनि खाता परिवर्तनपछि अधिकारहरू कायम राख्नुपर्छ।
+nfrtVHwM-f70N1oOVSobPA `Org::connect` ले प्रशासक डेटाबेससँग जोडिन्छ। `group_li` ले नियुक्त गर्न सकिने समूहहरू सूचीबद्ध गर्छ; `add_user_group` र `remove_user_group` ले छनोट परिमार्जन गर्छन्। `user_group_li` ले छनोट र अनुमतिहरूबीचको प्रतिच्छेदन फिर्ता गर्छ। `user_cpu_ms` ले सक्रिय समूहहरूमध्ये सबैभन्दा ठूलो मान लिन्छ र कुनै पनि सक्रिय समूह नभए निःशुल्क समूहमा फर्किन्छ। क्वेरी लगइन वा नीति पुनःअपडेटका बेला मात्र चलाउनुहोस्।
+C2KYY_zmW9S3En_zAfu0Lw कलरहरूले पहिले संस्था, प्रयोगकर्ता र डेटाबेस पहिचानकर्ताहरू मान्य गर्नुपर्छ। प्रशासक खाताहरू सामान्य लगइन प्रयोगकर्ताहरूसँग कहिल्यै साझा गर्नु हुँदैन, र अनुगामी ग्राहकहरूले भेन्डरको सम्पूर्ण-संस्था-व्यापी केवल-पढ्ने पासवर्ड समेत राख्नु हुँदैन।
+@README.md/de/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # Schnittstelle zur Organisationsverwaltung von AnyDB
+drAxX--OdzccjyG-9AkR2A Verbindung zu den Verwaltungs- und Abrechnungsdatenbanken über [hivk](https://docs.rs/hivk/). Die Plattform konfiguriert Compute-Gruppen; Organisationsadministratoren weisen Datenbankanwender Gruppen zu, und Finanzprogramme lesen ausschließlich den Verbrauch ihrer eigenen Organisation.
+L0F1a59GSuGUPskr2riVtA Für die Verbindungskonfiguration `hivk::Conf` direkt verwenden. `io_uring` ist auf Linux standardmäßig aktiviert. Damit die Anwendung das Backend auswählen kann, die Standard-Feature dieser Bibliothek deaktivieren und das benötigte [hio](https://docs.rs/hio/)-Backend in der Anwendung aktivieren.
+uYJiAkijarPDA9h8Dd11_A Die Organisationsnummer stammt hier aus der aktuellen AnyDB-Quelle. Nachgelagerte Standorte des Softwareanbieters können lokale Organisationsnummern unabhängig zuweisen; das Backend muss beide gegen die Aktivierungsquittung abgleichen. Anwender eines Standorts können mehreren Organisationen beitreten; Projekte gehören zu Organisationen, und Datenbanken gehören zu Projekten. Projektmitglieder fragen autorisierte Projekte über base0 ab und besitzen keine organisationsweiten Zugangsdaten.
+n89C8Ntvx0yey8ugGTDJHg # Verbrauch jeder Datenbank in dieser Organisation anzeigen
+6EigLCLkS3OxkFqiidyO2g Lesezugriff nach UTC-Kalendermonat. Das folgende Beispiel überreicht ein nur-lesbares Kennwort über eine Umgebungsvariable und listet die registrierten Datenbanken der Organisation 42 für Dezember 2026 auf.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` startet bei Cursor 0 und liefert den nächsten Cursor zusammen mit der aktuellen Datenseite. Felder sind Engine und Datenbank-ID, z. B. `pg:1` und `valkey:1`. Felder können sich während der Iteration wiederholen; doppelte Felder entfernen und paginierte Ergebnisse niemals direkt für die Abrechnung summieren.
+4AIiai1JDMaz563O_Ug9Aw Engine und Datenbanknummer mit `let query = scope.query("pg", 1);` festlegen. `org.usage(query).await?` aufrufen, um eine einzelne Datenbank abzufragen. `Scope.user` auf `Some(7)` setzen, um die veröffentlichten Details zu Anwender 7 anzuzeigen. Wenn die Datenbank nicht registriert ist, wird `None` zurückgegeben; ist sie registriert, aber die Synchronisation steht noch aus, ist der zurückgegebene Wert von `Database.usage` gleich `None`.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` führt eine Batch-Punktabfrage durch; es kann auch ein Iterator übergeben werden, der Abfragen liefert. Der Reader verteilt Anfragen in `BATCH`-Gruppen. Die Ergebnisse werden in der Eingabereihenfolge zurückgegeben, wobei Duplikate und leere Plätze für nicht registrierte Datenbanken erhalten bleiben.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` ist der Datenstichtag, `cpu_ns` die kumulierten Rechen-Nanosekunden des laufenden Monats, `storage_byte` die aktuellen logischen Bytes und `storage_byte_sec` die kumulierten Byte-Sekunden des laufenden Monats. Der Speicher wird basierend auf der tatsächlichen Nutzung über die Zeit angesammelt; die aktuelle Kapazität dient nur der Anzeige. Bei der CPU wird ausschließlich die Ausführungszeit akzeptiert; die Ende-zu-Ende-Latenz inklusive Netzwerkwartzeit ist nicht als CPU-Zeit zu werten.
+dlKCld8uE7UchDOqpYdTbA # Plattform veröffentlicht Snapshots
+0TFkX-Hnhdu4crEb-meD7A Das Backend verbindet sich mit `usage::Publisher` über ein dediziertes Konto, das in der Abrechnungsdatenbank auf `usage:*`-Schlüssel beschränkt ist. Erforderliche Befehle sind `HGET`, `HSET`, `HSETNX`, `EVAL` und `EVALSHA`. Berechtigungen zur Kontokonfiguration werden dem Betriebsprogramm separat erteilt.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` akzeptiert einen kumulierten Wert für eine einzelne Datenbank. `Database { name, usage: None }` registriert lediglich eine fehlende Datenbank und überschreibt keine bereits vorhandene Nutzung. Anschließend ist `Some(Usage { ... })` zu übergeben, um den gemessenen Wert zu veröffentlichen.
+ZWXvnutLdo2rgcf3yFyP0g Für dasselbe Feld wird nur ein neuerer Stichtagszeitstempel akzeptiert; veraltete Snapshots und Wiederholungsversuche mit identischem Inhalt liefern `false`, und Inhaltskonflikte zum selben Zeitstempel lösen einen Fehler aus. Die Veröffentlichung wird abgelehnt, wenn die kumulierte CPU-Zeit oder Byte-Sekunden sinken oder ein vorhandener Snapshot nicht dekodiert werden kann. Die aktuelle Kapazität kann durch Löschvorgänge abnehmen. Die Übersicht und die Benutzeraufschlüsselung stellen zwei Abfrageperspektiven dar und werden nicht doppelt berechnet.
+IvnEcNegEJx17lZZbLbnHA Das Backend validiert Ganzzahlen in Rust und verwendet Lua, um den Rohinhalt atomar zu vergleichen und zu ersetzen, wodurch Präzisionsverluste bei großen Ganzzahlen vermieden werden. Dieser Prozess läuft ausschließlich im Backend. Kundenbeziehungen und Preisgestaltung werden vom Site-Service in [base0](https://atomgit.com/net3/base0) gehandhabt; geschäftliche Abfragen greifen nicht auf die Abrechnungsdatenbank zu.
+Ts352MNu3gWZ7flfhqbDkA # Dienste lesen Zeitgrenzen der Gruppe
+ydbt2BieOHWMXv-TA9az2g Die Plattform konfiguriert ein dediziertes schreibgeschütztes Konto über `Admin::set_policy_password`. Dienste verwenden `PolicyReader::local`, um sich über einen lokalen Socket zu verbinden; andere Programme können die Verbindungskonfiguration an `PolicyReader::connect` übergeben.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` verwendet ein einziges schreibgeschütztes Skript, um die Schnittmenge der Autorisierungen von Organisation 42 und der Auswahl von Benutzer 7 zu berechnen, und gibt den höchsten einzelnen CPU-Millisekundenwert daraus zurück. Ist die Schnittmenge leer oder wird `cpu_ms(None)` aufgerufen, wird die kostenlose Stufe verwendet. Fehlende Konfiguration, ungültige Zeitlimits und Verbindungsfehler führen jeweils zu Fehlern. Dieses Konto kann weder Gruppierungen ändern noch Nutzungsdaten lesen.
+jIieBTV5fUgan21FELrFmQ # Administratorgruppen
+3mNoGIGdjnL9FJtVmzH5Wg Verwenden Sie `Admin::connect`, um sich mit der Administrator-Datenbank zu verbinden. `init` füllt die anfänglichen Gruppen; `set_group` passt das Millisekundenbudget pro Anfrage an. `grant_group` und `revoke_group` aktivieren oder deaktivieren die Gruppen, die einer Organisation zugewiesen werden können.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` konfiguriert das Gruppenkonto in der Administrator-Datenbank; `set_reader_password` konfiguriert das schreibgeschützte Konto in der Abrechnungsdatenbank. Geben Sie für jede Verbindung jeweils ein `hivk::Conf`-Objekt und ein nicht leeres Passwort an. Bei Remote-Verbindungen sollte `Conf::tls` konfiguriert werden. Bereitstellungen, die Zugriffssteuerungsdateien verwenden, müssen Berechtigungen nach jeder Kontenänderung dauerhaft speichern.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` verbindet sich mit der Administrator-Datenbank. `group_li` listet zuweisbare Gruppen; `add_user_group` und `remove_user_group` ändern die Auswahl. `user_group_li` gibt die Schnittmenge aus Auswahl und Genehmigungen zurück. `user_cpu_ms` ermittelt den Maximalwert über alle aktiven Gruppen und greift auf die kostenlose Gruppe zurück, wenn keine aktiv ist. Abfragen Sie dies nur beim Anmelden oder bei einer Richtlinienerneuerung.
+C2KYY_zmW9S3En_zAfu0Lw Aufrufende Stellen müssen zunächst die Identifikatoren der Organisation, des Benutzers und der Datenbank validieren. Administratorkonten dürfen niemals regulären Anmeldenden zugänglich gemacht werden, und nachgelagerte Kunden dürfen das organisationenweite schreibgeschützte Passwort des Anbieters nicht besitzen.
+@README.md/mr/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB संस्था व्यवस्थापन इंटरफेस
+drAxX--OdzccjyG-9AkR2A व्यवस्थापन आणि बिलिंग डेटाबेसना [hivk](https://docs.rs/hivk/) द्वारे जोडणी करा. प्लॅटफॉर्म कम्प्यूट गट संकल्पित करतो; संस्था व्यवस्थापकांकडून डेटाबेस वापरकर्त्यांना गटांमध्ये नियुक्त केले जाते, आणि वित्त अनुक्रमणिका स्वतःच्या संस्थेच्या वापराचीच वाचन करतात.
+L0F1a59GSuGUPskr2riVtA जोडणी संरचनेसाठी, थेट `hivk::Conf` वापरा. `io_uring` हे Linux वर मुळाव्या पद्धतीने सक्षम आहे. अ‍ॅप्लिकेशनकडे बॅकएंड निवडण्याची संधी देण्यासाठी, या लायब्ररीची मुळावी वैशिष्ट्ये बंद करा आणि अ‍ॅप्लिकेशनमध्ये आवश्यक [hio](https://docs.rs/hio/) बॅकएंड सक्षम करा.
+uYJiAkijarPDA9h8Dd11_A इथील संस्था क्रमांक सध्याच्या AnyDB स्रोतातून येतो. सॉफ्टवेअर विक्रेत्याच्या नुसारे साइट्स स्वतंत्रपणे स्थानिक संस्था क्रमांक नियुक्त करू शकतात; बॅकएंडला सक्रियीकरण पत्रकाने दोन्हींची तपासणी करावी लागते. साइट वापरकर्त्या एकापेक्षा जास्त संस्थांना सामील होऊ शकतात; प्रकल्प संस्थांच्याखाली येतात, आणि डेटाबेस प्रकल्पांच्याखाली येतात. प्रकल्प सदस्य base0 द्वारे अधिकृत प्रकल्पांचा प्रश्न विचारतात आणि संस्था-स्तरीय क्रेडेन्शियल ठेवत नाहीत.
+n89C8Ntvx0yey8ugGTDJHg # या संस्थेतील प्रत्येक डेटाबेसचा वापर पाहणे
+6EigLCLkS3OxkFqiidyO2g UTC कॅलंडर महिन्यानुसार वाचन. खालील उदाहरण एक वाचन-केवळ पासवर्ड पर्यावरण चलनातून पुरवते आणि २०२६ च्या डिसेमबरमध्ये संस्था ४२ साठी नोंदणीकृत डेटाबेसची यादी देते.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` कर्सर ० पासून सुरू होते आणि सध्याच्या पानाच्या डेटासह पुढील कर्सर परत देते. क्षेत्रे इंजिन आणि डेटाबेस ID असतात, उदा., `pg:1` आणि `valkey:1`. पुनरावृत्ती दरम्यान क्षेत्रांची पुनरावृत्ती होऊ शकते; क्षेत्रानुसार दुहेरी वगळा, आणि बिलिंगसाठी पेजित निकालांचा थेट बेरीज करू नका.
+4AIiai1JDMaz563O_Ug9Aw इंजिन आणि डेटाबेस क्रमांक निर्दिष्ट करण्यासाठी `let query = scope.query("pg", 1);` वापरा. एकके डेटाबेस विचारण्यासाठी `org.usage(query).await?` कॉल करा. वापरकर्ता ७ साठी प्रकाशित तपशील पाहण्यासाठी `Scope.user` ला `Some(7)` करा. डेटाबेस नोंदणीकृत नसेल तर `None` परतते; तो नोंदणीकृत आहे पण सिंक होण्याची वाट पाहत असल्यास, परतलेला `Database.usage` `None` असतो.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` हे बॅच पॉइंट क्वेरी करते; क्वेरीज देणारा इटरेटरही पास करता येतो. रीडर विनंत्या `BATCH` गटांमध्ये पाठवतो. परिणाम इनपुट क्रमाने परत केले जातात, यामुळे डुप्लिकेट्स आणि नोंदणी न केलेल्या डेटाबेससाठी रिकामे स्लॉट जतन राहतात.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` हा डेटा कटऑफ वेळ आहे, `cpu_ns` हा सध्याच्या महिन्यासाठी संचयी संगणन नॅनोसेकंद आहे, `storage_byte` हे सध्याचे लॉजिकल बाइट्स आहेत, आणि `storage_byte_sec` हा सध्याच्या महिन्यासाठी संचयी बाइट-सेकंद आहे. स्टोरेज प्रत्यक्ष वापराच्या आधारे वेळेनुसार संचित होते; सध्याची क्षमता केवळ प्रदर्शनासाठी आहे. CPU केवळ अंमलबजावणी वेळ स्वीकारतो; नेटवर्क प्रतीक्षासह एंड-टू-एंड लेटन्सी CPU म्हणून गृहीत धरू नका.
+dlKCld8uE7UchDOqpYdTbA # प्लॅटफॉर्म स्नॅपशॉट प्रकाशित करते
+0TFkX-Hnhdu4crEb-meD7A बॅकएंड बिलिंग डेटाबेसमधील `usage:*` कीजपुरती मर्यादित समर्पित खात्याद्वारे `usage::Publisher` शी कनेक्ट होते. आवश्यक कमांड्स `HGET`, `HSET`, `HSETNX`, `EVAL` आणि `EVALSHA` आहेत. खाते-कॉन्फिगरेशनचे अधिकार ऑपरेशन्स प्रोग्रामला स्वतंत्रपणे दिले जातात.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` हे एका डेटाबेससाठी संचयी मूल्य स्वीकारते. `Database { name, usage: None }` केवळ अनुपस्थित डेटाबेस नोंदवते आणि विद्यमान वापरावर अधिप्रतिस्थापन करत नाही. त्यानंतर मोजलेले मूल्य प्रकाशित करण्यासाठी `Some(Usage { ... })` पास करा.
+ZWXvnutLdo2rgcf3yFyP0g एकाच फील्डसाठी केवळ अधिक नवीन as-of टाइमस्टॅम्प स्वीकारले जाते; जुने स्नॅपशॉट आणि समान मजकुरासह केलेले पुनर्प्रयत्न `false` परत करतात, तसेच समान टाइमस्टॅम्पवरील मजकूर-संघर्षामुळे त्रुटी निर्माण होते. संचयी CPU किंवा बाइट-सेकंद कमी झाल्यास, किंवा विद्यमान स्नॅपशॉट डिकोड करता आले नसल्यास प्रकाशन नाकारले जाते. डिलीशनमुळे सध्याची क्षमता कमी होऊ शकते. ओव्हरव्ह्यू आणि यूझर डिटेल हे दोन क्वेरी दृष्टिकोन आहेत आणि त्यांच्यासाठी दुहेरी शुल्क आकारले जात नाही.
+IvnEcNegEJx17lZZbLbnHA बॅकएंड Rust मध्ये पूर्णांकांची सत्यापन करते आणि मोठ्या पूर्णांकांमध्ये अचूकतेचे नुकसान टाळण्यासाठी Lua वापरून कच्चा मजकूर अणुस्तरीयपणे तुलना करून बदलते. ही प्रक्रिया केवळ बॅकएंडमध्ये चालते. ग्राहक संबंध आणि किंमत निर्धारण [base0](https://atomgit.com/net3/base0) मधील साइट सर्व्हिसद्वारे हाताळले जातात; व्यावसायिक क्वेरीज बिलिंग डेटाबेसमध्ये प्रवेश करत नाहीत.
+Ts352MNu3gWZ7flfhqbDkA # सेवा गटाच्या वाचन-वेळेच्या मर्यादा वाचतात
+ydbt2BieOHWMXv-TA9az2g प्लॅटफॉर्म `Admin::set_policy_password` वापरून समर्पित केवळ-वाचन खाते कॉन्फिगर करते. सेवा `PolicyReader::local` वापरून स्थानिक सॉकेटद्वारे कनेक्ट होतात; इतर प्रोग्राम `PolicyReader::connect` ला कनेक्शन कॉन्फिगरेशन पास करू शकतात.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` हे एक केवळ-वाचनीय स्क्रिप्ट वापरून संस्था 42 च्या अधिकारांचा आणि वापरकर्ता 7 च्या निवडींचा छेद काढतो आणि त्यापैकी सर्वात मोठे एकल CPU मिलीसेकंद मूल्य परत करते. छेद रिक्त असल्यास किंवा `cpu_ms(None)` हा कॉल केल्यास, मोफत स्तराचा वापर केला जातो. कॉन्फिगरेशनची कमतरता, अवैध कालमर्यादा आणि कनेक्शन-अविश्वास यांमुळे त्रुटी उद्भवतात. हे खाते गटांच्या विभाजनात बदल करू शकत नाही किंवा वापराची माहिती वाचू शकत नाही.
+jIieBTV5fUgan21FELrFmQ # प्रशासकीय गट
+3mNoGIGdjnL9FJtVmzH5Wg प्रशासकीय डेटाबेसशी कनेक्ट होण्यासाठी `Admin::connect` वापरा. `init` प्रारंभिक गट भरते; `set_group` प्रत्येक विनंतीसाठीचा मिलीसेकंद बजेट समायोजित करते. `grant_group` आणि `revoke_group` यांमुळे एखाद्या संस्थेला नियुक्त करता येणारे गट सक्रिय किंवा विरामावर आणले जातात.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` हे प्रशासकीय डेटाबेसवरील गट खाते कॉन्फिगर करते; `set_reader_password` हे बिलिंग डेटाबेसवरील केवळ-वाचनीय खाते कॉन्फिगर करते. प्रत्येक कनेक्शनसाठी अनुक्रमे एक `hivk::Conf` आणि एक रिक्त नसलेला पासवर्ड द्या. दूरस्थ कनेक्शनसाठी `Conf::tls` कॉन्फिगर करावे. प्रवेशनियंत्रण फाइल्स वापरणाऱ्या डिप्लॉयमेंटने कोणतेही खाते बदलानंतर अधिकार कायम ठेवावेत.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` प्रशासकीय डेटाबेसशी कनेक्ट होते. `group_li` नियुक्त करता येणारे गट सूचीबद्ध करते; `add_user_group` आणि `remove_user_group` निवडीत बदल करतात. `user_group_li` निवडी आणि अनुमतींचा छेद परत करते. `user_cpu_ms` सक्रिय गटांमधील कमाल मूल्य घेतो; कोणताही गट सक्रिय नसल्यास मोफत गटाकडे परततो. केवळ लॉगिन किंवा धोरण-अद्ययावतता करण्याच्या वेळीच क्वेरी करा.
+C2KYY_zmW9S3En_zAfu0Lw कॉलर्सनी प्रथम संस्था, वापरकर्ता आणि डेटाबेस ओळखकर्ते पडताळले पाहिजेत. प्रशासकीय खाती सामान्य लॉगिन वापरकर्त्यांसमोर कधीही उघड केली जाऊ नयेत आणि आघाडीच्या ग्राहकांनी विक्रेत्याचे संपूर्ण-संस्था केवळ-वाचनीय पासवर्ड धरून ठेवू नये.
+@README.md/ka/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB ორგანიზაციის მართვის ინტერფეისი
+drAxX--OdzccjyG-9AkR2A მართვასა და ანგარიშგების ბაზებთან კავშირი ხდება [hivk](https://docs.rs/hivk/) მეშვეობით. პლატფორმა აკონფიგურირებს გამოთვლის ჯგუფებს; ორგანიზაციის ადმინისტრატორები ბაზის მომხმარებლებს ჯგუფებსაა განაწილებენ, ხოლო ფინანსების პროგრამები წერტილობენ მხოლოდ საკუთარი ორგანიზაციის გამოყენების მონაცემებს.
+L0F1a59GSuGUPskr2riVtA კავშირის კონფიგურაციისთვის გამოიყენეთ `hivk::Conf` პირდაპირ. `io_uring` Linux-ზე ნაგულისხმევად აქტიურია. აპლიკაციას ბეკენდის არჩევების შესაძლებლობის მისაძენად, ამ ბიბლიოთეკის ნაგულისხმევმა ფუნქცია გამორთეთ და აპლიკაციაში აქტიურეთ საჭირო [hio](https://docs.rs/hio/) ბეკენდი.
+uYJiAkijarPDA9h8Dd11_A ორგანიზაციის ნომერი აქ მიმდინარე AnyDB წყაროდან მოდის. პროგრამული უზრუნველყოფის დამზადებლის გაყვანილობის საიტები დამოუკიდებლად ანიჭებენ ადგილობრივ ორგანიზაციის ნომერებს; ბექენდმა ორივე უნდა შეადაროს აქტივაციის ქვითარსთან. საიტის მომხმარებლებს შეუძლიათ ჩაერთონ რამდენიმე ორგანიზაციაში; პროექტები ორგანიზაციებს ეკუთვნით, ხოლო ბაზები პროექტებს ეკუთვნით. პროექტის წევრები base0-ში ამოწმებენ ავტორიზებულ პროექტებს და ორგანიზაციის დონის დიპლომებს არ ფლობენ.
+n89C8Ntvx0yey8ugGTDJHg # ორგანიზაციაში თითოეული ბაზის გამოყენების ნახვა
+6EigLCLkS3OxkFqiidyO2g წაკითხვა ხდება UTC კალენდარული თვეების მიხედვით. ქვემოთ მოცემული მაგალითი მხოლოდ წაკითხვის პაროლს უწვდებოდა გარეცვლადი ცვლადის მეშვეობით და სიაში აჩვენებს ორგანიზაცია 42-ის რეგისტრირებულ ბაზებს 2026 წლის დეკემბერში.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` კურსორი 0-დან იწყება და დაუბრუნებს შემდეგ კურსორს მონაცემთა მიმდინარე გვერდთან ერთად. სარჩები არის ძრავა და ბაზის ID, მაგალითად, `pg:1` და `valkey:1`. მონაცემთა იტერაციის დროს სარჩები შესაძლოა დუბლირდებოდეს; დუბლირება გააქროთ სარჩის მიხედვით და ანგარიშგებისთვის გვერდოვანი შედეგების ჯამს პირდაპირ არასოდეს გამოიყენოთ.
+4AIiai1JDMaz563O_Ug9Aw ძრავისა და ბაზის ნომრის მისაჩენებლად გამოიყენეთ `let query = scope.query("pg", 1);`. ერთი ბაზის დასათვალიერებლად გამოიწვიეთ `org.usage(query).await?`. `Scope.user`-ზე `Some(7)` დაყენებით იხილეთ მომხმარებელი 7-ის გამოქვეყნებული დეტალები. თუ ბაზა არ არის რეგისტრირებული, დაბრუნდება `None`; თუ რეგისტრირებულია, მაგრამ სინქრონიზაცია გაუსვლელია, დაბრუნებული `Database.usage` იქნება `None`.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` ახორციელებს პაკეტურ წერტილოვან მოთხოვნას; ასევე შეიძლება გადაეცეს იტერატორი, რომელიც მოთხოვნებს უბრუნებს. მკითხველი მოთხოვნებს `BATCH` ჯგუფებად აგზავნის. შედეგები შემოტანის თანმიმდევრობით ბრუნდება, დუბლიკატებისა და არარეგისტრირებული მონაცემთა ბაზებისთვის ცარიელი ადგილების შენარჩუნებით.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` არის მონაცემთა საბოლოო დრო, `cpu_ns` — მიმდინარე თვისთვის დაგროვილი გამოთვლის ნანოწამები, `storage_byte` — მიმდინარე ლოგიკური ბაიტები, ხოლო `storage_byte_sec` — მიმდინარე თვისთვის დაგროვილი ბაიტ-წამები. შენახვა დროის განმავლობაში რეალური გამოყენების მიხედვით იგროვება; მიმდინარე ტევადობა მხოლოდ ჩვენების მიზნითაა. CPU მხოლოდ შესრულების დროს იღებს; ნუ ჩათვლით ქსელში ლოდინის ჩათვლით ბოლოდან ბოლომდე დაყოვნებას CPU-დ.
+dlKCld8uE7UchDOqpYdTbA # პლატფორმა პუბლიკებს სნაპშოტებს
+0TFkX-Hnhdu4crEb-meD7A `backend` უკავშირდება `usage::Publisher`-ს სპეციალური ანგარიშით, რომელსაც ბილინგის მონაცემთა ბაზაში მხოლოდ `usage:*` გასაღებებზე წვდომა აქვს. საჭირო ბრძანებებია `HGET`, `HSET`, `HSETNX`, `EVAL` და `EVALSHA`. ანგარიშის კონფიგურაციის უფლებები ცალკე მიენიჭება ოპერაციულ პროგრამას.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` იღებს ერთი მონაცემთა ბაზისთვის დაგროვილ მნიშვნელობას. `Database { name, usage: None }` მხოლოდ დაკარგულ მონაცემთა ბაზას რეგისტრირებს და არ აუქმებს არსებულ გამოყენებას. შემდეგ გადმოაწოდეთ `Some(Usage { ... })` გაზომილი მნიშვნელობის დასაპუბლიკებლად.
+ZWXvnutLdo2rgcf3yFyP0g იმავე ველისთვის მხოლოდ უფრო ახალი as-of დროის მონიშვნა იღება; მოძველებული სნაპშოტები და იმავე შინაარსით განმეორებითი მცდელობები `false`-ს ბრუნვებს, ხოლო ერთსა და იმავე დროის მონიშვნაზე შინაარსის შეუსაბამობა შეცდომას იწვევს. პუბლიკაცია უარყოფილია, როდესაც დაგროვილი CPU ან ბაიტ-წამები მცირდება, ან როდესაც არსებული სნაპშოტი ვერ იდეკოდირება. მიმდინარე ტევადობა წაშლის შედეგად შეიძლება შემცირდეს. მიმოხილვა და მომხმარებლის დეტალები მოთხოვნის ორი ხედვაა და ორმაგად არ ირიცხება.
+IvnEcNegEJx17lZZbLbnHA `backend` Rust-ში ამოწმებს მთელ რიცხვებს და Lua-ს იყენებს უშუალო შინაარსის ატომურად შესადარებლად და ჩასანაცვლებლად, რაც დიდ მთელ რიცხვებთან დაკავშირებით სიზუსტის დაკარგვას უშლის ხელს. ეს პროცესი მხოლოდ `backend`-ში მიმდინარეობს. მომხმარებელთა ურთიერთობებსა და ფასების განსაზღვრას საიტის სერვისი ხელმძღვანელებს [base0](https://atomgit.com/net3/base0)-ში; ბიზნესის მოთხოვნები ბილინგის მონაცემთა ბაზას არ ეწვრის.
+Ts352MNu3gWZ7flfhqbDkA # სერვისები კითხულობენ ჯგუფის დროის ზღვრებს
+ydbt2BieOHWMXv-TA9az2g პლატფორმა `Admin::set_policy_password`-ის მეშვეობით სპეციალურ მხოლოდ-კითხვის ანგარიშს კონფიგურირებს. სერვისები `PolicyReader::local`-ს იყენებენ ადგილობრივი სოკეტის მეშვეობით დასაკავშირებლად; სხვა პროგრამებს შეუძლიათ კავშირის კონფიგურაცია `PolicyReader::connect`-ს გადასცენ.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` იყენებს ერთ მხოლოდ-წაკითხვად სკრიპტს 42-ე ორგანიზაციის ავტორიზაციებისა და 7-ე მომხმარებლის არჩევანის გადაკვეთის გამოსათვლელად და ბრუნავს მათ შორის უდიდეს ცალკეულ CPU მილიწამის მნიშვნელობას. როდესაც გადაკვეთა ცარიელია ან გამოძახებულია `cpu_ms(None)`, გამოიყენება უფასო ტარიფი. კონფიგურაციის არარსებობა, არამართებული დროითი ზღვრები და დაკავშირების შეცდომები — ყველა იწვევს შეცდომას. ამ ანგარიშს არ შეუძლია ჯგუფებზე ცვლილების შეტანა ან გამოყენების წაკითხვა.
+jIieBTV5fUgan21FELrFmQ # ადმინისტრატორის ჯგუფები
+3mNoGIGdjnL9FJtVmzH5Wg `Admin::connect`-ის გამოყენებით დაუკავშირდით ადმინისტრატორის მონაცემთა ბაზას. `init` ივსებს საწყის ჯგუფებს; `set_group` აღწესებს მილიწამების ბიუჯეტს თითოეული მოთხოვნისთვის. `grant_group` და `revoke_group` აქტიურებს ან აჩერებს ორგანიზაციისთვის მინიჭებად ჯგუფებს.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` კონფიგურირებს ჯგუფის ანგარიშს ადმინისტრატორის მონაცემთა ბაზაში; `set_reader_password` კონფიგურირებს მხოლოდ-წაკითხვად ანგარიშს საბილეთო მონაცემთა ბაზაში. თითოეულ დაკავშირებას შესაბამისად გადაუცით `hivk::Conf` და არაცარიელი პაროლი. შორეულ დაკავშირებებს საჭიროა `Conf::tls`-ის მორთება. წვდომის კონტროლის ფაილებით მომუშავე დეპლოიმენტებმა ანგარიშის ნებისმიერი ცვლილების შემდეგ უნდა შეინარჩუნონ უფლებები.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` დაუკავშირდება ადმინისტრატორის მონაცემთა ბაზას. `group_li` ჩამოთვლის მინიჭებად ჯგუფებს; `add_user_group` და `remove_user_group` ცვლის არჩევანს. `user_group_li` აბრუნებს არჩევანისა და მინიჭებების გადაკვეთას. `user_cpu_ms` იღებს მაქსიმალურ მნიშვნელობას აქტიურ ჯგუფებში და, თუ არცერთი არის აქტიური, უფასო ჯგუფზე გადადის. მოთხოვნები მხოლოდ შესვლის ან პოლიტიკის განახლისას გამოიყენეთ.
+C2KYY_zmW9S3En_zAfu0Lw მომხმარებლებმა ჯერ უნდა შეამოწმონ ორგანიზაციის, მომხმარებლისა და მონაცემთა ბაზის იდენტიფიკატორები. ადმინისტრატორის ანგარიშები არასოდეს უნდა იყოს ხელმისაწვდომი ჩვეულებრივი შესვლის მომხმარებლებისთვის, ხოლო ქვედა დონის კლიენტებს არ უნდა ჰქონდეთ მომწოდებლის ორგანიზაციის მასშტაბით წაკითხვადი პაროლი.
+@README.md/uz/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB tashkilot boshqaruv interfeysi
+drAxX--OdzccjyG-9AkR2A Boshqaruv va hisob-kitob maʼlumotlar bazalariga [hivk](https://docs.rs/hivk/) orqali ulanish. Platforma hisoblash guruhlarni sozlaydi; tashkilot administratorlari maʼlumotlar bazasi foydalanuvchilarini guruhlarga taqsimlaydi, moliyaviy dasturlar esa faqat oʻz tashkilotining foydalanish koʻrsatkichlarini oʻqiydi.
+L0F1a59GSuGUPskr2riVtA Ulanish sozlamalari uchun `hivk::Conf` ni toʻgʻridan-toʻgʻri ishlatish. `io_uring` Linuxda standart holatda yoqilgan. Ilova orqali backend tanlash uchun shu kutubxonaning standart funksiyasini oʻchirib, ilovada kerakli [hio](https://docs.rs/hio/) backendini yoqish lozim.
+uYJiAkijarPDA9h8Dd11_A Bu yerda tashkilot raqami joriy AnyDB manbai dan olinadi. Dastur yetkazib beruvchining pastdagi saytlari mahalliy tashkilot raqamlarini mustaqil qilib tayinlashi mumkin; backend ikkalasini ham aktivatsiya tustaniga mutosil tekshirishi shart. Sayt foydalanuvchilari bir nechta tashkilotga aʼzo boʻlishi mumkin; loyihalar tashkilotga, maʼlumotlar bazalari esa loyihalarga tegishli. Loyiha aʼzolari ixtiyorli loyihalarni base0 orqali soʻrov qiladi va tashkilot darajasidagi eʼtidodnomalarga ega emas.
+n89C8Ntvx0yey8ugGTDJHg # Bu tashkilotdagi har bir maʼlumotlar bazasining foydalanish holatini koʻrish
+6EigLCLkS3OxkFqiidyO2g UTC taqvim oyiga koʻra oʻqiladi. Quyidagi misolda faqat oʻqish uchun parol muhit oʻzgaruvchisi orqali beriladi va 2026-yil dekabr oyi uchun 42-tashkilotda qayd qilingan maʼlumotlar bazalari roʻyxati keltiriladi.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` kursor 0 dan boshlanadi va keyingi kursor bilan joriy maʼlumotlar sahifasini qaytaradi. Maydonlar dvigatel va maʼlumotlar bazasi ID si, masalan, `pg:1` va `valkey:1`. Iteratsiya davomida maydonlar takrorlanishi mumkin; maydon boʻyicha dublikatlarni chiqarish lozim, toʻlovlarni hisob-kitob qilishda sahifalang natijalarni toʻgʻridan-toʻgʻri qoʻshish mumkin emas.
+4AIiai1JDMaz563O_Ug9Aw Dvigatel va maʼlumotlar bazasi raqamini belgilash uchun `let query = scope.query("pg", 1);` dan foydalaning. Yakka maʼlumotlar bazasini soʻrov qilish uchun `org.usage(query).await?` ni qoʻying. 7-foydalanuvchining elon qilingan batafsil maʼlumotlarini koʻrish uchun `Scope.user` ni `Some(7)` qilib sozlang. Agar maʼlumotlar bazasi qayd qilinmagan boʻlsa, `None` qaytariladi; qayd qilingan boʻlsa, lekin sinxronlashtirish kutilmoqda boʻlsa, qaytariladigan `Database.usage` qiymati `None` boʻladi.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` partiyali nuqta so'rovi bajaradi; so'rovlarni beruvchi iteratordan ham foydalanish mumkin. Reader so'rovlarni `BATCH` guruhlarida yuboradi. Natijalar kiritish tartibida qaytariladi, takrorlanuvchilar va ro'yxatga olinmagan ma'lumotlar bazalari uchun bo'sh o'rinlar saqlanadi.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` – ma'lumot kesish vaqti, `cpu_ns` – joriy oy uchun to'plam hisoblash nanosoniyalari, `storage_byte` – joriy mantiqiy baytlar, `storage_byte_sec` – joriy oy uchun to'plam bayt-soniyalar. Saqlash vaqt bo'yicha real foydalanish asosida to'planadi; joriy sig'im faqat ko'rsatish uchun. CPU faqat ijro vaqtini qabul qiladi; tarmoq kutishni o'z ichiga olgan uchdan uchgacha kechikishni CPU deb tushunmang.
+dlKCld8uE7UchDOqpYdTbA # Platform Snapshotsni Chiqaradi
+0TFkX-Hnhdu4crEb-meD7A Backend `usage::Publisher`ga hisoblash bazada `usage:*` kalitlariga cheklangan maxsus hisob orqali ulanadi. Kerakli buyruqlar: `HGET`, `HSET`, `HSETNX`, `EVAL` va `EVALSHA`. Hisob sozlamalariga ruxsat boshqaruv dasturi uchun alohida beriladi.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` bitta ma'lumotlar bazasi uchun to'plam qiymatni qabul qiladi. `Database { name, usage: None }` faqat yo'q ma'lumotlar bazasini ro'yxatga oladi va mavjud foydalanishni o'zgartirmaydi. Keyin o'lchangan qiymatni chiqarish uchun `Some(Usage { ... })` ni o'tkazing.
+ZWXvnutLdo2rgcf3yFyP0g Bir xil maydon uchun faqat yangi as-of vaqt belgisi qabul qilinadi; eskirgan snapshotlar va bir xil kontentda qayta urinishlar `false` qaytaradi, bir xil vaqt belgisida kontent to'qnashuvi xato beradi. To'plam CPU yoki bayt-soniyalar kamaysa yoki mavjud snapshotni dekodlash bo'lmasa, chiqarish rad etiladi. Joriy sig'im o'chirish orqali kamayishi mumkin. Umumiy ko'rinish va foydalanuvchi tafsilotlari ikki so'rov nuqtasidir va ular uchun ikki marta to'lova olinmaydi.
+IvnEcNegEJx17lZZbLbnHA Backend Rustda butun sonlarni tekshiradi va katta butun sonlarda aniqlik yo'qotishini oldini olish uchun xom kontentni atomar solishtirib almashtirishda Lua'dan foydalanadi. Bu jarayon faqat backendda ishlaydi. Mijoz munosabatlar va narxlar [base0](https://atomgit.com/net3/base0) dagi sayt xizmati tomonidan boshqariladi; biznes so'rovlari hisoblash bazasiga murojaat qilmaydi.
+Ts352MNu3gWZ7flfhqbDkA # Xizmatlar Guruh Vaqt Cheklovlarini O'qiydi
+ydbt2BieOHWMXv-TA9az2g Platforma `Admin::set_policy_password` orqali maxsus faqat-o'qish hisobini sozlaydi. Xizmatlar lokal soket orqali ulanish uchun `PolicyReader::local` dan foydalanadi; boshqa dasturlar ulanish sozlamalarini `PolicyReader::connect` ga o'tkaza oladi.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` 42-tashkilotning vakolatlari va 7-foydalanuvchining tanlovlari kesishmasini hisoblash uchun bitta faqat o‘qishga mo‘ljallangan skriptdan foydalanadi va ular orasidagi eng katta yagona CPU millisekund qiymatini qaytaradi. Kesishma bo‘sh bo‘lsa yoki `cpu_ms(None)` chaqirilsa, bepul tarifdan foydalaniladi. Konfiguratsiya yetishmasligi, noto‘g‘ri vaqt chegaralari va ulanish xatoliklari xatoliklarga olib keladi. Bu hisob guruhlarni o‘zgartira olmaydi va foydalanish ma’lumotlarini o‘qiy olmaydi.
+jIieBTV5fUgan21FELrFmQ # Ma’muriy guruhlar
+3mNoGIGdjnL9FJtVmzH5Wg Ma’muriy ma’lumotlar bazasiga ulanish uchun `Admin::connect` dan foydalaning. `init` dastlabki guruhlarni to‘ldiradi; `set_group` har bir so‘rov uchun millisekund byudjetini o‘zgartiradi. `grant_group` va `revoke_group` tashkilotga tayinlanishi mumkin bo‘lgan guruhlarni yoqadi yoki to‘xtatadi.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` ma’muriy ma’lumotlar bazasidagi guruh hisobini sozlaydi; `set_reader_password` hisob-kitob ma’lumotlar bazasidagi faqat o‘qish rejimidagi hisobni sozlaydi. Har bir ulanishga mos ravishda `hivk::Conf` va bo‘sh bo‘lmagan parolni uzating. Masofaviy ulanishlar `Conf::tls` ni sozlashi kerak. Kirishni nazorat qilish fayllaridan foydalanadigan joylashtirishlar har qanday hisob o‘zgarishidan keyin imtiyozlarni saqlab qolishi shart.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` ma’muriy ma’lumotlar bazasiga ulanadi. `group_li` tayinlanishi mumkin bo‘lgan guruhlar ro‘yxatini beradi; `add_user_group` va `remove_user_group` tanlovni o‘zgartiradi. `user_group_li` tanlov va berilgan ruxsatlar kesishmasini qaytaradi. `user_cpu_ms` faol guruhlar bo‘ylab maksimal qiymatni oladi, hech biri faol bo‘lmasa bepul guruhga qaytadi. Faqat tizimga kirish yoki siyosatni yangilash paytida so‘rang.
+C2KYY_zmW9S3En_zAfu0Lw Chaqiruvchilar avval tashkilot, foydalanuvchi va ma’lumotlar bazasi identifikatorlarini tekshirishi shart. Ma’muriy hisoblar oddiy tizimga kiruvchi foydalanuvchilarga hech qachon ochilmasligi kerak, quyi bo‘g‘indagi mijozlar esa sotuvchining butun tashkilot bo‘ylab faqat o‘qish uchun mo‘ljallangan paroliga ega bo‘lmasligi kerak.
+@README.md/et/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # AnyDB organisatsiooni haldusliides
+drAxX--OdzccjyG-9AkR2A Ühendage haldus- ja arvelendusandmebaasidega kaudu [hivk](https://docs.rs/hivk/). Vormundus seab arvutusgrupid; organisatsiooni administraatorid määravad andmebaasi kasutajad gruppidesse ja finantsprogrammid loevad ainult oma organisatsiooni kasutust.
+L0F1a59GSuGUPskr2riVtA Ühenduse konfigureerimiseks kasutage otse `hivk::Conf`. `io_uring` on Linuxis vaikimisi lubatud. Et rakendus saaks taandosa valida, keelake selle raamatukogu vaikefunktsioon ja lubage rakenduses vajalik [hio](https://docs.rs/hio/) taandosa.
+uYJiAkijarPDA9h8Dd11_A Siin organisatsiooni number pärjestub praegusest AnyDB allikast. Tarkvaravendaja allvoolu saidid saavad iseseisvalt määrata lokaalseid organisatsiooninumbreid; taandosa peab mõlemad ristikontrollima aktiveerimiskvitungi vastu. Saidi kasutajad saavad liituda mitme organisatsiooniga; projektid kuuluvad organisatsioonidesse ja andmebaasid projektidesse. Projekti liikmed päritavad volitatud projekte läbi base0 ega hoiesta organisatsioonitaseme volituskirju.
+n89C8Ntvx0yey8ugGTDJHg # Vaadake selle organisatsiooni iga andmebaasi kasutust
+6EigLCLkS3OxkFqiidyO2g Lugeb UTC kalendrikuud kaupa. Allpool olev näide varustab lugemisparooli keskkonnamuuduja kaudu ja loetleb organisatsiooni 42 registreeritud andmebaasid detsembris 2026.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` alustab kursorilt 0 ja tagastab järgmise kursori koos käesoleva andmelehega. Väljad on mootor ja andmebaasi ID, nt `pg:1` ja `valkey:1`. Väljad võivad iteratsiooni käigus korrata; eemaldage dubleerimine välja kaupa ja ärge kunagi summeeritage lehekülvi tulemusi otse arvelendamiseks.
+4AIiai1JDMaz563O_Ug9Aw Kasutage `let query = scope.query("pg", 1);`, et määratleda mootor ja andmebaasi number. Kutsub `org.usage(query).await?` ühe andmebaasi pärimiseks. Määrake `Scope.user` väärtuseks `Some(7)`, et vaadata avaldatud üksikasju kasutaja 7 jaoks. Kui andmebaas ei ole registreeritud, tagastatakse `None`; kui see on registreeritud, aga ootab sünkroniseerimist, on tagastatav `Database.usage` väärtus `None`.
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` teeb partii punktpäringu; edastada saab ka iteratoreid, mis annavad tagasi päringuid. Lugeja edastab päringud `BATCH` gruppides. Tulemused tagastatakse sisendjärjekorras, säilitades duplikaadid ja tühja koha registreerimata andmebaaside jaoks.
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` on andmete lõikuaeg, `cpu_ns` on käesoleva kuu kumulatiivsed arvutusnanosekundid, `storage_byte` on hetkeseis loogilistes baitides ja `storage_byte_sec` on käesoleva kuu kumulatiivsed baitsekundid. Salvestusruum koguneb aja jooksul vastavalt tegelikule kasutamisele; hetkeseisuvõimekus on ainult kuvamiseks. CPU arvestab ainult tööaega; äärmus-punkti latentsust, sealhulgas võrgu ootusaega, ei tohiks käsitella CPU-kuluna.
+dlKCld8uE7UchDOqpYdTbA # Platform avaldab hetkepildid
+0TFkX-Hnhdu4crEb-meD7A Tahaosa ühendub `usage::Publisher`-iga spetsiaalse konto kaudu, mis on piiratud arvelusandmebaasi `usage:*` võtmetega. Nõutud käsud on `HGET`, `HSET`, `HSETNX`, `EVAL` ja `EVALSHA`. Konto seadistamise volitused antakse operatsiooniprogrammile eraldi.
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` võtab vastu kumulatiivse väärtuse ühe andmebaasi jaoks. `Database { name, usage: None }` registreerib ainult puuduva andmebaasi ja ei asenda olemasolevat kasutust. Seejärel edastage `Some(Usage { ... })`, et avaldada mõõdetud väärtus.
+ZWXvnutLdo2rgcf3yFyP0g Sama välja korral aktsepteeritakse ainult uuem as-of ajamärk; vananenud hetkepildid ja uuesti proovimised identsa sisuga naasevad `false`, sisukonfliktid sama ajamärgi korral tekitavad vea. Avaldamine lükatakse tagasi, kui kumulatiivne CPU või baitsekundid vähenevad, või kui olemasolevat hetkepilti ei saa dekodeerida. Hetkeseisuvõimekus võib väheneda andmete kustutamisel. Ülevaade ja kasutaja detail on kaks päringu perspektiivi ning neid ei arvestata kaks korda.
+IvnEcNegEJx17lZZbLbnHA Tahaosa valideerib täisarvud Rustis ja kasutab Luat toorsisu aatomiliseks võrdlemiseks ja asendamiseks, vältides täpsuse kaotust suurte täisarvude korral. See protsess toimib ainult tagaosas. Kliendisuhete ja hinnastamise eest hoolitseb [base0](https://atomgit.com/net3/base0) veebisaidi teenus; äripäringud ei pöördü arvelusandmebaasi poole.
+Ts352MNu3gWZ7flfhqbDkA # Teenused loevad grupi ajalimiite
+ydbt2BieOHWMXv-TA9az2g Platform seadistab spetsiaalse ainultlugemise konto `Admin::set_policy_password` kaudu. Teenused kasutavad `PolicyReader::local` lokaalse soketi kaudu ühendumiseks; teised programmid saavad edastada ühenduse seadistuse `PolicyReader::connect`ile.
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` kasutab ühte ainult-lugemisega skripti, et arvutada organisatsiooni 42 volituste ja kasutaja 7 valikute ühisosa ning tagastada nendest suurima ühe CPU-millisekundilise väärtuse. Kui ühisosa on tühi või kutsutakse välja `cpu_ms(None)`, kasutatakse tasuta tasemet. Puuduv konfiguratsioon, kehtetud ajapiirangud ja ühendusvead põhjustavad kõik vea. See konto ei saa muuta rühmitusi ega lugeda kasutusandmeid.
+jIieBTV5fUgan21FELrFmQ # Administratiivirühmad
+3mNoGIGdjnL9FJtVmzH5Wg Kasutage `Admin::connect`-i, et ühendada administratiivse andmebaasiga. `init` täidab esialgsed rühmad; `set_group` kohandab päringu kohta millisekundilist eelarvet. `grant_group` ja `revoke_group` lubavad või peatavad organisatsioonile määratavad rühmad.
+je2O75hoQaSdNo4qsWP1_w `set_org_password` seadistab rühmakonto administratiivses andmebaasis; `set_reader_password` seadistab ainult-lugemisega konto arveldusandmebaasis. Iga ühenduse jaoks edastage vastavalt `hivk::Conf` ja mittetühi parool. Kaugühendused peaksid seadistama `Conf::tls`. Juurdepääsu kontrollifailide kasutavad rakendused peavad säilitama õigused pärast iga kontomuudatust.
+nfrtVHwM-f70N1oOVSobPA `Org::connect` ühendab administratiivse andmebaasiga. `group_li` loetleb määratavad rühmad; `add_user_group` ja `remove_user_group` muudavad valikut. `user_group_li` tagastab valiku ja volituste ühisosa. `user_cpu_ms` võtab aktiivsetest rühmadest maksimaalse väärtuse ning kui ükski rühm pole aktiivne, kasutatakse tasuta rühma. Tehke päring ainult sisselogimisel või poliitika värskendamisel.
+C2KYY_zmW9S3En_zAfu0Lw Kutsujad peavad esmalt valideerima organisatsiooni, kasutaja ja andmebaasi identifikaatorid. Administratiivikontosid ei tohi mingil juhul näidata tavalistele sisselogimiskasutajatele, ning allvoolu klientidel ei tohi olla tarnija organisatsioonikohast ainult-lugemisega parooli.
+@README.md/km/-HIrSz2wk3TgsL7hG195Lg
+Rg5d90d3qNQ5vTDo3yQh5g # ផ្ទាំងប្រតិបត្តិការគ្រប់គ្រងអង្គភាព AnyDB
+drAxX--OdzccjyG-9AkR2A ភ្ជាប់ទៅមាសធាតុទិន្នន័យគ្រប់គ្រង និងដកជំនួសតាមរយៈ [hivk](https://docs.rs/hivk/)។ ក្រាហ្វីកភ្ជាប់តម្រូវឱ្យក្រុមគណនា; អ្នកគ្រប់គ្រងអង្គភាពចែកប្រើប្រាស់មាសធាតុទិន្នន័យទៅក្រុម ហើយកម្មវិធីហិរញ្ញាសម្រាកតែការប្រើប្រាស់របស់អង្គភាពរបស់ខ្លួនប៉ុណ្ណោះ។
+L0F1a59GSuGUPskr2riVtA សម្រាប់ការកំណត់រចនាសម្ព័ន្ធប្រតិបត្តិការភ្ជាប់ ប្រើ `hivk::Conf` ដោយផ្ទាល់។ `io_uring` ត្រូវបានបើកដោយលម្អិតនៅលើ Linux។ ដើម្បីឱ្យកម្មវិធីជ្រើសរើសប្រតិបត្តិការខាងក្រោម សូមបិទមុខងារលម្អិតខ្លួនឯងនៃបណ្ណាល័យនេះ និងបើកប្រតិបត្តិការខាងក្រោម [hio](https://docs.rs/hio/) ដែលត្រូវការនៅក្នុងកម្មវិធី។
+uYJiAkijarPDA9h8Dd11_A លេខអង្គភាពនៅទីនេះមកពីប្រភព AnyDB បច្ចុប្បន្ន។ គេហទំព័រខាងក្រោមរបស់អ្នកផ្គត់ផ្គង់កម្មវិធីអាចចែកលេខអង្គភាពក្នុងតំបន់ដោយឯករាជ្យ; ប្រតិបត្តិការខាងក្រោមត្រូវតែពិនិត្យពង្រាយទាំងពីរធៀបនឹងស្លឹកដើរ។ អ្នកប្រើប្រាស់គេហទំព័រអាចចូលរួមអង្គភាពច្រើន; គម្រោងស្ថិតនៅក្នុងអង្គភាព ហើយមាសធាតុទិន្នន័យស្ថិតនៅក្នុងគម្រោង។ ក្រុមប្រឹក្សាគម្រោងស្ទង់មតិគម្រោងដែលមានសិទ្ធិតាមរយៈ base0 និងមិនប្រើភស្តុតាងកម្រិតអង្គភាព។
+n89C8Ntvx0yey8ugGTDJHg # មើលការប្រើប្រាស់របស់មាសធាតុទិន្នន័យនីមួយៗក្នុងអង្គភាពនេះ
+6EigLCLkS3OxkFqiidyO2g អានតាមខែកាលវិភាគ UTC។ ឧទាហរណ៍ខាងក្រោមផ្តល់ពាក្យសម្ងាត់អាន-ម៉ាត់តាមរយៈអថេរជុំវិញវិញ និងបញ្ជីមាសធាតុទិន្នន័យដែលបានចុះឈ្មោះសម្រាប់អង្គភាព 42 នៅខែធ្នូ 2026។
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
+62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
+PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
+-c35nVj2aOo5uG3I6VVBsA user: None,
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+OLhlaUKl8J_iC2JnG5IgJg let (next, page) = org.usage_page(scope, cursor).await?;
+ss1OBk-rhHiWw97nswdliw for (db, usage) in page {
+yZhQ9G5Z2lKxPRaRH70QRw writeln!(stdout(), "{db} {usage:?}")?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+O9eQtfCNRpfd___9a4Jn-g `usage_page` ចាប់ផ្តើមពី cursor 0 និងត្រឡប់ cursor បន្ទាប់ជាមួយទំព័រទិន្នន័យបច្ចុប្បន្ន។ វាលជា engine និង ID មាសធាតុទិន្នន័យ ឧ. `pg:1` និង `valkey:1`។ វាលអាចមានករណីក្រុមនៅពេលអ៊ីតែរ៉េទសិន; ដកករណីក្រុមតាមវាល ហើយកុំបូកលទ្ធផល paginated ដោយផ្ទាល់សម្រាប់ដកជំនួស។
+4AIiai1JDMaz563O_Ug9Aw ប្រើ `let query = scope.query("pg", 1);` ដើម្បីបញ្ជាក់ engine និងលេខមាសធាតុទិន្នន័យ។ ហៅ `org.usage(query).await?` ដើម្បីស្ទង់មតិមាសធាតុទិន្នន័យតែមួយ។ កំណត់ `Scope.user` ទៅ `Some(7)` ដើម្បីមើលព័ត៌មានលម្អិតដែលបានផ្សាយសម្រាប់អ្នកប្រើប្រាស់ 7។ ប្រសិនបើមាសធាតុទិន្នន័យមិនទាន់បានចុះឈ្មោះ `None` ត្រូវបានត្រឡប់; ប្រសិនបើបានចុះឈ្មោះតែនៅកំពុងរង់ចាំសមកាលកម្ម `Database.usage` ដែលត្រឡប់មកគឺជា `None`។
+aEscSytomTPr4qfWX_O_9A `org.usage_li([query, scope.query("valkey", 1)]).await?` ធ្វើការសួរចម្លើយចំណុចជាបណ្ដុំ; អ៊ីតេរ៉ាទ័រដែលផ្ដល់សំណួរក៏អាចបញ្ជូនបានផងដែរ។ អ្នកអានបញ្ជាញាប់សំណើជាជាក្រុម `BATCH`។ លទ្ធផលត្រូវបានបញ្ជូនតាមលំដាប់នៃទិន្នន័យបញ្ចូល ដោយរក្សាទុកការកើតឡើងច្រើនដង និងទីតាំងទទេសម្រាប់មូលដ្ឋានទិន្នន័យដែលមិនទាន់ចុះឈ្មោះ។
+tR-sk67ZRmgZFTTHvq8_gA `as_of_ms` គឺជាពេលវេលាកាត់ចុងក្រោយនៃទិន្នន័យ `cpu_ns` គឺជាវិនាទីនានូម៉ែត្រនៃការគណនាសន្សំសម្រាប់ខែបច្ចុប្បន្ន `storage_byte` គឺជាអូក្យេតឡូជីកាលបច្ចុប្បន្ន ហើយ `storage_byte_sec` គឺជាអូក្យេត-វិនាទីសន្សំសម្រាប់ខែបច្ចុប្បន្ន។ ទំហំផ្ទុកត្រូវបានប្រមូលផ្ដុំដោយផ្អែកលើការប្រើប្រាស់ជាក់ស្តែងតាមពេលវេលា; សមត្ថភាពបច្ចុប្បន្នសម្រាប់តែការបង្ហាញប៉ុណ្ណោះ។ CPU ទទួលតែពេលវេលាដំណើរការប៉ុណ្ណោះ; កុំចាត់ទុកពេលយឺតពេញមួយដំណើរការរួមទាំងការរង់ចាំបណ្ដាញថាជា CPU។
+dlKCld8uE7UchDOqpYdTbA # វេទិកាបង្ហោះស្នាប់ស្នូល
+0TFkX-Hnhdu4crEb-meD7A ផ្នែកខាងក្រោយភ្ជាប់ទៅ `usage::Publisher` ដោយប្រើគណនីជាក់លាក់ដែលកំណត់ឱ្យមានតែ key `usage:*` នៅក្នុងមូលដ្ឋានទិន្នន័យបញ្ជីថ្លៃប៉ុណ្ណោះ។ បញ្ជាដែលចាំបាច់គឺ `HGET`, `HSET`, `HSETNX`, `EVAL` និង `EVALSHA`។ ការអនុញ្ញាតសម្រាប់រចនាសម្ព័ន្ធត្រឹម្ភគណនីត្រូវបានផ្តល់ដាច់ដោយឡែកទៅកម្មវិធីដំណើរការ។
+J_RLrp59eXiW7G1vcP7pYQ `publisher.publish(42, scope.query("pg", 1), &row).await?` ទទួលតម្លៃសន្សំសម្រាប់មូលដ្ឋានទិន្នន័យមួយ។ `Database { name, usage: None }` គ្រាន់តែចុះឈ្មោះមូលដ្ឋានទិន្នន័យដែលបាត់បង់ ហើយមិនជំនួសការប្រើប្រាស់ដែលមានស្រាប់ទេ។ ក្រោយពីនោះ បញ្ជូន `Some(Usage { ... })` ដើម្បីបង្ហោះតម្លៃដែលបានវាស់វែង។
+ZWXvnutLdo2rgcf3yFyP0g សម្រាប់វាលដូចគ្នា មានតែស្លាកពេលវេលា as-of ថ្មីជាងប៉ុណ្ណោះដែលត្រូវបានទទួល; ស្នាប់ស្នូលចាស់ និងការសាកល្បងឡើងវិញដែលមានខ្លឹមសារដូចគ្នានឹងប្រគល់ `false` ហើយការប៉ះទង្គិចខ្លឹមសារនៅស្លាកពេលវេលាដូចគ្នានឹងបង្កកំហុស។ ការបង្ហោះត្រូវបានបដិសេធនៅពេល CPU សន្សំសម្រួល ឬអូក្យេត-វិនាទីសន្សំសម្រួលថយចុះ ឬនៅពេលស្នាប់ស្នូលដែលមានស្រាប់មិនអាចបកស្រាយបាន។ សមត្ថភាពបច្ចុប្បន្នអាចថយចុះដោយសារការលុបចោល។ ទិដ្ឋភាពរួម និងព័ត៌មានលម្អិតរបស់អ្នកប្រើប្រាស់គឺជាទស្សនៈសួរចម្លើយពីរ ហើយមិនត្រូវបានគិតថ្លៃពីរដងទេ។
+IvnEcNegEJx17lZZbLbnHA ផ្នែកខាងក្រោយផ្ទៀងផ្ទាត់ចំនួនគត់ក្នុង Rust ហើយប្រើ Lua ដើម្បីប្រៀបធៀប និងជំនួសខ្លឹមសារដើមយ៉ាងអាតូមិក ដើម្បីទប់ស្កាត់ការបាត់បង់ភាពត្រឹមត្រូវនៅពេលប្រើចំនួនគត់ធំ។ ដំណើរការនេះដំណើរការតែនៅផ្នែកខាងក្រោយប៉ុណ្ណោះ។ ទំនាក់ទំនងជាមួយអតិថិជន និងការកំណត់តម្លៃត្រូវបានគ្រប់គ្រងដោយសេវាកម្មគេហទំព័រក្នុង [base0](https://atomgit.com/net3/base0); សំណួរពាណិជ្ជកម្មមិនចូលទៅកាន់មូលដ្ឋានទិន្នន័យបញ្ជីថ្លៃទេ។
+Ts352MNu3gWZ7flfhqbDkA # សេវាកម្មអានពេលវេលាកំណត់របស់ក្រុម
+ydbt2BieOHWMXv-TA9az2g វេទិកាកំណត់គណនីសម្រាប់អានតែប៉ុណ្ណោះដោយប្រើ `Admin::set_policy_password`។ សេវាកម្មប្រើ `PolicyReader::local` ដើម្បីភ្ជាប់តាមសូកេតក្នុងម៉ាស៊ីន; កម្មវិធីផ្សេងទៀតអាចបញ្ជូនការកំណត់រចនាសម្ព័ន្ធការភ្ជាប់ទៅ `PolicyReader::connect`។
+Tu4hPwCuHkD4eoVr9l75WQ `cpu_ms(Some((42, 7)))` ប្រើស្គ្រីបអានតែមួយគត់ដើម្បីគណនាផ្នែកត្រួតស៊ីគ្នារវាងការអនុញ្ញាតរបស់អង្គការលេខ 42 និងជម្រើសរបស់អ្នកប្រើប្រាស់លេខ 7 ហើយប្រគល់តម្លៃមីលីវិនាទី CPU ធំបំផុតក្នុងចំណោមតម្លៃទាំងនោះ។ នៅពេលផ្នែកត្រួតស៊ីគ្នាទទេ ឬនៅពេលហៅ `cpu_ms(None)` កម្រិតឥតគិតថ្លៃត្រូវបានប្រើ។ ការខ្វះការកំណត់ ដែនពេលវេលាមិនត្រឹមត្រូវ និងការបរាជ័យក្នុងការតភ្ជាប់ សុទ្ធតែបង្កើតកំហុស។ គណនីនេះមិនអាចកែប្រែការចាត់ចែងជាក្រុម ឬអានទិន្នន័យប្រើប្រាស់បានទេ។
+jIieBTV5fUgan21FELrFmQ # ក្រុមអ្នកគ្រប់គ្រង
+3mNoGIGdjnL9FJtVmzH5Wg ប្រើ `Admin::connect` ដើម្បីតភ្ជាប់ទៅមូលដ្ឋានទិន្នន័យអ្នកគ្រប់គ្រង។ `init` បំពេញក្រុមដំបូង; `set_group` កែសម្រួលថវិកាមីលីវិនាទីសម្រាប់ការស្នើសុំនីមួយៗ។ `grant_group` និង `revoke_group` បើក ឬផ្អាកក្រុមដែលអាចផ្តល់ជូនអង្គការ។
+je2O75hoQaSdNo4qsWP1_w `set_org_password` កំណត់គណនីក្រុមនៅលើមូលដ្ឋានទិន្នន័យអ្នកគ្រប់គ្រង; `set_reader_password` កំណត់គណនីអានតែមួយគត់នៅលើមូលដ្ឋានទិន្នន័យបញ្ជីថ្លៃ។ បញ្ជូន `hivk::Conf` និងពាក្យសម្ងាត់ដែលមិនទទេទៅការតភ្ជាប់នីមួយៗតាមលំដាប់។ ការតភ្ជាប់ពីចម្ងាយគួរកំណត់ `Conf::tls`។ ការដាក់ឱ្យប្រើប្រាស់ដែលប្រើឯកសារគ្រប់គ្រងការចូលប្រើ ត្រូវរក្សាសិទ្ធិបន្តបន្ទាប់ពីការផ្លាស់ប្តូរគណនីណាមួយ។
+nfrtVHwM-f70N1oOVSobPA `Org::connect` តភ្ជាប់ទៅមូលដ្ឋានទិន្នន័យអ្នកគ្រប់គ្រង។ `group_li` បញ្ជីក្រុមដែលអាចផ្តល់ជូន; `add_user_group` និង `remove_user_group` កែប្រែជម្រើស។ `user_group_li` ប្រគល់ផ្នែកត្រួតស៊ីគ្នារវាងជម្រើស និងការអនុញ្ញាត។ `user_cpu_ms` យកតម្លៃអតិបរមាពីក្រុមដែលកំពុងសកម្ម ហើយត្រឡប់ទៅក្រុមឥតគិតថ្លៃវិញ នៅពេលគ្មានក្រុមណាមួយសកម្ម។ សួរទិន្នន័យតែនៅពេលចូលប្រើ ឬពេលធ្វើបច្ចុប្បន្នភាពគោលនយោបាយប៉ុណ្ណោះ។
+C2KYY_zmW9S3En_zAfu0Lw អ្នកហៅប្រើត្រូវផ្ទៀងផ្ទាត់អត្តសញ្ញាណអង្គការ អ្នកប្រើប្រាស់ និងមូលដ្ឋានទិន្នន័យជាមុនសិន។ គណនីអ្នកគ្រប់គ្រងមិនត្រូវបង្ហាញដល់អ្នកប្រើប្រាស់ដែលចូលប្រើធម្មតាឡើយ ហើយអតិថិជនខាងក្រោមមិនត្រូវកាន់ពាក្យសម្ងាត់អានតែមួយគត់ទូទាំងអង្គការរបស់អ្នកផ្តល់សេវានោះទេ។

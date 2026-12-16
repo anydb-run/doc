@@ -1,1 +1,1 @@
-# anydb_mariadb_err
+# 마리아DB 오류

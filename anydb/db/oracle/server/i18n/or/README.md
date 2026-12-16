@@ -1,1 +1,1 @@
-# anydb_oracle_server
+# କୌଣସି db ଓରାକଲ୍ ସର୍ଭର୍

@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# هەڵەی هەرکدامەی Oracle

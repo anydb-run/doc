@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-PostgreSQL 19 PL/pgSQL kompiliatorius, interpretatorius ir išimčių potransakcinis variklis.
+PostgreSQL 19 PL/pgSQL kompiliatorius, interpretatorius ir išimčių padsandėlių variklis.
 
-Jis kompiluoja `CREATE FUNCTION`, `CREATE PROCEDURE` ir anoniminius `DO` blokus į indeksuotą IR, kuris vykdomas atitinkamame `hio` reaktoriuje; kintamųjų lizdai suskaičiuojami kompiliavimo metu, o vykdymo metu tiesiogiai skaitomi pagal `Vec<OwnedDatum>` indeksą, be pavadinimų paieškos.
+Jis kompiliuoja `CREATE FUNCTION`, `CREATE PROCEDURE` ir anoniškus `DO` blokus į indeksuotą IR, kuris vykdomas savininko `hio` reaktoriuje; kintamųjų vienetų numeriai priskiriami kompiliavimo metu, o vykdymo metu jie skaitomi tiesiog pagal indeksą per `Vec<OwnedDatum>`, be pavadinimo paieškos.
 
 ## Naudojimas
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Kiekvienam branduoliui – po talpyklą; pataikius iškart pernaudojamas jau sukompiliuotas IR.
+  // Viena kešė šerdžiai; esant atitikimui, sukompiluotas IR naudojamas tiesiogiai.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Tikrasis vykdytojas sujungia prepare/execute su TiKV transakcijomis ir katalogu.
+// Tikrasis vykdytojas sujungia prepare/execute su TiKV sandėliais ir katalogu.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Galimybės
 
-- Parametrai ir grąžinamosios reikšmės: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skaliarinės reikšmės, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Parametrai ir grąžinamos reikšmės: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalarinės reikšmės, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
 - Valdymo srautas: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinaminis `EXECUTE ... USING`.
-- Išimtys: patekus į bloką su `EXCEPTION` įdedamas neaiškus išsaugojimo taškas; sugavus išimtį atšaukiami tik šio bloko įrašai ir nauji pesimistiniai spynai, vietiniai kintamieji išsaugomi, o transakcija vėl tampa naudojama (ne per `25P02`), be to, užpildoma `GET STACKED DIAGNOSTICS` informacija.
-- Transakcijų valdymas: tik aukščiausio lygio neatominis `CALL procedure()` leidžia `COMMIT`/`ROLLBACK`; aiškioje transakcijoje, paprastose funkcijose, trigeriuose ir `EXCEPTION` bloke grąžinama `2D000`. Per `COMMIT` tęsiamas `FOR rec IN SELECT` žymeklis jau materializuojamas prasidėjus ciklui.
-- `LANGUAGE sql` integruotoji analizė: `InlineEligibility` tikrina kintamumą, pakartotinį vertinimą, `STRICT` suderinamumą, `SECURITY DEFINER`, funkcijos lygmens `SET` ir rekursyvių kvietimų ciklus.
+- Išimtys: įeinant bloką su `EXCEPTION` įtraukiama slapti saugomoji taška; po sugavimo atšaukiamos tik to bloke atlikti įrašai ir nauji pesimistiniai raktai, vietiniai kintamieji išlieka, sandėlis lieka naudojamas (neperėjus į `25P02`), o `GET STACKED DIAGNOSTICS` yra pripildomas.
+- Transakcijų valdymas: tik aukščiausio lygio neatominiams `CALL procedure()` leidžiama `COMMIT`/`ROLLBACK`; eksplizitinės transakcijos, įprastos funkcijos, triggeriai ir `EXCEPTION` blokai grąžina `2D000`. `FOR rec IN SELECT`ursorys, apimantis `COMMIT`, materializuojamas, kai prasideda ciklas.
+- `LANGUAGE sql` tiesioginė analizė: `InlineEligibility` tikrina nepastovumą, kartotinį vertinimą, `STRICT` atitikimą, `SECURITY DEFINER`, funkcijos lygio `SET` bei rekursyvius kvėsimų ciklus.
 
 ## Semantika
 
-- `DECLARE ... CONSTANT` privalo turėti pradinę reikšmę; priskyrimas konstantai atmetamas kompiliavimo metu; bandant į `NOT NULL` kintamąjį įrašyti `NULL` pranešama apie `22004`.
-- `GET CURRENT DIAGNOSTICS` priima tik `ROW_COUNT`; `GET STACKED DIAGNOSTICS` priima išimties laukus, o neturint aktyvaus tvarkytojo pranešama apie `0Z002`.
-- `AND` / `OR` trumpina vertinimą pagal SQL trivertę logiką, todėl `false AND expr` nevertina `expr`.
-- Pradedant bloką, iš naujo nustatomi šio bloke deklaruoti lizdai; cikle esantys `DECLARE` blokai kiekvieną iteraciją pradeda nuo tuščių kintamųjų.
-- `END` žyma turi sutapti su bloko arba ciklo žyma, o įdėtieji blokai turi baigtis kabliataškiu.
-- Funkcija, grąžinanti `RETURNS SETOF record` ir turinti `OUT` parametrus, eilutes grąžina naudodama `RETURN NEXT;`; skaliarinė funkcija, turinti `OUT` parametrus, pasiekusi pabaigą grąžina išvesties eilutę.
+- `DECLARE ... CONSTANT` turi turėti pradinę reikšmę; priskyrimas konstantai atmetamas kompiliavimo metu; rašant `NULL` į `NOT NULL` kintamąjį sukeliamas `22004`.
+- `GET CURRENT DIAGNOSTICS` priima tik `ROW_COUNT`; `GET STACKED DIAGNOSTICS` priima išimties laukus ir sukelia `0Z002`, kai nėra aktyvaus apdorotojo.
+- `AND` / `OR` trumpina pagal SQL trijų reikšmių logiką, todėl `false AND expr` nevertina `expr`.
+- Įėjus į bloką, atstatomi jame paskelbti laukai; `DECLARE` blokas ciklo viduje kiekvieno iteracijos metu prasideda tuščiais kintamaisiais.
+- `END` etiketė turi atitikti jo bloko ar ciklo etiketę; įdėtieji blokai turi baigti kableliu.
+- `RETURNS SETOF record` funkcija su `OUT` parametrais grąžina eilutes per `RETURN NEXT;`; skaliarinė funkcija su `OUT` parametrais grąžina išėjimo eilutę, kai vykdymas pasiekia pabaigą.
 
-## Projektavimas
+## Dizainas
 
-`PlSqlHost` yra nulinio kašto `!Send` trait; kviečiantysis kodas jį perduoda statiniu būdu vieno branduolio ribose. Interpretatorius šeimininkui perduoda tik SQL tekstą ir parametrus, o funkcijų kvietimai bei tipų konvertavimai išraiškose taip pat perduodami šeimininkui, todėl čia nepriklauso nuo katalogo ir tipų I/O.
+`PlSqlHost` yra be papildomų sąnaudų `!Send` požymis; kviečiantys perduoda jį statiniu paleidimu vienoje šerdyje. Interpretatorius į šeimininką perduoda tik SQL tekstą ir parametrus, o funkcijų kvėsimai bei tipių konversijos reiškiniuose taip pat vyksta per šeimininką, todėl šis sluoksnis nepriklauso nuo katalogų ar tipų duomenų srauto.
 
-`LoweredRoutine` yra kompiliavimo rezultato, sumažinto iki `anydb_sql_vm`, užšaldytas įėjimo taškas: jis saugo procedūros pavadinimą ir bendro virtualiosios mašinos įėjimo bloką, o `run` vykdo jį kviečiančiame branduolyje pagal PostgreSQL išraiškų semantiką. Kompiliavimo atstovas gali toliau evoliucionuoti, o kviečiantysis kodas remiasi tik šiuo parašu.
+`LoweredRoutine` yra užšalęs įėjimo taškas po kompiliuoto rezultato transformacijos į `anydb_sql_vm`: jame saomas procedūros vardas ir bendros virtualiosios mašinos įėjimo blokas, o `run` vykdomas kviečiojoje šerdyje su PostgreSQL reiškinių semantika. Kompiliavimo atstovavimas gali toliau tobulėti, o kviečiantys remiasi tik šia viena signatūra.
 
-`EXCEPTION` išsaugojimo taškų gylis atskleidžiamas per `PlSqlHost::savepoint_depth`; kai gylis didesnis už nulį, `TableStore` atidėlioja optimistinį `kv_flush`, kad jau diske esančių raktų negalėtų būti vietoje atšaukta.
+Išimties išsaugojimo taško gylis pateikiamas per `PlSqlHost::savepoint_depth`; kai gylis didesnis už nulį, `TableStore` atideda optimistinį `kv_flush`, kad išvengtų situacijos, kai jau išsaugoti raktai nebūtų galima lokaliai nuimti.
 
-Funkcijų talpykla indeksuojama pagal OID arba šaltinio teksto maišą, o LRU tvarkoma naudojant invazinį susietąjį sąrašą; paieška, pakėlimas ir pašalinimas atliekami per `O(1)`.
+Funkcijų talpykla indeksuojama pagal OID arba šaltinio teksto laidą ir laiko LRU sąrašą per įterptinį ryšiuo sąrašą; paieškos, aukštinimai ir pašalinimai yra `O(1)`.

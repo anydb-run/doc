@@ -1,18 +1,18 @@
 # anydb_pg_err
 
-PostgreSQL 19 diagnostika, SQLSTATE katalogs, kā arī `db/pg/*` kopīgotie tipi un iebūvēto funkciju metadati.
+PostgreSQL 19 diagnostika, SQLSTATE direktorija un kopīgie tipu un iebūvēto funkciju metadati zem `db/pg/*`.
 
-## Moduļu struktūra
+## Moduļa struktūra
 
-- `pg_err`: `PgDiag` ir PostgreSQL kanāla diagnostikas slodze, kas ir sinonīms kopīgajam `anydb_base::SqlDiag`.
-- `pg_err_gen`: ģenerē SQLSTATE konstantes, nosacījumu nosaukumus un ziņojumu veidnes, eksportējot `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` un `lookup_errmsg_sqlstate`.
-- `oid`: `OidMap` uztur `pg_type` OID un masīvu OID; tā ir vienīgā PostgreSQL tipu numuru avota vieta visā darba telpā.
-- `pg_type`: `PgTypeMeta` vienoti norāda katra tipa `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` un `typelem`, kā arī nodrošina paplašinājuma tipu nosaukumu kartēšanu un tipu nosaukumu analīzi.
-- `builtin`: iebūvēto funkciju nosaukumu pilnais saraksts, ko kopīgi meklē bindētājs, pretanalizētājs un `pg_proc` vārdnīca.
+- `pg_err`: `PgDiag` ir diagnostikas saturs PostgreSQL savienojumiem, sasaistīts ar kopīgo `anydb_base::SqlDiag`.
+- `pg_err_gen`: Ģenerēti SQLSTATE konstantes, nosacījumu nosaukumi un ziņojumu veidnes; nodrošina `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` un `lookup_errmsg_sqlstate`.
+- `oid`: `OidMap` uztur OIDs un masīvu OIDs no `pg_type`, kalpo kā vienīgais PostgreSQL tipu numuru avots visā darba telpā.
+- `pg_type`: `PgTypeMeta` vienmērīgi nodrošina katra tipa `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` un `typelem`, vienlaikus piedāvājot paplašinājuma tipu nosaukumu kartējumus un tipu nosaukumu atrisināšanu.
+- `builtin`: Pilnīgs iebūvēto funkciju nosaukumu reģistrs, kopīgs ar binderi, deparseri un `pg_proc` vārdnīcu.
 
-## Funkcionalitātes
+## Funkcijas
 
-Noklusējuma funkcionalitātes ir tukšas. `errmsg-lookup` tiek aktivizēta tikai tad, ja rīkam vai testam nepieciešams pēc SQLSTATE pretmeklēt PostgreSQL ziņojuma veidni; ražošanas attēlos šī tabula noklusējuma nav iekļauta:
+Nekādas funkcijas nav aktivizētas pēc noklusējuma. `errmsg-lookup` tiek aktivizēta tikai tad, ja rīkam vai testam nepieciešama atgrieztā meklēšana PostgreSQL ziņojumu veidnēm pēc SQLSTATE; produkcijas attēli pēc noklusējuma nesatur šo tabulu:
 
 ```text
 cargo test -p anydb_pg_err --features errmsg-lookup
@@ -20,6 +20,6 @@ cargo test -p anydb_pg_err --features errmsg-lookup
 
 ## Tipu metadati
 
-`OidMap` un `PgTypeMeta` kopīgi izmanto `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` un `db/pg/sysview`. `pg_type` kataloga rindu, rindu aprakstu `typlen` un loģiskās kopēšanas paplašinājuma tipu paziņojumus vērtības ņem no šejienes, lai katrais slānis neuzturētu atsevišķu skaitļu tabulu.
+`OidMap` un `PgTypeMeta` ir kopīgi ar `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` un `db/pg/sysview`. `typlen` vērtības `pg_type` direktorijas rindās un rindu aprakstos, kā arī paplašinājuma tipu paziņojumi loģiskajai replikācijai, visi ņemti no šejienes, lai izvairītos no katra slāņa sava skaitliskā tabula uzturēšanas.
 
-Paplašinājuma tipi aptver `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` un `clob`; gan skaitlisko vērtību, gan viendimensionālo masīvu OID atrodas rezervētajā diapazonā pēc `OidMap::EXT_BASE`.
+Paplašinājuma tipi aptver `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` un `clob`. OIDs gan skalāriem, gan viendimensionāliem masīviem ietilpst rezervētajā diapazonā pēc `OidMap::EXT_BASE`.

@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-A PostgreSQL 19 PL/pgSQL-összeállítója, értelmezője és a kivétel-altranzakciós motorja.
+A PostgreSQL 19 PL/pgSQL fordítója, értelmezője és kivételt kezelő résztransakciós motorja.
 
-A `CREATE FUNCTION`, a `CREATE PROCEDURE` és az anonim `DO` blokkokat indexelt IR-ké állítja össze, majd a hozzájuk tartozó `hio` veremben hajtja végre őket; a változósleceket már fordításkor számozza, futáskor pedig közvetlenül a `Vec<OwnedDatum>` indexén keresztül olvassa el, névkeresés nélkül.
+A `CREATE FUNCTION`, `CREATE PROCEDURE` és azonosítatlan `DO` blokkokat indexelt IR-re fordítja, amely a birtokló `hio` reaktoron fut; a változó slotok a fordítási időben számozódnak, a futásidőben pedig közvetlenül indexen keresztül, `Vec<OwnedDatum>`-ön keresztül olvashatók név-keresés nélkül.
 
 ## Használat
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Maganként egy gyorsítótár; találat esetén közvetlenül az előre összeállított IR-t használja újra.
+  // Egy cache per mag; találat esetén az összeállított IR közvetlenül újrahasznosítódik.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// A valódi végrehajtó a prepare/execute műveleteket a TiKV tranzakcióihoz és könyvtárához kapcsolja.
+// A valódi végrehajtó a prepare/execute műveleteket a TiKV transakciókhoz és a katalógushoz kapcsolja.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -59,29 +59,29 @@ impl PlSqlHost for MyHost {
 }
 ```
 
-## Funkciók
+## Kapacitások
 
-- Paraméterek és visszatérési értékek: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skálárértékek, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Folyamirányítás: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, valamint dinamikus `EXECUTE ... USING`.
-- Kivételek: Az `EXCEPTION` blokkba lépéskor implicit mentési pont kerül a veremre; a kivétel fognakor csak a blokk által írt adatokat és az új pesszimista zárolásokat hajtja végre visszavonást, a helyi változók megmaradnak, a tranzakció pedig újra használható állapotba kerül (nem áll be a `25P02` állapot), továbbá kitölti a `GET STACKED DIAGNOSTICS` mezőket.
-- Tranzakciókezelés: Csak a legfelső szintű, nem atomos `CALL procedure()` engedélyezi a `COMMIT`/`ROLLBACK` műveletet; explicit tranzakciók, közönséges függvények, triggerek és `EXCEPTION` blokkok esetén `2D000` hibakód kerül visszaadásra. A `COMMIT`-eken átívelő `FOR rec IN SELECT` kurzor már a ciklus belépésekor materializálódik.
-- `LANGUAGE sql` inline-elemzése: Az `InlineEligibility` ellenőrzi a változékonyságot, az ismételt kiértékelést, a `STRICT`-illeszkedést, a `SECURITY DEFINER` használatát, a függvényszintű `SET` beállításokat és a rekurzív hívások ciklusait.
+- Paraméterek és visszatérési értékek: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skálok, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Vezérlési áramlás: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinamikus `EXECUTE ... USING`.
+- Kivételek: egy `EXCEPTION`-t tartalmazó blokkba lépve implicit savepoint kerül pusholásra; a catch után csak az adott blokkban végrehajtott írások és az új pesszimista lockok kerülnek visszavonásra, a lokális változók megmaradnak, a transzakció továbbra is használható (anélkül, hogy `25P02` állapotba lépnénk), és a `GET STACKED DIAGNOSTICS` kitöltésre kerül.
+- Tranzakciókezelés: csak a legfelső szintű, nem atomi `CALL procedure()` engedélyezi a `COMMIT`/`ROLLBACK` utasítást; az explicit tranzakciók, a szokványos függvények, a triggerek és az `EXCEPTION` blokkok `2D000` hibakódot adnak vissza. Egy `FOR rec IN SELECT` kurzor, amely egy `COMMIT`-et átfog, a hurok kezdetén anyagosodik.
+- `LANGUAGE sql` inline elemzés: az `InlineEligibility` ellenőrzi a volatilitást, az ismételt kiértékelést, a `STRICT` illesztést, a `SECURITY DEFINER` beállítást, a függvényszintű `SET` utasítást és a rekurzív hívási ciklusokat.
 
 ## Szemantika
 
-- A `DECLARE ... CONSTANT` deklarációnak kötelező kezdeti értéket adni; a konstansok módosítását fordításkor elutasítja; a `NOT NULL` változóba történő `NULL` beírás `22004` hibát jelez.
-- A `GET CURRENT DIAGNOSTICS` kizárólag a `ROW_COUNT` értékét fogadja el; a `GET STACKED DIAGNOSTICS` a kivétellel kapcsolatos mezőket is elfogadja, aktivált kezelő hiányában azonban `0Z002` hibát jelez.
-- Az `AND` / `OR` operátorok az SQL háromértékű logikája szerint rövidítik ki a kiértékelést, ezért a `false AND expr` esetén az `expr` nem kerül kiértékelésre.
-- Blokkba lépéskor visszaállítja az adott blokkban deklarált sleceket; a cikluson belüli `DECLARE` blokkok minden iterációban üres változóállapotból indulnak.
-- Az `END` címke-nek meg kell felelnie a blokk- vagy ciklcímkének, a beágyazott blokkokat pedig pontosvesszővel kell lezárni.
-- Az `OUT` paraméterrel rendelkező `RETURNS SETOF record` függvények a `RETURN NEXT;` utasítással adják vissza a sorokat; az `OUT` paraméterrel rendelkező skaláris függvények a végrehajtás végén adják vissza a kimeneti sort.
+- Az `DECLARE ... CONSTANT` nyilvántartási utasításnak tartalmaznia kell kezdeti értéket; a konstanshoz való hozzárendelés fordítási időben elvetett; ha egy `NOT NULL` változóba `NULL`-t írnak, akkor `22004` hibát dob.
+- A `GET CURRENT DIAGNOSTICS` kizárólag a `ROW_COUNT`-ot fogadja el; a `GET STACKED DIAGNOSTICS` kivételmező mezőket fogad el, és `0Z002` hibát dob, ha nem létezik aktív kivételkezelő.
+- Az `AND` / `OR` rövidzárlat a SQL hármasértékű logika szerint működik, ezért a `false AND expr` nem értékeli ki az `expr`-t.
+- A blokkba belépéskor a nyilvántartott slot-ok visszaállnak; egy hurokon belüli `DECLARE` blokk minden iterációnál üres változókkel indul.
+- Az `END` címke egyeznie kell a hozzá tartozó blokk vagy hurok címkejével; az egymásba ágyazott blokkokat pontvesszővel kell lezárni.
+- A `RETURNS SETOF record` függvény `OUT` paraméterekkel a sorokat a `RETURN NEXT;`-en keresztül adja vissza; a skalár függvény `OUT` paraméterekkel az eredményt sort akkor adja vissza, amikor a végrehajtás eléri a véget.
 
 ## Tervezés
 
-A `PlSqlHost` egy nulla költségű `!Send` trait, amelyet a hívó egyetlen magon belül statikus diszpécseléssel ad át. Az interpreter csak a SQL-szöveget és a paramétereket adja a gazdának; a kifejezésekben szereplő függvényhívások és típusátalakítások szintén a gazdán keresztül futnak, ezért itt nincs szükség könyvtár- és típusalapú I/O-ra.
+A `PlSqlHost` egy nulla többletköltségű `!Send` trait; a hívó oldalak egyetlen magon belül statikus dispatch-on keresztül adják tovább. Az értelmező csak SQL-szöveget és paramétereket ad át a hostnak, a függvényhívások és a kifejezésekben lévő típuskonverziók szintén a hoston keresztül futnak, ezért ez a réteg nem függ a katalógusoktól vagy a típus-I/O-tól.
 
-A `LoweredRoutine` a fordítási eredmény `anydb_sql_vm`-re történő leegyszerűsítésének befagyasztott belépési pontja: megőrzi a rutin nevét és a megosztott virtuális gép belépési blokkját, a `run` pedig PostgreSQL-kifejezésszemantikával hajtja végre a hívó magon. A fordítási reprezentáció továbbfejlesztése továbbra is lehetséges, a hívó kizárólag ebből az egy alírásból függ.
+A `LoweredRoutine` a befagyasztott belépési pont a lefordított kimenet letisztázása után az `anydb_sql_vm`-be: tárolja a rutin nevét és a közös virtuális gép belépő blokkját, a `run` pedig a hívó magon fut PostgreSQL-kifejezési szemantikával. A fordítási reprezentáció továbbra is fejlődhet, míg a hívó oldalak kizárólag ezen az egy függvényaláírásen függnek.
 
-Az `EXCEPTION` mentéspont-mélységét a `PlSqlHost::savepoint_depth` teszi elérhetővé; a `TableStore` nullnál nagyobb mélység esetén elhalasztja az optimista `kv_flush`-t, hogy elkerülje, a már lemezre írt kulcsok helyi visszavonásának lehetetlensége.
+Az `EXCEPTION` mentési pontjának mélysége a `PlSqlHost::savepoint_depth`-en keresztül érhető el; ha a mélység nagyobb, mint nulla, a `TableStore` elhalasztja az optimista `kv_flush`-t, hogy elkerülje, amikor a már tartósított kulcsokat helyben nem lehetne kihúzni.
 
-A függvénygyorsítótár OID vagy forrásszöveg-összeg alapján indexel, behatolási listával karbantartja az LRU-t; a keresés, az előmozdítás és az elvetés mindegyike `O(1)` időigényű.
+A függvénypuffert OID vagy forrásszöveg-hash alapján indexel, és invazív összefüggő listán keresztül karbantart egy LRU listát; a keresések, előléptetések és kitörlések mind `O(1)` időben futnak.

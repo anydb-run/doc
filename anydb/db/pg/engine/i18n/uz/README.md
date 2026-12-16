@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-Protsess ichidagi PostgreSQL 19 mexanizmi. U kataloqlar, sessiyalar, DDL, DML, rutinlar, ikkinchi qatlam holati va mantiqiy replikatsiyani sim protokoli serveri tomonidan boshqariladigan statik modullarga birlashtiradi.
+Ichki jarayonli PostgreSQL 19 mexanizmi. U katalog, sessiya, DDL, DML, jarayonlar, ikkinchi darajadagi holat va mantiqiy replikatsiyani tarmoq protokoli serveri tomonidan boshqariladigan statik modulga yig'adi.
 
-## U qanday muammoni hal qiladi
+## Hal qiladigan muammo
 
-PostgreSQL ijro stog'i sim protokolinin oʻzidan ancha kattadir. Mexanizmni protokol serveri bilan bir ilova qatlami paketiga aralashtirish boshqa mexanizmlarni ushbu tahlilgich va ijrochiga bogʻlanishga majbur qiladi, shuningdek, ilova qatlamini tekshirish qiyin boʻladigan darajada shishib ketadi.
+PostgreSQL'ning ijro steki tarmoq protokolining o'zidan ancha kattaroq. Mexanizm va protokol serverini bitta ilova qatlamidagi crate'ga aralashtirish boshqa mexanizmlarni ushbu parser va executor bilan bog'lanishga majbur qiladi hamda ilova qatlamini shu darajada shishiradiki, uni tekshirish qiyin bo'ladi.
 
-Ushbu crate faqat PostgreSQL mexanizmi qismini saqlab qoladi:
+Bu crate faqat PostgreSQL mexanizmi qismini saqlab qoladi:
 
-- Katalog doimiy saqlash, ijarachilar katalogi va deskriptorlar keshi
-- Sessiyada `parser -> plan -> exec -> sysview -> gen` butun zanjirining ijrosi
-- DDL, DML, boʻlimlash, indekslar, triggerlar va PL/pgSQL rutinlari
-- Ikkinchi qatlam holati (HNSW, GIN, toʻliq matnli qidiruv, oshirib yozish)
-- Ikki tomonlama mantiqiy replikatsiya va plagin kengaytmalarining hosti
+- Katalog saqlanish, tashkilot katalogi va deskriptor keshi
+- Sessiya ijrosi: to'liq `parser -> plan -> exec -> sysview -> gen` pipeline
+- DDL, DML, bo'limlash, indekslar, triggerlar va PL/pgSQL jarayonlari
+- Ikkinchi darajadagi holat (HNSW, GIN, to'liq matnli qidiruv, spill)
+- Ikkilangan mantiqiy replikatsiya va plugin kengaytma hosti
 
-Protokoldan mustaqil Keyspace, katalog oʻzgarishlariga obuna boʻlish, GC va konfiguratsiya [`anydb_runtime`](https://crates.io/crates/anydb_runtime) dan olinadi; sim protokol serveri esa `anydb_pg_server` dan olinadi.
+Protokolga bog'liq bo'lmagan Keyspace, katalog o'zgarishi obunasi, GC va konfiguratsiya [`anydb_runtime`](https://crates.io/crates/anydb_runtime) dan olinadi; tarmoq protokoli serveri esa `anydb_pg_server` dan olinadi.
 
-## Ishlatish usuli
+## Ishlatish
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` haqiqiy ijarachi autentifikatsiyasi, kiruvchi replikatsiya, `pgoutput` chiquvchi qismi va sim protokol serveri turini bogʻlaydi; ilova qatlami uni toʻgʻridan-toʻgʻri roʻyxatdan oʻtkazadi, placeholder implementatsiya talab etilmaydi.
+`PgModule` haqiqiy tashkilot autentifikatsiyasini, kiruvchi replikatsiyani, `pgoutput` chiquvchini va tarmoq protokoli serveri turlarini ulaydi; ilova qatlami uni bevosita ro'yxatga oladi—o'rinbosar stublar talab qilinmaydi.
 
 ## Xususiyatlar
 
-- Boʻsh xususiyat: mexanizmning oʻzi
-- `mock`: Protsess ichidagi TiKV/PD emulyatorini yoqadi, sinovlar va yagona kompyuterda debug qilish uchun
-- `pg_abi`: Asli C kengaytmalarining hostiga bogʻlanadi
+- Hech qanday xususiyat yoqilmagan: mexanizm yadrosi
+- `mock`: testlash va yagona tugunli debug qilish uchun ichki jarayonli TiKV/PD simulyatorini yoqadi
+- `pg_abi`: tabiiy C kengaytma hostini bog'laydi
 - `builtin_all` va alohida kengaytma xususiyatlari (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): ichki kengaytmalarni yoqadi
 
-`mock` chiqariladigan buildga kiritilmaydi.
+`mock` chiqarilish qurilmalaridan chiqariladi.

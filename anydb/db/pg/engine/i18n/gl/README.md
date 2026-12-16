@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-Motor de PostgreSQL 19 dentro do proceso. Agrupa o catálogo, as sesións, DDL, DML, rutinas, estado de segundo nivel e a réplica lóxica nun módulo estático que pode ser impulsado por un servidor de protocolo en liña.
+Motor PostgreSQL 19 integrado. Combina o catálogo, a sesión, DDL, DML, as rutinas, o estado de segundo nivel e a replicación lóxica nun módulo estático impulsado polo servidor do protocolo de rede.
 
-## Que problema resolve
+## O problema que resolve
 
-A pila de execución de PostgreSQL é moito maior que o propio protocolo en liña. Mezclar o motor co servidor de protocolo nun só paquete de capa de aplicación obrigaría a outros motores a enlazar este conxunto de analisador e executor, e faría que a capa de aplicación se inflase ata ser difícil de revisar.
+A pila de execución de PostgreSQL é moito máis grande ca o propio protocolo de rede. Combinar o motor e o servidor do protocolo nunha única caixa da capa de aplicación obriga os demais motores a enlazar este analizador e executor, e inchan a capa de aplicación ata facer difícil a súa auditoría.
 
-Este crate só conserva a parte do motor de PostgreSQL:
+Esta caixa conserva unicamente a parte do motor PostgreSQL:
 
-- Persistencia do catálogo, catálogos de inquilino e caché de descritores
-- Execución da sesión por todo o camiño: `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, particións, índices, disparadores e rutinas PL/pgSQL
-- Estado de segundo nivel (HNSW, GIN, busca en texto completo, desbordamento)
-- Réplica lóxica bidireccional e hóspede de extensións de enchufe
+- Persistencia do catálogo, catálogo da organización e caché de descritores
+- Execución de sesións: a canalización completa `parser -> plan -> exec -> sysview -> gen`
+- DDL, DML, particionamento, índices, activadores e rutinas PL/pgSQL
+- Estado de segundo nivel (HNSW, GIN, busca de texto completo, volcado)
+- Replicación lóxica bidireccional e o anfitrión de extensións de complementos
 
-A Keyspace independente de protocolo, a suscripción a cambios no catálogo, o GC e a configuración proceden de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); o servidor de protocolo en liña procede de `anydb_pg_server`.
+Keyspace independente do protocolo, subscrición a cambios do catálogo, GC e configuración proceden de [`anydb_runtime`](https://crates.io/crates/anydb_runtime); o servidor do protocolo de rede procede de `anydb_pg_server`.
 
-## Modo de uso
+## Uso
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` enlaza a autenticación real de inquilino, a réplica de entrada, `pgoutput` de saída e o tipo de servidor de protocolo en liña; a capa de aplicación rexístrase directamente, sen necesidade de implementación de comodín.
+`PgModule` conecta a autenticación real da organización, a replicación entrante, a saída `pgoutput` e os tipos de servidor do protocolo de rede; a capa de aplicación rexístrao directamente, sen necesidade de simulacros.
 
-## Características
+## Funcionalidades
 
-- Característica baleira: o propio motor
-- `mock`: activa o simulador de TiKV/PD dentro do proceso, para probas e depuración en un só nodo
-- `pg_abi`: enlaza o hóspede de extensións nativas en C
-- `builtin_all` e características de extensión individual (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): activan as extensións integradas
+- Ningunha funcionalidade activada: o núcleo do motor
+- `mock`: activa un simulador TiKV/PD integrado para probas e depuración nun único nodo
+- `pg_abi`: enlaza o anfitrión de extensións C nativo
+- `builtin_all` e funcionalidades individuais de extensións (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): activan as extensións integradas
 
-`mock` non se inclúe na compilación de publicación.
+`mock` exclúese das compilacións de lanzamento.

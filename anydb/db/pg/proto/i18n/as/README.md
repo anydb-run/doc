@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-PostgreSQL v3 ৰেখা-প্ৰ'ট'কলৰ বাবে সম্পূৰ্ণ Rust-ভিত্তিক এনক'ডাৰ-ডিক'ডাৰ: ফ্ৰণ্টএণ্ড-বেকএণ্ড পে'কেট, SCRAM-SHA-256 দ্বিমুখী হেণ্ডশেক, `anydb_base::Datum`-ৰ সৈতে সংযোগ কৰা টেক্সট আৰু বাইনাৰী ফ'ৰ্মেট, লগতে লজিকেল ৰেপ্লিকেচনৰ বাবে প্ৰয়োজনীয় `CopyBoth` আৰু `pgoutput` v1–v4 এনক'ডিং-ডিক'ডিং।
+PostgreSQL v3 wire protocol-ৰ বাবে বিশুদ্ধ Rust codec: front-end আৰু back-end বাৰ্তা, দ্বিমুখী SCRAM-SHA-256 handshake, `anydb_base::Datum`-ৰ সৈতে সংযোগ পাই থকা text আৰু binary ফৰ্মাট, আৰু logical replication-ৰ বাবে `CopyBoth` আৰু `pgoutput` v1–v4 codec।
 
-এছিংক্ৰনাছ ৰাণটাইমৰ ওপৰত নিৰ্ভৰ নকৰে আৰু socket ধাৰণ নকৰে। পে'কেটে প্ৰাপ্ত বাইটসমূহ প্ৰত্যক্ষভাৱে ঋণ লয়; এনক'ডিংৰ আউটপুট কলাৰে বাস্তৱায়ন কৰা `WireBuf`-ত লিখা হয়, নেটৱৰ্ক স্তৰে পুল-কৰা প্ৰেৰণ ব্লকত প্ৰত্যক্ষভাৱে লিখি একে ঠাইতে চাৰি-বাইট দৈৰ্ঘ্য পুনঃলিখি আৰোপ কৰে। ফ্ৰেগমেণ্টেচন আৰু পে'কেট সঞ্চয় নেটৱৰ্ক স্তৰে সামৰি লয়; এই crate-এ কেৱল এটা ফ্ৰেমৰ বাইট সংখ্যা আৰু পেৰামিটাৰৰ সংখ্যা যাচাই কৰে।
+কোনো async runtime dependency নাই, কোনো socket ownership নাই। বাৰ্তাসমূহে পোৱা bytes-ক প্ৰত্যক্ষভাৱে borrow কৰে; encoding-এ caller-এ implement কৰা `WireBuf`-ত লিখে, যাক network layer-এ পোহলি send buffer-ত প্ৰত্যক্ষভাৱে লিখিব আৰু চাৰি-byte length-ক in place backfill কৰিব পাৰে। Framing আৰু coalescing network layer-এ handle কৰে; এই crate-এ কেৱল প্ৰতি-ফ্ৰেম byte count আৰু parameter count validate কৰে।
 
-এক্সটেণ্ডেড কুৱেৰীৰ `Parse` পেৰামিটাৰ OID, `Bind` পেৰামিটাৰৰ মান আৰু ফ'ৰ্মেট ক'ড সাধাৰণ পৰিসৰৰ ভিতৰত প্ৰত্যক্ষভাৱে ইনলাইনত সংৰক্ষণ কৰা হয় (8টা পেৰামিটাৰ, 2টা ফ'ৰ্মেট ক'ড); প্ৰতিটো মেছেজই এই তালিকাসমূহৰ বাবে পৃথক হিপ মেমৰী বণ্টন নকৰে; ইনলাইন ধাৰণক্ষমতা অতিক্ৰম কৰিলেহে হিপলৈ ফেইলবেক কৰে।
+extended query-ৰ বাবে, `Parse` parameter OIDs, `Bind` parameter values, আৰু format code-সমূহক সাধাৰণ saize (8 parameter, 2 format code)লৈকে inline ৰূপে store কৰা হয়; এই list-বোৰৰ বাবে প্ৰতি-বাৰ্তা heap allocation কৰা নহয়। কেৱল inline capacity-ক পৰিচ্যুত কৰিলেহে heap allocation কৰা হয়।
 
-ষ্টাৰ্টআপ পৰ্যায়ত v3.0ৰ পৰা v3.2লৈ সমৰ্থন আছে: `CancelRequest` আৰু `BackendKeyData`-ৰ কীৰ দৈৰ্ঘ্য অনলাইন দৈৰ্ঘ্য অনুসৰি পাৰ্চ কৰা হয়, v3.2ত 4ৰ পৰা 256 বাইটলৈ কী ৰাখিব পাৰি। `PG19_PARAMETER_STATUS`-এ PG 19ৰ ষ্টাৰ্টআপ সম্পূৰ্ণ হোৱাৰ পিছত প্ৰত্যাৱৰ্তন কৰিবলগীয়া মানক পেৰামিটাৰসমূহ দিয়ে।
+startup phase-ত v3.0 ৰ পৰা v3.2 লৈকে support আছে: `CancelRequest` আৰু `BackendKeyData` ৰ key length on-wire length-ৰ পৰা parse কৰা হয়, আৰু v3.2-ত 4 ৰ পৰা 256 byte-লৈকে key বহন কৰিব পাৰি। `PG19_PARAMETER_STATUS`-ত PG 19 startup সম্পূৰ্ণ হোৱাৰ পিছত server-এ report কৰা উচিত standard parameter-বোৰৰ তালিকা দিয়া আছে।
 
-## ব্যৱহাৰ
+## Usage
 
-### পে'কেট আৰু ফ্ৰেম
+### Messages and Frames
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // ষ্টাৰ্টআপ পেৰামিটাৰসমূহে builder-ক ঋণ লয়; এনক'ডিং সম্পূৰ্ণ নোহোৱালৈকে সিহঁতক জীৱিত ৰাখিব লাগিব
+  // Startup param-সমূহ builder-ৰ পৰা borrow কৰে; encoding সম্পূৰ্ণ নোহোৱালৈকে সিহঁত জীৱিত হৈ থাকিব লাগিব
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // কুৱেৰী আৰু Sync পৰস্পৰৰ পিছত অহা দুটা পে'কেট; পাৰ্চাৰে একে বাইট ব্লকৰ পৰা সিহঁত ক্ৰমে লয়
+  // Query আৰু Sync দুটা পাৰ্শ্ববৰ্তী বাৰ্তা; parser-এ একেটা byte slice-ৰ পৰা সিহঁতক ক্ৰমৱিৱে extract কৰে
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // এক্সটেণ্ডেড পূৰ্ণসংখ্যাই স্থিৰ OID আৰু বৃহৎ-অৱস্থানীয় বাইনাৰী ফ'ৰ্মেট ব্যৱহাৰ কৰে
+  // Extended integer-সমূহ fixed OID আৰু big-endian binary format ব্যৱহাৰ কৰে
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,11 +56,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-সম্পূৰ্ণ উদাহৰণৰ বাবে `examples/wire_round_trip.rs` চাওক।
+পূৰ্ণ উদাহৰণৰ বাবে `examples/wire_round_trip.rs` চাওক।
 
-ডিক'ডিংৰ ফলাফলে ইনপুট বাইটসমূহক ঋণ লয়, সেয়ে পৰৱৰ্তী পাৰ্চিংৰ আগতে পূৰ্বৱৰ্তী পে'কেটটো পৰিত্যাগ কৰিব লাগিব।
+ডিক'ড কৰা ফলাফলবোৰ ইনপুট বাইটসমূহৰ পৰা ধৰি থাকে, সেয়ে পৰৱৰ্তী পাৰ্ছ কৰোঁতে আগৰ মেছেজটো আঁতৰাই পেলাব পাৰি।
 
-### অনুমোদন
+### প্ৰমাণীকৰণ
 
 ```rust
 use std::error::Error;
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // বাস্তৱ ডিপ্লয়মেণ্টত verifier-টো pg_authidৰ পৰা আহে
+  // প্ৰ'ডাকশ্যনত, ভাৰিফায়াৰ pg_authid ৰ পৰা আহে
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // পুনৰুৎপাদন সহজ কৰিবলৈ স্থিৰ nonce ব্যৱহাৰ কৰা হৈছে; ছাৰ্ভাৰে ইয়াৰ ঠাইত ServerExchange::random ব্যৱহাৰ কৰিব পাৰে
+  // এটা নিৰ্ধাৰিত ন'নসে গৰাকৈ বহুবাৰ একেদৰে পুনৰ্বৰ্তন কৰিব পৰা হয়; ছাৰ্ভাৰসমূহে ServerExchange::random লৈ সলনি কৰিব পাৰে
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-সম্পূৰ্ণ উদাহৰণৰ বাবে `examples/scram_handshake.rs` চাওক।
+পূৰ্ণ উদাহৰণৰ বাবে `examples/scram_handshake.rs` চাওক।
 
-## ইণ্টাৰফেচ
+## API
 
-### ষ্টাৰ্টআপ আৰু ফ্ৰণ্টএণ্ড
+### স্টাৰ্টআপ আৰু ফ্ৰন্ট-এণ্ড
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`-ৰ `secret` হৈছে এটা ঋণ-লোৱা স্লাইচ, যাৰ দৈৰ্ঘ্য 4ৰ পৰা 256 বাইটলৈ সীমিত। ষ্টাৰ্টআপ পেৰামিটাৰে `user`, `database`, `options`, `application_name` এক্সেছাৰৰ প্ৰদান কৰে।
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: প্ৰ'ট'কল সংস্কৰণৰ নম্বৰ; `SslRequest { direct }`-এ প্ৰথম বাইটেই TLS ClientHello হোৱা প্ৰত্যক্ষ TLS সংযোগ নিৰ্দেশ কৰে।
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19ৰ ষ্টাৰ্টআপ নেগ'চিয়েচন পেৰামিটাৰ।
-- `StartupParamBuilder`: `name\0value` পেৰামিটাৰ-জোৰা সংযোজন কৰে; `StartupParam`-এ ইয়াৰ বাইটসমূহ ইটাৰেট কৰিবলৈ ঋণ লয়।
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`-ত থকা `secret` হ'ল এটা ধৰা (borrowed) স্লাইচ, যাৰ দৈৰ্ঘ্যৰ সীমা 4 ৰ পৰা 256 বাইট। স্টাৰ্টআপ প্যৰামিটাৰসমূহে `user`, `database`, `options`, আৰু `application_name` অ্যাক্সেছৰ প্ৰদান কৰে।
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: প্ৰ'ট'ক'ল ভাৰ্শন নম্বৰসমূহ; `SslRequest { direct }`-এ প্ৰত্যক্ষ TLS সংযোগ চিহ্নিত কৰে, য'ত প্ৰথম বাইটটো TLS ClientHello।
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 স্টাৰ্টআপ ন'গ'শিয়েচন প্যৰামিটাৰসমূহ।
+- `StartupParamBuilder`: `name\0value` প্যৰামিটাৰ যোৰাসমূহ সংযোগ কৰে; `StartupParam`-এ নিজৰ বাইট ইটাৰেটৰ ধৰি ৰাখে।
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`।
-- `AuthKind`: সাৰ্বজনীন `p` টেগটো প্লেইনটেক্সট/MD5 পাসৱৰ্ড নে SASL ৰেছপন্স হিচাপে পাৰ্চ কৰিব লাগে সেয়া নিৰ্বাচন কৰে।
+- `AuthKind`: নিৰ্ধাৰিত কৰে যে সমপ্ৰচলিত `p` মাকাৰ্কটো প্লেইন/MD5 পাইৱ্ড বুলি পাৰ্ছ কৰা হ'ব নেকি SASL উত্তৰ বুলি পাৰ্ছ কৰা হ'ব।
 
-### বেকএণ্ড
+### ব্যাক-এণ্ড
 
 - `BeMessage`: সকলো `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`।
-- `ErrorResponse`: সম্পূৰ্ণ `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` ফিল্ড।
-- `SqlState`: পাঁচ-বাইটৰ SQLSTATE; সাধাৰণতে ব্যৱহৃত অৱস্থাসমূহ সংশ্লিষ্ট কনষ্টেণ্ট হিচাপে উপলব্ধ; ইয়াত ট্ৰেন্সেকচন টাইমআউট `25P04`, ইডল ট্ৰেন্সেকচন টাইমআউট `25P03`, লক উপলব্ধ নহয় `55P03`, ইডল ছেশ্যন টাইমআউট `57P05`, ব্যৰ্থ ট্ৰেন্সেকচন `25P02`, ডেডলক `40P01` আৰু সক্ৰিয় ট্ৰেন্সেকচনৰ ভিতৰত নিষিদ্ধ অপাৰেশ্যন `25001` অন্তৰ্ভুক্ত।
-- `FieldDescription`: কলামৰ নাম, টেবুল OID, এট্ৰিবিউট নম্বৰ, টাইপ OID, প্ৰস্থ, টাইপ মডিফায়াৰ আৰু ফ'ৰ্মেট; `new_array`-এ একমাত্ৰিক এৰে কলাম সৃষ্টি কৰে, উপাদানৰ টাইপৰ এৰে OID নথকা হলে `None` ঘূৰাই দিয়ে।
+- `ErrorResponse`: সম্পূৰ্ণ `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` ক্ষেত্ৰ।
+- `SqlState`: পাঁচ-বাইট SQLSTATE; সাধাৰণ চৰ্তসমূহ associated constant হিচাপে উপলব্ধ; লেন্ধন টাইমআউট `25P04`, নিষ্ক্ৰিয়-লেন্ধন টাইমআউট `25P03`, তালক অ উপলব্ধ নহা `55P03`, নিষ্ক্ৰিয় সেশন টাইমআউট `57P05`, ব্যৰ্থ লেন্ধন `25P02`, ডেডলক `40P01`, আৰু সক্ৰিয় লেন্ধনত অনুমোদন নপৰা কাৰ্য `25001` অন্তৰ্ভুক্ত।
+- `FieldDescription`: কলামৰ নাম, তেজুল OID, attribute number, type OID, width, type modifier, আৰু format; `new_array`-এ এটা এক-মাত্ৰিক array column সৃষ্টি কৰে, element type-ৰ কোনো array OID নথকা পৰিস্থিতিত `None` প্ৰত্যাহাৰ কৰে।
 
-### এনক'ডিং আৰু সীমা
+### Encoding আৰু সীমা
 
-- `WireBuf`: এনক'ডিংৰ লক্ষ্য ইণ্টাৰফেচ; `Vec<u8>` হৈছে ডিফ'ল্ট বাস্তৱায়ন; নেটৱৰ্ক স্তৰে পুল-কৰা প্ৰেৰণ ব্লকৰ বাবে ইয়াৰ বাস্তৱায়ন কৰি পে'কেটসমূহ প্ৰত্যক্ষভাৱে প্ৰেৰণ ব্লকত লিখিব পাৰে।
-- `MAX_FRAME_LEN`: ডিফ'ল্টভাৱে প্ৰতিটো ফ্ৰেমৰ সৰ্বাধিক আকাৰ 64 MiB; ঘোষিত দৈৰ্ঘ্য এই সীমা অতিক্ৰম কৰিলে সেয়া প্ৰত্যাখ্যান কৰা হয়।
-- `MAX_UNAUTH_FRAME_LEN`: অনুমোদন সম্পূৰ্ণ হোৱাৰ আগতে প্ৰতিটো ফ্ৰেমৰ সৰ্বাধিক আকাৰ 16 KiB; ইয়াৰ দ্বাৰা অননুমোদিত সংযোগে বাফাৰ বৃহৎ কৰি পেলোৱাটো ৰোধ কৰা হয়।
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: পেৰামিটাৰ, ফলাফলৰ কলাম আৰু এৰে উপাদানৰ সংখ্যাৰ সৰ্বাধিক সীমা।
-- `MAX_SASL_METHOD`: এটা অনুমোদন অনুৰোধত একেবাৰে ঘোষণা কৰিব পৰা SASL মেকানিজমৰ সৰ্বাধিক সংখ্যা।
-- `MAX_STARTUP_PACKET_LEN`：স্টাৰ্টআপ পেকেটৰ সৰ্বোচ্চ সীমা, PostgreSQL-ৰ 10000 বাইটৰ সৈতে সামঞ্জস্যপূৰ্ণ।
+- `WireBuf`: encoding target interface; `Vec<u8>` হৈছে নিৰ্ধাৰিত implementation; network layer-এ pool কৰা send buffer-ৰ বাবে ইয়াক implement কৰি পাৰে, যাতে message ৰুতিয়াই buffer-ত লিখি দিয়া হয়।
+- `MAX_FRAME_LEN`: প্ৰতি-frame-ৰ নিৰ্ধাৰিত সীমা 64 MiB; এই সীমাৰ তকৈ বেছি ঘোষণাকৃত দীঘলতা ত্যাৰ্জিত হয়।
+- `MAX_UNAUTH_FRAME_LEN`: authentication সম্পূৰ্ণ হোৱাৰ আগত প্ৰতি-frame-ৰ সীমা 16 KiB, যাতে authentication নকৰা connection-ই buffer ব্যৱহাৰ বৃদ্ধি কৰিব নোৱাৰে।
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: parameter সংখ্যা, ফলাফল কলামৰ সংখ্যা, আৰু array element সংখ্যাৰ সৰ্বোচ্চ সীমা।
+- `MAX_SASL_METHOD`: এটা authentication অনুৰোধত ঘোষণা কৰা SASL mechanism-ৰ সৰ্বোচ্চ সংখ্যাৰ সীমা।
+- `MAX_STARTUP_PACKET_LEN`: সৰ্বোচ্চ startup packet আকাৰ, PostgreSQL-ৰ 10000 bytes-ৰ সৈতে মিলি।
 
-### টাইপ OID আৰু Datum
+### Type OIDs আৰু Datum
 
-- `array_oid`、`element_oid`、`is_array_oid`、`type_len`：স্কেলাৰ OID আৰু এৰে OID-ৰ একীকৃত মেপিং; পোনপটীয়াকৈ `anydb_pg_err::OidMap` আৰু `SqlType` পুনঃব্যৱহাৰ কৰা হয়, পুনৰাবৃত্ত এৰে OID তালিকা ৰক্ষণাবেক্ষণ নকৰা হয়; `typlen`-এ স্থিৰ-আকাৰৰ টাইপ অধ
-- `DynamicOidMap`：প্ৰতিলিপি স্ট্ৰীমৰ `Type ('Y')` অনুসৰি প্ৰকাশকৰ ডাইনামিক OID শিকি, OID বা টাইপ নামৰ পৰা `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` আৰু `vector`-ৰ দ্বিমুখী অনুসন্ধান কৰে।
-- `encode_datum_text`, `encode_datum_binary`：পূৰ্ণসংখ্যা `itoa`-ৰে আৰু ভাসমান-সংখ্যা `zmij`-ৰে পোনপটীয়াকৈ আউটপুট বাফাৰত লিখা হয়।
-- `encode_datum_typed`：কলামৰ টাইপ অনুসৰি `inet` আৰু `cidr`-ৰ টেক্সট উপসৰ্গ আৰু বাইনেৰী `is_cidr` ফ্ল্যাগ পৃথক কৰা হয়; `timestamptz`-ৰ টেক্সটত `+00` অফছেট যোগ কৰা হয়।
-- `DecodeBuf`：টেক্সট আৰু বাইনেৰী ডিক'ড; টেক্সট আৰু বাইট-ষ্ট্ৰিং-এ ইনপুটৰ পৰা ব্যৱহাৰ কৰে, `numeric`, এস্কেপ কৰা `bytea`, `vector` আৰু বাইনেৰী `varbit`-এ অভ্যন্তৰীণ বাফাৰৰ পৰা ব্যৱহাৰ কৰে।
-- `bool`, সকলো পূৰ্ণসংখ্যা প্ৰস্থ, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` আৰু `numeric`-ক সংপূৰ্ণ কৰে।
-- `pg_lsn`-ক `Uint8` হিচাপে আৰু `varbit`-ৰ টেক্সটক `Text` হিচাপে ডিক'ড কৰা হয়; `Datum`-ত এই দুটাৰ স্বতন্ত্ৰ ভেৰিয়েণ্ট নাই।
-- `timestamp`-ৰ `infinity` আৰু বহুমাত্ৰিক এৰে `Datum`-ৰ প্ৰকাশ-পৰিসৰৰ বাহিৰত; `Unsupported` ত্ৰুটি ঘূৰাই দিয়া হয়।
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`：একমাত্ৰিক এৰেৰ টেক্সট আৰু বাইনেৰী ৰূপ; প্ৰতিটো উপাদান ঘোষিত টাইপ অনুসৰি এনক'ড কৰা হয়।
-- `encode_record_binary`, `decode_record_binary`：অনামিক জটিল `record` (OID 2249)-ৰ বাইনেৰী ফিল্ড ক্ৰম; ফিল্ডৰ পে'ল'ড নিজ নিজ টাইপ অনুসৰি যথাস্থিতিৰে ৰখা হয়, `text[]` আদি এৰে নেষ্ট কৰিব পাৰি।
-- `encode_record_array_binary`, `decode_record_array_binary`：`_record` এৰে (OID 2287)-ৰ বাইনেৰী গুৰু-পথ; এৰেৰ হেড আৰু প্ৰতিটো উপাদানৰ দৈৰ্ঘ্য একেদৰে স্থিৰ-দৈৰ্ঘ্য গঠনে বিশ্লেষণ কৰে।
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`：`zerocopy` স্থিৰ-দৈৰ্ঘ্য গঠন; বৃহৎ-অৱস্থান `I32`/`U32` ব্যৱহাৰ কৰে, এৰে আৰু জটিল ৰেকৰ্ডৰ উপসৰ্গ আৰু হাতেৰে বাইট অফছেট অনুসৰি স্লাইচ কৰা নহ
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`：`record`, `_record` আৰু `unknown`-ৰ মানক OID ধ্ৰুৱক; `unknown` পেৰামিটাৰটো পাঠ্য আৰু বাইনেৰী—দুয়োটা ফৰ্মেটতে পাঠ্য হিচাপে বেণ্ড কৰা হয়।
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: scalar আৰু array OID ৰ মাজত একক mapping, `anydb_pg_err::OidMap` আৰু `SqlType` পোনপটীয়াকৈ পুনৰ্ব্যৱহাৰ কৰি duplicate array OID table ৰাহি নাই; `typlen` fixed-width type-ৰ বাবে, `cstring` হৈছে `-2`, `vector` হৈছে variable-length।
+- `DynamicOidMap`: replication stream-ৰ `Type ('Y')` ৰ ভিত্তিত publisher-ৰ পৰা dynamic OID শিকি লয়; `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, আৰু `vector` ৰ বাবে OID অথবা type name দ্বাৰা দ্বিমুখী lookup সমৰ্থন কৰে।
+- `encode_datum_text`, `encode_datum_binary`: অগণত সংখ্যাবোৰ `itoa`ৰ জৰিয়তে আৰু ভাসমান সংখ্যাবোৰ `zmij`ৰ জৰিয়তে প্ৰত্যক্ষভাৱে আউটপুট বাফাৰত লিখা হয়।
+- `encode_datum_typed`: খণ্ডৰ ধৰ্মৰ ওপৰত ভিত্তি কৰি `inet` আৰু `cidr`-ৰ মাজত টেক্স্ট প্ৰিফিক্স আৰু বাইনাৰী `is_cidr` ফ্ল্যাগক পৃথক কৰা হয়; `timestamptz` টেক্স্টত এটা `+00` অফছেট যোগ কৰা হয়।
+- `DecodeBuf`: টেক্স্ট আৰু বাইনাৰী ডিক'ডিং; টেক্স্ট আৰু বাইট স্ট্ৰিংবোৰ ইনপুটৰ পৰা উদহৃত হয়, আনহাতে `numeric`, এ'কেপড `bytea`, `vector`, আৰু বাইনাৰী `varbit` অভ্যন্তৰীণ বাফাৰৰ পৰা উদহৃত হয়।
+- `bool`, সকলো integer width, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr`, আৰু `numeric` চমৰি ৰাখা হৈছে।
+- `pg_lsn` `Uint8`লৈ ডিক'ড হয় আৰু `varbit` টেক্স্ট `Text`লৈ ডিক'ড হয়; `Datum`-ত দুয়োটাৰে কোনো নিৰ্দিষ্ট ভ্যেৰিয়েণ্ট নাই।
+- `timestamp`ৰ বাবে `infinity` আৰু মাল্টিডাইমেঞ্চনাল এৰে টেবোৰ `Datum`-ৰ প্ৰকাশযোগ্য পৰিসৰৰ বাহিৰত; এটা `Unsupported` ত্ৰুটি ঘূৰাই দিয়া হয়।
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: এক-মাত্ৰিক এৰে টেবোৰৰ বাবে টেক্স্ট আৰু বাইনাৰী ৰূপ; প্ৰতিটো উপাদানক ইয়াৰ ঘোষণা কৰা ধৰ্ম অনুসৰি এনক'ড কৰা হয়।
+- `encode_record_binary`, `decode_record_binary`: এটা অবিজ্ঞাত সমন্বয় `record` (OID 2249)-ৰ বাবে বাইনাৰী ফিল্ড ক্ৰম; ফিল্ড পেইল'ডবোৰ সিহঁতৰ নিজা ধৰ্ম অনুসৰি য'তেখ'তে ৰখা হয়, আৰু `text[]` যেনেকৈ এৰে টেবোৰ নিজেছভাৱে থাকিব পাৰে।
+- `encode_record_array_binary`, `decode_record_array_binary`: `_record` এৰে টেবোৰৰ (OID 2287) বাইনাৰী ৰাউণ্ড-ট্ৰিপ; এৰে টে হেডাৰ আৰু প্ৰতিটো উপাদানৰ দৈৰ্ঘ্য এটা নিৰ্ধাৰিত-পৰিমাপৰ স্ট্ৰাক্টৰে পৰীক্ষিতভাৱে বিশ্লেষণ কৰা হয়।
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: বিগ-এণ্ডিয়ান `I32`/`U32` ব্যৱহাৰ কৰা `zerocopy` নিৰ্ধাৰিত-পৰিমাপৰ স্ট্ৰাক্ট; এৰে টে আৰু সমন্বয়-ৰেৰ্ডৰ প্ৰিফিক্সবোৰ আকৌ বাইট অফছেটৰ দ্বাৰা হাতেৰে কাটি নল'কা হয়।
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: `record`, `_record`, আৰু `unknown`-ৰ বাবে মানানসই OID স্থিৰাংক; `unknown` পাৰামিটাৰবোৰ টেক্স্ট আৰু বাইনাৰী ৰূপ দুয়োটাই টেক্স্ট হিচাপে বান্ধা হয়।
 
 ### SCRAM আৰু MD5
 
-- `ServerSecret`：`SCRAM-SHA-256$<পুনৰাবৃত্তি_সংখ্যা>:<লৱণ>$<StoredKey>:<ServerKey>` বিশ্লেষণ, উৎপাদন আৰু আউটপুট কৰা।
-- ক্লায়েণ্ট আৰু ছাৰ্ভাৰে PBKDF2-ৰ আগতে পাসৱৰ্ডত SASLprep (RFC 4013) প্ৰয়োগ কৰে; নৰ্মেলাইজ কৰিব নোৱাৰিলে মূল বাইটলৈ ঘূৰি যায়, PostgreSQL-ৰ সৈতে সামঞ্জস্য ৰাখি।
-- `ServerExchange`：ছাৰ্ভাৰ-পৰ্যায়ে তিনি-পদক্ষেপী হেণ্ডশেক; `client_first`-এ `server-first-message` ঘূৰাই দিয়ে, `client_final`-এ প্ৰমাণটো যাচাই কৰি `server-final-message` ঘূৰাই দিয়ে।
-- `ClientExchange`：ক্লায়েণ্ট হেণ্ডশেক; `first`, `final_message`, `verify_server_final`।
-- `md5_password`：PostgreSQL-ৰ পুৰণি `md5(md5(password || user) || salt)` ৰেছপ'ন্স উৎপাদন কৰা।
+- `ServerSecret`: `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>` বিশ্লেষণ, সৃষ্টি, আৰু নিৰ্গত কৰা।
+- ক্লেণ্ট আৰু চাৰা দুয়োটা PBKDF2-ৰ আগতে পাসৱ'ডলৈ SASLprep (RFC 4013) প্ৰয়োগ কৰে; নৰ্মালাইজেচন সম্ভাৱ্য নহ'লে, মূল বাইটলৈ পশ্চাৎগত হয়, PostgreSQL-ৰ সৈতে সমন্বিতভাৱে।
+- `ServerExchange`: তিনি-চামেৰীয়া চাৰা-পাৰ্ৰ হ্যান্ডশেক; `client_first`-এ `server-first-message` ঘূৰাই দিয়ে, `client_final`-এ প্ৰমাণ পৰীক্ষা কৰি `server-final-message` ঘূৰাই দিয়ে।
+- `ClientExchange`: ক্লেণ্ট-পাৰ্ৰ হ্যান্ডশেক; `first`, `final_message`, `verify_server_final`।
+- `md5_password`: গতীয় PostgreSQL `md5(md5(password || user) || salt)` response উৎপন্ন কৰে।
 
 ### লজিকেল প্ৰতিলিপি
 
-- `ReplMsg`：`CopyBoth` স্ট্ৰীমত `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) আৰু `HotStandbyFeedback` (`'h'`); এনক'ড কৰাৰ সময়ত বাহ্যিক `CopyData` চিহ্ন নাথাকে, `parse`-এও ইয়াৰ পেইল'ড গ্ৰহণ কৰে।
-- `PgOutputMsg`：`Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, আৰু v2 স্ট্ৰীমিং ট্ৰেন্সেৰেকচন, v3 `BeginPrepare ('b')`/দুই-পৰ্যায় আৰু v4 সম্প্ৰসাৰিত `StreamAbort`; `Prepare` আৰু `StreamPrepare`-ৰ লেআউট একে, দুয়োটা `flag`-ৰে আৰম্ভ হয়। v2-ৰ পৰা স্ট্ৰীমিং ট্ৰেন্সেৰেকচনে `Message`/`Type`/`Relation` চিহ্ন বাইটৰ ঠিক পিছত `xid` দিয়ে, আৰু `parse_in_stream` প্ৰদান কৰে।
-- `PgOutputVersion`：`V1` ৰ পৰা `V4`; `StreamAbort` v2/v3-ত কেৱল `xid` আৰু `subxid` থাকে, v4-ত `abort_lsn` আৰু `abort_time` যোগ কৰা হয়, এনক'ডিং/ডিক'ডিংত সংস্কৰণ অনুসৰি লেআউট কঠোৰভাৱে বাছনি কৰা হয়।
-- `TupleData`、`TupleValue`、`OldTuple`：`'n'`、`'u'`、`'t'`、`'b'` চাৰি প্ৰকাৰৰ কলাম মান জীৰো-কপিত ফ্ৰেম বাইট বৰা।
-- `PgLsn`：`X/YYYYYYYY` হেক্সাডেসিমেল প্ৰদৰ্শন আৰু বিশ্লেষণ；`PG_EPOCH_UNIX_MICRO`、`PG_EPOCH_UNIX_DAY` 2000-01-01 ইপ'ক অফ'চ'ট প্ৰদান কৰে।
+- `ReplMsg`: `CopyBoth` stream-ত `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) আৰু `HotStandbyFeedback` (`'h'`); encoding-ত বাহ্যিক `CopyData` marker বাদ দিয়া হয়, আৰু `parse`-এও একদৰে payload গ্ৰহণ কৰে।
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, তেতিয়া v2 streaming transactions, v3 `BeginPrepare ('b')`/two-phase, আৰু v4-extended `StreamAbort`; `Prepare` আৰু `StreamPrepare`-এ একেই layout ভাগ কৰে, দুয়োটা `flag`-ৰ পৰা আৰম্ভ কৰে। v2 ৰ পৰা streaming transactions-ত `Message`/`Type`/`Relation` marker byte-ৰ পিছত পোনকজি `xid` স্থাপন কৰা হয়, আৰু `parse_in_stream` প্ৰদান কৰা হৈছে।
+- `PgOutputVersion`: `V1` ৰ পৰা `V4`; `StreamAbort`-ত v2/v3-ত কেৱল `xid` আৰু `subxid` থাকে, v4-ত `abort_lsn` আৰু `abort_time` যোজা হয়; encoding আৰু decoding-এ প্ৰতিটো version অনুসৰি layout কঠোৰভাৱে নিৰ্বাচন কৰে।
+- `TupleData`, `TupleValue`, `OldTuple`: চাৰিটো column value type `'n'`, `'u'`, `'t'`, `'b'` ৰ বাবে frame bytes-ৰ zero-copy borrowing।
+- `PgLsn`: `X/YYYYYYYY`-ৰ hexadecimal display আৰু parsing; `PG_EPOCH_UNIX_MICRO` আৰু `PG_EPOCH_UNIX_DAY`-এ 2000-01-01 epoch-ৰ পৰা offsets প্ৰদান কৰে।

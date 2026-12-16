@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-Чистий Rust-декодер/кодер для протоколу PostgreSQL v3: повідомлення переднього та заднього боків, двостороннє узгодження SCRAM-SHA-256, робота з текстовим і двійковим форматами `anydb_base::Datum`, а також декодування/кодування `CopyBoth` і `pgoutput` v1–v4, потрібні для логічного копіювання.
+Чистий Rust-кодек для протоколу дроту PostgreSQL v3: повідомлення фронтенду та бекенду, двостороннє рукопожаття SCRAM-SHA-256, текстовий та двійковий формати, що взаємодіють з `anydb_base::Datum`, а також кодеки `CopyBoth` і `pgoutput` v1–v4 для логічного реплікування.
 
-Не залежить від асинхронного рантайму й не утримує сокет. Повідомлення безпосередньо запозичують отримані байти; під час кодування дані записуються в реалізований викликачем `WireBuf`, а мережевий шар може безпосередньо записувати їх у пуловані блоки відправки й на місці заповнювати чотирибайтову довжину. Розбиття на фрагменти та об'єднання пакетів належить до обов'язків мережевого шару; цей crate лише перевіряє кількість байтів у кадрі та кількість параметрів.
+Залежність від асинхронного рантайму відсутня, також немає власності над сокетоми. Повідомлення безпосередньо запозичують отримані байти; кодування записує до `WireBuf`, реалізованого викликуючим, і мережевий шар може записувати напряму в пулові відправні буфери та доповнювати чотирибайтову довжину на місці. Фреймування та коалесценцію обробляє мережевий шар; цей крист лише валідує кількість байтів на фрейм і кількість параметрів.
 
-OID параметрів `Parse` для розширених запитів, значення параметрів `Bind` і коди форматів за типових обсягів зберігаються безпосередньо в inline-буфері (8 параметрів і 2 коди форматів), тому для цих списків у кожному повідомленні окремо не виділяється пам'ять у кучі; до кучі вдаються лише тоді, коли inline-ємність вичерпано.
+Для розширених запитів OID параметрів `Parse`, значення параметрів `Bind` та коди форматів зберігаються inline до типових розмірів (8 параметрів, 2 коди форматів); алікація в кучі на кожне повідомлення для цих списків не здійснюється. Алікація в кучі відбувається лише тоді, коли вбудований об'єм перевищено.
 
-Під час ініціалізації підтримуються версії від v3.0 до v3.2: довжина ключів у `CancelRequest` і `BackendKeyData` розбирається відповідно до фактичної довжини в мережі; у v3.2 ключ може мати від 4 до 256 байтів. `PG19_PARAMETER_STATUS` надає стандартні параметри, які слід повернути після завершення ініціалізації PG 19.
+Фаза запуску підтримує v3.0–v3.2: довжина ключа для `CancelRequest` та `BackendKeyData` розшифровується з довжини на дроті, а v3.2 може нести ключі розміром від 4 до 256 байтів. `PG19_PARAMETER_STATUS` перелічує стандартні параметри, які сервер має звітувати після завершення запуску PG 19.
 
 ## Використання
 
-### Повідомлення та кадри
+### Повідомлення та фрейми
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Параметри ініціалізації запозичуються з builderа й мають залишатися чинними до завершення кодування
+  // Параметри запуску запозичуються з білдера; вони мають жити до завершення кодування
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,17 +33,17 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Запит і Sync є сусідніми повідомленнями; парсер послідовно витягує їх із одного й того самого відрізка байтів
+  // Query та Sync — це два сусідні повідомлення; парсер витягує їх послідовно з того самого відрізка байтів
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
   let mut input = wire.as_slice();
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Query { query: "SELECT 1" });
-  let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
+  let message = FeMessage::parse_with(&mut input, Auth
   assert_eq!(message, FeMessage::Sync);
 
-  // Розширені цілі використовують фіксований OID і великобайтовий двійковий формат
+  // Розширені цілі числа використовують фіксований OID і бінарний формат big-endian
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Повний приклад див. у `examples/wire_round_trip.rs`.
+Дивіться `examples/wire_round_trip.rs` для повного прикладу.
 
-Результат декодування запозичує вхідні байти, тому попереднє повідомлення потрібно викинути до наступного розбору.
+Розкодовані результати запозичені від вхідних байтів, тому попереднє повідомлення має бути знищено перед наступним розбором.
 
 ### Аутентифікація
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // У реальному розгортанні verifier походить із pg_authid
+  // У продуктивному середовищі перевірка береться з pg_authid
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // Фіксований nonce спрощує відтворення; сервер може замість нього використовувати ServerExchange::random
+  // Фіксований nonce зберігає відтворюваність; сервери можуть перейти на ServerExchange::random
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Повний приклад див. у `examples/scram_handshake.rs`.
+Дивіться `examples/scram_handshake.rs` для повного прикладу.
 
-## Інтерфейси
+## API
 
-### Ініціалізація та передній бік
+### Запуск та фронтенд
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` у `CancelRequest` є запозиченим зрізом із довжиною від 4 до 256 байтів. Параметри ініціалізації надають доступники `user`, `database`, `options` і `application_name`.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: номери версій протоколу; `SslRequest { direct }` позначає пряме TLS-з'єднання, у якому перший байт одразу є TLS ClientHello.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: параметри узгодження під час ініціалізації PG 19.
-- `StartupParamBuilder`: формує пари параметрів `name\0value`; `StartupParam` запозичує їхні байти й ітерується ними.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` у `CancelRequest` — запозичений зріз із обмеженням довжини від 4 до 256 байтів. Параметри запуску надають доступори `user`, `database`, `options` та `application_name`.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: номери версії протоколу; `SslRequest { direct }` позначає пряме TLS-з'єднання, де перший байт — TLS ClientHello.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: параметри перемовин запуску PG 19.
+- `StartupParamBuilder`: конкатенує пари параметрів `name\0value`; `StartupParam` запозичує свій ітератор байтів.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: визначає, як розбирати спільну позначку `p` — як відкритий текст/пароль MD5 або як відповідь SASL.
+- `AuthKind`: визначає, чи спільний маркер `p` розбирається як пароль plain/MD5, чи як відповідь SASL.
 
-### Задній бік
+### Бекенд
 
 - `BeMessage`: усі `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: повні поля `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState`: п'ятибайтовий SQLSTATE; поширені умови представлені пов'язаними константами. Серед них — таймаут транзакції `25P04`, таймаут бездіяльної транзакції `25P03`, недоступність блокування `55P03`, таймаут бездіяльної сесії `57P05`, невдала транзакція `25P02`, взаємне блокування `40P01` і заборонена операція в межах активної транзакції `25001`.
-- `FieldDescription`: ім'я стовпця, OID таблиці, номер атрибута, OID типу, ширина, модифікатор типу та формат; `new_array` створює одновимірний стовпець масиву й повертає `None`, якщо для типу елементів немає OID масиву.
+- `ErrorResponse`: повний набір полів `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
+- `SqlState`: п'ятибайтовий SQLSTATE; типові стани доступні як асоційовані константи; містить тайм-аут транзакції `25P04`, тайм-аут бездіяльності в транзакції `25P03`, блокування недоступне `55P03`, тайм-аут бездіяльності сеансу `57P05`, невдала транзакція `25P02`, конфлікт блокувань `40P01`, а також заборона операції в активній транзакції `25001`.
+- `FieldDescription`: назва стовпця, OID таблиці, номер атрибута, OID типу, ширина, модифікатор типу та формат; `new_array` створює одновимірний стовпець масиву, повертає `None`, якщо для типу елемента немає OID масиву.
 
 ### Кодування та обмеження
 
-- `WireBuf`: інтерфейс для кодування; `Vec<u8>` є реалізацією за замовчуванням. Мережевий шар може реалізувати його для пулованих блоків відправки, щоб безпосередньо записувати повідомлення у відправні блоки.
-- `MAX_FRAME_LEN`: за замовчуванням максимальний розмір кадру становить 64 MiB; кадри із заявленою довжиною понад це обмеження відхиляються.
-- `MAX_UNAUTH_FRAME_LEN`: максимальний розмір кадру до завершення аутентифікації становить 16 KiB, щоб запобігти збільшенню буфера в незавершеному з'єднанні.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: обмеження кількості параметрів, стовпців результату та елементів масиву.
-- `MAX_SASL_METHOD`: максимальна кількість механізмів SASL, заявлених в одному запиті на аутентифікацію.
-- `MAX_STARTUP_PACKET_LEN`: верхня межа пакету підключення, узгоднена зі значенням 10000 байт у PostgreSQL.
+- `WireBuf`: інтерфейс мети кодування; `Vec<u8>` є реалізацією за замовчуванням; шар мережі може реалізувати його для пулових буферів відправлення, щоб записувати повідомлення безпосередньо в буфер.
+- `MAX_FRAME_LEN`: обмеження за замовчуванням на 64 МіБ на фрейм; оголошена довжина, що перевищує це обмеження, відхиляється.
+- `MAX_UNAUTH_FRAME_LEN`: обмеження на 16 КіБ на фрейм до завершення автентифікації, що унеможливлює розширення використання буфера незавтентифікованими з'єднаннями.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: верхні межі для кількості параметрів, кількості стовпців результату та кількості елементів масиву.
+- `MAX_SASL_METHOD`: верхня межа кількості механізмів SASL, оголошених в одному запиті автентифікації.
+- `MAX_STARTUP_PACKET_LEN`: максимальний розмір початкового пакета, що відповідає 10000 байтів у PostgreSQL.
 
-### Типи OID і Datum
+### OID типів та Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: уніфіковане відображення скалярних і масивних OID, що безпосередньо повторно використовує `anydb_pg_err::OidMap` та `SqlType` без підтримання окремої таблиці масивних OID; `typlen` перекриває типи фіксованої довжини, `cstring` має значення `-2`, а `vector` — змінну довжину.
-- `DynamicOidMap`: вивчає динамічні OID публікації за `Type ('Y')` у потоці копіювання та здійснює двосторонній пошук за OID або ім'ям типу для `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` і `vector`.
-- `encode_datum_text`, `encode_datum_binary`: цілі числа записуються безпосередньо у вихідний буфер за допомогою `itoa`, а з плаваючою комою — за допомогою `zmij`.
-- `encode_datum_typed`: залежно від типу стовпця розрізняє текстові префікси для `inet` і `cidr`, а також бінарний прапорець `is_cidr`; до тексту `timestamptz` додається зміщення `+00`.
-- `DecodeBuf`: декодування тексту та бінарних даних; для тексту й байтових строків запозичує вхідні дані, а для `numeric`, екранованого `bytea`, `vector` і бінарного `varbit` — внутрішній буфер.
-- Перекриває `bool`, усі ширини цілих чисел, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` і `numeric`.
-- `pg_lsn` декодується як `Uint8`, а текстове представлення `varbit` — як `Text`; жоден із цих типів не має окремого варіанта в `Datum`.
-- `infinity` для `timestamp` і багатовимірні масиви не охоплюються представленням `Datum`, тому повертається помилка `Unsupported`.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: текстовий і бінарний формати однорівневих масивів, у яких кожен елемент кодується відповідно до його оголошеного типу.
-- `encode_record_binary`, `decode_record_binary`: бінарна послідовність полів анонімного складеного типу `record` (OID 2249); навантаження полів зберігається в незмінному вигляді відповідно до їхніх типів, а всередині можуть вкладатися масиви, зокрема `text[]`.
-- `encode_record_array_binary`, `decode_record_array_binary`: бінарний цикл масиву `_record` (OID 2287); заголовок масиву та довжину кожного елемента розбирає єдина структура фіксованої довжини.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: структури фіксованої довжини для `zerocopy`, що використовують великобайтові `I32`/`U32`; префікси масивів і складених записів більше не розрізаються вручну за байтовими зміщеннями.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: стандартні константи OID для `record`, `_record` і `unknown`; параметр `unknown` прив'язується як текст як у текстовому, так і в бінарному форматах.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: єдине представлення відповідності між скалярними OID та OID масивів, безпосереднє повторне використання `anydb_pg_err::OidMap` та `SqlType` без підтримки дубльованої таблиці OID масивів; `typlen` охоплює типи фіксованої ширини, `cstring` дорівнює `-2`, `vector` — змінної довжини.
+- `DynamicOidMap`: запам'ятовує динамічні OID від публікатора на основі `Type ('Y')` у потоці реплікації; підтримує зворотний пошук за OID або назвою типу для `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` та `vector`.
+- `encode_datum_text`, `encode_datum_binary`: цілі числа записуються через `itoa`, а числа з плаваючою комою — через `zmij` безпосередньо у буфер виведення.
+- `encode_datum_typed`: розрізняє текстовий префікс та бінарний прапорець `is_cidr` для `inet` і `cidr` залежно від типу стовпця; додає зсув `+00` до тексту `timestamptz`.
+- `DecodeBuf`: декодування тексту та бінарних даних; текстові та байтові рядки запозичуються від вхідних даних, тоді як `numeric`, екранований `bytea`, `vector` та бінарний `varbit` запозичуються з внутрішнього буфера.
+- Покриває `bool`, усі ширини цілих, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` та `numeric`.
+- `pg_lsn` декодується у `Uint8`, а текст `varbit` — у `Text`; жоден з них не має власного варіанту в `Datum`.
+- `infinity` для `timestamp` та багатовимірні масиви виходять за межі виразного діапазону `Datum`; повертається помилка `Unsupported`.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: текстові та бінарні формати для одномірних масивів, кожен елемент кодується відповідно до його оголошеного типу.
+- `encode_record_binary`, `decode_record_binary`: бінарна послідовність полів для анонімного композитного `record` (OID 2249); дані полів зберігаються без змін відповідно до їхніх типів, а масиви, наприклад `text[]`, можуть вкладатися.
+- `encode_record_array_binary`, `decode_record_array_binary`: бінарний round-trip для масивів `_record` (OID 2287); заголовок масиву та довжина кожного елемента розбираються однорідно через структуру фіксованого розміру.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: структури фіксованого розміру `zerocopy` з використанням big-endian `I32`/`U32`; префікси масивів та композитних записів більше не розрізаються вручну за байтовим зсувом.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: стандартні OID-константи для `record`, `_record` та `unknown`; параметри `unknown` прив'язуються як текст у текстовому та бінарному форматах.
 
 ### SCRAM і MD5
 
-- `ServerSecret`: розбір, формування та виведення значень `SCRAM-SHA-256$<кількість_ітерацій>:<сіль>$<StoredKey>:<ServerKey>`.
-- Клієнт і сервер застосовують SASLprep (RFC 4013) до пароля перед PBKDF2; якщо нормалізація неможлива, повертаються вихідні байти — відповідно до PostgreSQL.
-- `ServerExchange`: триетапне встановлення з'єднання на стороні сервера; `client_first` повертає `server-first-message`, а `client_final` перевіряє підтвердження й повертає `server-final-message`.
-- `ClientExchange`: встановлення з'єднання на стороні клієнта; `first`, `final_message`, `verify_server_final`.
-- `md5_password`: формування відповіді PostgreSQL застарілого типу `md5(md5(password || user) || salt)`.
+- `ServerSecret`: розбір, генерація та видача `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- І клієнт, і сервер застосовують SASLprep (RFC 4013) до пароля перед PBKDF2; якщо нормалізація неможлива, використовуються сирі байти, що узгоджується з PostgreSQL.
+- `ServerExchange`: триетапний handshake на боці сервера; `client_first` повертає `server-first-message`, `client_final` перевіряє доведення та повертає `server-final-message`.
+- `ClientExchange`: handshake на боці клієнта; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: генерує застарілу відповідь PostgreSQL `md5(md5(password || user) || salt)`.
 
-### Логічне копіювання
+### Логічна реплікація
 
-- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) і `HotStandbyFeedback` (`'h'`) у потоці `CopyBoth`; під час кодування позначка `CopyData` навколо них не додається, а `parse` також приймає лише їхнє навантаження.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, а також потокові транзакції версії v2, `BeginPrepare ('b')` із двоетапним підтвердженням у версії v3 і розширення `StreamAbort` у версії v4; `Prepare` і `StreamPrepare` мають однакову структуру й починаються з `flag`. Починаючи з v2, потокова транзакція після байтів позначок `Message`/`Type`/`Relation` одразу містить `xid`, а також надається `parse_in_stream`.
-- `PgOutputVersion`: від `V1` до `V4`; у v2/v3 `StreamAbort` містить лише `xid` і `subxid`, а у v4 до них додаються `abort_lsn` і `abort_time`; кодування й декодування суворо вибирають структуру залежно від версії.
-- `TupleData`, `TupleValue`, `OldTuple`: `'n'`, `'u'`, `'t'`, `'b'` — чотири типи значень стовпців, які запозичують байти кадрів без копіювання.
-- `PgLsn`: шістнадцяткове відображення та розбір `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` задають зміщення від епохи 2000-01-01.
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) і `HotStandbyFeedback` (`'h'`) у потоці `CopyBoth`; кодування опускає зовнішній маркер `CopyData`, а `parse` так само приймає корисне навантаження.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, а також потокові транзакції v2, `BeginPrepare ('b')`/двофазні в v3 та розширений `StreamAbort` у v4; `Prepare` і `StreamPrepare` мають однакову структуру, обидва починаються з `flag`. Починаючи з v2, потокові транзакції розміщують `xid` одразу після байта-маркера `Message`/`Type`/`Relation`, і надається `parse_in_stream`.
+- `PgOutputVersion`: від `V1` до `V4`; `StreamAbort` містить лише `xid` і `subxid` у v2/v3, v4 додає `abort_lsn` і `abort_time`; кодування та декодування суворо вибирають структуру залежно від версії.
+- `TupleData`, `TupleValue`, `OldTuple`: запозичення байтів кадру без копіювання для чотирьох типів значень стовпців `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn`: шістнадцяткове відображення та розбір `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` і `PG_EPOCH_UNIX_DAY` надають зміщення від епохи 2000-01-01.

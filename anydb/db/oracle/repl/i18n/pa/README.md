@@ -1,1 +1,1 @@
-# anydb_oracle_repl
+# ਕੋਈ ਅਨੁਵਾਦ ਨਹੀਂ

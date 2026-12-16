@@ -1,1 +1,1 @@
-# anydb_oracle_parser
+# कोई भी डीबी ऑरेकल पार्सर

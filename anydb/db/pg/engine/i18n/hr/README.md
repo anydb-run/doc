@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-In-process PostgreSQL 19 engine. Sklapa katalog, sesije, DDL, DML, procedure, sekundarno stanje i logičku replikaciju u statički modul koji vodi server žičanog protokola.
+Ugrađeni PostgreSQL 19 mehanizam. Objedinjuje katalog, sesiju, DDL, DML, rutine, stanje drugog stupnja i logičku replikaciju u statički modul kojim upravlja poslužitelj žičanog protokola.
 
-## Koji problem rješava
+## Problem koji rješava
 
-Izvršni stup PostgreSQLa znatno je veći od samog žičanog protokola. Miješanje enginea i servera protokola u istom crateu na sloju aplikacije natjera ostale engineove da linkaju ovaj parser i izvršitelj, a sloj aplikacije napuhuje do točke gdje ga je teško pregledati.
+Stek izvršavanja PostgreSQLa znatno je veći od samog žičanog protokola. Spajanje mehanizma i poslužitelja protokola u jednu kôru aplikacijskog sloja prisiljava druge mehanizme da povežu ovaj parser i izvršavač te povećava veličinu aplikacijskog sloja do te mjere da ga postaje teško provjeravati.
 
-Ovaj crate zadržava samo PostgreSQL engine:
+Ova kôra zadržava samo dio koji se odnosi na PostgreSQL mehanizam:
 
-- Persistencija kataloga, tenant katalog i keš deskriptora
-- Izvršavanje sesije kroz cijeli lanac `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, particioniranje, indeksi, triggeri i PL/pgSQL procedure
-- Sekundarno stanje (HNSW, GIN, pretraga punog teksta, spill)
-- Dvosmjerna logička replikacija i domaćin za plugin proširenja
+- Trajnost kataloga, katalog organizacije i predmemorija deskriptora
+- Izvršavanje sesije: cijeli tijek `parser -> plan -> exec -> sysview -> gen`
+- DDL, DML, particioniranje, indeksi, okidači i PL/pgSQL rutine
+- Stanje drugog stupnja (HNSW, GIN, pretraživanje punog teksta, izlijevanje)
+- Dvosmjerna logička replikacija i domaćin za proširenja priključaka
 
-Protokol-neovisni Keyspace, pretplata na promjene kataloga, GC i konfiguracija dolaze iz [`anydb_runtime`](https://crates.io/crates/anydb_runtime); server žičanog protokola dolazi iz `anydb_pg_server`.
+Neovisni o protokolu Keyspace, pretplata na promjene kataloga, GC i konfiguracija potječu iz [`anydb_runtime`](https://crates.io/crates/anydb_runtime); poslužitelj žičanog protokola potječe iz `anydb_pg_server`.
 
-## Način korištenja
+## Upotreba
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` veže stvarnu tenant autentifikaciju, dolaznu replikaciju, `pgoutput` odlaznu i tipove servera žičanog protokola; sloj aplikacije registrira ih izravno, bez placeholder implementacija.
+`PgModule` povezuje stvarnu autentikaciju organizacije, ulaznu replikaciju, izlazni `pgoutput` i tipove poslužitelja žičanog protokola; aplikacijski sloj registrira ga izravno — nisu potrebne zamjenske potkose.
 
 ## Značajke
 
-- Prazne značajke: sam engine
-- `mock`: omogućuje in-process TiKV/PD simulator za testiranje i debug na jednom čvoru
-- `pg_abi`: linka domaćina nativnih C proširenja
+- Nijedna značajka nije omogućena: osnovni mehanizam
+- `mock`: omogućuje ugrađeni simulator TiKV/PD-a za testiranje i otklanjanje pogrešaka na jednom čvoru
+- `pg_abi`: povezuje domaćin izvornih C proširenja
 - `builtin_all` i pojedinačne značajke proširenja (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): omogućuju ugrađena proširenja
 
-`mock` se ne uključuje u release izgradnju.
+`mock` se izostavlja iz verzija za objavu.

@@ -1,1 +1,1 @@
-# anydb_mariadb_err
+# Wystąpił błąd w MariaDB

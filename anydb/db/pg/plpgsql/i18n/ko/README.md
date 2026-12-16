@@ -1,10 +1,10 @@
 # anydb_plpgsql
 
-PostgreSQL 19의 PL/pgSQL 컴파일러, 인터프리터 및 예외 하위 트랜잭션 엔진.
+PostgreSQL 19의 PL/pgSQL 컴파일러, 인터프리터, 예외 하위 트랜잭션 엔진입니다.
 
-`CREATE FUNCTION`, `CREATE PROCEDURE` 및 익명 `DO` 블록을 인덱싱된 IR로 컴파일하여 소속 `hio` 리액터에서 실행합니다. 변수 슬롯은 컴파일 시점에 번호가 매겨져 실행 시 `Vec<OwnedDatum>` 인덱스로 직접 읽으며 이름 조회를 하지 않습니다.
+`CREATE FUNCTION`, `CREATE PROCEDURE`, 비명명 `DO` 블록을 인덱싱된 IR로 컴파일하며, 해당 IR는 소유 `hio` 리액터에서 실행됩니다. 변수 슬롯은 컴파일 시 번호가 지정되고, 런타임에 이름 조회 없이 `Vec<OwnedDatum>`을 통해 인덱스로 직접 읽습니다.
 
-## 사용
+## 사용법
 
 ```rust
 use std::rc::Rc;
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // 코어당 하나의 캐시; 히트 시 이미 컴파일된 IR을 바로 재사용.
+  // 코어당 캐시 하나; 캐시 매시 컴파일된 IR를 직접 재사용합니다.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// 실제 실행기는 prepare/execute를 TiKV 트랜잭션 및 카탈로그에 연결.
+// 실제 실행기는 prepare/execute를 TiKV 트랜잭션 및 카탈로그에 연결합니다.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## 기능
 
-- 매개변수 및 반환: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, 스칼라, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- 파라미터 및 반환: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, 스칼라, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
 - 제어 흐름: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, 동적 `EXECUTE ... USING`.
-- 예외: `EXCEPTION` 블록에 진입할 때 암시적 세이브포인트를 푸시; 포착 후 해당 블록의 쓰기와 신규 비관적 잠금만 롤백하고 지역 변수는 유지되며 트랜잭션은 복원되어 사용 가능(`25P02`로 진입하지 않음), `GET STACKED DIAGNOSTICS`에 정보를 채웁니다.
-- 트랜잭션 제어: 최상위 비원자적 `CALL procedure()`에서만 `COMMIT`/`ROLLBACK` 허용; 명시적 트랜잭션, 일반 함수, 트리거 및 `EXCEPTION` 블록 내에서는 `2D000` 반환. `COMMIT`을 가로지르는 `FOR rec IN SELECT` 커서는 루프 진입 시 이미 물리화됨.
-- `LANGUAGE sql` 인라인 분석: `InlineEligibility`가 가변성, 중복 평가, `STRICT` 정합성, `SECURITY DEFINER`, 함수 수준 `SET` 및 재귀 호출 사이클을 검사.
+- 예외: `EXCEPTION` 블록에 진입하면 암묵적 세이브포인트가 푸시됩니다. 캐치 후, 해당 블록 내에서 수행된 쓰기 및 신규 비관적 잠금만 롤백되며, 로컬 변수는 보존되고, 트랜잭션은 계속 사용 가능한 상태(`25P02` 진입 없이)를 유지하며, `GET STACKED DIAGNOSTICS`에 값이 설정됩니다.
+- 거래 제어: 최상위 비자바트믹 `CALL procedure()`에서만 `COMMIT`/`ROLLBACK`이 허용되며, 명시적 트랜잭션, 일반 함수, 트리거, `EXCEPTION` 블록에서는 `2D000`이 반환된다. `COMMIT`에 걸친 `FOR rec IN SELECT` 커서는 루프 시작 시에 물리화된다.
+- `LANGUAGE sql` 인라인 분석: `InlineEligibility`는 변동성, 반복 평가, `STRICT` 정렬, `SECURITY DEFINER`, 함수 레벨 `SET`, 재귀 호출 사이클을 검사한다.
 
 ## 의미론
 
-- `DECLARE ... CONSTANT`는 반드시 초기값을 지정해야 하며, 상수への 할당은 컴파일 시 거부되고, `NOT NULL` 변수에 `NULL`을 쓰면 `22004`가 보고됨.
-- `GET CURRENT DIAGNOSTICS`는 `ROW_COUNT`만 허용하며, `GET STACKED DIAGNOSTICS`는 예외 필드를 허용하되 활성 처리기가 없는 경우 `0Z002`를 보고.
-- `AND` / `OR`는 SQL 3값 논리에 따라 단락 평가되므로 `false AND expr`에서 `expr`은 평가되지 않음.
-- 블록에 진입할 때 해당 블록이 선언
-- `END` 태그는 블록 또는 루프 태그와 일치해야 하며, 중첩 블록은 세미콜론으로 끝나야 합니다.
-- `OUT` 매개변수를 가진 `RETURNS SETOF record` 함수는 `RETURN NEXT;`로 행을 반환하며, `OUT` 매개변수를 가진 스칼라 함수는 실행이 끝에 도달하면 출력 행을 반환합니다.
+- `DECLARE ... CONSTANT`에는 반드시 초기값이 있어야 하며, 상수로의 할당은 컴파일 시에 거부된다. `NOT NULL` 변수에 `NULL`을 할당하면 `22004`가 발생한다.
+- `GET CURRENT DIAGNOSTICS`는 `ROW_COUNT`만 허용하며, `GET STACKED DIAGNOSTICS`는 예외 필드를 허용하고 활성 핸들러가 없으면 `0Z002`를 발생시킨다.
+- `AND` / `OR`은 SQL 삼값 논리에 따라 단락 평가를 수행하므로, `false AND expr`의 경우 `expr`이 평가되지 않는다.
+- 블록에 진입하면 해당 블록이 선언한 슬롯이 초기화되며, 루프 내의 `DECLARE` 블록은 매 반복마다 빈 변수 상태로 시작한다.
+- `END` 라벨은 해당 블록 또는 루프의 라벨과 일치해야 하며, 중첩된 블록은 세미콜론으로 종료해야 한다.
+- `OUT` 매개변수가 있는 `RETURNS SETOF record` 함수는 `RETURN NEXT;`를 통해 행을 반환하며, `OUT` 매개변수가 있는 스칼라 함수는 실행이 끝에 도달하면 출력 행을 반환한다.
 
 ## 설계
 
-`PlSqlHost`는 오버헤드가 없는 `!Send` 트레이트로, 호출 측에서 단일 코어 내 정적 분배 방식으로 전달됩니다. 인터프리터는 SQL 텍스트와 매개변수만 호스트에 넘기며, 표현식 내 함수 호출과 타입 변환도 호스트를 거치므로 여기서는 디렉터리와 타입 I/O에 의존하지 않습니다.
+`PlSqlHost`는 제로 오버헤드 `!Send` 트레이트이며, 호출 측은 단일 코어 내에서 정적 디스패치를 통해 전달한다. 인터프리터는 호스트에 SQL 텍스트와 매개변수만 전달하며, 표현식 내 함수 호출과 형식 변환도 호스트를 통해 이루어지므로 이 레이어는 카탈로그나 형식 I/O에 의존하지 않는다.
 
-`LoweredRoutine`은 컴파일 산물을 `anydb_sql_vm`으로 축소하는 동결된 진입점입니다. 루틴 이름과 공유 가상 머신의 진입 블록을 저장하며, `run`은 PostgreSQL 표현식 의미론에 따라 호출 코어에서 실행됩니다. 컴파일 표현식은 계속 발전할 수 있고, 호출 측은 오직 이 시그니처에만 의존합니다.
+`LoweredRoutine`은 컴파일 결과를 `anydb_sql_vm`으로 로우어링한 후의 고정된 진입점이다: 루틴 이름과 공유 가상 머신의 진입 블록을 저장하고, `run`은 PostgreSQL 표현식 의미론으로 호출 측 코어에서 실행된다. 컴파일 표현은 계속 진화할 수 있지만, 호출 측은 이 하나의 서명에만 의존한다.
 
-`EXCEPTION`의 세이브포인트 깊이는 `PlSqlHost::savepoint_depth`를 통해 노출됩니다. `TableStore`는 깊이가 0보다 클 때 낙관적 `kv_flush`를 지연시켜, 이미 디스크에 기록된 키를 로컬에서 팝할 수 없는 상황을 방지합니다.
+`EXCEPTION`에 대한 세이브포인트 깊이는 `PlSqlHost::savepoint_depth`를 통해 노출되며, 깊이가 0보다 클 경우 `TableStore`는 이미 영속화된 키를 로컬에서 팝할 수 없게 되는 것을 방지하기 위해 낙관적 `kv_flush`를 지연시킨다.
 
-함수 캐시는 OID 또는 소스 텍스트 해시로 인덱싱되며, 침입형 연결 리스트를 사용해 LRU를 유지합니다. 검색, 승격 및 퇴출 모두 `O(1)`입니다.
+함수 캐시는 OID 또는 소스 텍스트 해시로 인덱싱되며, intrusive 연결 리스트를 통해 LRU 리스트를 유지한다. 조회, 승격, 제척 모두 `O(1)`이다.

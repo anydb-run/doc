@@ -1,1 +1,1 @@
-# anydb_mariadb_repl
+# Replikácia AnyDB s MariaDB

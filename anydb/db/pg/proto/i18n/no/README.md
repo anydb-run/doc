@@ -1,12 +1,12 @@
 # anydb_pg_proto
 
-En ren Rust-implementasjon av PostgreSQL v3-protokollens kodere og avkoder: meldinger for frontend og backend, toveis SCRAM-SHA-256-håndtrykk, tekst- og binærformater koblet til `anydb_base::Datum`, samt `CopyBoth` og `pgoutput` v1–v4 for logisk replikering.
+Ren Rust-kodek for PostgreSQL v3-nettverksprotokollen: front- og back-end-meldinger, toveiskts SCRAM-SHA-256-håndtrykk, tekst- og binærformater som interopererer med `anydb_base::Datum`, samt `CopyBoth`- og `pgoutput` v1–v4-kodek for logisk replikasjon.
 
-Ingen avhengighet av en asynkron kjøretid, og ingen socket holdes. Meldinger låner direkte de mottatte byteene; ved kodning skrives det til en `WireBuf` som anropende kode implementerer. Nettverkslaget kan skrive direkte til bufrerte sendeblokker og fylle inn firebyteslengden på stedet. Fragmentering og sammenføyning av pakker håndteres av nettverkslaget; denne crate-en validerer bare antall byte per ramme og antall parametere.
+Ingen avhengighet av asynkront kjøringsmiljø, ingen eierskap over sokkelen. Meldingene låner de mottatte byteene direkte; koding skriver til en `WireBuf` implementert av kalleren, som nettverkslaget kan skrive direkte i puggede sendebufre og fylle lengden på fire byte på stedet. Rammesetting og samling håndteres av nettverkslaget; dette crate'en validerer kun byteantall og parameterantall per ramme.
 
-OID-er for `Parse`-parametere i utvidede spørringer samt verdier og formatkoder for `Bind`-parametere lagres direkte inline når mengden er vanlig (8 parametere og 2 formatkoder). Ingen ekstra heap-minne allokeres for disse listene per melding; bare når inline-kapasiteten overskrides, går man over til heap.
+For utvidede spørringer lagres `Parse`-parameter OID-er, `Bind`-parameterval og formatkoder innebygd opp til vanlige størrelser (8 parametere, 2 formatkoder); det lages ingen heap-allocering per melding for disse listene. Heap-allocering trer i kraft kun når den innebygde kapasiteten overskrides.
 
-Under oppstart støttes versjonene v3.0 til v3.2: nøkellengden i `CancelRequest` og `BackendKeyData` tolkes ut fra den faktiske lengden; v3.2 kan bære nøkler på 4 til 256 byte. `PG19_PARAMETER_STATUS` oppgir standardparametrene som skal sendes tilbake etter at PG 19-oppstarten er fullført.
+Oppstartfasen støtter fra v3.0 til v3.2: nøkkellengden for `CancelRequest` og `BackendKeyData` tolkes fra trådlengden, og v3.2 kan bære nøkler på fra 4 til 256 byte. `PG19_PARAMETER_STATUS` lister standardparameterne en server skal rapportere når oppstarten av PG 19 er fullført.
 
 ## Bruk
 
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Oppstartsparametere lånes fra en builder og må holdes gyldige til kodningen er ferdig
+  // Oppstartsparametrene låner fra byggeren; de må være gyldige inntil kodingen er fullført
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Spørring og Sync er to sammenhengende meldinger; parseren henter dem sekvensielt fra samme byteområde
+  // Query og Sync er to nabomeldinger; parseren trekker dem ut sekvensielt fra det samme bytesegmentet
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // Utvidede heltall bruker faste OID-er og big-endian-binærformat
+  // Utvidede heltall bruker en fast OID og binærformat i big-endian
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -58,7 +58,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 Se `examples/wire_round_trip.rs` for et komplett eksempel.
 
-Avkodingsresultatet låner inndataene, så den forrige meldingen må forkastes før neste parsing.
+Avkodede resultater låner fra inngangsbyteene, så den forrige meldingen må slippes før neste tolking.
 
 ### Autentisering
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // I en faktisk driftssetting hentes verifieren fra pg_authid
+  // I produksjonen kommer valideren fra pg_authid
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // En fast nonce gjør det enklere å reprodusere; serveren kan i stedet bruke ServerExchange::random
+  // En fast nonce holder ting reproduserbare; tjenere kan bytte til ServerExchange::random
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -88,61 +88,61 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 Se `examples/scram_handshake.rs` for et komplett eksempel.
 
-## Grensesnitt
+## API
 
-### Oppstart og frontend
+### Oppstart og front-end
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` i `CancelRequest` er et lånt slice med en lengdebegrensning på 4 til 256 byte. Oppstartsparametrene tilbyr tilgangere for `user`, `database`, `options` og `application_name`.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: protokollversjonsnumre; `SslRequest { direct }` markerer en direkte TLS-tilkobling der første byte er TLS ClientHello.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: oppstartsparametere for PG 19.
-- `StartupParamBuilder`: bygger sammen parameterpar på formen `name\0value`; `StartupParam` låner deres byteiterasjon.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` i `CancelRequest` er en lånt delmengde med lengdegrense fra 4 til 256 byte. Oppstartsparametre eksponerer `user`, `database`, `options` og `application_name`-tilganger.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: protokollversjonsnumre; `SslRequest { direct }` markerer en direkte TLS-forbindelse der det første byteet er TLS ClientHello.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 oppstartsforhandlingsparametere.
+- `StartupParamBuilder`: konkatenerer `name\0value`-parameterpar; `StartupParam` låner byte-iteratoren.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: velger om den delte `p`-merkingen skal tolkes som klartekst-/MD5-passord eller som et SASL-svar.
+- `AuthKind`: velger om den felles `p`-markøren tolkes som et vanlig/MD5-passord eller et SASL-svar.
 
-### Backend
+### Back-end
 
 - `BeMessage`: alle `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: alle feltene `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState`: SQLSTATE på fem byte; vanlige tilstander tilbys som assosierte konstanter. Blant dem er transaksjonstidout `25P04`, inaktiv transaksjonstidout `25P03`, utilgjengelig lås `55P03`, inaktiv øktstidout `57P05`, feilslått transaksjon `25P02`, dødelås `40P01` og operasjoner deaktivert i aktiv transaksjon `25001`.
-- `FieldDescription`: kolonnenavn, tabell-OID, attributtnummer, type-OID, bredde, typemodifikator og format; `new_array` genererer en endimensjonal arraykolonne og returnerer `None` når elementtypen ikke har en array-OID.
+- `ErrorResponse`: fullstendige felter `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
+- `SqlState`: fembyte SQLSTATE; vanlige vilkår er tilgjengelige som assosierte konstanter; inkluderer transaksjonstidutløping `25P04`, tidutløping for inaktiv i transaksjon `25P03`, lås ikke tilgjengelig `55P03`, tidutløping for inaktiv sesjon `57P05`, mislykket transaksjon `25P02`, døslås `40P01` og operasjon ikke tillatt i aktiv transaksjon `25001`.
+- `FieldDescription`: kolonnenavn, tabell-OID, attributtnummer, type-OID, bredde, type-modifikator og format; `new_array` produserer en én-dimensjonal array-kolonne og returnerer `None` når elementtypen ikke har en array-OID.
 
-### Kodning og begrensninger
+### Koding og begrensninger
 
-- `WireBuf`: grensesnitt for kodningsmål; `Vec<u8>` er standardimplementasjonen. Nettverkslaget kan implementere det for bufrerte sendeblokker, slik at meldinger skrives direkte til dem.
-- `MAX_FRAME_LEN`: standard øvre grense for en enkelt ramme er 64 MiB; lengder som overstiger denne grensen, avvises.
-- `MAX_UNAUTH_FRAME_LEN`: øvre grense for en enkelt ramme før autentisering er fullført er 16 KiB, for å unngå at ubautentiserte forbindelser blåser opp bufreren.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: øvre grenser for antall parametere, resultatkolonner og arrayelementer.
-- `MAX_SASL_METHOD`: øvre grense for antallet SASL-mekanismer som kan oppgis i én autentiseringsforespørsel.
-- `MAX_STARTUP_PACKET_LEN`: øvre grense for oppstartspakker, i samsvar med PostgreSQLs 10000 byte.
+- `WireBuf`: grensesnitt for kodeingsmål; `Vec<u8>` er standardimplementasjonen; nettverkslaget kan implementere det for pooled sendebuffers for å skrive meldinger direkte i bufferen.
+- `MAX_FRAME_LEN`: standardgrense per ramme på 64 MiB; en erklært lengde som overskrider denne grensen forkastes.
+- `MAX_UNAUTH_FRAME_LEN`: rammevis grense på 16 KiB før autentisering er fullført, for å hindre at uautentiserte tilkoblinger forsterker bufforbruket.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: øvre grenser for antall parametere, antall resultatkolonner og antall array-elementer.
+- `MAX_SASL_METHOD`: øvre grense for antall SASL-mekanismer som annonseres i en enkelt autentiseringsforespørsel.
+- `MAX_STARTUP_PACKET_LEN`: Maksimal startpakkestørrelse, samsvarer med PostgreSQLs 10 000 byte.
 
-### Type OID og Datum
+### Type-OID-er og Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: enhetlig kartlegging mellom skalar- og array-OIDer, som gjenbruker direkte `anydb_pg_err::OidMap` og `SqlType` uten å opprettholde en duplisert tabell over array-OIDer; `typlen` dekker faste lengdetyper, `cstring` er `-2`, og `vector` er variabel lengde.
-- `DynamicOidMap`: lærer utgivelsessidens dynamiske OIDer fra `Type ('Y')` i kopieringsstrømmen, og utfører toveis oppslag etter OID eller typenavn for `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` og `vector`.
-- `encode_datum_text`, `encode_datum_binary`: heltall skrives direkte til utdatabufferen med `itoa`, og flyttall med `zmij`.
-- `encode_datum_typed`: skiller tekstprefikser og binære `is_cidr`-flagg for `inet` og `cidr` basert på kolonnetypen; for `timestamptz` legges offseten `+00` til teksten.
-- `DecodeBuf`: tekst- og binærdekoding; tekst og bytestrenger låner fra inndata, mens `numeric`, escaped `bytea`, `vector` og binær `varbit` låner fra en intern buffer.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: enhetlig avbildning mellom skalar- og array-OID-er, gjenbruker direkte `anydb_pg_err::OidMap` og `SqlType` uten å vedlikeholde en duplisert array-OID-tabell; `typlen` dekker typer med fast bredde, `cstring` er `-2`, `vector` har variabel lengde.
+- `DynamicOidMap`: lærer dynamiske OID-er fra utgiveren basert på `Type ('Y')` i replikasjonstrømmen; støtter toveissøk etter OID eller typenavn for `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` og `vector`.
+- `encode_datum_text`, `encode_datum_binary`: Heltall skrives via `itoa` og flyttall via `zmij` direkte inn i utdatapolstret.
+- `encode_datum_typed`: Skiller mellom tekstprefiks og binært `is_cidr`-flagg for `inet` og `cidr` basert på kolonnetyppen; legger en `+00`-forskyvning til `timestamptz`-tekst.
+- `DecodeBuf`: Dekoding av tekst og binærdata; tekst- og bytestrenger lånes fra inndataen, mens `numeric`, eskapert `bytea`, `vector` og binær `varbit` lånes fra en intern polstre.
 - Dekker `bool`, alle heltallsbredder, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` og `numeric`.
-- `pg_lsn` dekodes til `Uint8`, og tekstdekoding av `varbit` gir `Text`; ingen av dem har egne varianter i `Datum`.
-- `timestamp`-verdier som `infinity` og flerdimensjonale arrayer ligger utenfor hva `Datum` kan representere, og returnerer feilen `Unsupported`.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: tekst- og binærformater for endimensjonale arrayer, der hvert element kodes i henhold til sin deklarerte type.
-- `encode_record_binary`, `decode_record_binary`: binær sekvens av felt for anonyme sammensatte `record`-typer (OID 2249); feltlasten beholdes uendret i sin egen type, og arrayer som `text[]` kan nestes.
-- `encode_record_array_binary`, `decode_record_array_binary`: binær overgang av `_record`-arrayer (OID 2287), der arrayhodet og lengden til hvert element analyseres enhetlig av en struktur med fast lengde.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy`-strukturer med fast lengde som bruker big-endian `I32`/`U32`; prefikser for arrayer og sammensatte poster skilles ikke lenger manuelt ved byteoffseter.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: standard-OID-konstanter for `record`, `_record` og `unknown`; `unknown`-parametere bindes som tekst i både tekst- og binærformat.
+- `pg_lsn` dekodes til `Uint8`, og `varbit`-tekst dekodes til `Text`; ingen av dem har en dedikert variant i `Datum`.
+- `infinity` for `timestamp` og flerdimensjonale arrayer ligger utenfor det `Datum` kan uttrykke; en `Unsupported`-feil returneres.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: Tekst- og binærformater for én-dimensjonale arrayer, der hvert element kodes i henhold til den erklærte typen.
+- `encode_record_binary`, `decode_record_binary`: Binær feltsekvens for en anonym sammensatt `record` (OID 2249); feltinnhold beholdes som det er i henhold til henholdsvis type, og arrayer som `text[]` kan nestes.
+- `encode_record_array_binary`, `decode_record_array_binary`: Binær fram-og-tilbake for `_record`-arrayer (OID 2287); arrayhoder og hver elementlengde tolkes enhetlig via en faststørrelsestruktur.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy`-faststørrelsestrukturer som bruker big-endian `I32`/`U32`; array- og sammensatt-record-prefiks kappes lenger ikke manuelt ved byteforskyvning.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: Standard OID-konstanter for `record`, `_record` og `unknown`; `unknown`-parametere bindes som tekst i både tekst- og binærformat.
 
 ### SCRAM og MD5
 
-- `ServerSecret`: analyserer, genererer og skriver ut `SCRAM-SHA-256$<iterasjoner>:<salt>$<StoredKey>:<ServerKey>`.
-- Klienten og serveren anvender SASLprep (RFC 4013) på passordet før PBKDF2; dersom normalisering ikke er mulig, faller tilbake til de opprinnelige byteene, i samsvar med PostgreSQL.
-- `ServerExchange`: serverens tretrinnshåndtrykk; `client_first` returnerer `server-first-message`, og `client_final` validerer beviset og returnerer `server-final-message`.
-- `ClientExchange`: klientens håndtrykk; `first`, `final_message`, `verify_server_final`.
-- `md5_password`: genererer PostgreSQLs eldre `md5(md5(password || user) || salt)`-respons.
+- `ServerSecret`: Pars, generer og produser `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- Både klient og tjener bruker SASLprep (RFC 4013) på passordet før PBKDF2; hvis normalisering ikke er mulig, faller man tilbake til råde byte, i tråd med PostgreSQL.
+- `ServerExchange`: Tretrinnshåndtrykk på tjenersiden; `client_first` returnerer `server-first-message`, og `client_final` verifiserer beviset og returnerer `server-final-message`.
+- `ClientExchange`: Håndtrykk på klienten; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: produserer den foreldete PostgreSQL `md5(md5(password || user) || salt)`-responsen.
 
-### Logisk replikering
+### Logisk replikasjon
 
-- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) og `HotStandbyFeedback` (`'h'`) i `CopyBoth`-strømmer; ved koding medfølger ikke det ytre `CopyData`-merket, og `parse` mottar tilsvarende nyttelast.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, samt strømmede transaksjoner i v2, `BeginPrepare ('b')`/to-fase-transaksjoner i v3 og `StreamAbort`-utvidelsen i v4; `Prepare` og `StreamPrepare` har identisk layout og begynner begge med `flag`. Fra v2 følger `xid` umiddelbart etter merkebyteene for strømmede transaksjoner i `Message`/`Type`/`Relation`, og `parse_in_stream` tilbys.
-- `PgOutputVersion`: `V1` til `V4`; i v2/v3 inneholder `StreamAbort` bare `xid` og `subxid`, mens v4 legger til `abort_lsn` og `abort_time`. Koding og dekoding velger layouten strengt i henhold til versjonen.
-- `TupleData`, `TupleValue`, `OldTuple`: de fire kolonneverdityperne `'n'`, `'u'`, `'t'`, `'b'` lånes nullkopierte fra rammens byte.
-- `PgLsn`: sekstallvisning og -tolking av `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` og `PG_EPOCH_UNIX_DAY` angir epokeforskyvningen for 2000-01-01.
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) og `HotStandbyFeedback` (`'h'`) på en `CopyBoth`-strøm; koding utelater den ytre `CopyData`-markøren, og `parse` godtar på samme måte lasten.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, i tillegg v2-strømmede transaksjoner, v3 `BeginPrepare ('b')`/tofasert og v4-utvidet `StreamAbort`; `Prepare` og `StreamPrepare` deler samme oppsett, begge starter med `flag`. Fra v2 og utover plasserer strømmede transaksjoner `xid` umiddelbart etter `Message`/`Type`/`Relation`-markerbyte, og `parse_in_stream` er tilgjengelig.
+- `PgOutputVersion`: `V1` til `V4`; `StreamAbort` inneholder kun `xid` og `subxid` i v2/v3, v4 legger til `abort_lsn` og `abort_time`; koding og avkoding velger strengt oppsettet per versjon.
+- `TupleData`, `TupleValue`, `OldTuple`: lån uten kopi av rammebytter for de fire kolonneverdietypene `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn`: heksadesimal visning og parsning av `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` og `PG_EPOCH_UNIX_DAY` leverer forskyvninger fra epoken 2000-01-01.

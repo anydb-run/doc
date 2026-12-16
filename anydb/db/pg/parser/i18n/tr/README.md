@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL ön ucu: tek taramalı DFA sözcüksel ayrıştırıcı, düz `AstArena` ve indirgemeli ayrıştırıcı.
+PostgreSQL 19 SQL ön yüzü: tek geçişli DFA tarayıcı, düz `AstArena` ve yinelerek inen ayrıştırıcı.
 
-Sorgu, DML, DDL, izin, işlem, tanı deyimleri, çok kiracılı uzantılar ve mantıksal replikasyon komutlarını kapsar; `i8`..`u128` uzantı tamsayı türleri ile `$n` ve `:name` parametreleri sağlanır.
+Sorguları, DML, DDL, yetkileri, işlemleri, tanılama önermelerini, çoklu örgüt eklentilerini ve mantıksal yinelenme komutlarını kapsar; `i8`..`u128` aralığında genişletilmiş tamsayı türleri ile `$n` / `:name` parametrelerini içerir.
 
-Kimlik belirteçler ve sabitler doğrudan kaynak koddan ödünç alınır, anahtar kelimeler derleme zamanı `phf` tablosu ile sınıflandırılır; deyim, ifade ve yan tümce düğümleri ardışık bir düğüm havuzunda saklanır, `StmtId`, `ExprAstId` ve `NodeList` ile adreslenir; tek bir düğüm `Box` veya iç içe `Vec` oluşturmaz.
+Tanımlayıcılar ve sabitler doğrudan kaynaktan ödünç alınır; anahtar sözcükler derleme zamanı `phf` tablosu ile sınıflandırılır. Önerme, ifade ve madde düğümleri, `StmtId`, `ExprAstId` ve `NodeList` ile adrestelenen kesintisiz bir düğüm havuzunda konaklar; hiçbir tekil düğüm `Box` veya iç içe `Vec` ayırmaz.
 
 ## Kullanım
 
-Sorguyu ayrıştırma ve CTE ile küme işlemlerini denetleme:
+Bir sorgu ayrıştırın ve CTE'leri ile küme işlemlerini inceleyin:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Yinelemeli CTE ayrıştırma
+  // Özyinelemeli bir CTE ayrıştır
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML ayrıştırma ve çakışma yönetimi ile `RETURNING` denetleme:
+DML'i ayrıştırın; çakışma işlemesini ve `RETURNING` kullanımını inceleyin:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Sadece ifadeler ayrıştırılırken `parse_expression` kullanılır:
+Yalnızca ifadeleri ayrıştırırken `parse_expression` kullanın:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Uzantı türleri ve adlandırılmış parametreler
+  // Genişletilmiş türler ve adlandırılmış parametreler
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Deyim kapsamı
+## Deyim Kapsamı
 
-Sorgu ve veri işleme:
+Sorgular ve veri işleme:
 
-- `SELECT`: `WITH [RECURSIVE]`, küme işlemleri, gruplama kümeleri, pencereler, `ORDER BY`/`LIMIT`/`FETCH`, satır kilitleri, `FROM` fonksiyonları, `WITH ORDINALITY` ve `ROWS FROM`.
-- Vektör operatörleri `<->`, `<=>`, `<#>`, `<+>` genel operatör önceliklerine göre ayrıştırılır; hedef sütunlarda, `WHERE` ile `ORDER BY` içinde kullanılabilir.
+- `SELECT`: `WITH [RECURSIVE]`, küme işlemleri, gruplama kümeleri, pencere işlevleri, `ORDER BY`/`LIMIT`/`FETCH`, satır kilitleme, `FROM` işlevleri, `WITH ORDINALITY` ve `ROWS FROM`.
+- Vektör operatörleri `<->`, `<=>`, `<#>`, `<+>` genel operatör önceliğiyle ayrıştırılır ve hedef sütunlarda, `WHERE` ve `ORDER BY` içinde yer alabilir.
 - `INSERT`: çok satırlı `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19 `DO SELECT` sözdizimi denetimi: `RETURNING` eksikliği, arabuluculuk hedefi eksikliği veya `RETURNING WITH` takma ad çakışması durumunda ayrıştırma aşamasında `42601` döndürülür; yalnızca bir taraf yeniden yazıldığında, açık takma adın diğer tarafın varsayılan `old`/`new` adıyla çakışması da hata verir.
-- `UPDATE`: `SET` atamaları, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- PG 19 `DO SELECT` sözdizimi denetimi: eksik `RETURNING`, eksik hakem hedefi veya `RETURNING WITH` takma ad çakışması, ayrıştırma zamanında `42601` hatası döndürür; yalnızca bir taraf yeniden yazıldığında, diğer taraftaki varsayılan `old`/`new` ile çakışan açık bir takma ad da hata oluşturur.
+- `UPDATE`: `SET` atama, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, kaynak birleşimi, `RETURNING`.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, birleştirme kaynağı, `RETURNING`.
 - `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/yol/`PROGRAM`, sorgu kaynağı ve tüm seçenek biçimleri.
 
 DDL ve yetkiler:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT` ve `SET`/`SHOW`/`RESET` komutlarının `tenant` gibi oturum parametreleri.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` ve `SET`/`SHOW`/`RESET` yoluyla `org` gibi oturum parametreleri.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Sütun kısıtlamaları, tablo kısıtlamaları, birincil ve yabancı anahtarlar, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` içindeki `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, kimlik sütunları.
-- `INDEX` komutunun `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, kısmi indeksler ve erişim yöntemleri; `hnsw`/`ivfflat` için `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` operatör sınıfları.
+- Sütun kısıtları, tablo kısıtları, birincil/yabancı anahtarlar, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` içeren `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT` ve kimlik sütunları.
+- `UNIQUE`, `CONCURRENTLY`, `INCLUDE` ile `INDEX`, kısmi indeksler ve erişim yöntemleri; `hnsw`/`ivfflat` için `vector_l2_ops`, `vector_cosine_ops` ve `vector_ip_ops` operatör sınıfları dahil.
 - `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (sütun listesi ve `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: bağlantı dizesi, yayın listesi, `REFRESH`, `ENABLE`/`DISABLE` ve seçenekler.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: bağlantı dizesi, yayımlar listesi, `REFRESH`, `ENABLE`/`DISABLE` ve seçenekler.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Satır düzeyi güvenliği: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- Satır düzeyinde güvenlik: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
 Kontrol ve teşhis:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- `EXPLAIN` komutunun `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` ve `FORMAT` seçenekleri, ayrıca `DO $$ ... $$`.
-- Altyapı araç komutları: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` ve `FORMAT` seçenekleriyle `EXPLAIN`, ayrıca `DO $$ ... $$`.
+- Yardımcı deyimler: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Tek tek modellenmemiş PostgreSQL ifadeleri (örneğin `REINDEX`), parantez eşleşmesi doğrulamasını geçtikten sonra anahtar kelimeleri ve kapsamı `Stmt::Generic` olarak korur; bilinmeyen kelimelerle veya rakamlarla başlayan geçersiz ifadeler doğrudan hata verir.
+PostgreSQL ifadelerinden birebir modellenmemiş olanlar (ör. `REINDEX`), köşeli parantez eşleştirme doğrulamasından geçtikten sonra anahtar kelimelerini ve kapsamlarını `Stmt::Generic` olarak korur; bilinmeyen bir kelime veya sayıyla başlayan geçersiz ifadeler hatalar olarak reddedilir.
 
-walsender kopyalama metin protokolü, SQL sözcük ayrıştırıcısından geçmeden bağımsız bir giriş noktası tarafından ayrıştırılır; `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` ve `START_REPLICATION` komutlarını kapsar.
+walsender metin replikasyon protokolü, SQL sözdizim çözümleyicisini atlayan bir özel giriş noktası aracılığıyla ayrıştırılır; `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` ve `START_REPLICATION`'i kapsar.
 
-## Arayüz
+## Arayüzler
 
 ### Giriş noktaları
 
-- `parse`: `;` ile ayrılmış çoklu ifadeleri ayrıştırır ve `Parsed` (`AstArena` ile üst düzey `StmtId` listesi) döndürür.
-- `parse_with`: Çoklu ifadeleri `ParseOpt` uyarınca ayrıştırır; özyinelemeli derinlik üst sınırı daraltılabilir.
-- `parse_expression`: Tek bir ifadeyi ayrıştırır; arena ve `ExprAstId` döndürür.
-- `parse_expression_with`: Tek bir ifadeyi `ParseOpt` uyarınca ayrıştırır.
-- `parse_replication_cmd`: Bir walsender kopyalama komutunu ayrıştırır ve `ReplicationCmd` döndürür.
-- `Lexer`: Tek tek `Token` üretir.
-- `lookup`: Derleme zamanı anahtar kelime tablosunda arama yapar.
+- `parse`: Birden çok `;` ile ayrılmış ifadeyi ayrıştırır ve bir `Parsed` (bir `AstArena` ile üst düzey `StmtId` listesi) döndürür.
+- `parse_with`: Birden çok ifadeyi `ParseOpt`'a göre ayrıştırır; özyineleme derinlik sınırı düşürülebilir.
+- `parse_expression`: Tek bir ifadeyi ayrıştırır ve arena'yı ile bir `ExprAstId` döndürür.
+- `parse_expression_with`: Tek bir ifadeyi `ParseOpt`'a göre ayrıştırır.
+- `parse_replication_cmd`: Bir walsender replikasyon komutunu ayrıştırır ve bir `ReplicationCmd` döndürür.
+- `Lexer`: `Token`leri tek tek üretir.
+- `lookup`: Derleme zamanı anahtar kelime tablosunu sorgular.
 
 ### Düğüm havuzları
 
-- `AstArena`: Tek düğüm havuzu ve alt düğüm bağlantı havuzu; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32` indeks tutamacı; `Span` bayt aralığını kaydeder.
-- `NodeList`: Bitişik alt düğüm aralığı; `list_slice` ve `list_iter` bellek tahsisi gerektirmez.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` ve `Generic`.
+- `AstArena`: Tek bir düğüm havuzu ve alt-düğüm bağlantı havuzu; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` dizin tutamaçları; `Span` bir bayt aralığı kaydeder.
+- `NodeList`: Sürekli bir alt-düğüm aralığı; `list_slice` ve `list_iter` için ayrıma (allocation) gerek yoktur.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` ve `Generic`.
 
 ### İfadeler
 
-- `Expr`: Sütun referansı, literal, parametre, tekli/ikili işlem, `IS` serisi yargı, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, zorla dönüştürme, alt indis, alan seçimi, fonksiyon çağrısı, `CASE`, dizi, satır oluşturma, alt sorgu, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: Nitelikli ad, tür değiştirici, dizi boyutu ve ayrıştırılmış `SqlType`.
+- `Expr`: Sütun referansları, sabitler, parametreler, tek/çift işlemli operasyonlar, `IS` ailesi yargılayıcıları, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, tür dökümleri, alt indisler, alan seçimi, fonksiyon çağrıları, `CASE`, diziler, satır yapılandırıcıları, alt sorgular, `EXISTS`, `COLLATE`, `AT TIME ZONE` ve `DEFAULT`.
+- `TypeName`: Nitelendirilmiş adlar, tür değiştiricileri, dizi boyutları ve ayrıştırılan `SqlType`.
 
-### Tanılama
+### Tanı
 
-- `Error`: Kategori, mesaj, satır, sütun ve bayt ofseti; `sqlstate` `42601`, `54001` veya `22025` döndürür, `to_pg_diag` çevrimiçi konumu da ekler.
-- İçe içe derinlik `ParseOpt::max_depth` (varsayılan 192, sıfır değeri varsayılanı geri yükler) değerini aşarsa `stack depth limit exceeded` döndürülür.
+- `Error`: Kategori, mesaj, satır, sütun ve bayt ofseti; `sqlstate` `42601`, `54001` veya `22025` döndürür; `to_pg_diag` satır içi konumu içerir.
+- İç içe geçme derinliği `ParseOpt::max_depth`'ü aşarsa (varsayılan 192; sıfır değeri varsaylanı geri yükler), `stack depth limit exceeded` döndürülür.
 
-## Geriye dönük uyumluluk denetimi
+## Geriye dönüşleme sınırı
 
-Entegrasyon testi, `tool/pg_manifest.json` içindeki tüm Tier-1 test paketlerini okur ve `pg/src/test/regress/sql` içindeki ifadeleri tek tek ayrıştırır.
+Entegrasyon testleri, `tool/pg_manifest.json` dosyasından tüm Tier-1 test setlerini yükler ve `pg/src/test/regress/sql` içindeki her ifadeyi tek tek ayrıştırır.
 
-Yalnızca `expected` etiketi hata olarak belirtilen olumsuz örnekler ile psql değişken genişletmesi (`:name`), `\p`/`\r` sorgu tamponu gibi sunucuya gönderilmeyen yardımcı kod parçacıkları atlanır; geri kalan tüm Tier-1 ifadeleri sıfır ayrıştırma hatasıyla işlenir.
+Sadece `expected` içinde hata olarak işaretlenmiş negatif örnekler ile sunucuya asla gönderilmeyen fixture parçaları—örneğin psql değişken genişletmeleri (`:name`) ve `\p`/`\r` sorgu-önbellek komutları—atlanır; kalan tüm Tier-1 ifadeler sıfır hata ile ayrıştırılmalıdır.

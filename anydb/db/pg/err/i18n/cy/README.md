@@ -1,25 +1,25 @@
 # anydb_pg_err
 
-Diagnosis PostgreSQL 19, catalog SQLSTATE, a metaddata cyffredin ar gyfer teip a ffwythiadau mewn-gorffenedig o dan `db/pg/*`.
+Diagnosis PostgreSQL 19, y cyfeiriadur SQLSTATE, a'r metaddata mathau cyffredin a ffwythiannau mewnol o dan `db/pg/*`.
 
-## Strwythur y modiwlau
+## Strwythur y modiwl
 
-- `pg_err`: mae `PgDiag` yn llwyth diagnosis g-wydd PostgreSQL, wedi'i aliesio i `anydb_base::SqlDiag` cyffredin.
-- `pg_err_gen`: cysonion SQLSTATE, enwau amod a phathelloedd neges wedi'u cynhyrchu; datganiad allanol o `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` a `lookup_errmsg_sqlstate`.
-- `oid`: mae `OidMap` yn cadw OIDs a OIDs arae `pg_type`, ac yn ffynhonnell unig ar gyfer rhifau teip PostgreSQL ar draws y gweithle gyfan.
-- `pg_type`: mae `PgTypeMeta` yn darparu'n unffurfol `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` a `typelem` ar gyfer pob teip, gan gynnwys fapio enwau teip ehangiad a dadansoddi enw teip.
-- `builtin`: tabl cyflawn o enwau ffwythiadau mewn-gorffenedig, i'w ymchwilio gan y bender, y daddegydd a'r geiriadur `pg_proc`.
+- `pg_err`: `PgDiag` yw'r llwyth diagnosis ar gyfer cysylltiadau PostgreSQL, a'i alw'n y `anydb_base::SqlDiag` cyffredin.
+- `pg_err_gen`: Cysonion SQLSTATE a enoddur enwau amodau a themlâu negeseuon; yn datgelu `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition`, a `lookup_errmsg_sqlstate`.
+- `oid`: Mae `OidMap` yn cadw'r OIDau a'r OIDau tref o `pg_type`, gan wasanaethu fel y ffynhonnell unigol ar gyfer rhifau mathau PostgreSQL drwy'r weithle cyfan.
+- `pg_type`: Mae `PgTypeMeta` yn darparu'n unffurf `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray`, a `typelem` pob math, ac yn cynnig mapio enwau mathau estyniad a datrys enwau mathau hefyd.
+- `builtin`: Cofnod llawn o enwau ffwythiannau mewnol, a rannir gan y clymedur, y deparser, a geiriadur `pg_proc`.
 
 ## Nodweddion
 
-Mae nodweddion diofyn yn wag. Dim ond pan fo angen i offer neu brogion adolygu pathelloedd neges PostgreSQL yn ôl SQLSTATE y mae `errmsg-lookup` yn cael ei alluogoli; nid yw ddelweddau cynhyrchu'n cynnwys y tabl hwn yn natrys:
+Nid oes nodweddion wedi'u galluogi yn ddiofyn. Dim ond pan fo angen ar offer neu brofion chwilio'n ôl am themlâu negeseuon PostgreSQL yn ôl SQLSTATE y caiff `errmsg-lookup` ei alluogi; nid yw delweddau cynhyrchu yn cynnwys y tabl hwn yn ddiofyn:
 
 ```text
 cargo test -p anydb_pg_err --features errmsg-lookup
 ```
 
-## Metaddata teip
+## Metaddata mathau
 
-Caiff `OidMap` a `PgTypeMeta` eu rhannu gan `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` a `db/pg/sysview`. Mae rhesi catalog `pg_type`, `typlen` disgrifiadau rhes, a hysbysiadau teip ehangiad ar gyfer copiogi rhyngweithiol yn cael eu cymryd o'r fan hyn, gan atal pob haen gynnal ei tabl rhifau ei hun.
+Mae `OidMap` a `PgTypeMeta` yn cael eu rhannu gan `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql`, a `db/pg/sysview`. Mae gwerthoedd `typlen` mewn rhesi cyfeiriadur `pg_type` a disgrifiadau rhesi, yn ogystal â hysbysiadau mathau estyniad ar gyfer ailgynhyrchu rhesymegol, i gyd yn dod o'r fan hon er mwyn osgoi i bob haen gynnal ei thabl rhifol ei hun.
 
-Mae teipiau ehangiad yn amgylchynu `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` a `clob`; mae OIDs sglwr a araeau un-dimensiwn yn gorwedd yn y ystod gadwedig ar ôl `OidMap::EXT_BASE`.
+Mae mathau estyniad yn cwmpasu `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, a `clob`. Mae OIDau sgralarau a thefiau un dimensiwn yn cael eu cadw o fewn yr ystod gadw ar ôl `OidMap::EXT_BASE`.

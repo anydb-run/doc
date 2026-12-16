@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# Errore Oracle di qualsiasi database

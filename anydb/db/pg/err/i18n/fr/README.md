@@ -1,25 +1,25 @@
 # anydb_pg_err
 
-Diagnostiques PostgreSQL 19, répertoire SQLSTATE, ainsi que métadonnées des types et fonctions intégrées partagées dans `db/pg/*`.
+Diagnostics PostgreSQL 19, le répertoire SQLSTATE, ainsi que les métadonnées partagées des types et des fonctions intégrées sous `db/pg/*`.
 
-## Structure des modules
+## Structure du module
 
-- `pg_err` : `PgDiag` correspond à la charge utile de diagnostic de la connexion PostgreSQL, avec un alias vers le type partagé `anydb_base::SqlDiag`.
-- `pg_err_gen` : génère les constantes SQLSTATE, les noms de conditions et les modèles de messages, et expose `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` et `lookup_errmsg_sqlstate`.
-- `oid` : `OidMap` gère les OID de `pg_type` ainsi que les OID de tableaux, et constitue la source unique des numéros de type PostgreSQL pour l'ensemble de l'espace de travail.
-- `pg_type` : `PgTypeMeta` fournit uniformément pour chaque type son `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` et `typelem`, tout en assurant la correspondance des noms de types étendus et leur résolution.
-- `builtin` : liste complète des noms de fonctions intégrées, consultable conjointement par le lieur, le décompilateur et le dictionnaire `pg_proc`.
+- `pg_err` : `PgDiag` est la charge utile de diagnostic pour les connexions PostgreSQL, aliasée vers le type partagé `anydb_base::SqlDiag`.
+- `pg_err_gen` : Constantes SQLSTATE générées, noms de conditions et modèles de messages ; expose `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` et `lookup_errmsg_sqlstate`.
+- `oid` : `OidMap` maintient les OID et les OID de tableaux issus de `pg_type`, servant de source unique des numéros de types PostgreSQL dans l'ensemble de l'espace de travail.
+- `pg_type` : `PgTypeMeta` fournit de manière uniforme pour chaque type son `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` et `typelem`, tout en offrant les mappages de noms de types d'extension et la résolution des noms de types.
+- `builtin` : Registre complet des noms de fonctions intégrées, partagé par le lieur, le déparseur et le dictionnaire `pg_proc`.
 
 ## Fonctionnalités
 
-Aucune fonctionnalité n'est activée par défaut. `errmsg-lookup` n'est activée que si l'outil ou les tests doivent rechercher les modèles de messages PostgreSQL à partir d'un SQLSTATE ; les images de production ne l'incluent pas par défaut :
+Aucune fonctionnalité n'est activée par défaut. `errmsg-lookup` n'est activée que lorsqu'un outil ou un test doit effectuer une recherche inverse des modèles de messages PostgreSQL à partir d'un SQLSTATE ; les images de production ne transportent pas cette table par défaut :
 
 ```text
 cargo test -p anydb_pg_err --features errmsg-lookup
 ```
 
-## Métadonnées des types
+## Métadonnées de type
 
-`OidMap` et `PgTypeMeta` sont partagés par `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` et `db/pg/sysview`. Les lignes du répertoire `pg_type`, le champ `typlen` des descriptions de lignes ainsi que les annonces de types étendus pour la réplication logique en tirent toutes leurs valeurs, évitant ainsi que chaque couche ne maintienne sa propre table numérique.
+`OidMap` et `PgTypeMeta` sont partagés par `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` et `db/pg/sysview`. Les valeurs `typlen` des lignes du répertoire `pg_type` et des descriptions de lignes, ainsi que les annonces de types d'extension pour la réplication logique, sont toutes issues de cette source afin d'éviter que chaque couche ne maintienne sa propre table numérique.
 
-Les types étendus couvrent `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` et `clob` ; les OID des scalaires et des tableaux unidimensionnels se situent tous dans la plage réservée après `OidMap::EXT_BASE`.
+Les types d'extension couvrent `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` et `clob`. Les OID des types scalaires comme des tableaux à une dimension se situent dans la plage réservée suivant `OidMap::EXT_BASE`.

@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-Ang PL/pgSQL compiler, interpreter, at exception subtransaction engine ng PostgreSQL 19.
+Ang compiler, interpreter, at exception sub-transaction engine ng PL/pgSQL ng PostgreSQL 19.
 
-Ikinocompile nito ang `CREATE FUNCTION`, `CREATE PROCEDURE`, at mga anonymous na `DO` block sa may-index na IR, na ipinapatakbo sa kakaakalang `hio` reactor; ang mga variable slot ay binibigyan ng numero sa compile time, at sa runtime ay direktang binabasa gamit ang index ng `Vec<OwnedDatum>` nang walang name lookup.
+Pinag-co-compile nito ang mga `CREATE FUNCTION`, `CREATE PROCEDURE`, at anonymous `DO` blocks tungo sa indexed IR, na pinipili sa nag-owning `hio` reactor; ang mga variable slots ay binubuklod sa compile time at binabasa nang direktang gamit ang index sa pamamagitan ng `Vec<OwnedDatum>` sa runtime, walang name lookup.
 
 ## Paggamit
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Isang cache bawat core; kapag tumama ang cache, direktang muling ginagamit ang na-compile nang IR.
+  // Isang cache bawat core; sa pag-hits, ang pinag-co-compile na IR ay direkta nang ginagamit muli.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Ikinokonekta ng aktwal na executor ang prepare/execute sa mga transaction at catalog ng TiKV.
+// Ang totoong executor ay kumokonekta ng prepare/execute sa mga TiKV transactions at catalog.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Mga Kakayahan
 
-- Mga parameter at return: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, scalar, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Control flow: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, at dynamic na `EXECUTE ... USING`.
-- Exception: Kapag pumasok sa isang block na may `EXCEPTION`, nagpi-push ng isang implicit savepoint; pagkatapos ma-capture, ang mga isinulat at bagong pessimistic lock lamang ng block na iyon ang nire-rollback, habang nananatili ang mga local variable at nagiging available muli ang transaction (hindi pumapasok sa `25P02`), at pinupunan ang `GET STACKED DIAGNOSTICS`.
-- Transaction control: Tanging ang top-level na non-atomic na `CALL procedure()` ang pinapayagang gumamit ng `COMMIT`/`ROLLBACK`; sa loob ng explicit transaction, ordinaryong function, trigger, at `EXCEPTION` block, nagre-return ng `2D000`. Ang cursor ng `FOR rec IN SELECT` na tumatawid sa `COMMIT` ay na-materialize na pagpasok sa loop.
-- Pagsusuri sa inline ng `LANGUAGE sql`: Sinusuri ng `InlineEligibility` ang mutability, repeated evaluation, `STRICT` alignment, `SECURITY DEFINER`, function-level `SET`, at recursion call cycle.
+- Mga parameter at returns: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, scalars, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Control flow: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynamic `EXECUTE ... USING`.
+- Mga exception: pagpasok ng isang block na may `EXCEPTION`, inilalagay ang isang implicit savepoint; pagkatapos ng catch, ang mga writes at bagong pessimistic locks na ginawa sa block na iyan lamang ang naa-rollback, ang mga local variable ay nananatiling nandyan, at ang transaction ay mananatiling gamitin (nang walang pagpasok sa `25P02`), at ang `GET STACKED DIAGNOSTICS` ay masasagana.
+- Kontrol sa transaksyon: ang tanging top-level na hindi-atomic na `CALL procedure()` ang pumapayag sa `COMMIT`/`ROLLBACK`; ang eksplisitong transaksyon, karaniwang function, trigger, at `EXCEPTION` block ay nagbabalik ng `2D000`. Ang `FOR rec IN SELECT` cursor na lumalampas sa `COMMIT` ay ginagawang materialized noong nagsimula ang loop.
+- Inline na pagsusuri ng `LANGUAGE sql`: sinusuri ng `InlineEligibility` ang volatility, muling pag-e-evaluate, pagkakasundo ng `STRICT`, `SECURITY DEFINER`, function-level na `SET`, at mga siklo ng recursive call.
 
 ## Semantika
 
-- Ang `DECLARE ... CONSTANT` ay dapat magdala ng initial value; ang pag-assign sa constant ay tinatanggihan sa compile time; ang pagsulat ng `NULL` sa isang `NOT NULL` na variable ay nagre-report ng `22004`.
-- Ang `GET CURRENT DIAGNOSTICS` ay tumatanggap lamang ng `ROW_COUNT`; ang `GET STACKED DIAGNOSTICS` ay tumatanggap ng mga exception field, at nagre-report ng `0Z002` kapag walang aktibong handler.
-- Ang `AND` / `OR` ay may SQL three-value logic short-circuit, kaya hindi kino-evaluate ng `false AND expr` ang `expr`.
-- Pagpasok sa isang block, nire-reset ang mga slot na idineklara sa block na iyon; ang `DECLARE` block sa loob ng loop ay nagsisimula sa walang variable sa bawat iteration.
-- Ang `END` label ay dapat tumugma sa label ng block o loop, at ang mga nested block ay dapat magtapos sa semicolon.
-- Ang isang `RETURNS SETOF record` na function na may `OUT` parameter ay nagre-return ng row gamit ang `RETURN NEXT;`; ang isang scalar function na may `OUT` parameter ay nagre-return ng output row kapag umabot sa dulo ang execution.
+- Kailangan ng `DECLARE ... CONSTANT` ng initial value; ang pag-assign sa isang constant ay tinatanggihan sa panahon ng pag-compile; ang pagpapaloob ng `NULL` sa isang `NOT NULL` variable ay nagpapataas ng `22004`.
+- Ang `GET CURRENT DIAGNOSTICS` ay tinatanggap lamang ang `ROW_COUNT`; tinatanggap ng `GET STACKED DIAGNOSTICS` ang mga exception field at nagpapataas ng `0Z002` kapag walang active na handler.
+- Ang `AND` / `OR` ay nagpapatigil nang maaga ayon sa three-valued logic ng SQL, kaya't ang `false AND expr` ay hindi na-e-evaluate ang `expr`.
+- Ang pagpasok sa isang block ay ini-reset ang mga slot na idinagdag nito; ang `DECLARE` block sa loob ng loop ay nagsisimula nang may walang laman na variables sa bawat iteration.
+- Ang label ng `END` ay dapat katumbas ng label ng kanyang block o loop; ang mga nested block ay dapat natapos sa semikolon.
+- Ang `RETURNS SETOF record` function na may `OUT` parameters ay bumababalik ng mga row gamit ang `RETURN NEXT;`; ang scalar function na may `OUT` parameters ay bumababalik ng output row kapag naabot na ang dulo ng pag-eexecute.
 
 ## Disenyo
 
-Ang `PlSqlHost` ay isang zero-overhead na `!Send` trait, kung saan ipinapasa ito ng caller sa pamamagitan ng static dispatch sa loob ng iisang core. Ipinapasa lamang ng interpreter ang SQL text at mga parameter sa host; ang mga function call at type conversion sa expression ay dumadaan din sa host, kaya hindi ito umaasa sa catalog o type I/O.
+Ang `PlSqlHost` ay isang zero-overhead `!Send` trait; ang mga caller ay ipinapasa ito sa pamamagitan ng static dispatch sa loob ng isang core. Ang interpreter ay iniaabot lamang ang SQL text at mga parameter sa host, at ang mga function call at type conversion sa mga expression ay pumapas din sa host, kaya't ang layer na ito ay hindi nakadepende sa mga catalog o type I/O.
 
-Ang `LoweredRoutine` ay isang frozen entry point na resulta ng pag-dimension down ng compile output para sa `anydb_sql_vm`: iniimbak nito ang pangalan ng routine at ang entry block ng shared VM, at ipinapatakbo ng `run` sa calling core gamit ang semantika ng ekspresyon ng PostgreSQL. Ang representasyon ng compilation ay maaaring patuloy na i-evolve, at ang caller ay umaasa lamang sa lagda na ito.
+Ang `LoweredRoutine` ay ang frozen na entry point pagkatapos ma-lower ang compiled output sa `anydb_sql_vm`: iniaalam nito ang pangalan ng routine at ang entry block ng shared na virtual machine, at ang `run` ay gumaganap sa tumatawag na core gamit ang expression semantics ng PostgreSQL. Ang compilation representation ay maaaring magpatuloy na lumalago, habang ang mga caller ay nakadepende lamang sa isang signature na ito.
 
-Ang lalim ng savepoint ng `EXCEPTION` ay inilalantad sa pamamagitan ng `PlSqlHost::savepoint_depth`; kapag mas malaki sa zero ang lalim, ipinagpapaliban ng `TableStore` ang optimistic na `kv_flush` upang maiwasan na hindi na ma-pop nang lokal ang mga key na naisulat na sa disk.
+Ang savepoint depth para sa `EXCEPTION` ay ipinalalim sa pamamagitan ng `PlSqlHost::savepoint_depth`; kapag mas malaki sa zero ang depth, ang `TableStore` ay nagpapaliban ng optimistic na `kv_flush` upang maiwasan ang pagiging hindi-aaalis na local ng mga key na naiwan na.
 
-Ang function cache ay naka-index ayon sa OID o source-text hash, at gumagamit ng intrusive linked list para sa LRU; ang paghahanap, pag-promote, at pag-evict ay pawang `O(1)`.
+Ang function cache ay na-index gamit ang OID o source-text hash at pinapanatili ang isang LRU list gamit ang intrusive linked list; ang mga lookup, promotion, at eviction ay lahat ay `O(1)`.

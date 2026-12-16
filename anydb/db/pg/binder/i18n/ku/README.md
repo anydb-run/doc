@@ -1,1 +1,1 @@
-# anydb_pg_binder
+# Herîkarê PostgreSQL-ê yê herîdaneyan

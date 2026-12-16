@@ -1,20 +1,20 @@
 # anydb_pg_engine
 
-In-Prozess-PostgreSQL-19-Engine. Sie setzt Verzeichnisse, Sitzungen, DDL, DML, Routinen, Layer-2-Zustände und logische Replikation zu statischen Modulen zusammen, die von einem Line-Protocol-Server angesteuert werden können.
+In-Prozess-PostgreSQL-19-Engine. Sie vereint Katalog, Sitzung, DDL, DML, Routinen, sekundären Zustand und logische Replikation in einem statischen Modul, das vom Wire-Protocol-Server gesteuert wird.
 
-## Welches Problem löst es?
+## Das Problem, das es löst
 
-Der Ausführungsstapel von PostgreSQL ist weit umfangreicher als das Line Protocol selbst. Fasst man Engine und Protokollserver in einem einzigen Paket der Anwendungsschicht zusammen, werden andere Engines gezwungen, diesen Parser und Executor mitzulinken, und auch die Anwendungsschicht bläht sich derart auf, dass sie kaum noch prüfbar ist.
+Der Ausführungsstapel von PostgreSQL ist deutlich größer als das Wire-Protokoll selbst. Die Zusammenführung der Engine und des Protokollservers in einer einzigen Anwendungsschicht-Crate zwingt andere Engines, diesen Parser und Executor zu verknüpfen, und bläht die Anwendungsschicht so stark auf, dass eine Überprüfung erschwert wird.
 
-Dieses Crate behält ausschließlich den Teil der PostgreSQL-Engine bei:
+Diese Crate behält ausschließlich den PostgreSQL-Engine-Bereich bei:
 
-- Persistenz der Verzeichnisse, Mandantenverzeichnisse und Deskriptor-Cache
-- Sitzungen führen die gesamte Kette `parser -> plan -> exec -> sysview -> gen` aus
+- Katalogpersistenz, Org-Katalog und Deskriptor-Cache
+- Sitzungsausführung: die vollständige Pipeline `parser -> plan -> exec -> sysview -> gen`
 - DDL, DML, Partitionierung, Indizes, Trigger und PL/pgSQL-Routinen
-- Layer-2-Zustände (HNSW, GIN, Volltextsuche, Spill)
-- Bidirektionale logische Replikation und Host für Plugin-Erweiterungen
+- Sekundärer Zustand (HNSW, GIN, Volltextsuche, Spill)
+- Bidirektionale logische Replikation und der Plugin-Erweiterungs-Host
 
-Protokollunabhängige Keyspaces, das Abonnement von Verzeichnisänderungen, GC und Konfiguration stammen aus [`anydb_runtime`](https://crates.io/crates/anydb_runtime); der Line-Protocol-Server stammt aus `anydb_pg_server`.
+Protokollagnostisches Keyspace, Abonnement für Katalogänderungen, GC und Konfiguration stammen aus [`anydb_runtime`](https://crates.io/crates/anydb_runtime); der Wire-Protocol-Server stammt aus `anydb_pg_server`.
 
 ## Verwendung
 
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` bindet echte Mandantenauthentifizierung, eingehende Replikation, `pgoutput`-Ausgabe und den Typ des Line-Protocol-Servers; die Anwendungsschicht registriert es direkt, ohne Platzhalterimplementierungen.
+`PgModule` verbindet echte Org-Authentifizierung, eingehende Replikation, `pgoutput`-Ausgang sowie Wire-Protocol-Servertypen; die Anwendungsschicht registriert es direkt – Platzhalter-Stubs sind nicht erforderlich.
 
 ## Features
 
-- Leeres Feature: die Engine selbst
-- `mock`: aktiviert einen In-Prozess-TiKV/PD-Simulator für Tests und Debugging auf einem einzelnen Rechner
-- `pg_abi`: linkt den Host für native C-Erweiterungen
-- `builtin_all` und einzelne Erweiterungs-Features (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): aktivieren integrierte Erweiterungen
+- Keine Features aktiviert: der Engine-Kern
+- `mock`: aktiviert einen In-Prozess-TiKV/PD-Simulator für Tests und Single-Node-Debugging
+- `pg_abi`: verknüpft den nativen C-Erweiterungs-Host
+- `builtin_all` und einzelne Erweiterung-Features (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): aktivieren integrierte Erweiterungen
 
-`mock` gelangt nicht in Release-Builds.
+`mock` wird aus Release-Builds ausgeschlossen.

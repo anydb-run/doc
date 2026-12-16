@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# Enige DB-Oracle-fout

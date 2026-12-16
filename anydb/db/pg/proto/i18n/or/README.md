@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-PostgreSQL v3 ଲାଇନ୍ ପ୍ରୋଟୋକଲ୍ ପାଇଁ ଶୁଦ୍ଧ Rust ଏନକୋଡର-ଡିକୋଡର: ଫ୍ରଣ୍ଟଏଣ୍ଡ ଓ ବ୍ୟାକଏଣ୍ଡ ମେସେଜ୍, SCRAM-SHA-256 ଦ୍ୱି-ଦିଗ ହ୍ୟାଣ୍ଡଶେକ୍, `anydb_base::Datum` ସହ ଯୋଡ଼ାଯାଇଥିବା ଟେକ୍ସଟ୍ ଓ ବାଇନେରୀ ଫର୍ମାଟ୍, ଏବଂ ଲଞ୍ଜିକାଲ୍ ରେପ୍ଲିକେସନ୍ ପାଇଁ ଆବଶ୍ୟକ `CopyBoth` ଓ `pgoutput` v1–v4 ଏନକୋଡିଂ-ଡିକୋଡିଂ।
+ପ୍ରାୟୋଜିକ୍ ରଷ୍ଟ କୋଡ଼େକ, PostgreSQL v3 ୱାଇର ପ୍ରୋଟୋକଲ୍ ପାଇଁ: ଫ୍ରଣ୍ଟ-ଏଣ୍ଡ୍ ଏବଂ ବ୍ୟାକ୍-ଏଣ୍ଡ୍ ବାର୍ତ୍ତା, ଦ୍ୱିଦିଗମୁଖୀ SCRAM-SHA-256 ହ୍ୟାଣ୍ଡସେକ, `anydb_base::Datum` ସହିତ ସମ୍ବନ୍ଧିତ ପାଠ୍ୟ ଏବଂ ବାଇନରୀ ଫରମାଟ୍, ଏବଂ ଲୋଜିକାଲ୍ ରିପ୍ଲିକେସନ ପାଇଁ `CopyBoth` ଏବଂ `pgoutput` v1–v4 କୋଡ଼େକ୍।
 
-ଏସିଙ୍କ୍ରୋନସ୍ ରଣ୍ଟାଇମ୍ ଉପରେ ନିର୍ଭର କରେ ନାହିଁ, socket ଧରି ରଖେ ନାହିଁ। ମେସେଜ୍ ଗ୍ରହଣ କରିଥିବା ବାଇଟକୁ ସିଧାସଳଖ ବୋରୋ ନେଇଥାଏ; ଏନକୋଡିଂ କଲର୍-କର୍ ଅଭିବ୍ୟାଖ୍ୟା କରିଥିବା `WireBuf` ରେ ଲେଖାଯାଏ, ନେଟୱର୍କ ଲେୟାର ସିଧାସଳଖ ପୁଲଡ୍ ସେଣ୍ଡ ବ୍ଲକ୍‌ରେ ଲେଖି ସେହି ସ୍ଥାନରେ ଚାର୍-ବାଇଟ୍ ଲେଞ୍ଗ୍ଥ ପୁନଃଲେଖନ କରିପାରେ। ଫ୍ରାଗମେଣ୍ଟେସନ୍ ଓ ପ୍ୟାକେଟ୍ ଯୋଡ଼ାଯିବା ନେଟୱର୍କ ଲେୟାରର ଦାୟିତ୍ୱ; ଏହି crate କେବଳ ଏକ ଫ୍ରେମ୍‌ର ବାଇଟ୍ ସଂଖ୍ୟା ଓ ପାରାମିଟର୍ ସଂଖ୍ୟା ପ୍ରମାଣିତ କରେ।
+ଅସିଙ୍କ୍ରନ ରଣଟାଇମ୍ ନିର୍ଭରତା ନାହିଁ, ସୋକେଟ୍ ମାଲିକୀ ନାହିଁ। ବାର୍ତ୍ତାଗୁଡ଼ିକ ପ୍ରାପ୍ତ ବାଇଟ୍‌କୁ ସିଧାସଳଖ ଭାବରେ ବ୍ୟବହାର କରେ; ଏନକୋଡିଙ୍ଗ କଲର-ଅପଲିମେଣ୍ଟେଡ୍ `WireBuf` ରେ ଲେଖେ, ଯାହା ନେଟୱାର୍କ ସ୍ତର ପୁଲ୍ଡ ସେଣ୍ଡ ବାଫର୍‌ରେ ସିଧାସଳଖ ଲେଖିପାରେ ଏବଂ ଚାରୁ-ବାଇଟ୍ ଲମ୍ବକୁ ସ୍ଥାନାନ୍ତର କରିପାରେ। ଫ୍ରେମିଂ ଏବଂ କୋଆଲେସିଂ ନେଟୱାର୍କ ସ୍ତର ଦ୍ୱାରା ସମାଧାନ ହୁଏ; ଏହି କ୍ରେଟ୍ କେବଳ ପ୍ରତ୍ୟେକ ଫ୍ରେମ୍‌ର ବାଇଟ୍ ଗଣନା ଏବଂ ପାରାମିଟର ଗଣନା ପ୍ରମାଣୀକରଣ କରେ।
 
-ଏକ୍ସଟେଣ୍ଡେଡ୍ କ୍ୱେରୀର `Parse` ପାରାମିଟର୍ OID, `Bind` ପାରାମିଟର୍ ମୂଲ୍ୟ ଓ ଫର୍ମାଟ୍ କୋଡ୍ ସାଧାରଣ ପରିମାଣରେ ସିଧାସଳଖ ଇନଲାଇନ୍ ରଖାଯାଏ (8 ଟି ପାରାମିଟର୍, 2 ଟି ଫର୍ମାଟ୍ କୋଡ୍), ପ୍ରତ୍ୟେକ ମେସେଜ୍ ଏହି ତାଲିକା ପାଇଁ ଅଲଗା ହିପ୍ ମେମୋରୀ ଆବଣ୍ଟନ କରେ ନାହିଁ; ଇନଲାଇନ୍ କ୍ଷମତା ଅତିକ୍ରମ ହେଲେ ହିଁ ହିପ୍‌କୁ ଫେରିଯାଏ।
+ପ୍ରସାରୀତ କ୍ୱେରି ପାଇଁ, `Parse` ପାରାମିଟର OIDs, `Bind` ପାରାମିଟର ମୂଲ୍ୟ, ଏବଂ ଫରମାଟ୍ କୋଡ୍‌ଗୁଡ଼ିକ ସାଧାରଣ ଆକାର (୮ ପାରାମିଟର, ୨ ଫରମାଟ୍ କୋଡ୍) ପର୍ଯ୍ୟନ୍ତ ଇଣଲାଇନ୍‌ରେ ସଂରକ୍ଷିତ ହୁଏ; ଏହି ତାଲିକା ପାଇଁ ପ୍ରତ୍ୟେକ ବାର୍ତ୍ତାରେ ହିଅପ୍ ଆଲୋକେସନ ହୁଏ ନାହିଁ। ହିଅପ୍ ଆଲୋକେସନ କେବଳ ଇଣଲାଇନ୍ କ୍ଷମତା ଅତିକ୍ରମ ହେଲେ ଆରମ୍ଭ ହୁଏ।
 
-ଷ୍ଟାର୍ଟଅପ୍ ଚରଣରେ v3.0 ରୁ v3.2 ପର୍ଯ୍ୟନ୍ତ ସମର୍ଥନ: `CancelRequest` ଓ `BackendKeyData`ର କି ଲେଞ୍ଗ୍ଥ ନେଟ୍-ଅନ୍-ବାୟର୍ ଲେଞ୍ଗ୍ଥ ଅନୁସାରେ ପାର୍ସ୍ ହୁଏ, v3.2 ରେ 4 ରୁ 256 ବାଇଟ୍ ପର୍ଯ୍ୟନ୍ତ କି ରହିପାରେ। `PG19_PARAMETER_STATUS` PG 19 ଷ୍ଟାର୍ଟଅପ୍ ସମ୍ପୂର୍ଣ୍ଣ ହେବା ପରେ ଫେରାଇ ଦେବାକୁ ଥିବା ମାନକ ପାରାମିଟର୍ ଦିଏ।
+ସ୍ଟାର୍ଟଅପ୍ ପର୍ଯ୍ୟାୟ v3.0 ରୁ v3.2 ପର୍ଯ୍ୟନ୍ତ ସମର୍ଥିତ: `CancelRequest` ଏବଂ `BackendKeyData` ପାଇଁ କି ଲମ୍ବ on-wire ଲମ୍ବରୁ ପାର୍ସ କରାଯାଏ, ଏବଂ v3.2 ଚାରୁ ୨୫୬ ବାଇଟ୍ ଲମ୍ବର କି ବହନ କରିପାରେ। `PG19_PARAMETER_STATUS` ସାଧାରଣ ପାରାମିଟରଗୁଡ଼ିକୁ ସୂଚାଏ ଯାହା ସର୍ଭର PG 19 ସ୍ଟାର୍ଟଅପ୍ ପୂର୍ଣ୍ଣ ହେବା ପରେ ରିପୋର୍ଟ କରିବା ଉଚିତ।
 
 ## ବ୍ୟବହାର
 
-### ମେସେଜ୍ ଓ ଫ୍ରେମ୍
+### ବାର୍ତ୍ତା ଏବଂ ଫ୍ରେମ୍
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // ଷ୍ଟାର୍ଟଅପ୍ ପାରାମିଟର୍ builder କୁ ବୋରୋ ନେଇଥାଏ; ଏନକୋଡିଂ ସମ୍ପୂର୍ଣ୍ଣ ହେବା ପୂର୍ବରୁ ଏହାକୁ ଜୀବିତ ରଖିବା ଆବଶ୍ୟକ
+  // ସ୍ଟାର୍ଟଅପ୍ ପାରାମିଟରଗୁଡ଼ିକ ବିଲ୍ଡରଠାରୁ ବୋରୋ କରିଥାଆନ୍ତି; ଏନ୍କୋଡ଼ିଂ ସମ୍ପୂର୍ଣ୍ଣ ହେବା ପର୍ଯ୍ୟନ୍ତ ସେଗୁଡ଼ିକ ଜୀବନ୍ତ ରହିବା ଆବଶ୍ୟକ
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // କ୍ୱେରୀ ଓ Sync ପରସ୍ପରର ପାଖାପାଖି ଦୁଇଟି ମେସେଜ୍; ପାର୍ସର୍ ସେମାନଙ୍କୁ ସମାନ ବାଇଟ୍ ଖଣ୍ଡରୁ କ୍ରମାନ୍ୱୟରେ ନିଏ
+  // Query ଏବଂ Sync ହେଉଛି ଦୁଇଟି କ୍ରମାଗତ ସଂକେତ; ପାର୍ସର ସେଗୁଡ଼ିକୁ କ୍ରମାନୁସାରେ ସମାନ ବାଇଟ୍ ସ୍ଲାଇସରୁ ନିସ୍କାସିତ କରେ
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // ଏକ୍ସଟେଣ୍ଡେଡ୍ ଇଣ୍ଟେଜର୍ ନିର୍ଦ୍ଦିଷ୍ଟ OID ଓ ବାଇଗଣ୍-ଏଣ୍ଡିଆନ୍ ବାଇନେରୀ ଫର୍ମାଟ୍ ବ୍ୟବହାର କରେ
+  // ପ୍ରସରିତ ପୂର୍ଣ୍ଣସଂଖ୍ୟାଗୁଡ଼ିକ ଏକ ନିର୍ଦ୍ଦିଷ୍ଟ OID ଏବଂ ବିଗ-ଏଣ୍ଡିଆନ୍ ବାଇନେରୀ ଫର୍ମାଟ୍ ବ୍ୟବହାର କରେ
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -58,9 +58,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 ସମ୍ପୂର୍ଣ୍ଣ ଉଦାହରଣ ପାଇଁ `examples/wire_round_trip.rs` ଦେଖନ୍ତୁ।
 
-ଡିକୋଡିଂ ଫଳାଫଳ ଇନପୁଟ୍ ବାଇଟକୁ ବୋରୋ ନେଇଥାଏ, ତେଣୁ ପରବର୍ତ୍ତୀ ପାର୍ସିଂ ପୂର୍ବରୁ ପୂର୍ବ ମେସେଜ୍‌ଟିକୁ ଛାଡ଼ିଦେବା ଆବଶ୍ୟକ।
+ଡିକୋଡ୍‌ଡ୍ ଫଳାଫଳଗୁଡ଼ିକ ଇନପୁଟ ବାଇଟ୍‌ଗୁଡ଼ିକରୁ ବୋରୋ କରିଥାଆନ୍ତି, ତେଣୁ ପରବର୍ତ୍ତୀ ପାର୍ସ୍ କରିବା ପୂର୍ବରୁ ପୂର୍ବ ସନ୍ଦେଶକୁ ଡ୍ରପ୍ କରିବା ଚାହୀଁ।
 
-### ପ୍ରମାଣିକରଣ
+### ପ୍ରମାଣୀକରଣ
 
 ```rust
 use std::error::Error;
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // ବାସ୍ତବ ଡିପ୍ଲଏମେଣ୍ଟରେ verifier pg_authid ରୁ ଆସେ
+  // ଉତ୍ପାଦନରେ, ଭରିଫାୟର pg_authid ରୁ ଆସେ
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // ନିର୍ଦ୍ଦିଷ୍ଟ nonce ପୁନର୍ଉତ୍ପାଦନ ସହଜ କରେ; ସର୍ଭର ପକ୍ଷ ServerExchange::random ବ୍ୟବହାର କରିପାରେ
+  // ଏକ ନିର୍ଦ୍ଦିଷ୍ଟ ନନ୍ସ ବସ୍ତୁଗୁଡ଼ିକୁ ପୁନରୁତ୍ପାଦନଯୋଗ୍ୟ ରଖେ; ସର୍ଭରଗୁଡ଼ିକ ServerExchange::random କୁ ସ୍ୱିଚ୍ କରିପାରିବେ
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -88,61 +88,61 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 ସମ୍ପୂର୍ଣ୍ଣ ଉଦାହରଣ ପାଇଁ `examples/scram_handshake.rs` ଦେଖନ୍ତୁ।
 
-## ଇଣ୍ଟରଫେସ୍
+## API
 
-### ଷ୍ଟାର୍ଟଅପ୍ ଓ ଫ୍ରଣ୍ଟଏଣ୍ଡ
+### ଷ୍ଟାର୍ଟଅପ୍ ଏବଂ ଫ୍ରଣ୍ଟ-ଏଣ୍ଡ୍
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`ର `secret` ଏକ ବୋରୋ ସ୍ଲାଇସ୍, ଲେଞ୍ଗ୍ଥ ସୀମା 4 ରୁ 256 ବାଇଟ୍। ଷ୍ଟାର୍ଟଅପ୍ ପାରାମିଟର୍ `user`, `database`, `options`, `application_name` ଅକ୍ସେସର ପ୍ରଦାନ କରେ।
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: ପ୍ରୋଟୋକଲ୍ ଭର୍ସନ୍ ନମ୍ବର୍; `SslRequest { direct }` ପ୍ରଥମ ବାଇଟ୍ ହିଁ TLS ClientHello ଥିବା ପ୍ରତ୍ୟକ୍ଷ TLS ସଂଯୋଗକୁ ଚିହ୍ନଟ କରେ।
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 ଷ୍ଟାର୍ଟଅପ୍ ନେଗୋସିଏସନ୍ ପାରାମିଟର୍।
-- `StartupParamBuilder`: `name\0value` ପାରାମିଟର୍ ଯୁଗଳ ଗଠନ କରେ; `StartupParam` ଏହାର ବାଇଟ୍ ଇଟେରେଟର୍ ବୋରୋ ନେଇଥାଏ।
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest` ରେ ଥିବା `secret` ଏକ ବୋରୋଡ୍ ସ୍ଲାଇସ୍ ଯାହାର ଦୈର୍ଘ୍ୟ ସୀମା 4 ରୁ 256 ବାଇଟ୍। ଷ୍ଟାର୍ଟଅପ୍ ପ୍ରାମାଣିକଗୁଡ଼ିକ `user`, `database`, `options`, ଏବଂ `application_name` ଅକ୍ସେସରର ପ୍ରଦାନ କରନ୍ତି।
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: ପ୍ରୋଟୋକଲ୍ ସଂସ୍କରଣ ନମ୍ବର; `SslRequest { direct }` ଏକ ସିଧାସଳ୍ଳ TLS ସଂଯୋଗକୁ ଚିହ୍ନଟ କରେ ଯେଉଁଠାରେ ପ୍ରଥମ ବାଇଟ୍ TLS ClientHello ଅଟେ।
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 ଷ୍ଟାର୍ଟଅପ୍ କ୍ରମାଗତ ପ୍ରାମାଣିକ।
+- `StartupParamBuilder`: `name\0value` ପ୍ରାମାଣିକ ଯୁଗଳଗୁଡ଼ିକୁ ଯୋଗ କରେ; `StartupParam` ଏହାର ବାଇଟ୍ ଇଟେରେଟରକୁ ବୋରୋ କରେ।
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`।
-- `AuthKind`: ସାଧାରଣ `p` ଟ୍ୟାଗ୍‌କୁ ପ୍ଲେଇନ୍-ଟେକ୍ସଟ୍/MD5 ପାସୱାର୍ଡ କିମ୍ବା SASL ରେସ୍ପନ୍ସ ଭାବରେ ପାର୍ସ୍ କରିବାର ଚୟନ କରେ।
+- `AuthKind`: ଚୟନ କରେ ଯେ ସେୟାର୍ଡ `p` ମାର୍କରଟି ଏକ ସାଧାରଣ/MD5 ପାସୱାର୍ଡ କିମ୍ବା SASL ପ୍ରତିକ୍ରିୟା ଭାବେ ପାର୍ସ୍ ହେବ।
 
-### ବ୍ୟାକଏଣ୍ଡ
+### ବ୍ୟାକ୍-ଏଣ୍ଡ୍
 
 - `BeMessage`: ସମସ୍ତ `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`।
 - `ErrorResponse`: ସମ୍ପୂର୍ଣ୍ଣ `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` ଫିଲ୍ଡ।
-- `SqlState`: ପାଞ୍ଚ-ବାଇଟ୍ SQLSTATE, ସାଧାରଣତଃ ବ୍ୟବହୃତ ଅବସ୍ଥାଗୁଡ଼ିକ ସମ୍ବନ୍ଧୀୟ କନଷ୍ଟାଣ୍ଟ୍ ଭାବରେ ପ୍ରଦାନ କରାଯାଏ; ଏଥିରେ ଟ୍ରାଞ୍ଜାକ୍ସନ୍ ଟାଇମଆଉଟ୍ `25P04`, ଆଇଡଲ୍ ଟ୍ରାଞ୍ଜାକ୍ସନ୍ ଟାଇମଆଉଟ୍ `25P03`, ଲକ୍ ଅଲଗଲେବଲ୍ `55P03`, ଆଇଡଲ୍ ସେସନ୍ ଟାଇମଆଉଟ୍ `57P05`, ବିଫଳ ଟ୍ରାଞ୍ଜାକ୍ସନ୍ `25P02`, ଡେଡଲକ୍ `40P01` ଓ ସକ୍ରିୟ ଟ୍ରାଞ୍ଜାକ୍ସନ୍ ଭିତରେ ନିଷିଦ୍ଧ ଅପରେସନ୍ `25001` ଅଛି।
-- `FieldDescription`: କଲମ୍ ନାମ, ଟେବୁଲ୍ OID, ଆଟ୍ରିବ୍ୟୁଟ୍ ନମ୍ବର, ଟାଇପ୍ OID, ଓସ୍ତ୍ର, ଟାଇପ୍ ମଡିଫାୟର୍ ଓ ଫର୍ମାଟ୍; `new_array` ଏକ-ମାତ୍ରିକ ଆରେ କଲମ୍ ସୃଷ୍ଟି କରେ, ଉପାଦାନ ଟାଇପ୍‌ରେ ଆରେ OID ନଥିଲେ `None` ଫେରାଏ।
+- `SqlState`: ପାଞ୍ଚ-ବାଇଟ୍ SQLSTATE; ସାଧାରଣ ପରିସ୍ଥିତିଗୁଡ଼ିକ ସଂପୃକ୍ତ ସ୍ଥିରାଙ୍କ ଭାବରେ ଉପଲବ୍ଧ; ଏଥିରେ ଟ୍ରାଞ୍ଜାକ୍ସନ୍ ଟାଇମ୍‌ଆଉଟ୍ `25P04`, ଟ୍ରାଞ୍ଜାକ୍ସନ୍‌ରେ ନିଷ୍କ୍ରିୟ ଟାଇମ୍‌ଆଉଟ୍ `25P03`, ଲକ୍ ଅଲଭ୍ଧ ନୁହେଁ `55P03`, ନିଷ୍କ୍ରିୟ ସେସନ୍ ଟାଇମ୍‌ଆଉଟ୍ `57P05`, ବିଫଳ ଟ୍ରାଞ୍ଜାକ୍ସନ୍ `25P02`, ଡେଡ୍‌ଲକ୍ `40P01`, ଏବଂ ସକ୍ରିୟ ଟ୍ରାଞ୍ଜାକ୍ସନ୍‌ରେ ଅନୁମତି ନଥିବା ଅପରେସନ୍ `25001` ଅନ୍ତର୍ଭୁକ୍ତ।
+- `FieldDescription`: କଲମ୍ ନାମ, ଟେବୁଲ୍ OID, ଆଟ୍ରିବ୍ୟୁଟ୍ ନମ୍ବର, ଟାଇପ୍ OID, ଓଜନ, ଟାଇପ୍ ମଡିଫାୟର୍, ଏବଂ ଫର୍ମାଟ୍; `new_array` ଏକ ଏକମାତ୍ରିକ ଆରେ କଲମ୍ ତିଆରି କରେ, ଏବଂ ଯଦି ଏଲିମେଣ୍ଟ ଟାଇପ୍‌ର ଆରେ OID ନଥାଏ ତେବେ `None` ଫେରାଏ।
 
-### ଏନକୋଡିଂ ଓ ସୀମା
+### ଏନ୍‌କୋଡିଂ ଏବଂ ସୀମା
 
-- `WireBuf`: ଏନକୋଡିଂ ଟାର୍ଗେଟ୍ ଇଣ୍ଟରଫେସ୍, `Vec<u8>` ହେଉଛି ଡିଫଲ୍ଟ ଆଇମ୍ପଲିମେଣ୍ଟେସନ୍; ନେଟୱର୍କ ଲେୟାର ପୁଲଡ୍ ସେଣ୍ଡ ବ୍ଲକ୍ ପାଇଁ ଏହାକୁ ଆଇମ୍ପଲିମେଣ୍ଟ କରିପାରେ, ଯାହାଦ୍ୱାରା ସିଧାସଳଖ ମେସେଜ୍‌କୁ ସେଣ୍ଡ ବ୍ଲକ୍‌ରେ ଲେଖାଯାଇପାରେ।
-- `MAX_FRAME_LEN`: ଡିଫଲ୍ଟ ଏକ-ଫ୍ରେମ୍ ସର୍ବାଧିକ 64 MiB; ଘୋଷିତ ଲେଞ୍ଗ୍ଥ ସୀମା ଅତିକ୍ରମ କଲେ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଏ।
-- `MAX_UNAUTH_FRAME_LEN`: ପ୍ରମାଣିକରଣ ସମ୍ପୂର୍ଣ୍ଣ ହେବା ପୂର୍ବରୁ ଏକ-ଫ୍ରେମ୍ ସର୍ବାଧିକ 16 KiB, ଅପ୍ରମାଣିତ ସଂଯୋଗ ଦ୍ୱାରା ବଫର୍ ଆମ୍ପ୍ଲିଫିକେସନ୍କୁ ରୋକିବା ପାଇଁ।
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: ପାରାମିଟର୍, ରେଜଲ୍ଟ କଲମ୍ ଓ ଆରେ ଉପାଦାନ ଗଣନାର ସର୍ବାଧିକ ସୀମା।
-- `MAX_SASL_METHOD`: ଏକ ପ୍ରମାଣିକରଣ ରିକୱେଷ୍ଟରେ ଘୋଷଣା କରାଯାଇପାରୁଥିବା SASL ମେକାନିଜମ୍ ସଂଖ୍ୟାର ସର୍ବାଧିକ ସୀମା।
-- `MAX_STARTUP_PACKET_LEN`：ଷ୍ଟାର୍ଟଅପ୍ ପ୍ୟାକେଟ୍‌ର ସର୍ବାଧିକ ଆକାର, PostgreSQLର 10000 ବାଇଟ୍ ସହ ସମାନ।
+- `WireBuf`: ଏନ୍‌କୋଡିଂ ଲକ୍ଷ୍ୟ ଇଣ୍ଟରଫେସ୍; `Vec<u8>` ହେଉଛି ଡିଫଲ୍ଟ କାର୍ଯ୍ୟାନ୍ୱୟନ; ନେଟୱର୍କ ଲେୟର୍ ପୁଲ୍‌କୃତ ସେଣ୍ଡ ବଫର୍ ପାଇଁ ଏହାକୁ କାର୍ଯ୍ୟାନ୍ୱୟନ କରି ସିଧାସଳଖ ବଫର୍‌ରେ ମେସେଜ୍ ଲେଖିପାରେ।
+- `MAX_FRAME_LEN`: ପ୍ରତି-ଫ୍ରେମ୍ ଡିଫଲ୍ଟ ସୀମା 64 MiB; ଏହି ସୀମା ଅତିକ୍ରମ କରୁଥିବା ଘୋଷିତ ଲମ୍ବ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଏ।
+- `MAX_UNAUTH_FRAME_LEN`: ଅଥେଣ୍ଟିକେସନ୍ ସମ୍ପୂର୍ଣ୍ଣ ହେବା ପୂର୍ବରୁ ପ୍ରତି-ଫ୍ରେମ୍ ସୀମା 16 KiB, ଯାହା ଅଥେଣ୍ଟିକେଟ୍‌ ନୁହେଁ ଥିବା କନେକ୍ସନ୍‌ଗୁଡ଼ିକୁ ବଫର୍ ବ୍ୟବହାର ବୃଦ୍ଧି କରିବାରୁ ରୋକେ।
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: ପାରାମିଟର୍ ସଂଖ୍ୟା, ଫଳାଫଳ କଲମ୍ ସଂଖ୍ୟା, ଏବଂ ଆରେ ଏଲିମେଣ୍ଟ ସଂଖ୍ୟାର ଉପର ସୀମା।
+- `MAX_SASL_METHOD`: ଏକକ ଅଥେଣ୍ଟିକେସନ୍ ଅନୁରୋଧରେ ବିଜ୍ଞାପିତ SASL ମେକାନିଜମ୍‌ର ସଂଖ୍ୟାର ଉପର ସୀମା।
+- `MAX_STARTUP_PACKET_LEN`: ସର୍ବାଧିକ ଷ୍ଟାର୍ଟଅପ୍ ପ୍ୟାକେଟ୍ ଆକାର, PostgreSQLର 10000 ବାଇଟ୍ ସହ ମେଳ ଖାଏ।
 
-### ପ୍ରକାର OID ଓ Datum
+### ଟାଇପ୍ OID ଏବଂ Datum
 
-- `array_oid`、`element_oid`、`is_array_oid`、`type_len`：ସ୍କେଲାର OID ଓ ଆରେ OIDର ଏକୀକୃତ ମ୍ୟାପିଂ, `anydb_pg_err::OidMap` ଓ `SqlType`କୁ ସିଧାସଳଖ ପୁନଃବ୍ୟବହାର କରାଯାଏ, ପୁନରାବୃତ୍ତ ଆରେ OID ତାଲିକା ରଖାଯାଏ ନାହିଁ; `typlen` ସ୍ଥିର-ଆକାର ପ୍ରକାରକୁ ଆବରଣ କରେ, `cstring` ପାଇଁ `-2`, `vector` ପାଇଁ ପରିବର୍ତ୍ତନଶୀଳ ଆକାର।
-- `DynamicOidMap`：କପି ଫ୍ଲୋର `Type ('Y')` ଆଧାରରେ ପ୍ରକାଶକ-ପକ୍ଷର ଡାଇନାମିକ OID ଶିଖେ, OID କିମ୍ବା ପ୍ରକାର ନାମ ଅନୁସାରେ `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128` ଓ `vector`କୁ ଦ୍ୱିମୁଖୀ ଭାବେ ଖୋଜେ।
-- `encode_datum_text`、`encode_datum_binary`：ପୂର୍ଣ୍ଣାଙ୍କ ପାଇଁ `itoa`, ଫ୍ଲୋଟିଂ ପଏଣ୍ଟ ପାଇଁ `zmij` ବ୍ୟବହାର କରି ସିଧାସଳଖ ଆଉଟ୍‌ପୁଟ୍ ବଫର୍‌ରେ ଲେଖେ।
-- `encode_datum_typed`：କଲମ୍ ପ୍ରକାର ଅନୁସାରେ `inet` ଓ `cidr`ର ଟେକ୍ସଟ୍ ପ୍ରିଫିକ୍ସ ଏବଂ ବାଇନାରି `is_cidr` ଫ୍ଲାଗ୍‌କୁ ପୃଥକ କରେ; `timestamptz` ଟେକ୍ସଟ୍‌ରେ `+00` ଅଫସେଟ୍ ଯୋଡ଼େ।
-- `DecodeBuf`：ଟେକ୍ସଟ୍ ଓ ବାଇନାରି ଡିକୋଡିଂ; ଟେକ୍ସଟ୍ ଓ ବାଇଟ୍‌ଷ୍ଟ୍ରିଙ୍ଗ୍ ଇନ୍‌ପୁଟ୍‌କୁ ଋଣ ନେଇ ବ୍ୟବହାର କରେ, `numeric`、ଏସ୍କେପ୍ କରାଯାଇଥିବା `bytea`、`vector` ଓ ବାଇନାରି `varbit` ପାଇଁ ଆଭ୍ୟନ୍ତରୀଣ ବଫର୍‌କୁ ଋଣ ନେଇ ବ୍ୟବହାର କରେ।
-- `bool`、ସମସ୍ତ ପୂର୍ଣ୍ଣାଙ୍କ ପ୍ରସ୍ଥ、`float4`/`float8`、`text`、`bytea`、`uuid`、`timestamp`、`timestamptz`、`date`、`time`、`timetz`、`interval`、`vector`、`jsonb`、`pg_lsn`、`bit`/`varbit`、`inet`/`cidr` ଓ `numeric`କୁ ଆବରଣ କରେ।
-- `pg_lsn`କୁ `Uint8` ଭାବେ ଡିକୋଡ୍ କରାଯାଏ, `varbit` ଟେକ୍ସଟ୍‌କୁ `Text` ଭାବେ ଡିକୋଡ୍ କରାଯାଏ; `Datum`ରେ ଏହି ଦୁଇଟିର ସ୍ୱତନ୍ତ୍ର ଭେଦ ନାହିଁ।
-- `timestamp`ର `infinity` ଏବଂ ବହୁ-ଆୟାମୀୟ ଆରେ `Datum` ପ୍ରକାଶ ପରିସରରେ ନାହିଁ; `Unsupported` ତ୍ରୁଟି ଫେରାଯାଏ।
-- `encode_array_text`、`decode_array_text`、`encode_array_binary`、`decode_array_binary`：ଏକ-ଆୟାମୀୟ ଆରେର ଟେକ୍ସଟ୍ ଓ ବାଇନାରି ଫର୍ମାଟ୍; ପ୍ରତ୍ୟେକ ଉପାଦାନକୁ ଘୋଷଣା କରାଯାଇଥିବା ପ୍ରକାର ଅନୁସାରେ ଏନ୍‌କୋଡ୍ କରାଯାଏ।
-- `encode_record_binary`、`decode_record_binary`：ଅନାମିତ କମ୍ପୋଜିଟ୍ `record`（OID 2249）ର ବାଇନାରି ଫିଲ୍ଡ ଅନୁକ୍ରମ; ଫିଲ୍ଡ ପେଲୋଡ୍‌କୁ ସେମାନଙ୍କ ନିଜ ପ୍ରକାର ଅନୁସାରେ ଯଥାବସ୍ଥାରେ ରଖାଯାଏ ଏବଂ `text[]` ଭଳି ଆରେକୁ ନେଷ୍ଟ କରାଯାଇପାରେ।
-- `encode_record_array_binary`、`decode_record_array_binary`：`_record` ଆରେ（OID 2287）ର ବାଇନାରି ଇନ୍-ଆଉଟ୍; ଆରେ ହେଡ୍ ଓ ପ୍ରତ୍ୟେକ ଉପାଦାନର ଦୈର୍ଘ୍ୟକୁ ସ୍ଥିର-ଆକାର ଢାଞ୍ଚା ଦ୍ୱାରା ଏକକ ଭାବେ ବିଶ୍ଳେଷଣ କରାଯାଏ।
-- `ArrayHead`、`ArrayDimHead`、`RecordHead`、`RecordFieldHead`：`zerocopy` ସ୍ଥିର-ଆକାର ଢାଞ୍ଚା; ବଡ଼-ଅନ୍ତ `I32`/`U32` ବ୍ୟବହାର କରେ, ଆରେ ଓ କମ୍ପୋଜିଟ୍ ରେକର୍ଡର ପ୍ରିଫିକ୍ସକୁ ଆଉ ହାତରେ ବାଇଟ୍ ଅଫସେଟ୍ ଅନୁସାରେ ସ୍ଲାଇସ୍ କରାଯାଏ ନାହିଁ।
-- `RECORD_OID`、`RECORD_ARRAY_OID`、`UNKNOWN_OID`：`record`、`_record` ଓ `unknown`ର ମାନକ OID ସ୍ଥିରାଙ୍କ; `unknown` ପାରାମିଟର୍‌କୁ ଟେକ୍ସଟ୍ ଓ ବାଇନାରି ଫର୍ମାଟ୍ ଉଭୟରେ ଟେକ୍ସଟ୍ ଭାବେ ବାଇଣ୍ଡ କରାଯାଏ।
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: ସ୍କେଲାର୍ ଏବଂ ଆରେ OID ମଧ୍ୟରେ ଏକୀକୃତ ମ୍ୟାପିଂ, ଯାହା `anydb_pg_err::OidMap` ଏବଂ `SqlType`କୁ ସିଧାସଳଖ ପୁନଃବ୍ୟବହାର କରେ ଏବଂ ଆରେ OIDର ଏକ ଅଲଗା ଟେବୁଲ୍ ରଖେ ନାହିଁ; `typlen` ସ୍ଥିର-ଓଜନ ଟାଇପ୍‌ଗୁଡ଼ିକୁ ଅନ୍ତର୍ଭୁକ୍ତ କରେ, `cstring` ହେଉଛି `-2`, ଏବଂ `vector` ହେଉଛି ପରିବର୍ତ୍ତନଶୀଳ-ଲମ୍ବର।
+- `DynamicOidMap`: ରେପ୍ଲିକେସନ୍ ଷ୍ଟ୍ରିମ୍‌ରେ `Type ('Y')` ଆଧାରରେ ପବ୍ଲିଶର୍‌ଠାରୁ ଡାଇନାମିକ୍ OIDଗୁଡ଼ିକୁ ଶିଖେ; `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, ଏବଂ `vector` ପାଇଁ OID କିମ୍ବା ଟାଇପ୍ ନାମ ଦ୍ୱାରା ଦ୍ୱିମୁଖୀ ଲୁକଅପ୍ ସମର୍ଥନ କରେ।
+- `encode_datum_text`, `encode_datum_binary`: integers `itoa` ମାଧ୍ୟମରେ ଏବଂ floats `zmij` ମାଧ୍ୟମରେ output buffer ରେ ସିଧାସଳଖ ଲେଖାଯାଏ.
+- `encode_datum_typed`: column type ଅନୁସାରେ `inet` ଏବଂ `cidr` ମଧ୍ୟରେ text prefix ଏବଂ binary `is_cidr` flag ପୃଥକୀକରଣ କରେ; `timestamptz` text ରେ `+00` offset append କରେ.
+- `DecodeBuf`: text ଏବଂ binary decoding; text ଏବଂ byte strings input ରୁ borrow କରେ, ତେବେ `numeric`, escaped `bytea`, `vector`, ଏବଂ binary `varbit` internal buffer ରୁ borrow କରେ.
+- `bool`, ସମସ୍ତ integer widths, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr`, ଏବଂ `numeric` ଅବଗୁଣ୍ଠ ଧରା ହୋଇଛି.
+- `pg_lsn` `Uint8` ରେ ଏବଂ `varbit` text `Text` ରେ decode ହୁଏ; `Datum` ରେ ଏହି ଦୁଇଟି ପାଇଁ କୌଣସି dedicated variant ନାହିଁ.
+- `timestamp` ପାଇଁ `infinity` ଏବଂ multidimensional arrays `Datum` ର expressible range ବ୍ୟତୀତରେ ଅଛି; ଏକ `Unsupported` error return କରାଯାଏ.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: one-dimensional arrays ପାଇଁ text ଏବଂ binary formats, ପ୍ରତ୍ୟେକ element କୁ ଏହାର declared type ଅନୁସାରେ encode କରେ.
+- `encode_record_binary`, `decode_record_binary`: anonymous composite `record` (OID 2249) ପାଇଁ binary field sequence; field payloads ନିଜ ନିଜ type ଅନୁସାରେ as-is ରଖାଯାଏ, ଏବଂ `text[]` ଭଳି arrays nested ହୋଇପାରେ.
+- `encode_record_array_binary`, `decode_record_array_binary`: `_record` arrays (OID 2287) ପାଇଁ binary round-trip; array header ଏବଂ ପ୍ରତ୍ୟେକ element length fixed-size struct ମାଧ୍ୟମରେ uniformly parse ହୁଏ.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: big-endian `I32`/`U32` ବ୍ୟବହାର କରୁଥିବା `zerocopy` fixed-size structs; array ଏବଂ composite-record prefixes ଆଉ manually byte offset ଦ୍ୱାରା slice କରାଯାଏ ନାହିଁ.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: `record`, `_record`, ଏବଂ `unknown` ପାଇଁ standard OID constants; `unknown` parameters text ଏବଂ binary formats ଉଭୟରେ text ଭାବରେ bind କରାଯାଏ.
 
-### SCRAM ଓ MD5
+### SCRAM ଏବଂ MD5
 
-- `ServerSecret`：ବିଶ୍ଳେଷଣ, ଗଣନା ଓ ନିର୍ଗତ କରେ `SCRAM-SHA-256$<ପୁନରାବୃତ୍ତି ସଂଖ୍ୟା>:<ଲବଣ>$<StoredKey>:<ServerKey>`।
-- କ୍ଲାଏଣ୍ଟ ଓ ସର୍ଭର PBKDF2 ପୂର୍ବରୁ ପାସୱାର୍ଡରେ SASLprep (RFC 4013) ପ୍ରୟୋଗ କରନ୍ତି; ସ୍ୱାଭାବୀକରଣ ଅସମ୍ଭବ ହେଲେ ମୂଳ ବାଇଟ୍‌କୁ ପ୍ରତିସ୍ଥାପନ କରାଯାଏ, PostgreSQL ସହ ସମାନ।
-- `ServerExchange`：ସର୍ଭର ତିନି-ପଦକ୍ଷେପ ହ୍ୟାଣ୍ଡସ୍‌ହେକ୍; `client_first` ରୁ `server-first-message` ଫେରାଯାଏ, `client_final` ପ୍ରମାଣିକରଣ ଯାଞ୍ଚ କରି `server-final-message` ଫେରାଏ।
-- `ClientExchange`：କ୍ଲାଏଣ୍ଟ ହ୍ୟାଣ୍ଡସ୍‌ହେକ୍; `first`, `final_message`, `verify_server_final`।
-- `md5_password`：PostgreSQLର ପୁରୁଣା ଶୈଳୀର `md5(md5(password || user) || salt)` ପ୍ରତିକ୍ରିୟା ଉତ୍ପାଦନ କରେ।
+- `ServerSecret`: `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>` parse, generate, ଏବଂ emit କରେ.
+- client ଏବଂ server ଉଭୟ PBKDF2 ପୂର୍ବରୁ password କୁ SASLprep (RFC 4013) apply କରେ; normalization ସମ୍ଭବ ନ ହେଲେ, raw bytes ରେ fallback କରାଯାଏ, ଯାହା PostgreSQL ସହିତ consistent.
+- `ServerExchange`: three-step server-side handshake; `client_first` `server-first-message` return କରେ, `client_final` proof verify କରି `server-final-message` return କରେ.
+- `ClientExchange`: client-side handshake; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: legacy PostgreSQL ର `md5(md5(password || user) || salt)` ଉତ୍ତର ସୃଷ୍ଟି କରେ।
 
-### ଲୋଗିକାତ୍ମକ ପ୍ରତିଲିପି
+### ଲଘିକ ପ୍ରତିଧାରଣ
 
-- `ReplMsg`：`CopyBoth` ଧାରାରେ `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) ଓ `HotStandbyFeedback` (`'h'`); ଏନ୍କୋଡିଂ ସମୟରେ ବାହ୍ୟ `CopyData` ଚିହ୍ନ ନଥାଏ, `parse` ମଧ୍ୟ ସମାନ ଭାବେ ଏହାର ପେଲୋଡ୍ ଗ୍ରହଣ କରେ।
-- `PgOutputMsg`：`Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, ଏହାସହ v2 ଧାରାବାହିକ ଟ୍ରାଞ୍ଜାକ୍ସନ୍, v3 `BeginPrepare ('b')`/ଦ୍ୱି-ପର୍ଯ୍ୟାୟ ଓ v4 ବିସ୍ତାରିତ `StreamAbort`; `Prepare` ଓ `StreamPrepare`ର ଲେଆଉଟ୍ ସମାନ, ଉଭୟ `flag` ରୁ ଆରମ୍ଭ ହୁଏ। v2ରୁ ଧାରାବାହିକ ଟ୍ରାଞ୍ଜାକ୍ସନ୍ `Message`/`Type`/`Relation` ଚିହ୍ନ ବାଇଟ୍ ପରେ ତୁରନ୍ତ `xid` ଥାଏ, ଏବଂ `parse_in_stream` ପ୍ରଦାନ କରାଯାଏ।
-- `PgOutputVersion`：`V1` ରୁ `V4`; `StreamAbort` v2/v3ରେ କେବଳ `xid` ଓ `subxid` ରଖେ, v4ରେ `abort_lsn` ଓ `abort_time` ଯୋଡ଼ାଯାଏ, ଏନ୍କୋଡିଂ-ଡିକୋଡିଂ ସଂସ୍କରଣ ଅନୁସାରେ ଲେଆଉଟ୍ ଚୟନ କରେ।
-- `TupleData`, `TupleValue`, `OldTuple`: `'n'`, `'u'`, `'t'`, `'b'` ଚାରୁ ପ୍ରକାରର କଲମ୍ ମୂଲ୍ୟ ଜିରୋ-କପି ଭାବରେ ଫ୍ରେମ୍ ବାଇଟ୍ ବ୍ୟବହାର କରେ।
-- `PgLsn`: `X/YYYYYYYY` ହେକ୍ସାଡେସିମାଲ୍ ପ୍ରଦର୍ଶନ ଓ ବିଶ୍ଳେଷଣ; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` 2000-01-01 ଯୁଗ ଅଫସେଟ୍ ଦର୍ଶାଏ।
+- `ReplMsg`: `CopyBoth` ଷ୍ଟ୍ରିମ୍‌ରେ `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), ଏବଂ `HotStandbyFeedback` (`'h'`); ଏନ୍କୋଡିଙ୍ଗ ବାହ୍ୟର `CopyData` ମାର୍କର୍‌କୁ ଅବମୁଖ୍ୟ କରେ, ଏବଂ `parse` ସେହିପରି ପେଲୋଡ୍‌କୁ ଗ୍ରହଣ କରେ।
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, ସହିତ v2 ସ୍ଟ୍ରିମିଂ ଟ୍ରାଞ୍‌ଜାକ୍ସନ, v3 `BeginPrepare ('b')`/ଦ୍ୱି-ପର୍ଯ୍ୟାୟ, ଏବଂ v4-ବିସ୍ତୃତ `StreamAbort`; `Prepare` ଏବଂ `StreamPrepare` ସମାନ ଲେଆଉଟ୍‌କୁ ଅନୁସରଣ କରେ, ଉଭୟ `flag` ଠାରୁ ଆରମ୍ଭ ହୁଏ। v2 ରୁ ଆଗକୁ, ସ୍ଟ୍ରିମିଂ ଟ୍ରାଞ୍‌ଜାକ୍ସନ `Message`/`Type`/`Relation` ମାର୍କର୍ ବାଇଟ୍‌ର ତୁରନ୍ତ ପରେ `xid` ରଖେ, ଏବଂ `parse_in_stream` ପ୍ରଦାନ କରାଯାଇଛି।
+- `PgOutputVersion`: `V1` ରୁ `V4` ପର୍ଯ୍ୟନ୍ତ; `StreamAbort` v2/v3 ରେ କେବଳ `xid` ଏବଂ `subxid` ବହନ କରେ, v4 ରେ `abort_lsn` ଏବଂ `abort_time` ଯୋଡ଼ି ହୁଏ; ଏନ୍କୋଡିଙ୍ଗ ଏବଂ ଡିକୋଡିଙ୍ଗ ପ୍ରତି ସଂସ୍କରଣ ପାଇଁ ସଠିକ ଭାବେ ଲେଆଉଟ୍ ଚୟନ କରେ।
+- `TupleData`, `TupleValue`, `OldTuple`: ଚାରଟି କଲମ୍ ମୂଲ୍ୟ ପ୍ରକାର `'n'`, `'u'`, `'t'`, `'b'` ପାଇଁ ଫ୍ରେମ୍ ବାଇଟ୍‌ର ଶୂନ୍ୟ-କପ୍ ବୂରୋଂ ହାର।
+- `PgLsn`: `X/YYYYYYYY` ର ହେକ୍ସାଡେସିମାଲ ପ୍ରଦର୍ଶନ ଏବଂ ପାର୍ସିଂ; `PG_EPOCH_UNIX_MICRO` ଏବଂ `PG_EPOCH_UNIX_DAY` 2000-01-01 ଇପୋକ୍‌ଠାରୁ ଅଫ୍ସେଟ୍ ପ୍ରଦାନ କରେ।

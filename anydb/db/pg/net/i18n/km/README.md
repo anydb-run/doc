@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-ស្រទាប់ចូលប្រើបណ្ដាញរបស់ anydb៖ ខឺធ្វើការ hio នីមួយៗតាមដាន TCP និង Unix domain socket ដោយឯករាជ្យ បញ្ចប់ការចរចាចាប់ផ្ដើម PostgreSQL និងការអាប់ក្រេដ TLS ហើយផ្ដល់នូវហ្វ្លូបំបែកជាហ្វ្រេមដែលអាចប្រើឡើងវិញ ការលុបចោលរ៉ូតចល័តឆ្លងខឺ និងការបិទប្រព័ន្ធដោយរលូន។
+ស្រទាប់ចូលប្រើប្រាស់បណ្ដាញរបស់ anydb៖ ខឺរកម្មករ hio នីមួយៗស្ដាប់ដោយឯករាជ្យលើសុក្កែត TCP និង Unix domain បញ្ចប់ការចរចាចាប់ផ្ដើម PostgreSQL និងការអាប់ក្រេដ TLS ហើយផ្ដល់នូវស្ទ្រីមក្របខណ្ឌដែលអាចប្រើឡើងវិញបាន ការបញ្ជូនសញ្ញារំលស់ឆ្លងខឺរ និងការបិទប្រព័ន្ធដោយរលូន។
 
-រ៉ូតអ៊ីនពេលមួយខឺដែលផ្អែកលើ [hio](https://atomgit.com/net3/hio) មិនចែករំលែកស្ថានភាពឆ្លងថ្នេរនៅក្នុងផ្លូវដំណើរការក្ដៅទេ។ ការបិទប្រព័ន្ធត្រូវបានជំរុញដោយ signal watch និងការផ្សព្វផ្សាយបិទដែលមិនប្រើប៊ូហ្វរ ដោយគ្មានការស្ទង់មតិតាមពេលវេលា។
+ប្រព័ន្ធប្រតិបត្តិការមួយខឺរដែលផ្អែកលើ [hio](https://atomgit.com/net3/hio); ផ្លូវកូដក្តៅមិនចែករំលែកស្ថានភាពឆ្លងថ្នេរទេ។ ការបិទប្រព័ន្ធត្រូវបានជំរុញដោយការតាមដានសញ្ញា និងការផ្សាយសញ្ញាបិទប៊ូហ្វស្ថូនសូន្យ—គ្មានការស្ទង់មតិជាទៀងទាត់ទេ។
 
 ## លក្ខណៈពិសេស
 
-- ខឺនីមួយៗប្រើ `bind_reused` ដើម្បីតាមដានអាសយដ្ឋាន TCP ដូចគ្នា ហើយកែរណែលចែកចាយការភ្ជាប់ទៅកាន់ជួររបស់ខឺនីមួយៗ។ ចំណុចប្រទាក់ដូចគ្នានេះក៏គាំទ្រ Unix socket ក្នុងស្រុកក្នុងទម្រង់ `/tmp/.s.PGSQL.<port>` ផងដែរ។
-- កញ្ចប់ចាប់ផ្ដើមអាចទទួលយកកំណែរង្វង់ណាមួយនៃកំណែចម្បង 3។ កំណែរង្វង់ដែលខ្ពស់ជាង 3.2 នឹងត្រូវបញ្ជូនទៅភាគីមេដើម្បីធ្វើការថយក្រោយ ហើយផ្ញើ `NegotiateProtocolVersion` ដោយស្រទាប់បញ្ជូនមិនបដិសេធខាងមុខទេ។
-- `SSLRequest` ត្រូវបានអាប់ក្រេដនៅកន្លែងទៅជា [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) ហើយការភ្ជាប់ចែករំលែកប៊ូហ្វរ `NetCore::shared_pool()` របស់ខឺនេះ។
-- នៅពេលបៃតងទីមួយគឺ `0x16` វាត្រូវបានដំណើរការជា TLS ដោយផ្ទាល់ (`sslnegotiation=direct`)៖ ដំបូងធ្វើ peek ដើម្បីស្ទង់មតិ ហើយបៃតងនៅតែស្ថិតក្នុងជួរទទួលរបស់កែរណែល។ ស្រទាប់ TLS អាន ClientHello ដោយផ្ទាល់ ដោយមិនចាំបាច់បន្តទ្រនិច ឬរង់ចាំ `SSLRequest`។
-- បន្ទាប់ពីបើកលក្ខណៈ `tls` របស់ `hio` វាប្រើ kTLS៖ ពេលការចាប់ដៃបញ្ចប់ គន្លឹះលំហូរត្រូវបានប្រគល់ទៅកែរណែល ហើយស្ថានភាព TLS ក្នុងស្ថានភាពអ្នកប្រើត្រូវបានកំណត់ឡើងវិញជាសូន្យ។ `-EIO` ដែលកែរណែលរាយការណ៍នៅតាមព្រំដែនកំណត់ (ពោលគឺ `close_notify` ពីភាគីបញ្ចប់) ត្រូវបានធ្វើឱ្យស្តង់ដារជា EOF ធម្មតា។
-- `NetCfg::tls_mode` ផ្ដល់ជំរើស `Disabled`、`Allow`、`Require`៖ នៅពេលមិនបានកំណត់វិញ្ញាបនបត្រ `Allow` នឹងធ្លាក់ចុះទៅជា `Disabled` ដែលអាចចាប់ផ្ដើមដោយគ្មានវិញ្ញាបនបត្របាន។ `Require` នឹងត្រឡប់ SQLSTATE `28000` ចំពោះ `StartupMessage` ប្រភេទអត្ថបទធម្មតា។
-- វិញ្ញាបនបត្រ TLS អាចត្រូវបានប្ដូរក្ដៅតាមខឺតាមរយៈ `TlsAcceptorSlot`។ SIGHUP ជំរុញឱ្យអានឯកសារឡើងវិញ ខណៈដែលការចាប់ដៃដែលកំពុងដំណើរការនៅតែបន្តប្រើវិញ្ញាបនបត្រចាស់។
-- `PgStream` ជួលប្លុក 4 KiB ពីប៊ូហ្វរតែនៅពេលអានលើកដំបូងប៉ុណ្ណោះ ហើយហ្វ្រេមធម្មតាមិនត្រូវបានចម្លងទេ។ នៅពេលស្ងប់ស្ងាត់ វាមិនកាន់កាប់ប៊ូហ្វរអាន/សរសេរទេ ហើយការរង់ចាំស្ងប់ស្ងាត់គ្រប់តែ `AsyncReadable::readable()` ប៉ុណ្ណោះ។ ការផុតកំណត់ពេលមិនលុបចោល `io.read` ដែលកំពុងដំណើរការទេ។
-- ការភ្ជាប់ប្រភេទអត្ថបទធម្មតា និង kTLS អាចត្រូវបានធ្វើឱ្យស្ងប់ស្ងាត់ទៅជា `IdleState` ដោយប្រើ `into_idle` ហើយ park ចូលក្នុង `hio::idle::IdleTcpSet`។ `from_idle` បន្តការអានបន្ទាប់ ហើយប្រសិនបើនៅមានបៃតងក្នុងប៊ូហ្វរ វានឹងត្រឡប់ `WouldBlock`។ ការអានលើកដំបូងសម្រាប់អត្ថបទធម្មតាប្រើ `recv_managed()`។
-- `CancelHub` រ៉ូត `CancelReq` ទៅកាន់ខឺដែលស្ថិតក្នុងសេស្យុងតាម `pid % core_cnt`។ `CancelRegistry` រក្សាទុកតែ MAC មានគន្លឹះទំហំ 16 បៃតងប៉ុណ្ណោះ ហើយ `derive_cancel_secret` អាចបង្កើតគន្លឹះដោយគ្មានស្ថានភាពតាម `pid` ជំនាន់ការភ្ជាប់ និងកំណែពិធីការ។
-- `Shutdown` ត្រូវបានដាស់ឱ្យដំណើរការដោយ `watch_shutdown_with` និងការផ្សព្វផ្សាយបិទរបស់ `hio::chan` ហើយ `wait()` មិនកំណត់ចន្លោះពេលស្ទង់មតិទេ។
-- ភាគីក្រាហ្វិកប្រើ `connect_tcp` (Happy Eyeballs v2) និង `connect_uds` ដើម្បីដាស់ទូរសព្ទដោយឯកសណ្ឋាន។ `PgReplClient` ផ្ដល់ការភ្ជាប់ចម្លងចេញខាងក្រៅ។
+- ខឺរនីមួយៗស្ដាប់លើអាសយដ្ឋាន TCP ដូចគ្នាតាមរយៈ `bind_reused`; ខឺនែលបំណែងចែកការតភ្ជាប់ទៅកាន់ជួររងរបស់ខឺរនីមួយៗ។ ចំណុចប្រទាក់ដូចគ្នានេះក៏គាំទ្រសុក្កែតក្នុងស្រុកក្នុងទម្រង់ `/tmp/.s.PGSQL.<port>` ផងដែរ។
+- វគ្គសារចាប់ផ្ដើមអនុញ្ញាតឱ្យប្រើកំណែរងណាមួយក៏បាននៃកំណែធំទី 3; កំណែរងដែលខ្ពស់ជាង 3.2 ត្រូវបានបញ្ជូនទៅម៉ាស៊ីនមេសម្រាប់វិធីសំណង់បម្រុង ដែលនឹងផ្ញើ `NegotiateProtocolVersion`។ ស្រទាប់ដឹកជញ្ជូនមិនបដិសេធតាំងពីដំបូងទេ។
+- `SSLRequest` ត្រូវបានអាប់ក្រេដនៅនឹងកន្លែងទៅ [hio_tls](https://atomgit.com/net3/hio/tree/main/tls); ការតភ្ជាប់ទាំងអស់ចែករំលែកប៊ូហ្វស្ទូល `NetCore::shared_pool()` របស់ខឺរនីមួយៗ។
+- នៅពេលអក្សរដំបូងគឺ `0x16` TLS ដោយផ្ទាល់ (`sslnegotiation=direct`) កំពុងដំណើរការ៖ ត្រូវមើលទុកមុនដើម្បីឱ្យអក្សរនៅតែស្ថិតក្នុងជួរទទួលរបស់ខឺនែល; ស្រទាប់ TLS អាន ClientHello ដោយផ្ទាល់ ដោយមិនចាំបាច់ភ្ជាប់ប្រូហ្វិក ឬរង់ចាំ `SSLRequest` ឡើយ។
+- នៅពេលលក្ខណៈ `tls` របស់ `hio` ត្រូវបានបើក ចរាចរណ៍នឹងឆ្លងកាត់ kTLS៖ បន្ទាប់ពីការចាប់ដៃបញ្ចប់ គន្លឹះចរាចរណ៍ត្រូវបានប្រគល់ទៅខឺនែល ហើយស្ថានភាព TLS នៅផ្នែក user-space ត្រូវបានកំណត់ជាសូន្យ; `-EIO` ដែលខឺនែលរាយការណ៍នៅតាមព្រំដែនកំណត់ត្រា (peer `close_notify`) ត្រូវបានធ្វើឱ្យស្តង់ដារទៅជា EOF ស្អាត។
+- `NetCfg::tls_mode` ផ្ដល់ជម្រើស `Disabled`, `Allow` និង `Require`៖ នៅពេលគ្មានវិញ្ញាបនបត្រត្រូវបានកំណត់ `Allow` នឹងធ្លាក់កម្រិតទៅជា `Disabled` ដែលអនុញ្ញាតឱ្យចាប់ផ្ដើមដោយគ្មានវិញ្ញាបនបត្រ; `Require` នឹងប្រគល់ SQLSTATE `28000` សម្រាប់ `StartupMessage` ប្រភេទអត្ថបទសាមញ្ញ។
+- វិញ្ញាបនបត្រ TLS អាចត្រូវបានប្ដូរដោយក្ដៅតាមខឺរនីមួយៗតាមរយៈ `TlsAcceptorSlot`; SIGHUP ជំរុញឱ្យអានឯកសារឡើងវិញ ខណៈដែលការចាប់ដៃដែលកំពុងដំណើរការបន្តប្រើវិញ្ញាបនបត្រចាស់។
+- `PgStream` ខ្ចីយកប្លុកទំហំ 4 KiB មួយពីប៊ូហ្វស្ទូលតែនៅពេលអានលើកដំបូងប៉ុណ្ណោះ; ក្របខណ្ឌធម្មតាមិនត្រូវបានចម្លងទេ។ គ្មានប៊ូហ្វស្ត្រអាន/សរសេរណាមួយត្រូវបានរក្សាទុកនៅពេលស្ងប់ស្ងាត់ទេ; ការរង់ចាំនៅពេលស្ងប់ស្ងាត់គ្រប់តែ `AsyncReadable::readable()` ប៉ុណ្ណោះ ហើយការផុតកំណត់ពេលមិនបញ្ឈប់ `io.read` ដែលកំពុងដំណើរការឡើយ។
+- ទាំងការតភ្ជាប់ប្រភេទអត្ថបទសាមញ្ញ និង kTLS អាចត្រូវបានបម្លែងទៅជា `IdleState` តាមរយៈ `into_idle` ហើយដាក់ឈប់ក្នុង `hio::idle::IdleTcpSet`; `from_idle` បន្តការអានបន្ទាប់ និងប្រគល់ `WouldBlock` នៅពេលនៅមានអក្សរដែលត្រូវបានរក្សាទុកក្នុងប៊ូហ្វស៍។ ការអានប្រភេទអត្ថបទសាមញ្ញលើកដំបូងនឹងឆ្លងកាត់ `recv_managed()`។
+- `CancelHub` ផ្ញើ `CancelReq` ទៅកាន់ស្នូលសេសិនតាមរយៈ `pid % core_cnt`; `CancelRegistry` រក្សាទុកតែ MAC ដែលមានគន្លឹះទំហំ 16 បាយ, និង `derive_cancel_secret` បង្កើតគន្លឹះដោយមិនរក្សាស្ថានភាពពី `pid`, ជំនាន់ការតភ្ជាប់, និងកំណែពិធីការ។
+- `Shutdown` ត្រូវបានជំរុញដោយ `watch_shutdown_with` និងការផ្សព្វផ្សាយបិទរបស់ `hio::chan`; `wait()` មិនប្រើរយៈពេលសួរទេ។
+- អតិថិជនរួមបញ្ចូលការតភ្ជាប់ `connect_tcp` (Happy Eyeballs v2) និង `connect_uds`; `PgReplClient` ផ្តល់នូវការតភ្ជាប់ការចម្លងតាមហេតុផលចេញទៅខាងក្រៅ។
 
 ## ការប្រើប្រាស់
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// បញ្ជូនវិញនូវហ្វ្រេមពិធីការនីមួយៗបន្ទាប់ពីកញ្ចប់ចាប់ផ្ដើម។
+// ឆ្លុះបញ្ចាំងគ្រប់ក្តារពិធីការបន្ទាប់ពីកញ្ចប់ចាប់ផ្តើម។
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // នៅពេលគ្មានសំណើរង់ចាំអាន ឱ្យសរសេរត្រឡប់ភ្លាមៗ ដើម្បីជៀសវាងការពន្យារ ACK។
+    // សរសេរយកវិញភ្លាមៗនៅពេលគ្មានការអានកំពុងរង់ចាំ ដើម្បីជៀសវាង ACK យឺត។
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-នៅពេលដំណើរការពហុខឺ ប្រើ `#[hio::main(core_cnt = 2, mode = "each")]` ដើម្បីឱ្យខឺនីមួយៗដំណើរការកូដភ្ជាប់ដូចគ្នា ហើយអាចចែករំលែកអាសយដ្ឋានបាន។ ឧទាហរណ៍ពេញលេញមាននៅក្នុង `examples/echo.rs`។
+សម្រាប់ runtime ដែលមានស្នូលច្រើន ប្រើ `#[hio::main(core_cnt = 2, mode = "each")]`; ស្នូលនីមួយៗដំណើរការតក្កវិធីតភ្ជាប់ដូចគ្នាដើម្បីចែករំលែកអាសយដ្ឋាន។ សូមមើល `examples/echo.rs` សម្រាប់ឧទាហរណ៍ពេញលេញ។
 
-## ចំណុចប្រទាក់
+## API
 
-### ការតាមដាន
+### ការស្តាប់
 
-- `Listener::bind_tcp`៖ ភ្ជាប់ TCP ដោយប្រើ `bind_reused` ដែលអនុញ្ញាតឱ្យខឺជាច្រើនភ្ជាប់ទៅអាសយដ្ឋានដូចគ្នា។
-- `Listener::bind_uds`៖ ភ្ជាប់ Unix domain socket។ `uds_path(port)` ផ្ដល់អាសយដ្ឋានស្តង់ដាររបស់ PostgreSQL។
-- `Listener::accept`៖ ទទួលការភ្ជាប់ និងបញ្ចប់ការចរចា `SSLRequest`/TLS តាមតម្រូវការ ហើយត្រឡប់ `Incoming::Conn` ឬ `Incoming::Cancel`។
-- `Listener::serve`៖ ដំណើរការសេស្យុងនីមួយៗនៅក្នុងខ្សែដំណើរការតែមួយ។ សេស្យុងដំណើរការព្រមគ្នាទាំងអស់ត្រូវបានប្រគល់ទៅ `anydb_net::CoreServer` ដើម្បីកំណត់កាលវិភាគ។
-- `NetCfg`៖ កំណត់ឆានែលហ្វ្រេម TLS `TlsMode` ការរ៉ូតការលុបចោល រយៈពេលរង់ចាំចាប់ផ្ដើម និង `TCP_NODELAY` (បើកជាស្តង់ដារ)។ `tcp_defer_accept`、`keep_alive` និង `tcp_user_timeout` ត្រូវបានផ្គូផ្គងទៅ `TCP_DEFER_ACCEPT`、`TCP_KEEP*` និង `TCP_USER_TIMEOUT` រៀងៗខ្លួន ហើយត្រូវបានបិទជាស្តង់ដារ។ ប្រសិនបើផ្នែកខាងក្រោយមិនគាំទ្រជម្រើសទាំងនោះ វានឹងត្រឹមតែកត់ត្រាលក្ខណៈវិនិច្ឆ័យប៉ុណ្ណោះ ដោយមិនបញ្ឈប់ការទទួលទេ។ `effective_tls_mode` ផ្ដល់យុទ្ធសាស្ត្រដែលត្រូវបានអនុវត្តជាក់ស្ដែង។
-- ការតាមដានមិនកំណត់ `SO_RCVBUF`/`SO_SNDBUF` ទេ ដោយប្រគល់ប៊ូហ្វរទទួល/ផ្ញើទៅឱ្យកែរណែលកែសម្រួលដោយស្វ័យប្រវត្តិ។
+- `Listener::bind_tcp`: តភ្ជាប់ TCP តាមរយៈ `bind_reused`; ស្នូលច្រើនអាចតភ្ជាប់អាសយដ្ឋានដូចគ្នា។
+- `Listener::bind_uds`: តភ្ជាប់ Unix domain socket; `uds_path(port)` ផ្តល់ផ្លូវស្តង់ដាររបស់ PostgreSQL។
+- `Listener::accept`: ទទួលការតភ្ជាប់ និងបញ្ចប់ការចរចា `SSLRequest`/TLS តាមតម្រូវការ ដោយផ្តល់ត្រឡប់ `Incoming::Conn` ឬ `Incoming::Cancel`។
+- `Listener::serve`: គ្រប់គ្រងសេសិននីមួយៗតាមលំដាប់; សេសិនដែលកើតឡើងជាមួយគ្នាត្រូវបានបញ្ជូនទៅ `anydb_net::CoreServer` ដោយស្មើៗគ្នា។
+- `NetCfg`: កំណត់រចនាសម្ព័ន្ធ channel ក្តារ, TLS, `TlsMode`, ការផ្ញើការលុបចោល, រយៈពេលចាប់ផ្តើម, និង `TCP_NODELAY` (បើកដោយស្តង់ដារ); `tcp_defer_accept`, `keep_alive` និង `tcp_user_timeout` ត្រូវបានផ្គូផ្គងទៅ `TCP_DEFER_ACCEPT`, `TCP_KEEP*` និង `TCP_USER_TIMEOUT` រៀងៗខ្លួន ដែលទាំងអស់បិទដោយស្តង់ដារ—ប្រសិនបើ backend មិនគាំទ្រជម្រើសណាមួយ កំណត់សម្គាល់ debug នឹងត្រូវបានកត់ត្រាដោយមិនរារាំងការទទួល; `effective_tls_mode` រាយការណ៍នយោបាយអនុវត្តពិតប្រាកដ។
+- អ្នកស្តាប់មិនកំណត់ `SO_RCVBUF`/`SO_SNDBUF` ទេ; ប៊ូហ្វ័រទទួល និងប៊ូហ្វ័របញ្ជូន ត្រូវបានទុកឱ្យកែរណាធ្វើការកែតម្រូវដោយស្វ័យប្រវត្តិ។
 
-### សេស្យុង
+### សេសិន
 
-- `Conn::read_startup`៖ អានកញ្ចប់ចាប់ផ្ដើម។
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`៖ អាន/សរសេរហ្វ្រេមតាមប្រភេទ។
-- `PgStream::buffered_in`៖ ចំនួនបៃតងសំណើដែលត្រូវបានរក្សាទុកក្នុងប៊ូហ្វរតែមិនទាន់ត្រូវបានប្រើទេ។
-- `PgStream::pending_out`៖ ចំនួនបៃតងឆ្លើយតបដែលកំពុងរង់ចាំ flush។
-- `Conn::into_idle` / `Conn::from_idle`៖ ធ្វើឱ្យការភ្ជាប់ស្ងប់ស្ងាត់ និងស្ដារឡើងវិញ។ `PgStream::into_idle` នឹងត្រឡប់ `Error::IdleWouldBlock` ប្រសិនបើនៅមានប៊ូហ្វរទទួល/ផ្ញើ។
+- `Conn::read_startup`: អានវគ្គបញ្ជាចាប់ផ្តើម។
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: I/O វគ្គដែលមានប្រភេទ។
+- `PgStream::buffered_in`: ចំនួនបៃតេកសំណើដែលបានរក្សាទុកក្នុងប៊ូហ្វ័រ ប៉ុន្តែមិនទាន់ត្រូវបានប្រើ។
+- `PgStream::pending_out`: ចំនួនបៃតេកឆ្លើយតបដែលកំពុងរង់ចាំឱ្យបញ្ចេញ។
+- `Conn::into_idle` / `Conn::from_idle`: បំបែក និងស្តារតភ្ជាប់ស្ងប់ស្ងាត់ឡើងវិញ; `PgStream::into_idle` ត្រឡប់ `Error::IdleWouldBlock` នៅពេលប៊ូហ្វ័របញ្ជូន ឬទទួលនៅតែមាន។
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`៖ អត្ថបទធម្មតា ការបញ្ចូលគ្នា និង TLS បង្ខំ។ `Require` បដិសេធខាងចាប់ផ្ដើមប្រភេទអត្ថបទធម្មតា និងផ្គូផ្គងទៅ `28000`។
-- `TlsSource::pem` / `der`：ប្រភពវិញ្ញាបនបត្រ គាំទ្រឯកសារ PEM ឬ DER ដែលបង្កើតនៅពេលដំណើរការ។
-- `TlsAcceptorSlot::new` / `with_pool`：បង្កើត acceptor សម្រាប់ core នេះ ចែករំដោះ buffer pool។
-- `TlsAcceptorSlot::reload` / `install`：អានឡើងវិញ ឬជំនួសវិញ្ញាបនបត្រ។
-- `TlsAcceptorSlot::arm_reload`：SIGHUP ផ្លាស់ប្តូរ hot ដោយស្វ័យប្រវត្តិ។
+- `TlsMode::{Disabled, Allow, Require}`: អត្ថបទធម្មតា អត្ថបទច្របូកច្របល់ និង TLS ដែលត្រូវបានបង្ខំ; `Require` បដិសេធខ្សែអត្ថបទធម្មតានៅពេលចាប់ផ្តើម ហើយផ្គូផ្គងទៅ `28000`។
+- `TlsSource::pem` / `der`: ប្រភពវិញ្ញាបនបត្រ គាំទ្រឯកសារ PEM ឬ DER ដែលបង្កើតនៅពេលដំណើរការ។
+- `TlsAcceptorSlot::new` / `with_pool`: បង្កើតអ្នកទទួលសម្រាប់កូរនេះ ដោយចែករំលែកទំព័រ (pool) ប៊ូហ្វ័រ។
+- `TlsAcceptorSlot::reload` / `install`: ផ្ទុកឡើងវិញ ឬជំនួសវិញ្ញាបនបត្រ។
+- `TlsAcceptorSlot::arm_reload`: ជំនួសដោយក្តៅដោយស្វ័យប្រវត្តិនៅពេលទទួល SIGHUP។
 
-### បោះបង់ និងបិទម៉ាស៊ីន
+### ការលុបចោល និងការបិទ
 
-- `CancelReq`：POD កំណត់ប្រវែង បន្ថ្ជី pid ប្រវែងសោ និង buffer សោ 256 បាយត; `new` ពិនិត្យ 4 ដល់ 256 បាយត `secret_slice` យក prefix ដែលមានសុទ្ធ។
-- `CancelHub::new`：បង្កើត mailbox មិនមាន lock សម្រាប់រាល់ core។
-- `CancelHub::pid_for` / `owner_of` / `route`：ចែកចាយ កំណត់ទីតាំង និង route ពេញលេញ `CancelReq` តាម pid; `route_u32` ឆ្លើយតបការហៅមិនមានសោពីមុន។
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`：ចុះបញ្ជីសម្រក់នៅ core នេះ និងពិនិត្យពេលវេលាថេរ កម្មវិធីរក្សាតែ MAC 16 បាយត; `register_u32` ឆ្លើយតបការហៅពីមុន។
-- `CancelRegistry::register_derived` / `derive_cancel_secret`：derive មិនមាន state `CancelKey` តាម `pid` `conn_epoch` និង version protocol សម្រក់សុញ្យមិនចាំបាច់រក្សាសោ។
-- `is_ktls_close_notify`：អត្តសញ្ញាណ `EIO` នៅព្រំដែន record kTLS។
-- `serve_cancel`：ប្រើប្រាស់ការសុំបោះបង់នៅ core ដែលសម្រក់កំពុងដំណើរការ ពិនិត្យមិនជោគជ័យមិនបង្កើត `AbortToken`។
-- `Shutdown`：clone ការចែករំដោះ latch SIGINT/SIGTERM និងការផ្សព្វផ្សាយបិទ `wait` រង់ចាំដោយ event-driven `trigger` បង្កើតដោយដៃ។
+- `CancelReq`: POD ទំហំថេរដែលផ្ទុក pid ប្រវែងសោ និងប៊ូហ្វ័រសោទំហំ 256 បៃតេក; `new` ផ្ទៀងផ្ទាត់ពី 4 ដល់ 256 បៃតេក ហើយ `secret_slice` ត្រឡប់ផ្នែកមុខដែលត្រឹមត្រូវ។
+- `CancelHub::new`: បង្កើតប្រអប់ទទួលដែលមិនត្រូវការ lock សម្រាប់កូរនីមួយៗ។
+- `CancelHub::pid_for` / `owner_of` / `route`: ចែករំលែក រកឃើញ និងបញ្ជូន `CancelReq` ពេញលេញតាម pid; `route_u32` អាចប្រើរួមគ្នាជាមួយការហៅ zero-key ជំនាន់ចាស់។
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: ចុះបញ្ជីសេសិនលើកូរនេះ ដោយមានការផ្ទៀងផ្ទាត់ក្នុងពេលថេរ; ចំណុចទិន្នន័យរក្សាទុកតែ MAC ទំហំ 16 បៃតេក; `register_u32` អាចប្រើរួមគ្នាជាមួយការហៅជំនាន់ចាស់។
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: ទាញយក `CancelKey` ដោយគ្មានស្ថានភាពពី `pid`  `conn_epoch` និងកំណែពិធីការ; សេសិនស្ងប់ស្ងាត់មិនចាំបាច់រក្សាទុកសោទេ។
+- `is_ktls_close_notify`: រកឃើញ `EIO` នៅព្រំដែនកំណត់ត្រា kTLS។
+- `serve_cancel`: ប្រើប្រាស់សំណើលុបចោលលើកូរដែលសេសិនស្ថិតនៅ; ការផ្ទៀងផ្ទាត់បរាជ័យមិនបង្ក `AbortToken` ទេ។
+- `Shutdown`: ចម្លង latch SIGINT/SIGTERM ដែលចែករំលែក និងការប្រកាសបិទ; `wait` រារាំងដោយផ្អែកលើព្រឹត្តិការណ៍ ហើយ `trigger` ចាប់ផ្តើមដោយដៃ។
 
-### ក្នុងផ្នែក client
+### អ្នកប្រើប្រាស់
 
-- `connect_tcp`：Happy Eyeballs v2 ឈ្មោះដំបូង resolve dual-stack រួច interleaved ប្រកួត។
-- `connect_uds`：dial socket ក្នុងមូលដ្ឋាន។
-- `dial`：ជ្រើសរើសរួមតាម `Endpoint`។
-- `ReplCfg`、`PgReplClient`：ដំណើរការជាមួយ `replication=database` ឆ្លើយតប SCRAM-SHA-256 TLS user-mode ជ្រើសរើសបាន (មិនបើក key extraction) `start_replication` បញ្ជូន `START_REPLICATION` និង consume ដល់ `CopyBothResponse` បន្ទាប់មក ផ្ញើ-ទទួល `XLogData` `PrimaryKeepalive` និង `StandbyStatusUpdate`; `stream_mut` ឱ្យការបញ្ជា replica ផ្សេង reuse កênh frame ដូចគ្នា។
+- `connect_tcp`: Happy Eyeballs v2 ដោះស្រាយឈ្មោះម៉ាស៊ីនសម្រាប់ dual-stack ជាមុន រួចបន្តតភ្ជាប់តាមលំដាប់ប្រឡូក។
+- `connect_uds`: តភ្ជាប់ទៅសូកេតក្នុងស្រុក។
+- `dial`: ជ្រើសរើសដោយស្មើភាពផ្អែកលើ `Endpoint`។
+- `ReplCfg`, `PgReplClient`: ចាប់ផ្តើមជាមួយ `replication=database` ការផ្តល់សិទ្ធិ SCRAM-SHA-256 TLS ក្នុង user-space ជាជម្រើស (ដោយមិនដក key ចេញ); `start_replication` ផ្ញើ `START_REPLICATION` ហើយស៊ុបស្ទីលរហូតដល់ `CopyBothResponse` រួចទូទាត់ `XLogData`, `PrimaryKeepalive`, និង `StandbyStatusUpdate`; `stream_mut` អនុញ្ញាតឱ្យបញ្ជា replication ផ្សេងទៀតប្រើប្រាស់ឆានែល frame ដដែល។
 
-## ចំណុចរចនាសម្ព័ន្ធ
+## ចំណុចសំខាន់នៃការរចនា
 
-កម្មវិធីអាន buffer ចាប់ពី `BufPool` ប្រមូល: block ដំបូងកំណត់ 4 KiB ជាង frame មកដល់ក្នុង 1-2 ការអាន ចាប់ផ្តើម direct មិនបង្កើត copy ក្នុងកម្រិត frame។ ជាង pool limit 64 KiB ជាង frame fallback ទៅ stack buffer capacity ពហុដោយ current size រាល់ការអានជា amortized O(n); ពេល consume ពេញលេញ ហើយ ជាង 4 កម្មវិធីអាន block ហើយ buffer នឹង release កម្មវិធីសរសេរ buffer នឹង return ភ្លាមៗនឹង flush ការរក្សា idle មិនប្រើ user-mode buffer។
+Read buffers ត្រូវបានខ្ចីពី `BufPool`: ប្លុកទីមួយកំណត់ថេរនៅ 4 KiB ហើយនៅពេល frame មកដល់ក្នុងការអានមួយ ឬពីរ វាត្រូវបានយកមកប្រើដោយផ្ទាល់ ដោយគ្មានការចម្លងក្នុងមួយ frame។ Frame ដែលលើសពីកំណត់ pool 64 KiB ផ្លាស់ទៅ heap buffer វិញ ដោយសមត្ថភាពគុណពីរយើងទៅតាមទំហំបច្ចុប្បន្ន ហើយការអានប្រើពេល O(n) ជាមធ្យម; បន្ទាប់ពីប្រើប្រាស់ដល់ទីបំផុត buffers ដែលលើសពី 4 ប្លុកអានត្រូវបានលែងរកម។ Write buffers ត្រូវបានត្រឡប់ភ្លាមៗបន្ទាប់ពី flush ហើយការតភ្ជាប់ដែលទំនេរមិនកាន់ក្តី user-space buffers ទេ។
 
-ផ្នែកសរសេរ តាម frame ប្រមូលលើ batch។ បើ batch ជាង first segment capacity នឹង open second segment មិនទ្រង់ first segment ទាំងមូល copy ទៅ buffer ធំជាង; flush ដោយ `hio_buf::IoPair` ដាក់ segments ទាំងពីរទៅ `writev` មួយครั้ง pipeline response ជាទូទៅបង្កើត system call តែមួយ។
+ការសរសេរត្រូវបានប្រមូលជាកញ្ចប់ក្នុងមួយ frame។ នៅពេលកញ្ចប់លើសពីសមត្ថភាព segment ទីមួយ segment ទីពីរត្រូវបានបើកជំនួសការចម្លង segment ទីមួយទាំងមូលទៅក្នុង buffer ធំជាង; flush ប្រគល់ segment ទាំងពីរទៅ `writev` តែមួយតាម `hio_buf::IoPair` ដូច្នេះចម្លើយដែល pipelined ជាទូទៅនាំឱ្យមាន system call តែមួយ។
 
-TLS ការកំណត់ ដោយ rustls តាម `Arc` រក្សា នេះជា shared boundary តែមួយសម្រាប់ crate នេះ; បន្ទាប់ពី connection តភ្ជាប់ រាល់ core រក្សាតែ `Rc<TlsAcceptor>` និង `Rc<BufPool>`។
+ការកំណត់ TLS ត្រូវបានរក្សាដោយ rustls ខាងក្រោយ `Arc`—ជាព្រំដែនរួមតែមួយគត់ក្នុង crate នេះ; បន្ទាប់ពីការតភ្ជាប់ត្រូវបានរៀបចំ core ម្តងៗរក្សាតែ `Rc<TlsAcceptor>` និង `Rc<BufPool>` ប៉ុណ្ណោះ។
 
-ការសុំបោះបង់ អាចព្រិល ទៅ core ណាមួយ `CancelHub` តែជ្រើស mailbox តាម pid មិនដាក់ lock; គោលដៅ core ដោយ constant-time ប្រៀបធៀប ពិនិត្យ MAC 16 បាយត ឬ derive សោ ពេល pass រួច ដោយ core នេះ `AbortSource` ជូនដំណឹង ការរក្សា។
+ពាក្យសុំបោះបង់អាចមកដល់ core ណាមួយ; `CancelHub` ជ្រើស inbox តាម pid ប៉ុណ្ណោះ ដោយមិនបន្ថែម locks ទេ។ Core គោលដៅផ្ទៀងផ្ទាត់ MAC 16-byte ឬ derived key តាមការប្រៀបធៀប constant-time និងគ្រាន់តែបន្ទាប់ពីការផ្ទៀងផ្ទាត់ `AbortSource` របស់ core នេះទើបជូនដំណឹង session។
 
-ដោយផ្ទាល់ TLS ប្រើ `MSG_PEEK` តែ probe មួយ បាយត មិនប្រើ ទទួល queue; ការ handshake ឆ្លើយតប និង replica frame ទាំងអស់ reuse ក្នុង set ដូចគ្នា `PgStream` និង per-core buffer pool។
+TLS ផ្ទាល់ប្រើ `MSG_PEEK` ដើម្បីពិនិត្យ byte តែមួយដោយមិនប្រើប្រាស់ receive queue; ការដៃចាប់ ការផ្តល់សិទ្ធិ និង frames replication ទាំងអស់ប្រើប្រាស់ `PgStream` ដដែល និង buffer pool ក្នុងមួយ core ដដែល។

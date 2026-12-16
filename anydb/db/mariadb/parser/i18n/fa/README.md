@@ -1,1 +1,1 @@
-# anydb_mariadb_parser
+# تجزیه‌گر anydb_mariadb

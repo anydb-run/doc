@@ -1,14 +1,14 @@
 # anydb_parser
 
-PostgreSQL 19 SQL 前端：单次扫描的 DFA 词法器、扁平 `AstArena` 与递归下降解析器。
+PostgreSQL 19 SQL 前端：单遍 DFA 词法器、扁平 `AstArena` 以及递归下降解析器。
 
-覆盖查询、DML、DDL、权限、事务、诊断语句、多组织扩展与逻辑复制命令，并提供 `i8`..`u128` 扩展整数类型、`$n` 与 `:name` 参数。
+覆盖查询、DML、DDL、权限、事务、诊断语句、多组织扩展及逻辑复制命令，支持从 `i8` 到 `u128` 的扩展整数类型以及 `$n` / `:name` 参数。
 
-标识符与字面量直接借用源码，关键字通过编译期 `phf` 表分类；语句、表达式和子句节点存放在连续节点池中，用 `StmtId`、`ExprAstId` 与 `NodeList` 寻址，单个节点不产生 `Box` 或嵌套 `Vec`。
+标识符和字面量直接从源代码借用；关键字通过编译期 `phf` 表进行分类。语句、表达式和子句节点驻留在一个连续的节点池中，通过 `StmtId`、`ExprAstId` 和 `NodeList` 寻址；单个节点不会分配 `Box` 或嵌套 `Vec`。
 
-## 使用
+## 用法
 
-解析查询并检查 CTE 与集合运算：
+解析查询并检查 CTE 和集合操作：
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-解析 DML 并检查冲突处理与 `RETURNING`：
+解析 DML 并检查冲突处理及 `RETURNING`：
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // 多行 VALUES、ON CONFLICT 与 RETURNING
+  // 多行 VALUES、ON CONFLICT 及 RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-只解析表达式时使用 `parse_expression`：
+仅解析表达式时使用 `parse_expression`：
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // 扩展类型与命名参数
+  // 扩展类型和命名参数
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -71,23 +71,23 @@ fn main() -> anydb_parser::Result<()> {
 
 查询与数据操作：
 
-- `SELECT`：`WITH [RECURSIVE]`、集合运算、分组集、窗口、`ORDER BY`/`LIMIT`/`FETCH`、行锁、`FROM` 函数、`WITH ORDINALITY` 与 `ROWS FROM`。
-- 向量算子 `<->`、`<=>`、`<#>`、`<+>` 按通用算子优先级解析，可用于目标列、`WHERE` 与 `ORDER BY`。
+- `SELECT`：`WITH [RECURSIVE]`、集合操作、分组集、窗口、`ORDER BY`/`LIMIT`/`FETCH`、行锁定、`FROM` 函数、`WITH ORDINALITY` 及 `ROWS FROM`。
+- 向量运算符 `<->`、`<=>`、`<#>`、`<+>` 按通用运算符优先级解析，可出现在目标列、`WHERE` 及 `ORDER BY` 中。
 - `INSERT`：多行 `VALUES`、`INSERT ... SELECT`、`DEFAULT VALUES`、`OVERRIDING`、`ON CONFLICT ... DO UPDATE/NOTHING/SELECT`、`DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`、`RETURNING [WITH (OLD AS ..., NEW AS ...)]`。
-- PG 19 `DO SELECT` 语法门禁：缺 `RETURNING`、缺仲裁目标或 `RETURNING WITH` 别名冲突均在解析期返回 `42601`；仅改写一侧时，显式别名与另一侧默认的 `old`/`new` 重名同样报错。
+- PG 19 `DO SELECT` 语法门控：缺失 `RETURNING`、缺失仲裁目标，或 `RETURNING WITH` 别名冲突，均会在解析阶段返回 `42601`；当仅重写一侧时，与另一侧默认的 `old`/`new` 发生冲突的显式别名同样会触发错误。
 - `UPDATE`：`SET` 赋值、`FROM`、`WHERE CURRENT OF`、`RETURNING`。
 - `DELETE`：`USING`、`WHERE CURRENT OF`、`RETURNING`。
 - `MERGE`：`WHEN MATCHED`、`WHEN NOT MATCHED [BY SOURCE]`、连接源、`RETURNING`。
-- `COPY`：`FROM`/`TO`、`STDIN`/`STDOUT`/路径/`PROGRAM`、查询源与全部选项形式。
+- `COPY`：`FROM`/`TO`、`STDIN`/`STDOUT`/路径/`PROGRAM`、查询数据源，以及所有选项形式。
 
 DDL 与权限：
 
-- `CREATE/ALTER/DROP ORG`、`USE ORG`，以及 `SET`/`SHOW`/`RESET` 的 `org` 等会话参数。
+- `CREATE/ALTER/DROP ORG`、`USE ORG`，以及通过 `SET`/`SHOW`/`RESET` 设置的会话参数（如 `org`）。
 - `CREATE/ALTER/DROP DATABASE`、`SCHEMA`、`TABLE`、`INDEX`、`VIEW`、`MATERIALIZED VIEW`、`SEQUENCE`、`TYPE`、`DOMAIN`、`ROLE`、`USER`。
-- 列约束、表约束、主外键、`CHECK`、`DEFAULT`、`GENERATED ... AS (...)` 的 `STORED`/`VIRTUAL`、`UNIQUE NULLS [NOT] DISTINCT`、标识列。
-- `INDEX` 的 `UNIQUE`、`CONCURRENTLY`、`INCLUDE`、部分索引与访问方法，含 `hnsw`/`ivfflat` 的 `vector_l2_ops`、`vector_cosine_ops`、`vector_ip_ops` 算子类。
-- `CREATE/ALTER/DROP PUBLICATION`：`FOR ALL TABLES`、`FOR TABLE`（列清单与 `WHERE`）、`FOR TABLES IN SCHEMA`。
-- `CREATE/ALTER/DROP SUBSCRIPTION`：连接串、发布列表、`REFRESH`、`ENABLE`/`DISABLE` 与选项。
+- 列约束、表约束、主键/外键、`CHECK`、`DEFAULT`、带 `STORED`/`VIRTUAL` 的 `GENERATED ... AS (...)`、`UNIQUE NULLS [NOT] DISTINCT`，以及标识列。
+- 带 `UNIQUE`、`CONCURRENTLY`、`INCLUDE` 的 `INDEX`，部分索引，以及访问方法（包括 `hnsw`/`ivfflat` 的 `vector_l2_ops`、`vector_cosine_ops` 和 `vector_ip_ops` 操作符类）。
+- `CREATE/ALTER/DROP PUBLICATION`：`FOR ALL TABLES`、`FOR TABLE`（列列表及 `WHERE`）、`FOR TABLES IN SCHEMA`。
+- `CREATE/ALTER/DROP SUBSCRIPTION`：连接字符串、发布列表、`REFRESH`、`ENABLE`/`DISABLE`，以及选项。
 - `GRANT`/`REVOKE`、`TRUNCATE`、`COMMENT ON`、`LISTEN`/`NOTIFY`。
 - 行级安全：`ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`、`CREATE/ALTER/DROP POLICY`。
 - `CREATE/DROP TRIGGER`、`CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`。
@@ -96,44 +96,44 @@ DDL 与权限：
 
 - `BEGIN`/`START TRANSACTION`、`COMMIT`、`ROLLBACK`、`SAVEPOINT`、`RELEASE`、`ROLLBACK TO`。
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`、`SET`/`SHOW`/`RESET`。
-- `EXPLAIN` 的 `ANALYZE`、`BUFFERS`、`VERBOSE`、`COSTS`、`SETTINGS`、`WAL`、`TIMING`、`SUMMARY`、`MEMORY`、`SERIALIZE [TEXT|BINARY]`、`TIKV` 与 `FORMAT` 选项，以及 `DO $$ ... $$`。
-- 结构化工具语句：`VACUUM`、`ANALYZE`/`ANALYSE`、`CALL`、`REFRESH MATERIALIZED VIEW [CONCURRENTLY]`、`UNLISTEN`、`DISCARD`。
+- 带 `ANALYZE`、`BUFFERS`、`VERBOSE`、`COSTS`、`SETTINGS`、`WAL`、`TIMING`、`SUMMARY`、`MEMORY`、`SERIALIZE [TEXT|BINARY]`、`TIKV` 及 `FORMAT` 选项的 `EXPLAIN`，以及 `DO $$ ... $$`。
+- 实用语句：`VACUUM`、`ANALYZE`/`ANALYSE`、`CALL`、`REFRESH MATERIALIZED VIEW [CONCURRENTLY]`、`UNLISTEN`、`DISCARD`。
 
-未逐一建模的 PostgreSQL 语句（如 `REINDEX`）在括号配对校验通过后以 `Stmt::Generic` 保留关键字与范围；未知词或数字开头的非法语句直接报错。
+未被单独建模的 PostgreSQL 语句（例如 `REINDEX`）在通过括号匹配校验后，以其关键字和作用域保留为 `Stmt::Generic`；以未知单词或数字开头的无效语句将作为错误被拒绝。
 
-walsender 复制文本协议由独立入口解析，不经过 SQL 词法器，覆盖 `IDENTIFY_SYSTEM`、`TIMELINE_HISTORY`、`CREATE_REPLICATION_SLOT`、`DROP_REPLICATION_SLOT` 与 `START_REPLICATION`。
+walsender 文本复制协议通过专用入口点进行解析，该入口点绕过 SQL 词法分析器，涵盖 `IDENTIFY_SYSTEM`、`TIMELINE_HISTORY`、`CREATE_REPLICATION_SLOT`、`DROP_REPLICATION_SLOT` 和 `START_REPLICATION`。
 
 ## 接口
 
-### 入口
+### 入口点
 
-- `parse`：解析 `;` 分隔的多条语句，返回 `Parsed`（`AstArena` 与顶层 `StmtId` 列表）。
-- `parse_with`：按 `ParseOpt` 解析多条语句，可调小递归深度上限。
-- `parse_expression`：解析单个表达式，返回 arena 与 `ExprAstId`。
-- `parse_expression_with`：按 `ParseOpt` 解析单个表达式。
-- `parse_replication_cmd`：解析一条 walsender 复制命令，返回 `ReplicationCmd`。
-- `Lexer`：逐个产出 `Token`。
+- `parse`：解析多个以 `;` 分隔的语句，返回一个 `Parsed`（包含一个 `AstArena` 及顶层 `StmtId` 列表）。
+- `parse_with`：根据 `ParseOpt` 解析多个语句；可以降低递归深度限制。
+- `parse_expression`：解析单个表达式，返回 arena 和一个 `ExprAstId`。
+- `parse_expression_with`：根据 `ParseOpt` 解析单个表达式。
+- `parse_replication_cmd`：解析 walsender 复制命令，返回一个 `ReplicationCmd`。
+- `Lexer`：逐个输出 `Token`。
 - `lookup`：查询编译期关键字表。
 
 ### 节点池
 
-- `AstArena`：单一节点池与子节点链接池；`push`、`push_expr`、`push_stmt`、`push_list`。
-- `StmtId`、`ExprAstId`、`NodeId`：`u32` 索引句柄；`Span` 记录字节区间。
-- `NodeList`：连续子节点区间，`list_slice`、`list_iter` 无需分配。
-- `Stmt`：`Select`、`Insert`、`Update`、`Delete`、`Merge`、`Copy`、`Create`、`Alter`、`Drop`、`Grant`、`Truncate`、`Comment`、`Transaction`、`Prepare`、`Execute`、`Deallocate`、`Set`、`Show`、`Reset`、`Explain`、`Do`、`UseOrg`、`Vacuum`、`Analyze`、`Call`、`RefreshMaterializedView`、`Unlisten`、`Discard`、`Listen`、`Notify` 与 `Generic`。
+- `AstArena`：单一节点池与子节点链接池；提供 `push`、`push_expr`、`push_stmt`、`push_list` 方法。
+- `StmtId`、`ExprAstId`、`NodeId`：`u32` 索引句柄；`Span` 记录字节范围。
+- `NodeList`：连续子节点范围；`list_slice` 和 `list_iter` 无需内存分配。
+- `Stmt`：`Select`、`Insert`、`Update`、`Delete`、`Merge`、`Copy`、`Create`、`Alter`、`Drop`、`Grant`、`Truncate`、`Comment`、`Transaction`、`Prepare`、`Execute`、`Deallocate`、`Set`、`Show`、`Reset`、`Explain`、`Do`、`UseOrg`、`Vacuum`、`Analyze`、`Call`、`RefreshMaterializedView`、`Unlisten`、`Discard`、`Listen`、`Notify` 和 `Generic`。
 
 ### 表达式
 
-- `Expr`：列引用、字面量、参数、一元/二元运算、`IS` 系列谓词、`BETWEEN`、`IN`、`LIKE`、`SIMILAR TO`、`OVERLAPS`、强转、下标、字段选择、函数调用、`CASE`、数组、行构造、子查询、`EXISTS`、`COLLATE`、`AT TIME ZONE`、`DEFAULT`。
-- `TypeName`：限定名、类型修饰、数组维度与解析后的 `SqlType`。
+- `Expr`：列引用、字面量、参数、一元/二元运算、`IS` 族谓词、`BETWEEN`、`IN`、`LIKE`、`SIMILAR TO`、`OVERLAPS`、类型转换、下标、字段选择、函数调用、`CASE`、数组、行构造器、子查询、`EXISTS`、`COLLATE`、`AT TIME ZONE` 和 `DEFAULT`。
+- `TypeName`：限定名称、类型修饰符、数组维度以及解析后的 `SqlType`。
 
 ### 诊断
 
-- `Error`：类别、消息、行、列与字节偏移；`sqlstate` 返回 `42601`、`54001` 或 `22025`，`to_pg_diag` 附带线上位置。
-- 嵌套深度超过 `ParseOpt::max_depth`（默认 192，零值恢复默认）返回 `stack depth limit exceeded`。
+- `Error`：类别、消息、行号、列号及字节偏移；`sqlstate` 返回 `42601`、`54001` 或 `22025`；`to_pg_diag` 包含位置信息。
+- 若嵌套深度超过 `ParseOpt::max_depth`（默认值 192；零值恢复默认值），则返回 `stack depth limit exceeded`。
 
-## 回归门禁
+## 回归门控
 
-集成测试读取 `tool/pg_manifest.json` 中的全部 Tier-1 套件，对 `pg/src/test/regress/sql` 的语句逐条解析。
+集成测试从 `tool/pg_manifest.json` 加载所有第一层测试套件，并逐条解析 `pg/src/test/regress/sql` 中的每条语句。
 
-仅跳过 `expected` 标记为错误的负例，以及 psql 变量展开（`:name`）与 `\p`/`\r` 查询缓冲区等不发送到服务端的夹具片段；其余全部 Tier-1 语句零解析失败。
+仅跳过在 `expected` 中标记为错误的负面示例，以及永远不会发送到服务器的 fixture 片段（如 psql 变量展开（`:name`）和 `\p`/`\r` 查询缓冲区命令）；其余所有第一层语句必须解析通过，零失败。

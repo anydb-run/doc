@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-anydb:n verkkopääsykerros: jokainen hio-työydin kuuntelee itsenäisesti TCP- ja Unix-domain-soketteja, suorittaa PostgreSQL-aloitusneuvottelun ja TLS-päivityksen sekä tarjoaa kierrätettävän pakkauksenjakovirran, ydinten välisen peruutusreitityksen ja siistynyt sulkeutumisen.
+anydb:n verkkopääsykerros: jokainen hio-työydin kuuntelee itsenäisesti TCP- ja Unix-domain-socketeja, suorittaa PostgreSQL-käynnistyksen neuvottelun ja TLS-päivityksen sekä tarjoaa uudelleenkäytettäviä kehystettyjä virtauksia, ydinten välisen peruutusten reitityksen ja sulavan sammutuksen.
 
-[hio](https://atomgit.com/net3/hio) -pohjainen yhden ytimen ajoaika: kuumat reitit eivät jaa tilaa säikeiden välillä. Sulkeutuminen ajaa signaalin watch-mekanismin ja nollapuskurisen sulkeutumisbroadcastin, eikä kausittuja kyselyitä ole.
+Yhden ytimen aikakäyttöympäristö, joka perustuu [hio](https://atomgit.com/net3/hio) -kirjastoon; kuumat tietopolut eivät jaa tilaa säikeiden välillä. Sammutus käynnistyy signaaliseurannoilla ja nollapuskurilla toteutetulla sulkemisilmoituksella – säännöllistä kyselyä ei käytetä.
 
 ## Ominaisuudet
 
-- Jokainen ydin kuuntelee samaa TCP-osoitetta `bind_reused`-ominaisuudella, ja ydin jakaa yhteydet ytimien vakoille; sama rajapinta tukee myös `/tmp/.s.PGSQL.<port>` -muotoisia paikallisia soketteja.
-- Aloituspaketti hyväksyy pääversion 3 minkä tahansa aliversion; aliversiot, jotka ovat korkeampia kuin 3.2, ohjataan palvelimelle takaisinvetoon, ja se lähettää `NegotiateProtocolVersion`-viestin. Siirto-okerros ei hylkää niitä etukäteen.
-- `SSLRequest` päivitetään paikan päällä [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) -toteutukseksi, ja yhteys käyttää tämän ytimen `NetCore::shared_pool()` -puskurialuetta.
-- Kun ensimmäinen tavu on `0x16`, yhteys käsitellään suorana TLS-yhteytenä (`sslnegotiation=direct`): ensin tehdään peek-tunnistus, tavut jäävät ytimen vastaanottojonoon, ja TLS-kerros lukee ClientHelon suoraan ilman etuliitteen yhdistelyä tai `SSLRequest`-viestin odottamista.
-- Kun `hio`-ominaisuuden `tls`-tuki on käytössä, siirretään kTLS:ään: käsittelyllä valmistaessa salausavain luovutetaan ytimelle, ja käyttäjätilan TLS-tila nollataan. Ytimen merkintöjen rajalla ilmoittama `-EIO` (etäpään `close_notify`) normalisoidaan tavalliseksi EOF:ksi.
-- `NetCfg::tls_mode` tarjoaa tilat `Disabled`, `Allow` ja `Require`: jos varmenteita ei ole määritetty, `Allow` palautuu tilaan `Disabled`, joten palvelin voidaan käynnistää ilman varmenteita; `Require` palauttaa selkokieliselle `StartupMessage`-viestille SQLSTATE-koodin `28000`.
-- TLS-varmenteet voidaan vaihtaa kuumana yhdellä ytimellä `TlsAcceptorSlot`-ominaisuuden avulla. SIGHUP käynnistää tiedostojen uudelleenlatauksen, ja kesken olevat käsittelyt jatkavat vanhoilla varmenteilla.
-- `PgStream` vuokraa 4 KiB:n lohkon puskurialueelta vasta ensimmäisen lukan yhteydessä, eikä tavallisia paketteja kopioida. Tyhjäkäynnillä se ei pidä hallussaan luku- tai kirjoituspuskureita, ja odotus rajoittuu `AsyncReadable::readable()`-kutsuun; aikakatkaisu ei peruuta kesken olevaa `io.read`-operaatiota.
-- Selkokielisiä ja kTLS-yhteyksiä voidaan kuivata `into_idle`-operaatiolla tilaan `IdleState` ja parkkeerata `hio::idle::IdleTcpSet` -joukkoon. `from_idle` palauttaa yhteyden jatkolukemiseen; jos puskurissa on vielä tavuja, palautetaan `WouldBlock`. Selkokielinen ensimmäinen luku käyttää `recv_managed()`-operaatiota.
-- `CancelHub` reitittää `CancelReq`-viestit istunnon ytimeen kaavalla `pid % core_cnt`; `CancelRegistry` säilyttää vain 16 tavun avainistetun MAC-arvon, ja `derive_cancel_secret` voi tuottaa tilattoman avaimen `pid`:n, yhteyden sukupolven ja protokollaversion perusteella.
-- `Shutdown` herää `watch_shutdown_with`- ja `hio::chan`-sulkeutumisbroadcasteista, eikä `wait()` käytä kyselyjaksoa.
-- Asiakkaat käyttävät yhtenäisesti `connect_tcp` (Happy Eyeballs v2) - ja `connect_uds`-operaatioita yhteyden muodostamiseen; `PgReplClient` tarjoaa lähtevän loogisen kopioinnin yhteyden.
+- Jokainen ydin kuuntelee samaa TCP-osoitetta `bind_reused`-toiminnolla; ydin jakaa yhteydet ydinkohtaisille jonoille. Sama käyttöliittymä tukee myös paikallisia soketteja muodossa `/tmp/.s.PGSQL.<port>`.
+- Käynnistyspaketti hyväksyy minkä tahansa aliversion pääversiosta 3; aliveriot 3.2:n yläpuolella välitetään palvelimelle varahallintaa varten, jolloin palvelin lähettää `NegotiateProtocolVersion`. Siirtokerros ei hylkää yhteyttä etuajassa.
+- `SSLRequest` päivittyy paikan päällä [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) -kirjastoon; yhteydet käyttävät samaa ydinkohtaista `NetCore::shared_pool()`-puskuripoolia.
+- Kun ensimmäinen tavu on `0x16`, käytössä on suora TLS (`sslnegotiation=direct`): ensin tehdään esikatselu, jotta tavut pysyvät ytimen vastaanottojonossa; TLS-kerros lukee ClientHello:n suoraan ilman etuliitteen yhdistelyä tai `SSLRequest`-viestin odotusta.
+- Kun `hio`-kirjaston `tls`-ominaisuus on käytössä, liikenne kulkee kTLS:n kautta: kun käsittely on valmis, liikenneavaimet luovutetaan ytimelle ja käyttäjätilan TLS-tila nollataan; ytimen raportoima `-EIO` merkintöjen rajoilla (kumppanin `close_notify`) normalisoidaan siistiksi EOF:ksi.
+- `NetCfg::tls_mode` tarjoaa tilat `Disabled`, `Allow` ja `Require`: kun varmennetta ei ole määritetty, `Allow` alenee tilaan `Disabled`, mikä mahdollistaa nollavarmenteisen käynnistyksen; `Require` palauttaa SQLSTATE-koodin `28000` tekstimuotoiselle `StartupMessage`-viestille.
+- TLS-varmenteet vaihdetaan kuumana ydinkohtaisesti `TlsAcceptorSlot`-toiminnolla; SIGHUP käynnistää tiedoston uudelleenluku, kun taas kesken olevat käsittelyt jatkuvat vanhalla varmenteella.
+- `PgStream` lainaa 4 KiB:n lohkon puskuripoolista vain ensimmäisen lukukerran yhteydessä; tavallisia kehyksiä ei kopioida. Joutilaisuuden aikana lukemis- tai kirjoituspuskureita ei pidetä; joutilaisuusodotus ympäröi ainoastaan `AsyncReadable::readable()`-toimintoa, eikä aikakatkaisu peruuta kesken olevaa `io.read`-operaatiota.
+- Sekä tekstimuotoisia että kTLS-yhteyksiä voidaan kuivata tilaan `IdleState` `into_idle`-toiminnolla ja pysäyttää `hio::idle::IdleTcpSet`-rakenteeseen; `from_idle` jatkaa seuraavia lukemisia ja palauttaa `WouldBlock`-virheen, jos puskuroituja tavuja on jäljellä. Ensimmäinen tekstimuotoinen lukeminen kulkee `recv_managed()`-toiminnon kautta.
+- `CancelHub` ohjeistaa `CancelReq`-viestin istunnon ydintä varten `pid % core_cnt`-lausekkeella; `CancelRegistry` säilyttää vain 16 tavun avaimellinen MAC, ja `derive_cancel_secret` johtaa avaimet tilattomasti `pid`:stä, yhteyssukupolvesta ja protokollaversiosta.
+- `Shutdown` herätetään `watch_shutdown_with`-funktiolla ja `hio::chan`-kanavan sulkeutumisen levittämisellä; `wait()` ei käytä pollausväliä.
+- Asiakasohjelma yhdistää `connect_tcp`- (Happy Eyeballs v2) ja `connect_uds`-sovitukset; `PgReplClient` tarjoaa ulospäin suuntautuvia loogisen replikoinnin yhteyksiä.
 
 ## Käyttö
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Kaikki protokollapaketit aloituspaketin echo-vastauksen jälkeen.
+// Heijastaa jokaisen protokollakehyksen käynnistysviestin jälkeen.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // Jos luettavia pyyntöjä ei ole, data kirjoitetaan välittömästi takaisin viiveisen ACK:n välttämiseksi.
+    // Kirjoittaa vastauksen välittömästi, kun lukuja ei ole odottamassa, välttääkseen viivästyneen ACK:n.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-Moniydinkäytössä käytetään `#[hio::main(core_cnt = 2, mode = "each")]`-annotaatiota; jokainen ydin suorittaa saman kiinnityksen logiikan, jolloin osoite voidaan kierrättää. Täydellinen esimerkki on tiedostossa `examples/echo.rs`.
+Moniydinajentojen tapauksessa käytä `#[hio::main(core_cnt = 2, mode = "each")]`-attribuuttia; jokainen ydin suorittaa saman sitomislogiikan osoitteen jakamiseksi. Katso `examples/echo.rs`-tiedostosta täydellinen esimerkki.
 
-## Rajapinnat
+## API
 
 ### Kuuntelu
 
-- `Listener::bind_tcp`: kiinnittää TCP:n `bind_reused`-ominaisuudella; useat ytimet voivat kiinnittyä samaan osoitteeseen.
-- `Listener::bind_uds`: kiinnittää Unix-domain-soketin; `uds_path(port)` antaa PostgreSQL:n oletuspolun.
-- `Listener::accept`: hyväksyy yhteyden ja suorittaa tarvittaessa `SSLRequest`-/TLS-neuvottelun; palauttaa `Incoming::Conn`- tai `Incoming::Cancel`-arvon.
-- `Listener::serve`: käsittelee jokaisen istunnon inline-tilassa; samanaikaiset istunnot ohjataan yhtenäisesti `anydb_net::CoreServer`-sääntelijälle.
-- `NetCfg`: määrittää pakettikanavan, TLS:n, `TlsMode`-tilan, peruutusreitityksen, aloituksen aikarajan ja `TCP_NODELAY`-asetuksen (oletusarvoisesti käytössä). `tcp_defer_accept`, `keep_alive` ja `tcp_user_timeout` vastaavat vastaavasti `TCP_DEFER_ACCEPT`-, `TCP_KEEP*`- ja `TCP_USER_TIMEOUT`-asetuksia; ne ovat oletusarvoisesti pois päältä, ja jos alusta ei tue niitä, niistä kirjoitetaan vain debug-logeja ilman vastaanoton keskeyttämistä. `effective_tls_mode` kertoo käytännössä toteutetun TLS-strategian.
-- Kuuntelija ei aseta `SO_RCVBUF`-/`SO_SNDBUF`-arvoja, vaan jättää vastaanotto- ja lähetyspuskurit ytimen automaattisen säätelyn varaan.
+- `Listener::bind_tcp`: sitoo TCP-yhteyden `bind_reused`-metodilla; useampi ydin voi sitoa saman osoitteen.
+- `Listener::bind_uds`: sitoo Unix-domain-kaapelin; `uds_path(port)` palauttaa PostgreSQLin oletuspolun.
+- `Listener::accept`: hyväksyy yhteyden ja suorittaa tarvittaessa `SSLRequest`/TLS-neuvottelut, palauttaen joko `Incoming::Conn`- tai `Incoming::Cancel`-arvon.
+- `Listener::serve`: käsittelee jokaisen istunnon suorassa koodissa; samanaikaiset istunnot ohjataan tasaisesti `anydb_net::CoreServer`-toteutukseen.
+- `NetCfg`: määrittää ruutukanavat, TLS:n, `TlsMode`, peruutusreitityksen, käynnistysaikakatkaisun ja `TCP_NODELAY` (oletusarvoltaan käytössä); `tcp_defer_accept`, `keep_alive` ja `tcp_user_timeout` vastaavat vastaavasti kohteita `TCP_DEFER_ACCEPT`, `TCP_KEEP*` ja `TCP_USER_TIMEOUT`, ja kaikki ovat oletusarvoltaan pois päältä—jos taustajärjestelmä ei tue jotakin asetusta, siitä kirjataan debug-loki keskeyttämättä hyväksyntöjä; `effective_tls_mode` ilmoittaa todellisen toimeenpanopolitiikan.
+- Kuuntelijat eivät aseta `SO_RCVBUF`/`SO_SNDBUF`-parametreja; vastaanotto- ja lähetyspuskurit jätetään ytimen automaattisen säätelyn varaan.
 
 ### Istunnot
 
-- `Conn::read_startup`: lukee aloituspaketin.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: tyypitetyt pakettien luku- ja kirjoitusoperaatiot.
-- `PgStream::buffered_in`: puskuroitujen mutta käyttämättömien pyyntötavujen määrä.
-- `PgStream::pending_out`: flushia odottavien vastaustavujen määrä.
-- `Conn::into_idle` / `Conn::from_idle`: tyhjäkäyntiyhteyden kuivaus ja palautus; `PgStream::into_idle` palauttaa `Error::IdleWouldBlock`-virheen, jos vastaanotto- tai lähetyspuskureita on vielä jäljellä.
+- `Conn::read_startup`: lukee käynnistyspaketin.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: tyypitetyt ruutujen syöttö- ja lähetystoiminnot.
+- `PgStream::buffered_in`: pyyntöbaittien määrä, jotka on puskuroitu mutta joita ei ole vielä käsitelty.
+- `PgStream::pending_out`: vastausbaittien määrä, jotka odottavat tyhjennystä.
+- `Conn::into_idle` / `Conn::from_idle`: joutilaan yhteyden purkaminen ja palauttaminen; `PgStream::into_idle` palauttaa `Error::IdleWouldBlock`-virheen, jos lähetys- tai vastaanottopuskureita on vielä jäljellä.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: selkokielinen, sekasortoinen ja pakollinen TLS; `Require` hylkää selkokielisen aloituksen ja vastaa SQLSTATE-koodilla `28000`.
-- `TlsSource::pem` / `der`: Sertifikaatin lähde; tukee PEM-tiedostoja tai ajoaikana generoituja DER-tiedostoja.
-- `TlsAcceptorSlot::new` / `with_pool`: Luo tämän ytimen acceptorin ja jakaa puskuripoolin.
-- `TlsAcceptorSlot::reload` / `install`: Lue sertifikaatti uudelleen tai korvaa se.
-- `TlsAcceptorSlot::arm_reload`: SIGHUP käynnistää automaattisen kuumakorvauksen.
+- `TlsMode::{Disabled, Allow, Require}`: salaamaton yhteys, sekayhteys ja pakotettu TLS; `Require` torjuu salaamattoman käynnistyksen ja vastaa virhekoodia `28000`.
+- `TlsSource::pem` / `der`: varmenteen lähde, joka tukee PEM-tiedostoja tai ajoaikana luotuja DER-muotoisia varmenteita.
+- `TlsAcceptorSlot::new` / `with_pool`: luo tämän ytimen hyväksyjän, jaetaan puskuripooli.
+- `TlsAcceptorSlot::reload` / `install`: lataa varmenne uudelleen tai korvaa se.
+- `TlsAcceptorSlot::arm_reload`: automaattinen kuumakorvaus SIGHUP-signaalilla.
 
-### Peruutukset ja sammutus
+### Peruutus ja sammutus
 
-- `CancelReq`: Kiinteäkokoinen POD, joka sisältää pid:n, avaimen pituuden ja 256 tavun avainpuskurin; `new` tarkistaa 4–256 tavun pituuden, ja `secret_slice` ottaa voimassa olevan etuliitteen.
-- `CancelHub::new`: Luo jokaiselle ytimelle lukittoman vastaanottolaatikon.
-- `CancelHub::pid_for` / `owner_of` / `route`: Määritä, paikanna ja reititä täydellinen `CancelReq` pid:n perusteella; `route_u32` on yhteensopiva vanhojen ilman avainta tehtyjen kutsujen kanssa.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: Rekisteröi tämän ytimen istunto ja suorita vakioajoinen tarkistus; merkintä tallentaa vain 16 tavun MAC:n; `register_u32` on yhteensopiva vanhojen kutsujen kanssa.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`: Johda tilattomasti `CancelKey` `pid:n`, `conn_epoch:n` ja protokollaversion perusteella; joutilaat istunnot eivät tarvitse avainten tallentamista.
-- `is_ktls_close_notify`: Tunnistaa kTLS-tallenteiden rajat osoittavan `EIO`:n.
-- `serve_cancel`: Käsittele peruutuspyynnöt istunnon ytimellä; epäonnistunut tarkistus ei käynnistä `AbortToken`-ilmoitusta.
-- `Shutdown`: Kloonaa jaetut SIGINT/SIGTERM-lukitukset ja sammutuslähetys; `wait` odottaa tapahtumavetoisesti, ja `trigger` käynnistää manuaalisesti.
+- `CancelReq`: kiinteäkokoinen POD, joka sisältää prosessin tunnuksen, avaimen pituuden ja 256 baitin avainpuskurin; `new` tarkistaa, että pituus on 4–256 baittia, ja `secret_slice` palauttaa pätevän etuliitteen.
+- `CancelHub::new`: luo lukituksettomat saapuvat jonot jokaiselle ytimelle.
+- `CancelHub::pid_for` / `owner_of` / `route`: allokoi, paikantaa ja reitittää kokonaisen `CancelReq`-pyynnön prosessin tunnuksen perusteella; `route_u32` on yhteensopiva vanhempien nolla-avaimisten kutsujen kanssa.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: rekisteröi istunnon tälle ytimelle vakioajassa toteutettavalla tarkistuksella; tietueet tallentavat vain 16 baitin MAC-arvon; `register_u32` on yhteensopiva vanhempien kutsujen kanssa.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: johtaa tilattomasti `CancelKey`-avaimen prosessin tunnuksesta, `conn_epoch`-arvosta ja protokollaversiosta; joutilaat istunnot eivät tarvitse avainten tallentamista.
+- `is_ktls_close_notify`: havaitsee `EIO`-virheen kTLS-tallennusyksiköiden rajapinnoilla.
+- `serve_cancel`: käsittelee peruutuspyynnöt siinä ytimessä, jossa istunto sijaitsee; tarkistusvirheet eivät käynnistä `AbortToken`-toimea.
+- `Shutdown`: kloonaa jaetun SIGINT/SIGTERM-lukon ja sammutusviestin; `wait` pysähtyy tapahtumavetoisesti, ja `trigger` käynnistää toimen manuaalisesti.
 
 ### Asiakas
 
-- `connect_tcp`: Happy Eyeballs v2, jossa nimi ensin ratkaistaan kaksipinoisesti ja yhteydet kilpailevat vuorottelemalla.
-- `connect_uds`: Yhteyden muodostaminen paikalliseen pistorasiaan.
-- `dial`: Valinta yhdistetysti `Endpoint`-määritteen perusteella.
-- `ReplCfg`, `PgReplClient`: Käynnistyy parametrilla `replication=database` ja käyttää SCRAM-SHA-256-tunnistautumista; käyttäjätilan TLS on valinnainen (avainten poiminta ei ole käytössä); `start_replication` lähettää `START_REPLICATION`-käsikytkeen ja kuluttaa syötettä `CopyBothResponse`:een asti, minkä jälkeen välitetään `XLogData`, `PrimaryKeepalive` ja `StandbyStatusUpdate`; `stream_mut` mahdollistaa muiden replikointikomentojen käyttää samaa kehyskanavaa.
+- `connect_tcp`: Happy Eyeballs v2 – ratkaisee isännän nimen ensin kaksipinoisen verkon osalta, sitten vuorottelee yhteyksiä.
+- `connect_uds`: muodostaa yhteyden paikalliseen pistorasiaan.
+- `dial`: valitsee tasaisesti `Endpoint`-parametrin perusteella.
+- `ReplCfg`, `PgReplClient`: aloitus `replication=database`-moodilla, SCRAM-SHA-256-tunnistautuminen, valinnainen käyttäjätilan TLS (ilman avaimen noutoa); `start_replication` lähettää `START_REPLICATION`-kutsun ja kuluttaa yhden `CopyBothResponse`-vastauksen, jonka jälkeen se vaihtaa `XLogData`-, `PrimaryKeepalive`- ja `StandbyStatusUpdate`-viestejä; `stream_mut` mahdollistaa muiden replikointikomentojen käyttää samaa ruutukanavaa uudelleen.
 
-## Suunnittelun keskeiset kohdat
+## Suunnittelun keskeiset piirteet
 
-Lukupuskurit vuokrataan `BufPool`-poolista: ensimmäinen lohko on kiinteästi 4 KiB, ja kun kehys saapuu yhden tai kahden lukuoperaation aikana, se lainataan suoraan ilman kehyskohtaista kopiointia. Yli 64 KiB:n poolin rajan ylittävät kehykset siirtyvät pinopuskuriin, jonka kapasiteetti kaksinkertaistetaan nykyisen koon mukaan; lukeminen on amortisoidusti O(n). Kun puskuri on kulutettu kokonaan, yli neljän lukupalkin puskurit vapautetaan; kirjoituspuskurit palautetaan heti flushin jälkeen, eivätkä joutilaat yhteydet käytä käyttäjätilan puskureita.
+Lukupuskurit vuokrataan `BufPool`-resurssista: ensimmäinen lohko on kiinteästi 4 KiB:n kokoinen, ja kun ruutu saapuu yhden tai kahden lukukerran sisällä, se lainataan suoraan ilman ruutukohtaista kopiointia. Yli 64 KiB:n poolirajan ylittävät ruudut siirtyvät käyttämään pinonpuskuria, jonka kapasiteetti kaksinkertaistuu nykyisen koon perusteella ja joiden lukutoiminnot vievät amortisoituna O(n) aikaa; täydellisen kulutuksen jälkeen yli neljän lukulohkon kokoiset puskurit vapautetaan. Kirjoituspuskurit palautetaan välittömästi tyhjennyksen jälkeen, ja joutilaat yhteydet eivät pidä käyttäjätilan puskureita.
 
-Kirjoitukset kertyvät erinä kehyksittäin. Kun erä ylittää ensimmäisen osion kapasiteetin, avataan toinen osio, eikä ensimmäistä osiota enää kopioida kokonaan suurempaan puskuriin; flush välittää molemmat osiot `hio_buf::IoPair`-parina yhdelle `writev`-kutsulle, jolloin putkitettu vastaus aiheuttaa yleensä vain yhden järjestelmäkutsun.
+Kirjoitukset niputetaan ruutukohtaisesti. Kun nippu ylittää ensimmäisen segmentin kapasiteetin, toinen segmentti avataan sen sijaan, että koko ensimmäinen segmentti kopioitaisiin suurempaan puskuriin; tyhjennys luovuttaa molemmat segmentit yhdelle `writev`-kutsulle `hio_buf::IoPair`-rajan kautta, joten putkitetut vastaukset tuottavat tyypillisesti yhden järjestelmäkäytön.
 
-TLS-konfiguraation pitää rustls `Arc`-viittauksella, mikä on tämän crate:n ainoa jaettu rajapinta; yhteyden muodostamisen jälkeen kukin ydin säilyttää vain `Rc<TlsAcceptor>`- ja `Rc<BufPool>`-viittaukset.
+TLS-asetukset säilytetään rustlsin sisällä `Arc`-viittauksen takana — tämä on ainoa jaettu rajapinta tässä moduulissa; yhteyden muodostamisen jälkeen jokainen ydin säilyttää vain `Rc<TlsAcceptor>`- ja `Rc<BufPool>`-viittaukset.
 
-Peruutuspyynnöt voivat kohdistua mille tahansa ytimelle; `CancelHub` valitsee vastaanottolaatikon vain pid:n perusteella ilman lukkoja. Kohdeydin tarkistaa 16 tavun MAC:n tai johdetun avaimen vakioajoisella vertailulla, ja vasta hyväksynnän jälkeen tämän ytimen `AbortSource` ilmoittaa asiasta istunnolle.
+Peruutuspyyntöjä voi saapua mille tahansa ytimelle; `CancelHub` valitsee postilaatikon pelkän pid:n perusteella ilman lukkoja. Kohdeytin tarkistaa 16 tavun MAC-koodin tai johdetun avaimen vakioajassa toteutettavalla vertailulla, ja vasta tarkistuksen jälkeen kyseisen ytimen `AbortSource` ilmoittaa istunnolle.
 
-Suoraan TLS:iin käytetään `MSG_PEEK`-merkintää ainoastaan yhden tavun tutkimiseen kuluttamatta vastaanottojonon dataa; kätisotku, tunnistautuminen ja replikointikehykset käyttävät samaa `PgStream`-kanavaa sekä ydinperusteista puskuripoolia.
+Suora TLS käyttää `MSG_PEEK`-lippua yhden tavun tutkimiseen kuluttamatta vastaanottotukkoa; kädessäpysyntä, tunnistautuminen ja replikointiruudut käyttävät samaa `PgStream`-virtaa sekä ydinkohtaisia puskuriresursseja.

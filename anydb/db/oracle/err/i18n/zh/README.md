@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# 任何数据库 Oracle 错误

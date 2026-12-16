@@ -1,20 +1,20 @@
 # anydb_parser
 
-SQL frontend PostgreSQL 19: DFA lexikér pro jediné proieskávání, plochá `AstArena` a rekurzivně sestupující parser.
+Frontend PostgreSQL 19 SQL: jednopřechodový DFA lexikátor, plochá `AstArena` a rekurzivní sestupový parser.
 
-Pokrývá dotazy, DML, DDL, oprávnění, transakce, diagnostické příkazy, rozšíření pro více tenantů a příkazy logické replikace; poskytuje rozšířené celočíselné typy `i8`..`u128` a parametry `$n` i `:name`.
+Zahrnuje dotazy, DML, DDL, oprávnění, transakce, diagnostické příkazy, rozšíření pro více organizací a příkazy logické replikace, s rozšířenými celočíselnými typy od `i8`..`u128` a parametry `$n` / `:name`.
 
-Identifikátory a literály se přímo zapůjčují ze zdrojového kódu, klíčová slova se klasifikují pomocí tabulky `phf` v době kompilace; uzly příkazů, výrazů a klauzulí se ukládají do souvislého fondu uzlů a adresují pomocí `StmtId`, `ExprAstId` a `NodeList`. Jednotlivý uzel nevytváří `Box` ani vložený `Vec`.
+Identifikátory a literály jsou převzaty přímo ze zdroje; klíčová slova jsou klasifikována pomocí kompilační tabulky `phf`. Uzly příkazů, výrazů a klauzulí se nacházejí v souvislém poli uzlů, které jsou adresovány pomocí `StmtId`, `ExprAstId` a `NodeList`; žádný jednotlivý uzel nealokuje `Box` ani vložený `Vec`.
 
 ## Použití
 
-Parsovat dotaz a zkontrolovat CTE a množinové operace:
+Zaparsejte dotaz a prozkoumejte CTE a množinové operace:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Parsovat rekurzivní CTE
+  // Zaparsejte rekurzivní CTE
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Parsovat DML a zkontrolovat řešení konfliktů a `RETURNING`:
+Zaparsejte DML a prozkoumejte zpracování konfliktů a `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,7 +51,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Při parsování pouze výrazů použijte `parse_expression`:
+Použijte `parse_expression` při parsování pouze výrazů:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
@@ -69,71 +69,71 @@ fn main() -> anydb_parser::Result<()> {
 
 ## Pokrytí příkazů
 
-Dotazy a operace s daty:
+Dotazy a manipulace s daty:
 
-- `SELECT`: `WITH [RECURSIVE]`, množinové operace, grupovací množiny, okna, `ORDER BY`/`LIMIT`/`FETCH`, zamykání řádků, funkce v `FROM`, `WITH ORDINALITY` a `ROWS FROM`.
-- Vektorové operátory `<->`, `<=>`, `<#>` a `<+>` se parsovali dle priority obecných operátorů a lze je použít v seznamu cílů, `WHERE` i `ORDER BY`.
-- `INSERT`: víceřádkové `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]` a `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- Kontrola syntaxe `DO SELECT` v PG 19: chybějící `RETURNING`, chybějící cíl rozhodování nebo konflikt aliasů v `RETURNING WITH` vrací v době parsování chybu `42601`; při úpravě pouze jedné strany je chyba vyvolána i v případě, že se explicitní alias shoduje s výchozím `old`/`new` na druhé straně.
-- `UPDATE`: přiřazení pomocí `SET`, `FROM`, `WHERE CURRENT OF` a `RETURNING`.
-- `DELETE`: `USING`, `WHERE CURRENT OF` a `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, zdroj pro propojení a `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/cesta/`PROGRAM`, zdroj v podobě dotazu a všechny varianty možností.
+- `SELECT`: `WITH [RECURSIVE]`, množinové operace, skupinové množiny, okna, `ORDER BY`/`LIMIT`/`FETCH`, uzamčení řádků, funkce v `FROM`, `WITH ORDINALITY` a `ROWS FROM`.
+- Vektorové operátory `<->`, `<=>`, `<#>`, `<+>` jsou parsovány s obecnou předností operátorů a mohou se objevit v cílových sloupcích, `WHERE` a `ORDER BY`.
+- `INSERT`: víceřádkové `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- Syntaxová kontrola PG 19 pro `DO SELECT`: chybějící `RETURNING`, chybějící arbitrizační cíl nebo konflikt aliasů v `RETURNING WITH` vrací při parsaci chybu `42601`; pokud je přepsána pouze jedna strana, explicitní alias, který kolizuje s výchozím `old`/`new` na druhé straně, také vyvolá chybu.
+- `UPDATE`: přiřazování `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, zdroj spojení, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/cesta/`PROGRAM`, zdroj dotazu a všechny formy voleb.
 
 DDL a oprávnění:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT` a sesijní parametry jako `tenant` u `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` a parametry relace, např. `org`, přes `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Omezení sloupců, omezení tabulek, primární a cizí klíče, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` s `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` a identity sloupce.
-- Možnosti `INDEX` včetně `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, částečných indexů a přístupových metod, včetně kategorií operátorů `vector_l2_ops`, `vector_cosine_ops` a `vector_ip_ops` pro `hnsw`/`ivfflat`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (seznam sloupců a `WHERE`) a `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: připojovací řetězec, seznam publikací, `REFRESH`, `ENABLE`/`DISABLE` a možnosti.
+- Sloupcová omezení, tabulková omezení, primární a cizí klíče, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` s `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` a identitní sloupce.
+- `INDEX` s `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, částečné indexy a přístupové metody, včetně tříd operátorů `vector_l2_ops`, `vector_cosine_ops` a `vector_ip_ops` pro `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (seznam sloupců a `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: spojující řetězec, seznam publikací, `REFRESH`, `ENABLE`/`DISABLE` a volby.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Bezpečnost na úrovni řádků: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY` a `CREATE/ALTER/DROP POLICY`.
-- `CREATE/DROP TRIGGER` a `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
+- Zabezpečení na úrovni záznamu: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
 Řízení a diagnostika:
 
-- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE` a `ROLLBACK TO`.
-- `PREPARE`/`EXECUTE`/`DEALLOCATE` a `SET`/`SHOW`/`RESET`.
-- Možnosti `EXPLAIN` včetně `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` a `FORMAT`, stejně jako `DO $$ ... $$`.
-- Strukturované nástrojové příkazy: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN` a `DISCARD`.
+- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
+- `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
+- `EXPLAIN` s volbami `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` a `FORMAT`, stejně jako `DO $$ ... $$`.
+- Údržbové příkazy: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Výrazy PostgreSQL, které nebyly modelovány jednotlivě (např. `REINDEX`), se po úspěšné kontrole párování závorek zachovají jako `Stmt::Generic` s klíčovým slovem a rozsahem; neplatné výrazy začínající neznámým slovem nebo číslem vyvolají chybu.
+PostgreSQL příkazy, které nejsou modelovány jednotlivě (např. `REINDEX`), si po projití validace odpovídajících závorků zachovávají svá klíčová slova a rozsah jako `Stmt::Generic`; neplatné příkazy začínající neznámým slovem nebo číslem jsou odmítnuty jako chyby.
 
-Textový protokol replikace walsender se analyzuje nezávislým vstupním bodem, aniž by procházel lexikálním analyzátorem SQL, a pokrývá `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` a `START_REPLICATION`.
+Protokol textové replikace walsender je analyzován přes dedikovaný vstupní bod, který obchází SQL lexikátor a pokrývá `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` a `START_REPLICATION`.
 
 ## Rozhraní
 
 ### Vstupní body
 
-- `parse`: Analyzuje více výrazů oddělených `;` a vrací `Parsed` (`AstArena` a seznam `StmtId` na nejvyšší úrovni).
-- `parse_with`: Analyzuje více výrazů dle `ParseOpt` a umožňuje snížit horní mez rekurzivní hloubky.
-- `parse_expression`: Analyzuje jediný výraz a vrací arénu a `ExprAstId`.
-- `parse_expression_with`: Analyzuje jediný výraz dle `ParseOpt`.
-- `parse_replication_cmd`: Analyzuje jeden příkaz replikace walsender a vrací `ReplicationCmd`.
-- `Lexer`: Postupně generuje jednotlivé `Token`.
-- `lookup`: Vyhledávání v tabulce klíčových slov z fáze kompilace.
+- `parse`: Analyzuje více příkazů oddělených `;` a vrátí `Parsed` (objekt `AstArena` a seznam horních `StmtId`ů).
+- `parse_with`: Analyzuje více příkazů dle `ParseOpt`; limit hloubky rekurze lze snížit.
+- `parse_expression`: Analyzuje jeden výraz a vrátí arenu a `ExprAstId`.
+- `parse_expression_with`: Analyzuje jeden výraz dle `ParseOpt`.
+- `parse_replication_cmd`: Analyzuje příkaz replikace walsender a vrátí `ReplicationCmd`.
+- `Lexer`: Vydává `Token`y po jednom.
+- `lookup`: Dotazuje tabulku klíčových slov definovanou v čase kompilace.
 
-### Pool uzlů
+### Bazény uzlů
 
-- `AstArena`: Jediný pool uzlů a pool propojení poduzlů; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: Descriptory s indexem `u32`; `Span` zaznamenává bajtový rozsah.
-- `NodeList`: Souvislý interval poduzlů; `list_slice` a `list_iter` nevyžadují alokaci.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` a `Generic`.
+- `AstArena`: Jednotný bazén uzlů a bazén odkazů na poduzly; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` indexové identifikátory; `Span` eviduje rozmezí bajtů.
+- `NodeList`: Souvislé rozmezí poduzlů; `list_slice` a `list_iter` nevyžadují alokaci.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` a `Generic`.
 
 ### Výrazy
 
-- `Expr`: Odkazy na sloupce, literály, parametry, unární/binární operátory, predikáty řady `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, nutné převody, indexování, výběr polí, volání funkcí, `CASE`, pole, řádové konstrukce, poddotazy, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: Kvalifikovaný název, modifikátory typu, rozměr pole a analyzovaný `SqlType`.
+- `Expr`: Odkazy na sloupce, literály, parametry, unární/binární operace, predikáty rodiny `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, přetypování, indexy, výběr polí, volání funkcí, `CASE`, pole, konstruktory řádků, poddotazy, `EXISTS`, `COLLATE`, `AT TIME ZONE` a `DEFAULT`.
+- `TypeName`: Kvalifikované názvy, modifikátory typů, rozměry polí a analyzované `SqlType`.
 
 ### Diagnostika
 
-- `Error`: Kategorie, zpráva, řádek, sloupec a bajtový posun; `sqlstate` vrací `42601`, `54001` nebo `22025`, `to_pg_diag` zahrnuje umístění ve zdrojovém textu.
-- Když hloubka vnoření překročí `ParseOpt::max_depth` (výchozí hodnota 192, nulová hodnota obnoví výchozí hodnotu), vrátí se `stack depth limit exceeded`.
+- `Error`: Kategorie, zpráva, řádek, sloupec a posun v bajtech; `sqlstate` vrací `42601`, `54001` nebo `22025`; `to_pg_diag` obsahuje pozici ve vstupu.
+- Pokud hloubka vnoření překročí `ParseOpt::max_depth` (výchozí 192; hodnota nula obnoví výchozí), je vráceno `stack depth limit exceeded`.
 
 ## Regresní brána
 
-Integrační testy načtou všechny Tier-1 sady ze souboru `tool/pg_manifest.json` a po jedné analyzují příkazy ve `pg/src/test/regress/sql`.
+Integrační testy načítají všechny sady Tier-1 ze souboru `tool/pg_manifest.json` a jednotlivě parsovaly každý příkaz v `pg/src/test/regress/sql`.
 
-Přeskočí se pouze negativní případy označené jako chyba v `expected` a fragmenty fixture neposílané na server, jako je rozbalování proměnných psql (`:name`) a vyrovnávací paměť dotazu `\p`/`\r`; všechny ostatní Tier-1 příkazy se analyzují bez jediné chyby.
+Přeskakují se pouze negativní příklady označené jako chyby v `expected` a fragmenty fixture, které se nikdy neposílají na server—například expandice proměnných psql (`:name`) a příkazy dotazového bufferu `\p`/`\r`—; všechny zbývající příkazy Tier-1 se musí parsovat bez jediného selhání.

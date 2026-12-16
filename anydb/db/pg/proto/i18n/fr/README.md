@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-Un encodeur/décodeur en Rust pur pour le protocole de ligne PostgreSQL v3 : paquets côté client et côté serveur, poignée de main mutuelle SCRAM-SHA-256, formats texte et binaire interfaçant `anydb_base::Datum`, ainsi que les encodeurs/décodeurs `CopyBoth` et `pgoutput` v1–v4 requis pour la réplication logique.
+Codeur Rust pur pour le protocole réseau v3 de PostgreSQL : messages front-end et back-end, poignée de main bidirectionnelle SCRAM-SHA-256, formats texte et binaire interopérant avec `anydb_base::Datum`, et codeurs `CopyBoth` et `pgoutput` v1–v4 pour la réplication logique.
 
-Ne dépend d'aucun runtime asynchrone et ne détient aucun socket. Les paquets empruntent directement les octets reçus ; l'encodage s'écrit dans un `WireBuf` implémenté par l'appelant, et la couche réseau peut écrire directement dans des blocs d'envoi mis en pool puis y réinsérer sur place la longueur sur quatre octets. Le fractionnement et le regroupement des paquets relèvent de la couche réseau ; ce crate se contente de vérifier le nombre d'octets par trame et le nombre de paramètres.
+Aucune dépendance à un runtime asynchrone, aucune possession de socket. Les messages empruntent directement les octets reçus ; l'encodage écrit dans un `WireBuf` implémenté par l'appelant, que la couche réseau peut écrire directement dans des tampons d'envoi mutualisés et compléter la longueur de quatre octets sur place. Le tramage et la coalescence sont gérés par la couche réseau ; ce crate ne valide que les décomptes d'octets et de paramètres par trame.
 
-Les OID des paramètres `Parse` des requêtes étendues, ainsi que les valeurs et codes de format des paramètres `Bind`, sont stockés en ligne pour les tailles courantes (8 paramètres, 2 codes de format) ; aucun bloc mémoire sur le tas n'est alloué séparément pour ces listes par message. Le recours au tas n'intervient qu'en cas de dépassement de la capacité en ligne.
+Pour les requêtes étendues, les OIDs de paramètres `Parse`, les valeurs de paramètres `Bind` et les codes de format sont stockés en ligne jusqu'aux tailles courantes (8 paramètres, 2 codes de format) ; aucune allocation en tas n'est effectuée par message pour ces listes. L'allocation en tas n'intervient que lorsque la capacité en ligne est dépassée.
 
-La phase de démarrage prend en charge les versions v3.0 à v3.2 : la longueur de la clé de `CancelRequest` et `BackendKeyData` est analysée selon la longueur effective transmise ; v3.2 peut transporter des clés de 4 à 256 octets. `PG19_PARAMETER_STATUS` fournit les paramètres standards à renvoyer après l'achèvement du démarrage de PG 19.
+La phase de démarrage prend en charge les versions v3.0 à v3.2 : la longueur de la clé pour `CancelRequest` et `BackendKeyData` est analysée à partir de la longueur sur le fil, et v3.2 peut transporter des clés de 4 à 256 octets. `PG19_PARAMETER_STATUS` énumère les paramètres standard qu'un serveur doit signaler après l'achèvement du démarrage de PG 19.
 
 ## Utilisation
 
-### Paquets et trames
+### Messages et trames
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Les paramètres de démarrage empruntent le builder et doivent rester valides jusqu'à la fin de l'encodage
+  // Les paramètres de démarrage empruntent au builder ; ils doivent rester vivants jusqu'à l'achèvement de l'encodage
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Query et Sync sont deux paquets consécutifs ; l'analyseur les extrait successivement à partir du même segment d'octets
+  // Query et Sync sont deux messages adjacents ; l'analyseur les extrait séquentiellement de la même trame d'octets
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // Les entiers étendus utilisent un OID fixe et un format binaire big-endian
+  // Les entiers étendus utilisent un OID fixe et un format binaire grand-boutiste
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Un exemple complet est disponible dans `examples/wire_round_trip.rs`.
+Voir `examples/wire_round_trip.rs` pour un exemple complet.
 
-Les résultats du décodage empruntent les octets d'entrée ; il faut donc rejeter le paquet précédent avant la prochaine analyse.
+Les résultats décodés empruntent les octets d'entrée, donc le message précédent doit être libéré avant l'analyse suivante.
 
 ### Authentification
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // En déploiement réel, le verifier provient de pg_authid
+  // En production, le vérificateur provient de pg_authid
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // Un nonce fixe facilite la reproduction ; le serveur peut utiliser ServerExchange::random à la place
+  // Un nonc fixé garantit la reproductibilité ; les serveurs peuvent basculer sur ServerExchange::random
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Un exemple complet est disponible dans `examples/scram_handshake.rs`.
+Voir `examples/scram_handshake.rs` pour un exemple complet.
 
-## Interfaces
+## API
 
-### Démarrage et côté client
+### Démarrage et Front-End
 
-- `FeStartupPacket` : `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest` ; le `secret` de `CancelRequest` est une tranche empruntée, dont la longueur est bornée à 4–256 octets. Les paramètres de démarrage exposent des accesseurs `user`, `database`, `options`, `application_name`.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2` : numéros de version du protocole ; `SslRequest { direct }` indique une connexion TLS directe dont le premier octet est déjà un TLS ClientHello.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE` : paramètres de négociation de démarrage pour PG 19.
-- `StartupParamBuilder` : assemble des paires de paramètres `name\0value` ; `StartupParam` emprunte leur itération par octets.
+- `FeStartupPacket` : `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest` ; le `secret` dans `CancelRequest` est une tranche empruntée avec une limite de longueur de 4 à 256 octets. Les paramètres de démarrage exposent les accesseurs `user`, `database`, `options` et `application_name`.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2` : numéros de version de protocole ; `SslRequest { direct }` signale une connexion TLS directe où le premier octet est le ClientHello TLS.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE` : paramètres de négociation au démarrage de PG 19.
+- `StartupParamBuilder` : concatène des paires de paramètres `name\0value` ; `StartupParam` emprunte son itérateur d'octets.
 - `FeMessage` : `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind` : sélectionne le drapeau `p` partagé pour analyser le champ comme mot de passe en clair/MD5 ou comme réponse SASL.
+- `AuthKind` : détermine si le marqueur partagé `p` est interprété comme un mot de passe en clair/MD5 ou comme une réponse SASL.
 
-### Backend
+### Back-End
 
-- `BeMessage` : l'ensemble `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
+- `BeMessage` : tous les `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
 - `ErrorResponse` : champs complets `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState` : SQLSTATE sur cinq octets ; les conditions courantes sont fournies sous forme de constantes associées, notamment délai de transaction `25P04`, délai de transaction inactive `25P03`, verrou indisponible `55P03`, délai de session inactive `57P05`, transaction échouée `25P02`, conflit bloquant `40P01` et opération interdite dans une transaction active `25001`.
-- `FieldDescription` : nom de colonne, OID de table, numéro d'attribut, OID de type, largeur, modificateur de type et format ; `new_array` génère une colonne de tableau unidimensionnel et renvoie `None` si le type d'élément n'a pas d'OID de tableau.
+- `SqlState` : SQLSTATE sur cinq octets ; les conditions courantes sont disponibles sous forme de constantes associées ; inclut le dépassement du délai de transaction `25P04`, le dépassement du délai de transaction inerte `25P03`, le verrou indisponible `55P03`, le dépassement du délai de session inerte `57P05`, la transaction échouée `25P02`, le blocage circulaire `40P01` et l'opération interdite dans une transaction active `25001`.
+- `FieldDescription` : nom de colonne, OID de table, numéro d'attribut, OID de type, largeur, modificateur de type et format ; `new_array` produit une colonne de tableau unidimensionnel et renvoie `None` lorsque le type d'élément ne dispose pas d'OID de tableau.
 
-### Codage et limites
+### Encodage et limites
 
-- `WireBuf` : interface cible de codage, `Vec<u8>` en étant l'implémentation par défaut ; la couche réseau peut l'implémenter sur des blocs d'envoi mis en pool, afin d'écrire directement les messages dans ces blocs.
-- `MAX_FRAME_LEN` : limite par trame de 64 MiB par défaut ; toute longueur déclarée dépassant cette borne est rejetée.
-- `MAX_UNAUTH_FRAME_LEN` : limite par trame de 16 KiB avant la fin de l'authentification, afin d'éviter l'amplification des tampons sur une connexion non authentifiée.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN` : plafonds respectifs du nombre de paramètres, de colonnes de résultat et d'éléments de tableau.
-- `MAX_SASL_METHOD` : nombre maximal de mécanismes SASL annoncés dans une requête d'authentification.
-- `MAX_STARTUP_PACKET_LEN` : limite maximale du paquet de démarrage, identique aux 10 000 octets de PostgreSQL.
+- `WireBuf` : interface de destination d'encodage ; `Vec<u8>` est l'implémentation par défaut ; la couche réseau peut l'implémenter pour des tampons d'envoi mutualisés afin d'écrire les messages directement dans le tampon.
+- `MAX_FRAME_LEN` : limite par trame par défaut de 64 Mio ; une longueur déclarée dépassant cette limite est rejetée.
+- `MAX_UNAUTH_FRAME_LEN` : limite par trame de 16 Kio avant l'achèvement de l'authentification, empêchant les connexions non authentifiées d'amplifier l'utilisation du tampon.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN` : limites supérieures pour le nombre de paramètres, le nombre de colonnes de résultat et le nombre d'éléments de tableau.
+- `MAX_SASL_METHOD` : limite supérieure du nombre de mécanismes SASL annoncés dans une requête d'authentification unique.
+- `MAX_STARTUP_PACKET_LEN` : taille maximale du paquet de démarrage, correspondant aux 10000 octets de PostgreSQL.
 
-### Types OID et Datum
+### OID de types et Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len` : mappage unifié des OID scalaires et des OID de tableau, réutilisant directement `anydb_pg_err::OidMap` et `SqlType` sans maintenir de table redondante des OID de tableau ; `typlen` couvre les types à largeur fixe, `cstring` vaut `-2` et `vector` correspond à un type de longueur variable.
-- `DynamicOidMap` : apprend les OID dynamiques du côté publication à partir du `Type ('Y')` dans le flux de réplication, et permet des requêtes bidirectionnelles par OID ou nom de type pour `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` et `vector`.
-- `encode_datum_text` et `encode_datum_binary` : les entiers sont écrits directement dans le tampon de sortie via `itoa`, et les flottants via `zmij`.
-- `encode_datum_typed` : distingue, selon le type de colonne, les préfixes textuels et le drapeau binaire `is_cidr` pour `inet` et `cidr` ; pour `timestamptz`, le décalage `+00` est ajouté à la représentation textuelle.
-- `DecodeBuf` : décodage textuel et binaire ; les chaînes textuelles et les octets empruntent les données d'entrée, tandis que `numeric`, `bytea` échappé, `vector` et `varbit` binaire empruntent un tampon interne.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len` : correspondance unifiée entre les OID scalaires et les OID de tableaux, en réutilisant directement `anydb_pg_err::OidMap` et `SqlType` sans maintenir un tableau d'OID de doublons ; `typlen` couvre les types à largeur fixe, `cstring` est `-2` et `vector` est de longueur variable.
+- `DynamicOidMap` : apprend les OID dynamiques du publieur sur la base de `Type ('Y')` dans le flux de réplication ; prend en charge la recherche bidirectionnelle par OID ou par nom de type pour `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` et `vector`.
+- `encode_datum_text`, `encode_datum_binary` : les entiers sont écrits via `itoa` et les flottants via `zmij` directement dans le tampon de sortie.
+- `encode_datum_typed` : distingue le préfixe texte et le drapeau binaire `is_cidr` entre `inet` et `cidr` en fonction du type de colonne ; ajoute un décalage `+00` au texte `timestamptz`.
+- `DecodeBuf` : décodage texte et binaire ; les chaînes texte et les chaînes d'octets empruntent à l'entrée, tandis que `numeric`, `bytea` échappé, `vector` et `varbit` binaire empruntent à un tampon interne.
 - Couvre `bool`, toutes les largeurs d'entiers, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` et `numeric`.
-- `pg_lsn` est décodé en `Uint8` et `varbit` en texte est décodé en `Text` ; aucun de ces deux types ne dispose de variante propre dans `Datum`.
-- `infinity` pour `timestamp` ainsi que les tableaux multidimensionnels ne sont pas dans la portée d'expression de `Datum` et renvoient une erreur `Unsupported`.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary` : formats texte et binaire pour les tableaux unidimensionnels, chaque élément étant encodé selon son type déclaré.
-- `encode_record_binary`, `decode_record_binary` : séquence binaire des champs d'un `record` composite anonyme (OID 2249) ; la charge utile de chaque champ est conservée telle quelle selon son type, avec possibilité d'imbriquer des tableaux tels que `text[]`.
-- `encode_record_array_binary`, `decode_record_array_binary` : aller-retour binaire pour les tableaux `_record` (OID 2287) ; l'en-tête du tableau et la longueur de chaque élément sont uniformément analysés par des structures à longueur fixe.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead` : structures à longueur fixe pour `zerocopy`, utilisant des `I32`/`U32` en big-endian ; les préfixes des tableaux et des enregistrements composites ne sont plus extraits manuellement par découpage selon des décalages d'octets.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID` : constantes OID standard pour `record`, `_record` et `unknown` ; les paramètres `unknown` sont liés en texte aussi bien en format texte qu'en format binaire.
+- `pg_lsn` se décode en `Uint8` et le texte `varbit` se décode en `Text` ; aucun des deux ne dispose d'une variante dédiée dans `Datum`.
+- `infinity` pour `timestamp` et les tableaux multidimensionnels dépassent la plage expressible de `Datum` ; une erreur `Unsupported` est renvoyée.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary` : formats texte et binaire pour les tableaux monodimensionnels, encodant chaque élément selon son type déclaré.
+- `encode_record_binary`, `decode_record_binary` : séquence de champs binaires pour un `record` composite anonyme (OID 2249) ; les charges utiles des champs sont conservées telles quelles selon leur type respectif, et des tableaux tels que `text[]` peuvent être imbriqués.
+- `encode_record_array_binary`, `decode_record_array_binary` : aller-retour binaire pour les tableaux `_record` (OID 2287) ; l'en-tête du tableau et la longueur de chaque élément sont analysés uniformément via une structure de taille fixe.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead` : structures de taille fixe `zerocopy` utilisant `I32`/`U32` en gros octet ; les préfixes de tableau et d'enregistrement composite ne sont plus découpés manuellement par décalage d'octet.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID` : constantes OID standard pour `record`, `_record` et `unknown` ; les paramètres `unknown` sont liés en texte dans les deux formats texte et binaire.
 
 ### SCRAM et MD5
 
-- `ServerSecret` : analyse, génération et sortie de `SCRAM-SHA-256$<nb_itérations>:<sel>$<StoredKey>:<ServerKey>`.
-- Le client et le serveur appliquent SASLprep (RFC 4013) au mot de passe avant PBKDF2 ; en cas d'échec de normalisation, ils repassent aux octets bruts, conformément à PostgreSQL.
-- `ServerExchange` : poignée de main en trois étapes côté serveur ; `client_first` renvoie `server-first-message`, `client_final` vérifie la preuve et renvoie `server-final-message`.
+- `ServerSecret` : analyser, générer et émettre `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- Le client et le serveur appliquent tous deux SASLprep (RFC 4013) au mot de passe avant PBKDF2 ; si la normalisation n'est pas possible, repli sur les octets bruts, conformément à PostgreSQL.
+- `ServerExchange` : poignée de main côté serveur en trois étapes ; `client_first` renvoie `server-first-message`, `client_final` vérifie la preuve et renvoie `server-final-message`.
 - `ClientExchange` : poignée de main côté client ; `first`, `final_message`, `verify_server_final`.
-- `md5_password` : génère la réponse PostgreSQL de l'ancienne forme `md5(md5(password || user) || salt)`.
+- `md5_password` : génère la réponse PostgreSQL héritée `md5(md5(password || user) || salt)`.
 
 ### Réplication logique
 
-- `ReplMsg` : sur le flux `CopyBoth`, `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) et `HotStandbyFeedback` (`'h'`) ; lors de l'encodage, aucun marqueur `CopyData` externe n'est ajouté, et `parse` reçoit également leur charge utile.
-- `PgOutputMsg` : `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, ainsi que les transactions en flux v2, `BeginPrepare ('b')`/deux phases v3 et l'extension `StreamAbort` v4 ; `Prepare` et `StreamPrepare` ont une disposition identique, toutes deux commençant par `flag`. À partir de v2, les transactions en flux placent `xid` immédiatement après l'octet de marqueur `Message`/`Type`/`Relation`, et `parse_in_stream` est fourni.
-- `PgOutputVersion` : de `V1` à `V4` ; `StreamAbort` ne contient que `xid` et `subxid` en v2/v3, tandis que v4 ajoute `abort_lsn` et `abort_time` ; l'encodage et le décodage choisissent strictement la disposition selon la version.
-- `TupleData`, `TupleValue`, `OldTuple` : empruntent par zéro copie les octets de trame pour quatre types de valeurs de colonne, `'n'`, `'u'`, `'t'`, `'b'`.
-- `PgLsn` : affichage et analyse hexadécimal en `X/YYYYYYYY` ; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` donnent le décalage de l'époque du 2000-01-01.
+- `ReplMsg` : `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), et `HotStandbyFeedback` (`'h'`) sur un flux `CopyBoth` ; l'encodage omet le marqueur externe `CopyData`, et `parse` accepte de même la charge utile.
+- `PgOutputMsg` : `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, plus les transactions streamées v2, `BeginPrepare ('b')`/deux phases en v3, et `StreamAbort` étendu en v4 ; `Prepare` et `StreamPrepare` partagent la même disposition, tous deux commençant par `flag`. À partir de v2, les transactions streamées placent `xid` immédiatement après l'octet de marqueur `Message`/`Type`/`Relation`, et `parse_in_stream` est fourni.
+- `PgOutputVersion` : `V1` à `V4` ; `StreamAbort` ne porte que `xid` et `subxid` en v2/v3, la v4 ajoute `abort_lsn` et `abort_time` ; l'encodage et le décodage sélectionnent strictement la disposition selon la version.
+- `TupleData`, `TupleValue`, `OldTuple` : emprunt sans copie des octets de trame pour les quatre types de valeurs de colonnes `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn` : affichage et analyse hexadécimaux de `X/YYYYYYYY` ; `PG_EPOCH_UNIX_MICRO` et `PG_EPOCH_UNIX_DAY` fournissent des décalages par rapport à l'époque du 01-01-2000.

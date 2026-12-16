@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-ឧបករណ៍កូដ និងឌីកូដសម្រាប់ពិធីការខ្សែ PostgreSQL v3 សរសេរដោយ Rust សុទ្ធ៖ សារពីផ្នែកខាងមុខ និងខាងក្រោយ, ការចាប់ដៃទ្វេទិស SCRAM-SHA-256, ទម្រង់អក្សរ និងទ្រង់ទ្រាយទ្វេភាគដែលតភ្ជាប់ទៅ `anydb_base::Datum`, ព្រមទាំងការកូដ និងឌីកូដ `CopyBoth` និង `pgoutput` v1–v4 ដែលចាំបាច់សម្រាប់ការចម្លងតក្កវិជ្ជា។
+កូឌិកសរសេរជា Rust សុទ្ធតសម្រាប់សន្និស្ញន៍ខ្សែ v3 នៃ PostgreSQL៖ សារផ្នែកមុខ និងផ្នែកក្រោយ, ការស្របចេដកដងម្នាក់ SCRAM-SHA-256 ពីរទិស, ទម្រង់អក្សរ និងទម្រង់ binary ដែលសហការជាមួយ `anydb_base::Datum`, និងកូឌិក `CopyBoth` និង `pgoutput` v1–v4 សម្រាប់ការចម្លងលោជីក។
 
-មិនពឹងផ្អែកលើអកម្មអនុវត្ត ហើយមិនរក្សា socket ទេ។ សារយកប៊ីតដែលទទួលបានមកប្រើដោយផ្ទាល់; ការកូដសរសេរទៅ `WireBuf` ដែលភាគីហៅប្រើអនុវត្ត, ស្រទាប់បណ្ដាញអាចសរសេរដោយផ្ទាល់ទៅក្នុងប្លុកផ្ញើដែលបានបង្កក់ រួចបំពេញវិញនូវប្រវែង 4 ប៊ីតនៅកន្លែងដដែល។ ការបំបែកផ្នែក និងការភ្ជាប់ក្នុងតំណាង ត្រូវបានទទួលខុសត្រូវដោយស្រទាប់បណ្ដាញ, crate នេះត្រឹមតែផ្ទៀងផ្ទាត់ចំនួនប៊ីតក្នុងមួយហ្វ្រេម និងចំនួនប៉ារ៉ាម៉ែត្រប៉ុណ្ណោះ។
+មិនពឹងផ្អែកលើ async runtime មិនមែនជាម្ចាស់ socket សទ។ សារពិច័យ bytes ដែលទទួលបានដោយផ្ទាល់; ការប្រកូដសរសេរទៅក្នុង `WireBuf` ដែលអ្នកហៅអនុវត្ត, ដែលស្រទាប់បណ្ដាញអាចសរសេរដោយផ្ទាល់ទៅក្នុង pooled send buffers និងបំពេញប្រវែង 4 bytes នៅត្រង់កន្លែង។ ការរៀបក្រឡា និងការបញ្ចូលគ្នាត្រូវបានចាត់ចែងដោយស្រទាប់បណ្ដាញ; crate នេះត្រឹមតែផ្ទៀងផ្ទាត់ចំនួន bytes ក្នុងមួយក្រឡា និងចំនួនប៉ារ៉ាម៉ែត្រប៉ុណ្ណោះ។
 
-OID របស់ប៉ារ៉ាម៉ែត្រ `Parse` ក្នុងស្វែងរកពង្រីក, តម្លៃប៉ារ៉ាម៉ែត្រ `Bind` និងកូដទ្រង់ទ្រាយ ត្រូវបានរក្សាទុកដោយផ្ទាល់ក្នុងករណីទំហំធម្មតា (ប៉ារ៉ាម៉ែត្រ 8, កូដទ្រង់ទ្រាយ 2), សារនីមួយៗមិនបំណែងចែកអង្គចងចាំ heap ដាច់ដោយឡែកសម្រាប់បញ្ជីទាំងនេះទេ; វាត្រឡប់ទៅប្រើ heap តែនៅពេលលើសសមត្ថភាពក្នុងក្របខ័ណ្ឌប៉ុណ្ណោះ។
+សម្រាប់ extended queries, OIDs ប៉ារ៉ាម៉ែត្ររបស់ `Parse`, តម្លៃប៉ារ៉ាម៉ែត្ររបស់ `Bind`, និងកូដទម្រង់ត្រូវបានរក្សាទុក inline រហូតដល់ទំហំទូទៅ (ប៉ារ៉ាម៉ែត្រ 8, កូដទម្រង់ 2); មិនមានការចែកដើម heap សម្រាប់សារមួយៗសម្រាប់បញ្ជីទាំងនេះទេ។ ការចែកដើម heap ចាប់ផ្តើមតែនៅពេលដែលសមត្ថភាព inline ត្រូវបានលើស។
 
-ដំណាក់កាលចាប់ផ្ដើមគាំទ្រពី v3.0 ដល់ v3.2: ប្រវែងសោស្យារបស់ `CancelRequest` និង `BackendKeyData` ត្រូវបានវិភាគតាមប្រវែងនៅលើខ្សែ, v3.2 អាចផ្ទុកសោស្យា 4 ដល់ 256 ប៊ីត។ `PG19_PARAMETER_STATUS` ផ្ដល់ប៉ារ៉ាម៉ែត្រស្តង់ដារដែលគួរត្រឡប់មកវិញក្រោយពេល PG 19 ចាប់ផ្ដើមរួចរាល់។
+ដំណាក់កាលចាប់ផ្តើមគាំទ្រ v3.0 ដល់ v3.2: ប្រវែង key សម្រាប់ `CancelRequest` និង `BackendKeyData` ត្រូវបានបកស្រាយពីប្រវែងនៅលើខ្សែ, ហើយ v3.2 អាចឯកទាត់ keys 4 ដល់ 256 bytes។ `PG19_PARAMETER_STATUS` រៀបរាប់ប៉ារ៉ាម៉ែត្រស្តង់ដារដែល server គួរបើកប្រកាសបន្ទាប់ពីការចាប់ផ្តើម PG 19 រួចរាល់។
 
 ## ការប្រើប្រាស់
 
-### សារ និងហ្វ្រេម
+### សារ និងក្រឡា
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // ប៉ារ៉ាម៉ែត្រចាប់ផ្ដើមយក builder មកប្រើ, វាត្រូវនៅរស់រហូតដល់ការកូដបញ្ចប់
+  // ប៉ារ៉ាម៉ែត្រចាប់ផ្តើមពិច័យពី builder; វាត្រូវប្រកាន់រស់រានរហូតដល់ការប្រកូដបញ្ចប់
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Query និង Sync ជាសារពីរដែលនៅជាប់គ្នា, ឧបករណ៍វិភាគយកវាចេញម្ដងម្ខានពីប៊ីតដដែល
+  // Query និង Sync ជាសារជិតគ្នាពីរ; parser ចាប់យកវាជាបន្តបន្ទាប់ពី byte slice តែមួយ
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // ចំនួនគត់ពង្រីកប្រើ OID ថេរ និងទ្រង់ទ្រាយទ្វេភាគ big-endian
+  // ចំនួនពណ៌នៅក្នុង extended queries ប្រើ OID ថេរ និងទម្រង់ binary big-endian
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,11 +56,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-ឧទាហរណ៍ពេញលេញមើលនៅ `examples/wire_round_trip.rs`។
+មើល `examples/wire_round_trip.rs` ដើម្បីមើលឧទាហរណ៍ពេញលេញ។
 
-លទ្ធផលឌីកូដយកប៊ីតបញ្ចូលមកប្រើ ដូច្នេះត្រូវដាសសារមុនចោលមុនពេលវិភាគលើកក្រោយ។
+លទ្ធផលដែលបានដោះស្រាយនឹងក្លាពី byte របស់បញ្ចូល ដូច្នេះសារមុនត្រូវតែដកចេញមុនការដោះស្រាយបន្ត។
 
-### ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ
+### ការផ្តល់អាជ្ញា
 
 ```rust
 use std::error::Error;
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // ក្នុងការដាក់ឱ្យប្រើជាក់ស្ដែង verifier មកពី pg_authid
+  // ក្នុងការប្រើប្រាស់ពិតប្រាកដ ការពិនិត្យពិតមកពី pg_authid
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // nonce ថេរជួយឱ្យអាចផលិតឡើងវិញបាន; ភាគីមេអាចប្រើ ServerExchange::random ជំនួស
+  // Nonce ថេរជួយឱ្យអាចប្រតិទូរសរសេរឡើងវិញបាន; server អាចប្តូរទៅ ServerExchange::random
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-ឧទាហរណ៍ពេញលេញមើលនៅ `examples/scram_handshake.rs`។
+មើល `examples/scram_handshake.rs` ដើម្បីមើលឧទាហរណ៍ពេញលេញ។
 
-## ចំណុចប្រទាក់
+## API
 
-### ការចាប់ផ្ដើម និងផ្នែកខាងមុខ
+### ការចាប់ផ្តើម និង Front-End
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` របស់ `CancelRequest` ជា slice ដែលយកមកប្រើ, ប្រវែងកំណត់ពី 4 ដល់ 256 ប៊ីត។ ប៉ារ៉ាម៉ែត្រចាប់ផ្ដើមផ្ដល់ accessors សម្រាប់ `user`, `database`, `options`, `application_name`។
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: លេខកំណែពិធីការ; `SslRequest { direct }` ចង្អុលថាប៊ីតដំបូងជា TLS ClientHello ដោយផ្ទាល់សម្រាប់ការតភ្ជាប់ TLS។
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: ប៉ារ៉ាម៉ែត្រចរចាពេលចាប់ផ្ដើម PG 19។
-- `StartupParamBuilder`: បន្តក់គូប៉ារ៉ាម៉ែត្រ `name\0value`; `StartupParam` យក iterator ពីប៊ីតរបស់វាមកប្រើ។
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; ក្នុង `CancelRequest`, អថេរ `secret` ជា slice ដែលបានក្លា ដែលមានកម្រិតប្រវែងពី 4 ទៅ 256 bytes។ Parameters របស់ការចាប់ផ្តើមបង្ហាញ accessors របស់ `user`, `database`, `options`, និង `application_name`។
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: លេខជម្រើស protocol; `SslRequest { direct }` ចំណាំការតភ្ជាប់ TLS ផ្ទាល់ ដែល byte ដំបូងជា TLS ClientHello។
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: parameters សម្រាប់ការឈរសម្រេច PG 19 នៅពេលចាប់ផ្តើម។
+- `StartupParamBuilder`: ភ្ជាប់ pairs របស់ `name\0value`; `StartupParam` ក្លា byte iterator របស់វា។
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`។
-- `AuthKind`: ជ្រើសរើសថាសម្គាល់ `p` រួមត្រូវវិភាគជាពាក្យសម្ងាត់អក្សរសាស្ត្រសាមញ្ញ/MD5 ឬជាឆ្លើយតប SASL។
+- `AuthKind`: ជ្រើសរើសថា marker រួម `p` ត្រូវបានដោះស្រាយជា password ធម្មតា/MD5 ឬជា SASL response។
 
-### ផ្នែកខាងក្រោយ
+### Back-End
 
-- `BeMessage`: រួម `Authentication*` ទាំងអស់, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`។
+- `BeMessage`: រាល់ `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`។
 - `ErrorResponse`: វាល `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` ពេញលេញ។
-- `SqlState`: SQLSTATE ប្រាំប៊ីត, លក្ខខណ្ឌដែលប្រើញឹកញាប់ផ្ដល់ជា associated constants; រួមមាន transaction timeout `25P04`, idle transaction timeout `25P03`, lock unavailable `55P03`, idle session timeout `57P05`, failed transaction `25P02`, deadlock `40P01` និងការហាមប្រើប្រាស់ប្រតិបត្តិករក្នុង transaction កំពុងដំណើរការ `25001`។
-- `FieldDescription`: ឈ្មោះកូឡុម, តារាង OID, លេខលក្ខណៈ, ប្រភេទ OID, ទទឹង, កំណត់ប្រភេទ និងទ្រង់ទ្រាយ; `new_array` បង្កើតកូឡុមអារេមួយវិមាត្រ, ប្រសិនបើប្រភេទធាតុគ្មាន array OID វានឹងប្រគល់ `None`។
+- `SqlState`: SQLSTATE ប្រាំ byte; ករណីទូទៅមានជា associated constants; រួមមាន timeout មុខងារ `25P04`, timeout នៅស្ងៀមក្នុង មុខងារ `25P03`, lock មិនអាចបាន `55P03`, timeout មិនធ្វើសកម្មភាព `57P05`, មុខងារបរាជ័យ `25P02`, deadlock `40P01`, និង សកម្មភាពមិនអនុញ្ញាតក្នុង មុខងារកំពុងដំណើរការ `25001`។
+- `FieldDescription`: ឈ្មោះបង, OID តារាង, លេខ attribute, OID ប្រភេទ, ទទឹង, modifier ប្រភេទ, និង format; `new_array` បង្កើតសជ្ជីយ៍មួយវិមាត្រ, ត្រឡប់ `None` នៅពេលប្រភេទធាតុគ្មាន array OID។
 
-### ការកូដ និងការដាក់កំណត់
+### ការកូដ និងដែនកំណត់
 
-- `WireBuf`: ចំណុចប្រទាក់គោលដៅសម្រាប់ការកូដ, `Vec<u8>` ជាការអនុវត្តលើកម្រិតស្តង់ដារ; ស្រទាប់បណ្ដាញអាចអនុវត្តវាសម្រាប់ប្លុកផ្ញើដែលបានបង្កក់ ដើម្បីសរសេរសារដោយផ្ទាល់ទៅកាន់ប្លុកផ្ញើ។
-- `MAX_FRAME_LEN`: ដោយលើកម្រិតខ្ពស់បំផុតសម្រាប់មួយហ្វ្រេមគឺ 64 MiB; ប្រវែងដែលប្រកាសលើសកម្រិតនេះនឹងត្រូវបានបដិសេធ។
-- `MAX_UNAUTH_FRAME_LEN`: កម្រិតខ្ពស់បំផុតសម្រាប់មួយហ្វ្រេមមុនពេលការផ្ទៀងផ្ទាត់អត្តសញ្ញាណបញ្ចប់គឺ 16 KiB, ដើម្បីទប់ស្កាត់ការពង្រីក buffer ដោយការតភ្ជាប់ដែលមិនទាន់ផ្ទៀងផ្ទាត់អត្តសញ្ញាណ។
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: កម្រិតខ្ពស់បំផុតសម្រាប់ចំនួនប៉ារ៉ាម៉ែត្រ, កូឡុមលទ្ធផល និងធាតុអារេ។
-- `MAX_SASL_METHOD`: កម្រិតខ្ពស់បំផុតនៃយន្តការ SASL ដែលប្រកាសក្នុងសំណើផ្ទៀងផ្ទាត់អត្តសញ្ញាណមួយ។
-- `MAX_STARTUP_PACKET_LEN`៖ ដែនកំណត់អតិបរមារបស់កញ្ចប់ចាប់ផ្តើម ដែលស្របគ្នានឹង 10000 បៃត៍របស់ PostgreSQL។
+- `WireBuf`: interface កូដទីបំណង; `Vec<u8>` ជា implementation លំនាំដើម; ស្រទាប់បណ្តាញអាច implement វាសម្រាប់ pooled send buffers ដើម្បីសរសេរ messages ចូលទៅក្នុង buffer ដោយផ្ទាល់។
+- `MAX_FRAME_LEN`: ដែនកំណត់ per-frame លំនាំដើម 64 MiB; length ដែលប្រកាសលើសពីដែនកំណត់នេះត្រូវបានបដិសេធ។
+- `MAX_UNAUTH_FRAME_LEN`: ដែនកំណត់ per-frame 16 KiB មុនពេល authentication បញ្ចប់, ទប់ស្កាត់ការភ្ជាប់មិនមានសម្គាល់អត្តសញ្ញាណ ពីពង្រីកការប្រើ buffer។
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: ដែនកំណត់ខាងលើនូវចំនួន parameter, ចំនួនបងលទ្ធផល, និងចំនួនធាតុ array។
+- `MAX_SASL_METHOD`: ដែនកំណត់ខាងលើនូវចំនួន SASL mechanisms ដែលប្រកាសក្នុង authentication request មួយ។
+- `MAX_STARTUP_PACKET_LEN`: ទំហំ startup packet អតិបរមា, ត្រូវគ្នាជាមួយ 10000 bytes របស់ PostgreSQL។
 
-### ប្រភេទ OID និង Datum
+### Type OIDs និង Datum
 
-- `array_oid`、`element_oid`、`is_array_oid`、`type_len`៖ ការផ្គូផ្គងរួបរួមរវាង OID ស្កាលារ និង OID អារេ ដោយប្រើត្រង់ៗ `anydb_pg_err::OidMap` និង `SqlType` ដោយមិនរក្សាតារាង OID អារេដែលមានការបង្កើតឡើងវិញទៀត；`typlen` គ្របដណ្តប់លើប្រភេទទំហំថេរ ខណៈ `cstring` មានតម្លៃ `-2` និង `vector` មានទំហំប្រែប្រួល។
-- `DynamicOidMap`៖ រៀន OID ឌីណាមិកពីខាងផ្សាយតាម `Type ('Y')` ក្នុងហូរចម្លង ហើយស្វែងរកទ្វេទិសតាម OID ឬឈ្មោះប្រភេទទៅកាន់ `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128` និង `vector`។
-- `encode_datum_text`、`encode_datum_binary`៖ លេខបុរាណប្រើ `itoa` ចំណែកលេខទសភាគប្រើ `zmij` ដើម្បីសរសេរផ្ទាល់ទៅក្នុងប៊ុហ្វឺរផ្ទុកចេញ។
-- `encode_datum_typed`៖ បែងចែកមុខដើមអត្ថបទ និងសញ្ញាសម្គាល់ប៊ីណារី `is_cidr` សម្រាប់ `inet` និង `cidr` តាមប្រភេទជួរ；អត្ថបទ `timestamptz` ត្រូវបន្ថែមអូហ្វសេត `+00`។
-- `DecodeBuf`៖ ការដកស្រង់ទិន្នន័យទម្រង់អត្ថបទ និងប៊ីណារី；អត្ថបទ និងខ្សែបៃត៍ យืมពីទិន្នន័យចូល ខណៈ `numeric`、`bytea` ដែលបានដោះស្រាយសញ្ញាសម្គាល់、`vector` និង `varbit` ប៊ីណារី យืมពីប៊ុហ្វឺរផ្ទៃក្នុង។
-- គ្របដណ្តប់លើ `bool`、ទំហំលេខបុរាណទាំងអស់、`float4`/`float8`、`text`、`bytea`、`uuid`、`timestamp`、`timestamptz`、`date`、`time`、`timetz`、`interval`、`vector`、`jsonb`、`pg_lsn`、`bit`/`varbit`、`inet`/`cidr` និង `numeric`។
-- `pg_lsn` ត្រូវបានដកស្រង់ជា `Uint8` ចំណែក `varbit` ទម្រង់អត្ថបទត្រូវបានដកស្រង់ជា `Text` ដោយទាំងពីរមិនមានទម្រង់ឯករាជ្យក្នុង `Datum` ទេ។
-- `infinity` របស់ `timestamp` និងអារេច្រើនវិមាត្រ មិនស្ថិតក្នុងដែនតំណាងរបស់ `Datum` ទេ ដូច្នេះវាត្រឡប់កំហុស `Unsupported`។
-- `encode_array_text`、`decode_array_text`、`encode_array_binary`、`decode_array_binary`៖ ទម្រង់អត្ថបទ និងប៊ីណារីសម្រាប់អារេមួយវិមាត្រ ដោយកូដធាតុមួយៗតាមប្រភេទដែលបានប្រកាស។
-- `encode_record_binary`、`decode_record_binary`៖ លំដាប់វាលប៊ីណារីរបស់ `record` មិនមានឈ្មោះ (OID 2249) ដែលផ្ទុកវាលតាមប្រភេទដើមរបស់វា ហើយអាចបង្កប់អារេដូចជា `text[]` បាន។
-- `encode_record_array_binary`、`decode_record_array_binary`៖ ការផ្លាស់ទិន្នន័យទៅមកទម្រង់ប៊ីណារីរបស់អារេ `_record` (OID 2287) ដែលក្បាលអារេ និងទំហំធាតុនីមួយៗត្រូវបានវិភាគដោយរចនាសម្ព័ន្ធទំហំថេរ។
-- `ArrayHead`、`ArrayDimHead`、`RecordHead`、`RecordFieldHead`៖ រចនាសម្ព័ន្ធទំហំថេរ `zerocopy` ដែលប្រើ `I32`/`U32` ប្រព័ន្ធក្បាលធំ ដូច្នេះមុខដើមអារេ និងកំណត់ត្រាស្មុគស្មាញមិនចាំបាច់កាត់ផ្នែកដោយដៃតាមអូហ្វសេតបៃត៍ទៀតទេ។
-- `RECORD_OID`、`RECORD_ARRAY_OID`、`UNKNOWN_OID`៖ ថេរ OID ស្តង់ដារសម្រាប់ `record`、`_record` និង `unknown`；ប៉ារ៉ាម៉ែត្រ `unknown` ត្រូវបានភ្ជាប់ជាអត្ថបទទាំងក្នុងទម្រង់អត្ថបទ និងប៊ីណារី។
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: mapping រួមគ្នារវាង scalar និង array OIDs, ប្រើឡើងវិញ `anydb_pg_err::OidMap` និង `SqlType` ដោយផ្ទាល់ដោយមិនរក្សា array OID table ដែលផ្តូរសាច់; `typlen` គ្របដណ្តត់ប្រភេទទទឹងថេរ, `cstring` គឺ `-2`, `vector` គឺប្រវែងប្រែប្រួល។
+- `DynamicOidMap`: សិក្សា dynamic OIDs ពី publisher ផ្អែកលើ `Type ('Y')` នៅក្នុង replication stream; គាំទ្រការស្វែងរកទ្វេទិសដោយ OID ឬ type name សម្រាប់ `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, និង `vector`។
+- `encode_datum_text`, `encode_datum_binary`: ចំនួនគត់ត្រូវបានសរសេរដោយប្រើ `itoa` និងចំនួនអនិមិត្តដោយប្រើ `zmij` ដាក់ផ្ទាល់ទៅក្នុង buffer ចម្លើយ។
+- `encode_datum_typed`: បែងចែកមុខពណ៌អក្សរ និងប្លង់ `is_cidr` ប្រភេទ binary រវាង `inet` និង `cidr` ផ្អែកលើប្រភេទ column; បន្ថែម offset `+00` ទៅអក្សរ `timestamptz`។
+- ការបំបែកអក្សរ និង binary; ខ្សែអក្សរ និងខ្សែ byte ខ្ចីពី input រឺវា `numeric`, escaped `bytea`, `vector`, និង binary `varbit` ខ្ចីពី buffer ខាងក្នុង។
+- គ្របដណ្តប់ `bool`, ទទឹងចំនួនគត់ទាំងអស់, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr`, និង `numeric`។
+- `pg_lsn` បំបែកទៅ `Uint8` និងអក្សរ `varbit` បំបែកទៅ `Text`; មិនមាន variant ជាក់លាក់នៅក្នុង `Datum` នោះទេ។
+- `infinity` សម្រាប់ `timestamp` និង arrays ពហុវិមាត្រ ស្ថិតក្រៅដែនសកម្មភាពរបស់ `Datum`; error `Unsupported` ត្រូវបានផ្តល់ចម្លើយ។
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: ទម្រង់អក្សរ និង binary សម្រាប់ arrays មួយវិមាត្រ ដែល encode ធាតុនីមួយ្យតាមប្រភេទដែលបានរាយឈ្មោះ។
+- `encode_record_binary`, `decode_record_binary`: លំដាប់វាល binary សម្រាប់ `record` ប្រព្រួញអានុប្បរិមាណ (OID 2249); payload វាលនីមួយ្យត្រូវបានរក្សាដូចដើមតាមប្រភេទរបស់វា ហើយ arrays ដូចជា `text[]` អាចត្រូវបានដាក់ជានested។
+- `encode_record_array_binary`, `decode_record_array_binary`: round-trip binary សម្រាប់ `_record` arrays (OID 2287); header នៃ array និងប្រវែងធាតុនីមួយ្យត្រូវបាន parse ដោយស្តង់ដារតាមរយៈ struct ទំហំស្តង់ដារ។
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: struct ទំហំស្តង់ដារ `zerocopy` ប្រើ `I32`/`U32` big-endian; មុខដើម array និង composite-record មិនត្រូវបាន slice ដោយដៃតាម byte offset ទៀតទេ។
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: ចំនួនថេរ OID ស្តង់ដារសម្រាប់ `record`, `_record`, និង `unknown`; ប៉ារ៉ាម៉ែត្រ `unknown` ត្រូវបាន bind ជាអក្សរក្នុងទម្រង់អក្សរ និង binary ទាំងពីរ។
 
 ### SCRAM និង MD5
 
-- `ServerSecret`៖ វិភាគ បង្កើត និងបញ្ចេញ `SCRAM-SHA-256$<ចំនួនវគ្គ>:<អំបិល>$<StoredKey>:<ServerKey>`។
-- មុន PBKDF2 កម្មវិធីភ្ជាប់ និងម៉ាស៊ីនមេ ត្រូវអនុវត្ត SASLprep (RFC 4013) លើពាក្យសម្ងាត់；បើមិនអាចធ្វើឱ្យស្តង់ដារបានទេ វាត្រឡប់ទៅប៊ីតដើមវិញ ដែលស្របគ្នានឹង PostgreSQL។
-- `ServerExchange`៖ ការចាប់ដៃបីជំហានរបស់ម៉ាស៊ីនមេ；`client_first` ត្រឡប់ `server-first-message` ចំណែក `client_final` ផ្ទៀងផ្ទាត់ភស្តុតាង ហើយត្រឡប់ `server-final-message`។
-- `ClientExchange`៖ ការចាប់ដៃរបស់កម្មវិធីភ្ជាប់；`first`、`final_message`、`verify_server_final`។
-- `md5_password`៖ បង្កើតឆ្លើយតបទម្រង់ចាស់របស់ PostgreSQL គឺ `md5(md5(password || user) || salt)`។
+- `ServerSecret`: parse, បង្កើត, និងបញ្ចេញ `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`។
+- ទាំង client និង server អនុវត្ត SASLprep (RFC 4013) ទៅលើពាក្យសម្ងាត់មុន PBKDF2; ប្រសិនបើមិនអាច normalize បាន ឆ្លៀតទៅ bytes ស្រាល ដូច PostgreSQL។
+- `ServerExchange`: ដំណើរការផ្ទៀងផ្ទាត់ 3 ជំហានខាង server; `client_first` ត្រឡប់ `server-first-message`, `client_final` ផ្ទៀងផ្ទាត់ proof និងត្រឡប់ `server-final-message`។
+- `ClientExchange`: ដំណើរការផ្ទៀងផ្ទាត់ខាង client; `first`, `final_message`, `verify_server_final`។
+- `md5_password` បង្កើតការឆ្លើយតប `md5(md5(password || user) || salt)` បែបបុរាណនៃ PostgreSQL។
 
-### ការចម្លងតក្កវិជ្ជា
+### ការចម្លងឡូជិច
 
-- `ReplMsg`៖ `XLogData` (`'w'`)、`PrimaryKeepalive` (`'k'`)、`StandbyStatusUpdate` (`'r'`) និង `HotStandbyFeedback` (`'h'`) លើហូរ `CopyBoth`；ពេលកូដ វាមិនរួមមានស្លាក `CopyData` ខាងក្រៅទេ ហើយ `parse` ក៏ទទួលតែផ្នែកផ្ទុករបស់វាដែរ។
-- `PgOutputMsg`៖ `Begin`、`Commit`、`Origin`、`Message ('M')`、`Type`、`Relation`、`Insert`、`Update`、`Delete`、`Truncate` ព្រមទាំងប្រតិបត្តិការហូរ v2、`BeginPrepare ('b')`/ការត្រៀមពីរដំណាក់កាល v3 និង `StreamAbort` ពង្រីក v4；`Prepare` និង `StreamPrepare` មានរចនាសម្ព័ន្ធដូចគ្នា ដោយទាំងពីរចាប់ផ្តើមដោយ `flag`។ ចាប់ពី v2 ឡើង ប្រតិបត្តិការហូរត្រូវបានដាក់ `xid` តាមបន្ទាប់ពីបៃត់ស្លាក `Message`/`Type`/`Relation` ហើយផ្តល់ `parse_in_stream`។
-- `PgOutputVersion`៖ `V1` ដល់ `V4`；`StreamAbort` ក្នុង v2/v3 មានតែ `xid` និង `subxid` ប៉ុណ្ណោះ ខណៈ v4 បន្ថែម `abort_lsn` និង `abort_time` ដោយការកូដ និងដកស្រង់ត្រូវជ្រើសរើសរចនាសម្ព័ន្ធតាមកំណែយ៉ាងតឹងរឹង។
-- `TupleData`、`TupleValue`、`OldTuple`៖ តម្លៃឈរ ៤ ប្រភេទ `'n'`、`'u'`、`'t'`、`'b'` ខ្ចីយំប៊ីតហ្វ្រេមដោយមិនចម្លងទិន្នន័យ។
-- `PgLsn`៖ ការបង្ហាញ និងវិភាគទម្រង់ hex `X/YYYYYYYY`；`PG_EPOCH_UNIX_MICRO`、`PG_EPOCH_UNIX_DAY` ផ្តល់ចម្ងាយផ្លាស់ពីសម័យកាល 2000-01-01។
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), ហើយ `HotStandbyFeedback` (`'h'`) នៅលើលំហូរ `CopyBoth`; ការប្រមូលផ្តុំមិនរួមបញ្ចូលសញ្ញា `CopyData` ខាងក្រៅទេ ហើយ `parse` ក៏ទទួលទិន្នន័យ payload ដូចគ្នា។
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, បន្ថែមពីលើប្រតិបត្តិការប្រព្រឹត្តការណ៍ប្រភេទស្ត្រីម v2, ប្រភេទ v3 `BeginPrepare ('b')`/ទ្វដំណាក់កាល ហើយ `StreamAbort` បង្កើនទ្វេ v4; `Prepare` និង `StreamPrepare` រួមរចនាប័ត្រដូចគ្នា ទាំងពីរចាប់ផ្តើមដោយ `flag`។ ចាប់ពី v2 ទៅ ប្រតិបត្តិការប្រព្រឹត្តការណ៍ប្រភេទស្ត្រីមដាក់ `xid` ភ្លាមៗបន្ទាប់ពី byte សញ្ញា `Message`/`Type`/`Relation` ហើយ `parse_in_stream` ត្រូវបានផ្តល់ជូន។
+- `PgOutputVersion`: ពី `V1` ដល់ `V4`; `StreamAbort` រក្សាតែ `xid` និង `subxid` ក្នុង v2/v3 ដោយ v4 បន្ថែម `abort_lsn` និង `abort_time`; ការប្រមូលផ្តុំ និងការបកស្រាយជ្រើសរើសរចនាប័ត្រតាមជួរលេខដោយជាក់លាក់។
+- `TupleData`, `TupleValue`, `OldTuple`: ការទោលយក byte ក្របខ័ណ្ឌដោយគ្មានចម្លងសម្រាប់ប្រភេទតម្លៃសជ្ចាទាំងបួន `'n'`, `'u'`, `'t'`, `'b'`។
+- `PgLsn`: ការបង្ហាញ និងការបកស្រាយតាមប្រព័ន្ធសុដមួយនៃ `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` និង `PG_EPOCH_UNIX_DAY` ផ្តល់ផលសរពីចំណុច epoch 2000-01-01។

@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-Proses daxilində PostgreSQL 19 mühərriki. Kataloqları, sessiyaları, DDL, DML, rutinləri, ikinci səviyyə vəziyyətini və məntiqi replikasiyanı xətt protokolu serveri tərəfindən idarə oluna bilən statik modullara birləşdirir.
+Proses daxilində PostgreSQL 19 mühərriki. Kataloq, sessiya, DDL, DML, rutinlər, ikinci səviyyə vəziyyəti və məntiqi replikasiyanı sənədləşmə protokolu serveri tərəfindən idarə olunan statik modula birləşdirir.
 
-## Bu hansı problemi həll edir?
+## Həll etdiyi problem
 
-PostgreSQL-in icra yığını xətt protokolunun özündən xeyli böyükdür. Mühərriki və protokolu serverini eyni tətbiq qatı paketinə qoşmaqla digər mühərriklər bu ayrışdırıcı və icra mexanizminə məcburi bağlanmağa məcbur olur, tətbiq qatı isə yoxlamaq çətin olacaq qədər şişir.
+PostgreSQL-in icra yığını sənədləşmə protokolunun özündən qat-qat böyükdür. Mühərriki və protokolu serverini tətbiq qatındakı tək bir qutuya birləşdirmək digər mühərrikləri bu parser və icraçıya bağlanmağa məcbur edir və tətbiq qatını audit etmək çətinləşən qədər şişirir.
 
-Bu crate yalnız PostgreSQL mühərriki hissəsini saxlayır:
+Bu qutu yalnız PostgreSQL mühərriki hissəsini saxlayır:
 
-- Kataloqların diskə saxlanması, tenant kataloqları və deskriptor keşi
-- Sessiyanın `parser -> plan -> exec -> sysview -> gen` tam icra zənciri
+- Kataloqun saxlanması, təşkilat kataloqu və təsvirçi keşi
+- Sessiya icrası: tam `parser -> plan -> exec -> sysview -> gen` xətti
 - DDL, DML, bölmələndirmə, indekslər, tetikleyicilər və PL/pgSQL rutinləri
-- İkinci səviyyə vəziyyəti (HNSW, GIN, tam mətn axtarışı, overflow)
-- İkitərəfli məntiqi replikasiya və plugin genişləndirmə hostu
+- İkinci səviyyə vəziyyəti (HNSW, GIN, tam mətn axtarışı, spill)
+- İki istiqamətli məntiqi replikasiya və plugin genişləndirmə hostu
 
-Protokoldan asılı olmayan Keyspace, kataloq dəyişikliklərinə abunəlik, GC və konfiqurasiya [`anydb_runtime`](https://crates.io/crates/anydb_runtime) paketindən; xətt protokolu serveri isə `anydb_pg_server` paketindən gəlir.
+Protokoldan asılı olmayan Keyspace, kataloq dəyişiklikləri abunəliyi, GC və konfiqurasiya [`anydb_runtime`](https://crates.io/crates/anydb_runtime) qutusundan gəlir; sənədləşmə protokolu serveri isə `anydb_pg_server` qutusundan gəlir.
 
-## İstifadə qaydası
+## İstifadə
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` real tenant autentifikasiyasını, daxil olan replikasiyanı, `pgoutput` çıxışını və xətt protokolu serveri növünü bağlayır; tətbiq qatı onu birbaşa qeydiyyatdan keçirir, placeholder implementasiyası tələb olunmur.
+`PgModule` real təşkilat autentifikasiyası, daxil olan replikasiya, `pgoutput` çıxış və sənədləşmə protokolu serveri növlərini qurur; tətbiq qatı onu birbaşa qeydiyyatdan keçirir — yer tutucu stublar tələb olunmur.
 
 ## Xüsusiyyətlər
 
-- Boş xüsusiyyət: yalnız mühərrikin özü
-- `mock`: proses daxilində TiKV/PD emulyatorunu aktivləşdirir; testlər və tək maşında debaqinq üçün
+- Xüsusiyyətlər aktivləşdirilməyib: mühərrikin əsas hissəsi
+- `mock`: test və bir düyünlü debug üçün proses daxilində TiKV/PD simulyatorunu aktivləşdirir
 - `pg_abi`: yerli C genişləndirmə hostuna bağlanır
 - `builtin_all` və ayrı-ayrı genişləndirmə xüsusiyyətləri (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): daxili genişləndirmələri aktivləşdirir
 
-`mock` buraxılış qurğusuna daxil edilmir.
+`mock` buraxılış qurğularından çıxarılır.

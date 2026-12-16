@@ -1,14 +1,14 @@
 # anydb_pg_proto
 
-PostgreSQL v3 プロトコル用の純粋 Rust 実装エンコーダ/デコーダ：フロントエンド・バックエンドのメッセージ、SCRAM-SHA-256 双方向ハンドシェイク、`anydb_base::Datum` と連携するテキスト形式およびバイナリ形式、さらにロジカルレプリケーションに必要な `CopyBoth` と `pgoutput` v1–v4 のエンコード/デコード。
+PostgreSQL v3ワイヤプロトコルの純Rustコーデック: フロントエンドおよびバックエンドメッセージ、双方向SCRAM-SHA-256ハンドシェイク、`anydb_base::Datum`と相互運用可能なテキスト形式とバイナリ形式、および論理レプリケーション用の`CopyBoth`および`pgoutput` v1–v4コーデック。
 
-非同期ランタイムに依存せず、ソケットを保持しない。メッセージは受信したバイトを直接借用し、エンコード先は呼び出し元が実装した `WireBuf` に書き込む。ネットワーク層はプーリングされた送信ブロックに直接書き込み、その場で4バイトの長さを埋め戻すことができる。分割とパケットの連結はネットワーク層が担当し、本 crate は単一フレームのバイト数とパラメータ数だけを検証する。
+非同期ランタイムへの依存がなく、ソケットの所有権も必要ない。メッセージは受信バイトを直接借用し、エンコードは呼び出し側が実装した`WireBuf`に書き込む。ネットワーク層はプールの送信バッファに直接書き込み、4バイトの長さをその場で後書きできる。フレームングと結合はネットワーク層が担当し、本クレートはフレームごとのバイト数とパラメータ数の検証のみを行う。
 
-拡張クエリの `Parse` パラメータの OID、`Bind` パラメータの値とフォーマットコードは、一般的な規模（8個のパラメータ、2個のフォーマットコード）であれば直接インラインで格納される。各メッセージはこれらのリストのために個別にヒープメモリを割り当てず、インラインの容量を超えた場合にのみヒープにフォールバックする。
+拡張クエリにおいて、`Parse`のパラメータOID、`Bind`のパラメータ値、およびフォーマットコードは、一般的なサイズ（8パラメータ、2フォーマットコード）までインラインで格納される。これらのリストに対してはメッセージごとのヒープアロケーションは行われない。インライン容量を超えた場合のみ、ヒープアロケーションが発生する。
 
-起動フェーズでは v3.0 から v3.2 をサポート：`CancelRequest` と `BackendKeyData` のキー長は実際の長さに合わせて解析され、v3.2 では4～256バイトのキーを保持できる。`PG19_PARAMETER_STATUS` は、PG 19 の起動完了後に返送されるべき標準パラメータを指定する。
+スタートアップフェーズはv3.0からv3.2をサポートしている。`CancelRequest`と`BackendKeyData`のキー長はワイヤ上の長さから解析され、v3.2では4〜256バイトのキーを扱える。`PG19_PARAMETER_STATUS`は、PG 19のスタートアップ完了後にサーバが報告すべき標準パラメータを列挙する。
 
-## 使用方法
+## 使い方
 
 ### メッセージとフレーム
 
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // 起動パラメータは builder を借用するため、エンコード完了まで生存させておく必要がある
+  // スタートアップパラメータはビルダーから借用される。エンコード完了まで生存を維持しなければならない
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // クエリと Sync は隣接する2つのメッセージであり、パーサーは同じバイト領域から順に読み出す
+  // QueryとSyncは隣接する2つのメッセージであり、パーサーは同じバイトスライスから順番に抽出する
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // 拡張整数は固定 OID とビッグエンディアンのバイナリ形式を使用する
+  // 拡張整数は固定のOIDとビッグエンディアンバイナリ形式を使用する
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-完全な例は `examples/wire_round_trip.rs` を参照。
+完全な例は `examples/wire_round_trip.rs` を参照してください。
 
-デコード結果は入力バイトを借用するため、次の解析を行う前に前のメッセージを破棄する必要がある。
+デコード結果は入力バイトから借用するため、次のパースの前に前回のメッセージをドロップする必要があります。
 
 ### 認証
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // 実際の運用では verifier は pg_authid から取得する
+  // 本番環境では、verifier は pg_authid から取得されます
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // 再現性を高めるために固定の nonce を使用しているが、サーバー側は ServerExchange::random に置き換えることも可能
+  // 固定の nonce にすることで再現性を保てます。サーバーでは ServerExchange::random に切り替えることもできます
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-完全な例は `examples/scram_handshake.rs` を参照。
+完全な例は `examples/scram_handshake.rs` を参照してください。
 
-## インターフェース
+## API
 
-### 起動とフロントエンド
+### スタートアップとフロントエンド
 
-- `FeStartupPacket`：`StartupMessage`、`SSLRequest`、`GSSENCRequest`、`CancelRequest`。`CancelRequest` の `secret` は借用スライスであり、長さは4～256バイトに制限される。起動パラメータには `user`、`database`、`options`、`application_name` のアクセサが提供される。
-- `PROTOCOL_VERSION_3`、`PROTOCOL_VERSION_3_2`：プロトコルバージョン番号。`SslRequest { direct }` は、最初のバイトが直接 TLS ClientHello となる TLS 接続を示す。
-- `PG19_PARAMETER_STATUS`、`SERVER_VERSION`、`SERVER_VERSION_NUM`、`CLIENT_ENCODING`、`DATE_STYLE`、`TIME_ZONE`：PG 19 の起動時ネゴシエーションパラメータ。
-- `StartupParamBuilder`：`name\0value` のパラメータペアを連結する。`StartupParam` はそのバイトを借用してイテレートする。
-- `FeMessage`：`Query`、`Parse`、`Bind`、`Describe`、`Execute`、`Close`、`Sync`、`Flush`、`Terminate`、`CopyData`、`CopyDone`、`CopyFail`、`PasswordMessage`、`SaslInitialResponse`、`SaslResponse`。
-- `AuthKind`：共有の `p` フラグがプレーンテキスト/MD5 パスワードか SASL 応答かを判別する。
+- `FeStartupPacket`: `StartupMessage`、`SSLRequest`、`GSSENCRequest`、`CancelRequest`; `CancelRequest` の `secret` は 4〜256 バイトの長さ制限を持つ借用スライスです。スタートアップパラメータは `user`、`database`、`options`、`application_name` アクセサを公開します。
+- `PROTOCOL_VERSION_3`、`PROTOCOL_VERSION_3_2`: プロトコルバージョン番号; `SslRequest { direct }` は最初のバイトが TLS ClientHello である直接 TLS 接続を指定するフラグです。
+- `PG19_PARAMETER_STATUS`、`SERVER_VERSION`、`SERVER_VERSION_NUM`、`CLIENT_ENCODING`、`DATE_STYLE`、`TIME_ZONE`: PG 19 のスタートアップネゴシエーションパラメータ。
+- `StartupParamBuilder`: `name\0value` パラメータペアを連結します; `StartupParam` はそのバイト反復子から借用します。
+- `FeMessage`: `Query`、`Parse`、`Bind`、`Describe`、`Execute`、`Close`、`Sync`、`Flush`、`Terminate`、`CopyData`、`CopyDone`、`CopyFail`、`PasswordMessage`、`SaslInitialResponse`、`SaslResponse`。
+- `AuthKind`: 共有 `p` マーカーをプレーン/MD5 パスワードとして解析するか、SASL レスポンスとして解析するかを選択します。
 
 ### バックエンド
 
-- `BeMessage`：すべての `Authentication*`、`ParameterStatus`、`BackendKeyData`、`ReadyForQuery`、`RowDescription`、`DataRow`、`CommandComplete`、`ParseComplete`、`BindComplete`、`CloseComplete`、`NoData`、`ParameterDescription`、`EmptyQueryResponse`、`NegotiateProtocolVersion`、`ErrorResponse`、`NoticeResponse`、`NotificationResponse`、`CopyInResponse`、`CopyOutResponse`、`CopyBothResponse`、`CopyData`、`CopyDone`、`CopyFail`。
-- `ErrorResponse`：`S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` フィールドをすべて含む。
-- `SqlState`：5バイトの SQLSTATE。よく使われる条件は関連定数として提供される。トランザクションのタイムアウト `25P04`、アイドル状態のトランザクションのタイムアウト `25P03`、ロック利用不可 `55P03`、アイドル状態のセッションのタイムアウト `57P05`、失敗したトランザクション `25P02`、デッドロック `40P01`、アクティブなトランザクション内での無効な操作 `25001` が含まれる。
-- `FieldDescription`：列名、テーブルの OID、属性番号、型 OID、幅、型修飾子、フォーマット。`new_array` は一次元配列列を生成し、要素型に配列 OID がない場合は `None` を返す。
+- `BeMessage`: `Authentication*`、`ParameterStatus`、`BackendKeyData`、`ReadyForQuery`、`RowDescription`、`DataRow`、`CommandComplete`、`ParseComplete`、`BindComplete`、`CloseComplete`、`NoData`、`ParameterDescription`、`EmptyQueryResponse`、`NegotiateProtocolVersion`、`ErrorResponse`、`NoticeResponse`、`NotificationResponse`、`CopyInResponse`、`CopyOutResponse`、`CopyBothResponse`、`CopyData`、`CopyDone`、`CopyFail` のすべて。
+- `ErrorResponse`: 完全な `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` 各フィールド。
+- `SqlState`: 5バイトの SQLSTATE。一般的な条件はアソシエイト定数として利用可能。トランザクションタイムアウト `25P04`、アイドルイントランザクションタイムアウト `25P03`、ロック取得不可 `55P03`、アイドルセッションタイムアウト `57P05`、失敗したトランザクション `25P02`、デッドロック `40P01`、およびアクティブトランザクション内での操作禁止 `25001` を含む。
+- `FieldDescription`: カラム名、テーブル OID、属性番号、型 OID、幅、型修飾子、フォーマット。`new_array` は一次元の配列カラムを生成し、要素型に配列 OID が存在しない場合は `None` を返す。
 
-### エンコードと制限
+### 符号化と制限
 
-- `WireBuf`：エンコード先のインターフェース。`Vec<u8>` がデフォルトの実装。ネットワーク層はプーリングされた送信ブロックでこれを実装し、メッセージを直接送信ブロックに書き込むことができる。
-- `MAX_FRAME_LEN`：デフォルトの単一フレーム上限は 64 MiB。宣言された長さが上限を超えると拒否される。
-- `MAX_UNAUTH_FRAME_LEN`：認証完了前の単一フレーム上限は 16 KiB。未認証接続によるバッファの肥大化を防ぐ。
-- `MAX_PARAM_COUNT`、`MAX_FIELD_COUNT`、`MAX_ARRAY_LEN`：パラメータ、結果列、配列要素のカウント上限。
-- `MAX_SASL_METHOD`：1回の認証リクエストで通知される SASL メカニズムの最大数。
-- `MAX_STARTUP_PACKET_LEN`：起動パケットの上限値。PostgreSQL の 10000 バイトと一致する。
+- `WireBuf`: 符号化先インターフェース。`Vec<u8>` が既定の実装。ネットワーク層はプールされた送信バッファに対して実装することで、メッセージをバッファに直接書き込むことができる。
+- `MAX_FRAME_LEN`: 1フレームあたりの既定上限 64 MiB。この上限を超える長さ宣言は拒否される。
+- `MAX_UNAUTH_FRAME_LEN`: 認証完了前の 1フレームあたり 16 KiB 上限。未認証の接続によるバッファ使用量の増幅を防止する。
+- `MAX_PARAM_COUNT`、`MAX_FIELD_COUNT`、`MAX_ARRAY_LEN`: パラメータ数、結果カラム数、配列要素数の上限。
+- `MAX_SASL_METHOD`: 1回の認証リクエストで告知される SASL メカニズム数の上限。
+- `MAX_STARTUP_PACKET_LEN`: スタートアップパケットの最大サイズ。PostgreSQL の 10000 バイトと一致する。
 
 ### 型 OID と Datum
 
-- `array_oid`、`element_oid`、`is_array_oid`、`type_len`：スカラー OID と配列 OID の統一マッピング。`anydb_pg_err::OidMap` と `SqlType` を直接再利用し、重複する配列 OID テーブルは維持しない。`typlen` は固定幅型を上書きし、`cstring` は `-2`、`vector` は可変長。
-- `DynamicOidMap`：複製ストリーム内の `Type ('Y')` に基づいて公開側の動的 OID を学習し、OID または型名から `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128`、`vector` を双方向に照会する。
-- `encode_datum_text`、`encode_datum_binary`：整数は `itoa`、浮動小数点は `zmij` を用いて出力バッファに直接書き込む。
-- `encode_datum_typed`：列の型に応じて `inet` と `cidr` のテキスト接頭辞とバイナリの `is_cidr` フラグを区別する。`timestamptz` のテキストには `+00` オフセットを追加する。
-- `DecodeBuf`：テキストとバイナリのデコード。テキストとバイト列は入力を借用し、`numeric`、エスケープ処理済みの `bytea`、`vector`、バイナリの `varbit` は内部バッファを借用する。
-- `bool`、すべての整数幅、`float4`/`float8`、`text`、`bytea`、`uuid`、`timestamp`、`timestamptz`、`date`、`time`、`timetz`、`interval`、`vector`、`jsonb`、`pg_lsn`、`bit`/`varbit`、`inet`/`cidr`、`numeric` を対象とする。
-- `pg_lsn` は `Uint8` にデコードされ、`varbit` のテキストは `Text` にデコードされる。両者は `Datum` に独立したバリアントを持たない。
-- `timestamp` の `infinity` と多次元配列は `Datum` の表現範囲外であり、`Unsupported` エラーを返す。
-- `encode_array_text`、`decode_array_text`、`encode_array_binary`、`decode_array_binary`：一次元配列のテキスト形式とバイナリ形式。要素ごとに宣言された型でエンコードする。
-- `encode_record_binary`、`decode_record_binary`：匿名複合型 `record`（OID 2249）のバイナリフィールドシーケンス。フィールドペイロードはそれぞれの型でそのまま保持され、`text[]` などの配列をネストできる。
-- `encode_record_array_binary`、`decode_record_array_binary`：`_record` 配列（OID 2287）のバイナリ往復。配列ヘッダーと各要素の長さを固定長構造で統一的にパースする。
-- `ArrayHead`、`ArrayDimHead`、`RecordHead`、`RecordFieldHead`：`zerocopy` 固定長構造。ビッグエンディアン `I32`/`U32` を使用し、配列と複合レコードのプレフィックスは手動でのバイトオフセットスライスをしない。
-- `RECORD_OID`、`RECORD_ARRAY_OID`、`UNKNOWN_OID`：`record`、`_record`、`unknown` の標準 OID 定数。`unknown` パラメータはテキスト形式とバイナリ形式のいずれでもテキストとしてバインドされる。
+- `array_oid`、`element_oid`、`is_array_oid`、`type_len`: スカラー型と配列 OID の統一的なマッピング。`anydb_pg_err::OidMap` および `SqlType` を直接再利用し、重複した配列 OID テーブルを維持しない。`typlen` は固定幅型をカバーし、`cstring` は `-2`、`vector` は可変長。
+- `DynamicOidMap`: レプリケーションストリームにおける `Type ('Y')` を基にパブリッシャーから動的 OID を学習する。`i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128`、`vector` について OID または型名による双方向検索をサポートする。
+- `encode_datum_text`、`encode_datum_binary`：整数は `itoa` を、浮動小数点数は `zmij` を経由して出力バッファに直接書き込まれる。
+- `encode_datum_typed`：カラム型に基づいて `inet` と `cidr` のテキストプレフィックスおよびバイナリ `is_cidr` フラグを区別し、`timestamptz` のテキストに `+00` オフセットを付加する。
+- `DecodeBuf`：テキストおよびバイナリデコーディング。テキスト文字列とバイト文字列は入力から借用するが、`numeric`、エスケープ済み `bytea`、`vector`、およびバイナリ `varbit` は内部バッファから借用する。
+- `bool`、すべての整数幅、`float4`/`float8`、`text`、`bytea`、`uuid`、`timestamp`、`timestamptz`、`date`、`time`、`timetz`、`interval`、`vector`、`jsonb`、`pg_lsn`、`bit`/`varbit`、`inet`/`cidr`、`numeric` をカバーする。
+- `pg_lsn` は `Uint8` に、`varbit` のテキストは `Text` にデコードされる。いずれも `Datum` に専用バリアントを持たない。
+- `timestamp` の `infinity` および多次元配列は `Datum` の表現可能範囲を超えており、`Unsupported` エラーが返される。
+- `encode_array_text`、`decode_array_text`、`encode_array_binary`、`decode_array_binary`：1次元配列のテキストおよびバイナリ形式で、各要素は宣言された型に従ってエンコードされる。
+- `encode_record_binary`、`decode_record_binary`：匿名複合型 `record`（OID 2249）のバイナリフィールドシーケンス。フィールドのペイロードはそれぞれの型に応じてそのまま保持され、`text[]` などの配列のネストも可能。
+- `encode_record_array_binary`、`decode_record_array_binary`：`_record` 配列（OID 2287）のバイナリラウンドトリップ。配列ヘッダと各要素の長さは固定サイズ構造体で統一的にパースされる。
+- `ArrayHead`、`ArrayDimHead`、`RecordHead`、`RecordFieldHead`：大端 `I32`/`U32` を使用した `zerocopy` 固定サイズ構造体。配列および複合レコードのプレフィックスは、もはやバイトオフセットによる手動スライスでは扱われない。
+- `RECORD_OID`、`RECORD_ARRAY_OID`、`UNKNOWN_OID`：`record`、`_record`、`unknown` の標準 OID 定数。`unknown` パラメータはテキスト形式・バイナリ形式のいずれにおいてもテキストとしてバインドされる。
 
 ### SCRAM と MD5
 
-- `ServerSecret`：`SCRAM-SHA-256$<イテレーション数>:<ソルト>$<StoredKey>:<ServerKey>` のパース、生成、出力を行う。
-- クライアントとサーバーは PBKDF2 の前にパスワードへ SASLprep（RFC 4013）を適用する。正規化できない場合は生のバイトにフォールバックし、PostgreSQL と同じ動作。
-- `ServerExchange`：サーバー側の 3 段階ハンドシェイク。`client_first` が `server-first-message` を返し、`client_final` が証明を検証して `server-final-message` を返す。
+- `ServerSecret`：`SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>` のパース、生成、および出力。
+- クライアントとサーバの両方で、PBKDF2 実行前にパスワードへ SASLprep（RFC 4013）を適用する。正規化が不可能な場合は生バイトにフォールバックし、PostgreSQL との挙動に合わせる。
+- `ServerExchange`：3ステップのサーバ側ハンドシェイク。`client_first` は `server-first-message` を返し、`client_final` はプルーフを検証して `server-final-message` を返す。
 - `ClientExchange`：クライアント側ハンドシェイク。`first`、`final_message`、`verify_server_final`。
-- `md5_password`：PostgreSQL 旧形式の `md5(md5(password || user) || salt)` レスポンスを生成する。
+- `md5_password`: 従来の PostgreSQL の `md5(md5(password || user) || salt)` 応答を生成する。
 
 ### 論理レプリケーション
 
-- `ReplMsg`：`CopyBoth` ストリーム上の `XLogData` (`'w'`)、`PrimaryKeepalive` (`'k'`)、`StandbyStatusUpdate` (`'r'`)、`HotStandbyFeedback` (`'h'`)。エンコード時は外側の `CopyData` マーカーを付与せず、`parse` も同様にそのペイロードを受け取る。
-- `PgOutputMsg`：`Begin`、`Commit`、`Origin`、`Message ('M')`、`Type`、`Relation`、`Insert`、`Update`、`Delete`、`Truncate`、および v2 のストリーミングトランザクション、v3 の `BeginPrepare ('b')`/2 段階コミット、v4 の拡張 `StreamAbort`。`Prepare` と `StreamPrepare` のレイアウトは一致し、いずれも `flag` で始まる。v2 以降、ストリーミングトランザクションは `Message`/`Type`/`Relation` マーカーバイト直後に `xid` が続き、`parse_in_stream` が提供される。
-- `PgOutputVersion`：`V1` から `V4`。`StreamAbort` は v2/v3 では `xid` と `subxid` のみだが、v4 では `abort_lsn` と `abort_time` が追加される。エンコード・デコードはバージョンに基づきレイアウトを厳密に選択する。
-- `TupleData`、`TupleValue`、`OldTuple`：`'n'`、`'u'`、`'t'`、`'b'` の4種類の列値をゼロコピーでフレームバイトを借用。
-- `PgLsn`：`X/YYYYYYYY` の16進表示とパース；`PG_EPOCH_UNIX_MICRO`、`PG_EPOCH_UNIX_DAY` が2000-01-01のエポックからのオフセットを示す。
+- `ReplMsg`: `CopyBoth` ストリーム上の `XLogData` (`'w'`)、`PrimaryKeepalive` (`'k'`)、`StandbyStatusUpdate` (`'r'`)、および `HotStandbyFeedback` (`'h'`)。エンコードでは外側の `CopyData` マーカーを省略し、`parse` も同様にペイロードを受理する。
+- `PgOutputMsg`: `Begin`、`Commit`、`Origin`、`Message ('M')`、`Type`、`Relation`、`Insert`、`Update`、`Delete`、`Truncate`、および v2 ストリーミングトランザクション、v3 `BeginPrepare ('b')` / 二段階コミット、v4 拡張 `StreamAbort`。`Prepare` と `StreamPrepare` は同一レイアウトを共有し、どちらも `flag` で始まる。v2 以降では、ストリーミングトランザクションは `Message`/`Type`/`Relation` マーカーバイトの直後に `xid` を配置し、`parse_in_stream` が提供される。
+- `PgOutputVersion`: `V1` から `V4` まで。v2/v3 では `StreamAbort` が `xid` と `subxid` のみを保持し、v4 では `abort_lsn` と `abort_time` が追加される。エンコードおよびデコードはバージョンごとにレイアウトを厳密に選択する。
+- `TupleData`、`TupleValue`、`OldTuple`: 4 種類の列値タイプ `'n'`、`'u'`、`'t'`、`'b'` に対するフレームバイトのゼロコピー借用。
+- `PgLsn`: `X/YYYYYYYY` の 16 進表示およびパース。`PG_EPOCH_UNIX_MICRO` と `PG_EPOCH_UNIX_DAY` が 2000-01-01 を基準としたオフセットを提供する。

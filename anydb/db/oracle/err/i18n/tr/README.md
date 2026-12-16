@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# Herhangi bir veritabanı Oracle hatası

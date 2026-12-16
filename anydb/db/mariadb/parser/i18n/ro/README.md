@@ -1,1 +1,1 @@
-# anydb_mariadb_parser
+# Orice parser pentru MariaDB

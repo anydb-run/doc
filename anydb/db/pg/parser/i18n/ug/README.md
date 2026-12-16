@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL ئالدى قىسمى: بىر قېتىملىق سىكاننىرلاشقا ئاساسلانغان DFA سۆز پارچىلىغۇچىسى، تەكشى `AstArena` ۋە قايتا چۈشۈش ئايرىغۇچىسى.
+PostgreSQL 19 SQL ئالدى كىرگۈزۈش يۈزى: بىر قېتىملىق DFA لېكسىم، تەك `AstArena` ۋە رېكۇرسىپلىق چۈشۈش ئانالىزلىغۇچ.
 
-سوراقنى قاپلاش، DML، DDL، ھوقۇق، مۇئامىلە، دىياگنوستىكا بۇيرۇقلىرى، كۆپ تىجارەتچى كېڭەيتىلمىسى ۋە لوگىكىلىق كۆچۈرۈش بۇيرۇقلىرىنى قوللايدۇ؛ شۇنداقلا `i8`..`u128` كېڭەيتىلگەن پۈتۈن سان تىپلىرى ۋە `$n` بىلەن `:name` پارامېتىرلىرىنى تەمىنلەيدۇ.
+سوئال، DML، DDL، ھوقۇق، ئامىل، دىئاگنوز بۇيرۇقلىرى، كۆپ تەشكىلاتلىق كېڭەيتىمىلەر ۋە لوگىك رېپلىكاسىيە بۇيرۇقلىرىنى قاپلايدۇ؛ `i8`..`u128` دائىرىسىدىكى كېڭەيتىلگەن پۈتۈن سان تۈرلىرى ۋە `$n` / `:name` پارامېتىرلىرىنى ئۆز ئىچىگە ئالىدۇ.
 
-ماختانما ۋە قىممەت قىسقارتىلمىلىرى بىۋاسىتە مەنبە كوددىن ئىشلىتىلىدۇ، ئاچقۇچلۇق سۆزلەر بولسا مۇرەسسە قىلىش مەزگىلىدىكى `phf` جەدۋىلى ئارقىلىق تۈرگە ئايرىلىدۇ؛ بۇيرۇق، ئىپادە ۋە تارماق تۈگۈنلىرى ئۈزلۈكسىز تۈگۈن ئامبىرىدا ساقلىنىپ، `StmtId`، `ExprAstId` ۋە `NodeList` ئارقىلىق ئادرېسلىنىدۇ، يەككە تۈگۈن ھېچقانداق `Box` ياكى قاتلاملىق `Vec` ھاسىل قىلمايدۇ.
+كۆرۈنمەسلەر ۋە قىممەتلەر مەنبەدىن بىۋاسىتە قاراتىلىدۇ؛ ئالتەك سۆزلەر تىلىق ۋاقتى `phf` جەدىۋىلى ئارقىلىق تۈرلەندۈرۈلىدۇ. بۇيرۇق، ئىپادە ۋە بەلگە تۈۋەنلىرى ئۈزلۈكسىز تۈۋەن بويلاشتا ئورنىق ئالىدۇ، `StmtId`، `ExprAstId` ۋە `NodeList` ئارقىلىق مەنزىللىنىدۇ؛ ھەر قانداق تۈۋەن ئايرىمچە `Box` ياكى كىرەك `Vec` سىرتىلىمايدۇ.
 
-## ئىشلىتىش
+## قۇللاش
 
-سوراقنى ئايرىپ، CTE ۋە توپلام ھەرىكەتلىرىنى تەكشۈرۈش:
+سوئالنى تاللاپ، CTE ۋە تولۇقلاش ئوپېراتسىيىلىرىنى تەكشۈرۈش:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // قايتا چۈشۈش CTE سىنى ئايرىش
+  // Parse a recursive CTE
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML نى ئايرىپ، توقۇنۇشنى بىر تەرەپ قىلىش ۋە `RETURNING` نى تەكشۈرۈش:
+DML نى تاللاپ، قاتنىشىشنى بىر تەرەپ قىلىش ۋە `RETURNING` نى تەكشۈرۈش:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-پەقەت ئىپادىنى ئايرىغاندا `parse_expression` نى ئىشلىتىش:
+پەقەت ئىپادىلەرنى تاللاش مۇۋاپىقى `parse_expression` نى ئىشلىتىڭ:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // كېڭەيتىلگەن تىپلار ۋە نام قويۇلغان پارامېتىرلار
+  // كېڭەيتىلگەن تۈرلەر ۋە ئاتالغان پارامېتىرلار
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## بۇيرۇقلارنى قاپلاش
+## بۇيرۇق قاپلاش
 
-سوراق ۋە سانلىق مەلۇمات ھەرىكىتى:
+سوئاللار ۋە سانلىق مەلۇمات مەنپىلەشتۈرۈش:
 
-- `SELECT`: `WITH [RECURSIVE]`، توپلام ھەرىكەتلىرى، گۇرۇپپىلاش توپلىمى، كۆزنەك، `ORDER BY`/`LIMIT`/`FETCH`، قاتار قۇلۇلى، `FROM` فۇنكسىيەسى، `WITH ORDINALITY` ۋە `ROWS FROM`.
-- ۋېكتور ئوپېراتورلىرى `<->`، `<=>`، `<#>` ۋە `<+>` ئومۇمىي ئوپېراتور ئالدىن ئولجىسى بويىچە ئايرىلىدۇ ھەمدە نىشان تۈرى، `WHERE` ۋە `ORDER BY` دا ئىشلىتىلىدۇ.
-- `INSERT`: كۆپ قاتارلىق `VALUES`، `INSERT ... SELECT`، `DEFAULT VALUES`، `OVERRIDING`، `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`، `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]` ۋە `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19 `DO SELECT` سىنتاكسىسىنىڭ قاپقۇسى: `RETURNING` يوق بولسا، ھەل قىلىش نىشانى يوق بولسا ياكى `RETURNING WITH` تەڭداش نامى توقۇنۇشسا، ئايرىش مەزگىلىدە `42601` قايتۇرۇلىدۇ؛ پەقەت بىر تەرەپلا قايتا يېزىلغاندا، ئاشكارا تەڭداش نامىنىڭ يەنە بىر تەرەپنىڭ كۆڭۈلدىكى `old`/`new` بىلەن نامى ئوخشاش بولسىمۇ خاتالىق چىقىرىلىدۇ.
-- `UPDATE`: `SET` قىممەت تەيىنلەش، `FROM`، `WHERE CURRENT OF` ۋە `RETURNING`.
-- `DELETE`: `USING`، `WHERE CURRENT OF` ۋە `RETURNING`.
-- `MERGE`: `WHEN MATCHED`، `WHEN NOT MATCHED [BY SOURCE]`، مەنبەنى تۇتاشتۇرۇش ۋە `RETURNING`.
-- `COPY`: `FROM`/`TO`، `STDIN`/`STDOUT`/يول/`PROGRAM`، سوراق مەنبەسى ۋە بارلىق تاللانما شەكىللىرى.
+- `SELECT`: `WITH [RECURSIVE]`، تولۇقلاش ئوپېراتسىيىلىرى، گۇرۇپپىلاش توپلىملىرى، پەنجرىلەر، `ORDER BY`/`LIMIT`/`FETCH`، قاتار قۇلۇپلاش، `FROM` فۇنكسىيەلىرى، `WITH ORDINALITY` ۋە `ROWS FROM`.
+- ۋېكتور ئوپېراتۇرلىرى `<->`، `<=>`، `<#>`، `<+>` ئاددىي ئوپېراتور ئۈستۈنلۈكى بىلەن تاللىنىدۇ ۋە نىشان قىسقۇچلاردا، `WHERE` ۋە `ORDER BY` دا كۆرۈنۈشى مۇمكىن.
+- `INSERT`: كۆپ قۇرلۇق `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` سىنتاكسىس قىلىپلاشتۇرۇشى: `RETURNING` نىڭ يوقلۇقى، ھۆكۈم مەقسىتىنىڭ يوقلۇقى، ياكى `RETURNING WITH` ئالماشتۇرما ئىسمىنىڭ زىچرىشى ھەممىسى تەھلىل ۋاقتىدا `42601` كۆرسىتىدۇ؛ پەقەت بىر تەرەپ يېزىپ ئۆزگەرتىلگەندە، باشقا تەرەپتەكى كەچۈرۈلگەن `old`/`new` بىلەن ئۇچرىشىدىغان ئېنىق ئالماشتۇرما ئىسمىمۇ خاتالىق كەلتۈرۈپ چىقىرىدۇ.
+- `UPDATE`: `SET` تەڭشىگۈچىسى، `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, بىرىكتۈرۈش مەنبەسى، `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/يول/`PROGRAM`, سۆزلەشمە مەنبەسى، ۋە بارلىق تاللاش شەكلىلىرى.
 
-DDL ۋە ھوقۇق:
+DDL ۋە ھوقۇقلار:
 
-- `CREATE/ALTER/DROP TENANT`، `USE TENANT` ھەمدە `SET`/`SHOW`/`RESET` نىڭ `tenant` قاتارلىق سېسسىيە پارامېتىرلىرى.
-- `CREATE/ALTER/DROP DATABASE`، `SCHEMA`، `TABLE`، `INDEX`، `VIEW`، `MATERIALIZED VIEW`، `SEQUENCE`، `TYPE`، `DOMAIN`، `ROLE` ۋە `USER`.
-- تۈر چەكلىمىلىرى، جەدۋەل چەكلىمىلىرى، ئاساسىي ۋە تاشقى ئاچقۇچلار، `CHECK`، `DEFAULT`، `GENERATED ... AS (...)` نىڭ `STORED`/`VIRTUAL`، `UNIQUE NULLS [NOT] DISTINCT` ۋە سىجىل تۈر تۈگۈنلىرى.
-- `INDEX` نىڭ `UNIQUE`، `CONCURRENTLY`، `INCLUDE`، قىسمەن ئىندېكس ۋە ئېرىشىش ئۇسۇللىرى؛ شۇنىڭدىن باشقا `hnsw`/`ivfflat` نىڭ `vector_l2_ops`، `vector_cosine_ops` ۋە `vector_ip_ops` ئوپېراتور تۈرلىرى.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`، `FOR TABLE` (تۈر تىزىملىكى ۋە `WHERE`) ۋە `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: تۇتاشۇش قاتارى، نەشر تىزىملىكى، `REFRESH`، `ENABLE`/`DISABLE` ۋە تاللانمالار.
-- `GRANT`/`REVOKE`، `TRUNCATE`، `COMMENT ON`، `LISTEN`/`NOTIFY`.
-- قاتار دەرىجىلىك بىخەتەرلىك: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY` ۋە `CREATE/ALTER/DROP POLICY`.
-- `CREATE/DROP TRIGGER` ۋە `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, ۋە `SET`/`SHOW`/`RESET` ئارقىلىق `org` قاتارلىق سەسس پارامېتىرلىرى.
+- `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
+- كۆندەك چەكلىمىلىرى، جەدۋەل چەكلىمىلىرى، ئاساسلىق/تاشقى ئاچقۇچلار، `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` بىلەن `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT`, ۋە كىملىك كۆندەكلىرى.
+- `INDEX` بىلەن `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, قىسىم ئىندېكسلار ۋە ئېرىشىش ئۇسۇللىرى، شۇنىڭدەك `hnsw`/`ivfflat` ئۈچۈن `vector_l2_ops`, `vector_cosine_ops` ۋە `vector_ip_ops` ئوپېراتور سىنىپلىرى.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (ئىستون تىزىملىكى ۋە `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: ئۇلىنىش قېتىقماتى، نەشر تىزىملىكى، `REFRESH`, `ENABLE`/`DISABLE` ۋە تاللاشلار.
+- `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
+- قۇر سەۋىيەلىك بىخەتەرلىك: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-كونترول ۋە دىياگنوستىكا:
+كونترول ۋە دىئاگنوستىكا:
 
-- `BEGIN`/`START TRANSACTION`، `COMMIT`، `ROLLBACK`، `SAVEPOINT`، `RELEASE` ۋە `ROLLBACK TO`.
-- `PREPARE`/`EXECUTE`/`DEALLOCATE` ۋە `SET`/`SHOW`/`RESET`.
-- `EXPLAIN` نىڭ `ANALYZE`، `BUFFERS`، `VERBOSE`، `COSTS`، `SETTINGS`، `WAL`، `TIMING`، `SUMMARY`، `MEMORY`، `SERIALIZE [TEXT|BINARY]`، `TIKV` ۋە `FORMAT` تاللانمىلىرى، شۇنداقلا `DO $$ ... $$`.
-- قۇرۇلمىلىق قورال بۇيرۇقلىرى: `VACUUM`، `ANALYZE`/`ANALYSE`، `CALL`، `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`، `UNLISTEN` ۋە `DISCARD`.
+- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
+- `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
+- `EXPLAIN` بىلەن `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` ۋە `FORMAT` تاللاشلىرى، شۇنداقلا `DO $$ ... $$`.
+- پايدىلىنىش بايانلىرى: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-PostgreSQL دىن ئايرىپ مودېل قىلىنمىغان سورۇقلار (مەسىلەن `REINDEX`) قوش ياقا جۈپلىشىش تەكشۈرۈشىدىن ئۆتكەندىن كېيىن `Stmt::Generic` شەكلىدە ئاچقۇچلۇق سۆز ۋە دائىرىسى ساقلىنىدۇ؛ نامەلۇم سۆز ياكى سان بىلەن باشلانغان ئىناۋەتسىز سورۇقلار بىۋاسىتە خاتالىق قايتۇرىدۇ.
+PostgreSQL بۇيۇرۇملىرى ئايرىم-ئايرىم مودېللانمىغان (مەسىلەن `REINDEX`) قىۋس ماسلاشتۇرۇش تەكشۈرۈشتىن ئۆتكەندىن كېيىن، ئۇچۇرلۇق سۆزلىرى ۋە دائىرىسى `Stmt::Generic` سۈپىتىدە ساقلىنىدۇ؛ نامەلۇم سۆز ياكى سان بىلەن باشلىنىدىغان ئىناۋەتسىز بۇيۇرۇملار خاتالىق سۈپىتىدە رەت قىلىنىدۇ.
 
-walsender نۇسخىلاش مەتەم پروتوكولى مۇستەقىل كىرىش نۇقتىسى ئارقىلىق ئايرىلىدۇ، SQL سۆز ئايرىغۇچىسىدىن ئۆتمەيدۇ، `IDENTIFY_SYSTEM`، `TIMELINE_HISTORY`، `CREATE_REPLICATION_SLOT`، `DROP_REPLICATION_SLOT` ۋە `START_REPLICATION` نى قاپلايدۇ.
+walsender ماتەن كۆچۈرۈش پروتوكولى SQL لېكسېرىنى ئۆتكەن مۇستەقىل كىرىش نۇقتىسى ئارقىلىق تەھلىل قىلىنىدۇ، بۇنداقتا `IDENTIFY_SYSTEM`، `TIMELINE_HISTORY`، `CREATE_REPLICATION_SLOT`، `DROP_REPLICATION_SLOT` ۋە `START_REPLICATION` قاتارلىقلارنى قاپلايدۇ.
 
-## ئارايۈز
+## ئارائۈزىلەر
 
-### كىرىش نۇقتىسى
+### كىرىش نۇقتىلىرى
 
-- `parse`：`;` بىلەن ئايرىلغان كۆپ بايانلارنى ئايرىيدۇ، `Parsed` قايتۇرىدۇ (`AstArena` ۋە ئەڭ يۇقىرى قاتلام `StmtId` تىزىملىكى).
-- `parse_with`：`ParseOpt` بويىچە كۆپ بايانلارنى ئايرىيدۇ، رېكۇرسىيە چوڭقۇرلۇق چەكلىمىسىنى كىچىكلىتىشكە بولىدۇ.
-- `parse_expression`：بىر ئىپادىنى ئايرىيدۇ، arena ۋە `ExprAstId` قايتۇرىدۇ.
-- `parse_expression_with`：`ParseOpt` بويىچە بىر ئىپادىنى ئايرىيدۇ.
-- `parse_replication_cmd`：بىر walsender نۇسخىلاش بۇيرۇقىنى ئايرىيدۇ، `ReplicationCmd` قايتۇرىدۇ.
-- `Lexer`：بىر-بىرلەپ `Token` چىقىرىدۇ.
-- `lookup`：تەرجىمە قىلىش مەزگىلىدىكى ئاچقۇچلۇق سۆزلەر جەدۋىلىنى سورايدۇ.
+- `parse`: كۆپ مىقداردىكى `;` بىلەن ئايرىلغان بۇيۇرۇقلارنى تەھلىل قىلىپ، `Parsed` (بىر `AstArena` ۋە ئەڭ يۇقىرى دەرىجىدىكى `StmtId` لارنىڭ تىزمىسى) قايتۇرىدۇ.
+- `parse_with`: `ParseOpt` ئاساسىدا كۆپ بۇيۇرۇقلارنى تەھلىل قىلىدۇ؛ قايتا كىرىش چوڭلۇق چەكلىمىسى تۆۋەنلىتىلىشى مۇمكىن.
+- `parse_expression`: يەككە ئىبارەنى تەھلىل قىلىپ، م
+- `parse_expression_with`: `ParseOpt` ئاساسىدا يەككە ئىپادىنى تەھلىل قىلىدۇ.
+- `parse_replication_cmd`: walsender كۆچۈرۈش بۇيۇرۇمىنى تەھلىل قىلىپ `ReplicationCmd` قايتۇرىدۇ.
+- `Lexer`: `Token`لارنى بىر-بىردىن چىقىرىدۇ.
+- `lookup`: يىغىش ۋاقتى ئۇچۇرلۇق سۆز جەدۋىلىنى سۆرەيدۇ.
 
-### تۈگۈن مېڭىسى
+### ئۇزلۇق كۆپىلىملىرى
 
-- `AstArena`：بىرلا تۈگۈن مېڭىسى ۋە تارماق تۈگۈنلەر باغلىنىش مېڭىسى؛ `push`، `push_expr`، `push_stmt`، `push_list`.
-- `StmtId`، `ExprAstId`، `NodeId`：`u32` كۆرسەتكۈچ تۇتقىلىرى؛ `Span` بايت دائىرىسىنى خاتىرىلەيدۇ.
-- `NodeList`：ئۇدا تارماق تۈگۈنلەر دائىرىسى؛ `list_slice`، `list_iter` غا ئايرىم ئورۇن ئاجرىتىش ھاجەتسىز.
-- `Stmt`：`Select`، `Insert`، `Update`، `Delete`، `Merge`، `Copy`، `Create`، `Alter`، `Drop`، `Grant`، `Truncate`، `Comment`، `Transaction`، `Prepare`، `Execute`، `Deallocate`، `Set`، `Show`، `Reset`، `Explain`، `Do`، `UseTenant`، `Vacuum`، `Analyze`، `Call`، `RefreshMaterializedView`، `Unlisten`، `Discard`، `Listen`، `Notify` ۋە `Generic`.
+- `AstArena`: يەككە ئۇزلۇق كۆپىلىمى ۋە قوش ئۇزلۇق مۇناسىۋەت كۆپىلىمى؛ `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` ئىندىكس قوللىرى؛ `Span` بايت دائىرىسىنى خاتىرىلەيدۇ.
+- `NodeList`: ئۈزۈكسىز قوش ئۇزلۇق دائىرىسى؛ `list_slice` ۋە `list_iter` ئورۇنلۇق تەلەپ قىلمايدۇ.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` ۋە `Generic`.
 
 ### ئىپادىلەر
 
-- `Expr`：باغلاما مەلۇماتى، تۇراقلىق قىممەت، پارامېتىر، بىر/ئىككىلىك ھېسابلاش، `IS` قاتارىدىكى شەرتلەر، `BETWEEN`، `IN`، `LIKE`، `SIMILAR TO`، `OVERLAPS`، كۈچلۈك ئايلاندۇرۇش، ئىندېكس، مەيدان تاللاش، فۇنكسىيە چاقىرىشى، `CASE`، ماترىتسا، قۇر قۇرۇلۇشى، تارماق سوراق، `EXISTS`، `COLLATE`، `AT TIME ZONE`، `DEFAULT`.
-- `TypeName`：چەكلەنگەن نام، تىپ مودىفىكاتورى، ماترىتسا ئۆلچىمى ۋە ئايرىلىپ بولغاندىن كېيىنكى `SqlType`.
+- `Expr`: ستون ئىسلىرى، مۇقىم قىممەتلەر، پارامېتىرلار، بىرلىك/ئىككىلىك ئامىللار، `IS` ئائىلىسى يەكۈنلىرى، `BETWEEN`، `IN`، `LIKE`، `SIMILAR TO`، `OVERLAPS`، تىپ ئايلاندۇرۇشلار، ئاستى يېزىقلار، مەيدان تاللاش، ئامىل چاقىرىشلار، `CASE`، تىزىملار، قاتار قۇرغۇچلىرى، ئاستى سوئاللار، `EXISTS`، `COLLATE`، `AT TIME ZONE` ۋە `DEFAULT`.
+- `TypeName`: بېكىتىلگەن ئىسىملار، تىپ تەڭشەكچىلىرى، تىزىم ئۆلچەملىرى ۋە تەھلىل قىلىنغان `SqlType`.
 
-### دىياگنوز
+### دىئاگنوزىك
 
-- `Error`：تۈرى، ئۇچۇرى، قۇر، باغلاما ۋە بايت سۈرۈلمىسى؛ `sqlstate` `42601`، `54001` ياكى `22025` قايتۇرىدۇ، `to_pg_diag` تور ئورنىنى قوشۇپ بېرىدۇ.
-- قەۋەتلىنىش چوڭقۇرلۇقى `ParseOpt::max_depth` دىن (كۆڭۈلدىكى قىممىتى 192، نۆل بولسا كۆڭۈلدىكى قىممەتكە قايتىدۇ) ئېشىپ كەتسە، `stack depth limit exceeded` قايتۇرىدۇ.
+- `Error`: كاتېگورىيە، خەۋەر، قاتار، ئىستون ۋە بايت ئوپېرىسپىسى؛ `sqlstate` `42601`، `54001` ياكى `22025` قايتۇرىدۇ؛ `to_pg_diag` مەنبە ئورنىنى ئۆز ئىچىگە ئالىدۇ.
+- ئەگەر ياشىنىش قاتتىرلىقى `ParseOpt::max_depth` (دېفولت 192؛ نۆل قىممىتى دېفولتنى ئەسلىگە كەلتۈرىدۇ) ئېشىپ كەتسە، `stack depth limit exceeded` قايتۇرىلىدۇ.
 
-## قايتۇرۇپ سىناق قاپالىتى
+## رېگرېسسىيە تەكشۈرۈش دۈگىمىسى
 
-بىرلەشمە سىناق `tool/pg_manifest.json` دىكى بارلىق Tier-1 توپلاملىرىنى ئوقۇپ، `pg/src/test/regress/sql` دىكى بايانلارنى بىر-بىرلەپ ئايرىيدۇ.
+ئىنتېگرېتسىيە سىناقلار `tool/pg_manifest.json` دىن Tier-1 ئامىللارنىڭ ھەممىسىنى يۈكلەپ، `pg/src/test/regress/sql` دا كۆرۈلگەن ھەر بىر بىۋانېنى ئايرىم-ئايرىم ئانالىز قىلىدۇ.
 
-`expected` بەلگىسى خاتالىق دەپ بەلگىلەنگەن مەنپىي مىساللارنى، شۇنداقلا psql ئۆزگەرگۈچىلەرنىڭ ئېچىلىشى (`:name`)، `\p`/`\r` سوراق بوفېرى قاتارلىق مۇلازىمەتچىگە ئەۋەتىلمەيدىغان قىشقارتىلغان بۆلەكلەرنىلا سەپەرۋەر قىلىدۇ؛ قالغان بارلىق Tier-1 بايانلىرىنىڭ ئايرىلىشىدا مەغلۇب بولمايدۇ.
+`expected` دا خاتالىق قىلىپ بەلگىلەنگەن مەنپىي مىساللار ۋە ھەرگىز سېرۋېرغا يوللانمايدىغان fixture پارچىلىرى (مەسىلەن psql ئۆزگەرگۈچى تارقىتىشلىرى (`:name`) ۋە `\p`/`\r` سوراۋ بۇفېر بۇيرۇقلىرى) پەقەتلا ئۆتكۈزۈپ ئەتىلىدۇ؛ قالغان Tier-1 بىۋانېلارنىڭ ھەممىسى ھېچقانداق بۇزۇلۇش بولمىغان ھالدا ئانالىز قىلىنىشى كېرەك.

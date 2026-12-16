@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL-ის ფრონტენდი: ერთჯერადი სკანირების DFA ლექსიკური ანალიზატორი, ბრტყელი `AstArena` და რეკურსიული დაშლის პარსერი.
+PostgreSQL 19-ის SQL მხარეს: ერთგზის DFA ლექსერი, შეუფერებული `AstArena` და რეკურივიული ჩამოსვლის პარსერი.
 
-მოსაფერვია მოთხოვნები, DML, DDL, უფლებები, ტრანზაქციები, დიაგნოსტიკური განცხადებები, მრავალტენანტიანი გაფართოებები და ლოგიკური რეპლიკაციის ბრძანებები; უზრუნველყოფილია `i8`..`u128` გაფართოებული მთელი რიცხვითი ტიპები, `$n` და `:name` პარამეტრები.
+მფარავს ჯიუჯებს, DML-ს, DDL-ს, უფლებებს, ტრანზაქციებს, დიაგნოსტიკურ განცხადებებს, მრავალორგანიზაციულ გაფართოებებს და ლოგიკური რეპლიკაციის ბრძანებებს, გაფართოებული მთელი რიცხვების ტიპებით `i8`..`u128` და `$n` / `:name` პარამეტრებით.
 
-იდენტიფიკატორები და ლიტერალები პირდაპირ იტაცება წყაროკოდისგან; საკვანძო სიტყვები კომპილაციის დროს `phf` ცხრილით კლასიფიცირდება; განცხადებების, გამოსახულებებისა და დასაბუთების კვანძები ინახება უწყვეტ კვანძურ ბაზაში და მათზე წვდომა ხდება `StmtId`, `ExprAstId` და `NodeList`-ის მეშვეობით; ცალკეული კვანძი არ ქმნის `Box`-ს ან ჩაშენებულ `Vec`-ს.
+იდენტიფიკატორები და ლიტერალები პირდაპირ წყაროდან არის დაკავებული; საკვანძო სიტყვები კლასიფიცირებულია კომპილაციის დროის `phf` ცხრილით. განცხადების, გამოსახულების და პარასკვის კვანძები მდებარეობენ უწყვეტ კვანძთა პულში, რომელიც მისამართდება `StmtId`, `ExprAstId` და `NodeList`-ით; არცერთი ცალკეული კვანძი არ გამოყოფს `Box`-ს ან სრეული `Vec`-ს.
 
 ## გამოყენება
 
-მოთხოვნის პარსვა და CTE-ებისა და სიმრავლის ოპერაციების შემოწმება:
+მოფქრი და დაათვალიერე CTE-ები და სიმრავლის ოპერაციები:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // რეკურსიული CTE-ის პარსვა
+  // რეკურივიული CTE-ის მოფქრა
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML-ის პარსვა და კონფლიქტების დამუშავებისა და `RETURNING`-ის შემოწმება:
+მოფქრი DML და დაათვალიერე კონფლიქტების მმართველობა და `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,7 +51,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-მხოლოდ გამოსახულებების პარსვისას გამოიყენეთ `parse_expression`:
+გამოიყენე `parse_expression`, როდესაც მხოლოდ გამოსახულებების მოფქრაა საჭირო:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## განცხადებების დაფარვა
+## განცხადებების მფარელობა
 
-მოთხოვნები და მონაცემთა ოპერაციები:
+ჯიუჯები და მონაცემთა მანიპულაცია:
 
-- `SELECT`: `WITH [RECURSIVE]`, სიმრავლის ოპერაციები, ჯგუფირების სიმრავლეები, ფანჯრები, `ORDER BY`/`LIMIT`/`FETCH`, სტრიქონის ბლოკირება, `FROM` ფუნქციები, `WITH ORDINALITY` და `ROWS FROM`.
-- ვექტორული ოპერატორები `<->`, `<=>`, `<#>` და `<+>` პარსულია საერთო ოპერატორების პრიორიტეტის მიხედვით; შეიძლება გამოყენებულ იქნეს მიზნის სვეტებში, `WHERE`-ში და `ORDER BY`-ში.
+- `SELECT`: `WITH [RECURSIVE]`, სიმრავლის ოპერაციები, ჯგუფირების სიმრავლეთი, ფანჯრები, `ORDER BY`/`LIMIT`/`FETCH`, სტრიქონების დაბლოკვა, `FROM` ფუნქციები, `WITH ORDINALITY` და `ROWS FROM`.
+- ვექტორული ოპერატორები `<->`, `<=>`, `<#>`, `<+>` მოიფქრება გენერალური ოპერატორული პრიორიტეტით და შეიძლება შეიცვალოს მიმართვის სვეტებში, `WHERE`-ში და `ORDER BY`-ში.
 - `INSERT`: მრავალსტრიქონიანი `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19-ის `DO SELECT` სინტაქსის შემოწმება: `RETURNING`-ის არარსებობა, არბიტრაჟის მიზნის არარსებობა ან `RETURNING WITH`-ის ალიასების კონფლიქტი პარსვის ეტაპზე აბრუნებს `42601`-ს; მხოლოდ ერთი მხარის გადაკეთებისას, აშკარა ალიასისა და მეორე მხარის ნაგულისხმევი `old`/`new`-ის დასახელებათა თანხვედრაც იწვევს შეცდომას.
-- `UPDATE`: `SET` დანიშვნები, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- PG 19-ში `DO SELECT` სინტაქსის კონტროლი: `RETURNING`-ის, არბიტრაჟის ობიექტის ან `RETURNING WITH` ფსევდონიშნის კონფლიქტის არქონის შემთხვევაში, სისტემა პარსინგის დროს `42601` შეცდომას აბრუნებს; როცა მხოლოდ ერთი მხარეა გადაწერილი, ექსპლიციტური ფსევდონიშანი, რომელიც მეორე მხარის დეფოლტურ `old`/`new`-თან კოლიზიას წარმოიქმნის, ასევე შეცდომას იწვევს.
+- `UPDATE`: `SET` მნიშვნველობის მინიჭება, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, წყაროს დაკავშირება, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/პატი/`PROGRAM`, მოთხოვნის წყარო და ყველა ვარიანტის პარამეტრი.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, კავშირის წყარო, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/გზა/`PROGRAM`, მოთხოვნის წყარო და ყველა ოპციის ფორმა.
 
 DDL და უფლებები:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, აგრეთვე `SET`/`SHOW`/`RESET`-ის `tenant` და სხვა სესიის პარამეტრები.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` და სესიის პარამეტრები, მაგალითად `org`, `SET`/`SHOW`/`RESET`-ის მეშვეობით.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- სვეტის შეზღუდვები, ცხრილის შეზღუდვები, პირველულობრივი და უცხოური გასაღებები, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)`-ის `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` და იდენტიფიკატორული სვეტები.
-- `INDEX`-ის `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, ნაწილობრივი ინდექსები და წვდომის მეთოდები, მათ შორის `hnsw`/`ivfflat`-ის `vector_l2_ops`, `vector_cosine_ops` და `vector_ip_ops` ოპერატორების კლასები.
+- სვეტის შეზღუდვები, ცხრილის შეზღუდვები, პირველადი/ცუთური კლავიშები, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` `STORED`/`VIRTUAL`-თან, `UNIQUE NULLS [NOT] DISTINCT` და იდენტობის სვეტები.
+- `INDEX` `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, ნაწილობითი ინდექსები და წვდომის მეთოდებით, მათ შორის `hnsw`/`ivfflat`-ისთვის `vector_l2_ops`, `vector_cosine_ops` და `vector_ip_ops` ოპერატორების კლასები.
 - `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (სვეტების სია და `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: დაკავშირების სტრიქონი, გამოცემების სია, `REFRESH`, `ENABLE`/`DISABLE` და პარამეტრები.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: კავშირის სტრიქონი, გამოწერის სია, `REFRESH`, `ENABLE`/`DISABLE` და ოპციები.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
 - სტრიქონის დონის უსაფრთხოება: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-კონტროლი და დიაგნოსტიკა:
+მართვისა და დიაგნოსტიკის დავალებები:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- `EXPLAIN`-ის `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` და `FORMAT` პარამეტრები, აგრეთვე `DO $$ ... $$`.
-- სტრუქტურირებული საინსტრუმენტო განცხადებები: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` და `FORMAT` ოპციებით, ასევე `DO $$ ... $$`.
+- იუტილტარული დავალებები: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-PostgreSQL-ის ისტორიები, რომლებიც ცალ-ცალკე არ არის მოდელირებული (მაგალითად, `REINDEX`), კუთხურმაშველების წყვილების შემოწმების წარმატებით გავლის შემდეგ `Stmt::Generic` სახით ინარჩუნებს საკვანძო სიტყვასა და დიაპაზონს; უცნობი სიტყვებით ან ციფრებით დაწყებული არამართებული ისტორიები პირდაპირ აჩენს შეცდომას.
+PostgreSQL-ის განცხადებები, რომლებიც ცალკეულად არ არის მოდელირებული (მაგალითად, `REINDEX`), ფრჩხილების შესაბამისობის ვალიდაციის გავლის შემდეგ ინარჩუნებენ საკვანძო სიტყვებსა და მოქმედების არეს `Stmt::Generic`-ის სახით; უცნობი სიტყვით ან რიცხვით დაწყებული არამართებული განცხადებები შეცდომებად უარყოფილდება.
 
-walsender-ის რეპლიკაციის ტექსტური პროტოკოლი ცალკე შესასვლელში იკითხება, არ გადის SQL-ის ლექსიკურ ანალიზატორს და აცვალს `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` და `START_REPLICATION`-ს.
+walsender-ის ტექსტური რეპლიკაციის პროტოკოლი პარსდება სპეციალური შესასვლელი წერტილით, რომელიც გვერდს უვლის SQL-ის ლექსერს და მოიცავს `IDENTIFY_SYSTEM`-ს, `TIMELINE_HISTORY`-ს, `CREATE_REPLICATION_SLOT`-ს, `DROP_REPLICATION_SLOT`-სა და `START_REPLICATION`-ს.
 
 ## ინტერფეისები
 
-### შესასვლელები
+### შესასვლელი წერტილები
 
-- `parse`: ანალიზს `;`-ით გამყოფ მრავალ ისტორიას, აბრუნებს `Parsed`-ს (`AstArena` და ზედა დონის `StmtId` სია).
-- `parse_with`: `ParseOpt`-ის მიხედვით ანალიზს მრავალ ისტორიას, შესაძლებელია რეკურსიის სიღრმის ზედა ზღვრის შემცირება.
-- `parse_expression`: ანალიზს ერთ ექსპრესიას, აბრუნებს არენას და `ExprAstId`-ს.
-- `parse_expression_with`: `ParseOpt`-ის მიხედვით ანალიზს ერთ ექსპრესიას.
-- `parse_replication_cmd`: ანალიზს walsender-ის ერთ რეპლიკაციის ბრძანებას, აბრუნებს `ReplicationCmd`-ს.
-- `Lexer`: თითო-თითო `Token`-ს აწარმოებს.
-- `lookup`: ეძებს კომპილაციის დროის საკვანძო სიტყვების ცხრილში.
+- `parse`: პარსავს `;`-ით გამოყოფილ მრავალ განცხადებას და აბრუნებს `Parsed`-ს (`AstArena`-ს პლუს უმაღლესი დონის `StmtId`-ების სიას).
+- `parse_with`: პარსავს მრავალ განცხადებას `ParseOpt`-ის მიხედვით; რეკურსიის სიღრმის ლიმიტი შეიძლება შემცირდეს.
+- `parse_expression`: პარსავს ერთ გამოსახულებას და აბრუნებს არენასა და `ExprAstId`-ს.
+- `parse_expression_with`: პარსავს ერთ გამოსახულებას `ParseOpt`-ის მიხედვით.
+- `parse_replication_cmd`: პარსავს walsender-ის რეპლიკაციის ბრძანებას და აბრუნებს `ReplicationCmd`-ს.
+- `Lexer`: `Token`-ებს სათითაოდ გამოსცემს.
+- `lookup`: კომპილაციის დროის საკვანძო სიტყვების ცხრილში ეძებს.
 
-### კვანძების რეზერვი
+### კვანძების პულები
 
-- `AstArena`: ერთი კვანძების რეზერვი და ქვეკვანძების ბმების რეზერვი; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32` ინდექსის ხელმძღვანელები; `Span` რეგისტრირებს ბაიტების დიაპაზონს.
-- `NodeList`: უწყვეტი ქვეკვანძების დიაპაზონი, `list_slice` და `list_iter` დამატებით ალოკაციას არ საჭიროებს.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` და `Generic`.
+- `AstArena`: ერთი კვანძების პული და ქვეკვანძების ბმულების პული; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` ინდექსური სახელურები; `Span` ჩაწერს ბაიტების დიაპაზონს.
+- `NodeList`: ქვეკვანძების უწყვეტი დიაპაზონი; `list_slice` და `list_iter` არ საჭიროებენ ალოკაციას.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` და `Generic`.
 
-### ექსპრესიები
+### გამოსახულებები
 
-- `Expr`: სვეტის მითითება, ლიტერალი, პარამეტრი, ერთარის/ორარის ოპერაციები, `IS` სერიის პრედიკატები, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, ძლიერი გარდაქმნა, ინდექსი, ველის შერჩევა, ფუნქციის გამოძახება, `CASE`, მასივი, სტრიქონის კონსტრუქცია, ქვემოთ მოცემული მოთხოვნა, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: კვალიფიცირებული სახელი, ტიპის მოდიფიკატორი, მასივის განზომილება და დაანალიზებული `SqlType`.
+- `Expr`: სვეტების მითითებები, ლიტერალები, პარამეტრები, უნარული/ბინარული ოპერაციები, `IS`-ოჯახის პრედიკატები, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, კასტირება, ქვედა ინდექსები, ველის არჩევა, ფუნქციის გამოძახებები, `CASE`, მასივები, მწკრივის კონსტრუქტორები, ქვეკითხვები, `EXISTS`, `COLLATE`, `AT TIME ZONE` და `DEFAULT`.
+- `TypeName`: კვალიფიციური სახელები, ტიპის მოდიფიკატორები, მასივის განზომილებები და დაპარსული `SqlType`.
 
 ### დიაგნოსტიკა
 
-- `Error`: კატეგორია, შეტყობინება, სტრიქონი, სვეტი და ბაიტების ოფსეტი; `sqlstate` აბრუნებს `42601`, `54001` ან `22025`, `to_pg_diag` თან ახლავს ონლაინ მდებარეობას.
-- ჩაღრმავების სიღრმის `ParseOpt::max_depth`-ზე (დეფოლტურად 192, ნულოვანი მნიშვნელობა დეფოლტს აღადგენს) გადასვლა აბრუნებს `stack depth limit exceeded`-ს.
+- `Error`: კატეგორია, შეტყობინება, ხაზი, სვეტი და ბაიტური ოფსეტი; `sqlstate` აბრუნებს `42601`, `54001` ან `22025`-ს; `to_pg_diag` მოიცავს ონლაინ პოზიციას.
+- თუ ჩადგმის სიღრმე აღემატება `ParseOpt::max_depth`-ს (ნაგულისხმევი 192; ნულოვანი მნიშვნელობა აღადგენს ნაგულისხმევს), ბრუნდება `stack depth limit exceeded`.
 
-## რეგრესიის ზღვრები
+## რეგრესიის კარიბჭე
 
-ინტეგრაციული ტესტი კითხულობს `tool/pg_manifest.json`-ში ჩამოთვლილ ყველა Tier-1 პაკეტს და ცალ-ცალკე ანალიზს `pg/src/test/regress/sql`-ის ისტორიებს.
+ინტეგრაციული ტესტები იტვირთავენ `tool/pg_manifest.json`-დან ყველა Tier-1 კოლექციას და ცალ-ცალკე ანალიზს უწავენ `pg/src/test/regress/sql`-ში არსებულ თითოეულ განმარტებას.
 
-მხოლოდ გამოტოვებულია `expected`-ში შეცდომად მითვლილი უარყოფითი მაგალიდები, ისევე როგორც psql-ის ცვლადის გაშლა (`:name`) და `\p`/`\r` საკითხვების ბუფერი მსგავსი ფიქსატორული მონაკვეთები, რომლებიც არ იგზავნება სერვერზე; დანარჩენი ყველა Tier-1 ისტორია ანალიზის დროს ნულოვან შეცდომაში ვარგავს.
+გამოტოვებულია მხოლოდ უარყოფითი მაგალითები, რომლებიც შეცდომად იქიდან აღინიშნება `expected`-ში, და ფიქსურის ფრაგმენტები, რომლებიც არასოდეს იგზავნება სერვერზე — მაგალითად, psql ცვლადის გაფართოებები (`:name`) და `\p`/`\r` მოთხოვნის ბაფერის კომანდები; ყველა დარჩენილი Tier-1 განმარტება უნდა ანალიზდეს ნულოვანი შეცდომით.

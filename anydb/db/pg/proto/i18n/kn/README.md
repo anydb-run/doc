@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-PostgreSQL v3 ಸ್ಟಾರ್ ಪ್ರೋಟೋಕಾಲ್‌ಗಾಗಿ ಶುದ್ಧ Rust ಏಕೋಡಿರ್/ಡಿಕೋಡಿರ್: ಫ್ರಂಟ್‌ಎಂಡ್/ಬ್ಯಾಕ್‌ಎಂಡ್ ಸಂದೇಶಗಳು, SCRAM-SHA-256 ದ್ವಿಮುಖ ಹ್ಯಾಂಡ್‌ಶೇಕ್, `anydb_base::Datum` ಜೊತೆ ಸಂಪರ್ಕಿಸುವ ಪಠ್ಯ ಮತ್ತು ದ್ವಿಮಾನ ರೂಪಗಳು, ಹಾಗೂ ಲಾಜಿಕಲ್ ರೆಪ್ಲಿಕೇಶನ್‌ಗೆ ಅಗತ್ಯವಿರುವ `CopyBoth` ಮತ್ತು `pgoutput` v1–v4 ಏಕೋಡಿಂಗ್/ಡಿಕೋಡಿಂಗ್.
+PostgreSQL v3 wire protocol ಅಗೆ Pure Rust codec: front-end ಮತ್ತು back-end ಸಂದೇಶಗಳು, ದ್ವಿಮಾರ್ಗೀಯ SCRAM-SHA-256 ಹ್ಯಾಂಡ್‌ಶೇಕ್, `anydb_base::Datum` ಜೊತೆಗೆ ಸಂವಹನ ಮಾಡುವ ಪಠ್ಯ ಮತ್ತು ಬೈನರಿ ಫಾರ್ಮ್ಯಾಟ್‌ಗಳು, ಹಾಗೂ logical replication ಆಗಿ `CopyBoth` ಮತ್ತು `pgoutput` v1–v4 codecಗಳು.
 
-ಅಸಿಂಕ್ರನಸ್ ರನ್‌ಟೈಮ್‌ಗೆ ಅವಲಂಬನೆಯಿಲ್ಲ, ಸಾಕೆಟ್ ಅನ್ನು ಹಿಡಿದಿಡುವುದಿಲ್ಲ. ಸಂದೇಶಗಳು ಸ್ವೀಕರಿಸಿದ ಬೈಟ್‌ಗಳನ್ನು ನೇರವಾಗಿ ಬೋರ್‌ಗೆ ಬಳಸುತ್ತವೆ; ಏಕೋಡಿಂಗ್ ಕರೆಯುವವರ ಅನುಷ್ಠಾನಗೊಳಿಸಿದ `WireBuf` ಗೆ ಬರೆಯಲ್ಪಡುತ್ತದೆ, ನೆಟ್‌ವರ್ಕ್ ಪದ್ಧತಿ ಪೂಲ್‌ಮಾಡಿದ ಸಂದರ್ಶನಾ ಬ್ಲಾಕ್‌ಗಳಿಗೆ ನೇರವಾಗಿ ಬರೆದು ಅದೇ ಸ್ಥಳದಲ್ಲಿ ನಾಲ್ಕು-ಬೈಟ್ ಉದ್ದವನ್ನು ತುಂಬಬಹುದು. ವಿಭಜನೆ ಮತ್ತು ಪ್ಯಾಕೆಟ್ ಜೋಡಣೆಯನ್ನು ನೆಟ್‌ವರ್ಕ್ ಪದ್ಧತಿಯೇ ನಿಭಾಯಿಸುತ್ತದೆ; ಈ ಕ್ರೇಟ್ ಒಂದೇ ಫ್ರೇಮ್‌ನ ಬೈಟ್ ಸಂಖ್ಯೆ ಮತ್ತು ಪ್ಯಾರಾಮೀಟರ್ ಸಂಖ್ಯೆಯನ್ನು ಮಾತ್ರ ಪರಿಶೀಲಿಸುತ್ತದೆ.
+async runtime ಅವಲಂಭನೆ ಇಲ್ಲ, socket ಮಾಲಿಕತ್ವ ಇಲ್ಲ. ಸಂದೇಶಗಳು ಪಡೆದ ಬೈಟ್‌ಗಳನ್ನು ನೇರವಾಗಿ borrow ಮಾಡುತ್ತವೆ; encoding ಕಾಲ್ ಮಾಡಿದವರು ಅನುಷ್ಠಾನಿಸಿದ `WireBuf` ಗೆ ಬರೆಯುತ್ತದೆ, ಇದನ್ನು network layer ಪೂಲ್ ಆದ send buffers ನಲ್ಲಿ ನೇರವಾಗಿ ಬರೆಯಬಲ್ಲದು ಮತ್ತು ನಾಲ್ಕು-ಬೈಟ್ length ಅನ್ನು ಸ್ಥಳದಲ್ಲಿ backfill ಮಾಡಬಲ್ಲದು. Framing ಮತ್ತು coalescing ಅನ್ನು network layer ನಿರ್ವಹಿಸುತ್ತದೆ; ಈ crate ಕೇವಲ per-frame ಬೈಟ್ ಎಣಿಕೆ ಮತ್ತು parameter ಎಣಿಕೆಗಳನ್ನು ಮಾನ್ಯಗೊಳಿಸುತ್ತದೆ.
 
-ವಿಸ್ತರಣಾ ಪ್ರಶ್ನೆಗಳ `Parse` ಪ್ಯಾರಾಮೀಟರ್ OIDಗಳು, `Bind` ಪ್ಯಾರಾಮೀಟರ್ ಮೌಲ್ಯಗಳು ಮತ್ತು ಫಾರ್ಮಾಟ್ ಕೋಡ್‌ಗಳು ಸಾಮಾನ್ಯ ಪ್ರಮಾಣದಲ್ಲಿ ನೇರವಾಗಿ ಇನ್‌ಲೈನ್‌ನಲ್ಲಿ ಸಂಗ್ರಹಿಸಲ್ಪಡುತ್ತವೆ (8 ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು, 2 ಫಾರ್ಮಾಟ್ ಕೋಡ್‌ಗಳು); ಪ್ರತಿ ಸಂದೇಶವೂ ಈ ಪಟ್ಟಿಗಳಿಗಾಗಿ ಪ್ರತ್ಯೇಕವಾಗಿ ಹೀಪ್ ಮೆಮೊರಿಯನ್ನು ಮೀಸಲಿಡುವುದಿಲ್ಲ; ಇನ್‌ಲೈನ್ ಸಾಮರ್ಥ್ಯ ಮೀರಿದಾಗ ಮಾತ್ರ ಹೀಪ್‌ಗೆ ಹಿಂದಿರುಗುತ್ತದೆ.
+Extended queries ಗಾಗಿ, `Parse` parameter OIDs, `Bind` parameter values, ಮತ್ತು format codes ಸಾಮಾನ್ಯ ಗಾತ್ರದವರೆಗೆ (8 parameters, 2 format codes) inline ಆಗಿ ಸಂಗ್ರಹಿಸಲ್ಪಡುತ್ತವೆ; ಈ ಪಟ್ಟಿಗಳಿಗೆ per-message heap allocation ಮಾಡಲಾಗುವುದಿಲ್ಲ. Inline capacity ಮೀರಿದಾಗ ಮಾತ್ರ heap allocation ಆರಂಭವಾಗುತ್ತದೆ.
 
-ಆರಂಭಿಕ ಹಂತದಲ್ಲಿ v3.0ರಿಂದ v3.2ವರೆಗೆ ಬೆಂಬಲವಿದೆ: `CancelRequest` ಮತ್ತು `BackendKeyData`ಗಳ ಕೀ ಉದ್ದವನ್ನು ವೈರ್ ಉದ್ದದ ಪ್ರಕಾರ ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತದೆ, v3.2 4ರಿಂದ 256 ಬೈಟ್ ಕೀ ಅನ್ನು ಹೊತ್ತು ಹೋಗಬಹುದು. `PG19_PARAMETER_STATUS` PG 19 ಆರಂಭ ಪೂರ್ಣಗೊಂಡ ನಂತರ ಹಿಂದೆ ಕಳುಹಿಸಬೇಕಾದ ಪ್ರಮಾಣಿತ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳನ್ನು ನೀಡುತ್ತದೆ.
+Startup phase v3.0 ರಿಂದ v3.2 ವರೆಗೆ ಬೆಂಬಲಿಸುತ್ತದೆ: `CancelRequest` ಮತ್ತು `BackendKeyData` ಗೆ key length on-wire length ನಿಂದ parsed ಆಗುತ್ತದೆ, ಮತ್ತು v3.2 4 ರಿಂದ 256 ಬೈಟ್‌ಗಳ key ಗಳನ್ನು ಹೊತ್ತುಹೋಗಬಲ್ಲದು. `PG19_PARAMETER_STATUS` ಒಂದು standard parameters ಪಟ್ಟಿ ನೀಡುತ್ತದೆ, ಇವುಗಳನ್ನು server PG 19 startup ಪೂರ್ಣಗೊಳಿಸಿದ ನಂತರ report ಮಾಡಬೇಕು.
 
 ## ಬಳಕೆ
 
-### ಸಂದೇಶಗಳು ಮತ್ತು ಫ್ರೇಮ್‌ಗಳು
+### ಸಂದೇಶಗಳು ಮತ್ತು Frames
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // ಆರಂಭಿಕ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು ಬುಯ್ಲಡರ್‌ನನ್ನು ಬೋರ್‌ಗೆ ಬಳಸುತ್ತವೆ; ಏಕೋಡಿಂಗ್ ಪೂರ್ಣಗೊಳ್ಳುವವರೆಗೆ ಅದು ಜೀವಂತವಾಗಿರಬೇಕು
+  // Startup params builder ಒಂದರಿಂದ borrow ಮಾಡುತ್ತವೆ; encoding ಪೂರ್ಣಗೊಳ್ಳುವವರೆಗೆ ಅವು ಜೀವಂತವಾಗಿರಬೇಕು
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // ಪ್ರಶ್ನೆ ಮತ್ತು Sync ಪರಸ್ಪರ ಅನುಕ್ರಮದ ಎರಡು ಸಂದೇಶಗಳಾಗಿದ್ದು, ಪಾರ್ಸರ್ ಅವುಗಳನ್ನು ಒಂದೇ ಬೈಟ್ ವಿಭಾಗದಿಂದ ಕ್ರಮವಾಗಿ ಪಡೆಯುತ್ತದೆ
+  // Query ಮತ್ತು Sync ಎರಡು ಪಕ್ಕಾಸಂದೇಶಗಳು; parser ಅವುಗಳನ್ನು ಅದೇ byte slice ದಿಂದ ಸುರುಳಿಸುನಿರ್ಮಿತವಾಗಿ extract ಮಾಡುತ್ತದೆ
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // ವಿಸ್ತರಣಾ ಪೂರ್ಣಾಂಕಗಳು ಸ್ಥಿರ OID ಮತ್ತು ಬಿಗ್-ಎಂಡಿಯನ್ ದ್ವಿಮಾನ ರೂಪವನ್ನು ಬಳಸುತ್ತವೆ
+  // ಬಿಗುಳಿಸಿದ ಪೂರ್ಣಾಂಕಗಳು ಸ್ಥಿರ OID ಮತ್ತು ಬಿಗ್-ಎಂಡಿಯನ್ ಬೈನರಿ ಫಾರ್ಮೇಟ್ ಅನ್ನು ಬಳಸುತ್ತವೆ
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -58,9 +58,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 ಪೂರ್ಣ ಉದಾಹರಣೆಗಾಗಿ `examples/wire_round_trip.rs` ನೋಡಿ.
 
-ಡಿಕೋಡಿಂಗ್ ಫಲಿತಾಂಶವು ಇನ್‌ಪುಟ್ ಬೈಟ್‌ಗಳನ್ನು ಬೋರ್‌ಗೆ ಬಳಸುತ್ತದೆ; ಆದ್ದರಿಂದ ಮುಂದಿನ ವಿಶ್ಲೇಷಣೆಗೆ ಮುನ್ನ ಹಿಂದಿನ ಸಂದೇಶವನ್ನು ತ್ಯಜಿಸಬೇಕು.
+ಬಿ-ಎನ್ಕೋಡ್ ಮಾಡಿದ ಫಲಿತಾಂಶಗಳು ಇನ್‌ಪುಟ್ ಬೈಟ್‌ಗಳಿಂದ ಆಧಾರಿತವಾಗಿರುತ್ತವೆ, ಆದ್ದರಿಂದ ಮುಂದಿನ ಪ್ಯಾರ್ಸ್ ಮಾಡುವಿಕೆಯ ಮೊದಲು ಮುಂಚಿನ ಸಂದೇಶವನ್ನು ತೊಯ್ದುಬಿಡಬೇಕು.
 
-### ಪ್ರಮಾಣೀಕರಣ
+### ಅನ್ವೈತೀಕರಣ
 
 ```rust
 use std::error::Error;
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // ವಾಸ್ತವ ಅಳವಡಿಕೆಯಲ್ಲಿ verifier pg_authidನಿಂದ ಪಡೆಯಲಾಗುತ್ತದೆ
+  // ಪ್ರೊಡಕ್ಷನ್‌ನಲ್ಲಿ, ಪರಿಶೀಲಕ pg_authid ಇಂದ ಬರುತ್ತದೆ
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // ಮರುಉತ್ಪಾದನೆಗೆ ಅನುಕೂಲವಾಗುವಂತೆ ಸ್ಥಿರ nonce ಬಳಸಲಾಗಿದೆ; ಸರ್ವರ್ ServerExchange::random ಬಳಸಬಹುದು
+  // ಒಂದು ಥೇರವಾದ ನಾನ್ಸ್‌ಸೆ ಇದನ್ನು ಪುನರೂತ್ಪಾದಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ; ಸರ್ವರ್‌ಗಳು ServerExchange::random ಗೆ ಬದಲಾಯಿಸಬಹುದು
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -88,61 +88,61 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 ಪೂರ್ಣ ಉದಾಹರಣೆಗಾಗಿ `examples/scram_handshake.rs` ನೋಡಿ.
 
-## ಇಂಟರ್‌ಫೇಸ್‌ಗಳು
+## API
 
-### ಆರಂಭ ಮತ್ತು ಫ್ರಂಟ್‌ಎಂಡ್
+### ಪ್ರಾರಂಭ ಮತ್ತು ಮುಂಗಾಲ
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`ನ `secret` ಬೋರ್‌ಗಾಗಿ ಪಡೆದ slice ಆಗಿದ್ದು, ಅದರ ಉದ್ದ 4ರಿಂದ 256 ಬೈಟ್‌ಗಳ ನಡುವೆ ಇರಬೇಕು. ಆರಂಭಿಕ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು `user`, `database`, `options`, `application_name` ಆಕ್ಸೆಸರ್‌ಗಳನ್ನು ಒದಗಿಸುತ್ತವೆ.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: ಪ್ರೋಟೋಕಾಲ್ ಆವೃತ್ತಿ ಸಂಖ್ಯೆಗಳು; `SslRequest { direct }` ಮೊದಲ ಬೈಟ್‌ನಲ್ಲೇ TLS ClientHello ಇರುವ ನೇರ TLS ಸಂಪರ್ಕವನ್ನು ಸೂಚಿಸುತ್ತದೆ.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 ಆರಂಭ ಸಮನ್ವಯದ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು.
-- `StartupParamBuilder`: `name\0value` ಪ್ಯಾರಾಮೀಟರ್ ಜೋಡಿಗಳನ್ನು ಜೋಡಿಸುತ್ತದೆ; `StartupParam` ಅದರ ಬೈಟ್‌ಗಳನ್ನು ಬೋರ್‌ಗಾಗಿ ಇಟರೇಟ್ ಮಾಡುತ್ತದೆ.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest` ಒಳಗಿನ `secret` ಎಂಬುದು ಆಧಾರಿತ ಸ್ಲೈಸ್ ಆಗಿದ್ದು, ಅದರ ಉದ್ದದ ಮಿತಿ 4 ರಿಂದ 256 ಬೈಟ್‌ಗಳು. ಪ್ರಾರಂಭ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು `user`, `database`, `options`, ಮತ್ತು `application_name` ಗಳನ್ನು ಹೊರಹಾಕುತ್ತವೆ.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: ಪ್ರೋಟೋಕಾಲ್ ಆವೃತ್ತಿ ಸಂಖ್ಯೆಗಳು; `SslRequest { direct }` ಮೊದಲ ಬೈಟ್ TLS ClientHello ಆಗಿರುವ ನೇರ TLS ಸಂಪರ್ಕವನ್ನು ಸೂಚಿಸುತ್ತದೆ.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 ಪ್ರಾರಂಭ ಮುಖಾಂತ್ಯ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು.
+- `StartupParamBuilder`: `name\0value` ಪ್ಯಾರಾಮೀಟರ್ ಜೋಡಿಗಳನ್ನು ಸಂಯೋಜಿಸುತ್ತದೆ; `StartupParam` ಅದರ ಬೈಟ್ ಇಟರೇಟರ್‌ನನ್ನು ಆಧರಿಸುತ್ತದೆ.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: ಹಂಚಿಕೊಂಡ `p` ಟ್ಯಾಗ್ ಅನ್ನು ಪ್ಲೇನ್‌ಟೆಕ್ಸ್ಟ್/MD5 ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ SASL ಪ್ರತಿಕ್ರಿಯೆಯಾಗಿ ವಿಶ್ಲೇಷಿಸುವುದನ್ನು ಆಯ್ಕೆಮಾಡುತ್ತದೆ.
+- `AuthKind`: ಅಂಷಿತ `p` ಛಾಯೆ ಅನ್ನು ಸರಳ/MD5 ಪಾಸ್‌ವರ್ಡ್ ಆಗಿಯೋ ಅಥವಾ SASL ಉತ್ತರವಾಗಿ ಪ್ಯಾರ್ಸ್ ಮಾಡಬೇಕೆಂದು ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ.
 
-### ಬ್ಯಾಕ್‌ಎಂಡ್
+### ಹಿಂದಿನ ಕೆಲಸ
 
-- `BeMessage`: ಎಲ್ಲ `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: ಪೂರ್ಣ `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` ಫೀಲ್ಡ್‌ಗಳು.
-- `SqlState`: ಐದು-ಬೈಟ್ SQLSTATE; ಸಾಮಾನ್ಯವಾಗಿ ಬಳಸುವ ಪರಿಸ್ಥಿತಿಗಳನ್ನು ಸಂಬಂಧಿತ ಸ್ಥಿರಾಂಕಗಳ ಮೂಲಕ ಒದಗಿಸಲಾಗಿದೆ; ಇವುಗಳಲ್ಲಿ ಟ್ರಾನ್ಸಾಕ್ಷನ್ ಟೈಮ್‌ಔಟ್ `25P04`, ನಿಷ್ಕ್ರಿಯ ಟ್ರಾನ್ಸಾಕ್ಷನ್ ಟೈಮ್‌ಔಟ್ `25P03`, ಲಾಕ್ ಲಭ್ಯವಿಲ್ಲದ ಸ್ಥಿತಿ `55P03`, ನಿಷ್ಕ್ರಿಯ ಸೆಷನ್ ಟೈಮ್‌ಔಟ್ `57P05`, ವಿಫಲ ಟ್ರಾನ್ಸಾಕ್ಷನ್ `25P02`, ಡೆಡ್‌ಲಾಕ್ `40P01` ಮತ್ತು ಸಕ್ರಿಯ ಟ್ರಾನ್ಸಾಕ್ಷನ್‌ನೊಳಗೆ ನಿಷೇಧಿತ ಕಾರ್ಯಾಚರಣೆ `25001` ಸೇರಿವೆ.
-- `FieldDescription`: ಕಾಲಮ್ ಹೆಸರು, ಟೇಬಲ್ OID, ಅಟ್ರಿಬ್ಯೂಟ್ ಸಂಖ್ಯೆ, ಟೈಪ್ OID, ಅಗಲ, ಟೈಪ್ ಮಾಡಿಫೈಯರ್ ಮತ್ತು ಫಾರ್ಮಾಟ್; `new_array` ಏಕ-ಆಯಾಮದ ಅರೇ ಕಾಲಮ್ ಅನ್ನು ರಚಿಸುತ್ತದೆ; ಅಂಶದ ಟೈಪ್‌ಗೆ ಅರೇ OID ಇಲ್ಲದಿದ್ದರೆ `None` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
+- `BeMessage`: ಎಲ್ಲಾ `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
+- `ErrorResponse`: `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` ಎಲ್ಲಾ ಕ್ಷೇತ್ರಗಳ ಪೂರ್ಣ ಬೆಂಬಲ.
+- `SqlState`: ಐದು-ಬೈಟ್ SQLSTATE; ಸಾಮಾನ್ಯ ಸ್ಥಿತಿಗಳನ್ನು ಸಂಬಂಧಿತ ಸ್ಥಿರಾಂಕಗಳಾಗಿ ಲಭ್ಯ; ಟ್ರಾನ್ಸಾಕ್ಷನ್ ಸಮಯ ಮಿತಿ `25P04`, ಟ್ರಾನ್ಸಾಕ್ಷನ್‌ನಲ್ಲಿ ಬೀಗಿಡಿರುವ ಸಮಯ ಮಿತಿ `25P03`, ಲಾಕ್ ಲಭ್ಯವಿಲ್ಲ `55P03`, ಬೀಗಿಡಿರುವ ಸೆಷನ್ ಸಮಯ ಮಿತಿ `57P05`, ಫೇಲ್ ಆದ ಟ್ರಾನ್ಸಾಕ್ಷನ್ `25P02`, ಡೆಡ್‌ಲಾಕ್ `40P01`, ಮತ್ತು ಸಕ್ರಿಯ ಟ್ರಾನ್ಸಾಕ್ಷನ್‌ನಲ್ಲಿ ಅನುಮತಿಸದ ಕಾರ್ಯ `25001`.
+- `FieldDescription`: ಕಾಲಂ ಹೆಸರು, ಟೇಬಲ್ OID, ಅಟ್ರಿಬ್ಯೂಟ್ ಸಂಖ್ಯೆ, ಟೈಪ್ OID, ದೇಟೆ, ಟೈಪ್ ಮೋಡಿಫಯರ್, ಮತ್ತು ಫಾರ್ಮಾಟ್; `new_array` ಒಂದು-ಪ್ರಮಾಣದ ಆ್ಯರೇ ಕಾಲಂ ತಯಾರಿಸುತ್ತದೆ, ಅಂಶ ಟೈಪ್‌ಗೆ ಆ್ಯರೇ OID ಇಲ್ಲದಿದ್ದಾಗ `None` ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
 
-### ಏಕೋಡಿಂಗ್ ಮತ್ತು ಮಿತಿಗಳು
+### ಕೋಡಿಂಗ್ ಮತ್ತು ಮಿತಿಗಳು
 
-- `WireBuf`: ಏಕೋಡಿಂಗ್ ಗುರಿಯ ಇಂಟರ್‌ಫೇಸ್; `Vec<u8>` ಅದರ ಡೀಫಾಲ್ಟ್ ಅನುಷ್ಠಾನ. ನೆಟ್‌ವರ್ಕ್ ಪದ್ಧತಿಯು ಪೂಲ್‌ಮಾಡಿದ ಸಂದರ್ಶನಾ ಬ್ಲಾಕ್‌ಗಳಿಗಾಗಿ ಇದನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ, ಸಂದೇಶಗಳನ್ನು ನೇರವಾಗಿ ಆ ಬ್ಲಾಕ್‌ಗಳಿಗೆ ಬರೆಯಬಹುದು.
-- `MAX_FRAME_LEN`: ಡೀಫಾಲ್ಟ್‌ವಾಗಿ ಒಂದು ಫ್ರೇಮ್‌ನ ಗರಿಷ್ಠ ಗಾತ್ರ 64 MiB; ಘೋಷಿತ ಉದ್ದ ಈ ಮಿತಿ ಮೀರಿದರೆ ಅದನ್ನು ನಿರಾಕರಿಸಲಾಗುತ್ತದೆ.
-- `MAX_UNAUTH_FRAME_LEN`: ಪ್ರಮಾಣೀಕರಣ ಪೂರ್ಣಗೊಳ್ಳುವ ಮೊದಲು ಒಂದು ಫ್ರೇಮ್‌ನ ಗರಿಷ್ಠ ಗಾತ್ರ 16 KiB; ಇದು ಅಪ್ರಮಾಣೀಕೃತ ಸಂಪರ್ಕಗಳು ಬಫರ್‌ಗಳನ್ನು ಅತಿಯಾಗಿ ವಿಸ್ತರಿಸುವುದನ್ನು ತಡೆಯುತ್ತದೆ.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು, ಫಲಿತಾಂಶ ಕಾಲಮ್‌ಗಳು ಮತ್ತು ಅರೇ ಅಂಶಗಳ ಗರಿಷ್ಠ ಸಂಖ್ಯೆಗಳ ಮಿತಿಗಳು.
-- `MAX_SASL_METHOD`: ಒಂದು ಪ್ರಮಾಣೀಕರಣ ಅನುರೋಧದಲ್ಲಿ ಪ್ರಕಟಿಸಬಹುದಾದ SASL ಯಂತ್ರಾಂಗಗಳ ಗರಿಷ್ಠ ಸಂಖ್ಯೆ.
-- `MAX_STARTUP_PACKET_LEN`: ಸ್ಟಾರ್ಟ್‌ಅಪ್ ಪ್ಯಾಕೆಟ್‌ನ ಗರಿಷ್ಠ ಅಳತೆ; PostgreSQL ನ 10000 ಬೈಟ್‌ಗಳಿಗೆ ಹೊಂದಿಕೆಯಾಗಿದೆ.
+- `WireBuf`: ಕೋಡಿಂಗ್ ಗುರಿ ಇಂಟರ್ಫೇಸ್; `Vec<u8>` ಅನ್ನು ಗುರುತರಿತ ಅಡ್ಗಡ್ಕೆಯಾಗಿಡಲಾಗಿದೆ; ನೆಟ್‌ವರ್ಕ್ ಪದ್ಧತಿಯು ಪೂಲ್ ಮಾಡಲಾದ ಸೆಂಡ್ ಬಫರ್‌ಗಳಿಗೆ ಇದನ್ನು ಅಡ್ಗಡ್ಕಿಸಬಹುದು, ಸಂದೇಶಗಳನ್ನು ನೇರವಾಗಿ ಬಫರ್‌ಗೆ ಬರೆಯಲು.
+- `MAX_FRAME_LEN`: ಪ್ರತಿ-ಫ್ರೇಮ್ ಗುರುತರಿತ ಮಿತಿ 64 MiB; ಈ ಮಿತಿಯನ್ನು ಮೀರುವ ಸೂಚಿತ ಉದ್ದವನ್ನು ತಿರಸ್ಕರಿಸಲಾಗುತ್ತದೆ.
+- `MAX_UNAUTH_FRAME_LEN`: ಅಧಿಕೃತೀಕರಣ ಪೂರ್ಣಗೊಳ್ಳುವವರೆಗೆ ಪ್ರತಿ-ಫ್ರೇಮ್ ಮಿತಿ 16 KiB; ಅಧಿಕೃತೀಕರಿಸಿಲ್ಲದ ಸಂಪರ್ಕಗಳು ಬಫರ್ ಬಳಕೆಯನ್ನು ಹೆಚ್ಚಿಸದಂತೆ ತಡೆಯುತ್ತದೆ.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: ಪ್ಯಾರಾಮೀಟರ್ ಸಂಖ್ಯೆ, ಫಲಿತಾಂಶ ಸ್ತಂಭ ಸಂಖ್ಯೆ ಮತ್ತು ಅರೇ ಅಂಶಗಳ ಸಂಖ್ಯೆಯ ಮಿತಿಗಳು.
+- `MAX_SASL_METHOD`: ಒಂದೇ ಅಧಿಕೃತೀಕರಣ ವಿನಂತಿಯಲ್ಲಿ ಘೋಷಿಸಲಾದ SASL ಯಂತ್ರಗಳ ಸಂಖ್ಯೆಯ ಮಿತಿ.
+- `MAX_STARTUP_PACKET_LEN`: ಗರಿಷ್ಠ ಸ್ಟಾರ್ಟ್‌ಅಪ್ ಪ್ಯಾಕೆಟ್ ಗಾತ್ರ, PostgreSQL ನ 10000 ಬೈಟ್‌ಗಳಿಗೆ ಹೊಂದಿಕೊಳ್ಳುತ್ತದೆ.
 
-### ಪ್ರಕಾರ OID ಮತ್ತು Datum
+### ಟೈಪ್ OIDs ಮತ್ತು Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: ಸ್ಕೇಲರ್ OID ಮತ್ತು ಅರೇ OID ಗಳ ಏಕೀಕೃತ ಮ್ಯಾಪಿಂಗ್; `anydb_pg_err::OidMap` ಮತ್ತು `SqlType` ಅನ್ನು ನೇರವಾಗಿ ಮರುಬಳಕೆ ಮಾಡಿ, ಅರೇ OID ಪಟ್ಟಿಯ ಪುನರಾವರ್ತನೆಯನ್ನು ನಿರ್ವಹಿಸುವುದಿಲ್ಲ; `typlen` ಸ್ಥಿರ-ಅಗಲದ ಪ್ರಕಾರಗಳನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ, `cstring` `-2` ಆಗಿದೆ, `vector` ಬದಲಿಸುವ ಅಳತೆಯಾಗಿದೆ.
-- `DynamicOidMap`: ನಕಲು ಪ್ರವಾಹದಲ್ಲಿನ `Type ('Y')` ಅನ್ನು ಆಧರಿಸಿ ಪ್ರಕಾಶಕ-ಪಕ್ಷದ ಡೈನಾಮಿಕ್ OIDಗಳನ್ನು ಕಲಿಯುತ್ತದೆ; OID ಅಥವಾ ಪ್ರಕಾರದ ಹೆಸರಿನ ಆಧಾರದಲ್ಲಿ `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` ಮತ್ತು `vector` ಗಳನ್ನು ದ್ವಿ-ದಿಕ್ಕಿನ ಹುಡುಕಾಟ ಮಾಡುತ್ತದೆ.
-- `encode_datum_text`, `encode_datum_binary`: ಪೂರ್ಣಾಂಕಗಳಿಗೆ `itoa`, ದಶಮಾಂಶಗಳಿಗೆ `zmij` ಬಳಸಿ ನೇರವಾಗಿ ಔಟ್‌ಪುಟ್ ಬಫರ್‌ಗೆ ಬರೆಯುತ್ತದೆ.
-- `encode_datum_typed`: ಕಾಲಮ್ ಪ್ರಕಾರದ ಆಧಾರದಲ್ಲಿ `inet` ಮತ್ತು `cidr` ಗಳ ಪಠ್ಯ ಪೂರ್ವಭಾಗ ಮತ್ತು ಬೈನರಿ `is_cidr` ಫ್ಲ್ಯಾಗ್‌ಗಳನ್ನು ವಿಭಾಗಿಸುತ್ತದೆ; `timestamptz` ಪಠ್ಯಕ್ಕೆ `+00` ಆಫ್‌ಸೆಟ್ ಸೇರಿಸುತ್ತದೆ.
-- `DecodeBuf`: ಪಠ್ಯ ಮತ್ತು ಬೈನರಿ ಡಿಕೋಡಿಂಗ್; ಪಠ್ಯ ಮತ್ತು ಬೈಟ್ ಸ್ಟ್ರಿಂಗ್‌ಗಳು ಇನ್‌ಪುಟ್ ಅನ್ನು ಬೋರ್ ಮಾಡುತ್ತವೆ, `numeric`, ಎಸ್ಕೇಪ್ ಮಾಡಿದ `bytea`, `vector` ಮತ್ತು ಬೈನರಿ `varbit` ಆಂತರಿಕ ಬಫರ್ ಅನ್ನು ಬೋರ್ ಮಾಡುತ್ತವೆ.
-- `bool`, ಎಲ್ಲಾ ಪೂರ್ಣಾಂಕ ಅಗಲಗಳು, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` ಮತ್ತು `numeric` ಅನ್ನು ಒಳಗೊಂಡಿದೆ.
-- `pg_lsn` ಅನ್ನು `Uint8` ಆಗಿ ಡಿಕೋಡ್ ಮಾಡಲಾಗುತ್ತದೆ, `varbit` ಪಠ್ಯವನ್ನು `Text` ಆಗಿ ಡಿಕೋಡ್ ಮಾಡಲಾಗುತ್ತದೆ; ಈ ಎರಡೂ `Datum` ನಲ್ಲಿ ಸ್ವತಂತ್ರ ವೇರಿಯಂಟ್‌ಗಳನ್ನು ಹೊಂದಿಲ್ಲ.
-- `timestamp` ನ `infinity` ಮತ್ತು ಬಹು-ಆಯಾಮದ ಅರೇಗಳು `Datum` ಅಭಿವ್ಯಕ್ತಿಯ ವ್ಯಾಪ್ತಿಗೆ ಸೇರುವುದಿಲ್ಲ; `Unsupported` ದೋಷವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: ಏಕ-ಆಯಾಮದ ಅರೇಗಳ ಪಠ್ಯ ಮತ್ತು ಬೈನರಿ ಫಾರ್ಮೆಟ್; ಪ್ರತಿ ಅಂಶವನ್ನು ಘೋಷಿತ ಪ್ರಕಾರದ ಪ್ರಕಾರ ಎನ್‌ಕೋಡ್ ಮಾಡುತ್ತದೆ.
-- `encode_record_binary`, `decode_record_binary`: ಹೆಸರರಹಿತ ಸಂಯುಕ್ತ `record` (OID 2249) ನ ಬೈನರಿ ಕ್ಷೇತ್ರ ಅನುಕ್ರಮ; ಕ್ಷೇತ್ರ ಲೋಡ್ ಅನ್ನು ಅದರ ಸ್ವಂತ ಪ್ರಕಾರದ ಪ್ರಕಾರ ಹಾಗೆಯೇ ಉಳಿಸಲಾಗುತ್ತದೆ, `text[]` ಮುಂತಾದ ಅರೇಗಳನ್ನು ನೆಸ್ಟ್ ಮಾಡಬಹುದು.
-- `encode_record_array_binary`, `decode_record_array_binary`: `_record` ಅರೇ (OID 2287) ನ ಬೈನರಿ ರೌಂಡ್‌ಟ್ರಿಪ್; ಅರೇ ಶಿರೋಭಾಗ ಮತ್ತು ಪ್ರತಿ ಅಂಶದ ಅಳತೆಯನ್ನು ಏಕೀಕೃತವಾಗಿ ಸ್ಥಿರ-ಅಳತೆಯ ರಚನೆಯಿಂದ ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತದೆ.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` ಸ್ಥಿರ-ಅಳತೆಯ ರಚನೆಗಳು; ಬಿಗಿ-ಎಂಡ್ `I32`/`U32` ಬಳಸುತ್ತವೆ, ಅರೇ ಮತ್ತು ಸಂಯುಕ್ತ ರೆಕಾರ್ಡ್‌ಗಳ ಪೂರ್ವಭಾಗಗಳನ್ನು ಇನ್ನು ಕೈಯಾರೆ ಬೈಟ್ ಆಫ್‌ಸೆಟ್ ಪ್ರಕಾರ ಸ್ಲೈಸ್ ಮಾಡುವುದಿಲ್ಲ.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: `record`, `_record` ಮತ್ತು `unknown` ಗಳ ಪ್ರಮಾಣಿತ OID ಸ್ಥಿರಾಂಕಗಳು; `unknown` ಪ್ಯಾರಾಮೀಟರ್ ಪಠ್ಯ ಮತ್ತು ಬೈನರಿ ಫಾರ್ಮೆಟ್‌ಗಳೆರಡರಲ್ಲೂ ಪಠ್ಯವಾಗಿ ಬಾಂಡ್ ಆಗುತ್ತದೆ.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: ಸ್ಕ್ಯಾಲರ್ ಮತ್ತು ಅರೇ OIDs ನಡುವಿನ ಏಕೀಕೃತ ಮ್ಯಾಪಿಂಗ್; ಪ್ರತ್ಯೇಕ ಅರೇ OID ಪಟ್ಟಿ ಇಡದೆ `anydb_pg_err::OidMap` ಮತ್ತು `SqlType` ಅನ್ನು ನೇರವಾಗಿ ಮರುಬಳಕೆ ಮಾಡಿಕೊಳ್ಳಲಾಗಿದೆ; `typlen` ಸ್ಥಿರ-ಅಗಲದ ಟೈಪ್‌ಗಳನ್ನು ಒಳಗೊಂಡಿದೆ, `cstring` ಮೌಲ್ಯ `-2`, `vector` ಒಲವು-ದೈರ್ಘ್ಯ.
+- `DynamicOidMap`: ರಿಪ್ಲಿಕೇಶನ್ ಪ್ರವಾಹದಲ್ಲಿರುವ `Type ('Y')` ಆಧಾರದ ಮೇಲೆ ಪ್ರಕಾಶಕನಿಂದ ಡೈನಾಮಿಕ್ OIDs ಗುರುತಿಸುತ್ತದೆ; `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` ಮತ್ತು `vector` ಗೆ OID ಅಥವಾ ಟೈಪ್ ಹೆಸರಿಂದ ದ್ವಿಮುಖ ಹುಡುಕಾಟವನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ.
+- `encode_datum_text`, `encode_datum_binary`: ಪೂರ್ಣಸಂಖ್ಯೆಗಳನ್ನು `itoa` ಮೂಲಕ ಮತ್ತು ದಶಮಾಂಶ ಸಂಖ್ಯೆಗಳನ್ನು `zmij` ಮೂಲಕ ನೇರವಾಗಿ ಔಟ್‌ಪುಟ್ ಬಫರ್‌ಗೆ ಬರೆಯಲಾಗುತ್ತದೆ.
+- `encode_datum_typed`: ಕಾಲಮ್ ಪ್ರಕಾರಕ್ಕೆ ಆಧಾರವಾಗಿ `inet` ಮತ್ತು `cidr` ನಡುವೆ ಟೆಕ್ಸ್ಟ್ ಪ್ರಿಫಿಕ್ಸ್ ಮತ್ತು ಬೈನರಿ `is_cidr` ಫ್ಲ್ಯಾಗ್ ಅನ್ನು ವ್ಯತ್ಯಾಸಪಡಿಸುತ್ತದೆ; `timestamptz` ಟೆಕ್ಸ್ಟ್‌ಗೆ `+00` ಆಫ್‌ಸೆಟ್ ಅನ್ನು ಸೇರಿಸುತ್ತದೆ.
+- `DecodeBuf`: ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ಬೈನರಿ ಡಿಕೋಡಿಂಗ್; ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ಬೈಟ್ ಸ್ಟ್ರಿಂಗ್‌ಗಳು ಇನ್‌ಪುಟ್‌ನಿಂದ ಸಾಲಾಗಿ ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ, ಆದರೆ `numeric`, ಏಸ್‌ಕ್ಯಾಪ್ ಮಾಡಿದ `bytea`, `vector`, ಮತ್ತು ಬೈನರಿ `varbit` ಒಂದು ಒಳಗಿನ ಬಫರ್‌ನಿಂದ ಸಾಲಾಗಿ ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ.
+- `bool`, ಎಲ್ಲಾ ಪೂರ್ಣಸಂಖ್ಯೆ ಅಗಲಗಳು, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr`, ಮತ್ತು `numeric` — ಇವೆಲ್ಲವನ್ನೂ ಆವರಿಸುತ್ತದೆ.
+- `pg_lsn` ಡಿಕೋಡ್ ಆಗಿ `Uint8` ಆಗುತ್ತದೆ ಮತ್ತು `varbit` ಟೆಕ್ಸ್ಟ್ ಡಿಕೋಡ್ ಆಗಿ `Text` ಆಗುತ್ತದೆ; `Datum` ನಲ್ಲಿ ಇವುಗಳಿಗಾಗಿ ವಿಶಿಷ್ಟ ವೇರಿಯಂಟ್ ಇಲ್ಲ.
+- `timestamp` ಗೆ `infinity` ಮತ್ತು ಬಹು-ಆಯಾಮದ ಅರೇಗಳು `Datum` ನ ವ್ಯಕ್ತಪಡಿಸಬಲ್ಲ ವ್ಯಾಪ್ತಿಯ ಮೀತು; `Unsupported` ದೋಷವನ್ನು ಪರಿಹರಿಸಲಾಗುತ್ತದೆ.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: ಒಂದು-ಆಯಾಮದ ಅರೇಗಳಿಗೆ ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ಬೈನರಿ ಸೂತ್ರಗಳು; ಪ್ರತಿಯೊಂದು ಅಂಶವನ್ನು ಅದರ ಘೋಷಿತ ಪ್ರಕಾರದ ಪ್ರಕಾರ ಎಂಕೋಡ್ ಮಾಡಲಾಗುತ್ತದೆ.
+- `encode_record_binary`, `decode_record_binary`: ಹೆಸರಾಂತು ಇಲ್ಲದ ಸಂಯುಕ್ತ `record` (OID 2249) ಗೆ ಬೈನರಿ ಫೀಲ್ಡ್ ಕ್ರಮ; ಫೀಲ್ಡ್ ಪೇಲೋಡ್‌ಗಳನ್ನು ಅವುಗಳ ವಿವಿಧ ಪ್ರಕಾರಗಳ ಪ್ರಕಾರ ಮೂಲ ರೂಪದಲ್ಲಿಯೇ ಇರಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು `text[]` ಸೇರಿದಂತೆ ಅರೇಗಳು ನೆಸ್ಟೆಡ್ ಆಗಿರಬಹುದು.
+- `encode_record_array_binary`, `decode_record_array_binary`: `_record` ಅರೇಗಳಿಗೆ (OID 2287) ಬೈನರಿ ರೌಂಡ್-ಟ್ರಿಪ್; ಅರೇ ಹೆಡರ್ ಮತ್ತು ಪ್ರತಿ ಅಂಶದ ಉದ್ದವನ್ನು ಒಂದು ಖಚಿತ-ಅಳತೆಯ ಸ್ಟ್ರಕ್ಟ್ ಮೂಲಕ ಸಮಾನವಾಗಿ ಪಾರ್ಸ್ ಮಾಡಲಾಗುತ್ತದೆ.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: ಬಿಗ್-ಎಂಡಿಯನ್ `I32`/`U32` ಬಳಸುವ `zerocopy` ಖಚಿತ-ಅಳತೆಯ ಸ್ಟ್ರಕ್ಟ್‌ಗಳು; ಅರೇ ಮತ್ತು ಸಂಯುಕ್ತ-ರೆಕಾರ್ಡ್ ಪ್ರಿಫಿಕ್ಸ್‌ಗಳನ್ನು ಇನ್ನೂ ಕೈಯಿತ್ತು ಬೈಟ್ ಆಫ್‌ಸೆಟ್ ಮೂಲಕ ಸ್ಲೈಸ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: `record`, `_record`, ಮತ್ತು `unknown` ಗೆ ಮಾನದಂಡ OID ಸ್ಥಿರಾಂಕಗಳು; `unknown` ಪಾರಾಮೀಟರ್‌ಗಳನ್ನು ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ಬೈನರಿ ಸೂತ್ರಗಳೆರಡರಲ್ಲೂ ಟೆಕ್ಸ್ಟ್ ಆಗಿ ಬೈಂಡ್ ಮಾಡಲಾಗುತ್ತದೆ.
 
 ### SCRAM ಮತ್ತು MD5
 
-- `ServerSecret`: `SCRAM-SHA-256$<ಪುನರಾವರ್ತನೆ_ಸಂಖ್ಯೆ>:<ಲವಣ>$<StoredKey>:<ServerKey>` ಅನ್ನು ವಿಶ್ಲೇಷಿಸಿ, ರಚಿಸಿ ಮತ್ತು ಔಟ್‌ಪುಟ್ ಮಾಡುತ್ತದೆ.
-- ಕ್ಲೈಂಟ್ ಮತ್ತು ಸರ್ವರ್ PBKDF2 ಮುಂಚೆ ಪಾಸ್‌ವರ್ಡ್‌ಗೆ SASLprep (RFC 4013) ಅನ್ನು ಅನ್ವಯಿಸುತ್ತವೆ; ಸಾಮಾನ್ಯೀಕರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲದಿದ್ದರೆ ಮೂಲ ಬೈಟ್‌ಗಳಿಗೆ ಹಿಂಜರುತ್ತವೆ, PostgreSQL ಗೆ ಹೊಂದಿಕೆಯಾಗಿ.
-- `ServerExchange`: ಸರ್ವರ್‌ನ ಮೂರು-ಹಂತದ ಹ್ಯಾಂಡ್‌ಶೇಕ್; `client_first` `server-first-message` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ, `client_final` ಪುರಾವೆಯನ್ನು ಪರಿಶೀಲಿಸಿ `server-final-message` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
-- `ClientExchange`: ಕ್ಲೈಂಟ್ ಹ್ಯಾಂಡ್‌ಶೇಕ್; `first`, `final_message`, `verify_server_final`.
-- `md5_password`: PostgreSQL ನ ಹಳೆಯ ಸ್ಟೈಲ್ `md5(md5(password || user) || salt)` ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ರಚಿಸುತ್ತದೆ.
+- `ServerSecret`: `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>` ಅನ್ನು ಪಾರ್ಸ್, ಜನರೇಟ್, ಮತ್ತು ಹೊರತೆಗೆಯಿರಿ.
+- ಗ್ರಾಹಕ ಮತ್ತು ಸರ್ವರ್ ಎರಡೂ PBKDF2 ಗೆ ಮುನ್ನ ಪಾಸ್‌ವರ್ಡ್‌ಗೆ SASLprep (RFC 4013) ಅನ್ನು ಅನ್ವಯಿಸುತ್ತವೆ; ನಾರ್ಮಲೈಸೇಶನ್ ಸಾಧ್ಯವಿಲ್ಲದಿದ್ದರೆ ಕಚ್ಚಾ ಬೈಟ್‌ಗಳಿಗೆ ಮರಳಲಾಗುತ್ತದೆ, ಇದು PostgreSQL ಗೆ ಸಮವಾಗಿದೆ.
+- `ServerExchange`: ಮೂರು ಹಂತದ ಸರ್ವರ್-ಪಾರ್ಶ್ ಹ್ಯಾಂಡ್‌ಶೇಕ್; `client_first` `server-first-message` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ, `client_final` ಪುರಾವೆಯನ್ನು ಪರಿಶೀಲಿಸಿ `server-final-message` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
+- `ClientExchange`: ಗ್ರಾಹಕ-ಪಾರ್ಶ್ ಹ್ಯಾಂಡ್‌ಶೇಕ್; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: legacy PostgreSQL `md5(md5(password || user) || salt)` ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ಉತ್ಪಾದಿಸುತ್ತದೆ.
 
-### ತಾರ್ಕಿಕ ಪ್ರತಿರೂಪ
+### ಲಾಜಿಕಲ್ ಪುನರ್ಮುದ್ರಣ
 
-- `ReplMsg`: `CopyBoth` ಪ್ರವಾಹದಲ್ಲಿನ `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) ಮತ್ತು `HotStandbyFeedback` (`'h'`); ಎನ್‌ಕೋಡಿಂಗ್‌ನಲ್ಲಿ ಹೊರಗಿನ `CopyData` ಗುರುತನ್ನು ಬಳಸುವುದಿಲ್ಲ, `parse` ಕೂಡ ಅದರ ಪೇಲೋವನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, ಜೊತೆಗೆ v2 ಸ್ಟ್ರೀಮಿಂಗ್ ಟ್ರಾನ್ಸಾಕ್ಷನ್, v3 `BeginPrepare ('b')`/ಎರಡು-ಹಂತ ಮತ್ತು v4 ವಿಸ್ತರಣೆ `StreamAbort`; `Prepare` ಮತ್ತು `StreamPrepare` ಲೇ-ಔಟ್ ಒಂದೇ, ಎರಡೂ `flag` ನಿಂದ ಪ್ರಾರಂಭವಾಗುತ್ತವೆ. v2 ಇಂದ ಸ್ಟ್ರೀಮಿಂಗ್ ಟ್ರಾನ್ಸಾಕ್ಷನ್‌ಗಳು `Message`/`Type`/`Relation` ಗುರುತಿನ ಬೈಟ್‌ಗಳ ನಂತರ ನೇರವಾಗಿ `xid` ಅನ್ನು ಹೊಂದಿರುತ್ತವೆ ಮತ್ತು `parse_in_stream` ಅನ್ನು ಒದಗಿಸುತ್ತವೆ.
-- `PgOutputVersion`: `V1` ನಿಂದ `V4` ವರೆಗೆ; `StreamAbort` v2/v3 ನಲ್ಲಿ `xid` ಮತ್ತು `subxid` ಮಾತ್ರ ಹೊಂದಿದೆ, v4 ನಲ್ಲಿ `abort_lsn` ಮತ್ತು `abort_time` ಅನ್ನು ಸೇರಿಸಲಾಗಿದೆ; ಎನ್‌ಕೋಡಿಂಗ್ ಮತ್ತು ಡಿಕೋಡಿಂಗ್ ಆವೃತ್ತಿಯ ಆಧಾರದಲ್ಲಿ ಲೇ-ಔಟ್ ಅನ್ನು ಕಟ್ಟುನಿಟ್ಟಾಗಿ ಆಯ್ಕೆಮಾಡುತ್ತವೆ.
-- `TupleData`, `TupleValue`, `OldTuple`: `'n'`, `'u'`, `'t'`, `'b'` ಎಂಬ ನಾಲ್ಕು ಸ್ತಂಭ ಮೌಲ್ಯಗಳು ಶೂನ್ಯ-ನಕಲಿನ ಮೂಲಕ ಫ್ರೇಮ್ ಬೈಟ್‌ಗಳನ್ನು ಉಡಾವರೆಯಾಗಿಸಿಕೊಳ್ಳುತ್ತವೆ.
-- `PgLsn`: `X/YYYYYYYY` ಹೆಕ್ಸಡೆಸಿಮಲ್ ಪ್ರದರ್ಶನ ಮತ್ತು ವಿಶ್ಲೇಷಣೆ; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` 2000-01-01 ಯುಗ ವಿಚಲನವನ್ನು ನೀಡುತ್ತವೆ.
+- `ReplMsg`: `CopyBoth` ಸ್ಟ್ರೀಮ್‌ನಲ್ಲಿ `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), ಮತ್ತು `HotStandbyFeedback` (`'h'`); encoding ಹೊರಗಿನ `CopyData` ಚಿಹ್ನೆಯನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ, ಮತ್ತು `parse` ಹೀಗೇ ಪೇಲೋಡ್ ಅನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, ಇವುಗಳೊಂದಿಗೆ v2 streaming transactions, v3 `BeginPrepare ('b')`/two-phase, ಮತ್ತು v4-extended `StreamAbort`; `Prepare` ಮತ್ತು `StreamPrepare` ಒಂದೇ layout ಹಂಚಿಕೊಳ್ಳುತ್ತವೆ, ಎರಡೂ `flag` ಜೊತೆಗೆ ಪ್ರಾರಂಭವಾಗುತ್ತವೆ. v2 ಇಂದ ಮುಂದೆ, streaming transactions `Message`/`Type`/`Relation` marker byte ನ ನಂತರ ಸ್ವಲ್ಪ ಸ್ಥಾನದಲ್ಲಿ `xid` ಅನ್ನುಿರಿಸುತ್ತವೆ, ಮತ್ತು `parse_in_stream` ಲಭ್ಯವಿದೆ.
+- `PgOutputVersion`: `V1` ನಿಂದ `V4` ವರೆಗೆ; `StreamAbort` v2/v3 ನಲ್ಲಿ `xid` ಮತ್ತು `subxid` ಮಾತ್ರ ಒಯ್ಯುತ್ತದೆ, v4 `abort_lsn` ಮತ್ತು `abort_time` ಸೇರಿಸುತ್ತದೆ; encoding ಮತ್ತು decoding ಪ್ರತಿ version ಕ್ಕೆ layout ಅನ್ನು ನಿಖರವಾಗಿ ಆಯ್ಕೆಮಾಡುತ್ತದೆ.
+- `TupleData`, `TupleValue`, `OldTuple`: ನಾಲ್ಕು column value types `'n'`, `'u'`, `'t'`, `'b'` ಗಾಗಿ frame bytes ನ zero-copy ಸಾಲ.
+- `PgLsn`: `X/YYYYYYYY` ನ hexadecimal display ಮತ್ತು parsing; `PG_EPOCH_UNIX_MICRO` ಮತ್ತು `PG_EPOCH_UNIX_DAY` 2000-01-01 epoch ನಿಂದ offsets ನೀಡುತ್ತವೆ.

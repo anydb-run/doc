@@ -2704,3 +2704,36 @@ JEEkaZenew-_n04LFSj11w `ExtIntError`: `InvalidInput` (ข้อความไ�
 a4nha8QkoZfUFTUmDEicJA `encode_memcmp` / `decode_memcmp`: การเข้ารหัสแบบ big-endian ที่รักษาลำดับไว้ สามารถนำกลับมาใช้ใหม่สำหรับคีย์ดัชนีและกรณีการใช้งานที่คล้ายกัน
 5YtiLudkFbNU701flKVUTQ `to_i128` / `to_u128` / `from_i128` / `from_u128`: การแปลงข้ามความกว้าง; หากนอกช่วงจะคืนค่า `OutOfRange`
 paJW1TMaWM1OnF9JtkDK1A `Int8`, `Uint8`, `Int16`, `Uint16`, `Int32`, `Uint32`, `Int64`, `Uint64`, `Int128`, `Uint128`: ประเภทข้อมูลเชิงรูปธรรม
+@README.md/pa/UdQ03VugQZkbUIK0zHqhBQ
+vYUuY7abpKtOQrZby770ZQ # anydb_int
+B4k6WDPt5_1oG8PG1b9I1Q anydb ਇੰਜਣ ਵੱਲੋਂ ਸਾਂਝਾ ਕੀਤਾ ਗਿਆ ਸਥਿਰ-ਚੌੜਾਈ ਵਾਲਾ ਪੂਰਨ-ਅੰਕ ਕੋਰ।
+Nzg7csXbGrDucJHFa7raKQ `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `i128`, ਅਤੇ `u128`। ਸਾਰੇ ਓਪਰੇਸ਼ਨਾਂ ਦੀ ਜਾਂਚ ਕੀਤੀ ਜਾਂਦੀ ਹੈ: ਓਵਰਫਲੋ, ਸਿਫ਼ਰ ਨਾਲ ਭਾਗ ਦੇਣ ਅਤੇ ਅਮਾਨ ਸ਼ਿਫਟਾਂ ਦਾ ਹਰੇਕ ਵੱਖਰੀ ਗਲਤੀ ਵਾਪਸ ਕਰਦਾ ਹੈ।
+6UI4jtMe92M8eye-ty5okQ ਵ੍ਰੈਪਰ ਟਾਈਪ ਦੇ ਨਾਂ ਬਿਟ ਚੌੜਾਈ ਦੀ ਪਾਲਣਾ ਕਰਦੇ ਹਨ; `Int16` ਇੱਕ 16-ਬਿਟ ਸਾਈਨਡ ਇੰਟੀਜਰ ਹੈ। SQL ਡਾਇਲੈਕਟਾਂ ਵਿੱਚ, `int2`, `int4`, ਅਤੇ `int8` ਨੂੰ ਬਾਈਟ ਗਿਣਤੀ ਅਨੁਸਾਰ ਨਾਮ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ, ਜੋ ਇਸ ਮੋਡੀਊਲ ਦੀ ਬਿਟ-ਚੌੜਾਈ ਨਾਮਕਰਨ ਤੋਂ ਵੱਖਰਾ ਹੈ—ਲੇਅਰਾਂ ਵਿਚਕਾਰ ਮੈਪਿੰਗ ਕਰਦੇ ਸਮੇਂ ਇਸ ਵੱਖਰੇਪਣ ਨੂੰ ਧਿਆਨ ਵਿੱਚ ਰੱਖੋ।
+iF3_x7QxfgvBL-TRJc7Egw ਬਾਹਰੀ ਰਨਟਾਈਮ ਨਿਰਭਰਤਾਵਾਂ ਸਿਫ਼ਰ ਹਨ; `#![no_std]` ਨਾਲ ਬਣਾਇਆ ਗਿਆ। ਦਸ਼ਮਲਵ ਫਾਰਮੈਟਿੰਗ ਸਟੈਕ ਬਫ਼ਰ ਦੀ ਵਰਤੋਂ ਕਰਦੀ ਹੈ, ਜਿਸ ਵਿੱਚ ਆਉਟਪੁੱਟ ਡੈਸਟੀਨੇਸ਼ਨ ਕਾਲਰ ਦੁਆਰਾ ਚੁਣੀ ਜਾਂਦੀ ਹੈ।
+tLrAksI3VZfL3rH03-F1Tw # ਉਪਯੋਗ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+ggp1UNH03rVc_zMlGsrJPg use anydb_int::{ExtInt, ExtIntError, Int8, Uint64};
+2ysnIiW_ZTai3Xzf0BFmAg fn main() -> Result<(), ExtIntError> {
+OBU0hnX_85b7khZFahfHBg // ਓਵਰਫਲੋ None ਵਾਪਸ ਕਰਦਾ ਹੈ; try_* ਵਿਸ਼ੇਸ਼ ਕਾਰਨ ਨੂੰ ਸੰਭਾਲ ਕੇ ਰੱਖਦਾ ਹੈ।
+lKELCMYLxJNqcU2Uo5b7mg assert_eq!(Int8::new(127).checked_add(Int8::new(1)), None);
+QMlLRS4F472Z8mCN8TgOYQ assert_eq!(Int8::new(120).try_add(Int8::new(7))?, Int8::new(127));
+-yu4JjLvhP8YMNZ1w0kzfg // ਬਾਈਨਰੀ ਐਨਕੋਡ/ਡੀਕੋਡ ਸਥਿਰ-ਚੌੜਾਈ ਵਾਲੇ ਬਿਗ-ਐਂਡੀਅਨ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।
+1jX9gA50XoqForG5T7C_zA let value = Uint64::new(18_446_744_073_709_551_615);
+USJpYmAX3TWZgN-j4v6BOg let mut buf = [0_u8; 8];
+KZvxL-wFafir0HnWWEYysQ value.encode_be(&mut buf)?;
+2RXCYDt2mzUm8Cu8me4fIQ assert_eq!(Uint64::decode_be(&buf)?, value);
+KZOKv_0FIsSpcZ586kjhAQ // ਦਸ਼ਮਲਵ ਟੈਕਸਟ Display ਰਾਹੀਂ ਜਾਰੀ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ ਅੰਦਰਲਾ ਸਟੈਕ ਬਫ਼ਰ ਮੁੜ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।
+VW6Z-hKLDlR-jEC7CMRqGw assert_eq!(value.to_string(), "18446744073709551615");
+fxKUpxzjIUSas4CUf-tTCQ assert_eq!(Uint64::parse_text("42")?, Uint64::new(42));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+Fcrw2k0HpdZimf_08Rx8-g # API
+XHcZb9QGjp7G7l3znjrH-g `ExtInt`: ਜਾਂਚੀ ਗਈ ਅੰਕਗਣਿਤ, ਬਿਟਵਾਈਜ਼ ਓਪਰੇਸ਼ਨ, ਸ਼ਿਫਟਾਂ, ਅਤੇ ਸਾਰੇ ਦਸ ਚੌੜਾਈਆਂ ਵਿੱਚ ਸਾਂਝੇ ਟੈਕਸਟ/ਬਾਈਨਰੀ ਐਨਕੋਡਿੰਗ/ਡੀਕੋਡਿੰਗ।
+oPhIDtiJOBZ3avABKwcSIA `checked_*`: ਓਵਰਫਲੋ ਜਾਂ ਸਿਫ਼ਰ ਨਾਲ ਭਾਗ ਦੇਣ `None` ਵਾਪਸ ਕਰਦਾ ਹੈ, ਜੋ ਮਿਆਰੀ ਲਾਇਬ੍ਰੇਰੀ ਨਾਲ ਸੰਗਤ ਹੈ।
+fiaSB9vsSqpFKGQp3GQzfA `try_*`: ਜੋੜ, ਘਟਾਓ, ਗੁਣਾ, ਭਾਗ ਅਤੇ ਬਾਕੀ `ExtIntError` ਵਾਪਸ ਕਰਦੇ ਹਨ, ਜੋ `OutOfRange` ਨੂੰ `DivisionByZero` ਤੋਂ ਵੱਖ ਕਰਦਾ ਹੈ।
+9p53ENJYwCVFk-Qkb5F5uA `parse_text`: ਦਸ਼ਮਲਵ ਪਾਰਸਿੰਗ ਵਿੱਚ ਵਿਕਲਪਕ ਚਿੰਨ੍ਹ; ਅਸਾਈਨਡ ਟਾਈਪਾਂ ਮਾਈਨਸ ਚਿੰਨ੍ਹ ਨੂੰ ਨਕਾਰਦੀਆਂ ਹਨ, ਅਤੇ ਅਗਲੇ/ਪਿਛਲੇ ASCII ਖਾਲੀ ਥਾਵਾਂ ਨੂੰ ਅਣਡਿੱਠਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+JEEkaZenew-_n04LFSj11w `ExtIntError`: `InvalidInput` (ਗਲਤ ਢੰਗ ਨਾਲ ਬਣਿਆ ਟੈਕਸਟ), `OutOfRange` (ਸੀਮਾ ਤੋਂ ਬਾਹਰ), `DivisionByZero`, `InvalidShift`, ਅਤੇ `BufferTooSmall` (ਡੈਸਟੀਨੇਸ਼ਨ ਬਫ਼ਰ ਬਹੁਤ ਛੋਟਾ)।
+4OhoyQHRLAesxhEgmQqweQ `encode_be` / `decode_be`: ਸਥਿਰ-ਚੌੜਾਈ ਵਾਲੇ ਬਿਗ-ਐਂਡੀਅਨ ਬਾਈਟ ਐਨਕੋਡਿੰਗ/ਡੀਕੋਡਿੰਗ; ਲੰਬਾਈ ਦਾ ਅਸੰਗਤ ਹੋਣਾ ਗਲਤੀ ਵਾਪਸ ਕਰਦਾ ਹੈ।
+a4nha8QkoZfUFTUmDEicJA `encode_memcmp` / `decode_memcmp`: ਕ੍ਰਮ-ਸੰਭਾਲਣ ਵਾਲੀ ਬਿਗ-ਐਂਡੀਅਨ ਐਨਕੋਡਿੰਗ, ਇੰਡੈਕਸ ਕੀਜ਼ ਅਤੇ ਸਮਾਨ ਉਪਯੋਗਾਂ ਲਈ ਮੁੜ ਵਰਤੋਯੋਗ।
+5YtiLudkFbNU701flKVUTQ `to_i128` / `to_u128` / `from_i128` / `from_u128`: ਕਰਾਸ-ਚੌੜਾਈ ਰੂਪਾਂਤਰਣ; ਸੀਮਾ ਤੋਂ ਬਾਹਰ `OutOfRange` ਵਾਪਸ ਕਰਦਾ ਹੈ।
+paJW1TMaWM1OnF9JtkDK1A `Int8`, `Uint8`, `Int16`, `Uint16`, `Int32`, `Uint32`, `Int64`, `Uint64`, `Int128`, `Uint128`: ਠੋਸ ਟਾਈਪਾਂ।

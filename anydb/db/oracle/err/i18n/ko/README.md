@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# 오라클 데이터베이스 오류

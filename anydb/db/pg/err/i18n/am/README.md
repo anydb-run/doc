@@ -1,25 +1,25 @@
 # anydb_pg_err
 
-የPostgreSQL 19 ምርመራ፣ የSQLSTATE ዳይሬክቶሪ፣ እንዲሁም በ`db/pg/*` የሚካፈሉት የዓይነትና የቀዳሚ ፋንክሽን ሜታዳታ።
+የ PostgreSQL 19 ማስተዋወቂያዎች፣ የ SQLSTATE መሀደር፣ እንዲሁም በ`db/pg/*` ሥር ያሉ የጋራ የዓይነትና የተጠናቀቁ ተግባራት መረጃ።
 
-## የሞዱል አወቃቀር
+## የሞዱል መዋቅር
 
-- `pg_err`፦ `PgDiag` የPostgreSQL ሊንክ ምርመራ ጭነት ሲሆን፣ ወደ የጋራው `anydb_base::SqlDiag` የሚያንደራጅ ስም ነው።
-- `pg_err_gen`፦ የሚፈጠሩ SQLSTATE ቋሚዎች፣ የምህዋር ስሞችና የመልእክት ቅርጻ ቅርጾችን ያቀርባል፤ `SQLSTATE_*`፣ `lookup_sqlstate`፣ `lookup_condition` እና `lookup_errmsg_sqlstate`ንም ለውጭ ያጋልጣል።
-- `oid`፦ `OidMap` የ`pg_type` OIDዎችንና የአሬይ OIDዎችን ይጠብቃል፤ በመላው የሥራ ስፍራ ውስጥ የPostgreSQL የዓይነት ቁጥር አንድ ያለው ምንጭ ነው።
-- `pg_type`፦ `PgTypeMeta` ለእያንዳንዱ ዓይነት `oid`፣ `typname`፣ `typlen`፣ `typalign`፣ `typbyval`፣ `typarray` እና `typelem`ን በአንድነት ይሰጣል፤ እንዲሁም የተስፋፋ ዓይነት ስም ማንካትና የዓይነት ስም ትንተናን ያቀርባል።
-- `builtin`፦ የቀዳሚ ፋንክሽኖች ሙሉ ዝርዝር ሲሆን፣ ባይንደሩ፣ የተቃራኒ ትንተና አድራጊው እና የ`pg_proc` ዲክሽነሪ በጋራ ለመፈለግ ያገለግላል።
+- `pg_err`: `PgDiag` ለ PostgreSQL ግንኙነቶች የሚውል የማስተዋወቂያ ይዘት ሲሆን፣ ከጋራው `anydb_base::SqlDiag` ጋር በአንድ ስም ይወከላል።
+- `pg_err_gen`: የተፈጠሩ የ SQLSTATE ቋሚዎች፣ የሁኔታ ስሞችና የመልእክት ሞዴሎችን ይዟል፤ `SQLSTATE_*`፣ `lookup_sqlstate`፣ `lookup_condition` እና `lookup_errmsg_sqlstate`ን ያቀርባል።
+- `oid`: `OidMap` ከ`pg_type` የተወሰዱ OIDsንና የአሬይ OIDsን ይይዛል፤ በመላው የሥራ ስፍራ ውስጥ የ PostgreSQL ዓይነት ቁጥሮችን የሚያቀርብ አንድ ዋና ምንጭ ነው።
+- `pg_type`: `PgTypeMeta` የእያንዳንዱን ዓይነት `oid`፣ `typname`፣ `typlen`፣ `typalign`፣ `typbyval`፣ `typarray` እና `typelem` በአንድ ዘዴ ይሰጣል፤ በተጨመረም የማስፋፊያ ዓይነት ስም ማዛወሪያዎችንና የዓይነት ስም መወሰን ያቀርባል።
+- `builtin`: በባይንደር፣ በዲፓርሰር እና በ`pg_proc` ዲክሽነሪ የሚጋራ የተጠናቀቁ ተግባራት ስሞች ሙሉ መዝገበ ቃላት ነው።
 
 ## ባህሪያት
 
-የነባሪ ባህሪያት ባዶ ናቸው። `errmsg-lookup` የሚነቃው መሣሪያው ወይም ሙከራው በSQLSTATE መሠረት የPostgreSQL የመልእክት ቅርጻ ቅርጽን በተቃራኒ ለመፈለግ ሲያስፈልግ ብቻ ነው፤ የምርት ምሪጅ በነባሪ ይህንን ሰንጠረዥ አያካትትም፦
+በነባሪ ሁኔታ ምንም ባህሪያት አይቀላቀሉም። `errmsg-lookup` አንድ መሣሪያ ወይም ሙከራ በ SQLSTATE መሠረት የ PostgreSQL የመልእክት ሞዴሎችን በተቃራኒ መልኩ ለመፈለግ ሲያስፈልግ ብቻ ይቀላቀላል፤ የምርት ምስሎች በነባሪ ሁኔታ ይህንን ሰንጠረዥ አያካትቱም፦
 
 ```text
 cargo test -p anydb_pg_err --features errmsg-lookup
 ```
 
-## የዓይነት ሜታዳታ
+## የዓይነት መረጃ
 
-`OidMap` እና `PgTypeMeta` በ`db/pg/proto`፣ `db/pg/repl`፣ `db/pg/binder`፣ `db/pg/deparse`፣ `db/pg/plpgsql` እና `db/pg/sysview` በጋራ ይጠቀሙባቸዋል። የ`pg_type` ዳይሬክቶሪ ረድፎች፣ በረድፍ መግለጫ ውስጥ ያለው `typlen` እና የሎጂካል ቅጂ የተስፋፋ ዓይነት መግለጫዎች ሁሉ ከዚህ ነው የሚወሰዱት፤ በዚህም እያንዳንዱ ንብርብር የራሱን የቁጥር ሰንጠረዥ እንዳይጠብቅ ይደረጋል።
+`OidMap` እና `PgTypeMeta` በ`db/pg/proto`፣ `db/pg/repl`፣ `db/pg/binder`፣ `db/pg/deparse`፣ `db/pg/plpgsql` እና `db/pg/sysview` ውስጥ ይጋራሉ። በ`pg_type` መሀደር ረድፎችና በረድፍ መግለጫዎች ውስጥ ያሉት የ`typlen` እሴቶች፣ እንዲሁም ለአመክንዮ ሪፕሌኬሽን የሚቀርቡ የማስፋፊያ ዓይነት መግለጫዎች ሁሉ ከዚህ ምንጭ ይወሰዳሉ፤ ይህም እያንዳንዱ ንብርብር የራሱን የቁጥር ሰንጠረዥ እንዳይጠብቅ ያደርጋል።
 
-የማስፋፊያ ዓይነቶች `i8`፣ `u8`፣ `u16`፣ `u32`፣ `u64`፣ `i128`፣ `u128`፣ `vector`፣ `year`፣ `set64`፣ `binary_float`፣ `binary_double`፣ `raw`፣ `blob` እና `clob`ን ይሸፍናሉ፤ የስካላሮች እና የአንድ-ልኬታዊ ማረፋዎች OIDዎች ሁሉ ከ `OidMap::EXT_BASE` በኋላ ባለው የተጠበቀ ክልል ውስጥ ይገኛሉ።
+የማስፋፊያ ዓይነቶች `i8`፣ `u8`፣ `u16`፣ `u32`፣ `u64`፣ `i128`፣ `u128`፣ `vector`፣ `year`፣ `set64`፣ `binary_float`፣ `binary_double`፣ `raw`፣ `blob` እና `clob`ን ያካትታሉ። ለስካላሮችም ሆነ ለአንድ-ልኬት አሬይዎች የሚሆኑት OIDs ከ`OidMap::EXT_BASE` በኋላ በተይዘው ክልል ውስጥ ይገኛሉ።

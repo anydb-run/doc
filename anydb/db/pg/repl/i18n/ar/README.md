@@ -1,14 +1,14 @@
 # anydb_pg_repl
 
-نسخ منطقي ثنائي الاتجاه بين PostgreSQL 19 القياسي وTiKV.
+تكرار منطقي ثنائي الاتجاه بين PostgreSQL 19 القياسية و TiKV.
 
-في الاتجاه الصادر، يحوّل TiKV CDC إلى `pgoutput` الإصدار v1–v4، ويمكن لقاعدة PostgreSQL 19 التابعة غير المعدّلة تنفيذ `CREATE SUBSCRIPTION` مباشرةً على `anydb`.
+يُحوِّل الاتجاه الصادر أحداث التقاط التغييرات (CDC) من TiKV إلى صيغة `pgoutput` (v1–v4)، فيمكن لنسخة PostgreSQL 19 غير معدَّلة تشغيل `CREATE SUBSCRIPTION` ضد `anydb` مباشرةً.
 
-في الاتجاه الوارد، تُستهلك البيانات من القاعدة الرئيسية القياسية مع الاحتفاظ بأعمدة TOAST غير المتغيّرة، وتُوسَم كل عملية كتابة لتجنّب أن يعيد CDC الصادر الكتابة إلى القاعدة الرئيسية.
+يستهلك الاتجاه الوارد خادمًا أوليًا قياسيًًا، ويحافظ على أعمدة TOAST غير المعدَّلة، ويضع علامة على كل عملية كتابة لمنع ردة فعل CDC الصادر بإرجاعها إلى الخادم الأساسي.
 
-## الاتجاه الصادر
+## الصادر
 
-`LsnTsoCodec` يربط طابع TiKV الزمني للإرسال بثلاثة مواضع في PostgreSQL:
+يُرجِع `LsnTsoCodec` طابعَ التزام TiKV الزمني إلى ثلاثة مواضع في PostgreSQL:
 
 ```text
 Begin.final_lsn   = commit_ts << 1
@@ -16,30 +16,30 @@ Commit.commit_lsn = commit_ts << 1
 Commit.end_lsn    = (commit_ts << 1) | 1
 ```
 
-يُشكّل هذا الربط ترتيبًا كليًا على 59 بتًا الدنيا من TSO. وعند التشغيل، ترفض `assert_commit_ts` الطوابع الزمنية الخارجة عن النافذة.
+يشكّل هذا الترميز ترتيبًا كليًا على النصف السفلي من 59 بت من TSO. عند الإقلاع، يرفض `assert_commit_ts` أي طوابع زمنية خارج النافذة المسموح بها.
 
-`PrimaryKeepalive.wal_end` لا يتجاوز `(min_unflushed_commit_ts - 1) << 1`، لذا لن تؤكّد نبضات القلب معاملات لم تصل بعد إلى القاعدة التابعة.
+لا يتجاوز `PrimaryKeepalive.wal_end` قيمة `(min_unflushed_commit_ts - 1) << 1`؛ لا تعترف نبضات الإحياء بأي معاملات لم تُسلَّم بعد إلى النسخة.
 
-`ReplHandlerSpi` يتعامل مع `IDENTIFY_SYSTEM` و`TIMELINE_HISTORY` و`CREATE_REPLICATION_SLOT` و`DROP_REPLICATION_SLOT` و`READ_REPLICATION_SLOT` و`START_REPLICATION ... LOGICAL`. ويُستخرج `systemid` من `hash64(pd_cluster_id, keyspace_id)` من دون الكشف عن مُعرّف PD.
+يتعامل `ReplHandlerSpi` مع أوامر `IDENTIFY_SYSTEM` و`TIMELINE_HISTORY` و`CREATE_REPLICATION_SLOT` و`DROP_REPLICATION_SLOT` و`READ_REPLICATION_SLOT` و`START_REPLICATION ... LOGICAL`. يُعيَّن `systemid` إلى `hash64(pd_cluster_id, keyspace_id)` دون الكشف عن هوية PD.
 
-تُمرَّر خيارات `streaming` و`two_phase` و`messages` الخاصة بـ`START_REPLICATION` كما هي إلى `StreamSetup` وإلى تدفق النشر. تتطلب `streaming` أن يكون `proto_version` 2 على الأقل، وتتطلب `two_phase` أن يكون 3 على الأقل وأن يكون قد فُعّل عند إنشاء الخانة؛ وإلا يُرجع خطأ في البروتوكول.
+تمرّ خيارات `streaming` و`two_phase` و`messages` في `START_REPLICATION` كما هي دون تغيير إلى `StreamSetup` وبثّ النشر. يتطلب `streaming` قيمة `proto_version` ≥ 2؛ ويتطلب `two_phase` قيمة ≥ 3 وأن يكون `two_phase` مفعَّلاً عند إنشاء الفتحة، وإلا فسيُعاد خطأ بروتوكول.
 
-تُكتب حالة الخانة في `SYS_REPL_SLOT`، وتزداد فترة صلاحية الاستئجار بشكل رتيب. وتُنفَّذ عمليات الحصول والتأكيد والإفراج جميعها كعمليات `compare-and-put` على الصفوف المقروءة، لذلك لا يمكن لـworkerين الفوز بنفس الفترة في الوقت نفسه؛ ويحصل الـworker القديم على `LeaseFenced` من دون الكتابة فوق الموضع المؤكَّد. وفي كل `StandbyStatusUpdate`، يُستدعى `SetGCBarrier` في PD باستخدام `confirmed_commit_ts - 1` لوضع حاجز GC، ويُحدَّد الحاجز بالبادئة الخاصة بـkeyspace: `anydb_ks{id}_slot_{id}`.
+تُكتب حالة الفتحة إلى `SYS_REPL_SLOT`؛ يزيد الجيل الإيجاري بشكل أحاديّ. الاستحواذ والاعتماد والإطلاق جميعها عمليات كتابة بمقارنة-وضمّ مقابل الصفّ المقروء سابقًا، فلا يمكن لعمّالَين الفوز بنفس الجيل في آنٍ واحد؛ يستلم العامل القديم `LeaseFenced` ولن يُبدِّل موضعًا تمّ اعتماده مسبقًا. يستدعي كل `StandbyStatusUpdate` خدمة PD `SetGCBarrier` بقيمة `confirmed_commit_ts - 1` لتثبيت حاجز GC، مُعرَّفًا ببادئة فضاء المفاتيح `anydb_ks{id}_slot_{id}`.
 
-`SYS_REPL_SNAPSHOT` يحفظ على مستوى العنقود سجلات `SNAPSHOT 'export' | 'use' | 'nothing'`، ويمكن لأي `tablesync` worker في أي نواة قراءة نفس `snapshot_ts`. وعند تصدير اللقطة، يُسجَّل أيضًا نقطة أمان لخدمة PD لتجنّب استعادة البيانات بواسطة GC قبل اكتمال `COPY` الأولية.
+تخزّن `SYS_REPL_SNAPSHOT` سجلات على مستوى العنقدة من نوع `SNAPSHOT 'export' | 'use' | 'nothing'`، حتى يمكن لعميل `tablesync` على أي نواة قراءة `snapshot_ts` نفسه. عند تصدير اللقطة، تُسجَّل نقطة أمان لخدمة PD أيضًا لمنع استرداد الذاكرة التلقائي من `COPY` الأولي قبل اكتماله.
 
-## الإطارات
+## الإطار
 
-`ResolvedHeap` يدمج تدفق البيانات وحدثي `SYS_META_OBJ` / `SYS_DDL_JOB` في تسلسل واحد وفق `(commit_ts, start_ts)`.
+يُدمج `ResolvedHeap` تيارات البيانات مع أحداث `SYS_META_OBJ` / `SYS_DDL_JOB` في تسلسل واحد مرتّب حسب `(commit_ts, start_ts)`.
 
-- في النمط A، تُصدر عملية `TRUNCATE` عند طابعها الزمني الخاص للإرسال أمر `Truncate ('T')`، مع أعلام خيارات `CASCADE` و`RESTART IDENTITY` الخاصة بالعبارة، وتسجّل النطاقات القديمة المتقاعدة، وتحجب مفاتيح الحذف المتأخرة الخاصة بـ`old_scope_id`.
-- تُرسَل أنواع الامتدادات (`i8..u128` و`vector`) كـ`Type ('Y')` قبل أول `Relation ('R')` تشير إليها.
-- `Relation` يحدّد فقط علامة المفتاح الأساسي `0x01`؛ أما `NOT NULL` والقيم الافتراضية فتوفّرها أدلة القاعدة التابعة.
-- `OldValue` المفقودة في البداية تُسترجع بالبحث عند `commit_ts - 1`؛ وإذا ظلت مفقودة، يُرجع خطأ، ولا يُعامل التحديث أبدًا كإدراج.
-- تحمل سجلات الإلغاء في الإصدار v4 `abort_lsn` / `abort_time` بحجم 24 بايت.
-- تُنتج المعاملات صفًا تلو الآخر، وتُفرَّغ طابورة الإرسال بين كل صفين، مع تخزين ما لا يزيد عن 64 MiB مؤقتًا في التدفق الواحد (`ReplConfig::max_buffer_len`).
+- يُصدر وضع A أمر `TRUNCATE` رسالة `Truncate ('T')` عند طابع وقت التزامن الخاص به، حاملاً بتّات خيارات `CASCADE` و`RESTART IDENTITY` للبيان، ويسجّل النطاقات القديمة المُنهِيّة، ويكبت مفتاح الحذف المؤجَّل الخاص بـ`old_scope_id`.
+- أنواع الامتداد (`i8..u128`، `vector`) تُرسل `Type ('Y')` قبل أول `Relation ('R')` يُشير إليها.
+- يُعيّن `Relation` علم مفتاح رئيسي `0x01` فقط؛ أما قيود `NOT NULL` والقيم الافتراضية فيوفّرها دليل النسخ.
+- تُبحث قيمة `OldValue` التي لم تُعثر عليها (cold-miss) عند `commit_ts - 1`؛ وإن لم تُعثر عليها ما زالت، فسيُرفع خطأ—لا تُعامل التحديثات أبدًا كمُدخلات.
+- سجلات الإلغاء في v4 تحمل 24 بايت من `abort_lsn` / `abort_time`.
+- تُصدر المعاملات سطرًا بعد سطر؛ تُفرَّغ طابور الإرسال بين الأسطر، ولا يُخزَّن في تيار واحد سوى 64 ميغابايت كحدّ أقصى (`ReplConfig::max_buffer_len`).
 
-## الاتجاه الوارد
+## المستقبَل
 
 ```rust
 use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
@@ -55,23 +55,23 @@ async fn subscribe() -> anydb_pg_repl::Result<()> {
 }
 ```
 
-`SslMode` يقبل `disable` و`allow` و`prefer` و`require` و`verify-ca` و`verify-full`.
+يقبل `SslMode` القيم `disable` و`allow` و`prefer` و`require` و`verify-ca` و`verify-full`.
 
-`PgReplSubscriber` ينفّذ بالتتابع `IDENTIFY_SYSTEM` و`CREATE_REPLICATION_SLOT` و`COPY` الأولية و`START_REPLICATION ... (origin 'none', proto_version '4')`. ويقدّم `applied_lsn` آخر موضع إرسال تم تثبيته على القرص، ويمكن للطرف المستدعي حفظه وإرساله لاحقًا إلى `resume_from` بعد إعادة الاتصال.
+يُنفّذ `PgReplSubscriber` بشكل متسلسل أوامر `IDENTIFY_SYSTEM` ثم `CREATE_REPLICATION_SLOT` ثم `COPY` الأولي ثم `START_REPLICATION ... (origin 'none', proto_version '4')`. يُمثّل `applied_lsn` آخر موضع التزامن المُثبَّت، ويمكن للمتصل حفظه ثم تمريره إلى `resume_from` بعد إعادة الاتصال.
 
-`InboundState` يطبّق الرسائل المستلمة على `InboundSink`. ويسجّل `Origin` أحدث موضع للمصدر العلوي ويستهلكه، بينما يُستهلك `Message` من دون تغيير الحالة. ويفتح `BeginPrepare` معاملة ثنائية المرحلة، ثم يُمرَّر `Prepare` إلى `InboundSink::prepare`. وعند مواجهة عمود `'u'`، تُقرأ قيمة TiKV الحالية أولًا ثم تُكتب قيمتها الأصلية من جديد، من دون كتابتها كـ`NULL` أبدًا.
+يطبّق `InboundState` الرسائل المستقبَلة على `InboundSink`. يسجّل `Origin` أحدث موضع مصدر علوي ويستهلكه؛ أما `Message` فيُستهلك دون تعديل الحالة؛ ويفتح `BeginPrepare` معاملة على مرحلتين، وتُفوّض `Prepare` إلى `InboundSink::prepare`. عند encountering عمود `'u'`، يُقرأ السطر الحالي أولًا من TiKV وتُعاد كتابة القيمة الأصلية—لا يُكتب أبدًا كـ`NULL`.
 
-عندما يتلقى خطاف التثبيت على القرص أيضًا `session_replication_role = replica`، يوسّم المحرك كل معاملة بـ`REPL_INBOUND_SOURCE = 1`، ما يكوّن مع `filter_loop` الصادر حلقة ثنائية الاتجاه خالية من التكرار.
+يستقبل خطاف الثبات أيضًا `session_replication_role = replica`؛ ويُلصق المحرّك على كل معاملة علامة `REPL_INBOUND_SOURCE = 1`، والتي، مع `filter_loop` الصادر، تُشكّل حلقة صفريّة ثنائية الاتجاه.
 
-## حدود الواجهة الخلفية
+## حدّ الخلفية
 
-`ReplBackend` هو العقد التخزيني الوحيد. وتنفّذ طبقة النشره باستخدام عميل keyspace وذاكرة الأدلة المؤقتة وعميل PD؛ أما `pg/repl` فيقع تحت `pg/server` ولا يعتمد إلا على `pg/spi`.
+يُمثّل `ReplBackend` عقد التخزين الوحيد. تُنفّذ طبقة النشره من خلال عميل نطاق مفاتيح، وذاكرة تخزين مؤقتة للدليل، وعميل PD؛ أما `pg/repl` فيتواجد تحت `pg/server` ويعتمد حصريًا على `pg/spi`.
 
-`PgReplService` ينفّذ `ReplHandlerSpi`، بينما يحتفظ الخادم بالاتصال، ويتولى مزج توجيهات SQL وتوجيهات النسخ وفق متطلبات `tablesync` في PostgreSQL 19.
+يتنفّذ `PgReplService` واجهة `ReplHandlerSpi`. يبقى الاتصال محتجزًا من جانب الخادم، الذي يمزج ويُوجّه أوامر SQL وأوامر التكرار وفق متطلبات `tablesync` في PostgreSQL 19.
 
 ## القيود
 
-- تُرفض أوامر النسخ المادي (`BASE_BACKUP`، `UPLOAD_MANIFEST`).
-- تُرفض عمليات `DELETE` على الجداول التي تستخدم `REPLICA IDENTITY NOTHING`: لا يستطيع `pgoutput` توفير صف المفاتيح.
-- يستخدم `prefer` بروتوكول TLS أولاً، ولا يعود إلى النص العادي إلا إذا رفض الخادم الترقية؛ بينما يستخدم `allow` النص العادي أولاً، وإذا رفض الخادم النص العادي فيعيد المحاولة باستخدام TLS. لا تُعاد المحاولة عند فشل المصادقة.
-- تم فصل المحرك عن الواجهة الخلفية؛ واختبارات الطرف إلى الطرف لمهايئ TiKV مع حاوية PostgreSQL 19 تنتمي إلى طبقة النشر والتكامل.
+- تُرفَض أوامر التكرار الفيزيائي (`BASE_BACKUP`، `UPLOAD_MANIFEST`).
+- يُرفَض أمر `DELETE` على الجداول ذات `REPLICA IDENTITY NOTHING`: لا يستطيع `pgoutput` تقديم سلسلة المفاتيح.
+- يحاول وضع `prefer` استخدام TLS أولاً ولا يعود إلى النص العاري إلا عندما يرفض الخادم الترقية؛ أما وضع `allow` فيحاول النص العاري أولاً ويعيد المحاولة مع TLS عندما يرفض الخادم النص العاري. لا تُعاد المحاولة عند فشل المصادقة.
+- المحرك منفصل عن الخلفية؛ الاختبار الشامل من الطرف إلى الطرف لكيفّ TiKV مع حاوية PostgreSQL 19 يقع ضمن طبقة النشر والتكامل.

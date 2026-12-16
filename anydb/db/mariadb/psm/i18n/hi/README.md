@@ -1,1 +1,1 @@
-# anydb_mariadb_psm
+# कोई अनुवाद नहीं

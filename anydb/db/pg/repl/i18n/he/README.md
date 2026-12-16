@@ -1,14 +1,14 @@
 # anydb_pg_repl
 
-שכפול לוגי דו-כיווני בין PostgreSQL 19 סטנדרטי לבין TiKV.
+שכפול לוגי דו-כיווני בין PostgreSQL 19 סטנדרטי ל־TiKV.
 
-בכיוון היוצא, TiKV CDC מומר ל־`pgoutput` v1–v4, ועותק PostgreSQL 19 שלא עבר שינוי יכול לבצע ישירות `CREATE SUBSCRIPTION` על `anydb`.
+הכיוון היוצא ממיר CDC של TiKV ל־`pgoutput` גרסאות 1–4; עֲתֵק PostgreSQL 19 ללא שינויים יכול להריץ `CREATE SUBSCRIPTION` מול `anydb` ישירות.
 
-בכיוון הנכנס, הצרכן מחבר למאגר הראשי הסטנדרטי, שומר עמודות TOAST שלא השתנו ומסמן כל כתיבה, כדי למנוע מ־CDC היוצא להחזיר את הכתיבות למאגר הראשי.
+הכיוון הנכנס צורך מגדיר ראשי סטנדרטי, שומר על עמודות TOAST שלא שונו, ומסמן כל כתיבה כדי למנוע מצב ש־CDC היוצא יחזיר כתיבות חזרה לראשי.
 
 ## כיוון יוצא
 
-`LsnTsoCodec` מתרגם חותמת זמן התחייבות של TiKV לשלושה מיקומי PostgreSQL:
+`LsnTsoCodec` מקישו טימסטמפ אישור של TiKV לשלושה מיקומים ב־PostgreSQL:
 
 ```text
 Begin.final_lsn   = commit_ts << 1
@@ -16,30 +16,30 @@ Commit.commit_lsn = commit_ts << 1
 Commit.end_lsn    = (commit_ts << 1) | 1
 ```
 
-ההתאמה יוצרת סדר כולל על 59 הביטים התחתונים של TSO. בעת ההפעלה, `assert_commit_ts` דוחה חותמות זמן החורגות מהחלון.
+המקישויות יוצרות סדר מלא על 59 הביטים התחתונים של ה־TSO. בהתחלן, `assert_commit_ts` דוחה טימסטמפים שמחוץ לחלון.
 
-`PrimaryKeepalive.wal_end` אינו עולה על `(min_unflushed_commit_ts - 1) << 1`; אותות הלב אינם מאשרים עסקאות שטרם הועברו לעותק.
+`PrimaryKeepalive.wal_end` אינו עולה על `(min_unflushed_commit_ts - 1) << 1`; דפיקות לב אינן מאשרות מעשים שעדיין לא הועברו אל העֲתֵק.
 
-`ReplHandlerSpi` מטפל ב־`IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` וב־`START_REPLICATION ... LOGICAL`. ה־`systemid` הוא `hash64(pd_cluster_id, keyspace_id)` ואינו חושף את מזהה ה־PD.
+`ReplHandlerSpi` מטפלת ב־`IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT`, ו־`START_REPLICATION ... LOGICAL`. השדה `systemid` מוגדר כ־`hash64(pd_cluster_id, keyspace_id)`, ללא חשיפת זהות ה־PD.
 
-האפשרויות `streaming`, `two_phase` ו־`messages` של `START_REPLICATION` מועברות כפי הן ל־`StreamSetup` ולזרם הפליטה. `streaming` דורש `proto_version` של לפחות 2, ו־`two_phase` דורש לפחות 3 וכן שהאפשרות `two_phase` הופעלה בעת יצירת המרווח; אחרת מוחזרת שגיאת פרוטוקול.
+אפשרויות ה־`streaming`, `two_phase`, ו־`messages` ב־`START_REPLICATION` עוברות כ־יש אל `StreamSetup` ואל זרם הפרסום. `streaming` דורש `proto_version` ≥ 2; `two_phase` דורש ≥ 3 וכן ש־`two_phase` הופעל בהגדרת התחנה, אחרת מוחזרת שגיאת פרוטוקול.
 
-מצב המרווח נכתב ל־`SYS_REPL_SLOT`, ו־epoch של החכירה עולה באופן מונוטוני. קבלה, אישור ושחרור הם כולם כתיבות compare-and-put על שורה שכבר נקראה; שני עובדים אינם יכולים לזכות באותו epoch בו־זמנית. העובד הישן יקבל `LeaseFenced` ולא יחליף את המיקום שאושר. בכל `StandbyStatusUpdate` נקרא ל־`SetGCBarrier` של PD עם `confirmed_commit_ts - 1` כדי להציב מחסום GC, והמזהה הוא `anydb_ks{id}_slot_{id}` עם קידומת keyspace.
+מצב התחנה נכתב ל־`SYS_REPL_SLOT`; אפוק ההשכרה עולה באופן מונוטוני. רכישה, האשרה ושחרור הן כולן כתיבות compare-and-put מול השורה שהתקראה לפני כן, ולכן שני עובדים לעולם לא יכולים לזכות באותו אפוק בו־זמנית; עובד ישן מקבל `LeaseFenced` ולא ידכא מיקום שכבר אושר. כל `StandbyStatusUpdate` קורא ל־PD `SetGCBarrier` עם `confirmed_commit_ts - 1` כדי להתקין מחסום GC, המזוהה באמצעות `anydb_ks{id}_slot_{id}` עם קידומת מרחב־מפתח.
 
-`SYS_REPL_SNAPSHOT` שומר ברמת האשכול רשומות של `SNAPSHOT 'export' | 'use' | 'nothing'`; כל עובד `tablesync` בכל ליבה יכול לקרוא את אותו `snapshot_ts`. בעת ייצוא הצילום נרשם גם נקודת בטיחות בשירות ה־PD, כדי למנוע איסוף זבל לפני השלמת ה־`COPY` הראשוני.
+`SYS_REPL_SNAPSHOT` שומר רישומים ברמת הקלאסטר של `SNAPSHOT 'export' | 'use' | 'nothing'`, כך שעובד ה־`tablesync` על כל ליבה יכול לקרוא את אותה `snapshot_ts`. בעת ייצוא snapshot נרשמת גם נקודת־ביטחון (safe point) של שירות ה־PD כדי למנוע מ־GC לאסוף את ה־`COPY` הראשוני לפני השלמתו.
 
-## מסגרות
+## מסגרת
 
-`ResolvedHeap` מאחד את זרם הנתונים ואת אירועי `SYS_META_OBJ` / `SYS_DDL_JOB` לשורה סדרתית אחת לפי `(commit_ts, start_ts)`.
+`ResolvedHeap` מַאחד זרמי נתונים עם אירועי `SYS_META_OBJ` / `SYS_DDL_JOB` לרצף יחיד המסודר לפי `(commit_ts, start_ts)`.
 
-- `TRUNCATE` במצב A פולט `Truncate ('T')` בחותמת הזמן של ההתחייבות שלו, כולל סימני האפשרויות `CASCADE` ו־`RESTART IDENTITY` של הפקודה, רושם את הטווח הישן שיוצא משירות וחוסם את מפתח המחיקה המאוחרת של `old_scope_id`.
-- סוגים מורחבים (`i8..u128`, `vector`) נשלחים כ־`Type ('Y')` לפני ה־`Relation ('R')` הראשון המתייחס אליהם.
-- `Relation` מגדיר רק את סימן המפתח הראשי `0x01`; `NOT NULL` וערכי ברירת מחדל מסופקים על ידי ספרית העותק.
-- `OldValue` שנעדר במהלך טעינה קרה נבדק מחדש ב־`commit_ts - 1`; אם עדיין נעדר, מתרחשת שגיאה, ועדכון לעולם אינו נחשב להוספה.
-- רשומות ביטול ב־v4 כוללות 24 בתים של `abort_lsn` / `abort_time`.
-- עסקאות מופקות שורה אחר שורה, וזיכרון ההמתנה לשליחה מתרוקן בין כל שורה; זרם יחיד יכול להחזיק עד 64 MiB (`ReplConfig::max_buffer_len`).
+- `TRUNCATE` במצב A מנפיק `Truncate ('T')` בהתאם לחותמת ההסכמה שלו, תוך נשיאת ביטי האופציה `CASCADE` ו־`RESTART IDENTITY` של הפקודה, הקלטת טווחים ישנים שהוסרו, ודיכוי מפתח המחיקה הנדחית עבור `old_scope_id`.
+- סוגים מורחבים (`i8..u128`, `vector`) שולחים `Type ('Y')` לפני `Relation ('R')` הראשון המצביע עליהם.
+- `Relation` מציין רק את דגל מפתח־הפריימרי `0x01`; ערכי `NOT NULL` ו־ערכי ברירת־המחדל מסופקים על־ידי הקטלוג של השכפול.
+- `OldValue` בפספוס קר נחפש ב־`commit_ts - 1`; אם עדיין חסר, מועלה שגיאה — עדכונים אינם נחשבים אי־פעם להוספות.
+- רישומי ביטול בגרסה v4 נושאים 24 בתים של `abort_lsn` / `abort_time`.
+- עסקאות נמשכות שורה אחרי שורה; תור השליחה נפלט בין השורות, וזרם יחיד ממיר לכל היותר 64 MiB (`ReplConfig::max_buffer_len`).
 
-## כיוון נכנס
+## מקלט
 
 ```rust
 use anydb_pg_repl::{PgReplSubscriber, SslMode, SubscriberCfg};
@@ -55,23 +55,23 @@ async fn subscribe() -> anydb_pg_repl::Result<()> {
 }
 ```
 
-`SslMode` מקבל `disable`, `allow`, `prefer`, `require`, `verify-ca` ו־`verify-full`.
+`SslMode` מקבל את `disable`, `allow`, `prefer`, `require`, `verify-ca` ו־`verify-full`.
 
-`PgReplSubscriber` מבצע בזה אחר זה את `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, את ה־`COPY` הראשוני ואת `START_REPLICATION ... (origin 'none', proto_version '4')`. ה־`applied_lsn` מציג את נקודת ההתחייבות האחרונה שנכתבה לדיסק; הצד הקורא יכול לשמר אותה ולהעביר אותה ל־`resume_from` לאחר התחברות מחדש.
+`PgReplSubscriber` מריץ ברציפות `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, ה־`COPY` ההתחלתי, ו־`START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` מספק את מיקום ההסכמה שהושמר אחרון, שהקורא יכול לשמור ולהעביר ל־`resume_from` לאחר החלמת חיבור.
 
-`InboundState` מחיל את ההודעות שהתקבלו על `InboundSink`. `Origin` רושם את נקודת המקור העדכנית בצד העליון וגם צורך אותה, `Message` נצרך אך אינו משנה את המצב, `BeginPrepare` פותח עסקה דו־שלבית, ו־`Prepare` מעביר אותה ל־`InboundSink::prepare`. כאשר נתקלים בעמודה מסוג `'u'`, קודם קוראים את השורה הנוכחית ב־TiKV ואז כותבים שוב את הערך המקורי; לעולם אינם כותבים `NULL`.
+`InboundState` מיישם הודעות קולטות ל־`InboundSink`. `Origin` מקליט את מיקום המקור העליון האחרון ונצרך; `Message` נצרך ללא שינוי במצב; `BeginPrepare` פותח עסקה דו־שלבית, ו־`Prepare` מעביר את האחריות ל־`InboundSink::prepare`. בעת נפגוש עמודה מסוג `'u'`, השורה הנוכחית נקראת תחילה מ־TiKV והערך המקורי נכתב חזרה — אינו נכתב אי־פעם כ־`NULL`.
 
-כפתור הניפוז לדיסק מקבל גם `session_replication_role = replica`; המנוע מסמן כל עסקה ב־`REPL_INBOUND_SOURCE = 1`, ובשילוב עם `filter_loop` היוצא נוצר מעגל אפס דו־כיווני.
+צמת ההשמרה מקבלת גם את `session_replication_role = replica`; המנוע מרחמת כל עסקה ב־`REPL_INBOUND_SOURCE = 1` המשלם, יחד עם `filter_loop` המפוצה, יוצר לולאת־אפס דו־כיוונית.
 
-## גבולות הצד האחורי
+## גבול האחורי
 
-`ReplBackend` הוא חוזה האחסון היחיד. שכבת הפרויקט מיישמת אותו באמצעות לקוחות keyspace, מטמון ספריות ולקוח PD; `pg/repl` נמצא מתחת ל־`pg/server` ותלוי רק ב־`pg/spi`.
+`ReplBackend` הוא חוזה האחסון היחיד. שכבת הפריסה מממש אותו באמצעות לקוח keyspace, מטבל־קטלוג, ו־לקוח PD; `pg/repl` נמצא תחת `pg/server` ותלוי בלבד ב־`pg/spi`.
 
-`PgReplService` מיישם את `ReplHandlerSpi`; החיבור עדיין מוחזק על ידי השרת, והוא מנתב באופן משולב SQL והוראות שכפול בהתאם לדרישות ה־`tablesync` של PostgreSQL 19.
+`PgReplService` מיישמת את `ReplHandlerSpi`. החיבור נשמר בצד השרת, שמערבב ומנתב פקודות SQL ופקודות שכפול בהתאם לדרישות `tablesync` של PostgreSQL 19.
 
 ## מגבלות
 
-- ההוראות להעתקה פיזית (`BASE_BACKUP`, `UPLOAD_MANIFEST`) מודחות.
-- פעולת `DELETE` על טבלאות בעלות `REPLICA IDENTITY NOTHING` תידחה: `pgoutput` אינו מסוגל לספק את טופל המפתח.
-- `prefer` פועל תחילה עם TLS וחוזר לטקסט רגיל רק אם השרת מסרב לשדרוג; `allow` פועל תחילה עם טקסט רגיל, וכאשר השרת מסרב לטקסט רגיל הוא מנסה שוב עם TLS. כישלון באימות לא יוביל לניסיון חוזר.
-- המנוע והשרת האחורי מפוצלים זה מזה; בדיקות קצה־ל־קצה של מתאם TiKV עם מכל PostgreSQL 19 שייכות לשכבת הפריסה והאינטגרציה.
+- דחיית פקודות שכפול פיזיות (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+- `DELETE` על טבלאות עם `REPLICA IDENTITY NOTHING` נדחית: `pgoutput` אינו יכול לספק את קורטוב המפתח.
+- `prefer` מנסה תחילה TLS וחוזר לטקסט לא מוצפן רק כאשר השרת מסרב לשדרוג; `allow` מנסה תחילה טקסט לא מוצפן ומנסה שוב עם TLS כאשר השרת דוחה את הטקסט הלא מוצפן. כשלי אימות אינם מנוסים שוב.
+- המנוע מנותק מהבאקאנד; בדיקות מקצה לקצה של מתאם TiKV עם מכל PostgreSQL 19 שייכות לשכבת הפריסה והאינטגרציה.

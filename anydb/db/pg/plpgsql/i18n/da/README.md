@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-PostgreSQL 19s PL/pgSQL-kompilerer, -fortolker og undtagelses-subtransaktionsmotor.
+PostgreSQL 19's PL/pgSQL-kompilator, fortolker og und-transaction-motor til undtagelser.
 
-Den kompilerer `CREATE FUNCTION`, `CREATE PROCEDURE` og anonyme `DO`-blokke til indekseret IR, som udføres på den tilhørende `hio`-reaktor; variabelslot nummereres under kompilering og læses direkte ved runtime via indeks på `Vec<OwnedDatum>` uden navnesøgning.
+Den kompilierer `CREATE FUNCTION`, `CREATE PROCEDURE` og anonyme `DO`-blokke til indexeret IR, som kører på den ejsende `hio`-reaktor; variabelslotte nummereres ved kompileringstid og læses direkte via index gennem `Vec<OwnedDatum>` ved kørselstid, uden navnesøgning.
 
 ## Brug
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Én cache pr. kerne; efter et hit genbruges den allerede kompilerede IR direkte.
+  // Én cache pr. core; ved et hit genbruges den kompilierede IR direkte.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Den faktiske executor kobler prepare/execute til TiKV-transaktioner og kataloger.
+// Den reelle udføringsmotor kobler prepare/execute til TiKV-transaktioner og kataloget.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Funktioner
 
-- Parametre og returnering: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalarer, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Kontrolflow: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE` og dynamisk `EXECUTE ... USING`.
-- Undtagelser: Når en blok med `EXCEPTION` indledes, push'es et implicit savepoint; efter fangst rulles kun skriverier og nye pessimistiske låse i denne blok tilbage, lokale variable bevares, transaktionen er igen tilgængelig (uden at gå ind i `25P02`), og `GET STACKED DIAGNOSTICS` udfyldes.
-- Transaktionsstyring: Kun ikke-atomar `CALL procedure()` på topniveau tillader `COMMIT`/`ROLLBACK`; eksplicitte transaktioner, almindelige funktioner, triggers og `EXCEPTION`-blokke returnerer `2D000`. En cursor i `FOR rec IN SELECT`, der strækker sig over en `COMMIT`, materialiseres ved indgang til cyklussen.
-- `LANGUAGE sql`-inlineanalyse: `InlineEligibility` kontrollerer mutabilitet, gentagen evaluering, `STRICT`-overensstemmelse, `SECURITY DEFINER`, funktionsspecifikke `SET`-indstillinger og rekursive kaldesløjfer.
+- Parametre og returværdier: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalarer, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Strømkontrol: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynamisk `EXECUTE ... USING`.
+- Undtagelser: ved indtræden i en blok med `EXCEPTION` skubbes en implicit savepoint; efter en catch rulles kun skrivelser og nye pessimistiske låse, der er foretaget i den blok, tilbage, lokale variable bevares, transaktionen forbliver brugbar (uden at træde ind i `25P02`), og `GET STACKED DIAGNOSTICS` udfyldes.
+- Transaktionsstyring: kun topniveau ikke-atomare `CALL procedure()` tillader `COMMIT`/`ROLLBACK`; eksplicitte transaktioner, almindelige funktioner, triggere og `EXCEPTION`-blokke returnerer `2D000`. En `FOR rec IN SELECT`-cursor, der spænder over en `COMMIT`, materialiseres, når loopet starter.
+- `LANGUAGE sql`-inlineanalyse: `InlineEligibility` kontrollerer volatilitet, gentaget evaluering, `STRICT`-sammensætning, `SECURITY DEFINER`, funktionsniveauets `SET` og rekursive opkaldscyklusser.
 
 ## Semantik
 
-- `DECLARE ... CONSTANT` skal have en initialværdi; tildeling til konstanter afvises under kompilering; skrivering af `NULL` til en `NOT NULL`-variabel giver `22004`.
-- `GET CURRENT DIAGNOSTICS` accepterer kun `ROW_COUNT`; `GET STACKED DIAGNOSTICS` accepterer undtagelsesfelter og giver `0Z002`, hvis der ikke er nogen aktiv handler.
-- `AND` / `OR` kortslutter efter SQLs treværdilogik, så `false AND expr` evaluerer ikke `expr`.
-- Ved indgang til en blok nulstilles de slot, der er deklareret i den blok; en `DECLARE`-blok inde i en cyklus starter med tomme variabler ved hver iteration.
-- Et `END`-label skal svare til blokkens eller cyklussens label, og indlejrede blokke skal afsluttes med semikolon.
-- En `RETURNS SETOF record`-funktion med `OUT`-parametre returnerer rækker med `RETURN NEXT;`; en skalarfunktion med `OUT`-parametre returnerer outputrækken ved eksekveringens afslutning.
+- `DECLARE ... CONSTANT` skal have en startværdi; tildeling til en konstant afvises ved kompileringstid; skrivning af `NULL` til en `NOT NULL`-variabel udløser `22004`.
+- `GET CURRENT DIAGNOSTICS` accepterer kun `ROW_COUNT`; `GET STACKED DIAGNOSTICS` accepterer undtagelsesfelter og udløser `0Z002`, når der ikke findes en aktiv handler.
+- `AND` / `OR` kortslutter ifølge SQLs treværdilogik, så `false AND expr` evaluerer ikke `expr`.
+- At gå ind i en blok nulstiller de slots, den har erklæret; en `DECLARE`-blok inde i et loop starter med tomme variabler ved hver iteration.
+- En `END`-label skal matche labelen på dens blok eller loop; nestede blokke skal afsluttes med en semikolon.
+- En `RETURNS SETOF record`-funktion med `OUT`-parametre returnerer rækker via `RETURN NEXT;`; en skalar funktion med `OUT`-parametre returnerer outputrækken, når eksekveringen når enden.
 
 ## Design
 
-`PlSqlHost` er en omkostningsfri `!Send`-trait, som kaldende kode sender ind via statisk dispatch inden for én kerne. Fortolkeren overlader kun SQL-tekst og parametre til værten; funktionskald og typekonversioner i udtryk går også gennem værten, så der er ingen afhængighed af kataloger eller type-I/O her.
+`PlSqlHost` er et nul-overhead-`!Send`-trait; kaldende overdrager det via statisk dispatch inden for en enkelt kerne. Tolkere giver kun SQL-tekst og parametre til værten, og funktionsopkald samt typekonversioner i udtryk går også gennem værten, så dette lag afhænger ikke af kataloger eller type-I/O.
 
-`LoweredRoutine` er et frossent indgangspunkt for at nedskalere kompileringsoutput til `anydb_sql_vm`: Det gemmer rutinenavnet og indgangsblokken for den delte virtuelle maskine, og `run` udfører det på kaldendekerne med PostgreSQL-udtryksemantik. Kompileringsrepræsentationen kan fortsat udvikles, mens kaldende kode kun afhænger af denne signatur.
+`LoweredRoutine` er det fastfrosne indgangspunkt efter lowering af kompileret output til `anydb_sql_vm`: den gemmer rutinenavnet og indgangsblokken i den delte virtuelle maskine, og `run` eksekveres på den kaldende kerne med PostgreSQL-udtryksemantik. Kompilationsrepræsentationen kan fortsætte med at udvikle sig, mens kaldende kun afhænger af denne ene signatur.
 
-Savepoint-dybden for `EXCEPTION` eksponeres via `PlSqlHost::savepoint_depth`; når dybden er større end nul, udskyder `TableStore` optimistisk `kv_flush` for at undgå, at allerede persisterede nøgler ikke kan pop'es lokalt.
+Savepoint-dybden for `EXCEPTION` udstilles via `PlSqlHost::savepoint_depth`; når dybden er større end nul, udskyder `TableStore` optimistisk `kv_flush` for at undgå at gøre allerede persisterede nøgler umulige at poppe lokalt.
 
-Funktionscachen indekseres efter OID eller hash af kildeteksten og bruger en invasiv linklist til at opretholde LRU; søgning, forfremmelse og udkastning er alle `O(1)`.
+Funktionscache er indekseret med OID eller kilde-tekst-hash og vedligeholder en LRU-liste via en intrusive linked list; opslag, promotioner og eviktioner er alle `O(1)`.

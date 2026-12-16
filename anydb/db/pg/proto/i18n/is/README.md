@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-Hreint Rust kóðunar- og afkóðunarverkfæri fyrir PostgreSQL v3-línuprótol: fram- og afturhluta skilaboð, tvíhliða SCRAM-SHA-256-undirbirging, texta- og tvíundirform í tengslum við `anydb_base::Datum`, og kóðun/afkóðun `CopyBoth` og `pgoutput` v1–v4 sem rökfræðileg afritun krefst.
+Hreint Rust-kóðakóðari fyrir PostgreSQL v3 símleiðarprótotöl: forspjald- og afturspjaldskilaboð, tvíhliða SCRAM-SHA-256 handfæri, texta- og tvíundargerðir sem vinna saman við `anydb_base::Datum`, og `CopyBoth` og `pgoutput` v1–v4 kóðakóðarar fyrir rökræn endurgerð.
 
-Ekki háð ósamhliða keyrsluumhverfi, heldur ekki socket. Skilaboð lána beint mótteknum bytes; kóðun skrifar í `WireBuf` sem kallandinn útfærir, og netlagið getur skrifað beint í safnaðar sendiblokkir og fyllt aftur fjögurra bytes lengd á staðnum. Skipting og samloðun skilaboða er ábyrgð netlagsins; þessi crate sannreynir aðeins fjölda bytes í einum ramma og fjölda stika.
+Engin háð á ósync-runtíma, engin sóktaeign. Skilaboð lánar móttöknu bæin beint; kóðunin skrifar í `WireBuf` sem kalli innra framkvæmir, sem netlagið getur skrifað beint í safnaðar sendibufara og fyllt fjögurra-bæta lengdina í staðinn. Rammar og sameining er meðhöndluð af netlaginu; þessi krassi staðfestir aðeins bæta- og spjaldfjöldann fyrir hvern ramma.
 
-OID fyrir `Parse`-stikur, gildi `Bind`-stika og formkóðar við víkkaðar fyrirspurnir eru geymdir beint í innfelldri geymslu fyrir algengar stærðir (8 stikur, 2 formkóðar); hver skilaboðastefna úthlutar ekki sérstakri haugminni fyrir þessar listur. Aðeins þegar innfelld geymsla nær hámarki er farið yfir á haug.
+Fyrir stökku skýrslur eru `Parse` spjald OID-ar, `Bind` spjaldgildi og formlögakóðar geymdir innra allt að almennum stærðum (8 spjald, 2 formlögakóðar); engin efnisviðgerð er gerð fyrir þessar listur. Efnisviðgerð kemur aðeins við þegar innri geymslufærsla er ofgengin.
 
-Ræsistig stuðlar við v3.0 til v3.2: lykkillengd í `CancelRequest` og `BackendKeyData` er túlkuð út frá lengd á netinu; v3.2 getur borið 4 til 256 bytes lykla. `PG19_PARAMETER_STATUS` gefur upp staðlaðar stikur sem eiga að vera sendar aftur að lokinni ræsingu PG 19.
+Uppsetningarfasinn styður frá v3.0 upp í v3.2: lykils lengd fyrir `CancelRequest` og `BackendKeyData` er skráin úr þeirri lengd sem er á símleiðinni, og v3.2 getur borið lykla frá 4 upp í 256 bæta. `PG19_PARAMETER_STATUS` telur upp stöðluspjöld sem þjónusta eigi tilkynna eftir að PG 19 uppsetning er lokið.
 
 ## Notkun
 
-### Skilaboð og rammar
+### Skilaboð og rammur
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Ræsingarstikur lána úr byggjara og verða að vera á lífi þar til kóðun er lokið
+  // Uppsetningsspjald lánar úr byggjara; þau verða að lifa allt þar til kóðun er lokið
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Fyrirspurn og Sync eru tvö skilaboð í röð; greinirinn tekur þau hvort eftir annað úr sama bytes-svæði
+  // Query og Sync eru tvö nágrannaskilaboð; skráin dregur þau upp í röð úr sama bætusniði
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // Víkkað heiltal notar fasta OID og stór-endanlegt tvíundirform
+  // Stökku heiltölur nota fastan OID og stóra-endi tvíundargerð
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Fullt dæmi er í `examples/wire_round_trip.rs`.
+Sjá `examples/wire_round_trip.rs` fyrir fullt dæmi.
 
-Afkóðunarniðurstaða lænir inntaksbytes, þannig að fyrra skilaboðið verður að vera fyrgefið áður en næsta greining hefst.
+Afkóðaðar niðurstöður lána frá inntaksbútum, svo fyrri skilaboð verða að gefa upp áður en næsta skurð er framkvæmd.
 
 ### Auðkenning
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Í raunverulegri uppsetningu kemur verifier frá pg_authid
+  // Í raunverulegum rekstri kemur sannprófinn frá pg_authid
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // Fastur nonce auðveldar endurgerð; þjónninn getur notað ServerExchange::random í staðinn
+  // Fastur nonce heldur hlutunum enduruppaðanlegum; þjónustar geta skipt yfir á ServerExchange::random
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Fullt dæmi er í `examples/scram_handshake.rs`.
+Sjá `examples/scram_handshake.rs` fyrir fullt dæmi.
 
-## Viðmót
+## API
 
-### Ræsing og framhluti
+### Ræsing og framsíða
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` í `CancelRequest` er lánaður sniður, lengd takmörkuð við 4 til 256 bytes. Ræsingarstikur bjóða aðgang að `user`, `database`, `options` og `application_name`.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: útgáfunúmer prótolls; `SslRequest { direct }` merkir beint TLS-tengingu þar sem fyrsta byte er strax TLS ClientHello.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: ræsingarstikur til samnings við PG 19.
-- `StartupParamBuilder`: sameinar `name\0value`-stikupör; `StartupParam` lænir úr bytes-ítrun þess.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` í `CancelRequest` er lánuð sneið með lengdarþröng 4 til 256 bæta. Ræsistilmörk hafa `user`, `database`, `options` og `application_name` aðganga.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: útgáfunúmer tölulegra; `SslRequest { direct }` vísar í beina TLS-tengingu þar sem fyrsti bíturinn er TLS ClientHello.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: ræsingarsamningstilmörk PG 19.
+- `StartupParamBuilder`: tengir saman `name\0value` pörunnar af tilmörkum; `StartupParam` lánað bútaskrunara sinn.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: velur hvort sameiginlegt `p`-merki sé túlkað sem klártexta-/MD5-lykilorð eða SASL-svörun.
+- `AuthKind`: velur hvort `p`-merkinu sem er sameiginlegt sé skurðað sem einfalt/MD5 lykilorð eða sem SASL-svar.
 
-### Afturhluti
+### Aftursíða
 
 - `BeMessage`: allar `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: öll sviðin `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState`: fimm bytes SQLSTATE; algengar aðstæður eru boðaðar með tengdum föstum gildum; inniheldur viðskiptatímamörk `25P04`, tímamörk óvirks viðskipta `25P03`, ófáanlegt læs `55P03`, tímamörk óvirks samspils `57P05`, misteknu viðskipti `25P02`, fastlæsi `40P01` og óleyfð aðgerð innan virks viðskipta `25001`.
-- `FieldDescription`: dálkanafn, tafla-OID, eiginleikanúmer, tegundar-OID, breidd, tegundarumbreyting og form; `new_array` býr til einvíða fylkisdálk, en ef tegundin hefur ekkert fylki-OID skilar hún `None`.
+- `ErrorResponse`: öll `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` svið.
+- `SqlState`: fimm merka SQLSTATE; algengar aðstæður eru tiltakar sem tengdar fastar; inniheldur tímamót viðskipta `25P04`, tímamót óvirksemdar í viðskiptum `25P03`, lása ekki í boði `55P03`, tímamót óvirksemdar í seðli `57P05`, óheppuð viðskipti `25P02`, dauðskúra `40P01`, og aðgerð óheimil í virkum viðskiptum `25001`.
+- `FieldDescription`: nafn dálks, OID töflu, eiginleikanúmer, OID tegundar, breidd, tegundarbreytir og snið; `new_array` skapar einvíddarröð, sem skilar `None` þegar tegund einingar er án röðar OID.
 
-### Kóðun og takmarkanir
+### Óðun og takmarkanir
 
-- `WireBuf`: viðmót fyrir kóðunarmarkmið; `Vec<u8>` er sjálfgefin útfærsla. Netlagið getur útfært hana fyrir safnaðar sendiblokkir og þannig skrifað skilaboð beint í sendiblokkirnar.
-- `MAX_FRAME_LEN`: sjálfgefið hámark fyrir einn ramma er 64 MiB; lengd sem tilkynnt er yfir hámarkið er hafnað.
-- `MAX_UNAUTH_FRAME_LEN`: hámark fyrir einn ramma áður en auðkenning er lokið er 16 KiB, til að koma í veg fyrir að óauðkennd tenging stækki bufferta.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: hámark fyrir fjölda stika, niðurstaðudálka og fylkjaþátta.
-- `MAX_SASL_METHOD`: hámark fyrir fjölda SASL-aðferða sem tilkynnt er í einni auðkenningarfyrirspurn.
-- `MAX_STARTUP_PACKET_LEN`: Hámarksstærð ræsingarpakka, í samræmi við 10000 baita við PostgreSQL.
+- `WireBuf`: mótunarmarkmiðað viðmót; `Vec<u8>` er sjálfgefin uppfærsla; netlagið getur framkvæmt það fyrir bufferasamfelldar sendibuffer til að skrifa skilaboð beint í buffern.
+- `MAX_FRAME_LEN`: sjálfgefin takmörkun á 64 MiB á ramma; yfirskrift lengd sem fer yfir þessa takmörkun er hafnað.
+- `MAX_UNAUTH_FRAME_LEN`: takmörkun á 16 KiB á ramma áður en auðkenning er lokið, til að koma í veg fyrir að óauðkenndar tengingar auki bufferanotkun.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: hámarkstakmörkun fyrir fjölda parameita, fjölda útkomudálka og fjölda röðareininga.
+- `MAX_SASL_METHOD`: hámarkstakmörkun á fjölda SASL aðgerða lýstra í eina auðkenningarefna.
+- `MAX_STARTUP_PACKET_LEN`: Hámarks stærð ræsispaks, samsvarandi 10000 bítum PostgreSQL.
 
-### OID-týpur og Datum
+### Tegundar OID og Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: Samræmd kortun skalar- og fylkja-OID; beitt er beint á `anydb_pg_err::OidMap` og `SqlType` án þess að viðhalda endurteknum fylkja-OID-töflum; `typlen` yfirskrifar tegundir með föstu lengd, `cstring` er `-2` og `vector` er með breytilegri lengd.
-- `DynamicOidMap`: Lærir virkum OID frá birtingaraðilanum út frá `Type ('Y')` í afritunarstreymi og leitar tvíhliða eftir `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` og `vector` með OID eða tegundarnafni.
-- `encode_datum_text`, `encode_datum_binary`: Heiltölur eru skrifaðar beint í úttakshlaðann með `itoa` og flotölur með `zmij`.
-- `encode_datum_typed`: Greinir textaforskeyti og tvíundarmerkið `is_cidr` fyrir `inet` og `cidr` eftir dálkargerð; texta fyrir `timestamptz` er bætt við `+00` hliðrun.
-- `DecodeBuf`: Afkóðun texta og tvíundar; texti og bætistrengir lána inntak, en `numeric`, flýtt `bytea`, `vector` og tvíundar-`varbit` lána innra hlað.
-- Yfirskrifar `bool`, allar heiltölubreiddir, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` og `numeric`.
-- `pg_lsn` er afkóðað sem `Uint8` og texta-`varbit` sem `Text`; hvorugt hefur sérstaka afbrigði í `Datum`.
-- `infinity` í `timestamp` og fjölvíddarfylki falla ekki innan úttakssviðs `Datum` og skila villunni `Unsupported`.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: Texta- og tvíundarform einfaldra fylkja; hvert atriði er kóðað eftir tilgreindri tegund.
-- `encode_record_binary`, `decode_record_binary`: Tvíundarröð sviða fyrir nafnlausa samsetta `record`-tegund (OID 2249); gögn sviðanna eru varðveitt óbreytt og fylki á borð við `text[]` má fletta inn í þau.
-- `encode_record_array_binary`, `decode_record_array_binary`: Tvíundarferli fyrir `_record`-fylki (OID 2287); fylkjaheaddi og lengd hvers atriðis eru greind með einingulri stöðulgerð.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy`-stöðulgerðir sem nota stór-endi `I32`/`U32`; forskeyti fylkja og samsettra skráa eru ekki lengur skorið með handvirku bætistegreiningu.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: Staðlaðir OID-fastar fyrir `record`, `_record` og `unknown`; `unknown`-færibreytur eru bundnar sem texta bæði í texta- og tvíundarformi.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: sameinuð yfirlit á milli skalara- og röðar OID, endurnýtir beint `anydb_pg_err::OidMap` og `SqlType` án þess að viðhalda tvinndri röðar OID töflu; `typlen` nær yfir fastbreiddartegundir, `cstring` er `-2`, `vector` er breytanleg breidd.
+- `DynamicOidMap`: lærir óskeyttar OID frá gefanda byggð á `Type ('Y')` í endurgreiningarafleimi; styður tvíhliðaleita eftir OID eða tegundarnafni fyrir `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` og `vector`.
+- `encode_datum_text`, `encode_datum_binary`: Heiltölur eru skráðar með `itoa` og fllutjandi tölur með `zmij` beint í úttaksmengið.
+- `encode_datum_typed`: Greinir á milli textafrumtölu og tvíundarmerkið `is_cidr` fyrir `inet` og `cidr` eftir dalsgerð; bætir við `+00` tímumun við `timestamptz` texta.
+- `DecodeBuf`: Texta- og tvíundarþýðing; texta- og bytstrengir lána frá inntaki, en `numeric`, endrunnarfarin `bytea`, `vector` og tvíund `varbit` lána frá innri mengi.
+- Fjallar um `bool`, allar heilatalubreiðir, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` og `numeric`.
+- `pg_lsn` þýðist sem `Uint8` og `varbit` texti þýðist sem `Text`; hvorki hefur eigin frágrip í `Datum`.
+- `infinity` fyrir `timestamp` og fjölvíddarröðir falla utan útskýranlegs sviðs `Datum`; `Unsupported` villa er skiluð.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: Texta- og tvíundarsnið fyrir einrar víddar röðir, skráir hverja röðinlið eftir tilgreindri gerð.
+- `encode_record_binary`, `decode_record_binary`: Tvíundarröð réttastaða fyrir nafnlausan samþætta `record` (OID 2249); réttastaðadögnin er haldin eftir eigin gerð, og röðir eins og `text[]` geta verið giskaðar inn.
+- `encode_record_array_binary`, `decode_record_array_binary`: Tvíundarhringferð fyrir `_record` röðir (OID 2287); röðarhausið og lengd hverrar röðinliðar eru greindar samræmt með faststórri byggingu.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` faststórar byggingar með stóra endanum (big-endian) `I32`/`U32`; röðar- og samþættra-skjala-afstæður eru ekki lengur skurnar handvirkt eftir bytaporti.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: Staðlaðar OID fastar fyrir `record`, `_record` og `unknown`; `unknown` talsmunir eru bundnir sem texti í bæði texta- og tvíundarsniði.
 
 ### SCRAM og MD5
 
-- `ServerSecret`: Greinir, myndar og úttakar `SCRAM-SHA-256$<útfallafjöldi>:<lofn>$<StoredKey>:<ServerKey>`.
-- Bæði viðskiptavinurinn og þjónninn beita SASLprep (RFC 4013) að lykilorðinu áður en PBKDF2 er keyrt; ef staðlað er ómögulegt er farið aftur til upprunalegra baita, í samræmi við PostgreSQL.
-- `ServerExchange`: Þriggja skrefa handabati þjónsins; `client_first` skilar `server-first-message` og `client_final` sannar sönnuninni og skilar `server-final-message`.
-- `ClientExchange`: Handabati viðskiptavinarins; `first`, `final_message`, `verify_server_final`.
-- `md5_password`: Myndar gömlu PostgreSQL-svörunina `md5(md5(password || user) || salt)`.
+- `ServerSecret`: Greina, útbúa og útgefa `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- Bæði skjali og þjónusta beita SASLprep (RFC 4013) við lykilorðið áður en PBKDF2; ef efnisjöfnun er ekki möguleg er farið til baka að heiðum bytum, samræmi við PostgreSQL.
+- `ServerExchange`: Þriggja skrefa handfesta á þjónustuhliðinni; `client_first` skilar `server-first-message`, `client_final` staðfestir sögnina og skilar `server-final-message`.
+- `ClientExchange`: Handfesta á skjalahliðinni; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: framleiðir svörið við eldri PostgreSQL: `md5(md5(password || user) || salt)`.
 
-### Rökfræðileg afritun
+### Logísk endurgerð
 
-- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) og `HotStandbyFeedback` (`'h'`) í `CopyBoth`-streymi; við kóðun er ytri `CopyData`-merkinu sleppt og `parse` tekur einnig við efninu.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, auk streymtra viðskipta úr v2, `BeginPrepare ('b')`/tvítrinna viðskipta úr v3 og útvíklaðs `StreamAbort` úr v4; `Prepare` og `StreamPrepare` hafa sömu uppbyggingu og byrja báðir á `flag`. Frá v2 og fram kemur `xid` beint eftir merkjabaits `Message`/`Type`/`Relation` í streymtum viðskiptum og `parse_in_stream` er boðið.
-- `PgOutputVersion`: `V1` til `V4`; í v2/v3 inniheldur `StreamAbort` aðeins `xid` og `subxid`, en v4 bætir `abort_lsn` og `abort_time` við; kóðun og afkóðun velja uppbyggingu nákvæmlega eftir útgáfu.
-- `TupleData`, `TupleValue`, `OldTuple`: `'n'`, `'u'`, `'t'`, `'b'` – fjögur tegundir dálagagilda; nólkrópuslån rammafræga.
-- `PgLsn`: `X/YYYYYYYY` – hexadezimalsýning og -túlkun; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` veita tímamarksfrávikið frá 2000-01-01.
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) og `HotStandbyFeedback` (`'h'`) á `CopyBoth` straumi; kóðun sleppur ytra `CopyData` tákni og `parse` tekur jafnframt við viðfangið.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, plús straumræðir í v2, `BeginPrepare ('b')`/tvístig í v3 og útvíkkt `StreamAbort` í v4; `Prepare` og `StreamPrepare` deila sömu byggingu, báðar byrja með `flag`. Frá v2 og síðar setja straumræðir `xid` strax eftir merkingarbýti `Message`/`Type`/`Relation`, og `parse_in_stream` er í boði.
+- `PgOutputVersion`: `V1` til `V4`; `StreamAbort` bærir aðeins `xid` og `subxid` í v2/v3, í v4 bætast `abort_lsn` og `abort_time` við; kóðun og aukóðun veldur ströngu að byggingunni samkvæmt útgáfu.
+- `TupleData`, `TupleValue`, `OldTuple`: lendur án afritunar á rammabyrta fyrir fjórar gildistegundir slúðra: `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn`: hexadecímerking og greining á `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` og `PG_EPOCH_UNIX_DAY` veita frávik frá tímapunktinum 2000-01-01.

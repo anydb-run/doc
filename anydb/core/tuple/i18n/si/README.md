@@ -1,8 +1,8 @@
 # anydb_tuple
 
-PostgreSQL අගයන් සහ TiKV 9 ගබඩා ආකෘති අතර කේතනය/විකේතනය ස්තරය: Row Format v2, සංසන්දනය කළ හැකි Datum, `VectorFloat32` සහ සාපේක්ෂ තාර්කික යතුරු.
+PostgreSQL අගයන් සහ TiKV 9 ගබඩා ආකෘතිය අතර කේතනය/විකේතන ස්තරය: පේළි ආකෘතිය v2, සංසන්දනීය Datum, `VectorFloat32`, සහ සාපේක්ෂ තාර්කික යතුරු.
 
-ස්ථානීය ක්‍රියාත්මක ඉන්ජින, TiKV පේළි ගබඩාව සහ Coprocessor DAG මෙම ස්තරය බෙදාගන්නා අතර, ලිවීම් සහ කියවීම් බයිට්-පිරිවෙනින් එකම බව සහතික කරයි. සියලු යතුරු සාපේක්ෂ තාර්කික යතුරු වන අතර, `x{keyspace}` පෙරපෙළ `kv/tikv` විසින් පමණක් ඇතුළත් කරනු ලබයි හෝ ඉවත් කරනු ලබයි.
+ස්ථානීය ක්‍රියාත්මක ඉන්ජින්, TiKV පේළි ගබඩාව සහ Coprocessor DAG සියල්ලම මෙම ස්තරය බෙදාගනී, ලිවීම් සහ කියවීම් අතර බයට්-පාදක එකතාවය සහතික කරයි. යතුරු සැමවිටම සාපේක්ෂ තාර්කික යතුරු වේ; `x{keyspace}` පූර්වප්‍රත්‍යය `kv/tikv` විසින් පමණක් ඇතුළත් කරනු ලබයි හෝ ඉවත් කරනු ලබයි.
 
 ## භාවිතය
 
@@ -10,7 +10,7 @@ PostgreSQL අගයන් සහ TiKV 9 ගබඩා ආකෘති අතර 
 use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
 
 fn main() -> Result<(), anydb_tuple::Error> {
-  // පේළි අගයන් සඳහා සංක්ෂිප්ත v2 ප්‍රයෝජන භාවිත කරන අතර, NULL තීරු සඳහා තීරු ID පමණක් සටහන් කරයි.
+  // පේළි අගයන් සඳහා සංක්ෂිප්ත v2 දත්ත භාවිත වේ; NULL තීරු සඳහා තීරු හැඳුනුම්කරණය පමණක් සටහන් වේ.
   let id = 7_i64.to_le_bytes();
   let text = b"hello";
   let row = encode_row(&[
@@ -19,53 +19,53 @@ fn main() -> Result<(), anydb_tuple::Error> {
     RowColumn::new(3, None),
   ])?;
   let parsed = RowV2::parse(&row)?;
-  assert_eq!(parsed.get(2)?, Some(text.as_slice()));
-  assert_eq!(parsed.get(3)?, None);
-  assert!(parsed.is_null(3));
-  assert!(!parsed.is_null(4));
+  assert_eq
+  parsed[3] අගය None බව තහවුරු කරන්න;
+  parsed[3] NULL බව තහවුරු කරන්න;
+  parsed[4] NULL නොවන බව තහවුරු කරන්න;
 
-  // TiKV මෙන් f32 භාවිතයෙන් දුර ගණනය න්‍යාස එකතු කරයි.
-  let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
-  let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
-  assert_eq!(left.l2_distance(right)?, 5.0);
+  // දුර කර්නල් TiKV හි මෙන් f32 තුළ එකතු වේ.
+  left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+  right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+  left සහ right අතර L2 දුර 5.0 බව තහවුරු කරන්න;
 
-  // සංසන්දනය කළ හැකි Datum: සංකේත බිටුව හැරවීම සහ ප්‍රවාහී අංක NaN සමාන කළ පසු ධන අසීමිතයට ඉහළින් තැබීම.
-  let mut key = Vec::new();
-  encode_key(&KeyDatum::Int(-1), &mut key)?;
-  assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+  // සංසන්දනීය Datum: සංඥා බිටුව හැරවේ; ශේෂරාශ්‍රීය NaN ධන අනන්තයට ඉහළින් වර්ගීකරණය වන පරිදි සාමාන්‍යකරණය කෙරේ.
+  key = Vec::new();
+  KeyDatum::Int(-1) සඳහා key එක encode කරන්න;
+  key අගය [0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF] බව තහවුරු කරන්න;
   Ok(())
 }
 ```
 
-## අතුරුමුහුණත
+## අතුරුමුහුණත්
 
-### පේළි ආකෘතිය v2
+### පේළි ආකෘති v2
 
-- `RowColumn`: එක් තීරුවක තීරු ID සහ සංක්ෂිප්ත ප්‍රයෝජනය; `None` යනු NULL යන්න දක්වයි.
-- `encode_row`: කුඩා පේළි සඳහා `u8`/`u16_le` භාවිත කරන අතර, තීරු ID 255 ඉක්මවා ගියහොත් හෝ ප්‍රයෝජනය බයිට් 65535 ඉක්මවා ගියහොත් ස්වයංක්‍රීයව විශාල පේළි සඳහා `u32_le` වෙත මාරු වේ.
-- `encode_row_with_checksum_stream`: තීරු ID ආරෝහණ පිළිවෙළට සමාන කළ තීරු අගයන් ප්‍රවාහාත්මක CRC32 එකකට ලියන අතර, බයිට් 5 හෝ 9ක අවසාන කොටසක් එක් කරයි; මධ්‍යන්‍ය බෆර් කිසිවක් වෙන් නොකරයි.
-- `RowV2`: විශ්ලේෂණය කළ පසු තීරු ID අනුව ද්විමය සෙවීම සිදු කරයි; `get` සහ `is_null` විසින් වෙනත් තීරු ප්‍රති-කේතනය නොකරයි; `verify_checksum_stream` විසින් ප්‍රවාහාත්මකව නැවත ගණනය කර අවසාන කොටස සමඟ සංසන්දනය කරයි.
+- `RowColumn`: තීරුවක අනන්‍යකය සහ සංක්ෂිප්ත ප්‍රයෝජන දත්ත; `None` යනු NULL ය.
+- `encode_row`: කුඩා පේළි සඳහා `u8`/`u16_le` භාවිත කරයි; තීරු අනන්‍යකය 255 ඉක්මවා ගියහොත් හෝ ප්‍රයෝජන දත්ත 65535 බයිට් ඉක්මවා ගියහොත්, එය ස්වයංක්‍රීයව විශාල-පේළි `u32_le` ආකෘතියට මාරු වේ.
+- `encode_row_with_checksum_stream`: සාමාන්‍යකරණය කළ තීරු අගයන් තීරු-අනන්‍යක අනුව ආරෝහණ පිළිවෙළින් streaming CRC32 එකකට ලියයි, බයිට් 5ක හෝ 9ක trailer එකක් එක් කරයි, සහ මුළු ක්‍රියාවලිය පුරාම කිසිදු අතරමැදි බුෆරයක් වෙන් නොකරයි.
+- `RowV2`: විශ්ලේෂණය කිරීමෙන් පසු, තීරු අනන්‍යක අනුව ද්විමය සෙවීමක් සිදු කරයි; `get` සහ `is_null` විසින් වෙනත් තීරු deserialise නොකෙරේ. `verify_checksum_stream` checksum එක streaming ආකාරයෙන් නැවත ගණනය කර trailer එක සමඟ සංසන්දනය කරයි.
 
-### සංසන්දනය කළ හැකි Datum
+### // සංසන්දනීය Datum
 
 - `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
-- `encode_key` / `encode_value`: පිළිවෙළින් සංසන්දනය කළ හැකි යතුරු කේතනය සහ සංක්ෂිප්ත අගය කේතනය නිර්මාණය කරයි; `encode_key_li` විසින් අගයන් රාශියක් අඛණ්ඩව කේතනය කරයි.
-- සංසන්දනය කළ හැකි යතුරු කේතනය පළමුව `-0.0` ධන `+0.0` වෙත සමාන කරයි, ඉන්පසු සියලු `NaN` (ෘණ NaN ඇතුළුව) ධන ප්‍රමිත `NaN` වෙත සමාන කරයි, අවසානයේ සංකේත බිටුව හැරවයි; එබැවින් `NaN` ධන අසීමිතයට වඩා විශාල වන අතර තමන්ම සමාන වේ. අගය කේතනය `-0.0` හි සංකේතය සහ මුල් NaN ප්‍රයෝජනය ආරක්ෂා කරගන්නා අතර, TiKV සමඟ බයිට්-පිරිවෙනින් එකම වේ.
-- `COMPACT_BYTES` හි දිග සඳහා TiKV හි සංකේතිත zig-zag varint භාවිත කරන අතර, අසංකේතිත varint භාවිත නොකරයි.
+- `encode_key` / `encode_value`: පිළිවෙළින් සංසන්දනීය key encoding සහ සංක්ෂිප්ත value encoding ජනනය කරයි; `encode_key_li` විසින් අගයන් කිහිපයක් එකිනෙකට පසුව encode කරයි.
+- සංසන්දනීය යතුරු කේතනය පළමුව `-0.0` ට `+0.0` ලෙස සාමාන්‍යකරණය කරයි, ඉන්පසු සියලු `NaN` (ෘණ NaN ඇතුළුව) කැනොනික ධන `NaN` ලෙස සාමාන්‍යකරණය කර, අවසානයේ සංඥා බිටුව පෙරළයි; එබැවින් `NaN` ධන අනන්තයට වඩා විශාල ලෙස සංසන්දනය වන අතර තමන්ම සමඟ සමාන වේ. අගය කේතනය `-0.0` හි සංඥාව සහ මුල් NaN පේලෝඩය ආරක්ෂා කරමින් TiKV සමඟ බයට්-පාදයෙන් පාදයට එකම ස්ථාවරත්වය සහතික කරයි.
+- `COMPACT_BYTES` හි දිග TiKV හි සංඥා සහිත zig-zag varint භාවිත කරයි, අසංඥා varint එකක් නොවේ.
 
 ### දෛශික
 
-- `VectorFloat32` / `VectorFloat32Ref`: `u32_le` මානයක් සහ අඛණ්ඩ `f32_le` අගයන්; හිස් දෛශිකය `[0, 0, 0, 0]` වේ.
-- නිර්මාණය සහ විකේතනය `NaN` සහ ධන හෝ ඍණ අසීමිත අගයන් දැඩිව ප්‍රතික්ෂේප කරයි.
-- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: TiKV මෙන් `f32` භාවිතයෙන් එකතු කරයි.
-- `l2_norm`: pgvector මෙන් `f64` භාවිතයෙන් එකතු කරයි.
-- `cosine_distance`: ශුන්‍ය දෛශිකයක් සඳහා `NaN` ආපසු දෙයි.
+- `VectorFloat32` / `VectorFloat32Ref`: `u32_le` මානයක් පසුව අඛණ්ඩ `f32_le` අගයන්; හිස් දෛශිකයක් `[0, 0, 0, 0]` වේ.
+- නිර්මාණය සහ විකේතනය `NaN` සහ ධන/ෘණ අනන්තය දැඩි ලෙස ප්‍රතික්ෂේප කරයි.
+- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: TiKV හි මෙන් `f32` තුළ සමුච්චය කරයි.
+- `l2_norm`: pgvector හි මෙන් `f64` තුළ සමුච්චය කරයි.
+- `cosine_distance`: ශූන්‍ය දෛශික සඳහා `NaN` ආපසු දෙයි.
 
 ### තාර්කික යතුරු
 
-- `encode_i64` / `decode_i64`: ඉහළම සංකේත බිටුව හැරවූ මහා-අන්ත අංක.
+- `encode_i64` / `decode_i64`: වැඩිම තැනැත්තේ සංඥා බිටුව පෙරළූ big-endian පූර්ණ සංඛ්‍යා.
 - පේළි යතුර: `b't' || encode_i64(table_id) || b"_r" || handle`.
-- නිර්දේශක යතුර: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || තීරු අගයන් || [handle]`.
-- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(දිග) | handle`; දිග බයිට් 9 ඉක්මවා නොගියහොත් TiKV විසින් පැරණි කේතනයක් ලෙස වැරදියට කියවනු ලැබේ, එබැවින් අතිකෙටි handle ප්‍රතික්ෂේප කරයි.
-- `encode_scope_datum`: Mode A හි `_scope_id` `[0x04, u64_be(scope_id)]` ලෙස කේතනය කරයි; `scope_range` / `scope_index_range` එම scope හි අර්ධ-විවෘත පරාසය දක්වන අතර, `u64::MAX` ඉහළ සීමාව `[0x05]` වේ.
-- `encode_memcmp` / `decode_memcmp`: TiKV මතකයේ සංසන්දනය කළ හැකි අක්ෂර පෙළ; බයිට් 8 බැගින් කාණ්ඩ කර, ශුන්‍යවලින් පුරවා `0xFF - පුරවන බයිට් සංඛ්‍යාව` ලකුණු එක් කරයි.
+- ප්‍රාදර්ශක යතුර: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(length) | handle` ලෙස කේතනය කරයි; දිග බයට් 9ක් හෝ ඊට අඩු වන විට TiKV එය පැරණි කේතනය ලෙස වැරදියෙන් කියවිය හැකි බැවින් අතිශයින් කෙටි handle ප්‍රතික්ෂේප කරයි.
+- `encode_scope_datum`: Mode A හි, `_scope_id` `[0x04, u64_be(scope_id)]` ලෙස කේතනය කරයි; `scope_range` / `scope_index_range` එම පරාසය සඳහා අර්ධ-විවෘත අන්තරාලය ලබා දෙයි, එහි ඉහළ සීමාව `u64::MAX` ලෙස `[0x05]` මඟින් කේතනය කරයි.
+- `encode_memcmp` / `decode_memcmp`: TiKV මත්තේ සංසන්දනීය පෙළ, බයට් 8ක කට්ටලවලට කණ්ඩායම් කර, ශූන්‍යවලින් පුරවා, `0xFF - pad_bytes` සලකුණකින් පසු කරයි.

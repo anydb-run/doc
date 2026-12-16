@@ -1,25 +1,25 @@
 # anydb_pg_err
 
-Diagnóisíochtaí PostgreSQL 19, catagóir SQLSTATE, agus miotaseonraí ar na cineálacha agus ar na feidhmeanna bunúsacha atá in áirithe ag `db/pg/*`.
+Diagnóisíocht PostgreSQL 19, an gclár SQLSTATE, agus sonraíocht chineálacha agus feidhmanna bunúsacha a roinntear faoi `db/pg/*`.
 
-## Struchtúr na modúl
+## Struchtúr an mhodúil
 
-- `pg_err`: Is é `PgDiag` an t-ualach diagnóiseach do líne PostgreSQL, aliché don `anydb_base::SqlDiag` atá in áirithe.
-- `pg_err_gen`: Tairisigh SQLSTATE ghinthe, ainmneacha coinníollacha agus teimpléid teachtaireachta, ag nochtadh `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` agus `lookup_errmsg_sqlstate` don taobh amuigh.
-- `oid`: Cothabhálann `OidMap` OIDanna `pg_type` agus OIDanna na bhfearainn, agus is é an t-aon fhoinse d'uimhreacha cineáil PostgreSQL é ar fud an spáis oibre.
-- `pg_type`: Soláthraíonn `PgTypeMeta` go haonfhoirmeach `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` agus `typelem` do gach cineál, agus soláthraíonn sé freisin mapáil ainmneacha cineálacha leathnaithe agus réiteach ainmneacha cineálacha.
-- `builtin`: Liosta iomlán ainmneacha feidhmeanna bunúsacha, ar féidir leis an gceanglódóir, an díréiteoir agus dicteanár `pg_proc` iad a chuardach le chéile.
+- `pg_err`: Is é `PgDiag` an t-ábhar diagnóiseach do naisc PostgreSQL, agus tá sé mar leasainm ar `anydb_base::SqlDiag` comhroinnte.
+- `pg_err_gen`: Tairseach SQLSTATE a ghintear, ainmneacha coinníollacha, agus teimpléid theachtaireachta; cuireann sé `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition`, agus `lookup_errmsg_sqlstate` ar fáil.
+- `oid`: Coimeádann `OidMap` na hOIDanna agus hOIDanna na bhfearainn ó `pg_type`, agus é ina bhoinse uile-choitianta d'uimhreacha cineálacha PostgreSQL ar fud an spáis oibre.
+- `pg_type`: Soláthraíonn `PgTypeMeta` go haonfhoirmeach `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray`, agus `typelem` gach cineáil, ina bhfuil mapáil ainmneacha cineálacha síntithe agus réiteach ainmneacha cineálacha le feiceáil freisin.
+- `builtin`: Clár iomlán d'ainmneacha feidhmanna bunúsacha, a roinntear idir an ceangaltóir, an díphacáit, agus an gclár `pg_proc`.
 
 ## Gnéithe
 
-Níl aon ghné réamhshocraithe. Ní ghníomhachtaítear `errmsg-lookup` ach nuair a bhíonn gá ag uirlis nó ag tástáil le teimpléid teachtaireachtaí PostgreSQL a lorgaíú de réir SQLSTATE; ní bhíonn an tábla seo san íomhá táirgeachta go réamhshocraithe:
+Níl aon ghné cumasaithe go réamhshocraithe. Ní chumasáitear `errmsg-lookup` ach nuair a bhíonn gá ag uirlis nó tástáil le teimpléid theachtaireachta PostgreSQL a aghaidh-ghabháil trí SQLSTATE; ní bhíonn an tábla seo i n-íomáin táirgtheacha go réamhshocraithe:
 
 ```text
 cargo test -p anydb_pg_err --features errmsg-lookup
 ```
 
-## Miotaseonraí na gcineálacha
+## Sonraíocht chineálacha
 
-Comhroinntear `OidMap` agus `PgTypeMeta` ag `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` agus `db/pg/sysview`. Is as seo a thagann línte catagóire `pg_type`, `typlen` na n-earraíonna líne, agus fógraí cineálacha leathnaithe don chóipeáil loighciúil, rud a sheachnaíonn go gcaithfeadh gach sraith a thábla uimhreacha féin a chothabháil.
+Roinntear `OidMap` agus `PgTypeMeta` idir `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql`, agus `db/pg/sysview`. Tagann luachanna `typlen` in rónna an chaighníosa `pg_type` agus i gcur síos ar rónna, chomh maith le fógraí cineálacha síntithe don athdhaileadh loighciúil, ón áit seo ar fheiceáil, chun seachaint a dhéanamh le gach sraith a hathábla uimhriúil féin a choinneáil.
 
-Cumhdaíonn cineálacha leathnaithe `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` agus `clob`; tá OIDanna na scálair agus na bhfearainn aon-thoise go léir sa raon coinnithe tar éis `OidMap::EXT_BASE`.
+Cumhdaíonn cineálacha sínteachta `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, agus `clob`. Tá hOIDanna na scálair agus na bhfearainn aon-toise araon laistigh den raon coinnithe a leanann `OidMap::EXT_BASE`.

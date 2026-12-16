@@ -1,1 +1,1 @@
-# anydb_oracle_proto
+# Protokol za bilo koju Oracle bazu podataka

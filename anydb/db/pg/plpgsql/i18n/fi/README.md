@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-PostgreSQL 19:n PL/pgSQL-kääntäjä, -tulkki ja poikkeusten alitapahtumamoottori.
+PostgreSQL 19:n PL/pgSQL-kääntäjä, tulkki ja poikkeusten alitransaktiomoottori.
 
-Se kääntää `CREATE FUNCTION`-, `CREATE PROCEDURE`-lauseet sekä nimettömät `DO`-lohkot indeksoiduksi IR:ksi, joka suoritetaan niihin kuuluvaan `hio`-reaktoriin; muuttujapaikat numeroidaan käännösaikana, ja ajoaikana niitä luetaan suoraan `Vec<OwnedDatum>`-indeksillä ilman nimihakua.
+Kääntää `CREATE FUNCTION`-, `CREATE PROCEDURE`- ja nimettömät `DO`-lohkot indexoiduksi IR:ksi, joka suorittuu omistavan `hio`-reaktorin päällä; muuttujapaikat numeroidaan käännösaikana ja luetaan ajonaikana suoraan indeksoilla `Vec<OwnedDatum>`-rakenteen kautta ilman nimen etsintää.
 
 ## Käyttö
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Yksi välimuisti ydintä kohti; osuman jälkeen jo käännettyä IR:ää käytetään suoraan uudelleen.
+  // Yksi välimuisti ydintä kohti; osumassa käänetty IR toistetaan suoraan.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Todellinen suoritin yhdistää prepare/execute-toiminnot TiKV:n transaktioihin ja hakemistoon.
+// Todellinen suorittaja yhdistää prepare/execute-operaatiot TiKV-transaktioihin ja hakemistoon.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Ominaisuudet
 
-- Parametrit ja palautusarvot: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skaalari, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Ohjausvirta: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE` sekä dynaaminen `EXECUTE ... USING`.
-- Poikkeukset: `EXCEPTION`-lohkoon mentäessä pinnaan lisätään implisiittinen tallennuspiste; poikkeuksen käsittelyn jälkeen vain kyseisen lohkon kirjoitukset ja uudet pessimistiset lukot peruutetaan, paikalliset muuttujat säilyvät ja transaktio on jälleen käytettävissä (ei siirry `25P02`-tilaan), ja `GET STACKED DIAGNOSTICS` täytetään.
-- Transaktiohallinta: vain ylimmän tason ei-atomisessa `CALL procedure()`-kutsussa sallitaan `COMMIT`/`ROLLBACK`; eksplisiittisissä transaktioissa, tavallisissa funktioissa, triggereissä ja `EXCEPTION`-lohkoissa palautetaan `2D000`. `COMMIT`-kutsun ylittävässä `FOR rec IN SELECT`-kursorissa rivityyppi materialisoidaan jo silmukkaan mentäessä.
-- `LANGUAGE sql`-sisälinja-analyysi: `InlineEligibility` tarkistaa muuttuvuuden, toistuvan arvioinnin, `STRICT`-yhteensovituksen, `SECURITY DEFINER`-asetuksen, funktion tasoiset `SET`-määritykset sekä rekursiivisten kutsujen kierret.
+- Parametrit ja paluuarvot: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skaalarit, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Ohjauksen hallinta: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynaaminen `EXECUTE ... USING`.
+- Poikkeukset: lohkon, jossa on `EXCEPTION`-lauseke, sijoittaminen työntää implisiittisen tallennuspisteen; ottomisen jälkeen vain kyseisessä lohkossa tehdyt kirjoitukset ja uudet pesimistiset lukot kumotaan, paikalliset muuttujat säilytetään, transaktio pysyy käytettävissä (ilman siirtymistä virhetilaan `25P02`), ja `GET STACKED DIAGNOSTICS` täytetään.
+- Transaktiokontrolli: vain ylimpitasoisen ei-atomisen `CALL procedure()` kutsun yhteydessä sallitaan `COMMIT`/`ROLLBACK`; eksplisiittiset transaktiot, tavalliset funktiot, triggerit ja `EXCEPTION`-lohkot palauttavat koodin `2D000`. `FOR rec IN SELECT`-kursori, joka ulottuu yli `COMMIT`-komennon, materialisoituu silmukan alkaessa.
+- `LANGUAGE sql` -inline-analyysi: `InlineEligibility` tarkistaa volatiliteetin, toistuvan evaluoinnin, `STRICT`-sopivuuden, `SECURITY DEFINER`-määrityksen, funktiotason `SET`-asetukset ja rekursiiviset kutsusykli.
 
 ## Semantiikka
 
-- `DECLARE ... CONSTANT`-määrittelyssä on oltava alkuarvo; arvon antaminen vakiolle kielletään käännösaikana; `NULL`-arvon kirjoittaminen `NOT NULL`-muuttujaan aiheuttaa virheen `22004`.
-- `GET CURRENT DIAGNOSTICS` hyväksyy vain `ROW_COUNT`-arvon; `GET STACKED DIAGNOSTICS` hyväksyy poikkeustiedot, mutta palauttaa virheen `0Z002`, jos aktiivista käsittelijää ei ole.
-- `AND` / `OR` oikosulkevat SQL:n kolmen arvon logiikan mukaisesti, joten `false AND expr` ei arvioi `expr`-lauseketta.
-- Lohkoon mentäessä sen määrittelemät paikat nollataan; silmukan sisällä oleva `DECLARE`-lohko alkaa jokaisella iteraatiolla tyhjistä muuttujista.
-- `END`-tunnoksen on vastattava lohkon tai silmukan tunnusta, ja sisäkkäiset lohkot on päätettävä puolipisteellä.
-- `OUT`-parametreja sisältävä `RETURNS SETOF record`-funktio palauttaa rivin `RETURN NEXT;`-lauseella; `OUT`-parametreja sisältävä skaarifunktio palauttaa tulostusrivin, kun suoritus etenee loppuun.
+- `DECLARE ... CONSTANT` on annettava alkuarvo; vakioon muuttaminen hylätään käännösaikana; `NULL`in kirjoittaminen `NOT NULL`-muuttujaan aiheuttaa virheen `22004`.
+- `GET CURRENT DIAGNOSTICS` hyväksyy vain kentän `ROW_COUNT`; `GET STACKED DIAGNOSTICS` hyväksyy poikkeuskentät ja aiheuttaa virheen `0Z002`, kun aktiivista käsittelijää ei ole.
+- `AND` / `OR` -operaattorit toteuttavat lyhenteen SQL:n kolmiarvoisen logiikan mukaisesti, joten `false AND expr` ei evaluoi lauseketta `expr`.
+- Lohkoon siirtyessä nollataan sen julistamat slotit; silmukan sisäinen `DECLARE`-lohko alkaa tyhjin muuttujin jokaisella kierroksella.
+- `END`-nimi on vastattava sen lohkon tai silmukan nimeä; sisennetyt lohkot on lopetettava puolipisteellä.
+- `RETURNS SETOF record`-funktio, jossa on `OUT`-parametreja, palauttaa rivit komennon `RETURN NEXT;` kautta; skalaarifunktio, jossa on `OUT`-parametreja, palauttaa tulorivin, kun suoritus saavuttaa lopun.
 
 ## Suunnittelu
 
-`PlSqlHost` on nollakustannuksellinen `!Send`-trait, jonka kutsuja välittää yhden ytimen sisällä staattisella hajautuksella. Tulkki luovuttaa isännälle vain SQL-tekstin ja parametrit; myös ilmaisujen funktion kutsut ja tyyppimuunnokset ohjataan isännälle, joten tässä ei ole riippuvuutta hakemistoon tai tyyppien I/O:hon.
+`PlSqlHost` on nollakuluinen `!Send`-traiti; kutsujat välittävät sen staattisella dispatchilla yhden ydin sisällä. Tulkki siirtää vain SQL-tekstin ja parametrit isännälle, ja funktiokutsut sekä tyyppimuunnokset lausekkeissa käyvät myös isännän kautta, joten tämä kerros ei riipu katalogeista eikä tyyppien I/O:sta.
 
-`LoweredRoutine` on käännöstuotteen `anydb_sql_vm`-tasolle alennettu jäätynyt sisäänkäyntipiste: se tallentaa routine-nimen ja jaetun virtuaalikoneen sisäänkäyntilohkon, ja `run` suorittaa sen kutsuytimellä PostgreSQL-ilmaisujen semantiikalla. Käännösesitys voi kehittyä jatkossakin, ja kutsuja luottaa ainoastaan tähän rajapintaan.
+`LoweredRoutine` on jäädytetty sisäänpääsykohta sen jälkeen, kun käännetyt tulokset on laskettu alas `anydb_sql_vm`:n muotoon: se tallentaa rutsiinin nimen ja jakan virtuaalikoneen alokuslohkon, ja `run` suorittaa kutsuva ydin PostgreSQL-lausekkeiden semantiikalla. Käännösten edustukset voivat edelleen kehittyä, kun taas kutsujat riippuvat vain tästä yhdestä signatuurista.
 
-`EXCEPTION`-tallennuspisteiden syvyys paljastetaan `PlSqlHost::savepoint_depth`-ominaisuudella; kun syvyys on suurempi kuin nolla, `TableStore` lykkää optimistista `kv_flush`-toimintaa, jotta jo levylle kirjoitettuja avaimia ei tarvitse poistaa paikallisesti.
+`EXCEPTION`-lohkon savepoint-syvyys paljastetaan metodilla `PlSqlHost::savepoint_depth`; kun syvyys on suurempi kuin nolla, `TableStore` viivästyttää optimistista `kv_flush`-operaatiota, jotta jo persistoituja avaimia ei tehdä mahdottomiksi popata paikallisesti.
 
-Funktioiden välimuisti on indeksoitu OID:n tai lähdekoodin hajautusarvon mukaan; LRU-hallinnassa käytetään invasiivista linkkilistaa, ja haku, nostaminen sekä poisto ovat kaikki `O(1)`-operaatioita.
+Funktiovalmiiksi-cacheindeksi perustuu OID-tunnisteeseen tai lähdetekstin hash-arvoon ja ylläpitää LRU-listaa invasiivisen linkitetyn listan avulla; hakut, nostot ja poistot ovat kaikki `O(1)`.

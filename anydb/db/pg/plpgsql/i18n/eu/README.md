@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-PostgreSQL 19ren PL/pgSQL konpilatzailea, interpretatzailea eta salbuespenen azpitransakzio-motorra.
+PostgreSQL 19ko PL/pgSQL konpilatzailea, interpretatzailea eta salbuespen azpi-transakzio motorra.
 
-`CREATE FUNCTION`, `CREATE PROCEDURE` eta izenik gabeko `DO` blokeak indizekatutako IR bihurtzen ditu, eta dagokion `hio` erreaktorean exekutatzen ditu; aldagai-atzalak konpilazioan zenbatzen dira, eta exekuzioan zuzenean irakurtzen dira `Vec<OwnedDatum>`-ren azpiindizeen bidez, izenik bilatu gabe.
+`CREATE FUNCTION`, `CREATE PROCEDURE` eta `DO` izen gabeak IR indizeatua konpilatu egiten du, jabea den `hio` erraktorean exekutatzen dena; aldaue tokiek konpilazioan zenbakitzen dira eta runtime-ean `Vec<OwnedDatum>` bidez zuzenean indizez irakurtzen dira, izen-bilaketa gabe.
 
 ## Erabilera
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Nukleo bakoitzeko cache bat; jaurtiketa egonean, dagoeneko konpilatutako IRa zuzenean berrerabiltzen da.
+  // Cache bat nukleoko; erasoan, konpilatutako IR zuzenean bererabiltzen da.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Benetako exekutzaileak prepare/execute TiKVko transakzioetara eta direktoriora bideratzen ditu.
+// Exekutatzeko benetakoa prepare/execute TiKV transakzioetan eta katalagan lotzen du.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -59,29 +59,29 @@ impl PlSqlHost for MyHost {
 }
 ```
 
-## Gaitasunak
+## Ahalmenak
 
-- Parametroak eta itzulpenak: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, eskalarra, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Fluxu-kontrola: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, eta `EXECUTE ... USING` dinamikoa.
-- Salbuespenak: `EXCEPTION` duen bloke batera sartzean, gordeleku inplizitu bat pilatzen da; harrapatu ondoren, bloke horren idazketak eta blokeo pentsakor berriak soilik atzera egiten dira; aldagai lokalak mantentzen dira, eta transakzioa berrabiarazteko prest geratzen da (`25P02`-ra sartu gabe), eta `GET STACKED DIAGNOSTICS` betetzen da.
-- Transakzio-kontrola: goi-mailako `CALL procedure()` atomiko ezek soilik onartzen dute `COMMIT`/`ROLLBACK`; transakzio agerikoetan, funtzio arruntean, triggerritan eta `EXCEPTION` blokeetan `2D000` itzultzen da. `COMMIT`-en artean zehar doan `FOR rec IN SELECT` kurtsoreak, zikloa hastean, dagoeneko materializatuta daude.
-- `LANGUAGE sql`-ren lerroarteko analisia: `InlineEligibility`-k egiaztatzen ditu aldakortasuna, berriz ebaluazioa, `STRICT`-ren lerrokatzea, `SECURITY DEFINER`, funtzio-mailako `SET` eta errekurtsio-deien zirkuluak.
+- Parametroak eta itzulpenak: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, eskalarak, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Fluxu-kontrola: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, `EXECUTE ... USING` dinamikoa.
+- Salbuespenak: `EXCEPTION` duen blokean sartzean, savepoint ezpikua bultzatzen da; ekarpenaren ondoren, blokean eginiko idazketak eta blokeo pesimisto berriak soilik itzultzen dira, aldaue lokalak gordetzen dira, transakzioa erabilgarria mantentzen du (`25P02` sartu gabe), eta `GET STACKED DIAGNOSTICS` betetzen da.
+- Transakzioaren kontrola: soilik goi-mailako ez-atomiko `CALL procedure()`-k baimentzen ditu `COMMIT`/`ROLLBACK`; transakzio esplizituak, funtzio arraroak, trigger-ak eta `EXCEPTION` blokeek `2D000` itzultzen dute. `COMMIT` baten gain zehar doan `FOR rec IN SELECT` kursora biraren hasieran materializatzen da.
+- `LANGUAGE sql` inline-azterketa: `InlineEligibility` bolatutasuna, balorazio errepikakorra, `STRICT` lerrokatzea, `SECURITY DEFINER`, funtzio-mailako `SET` eta deitu errekurtsibo zikloak egiaztatzen ditu.
 
 ## Semantika
 
-- `DECLARE ... CONSTANT`-ek hasierako balioa izan behar du; konstanteei balioa esleitzea konpilazioan ukatzen da; `NOT NULL` aldagai bati `NULL` idaztean `22004` erroreak ematen du.
-- `GET CURRENT DIAGNOSTICS`-ek `ROW_COUNT` soilik onartzen du; `GET STACKED DIAGNOSTICS`-ek salbuespen-eremuak onartzen ditu, eta aktibatutako tratatzailerik ez dagoenean `0Z002` ematen du.
-- `AND` / `OR` SQLko hiru balioen logikaren arabera laburtzen dira; beraz, `false AND expr`-k ez du `expr` ebaluatzen.
-- Bloke batera sartzean, bloke horretan deklaraturiko atzak berrezarri egiten dira; ziklo barruko `DECLARE` blokeek, berriz, aldagai huts batetik hasten dute iterazio bakoitza.
-- `END` etiketa blokearen edo zikloaren etiketarekin bat etorri behar da; bloke nestatuak puntu eta komarekin amaitu behar dira.
-- `OUT` parametroak dituen `RETURNS SETOF record` funtzioek `RETURN NEXT;` erabiltzen dute erregistroak itzultzeko; `OUT` parametroak dituzten funtzio eskalarrek, exekuzioa amaitzean, irteera-erregistroa itzultzen dute.
+- `DECLARE ... CONSTANT`-k balio hasiera bat eduki behar du; konstantei egindako esleipena konpilatu-denboran berdezitatu egiten da; `NOT NULL` aldagaian `NULL` idazteak `22004` izaten dio.
+- `GET CURRENT DIAGNOSTICS`-k `ROW_COUNT` bakarrik onartzen du; `GET STACKED DIAGNOSTICS`-ek bateratze-eremuak onartzen ditu eta `0Z002` izaten du tratatzaile aktiborik ez dagoenean.
+- `AND` / `OR` tarte-bidetzen dute SQL-ren balio-hiruko logikaren arabera, beraz `false AND expr` ez du `expr` baloratzen.
+- Bloke bat sartzean deklaratutako hutsuneak berrezarritzen ditu; bira barneko `DECLARE` blokeak bira bakoitzean aldagaia hutsegileekin hasten du.
+- `END` etiketak bere bloke edo biraren etiketarekin bat etorri behar du; bloke sartutuek puntu eta komarekin amaitu behar dute.
+- `OUT` parametroak dituen `RETURNS SETOF record` funtzioak lerroak `RETURN NEXT;` bidez itzultzen ditu; `OUT` parametroak dituen funtzio eskalarra exekuzioak amaierara iritsi denean irteera-lerroa itzultzen du.
 
 ## Diseinua
 
-`PlSqlHost` zero-kostuko `!Send` trait bat da; deitzaileak nukleo bakarrean estatiko bidez pasatzen du. Interpretatzaileak SQL testua eta parametroak soilik ematen dizkio ostalariari; adierazpenetako funtzio-deiak eta mota-eraldaketak ere ostalariaren bidez egiten dira, eta, beraz, hemen ez da direktorioaren edo moten I/Oren mende egoten.
+`PlSqlHost` gehikuntza-kostu zeroko `!Send` ezaugarria da; deitzaileek nukleo bakarrean bidalketa estatiko bidez pasatzen dute. Interpretatzaileak SQL testua eta parametroak bakarrik ematen dizkio ostalariari, eta adierazpenetako funtzio deituak eta mota-bihurketak ere ostalariaren bidez pasatzen dira, beraz geruza honek ez du kataloguetan edo mota I/O-an oinarritzen.
 
-`LoweredRoutine` konpilazio-produktuaren `anydb_sql_vm`-ra baxatutako sarrera izoztua da: prozeduraren izena eta VM partekatutako sarrera-blokea gordetzen ditu, eta `run`-ek PostgreSQLko adierazpenen semantika erabiliz deitzailearen nukloan exekutatzen du. Konpilazio-adierazpenak etorkizunean garatu daiteke; deitzaileak sinadura honen mende baino ez dago.
+`LoweredRoutine` konpilatu-irteera `anydb_sql_vm`-ra jaitsitakoan gero sortzen den sarrera-puntu izoztua da: rutinaren izena eta bitarteko virtual partekatuko sarrera-blokea gordetzen ditu, eta `run` deitzen duen nukloan exekutatzen da PostgreSQL adierazpen-semantikarekin. Konpilazio-azterpenak jarraitzeko garatzen daiteke, baina deitzaileek izen-sinada horretan bakarrik oinarritzen dira.
 
-`EXCEPTION`-en gordeleku-sakonera `PlSqlHost::savepoint_depth` bidez agerian jartzen da; `TableStore`-k, sakonera zero baino handiagoa denean, `kv_flush` optimistaren exekuzioa atzeratzen du, diskoan idatzitako giltzak bertatik ezabatu ezin izatearen aurrean.
+`EXCEPTION`-erako gordetze-puntura sakonerak `PlSqlHost::savepoint_depth` bidez eskuratzen da; sakonerak zero baino handiagoa denean, `TableStore`-k optimista `kv_flush` atzerarazten du, jaio dagoen gak lokal pop egin ezinezgabetzea saihesteko.
 
-Funtzio-cachea OIDaren edo iturburu-testuaren hasharen arabera indizatzen da, eta zerrenda lotu intrusibo baten bidez LRU mantentzen da; bilaketa, igoera eta kanporatzea `O(1)` dira.
+Funtzio-cachea OID edo iturri-testuaren hash bidez indexatzen da, eta LRU zerrenda bat mantentzen du zehaztu zerrenda batekin; bilaketak, bultzadak eta kanpora-ketuek guztiek `O(1)` dira.

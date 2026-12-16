@@ -1,25 +1,25 @@
 # anydb_pg_err
 
-PostgreSQL 19-diagnostiek, die SQLSTATE-katalogus, asook die gedeelde tipe- en ingeboude-funksiemetadata onder `db/pg/*`.
+PostgreSQL 19-diagnostiek, die SQLSTATE-katalogus en die gedeelde tipe- en ingeboude funksiemeta-data onder `db/pg/*`.
 
 ## Modulestruktuur
 
-- `pg_err`: `PgDiag` is die PostgreSQL-lyn-diagnose-uitsending en word na die gedeelde `anydb_base::SqlDiag` gealiasseer.
-- `pg_err_gen`: Genereerde SQLSTATE-konstantes, voorwaardename en boodskapsjablone; stel `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` en `lookup_errmsg_sqlstate` buite beskikbaar.
-- `oid`: `OidMap` handhaaf die OID's en array-OID's van `pg_type`, en is die enigste bron van PostgreSQL-tipekoderings vir die hele werkruimte.
-- `pg_type`: `PgTypeMeta` verskaf eenvormig elke tipe se `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` en `typelem`, en bied addisionele tipe-naammappery en tipe-naamontleding.
-- `builtin`: Die volledige lys van ingeboude funksienames, wat deur die binder, die ontparser en die `pg_proc`-woordeboek saam geraadpleeg word.
+- `pg_err`: `PgDiag` is die diagnostiese data vir PostgreSQL-verbindinge, gealiasseer na die gedeelde `anydb_base::SqlDiag`.
+- `pg_err_gen`: Gegenereerde SQLSTATE-konstantes, voorwaardename en boodskapsjablone; maak `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` en `lookup_errmsg_sqlstate` beskikbaar.
+- `oid`: `OidMap` handhaaf die OIDs en reeks-OIDs uit `pg_type` en dien as die enkele bron van PostgreSQL-tipegetalle oor die hele werkruimte.
+- `pg_type`: `PgTypeMeta` verskaf eenvormig elke tipe se `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` en `typelem`, en bied ook uitbreidingstipe-naamtoewysings en tipe-naamoplossing.
+- `builtin`: 'n Volledige register van ingeboude funksienaame, wat deur die binders, deparser en `pg_proc`-woordeboek gedeel word.
 
 ## Kenmerke
 
-Die verstekkenmerke is leeg. `errmsg-lookup` word slegs geaktiveer wanneer 'n hulpmiddel of toets PostgreSQL-boodskapsjablone volgens SQLSTATE moet opsoek; produksie-afbeeldings bevat hierdie tabel verstek nie:
+Geen kenmerke word verstek ingeskakel nie. `errmsg-lookup` word slegs ingeskakel wanneer 'n hulpmiddel of toets PostgreSQL-boodskapsjablone volgens SQLSTATE moet terugsoek; produksie-afbeeldings bevat hierdie tabel nie verstek nie:
 
 ```text
 cargo test -p anydb_pg_err --features errmsg-lookup
 ```
 
-## Tipesmetadata
+## Tipedata
 
-`OidMap` en `PgTypeMeta` word gedeel deur `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` en `db/pg/sysview`. Die `typlen`-waardes in `pg_type`-katalogusreëls, -beskrywings, asook die uitgebreide tipe-aankondigings vir logiese replikasie word almal hieruit verkry, sodat elke laag nie sy eie nommertabel hoef te handhaaf nie.
+`OidMap` en `PgTypeMeta` word gedeel deur `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` en `db/pg/sysview`. Die `typlen`-waardes in die `pg_type`-katalogusreeë en reeksbeskrywings, asook uitbreidingstipe-aankondigings vir logiese replikasie, word almal hieruit verkry om te voorkom dat elke laag sy eie getalletafel handhaaf.
 
-Uitgebreide tipe dek `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` en `clob`. Die OID's van skalêre waardes en eendimensionele arrays val almal binne die voorafbeslote gebied ná `OidMap::EXT_BASE`.
+Uitbreidingstipes dek `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` en `clob`. Die OIDs vir beide skalêre en eendimensionele reekse val binne die voorafbeslote reeks ná `OidMap::EXT_BASE`.

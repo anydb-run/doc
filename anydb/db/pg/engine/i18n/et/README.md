@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-Protsessisisene PostgreSQL 19 mootor. See koondab kataloogid, seansid, DDL-i, DML-i, rutiinid, teise taseme oleku ja loogilise replikatsiooni staatiliseks mooduliks, mida saab juhtida jooneprotokollipõhise serveriga.
+Protsessisisene PostgreSQL 19 mootor. Koondab kataloogi, seansi, DDL-i, DML-i, rutiinid, teise taseme oleku ja loogilise replikatsiooni staatilisse moodulisse, mida juhatab juhtme-protokolli server.
 
-## Millise probleemi see lahendab
+## Probleem, mida see lahendab
 
-PostgreSQLi täitmishunnik on jooneprotokolli endast palju suurem. Mootori ja protokolli serveri segamine ühte rakenduskihi paketti sunniks teisi mootoreid selle analüsaatori ja täituri külge linkima ning paisutaks rakenduskihi nii suureks, et seda oleks raske läbi vaadata.
+PostgreSQLi täitmishunnik on palju suurem kui juhtme-protokoll ise. Mootori ja protokolli serveri ühendamine üheks rakenduskihiliseks kastiks sunnib teisi mootoreid linkima selle parsija ja täitjat ning paisutab rakenduskihi, kuni see muutub raskesti auditeeritavaks.
 
-See crate hoiab alles ainult PostgreSQLi mootori osa:
+See kast hoiab ainult PostgreSQLi mootori osa:
 
-- Kataloogide püsiv salvestamine, tenantide kataloogid ja deskriptorite vahemälu
-- Seansi täitmise kogu ahel: `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, partitsioneerimine, indeksid, käivitajad ja PL/pgSQLi rutiinid
-- Teise taseme olek (HNSW, GIN, täistekstiuuring, ülevool)
-- Kahepoolne loogiline replikatsioon ja pistikprogrammi laienduste host
+- Kataloogi püsivus, organisatsiooni kataloog ja deskriptorite vahemälu
+- Seansi täitmine: täielik `parser -> plan -> exec -> sysview -> gen` torustik
+- DDL, DML, partitsioneerimine, indeksid, käivitajad ja PL/pgSQL rutiinid
+- Teise taseme olek (HNSW, GIN, täistekstotsing, ülekanne)
+- Kahepoolne loogiline replikatsioon ja laienduspulgikese host
 
-Protokollisõltumatud Keyspace, kataloogimuutuste tellimused, GC ja konfiguratsioon pärinevad [`anydb_runtime`](https://crates.io/crates/anydb_runtime) moodulist; jooneprotokollipõhine server pärineb `anydb_pg_server` moodulist.
+Protokollisõltumatu Keyspace, kataloogimuutuste tellimus, GC ja konfiguratsioon pärinevad [`anydb_runtime`](https://crates.io/crates/anydb_runtime); juhtme-protokolli server pärineb `anydb_pg_server`-ist.
 
-## Kasutusviis
+## Kasutamine
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` seob tegeliku tenantide autentimise, sissetuleva replikatsiooni, `pgoutput` väljamineku ja jooneprotokollipõhise serveri tüübi; rakenduskiht registreerib selle otse, täiteid ei ole vaja.
+`PgModule` seob kokku tegeliku organisatsiooni autentimise, sissetuleva replikatsiooni, `pgoutput` väljamineku ja juhtme-protokolli serveri tüüpide; rakenduskiht registreerib selle otse – vahepealseid tühikaluseid pole vaja.
 
 ## Omadused
 
-- Puuduvad omadused: mootori põhiosa
-- `mock`: aktiveerib protsessisisese TiKV/PD emulaatori testideks ja üksikmasina silumiseks
-- `pg_abi`: linkib kohalike C-laienduste hostiga
-- `builtin_all` ja üksikute laienduste omadused (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): aktiveerivad sisseehitatud laiendused
+- Ühtegi omadust pole lubatud: mootori tuum
+- `mock`: lubab protsessisisese TiKV/PD simulaatori testimiseks ja ühesõlmeliseks silumiseks
+- `pg_abi`: linkib natiivse C-laienduse hosti
+- `builtin_all` ja üksikud laienduse omadused (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): lubavad sisseehitatud laiendusi
 
-`mock` ei sisaldu avaldatud koostistes.
+`mock` on väljalaskeversioonidest välja jäetud.

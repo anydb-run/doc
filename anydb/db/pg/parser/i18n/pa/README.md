@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL ਫਰੰਟਐਂਡ: ਇੱਕੋ ਸਕੈਨ ਵਾਲਾ DFA ਟੋਕਨਾਈਜ਼ਰ, ਫਲੈਟ `AstArena` ਅਤੇ ਰਿਕਰਸਿਵ-ਡਿਸੈਂਟ ਪਾਰਸਰ।
+PostgreSQL 19 SQL ਫਰੰਟ-ਐੰਡ: ਇੱਕ-ਪਾਸ DFA ਲੈਕਸਰ, ਫਲੈਟ `AstArena`, ਅਤੇ ਰੀਕੁਰਸਿਵ ਡੈਸੈਂਟ ਪਾਰਸਰ।
 
-ਕਵੇਰੀਆਂ, DML, DDL, ਅਧਿਕਾਰ, ਲੈਣ-ਦੇਣ, ਡਾਇਗਨੋਸਟਿਕ ਸਟੇਟਮੈਂਟ, ਮਲਟੀ-ਟੈਨੈਂਟ ਵਿਸਤਾਰ ਅਤੇ ਲੌਜਿਕਲ ਰਿਪਲੀਕੇਸ਼ਨ ਕਮਾਂਡਾਂ ਨੂੰ ਸੰਭਾਲਦਾ ਹੈ, ਅਤੇ `i8`..`u128` ਵਿਸਤਾਰਿਤ ਪੂਰਨ-ਅੰਕ ਪ੍ਰਕਾਰ, `$n` ਅਤੇ `:name` ਪੈਰਾਮੀਟਰ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ।
+ਕੁਐਰੀਜ਼, DML, DDL, ਪ੍ਰਿਵਿਲੀਜ਼, ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ, ਡਾਇਗਨੋਸਟਿਕ ਬਿਆਨ, ਮਲਟੀ-ਓਰਗ ਐਕਸਟੈਂਸ਼ਨ, ਅਤੇ ਲਾਜ਼ੀਕਲ ਰਿਪਲੀਕੇਸ਼ਨ ਕਮਾਂਡਸ ਨੂੰ ਢੱਕਦਾ ਹੈ, `i8`..`u128` ਤੋਂ ਵਧਾਈਆਂ ਗਈਆਂ ਇੰਟੀਜਰ ਕਿਸਮਾਂ ਅਤੇ `$n` / `:name` ਪੈਰਾਮੀਟਰਾਂ ਨਾਲ।
 
-ਪਛਾਣਕਰਤਾ ਅਤੇ ਲਿਟਰਲ ਸਿੱਧੇ ਸੋਰਸ ਕੋਡ ਤੋਂ ਲਏ ਜਾਂਦੇ ਹਨ, ਕੀਵਰਡਾਂ ਨੂੰ ਕੰਪਾਈਲ-ਸਮੇਂ `phf` ਟੇਬਲ ਰਾਹੀਂ ਵਰਗੀਕ੍ਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਸਟੇਟਮੈਂਟ, ਐਕਸਪ੍ਰੈਸ਼ਨ ਅਤੇ ਕਲਾਜ਼ ਨੋਡ ਲਗਾਤਾਰ ਨੋਡ ਪੂਲ ਵਿੱਚ ਰੱਖੇ ਜਾਂਦੇ ਹਨ ਅਤੇ `StmtId`, `ExprAstId` ਤੇ `NodeList` ਰਾਹੀਂ ਐਡਰੈੱਸ ਕੀਤੇ ਜਾਂਦੇ ਹਨ—ਕੋਈ ਵੀ ਨੋਡ `Box` ਜਾਂ ਨੈਸਟਡ `Vec` ਪੈਦਾ ਨਹੀਂ ਕਰਦਾ।
+ਪਹਿਚਾਣਕਾਰੀਆਂ ਅਤੇ ਲਿਟਰਲਸ ਸਰੋਤ ਤੋਂ ਸਿੱਧੇ ਤੌਰ 'ਤੇ ਉਧਾਰੇ ਜਾਂਦੇ ਹਨ; ਕੀਵਰਡਸ ਕੰਪਾਈਲ-ਟਾਈਮ `phf` ਟੇਬਲ ਰਾਹੀਂ ਵਰਗੀਕ੍ਰਿਤ ਕੀਤੇ ਜਾਂਦੇ ਹਨ। ਸਟੇਟਮੈਂਟ, ਪ੍ਰਗਟਾਵਾ, ਅਤੇ ਵਾਕੰਸ਼ ਨੋਡ ਇੱਕ ਲਗਾਤਾਰ ਨੋਡ ਪੂਲ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ ਜੋ `StmtId`, `ExprAstId`, ਅਤੇ `NodeList` ਰਾਹੀਂ ਸੰਬੋਧਿਤ ਹੁੰਦਾ ਹੈ; ਕੋਈ ਵੀ ਨੋਡ ਵੱਖਰੇ ਤੌਰ 'ਤੇ `Box` ਜਾਂ ਨੈਸਟਡ `Vec` ਨਹੀਂ ਵੰਡਦਾ।
 
 ## ਵਰਤੋਂ
 
-ਕਵੇਰੀ ਪਾਰਸ ਕਰੋ ਅਤੇ CTE ਤੇ ਸੈੱਟ ਓਪਰੇਸ਼ਨਾਂ ਦੀ ਜਾਂਚ ਕਰੋ:
+ਕੁਏਰੀ ਦਾ ਪਰਸ ਕਰੋ ਅਤੇ CTE ਅਤੇ ਸੈੱਟ ਆਪਰੇਸ਼ਨਾਂ ਦੀ ਜਾਂਚ ਕਰੋ:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // ਰਿਕਰਸਿਵ CTE ਪਾਰਸ ਕਰੋ
+  // ਰਿਕੁਰਸਿਵ CTE ਦਾ ਪਰਸ ਕਰੋ
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML ਪਾਰਸ ਕਰੋ ਅਤੇ ਟਕਰਾਅ-ਸੰਭਾਲ ਤੇ `RETURNING` ਦੀ ਜਾਂਚ ਕਰੋ:
+DML ਦਾ ਪਰਸ ਕਰੋ ਅਤੇ ਖ਼ਿਲਾਫ਼ੀ ਸੰਭਾਲ ਅਤੇ `RETURNING` ਦੀ ਜਾਂਚ ਕਰੋ:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // ਕਈ-ਪੰਕਤੀ VALUES, ON CONFLICT ਅਤੇ RETURNING
+  // ਮਲਟੀ-ਰਾਅ VALUES, ON CONFLICT, ਅਤੇ RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-ਜਦੋਂ ਸਿਰਫ਼ ਐਕਸਪ੍ਰੈਸ਼ਨ ਪਾਰਸ ਕਰਨੀ ਹੋਵੇ, ਤਾਂ `parse_expression` ਵਰਤੋ:
+ਜਦੋਂ ਸਿਰਫ਼ ਪ੍ਰਗਟਾਵੇ ਪਰਸ ਕਰਨੇ ਹੋਣ ਤਾਂ `parse_expression` ਵਰਤੋਂ ਕਰੋ:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // ਵਿਸਤਾਰਿਤ ਪ੍ਰਕਾਰ ਅਤੇ ਨਾਮ-ਅਭਿਵਿੱਖਿਤ ਪੈਰਾਮੀਟਰ
+  // ਵਿਸਤ੍ਰਿਤ ਟਾਈਪਸ ਅਤੇ ਨਾਮਕ ਪੈਰਾਮੀਟਰ
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -69,71 +69,71 @@ fn main() -> anydb_parser::Result<()> {
 
 ## ਸਟੇਟਮੈਂਟ ਕਵਰੇਜ
 
-ਕਵੇਰੀ ਅਤੇ ਡਾਟਾ ਸੰਚਾਲਨ:
+ਕੁਏਰੀਆਂ ਅਤੇ ਡਾਟਾ ਮੈਨੀਪੂਲੇਸ਼ਨ:
 
-- `SELECT`: `WITH [RECURSIVE]`, ਸੈੱਟ ਓਪਰੇਸ਼ਨ, ਗਰੁੱਪਿੰਗ ਸੈੱਟ, ਵਿੰਡੋ, `ORDER BY`/`LIMIT`/`FETCH`, ਲਾਈਨ ਲਾਕ, `FROM` ਫੰਕਸ਼ਨ, `WITH ORDINALITY` ਅਤੇ `ROWS FROM`।
-- ਵੈਕਟਰ ਓਪਰੇਟਰ `<->`, `<=>`, `<#>` ਅਤੇ `<+>` ਆਮ ਓਪਰੇਟਰ ਪ੍ਰਾਥਮਿਕਤਾ ਅਨੁਸਾਰ ਪਾਰਸ ਕੀਤੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਟਾਰਗੇਟ ਕਾਲਮ, `WHERE` ਤੇ `ORDER BY` ਵਿੱਚ ਵਰਤੇ ਜਾ ਸਕਦੇ ਹਨ।
-- `INSERT`: ਕਈ-ਪੰਕਤੀ `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`।
-- PG 19 `DO SELECT` ਸਿੰਟੈਕਸ ਚੈੱਕ: ਜੇ `RETURNING` ਗਾਇਬ ਹੋਵੇ, ਆਰਬਿਟ੍ਰੇਸ਼ਨ ਟਾਰਗੇਟ ਗਾਇਬ ਹੋਵੇ, ਜਾਂ `RETURNING WITH` ਐਲਿਆਸ ਟਕਰਾਏ, ਤਾਂ ਪਾਰਸਿੰਗ ਸਮੇਂ `42601` ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਜੇ ਸਿਰਫ਼ ਇੱਕ ਪਾਸੇ ਰੀਰਾਈਟ ਕੀਤਾ ਜਾਵੇ, ਤਾਂ ਸਪਸ਼ਟ ਐਲਿਆਸ ਦਾ ਦੂਜੇ ਪਾਸੇ ਦੇ ਡਿਫਾਲਟ `old`/`new` ਨਾਲ ਨਾਮ-ਟਕਰਾਅ ਵੀ ਤਰੁੱਟੀ ਪੈਦਾ ਕਰਦਾ ਹੈ।
+- `SELECT`: `WITH [RECURSIVE]`, ਸੈੱਟ ਆਪਰੇਸ਼ਨ, ਗਰੁੱਪਿੰਗ ਸੈੱਟਸ, ਵਿੰਡੋਜ਼, `ORDER BY`/`LIMIT`/`FETCH`, ਰਾਅ ਲਾਕਿੰਗ, `FROM` ਫੰਕਸ਼ਨ, `WITH ORDINALITY`, ਅਤੇ `ROWS FROM`।
+- ਵੈਕਟਰ ਆਪਰੇਟਰ `<->`, `<=>`, `<#>`, `<+>` ਜਨਰਲ ਆਪਰੇਟਰ ਪ੍ਰੀਸੀਡੈਂਸ ਨਾਲ ਪਰਸ ਕੀਤੇ ਜਾਂਦੇ ਹਨ ਅਤੇ ਟਾਰਗਟ ਕਾਲਮਾਂ, `WHERE`, ਅਤੇ `ORDER BY` ਵਿੱਚ ਆ ਸਕਦੇ ਹਨ।
+- `INSERT`: ਬਹੁ-ਰੋਅ `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`।
+- PG 19 `DO SELECT` syntax gating: `RETURNING` ਦੀ ਘਾਟ, arbitration target ਦੀ ਘਾਟ, ਜਾਂ `RETURNING WITH` alias ਟੱਕਰ – ਸਾਰੇ ਪਾਰਸ ਸਮੇਂ `42601` ਮਿਲਾਉਂਦੇ ਹਨ; ਜਦੋਂ ਸਿਰਫ਼ ਇੱਕ ਪਾਸਾ ਦੁਬਾਰਾ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਖ਼ਾਸ alias ਜੋ ਦੂਜੇ ਪਾਸੇ ਦੇ ਡਿਫੌਲਟ `old`/`new` ਨਾਲ ਟੱਕਰਦਾ ਹੈ, ਉਹ ਵੀ ਗਲਤੀ ਪੈਦਾ ਕਰਦਾ ਹੈ।
 - `UPDATE`: `SET` ਅਸਾਈਨਮੈਂਟ, `FROM`, `WHERE CURRENT OF`, `RETURNING`।
-- `DELETE`：`USING`、`WHERE CURRENT OF`、`RETURNING`।
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, ਸਰੋਤ ਜੋੜਨਾ, `RETURNING`।
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/ਪਾਥ/`PROGRAM`, ਕਵੇਰੀ ਸਰੋਤ ਅਤੇ ਸਾਰੇ ਵਿਕਲਪ ਰੂਪ।
+- `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`।
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, join source, `RETURNING`।
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/path/`PROGRAM`, query source, ਅਤੇ ਸਾਰੇ option ਫਾਰਮ।
 
-DDL ਅਤੇ ਅਧਿਕਾਰ:
+DDL ਅਤੇ ਹੱਕ:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, ਅਤੇ `tenant` ਵਰਗੇ ਸੈਸ਼ਨ ਪੈਰਾਮੀਟਰਾਂ ਲਈ `SET`/`SHOW`/`RESET`।
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, ਅਤੇ `SET`/`SHOW`/`RESET` ਰਾਹੀਂ `org` ਵਰਗੇ ਸੈਸ਼ਨ ਪੈਰਾਮੀਟਰ।
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`।
-- ਕਾਲਮ ਬੰਧਨ, ਤਾਲਿਕਾ ਬੰਧਨ, ਮੁੱਖ ਅਤੇ ਬਾਹਰੀ ਕੁੰਜੀਆਂ, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` ਦੇ `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, ਆਇਡੈਂਟਿਟੀ ਕਾਲਮ।
-- `INDEX` ਦੇ `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, ਭਾਗਿਕ ਇੰਡੈਕਸ ਅਤੇ ਐਕਸੈਸ ਮੈਥਡ, ਜਿਨ੍ਹਾਂ ਵਿੱਚ `hnsw`/`ivfflat` ਦੇ `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` ਓਪਰੇਟਰ ਕਲਾਸ਼ ਸ਼ਾਮਲ ਹਨ।
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (ਕਾਲਮ ਸੂਚੀ ਅਤੇ `WHERE`), `FOR TABLES IN SCHEMA`।
-- `CREATE/ALTER/DROP SUBSCRIPTION`: ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ, ਪਬਲੀਕੇਸ਼ਨ ਸੂਚੀ, `REFRESH`, `ENABLE`/`DISABLE` ਅਤੇ ਵਿਕਲਪ।
-- `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`
-- ਰੋ-ਲੈਵਲ ਸੁਰੱਖਿਆ: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`、`CREATE/ALTER/DROP POLICY`।
-- `CREATE/DROP TRIGGER`、`CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`।
+- ਕਾਲਮ constraints, ਟੇਬਲ constraints, primary/foreign keys, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` ਵਾਲਾ `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT`, ਅਤੇ identity columns।
+- `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, partial indexes, ਅਤੇ access methods ਵਾਲਾ `INDEX`, ਜਿਸ ਵਿੱਚ `hnsw`/`ivfflat` ਲਈ `vector_l2_ops`, `vector_cosine_ops`, ਅਤੇ `vector_ip_ops` operator classes ਸ਼ਾਮਲ ਹਨ।
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (ਕਾਲਮ list ਅਤੇ `WHERE`), `FOR TABLES IN SCHEMA`।
+- `CREATE/ALTER/DROP SUBSCRIPTION`: connection string, publication list, `REFRESH`, `ENABLE`/`DISABLE`, ਅਤੇ options।
+- `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`।
+- Row-level security: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`।
+- `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`।
 
-ਨਿਯੰਤਰਣ ਅਤੇ ਵਿਦਾਨਗੀ:
+Control ਅਤੇ diagnostics:
 
-- `BEGIN`/`START TRANSACTION`、`COMMIT`、`ROLLBACK`、`SAVEPOINT`、`RELEASE`、`ROLLBACK TO`।
-- `PREPARE`/`EXECUTE`/`DEALLOCATE`、`SET`/`SHOW`/`RESET`।
-- `EXPLAIN` ਦੇ `ANALYZE`、`BUFFERS`、`VERBOSE`、`COSTS`、`SETTINGS`、`WAL`、`TIMING`、`SUMMARY`、`MEMORY`、`SERIALIZE [TEXT|BINARY]`、`TIKV` ਅਤੇ `FORMAT` ਵਿਕਲਪ, ਅਤੇ `DO $$ ... $$`।
-- ਢਾਂਚਾਗਤ ਯੂਟਿਲਿਟੀ ਕੁਥਨ: `VACUUM`、`ANALYZE`/`ANALYSE`、`CALL`、`REFRESH MATERIALIZED VIEW [CONCURRENTLY]`、`UNLISTEN`、`DISCARD`।
+- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`।
+- `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`।
+- `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`, ਅਤੇ `FORMAT` options ਵਾਲਾ `EXPLAIN`, ਤੇ ਇਸ ਤੋਂ ਇਲਾਵਾ `DO $$ ... $$`।
+- Utility statements: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`।
 
-ਉਹ PostgreSQL ਸਟੇਟਮੈਂਟ ਜਿਨ੍ਹਾਂ ਦਾ ਵੱਖਰੇ-ਵੱਖਰੇ ਮਾਡਲਿੰਗ ਨਹੀਂ ਕੀਤਾ ਗਿਆ (ਜਿਵੇਂ `REINDEX`), ਉਹ ਬਰੈਕੇਟ-ਜੋੜੀ ਜਾਂਚ ਪਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ `Stmt::Generic` ਵਜੋਂ ਕੀਵਰਡ ਅਤੇ ਰੇਂਜ ਕਾਇਮ ਰੱਖਦੇ ਹਨ; ਅਣਜਾਣ ਸ਼ਬਦਾਂ ਜਾਂ ਅੰਕਾਂ ਨਾਲ ਸ਼ੁਰੂ ਹੋਣ ਵਾਲੇ ਅਮਾਨ ਸਟੇਟਮੈਂਟ ਸਿੱਧੇ ਤੌਰ 'ਤੇ ਤਰੁੱਟੀ ਦਿੰਦੇ ਹਨ।
+PostgreSQL ਦੇ ਉਹ ਕਥਨ ਜੋ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਮੋਡਲ ਨਹੀਂ ਕੀਤੇ ਗਏ (ਜਿਵੇਂ `REINDEX`), ਬ੍ਰੈਕੇਟ-ਮੈਚਿੰਗ ਪ੍ਰਮਾਣਿਕਤਾ ਨਿਵਾਰਕ ਬਿਹਾਰ ਤੋਂ ਬਾਅਦ ਅਪਣੇ ਕੀਵਰਡ ਅਤੇ ਸਕੋਪ `Stmt::Generic` ਵਜੋਂ ਰੱਖਦੇ ਹਨ; ਅਜਾਣਿਆ ਸ਼ਬਦ ਜਾਂ ਅੰਕ ਨਾਲ ਸ਼ੁਰੂ ਹੋਣ ਵਾਲੇ ਅਸਮੱਕਥਨ ਗਲਤੀ ਵਜੋਂ ਰੱਦ ਕੀਤੇ ਜਾਂਦੇ ਹਨ।
 
-walsender ਕਾਪੀ ਟੈਕਸਟ ਪ੍ਰੋਟੋਕੋਲ ਨੂੰ ਇੱਕ ਅਲੱਗ ਐਂਟਰੀ ਪੁਆਇੰਟ ਰਾਹੀਂ ਪਾਰਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, SQL ਲੈਕਸਰ ਨੂੰ ਛੱਡ ਕੇ, `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` ਅਤੇ `START_REPLICATION` ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ।
+walsender ਟੈਕਸਟ ਰਿਪਲੀਕੇਸ਼ਨ ਪ੍ਰੋਟੋਕੋਲ ਇੱਕ ਵਿਭਿੰਨ entry point ਦੁਆਰਾ ਪਾਰਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਜੋ SQL lexer ਨੂੰ ਪਾਰ ਕਰਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, ਅਤੇ `START_REPLICATION` ਸ਼ਾਮਲ ਹਨ।
 
 ## ਇੰਟਰਫੇਸ
 
 ### ਐਂਟਰੀ ਪੁਆਇੰਟ
 
-- `parse`: `;` ਨਾਲ ਵੱਖ ਕੀਤੇ ਕਈ ਸਟੇਟਮੈਂਟ ਪਾਰਸ ਕਰਦਾ ਹੈ, `Parsed` (`AstArena` ਅਤੇ ਟਾਪ-ਲੈਵਲ `StmtId` ਲਿਸਟ) ਵਾਪਸ ਕਰਦਾ ਹੈ।
-- `parse_with`: `ParseOpt` ਅਨੁਸਾਰ ਕਈ ਸਟੇਟਮੈਂਟ ਪਾਰਸ ਕਰਦਾ ਹੈ; ਰਿਕਰਸ਼ਨ ਡੂੰਘਾਈ ਦੀ ਉੱਪਰਲੀ ਹੱਦ ਘਟਾਈ ਜਾ ਸਕਦੀ ਹੈ।
-- `parse_expression`: ਇੱਕੋ ਐਕਸਪ੍ਰੈਸ਼ਨ ਪਾਰਸ ਕਰਦਾ ਹੈ, arena ਅਤੇ `ExprAstId` ਵਾਪਸ ਕਰਦਾ ਹੈ।
-- `parse_expression_with`: `ParseOpt` ਅਨੁਸਾਰ ਇੱਕੋ ਐਕਸਪ੍ਰੈਸ਼ਨ ਪਾਰਸ ਕਰਦਾ ਹੈ।
-- `parse_replication_cmd`: ਇੱਕ walsender ਕਾਪੀ ਕਮਾਂਡ ਪਾਰਸ ਕਰਦਾ ਹੈ, `ReplicationCmd` ਵਾਪਸ ਕਰਦਾ ਹੈ।
-- `Lexer`: ਇੱਕ-ਇੱਕ ਕਰਕੇ `Token` ਉਤਪਾਦਨ ਕਰਦਾ ਹੈ।
-- `lookup`: ਕੰਪਾਈਲ-ਟਾਈਮ ਕੀਵਰਡ ਟੇਬਲ ਵਿੱਚ ਖੋਜ ਕਰਦਾ ਹੈ।
+- `parse`: ਵੱੱਕ `;`-ਤਕਸੀਰ ਆਂ ਕਥਨਾਂ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ ਅਤੇ ਇੱਕ `Parsed` ਮੁੜ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ (ਇੱਕ `AstArena` ਸਮੇਤ top-level `StmtId` ਦੀ ਸੂਚੀ)।
+- `parse_with`: `ParseOpt` ਅਨੁਸਾਰ ਵੱੱਕ ਕਥਨਾਂ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ; ਰਿਕਰਜ਼ਨ ਡੂੰਘਾਈ ਦੀ ਸੀਮਾ ਘਟਾਈ ਜਾ ਸਕਦੀ ਹੈ।
+- `parse_expression`: ਇੱਕੋ ਵਿਅੰਜਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ ਅਤੇ arena ਅਤੇ ਇੱਕ `ExprAstId` ਮੁੜ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ।
+- `parse_expression_with`: `ParseOpt` ਅਨੁਸਾਰ ਇੱਕੋ ਵਿਅੰਜਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ।
+- `parse_replication_cmd`: walsender ਰਿਪਲੀਕੇਸ਼ਨ ਕਮਾਂਡ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ ਅਤੇ ਇੱਕ `ReplicationCmd` ਮੁੜ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ।
+- `Lexer`: ਇੱਕੋ ਸਮੇਂ ਇੱਕ `Token` ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ।
+- `lookup`: ਕੰਪਾਈਲ-ਸਮੇਂ ਦੇ ਕੀਵਰਡ ਟੇਬਲ ਦੀ ਪੁੱਛਗਿੱਛ ਕਰਦਾ ਹੈ।
 
-### ਨੋਡ ਪੂਲ
+### ਨੋਡ ਖ਼ਾਨੇ
 
-- `AstArena`: ਇੱਕੋ ਨੋਡ ਪੂਲ ਅਤੇ ਉਪ-ਨੋਡ ਲਿੰਕ ਪੂਲ; `push`, `push_expr`, `push_stmt`, `push_list`।
-- `StmtId`, `ExprAstId`, `NodeId`: `u32` ਇੰਡੈਕਸ ਹੈਂਡਲ; `Span` ਬਾਈਟ ਰੇਂਜ ਦਰਜ ਕਰਦਾ ਹੈ।
-- `NodeList`: ਲਗਾਤਾਰ ਉਪ-ਨੋਡ ਰੇਂਜ, `list_slice` ਅਤੇ `list_iter` ਲਈ ਐਲੋਕੇਸ਼ਨ ਦੀ ਲੋੜ ਨਹੀਂ।
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` ਅਤੇ `Generic`।
+- `AstArena`: ਇੱਕੋ ਨੋਡ ਖ਼ਾਨਾ ਅਤੇ sub-node link ਖ਼ਾਨਾ; `push`, `push_expr`, `push_stmt`, `push_list`।
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` ਇੰਡੈਕਸ ਹੈਂਡਲ; `Span` ਇੱਕ ਬਾਈਟ ਰੇਂਜ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ।
+- `NodeList`: ਇੱਕ continuous sub-node ਰੇਂਜ; `list_slice` ਅਤੇ `list_iter` ਕੋਈ allocation ਦੀ ਲੋੜ ਨਹੀਂ।
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify`, ਅਤੇ `Generic`।
 
-### ਐਕਸਪ੍ਰੈਸ਼ਨ
+### ਵਿਅੰਜਨ
 
-- `Expr`: ਕਾਲਮ ਰੈਫਰੈਂਸ, ਲਿਟਰਲ, ਪੈਰਾਮੀਟਰ, ਯੂਨਰੀ/ਬਾਇਨਰੀ ਓਪਰੇਸ਼ਨ, `IS` ਸੀਰੀਜ਼ ਪ੍ਰੈਡੀਕੇਟ, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, ਕਾਸਟ, ਇੰਡੈਕਸ, ਫੀਲਡ ਸੀਲੈਕਸ਼ਨ, ਫੰਕਸ਼ਨ ਕਾਲ, `CASE`, ਐਰੇ, ਰਾਅ ਕੰਸਟ੍ਰਕਸ਼ਨ, ਸਬਕਵੇਰੀ, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`।
-- `TypeName`: ਕੁਆਲੀਫਾਈਡ ਨਾਮ, ਟਾਈਪ ਮੋਡੀਫਾਇਰ, ਐਰੇ ਡਾਇਮੈਂਸ਼ਨ ਅਤੇ ਪਾਰਸ ਕੀਤਾ `SqlType`।
+- `Expr`: ਕਾਲਮ ਰਿਫ਼ਰੈਂਸ, literals, parameters, unary/binary ਓਪਰੇਸ਼ਨ, `IS`-ਪਰਿਵਾਰ predicates, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, casts, subscripts, field selection, function calls, `CASE`, arrays, row constructors, subqueries, `EXISTS`, `COLLATE`, `AT TIME ZONE`, ਅਤੇ `DEFAULT`।
+- `TypeName`: Qualified names, type modifiers, array dimensions, ਅਤੇ ਵਿਸ਼ਲੇਸ਼ਿਤ `SqlType`।
 
-### ਡਾਇਗਨੋਸਟਿਕਸ
+### ਪਸ਼ਚਾਨਕ
 
-- `Error`: ਕੈਟੇਗਰੀ, ਸੁਨੇਹਾ, ਲਾਈਨ, ਕਾਲਮ ਅਤੇ ਬਾਈਟ ਆਫਸੈੱਟ; `sqlstate` ਵਜੋਂ `42601`, `54001` ਜਾਂ `22025` ਵਾਪਸ ਕਰਦਾ ਹੈ, `to_pg_diag` ਨਾਲ ਆਨਲਾਈਨ ਸਥਾਨ ਸ਼ਾਮਲ ਹੁੰਦਾ ਹੈ।
-- ਨੈਸਟਿੰਗ ਡੂੰਘਾਈ `ParseOpt::max_depth` (ਡਿਫਾਲਟ 192, ਸਿਫ਼ਰ ਮੁੱਲ ਨਾਲ ਡਿਫਾਲਟ ਮੁੜ ਲਾਗੂ) ਤੋਂ ਵੱਧ ਹੋਣ 'ਤੇ `stack depth limit exceeded` ਵਾਪਸ ਕਰਦਾ ਹੈ।
+- `Error`: ਕਿਥਿਗਤਾ, ਸੁਨੇਹਾ, ਲਾਈਨ, ਕਾਲਮ, ਅਤੇ ਬਾਈਟ offset; `sqlstate` `42601`, `54001`, ਜਾਂ `22025` ਮੁੜ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ; `to_pg_diag` online position ਸ਼ਾਮਲ ਕਰਦਾ ਹੈ।
+- ਜੇ ਨਸਤ ਕਰਤੱਬ `ParseOpt::max_depth` ਤੋਂ ਵੱਧ ਜਾਂਦਾ ਹੈ (default 192; zero ਮੁੱਲ default ਨੂੰ ਮੁੜ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ), ਤਾਂ `stack depth limit exceeded` ਮੁੜ ਪ੍ਰਦਾਨ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
 
-## ਰਿਗ੍ਰੈਸ਼ਨ ਐਂਟਰੀ ਗੇਟ
+## ਰੈਗਰੈਸ਼ਨ gate
 
-ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਟੈਸਟ `tool/pg_manifest.json` ਵਿੱਚਲੇ ਸਾਰੇ Tier-1 ਸੂਟ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ `pg/src/test/regress/sql` ਦੇ ਸਟੇਟਮੈਂਟਾਂ ਨੂੰ ਇੱਕ-ਇੱਕ ਕਰਕੇ ਪਾਰਸ ਕਰਦਾ ਹੈ।
+ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਟੈਸਟ `tool/pg_manifest.json` ਤੋਂ ਸਾਰੇ Tier-1 ਸੂਟ ਲੋਡ ਕਰਦੇ ਹਨ ਅਤੇ `pg/src/test/regress/sql` ਵਿੱਚ ਹਰ ਬਾਣੀ ਨੂੰ ਅਲੱਗ-ਅਲੱਗ ਪਾਰਸ ਕਰਦੇ ਹਨ।
 
-ਕੇਵਲ `expected` ਵਿੱਚ ਗਲਤੀ ਵਜੋਂ ਚਿੰਨ੍ਹਿਤ ਨੈਗੇਟਿਵ ਕੇਸ, ਅਤੇ psql ਵੇਰੀਏਬਲ ਡੀਸ਼ਰਾਈਨਿੰਗ (`:name`), `\p`/`\r` ਕਵੇਰੀ ਬਫ਼ਰ ਆਦਿ ਜਿਹੇ ਸਰਵਰ ਨੂੰ ਨਾ ਭੇਜੇ ਜਾਣ ਵਾਲੇ ਫਿਕਚਰ ਟੁਕੜੇ ਛੱਡੇ ਜਾਂਦੇ ਹਨ; ਬਾਕੀ ਸਾਰੇ Tier-1 ਸਟੇਟਮੈਂਟਾਂ ਲਈ ਪਾਰਸਿੰਗ ਫੇਲ੍ਹ ਜ਼ੀਰੋ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।
+ਸਿਰਫ਼ ਉਹ ਨਕਸ਼ਾਲੀ ਉਦਾਹਰਨਾਂ ਜੋ `expected` ਵਿੱਚ ਗਲਤੀਆਂ ਵਜੋਂ ਚਿਹਨ੍ਜਿਤ ਹਨ, ਅਤੇ ਉਹ ਫਿਕਸ਼ਰ ਖੰਡ ਜੋ ਕਦੇ ਸਰਵਰ ਨੂੰ ਭੇਜੇ ਨਹੀਂ ਜਾਂਦੇ—ਜਿਵੇਂ psql ਚਰ ਵਸਤਿ ਵਿਸਤਾਰ (`:name`) ਅਤੇ `\p`/`\r` ਕਵਰੀ-ਬੂਫਰ ਕਮਾਂਡ—ਛੱਡ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ; ਬਾਕੀ ਸਾਰੇ Tier-1 ਬਾਣੀਆਂ ਨੂੰ ਸਿਫ਼ਰ ਬੇਵਜ਼ ਵਿੱਚ ਪਾਰਸ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ।

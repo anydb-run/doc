@@ -1,18 +1,18 @@
 # anydb_pg_err
 
-Metadati condivisi per la diagnostica di PostgreSQL 19, il catalogo SQLSTATE e i tipi e le funzioni integrate in `db/pg/*`.
+Diagnostica di PostgreSQL 19, la directory SQLSTATE e i metadati condivisi dei tipi e delle funzioni integrate in `db/pg/*`.
 
-## Struttura dei moduli
+## Struttura del modulo
 
-- `pg_err`: `PgDiag` è il payload diagnostico della linea PostgreSQL, alias del condiviso `anydb_base::SqlDiag`.
-- `pg_err_gen`: genera costanti SQLSTATE, nomi di condizione e template di messaggio; espone all'esterno `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` e `lookup_errmsg_sqlstate`.
-- `oid`: `OidMap` mantiene gli OID di `pg_type` e gli OID degli array; è l'unica fonte di numerazione dei tipi PostgreSQL in tutto il workspace.
-- `pg_type`: `PgTypeMeta` fornisce in modo unificato `oid`, `typname`, `typlen`, `typalign`, `typbyval`, `typarray` e `typelem` per ciascun tipo, offrendo anche la mappatura dei nomi dei tipi estesi e la risoluzione dei nomi di tipo.
-- `builtin`: tabella generale dei nomi delle funzioni integrate, consultata congiuntamente da binder, deparser e dizionario `pg_proc`.
+- `pg_err`: `PgDiag` è il payload diagnostico per le connessioni PostgreSQL, aliasizzato al tipo condiviso `anydb_base::SqlDiag`.
+- `pg_err_gen`: Costanti SQLSTATE generate, nomi delle condizioni e modelli di messaggio; espone `SQLSTATE_*`, `lookup_sqlstate`, `lookup_condition` e `lookup_errmsg_sqlstate`.
+- `oid`: `OidMap` gestisce gli OID e gli OID degli array da `pg_type`, fungendo da fonte unica per i numeri dei tipi PostgreSQL in tutto lo spazio di lavoro.
+- `pg_type`: `PgTypeMeta` fornisce in modo uniforme l'`oid`, il `typname`, il `typlen`, la `typalign`, la `typbyval`, il `typarray` e il `typelem` di ogni tipo, offrendo anche le mappature dei nomi dei tipi di estensione e la risoluzione dei nomi dei tipi.
+- `builtin`: Un registro completo dei nomi delle funzioni integrate, condiviso dal binder, dal deparser e dal dizionario `pg_proc`.
 
-## Caratteristiche
+## Funzionalità
 
-Le caratteristiche predefinite sono vuote. `errmsg-lookup` viene abilitata solo quando strumenti o test necessitano di risolvere i template di messaggio PostgreSQL tramite SQLSTATE; le immagini di produzione non la includono per impostazione predefinita:
+Nessuna funzionalità è abilitata per impostazione predefinita. `errmsg-lookup` è abilitata solo quando uno strumento o un test necessita di effettuare una ricerca inversa dei modelli di messaggio PostgreSQL tramite SQLSTATE; le immagini di produzione non includono questa tabella per impostazione predefinita:
 
 ```text
 cargo test -p anydb_pg_err --features errmsg-lookup
@@ -20,6 +20,6 @@ cargo test -p anydb_pg_err --features errmsg-lookup
 
 ## Metadati dei tipi
 
-`OidMap` e `PgTypeMeta` sono condivisi da `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` e `db/pg/sysview`. Le righe del catalogo `pg_type`, il `typlen` nelle descrizioni di riga e le dichiarazioni di tipi estesi nella replica logica attingono tutte da qui, evitando che ogni livello mantenga una propria tabella numerica.
+`OidMap` e `PgTypeMeta` sono condivisi da `db/pg/proto`, `db/pg/repl`, `db/pg/binder`, `db/pg/deparse`, `db/pg/plpgsql` e `db/pg/sysview`. I valori `typlen` nelle righe della directory `pg_type` e nelle descrizioni delle righe, così come le dichiarazioni dei tipi di estensione per la replica logica, provengono tutti da qui, per evitare che ogni livello mantenga la propria tabella numerica.
 
-I tipi estesi coprono `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` e `clob`; gli OID degli scalari e degli array unidimensionali ricadono tutti nell'intervallo riservato successivo a `OidMap::EXT_BASE`.
+I tipi di estensione coprono `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`, `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` e `clob`. Gli OID sia per gli scalari che per gli array a una dimensione rientrano nell'intervallo riservato successivo a `OidMap::EXT_BASE`.

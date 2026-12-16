@@ -1,22 +1,22 @@
 # anydb_parser
 
-PostgreSQL 19 SQL முன்புறம்: ஒருமுறை ஸ்கேன் DFA வார்த்தைவாக்கி, தட்டையான `AstArena` மற்றும் மீள்வினை இறங்குபடி விவரணர்.
+PostgreSQL 19 SQL முன்புறம்: ஒற்றை-பயண DFA லெக்ஸர், தட்டையான `AstArena`, மற்றும் மீளச்செல்லும் இறங்குதல் பார்சர்.
 
-வினவல்கள், DML, DDL, அனுமதிகள், பரிவர்த்தனைகள், பரிசோதனை உத்திகள், பல வாடிக்கையாளர் விரிவாக்கங்கள் மற்றும் தர்க்கப்பூர்வப் பிரதிப்பெருக்கக் கட்டளைகளை உள்ளடக்கியது; `i8`..`u128` விரிவாக்க முழு எண் வகைகள், `$n` மற்றும் `:name` அளவுருக்களையும் வழங்குகிறது.
+கேள்விகள், DML, DDL, சுயாதீனங்கள், பரிவர்த்தனைகள், கண்காணிப்பு கூற்றுகள், பல-மைப்புகள் நீட்டிப்புகள், மற்றும் தர்க்க ரீதியான நகலெடுத்தல் கட்டளைகளை உள்ளடக்குகிறது; `i8` முதல் `u128` வரையிலான நீட்டிக்கப்பட்ட முழு எண் வகைகள் மற்றும் `$n` / `:name` அளவுருக்களுடன்.
 
-அடையாளங்கள் மற்றும் மதிப்புக் குறியீடுகள் மூலக்கோடியிலிருந்து நேரடியாகக் கொடுக்கப்படுகின்றன; முக்கியச் சொற்கள் தொகுப்புநேர `phf` அட்டவணை மூலம் வகைப்படுத்தப்படுகின்றன; உத்திகள், கோவைகள் மற்றும் பிரிவு நோடுகள் தொடர்ச்சியான நோடுத் தொகுப்பில் வைக்கப்பட்டு, `StmtId`, `ExprAstId` மற்றும் `NodeList` மூலம் முகவரிடப்படுகின்றன; தனி நோடு ஒன்றும் `Box` அல்லது உள்வரிசை `Vec`-ஐ உருவாக்குவதில்லை.
+அடையாளங்களும் நிலையான மதிப்புகளும் மூலத்திலிருந்தே நேரடியாகக் கடனாகப் பெறப்படுகின்றன; சொற்கள் கோடிப்பெய்தல் நேரத்தில் உருவாக்கப்பட்ட `phf` அட்டவணை மூலம் வகைப்படுத்தப்படுகின்றன. கூற்று, கோப்பு, மற்றும் வாக்கியக் கிளை நோட்கள் `StmtId`, `ExprAstId`, மற்றும் `NodeList` மூலம் முகவரிடப்படும் தொடர்ச்சியான நோட் தொகுப்பில் அமைந்துள்ளன; எந்தத் தனி நோடமும் `Box` அல்லது கூட்டு `Vec` ஐ ஒதுக்குவதில்லை.
 
 ## பயன்பாடு
 
-வினவலை விவரணம் செய்து CTE மற்றும் தொகுதி இயல்பாக்கங்களைச் சரிபார்க்கவும்:
+ஒரு கேள்வியைப் பார்ஸ் செய்து CTEகள் மற்றும் தொகுதி செயல்பாடுகளை ஆராயுங்கள்:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // மீள்வினை CTE விவரணம்
+  // மீளச்செல்லும் CTE-ஐப் பார்ஸ் செய்யுங்கள்
   let parsed = parse(
-    "WITH RECURSIVE t(n) AS \
+    WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
      SELECT * FROM t",
   )?;
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML-ஐ விவரணம் செய்து மோதல் கையாளுதல் மற்றும் `RETURNING`-ஐச் சரிபார்க்கவும்:
+DML ஐ பரிசீலித்து மோதல் கையாலை மற்றும் `RETURNING` ஐ ஆராயவும்:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // பல வரி VALUES, ON CONFLICT மற்றும் RETURNING
+  // பல வரிசை VALUES, ON CONFLICT, மற்றும் RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-கோவைகளை மட்டும் விவரணம் செய்யும்போது `parse_expression`-ஐப் பயன்படுத்தவும்:
+வெளிப்படைகளை மட்டும் பரிசீலிக்கும்போது `parse_expression` ஐ பயன்படுத்தவும்:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // விரிவாக்க வகைகள் மற்றும் பெயரிடப்பட்ட அளவுருக்கள்
+  // நீட்டிப்பு வகைகள் மற்றும் பெயரிட்ட மாறிகள்
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## உத்திகளின் வரம்பு
+## கட்டளையம் ஆவரணம்
 
-வினவல்கள் மற்றும் தரவு இயக்கங்கள்:
+வினவல்கள் மற்றும் தரவு மாற்றம்:
 
-- `SELECT`: `WITH [RECURSIVE]`, தொகுதி இயல்பாக்கங்கள், குழுப்படுத்தல் தொகுதிகள், ஜன்னல்கள், `ORDER BY`/`LIMIT`/`FETCH`, வரிப் பூட்டல்கள், `FROM` சார்புகள், `WITH ORDINALITY` மற்றும் `ROWS FROM`.
-- வெக்டர் இயலிகள் `<->`, `<=>`, `<#>`, `<+>` பொது இயலி முன்னுரிமை விதிகளின்படி விவரணம் செய்யப்படுகின்றன; இலக்கு நிரல்கள், `WHERE` மற்றும் `ORDER BY` ஆகியவற்றில் பயன்படுத்தலாம்.
-- `INSERT`: பல வரி `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19 `DO SELECT` நோவல் தடுப்பு: `RETURNING` இல்லையெனில், தீர்மான இலக்கு இல்லையெனில், அல்லது `RETURNING WITH` மறுபெயர் மோதல் இருந்தால், விவரண நேரத்தில் `42601` திருப்பிவழங்கப்படும்; ஒரு பக்கத்தை மட்டும் மாற்றியமைக்கும்போது, வெளிப்படையான மறுபெயர் மற்றொரு பக்கத்தின் இயல்புநிலை `old`/`new` உடன் மோதினாலும் பிழை ஏற்படும்.
-- `UPDATE`: `SET` மதிப்பளிப்பு, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, தொகுப்பு செயல்முறைகள், குழுப்படுத்தல் தொகுப்புகள், பிரிவுகள், `ORDER BY`/`LIMIT`/`FETCH`, வரிசை பூட்டல், `FROM` செயலிகள், `WITH ORDINALITY`, மற்றும் `ROWS FROM`.
+- வெக்டர் செயல்முறைகள் `<->`, `<=>`, `<#>`, `<+>` பொதுவான செயல்முறை முன்மையைப் பயன்படுத்தி பரிசீலிக்கப்படுகின்றன; நோக்கு நெனவிகளில், `WHERE`, மற்றும் `ORDER BY` இல் தோன்றலாம்.
+- `INSERT`: பல வரிசை `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` வாக்கிய அமைப்பு கட்டுப்பாடு: `RETURNING` இல்லாமை, தீர்மான நோக்கம் இல்லாமை, அல்லது `RETURNING WITH` மற்றொரு பெயர் மோதல் — இவை அனைத்தும் பகுப்பாய்வு நேரத்தில் `42601` எனத் திருப்பும்; ஒரு பக்கம் மட்டுமே மீண்டும் எழுதப்பட்டால், மறு பக்கத்தின் திட்டவாய்வு `old`/`new` உடன் மோதுகிற வெளிப்படை மற்றொரு பெயரும் ஒரு பிழையை உருவாக்கும்.
+- `UPDATE`: `SET` ஒதுக்கல், `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, இணைப்பு மூலம், `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/பாதை/`PROGRAM`, வினவல் மூலம் மற்றும் அனைத்து விருப்ப வடிவங்களும்.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, சேர்க்கை ஆதாரம், `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/வழி/`PROGRAM`, விசாரணை ஆதாரம், மற்றும் அனைத்து விருப்ப வடிவங்களும்.
 
-DDL மற்றும் அனுமதிகள்:
+DDL மற்றும் உரிமைகள்:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, மேலும் `SET`/`SHOW`/`RESET` ஆகியவற்றின் `tenant` போன்ற அமர்வு அளவுருக்கள்.
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, மற்றும் `org` போன்ற அமர்வு பண்புகள் `SET`/`SHOW`/`RESET` வழியாக.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- நிரல் கட்டுப்பாடுகள், அட்டவணை கட்டுப்பாடுகள், முதன்மை மற்றும் வெளி விசைகள், `CHECK`, `DEFAULT`, `GENERATED ... AS (...)`-இன் `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, அடையாள நிரல்கள்.
-- `INDEX`-இன் `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, பகுதி அடுக்குகள் மற்றும் அணுகல் முறைகள்; `hnsw`/`ivfflat`-இன் `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` இயலி வகைகளும் அடங்கும்.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (நிரல் பட்டியல் மற்றும் `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: இணைப்புத் தொடர், வெளியீட்டுப் பட்டியல், `REFRESH`, `ENABLE`/`DISABLE` மற்றும் விருப்பங்கள்.
+- நெடுவரிசைப் பிணைப்புகள், அட்டவளைப் பிணைப்புகள், முதன்மை/அயல் விளிம்புகள், `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` உடன் `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT`, மற்றும் அடையாள நெடுவரிசைகள்.
+- `UNIQUE`, `CONCURRENTLY`, `INCLUDE` உடனான `INDEX`, பகுதி விரவங்கள், மற்றும் அணுகும் முறைகள் — `hnsw`/`ivfflat` ஐச் சார்ந்த `vector_l2_ops`, `vector_cosine_ops`, மற்றும் `vector_ip_ops` செயலி வகுப்புகள் உள்ளடக்கியது.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (நெடுவரிசைப் பட்டியலும் `WHERE` உடனும்), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: இணைப்பு சரம், வெளியீட்டுப் பட்டியல், `REFRESH`, `ENABLE`/`DISABLE`, மற்றும் விருப்பங்கள்.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- வரி-நிலை பாதுகாப்பு: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- வரிசை-தரப் பாதுகாப்பு: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
 கட்டுப்பாடு மற்றும் பரிசோதனை:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- `EXPLAIN`-இன் `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` மற்றும் `FORMAT` விருப்பங்கள்; மேலும் `DO $$ ... $$`.
-- கட்டமைப்பு கருவி உத்திகள்: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN`-உடன் `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`, மற்றும் `FORMAT` விருப்பங்கள், மேலும் `DO $$ ... $$`.
+- பயன்பாட்டுக் கட்டளைகள்: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-தனித்தனியாக மாடல் செய்யப்படாத PostgreSQL வாக்கியங்கள் (எ.கா. `REINDEX`) விலக்கு இணைப்புச் சரிபார்ப்புத் தோற்ற பின்னர் `Stmt::Generic` மூலம் முக்கியச் சொல்லையும் வரம்பையும் பூண்டு வைக்கப்படும்; அறியப்படாத சொல்லால் அல்லது எண்ணால் தொடங்கும் செல்லாத வாக்கியங்கள் நேரடியாகப் பிழை நோட்டீசைத் தரும்.
+PostgreSQL-இல் தனிமையாக மாதிரிப்படுத்தப்படாத குறிப்புகள் (எ.கா., `REINDEX`) பார்க்கெட் இணைப்பு சரிபார்ப்பைக் கடந்த பிறகு தங்கள் குறிச்சொற்களையும் சூழல் எல்லைகளையும் `Stmt::Generic` ஆக வைத்திருக்கின்றன; அறியப்படாத சொல்லோ எண்ணோ தொடங்கும் தவறான குறிப்புகள் பிழைகளாகத் தள்ளுபடி செய்யப்படுகின்றன.
 
-walsender நகலெடுப்பு உரைப் புரிந்துணர்வு தனித்துவமான நுழைவாயில் மூலம் பகுப்பாய்வு செய்யப்படும்; இது SQL சொல்லைப்பி பிரிப்பானைக் கடக்காது, `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` மற்றும் `START_REPLICATION` ஆகியவற்றை உள்ளடக்கிள்ளது.
+walsender உரை நகல் நெறிமுறை SQL lexer-ஐ கடந்து செல்லும் தனிப்பயன் நுழைவுப் புள்ளி மூலம் புரிவிக்கப்படுகிறது; இது `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, மற்றும் `START_REPLICATION` ஆகியவற்றை உள்ளடக்கியுள்ளது.
 
 ## இடைமுகங்கள்
 
-### நுழைவாயில்கள்
+### நுழைவுப் புள்ளிகள்
 
-- `parse`: `;` மூலம் பிரிக்கப்பட்ட பல வாக்கியங்களைப் பகுப்பாய்வு செய்து, `Parsed`-ஐ (`AstArena` மற்றும் மேல்நிலை `StmtId` பட்டியல்) திருப்பித் தரும்.
-- `parse_with`: `ParseOpt` அடிப்படையில் பல வாக்கியங்களைப் பகுப்பாய்வு செய்து, மீளழைப்பு ஆழத்தின் உச்சவரம்பைக் குறைக்க முடியும்.
-- `parse_expression`: ஒரேயொரு வெளிப்பாட்டைப் பகுப்பாய்வு செய்து, arena மற்றும் `ExprAstId`-ஐ திருப்பித் தரும்.
-- `parse_expression_with`: `ParseOpt` அடிப்படையில் ஒரேயொரு வெளிப்பாட்டைப் பகுப்பாய்வு செய்யும்.
-- `parse_replication_cmd`: ஒரு walsender நகலெடுப்பு உத்தரவைப் பகுப்பாய்வு செய்து, `ReplicationCmd`-ஐ திருப்பித் தரும்.
-- `Lexer`: ஒவ்வொரு `Token`-ஐயும் தனித்தனியாக வெளியிடுகிறது.
-- `lookup`: தொகுப்புநேர முக்கியச் சொல் அட்டவணையில் தேடல் செய்கிறது.
+- `parse`: பல `;`-வெகுறப்பட்ட குறிப்புகளைப் புரிவித்து ஒரு `Parsed`-ஐ (ஒரு `AstArena` மற்றும் மேலாண் `StmtId`களின் பட்டியல்) திருப்பித் தருகிறது.
+- `parse_with`: `ParseOpt` அடிப்படையில் பல குறிப்புகளைப் புரிவிக்கிறது; மீள்செயல் ஆழக் குறைமதிப்பைக் குறைக்கலாம்.
+- `parse_expression`: ஒரு தனி கோட்பாட்டைப் புரிவித்து arena-வையும் ஒரு `ExprAstId`-வையும் திருப்பித் தருகிறது.
+- `parse_expression_with`: `ParseOpt` அடிப்படையில் ஒரு தனி கோட்பாட்டைப் புரிவிக்கிறது.
+- `parse_replication_cmd`: ஒரு walsender நகல் ஆணையைப் புரிவித்து ஒரு `ReplicationCmd`-ஐ திருப்பித் தருகிறது.
+- `Lexer`: ஒவ்வொரு முறையும் ஒரு `Token`-ஐ வெளியிடுகிறது.
+- `lookup`: மொழிபெயர்ப்பு நேர குறிச்சொல் அட்டவணையிலிருந்து விவரங்களைப் பெறுகிறது.
 
-### நோடு குவியல்கள்
+### முனைக் கூடுகள்
 
-- `AstArena`: ஒரே நோடு குவியலும் துணை நோடு இணைப்புக் குவியலும்; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32` குறியீட்டு கைப்பிடிகள்; `Span` பைட்டு வரம்புகளைப் பதிவு செய்யும்.
-- `NodeList`: தொடர்ச்சியான துணை நோடு வரம்பு; `list_slice`, `list_iter` ஆகியவற்றுக்கு ஒதுக்கீடு தேவையில்லை.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` மற்றும் `Generic`.
+- `AstArena`: ஒரு முனைக் கூடு மற்றும் துணை-முனை இணைப்புக் கூடு; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` அடையாளெண் கட்டுப்பாடுகள்; `Span` ஒரு எண்ம வரம்பைப் பதிவு செய்கிறது.
+- `NodeList`: தொடர்ச்சியான துணை-முனை வரம்பு; `list_slice` மற்றும் `list_iter` தொகையீடு தேவையில்லை.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify`, மற்றும் `Generic`.
 
-### வெளிப்பாடுகள்
+### கோட்பாடுகள்
 
-- `Expr`: நெடுவரிசை குறிப்புகள், நிலையான மதிப்புகள், அளவுருக்கள், ஒற்றை/இருமைச் செயல்பாடுகள், `IS` தொடர் பதிவுகள், `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, வலுவான வகை மாற்றம், குறியீடுகள், புலத் தேர்வு, சார்பு அழைப்புகள், `CASE`, அணிகள், வரி கட்டமைப்புகள், துணைத் தேடல்கள், `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: வரையறுக்கப்பட்ட பெயர்கள், வகை அலங்காரங்கள், அணிப் பரிமாணங்கள் மற்றும் பகுப்பாய்வு செய்யப்பட்ட `SqlType`.
+- `Expr`: நெடுநிரல் குறிப்புகள், உண்மையிலீடுகள், அளவுருக்கள், தனி/இரு-கருவியல் காரியங்கள், `IS`-குடும்பக் கருத்துச்சொற்கள், `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, மாற்றங்கள், துணைச்சொற்கள், புலத் தேர்வு, சார்பு அழைப்புகள், `CASE`, அடுக்குகள், வரி உருவாக்கிகள், துணைக் கேள்விகள், `EXISTS`, `COLLATE`, `AT TIME ZONE`, மற்றும் `DEFAULT`.
+- `TypeName`: தகுதிப்படுத்தப்பட்ட பெயர்கள், வகை திருத்திகள், அடுக்கு அளவுகள், மற்றும் புரிவிக்கப்பட்ட `SqlType`.
 
-### கண்டறிதல்கள்
+### பிழை நோயறிவு
 
-- `Error`: வகை, செய்தி, வரி, நெடுவரிசை மற்றும் பைட்டு இடப்பெயர்ச்சி; `sqlstate` `42601`, `54001` அல்லது `22025`-ஐத் திருப்பித் தரும்; `to_pg_diag` இணைப்பில் இயங்கும் இடவழி விவரங்களைச் சேர்த்துத் தரும்.
-- உட்குழைவு ஆழம் `ParseOpt::max_depth`-ஐ (இயல்புநிலை 192; பூஜ்ஜிய மதிப்பு இயல்புநிலையை மீட்கும்) மீறினால் `stack depth limit exceeded` திருப்பித் தரப்படும்.
+- `Error`: வகை, செய்தி, வரி, நெடுநிரல், மற்றும் எண்ம இடப்பெயர்; `sqlstate` `42601`, `54001`, அல்லது `22025`-ஐ திருப்பித் தரும்; `to_pg_diag` ஆன்லைன் நிலையை உள்ளடக்கியுள்ளது.
+- குறுக்கு ஆழம் `ParseOpt::max_depth`-ஐ (இயல்நிலை 192; பூஜ்ஜிய மதிப்பு இயல்நிலையை மீட்டெடுக்கும்) தாண்டினால், `stack depth limit exceeded` திருப்பித் தரப்படும்.
 
-## மீள்சோதனை அனுமதிச் சட்டங்கள்
+## பின்னடைவுத் தடுப்பீடு
 
-ஒருங்கிணைந்த சோதனைகள் `tool/pg_manifest.json`-இல் உள்ள அனைத்து Tier-1 தொகுதிகளையும் படித்து, `pg/src/test/regress/sql`-இல் உள்ள வாக்கியங்களை ஒவ்வொன்றாகப் பகுப்பாய்வு செய்கின்றன.
+ஒருங்குலக்கல் சோதனைகள் `tool/pg_manifest.json`-இலிருந்து அனைத்து Tier-1 தொகுப்புகளையும் பதிவேற்றி, `pg/src/test/regress/sql`-ல் உள்ள ஒவ்வொரு கூட்டலையும் தனித்தனியாக பகுப்பாய்வு செய்கின்றன.
 
-`expected`-இல் பிழையாகக் குறிக்கப்பட்ட எதிர்மறை எடுத்துக்காட்டுகள் மட்டுமே புறக்கணிக்கப்படும்; அதேபோல் psql மாறிகளின் விரிவாக்கம் (`:name`), `\p`/`\r` கேள்வி வடிகட்டிகள் போன்ற சேவையகத்திற்கு அனுப்பப்படாத சோதனைத் துணைத் துண்டுகளும் புறக்கணிக்கப்படும்; மீதமுள்ள அனைத்து Tier-1 வாக்கியங்களும் பகுப்பாய்வில் பூஜ்ஜியத் தோல்வியைக் கொண்டிருக்க வேண்டும்.
+`expected`-இல் பிழைகளாக குறிக்கப்பட்ட எதிர்மறை எடுத்துக்காட்டுகள் மற்றும் சேவையகத்திற்கு எப்போதும் அனுப்பப்படாத fixture துண்டுகள்—உதாரணமாக psql மாறிலி விரிவாக்கங்கள் (`:name`) மற்றும் `\p`/`\r` வினவல்-புல்லகூடல் ஆணையங்கள்—மட்டுமே தவிர்க்கப்படும்; எஞ்சியுள்ள அனைத்து Tier-1 கூட்டல்களும் பிழைகள் இல்லாமல் பகுப்பாய்வு செய்யப்பட வேண்டும்.

@@ -1,25 +1,25 @@
 # anydb_pg_net
 
-anydb හි ජාල ප්‍රවේශ ස්තරය: සෑම hio ක්‍රියාකාරී කෝර් එකක්ම TCP සහ Unix ඩොමේන් සොකට් ස්වාධීනව නිරීක්ෂණය කර, PostgreSQL ආරම්භ සම්මුති සහ TLS අප්ග්‍රේඩ් සම්පූර්ණ කරන අතර, ප්‍රයෝජනවත් කළ හැකි ෆ්‍රේම්-වෙන් කළ ස්‍රෝත, කෝර්-අතර අවලංගුකරණ මාර්ගගතකරණ සහ සුමට නිලංකරණය සපයයි.
+anydb හි ජාල ප්‍රවේශ ස්තරය: එක් එක් hio වර්කර් කෝර් එක TCP සහ Unix ඩොමේන් සොකට්වලට ස්වාධීනව සවන් දෙයි, PostgreSQL ආරම්භක සාකච්ඡාව සහ TLS අප්ග්‍රේඩ් සම්පූර්ණ කරයි, නැවත භාවිත කළ හැකි ෆ්‍රේම් කළ ස්ට්‍රීම්, කෝර් අතර කැන්සල් රූටින්, සහ සුමට අවසන් කිරීම සපයයි.
 
-[hio](https://atomgit.com/net3/hio) මත පදනම් වූ එක්-කෝර් රන්ටයිම් එකකි; හොට් පාථ ත්‍රෙඩ-අතර තත්ත්ව බෙදාගනී නැත. නිලංකරණය සංඥා watch සහ ශුන්‍ය-බුෆර් ක්ලෝස් බ්‍රොඩ්කාස්ට් මඟින් පාලනය වන අතර, කාලගත පෝලිම් නැත.
+[hio](https://atomgit.com/net3/hio) මත පදනම් වූ එක-කෝර් රන්ටයිම්; හොට් පාථ තන්තු අතර කිසිදු තත්ත්වයක් බෙදාගනී නැත. අවසන් කිරීම සංඥා නිරීක්ෂණ සහ ශුන්‍ය-බුෆර් සමුදා ප්‍රචාරණය මඟින් පාලනය වේ—කාලෝචිත පෝලින් කිරීමක් නැත.
 
 ## විශේෂාංග
 
-- සෑම කෝර් එකක්ම `bind_reused` භාවිතයෙන් එකම TCP ලිපිනය නිරීක්ෂණය කරන අතර, කර්නල් සම්බන්ධතා විවිධ කෝර් පෝලිම්වලට බෙදයි; එකම අතුරුමුහුණත `/tmp/.s.PGSQL.<port>` ආකාරයේ ප්‍රාදේශීය සොකට් ද සහාය කරයි.
-- ආරම්භක පැකට් ප්‍රධාන අනුවාද 3 හි ඕනෑම උප-අනුවාදයක් පිළිගනී; 3.2 ඉක්මවන උප-අනුවාද සේවාදායකයට පසුබසීමට භාර දී `NegotiateProtocolVersion` යවයි; සම්ප්‍රේෂණ ස්තරය කලින් ප්‍රතික්ෂේප නොකරයි.
-- `SSLRequest` ස්ථානීයව [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) වෙත අප්ග්‍රේඩ් වන අතර, සම්බන්ධතාව එම කෝර් එකේ `NetCore::shared_pool()` බුෆර් පුල් එක බෙදාගනී.
-- පළමු බයට් එක `0x16` නම් සෘජු TLS (`sslnegotiation=direct`) ලෙස සැකසේ: පළමුව peek මඟින් සෝදිසි කරන අතර, බයට් කර්නල් පිළිගැනීමේ පෝලිමේ රඳවා; TLS ස්තරය ClientHello කෙළින්ම කියවන බැවින් පූර්වපද සම්බන්ධ කිරීමට හෝ `SSLRequest` බලා සිටීමට අවශ්‍ය නැත.
-- `hio` හි `tls` විශේෂාංගය සක්‍රිය කළ විට kTLS භාවිත වේ: හැන්ඩ්ෂේක් සම්පූර්ණ වූ මොහොතේ සංචාරක යතුරු කර්නල් වෙත භාර දෙන අතර, පරිශීලක-අවස්ථාවේ TLS තත්ත්වය ශුන්‍ය වේ; රෙකෝර්ඩ් සීමාවලදී කර්නල් විසින් වාර්තා කරන `-EIO` (ප්‍රතිපාර්ශ්වයේ `close_notify`) සාමාන්‍ය EOF ලෙස normalize කරයි.
-- `NetCfg::tls_mode` විසින් `Disabled`, `Allow`, `Require` සපයයි: සහතික සකසා නොමැති විට `Allow` යනු `Disabled` බවට පහත වැටේ; සහතික රහිතව ආරම්භ කළ හැක. `Require` ප්‍රස්තුත `StartupMessage` සඳහා SQLSTATE `28000` ආපසු දෙයි.
-- TLS සහතික `TlsAcceptorSlot` මඟින් එක්-කෝර් තාප-වෙනස් කිරීමක් සිදු කරයි; SIGHUP ෆයිල් නැවත කියවීම ආරම්භ කරන නමුත්, සිදුවෙමින් පවතින හැන්ඩ්ෂේක් පැරණි සහතිකම භාවිතා කරයි.
-- `PgStream` පළමු වරට කියවන විට පමණක් බුෆර් පුල් එකෙන් 4 KiB කොටසක් ණයට ගනී; සාමාන්‍ය ෆ්‍රේම් පිටපත් නොකෙරේ. නිෂ්ක්‍රිය විට කියවීම හෝ ලිවීමේ බුෆර් රඳවා නොගනී; නිෂ්ක්‍රිය බලා සිටීම `AsyncReadable::readable()` වටා පමණක් සීමා වන අතර, කාලය ඉක්මවීමෙන් සිදුවෙමින් පවතින `io.read` අවලංගු නොකෙරේ.
-- ප්‍රස්තුත සහ kTLS සම්බන්ධතා `into_idle` මඟින් `IdleState` බවට නිෂ්ක්‍රිය කළ හැකි අතර, `hio::idle::IdleTcpSet` තුළ park වේ; `from_idle` පසුකාලීන කියවීම් ප්‍රතිස්ථාපනය කරයි, තවමත් බුෆර් බයට් තිබේ නම් `WouldBlock` ආපසු දෙයි. ප්‍රස්තුත සඳහා පළමු කියවීම `recv_managed()` මඟින් සිදු වේ.
-- `CancelHub` විසින් `pid % core_cnt` අනුව `CancelReq` සම්බන්ධතාව පවතින කෝර් එක වෙත මාර්ගගත කරයි; `CancelRegistry` බයට් 16ක keyed MAC එකක් පමණක් රඳවාගනී; `derive_cancel_secret` මඟින් `pid`, සම්බන්ධතා පරම්පරාව සහ ප්‍රොටෝකෝල අනුවාදය අනුව තත්ත්වරහිත යතුරු නිපදවිය හැක.
-- `Shutdown` විසින් `watch_shutdown_with` සහ `hio::chan` ක්ලෝස් බ්‍රොඩ්කාස්ට් මඟින් අවදි කරනු ලබන අතර, `wait()` පෝලිම් අන්තරාලයක් සකසන්නේ නැත.
-- පාරිභෝගිකයන් `connect_tcp` (Happy Eyeballs v2) සහ `connect_uds` භාවිතයෙන් එකම ආකාරයෙන් ඩයල් කරයි; `PgReplClient` පිටතට යන තාර්කික ප්‍රතිලිපි සම්බන්ධතා සපයයි.
+- එක් එක් කෝර් එක `bind_reused` හරහා එකම TCP ලිපිනයට සවන් දෙයි; කර්නල් සම්බන්ධතා කෝර්-ප්‍රාමාණික පෝලිම් වෙත බෙදා හරියි. එම අතුරුමුහුණත `/tmp/.s.PGSQL.<port>` ආකාරයේ ස්ථානීය සොකට් ද සහාය කරයි.
+- ආරම්භක පැකට් එක ප්‍රධාන අනුවාදය 3 හි ඕනෑම උප-අනුවාදයක් පිළිගනී; 3.2 ඉක්මවූ උප-අනුවාද පසුබැසීම සඳහා සර්වර් වෙත භාර දේ, එය `NegotiateProtocolVersion` යවයි. ප්‍රවාහන ස්තරය මුල් අවධියේදී ප්‍රතික්ෂේප නොකරයි.
+- `SSLRequest` එම තැනම [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) වෙත අප්ග්‍රේඩ් වේ; සම්බන්ධතා කෝර්-ප්‍රාමාණික `NetCore::shared_pool()` බුෆර් පොළ බෙදාගනී.
+- පළමු බයට් එක `0x16` වන විට, සෘජු TLS (`sslnegotiation=direct`) ක්‍රියාත්මක වේ: බයට් කර්නල් පිළිගැනීමේ පෝලිමේ රඳා පැවැත්ම සඳහා මුලින්ම පෙරදැකීම සිදු කරයි; TLS ස්තරය පූර්වපද සම්බන්ධ කිරීමකින් තොරව හෝ `SSLRequest` බලා සිටීමකින් තොරව ClientHello කෙළින්ම කියවයි.
+- `hio` හි `tls` විශේෂාංගය සක්‍රිය වූ විට, ට්‍රැෆික් kTLS හරහා ගමන් කරයි: හැන්ඩ්ෂේක් සම්පූර්ණ වූ පසු ට්‍රැෆික් යතුරු කර්නල් වෙත භාර දී පරිශීලක-අවකාශ TLS තත්ත්වය ශුන්‍ය කරනු ලැබේ; රෙකෝර්ඩ් සීමාවලදී (සහකරු `close_notify`) කර්නල් විසින් වාර්තා වන `-EIO` පිරිසිදු EOF එකක් ලෙස සමානකරනු ලැබේ.
+- `NetCfg::tls_mode` හි `Disabled`, `Allow`, සහ `Require` ඇත: සහතිකයක් සකසා නැති විට `Allow` `Disabled` වෙත පහත වැටී, සහතික රහිත ආරම්භයක් සභාවිතා කරයි; `Require` ප්ලේන්ටෙක්ස්ට් `StartupMessage` සඳහා SQLSTATE `28000` ආපසු දෙයි.
+- TLS සහතික `TlsAcceptorSlot` හරහා කෝර්-ප්‍රාමාණිකව හොට්-ස්වැප් කරයි; SIGHUP ගොනුව නැවත කියවීමක් ආරම්භ කරන අතර, දැනට සිදුවෙමින් පවතින හැන්ඩ්ෂේක් පැරණි සහතිකය සමඟ දිගටම ඉදිරියට යයි.
+- `PgStream` බුෆර් පොළෙන් 4 KiB බ්ලොක් එකක් ණයට ගන්නේ පළමු කියවීමේදී පමණි; සාමාන්‍ය ෆ්‍රේම් පිටපත් නොකරයි. නිෂ්ක්‍රියව සිටින විට කියවීම්/ලිවීම් බුෆර් රඳවා නොගනී; නිෂ්ක්‍රිය බලා සිටීම `AsyncReadable::readable()` අට පමණක් වටයි, සහ කාලසීමාවක් දැනට සිදුවෙමින් පවතින `io.read` කිසිවිටෙක අවලංගු නොකරයි.
+- ප්ලේන්ටෙක්ස්ට් සහ kTLS සම්බන්ධතා දෙකම `into_idle` හරහා `IdleState` වෙත ඩිහයිඩ්‍රේට් කර `hio::idle::IdleTcpSet` තුළ නවත්විය හැක; `from_idle` පසුකාලීන කියවීම් යළි ආරම්භ කර, බුෆර් කළ බයට් රඳා පවතින විට `WouldBlock` ආපසු දෙයි. පළමු ප්ලේන්ටෙක්ස්ට් කියවීම `recv_managed()` හරහා සිදු වේ.
+- `CancelHub` මගින් `CancelReq` `pid % core_cnt` මගින් session හි core වෙත යැවේ; `CancelRegistry` මගින් 16-byte keyed MAC එකක් පමණක් ගබඩා කරයි, සහ `derive_cancel_secret` මගින් keys statelessly `pid`, connection generation, සහ protocol version වලින් උපයනවිල් කරයි.
+- `Shutdown` `watch_shutdown_with` සහ `hio::chan` close broadcast මගින් දිගේ; `wait()` polling interval භාවිතා නොකරයි.
+- client `connect_tcp` (Happy Eyeballs v2) සහ `connect_uds` dialing එකාකාරීකරණය කරයි; `PgReplClient` outbound logical replication connections ලබා දේ.
 
-## භාවිතය
+## පාවිච්චි කරන්න
 
 ```rust
 use std::{io, net::Ipv4Addr};
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// ආරම්භක පැකට් ප්‍රතිචාරය කළ පසු සෑම ප්‍රොටෝකෝල ෆ්‍රේමයක්ම echo කරයි.
+// startup packet-ට පසු protocol frame සියල්ල පිනිවිදාරිතාවය කරයි.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // කියවීමට බලා සිටින ඉල්ලීම් නැති විට වහාම ආපසු ලියයි; ACK ප්‍රමාද වීම වැළැක්වීමට.
+    // කියවීම් බලා සිටින විටි නොමැති විට අමුරුදු ලිවීම, delayed ACK වලින් වැළකීම
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-බහු-කෝර් රන්ටයිම්වලදී `#[hio::main(core_cnt = 2, mode = "each")]` භාවිතා කරන්න; සෑම කෝර් එකක්ම එකම බයින්ඩ් තර්කය ක්‍රියාත්මක කළහොත් ලිපිනය ප්‍රයෝජනවත් කළ හැක. සම්පූර්ණ උදාහරණය `examples/echo.rs` හි දැක්වේ.
+multi-core runtimes සඳහා, `#[hio::main(core_cnt = 2, mode = "each")]` භාවිතා කරන්න; core එක එක bind logic එකම එම ලිපිනය හුවමාරුව සිදු කරයි. සම්පූර්ණ උදාහරණයක් සඳහා `examples/echo.rs` බලන්න.
 
-## අතුරුමුහුණත්
+## API
 
-### නිරීක්ෂණය
+### සවන් දීම
 
-- `Listener::bind_tcp`: `bind_reused` භාවිතයෙන් TCP බයින්ඩ් කරයි; කෝර් කිහිපයකට එකම ලිපිනය බයින්ඩ් කළ හැක.
-- `Listener::bind_uds`: Unix ඩොමේන් සොකට් එකක් බයින්ඩ් කරයි; `uds_path(port)` PostgreSQL හි පෙරනිමි පථය සපයයි.
-- `Listener::accept`: සම්බන්ධතා පිළිගෙන, අවශ්‍ය විට `SSLRequest`/TLS සම්මුති සම්පූර්ණ කර, `Incoming::Conn` හෝ `Incoming::Cancel` ආපසු දෙයි.
-- `Listener::serve`: සෑම සම්බන්ධතාවක්ම අන්තර්නිවේශිතව ප්‍රතික්ෂේප කරයි; සමකාලීන සම්බන්ධතා `anydb_net::CoreServer` මඟින් ඒකාබද්ධව කාලසූචීකරණය කරයි.
-- `NetCfg`: ෆ්‍රේම් නාලිකා, TLS, `TlsMode`, අවලංගුකරණ මාර්ගගතකරණ, ආරම්භක කාලසීමා සහ `TCP_NODELAY` (පෙරනිමියෙන් සක්‍රිය) සකසයි; `tcp_defer_accept`, `keep_alive` සහ `tcp_user_timeout` පිළිවෙළින් `TCP_DEFER_ACCEPT`, `TCP_KEEP*` සහ `TCP_USER_TIMEOUT` වෙත මැප් වන අතර, පෙරනිමියෙන් අක්‍රිය වේ. විකල්ප පසුබිම සහාය නොකරන්නේ නම් පිළිගැනීම අඩාල නොකර දෝෂ නිරීක්ෂණ ලේඛන පමණක් වාර්තා කරයි; `effective_tls_mode` සැබෑවට ක්‍රියාත්මක වන ප්‍රතිපත්තිය දක්වයි.
-- නිරීක්ෂණය `SO_RCVBUF`/`SO_SNDBUF` සකසන්නේ නැත; පිළිගැනීම සහ යැවීමේ බුෆර් කර්නල් විසින් ස්වයංක්‍රීයව සකස් කිරීමට භාර දෙයි.
+- `Listener::bind_tcp`: `bind_reused` මගින් TCP බයන්ඩ් කරයි; cores බොහෝ ගණනකට එම ලිපිනය බයන්ඩ් කළ හැක.
+- `Listener::bind_uds`: Unix domain socket එකක් බයන්ඩ් කරයි; `uds_path(port)` PostgreSQL default path ලබා දේ.
+- `Listener::accept`: සම්බන්ධතාවයක් පිළිගෙන අවශ්‍ය නම් `SSLRequest`/TLS කූටන්දීතරය සම්පූර්ණ කර, `Incoming::Conn` හෝ `Incoming::Cancel` ආපසු ලබා දෙයි.
+- `Listener::serve`: සෑම සැසියක්ම අන්තර්ගතව ප්‍රතිකරණය කරයි; සමකාලීන සැසි ඒකාකාරව `anydb_net::CoreServer` වෙත යොමු කෙරේ.
+- `NetCfg`: ෆ්‍රේම් නාලිකා, TLS, `TlsMode`, අවලංගු මාර්ගගත කිරීම, ආරම්භක කාලසීමාව සහ `TCP_NODELAY` (සාමාන්‍යයෙන් සක්‍රිය) වැනි සැකසුම් සකසයි; `tcp_defer_accept`, `keep_alive` සහ `tcp_user_timeout` පිළිවෙළින් `TCP_DEFER_ACCEPT`, `TCP_KEEP*` සහ `TCP_USER_TIMEOUT` වෙත සම්බන්ධ වන අතර, සියල්ල සාමාන්‍යයෙන් අක්‍රිය වේ—පසුබිම් පද්ධතිය විකල්පයක් සඳහා සහාය නොදක්වන විට, පිළිගැනීම් අඩාල නොකර දීර්භ ලොග් එකක් සටහන් කෙරේ; `effective_tls_mode` සැබෑ ක්‍රියාත්මක කිරීමේ ප්‍රතිපත්තිය වාර්තා කරයි.
+- සවන්කරුවන් `SO_RCVBUF`/`SO_SNDBUF` සකස් නොකරයි; ලැබීම සහ යැවීමේ බෆර් කර්නලයේ ස්වයංක්‍රීය සැකසුමට භාර දී ඇත.
 
-### සම්බන්ධතා
+### සැසි
 
-- `Conn::read_startup`: ආරම්භක පැකට් කියවයි.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: වර්ගීකෘත ෆ්‍රේම් කියවීම සහ ලිවීම.
-- `PgStream::buffered_in`: බුෆර් කර ඇත නමුත් තවමත් පරිභෝජනය නොකළ ඉල්ලීම් බයට් සංඛ්‍යාව.
-- `PgStream::pending_out`: flush වීමට බලා සිටින ප්‍රතිචාර බයට් සංඛ්‍යාව.
-- `Conn::into_idle` / `Conn::from_idle`: නිෂ්ක්‍රිය සම්බන්ධතා නිෂ්ක්‍රිය කිරීම සහ ප්‍රතිස්ථාපනය; තවමත් පිවිසුම් හෝ නික්මුම් බුෆර් තිබේ නම් `PgStream::into_idle` විසින් `Error::IdleWouldBlock` ආපසු දෙයි.
+- `Conn::read_startup`: ආරම්භක පැකටය කියවයි.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: වර්ග-නිර්වචිත ෆ්‍රේම් I/O.
+- `PgStream::buffered_in`: බෆර් කර ඇති නමුත් තවමත් පරිභෝජනය නොකළ ඉල්ලීම් බයිට් සංඛ්‍යාව.
+- `PgStream::pending_out`: ෆ්ලෂ් කිරීමට බලා සිටින ප්‍රතිචාර බයිට් සංඛ්‍යාව.
+- `Conn::into_idle` / `Conn::from_idle`: නිෂ්ක්‍රිය සම්බන්ධතා වියළීම සහ පুনරුත්ථාපනය; `PgStream::into_idle` යැවීම හෝ ලැබීමේ බෆර් තවමත් පවතින විට `Error::IdleWouldBlock` ආපසු දෙයි.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: ප්‍රස්තුත, මිශ්‍ර සහ අනිවාර්ය TLS; `Require` ප්‍රස්තුත ආරම්භය ප්‍රතික්ෂේප කර `28000` වෙත මැප් කරයි.
-- `TlsSource::pem` / `der`: සහතික මූලාශ්‍රය, PEM ගොනු හෝ ධාවන කාලයේදී ජනනය කරන DER සඳහා සහාය දක්වයි.
-- `TlsAcceptorSlot::new` / `with_pool`: මෙම කෝරයේ acceptor එකක් ස්ථාපිත කර, බෆර තටාකය බෙදාගනී.
-- `TlsAcceptorSlot::reload` / `install`: සහතිකය නැවත කියවීම හෝ ආදේශ කිරීම.
-- `TlsAcceptorSlot::arm_reload`: SIGHUP මගින් ස්වයංක්‍රීය තාප මාරුව.
+- `TlsMode::{Disabled, Allow, Require}`: ප්ලේන් ටෙක්ස්ට්, මිශ්‍ර සහ අනිවාර්ය TLS; `Require` ප්ලේන් ටෙක්ස්ට් ආරම්භක ක්‍රියාවලිය ප්‍රතික්ෂේප කර `28000` වෙත සිතියම්ගත කරයි.
+- `TlsSource::pem` / `der`: සහතික මූලාශ්‍රය; PEM ගොනු හෝ ක්‍රියාකාලීනව නිර්මාණය කරන DER සඳහා සහාය දක්වයි.
+- `TlsAcceptorSlot::new` / `with_pool`: බෆර් පුලයක් බෙදාගනිමින් මෙම කෝරය සඳහා පිළිගන්නෙකු නිර්මාණය කිරීම.
+- `TlsAcceptorSlot::reload` / `install`: සහතිකය නැවත උත්පාදනය හෝ ප්‍රතිස්ථාපනය කිරීම.
+- `TlsAcceptorSlot::arm_reload`: SIGHUP විට ස්වයංක්‍රීය හොට්-ප්‍රතිස්ථාපනය.
 
-### අවලංගු කිරීම සහ නැවැත්වීම
+### අවලංගු කිරීම සහ වසා දැමීම
 
-- `CancelReq`: ස්ථිර දිග POD එකක් වන අතර pid, යතුරු දිග සහ බයිට 256ක යතුරු බෆරයක් රැගෙන යයි; `new` බයිට 4 සිට 256 දක්වා වලංගු කරයි, `secret_slice` වලංගු උපසර්ගය ගනී.
-- `CancelHub::new`: එක් එක් කෝරය සඳහා අගුල් රහිත ලැබීම් පෙට්ටියක් ස්ථාපිත කරයි.
-- `CancelHub::pid_for` / `owner_of` / `route`: pid අනුව සම්පූර්ණ `CancelReq` එකක් වෙන් කර, ස්ථානගත කර, මාර්ගගත කරයි; `route_u32` පැරණි ශුන්‍ය යතුරු ඇමතුම් සමඟ ගැළපේ.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: මෙම කෝරයේ සැසි ලියාපදිංචිය සහ නියත කාල සත්‍යාපනය, සටහන් බයිට 16ක MAC එකක් පමණක් ගබඩා කරයි; `register_u32` පැරණි ඇමතුම් සමඟ ගැළපේ.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`: `pid`, `conn_epoch`, ප්‍රොටොකෝල අනුවාදය අනුව තත්ත්ව රහිතව `CancelKey` එකක් ව්‍යුත්පන්න කරයි, නිෂ්ක්‍රීය සැසි සඳහා යතුරු සුරැකීම අවශ්‍ය නොවේ.
-- `is_ktls_close_notify`: kTLS වාර්තා මායිම්වල `EIO` හඳුනාගනී.
-- `serve_cancel`: සැසිය පවතින කෝරයේ අවලංගු කිරීමේ ඉල්ලීම් පරිභෝජනය කරයි, සත්‍යාපනය අසාර්ථක වුවහොත් `AbortToken` ක්‍රියාත්මක නොවේ.
-- `Shutdown`: හවුල් SIGINT/SIGTERM ලැචය සහ වසාදැමීමේ විකාශනය ක්ලෝන කරයි, `wait` සිදුවීම්-ධාවිතව රැඳී සිටී, `trigger` අතින් ක්රියාත්මක කරයි.
+- `CancelReq`: pid එකක්, යතුරු දිග සහ බයිට් 256 යතුරු බෆරයක් පිළිගන්නා නියත-ප්‍රමාණයේ POD එකක්; `new` බයිට් 4 සිට 256 දක්වා වලංගු කරයි, `secret_slice` වලංගු පෙරහැර ආපසු දෙයි.
+- `CancelHub::new`: සෑම කෝරයක් සඳහාම ලොක්-රහිත ඉන්බොක්ස් එකක් නිර්මාණය කිරීම.
+- `CancelHub::pid_for` / `owner_of` / `route`: pid අනුව සම්පූර්ණ `CancelReq` එකක් වෙන් කිරීම, සොයාගැනීම සහ මාර්ගගත කිරීම; `route_u32` පැරණි ශුන්‍ය-යතුරු කැඳවීම් සමඟ අනුකූල වේ.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: නියත-කාලීන වලංගුකරණයක් සමඟ මෙම කෝරය මත සැසියක් ලියාපදිංචි කිරීම; ඇතුළත් වීම් බයිට් 16 MAC එකක් පමණක් ගබඩා කරයි; `register_u32` පැරණි කැඳවීම් සමඟ අනුකූල වේ.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: `pid`, `conn_epoch` සහ ප්‍රොටෝකෝල අනුවාදයෙන් තත්ත්ව-රහිතව `CancelKey` එකක් ව්‍යුත්පන්න කිරීම; නිෂ්ක්‍රිය සැසිවලට යතුරු ගබඩා කිරීම අවශ්‍ය නොවේ.
+- `is_ktls_close_notify`: kTLS වාර්තා සීමාවලදී `EIO` හඳුනාගැනීම.
+- `serve_cancel`: සැසිය පිහිටි කෝරය මත අවලංගු කිරීම් ඉල්ලීම් පරිභෝජනය කිරීම; වලංගුකරණ අසාර්ථකතා `AbortToken` ක්‍රියාත්මක නොකරයි.
+- `Shutdown`: බෙදාගත් SIGINT/SIGTERM ලැච් එක සහ වසා දැමීමේ ප්‍රචාරණය ක්ලෝන් කිරීම; `wait` සිදුවීම්-ප්‍රේරිතව බ්ලොක් කරයි, `trigger` අතින් ආරම්භ කරයි.
 
-### සේවාලාභියා
+### පාරිභෝගිකයා
 
-- `connect_tcp`: Happy Eyeballs v2, නාම පළමුව ද්වි-ස්ටැක් ලෙස විභේදනය කර පසුව අන්තර්ලේඛිතව තරඟ කරයි.
-- `connect_uds`: දේශීය සොකට් ඩයල් කරයි.
-- `dial`: `Endpoint` අනුව ඒකාබද්ධව තෝරාගනී.
-- `ReplCfg`, `PgReplClient`: `replication=database` සමඟින් ආරම්භ කර, SCRAM-SHA-256 සත්යාපනය කරයි, අවශ්ය නම් පරිශීලක-අවකාශ TLS (යතුරු උපුටා ගැනීම සක්රීය නොකර), `start_replication` මගින් `START_REPLICATION` යවා `CopyBothResponse` දක්වා පරිභෝජනය කරයි, පසුව `XLogData`, `PrimaryKeepalive` සහ `StandbyStatusUpdate` යවා ලබා ගනී; `stream_mut` මගින් අනෙකුත් ප්රතිචක්රීකරණ විධානවලට එකම රාමු නාලිකාව නැවත භාවිත කිරීමට සපයයි.
+- `connect_tcp`: Happy Eyeballs v2, ද්වි-ස්ටැක් සඳහා මුලින්ම ධරාවන නාමය විසඳා, ඉන්පසු සම්බන්ධතා අන්තර්ක්‍රමණය කරයි.
+- `connect_uds`: ස්ථානීය සොකට් එකක් සමඟ සම්බන්ධ වීම.
+- `dial`: `Endpoint` මත පදනම්ව ඒකාකාරව තෝරාගැනීම.
+- `ReplCfg`, `PgReplClient`: `replication=database` ආරම්භකයෙන්, SCRAM-SHA-256 සත්‍යාපනය සහ විකල්‍ය user-space TLS (key extraction නොම) සමඟ ආරම්භ වේ; `start_replication` → `START_REPLICATION` යවන අතර `CopyBothResponse` දක්වා consume කරන අතර, පසුව `XLogData`, `PrimaryKeepalive`, සහ `StandbyStatusUpdate` හුවමාරු කරයි; `stream_mut` → අනෙකුත් replication commands එකම frame channel නැවත භාවිතයට ඉඩ සලසයි.
 
-## නිර්මාණ ලක්ෂ්ය
+## නිර්මාණ ඉහළ ලක්ෂණ
 
-කියවීම් බෆරය `BufPool` වෙතින් බදු ගනී: පළමු කොටස ස්ථිරව 4 KiB, රාමුවක් එක හෝ දෙකක කියවීම් තුළ පැමිණි විට කෙලින්ම බදු ගනී, රාමුවකට පිටපත් කිරීමක් සිදු නොවේ. 64 KiB තටාක සීමාව ඉක්මවන රාමු ගොඩ බෆරයට ආපසු යයි, ධාරිතාව වර්තමාන ප්රමාණය මත දෙගුණ වේ, කියවීම් ප්රතිපූර්ණ O(n) වේ; සම්පූර්ණයෙන් පරිභෝජනය කිරීමෙන් පසු කියවීම් කොටස් 4කට වඩා ඇති බෆර මුදා හරිනු ලැබේ, ලිවීම් බෆර flush කිරීමෙන් පසු වහාම ආපසු ලබා දේ, නිශ්චල සම්බන්ධතා පරිශීලක-අවකාශ බෆර ගන්නේ නැත.
+Read buffers `BufPool` සිට leased වේ: පළමු block එක 4 KiB ලෙස fixed වන අතර, frame එකක් reads 1-2ක් තුළ අවතීර්ණ වන විට එය per-frame copying නොම බorrow කරනු ලැබේ. 64 KiB pool limit ඉක්මවන frames heap buffer ට fallback වන අතර, capacity එක අදාල size අනුව doubling වන අතර reads amortized O(n) වේ; සම්පූර්ණ consumption පසු, read blocks 4ක් ඉක්මවන buffers release කරනු ලැබේ. Write buffers flush පසුව වහාම ආපසු ලබා දෙන අතර, idle connections user-space buffers රඳවා නොගනී.
 
-ලිවීම් පැත්ත රාමු අනුව කණ්ඩායම් වශයෙන් එකතු වේ. කණ්ඩායම පළමු කොටසේ ධාරිතාව ඉක්මවන විට දෙවන කොටසක් වෙන් කරයි, පළමු කොටස සම්පූර්ණයෙන් විශාල බෆරයකට පිටපත් නොකරයි; flush කිරීමේදී `hio_buf::IoPair` මගින් කොටස් දෙක එක් `writev` එකකට භාර දේ, පයිප්ලයින් ප්රතිචාර සාමාන්යයෙන් පද්ධති ඇමතුමක් පමණක් ජනනය කරයි.
+Writes frame එකකට batch වේ. Batch එක මුල්ම segment capacity ඉක්මවන විට, මුල්ම segment සම්පූර්ණයෙන් විශාල buffer එකකට copy කිරීම වෙනුවට දෙවන segment එකක් open කරනු ලැබේ; flush දෙපළම segments `hio_buf::IoPair` හරහා single `writev` ට hand කරන අතර, pipelined responses සාමාන්‍යයෙන් system call එකක් පමණක් ප්‍රතිඵල දැක්වේ.
 
-TLS වින්යාසය rustls විසින් `Arc` සමඟ රඳවා ගනී, මෙය මෙම ක්රේටියේ එකම හවුල් මායිම වේ; සම්බන්ධතාව ගොඩනැගීමෙන් පසු එක් එක් කෝරයේ රැඳවෙන්නේ `Rc<TlsAcceptor>` සහ `Rc<BufPool>` පමණි.
+TLS configurations rustls එක `Arc` පිටුපස දරන අතර—මෙම crate හි shared boundary එකකි; connection එකක් setup වූ පසු, core එක් එකක `Rc<TlsAcceptor>` සහ `Rc<BufPool>` පමණක් ඉතිරි වේ.
 
-අවලංගු කිරීමේ ඉල්ලීම් ඕනෑම කෝරයකට වැටිය හැක, `CancelHub` pid අනුව පමණක් ලැබීම් පෙට්ටිය තෝරාගනී, අගුලක් හඳුන්වා නොදේ; ඉලක්ක කෝරය නියත-කාල සංසන්දනයකින් බයිට් 16ක MAC හෝ ව්යුත්පන්න යතුරක් සත්යාපනය කරයි, එය සමත් වූ පසුව පමණක් මෙම කෝරයේ `AbortSource` මගින් සැසියට දන්වයි.
+Cancellation requests core එක් එකකට ඔබැදිය හැක; `CancelHub` pid එකෙන් පමණක් inbox එකක් select කරන අතර, locks නොමාතෘකා කරයි. Target core එක constant-time comparison හරහා 16-byte MAC හෝ derived key validate කරන අතර, validation පසුව පමණක් මෙම core හි `AbortSource` session ට notify කරයි.
 
-සෘජු TLS `MSG_PEEK` මගින් එක් බයිටයක් පමණක් පරීක්ෂා කරයි, ලැබීම් පෝලිම පරිභෝජනය නොකරයි; හස්ත සම්බන්ධතාව, සත්යාපනය සහ ප්රතිචක්රීකරණ රාමු සියල්ලම එකම `PgStream` කට්ටලය සහ කෝරය අනුව බෆර තටාකය නැවත භාවිත කරයි.
+Direct TLS `MSG_PEEK` භාවිතයෙන් receive queue consume නොකර byte එකක් probe කරන අතර; handshakes, authentication, සහ replication frames සියල්ල එකම `PgStream` සහ per-core buffer pool නැවත භාවිතා කරයි.

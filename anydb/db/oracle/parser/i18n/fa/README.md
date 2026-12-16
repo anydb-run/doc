@@ -1,1 +1,1 @@
-# anydb_oracle_parser
+# تجزیه‌گر anydb اوراکل

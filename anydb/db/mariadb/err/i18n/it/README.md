@@ -1,1 +1,1 @@
-# anydb_mariadb_err
+# Errore di anydb_mariadb

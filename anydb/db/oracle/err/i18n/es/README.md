@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# Error de anydb_oracle

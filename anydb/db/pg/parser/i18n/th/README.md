@@ -1,20 +1,20 @@
 # anydb_parser
 
-ส่วนหน้า SQL ของ PostgreSQL 19: ตัวแยกส่วนคำ DFA แบบสแกนครั้งเดียว, `AstArena` แบบแบน และตัววิเคราะห์แบบลดทอนเรียกซ้ำ
+ส่วนหน้า PostgreSQL 19 SQL: ตัวแยกส่วน DFA แบบผ่านครั้งเดียว, `AstArena` แบบแบน และตัวแยกส่วนแบบ recursive descent
 
-ครอบคลุมการสืบค้น, DML, DDL, การกำหนดสิทธิ์, ธุรกรรม, คำสั่งวินิจฉัย, ส่วนขยายหลายผู้เช่า และคำสั่งการจำลองเชิงตรรกะ พร้อมให้ประเภทจำนวนเต็มส่วนขยาย `i8`..`u128` และพารามิเตอร์ `$n` กับ `:name`
+ครอบคลุมคำสั่งคิวรี, DML, DDL, สิทธิ์, ธุรกรรม, คำสั่งวินิจฉัย, ส่วนขยายหลายองค์กร และคำสั่งการทำซ้ำเชิงตรรกะ พร้อมชนิดข้อมูลจำนวนเต็มขั้นสูงตั้งแต่ `i8`..`u128` และพารามิเตอร์ `$n` / `:name`
 
-ตัวระบุและลิเทอรัลยืมจากซอร์สโค้ดโดยตรง ส่วนคีย์เวิร์ดจำแนกผ่านตาราง `phf` ในขั้นตอนคอมไพล์; โหนดของคำสั่ง นิพจน์ และข้อความย่อยจัดเก็บในพูลโหนดแบบต่อเนื่อง ระบุตำแหน่งด้วย `StmtId` `ExprAstId` และ `NodeList` โหนดแต่ละโหนดไม่สร้าง `Box` หรือ `Vec` ซ้อนกัน
+ตัวระบุและค่าคงที่ถูกยืมมาจากซอร์สโดยตรง; คำสำคัญถูกจำแนกผ่านตาราง `phf` ที่สร้างตอนคอมไพล์ โหนดของคำสั่ง, นิพจน์ และข้อความอยู่ในพูลโหนดที่ต่อเนื่องกัน ซึ่งอ้างอิงโดย `StmtId`, `ExprAstId` และ `NodeList`; ไม่มีโหนดใดจัดสรร `Box` หรือ `Vec` ซ้อน
 
 ## การใช้งาน
 
-วิเคราะห์การสืบค้นและตรวจสอบ CTE กับการดำเนินการแบบเซต:
+แยกส่วนคิวรีและตรวจสอบ CTE รวมถึงการดำเนินการแบบเซต:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // วิเคราะห์ CTE แบบเรียกซ้ำ
+  // แยกส่วน CTE แบบเรียกซ้ำ
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-วิเคราะห์ DML และตรวจสอบการจัดการความขัดแย้งกับ `RETURNING`:
+แยกส่วน DML และตรวจสอบการจัดการความขัดแย้งและ `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-เมื่อต้องการวิเคราะห์เพียงนิพจน์ ให้ใช้ `parse_expression`:
+ใช้ `parse_expression` เมื่อต้องการแยกส่วนเฉพาะนิพจน์:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // ประเภทส่วนขยายและพารามิเตอร์ที่มีชื่อ
+  // ชนิดข้อมูลขั้นสูงและพารามิเตอร์ที่มีชื่อ
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## คำสั่งที่ครอบคลุม
+## ขอบเขตคำสั่งที่รองรับ
 
-การสืบค้นและการดำเนินการข้อมูล:
+คิวรีและการจัดการข้อมูล:
 
-- `SELECT`: `WITH [RECURSIVE]` การดำเนินการแบบเซต กลุ่มย่อย หน้าต่าง `ORDER BY`/`LIMIT`/`FETCH` การล็อกแถว ฟังก์ชันใน `FROM` `WITH ORDINALITY` และ `ROWS FROM`.
-- ตัวดำเนินการเวกเตอร์ `<->` `<=>` `<#>` `<+>` วิเคราะห์ตามลำดับความสำคัญของตัวดำเนินการทั่วไป และสามารถใช้ในคอลัมน์เป้าหมาย `WHERE` และ `ORDER BY` ได้.
+- `SELECT`: `WITH [RECURSIVE]`, การดำเนินการแบบเซต, เซตการจัดกลุ่ม, วินโดว์, `ORDER BY`/`LIMIT`/`FETCH`, การล็อกแถว, ฟังก์ชันใน `FROM`, `WITH ORDINALITY` และ `ROWS FROM`
+- ตัวดำเนินการเวกเตอร์ `<->`, `<=>`, `<#>`, `<+>` ถูกแยกส่วนด้วยลำดับความสำคัญของตัวดำเนินการแบบทั่วไป และอาจปรากฏในคอลัมน์เป้าหมาย, `WHERE` และ `ORDER BY`
 - `INSERT`: `VALUES` หลายแถว, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- การตรวจสอบไวยากรณ์ `DO SELECT` ของ PG 19: หากขาด `RETURNING` ขาดเป้าหมายชี้ขาด หรือชื่อ alias ของ `RETURNING WITH` ขัดแย้ง จะคืนค่า `42601` ในขั้นตอนวิเคราะห์; หากแก้ไขเพียงฝั่งเดียว การที่ alias ที่ระบุซ้ำกับ `old`/`new` ค่าเริ่มต้นของอีกฝั่งก็จะขึ้นข้อผิดพลาดเช่นกัน.
-- `UPDATE`: การกำหนดค่าด้วย `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- การควบคุมไวยากรณ์ `DO SELECT` ใน PG 19: การไม่มี `RETURNING`, การไม่มีเป้าหมายการปรับสิทธิ์, หรือการขัดแย้งของ Alias ใน `RETURNING WITH` ล้วนจะคืนค่า `42601` ในขั้นตอนการวิเคราะห์ไวยากรณ์; เมื่อมีการปรับเขียนใหม่เพียงฝั่งเดียว Alias ที่ระบุชัดเจนซึ่งชนกับค่าเริ่มต้น `old`/`new` ในอีกฝั่งก็จะทำให้เกิดข้อผิดพลาดเช่นกัน
+- `UPDATE`: การกำหนดค่า `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, การเชื่อมโยงแหล่งข้อมูล, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/พาธ/`PROGRAM`, แหล่งข้อมูลแบบสืบค้น และรูปแบบตัวเลือกทั้งหมด.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, การเชื่อมต่อแหล่งข้อมูล (join source), `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/เส้นทาง/`PROGRAM`, แหล่งที่มาของ query และรูปแบบตัวเลือกทั้งหมด
 
-DDL และการกำหนดสิทธิ์:
+DDL และสิทธิ์การเข้าถึง:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT` รวมถึงพารามิเตอร์เซสชันอย่าง `tenant` ของ `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, และพารามิเตอร์เซสชัน เช่น `org` ผ่าน `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- ข้อจำกัดของคอลัมน์ ข้อจำกัดของตาราง คีย์หลักและคีย์นอก `CHECK` `DEFAULT` `STORED`/`VIRTUAL` ของ `GENERATED ... AS (...)` `UNIQUE NULLS [NOT] DISTINCT` และคอลัมน์ระบุตัวตน.
-- ตัวเลือกของ `INDEX` ได้แก่ `UNIQUE` `CONCURRENTLY` `INCLUDE` ดัชนีย่อย และวิธีการเข้าถึง รวมถึงคลาสตัวดำเนินการ `vector_l2_ops` `vector_cosine_ops` `vector_ip_ops` ของ `hnsw`/`ivfflat`.
+- ข้อจำกัดคอลัมน์, ข้อจำกัดตาราง, คีย์หลัก/คีย์อ้างอิง, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` ร่วมกับ `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, และคอลัมน์แบบ identity
+- `INDEX` ร่วมกับ `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, อินเดกซ์บางส่วน (partial indexes), และวิธีการเข้าถึง (access methods) รวมถึงกลุ่มตัวดำเนินการ `vector_l2_ops`, `vector_cosine_ops`, และ `vector_ip_ops` สำหรับ `hnsw`/`ivfflat`
 - `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (รายการคอลัมน์และ `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: สตริงการเชื่อมต่อ รายการ publication `REFRESH` `ENABLE`/`DISABLE` และตัวเลือกต่างๆ.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: Connection string, รายการ publication, `REFRESH`, `ENABLE`/`DISABLE`, และตัวเลือกต่าง ๆ
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- ความปลอดภัยระดับแถว: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- ความปลอดภัยระดับแถว (Row-level security): `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-การควบคุมและวินิจฉัย:
+การควบคุมและระบบวินิจฉัย:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- ตัวเลือกของ `EXPLAIN` ได้แก่ `ANALYZE` `BUFFERS` `VERBOSE` `COSTS` `SETTINGS` `WAL` `TIMING` `SUMMARY` `MEMORY` `SERIALIZE [TEXT|BINARY]` `TIKV` และ `FORMAT` รวมถึง `DO $$ ... $$`.
-- คำสั่งเครื่องมือเชิงโครงสร้าง: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` ร่วมกับ `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`, และตัวเลือก `FORMAT` รวมถึง `DO $$ ... $$`.
+- คำสั่ง Utility: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-คำสั่ง PostgreSQL ที่ไม่ได้สร้างโมเดลทีละรายการ (เช่น `REINDEX`) จะถูกรักษาไว้เป็น `Stmt::Generic` พร้อมคีย์เวิร์ดและขอบเขตหลังจากผ่านการตรวจสอบการจับคู่วงเล็บแล้ว ส่วนคำสั่งที่ไม่ถูกต้องซึ่งขึ้นต้นด้วยคำที่ไม่รู้จักหรือตัวเลขจะรายงานข้อผิดพลาดทันที
+คำสั่ง PostgreSQL ที่ไม่ได้ถูกสร้างโมเดลแยกเป็นรายคำสั่ง (เช่น `REINDEX`) จะคงคีย์เวิร์ดและขอบเขตไว้เป็น `Stmt::Generic` หลังผ่านการตรวจสอบการจับคู่วงเล็บ; คำสั่งที่ไม่ถูกต้องซึ่งขึ้นต้นด้วยคำที่ไม่รู้จักหรือตัวเลขจะถูกปฏิเสธเป็นข้อผิดพลาด
 
-โปรโตคอลการคัดลอกข้อความของ walsender จะถูกแยกส่วนโดยจุดเข้าที่แยกต่างหาก โดยไม่ผ่านตัวแยกส่วนคำ SQL และครอบคลุม `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` และ `START_REPLICATION`
+โปรโตคอล text replication ของ walsender จะถูกวิเคราะห์ผ่านจุดเข้าเฉพาะที่ข้าม lexer ของ SQL โดยครอบคลุม `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, และ `START_REPLICATION`
 
 ## อินเทอร์เฟซ
 
 ### จุดเข้า
 
-- `parse`: แยกส่วนคำสั่งหลายรายการที่คั่นด้วย `;` และคืนค่า `Parsed` (ซึ่งประกอบด้วย `AstArena` และรายการ `StmtId` ระดับบนสุด)
-- `parse_with`: แยกส่วนคำสั่งหลายรายการตาม `ParseOpt` และสามารถปรับลดขีดจำกัดความลึกของการเรียกซ้ำได้
-- `parse_expression`: แยกส่วนนิพจน์เดียวและคืนค่า arena กับ `ExprAstId`
-- `parse_expression_with`: แยกส่วนนิพจน์เดียวตาม `ParseOpt`
-- `parse_replication_cmd`: แยกส่วนคำสั่งการคัดลอกของ walsender หนึ่งรายการและคืนค่า `ReplicationCmd`
-- `Lexer`: ส่งออก `Token` ทีละรายการ
-- `lookup`: ค้นหาตารางคีย์เวิร์ดที่คอมไพล์ล่วงหน้า
+- `parse`: วิเคราะห์คำสั่งหลายคำสั่งที่แยกด้วย `;` และคืนค่า `Parsed` (คือ `AstArena` พร้อมรายการ `StmtId` ระดับบนสุด)
+- `parse_with`: วิเคราะห์คำสั่งหลายคำสั่งตาม `ParseOpt`; สามารถลดค่าขีดจำกัดความลึกของรีเคอร์ชันได้
+- `parse_expression`: วิเคราะห์นิพจน์เดียวและคืนค่า arena และ `ExprAstId`
+- `parse_expression_with`: วิเคราะห์นิพจน์เดียวตาม `ParseOpt`
+- `parse_replication_cmd`: วิเคราะห์คำสั่ง replication ของ walsender และคืนค่า `ReplicationCmd`
+- `Lexer`: ส่ง `Token` ออกทีละตัว
+- `lookup`: ค้นหาในตารางคีย์เวิร์ดแบบ compile-time
 
 ### พูลโหนด
 
-- `AstArena`: พูลโหนดเดียวและพูลลิงก์โหนดย่อย; `push`, `push_expr`, `push_stmt`, `push_list`
-- `StmtId`, `ExprAstId`, `NodeId`: แฮนเดิลดัชนีชนิด `u32`; `Span` บันทึกช่วงไบต์
-- `NodeList`: ช่วงของโหนดย่อยที่ต่อเนื่องกัน โดย `list_slice` และ `list_iter` ไม่ต้องจัดสรรหน่วยความจำ
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` และ `Generic`
+- `AstArena`: พูลโหนดและพูลลิงก์โหนดย่อยชุดเดียว; `push`, `push_expr`, `push_stmt`, `push_list`
+- `StmtId`, `ExprAstId`, `NodeId`: แฮนเดลดัชนีแบบ `u32`; `Span` บันทึกช่วงไบต์
+- `NodeList`: ช่วงโหนดย่อยที่ต่อเนื่องกัน; `list_slice` และ `list_iter` ไม่ต้อง allocoate
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify`, และ `Generic`
 
 ### นิพจน์
 
-- `Expr`: การอ้างอิงคอลัมน์, ลิเทอรัล, พารามิเตอร์, การดำเนินการแบบหนึ่งตัว/สองตัว, เพรดิเคตกลุ่ม `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, การแปลงชนิด, ดัชนี, การเลือกฟิลด์, การเรียกใช้ฟังก์ชัน, `CASE`, อาร์เรย์, การสร้างแถว, คิวรีย่อย, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`
-- `TypeName`: ชื่อที่มีการระบุขอบเขต, ตัวปรับแต่งชนิด, มิติของอาร์เรย์ และ `SqlType` ที่แยกส่วนแล้ว
+- `Expr`: การอ้างอิงคอลัมน์, ค่าคงที่, พารามิเตอร์, การดำเนินการแบบ unary/binary, ตัวตัดสินตระกูล `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, การ cast, subscript, การเลือกฟิลด์, การเรียกฟังก์ชัน, `CASE`, อาร์เรย์, row constructor, subquery, `EXISTS`, `COLLATE`, `AT TIME ZONE`, และ `DEFAULT`
+- `TypeName`: ชื่อแบบมี qualifier, type modifier, มิติอาร์เรย์, และ `SqlType` ที่ถูกวิเคราะห์แล้ว
 
 ### การวินิจฉัย
 
-- `Error`: หมวดหมู่, ข้อความ, แถว, คอลัมน์ และออฟเซ็ตไบต์; `sqlstate` คืนค่า `42601`, `54001` หรือ `22025`, ส่วน `to_pg_diag` จะแนบตำแหน่งบนบรรทัดมาด้วย
-- หากความลึกของการเรียกซ้ำเกิน `ParseOpt::max_depth` (ค่าเริ่มต้น 192; หากเป็นศูนย์จะกลับไปใช้ค่าเริ่มต้น) จะคืนค่า `stack depth limit exceeded`
+- `Error`: หมวดหมู่, ข้อความ, บรรทัด, คอลัมน์, และไบต์ออฟเซต; `sqlstate` คืนค่า `42601`, `54001`, หรือ `22025`; `to_pg_diag` ระบุตำแหน่งออนไลน์
+- หากความลึก nesting เกิน `ParseOpt::max_depth` (ค่าเริ่มต้น 192; ค่า 0 จะคืนสู่ค่าเริ่มต้น) จะคืนค่า `stack depth limit exceeded`
 
-## เกณฑ์การทดสอบรีเกรสชัน
+## เกต regression
 
-การทดสอบแบบรวมจะอ่านชุดทดสอบ Tier-1 ทั้งหมดจาก `tool/pg_manifest.json` และแยกส่วนคำสั่งใน `pg/src/test/regress/sql` ทีละรายการ
+การทดสอบแบบบูรณาการจะโหลดชุดทดสอบ Tier-1 ทั้งหมดจาก `tool/pg_manifest.json` และแยกวิเคราะห์คำสั่งทุกตัวใน `pg/src/test/regress/sql` ทีละคำสั่ง
 
-ข้ามเฉพาะกรณีทดสอบเชิงลบที่มีแท็ก `expected` เป็นข้อผิดพลาด รวมถึงส่วนของเฟิร์คเจอร์ที่ไม่ถูกส่งไปยังเซิร์ฟเวอร์ เช่น การขยายตัวแปร psql (`:name`) และบัฟเฟอร์คิวรี `\p`/`\r` ส่วนคำสั่ง Tier-1 ที่เหลือทั้งหมดต้องไม่มีการแยกส่วนล้มเหลวแม้แต่รายการเดียว
+เฉพาะตัวอย่างเชิงลบที่ระบุเป็นข้อผิดพลาดใน `expected` และส่วนข้อมูลทดสอบที่ไม่เคยส่งไปยังเซิร์ฟเวอร์—เช่น การขยายตัวแปร psql (`:name`) และคำสั่ง query-buffer ของ `\p`/`\r`—เท่านั้นที่จะถูกข้าม; คำสั่ง Tier-1 ที่เหลือทั้งหมดต้องผ่านการแยกวิเคราะห์โดยไม่มีข้อผิดพลาดใด

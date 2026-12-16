@@ -1,1 +1,1 @@
-# anydb_mariadb_server
+# Servidor de MariaDB de anydb

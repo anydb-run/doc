@@ -1,1 +1,1 @@
-# anydb_oracle_server
+# অনিডিবি অৰেকল ছাৰ্ভাৰ

@@ -1,23 +1,23 @@
-# anydb_pg_net
+# anydb şəbəkəyə çıxış qatı: hər hio işçi nüvəsi bağımsız şəkildə TCP və Unix domen soketlərində dinləyir, PostgreSQL başlanğıc müqaviləsalmasını və TLS yüksəldilməsini tamamlayır, yenidən istifadə oluna bilən çərçivəli axınları, nüvələr arası ləğv yönləndirməsini və əlverişli bağlanmanı təmin edir.
 
-anydb-nin şəbəkə giriş qatı: hər hio iş nüvəsi TCP və Unix domen soketlərini müstəqil dinləyir, PostgreSQL başlanğıc danışıqlarını və TLS yeniləməsini tamamlayır, həmçinin təkrar istifadə oluna bilən çərçivə axınları, nüvələr arası ləğv marşrutlaşdırması və səlis söndürmə imkanı təmin edir.
+anydb şəbəkəyə çıxış qatı: hər hio işçi nüvəsi bağımsız şəkildə TCP və Unix domen soketlərində dinləyir, PostgreSQL başlanğıc müqaviləsalmasını və TLS yüksəldilməsini tamamlayır, yenidən istifadə oluna bilən çərçivəli axınları, nüvələr arası ləğv yönləndirməsini və əlverişli bağlanmanı təmin edir.
 
-[hio](https://atomgit.com/net3/hio) əsaslı bir nüvəli işlətmə mühitində isti yollar ipliklər arasında vəziyyət paylaşmır. Söndürmə siqnal watch-u və sıfır buferli bağlanma yayımı ilə idarə olunur, zaman sorğusu yoxdur.
+[hio](https://atomgit.com/net3/hio) əsaslı tək nüvəli icra mühiti; isti yollar arasında üşəklər halını paylaşmır. Bağlanma siqnal izləmələri və sıfır buferli bağlanma yayımı ilə idarə olunur—periodik sorğu yoxdur.
 
 ## Xüsusiyyətlər
 
-- Hər nüvə eyni TCP ünvanını `bind_reused` vasitəsilə dinləyir, nüvə bağlantıları müvafiq nüvə növbələrinə yönləndirilir; eyni interfeys `/tmp/.s.PGSQL.<port>` formatlı lokal soketləri də dəstəkləyir.
-- Başlanğıc paketi əsas versiya 3-ün istənilən alt versiyasını qəbul edir; 3.2-dən yuxarı alt versiyalar serverin geri düşməsinə və `NegotiateProtocolVersion` göndərməsinə ötürülür, ötürmə qatı əvvəlcədən rədd etmir.
-- `SSLRequest` yerində [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) versiyasına yenilənir, bağlantı həmin nüvənin `NetCore::shared_pool()` bufer hovuzunu paylaşır.
-- İlk bayt `0x16` olduqda birbaşa TLS (`sslnegotiation=direct`) kimi emal edilir: əvvəlcə peek ilə yoxlama aparılır, baytlar nüvənin qəbul növbəsində qalır, TLS qatı birbaşa ClientHello oxuyur, prefiks birləşdirməyə və `SSLRequest` gözləməyə ehtiyac yoxdur.
-- `hio`-nun `tls` xüsusiyyəti aktivləşdirildikdə kTLS istifadə olunur: danışıqlar tamamlandıqdan sonra trafik açarı nüvəyə ötürülür, istifadəçi vəziyyətindəki TLS vəziyyəti sıfırlanır; nüvənin qeyd sərhədlərində bildirdiyi `-EIO` (qarşı tərəfin `close_notify`-i) normal EOF kimi standartlaşdırılır.
-- `NetCfg::tls_mode` `Disabled`, `Allow` və `Require` variantlarını təqdim edir: sertifikat konfiqurasiya edilmədikdə `Allow` avtomatik `Disabled` rejiminə keçir və sertifikatız işəsalma mümkündür; `Require` açıq mətnli `StartupMessage` üçün SQLSTATE `28000` qaytarır.
-- TLS sertifikatları `TlsAcceptorSlot` vasitəsilə bir nüvəli rejimdə isti dəyişdirilir, SIGHUP faylların yenidən oxunmasını tetikləyir, davam edən danışıqlar köhnə sertifikatdan istifadə etməyə davam edir.
-- `PgStream` yalnız ilk oxuma zamanı bufer hovuzundan 4 KiB blok kirayələyir, adi çərçivələr köçürülmür; boş vaxtda oxu və yazma buferləri saxlanılmır, boş gözləmə yalnız `AsyncReadable::readable()` əhatə edir və zaman aşımı davam edən `io.read` əməliyyatını ləğv etmir.
-- Açıq mətnli və kTLS bağlantıları `into_idle` vasitəsilə `IdleState` rejiminə salınaraq `hio::idle::IdleTcpSet` daxilində park edilə bilər; `from_idle` sonrakı oxumaları bərpa edir, hələ buferlənmiş baytlar varsa `WouldBlock` qaytarır. Açıq mətnli bağlantılarda ilk oxuma `recv_managed()` vasitəsilə həyata keçirilir.
-- `CancelHub` `pid % core_cnt` hesabına `CancelReq` paketlərini sessiyanın yerləşdiyi nüvəyə yönləndirir; `CancelRegistry` yalnız 16 baytlıq açarlı MAC saxlayır, `derive_cancel_secret` isə `pid`, bağlantı nəsli və protokol versiyasına əsasən açarı vəziyyətsiz şəkildə yarada bilir.
-- `Shutdown` əməliyyatı `watch_shutdown_with` və `hio::chan` bağlanma yayımı ilə işə salınır, `wait()` isə sorğu intervalı təyin etmir.
-- Müştərilər `connect_tcp` (Happy Eyeballs v2) və `connect_uds` vasitəsilə vahid şəkildə qoşulur; `PgReplClient` çıxış istiqamətli məntiqi replikasiya bağlantısı təqdim edir.
+- Hər nüvə `bind_reused` vasitəsilə eyni TCP ünvanında dinləyir; nüvə bağlantıları hər nüvə üçün növbələrə yönləndirilir. Eyni interfeys həmçinin `/tmp/.s.PGSQL.<port>` formasında yerli soketləri də dəstəkləyir.
+- Başlanğıc paketi 3 əsas versiyasının istənilən kiçik versiyasını qəbul edir; 3.2-dən yüksək kiçik versiyalar serverə təhvil verilir, server isə `NegotiateProtocolVersion` göndərərək geri dönüş edir. Çatışdırma qatı əvvəlcədən rədd etmir.
+- `SSLRequest` yerində [hio_tls](https://atomgit.com/net3/hio/tree/main/tls)-ə yüksəldilir; bağlantılar hər nüvə üçün `NetCore::shared_pool()` bufer havuzunu bölüşür.
+- İlk bayt `0x16` olduqda birbaşa TLS (`sslnegotiation=direct`) qüvvədədir: əvvəlcə peep edin ki, baytlar nüvə qəbul növbəsində qalsın; TLS qatı ClientHello-nu birbaşa oxuyur, əvvəlki hissə birləşdirməsi və `SSLRequest` gözləməsi olmadan.
+- `hio`-nun `tls` funksiyası əsaslandığında trafik kTLS-dən keçir: əl sıyqanması tamamlandıqda trafik açarları nüvəyə təhvil verilir və istifadəçi fəzasında TLS hali sıfırlanır; qeyd sərhədlərində nüvə tərəfindən xəbər verilən `-EIO` (dahaşının `close_notify`) təmiz EOF-a normallaşdırılır.
+- `NetCfg::tls_mode` `Disabled`, `Allow` və `Require` təklif edir: sertifikat konfiqurasiya edilmədikdə `Allow` `Disabled`-ə zəifləyir, sıfır sertifikatlı başlanğığa imkan verir; `Require` düz mətn `StartupMessage` üçün SQLSTATE `28000` qaytarır.
+- TLS sertifikatları hər nüvə üçün `TlsAcceptorSlot` vasitəsilə isti əvəzlənir; SIGHUP faylın yenidən oxunmasını tətrix edir, hərəkət halında olan əl sıyqanmalar isə köhnə sertifikatla davam edir.
+- `PgStream` bufer havuzundan 4 KiB blok yalnız birinci oxunuşda ödüncləyir; normal çərçivələr kopyalanmır. Boşda oxuma/yazma buferləri saxlanmır; gözləmə yalnız `AsyncReadable::readable()`-ı qopuzur və timeout hərəkət halında olan `io.read`-i ləğv etmir.
+- Düz mətn və kTLS bağlantıları `into_idle` vasitəsilə `IdleState`-ə qovulur və `hio::idle::IdleTcpSet`-də saxlanıla bilər; `from_idle` sonrakı oxumaları davam etdirir və buferlənmiş baytlar qaldıqda `WouldBlock` qaytarır. Birinci düz mətn oxunma `recv_managed()` vasitəsilə gedir.
+- `CancelHub` `CancelReq`-i `pid % core_cnt` vasitəsilə sessiyanın əsasına yönləndirir; `CancelRegistry` yalnız 16 baytlıq açarlı MAC saxlayır, `derive_cancel_secret` isə açarları `pid`, əlaqə növləri və protokol versiyasından vəziyyətsiz şəkildə çıxarır.
+- `Shutdown` `watch_shutdown_with` və `hio::chan` qapama yayımı tərəfindən oyanadırılır; `wait()` soruşma intervalından istifadə etmir.
+- Müştəri `connect_tcp` (Happy Eyeballs v2) və `connect_uds` dialinqini birləşdirir; `PgReplClient` çıxış məntiqi replikasiya əlaqələri təmin edir.
 
 ## İstifadə
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Başlanğıc paketindən sonra gələn hər bir protokol çərçivəsini əks etdirir.
+// Hər bir protokol çərçivəsini başlanğıc paketindən sonra əks etdirir.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // Oxunacaq sorğu olmadıqda dərhal geri yazılır ki, gecikmiş ACK yaranmasın.
+    // Oxuma gözləmədə olmadıqda dərhal geri yazır, gecikmiş ACK-dan qaçır.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-Çoxnüvəli işlətmədə `#[hio::main(core_cnt = 2, mode = "each")]` istifadə olunur; hər nüvə eyni bağlanma məntiqini icra edərək ünvanı təkrar istifadə edə bilər. Tam nümunə `examples/echo.rs` faylında yerləşir.
+Çoxnüvəli runtime-lar üçün `#[hio::main(core_cnt = 2, mode = "each")]` istifadə edin; hər nüvə ünvanı paylaşmaq üçün eyni bağlama məntiqini icra edir. Tam nümunə üçün `examples/echo.rs` faylına baxın.
 
-## İnterfeyslər
+## API
 
 ### Dinləmə
 
-- `Listener::bind_tcp`: `bind_reused` ilə TCP bağlanır, bir neçə nüvə eyni ünvanı bağlaya bilər.
-- `Listener::bind_uds`: Unix domen soket bağlanır; `uds_path(port)` PostgreSQL-in standart yolunu verir.
-- `Listener::accept`: bağlantını qəbul edir və zərurətə görə `SSLRequest`/TLS danışıqlarını tamamlayaraq `Incoming::Conn` və ya `Incoming::Cancel` qaytarır.
-- `Listener::serve`: hər bir sessiyanı yerində emal edir; paralel sessiyalar vahid şəkildə `anydb_net::CoreServer` tərəfindən idarə olunur.
-- `NetCfg`: çərçivə kanallarını, TLS-i, `TlsMode`-u, ləğv marşrutlaşdırmasını, başlanğıc gecikməsini və `TCP_NODELAY`-ı (default olaraq aktiv) konfiqurasiya edir; `tcp_defer_accept`, `keep_alive` və `tcp_user_timeout` müvafiq olaraq `TCP_DEFER_ACCEPT`, `TCP_KEEP*` və `TCP_USER_TIMEOUT` seçimlərinə uyğunlaşır, default olaraq söndürülür və seçim arxa ucu tərəfindən dəstəklənmirsə, yalnız debug loqu qeyd edilir, qəbul dayandırılmır; `effective_tls_mode` həqiqətən tətbiq olunan siyasəti göstərir.
-- Dinləmə `SO_RCVBUF`/`SO_SNDBUF` təyin etmir və qəbul-yazma buferlərinin nüvə tərəfindən avtomatik optimallaşdırılmasına imkan verir.
+- `Listener::bind_tcp`: `bind_reused` vasitəsilə TCP bağlayır; bir neçə nüvə eyni ünvanı bağlaya bilər.
+- `Listener::bind_uds`: Unix domen soketini bağlayır; `uds_path(port)` PostgreSQL standart yolunu verir.
+- `Listener::accept`: əlaqəni qəbul edir və lazımi olduqda `SSLRequest`/TLS danışıqlarını tamamlayaraq `Incoming::Conn` və ya `Incoming::Cancel` qaytarır.
+- `Listener::serve`: hər sessiyanı yerindəcə işlədir; eyni vaxtda olan sessiyalar `anydb_net::CoreServer`-ə bərabər şəkildə yönləndirilir.
+- `NetCfg`: çərçivə kanallarını, TLS, `TlsMode`, ləğv yönləndirməsini, başlanğıc zaman aşımını və `TCP_NODELAY`-i (açıq rejimdə) konfiqurasiya edir; `tcp_defer_accept`, `keep_alive` və `tcp_user_timeout` müvafiq olaraq `TCP_DEFER_ACCEPT`, `TCP_KEEP*` və `TCP_USER_TIMEOUT`-a uyğun gəlir, hamısı varsayılma olaraq söndürülmüşdür—backend seçimi dəstəkləməsə, qəbulləri pozmadan debug qeydi yazılır; `effective_tls_mode` həqiqi tətbiq siyasətini bildirir.
+- Qulaqlayıcılar `SO_RCVBUF`/`SO_SNDBUF` parametrlərini təyin etmirlər; qəbul və göndərmə buferləri nüvənin avtomatik tənzimləməsinə buraxılır.
 
-### Sessiya
+### Sessiyalar
 
 - `Conn::read_startup`: başlanğıc paketini oxuyur.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: tipləşdirilmiş çərçivə oxuma və yazma əməliyyatları.
-- `PgStream::buffered_in`: buferlənmiş, lakin hələ istehlak edilməmiş sorğu baytlarının sayı.
-- `PgStream::pending_out`: flush gözləyən cavab baytlarının sayı.
-- `Conn::into_idle` / `Conn::from_idle`: boş bağlantının söndürülməsi və bərpası; `PgStream::into_idle` hələ qəbul və ya yazma buferi qaldıqda `Error::IdleWouldBlock` qaytarır.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: tiplənmiş çərçivə giriş-çıxış əməliyyatları.
+- `PgStream::buffered_in`: buferlənmiş, lakin hələ emal edilməmiş sorğu baytlarının sayı.
+- `PgStream::pending_out`: boşaldılmağı gözləyən cavab baytlarının sayı.
+- `Conn::into_idle` / `Conn::from_idle`: passiv bağlantıları dehidrasiya edir və bərpa edir; `PgStream::into_idle` göndərmə və ya qəbul buferləri hələ mövcud olduqda `Error::IdleWouldBlock` qaytarır.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: açıq mətn, qarışıq və məcburi TLS rejimləri; `Require` açıq mətnli başlanğıcı rədd edir və `28000` SQLSTATE-ına uyğunlaşdırılır.
-- `TlsSource::pem` / `der`：Sertifikat mənbəyi; PEM fayllarını və işləmə vaxtı yaradılan DER formatını dəstəkləyir.
-- `TlsAcceptorSlot::new` / `with_pool`：Bu nüvə üçün acceptor yaradır və bufer hovuzunu paylaşır.
-- `TlsAcceptorSlot::reload` / `install`：Sertifikatı yenidən oxuyur və ya əvəz edir.
-- `TlsAcceptorSlot::arm_reload`：SIGHUP zamanı avtomatik isti dəyişdirmə.
+- `TlsMode::{Disabled, Allow, Require}`: açıq mətn, qarışıq və məcburi TLS; `Require` açıq mətnli başlanğıcı rədd edir və `28000`-ə uyğunlaşdırılır.
+- `TlsSource::pem` / `der`: sertifikat mənbəyi; PEM fayllarını və ya iş zamanı yaradılan DER formatını dəstəkləyir.
+- `TlsAcceptorSlot::new` / `with_pool`: bu nüvə üçün bufer hovuzunu paylaşan qəbul edici yaradır.
+- `TlsAcceptorSlot::reload` / `install`: sertifikatı yenidən yükləyir və ya əvəz edir.
+- `TlsAcceptorSlot::arm_reload`: SIGHUP zamanı avtomatik isti əvəzetmə.
 
-### Ləğv və söndürmə
+### Ləğv və bağlanma
 
-- Sabit uzunluqlu POD; pid, açar uzunluğu və 256 baytlıq açar buferini daşıyır; `new` 4–256 bayt aralığını yoxlayır, `secret_slice` isə etibarlı prefiksi götürür.
-- `CancelHub::new`：Hər nüvə üçün kilidsiz qəbul qutusu yaradır.
-- `CancelHub::pid_for` / `owner_of` / `route`：pid əsasında tam `CancelReq` paketini ayırır, tapır və yönləndirir; `route_u32` köhnə, sıfır açarlı çağırışlarla uyğundur.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`：Bu nüvə sessiyasının qeydiyyatı və sabit müddətli yoxlama; qeydlər yalnız 16 bayt MAC saxlayır; `register_u32` köhnə çağırışlarla uyğundur.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`：`pid`, `conn_epoch` və protokol versiyası əsasında vəziyyətsiz şəkildə `CancelKey` törədir; boş sessiyaların açar saxlamasına ehtiyac yoxdur.
-- `is_ktls_close_notify`：kTLS qeydlərinin sərhədindəki `EIO`-nu tanıyır.
-- `serve_cancel`：Sessiyanın yerləşdiyi nüvədə ləğv sorğularını emal edir; yoxlama uğursuz olduqda `AbortToken` tetiklənmir.
-- Paylaşılan SIGINT/SIGTERM kilidlərini və bağlanma yayımını klonlayır; `wait` hadisə əsaslı gözləyir, `trigger` isə əl ilə tetikləyir.
+- `CancelReq`: pid, açar uzunluğu və 256 baytlıq açar buferi daşıyan sabit ölçülü POD; `new` 4 ilə 256 bayt arasını yoxlayır, `secret_slice` isə etibarlı prefiksi qaytarır.
+- `CancelHub::new`: hər nüvə üçün kilidsiz qəbul qutusu yaradır.
+- `CancelHub::pid_for` / `owner_of` / `route`: tam `CancelReq` paketini pid əsasında ayırır, tapır və yönləndirir; `route_u32` köhnə, sıfır açarlı çağırışlarla uyğundur.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: bu nüvədə sessiyanı sabit vaxtlı yoxlama ilə qeydiyyatdan keçirir; qeydlər yalnız 16 baytlıq MAC saxlayır; `register_u32` köhnə çağırışlarla uyğundur.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: `pid`, `conn_epoch` və protokol versiyasından vəziyyətsiz şəkildə `CancelKey` çıxarır; passiv sessiyaların açar saxlamasına ehtiyac yoxdur.
+- `is_ktls_close_notify`: kTLS qeyd sərhədlərində `EIO`-nu aşkar edir.
+- `serve_cancel`: sessiyanın yerləşdiyi nüvədə ləğv sorğularını emal edir; yoxlama uğursuzluqları `AbortToken`-ı tetikləmir.
+- `Shutdown`: ortaq SIGINT/SIGTERM kilidini və bağlanma yayımını klonlayır; `wait` hadisə əsaslı bloklanma aparır, `trigger` isə əl ilə başlanğıc verir.
 
 ### Müştəri
 
-- `connect_tcp`：Happy Eyeballs v2; ad əvvəlcə hər iki protokol üzrə həll edilir, sonra isə növbələşdirilmiş yarış aparılır.
-- `connect_uds`：Yerli soketə qoşulma.
-- `Endpoint` əsasında vahid seçim.
-- `replication=database` ilə işə salınır, SCRAM-SHA-256 autentifikasiyasından keçir və istəğe bağlı istifadəçi rejimi TLS-dən istifadə edə bilər (açar çıxarılması aktivləşdirilmir); `start_replication` `START_REPLICATION` göndərir və `CopyBothResponse`-ə qədər məlumatları emal edir, bundan sonra `XLogData`, `PrimaryKeepalive` və `StandbyStatusUpdate` göndərir və qəbul edir; `stream_mut` digər replikasiya əmrlərinin eyni çərçivə kanalından istifadə etməsinə imkan verir.
+- `connect_tcp`: Happy Eyeballs v2; əvvəlcə ev sahibinin adını ikili yığın üçün həll edir, sonra bağlantıları növbələşdirir.
+- `connect_uds`: yerli soketə qoşulur.
+- `dial`: `Endpoint` əsasında bərabər ehtimalla seçim edir.
+- `ReplCfg`, `PgReplClient`: `replication=database` ilə başlayır, SCRAM-SHA-256 autentifikasiyası və (açar çıxarışı olmayan) isteğe bağlı istifadəçi məkanında TLS; `start_replication` `START_REPLICATION` göndərir və `CopyBothResponse`-ə qədər istehlak edir, sonra `XLogData`, `PrimaryKeepalive` və `StandbyStatusUpdate` mübadiləsi aparır; `stream_mut` digər replikasiya əmrlərinin eyni çərçivə kanalını yenidən istifadə etməsinə imkan verir.
 
 ## Dizaynın əsas cəhətləri
 
-Oxuma buferi `BufPool`-dan icarəyə götürülür: ilk blok sabit 4 KiB ölçüsündədir; bir çərçivə bir və ya iki oxuma əməliyyatında çatdıqda birbaşa icarəyə götürülür və çərçivədən-çərçivəyə köçürmə baş vermir. 64 KiB hovuz limitini aşan çərçivələr yığılma buferinə keçir, tutumu isə cari ölçünün ikiqatına qədər artırılır; oxuma amortizasiya olunmuş O(n) zaman tələb edir. Tamamilə emal edildikdən sonra 4-dən çox oxuma blokunu ehtiva edən buferlər sərbəst buraxılır; yazma buferi flush edildikdən dərhal sonra qaytarılır və boş bağlantılar istifadəçi rejimi buferlərini tutmur.
+Oxuma tamponları `BufPool`-dan icarəyə götürülür: ilk blok 4 KiB ölçüsündə sabitdir və bir və ya iki oxuma ərzində çərçivə gəldikdə, hər çərçivə üçün ayrıca köçürmə aparılmadan birbaşa götürülür. 64 KiB ehtiyat limitini aşan çərçivələr yığılmış tampona keçir; tutum mövcud ölçüyə əsasən ikiqat artır və oxumalar amortizasiya olunmuş O(n) vaxt alır. Tam istehlakdan sonra 4 oxuma blokunu aşan tamponlar sərbəst buraxılır. Yazma tamponları yandırıldıqdan dərhal sonra qaytarılır, fəal olmayan əlaqələr isə istifadəçi məkanında heç bir tampon saxlamır.
 
-Yazma tərəfi çərçivələri partiyalar şəklində yığır. Partiyanın həcmi ilk seqmentin tutumunu aşdıqda ikinci seqment açılır və ilk seqment artıq daha böyük buferə bütövlükdə köçürülmür; flush zamanı `hio_buf::IoPair` vasitəsilə hər iki seqment bir dəfə `writev`-ə təhvil verilir, buna görə də pipeline cavabı adətən yalnız bir sistem çağırışı yaradır.
+Yazmalar hər çərçivə üzrə partiyalaşdırılır. Bir partiya ilk seqmentin tutumunu aşdıqda, bütün ilk seqmenti daha böyük tampona köçürmək əvəzinə ikinci seqment açılır; yandırma əməliyyatı hər iki seqmenti `hio_buf::IoPair` vasitəsilə tək bir `writev` çağırışına ötürür, buna görə də boru xətti üzrə cavablar adətən yalnız bir sistem çağırışı ilə nəticələnir.
 
-TLS konfiqurasiyası rustls tərəfindən `Arc` vasitəsilə saxlanılır; bu, həmin crate-də yeganə paylaşım sərhədidir. Bağlantı yaradıldıqdan sonra hər nüvə yalnız `Rc<TlsAcceptor>` və `Rc<BufPool>` saxlayır.
+TLS konfiqurasiyaları rustls tərəfindən `Arc` arxasında saxlanılır — bu, həmin kret daxilində yeganə ortaq sərhəddir; əlaqə yaradıldıqdan sonra hər nüvə yalnız `Rc<TlsAcceptor>` və `Rc<BufPool>` saxlayır.
 
-Ləğv sorğuları istənilən nüvəyə düşə bilər; `CancelHub` yalnız pid əsasında qəbul qutusu seçir və kilid tətbiq etmir. Hədəf nüvə 16 bayt MAC-ı və ya törədilmiş açarı sabit müddətli müqayisə ilə yoxlayır; yoxlama uğurlu olduqdan sonra yalnız həmin nüvədəki `AbortSource` sessiyaya bildiriş göndərir.
+Ləğv xahişləri istənilən nüvəyə daxil ola bilər; `CancelHub` yalnız pid əsasında bir qəbuletmə qutusu seçir və heç bir kilidləmə tətbiq etmir. Hədəf nüvə 16 baytlıq MAC-ı və ya törəmə açarı sabit vaxtlı müqayisə vasitəsilə yoxlayır və yalnız yoxlama uğurlu olduqdan sonra həmin nüvənin `AbortSource`-u sessiyaya bildiriş göndərir.
 
-Birbaşa TLS yalnız `MSG_PEEK` vasitəsilə bir baytı nəzərdən keçirir və qəbul növbəsindən heç nə istehlak etmir; əl sıxma, autentifikasiya və replikasiya çərçivələri eyni `PgStream` və nüvə əsaslı bufer hovuzundan istifadə edir.
+Birbaşa TLS `MSG_PEEK` istifadə edərək qəbul növbəsini istehlak etmədən yalnız bir baytı yoxlayır; əl sıxma, autentifikasiya və replikasiya çərçivələri eyni `PgStream`-dən və nüvəyə xas tampon ehtiyatından istifadə edir.

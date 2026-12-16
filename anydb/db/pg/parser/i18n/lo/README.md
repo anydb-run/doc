@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL ໜ້າສຳຜັດ: ເຄື່ອງແຍກ token ແບບ DFA ສະແກນຄັ້ງດຽວ, `AstArena` ແບບບຳນ ແລະ ເຄື່ອງວິເຄາະແບບ recursive descent.
+ໜ້າສຳຮອງ PostgreSQL 19 SQL: ເລັກເຊີ DFA ແບບຜ່ານດຽວ, `AstArena` ແບບຮາບພຽງ, ແລະ ເພາະເຊີແບບຫຼຸດລົງເຊິ່ງກັນແລະກັນ.
 
-ປົກກຸ້ມ query, DML, DDL, ສິດ, transaction, ຄຳສັ່ງກວດສອບ, ການຂະຫຍາຍຫຼາຍ tenant ແລະ ຄຳສັ່ງ logical replication, ພ້ອມໃຫ້ປະເພດ integer ຂະຫຍາຍ `i8`..`u128`, ພາລາມິເຕີ `$n` ແລະ `:name`.
+ກວມເອົາຄຳສັ່ງຄົ້ນຫາ, DML, DDL, ສິດທິ, ເລື່ອງທຳນຽມ, ຄຳສັ່ງກວດສອບ, ສ່ວນຂະຫຍາຍຫຼາຍອົງການ, ແລະ ຄຳສັ່ງການເຊື່ອມໂຍງແບບເຫດຜົນ, ພ້ອມດ້ວຍປະເພດຈຳນວນເຕັມຂະຫຍາຍຈາກ `i8`..`u128` ແລະ ພາລາມິເຕີ `$n` / `:name`.
 
-ຕົວລະບຸ ແລະ ຄ່າ literal ຢືມໂດຍກົງຈາກ source, ຄຳສັບສຳຄັນຖືກຈັດປະເພດຜ່ານ `phf` ແຜງໃນ stage compile; statement, expression ແລະ ເສັ້ນຍ່ອຍ clause ເກັບໃນ node pool ຕໍ່ເນື່ອງ, ໃຊ້ `StmtId`, `ExprAstId` ແລະ `NodeList` ໃນການ address, node ໜຶ່ງບໍ່ສ້າງ `Box` ຫຼື `Vec` ແບບ nested.
+ຊື່ລະບຸ ແລະ ຄ່າຕົວຢ່າງຖືກຢືມໂດຍກົງຈາກແຫຼ່ງຂໍ້ມູນ; ຄຳສັບສະເພາະຖືກຈັດປະເພດໂດຍໃຊ້ຕາຕະລາງ `phf` ໃນຂະນະກຳກັບ. ໂນດຂອງຄຳສັ່ງ, ສຳນວນ, ແລະ ຂໍ້ກຳນົດຢູ່ໃນຊຸດໂນດທີ່ຕໍ່ເນື່ອງກັນ ເຊິ່ງຖືກອ້າງອີງໂດຍ `StmtId`, `ExprAstId`, ແລະ `NodeList`; ບໍ່ມີໂນດໃດໆຈັດສັນ `Box` ຫຼື `Vec` ແບບເຊິ່ງກັນແລະກັນ.
 
-## ການໃຊ້
+## ການນຳໃຊ້
 
-ວິເຄາະ query ແລະ ກວດ CTE ກັບ set operations:
+ວິເຄາະຄຳສັ່ງຄົ້ນຫາ ແລະ ກວດສອບ CTE ແລະ ການດຳເນີນການແບບຊຸດ:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // ວິເຄາະ recursive CTE
+  // ວິເຄາະ CTE ແບບເຊິ່ງກັນແລະກັນ
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-ວິເຄາະ DML ແລະ ກວດການຈັດການ conflict ກັບ `RETURNING`:
+ວິເຄາະ DML ແລະ ກວດສອບການຈັດການຂໍ້ຂັດແຍ່ງ ແລະ `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // VALUES ຫຼາຍ row, ON CONFLICT ແລະ RETURNING
+  // VALUES ຫຼາຍແຖວ, ON CONFLICT, ແລະ RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-ເມື່ອວິເຄາະພຽງ expression ໃຫ້ໃຊ້ `parse_expression`:
+ໃຊ້ `parse_expression` ເມື່ອວິເຄາະແຕ່ສຳນວນ:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // ປະເພດຂະຫຍາຍ ແລະ ພາລາມິເຕີມີຊື່
+  // ປະເພດຂະຫຍາຍ ແລະ ພາລາມິເຕີທີ່ມີຊື່
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## ການຄອບຄຸມ statement
+## ການກວມເອົາຂອງຄຳສັ່ງ
 
-query ແລະ ການດຳເນີນການຂໍ້ມູນ:
+ຄຳສັ່ງຄົ້ນຫາ ແລະ ການປະມວນຜົນຂໍ້ມູນ:
 
-- `SELECT`: `WITH [RECURSIVE]`, set operations, ກຸ່ມ group, window, `ORDER BY`/`LIMIT`/`FETCH`, row lock, ຟັງຊັນ `FROM`, `WITH ORDINALITY` ແລະ `ROWS FROM`.
-- vector operator `<->`, `<=>`, `<#>`, `<+>` ວິເຄາະຕາມ precedence ຂອງ operator ທົ່ວໄປ, ໃຊ້ໄດ້ໃນ target column, `WHERE` ແລະ `ORDER BY`.
-- `INSERT`: `VALUES` ຫຼາຍ row, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19 `DO SELECT` ການກວດ syntax gate: ຂາດ `RETURNING`, ຂາດ arbitration target ຫຼື alias conflict ຂອງ `RETURNING WITH` ຈະສົ່ງຄືນ `42601` ໃນ stage ວິເຄາະ; ເມື່ອ rewrite ພຽງດ້ານດຽວ, alias ທີ່ກຳນົດຢ່າງ explicit ກັບ `old`/`new` default ຂອງອີກດ້ານທີ່ຊື່ຊ້ຳກັນກໍ error ເຊັ່ນກັນ.
-- `UPDATE`: `SET` assignment, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, ການດຳເນີນການແບບຊຸດ, ຊຸດການຈັດກຸ່ມ, ເວນໄຕເວີ, `ORDER BY`/`LIMIT`/`FETCH`, ການລັອກແຖວ, ຟັງຊັນໃນ `FROM`, `WITH ORDINALITY`, ແລະ `ROWS FROM`.
+- ຕົວດຳເນີນການແບບເວັກເຕີ `<->`, `<=>`, `<#>`, `<+>` ຖືກວິເຄາະດ້ວຍລຳດັບຄວາມສຳຄັນຂອງຕົວດຳເນີນການທົ່ວໄປ ແລະ ອາດປາກົດຢູ່ໃນຄໍລຳ, `WHERE`, ແລະ `ORDER BY`.
+- `INSERT`: ຄຳສັບ `VALUES` ແຫຼະຊັ້ນ, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 ການກວດສອບສາບຄ້າຍ `DO SELECT`: ການຂາດ `RETURNING`, ການຂາດປາຍປະສານງານ, ຫຼື ການຂັດແຍ່ງ alias ຂອງ `RETURNING WITH` ທັງໝົດຈະກັບຄືນ `42601` ໃນຕອນ parse; ເມື່ອມີພຽງຟັງທາງດຽວທີ່ຖືກຂຽນໃໝ່, alias ທີ່ລະບຸຢ່າງແຈ້ງທີ່ຂັດແຍ່ງກັບຄ່າເປັດເພດ `old`/`new` ຂອງຟັງທາງອື່ນກໍ່ຈະເກີດຄວາມຜິດພາດອີກດ້ວຍ.
+- `UPDATE`: ການຄິກຄ່າ `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, ແຫຼ່ງ join, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/ເສັ້ນທາງ/`PROGRAM`, query source ແລະ ໂຕ້ຕາມ option ທັງໝົດ.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, ຕົວແຫຼ່ງ join, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/path/`PROGRAM`, ຕົວແຫຼ່ງ query, ແລະ ຟອມຂອງ options ທັງໝົດ.
 
-DDL ແລະ ສິດ:
+DDL ແລະ ເອກະສານຮັບອຳນາດ:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, ພ້ອມ session parameter ເຊັ່ນ `tenant` ຂອງ `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, ແລະ ຕົວແປກ session ເຊັ່ນ `org` ຜ່ານ `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- column constraint, table constraint, ກຸນຈັກ primary/foreign key, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` ແບບ `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, ຄໍລູ່ມ identifier.
-- ຂອງ `INDEX` ມີ `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, partial index ແລະ access method, ລວມ operator class `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` ຂອງ `hnsw`/`ivfflat`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (ລາຍການ column ແລະ `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: connection string, ລາຍການ publication, `REFRESH`, `ENABLE`/`DISABLE` ແລະ option.
+- ຂໍ້ຈຳກັດຂອງເກນ, ຂໍ້ຈຳກັດຂອງຕາຕະລາງ, primary/foreign keys, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` ດ້ວຍ `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, ແລະ ເກນ identity.
+- `INDEX` ດ້ວຍ `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, partial indexes, ແລະ ວິທີການເຂົ້າເຖິງ, ລວມທັງ operator classes `vector_l2_ops`, `vector_cosine_ops`, ແລະ `vector_ip_ops` ສຳລັບ `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (ລາຍການເກນ ແລະ `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: connection string, ລາຍການ publication, `REFRESH`, `ENABLE`/`DISABLE`, ແລະ options.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- ຄວາມປອດໄພລະດັບ row: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- ການຄວບຄຸມຄວາມປອດໄພລະດັບຊ້ອນ: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-ການຄວບຄຸມ ແລະ ກວດສອບ:
+ການຄວບຄຸມ ແລະ ການກວດວິນິດໄສ:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- ຂອງ `EXPLAIN` ມີ `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` ແລະ `FORMAT` option, ພ້ອມ `DO $$ ... $$`.
-- ຄຳສັ່ງ tool ແບບ structured: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` ດ້ວຍ options `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`, ແລະ `FORMAT`, ລວມທັງ `DO $$ ... $$`.
+- ຄຳສັບຄວາມເປັນປະໂຫຍດ: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-ຄຳສັ່ງ PostgreSQL ທີ່ຍັງບໍ່ໄດ້ສ້າງແບບຈຳລອງແບບຄຳລະຄຳ (ເຊັ່ນ `REINDEX`) ຈະຖືກຮັກສາຄຳສັບສະເພາະ ແລະ ໄລຍະໄວ້ໃນ `Stmt::Generic` ຫຼັງຈາກຜ່ານການກວດສອບຄວາມກົງກຽມຂອງຕຳລ່າງຄູ່; ຄຳສັ່ງທີ່ບໍ່ຖືກຕ້ອງເຊິ່ງເລີ່ມຕົ້ນດ້ວຍຄຳທີ່ບໍ່ຮູ້ຈັກ ຫຼື ຕົວເລກ ຈະລາຍງານຂໍ້ຜິດພາດໂດຍກົງ.
+ສະເໜີການ PostgreSQL ທີ່ບໍ່ໄດ້ຖືກອອກແບບແຍກຕ່າງຫາກ (ເຊັ່ນ `REINDEX`) ຈະຮັກສາຄຳສັບສັບ ແລະ ວົງເຂດການໃຊ້ງານເປັນ `Stmt::Generic` ຫຼັງຈາກຜ່ານການກວດສອບຄວາມສົມດຸນຂອງນິຍາມ; ສະເໜີການທີ່ບໍ່ສົມບູນທີ່ເລີ່ມດ້ວຍຄຳທີ່ບໍ່ຮູ້ ຫຼື ຕົວເລກ ຈະຖືກປະຕິເສດເປັນຂໍ້ຜິດພາດ.
 
-ໂປໂຕຄອລການກັບຄືນຂໍ້ຄວາມຂອງ walsender ຖືກວິເຄາະໂດຍຈຸດເຂົ້າແຍກຕ່າງຫາກ ໂດຍບໍ່ຜ່ານຕົວແຍກສ່ວນຄຳ SQL ແລະ ຈະທັບ `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` ແລະ `START_REPLICATION`.
+ໂປຣໂຕຄໍອນການສຳເຜົາລາຍການແບບຂໍ້ຄວາມຂອງ walsender ຖືກວິເຄາະຜ່ານຈຸດເຂົ້າສະເພາະສ່ວນທີ່ລ່ວງຕົວຜ່ານ SQL lexer, ກວມມຸມ `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, ແລະ `START_REPLICATION`.
 
-## ສ່ວນຕໍ່ໂຍງ
+## ລະຫັດສໍາພັນ
 
 ### ຈຸດເຂົ້າ
 
-- `parse`: ວິເຄາະຫຼາຍຄຳສັ່ງທີ່ແຍກດ້ວຍ `;`, ແລ້ວສົ່ງຄືນ `Parsed` (ລາຍການ `AstArena` ແລະ ສື່ຫວ່າງ `StmtId` ຂັ້ນເທິງສຸດ).
-- `parse_with`: ວິເຄາະຫຼາຍຄຳສັ່ງຕາມ `ParseOpt`, ສາມາດປັບຂອບເຂດສູງສຸດຂອງຄວາມເລິກການເອີ້ນຊ້ຳໄດ້.
-- `parse_expression`: ວິເຄາະນິພົດດຽວ, ແລ້ວສົ່ງຄືນ arena ແລະ
-- `parse_expression_with`：ແຍກສ່ວນນິພົດດຽວຕາມ `ParseOpt`。
-- `parse_replication_cmd`：ແຍກສ່ວນຄຳສັ່ງກັບຄືນຂໍ້ມູນ walsender ໜຶ່ງຂໍ້ຄວາມ, ສົ່ງຄືນ `ReplicationCmd`。
-- `Lexer`：ສ້າງ `Token` ອອກມາເທື່ອລະໂຕ້。
-- `lookup`：ຊອກຫາໃນຕາຕະລາງຄຳສຳຄັນຕອນແກ້ໄຂໂຄດ。
+- `parse`: ວິເຄາະສະເໜີການຫຼາຍປະເພດທີ່ແຍກກັນດ້ວຍ `;` ແລະ ກັບຄືນ `Parsed` (ເນື້ອ `AstArena` ພ້ອມລາຍການ `StmtId` ຕົ້ນໂຕ).
+- `parse_with`: ວິເຄາະສະເໜີການຫຼາຍປະເພດຕາມ `ParseOpt`; ແນວທາງຂັ້ນເທິງສາມາດຫຼຸດຜ່ອນໄດ້.
+- `parse_expression`: ວິເຄາະສະແດງອອກໜຶ່ງ ແລະ ກັບຄືນ arena ແລະ `ExprAstId`.
+- `parse_expression_with`: ວິເຄາະສະແດງອອກໜຶ່ງຕາມ `ParseOpt`.
+- `parse_replication_cmd`: ວິເຄາະຄໍາສັບການສຳເຜົາລາຍການຂອງ walsender ແລະ ກັບຄືນ `ReplicationCmd`.
+- `Lexer`: ກໍ່ສ້າງ `Token`s ຕໍາລະຫຼັກກັນ.
+- `lookup`: ຫາຄຳສັບສັບໃນຕາຕະລາງຄຳສັບສັບທີ່ກໍ່ສ້າງຕັ້ງແຕ່ຊ່ວງກໍ່ສ້າງ.
 
-### ຊຸດໂນດ
+### ແຕ່ງບັນທຶກ
 
-- `AstArena`：ຊຸດໂນດດຽວ ແລະ ຊຸດເຊື່ອມຕໍ່ໂນດຍ່ອຍ; `push`, `push_expr`, `push_stmt`, `push_list`。
-- `StmtId`, `ExprAstId`, `NodeId`: ດັດຊະນີ `u32` ສຳລັບຈັບຄູ່; `Span` ບັນທຶກຊ່ວງໄບຕ໌。
-- `NodeList`: ຊ່ວງໂນດຍ່ອຍທີ່ຕໍ່ເນື່ອງກັນ, `list_slice` ແລະ `list_iter` ບໍ່ຈຳເປັນຕ້ອງຈັດສັນໜ່ວຍຄວາມຈຳ。
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` ແລະ `Generic`。
+- `AstArena`: ແຕ່ງບັນທຶກຫົວໜຶ່ງ ແລະ ແຕ່ງບັນທຶກຄູ່ສໍາພັນຂອງຫົວລຶ່ງ; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: ຕົວຄວບຄຸມ index ແບບ `u32`; `Span` ບັນທຶກລະດັບໄບ.
+- `NodeList`: ວ່າງຂອງຫົວລຶ່ງຕໍ່ເນື່ອງກັນ; `list_slice` ແລະ `list_iter` ບໍ່ຕ້ອງການການຈັດບັນທຶກ.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify`, ແລະ `Generic`.
 
-### ນິພົດ
+### ສະແດງອອກ
 
-- `Expr`: ການອ້າງອີງຄໍລຳ, ຄ່າຄົງທີ່, ຕົວປ່ຽນ, ການດຳເນີນການໜຶ່ງ/ສອງຕົວ, ຄຳສັ່ງກວດສອບກຸ່ມ `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, ການບັງຄັບປ່ຽນປະເພດ, ດັດຊະນີ, ການເລືອກຟີລດ໌, ການເອີ້ນຟັງຊັນ, `CASE`, ແຖວ, ການສ້າງໂຕ, ຄຳຖາມຍ່ອຍ, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`。
-- `TypeName`: ຊື່ທີ່ມີການກຳນົດຂອບເຂດ, ຄຳແນະນຳປະເພດ, ມິຕິຂອງແຖວ ແລະ `SqlType` ຫຼັງຈາກການແຍກສ່ວນ。
+- `Expr`: ການອ້າງອີງແຄມມອນ, ຂໍ້ມູນຄ່າຄົງທີ່, ຕົວປ່ຽນ, ການປະຕິບັດຕົວດຽວ/ສອງຕົວ, ບົດຮຽນຄ່າຄົງທີ່ຂອງ `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, ການປ່ຽນຊະນິດ, ສ່ວນຄັດເລືອກ, ການເລືອກຄຳ, ການເອີຣອະຕູນສິນ, `CASE`, ຕົວເລກ, ການສ້າງແຖບ, ການຖາມເພິ່ງ, `EXISTS`, `COLLATE`, `AT TIME ZONE`, ແລະ `DEFAULT`.
+- `TypeName`: ຊື່ທີ່ໄດ້ຮັບການກ່າວເຖິງແບບຄົບຖ້ວນ, ຄຳແກ້ໄຂຊະນິດ, ຄວາມສຳປະສິງຂອງຕົວເລກ, ແລະ `SqlType` ທີ່ຖືກວິເຄາະ.
 
-### ການວິເຄາະຂໍ້ຜິດພາດ
+### ການກວດສອບ
 
-- `Error`: ປະເພດ, ຂໍ້ຄວາມ, ເຊີງ, ຄໍລຳ ແລະ ຄ່າເລື່ອນໄບຕ໌; `sqlstate` ສົ່ງຄືນ `42601`, `54001` ຫຼື `22025`, `to_pg_diag` ລວມທີ່ຕັ້ງຕາມແຖວໄວ້ນຳ。
-- ຖ້າຄວາມເລິກແຊກຊ້ອນເກີນ `ParseOpt::max_depth` (ຄ່າເລີ່ມຕົ້ນ 192, ຄ່າສູນຈະກັບຄືນໃຊ້ຄ່າເລີ່ມຕົ້ນ) ຈະສົ່ງຄືນ `stack depth limit exceeded`。
+- `Error`: ແຜນ, ຂໍ້ຄວາມ, ລາຍການ, ຕົວເລກ, ແລະ ຕຳແໜ່ງໄບ; `sqlstate` ກັບຄືນ `42601`, `54001`, ຫຼື `22025`; `to_pg_diag` ລວມຕຳແໜ່ງ online.
+- ຖ້າລະດັບການກູມເກີນ `ParseOpt::max_depth` (ຄ່າເດີມ 192; ຄ່າສູນຍາເຮັດໃຫ້ກັບຄືນຄ່າເດີມ), ຈະກັບຄືນ `stack depth limit exceeded`.
 
-## ການກວດກາກ່ອນສົ່ງຄືນ
+## ແກ້ວກຳກັບ
 
-ການທົດສອບແບບລວມຈະອ່ານຊຸດ Tier-1 ທັງໝົດຈາກ `tool/pg_manifest.json` ແລະ ແຍກສ່ວນຄຳສັ່ງໃນ `pg/src/test/regress/sql` ເທື່ອລະຂໍ້ຄວາມ。
+ການທົດສອບການເຊື່ອມຕໍ່ຈະໂຫຼດຊຸດທຸກຂັ້ນ Tier-1 ຈາກ `tool/pg_manifest.json` ແລະ ສວນທຸກຄຳສັງເກດໃນ `pg/src/test/regress/sql` ແຍກກັນ.
 
-ຂ້າມພຽງຕົວຢ່າງລົບທີ່ `expected` ສັ່ງໝາຍວ່າຜິດ, ລວມທັງຊ່ວງ fixture ທີ່ບໍ່ໄດ້ສົ່ງໄປຫາເຊີບເວີ ເຊັ່ນ: ການຂະຫຍາຍໂຕປ່ຽນ psql (`:name`) ແລະ ບັບເຟີຄຳຖາມ `\p`/`\r`; ຄຳສັ່ງ Tier-1 ອື່ນໆທັງໝົດບໍ່ມີການວິເຄາະແລ້ວຜິດພາດ.
+ມີພຽງຕົວຢ່າງລົບທີ່ກຳໝັ້ງເປັນຄວາມຜິດພາດໃນ `expected` ແລະ ສ່ວນຂອງ fixture ທີ່ບໍ່ເຄີຍສົ່ງໄປຫາເຊີບເວີ—ເຊັ່ນການຂະຫຍາຍຕົວປ່ຽນຂອງ psql (`:name`) ແລະ ຄຳສັງເກດ query-buffer ໂດຍ `\p`/`\r`—ເທົ່ານັ້ນທີ່ຖືກຕັ້ງເປັນເລກ; ທຸກຄຳສັງເກດ Tier-1 ທີ່ເຫຼືອຕ້ອງສວນໄດ້ໂດຍບໍ່ມີການລົ້ມເຫຼວເລີຍ.

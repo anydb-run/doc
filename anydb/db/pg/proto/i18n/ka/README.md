@@ -1,12 +1,12 @@
 # anydb_pg_proto
 
-PostgreSQL v3 მისიონერული პროტოკოლის სახელოს Rust-ის კოდექი: კლიენტური და სერვერული შეტყობინებები, SCRAM-SHA-256 ორმხრივი ხელშეკრულება, `anydb_base::Datum`-თან დაკავშირებული ტექსტური და ბინარული ფორმატები, ლოგიკური რეპლიკაციისთვის საჭირო `CopyBoth` და `pgoutput` v1–v4 კოდირება-დეკოდირება.
+სუფთა Rust კოდეკი PostgreSQL v3 ბადის პროტოკოლისთვის: front-end და back-end შეტყობინებები, ბიდირექციონალური SCRAM-SHA-256 handshake, ტექსტური და ბინარული ფორმატები, რომლებიც `anydb_base::Datum`-თან ურწყლობენ, და `CopyBoth` და `pgoutput` v1–v4 კოდეკები ლოგიკური რეპლიკაციისთვის.
 
-ანსინქრონულ რუნთაიმზე არ არის დამოკიდებული, სოკეტს არ ინახავს. შეტყობინებები პირდაპირ მიღებულ ბაითებს ზის; კოდირება მწოდნის მიერ განხორციელებულ `WireBuf`-ში წერს, ქსელური ფენა პირდაპირ პულშირებული გაგზავნის ბლოკში წერს და ადგილზე ოთხბაითი სიგრძეს ავსებს. ფრაგმენტაცია და პაკეტების შეკრება ქსელური ფენის საზრუნოა; ამ კრეიტს მხოლოდ ერთი ფარმის ბაითებისა და პარამეტრების რაოდენობის კონტროლი აქვს.
+async runtime-ის დამოკიდებულება არ არსებობს, socket-ის მფლობელობა არ არის. შეტყობინებები პირდაპირ მიღებულ ბაითებს იძახიან; კოდირება caller-ის მიერ განხორციელებულ `WireBuf`-ში წერს, რასაც ქსელური სტარტეგია პირდაპირ pooled გამგზავნის ბუფერში შეიძლება ჩაწეროს და ნაწილობრივ სიგრძე ადგილზე შეავსოს. ფარმირებასა და კოალესცირებას ქსელური სტარტეგია უზრუნველყოფს; ეს crate მხოლოდ frame-ზე ბაითებისა და პარამეტრების რაოდენობას ახდენს.
 
-გაფართოებული კითხვის `Parse` პარამეტრის OID-ები, `Bind` პარამეტრის მნიშვნელობები და ფორმატის კოდე ჩვეულებრივ სიდიდესთვის პირდაპირ ინლაინად ინახება (8 პარამეტრი, 2 ფორმატის კოდი); ყოველ შეტყობინებაში ამ სიებისთვის ცალკე ჰეპ მეხსიერება არ მუშავდება; ჰეპზე გადასვლა მხოლოდ ინლაინის ტევრზე გაუჭარბების შემთხვევაში ხდება.
+გაფართოებული მოთხოვნებისთვის `Parse`-ის პარამეტრის OID-ები, `Bind`-ის პარამეტრის მნიშვნელობები და ფორმატის კოდები inline ინახება ჩვეულებრივ ზომებამდე (8 პარამეტრი, 2 ფორმატის კოდი); ამ სიებისთვის message-ზე heap ალოკაცია არ ხდება. Heap ალოკაცია მხოლოდ მაშინ ჩართება, როდესაც inline სიმრავლე გადააჭარბებს.
 
-საწყისი ეტაპი მხარს უჭერს v3.0-დან v3.2-მდე: `CancelRequest` და `BackendKeyData` გასაღების სიგრძე მისიონერული სიგრძით იკვეთება; v3.2 4-დან 256 ბაითამდე გასაღებსიტანს. `PG19_PARAMETER_STATUS` PG 19-ის საწყისი პროცესის დასრულების შემდეგ სტანდარტულ პარამეტრებს აჩვენებს.
+სტარტ-ფაზა მხარს უჭერს v3.0-დან v3.2-მდე: `CancelRequest`-ის და `BackendKeyData`-ის გასახსნელის სიგრძე მონაწილეთა სიგრძიდან წარმოიქმნება, და v3.2 შეიძლება 4-დან 256 ბაითამდე გასახსნელებს დაიტყობინებდეს. `PG19_PARAMETER_STATUS` სტანდარტულ პარამეტრებს აჩამოთვლის, რომლებსაც სერვერს PG 19 სტარტის დასრულების შემდეგ შეატყობინებელი აქვს.
 
 ## გამოყენება
 
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // საწყისი პარამეტრები ბილდერს ზის; კოდირების დასრულებამდე მისი გადარჩენა აუცილებელია
+  // სტარტ პარამეტრები builder-დან იძახიან; მათ encoding-ის დასრულებამდე ცოცხალი უნდა შენარჩუნდეთ
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // ქვერი და Sync ერთმანეთთან ახლოს მდებარე ორი შეტყობინებაა; დეკოდერი ერთსა და იმავე ბაითების სეგმენტიდან თანმიმდევრობით ამოიღებს
+  // Query და Sync ორი მიმეზოთებელი შეტყობინებაა; პარსერი მათ პირობითი თანმიმდევრობით იგივე ბაითის სექციდან ამოწერს
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // გაფართოებული მთელი რიცხვები ფიქსირებული OID-ისა და big-endian ბინარული ფორმატის გამოყენებით
+  // გაფართოებული მთლიანები ფიქსირებულ OID-სა და big-endian ბინარულ ფორმატს ი
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-სრული მაგალითი `examples/wire_round_trip.rs`-შია.
+მთლიანი მაგალითისთვის იხილეთ `examples/wire_round_trip.rs`.
 
-დეკოდირების შედეგი შესვლის ბაითებს ზის, ამიტომ შემდეგი დეკოდირებამდე წინა შეტყობინება უნდა გავცილდე.
+დეკოდირებული შედეგები ორსახელს მიუთითებს შეყვანილ ბაიტებზე, ამიტომ წინა შეტყობინება უნდა გათავისუფლდეს მომდევნო დეკოდირებამდე.
 
 ### ავთენტიფიკაცია
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // რეალური დეპლომენტში verifier pg_authid-დან მოდის
+  // პროდუქციულ პირობებში, ვერაიფიკატორი მოდის pg_authid-დან
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // ფიქსირებული nonce გამეორების გასაადვილებლად; სერვერი შეუძლია გამოიყენოს ServerExchange::random
+  // ფიქსირებული nonce აფარდებს პროცესს გამეორებადობას; სერვერები შეუძლიათ გადმოიყვანონ ServerExchange::random-ზე
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-სრული მაგალითი `examples/scram_handshake.rs`-შია.
+მთლიანი მაგალითისთვის იხილეთ `examples/scram_handshake.rs`.
 
-## ინტერფეისი
+## API
 
-### საწყისი პროცესი და კლიენტი
+### სტარტი და კლიენტი
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`-ის `secret` ველი ზისლური სლისია, სიგრძის შეზღუდვა 4-დან 256 ბაითამდე. საწყისი პარამეტრები `user`, `database`, `options`, `application_name` აკსესორებს სთავაზობს.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: პროტოკოლის ვერსიის ნომრები; `SslRequest { direct }` მითითებაა პირდაპირი TLS კავშირის შესახებ, სადაც პირველი ბაითი TLS ClientHello-ია.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19-ის საწყისი მოლაპარაკების პარამეტრები.
-- `StartupParamBuilder`: `name\0value` პარამეტრული წყვილების კონკატენაცია; `StartupParam` მის ბაითებს ზისლურ იტერაციას ახდენს.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`-ში `secret` არის ორსახელი სრულიაზი სიგრძის შეზღუდვით 4-დან 256 ბაიტამდე. სტარტის პარამეტრები აჩენს `user`, `database`, `options` და `application_name` აკსესორებს.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: პროტოკოლის ვერსიის ნომრები; `SslRequest { direct }` აღნიშნავს პირდაპირ TLS მიერთებას, სადაც პირველი ბაიტი არის TLS ClientHello.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 სტარტის გალობის პარამეტრები.
+- `StartupParamBuilder`: აკავშირებს `name\0value` პარამეტრულ წყვილებს; `StartupParam` ორსახელს მიუთითებს საკუთარ ბაიტურ იტერატორზე.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: საერთო `p` მარკერით არჩევს, ტექსტური/MD5 პაროლი თუ SASL რეაქცია იქნება დეკოდირებული.
+- `AuthKind`: განსაზღვრავს, საზოგადო `p` მონიშნელი უბრალო/MD5 პაროლად თუ SASL პასუხად ინტერპრეტირდება.
 
 ### სერვერი
 
 - `BeMessage`: ყველა `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
 - `ErrorResponse`: სრული `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` ველები.
-- `SqlState`: ხუთბაითი SQLSTATE; ხშირად გამოყენებული პირობები კავშირული მუდმივებითაა წარმოდგენილი; მოიცავს ტრანზაქციის დედლინის `25P04`, იდეალური ტრანზაქციის დედლინის `25P03`, ჩკერის მიუწვდენლობის `55P03`, იდეალური სესიის დედლინის `57P05`, ვარგისი ტრანზაქციის `25P02`, დედლოკის `40P01` და აქტიური ტრანზაქციის ფარგლებში აკრძალული ოპერაციის `25001`.
-- `FieldDescription`: სვეტის სახელი, ცხრილის OID, ატრიბუტის ნომერი, ტიპის OID, სიგანე, ტიპის მდერნა და ფორმატი; `new_array` ერთგანზომილებიან მასივის სვეტს ქმნის, თუ ელემენტის ტიპს არ აქვს მასივის OID, აბრუნებს `None`-ს.
+- `SqlState`: ხუთსიმბოლოიანი SQLSTATE; ხშირი პირობები ხელმისაწვდომია ასოცირებული მუდმივების სახით; მოიცავს ტრანზაქციის დროის დასრულებას `25P04`, არააქტიური ტრანზაქციაში დროის დასრულებას `25P03`, ბლოკის მიუწვდომობას `55P03`, არააქტიური სესნის დროის დასრულებას `57P05`, შეცდომილ ტრანზაქციას `25P02`, მკვდარ წირკლს `40P01` და ოპერაციის აკრძალვას აქტიური ტრანზაქციაში `25001`.
+- `FieldDescription`: სვეტის სახელი, ცხრილის OID, ატრიბუტის ნომერი, ტიპის OID, სიგანე, ტიპის მოდიფიკატორი და ფორმატი; `new_array` ქმნის ერთგანზომილებიან მასივის სვეტს, დაუბრუნებს `None`, როდესაც ელემენტის ტიპს არ აქვს მასივის OID.
 
-### კოდირება და შეზღუდვები
+### კოდირება და ზღვრები
 
-- `WireBuf`: კოდირების სამიზნე ინტერფეისი, `Vec<u8>` ნაგულისხმევი განხორციელებაა; ქსელური ფენა პულშირებული გაგზავნის ბლოკისთვის შეუძლია მისი განხორციელება, რითაც შეტყობინებები პირდაპირ გაგზავნის ბლოკში წერება.
-- `MAX_FRAME_LEN`: ნაგულისხმევი ერთი ფარმის ზედა ზღვარი 64 MiB; მითითებული სიგრძე ზედა ზღვარზე მეტი იყოს, უარდება.
-- `MAX_UNAUTH_FRAME_LEN`: ავთენტიფიკაციის დასრულებამდე ერთი ფარმის ზედა ზღვარი 16 KiB, რათა უავთენტიფიცირებულმა კავშირმა ბუფერის გადიდება არ გამოიწვიოს.
+- `WireBuf`: კოდირების სამიზნე ინტერფეისი; `Vec<u8>` არის ნაგულისხმობი რეალიზაცია; ქსელური საფეხური შეუძლია განახორციელოს იგი გაგზავნის ბუფერების პულისთვის, რათა პირდაპირ ჩაწერდეს შეტყობინებებს ბუფერში.
+- `MAX_FRAME_LEN`: ნაგულისხმობი 64 MiB ჩარჩოს ზღვარი; ცხადი სიგრძე, რომელიც ამ ზღვარს აღემატება, უარყოფილად ითვლება.
+- `MAX_UNAUTH_FRAME_LEN`: 16 KiB ჩარჩოს ზღვარი აუთენტიფიკაციის დასრულებამდე, რაც ღიზიან აუთენტიფიკებულ კავშირებს ზეზავს ბუფერის გამოყენების ზრდას.
 - `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: პარამეტრების, შედეგის სვეტებისა და მასივის ელემენტების რაოდენობის ზედა ზღვრები.
-- `MAX_SASL_METHOD`: ერთი ავთენტიფიკაციის მოთხოვნაში გამოცხადებული SASL მექანიზმების რაოდენობის ზედა ზღვარი.
-- `MAX_STARTUP_PACKET_LEN`：სტარტის პაკეტის მაქსიმალური ზომა, რომელიც შეესაბამება PostgreSQL-ის 10000 ბაიტს.
+- `MAX_SASL_METHOD`: SASL მექანიზმების მაქსიმალური რაოდენობის ზღვარი ერთი აუთენტიფიკაციის მოთხოვნაში.
+- `MAX_STARTUP_PACKET_LEN`: მაქსიმალური საწყისი პაკეტის ზომა, შეესაბამება PostgreSQL-ის 10 000 ბაიტს.
 
-### ტიპის OID და Datum
+### ტიპის OIDs და Datum
 
-- `array_oid`、`element_oid`、`is_array_oid`、`type_len`：სკალარული და მასივური OID-ების ერთიანი ზედსახეობა, პირდაპირ იყენებს `anydb_pg_err::OidMap`-ს და `SqlType`-ს, არ ინარჩუნებს დუბლირებულ მასივური OID-ის ცხდას; `typlen` ფარავს მუდმივი სიგრძის ტიპებს, `cstring` არის `-2`, `vector` არის ცვლადი სიგრძის.
-- `DynamicOidMap`：კოპირების ნაკადში `Type ('Y')`-ის დახმარებით დინამიურად აღმოაჩენს გამომქვეყნებელი მხარის OID-ს, ორმხრივად მოძებნის `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128` და `vector`-ს OID-ით ან ტიპის სახელით.
-- `encode_datum_text`、`encode_datum_binary`：მთელი რიცხვები `itoa`-ს, მცურავი რიცხვები `zmij`-ს პირდაპირ ეწერება გამოსავალ ბუფერში.
-- `encode_datum_typed`：სვეტის ტიპის მიხედვით განსხვავებს `inet`-სა და `cidr`-ს ტექსტურ ზებოროსსა და ბინარულ `is_cidr` ფაგს; `timestamptz`-ის ტექსტს ემატება `+00` გადახრილობა.
-- `DecodeBuf`：ტექსტური და ბინარული დეკოდირება; ტექსტი და ბაიტების სტრინგი პარაგს შემოსვლაზე, `numeric`, გადახაზული `bytea`, `vector` და ბინარული `varbit` პარაგს შიდა ბუფერზე.
-- ფარავს `bool`, ყველა მთელი სიგრძის ტიპს, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` და `numeric`-ს.
-- `pg_lsn` დეკოდირდება `Uint8`-ად, `varbit` ტექსტი დეკოდირდება `Text`-ად, ორივეს `Datum`-ში არ აქვს დამოუკიდებელი ვარიანტი.
-- `timestamp`-ის `infinity` და მრავალგანზომილებიანი მასივები `Datum`-ის გამოსახვის დიაპაზონის გარეთაა, დაბრუნდება `Unsupported` შეცდომა.
-- `encode_array_text`、`decode_array_text`、`encode_array_binary`、`decode_array_binary`：ერთგანზომილებიანი მასივის ტექსტური და ბინარული ფორმატი, ელემენტ-ელემენტად კოდირება განცხადებულ ტიპს მივლინებით.
-- `encode_record_binary`、`decode_record_binary`：ანიონური კომპოზიტური `record`-ის (OID 2249) ბინარული ველის სეკვენცია, ველის მუხტი ინარჩუნება მისი ტიპის მიხედვით უცვლელად, შესაძლებელია ჩასმული იყოს `text[]` და სხვა მასივები.
-- `encode_record_array_binary`、`decode_record_array_binary`：`_record` მასივის (OID 2287) ბინარული რაუნდ-ტრიპი, მასივის სათაური და თითოეული ელემენტის სიგრძე მუდმივი სიგრძის სტრუქტურაში ედუქრდება.
-- `ArrayHead`、`ArrayDimHead`、`RecordHead`、`RecordFieldHead`：`zerocopy` მუდმივი სიგრძის სტრუქტურები, იყენებენ ბიგ-ენდიანი `I32`/`U32`-ს, მასივისა და კომპოზიტური რეკორდის ზებოროსები აღარ იკვეცება ხელით ბაიტის გადახრილობის მიხედვით.
-- `RECORD_OID`、`RECORD_ARRAY_OID`、`UNKNOWN_OID`：`record`, `_record` და `unknown`-ის სტანდარტული OID მნიშვნობრივები; `unknown` პარამეტრი ტექსტურ და ბინარულ ფორმატებშიც ტექსტად მიერთდება.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: სკალარული და მასივის OID-ების გაერთიანებული მაპინგი; პირდაპირ იყენებს `anydb_pg_err::OidMap`-ს და `SqlType`-ს, აუქრობს დუბლური მასივის OID ცხრილის შენახვას; `typlen` მოიცავს ფიქსირებული სიგანის ტიპებს, `cstring` არის `-2`, `vector` არის ცვლადი სიგანის.
+- `DynamicOidMap`: იგებს დინამიურ OID-ებს გამომშვებლისგან `Type ('Y')` საფუძველზე რეპლიკაციის ნაკადში; მხარდაჭერს ორმხრივ ძებნას OID-ით ან ტიპის სახელით `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` და `vector`-ისთვის.
+- `encode_datum_text`, `encode_datum_binary`: მთელი რიცხვები იწერება `itoa`-ს მეშვეობით, ხოლო ფლოტები — `zmij`-ის მეშვეობით, პირდაპირ გამოსავალ ბუფერში.
+- `encode_datum_typed`: სვეტის ტიპის მიხედვით განასხვავებს ტექსტურ პრეფიქსსა და ბინარულ `is_cidr` დროშას `inet`-სა და `cidr`-ს შორის; `timestamptz`-ის ტექსტს უმატებს `+00` ოფსეტს.
+- `DecodeBuf`: ტექსტური და ბინარული დეკოდირება; ტექსტური და ბაიტური სტრიქონები სესხულობენ შემავალი მონაცემებიდან, ხოლო `numeric`, ესკაპირებული `bytea`, `vector` და ბინარული `varbit` — შიდა ბუფერიდან.
+- მოიცავს `bool`-ს, მთელი რიცხვების ყველა სიგანეს, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` და `numeric`.
+- `pg_lsn` დეკოდირდება `Uint8`-ად, ხოლო `varbit`-ის ტექსტი — `Text`-ად; არცერთს არ აქვს გამოყოფილი ვარიანტი `Datum`-ში.
+- `timestamp`-ისთვის `infinity` და მრავალგანზომილებიანი მასივები `Datum`-ის გამოსახვის დიაპაზონს სცდება; ბრუნდება `Unsupported` შეცდომა.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: ერთგანზომილებიანი მასივების ტექსტური და ბინარული ფორმატები, რომლებიც თითოეულ ელემენტს მისი გამოცხადებული ტიპის მიხედვით აკოდირებს.
+- `encode_record_binary`, `decode_record_binary`: ანონიმური კომპოზიტური `record`-ის (OID 2249) ბინარული ველების მიმდევრობა; ველების მონაცემები თავისი ტიპების შესაბამისად უცვლელად ინახება, ხოლო `text[]`-ის მსგავსი მასივები შეიძლება ჩაშენებული იყოს.
+- `encode_record_array_binary`, `decode_record_array_binary`: `_record` მასივების (OID 2287) ბინარული ორმხრივი გარდაქმნა; მასივის სათაური და თითოეული ელემენტის სიგრძე ერთგვაროვნად იშიფრება ფიქსირებული ზომის სტრუქტურით.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` ფიქსირებული ზომის სტრუქტურები, რომლებიც იყენებენ დიდ-ენდიან `I32`/`U32`-ს; მასივისა და კომპოზიტური ჩანაწერის პრეფიქსები აღარ იჭრება ხელით ბაიტური ოფსეტით.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: სტანდარტული OID მუდმივები `record`-ისთვის, `_record`-ისა და `unknown`-ისთვის; `unknown` პარამეტრები ტექსტად იბმება როგორც ტექსტურ, ისე ბინარულ ფორმატებში.
 
 ### SCRAM და MD5
 
-- `ServerSecret`：`SCRAM-SHA-256$<იტერაციის რაოდენობა>:<მარილი>$<StoredKey>:<ServerKey>`-ის პარსინგი, გენერაცია და გამოქვეყნება.
-- კლიენტი და სერვერი PBKDF2-ის წინ პაროლს ზოდავს SASLprep-ს (RFC 4013); ნორმალიზაცია შეუძლებელია, დაბრუნდება მთავარი ბაიტები, რაც შეესაბამება PostgreSQL-ის ქცევას.
-- `ServerExchange`：სერვერული სამნაბიჯიანი ჰენშეიკი; `client_first` დაბრუნებს `server-first-message`-ს, `client_final` ვალიდირებს ამალავს და დაბრუნებს `server-final-message`-ს.
-- `ClientExchange`：კლიენტი ჰენშეიკი; `first`, `final_message`, `verify_server_final`.
-- `md5_password`：გამოიმუშავებს PostgreSQL-ის ძველ სტილის `md5(md5(password || user) || salt)` პასუხს.
+- `ServerSecret`: აანალიზებს, აგენერირებს და გამოსცემს `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`-ს.
+- როგორც კლიენტი, ისე სერვერი პაროლზე PBKDF2-მდე SASLprep-ს (RFC 4013) აყენებს; თუ ნორმალიზაცია შეუძლებელია, PostgreSQL-ის შესაბამისად უბრალო ბაიტებზე დაბრუნდება.
+- `ServerExchange`: სერვერის მხრიდან სამსაფეხურიანი ხელის ჩამორთმევა; `client_first` აბრუნებს `server-first-message`-ს, `client_final` ამოწმებს მტკიცებულებას და აბრუნებს `server-final-message`-ს.
+- `ClientExchange`: კლიენტის მხრიდან ხელის ჩამორთმევა; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: გენერირებს ლეგასი PostgreSQL-ის `md5(md5(password || user) || salt)` პასუხს.
 
-### ლოგიკური კოპირება
+### ლოგიკური რეპლიკაცია
 
-- `ReplMsg`：`CopyBoth` ნაკადზე `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) და `HotStandbyFeedback` (`'h'`); კოდირებისას გარე `CopyData` მარკერი არ არის, `parse`-იც მის მუხტს იღებს.
-- `PgOutputMsg`：`Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, ასევე v2 ნაკადური ტრანზაქციები, v3 `BeginPrepare ('b')`/ორფაზიანი და v4 გაფართოებული `StreamAbort`; `Prepare` და `StreamPrepare` ერთი და იგივე სტრუქტურისაა, ორივე `flag`-ით იწყება. v2-დან ნაკადური ტრანზაქციები `Message`/`Type`/`Relation` მონიშნო ბაიტის შემდეგ `xid`-ს მოსდის და შეთავაზებულია `parse_in_stream`.
-- `PgOutputVersion`：`V1`-დან `V4`-მდე; `StreamAbort` v2/v3-ში მხოლოდ `xid` და `subxid`-ს შეიცავს, v4-ში ემატება `abort_lsn` და `abort_time`, კოდირება/დეკოდირება მკაცრად ვერსიის მიხედვით აირჩევს სტრუქტურას.
-- `TupleData`, `TupleValue`, `OldTuple`: `'n'`, `'u'`, `'t'`, `'b'` — ოთხი ტიპის სვეტის მნიშვნელობის ნულ-კოპიური წასაღები ჩარჩოს ბაიტები.
-- `PgLsn`: `X/YYYYYYYY` — ჰექსადეციმალური წარმოდგენა და დეკოდირება; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` — 2000-01-01 ეპოქის ოფსეტები.
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) და `HotStandbyFeedback` (`'h'`) `CopyBoth` ნაკადზე; კოდირება იგნორირებს გარე `CopyData` მარкерს, ხოლო `parse` ანალოგიურად იღებს მტოვარს.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, გარდა ამისა v2 სტრიმინგული ტრანზაქციები, v3 `BeginPrepare ('b')`/ორფაზიანი და v4 გაფართოებული `StreamAbort`; `Prepare` და `StreamPrepare` იზიარებენ ერთსა და იგივე განლაგებას, ორივე იწყება `flag`-ით. v2-დან, სტრიმინგული ტრანზაქციები ათავსებენ `xid`-ს პირდაპირ `Message`/`Type`/`Relation` მარკერული ბაითის შემდეგ, ხოლო `parse_in_stream` მოწოდებულია.
+- `PgOutputVersion`: `V1`-დან `V4`-მდე; `StreamAbort` v2/v3-ში შეიცავს მხოლოდ `xid`-ს და `subxid`-ს, v4-ში მატებულია `abort_lsn` და `abort_time`; კოდირება და დეკოდირება მკაცრად აირჩევს განლაგებას ვერსიის მიხედვით.
+- `TupleData`, `TupleValue`, `OldTuple`: frame-ის ბაიტების კოპიირების გარეშე ვორენგი ოთხი სვეტის მნიშვნელობის ტიპისთვის: `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn`: `X/YYYYYYYY`-ის მე-16 ჯერადობითი გამოსახვა და პარსი; `PG_EPOCH_UNIX_MICRO` და `PG_EPOCH_UNIX_DAY` აწარმოებენ 2000-01-01 ეპოქიდან გადახრილებს.

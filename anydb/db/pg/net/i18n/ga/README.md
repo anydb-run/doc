@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-Sraith rochtana líonra anydb: déanann gach croí oibre hio éist
+Sraith rochtana líonra anydb: éisteacht gach croí oibreoir hio go neamhspleách ar shocáid TCP agus ar shocáid réimsí Unix, comhlíonadh comhaontaithe tosaithe PostgreSQL agus uasghrádú TLS, agus sruthanna frámaí in-athúsáidte, rúitéar cealaigh idir chroíthe, agus múchadh grástach a chur ar fáil.
 
-Rúnaimh aon-chroí atá bunaithe ar [hio](https://atomgit.com/net3/hio); ní roinnear staid sna cosáin the thar shnaithíní. Treoraítear an múchadh ag faire comharthaí agus ag craoladh múchta gan bhufar; níl polladh tráthúil ann.
+Rithghníomhaí aon-chroí bunaithe ar [hio](https://atomgit.com/net3/hio); ní roinneann na bealaí teasa aon staid thar snáithíní. Treoraítear an múchadh ag breathnóirí comharthaí agus ag craoladh dúnaidh gan bhufair—gan polladh tréimhsiúil.
 
 ## Gnéithe
 
-- Úsáideann gach croí `bind_reused` chun éisteacht leis an seoladh TCP céanna; roinneann an chroíchlár naisc chuig scuaine gach croí; tacaíonn an t-aidhmh chéanna le socáidí áitiúla ar an bhfoirm `/tmp/.s.PGSQL.<port>` freisin.
-- Glacann an pacéad tosaithe aon fho-iomráid de phríomhleagan 3; cuirtear fo-iomráidí níos airde ná 3.2 faoi choinne an fhreastalaí chun luí a dhéanamh agus seoltar `NegotiateProtocolVersion`; ní dhéanann an tsraith iompair diúltú roimh ré.
-- Uasghraideann `SSLRequest` in-áit fhéin go [hio_tls](https://atomgit.com/net3/hio/tree/main/tls); roinneann an nasc stóca bhufair `NetCore::shared_pool()` an chroí áitiúil.
-- Nuair is é `0x16` an chéad bhait, déiltear leis mar TLS díreach (`sslnegotiation=direct`): déantar cúiteach ar dtús, fanann na bait sa scuaine glactha an chroíchláir, léann an tsraith TLS an ClientHello go díreach, gan gá le réamhrogh a chomhcheangal ná fanacht le `SSLRequest`.
-- Nuair a chuirtear an gné `tls` de `hio` i bhfeidhm, úsáidtear kTLS: a luaithe a chríochnaítear an lámhchuing, aistrítear eochracha an trácht chuig an gcroíchlár agus niallaítear staid TLS an tíre-úsáideora; déantar `-EIO` (a thugann an taobh eile `close_notify`) a aithighíonn an croíchlár ag teorainneacha taifead a aonfhoirmiú mar EOF ghinéil.
-- Tugann `NetCfg::tls_mode` `Disabled`, `Allow` agus `Require`: nuair nach bhfuil teastas cumraithe, ísleoidh `Allow` go `Disabled` agus is féidir tosú gan aon theastas; má chuirtear `Require` i bhfeidhm ar `StartupMessage` gan chriptiú, seolfar SQLSTATE `28000`.
-- Malartaítear teastais TLS go teann ar aon chroí amháin trí `TlsAcceptorSlot`; spreagann SIGHUP athléamh an chomhaid, agus leanann lámhchuing atá ar siúl ag baint úsáide as an seanteastas.
-- Ní aschuirtear bloc 4 KiB ón stóca bhufair le `PgStream` ach ag an gcéad léamh; ní dhéantar cóip ar fhreamhacha ghinearálta; nuair atá sé neamhghníomhach, ní choinnítear buafair glactha ná seolta; níl fanacht neamhghníomhaí ag cuimsiú `AsyncReadable::readable()` ach amháin, agus ní chuireann sáirmheán deiridh `io.read` atá ar siúl ar deireadh.
-- Is féidir naisc ghlan agus naisc kTLS a thriomú go `IdleState` trí `into_idle` agus iad a pháirceáil in `hio::idle::IdleTcpSet`; athchloiseann `from_idle` léamh ina dhiaidh sin agus seolann sé `WouldBlock` nuair atá bait fós sa bhufar. Téann an chéad léamh gan chriptiú trí `recv_managed()`.
-- Rialaíonn `CancelHub` `CancelReq` chuig an gcroí ina bhfuil an seisiún de réir `pid % core_cnt`; ní choinníonn `CancelRegistry` ach MAC eochrach 16 bhait, agus is féidir le `derive_cancel_secret` eochair a dhíorthú gan staid ó `pid`, glúin an naisc agus leagan an phrotacail.
-- Cuirtear `Shutdown` ar an bhfeadhma ag `watch_shutdown_with` agus craoladh múchta `hio::chan`; ní shocraíonn `wait()` aon eatramh pollta.
-- Nascann cliant `connect_tcp` (Happy Eyeballs v2) agus `connect_uds` go comhionann; tugann `PgReplClient` nasc aschuir do chóipeáil lógach.
+- Éisteacht gach croí ar an seoladh TCP céanna trí `bind_reused`; dáileann an croí na ceanglaí ar chogaí gach croí. Tacaíonn an comhéadan céanna le socáid áitiúla den fhoirm `/tmp/.s.PGSQL.<port>` freisin.
+- Glacann an pacáiste tosaithe le haon leagan mion de phríomhleagan 3; seoltar leaganacha mion os cionn 3.2 chuig an bhfreastalaí le haghaidh cúlbhailiúcháin, a sheolann `NegotiateProtocolVersion`. Ní dhiúltaíonn an tsraith iompair go luath.
+- Uasghrádaítear `SSLRequest` in áit féin go [hio_tls](https://atomgit.com/net3/hio/tree/main/tls); roinneann na ceanglaí an sraith bhufair `NetCore::shared_pool()` a bhaineann le gach croí.
+- Nuair is é `0x16` an chéad bhait, tá TLS díreach (`sslnegotiation=direct`) i bhfeidhm: déantar breathnú ar dtús ionas go bhfanfaidh na bait ar an scuaine fála an chroí; léann an tsraith TLS ClientHello go díreach gan sticéadú roimhré ná gan fanacht le `SSLRequest`.
+- Le gné `tls` `hio` cumtha, téann an trárafás trí kTLS: a luaithe a chríochnaíonn an lámhach, aistrítear eochracha an tráiféis chuig an croí agus níolann staid TLS an spáis úsáideora; normalaítear `-EIO` a thuairiscíonn an croí ag teorainneacha taifead (`close_notify` ón bpáirtí eile) ina EOF glan.
+- Tugann `NetCfg::tls_mode` na roghanna `Disabled`, `Allow`, agus `Require`: nuair nach bhfuil aon teastas cumtha, íslíonn `Allow` go `Disabled`, ag cumasc tosú gan teastas; aistríonn `Require` an SQLSTATE `28000` le haghaidh `StartupMessage` téacsghlan.
+- Malartaítear teastais TLS go beo ar bhonn gach croí trí `TlsAcceptorSlot`; spreagann SIGHUP athléamh an chomhaid, agus leanann lámhacháin atá ar siúl ar aghaidh leis an seanteastas.
+- Iarrann `PgStream` bloc 4 KiB ón bhfuair amháin ar an gcéad léamh; ní chóipeáiltear frámaí gnátha. Ní choinnítear bufair léamha/naisc nuair atá sé fánach; ní chuimsíonn an fanacht fánach ach `AsyncReadable::readable()`, agus ní chuireann imear ama ar deireadh le `io.read` atá ar siúl.
+- Is féidir le ceanglaí téacsghlan agus kTLS araon a bheith déhiodráitithe go `IdleState` trí `into_idle` agus iad a pháirceáil in `hio::idle::IdleTcpSet`; athosaíonn `from_idle` léamhanna ina dhiaidh sin agus faigheann sé `WouldBlock` nuair a bhíonn bait iadanta fágtha ann. Téann an chéad léamh téacsghlan trí `recv_managed()`.
+- Rótálann `CancelHub` `CancelReq` chuig croí seisiúin trí `pid % core_cnt`; ní choinníonn `CancelRegistry` ach MAC eochraithe 16-bheite, agus díorthaíonn `derive_cancel_secret` eochracha gan stáit ó `pid`, glúin nasc, agus leagan protocola.
+- Cinnítear `Shutdown` le `watch_shutdown_with` agus le brúchta dúnadh `hio::chan`; ní úsáideann `wait()` tréimhse poilinge.
+- Aonann an clíont `connect_tcp` (Happy Eyeballs v2) agus nascadh `connect_uds`; soláthraíonn `PgReplClient` nascanna réamhscíre lógacha amach.
 
 ## Úsáid
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Seaíonn gach frámh phrótacail tar éis an phacéid tosaithe.
+// Fréagraíonn sé gach fráma protocola tar éis an phacaíosa tosaigh.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // Scríobh ar ais láithreach nuair nach bhfuil aon iarratas le léamh ann, chun ACK moillte a sheachaint.
+    // Scríobhann sé ar ais láithreach nuair nach bhfuil aon léamh i ndáil, ag seachaint ACK moillthe.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-Le haghaidh rúnaimh ilchroí, úsáid `#[hio::main(core_cnt = 2, mode = "each")]`; ní gá don gach croí ach an lógic nascachta chéanna a rith chun an seoladh a athúsáid. Féach ar `examples/echo.rs` le haghaidh sampla iomláin.
+I riththeacha ilchró, úsáid `#[hio::main(core_cnt = 2, mode = "each")]`; rith gach croí an lóg ceangail chéanna chun an seoladh a roinnt. Féach ar `examples/echo.rs` le haghaidh sampla iomlán.
 
-## Eangacht
+## API
 
 ### Éisteacht
 
-- `Listener::bind_tcp`: nascann `bind_reused` le TCP; is féidir le croíonna il an seoladh céanna a nascadh.
-- `Listener::bind_uds`: nascann le socáid réimse Unix; tugann `uds_path(port)` an t-úsáidebealach réamhshocraithe PostgreSQL.
-- `Listener::accept`: glacann sé nasc agus críochnaíonn sé comhaontú `SSLRequest`/TLS de réir mar a bhíonn gá; seolann sé `Incoming::Conn` nó `Incoming::Cancel`.
-- `Listener::serve`: déiltear le gach seisiún go hinlíne; cuirtear seisiúin chomh-threomhaireacha faoi scéidealú `anydb_net::CoreServer` go leanúnach.
-- `NetCfg`: cumraíonn sé cainéil frámhe, TLS, `TlsMode`, rialtacht cealaithe, sáirmheán tosaithe agus `TCP_NODELAY` (ceadtaithe go réamhshocraithe); mapálann `tcp_defer_accept`, `keep_alive` agus `tcp_user_timeout` go `TCP_DEFER_ACCEPT`, `TCP_KEEP*` agus `TCP_USER_TIMEOUT` faoi seach, múchta go réamhshocraithe; nuair nach dtacaíonn an taobh thiar leis an rogha, déantar logáil mheasmharcach ach amháin gan an glacadh a thréigean; tugann `effective_tls_mode` an bheartas riaracháin i ndáiríre.
-- Ní shocraíonn an t-éisteacht `SO_RCVBUF`/`SO_SNDBUF`; fágtar buafair glactha agus seolta faoi uathchoigeartú an chroíchláir.
+- `Listener::bind_tcp`: nascann TCP trí `bind_reused`; is féidir le croithí iolra an seoladh céanna a nascadh.
+- `Listener::bind_uds`: nascann soicéad réigiúin Unix; gineann `uds_path(port)` an chosán réamhshocraithe PostgreSQL.
+- `Listener::accept`: glacann nasc agus críochnaíonn comhaontú `SSLRequest`/TLS de réir mar is gá, ag filleadh `Incoming::Conn` nó `Incoming::Cancel`.
+- `Listener::serve`: láimhsiú gach seisiúin go díreach; cuirtear seisiúin chomhthréimheacha go comhsheasmhach chuig `anydb_net::CoreServer`.
+- `NetCfg`: socríonn canálacha fráma, TLS, `TlsMode`, rútaíocht chealú, amhagán tosaithe, agus `TCP_NODELAY` (cumasaithe go réamhshocraithe); mapálann `tcp_defer_accept`, `keep_alive`, agus `tcp_user_timeout` go `TCP_DEFER_ACCEPT`, `TCP_KEEP*`, agus `TCP_USER_TIMEOUT` de réir sin, gach ceann astaithe go réamhshocraithe—mura tacaíonn an t-eagartha leis an rogha, taifeadtar loga debug gan an glacadh a bhriseadh; tugann `effective_tls_mode` an t-polasaí cur i bhfeidhm fíor.
+- Ní shocraíonn na hairíolaithe `SO_RCVBUF`/`SO_SNDBUF`; fágtar buiféir glactha agus seolta le tionscnamh uathoibríoch an chroíleagain.
 
 ### Seisiúin
 
-- `Conn::read_startup`: léann sé an pacéad tosaithe.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: léamh agus scríobh frámhe arbh eangacht iad.
-- `PgStream::buffered_in`: líon na mbait iarratais atá stóráilte sa bhufar ach nach bhfuil íoctha fós.
-- `PgStream::pending_out`: líon na mbait freagartha atá ag fanacht le flush.
-- `Conn::into_idle` / `Conn::from_idle`: triomú agus athbhuanú nasc neamhghníomhaí; seolann `PgStream::into_idle` `Error::IdleWouldBlock` nuair atá buafair glactha nó seolta fós ann.
+- `Conn::read_startup`: léann an pacaí tosaithe.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: I/O frámaí taitneamhach.
+- `PgStream::buffered_in`: líon na mbeart iarratais atá sa bhuféar ach nach n-úsáideadh fós.
+- `PgStream::pending_out`: líon na mbeart freagartha atá ag fanacht ar shreabhadh.
+- `Conn::into_idle` / `Conn::from_idle`: díhiodráitíonn agus athchóraíonn nascanna suaimhnithe; nuair a bhíonn buiféir seolta nó glactha fós i láthair, thugann `PgStream::into_idle` `Error::IdleWouldBlock` ar ais.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: gan chriptiú, measctha agus TLS éigeantach; diúltaíonn `Require` do thosú gan chriptiú agus mapálann sé go `28000`.
-- `TlsSource::pem` / `der`: foinse an teastas, ag tacar le comhad PEM nó DER a ghintear le linn feidhmithe.
-- `TlsAcceptorSlot::new` / `with_pool`: glacadóir don chroí seo a bhunú, carnadh comhroinnte a úsáid.
-- `TlsAcceptorSlot::reload` / `install`: an teastas a athléamh nó a chur in ionad.
-- `TlsAcceptorSlot::arm_reload`: athrú te teirmeach uathoibríoch le SIGHUP.
+- `TlsMode::{Disabled, Allow, Require}`: téacs gan chrioptú, measctha, agus TLS forchurtha; diúltaíonn `Require` do thosú téacs gan chrioptú agus mapálann sé go `28000`.
+- `TlsSource::pem` / `der`: foinse cháirte, ag tacú le comhaid PEM nó DER a ghintear le linn rith.
+- `TlsAcceptorSlot::new` / `with_pool`: cruthaíonn glacadóir don chroí seo, ag roinnt iompair bhuféar.
+- `TlsAcceptorSlot::reload` / `install`: lódáil arís nó cuir an cháirt in ionad.
+- `TlsAcceptorSlot::arm_reload`: athsholáthar te uathoibríoch ar SIGHUP.
 
-### Cealú agus Múchadh
+### Cealú agus múchadh
 
-- POD de fhad seasta, lena mbaineann pid, fad an eochair agus carnadh eochair 256 bhait; déanann `new` fíorú ar 4 go 256 bhait, agus tógann `secret_slice` an réamhréiteach bailí.
-- `CancelHub::new`: inbhosca gan ghlas a bhunú do gach croí.
-- `CancelHub::pid_for` / `owner_of` / `route`: `CancelReq` iomlán a shannadh, a shuíomh agus a rútaíocht de réir pid; tá `route_u32` comhoiriúnach leis na glaoiteoireachtaí seanbhunaithe gan eochair.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: clárú seisiúin don chroí seo agus fíorú fadtéarmach; ní choinnítear ach MAC 16 bhait in ionad; tá `register_u32` comhoiriúnach leis na glaoiteoireachtaí seanbhunaithe.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`: `CancelKey` a dhíorthú gan staid de réir `pid`, `conn_epoch` agus leagan an phrotacail; ní gá eochair a shábháil do sheisiúin neamhghníomhacha.
-- `is_ktls_close_notify`: `EIO` ag teorainn taifead kTLS a aithint.
-- `serve_cancel`: iarratais chealaithe a phróiseáil ar an gcroí ina bhfuil an seisean; ní spreagtar `AbortToken` i gcás theip ar fhíorú.
-- Gléasáin chomhroinnte SIGINT/SIGTERM agus craoladh múchaidh a dhúblú; fanann `wait` go heachtraíoch, agus spreagtar `trigger` go láimh.
+- `CancelReq`: POD de mhéid seasta a iompraíonn pid, fad an eochair, agus buiféar eochair 256 bhéite; déanann `new` bailíochtú ar 4 go 256 bhéite, agus thugann `secret_slice` an chuid bhailí ar ais.
+- `CancelHub::new`: cruthaíonn inbhosca gan ghlas do gach croí.
+- `CancelHub::pid_for` / `owner_of` / `route`: alócaíonn, aimsíonn, agus bealaíonn `CancelReq` iomlán de réir pid; tá `route_u32` comhoiriúnach le glaoacha níos sine le heochair nialas.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: cláraíonn seisiún ar an gcroí seo le bailíochtú ama tairiseach; ní stóráiltear ach MAC 16 bhéite sna hiontrálacha; tá `register_u32` comhoiriúnach le glaoacha níos sine.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: díorthaíonn `CancelKey` gan staid ó `pid`, `conn_epoch`, agus leagan an phrotacail; ní gá do sheisiúin shuaimhnithe eochracha a stóráil.
+- `is_ktls_close_notify`: braith `EIO` ag teorainneacha taifid kTLS.
+- `serve_cancel`: ídíonn iarratais chealaithe ar an gcroí ina bhfuil an seisiún suite; ní spreagann teipí bailíochta `AbortToken`.
+- `Shutdown`: déanann cóip den lúibín comhroinnte SIGINT/SIGTERM agus den chraoladh múchta; cuireann `wait` bac de réir imeachtaí, agus tosaíonn `trigger` go láimhe.
 
 ### Cliant
 
-- `connect_tcp`: Happy Eyeballs v2; déantar ainm a réiteach ar dtús le dáileog dhúbailte agus ansin iad a rású go malartach.
-- `connect_uds`: glaochán socráite áitiúil.
-- Rogha aonfhoirmeach de réir `Endpoint`.
-- Tosaítear le `replication=database` agus fíorú SCRAM-SHA-256; is féidir TLS ar leibhéal an úsáideora a roghnú (gan baint eochair a chur i bhfeidhm); seolann `start_replication` `START_REPLICATION` agus ídíonn sé go `CopyBothResponse`, agus ansin seolann agus ídíonn sé `XLogData`, `PrimaryKeepalive` agus `StandbyStatusUpdate`; úsáideann `stream_mut` an fhráma céanna do chomhmandanna cóipeála eile.
+- `connect_tcp`: Happy Eyeballs v2, réitíonn an t-ainmhost do chiseal dhúbailte ar dtús, ansin idirleathann sé naisc.
+- `connect_uds`: nasc le siosca áitiúil.
+- `dial`: roghnaíonn go cothrom bunaithe ar `Endpoint`.
+- `ReplCfg`, `PgReplClient`: tosca le `replication=database`, fíorú SCRAM-SHA-256, TLS roghnach i spás an úsáideora (gan eisiúint eochrach); seolann `start_replication` `START_REPLICATION` agus ídíonn sé suas le `CopyBothResponse`, ansin malartaíonn sé `XLogData`, `PrimaryKeepalive`, agus `StandbyStatusUpdate`; ligeann `stream_mut` do chomhandaí cóipeála eile an t-úrghníomhaire fráma céanna a athúsáid.
 
-## Príomhphointí Dearaidh
+## Príomhghnéithe dearaidh
 
-Fhástar carnadh léitheoireachta ó `BufPool`: is 4 KiB an chéad bhloc seasta; má thagann fráma isteach i gceann nó dhá léamh, fástar é go díreach gan chóipeáil fráma ar phíosa. Má sháraíonn fráma uasteorainn 64 KiB an charnaigh, filítear ar charnadh an staca; déantar an toilleadh a dhúbailt de réir an mhéid reatha, agus bíonn an léamh O(n) le haghaidh caiteachais; tar éis carnadh a ídíodh go hiomlán, scaoiltear carnadh a bhfuil níos mó ná 4 bhloc léitheoireachta ann; aisíoctar carnadh scríbhneoireachta láithreach tar éis flush, agus ní ghlacann naisc neamhghníomhacha carnadh ar leibhéal an úsáideora.
+Leasaítear buiféir léitheoireachta ó `BufPool`: tá an chéad bhloc socraithe ag 4 KiB, agus nuair a thagann fráma isteach laistigh de léamh amháin nó dhá léamh, iarrtar go díreach é gan cóipeáil in aghaidh an fhráma. Má sháraíonn fráma teorainn 64 KiB an phoill, téitear ar ais go buiféar heap, agus dhá uair a mhéadaítear an toilleadh bunaithe ar an méid reatha agus bíonn O(n) amaitéartha ag léamh; tar éis iomlán-ídithe, scaoiltear buiféir a sháraíonn 4 bhloc léitheoireachta. Filleann buiféir scríbhneoireachta láithreach tar éh sraonta, agus ní choinníonn naisc shuaimhnithe aon bhuféir i spás an úsáideora.
 
-Comhthiomsaítear scríbhneoireacht i mbaisc de réir fráma. Má sháraíonn an bhaisc toilleadh an chéad phíosa, osclaítear píosa dara; ní chóipeáiltear an chéad píosa ar fad isteach i gcarnadh níos mó a thuilleadh; le flush, tugann `hio_buf::IoPair` an dá phíosa do `writev` amháin, agus de ghnáth ní chruthaíonn freagairt phíblíne ach glao córais amháin.
+Déantar scríbhneoireachtaí a bhaisciú in aghaidh an fhráma. Nuair a sháraíonn baisc toilleadh an chéad chuid, osclaítear dara cuid in ionad an chéad chuid ar fad a chóipeáil isteach i mbuiféar níos mó; sheolann sraonadh an dá chuid chuig `writev` amháin trí `hio_buf::IoPair`, mar sin is gnách go n-éilíonn freagraí píblíne glao córais amháin.
 
-Koinníonn rustls socrú TLS mar `Arc`; seo an t-aon teorainn chomhroinnte sa chrate seo; tar éis an nasc a bhunú, ní choinníonn gach croí ach `Rc<TlsAcceptor>` agus `Rc<BufPool>`.
+Coinnítear socrúcháin TLS ag rustls taobh thiar de `Arc`—an t-aon teorainn roinnte sa chrios seo; tar éis nasc a bhunú, ní choinníonn gach croí ach `Rc<TlsAcceptor>` agus `Rc<BufPool>`.
 
-Féadfaidh iarratais chealaithe teacht ar aon chroí; roghnaíonn `CancelHub` an t-inbhosca de réir pid amháin, gan glas a thabhairt isteach; déanann an croí spriocdhírithe MAC 16 bhait nó eochair dhíorthaithe a fhíorú le comparáid fadtéarmach, agus ní chuireann `AbortSource` an chroí féin an seisean ar an eolas ach tar éis dóibh an fíorú a dhéanamh.
+Is féidir iarratais chur isteach teacht ar aon chroí; roghnaíonn `CancelHub` inbosca bunaithe ar pid amháin, gan aon ghlas a chur isteach. Déanann an croí spriocdhírithe MAC 16-bheart nó eochair dhíorthaithe a fhíorú trí chomparáid tairise-am, agus ní fhreagrann `AbortSource` an chroí seo don seisiún ach tar éis an fhíoraithe.
 
-Úsáideann TLS díreach `MSG_PEEK` chun bait amháin a fhiosrú gan eagrán fála a ídí; roinntear an lámhach, an fíorú agus frámaí cóipeála ar fad an `PgStream` céanna agus an carnadh de réir chroí.
+Baineann TLS díreach úsáid as `MSG_PEEK` chun bait amháin a fhiosrú gan an scuab fála a ídiú; athúsáideann lámhacháin, fíorú, agus frámaí cóipeála an `PgStream` céanna agus an poll buiféir in aghaidh an chroí.

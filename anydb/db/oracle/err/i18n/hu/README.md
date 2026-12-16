@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# Oracle-adatbázis-hiba

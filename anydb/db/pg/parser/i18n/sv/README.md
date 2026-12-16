@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL-frontend: en DFA-lexare för enstaka genomsökningar, en platt `AstArena` och en rekursiv nedstigningsparser.
+PostgreSQL 19 SQL-frontend: en DFA-lexer med ett genomlopp, en platt `AstArena` och en rekursiv nedstigningsparser.
 
-Täckning av frågor, DML, DDL, behörigheter, transaktioner, diagnostiska satser, fleranvändarutökningar och kommandon för logisk replikering, samt utökade heltalstyper `i8`..`u128` och parametrar `$n` och `:name`.
+Omfattar frågor, DML, DDL, behörigheter, transaktioner, diagnostiska instruktioner, tillägg för flera organisationer samt kommandon för logisk replikering, med utökade heltalstyper från `i8`..`u128` och `$n` / `:name`-parametrar.
 
-Identifierare och literaler lånas direkt från källkoden; nyckelord klassificeras via en `phf`-tabell vid kompilering. Noder för satser, uttryck och klausuler lagras i en kontinuerlig nodpool och adresseras med `StmtId`, `ExprAstId` och `NodeList`; en enskild nod skapar varken `Box` eller nästlade `Vec`.
+Identifierare och literaler lånas direkt från källan; nyckelord klassificeras via en `phf`-tabell vid kompilering. Noder för instruktioner, uttryck och klausuler placeras i en sammanhängande nodpool och adresseras med `StmtId`, `ExprAstId` och `NodeList`; ingen enskild nod allokerar en `Box` eller en nästlad `Vec`.
 
 ## Användning
 
-Parsera frågor och kontrollera CTE samt mängdoperationer:
+Parsa en fråga och inspektera CTE:er och mängdoperationer:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Parsera rekursiv CTE
+  // Parsa en rekursiv CTE
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Parsera DML och kontrollera konfliktbehandling samt `RETURNING`:
+Parsa DML och inspektera konfliktbehandling samt `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,7 +51,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-När endast uttryck ska parsas, använd `parse_expression`:
+Använd `parse_expression` när endast uttryck ska parsas:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Täckning av satser
+## Täckning av instruktioner
 
-Frågor och dataoperationer:
+Frågor och datahantering:
 
-- `SELECT`: `WITH [RECURSIVE]`, mängdoperationer, grupperingsmängder, fönsterfunktioner, `ORDER BY`/`LIMIT`/`FETCH`, radlås, `FROM`-funktioner, `WITH ORDINALITY` och `ROWS FROM`.
-- Vektoroperatorerna `<->`, `<=>`, `<#>` och `<+>` parsas enligt den allmänna operatorprioriteten och kan användas i målkolumner, `WHERE` och `ORDER BY`.
-- `INSERT`: flerradiga `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]` och `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19-syntaxkontroll för `DO SELECT`: saknad `RETURNING`, saknat konfliktlösningsmål eller namnkonflikt med `RETURNING WITH`-alias returnerar alla `42601` under parsning. Om endast en sida skrivs om ger en namnkonflikt mellan ett explicit alias och den andra sidans standardalias `old`/`new` likaså ett fel.
-- `UPDATE`: `SET`-tilldelningar, `FROM`, `WHERE CURRENT OF` och `RETURNING`.
-- `DELETE`: `USING`, `WHERE CURRENT OF` och `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, källkoppling och `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/sökväg/`PROGRAM`, frågekällor samt alla optionsformat.
+- `SELECT`: `WITH [RECURSIVE]`, mängdoperationer, grupperingssamlingar, fönster, `ORDER BY`/`LIMIT`/`FETCH`, radlåsning, `FROM`-funktioner, `WITH ORDINALITY` samt `ROWS FROM`.
+- Vektoroperatorerna `<->`, `<=>`, `<#>`, `<+>` parsas med generisk operatorprioritet och kan förekomma i målkolumner, `WHERE` samt `ORDER BY`.
+- `INSERT`: flerradsk `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` syntaxgräns: avsaknad `RETURNING`, avsaknande arbitrationmål, eller en `RETURNING WITH`-aliaskonflikt returnerar alla `42601` vid parstid; när endast en sida omritsas, ger även en explicit alias som kolliderar med standard-`old`/`new` på den andra sidan ett fel.
+- `UPDATE`: `SET`-tilldelning, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, kopplad källa, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/sökväg/`PROGRAM`, källfråga och alla optionformer.
 
-DDL och behörigheter:
+DDL och privilegier:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT` samt sessionsparametrar som `tenant` med `SET`/`SHOW`/`RESET`.
-- `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE` och `USER`.
-- Kolumnbegränsningar, tabellbegränsningar, primär- och främmande nycklar, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` med `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` samt identifierarkolumner.
-- `INDEX` med `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, partiella index och åtkomstmetoder, inklusive vektoroperatorklasserna `vector_l2_ops`, `vector_cosine_ops` och `vector_ip_ops` för `hnsw`/`ivfflat`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (med kolumnlista och `WHERE`) samt `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: anslutningssträngar, publikationslistor, `REFRESH`, `ENABLE`/`DISABLE` och alternativ.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` samt sessionparametrar såsom `org` via `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
+- Kolumnvillkor, tabellvillkor, primärnycklar/frammande nycklar, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` med `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` samt identitetskolumner.
+- `INDEX` med `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, partella index och åtkomstmetoder, inklusive operatorklasserna `vector_l2_ops`, `vector_cosine_ops` och `vector_ip_ops` för `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (kolumnlista och `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: anslutningsträng, publikationslista, `REFRESH`, `ENABLE`/`DISABLE` samt alternativ.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Radnivåsäkerhet: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY` samt `CREATE/ALTER/DROP POLICY`.
-- `CREATE/DROP TRIGGER` samt `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
+- Radnivåssäkerhet: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Styrning och diagnostik:
+Kontroll och diagnos:
 
-- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE` och `ROLLBACK TO`.
-- `PREPARE`/`EXECUTE`/`DEALLOCATE` samt `SET`/`SHOW`/`RESET`.
-- Alternativ för `EXPLAIN` inklusive `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` och `FORMAT`, samt `DO $$ ... $$`.
-- Strukturerade verktygssatser: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN` och `DISCARD`.
+- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
+- `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
+- `EXPLAIN` med `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` och `FORMAT`-alternativ, samt `DO $$ ... $$`.
+- Verktygsinstruktioner: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-PostgreSQL-satser som inte modelleras en efter en (t.ex. `REINDEX`) behålls som `Stmt::Generic` med nyckelord och span efter att parentesparets validering godkänts; ogiltiga satser som börjar med ett okänt ord eller en siffra ger direkt fel.
+PostgreSQL-anvisningar som inte modelleras individuellt (t.ex. `REINDEX`) behåller sina nyckelord och räckvidd som `Stmt::Generic` efter att ha passerat klammermatchningsvalideringen; ogiltiga anvisningar som inleds med ett okänt ord eller ett tal avvisas som fel.
 
-walsenders replikeringstextprotokoll parsas av en separat ingångspunkt utan att gå igenom SQL-lexnorn och täcker `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` samt `START_REPLICATION`.
+Walsender-textreplikationsprotokollet analyseras genom en dedikerad inmatningspunkt som kringgår SQL-lexikern och täcker `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` samt `START_REPLICATION`.
 
 ## Gränssnitt
 
-### Ingångspunkter
+### Inmatningspunkter
 
-- `parse`: parserar `;`-separerade satser och returnerar `Parsed` (`AstArena` samt en lista över toppnivå-`StmtId`).
-- `parse_with`: parserar flera satser enligt `ParseOpt`; kan sänka den övre gränsen för rekursionsdjupet.
-- `parse_expression`: parserar ett enskilt uttryck och returnerar en arena samt `ExprAstId`.
-- `parse_expression_with`: parserar ett enskilt uttryck enligt `ParseOpt`.
-- `parse_replication_cmd`: parserar ett walsender-replikationskommando och returnerar `ReplicationCmd`.
-- `Lexer`: producerar `Token` en efter en.
-- `lookup`: slå upp i kompiletidsnyckelordstabellen.
+- `parse`: Analyserar flera `;`-avskilda anvisningar och returnerar ett `Parsed` (en `AstArena` samt en lista över toppnivå-`StmtId`:ar).
+- `parse_with`: Analyserar flera anvisningar enligt `ParseOpt`; gränsvärdet för rekursionsdjup kan sänkas.
+- `parse_expression`: Analyserar ett enskilt uttryck och returnerar arenan samt en `ExprAstId`.
+- `parse_expression_with`: Analyserar ett enskilt uttryck enligt `ParseOpt`.
+- `parse_replication_cmd`: Analyserar ett walsender-replikationskommando och returnerar ett `ReplicationCmd`.
+- `Lexer`: Ger ut `Token`:ar en i taget.
+- `lookup`: Slår upp i kompileringsstadiets nyckelordstabell.
 
-### Nodpool
+### Knutpooler
 
-- `AstArena`: en enda nodpool samt en undernodslänkpoo; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32`-indexhanterare; `Span` registrerar byteintervall.
-- `NodeList`: sammanhängande intervall av undernoder; `list_slice` och `list_iter` kräver ingen allokering.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` samt `Generic`.
+- `AstArena`: En enda knutpool och en pool för underknutslänkar; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32`-indexhandtag; `Span` registrerar ett byteintervall.
+- `NodeList`: Ett sammanhängande underknutspann; `list_slice` och `list_iter` kräver ingen minnesallokering.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` samt `Generic`.
 
 ### Uttryck
 
-- `Expr`: kolumnreferens, literaler, parametrar, unära/binära operationer, `IS`-predikatserien, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, tvångskastning, indexreferens, fältval, funktionsanrop, `CASE`, arrayer, radkonstruktion, subfrågor, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: kvalificerade namn, typmodifierare, arraydimensioner samt den parsnade `SqlType`.
+- `Expr`: Spårreferenser, literaler, parametrar, unära/binära operationer, `IS`-familjens predikater, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, typomkastningar, index, fältval, funktionsanrop, `CASE`, arrayer, radkonstruktorer, subanvisningar, `EXISTS`, `COLLATE`, `AT TIME ZONE` samt `DEFAULT`.
+- `TypeName`: Kvalificerade namn, typmodifierare, arraydimensioner samt den analyserade `SqlType`.
 
 ### Diagnostik
 
-- `Error`: kategori, meddelande, rad, kolumn och byteoffset; `sqlstate` returnerar `42601`, `54001` eller `22025`, `to_pg_diag` bifogar radposition.
-- Om nästningsdjupet överskrider `ParseOpt::max_depth` (standard 192; noll återställer standardvärdet) returneras `stack depth limit exceeded`.
+- `Error`: Kategori, meddelande, rad, kolumn och byteoffset; `sqlstate` returnerar `42601`, `54001` eller `22025`; `to_pg_diag` inkluderar onlinepositionen.
+- Om nästningsdjupet överstiger `ParseOpt::max_depth` (standardvärde 192; ett nollvärde återställer standardvärdet) returneras `stack depth limit exceeded`.
 
-## Regressionsgrind
+## Regressionsspär
 
-Integrationstesterna läser alla Tier-1-paket i `tool/pg_manifest.json` och parserar satserna i `pg/src/test/regress/sql` en efter en.
+Integrationstesterna läser in alla Tier-1-sviter från `tool/pg_manifest.json` och parserar varje instruktion i `pg/src/test/regress/sql` individuellt.
 
-Endast negativa fall där `expected` är markerat som fel samt psql-variabelexpansion (`:name`) och `\p`/`\r` frågebuffertar – klipp som inte skickas till servern – hoppas över; alla övriga Tier-1-satser ger noll parsningsfel.
+Endast negativa exempel som är markerade som fel i `expected` och fixturefragment som aldrig skickas till servern—såsom psql-variablexpansioner (`:name`) och `\p`/`\r` frågebuffertkommandon—hoppas över; alla återstående Tier-1-instruktioner måste parseras med noll fel.

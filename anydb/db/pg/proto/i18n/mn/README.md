@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-PostgreSQL v3 шугамын протоколын цэвэр Rust кодчлол/декодчлол модуль: урд болон арын талын мессеж, SCRAM-SHA-256-ын хоёр талт гар зээл, `anydb_base::Datum`-тай холбогдох текст болон хоёртын формат, мөн логик хуулалтад шаардлагатай `CopyBoth` болон `pgoutput` v1–v4-ийн кодчлол/декодчлол.
+PostgreSQL v3 сүлгээ протоколын цэцэрхэлтэй Rust кодик: холбоосны хэсэг болон арын хэсгийн мессеж, хоёр талын SCRAM-SHA-256 галаглах процесс, `anydb_base::Datum`-тай харилцан үйлчлэх текст болон хоёртын формат, мөн логик репликацийн `CopyBoth` болон `pgoutput` v1–v4 кодик.
 
-Асинхрон гүйцэтгэх орчинд хамаарахгүй, socket-ыг барьж хэвтрүүлэхгүй. Мессежийг хүлээн авсан байтуудаас шууд зээлдэнэ; кодчлол нь дуусагчийн хэрэгжүүлсэн `WireBuf`-д бичигдэх бөгөөд сүлжээний давхарга нь шууд пуулсан илгээх блокт бичиж, тухайн газар нь дөрвөн байтын уртыг буцаан бичиж болно. Хэсэгчлэн хуваах болон хураан цуглуулах асуудлыг сүлжээний давхарга хариуцна; энэ crate нь зөвхөн нэг фреймийн байтын тоо болон параметрийн тоог шалгана.
+Асинхрон runtime-тэй хамааралгүй, socket-ийн эзэмшлийн асуудалгүй. Мессежууд хүлээн авсан баятуудыг шууд зааг болгон ашиглах; кодлолт нь дуудагчдын хэрэгжүүлсэн `WireBuf`-д бичдэг, сүлжээний давхарлага нь пуллагдсан илгээгч буферуудад шууд бичиж, дөрвөн байтын уртын өгөгдлийг газар дээр нь буцааж бөглөх боломжтой. Frame-ийн хэв маяг болон нэглэлтийг сүлжээний давхарлага хариуцна; энэ crate зөвхөн frame бүрийн баятын тоо болон параметрийн тоог баталгаажуулдаг.
 
-Өргөтгөсөн асуулгын `Parse` параметрийн OID, `Bind` параметрийн утга болон форматын кодыг түгээмэл хэмжээний хүрээнд шууд дотоод хадгалалтад хадгална (8 параметр, 2 форматын код). Мессеж бүр эдгээр жагсаалтын хувьд хайрцагт дээр тусад нь санах ойн зай хуваарилахгүй; дотоод хадгалалтын багтаамжаас хэтэрсэн үед л хайрцаг руу буцна.
+Оргилоотой асуултын хувьд `Parse` параметрийн OID, `Bind` параметрийн утгууд, форматын кодуудыг ерөнхий хэмжээнд (8 параметр, 2 формат код) дотоодой хадгалдаг; эдгээр жагсаалтуудад мессеж бүрт heap хуваарилгаа явагдахгүй. Heap хуваарилгаа нь зөвхөн дотоодын хүчин чадлыг хэтэрсэн үед л нээлттэй болно.
 
-Эхлэх үед v3.0-ээс v3.2 хүртэлх хувилбарыг дэмжинэ: `CancelRequest` болон `BackendKeyData`-ийн нууц үгийн уртыг оролтын уртын дагуу тайлбарлана; v3.2 нь 4–256 байтын нууц үг агуулж болно. `PG19_PARAMETER_STATUS` нь PG 19-ийн эхлэлт дууссаны дараа буцааж илгээх ёстой стандарт параметрүүдийг өгнө.
+Эхлүүлэх үе шат v3.0–v3.2-ийг дэмждэг: `CancelRequest` болон `BackendKeyData`-ын түлхүүрийн урт нь сүлгээн дээрх уртаас заагддаг, v3.2 нь 4–256 байтын түлхүүрийг дамжуулж чадна. `PG19_PARAMETER_STATUS` нь PG 19-ийн эхлүүлэлт дууссаны дараа сервер хэзээ тайлбарлах ёстой стандарт параметрүүдийг жагсаасан.
 
 ## Хэрэглээ
 
-### Мессеж ба фрейм
+### Мессеж болон Frame
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Эхлэлтийн параметрүүд нь builder-ээс зээлддэг тул кодчлол дуусах хүртэл амьд байлгах шаардлагатай
+  // Эхлүүлэх параметрууд нь builder-оос зээлдэг; кодлолт дуусах хүртэл идэвхтэй байх ёстой
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Асуулга болон Sync нь дараалсан хоёр мессеж бөгөөд тайлбарлагч тэдгээрийг нэгэн байтын хэсгээс дараалан авна
+  // Query болон Sync нь хоёр дараалсан мессеж; parser нь ижил баятын хэсгээс дараалж ялгах
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // Өргөтгөсөн тоонууд тогтмол OID болон их эцэг хоёртын форматыг ашиглана
+  // Оргилоотой бүхэл тоонууд нь тогтмол OID болон big-endian хоёртын форматаа ашиглах
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,11 +56,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Бүрэн жишээг `examples/wire_round_trip.rs`-ээс үзнэ үү.
+Гүйцсэн жишээг `examples/wire_round_trip.rs`-д харах боломжтой.
 
-Декодчлолын үр дүн нь оролтын байтуудаас зээлддэг тул дараагийн тайлбарлалтаас өмнө өмнөх мессежийг хаях хэрэгтэй.
+Зайлж гүйцэсэн үр дүн оролтын хойруудыг зээлдэг тул дараах зэрлэгээс өмнөх мессежийг ухаж хасах шаардлагатай.
 
-### Нотлох
+### Нөлөөлөлд
 
 ```rust
 use std::error::Error;
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Бодит байршуулалтад verifier нь pg_authid-аас ирдэг
+  // Үйл ажиллагааны орчинд шалгагч pg_authid-ээс ирдэг
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // Тогтмол nonce нь дахин үүсгэхэд хялбар болгоно; сервер түүний оронд ServerExchange::random ашиглаж болно
+  // Тогтсон nonce нь дахин бүтээх боломжийг хадгална; серверүүд ServerExchange::random- руу шилжих боломжтой
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Бүрэн жишээг `examples/scram_handshake.rs`-ээс үзнэ үү.
+Гүйцсэн жишээг `examples/scram_handshake.rs`-д харах боломжтой.
 
-## Интерфейс
+## API
 
-### Эхлэлт болон урд тал
+### Эхлэл ба Өмнөний хэсэг
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`-ийн `secret` нь зээлдсэн хэрчм бөгөөд урт нь 4–256 байтаар хязгаарлагдана. Эхлэлтийн параметрүүд `user`, `database`, `options`, `application_name` хандалтуудыг өгнө.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: протоколын хувилбарын дугаар; `SslRequest { direct }` нь эхний байт нь шууд TLS ClientHello байх шууд TLS холболтыг тэмдэглэнэ.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19-ийн эхлэлтийн тохиролцооны параметрүүд.
-- `StartupParamBuilder`: `name\0value` параметрийн хослолыг холбон бүтээнэ; `StartupParam` нь түүний байтуудын итератороос зээлдэнэ.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`-ийн `secret` нь 4-256 байдлын урттай зээлсэн хэсэг юм. Эхлэлийн параметрүүд `user`, `database`, `options`, `application_name` хандагчдыг нээж өгнө.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: протоколын хувийн дүнгүүд; `SslRequest { direct }` нь эхний байдал TLS ClientHello байх шууд TLS холболтыг тэмдэглэдэг.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 эхлэлийн ярилцлагын параметрүүд.
+- `StartupParamBuilder`: `name\0value` параметрийн хосуудыг холбодог; `StartupParam` нь өөрийн байдал дахин зээлдэг.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: хамтран хэрэглэгддэг `p` тэмдэглэгээг тодорхой текст/MD5 нууц үг эсвэл SASL хариу гэж ямар байдлаар тайлбарлахыг сонгоно.
+- `AuthKind`: хуваалцсан `p` тэмдгийг жинхэнэ/MD5 нууц үгээр эсвэл SASL хариулахаар шийднэ.
 
-### Арын тал
+### Хойх хэсэг
 
 - `BeMessage`: бүх `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` талбаруудын бүрэн багц.
-- `SqlState`: таван байтын SQLSTATE; түгээмэл нөхцөлүүдийг холбогдох тогтмолуудаар өгнө; үүнд транзакцийн хугацаа дууссан `25P04`, идэвхгүй транзакцийн хугацаа дууссан `25P03`, түгжээ ашиглах боломжгүй `55P03`, идэвхгүй хуралдааны хугацаа дууссан `57P05`, бүтэлгүйтсэн транзакц `25P02`, түгжрэл `40P01`, мөн идэвхтэй транзакцын дотор хориглосон үйлдэл `25001` багтана.
-- `FieldDescription`: баганын нэр, хүснэгтийн OID, шинж чанарын дугаар, төрлийн OID, өргөн, төрлийн тодотгол болон формат; `new_array` нь нэг хэмжээст массив баганыг үүсгэх бөгөөд элементийн төрөлд массив OID байхгүй бол `None` буцаана.
+- `ErrorResponse`: `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` талааруудын бүрэн дэлгэрэнгүй мэдээлэл.
+- `SqlState`: таав бит SQLSTATE; эрэлт нөхцөлүүд холбоотой тогтмолуудаар нээлттэй; транзакц хугацаа дууссан `25P04`, транзакц доторх бүрэлдэхгүй `25P03`, зэрэг хязгааргүй `55P03`, сесс хугацаа дууссан `57P05`, транзакц амжилтгүй болсон `25P01`, deadlock `40P01`, идэвхтэй транзакц доторх үйлдэл хориглосон `25001` -ийг агуулна.
+- `FieldDescription`: баганын нэр, хүсгийн OID, атрибутын дугаар, тийпийн OID, өргөн, тийпийн засагч, формат; `new_array` нэг хэмжээст массив багана бүрдүүлдэг, элементийн тийпд массив OID байхгүй үед `None` буцаадаг.
 
-### Кодчлол болон хязгаарлалт
+### Кодеци ба хязгаарлалтууд
 
-- `WireBuf`: кодчлолын зорилтын интерфейс; `Vec<u8>` нь анхдагч хэрэгжилт; сүлжээний давхарга нь пуулсан илгээх блокийн хувьд үүнийг хэрэгжүүлж, мессежийг шууд илгээх блокт бичиж болно.
-- `MAX_FRAME_LEN`: анхдагч нэг фреймийн дээд хязгаар 64 MiB; зарлагдсан урт дээд хязгаараас хэтэрсэн бол татгалзана.
-- `MAX_UNAUTH_FRAME_LEN`: нотлолт дуусахаас өмнөх нэг фреймийн дээд хязгаар 16 KiB; нотлоогүй холболтыг буферийг хэт өргөтгөхөөс сэргийлнэ.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: параметр, үр дүнгийн багана болон массивын элементийн тооны дээд хязгаар.
-- `MAX_SASL_METHOD`: нэг нотлолтын хүсэлтээр мэдэгдэх SASL механизмын тооны дээд хязгаар.
-- `MAX_STARTUP_PACKET_LEN` - эхлүүлэх багцын дээд хэмжээ, PostgreSQL-ийн 10000 байттай таарна.
+- `WireBuf`: кодецийн зорилтот интерфейс; `Vec<u8>` нь дефолт хэрэгжүүлэлт; сүлжээний давхарга пуллагдсан илгээлийн буферуудын хувьд хэрэгжүүлж мэдээллийг шууд буфер руу бичих боломжтой.
+- `MAX_FRAME_LEN`: фрейм бүрийн дефолт хязгаар 64 МиБ; энэ хязгаараас хэтэрсэн заагдсан урт байдгаар утга хураагдана.
+- `MAX_UNAUTH_FRAME_LEN`: нэвтрэлт бүрэн дууссаны хүртэл фрейм бүрийн 16 КиБ хязгаар; нэвтрэлтгүй холболтууд буферын хэрэглээг ихэслэхийг сэргийлнэ.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: параметрийн тоо, үр дүн баганын тоо, массивын элементийн тооны дээд хязгаарууд.
+- `MAX_SASL_METHOD`: нэг нэвтрэлтийн хүсэлтэд зарладаг SASL механизмуудын тооны дээд хязгаар.
+- `MAX_STARTUP_PACKET_LEN`: Эхлүүлэх пакетийн хэмжээний дээд тал, PostgreSQL-ын 10000 багтай тохирсон.
 
-### Төрөл, OID болон Datum
+### Тийп OID болон Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: скаляр болон массивын OID-уудыг нэгдсэн замаар тодруулах бөгөөд `anydb_pg_err::OidMap` болон `SqlType`-ийг шууд ашиглаж, давхар массивын OID-ын хүснэгтийг хадгалахгүй; `typlen` нь тогтмол өргөнтэй төрлүүдийг хамарна, `cstring` нь `-2`, `vector` нь хувьсах өргөнтэй.
-- `DynamicOidMap`: хуулбарлах урсгал дахь `Type ('Y')`-ээр нийлүүлэгч талын динамик OID-уудыг сурч, OID эсвэл төрлийн нэрээр `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` болон `vector`-ийг хоёр чиглэлээр хайна.
-- `encode_datum_text`, `encode_datum_binary`: тоог `itoa`, хувьсах цэгийг `zmij` ашиглан гаралтын буферт шууд бичнэ.
-- `encode_datum_typed`: багцын төрлөөр `inet` болон `cidr`-ийн текстийн урд нэр, мөн бинарын `is_cidr` тэмдэглэгээг ялгана; `timestamptz`-ийн текстэд `+00` шилжилтийг нэмнэ.
-- `DecodeBuf`: текст болон бинарын декодлох; текст болон байтын цувааг оролтоос зээлдэнэ, `numeric`, дүрслэл хамгаасалт хийсэн `bytea`, `vector` болон бинарын `varbit`-ийг дотоод буфераас зээлдэнэ.
-- `bool`, бүх тооны өргөн, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` болон `numeric`-ийг нөхөн бөглөнө.
-- `pg_lsn`-ийг `Uint8` болгон, `varbit`-ийн текстыг `Text` болгон декодлох; эдгээр хоёрын `Datum` дотор тусгай хувилбар байхгүй.
-- `timestamp`-ийн `infinity` болон олон хэмжээст массив нь `Datum`-ийн илэрхийлэлд багтахгүй тул `Unsupported` алдаа буцаана.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: нэг хэмжээст массивын текст болон бинар формат; элемент бүрийг зарлагдсан төрлөөр кодчилно.
-- `encode_record_binary`, `decode_record_binary`: нэрээгүй нийлмэл `record` (OID 2249)-ийн бинар талбарын дараалал; талбарын ачааллыг тухайн төрлөөр хэвээр үлдээх бөгөөд `text[]` зэрэг массивыг дотор нь шигтгэж болно.
-- `encode_record_array_binary`, `decode_record_array_binary`: `_record` массив (OID 2287)-ийн бинар илгээлт; массивын толгой болон элемент бүрийн уртыг тогтмол хэмжээтэй бүтцээр задлана.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` тогтмол хэмжээтэй бүтцүүд; их эцэг `I32`/`U32` ашиглана, массив болон нийлмэл бүртгэлийн урд нэрийг байтын шилжилтээр гар аргаар таслах шаардлагагүй.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: `record`, `_record` болон `unknown`-ийн стандарт OID тогтмолууд; `unknown` параметрийг текст болон бинар форматаар текстээр холбон оруулна.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: скаляр ба массив OID-уудын хооронд нэгдсэн дараалал; давхардсан массив OID хүснэгт хадглахгүй, `anydb_pg_err::OidMap` ба `SqlType`-ийг шууд дахин хэрэглэнэ; `typlen` нь тогтмол өргөн тийпүүдийг хамарна, `cstring` нь `-2`, `vector` нь хувьсагч уртын тийп.
+- `DynamicOidMap`: дупликации урсгалд `Type ('Y')`-ээр суурилж дууллагдагчдаас динамик OID-уудыг сурдаг; `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`-ын хувьд OID эсвэл тийпийн нэрээр хоёр талын хайлгагч дэмждэг.
+- `encode_datum_text`, `encode_datum_binary`: бүхэл тоонуудыг `itoa`, бутархай тоонуудыг `zmij`-ийг ашиглан шууд гаргасан буферт бичнэ.
+- `encode_datum_typed`: баганасны төрлөөр `inet` ба `cidr`-ийн хооронд текстийн өмнө хэсэг болон бинар `is_cidr` тэмдэглэлийг ялгадаг; `timestamptz` текст рүү `+00` зай нэмнэ.
+- `DecodeBuf`: текст ба бинар задлага; текст болон байт зэргүүд оролцоос зээлж, харин `numeric`, зөөлсөн `bytea`, `vector`, бинар `varbit` нь дотоод буферээс зээлнэ.
+- `bool`, бүх бүхэл тооны өргөнүүд, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr`, болон `numeric`-ийг хамарна.
+- `pg_lsn` нь `Uint8` рүү задлагагдана, `varbit` текст нь `Text` рүү задлагагдана; алинг нь `Datum`-д тусгай хувилбаргүй.
+- `timestamp`-д зориулсан `infinity` ба олон хэмжээст массивууд нь `Datum`-ийн илэрхийлэх хүрээлэлээс гадуур; `Unsupported` алдааг буцаана.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: нэг хэмжээст массивын текст ба бинар формат, хэсэг бүрийг мэдэгдсэн төрлөөр кодлож бичнэ.
+- `encode_record_binary`, `decode_record_binary`: аноним нийгмийн `record` (OID 2249)-ын бинар орон зайн дараалал; орон зайн агуулгыг тус тусын төрлөөр үндсэн хэлбэрээр хадгална, `text[]` зэрэг массивуудыг хослуулж болно.
+- `encode_record_array_binary`, `decode_record_array_binary`: `_record` массивуудын (OID 2287) бинар налуу хувиргалт; массивын толгой болон хэсэг бүрийн урт тогтсон хэмжээтэй бүтцээр нэгтгэн задалгадана.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` тогтсон хэмжээтэй бүтцүүд, big-endian `I32`/`U32` ашиглах; массив болон нийгмийн `record`-ын өмнө нь битийн шилжилтээр гарахаар хуваахыг тасалсан.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: `record`, `_record`, `unknown`-д зориулсан стандарт OID тогтмолууд; `unknown` параметрүүд нь текст ба бинар формат хоёрт текстээр холбогдоно.
 
-### SCRAM болон MD5
+### SCRAM ба MD5
 
-- `ServerSecret`: `SCRAM-SHA-256$<давталтын тоо>:<дав>$<StoredKey>:<ServerKey>`-ийг задлан, үүсгэн гаргана.
-- Үйлчлүүлэгч болон сервер PBKDF2-оос өмнө нууц үгэнд SASLprep (RFC 4013) хэрэглэнэ; хэвийнжүүлэх боломжгүй бол анхны байтын цуваа руу буцна, PostgreSQL-той ижил.
-- `ServerExchange`: серверийн гурван алхмын гар барилт; `client_first` нь `server-first-message` буцаахад `client_final` нь нотолгоог шалгаж `server-final-message` буцаана.
-- `ClientExchange`: үйлчлүүлэгчийн гар барилт; `first`, `final_message`, `verify_server_final`.
-- `md5_password`: PostgreSQL-ийн хуучин хэлбэрийн `md5(md5(password || user) || salt)` хариуг үүсгэнэ.
+- `ServerSecret`: задалга, үүсгэлт, дүрслэл `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- Клиент ба сервер хоёулаа PBKDF2-ын өмнө логинд SASLprep (RFC 4013)-ийг хэрэглэнэ; нормализаци боломжгүй үед хувьсгалаагүй байтуудад буцж, PostgreSQL-тэй нийцэнэ.
+- `ServerExchange`: гурван алхамтай серверийн хоол хөөлцөх; `client_first` нь `server-first-message`-ийг буцаана, `client_final` нь баталгаажлалыг шалгаж `server-final-message`-ийг буцаана.
+- `ClientExchange`: клиентийн хоол хөөлцөх; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: PostgreSQL-ийн хуучин `md5(md5(password || user) || salt)` хариуг үүсгэдэг.
 
-### Логик хуулбарлалт
+### Логик хуваалт
 
-- `ReplMsg`: `CopyBoth` урсгал дээрх `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) болон `HotStandbyFeedback` (`'h'`); кодлохдоо гаднах `CopyData` тэмдэглэгээ оруулахгүй, `parse` мөн түүний ачааллыг хүлээн авна.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, мөн v2-ын урсгал транзакц, v3-ын `BeginPrepare ('b')`/хоёр үе шат болон v4-ийн өргөтгөсөн `StreamAbort`; `Prepare` болон `StreamPrepare`-ийн байрлал ижил бөгөөд хоёулаа `flag`-аар эхэлнэ. v2-оос эхлэн урсгал транзакцын `Message`/`Type`/`Relation` тэмдэглэгээний байтын дараа `xid` шууд орж, `parse_in_stream`-ийг хангана.
-- `PgOutputVersion`: `V1`-ээс `V4` хүртэл; `StreamAbort` нь v2/v3-д зөвхөн `xid` болон `subxid`-тэй, v4-д `abort_lsn` болон `abort_time` нэмэгдэнэ; кодлох, декодлохдоо хувилбараас шалтгаалан байрлалыг нарийн сонгоно.
-- `TupleData`、`TupleValue`、`OldTuple`：`'n'`、`'u'`、`'t'`、`'b'` дөрвөн баганын утга тэг хуулалтаар фреймийн байтыг зээлэн ашигладаг.
-- `PgLsn`：`X/YYYYYYYY` арван зургаан жингийн үзүүлэн бичлэг болон задлага; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` нь 2000-01-01 эхэлийн шилжилтийг өгнө.
+- `ReplMsg`: `CopyBoth` урсгал дээрх `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), болон `HotStandbyFeedback` (`'h'`); кодлолт гадаад `CopyData` маркерийг үл тооцож, `parse` мөн адил биеийг хүлээж авна.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, мөн v2 урсгалын хэрэглээ, v3 `BeginPrepare ('b')`/хоёр үе шат, болон v4-д өргөтгөсөн `StreamAbort`; `Prepare` болон `StreamPrepare` ижил бүтэцтэй, хоёулаа `flag`-аас эхэлнэ. v2-ээс хойш урсгалын хэрэглээ `Message`/`Type`/`Relation` маркерийн хоонцруу яг `xid`-ийг байрлуулдаг, мөн `parse_in_stream`-ийг олгодог.
+- `PgOutputVersion`: `V1`-ээс `V4` хүртэл; `StreamAbort` v2/v3-д зөвхөн `xid` болон `subxid`-ийг тээдэг, v4-д `abort_lsn` болон `abort_time` нэмэгдэнэ; кодлолт болон задлал хувилбар бүрээр бүтцийг хатуу сонгоно.
+- `TupleData`, `TupleValue`, `OldTuple`: `'n'`, `'u'`, `'t'`, `'b'` дөрвөн баганаан утгын төрлийн хувьд хүснэгтийн байт-уудыг хуулалтгүй зээлэх.
+- `PgLsn`: `X/YYYYYYYY`-ийн аравны нэгэн үсэгтэй хэлбэрээр харах болон задлах; `PG_EPOCH_UNIX_MICRO` болон `PG_EPOCH_UNIX_DAY` нь 2000-01-01 эхлэлээс хойшх хазайлтыг өгнө.

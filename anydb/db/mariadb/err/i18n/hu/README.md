@@ -1,1 +1,1 @@
-# anydb_mariadb_err
+# Az anydb_mariadb hibája

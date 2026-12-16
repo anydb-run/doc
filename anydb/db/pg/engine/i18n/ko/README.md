@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-프로세스 내 PostgreSQL 19 엔진입니다. 디렉터리, 세션, DDL, DML, 루틴, 2계층 상태 및 로직 복제를 조합하여 라인 프로토콜 서버가 구동할 수 있는 정적 모듈로 구성합니다.
+인프로세스 PostgreSQL 19 엔진입니다. 카탈로그, 세션, DDL, DML, 루틴, 2단계 상태 및 논리적 복제를 와이어 프로토콜 서버에 의해 구동되는 정적 모듈로 통합합니다.
 
-## 어떤 문제를 해결하는가
+## 해결하는 문제
 
-PostgreSQL의 실행 스택은 라인 프로토콜 자체보다 훨씬 큽니다. 엔진과 프로토콜 서버를 하나의 애플리케이션 계층 패키지에 혼합하면 다른 엔진이 이 파서와 실행기에 강제로 연결되어야 하며, 애플리케이션 계층이 검토하기 어려울 정도로 비대해집니다.
+PostgreSQL의 실행 스택은 와이어 프로토콜 자체보다 훨씬 큽니다. 엔진과 프로토콜 서버를 단일 애플리케이션 레이어 크레이트로 통합하면 다른 엔진들이 이 파서와 실행기를 링크해야 하므로 애플리케이션 레이어가 비대해져 감사하기 어려워집니다.
 
-이 crate는 PostgreSQL 엔진 부분만 유지합니다.
+이 크레이트는 PostgreSQL 엔진 부분만 유지합니다:
 
-- 디렉터리 영속화, 테넌트 디렉터리 및 디스크립터 캐시
-- 세션이 `parser -> plan -> exec -> sysview -> gen` 전체 경로를 실행
-- DDL, DML, 파티션, 인덱스, 트리거 및 PL/pgSQL 루틴
-- 2계층 상태(HNSW, GIN, 전체 텍스트 검색, 스플래시)
-- 양방향 로직 복제 및 플러그인 확장 호스트
+- 카탈로그 영속성, 조직 카탈로그 및 디스크립터 캐시
+- 세션 실행: 전체 `parser -> plan -> exec -> sysview -> gen` 파이프라인
+- DDL, DML, 파티셔닝, 인덱스, 트리거 및 PL/pgSQL 루틴
+- 2단계 상태(HNSW, GIN, 전체 텍스트 검색, 스플)
+- 양방향 논리적 복제 및 플러그인 확장 호스트
 
-프로토콜과 무관한 Keyspace, 디렉터리 변경 구독, GC 및 구성은 [`anydb_runtime`](https://crates.io/crates/anydb_runtime)에서 제공되며, 라인 프로토콜 서버는 `anydb_pg_server`에서 제공됩니다.
+프로토콜에 무관한 Keyspace, 카탈로그 변경 구독, GC 및 구성은 [`anydb_runtime`](https://crates.io/crates/anydb_runtime)에서 제공되며, 와이어 프로토콜 서버는 `anydb_pg_server`에서 제공합니다.
 
-## 사용 방법
+## 사용법
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule`은 실제 테넌트 인증, 수신 복제, `pgoutput` 송신 및 라인 프로토콜 서버 유형을 바인딩하며, 애플리케이션 계층에서 플레이스홀더 구현 없이 직접 등록할 수 있습니다.
+`PgModule`은 실제 조직 인증, 인바운드 복제, `pgoutput` 아웃바운드 및 와이어 프로토콜 서버 유형을 연결합니다. 애플리케이션 레이어는 이를 직접 등록하므로 플레이스홀더 스텁이 필요 없습니다.
 
 ## 기능
 
-- 기본 기능: 엔진 본체
-- `mock`: 프로세스 내 TiKV/PD 시뮬레이터를 활성화하여 테스트 및 단일 머신 디버깅에 사용합니다
-- `pg_abi`: 네이티브 C 확장 호스트에 연결합니다
-- `builtin_all` 및 개별 확장 기능(`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): 내장 확장을 활성화합니다
+- 기능 없음: 엔진 코어
+- `mock`: 테스트 및 단일 노드 디버깅을 위한 인프로세스 TiKV/PD 시뮬레이터 활성화
+- `pg_abi`: 네이티브 C 확장 호스트 연결
+- `builtin_all` 및 개별 확장 기능(`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): 내장 확장 활성화
 
-`mock`은 릴리스 빌드에 포함되지 않습니다.
+`mock`은 릴리스 빌드에서 제외됩니다.

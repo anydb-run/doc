@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# Beliebige Oracle-Fehlermeldung

@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-Dechóideoir agus cóideoir iomlán Rust don phrótacal líne PostgreSQL v3: pacáistí tosaigh agus cúl, láimhseáil dhá-threo SCRAM-SHA-256, formáidí téacsúla agus dhéachúla a dhéanann ceangal le `anydb_base::Datum`, chomh maith le `CopyBoth` agus códú/díchódú `pgoutput` v1–v4 a theastaíonn don chóipeáil loighciúil.
+Codeac Rost glan don phrótacail snáith PostgreSQL v3: teachtaireacha tosaigh agus cúlaidh, lámhdhíoláil SCRAM-SHA-256 díchuthach, foirmáidí téacs agus bhinéidúla ag idirghníomhú le `anydb_base::Datum`, agus codeaca `CopyBoth` agus `pgoutput` v1–v4 do dhúbláil loighciúil.
 
-Ní bhraitheann sé ar rithsheasmhach asioncrónach, ní choinníonn sé socket. Iaschtóir na pacáistí na bearta a fhaightear go díreach; scríobhtar an códú chuig `WireBuf` a chuireann an ghlaoiteoir ar fáil, agus féadfaidh an tsraith líonra scríobh go díreach i mbloic sheolta poolaithe agus an fhad ceithre-bhearta a chur in áit sa bhloc féin. Is freagrachtaí na sraithe líonra iad an roinnt agus an pacáiste leaithne; ní dhéanann an crate seo ach fad aon fhrama i nbearta agus líon na bparaiméadar a bhrú.
+Gan spleachas ar rith n-asionnach, gan seilbh ar shocáid. Empermáiltear na bithí a ghlacadh go díreach ag na teachtaireacha; scríobhann an codeáil isteach i `WireBuf` a chuirtear in iarbhír ag an g_glaoigh_, agus is féidir leis an tsraith ghreille scríobh go díreach isteach i mbúfaí seolta a bhíonn i bpóla agus an fhad ceithre-bhith a athrú in áit. Déanann an tsraith ghreille an frámaíocht agus an chomhcheangal; ní dhéanann an crat seo ach bailíochtú líon na mbithí in aghaidh an fháma agus líon na n-athróg.
 
-Stóráiltear OIDanna pharaiméadair `Parse` do chuardaigh leathnaithe, luachanna pharaiméadair `Bind` agus cóid formáide inlíne go díreach laistigh de mhéid ghinearálta (8 bparaiméadar, 2 chóid formáide); ní dhíolann gach teachtaireacht cuimhne chruaigh go neamhspleách don gcliste seo; ní thitfidh sé ar an gcruach ach nuair a sháraítear an t-ábhar inlíne.
+I ngearrú leathana, stóraithear OIDs pharaiméadair `Parse`, luachanna paraiméadair `Bind`, agus cóid fhórmáite ar an áit istigh go dtí meáchain ghéar (8 paraiméadar, 2 chód fórmáide); ní dhéantar alocáil stóir in aghaidh an teachtaire do na liostacha seo. Ní thosaíonn alocáil stóir ach nuair a sháraítear acmhainn na háite istigh.
 
-Tacaíonn an céim tosaithe le v3.0 go v3.2: déantar fad eochair `CancelRequest` agus `BackendKeyData` a pharsáil de réir an fhad a fhaightear ar an líne; féadann v3.2 eochair ó 4 go 256 bheart a iompar. Soláthraíonn `PG19_PARAMETER_STATUS` na paraiméadair chaighdeánacha a cheadaítear a sheoladh ar ais nuair a bhíonn PG 19 tosaithe.
+Tacaíonn an céim tosúcháin le v3.0 go v3.2: déantar an fhad eochrach do `CancelRequest` agus `BackendKeyData` a pharsáil ón fhad ar an snáith, agus is féidir le v3.2 eochraí ó 4 go 256 bith a iompar. Sonraíonn `PG19_PARAMETER_STATUS` na paraiméadair chaighdeánacha ba cheart d'fhreastalaí a thuairisciú tar éis don tosúchán PG 19 críochnú.
 
 ## Úsáid
 
-### Pacáistí agus frámaí
+### Teachtaireacha agus Frámaí
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Iaschtóir na paraiméadair tosaigh an tógálaí; caithfear iad a choinneáil beo go dtí go mbeidh an chódeáil críochnaithe
+  // Empermáiltear paraiméadair an tosúcháin ón tógthaí; ní mór dóibh maireachtáil go dtí go gcríochnaíonn an codeáil
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Is dhá phacáiste comharsanacha iad Cuardach agus Sync; toigheann an parsálaóir iad as an mbeart céanna go seiceadach
+  // Is é Gearú agus Sync dhá theachtaire atá in aice a chéile; tóinseann an parséir iad go seicheamhach ón gcise bithí céanna
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // Úsáidtear OID sheasta agus formáid dhéachúil mhórcheann le haghaidh slánuimhreacha leathnaithe
+  // Úsáideann slánuimhriú leathana OID seasta agus foirmáid bhinéiduil big-endian
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,11 +56,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Féach ar `examples/wire_round_trip.rs` le haghaidh sampla iomláin.
+Féach ar `examples/wire_round_trip.rs` mar shampla iomlán.
 
-Iaschtóir toradh an dhíchódaithe na bearta ionchuir, mar sin caithfear an pacáiste roimhe a dhiúltú sula ndéantar an chéad pharsáil eile.
+Tagann toraisc dhíchódaithe in iasacht ón mbiaithe ionchuir, mar sin caithfear an teachair roimhe seo a scaoileadh sula dtosaítear ar an gcódec eile.
 
-### Fíordheimhniú
+### Aithint
 
 ```rust
 use std::error::Error;
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // I bhfeidhmiú fíor, tagann an verifier ó pg_authid
+  // I n-áiseamh táirgthe, tagann an tseiceálaí ó pg_authid
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // Úsáidtear nonce seasta chun é a athchruthú; féadfaidh an freastalaí ServerExchange::random a úsáid ina ionad
+  // Coinníonn nonce seasta rudaí in-atléirsithe; is féidir le freastalaíochtaí athrú chuig ServerExchange::random
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Féach ar `examples/scram_handshake.rs` le haghaidh sampla iomláin.
+Féach ar `examples/scram_handshake.rs` mar shampla iomlán.
 
-## Comhéadain
+## API
 
-### Tosú agus an tsoic
+### Túsú agus Tulra
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; is snáithe iasachta é `secret` i `CancelRequest`, agus tá a fhad teoranta ó 4 go 256 bheart. Soláthraíonn na paraiméadair tosaigh rochtana ar `user`, `database`, `options` agus `application_name`.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: uimhreacha leagain an phrótacail; marcóidh `SslRequest { direct }` nasc TLS díreach, áit a bhfuil TLS ClientHello sa chéad bhite.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: paraiméadair chomhaontaithe tosaithe PG 19.
-- `StartupParamBuilder`: comhcheanglaíonn sé péirí paraiméadair `name\0value`; iaschtóidh `StartupParam` a bhearta a ite.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; is é `secret` i `CancelRequest` slise in iasacht le teorainn fad de 4 go 256 bheith. Taispeánann paraiméid túsú rochtainéirí ar `user`, `database`, `options`, agus `application_name`.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: uimhreacha leagan an tsiopail; léimh `SslRequest { direct }` ceangal TLS díreach ina bhfuil an chéad bheith ná TLS ClientHello.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: paraiméid dídhearbaithe túsú PG 19.
+- `StartupParamBuilder`: ceanglaigh péirí paraiméad `name\0value`; glacann `StartupParam` iasacht de a ithréimheoir biaithe.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: roghnaíonn sé an mbeidh an marc `p` comhroinnte á pharsáil mar fhocal faire téacs shoiléir/MD5 nó mar fhreagra SASL.
+- `AuthKind`: roghnaíonn an bhfuil an comhartha `p` roinnithe á ríomh mar fhocal slán/MD5 nó mar fhreagra SASL.
 
-### An cúl
+### Cúl-Dealra
 
 - `BeMessage`: gach `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: na réimsí iomlána `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState`: cúig bheart SQLSTATE; soláthraítear coinníollacha coitianta mar thairisigh aonaithe; áirítear amharc trádála `25P04`, amharc trádála neamhghníomhach `25P03`, gan glas ar fáil `55P03`, amharc seoltaí neamhghníomhacha `57P05`, trádáil theipthe `25P02`, dúlmharbhadh `40P01` agus oibríocht mhícheadaithe laistigh de thrádáil ghníomhach `25001`.
-- `FieldDescription`: ainm colúin, OID an tábla, uimhir airí, OID an chineáil, leithead, modhnóir cineáil agus formáid; gineann `new_array` colún arrachta aon-toiseach, agus má dhíolann an cineál eiliminte gan OID arrachta, aisíonn sé `None`.
+- `ErrorResponse`: na réimse `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` iomlána.
+- `SqlState`: SQLSTATE cúig-théid; tá coinníollacha coitianta ar fáil mar thairisigh choigilte; áirítear earráid trasnaithe `25P04`, earráid inéifeachta i dtrasnit `25P03`, sionc nach bhfuil ar fáil `55P03`, earráid seisiúin inéifeachta `57P05`, trasnit theipthe `25P02`, bréagchar `40P01`, agus gníomh neamhcheadaithe i ngníomh trasnaithe gníomhach `25001`.
+- `FieldDescription`: ainm na colúine, OID an tábla, uimhir an airdrí, OID an chineáil, leithead, leasaitheoir an chineáil, agus formáid; cruthaíonn `new_array` colún ailtéire aon-thoiseach, ag fill `None` nuair nach bhfuil OID ailtéire ag an gcineál eiliminte.
 
-### Códú agus teorainneacha
+### Códú agus Srian
 
-- `WireBuf`: comhéadan don sprioc chóidithe; is é `Vec<u8>` an chur chun feidhme réamhshocraithe; féadfaidh an tsraith líonra í a chur chun feidhme ar bhloic sheolta poolaithe, rud a ligeann do phacáistí a scríobh go díreach isteach sna bloic seolta.
-- `MAX_FRAME_LEN`: an teorainn réamhshocraithe do fhad aon fhrama, 64 MiB; diúltaítear nuair a sháraíonn an fhad a mhíniúítear an teorainn sin.
-- `MAX_UNAUTH_FRAME_LEN`: an teorainn do fhad aon fhrama sula gcomhlíontar an fíordheimhniú, 16 KiB, chun méadú ar bhuafaireacht ar naisc neamhfhíordheimhnithe a sheachaint.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: na teorainneacha ar líon na bparaiméadar, na gcolún toraidh agus na n-eilimintí arrachta.
-- `MAX_SASL_METHOD`: an teorainn ar líon na meicníochtaí SASL a fhógraítear i gceist fíordheimhnithe amháin.
-- `MAX_STARTUP_PACKET_LEN`: uasteoir an phacáid thosaithe, comhsheasmhach le 10000 bhit de chuid PostgreSQL.
+- `WireBuf`: eangair chinn sprioc chódú; is é `Vec<u8>` an t-ullmhúchán réamhshocraithe; is féidir leis an sraith naidheachta é a chur i bhfeidhm ar bhuafraí seoláin iolracha chun teachtacha a scríobh díreach isteach sa bhfuafar.
+- `MAX_FRAME_LEN`: srian réamhshocraithe in aghaidh an fhráma de 64 MiB; ghearrtar fad ráithe nach bhfuil níos mó ná an srian seo.
+- `MAX_UNAUTH_FRAME_LEN`: srian in aghaidh an fhráma de 16 KiB sula n-eiríonn fíorscaoileadh déanta, chun cosc a chur ar cheangal neamhfhíorscaoilte forbairt úsáide bhufair.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: srianta uachtaracha ar líon na n-ardúirí, líon na gcolún toraidh, agus líon na n-eilimintí ailtéire.
+- `MAX_SASL_METHOD`: srian uachtarach ar líon mheicníochtaí SASL a fhoilsítear i gceist fhíorscaoilte amháin.
+- `MAX_STARTUP_PACKET_LEN`: Méid uastaic an phacáiste tosúcháin, ag cur le 10000 bithe de PostgreSQL.
 
-### OID cineáil agus Datum
+### OIDs Cineálacha agus Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: mapáil aontaithe do OID scálaithe agus OID arrachtaí, ag athúsáid go díreach `anydb_pg_err::OidMap` agus `SqlType`, gan tábla dúbailte OID arrachtaí a choinneáil; clúdaíonn `typlen` cineálacha le fad seasta, bíonn `cstring` ar `-2`, agus bíonn `vector` fad-athraitheach.
-- `DynamicOidMap`: foghlaíonn sé OID dinimiciúil an fhoilsitheóra de réir `Type ('Y')` sa sruth cóipeála, agus déanann sé cuardach dhá-threo de réir OID nó ainm cineáil ar `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` agus `vector`.
-- `encode_datum_text`, `encode_datum_binary`: scríobhtar slánuimhreacha le `itoa` agus uimhreacha snasta le `zmij` go díreach isteach sa bhuafair aschuir.
-- `encode_datum_typed`: idirdhealaíonn sé réamhfhocail theacsta agus comhartha `is_cidr` bhíseach do `inet` agus `cidr` de réir cineál na colúine; cuirtear imbhoghdhó `+00` leis an gceann `timestamptz` i dteacst.
-- `DecodeBuf`: dechódú teacsta agus bíseachais; iarrann teacst agus slabhraí baithe isteach ón nuachta, agus iarrann `numeric`, `bytea` tar éis éalaithe, `vector` agus `varbit` bíseachas ó bhuafair inmheánach.
-- Clúdaíonn sé `bool`, gach leithead slánuimhreacha, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` agus `numeric`.
-- Dechódúitear `pg_lsn` mar `Uint8` agus dechódúitear teacst `varbit` mar `Text`; níl aon leagan neamhspleách acu sa `Datum`.
-- Níl `infinity` do `timestamp` ná arrachtaí ilthoiseacha laistigh de raon léirithe `Datum`; fírichtear earráid `Unsupported`.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: formáidí teacsta agus bíseachais do shrutháin aon-thoise, ag códú gach eilimint de réir a chineál dhíreach.
-- `encode_record_binary`, `decode_record_binary`: seicheamh réimsí bíseachais do `record` comhchomhcheangailte gan ainm (OID 2249); coinnítear lucht na réimsí mar atá de réir a chineál féin, agus is féidir arrachtaí ar nós `text[]` a neadú iontu.
-- `encode_record_array_binary`, `decode_record_array_binary`: dul ar aghaidh agus ar ais bíseachais do shrutháin `_record` (OID 2287); parsáiltear ceann an tshrutháin agus fad gach eilimint go haonfhoirmeach le struchtúr fadseasta.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: struchtúir fadseasta `zerocopy` a úsáideann `I32`/`U32` mórchinn; ní dhéantar réamhfhocail shruthán agus taifeadta comhchomhcheangailte a ghearradh go lámhach de réir i bhfilleadh baithe a thuilleadh.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: tairisigh OID chaighdeánacha do `record`, `_record` agus `unknown`; baintear paraiméadar `unknown` leis mar theacst i bhformáidí teacsta agus bíseachais araon.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: máipíocht aonadach idir OIDs scálacha agus ailtéire, ag athúsáid `anydb_pg_err::OidMap` agus `SqlType` go díreach gan tábla OID ailtéire dhúbailte a choinneáil; cuimsíonn `typlen` cineálacha leathan seasta, is é `-2` do `cstring`, agus is cineál leathan athraitheach é `vector`.
+- `DynamicOidMap`: ionascann OIDs dinimiciúla ón bhfoilsícheoir bunaithe ar `Type ('Y')` i sruth roinnte; tacaíonn le lorga dhéphheirteach de réir OID nó ainm cineáil do `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, agus `vector`.
+- `encode_datum_text`, `encode_datum_binary`: scríobhtar slánuimhridh tríd `itoa` agus tuimthua tríd `zmij` díreach isteach sa mhaolascall aschuir.
+- `encode_datum_typed`: idirdhealaíonn sé réamhshonraí teacsa agus clipe déanaí `is_cidr` idir `inet` agus `cidr` de réir típe an cholúin; cuitear díochomh `+00` leis an téacs `timestamptz`.
+- Díchlúdú teacsa agus déanaí; glacann sreanganna teacsa agus beiteanna ón istreama, ach glacann `numeric`, `bytea` eascaiste, `vector`, agus `varbit` déanaí ón mhaolascall inmheánach.
+- Cuimsíonn sé `bool`, gach leithead slánuimhreacha, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr`, agus `numeric`.
+- Díchlúntar `pg_lsn` go `Uint8` agus téacs `varbit` go `Text`; níl leagan ar leith ag aon cheann acu i `Datum`.
+- Tá `infinity` do `timestamp` agus aicrithe ilthoise thar raon inléirithe `Datum`; ceartaithear earráid `Unsupported`.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: formáidí teacsa agus déanaí do shreanga aonthoise, ag codáil gach eilimh de réir a típe dírthe.
+- `encode_record_binary`, `decode_record_binary`: ordú réimsí déanaí do `record` ilchodach neamhainmnithe (OID 2249); coimeádtaíonn áicéit na réimsí mar atá iad de réir a dtíopaí ar leith, agus d'fhéadfadh aicrithe mar `text[]` a bheith neistithe.
+- `encode_record_array_binary`, `decode_record_array_binary`: turas dé-úsáide déanaí do haghaidheacha `_record` (OID 2287); parsáltaíonn ceannta an aicrithe agus fad gach eilimh go coibhneasta trí struchtúr méide seasta.
+- Struchtúir `zerocopy` méide seasta ag úsáid `I32`/`U32` big-endian; ní dhéanar réamhroghainn aicrithe agus ilchod-ábhar a chéanú de láimh de réir oibheara beata níos mó.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: tairisigh OID caighnéadacha do `record`, `_record`, agus `unknown`; nódtaítear paraiméadair `unknown` mar théacs i bhformáid teacsa agus i bhformáid déanaí araon.
 
 ### SCRAM agus MD5
 
-- `ServerSecret`: parsáiltear, cruthaítear agus aschuirtear `SCRAM-SHA-256$<iterateáil>:<salann>$<StoredKey>:<ServerKey>`.
-- Feidhmíonn an cliant agus an freastalaí SASLprep (RFC 4013) ar an bhfocal faire roimh PBKDF2; mura féidir é a chaighdeanú, filítear ar na baitheanna bunaidh, ar aon dul le PostgreSQL.
-- `ServerExchange`: lámhsháil trí chéim an fhreastalaí; fírichtear `server-first-message` le `client_first`, agus deimhníonn `client_final` an cruthúnas agus fírichtear `server-final-message`.
-- `ClientExchange`: lámhsháil an chliaint; `first`, `final_message`, `verify_server_final`.
-- `md5_password`: cruthaíonn sé freagra sean-stíle PostgreSQL `md5(md5(password || user) || salt)`.
+- Parsáil, giniúna, agus scaoileadh `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- Cuirfeadh an t-éileachtaí agus an freastalaí araon SASLprep (RFC 4013) i bhfeidhm ar an bhfocal slán sula n-úsáidtear PBKDF2; má ní féidir normalú, téann siad ar ais chuig na bearta ársa, comhsheasmhach le PostgreSQL.
+- Cumarsáid thriú chéime ar thaobh an fhreastalaí; ceartaíonn `client_first` `server-first-message` a fheachtáil, agus `client_final` dearbhaíonn an cruthúnas agus ceartaíonn `server-final-message` a fheachtáil.
+- Cumarsáid ar thaobh an éileachtaí; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: ginneann an freagra traidisiúil PostgreSQL `md5(md5(password || user) || salt)`.
 
-### Cóipeáil loighciúil
+### Atáirgtiú Loighciúil
 
-- `ReplMsg`: ar shruth `CopyBoth`, `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) agus `HotStandbyFeedback` (`'h'`); nuair a chódúítear iad, ní bhíonn marc `CopyData` seachtrach acu, agus glacann `parse` a gcuid lucht freisin.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, chomh maith le trádálacha sruthaithe v2, `BeginPrepare ('b')` v3/tráthnónta dhá chéim agus `StreamAbort` leathnaithe v4; tá leagan amach `Prepare` agus `StreamPrepare` mar an gcéanna, agus tosaíonn siad araon le `flag`. Ó v2 ar aghaidh, tar éis bhaitheanna marcála `Message`/`Type`/`Relation`, leanann `xid` láithreach i dtrádálacha sruthaithe, agus soláthraítear `parse_in_stream`.
-- `PgOutputVersion`: ó `V1` go `V4`; i v2/v3, níl in `StreamAbort` ach `xid` agus `subxid`, agus i v4 cuirtear `abort_lsn` agus `abort_time` leis; roghnaítear an leagan amach go docht de réir an leagain le linn chódú agus dechódú.
-- `TupleData`、`TupleValue`、`OldTuple`：ceithre chineál luach colúin `'n'`、`'u'`、`'t'`、`'b'` a n-iasaíonn báiteanna fráma gan cóipeáil.
-- `PgLsn`：taispeáint agus parsáil heicseadach `X/YYYYYYYY`；soláithríonn `PG_EPOCH_UNIX_MICRO` agus `PG_EPOCH_UNIX_DAY` easnamh eipoice 2000-01-01.
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), agus `HotStandbyFeedback` (`'h'`) ar shreabhadh `CopyBoth`; himhliúnn an códecán an marc sheachtrach `CopyData`, agus glacann `parse` le maiseacht ar an gcaoi chéanna.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, chomh maith le tras-sreafaí v2, v3 `BeginPrepare ('b')`/dhá-phas, agus v4-leathnaithe `StreamAbort`; roinneann `Prepare` agus `StreamPrepare` an chéad chumraíocht chéanna, ag tosú le `flag` sa dá chás. Ó v2 anuas, cuimsíonn tras-sreafaí sreabhthacha `xid` díreach i ndiaidh an bhairille comhartha `Message`/`Type`/`Relation`, agus soláthraítear `parse_in_stream`.
+- `PgOutputVersion`: `V1` go `V4`; i v2/v3, iompraíonn `StreamAbort` `xid` agus `subxid` amháin; i v4, cuirtear `abort_lsn` agus `abort_time` leis; roghnaíonn an códecán agus an dhíchódecán an chumraíocht go docht de réir leagan.
+- `TupleData`, `TupleValue`, `OldTuple`: glacadh gan chópáil de bháite fráma don ceithre chineál luach colainne `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn`: taispeáint agus parsáil deachúil `X/YYYYYYYY`; soláthraíonn `PG_EPOCH_UNIX_MICRO` agus `PG_EPOCH_UNIX_DAY` oifseacha ón gceannúip 2000-01-01.

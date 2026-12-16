@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-Omrežna dostopna plast anydb: vsako delovno jedro hio samostojno posluša povezave TCP in Unixovih domen, izvede začetno usklajevanje PostgreSQL in nadgradnjo TLS ter zagotavlja ponovno uporabne pretoke z razdelitvijo na okvire, usmerjanje preklicev prek jeder in elegantno izklopno zaporedje.
+Mrežni dostopni sloj pakete anydb: vsako jedro hio delavca neodvisno posluša na TCP in Unix domenskih vtičih, dokonča pogajanje za zagon PostgreSQL ter nadgradnjo TLS in zagotavlja ponovno uporabljive okvirjene toke, usmerjanje prekinitev med jedri ter urejeno izklopitev.
 
-Enojedrojni tečaj, ki temelji na [hio](https://atomgit.com/net3/hio), v kritični poti ne deli stanja med nitmi. Izklop poganjata opazovanje signalov in oddaja zapiranja z ničelno buferizacijo, brez periodičnega izpraševanja.
+Edejnojedrni poganjalnik temelji na [hio](https://atomgit.com/net3/hio); vroče poti ne delijo stanja med navoji. Izklop se sproži z opazovalci signalov in preklopom zapiranja brez predpomnilnika—brez obdobjnega opoznavanja.
 
-## Značilnosti
+## Funkcije
 
-- Vsako jedro z `bind_reused` posluša isti naslov TCP, jedro pa povezave razporeja med vrsticami posameznih jeder; isti vmesnik podpira tudi lokalne sokete v obliki `/tmp/.s.PGSQL.<port>`.
-- Začetni paket sprejema poljubne podrazličice glavne različice 3; podrazličice nad 3.2 se prepustijo strežniku, ki nato pošlje `NegotiateProtocolVersion`, transportna plast pa jih ne zavrne vnaprej.
-- `SSLRequest` se na mestu nadgradi v [hio_tls](https://atomgit.com/net3/hio/tree/main/tls), povezava pa si deli buferni bazen `NetCore::shared_pool()` tega jedra.
-- Če je prvi bajt `0x16`, se postopek obravnava kot neposredni TLS (`sslnegotiation=direct`): najprej se izvede zaznavanje s peek, bajti ostanejo v jedrski vrstici za sprejem, plast TLS pa neposredno prebere ClientHello, brez dodajanja predpone ali čakanja na `SSLRequest`.
-- Po omogočitvi značilnosti `tls` v `hio` se uporabi kTLS: ko ročanje konča, se ključi pretoka takoj predajo jedru, stanje TLS v uporabniškem prostoru pa se ponastavi; `-EIO`, ki ga jedro sporoči ob meji zapisa (stranski `close_notify`), se normalizira v običajen EOF.
-- `NetCfg::tls_mode` ponuja `Disabled`, `Allow`, `Require`: če certifikati niso konfigurirani, se `Allow` degradira na `Disabled`, kar omogoča zagon brez certifikatov; `Require` za nešifriran `StartupMessage` vrne SQLSTATE `28000`.
-- TLS certifikati se prek `TlsAcceptorSlot` vroče menjajo na posameznem jedru; SIGHUP sproži ponovno branje datotek, tekoče ročanje pa nadaljuje z obstoječim certifikatom.
-- `PgStream` si šele ob prvem branju izposodi blok 4 KiB iz predpomnilniškega bazena, običajni okvirji pa se ne kopirajo; v mirovanju ne drži predpomnilnika za branje ali pisanje, čakanje v mirovanju zajema le `AsyncReadable::readable()`, časovni iztek pa ne prekine tekočega `io.read`.
-- Nešifrirane in kTLS povezave je mogoče z `into_idle` dehidrirati v `IdleState` ter parkirati v `hio::idle::IdleTcpSet`; `from_idle` nadaljuje branje, ob preostalih predpomnjenih bajtih pa vrne `WouldBlock`. Prvo branje nešifrirane povezave poteka prek `recv_managed()`.
-- `CancelHub` prek `pid % core_cnt` usmeri `CancelReq` na jedro, kjer poteka seja; `CancelRegistry` hrani le 16-bajtni keyed MAC, `derive_cancel_secret` pa lahko brezstanjno izpelje ključ na podlagi `pid`, generacije povezave in različice protokola.
-- `Shutdown` se prek `watch_shutdown_with` in zaprtega širjenja `hio::chan` zbudi; `wait()` ne nastavi intervala za izpraševanje.
-- Odjemalec enotno uporablja `connect_tcp` (Happy Eyeballs v2) in `connect_uds` za vzpostavljanje povezav; `PgReplClient` ponuja odhodne logično-replikacijske povezave.
+- Vsako jedro delavca posluša na isti TCP naslov prek `bind_reused`; operacijsko jedro razporeja povezave v čake na jedro. Ista vmesna plast podpira tudi lokalne vtiče oblike `/tmp/.s.PGSQL.<port>`.
+- Začetni paket sprejme poljubno podverzijo glavne verzije 3; podverzije nad 3.2 se predložijo strežniku za nadomestno obdelavo, ki pošlje `NegotiateProtocolVersion`. Prenosna plast ne zavrne zgodaj.
+- `SSLRequest` na mestu nadgradi na [hio_tls](https://atomgit.com/net3/hio/tree/main/tls); povezave delijo skupni bazen predpomnilnikov `NetCore::shared_pool()` na jedro.
+- Kadar je prvi bajt `0x16`, velja neposredni TLS (`sslnegotiation=direct`): najprej opazimo, da bajti ostanejo v jedrski sprejemni čakalni vrsti; plasti TLS neposredno bere ClientHello brez sklepanja predpona ali čakanja na `SSLRequest`.
+- Ko je značilnost `tls` v knjižnici `hio` omogočena, promet potuje prek kTLS: ko se rokovanje konča, ključi prometa se predložijo jedru in TLS stanje uporabniškega prostora se ničelna; `-EIO`, ki ga jedro poroči na mejah zapisa (skupniški `close_notify`), se normalizira v čist EOF.
+- `NetCfg::tls_mode` ponuja `Disabled`, `Allow` in `Require`: kadar ni nastavljene potrjevanja, `Allow` stopa na `Disabled`, kar omogoča zagon brez potrjevanja; `Require` za `StartupMessage` v ravnem besedilu vrne SQLSTATE `28000`.
+- TLS potrjevanja se na jedro zamenjujejo brez izklopa prek `TlsAcceptorSlot`; SIGHUP sproži ponovni bris datoteke, medtem da se rokovanja v teku nadaljujejo s starim potrjevanjem.
+- `PgStream` iz skupine predpomnilnikov posodi blok 4 KiB le ob prvem branju; običajni okviri se ne kopirajo. V mirovanju se ne držijo brsko-pisalni predpomnilniki; mirovanje obdaja le `AsyncReadable::readable()`, časovni iztek pa ne prekine tekočega `io.read`.
+- Tako povezave v ravnem besedilu kot kTLS povezave lahko izsušimo v `IdleState` prek `into_idle` in parkiramo v `hio::idle::IdleTcpSet`; `from_idle` ponovno začne nadaljnje branje in vrne `WouldBlock`, ko ostanjo predpomnjeni bajti. Prvo branje ravnega besedila poteka prek `recv_managed()`.
+- `CancelHub` usmerja `CancelReq` v jedro seje prek `pid % core_cnt`; `CancelRegistry` shranjuje le 16-bajtni MAC s ključem, `derive_cancel_secret` pa brez stanja izpeljuje ključe iz `pid`, generacije povezave in različice protokola.
+- `Shutdown` se sproži prek `watch_shutdown_with` in obvestila o zaprtju kanala `hio::chan`; `wait()` ne uporablja nobenega intervala za opazovanje.
+- Odjemalec poenoti vzpostavljanje povezav prek `connect_tcp` (Happy Eyeballs v2) in `connect_uds`; `PgReplClient` zagotavlja odhodne povezave za logično replikacijo.
 
 ## Uporaba
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Odmevi vsak protokolni okvir po začetnem paketu.
+// Po začetnem paketu odraža vsak okvir protokola.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // Če ni čakajočih zahtevkov za branje, takoj zapiši nazaj, da se izogne zamudi ACK.
+    // Takoj pošlje odgovor, kadar ni čakajočih branj, s čimer se izogne zamudenemu potrdilu.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-Pri večjedrskem delovanju uporabi `#[hio::main(core_cnt = 2, mode = "each")]`; vsako jedro izvaja isto vezavno logiko, s čimer se naslov ponovno uporabi. Celoten primer je v `examples/echo.rs`.
+Za večjedrne izvedbene okolice uporabite `#[hio::main(core_cnt = 2, mode = "each")]`; vsako jedro zažene enako logiko vezave, da se naslov deli med jedri. Celoten primer je na voljo v `examples/echo.rs`.
 
-## Vmesniki
+## API
 
-### Poslušanje
+### Sledenje
 
-- `Listener::bind_tcp`: `bind_reused` veže TCP; več jeder lahko veže isti naslov.
-- `Listener::bind_uds`: veže soket Unixovega domena; `uds_path(port)` podaja privzeto pot za PostgreSQL.
-- `Listener::accept`: sprejme povezavo in po potrebi zaključi `SSLRequest`/TLS usklajevanje, vrne `Incoming::Conn` ali `Incoming::Cancel`.
-- `Listener::serve`: vsako sejo obravnava vgrajeno; vzporedne seje se enotno razporejajo prek `anydb_net::CoreServer`.
-- `NetCfg`: konfigurira kanal za okvirje, TLS, `TlsMode`, usmerjanje preklica, časovni iztek zagona in `TCP_NODELAY` (privzeto vklopljeno); `tcp_defer_accept`, `keep_alive` in `tcp_user_timeout` ustrezajo `TCP_DEFER_ACCEPT`, `TCP_KEEP*` oziroma `TCP_USER_TIMEOUT`, privzeto so izklopljeni; če backend ne podpira možnosti, se zapiše le odpravljalni dnevnik, sprejemanje pa se ne prekine; `effective_tls_mode` podaja dejansko izvedeno strategijo.
-- Poslušanje ne nastavi `SO_RCVBUF`/`SO_SNDBUF`; predpomnilnika za sprejem in pošiljanje se prepustita samodejnemu prilagajanju jedra.
+- `Listener::bind_tcp`: veže TCP prek `bind_reused`; več jeder lahko veže isti naslov.
+- `Listener::bind_uds`: veže soket Unixovega domena; `uds_path(port)` vrne privzeto pot za PostgreSQL.
+- `Listener::accept`: sprejme povezavo in po potrebi zaključi pogajanja `SSLRequest`/TLS ter vrne `Incoming::Conn` ali `Incoming::Cancel`.
+- `Listener::serve`: vsako sejo obravnava neposredno; sočasne seje se enotno razdeljujejo v `anydb_net::CoreServer`.
+- `NetCfg`: nastavi kanale za okvire, TLS, `TlsMode`, usmerjanje preklica, časovno omejitev za zagon in `TCP_NODELAY` (privzeto omogočeno); `tcp_defer_accept`, `keep_alive` in `tcp_user_timeout` ustrezajo `TCP_DEFER_ACCEPT`, `TCP_KEEP*` oziroma `TCP_USER_TIMEOUT`, pri čemer so vsi privzeto izklopljeni—if the backend does not support an option, se zapiše odjavno sporočilo, ne da bi se prekinilo sprejemanje povezav; `effective_tls_mode` poroča o dejanski politiki izvajanja.
+- Poslušalci ne nastavljajo `SO_RCVBUF`/`SO_SNDBUF`; sprejemni in pošiljalni predpomnilnika sta prepuščena samodejnemu prilagajanju jedra.
 
 ### Seje
 
 - `Conn::read_startup`: prebere začetni paket.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: tipizirano branje in pisanje okvirjev.
-- `PgStream::buffered_in`: število predpomnjenih, a še ne porabljenih zahtevkovnih bajtov.
-- `PgStream::pending_out`: število odzivnih bajtov, ki čakajo na izpraznitev.
-- `Conn::into_idle` / `Conn::from_idle`: dehidracija in obnovitev mirovalne povezave; `PgStream::into_idle` ob preostalih predpomnjenih bajtih za sprejem ali pošiljanje vrne `Error::IdleWouldBlock`.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: tipiziran vhodno-izhodni promet okvirjev.
+- `PgStream::buffered_in`: število bajtov zahtev v predpomnilniku, ki še niso bili porabljeni.
+- `PgStream::pending_out`: število bajtov odzivov, ki čakajo na praznjenje.
+- `Conn::into_idle` / `Conn::from_idle`: dehidracija in obnovitev neaktivnih povezav; `PgStream::into_idle` vrne `Error::IdleWouldBlock`, če so pošiljalni ali sprejemni predpomnilnika še vedno polna.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: nešifrirano, mešano in obvezno TLS; `Require` zavrne nešifriran zagon in preslika v `28000`.
-- `TlsSource::pem` / `der`: Izvor potrdila; podprti so datoteke PEM ali DER, ustvarjen med izvajanjem.
-- `TlsAcceptorSlot::new` / `with_pool`: Ustvari sprejemnik za to jedro in uporabi skupni pulj predpomnilnikov.
-- `TlsAcceptorSlot::reload` / `install`: Ponovno naloži ali zamenja potrdilo.
-- `TlsAcceptorSlot::arm_reload`: Samodejna vroča zamenjava ob SIGHUP.
+- `TlsMode::{Disabled, Allow, Require}`: nešifrirano, mešano in obvezno TLS; `Require` zavrne nešifrirano začetno povezavo in se preslika v `28000`.
+- `TlsSource::pem` / `der`: vir potrdila, ki podpira datoteke PEM ali DER, ustvarjene med izvajanjem.
+- `TlsAcceptorSlot::new` / `with_pool`: ustvari sprejemnik za to jedro z deljenim predpomnilnikom.
+- `TlsAcceptorSlot::reload` / `install`: ponovno naloži ali zamenja potrdilo.
+- `TlsAcceptorSlot::arm_reload`: samodejna vroča zamenjava ob signalu SIGHUP.
 
 ### Preklic in izklop
 
-- `CancelReq`: POD s fiksno dolžino; vsebuje pid, dolžino ključa in 256-bajtni predpomnilnik ključa; `new` preveri območje od 4 do 256 bajtov, `secret_slice` pa izloči veljavno predpono.
-- `CancelHub::new`: Za vsako jedro ustvari predal brez zaklepanja.
-- `CancelHub::pid_for` / `owner_of` / `route`: Dodeli, določi in usmeri celoten `CancelReq` na podlagi pid; `route_u32` je združljiv s starimi klici brez ključa.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: Registracija sej na tem jedru in preverjanja v stalnem času; vnos shranjuje le 16-bajtni MAC; `register_u32` je združljiv s starimi klici.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`: Na podlagi `pid`, `conn_epoch` in različice protokola brez stanja izpelje `CancelKey`; za neaktivne seje ni treba shranjevati ključa.
-- `is_ktls_close_notify`: Prepozna `EIO` na meji kTLS zapisa.
-- `serve_cancel`: Na jedru, kjer poteka seja, obdela zahteve za preklic; neuspešno preverjanje ne sproži `AbortToken`.
-- `Shutdown`: Klonsira skupne zapornice SIGINT/SIGTERM in oddajo obvestil o zaprtju; `wait` čaka na podlagi dogodkov, `trigger` pa sproži ročno.
+- `CancelReq`: POD fiksne velikosti, ki vsebuje pid, dolžino ključa in 256-bajtni predpomnilnik ključa; `new` preveri veljavnost 4 do 256 bajtov, `secret_slice` pa vrne veljavno predpono.
+- `CancelHub::new`: ustvari nabiralnik brez zaklepanja za vsako jedro.
+- `CancelHub::pid_for` / `owner_of` / `route`: dodeli, poišče in usmeri celoten `CancelReq` po pid; `route_u32` je združljiv s starejšimi klici z ničelnim ključem.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: registrira sejo na tem jedru s preverjanjem v konstantnem času; vnosi shranjujejo le 16-bajtni MAC; `register_u32` je združljiv s starejšimi klici.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: brez stanja izpelje `CancelKey` iz `pid`, `conn_epoch` in različice protokola; neaktivne seje ne potrebujejo shranjevanja ključev.
+- `is_ktls_close_notify`: zazna `EIO` na mejah zapisov kTLS.
+- `serve_cancel`: obravnava zahteve za preklic na jedru, kjer je seja; neuspešna preverjanja ne sprožijo `AbortToken`.
+- `Shutdown`: klonira skupno zaklepalo SIGINT/SIGTERM in razširitev za izklop; `wait` blokira na podlagi dogodkov, `trigger` pa ga sproži ročno.
 
 ### Odjemalec
 
-- `connect_tcp`: Happy Eyeballs v2; ime se najprej razreši v dvojni kup (IPv4/IPv6), nato pa se povezavi tekmujejo prepleteno.
-- `connect_uds`: Povezava z lokalnim vtičem.
-- `dial`: Enotna izbira glede na `Endpoint`.
-- `ReplCfg`, `PgReplClient`: Zažene se z `replication=database`, avtentikacija SCRAM-SHA-256, po želji TLS v uporabniškem prostoru (brez izločanja ključev); `start_replication` pošlje `START_REPLICATION` in bere do `CopyBothResponse`, nato pa pošilja in sprejema `XLogData`, `PrimaryKeepalive` ter `StandbyStatusUpdate`; `stream_mut` omogoči drugim ukazom replikacije ponovno uporabo istega kanala okvirjev.
+- `connect_tcp`: Happy Eyeballs v2, najprej razreši ime gostitelja za dvojni protokolni kup, nato pa prepleta povezave.
+- `connect_uds`: poveže se z lokalnim vtičem.
+- `dial`: izbere enotno na podlagi `Endpoint`.
+- `ReplCfg`, `PgReplClient`: začetek z `replication=database`, avtentikacija SCRAM-SHA-256, neobvezni TLS v uporabniškem prostoru (brez izločanja ključev); `start_replication` pošlje `START_REPLICATION` in porabi do `CopyBothResponse`, nato pa izmenjuje `XLogData`, `PrimaryKeepalive` in `StandbyStatusUpdate`; `stream_mut` drugim replikacijskim ukazom omogoča ponovno uporabo istega kanala okvirjev.
 
-## Oblikovalske značilnosti
+## Glavne značilnosti zasnove
 
-Bralni predpomnilnik se najame iz `BufPool`: prvi blok je fiksnih 4 KiB; če okvir prispe v enem ali dveh branjih, se neposredno izposodi brez kopiranja okvir po okvir. Okvirji, ki presegajo zgornjo mejo pulja 64 KiB, se preselijo v predpomnilnik na kupu, katerega prostornina se podvoji glede na trenutno velikost; branje ima amortizirano zahtevnost O(n). Po popolni porabi se predpomnilniki, večji od štirih bralnih blokov, sprostijo, pisalni predpomnilniki pa se vrnejo takoj po praznjenju. Proste povezave ne zasedajo predpomnilnikov v uporabniškem prostoru.
+Bralni pomnilniki se najamejo iz `BufPool`: prvi blok je fiksen na 4 KiB, ko pa okvir prispe pri enem ali dveh branjih, ga posodimo neposredno brez kopiranja na okvir. Okviri, ki presegajo mejo skladišča 64 KiB, preklopijo na pomnilnik na kupu, kjer se zmogljivost podvoji glede na trenutno velikost, branja pa imajo amortizirano zahtevnost O(n); po popolni porabi se sprostijo pomnilniki, ki presegajo 4 bralne bloke. Pisalni pomnilniki se vrnejo takoj po praznjenju, neaktivne povezave pa ne hranijo nobenih pomnilnikov v uporabniškem prostoru.
 
-Zapisno stran se po okvirjih nabira v partijah. Ko partija preseže zmogljivost prvega segmenta, se odpre drugi segment, pri čemer se prvi segment v celoti ne kopira več v večji predpomnilnik; praznjenje z `hio_buf::IoPair` preda oba segmenta enemu klicu `writev`, cevovodni odziv pa običajno povzroči le en sistemski klic.
+Pisanja se zbirajo v sklope na okvir. Ko sklop preseže zmogljivost prvega segmenta, se odpre drugi segment namesto da bi se celoten prvi segment kopiral v večji pomnilnik; pri praznjenju se oba segmenta predata enemu klicu `writev` prek `hio_buf::IoPair`, zato usklajeni odzivi običajno zahtevajo le en sistemski klic.
 
-Konfiguracijo TLS hrani rustls prek `Arc`, kar je edina skupna meja tega crate; po vzpostavitvi povezave vsako jedro ohrani le `Rc<TlsAcceptor>` in `Rc<BufPool>`.
+Konfiguracije TLS hrani rustls za `Arc`—edino skupno mejo v tem paketu; po vzpostavitvi povezave vsako jedro ohrani le `Rc<TlsAcceptor>` in `Rc<BufPool>`.
 
-Zahteva za preklic lahko pristane na poljubnem jedru, `CancelHub` pa nabiralnik izbere samo na podlagi pid-a, ne da bi uvedel zaklep; ciljno jedro z primerjavo v stalnem času preveri 16-bajtni MAC ali izpeljani ključ, šele po uspešni preveritvi pa `AbortSource` tega jedra obvesti sejo.
+Zahteve za preklic lahko prispejo na katero koli jedro; `CancelHub` izbere nabiralnik zgolj na podlagi pid-a, ne da bi uvedel zaklepe. Ciljno jedro preveri 16-bajtni MAC ali izpeljani ključ s primerjavo v konstantnem času in šele po uspešni preveritvi `AbortSource` tega jedra obvesti sejo.
 
-Neposredni TLS z `MSG_PEEK` zazna le en bajt, ne da bi porabil vhodno vrsto; ročice, avtentikacija in kopiranje okvirjev delujejo z isto `PgStream` ter jedrovim predpomnilnikom.
+Direktni TLS uporablja `MSG_PEEK` za ogled enega samega bajta, ne da bi porabil vhodno vrsto; ročice, avtentikacija in replikacijski okviri vsi ponovno uporabljajo isti `PgStream` in pomnilniški sklad na jedro.

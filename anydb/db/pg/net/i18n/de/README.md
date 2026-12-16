@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-Die Netzwerkschicht von anydb: Jeder hio-Arbeitskern überwacht unabhängig TCP- und Unix-Domain-Sockets, führt die PostgreSQL-Startverhandlung und das TLS-Upgrade durch und stellt wiederverwendbare gerahmte Streams, kernübergreifende Abbruchrouten sowie einen sauberen Herunterfahrmodus bereit.
+Die Netzwerkzugriffsschicht von anydb: Jeder hio-Worker-Kern lauscht unabhängig über TCP- und Unix-Domain-Sockets, schließt die PostgreSQL-Startverhandlung sowie das TLS-Upgrade ab und stellt wiederverwendbare, gerahmte Streams, kernübergreifende Abbruchweiterleitung sowie einen sanften Herunterfahrmechanismus bereit.
 
-Laufzeitumgebung auf Einzelkernbasis auf [hio](https://atomgit.com/net3/hio) – im Hotpath wird kein Zustand über Threads hinweg geteilt. Der Herunterfahrvorgang wird durch Signal-Watching und einen Nullpuffer-Schließ-Broadcast gesteuert, ohne zeitgesteuertes Polling.
+Eine Single-Core-Laufzeitumgebung, die auf [hio](https://atomgit.com/net3/hio) basiert; Hot-Pfade teilen keinen Zustand zwischen Threads. Der Herunterfahrvorgang wird durch Signalüberwachung und eine Nullpuffer-Broadcast-Schließung gesteuert – ohne periodisches Polling.
 
 ## Funktionen
 
-- Jeder Kern überwacht dieselbe TCP-Adresse mit `bind_reused`, wobei der Kernel die Verbindungen auf die jeweiligen Kernwarteschlangen verteilt; dieselbe Schnittstelle unterstützt auch lokale Sockets im Format `/tmp/.s.PGSQL.<port>`.
-- Das Startpaket akzeptiert beliebige Subversionen der Hauptversion 3; Subversionen höher als 3.2 werden an den Server zur Fallback-Verarbeitung übergeben, der `NegotiateProtocolVersion` sendet – die Transportschicht lehnt dies nicht vorzeitig ab.
-- `SSLRequest` wird in-place auf [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) hochgerüstet; die Verbindung teilt sich den Pufferpool `NetCore::shared_pool()` des jeweiligen Kerns.
-- Ist das erste Byte `0x16`, wird dies als direktes TLS (`sslnegotiation=direct`) behandelt: Zuerst erfolgt eine Peek-Sondierung, wobei die Bytes in der Empfangswarteschlange des Kernels verbleiben; die TLS-Schicht liest ClientHello direkt, ohne ein Präfix zusammenzufügen oder auf `SSLRequest` zu warten.
-- Nach Aktivierung der `tls`-Feature von `hio` wird kTLS verwendet: Nach Abschluss des Handshakes werden die Verkehrsverschlüsselungsschlüssel an den Kernel übergeben, sodass der TLS-Zustand im User-Space auf null gesetzt wird; vom Kernel an Record-Grenzen gemeldete `-EIO` (Remote-`close_notify`) wird als normales EOF normalisiert.
-- `NetCfg::tls_mode` bietet `Disabled`, `Allow` und `Require`: Ohne konfiguriertes Zertifikat fällt `Allow` auf `Disabled` zurück, sodass ein Start ohne Zertifikate möglich ist; `Require` liefert für unverschlüsselte `StartupMessage` den SQLSTATE `28000` zurück.
-- TLS-Zertifikate werden pro Kern per Hot-Swap über `TlsAcceptorSlot` ausgetauscht; SIGHUP löst ein erneutes Einlesen der Dateien aus, während laufende Handshakes das alte Zertifikat weiterhin verwenden.
-- `PgStream` leiht sich erst beim ersten Lesen einen 4-KiB-Block aus dem Pufferpool; normale Frames werden nicht kopiert. Im Leerzustand werden keine Lese- oder Schreibpuffer gehalten. Die Leerlaufwartung kapselt ausschließlich `AsyncReadable::readable()`; ein Timeout bricht einen laufenden `io.read` nicht ab.
-- Klartext- und kTLS-Verbindungen können per `into_idle` in den `IdleState` dehydriert und in `hio::idle::IdleTcpSet` eingeparkt werden. `from_idle` setzt das nachfolgende Lesen fort; solange noch Pufferbytes vorhanden sind, wird `WouldBlock` zurückgegeben. Das erste Lesen im Klartext erfolgt über `recv_managed()`.
-- `CancelHub` leitet `CancelReq` anhand von `pid % core_cnt` an den Kern weiter, auf dem die Sitzung läuft. `CancelRegistry` speichert lediglich einen 16-Byte-Keyed-MAC; `derive_cancel_secret` kann den Schlüssel zustandslos anhand von `pid`, Verbindungsgeneration und Protokollversion ableiten.
-- `Shutdown` wird durch `watch_shutdown_with` und den `hio::chan`-Shutdown-Broadcast geweckt; `wait()` verwendet kein Polling-Intervall.
-- Der Client nutzt einheitlich `connect_tcp` (Happy Eyeballs v2) und `connect_uds` für den Verbindungsaufbau; `PgReplClient` stellt eine ausgehende logische Replikationsverbindung bereit.
+- Jeder Kern lauscht über dieselbe TCP-Adresse mittels `bind_reused`; der Kernel verteilt eingehende Verbindungen auf die kernspezifischen Warteschlangen. Dieselbe Schnittstelle unterstützt auch lokale Sockets im Format `/tmp/.s.PGSQL.<port>`.
+- Das Startpaket akzeptiert jede Minor-Version der Major-Version 3; Minor-Versionen über 3.2 werden zur Fallback-Verhandlung an den Server weitergeleitet, der `NegotiateProtocolVersion` sendet. Die Transportschicht lehnt frühe Versionen nicht ab.
+- `SSLRequest` wird in-place auf [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) hochgerüstet; Verbindungen teilen sich den pro-Kern-Pufferpool `NetCore::shared_pool()`.
+- Wenn das erste Byte `0x16` ist, ist direktes TLS (`sslnegotiation=direct`) aktiv: Zuerst wird ein Blick in den Puffer geworfen, damit die Bytes in der Kernel-Empfangswarteschlange verbleiben; die TLS-Schicht liest ClientHello direkt, ohne Präfix-Zusammenfügen oder Warten auf `SSLRequest`.
+- Bei aktivierter `tls`-Funktion von `hio` läuft der Datenverkehr über kTLS: Nach Abschluss des Handshakes werden die Verkehrsschlüssel an den Kernel übergeben und der TLS-Zustand im Benutzerbereich auf Null gesetzt; vom Kernel an Record-Grenzen (Peer-`close_notify`) gemeldete `-EIO`-Fehler werden zu einem sauberen EOF normalisiert.
+- `NetCfg::tls_mode` bietet `Disabled`, `Allow` und `Require`: Ist kein Zertifikat konfiguriert, wird `Allow` auf `Disabled` herabgestuft, wodurch ein Start ohne Zertifikat ermöglicht wird; `Require` gibt bei einer Klartext-`StartupMessage` den SQLSTATE `28000` zurück.
+- TLS-Zertifikate können pro Kern über `TlsAcceptorSlot` hot-swapped werden; SIGHUP löst ein erneutes Einlesen der Datei aus, während laufende Handshakes mit dem alten Zertifikat fortgesetzt werden.
+- `PgStream` entleiht bei der ersten Leseoperation einen 4-KiB-Block aus dem Pufferpool; normale Frames werden nicht kopiert. Im Leerlauf werden keine Lese- oder Schreibpuffer gehalten; die Leerlaufwarteschlange umschließt lediglich `AsyncReadable::readable()`, und ein Timeout bricht einen laufenden `io.read` nicht ab.
+- Sowohl Klartext- als auch kTLS-Verbindungen können über `into_idle` in den `IdleState` überführt und in `hio::idle::IdleTcpSet` geparkt werden; `from_idle` setzt nachfolgende Lesevorgänge fort und gibt `WouldBlock` zurück, sofern noch gepufferte Bytes vorhanden sind. Die erste Klartext-Leseoperation läuft über `recv_managed()`.
+- `CancelHub` leitet `CancelReq` an den Core der Sitzung über `pid % core_cnt` weiter; `CancelRegistry` speichert lediglich eine 16-Byte-Schlüssel-MAC, und `derive_cancel_secret` leitet Schlüssel zustandslos aus `pid`, Verbindungs-Generation und Protokollversion ab.
+- `Shutdown` wird durch `watch_shutdown_with` und den `hio::chan`-Schließ-Broadcast geweckt; `wait()` verwendet kein Polling-Intervall.
+- Der Client vereinheitlicht das Dialen von `connect_tcp` (Happy Eyeballs v2) und `connect_uds`; `PgReplClient` stellt ausgehende logische Replikationsverbindungen bereit.
 
 ## Verwendung
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Jede Protokollnachricht nach dem Startup-Paket zurückspiegeln.
+// Gibt jeden Protokollrahmen nach dem Startup-Paket per Echo zurück.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // Wenn keine ausstehende Leseanfrage vorliegt, sofort zurückschreiben, um verzögerte ACKs zu vermeiden.
+    // Schreibt sofort zurück, wenn keine Lesevorgänge anstehen, um verzögerte ACKs zu vermeiden.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-Im Mehrkernbetrieb `#[hio::main(core_cnt = 2, mode = "each")]` verwenden; jeder Kern führt dieselbe Bindungslogik aus, sodass Adressen wiederverwendet werden können. Ein vollständiges Beispiel findet sich in `examples/echo.rs`.
+Für Multi-Core-Runtimes verwenden Sie `#[hio::main(core_cnt = 2, mode = "each")]`; jeder Core führt dieselbe Bind-Logik aus, um die Adresse zu teilen. Siehe `examples/echo.rs` für ein vollständiges Beispiel.
 
-## Schnittstellen
+## API
 
-### Listener
+### Lauschen
 
-- `Listener::bind_tcp`: `bind_reused` bindet TCP; mehrere Kerne können dieselbe Adresse binden.
-- `Listener::bind_uds`: Bindet einen Unix-Domain-Socket; `uds_path(port)` liefert den Standardpfad von PostgreSQL.
-- `Listener::accept`: Nimmt Verbindungen entgegen und führt bei Bedarf die `SSLRequest`-/TLS-Verhandlung durch; gibt `Incoming::Conn` oder `Incoming::Cancel` zurück.
-- `Listener::serve`: Verarbeitet jede Sitzung inline; gleichzeitige Sitzungen werden einheitlich von `anydb_net::CoreServer` geplant.
-- `NetCfg`: Konfiguriert den Frame-Kanal, TLS, `TlsMode`, Abbruch-Routing, Start-Timeout und `TCP_NODELAY` (standardmäßig aktiviert). `tcp_defer_accept`, `keep_alive` und `tcp_user_timeout` entsprechen jeweils `TCP_DEFER_ACCEPT`, `TCP_KEEP*` und `TCP_USER_TIMEOUT`; sie sind standardmäßig deaktiviert. Stützt das Backend die Option nicht, wird lediglich ein Debug-Protokoll geschrieben, ohne die Annahme abzubrechen. `effective_tls_mode` liefert die tatsächlich angewendete Strategie.
-- Der Listener setzt weder `SO_RCVBUF` noch `SO_SNDBUF`; die Lese- und Schreibpuffer werden der automatischen Kernel-Optimierung überlassen.
+- `Listener::bind_tcp`: bindet TCP über `bind_reused` ein; mehrere Cores können dieselbe Adresse belegen.
+- `Listener::bind_uds`: bindet einen Unix-Domain-Socket; `uds_path(port)` liefert den PostgreSQL-Standardpfad.
+- `Listener::accept`: nimmt eine Verbindung an und schließt bei Bedarf die `SSLRequest`/TLS-Verhandlung ab; gibt `Incoming::Conn` oder `Incoming::Cancel` zurück.
+- `Listener::serve`: verarbeitet jede Sitzung inline; gleichzeitige Sitzungen werden einheitlich an `anydb_net::CoreServer` weitergeleitet.
+- `NetCfg`: konfiguriert Frame-Kanäle, TLS, `TlsMode`, Cancel-Routing, Startup-Timeout und `TCP_NODELAY` (standardmäßig aktiviert); `tcp_defer_accept`, `keep_alive` und `tcp_user_timeout` werden auf `TCP_DEFER_ACCEPT`, `TCP_KEEP*` bzw. `TCP_USER_TIMEOUT` abgebildet, alle standardmäßig deaktiviert – unterstützt das Backend eine Option nicht, wird ein Debug-Protolleintrag geschrieben, ohne die Annahme von Verbindungen zu unterbrechen; `effective_tls_mode` berichtet über die tatsächlich geltende Erzwingungsrichtlinie.
+- Listener setzen `SO_RCVBUF`/`SO_SNDBUF` nicht; die Empfangs- und Sendepuffer werden der automatischen Anpassung durch den Kernel überlassen.
 
 ### Sitzungen
 
-- `Conn::read_startup`: Liest das Startup-Paket.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: Typsichere Frame-Lese- und Schreibvorgänge.
-- `PgStream::buffered_in`: Anzahl der gepufferten, aber noch nicht verarbeiteten Anfrage-Bytes.
-- `PgStream::pending_out`: Anzahl der auf den Flush wartenden Antwort-Bytes.
-- `Conn::into_idle` / `Conn::from_idle`: Dehydrieren und Wiederherstellen von Leerlauf-Verbindungen. `PgStream::into_idle` gibt `Error::IdleWouldBlock` zurück, solange noch Lese- oder Schreibpuffer belegt sind.
+- `Conn::read_startup`: liest das Startpaket.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: typisierte Frame-E/A.
+- `PgStream::buffered_in`: Anzahl der gepufferten, aber noch nicht verarbeiteten Anfragebytes.
+- `PgStream::pending_out`: Anzahl der auf das Leeren wartenden Antwortbytes.
+- `Conn::into_idle` / `Conn::from_idle`: Deshydratisierung und Wiederherstellung inaktiver Verbindungen; `PgStream::into_idle` gibt `Error::IdleWouldBlock` zurück, wenn sich noch Send- oder Empfangspuffer befinden.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: Klartext, gemischter Modus und erzwungenes TLS. `Require` lehnt Klartext-Starts ab und mappt `28000`.
-- `TlsSource::pem` / `der`: Zertifikatsquelle, unterstützt PEM-Dateien oder zur Laufzeit generierte DER.
-- `TlsAcceptorSlot::new` / `with_pool`: Einen Acceptor für diesen Kern erstellen und einen gemeinsamen Pufferpool verwenden.
-- `TlsAcceptorSlot::reload` / `install`: Zertifikat erneut einlesen oder ersetzen.
-- `TlsAcceptorSlot::arm_reload`: Automatischer Hotswap bei SIGHUP.
+- `TlsMode::{Disabled, Allow, Require}`: Klartext, gemischter Modus und erzwungenes TLS; `Require` lehnt Klartext-Starts ab und wird auf `28000` abgebildet.
+- `TlsSource::pem` / `der`: Zertifikatsquelle, unterstützt PEM-Dateien oder zur Laufzeit generierte DER-Dateien.
+- `TlsAcceptorSlot::new` / `with_pool`: erstellt einen Akzeptor für diesen Core unter gemeinsamer Nutzung eines Pufferpools.
+- `TlsAcceptorSlot::reload` / `install`: lädt das Zertifikat neu oder ersetzt es.
+- `TlsAcceptorSlot::arm_reload`: automatische Hot-Erschließung bei SIGHUP.
 
-### Abbrechen und Herunterfahren
+### Abbruch und Herunterfahren
 
-- `CancelReq`: POD mit fester Länge, enthält pid, Schlüssellänge und einen 256-Byte-Schlüsselbuffer; `new` validiert 4 bis 256 Bytes, `secret_slice` verwendet das gültige Präfix.
-- `CancelHub::new`: Für jeden Kern eine sperrenfreie Eingangswarteschlange erstellen.
-- `CancelHub::pid_for` / `owner_of` / `route`: `CancelReq` vollständig anhand der pid zuweisen, lokalisieren und routen; `route_u32` ist mit alten Aufrufen ohne Schlüssel kompatibel.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: Registrierung der Sitzung auf diesem Kern und konstantzeitige Validierung; Einträge speichern nur einen 16-Byte-MAC; `register_u32` ist mit alten Aufrufen kompatibel.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`: Zustandslose Ableitung eines `CancelKey` anhand von `pid`, `conn_epoch` und Protokollversion; für inaktive Sitzungen müssen keine Schlüssel gespeichert werden.
-- `is_ktls_close_notify`: Erkennt `EIO` an kTLS-Datensatzgrenzen.
-- `serve_cancel`: Abbruchanfragen auf dem Kern der jeweiligen Sitzung verarbeiten; eine fehlgeschlagene Validierung löst keinen `AbortToken` aus.
-- `Shutdown`: Klonen der gemeinsam genutzten SIGINT/SIGTERM-Sperren und des Schließ-Broadcasts; `wait` wartet ereignisgesteuert, `trigger` löst den Vorgang manuell aus.
+- `CancelReq`: ein POD fester Größe, das eine PID, die Schlüssellänge und einen 256-Byte-Schlüsselbuffer enthält; `new` validiert 4 bis 256 Bytes, `secret_slice` gibt das gültige Präfix zurück.
+- `CancelHub::new`: erstellt für jeden Core eine sperrenfreie Eingangswarteschlange.
+- `CancelHub::pid_for` / `owner_of` / `route`: weist eine vollständige `CancelReq` anhand der PID zu, lokalisiert sie und leitet sie weiter; `route_u32` ist mit älteren Aufrufen ohne Schlüssel kompatibel.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: registriert eine Sitzung auf diesem Core mit zeitkonstanter Validierung; Einträge speichern nur einen 16-Byte-MAC; `register_u32` ist mit älteren Aufrufen kompatibel.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: leitet zustandslos einen `CancelKey` aus `pid`, `conn_epoch` und der Protokollversion ab; inaktive Sitzungen müssen keine Schlüssel speichern.
+- `is_ktls_close_notify`: erkennt `EIO` an den Grenzen von kTLS-Datensätzen.
+- `serve_cancel`: verarbeitet Abbruchanfragen auf dem Core, auf dem die Sitzung residiert; Validierungsfehler lösen keinen `AbortToken` aus.
+- `Shutdown`: dupliziert die gemeinsame SIGINT/SIGTERM-Sperre und den Shutdown-Broadcast; `wait` blockiert ereignisgesteuert, `trigger` initiiert manuell.
 
 ### Client
 
-- `connect_tcp`: Happy Eyeballs v2; der Name wird zunächst für beide IP-Stacks aufgelöst, anschließend erfolgt ein alternierender Wettlauf.
-- `connect_uds`: Verbindungsaufbau über einen lokalen Socket.
-- `dial`: Einheitliche Auswahl anhand von `Endpoint`.
-- `ReplCfg`, `PgReplClient`: Mit `replication=database` starten und SCRAM-SHA-256 authentifizieren; optional TLS im Benutzermodus (ohne Schleüsselextraktion); `start_replication` sendet `START_REPLICATION` und verarbeitet bis zu `CopyBothResponse`, anschließend werden `XLogData`, `PrimaryKeepalive` und `StandbyStatusUpdate` gesendet und empfangen; `stream_mut` ermöglicht anderen Replikationsbefehlen, denselben Rahmenkanal wiederzuverwenden.
+- `connect_tcp`: Happy Eyeballs v2, löst zuerst den Hostnamen für Dual-Stack auf und schaltet dann Verbindungen abwechselnd ein.
+- `connect_uds`: verbindet sich mit einem lokalen Socket.
+- `dial`: wählt gleichmäßig basierend auf `Endpoint` aus.
+- `ReplCfg`, `PgReplClient`: Startet mit `replication=database`, SCRAM-SHA-256-Authentifizierung, optionalem TLS im Benutzerbereich (ohne Schlüsselableitung); `start_replication` sendet `START_REPLICATION` und verarbeitet bis zu `CopyBothResponse`, anschließend werden `XLogData`, `PrimaryKeepalive` und `StandbyStatusUpdate` ausgetauscht; `stream_mut` ermöglicht anderen Replikationsbefehlen, denselben Frame-Kanal wiederzuverwenden.
 
-## Wichtige Designaspekte
+## Design-Highlights
 
-Lesebuffer werden aus `BufPool` gemietet: Der erste Block ist fest 4 KiB groß; wenn ein Rahmen innerhalb eines oder zwei Lesevorgänge eintrifft, wird er direkt entlehnt, sodass keine rahmenweisen Kopien anfallen. Rahmen, die die Pool-Obergrenze von 64 KiB überschreiten, fallen auf einen Heap-Buffer zurück, dessen Kapazität entsprechend der aktuellen Größe verdoppelt wird; das Lesen erfolgt amortisiert in O(n). Nach vollständiger Verarbeitung werden Buffer, die mehr als vier Leseblöcke belegen, freigegeben; Schreibbuffer werden unmittelbar nach dem Flush zurückgegeben, und inaktive Verbindungen belegen keine Buffer im Benutzermodus.
+Lese-Puffer werden aus `BufPool` geliehen: Der erste Block ist auf 4 KiB festgelegt, und wenn ein Frame innerhalb eines oder zweier Lesevorgänge eintrifft, wird er direkt entlehnt, ohne pro Frame kopiert zu werden. Frames, die das 64-KiB-Limit des Pools überschreiten, greifen auf einen Heap-Puffer zurück, dessen Kapazität sich basierend auf der aktuellen Größe verdoppelt und bei dem Lesevorgänge amortisiert O(n) in Anspruch nehmen; nach vollständiger Verarbeitung werden Puffer mit mehr als 4 Leseblöcken freigegeben. Schreib-Puffer werden unmittelbar nach dem Flush zurückgegeben, und inaktive Verbindungen halten keine Puffer im Benutzerbereich.
 
-Auf der Schreibseite werden Daten rahmenweise gesammelt. Überschreitet ein Batch die Kapazität des ersten Abschnitts, wird ein zweiter Abschnitt eröffnet, ohne den gesamten ersten Abschnitt in einen größeren Buffer zu kopieren; beim Flush übergibt `hio_buf::IoPair` beide Abschnitte in einem einzigen `writev`, sodass für Pipeline-Antworten üblicherweise nur ein Systemaufruf anfällt.
+Schreibvorgänge werden pro Frame gebündelt. Überschreitet ein Batch die Kapazität des ersten Segments, wird ein zweites Segment geöffnet, anstatt das gesamte erste Segment in einen größeren Puffer zu kopieren; der Flush übergibt beide Segmente über `hio_buf::IoPair` an einen einzigen `writev`, sodass gepipelinede Antworten in der Regel zu einem einzigen Systemaufruf führen.
 
-Die TLS-Konfiguration wird von rustls mittels `Arc` gehalten; dies ist die einzige gemeinsam genutzte Grenze dieses Crates. Nach der Verbindungsherstellung behält jeder Kern nur `Rc<TlsAcceptor>` und `Rc<BufPool>`.
+TLS-Konfigurationen werden von rustls hinter einem `Arc` gehalten – die einzige gemeinsame Grenze in diesem Crate; nach der Verbindungsherstellung behält jeder Kern nur `Rc<TlsAcceptor>` und `Rc<BufPool>`.
 
-Abbruchanfragen können auf beliebige Kerne treffen. `CancelHub` wählt die Eingangswarteschlange ausschließlich anhand der pid aus, ohne Sperren einzuführen. Der Zielkern validiert einen 16-Byte-MAC oder einen abgeleit
+Abbruchanfragen können auf beliebigem Kern eintreffen; `CancelHub` wählt eine Inbox allein anhand der PID aus, ohne Sperren einzuführen. Der Zielkern validiert einen 16-Byte-MAC oder abgeleiteten Schlüssel mittels konstantzeitiger Vergleichsoperation, und erst nach erfolgreicher Validierung benachrichtigt der `AbortSource` dieses Kerns die Sitzung.
 
-Direkter TLS-Einsatz mit `MSG_PEEK` sondert nur ein Byte, ohne die Empfangswarteschlange zu verbrauchen; Handshake, Authentifizierung und Replikationsframes nutzen alle denselben `PgStream` sowie den pro-Kern-Pufferpool.
+Direktes TLS verwendet `MSG_PEEK`, um ein einzelnes Byte zu untersuchen, ohne die Empfangswarteschlange zu verbrauchen; Handshakes, Authentifizierung und Replikations-Frames nutzen alle denselben `PgStream` sowie den pro Kern zugewiesenen Pufferpool.

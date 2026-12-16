@@ -1,1 +1,1 @@
-# anydb_mariadb_sysview
+# ਕੋਈ ਅਨੁਵਾਦ ਨਹੀਂ

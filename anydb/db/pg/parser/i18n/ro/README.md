@@ -1,20 +1,20 @@
 # anydb_parser
 
-Interfață SQL pentru PostgreSQL 19: lexicograf DFA pentru o singură parcurgere, `AstArena` plat și parser recursiv-descendent.
+Interfață SQL pentru PostgreSQL 19: lexicograf DFA într-o singură trecere, `AstArena` plat și parser recursiv-descendent.
 
-Acoperă interogări, DML, DDL, permisiuni, tranzacții, instrucțiuni de diagnostic, extensii multi-tenant și comenzi de replicare logică, oferind tipuri întregi extinse `i8`..`u128` și parametri `$n` și `:name`.
+Cuprinde interogări, DML, DDL, privilegii, tranzacții, instrucțiuni de diagnostic, extensii multi-organizaționale și comenzi de replicare logică, cu tipuri întregi extinse de la `i8`..`u128` și parametri `$n` / `:name`.
 
-Identificatorii și literele sunt preluate direct din codul sursă, iar cuvintele cheie sunt clasificate printr-o tabelă `phf` la compilare; nodurile de instrucțiuni, expresii și clauze sunt stocate într-o piscină continuă de noduri, adresate prin `StmtId`, `ExprAstId` și `NodeList`, fără ca un singur nod să genereze `Box` sau `Vec` imbricate.
+Identificatorii și literalele sunt împrumutate direct din sursă; cuvintele cheie sunt clasificate printr-o tabelă `phf` la compilare. Nodurile de instrucțiuni, expresii și clauze se află într-un grup contiguu de noduri, adresat prin `StmtId`, `ExprAstId` și `NodeList`; niciun nod individual nu alocă un `Box` sau un `Vec` imbricat.
 
 ## Utilizare
 
-Analizează interogarea și verifică CTE-urile și operațiile pe mulțimi:
+Analizați o interogare și inspectați CTE-urile și operațiile pe seturi:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Analizează CTE-uri recursive
+  // Analizați un CTE recursiv
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Analizează DML și verifică gestionarea conflictelor și `RETURNING`:
+Analizați DML și inspectați gestionarea conflictelor și `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,7 +51,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Când se analizează doar expresii, se folosește `parse_expression`:
+Folosiți `parse_expression` când analizați doar expresii:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
@@ -69,71 +69,71 @@ fn main() -> anydb_parser::Result<()> {
 
 ## Acoperirea instrucțiunilor
 
-Interogări și operații asupra datelor:
+Interogări și manipulare de date:
 
-- `SELECT`: `WITH [RECURSIVE]`, operații pe mulțimi, seturi de grupare, ferestre, `ORDER BY`/`LIMIT`/`FETCH`, blocarea rândurilor, funcții în `FROM`, `WITH ORDINALITY` și `ROWS FROM`.
-- Operatorii vectoriali `<->`, `<=>`, `<#>` și `<+>` sunt analizați conform priorității operatorilor generali și pot fi utilizați în coloanele țintă, `WHERE` și `ORDER BY`.
-- `INSERT`: `VALUES` pe mai multe rânduri, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- Verificarea sintaxei `DO SELECT` din PG 19: lipsa lui `RETURNING`, lipsa unei ținte de arbitraj sau un conflict de aliasuri în `RETURNING WITH` returnează `42601` în timpul analizei; la rescrierea unei singure părți, un alias explicit care se suprapune cu `old`/`new` implicit al celeilalte
-- `UPDATE`: `SET` pentru atribuire, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, operații pe seturi, seturi de grupare, ferestre, `ORDER BY`/`LIMIT`/`FETCH`, blocarea rândurilor, funcții `FROM`, `WITH ORDINALITY` și `ROWS FROM`.
+- Operatorii vectoriali `<->`, `<=>`, `<#>`, `<+>` sunt analizați conform precedenței generice a operatorilor și pot apărea în coloanele țintă, `WHERE` și `ORDER BY`.
+- `INSERT`: `VALUES` multi-rând, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- Restricții de sintaxă pentru `DO SELECT` în PG 19: un `RETURNING` lipsă, o țintă de arbitraj lipsă sau o coliziune de alias la `RETURNING WITH` returnează toate `42601` la momentul analizării; când doar o parte este rescrisă, un alias explicit care intră în coliziune cu valoarea implicită `old`/`new` de pe cealaltă parte declanșează de asemenea o eroare.
+- `UPDATE`: atribuire cu `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, sursa de conectare, `RETURNING`.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, sursa de alipire, `RETURNING`.
 - `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/cale/`PROGRAM`, sursa de interogare și toate formele de opțiuni.
 
-DDL și permisiuni:
+DDL și privilegii:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, precum și parametrii de sesiune precum `tenant` din `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` și parametrii de sesiune, precum `org`, prin intermediul `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Constrângeri de coloană, constrângeri de tabel, chei primare și externe, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` în `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT`, coloane de identificare.
-- `UNIQUE`, `CONCURRENTLY`, `INCLUDE` pentru `INDEX`, indici parțiali și metode de acces, inclusiv clasele de operatori `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` pentru `hnsw`/`ivfflat`.
+- Constrângeri de coloană, constrângeri de tabel, chei primare/străine, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` cu `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` și coloane de identitate.
+- `INDEX` cu `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, indecși parțiali și metode de acces, inclusiv clasele de operatori `vector_l2_ops`, `vector_cosine_ops` și `vector_ip_ops` pentru `hnsw`/`ivfflat`.
 - `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (listă de coloane și `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: șirul de conectare, lista de publicații, `REFRESH`, `ENABLE`/`DISABLE` și opțiuni.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: șirul de conexiune, lista de publicații, `REFRESH`, `ENABLE`/`DISABLE` și opțiuni.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
 - Securitate la nivel de rând: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Control și diagnosticare:
+Control și diagnostic:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- Opțiunile `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` și `FORMAT` pentru `EXPLAIN`, precum și `DO $$ ... $$`.
-- Instrucțiuni de instrumente structurale: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` cu opțiunile `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` și `FORMAT`, precum și `DO $$ ... $$`.
+- Instrucțiuni de utilitar: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Instrucțiunile PostgreSQL care nu sunt modelate individual (cum ar fi `REINDEX`) păstrează cuvântul cheie și intervalul ca `Stmt::Generic` după ce trec verificarea potrivirii parantezelor; instrucțiunile invalide care încep cu un cuvânt necunoscut sau cu o cifră generează direct o eroare.
+Enunțurile PostgreSQL care nu sunt modelate individual (de ex. `REINDEX`) își păstrează cuvintele-cheie și domeniul ca `Stmt::Generic` după validarea potrivirii parantezelor; enunțurile invalide care încep cu un cuvânt necunoscut sau un număr sunt respinse ca erori.
 
-Protocolul de replicare text walsender este analizat de un punct de intrare independent, fără a trece prin analizorul lexical SQL, acoperind `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` și `START_REPLICATION`.
+Protocolul de replicare textuală walsender este analizat printr-un punct de intrare dedicat care ocolește analizatorul lexical SQL, acoperind `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` și `START_REPLICATION`.
 
-## Interfață
+## Interfețe
 
 ### Puncte de intrare
 
-- `parse`: analizează mai multe instrucțiuni separate prin `;` și returnează `Parsed` (`AstArena` și o listă de `StmtId` de nivel superior).
-- `parse_with`: analizează mai multe instrucțiuni conform `ParseOpt` și permite ajustarea limitei superioare a adâncimii recursive.
-- `parse_expression`: analizează o singură expresie și returnează arena și `ExprAstId`.
-- `parse_expression_with`: analizează o singură expresie conform `ParseOpt`.
-- `parse_replication_cmd`: analizează o comandă de replicare walsender și returnează `ReplicationCmd`.
-- `Lexer`: produce token-uri unul câte unul sub formă de `Token`.
-- `lookup`: interoghează tabelul de cuvinte cheie la compilare.
+- `parse`: Analizează mai multe enunțuri separate prin `;` și returnează un `Parsed` (un `AstArena` plus o listă de `StmtId`-uri de nivel superior).
+- `parse_with`: Analizează mai multe enunțuri conform `ParseOpt`; limita de adâncime a recursivității poate fi redusă.
+- `parse_expression`: Analizează o singură expresie și returnează arena și un `ExprAstId`.
+- `parse_expression_with`: Analizează o singură expresie conform `ParseOpt`.
+- `parse_replication_cmd`: Analizează o comandă de replicare walsender și returnează un `ReplicationCmd`.
+- `Lexer`: Emite `Token`-uri câte unul pe rând.
+- `lookup`: Interoghează tabela de cuvinte-cheie definită la compilare.
 
-### Pool de noduri
+### Pools de noduri
 
-- `AstArena`: un singur pool de noduri și un pool de legături între nodurile copil; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: handle-uri de indexare de tip `u32`; `Span` înregistrează un interval de octeți.
-- `NodeList`: un interval continuu de noduri copil; `list_slice` și `list_iter` nu necesită alocare.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` și `Generic`.
+- `AstArena`: Un singur pool de noduri și un pool de legături ale sub-nodurilor; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: manege de index de tip `u32`; `Span` înregistrează un interval de octeți.
+- `NodeList`: Un interval contiguu de sub-noduri; `list_slice` și `list_iter` nu necesită alocare.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` și `Generic`.
 
 ### Expresii
 
-- `Expr`: referințe la coloane, literale, parametri, operații unare/binare, predicate din seria `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, conversii forțate, indici, selecții de câmpuri, apeluri de funcții, `CASE`, tablouri, construcții de rânduri, subinterogări, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: nume calificate, modificatori de tip, dimensiuni ale tablourilor și `SqlType` analizat.
+- `Expr`: referințe la coloane, literaluri, parametri, operații unar/binar, predicat din familia `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, casturi, subindici, selecție de câmpuri, apeluri de funcții, `CASE`, matrice, constructori de rând, subinterogări, `EXISTS`, `COLLATE`, `AT TIME ZONE` și `DEFAULT`.
+- `TypeName`: nume calificate, modificatori de tip, dimensiuni ale matricei și `SqlType` analizat.
 
 ### Diagnosticare
 
-- `Error`: categorie, mesaj, rând, coloană și decalaj în octeți; `sqlstate` returnează `42601`, `54001` sau `22025`, iar `to_pg_diag` include poziția în sursă.
-- Dacă adâncimea imbricării depășește `ParseOpt::max_depth` (implicit 192; valoarea zero readuce valoarea implicită), se returnează `stack depth limit exceeded`.
+- `Error`: categorie, mesaj, linie, coloană și deplasare de octeți; `sqlstate` returnează `42601`, `54001` sau `22025`; `to_pg_diag` include poziția în șir.
+- Dacă adâncimea de imbricare depășește `ParseOpt::max_depth` (valoare implicită 192; o valoare zero restaură valoarea implicită), se returnează `stack depth limit exceeded`.
 
-## Control al regresiei
+## Poartă de regresie
 
-Testele de integrare citesc toate suitele Tier-1 din `tool/pg_manifest.json` și analizează pe rând instrucțiunile din `pg/src/test/regress/sql`.
+Testele de integrare încarcă toate suiturile din Tier-1 din `tool/pg_manifest.json` și parsează individual fiecare instrucțiune din `pg/src/test/regress/sql`.
 
-Se omit doar cazurile negative marcate cu `expected` ca fiind erori, precum și fragmentele de test care nu sunt trimise către server, cum ar fi extinderea variabilelor psql (`:name`) și bufferele de interogare `\p`/`\r`; toate celelalte instrucțiuni Tier-1 sunt analizate fără nicio eroare.
+Se omit doar exemplele negative marcate ca erori în `expected` și fragmentele de fixture care nu sunt niciodată trimise către server—cum ar fi extensiile de variabile psql (`:name`) și comenzile de buffer de interogare `\p`/`\r`; toate celelalte instrucțiuni Tier-1 trebuie parsezate cu zero eșecuri.

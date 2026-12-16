@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL-frontend: DFA-lexer voor een enkele scan, een platte `AstArena` en een recursief-afdalende parser.
+SQL-frontend voor PostgreSQL 19: single-pass DFA-lexer, platte `AstArena` en recursieve-daaldelingparser.
 
-Ondersteunt queries, DML, DDL, rechten, transacties, diagnostische instructies, multi-tenant-uitbreidingen en logische replicatiecommando's, en biedt de uitgebreide gehelegetaltypen `i8`..`u128` en de parameters `$n` en `:name`.
+Ondersteunt queries, DML, DDL, rechten, transacties, diagnostische staten, multi-org-extensies en logische replicatie-opdrachten, met uitgebreide gehele-tal-types van `i8`..`u128` en `$n` / `:name`-parameters.
 
-Identificatoren en literalen worden rechtstreeks uit de broncode overgenomen; trefwoorden worden via een `phf`-tabel op compileertijd geclassificeerd. Instructie-, expressie- en clausulenodes worden opgeslagen in een aaneengesloten nodepool en geadresseerd met `StmtId`, `ExprAstId` en `NodeList`; een enkele node genereert geen `Box` of geneste `Vec`.
+Identifiers en literals worden rechtstreeks ontleend aan de brontekst; trefwoorden worden geclassificeerd via een compile-time `phf`-tabel. Node-elementen van statements, expressies en clausules bevinden zich in een aaneengesloten node-pool, bereikbaar via `StmtId`, `ExprAstId` en `NodeList`; geen individuele node alloceert een `Box` of genestte `Vec`.
 
 ## Gebruik
 
-Parse een query en controleer CTE's en verzamelingenoperaties:
+Een query parsen en CTE's en setoperaties inspecteren:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Parse een recursieve CTE
+  // Een recursieve CTE parsen
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Parse DML en controleer conflictafhandeling en `RETURNING`:
+DML parsen en conflicthantering en `RETURNING` inspecteren:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Meerdere rijen met VALUES, ON CONFLICT en RETURNING
+  // Multi-rij VALUES, ON CONFLICT en RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Gebruik `parse_expression` wanneer u alleen expressies parset:
+Gebruik `parse_expression` wanneer u alleen expressies wilt parsen:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Uitgebreide typen en benoemde parameters
+  // Uitgebreide types en genaaamde parameters
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Instructiedekking
+## Statementdekking
 
 Queries en datamanipulatie:
 
-- `SELECT`: `WITH [RECURSIVE]`, verzamelingenoperaties, groeperingssets, windowing, `ORDER BY`/`LIMIT`/`FETCH`, rijvergrendelingen, `FROM`-functies, `WITH ORDINALITY` en `ROWS FROM`.
-- De vectoroperatoren `<->`, `<=>`, `<#>` en `<+>` worden geparsed volgens de prioriteit van algemene operatoren en kunnen worden gebruikt in de selectielijst, `WHERE` en `ORDER BY`.
-- `INSERT`: meerdere rijen met `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]` en `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- Syntaxcontrole voor PG 19 `DO SELECT`: ontbrekende `RETURNING`, ontbrekend arbitratiedoel of een aliassenconflict met `RETURNING WITH` leveren tijdens het parsen een `42601`-fout op; wanneer slechts één kant wordt herschreven, leidt een expliciete alias die dezelfde naam heeft als de standaard `old`/`new` van de andere kant eveneens tot een fout.
-- `UPDATE`: `SET`-toewijzingen, `FROM`, `WHERE CURRENT OF` en `RETURNING`.
-- `DELETE`: `USING`, `WHERE CURRENT OF` en `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, een join-bron en `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/paden/`PROGRAM`, querybronnen en alle mogelijke opties.
+- `SELECT`: `WITH [RECURSIVE]`, setoperaties, groepering-sets, vensters, `ORDER BY`/`LIMIT`/`FETCH`, rijvergrendeling, `FROM`-functies, `WITH ORDINALITY` en `ROWS FROM`.
+- Vectoroperatoren `<->`, `<=>`, `<#>`, `<+>` worden geparst met algemene operatorprecedentie en kunnen voorkomen in doelkolommen, `WHERE` en `ORDER BY`.
+- `INSERT`: meerrijige `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` syntactische gating: een ontbrekende `RETURNING`, een ontbrekend arbitratiedoel of een `RETURNING WITH`-aliasconflict geeft allemaal `42601` terug op het moment van parsen; wanneer slechts één kant wordt herschreven, roept een expliciete alias die botst met de standaard `old`/`new` aan de andere kant ook een fout op.
+- `UPDATE`: `SET`-toewijzing, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, joinsource, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/pad/`PROGRAM`, querysource en alle optievormen.
 
 DDL en rechten:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT` en sessieparameters zoals `tenant` met `SET`/`SHOW`/`RESET`.
-- `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE` en `USER`.
-- Kolom- en tabelbeperkingen, primaire en externe sleutels, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` met `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` en geïdentificeerde kolommen.
-- Beperkingen voor `INDEX` zoals `UNIQUE`, `CONCURRENTLY`, `INCLUDE` en gedeeltelijke indexen, inclusief de access methods `hnsw`/`ivfflat` en de operatorklassen `vector_l2_ops`, `vector_cosine_ops` en `vector_ip_ops`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (met een lijst van kolommen en `WHERE`) en `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: verbindingsstrings, een lijst met publicaties, `REFRESH`, `ENABLE`/`DISABLE` en opties.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` en sessieparameters zoals `org` via `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
+- Kolombeperkingen, tabelbeperkingen, primaire/vreemde sleutels, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` met `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` en identiteitskolommen.
+- `INDEX` met `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, partiële indexen en toegangsmanieren, waaronder de `vector_l2_ops`, `vector_cosine_ops` en `vector_ip_ops` operatorklassen voor `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (kollijst en `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: verbindingsreeks, publicatielijst, `REFRESH`, `ENABLE`/`DISABLE` en opties.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Rijveiligheid: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY` en `CREATE/ALTER/DROP POLICY`.
-- `CREATE/DROP TRIGGER` en `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
+- Veiligheid op regelniveau: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Beheer en diagnostiek:
+Besturing en diagnostiek:
 
-- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE` en `ROLLBACK TO`.
-- `PREPARE`/`EXECUTE`/`DEALLOCATE` en `SET`/`SHOW`/`RESET`.
-- Opties voor `EXPLAIN` zoals `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` en `FORMAT`, evenals `DO $$ ... $$`.
-- Structurele hulpinstructies: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN` en `DISCARD`.
+- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
+- `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
+- `EXPLAIN` met `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`- en `FORMAT`-opties, evenals `DO $$ ... $$`.
+- Hulpmiddelverklaringen: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-PostgreSQL-instructies die niet één voor één worden gemodelleerd (zoals `REINDEX`) behouden na geslaagde haakjesparencontrole hun trefwoord en bereik als `Stmt::Generic`; ongeldige instructies die beginnen met een onbekend woord of een cijfer veroorzaken direct een fout.
+PostgreSQL-statements die niet individueel zijn gemodelleerd (bijv. `REINDEX`) behouden hun trefwoorden en bereik als `Stmt::Generic` nadat ze de haakjesmatching-validatie zijn doorlopen; ongeldige statements die beginnen met een onbekend woord of een getal worden als fouten afgewezen.
 
-Het walsender-replicatietekstprotocol wordt via een apart invoerpunt geanalyseerd, zonder de SQL-lexer te passeren, en dekt `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` en `START_REPLICATION`.
+Het walsender-tekstreplicatieprotocol wordt geparst via een toegewijd invoerpunt dat de SQL-lexer omzeilt, waarbij `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` en `START_REPLICATION` worden afgedekt.
 
 ## Interfaces
 
 ### Invoerpunten
 
-- `parse`: analyseert door `;` gescheiden instructies en geeft `Parsed` terug (`AstArena` en een lijst met topniveau-`StmtId`'s).
-- `parse_with`: analyseert meerdere instructies volgens `ParseOpt`; de maximale recursiediepte kan worden verlaagd.
-- `parse_expression`: analyseert een enkel expression en geeft de arena en `ExprAstId` terug.
-- `parse_expression_with`: analyseert een enkel expression volgens `ParseOpt`.
-- `parse_replication_cmd`: analyseert één walsender-replicatiecommando en geeft `ReplicationCmd` terug.
-- `Lexer`: produceert `Token`'s één voor één.
-- `lookup`: zoekt in de compilatiefase-trefwoordentabel.
+- `parse`: Parst meerdere `;`-gescheiden statements en geeft een `Parsed` terug (een `AstArena` plus een lijst van top-level `StmtId`s).
+- `parse_with`: Parst meerdere statements volgens `ParseOpt`; de limiet voor de recursiediepte kan verlaagd worden.
+- `parse_expression`: Parst een enkele expressie en geeft de arena en een `ExprAstId` terug.
+- `parse_expression_with`: Parst een enkele expressie volgens `ParseOpt`.
+- `parse_replication_cmd`: Parst een walsender-replicatiecommando en geeft een `ReplicationCmd` terug.
+- `Lexer`: Geeft `Token`s één voor één af.
+- `lookup`: Raadpleegt de trefwoordentabel van de compileertijd.
 
 ### Nodepools
 
-- `AstArena`: een enkele nodepool en een subnode-koppelingpool; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32`-indexhandles; `Span` registreert byteintervallen.
-- `NodeList`: opeenvolgende subnode-intervallen; `list_slice` en `list_iter` vereisen geen allocatie.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` en `Generic`.
+- `AstArena`: Een enkele nodepool en subknooppunt-koppelingspool; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32`-index-handvatten; `Span` registreert een byterange.
+- `NodeList`: Een ononderbroken subknooppuntrange; `list_slice` en `list_iter` vergen geen geheugentoewijzing.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` en `Generic`.
 
 ### Expressies
 
-- `Expr`: kolomverwijzingen, literalen, parameters, unaire/binaire operatoren, `IS`-predicaatreeksen, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, casts, indexering, veldselectie, functieaanroepen, `CASE`, arrays, rijconstructoren, subqueries, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: gekwalificeerde namen, typemodificatoren, arraydimensies en de geanalyseerde `SqlType`.
+- `Expr`: Kolomverwijzingen, literalen, parameters, unaire/binaire operaties, `IS`-familie predicaten, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, casts, subscripties, veldselectie, functieoproeppen, `CASE`, arrays, rijconstructoren, subqueries, `EXISTS`, `COLLATE`, `AT TIME ZONE` en `DEFAULT`.
+- `TypeName`: Gekwalificeerde namen, typeringen, arraydimensionen en de geparste `SqlType`.
 
-### Diagnose
+### Diagnostiek
 
-- `Error`: categorie, bericht, regel, kolom en byte-afschauf; `sqlstate` retourneert `42601`, `54001` of `22025`, `to_pg_diag` voegt de onlinepositie toe.
-- Wanneer de genestingsdiepte `ParseOpt::max_depth` overschrijdt (standaard 192, nulwaarde herstelt de standaard) wordt `stack depth limit exceeded` geretourneerd.
+- `Error`: Categorie, bericht, regel, kolom en byte-offset; `sqlstate` geeft `42601`, `54001` of `22025` terug; `to_pg_diag` bevat de online positie.
+- Als de genestingsdiepte `ParseOpt::max_depth` overschrijdt (standaard 192; een nulwaarde herstelt de standaard), wordt `stack depth limit exceeded` teruggegeven.
 
 ## Regressiegat
 
-Integratietests lezen alle Tier-1-suites uit `tool/pg_manifest.json` en analyseren de instructies in `pg/src/test/regress/sql` één voor één.
+Integratietests laden alle Tier-1-suites uit `tool/pg_manifest.json` en parsen elk statement in `pg/src/test/regress/sql` individueel.
 
-Enkel negatieve gevallen met het `expected`-label `error` worden overgeslagen, evenals psql-variabelexpansies (`:name`) en fixturefragmenten zoals `\p`/`\r`-querybuffers die niet naar de server worden verzonden; alle overige Tier-1-instructies kennen nul analysefouten.
+Alleen negatieve voorbeelden die in `expected` als fouten zijn gemarkeerd, en fixturefragmenten die nooit naar de server worden gestuurd—zoals psql-variabele-expansies (`:name`) en `\p`/`\r` query-buffer-opdrachten—worden overgeslagen; alle overige Tier-1-statements moeten worden geparsed met nul mislukkingen.

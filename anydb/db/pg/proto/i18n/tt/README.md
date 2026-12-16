@@ -1,14 +1,14 @@
 # anydb_pg_proto
 
-PostgreSQL v3 сызык протоколе өчен саф Rustта ясалган кодлау-кодтан чыгару модуле: алгы һәм арткы як хәбәрләре, SCRAM-SHA-256 ике яклы кул селтәшүе, `anydb_base::Datum` белән эшләүче текст һәм бинар форматлар, шулай ук логик күчерү өчен кирәкле `CopyBoth` һәм `pgoutput` v1–v4 кодлау-кодтан чыгару.
+ПостgreSQL v3 сызык протоколы өчен саф Rust кодек: алдынгы һәм арткы өлеш хәбәрләре, ике яклы SCRAM-SHA-256 тиргәшүе, `anydb_base::Datum` белән үзара бәйле текст һәм бинар формалар, шулай ук логик репликация өчен `CopyBoth` һәм `pgoutput` v1–v4 кодеклары.
 
-Асинхрон эшләү мохитенә бәйле түгел һәм socket тотып тормый. Хәбәрләр кабул ителгән байтлардан турыдан-туры алына; кодлау нәтиҗәсе чакыручы яктан тормышка ашырылган `WireBuf`ка языла, ә челтәр катламы аны пулдагы җибәрү блогына турыдан-туры язып, урынында дүрт байтлы озынлыкны кире тутыра ала. Бүленү һәм пакетлар ябышып калу белән челтәр катламы шөгыльләнә, ә бу crate бер кадрның байтлар санын һәм параметрлар санын гына тикшерә.
+Асинхрон рантаймга бәйлелек юк, сокет иялеге юк. Хәбәрләр кабул ителгән байтларны турыдан-туры кире ала; кодлау чакыручы тарафыннан гамәлгә алып килгән `WireBuf`ка яза, аны торак катламы пулланган җибәрү буферларына турыдан-туры яза ала һәм дүрт байтлы озынлыкны урынында тулыландыра. Кадрлау һәм берләштерү торак катламы тарафыннан эшкә алына; бу крант фәкать кадр артынча байт санын һәм параметрлар санын тикшерә.
 
-Киңәйтелгән соравларның `Parse` параметры OIDлары, `Bind` параметры кыйммәтләре һәм формат кодлары гадәти күләмдә турыдан-туры эчке массивта саклана (8 параметр, 2 формат коды); һәр хәбәр бу исемлекләр өчен аерым калдык хәтерен бүлми, эчке сыйдырышлыктан ашкан очракта гына калдыкка күчә.
+Үзәкләнгән соравлар өчен `Parse` параметр OIDs, `Bind` параметр кыйммәтләре һәм формат кодлары дөньяк кырында (8 параметрга кадәр, 2 формат кодына кадәр) саклана; бу исемлекләр өчен хәбәр артынча ыдык җыю ясалмый. Ыдык җыю фәкать дөньяк сыйдырыш узылганда гына башлана.
 
-Башлангыч этапта v3.0–v3.2 версияләре хуплана: `CancelRequest` һәм `BackendKeyData` ачкычларының озынлыгы чынлыктагы озынлык буенча аңлашыла; v3.2 версиясендә 4тән 256 байтка кадәр ачкыч булырга мөмкин. `PG19_PARAMETER_STATUS` PG 19 башлангыч эшләнешен тәмамлагач кайтарылырга тиешле стандарт параметрларны күрсәтә.
+Башлану фазасы v3.0 дан v3.2 гә кадәр куәтә: `CancelRequest` һәм `BackendKeyData` өчен ачкыч озынлыгы сызыктагы озынлыктан алына, һәм v3.2 4 дан 256 байтка кадәр ачкычлар кәлдерергә мөмкин. `PG19_PARAMETER_STATUS` сервер PG 19 башлануы тәмамлангач хәбәр итәргә тиешле стандарт параметрлар исемлеген бирә.
 
-## Куллану
+## Кулланылу
 
 ### Хәбәрләр һәм кадрлар
 
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Башлангыч параметрлар builderдан алына, шуңа кодлау тәмамланганчы алар сакланып калырга тиеш
+  // Башлану параметрлары төзүчедән кире алына; алар кодлау тәмамланганчы яшәвен дәвам итергә тиеш
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Сорау һәм Sync — янәшә урнашкан ике хәбәр; аңлаткыч аларны бер үк байт өлешеннән бер-бер артлы ала
+  // Query һәм Sync — ике ян-янда торган хәбәр; парсер аларны бер үк байт кисәгеннән тәртип белән аерып ала
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // Киңәйтелгән бөтен саннар даими OID һәм зур-тәгәрмәчле бинар формат куллана
+  // Үзәкләнгән бөтен саннар бекәйләнгән OID һәм зур-эндиян бинар формат куллана
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Тулы мисалны `examples/wire_round_trip.rs` файлында карагыз.
+Тулы өлге өчен `examples/wire_round_trip.rs` файлын карагыз.
 
-Кодтан чыгару нәтиҗәсе кереш байтларыннан алына, шуңа күрә киләсе аңлату алдыннан алдагы хәбәрне ташларга кирәк.
+Декодланган нәтиҗәләр кертелгән байтлардан уннан ала, шуңа күрә киләсе парсинг алдында алдагы хәбәрне бетерергә кирәк.
 
 ### Аутентификация
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Чын куллануда verifier `pg_authid`дан алына
+  // Җитештерүдә тикшерүче pg_authid җәдвәленнән алына
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // Даими nonce мисалны кабатлауны җиңеләйтә; сервер аны `ServerExchange::random` белән алыштыра ала
+  // Бекәленмәгән nonce процессларны кабатланучы итә; серверлар ServerExchange::random-га күчә ала
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Тулы мисалны `examples/scram_handshake.rs` файлында карагыз.
+Тулы өлге өчен `examples/scram_handshake.rs` файлын карагыз.
 
-## Интерфейслар
+## API
 
-### Башлангыч эшләнеш һәм алгы як
+### Башлау һәм Алгы өлеш
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`ның `secret` кысымы алынган slice булып, аның озынлыгы 4тән 256 байтка кадәр чикләнә. Башлангыч параметрлар өчен `user`, `database`, `options`, `application_name` керүчеләре бирелә.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: протокол версиясе номерлары; `SslRequest { direct }` беренче байттан ук TLS ClientHello булган туры TLS тоташуын билгели.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 башлангыч килешү параметрлары.
-- `StartupParamBuilder`: `name\0value` параметр парларын берләштерә; `StartupParam` аның байтлар итераторыннан алына.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest` эчендәге `secret` — озынлыгы 4 тан 256 байтка чаклы булган уннан алынган кисем. Башлау параметры `user`, `database`, `options` һәм `application_name` доступчикларын күрсәтә.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: протокол версия номерлары; `SslRequest { direct }` беренче байты TLS ClientHello булган турыдан-туры TLS бәйләнешен билгели.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 башлау килешү параметрлары.
+- `StartupParamBuilder`: `name\0value` параметр парларын тоташтыра; `StartupParam` үзенең байт итераторын уннан ала.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: уртак `p` билгесенең яту язмасы/MD5 пароле яки SASL җавабы буенча аңлатылачак икәнен сайлый.
+- `AuthKind`: уртак `p` билгесе гади/MD5 пароль итеп яки SASL җавабы итеп парсланабы икәнен сайлый.
 
-### Арткы як
+### Ар өлеше
 
 - `BeMessage`: барлык `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
 - `ErrorResponse`: тулы `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` кырлары.
-- `SqlState`: биш байтлы SQLSTATE; еш очрый торган шартлар тиешле константалар белән бирелә: транзакция вакыты чигенә җитү — `25P04`, буш транзакция вакыты чигенә җитү — `25P03`, бикләү мөмкин түгел — `55P03`, буш утыру вакыты чигенә җитү — `57P05`, уңышсыз транзакция — `25P02`, үтерешле бәйләнеш — `40P01`, ә актив транзакция эчендәге тыелган гамәл — `25001`.
-- `FieldDescription`: багана исеме, таблица OIDы, атрибут номеры, тип OIDы, киңлек, тип модификаторы һәм формат; `new_array` бер үлчәмле массив баганасын булдыра, ә элемент типының массив OIDы булмаса, `None` кайтара.
+- `SqlState`: биш символлы SQLSTATE; гадәти шартлар ассоциатив константа буларак алырга мөмкин; үзәрәк вакыты бетү `25P04`, үзәрәк эчендә бәйле тору вакыты бетү `25P03`, киләшә алынмый `55P03`, бәйле сессия вакыты бетү `57P05`, үтәлмәгән үзәрәк `25P02`, үле киләшә `40P01`, һәм актив үзәрәктә тыелган гамәл `25001`.
+- `FieldDescription`: санак исеме, таблица OID, атрибут номеры, тип OID, киңлек, тип модификаторы һәм формат; `new_array` бер үлчәмле массив саны барлыкларга, элемент типының массив OID юк булганда `None` кайтарыла.
 
-### Кодлау һәм чикләүләр
+### Кодлау һәм чикләр
 
-- `WireBuf`: кодлау максаты интерфейсы; `Vec<u8>` — аның стандарт тормышка ашырылышы. Челтәр катламы аны пулдагы җибәрү блогы өчен тормышка ашырып, хәбәрләрне турыдан-туры шул блокка яза ала.
-- `MAX_FRAME_LEN`: бер кадрның максималь күләме — 64 MiB; игълан ителгән озынлык бу чиктән артса, ул кире кагыла.
-- `MAX_UNAUTH_FRAME_LEN`: аутентификация тәмамланганчы бер кадрның максималь күләме — 16 KiB; бу аутентификация үтмәгән тоташуларның буферларны арттыруына юл куймый.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: параметрлар, нәтиҗә баганалары һәм массив элементлары санының максималь чикләре.
-- `MAX_SASL_METHOD`: бер аутентификация соравында игълан ителә торган SASL механизмнарының максималь саны.
-- `MAX_STARTUP_PACKET_LEN`: старт пакетларының максималь озынлыгы, PostgreSQL-дагы 10000 байтка туры килә.
+- `WireBuf`: кодлау максаты интерфейсы; `Vec<u8>` гадәти гамәл итү; сеть катламы юлымдагы җибәрү буферлары өчен аны гамәл итә ала, белгешләрне турыдан-туры буферга яздыру өчен.
+- `MAX_FRAME_LEN`: фрейм сайын 64 МиБ гадәти чик; бу чиктән артык аңлатылган озынлык кире тапшырыла.
+- `MAX_UNAUTH_FRAME_LEN`: аутентификация тулыгачта кадәр фрейм сайын 16 КиБ чик, аутентификацияләнгән булмаган тоташуларның буфер куллануын арттыруыннан саклый.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: параметр саны, нәтиҗә санаклары саны һәм массив элементлары саны өчен өске чикләр.
+- `MAX_SASL_METHOD`: бер аутентификация соравында хәбәр ителүче SASL механизмнары саны өчен өске чик.
+- `MAX_STARTUP_PACKET_LEN`: Башлау пакетының максималь зурлыгы, PostgreSQL-ның 10000 байты белән тигез.
 
-### Төрләрнең OID-лары һәм Datum
+### Тип OIDs һәм Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: скаляр һәм массив OID-ларын бердәм чагыштыру; `anydb_pg_err::OidMap` белән `SqlType` турыдан-туры кулланыла, кабатланган массив OID-лары таблицасы аерым алып барылмый; `typlen` даими киңлектәге төрләр өчен өстенлек итә, `cstring` өчен `-2`, `vector` өчен үзгәрүчән озынлык билгеләнә.
-- `DynamicOidMap`: күчереп йөкләү агымындагы `Type ('Y')` буенча чыгару ягының динамик OID-ларын өйрәнә; OID яки төр исеменә карап `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` һәм `vector` төрләрен ике яклы эзләүне тәэмин итә.
-- `encode_datum_text`, `encode_datum_binary`: бөтен саннарны `itoa`, флотир саннарны `zmij` ярдәмендә чыгу буферына турыдан-туры яза.
-- `encode_datum_typed`: багана төренә карап `inet` белән `cidr` өчен текст префиксларын һәм бинар `is_cidr` билгесен аера; `timestamptz` текстына `+00` тайпылышын өсти.
-- `DecodeBuf`: текстны һәм бинар мәгълүматны декодлый; текст белән байтлар эзлеклелеге кереш мәгълүматтан файдалана, ә `numeric`, кабат кодланган `bytea`, `vector` һәм бинар `varbit` эчке буфердан файдалана.
-- `bool`, барлык бөтен сан киңлекләре, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` һәм `numeric` төрләрен каплап чыга.
-- `pg_lsn` `Uint8` итеп декодлана, `varbit` тексты `Text` итеп декодлана; икесенең дә `Datum` эчендә аерым вариантлары юк.
-- `timestamp`-ның `infinity` кыйммәте һәм күпүлчәмле массивлар `Datum` белән белдерү мөмкинлекләре даирәсенә керми, шуңа күрә `Unsupported` хатасы кайтарыла.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: берүлчәмле массивларның текст һәм бинар форматлары; элементлар белгеләнгән төр буенча аерым-аерым кодлана.
-- `encode_record_binary`, `decode_record_binary`: аноним составлы `record` (OID 2249) өчен бинар кырлар эзлеклелеге; кырларның йөкләмәләре үз төрләре буенча үзгәрешсез саклана, эченә `text[]` кебек массивларны кертеп була.
-- `encode_record_array_binary`, `decode_record_array_binary`: `_record` массивының (OID 2287) бинар керү-чыгу форматы; массив башы һәм һәр элементның озынлыгы бердәм даими киңлектәге структура ярдәмендә аңлашыла.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` өчен даими киңлектәге структуралар; зур төгәллекле `I32`/`U32` кулланыла, массивлар һәм составлы `record`-ларның префиксларын байт тайпылышлары буенча кулдан кисеп алу кирәкми.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: `record`, `_record` һәм `unknown` өчен стандарт OID константалары; `unknown` параметры текст һәм бинар форматларда да текст рәвешендә бәйләнә.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: скаляр һәм массив OIDs арасында бердәгәрлек тәңнәге, `anydb_pg_err::OidMap` һәм `SqlType` турыдан-тура кабат кулланыла, дубликат массив OID таблицасын тотмый; `typlen` тигез киңлекле типларны каплый, `cstring` `-2`, `vector` үзгәрүчән озынлыклы.
+- `DynamicOidMap`: репликация агымындагы `Type ('Y')` нигезендә нәшерләүчедән динамик OIDs өйрәнә; `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` һәм `vector` өчен OID яки тип исе буенча ике яклы эзләүне тотый.
+- `encode_datum_text`, `encode_datum_binary`: бөтен саннар `itoa` аша, үзгәрүчән саннар `zmij` аша турыдан-тура чыгу буферына языла.
+- `encode_datum_typed`: багана тибына карап, текст алдытамагы белән binary `is_cidr` тамгасы `inet` һәм `cidr` арасында аерыла; `timestamptz` текстка `+00` офсет өстәлә.
+- `DecodeBuf`: текст һәм binary декодирование; текст һәм byte үзгәргәннәр кертүдән сылтаналар, ә `numeric`, чыгарылган `bytea`, `vector` һәм binary `varbit` эчке буфердан сылтаналар.
+- `bool`, барлык бөтен сан киңлекләре, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` һәм `numeric` кертүләрне каплый.
+- `pg_lsn` `Uint8` итеп декодлана, ә `varbit` текст `Text` итеп декодлана; икесе дә `Datum`да аерым вариантка ия түгел.
+- `timestamp` өчен `infinity` һәм берничә үлчәмле массивлар `Datum`ның бирү мөмкинлек чигеннән тыш; `Unsupported` хата кайтарала.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: бер үлчәмле массивлар өчен текст һәм binary форматлар; һәр элемент аның игълан ителгән тибы буенча кодлана.
+- `encode_record_binary`, `decode_record_binary`: исемсез составлы `record` (OID 2249) өчен binary кытлар тәртибе; кыт мәгълүматлары аларның тибына карап үзгәрмичә саклана, ә `text[]` кебек массивлар эчтәләнергә мөмкин.
+- `encode_record_array_binary`, `decode_record_array_binary`: `_record` массивлары (OID 2287) өчен binary циклы; массив башы һәм һәр элемент озынлыгы билгеле өлчәмле структура аша тигез парсинглана.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: зур буйыннан `I32`/`U32` кулланучы `zerocopy` билгеле өлчәмле структуралар; массив һәм составлы-`record` алдытамаклары күбе белән байт офsetы буенча кул белән киселми.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: `record`, `_record` һәм `unknown` өчен стандарт OID константалары; `unknown` параметры икесе дә — текст һәм binary форматта — текст итеп бәйлиләнә.
 
 ### SCRAM һәм MD5
 
-- `ServerSecret`: `SCRAM-SHA-256$<итерацияләр саны>:<тоз>$<StoredKey>:<ServerKey>` форматын аңлау, булдыру һәм чыгару.
-- клиент белән сервер PBKDF2 алдыннан парольга SASLprep (RFC 4013) куллана; нормальләштереп булмаса, PostgreSQL белән бердәй рәвештә башлангыч байтларга кайта.
-- `ServerExchange`: серверның өч адымлы кул селтәшүе; `client_first` `server-first-message` кайтара, `client_final` расламаны тикшерә һәм `server-final-message` кайтара.
-- `ClientExchange`: клиентның кул селтәшүе; `first`, `final_message`, `verify_server_final`.
-- `md5_password`: PostgreSQL-ның иске `md5(md5(password || user) || salt)` җавабын булдыра.
+- `ServerSecret`: парсинг, генерация һәм `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>` чыгару.
+- И клиент һәм сервер PBKDF2 алдында парольгә SASLprep (RFC 4013) куллана; нормализация мөмкин булмаса, PostgreSQL белән бәйле рәвештә баштагы байтларга кире кайтыла.
+- `ServerExchange`: өч адымлы сервер ягындагы электрон рукушказ; `client_first` `server-first-message` кайтара, `client_final` исбатны тикшерә һәм `server-final-message` кайтара.
+- `ClientExchange`: клиент ягындагы электрон рукушказ; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: легаси PostgreSQL `md5(md5(password || user) || salt)` җавабын барлыкка китерә.
 
-### Логик күчереп йөкләү
+### Логик репликация
 
-- `ReplMsg`: `CopyBoth` агымындагы `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) һәм `HotStandbyFeedback` (`'h'`); кодлаганда тышкы `CopyData` билгесе кушылмый, `parse` та шулай ук аның йөкләмәсен кабул итә.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, шулай ук v2 агымлы транзакцияләре, v3 `BeginPrepare ('b')`/ике этаплы операцияләр һәм v4 киңәйтелгән `StreamAbort`; `Prepare` белән `StreamPrepare` структуралары бер үк, икесе дә `flag` белән башлана. v2дән башлап агымлы транзакцияләр `Message`/`Type`/`Relation` билгеләре байтларыннан соң турыдан-туры `xid` белән дәвам итә һәм `parse_in_stream` тәэмин ителә.
-- `PgOutputVersion`: `V1`дән `V4`гә кадәр; `StreamAbort` v2/v3 версияләрендә `xid` белән `subxid` гына эченә ала, v4тә өстәмә рәвештә `abort_lsn` һәм `abort_time` кертелә; кодлау һәм декодлау структурасы версиягә катгый туры китерелә.
-- `TupleData`、`TupleValue`、`OldTuple`：`'n'`、`'u'`、`'t'`、`'b'` — дүрт төрле багана кыйммәте нуль-күчерү белән кадр байтларын ала.
-- `PgLsn`：`X/YYYYYYYY` — уналтылык форматта күрсәтү һәм таллау; `PG_EPOCH_UNIX_MICRO`、`PG_EPOCH_UNIX_DAY` — 2000-01-01 чорына карата тайм-офсетлар бирә.
+- `ReplMsg`: `CopyBoth` агымында `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) һәм `HotStandbyFeedback` (`'h'`); кодлау тышкы `CopyData` билгесен чыгара, ә `parse` дә мәгълүмат җәясен генә кабул итә.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, шулай ук v2 агымлы транзакцияләр, v3 `BeginPrepare ('b')`/ике фаза, һәм v4-киңәйләнгән `StreamAbort`; `Prepare` һәм `StreamPrepare` бер үк урнашманы уртаклаша, икесе дә `flag` белән башлана. v2-нән алып, агымлы транзакцияләр `xid`-ны `Message`/`Type`/`Relation` билге байты артына урнаштыра, һәм `parse_in_stream` тәкъдим ителә.
+- `PgOutputVersion`: `V1` дән `V4` ка; v2/v3-тә `StreamAbort` бары тик `xid` һәм `subxid` эчә, v4 `abort_lsn` һәм `abort_time` өсти; кодлау һәм декодлау версиягә карап урнашманы катгыл сайлый.
+- `TupleData`, `TupleValue`, `OldTuple`: дүрт баганә кыйммәт төре `'n'`, `'u'`, `'t'`, `'b'` өчен рамка байтларын копияләми алу.
+- `PgLsn`: `X/YYYYYYYY` өчен һафли форматта күрсәтү һәм парсинг; `PG_EPOCH_UNIX_MICRO` һәм `PG_EPOCH_UNIX_DAY` 2000-01-01 эпохасыннан оффсетлар бирә.

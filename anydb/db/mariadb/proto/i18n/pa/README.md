@@ -1,1 +1,1 @@
-# anydb_mariadb_proto
+# ਕੋਈ ਅਨੁਵਾਦ ਨਹੀਂ

@@ -1,14 +1,14 @@
 # anydb_parser
 
-PostgreSQL 19 SQL-frontend: egyszeri beolvasású DFA szavalószer, lapos `AstArena` és lefelé rekurzív elemző.
+PostgreSQL 19 SQL előfelület: egy áthaláshatású DFA lexikai elemző, sík `AstArena` és rekurzív leszállásos szintaktikai elemző.
 
-Lekérdezések, DML, DDL, jogosultságok, tranzakciók, diagnosztikai utasítások, multitenancy-bővítmények és logikai replikációs parancsok lefedezése; `i8`..`u128` kiterjesztett egész típusok, valamint `$n` és `:name` paraméterek biztosítása.
+Lekerzi a lekérdezéseket, DML-t, DDL-t, jogosultságokat, tranzakciókat, diagnosztikai nyilatkozatokat, több szervezeti egységet kezelő kiterjesztéseket és logikai replikációs parancsokat, kiterjesztett egész típusokkal `i8`..`u128` tartományban, valamint `$n` / `:name` paraméterekkel.
 
-Az azonosítók és literálok közvetlenül a forráskódból kerülnek kölcsönzésre, a kulcsszavakat fordítási idejű `phf` táblázat osztályozza; az utasítás-, kifejezés- és záradékkcsomópontok folyamatos csomópont-pultban tárolódnak, `StmtId`, `ExprAstId` és `NodeList` címzéssel; egy csomópont sem hoz létre `Box`-ot vagy beágyazott `Vec`-et.
+Az azonosítók és literálok közvetlenül a forrásból kölcsönözöttek; a kulcsszavakat egy fordítási időszaki `phf` táblázat alapján besoroljuk. A nyilatkozat-, kifejezés- és mondatrész-csomópontok egy egybefüggő csomópont-tárolóban helyezkednek el, amelyhez `StmtId`, `ExprAstId` és `NodeList` azonosítókkal lehet hozzáférni; egyetlen csomópont sem allokal `Box`-ot vagy rekurzív `Vec`-t.
 
 ## Használat
 
-Lekérdezés elemzése, CTE és halmazműveletek ellenőrzése:
+Lekérdezés elemzése, CTE-k és halmazműveletek megvizsgálása:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML elemzése, ütközéskezelés és `RETURNING` ellenőrzése:
+DML elemzése, ütközéskezelés és `RETURNING` megvizsgálása:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Kifejezés elemzéséhez kizárólag a `parse_expression` használata:
+Kifejezések elemzésekor használja a `parse_expression` függvényt:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Kiterjesztett típusok és névvel ellátott paraméterek
+  // Kiterjesztett típusok és elnevezett paraméterek
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Utasításlefedettség
+## Nyilatkozati lefedettség
 
-Lekérdezések és adatműveletek:
+Lekérdezések és adatmanipuláció:
 
-- `SELECT`: `WITH [RECURSIVE]`, halmazműveletek, csoportosítási halmazok, ablakok, `ORDER BY`/`LIMIT`/`FETCH`, sorzárak, `FROM`-függvények, `WITH ORDINALITY` és `ROWS FROM`.
-- A `<->`, `<=>`, `<#>` és `<+>` vektoroperátorok az általános operátorprecedencia szerint elemzendők, használhatók céloszlopokban, `WHERE`-ben és `ORDER BY`-ban.
-- `INSERT`: több soros `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19 `DO SELECT` szintaxis-kapu: hiányzó `RETURNING`, hiányzó döntéscél vagy `RETURNING WITH` alias-ütközés esetén az elemzési fázisban `42601` hibaüzenetet ad; ha csak az egyik oldalt írják át, a kifejezetten megadott alias és a másik oldal alapértelmezett `old`/`new` azonos név is hibát eredményez.
-- `UPDATE`: `SET`-értékelések, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, halmazműveletek, csoportosítási halmazok, ablakok, `ORDER BY`/`LIMIT`/`FETCH`, sorzárolás, `FROM` függvények, `WITH ORDINALITY`, valamint `ROWS FROM`.
+- A `<->`, `<=>`, `<#>`, `<+>` vektoroperátorokat általános operátorprioritással értelmezik, ezért célmezőkben, `WHERE`-ben és `ORDER BY`-ben is megjelenhetnek.
+- `INSERT`: többsoros `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` szintaxis-kapuzás: a hiányzó `RETURNING`, a hiányzó ütközési célpont vagy a `RETURNING WITH` aliasütközés mind `42601`-et ad vissza elemzési időben; ha csak az egyik oldal kerül átírásra, a másik oldali alapértelmezett `old`/`new` névvel ütköző explicit alias szintén hibát vált ki.
+- `UPDATE`: `SET` értékadás, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, forráscsatolás, `RETURNING`.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, illesztési forrás, `RETURNING`.
 - `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/útvonal/`PROGRAM`, lekérdezésforrás és minden opcióforma.
 
 DDL és jogosultságok:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, valamint `SET`/`SHOW`/`RESET` munkamenetparaméterek, pl. `tenant`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, valamint munkamenet-paraméterek, például az `org`, `SET`/`SHOW`/`RESET` útján.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Oszlopkorlátozások, táblakorlátozások, elsődleges- és idegenkulcsok, `CHECK`, `DEFAULT`, a `GENERATED ... AS (...)` `STORED`/`VIRTUAL` módjai, `UNIQUE NULLS [NOT] DISTINCT`, azonosító-oszlopok.
-- `INDEX`: `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, részindexek és hozzáférési módszerek, a `hnsw`/`ivfflat` `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` operátorosztályokkal.
+- Oszlopmegkötések, táblamegkötések, elsődleges/külső kulcsok, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` `STORED`/`VIRTUAL` módban, `UNIQUE NULLS [NOT] DISTINCT` és identitásoszlopok.
+- `INDEX` a `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, részleges indexek és hozzáférési módszerek támogatásával, beleértve a `vector_l2_ops`, `vector_cosine_ops` és `vector_ip_ops` operátorosztályokat a `hnsw`/`ivfflat` esetén.
 - `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (oszloplista és `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: kapcsolati karakterlánc, publikációs lista, `REFRESH`, `ENABLE`/`DISABLE` és opciók.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: kapcsolódási karakterlánc, publikációs lista, `REFRESH`, `ENABLE`/`DISABLE` és opciók.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Soronkénti biztonsági szabályozás: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- Sorszintű biztonság: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
 Vezérlés és diagnosztika:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- `EXPLAIN`: `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` és `FORMAT` opciók, valamint `DO $$ ... $$`.
-- Strukturált segédutasítások: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` az `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` és `FORMAT` opciókkal, valamint a `DO $$ ... $$` utasítással.
+- Segédutasítások: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Azok a PostgreSQL-utasítások, amelyek nincsenek egyenként modellezve (például a `REINDEX`), a zárójelek párosításának ellenőrzésén való áthaladás után `Stmt::Generic` formában megőrzik a kulcsszavakat és a hatókört; az ismeretlen szavakkal vagy számokkal kezdődő érvénytelen utasítások közvetlenül hibát jeleznek.
+A nem egyénileg modellezett PostgreSQL-nyilatkozatok (pl. `REINDEX`) a zárójelek párosításának ellenőrzését követően `Stmt::Generic`ként megőrzik a kulcsszavaikat és hatástartományukat; a nem ismert szóval vagy számmal kezdődő érvénytelen nyilatkozatok hibaként kerülnek elutasításra.
 
-A walsender szövegformátumú replikációs protokollt külön bejárati pont elemzi, az SQL-szótanalisátoron nem halad át; lefedése: `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` és `START_REPLICATION`.
+A walsender szöveges replikációs protokoll elemzése egy dedikált belépési ponton keresztül történik, amely megkerüli a SQL-lexikát, és lefedi az `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` és `START_REPLICATION` parancsokat.
 
-## Interfészek
+## Felületek
 
-### Bejárati pontok
+### Belépési pontok
 
-- `parse`: elemzi az `;` karakterrel elválasztott több utasítást, és `Parsed` objektumot ad vissza (`AstArena` és a felső szintű `StmtId`-ek listája).
-- `parse_with`: a `ParseOpt` szerint elemz több utasítást, a rekurziós mélység felső határa csökkenthető.
-- `parse_expression`: egyetlen kifejezést elemz, és az arénát, valamint az `ExprAstId`-t adja vissza.
-- `parse_expression_with`: a `ParseOpt` szerint elemz egyetlen kifejezést.
-- `parse_replication_cmd`: egyetlen walsender-replikációs parancsot elemz, és `ReplicationCmd` objektumot ad vissza.
-- `Lexer`: egyenként állít elő `Token` objektumokat.
-- `lookup`: lekérdezi a fordítási idejű kulcsszótáblát.
+- `parse`: Több, `;`-vel elválasztott nyilatkozatot elemz, és egy `Parsed`-et (egy `AstArena` és egy felsőszintű `StmtId`-lista) ad vissza.
+- `parse_with`: Több nyilatkozatot elemz a `ParseOpt` szerint; a rekurzió mélységkorlátja csökkenthető.
+- `parse_expression`: Egyetlen kifejezést elemz, és az arénát valamint egy `ExprAstId`-t ad vissza.
+- `parse_expression_with`: Egyetlen kifejezést elemz a `ParseOpt` szerint.
+- `parse_replication_cmd`: A walsender replikációs parancsot elemz, és egy `ReplicationCmd`-et ad vissza.
+- `Lexer`: `Token`-okat ad ki egyszerre egyenként.
+- `lookup`: Lekérdezi a fordításkori kulcsszótáblázatot.
 
-### Csomópont-poolok
+### Csomópont-tárak
 
-- `AstArena`: egyetlen csomópont-pool és alcsomópont-láncolati pool; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32` indexhivatkozások; a `Span` bájtintervallumot rögzít.
-- `NodeList`: folytonos alcsomópont-intervallum; a `list_slice` és a `list_iter` nem igényel allokációt.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` és `Generic`.
+- `AstArena`: Egyetlen csomópont-tár és alcsomópont-link-tár; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` index-kezelők; a `Span` egy bájtartományt jegyez fel.
+- `NodeList`: Folytonos alcsomópont-tartomány; a `list_slice` és a `list_iter` nem igényel memóriafoglalást.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` és `Generic`.
 
 ### Kifejezések
 
-- `Expr`: oszlophivatkozás, literál, paraméter, egy-/kétargumentumos művelet, `IS`-sorozatú predikátumok, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, erőltetett konverzió, indexelés, mezőkiválasztás, függvényhívás, `CASE`, tömb, sor-konstrukció, részlekérdezés, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: minősített név, típusmódosító, tömbdimenzió és az elemzett `SqlType`.
+- `Expr`: Oszlop-hivatkozások, литерálok, paraméterek, unáris/bináris műveletek, `IS`-csoport predicátumok, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, alakítások, indexek, mezőválasztás, függvényhívások, `CASE`, tömbök, sor-konstruktorok, részkérdezések, `EXISTS`, `COLLATE`, `AT TIME ZONE` és `DEFAULT`.
+- `TypeName`: Minősített nevek, típusmodifikátorok, tömbdimenziók és az elemezett `SqlType`.
 
-### Hibajelzés
+### Diagnosztika
 
-- `Error`: kategória, üzenet, sor, oszlop és bájteltolódás; az `sqlstate` értéke `42601`, `54001` vagy `22025`, a `to_pg_diag` pedig online helyinformációt is mellékel.
-- Ha a beágyazottsági mélység meghaladja a `ParseOpt::max_depth` értékét (alapértelmezés: 192, nulla esetén az alapértelmezés áll vissza), a rendszer `stack depth limit exceeded` hibát ad vissza.
+- `Error`: Kategória, üzenet, sor, oszlop és bájt-eltolás; a `sqlstate` `42601`-et, `54001`-et vagy `22025`-t ad vissza; a `to_pg_diag` tartalmazza a soron belüli pozíciót.
+- Amennyiben a beágyazódási mélység túllépi a `ParseOpt::max_depth` (alapérték 192; a nulla érték visszaállítja az alapértéket) határt, a `stack depth limit exceeded` üzenet kerül visszaszállításra.
 
 ## Regressziós kapu
 
-Az integrált tesztek betöltik a `tool/pg_manifest.json` fájl összes Tier-1 tesztpakettjét, majd az `pg/src/test/regress/sql` könyvtár utasításait egyenként elemzik.
+Az integrációs tesztek betöltik az összes 1. szintű (Tier-1) tesztcsomagot a `tool/pg_manifest.json` fájlból, és egyenként elemezik a `pg/src/test/regress/sql` könyvtárban található minden utasítást.
 
-Csak a `expected` címkével hibásnak jelölt negatív eseteket, valamint a psql-változók kibontását (`:name`), a `\p`/`\r` lekérdezési pufferrel kapcsolatos, a kiszolgálóhoz nem továbbított segédletdarabokat hagyja figyelmen kívül; a fennmaradó összes Tier-1 utasítás elemzése zéró hibával sikeres.
+Csak az `expected` mappában hibaként jelölt negatív példák, valamint a szervernek sosem továbbított tesztadatok (fixture) töredékei – például a psql változó kiterjesztései (`:name`) és a `\p`/`\r` lekérdezési puffert parancsok – kerülnek kihagyásra; az összes maradt 1. szintű (Tier-1) utasításnak hiba nélkül kell feldolgozódni.

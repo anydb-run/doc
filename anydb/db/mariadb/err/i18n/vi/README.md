@@ -1,1 +1,1 @@
-# anydb_mariadb_err
+# bất kỳ lỗi anydb_mariadb nào

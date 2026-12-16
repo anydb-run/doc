@@ -1,1 +1,1 @@
-# anydb_oracle_repl
+# Sebarang pangkalan data replikasi Oracle

@@ -1,20 +1,20 @@
 # anydb_parser
 
-SQL фронтенд за PostgreSQL 19: DFA лексикатор за еднократно сканиране, плосък `AstArena` и рекурсивен низходящ анализатор.
+SQL фронтенд за PostgreSQL 19: еднопроходен DFA лексер, равна `AstArena` и рекурсивно-снизходещ парсер.
 
-Обхваща заявки, DML, DDL, разрешения, транзакции, диагностични инструкции, разширения за многопотребителска среда и команди за логическа репликация, като предоставя разширени целочислени типове `i8`..`u128` и параметри `$n` и `:name`.
+Покрива запитвания, DML, DDL, привилегии, транзакции, диагностични оператори, многоорганизационни разширения и команди за логическа репликация, с разширени цели числови типове от `i8` до `u128` и параметри `$n` / `:name`.
 
-Идентификаторите и литералите се заемат директно от изходния код, а ключовите думи се категоризират чрез компилационна таблица `phf`; възлите на инструкции, изрази и клаузи се съхраняват в непрекъснат пул от възли и се адресират чрез `StmtId`, `ExprAstId` и `NodeList`, като отделен възел не създава `Box` или вложен `Vec`.
+Идентификаторите и литералите се заемат директно от източника; ключовите думи се класифицират чрез таблица `phf` в момента на компилиране. Възелите на оператори, изрази и клаузи се настаняват в непрекъсната пул за възли, адресирани чрез `StmtId`, `ExprAstId` и `NodeList`; нито един възел не разпределя `Box` или вложено `Vec`.
 
-## Използване
+## Usage
 
-Анализ на заявки и проверка на CTE и операции с множества:
+Разпарете запитване и инспектирайте CTE-та и множествените операции:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Анализ на рекурсивен CTE
+  // Разпаряне на рекурсивен CTE
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Анализ на DML и проверка на обработката на конфликти и `RETURNING`:
+Разпарете DML и инспектирайте обработката на конфликти и `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-При анализ само на изрази използвайте `parse_expression`:
+Използвайте `parse_expression`, когато разпарявате само изрази:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Разширени типове и именувани параметри
+  // Разширени типове и параметри по име
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Покритие на инструкциите
+## Statement Coverage
 
-Заявки и операции с данни:
+Запитвания и манипулация на данни:
 
-- `SELECT`: `WITH [RECURSIVE]`, операции с множества, множества за групиране, прозорци, `ORDER BY`/`LIMIT`/`FETCH`, блокиране на редове, функции във `FROM`, `WITH ORDINALITY` и `ROWS FROM`.
-- Векторните оператори `<->`, `<=>`, `<#>` и `<+>` се анализират според приоритета на общите оператори и могат да се използват в целевия списък, `WHERE` и `ORDER BY`.
+- `SELECT`: `WITH [RECURSIVE]`, множествени операции, групиращи множества, прозорци, `ORDER BY`/`LIMIT`/`FETCH`, заключване на редове, функции в `FROM`, `WITH ORDINALITY` и `ROWS FROM`.
+- Векторните оператори `<->`, `<=>`, `<#>`, `<+>` се разпарят с генеричен приоритет на операторите и могат да се появяват в целеви колони, `WHERE` и `ORDER BY`.
 - `INSERT`: многоредови `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- Синтаксисна валидация на `DO SELECT` в PG 19: липсата на `RETURNING`, липсата на арбитърска цел или конфликт на псевдонима в `RETURNING WITH` водят до грешка `42601` по време на анализа; при преписване само на едната страна явният псевдоним, който съвпада по име с дефолтните `old`/`new` от другата страна, също поражда грешка.
-- `UPDATE`: присвоявания чрез `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- PG 19 синтактичен контрол за `DO SELECT`: липсващ `RETURNING`, липсваща цел на арбитража или конфликт на алиас в `RETURNING WITH` все връщат `42601` при парсиране; когато се препише само една страна, изричен алиас, който конфликува с по подразбиране `old`/`new` на другата страна, също предизвиква грешка.
+- `UPDATE`: присъждане с `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, свързване с източник, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/път/`PROGRAM`, източник на заявка и всички форми на опции.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, източник на join, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/път/`PROGRAM`, източник на запитване и всички форми на опции.
 
-DDL и разрешения:
+DDL и права:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, както и сесийни параметри като `tenant` при `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` и сесийни параметри като `org` чрез `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Ограничения на колони и таблици, първични и чужди ключове, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` със `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` и идентифициращи колони.
-- Опции на `INDEX` — `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, частични индекси и методи за достъп, включително класовете оператори `vector_l2_ops`, `vector_cosine_ops` и `vector_ip_ops` за `hnsw`/`ivfflat`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (списък на колони и `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: свързващи низове, списък с публикации, `REFRESH`, `ENABLE`/`DISABLE` и опции.
+- Колонни ограничения, таблови ограничения, основни/външни ключове, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` с `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` и идентификационни колони.
+- `INDEX` с `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, частични индекси и методи за достъп, включително операторните класове `vector_l2_ops`, `vector_cosine_ops` и `vector_ip_ops` за `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (списък с колони и `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: низ за връзка, списък публикации, `REFRESH`, `ENABLE`/`DISABLE` и опции.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Безопасност на ниво редове: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- Сигурност на ниво ред: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Контрол и диагностика:
+Управление и диагностика:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- Опции на `EXPLAIN` — `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` и `FORMAT`, както и `DO $$ ... $$`.
-- Инструкции за структурни инструменти: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` с `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` и опции за `FORMAT`, както и `DO $$ ... $$`.
+- Утилитни инструкции: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-PostgreSQL изреченията, които не са моделирани поотделно (например `REINDEX`), запазват ключовата дума и обхвата като `Stmt::Generic` след като преминат проверката за съответствие на скоби; невалидни изречения, започващи с неизвестна дума или цифра, генерират грешка директно.
+PostgreSQL изричения, които не са моделирани индивидуално (напр. `REINDEX`), запазват ключовите си думи и обхват като `Stmt::Generic` след преминаване на валидацията за съвпадение на скоби; невалидни изричения, започващи с неизвестна дума или цифра, се отхвърлят като грешки.
 
-Текстовият протокол за репликация на walsender се анализира от отделен входен пункт, без да преминава през лексикалния анализатор на SQL, и обхваща `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` и `START_REPLICATION`.
+Протоколът за текстово реплициране на walsender се разпознава чрез посветена входна точка, която заобикаля SQL лексера и покрива `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` и `START_REPLICATION`.
 
-## Интерфейс
+## Интерфейси
 
-### Входен пункт
+### Входни точки
 
-- `parse`: Анализира множество изречения, разделени с `;`, и връща `Parsed` (`AstArena` и списък с `StmtId` на най-високо ниво).
-- `parse_with`: Анализира множество изречения според `ParseOpt`; горната граница на дълбочината на рекурсията може да се намали.
-- `parse_expression`: Анализира един израз и връща арена и `ExprAstId`.
-- `parse_expression_with`: Анализира един израз според `ParseOpt`.
-- `parse_replication_cmd`: Анализира една команда за репликация на walsender и връща `ReplicationCmd`.
-- `Lexer`: Последователно генерира `Token`.
-- `lookup`: Извършва търсене в таблицата с ключови думи на етапа на компилиране.
+- `parse`: Разпознава множество изричения, разделени с `;`, и връща `Parsed` (обект `AstArena` плюс списък от горно-нивови `StmtId`).
+- `parse_with`: Разпознава множество изричения според `ParseOpt`; лимитът за дълбочина на рекурсията може да се намали.
+- `parse_expression`: Разпознава отделен израз и връща арената и `ExprAstId`.
+- `parse_expression_with`: Разпознава отделен израз според `ParseOpt`.
+- `parse_replication_cmd`: Разпознава команда за реплициране на walsender и връща `ReplicationCmd`.
+- `Lexer`: Издава `Token` по един наведнъж.
+- `lookup`: Извлича данни от таблицата с ключови думи, дефинирана в компилационно време.
 
-### Басейни за възли
+### Пулове от възли
 
-- `AstArena`: Единен басейн за възли и басейн за връзки между подвъзли; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: Дръжки с индекси от тип `u32`; `Span` записва байтовия диапазон.
-- `NodeList`: Непрекъснат диапазон от подвъзли; `list_slice` и `list_iter` не изискват аллокация.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` и `Generic`.
+- `AstArena`: Единичен пул от възли и пул от връзки към подвъзли; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: дескриптори-индекси от тип `u32`; `Span` записва байтов диапазон.
+- `NodeList`: Непреривен диапазон от подвъзли; `list_slice` и `list_iter` не изискват алокиране.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` и `Generic`.
 
 ### Изрази
 
-- `Expr`: Препратки към колони, литерали, параметри, едноарни/двоарни операции, предикати от серията `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, принудително преобразуване, индексация, избор на полета, извикване на функции, `CASE`, масиви, конструирани редове, подзапитвания, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: Квалифицирани имена, типове модификатори, размерности на масиви и анализиран `SqlType`.
+- `Expr`: препратки към колони, литерали, параметри, унарни/бинарни операции, предикати от семейството `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, преобразувания, индексни изрази, избор на полета, повиквания на функции, `CASE`, масиви, конструктори на редове, подзапитвания, `EXISTS`, `COLLATE`, `AT TIME ZONE` и `DEFAULT`.
+- `TypeName`: квалифицирани имена, модификатори на типове, размерности на масиви и разпознатият `SqlType`.
 
 ### Диагностика
 
-- `Error`: Категория, съобщение, ред, колона и байтово отместване; `sqlstate` връща `42601`, `54001` или `22025`, а `to_pg_diag` включва позицията в кода.
+- `Error`: категория, съобщение, ред, колона и байтов офсет; `sqlstate` връща `42601`, `54001` или `22025`; `to_pg_diag` включва текущата позиция.
 - Ако дълбочината на вложеност надхвърли `ParseOpt::max_depth` (по подразбиране 192; нулева стойност възстановява стойността по подразбиране), се връща `stack depth limit exceeded`.
 
-## Контрол за регресионни тестове
+## Вратка за регресия
 
-Интеграционните тестове четат всички пакети от Tier-1 в `tool/pg_manifest.json` и анализират изреченията от `pg/src/test/regress/sql` поотделно.
+Интеграционните тестове зареждат всички тестови набори от ниво 1 от `tool/pg_manifest.json` и разпарсват всяко изявление в `pg/src/test/regress/sql` индивидуално.
 
-Пропускат се единствено отрицателните примери, отбелязани с `expected` като грешка, както и фрагментите от приспособления, които не се изпращат към сървъра — разгръщане на променливи на psql (`:name`) и буфери за запитвания чрез `\p`/`\r`; всички останали изречения от Tier-1 се анализират без грешки.
+Пропуска се само отрицателните примери, отбелязани като грешки в `expected`, и фрагментите от фикстурите, които никога не се изпращат към сървъра – като разширенията на psql променливи (`:name`) и командите `\p`/`\r` за буфера на запитванията; всички останали изявления от ниво 1 трябва да се разпарсват с нулеви неуспехи.

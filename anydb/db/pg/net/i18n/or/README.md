@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-anydb ର ନେଟୱର୍କ ଆକ୍ସେସ୍ ଲେୟାର୍: ପ୍ରତ୍ୟେକ hio ଓର୍କ୍-କୋ ସ୍ୱାଧୀନ ଭାବରେ TCP ଓ Unix ଡୋମେନ୍ ସୋକେଟ୍ ଲିସେନ୍ କରେ, PostgreSQL ସ୍ଟାର୍ଟଅପ୍ ନେଗୋସିଏସନ୍ ଓ TLS ଅପଗ୍ରେଡ୍ ସମ୍ପୂର୍ଣ୍ଣ କରେ, ଏବଂ ପୁନରୁପଯୋଗୀ ଫ୍ରେମ୍ଡ୍ ଷ୍ଟ୍ରିମ୍, କ୍ରସ୍-କୋର୍ କ୍ୟାନସେଲ୍ ରୂଟିଂ ଓ ଗ୍ରାସିଫୁଲ୍ ଷଟ୍ଡାଉନ୍ ପ୍ରଦାନ କରେ।
+anydbର ନେଟୱର୍କ ଆକ୍ସେସ୍ ସ୍ତର: ପ୍ରତ୍ୟେକ hio ୱର୍କର କୋର୍ ସ୍ୱାଧୀନ ଭାବରେ TCP ଏବଂ Unix ଡୋମେନ୍ ସକେଟ୍‌ଗୁଡ଼ିକରେ ଶୁଣେ, PostgreSQL ଷ୍ଟାର୍ଟଅପ୍ ଯୋଗାଯୋଗ ଏବଂ TLS ଅପଗ୍ରେଡ୍ ସମ୍ପୂର୍ଣ୍ଣ କରେ, ଏବଂ ପୁନଃବ୍ୟବହାରଯୋଗ୍ୟ ଫ୍ରେମ୍‌ଯୁକ୍ତ ଷ୍ଟ୍ରିମ୍, କ୍ରସ୍-କୋର୍ କ୍ୟାନ୍ସେଲ୍ ରାଉଟିଂ, ଏବଂ ସୁବ୍ୟବସ୍ଥିତ ଶଟ୍‌ଡାଉନ୍ ଯୋଗାଏ।
 
-[hio](https://atomgit.com/net3/hio) ଉପରେ ଆଧାରିତ ସିଂଗଲ-କୋର ରଣ୍ଟାଇମ୍; ଥର୍ମ୍-ପାଥ୍ରେ ଥ୍ରେଡ୍-କ୍ରସ୍ ଅବସ୍ଥା ସେୟାର୍ ନହୁଏ। ଷଟ୍ଡାଉନ୍ ସିଗନାଲ୍-ୱାଚ୍ ଓ ଜିରୋ-ବଫର କଲୋଜ୍-ବ୍ରୋଡକାସ୍ଟ ଦ୍ୱାରା ଡ୍ରାଇଭ୍, କୌଣସି ପିରିଓଡିକ୍ ପଲିଂ ନାହିଁ।
+[hio](https://atomgit.com/net3/hio) ଉପରେ ଆଧାରିତ ଏକକ-କୋର୍ ରନ୍‌ଟାଇମ୍; ହଟ୍ ପାଥ୍‌ଗୁଡ଼ିକ ଥ୍ରେଡ୍‌ଗୁଡ଼ିକ ମଧ୍ୟରେ କୌଣସି ସ୍ଥିତି ସେୟାର୍ କରେ ନାହିଁ। ଶଟ୍‌ଡାଉନ୍ ସିଗ୍ନାଲ୍ ୱାଚ୍ ଏବଂ ଶୂନ୍ୟ-ବଫର୍ କ୍ଲୋଜ୍ ବ୍ରଡ୍‌କାଷ୍ଟ୍ ଦ୍ୱାରା ପରିଚାଳିତ—କୌଣସି ଆବର୍ତ୍ତିତ ପୋଲିଂ ନାହିଁ।
 
-## ଫିଚର୍ସ
+## ବୈଶିଷ୍ଟ୍ୟ
 
-- ପ୍ରତ୍ୟେକ କୋରେ `bind_reused` ଦ୍ୱାରା ସମାନ TCP ଆଡ୍ରେସ୍‌ରେ ଲିସେନ୍; କର୍ନେଲ୍ କଣେକସନ୍‌କୁ ପ୍ରତ୍ୟେକ କୋର ଷ୍ଟ୍ୟୁକୁରେ ବଣ୍ଟେଇଥାଏ; ସମାନ ଅନ୍ଟରଫେସ୍ `/tmp/.s.PGSQL.<port>` ଫର୍ମାଟ୍‌ର ଲୋକାଲ୍ ସୋକେଟ୍ ମଧ୍ୟ ସପର୍ଟ କରେ।
-- ସ୍ଟାର୍ଟଅପ୍ ପାକେଟ୍ ମେଜର୍ ଭର୍ସନ୍ 3 ର କୌଣସି ମାଇନର୍ ଭର୍ସନ୍ ଗ୍ରହଣ କରେ; 3.2 ରେ ଅଧିକ ମାଇନର୍ ଭର୍ସନ୍‌କୁ ସର୍ଭର-ସାଇଡ୍ ଭାଏରବେକ୍ ଦିଆଯାଏ ଓ `NegotiateProtocolVersion` ପଠାଏ, ଟ୍ରାନ୍ସପୋର୍ଟ ଲେୟାର୍ ଆଗୁଆ ନେକେଟ୍ ନକରେ।
-- `SSLRequest` ଥିଥାରେ [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) କୁ ଅପଗ୍ରେଡ୍ କରେ; କଣେକସନ୍ ନିଜ କୋର `NetCore::shared_pool()` ବଫର-ପୁଲ୍ ସେୟାର୍ କରେ।
-- ପ୍ରଥମ ବାଇଟ୍ `0x16` ଥିଲେ ସିଧା TLS (`sslnegotiation=direct`) ଭାବେ ସମ୍ଭାଳାଯାଏ: ପ୍ରଥମେ peek ପ୍ରୋବ୍, ବାଇଟ୍ କର୍ନେଲ୍ ରିସିଭ୍-କ୍ୟୁରେ ରହିଥାଏ, TLS ଲେୟାର୍ ସିଧା ClientHello ପଢ଼େ — ପ୍ରିଫିକ୍ସ ଯୋଡ଼ିବା କିମ୍ବା `SSLRequest` ଉପରେ ରହିବା ଆବଶ୍ୟକ ନାହିଁ।
-- `hio` ର `tls` ଫିଚର୍ ଆକ୍ଟିଭେଟ୍ କଲେ kTLS ଚାଲେ: ହ୍ୟାଣ୍ଡସେକ୍ ସମ୍ପୂର୍ଣ୍ଣ ହେଲେ ଟ୍ରାଫିକ୍-କି କର୍ନେଲ୍‌କୁ ଦିଆଯାଏ, ଉଜର୍-ସ୍ପେସ୍ TLS ଅବସ୍ଥା ସୂନ୍ୟ ହୁଏ; କର୍ନେଲ୍ ରେକର୍ଡ୍-ବାଉଣ୍ଡାରୀରେ ରିପୋର୍ଟ୍ ଥିବା `-EIO` (ପରବର୍ତ୍ତୀ `close_notify`) ସାଧାରଣ EOF ଲାଗି ନର୍ମାଲାଇଜ୍ ହୁଏ।
-- `NetCfg::tls_mode` ରେ `Disabled`, `Allow`, `Require` ଅଛି: ସେର୍ଟିଫିକେଟ୍ ସେଟ୍ ନଥିଲେ `Allow` `Disabled` ରେ ପରିଣତ ହୁଏ, ଜିରୋ-ସେର୍ଟିଫିକେଟ୍ ସ୍ଟାର୍ଟଅପ୍ ସମ୍ଭବ; `Require` ପ୍ଲେନ୍‌ଟେକ୍ସ୍ଟ୍ `StartupMessage` ପାଇଁ SQLSTATE `28000` ଫେରାଏ।
-- TLS ସେର୍ଟିଫିକେଟ୍ `TlsAcceptorSlot` ଦ୍ୱାରା ସିଂଗଲ-କୋ ହଟ୍‌ସ୍ୱାପ୍; SIGHUP ରେ ଫାଇଲ୍ ପୁଣି ପଢ଼ାଯାଏ, ଚାଲୁଥିବା ହ୍ୟାଣ୍ଡସେକ୍ ପୁରୁଣା ସେର୍ଟିଫିକେଟ୍ ବ୍ୟବହାର କରିଥାଏ।
-- `PgStream` ପ୍ରଥମ ପଢ଼ିବାରେ ମାତ୍ର ବଫର-ପୁଲ୍ ଠାରୁ 4 KiB ବ୍ଲକ୍ ଲିଜ୍ କରିଥାଏ, ସାଧାରଣ ଫ୍ରେମ୍ରେ କପି ନହୁଏ; ଆଇଡଲ୍ ଅବସ୍ଥାରେ ରିଡ୍/ୱ୍ରାଇଟ୍ ବଫର ଧରି ନଥାଏ, ଆଇଡଲ୍-ୱେଟ୍ କେବଳ `AsyncReadable::readable()` କୁ ଧରିଥାଏ, ଟାଇମାଉଟ୍ ଚାଲୁଥିବା `io.read` କୁ କ୍ୟାନସେଲ୍ ନକରେ।
-- ପ୍ଲେନ୍‌ଟେକ୍ସ୍ଟ୍ ଓ kTLS କଣେକସନ୍ `into_idle` ଦ୍ୱାରା `IdleState` କୁ ଡିହାଇଡ୍ରେଟ୍ ହୋଇ `hio::idle::IdleTcpSet` ରେ ପାର୍କ ହୁଏ; `from_idle` ରେ ପ୍ରତିଷ୍ଠା ପରେ ପଢ଼ିବା ଚାଲେ, ଏଉନ୍ସା ବଫର୍ଡ ବାଇଟ୍ ଥିଲେ `WouldBlock` ଫେରାଏ। ପ୍ଲେନ୍‌ଟେକ୍ସ୍ଟ୍ ପ୍ରଥମ ପଢ଼ିବା `recv_managed()` ଚାଲେ।
-- `CancelHub` `pid % core_cnt` ଦ୍ୱାରା `CancelReq` କୁ ସେସନ୍ ଥିବା କୋରେ ରୂଟ୍ କରେ; `CancelRegistry` କେବଳ 16-ବାଇଟ୍ କିଡ୍ MAC ରଖେ, `derive_cancel_secret` `pid`, କଣେକସନ୍-ଜେନେସନ୍ ଓ ପ୍ରୋଟୋକଲ୍-ଭର୍ସନ୍ ଅନୁସାରେ ଷ୍ଟେଟ୍‌ଲେସ୍ ଭାବେ କି ଡେରାଇଭ୍ କରିପାରେ।
-- `Shutdown` `watch_shutdown_with` ଓ `hio::chan` କଲୋଜ୍-ବ୍ରୋଡକାସ୍ଟ ଦ୍ୱାରା ଜାଗ୍ରତ ହୁଏ; `wait()` ରେ କୌଣସି ପଲିଂ-ଇଣ୍ଟରଭାଲ୍ ନାହିଁ।
-- କ୍ଲାଇଏଣ୍ଟ ସମ୍ମିଳିତ ଭାବରେ `connect_tcp` (Happy Eyeballs v2) ଓ `connect_uds` ଡାଏଲ୍; `PgReplClient` ଆଉଟଗୋଇଂ ଲଜିକାଲ୍-ରିପ୍ଲିକେସନ୍ କଣେକସନ୍ ପ୍ରଦାନ କରେ।
+- ପ୍ରତ୍ୟେକ କୋର୍ `bind_reused` ମାଧ୍ୟମରେ ସମାନ TCP ଠିକଣାରେ ଶୁଣେ; କର୍ଣ୍ଣେଲ୍ ସଂଯୋଗଗୁଡ଼ିକୁ ପ୍ରତି-କୋର୍ କ୍ୟୁଗୁଡ଼ିକୁ ବଣ୍ଟନ କରେ। ସମାନ ଇଣ୍ଟରଫେସ୍ `/tmp/.s.PGSQL.<port>` ଆକାରର ସ୍ଥାନୀୟ ସକେଟ୍‌ଗୁଡ଼ିକୁ ମଧ୍ୟ ସମର୍ଥନ କରେ।
+- ଷ୍ଟାର୍ଟଅପ୍ ପ୍ୟାକେଟ୍ ମେଜର୍ ଭର୍ସନ୍ 3ର ଯେକୌଣସି ମାଇନର୍ ଭର୍ସନ୍‌କୁ ସ୍ୱୀକାର କରେ; 3.2 ଠାରୁ ଉଚ୍ଚ ମାଇନର୍ ଭର୍ସନ୍‌ଗୁଡ଼ିକୁ ଫଲ୍‌ବ୍ୟାକ୍ ପାଇଁ ସର୍ଭରକୁ ହସ୍ତାନ୍ତର କରାଯାଏ, ଯାହା `NegotiateProtocolVersion` ପଠାଏ। ଟ୍ରାନ୍ସପୋର୍ଟ ସ୍ତର ଆଗକୁ ଗତିକରି ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ ନାହିଁ।
+- `SSLRequest` ସ୍ଥାନରେ [hio_tls](https://atomgit.com/net3/hio/tree/main/tls)କୁ ଅପଗ୍ରେଡ୍ କରେ; ସଂଯୋଗଗୁଡ଼ିକ ପ୍ରତି-କୋର୍ `NetCore::shared_pool()` ବଫର୍ ପୁଲ୍ ସେୟାର୍ କରେ।
+- ପ୍ରଥମ ବାଇଟ୍ `0x16` ହେଲେ, ପ୍ରତ୍ୟକ୍ଷ TLS (`sslnegotiation=direct`) ପ୍ରଭାବଶାଳୀ ହୁଏ: ପ୍ରଥମେ ପିକ୍ କରାଯାଏ ଯେପରି ବାଇଟ୍‌ଗୁଡ଼ିକ କର୍ଣ୍ଣେଲ୍ ରିସିଭ୍ କ୍ୟୁରେ ରହେ; TLS ସ୍ତର ପ୍ରିଫିକ୍ସ ଯୋଡ଼ିବା କିମ୍ବା `SSLRequest` ଅପେକ୍ଷା ନକରି ସିଧାସଳଖ ClientHello ପଢ଼େ।
+- `hio`ର `tls` ବୈଶିଷ୍ଟ୍ୟ ସକ୍ରିୟ ଥିଲେ, ଟ୍ରାଫିକ୍ kTLS ମାଧ୍ୟମରେ ଯାଏ: ହ୍ୟାଣ୍ଡଶେକ୍ ସମ୍ପୂର୍ଣ୍ଣ ହେବା ପରେ ଟ୍ରାଫିକ୍ କୀଗୁଡ଼ିକ କର୍ଣ୍ଣେଲ୍‌କୁ ହସ୍ତାନ୍ତର କରାଯାଏ ଏବଂ ୟୁଜର୍-ସ୍ପେସ୍ TLS ସ୍ଥିତି ଶୂନ୍ୟ କରାଯାଏ; ରେକର୍ଡ ସୀମାରେ କର୍ଣ୍ଣେଲ୍ ଦ୍ୱାରା ରିପୋର୍ଟ କରାଯାଇଥିବା `-EIO` (ପିୟର୍ `close_notify`)କୁ ଏକ ସ୍ୱଚ୍ଛ EOFରେ ସାମାନ୍ୟ କରାଯାଏ।
+- `NetCfg::tls_mode`ରେ `Disabled`, `Allow` ଏବଂ `Require` ରହିଛି: କୌଣସି ସର୍ଟିଫିକେଟ୍ କନଫିଗର୍ କରାଯାଇନଥିଲେ, `Allow` ଡିଗ୍ରେଡ୍ ହୋଇ `Disabled` ହୁଏ, ଯାହା ଶୂନ୍ୟ-ସର୍ଟିଫିକେଟ୍ ଷ୍ଟାର୍ଟଅପ୍ ସକ୍ଷମ କରେ; `Require` ପ୍ଲେନ୍‌ଟେକ୍ସଟ୍ `StartupMessage` ପାଇଁ SQLSTATE `28000` ଫେରାଏ।
+- TLS ସର୍ଟିଫିକେଟ୍‌ଗୁଡ଼ିକ `TlsAcceptorSlot` ମାଧ୍ୟମରେ ପ୍ରତି-କୋର୍ ହଟ୍-ସ୍ୱାପ୍ କରାଯାଏ; SIGHUP ଫାଇଲ୍‌କୁ ପୁନଃପଠନ କରାଏ, ଯେତେବେଳେ ଚାଲିଥିବା ହ୍ୟାଣ୍ଡଶେକ୍‌ଗୁଡ଼ିକ ପୁରୁଣା ସର୍ଟିଫିକେଟ୍ ସହିତ ଜାରି ରହେ।
+- `PgStream` ପ୍ରଥମ ପଠନ ସମୟରେ ବଫର୍ ପୁଲ୍‌ରୁ କେବଳ 4 KiB ବ୍ଲକ୍ ଋଣ ନିଏ; ସାଧାରଣ ଫ୍ରେମ୍‌ଗୁଡ଼ିକ କପି କରାଯାଏ ନାହିଁ। ନିଷ୍କ୍ରିୟ ଅବସ୍ଥାରେ କୌଣସି ପଠନ/ଲେଖନ ବଫର୍ ରଖାଯାଏ ନାହିଁ; ନିଷ୍କ୍ରିୟ ଅପେକ୍ଷା କେବଳ `AsyncReadable::readable()`କୁ ଘେରିଥାଏ, ଏବଂ ଟାଇମ୍‌ଆଉଟ୍ ଚାଲିଥିବା `io.read`କୁ ବାତିଲ କରେ ନାହିଁ।
+- ପ୍ଲେନ୍‌ଟେକ୍ସଟ୍ ଏବଂ kTLS—ଉଭୟ ସଂଯୋଗକୁ `into_idle` ମାଧ୍ୟମରେ `IdleState`କୁ ଡିହାଇଡ୍ରେଟ୍ କରି `hio::idle::IdleTcpSet`ରେ ରଖାଯାଇପାରେ; `from_idle` ପରବର୍ତ୍ତୀ ପଠନଗୁଡ଼ିକୁ ପୁନରାରମ୍ଭ କରେ ଏବଂ ବଫର୍‌ଯୁକ୍ତ ବାଇଟ୍ ରହିଥିଲେ `WouldBlock` ଫେରାଏ। ପ୍ରଥମ ପ୍ଲେନ୍‌ଟେକ୍ସଟ୍ ପଠନ `recv_managed()` ମାଧ୍ୟମରେ ଯାଏ।
+- `CancelHub` `CancelReq`କୁ `pid % core_cnt` ମାଧ୍ୟମରେ ସେସନର କୋର୍‌କୁ ପଠାଏ; `CancelRegistry` କେବଳ ଏକ 16-ବାଇଟ୍ କି-ଆଧାରେ MAC ସଂରକ୍ଷିତ କରେ, ଏବଂ `derive_cancel_secret` `pid`, ସଂଯୋଗ ଜେନେରେସନ, ଏବଂ ପ୍ରୋଟୋକୋଲ୍ ଭର୍ସନ୍‌ରୁ statelessly କି ଡିରାଇଭ୍ କରେ।
+- `Shutdown` `watch_shutdown_with` ଏବଂ `hio::chan` close broadcast ଦ୍ୱାରା active ହୁଏ; `wait()` କୌଣସି polling interval ବ୍ୟବହାର କରେ ନାହିଁ।
+- କ୍ଲାଇଣ୍ଟଟି `connect_tcp` (Happy Eyeballs v2) ଏବଂ `connect_uds` dialingକୁ ଏକୀକୃତ କରେ; `PgReplClient` outbound logical replication ସଂଯୋଗ ପ୍ରଦାନ କରେ।
 
 ## ବ୍ୟବହାର
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// ସ୍ଟାର୍ଟଅପ୍ ପାକେଟ୍ ପରେ ପ୍ରତ୍ୟେକ ପ୍ରୋଟୋକଲ୍ ଫ୍ରେମ୍ ଏକୋ କର।
+// startup packet ପରେ ପ୍ରତ୍ୟେକ protocol frame echo କରେ।
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // ପାଣ୍ଡିଂ ରିଡ୍-ରିକ୍ୱେସ୍ଟ ନଥିଲେ ତୁରନ୍ତ ରି-ୱ୍ରାଇଟ୍, ଡିଲେ-ଏକ୍ସ୍ଟ୍ଡ୍ ଆକ୍ନୋ ଉଚ୍ଚେ।
+    // କୌଣସି read pending ନହେଲେ ତୁରନ୍ତ ଫେଲେ ଲେଖାଏ, delayed ACKକୁ ବାଚ୍ଛିନ୍ନ କରେ।
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-ମଲ୍ଟି-କୋର ରଣ୍ଟାଇମ୍ ପାଇଁ `#[hio::main(core_cnt = 2, mode = "each")]` ବ୍ୟବହାର କର; ପ୍ରତ୍ୟେକ କୋ ସମାନ ବାଇଣ୍ଡିଂ-ଲଜିକ୍ ଚଲାଉନ୍ତି ହିଁ ଆଡ୍ରେସ୍ ପୁନରୁପଯୋଗ ହୁଏ। ପୂର୍ଣ୍ଣ ଉଦାହରଣ `examples/echo.rs` ରେ।
+multi-core ରଫାଇମ୍ ପାଇଁ `#[hio::main(core_cnt = 2, mode = "each")]` ବ୍ୟବହାର କରନ୍ତୁ; ପ୍ରତ୍ୟେକ କୋର୍ ସମାନ bind logic ଚାଳନା କରେ ଯାହା ଦ୍ୱାରା address share ହୁଏ। ଏକ ସମ୍ପୂର୍ଣ୍ଣ ଉଦାହରଣ ପାଇଁ `examples/echo.rs` ଦେଖନ୍ତୁ।
 
-## ଇଣ୍ଟରଫେସ୍
+## API
 
 ### ଲିସେନିଂ
 
-- `Listener::bind_tcp`: `bind_reused` ଦ୍ୱାରା TCP ବାଇଣ୍ଡ; ଅନେକ କୋ ସମାନ ଆଡ୍ରେସ୍ ବାଇଣ୍ଡ କରିପାରିବେ।
-- `Listener::bind_uds`: Unix ଡୋମେନ୍ ସୋକେଟ୍ ବାଇଣ୍ଡ; `uds_path(port)` PostgreSQL ଡିଫଲ୍ଟ ପାଥ୍ ଦିଏ।
-- `Listener::accept`: କଣେକସନ୍ ଗ୍ରହଣ ଓ ଆବଶ୍ୟକ ସମୟରେ `SSLRequest`/TLS ନେଗୋସିଏସନ୍ ସମ୍ପୂର୍ଣ୍ଣ; `Incoming::Conn` କିମ୍ବା `Incoming::Cancel` ଫେରାଏ।
-- `Listener::serve`: ପ୍ରତ୍ୟେକ ସେସନ୍ ଇନଲାଇନ୍ ପ୍ରୋସେସ୍; ସମସମାନ୍ତର ସେସନ୍ `anydb_net::CoreServer` କୁ ସିଡ୍ୟୁଲ୍ ହୁଏ।
-- `NetCfg`: ଫ୍ରେମ୍-ଚ୍ୟାନେଲ୍, TLS, `TlsMode`, କ୍ୟାନସେଲ୍-ରୂଟିଂ, ସ୍ଟାର୍ଟଅପ୍-ଟାଇମାଉଟ୍ ଓ `TCP_NODELAY` (ଡିଫଲ୍ଟ ଅନ) ସେଟ୍; `tcp_defer_accept`, `keep_alive` ଓ `tcp_user_timeout` ଯଥାକ୍ରମେ `TCP_DEFER_ACCEPT`, `TCP_KEEP*` ଓ `TCP_USER_TIMEOUT` କୁ ମ୍ୟାପ୍, ଡିଫଲ୍ଟ ଅଫ୍, ଅପସନ୍ ବାକେଣ୍ଡ୍ ସପର୍ଟ ନକଲେ କେବଳ ଡିବଗ୍-ଲଗ୍ ରେଖେ ଗ୍ରହଣ ରୋକ ନକରେ; `effective_tls_mode` ବାସ୍ତବିକ ନୀତି ଦିଏ।
-- ଲିସେନିଂରେ `SO_RCVBUF`/`SO_SNDBUF` ସେଟ୍ ନହୁଏ; ରିସିଭ୍/ସେଣ୍ଡ ବଫର କର୍ନେଲ୍‌କୁ ଅଟୋମ୍ୟାଟିକ୍ ଟ୍ୟୁନିଂ ପାଇଁ ଛାଡ଼ି ଦିଆଯାଏ।
+- `Listener::bind_tcp`: `bind_reused` ମାଧ୍ୟମରେ TCP bind କରେ; ଏକାଧିକ କୋର୍ ସମାନ address bind କରିପାରେ।
+- `Listener::bind_uds`: Unix domain socket bind କରେ; `uds_path(port)` PostgreSQL default path ପ୍ରଦାନ କରେ।
+- `Listener::accept`: ଏକ ସଂଯୋଗ accept କରେ ଏବଂ ଆବଶ୍ୟକ ମତେ `SSLRequest`/TLS negotiation ସମ୍ପୂର୍ଣ୍ଣ କରେ, `Incoming::Conn` କିମ୍ବା `Incoming::Cancel` ପରିସରଣ କରେ।
+- `Listener::serve`: ପ୍ରତ୍ୟେକ session inline handle କରେ; concurrent sessions `anydb_net::CoreServer` କୁ uniform ଭାବରେ dispatch ହୁଏ।
+- `NetCfg`: frame channels, TLS, `TlsMode`, cancel routing, startup timeout, ଏବଂ `TCP_NODELAY` (default ରେ enabled) configure କରେ; `tcp_defer_accept`, `keep_alive`, ଏବଂ `tcp_user_timeout` ଯଥାକ୍ରମେ `TCP_DEFER_ACCEPT`, `TCP_KEEP*`, ଏବଂ `TCP_USER_TIMEOUT` କୁ ମ୍ୟାପ୍ କରେ, ସମସ୍ତ default ରେ off—ଯଦି backend କୌଣସି option ସହ୍ୟ କରେ ନାହିଁ, accept ବିରାମ ନକରି ଏକ debug log ରେକର୍ଡ କରେ; `effective_tls_mode` ବର୍ତ୍ତମାନର enforcement policy ରିପୋର୍ଟ କରେ।
+- ଶ୍ରୋତାମାନେ `SO_RCVBUF`/`SO_SNDBUF` ସେଟ୍ କରନ୍ତି ନାହିଁ; ରିସିଭ୍ ଏବଂ ସେଣ୍ଡ ବଫର୍‌ଗୁଡ଼ିକ କର୍ଣ୍ଣେଲ୍‌ର ସ୍ୱୟଂଚାଳିତ ଟ୍ୟୁନିଂ ଉପରେ ଛାଡ଼ିଦିଆଯାଏ।
 
-### ସେସନ୍
+### ସେସନ୍‌ଗୁଡ଼ିକ
 
-- `Conn::read_startup`: ସ୍ଟାର୍ଟଅପ୍ ପାକେଟ୍ ପଢ଼େ।
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: ଟାଇପେଡ୍ ଫ୍ରେମ୍ ରିଡ୍/ୱ୍ରାଇଟ୍।
-- `PgStream::buffered_in`: ବଫର୍ଡ କିନ୍ତୁ ଅପରେଟ୍ ନହେଉଥିବା ରିକ୍ୱେସ୍ଟ ବାଇଟ୍ ସଂଖ୍ୟା।
-- `PgStream::pending_out`: ଫ୍ଲସ୍ ପାଇଁ ଅପେକ୍ଷାରେ ଥିବା ରିସ୍ପନ୍ସ ବାଇଟ୍ ସଂଖ୍ୟା।
-- `Conn::into_idle` / `Conn::from_idle`: ଆଇଡଲ୍ କଣେକସନ୍ ଡିହାଇଡ୍ରେସନ୍ ଓ ପ୍ରତିଷ୍ଠା; `PgStream::into_idle` ରିଡ୍/ୱ୍ରାଇଟ୍ ବଫର ଥିଲେ `Error::IdleWouldBlock` ଫେରାଏ।
+- `Conn::read_startup`: ଷ୍ଟାର୍ଟଅପ୍ ପ୍ୟାକେଟ୍ ପଢ଼େ।
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: ଟାଇପ୍‌ଯୁକ୍ତ ଫ୍ରେମ୍ I/O।
+- `PgStream::buffered_in`: ବଫର୍ କରାଯାଇଥିବା କିନ୍ତୁ ଏପର୍ଯ୍ୟନ୍ତ ବ୍ୟବହୃତ ହୋଇନଥିବା ଅନୁରୋଧ ବାଇଟ୍‌ର ସଂଖ୍ୟା।
+- `PgStream::pending_out`: ଫ୍ଲଶ୍ ହେବାକୁ ଅପେକ୍ଷା କରୁଥିବା ପ୍ରତିକ୍ରିୟା ବାଇଟ୍‌ର ସଂଖ୍ୟା।
+- `Conn::into_idle` / `Conn::from_idle`: ନିଷ୍କ୍ରିୟ ସଂଯୋଗଗୁଡ଼ିକୁ ଡିହାଇଡ୍ରେଟ୍ ଏବଂ ପୁନରୁଦ୍ଧାର କରେ; `PgStream::into_idle` ସେଣ୍ଡ କିମ୍ବା ରିସିଭ୍ ବଫର୍ ଏପର୍ଯ୍ୟନ୍ତ ରହିଥିଲେ `Error::IdleWouldBlock` ଫେରାଏ।
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: ପ୍ଲେନ୍‌ଟେକ୍ସ୍ଟ୍, ମିକ୍ସଡ୍ ଓ କମ୍ପଲ୍ସୋରି TLS; `Require` ପ୍ଲେନ୍‌ଟେକ୍ସ୍ଟ୍ ସ୍ଟାର୍ଟଅପ୍ ରିଜେକ୍ଟ କରି `28000` ମ୍ୟାପ୍ କରେ।
-- `TlsSource::pem` / `der`: ସିର୍ଟିଫିକେଟ୍ ଉତ୍ସ, PEM ଫାଇଲ୍ କିମ୍ବା ରନ୍-ଟାଇମ୍ ଉତ୍ପାଦିତ DER ସମର୍ଥିତ।
-- `TlsAcceptorSlot::new` / `with_pool`: ନିଜ କୋର୍‌ରେ acceptor ସୃଷ୍ଟି କରେ, ସାଧାରଣ ବୁଫର୍ ପୁଲ୍ ବ୍ୟବହାର କରେ।
-- `TlsAcceptorSlot::reload` / `install`: ସିର୍ଟିଫିକେଟ୍ ପୁନଃ ପଢ଼ିବା କିମ୍ବା ଅଦଳବଦଳ କରିବା।
-- `TlsAcceptorSlot::arm_reload`: SIGHUP ସ୍ୱୟଂଚାଳିତ ହୋଟ୍ ସ୍ୱାପ୍।
+- `TlsMode::{Disabled, Allow, Require}`: ପ୍ଲେନ୍‌ଟେକ୍ସଟ୍, ମିଶ୍ରିତ ଏବଂ ବାଧ୍ୟତାମୂଳକ TLS; `Require` ପ୍ଲେନ୍‌ଟେକ୍ସଟ୍ ଷ୍ଟାର୍ଟଅପ୍‌କୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ ଏବଂ `28000` ସହ ମ୍ୟାପ୍ ହୁଏ।
+- `TlsSource::pem` / `der`: ସର୍ଟିଫିକେଟ୍ ଉତ୍ସ, PEM ଫାଇଲ୍ କିମ୍ବା ରନ୍‌ଟାଇମ୍‌ରେ ଜେନେରେଟ୍ କରାଯାଇଥିବା DERକୁ ସମର୍ଥନ କରେ।
+- `TlsAcceptorSlot::new` / `with_pool`: ଏକ ବଫର୍ ପୁଲ୍ ସେୟାର୍ କରି ଏହି କୋର୍ ପାଇଁ ଏକ ଆକ୍ସେପ୍ଟର୍ ସୃଷ୍ଟି କରେ।
+- `TlsAcceptorSlot::reload` / `install`: ସର୍ଟିଫିକେଟ୍‌କୁ ପୁନଃଲୋଡ୍ କିମ୍ବା ପ୍ରତିସ୍ଥାପନ କରେ।
+- `TlsAcceptorSlot::arm_reload`: SIGHUP ଉପରେ ସ୍ୱୟଂଚାଳିତ ହଟ୍-ରିପ୍ଲେସ୍‌ମେଣ୍ଟ।
 
-### କ୍ୟାନ୍ସଲ୍ ଓ ଶଟଡାଉନ୍
+### ବାତିଲ ଏବଂ ଶଟ୍‌ଡାଉନ୍
 
-- `CancelReq`: ନିର୍ଦ୍ଦିଷ୍ଟ-ଦୈର୍ଘ୍ୟ POD, pid, କି ଦୈର୍ଘ୍ୟ ଓ 256 ବାଇଟ୍ କି ବୁଫର୍ ବହନ କରେ; `new` 4 ରୁ 256 ବାଇଟ୍ ପ୍ରମାଣିତ କରେ, `secret_slice` ବୈଧ ପୂର୍ବାଂଶ ଗ୍ରହଣ କରେ।
-- `CancelHub::new`: ପ୍ରତ୍ୟେକ କୋର୍‌ରେ ଲକ୍-ମୁକ୍ତ ଇନ୍ବୋକ୍ସ ସୃଷ୍ଟି କରେ।
-- `CancelHub::pid_for` / `owner_of` / `route`: pid ଅନୁସାରେ ବାଣ୍ଟନ, ଲୋକେସନ୍ ଓ ପୂର୍ଣ୍ଣ `CancelReq` ରୁଟିଂ; `route_u32` ପୂର୍ବରୁ ଶୂନ୍ୟ-କି ଅଭିକ୍ରିୟା ସହ ସୁସଙ୍ଗତ।
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: ନିଜ କୋର୍ ସେସନ୍ ରେଜିଷ୍ଟରେସନ୍ ଓ ନିର୍ଦ୍ଦିଷ୍ଟ-ସମୟ ପ୍ରମାଣିକରଣ, ପ୍ରବେଶରେ କେବଳ 16 ବାଇଟ୍ MAC ସଂରକ୍ଷିତ; `register_u32` ପୂର୍ବ ଅଭିକ୍ରିୟା ସହ ସୁସଙ୍ଗତ।
-- `CancelRegistry::register_derived` / `derive_cancel_secret`: `pid`, `conn_epoch`, ପ୍ରୋଟୋକଲ୍ ଭର୍ସନ ଅନୁସାରେ ଅବସ୍ଥା-ମୁକ୍ତ `CancelKey` ଉତ୍ପାଦନ, ନିଷ୍କ୍ରିୟ ସେସନ୍‌କୁ କି ସଂରକ୍ଷଣ ଦରକାର ନୁହେଁ।
-- `is_ktls_close_notify`: kTLS ରେକର୍ଡ ସୀମାରେ `EIO` ଚିହ୍ନଟ କରିବା।
-- `serve_cancel`: ସେସନ୍ ଥିବା କୋର୍‌ରେ କ୍ୟାନ୍ସଲ୍ ଅନୁରୋଧ ସେବା କରେ, ପ୍ରମାଣିକରଣ ବିଫଳ ହେଲେ `AbortToken` ସକ୍ରିୟ ହେବ ନାହିଁ।
-- `Shutdown`: ସାଧାରଣ SIGINT/SIGTERM ଲେଚ୍ ଅଟ୍ ଓ ଶଟଡାଉନ୍ ବ୍ରୋଡକାଷ୍ଟର କ୍ଲୋନ୍, `wait` ଇଭେଣ୍ଟ-ଡ୍ରାଇଭେନ୍ ରୋଚିତ, `trigger` ମାନବୀୟ ସକ୍ରିୟକରଣ।
+- `CancelReq`: ଏକ ନିର୍ଦ୍ଧାରିତ-ଆକାରର POD, ଯାହା ଏକ pid, କୀ ଦୈର୍ଘ୍ୟ ଏବଂ 256-ବାଇଟ୍ କୀ ବଫର୍ ବହନ କରେ; `new` 4ରୁ 256 ବାଇଟ୍‌କୁ ବୈଧ କରେ, `secret_slice` ବୈଧ ପ୍ରିଫିକ୍ସ ଫେରାଏ।
+- `CancelHub::new`: ପ୍ରତ୍ୟେକ କୋର୍ ପାଇଁ ଏକ ଲକ୍-ଫ୍ରି ଇନ୍‌ବକ୍ସ ସୃଷ୍ଟି କରେ।
+- `CancelHub::pid_for` / `owner_of` / `route`: pid ଅନୁସାରେ ଏକ ସମ୍ପୂର୍ଣ୍ଣ `CancelReq`କୁ ଆଲୋକେଟ୍, ଖୋଜି ଏବଂ ରୁଟ୍ କରେ; `route_u32` ପୁରୁଣା ଜିରୋ-କୀ କଲ୍‌ଗୁଡ଼ିକ ସହ ସୁସଙ୍ଗତ।
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: କନ୍‌ଷ୍ଟାଣ୍ଟ-ଟାଇମ୍ ବୈଧୀକରଣ ସହ ଏହି କୋର୍‌ରେ ଏକ ସେସନ୍‌କୁ ପଞ୍ଜୀକରଣ କରେ; ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ କେବଳ 16-ବାଇଟ୍ MAC ସଂରକ୍ଷଣ କରେ; `register_u32` ପୁରୁଣା କଲ୍‌ଗୁଡ଼ିକ ସହ ସୁସଙ୍ଗତ।
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: `pid`, `conn_epoch` ଏବଂ ପ୍ରୋଟୋକଲ୍ ସଂସ୍କରଣରୁ ଷ୍ଟେଟ୍‌ଲେସ୍ ଭାବେ ଏକ `CancelKey` ଡେରାଇଭ୍ କରେ; ନିଷ୍କ୍ରିୟ ସେସନ୍‌ଗୁଡ଼ିକୁ କୀ ସଂରକ୍ଷଣ କରିବାକୁ ପଡ଼େ ନାହିଁ।
+- `is_ktls_close_notify`: kTLS ରେକର୍ଡ ସୀମାରେ `EIO` ଚିହ୍ନଟ କରେ।
+- `serve_cancel`: ସେସନ୍ ଯେଉଁ କୋର୍‌ରେ ରହିଛି, ସେଠାରେ ବାତିଲ ଅନୁରୋଧଗୁଡ଼ିକୁ ଗ୍ରହଣ କରେ; ବୈଧୀକରଣ ବିଫଳତା `AbortToken` ଟ୍ରିଗର୍ କରେ ନାହିଁ।
+- `Shutdown`: ସେୟାର୍ କରାଯାଇଥିବା SIGINT/SIGTERM ଲ୍ୟାଚ୍ ଏବଂ ଶଟ୍‌ଡାଉନ୍ ବ୍ରଡ୍‌କାଷ୍ଟ୍‌କୁ କ୍ଲୋନ୍ କରେ; `wait` ଇଭେଣ୍ଟ୍-ଡ୍ରାଇଭ୍ଡ ଭାବେ ବ୍ଲକ୍ କରେ, `trigger` ମ୍ୟାନୁଆଲ୍ ଭାବେ ଆରମ୍ଭ କରେ।
 
-### କ୍ଲାଇଏଣ୍ଟ
+### କ୍ଲାଏଣ୍ଟ୍
 
-- `connect_tcp`: Happy Eyeballs v2, ନାମ ପ୍ରଥମେ ଦ୍ୱି-ସ୍ଟାକ୍ ରିଜଲଭନ୍, ପରେ ଅନ୍ତର୍ଗତ ରେସିଂ।
-- `connect_uds`: ସ୍ଥାନୀୟ ସକେଟ୍ ଡାଇାଲିଂ।
-- `dial`: `Endpoint` ଅନୁସାରେ ଏକୀକୃତ ଚୟନ।
-- `ReplCfg`, `PgReplClient`: `replication=database` ସହିତ ଆରମ୍ଭ, SCRAM-SHA-256 ଓ୍ୱେରିଫିକେସନ୍, ବିକଳ୍ପ ଯୁଜର-ସ୍ତର TLS (କି ନିସ୍କାସନ ନାହିଁ), `start_replication` `START_REPLICATION` ପଠାଏ ଓ `CopyBothResponse` ପର୍ଯ୍ୟନ୍ତ ସେବା କରେ, ତା'ପରେ `XLogData`, `PrimaryKeepalive` ଓ `StandbyStatusUpdate` ପଠା ଓ ଗ୍ରହଣ; `stream_mut` ଅନ୍ୟ ରିପ୍ଲିକେସନ୍ କମାଣ୍ଡ ପାଇଁ ସମାନ ଫ୍ରେମ୍ ଚ୍ୟାନେଲ୍ ପୁନଃବ୍ୟବହାର କରିଥାଏ।
+- `connect_tcp`: Happy Eyeballs v2, ପ୍ରଥମେ ଡୁଆଲ୍-ଷ୍ଟାକ୍ ପାଇଁ ହୋଷ୍ଟନେମ୍‌କୁ ରିଜଲ୍ଭ କରେ, ତା’ପରେ ସଂଯୋଗଗୁଡ଼ିକୁ ଅନ୍ତରାଳରେ ଚାଲାଏ।
+- `connect_uds`: ଏକ ସ୍ଥାନୀୟ ସକେଟ୍‌ ସହ ସଂଯୋଗ କରେ।
+- `dial`: `Endpoint` ଆଧାରରେ ସମାନ ଭାବେ ଚୟନ କରେ।
+- `ReplCfg`, `PgReplClient`: `replication=database` ସହିତ ଆରମ୍ଭ, SCRAM-SHA-256 ପ୍ରମାଣୀକରଣ, ବିକଳ୍ପ user-space TLS (key extraction ବିହୀନ); `start_replication` `START_REPLICATION` ପଠାଏ ଏବଂ `CopyBothResponse` ପର୍ଯ୍ୟନ୍ତ ଉପଭୋଗ କରେ, ତା'ପରେ `XLogData`, `PrimaryKeepalive`, ଏବଂ `StandbyStatusUpdate` କାଠାମୋକା କରେ; `stream_mut` ଅନ୍ୟ replication commands ସମାନ frame channel ପୁନଃବ୍ୟବହାର କରିବାକୁ ସୁ ଇକରାଏ।
 
-## ଡିଜାଇନ୍ ବିନ୍ଦୁ
+## ଡିଜାଇନ୍ ଉଲ୍ଲେଖନୀୟ ବିଷୟଗୁଡ଼ିକ
 
-ପଠନ ବୁଫର୍ `BufPool` ରୁ ବାଧ୍ୟ କରାଯାଏ: ପ୍ରଥମ ବ୍ଲକ୍ 4 KiB ନିର୍ଦ୍ଧାରିତ, ଗୋଟିଏ ଫ୍ରେମ୍ ଗୋଟିଏ-ଦୁଇଟି ପଠନ ଭିତରେ ପହଞ୍ଚିଲେ ସିଧାସଳଖ ବାଧ୍ୟ କରାଯାଏ, ଫ୍ରେମ୍-ପ୍ରତି କୋପି ହୁଏ ନାହିଁ। 64 KiB ପୁଲ୍ ସୀମା ଅତିକ୍ରମ କରା ଫ୍ରେମ୍ ଘଟଣା ବୁଫର୍କୁ ଫେରିଥାଏ, କ୍ଷମତା ବର୍ତ୍ତମାନ ଆକାର ଅନୁସାରେ ଦ୍ୱିଗୁଣିତ ହୁଏ, ପଠନ ଆମୂର୍ତ୍ତ O(n) ଥାଏ; ସମ୍ପୂର୍ଣ୍ଣ ଖପ୍ପା ହେବା ପରେ 4 ଟି ପଠନ ବ୍ଲକ୍ ଅତିକ୍ରମ କରିଥିବା ବୁଫର୍ ମୁକ୍ତ ହୁଏ, ଲେଖା ବୁଫର୍ flush ପରେ ତୁରନ୍ତ ସ୍ଥାନାନ୍ତର ହୁଏ, ନିଷ୍କ୍ରିୟ ସଂଯୋଗ ଯୁଜର-ସ୍ତର ବୁଫର୍ ଅବକାଶ ନିଏ ନାହିଁ।
+Read buffers `BufPool` ରୁ lease କରାଯାଏ: ପ୍ରଥମ block 4 KiB ଠାରେ ନିର୍ଦ୍ଦିଷ୍ଟ, ଏବଂ ଯେତେବେଳେ frame ଏକ କିମ୍ବା ଦୁଇଟି reads ମଧ୍ୟରେ ଆସେ, ସେତେବେଳେ ତାହା ପ୍ରତ୍ୟକ୍ଷ ଭାବରେ borrow ହୁଏ, per-frame copying ବିହୀନ। 64 KiB pool ସୀମା ଉଦ୍ଭେଦୀ frames heap buffer କୁ fallback କରେ, capacity ବର୍ତ୍ତମାନର ଆକାର ଆଧାରରେ ଦ୍ୱିଗୁଣିତ ହୁଏ ଏବଂ reads କୁ amortized O(n) ସମୟ ନେଇଥାଏ; ସମ୍ପୂର୍ଣ୍ଣ ଉପଭୋଗ ପରେ, 4 read blocks ଠାରୁ ଅଧିକ buffers release କରାଯାଏ। Write buffers flush ପରେ ତୁରନ୍ତ ପ୍ରତ୍ୟାହୃତ ହୁଅନ୍ତି, ଏବଂ idle connections କୌଣସି user-space buffers ଦୃଷ୍ଟିରେ ରଖନ୍ତି ନାହିଁ।
 
-ଲେଖା ପାର୍ଶ୍ୱରେ ଫ୍ରେମ୍ ଅନୁସାରେ ବ୍ୟାଚ୍ ଅକଳନ। ବ୍ୟାଚ୍ ପ୍ରଥମ ଅଂଶର କ୍ଷମତା ଅତିକ୍ରମ କଲେ ଦ୍ୱିତୀୟ ଅଂଶ ଆରମ୍ଭ ହୁଏ, ପ୍ରଥମ ଅଂଶକୁ ପୂର୍ଣ୍ଣ ଭାବରେ ବଡ଼ ବୁଫର୍କେ କୋପି କରାଯାଏ ନାହିଁ; flush `hio_buf::IoPair` ଦ୍ୱାରା ଦୁଇଟି ଅଂଶକୁ ଗୋଟିଏ `writev` କୁ ଦିଏ, ପାଇପଲାଇନ୍ ପ୍ରତିକ୍ରିୟା ସାଧାରଣତଃ ଗୋଟିଏ ସିଷ୍ଟମ୍ କଲ୍ ସୃଷ୍ଟି କରେ।
+Writes frame ପିଞ୍ଧା batch-କରାଯାଏ। ଯେତେବେଳେ ଏକ batch ପ୍ରଥମ segment ର capacity ଅତିକ୍ରମ କରେ, ବଡ଼ buffer କୁ ସମ୍ପୂର୍ଣ୍ଣ ପ୍ରଥମ segment copy କରିବା ପରିବର୍ତ୍ତେ ଏକ ଦ୍ୱିତୀୟ segment ଖୋଲାଯାଏ; flush `hio_buf::IoPair` ମାଧ୍ୟମରେ ଉଭୟ segments କୁ ଏକା `writev` କୁ ହାତରେ ପିଣ୍ଡେଦିଏ, ତେଣୁ pipelined responses ସାଧାରଣତଃ ଏକ system call ରେ ଶେଷ ହୁଏ।
 
-TLS ବିନ୍ୟାସ rustls `Arc` ମାଧ୍ୟମରେ ଧରି ରଖେ, ଏହା ଏହି crate ର ଏକମାତ୍ର ସାଧାରଣ ସୀମା; ସଂଯୋଗ ସ୍ଥାପନ ପରେ ପ୍ରତ୍ୟେକ କୋର୍ କେବଳ `Rc<TlsAcceptor>` ଓ `Rc<BufPool>` ରଖେ।
+TLS configurations rustls ଦ୍ୱାରା `Arc` ପଛରେ ରଖାଯାଏ—ଏହି crate ରେ ଏକମାତ୍ର shared boundary; connection ସ୍ଥାପିତ ହେବା ପରେ, ପ୍ରତ୍ୟେକ core କେବଳ `Rc<TlsAcceptor>` ଏବଂ `Rc<BufPool>` ରଖିଥାଏ।
 
-କ୍ୟାନ୍ସଲ୍ ଅନୁରୋଧ ଯେକୌଣସି କୋର୍‌ରେ ପହଞ୍ଚିପାରେ, `CancelHub` କେବଳ pid ଅନୁସାରେ ଇନ୍ବୋକ୍ସ ଚୟନ କରେ, ଲକ୍ ପରିଚୟ କରେ ନାହିଁ; ଲକ୍ଷ୍ୟ କୋର୍ ନିର୍ଦ୍ଦିଷ୍ଟ-ସମୟ ତୁଳନାରେ 16 ବାଇଟ୍ MAC କିମ୍ବା ଉତ୍ପାଦିତ କି ପ୍ରମାଣିତ କରେ, ଯାଞ୍ଚ ଉତ୍ତୀର୍ଣ୍ଣ ପରେ ନିଜ କୋର୍‌ର `AbortSource` ସେସନ୍ କୁ ସୂଚନା ଦିଏ।
+Cancellation requests ଯେକୌଣସି core ରେ ପହଞ୍ଚିପାରେ; `CancelHub` pid ମାତ୍ର ଦ୍ୱାରା inbox ଚୟନ କରେ, କୌଣସି lock ଇଣ୍ଟ୍ରୋଡ଼ୁ ନାହିଁ। Target core constant-time comparison ମାଧ୍ୟମରେ 16-byte MAC କିମ୍ବା derived key ମଂଗଳ କରେ, ଏବଂ ମଂଗଳ ପରେ ଏହି core ର `AbortSource` session କୁ ସୂଚିତ କରେ।
 
-ପ୍ରମାଣିକ TLS `MSG_PEEK` ଦ୍ୱାରା କେବଳ ଗୋଟିଏ ବାଇଟ୍ ଖୋଜେ, ପ୍ରାପ୍ତ ଚାଲକୁ ଖପ୍ପା ନ କରେ; ହ୍ୟାଣ୍ଡସେକ୍, ଓ୍ୱେରିଫିକେସନ୍ ଓ ରିପ୍ଲିକେସନ୍ ଫ୍ରେମ୍ ସମସ୍ତେ ସମାନ `PgStream` ଓ କୋର୍-ପ୍ରତି ବୁଫର୍ ପୁଲ୍ ପୁନଃବ୍ୟବହାର କରନ୍ତି।
+Direct TLS `MSG_PEEK` ବ୍ୟବହାର କରି receive queue ଉପଭୋଗ ନକରି ଏକ byte probe କରେ; handshakes, authentication, ଏବଂ replication frames ସମସ୍ତେ ସମାନ `PgStream` ଏବଂ per-core buffer pool ପୁନଃବ୍ୟବହାର କରନ୍ତି।

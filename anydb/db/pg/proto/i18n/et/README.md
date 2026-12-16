@@ -1,12 +1,12 @@
 # anydb_pg_proto
 
-PostgreSQL v3 protokolli puhas Rust kodeerija-dekodeerija: kliendi- ja serveripooled, SCRAM-SHA-256 kahepoolne käepuristus, `anydb_base::Datum`-iga ühilduv teksti- ja binaarformaadid ning loogiliseks kopeerimiseks vajalikud `CopyBoth` ja `pgoutput` v1–v4 kodeerijad-dekodeerijad.
+Puhas Rusti kodeerija PostgreSQLi v3 traatprotokollile: esikülje ja tagakülje sõnumid, kahepoolne SCRAM-SHA-256 käekohv, teksti- ja binaarformaadid, mis on ühilduvad `anydb_base::Datum`-iga, ning `CopyBoth` ja `pgoutput` v1–v4 kodeerijad loogiliseks replitseerimiseks.
 
-Ei sõltu asünkroonsest käituskeskkonnast ega hoia soketti. Sõnumid laenavad otse vastu võetud baitide; kodeerimisel kirjutatakse kutseja rakendatud `WireBuf`-i, võrgukiht võib neid otse puhverdatud saatmisplokkidesse kirjutada ja täita tagasi neljabaitise pikkuse. Fragmenteerimise ja pakettide liitmise eest vastutab võrgukiht; see crate kontrollib ainult ühe raami baite arvu ja parameetrite arvu.
+Puudub async-ajastuse sõltuvus, puudub pistikupesa omandiõigus. Sõnumid laenavad vastuvõetud baite otse; kodeerimine kirjutab kasutaja rakendatud `WireBuf`-i, mille võrgukiht saab otse kirjutada pufereeritud saatmispufferitesse ja täita neljabaite pikkuse kohapeal. Raamimine ja ühendamist käsitleb võrgukiht; see crate kontrollib ainult iga raami baitide arvu ja parameetrite arvu.
 
-Laiendatud päringute `Parse` parameetrite OID-id, `Bind` parameetrite väärtused ja vormaadikoodid salvestatakse tavaliste suuruste korral otse sisemises püsipuhvris (8 parameetrit, 2 vormaadikoodi); iga sõnum ei eralda nende loenditele eraldi mäluheapi. Alles sisemise mahutavuse ületamisel tagastatakse heapile.
+Laiendatud päringute puhul salvestatakse `Parse` parameetri OID-id, `Bind` parameetri väärtused ja formaadikoodid otse kuni tavaliste suurusteni (8 parameetrit, 2 formaadikoodi); nende loendite jaoks ei tehta iga sõnumi kohta heap'allocatsiooni. Heap'allocatsioon algab alles siis, kui sise-mahtuvus on ületatud.
 
-Käivitamisetapp toetab v3.0 kuni v3.2: `CancelRequest` ja `BackendKeyData` võtme pikkus analüüsitakse kaabli pikkuse järgi; v3.2 võib kanda 4 kuni 256 baiti pikkust võtit. `PG19_PARAMETER_STATUS` annab standardparameetrid, mis tuleks pärast PG 19 käivitamise lõpetamist tagasi saata.
+Algusfaas toetab v3.0 kuni v3.2: `CancelRequest` ja `BackendKeyData` võtmepikkus lugitakse traadil olevast pikkusest, ja v3.2 suudab kanda võtmeid suurusega 4 kuni 256 baiti. `PG19_PARAMETER_STATUS` loetleb standardparameetrid, mida server peaks teatama pärast PG 19 algfaasi lõppemist.
 
 ## Kasutamine
 
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Käivitusparameetrid laenavad builderi; need peavad jääma ellu enne kodeerimise lõpetamist
+  // Algusparameetrid laenavad ehitajast; need peavad jääma elus kuni kodeerimise lõpuleviimiseni
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Päring ja Sync on kaks naabersõnumit; analüüsija võtab need järjest samast baitide lõigust
+  // Päring ja sünkroonimine on kaks külgnevat sõnumit; parser eraldab need järjestikku samast baitide lõigust
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // Laiendatud täisarvud kasutavad fikseeritud OID-d ja suurotsu binaarformaati
+  // Laiendatud täisarvud kasutavad fikseeritud OID-i ja big-endian binaarformaati
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Täielik näide asub failis `examples/wire_round_trip.rs`.
+Vaata `examples/wire_round_trip.rs` täieliku näite kohta.
 
-Dekodeerimise tulemused laenavad sisendbaitide, mistõttu tuleb eelmine sõnum enne järgmist analüüsi ära visata.
+Dekodeeritud tulemused laenutavad sisendbaididelt, seega tuleb eelnev sõnum enne järgmist parsimist hävitada.
 
 ### Autentimine
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Tegelikus deployment's on verifier pärit `pg_authid`-st
+  // Tootekeskkonnas pärineb veeri `pg_authid`-st
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // Fikseeritud nonce hõlbustab korduvust; serverpoolne osa võib kasutada `ServerExchange::random`
+  // Kindel nonce tagab reprodutseeritavust; serverid saavad lülituda ServerExchange::random-i
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Täielik näide asub failis `examples/scram_handshake.rs`.
+Vaata `examples/scram_handshake.rs` täieliku näite kohta.
 
-## Liidesed
+## API
 
-### Käivitamine ja klient
+### Käivitamine ja esmaserver
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`-i `secret` on laenatud lõik, mille pikkus on piiratud 4–256 baidiga. Käivitusparameetrid pakuvad juurdepääsu parameetritele `user`, `database`, `options` ja `application_name`.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: protokolli versiooninumbrid; `SslRequest { direct }` märgib, et esimene bait on juba TLS ClientHello, s.t. otse TLS-ühendus.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 käivitamise läbirääkimiste parameetrid.
-- `StartupParamBuilder`: ühendab parameetripaarid kujul `name\0value`; `StartupParam` laenab nende baitide iteratsiooni.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `CancelRequest`-is olev `secret` on laenatud lõige pikkusega 4–256 baiti. Käivitamisparameetrid pakuvad `user`, `database`, `options` ja `application_name` ligipääsuaineid.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: protokoli versiooninumbrikud; `SslRequest { direct }` tähistab otsest TLS-ühendust, kus esimene bait on TLS ClientHello.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 käivitamiseläbirääkimise parameetrid.
+- `StartupParamBuilder`: liidab `name\0value` parameetripaaride; `StartupParam` laenutab oma baityIteratori.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: määrab, kas jagatud `p`-märgi analüüsitakse kui tava/MD5-parooli või SASL-vastust.
+- `AuthKind`: määrab, kas ühist `p`-märki interpreteeritakse tava/MD5 paroolina või SASL-vastusena.
 
-### Server
+### Tagaserver
 
 - `BeMessage`: kõik `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: täielikud väljad `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState`: viiebaitine SQLSTATE; levinud tingimused on esitatud seotud konstantidena: tehingu aegumine `25P04`, tühja tehingu aegumine `25P03`, lukustuse kättesaamatus `55P03`, tühja sessiooni aegumine `57P05`, ebaõnnestunud tehing `25P02`, surnud lukk `40P01` ja keelatud toiming aktiivses tehingus `25001`.
-- `FieldDescription`: veeru nimi, tabeli OID, atribuudi number, tüübi OID, laius, tüübi modifikaator ja vormaat; `new_array` loob ühemõõtmelise massiivveeru, tagastades `None`, kui elementide tüübil puudub massiivi OID.
+- `ErrorResponse`: kõik `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` väljad.
+- `SqlState`: viie tähe SQLSTATE; levinud tingimused on saadaval assotsieeritud konstantidena; sisaldab transaktsiooni aegumist `25P04`, inaktiivse transaktsiooni aegumist `25P03`, lukku ei ole saadaval `55P03`, inaktiivse sessiooni aegumist `57P05`, ebaõnnestunud transaktsiooni `25P02`, surnud lukku `40P01` ja toiming, mis on aktiivses transaktsioonis keelatud `25001`.
+- `FieldDescription`: veeru nimi, tabeli OID, atribuudi number, tüübi OID, laius, tüübi muudeti ja vorming; `new_array` loob ühemõõtmelise massiivi veeru, tagastades `None`, kui elemendi tüübil puudub massiivi OID.
 
-### Kodeerimine ja piirangud
+### Koodimist ja piiranguid
 
-- `WireBuf`: kodeerimise sihtliides; `Vec<u8>` on vaikimisi rakendus. Võrgukiht võib seda rakendada puhverdatud saatmisplokkide jaoks, et kirjutada sõnumid otse saatmisplokkidesse.
-- `MAX_FRAME_LEN`: vaikimisi ühe raami ülempiir on 64 MiB; sellest suuremat pikkust lükatakse tagasi.
-- `MAX_UNAUTH_FRAME_LEN`: enne autentimise lõpetamist kehtiv ühe raami ülempiir on 16 KiB, et vältida ebaautentitud ühenduste puhvri suurendamist.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: parameetrite, tulemveergude ja massiivielementide arvupiirangud.
-- `MAX_SASL_METHOD`: ühe autentimispäringu korral teatatavate SASL-mehhanismide maksimaalne arv.
-- `MAX_STARTUP_PACKET_LEN`: käivituspaketi maksimaalne suurus, vastavalt PostgreSQLi 10000 baitile.
+- `WireBuf`: kodeerimise sihtliides; `Vec<u8>` on vaikimisi rakendus; võrgukiht saab seda rakendada pooledatuse saatepuhverite jaoks, et kirjutada sõnumeid otse puhrisse.
+- `MAX_FRAME_LEN`: vaikimisi raami kohta piirang 64 MiB; selle piirangu ületav deklaritud pikkus lükatakse tagasi.
+- `MAX_UNAUTH_FRAME_LEN`: raami kohta piirang 16 KiB enne autentimise lõppemist, et takistada autentimata ühendustel puhrikasutust suurendamast.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: ülempiirangud parameetrite arvu, tulemuse veergude arvu ja massiivi elementide arvu kohta.
+- `MAX_SASL_METHOD`: ülempiirang SASL mehhanismide arvule, mida üks autentimispäring kuulutab.
+- `MAX_STARTUP_PACKET_LEN`: Maksimaalne käivituspaketi suurus, vastab PostgreSQL'i 10000 baidile.
 
-### Tüüpide OID ja Datum
+### Tüüpide OID-d ja datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: skalaar- ja massiivi-OID-ide ühtne kaardistamine, kasutades otse `anydb_pg_err::OidMap`-i ja `SqlType`-i ilma korduvat massiivi-OID-ide tablit üles hoidmata; `typlen` asendab fikseeritud laiusega tüüpe, `cstring` on `-2` ja `vector` on muutliku pikkusega.
-- `DynamicOidMap`: õpib replikatsioonivoos esinevatest `Type ('Y')`-st väljastaja dünaamilisi OID-sid ning võimaldab OID või tüübinime järgi kahesuunalist päringut väärtuste `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` ja `vector` kohta.
-- `encode_datum_text`, `encode_datum_binary`: täisarvud kirjutatakse otse väljundpuhvrisse `itoa` abil, ujukomakohad aga `zmij` abil.
-- `encode_datum_typed`: eristab veerusisese tüübi põhjal `inet`-i ja `cidr`-i tekstiprefikseid ning binaarset `is_cidr`-i märki; `timestamptz`-i teksti juurde lisatakse nihke `+00`.
-- `DecodeBuf`: teksti- ja binaardekodeerimine; teksti ja baitide jada puhul laenutatakse sisendit, `numeric`, escape'itud `bytea`, `vector` ja binaarne `varbit` puhul aga sisemist puhvrit.
-- Üle kirjutab `bool`-i, kõik täisarvulaiused, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` ja
-- `pg_lsn` dekodeeritakse kui `Uint8`, `varbit` tekstidekodeerimine annab `Text`, mõlemal puudub `Datum`-is eraldi variant.
-- `timestamp`i `infinity` ja mitmemõõtmelised massiivid jäävad `Datum`i esituse ulatusest välja, tagastatakse `Unsupported` viga.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: ühemõõtmeliste massiivide tekst- ja binärvorm, elementi kaupa kodeerimine deklaritud tüübi järgi.
-- `encode_record_binary`, `decode_record_binary`: anonüümse liitstruktuuri `record` (OID 2249) binaarsed väljajärjestused; väljade kasutlik koormus säilitatakse igaühe vastava tüübi kohaselt ning võimalik on pesastada näiteks `text[]` massiive.
-- `encode_record_array_binary`, `decode_record_array_binary`: `_record` massiivi (OID 2287) binaarne ringkäik; massiivi päis ja iga elemendi pikkus analüüsitakse ühtlaselt fikse pikkusega struktuuriga.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` fikse pikkusega struktuurid, mis kasutavad suurotsalist `I32`/`U32`; massiivide ja liitstruktuuride eesliiteid ei lõigata enam käsitsi baitide nihe põhjal.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: `record`, `_record` ja `unknown` standard OID-d; `unknown` parameeter sidutakse nii teksti- kui ka binaarformaadis tekstina.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: ühendatud kaardistus skalaarsete ja massiivi OID-de vahel, kasutab otse `anydb_pg_err::OidMap`-i ja `SqlType`-i ilma korduvat massiivi OID-de tabelit hoidmata; `typlen` hõlmab fikseeritud laiusega tüüpe, `cstring` on `-2`, `vector` on muutuva pikkusega.
+- `DynamicOidMap`: õpib dünaamilisi OID-e publisheri kaudu, põhinedes `Type ('Y')`-l kopeerimisvõos; toetab kahepoolset otsingut OID või tüübinime järgi `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` ja `vector` jaoks.
+- `encode_datum_text`, `encode_datum_binary`: täisarvud kirjutatakse `itoa` abil ja ümararvud `zmij` abil otse väljundpuhvrisse.
+- `encode_datum_typed`: eristab teksti eelliidese ja binääri `is_cidr` lippu `inet` ja `cidr` vahel veerutüübi alusel; lisab `timestamptz` teksti lõppu `+00` nihke.
+- `DecodeBuf`: teksti ja binääri dekodeerimine; teksti- ja täidisestringid laenavad sisendist, samas `numeric`, escape'dud `bytea`, `vector` ja binääri `varbit` laenavad sisemisest puhvrist.
+- Kattealal on `bool`, kõik täisarvulaiused, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` ja `numeric`.
+- `pg_lsn` dekodeeritakse `Uint8`-iks ja `varbit` tekst dekodeeritakse `Text`-iks; ühelgi neist puudub `Datum`is spetsiaalne variand.
+- `infinity` väärtus `timestamp`-i ja mitmemõõtmelised massiivid jäävad `Datum`i esitatava ulatuse piiride taha; tagastatakse `Unsupported` viga.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: ühemõõtmeliste massiivide teksti- ja binäärikuju, kus iga element kodeeritakse tema deklaritud tüübi järgi.
+- `encode_record_binary`, `decode_record_binary`: anõüümne kompositsioonskeemi `record` (OID 2249) binääriväljade jada; väljaväärtused jäetakse sellisena vastavate tüüpide järgi, ja massiivid nagu `text[]` võivad olla omavahel nestitu.
+- `encode_record_array_binary`, `decode_record_array_binary`: binääri suunaring `_record` massiivide jaoks (OID 2287); massiivi päis ja iga elemendi pikkus parsitakse üheterselt fikseeritud suuredusega struktuuri kaudu.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy` fikseeritud suuredusega struktuurid, mis kasutavad suurbaasnet `I32`/`U32`; massiivi ja kompositsioonskeemi eesmärgid ei lõigata enam käsitsi baasoffseti järgi.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: standardseadmed OID konstandid `record`, `_record` ja `unknown` jaoks; `unknown` parameetrid sidutakse tekstina nii teksti- kui ka binäärikuju puhul.
 
 ### SCRAM ja MD5
 
-- `ServerSecret`: `SCRAM-SHA-256$<iteratsioonide_arv>:<sool>$<StoredKey>:<ServerKey>` vormingu analüüsimine, genereerimine ja väljund.
-- Klient ja server rakendavad enne PBKDF2 paroolile SASLprep'i (RFC 4013); normaliseerimise võimatuse korral kasutatakse algupäraseid baidid, sarnaselt PostgreSQL'ile.
-- `ServerExchange`: serveri poolne kolmeastmeline käepigistus; `client_first` tagastab `server-first-message`, `client_final` kontrollib tõendit ja tagastab `server-final-message`.
-- `ClientExchange`: kliendi käepigistus; `first`, `final_message`, `verify_server_final`.
-- `md5_password`: PostgreSQL' vanemaealise `md5(md5(password || user) || salt)` vastuse genereerimine.
+- `ServerSecret`: parsib, genereerib ja annab välja `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- M nii kliend kui ka server rakendavad paroolile PBKDF2 eelnevalt SASLprep (RFC 4013); kui normaliseerimine pole võimalik, tehakse taandamine toorbahtidele, mis on kooskõlas PostgreSQLiga.
+- `ServerExchange`: kolmepositsiooniline serveri poolne käsitlus; `client_first` tagastab `server-first-message`-i, `client_final` kontrollib tõendust ja tagastab `server-final-message`-i.
+- `ClientExchange`: kliendi poolne käsitlus; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: toodab vanavarvulise PostgreSQLi `md5(md5(password || user) || salt)` vastuse.
 
-### Loogiline kopeerimine
+### Lõgiline replikatsioon
 
-- `ReplMsg`: `CopyBoth` voos esinevad `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) ja `HotStandbyFeedback` (`'h'`); kodeerimisel välise `CopyData` märgist ei kasutata ning `parse` võtab samuti vastu selle kasuliku koormuse.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate` ning v2 voogedastatavad transaktsioonid, v3 `BeginPrepare ('b')`/kaheastmeline kinnitamine ja v4 laiendatud `StreamAbort`; `Prepare` ja `StreamPrepare` on sama paigutusega ning mõlemad algavad `flag`-iga. Alates v2 järgneb voogedastatava transaktsiooni `xid` kohe pärast `Message`/`Type`/`Relation` märgibaiti ning on saadaval ka `parse_in_stream`.
-- `PgOutputVersion`: `V1` kuni `V4`; v2/v3 puhul sisaldab `StreamAbort` ainult `xid` ja `subxid`, v4 lisab `abort_lsn` ja `abort_time`; kodeerimine ja dekodeerimine valivad paigutuse rangelt versiooni järgi.
-- `TupleData`, `TupleValue`, `OldTuple`: neli veerguväärtuse tüüpi `'n'`, `'u'`, `'t'`, `'b'` – nullkopeerimisel raamibaitide laenamine.
-- `PgLsn`: `X/YYYYYYYY` kuuekümnendsüsteemis kuvamine ja parsimine; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` annavad 2000-01-01 ajastu nihke.
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) ja `HotStandbyFeedback` (`'h'`) `CopyBoth` voogus; kodeerimine jätab vahele välimise `CopyData` märgi ning `parse` võtab samamoodi vastu koormuse.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, lisaks v2 voogtransaktsioonid, v3 `BeginPrepare ('b')`/kahefaasiline ning v4-laienenud `StreamAbort`; `Prepare` ja `StreamPrepare` jagavad sama paigutust, mõlemad algavad `flag`-ga. Alates v2-st asetavad voogtransaktsioonid `xid` kohe `Message`/`Type`/`Relation` märgibaidi järel ning `parse_in_stream` on ette nähtud.
+- `PgOutputVersion`: `V1` kuni `V4`; `StreamAbort` kaasab v2/v3 ainult `xid` ja `subxid`, v4 lisab `abort_lsn` ja `abort_time`; kodeerimine ja dekodeerimine valivad rangelt paigutuse versiooni järgi.
+- `TupleData`, `TupleValue`, `OldTuple`: nelja veeru väärtustüübi `'n'`, `'u'`, `'t'`, `'b'` raamibaitide nullikopeerimisel laenamine.
+- `PgLsn`: `X/YYYYYYYY` kuvamine ja parsimine 16-algses süsteemis; `PG_EPOCH_UNIX_MICRO` ja `PG_EPOCH_UNIX_DAY` pakuvad nihkeid 2000-01-01 algajast.

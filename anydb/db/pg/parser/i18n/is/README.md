@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL-undirlagi: einu skrefi skanneðr DFA-orðaskilari, flött `AstArena` og endurkvæmur niðurbrjótandi greinir.
+PostgreSQL 19 SQL framvista: DFA-orðtakari í einni ferli, flett `AstArena` og endurtekin niðurfallsgreining.
 
-Þekkir fyrirspurnir, DML, DDL, heimildir, viðskipti, greiningarsetningar, fjölnotendaútvíkkun og rökfræðilega afritunarskipanir, og veitir útvíkaðar heiltölugerðir frá `i8`..`u128` ásamt ` $n`- og `:name`-breytum.
+Umfangsemdin nær yfir fyrirspurnir, DML, DDL, heimildir, viðskipti, greiningarliyði, útpenningar yfir fleiri stofnanir og rökfræðilega endurgjöf, með stækkuðum heiltölutegundum frá `i8`..`u128` og `$n` / `:name` breytum.
 
-Auðkenni og fastir lána beint úr frumkóðanum, en lykilorð flokkast með `phf`-tafli á þýðingartíma; setninga-, tjáninga- og liðhnútar eru geymdir í samfelldum hnútasafni og aðgengildið með `StmtId`, `ExprAstId` og `NodeList`; enginn einstakur hnútur býr til `Box` eða innfelldan `Vec`.
+Auðkenningar og fastgildi eru lánuð beint úr uppsjónum; lykilorð eru flokkuð með `phf` töflu í endurskriftartíma. Liðir fyrir fyrirspurnir, segðir og kláusulur liggja í samfelldum liðapóli sem er tilgreindur með `StmtId`, `ExprAstId` og `NodeList`; enginn lið á sér `Box` eða innilokkuðan `Vec`.
 
 ## Notkun
 
-Greinið fyrirspurn og athugið CTE og mengisreikninga:
+Greina fyrirspurn og skoða CTE og mengiátök:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Greina endurkvæmt CTE
+  // Greina endurtekn CTE
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Greinið DML og athugið árekstrarhöndlun og `RETURNING`:
+Greina DML og skoða samrekjasvörun og `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Fjölraðað VALUES, ON CONFLICT og RETURNING
+  // Margraðar VALUES, ON CONFLICT og RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Notið `parse_expression` þegar aðeins er greint tjáningu:
+Notaðu `parse_expression` þegar aðeins segðir eru greindar:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Útvíkaðar gerðir og nafngreindar breytur
+  // Útstæktar tegundir og nefndar stillingar
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Þekking setninga
+## Fjöldeiling fyrirfalla
 
-Fyrirspurnir og gagnaviðgerðir:
+Skipjunir og gagnvinnsla:
 
-- `SELECT`: `WITH [RECURSIVE]`, mengisreikningar, hópsetningar, gluggar, `ORDER BY`/`LIMIT`/`FETCH`, röðulás, `FROM`-föll, `WITH ORDINALITY` og `ROWS FROM`.
-- Vektaraðgerðirnar `<->`, `<=>`, `<#>` og `<+>` eru greindar samkvæmt almennu forgangi aðgerða og má nota í útkomudálka,
-- `INSERT`: fjölröð `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- Málfræðihömlun fyrir `DO SELECT` í PG 19: vantar `RETURNING`, vantar árekstramark eða gildar árekstur við `RETURNING WITH` – öll skila `42601` á greiningartíma; þegar aðeins ein hlið er breytt skilar skýrt gildi sem ber sama nafn og sjálfgefið `old`/`new` á hinari hlið einnig villu.
-- `UPDATE`: `SET`-verðmætaskipti, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, mengjaaðgerðir, hópunarmengja, gluggar, `ORDER BY`/`LIMIT`/`FETCH`, línumörk, `FROM`-fall, `WITH ORDINALITY` og `ROWS FROM`.
+- Vigraaðgerðir `<->`, `<=>`, `<#>`, `<+>` eru skýrðar með almennri aðgerðarforrétt og geta komið fyrir í markgildum, `WHERE` og `ORDER BY`.
+- `INSERT`: fjölraðar `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` mótunarreglur: þegar `RETURNING` vantar, skrifmarkmið vantar, eða heiti í `RETURNING WITH` streymir, er villunúmerið `42601` aflgað við skýringu; þegar aðeins eitt hlið er endurritað, krefur skilgreint heiti sem streymir við sjálfgefnu `old`/`new` á hinum hlið líka villu.
+- `UPDATE`: `SET`-tilvísun, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, tenging við uppsprettu, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/slóð/`PROGRAM`, uppspretta með spurningu og allir valkostir.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, tengingarefni, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/slóð/`PROGRAM`, spurningarefni og allar valformir.
 
-DDL og heimildir:
+DDL og réttindi:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT` og umslutbreytur á borð við `tenant` í `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` og viðbótarstikur slíkt og `org` með `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Dálakröfur, töflukröfur, aðallyklar og framlyklar, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` með `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, auðkennidalar.
-- `UNIQUE`, `CONCURRENTLY`, `INCLUDE` fyrir `INDEX`, hlutvísar og aðgangsaðferðir, þar á meðal samrunuflokkar `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` hjá `hnsw`/`ivfflat`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (dálkalisti og `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: tengingarrás, lista yfir birtingar, `REFRESH`, `ENABLE`/`DISABLE` og valkostir.
+- Stikuskilyrði, tafluskilyrði, megin- og utanskilastikur, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` með `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` og auðkennistak.
+- `INDEX` með `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, hlutskilgögn og aðgangaraðferðir, þar á meðal `vector_l2_ops`, `vector_cosine_ops` og `vector_ip_ops` aðgerðaflokkar fyrir `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (stikulist og `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: tengigreining, útgefnalisti, `REFRESH`, `ENABLE`/`DISABLE` og valmöguleikar.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Öryggi á röðastigi: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- Rótunaröryggi: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Stýring og greining:
+Stjórntök og greining:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- Valkostir `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` og `FORMAT` fyrir `EXPLAIN`, auk `DO $$ ... $$`.
-- Úthlutunarskipanir: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` með `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` og `FORMAT` valmöguleika, sem og `DO $$ ... $$`.
+- Aðgerðarskrif: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-PostgreSQL-setningar sem ekki eru mótaðar hvor fyrir sig (eins og `REINDEX`) varðveita lykilorð og umfang með `Stmt::Generic` eftir að staðfesting á samþættingu svigrúma gengur fyrir sig; ólögmætar setningar sem byrja á óþekktu orði eða tölusetti valda beint villu.
+PostgreSQL-skipanir sem ekki eru einstaklega tilgreindar (t.d. `REINDEX`) varðveita lykilorðin og svið sitt sem `Stmt::Generic` eftir að hafa farið í gegnum klæmmaaukgreiðslu; ógildar skipanir sem byrja á óekku orði eða tölustaf er hikað við sem villur.
 
-Textasamskiptareglan hjá walsender er greind með sjálfstæðum aðgöngupunkti, án þess að fara í gegnum SQL-orðaskipti, og yfirskrifar `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` og `START_REPLICATION`.
+Walsender textupplýsna endurgreiningarsamningurinn er greindur í gegnum sérhæft inngangspunkt sem umgengir SQL-læserinn og tekur um `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` og `START_REPLICATION`.
 
-## Viðmót
+## Iðnagrunnar
 
-### Aðgöngupunktar
+### Inngangspunktar
 
-- `parse`: Greinir fleiri setningar sem aðskildar eru með `;` og skilar `Parsed` (`AstArena` og lista yfir `StmtId` á efsta stigi).
-- `parse_with`: Greinir fleiri setningar samkvæmt `ParseOpt`; hægt er að lækka hámarksdýpt endurkvæmdar.
-- `parse_expression`: Greinir eina tjáningu og skilar vettvang og `ExprAstId`.
-- `parse_expression_with`: Greinir eina tjáningu samkvæmt `ParseOpt`.
-- `parse_replication_cmd`: Greinir eina afritunarskipun frá walsender og skilar `ReplicationCmd`.
-- `Lexer`: Framleiðir `Token` eitt af öðru.
-- `lookup`: Leitar í lykilorðaskrá sem er gerð við þýðingartíma.
+- `parse`: Greinir margar `;`-aðskildar skipanir og skilar `Parsed` (``AstArena`` og listann af efsta stigs `StmtId`-hlutum).
+- `parse_with`: Greinir margar skipanir samkvæmt `ParseOpt`; endurgreiningargjáðarmörk geta verið lækkuð.
+- `parse_expression`: Greinir eitt uttalsmál og skilar búnið og `ExprAstId`.
+- `parse_expression_with`: Greinir eitt uttalsmál samkvæmt `ParseOpt`.
+- `parse_replication_cmd`: Greinir walsender endurgreiningarskipun og skilar `ReplicationCmd`.
+- `Lexer`: Gefur út `Token`-hluti einn í einu.
+- `lookup`: Skautnar samanstæðu lykilorðatöflu.
 
-### Hnútapollur
+### Hnútabúðir
 
-- `AstArena`: Einn hnútapollur og undirhnútatengipollur; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32`-vísahandföng; `Span` skráir bætisbil.
-- `NodeList`: Samfelld bil undirhnúta; `list_slice` og `list_iter` þurfa enga úthlutun.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` og `Generic`.
+- `AstArena`: Eitt hnútabúð og undirhnúta tengisafn; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` vísindamælar; `Span` skráa bytubil.
+- `NodeList`: Samfelld undirhnútabil; `list_slice` og `list_iter` krefjast ekkert úthlutunar.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` og `Generic`.
 
-### Tjáningar
+### Uttalsmál
 
-- `Expr`: Dálktilvísunir, fastar, breytur, ein- eða tvístiga aðgerðir, `IS`-forsendir, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, styrkt skipting, vísar, sviðsval, fallkall, `CASE`, fylki, röðunarmyndun, undirspurning, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: Afmörkuð heiti, tegundarbreytir, víddir fylkis og greindur `SqlType`.
+- `Expr`: dálkaviðburðir, fastanir, breytur, einni/greiddar aðgerðir, `IS`-greiningar, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, umritanir, undirvísar, reitval, fallakall, `CASE`, röð, línuskipanir, undirskautanir, `EXISTS`, `COLLATE`, `AT TIME ZONE` og `DEFAULT`.
+- `TypeName`: skilgreind heiti, tegundarleiðanir, ródarmæðir og greindur `SqlType`.
 
-### Greiningarupplýsingar
+### Skýringar
 
-- `Error`: Flokkur, skilaboð, lína, dálkur og bætisfjarlægð; `sqlstate` skilar `42601`, `54001` eða `22025`, `to_pg_diag` með staðsetningu á netinu.
-- Ef innfelld dýpt fer yfir `ParseOpt::max_depth` (sjálfgefið 192, núll virkjar sjálfgefið) skilar `stack depth limit exceeded`.
+- `Error`: flokkur, skilaboð, lína, dálkur og bytuafstæða; `sqlstate` skilar `42601`, `54001` eða `22025`; `to_pg_diag` inniheldur netskipulögð stöðu.
+- Ef vörpunargjáðin yfirskvar `ParseOpt::max_depth` (sjálfgefið 192; núllgildi endurheimtir sjálfgefið), er `stack depth limit exceeded` skilað.
 
-## Endurkomugát
+## Tilbægingargáta
 
-Samþættingarprófanir lesa öll Tier-1-prófunarsöfn úr `tool/pg_manifest.json` og greina setningar í `pg/src/test/regress/sql` hverja fyrir sig.
+Samsörunartest hlaða allar flokk 1-testsuðir úr `tool/pg_manifest.json` og greina hverja yfirlausn í `pg/src/test/regress/sql` eina í einu.
 
-Aðeins er sleppt neikvæðum dæmum sem `expected` merkir sem villur, auk psql-breytuútvíkkana (`:name`) og klóma eins og `\p`/`\r` fyrir fyrirspurnarminni sem sendast ekki til þjónsins; allar hinar Tier-1-setningar greinast án mistaka.
+Aðeins neikvæð dæmi sem merkt eru sem villur í `expected`, og prófunarhlutir sem sendir eru aldrei á þjón—til dæmis psql-breytileiddanir (`:name`) og `\p`/`\r` spurnarborfsskipanir—eru sleppt; allar aðrar flokk 1-yfirlausnir verða að greinast án villna.

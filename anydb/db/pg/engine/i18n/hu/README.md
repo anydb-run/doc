@@ -1,20 +1,20 @@
 # anydb_pg_engine
 
-Beágyazott PostgreSQL 19-es motor. A könyvtárat, az üléseket, a DDL-t, a DML-t, a rutinokat, a második szintű állapotot és a logikai replikációt olyan statikus modulokká állítja össze, amelyeket egy vinyulapi-protokoll-kiszolgáló vezérelhet.
+Beépített PostgreSQL 19-es motor. A katalógust, az ülést, a DDL-t, a DML-t, a rutinokat, a másodlagos szintű állapotot és a logikai replikációt egyetlen, a hálózati protokoll szervertől vezérelt statikus modulba tömöríti.
 
-## Milyen problémát old meg?
+## A megoldott probléma
 
-A PostgreSQL végrehajtási veremje jóval nagyobb, mint maga a vinyulapi-protokoll. Ha a motort és a protokoll-kiszolgálót egyetlen alkalmazásrétegi csomagba keverjük, a többi motort arra kényszerítjük, hogy kapcsolódjon ehhez az elemzőhöz és végrehajtóhoz, az alkalmazásréteg pedig olyan mértékben felduzzad, hogy már nehezen ellenőrizhető.
+A PostgreSQL futtatóvereme jóval nagyobb, mint maga a hálózati protokoll. A motor és a protokollszerver egyetlen alkalmazásrétegi dobozba történő egyesítése arra kényszeríti a többi motort, hogy ezt az elemzőt és futtatót is bekapcsolja, miközben az alkalmazásréteget annyira felfújja, hogy azt már nehéz ellenőrizni.
 
-Ez a crate kizárólag a PostgreSQL motorját tartalmazza:
+Ez a doboz kizárólag a PostgreSQL motorral kapcsolatos részeket tartalmazza:
 
-- A könyvtár tartós tárolása, a bérlői könyvtár és a leírók gyorsítótára
-- Az ülés végrehajtásának teljes lánca: `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, partíciók, indexek, triggerek és PL/pgSQL-rutinok
-- Második szintű állapot (HNSW, GIN, teljes szöveges keresés, túlcsordulásos kiírás)
-- Kétkirányú logikai replikáció és bővítmény-bővítési gazdagép
+- A katalógus tartósítása, a szervezeti katalógus és a leírók gyorsítótára
+- Ülésvégrehajtás: a teljes `parser -> plan -> exec -> sysview -> gen` folyamat
+- DDL, DML, partícionálás, indexek, triggerek és PL/pgSQL-rutinok
+- Másodlagos szintű állapot (HNSW, GIN, teljes szöveges keresés, spill)
+- Kétirányú logikai replikáció és a bővítménykiterjesztés-gazda
 
-A protokolltól független Keyspace, a könyvtárváltozások előfizetése, a GC és a konfiguráció a [`anydb_runtime`](https://crates.io/crates/anydb_runtime) csomagból származik; a vinyulapi-protokoll-kiszolgáló pedig az `anydb_pg_server` csomagból.
+A protokollfüggetlen Keyspace, a katalógusváltozás-előfizetés, a GC és a konfiguráció a [`anydb_runtime`](https://crates.io/crates/anydb_runtime) modulból származik; a hálózati protokoll szervert pedig az `anydb_pg_server` biztosítja.
 
 ## Használat
 
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-A `PgModule` valódi bérlői hitelesítést, bejövő replikációt, `pgoutput` kimenetet és vinyulapi-protokoll-kiszolgáló-típust köt össze; az alkalmazásréteg közvetlenül regisztrálhatja, helyettesítő megvalósítás nélkül.
+A `PgModule` összekapcsolja a valódi szervezeti hitelesítést, a bejövő replikációt, a `pgoutput` kimenetet és a hálózati protokollszerver típusait; az alkalmazásréteg közvetlenül regisztrálja, így nincs szükség helyettesítő csökevényekre.
 
 ## Jellemzők
 
-- Üres jellemző: maga a motor
-- `mock`: engedélyezi a beágyazott TiKV/PD-szimulátort teszteléshez és egygépes hibakereséshez
-- `pg_abi`: a natív C-bővítmény-gazdagéphez kapcsolódik
-- `builtin_all` és egyedi bővítmény-jellemzők (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): engedélyezik a beépített bővítményeket
+- Nincs bekapcsolt jellemző: a motor alapja
+- `mock`: beépített TiKV/PD-szimulátort engedélyez teszteléshez és egycsomópontos hibakereséshez
+- `pg_abi`: összekapcsolja a natív C-bővítménykiterjesztés-gazdát
+- `builtin_all` és az egyes bővítményjellemzők (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): engedélyezik a beépített bővítményeket
 
-A `mock` nem kerül be a kiadási összeállításba.
+A `mock` ki van zárva a kiadási összeállításokból.

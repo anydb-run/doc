@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# Unrhyw wall Oracle

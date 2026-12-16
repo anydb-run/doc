@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-PostgreSQL 19 PL/pgSQL kompilators, interpretators un izņēmumu apakšdarījumu dzinējs.
+PostgreSQL 19 PL/pgSQL kompilētājs, interpretētājs un izņēmumu apakštransakciju dzinējs.
 
-Tas kompilē `CREATE FUNCTION`, `CREATE PROCEDURE` un anonīmos `DO` blokus indeksētā IR formātā, kas tiek izpildīts attiecīgajā `hio` reaktorā; mainīgo slotes tiek numurētas kompilācijas laikā, un izpildlaikā tās tieši nolasa, izmantojot indeksus uz `Vec<OwnedDatum>`, neveicot vārdu meklēšanu.
+Tas kompilē `CREATE FUNCTION`, `CREATE PROCEDURE` un anonīmos `DO` blokus indeksētā IR, kas darbojas uz saistošā `hio` reaktora; mainīgo sloti tiek numurēti kompilācijas laikā un lasīti tieši pēc indeksa caur `Vec<OwnedDatum>` izpildes laikā, bez vārda meklēšanas.
 
 ## Lietošana
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Katram kodolam sava kešatmiņa; trāpījuma gadījumā tieši atkārtoti izmanto jau kompilēto IR.
+  // Viena kešatmiņa uz kodolu; pie trāpījuma kompilētais IR tiek atkārtoti izmantots tieši.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Reālais izpildītājs piesaista prepare/execute TiKV darījumiem un katalogam.
+// Istabais izpildītājs savieno prepare/execute ar TiKV transakcijām un katalogu.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -59,29 +59,29 @@ impl PlSqlHost for MyHost {
 }
 ```
 
-## Iespējas
+## Spējas
 
-- Parametri un atgriešanas vērtības: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalāri, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Kontrolplūsma: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinamiskais `EXECUTE ... USING`.
-- Izņēmumi: nonākot blokā ar `EXCEPTION`, tiek ielikts slēpts saglabāšanas punkts; pēc noķeršanas tiek atceltas tikai šajā blokā veiktās rakstīšanas un jaunās pesimistiskās bloķēšanas, lokālie mainīgie paliek, darījums turpina darboties (netiek sūtīts `25P02`), un tiek aizpildīti `GET STACKED DIAGNOSTICS` dati.
-- Darījumu kontrole: tikai augstākā līmeņa neatomiskajam `CALL procedure()` ir atļauts `COMMIT`/`ROLLBACK`; skaidros darījumos, parastās funkcijās, trigeros un `EXCEPTION` blokos tiek atgriezts `2D000`. Pār `COMMIT` pastāvošais `FOR rec IN SELECT` kursors tiek materializēts, sākoties ciklam.
-- `LANGUAGE sql` iekšējā analīze: `InlineEligibility` pārbauda mainīgumu, atkārtotu izvērtēšanu, `STRICT` atbilstību, `SECURITY DEFINER`, funkcijas līmeņa `SET` un rekursīvo izsaukumu ciklus.
+- Parametri un atgrieztie tipi: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalarie tipi, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Kontroles plūsma: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinamisks `EXECUTE ... USING`.
+- Izņēmumi: ieejot blokā ar `EXCEPTION`, tiek ievietots implīcijā savepoint; pēc izņēmuma noķeršanas atpakaļizvirzīti tiek tikai rakstīšanas darbības un jaunās pesimistiskās bloķēšanas, kas veiktas šajā blokā; lokālie mainīgie tiek saglabāti, transakcija paliek izmantojama (neienākot `25P02`), un `GET STACKED DIAGNOSTICS` tiek aizpildīts.
+- Darbības kontrole: tikai augstākā līmeņa neatomārais `CALL procedure()` pieļauj `COMMIT`/`ROLLBACK`; skaidras darbības, parastās funkcijas, izpildnieki un `EXCEPTION` bloki atgriež `2D000`. `FOR rec IN SELECT` kursors, kas šķērso `COMMIT`, tiek materializēts, kad cikls sākas.
+- `LANGUAGE sql` iebūvētā analīze: `InlineEligibility` pārbauda maināmību, atkārtoto novērtēšanu, `STRICT` saskaņu, `SECURITY DEFINER`, funkcijas līmeņa `SET` un rekursīvu izsaukumu ciklus.
 
 ## Semantika
 
-- `DECLARE ... CONSTANT` obligāti jānorāda sākuma vērtība; piešķiršana konstantēm tiek noraidīta kompilācijas laikā; rakstot `NULL` mainīgajam ar `NOT NULL`, tiek ziņots par `22004`.
-- `GET CURRENT DIAGNOSTICS` pieņem tikai `ROW_COUNT`; `GET STACKED DIAGNOSTICS` pieņem izņēmuma laukus, bet, ja nav aktīva apstrādātāja, ziņo par `0Z002`.
-- `AND` / `OR` īsina izvērtēšanu saskaņā ar SQL trīsvērtu loģiku, tādēļ `false AND expr` neizvērtē `expr`.
-- Ieejot blokā, tiek atiestatītas šajā blokā deklarētās slotes; cikla iekšienē esošs `DECLARE` bloks katrā iterācijā sākas ar tukšu mainīgo kopu.
-- `END` atzīmei jābūt saskaņotai ar bloka vai cikla atzīmi, bet iekšējie bloki jābeidz ar semikolonu.
-- Funkcija ar `OUT` parametriem un `RETURNS SETOF record` atgriež rindas, izmantojot `RETURN NEXT;`; skalāra funkcija ar `OUT` parametriem izpildes beigās atgriež izejas rindu.
+- `DECLARE ... CONSTANT` ir jābūt ar sākotnējo vērtību; piešķiršana konstantei tiek noraidīta kompilācijas laikā; `NULL` ierakstīšana `NOT NULL` mainīgajā izraisa `22004`.
+- `GET CURRENT DIAGNOSTICS` pieņem tikai `ROW_COUNT`; `GET STACKED DIAGNOSTICS` pieņem izņēmumu laukus un izraisa `0Z002`, ja aktīvs apstrādātājs neeksistē.
+- `AND` / `OR` veic saīsināto novērtēšanu saskaņā ar SQL trīs vērtību loģiku, tāpēc `false AND expr` neizvērtē `expr`.
+- Ieiegājot blokā, tiek atiestatītas tam deklarētās vietas; `DECLARE` bloks iekš cikla katrā iterācijā sākas ar tukšiem mainīgajiem.
+- `END` apzīmējumam ir jāatbilst tā bloka vai cikla apzīmējumam; iekļauti bloki ir jānoslēdz ar punktu ar komatu.
+- `RETURNS SETOF record` funkcija ar `OUT` parametriem atgriež rindiņas ar `RETURN NEXT;`; skalāra funkcija ar `OUT` parametriem atgriež izvades rindiņu, kad izpilde sasniedz galu.
 
-## Arhitektūra
+## Dizains
 
-`PlSqlHost` ir bezizmaksu `!Send` traits; izsaukējs to nodod iekšpusē vienam kodolam, izmantojot statisku izplatīšanu. Interpretators saimniekam nodod tikai SQL tekstu un parametrus; arī izteiksmēs ietvertie funkciju izsaukumi un tipu pārveidojumi tiek apstrādāti saimnieka pusē, tādēļ šeit nav atkarības no kataloga vai tipu I/O.
+`PlSqlHost` ir nulle-izdevuma `!Send` traits; izsaukēji to pārraida ar statisko dispečēšanu viena kodola ietvaros. Interpretējs nodod hostam tikai SQL tekstu un parametrus, un funkciju izsaukumi un tipu pārvēršes izteiksmēs arī notiek caur hostu, tāpēc šis slānis nav atkarīgs no katalogiem vai tipu I/O.
 
-`LoweredRoutine` ir kompilācijas rezultāta sasalstais ieejas punkts, kas reducēts līdz `anydb_sql_vm`: tas glabā rutīnas nosaukumu un kopīgā virtuālā datora ieejas bloku, un `run` to izpilda izsaukuma kodolā saskaņā ar PostgreSQL izteiksmju semantiku. Kompilācijas pārstāvums var tikt turpināts attīstīts, bet izsaukējs paļaujas tikai uz šo parakstu.
+`LoweredRoutine` ir fiksēts ieejas punkts pēc kompilēta izlases pazemināšanas `anydb_sql_vm`: tas saglabā rutīnas nosaukumu un kopīgās virtuālās mašinas ieejas bloku, un `run` izpilda izsaukuma kodolā ar PostgreSQL izteiksmju semantiku. Kompilācijas attēlojums var turpināt attīstīties, savukārt izsaukēji ir atkarīgi tikai no šīs vienas signatūras.
 
-`EXCEPTION` saglabāšanas punktu dziļumu atklāj `PlSqlHost::savepoint_depth`; kad dziļums ir lielāks par nulli, `TableStore` atliek optimistisko `kv_flush`, lai izvairītos no situācijas, kad jau uz diska ierakstītas atslēgas nevar lokāli izņemt.
+Izglabāpunkta dziļums `EXCEPTION` tiek publicēts caur `PlSqlHost::savepoint_depth`; kad dziļums ir lielāks par nulli, `TableStore` atliek optimistisko `kv_flush`, lai izvairītos no tā, ka jau saglabātās atslēgas kļūst neiespējami dzēst lokāli.
 
-Funkciju kešatmiņa tiek indeksēta pēc OID vai avotteksta haša, un LRU uzturēšanai tiek izmantota intruzīva saistīta saraksta struktūra; meklēšana, pārcelšana augstākā vietā un izmešana visi darbojas `O(1)` laikā.
+Funkciju kešatmiņa ir indeksēta ar OID vai avota teksta hēšu un uztur LRU sarakstu ar invazīva saistīta saraksta palīdzību; meklēšanas, promovēšanas un izsvīšanas ir visas `O(1)`.

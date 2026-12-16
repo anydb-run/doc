@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-PostgreSQL 19 ning PL/pgSQL kompilyatori, interpretatori va istisno subtransaksiya dvigateli.
+PostgreSQL 19 PL/pgSQL kompilyatori, interpresatori va istisno alt-transaksiya dvigateli.
 
-U `CREATE FUNCTION`, `CREATE PROCEDURE` va anonim `DO` bloklarini indekslangan IR ga kompilyatsiya qilib, tegishli `hio` reaktorida bajaradi; o'zgaruvchan slotlar kompilyatsiya paytida raqamlanadi, ish vaqtida esa `Vec<OwnedDatum>` indeksi orqali bevosita o'qiladi, nom bo'yicha qidiruv amalga oshirilmaydi.
+Ushbu modul `CREATE FUNCTION`, `CREATE PROCEDURE` va anoniimli `DO` bloklarini indekslangan IR'ga kompilyatsiya qiladi; IR egasi bo'lgan `hio` reaktorda ishga tushiriladi; o'zgaruvchan slotlar kompilyatsiya vaqtida raqamlangan bo'lib, runtime paytida `Vec<OwnedDatum>` orqali to'g'ridan-to'g'ri indeks bo'yicha o'qiladi, nom bo'yicha qidiruv amalga oshirilmaydi.
 
 ## Ishlatish
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Har bir yadro uchun alohida kesh; mos kelishda kompilyatsiya qilingan IR bevosita qayta ishlatiladi.
+  // Har bir yadro uchun bitta kesh; peshshida kompilyatsiya qilingan IR to'g'ridan-to'g'ri qayta ishlatiladi.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Haqiqiy ijrochi `prepare/execute` amallarini TiKV transaksiyasi va katalogiga ulaydi.
+// Haqiqiy ijrochi prepare/execute'ni TiKV transaktsiyalari va katalogga ulaydi.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -63,25 +63,25 @@ impl PlSqlHost for MyHost {
 
 - Parametrlar va qaytariladigan qiymatlar: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalyarlar, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
 - Boshqaruv oqimi: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinamik `EXECUTE ... USING`.
-- Istisnolar: `EXCEPTION` bloki ichiga kirilganda yashirin saqlash nuqtasi yoziladi; qo'lga kiritilgandan keyin faqat shu blok yozgan ma'lumotlar va yangi pessimistik qulf ortga qaytariladi, mahalliy o'zgaruvchilar saqlanib qoladi, transaksiya qayta ishlatilishiga tayyor bo'lib qoladi (`25P02` holatiga o'tmaydi) va `GET STACKED DIAGNOSTICS` to'ldiriladi.
-- Transaksiya boshqaruvi: faqat eng yuqori darajadagi atomik bo'lmagan `CALL procedure()` `COMMIT`/`ROLLBACK` ga ruxsat beradi; ochiq transaktsiyalar, oddiy funksiyalar, triggerlar va `EXCEPTION` bloki ichida `2D000` qaytariladi. `COMMIT` orqali ajralgan `FOR rec IN SELECT` kursori siklga kirilganda allaqachon materializatsiya qilingan bo'ladi.
-- `LANGUAGE sql` ichki tahlili: `InlineEligibility` o'zgaruvchanlik, takroriy hisoblash, `STRICT` mosligi, `SECURITY DEFINER`, funksiya darajasidagi `SET` va rekursiv chaqiruv halqasini tekshiradi.
+- Istisnolar: `EXCEPTION` bloqiga kirish noyob savepoint qo'shaydi; qabul qilgandan so'ng faqat shu blokda bajarilgan yozishlar va yangi pesimistik blokirovkalar orqaga olib tashlanadi, mahalliy o'zgaruvchilar saqlanib qoladi, tranzaksiya foydalanish mumkin bo'lib qoladi (`25P02` holatiga tushmasdan) va `GET STACKED DIAGNOSTICS` to'ldiriladi.
+- Transaksiya nazorati: faqat yuqori darajadagi atom bo'lmagan `CALL procedure()` `COMMIT`/`ROLLBACK` ga ruxsat beradi; aniq transaksiyalar, oddiy funksiyalar, teginarlar va `EXCEPTION` bloklari `2D000` qaytaradi. `COMMIT` davrini qamrab olgan `FOR rec IN SELECT` kursori sikl boshlanganda materializatsiya qilinadi.
+- `LANGUAGE sql` ichki tahlil: `InlineEligibility` o'zgaruvchanlik, takroriy baholash, `STRICT` mosligi, `SECURITY DEFINER`, funksiya darajasidagi `SET` va rekursiv chaqirish sikllarini tekshiradi.
 
 ## Semantika
 
-- `DECLARE ... CONSTANT` albatta dastlabki qiymatga ega bo'lishi kerak; doimiy qiymatlarga yozish kompilyatsiya paytida rad etiladi; `NOT NULL` o'zgaruvchiga `NULL` yozilganda `22004` xatosi chiqariladi.
-- `GET CURRENT DIAGNOSTICS` faqat `ROW_COUNT` ni qabul qiladi; `GET STACKED DIAGNOSTICS` istisno maydonlarini qabul qiladi, faol protsessor mavjud bo'lmasa esa `0Z002` xatosini chiqaradi.
-- `AND` / `OR` SQL ning uch qiymatli mantiqiga muvofiq qisqartiriladi, shu sababli `false AND expr` ifodasida `expr` hisoblanmaydi.
-- Blok ichiga kirilganda shu blokda e'lon qilingan slotlar qayta o'rnatiladi; sikl ichidagi `DECLARE` bloki har bir iteratsiyada bo'sh o'zgaruvchilar to'plami bilan boshlanadi.
-- `END` belgisi blok yoki sikl belgisi bilan mos kelishi kerak, ichma-ich bloklar esa albatta nuqtali vergul bilan tugatilishi lozim.
-- `OUT` parametrlarga ega `RETURNS SETOF record` funksiyasi `RETURN NEXT;` orqali satrlarni qaytaradi; `OUT` parametrlarga ega skalyar funksiya bajarilish yakunida chiqish satrini qaytaradi.
+- `DECLARE ... CONSTANT` boshlang'ich qiymatga ega bo'lishi shart; konstantaga qo'yish kompilyatsiya vaqtida rad etiladi; `NOT NULL` o'zgaruvchiga `NULL` yozish `22004` xatoni keltirib chiqaradi.
+- `GET CURRENT DIAGNOSTICS` faqat `ROW_COUNT` qabul qiladi; `GET STACKED DIAGNOSTICS` istisno maydonlarini qabul qiladi va faol qo'llovchi mavjud bo'lmasa `0Z002` ni keltirib chiqaradi.
+- `AND` / `OR` SQL uch qiymatli mantiq bo'yicha qisqartirilgan baholashni amalga oshiradi, shuning uchun `false AND expr` ifodasida `expr` baholanmaydi.
+- Blokga kirish uning e'lon qilgan slotlarini qayta tiklaydi; sikl ichidagi `DECLARE` bloqi har bir takrorlashda bo'sh o'zgaruvchilar bilan boshlanadi.
+- `END` yorlig'i uning tegishli bloki yoki siklining yorlig'i bilan mos bo'lishi kerak; cho'zilgan bloklar nuqtai vergul bilan tugashi shart.
+- `OUT` parametrli `RETURNS SETOF record` funksiya qatorlarni `RETURN NEXT;` orqali qaytaradi; `OUT` parametrli skalyar funksiya ijro boshidan oxirigacha yetganda chiqish qatorini qaytaradi.
 
 ## Dizayn
 
-`PlSqlHost` — qo'shimcha xarajatsiz `!Send` treydi; chaqiruvchi tomon uni bir yadro ichida statik taqsimot orqali uzatadi. Interpretator hostga faqat SQL matni va parametrlarni topshiradi, ifodadagi funksiya chaqiruvlari hamda tur o'zgartirishlari ham host orqali bajariladi, shu sababli bu yerda katalog va tur I/O sga bog'liqlik yo'q.
+`PlSqlHost` nol xarajatli `!Send` xususiyatidir; chaqiruvchilar uni bir yadro ichida statik yo'naltirish orqali uzatadi. Interpretator faqat SQL matnini va parametrarni mezonga topshiradi, ifodalar ichidagi funksiya chaqirishlari va tur konversiyalari ham mezonga o'tadi, shu sababli bu qatlam kataloglar yoki tur kirish-chiqishiga bog'liq emas.
 
-`LoweredRoutine` kompilyatsiya natijasini `anydb_sql_vm` darajasiga tushirib, muzlatilgan kirish nuqtasini hosil qiladi: u rutina nomi va umumiy virtual mashinaning kirish blokini saqlaydi, `run` esa PostgreSQL ifoda semantikasi asosida chaqiruv yadrosida bajariladi. Kompilyatsiya ifodasi keyinchalik rivojlantirilishda davom etishi mumkin, chaqiruvchi esa faqat shu imzoga tayanadi.
+`LoweredRoutine` kompilyatsiya natijasi `anydb_sql_vm` ga pastga tushirilgandan keyingi muzlatilgan kirish nuqtasidir: u subrutina nomini va umumiy virtual mashinaning kirish blokini saqlaydi, `run` esa chaqiruvchi yadroda PostgreSQL ifoda semantikasi bilan ishlaydi. Kompilyatsiya ifodalanishi o'zgarishni davom ettira oladi, ammo chaqiruvchilar faqat ushbu bir imzoga tayanadi.
 
-`EXCEPTION` saqlash nuqtasining chuqurligi `PlSqlHost::savepoint_depth` orqali taqdim etiladi; `TableStore` chuqurlik noldan katta bo'lganda optimistik `kv_flush` ni kechiktiradi, shu tariqa diskka yozilgan kalitlarni lokal ravishda olib tashlab bo'lmasligining oldini oladi.
+`EXCEPTION` uchun saqlash nuqtasi chuqurligi `PlSqlHost::savepoint_depth` orqali ochiq bo'ladi; chuqurlik noldan katta bo'lganda `TableStore` allaqachon saqlangan kalitlarni mahalliy ravishda olib tashqonimay olish uchun optimistik `kv_flush` ni kechiktiradi.
 
-Funksiya keshi OID yoki manba matni gashi bo'yicha indekslanadi va LRU ni saqlash uchun intruziv bog'langan ro'yxatdan foydalaniladi; qidiruv, ro'yxatda yuqoriga ko'tarish va keshdan chiqarish operatsiyalari `O(1)` vaqt talab qiladi.
+Funksiya keshi OID yoki manba matni xeshi bo'yicha indekslangan va intruziv bog'langan ro'yxat orqali LRU ro'yxatini saqlaydi; qidirish, ko'tarish va chiqarishlar barchasi `O(1)` darajada amalga oshiriladi.

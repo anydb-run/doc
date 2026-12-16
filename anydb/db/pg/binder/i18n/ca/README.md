@@ -1,1 +1,1 @@
-# anydb_pg_binder
+# Qualsevol vinculador de PostgreSQL

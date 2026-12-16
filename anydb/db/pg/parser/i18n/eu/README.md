@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL interfazea: eskanaldi bakarreko DFA lexikogilea, `AstArena` laua eta beherakada errekurtsiboko analisatzailea.
+PostgreSQL 19 SQL aurrealdea: pasada-erdikoa DFA lexikoa, laukitxo `AstArena` eta deskentso rekurtsibo parseatzailea.
 
-Kontsultak, DML, DDL, baimenak, transakzioak, diagnostiko-esaldiak, multitenantzia-erlaxapenak eta erreplikazio logikoko aginduak biltzen ditu; halaber, `i8`..`u128` zenbaki oso mota gehigarriak eta `$n` zein `:name` parametroak eskaintzen ditu.
+Kontsakatzen ditu kontsultak, DML, DDL, pribilegioak, transakzioak, diagnostiko-adierazpenak, multi-org hedapenak eta errepikazio logiko aginduak, `i8`..`u128` zenbaki oso mota hedatuak eta `$n` / `:name` parameteri batekin.
 
-Identifikatzaileak eta literalak zuzenean maileguan hartzen dira kode iturritik, eta gako-hitzak konpilazio-denborako `phf` taularen bidez sailkatzen dira; esaldi-, adierazpen- eta klausula-nodoak nodo-puntu jarraitu batean gordetzen dira, eta `StmtId`, `ExprAstId` eta `NodeList` bidez helbideatzen dira; nodo bakar batek ez du `Box` edo `Vec` nestaturik sortzen.
+Identifikatzaileak eta literalak iturburutik zuzenean mailegaturik daude; gakoenak konpilazio-une `phf` taula bidez klasifikatzen dira. Azalpen-, adierazpen- eta klauzula-nodoak `StmtId`, `ExprAstId` eta `NodeList` bidez helbideztatutako nodo-pool jarraian daude; ez du nodo bategatik `Box` edo sartu `Vec` banatzen.
 
 ## Erabilera
 
-Kontsulta analizatu eta CTEak nahiz multzo-operazioak egiaztatu:
+Parseatu kontsulta bat eta begiratu CTEak eta multzo eragiketak:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // CTE errekurtsiboa analizatu
+  // Parseatu CTE rekurtsibo bat
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DMLa analizatu eta gatazken kudeaketa nahiz `RETURNING` egiaztatu:
+Parseatu DML eta begiratu gatazka kudeaketa eta `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // VALUES anitz, ON CONFLICT eta RETURNING
+  // Lerro askoko VALUES, ON CONFLICT eta RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Adierazpenak soilik analizatzeko, erabili `parse_expression`:
+Erabili `parse_expression` adierazpenak soilik parseatzen direnean:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Mota gehituak eta izendatutako parametroak
+  // Mota hedatuak eta izendatutako parameteriak
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Esaldien estaldura
+## Azalpen estalkia
 
-Kontsultak eta datuak manipulatzeko aginduak:
+Kontsultak eta datu manipulazioa:
 
-- `SELECT`: `WITH [RECURSIVE]`, multzo-operazioak, talde-bildumak, leihoak, `ORDER BY`/`LIMIT`/`FETCH`, lerro-lokalizazioak, `FROM` funtzioak, `WITH ORDINALITY` eta `ROWS FROM`.
-- Bektore-operadoreak `<->`, `<=>`, `<#>` eta `<+>` operadore orokorren precedentziaren arabera analizatzen dira, eta helburuko zutabeetan, `WHERE`-an eta `ORDER BY`-an erabil daitezke.
-- `INSERT`: an lerroko `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19 `DO SELECT` sintaxi-arkua: `RETURNING` falta, arbitraje-helburu falta edo `RETURNING WITH`-en alias gatazka, guztiak analisia-unean `42601` itzultzen dute; alde bakarra berridazten denean, alias esplizitua eta beste aldeko `old`/`new` lehenetsiekin izen-berdintasuna badu, akatsa ere ematen du.
-- `UPDATE`: `SET` eslepenak, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, multzo eragiketak, talde-multzoak, leihoak, `ORDER BY`/`LIMIT`/`FETCH`, lerro-blokeoa, `FROM` funtzioak, `WITH ORDINALITY` eta `ROWS FROM`.
+- Beztore eragileak `<->`, `<=>`, `<#>`, `<+>` eragile orokor ahalmena bidez parseatzen dira eta helburu-zutabeetan, `WHERE`-n eta `ORDER BY`-n agertu daitezke.
+- `INSERT`: errenka anitzeko `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` sintaxiaren kontrola: `RETURNING` falta bada, arbitzio-objetu falta bada edo `RETURNING WITH` alias-inposadua badu, denak `42601` itzultzen dute analisi-unean; alde bakarra berridatzi bada, beste aldeko lehenetsitako `old`/`new`-ekin bat etortzen den esplizitu aliasak ere akatsa eragiten du.
+- `UPDATE`: `SET` esleipena, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, iturri-joinketa, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/bidea/`PROGRAM`, kontsulta-iturria eta aukera guztien formatuak.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, lotura-iturria, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/bidea/`PROGRAM`, kontsulta-iturria eta aukera guztien formak.
 
 DDL eta baimenak:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, eta `SET`/`SHOW`/`RESET`-en `tenant` bezalako saio-parametroak.
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, eta saio-parametroak, adibidez `org`, `SET`/`SHOW`/`RESET` bidez.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Zutabe-murrizketak, taula-murrizketak, giltza primarioak eta kanpokoak, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)`-ko `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, identifikazio-zutabeak.
-- `INDEX`-eko `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, zati-indizeak eta sarbide-metodoak, `hnsw`/`ivfflat`-eko `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` eragile-klaseak barne.
+- Zutabe-murrizketak, taula-murrizketak, lehenengo/suizgo gakoiak, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL`-ekin `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT` eta identitate zutabeak.
+- `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, erakusle partzialak eta sarbide-metodoak dituen `INDEX`, `hnsw`/`ivfflat`-rako `vector_l2_ops`, `vector_cosine_ops` eta `vector_ip_ops` operadore-klaseak barne.
 - `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (zutabe-zerrenda eta `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: konexio-katea, argitalpen-zerrenda, `REFRESH`, `ENABLE`/`DISABLE` eta aukerak.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: konektzio-katea, argitalpen-zerrenda, `REFRESH`, `ENABLE`/`DISABLE` eta aukerak.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
 - Lerro-mailako segurtasuna: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Kontrola eta diagnostikoa:
+Kontrola eta diagnostikak:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- `EXPLAIN`-eko `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` eta `FORMAT` aukerak, eta `DO $$ ... $$`.
-- Egitura-tresnen esaldiak: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` eta `FORMAT` aukerekin `EXPLAIN`, eta `DO $$ ... $$` ere.
+- Utiletza-igurrak: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Banan-banan modelatu gabeko PostgreSQL adierazpenak (adibidez `REINDEX`) parentesi-bikoteen egiaztapena gainditu ondoren `Stmt::Generic` gisa gordetzen dira, gakoa eta eremua mantenduz; ezagutzen ez diren hitzekin edo zenbakiz hasten diren adierazpen baliogabeek zuzenean errorea ematen dute.
+PostgreSQL-eko adierazpenak, banaka modelatzen ez direnak (adib., `REINDEX`), bere hitz-gakoak eta esparrua `Stmt::Generic` gisa mantendu egiten dituzte parentesi parekatze egiaztapena gainditu ondoren; hitz ezezagun edo zenbaki batekin hasten diren adierazpen baliogabeak errore gisa errefusatu egiten dira.
 
-walsender protokoloaren testu-erreplikazioa sarbide independente batetik analizatzen da, SQL lexerailearen bidez igaro gabe, eta `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` eta `START_REPLICATION` estaltzen ditu.
+walsender testu bideratze protokoloa SQL lexikaria saltzen duen sarbide-puntu dedikatatu baten bidez analizatzen da, `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` eta `START_REPLICATION` estaltzen dituena.
 
 ## Interfazeak
 
-### Sarbideak
+### Sarbide-puntuak
 
-- `parse`: `;` karaktereak bereizitako adierazpen anitzak analizatzen ditu, eta `Parsed` bat itzultzen du (`AstArena` bat eta goi-mailako `StmtId` zerrenda bat).
-- `parse_with`: adierazpen anitzak `ParseOpt` arauari jarraituz analizatzen ditu, eta errekurtzio-sakoneraren goierria murriztu daiteke.
-- `parse_expression`: adierazpen bakarra analizatzen du, eta arena bat eta `ExprAstId` bat itzultzen ditu.
-- `parse_expression_with`: adierazpen bakarra `ParseOpt` arauari jarraituz analizatzen du.
-- `parse_replication_cmd`: walsender-en erreplikazio-agindu bat analizatzen du, eta `ReplicationCmd` bat itzultzen du.
-- `Lexer`: `Token` batzuka sortzen ditu, banan-banan.
-- `lookup`: konpilazio-uneko gakoen taulan bilatzen du.
+- `parse`: `;`-banatutako adierazpen anitz analizatzen ditu eta `Parsed` itzen du (`AstArena` bat eta goi-mailako `StmtId` lista bat).
+- `parse_with`: adierazpen anitz `ParseOpt` arauak jarraituz analizatzen ditu; errekurtsio sakonera muga jaitsi daiteke.
+- `parse_expression`: adierazpen bakarra analizatzen du eta arena bat eta `ExprAstId` bat itzen du.
+- `parse_expression_with`: adierazpen bakarra `ParseOpt` arauak jarraituz analizatzen du.
+- `parse_replication_cmd`: walsender bideratze agindu bat analizatzen du eta `ReplicationCmd` itzen du.
+- `Lexer`: `Token`ak bat-bat igortzen ditu.
+- `lookup`: konpilazio-momentuko hitz-gako taula konsultatzen du.
 
-### Nodo-poolak
+### Nodo polak
 
-- `AstArena`: nodo-pool bakarra eta azpinodoen esteka-pool bat; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32` indizeko heldulekuak; `Span` batek byte-tarte bat erregistratzen du.
-- `NodeList`: azpinodoen tarte jarraitua; `list_slice` eta `list_iter` ez dute memoria-esleipen
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` eta `Generic`.
+- `AstArena`: nodo pool bakarra eta azpi-nodo lotura poola; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` indize-kudeatzaileak; `Span` byte-tarte bat erregistratzen du.
+- `NodeList`: azpi-nodo tartea jarraian; `list_slice` eta `list_iter` ez dute eskuraketa eskatzen.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` eta `Generic`.
 
 ### Adierazpenak
 
-- `Expr`: zutabe-erreferentziak, literalak, parametroak, operazio unarioak/binarioak, `IS` predikatu-saila, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, beharitako bihurketak, azpiindizeak, eremu-hautaketak, funtzio-deiak, `CASE`, arrayak, ilara-konstrukzioak, azpikontsultaak, `EXISTS`, `COLLATE`, `AT TIME ZONE` eta `DEFAULT`.
-- `TypeName`: izen kualifikatuak, mota-modifikatzaileak, array-dimentsioak eta analizatutako `SqlType`.
+- `Expr`: zutabe erreferentziak, literalak, parametroak, unario/binario eragiketak, `IS`-familia predikatuak, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, kastas, azpi-indizeak, eremu hautapena, funtzio deiek, `CASE`, matrizeak, ilara eraikitzaileak, azpi-erromatakiak, `EXISTS`, `COLLATE`, `AT TIME ZONE` eta `DEFAULT`.
+- `TypeName`: izen kualifikatuak, mota aldagaiak, matrize dimentsioak eta aztertu den `SqlType`.
 
-### Diagnostikoa
+### Diagnostikoak
 
-- `Error`: kategoria, mezu, ilara, zutabe eta byte-desplazamendua; `sqlstate`-k `42601`, `54001` edo `22025` itzultzen du, eta `to_pg_diag`-k lerro-kokalekua gehitzen du.
-- `ParseOpt::max_depth` (lehenetsia 192; balio nulua lehenetsia berreskuratzen du) gainditzen denean, `stack depth limit exceeded` itzultzen da.
+- `Error`: kategoria, mezu, ilara, zutabea eta byte- desplazamendua; `sqlstate` `42601`, `54001` edo `22025` itzen du; `to_pg_diag` lineako posizioa barne hartzen du.
+- sakabanatze sakonera `ParseOpt::max_depth` gainditzen bada (lehenetsia 192; zero balioa lehenetsia berrezartzen du), `stack depth limit exceeded` itzen da.
 
-## Regresio-atea
+## Erregresio ateak
 
-Proba integratuek `tool/pg_manifest.json`-eko Tier-1 suite guztiak irakurtzen dituzte, eta `pg/src/test/regress/sql`-ko esaldiak banan-banan analisatzen dituzte.
+Integrazio-probek `tool/pg_manifest.json`-tik Tier-1eko suite guztiak kargatzen dituzte eta `pg/src/test/regress/sql`-eko emakida bakoitza banaka analizatu egiten dute.
 
-`expected`-ek erroreak markatzen dituzten kasu negatiboak soilik saltatzen dira, eta psql aldagai-hedapenak (`:name`), `\p`/`\r` kontsulta-buferrak eta zerbitzura ez bidaltzen diren gainerako fixture-atalak ere; gainerako Tier-1 esaldi guztiek zero analisatze-huts izan behar dute.
+Bakarrik `expected`-ean akats gisa markatutako adibide negatiboak eta zerbitzarira inoiz ez litzateke bidaliko diren fixture fragmentuak—adibidez, psql aldagai hedapenak (`:name`) eta `\p`/`\r` kontsulta-bufel komandoak—saltzen dira; gainerako Tier-1eko emakida guztiek porraturik gabe analizatu behar dute.

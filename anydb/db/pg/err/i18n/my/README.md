@@ -1,25 +1,25 @@
 # anydb_pg_err
 
-PostgreSQL 19 ၏ ဂဏန်းများ၊ SQLSTATE ကဏ္ဍများနှင့် `db/pg/*` တွင် မျှဝေထားသော အမျိုးအစားများနှင့် အတွင်းသုံးဖန်ရှင် မက်တာဒေတာများ။
+PostgreSQL 19 သင်္ချေတိ၊ SQLSTATE ဇယား၊ `db/pg/*` အောက်ရှိ မျှဝေသော type နှင့် built-in function မက်တာဒေတာများ။
 
-## မော်ဂျူးဖွဲ့စည်းပုံ
+## မော်ဂျူ ဖွဲ့စည်းပုံ
 
-- `pg_err`：`PgDiag` သည် PostgreSQL လိုင်းဂဏန်းဒေတာပုံထည်ဖြစ်ပြီး၊ မျှဝေထားသော `anydb_base::SqlDiag` သို့ အမည်ချိတ်ထားသည်။
-- `pg_err_gen`：ဖန်တီးထားသော SQLSTATE ကိန်းသေများ၊ အခြေအနေအမည်များနှင့် သတင်းစာရင်းသဘာဝစံပုံစံများကို၊ အပြင်ဘက်သို့ `SQLSTATE_*`၊ `lookup_sqlstate`၊ `lookup_condition` နှင့် `lookup_errmsg_sqlstate` တို့ကို ဖွင့်လှစ်ပေးသည်။
-- `oid`：`OidMap` သည် `pg_type` ၏ OID များနှင့် အယ်ရေး OID များကို ထိန်းသိမ်းပြီး၊ လုပ်ငန်းခွင်တစ်ခုလုံးအတွက် PostgreSQL အမျိုးအစားနံပါတ်၏ တစ်ခုတည်းသော အရင်းအမြစ်ဖြစ်သည်။
-- `pg_type`：`PgTypeMeta` သည် အမျိုးအစားတစ်ခုစီအတွက် `oid`၊ `typname`၊ `typlen`၊ `typalign`၊ `typbyval`၊ `typarray` နှင့် `typelem` တို့ကို တစ်စည်းတစ်သိုင်း ပေးပြီး၊ တိုးချဲ့အမျိုးအစားအမည် ချိတ်ဆက်မှုနှင့် အမျိုးအစားအမည် ဖြေရှင်းပေးမှုကိုလည်း ပံ့ပိုးပေးသည်။
-- `builtin`：အတွင်းသုံးဖန်ရှင်အမည်များ၏ စုစည်းဇယားဖြစ်ပြီး၊ ချိတ်ဆက်သတ်မှတ်သူ၊ ပြန်ဖြေရှင်းသူနှင့် `pg_proc` ဒစ်ရှင်နရီတို့ အတူတကွ ရှာဖွေအသုံးပြုနိုင်သည်။
+- `pg_err`: `PgDiag` သည် PostgreSQL ချိတ်ဆက်မှုများအတွက် သင်္ချေတိ payload ဖြစ်ပြီး မျှဝေသော `anydb_base::SqlDiag` နှင့် alias ဖြစ်သည်။
+- `pg_err_gen`: မှတ်တမ်းမှတ်သားထားသော SQLSTATE ကိန်းသေများ၊ condition အမည်များနှင့် message template များ; `SQLSTATE_*`၊ `lookup_sqlstate`၊ `lookup_condition` နှင့် `lookup_errmsg_sqlstate` တို့ကို ဖော်ပြသည်။
+- `oid`: `OidMap` သည် `pg_type` မှ OID များနှင့် array OID များကို ထိန်းသိမ်းထားပြီး workspace တစ်ခုလုံးတွင် PostgreSQL type နံပါတ်များ၏ တစ်ခုတည်းသော အရင်းအမြစ်အဖြစ် ဆောင်ရွက်သည်။
+- `pg_type`: `PgTypeMeta` သည် type တစ်ခုစီ၏ `oid`၊ `typname`၊ `typlen`၊ `typalign`၊ `typbyval`၊ `typarray` နှင့် `typelem` တို့ကို တစ်သမတ်တည်း ပံ့ပိုးပေးပြီး extension type အမည် mapping များနှင့် type-name resolution ကိုလည်း ပေးသည်။
+- `builtin`: built-in function အမည်များ၏ ပြည့်စုံသော registry ဖြစ်ပြီး binder၊ deparser နှင့် `pg_proc` dictionary တို့က မျှဝေအသုံးပြုသည်။
 
-## လက်ဆောင်များ
+## အင်္ဂါရပ်များ
 
-မူလသတ်မှတ်ချက်အရ လက်ဆောင်များမှာ ဘာမှမရှိ။ `errmsg-lookup` ကို ကိရိယာ သို့မဟုတ် စမ်းသပ်မှုများက SQLSTATE အရ PostgreSQL သတင်းစာရင်းသဘာဝစံပုံစံများကို ပြန်လည်ရှာဖွေရန် လိုအပ်သည့်အခါသာ ဖွင့်သုံးပြီး၊ ထုတ်လုပ်မှုအတွက် အိုင်းမိတ်တွင် ယင်းဇယားကို မူလသတ်မှတ်ချက်အရ မပါဝင်ပါ။
+မည်သည့်အင်္ဂါရပ်မျှ default အနေဖြင့် enable မလုပ်ထားပါ။ `errmsg-lookup` သည် tool သို့မဟုတ် test တစ်ခုက PostgreSQL message template များကို SQLSTATE အရ reverse-lookup လုပ်ရန် လိုအပ်သည့်အခါတွင်သာ enable လုပ်သည်။ production image များတွင် ဤ table ကို default အနေဖြင့် ထည့်သွင်းထားခြင်းမရှိပါ။
 
 ```text
 cargo test -p anydb_pg_err --features errmsg-lookup
 ```
 
-## အမျိုးအစားမက်တာဒေတာ
+## Type မက်တာဒေတာ
 
-`OidMap` နှင့် `PgTypeMeta` တို့ကို `db/pg/proto`၊ `db/pg/repl`၊ `db/pg/binder`၊ `db/pg/deparse`၊ `db/pg/plpgsql` နှင့် `db/pg/sysview` တို့က မျှဝေအသုံးပြုကြသည်။ `pg_type` ကဏ္ဍတန်းများ၊ တန်းဖော်ပြချက်ရှိ `typlen`၊ ယုတ္တိဗေဒဆိုင်ရာ ပြန်လည်ကူးယူမှုအတွက် တိုးချဲ့အမျိုးအစားကြေညာချက်များ အားလုံးကို ဤနေရာမှ တန်ဖိုးယူသဖြင့် အလွှာတစ်ခုစီက ကိန်းဂဏန်းဇယားကို သီးခြားထိန်းသိမ်းနေရခြင်းမှ ရှောင်ရှားနိုင်သည်။
+`OidMap` နှင့် `PgTypeMeta` တို့ကို `db/pg/proto`၊ `db/pg/repl`၊ `db/pg/binder`၊ `db/pg/deparse`၊ `db/pg/plpgsql` နှင့် `db/pg/sysview` တို့က မျှဝေအသုံးပြုကြသည်။ `pg_type` ဇယား row များနှင့် row description များရှိ `typlen` တန်ဖိုးများ၊ ထို့ပြင် logical replication အတွက် extension type ကြေညာချက်များအားလုံးကို ဤနေရာမှ ရယူသည်။ ယင်းသို့လုပ်ခြင်းဖြင့် layer တစ်ခုစီက ကိုယ်ပိုင် ကိန်းဂဏန်း table ကို ထိန်းသိမ်းရန် မလိုအပ်တော့ပါ။
 
-တိုးချဲ့အမျိုးအစားများတွင် `i8`၊ `u8`၊ `u16`၊ `u32`၊ `u64`၊ `i128`၊ `u128`၊ `vector`၊ `year`၊ `set64`၊ `binary_float`၊ `binary_double`၊ `raw`၊ `blob` နှင့် `clob` တို့ ပါဝင်ပြီး၊ စကေလာနှင့် တစ်ဖက်သတ်အယ်ရေးများ၏ OID များသည် `OidMap::EXT_BASE` နောက်ဘက်ရှိ သီးသန့်ထားရှိသော နယ်ပယ်အတွင်း၌ ရှိကြသည်။
+Extension type များတွင် `i8`၊ `u8`၊ `u16`၊ `u32`၊ `u64`၊ `i128`၊ `u128`၊ `vector`၊ `year`၊ `set64`၊ `binary_float`၊ `binary_double`၊ `raw`၊ `blob` နှင့် `clob` တို့ ပါဝင်သည်။ scalar များနှင့် one-dimensional array များအတွက် OID များသည် `OidMap::EXT_BASE` အပြီးတွင် သတ်မှတ်ထားသော reserved range အတွင်း ရှိသည်။

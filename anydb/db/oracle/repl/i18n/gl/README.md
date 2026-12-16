@@ -1,1 +1,1 @@
-# anydb_oracle_repl
+# Replicación de calquera base de datos a Oracle

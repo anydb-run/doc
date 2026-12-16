@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-Dekoder û kodkerê bi tevahî Rustî ji bo protokola xeta PostgreSQL v3: peyamên aliyê pêşîn û paşîn, desthevkirina du-alî ya SCRAM-SHA-256, formên nivîskî û bînarî yên girêdayî `anydb_base::Datum`, û kodkirina `CopyBoth` û `pgoutput` v1–v4 ku ji bo kopiyakirina lojîkî hewce ne.
+Kodekê Rust-a saf ji bo protokola wire-ê PostgreSQL v3: peyamên front-end û back-end, destgûyîna du-alî ya SCRAM-SHA-256, formatên metnî û binerî yên ku bi `anydb_base::Datum` re dixebitin, û kodekan `CopyBoth` û `pgoutput` v1–v4 ji bo replîkasyona lojîkî.
 
-Bêyî girêdayîbûna bi runtimea asînkron, bêyî xwedîkirina socketê. Peyam rasterast ji byteên wergirtî deyn digirin; kodkirin tê nivîsandin bo `WireBuf`ê ku aliyê gazîker wê pêk tîne, qata torê dikare rasterast wan bişîne blokeyên şandinê yên poolkirî û li cihê xwe dirêjahiya çar-byteî vegere. Parçekirin û girêdana paketan berpirsiyariya qata torê ye; ev crate tenê hejmara bytean a her çarçoveyekê û hejmara parametreyan kontrol dike.
+Girtoka hevkêşeya async tune, xwedîkarîya socket tune. Peyam rasterast ji byte-yên wergirtî ve dayin; encoding li ser `WireBuf`-ê ku ji aliyê bixwazkera ve hatiye me, dinivîse, ku qatka torê dikare rasterast di nav buffer-ên şandina pooled de bixe û dirêjahiya çar-byte-yî li ciha xwe ve bi xwe bigire. Framing û coalescing ji aliyê qatka torê ve tên birêvebirin; ev crate tenê hejmarê byte-yên her frame û hejmarê parametreyan dîqet lê dinirxîne.
 
-OID-ên parametreyên `Parse` yên pirsên berfirehkirî, nirxên parametreyên `Bind` û kodên formatê di pîvanên asayî de rasterast di cih de tên hilanîn (8 parametre, 2 kodên formatê); her peyamek bîra heapa cuda ji bo van lîstikan nayê veqetandin; tenê dema ku kapasîteya cihî derbas bibe, vegere heapê.
+Ji bo pirsên berfirehkirî, OIDs-ên parametreyên `Parse`, nirxên parametreyên `Bind`, û kodên formatê heta mezinahiyên giştî (8 parametre, 2 kodên formatê) bi awayê inline tên tomarkirin; ji bo van lîsteyan allocation-ê heap-ê li ser her peyamî nayê kirin. Allocation-ê heap-ê tenê dema kapasîteya inline zêde bibe dest pê dike.
 
-Qonaxa destpêkê ji v3.0 heta v3.2 piştgirî dike: dirêjahiya mifteyên `CancelRequest` û `BackendKeyData` li gorî dirêjahiya li ser torê tê şîfrekirin; v3.2 dikare mifteyek ji 4 heta 256 bytean bixe nav xwe. `PG19_PARAMETER_STATUS` parametreyên standard ên ku piştî temamîbûna destpêka PG 19 divê bên vegerandin diyar dike.
+Faza destpêkirinê v3.0 heta v3.2 piştgirî dide: dirêjahiya kîlîdê ji bo `CancelRequest` û `BackendKeyData` ji dirêjahiya ser wire tê parsiyî, û v3.2 dikare kîlîdên 4 heta 256 byte bihewîne. `PG19_PARAMETER_STATUS` lîsteya parametreyên standard e ku server divê piştî temamîbûna destpêkirina PG 19 rapore bike.
 
 ## Bikaranîn
 
-### Peyam û çarçove
+### Peyam û Frame
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Parametreyên destpêkê ji builderê deyn digirin; berî ku kodkirin biqede divê hîn jî bijîn
+  // Parametreyên destpêkirinê ji builder ve dayin; ew divê heta temamîbûna encoding zindî bimînin
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Pirs û Sync du peyamên li aliyê hev in; şîfrepêk wan yek bi yek ji heman beşa bytean derdixe
+  // Query û Sync du peyamên cemşî ne; parser ew bi rêz ve ji heman slice-ê byte derdixe
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // Hejmarên berfirehkirî bi OID-a sabît û formata bînarî ya big-endian tên bikaranîn
+  // Hejmarên berfirehkirî OID-ek sabît û formatê binerî big-endian bikar tînin
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,11 +56,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Mînaka temam di `examples/wire_round_trip.rs` de ye.
+Ji bo namûneyeke temam, li `examples/wire_round_trip.rs` binêre.
 
-Encama dekodkirinê ji byteên têketinê deyn digire, ji ber vê yekê berî şîfrekirina peyama din divê peyama berê were avêtin.
+Encamên şifrejiyayî ji berhevên daxuyandinê stêdin, ji ber vê yekê divê pênaseya berê berî parsetina wiç were deynî.
 
-### Ronahîkirin
+### Naskirin
 
 ```rust
 use std::error::Error;
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Di bicihkirina rastîn de verifier ji pg_authid tê
+  // Di hawldana rastîn de, verifier ji pg_authid tê girtin
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // nonce-a sabît ji bo dubarekirina encaman hêsan e; server dikare biguhezîne bo ServerExchange::random
+  // Nonce-ya sabît paşguherîna encaman parastin dike; serveran dikarin derbasî ServerExchange::random bin
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Mînaka temam di `examples/scram_handshake.rs` de ye.
+Ji bo mînakek temam, li `examples/scram_handshake.rs` binêre.
 
-## Navgîn
+## API
 
-### Destpêk û aliyê pêşîn
+### Destpêk û Pêş-ber
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` ya `CancelRequest` sliceek deynkirî ye, dirêjahiya wê ji 4 heta 256 bytean sînordar e. Parametreyên destpêkê aksesorerên `user`, `database`, `options` û `application_name` pêşkêş dikin.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: hejmarên guhertoya protokolê; `SslRequest { direct }` nîşan dide ku byteya yekem rasterast TLS ClientHello ye û girêdana TLS ya rasterast e.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: parametreyên danûstandina destpêka PG 19.
-- `StartupParamBuilder`: cotên parametreyên `name\0value` li hev dide; `StartupParam` ji iterasyona byteên wê deyn digire.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` di `CancelRequest` de perçeyek qeraz-ker e bi sînor-ê dirêjahî ji 4 heya 256 byte. Parametreyên destpêkê `user`, `database`, `options`, û `application_name` accessors pêşkêş dikin.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: hejmarên versiyona protokolê; `SslRequest { direct }` nîşana girêdana TLS ya rasterast dide ku byte-ya yekem ClientHello-ya TLS e.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: parametreyên berdêliya destpêkê ya PG 19.
+- `StartupParamBuilder`: cotên parametreyên `name\0value` li dû hev datîne; `StartupParam` iterator-ê xwe yê byte-an qeraz dike.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: nîşana `p` ya hevpar dihilbijêre ku wekî şîfreya nivîskî/MD5 an wekî bersiva SASL were şîfrekirin.
+- `AuthKind`: hilbijêriya ku nîşana `p` ya hevpar wekî şîfr-ek sade/MD5 an bersiva SASL tê xwendin.
 
-### Aliyê paşîn
+### Paş-ber
 
-- `BeMessage`: hemû `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
+- `BeMessage`: all `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
 - `ErrorResponse`: hemû qadên `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState`: SQLSTATE-a pênc-byteî; şertên bi awayekî pir tên bikaranîn wekî konstanteyên têkildar tên pêşkêşkirin; di nav de derengmûniya transaksiyonê `25P04`, derengmûniya transaksiyonê ya bêkar `25P03`, neberdestbûna kilîdê `55P03`, derengmûniya sessiona bêkar `57P05`, transaksiyona têkçûyî `25P02`, deadlock `40P01` û operasyona qedexe di nav transaksiyona çalak de `25001`.
-- `FieldDescription`: navê stûnê, OID-a tabloyê, hejmara taybetmendiyê, OID-a cureyê, firehî, modîfîkera cureyê û format; `new_array` stûneke arraya yek-dimensiyonî diafirîne, dema ku cureya hêmanan OID-a arrayê tune be, `None` vedigerîne.
+- `SqlState`: SQLSTATE ya pênc-bytî; şertên gelemperî wekî constantên girêdayî hene; di nav de timoutê tranzaksiyonê `25P04`, timoutê xalîbûnê di tranzaksiyonê de `25P03`, kilîdkirin nepeyda `55P03`, timoutê sêşona xalidî `57P05`, têkçûbûna tranzaksiyonê `25P02`, deadlock `40P01`, û operasyona qedexekirî di tranzaksiyona çalak de `25001`.
+- `FieldDescription`: navê stûnê, OIDê tabloyê, hejmara taybetmendiyê, OIDê type, firehî, guherînerê type, û forma; `new_array` stûnek ji rêze-yek-demînî çêdike, gava typeê hêmanê OIDê rêzeyê tune be `None` vedigere.
 
-### Kodkirin û sînordarî
+### Enkoding û Sînor
 
-- `WireBuf`: navgîna armancê ya kodkirinê, `Vec<u8>` pêkanîna bingehîn e; qata torê dikare wê ji bo blokeyên şandinê yên poolkirî pêk bîne, da ku peyam rasterast bên nivîsandin di blokeyên şandinê de.
-- `MAX_FRAME_LEN`: sînora bingehîn a her çarçoveyekê 64 MiB e; dirêjahiya ragihandî dema derbasî vê sînorê bibe, tê redkirin.
-- `MAX_UNAUTH_FRAME_LEN`: sînora her çarçoveyekê berî temamîbûna ronahîkirinê 16 KiB e, da ku girêdanên nehatine ronahîkirin bufferan mezin nekin.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: sînorên hejmara parametreyan, stûnên encamê û hêmanên arrayê.
-- `MAX_SASL_METHOD`: sînorê hejmara mekanîzmayên SASL ên ku di daxwazekeke ronahîkirinê de tên ragihandin.
-- `MAX_STARTUP_PACKET_LEN`: sînorê herî bilind ê pakêta destpêkê ye, ku bi 10000 baytên PostgreSQL re yek e.
+- `WireBuf`: rûyê çarçoveya armancê; `Vec<u8>` domahîna bingehîn e; qata torê dikare ji bo bufferên şandina komekî wê bicihbîne da ku nûsarên rast di nav bufferê de binivîsin.
+- `MAX_FRAME_LEN`: sînorê bingehîn ji bo her çerxê 64 MiB; dirêjîyeke dayîn ku ji vir zêdetir be tê redkirin.
+- `MAX_UNAUTH_FRAME_LEN`: sînorê her çerxê 16 KiB berî ku autêntîkasyon temam bibe, ji bo astengkirina girêdanên neautêntîkekirî ku bikaranîna bufferê mezintir bikin.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: sînorên jorîn li ser hejmara parametreyan, hejmara stûnên encamê, û hejmara hêmanên rêzeyê.
+- `MAX_SASL_METHOD`: sînorê jorîn li ser hejmara mekanîzmayên SASL ên di daxwazekî autêntîkasyonê de.
+- `MAX_STARTUP_PACKET_LEN`: Mezinahiya herî zêde ya pakêta destpêkê, wekî 10000 bytên PostgreSQL.
 
-### Tîp, OID û Datum
+### OIDên Type û Datum
 
-- `array_oid`、`element_oid`、`is_array_oid`、`type_len`: nexşandina yekgirtî ya OID-ên skaler û OID-ên rêzefîlmê; rasterast `anydb_pg_err::OidMap` û `SqlType` ji nû ve tên bikaranîn, bêyî ku tabloyeke dubare ya OID-ên rêzefîlmê were parastin; `typlen` tîpên bi dirêjahiya sabît digire, `cstring` `-2` e, `vector` jî bi dirêjahiya guherbar e.
-- `DynamicOidMap`: li gorî `Type ('Y')` di herikîna kopiyê de OID-ên dînamîk ên aliyê belavker fêr dibe û li gorî OID an navê tîpê, bi awayekî dualî `i8`、`u8`、`u16`、`u32`、`u64`、`i128`、`u128` û `vector` vedikole.
-- `encode_datum_text`、`encode_datum_binary`: hejmarên tam bi `itoa` û hejmarên xalî bi `zmij` rasterast dikevin tampona derketinê.
-- `encode_datum_typed`: li gorî tîpa stûnê, pêşgirê nivîsî yê `inet` û `cidr` û nîşana `is_cidr` ya bînarî cuda dike; ji bo `timestamptz` di nivîsê de zêdekirina `+00` tê kirin.
-- `DecodeBuf`: dekodkirina nivîsî û bînarî; ji bo nivîs û rêzeya baytan têketin tên deynkirin, lê `numeric`、`bytea` ya destdaşînkirî、`vector` û `varbit` ya bînarî tampona hundirîn deyn dikin.
-- `bool`、hemû firehiyên hejmarên tam、`float4`/`float8`、`text`、`bytea`、`uuid`、`timestamp`、`timestamptz`、`date`、`time`、`timetz`、`interval`、`vector`、`jsonb`、`pg_lsn`、`bit`/`varbit`、`inet`/`cidr` û `numeric` tên vegirtin.
-- `pg_lsn` wek `Uint8` tê dekodkirin, `varbit` ya nivîsî jî wek `Text` tê dekodkirin; her du di `Datum` de guhertoyên serbixwe nînin.
-- `infinity` ya `timestamp` û rêzefîlmên pir-dimensiyonî di navbera temsîla `Datum` de nînin; xeletiya `Unsupported` tê vegerandin.
-- `encode_array_text`、`decode_array_text`、`encode_array_binary`、`decode_array_binary`: formên nivîsî û bînarî yên rêzefîlmeke yek-dimensiyonî ne; her hêman li gorî tîpa ragihandî tê kodkirin.
-- `encode_record_binary`、`decode_record_binary`: rêzeqadên bînarî yên `record` a bênav (OID 2249); barê her qadê li gorî tîpa xwe bi awayekî aslî tê parastin û dikare rêzefîlmên wek `text[]` di nav xwe de bigire.
-- `encode_record_array_binary`、`decode_record_array_binary`: veguhastina bînarî ya rêzefîlma `_record` (OID 2287); serê rêzefîlmê û dirêjahiya her hêmanê bi avahiyeke bi dirêjahiya sabît tên şîfrekirin.
-- `ArrayHead`、`ArrayDimHead`、`RecordHead`、`RecordFieldHead`: avahiyên `zerocopy` yên bi dirêjahiya sabît in ku `I32`/`U32` yên big-end bikar tînin; pêşgirên rêzefîlm û tomarkirina pêkhatî êdî bi destan li gorî ofseta baytan nayên parçekirin.
-- `RECORD_OID`、`RECORD_ARRAY_OID`、`UNKNOWN_OID`: konstanteyên standard ên OID ji bo `record`、`_record` û `unknown` in; parametreya `unknown` di her du formên nivîsî û bînarî de wek girêdana nivîsî tê bikaranîn.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: naverkara yekgirtî di navbera OIDên skalar û rêzeyî de, rasterast `anydb_pg_err::OidMap` û `SqlType` dubare bikar tîne bêyî ku tabloyekî dubareyî OIDên rêzeyê parve bike; `typlen` typeên firehî sabît vedibire, `cstring` `-2` ye, `vector` dirêjî guhêrbar e.
+- `DynamicOidMap`: OIDên dînamîk ji belavkerê li ser bingeha `Type ('Y')` di herêla dubarekirinê de fêr dibe; lihevhatina du-alî li ser OID an navê type ji bo `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, û `vector` piştevaniyê dike.
+- `encode_datum_text`, `encode_datum_binary`: hejmarên tam bi rêya `itoa` û hejmarên xalê bi rêya `zmij` rasterast di nava buffera derbestê de tên nivîsandin.
+- `encode_datum_typed`: li ser bingeha cûreya stûnê, pêşgotina nivîsê û bandora `is_cidr` a bînary di navbera `inet` û `cidr` de cuda dike; li nivîsa `timestamptz` serjûma `+00` zêde dike.
+- `DecodeBuf`: şifrejenîna nivîsê û bînary; rênivîsên nivîsê û baytê ji daxuyangê stendinê dikin, lê `numeric`, `bytea`ya revandî, `vector`, û `varbit`a bînary ji buffera navxweyî stendinê dikin.
+- Cûreyên `bool`, hemû firehiya hejmarên tam, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr`, û `numeric` digire.
+- `pg_lsn` dibe `Uint8` û nivîsa `varbit` dibe `Text`; tu yek ji wan di `Datum` de guhertoyek taybet nîne.
+- `infinity` ji bo `timestamp` û rêzenivîsên pir-pîvanî ji sînorê ravekirina `Datum` derbas dibin; xeata `Unsupported` tê vegerandin.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: formata nivîsê û bînary ji bo rêzenivîsên yek-pîvanî, her eleman li gorî cûreya wê ya diyarkirî tê şifrekirin.
+- `encode_record_binary`, `decode_record_binary`: rêzeyê qadên bînary ji bo `record`ê hevgirêdayî bê-nav (OID 2249); naverokên qadan wekî neyên guhertin li gorî cûreya wan a hevgirêdayî tên parastin, û rêzenivîs wek `text[]` dikarin di nav de bin.
+- `encode_record_array_binary`, `decode_record_array_binary`: gerdûna bînary ji bo rêzenivîsên `_record` (OID 2287); sernavê rêzenivîsê û dirêjahiya her elemanê bi awayekî yekgirtî bi rêya struktûrekî bi mezinahiya sabît tên şînkirin.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: struktûrên `zerocopy` bi mezinahiya sabît ku `I32`/`U32`yên big-endian bi kar tînin; pêşgotinên rêzenivîs û `record`a hevgirêdayî êdî bi dest bi berhevkirina baytê nayên şikandin.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: nûmarên sabît OID ên standard ji bo `record`, `_record`, û `unknown`; parametreyên `unknown` di her du forma nivîsê û bînary de wekî nivîs tên girêdan.
 
 ### SCRAM û MD5
 
-- `ServerSecret`: `SCRAM-SHA-256$<hejmara dubarekirinan>:<xwê>$<StoredKey>:<ServerKey>` şîfre dike, diafirîne û derdixe.
-- berî PBKDF2, xerîdar û server şîfreyê bi SASLprep (RFC 4013) derbas dikin; dema standardkirin ne mimkun be, vegerandina baytên aslî tê kirin, bi awayekî lihevhatî bi PostgreSQL re.
-- `ServerExchange`: destpêka sê-gavî ya serverê; `client_first` `server-first-message` vedigere, `client_final` îspatê piştrast dike û `server-final-message` vedigere.
-- `ClientExchange`: destpêka xerîdar; `first`、`final_message`、`verify_server_final`.
-- `md5_password`: bersiva kevn a PostgreSQL ya `md5(md5(password || user) || salt)` diafirîne.
+- `ServerSecret`: şînkirin, çêkirin, û derxistina `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- Hem client û hem server beriya PBKDF2 li ser şîfre SASLprep (RFC 4013) digihînin; eger normalîzekirin neyê kirin, vedigerin ber baytên xav, li gorî PostgreSQL.
+- `ServerExchange`: dest-pêngiya aliyê serverê sê-gavî; `client_first` `server-first-message` dide vegerandin, `client_final` îsbatê wê derbas dike û `server-final-message` dide vegerandin.
+- `ClientExchange`: dest-pêngiya aliyê clientê; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: bersiva mîrasî ya PostgreSQL `md5(md5(password || user) || salt)` çêdike.
 
-### Kopîkirina mantiqî
+### Replicationsa Lojîkî
 
-- `ReplMsg`: di herikîna `CopyBoth` de `XLogData` (`'w'`)、`PrimaryKeepalive` (`'k'`)、`StandbyStatusUpdate` (`'r'`) û `HotStandbyFeedback` (`'h'`); dema kodkirin nîşana derveyî ya `CopyData` nayê zêdekirin, `parse` jî tenê barê wê werdigire.
-- `PgOutputMsg`: `Begin`、`Commit`、`Origin`、`Message ('M')`、`Type`、`Relation`、`Insert`、`Update`、`Delete`、`Truncate`、herwiha tranzaksiyonên herikbar ên v2、`BeginPrepare ('b')`/du-qonaxên v3 û `StreamAbort` ya berfirehkirî ya v4; avahiyên `Prepare` û `StreamPrepare` yek in û her du jî bi `flag` dest pê dikin. Ji v2 û pê ve, tranzaksiyonên herikbar piştî baytên nîşanên `Message`/`Type`/`Relation` rasterast `xid` dihewînin û `parse_in_stream` jî pêşkêş dikin.
-- `PgOutputVersion`: ji `V1` heta `V4`; `StreamAbort` di v2/v3 de tenê `xid` û `subxid` dihewîne, lê di v4 de `abort_lsn` û `abort_time` jî tên zêdekirin; kodkirin û dekodkirin bi tundî li gorî guhertoyê avahiyê hilbijêrin.
-- `TupleData`、`TupleValue`、`OldTuple`：`'n'`、`'u'`、`'t'`、`'b'` yên çar cureyên nirxên stûnê yên bi çerçoveyên bajanan ên sifir-kopî deyn dikin.
-- `PgLsn`：nîşandan û şirovekirina heksadesîmalî ya `X/YYYYYYYY`；`PG_EPOCH_UNIX_MICRO`、`PG_EPOCH_UNIX_DAY` dûrbûna serdemê ya 2000-01-01 nîşan didin.
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), û `HotStandbyFeedback` (`'h'`) li ser axa `CopyBoth`-ê; kodkirin nîşana derveyî `CopyData`-yê dûr dixe, û `parse` jî wekhevî hêza (payload) qabûl dike.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, herwiha vêranberên v2 yên streaming, v3 `BeginPrepare ('b')`/du-pêve, û v4-girêdayî `StreamAbort`; `Prepare` û `StreamPrepare` heman rêzeyê parve dikin, her du jî ji `flag` dest pê dikin. Ji v2 ve, vêranberên streaming `xid`-yê rasterê piştî byte-a nîşana `Message`/`Type`/`Relation` danîn, û `parse_in_stream` hate peyda kirin.
+- `PgOutputVersion`: ji `V1` heta `V4`; `StreamAbort` tenê `xid` û `subxid` li ser xwe anîne di v2/v3-an de, v4 `abort_lsn` û `abort_time` zêde dike; kodkirin û vekodkirin bi qatî rêzeyê li gorî versiyonê hilbijêrin.
+- `TupleData`, `TupleValue`, `OldTuple`: borandana bê-kopî ya byteên çerxê ji bo çar cureyên nirxên stûnê `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn`: nîşandina hexadecimal û şiroveya `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` û `PG_EPOCH_UNIX_DAY` dûrbûnên ji epoch-a 2000-01-01 peyda dikin.

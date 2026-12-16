@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-’n Suiwer Rust-kodeerder/ontkodeerder vir die PostgreSQL v3-lynprotokol: voor- en agterkant-boodskappe, SCRAM-SHA-256 tweerigting-handdruk, koppeling aan die teks- en binêre formate van `anydb_base::Datum`, asook die `CopyBoth`- en `pgoutput`-kodeering/ontkoding vir v1–v4 wat vir logiese replikasie vereis word.
+Puur Rust-kodek vir die PostgreSQL v3-geleidingsprotokol: voorkant- en agterkant-boodskappe, bidireksionele SCRAM-SHA-256-handdruk, teks- en binêre formate wat met `anydb_base::Datum` saamwerk, en `CopyBoth`- en `pgoutput` v1–v4-kodeks vir logiese replikasie.
 
-Geen afhanklikheid van ’n asynchrone tydraamwerk nie, en geen sokkel word gehou nie. Boodskappe leen die ontvangde grepe direk; kodering word geskryf in die aanroeper se `WireBuf`, en die netwerklaag kan direk na gepoolde stuurblokke skryf en die viergreplengte ter plaatse invul. Fragmentering en saamgevoegde pakkette is die netwerklaag se saak; hierdie crate verifieer slegs die grepaantal per raam en die parameteraantal.
+Geen asinhroonste-runtime-afhanklikheid, geen sokketeiendom nie. Boodskappe leen die ontvangte bytes direk uit; kodering skryf na 'n deur die aanroeper geïmplementeerde `WireBuf`, wat die netwerklaag direk na gepoelde stuurbuffels kan skryf en die vier-teepte lengte op die plek kan invul. Raamwerk en samevoeging word deur die netwerklaag hanteer; hierdie krate valideer slegs per-ram bytaantalle en parametertellings.
 
-Die `Parse`-parameter-OID’s, `Bind`-parameterwaardes en formaatkodes vir uitgebreide navrae word binne tipiese groottes direk ingelynk gestoor (8 parameters, 2 formaatkodes). Geen afsonderlike hoopgeheue word vir hierdie lyste in elke boodskap toegewys nie; slegs wanneer die ingelynde kapasiteit oorskry word, val dit terug na die hoop.
+Vir uitgebreide navrae word `Parse`-parameter-OID's, `Bind`-parameterwaardes en formakodes binne-in gestoor tot algemene groottes (8 parameters, 2 formakodes); geen per-boodskap-stapeltoewysing word vir hierdie lyste gemaak nie. Stapeltoewysing begin slegs wanneer die binne-in kapasiteit oorskry word.
 
-Die opstartfase ondersteun v3.0 tot v3.2: die sleutellengtes van `CancelRequest` en `BackendKeyData` word volgens die draadlengte ontleed; v3.2 kan sleutels van 4 tot 256 grepe dra. `PG19_PARAMETER_STATUS` verskaf die standaardparameters wat na PG 19 se opstartvoltooiing teruggestuur moet word.
+Die beginfase ondersteun v3.0 tot v3.2: die sleutellengte vir `CancelRequest` en `BackendKeyData` word uit die op-geleide lengte ontleed, en v3.2 kan sleutels van 4 tot 256 bytes dra. `PG19_PARAMETER_STATUS` lys die standaardparameters wat 'n bediener moet rapporteer nadat PG 19 se begin voltooi het.
 
 ## Gebruik
 
-### Boodskappe en rame
+### Boodskappe en Rame
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Opstartparameters leen die bouer; hulle moet bly bestaan totdat die kodering voltooi is
+  // Beginparams leen van die bouwer; hulle moet lewensblywend bly totdat kodering voltooi is
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Navrae en Sync is twee aangrensende boodskappe; die ontleder haal hulle opeenvolgend uit dieselfde greepsegment
+  // Query en Sync is twee aangrensende boodskappe; die ontleerder onttrek hulle opeenvolgend van dieselfde byte-sny
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let message = FeMessage::parse_with(&mut input, AuthKind::Password)?.unwrap();
   assert_eq!(message, FeMessage::Sync);
 
-  // Uitgebreide heelgetalle gebruik ’n vaste OID en groot-einde-binêre formaat
+  // Uitgebreide heelgetalle gebruik 'n vaste OID en groot-endiand binêre formaat
   let mut binary = Vec::new();
   encode_datum_binary(Datum::Int128(i128::MIN), &mut binary)?;
   let mut buf = DecodeBuf::new();
@@ -56,11 +56,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Volledige voorbeelde is in `examples/wire_round_trip.rs` te vind.
+Sien `examples/wire_round_trip.rs` vir 'n volledige voorbeeld.
 
-Gedekodeerde resultate leen invoegte, dus moet die vorige boodskap weggewerp word voor die volgende ontleed.
+Gedekodeerde resultate len van die invoeblikse, dus moet die vorige boodskap weggegooi word voor die volgende ontleding.
 
-### Outentisering
+### Outentikasi
 
 ```rust
 use std::error::Error;
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // In werklike implementasie kom die verifier van pg_authid
+  // In produksie kom die verifier van pg_authid
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // Vaste nonce vir herhaalbaarheid; die bediener kan eerder ServerExchange::random gebruik
+  // 'n Vaste nonce hou dinge herhaalbaar; bedieners kan oorskakel na ServerExchange::random
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Volledige voorbeelde is in `examples/scram_handshake.rs` te vind.
+Sien `examples/scram_handshake.rs` vir 'n volledige voorbeeld.
 
-## Koppelvlak
+## API
 
-### Opstart en voorblad
+### Opstart en Voorkant
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; die `secret` van `CancelRequest` is 'n geleene snit, met 'n lengtebeperking van 4 tot 256 bte. Opstartparameters bied `user`, `database`, `options` en `application_name` toegangsfunksies.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: protokolveernummers; `SslRequest { direct }` merk 'n direkte TLS-verbinding waar die eerste bte 'n TLS ClientHello is.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 opstartverhandelingsparameters.
-- `StartupParamBuilder`: koppel `name\0value` parameterpare saam; `StartupParam` leen sy bte vir iterasie.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; die `secret` in `CancelRequest` is 'n geleende sny met 'n lengtebeperking van 4 tot 256 blae. Opstartparameters blootstel `user`, `database`, `options` en `application_name`-toegangsmiddele.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: protokolversienummers; `SslRequest { direct }` fleg 'n direkte TLS-verbinding waar die eerste bliek die TLS ClientHello is.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: PG 19 opstartonderhandelingsparameters.
+- `StartupParamBuilder`: koppel `name\0value`-parameterspanne saam; `StartupParam` len sy bliek-iterator.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: kies die gedeelde `p`-vlag om as platteks/MD5-wagwoord of SASL-respons te ontleed.
+- `AuthKind`: kies of die gedeelde `p`-merkie as 'n plat/MD5-wagwoord of 'n SASL-respons ontleed word.
 
-### Agterblad
+### Agterkant
 
-- `BeMessage`: al `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: volledige `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R` velde.
-- `SqlState`: vyfbte SQLSTATE; algemene kondisies word as geassosieerde konstantes verskaf; sluit transaksietydsverstreke `25P04`, onttrekkings-transaksietydsverstreke `25P03`, onbeskikbare slotte `55P03`, onttrekkingsessie-tydsverstreke `57P05`, mislukte transaksie `25P02`, doodsblokkering `40P01` en ongeskikte operasies binne 'n aktiewe transaksie `25001` in.
-- `FieldDescription`: kolomnaam, tabel-OID, eienskapsnommer, tipe-OID, breedte, tipe-modifiseerder en formaats; `new_array` genereer 'n een-dimensionele kolom-lys, gee `None` terug wanneer die elementetipe geen kolom-lys-OID het nie.
+- `BeMessage`: alle `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
+- `ErrorResponse`: volledige `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`-velde.
+- `SqlState`: vyf-byte SQLSTATE; algemene toestande is beskikbaar as geassosieerde konstantes; sluit transaksietempo-out `25P04`, idle-in-transaksietempo-out `25P03`, slot nie beskikbaar nie `55P03`, idle sessietempo-out `57P05`, mislukte transaksie `25P02`, doodloop `40P01`, en operasie nie toegelaat in aktiewe transaksie nie `25001` in.
+- `FieldDescription`: kolomnaam, tabel-OID, attribuutnommer, tipe-OID, breedte, tipemodifikator en formaat; `new_array` produseer 'n een-dimensionele reekskolom en retourneer `None` wanneer die elementtipe geen reeks-OID het nie.
 
-### Kodering en beperkings
+### Enkodering en Beperkinge
 
-- `WireBuf`: koderingsdoel-koppelvlak, `Vec<u8>` is die verstekimplementasie; die netwerklaag kan dit vir gepoolde stuurblokke implementeer, sodat boodskappe direk in die stuurblokke geskryf word.
-- `MAX_FRAME_LEN`: verstek boonste limiet per enkele raam 64 MiB; 'n verklaarde lengte wat die limiet oortref word geweier.
-- `MAX_UNAUTH_FRAME_LEN`: boonste limiet per enkele raam 16 KiB vóór outentisering voltooi, om te vermy dat onoutentiseerde verbindinge die buffer vergroot.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: boonste limiete vir parameter-, resultaatkolom- en array-elementtelsels.
-- `MAX_SASL_METHOD`: boonste limiet op die aantal SASL-meganismes wat in 'n enkele outentiseringsversoeke aangekondig word.
-- `MAX_STARTUP_PACKET_LEN`: maksimum grootte van die aanvangspakket, ooreenstemmend met PostgreSQL se 10 000 grepe.
+- `WireBuf`: enkoderingsteikeninterfasie; `Vec<u8>` is die verstelde implementasie; die netwerflaag kan dit implementeer vir gepooide stuurbuffers om boodskappe direk in die buffer te skryf.
+- `MAX_FRAME_LEN`: verstelde per-raamlimiet van 64 MiB; 'n verklaarde lengte wat hierdie limiet oorskry word afgewys.
+- `MAX_UNAUTH_FRAME_LEN`: per-raamlimiet van 16 KiB voordat outentifikasie voltooi, om te voorkom dat onoutentifieerde verbindings buffergebruik vergroot.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: bo-geleentegrense vir parametersaam, resultaat-kolomgetal en reeselmentegetal.
+- `MAX_SASL_METHOD`: bo-geleentegrens vir die aantal SASL-meganismes wat in 'n enkele outentifikasievraag aangekondig word.
+- `MAX_STARTUP_PACKET_LEN`: Maksimum ontruimingspakketaamte, ooreenstemmend met PostgreSQL se 10000 byte.
 
-### Tipes, OID's en Datum
+### Tipe OIDs en Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: 'n eenvormige toewysing tussen skalêre OID's en skikking-OID's; `anydb_pg_err::OidMap` en `SqlType` word direk hergebruik sonder om 'n dupliseerde skikking-OID-tabel te onderhou; `typlen` oorskry vaste-grootte-tipes, `cstring` is `-2`, en `vector` is van veranderlike grootte.
-- `DynamicOidMap`: leer dinamiese OID's van die uitreiker volgens `Type ('Y')` in die replika-stroom; soek tweerigting volgens OID of tydnaam na `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` en `vector`.
-- `encode_datum_text`, `encode_datum_binary`: heelgetalle word met `itoa` en dryfpuntgetalle met `zmij` direk in die uitvoerbuffer geskryf.
-- `encode_datum_typed`: onderskei volgens kolomtipe die teksvoorvoegsels en binêre `is_cidr`-vlag vir `inet` en `cidr`; `timestamptz`-teks kry die `+00`-verskuiwing bygevoeg.
-- `DecodeBuf`: ontsluit teks en binêre data; teks en bytestrings leen die invoer, terwyl `numeric`, ontsnapte `bytea`, `vector` en binêre `varbit` interne buffers leen.
-- Oorskry `bool`, alle heelgetalbreedtes, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` en `numeric`.
-- `pg_lsn` word as `Uint8` ontsluit, en `varbit`-teks word as `Text` ontsluit; geen van die twee het 'n afsonderlike variant in `Datum` nie.
-- `timestamp` se `infinity` en multidimensionele skikkings val buite die bereik van `Datum`-representasies en lewer 'n `Unsupported`-fout.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: teks- en binêre formate vir eendimensionele skikkings; elke element word volgens sy verklaarde tipe gekodeer.
-- `encode_record_binary`, `decode_record_binary`: die binêre veldvolgorde van anonieme saamgestelde `record` (OID 2249); die veldlading word volgens sy eie tipe onveranderd behou, en skikkings soos `text[]` kan genest word.
-- `encode_record_array_binary`, `decode_record_array_binary`: binêre heen-en-weer-verwerking van `_record`-skikkings (OID 2287); die skikkingskop en die lengte van elke element word almal deur 'n vaste-grootte-struktuur ontleed.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: vaste-grootte `zerocopy`-strukture wat big-endian `I32`/`U32` gebruik; die voorvoegsels van skikkings en saamgestelde rekords word nie langer handmatig volgens byteverskuiwings opgesny nie.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: standaard-OID-konstantes vir `record`, `_record` en `unknown`; `unknown`-parameters word in sowel teks- as binêre formate as teks gekoppel.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: geenigde kartering tussen skaalre- en ree OID's, wat `anydb_pg_err::OidMap` en `SqlType` direk hergebruik sonder om 'n duplicatereeks-OID-tabel te handhaaf; `typlen` deks vaste-breedtetipes, `cstring` is `-2`, `vector` is veranderlike lengte.
+- `DynamicOidMap`: leer dinamiese OIDs van die uitgewer op basis van `Type ('Y')` in die replicasie-strook; ondersteun tweerigtingsopsoek per OID of tipesnaam vir `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` en `vector`.
+- `encode_datum_text`, `encode_datum_binary`: Heelgetalle word via `itoa` en komma-getalle via `zmij` direk in die uitvoerbuffer geskryf.
+- `encode_datum_typed`: Ken die teksvoorvoegsel en binaêre `is_cidr`-vlag tussen `inet` en `cidr` op basis van die kolomtipe; voeg 'n `+00`-verskuiwing by die `timestamptz`-teks.
+- `DecodeBuf`: Teks- en binaêre dekodering; teks- en tekenreeksstrengte len van die invoer, terwyl `numeric`, ontsnapte `bytea`, `vector` en binaêre `varbit` van 'n interne buffer len.
+- Bedek `bool`, alle heelgetal-breedtes, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` en `numeric`.
+- `pg_lsn` dekodeer na `Uint8` en `varbit`-teks dekodeer na `Text`; geen van beide het 'n gewyde variantasie in `Datum` nie.
+- `infinity` vir `timestamp` en multidimensionele arrays is buite `Datum` se uitdragbare reeks; 'n `Unsupported`-fout word teruggegee.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: Teks- en binaêre formatte vir een-dimensionele arrays; elke element word volgens sy verklaarde tipe gekodeer.
+- `encode_record_binary`, `decode_record_binary`: Binaêre veldvolgorde vir 'n anonieme saamgestelde `record` (OID 2249); veldbelaste bly ongewysig volgens hul onderskeie tipes, en arrays soos `text[]` kan ingebed word.
+- `encode_record_array_binary`, `decode_record_array_binary`: Binaêre rondrit vir `_record`-arrays (OID 2287); die array-kop en elke elementlengte word eenvormig via 'n vaste-grootte struktuur ontleed.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: `zerocopy`-vaste-grootte strukture wat big-endian `I32`/`U32` gebruik; array- en saamgestelde-recordvoorvoegsels word nie meer handmatig per byteskuiwing gesny nie.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: Standaard OID-konstantes vir `record`, `_record` en `unknown`; `unknown`-parameters word as teks gekoppel in beide teks- en binaêre formatte.
 
 ### SCRAM en MD5
 
-- `ServerSecret`: ontleed, genereer en lewer `SCRAM-SHA-256$<iterasieaantal>:<sout>$<StoredKey>:<ServerKey>`.
-- Die kliënt en bediener pas SASLprep (RFC 4013) op die wagwoord toe voor PBKDF2; as normalisering nie moontlik is nie, val dit terug op die oorspronklike grepe, ooreenstemmend met PostgreSQL.
-- `ServerExchange`: die bediener se driestap-handdruk; `client_first` lewer `server-first-message` terug, en `client_final` verifieer die bewys en lewer `server-final-message` terug.
-- `ClientExchange`: die kliënt se handdruk; `first`, `final_message` en `verify_server_final`.
-- `md5_password`: genereer PostgreSQL se ou `md5(md5(password || user) || salt)`-antwoord.
+- `ServerSecret`: Ontleed, genereer en stuur `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- Beska die kliënt as die bediener pas SASLprep (RFC 4013) op die wagwoord voor PBKDF2 toe; indien normalisering nie moontlik is nie, word terugevalla na die ruwe bytes, ooreenstemmend met PostgreSQL.
+- `ServerExchange`: Driedraads bedienerkant-handdruk; `client_first` stuur `server-first-message` terug, `client_final` verifieer die bewys en stuur `server-final-message` terug.
+- `ClientExchange`: Kliëntkant-handdruk; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: lewer die erfgenaam-PostgreSQL `md5(md5(password || user) || salt)`-respons.
 
-### Logiese replikasie
+### Logiese Replikasie
 
-- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) en `HotStandbyFeedback` (`'h'`) op `CopyBoth`-stroming; tydens kodeering word die buitenste `CopyData`-merk weggelaat, en `parse` ontvang eweneens die lading.
-- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, asook v2-stroomtransaksies, v3 `BeginPrepare ('b')`/tweefase en v4-uitbreiding `StreamAbort`; `Prepare` en `StreamPrepare` het dieselfde uitleg en begin albei met `flag`. Vanaf v2 volg die `xid` onmiddellik na die merkbajette van `Message`/`Type`/`Relation` in stroomtransaksies, en `parse_in_stream` word verskaf.
-- `PgOutputVersion`: `V1` tot `V4`; `StreamAbort` bevat in v2/v3 slegs `xid` en `subxid`, terwyl v4 `abort_lsn` en `abort_time` byvoeg; kodeer- en ontsluitingsuitleg word streng volgens die weergawe gekies.
-- `TupleData`, `TupleValue`, `OldTuple`: die vier kolomwaardes `'n'`, `'u'`, `'t'`, `'b'` nul-kopieer leen raambytes.
-- `PgLsn`: `X/YYYYYYYY`-hexadecimale vertoning en ontleed; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` verskaf die 2000-01-01-epog-verskuiwing.
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), en `HotStandbyFeedback` (`'h'`) op 'n `CopyBoth`-stroom; kodering laat die buiterste `CopyData`-marker weg, en `parse` aanvaar die payload op dieselfde manier.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, plus v2-stroomtransaksies, v3 `BeginPrepare ('b')`/twee-fasies, en v4-geuitbreide `StreamAbort`; `Prepare` en `StreamPrepare` deel dieselfde uitleg, begin allebei met `flag`. Vanaf v2 aan plaas stroomtransaksies `xid` direk na die `Message`/`Type`/`Relation`-markerbyte, en `parse_in_stream` word verskaf.
+- `PgOutputVersion`: `V1` tot `V4`; `StreamAbort` dra slegs `xid` en `subxid` in v2/v3, v4 voeg `abort_lsn` en `abort_time` by; kodering en ontkodering kies streng die uitleg per weergawe.
+- `TupleData`, `TupleValue`, `OldTuple`: nul-kopies-borgen van raambytes vir die vier kolom-waardetipes `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn`: siksadecimale vertoning en ontleiding van `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO` en `PG_EPOCH_UNIX_DAY` verskaf afwykings vanaf die 2000-01-01-epoog.

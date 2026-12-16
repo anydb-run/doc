@@ -1,14 +1,14 @@
-# anydb_pg_repl
+# Tovegs logisk replikasjon mellom standard PostgreSQL 19 og TiKV.
 
-To-veg logisk replikering mellom standard PostgreSQL 19 og TiKV.
+Tovegs logisk replikasjon mellom standard PostgreSQL 19 og TiKV.
 
-Utgåande retning konverterer TiKV CDC til `pgoutput` v1–v4; ein uendra PostgreSQL 19-replikk kan køyre `CREATE SUBSCRIPTION` direkte mot `anydb`.
+Utgåande retninga konverterer TiKV CDC til `pgoutput` v1–v4; ein uendra PostgreSQL 19-replika kan køyre `CREATE SUBSCRIPTION` mot `anydb` direkte.
 
-Inngåande retning konsumerer standardhoveddatabasen, bevarer uendra TOAST-kolonner og merkar kvar skriving for å hindre at utgåande CDC sender skriveoperasjonane tilbake til hoveddatabasen.
+Inngåande retninga tek imot ein standard primær, verner uendra TOAST-spaltar og merkjer kvar skriving for å hindre at utgåande CDC sender skriftar tilbake til primæren.
 
 ## Utgåande
 
-`LsnTsoCodec` avbildar eit TiKV-innsendingstidsstempel til tre PostgreSQL-posisjonar:
+`LsnTsoCodec` koplar eit TiKV commit-tidsstempel til tre PostgreSQL-posisjonar:
 
 ```text
 Begin.final_lsn   = commit_ts << 1
@@ -16,28 +16,28 @@ Commit.commit_lsn = commit_ts << 1
 Commit.end_lsn    = (commit_ts << 1) | 1
 ```
 
-Avbildinga dannar ei fullstendig orden på dei lågaste 59 bitane av TSO. Ved oppstart brukar ein `assert_commit_ts` til å avvise tidsstempel som ligg utanfor vindauget.
+Avbiletjinga danner ei total orden over dei nedste 59 bitta i TSO. Ved oppstart avslår `assert_commit_ts` tidsstemplar utanfor vindauget.
 
-`PrimaryKeepalive.wal_end` overstig ikkje `(min_unflushed_commit_ts - 1) << 1`; hjarteslag stadfestar ikkje transaksjonar som enno ikkje er leverte til replikken.
+`PrimaryKeepalive.wal_end` overskjyt ikkje `(min_unflushed_commit_ts - 1) << 1`; hjartebankar kjenner aldri att transaksjonar som enno ikkje er leverte til replikaka.
 
-`ReplHandlerSpi` handsamar `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` og `START_REPLICATION ... LOGICAL`. `systemid` hentar `hash64(pd_cluster_id, keyspace_id)` og avdekkjer ikkje PD-identifikatoren.
+`ReplHandlerSpi` handterer `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, `READ_REPLICATION_SLOT` og `START_REPLICATION ... LOGICAL`. `systemid` blir sett til `hash64(pd_cluster_id, keyspace_id)`, utan å avsløre PD-identiteten.
 
-Alternativa `streaming`, `two_phase` og `messages` i `START_REPLICATION` går uendra vidare til `StreamSetup` og publiseringsstraumen. `streaming` krev at `proto_version` er minst 2, medan `two_phase` krev minst 3 og at `two_phase` var aktivert då sporet vart oppretta; elles returnerer han ein protokollfeil.
+Alternativa `streaming`, `two_phase` og `messages` på `START_REPLICATION` blir vidaregitt uendra inn i `StreamSetup` og publikumstrømmen. `streaming` krev `proto_version` ≥ 2; `two_phase` krev ≥ 3 og at `two_phase` var aktivert ved slotskaping, elles blir det returnert ein protokollfeil.
 
-Sporetilstanden skrivast til `SYS_REPL_SLOT`, og leigeepochen aukar monotonisk. Henting, stadfesting og frigjeving er alle compare-and-put-skrivingar på rekker som alt er lese; to workerar kan ikkje vinne same epoch samstundes. Den gamle workeren får `LeaseFenced` og overskriv ikkje stadfesta posisjonar. Kvar `StandbyStatusUpdate` kallar `SetGCBarrier` i PD med `confirmed_commit_ts - 1` for å installere ein GC Barrier, identifisert som `anydb_ks{id}_slot_{id}` med keyspace-prefiks.
+Slotstatusen blir skriven til `SYS_REPL_SLOT`; leasaeoken aukar monotont. Opptaking, anerkjening og frigjering er alle samanlikn-og-set-skrivingar mot førre læste rad, slik at to arbeidarar aldri kan vinne same epoke samstundes; ein gamal arbeidar mottar `LeaseFenced` og vil ikkje overskrive ein allereie anerkjend posisjon. Kvart `StandbyStatusUpdate` kallar PD `SetGCBarrier` med `confirmed_commit_ts - 1` for å installere ei GC-barrier, identifisert av det nøkkelordsprefikserte `anydb_ks{id}_slot_{id}`.
 
-`SYS_REPL_SNAPSHOT` lagrar på klusternivå postar for `SNAPSHOT 'export' | 'use' | 'nothing'`. Kvar `tablesync`-worker på kva som helst kjerne kan lese same `snapshot_ts`. Ved eksport av øyeblikksbiletet registrerast òg ein tryggleikspunkt for PD-tenesta, slik at det ikkje blir samla inn av GC før den innleiande `COPY`-en er ferdig.
+`SYS_REPL_SNAPSHOT` lagrar opptakar på klusternivå av `SNAPSHOT 'export' | 'use' | 'nothing'`, slik at `tablesync`-arbeidarar på kva som helst kjerne kan lese same `snapshot_ts`. Ved eksport av eit snapshot blir det også registrert eit PD safepunkt for å hindre at den første `COPY`-operasjonen blir henta bort av GC før ho er fullført.
 
-## Ramar
+## Ramme
 
-`ResolvedHeap` slår saman datastraumen med hendingar i `SYS_META_OBJ` / `SYS_DDL_JOB` til éi sekvens etter `(commit_ts, start_ts)`.
+`ResolvedHeap` slår saman datastrøymar med `SYS_META_OBJ` / `SYS_DDL_JOB`-hendingar i ein enkelt sekvens ordna etter `(commit_ts, start_ts)`.
 
-- `TRUNCATE` i mønster A sender `Truncate ('T')` ved sitt eige innsendingstidsstempel, med bitane for `CASCADE` og `RESTART IDENTITY` frå setninga, registrerer det utrangerte gamle omfanget og blokkerer forsinka sletting av nøklar med `old_scope_id`.
-- Utvida typar (`i8..u128`, `vector`) sender `Type ('Y')` før den første `Relation ('R')` som refererer til dei.
-- `Relation` set berre hovudnøkkelflagget `0x01`; `NOT NULL` og standardverdiar blir leverte av replikk-katalogen.
-- Ei kald manglande `OldValue` blir slått opp på nytt ved `commit_ts - 1`; dersom ho framleis manglar, blir det rapportert feil, og oppdateringar blir aldri handsama som innsettingar.
-- Avbrotspostar i v4 inneheld 24 byte med `abort_lsn` / `abort_time`.
-- Transaksjonar blir produserte rad for rad, og sendekøen blir tømd mellom kvar rad. Éin straum kan buffre høgst 64 MiB (`ReplConfig::max_buffer_len`).
+- Modus A sin `TRUNCATE` sender ut `Truncate ('T')` ved sitt eige commit-tidspunkt, med dei valgebitane `CASCADE` og `RESTART IDENTITY` frå setninga, registrerer nedlagde gamle skular og undertrykkar den utsette sletting-nøkkelen for `old_scope_id`.
+- Utvidingsstypar (`i8..u128`, `vector`) sender `Type ('Y')` før den første `Relation ('R')` som viser til dei.
+- `Relation` setjer berre `0x01`-hovudnøkkelmerket; `NOT NULL` og standardverdar leverast av replikkkatalogen.
+- Ei `OldValue` ved kaldmis blir søkt opp ved `commit_ts - 1`; om den framleis manglar, blir det gitt ein feil—oppdateringar blir aldri behandla som insettingar.
+- v4-avbrutt-postar bærar 24 bytes med `abort_lsn` / `abort_time`.
+- Transaksjonar blir sendte ut rad for rad; sendekøen blir tømt mellom radane, og ein enkelt straum bufrer atterlvise 64 MiB (`ReplConfig::max_buffer_len`).
 
 ## Inngåande
 
@@ -57,21 +57,21 @@ async fn subscribe() -> anydb_pg_repl::Result<()> {
 
 `SslMode` godtek `disable`, `allow`, `prefer`, `require`, `verify-ca` og `verify-full`.
 
-`PgReplSubscriber` køyrer rekkjefølgjeleg `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, den innleiande `COPY`-en og `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` oppgjev den sist lagde innsendingsposisjonen, og kalla parten kan lagre han permanent og sende han til `resume_from` etter gjenkopling.
+`PgReplSubscriber` utfører sekvensielt `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, den første `COPY` og `START_REPLICATION ... (origin 'none', proto_version '4')`. `applied_lsn` gir den siste varige commit-posisjonen, som kalleren kan lagre og overlevere til `resume_from` etter omkopling.
 
-`InboundState` nyttar mottatte meldingar på `InboundSink`. `Origin` registrerer den nyaste posisjonen til oppstrømskjelda og konsumerer han, `Message` blir konsumert utan å endre tilstanden, `BeginPrepare` startar ein tofasest transaksjon, og `Prepare` blir deretter sendt vidare til `InboundSink::prepare`. Når ein støyt på ein `'u'`-kolonne, les han først den gjeldande TiKV-raden og skriv deretter tilbake originalverdien; han skriv aldri `NULL`.
+`InboundState` handsamar mottone meldingar i `InboundSink`. `Origin` registrerer den siste oppgåande kjelderposisjon og blir konsumert; `Message` blir konsumert utan å endre tilstand; `BeginPrepare` opnar ein tofasetransaksjon, og `Prepare` overleir til `InboundSink::prepare`. Når ein `'u'`-kolonne vert møtt, blir den gjeldande rada fyrst lese frå TiKV og den opphavlege verdien skrivast attende—den blir aldri skrive som `NULL`.
 
-Når lagringskroken samstundes får `session_replication_role = replica`, merkar motoren kvar transaksjon med `REPL_INBOUND_SOURCE = 1`. Saman med `filter_loop` i utgåande retning dannar dette ei tosidig ring utan tilbakekopling.
+Vedvaringskroken mottar òg `session_replication_role = replica`; motoren stemplar kvar transaksjon med `REPL_INBOUND_SOURCE = 1`, som, i kombinasjon med den utgåande `filter_loop`, danner ein todireksjonell nullesirkel.
 
-## Bakendegrense
+## Bakgrunsgrense
 
-`ReplBackend` er den einaste lagringskontrakten. Distributionslaget implementerer han med keyspace-klientar, katalogcaching og PD-klientar; `pg/repl` ligg under `pg/server` og er berre avhengig av `pg/spi`.
+`ReplBackend` er den einaste lageravtalen. Utrullingslaget implementerer den med ein keyspace-klient, ein katalogbuffer og ein PD-klient; `pg/repl` ligg under `pg/server` og avheng berre av `pg/spi`.
 
-`PgReplService` implementerer `ReplHandlerSpi`, medan tilkoplinga framleis blir halde av tenestaren. Tenestaren blander og dirigerer SQL og replikeringsinstruksjonar i samsvar med krava til `tablesync` i PostgreSQL 19.
+`PgReplService` implementerar `ReplHandlerSpi`. Tilskodinga haldast open på tenarsida, som blandar og sender SQL- og replikasjonskommandoar i samsvar med `tablesync`-krava i PostgreSQL 19.
 
-## Avgrensingar
+## Begrensningar
 
-- Avvis fysiske replikasjonsinstruksar (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
-- `DELETE`-operasjonar på tabellar med `REPLICA IDENTITY NOTHING` blir avviste: `pgoutput` kan ikkje gje nøkkeltupla.
-- `prefer` prøver først TLS og fell berre tilbake til klartekst når tenaren avslår oppgraderinga; `allow` prøver først klartekst, og dersom tenaren avslår klartekst, prøvast det på nytt med TLS. Mislykka autentisering blir ikkje prøvd på nytt.
-- Motoren og backenden er frikopla; end-to-end-testar med TiKV-adapteren og PostgreSQL 19-kontainaren høyrer til utrollsings- og integrasjonslaget.
+- Avslår fysiske replikasjonskommandoar (`BASE_BACKUP`, `UPLOAD_MANIFEST`).
+- `DELETE` på tabellar med `REPLICA IDENTITY NOTHING` blir avslått: `pgoutput` kan ikkje levere nøkkeltupelen.
+- `prefer` prøver TLS først og fell tilbake til klartekst berre når tenaren nektar oppgraderinga; `allow` prøver klartekst først og prøver med TLS når tenaren forkastar klartekst. Autentiseringsfeil blir ikkje prøvde att.
+- Motoren er kopla av frå backenden; ende-til-ende-testar av TiKV-adapteren med ein PostgreSQL 19-container høyrer til utrollsings- og integrasjonslaget.

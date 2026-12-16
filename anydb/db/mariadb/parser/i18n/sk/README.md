@@ -1,1 +1,1 @@
-# anydb_mariadb_parser
+# Analyzátor anydb_mariadb

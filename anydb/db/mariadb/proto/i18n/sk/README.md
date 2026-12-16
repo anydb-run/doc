@@ -1,1 +1,1 @@
-# anydb_mariadb_proto
+# Protokol anydb_mariadb

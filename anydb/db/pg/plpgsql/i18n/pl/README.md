@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-Kompilator, interpreter i silnik podtransakcji wyjątków PL/pgSQL w PostgreSQL 19.
+Kompilator, interpreter i silnik subtransakcji obsługi wyjątków PL/pgSQL dla PostgreSQL 19.
 
-Kompiluje `CREATE FUNCTION`, `CREATE PROCEDURE` oraz anonimowe bloki `DO` do opatrzonych indeksami IR, wykonując je na powiązanym reaktorze `hio`; sloty zmiennych są numerowane w fazie kompilacji, a w fazie wykonania odczytywane bezpośrednio przez indeks `Vec<OwnedDatum>`, bez wyszukiwania po nazwie.
+Kompiluje instrukcje `CREATE FUNCTION`, `CREATE PROCEDURE` oraz anonimowe bloki `DO` do indeksowanego IR, który jest wykonywany na właściwym reaktorze `hio`; sloty zmiennych są numerowane w czasie kompilacji i odczytywane bezpośrednio po indeksie za pośrednictwem `Vec<OwnedDatum>` w czasie uruchomienia, bez wyszukiwania po nazwie.
 
 ## Użycie
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Jeden bufor cache na rdzeń; po trafieniu bezpośrednio ponownie wykorzystywany jest skompilowany IR.
+  // Jedna pamięć podręczna na rdzeń; przy trafieniu skompilowany IR jest ponownie wykorzystywany bezpośrednio.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Rzeczywisty wykonawca podłącza prepare/execute do transakcji i katalogu TiKV.
+// Prawdziwy wykonawca łączy prepare/execute z transakcjami TiKV i katalogiem.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -59,29 +59,29 @@ impl PlSqlHost for MyHost {
 }
 ```
 
-## Możliwości
+## Funkcjonalności
 
-- Parametry i zwracanie: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalar, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Sterowanie przepływem: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynamiczne `EXECUTE ... USING`.
-- Wyjątki: przy wejściu do bloku z `EXCEPTION` wstawiany jest ukryty punkt kontrolny; po przechwyceniu wycofywane są jedynie zapisy bieżącego bloku oraz nowe blokady pesymistyczne, zmienne lokalne pozostają nienaruszone, a transakcja odzyskuje pełną funkcjonalność (bez przechodzenia w stan `25P02`), przy czym wypełniane są dane `GET STACKED DIAGNOSTICS`.
-- Kontrola transakcji: tylko wywołanie `CALL procedure()` na najwyższym poziomie bez atomowości dopuszcza `COMMIT`/`ROLLBACK`; w transakcjach jawnych, zwykłych funkcjach, wyzwalaczach oraz wewnątrz bloków `EXCEPTION` zwracany jest kod `2D000`. Kursor `FOR rec IN SELECT` rozciągający się przez `COMMIT` jest materializowany przy wejściu do pętli.
-- Analiza inline dla `LANGUAGE sql`: `InlineEligibility` sprawdza zmienność, wielokrotne obliczanie, zgodność z `STRICT`, `SECURITY DEFINER`, ustawienia na poziomie funkcji oraz cykle rekurencyjnych wywołań.
+- Parametry i wartości zwracane: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalary, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Przepływ sterowania: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynamiczne `EXECUTE ... USING`.
+- Wyjątki: wejście do bloku z klauzulą `EXCEPTION` wypycha niejawny punkt kontrolny; po przechwyceniu wyjątku wycofywane są wyłącznie operacje zapisu i nowe zamki pesymistyczne utworzone w tym bloku, zmienne lokalne są zachowywane, transakcja pozostaje użyteczna (bez wejścia w stan `25P02`), a `GET STACKED DIAGNOSTICS` jest wypełniony.
+- Sterowanie transakcjami: wyłącznie nieatomowe wywołanie `CALL procedure()` na najwyższym poziomie dopuszcza `COMMIT`/`ROLLBACK`; jawne transakcje, zwykłe funkcje, triggery oraz bloki `EXCEPTION` zwracają kod `2D000`. Kursor `FOR rec IN SELECT` obejmujący instrukcję `COMMIT` jest materializowany w momencie rozpoczęcia pętli.
+- Analiza inline dla `LANGUAGE sql`: `InlineEligibility` sprawdza zmienność, powtarzalność ewaluacji, zgodność z `STRICT`, `SECURITY DEFINER`, atrybut `SET` na poziomie funkcji oraz cykle wywołań rekursywnych.
 
 ## Semantyka
 
-- `DECLARE ... CONSTANT` musi mieć wartość początkową; przypisywanie do stałych jest odrzucane w fazie kompilacji; zapisanie `NULL` do zmiennej `NOT NULL` powoduje błąd `22004`.
-- `GET CURRENT DIAGNOSTICS` akceptuje wyłącznie `ROW_COUNT`; `GET STACKED DIAGNOSTICS` akceptuje pola wyjątków, a przy braku aktywnego obsługiwacza zwraca błąd `0Z002`.
-- `AND` / `OR` działają z krótkim obliczaniem zgodnie z trójwartościową logiką SQL, dlatego `false AND expr` nie oblicza `expr`.
-- Przy wejściu do bloku resetowane są sloty zadeklarowane w tym bloku; blok `DECLARE` wewnątrz pętli przy każdej iteracji rozpoczyna od pustego zbioru zmiennych.
-- Etykieta `END` musi być zgodna z etykietą bloku lub pętli, a zagnieżdżone bloki muszą kończyć się średnikiem.
-- Funkcja `RETURNS SETOF record` z parametrami `OUT` zwraca wiersze za pomocą `RETURN NEXT;`; funkcja skalarna z parametrami `OUT` zwraca wiersz wyjściowy po dotarciu do końca wykonania.
+- `DECLARE ... CONSTANT` musi mieć wartość początkową; przypisanie do stałej jest odrzucane w czasie kompilacji; zapis `NULL` do zmiennej `NOT NULL` wywołuje kod `22004`.
+- `GET CURRENT DIAGNOSTICS` akceptuje wyłącznie `ROW_COUNT`; `GET STACKED DIAGNOSTICS` akceptuje pola wyjątku i wywołuje kod `0Z002`, gdy nie ma aktywnego programu obsługi wyjątków.
+- Operatory `AND` / `OR` działają z krótkim obcięciem (short-circuit) zgodnie z trzywartościową logiką SQL, więc `false AND expr` nie ewaluuje `expr`.
+- Wejście do bloku resetuje zadeklarowane przez niego pola; blok `DECLARE` wewnątrz pętli rozpoczyna każdą iterację od pustych zmiennych.
+- Etykieta `END` musi odpowiadać etykiecie bloku lub pętli; zagnieżdżone bloki muszą kończyć się średnikiem.
+- Funkcja `RETURNS SETOF record` z parametrami `OUT` zwraca wiersze za pomocą `RETURN NEXT;`; funkcja skalarowa z parametrami `OUT` zwraca wiersz wyjściowy, gdy wykonanie osiągnie koniec.
 
 ## Projekt
 
-`PlSqlHost` to bezkosztowy trait `!Send`, przekazywany przez wywołującego w ramach jednego rdzenia za pomocą dystrybucji statycznej. Interpreter przekazuje hostowi wyłącznie tekst SQL i parametry; wywołania funkcji oraz konwersje typów w wyrażeniach również przechodzą przez hosta, stąd brak zależności od katalogu i I/O typów.
+`PlSqlHost` to cecha (trait) `!Send` o zerowym narzucie; wywołujący przekazują ją przez statyczne rozdzielanie w obrębie pojedynczego rdzenia. Interprikator przekazuje hostowi wyłącznie tekst SQL i parametry, a wywołania funkcji oraz konwersje typów w wyrażeniach również odbywają się przez hosta, więc ta warstwa nie zależy od katalogów ani I/O typów.
 
-`LoweredRoutine` to zamrożony punkt wejścia, w którym wynik kompilacji jest redukowany do `anydb_sql_vm`: przechowuje nazwę rutyny oraz blok wejściowy współdzielonej maszyny wirtualnej, a `run` wykonuje ją na rdzeniu wywołującego zgodnie z semantyką wyrażeń PostgreSQL. Reprezentacja kompilacji może być dalej rozwijana, a wywołujący opiera się wyłącznie na tym jednym sygnaturze.
+`LoweredRoutine` to zamrożony punkt wejścia po obniżeniu skompilowanego wyniku do `anydb_sql_vm`: przechowuje nazwę rutyny oraz blok wejściowy współdzielonej maszyny wirtualnej, a `run` wykonuje się na rdzeniu wywołującym z semantyką wyrażeń PostgreSQL. Przedstawienie kompilacyjne może dalej ewoluować, podczas gdy wywołujący polegają wyłącznie na tym jednym sygnaturze.
 
-Głębokość punktu kontrolnego `EXCEPTION` jest udostępniana przez `PlSqlHost::savepoint_depth`; `TableStore` przy głębokości większej od zera opóźnia optymistyczne `kv_flush`, aby zapobiec sytuacji, w której trwale zapisane klucze nie mogłyby zostać lokalnie cofnięte.
+Głębokość savepoint dla `EXCEPTION` jest udostępniana przez `PlSqlHost::savepoint_depth`; gdy głębokość jest większa od zera, `TableStore` odracza optymistyczne `kv_flush`, aby nie utrudnić lokalnego pobierania już utrwalonych kluczy.
 
-Bufor cache funkcji jest indeksowany według OID lub haszu tekstu źródłowego; do utrzymania kolejki LRU używana jest inwazyjna lista połączona, przy czym wyszukiwanie, promowanie i usuwanie działają w czasie `O(1)`.
+Bufor funkcji jest indeksowany po OID lub haš tekstu źródłowego i utrzymuje listę LRU za pomocą listy intruzywnej; odczyty, promowanie i ewikcja są wszystkie `O(1)`.

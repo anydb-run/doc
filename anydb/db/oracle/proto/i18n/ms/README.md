@@ -1,1 +1,1 @@
-# anydb_oracle_proto
+# Sebarang pangkalan data Oracle prototaip

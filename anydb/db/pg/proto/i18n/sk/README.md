@@ -1,16 +1,16 @@
 # anydb_pg_proto
 
-Čistý Rustový enkóder a dekóder drôtového protokolu PostgreSQL v3: správy na strane klienta a servera, obojsmerné dohadovanie SCRAM-SHA-256, prepojenie s textovým a binárnym formátom `anydb_base::Datum` ako aj enkódovanie a dekódovanie `CopyBoth` a `pgoutput` v1–v4 potrebné na logickú replikáciu.
+Čistý Rust kódek pre drátový protokol PostgreSQL v3: front-endové a back-endové správy, obojsmerné podanie SCRAM-SHA-256, textové a binárne formáty interoperujúce s `anydb_base::Datum` a kódky `CopyBoth` a `pgoutput` v1–v4 pre logickú replikáciu.
 
-Nezávisí na asynchrónnom runtime a neuchováva socket. Správy priamo požičiavajú prijaté bajty; pri kódovaní sa zapisuje do `WireBuf` implementovaného volajúcim, pričom sieťová vrstva môže priamo zapisovať do vyčlenených odosielacích blokov a na mieste dopĺňať štyrojbajtovú dĺžku. Fragmentáciu a spájanie správ zabezpečuje sieťová vrstva; tento crate iba overuje počet bajtov v rámci jednej rámiky a počet parametrov.
+Žiadna závislosť na asynchrónnom runtime-u, žiadne vlastníctvo socketu. Správy priamo požičiavajú prijaté bajty; kódovanie zapisuje do `WireBuf` implementovaného volajúcim, ktorý vrstva siete môže priamo zapísať do poolovaných odosielaných bufferoch a na mieste doplniť štvorbajtovú dĺžku. Rámovanie a zlúčovanie rieši vrstva siete; tento crate iba overuje počet bajtov a parametrov pre každý rám.
 
-OID parametrov `Parse` pri rozšírených dopytoch, hodnoty parametrov `Bind` a kódy formátov sa pri bežnom rozsahu ukladajú priamo inline (8 parametrov, 2 kódy formátov); pre každú správu sa pre tieto zoznamy nealokuje samostatná pamäť na hale; až pri prekročení inline kapacity sa prejde na haldu.
+Pre rozšírené dotazy sa OID-y parametrov `Parse`, hodnoty parametrov `Bind` a formátové kódy ukladajú inline do bežných veľkostí (8 parametrov, 2 formátové kódy); pre tieto zoznamy sa neposkytuje alokácia v kope pre každú správu. Alokácia v kope sa spúšťa len pri prekročení inline kapacity.
 
-Fáza spúšťania podporuje verzie v3.0 až v3.2: dĺžka kľúča v `CancelRequest` a `BackendKeyData` sa analyzuje podľa dĺžky v prenosovom formáte; v3.2 môže obsahovať kľúč s dĺžkou od 4 do 256 bajtov. `PG19_PARAMETER_STATUS` uvádza štandardné parametre, ktoré sa majú po dokončení spustenia PG 19 vrátiť.
+Úvodná fáza podporuje v3.0 až v3.2: dĺžka kľúča pre `CancelRequest` a `BackendKeyData` sa dekoduje z dĺžky na drátovom rozhraní a v3.2 dokáže niesť kľúče od 4 do 256 bajtov. `PG19_PARAMETER_STATUS` obsahuje zoznam štandardných parametrov, ktoré by mal server hlásiť po dokončení úvodnej fázy PG 19.
 
 ## Použitie
 
-### Správy a rámiky
+### Správy a rámy
 
 ```rust
 use std::error::Error;
@@ -22,7 +22,7 @@ use anydb_pg_proto::{
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // Parametre spustenia požičiava z buildera; pred dokončením kódovania ich treba udržať v platnosti
+  // Parametre úvodnej fáky sa požičiavajú z builderu; musia byť v platnosti dovtedy, kým sa dokončí kódovanie
   let mut builder = StartupParamBuilder::new();
   builder.insert("user", "alice")?;
   builder.insert("database", "app")?;
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let mut wire = Vec::new();
   startup.encode(&mut wire)?;
 
-  // Dopyt a Sync sú dve susedné správy; parser ich postupne odoberá z rovnakého úseku bajtov
+  // Query a Sync sú dve susedné správy; parser ich extrahuje postupne z toho istého bajtového rezu
   let mut wire = Vec::new();
   FeMessage::Query { query: "SELECT 1" }.encode(&mut wire)?;
   FeMessage::Sync.encode(&mut wire)?;
@@ -56,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Úplný príklad nájdete v `examples/wire_round_trip.rs`.
+Pozrite si `examples/wire_round_trip.rs` ako úplný príklad.
 
-Výsledok dekódovania požičiava vstupné bajty, preto je potrebné pred ďalším parsovaním predchádzajúcu správu odhodiť.
+Rozkódované výsledky požičiavajú údaje zo vstupných bajtov, preto pred ďalším rozborom musí byť predchádzajúca správa uvoľnená.
 
 ### Autentifikácia
 
@@ -68,11 +68,11 @@ use std::error::Error;
 use anydb_pg_proto::{ClientExchange, ServerExchange, ServerSecret};
 
 fn main() -> Result<(), Box<dyn Error>> {
-  // V skutočnom nasadení pochádza verifier z pg_authid
+  // V produkčnom prostredí pochádza overiteľ z pg_authid
   let salt = b"0123456789abcdef";
   let secret = ServerSecret::from_password(b"pencil", salt, 4_096)?;
 
-  // Pevný nonce uľahčuje reprodukovateľnosť; server môže namiesto neho použiť ServerExchange::random
+  // Pevný nonce zaistí reprodukovateľnosť; servery môžu prejsť na ServerExchange::random
   let mut server = ServerExchange::with_nonce_text(&secret, "server-nonce")?;
   let mut client = ClientExchange::with_nonce_text("alice", "pencil", "client-nonce")?;
 
@@ -86,63 +86,63 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Úplný príklad nájdete v `examples/scram_handshake.rs`.
+Pozrite si `examples/scram_handshake.rs` ako úplný príklad.
 
-## Rozhrania
+## API
 
-### Spustenie a strana klienta
+### Štart a front-end
 
-- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; `secret` v `CancelRequest` je požičaný reťzec s dĺžkou od 4 do 256 bajtov. Parametre spustenia poskytujú prístupové metódy `user`, `database`, `options` a `application_name`.
-- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: verzie protokolu; `SslRequest { direct }` označuje priame TLS spojenie, pri ktorom je prvý bajt hneď TLS ClientHello.
-- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: parametre dohadovania pri spustení PG 19.
-- `StartupParamBuilder`: spája dvojice parametrov `name\0value`; `StartupParam` požičiava iterátor po ich bajtoch.
+- `FeStartupPacket`: `StartupMessage`, `SSLRequest`, `GSSENCRequest`, `CancelRequest`; pole `secret` v `CancelRequest` je požičaný úsek s limitom dĺžky 4 až 256 bajtov. Štartové parametre vystavujú prístupové metódy `user`, `database`, `options` a `application_name`.
+- `PROTOCOL_VERSION_3`, `PROTOCOL_VERSION_3_2`: čísla verzií protokolu; `SslRequest { direct }` označuje priame TLS spojenie, kde prvý bajt je TLS ClientHello.
+- `PG19_PARAMETER_STATUS`, `SERVER_VERSION`, `SERVER_VERSION_NUM`, `CLIENT_ENCODING`, `DATE_STYLE`, `TIME_ZONE`: parametre vyjednávania pri štarte PG 19.
+- `StartupParamBuilder`: spája páry parametrov `name\0value`; `StartupParam` požičiava svoj bajtový iterátor.
 - `FeMessage`: `Query`, `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Sync`, `Flush`, `Terminate`, `CopyData`, `CopyDone`, `CopyFail`, `PasswordMessage`, `SaslInitialResponse`, `SaslResponse`.
-- `AuthKind`: určuje, či sa spoločná značka `p` analyzuje ako heslo v plain/MD5 tvare alebo ako odpoveď SASL.
+- `AuthKind`: určuje, či sa zdieľaný znak `p` parsovanie ako obyčajné/MD5 heslo alebo ako SASL odpoveď.
 
-### Strana servera
+### Back-end
 
-- `BeMessage`: všetky `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
-- `ErrorResponse`: kompletné polia `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
-- `SqlState`: päťbajtový SQLSTATE; bežné podmienky sú k dispozícii ako asociačné konštanty; zahŕňa vypršanie časového limitu transakcie `25P04`, vypršanie časového limitu neaktívnej transakcie `25P03`, nedostupnosť zámky `55P03`, vypršanie časového limitu neaktívnej relácie `57P05`, zlyhanú transakciu `25P02`, deadlock `40P01` a operáciu zakázanú v rámci aktívnej transakcie `25001`.
-- `FieldDescription`: názov stĺpca, OID tabuľky, číslo atribútu, OID typu, šírka, typové modifikátory a formát; `new_array` vytvorí stĺpec s jednorozmerným poľom a ak typ prvkov nemá OID poľa, vráti `None`.
+- `BeMessage`: všetky typy `Authentication*`, `ParameterStatus`, `BackendKeyData`, `ReadyForQuery`, `RowDescription`, `DataRow`, `CommandComplete`, `ParseComplete`, `BindComplete`, `CloseComplete`, `NoData`, `ParameterDescription`, `EmptyQueryResponse`, `NegotiateProtocolVersion`, `ErrorResponse`, `NoticeResponse`, `NotificationResponse`, `CopyInResponse`, `CopyOutResponse`, `CopyBothResponse`, `CopyData`, `CopyDone`, `CopyFail`.
+- `ErrorResponse`: úplný súbor polí `S`/`V`/`C`/`M`/`D`/`H`/`P`/`p`/`q`/`W`/`s`/`t`/`c`/`d`/`n`/`F`/`L`/`R`.
+- `SqlState`: päťznakový kód SQLSTATE; bežné stavy sú dostupné ako asociované konštanty; zahŕňa expiráciu transakcie `25P04`, nečinnosť v transakcii `25P03`, nedostupnosť zámkov `55P03`, nečinnosť relácie `57P05`, zlyhanie transakcie `25P02`, mŕtvy cyklus `40P01` a operáciu nepovolenú v aktívnej transakcii `25001`.
+- `FieldDescription`: názov stĺpca, OID tabuľky, číslo atribútu, OID typu, šírka, modifikátor typu a formát; `new_array` vytvorí stĺpec jednorozmerného poľa, pričom vracia `None`, ak elementárny typ nemá OID poľa.
 
 ### Kódovanie a obmedzenia
 
-- `WireBuf`: rozhranie cieľa kódovania; predvolená implementácia je `Vec<u8>`. Sieťová vrstva ho môže implementovať pre vyčlenené odosielacie bloky, čím sa správy zapisujú priamo do nich.
-- `MAX_FRAME_LEN`: predvolená horná hranica jednej rámiky je 64 MiB; rámik s deklarovanou dĺžkou prekračujúcou túto hranicu sa odmietne.
-- `MAX_UNAUTH_FRAME_LEN`: horná hranica jednej rámiky pred dokončením autentifikácie je 16 KiB, čím sa zabráňuje zväčšovaniu vyrovnávacích búferov neovereným spojením.
-- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: horné hranice počtu parametrov, výsledných stĺpcov a prvkov poľa.
-- `MAX_SASL_METHOD`: horná hranica počtu mechanizmov SASL oznámených v jednej žiadosti o autentifikáciu.
-- `MAX_STARTUP_PACKET_LEN`: horná hranica štartovacieho balíka, zhodná s hodnotou 10000 bajtov v PostgreSQL.
+- `WireBuf`: rozhranie cieľa kódovania; `Vec<u8>` je predvolmená implementácia; sietová vrstva ho môže implementovať pre bufferi z poolu na odosielanie a tým písať správy priamo do bufferu.
+- `MAX_FRAME_LEN`: predvolmený limit rámu 64 MiB; deklaratívna dĺžka presahujúca tento limit sa odmieta.
+- `MAX_UNAUTH_FRAME_LEN`: limit rámu 16 KiB pred dokončením autentifikácie, zabraňujúc neautorizovaným pripojeniam rozširovať použitie bufferov.
+- `MAX_PARAM_COUNT`, `MAX_FIELD_COUNT`, `MAX_ARRAY_LEN`: horné limity počtu parametrov, počtu stĺpcov výsledkov a počtu prvkov poľa.
+- `MAX_SASL_METHOD`: horný limit počtu SASL mechanizmov oznamovaných v jednom žiadaní o autentifikáciu.
+- `MAX_STARTUP_PACKET_LEN`: maximálna veľkosť štartovacieho paketu, zodpovedajúca 10000 bajtom PostgreSQL.
 
-### Typy OID a Datum
+### OID typov a Datum
 
-- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: jednotné mapovanie skalárnych a poliakových OID, priamo využívajúce `anydb_pg_err::OidMap` a `SqlType`, bez udržiavania duplicitnej tabuľky poliakových OID; `typlen` prepisuje typy s pevnou dĺžkou, `cstring` má hodnotu `-2` a `vector` je premennej dĺžky.
-- `DynamicOidMap`: na základe `Type ('Y')` v replikačnom prúde zisťuje dynamické OID strany vydávania a umožňuje obojsmerné vyhľadávanie podľa OID alebo názvu typu pre `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` a `vector`.
-- `encode_datum_text`, `encode_datum_binary`: celé čísla sa pomocou `itoa` a čísla s pohyblivou rádovou čiarkou pomocou `zmij` zapisujú priamo do výstupného vyrovnávacieho búfera.
-- `encode_datum_typed`: podľa typu stĺpca rozlišuje textové prefixy a binárny príznak `is_cidr` pre `inet` a `cidr`; textovým hodnotám `timestamptz` pridáva posun `+00`.
-- `DecodeBuf`: dekódovanie textu a binárnych údajov; text a reťazce bajtov využívajú vstup, zatiaľ čo `numeric`, escapeovane zakódovaný `bytea`, `vector` a binárny `varbit` využívajú vnútorný vyrovnávací búfer.
-- Prepísané sú typy `bool`, všetky šírky celých čísel, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` a `numeric`.
-- `pg_lsn` sa dekóduje ako `Uint8` a textová podoba `varbit` sa dekóduje ako `Text`; ani jeden z nich nemá v `Datum` samostatnú variantu.
-- `infinity` typu `timestamp` ani viacrozmerné polia nepatria medzi hodnoty reprezentované v `Datum`, preto sa vracia chyba `Unsupported`.
-- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: textové a binárne formáty jednorozmerných polí, v ktorých sa každý prvok kóduje podľa svojho deklarovaného typu.
-- `encode_record_binary`, `decode_record_binary`: binárna postupnosť polí anonymného zloženého typu `record` (OID 2249), pričom náplň polí sa ponecháva v pôvodnej podobe podľa ich typu a môžu byť vnorené polia, napríklad `text[]`.
-- `encode_record_array_binary`, `decode_record_array_binary`: binárny prenos poli `_record` (OID 2287), pri ktorom sa hlavička poľa aj dĺžka každého prvku analyzujú pomocou jednotnej štruktúry s pevnou dĺžkou.
-- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: štruktúry `zerocopy` s pevnou dĺžkou používajúce veľko-endiánové `I32`/`U32`; prefixy polí a zložených záznamov už nie je potrebné ručne rozdeľovať pomocou bajtových posunov.
-- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: štandardné konštanty OID pre `record`, `_record` a `unknown`; parametre typu `unknown` sa v textovom aj binárnom formáte viažu ako text.
+- `array_oid`, `element_oid`, `is_array_oid`, `type_len`: unifikované mapovanie medzi skalárnymi a polovými OID; priamo využíva `anydb_pg_err::OidMap` a `SqlType` bez nutnosti udržiavať duplicitnú tabuľku polových OID; `typlen` pokrýva typy s fixnou šírkou, `cstring` má hodnotu `-2`, `vector` je typ s premennou dĺžkou.
+- `DynamicOidMap`: naučí sa dynamické OID od publikujúceho na základe `Type ('Y')` v replikačnom prúde; podporuje obojsmerné vyhľadávanie podľa OID alebo názvu typu pre `i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128` a `vector`.
+- `encode_datum_text`, `encode_datum_binary`: celočíselné hodnoty sa zapisujú cez `itoa` a desetiné čísla cez `zmij` priamo do výstupného buffera.
+- `encode_datum_typed`: rozlišuje textový prefix a binárnu `is_cidr` priradzu medzi `inet` a `cidr` na základe typu stĺpca; pridáva offset `+00` k textu `timestamptz`.
+- `DecodeBuf`: dekódovanie textového a binárneho formátu; reťazce textu a bajtov sa požičiavajú zo vstupu, zatiaľ čo `numeric`, escapované `bytea`, `vector` a binárne `varbit` sa požičiavajú z interného buffera.
+- Pokrýva `bool`, všetky celčíselné šírky, `float4`/`float8`, `text`, `bytea`, `uuid`, `timestamp`, `timestamptz`, `date`, `time`, `timetz`, `interval`, `vector`, `jsonb`, `pg_lsn`, `bit`/`varbit`, `inet`/`cidr` a `numeric`.
+- `pg_lsn` sa dekoduje do `Uint8` a text `varbit` sa dekoduje do `Text`; ani jeden nemá v `Datum` vyhradenú variantu.
+- `infinity` pre `timestamp` a viacrozmerné polia sú mimo vyjadriteľného rozsahu `Datum`; vracia sa chyba `Unsupported`.
+- `encode_array_text`, `decode_array_text`, `encode_array_binary`, `decode_array_binary`: textové a binárne formáty pre jednorozmerné polia, ktoré enkódujú každý prvok podľa jeho deklarovaného typu.
+- `encode_record_binary`, `decode_record_binary`: binárny rad polí pre anonymný kompozitný `record` (OID 2249); obsahy polí sa ponechávajú tak, ako sú, podľa ich príslušných typov, a polia ako `text[]` sa môžu hniezdiť.
+- `encode_record_array_binary`, `decode_record_array_binary`: binárny round-trip pre polia `_record` (OID 2287); hlavička poľa a dĺžka každého prvku sa parsovajú jednotne cez fixnú štruktúru.
+- `ArrayHead`, `ArrayDimHead`, `RecordHead`, `RecordFieldHead`: fixné štruktúry `zerocopy` používajúce big-endian `I32`/`U32`; prefíxy polí a kompozitných záznamov sa už nekrájajú manuálne podľa bajtového offsetu.
+- `RECORD_OID`, `RECORD_ARRAY_OID`, `UNKNOWN_OID`: štandardné OID konštanty pre `record`, `_record` a `unknown`; parametre `unknown` sa viažu ako text v textovom aj binárnom formáte.
 
 ### SCRAM a MD5
 
-- `ServerSecret`: analyzuje, generuje a vypisuje hodnoty `SCRAM-SHA-256$<počet iterácií>:<soľ>$<StoredKey>:<ServerKey>`.
-- Klient aj server pred aplikovaním PBKDF2 spracujú heslo pomocou SASLprep (RFC 4013); ak normalizácia nie je možná, prejdú na pôvodné bajty, rovnako ako PostgreSQL.
-- `ServerExchange`: trojkrokové dohodnutie na strane servera; `client_first` vracia `server-first-message` a `client_final` overuje dôkaz a vracia `server-final-message`.
-- `ClientExchange`: dohodnutie na strane klienta; zahŕňa `first`, `final_message` a `verify_server_final`.
-- `md5_password`: generuje starú odpoveď PostgreSQL vo formáte `md5(md5(password || user) || salt)`.
+- `ServerSecret`: parsovanie, generovanie a výpis `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>`.
+- Klient aj server aplikujú SASLprep (RFC 4013) na heslo pred PBKDF2; ak normalizácia nie je možná, použijú sa surové bajty, čo je v súlade s PostgreSQL.
+- `ServerExchange`: trojkrokový serverový handshake; `client_first` vráti `server-first-message`, `client_final` overí dôkaz a vráti `server-final-message`.
+- `ClientExchange`: klientsky handshake; `first`, `final_message`, `verify_server_final`.
+- `md5_password`: vytvára staršiu odpoveď PostgreSQL vo formáte `md5(md5(password || user) || salt)`.
 
 ### Logická replikácia
 
-- `ReplMsg`: správy `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`) a `HotStandbyFeedback` (`'h'`) v prúde `CopyBoth`; pri kódovaní neobsahujú vonkajšiu značku `CopyData` a `parse` rovnako prijíma iba ich náplň.
-- `PgOutputMsg`: správy `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, ako aj v2 prúdové transakcie, v3 `BeginPrepare ('b')`/dvojfázové transakcie a v4 rozšírený `StreamAbort`; rozloženie `Prepare` a `StreamPrepare` je rovnaké a obe začínajú `flag`. Od v2 nasleduje po bajtoch značiek `Message`/`Type`/`Relation` priamo `xid` a k dispozícii je aj `parse_in_stream`.
-- `PgOutputVersion`: verzie `V1` až `V4`; `StreamAbort` obsahuje vo v2/v3 iba `xid` a `subxid`, zatiaľ čo v4 pridáva `abort_lsn` a `abort_time`; kódovanie a dekódovanie prísne volia rozloženie podľa konkrétnej verzie.
-- `TupleData`, `TupleValue`, `OldTuple`: `'n'`, `'u'`, `'t'`, `'b'` – štyri typy hodnôt stĺpcov požičiavajúce bajty rámca bez kopírovania
-- `PgLsn`: zobrazenie a parsovanie v hexadecimálnom tvare `X/YYYYYYYY`; `PG_EPOCH_UNIX_MICRO`, `PG_EPOCH_UNIX_DAY` uvádzajú posun od epochy 2000-01-01
+- `ReplMsg`: `XLogData` (`'w'`), `PrimaryKeepalive` (`'k'`), `StandbyStatusUpdate` (`'r'`), a `HotStandbyFeedback` (`'h'`) v prúde `CopyBoth`; kódovanie vynecháva vonkajší označovač `CopyData` a `parse` rovnako prijíma payload.
+- `PgOutputMsg`: `Begin`, `Commit`, `Origin`, `Message ('M')`, `Type`, `Relation`, `Insert`, `Update`, `Delete`, `Truncate`, okrem toho streamovacie transakcie v2, dvojfázové `BeginPrepare ('b')` v3 a rozšírený `StreamAbort` v4; `Prepare` a `StreamPrepare` zdieľajú rovnakú štruktúru, obe začínajúce parametrom `flag`. Od verzie v2 streamovacie transakcie umiestňujú `xid` hneď za značkujúcim bajtom `Message`/`Type`/`Relation` a je poskytnutá funkcia `parse_in_stream`.
+- `PgOutputVersion`: od `V1` až po `V4`; `StreamAbort` obsahuje iba `xid` a `subxid` v v2/v3, v4 pridáva `abort_lsn` a `abort_time`; kódovanie aj dekodovanie prísne vyberajú rozloženie podľa verzie.
+- `TupleData`, `TupleValue`, `OldTuple`: pôžička bajtov rámu bez kopírovania pre štyri typy hodnôt stĺpcov `'n'`, `'u'`, `'t'`, `'b'`.
+- `PgLsn`: zobrazenie a parsovanie vo formáte `X/YYYYYYYY` v šestnástkovej sústave; `PG_EPOCH_UNIX_MICRO` a `PG_EPOCH_UNIX_DAY` poskytujú posuny od epochy 2000-01-01.

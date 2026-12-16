@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-PostgreSQL 19 se PL/pgSQL-kompilator, -interpreter en -subtransaksie-uitsonderingsenjin.
+PostgreSQL 19 se PL/pgSQL-kompilaerder, -interpreter en uitzondering-subtransaksie-egnjin.
 
-Dit kompileer `CREATE FUNCTION`, `CREATE PROCEDURE` en anonieme `DO`-blokke na geïndeksiseerde IR, wat op die ooreenstemmende `hio`-heap uitgevoer word; veranderlikegleuwe word tydens kompilering genommer en tydens uitvoering direk deur `Vec<OwnedDatum>`-indeksing gelees, sonder naamsoektogte.
+Dit kompilieer `CREATE FUNCTION`, `CREATE PROCEDURE` en anonieme `DO`-blokke na geïndekseerde IR, wat op die besittende `hio`-reaktor dra; veranderlike sleuvels word tydens kompilering genommer en tydens uitvoering direk per indeks via `Vec<OwnedDatum>` gelees, sonder naamopsporing.
 
 ## Gebruik
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Een kas per kern; ná 'n tref word die reeds gekompileerde IR direk hergebruik.
+  // Een kas per kern; by 'n treffer word die gekompileerde IR direk hergebruik.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Vermoëns
 
-- Parameters en terugwaardes: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalêre waardes, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT` en `RETURN QUERY`.
-- Kontrolevloei: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE` en dinamiese `EXECUTE ... USING`.
-- Uitsonderings: Wanneer 'n blok met `EXCEPTION` betree word, word 'n implisiete spareringspunt gestapel; ná opvang word slegs die skrywings en nuwe pesimistiese slotte van daardie blok teruggerol, terwyl plaaslike veranderlikes behoue bly. Die transaksie bly beskikbaar (sonder om `25P02` te betree), en `GET STACKED DIAGNOSTICS` word gevul.
-- Transaksiebeheer: Slegs nie-atomiese `CALL procedure()` op die hoogste vlak staan `COMMIT`/`ROLLBACK` toe; binne eksplisiete transaksies, gewone funksies, triggers en `EXCEPTION`-blokke word `2D000` teruggegee. Kurseurs binne `FOR rec IN SELECT` wat `COMMIT` oorskry, word by die betrede van die lus gematerialiseer.
-- `LANGUAGE sql`-inline-analise: `InlineEligibility` kontroleer veranderlikheid, herhaalde evaluering, `STRICT`-ooreenstemming, `SECURITY DEFINER`, funksievlak-`SET` en rekursiewe-oproeplinge.
+- Parameters en returns: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalares, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Beheervloei: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinamiese `EXECUTE ... USING`.
+- Uitzonderings: by die binned van 'n blok met `EXCEPTION` word 'n implisiete veldpunt geskuif; na 'n vang word slegs skrywings en nuwe pessimisistieke sluitels wat in daardie blok gemaak is, teruggerol, plaaslike veranderlikes word behoue, die transaksie bly bruikbaar (sonder om `25P02` te binned), en `GET STACKED DIAGNOSTICS` word bevul.
+- Transaksiekontrole: slegs bo-vlak nie-atoomse `CALL procedure()` vergun `COMMIT`/`ROLLBACK`; eksplisiete transaksies, algehele funksies, trige en `EXCEPTION`-blokke gee `2D000` terug. 'n `FOR rec IN SELECT`-wyser wat oor 'n `COMMIT` strek, word gematerialiseer wanneer die lus begin.
+- `LANGUAGE sql` inlyn-analise: `InlineEligibility` toets volatilisiteit, herhaalde evaluering, `STRICT`-ooreenkoms, `SECURITY DEFINER`, funksie-vlak `SET` en outomaatse roepingseirkels.
 
-## Semantiek
+## Semantika
 
-- `DECLARE ... CONSTANT` moet 'n aanvanklike waarde hê; toewysings aan konstantes word tydens kompilering geweier; wanneer `NULL` na 'n `NOT NULL`-veranderlike geskryf word, word `22004` gegenereer.
-- `GET CURRENT DIAGNOSTICS` aanvaar slegs `ROW_COUNT`; `GET STACKED DIAGNOSTICS` aanvaar uitsonderingsvelde en genereer `0Z002` wanneer daar geen aktiewe verwerker is nie.
-- `AND` / `OR` gebruik SQL se driedimensionele logika met kortsluiting; gevolglik word `expr` nie geëvalueer wanneer `false AND expr` voorkom nie.
-- Wanneer 'n blok betree word, word die gleuwe wat daarin verklaar is, gereset; 'n `DECLARE`-blok binne 'n lus begin by elke iterasie met 'n leë veranderlikeversameling.
-- Die `END`-etiket moet met die blok- of lusetiket ooreenstem, en geneste blokke moet met 'n puntkomma afgesluit word.
-- 'n `RETURNS SETOF record`-funksie met `OUT`-parameters
+- `DECLARE ... CONSTANT` moet 'n beginwaarde hê; toewysing aan 'n konstant word tydens kompilering verwerp; om `NULL` na 'n `NOT NULL`-veranderlike te skryf, verhef `22004`.
+- `GET CURRENT DIAGNOSTICS` aanvaar slegs `ROW_COUNT`; `GET STACKED DIAGNOSTICS` aanvaar uitsonderingvelde en verhef `0Z002` wanneer geen aktiewe hanseerder bestaan nie.
+- `AND` / `OR` kortsluit volgens SQL se driede-waarde-logika, sodat `false AND expr` nie `expr` evalueer nie.
+- In 'n blok ingaan herstel die slots wat dit geverklaar het; 'n `DECLARE`-blok binne 'n lus begin met leë veranderlikes in elke iterasie.
+- 'n `END`-etiket moet met die etiket van sy blok of lus ooreenstem; geneste blokke moet met 'n puntkomma eindig.
+- 'n `RETURNS SETOF record`-funksie met `OUT`-parameters gee rensie terug via `RETURN NEXT;`; 'n skaler funksie met `OUT`-parameters gee die uitvoerrensie terug wanneer uitvoering die einde bereik.
 
 ## Ontwerp
 
-`PlSqlHost` is 'n nul-oorhoofse `!Send`-eigenskap; die aanroeper verskaf dit binne 'n enkele kern deur statiese dispatch. Die interpreter gee slegs die SQL-tekst en parameters aan die gasheer; funksieaanroepe en tipeomsettings in uitdrukkings loop ook deur die gasheer, en daarom is hier nie afhanklik van katalogus- of tipe-I/O nie.
+`PlSqlHost` is 'n nul-oordrag `!Send`-trek; roepers gaan dit oor via statiese stuurtoewysing binne 'n enkele kern. Die tolk hand oor slegs SQL-teks en parameters aan die gasheer, en funksie-ropes en tipe-omskakelings in uitdrukkings gaan ook deur die gasheer, dus hang hierdie laag nie af van katalogi of tipe I/O nie.
 
-`LoweredRoutine` is die bevrore ingangspunt waarteen die kompilasienuitvoer na `anydb_sql_vm` gereduseer word: dit bewaar die roetine se naam en die ingangsblok van die gedeelde virtuele masjien, en `run` voer dit op die aanroepkern uit volgens PostgreSQL se uitdrukkingssemantiek. Die kompilasie-voorstel kan voortdurend ontwikkel word, terwyl die aanroeper slegs op hierdie een handtekening staatmaak.
+`LoweredRoutine` is die vriesse inkom-punt na verlaag van geverde uitset in `anydb_sql_vm`: dit stoor die roetine-naam en die instapblok van die gedeelde virtuele masjie, en `run` word op die roepende kern uitgevoer met PostgreSQL-uitdrukkingssemantika. Die kompileringvoorstelling kan voortgaan om te evolueer, terwyl roepers slegs van hierdie een handtekening afhang.
 
-Die bewaarplek-diepte van `EXCEPTION` word deur `PlSqlHost::savepoint_depth` blootgestel; `TableStore` stel die optimistiese `kv_flush` uit wanneer die diepte groter as nul is, om te voorkom dat sleutels wat reeds op skyf geskryf is, nie plaaslik uitgestoot kan word nie.
+Die stoorpunt-diepte vir `EXCEPTION` word blootgestel via `PlSqlHost::savepoint_depth`; wanneer die diepte groter as nul is, verskaf `TableStore` optimistiese `kv_flush` om te voorkom dat reeds opgesaamde sleutels onmoontlik word om plaaslik te pop.
 
-Die funksiekas word volgens OID of die brontekst se hash geïndekseer en gebruik 'n invasiewe gekoppelde lys om LRU te handhaaf; soektogte, bevordering en uitskakeling is almal `O(1)`.
+Die funksiekas word geïndekseer met OID of bron-teks-hash en handhaaf 'n LRU-lis via 'n inwendige gekoppelde lys; soekings, bevorderings en uitskakelings is almal `O(1)`.

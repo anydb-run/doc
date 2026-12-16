@@ -1,1 +1,1 @@
-# anydb_oracle_err
+# Kesalahan anydb_oracle

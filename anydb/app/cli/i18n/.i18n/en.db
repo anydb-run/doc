@@ -11581,3 +11581,289 @@ VmdFyKIEdBL-px-oCWu6_g SQL-ի ստեղծումը, տևողության վերլ�
 MMcgvbT5xEmRwboBnZ3skg Թեթևակի մոդելավորված PG Wire արձագանցող՝ կառուցված `pg/net` լսարանի վրա․ պարզ տեքստային և SCRAM-SHA-256 հավաստագրում, `shell -c`, `billing current`, `org create` DDL-ի անմիջական փոխանցման ստուգում և `42501` անմիջական փոխանցում։
 WkEAPJcKc0PwvhRgUnfYgg `sslmode=allow`-ը պարզ տեքստի `28000` կոդով մերժումից հետո վերամիանձնվում և անցնում է TLS-ի․ `hash_page` սխալից հետո կապը մնում է վերօգտագործելի։
 qv21X2caGtMPNpZeghTF8Q Նմուշարկում է PD-ի և PG-ի վերջնակայաններ՝ հաստատելու համար, որ `doctor`-ը վերադարձնում է զրոյական չլինող ավարտի կոդ, եթե Store-ը անցկամարել կամ գերբեռնված է, Region քանակը բացակայում է, կամ պահանջվող TLS-ը մերժված է։
+@README.md/de/e5HuxjoxFxEwoln1F-lQgA
+YBL9zFMYA9-_veRNTyF2jQ # anydb_cli
+aUPx86xQBR07krGphTphtg `anydb` ist der einheitliche Befehlszeilen-Eingabepunkt für anydb: Er dient sowohl als reiner Rust-Interaktiv-Client für PostgreSQL v3 als auch als zentrales Verwaltungstool für Organisationen, Datenbanken, Rollen, Replikation und Abrechnung. Die Binary heißt `anydb`, das Crate heißt `anydb_cli`, und es verzichtet bewusst auf eine Abhängigkeit von `app/embed`, damit es parallel mit der eingebetteten Engine gebaut werden kann.
+PJoGE5Kn8WQYdq6ORmB77w Die Protokollebene wiederverwendet die Framing- und TLS-Transportmechanismen aus [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) sowie das Kodierungs- und Dekodierungsverfahren für Startpakete, SCRAM-SHA-256, `RowDescription` und `DataRow` aus [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Keyspace- und Health-Check-Befehle werden über die PD HTTP API v2 abgerufen und erfordern kein Starten der TiKV-Client-Laufzeitumgebung.
+4Pg4_GWKbRSLEnyKFn-7Bg # Funktionen
+anV3jDVE5n4pnbesr0YtxQ Die Einkern-`hio`-Laufzeitumgebung verarbeitet Verbindungen, TLS und PD-HTTP-Anfragen ausschließlich auf dem aktuellen Kern, ohne gemeinsame Zustände zwischen Threads.
+xbhOUk6GTrs4SeGHhiBQXQ `clap_args` übernimmt das Parsen der Befehlszeilenargumente und unterstützt automatisch `--version` / `--help`; jeder Subbefehl verfügt über eine eigene dedizierte Hilfeseite.
+pBK-nLkDHClSk0B3iT4pdA `serde_nt` liest NestedText-Konfigurationen; die Priorität ist festgelegt als Befehlszeile > Umgebungsvariablen > `.nt` > Standardwerte.
+HhYltaP64UZM1P2nIH5IBA Die Authentifizierung unterstützt Klartext, MD5 und SCRAM-SHA-256 (RFC 5802 / 7677).
+R-odpxCoOgqP71Du0x8hPQ `--sslmode disable|allow|prefer|require|verify-ca|verify-full` und `--no-tls` steuern die Transportsicherheit; `--no-tls` hat die höchste Priorität.
+tyqnWMW5QZGToSJTThQfoQ Ergebnisse werden einheitlich als ausgerichtete Tabellen, CSV oder JSON ausgegeben; in JSON behalten Ganzzahlen, Gleitkommazahlen und boolesche Werte ihren nativen Typ, während alle anderen Werte als Strings ausgegeben werden.
+9xJFObeA79xf6_gkCjsb2g Wenn der Server `42501` zurückgibt, wird der Prozess mit einem von null verschiedenen Exit-Code beendet und ein handlungsorientierter HINT ausgegeben.
+13GQOjoK2ibR4md9urlZmw # Bauen und Ausführen
+84MNbPqybBXcVFq6tDEmOA ```bash
+my0cKULu0uRDpOuBa3yWdQ cargo build -p anydb_cli
+T0ZPtX6tJ4PQ_BQaSQ48-A target/debug/anydb --help
+j9puHgaNvpb1sY_XsgqlVw ```
+0NDUX-26fq87EDvF-ipjxg Sie können es auch direkt ausführen:
+84MNbPqybBXcVFq6tDEmOA ```bash
+qZiNTjloH74rQBZyPWAAhw cargo run -p anydb_cli -- shell -c "SELECT 1"
+j9puHgaNvpb1sY_XsgqlVw ```
+EEGd7yqhZqp2s6GfVdUajQ # Globale Optionen
+oi3YRFEd2t1zVby0HaJmSw | Option | Beschreibung |
+SUNQEr0O7uwTZp9tVl0yJg | `--host <HOST>` | PostgreSQL / anydbd-Adresse, Standardwert `127.0.0.1` |
+w8QD3_5PFrcS1KrXo_z-Mw | `--port <PORT>` | Port, Standardwert `5432` |
+96OvdWlL2iXWA5nxL0N4IA | `--user <USER>` | Anmelde-Rolle, die als `role@org` angegeben werden kann |
+IfUMafKoNvik9MiOTU9xcQ | `--password <PASSWORD>` | Passwort; wenn nicht angegeben, wird `PGPASSWORD` gelesen |
+oCcCqLVZk79f6xML9QRnEA | `--database <DATABASE>` | Ziel-Datenbank |
+9IwsTMLa_yH5jXRDBNKUGw | `--org <ORG>` | Sitzungs-Organisation; hat Vorrang vor der Organisation in `role@org` |
+2oZYb4gfGi78FAZmPYgWgg | `--keyspace-prefix <PREFIX>` | Keyspace-Präfix für API v2, Standardwert `anydb` |
+5-oXrE2GN5O044O6y0OSOA | `--pd <PD>` | PD-HTTP-Adresse, Standardwert `127.0.0.1:2379` |
+qtm8RbDJmsccXlUyEMnonA | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
+bxyfNTCuYrdJoPpOEamYCg | `--no-tls` | Erzwingt Klartext, wobei `sslmode` ignoriert wird |
+O4FvGaBgSxoCaVLoJT0WBQ | `--format <FORMAT>` | `table`, `json`, `csv`; Standard: `table` |
+E3DI9NbuyUV9NgXgyG07kg | `--config <PATH>` | Liest eine `.nt`-Konfigurationsdatei |
+oASVDSNLdK9tvbRYLRJapQ Ein explizit angegebenes `--keyspace-prefix` wird an anydbd als Startparameter `keyspace` übergeben und gleichzeitig von den Unterkommandos `keyspace` / `doctor` zum Zugriff auf die PD API v2 verwendet.
+IU2dxftd6uhqcAtrdMCi_g Die Anmelde-Routing-Logik ist an `pg/server` ausgerichtet:
+drGixJ3VB8PBEExC8W5wMQ `--org` wird über den Startparameter `org` und `options=-c org=...` übergeben.
+HTs7CpxevblnReHf6us-UQ `--user role@org` übergibt den zusammengesetzten Rollennamen direkt an den Server zur Auflösung.
+AQrme-OZ9FmmvGb7cB0rGQ TLS SNI verwendet `--host`; wenn ein Zertifikat die Konvention `<org>.domain` überschreibt, löst der Server die Org aus dem am weitesten links stehenden Label auf.
+wX1FOSXi5QrJci0cfFinQg # Konfigurationsdateien
+9gxJQeo3skW17BONnnKZUA Beispiel für eine NestedText-Konfiguration:
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+ZUdc4QsSFOpGaNml_0AWaw host: db.internal
+hBvN5cPyXijOm25YZeyOUA port: 5432
+bkU9g6E2y4bE9RyVLQyO7Q user: postgres
+FqAzn2OBwtDQqNi4buoC2w password: secret
+ZmTqc5QXb9nqdNsdfF2ElA database: postgres
+UEe76VL60rZVPZ5XeaMqug org: acme
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+UZU1ZDgC_t2qe7t3q7Psmg pd: 127.0.0.1:2379
+P9fwUOA34qK4gctF6miPGg sslmode: prefer
+FOrG8KjMBVoz8xzNHogcfA format: json
+4xh0kxkneipU7s8SgGBCTw default_org_timeout: 5s
+j9puHgaNvpb1sY_XsgqlVw ```
+pv80PDTj-SgxBCJDIA20hw `default_org_timeout` dient nur dann als Fallback für `statement_timeout`, wenn keine Timeout-Parameter explizit in `org create` / `org set-timeout` angegeben sind. Die CLI erzwingt keine globale Obergrenze; die effektive Grenze ist der kleinste von null verschiedene Wert über die Ebenen Org, Datenbank, Rolle und Sitzung hinweg.
+42ENVqESLm_8i7JxULULFg # Unterkommandos
+ivlITIM0Jqihs_UR1kQthw # `shell`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ji79dhJOzYed-FRgSicE9g anydb shell
+IiGECMegzCTjq8NfgrctNA anydb shell -c "SELECT * FROM pg_roles"
+zmBr9isWL7Os7snJMx7cOg anydb --user alice@acme --format json shell -c "SELECT 1"
+j9puHgaNvpb1sY_XsgqlVw ```
+9iqxiD65I2bEJ0nDgK46PA `-c` ist wiederholbar. Im interaktiven Modus enden Anweisungen mit `;`, und `\q`, `quit` oder `exit` beenden die Sitzung. `RowDescription` und `DataRow` werden direkt von der Protokollebene geparst; der Tabellenmodus sammelt Zeilen, um Spaltenbreiten zu berechnen; CSV / JSON werden ebenfalls unterstützt.
+xW68NdPY01fWFOeCbs6ypw # `keyspace`
+84MNbPqybBXcVFq6tDEmOA ```bash
+LVuLxdJrsPs7uRTxpnxS4A anydb keyspace list
+f22onnvneLOpQKJKTBVubg anydb keyspace load anydb --auto-create
+oeXLQjCGtaB2ZZ5SprkG5g anydb keyspace create anydb
+EgOOuZ_6o5g6mizo6axV3Q anydb keyspace state anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+4LEL2rXiHi_qL0AD08tpXQ `load` führt standardmäßig einen reinen Ladevorgang durch; falls der Keyspace fehlt, fügen Sie `--auto-create` hinzu, um eine `POST /pd/api/v2/keyspaces`-Anfrage zu senden. `state` gibt einen von null verschiedenen Exit-Code zurück, wenn der Zustand nicht `ENABLED` ist.
+oziqPBpnaZATVOjFifhD7w # `org`
+84MNbPqybBXcVFq6tDEmOA ```bash
+_2loIcx87R31F18AlKNk2Q anydb org create acme --statement-timeout 5s --max-conn 100
+ncAxOcrhhJpcw2Tz8KLFZQ anydb org list
+HRh7nLO0ypunXTqXptLf8A anydb org set-timeout acme --lock-timeout 1s
+z1qbT9O8UUC3fv-Agh3BvA anydb org set-tls acme require
+71FH3jRYPGHISXjg5ZZ8IQ anydb org use acme
+7ec3IUsodB2SYmo9lTQ6xg anydb org drop acme --cascade
+j9puHgaNvpb1sY_XsgqlVw ```
+zZSGnNyYiFjLISHBnu8LDw `org use` führt `SET anydb.org` in der aktuellen Sitzung aus und bleibt nach dem Beenden des Prozesses nicht bestehen; nachfolgende Befehle sollten `--org acme` explizit übergeben.
+lsoZU2dlidEyMCHxTmNadg Timeout-Parameter unterstützen die Suffixe `ms`, `s`, `m`, `h` und `d` und erzeugen `CREATE ORG ... WITH (...)` oder `ALTER ORG ... SET (...)`.
+wikkMneDsHwwqhbAQH7UZA # `database`
+84MNbPqybBXcVFq6tDEmOA ```bash
+E3GYHA0E97QUX1Mp61cnyw anydb database create app --statement-timeout 2s --max-conn 20
+pFraehlqX4WcndlXxYe3hQ anydb database alter app --lock-timeout 500ms
+qcjUJoItbfTN5fWTzeAVTQ anydb database alter app --reset all
+aJkNab6mjYhdg3VVrTJQag anydb database list
+j9puHgaNvpb1sY_XsgqlVw ```
+rBQlqAjKCIMFm324h7_aqQ Wenn `SET` die aktuelle Org-Obergrenze überschreitet oder eine org-interne Obergrenze auf `0` setzt, gibt der Server `42501` zurück; die CLI zeigt den Wert unverändert an und empfiehlt, den Wert zu senken oder den `OrgAdmin` zu kontaktieren. `RESET` bewirkt, dass die untergeordnete Ebene die Org-Obergrenze erneut erbt.
+CL6wh8xJQpQ8c_tTkpJTXg # `role`
+84MNbPqybBXcVFq6tDEmOA ```bash
+mmBUi5gBMRCCiyIN_LN0uA anydb role create alice --login --conn-limit 5 --role-password secret
+uHJ8iTVcIHlaKE6S4YV-7Q anydb role alter alice --statement-timeout 1s
+jFnpd2iwD6IRzrSoFJefJA anydb role alter alice --reset idle-session
+iiy8Aq0Q1JQH-e-A7SxTtg anydb role list
+8fqT2Ty2l9pJIku45EYbhg anydb role drop alice
+j9puHgaNvpb1sY_XsgqlVw ```
+3MCyCIUK8-ca4s0h1yMHzg Rollen werden in `SYS_META_ROLE` (physische Tabelle 14) gespeichert und sind pro Org isoliert; eine Rolle mit demselben Namen ist in anderen Orgs unsichtbar. `--conn-limit` und Timeout-Obergrenzen sind ebenfalls durch die Org-Obergrenze begrenzt.
+AtKVicrSvrjXRSHFzUqf_Q # `repl`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ROUyRe1tvbML11emOzYmfw anydb repl pub-list
+FaxDOwGLT0yeLnN2N8VmOg anydb repl sub-list
+70-Xi98uwGuYjZ234ma6TQ anydb repl slot-status
+OGPGeyZWk2lhanrwz-IvTQ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
+_8F9CPiEKqVNDq9uOuLjUg --target-host replica.internal --target-password secret
+j9puHgaNvpb1sY_XsgqlVw ```
+VAliJAJ1qYLo_LxaIihbfA `verify-sync` führt eine Keyset-Pagination mittels `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`) durch und berechnet einen 256-Bit-deterministischen XOF-Hash (`ihash`) zeilenweise streamingmäßig mit O(1)-Speicherbedarf. Jeder Block vergleicht Zeilenanzahl und Hash; bei der ersten Diskrepanz wird die Anzahl der verifizierten Zeilen ausgegeben und es wird ein von Null verschiedener Exit-Code zurückgegeben. `--sslmode` / `--no-tls` gelten für beide Enden gleichzeitig.
+YppvTeKSQbq8AsGUlmqcfw # `usage` / `billing`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ldtwEQJBk-XQD8M06_7RfQ anydb usage org
+ktI6-Hu9mMxxsVeG6Z6CHg anydb usage database --org-id 1
+bpQ7FBtx8FJiQjfv8M951w anydb billing current --format json
+bSENbGU_RGgC5SayVgptTw anydb billing hourly --limit 24
+IcIXJ5S68vhhWCRCSW9SFQ anydb billing export --kind daily --out daily.csv
+j9puHgaNvpb1sY_XsgqlVw ```
+JpwKs8a6xHWMi6b9zvZlpA Schreibgeschützte Abfragen gegen `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` und `pg_billing_usage_daily`. `export` fällt automatisch auf CSV zurück, wenn das globale Format `table` ist; verwenden Sie `--format json`, um als JSON zu exportieren.
+inj3SHfVj6yUL7wVMzQC6Q # `doctor`
+84MNbPqybBXcVFq6tDEmOA ```bash
+AhYyI1xo6ry56w_ijaRlyA anydb doctor
+QJTqtNqRFjARxZKQbp2MZQ anydb --keyspace-prefix anydb doctor --format json
+j9puHgaNvpb1sY_XsgqlVw ```
+zY5tSDijkxiLCDtUAaGQ2A Überprüft nacheinander die PD-Version, den Keyspace-Status der API v2, die Anzahl der Regionen, die Store-Liste (einschließlich `slow_score`, sofern von PD bereitgestellt) sowie die Klartext-Konnektivität und die `SSLRequest`-Antwort auf dem PostgreSQL-Port. Ein von null abweichender Exit-Code wird zurückgegeben, wenn die Prüfungen für PD, TiKV (Regionenanzahl oder Store-Status) oder PostgreSQL fehlschlagen, wenn ein Keyspace fehlt oder deaktiviert ist, ein Store offline oder tombstoned ist oder `slow_score` den Wert 1 überschreitet; die vollständige Diagnoseausgabe wird dennoch erzeugt.
+kLjNKMhKLxgqxsEwOtxojQ # Hinweise zu TLS
+sVKkl0gtwoeWjVpn4j146A `disable`: Sendet ausschließlich eine Klartext-`StartupMessage`.
+K4N9q7zLzD3pDrayUO5IiA `allow`: Sendet zunächst eine Klartext-`StartupMessage`; lehnt der Server diese ab (z. B. mit `28000`), wird die Verbindung neu aufgebaut und über `SSLRequest` auf TLS umgestellt. Entspricht dem Verhalten von libpq.
+zVU2bSDH-AKU4hoJchTEew `prefer`: Sendet zunächst `SSLRequest`; wird die Anfrage vom Server akzeptiert, erfolgt das Upgrade auf TLS, bei Ablehnung oder fehlgeschlagenem Handshake wird auf Klartext zurückgefallen.
+L0khpnIZsq5sGU5-Qw0WeQ `require`: Ein TLS-Upgrade ist zwingend erforderlich, das Zertifikat wird jedoch nicht validiert (entspricht der Semantik von libpq).
+Z3ea3X1DghRWycPkIVFgKA `verify-ca`: Validiert die Zertifikatskette, nicht aber den Hostnamen; `verify-full`: validiert sowohl die Kette als auch den Hostnamen. Das Stammzertifikat wird zunächst aus `SSL_CERT_FILE` geladen; andernfalls werden gängige System-Zertifikatsbündel (Debian, RHEL, Alpine und weitere Pfade) nacheinander geprüft, wobei als letzte Option das Verzeichnis `SSL_CERT_DIR` herangezogen wird.
+DT0QgPSXMjuD9ZL7FrNLMg # Bekannte Einschränkungen
+53pigkCKCAWpHi-2goqUzw `repl slot-status` gibt die rohe LSN aus `pg_replication_slots` aus; die End-to-End-Latenz für `pgoutput` und TiKV `ResolvedTs` erfordert eine direkte Verbindung zur TiKV/CDC-Laufzeitumgebung, die diese CLI nicht herstellt.
+pw_tIzuuFI6_AxYODaH0RQ `doctor` meldet den Status von PD, den Keyspace, die Gesamtzahl der Regionen, die Store-Gesundheit (einschließlich des von PD bereitgestellten `slow_score`) sowie die Erreichbarkeit des PG-Ports; die Region-Verteilung pro Tabelle und die Erkennung von Hotspots erfordern zusätzliche PD-Statistik-Schnittstellen.
+y_TMw76j2zWPtlI4WCcySw # Tests
+84MNbPqybBXcVFq6tDEmOA ```bash
+7fxB7qrMJTd-tdhbSgosHQ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+Bi7OrJPASaA1ggRXLSdH3w Testabdeckung:
+jXqHWjaAyBIlnHHr8NN4Cw `clap_args`-Parsing, Priorität der `serde_nt`-Konfiguration, `--sslmode` / `--no-tls` sowie die Formatierung von `role@org`-Zielen.
+VmdFyKIEdBL-px-oCWu6_g SQL-Generierung, Dauer-Parsing, JSON/CSV-Formatierung und Logik zum Aufteilen in Hash-Chunks.
+MMcgvbT5xEmRwboBnZ3skg Ein leichtgewichtiger, auf einem `pg/net`-Listener basierender Mock-PG-Wire-Responder: Klartext- und SCRAM-SHA-256-Authentifizierung, `shell -c`, DDL-Durchlaufvalidierung von `billing current` und `org create` sowie Weiterleitung von `42501`.
+WkEAPJcKc0PwvhRgUnfYgg `sslmode=allow` stellt nach einer Ablehnung des Klartexts mit `28000` die Verbindung neu her und wechselt zu TLS; die Verbindung bleibt auch nach einem `hash_page`-Fehler wiederverwendbar.
+qv21X2caGtMPNpZeghTF8Q Simuliert PD- und PG-Endpunkte, um zu überprüfen, ob `doctor` einen von Null verschiedenen Exit-Code zurückgibt, wenn ein Store offline oder überlastet ist, die Region-Anzahl fehlt oder das erforderliche TLS abgelehnt wird.
+@README.md/id/e5HuxjoxFxEwoln1F-lQgA
+YBL9zFMYA9-_veRNTyF2jQ # anydb_cli
+aUPx86xQBR07krGphTphtg `anydb` adalah titik masuk baris perintah terpadu untuk anydb: baik klien interaktif pure-Rust untuk PostgreSQL v3 maupun alat operasional serba-ada untuk organisasi, basis data, peran, replikasi, dan penagihan. Binari ini bernama `anydb`, krate ini bernama `anydb_cli`, dan secara sengaja menghindari ketergantungan pada `app/embed` agar dapat dibangun secara paralel dengan mesin tertanam.
+PJoGE5Kn8WQYdq6ORmB77w Lapisan protokol secara langsung menggunakan ulang framing dan transmisi TLS dari [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), serta paket startup, SCRAM-SHA-256, enkode/demodek `RowDescription`, dan `DataRow` dari [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Perintah keyspace dan pemeriksaan kesehatan diakses melalui API HTTP PD v2 dan tidak memerlukan memulai runtime klien TiKV.
+4Pg4_GWKbRSLEnyKFn-7Bg # Fitur
+anV3jDVE5n4pnbesr0YtxQ Pada runtime `hio` single-core, koneksi, TLS, dan permintaan HTTP PD semuanya ditangani di core saat ini, tanpa keadaan yang dibagikan antar thread.
+xbhOUk6GTrs4SeGHhiBQXQ `clap_args` menangani analisis baris perintah dan mendukung `--version` / `--help` otomatis; setiap subperintah memiliki halaman bantuan khusus masing-masing.
+pBK-nLkDHClSk0B3iT4pdA `serde_nt` membaca konfigurasi NestedText; prioritas ditetapkan sebagai baris perintah > variabel lingkungan > `.nt` > nilai bawaan.
+HhYltaP64UZM1P2nIH5IBA Autentikasi mendukung cleartext, MD5, dan SCRAM-SHA-256 (RFC 5802 / 7677).
+R-odpxCoOgqP71Du0x8hPQ `--sslmode disable|allow|prefer|require|verify-ca|verify-full` dan `--no-tls` mengatur keamanan transmisi; `--no-tls` memiliki prioritas tertinggi.
+tyqnWMW5QZGToSJTThQfoQ Hasil secara seragam dikeluarkan sebagai tabel sejajar, CSV, atau JSON; pada JSON, bilangan bulat, bilangan desimal, dan boolean mempertahankan tipe natifnya, sedangkan semua nilai lainnya dikeluarkan sebagai string.
+9xJFObeA79xf6_gkCjsb2g Ketika `42501` dikembalikan oleh server, proses berakhir dengan kode non-nol dan mencetak HINT yang dapat ditindaklanjuti.
+13GQOjoK2ibR4md9urlZmw # Membangun dan Menjalankan
+84MNbPqybBXcVFq6tDEmOA ```bash
+my0cKULu0uRDpOuBa3yWdQ cargo build -p anydb_cli
+T0ZPtX6tJ4PQ_BQaSQ48-A target/debug/anydb --help
+j9puHgaNvpb1sY_XsgqlVw ```
+0NDUX-26fq87EDvF-ipjxg Anda juga dapat menjalankannya secara langsung:
+84MNbPqybBXcVFq6tDEmOA ```bash
+qZiNTjloH74rQBZyPWAAhw cargo run -p anydb_cli -- shell -c "SELECT 1"
+j9puHgaNvpb1sY_XsgqlVw ```
+EEGd7yqhZqp2s6GfVdUajQ # Opsi Global
+oi3YRFEd2t1zVby0HaJmSw | Opsi | Deskripsi |
+SUNQEr0O7uwTZp9tVl0yJg | `--host <HOST>` | Alamat PostgreSQL / anydbd, bawaan `127.0.0.1` |
+w8QD3_5PFrcS1KrXo_z-Mw | `--port <PORT>` | Port, bawaan `5432` |
+96OvdWlL2iXWA5nxL0N4IA | `--user <USER>` | Peran login, yang dapat ditulis sebagai `role@org` |
+IfUMafKoNvik9MiOTU9xcQ | `--password <PASSWORD>` | Kata sandi; jika tidak diberikan, membaca `PGPASSWORD` |
+oCcCqLVZk79f6xML9QRnEA | `--database <DATABASE>` | Basis data target |
+9IwsTMLa_yH5jXRDBNKUGw | `--org <ORG>` | Org sesi; memiliki prioritas di atas org dalam `role@org` |
+2oZYb4gfGi78FAZmPYgWgg | `--keyspace-prefix <PREFIX>` | Awalan keyspace API v2, bawaan `anydb` |
+5-oXrE2GN5O044O6y0OSOA | `--pd <PD>` | Alamat HTTP PD, bawaan `127.0.0.1:2379` |
+qtm8RbDJmsccXlUyEMnonA | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
+bxyfNTCuYrdJoPpOEamYCg | `--no-tls` | Memaksa teks biasa, mengabaikan `sslmode` |
+O4FvGaBgSxoCaVLoJT0WBQ | `--format <FORMAT>` | `table`, `json`, `csv`; default `table` |
+E3DI9NbuyUV9NgXgyG07kg | `--config <PATH>` | Membaca file konfigurasi `.nt` |
+oASVDSNLdK9tvbRYLRJapQ Nilai `--keyspace-prefix` yang diberikan secara eksplisit dikirim ke anydbd sebagai parameter startup `keyspace` dan sekaligus digunakan oleh subperintah `keyspace` / `doctor` untuk mengakses PD API v2.
+IU2dxftd6uhqcAtrdMCi_g Perutean login diselaraskan dengan `pg/server`:
+drGixJ3VB8PBEExC8W5wMQ `--org` diteruskan melalui parameter startup `org` dan `options=-c org=...`.
+HTs7CpxevblnReHf6us-UQ `--user role@org` meneruskan nama peran gabungan secara langsung ke server untuk resolusi.
+AQrme-OZ9FmmvGb7cB0rGQ SNI TLS menggunakan `--host`; ketika sertifikat menimpa konvensi `<org>.domain`, server meresolusi org dari label paling kiri.
+wX1FOSXi5QrJci0cfFinQg # File Konfigurasi
+9gxJQeo3skW17BONnnKZUA Contoh konfigurasi NestedText:
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+ZUdc4QsSFOpGaNml_0AWaw host: db.internal
+hBvN5cPyXijOm25YZeyOUA port: 5432
+bkU9g6E2y4bE9RyVLQyO7Q user: postgres
+FqAzn2OBwtDQqNi4buoC2w password: secret
+ZmTqc5QXb9nqdNsdfF2ElA database: postgres
+UEe76VL60rZVPZ5XeaMqug org: acme
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+UZU1ZDgC_t2qe7t3q7Psmg pd: 127.0.0.1:2379
+P9fwUOA34qK4gctF6miPGg sslmode: prefer
+FOrG8KjMBVoz8xzNHogcfA format: json
+4xh0kxkneipU7s8SgGBCTw default_org_timeout: 5s
+j9puHgaNvpb1sY_XsgqlVw ```
+pv80PDTj-SgxBCJDIA20hw `default_org_timeout` berfungsi sebagai cadangan untuk `statement_timeout` hanya jika tidak ada parameter timeout yang ditentukan secara eksplisit dalam `org create` / `org set-timeout`. CLI tidak memberlakukan batas keras global; batas efektif adalah nilai non-nol terkecil di antara lapisan org, database, peran, dan sesi.
+42ENVqESLm_8i7JxULULFg # Subperintah
+ivlITIM0Jqihs_UR1kQthw # `shell`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ji79dhJOzYed-FRgSicE9g anydb shell
+IiGECMegzCTjq8NfgrctNA anydb shell -c "SELECT * FROM pg_roles"
+zmBr9isWL7Os7snJMx7cOg anydb --user alice@acme --format json shell -c "SELECT 1"
+j9puHgaNvpb1sY_XsgqlVw ```
+9iqxiD65I2bEJ0nDgK46PA `-c` dapat diulang. Dalam mode interaktif, pernyataan diakhiri dengan `;`, dan `\q`, `quit`, atau `exit` mengakhiri sesi. `RowDescription` dan `DataRow` diparsing langsung oleh lapisan protokol; mode tabel mengumpulkan baris untuk menghitung lebar kolom; CSV / JSON juga didukung.
+xW68NdPY01fWFOeCbs6ypw # `keyspace`
+84MNbPqybBXcVFq6tDEmOA ```bash
+LVuLxdJrsPs7uRTxpnxS4A anydb keyspace list
+f22onnvneLOpQKJKTBVubg anydb keyspace load anydb --auto-create
+oeXLQjCGtaB2ZZ5SprkG5g anydb keyspace create anydb
+EgOOuZ_6o5g6mizo6axV3Q anydb keyspace state anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+4LEL2rXiHi_qL0AD08tpXQ `load` secara default hanya melakukan pemuatan; jika keyspace tidak ada, tambahkan `--auto-create` untuk mengirimkan permintaan `POST /pd/api/v2/keyspaces`. `state` mengembalikan kode keluar non-nol ketika statusnya bukan `ENABLED`.
+oziqPBpnaZATVOjFifhD7w # `org`
+84MNbPqybBXcVFq6tDEmOA ```bash
+_2loIcx87R31F18AlKNk2Q anydb org create acme --statement-timeout 5s --max-conn 100
+ncAxOcrhhJpcw2Tz8KLFZQ anydb org list
+HRh7nLO0ypunXTqXptLf8A anydb org set-timeout acme --lock-timeout 1s
+z1qbT9O8UUC3fv-Agh3BvA anydb org set-tls acme require
+71FH3jRYPGHISXjg5ZZ8IQ anydb org use acme
+7ec3IUsodB2SYmo9lTQ6xg anydb org drop acme --cascade
+j9puHgaNvpb1sY_XsgqlVw ```
+zZSGnNyYiFjLISHBnu8LDw `org use` mengeksekusi `SET anydb.org` dalam sesi saat ini dan tidak bertahan setelah proses berakhir; perintah berikutnya harus secara eksplisit meneruskan `--org acme`.
+lsoZU2dlidEyMCHxTmNadg Parameter timeout mendukung sufiks `ms`, `s`, `m`, `h`, dan `d`, lalu menghasilkan `CREATE ORG ... WITH (...)` atau `ALTER ORG ... SET (...)`.
+wikkMneDsHwwqhbAQH7UZA # `database`
+84MNbPqybBXcVFq6tDEmOA ```bash
+E3GYHA0E97QUX1Mp61cnyw anydb database create app --statement-timeout 2s --max-conn 20
+pFraehlqX4WcndlXxYe3hQ anydb database alter app --lock-timeout 500ms
+qcjUJoItbfTN5fWTzeAVTQ anydb database alter app --reset all
+aJkNab6mjYhdg3VVrTJQag anydb database list
+j9puHgaNvpb1sY_XsgqlVw ```
+rBQlqAjKCIMFm324h7_aqQ Saat `SET` melebihi batas org saat ini atau mengatur batas intra-org menjadi `0`, server mengembalikan `42501`; CLI menampilkannya apa adanya dan menyarankan untuk menurunkan nilai tersebut atau menghubungi `OrgAdmin`. `RESET` menyebabkan lapisan anak mewarisi kembali batas org.
+CL6wh8xJQpQ8c_tTkpJTXg # `role`
+84MNbPqybBXcVFq6tDEmOA ```bash
+mmBUi5gBMRCCiyIN_LN0uA anydb role create alice --login --conn-limit 5 --role-password secret
+uHJ8iTVcIHlaKE6S4YV-7Q anydb role alter alice --statement-timeout 1s
+jFnpd2iwD6IRzrSoFJefJA anydb role alter alice --reset idle-session
+iiy8Aq0Q1JQH-e-A7SxTtg anydb role list
+8fqT2Ty2l9pJIku45EYbhg anydb role drop alice
+j9puHgaNvpb1sY_XsgqlVw ```
+3MCyCIUK8-ca4s0h1yMHzg Peran disimpan dalam `SYS_META_ROLE` (tabel fisik 14) dan diisolasi berdasarkan org; peran dengan nama yang sama tidak terlihat di org lain. `--conn-limit` dan batas timeout juga dibatasi oleh batas atas org.
+AtKVicrSvrjXRSHFzUqf_Q # `repl`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ROUyRe1tvbML11emOzYmfw anydb repl pub-list
+FaxDOwGLT0yeLnN2N8VmOg anydb repl sub-list
+70-Xi98uwGuYjZ234ma6TQ anydb repl slot-status
+OGPGeyZWk2lhanrwz-IvTQ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
+_8F9CPiEKqVNDq9uOuLjUg --target-host replica.internal --target-password secret
+j9puHgaNvpb1sY_XsgqlVw ```
+VAliJAJ1qYLo_LxaIihbfA `verify-sync` melakukan paginasi set kunci melalui `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), menghitung aliran hash XOF deterministik 256-bit (`ihash`) secara baris demi baris dengan memori O(1). Setiap blok membandingkan jumlah baris dan hash; ketidaksesuaian pertama akan menampilkan jumlah baris yang diverifikasi dan mengembalikan kode keluar non-nol. `--sslmode` / `--no-tls` diterapkan pada kedua ujung secara bersamaan.
+YppvTeKSQbq8AsGUlmqcfw # `usage` / `billing`
+84MNbPqybBXcVFq6tDEmOA ```bash
+ldtwEQJBk-XQD8M06_7RfQ anydb usage org
+ktI6-Hu9mMxxsVeG6Z6CHg anydb usage database --org-id 1
+bpQ7FBtx8FJiQjfv8M951w anydb billing current --format json
+bSENbGU_RGgC5SayVgptTw anydb billing hourly --limit 24
+IcIXJ5S68vhhWCRCSW9SFQ anydb billing export --kind daily --out daily.csv
+j9puHgaNvpb1sY_XsgqlVw ```
+JpwKs8a6xHWMi6b9zvZlpA Kueri hanya-baca terhadap `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly`, dan `pg_billing_usage_daily`. `export` secara otomatis beralih ke CSV ketika format global adalah `table`; gunakan `--format json` untuk mengekspor sebagai JSON.
+inj3SHfVj6yUL7wVMzQC6Q # `doctor`
+84MNbPqybBXcVFq6tDEmOA ```bash
+AhYyI1xo6ry56w_ijaRlyA anydb doctor
+QJTqtNqRFjARxZKQbp2MZQ anydb --keyspace-prefix anydb doctor --format json
+j9puHgaNvpb1sY_XsgqlVw ```
+zY5tSDijkxiLCDtUAaGQ2A Memeriksa secara berurutan versi PD, status keyspace API v2, jumlah Region, daftar Store (termasuk `slow_score` jika disediakan oleh PD), serta konektivitas plaintext dan respons `SSLRequest` pada port PostgreSQL. Kode keluar non-nol dikembalikan jika pemeriksaan PD, TiKV (jumlah Region atau status Store), atau PostgreSQL gagal, atau jika keyspace hilang atau dinonaktifkan, Store offline atau dihapus, atau `slow_score` melebihi 1; output diagnostik lengkap tetap dihasilkan.
+kLjNKMhKLxgqxsEwOtxojQ # Catatan TLS
+sVKkl0gtwoeWjVpn4j146A `disable`: Hanya mengirimkan `StartupMessage` plaintext.
+K4N9q7zLzD3pDrayUO5IiA `allow`: Pertama-tama mengirimkan `StartupMessage` plaintext; jika server menolaknya (misalnya, `28000`), terhubung kembali dan meningkatkan ke TLS melalui `SSLRequest`. Konsisten dengan libpq.
+zVU2bSDH-AKU4hoJchTEew `prefer`: Pertama-tama mengirimkan `SSLRequest`; meningkatkan ke TLS jika server menerimanya, dan kembali ke plaintext jika ditolak atau jika jabat tangan gagal.
+L0khpnIZsq5sGU5-Qw0WeQ `require`: Peningkatan TLS wajib dilakukan, tetapi sertifikat tidak divalidasi (konsisten dengan semantik libpq).
+Z3ea3X1DghRWycPkIVFgKA `verify-ca`: Memvalidasi rantai sertifikat tetapi tidak hostname; `verify-full`: memvalidasi baik rantai maupun hostname. Sertifikat root dibaca dari `SSL_CERT_FILE` terlebih dahulu; jika tidak, bundel sistem umum (Debian, RHEL, Alpine, dan jalur lainnya) diperiksa secara berurutan, dengan fallback terakhir ke direktori `SSL_CERT_DIR`.
+DT0QgPSXMjuD9ZL7FrNLMg # Keterbatasan yang diketahui
+53pigkCKCAWpHi-2goqUzw `repl slot-status` menghasilkan LSN mentah dari `pg_replication_slots`; latensi ujung-ke-ujung untuk `pgoutput` dan `ResolvedTs` TiKV memerlukan koneksi langsung ke runtime TiKV/CDC, yang tidak dibuat oleh CLI ini.
+pw_tIzuuFI6_AxYODaH0RQ `doctor` melaporkan PD, keyspace, jumlah total Region, kesehatan Store (termasuk `slow_score` yang diekspos oleh PD), dan keterjangkauan port PG; distribusi Region per tabel dan deteksi hotspot memerlukan antarmuka statistik PD tambahan.
+y_TMw76j2zWPtlI4WCcySw # Pengujian
+84MNbPqybBXcVFq6tDEmOA ```bash
+7fxB7qrMJTd-tdhbSgosHQ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+Bi7OrJPASaA1ggRXLSdH3w Cakupan pengujian:
+jXqHWjaAyBIlnHHr8NN4Cw Parsing `clap_args`, prioritas konfigurasi `serde_nt`, `--sslmode` / `--no-tls`, dan pemformatan target `role@org`.
+VmdFyKIEdBL-px-oCWu6_g Generasi SQL, parsing durasi, pemformatan JSON/CSV, dan logika pembagian hash.
+MMcgvbT5xEmRwboBnZ3skg Penanggap Wire PG ringan yang dibangun di atas pendengar `pg/net`: autentikasi cleartext dan SCRAM-SHA-256, validasi DDL pass-through `shell -c`, `billing current`, dan `org create`, serta passthrough `42501`.
+WkEAPJcKc0PwvhRgUnfYgg `sslmode=allow` terhubung kembali dan meningkatkan ke TLS setelah plaintext ditolak dengan `28000`; koneksi tetap dapat digunakan kembali setelah kesalahan `hash_page`.
+qv21X2caGtMPNpZeghTF8Q Menyimulasikan endpoint PD dan PG untuk memverifikasi bahwa `doctor` mengembalikan kode keluar non-nol ketika Store sedang offline atau kelebihan beban, jumlah Region tidak tersedia, atau TLS yang diperlukan ditolak.

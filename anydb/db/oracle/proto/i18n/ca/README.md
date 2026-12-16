@@ -1,1 +1,1 @@
-# anydb_oracle_proto
+# Qualsevol protocol d'Oracle per a bases de dades

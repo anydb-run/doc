@@ -1,1 +1,1 @@
-# anydb_mariadb_repl
+# Replicazione MariaDB generica

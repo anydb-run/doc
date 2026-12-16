@@ -1,10 +1,10 @@
 # anydb_plpgsql
 
-កម្មវិធីបកប្រែ PL/pgSQL របស់ PostgreSQL 19 កម្មវិធីបកស្រាយ និងម៉ាស៊ីនប្រព័ន្ធឡូបរងសម្រាប់កំហុស។
+កម្មវិធីរួម កម្មវិធីអត្ថិកម្ម និងម៉ាស៊ីនសោប្រតិកម្មរងសម្រាប់ករណីបរាជ័យ របស់ PL/pgSQL ក្នុង PostgreSQL 19។
 
-វាបកប្រែ `CREATE FUNCTION`、`CREATE PROCEDURE` និងប្លុក `DO` ដែលមិនមានឈ្មោះ ទៅជា IR ដែលមានសន្ទស្សន៍ ហើយដំណើរការវាលើហ្វូង `hio` ដែលវាស្ថិតក្នុងនោះ; រន្ធចង្វាក់ត្រូវបានដាក់លេខកំណត់នៅពេលបកប្រែ ហើយនៅពេលដំណើរការ វាត្រូវបានអានដោយផ្ទាល់តាមសន្ទស្សន៍របស់ `Vec<OwnedDatum>` ដោយមិនចាំបាច់ស្វែងរកឈ្មោះ។
+វាប្រែកូដ `CREATE FUNCTION`, `CREATE PROCEDURE`, និងប្លក `DO` ដែលមិនកំណត់ឈ្មោះ ទៅជា IR ដែលមាន index ដើមឈរលើ reactor `hio` ដែលមានទម្ងាយ; ទំព័រអថិរមាត្រត្រូវបានដាក់លេខនៅពេលប្រកួប ហើយត្រូវបានអានដោយផ្ទាល់តាម index តាមរយៈ `Vec<OwnedDatum>` នៅពេលដំណើរការ ដោយគ្មានការស្វែងរកឈ្មោះ។
 
-## ការប្រើប្រាស់
+## របៀបប្រើ
 
 ```rust
 use std::rc::Rc;
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // មានកាស្សេមួយសម្រាប់គ្រប់គ្រាប់ស្មាត; បន្ទាប់ពីត្រូវគ្នា នឹងប្រើ IR ដែលបានបកប្រែរួចជាស្រេចដោយផ្ទាល់។
+  // Cache មួយក្នុងមួយ core; នៅពេល hit, IR ដែលបានប្រកួបត្រូវបានប្រើឡើងវិញដោយផ្ទាល់។
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// ឧបករណ៍ដំណើរការពិតប្រាកដតភ្ជាប់ prepare/execute ទៅនឹងប្រព័ន្ធត្រាសាក់ស៊ីជីវិត និងឌីរ៉ិចទូរីរបស់ TiKV។
+// Executor ពិតប្រាកដភ្ជាប់ prepare/execute ទៅសោប្រតិកម្ម TiKV និង catalog។
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## សមត្ថភាព
 
-- ប៉ារ៉ាម៉ែត្រ និងតម្លៃត្រឡប់៖ `IN`、`OUT`、`INOUT`、`VARIADIC`、`DEFAULT` ស្កាលែរ、`RETURNS TABLE`、`RETURNS SETOF`、`RETURN NEXT`、`RETURN QUERY`។
-- លំហូរគ្រប់គ្រង៖ `DECLARE ... BEGIN ... END`、`IF/ELSIF/ELSE`、`CASE`、`LOOP`、`WHILE`、`FOR i IN ...`、`FOR rec IN SELECT ...`、`EXIT`/`CONTINUE`、`RAISE`、`EXECUTE ... USING` បែបឌីណាមិក។
-- កំហុស៖ នៅពេលចូលក្នុងប្លុកដែលមាន `EXCEPTION` វានឹងដាក់ចំណុចរក្សាទុកដោយស្របតាមលំនាំ; បន្ទាប់ពីចាប់យកកំហុស វានឹងត្រឹមតែបកក្រោយការសរសេរ និងការចាប់អាជ្ញាបណ្ណបែបព្យាករណ៍ថ្មីក្នុងប្លុកនេះប៉ុណ្ណោះ ខណៈដែលប៉ារ៉ាម៉ែត្រមូលដ្ឋាននៅតែរក្សាទុក ហើយប្រព័ន្ធត្រាសាក់ស៊ីជីវិតអាចបន្តប្រើបាន (មិនចូល `25P02`) ព្រមទាំងបំពេញ `GET STACKED DIAGNOSTICS`។
-- ការគ្រប់គ្រងប្រព័ន្ធត្រាសាក់ស៊ីជីវិត៖ មានតែ `CALL procedure()` កម្រិតកំពូលដែលមិនមែនជាអាតូមិកប៉ុណ្ណោះដែលអនុញ្ញាត `COMMIT`/`ROLLBACK`; ក្នុងប្រព័ន្ធត្រាសាក់ស៊ីជីវិតដែលបានបើកជាស្រាប់ អនុគមន៍ធម្មតា ត្រីហ្គឺ និងក្នុងប្លុក `EXCEPTION` នឹងត្រឡប់ `2D000`។ កាតាឡុក `FOR rec IN SELECT` ដែលឆ្លងកាត់ `COMMIT` ត្រូវបានបង្កើតជារូបវត្ថុរួចរាល់នៅពេលចូលក្នុងវដ្ត។
-- ការវិភាគបញ្ចូលផ្ទាល់របស់ `LANGUAGE sql`៖ `InlineEligibility` ពិនិត្យមើលភាពប្រែប្រួល ការគណនាដដែលៗ ការតម្រូវ `STRICT` `SECURITY DEFINER` ការកំណត់កម្រិតអនុគមន៍ `SET` និងវដ្តការហៅឡើងវិញ។
+- ប៉ារ៉ាម៉ែត្រ និងតម្លៃមកវិញ៖ `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, ស្គាលា, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`។
+- ការគ្រប់គ្រងលំហូរ៖ `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, សកម្ម `EXECUTE ... USING`។
+- ករណីផ្ទុយ៖ ការចូលក្នុងប្លុកដែលមាន `EXCEPTION` បង្កើត savepoint ឆ្លាក់; បន្ទាប់ពីចាប់អកុសល ត្រឹមតែការសរសេរ និង pessimistic locks ថ្មីដែលធ្វើឡើងក្នុងប្លុកនោះប៉ុណ្ណោះដែលត្រូវបានកែលុប, អថេរក្នុងកម្មវិធីត្រូវបានរក្សា, ការផ្លាស់ប្តូរទំនាក់ទំនងនៅតែអាចប្រើបាន (ដោយមិនចូល `25P02`), និង `GET STACKED DIAGNOSTICS` ត្រូវបានបំពេញ។
+- ការគ្រប់គ្រងប្រតិបត្តិការ: តែ top-level non-atomic `CALL procedure()` ប៉ុណ្ណោះដែលអនុញ្ញាតឱ្យប្រើ `COMMIT`/`ROLLBACK`; ប្រតិបត្តិការដែលបញ្ជាក់, អនុពិឃ័យធម្មតា, បណ្តាប់, និង ប្លុក `EXCEPTION` ត្រឡប់ `2D000`។ Cursor `FOR rec IN SELECT` ដែលឆ្លងកាត់ `COMMIT` នឹងត្រូវបាន materialize នៅពេល loop ចាប់ផ្តើម។
+- `LANGUAGE sql` ការវិភាគ inline: `InlineEligibility` ពិនិត្យ volatility, repeated evaluation, `STRICT` alignment, `SECURITY DEFINER`, function-level `SET`, និង វដ្ត recursive call។
 
-## សេម៉ង់ទិក
+## ភាពមានន័យ
 
-- `DECLARE ... CONSTANT` ត្រូវតែមានតម្លៃដំបូង; ការផ្តល់តម្លៃឱ្យថេរត្រូវបានបដិសេធនៅពេលបកប្រែ; ការសរសេរ `NULL` ទៅកាន់ប៉ារ៉ាម៉ែត្រ `NOT NULL` នឹងរាយកំហុស `22004`។
-- `GET CURRENT DIAGNOSTICS` អាចទទួលបានតែ `ROW_COUNT` ប៉ុណ្ណោះ; `GET STACKED DIAGNOSTICS` អាចទទួលបានវាលកំហុស ហើយនៅពេលគ្មានអ្នកដោះស្រាយកំហុសដែលកំពុងដំណើរការ នឹងរាយកំហុស `0Z002`។
-- `AND` / `OR` ប្រើការឈប់ឆាប់តាមតក្កវិជ្ជាតម្លៃបីរបស់ SQL ដូច្នេះ `false AND expr` នឹងមិនគណនា `expr` ទេ។
-- នៅពេលចូលក្នុងប្លុក រន្ធចង្វាក់ដែលបានប្រកាសក្នុងប្លុកនោះត្រូវបានកំណត់ឡើងវិញ; ប្លុក `DECLARE` ដែលស្ថិតក្នុងវដ្តនឹងចាប់ផ្តើមពីប៉ារ៉ាម៉ែត្រទទេនៅគ្រប់វដ្ត។
-- ស្លាក `END` ត្រូវតែត្រូវគ្នានឹងស្លាកប្លុក ឬស្លាកវដ្ត; ប្លុកដែលបញ្ចូលគ្នាត្រូវបញ្ចប់ដោយចំណុចក្បៀស។
-- អនុគមន៍ `RETURNS SETOF record` ដែលមានប៉ារ៉ាម៉ែត្រ `OUT` ប្រើ `RETURN NEXT;` ដើម្បីត្រឡប់តាខ្សែ; អនុគមន៍ស្កាលែរដែលមានប៉ារ៉ាម៉ែត្រ `OUT` នឹងត្រឡប់តាខ្សែបញ្ចេញនៅពេលដំណើរការដល់ចុង។
+- `DECLARE ... CONSTANT` ត្រូវតែមាន initial value; ការផ្ទុកតម្លៃទៅ constant ត្រូវបានបដិសេធនៅពេល compile; ការសរសេរ `NULL` ទៅ variable `NOT NULL` បង្កឱ្យ `22004`។
+- `GET CURRENT DIAGNOSTICS` ទទួលតែ `ROW_COUNT` ប៉ុណ្ណោះ; `GET STACKED DIAGNOSTICS` ទទួល exception fields ហើយបង្ក `0Z002` នៅពេលគ្មាន active handler។
+- `AND` / `OR` short-circuit តាម SQL three-valued logic, ដូច្នេះ `false AND expr` មិន evaluate `expr` ទេ។
+- ការចូល block ជួយ reset slots ដែលវា declare; `DECLARE` block ដែលនៅក្នុង loop នឹងចាប់ផ្តើមជាមួយ variables ទទេក្នុង foreach iteration។
+- `END` label ត្រូវតែត្រូវនឹង label នៃ block ឬ loop របស់វា; nested blocks ត្រូវតែបញ្ចប់ដោយ semicolon។
+- អនុពិឃ័យ `RETURNS SETOF record` ជាមួយ `OUT` parameters ត្រឡប់ rows តាមរយៈ `RETURN NEXT;`; អនុពិឃ័យ scalar ជាមួយ `OUT` parameters ត្រឡប់ output row នៅពេល execution ទៅដល់ចុង។
 
 ## ការរចនា
 
-`PlSqlHost` គឺជា trait `!Send` ដែលមិនបង្កចំណាយ ហើយភាគីហៅបញ្ជូនវាតាមរយៈការចែកចាយថេរក្នុងគ្រាប់ស្មាតតែមួយ។ កម្មវិធីបកស្រាយផ្ញើតែអត្ថបទ SQL និងប៉ារ៉ាម៉ែត្រទៅឱ្យម៉ាស៊ីនមេប៉ុណ្ណោះ; ការហៅអនុគមន៍ និងការបម្លែងប្រភេទក្នុងកន្សោយក៏ដំណើរការតាមរយៈម៉ាស៊ីនមេដែរ ដូច្នេះទីនេះមិនពឹងផ្អែកលើឌីរ៉ិចទូរី និង I/O ប្រភេទទេ។
+`PlSqlHost` ជា `!Send` trait ដែលគ្មាន overhead; callers បញ្ជូនវាតាម static dispatch ក្នុង single core។ Interpreter បញ្ជូនតែ SQL text និង parameters ទៅ host, ហើយ function calls ព្រមទាំង type conversions នៅក្នុង expressions ក៏ដើរតាម host ដែរ, ដូច្នេះ layer នេះមិនអាស្រ័យលើ catalogs ឬ type I/O ទេ។
 
-`LoweredRoutine` គឺជាចំណុចចូលដែលត្រូវបានបង្រួមពីលទ្ធផលបកប្រែទៅជា `anydb_sql_vm`៖ វារក្សាទុកឈ្មោះរូបីន និងប្លុកចូលរបស់ម៉ាស៊ីននិម្មិតរួម; `run` ដំណើរការវាលើគ្រាប់ស្មាតដែលហៅ តាមសេម៉ង់ទិកកន្សោយរបស់ PostgreSQL។ ការតំណាងបកប្រែអាចបន្តវិវត្តបាន ខណៈដែលភាគីហៅពឹងផ្អែកតែលើការចុះហត្ថលេខានេះតែប៉ុណ្ណោះ។
+`LoweredRoutine` ជា frozen entry point បន្ទាប់ពី lower ចេញ output ដែលបាន compile ទៅ `anydb_sql_vm`: វាសរសេរ routine name និង entry block នៃ shared virtual machine, ហើយ `run` ដំណើរការនៅ calling core ជាមួយ PostgreSQL expression semantics។ Compilation representation អាចបន្តវិវត្ត, ខណៈដែល callers អាស្រ័យតែ signature តែមួយនេះប៉ុណ្ណោះ។
 
-ជម្រៅនៃចំណុចរក្សាទុករបស់ `EXCEPTION` ត្រូវបានបង្ហាញតាមរយៈ `PlSqlHost::savepoint_depth`; នៅពេលជម្រៅធំជាងសូន្យ `TableStore` នឹងពន្យារ `kv_flush` បែបព្យាករណ៍ ដើម្បីជៀសវាងមិនឱ្យគន្លឹះដែលបានសរសេរទៅថាសរួចហើយមិនអាចដកចេញតាមមូលដ្ឋានបាន។
+Savepoint depth សម្រាប់ `EXCEPTION` ត្រូវបានបង្ហាញតាមរយៈ `PlSqlHost::savepoint_depth`; នៅពេល depth ធំជាង zero, `TableStore` បន្ទុយ optimistic `kv_flush` ដើម្បីជៀសវាងការធ្វើឱ្យ keys ដែលបាន persist រួចហើយមិនអាច pop បានដោយ local។
 
-កាស្សេអនុគមន៍ត្រូវបានដាក់សន្ទស្សន៍តាម OID ឬហាសរបស់អត្ថបទប្រភព ហើយប្រើបញ្ជីតភ្ជាប់បែបវាយប្រហារដើម្បីរក្សា LRU; ការស្វែងរក ការលើកឡើង និងការដកចេញសុទ្ធតែមានល្បឿន `O(1)`។
+Function cache ត្រូវបាន index តាម OID ឬ source-text hash ហើយរក្សា LRU list តាមរយៈ intrusive linked list; lookups, promotions, និង evictions ទាំងអស់គឺ `O(1)`។

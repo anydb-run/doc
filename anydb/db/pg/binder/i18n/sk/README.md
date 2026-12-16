@@ -1,1 +1,1 @@
-# anydb_pg_binder
+# Žiadny preklad

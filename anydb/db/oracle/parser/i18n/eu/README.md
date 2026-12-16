@@ -1,1 +1,1 @@
-# anydb_oracle_parser
+# AnyDB Oracle analisatzailea

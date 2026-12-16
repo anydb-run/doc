@@ -1,20 +1,20 @@
 # anydb_pg_engine
 
-PostgreSQL 19-vél í ferli. Hún sameinar mappur, sessa, DDL, DML, aðgerðir, ástand á öðru lagi og rökfræðilega afritun í kyrra einingu sem línuprótóki-server getur rekið.
+Inn í ferlinu vinnandi PostgreSQL 19 vélmælir. Hún sameinar skrárskrá, sess, DDL, DML, aðgerðir, annars stigs ástand og rökfræðilega endursölu í kyrra einingu sem stýrist af netmótþjóninum.
 
-## Hvaða vandamál leysir þetta
+## Vandamálið sem hún leysir
 
-Keyrslustakkur PostgreSQL er mun meiri en línuprótókið sjálft. Ef vélin og prótókollserverinn eru settir saman í einn pakka á forritunarlaginu, neyðist önnur vélar til að tengjast þessum greinara og keyrslukerfi, og forritunarlagið þenjast út svo mikið að erfitt er að yfirfara það.
+Útfærslustakkur PostgreSQL er mun meiri en netmótið sjálft. Að blanda vélni og netmótþjóninum saman í eina forritslagseiningu (crate) þvingar aðrar vélnir til að tengja þennan greinara og útfærsluþátt, og þyngir forritslagið svo mikið að erfitt verður að yfirfara það.
 
-Þessi crate varðveitir aðeins PostgreSQL-vélarhlutann:
+Þessi eining (crate) varðveitir aðeins hluta PostgreSQL-vélnar:
 
-- Varanleg geymsla mappukerfis, leigjendamappur og skilgreiningargrunnur
-- Heildarkeðja sesskeyrslu: `parser -> plan -> exec -> sysview -> gen`
+- Varanleg skrárskrá, samtakaskrá og lýsingagrunnur
+- Sessútfærsla: heildarferlið `parser -> plan -> exec -> sysview -> gen`
 - DDL, DML, skipting, vísar, atvik og PL/pgSQL-aðgerðir
-- Ástand á öðru lagi (HNSW, GIN, textaleit, spill á disk)
-- Rökfræðileg afritun í báðum stefnum og hýsi fyrir viðbótaviðmót
+- Annars stigs ástand (HNSW, GIN, fulltextaleit, spill)
+- Tvíhliða rökfræðileg endursala og gestgjafi viðbótarviðmóts
 
-Prótóki-óháð Keyspace, áskriftir að breytingum á mappum, GC og stillingar koma úr [`anydb_runtime`](https://crates.io/crates/anydb_runtime); línuprótóki-serverinn kemur úr `anydb_pg_server`.
+Netmótsháð Keyspace, áskrift að breytingum á skrárskrá, ruslsöfnun (GC) og stillingar koma úr [`anydb_runtime`](https://crates.io/crates/anydb_runtime); netmótþjónninn kemur úr `anydb_pg_server`.
 
 ## Notkun
 
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-`PgModule` tengir raunverulega leigjendavottun, innkomandi afritun, `pgoutput`-útgang og tegund línuprótóki-servers; forritunarlagið skráir þetta beint án staðgengilsútfærslu.
+`PgModule` tengir saman raunverulega samtakavottun, innkomandi endursölu, `pgoutput`-útgang og netmótþjónstegundir; forritslagið skráir hana beint — engin staðgengilshúsnæði þarf.
 
 ## Eiginleikar
 
-- Enginn eiginleiki: vélin sjálf
-- `mock`: Virkjar innbyggðan TiKV/PD-hermi fyrir prófanir og einnótsaðgerðir
-- `pg_abi`: Tengist innbyggðu C-útvíkkunarhýsi
-- `builtin_all` og einstakar útvíkkunareiginleikar (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): virkja innbyggðar útvíkkanir
+- Engir eiginleikar virkjaðir: kjarni vélnar
+- `mock`: virkjar inn í ferlinu TiKV/PD-hermi fyrir prófanir og einhnútalega villuleit
+- `pg_abi`: tengir innbyggðan C-viðbótargestgjafann
+- `builtin_all` og einstakir viðbótar-eiginleikar (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): virkja innbyggðar viðbætur
 
-`mock` kemur ekki með í útgáfubyggingum.
+`mock` er útilokað úr útgáfubyggingum.

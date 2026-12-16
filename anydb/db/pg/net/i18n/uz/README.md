@@ -1,25 +1,25 @@
 # anydb_pg_net
 
-anydb tarmoq kirish qatlami: har bir hio ish yadrosi TCP va Unix domenli soketlarni mustaqil kuzatadi, PostgreSQL ishga tushirish muzokaralari hamda TLS yangilanishini yakunlaydi, shuningdek qayta ishlatiladigan kadrlangan oqimlar, yadrolararo bekor qilish yo‘llanmalari va nozik o‘chirish imkoniyatlarini taqdim etadi.
+anydb tarmogʻa kirish qatlami: har bir hio ishchi yadrosi mustaqil ravishda TCP va Unix domen soketlarini kuzatadi, PostgreSQL ishga tushirish muzokarasini va TLS yangilashini yakunlaydi, qayta ishlatiladigan kadrlangan oqimlarni, yadroaro bekor qilish yoʻnaltirishini va yumshoq oʻchirishni taʻminlaydi.
 
-[hio](https://atomgit.com/net3/hio) asosidagi bir yadroli ish vaqtida issiq yo‘laklarda o‘zaro yadro holatlari almashilmaydi. O‘chirish signallarni kuzatish va nol buferli yopish bildirishnomalari orqali boshqariladi, vaqtli so‘rovlar yo‘q.
+[hio](https://atomgit.com/net3/hio) asosida qurilgan yadro runtimeʻi; issiq yoʻllarda potoklar orasida holat almashinmaydi. Oʻchirish signal kuzatuvlari va nolgʻichirish bekor qilingan broadcast orqali boshqariladi—davrli polling mavjud emas.
 
-## Xususiyatlar
+## Imkoniyatlar
 
-- Har bir yadro `bind_reused` yordamida bir xil TCP manzilini kuzatadi, yadro esa ulanishlarni yadro navbatlariga taqsimlaydi; ayni interfeys `/tmp/.s.PGSQL.<port>` ko‘rinishidagi mahalliy soketlarni ham qo‘llab-quvvatlaydi.
-- Ishga tushirish paketi asosiy 3-versiyaning istalgan minor versiyasini qabul qiladi; 3.2’dan yuqori minor versiyalar server tomoniga qaytariladi va `NegotiateProtocolVersion` yuboriladi, transport qatlami ularni oldindan rad etmaydi.
-- `SSLRequest` joyida [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) ga yangilanadi, ulanish ushbu yadroning `NetCore::shared_pool()` buferlar to‘plamidan foydalanadi.
-- Birinchi bayt `0x16` bo‘lsa, bevosita TLS (`sslnegotiation=direct`) tarzida ishlov beriladi: avval peek orqali tekshiruv o‘tkaziladi, baytlar yadroning qabul qilish navbatida qoladi, TLS qatlami esa ClientHello’ni bevosita o‘qiydi; prefiks yig‘ish yoki `SSLRequest` ni kutish talab etilmaydi.
-- `hio`ning `tls` xususiyati yoqilganda kTLS ishlatiladi: muzokara tugashi bilan trafik kaliti yadroga topshiriladi, foydalanuvchi holatidagi TLS holati nolga tushiriladi; yadro yozuv chegaralarida bildiradigan `-EIO` (qarshi tomonning `close_notify`) xatosi odatiy EOF sifatida bir xillashtiriladi.
-- `NetCfg::tls_mode` `Disabled`, `Allow` va `Require` rejimlarini taqdim etadi: sertifikat sozlanmaganida `Allow` rejimi `Disabled` ga tushadi, shu sababli sertifikatsiz ishga tushirish mumkin; `Require` rejimi oddiy matndagi `StartupMessage` uchun SQLSTATE `28000` ni qaytaradi.
-- TLS sertifikatlari `TlsAcceptorSlot` orqali bir yadro ichida issiq almashtiriladi; SIGHUP fayllarni qayta o‘qishni boshlaydi, biroq davom etayotgan muzokaralar eski sertifikatdan foydalanishda davom etadi.
-- `PgStream` faqat birinchi o‘qishda buferlar to‘plamidan 4 KiB hajmdagi blokni ijaraga oladi, odatiy kadrlar nusxalanmaydi; bo‘sh vaqtda u o‘qish yoki yozish buferlarini ushlab turmaydi, bo‘sh turish kutuvi faqat `AsyncReadable::readable()` ni qamrab oladi, vaqt tugashi davom etayotgan `io.read` ni bekor qilmaydi.
-- Oddiy matnli va kTLS ulanishlari `into_idle` yordamida `IdleState` holatiga o‘tkazilib, `hio::idle::IdleTcpSet` ichiga park qilinadi; `from_idle` keyingi o‘qishni tiklaydi, agar hali buferlangan baytlar bo‘lsa, `WouldBlock` qaytariladi. Oddiy matnli ulanishda birinchi o‘qish `recv_managed()` orqali amalga oshiriladi.
-- `CancelHub` `pid % core_cnt` asosida `CancelReq`'larni sessiya joylashgan yadroga yo‘naltiradi; `CancelRegistry` faqat 16 baytli kalitli MAC'ni saqlaydi, `derive_cancel_secret` esa `pid`, ulanish avlodi va protokol versiyasiga qarab kalitni holatsiz hosil qilishi mumkin.
-- `Shutdown` `watch_shutdown_with` va `hio::chan` yopish bildirishnomalari orqali uyg‘onadi, `wait()` esa so‘rov oralig‘ini belgilamaydi.
-- Mijozlar uchun `connect_tcp` (Happy Eyeballs v2) va `connect_uds` yordamida yagona ulanish amalga oshiriladi; `PgReplClient` tashqariga yo‘nalgan mantiqiy replikatsiya ulanishini taqdim etadi.
+- Har bir yadro `bind_reused` orqali bir xil TCP manzilini kuzatadi; kernel ulanishlarni yadro uchun alohida navbatlarga taqsimlaydi. Ushbu interfeys shuningdek, `/tmp/.s.PGSQL.<port>` shaklidagi mahalliy soketlarni ham qoʻllab-quvvatlaydi.
+- Ishga tushirish paketi katta versiyasi 3 boʻlgan istalgan kichik versiyani qabul qiladi; 3.2 dan yuqori kichik versiyalar fallback uchun serverga havola etiladi va u `NegotiateProtocolVersion` yuboradi. Transport qatlami oldin rad etishni amalga oshirmaydi.
+- `SSLRequest` joyida [hio_tls](https://atomgit.com/net3/hio/tree/main/tls) ga oʻtkaziladi; ulanishlar yadro uchun `NetCore::shared_pool()` buffer jamoasidan foydalanadi.
+- Birinchi bayt `0x16` boʻlsa, toʻgʻridan-toʻgʻri TLS (`sslnegotiation=direct`) amalga oshiriladi: avval koʻrish orqali baytlar kernel qabul navbatida saqlanadi; TLS qatlami ClientHello ni oldinga qoʻshish yoki `SSLRequest` ni kutishsiz toʻgʻridan-toʻgʻri oʻqiydi.
+- `hio` ning `tls` xususiyati yoqilgan boʻlsa, trafik kTLS orqali oʻtadi: qoʻl mushtalash tugaganidan soʻng, trafik kalitlari kernelga havola etiladi va foydalanuvchi fazodagi TLS holati nolga oʻtkaziladi; kernel record chegaralarida (hamkor `close_notify`) hisobot beradigan `-EIO` toza EOF ga normallashtiriladi.
+- `NetCfg::tls_mode` `Disabled`, `Allow` va `Require` variantlarini taklif etadi: sertifikat sozlanmagan boʻlsa, `Allow` `Disabled` ga pasayadi, bu nolsertifikatli ishga tushirishni imkoniyat beradi; `Require` esa matn `StartupMessage` uchun SQLSTATE `28000` qaytaradi.
+- TLS sertifikatlari `TlsAcceptorSlot` orqali yadro har biri uchun issiq almashtiriladi; SIGHUP faylni qayta oʻqishni ishga tushiradi, jarayondagi qoʻl mushtalashlar esa eski sertifikat bilan davom etadi.
+- `PgStream` buffer jamoasidan faqat birinchi oʻqishda 4 KiB blokni qarzga oladi; oddiy kadrlar nusxalanmaydi. Faol emaspasida oʻqish/yozish bufferlari ushlamab qolmaydi; faol emaspasini kutilish faqat `AsyncReadable::readable()` ni oʻrab oladi, timeout esa jarayondagi `io.read` ni bekor qilmaydi.
+- Matn ham, kTLS ulanishlari ham `into_idle` orqali `IdleState` ga quritib `hio::idle::IdleTcpSet` da park qilinadi; `from_idle` keyingi oʻqishlarni qayta boshlaydi va bufferlangan baytlar qolgan boʻlsa `WouldBlock` qaytaradi. Birinchi matn oʻqish `recv_managed()` orqali amalga oshiriladi.
+- `CancelHub` `CancelReq` soʻrovlarini `pid % core_cnt` orqali sessiya yadrosiga yoʻnaltiradi; `CancelRegistry` faqat 16 baytli kalitlangan MAC saqlaydi, `derive_cancel_secret` esa `pid`, ulanish avlodi va protokol versiyasidan holatsiz kalitlarni keltirib chiqaradi.
+- `Shutdown` `watch_shutdown_with` va `hio::chan` yopish xabarnomasi orqali oʻygʻiziladi; `wait()` hech qanday soʻrov intervalidan foydalanmaydi.
+- Mijoz `connect_tcp` (Happy Eyeballs v2) va `connect_uds` qoʻngʻiroqlarini birlashtiradi; `PgReplClient` tashqi mantiqiy replikatsiya ulanishlarini taʼminlaydi.
 
-## Foydalanish
+## Ishlatish
 
 ```rust
 use std::{io, net::Ipv4Addr};
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Ishga tushirish paketidan keyingi har bir protokol kadrini aks ettirish.
+// Startup paketidan keyin har bir protokol kadrini qaytaradi.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // O‘qish uchun so‘rov bo‘lmaganda darhol yozib qaytarish, ACK kechikishining oldini olish.
+    // Oʻqilishlar kutilayotgan boʻlmasa, kechikishli ACK dan qochish uchun darhol qayta yozib yuboradi.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-Ko‘p yadroli ish vaqtida `#[hio::main(core_cnt = 2, mode = "each")]` ishlatiladi; har bir yadro bir xil bog‘lanish mantiqini bajarishi manzilni qayta ishlash imkonini beradi. To‘liq misol `examples/echo.rs` da ko‘rsatilgan.
+Koʻp yadroli runtime uchun `#[hio::main(core_cnt = 2, mode = "each")]` dan foydalaning; har bir yadro manzilni ulashish uchun bir xil bind logikasini bajaradi. Toʻliq misol uchun `examples/echo.rs` ga qarang.
 
-## Interfeyslar
+## API
 
-### Kuzatish
+### Tinglash
 
-- `Listener::bind_tcp`: `bind_reused` yordamida TCP'ga bog‘lanadi, bir nechta yadro bir xil manzilga bog‘lanishi mumkin.
-- `Listener::bind_uds`: Unix domenli soketga bog‘lanadi; `uds_path(port)` PostgreSQL'ning standart yo‘lini qaytaradi.
-- `Listener::accept`: ulanishni qabul qiladi va zarur bo‘lsa `SSLRequest`/TLS muzokarasini yakunlaydi, `Incoming::Conn` yoki `Incoming::Cancel` ni qaytaradi.
-- `Listener::serve`: har bir sessiyani ichkarida ishlov beradi; bir vaqtning o‘zidagi sessiyalar `anydb_net::CoreServer` tomonidan birlashtirilib, rejalashtiriladi.
-- `NetCfg`: kadr kanallari, TLS, `TlsMode`, bekor qilish yo‘llanmalari, ishga tushirish vaqti cheklovi va `TCP_NODELAY` (standartda yoqilgan) sozlamalarini ta'minlaydi; `tcp_defer_accept`, `keep_alive` va `tcp_user_timeout` mos ravishda `TCP_DEFER_ACCEPT`, `TCP_KEEP*` va `TCP_USER_TIMEOUT` ga aks ettiriladi, standartda o‘chirilgan bo‘lib, variant backend tomonidan qo‘llab-quvvatlanmasa, faqat debug loglari yoziladi, qabul qilish to‘xtatilmaydi; `effective_tls_mode` amalda bajariladigan strategiyani ko‘rsatadi.
-- Kuzatish `SO_RCVBUF`/`SO_SNDBUF` sozlamalarini belgilamaydi, qabul qilish va yozish buferlarini yadroning avtomatik optimallashtirishiga topshiradi.
+- `Listener::bind_tcp`: TCP ni `bind_reused` orqali bogʻlaydi; bir nechta yadro bir xil manzilni bogʻlay oladi.
+- `Listener::bind_uds`: Unix domen soketini bogʻlaydi; `uds_path(port)` PostgreSQL standart yoʻlini qaytaradi.
+- `Listener::accept`: ulanishni qabul qiladi va kerak boʻlsa `SSLRequest`/TLS muzokaralari toʻliq amalga oshiriladi, `Incoming::Conn` yoki `Incoming::Cancel` qaytariladi.
+- `Listener::serve`: har bir sessiyani toʻgʻridan-toʻgʻri boshqaradi; bir vaqtdagi sessiyalar `anydb_net::CoreServer` ga bir xil tarzda taqsimlanadi.
+- `NetCfg`: kadr kanallarini, TLS, `TlsMode`, bekor qilish yoʻnalishini, startup vaqt cheklashini va `TCP_NODELAY` ni sozlaydi (standart holida yoqilgan); `tcp_defer_accept`, `keep_alive` va `tcp_user_timeout` mos ravishda `TCP_DEFER_ACCEPT`, `TCP_KEEP*` va `TCP_USER_TIMEOUT` ga mos keladi, barchasi standart holida oʻchirilgan—backend biror imkoniyatni qoʻllab-quvvatlamasa, accept jarayonini toʻshtirmay debug jurnali yoziladi; `effective_tls_mode` amaldagi ijro siyosatini hisobot qiladi.
+- Listenler `SO_RCVBUF`/`SO_SNDBUF` ni oʻrnatmaydi; qabul qilish va yuborish buferlari yadroning avtomatik sozlashiga qoldiriladi.
 
 ### Sessiyalar
 
-- `Conn::read_startup`: ishga tushirish paketini o‘qiydi.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: turli turlardagi kadrlarni o‘qish va yozish.
-- `PgStream::buffered_in`: buferlangan, ammo iste’mol qilinmagan so‘rov baytlari soni.
-- `PgStream::pending_out`: flush qilinishini kutayotgan javob baytlari soni.
-- `Conn::into_idle` / `Conn::from_idle`: bo‘sh ulanishni o‘chirish va tiklash; `PgStream::into_idle` hali qabul qilish yoki yozish buferlari mavjud bo‘lsa, `Error::IdleWouldBlock` ni qaytaradi.
+- `Conn::read_startup`: boshlangʻich paketni oʻqiydi.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: turlangan kadr I/O.
+- `PgStream::buffered_in`: buferlangan, lekin hali isteʻmol qilinmagan soʻrov baytlari soni.
+- `PgStream::pending_out`: chiqarishni kutayotgan javob baytlari soni.
+- `Conn::into_idle` / `Conn::from_idle`: bemol ulanishlarning holatini ajratib olish va tiklash; `PgStream::into_idle` yuborish yoki qabul qilish buferlari hali mavjud boʻlsa `Error::IdleWouldBlock` qaytaradi.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: oddiy matn, aralash va majburiy TLS; `Require` oddiy matndagi ishga tushirishni rad etadi va `28000` ga aks ettiriladi.
-- `TlsSource::pem` / `der`: sertifikat manbai; PEM fayl yoki ish vaqtida yaratilgan DER qo'llab-quvvatlanadi.
-- `TlsAcceptorSlot::new` / `with_pool`: ushbu yadro uchun akseptor yaratish va umumiy bufer havuzidan foydalanish.
-- `TlsAcceptorSlot::reload` / `install`: sertifikatni qayta o'qish yoki almashtirish.
-- `TlsAcceptorSlot::arm_reload`: SIGHUP orqali avtomatik issiq almashtirish.
+- `TlsMode::{Disabled, Allow, Require}`: ochiq, aralash va majburiy TLS; `Require` ochiq boshlangʻich soʻrovni rad etadi va `28000` ga xaritalanadi.
+- `TlsSource::pem` / `der`: sertifikat manbasi; PEM fayllarini yoki ish vaqtida generatsiya qilingan DER ni qoʻllab-quvvatlaydi.
+- `TlsAcceptorSlot::new` / `with_pool`: ushbu yadro uchun acceptor yaratish va bufer pulini umumiy ishlash.
+- `TlsAcceptorSlot::reload` / `install`: sertifikatchi yangilash yoki almashtirish.
+- `TlsAcceptorSlot::arm_reload`: SIGHUP da avtomatik issiq almashtirish.
 
-### Bekor qilish va to'xtatish
+### Bekor qilish va toʻxtatish
 
-- `CancelReq`: o'zgaruvchan uzunlikli POD; pid, kalit uzunligi va 256 baytlik kalit buferini o'z ichiga oladi; `new` 4 dan 256 baytga bo'lgan qiymatlarni tekshiradi, `secret_slice` esa amaldagi oldingi qismani oladi.
-- `CancelHub::new`: har bir yadro uchun qulflisiz qabul qilish qutisini yaratish.
-- `CancelHub::pid_for` / `owner_of` / `route`: pid asosida taqsimlash, joylashish va to'liq `CancelReq`ni yo'naltirish; `route_u32` eski nol kalitli chaqiruvlarga mos keladi.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: ushbu yadro sessiyasini ro'yxatdan o'tkazish va doimiy vaqtli tekshiruv; yozuvda faqat 16 baytli MAC saqlanadi; `register_u32` eski chaqiruvlarga mos keladi.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`: `pid`, `conn_epoch` va protokol versiyasi asosida holatsiz `CancelKey`ni hosil qilish; bo'sh sessiyalarda kalitni saqlash shart emas.
-- `is_ktls_close_notify`: kTLS yozuvlari chegarasidagi `EIO`ni aniqlash.
-- `serve_cancel`: sessiya joylashgan yadroda bekor qilish so'rovlarini ishlash; tekshiruv muvaffaqiyatsiz bo'lsa, `AbortToken` ishga tushmaydi.
-- `Shutdown`: umumiy SIGINT/SIGTERM qulflari va yopish translatsiyasini klonlash; `wait` voqealar asosida kutadi, `trigger` esa qo'lda ishga tushiradi.
+- `CancelReq`: pid, kalit uzunligi va 256 baytlik kalit buferini oʻz ichida tashiydigan oʻlchami oʻzgarmas POD; `new` 4 dan 256 gacha baytlarni tekshiradi, `secret_slice` toʻgʻri prefixni qaytaradi.
+- `CancelHub::new`: har bir yadro uchun qulfisiz axborot qutisini yaratadi.
+- `CancelHub::pid_for` / `owner_of` / `route`: pid boʻyicha toʻliq `CancelReq` ni ajratib olish, topish va yoʻnaltirish; `route_u32` eski nol-kalit chaqiruvlari bilan mos keladi.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: ushbu yadroda sessiyani doimiy vaqtli tekshirish orqali roʻyxatga olish; yozuvlar faqat 16 baytlik MAC saqlaydi; `register_u32` eski chaqiruvlar bilan mos keladi.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: `pid`, `conn_epoch` va protokol versiyasidan holisiz `CancelKey` hosil qilish; bemol sessiyalar kalitlarni saqlashni talab qilmaydi.
+- `is_ktls_close_notify`: kTLS rekord chegalarida `EIO` ni aniqlash.
+- `serve_cancel`: sessiya joylashgan yadroda bekor qilish soʻrovlari isteʻmol qilish; tekshirish xatolari `AbortToken` ni faollantirmaydi.
+- `Shutdown`: umumiy SIGINT/SIGTERM latch va toʻxtatish keng tarqatmasining nusxasini olish; `wait` hodisaga asoslanib bloklaydi, `trigger` qoʻlda boshlaydi.
 
-### Klient
+### Mijoz
 
-- `connect_tcp`: Happy Eyeballs v2; nomi avval ikki stek bo'yicha yechiladi, so'ng navbatma-navbat tezkorlik bo'yicha raqobat qilinadi.
-- `connect_uds`: lokal soket orqali ulanish.
-- `dial`: `Endpoint` asosida bitta tanlovni amalga oshirish.
-- `ReplCfg`, `PgReplClient`: `replication=database` bilan ishga tushiriladi va SCRAM-SHA-256 avtentifikatsiyasidan o'tadi; foydalanuvchi holatidagi TLSni tanlash mumkin (kalitlarni chiqarish ishga tushirilmaydi); `start_replication` `START_REPLICATION`ni yuboradi va `CopyBothResponse`gacha ma'lumotni oladi, so'ng `XLogData`, `PrimaryKeepalive` va `StandbyStatusUpdate`ni o'zaro almashtradi; `stream_mut` boshqa replikatsiya buyruqlari bir xil kadral kanalidan foydalanish imkonini beradi.
+- `connect_tcp`: Happy Eyeballs v2; avval dual-stack uchun nomni hal qiladi, soʻng ulanishlarni almashinib ulaydi.
+- `connect_uds`: lokal soketga ulanish.
+- `dial`: `Endpoint` asosida bir xil tanlov qilish.
+- `ReplCfg`, `PgReplClient`: `replication=database` bilan boshlanadi, SCRAM-SHA-256 autentifikatsiyasi, ixtiyoriy foydalanuvchi makonidagi TLS (kalitni ajratib olishsiz); `start_replication` `START_REPLICATION` buyrug'ini yuboradi va `CopyBothResponse` gacha iste'mol qiladi, so'ngra `XLogData`, `PrimaryKeepalive` va `StandbyStatusUpdate` almashinuvini amalga oshiradi; `stream_mut` boshqa replikatsiya buyruqlariga xuddi shu ramka kanalidan qayta foydalanish imkonini beradi.
 
-## Loyihani asosiy jihatlari
+## Dizaynning asosiy jihatlari
 
-O'qish buferlari `BufPool`dan ijaraga olinadi: birinchi blok doimiy 4 KiB bo'ladi; kadrlar bir yoki ikki o'qish ichida kelsa, u bevosita ijaraga olinadi va kadrma-kopirish yuz berMaydi. 64 KiB havuz chegarasidan oshgan kadrler to'plov buferiga o'tkaziladi, uning sig'imi joriy o'lchamning ikki baravariga ko'paytiriladi, o'qish esa amortizatsiya qilingan O(n) vaqtni egallaydi; to'liq ishlatilgandan keyin 4 tadan ortiq o'qish bloklarini egallagan buferlar ozod qilinadi, yozish buferlari flush dan darrov qaytariladi, bo'sh ulanmalar esa foydalanuvchi holatidagi buferlarni egallamaydi.
+O'qish buferlari `BufPool` dan ijaraga olinadi: birinchi blok 4 KiB hajmida doimiy bo'lib, ramka bir yoki ikki o'qish ichida kelib tushganda, u har bir ramka uchun nusxalashsiz bevosita olinadi. 64 KiB buferlar jamg'armasi chegarasidan oshadigan ramkalar dastlabki buferga o'tadi, uning sig'imi joriy hajmga qarab ikki baravar oshadi va o'qishlar amortizatsiyalangan O(n) vaqtni oladi; to'liq iste'moldan keyin 4 ta o'qish blokidan oshadigan buferlar qaytariladi. Yozish buferlari yozib tashlanganidan keyin darhol qaytariladi, befaol ulanishlar esa foydalanuvchi makonidagi buferlarni saqlamaydi.
 
-Yozish tomoni kadrlar bo'yicha to'plab boriladi. Paker birinchi segment sig'imidan oshsa, ikkinchi segment ajratiladi va birinchi segment endi kattaroq buferga to'liq ko'chirilmaydi; flush paytida `hio_buf::IoPair` orqali ikkala segment bir martalik `writev`ga topshiriladi, bu esa konveyerlashgan javob odatda faqat bitta tizim chaqiruvini yuzaga keltiradi.
+Yozishlar ramka bo'yicha to'plamlanadi. To'plam birinchi segmentning sig'imidan oshganda, birinchi segmentni butunlay kattaroq buferga nusxalash o'rniga ikkinchi segment ochiladi; yozib tashlash jarayoni `hio_buf::IoPair` orqali har ikkala segmentni bitta `writev` ga topshiradi, shu sababli pipelined javoblar odatda bitta tizim chaqiruvi bilan yakunlanadi.
 
-TLS konfiguratsiyasi rustls tomonidan `Arc` orqali saqlanadi; bu ushbu crate'dagi yagona umumiy chegara. Ulanish yaratilgandan keyin har bir yadro faqat `Rc<TlsAcceptor>` va `Rc<BufPool>`ni saqlaydi.
+TLS sozlamalari rustls tomonidan `Arc` orqasida saqlanadi — bu paketdagi yagona umumiy chegaradir; ulanish o'rnatilgach, har bir yadro faqat `Rc<TlsAcceptor>` va `Rc<BufPool>` ni saqlab qoladi.
 
-Bekor qilish so'rovlari istalgan yadroda paydo bo'lishi mumkin; `CancelHub` faqat pid bo'yicha qabul qilish qutisini tanlaydi va qulf kiritmaydi. Maqsad yadro 16 baytli MAC yoki hosil qilingan kalitni doimiy vaqtli taqqoslash orqali tekshiradi; tekshiruvdan o'tgandan keyingina ushbu yadro'dagi `AbortSource` sessiyaga xabar beradi.
+Bekor qilish so'rovlari istalgan yadroga tushishi mumkin; `CancelHub` faqat pid asosida qabulxonalardan birini tanlaydi, hech qanday qulf kiritmaydi. Maqsadli yadro 16 baytli MAC yoki kelib chiqqan kalitni doimiy vaqtda taqqoslash orqali tekshiradi, faqat tekshiruvdan keyin shu yadroning `AbortSource` sessiyani xabardor qiladi.
 
-To'g'ridan-to'g'ri TLS `MSG_PEEK` yordamida faqat bitta baytni tekshiradi va qabul qilish navbatidan iste'mol qilmaydi; qo'l siqish, avtentifikatsiya va replikatsiya kadrlari bir xil `PgStream` hamda yadro har birining buferlar havuzidan foydalanadi.
+Bevosita TLS `MSG_PEEK` dan foydalanib, qabul qilish navbatini iste'mol qilmasdan bitta baytni tekshiradi; almashtirishlar, autentifikatsiya va replikatsiya ramkalari barchasi xuddi shu `PgStream` va yadroga xos buferlar jamg'armasidan qayta foydalanadi.

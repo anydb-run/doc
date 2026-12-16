@@ -1,20 +1,20 @@
 # anydb_parser
 
-Blaen-dorn SQL PostgreSQL 19: gair-dadansoddwr DFA un-scan, `AstArena` fflat a dadansoddwr disgyn adaelol.
+Rhyngwyneb SQL PostgreSQL 19: lexer DFA un-bas, `AstArena` fflat, a pharswr disgyn ailadroddol.
 
-Ymdawyd ag ymholiadau, DML, DDL, awdurdodaeth, traffigion, datganiadau diagnostig, ehangu lluosog-denant a gorchymynau copïo rhagosodol, gyda mathau cyfanrif ystod `i8`..`u128` a pharamedrau `$n` a `:name`.
+Yn cwmpasu ymholiadau, DML, DDL, prerogatifau, trafodion, datganiadau diagnostig, ymestyniadau aml-sefydliad, a gorchmynion atgynhyrchu rhesymegol, gyda mathau cyfanrif estynedig o `i8`..`u128` a pharamedrau `$n` / `:name`.
 
-Mae dynodwyr a literau yn cael eu gollwng yn union o'r côd ffynhonnell, a geiriau allweddol yn cael eu dosbarthu drwy dabl `phf` amser cyfryngu; mae nodau datganiad, mynegiad a chlustwr wedi'u cadw mewn pŵl nodau cynullus, wedi'u cyfeirio gan `StmtId`, `ExprAstId` a `NodeList`, nid yw unig nod yn cynhyrchu `Box` na `Vec` nythiedig.
+Mae enwau nodyn a gwerthoedd llythrennol yn cael eu benthyg yn uniongyrchol o'r ffynhonnell; dosbarthir geir allweddol drwy dabl `phf` ar adeg ymgodi. Mae nodau datganiad, mynegiad a chlaws yn gorwedd mewn pwll nodau cydlynol a geir hwynt drwy `StmtId`, `ExprAstId`, a `NodeList`; nid yw unrhyw nod unigol yn neilltuo `Box` na `Vec` nythol.
 
 ## Defnydd
 
-Dadansoddu ymholiad a gwireddu CTE a gweithrediadau set:
+Parso ymholiad ac archwilio CTEau a gweithrediadau set:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Dadansoddu CTE rhychlyd
+  // Parso CTE ailadroddol
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Dadansoddu DML a gwireddu trin gwrthdrodd a `RETURNING`:
+Parso DML ac archwilio trin gwrthdaro a `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // VALUES lluosog linell, ON CONFLICT a RETURNING
+  // VALUES aml-rhes, ON CONFLICT, a RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Defnyddiwch `parse_expression` pan fo'n dadansoddi mynegiad yn unig:
+Defnyddiwch `parse_expression` wrth farso mynegiadau yn unig:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Mathau ehangu a pharamedrau enwedig
+  // Mathau estynedig a pharamedrau enwedig
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Gwmpasu datganiadau
+## Cwmpas Datganiadau
 
-Ymholiadau a gweithrediadau data:
+Ymholiadau a trin data:
 
-- `SELECT`: `WITH [RECURSIVE]`, gweithrediadau set, setiau grŵp, ffenestri, `ORDER BY`/`LIMIT`/`FETCH`, cloi rhesi, ffwythiannau `FROM`, `WITH ORDINALITY` a `ROWS FROM`.
-- Mae gweithiadau fector `<->`, `<=>`, `<#>`, `<+>` yn cael eu dadansoddu yn ôl blaenoriaeth weithiadau cyffredin, ac yn defnyddiol mewn colofnau targed, `WHERE` a `ORDER BY`.
-- `INSERT`: `VALUES` lluosog linell, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- Pwympwynt synanteg PG 19 `DO SELECT`: tynnu `RETURNING`, tynnu targed oeser, na gwrthdrodd aliau `RETURNING WITH` – pob un yn dychwelyd `42601` yn ystod dadansoddi; pan fo'n ailadrodd un ochr yn unig, mae aliau esblyg yn rhannu enw â'r `old`/`new` rhagosodol ar yr ochr arall yn achosi'r un gwall.
-- `UPDATE`: gansoddiad `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, gweithrediadau set, setiau grwpio, ffenestri, `ORDER BY`/`LIMIT`/`FETCH`, cloi rhesi, ffwythiannau `FROM`, `WITH ORDINALITY`, a `ROWS FROM`.
+- Parsoir gweithredyddion fector `<->`, `<=>`, `<#>`, `<+>` yn ôl blaenoriaeth gweithredyddion cyffredinol, a gallant ymddangos mewn colofnau targed, `WHERE`, a `ORDER BY`.
+- `INSERT`: `VALUES` amlres, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- Rheoleiddio cystrawen `DO SELECT` PG 19: mae diffyg `RETURNING`, diffyg targed cyfryngu, neu wrthdaro enw cyfatebol `RETURNING WITH` bob un yn dychwelyd `42601` ar adeg ychydig; pan adferir un ochr yn unig, mae enw cyfatebol eglur sy'n gwrthdaro â'r rhagosodedig `old`/`new` ar yr ochr arall hefyd yn codi camgymeriad.
+- `UPDATE`: asigneiddio `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, ffynhonnell cysylltu, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/llwybr/`PROGRAM`, ffynhonnell ymholiad a phob fath o opsiynau.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, ffynhonnell ymuno, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/llwybr/`PROGRAM`, ffynhonnell ymholiad, a phob ffurf opsiwn.
 
-DDL a gwerthddeb:
+DDL a phriodoleddau:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, a phamedrau sesiwn megis `tenant` gyda `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, a pharamedrau sesiwn fel `org` drwy `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Rhwymau colofn, rhwymau tabl, allwedd bennaf ac allwedd allanol, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` o `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT`, colofn dynod.
-- `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, index rhannol a method gweithgawrdd o `INDEX`, gan gynnwys dosbarthiadau gweithiadau `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` ar gyfer `hnsw`/`ivfflat`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (rhiant colofnau a `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: nifer cysylltiad, rhestr cyhoeddiad, `REFRESH`, `ENABLE`/`DISABLE` a opsiynau.
+- Cyfyngiadau colofnau, cyfyngiadau tablau, allweddi cynradd/cyforeign, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` gyda `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, a cholofnau hunanyniad.
+- `INDEX` gyda `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, mynegai rhannol, a dulliau mynediad, gan gynnwys dosbarthiadau gweithredydd `vector_l2_ops`, `vector_cosine_ops`, a `vector_ip_ops` ar gyfer `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (rhestr golofnau a `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: linell gysylltu, rhestr cyhoeddiadau, `REFRESH`, `ENABLE`/`DISABLE`, ac opsiynau.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Diogelwch lefel rhes: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- Diogelwch ar lefel rhes: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Rheoli a diagnosis:
+Rheolaeth a diagnostig:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- Opsiynau `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` a `FORMAT` ar gyfer `EXPLAIN`, yn ogystal â `DO $$ ... $$`.
-- Datganiadau offerynnau strwctirol: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` gyda opsiynau `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`, a `FORMAT`, yn ogystal â `DO $$ ... $$`.
+- Datganiadau defnyddiol: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Mae datganiadau PostgreSQL nad ydynt wedi'u modelu unigol (fel `REINDEX`) yn cadw allweddeiriau a ystod fel `Stmt::Generic` ar ôl pasio gwirio paru cyffion; mae datganiadau anghyfreithlon sy'n dechrau â gair anhysbys neu rif yn adrodd camgymeriad yn uniongyrchol.
+Datganiadau PostgreSQL nad eu modelu'n unigol (e.e., `REINDEX`) sydd wedi cadw eu allweddau a'u amrediad fel `Stmt::Generic` ar ôl pasio dilysiad cydweddu parannau; gwrthodir datganiadau annilys sy'n dechrau gydag air anadnabyddus neu rif fel gwallau.
 
-Dehonglir protocol copïo testun walsender drwy fynedfa annibynnol, heb fynd trwy'r geiriedydd SQL, ac yn drosi `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` a `START_REPLICATION`.
+Mae protocol dyblygu testun walsender yn cael ei darllen trwy bwynt mynedu pwrposol sy'n osgor y lecsor SQL, gan gynnwys `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, a `START_REPLICATION`.
 
-## Rhyngwyneb
+## Rhyngwynebau
 
-### Pwynt mynediad
+### Pwyntiau mynedu
 
-- `parse`: dehongli sawl datganiad wedi'u gwahanu gan `;`, yn dychwelyd `Parsed` (`AstArena` a rhestr o `StmtId` ar lefel uchaf).
-- `parse_with`: dehongli sawl datganiad yn ôl `ParseOpt`, gyda terfyn arddwysedd ailadroddol y gellir ei leihau.
-- `parse_expression`: dehongli un mynegiad, yn dychwelyd yr arena a `ExprAstId`.
-- `parse_expression_with`: dehongli un mynegiad yn ôl `ParseOpt`.
-- `parse_replication_cmd`: dehongli un gorchymyn copïo walsender, yn dychwelyd `ReplicationCmd`.
-- `Lexer`: cynhyrchu `Token` un ar ôl y llall.
-- `lookup`: ymholi'r tabl allweddeiriau ar adeg ymgodymu.
+- `parse`: Darllen nifer o ddatganiadau wedi'u gwahanu gan `;` a dychwelyd `Parsed` (un `AstArena` ynghyd â rhestr o `StmtId`s ar lefel uwch).
+- `parse_with`: Darllen nifer o ddatganiadau yn unol â `ParseOpt`; gellir leihau'r terfyn dyfnder cydwthio.
+- `parse_expression`: Darllen un mynegiad a dychwelyd yr arfaint a `ExprAstId`.
+- `parse_expression_with`: Darllen un mynegiad yn unol â `ParseOpt`.
+- `parse_replication_cmd`: Darllen gorchymyn dyblygu walsender a dychwelyd `ReplicationCmd`.
+- `Lexer`: Cyhoeddi `Token`au un ar y tro.
+- `lookup`: Ymchwilio'r tabl allweddau amser cyflwyno.
 
-### Pwll nodau
+### Poeli nodau
 
-- `AstArena`: pwll nodau unigol a phwll cysylltiadau nodau is; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: cloriau mynediad `u32`; cofnodir ystod beitiau gan `Span`.
-- `NodeList`: ystod o nodau is cydlynol, heb angen neilltuo ar gyfer `list_slice` a `list_iter`.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` a `Generic`.
+- `AstArena`: Un poel nodau a phoel dolenau tan-nodau; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: dolydd dosbarth `u32`; cofnod `Span` ystod beid.
+- `NodeList`: Ystod tan-nodau cydlynol; does `list_slice` na `list_iter` anghenrhoi leoliad.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify`, a `Generic`.
 
 ### Mynegiadau
 
-- `Expr`: cyfeiriadau colofnau, llythreniadau, paramedrau, gweithrediadau uned/dufed, rhagolygon `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, trosglwyddiad gorfodol, mynegiant, dewis maes, galwadau ffwythiant, `CASE`, arrayau, adeiladu rhes, ymholiad is, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: enwau cyfyngedig, addasyddion mathau, dimensiynau array a `SqlType` wedi'i ddehongli.
+- `Expr`: Cyfeiriadau colofn, llythrennau, paramedrau, gweithrediadau un-rydlog/deugweithredol, rhagdybiaethau teulu `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, castio, is-ysgrifennau, dewis maes, galwadau ffwythiannol, `CASE`, araeau, cydffurddwyr rhes, is-ychweliadau, `EXISTS`, `COLLATE`, `AT TIME ZONE`, a `DEFAULT`.
+- `TypeName`: Enwau cymhlyg, modfyddwyr math, maint arae, a'r `SqlType` a darllenwyd.
 
-### Ddiagnosteg
+### Diagnosteg
 
-- `Error`: dosbarthiad, neges, llinell, colofn ac ystum beitiau; mae `sqlstate` yn dychwelyd `42601`, `54001` neu `22025`, ac mae `to_pg_diag` yn cynnwys y lleoliad ar-lein.
-- Os yw'r dyfnder mewnbynnu'n fwy na `ParseOpt::max_depth` (192 yn ddiofyn; mae gwerth sero yn adfer y rhagosodedig), dychwelir `stack depth limit exceeded`.
+- `Error`: Categori, neges, llinell, colofn, a ymahoriad beid; `sqlstate` yn dychwelyd `42601`, `54001`, neu `22025`; mae `to_pg_diag` yn cynnwys y safle ar-lein.
+- Os yw'r dyfnder cydwthio yn mynd y tu hwnt i `ParseOpt::max_depth` (rhagosodiad 192; mae gwerth sero yn adfer y rhagosodiad), dychwelyd `stack depth limit exceeded`.
 
-## Rheol mynediad ad-dro
+## Porth adgollygu
 
-Darllenir yr holl setiau Tier-1 o `tool/pg_manifest.json` gan y profion integreiddio, a dehonglir pob datganiad yn `pg/src/test/regress/sql` un ar ôl y llall.
+Mae profion integreiddio yn llwytho pob set Gradd-1 o `tool/pg_manifest.json` ac yn dadansoddi pob datganiad yn `pg/src/test/regress/sql` yn unigol.
 
-Dim ond yr enghreifftiau negyddol wedi'u labelu gyda `expected` fel camgymeriad, ynghyd â rhannau clampio nad ydynt yn cael eu hanfon i'r gwasanaeth (megis ehangu newidynnau psql (`:name`) a byfferiadau ymholiad `\p`/`\r`), y caiff eu hepgor; mae'r gweddill o ddatganiadau Tier-1 i gyd heb fethiant dehongli.
+Dim ond enghreifftiau negatif a nodir fel gwallau yn `expected`, a darnau gosodi nad ydynt byth yn cael eu hanfon i'r gweinydd—fel ehangu newidynnau psql (`:name`) a gorchmynion buffr ymholiad `\p`/`\r`—sy'n cael eu hysblydian; rhaid i bob datganiad Gradd-1 sy'n ar ôl gael ei dadansoddi heb unrhyw wall.

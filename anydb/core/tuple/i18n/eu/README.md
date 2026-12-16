@@ -1,8 +1,8 @@
 # anydb_tuple
 
-PostgreSQL-ren balioen eta TiKV 9 biltegiratze-formatuaren arteko kodetu-deskodetu geruza: Row Format v2, alderagarriak diren Datum-ak, `VectorFloat32` eta logika-giltza erlatiboak.
+PostgreSQL-ren balioen eta TiKV 9 biltegiratze-formatuaren arteko kodetze/deskodetze geruza: 2. bertsioko Errenkada Formatua, alderatzeko Datum-a, `VectorFloat32` eta erlatibo logikoak.
 
-Exekuzio-motor lokala, TiKV-ren ilara-biltegiratzea eta Coprocessor DAG-ak geruza hau partekatzen dute, idazketak eta irakurketak bytez byte koherenteak izan daitezen. Giltza guztiak logika-giltza erlatiboak dira, eta `x{keyspace}` prefijoa `kv/tikv`-k bakarrik sartzen edo kentzen du.
+Exekuzio-motor lokala, TiKV-ren errenkada-biltegiratzea eta Coprocessor DAG geruza hau partekatzen dute, idazketen eta irakurketen arteko bytez-byteko koherentzia bermatuz. Giltzak beti erlatibo logikoak dira; `x{keyspace}` aurrizkia `kv/tikv`-k bakarrik txertatzen edo kentzen du.
 
 ## Erabilera
 
@@ -10,7 +10,7 @@ Exekuzio-motor lokala, TiKV-ren ilara-biltegiratzea eta Coprocessor DAG-ak geruz
 use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
 
 fn main() -> Result<(), anydb_tuple::Error> {
-  // Ilararen balioek v2 zama trinkoa erabiltzen dute; NULL zutabek zutabearen IDa soilik erregistratzen dute.
+  // Errenkadako balioek 2. bertsioko karga erabilgarri trinkoak erabiltzen dituzte; NULL zutabeek zutabearen IDa soilik gordetzen dute.
   let id = 7_i64.to_le_bytes();
   let text = b"hello";
   let row = encode_row(&[
@@ -24,12 +24,12 @@ fn main() -> Result<(), anydb_tuple::Error> {
   assert!(parsed.is_null(3));
   assert!(!parsed.is_null(4));
 
-  // Distantzia-nucleoek TiKV-k bezala f32 bidez metatzen dira.
+  // Distantzia-kernela f32-tan metatzen da, TiKV-n bezala.
   let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
   let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
   assert_eq!(left.l2_distance(right)?, 5.0);
 
-  // Alderagarriak diren Datum-ak: zeinu-bita alderantzikatzen da, eta NaN flotatzaileak normalizatu ondoren infinitu positiboaren gainetik kokatzen dira.
+  // Alderatzeko Datum-a: zeinu-bit-a alderantzikatzen da; flotagaitzeko NaN-a infinitu positiboaren gainetik ordenatzeko normalizatzen da.
   let mut key = Vec::new();
   encode_key(&KeyDatum::Int(-1), &mut key)?;
   assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
@@ -39,33 +39,33 @@ fn main() -> Result<(), anydb_tuple::Error> {
 
 ## Interfazeak
 
-### Ilararen formatua v2
+### 2. bertsioko Errenkada Formatua
 
-- `RowColumn`: zutabe baten zutabe-IDa eta zama trinkoa; `None`-k NULL adierazten du.
-- `encode_row`: ilara txikietarako `u8`/`u16_le` erabiltzen ditu; zutabe-IDak 255etik gora bada edo zamak 65535 bytetik gora, automatikoki ilara handietarako `u32_le`-ra aldatzen da.
-- `encode_row_with_checksum_stream`: zutabe-balio normalizatuak zutabe-IDaren goranzko ordenan CRC32 fluxu batera idazten ditu, 5 edo 9 byteko atal bat gehituz, eta ez du behin-behineko txandorik esleitzen prozesu osoan.
-- `RowV2`: deskodetu ondoren, zutabe-IDaren arabera bilaketa binarioa egiten du; `get` eta `is_null`-k ez dute gainerako zutabeak desserializatzen; `verify_checksum_stream`-k checksum-a fluxu bidez berriz kalkulatzen eta amaierako atalarekin alderatzen du.
+- `RowColumn`: zutabe baten IDa eta karga erabilgarri trinkoa; `None`-k NULL adierazten du.
+- `encode_row`: errenkada txikiek `u8`/`u16_le` erabiltzen dute; zutabe-ID bat 255etik gorakoa denean edo karga erabilgarria 65535 byte-tik gorakoa denean, automatikoki errenkada handietarako `u32_le`-ra aldatzen da.
+- `encode_row_with_checksum_stream`: zutabe-balio normalizatuak zutabe-IDaren arabera goranzko ordenan idazten ditu CRC32 korronte batean, 5 edo 9 byteko azpibloke bat gehitzen du, eta ez du behin-behineko buferrik esleitzen prozesu osoan.
+- `RowV2`: analizatu ondoren, zutabe-IDaren arabera bilaketa binarioa egiten du; `get` eta `is_null` funtzioek ez dituzte beste zutabe batzuk deskodetzen. `verify_checksum_stream`-k checksum-a korronte baten berriz kalkulatzen du eta azpiblokearekin alderatzen du.
 
-### Alderagarriak diren Datum-ak
+### Alderatzeko Datum-a
 
 - `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
-- `encode_key` / `encode_value`: hurrenez hurren, alderagarriak diren giltza-kodaketa eta balio-trinkoak sortzen dituzte; `encode_key_li`-k balio batzuk jarraian kodetzen ditu.
-- Alderagarriak diren giltza-kodeketa lehenik `-0.0` balioa `+0.0` baliora normalizatzen du, gero `NaN` guztiak (NaN negatiboak barne) NaN estandar positibora normalizatzen ditu, eta azkenik zeinu-bita alderantzikatzen du; beraz, `NaN`-ak infinitu positiboa baino handiagoak dira eta beren berdinak dira. Balio-kodeketa `-0.0`-ren zeinua eta jatorrizko NaN zama gordetzen ditu, TiKV-rekin bytez byte bat etor dadin.
-- `COMPACT_BYTES`-ren luzera TiKV-ren zig-zag varint sinatua erabiltzen du, ez varint sinatu gabea.
+- `encode_key` / `encode_value`: hurrenez hurren, alderatzeko giltza-kodetzea eta balio trinkoaren kodetzea sortzen dituzte; `encode_key_li`-k hainbat balio jarraian kodetzen ditu.
+- Kabe konparagarrien kodetzeak lehenik `-0.0` balioa `+0.0` baliora normalizatzen du, ondoren `NaN` guztiak (NaN negatiboak barne) `NaN` positibo kanonikora normalizatzen ditu, eta azkenik zeinu-bit-a alderantzikatzen du; horregatik, `NaN` balioa infinitu positiboa baino handiagoa da eta bere buruaren berdina. Balioen kodetzeak `-0.0` balioaren zeinua eta jatorrizko NaN payload-a gordetzen ditu, TiKV-rekin bytez-byteko koherentzia bermatuz.
+- `COMPACT_BYTES`-eko luzerak TiKV-ren zig-zag varint sinatua erabiltzen du, ez varint sinatu gabea.
 
 ### Bektoreak
 
-- `VectorFloat32` / `VectorFloat32Ref`: `u32_le` dimentsio bat eta `f32_le` jarraituak; bektore hutsa `[0, 0, 0, 0]` da.
-- Egitura sortzeak eta deskodetzeak gogor baztertzen dituzte `NaN`-ak eta infinitu positiboa edo negatiboa.
-- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: TiKV-k bezala, `f32` bidez metatzen dira.
-- `l2_norm`: pgvector-k bezala, `f64` bidez metatzen da.
-- `cosine_distance`: bektore zero baterako `NaN` itzultzen du.
+- `VectorFloat32` / `VectorFloat32Ref`: `u32_le` dimentsioa, eta haren ondoren `f32_le` balio jarraituak; bektore hutsa `[0, 0, 0, 0]` da.
+- Konstruktzioak eta deskodetzeak gogor baztertzen dituzte `NaN` eta infinitu positiboa/negatiboa.
+- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: `f32`-an metatzen dira, TiKV-n bezala.
+- `l2_norm`: `f64`-an metatzen da, pgvector-en bezala.
+- `cosine_distance`: `NaN` itzultzen du bektore zeroentzat.
 
-### Logika-giltzak
+### Klabe logikoak
 
-- `encode_i64` / `decode_i64`: bitu goreneko zeinua alderantzikatutako mutur handiko zenbaki osoak.
-- Ilararen giltza: `b't' || encode_i64(table_id) || b"_r" || handle`.
-- Indizearen giltza: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || zutabe-balioak || [handle]`.
-- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`; `tail_len | 125 | 1 | 127 | u16_be(luzera) | handle`; luzera 9 byte baino gutxiago bada, TiKV-k kodeatze zahar gisa oker interpretatuko luke; beraz, handle-rik laburregiak baztertzen dira.
-- `encode_scope_datum`: A moduko `_scope_id`-a `[0x04, u64_be(scope_id)]` gisa kodetzen da; `scope_range` / `scope_index_range`-ek scope horren tartea irekia ematen du, eta `u64::MAX`-en goiko muga `[0x05]` da.
-- `encode_memcmp` / `decode_memcmp`: TiKV-ren memorian alderagarriak diren kateak; 8 byteko multzoetan prozesatzen dira, zeroz betetzen dira eta `0xFF - betetze-byte kopurua` markatzen dute.
+- `encode_i64` / `decode_i64`: endi handiko zenbaki osoak, zeinu-bitik garrantzitsuena alderantzikatuta.
+- Errenkada-klabea: `b't' || encode_i64(table_id) || b"_r" || handle`.
+- Indize-klabea: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, honela kodetuta: `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; luzera 9 byte edo txikiagoa denean, TiKV-k baliteke ohiko kodetze gisa irakurtzea, eta, beraz, gehiegizko laburreko handle-ak baztertzen dira.
+- `encode_scope_datum`: A moduan, `_scope_id` honela kodetzen da: `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range`-ek eskopetarako tartea ireki-eskuinekoa ematen du, eta goiko muga `u64::MAX` balioarekin `[0x05]` gisa kodetzen da.
+- `encode_memcmp` / `decode_memcmp`: TiKV-ren memoria barruko kate konparagarriak, 8 byteko blokeetan multzokatuta, zeroz beteta, eta `0xFF - pad_bytes` markatzaile baten ondoren.

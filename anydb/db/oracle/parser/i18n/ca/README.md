@@ -1,1 +1,1 @@
-# anydb_oracle_parser
+# Qualsevol analitzador Oracle de bases de dades

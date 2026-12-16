@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-Compilador, intérprete y motor de subtransacciones de excepción para PL/pgSQL en PostgreSQL 19.
+Compilador, intérprete y motor de subtransacciones de excepciones de PL/pgSQL para PostgreSQL 19.
 
-Compila `CREATE FUNCTION`, `CREATE PROCEDURE` y bloques anónimos `DO` en IR indexado y lo ejecuta en el montón `hio` correspondiente; las ranuras de variable se numeran en tiempo de compilación y, en tiempo de ejecución, se leen directamente por índice sobre `Vec<OwnedDatum>` sin realizar búsquedas por nombre.
+Compila bloques `CREATE FUNCTION`, `CREATE PROCEDURE` y `DO` anónimos en IR indexado, que se ejecuta en el reactor `hio` propietario; los slots de variables se numeran en tiempo de compilación y se leen directamente por índice mediante `Vec<OwnedDatum>` en tiempo de ejecución, sin búsqueda por nombre.
 
 ## Uso
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Un caché por núcleo; tras un acierto, se reutiliza directamente el IR ya compilado.
+  // Un caché por núcleo; en un acierto, el IR compilado se reutiliza directamente.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// El ejecutor real conecta prepare/execute con las transacciones y el catálogo de TiKV.
+// El executor real conecta prepare/execute con las transacciones de TiKV y el catálogo.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -62,26 +62,26 @@ impl PlSqlHost for MyHost {
 ## Capacidades
 
 - Parámetros y retornos: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, escalares, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Flujo de control: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, `EXECUTE ... USING` dinámico.
-- Excepciones: al entrar en un bloque con `EXCEPTION`, se apila un punto de guardado implícito; tras la captura, solo se revierten las escrituras y los nuevos bloqueos pesimistas de ese bloque, las variables locales se conservan y la transacción queda disponible para continuar (sin entrar en `25P02`), además de rellenar `GET STACKED DIAGNOSTICS`.
-- Control de transacciones: solo `CALL procedure()` no atómico en el nivel superior permite `COMMIT`/`ROLLBACK`; las transacciones explícitas, las funciones ordinarias, los disparadores y los bloques `EXCEPTION` devuelven `2D000`. Un cursor `FOR rec IN SELECT` que atraviesa un `COMMIT` ya se materializa al entrar en el bucle.
-- Análisis en línea de `LANGUAGE sql`: `InlineEligibility` comprueba la volatilidad, la reevaluación, la compatibilidad con `STRICT`, `SECURITY DEFINER`, los `SET` a nivel de función y los ciclos de llamadas recursivas.
+- Control de flujo: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, `EXECUTE ... USING` dinámico.
+- Excepciones: al ingresar en un bloque con `EXCEPTION` se inserta un punto de guardado implícito; tras una captura, solo se revierten las escrituras y nuevos bloqueos pesimistas realizados en ese bloque, las variables locales se preservan, la transacción sigue siendo utilizable (sin entrar en `25P02`) y `GET STACKED DIAGNOSTICS` se completa.
+- Control de transacciones: solo la instrucción no atómica de nivel superior `CALL procedure()` permite `COMMIT`/`ROLLBACK`; las transacciones explícitas, las funciones ordinarias, los disparadores y los bloques `EXCEPTION` devuelven `2D000`. Un cursor `FOR rec IN SELECT` que abarca un `COMMIT` se materializa al comenzar el bucle.
+- Análisis en línea de `LANGUAGE sql`: `InlineEligibility` comprueba la volatilidad, la evaluación repetida, la alineación de `STRICT`, `SECURITY DEFINER`, el `SET` a nivel de función y los ciclos de llamadas recursivas.
 
 ## Semántica
 
-- `DECLARE ... CONSTANT` debe llevar un valor inicial; las asignaciones a constantes se rechazan en tiempo de compilación; escribir `NULL` en una variable `NOT NULL` genera `22004`.
-- `GET CURRENT DIAGNOSTICS` solo acepta `ROW_COUNT`; `GET STACKED DIAGNOSTICS` acepta campos de excepción y, si no hay ningún manejador activo, genera `0Z002`.
-- `AND` / `OR` aplican el cortocircuito de la lógica de tres valores de SQL; por tanto, `false AND expr` no evalúa `expr`.
-- Al entrar en un bloque, se reinician las ranuras declaradas en él; los bloques `DECLARE` dentro de un bucle comienzan cada iteración con un conjunto de variables vacío.
-- La etiqueta `END` debe coincidir con la etiqueta del bloque o del bucle, y los bloques anidados deben terminar con un punto y coma.
-- Una función `RETURNS SETOF record` con parámetros `OUT` devuelve filas mediante `RETURN NEXT;`; una función escalar con parámetros `OUT` devuelve las filas de salida al llegar al final de su ejecución.
+- `DECLARE ... CONSTANT` debe tener un valor inicial; la asignación a una constante se rechaza en tiempo de compilación; escribir `NULL` en una variable `NOT NULL` emite `22004`.
+- `GET CURRENT DIAGNOSTICS` solo acepta `ROW_COUNT`; `GET STACKED DIAGNOSTICS` acepta campos de excepción y emite `0Z002` cuando no existe un manejador activo.
+- `AND` / `OR` se evalúan con corte de circuito según la lógica de tres valores de SQL, por lo que `false AND expr` no evalúa `expr`.
+- Al entrar en un bloque se reinician los espacios que declaró; un bloque `DECLARE` dentro de un bucle comienza con variables vacías en cada iteración.
+- Una etiqueta `END` debe coincidir con la etiqueta de su bloque o bucle; los bloques anidados deben terminar con un punto y coma.
+- Una función `RETURNS SETOF record` con parámetros `OUT` devuelve filas mediante `RETURN NEXT;`; una función escalar con parámetros `OUT` devuelve la fila de salida cuando la ejecución alcanza el final.
 
 ## Diseño
 
-`PlSqlHost` es un trait `!Send` sin sobrecarga; el llamador lo pasa mediante despacho estático dentro del mismo núcleo. El intérprete solo entrega el texto SQL y los parámetros al host; las llamadas a funciones y las conversiones de tipo dentro de las expresiones también pasan por el host, por lo que aquí no se depende del catálogo ni de la E/S de tipos.
+`PlSqlHost` es un rasgo `!Send` sin coste adicional; los llamadores lo pasan mediante despacho estático dentro de un solo núcleo. El intérprete solo transfiere texto SQL y parámetros al host, y las llamadas a funciones y las conversiones de tipo en expresiones también pasan por el host, por lo que esta capa no depende de catálogos ni de E/S de tipos.
 
-`LoweredRoutine` es el punto de entrada congelado en que el producto de compilación se reduce para `anydb_sql_vm`: guarda el nombre de la rutina y el bloque de entrada de la máquina virtual compartida, y `run` lo ejecuta en el núcleo de llamada siguiendo la semántica de expresiones de PostgreSQL. La representación compilada puede seguir evolucionando, mientras que el llamador solo depende de esta firma.
+`LoweredRoutine` es el punto de entrada inmutable tras reducir la salida compilada a `anydb_sql_vm`: almacena el nombre de la rutina y el bloque de entrada de la máquina virtual compartida, y `run` se ejecuta en el núcleo llamante con semántica de expresiones de PostgreSQL. La representación de compilación puede seguir evolucionando, mientras que los llamadores dependen únicamente de esta firma.
 
-La profundidad de los puntos de guardado de `EXCEPTION` se expone mediante `PlSqlHost::savepoint_depth`; cuando esta profundidad es mayor que cero, `TableStore` pospone `kv_flush` optimista para evitar que las claves ya escritas en disco no puedan eliminarse localmente.
+La profundidad del punto de guardado para `EXCEPTION` se expone mediante `PlSqlHost::savepoint_depth`; cuando la profundidad es mayor que cero, `TableStore` retrasa el `kv_flush` optimista para evitar que las claves ya persistidas no puedan extraerse localmente.
 
-El caché de funciones se indexa por OID o por el hash del texto fuente y mantiene una lista enlazada intrusiva LRU; la búsqueda, la promoción y la expulsión son todas `O(1)`.
+La caché de funciones se indexa por OID o hash del texto fuente y mantiene una lista LRU mediante una lista enlazada intrusiva; las búsquedas, las promociones y las expulsiones son todas `O(1)`.

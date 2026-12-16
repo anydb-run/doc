@@ -1,23 +1,23 @@
 # anydb_pg_net
 
-Sreath ruigsinneachd lìonraidh anydb: bidh gach cridhe obrachaidh hio a’ èisteachd gu neo-eisimeileach ri socaidhean TCP agus raoin Unix, a’ crìochnachadh co-chomhairleachadh tòiseachaidh PostgreSQL agus ùrachadh TLS, agus a’ toirt seachad sreathan frèamachaidh ath-chleachdte, ruathar cur-dheth eadar-chridheach agus stad grinn.
+Còmhragh ruigsinneachd lìonra anydb: bidh gach cridhe-obrach hio ag èisteachd gu neo-eisimeileach air sòcaidhean TCP agus sòcaidhean raoin Unix, a' crìochnachadh rèiteachadh tòiseachaidh PostgreSQL agus ùrachadh TLS, agus a' tabhann sruthan le frèam a ghabhas ath-chleachdadh, ruitheadh cùrsa cancellation eadar-chridheach, agus dùnadh grinn.
 
-Àm-rithist aon-chridhe stèidhichte air [hio](https://atomgit.com/net3/hio), chan eil slighean theata a’ roinn staid thar snàithleanan. Tha an stad air a stiùireadh le sùil air comharran agus craoladh dùnaidh gun bhùfar, gun pholladh ùineil.
+Àrainneachd-ruith aon-chridheach stèidhichte air [hio](https://atomgit.com/net3/hio); chan eil na slighean teth a' roinn staid sam bith eadar snàithleanan. Tha an dùnadh air a stiùireadh le sùil air comharran agus le craoladh dùnaidh le bufer neoni—gun pholladh cunbhalach.
 
 ## Feartan
 
-- Bidh gach cridhe a’ cleachdadh `bind_reused` gus èisteachd ris an aon àiteachd TCP; bidh an t-siostam-failichte a’ sgaoileadh cheanglaichean gu sreathan nan cridhe; tha an aon sheata eadar-aghaidhean a’ toirt taic cuideachd do shocaidhean ionadail ann an cruth `/tmp/.s.PGSQL.<port>`.
-- Gabhaidh am pasgan tòiseachaidh ri seòrsa fo-sgrios sam bith den phrìomh sgrios 3; thèid fo-sgriosan nas àirde na 3.2 a chur air adhart don t-seirbheis airson laigse, agus cuiridh e `NegotiateProtocolVersion`; cha dhiùlt an t-sreath-tar-chuir ro-làimh.
-- Thèid `SSLRequest` a ùrachadh in-situ gu [hio_tls](https://atomgit.com/net3/hio/tree/main/tls); roinnidh a’ cheangal bùfar-puila `NetCore::shared_pool()` a’ chridhe seo.
-- Nuair a bhios a’ chiad bhait `0x16`, thèid a làimhseachadh mar TLS dìreach (`sslnegotiation=direct`): thèid peek a dhèanamh an toiseach airson sgrùdadh, le na baitan fhathast ann an sreath gabhail an t-siostaim-fhailichte; leughaidh an t-sreath TLS an ClientHello gu dìreach, gun urrainn ri phrìomh-shreath a chur ri chèile no feitheamh ri `SSLRequest`.
-- Nuair a chuirear feart `tls` de `hio` an gnìomh, thèid kTLS a chleachdadh: nuair a bhios an làmh-shàbhailteachd deiseil, thèid iuchraichean an t-srutha a thoirt don t-siostam-failichte, agus thèid staid TLS an ìre-chleachdaiche a nullachadh; thèid `-EIO` a tha an siostam-failichte a’ deàrrsadh aig crìochan clàran (bho `close_notify` an taobh eile) a aon-ghnèitheachadh mar EOF àbhaisteach.
-- Tha `NetCfg::tls_mode` a’ toirt seachad `Disabled`, `Allow`, agus `Require`: nuair nach eil teisteanas air a chur air dòigh, thèid `Allow` a lùghdachadh gu `Disabled`, faodar tòiseachadh gun teisteanas; thèid SQLSTATE `28000` a thilleadh airson `StartupMessage` teacsa-shoilleir le `Require`.
-- Thèid teisteanasan TLS a atharrachadh rè ruith air aon chridhe tro `TlsAcceptorSlot`; brosnachaidh SIGHUP ath-leughadh nam faidhlichean, agus cumaidh làmh-shàbhailteachdan a tha an sàs a’ cleachdadh an t-seann teisteanais.
-- Cha bhi `PgStream` a’ màl bhloighean 4 KiB bhon bhùfar-puila ach aig a’ chiad leughadh; cha tèid frèamaichean àbhaisteach a chopaigeadh; nuair a tha e falamh, cha chum e bùfairan leughaidh no sgrìobhaidh, agus cha bhi an fheitheamh fhalamh ach timcheall air `AsyncReadable::readable()`; cha bhris dàil-ùine air `io.read` a tha an sàs.
-- Faodar ceanglaichean teacsa-shoilleir agus kTLS a thionndadh gu `IdleState` le `into_idle`, agus an cur a-steach do `hio::idle::IdleTcpSet`; thèid leughadh às dèidh sin ath-thòiseachadh le `from_idle`, agus ma tha baiten fhathast sa bhùfar, thèid `WouldBlock` a thilleadh. Airson a’ chiad leughadh teacsa-shoilleir, thèid `recv_managed()` a chleachdadh.
-- Bidh `CancelHub` a’ ruatharachadh `CancelReq` chun a’ chridhe far a bheil an seisean a rèir `pid % core_cnt`; cha chum `CancelRegistry` ach MAC le iuchair 16 bhait, agus faodaidh `derive_cancel_secret` iuchair a chruthachadh gun staid a rèir `pid`, ginealach a’ cheangail agus sgrios a’ phròtacail.
-- Thèid `Shutdown` a dhùsgadh le `watch_shutdown_with` agus craoladh dùnaidh `hio::chan`; chan eil eadar-ama pollaidh aig `wait()`.
-- Bidh an neach-cleachdaidh a’ cleachdadh `connect_tcp` (Happy Eyeballs v2) agus `connect_uds` gu coitcheann airson ceangal; tha `PgReplClient` a’ toirt seachad ceanglaichean lethbhreacaidh loidsgeach a-mach.
+- Bidh gach cridhe ag èisteachd air an aon sheòladh TCP tro `bind_reused`; bidh an kernel a' sgaoileadh ceanglaichean gu còmhlanachan gach cridhe. Tha an aon eadar-aghaidh a' gabhail ris sòcaidhean ionadail den t-seòrsa `/tmp/.s.PGSQL.<port>` cuideachd.
+- Gabhaidh pasgan tòiseachaidh seòrsa beag sam bith de phrìomh sheòrsa 3; thèid seòrsaichean beaga os cionn 3.2 a ghairmeachadh chun fhrithealaiche airson tilleadh air ais, agus cuiridh e `NegotiateProtocolVersion`. Cha dhiùlt an t-sreath-ghluasaid iad ro-èisteach.
+- Thèid `SSLRequest` a mhèadaicheadh air a' phlaisir gu [hio_tls](https://atomgit.com/net3/hio/tree/main/tls); bidh ceanglaichean a' roinn an t-suidheachadh-bhufair `NetCore::shared_pool()` gach cridhe.
+- Nuair a tha a' chiad bhaidse `0x16`, tha TLS dìreach (`sslnegotiation=direct`) an sàs: thoir sùil an toiseach gus am fuirich na baidsean ann an còmhlan-fhaighinn an kernel; leughaidh an t-sreath TLS ClientHello gu dìreach gun aonachadh ro-eileamaidean no feitheamh ri `SSLRequest`.
+- Leis an fheart `tls` aig `hio` air a chur an gnìomh, thèid trafaig tro kTLS: aon uair 's gu bheil an làmh-lìonaidh deiseil, thèid iuchraichean trafaig a dh'iomradh don kernel agus thèid staid TLS an fhearainn-luchd-cleachdaidh a neoniachadh; thèid `-EIO` aithris leis an kernel aig crìochan clàran (peer `close_notify`) a normalachadh gu EOF glan.
+- Tha `NetCfg::tls_mode` a' tabhann `Disabled`, `Allow`, agus `Require`: nuair nach eil teisteanas air a chur air dòigh, thèid `Allow` a lùghdachadh gu `Disabled`, a' leigeil le tòiseachadh gun teisteanas; thèid `28000` SQLSTATE a thilleadh le `Require` airson `StartupMessage` teacsa-shoilleir.
+- Thèid teisteanasan TLS atharrachadh gu teothach aig gach cridhe tro `TlsAcceptorSlot`; bidh SIGHUP a' brosnachadh ath-leughadh an fhaidhle, agus cumaidh làmh-lìonaidhean a tha a' dol leis an t-seann teisteanas.
+- Bidh `PgStream` a' fàgail bloca 4 KiB bhon t-suidheachadh-bhufair a-mhàin air a' chiad leughadh; chan eil frèamaichean àbhaisteach air an gluasad. Chan eil buferan leughaidh/sgrìobhaidh air an cumail nuair nach eil e an sàs; tha an fhaiting neo-ghnìomhach a' cuairteachadh dìreach `AsyncReadable::readable()`, agus cha chuireas teirm-tìm às ri `io.read` a tha a' dol.
+- Faodar ceanglaichean teacsa-shoilleir agus kTLS le chèile a dhèanamh neo-ghnìomhach gu `IdleState` tro `into_idle` agus an cur an sàs ann an `hio::idle::IdleTcpSet`; bidh `from_idle` a' leantainn air adhart le leughaidhean às dèidh sin agus a' tilleadh `WouldBlock` nuair a tha baidsean buferichte fhathast ann. Thèid a' chiad leughadh teacsa-shoilleir tro `recv_managed()`.
+- `CancelHub` a’ stiùireadh `CancelReq` gu prìomh-chridhe an t-seisein tro `pid % core_cnt`; chan eil `CancelRegistry` a’ stòradh ach MAC 16-bhìteach le iuchair, agus tha `derive_cancel_secret` a’ dèanamh iuchraichean gun staid bho `pid`, gineadh a’ cheangail, agus dreach a’ phròtacail.
+- `Shutdown` a’ dùsgadh le `watch_shutdown_with` agus craoladh dùnaidh `hio::chan`; chan eil `wait()` a’ cleachdadh ùine-sgrùdaidh sam bith.
+- Tha an neach-dèiligidh a’ co-aonadh `connect_tcp` (Happy Eyeballs v2) agus `connect_uds` airson dìaladh; tha `PgReplClient` a’ solarachadh ceanglaichean ath-riochdachaidh loidsigeach a-mach.
 
 ## Cleachdadh
 
@@ -27,13 +27,13 @@ use std::{io, net::Ipv4Addr};
 use hio::net::current_net_core;
 use anydb_pg_net::{Conn, Listener, NetCfg, Shutdown};
 
-// Ath-aithris gach frèam phròtacail às deidh a’ phasgan tòiseachaidh.
+// A’ ath-aithris gach frèam pròtacail às dèidh pacaid tòiseachaidh.
 async fn echo(mut conn: Conn) -> anydb_pg_net::Result<()> {
   let _startup = conn.read_startup().await?;
   while let Some(frame) = conn.read_frame().await? {
     let body = frame.body.to_vec();
     conn.write_frame(b'Z', &body).await?;
-    // Ma chan eil iarrtas leughaidh ann, sgrìobh air ais sa bhad gus dàil ACK a sheachnadh.
+    // A’ sgrìobhadh air ais sa bhad nuair nach eil leughaidhean fosgailte, a’ seachnadh ACK le dàil.
     if conn.stream.buffered_in() == 0 {
       conn.flush().await?;
     }
@@ -55,61 +55,61 @@ async fn main() -> io::Result<()> {
 }
 ```
 
-Ann an àm-rithist ioma-chridheach, cleachd `#[hio::main(core_cnt = 2, mode = "each")]`; bidh gach cridhe a’ cur an aon loidsig cheangail an gnìomh gus àiteachdan ath-chleachdadh. Faic `examples/echo.rs` airson eisimpleir iomlan.
+Airson runtimes ioma-chridheach, cleachd `#[hio::main(core_cnt = 2, mode = "each")]`; ruithidh gach cridhe an aon loidsheachd ceangail gus an seòladh a cho-roinn. Faic `examples/echo.rs` airson eisimpleir iomlan.
 
-## Eadar-aghaidhean
+## API
 
 ### Èisteachd
 
-- `Listener::bind_tcp`: ceangail TCP le `bind_reused`; faodaidh ioma chridhe an aon àiteachd a cheangal.
-- `Listener::bind_uds`: ceangail socaidh raoin Unix; bheir `uds_path(port)` seachad an t-slighe àbhaisteach PostgreSQL.
-- `Listener::accept`: gabh ri ceangal agus, nuair a dh’fheumar, crìochnaich co-chomhairleachadh `SSLRequest`/TLS; tilleadh `Incoming::Conn` no `Incoming::Cancel`.
-- `Listener::serve`: làimhsich gach seisean gu dìreach; thèid seiseanan co-shìnte uile a chur gu `anydb_net::CoreServer` airson stiùireadh.
-- `NetCfg`: rèitich sianal frèamach, TLS, `TlsMode`, ruathar cur-dheth, dàil-ùine tòiseachaidh agus `TCP_NODELAY` (fosgailte mar àbhaist); tha `tcp_defer_accept`, `keep_alive` agus `tcp_user_timeout` a’ co-fhreagairt ri `TCP_DEFER_ACCEPT`, `TCP_KEEP*` agus `TCP_USER_TIMEOUT` fa leth, agus tha iad dùinte mar àbhaist; nuair nach toir an t-siostam-taice taic don roghainn, cha sgrìobhar ach logaichean mion-sgrùdaidh gun a’ gabhal ri ceanglaichean a chur dheth; bheir `effective_tls_mode` seachad am poileasaidh a thèid a chur an gnìomh.
-- Cha chuirear `SO_RCVBUF`/`SO_SNDBUF` air an eadar-aghaidh èisteachd; thèid bùfairan gabhail is cur seachad fhàgail don t-siostam-failichte airson an rèiteachadh gu fèin-obrachail.
+- `Listener::bind_tcp`: a’ ceangal TCP tro `bind_reused`; faodaidh grunn chridheach an aon seòladh a cheangal.
+- `Listener::bind_uds`: a’ ceangal sòcaidh raoin Unix; bheir `uds_path(port)` seachad an t-slighe àbhaisteach PostgreSQL.
+- `Listener::accept`: a’ gabhail ri ceangal agus a’ crìochnachadh co-chomhairleachadh `SSLRequest`/TLS mar a dh’fheumar, a’ tilleadh `Incoming::Conn` no `Incoming::Cancel`.
+- `Listener::serve`: a’ làimhseachadh gach seisein ann an sreath; thèid seiseanan co-shìnte a chur gu `anydb_net::CoreServer` ann an dòigh cho-ionann.
+- `NetCfg`: a’ rèiteachadh sianalan frèama, TLS, `TlsMode`, stiùireadh cancel, dàil-tòiseachaidh, agus `TCP_NODELAY` (air a chur air gu h-àbhaisteach); tha `tcp_defer_accept`, `keep_alive`, agus `tcp_user_timeout` a’ freagairt ri `TCP_DEFER_ACCEPT`, `TCP_KEEP*`, agus `TCP_USER_TIMEOUT` fa leth, uile àsachadh gu h-àbhaisteach—mura toir an t-eadar-aghaidh taic do roghainn, chlàrar log deuchainn gun ghabhaltas a chur bacadh air gabhailtean; tha `effective_tls_mode` a’ sealltainn phoileasaidh a chuirear an gnìomh dha-rìribh.
+- Chan eil luchd-èisteachd a' socrachadh `SO_RCVBUF`/`SO_SNDBUF`; fàgtar na buifearan ghabhail agus cur gu rèiteachadh fèin-obrachail a' chriùin.
 
 ### Seiseanan
 
-- `Conn::read_startup`: leugh am pasgan tòiseachaidh.
-- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: leughadh is sgrìobhadh frèamach seòrsichte.
-- `PgStream::buffered_in`: an àireamh de bhaiten iarrtais a tha air an stòradh ach nach deach a chleachdadh.
-- `PgStream::pending_out`: an àireamh de bhaiten freagairt a tha a’ feitheamh ri flush.
-- `Conn::into_idle` / `Conn::from_idle`: tionndadh ceangal fhalamh agus ath-thòiseachadh; ma tha bùfairan leughaidh no sgrìobhaidh fhathast ann, tilleadh `Error::IdleWouldBlock` bho `PgStream::into_idle`.
+- `Conn::read_startup`: leughaidh e am pasgan tòiseachaidh.
+- `Conn::read_frame` / `write_frame` / `flush` / `shutdown`: I/O fhrèam le seòrsa.
+- `PgStream::buffered_in`: àireamh de bhaithean iarrtais a chaidh a chumail ann am buifear ach nach deach an caitheamh fhathast.
+- `PgStream::pending_out`: àireamh de bhaithean freagairt a tha a' feitheamh ri flush.
+- `Conn::into_idle` / `Conn::from_idle`: dì-hidrigh agus ath-thòisich ceanglaichean fuar; nuair a tha buifearan cur no gabhail fhathast ann, thilleas `PgStream::into_idle` `Error::IdleWouldBlock`.
 
 ### TLS
 
-- `TlsMode::{Disabled, Allow, Require}`: teacsa-shoilleir, measgaichte agus TLS àbhaisteach; thèid `Require` a dhiùltadh airson tòiseachadh teacsa-shoilleir agus thèid `28000` a mhapadh.
-- `TlsSource::pem` / `der`：tùs nan teisteanasan; a' gabhail faidhlichean PEM no DER a chriathrachadh aig ùine ruith.
-- `TlsAcceptorSlot::new` / `with_pool`：a chruthachadh acceptor don niùclas seo, a' roinn puil bhuffair.
-- `TlsAcceptorSlot::reload` / `install`：a leughadh a-rithist no a chur an àite nan teisteanasan.
-- `TlsAcceptorSlot::arm_reload`：atharrachadh teth fèin-ghluaiseachd le SIGHUP.
+- `TlsMode::{Disabled, Allow, Require}`: teacsa lom, measgaichte, agus TLS air a bharrachadh; cuiridh `Require` às do thòiseachadh le teacsa lom agus mapaidh e gu `28000`.
+- `TlsSource::pem` / `der`: tùs teisteanais, a' toirt taic do fhaidhlichean PEM no DER a thèid a chruthachadh aig àm ruith.
+- `TlsAcceptorSlot::new` / `with_pool`: cruthaich gabhadair airson a' chrois seo, a' roinn pùll-buifear.
+- `TlsAcceptorSlot::reload` / `install`: ath-luchdaich no cuir an teisteanas na àite.
+- `TlsAcceptorSlot::arm_reload`: atharrachadh teth fèin-obrachail air SIGHUP.
 
-### Cur às is stad
+### Sguabadh às agus dùnadh
 
-- `CancelReq`：POD fad-seasmhach, a' toirt pid, fad an fhùth is buffair fùth 256 byte; `new` a' dearbhadh 4 gu 256 byte, `secret_slice` a' ghabhail an t-siostam dligheach.
-- `CancelHub::new`：a chruthachadh bogsa a-steach gun eagra airson gach niùclas.
-- `CancelHub::pid_for` / `owner_of` / `route`：a sònrachadh, a lorg is a stiùradh `CancelReq` slàn a rèir pid; `route_u32` cothromach ri gairmean seann-làimh gun fhùth.
-- `CancelRegistry::register(pid, secret)` / `cancel(&req)`：clàraidh seisean air an niùclas seo is dearbhadh àm-seasmhach, chan eil ach 16 byte MAC anns an earrainn; `register_u32` cothromach ri gairmean a bha roimhe.
-- `CancelRegistry::register_derived` / `derive_cancel_secret`：a chruthachadh `CancelKey` gun staid a rèir `pid`, `conn_epoch` is brìgh an t-àithris; chan eil fùth ri shàbhaladh airson seiseanan fosgaidh.
-- `is_ktls_close_notify`：a' aithneachadh `EIO` air crìoch recòrd kTLS.
-- `serve_cancel`：a' gabhail iarrtas cur às air an niùclas far a bheil an t-seisean; chan eil `AbortToken` air a bhrùthadh nuair a dh'fhailligheas an dearbhadh.
-- `Shutdown`：a dhèanamh sgrìobhadh de lathaig SIGINT/SIGTERM is gairm dùnaidh roinneil; `wait` a' feitheamh stèidhichte air eachdraidh, `trigger` a' brùthadh gu làimhe.
+- `CancelReq`: POD de mheud shuidhichte a ghluaiseas pid, fad an iuchair, agus buifear iuchair 256-bhait; dearbhaichidh `new` 4 gu 256 bhait, agus thilleas `secret_slice` am prìomh-fhacal dligheach.
+- `CancelHub::new`: cruthaich bogsa-tuba gun ghlas airson gach crois.
+- `CancelHub::pid_for` / `owner_of` / `route`: comharrach, lorg, agus stiùir `CancelReq` iomlan a rèir pid; tha `route_u32` co-chòrdail ri gairmean nas sine gun iuchair.
+- `CancelRegistry::register(pid, secret)` / `cancel(&req)`: clàraich seisean air a' chrois seo le dearbhadh ùine-chunbhalach; chan ann ach MAC 16-bhait a stòraicheas e; tha `register_u32` co-chòrdail ri gairmean nas sine.
+- `CancelRegistry::register_derived` / `derive_cancel_secret`: dèan `CancelKey` às aonais staid bho `pid`, `conn_epoch`, agus dreach a' phròtacail; chan fheum seiseanan fuar iuchraichean a stòradh.
+- `is_ktls_close_notify`: lorg `EIO` aig crìochan clàraich kTLS.
+- `serve_cancel`: gabh iarrtasan sguabadh às air a' chrois far a bheil an seisean; chan eil fàilligeadhean dearbhaidh a' brosnachadh `AbortToken`.
+- `Shutdown`: clon an lagsa co-roinnte SIGINT/SIGTERM agus an craoladh dùnaidh; bacadh `wait` stèidhichte air thoraidhean, `trigger` a' tòiseachadh gu làimhe.
 
-### Eileanta
+### Ceannaiche
 
-- `connect_tcp`：Happy Eyeballs v2, ainm air a mheasgachadh stacan-dubailte an toiseach, an uair sin crith eileanta.
-- `connect_uds`：dialadh bogsa-ionadaich.
-- `dial`：taghadh aon-ghnàth a rèir `Endpoint`.
-- `ReplCfg`, `PgReplClient`：a' tòiseachadh le `replication=database`, dearbhadh SCRAM-SHA-256, TLS staid-ùidh roghnach (gun chur fùth a-mach); `start_replication` a' cur `START_REPLICATION` agus a' gabhail gu `CopyBothResponse`, an uair sin a' cur is a' gabhail `XLogData`, `PrimaryKeepalive` is `StandbyStatusUpdate`; `stream_mut` airson gairmean dà-phrìomhaireachd eile a chleachdadh a' chanàil-fhrèam aon.
+- `connect_tcp`: Happy Eyeballs v2, fuasglaidh e an t-ainm-seirbheis airson dà-sreath an toiseach, an uair sin eadar-shneachdaichidh e ceanglaichean.
+- `connect_uds`: ceangail ri sòcaid ionadail.
+- `dial`: tagh gu cothromach stèidhichte air `Endpoint`.
+- `ReplCfg`, `PgReplClient`: tòisich le `replication=database`, dearbhadh SCRAM-SHA-256, TLS roghainneach san àite-cleachdaidh (gun toirt a-mach euslaintean); cuiridh `start_replication` `START_REPLICATION` agus òlaidh e suas gu `CopyBothResponse`, an uair sin eadar-mhalaidh `XLogData`, `PrimaryKeepalive`, agus `StandbyStatusUpdate`; leigheas `stream_mut` do cheàrr àithnean ath-chòra an aon t-seannalan frèam a chleachdadh a-rìs.
 
-## Piongan dealbhaidh
+## Prìomh fheartan dealbhaidh
 
-Buffair leughaidh air a dhìolbh bho `BufPool`: a' chiad bhloc seasmhach 4 KiB; nuair a ruigeas frèam aon gu dà leughadh, thathar a' gabhail gu dìreach gun chòrr frèam-fhrèam. Frèam thar 64 KiB a' tarrnaich gu cumas a' phuil, a' tighinn air ais ri buffair stiallain, cumas air a dhùblachadh a rèir an t-meadhain, leughadh O(n) meadhanach; buffair thar 4 bloca leughaidh air a leigeil ma sgìoith nuair a tha i air a chleachdadh gu tur, buffair sgrìobhadh air a lughdachadh sa bhad às dèidh flush, chan eil ceangal fosgaidh a' gabhail buffair staid-ùidh.
+Tha buafraichean leughaidh air an cur air fàile bho `BufPool`: tha a' chiad bhloc seasmhach aig 4 KiB, agus nuair a thig frèam a-steach taobh a-staigh aon no dhà leughaidh, gheibhear a-mach e gu dìreach gun lethbhreacadh gach frèim. Tha frèaman a bhriseas thairis air crìoch 64 KiB a' tilleadh gu buafair sgith, le caitheamh a' dùbailteadh stèidhichte air an t-sàsasan làithigh agus leughaidhean a' toirt O(n) cunbhalach; às deidh caitheamh slàn, tha buafraichean a tha nas motha na 4 blocaichean leughaidh air an sgaoileadh. Tha buafraichean sgrìobhaidh air an tilleadh sa bhad às deidh sgiobadh, agus chan eil ceanglaichean falamh a' cumail buafraichean san àite-cleachdaidh.
 
-Air an taobh sgrìobhaidh, thathar a' cruinneachadh frèam gu bhith nan grùpa. Nuair a tha an grùpa thar cumas a' chiad earrainn, thathar a' fosgladh earrainn eile, gun a bhith a' còdadh a' chiad earrainn slàn a-steach do bhuffair nas motha; flush a' toirt dha `hio_buf::IoPair` an dà earrainn gu aon `writev`, freagairt-pìoba air a mhòr-chuid a' gineadh aon ghearran siostam a-mhàin.
+Tha sgrìobhaidhean air an baidseachadh gach frèim. Nuair a bha baidse nas motha na comas a' chiad earrain, fosgailtear dàrna earran an àite a' chiad earran gu lèir a chur air lethbhreac do bhuafair nas motha; ghabhaidh sgiobadh an dà earran a-steach do aon `writev` tro `hio_buf::IoPair`, mar sin mar as trice bheir freagairtean piob-laiden aon ghairm siostaim.
 
-Cumadh TLS air a chumail le rustls le `Arc`, 's e a seo an crìoch roinneil aon sa chrate seo; às dèidh ceangal a stèidheachadh, chan eil ach `Rc<TlsAcceptor>` is `Rc<BufPool>` aig gach niùclas.
+Tha sònrachaidhean TLS air an cumail le rustls air cùl `Arc`—an t-àirde choimhearsnach a-mhàin sa chreat a' seo; às deidh ceangal a bhith air a stèidheachadh, chan eil gach cridhe a' cumail ach `Rc<TlsAcceptor>` agus `Rc<BufPool>`.
 
-'S urrainn do iarrtas cur às tuiteam air niùclas sam bith; `CancelHub` a' taghadh bogsa a-steach a rèir pid a-mhàin, gun eagra a sionnachadh; air an niùclas targaid, thathar a' dearbhadh 16 byte MAC no fùth-riochdachadh le coimeas àm-seasmhach, chan eil an t-seisean air a nòtaigheadh a-rèir `AbortSource` an niùclais fhèin ach nuair a bheir e thairg.
+Faodaidh iarrtasan sgathaidh laigh air duine sam bith cridhe; taghaidh `CancelHub` bucadh le pid a-mhàin, gun lochan a chur an cèill. Dearbhaicheas an cridhe targaid MAC 16-thhite no euslaint leasachaidh tro choimeas tìme stèidhichte, agus chan ann ach às deidh dearbhadh a nì `AbortSource` an cridhe seo brath air a' seisean.
 
-Tha TLS dìreach a' cleachdadh `MSG_PEEK` gus aon byte a sgrùdadh a-mhàin, gun a bhith a' caitheamh còig fhaighinn; tha làimh-ghrèim, dearbhadh is frèam dà-phrìomhaireachd uile a' cleachdadh aon `PgStream` is puil bhuffair airson gach niùclas.
+Bidh TLS dìreach a' cleachdadh `MSG_PEEK` gus aon thhith a sgrùdadh gun a' chùis fhaighinn a ghabhail; bidh camhail, dearbhadh, agus frèaman ath-chòra uile a' cleachdadh an aon `PgStream` agus pool buafra gach cridhe a-rìs.

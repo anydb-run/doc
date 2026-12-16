@@ -1,10 +1,10 @@
 # anydb_plpgsql
 
-PL/pgSQL компилатор, интерпретатор и подтранзакциони механизам за обраду изузетака у PostgreSQL 19.
+Kompajler, tumač i mehanizam podtransakcija izuzetaka za PL/pgSQL u PostgreSQL 19.
 
-Компилира `CREATE FUNCTION`, `CREATE PROCEDURE` и анонимне `DO` блокове у индексирани IR који се извршава на одговарајућем `hio` реактору; слотови променљивих се нумеришу у фази компилације, а у фази извршавања се читају директно индексирањем `Vec<OwnedDatum>`, без тражења по имену.
+Kompajlira `CREATE FUNCTION`, `CREATE PROCEDURE` i anonimne `DO` bloke u indeksirani IR, koji se izvršava na nadređenoj `hio` reaktori; slotovi promenljivih se numerišu u vreme kompajliranja i čitaju se direktno po indeksu preko `Vec<OwnedDatum>` u vreme rada, bez pretrage po imenu.
 
-## Коришћење
+## Upotreba
 
 ```rust
 use std::rc::Rc;
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // По један кеш по језгру; након поготка, већ компилирани IR се директно поново користи.
+  // Jedan keš po jezgru; pri pogotku, kompajlirani IR se direktno ponovo koristi.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Стварни извршилац повезује prepare/execute са TiKV транзакцијама и директоријумом.
+// Stvarni izvršitelj povezuje prepare/execute sa TiKV transakcijama i katalogom.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -59,29 +59,29 @@ impl PlSqlHost for MyHost {
 }
 ```
 
-## Могућности
+## Mogućnosti
 
-- Параметри и повратне вредности: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, скаларне вредности, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Ток контроле: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, динамички `EXECUTE ... USING`.
-- Изузетци: при уласку у блок са `EXCEPTION` уноси се имплицитна тачка очувања; након хватања враћају се само записи и нова песимистичка закључавања из тог блока, локалне променљиве се чувају, транзакција је поново доступна (не улази се у `25P02`), а попуњава се и `GET STACKED DIAGNOSTICS`.
-- Контрола транзакција: само `CALL procedure()` на највишем нивоу који није атомаран дозвољава `COMMIT`/`ROLLBACK`; у оквиру експлицитне транзакције, обичне функције, тригера и блока `EXCEPTION` враћа се `2D000`. Курсор у `FOR rec IN SELECT` који прелази `COMMIT` већ је материјализован при уласку у петљу.
-- Интегрисана анализа за `LANGUAGE sql`: `InlineEligibility` проверава променљивост, поновљено израчунавање, усклађеност са `STRICT`, `SECURITY DEFINER`, поставке на нивоу функције и циклусе рекурзивних позива.
+- Parametri i povraćaji: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skolari, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Tok kontrole: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dinamički `EXECUTE ... USING`.
+- Izuzeci: ulaskom u blok sa `EXCEPTION` dodaje se implicitni savepoint; nakon hvatanja, vršaju se samo upisi i nove pesimističke blokade napravljene u tom bloku, lokalne promenljive se zadržavaju, transakcija ostaje upotrebljiva (bez ulaska u `25P02`), a `GET STACKED DIAGNOSTICS` se popunjava.
+- Управљање трансакцијама: само не-атомски `CALL procedure()` на вршном нивоу дозвољава `COMMIT`/`ROLLBACK`; експлицитне трансакције, обичне функције, тригери и `EXCEPTION` блокови враћају `2D000`. Курсор `FOR rec IN SELECT` који претича `COMMIT` материјализује се при почетку циклa.
+- `LANGUAGE sql` инлајн анализа: `InlineEligibility` проверава волатилност, поновну процену, `STRICT` поравнање, `SECURITY DEFINER`, функцијски ниво `SET` и циклусе рекурзивних позива.
 
 ## Семантика
 
-- `DECLARE ... CONSTANT` мора имати почетну вредност; додељивање вредности константи одбија се у фази компилације; уписивање `NULL` у променљиву `NOT NULL` доводи до грешке `22004`.
-- `GET CURRENT DIAGNOSTICS` прихвата само `ROW_COUNT`; `GET STACKED DIAGNOSTICS` прихвата поља изузетка, а при одсуству активног обрађивача враћа грешку `0Z002`.
-- `AND` / `OR` скраћују израчунавање према SQL логици са три вредности, па `false AND expr` не израчунава `expr`.
-- При уласку у блок ресетују се слотови проглашени у том блоку; `DECLARE` блокови унутар петље при свакој итерацији почињу са празним скупом променљивих.
-- Ознака `END` мора се подударати са ознаком блока или петље, а угнежђени блокови морају се завршити тачком са зарезом.
-- Функција са `OUT` параметрима и повратном вредношћу `RETURNS SETOF record` враћа редове помоћу `RETURN NEXT;`; скаларна функција са `OUT` параметрима враћа излазни ред када извршавање стигне до краја.
+- `DECLARE ... CONSTANT` мора имати почетну вредност; додела константи одбија се у фази компилације; уписивање `NULL` у `NOT NULL` променљиву изазива `22004`.
+- `GET CURRENT DIAGNOSTICS` прихвата само `ROW_COUNT`; `GET STACKED DIAGNOSTICS` прихвата поља изајекције и изазива `0Z002` када не постоји активни обрађивач.
+- `AND` / `OR` корате скраћено крозење у складу са тро-вредносном логиком SQL-а, па `false AND expr` не процењује `expr`.
+- Улазак у блок ресетује слотове које је тај блок декларирао; `DECLARE` блок у циклусу почиње са празним променљивим у свакој итерацији.
+- Ознака `END` мора се поклапати са ознаком свог блока или циклуса; угнежђени блокови морају завршавати тачком са зарезом.
+- `RETURNS SETOF record` функција са `OUT` параметрима враћа редове преко `RETURN NEXT;`; скаларна функција са `OUT` параметрима враћа излазни ред када извршавање стигне до краја.
 
 ## Дизајн
 
-`PlSqlHost` је `!Send` трајт без додатних трошкова; позивалац га прослеђује статичком диспачом унутар једног језгра. Интерпретатор хосту предаје само SQL текст и параметре; позиви функција и конверзије типова у изразима такође пролазе кроз хост, па овде нема зависности од директоријума ни I/O-а типова.
+`PlSqlHost` је траjt нултог трошка `!Send`; позивачи га прослеђују преко статичког диспатча унутар једног језгра. Интерпретер предаје домаћину само SQL текст и параметре, а позиви функција и конверзије типова у изразима такође пролазе кроз домаћина, па овај слој не зависи ни од каталога ни од У/И типова.
 
-`LoweredRoutine` је замрзнута улазна тачка на коју се резултат компилације своди на `anydb_sql_vm`: чува име рутине и улазни блок заједничког виртуелног машина, а `run` га извршава на позивном језгру у складу са семантиком PostgreSQL израза. Компилациони приказ може се даље развијати, док позивалац зависи искључиво од овог једног потписа.
+`LoweredRoutine` је фиксна тачка улаза након спуштања компилираног излаза у `anydb_sql_vm`: чува назив рутине и улазни блок заједничке виртуелне машине, а `run`
 
-Дубина тачке очувања за `EXCEPTION` доступна је преко `PlSqlHost::savepoint_depth`; `TableStore` када је дубина већа од нуле одлаже оптимистички `kv_flush`, да се избегне да већ сачувани кључеви не могу локално да се уклоне.
+Dubina čvora za čuvanje za `EXCEPTION` izložena je putem `PlSqlHost::savepoint_depth`; kada je dubina veća od nule, `TableStore` odlaga optimistički `kv_flush` kako ne bi ključevi koji su već perzistentovani postali nemogući za lokalno uklanjanje.
 
-Кеш функција индексиран је према OID-у или хешу изворног текста; LRU се одржава инвазивном повезаном листом; претрага, унапређење и избацивање имају сложеност `O(1)`.
+Keš funkcija indeksiran je po OID-u ili hešu izvornog teksta i održava LRU listu putem intruzivnog isprepletenog popisa; pretrage, unapređenja i isključenja su sva `O(1)`.

@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL фронтенді: бір реттік сканерлеудегі DFA лексикалық талдағышы, жазық `AstArena` және рекурсивті түсу талдағышы.
+PostgreSQL 19 SQL фронтенді: бір өткізулі DFA лексері, жай `AstArena` және рекурсивті түсіру парсері.
 
-Сұрауларды, DML, DDL, рұқсаттарды, транзакцияларды, диагностикалық сөйлемдерді, көптенантты кеңейтуді және логикалық репликация командаларын қамтиды, сондай-ақ `i8`..`u128` кеңейтілген бүтін сандар типтері, `$n` және `:name` параметрлерін ұсынады.
+Сұрауларды, DML, DDL, рұқсаттарды, транзакцияларды, диагностикалық жазбаларды, көп ұйымдық кеңейтулерді және логикалық репликация бұйырықтарын қамтиды; кеңейтілген бүтін сандық типтер `i8`..`u128` аралығында, ал `$n` / `:name` параметрлері қолданылады.
 
-Идентификаторлар мен литералдар бастапқы кодтан тікелей алынады, кілт сөздер компиляция кезіндегі `phf` кестесі арқылы жіктеледі; сөйлем, өрнек және клаузула түйіндері үздіксіз түйін пулында сақталады, `StmtId`, `ExprAstId` мен `NodeList` арқылы мекенжайланады; бір түйін `Box` немесе ішіне орналасқан `Vec` тудырмайды.
+Атаулар мен тіркестік мәндер бастапқы дереккөден тікелей алынады; кілт сөздер жинау кезіндегі `phf` кесте арқылы жіктеледі. Жазба, өрнек және тарау түйіндері үздіксіз түйін пулында сақталады және `StmtId`, `ExprAstId`, `NodeList` арқылы мекен-адресленеді; ешбір жеке түйін `Box` немесе ішкі `Vec` бөлмейді.
 
 ## Қолдану
 
-Сұрауды талдап, CTE мен жиырым операцияларын тексеру:
+Сұрауды талдап, CTE мен жиынтық операцияларды тексеру:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Рекурсивті CTE-ді талдау
+  // Рекурсивті CTE-ні талдау
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,7 +31,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-DML-ді талдап, қақтығыс өңдеу мен `RETURNING`-ті тексеру:
+DML-ді талдап, конфликтті өңдеу мен `RETURNING`-ті тексеру:
 
 ```rust
 use anydb_parser::{Stmt, parse};
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Тек өрнектерді талдағанда `parse_expression` қолданылады:
+Тек өрнектерді талдағанда `parse_expression` қолдану:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Кеңейтілген типтер мен аталған параметрлер
+  // Кеңейтілген типтер мен атты параметрлер
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Сөйлемдерді қамту
+## Жазбаларды қамту
 
-Сұраулар және деректермен жұмыс:
+Сұраулар мен деректерді басқару:
 
-- `SELECT`: `WITH [RECURSIVE]`, жиынтық операциялар, топтастыру жиындары, терезелер, `ORDER BY`/`LIMIT`/`FETCH`, жолдық құлыптар, `FROM` функциялары, `WITH ORDINALITY` және `ROWS FROM`.
-- Векторлық операторлар `<->`, `<=>`, `<#>`, `<+>` жалпы оператор басымдылығы бойынша талданады және мақсатты бағандарда, `WHERE` мен `ORDER BY`-де қолдануға болады.
+- `SELECT`: `WITH [RECURSIVE]`, жиынтық операциялар, топтастыру жиынтықтары, терезелер, `ORDER BY`/`LIMIT`/`FETCH`, жолдарды құлыптау, `FROM` функциялары, `WITH ORDINALITY` және `ROWS FROM`.
+- Векторлық операторлар `<->`, `<=>`, `<#>`, `<+>` жалпы оператор басымдылығымен талданады және нәтижелік бағаналарда, `WHERE` және `ORDER BY`-да кездесуі мүмкін.
 - `INSERT`: көп жолды `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19 `DO SELECT` синтаксисінің шектеулері: `RETURNING` жоқтығы, арбитраж мақсатының жоқтығы немесе `RETURNING WITH` псевдонимінің қайшылығы — бәрі талдау кезеңінде `42601` қатесін қайтарады; тек бір жағын өзгерткенде, анық псевдоним екінші жақтағы әдепкі `old`/`new` атауымен сәйкес келсе, солай қате береді.
-- `UPDATE`: `SET` арқылы мәнді тағайындау, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- PG 19 `DO SELECT` синтаксистік бақылау: `RETURNING` жетіспеуі, арбитрдік мақсаттың жетіспеуі немесе `RETURNING WITH` алиастың қақтығысуы — бәрі парсинг кезінде `42601` қатесін қайтарады; тек бір жақ қайта жазылғанда, екінші жақтағы әртіп `old`/`new` алиастармен қақтығысатын нақты алиас да қатені тудырады.
+- `UPDATE`: `SET` тағайындау, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, қосылатын дереккөз, `RETURNING`.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, қосылу дереккөзі, `RETURNING`.
 - `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/жол/`PROGRAM`, сұрау дереккөзі және барлық опция формалары.
 
 DDL және рұқсаттар:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, сондай-ақ `SET`/`SHOW`/`RESET` командаларының `tenant` секілді сессиялық параметрлері.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` және `SET`/`SHOW`/`RESET` арқылы `org` секілді сессия параметрлері.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Баған шектеулері, кесте шектеулері, негізгі және сыртқы кілттер, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` ішіндегі `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, идентификатор бағандары.
-- `INDEX` үшін `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, ішінара индекстер және қолдану әдістері, соның ішінде `hnsw`/`ivfflat`-тың `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` оператор кластары.
-- `CREATE/ALTER/DROP PUBLICATION`：`FOR ALL TABLES`、`FOR TABLE`（бағандар тізімі мен `WHERE`）、`FOR TABLES IN SCHEMA`。
-- `CREATE/ALTER/DROP SUBSCRIPTION`：байланысу тізбегі、жариялау тізімі、`REFRESH`、`ENABLE`/`DISABLE` және опциялар。
-- `GRANT`/`REVOKE`、`TRUNCATE`、`COMMENT ON`、`LISTEN`/`NOTIFY`。
-- Жол деңгейіндегі қауіпсіздік：`ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`、`CREATE/ALTER/DROP POLICY`。
-- `CREATE/DROP TRIGGER`、`CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`。
+- Баған шектеулері, кесте шектеулері, басты/сыртқы кілттер, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` қосылған `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT` және identity бағандары.
+- `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, бөлімше индекстері және қолжетімділік тәсілдері бар `INDEX`, соның ішінде `hnsw`/`ivfflat` үшін `vector_l2_ops`, `vector_cosine_ops` және `vector_ip_ops` оператор тапсырмалары.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (баған тізімі және `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: байланыс жолы, жариялау тізімі, `REFRESH`, `ENABLE`/`DISABLE` және опциялар.
+- `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
+- Қатар деңгейлі қауіпсіздік: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Бақылау және диагностика：
+Басқару және диагностика:
 
-- `BEGIN`/`START TRANSACTION`、`COMMIT`、`ROLLBACK`、`SAVEPOINT`、`RELEASE`、`ROLLBACK TO`。
-- `PREPARE`/`EXECUTE`/`DEALLOCATE`、`SET`/`SHOW`/`RESET`。
-- `EXPLAIN`-дің `ANALYZE`、`BUFFERS`、`VERBOSE`、`COSTS`、`SETTINGS`、`WAL`、`TIMING`、`SUMMARY`、`MEMORY`、`SERIALIZE [TEXT|BINARY]`、`TIKV` және `FORMAT` опциялары，сондай-ақ `DO $$ ... $$`。
-- Құрылымдық құралдар командалары：`VACUUM`、`ANALYZE`/`ANALYSE`、`CALL`、`REFRESH MATERIALIZED VIEW [CONCURRENTLY]`、`UNLISTEN`、`DISCARD`。
+- `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
+- `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
+- `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` және `FORMAT` опциялары бар `EXPLAIN`, сондай-ақ `DO $$ ... $$`.
+- Көмекші сөзбе-сөздер: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Жеке-жеке модельденбеген PostgreSQL сөйлемдері (мысалы, `REINDEX`) жақ жұптарын тексеруден өткеннен кейін `Stmt::Generic` арқылы кілтсөздері мен ауқымын сақтайды; белгісіз сөзден немесе саннан басталатын жарамсыз сөйлемдер бірден қате береді.
+PostgreSQL-дің жекелей модельденбеген анықтамалары (мысалы, `REINDEX`) жақша сәйкестілігін тексеруден өткен соң сөздері мен аясы `Stmt::Generic` ретінде сақталады; танымал емес сөз немесе санмен басталатын жарамсыз анықтамалар қате деп анықталады.
 
-walsender көшіру мәтіндік протоколы дербес кіру нүктесі арқылы талданады және SQL лексикалық талдағышынан өтпейді; ол `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` және `START_REPLICATION` командаларын қамтиды.
+walsender мәтін репликациясы хабарласу протоколы SQL лексерін байпас ететін арналай кіру нүктесі арқылы талданады, ол `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` және `START_REPLICATION` бұйрықтарын қамтиды.
 
 ## Интерфейстер
 
 ### Кіру нүктелері
 
-- `parse`: `;` белгісімен бөлінген бірнеше сөйлемді талдап, `Parsed` нысанын (`AstArena` және жоғарғы деңгейдегі `StmtId` тізімі) қайтарады.
-- `parse_with`: бірнеше сөйлемді `ParseOpt` бойынша талдайды, рекурсия тереңдігінің жоғарғы шегін азайтуға болады.
-- `parse_expression`: бір өрнекті талдап, arena мен `ExprAstId` нысанын қайтарады.
-- `parse_expression_with`: бір өрнекті `ParseOpt` бойынша талдайды.
-- `parse_replication_cmd`: бір walsender көшіру командасын талдап, `ReplicationCmd` нысанын қайтарады.
-- `Lexer`: `Token` нысандарын бірінен соң бірін шығарады.
-- `lookup`: компиляция кезеңіндегі кілтсөздер кестесінен мәлімет іздейді.
+- `parse`: Бірнеше `;` таңбасымен бөлінген анықтамаларды талдап, `Parsed` (яғни `AstArena` және жоғарғы деңгейдегі `StmtId` тізімі) қайтарады.
+- `parse_with`: `ParseOpt` бойынша бірнеше анықтаманы талдайды; рекурсия тереңдігі шектесін төмендетуге болады.
+- `parse_expression`: Бір ғана өрнекті талдап, арена мен `ExprAstId` қайтарады.
+- `parse_expression_with`: `ParseOpt` бойынша бір ғана өрнекті талдайды.
+- `parse_replication_cmd`: walsender репликация бұйрығын талдап, `ReplicationCmd` қайтарады.
+- `Lexer`: `Token`-тарды бір-бірлеп шығарады.
+- `lookup`: Компиляция кезіндегі кілт сөздер кестесін сұрайды.
 
-### Түйіндер пулы
+### Түйіндер пулдары
 
-- `AstArena`: бірыңғай түйіндер пулы және бала түйіндер байланыс пулы; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32` индекстік дескрипторлар; `Span` байт аралығын тіркейді.
-- `NodeList`: бірізді бала түйіндер аралығы; `list_slice` және `list_iter` қосымша орын бөлуді қажет етпейді.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` және `Generic`.
+- `AstArena`: Біртұтас түйіндер пулы және алт түйіндер байланыстар пулы; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32` индекс өткізгіштері; `Span` байт ауқымын жазып алады.
+- `NodeList`: Үздіксіз алт түйіндер ауқымы; `list_slice` және `list_iter` жады бөлуін талап етпейді.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` және `Generic`.
 
 ### Өрнектер
 
-- `Expr`: баған сілтемелері, литералдар, параметрлер, бір/екілік операциялар, `IS` сериясындағы предикаттар, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, мәжбүрлі түрлендіру, индекс, өрісті таңдау, функция шақырулары, `CASE`, массивтер, жол құрастыру, ішкі сұраулар, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: сапасы аталған атау, тип модификаторлары, массив өлшемдері және талданғаннан кейінгі `SqlType`.
+- `Expr`: Баған сілтемелері, литералдар, параметрлер, бір өрісті/екі өрісті амалдар, `IS` отбасы болжамдары, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, түрлендірулер, индекстер, өріс таңдау, функция шақырулары, `CASE`, массивтер, жол құрылыстары, ішкі сұраулар, `EXISTS`, `COLLATE`, `AT TIME ZONE` және `DEFAULT`.
+- `TypeName`: Квалификацияланған аттар, тип өзгертушілері, массив өлшемдері және талданған `SqlType`.
 
 ### Диагностика
 
-- `Error`: санаты, хабарламасы, жолы, бағаны және байттық ығысуы; `sqlstate` `42601`, `54001` немесе `22025` қайтарады, ал `to_pg_diag` жолдық орнын қосады.
-- Ішкі тереңдік `ParseOpt::max_depth` мәнін (тапсырма бойынша 192, нөл тапсырмасын қалпына келтіреді) асып кетсе, `stack depth limit exceeded` қайтарылады.
+- `Error`: Санат, хабарлама, жол, баған және байт ығысуы; `sqlstate` `42601`, `54001` немесе `22025` қайтарады; `to_pg_diag` текст позициясын қамтиды.
+- Егер қабаттасу тереңдігі `ParseOpt::max_depth` (бастапқы 192; нөл мәні бастапқыны қалпына келтіреді) асып кетсе, `stack depth limit exceeded` қайтарылады.
 
-## Регрессиялық есік
+## Регрессия қақпасы
 
-Біріктіру тесті `tool/pg_manifest.json` ішіндегі барлық Tier-1 жиынтығын оқып, `pg/src/test/regress/sql` сөйлемдерін жекелеп талдайды.
+Интеграциялық тесттер `tool/pg_manifest.json` файлынан барлық Tier-1 жиынтықтарын жүктеп, `pg/src/test/regress/sql` жолындағы әр сипаттаманы жеке-жеке талдайды.
 
-Тек `expected` қателік деп белгіленген теріс мысалдар мен psql айнымалыларын кеңейту (`:name`), `\p`/`\r` сұрау буфері сияқты серверге жіберілмейтін қосалқы үзінділерді ғана өткізіп жібереді; қалған барлық Tier-1 сөйлемдерде нөл талдау сәтсіздігі.
+`expected` файлдарында қате ретінде белгіленген теріс мысалдар мен серверге ешқашан жіберілмейтін fixture бөлшектері — мысалы, psql айнымалыларын кеңейту (`:name`) және `\p`/`\r` сұраныс буфері командалары — ғана өткізіп жіберіледі; қалған барлық Tier-1 сипаттамалар нөлдік сәтсіздікпен талдануы тиіс.

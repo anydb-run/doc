@@ -1,1 +1,1 @@
-# anydb_oracle_repl
+# Qualsevol base de dades replicació Oracle

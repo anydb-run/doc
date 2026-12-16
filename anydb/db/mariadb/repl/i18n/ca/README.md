@@ -1,1 +1,1 @@
-# anydb_mariadb_repl
+# Qualsevol base de dades MariaDB replicada

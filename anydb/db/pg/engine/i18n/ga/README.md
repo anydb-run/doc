@@ -1,22 +1,22 @@
 # anydb_pg_engine
 
-Innill inmheán-phróisis PostgreSQL 19. Comhcheanglaíonn sé an chlár, seisiúin, DDL, DML, rúitíní, staid an dara leibhéil agus cóipeáil loighciúil ina mhodúl statach ar féidir le freastalaí prótacail líne a stiúradh.
+Inneall PostgreSQL 19 inmheánach. Comhcheanglaíonn sé catalóg, seisiún, DDL, DML, nósanna imeachta, staid an dara leibhéal, agus athshlánú loighciúil isteach i mmodúl statach a bhíonn á rialú ag an bhfreastalaí prótacail sreinge.
 
-## Cad é an fhadhb a réitíonn sé?
+## An Fadhb a Réitíonn Sé
 
-Tá stac feidhmiúcháin PostgreSQL i bhfad níos mó ná an prótacal líne féin. Má chuireann tú an t-innill agus an freastalaí prótacail i bpacáiste aonair ar leibhéal an fheidhmchláir, cuirfear ar innill eile éirí chun an anailiseoir agus an gníomhaí seo a nascadh, agus méadóidh an leibhéal feidhmchláir go dtí nach féidir é a scrúdú go héasca.
+Tá stack feidhmiúcháin PostgreSQL i bhfad níos mó ná an prótacal sreinge féin. Nuair a chuirtear an t-inneall agus an bhfreastalaí prótacail le chéile i gceithreán aonair den chiseal feidhmchláir, bítear ag iarraidh ar inneallacha eile an t-analaitheoir agus an t-eagróir seo a nascadh, agus méadaítear an ciseal feidhmchláir go dtí go mbíonn sé deacair é a iniúchadh.
 
-Ní choinníonn an crate seo ach cuid innill PostgreSQL:
+Coinníonn an ceithreán seo cuid inneall PostgreSQL amháin:
 
-- Coinníocht catalóige, catalóg sealbhóirí agus taisceán curadh
-- Feidhmiú seisiúin ar an gceangal iomlán `parser -> plan -> exec -> sysview -> gen`
-- DDL, DML, páirtithe, innéacsanna, brúiteoirí agus rúitíní PL/pgSQL
-- Staid an dara leibhéil (HNSW, GIN, cuardach téacs iomlán, scriú amach)
-- Cóipeáil loighciúil dhá-threo agus óstach leathnúcháin phlugáin
+- Coinníocht an chatalóige, catalóg eagraíochta, agus taisceadán tuairiscitheoirí
+- Feidhmiú seisiúin: an píblíne iomlán `parser -> plan -> exec -> sysview -> gen`
+- DDL, DML, páirtíniú, innéacsanna, spreagairí, agus nósanna imeachta PL/pgSQL
+- Staid an dara leibhéal (HNSW, GIN, cuardach téacs iomlán, spill)
+- Athshlánú loighciúil dhá-threallach agus óstach sínteogáin phlugán
 
-Tá Keyspace neamhspleách ar phrótacal, fógraíochtaí athrú catalóige, GC agus socrúcháin ó [`anydb_runtime`](https://crates.io/crates/anydb_runtime); tagann an freastalaí prótacail líne ó `anydb_pg_server`.
+Tagann Keyspace neamhspleách ar phrótacal, fógróireacht athruithe catalóige, GC, agus cumraíocht ó [`anydb_runtime`](https://crates.io/crates/anydb_runtime); tagann an bhfreastalaí prótacail sreinge ó `anydb_pg_server`.
 
-## Conas é a úsáid
+## Úsáid
 
 ```rust
 use anydb_engine_spi::EngineModuleSpi;
@@ -25,13 +25,13 @@ use anydb_pg_engine::PgModule;
 assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
 ```
 
-Ceanglaíonn `PgModule` fíordheimhniú sealbhóirí, cóipeáil ionchuir, aschuir `pgoutput` agus cineálacha an fhreastalaí prótacail líne; cláraíonn an leibhéal feidhmchláir é go díreach, gan gá le cur i bhfeidhm áitbhreithe.
+Cuirann `PgModule` fíorfhíorú eagraíochta, athshlánú isteach, `pgoutput` amach, agus cineálacha an bhfreastalaí prótacail sreinge le chéile; cláraíonn an ciseal feidhmchláir é go díreach—ní gá aon stub ionadach.
 
 ## Gnéithe
 
-- Gné folamh: an t-innill féin
-- `mock`: Cumasaíonn sé insamhlóir TiKV/PD inmheánach, chun tástálacha agus deisiú aonair a dhéanamh
-- `pg_abi`: Nascann sé óstach leathún C dúchasaigh
-- `builtin_all` agus gnéithe leathún aonair (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): Cumasaíonn sé leathnúcháin ionsuithe
+- Gan aon ghné a chumasú: croílár an inneall
+- `mock`: cumasaíonn sé insamhlóir TiKV/PD inmheánach le haghaidh tástála agus deighilt aon-nóid
+- `pg_abi`: nascann sé an t-óstach sínteogán C dúchasach
+- `builtin_all` agus gnéithe sínteogán ar leith (`pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`): cumasaíonn siad sínteogáin ionsuite
 
-Ní bheidh `mock` i mbunleagan foilsithe.
+Ní áirítear `mock` in fhoilsiúcháin.

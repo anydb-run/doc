@@ -1,16 +1,16 @@
 # anydb_tuple
 
-በፖስግሬ ኤስኬል መጋገሪያዎች እና በቲኬቪ 9 የመጫወቻ ቅርጽ መካከል ያለ የመተርጎሚያ ሀገልፈ፦ Row Format v2፣ ማነጻጸሪያ Datum፣ `VectorFloat32` እና አሃድ ሎጂካል ክሎ።
+PostgreSQL ስፍራዎች እና TiKV 9 የክምችት መልክ መካከል ያለው የኮድ/የዲኮድ ንድፍ፡ Row Format v2፣ የማነጻጸር ዳታም፣ `VectorFloat32`፣ እና ከራሱ ጋር የተገናሣ ሎጂካዊ ቁልፎች።
 
-የአካባቢያዊ መረታች፣ ቲኬቪ የረድፍ መጫወቻ እና ፎሰፐሮሰሰር ዲኤጂይ ይህን ሀገልፈ ተጣግሀ፣ ምዝገባና ንብብ በባይት-በባይት እኩልነት ይጠበቃል። ክሎዎች ሁልጊዜ አሃድ ሎጂካል ክሎ ናቸው፣ `x{keyspace}` ቅድመ-ግጥም በ `kv/tikv` ብቻ ይገባ ወይም ይታገባል።
+የአካባቢ የስርዓት ሞተር፣ የTiKV ሙተር ክምችት፣ እና Coprocessor DAG በሚገለጹት ሁሉም ይህን ንድፍ ያካፍላሉ ሲሆን፣ ግብቶች እና ማውጣቶች መካከል ባት በባት ተፈጸፈ እንዲሆን ያረጋግጣል። ቁልፎች ሁልጊዜ ከራሱ ጋር የተገናሣ ሎጂካዊ ቁልፎች ናቸው፤ የ`x{keyspace}` ቅድመ-ግጥም የሚቀረጽ ወይም የሚነጠል `kv/tikv` ብቻ ነው።
 
-## ጥቅም
+## ጠቀሜታ
 
 ```rust
 use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
 
 fn main() -> Result<(), anydb_tuple::Error> {
-  // የረድፍ ዋጋዎች ትንኝ v2 ንጥጎር ይጠቀሙ፣ NULL አምዶች አምድ ID ብቻ ይመዝግባሉ።
+  // የሙተር ዋጋዎች የተጠበቁ v2 ፐይሎዶችን ይጠቀማሉ፤ NULL ኮሉሞች ኮሉም መለያን ብቻ ይመዘግቡ።
   let id = 7_i64.to_le_bytes();
   let text = b"hello";
   let row = encode_row(&[
@@ -24,12 +24,12 @@ fn main() -> Result<(), anydb_tuple::Error> {
   assert!(parsed.is_null(3));
   assert!(!parsed.is_null(4));
 
-  // የርቀት ኬርኔሎች በቲኬቪ f32 ስብሰባ ይደረጋሉ።
+  // ርቀት ሞተሮች እንደ TiKV ያሉት በf32 ይጠቃሉ።
   let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
   let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
   assert_eq!(left.l2_distance(right)?, 5.0);
 
-  // ማነጻጸሪያ Datum፦ የምልክት ቢት ማገለጥ፣ የፍሎት NaN ከማስተካከል በኋላ ከፖዚቲቭ infinity በላይ ይቀመጣል።
+  // የማነጻጸር ዳታም፡ የምልክት ባት ይገልበጣል፤ የመሸቆ ፍሪን NaN ወደ አዎንታዊ ገደብ ላይ ለማስተዋወጅ ይመረጠዋል።
   let mut key = Vec::new();
   encode_key(&KeyDatum::Int(-1), &mut key)?;
   assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
@@ -37,35 +37,35 @@ fn main() -> Result<(), anydb_tuple::Error> {
 }
 ```
 
-## መገጃ
+## መገናኛዎች
 
-### የረድፍ ቅርጽ v2
+### የሙተር ምድብ v2
 
-- `RowColumn`፦ የአንድ አምድ አምድ ID እና ትንኝ ንጥጎር፣ `None` NULLን ይወክላል።
-- `encode_row`፦ ትንሽ ረገቶች `u8`/`u16_le` ይጠቀሙ፣ አምድ ID ከ 255 በላይ ከሆነ ወይም ንጥጎር ከ 65535 ባይት በላይ ከሆነ ወደ ትልቅ ረገት `u32_le` በራስ-ራስ ይቀያየራል።
-- `encode_row_with_checksum_stream`፦ ማስተካካሪ የአምድ ዋጋዎችን በአምድ ID ዝቅ-ከ-ከፍ ተከታይ ወደ ማደግ CRC32 ያድርሳል፣ 5 ባይት ወይም 9 ባይት የመጨረሻ ጎን ይጨምራል፣ በሙሉ ሂደት ውስጥ መካከለኛ ቡፈር አይመደብርም።
-- `RowV2`፦ ከመተርጎሚያ በኋላ በአምድ ID ውስጥ በሁለት-ክፍል ፍለጋ ይፈልጋል፣ `get` እና `is_null` ካልሆነ አምዶችን አያገባዉም፤ `verify_checksum_stream` በማደግ እንደገና ይሰላል እና የመጨረሻ ጎንን ይመረትራል።
+- `RowColumn`፡ የኮሉም መለያ እና የተጠበቀ ፐይሎድ፤ `None` NULLን ያመለክታል።
+- `encode_row`፡ ትናንሽ ሙተሮች `u8`/`u16_le`ን ይጠቀማሉ፤ ኮሉም መለያ ከ255 በላይ ሲሆን ወይም ፐይሎድ ከ65535 ባት በላይ ሲሆን፣ በራስ-ገዢነት ወደ ትልቅ-ሙተር `u32_le` ይቀያይራል።
+- `encode_row_with_checksum_stream`፡ ዛሬ ያደላ ኮሉም ዋጋዎችን በዝግጋይ ኮሉም-መለያ ቅደም ተከተል ወደ በፍሰት CRC32 ይጽፋል፣ 5-ባት ወይም 9-ባት ኋላ-ቁልፍ ይጨምራል፣ እና በሁሉም ጊዜ መካከለኛ ቆቅራ አያስቀምጥም።
+- `RowV2`፡ ከማበራራይ በኋላ፣ በኮሉም መለያ ባይነሪ ፍለጋ ያካሂዳል፤ `get` እና `is_null` ሌሎች ኮሉሞችን አያበራሩም። `verify_checksum_stream` ቸክሰሙን በፍሰት ሁኔታ እንደገና ሲሰላ ከኋላ-ቁልፍ ጋር ይነጻጸራል።
 
-### ማነጻጸሪያ Datum
+### የማነጻጸር ዳታም
 
-- `KeyDatum`፦ `Null`፣ `Bytea`፣ `Int`፣ `Uint`፣ `Float`፣ `Decimal`፣ `Duration`፣ `Json`፣ `Vector`፣ `Min`፣ `Max`።
-- `encode_key` / `encode_value`፦ በባቻ ማነጻጸሪያ ክሎ ኮድ እና ትንኝ ዋጋ ኮድ ይፈጥራሉ፤ `encode_key_li` ብዙ ዋጋዎችን በተከታታይ ይኮድራል።
-- ማነጻጸሪያ ክሎ ኮድ ፣ -0.0ን ፣ +0.0 ወደ ማስተካከል፣ ሁሉንም `NaN` (አሉታዊ NaNን ጨምሮ) ወደ ፖዚቲቭ መደበኛ `NaN` ማስተካከል፣ በመጨረሻ የምልክት ቢት ማገለጥ፤ ስለዚህ `NaN` ከፖዚቲቭ infinity ከፍተኛ ሲሆን ራሱን ይመሰላል። ዋጋ ኮድ የ `-0.0` ምልክት እና የመጀመሪያ NaN ንጥጎር ይጠብቃል፣ ከቲኬቪ በባይት-በባይት እኩል ይሆናል።
-- የ `COMPACT_BYTES` ርዝመት የቲኬቪ ማረጋገጫ zig-zag varint ይጠቀማል፣ ማረጋገጫ ያልሆነ varint ሳይሆን።
+- `KeyDatum`፡ `Null`፣ `Bytea`፣ `Int`፣ `Uint`፣ `Float`፣ `Decimal`፣ `Duration`፣ `Json`፣ `Vector`፣ `Min`፣ `Max`።
+- `encode_key` / `encode_value`፡ ለቀጣይ የማነጻጸር ዳታም ቁልፍ ኮድ እና የተጠበቀ ዋጋ ኮድ ይፈጥራሉ፤ `encode_key_li` ብዙ ዋጋዎችን በተከብብር ይኮድሳል።
+- የማነጻጸር ቁልፍ ኢንኮዲንግ መጀመሪያ `-0.0`ን ወደ `+0.0` ያደናግራል፣ ከዚያም ሁሉንም `NaN` (አሉታዊ NaNን ጨምሮ) ወደ መደበኛው አዎንታዊ `NaN` ያደናግራል፣ በመጨረሻም የምልክት ቢቱን ይገለበጣል፤ ስለዚህ `NaN` ከአዎንታዊ ወሰን አልባነት ከበለጠ ሲሆን ከራሱ ጋር እኩል ነው። የእሴት ኢንኮዲንግ የ `-0.0`ን ምልክት እና የመጀመሪያውን NaN ፓይሎት ይጠብቃል፣ ይህም ከTiKV ጋር በባይት በባይት ወጥነትን ያረጋግጣል።
+- በ `COMPACT_BYTES` ውስጥ ያለው ርዝመት የTiKV ምልክት ያለው ዚግ-ዛግ ቫርኢንትን ይጠቀማል፣ ምልክት የሌለው ቫርኢንትን አይደለም።
 
-### ቪክተር
+### ቬክተሮች
 
-- `VectorFloat32` / `VectorFloat32Ref`፦ `u32_le` ክፍልፈል እና ተከታዊ `f32_le`፣ ባዶ ቪክተር `[0, 0, 0, 0]` ነው።
-- ህንጻና መተርጎም `NaN` እና ፖዚቲቭ/አሉታዊ infinity በቁጥጥር ይገድባሉ።
-- `l1_distance`፣ `l2_distance`፣ `inner_product`፣ `negative_inner_product`፦ በቲኬቪ `f32` ስብሰባ ይደረጋል።
-- `l2_norm`፦ በ pgvector `f64` ስብሰባ ይደረጋል።
-- `cosine_distance`፦ ኒሎ ቪክተር `NaN` ይመልሳል።
+- `VectorFloat32` / `VectorFloat32Ref`: `u32_le` ልኬትን ተከትሎ ተከታታይ `f32_le` እሴቶች፤ ባዶ ቬክተር `[0, 0, 0, 0]` ነው።
+- መገንባት እና ዲኮዲንግ `NaN`ን እና አዎንታዊ/አሉታዊ ወሰን አልባነትን በጥብቅ ይገደባሉ።
+- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: እንደ TiKV በ `f32` ውስጥ ይሰበስባሉ።
+- `l2_norm`: እንደ pgvector በ `f64` ውስጥ ይሰበስባል።
+- `cosine_distance`: ለዜሮ ቬክተሮች `NaN`ን ይመልሳል።
 
-### ሎጂካል ክሎ
+### ሎጂካዊ ቁልፎች
 
-- `encode_i64` / `decode_i64`፦ ላይኛው የምልክት ቢት የተገለጠ ትልቅ-መጀመሪያ (big-endian) ቁጥር።
-- የረገት ክሎ፦ `b't' || encode_i64(table_id) || b"_r" || handle`።
-- የአመራሩ ክሎ፦ `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || የአምድ ዋጋ || [handle]`።
-- `encode_common_handle_index_value`፦ `IndexValueForClusteredIndexVersion1`፣ `tail_len | 125 | 1 | 127 | u16_be(ርዝመት) | handle`፤ ርዝመት ከ 9 ባይት በታች ከሆነ ቲኬቪ ወደ ጥብቅ ኮድ ስላልተርትበት ይተርፋል፣ ስለዚህ አጫጭር handle ይገደባል።
-- `encode_scope_datum`፦ Mode A ውስጥ `_scope_id` እንደ `[0x04, u64_be(scope_id)]` ይኮድራል፤ `scope_range` / `scope_index_range` የዚያ scope ግማሽ-ክፍት ክልል ይሰጣል፣ የ `u64::MAX` የላይኛ ወሰን `[0x05]` ነው።
-- `encode_memcmp` / `decode_memcmp`፦ ቲኬቪ የሙሌክሪክ ማነጻጸሪያ ቃል፣ በ8 ባይት ቡድን፣ ዜሮ-ሙሌትና `0xFF - የሙሌት ባይቶች ቁጥር` ምልክት።
+- `encode_i64` / `decode_i64`: ከፍተኛው ምልክት ቢት የተገለበጠባቸው ቢግ-ኢንዲያን ኢንቲጀሮች።
+- የስርዓተ ቁልፍ፡ `b't' || encode_i64(table_id) || b"_r" || handle`።
+- የኢንዴክስ ቁልፍ፡ `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`።
+- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`፣ እንደ `tail_len | 125 | 1 | 127 | u16_be(length) | handle` የተኮደ፤ ርዝመቱ 9 ባይቶች ወይም ከዚያ ያነሰ ሲሆን TiKV እንደ ጥንታዊው ኢንኮዲንግ ሊያነበው ስለሚችል፣ ከመጠን በታች ለሆኑ ሃንድሎች ይገደባሉ።
+- `encode_scope_datum`: በMode A ውስጥ `_scope_id` እንደ `[0x04, u64_be(scope_id)]` ይኮዳል፤ `scope_range` / `scope_index_range` ለዚያ ስኮፕ ግማሽ-ክፍት ክልልን ይሰጣል፣ የላይኛው ወሰን `u64::MAX` ደግሞ እንደ `[0x05]` ይኮዳል።
+- `encode_memcmp` / `decode_memcmp`: በTiKV ውስጥ ለማነጻጸር የሚያገለግሉ ስትሪንጎች፣ በ8 ባይት ብሎኮች የተመደቡ፣ በዜሮ የተሞሉ፣ እና በ `0xFF - pad_bytes` ማርከር የተከተሉ።

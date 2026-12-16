@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL tosaigh: brathaire focail DFA a scanann uair amháin, `AstArena` cothrom agus brathaire teacht anuas athchúrsach.
+Comhéadan SQL PostgreSQL 19: leiceannaí DFA aon-turais, `AstArena` cothrom, agus bréagnóir ísliú athchúrsach.
 
-Clúdaíonn sé fiosrúcháin, DML, DDL, ceadanna, idirbhearta, ráitis diagnóstacha, sínteanna il-íocshláinte agus orduithe cóipeála loighciúil, agus soláthraíonn sé cineálacha slánuimhreacha sínte `i8`..`u128` agus paraiméadair `$n` agus `:name`.
+Cumhdaítear ceisteanna, DML, DDL, ceadanna, idirbhearta, ráitis dhiangnósaíochta, sínteanna il-eagraíochta, agus orduithe athrá loighciúil, le cineálacha slánuimhreacha leathnaithe ó `i8`..`u128` agus paraiméadair `$n` / `:name`.
 
-Dírtear ar aithníodóirí agus litirleacáin go díreach ón gcód foinse; roghnaítear eochairfhocail trí tháblaí `phf` tráth comhdhéanta; stóráiltear nóid ráiteas, slonn agus fochla i bpoll nóid leanúnach, agus seoltaítear leo `StmtId`, `ExprAstId` agus `NodeList`; ní chruthaíonn aon nóid aon `Box` ná `Vec` neadaithe.
+Glactar le sainaitheantóirí agus litiréidí go díreach ón bhfoinse; roghnaithear eochairfhocail trí thábla `phf` ag am comhlíonta. Tá nóid ráiteas, slonn agus coinníle i bpoll nóid chomhleanúnach a n-adraítear trí `StmtId`, `ExprAstId`, agus `NodeList`; ní dhéanann aon nód aonair `Box` ná `Vec` neadaithe a leithdháileadh.
 
 ## Úsáid
 
-Anailísigh fiosrúchán agus seiceáil CTEanna agus oibríochtaí tacair:
+Bréagnaigh ceist agus scrúdaithe CTEanna agus oibríochtaí tacair:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Anailísigh CTE athchúrsach
+  // Bréagnaigh CTE athchúrsach
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Anailísigh DML agus seiceáil láimhseáil choimhlintí agus `RETURNING`:
+Bréagnaigh DML agus scrúdaithe láimhseáil choimhlintí agus `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // VALUES il-rónach, ON CONFLICT agus RETURNING
+  // VALUES il-rón, ON CONFLICT, agus RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,13 +51,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Nuair nach anailísíonn slonnanna amháin, úsáid `parse_expression`:
+Úsáid `parse_expression` nuair a bhreagnaítear slonnanna amháin:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
 
 fn main() -> anydb_parser::Result<()> {
-  // Cineálacha sínte agus paraiméadair ainmnithe
+  // Cineálacha leathnaithe agus paraiméadair ainmnithe
   let (arena, id) = parse_expression("a::u64 + :delta")?;
   let Expr::Binary { op, .. } = arena.expr(id) else {
     unreachable!();
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Clúdach ráiteas
+## Cumhdach Ráiteas
 
-Fiosrúcháin agus athrú sonraí:
+Ceisteanna agus láimhseáil sonraí:
 
-- `SELECT`: `WITH [RECURSIVE]`, oibríochtaí tacair, tacair ghrúpála, fuinneoga, `ORDER BY`/`LIMIT`/`FETCH`, glasána rónta, feidhmeanna `FROM`, `WITH ORDINALITY` agus `ROWS FROM`.
-- Anailísítear oibreoirí veicteora `<->`, `<=>`, `<#>`, `<+>` de réir tosaíochta ghinearálta oibreoirí; féadtar iad a úsáid i gcolúin na dtorthaí, in `WHERE` agus in `ORDER BY`.
-- `INSERT`: `VALUES` il-rónach, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- Srian sintéise `DO SELECT` i PG 19: má tá `RETURNING` ar iarraidh, má tá sprioc chomhréiteach ar iarraidh, nó má bhíonn coinbhleacht ainmneacha sa `RETURNING WITH`, filltear `42601` ag tráth anailíse; nuair athscríobhtar taobh amháin amháin, bíonn earráid freisin má bhíonn ainmneacha follasacha ag coinbhliú le `old`/`new` réamhshocraithe an taobh eile.
-- `UPDATE`: luachuithe `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, oibríochtaí tacair, tacair ghrúpála, fuinneoga, `ORDER BY`/`LIMIT`/`FETCH`, glasáil ró, feidhmeanna `FROM`, `WITH ORDINALITY`, agus `ROWS FROM`.
+- Bréagnaítear oibreoirí veicteora `<->`, `<=>`, `<#>`, `<+>` le hord tosaigh oibreoirí ginearálaithe agus d'fhéadfadh siad le feiceáil i gcolúin sprioc, i `WHERE`, agus i `ORDER BY`.
+- `INSERT`: il-rlíne `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- Géáit sheintice `DO SELECT` i nPG 19: a dtilleann imilleacht `RETURNING`, imilleacht sprioc réitithe, nó coinbhliú ailís `RETURNING WITH` gach ceann acu `42601` ag am an anailíse; nuair a athscríobhtar taobh amháin amháin, cuideann ailís shonrach a bhaineann le `old`/`new` réamhshocraithe ar an taobh eile le hearráid a thabhairt freisin.
+- `UPDATE`: deighltiú `SET`, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, foinse nasctha, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/conairí/`PROGRAM`, foinse fiosrúcháin agus gach foirm roghanna.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, foinse naisc, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/cosán/`PROGRAM`, foinse iarrata, agus gach foirm rogha.
 
 DDL agus ceadanna:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT`, inas léir paraiméadair seisiúin `tenant` agus `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG`, agus paraiméadair seisiúin ar nós `org` trí `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Srianta colún, srianta táblaí, eochracha príomha agus eachtracha, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` le `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, colúin aithíne.
-- `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, indexanna páirteacha agus modhanna rochtana i `INDEX`, lena n-áirítear catagóirí oibreoirí `vector_l2_ops`, `vector_cosine_ops`, `vector_ip_ops` do `hnsw`/`ivfflat`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (liosta colún agus `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: teagmháil, liosta foilsitheachtaí, `REFRESH`, `ENABLE`/`DISABLE` agus roghanna.
+- Srianacha colúin, srianacha táblacha, eochracha príomha/coisianta, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` le `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, agus colúin aitheantais.
+- `INDEX` le `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, innéacsanna páirteacha, agus modhanna rochtana, lena n-áirítear aicmeacha oibreoirí `vector_l2_ops`, `vector_cosine_ops`, agus `vector_ip_ops` do `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (liosta cholúin agus `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: sreang nasctha, liosta foilsithe, `REFRESH`, `ENABLE`/`DISABLE`, agus roghanna.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Sábháilteacht ar leibhéal rónta: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- Sláinte leibhéal-rinnte: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Rialú agus diagnóstac:
+Rialú agus déanailíocht:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- Roghanna `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` agus `FORMAT` i `EXPLAIN`, inas léir `DO $$ ... $$`.
-- Ráitis uirlisí struchtúrtha: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` le `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`, agus roghanna `FORMAT`, chomh maith le `DO $$ ... $$`.
+- Eatráin oibre: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-Ní mhúnlaítear ráiteas PostgreSQL aonraí (mar shampla `REINDEX`) go pearsanta; tar éis do sheiceáil péireála bréacán a shárú, coimeádtaar focail bhunúsacha agus raonta mar `Stmt::Generic`; earráid dhíreach i n-áit ráitis neamhbhailí nach bhfuil ar eolas nó a thosaíonn le huimhir.
+Ní mhodúláiltear stáitseachtaí PostgreSQL go heagraánach (m.sh., `REINDEX`); coinníonn siad a n-eochairfhocail agus a ngaird mar `Stmt::Generic` tar éis do sheiceáil idirmhalartacha a rathú; ghearrtar stáitseachtaí neamhghnách a luíonn le focal anaithnid nó le huimhir mar earráidí.
 
-Déantar prótacal téacs chóipeála walsender a pharsáil trí iontráil neamhspleách, gan dul trí fhocailí SQL, ag cur `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` agus `START_REPLICATION` san áireamh.
+Déantar an prótacal atáirgthe téacs walsender a pharsáil tríd an bpointe iontrála tiúnta a dhéanann seachaint den léacsóir SQL, agus á gcuimsíonn `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, agus `START_REPLICATION`.
 
-## Comhéadan
+## Inneacháin
 
-### Iontrálacha
+### Pointe iontrála
 
-- `parse`: Parsáiltear ilráiteas ar scaradh le `;`; tugtar `Parsed` (`AstArena` agus liosta `StmtId` barrleibhéil) ar ais.
-- `parse_with`: Parsáiltear ilráiteas de réir `ParseOpt`; is féidir uasteorainn doimhneachta athchúrsachta a laghdú.
-- `parse_expression`: Parsáiltear aon abairt; tugtar an árainn agus `ExprAstId` ar ais.
-- `parse_expression_with`: Parsáiltear aon abairt de réir `ParseOpt`.
-- `parse_replication_cmd`: Parsáiltear ordair chóipeála walsender amháin; tugtar `ReplicationCmd` ar ais.
-- `Lexer`: Táirgtear `Token` ar aon dul.
-- `lookup`: Cuardaítear i dtábla focail bhunúsacha an chomhchlárúcháin.
+- `parse`: Parsáiltear stáitseachtaí iolracha scartha le `;` agus fágtar `Parsed` (`AstArena` in aghaidh liosta `StmtId`anna uachtairleibhéil).
+- `parse_with`: Parsáiltear stáitseachtaí iolracha de réir `ParseOpt`; is féidir srian doimhne an athchúisigh a laghdú.
+- `parse_expression`: Parsáiltear abairt amháin agus fágtar an arena agus `ExprAstId`.
+- `parse_expression_with`: Parsáiltear abairt amháin de réir `ParseOpt`.
+- `parse_replication_cmd`: Parsáiltear ordair atáirgthe walsender agus fágtar `ReplicationCmd`.
+- `Lexer`: Soláthraítear `Token`anna ceann ar cheann.
+- `lookup`: Fiairaíonn an tábla eochairfhocail ag am cóipeála.
 
-### Póilíní nóid
+### Poolaí nod
 
-- `AstArena`: Póilín aonair nóid agus póilín naisc fhóinóid; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: Iompróirí innéacs `u32`; cláraíonn `Span` raon baithe.
-- `NodeList`: Raon leanúnach fóinóid; ní gá leithdháileacht do `list_slice` ná do `list_iter`.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` agus `Generic`.
+- `AstArena`: Pool nod amháin agus pool naisc fo-nod; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: láimhseálaithe innéacs `u32`; clárúnn `Span` raon beit.
+- `NodeList`: Raon fo-nod leanúnach; ní gá alocáil do `list_slice` ná do `list_iter`.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify`, agus `Generic`.
 
-### Abairtí
+### Abairte
 
-- `Expr`: Tagairtí colúin, litirleabhair, paraiméadair, oibríochtaí aonair/dháile, brathair `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, castaí, innéacsú, roghnú réimse, glaoch ar fheidhm, `CASE`, arrachtaí, cruthaitheoirí sraithe, fo-fhosruithe, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: Ainmneacha srianta, modhnóirí cineáil, toisí arrachta agus an `SqlType` parsáilte.
+- `Expr`: tagairtí colúin, litiréaltaí, paraiméadair, oibriúcháin aonair/daireachtacha, réamhfhigirí teaghlach `IS`, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, cáit, fo-noscuí, roghnú réimse, glaochanna feidhme, `CASE`, earráidí, fo-thógálaithe roinne, focheisteanna, `EXISTS`, `COLLATE`, `AT TIME ZONE`, agus `DEFAULT`.
+- `TypeName`: ainmneacha cáilithe, modhnaitheoirí cineál, toisí earráid, agus an `SqlType` parsáilte.
 
-### Taiscéalaíocht
+### Diansaitic
 
-- `Error`: Catagóir, teachtaireacht, líne, colún agus tarchur baithe; tugann `sqlstate` `42601`, `54001` nó `22025` ar ais; cuireann `to_pg_diag` suíomh ar líne leis.
-- Má sháraíonn doimhneacht neadaithe `ParseOpt::max_depth` (réamhshocruithe 192; athchuireann nialas an réamhshocrú), tugtar `stack depth limit exceeded` ar ais.
+- `Error`: catsa, teachtaireacht, líne, colún, agus díochomhaireadh beit; fágtar `42601`, `54001`, nó `22025` ag `sqlstate`; á gcuimsíonn `to_pg_diag` an suíomh ar líne.
+- Mhaidir an doimhneacht nestáil a sháraíonn `ParseOpt::max_depth` (réamhshocrú 192; athchuireann luach nialasach an réamhshocrú), fágtar `stack depth limit exceeded`.
 
-## Geataí athbhreithniúcháin
+## Geata athruithe
 
-Léann tástálacha comhtháite gach suite Tier-1 i `tool/pg_manifest.json` agus déanann siad gach ráiteas i `pg/src/test/regress/sql` a pharsáil ceann ar cheann.
+Déanann tástálacha comhtháite gach suíte Tier-1 a lódáil ó `tool/pg_manifest.json` agus déanann siad gach ráiteas in `pg/src/test/regress/sql` a pharsáil go pearsanta.
 
-Heitear amach aon sampla diúltach atá comharthaithe le `expected` mar earráid, agus codanna clibe nach seoltar chuig an bhfreastalaí mar leathnú athróg psql (`:name`) agus buiféar fiosrúcháin `\p`/`\r`; caithfidh gach ráiteas Tier-1 eile a bheith le teip pharsála nialasach.
+Ní eisiúntar ach samplaí diúltacha a mharcáiltear mar earráidí in `expected` agus brící seostacha nach seoltar riamh chuig an bhfreastalaí—amhail leathnúcháin athróg psql (`:name`) agus orduithe buiféar ceiste `\p`/`\r`; caithfeadh gach ráiteas Tier-1 eile a bheith in ann pársáil gan aon theip.

@@ -1,20 +1,20 @@
 # anydb_parser
 
-PostgreSQL 19 SQL-frontend: DFA-ordgenerator til enkelt gennemblæsning, flad `AstArena` og rekursiv nedstigningsparser.
+PostgreSQL 19 SQL frontend: single-pass DFA-lexer, flad `AstArena` og rekursiv nedstigningsparser.
 
-Dækker forespørgsler, DML, DDL, rettigheder, transaktioner, diagnosesætninger, multitenant-udvidelser og kommandoer til logisk replikering samt tilbyder de udvidede heltalstyper `i8`..`u128` og parametrene `$n` og `:name`.
+Dækker forespørgsler, DML, DDL, rettigheder, transaktioner, diagnostiske udsagn, multi-org-udvidelser og logiske replikeringskommandoer, med udvidede heltalstyper fra `i8`..`u128` samt `$n` / `:name`-parametre.
 
-Identifikatorer og literaler genbruges direkte fra kildekoden, mens nøgleord klassificeres via en `phf`-tabel under kompilering; sætnings-, udtryks- og klausulknuder lagres i en sammenhængende knudepulje og adresseres med `StmtId`, `ExprAstId` og `NodeList`, idet en enkelt knude ikke genererer `Box` eller indlejrede `Vec`.
+Identifikatorer og litteraler lånes direkte fra kildekode; reserverede ord klassificeres via en `phf`-tabel ved kompilingstidspunktet. Noder for udsagn, udtryk og klausul befinder sig i en samlet nodepool adresseret af `StmtId`, `ExprAstId` og `NodeList`; ingen enkelt node allokerer en `Box` eller indlejret `Vec`.
 
 ## Brug
 
-Fortolk en forespørgsel, og kontroller CTE og mængdeoperationer:
+Parser en forespørgsel og undersøg CTE'er og mængdeoperationer:
 
 ```rust
 use anydb_parser::{Node, SetExpr, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Fortolk rekursiv CTE
+  // Parser en rekursiv CTE
   let parsed = parse(
     "WITH RECURSIVE t(n) AS \
      (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
@@ -31,13 +31,13 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Fortolk DML, og kontroller konfliktbehandling samt `RETURNING`:
+Parser DML og undersøg konfliktbehandling og `RETURNING`:
 
 ```rust
 use anydb_parser::{Stmt, parse};
 
 fn main() -> anydb_parser::Result<()> {
-  // Flerrækkede VALUES, ON CONFLICT og RETURNING
+  // Flerrekkers VALUES, ON CONFLICT og RETURNING
   let parsed = parse(
     "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
      ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
@@ -51,7 +51,7 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-Brug `parse_expression`, når kun udtryk skal fortolkes:
+Brug `parse_expression`, når der udelukkende skal parses udtryk:
 
 ```rust
 use anydb_parser::{Expr, parse_expression};
@@ -67,73 +67,73 @@ fn main() -> anydb_parser::Result<()> {
 }
 ```
 
-## Sætningsdækning
+## Dækning af udsagn
 
-Forespørgsler og databehandling:
+Forespørgsler og datamanipulation:
 
-- `SELECT`: `WITH [RECURSIVE]`, mængdeoperationer, grupperingssæt, vinduer, `ORDER BY`/`LIMIT`/`FETCH`, rækkelås, `FROM`-funktioner, `WITH ORDINALITY` og `ROWS FROM`.
-- Vektoroperatorerne `<->`, `<=>`, `<#>` og `<+>` fortolkes efter den generelle operatorprioritet og kan bruges i mållister, `WHERE` og `ORDER BY`.
-- `INSERT`: flerrækkede `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]` samt `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
-- PG 19-syntaksprøvning for `DO SELECT`: Manglende `RETURNING`, manglende mæglingsmål eller navnekonflikter med `RETURNING WITH`-alias returnerer alle `42601` under fortolkning; ved kun at omskrive den ene side giver et eksplicit alias, der er identisk med den andens standardaliaser `old`/`new`, ligeledes en fejl.
-- `UPDATE`: `SET`-tilordning, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+- `SELECT`: `WITH [RECURSIVE]`, mængdeoperationer, grupperingsmængder, vinduer, `ORDER BY`/`LIMIT`/`FETCH`, række-låsing, `FROM`-funktioner, `WITH ORDINALITY` og `ROWS FROM`.
+- Vektoroperatorerne `<->`, `<=>`, `<#>`, `<+>` parses med generisk operatorprioritet og kan forekomme i målkolonner, `WHERE` og `ORDER BY`.
+- `INSERT`: fler-rækker `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+- PG 19 `DO SELECT` syntaksbegrænsninger: et manglende `RETURNING`, et manglende arbitrationsmål eller en `RETURNING WITH`-aliaskonflikt returnerer alle `42601` ved parsning; når kun én side omskrives, giver en eksplicit alias, der kolliderer med de standard `old`/`new` på den anden side, også en fejl.
+- `UPDATE`: `SET`-tildeling, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
 - `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
-- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, kildetilslutning, `RETURNING`.
-- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/sti/`PROGRAM`, forespørgselskilde og alle optionsformer.
+- `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, join-kilde, `RETURNING`.
+- `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/sti/`PROGRAM`, forespørgelseskilde og alle optionsformer.
 
 DDL og rettigheder:
 
-- `CREATE/ALTER/DROP TENANT`, `USE TENANT` samt sessionsparametre som `tenant` for `SET`/`SHOW`/`RESET`.
+- `CREATE/ALTER/DROP ORG`, `USE ORG` og sessionparametre såsom `org` via `SET`/`SHOW`/`RESET`.
 - `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
-- Kolonnebegrænsninger, tabelbegrænsninger, primær- og fremmednøgler, `CHECK`, `DEFAULT`, `STORED`/`VIRTUAL` i `GENERATED ... AS (...)`, `UNIQUE NULLS [NOT] DISTINCT` samt identitetskolonner.
-- `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, delvise indeks og adgangsmetoder i `INDEX`, inkl. operatorklasserne `vector_l2_ops`, `vector_cosine_ops` og `vector_ip_ops` for `hnsw`/`ivfflat`.
-- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (kolonneliste og `WHERE`), `FOR TABLES IN SCHEMA`.
-- `CREATE/ALTER/DROP SUBSCRIPTION`: forbindelsesstreng, publikationsliste, `REFRESH`, `ENABLE`/`DISABLE` og options.
+- Kolonnebegrænsninger, tabelbegrænsninger, primær-/fremmednøgler, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` med `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT` og identitetskolumner.
+- `INDEX` med `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, delvise indekser og adgangsmetoder, herunder operatorklasserne `vector_l2_ops`, `vector_cosine_ops` og `vector_ip_ops` til `hnsw`/`ivfflat`.
+- `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (kolumneliste og `WHERE`), `FOR TABLES IN SCHEMA`.
+- `CREATE/ALTER/DROP SUBSCRIPTION`: forbindelsesstreng, publicationsliste, `REFRESH`, `ENABLE`/`DISABLE` og options.
 - `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
-- Radbaseret sikkerhed: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+- Rækkesikkerhed: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
 - `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
 
-Styring og diagnosticering:
+Kontrol og diagnostik:
 
 - `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
 - `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
-- Tilvalgene `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` og `FORMAT` for `EXPLAIN`, samt `DO $$ ... $$`.
-- Strukturerede værktøjskommandoer: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+- `EXPLAIN` med `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV` og `FORMAT`-options samt `DO $$ ... $$`.
+- Værktøjsforestillinger: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
 
-PostgreSQL-sætninger, der ikke er modelleret én for én (f.eks. `REINDEX`), bevares som `Stmt::Generic` med nøgleord og interval, når parentespar-valideringen er bestået; ugyldige sætninger, der starter med ukendte ord eller tal, udløser en fejl med det samme.
+PostgreSQL-udsagn, der ikke er modelleret individuelt (f.eks. `REINDEX`), bevare deres nøgleord og omfang som `Stmt::Generic` efter validering af klamre; ugyldige udsagn, der begynder med et ukendt ord eller et tal, afvises som fejl.
 
-walsender-replikeringstekstprotokollen parses via et uafhængigt indgangspunkt uden at gå gennem SQL-lexeren og dækker `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` og `START_REPLICATION`.
+Walsender-tekstreplikeringsprotokollen analyseres via et dedikeret indgangspunkt, der omgår SQL-leksikeren, og dækker `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT` og `START_REPLICATION`.
 
-## Grænseflade
+## Grænseflader
 
 ### Indgangspunkter
 
-- `parse`: Analyserer flere sætninger adskilt af `;` og returnerer `Parsed` (en `AstArena` og en topniveau-liste af `StmtId`).
-- `parse_with`: Analyserer flere sætninger i henhold til `ParseOpt`; den øvre grænse for rekursionsdybde kan nedsættes.
+- `parse`: Analyserer flere `;`-adskilte udsagn og returnerer en `Parsed` (en `AstArena` samt en liste over topniveau-`StmtId`s).
+- `parse_with`: Analyserer flere udsagn i henhold til `ParseOpt`; grænsen for rekursionsdybden kan sættes lavere.
 - `parse_expression`: Analyserer et enkelt udtryk og returnerer arenaen samt en `ExprAstId`.
 - `parse_expression_with`: Analyserer et enkelt udtryk i henhold til `ParseOpt`.
-- `parse_replication_cmd`: Analyserer én walsender-replikeringkommando og returnerer en `ReplicationCmd`.
-- `Lexer`: Producerer `Token` ét ad gangen.
-- `lookup`: Slår op i nøgleordstabellen fra kompileringstid.
+- `parse_replication_cmd`: Analyserer en walsender-replikeringskommando og returnerer en `ReplicationCmd`.
+- `Lexer`: Udsender `Token`s én ad gangen.
+- `lookup`: Slår op i nøgleordstabellen ved kompileringstid.
 
-### Nodepulje
+### Nodepuljer
 
-- `AstArena`: En enkelt nodepulje og en undernode-linkpulje; `push`, `push_expr`, `push_stmt`, `push_list`.
-- `StmtId`, `ExprAstId`, `NodeId`: `u32`-indekshåndtag; `Span` registrerer byteintervaller.
-- `NodeList`: Et sammenhængende interval af undernoder; `list_slice` og `list_iter` kræver ingen allokering.
-- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseTenant`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` og `Generic`.
+- `AstArena`: En enkelt nodepulje og en pulje for undnode-lænker; `push`, `push_expr`, `push_stmt`, `push_list`.
+- `StmtId`, `ExprAstId`, `NodeId`: `u32`-indeks-referencer; `Span` registrerer et byteinterval.
+- `NodeList`: Et sammenhængende undnode-interval; `list_slice` og `list_iter` kræver ingen allokering.
+- `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify` og `Generic`.
 
 ### Udtryk
 
-- `Expr`: Kolonnehenvisninger, literaler, parametre, unære/binære operationer, `IS`-predikater, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, eksplicit cast, indeks, feltvalg, funktionskald, `CASE`, array, rækkekonstruktion, subqueries, `EXISTS`, `COLLATE`, `AT TIME ZONE`, `DEFAULT`.
-- `TypeName`: Kvalificerede navne, typemodifikatorer, arraydimensioner samt den analyserede `SqlType`.
+- `Expr`: Kolonreferencer, литерaler, parametre, unære/binære operationer, `IS`-familie-predikater, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, typekonversioner, indeksoperatører, fælgtvalg, funktionskald, `CASE`, arrays, rækkekonstruktører, delqueries, `EXISTS`, `COLLATE`, `AT TIME ZONE` og `DEFAULT`.
+- `TypeName`: Kvalificerede navne, typemodificerer, arraydimensioner og den analyserede `SqlType`.
 
 ### Diagnostik
 
-- `Error`: Kategori, besked, række, kolonne og byteoffset; `sqlstate` returnerer `42601`, `54001` eller `22025`, og `to_pg_diag` medsender positionen på linjen.
-- Hvis den indlejrede dybde overstiger `ParseOpt::max_depth` (standardværdi 192; nul gendan standardværdien), returneres `stack depth limit exceeded`.
+- `Error`: Kategori, besked, linje, kolonne og byteoffset; `sqlstate` returnerer `42601`, `54001` eller `22025`; `to_pg_diag` inkluderer positionen i kildeteksten.
+- Hvis indlejringens dybde overstiger `ParseOpt::max_depth` (standardværdi 192; en nulværdi genopretter standardværdien), returneres `stack depth limit exceeded`.
 
-## Regressionstestkontrol
+## Regressionsport
 
-Integrationstesten læser alle Tier-1-suites fra `tool/pg_manifest.json` og analyserer hver enkelt sætning i `pg/src/test/regress/sql`.
+Integrationstests indlæser alle Tier-1-sampler fra `tool/pg_manifest.json` og tolker hvert enkelt udsagn i `pg/src/test/regress/sql` individuelt.
 
-Kun negative eksempler, der er markeret som fejl i `expected`, samt psql-variabeludvidelser (`:name`) og `\p`/`\r`-forespørgselsbuffere m.m. (klemmeafsnit, der ikke sendes til serveren), springes over; alle øvrige Tier-1-sætninger skal kunne analyseres uden fejl.
+Kun negative eksempler, der er markeret som fejl i `expected`, og fixturefragmenter, der aldrig sendes til serveren—såsom psql-variabeludvidelser (`:name`) og `\p`/`\r`-spørgselsbufferkommandoer—udelades; alle tilbageværende Tier-1-udsagn skal kunne tolkes uden fejl.

@@ -1,1 +1,1 @@
-# anydb_oracle_sysview
+# ඕරැකල් පද්ධති දෘශ්‍යය

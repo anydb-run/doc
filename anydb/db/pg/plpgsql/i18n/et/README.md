@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-PostgreSQL 19-i PL/pgSQL-i kompilaator, interpreteerija ja erandite alamtehingu mootor.
+PostgreSQL 19 PL/pgSQL kordija, tõlgkaja ja erandisteenuse alamtransaktsioonimootor.
 
-See kompileerib `CREATE FUNCTION`-i, `CREATE PROCEDURE`-i ja anonüümse `DO`-bloki indekseeritud IR-iks ning täidab seda vastava `hio` reaktori peal; muutujate pesad numbristatakse kompilatsiooni ajal ja käitusajal loetakse neid otse `Vec<OwnedDatum>` indeksiga, ilma nimeotsinguta.
+See kordib `CREATE FUNCTION`, `CREATE PROCEDURE` ja anoniimse `DO` blokid indekseeritud IR-iks, mis töötab omaniku `hio` reaktoril; muuttuvate pesad nummerdetakse kordamise ajal ja loetakse ajajooksul otse indeksi kaudu läbi `Vec<OwnedDatum>` ilma nimeotsinguta.
 
 ## Kasutamine
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // Iga tuuma kohta üks vahemälu; tabamuse korral kasutatakse kohe uuesti juba kompileeritud IR-i.
+  // Üks cache tupe kohta; tabamusel kordib kasutatav IR otse.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// Tegelane täideviija ühendab prepare/execute TiKV tehingute ja kataloogiga.
+// Reaalne teostaja ühendab prepare/execute TiKV transaktsioonidega ja kaataloguga.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -61,27 +61,27 @@ impl PlSqlHost for MyHost {
 
 ## Võimalused
 
-- Parameetrid ja tagastused: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalarid, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
-- Juhtimisvool: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dünaamiline `EXECUTE ... USING`.
-- Erandid: `EXCEPTION`-iga blokki sisenedes pannakse virnasse vaikimisi salvestuspunkt; pärast püüdmist tagastatakse ainult selle bloki kirjutised ja uued pessimistlikud lukud, lokaalsed muutujad säilivad ning tehing on jätkatav (ei jõuta seisundisse `25P02`), lisaks täidetakse `GET STACKED DIAGNOSTICS`.
-- Tehingukontroll: ainult ülemisel tasemel mitte-atomarne `CALL procedure()` lubab `COMMIT`/`ROLLBACK`-i; eksplitsiitsetes tehingutes, tavalistes funktsioonides, käivitajates ja `EXCEPTION`-blokkides tagastatakse `2D000`. Üle `COMMIT`-i ulatuv `FOR rec IN SELECT` kursor on tsükli sissepääsul juba materialiseeritud.
-- `LANGUAGE sql` sisselülitatud analüüs: `InlineEligibility` kontrollib muutuvust, korduvat arvutamist, `STRICT`i vastavust, `SECURITY DEFINER`i, funktsioonitaseme `SET`i ja rekursiivsete kutsete ringe.
+- Parameetrid ja naasuväärtused: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, skalaarid, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Kontrollvoostruktuurid: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dünaamiline `EXECUTE ... USING`.
+- Erandid: bloki sisestamisel, kus on `EXCEPTION`, lükatakse impliitsne salvepunkt sisse; pärast püükamist veeretatakse tagasi ainult selles blokis tehtud kirjutamised ja uued pessimistlikud lukud, kohalikud muutujad säilivad, transaktsioon jääb kasutatuks (ilma `25P02` olekusse minekut), ja `GET STACKED DIAGNOSTICS` täidetakse.
+- Tehingute kontroll: ainult ülemisel tasemel asuv mitteatomaarne `CALL procedure()` lubab `COMMIT`/`ROLLBACK`i; eksplliitsed tehingud, tavalised funktsioonid, tõstujad ja `EXCEPTION` blokid tagastavad veakoodi `2D000`. `FOR rec IN SELECT` kursor, mis ulatub üle `COMMIT`i, materialiseerub, kui tsükkel algab.
+- `LANGUAGE sql` inline analüüs: `InlineEligibility` kontrollib volatiilsust, korduvat hindamist, `STRICT` vastavust, `SECURITY DEFINER`i, funktsioonitasandi `SET`i ja rekussiivseid kõnetüübe.
 
 ## Semantika
 
-- `DECLARE ... CONSTANT` peab saama algväärtuse; konstantidele väärtuse määramine lükatakse kompilatsiooni ajal tagasi; `NULL`i kirjutamine `NOT NULL` muutujasse tekitab vea `22004`.
-- `GET CURRENT DIAGNOSTICS` aktsepteerib ainult `ROW_COUNT`i; `GET STACKED DIAGNOSTICS` aktsepteerib erandivälju ning tekitab aktiivse käsitleja puudumisel vea `0Z002`.
-- `AND` / `OR` kasutavad SQL kolmeväärtusliku loogika lühisemist, seega `false AND expr` ei arvuta `expr`i.
-- Blokkki sisenedes lähtestatakse selles deklareeritud pesad; tsükli sees olev `DECLARE`-blokk algab igal iteratsioonil tühjade muutujatega.
-- `END` silt peab vastama bloki või tsükli sildile; põimitud blokid peavad lõppema semikolooniga.
-- `OUT` parameetritega `RETURNS SETOF record` funktsioon tagastab rea `RETURN NEXT;` abil; `OUT` parameetritega skalarfunktsioon tagastab lõpuni jõudmisel väljundrea.
+- `DECLARE ... CONSTANT` nõuab algväärtust; määramine konstandile on keelatud koodikontrolli ajal; `NULL` kirjutamine `NOT NULL` muutujale tekitab veakoodi `22004`.
+- `GET CURRENT DIAGNOSTICS` aktsepteerib ainult `ROW_COUNT`i; `GET STACKED DIAGNOSTICS` aktsepteerib erindivälju ja tekitab veakoodi `0Z002`, kui aktiivset käitajat ei ole.
+- `AND` / `OR` lühideldab vastavalt SQL kolmväärtuslikule loogikale, nii et `false AND expr` ei hinda avaldist `expr`.
+- Blokki sisenemisel nullitakse selle deklareeritud paigad; `DECLARE` blokk tsükli sees algab iga iteratsiooni korral tühjade muutujatega.
+- `END` silt peab sobituma selle bloki või tsükli siliga; sisestatud blokid peavad lõppema punktkäriga.
+- `RETURNS SETOF record` funktsioon parameetritega `OUT` tagastab ridade `RETURN NEXT;` kaudu; skalaarne funktsioon parameetritega `OUT` tagastab väljundrida, kui teostamine jõuab lõpuni.
 
 ## Disain
 
-`PlSqlHost` on nullkulu `!Send`i trait, mille kutsuja edastab ühe tuuma piires staatilise jaotusega. Interpreteerija annab võõrustajale ainult SQL teksti ja parameetrid; väljendites esinevad funktsioonikutsed ja tüüpide teisendused läbivad samuti võõrustaja, mistõttu see ei sõltu kataloogist ega tüüpide I/O-st.
+`PlSqlHost` on nullikuluga `!Send` omadus; helistajad edastavad selle staatilise dispetscheeri kaudu ühel tuumal. Tõlkija edastab hostile ainult SQL teksti ja parameetrid, funktsioonikõned ja tüübitoisendused avaldistes käivad samuti hosti kaudu, seetõttu see kiht ei sõltu kaatalogidest ega tüübi I/O-st.
 
-`LoweredRoutine` on kompilatsioonitulemuse külmutatud sisenemispunkt, mis on redutseeritud `anydb_sql_vm`i tasemele: see salvestab rutiini nime ja jagatud virtuaalmasina sisenemisploki ning `run` täidab seda PostgreSQLi väljendite semantikaga kutsuva tuuma peal. Kompilatsiooniesindus võib edasi areneda, kuid kutsuja tugineb ainult sellele ühele signatuurile.
+`LoweredRoutine` on külmunud sisepunkt pärast kompileeritud väljundi langetamist `anydb_sql_vm`-i: see salvestab rutiini nime ja jagatud virtuaalmasina siseploki, ning `run` täidetakse helistava tuumal PostgreSQL avaldiste semantikaga. Kompileerimise esitus võib jätkata arengut, samal ajal kui helistajad sõltuvad ainult sellest ühest allkirjast.
 
-`EXCEPTION`i salvestuspunkti sügavust avaldatakse `PlSqlHost::savepoint_depth` kaudu; `TableStore` lükkab sügavuse olles suurem kui null optimismilist `kv_flush`i edasi, et vältida olukorda, kus juba kettale kirjutatud võtit ei saa kohapealselt eemaldada.
+Salvestuspunkti sügavus `EXCEPTION`-i puhul on kättesaadav kaudu `PlSqlHost::savepoint_depth`; kui sügavus on suurem kui null, lükkab `TableStore` optimistliku `kv_flush` edasi, et juba püsikotis olevad võtmed ei muutuks kohalikult popimiseks sobimatuteks.
 
-Funktsioonide vahemälu on indekseeritud OID-i või lähteteksti häši järgi ning kasutab LRU hoidmiseks invasiivset seotud loendit; otsimine, tõstmine ja kõrvaldamine toimuvad kõik ajaga `O(1)`.
+Funktsioonide puhver on indexitud OID-i või lähtetexti ritsme järgi ja säilitab LRU loendu sissetungilise ahela kaudu; otsingud, edutõstmised ja väljaviskad on kõik `O(1)`.
