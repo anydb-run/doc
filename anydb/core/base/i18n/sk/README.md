@@ -1,32 +1,32 @@
 # anydb_base
 
-Základné typy spoločné pre všetky vrstvy anydb: identifikátory tenantov a objektov, bity oprávnení, rozsahy k
+Základné typy zdieľané medzi všetkými vrstvami anydb: identifikátory organizácií a objektov, bity oprávnení, rozsahy kľúčov, verzičné pečiatky, číselné typy PostgreSQL, `Datum` bez kopírovania, slúpcové mikrobloky a jednotné chyby.
 
-Závisí iba na `anydb_int` a nevykonáva žiadny vstupný/výstupný výkon. Vyššia vrstva ho používa na popis izolácie tenantov, hraníc kľúčového priestoru, online typov a sémantiky zlyhaní.
+Závisí iba na `anydb_int` a nevykonáva žiadny vstupný/výstupný výkon. Vyššie vrstvy ho používajú na opísanie izolácie organizácií, hraníc kľúčových priestorov, typov prenosu a sémantiky zlyhaní.
 
-`OwnedDatum`, `SqlDecimal` a typy časových pečiatok sú súčasne použité v SQL engine, kódovaní riadkov `core/tuple` a dekódovacích cestách `kv/tikv`, preto sa vysokopresné desatinné čísla a časové závislosti udržiavajú ako zdieľané na úrovni crate a nepodelia sa na funkcionality podľa SQL dialektov.
+`OwnedDatum`, `SqlDecimal` a typy časových pečiatok sú súčasne používané SQL enginom, kódovaním riadkov `core/tuple` a dekódovacou cestou `kv/tikv`. Závislosti na desatinných číslach s vysokou presnosťou a čase preto zostávajú zdieľané na úrovni crate a nie sú rozdelené do funkcií podľa jednotlivých SQL dialektov.
 
 ## Použitie
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
 fn main() -> Result<(), Error> {
-  // Tenant s ID 0 je vyhradený pre systémový adresár; podnikoví tenanti musia mať nenulové ID.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+  // Organizácia 0 je vyhradená pre systémový katalóg; podnikové organizácie musia mať nenulovú hodnotu.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
   // Polootvorený interval [prefix, strinc(prefix)); prefix pozostávajúci výlučne z 0xFF sa rozširuje až po koniec kľúčového priestoru.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
-  // Typ numeric v PostgreSQL podporuje NaN a kladný aj záporný nekonečno.
+  // Číselný typ PostgreSQL podporuje NaN a kladné/záporné nekonečno.
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // Stĺpcové mikrodávkové ukladanie zachováva stĺpce s pevnou šírkou a pre záznam chýbajúcich hodnôt používa samostatný bitový obrázok.
+  // Slúpcové mikrobloky ukladajú stĺpce s pevnou šírkou a používajú samostatnú bitmapu na zaznamenávanie chýbajúcich hodnôt.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -34,62 +34,62 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Rozhrania
+## Rozhranie
 
-### Identifikátory a oprávnenia
+### Identita a oprávnenia
 
-- `TenantId`: identifikátor tenanta typu `u64`, pričom `SYS` má hodnotu 0 a je vyhradený pre systémový adresár; `check_user` odmieta systémových tenantov.
-- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: identifikátory štvorúrovňového menového priestoru a objektov adresára (`ScopeId` sa používa na izoláciu predpony zdieľaných š
-- `RoleScope`: administratívny rozsah role – `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`; jediná definícia v celom repozitáriu, `to_u8` / `from_u8` slúžia na kódovanie a dekódovanie metadát.
-- `StorageEpoch`: generácia úložiska, `advance` slúži na truncáciu a izoláciu starších úloh v O(1).
-- `PrivFlag`: bitové príznaky oprávnení – `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`; podpora bitových operácií a kombinácie `ALL`.
+- `OrgId`: identifikátor organizácie typu `u64`; `SYS` má hodnotu 0 a je vyhradený pre systémový katalóg. `check_user` odmieta systémovú organizáciu.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: identifikátory objektov štvorúrovňového priestoru mien a katalógu (`ScopeId` poskytuje vedúcu izoláciu pre zdieľané šablóny režimu A; `ColId` zároveň slúži ako ID tagu Fory).
+- `RoleScope`: administratívny dosah úlohy — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. Ide o jedinú definíciu v celom úložisku; `to_u8` / `from_u8` sú poskytnuté na kódovanie a dekódovanie metadát.
+- `StorageEpoch`: generácia úložiska. `advance` sa používa na orezávanie s časovou zložitkosťou O(1) a na izoláciu zastaraných úloh.
+- `PrivFlag`: bity oprávnení pre `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` a `MAINTAIN`, s podporou bitových operácií a kombinácie `ALL`.
 
-### Tierovanie úložiska
+### Vrstvenie úložiska
 
-- `StorageTier`: `Hot`, `Hybrid`, `Cold`; výchozí hotová cesta je `Hot`.
+- `StorageTier`: `Hot`, `Hybrid`, `Cold`; predvolená hot cesta je `Hot`.
 - `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
-- `TierPolicy`: hierarchia a stratégia zápisu pre `Copy`; `HOT_ONLY` je predvolená hodnota s nulovou cenou, `is_hot_only` a `allows_write` sú `const fn`; `Cold` aj `ReadOnly` odmieta zápis.
+- `TierPolicy`: vrstvenie a zápisová politika pre `Copy`; `HOT_ONLY` je predvolená hodnota bez dodatočnej záťaže; `is_hot_only` a `allows_write` sú `const fn`; `Cold` aj `ReadOnly` odmietajú zápisy.
 
 ### Rozsahy kľúčov
 
-- `KeyBound`: tri typy hraníc – `Unbounded`, `Included`, `Excluded`.
-- `KeyRange`: polootvorený interval `[begin, end)`, ponúka `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` a `fingerprint`.
-- `strinc`: okamžitý nástupca predpony; prázdna predpona alebo predpona zložená iba z `0xFF` vráti `None`.
+- `KeyBound`: tri typy koncových bodov — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: polootvorený interval `[begin, end)`; poskytuje `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` a `fingerprint`.
+- `strinc`: bezprostredný nasledovník prefixu; pre prázdny prefix alebo prefix pozostávajúci výlučne zo znakov `0xFF` vracia `None`.
 
-### Verzie a kľúčové priestory
+### Verzia a kľúčový priestor
 
-- `Tso`: 64-bitový monotónny Timestamp Oracle pridelený PD v TiKV (horné 46 bitov – fyzikálne milisekundy + dolné 18 bitov – logický počítadlo), ponúka `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
-- `KeyspaceId`: validácia 24-bit clusterového keyspace ID pre TiKV API v2 (horná hranica `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` vypíše 4 bajty `[b'x', b2, b1, b0]`; `api_v2_upper_bound` vráti exkluzívnu hornú hranicu, posledný keyspace vráti `[b'y']` v súlade s pravidlom nenulového `end_key` v TiKV.
-- `KeyPrefix`: fyzikálna predpona kľúča s inline stackovým uložiskom (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), ponúka `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` a `range`.
-- `RootScope`: koreňová izolačná oblasť na úrovni klastra TiKV, zahŕňa `Default` (`"anydb"`), `Named` (konštrukcia pomocou `named` s validáciou, že nie je prázdny a neobsahuje `'/'`) a `Id(KeyspaceId)`.
+- `Tso`: 64-bitové monotónne Timestamp Oracle pridelené TiKV PD (46 vysokých bitov fyzických milisekúnd + 18 nízkych bitov logického počítadla); poskytuje `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+- `KeyspaceId`: overuje 24-bitové ID kľúčového priestoru klastra pre TiKV API v2 (horná hranica `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` vypíše 4 bajty `[b'x', b2, b1, b0]`; `api_v2_upper_bound` vráti exkluzívnu hornú hranicu, pre posledný kľúčový priestor `[b'y']` v súlade s pravidlom TiKV pre neprázdny `end_key`.
+- `KeyPrefix`: fyzický prefix kľúča v inline zásobníku (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); poskytuje `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` a `range`.
+- `RootScope`: koreňový izolovaný rozsah na úrovni klastra TiKV, ktorý obsahuje `Default` (`"anydb"`), `Named` (vytvorený cez `named`; overuje sa, že je neprázdny a neobsahuje `'/'`) a `Id(KeyspaceId)`.
 
 ### Číselné hodnoty a typy
 
-- `PgNumeric`: konečné desatinné čísla plus `NaN`, `Infinity`, `-Infinity`; zoradenie podľa PostgreSQL; podpora parsovania, formátovania a zaokrhlovania na najbližšie od nuly.
-- `SqlType`: 19 vestavaných typov PostgreSQL, rozšírené typy bez znaku a s vyššou bitovou šírkou (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`) ako aj `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` z MariaDB a Oracle; obojsmerné mapovanie `oid` / `from_oid`, rozšírené typy zároveň ponúkajú priame aj inverzné mapovanie OID polí.
-- `OidMap`: natívne OID PostgreSQL a pevný rozsah rozšírenia `EXT_BASE`.
+- `PgNumeric`: konečné desatinné čísla plus `NaN`, `Infinity`, `-Infinity`; usporiadanie zodpovedá PostgreSQL; podporuje parsovanie, formátovanie a zaokrúhľovanie od nuly (half-away-from-zero).
+- `SqlType`: vstavané typy PostgreSQL 19, bez znamienka a rozšírené široké typy (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), plus typy MariaDB a Oracle `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` sú obojsmerné a rozšírené typy navyše obsahujú dopredné a spätné zobrazenia OID polí.
+- `OidMap`: natívne OID PostgreSQL a pevný rozsah rozšírení `EXT_BASE`.
 
-### Dátový model
+### Datový model
 
-- `Datum<'a>`: referenciálne textové reťazce, byte reťazce a čísel
-- `OwnedDatum`: vlastní text, bytový reťazec a vektor, možno ho opäť požičať ako `Datum`.
-- `PgInterval`: trojčlenné vyjadrenie v mesiacoch, dňoch a mikrosekundách pre PostgreSQL `interval`; mesiac a deň sú kalendárne veličiny, nie pevné trvanie.
-- `RowSlice<'a>`: riadok, ktorý `SmallVec` inline ukladá 16 hodnôt.
-- `BatchChunk`: vyrovnávacia pamäť stĺpcov s pevnou šírkou, bitová mapa nulových hodnôt a `SelVec` na výber aktívnych riadkov; `SelVec` podporuje výber všetkých aj bitové masky.
+- `Datum<'a>`: požičiava text, bajtové reťazce a číselné hodnoty pre dekódovanie bez kopírovania; zahŕňa aj `Date` (počet dní od Unix epochy), `Time` / `TimeTz` (mikrosekundy), `Interval`, `Vector`, `Oid` a `Jsonb`.
+- `OwnedDatum`: vlastní text, bajtové reťazce a vektory a možno ho opäť požičať ako `Datum`.
+- Trojzložková reprezentácia PostgreSQL typu `interval` v mesiacoch, dňoch a mikrosekundách, pričom mesiace a dni sú kalendárne veličiny, nie pevné časové úseky.
+- Riadok, ktorý inline uloží 16 hodnôt do `SmallVec`.
+- Pevne šírky buffer stĺpca, bitmapa null hodnôt a `SelVec` na výber aktívnych riadkov; `SelVec` podporuje výber všetkých aj bitovú masku.
 
 ### Časový limit
 
-- `TimeoutKind`: päť typov časových limitov – príkaz, transakcia, nečinnosť v rámci transakcie, čakanie na zámok a nečinnosť relácie; `sqlstate` a `message` zodpovedajú SQLSTATE a pôvodnému textu v PostgreSQL 19, `is_fatal` rozlišuje `ERROR` a `FATAL`.
-- `TimeoutCeiling`: pevný horný limit nastavený na úrovni zákazníka, databázy alebo úlohy; `strict_multi_tenant` určuje predvolenú hodnotu pre izoláciu viacerých zákazníkov; `0` znamená, že na danej úrovni nie je limit. `validate_child` odmieta konfiguráciu podúrovne, ktorá je menej prísna než nadradená úroveň; `validate_explicit_set` pri nenulovej hodnote nadradenej úrovne odmieta hodnoty prekračujúce limit aj explicitne nastavené `0` (namiesto toho sa použije dedenie cez `RESET`); `clamp_to` počas prevádzky prispôsobí existujúcu konfiguráciu hodnotám nadradenej úrovne.
-- `TimeoutCfg`: časové limity požadované reláciou; `0` znamená, že žiadny limit nebol požadovaný, a nemožno ním obísť žiadny nenulový horný limit.
-- `EffectiveTimeout`: `resolve` berie minimálnu nenulovú hodnotu z požiadavky relácie a zo štyroch úrovní – zákazníka, databázy a úlohy; `lock_ttl_cap_ms` určujú iba posledné tri úrovne a neexistuje globálny horný limit na úrovni procesu.
-- `resolve_conn_limit`: berie minimálny platný horný limit pripojení z troch úrovní – zákazníka, databázy a úlohy; `0` a záporné hodnoty znamenajú, že na danej úrovni nie je limit alebo sa používa dedenie; ak žiadna z troch úrovní limit nenastaví, vráti sa `0`.
-- `TimeoutBudget`: tri skupiny časových bodov ukončenia typu `Instant` pre príkazy, transakcie a zámky; poskytuje `effective_deadline`, `remaining_ms`, `remaining_dur` a `expired_kind`; pri rovnosti má prednosť zámok a časový limit transakcie sa hlási skôr, pretože ide o `FATAL`.
+- `TimeoutKind`: Päť kategórií časových limitov — príkaz, transakcia, nečinnosť v transakcii, čakanie na zámok a nečinnosť relácie. `sqlstate` a `message` zodpovedajú SQLSTATE a pôvodnému textu správy v PostgreSQL 19; `is_fatal` rozlišuje `ERROR` od `FATAL`.
+- `TimeoutCeiling`: Pevný horný limit stanovený na úrovni organizácie, databázy alebo úlohy. `strict_multi_org` určuje predvolenú hodnotu pre izoláciu viacerých organizácií; `0` znamená, že na danej úrovni nie je žiadny limit. `validate_child` odmieta nastavenie na podradenej úrovni, ktoré je voľnejšie než nadradené; `validate_explicit_set` odmieta hodnoty mimo rozsahu aj explicitné `0`, keď nadradená úroveň má nenulovú hodnotu (namiesto toho použite `RESET` na dedičné prebratie); `clamp_to` počas behu sprísňuje existujúce nastavenia až po horný limit nadradenej úrovne.
+- `TimeoutCfg`: Hodnota časového limitu požadovaná reláciou; `0` znamená, že nie je požadovaná a nemožno ňou obísť žiadnu nenulovú hornú hranicu.
+- `EffectiveTimeout`: `resolve` vyberie najmenšiu nenulovú hodnotu zo štyroch úrovní — požiadavka relácie, organizácia, databáza a úloha; `lock_ttl_cap_ms` určujú výlučne posledné tri úrovne, pričom neexistuje globálny limit na úrovni procesu.
+- `resolve_conn_limit`: Vyberie najmenší efektívny limit počtu pripojení medzi úroveň organizácie, databázy a úlohy; `0` alebo záporná hodnota znamená, že na danej úrovni nie je žiadny limit alebo sa limit dedí z nadradenej úrovne. Ak žiadna z troch úrovní limit nenastaví, vráti sa `0`.
+- `TimeoutBudget`: Tri sady lehôt typu `Instant` pre príkazy, transakcie a zámky, s exponovaným `effective_deadline`, `remaining_ms`, `remaining_dur` a `expired_kind`. V prípade rovnosti majú prednosť časové limity zámkov; časové limity transakcií sa zobrazujú ako prvé, pretože majú úroveň `FATAL`.
 
-### Chyby a nástroje
+### Chyby a pomocné nástroje
 
-- `Error`: klasifikovaná chyba; `sqlstate` mapuje SQLSTATE v PostgreSQL, `is_retryable` označuje konflikt, ktorý možno opätovne skúsiť, `to_pg_diag` prevádza na online diagnostiku.
-- `PgDiag`: mapuje polia `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` v `ErrorResponse` PostgreSQL v3 a poskytuje `with_detail`, `with_hint`, `with_position`, `with_object` a konštruktory pre bežné chyby.
-- `pg_err`: 269 konštánt SQLSTATE a 3603 šablón chybových správ generovaných nástrojom `tool/pgErrSync.js` z PostgreSQL 19; `lookup_errmsg_sqlstate` podľa fragmentov doslovných hodnôt nájde správu a vráti príslušný SQLSTATE.
-- `Result<T>`: alias pre výsledok, ktorý vždy používa `Error`.
-- `crc32`, `now_us`: záznam kontrolnej sumy a hrubozrnné hodiny s rozlíšením na mikrosekundy.
+- `Error`: Chyby zoradené podľa kategórií. `sqlstate` zodpovedá SQLSTATE v PostgreSQL, `is_retryable` označuje konflikty, ktoré možno opätovne skúsiť, a `to_pg_diag` konvertuje chybu na diagnostickú správu pre sieťové rozhranie.
+- `PgDiag`: Mapuje polia `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` v odpovedi `ErrorResponse` verzie 3 protokolu PostgreSQL; poskytuje metódy `with_detail`, `with_hint`, `with_position`, `with_object` a konštruktory pre bežné prípady chýb.
+- `pg_err`: 269 konštánt SQLSTATE a 3 603 šablón chybových hlásení vygenerovaných z PostgreSQL 19 pomocou `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` porovnáva hlásenia podľa doslovných fragmentov a vracia SQLSTATE.
+- `Result<T>`: Alias výsledku, ktorý vždy používa `Error`.
+- `crc32`, `now_us`: Zaznamenávajú kontrolné súčty a hrubozrnné hodiny s mikrosekundovým rozlíšením.

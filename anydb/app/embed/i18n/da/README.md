@@ -1,11 +1,11 @@
 # anydb
 
-`anydb` er anydbs indlejrede engine-crate: Den sammensætter inden for samme proces »én Infra/CDC/GC-kern + N SQL-arbejdskerner« og kalder direkte på catalog, executor og TiKV-klienten, uden at bruge PostgreSQL Wire-encoder/decoder.
+`anydb` er anydbs indlejrede motor-kredsløb: det sammensætter "én Infra/CDC/GC-kern + N SQL-arbejdskerner" i proces, kalder direkte på kataloget, eksekutoren og TiKV-klienten, og omgår PostgreSQL Wire-kodning/afkodning.
 
-Den løser to typer problemer:
+Det løser to kategorier af problemer:
 
-- Applikationer eller tests skal kunne køre en ægte multitenant-SQL-engine i samme proces uden at medføre netværks- og protokolloverhead;
-- Vagtprocessen `anydbd` har brug for en genbrugelig runtime-basis: kernevælg, binding, fejlbredning på tværs af kerner, faktureringssamling og elegant nedlukning er alle samlet her.
+- Applikationer eller tests skal kunne køre en ægte SQL-motor med flere organisationer i samme proces uden netværks- eller protokolloverhead;
+- `anydbd`-dæmonen har brug for et genanvendeligt runtime-underlag: kernevalg, binding, broadcast af kryds-kerne-ugyldiggørelse, faktureringsaggregering og gradvis nedlukning er alt sammen centraliseret her.
 
 ## Hurtig start
 
@@ -14,7 +14,7 @@ use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // Føj endnu 1 Infra-kern til, i alt 3 kerner
+cfg.worker_core_cnt = 2; // tilføjer 1 Infra-kern, 3 kerner i alt
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` har kun én instanceplads i den aktuelle tråd. Gentagen oprettelse returnerer `Error::DuplicateInstance`, og en ny instance kan oprettes igen efter den første er destrueret.
+`AnyDbInstance` har én enkelt instansplads pr. tråd. Forsøg på at skabe en duplikeret instans returnerer `Error::DuplicateInstance`; instansen kan genskabes efter, at den første er fjernet.
 
-## Kernetyper
+## Kerntyper
 
-- `AnyDbInstance`: Besidder Infra-kernen og `worker_core_cnt` arbejdskerner; står for kernevælg, ordnet CDC-fejlsbredning, fakturering og kontrolkøer.
-- `SessionHandle`: Et `!Send`-indlejret SQL-håndtag bundet til den aktuelle reactor. Sætninger eksekveres via `anydb_parser -> anydb_plan -> anydb_exec`, virtuelle tabeller syntetiseres af `anydb_sysview`, og `EXPLAIN` renderes af `anydb_gen`; understøtter JOIN mellem flere tabeller, `WHERE`, aggregering, vinduesfunktioner, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, eksplícite transaktioner og udvidede protokollparametre.
-- `PgTenantAuth`: Loginanalyse og forbindelsescertificering baseret på `TenantPlane`. Routing sker i rækkefølgen TLS SNI, `tenant`-parameteren, `user@tenant` og standardtenanten, og `SYS_CONN_LEASE` håndterer grænser for antallet af forbindelser på tenant-/database-/rolle-niveau.
-- `EmbedSqlSession`: Implementerer `SqlSessionSpi` og gør det muligt for `pg/server` direkte at drive PG Wire-forbindelser.
-- `EmbedReplBackend`: Implementerer `ReplBackend` i `pg/repl`; slots og snapshot-niveauer håndteres atomært med optimistic Percolator-transaktioner via compare-and-put, og ændringsstrømmen stammer fra CDC i samme keyspace.
-- `UsageFlushMsg`: En faktureringsbrik fra `Copy`, som sendes fra arbejdskernen til Infra-kernen via `hio::chan`.
+- `AnyDbInstance`: ejer Infra-kernen og `worker_core_cnt` arbejdskerner; ansvarlig for kernevalg, ordnet CDC-broadcast af ugyldiggørelse, fakturering og kontrolkøer.
+- `SessionHandle`: et `!Send`-indlejret SQL-håndtag bundet til den aktuelle reaktor. Sætninger eksekveres via `anydb_parser -> anydb_plan -> anydb_exec`; virtuelle tabeller syntetiseres af `anydb_sysview`, og `EXPLAIN` gengives af `anydb_gen`. Understøtter JOIN mellem flere tabeller, `WHERE`, aggregering, vinduesfunktioner, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, eksplícite transaktioner og udvidede protokolparametre.
+- `PgOrgAuth`: login-afklaring og forbindelsesadgang baseret på `OrgPlane`, routing i rækkefølgen TLS SNI, `org`-parameter, `user@org` og standardorganisation samt håndhævelse af forbindelsesgrænser på organisations-/database-/rolle-niveau via `SYS_CONN_LEASE`.
+- `EmbedSqlSession`: implementerer `SqlSessionSpi`, så `pg/server` direkte kan styre den over PG Wire-forbindelser.
+- `EmbedReplBackend`: implementerer `ReplBackend` fra `pg/repl`; slots og snapshot-watermarks bruger optimistiske Percolator-transaktioner til atomær compare-and-put, hvor ændringsstrømmen stammer fra CDC for det samme nøgleområde.
+- `UsageFlushMsg`: et `Copy`-faktureringssegment, der sendes fra arbejdskerner til Infra-kernen via `hio::chan`.
 
-## Funktionsgating
+## Funktionsgates
 
-`pg`-feature aktiverer den fulde SQL-udførelseskæde, Tier-2, fuldtekstsøgning og partitionering samt afhængigheder som `sql/*`, `anydb_fts` og `anydb_partition`; `mariadb`, `oracle` og `valkey` registrerer i øjeblikket kun deres respektive `EngineModuleSpi`-deskriptorer og medfører ikke SQL-stacken.
+`pg`-funktionen aktiverer den fulde SQL-udførelseskæde, Tier-2, fuldtekstsøgning og partitioneringsmuligheder, samt trækker afhængigheder som `sql/*`, `anydb_fts` og `anydb_partition` ind; `mariadb`, `oracle` og `valkey` registrerer i øjeblikket kun deres respektive `EngineModuleSpi`-beskrivere uden at trække SQL-stakken ind.
 
-Hvis der kun kræves en ikke-PostgreSQL-engine, kan man bruge `--no-default-features --features valkey` (eller `mariadb`, `oracle`): Indlejringslaget udsætter da kun konfiguration, modulbeskrivelse, runtime-metriker og faktureringsbrikker; SQL-typer som `AnyDbInstance` og `EmbedSqlSession` medtages ikke i kompileringen.
+Når der kun er behov for en ikke-PostgreSQL-motor, skal du bruge `--no-default-features --features valkey` (eller `mariadb`, `oracle`): Det indlejrede lag udsætter da kun konfiguration, modulbeskrivere, kørselsmålinger og faktureringssegmenter, mens SQL-typer som `AnyDbInstance` og `EmbedSqlSession` udelades fra kompileringen.
 
 ## Konfiguration
 
-`AnyDbConfig` omfatter keyspace, kernevælg, work_mem, TiKV 9-optimering, gRPC-komprimering, AutoID-cache, TLS, faktureringsskrivning og pladsholder for koldt lager. Hvis `pd_endpoint_li` er tom, bruges en deterministisk mock-kluster inden for processen; ellers forbindes der til PD, keyspace analysere eller oprettes, stores opdages, og en ægte TiKV-klient etableres.
+`AnyDbConfig` omfatter nøgleområde, kernevalg, work_mem, TiKV 9-optimering, gRPC-komprimering, AutoID-cache, TLS, faktureringsflush og pladsholdere til koldt lager. Når `pd_endpoint_li` er tom, bruges et deterministisk mock-cluster i processen; når den er ikke-tom, oprettes der forbindelse til PD, nøgleområdet løses eller oprettes, lagrene opdages, og der etableres en reel TiKV-klient.
 
-`tls_mode_explicit` registrerer, om tilstanden er angivet eksplícit af operatøren: Kun en udledt tilstand opgraderes til `allow`, når certifikaterne er komplette; eksplícit angivet `disabled` forbliver uændret. `auto_create_keyspace` bestemmer, om en keyspace skal oprettes, hvis den mangler.
+`tls_mode_explicit` registrerer, om tilstanden blev angivet eksplicit af operatøren: Kun en udledt tilstand opgraderes til `allow`, når certifikater er tilgængelige, mens en eksplicit `disabled` forbliver uændret. `auto_create_keyspace` styrer, om nøgleområdet skal oprettes, hvis det mangler.
 
 Vigtige begrænsninger:
 
-- `default_tenant_timeout` er kun en skabelon for oprettelsestiden ved `CREATE TENANT`; standardværdien `0` betyder ingen begrænsning, og der findes ingen global, fast timeout-grænse under kørsel.
-- Sessionstimen udvælges som den mindste ikke-nul-værdi på tværs af tenant-, database-, rolle- og sessionsniveau. Hverken `SET ... = 0` eller meget store værdier kan overskride den ikke-nul-grænse, der er fastsat på et højere niveau.
-- `autoid` har standardværdierne `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768` og `max_step_i32 = 4096`.
+- `default_org_timeout` er kun en skabelon ved oprettelse af `CREATE ORG`; standardværdien `0` betyder ingen begrænsning. Der findes ingen global hård øvre tidsgrænse under kørsel.
+- Sessionens timeout bestemmes ved at tage det mindste ikke-nulbeløb blandt organisations-, database-, rolle- og sessionsniveauet; `SET ... = 0` eller en for stor værdi kan ikke overskrive en øvre grænse på et højere niveau.
+- Standardværdier for `autoid`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
 - `cold_store` har standardværdien `None`.
 
-## Semantik for sætningsudførelse
+## Semantik for udførelse af udsagn
 
-- En `SimpleQuery` kan indeholde flere sætninger: `execute_simple` eksekverer dem én efter én efter de grænser, parseren angiver, returnerer outputtet for hver sætning og stopper ved den første fejl. En fejl i en eksplícit transaktion ruller den aktuelle transaktion tilbage og fører til `Failed`-tilstanden. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` opretholder savepoint-dybden inden for den aktuelle transaktion; brug uden for en transaktion returnerer `25P01`; `BEGIN ISOLATION LEVEL ...` indleder en transaktion med det anmodede isolationsniveau, og skrive-skævhed i serialiserede transaktioner afvises ved commit via predikatkontrol og returnerer `40001`.
-- En suspenderet portal materialiseres alle rækker ved den første `Execute` og cachés; efterfølgende `Execute`-kald skiver kun det angivne offsetinterval og genafspiller ikke DML. Timeout kontrolleres før binding.
-- Dataændrende CTE'er eksekverer først `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materialiserer de returnerede rækker som en `VALUES`-relation, hvorefter hovedsætningen eksekveres; CTE'er med ændringer uden `RETURNING` understøttes ikke. I en implicit transaktion committes hele sætningen inden for den samme transaktion.
-- SQL-arkursorer materialiseres inden for en transaktion via `DECLARE ... CURSOR FOR`; `FETCH`/`MOVE` understøtter `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` og `BACKWARD`; `CLOSE` lukker en enkelt eller alle arkursorer; ved commit eller rollback lukkes arkursorer, der ikke holdes fast; `WITH HOLD` returnerer `0A000`.
-- Udtryk som `now()`, `current_timestamp` og andre sætningsbårne tidsværdier forbliver konsistente på tværs af alle rækker og udtryk i den samme sætning.
+- En `SimpleQuery` kan indeholde flere udsagn: `execute_simple` udfører dem ét ad gangen ved de grænser, parseren angiver, returnerer outputtet for hvert udsagn og stopper ved den første fejl. En fejl inden for en eksplicit transaktion ruller den aktuelle transaktion tilbage og overgår til `Failed`-tilstanden. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` vedligeholder savepoint-dybde inden for den aktuelle transaktion; brug af dem uden for en transaktion returnerer `25P01`. `BEGIN ISOLATION LEVEL ...` starter en transaktion på den anmodede isolationsniveau; write-skew i serialiserbare transaktioner afvises ved commit via predikatvalidering og returnerer `40001`.
+- En afventende Portal materialiserer og cacher alle rækker ved den første `Execute`; efterfølgende `Execute`-opkald udsletter kun efter offset og genafspiller ikke DML. Timeouts kontrolleres før binding.
+- Data-ændrende CTE'er udfører først `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materialiserer de returnerede rækker til en `VALUES`-relation og udfører derefter hovedudsagnet; ændrende CTE'er uden `RETURNING` understøttes ikke. Under implícite transaktioner committes hele udsagnet inden for samme transaktion.
+- SQL-cursorer materialiseres inden for en transaktion via `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` understøtter `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` og `BACKWARD`. `CLOSE` lukker en enkelt cursor eller alle cursorer. Ikke-holdte cursorer lukkes ved commit eller rollback. `WITH HOLD` returnerer `0A000`.
+- Udsagnstidsstempler som `now()` og `current_timestamp` forbliver konsistente på tværs af alle rækker og udtryk inden for samme udsagn.
 - DML uden `RETURNING` genererer stadig `INSERT 0 N`, `UPDATE N` og `DELETE N` baseret på det faktiske antal påvirkede rækker.
-- `ON CONFLICT DO UPDATE` tager udgangspunkt i den konfliktende række og overskrider kun `SET`-kolonner; `EXCLUDED` og kolonner i måltabellen kan begge indgå i udtrykket; når `anydb.on_conflict_defer_autoid` er aktiveret, proberes primærnøgle- og unikke-indexkonflikter først, derefter allokeres AutoID; en mislykket skrivning ruller den seneste allokering tilbage. En anden gang samme konfliktmål rammes inden for den samme kommando returneres `21000`; `DO UPDATE`, `DO SELECT` og `MERGE` medbringer hver sin oprindelige PostgreSQL-fejlmeddelelse.
+- `ON CONFLICT DO UPDATE` overskriver kun de `SET`-kolonner fra den konfliktende rækne. Både `EXCLUDED`- og måltabelkolonner kan deltage i udtryk. Når `anydb.on_conflict_defer_autoid` er aktiveret, registreres primærnøgle- og unikke indekskonflikter først, før AutoID tildeles. En skrivefejl ruller den sidste AutoID-tildeling tilbage. Et andet hit på samme konfliktmål inden for samme kommando returnerer `21000`. `DO UPDATE`, `DO SELECT` og `MERGE` har hver sin PostgreSQL-native fejlbesked.
 
-## Tier-2-funktioner
+## Tier-2-funktionaliteter
 
-`SessionHandle` behandler en række udvidede sætninger før planneren:
+`SessionHandle` behandler et sæt udvidelsesudsagn før planlæggeren:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` og parametrelos `SELECT func()` kompileres og udføres af `anydb_plpgsql`. Den nuværende vært udfører kun kontrolflow, tildelinger, `RAISE` og udtryk; indlejret SQL i funktioner giver `0A000`.
-- `CREATE TRIGGER` / `DROP TRIGGER` registrerer deskriptorer i `anydb_trigger`; `INSERT`/`UPDATE`/`DELETE` udløser hver én sætningsniveau-`BEFORE`/`AFTER`-trigger per hændelse før og efter; simple forespørgsler og udvidet forespørgselsprotokol følger samme triggersti; trigger på radniveau og med transitionstabeller kræver stadig udvikkerens radpipeline.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` opretter `anydb_partition`-kataloget; `partition_for(table, key)` returnerer den ramte fysiske partition.
-- `to_tsvector(...) @@ to_tsquery(...)` evalueres direkte af `anydb_fts`; parametre opdeles på top-niveau-kommaer, kommaer inde i strenge splittes ikke; `LISTEN`/`UNLISTEN`/`NOTIFY` distribueres via en sessionslyttetabel i motoren, `take_notification_li()` henter leverede meddelelser. `NOTIFY` leveres kun ved transaktionscommit; rollback eller fejl i en sætning kasserer de midlertidigt gemte elementer. `rls_visible(table, cmd, ...)` afgør rækkevisibilitet ved hjælp af `RlsPolicy`/`RlsPlan`.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` og parameterløse `SELECT func()` kompileres og udføres af `anydb_plpgsql`. Værten udfører i øjeblikket kun kontrolstrøm, tildelinger, `RAISE` og udtryk. Indlejret SQL i en funktionsbrødkrop returnerer `0A000`.
+- `CREATE TRIGGER`/`DROP TRIGGER` registrerer deskriptorer til `anydb_trigger`. Før og efter `INSERT`/`UPDATE`/`DELETE` udløses udregningstrins-`BEFORE`/`AFTER`-triggere én gang pr. hændelse. Enkelt- og udvidede queryprotokoller deler samme triggersti. Linjestrins- og overgangstable-triggere kræver stadig udførersens linjestrømspipeline.
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` opretter en `anydb_partition`-katalogstruktur. `partition_for(table, key)` returnerer den tilhørende fysiske partition.
+- `to_tsvector(...) @@ to_tsquery(...)` evalueres direkte af `anydb_fts`. Parametre opdeles på topniveau-kommaer. Kommaer inde i strenge opdeles ikke. `LISTEN`/`UNLISTEN`/`NOTIFY` udsendes via motorens sessionsovervågningsbord. `take_notification_li()` henter og leverer notifikationer. `NOTIFY` leveres kun ved transaktionsgennemføring. Afventende elementer kasseres ved rollback eller udfald. `rls_visible(table, cmd, ...)` bestemmer linjesynlighed ud fra `RlsPolicy`/`RlsPlan`.
 
 ## Topologi og nedlukning
 
-`new()` vælger kerne via `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`; når `pin_cpu_li` er ikke-tom, bruges `Placement::PinList`. Hvis en begrænset container afviser CPU-binding, bevares den valgte kerne, og der registreres én eksplicit advarsel.
+`new()` vælger en kerne via `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Når `pin_cpu_li` ikke er tom, bruges `Placement::PinList`. Hvis CPU-binding afvises i en begrænset container, beholdes den valgte kerne, og en enkelt eksplicit advarsel udmeldes i loggen.
 
-`run_topology()` bruger `hio::run_each` til at starte de faktiske `N + 1` pindede tråde: hver tråd kalger internt `pin_verify`; Infra-kernen indsamler `CoreState` fra hver arbejdskerne, overdrager de modtagepunkter, som `ChangeWatcher` har udskilt, til den tilhørende arbejdskerne, komprimerer faktureringssegmenter og fremrykker GC-sikkerhedspunkter i det faktiske cluster. Hver arbejdskerne opretter sin egen motor og kører den arbejdscyklus, som kalderen angiver.
+`run_topology()` bruger `hio::run_each` til at starte de faktiske `N + 1` tildelte tråde. Hver tråd kaller intern `pin_verify`. Infra-kernen indsamler `CoreState` fra alle worker-kerner, udlever modtageendepunkterne opsplittet fra `ChangeWatcher` til de tilsvarende worker-kerner, afslutter faktureringsstykkerne og fremrykker GC-sikre punkter på den faktiske cluster. Hver worker-kerne bygger sin egen motor og kører arbejdsløkken leveret af kalleren.
 
-Infra-kernen har eksklusivt ansvar for den ordnede katalog-CDC-pipeline, GC-koordinering og faktureringskomprimering; arbejdskernerne deler ingen skrivbar forretningsstatus. `CdcPipeline` projicerer committede ændringer som kompakte `InvalidationKey`-værdier; `ChangeWatcher` leverer dem i commit-rækkefølge til hver arbejdskernes katalog-, tenant-, AutoID- og partitionsugyldighedshåndterere; når en arbejdskernes ringbuffer er fuld, slås ændringerne sammen til én omfatte nygyldiggørelse og leveres efter genopretning, uden lydløs pakketab. Den indlejrede enkelttrådsopsætning og `run_topology` bruger den samme sæt `ChangeWatcher`-endepunkter.
+Infra-kernen ejer udelukkende den ordnede katalog-CDC-pipeline, GC-koordinering og afslutning af fakturering. Arbejderkerner deler ikke skrivbar forretningsstatus. `CdcPipeline` projicerer kommitterede ændringer til kompakte `InvalidationKey`-poster. `ChangeWatcher` leverer dem i kommitteringsrækkefølge til hver arbejderkernes katalog-, org-, AutoID- og partition-invalideringsbehandlere. Når en arbejderkernes ringkø er fuld, slås opdateringer sammen til én samlet invalidering og leveres efter genopretning, uden stille tab. Den indbyggede enkelttrådede samling og `run_topology` deler de samme `ChangeWatcher`-slutpunkter.
 
-Singleton-slots er et procesniveaus atomært flag: en anden instans i samme proces returnerer `Error::DuplicateInstance`; flagget frigives, når den første instans destrueres. `shutdown()` stopper modtagelse af arbejde og frigiver flagget; der efterlates ingen håndtag.
+Singleton-pladsen er et atomisk flag på procesniveau. En anden instans i samme proces returnerer `Error::DuplicateInstance`. Flaget frigives, efter at den første instans er fjernet. `shutdown()` stopper med at acceptere arbejde og frigiver flaget. Der produceres ingen resterende håndtag.

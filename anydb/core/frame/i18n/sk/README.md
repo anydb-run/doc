@@ -1,8 +1,8 @@
 # anydb_frame
 
-Adaptívne kompresné rámce poskytujú pre záznamy, stránky a súbory na presýpanie kódovanie LZ4 s kontrolou integrity CRC32.
+Adaptívne kompresné rámce poskytujúce kódovanie LZ4 s kontrolami integrity CRC32 pre záznamy, stránky a súbory preteku.
 
-Krátké a nekompresovateľné záťaže sa ukladajú bez úprav; rámec sa pridá iba vtedy, keď kompresia skutočne prináša úžitok. Hlavička rámca zaznamenáva pôvodnú dĺžku a IEEE CRC-32; pri rozbaľovaní sa jednotne overuje magické číslo, verzia, dĺžka a kontrolný súčet, čím sa odhalí orezanie aj poškodenie. Výsledok dekompresie má predvolený horný limit 64 MiB.
+Krátké náplne aj nekompresovateľné náplne sa ukladajú bez úprav; rámec sa pridá len vtedy, keď kompresia skutočne prináša výhodu. Hlavička rámca zaznamenáva pôvodnú dĺžku a IEEE CRC-32. Pri rozbaľovaní sa overia magické číslo, verzia, dĺžka aj kontrolný súčet, čím sa odhalí orezanie aj poškodenie. Predvolená maximálna hodnota dekomprimovaného výstupu je 64 MiB.
 
 ## Použitie
 
@@ -10,27 +10,27 @@ Krátké a nekompresovateľné záťaže sa ukladajú bez úprav; rámec sa prid
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Balenie");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Rozbaľovanie") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Kompresovateľná záťaž sa obalí do rámca"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Pri častých volaniach možno opätovne použiť tú istú vyrovnávaciu pamäť:
+Pri vysokofrekvenčných volaniach opätovne používajte rovnaký buffer:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Balenie");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
-## Rozhrania
+## Rozhranie
 
-- `Frame::pack_adaptive`: Krátke a nekompresovateľné záťaže sa vrátia bez úprav; pôvodná záťaž začínajúca magickým číslom rámca sa vždy obalí do rámca, aby boli oba formáty rozlišiteľné.
-- `Frame::pack_adaptive_into`: Zapíše do vyrovnávacej pamäte volajúceho a na opätovné použitie kompresnej vyrovnávacej pamäte slúži samostatná oblasť `scratch`; pri opakovanom komprimovaní rovnakej veľkosti sa už nepreverne na nuly.
-- `Frame::unpack`: Vstup bez rámca sa priamo požičia; vstup s rámcom sa po dekompresii vráti ako vlastné bajty.
+- `Frame::pack_adaptive`: Krátke náplne aj nekompresovateľné náplne sa vracajú bez úprav; surové náplne začínajúce magickým číslom rámca sa vždy zabalí do rámca, čím sa zabezpečí rozlíšenie oboch podôb.
+- `Frame::pack_adaptive_into`: Zápisuje do buffera volajúceho a opätovne využíva kompresný buffer prostredníctvom samostatného `scratch`; pri opakovanom komprimovaní rovnakej veľkosti už buffer nevynulováva.
+- `Frame::unpack`: Nerámcovaný vstup sa priamo požičiava; rámcovaný vstup sa dekomprimuje a vráti ako vlastnené bajty.

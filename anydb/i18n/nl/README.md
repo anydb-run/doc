@@ -1,76 +1,87 @@
 # AnyDB
 
-AnyDB is een volledig in Rust geschreven gedistribueerd multiprotocol-database, gebouwd op de [TiKV](https://github.com/tikv/tikv) sleutel-waardeopslag en per-core vergrendelvrije scheduling, met native compatibiliteit voor de vier protocollen PostgreSQL(PG), MariaDB(MySQL), Oracle(IvorySQL) en Valkey(Redis).
+AnyDB is een gedistribueerde, multi-protocol database volledig geschreven in Rust. Gebouwd op de [TiKV](https://github.com/tikv/tikv) key-value store en lock-free per-kernel scheduling, levert het momenteel PostgreSQL (PG) en Valkey (Redis) als hoofdlijn, terwijl de gedeelde org-, catalogus-, transactie-, index- en garbage-collection-basis continu wordt versterkt. MariaDB (MySQL) en Oracle (IvorySQL) behouden hun implementaties en tests, maar zijn standaard uitgeschakeld en verplaatst naar de roadmap.
 
-Het convergeert meerdere protocollen op één gedistribueerd opslag-, multitenant- en meteringsplatform, zodat er geen afzonderlijke clusters hoeven te worden onderhouden voor verschillende engines; tevens ondersteunt het soepel horizontaal schalen op een schaal van minder dan tien miljoen en het hosten van een miljoenschaal aan idle verbindingen.
+Het consolideert meerdere protocolen op een enkele gedistribueerde opslag-, multi-tenancy- en metingsbasis, waardoor het handhaven van aparte clusters voor verschillende engines niet langer nodig is. Het ondersteunt daarnaast soepele horizontale schaling tot op de schaal van tientallen miljoenen en kan miljoenen inactieve verbindingen hosten.
 
-Naast het onafhankelijk als hoofd-database draaien, kan AnyDB ook direct worden aangesloten als replica van bestaande PostgreSQL(PG), MariaDB(MySQL), Oracle of Valkey(Redis) hoofd-databases, voor off-site back-up, read-only analyse-afleiding en geleidelijke migratie.
+Naast het draaien als standalone primaire database, kan AnyDB direct worden gekoppeld als replica van een bestaande PostgreSQL (PG) of Valkey (Redis) primaire database voor offsite back-up, offloading van alleen-lezen analytics en incrementele migratie. Dezelfde mogelijkheden voor MariaDB en Oracle staan nog op de roadmap.
 
 ## Protocolondersteuning
 
-De server schakelt standaard alle protocollen in, die via Cargo feature switches naar wens kunnen worden afgezet; elk protocol luistert op een eigen poort en isoleert zijn eigen Keyspace via een configureerbare voorvoegsel, waardoor één TiKV-cluster meerdere niet-interfererende AnyDB-stanten kan hosten.
+PostgreSQL en Valkey zijn standaard ingeschakeld op de server en kunnen selectief worden ingekort met behulp van Cargo feature flags. MariaDB en Oracle maken geen deel uit van de standaard feature set en vereisen een expliciete opt-in. Elk protocol luistert op een aparte poort en isoleert zijn eigen Keyspace met behulp van een configureerbare prefix, zodat een enkele TiKV-cluster meerdere AnyDB-instanties kan hosten zonder onderling conflict.
 
-| Protocol | Standaardpoort | Feature switch | Compatibiliteit en reproductiebereik |
-| --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | PostgreSQL 19 protocol met `pgoutput` bidirectionale logische reproductie |
-| MariaDB(MySQL) | `3306` | `mariadb` | MariaDB 11.8 protocol met Binlog bidirectionale reproductie |
-| Oracle(IvorySQL) | `1521` | `oracle` | Referentie aan [IvorySQL](https://github.com/IvorySQL/IvorySQL) semantiek, TNS protocol en logische wijzigingsstroom |
-| Valkey(Redis) | `6379` | `valkey` | Valkey 9.2 protocol (standaard RESP2, ondersteunt `HELLO 3` voor upgrade naar RESP3), Lua 5.1/Function (standaard RESP2, ondersteunt `setresp(3)` om RESP3 in te schakelen) en `PSYNC2`/AOF-reproductie |
+| Protocol | Standaard poort | Feature flag | Standaard status | Compatibiliteits- en replicatiebereik |
+| --- | --- | --- | --- | --- |
+| PostgreSQL(PG) | `5432` | `pg` | Ingeschakeld | PostgreSQL 19 protocol en bidirectionele logische replicatie via `pgoutput` |
+| Valkey(Redis) | `6379` | `valkey` | Ingeschakeld | Valkey 9.2 protocol (RESP2 standaard, met RESP3-upgrade via `HELLO 3`), Lua 5.1/Function (RESP2 standaard, met RESP3 ingeschakeld via `setresp(3)`), en `PSYNC2`/AOF-replicatie |
+| MariaDB(MySQL) | `3306` | `mariadb` | Uitgeschakeld, roadmap | MariaDB 11.8 protocol en bidirectionele Binlog-replicatie |
+| Oracle(IvorySQL) | `1521` | `oracle` | Uitgeschakeld, roadmap | Semantiek gebaseerd op [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS protocol en logische change streams |
 
-Einde-voor-einde regressietests voor hoofdvloei-compatibiliteit, open source applicaties en beheertools bevinden zich in [compat](https://atomgit.com/anydb/compat).
+End-to-end regressietests die de kernwerkstroom-compatibiliteit met open-source toepassingen en administratietools dekken, zijn beschikbaar in [compat](https://atomgit.com/anydb/compat).
 
-## Replica's en off-site back-up
+## Replicas en offsite back-up
 
-Via de native reproductiestromen van de diverse protocollen kan AnyDB data synchroniseren als replica zonder de bestaande bedrijfs-hoofd-database of applicatiecode te wijzigen:
+Door de native replicatiestroom van elk protocol te verwerken, kan AnyDB gegevens synchroniseren als replica zonder de bestaande primaire databases of applicatiecode te wijzigen:
 
-- Off-site rampenherstel: abonneer op wijzigingen van de upstream hoofd-database in een ander datacenter en persisteer centraal naar dezelfde TiKV-cluster.
-- Read-only en rapportafleiding: behandelt read-only bedrijfsquery's, statistiekinduiker en back-up ophalen, en verlicht de belasting van de bron-hoofd-database.
-- Bidirectionale lusvoorkoming en geleidelijke overgang: voorkomt reproductielopen via transactie-bron-identificatie; ondersteunt gedubbelde schrijver-vergelijking en overgangsdrillingen tijdens migratie.
+- Offsite rampenherstelback-up: abonneer op wijzigingen vanuit een upstream primair over datacenters en bewaar deze centraal in dezelfde TiKV-cluster.
+- Read-only en rapportage-offloading: verwerk read-only zakelijke queries, statistische exporten en back-up-opvragingen om de belasting van de bronprimair te verminderen.
+- Bidirectionale lusvoorkoming en gefaseerde cutover: gebruik transactieherkomstidentificatoren om replicatielussen te voorkomen, met ondersteuning voor dual-write-vergelijkingen en cutover-oefeningen tijdens migratie.
 
-## Multitenancy en governance
+## Multi-tenancy en governance
 
-- Tenant- en database-isolatie: ondersteunt `u64`-niveaus tenanten- en `u64`-niveaus database-identificatoren; idle tenanten verbruiken slechts ~1 KB metadata, zonder aparte threads of lege Regions.
-- Verbindingsplanning en dehydratie: per-core binding en vergrendelvrije netwerk-eventloops gebaseerd op [hio](https://crates.io/crates/hio); de staat van idle verbindingen kan gedehydrateerd en geparkeerd worden om de geheugenvloer onder controle te houden.
-- Vierlaagse timeout-governance: per tenant, database, gebruiker en sessie wordt de kleinste niet-nulwaarde als timeoutbeperking aangehouden, die langzame query's en lange transacties uniform begrenst.
-- Gebruikstoezegging: real-time statistieken van lezing, schrijving, berekening en opslag per tenant, per database en per gebruiker, die het opbouwen van een multitenant-verrekeningsstelsel vergemakkelijkt.
+- Organisatie- en database-isolatie: ondersteunt `u64`-organisatieidentificatoren en `u64`-databaseidentificatoren. Een inactieve organisatie verbruikt slechts ongeveer 1 KB metadata en heeft geen toegewezen threads of lege Regions.
+- Verbindingsschedulering en dehydratatie: implementeert per-core pinning en lock-free netwerk-eventloops met behulp van [hio](https://crates.io/crates/hio). De staat van inactieve verbindingen kan worden gedehydrateerd en geparkeerd om de ondergrens van het geheugengebruik onder controle te houden.
+- Viertraps timeout-governance: de kleinste niet-nul waarde over de niveaus organisatie, database, gebruiker en sessie wordt gebruikt als timeoutlimiet, waardoor uniforme beperkingen worden gesteld aan langzame queries en langlopende transacties.
+- Verbruiksmeting en kostentoewijzing: biedt real-time statistieken over leest- en schrijfoperaties, compute- en opslagverbruik per organisatie, database en gebruiker, waardoor het eenvoudig is om een multi-organisatie factureringssysteem te bouwen.
 
-## Massale containers en Chinees woordsegmentatie
+## Containers op enorme schaal en Chinese woordsplitsing
 
-- Containeropslag op honderdmiljoenen-schaal: Hash, Set, ZSet, List, Stream en Bitmap in Valkey(Redis) worden opgesplitst per versie-subkeys en in TiKV opgeslagen; het verwijderen van grote containers wordt via versieschakeling in combinatie met achtergrond-async opruiming voltooid; blokkerende wachtrijen worden aangezet via wijzigingsstromen en inter-core meldingen.
-- Chinees woordsegmentatie en full-text search: SQL full-text search en Valkey search delen [mcut](https://crates.io/crates/mcut) voor Chinees woordsegmentatie en [lexf](https://crates.io/crates/lexf) voor woordvormnormalisatie om omgekeerde indexen te bouwen.
+- Opslag voor honderden miljoenen containers: Hash-, Set-, ZSet-, List-, Stream- en Bitmap-containers in Valkey (Redis) worden opgesplitst in versiebeheerde subkeys en opgeslagen in TiKV. Grote containers worden verwijderd door versieschakeling gecombineerd met asynchrone achtergrondopruiming, terwijl wake-ups voor blokkerende wachtrijen worden aangedreven door wijzigingsstromen en intercore-meldingen.
+- Chinese woordsplitsing en full-text search: zowel SQL full-text search als Valkey Search maken gebruik van [mcut](https://crates.io/crates/mcut) voor Chinese woordsplitsing en [lexf](https://crates.io/crates/lexf) voor normalisatie van woordvormen om geinverteerde indexen op te bouwen.
+
+## Roadmap: MariaDB en Oracle
+
+De voor gebruikers zichtbare leveringsomvang voor deze fase omvat PostgreSQL, Valkey en de gedeelde basis. De MariaDB- en Oracle-protocollen, dialecten, systeemweergaven, replicatie- en compatibiliteitssuites blijven in de repository en de regressiepoort, maar maken geen deel uit van de standaarddistributie:
+
+- De standaard-Cargo-features van `app/srv` en `app/embed` bevatten alleen `pg`, `valkey`, `builtin_all` en `pg_abi`; voor het bouwen van MariaDB of Oracle is een expliciet `mariadb`- of `oracle`-feature vereist.
+- Container- en lokale ontwikkelingsconfiguraties stellen `mariadb.enabled` en `oracle.enabled` standaard in op `false`; specifieke integratieconfiguraties kunnen ze weer inschakelen.
+- De taakkaarten hiervoor staan onder `issue/next/`, gegroepeerd per compatibiliteitssuite, beheer, replicatie, ecosysteemtoepassingen en prestaties. De huidige hoofdlijn plant geen gelijktijdige werkstromen hiervoor in.
+- `./test.sh` en `./sh/clippy.sh` blijven `--all-features` gebruiken, waardoor bestaande tests voor beide engines een regressiepoort blijven in plaats van een huidig acceptatiedoel.
+
+Om ze opnieuw in te schakelen, moet eerst de P0/P1-achterstallige taken van PostgreSQL, Valkey en de gedeelde basis zijn afgehandeld, moet er ten minste één reproduceerbaar acceptatiepad voor een echte applicatie worden geleverd, en moet worden bevestigd dat ze de gedeelde executor- of protocolpaden niet opnieuw overnemen.
 
 ## Modulestructuur
 
-| Map | Verantwoordelijkheid |
+| Directory | Verantwoordelijkheden |
 | --- | --- |
-| `core/` | Protocol-onafhankelijke types, arithmetische codering, tuple-serialisatie en vectorisatie expressie-evaluatie |
+| `core/` | Protocol-agnostieke types, rekenkundige codering, tupelserialisatie en gevektoreerde expressie-evaluatie |
 | `codec/` | Binaire codering en codegeneratietools |
-| `kv/` | TiKV gRPC transportlaag, stroombeheersing, Keyspace-handelen en transactie-coördinatie |
-| `engine/` | Map-metadata, AutoID, indexen, transactieopslag, online DDL, partities en full-text search |
-| `pg/` | PostgreSQL wire protocol, netwerktoegang, SPI, logische reproductie en server |
-| `sql/` | SQL parsing, optimalisatie, uitvoeringsplanaanmaak, systeemweergaven, procedurele taal en triggers |
-| `plugin/` | Ingebouwde extensieplugins en PG C ABI-compatibele adapter |
-| `app/` | Ingebouwde runtime, service daemon en commandoregeltools |
-| `tests/` | Kerncompatibiliteitstevenementen en einde-voor-einde validatiegevalen |
+| `kv/` | TiKV gRPC-transportlaag, flow control, Keyspace-handling en transactiecoördinatie |
+| `engine/` | Catalogusmetadata, AutoID, indexen, transactionele opslag, online DDL, partitieverdeling en full-text search |
+| `pg/` | PostgreSQL-wireprotocol, netwerk-ingress, SPI, logische replicatie en server |
+| `sql/` | SQL-parsing, optimizer, generatie van uitvoeringsplannen, systeemweergaven, procedurele talen en triggers |
+| `plugin/` | Ingebouwde extensieplugins en compatibiliteitsadapters voor de PG C ABI |
+| `app/` | Ingebouwde runtime, servicedaemon en opdrachtregeltools |
+| `tests/` | Kerncompatibiliteitsevaluaties en end-to-end-validatietestgevallen |
 
-## Snelle containerstart
+## Snel aan de slag met containers
 
-Kloon de aparte [AnyDB container-deployrepositorie](https://github.com/anydb-run/docker) om met één klik een demo-cluster of een lokale ontwikkelomgeving met ingebouwde console te proberen:
+Kloon het zelfstandige [AnyDB-containerimplementatie repository](https://github.com/anydb-run/docker) om met één klik een demonstratiecluster of een lokale ontwikkelomgeving met een ingebouwde console op te zetten:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimaal demo-cluster (gegevens persistent gemount in ./data/pd en ./data/tikv)
-mkdir -p data/pd data/tikv && docker compose up -d
+# Minimaal kerncluster (gegevenspersistentie gemount op ./data/pd en ./data/tikv)
+./up.js
 
-# Of start de lokale one-click ontwikkelomgeving met een pgAdmin-console zonder wachtwoord
-cd dev && ./up.js
+# Of start de lokale ontwikkelomgeving met één klik, inclusief pgAdmin 4 zonder wachtwoord en de phpMyAdmin-console
+./dev.js
 ```
 
-Voor netwerken in China kun je in plaats daarvan het AtomGit-adres `https://atomgit.com/anydb/docker.git` gebruiken; voor meer configuratie- en parameterinformatie zie [docker](https://atomgit.com/anydb/docker).
+Voor netwerken op het vasteland van China kunt u in plaats daarvan de AtomGit-URL `https://atomgit.com/anydb/docker.git` gebruiken; zie [docker](https://atomgit.com/anydb/docker) voor meer informatie over configuratieopties en parameters.
 
-## Compileren en uitvoeren
+## Bouwen en uitvoeren
 
 ```bash
 ./init.sh
@@ -82,7 +93,7 @@ target/debug/anydbd --config anydb.nt
 ./test.sh
 ```
 
-Het configuratiestandje gebruikt het [NestedText](https://nestedtext.org/) formaat (geparst door [serde_nt](https://crates.io/crates/serde_nt)):
+Configuratiebestanden gebruiken het [NestedText](https://nestedtext.org/)-formaat en worden geparseerd door [serde_nt](https://crates.io/crates/serde_nt):
 
 ```nt
 keyspace: anydb
@@ -90,19 +101,19 @@ auto_create_keyspace: true
 worker_core_cnt: 4
 plain_listen: 127.0.0.1:5432
 admin_listen: 127.0.0.1:9187
-default_tenant_timeout: 0
+default_org_timeout: 0
 tls_mode: allow
 tikv:
   pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace`: naam van de API v2 Keyspace.
-- `auto_create_keyspace`: of de Keyspace automatisch via PD wordt aangemaakt wanneer deze ontbreekt.
-- `worker_core_cnt`: aantal werkkernen; er wordt automatisch 1 infrastructuurkern toegekend voor CDC en GC.
-- `plain_listen`: luisteradres voor de onversleutelde service.
-- `admin_listen`: luisteradres voor beheer- en monitoringindicatoren.
-- `default_tenant_timeout`: standaard timeoutsjabloon voor nieuwe tenanten (milliseconden, `0` betekent geen beperking).
-- `tls_mode`: transportsbeveiligingsmodus, ondersteunt `disabled`, `allow`, `require`.
-- `tikv.pd_endpoint_li`: komma-gescheiden lijst van PD-knoopadressen.
+- `keyspace`: Naam van de Keyspace voor API v2.
+- `auto_create_keyspace`: Geeft aan of de Keyspace automatisch via PD wordt aangemaakt als deze ontbreekt.
+- `worker_core_cnt`: Aantal worker-cores. Er wordt automatisch één extra infrastructuur-core toegewezen voor CDC en GC.
+- `plain_listen`: Luisteradres voor diensten zonder versleuteling.
+- `admin_listen`: Luisteradres voor de beheerinterface en monitoringmetrieken.
+- `default_org_timeout`: Standaard-timeoutsjabloon voor nieuw aangemaakte organisaties, in milliseconden (`0` betekent geen limiet).
+- `tls_mode`: Modus voor transportbeveiliging; ondersteunt `disabled`, `allow` en `require`.
+- `tikv.pd_endpoint_li`: Door komma's gescheiden lijst met adressen van PD-nodes.
 
-Prestatiedruktesten en vergelijkingsresultaten staan in [bench](https://atomgit.com/anydb/bench).
+Zie [bench](https://atomgit.com/anydb/bench) voor prestatie-stresstests en vergelijkende resultaten.

@@ -1,18 +1,18 @@
 # anydb_cli
 
-`anydb` je enotna ukazovrstniška vstopna točka za anydb: hkrati je interaktivni odjemalec PostgreSQL v3, implementiran povsem v Rustu, in celovito orodje za upravljanje najemnikov, baz podatkov, vlog, replikacije ter obračunavanja. Binarna datoteka se imenuje `anydb`, crate pa `anydb_cli`. Namenoma ni odvisen od `app/embed`, zato ga je mogoče graditi vzporedno z vgrajenim pogonom.
+`anydb` je poenotena ukazno-vrstična vhodna točka za anydb: hkrati predstavlja interaktivni odjemalec v čistem Rustu za PostgreSQL v3 in celovito orodje za upravljanje organizacij, podatkovnih baz, vlog, replikacije ter obračunavanja. Izvedljiva datoteka se imenuje `anydb`, imenik pa `anydb_cli`. Namenoma ne uporablja odvisnosti od `app/embed`, zato ga je mogoče graditi vzporedno z vgrajenim pogonom.
 
-Protokolna plast neposredno ponovno uporablja razčlenjevanje okvirjev in TLS-prenos iz [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), začetne pakete, SCRAM-SHA-256 ter kodiranje in dekodiranje `RowDescription` in `DataRow` iz [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Do keyspacea in ukazov za pregled se dostopa prek PD HTTP API v2, zato ni treba zagnati izvedbenega okolja odjemalca TiKV.
+Protokolarna plast neposredno ponovno uporablja oblikovanje paketov in prenos prek TLS iz [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), začetne pakete, SCRAM-SHA-256 ter kodiranje in dekodiranje `RowDescription` in `DataRow` pa iz [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Ukazi za ključevni prostor in preverjanje stanja so dostopni prek PD HTTP API v2 in ne zahtevajo zagona časa izvrševanja odjemalca TiKV.
 
 ## Značilnosti
 
-- V enojedrnem okolju `hio` se povezave, TLS in zahtevki PD HTTP izvajajo na trenutnem jedru, brez skupnega stanja med nitmi.
-- `clap_args` skrbi za razčlenjevanje ukazne vrstice in podpira samodejni prikaz `--version` / `--help`; vsak podukaz ima lastno pomožno stran.
-- `serde_nt` bere konfiguracije v obliki NestedText; prednostni vrstni red je fiksiran: ukazna vrstica > okoljske spremenljivke > `.nt` > privzete vrednosti.
-- Avtentikacija podpira cleartext, MD5 in SCRAM-SHA-256 (RFC 5802 / 7677).
+- V okolju `hio` z enim jedrom se povezave, TLS in zahtevki PD HTTP obdelujejo na trenutnem jedru, brez skupnega stanja med nitmi.
+- `clap_args` skrbi za razčlenjevanje ukazne vrstice in podpira samodejno prikaz `--version` / `--help`; vsak podukaz ima svojo namensko stran s pomočjo.
+- `serde_nt` bere nastavitve NestedText; prednostni vrstni red je fiksno določen kot ukazna vrstica > spremenljivke okolja > `.nt` > privzete vrednosti.
+- Pristopanje podpira nešifrirano besedilo, MD5 in SCRAM-SHA-256 (RFC 5802 / 7677).
 - `--sslmode disable|allow|prefer|require|verify-ca|verify-full` in `--no-tls` nadzorujeta varnost prenosa; `--no-tls` ima najvišjo prednost.
-- Rezultati se enotno izpisujejo v obliki poravnane tabele, CSV-ja ali JSON-a; v JSON-u ohranijo izvorne tipe celih števil, realnih števil in logičnih vrednosti, preostali podatki pa se izpišejo kot nizi.
-- Ko strežnik vrne `42501`, proces konča z neničelno izstopno kodo in izpiše uporabniški HINT.
+- Rezultati se dosledno izpisujejo kot poravnane tabele, CSV ali JSON; v formatu JSON ohranjajo cela števila, števila s plavajočo vejico in logične vrednosti svoje izvorne tipe, vse druge vrednosti pa se izpišejo kot nizi.
+- Ko strežnik vrne `42501`, postopek konča z neničkovo kodo in izpiše uporabniški HINT.
 
 ## Gradnja in zagon
 
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Lahko ga tudi neposredno zaženete:
+Program lahko zaženete tudi neposredno:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -33,24 +33,24 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 | --- | --- |
 | `--host <HOST>` | Naslov PostgreSQL / anydbd, privzeto `127.0.0.1` |
 | `--port <PORT>` | Vrata, privzeto `5432` |
-| `--user <USER>` | Vloga za prijavo; lahko jo zapišete kot `role@tenant` |
-| `--password <PASSWORD>` | Geslo; če ni podano, se prebere iz `PGPASSWORD` |
-| `--database <DATABASE>` | Ciljna baza podatkov |
-| `--tenant <TENANT>` | Najemnik seje; ima prednost pred najemnikom v `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | Predpona keyspacea za API v2, privzeto `anydb` |
+| `--user <USER>` | Prijavna vloga, ki jo je mogoče zapisati kot `role@org` |
+| `--password <PASSWORD>` | Geslo; če ni navedeno, se prebere iz `PGPASSWORD` |
+| `--database <DATABASE>` | Ciljna podatkovna baza |
+| `--org <ORG>` | Organizacija seje; ima prednost pred organizacijo v `role@org` |
+| `--keyspace-prefix <PREFIX>` | Predpona ključevnega prostora za API v2, privzeto `anydb` |
 | `--pd <PD>` | Naslov PD HTTP, privzeto `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Prisili nešifriran prenos in prezre `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`, privzeto `table` |
-| `--config <PATH>` | Naloži datoteko konfiguracije `.nt` |
+| `--no-tls` | Prisili uporabo nešifrirane povezave, pri čemer se prezre `sslmode` |
+| `--format <FORMAT>` | `table`, `json`, `csv`; privzeto `table` |
+| `--config <PATH>` | Naloži konfiguracijsko datoteko `.nt` |
 
-Izrecno podani `--keyspace-prefix` se kot začetni parameter `keyspace` pošlje anydbd, hkrati pa ga uporabljajo podukaza `keyspace` / `doctor` za dostop do PD API v2.
+Eksplicitno podan `--keyspace-prefix` se pošlje sistemu anydbd kot zagonni parameter `keyspace` in se hkrati uporablja v podukazih `keyspace` / `doctor` za dostop do PD API v2.
 
-Usmerjanje prijav je usklajeno s `pg/server`:
+Usmerjanje prijave je usklajeno s `pg/server`:
 
-1. `--tenant` se posreduje prek začetnega parametra `tenant` in `options=-c tenant=...`.
-2. `--user role@tenant` sestavljeno ime vloge neposredno preda strežniku v razčlenitev.
-3. TLS SNI uporablja `--host`; ko certifikat po dogovoru `<tenant>.domain` preseže, strežnik najemnik določi na podlagi najbolj levo postavljene oznake.
+1. `--org` se posreduje prek zagonnega parametra `org` in `options=-c org=...`.
+2. `--user role@org` sestavljeno ime vloge neposredno posreduje strežniku za razreševanje.
+3. TLS SNI uporablja `--host`; ko certifikat odstopa od konvencije `<org>.domain`, strežnik organizacijo razreši na podlagi najbolj leve oznake.
 
 ## Konfiguracijske datoteke
 
@@ -62,15 +62,15 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` se uporabi kot rezervna vrednost za `statement_timeout` le, če pri `tenant create` / `tenant set-timeout` ni izrecno podan noben parameter časovne omejitve. CLI ne uvede nobene globalne trdne zgornje meje; končno omejitev določi najmanjša neničelna vrednost med najemnikom, bazo podatkov, vlogo in sejo.
+`default_org_timeout` služi kot rezervna vrednost za `statement_timeout` le, če v `org create` / `org set-timeout` niso eksplicitno podani parametri časovnih omejitev. Vmesnik CLI ne določa globalne stroge zgornje meje; dejanska omejitev je najmanjša neničelna vrednost med ravnmi organizacije, podatkovne zbirke, vloge in seje.
 
 ## Podukazi
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-`-c` je mogoče navesti večkrat. V interaktivnem načinu se stavki končajo z `;`, za izhod pa se uporabi `\q`, `quit` ali `exit`. `RowDescription` in `DataRow` neposredno razčleni protokolna plast; način tabele zbere vrstice za izračun širin stolpcev, podprta pa sta tudi CSV / JSON.
+`-c` je mogoče ponoviti. V interaktivnem načinu se navodila končajo s `;`, sejo pa končajo `\q`, `quit` ali `exit`. `RowDescription` in `DataRow` neposredno razčlenjuje sloj protokola; tabečni način zbira vrstice za izračun širin stolpcev; podprta sta tudi CSV / JSON.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-`load` privzeto samo naloži; če keyspacea ni, se ob dodanem `--auto-create` izvede `POST /pd/api/v2/keyspaces`. `state` vrne izstopno kodo, ki ni nič, če stanje ni `ENABLED`.
+`load` privzeto izvaja samo nalaganje; če keyspace ne obstaja, dodajte `--auto-create`, da se pošlje zahteva `POST /pd/api/v2/keyspaces`. `state` vrne neničelno kodo izhoda, kadar stanje ni `ENABLED`.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` v trenutni seji izvede `SET anydb.tenant`, vendar sprememba po koncu procesa ne ostane; naslednje ukaze zato izrecno podajte z `--tenant acme`.
+`org use` v trenutni seji izvrši `SET anydb.org`, vendar sprememba ni trajna po koncu postopka; naslednji ukazi morajo eksplicitno podati `--org acme`.
 
-Parameterji časovnih omejitev podpirajo priponke `ms`, `s`, `m`, `h` in `d` ter ustvarijo `CREATE TENANT ... WITH (...)` ali `ALTER TENANT ... SET (...)`.
+Parametri časovnega omejevanja podpirajo priponke `ms`, `s`, `m`, `h` in `d` ter ustvarjajo `CREATE ORG ... WITH (...)` ali `ALTER ORG ... SET (...)`.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Če `SET` prekorači zgornjo mejo trenutnega najemnika ali notranjo mejo najemnika nastavi na `0`, strežnik vrne `42501`; CLI jo neposredno prikaže in priporoči zmanjšanje vrednosti ali stik z `TenantAdmin`. `RESET` povzroči, da podrejene plasti znova podedujejo zgornjo mejo najemnika.
+Če `SET` preseže trenutno omejitev organizacije ali notranjo omejitev organizacije nastavi na `0`, strežnik vrne `42501`; CLI ga prikaže v nespremenjeni obliki in predlaga znižanje vrednosti ali stik z `OrgAdmin`. `RESET` povzroči, da podrejena plast znova podeduje omejitev organizacije.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Vloge so shranjene v `SYS_META_ROLE` (fizična tabela 14) in so izolirane po najemnikih; vloga z istim imenom v drugih najemnikih ni vidna. Tudi `--conn-limit` in časovne omejitve so podvržene zgornji meji najemnika.
+Vloge so shranjene v `SYS_META_ROLE` (fizična tabela 14) in so izolirane po organizacijah; vloga z istim imenom je v drugih organizacijah nevidna. Tudi omejitev `--conn-limit` in časovnih omejitev sta omejeni s stropom organizacije.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` izvaja paginacijo s ključnim nizom po `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), vrstico za vrstico pretakanjsko izračunava 256-bitni deterministični XOF-haš (`ihash`), poraba pomnilnika pa znaša O(1). Vsak blok primerja število vrstic in haš; ob prvi razliki se izpiše število preverjenih vrstic in vrne neničelna koda izhoda. `--sslmode` / `--no-tls` hkrati veljata za oba konca.
+`verify-sync` izvaja paginacijo po ključih prek `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`) ter pretokovno izračunava 256-bitni deterministični XOF-haš (`ihash`) po vrstice z O(1) pomnilnika. Vsak blok primerja število vrstic in haš; ob prvi neujemanju prikaže število preverjenih vrstic in vrne neničelno kodo izhoda. `--sslmode` / `--no-tls` se hkrati uporabljata na obeh koncih.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Samo za branje so na voljo poizvedbe `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` in `pg_billing_usage_daily`. Ko je globalni format `table`, `export` samodejno preide na CSV; JSON je mogoče izvoziti z `--format json`.
+Poizvedbe samo za branje po `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` in `pg_billing_usage_daily`. `export` samodejno preklopi na CSV, ko je globalna oblika `table`; za izvoz v JSON uporabite `--format json`.
 
 ### `doctor`
 
@@ -164,22 +164,22 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Zaporedoma se preverjajo različica PD, stanje keyspace-a API v2, število regij, seznam strežnikov (vključno s `slow_score`, če ga PD zagotavlja) ter nešifrirana dosegljivost na vratih PostgreSQL in odziv `SSLRequest`. Če zaznavanje PD, TiKV (število regij ali stanje strežnika) ali PostgreSQL ne uspe, če keyspace manjka, ni omogočen, je strežnik neaktiven, v tombstone stanju ali je `slow_score` višji od 1, se vrne neničelna koda izhoda; diagnosticni rezultati se kljub temu v celoti izpišejo.
+Zaporedoma preverja različico PD, stanje keyspace-a API v2, število regij, seznam trgov (vključno z `slow_score`, če ga zagotavlja PD) ter povezljivost v ravnem besedilu in odziv `SSLRequest` na pristanišču PostgreSQL. Če zaznave PD, TiKV (število regij ali stanje trgov) ali PostgreSQL ne uspejo, če manjka ali je onemogočen keyspace, če je trgov neaktiven ali označen kot odstranjen oziroma če `slow_score` preseže 1, se vrne neničelna koda izhoda; celoten diagnostični izpis se kljub temu ustvari.
 
-## Pojasnilo o TLS
+## Opombe o TLS
 
-- `disable`: pošlje samo nešifrirani `StartupMessage`.
-- `allow`: najprej pošlje nešifrirani `StartupMessage`; če strežnik zavrne (npr. `28000`), se znova poveže in prek `SSLRequest` nadgradi na TLS. V skladu s libpq.
-- `prefer`: najprej pošlje `SSLRequest`; če ga strežnik sprejme, se nadgradi na TLS, če pa ga zavrne ali rokovanje ne uspe, se vrne k nešifrirani povezavi.
-- `require`: nadgradnja na TLS je obvezna, potrdila pa se ne preverjajo (v skladu s semantiko libpq).
-- `verify-ca`: preverja verigo potrdil, ne preverja pa imena gostitelja; `verify-full`: preverja verigo potrdil in ime gostitelja. Korenska potrdila se najprej iščejo v `SSL_CERT_FILE`, sicer po vrsti v pogostih sistemskih sklopih potrdil (poti za Debian, RHEL, Alpine itd.), nazadnje pa v imeniku `SSL_CERT_DIR`.
+- `disable`: Pošlje samo sporočilo `StartupMessage` v ravnem besedilu.
+- `allow`: Najprej pošlje sporočilo `StartupMessage` v ravnem besedilu; če ga strežnik zavrne (npr. `28000`), se znova poveže in prek `SSLRequest` preklopi na TLS. Skladno s knjižnico libpq.
+- `prefer`: Najprej pošlje `SSLRequest`; če strežnik sprejme, preklopi na TLS, če pa ga zavrne ali če ročni stisk ne uspe, se vrne v ravnem besedilu.
+- `require`: Preklop na TLS je obvezen, potrdilo pa ni potrjeno (skladno s semantiko libpq).
+- `verify-ca`: Potrdi verigo potrdil, ne pa tudi domenskega imena; `verify-full`: potrdi tako verigo kot domensko ime. Koreninsko potrdilo se najprej prebere iz `SSL_CERT_FILE`; sicer se zaporedoma preverijo pogosti sistemski sklopi potrdil (Debian, RHEL, Alpine in druge poti), kot zadnja možnost pa se uporabi imenik `SSL_CERT_DIR`.
 
 ## Znane omejitve
 
-- `repl slot-status` izpiše izvorni LSN iz `pg_replication_slots`; zakasnitev `pgoutput` od konca do konca in TiKV `ResolvedTs` zahtevata neposredno povezavo z izvajanjem TiKV/CDC, ta CLI te povezave ne vzpostavi.
-- `doctor` poroča o PD, keyspace-u, skupnem številu regij, zdravju strežnikov (vključno s `slow_score`, ki ga razkriva PD) in dosegljivosti vrat PG; porazdelitev regij po tabelah in vroče točke zahtevajo dodatne statistične vmesnike PD.
+- Ukaz `repl slot-status` izpiše surovo vrednost LSN iz `pg_replication_slots`; zakasnitev od konca do konca za `pgoutput` in `ResolvedTs` v TiKV zahteva neposredno povezavo z izvajalnim okoljem TiKV/CDC, ki ta ukazni vmesnik ne vzpostavi.
+- Ukaz `doctor` poroča o PD, keyspace-u, skupnem številu regij, zdravju trgov (vključno z `slow_score`, ki ga razkriva PD) in dosegljivosti pristanišča PG; porazdelitev regij po tabelah in zaznavanje vročih točk zahtevata dodatne vmesnike za statistiko PD.
 
-## Testiranje
+## Testi
 
 ```bash
 CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
@@ -187,8 +187,8 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 
 Pokritost testov:
 
-- Razčlenjevanje `clap_args`, prednostni red konfiguracije `serde_nt`, `--sslmode` / `--no-tls` in oblikovanje ciljev `role@tenant`.
-- Generiranje SQL-ja, razčlenjevanje trajanja, oblikovanje JSON/CSV in logika razdeljevanja hašev na bloke.
-- Lahek mock odzivnik PG Wire, zgrajen z ojačevalnikom `pg/net`: nešifrirana avtentikacija in avtentikacija SCRAM-SHA-256, `shell -c`, `billing current`, DDL `tenant create` z izvirnim preverjanjem ter prehod `42501`.
-- `sslmode=allow` se po zavrnitvi nešifrirane povezave z `28000` znova poveže in nadgradi na TLS; po napaki v `hash_page` je povezavo še vedno mogoče ponovno uporabiti.
-- Simulacija končnih točk PD in PG za preverjanje, da `doctor` vrne neničelno kodo izhoda, ko je strežnik neaktiven ali pod visoko obremenitvijo, ko manjka število regij ali ko se zahtevani TLS zavrne.
+- Razčlenjevanje `clap_args`, prednost nastavitev `serde_nt`, možnosti `--sslmode` / `--no-tls` in oblikovanje ciljev v obliki `role@org`.
+- Ustvarjanje SQL-ov, razčlenjevanje trajanj, oblikovanje JSON/CSV in logika razdeljevanja v hashe.
+- Lažji simulirani odzivnik PG Wire, zgrajen na poslušalcu `pg/net`: avtentikacija v ravnem besedilu in SCRAM-SHA-256, `shell -c`, preverjanje posredovanja DDL za `billing current` in `org create` ter posredovanje `42501`.
+- Ob `sslmode=allow` se povezava po zavrnitvi ravnega besedila s `28000` znova vzpostavi in preklopi na TLS; povezava ostane ponovno uporabna tudi po napaki `hash_page`.
+- Simulira končne točke PD in PG, da preveri, ali `doctor` vrne izhodno kodo, ki ni nič, kadar je shramba neaktivna ali preobremenjena, ko manjka število regij ali ko je zahtevani TLS zavrnjen.

@@ -1,11 +1,11 @@
 # anydb
 
-Is é `anydb` an crate innibhidse d'eintéar anydb: comhtháthaíonn sé «núc amháin Infra/CDC/GC + N núc oibre SQL» laistigh den phróiseas, ag glaoch go díreach ar an gcatalog, ar an bhfeidhmí agus ar an gcliant TiKV, ag siobáil codú agus íchmiú Wire PostgreSQL.
+Is é `anydb` an crate inneall ionsuite do anydb: comhcheanglaíonn sé "aon chroí Infra/CDC/GC + N croí oibrithe SQL" laistigh den phróiseas amháin, ag glaoch go díreach ar an gcatalóg, an t-eagróir agus an cliant TiKV, agus ag seachaint eacóidh/dhí-eacóidh PostgreSQL Wire.
 
-Réitíonn sé dhá chineál fhadhb:
+Rinneann sé cúiteamh le dhá chineál fhadhbanna:
 
-- Teastaíonn ó churascálacha nó tástálacha ininne eilgeoil iolartanantach a rith sa phróiseas céanna gan costas líonra ná costas prótóil a chur isteach;
-- Teastaíonn uaschúis ón ngluaiseach `anydbd` bunús rith amhábhartha: roghnú núc, nasnú, braisteadh neamhionannais idir-núc, agóirithe cuntasaithe agus dúnadh grádúil – go léir lárnaithe anseo.
+- Caithfidh feidhmchláir nó tástálacha inneall SQL iomlán il-eagraíochta a rith sa phróiseas céanna gan osmharc líonra nó phrótacail a bheith acu;
+- Caithfidh an daonra `anydbd` bonn reatha atá in-athúsáidte a bheith aige: tá roghnú croí, nascadh, craoladh bailíochtaithe idir chroíthe, comhiomdú billí agus múchadh grástach go léir láraithe anseo.
 
 ## Tús Tapa
 
@@ -14,7 +14,7 @@ use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // Cuir núc eile Infra leis, 3 núc go hiomlán
+cfg.worker_core_cnt = 2; // cuireann sé 1 chroí Infra leis, 3 chroí san iomlán
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-Níl ach suíomh insionse amháin ag `AnyDbInstance` sa snáithe reatha. Troidheoirt chéanna a chruthú a thilleann `Error::DuplicateInstance`; is féidir a athchruthú tar éh don chéad insionse a dhíbheachaint.
+Tá sliotán aon instainse ag `AnyDbInstance` in aghaidh an tsnáithín. Má dhéantar é a chruthú arís, tugtar `Error::DuplicateInstance` ar ais; féadfar an t-instanse a chruthú arís tar éis an chéad cheann a scriosadh.
 
-## Cineálacha Lárnacha
+## Cineálacha Croí
 
-- `AnyDbInstance`: seachmhaíonn núc Infra agus `worker_core_cnt` núc oibre; freagraíonn sé as roghnú núc, braisteadh neamhionannais CDC ordaithe, cuntasáil agus scainnte rialaithe.
-- `SessionHandle`: lámhshlabhra SQL innibhidse `!Send`, nasctha leis an réagtar reatha. Déanann na hairí dochtairí tríd `anydb_parser -> anydb_plan -> anydb_exec`; déanann `anydb_sysview` na táblaí fíorúla; déanann `anydb_gen` `EXPLAIN`; tacaíonn sé le JOIN il-thábla, `WHERE`, comhiompraíú, feidhmeanna uindinne, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, gonta soille agus paraiméadrí prótóil leathnaithe.
-- `PgTenantAuth`: anailís logáil isteach agus admhainn nasctha bunaithe ar `TenantPlane`; rútaíonn sé de réir an ord TLS SNI, paraiméadar `tenant`, `user@tenant`, tennant réamhshonraithe; agus gníomhnaíonn srianta líonra nasctha trí `SYS_CONN_LEASE` ar leibhéil tennant/babhtán/pearsa.
-- `EmbedSqlSession`: gníomhaíonn `SqlSessionSpi`, le haghaidh `pg/server` a chur i ngníomh go díreach ar nasc Wire PG.
-- `EmbedReplBackend`: gníomhaíonn `ReplBackend` in `pg/repl`; déantar soláthairtí agus leibhéil snáipéad go hanatomach trí theagmhas Percolator optamach; tagann sruth athruithe ó CDC an spásachaois chéanna.
-- `UsageFlushMsg`: gearrcheann cuntasaithe `Copy`, seolta ó núc oibre go núc Infra tríd `hio::chan`.
+- `AnyDbInstance`: is leis an gcroí Infra agus `worker_core_cnt` croí oibrithe; is é atá freagrach as roghnú croí, craoladh ordaithe bailíochtaithe CDC, billí agus scuaineanna rialaithe.
+- `SessionHandle`: láimhseáil SQL ionsuite `!Send` atá nasctha leis an reactóir reatha. Déantar ráitis a chur chun cinn trí `anydb_parser -> anydb_plan -> anydb_exec`; déantar táblaí fíorúla a shintéisiú le `anydb_sysview` agus léirítear `EXPLAIN` le `anydb_gen`. Tacaíonn sé le JOIN il-thábla, `WHERE`, comhiomdú, feidhmeanna fuinneog, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, trasdornais fhollasacha agus paraiméadair fhairsinge prótacail.
+- `PgOrgAuth`: réiteach logála isteach agus glacadh nasc bunaithe ar `OrgPlane`, le rútaíocht de réir TLS SNI, an pharaiméadair `org`, `user@org` agus an eagraíocht réamhshocraithe, agus teorainneacha nasc á gcur i bhfeidhm ag leibhéil eagraíochta/bunachair sonraí/ról trí `SYS_CONN_LEASE`.
+- `EmbedSqlSession`: cur i bhfeidhm `SqlSessionSpi`, rud a ligeann do `pg/server` é a thiomáint go díreach trí naisc PG Wire.
+- `EmbedReplBackend`: cur i bhfeidhm `ReplBackend` ó `pg/repl`; úsáideann sliotáin agus uiscephointí snáithíneachta trasdornais measúnaitheacha Percolator chun comparáid agus cur atómach a dhéanamh, agus tagann an sruth athraithe ó CDC an spáis-chuimhne céanna.
+- `UsageFlushMsg`: sleamhnán billí `Copy` a sheoltar ó na croíthe oibrithe chuig an gcroí Infra trí `hio::chan`.
 
-## Gátáin Gníomha
+## Gaeth Gnéisí
 
-Gníomhaíonn gné `pg` an tslabhra rith SQL iomlán, Tier-2, lorgán iomlán téacs agus cumas roinn, agus tarraingíonn sé brath `sql/*`, `anydb_fts`, `anydb_partition` agus mar sin de; `mariadb`, `oracle`, `valkey` anois ní chruthaíonn siad ach a ndíomhairn `EngineModuleSpi` féin, gan stac SQL a chur isteach.
+Cuireann an ghné `pg` an slabhra lán cur chun feidhme SQL, Leibhéal-2, cuardach téacs iomlán, agus cumais roinnte ar fáil, agus tugann sí spleáchais isteach amhail `sql/*`, `anydb_fts` agus `anydb_partition`; faoi láthair, ní chláraíonn `mariadb`, `oracle` ná `valkey` ach a léiritheoirí `EngineModuleSpi` féin gan an t-stac SQL a tharraingt isteach.
 
-Nuair nach gá ach eintéar neamh-PostgreSQL, is féidir `--no-default-features --features valkey` a úsáid (nó `mariadb`, `oracle`): níos mó ná seachmáil an leighinn innibhidse – socrú, líonraí modúl, tomhas rith agus gearrcheann cuntasaithe – ní chomhcompáirtítear cineálacha SQL mar `AnyDbInstance` agus `EmbedSqlSession`.
+Má theastaíonn inneall neamh-PostgreSQL amháin, úsáid `--no-default-features --features valkey` (nó `mariadb`, `oracle`): ansin ní nochtann an sraith ionsuite ach cumraíocht, léiritheoirí modúil, tomhais rith-ama, agus sciartha billíochta, agus ní chuirtear cineálacha SQL amhail `AnyDbInstance` agus `EmbedSqlSession` san áireamh sa chomhchlárú.
 
-## Socruit
+## Cumraíocht
 
-Cuimsíonn `AnyDbConfig` spásachaois, roghnú núc, work_mem, TiKV 9 oiriúnú, comhbhrú gRPC, gléas AutoID, TLS, flúsáil chuntasaithe agus ionad sraithe fhuar. Nuair atá `pd_endpoint_li` folamh, úsáidtear bailchruthúnas mock áitritheach próiseas; nuair nach bhfolamh, ceanglaíonn sé le PD, parsann nó cruthaíonn spásachaois, aimsíonn stórais agus tógann sé cliant TiKV fíor.
+Cumhdaíonn `AnyDbConfig` an eochrascéal, roghnú croí, `work_mem`, coigeartú TiKV 9, comhbhrú gRPC, taisce AutoID, TLS, flús billíochta, agus suidí leibhéil fhuaí. Nuair atá `pd_endpoint_li` folamh, úsáidtear grúpa bréige cinntitheach inmheánach; nuair nach bhfuil sé folamh, nascann sé le PD, réitíonn nó cruthaíonn an eochrascéal, aimsíonn na stórais, agus bunaíonn cliaint TiKV fíor.
 
-Taifeadeann `tls_mode_explicit` an bhfuil an mód curtha le feiceáil ag an oibrí: ní mód anailithe a mhéadaítear go `allow` nuair atá siombailí slán, ach fanann `disabled` soiléir mar atá. Rialaíonn `auto_create_keyspace` a mbeidh spásachaois cruthaithe nuair atá sé in easnamh.
+Taifeadeálann `tls_mode_explicit` an raibh an mód sainráite ag an oibreoir: ní bhíonn mód tugtha le tuiscint á fhadánú go `allow` ach nuair a bhíonn teastálacha ar fáil, agus fanann `disabled` sainráite gan athrú. Rialaíonn `auto_create_keyspace` an gcruthófar an eochrascéal nuair atá sé in easnamh.
 
-Srianadh ríthábhachtach:
+Srianta eochracha:
 
-- Is an-timthriall `default_tenant_timeout` do `CREATE TENANT` amháin; ciallaíonn an tsoicéad `0` gan srianta; níl aon srianta ualaigh iomláin ag an am rith.
-- Tógtar amach aonairí srianach ó na ceithre leibhéal – tennant, babhtán, pearsa, seisiún – an luach nialasach is lú; ní féidir do `SET ... = 0` ná luach an-mhór dul thar srianta uachta nialasacha.
-- Is é `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096` an réamhshocru don `autoid`.
-- Is é `None` an réamhshocru do `cold_store`.
+- Is teimpléad ag an am cruthaithe amháin é `default_org_timeout` do `CREATE ORG`; ciallaíonn an luach réamhshocraithe `0` nach bhfuil teorainn ann. Níl uasteorainn dhomhanda tiomanta ag an am rith-ama.
+- Socraítear teorainn ama seisiúin trí íosluach neamh-nialasach a ghlacadh ar fud leibhéil an eagraíochta, an bhunachair sonraí, an ról agus an seisiúin; ní féidir le `SET ... = 0` nó luach ró-mhór uasteorainn neamh-nialasach ag leibhéal níos airde a shárú.
+- Luachanna réamhshocraithe `autoid`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+- Is é `None` an luach réamhshocraithe do `cold_store`.
 
-## Semaintic Rith Dhochtair
+## Semeantachtaí Cur chun Feidhme Abairtí
 
-- Is féidir le `SimpleQuery` amháin dochtairí il a áirith: déanann `execute_simple` gach dochtair de réir na gcríoch dochtairí ón anailíseoir, a ghearrthéacs a thabhairt, agus stopann ag an bhfabharú céanna. I ngnó soiléir, cealaítear an gnó reatha agus téann sé isteach sa chás `Failed`. Coinníonn `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` doimhneacht phointe sábháilte sa ghno reatha; má úsáidtear seachas i ngnó, thilleann `25P01`; cuireann `BEGIN ISOLATION LEVEL ...` gno ar an leibhéal aonionnachta atá iarltaithe; i ngnó sraithiúil, diúltítear claonadh scríobha ag an am ceadaigh trí thástáil réamhshmaide agus thilleann `40001`.
-- Ar an `Execute` chéanna, déanann portail atá curtha ar fosaí gach sraith a mhionú agus a ghléas; ar `Execute` ina dhiaidh, ní ghearrcheann seachas tríd an bhfhorlu, ní athchuir DML. Tastráidear srianta amach sula nasctar.
-- Déanann CTE athraithe sonraí an `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` ar dtús, a shaoraidí a mhionú mar dháingeach `VALUES` sula ndéanann an dochtair phríomha; ní thacaítear le CTE athraitheach gan `RETURNING`. I ngnó iomdaithe, ceadaítear an dochtair iomlán sa ghno chéanna.
-- Cruthaítear cluaisne SQL go fisiciúil laistigh de thrasaction trí `DECLARE ... CURSOR FOR`; tacaíonn `FETCH`/`MOVE` le `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` agus `BACKWARD`, agus dúnann `CLOSE` cluaisne aonair nó na cluaisní go léir; nuair a chomhlánaítear nó a chuireann tú ar ais trasaction, dúnfar cluaisní nach bhfuil á gcoinneáil, agus tabharfaidh `WITH HOLD` `0A000` ar ais.
-- Coinníonn ráitis amhail `now()` agus `current_timestamp` an t-am mar an gcéanna ar fud na línte agus na n-aislingí go léir sa ráiteas céanna.
-- Gineann DML nach n-úsáideann `RETURNING` fós `INSERT 0 N`, `UPDATE N` agus `DELETE N` de réir líon na n-earraí a ndearnadh tionchar orthu i ndáiríre.
-- Ón líne a bhfuil coinbhleacht uirthi, ní dhéanann `ON CONFLICT DO UPDATE` ach na colúin `SET` a tháscadh; féadfaidh `EXCLUDED` agus colúin an tábla sprioc bheith páirteach in aisling ag an am céanna. Nuair a chuirtear `anydb.on_conflict_defer_autoid` i bhfeidhm, déantar coinbhleachtaí eochair phríomha agus innéacs uathúil a sheiceáil ar dtús, ansin d’uimhir AutoID; mura n-éiríonn leis an scríobh, déantar an leithdháileadh deireanach a aisghabháil. Má tharlaíonn an dara buille ar an sprioc choinbhleachta céanna laistigh den chéad ordú céanna, tabharfar `21000` ar ais; cuireann `DO UPDATE`, `DO SELECT` agus `MERGE` a gcuid leideanna bunaidh PostgreSQL féin leo.
+- Is féidir le `SimpleQuery` roinnt ráitis a áireamh: riteann `execute_simple` iad ceann ar cheann ag na teorainneacha a sholáthraíonn an t-analaitheoir, tugann sé aschur gach ráiteais ar ais, agus stopann sé ag an gcéad theip. Má tharlaíonn teip laistigh de thrasascéal follasach, aisghabhann sé an trasascéal reatha agus téitear isteach i stát `Failed`. Coinníonn `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` doimhneacht na bpointí sábhála laistigh den trasascéal reatha; má úsáidtear iad lasmuigh de thrasascéal, tugtar `25P01` ar ais. Tosaíonn `BEGIN ISOLATION LEVEL ...` trasascéal ag an leibhéal insliúcháin atá iarrtha; diúltófar do shcriosadh-scríbhneoireachta in thrasascéalta in-inaithris ag am an chomhlánaigh trí bhailíochtú briathar agus tugtar `40001` ar ais.
+- Déanann Portal foscailte mataríocht agus cásca istigh gach oireann ar an gcéad `Execute`; ní dhéanann glaoiteanna `Execute` ina dhiaidh sin ach scoilteadh de réir an t-íosfheidhm agus ní athsheinntear DML. Seiceáiltear na teorainneacha ama roimh an gceangal.
+- Ritheann CTEanna a athraíonn sonraí `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` ar dtús, dhéanann siad mataríocht na n-oirbeanna a thugadh ar ais i gcaidreamh `VALUES`, agus ansin rith siad an phríomhráiteas; ní thacaítear le CTEanna athraitheacha gan `RETURNING`. Faoi thrasascéalta neamhfholasacha, comhlánaítear an ráiteas ar fad sa trasascéal céanna.
+- Déantar iompróirí SQL a mhataríocht laistigh de thrasascéal trí `DECLARE ... CURSOR FOR`. Tacaíonn `FETCH`/`MOVE` le `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD`, agus `BACKWARD`. Dúnann `CLOSE` iompróir amháin nó gach iompróir. Dúnfar iompróirí neamhchoinnthe ag an gcomhlánú nó ag an aisghabháil. Tugann `WITH HOLD` `0A000` ar ais.
+- Fanann amchlónna ráiteas ar nós `now()` agus `current_timestamp` comhsheasmhach thar gach oireann agus slonn laistigh den ráiteas céanna.
+- Gineann DML gan `RETURNING` fós `INSERT 0 N`, `UPDATE N`, agus `DELETE N` bunaithe ar líon iarbhír na n-oirbeanna a ndearnadh difear dóibh.
+- Ní sháraíonn `ON CONFLICT DO UPDATE` ach na colúin `SET` ón oireann chonflicte. Is féidir le colúin `EXCLUDED` agus colúin an tábla sprioc araon páirt a ghlacadh i slonna. Nuair atá `anydb.on_conflict_defer_autoid` cumasaithe, braitear coinbhleachtaí eochair-phríomha agus eochair-uathúla ar dtús sula n-aisígnítear AutoID. Má tharlaíonn teip scríbhneoireachta, aisghabhtar an t-aisíoc AutoID deireanach. Má tharlaíonn an dara buille ar an sprioc choinbhleachta céanna laistigh den chomharsa céanna, tugtar `21000` ar ais. Tá teachtaireacht earráid dúchasach PostgreSQL dá cuid féin ag gach ceann de `DO UPDATE`, `DO SELECT`, agus `MERGE`.
 
 ## Cumais leibhéal 2
 
-Rialaíonn `SessionHandle` sraith ráitis leathnaithe sula n-úsáidtear an pleanálaí:
+Próiseálann `SessionHandle` tacar ráiteas sínte roimh an bplánaí:
 
-- Comhchlódaítear agus ritear `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` agus `SELECT func()` gan chomhairle ag `anydb_plpgsql`. Ní dhéanann an t-óstach reatha ach sruth rialaithe, leithdháileadh, `RAISE` agus aislingí a rith; tabharfar `0A000` ar ais má tá SQL leabaithe i gcorp an fheidhme.
-- Cláraíonn `CREATE TRIGGER` / `DROP TRIGGER` tuairisceoir `anydb_trigger`; roimh agus tar éis `INSERT`/`UPDATE`/`DELETE`, spreagtar trigger leibhéal ráite `BEFORE`/`AFTER` uair amháin do gach imeacht. Leanann caingean simplí agus caingean leathnaithe an bealach spreagtha céanna; fós féin, teastaíonn sreabháin líne an fheidhmeora le haghaidh spreagtha leibhéal réad agus tábla trasdula.
-- Cruthaíonn `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` an leathán `anydb_partition`, agus tabharann `partition_for(table, key)` an pháirtí fisiciúil a bhfuil teacht air.
-- Ríomhann `anydb_fts` `to_tsvector(...) @@ to_tsquery(...)` go díreach; roinntear na paraiméadair de réir na gcuimiltí ag an leibhéal uachtair, ach ní scarfar cuimiltí laistigh de shruthán. Dáileann `LISTEN`/`UNLISTEN`/`NOTIFY` trí thábla faireachais seisiún laistigh den inneall, agus baintear agus seoltar iad ag `take_notification_li()`. Ní sheoltar `NOTIFY` ach nuair a chomhlánaítear trasaction; má chuirtear ar ais í nó má theipeann ar an ráiteas, scriosfar na nithe sealadacha. Úsáideann `rls_visible(table, cmd, ...)` `RlsPolicy`/`RlsPlan` chun infheictheacht na línte a chinneadh.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL`, agus `SELECT func()` gan paraiméad a chompailtear agus a ritheann `anydb_plpgsql`. Ní dhéanann an t-óstach reatha ach sreabhadh rialaithe, curadh luachanna, `RAISE`, agus slonnanna a rith. Iompaitheann SQL leabaithe i gcorp feidhme `0A000`.
+- Cuartaíonn `CREATE TRIGGER`/`DROP TRIGGER` tuaslagairí do `anydb_trigger`. Sula ndéantar agus tar éis `INSERT`/`UPDATE`/`DELETE`, fíreann truaigh `BEFORE`/`AFTER` leibhéal an eagnóna uair amháin in aghaidh an imeachta. Roinneann prótacóil anfhréamhacha agus leathnaithe an céim truaigh chéanna. Ní mór fós líne tionscnaimh an riththeoraí do thruaigh leibhéal an róna agus ábhartha aistrithe.
+- Cruthaíonn `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` eolaí a `anydb_partition`. Iompaitheann `partition_for(table, key)` an páirteáil fhisiceach a bhaineann leis.
+- Mheastann `anydb_fts` go díreach `to_tsvector(...) @@ to_tsquery(...)`. Roinntear paraiméadair ag cinn comharthaí ar an leibhéal uachtair. Ní rointear cinn comharthaí laistigh de shlann. Seoladhar `LISTEN`/`UNLISTEN`/`NOTIFY` trí thábla éisteachta seisiúin an innill. Tugann `take_notification_li()` agus soláthraíonn sé fiosruithe. Soláthraítear `NOTIFY` ar chomhshó trasghearrtha amháin. Faiscítear eintreachtaí péindéiseacha ar athghearradh nó teip eagnóna. Cinneann `rls_visible(table, cmd, ...)` feictheacht rónanna ag baint úsáide as `RlsPolicy`/`RlsPlan`.
 
-## Topolaíocht agus múchadh
+## Toipeolacht agus dúntach
 
-Roghnaíonn `new()` croí trí `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`; má tá `pin_cpu_li` neamhfholamh, úsáidtear `Placement::PinList`. Má dhiúltaíonn coimeádán srianta do chroí a cheangal, coinnítear an croí roghnaithe agus cláraítear rabhadh soiléir amháin.
+Rognaíonn `new()` núicléamh trína `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Nuair atá `pin_cpu_li` neamh-fholamh, úsáidtear `Placement::PinList`. Má dhiúltaítear ceangal CPU i gcoitís srianta, coinnítear an núicléamh roghnaithe agus taifeadtar rabhaidh shonrach aonair.
 
-Úsáideann `run_topology()` `hio::run_each` chun `N + 1` snáithe cheangailte fíor a thosú: glaoitear `pin_verify` laistigh de gach snáithe; bailíonn croí Infra `CoreState` gach croí oibre; tugtar na deiridh glactha a scaradh ó `ChangeWatcher` chuig na croíthe oibre comhfhreagracha; déantar na sleamhnáin táille a dhlúthú; agus forbraítear pointí sábháilteachta GC ar an gcrannchur fíor. Cruthaíonn gach croí oibre a inneall féin agus reáchtálann sé an timthriall oibre a sholáthraíonn an glaoiteoir.
+Úsáideann `run_topology()` `hio::run_each` chun na snáithíní ceangailte `N + 1` a thosaíocht. Glaoíonn gach snáithín `pin_verify` go hinmheánach. Bailíonn an núicléamh Infra `CoreState` ó gach núicléamh oibreora, cuimil na pointí faighte a roinneadh ó `ChangeWatcher` chuig na núicléimh oibreora comhfhreagracha, críochnaíonn sliceanna billiúcháin, agus cheannaíonn pointe sábháilte GC ar an gclúdar fíor. Cothlaíonn gach núicléamh oibreora ina inneall féin agus rithann an luath oibre a sholáthraíonn an glaochóir.
 
-Úsáideann croí Infra go heisiach an tsreabhán ordaithe catalog CDC, comhordú GC agus dhlúthú táille; ní roinneann croíthe oibre staid ghnó in-scríofa. Tiontaíonn `CdcPipeline` na hathruithe a comhlánaíodh ina `InvalidationKey` dlúth; seolann `ChangeWatcher` iad de réir ord na gcomhlánuithe chuig próiseálaithe bailítear, sealbhóirí, AutoID agus bailítear páirteanna gach croí oibre. Nuair a bhíonn culaith chiorclach croí oibre lán, comhcheanglaítear iad ina bhailítear iomlán amháin; tar éis athbhunaithe, seoltar iad arís gan pacáistí a chailleadh go ciúin. Úsáideann an t-earráid aon-snáithe ionsuite agus `run_topology` an tsraith chéanna deiridh `ChangeWatcher`.
+Tá úinéireacht eisiach ag croí an tInfra ar phíblíne CDC chatalóige ordaithe, ar chomhordú GC, agus ar chríochnú an bhilleála. Ní roinneann croíthe oibrí staid ghnó inbhéartaithe. Tionscadalaíonn `CdcPipeline` na hathruithe a comhaithníodh ina n-iontrálacha `InvalidationKey` dlútha. Seolann `ChangeWatcher` iad, i n-ord na gcomhaithintí, chuig láimhseálaithe neamhbhailíochta catalóig, eagraíochta, AutoID agus páirtitiúin gach croí oibrí. Nuair a bhíonn scuaine fáinne croí oibrí lán, comhtháthaítear na nuashonruithe ina neamhbhailíocht iomlán amháin agus seoltar iad tar éis téarnachta, gan aon chailliúint shuaimhneach. Roinneann an t-assembléir aon-théadaithe ionsuite agus `run_topology` deiridh `ChangeWatcher` céanna.
 
-Is marc atamach ar leibhéal próisis é sliotán aon-eiseamláire: má thagann dara heiseamláire sa phróiseas céanna, tabharfar `Error::DuplicateInstance` ar ais; tar éis do chéad eiseamláir scriosadh, scaoiltear an sliotán. Múchann `shutdown()` an ghlacadh oibre agus scaoileann sé an marc sin; ní fhágann sé aon láimhseálaithe fágtha.
+Is bratach adamhach ar leibhéal an phróisis é an sliotán aonair. Má thagann dara sampla isteach sa phróiseas céanna, tugtar `Error::DuplicateInstance` ar ais. Scaoiltear an bratach tar éis an chéad shamhail a bheith scriosta. Cuirann `shutdown()` stop le glacadh le hobair agus scaoileann sé an bratach. Ní tháirgtear aon láimhseálacha fós.

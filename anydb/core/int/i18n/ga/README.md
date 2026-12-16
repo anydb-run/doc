@@ -1,12 +1,12 @@
 # anydb_int
 
-Croí slánuimhreacha leathanais seasta a roinntear ag an inneall anydb.
+Crú intigeara fad-sheasta a roinntear idir inneall anydb.
 
-Clúdaíonn sé `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `i128` agus `u128`. Tá seiceáil ar gach oibríocht: tugtar earráid shoiléir ar ais do sháinn, do roinnt le nialas agus do shéimh mhídhleathach ar leith.
+Cuimsíonn sé `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `i128`, agus `u128`. Déantar gach oibríocht a sheiceáil: tugann rósháinn, roinnt le nialas, agus gluaiseachtaí neamhbhailí earráid shonrach ar ais, gach ceann acu.
 
-Ainmnítear na cineálacha bratúir de réir a leathain bhits; is uimhir shínithe 16 bhits é `Int16`. Ainmnítear `int2`, `int4` agus `int8` sna canúintí SQL de réir líon na mbait, rud atá éagsúil ó ainmniú leathain bhits an mhodúil seo; tabhair aire don difríocht ag mapáil idir leibhéil.
+Leanann ainmneacha na gcineálacha mbréige le fad na mbit; is intigear comharthaite 16-bit é `Int16`. I dtaidil SQL, ainmnítear `int2`, `int4`, agus `int8` de réir líon na mbeart, rud atá difriúil ó ainmniúchán fad-bit an mhoduíl seo—cuimhnigh ar an difríocht nuair a bhíonn tú ag mapáil idir ciseálacha.
 
-Níl aon spleáchas seachtrach ag an rún; úsáidtear `#![no_std]`. Úsáidtear bufer stacaí le haghaidh formáidiú deiciméil, agus is é an t-úsáideoir a chinneann an sprioc aschuir.
+Níl aon spleáchas seachtrach ag an am rith ann; tógtha le `#![no_std]`. Úsáideann formáidiú deiciméil buiféar staca, agus roghnaíonn an glaoiteoir an spionnais aschuir.
 
 ## Úsáid
 
@@ -14,31 +14,31 @@ Níl aon spleáchas seachtrach ag an rún; úsáidtear `#![no_std]`. Úsáidtear
 use anydb_int::{ExtInt, ExtIntError, Int8, Uint64};
 
 fn main() -> Result<(), ExtIntError> {
-  // Tugtar None ar ais i gcás rósháinne; coinníonn try_* an chúis shonrach.
+  // Tugann rósháinn None ar ais; coinníonn try_* an chúis shonrach.
   assert_eq!(Int8::new(127).checked_add(Int8::new(1)), None);
   assert_eq!(Int8::new(120).try_add(Int8::new(7))?, Int8::new(127));
 
-  // Déantar códú agus díchódú déagach mar leathanas seasta mór-bhata.
+  // Úsáideann códú/díchódú bitheach fad-seasta mór-deiridh.
   let value = Uint64::new(18_446_744_073_709_551_615);
   let mut buf = [0_u8; 8];
   value.encode_be(&mut buf)?;
   assert_eq!(Uint64::decode_be(&buf)?, value);
 
-  // Aschuirtear an téacs deiciméil trí Display; athúsáidtear bufer stacaí ag an leibhéal íochtarach.
+  // Eisítear téacs deiciméil trí Display, agus athúsáidtear buiféar staca faoina bhun.
   assert_eq!(value.to_string(), "18446744073709551615");
   assert_eq!(Uint64::parse_text("42")?, Uint64::new(42));
   Ok(())
 }
 ```
 
-## Comhéadan
+## API
 
-- `ExtInt`: oibríochtaí seiceála, oibríochtaí bits, gluaiseachtaí agus códú/díchódú téacs agus déagach a roinntear idir na deich leathanas.
-- `checked_*`: tugtar `None` ar ais i gcás rósháinne nó roinnte le nialas, ag teacht leis an leabharlann chaighdeánach.
-- `try_*`: tugtar `ExtIntError` ar ais ó shuimiú, díothú, iolrú, roinnt agus fotheng; déantar idirdhealú idir `OutOfRange` agus `DivisionByZero`.
-- `parse_text`: déanann sé anailís uimhreach deiciméil, agus tacaíonn sé le comhartha plús nó lúide roghnach; diúltóidh cineálacha gan shíneadh do chomhartha lúide, agus déanfar spásanna bán ASCII ag an tús agus ag an deireadh a neamhaird.
-- `ExtIntError`: `InvalidInput` (téacs mídhleathach), `OutOfRange` (asraon), `DivisionByZero`, `InvalidShift` agus `BufferTooSmall` (bufer neamhdhóthanach).
-- `encode_be` / `decode_be`: códú agus díchódú bait mór-bhata leathanais seasta; tugtar earráid ar ais mura n-oireann an fad.
-- `encode_memcmp` / `decode_memcmp`: códú mór-bhata a choinníonn an t-ord, d'athúsáid i gcásanna eile mar eochracha innéacs.
-- `to_i128` / `to_u128` / `from_i128` / `from_u128`: tiontuithe idir leathain éagsúla; tugtar `OutOfRange` ar ais i gcás asraon.
-- `Int8`, `Uint8`, `Int16`, `Uint16`, `Int32`, `Uint32`, `Int64`, `Uint64`, `Int128`, `Uint128`: na cineálacha sonracha.
+- `ExtInt`: arithmeac seiceáilte, oibríochtaí bitéise, gluaiseachtaí, agus códú/díchódú téacs/bithe a roinntear ar fud na ndé bhfad go léir.
+- `checked_*`: tugann `None` ar ais i gcás rósháinne nó roinnte le nialas, de réir na leabhair chaighdeánaí.
+- `try_*`: tugann suimiú, díothú, iolrú, roinnt, agus fadhb `ExtIntError` ar ais, agus déantar idirdhealú idir `OutOfRange` agus `DivisionByZero`.
+- `parse_text`: parsáil deiciméil le comhartha roghnach; diúltóidh cineálacha neamhcomharthaite comhartha mionais, agus déantar neamhaird de spásanna bán ASCII tosaigh/dheiridh.
+- `ExtIntError`: `InvalidInput` (téacs míshraithe), `OutOfRange` (as raon), `DivisionByZero`, `InvalidShift`, agus `BufferTooSmall` (buiféar spionnais ró-bheag).
+- `encode_be` / `decode_be`: códú/díchódú beart mór-deiridh fad-seasta; tugtar earráid ar ais má bhíonn míthompostáil fad ann.
+- `encode_memcmp` / `decode_memcmp`: códú mór-deiridh a choinníonn ord, in-athúsáid do eochracha innéacs agus cásanna comhchosúla.
+- `to_i128` / `to_u128` / `from_i128` / `from_u128`: aistrithe idir fhadanna; má bhíonn luach as raon, tugtar `OutOfRange` ar ais.
+- `Int8`, `Uint8`, `Int16`, `Uint16`, `Int32`, `Uint32`, `Int64`, `Uint64`, `Int128`, `Uint128`: cineálacha concréite.

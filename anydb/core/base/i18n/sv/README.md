@@ -1,24 +1,24 @@
 # anydb_base
 
-Grundläggande typer som delas av alla lager i anydb: tenant- och objektsidentifierare, behörighetsflaggor, nyckelintervall, versionsstämplar, PostgreSQL-tal, nollkopierade `Datum`, kolumnbaserade mikropartier och enhetlig felhantering.
+Grundläggande typer som delas av alla lager i anydb: org- och objektidentifierare, behörighetsbitar, nyckelintervall, tidsstämplar, PostgreSQL-numeric, nollkopierade `Datum`, kolumnvisa mikropartier och enhetliga fel.
 
-Den är endast beroende av `anydb_int` och utför ingen IO. Överordnade lager använder den för att beskriva tenant-isolering, gränser för nyckelutrymmet
+Den är endast beroende av `anydb_int` och utför ingen I/O. Övre lager använder den för att beskriva org-isolering, nyckelrymdens gränser, trådtyper och felsemantik.
 
-`OwnedDatum`, `SqlDecimal` och tidsstämpeltyper används samtidigt av SQL-motorn, radkodningen i `core/tuple` och avkodningsvägen i `kv/tikv`, så högprecisionsdecimaler och tidsberoenden hålls som delade på crate-nivå, utan att funktionerna delas upp efter SQL-dialekt.
+`OwnedDatum`, `SqlDecimal` och tidsstämpeltyper används samtidigt av SQL-motorn, radkodningen i `core/tuple` och avkodningsvägen i `kv/tikv`. Beroenden för decimaler med hög precision och tidsdata förblir därför delade på crate-nivå och delas inte upp i funktioner per SQL-dialekt.
 
 ## Användning
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
 fn main() -> Result<(), Error> {
-  // Hyresgäst 0 reserveras för systemkatalogen; affärshyresgäster måste ha ett värde som inte är noll.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+  // Org 0 är reserverad för systemkatalogen; affärsorg måste ha ett värde som inte är noll.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
-  // Halvöppet intervall [prefix, strinc(prefix)); ett prefix som enbart består av 0xFF sträcker sig till slutet av nyckelrummet.
+  // Halvöppet intervall [prefix, strinc(prefix)); ett prefix med enbart 0xFF sträcker sig till slutet av nyckelrymden.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
@@ -26,7 +26,7 @@ fn main() -> Result<(), Error> {
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // Kolumnbaserade mikropartier sparar kolumner med fast bredd och använder en separat bitmap för att registrera nullvärden.
+  // Kolumnvisa mikropartier lagrar kolumner med fast bredd och använder en separat bitmap för att registrera nullvärden.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -36,60 +36,60 @@ fn main() -> Result<(), Error> {
 
 ## Gränssnitt
 
-### Identifierare och behörigheter
+### Identitet och behörigheter
 
-- `TenantId`: `u64`-baserad hyresgästanteckning, där `SYS` är 0 och reserveras för systemkatalogen; `check_user` nekar systemhyresgäster.
-- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: identifierare för fyranivå-namnrymder och katalogobjekt (`ScopeId` används för att isolera inledande delar av delade mallar i Mode A, `ColId` används även som Fory Tag ID).
-- `RoleScope`: rollens administrativa räckvidd med `ClusterSuperuser`, `TenantAdmin` och `DatabaseScoped`. Definitionen är unik för hela arkivet, och `to_u8` / `from_u8` används för kodning och avkodning av metadata.
-- `StorageEpoch`: Lagergeneration; `advance` används för O(1)-trunkering och isolering av gamla uppgifter.
-- `PrivFlag`: Behörighetsbitar för `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` och `MAINTAIN`, med stöd för bitvisa operationer och `ALL`-kombination.
+- `OrgId`: en `u64`-identifierare för en org; `SYS` är 0 och reserverad för systemkatalogen. `check_user` avvisar systemorgen.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: identifierare för fyranivåns namnrymd och katalogobjekt (`ScopeId` tillhandahåller den inledande isoleringen för delade mallar i Mode A; `ColId` fungerar även som Fory Tag ID).
+- `RoleScope`: en rolls administrativa räckvidd — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. Det är den enda definitionen i hela arkivet; `to_u8` / `from_u8` tillhandahålls för kodning och avkodning av metadata.
+- `StorageEpoch`: lagringens generation. `advance` används för O(1)-beskärning och för att isolera föråldrade uppgifter.
+- `PrivFlag`: behörighetsbitar för `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` och `MAINTAIN`, med stöd för bitvisa operationer och kombinationen `ALL`.
 
-### Lagringshierarki
+### Lagringslagerisering
 
-- `StorageTier`: `Hot`, `Hybrid` och `Cold`; värmepathen använder som standard `Hot`.
-- `TierWritePolicy`: `ReadWrite`, `AppendOnly` och `ReadOnly`.
-- `TierPolicy`: Hierarki- och skrivpolicy för `Copy`; `HOT_ONLY` är standardvärdet utan extra kostnad, `is_hot_only` och `allows_write` är `const fn`; både `Cold` och `ReadOnly` nekar skrivningar.
+- `StorageTier`: `Hot`, `Hybrid`, `Cold`; den heta sökvägen har som standard `Hot`.
+- `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+- `TierPolicy`: lagerstruktur och skrivpolicy för `Copy`; `HOT_ONLY` är standardinställningen med noll overhead; `is_hot_only` och `allows_write` är `const fn`; både `Cold` och `ReadOnly` avvisar skrivingar.
 
 ### Nyckelintervall
 
-- `KeyBound`: Tre typer av ändpunkter: `Unbounded`, `Included` och `Excluded`.
-- `KeyRange`: Halvöppet intervall `[begin, end)`, tillhandahåller `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` och `fingerprint`.
-- `strinc`: Direkt efterföljare till ett prefix; tomt prefix eller prefix bestående enbart av `0xFF` returnerar `None`.
+- `KeyBound`: tre ändpunktstyper — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: halvöppet intervall `[begin, end)`; tillhandahåller `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` och `fingerprint`.
+- `strinc`: det omedelbara efterföljande värdet efter ett prefix; returnerar `None` för ett tomt prefix eller ett prefix som enbart består av `0xFF`.
 
-### Versioner och nyckelutrymme
+### Version och keyspace
 
-- `Tso`: 64-bitars monoton Timestamp Oracle tilldelad av TiKV PD (de 46 övre bitarna för fysiska ms + de 18 nedre bitarna för logisk räknare), tillhandahåller `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
-- `KeyspaceId`: Validerar 24-bitars kluster-nyckelutrymes-ID för TiKV API v2 (övre gräns `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` returnerar 4 byte `[b'x', b2, b1, b0]`; `api_v2_upper_bound` anger en exklusiv övre gräns, sista nyckelutrymet returnerar `[b'y']` för att matcha TiKV:s regel om icke-tom `end_key`.
-- `KeyPrefix`: Fysiskt nyckelprefix i inline-stacklagring (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), tillhandahåller `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` och `range`.
-- `RootScope`: TiKV-klustrets isoleringsområde på rotnivå, inkluderar `Default` (`"anydb"`), `Named` (konstrueras med `named` och valideras för icke-tomt utan `'/`) och `Id(KeyspaceId)`.
+- `Tso`: en 64-bitars monoton tidsstämpel-Oracle som tilldelas av TiKV PD (46 högreordinarie fysiska millisekundbitar + 18 lägreordinarie logiska räknarbitar); tillhandahåller `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+- `KeyspaceId`: validerar det 24-bitars klusterkeyspace-ID för TiKV API v2 (övre gränsen `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` ger 4 byte `[b'x', b2, b1, b0]`; `api_v2_upper_bound` ger den exklusive övre gränsen och returnerar `[b'y']` för det sista keyspace:t för att matcha TiKVs regel om icke-tomt `end_key`.
+- `KeyPrefix`: fysiskt nyckelprefix i en inlinad stack (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); tillhandahåller `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` och `range`.
+- `RootScope`: TiKVs kluster-nivå rotisolationsscope, innehåller `Default` (`"anydb"`), `Named` (skapas via `named`; validerad som icke-tom och fri från `'/'`) samt `Id(KeyspaceId)`.
 
-### Numeriska värden och typer
+### Numeriska typer
 
-- `PgNumeric`: Begränsade decimaltal plus `NaN`, `Infinity` och `-Infinity`; sorteringen följer PostgreSQL; stöder parsning, formatering och halv avrundning bort från noll.
-- `SqlType`: Inbyggda typer i PostgreSQL 19, osignerade och utökade typer med stor bitbredd (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), samt `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` och `clob` från MariaDB och Oracle; `oid` / `from_oid` ger tvåvägs mappning, utökade typer tillhandahåller även direkta och omvända mappningar för array-OID.
-- `OidMap`: PostgrexQL:s inbyggda OID och det fasta utökade intervallet `EXT_BASE`.
+- `PgNumeric`: ändliga decimaltal samt `NaN`, `Infinity`, `-Infinity`; ordningsföljden följer PostgreSQL; stöder parsning, formatering och avrundning halvt bort från noll.
+- `SqlType`: PostgreSQL 19:s inbyggda typer, unsigned och breda utökade typer (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), samt MariaDB- och Oracle-typerna `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` är bidirektionella, och utökade typer har även direkt/invers array-OID-mappningar.
+- `OidMap`: PostgreSQL:s inbyggda OID-område och fasta utökningsområdet `EXT_BASE`.
 
 ### Datamodell
 
-- `Datum<'a>`: Lånar text, bytesträngar och numeriska värden för avkodning utan kopiering; även `Date` (dagar sedan Unix-epoken), `Time` / `TimeTz` (mikrosekunder), `Interval`, `Vector`, `Oid` och `Jsonb`.
-- `OwnedDatum`: Äger text, bytesträngar och vektorer, kan återlånas som `Datum`.
-- `PgInterval`: PostgreSQL `interval`s tredelade representation i månader, dagar och mikrosekunder; månader och dagar är kalenderbaserade storheter snarare än fasta tidsintervall.
-- `RowSlice<'a>`: Rad med 16 inlinjade värden i `SmallVec`.
-- `BatchChunk`: Kolumnbuffert med fast bredd, nullbitmappning och `SelVec`-val av aktiva rader; `SelVec` stöder allval och bitmask.
+- `Datum<'a>`: Lånar text, bytesträngar och numeriska värden för nulkopieringsavkodning; inkluderar även `Date` (dagar sedan Unix epoch), `Time` / `TimeTz` (mikrosekunder), `Interval`, `Vector`, `Oid` och `Jsonb`.
+- `OwnedDatum`: Äger text, bytesträngar och vektorer och kan åter
+- `PgInterval`: Trekomponentsrepresentation av PostgreSQL `interval` i månader, dagar och mikrosekunder, där månader och dagar är kalenderbaserade kvantiteter snarare än fasta tidsperioder.
+- `RowSlice<'a>`: En rad som inlinear 16 värden i en `SmallVec`.
+- `BatchChunk`: En fastbreddad kolumnbuffert, en null-bitmask och en `SelVec` för val av aktiva rader; `SelVec` stöder "välj alla" och bitmasker.
 
-### Tidsgräns
+### Timeout
 
-- `TimeoutKind`: Fem typer av tidsgräns – fråga, transaktion, inaktiv i transaktion, väntan på lås och sessionsinaktivitet; `sqlstate` och `message` motsvarar respektive SQLSTATE och originaltext i PostgreSQL 19, `is_fatal` skiljer på `ERROR` och `FATAL`.
-- `TimeoutCeiling`: Hård övre gräns som tillämpas på valfri nivå – tenant, database eller roll; `strict_multi_tenant` anger standardvärden för isolering i multitenantscenarier; `0` betyder att nivån saknar begränsning. `validate_child` avvisar konfiguration på en barnnivå som är bredare än föräldernivån; `validate_explicit_set` avvisar både värden utanför intervallet och explicit `0` (använd istället `RESET` för att ärv) när föräldernivån är icke-noll; `clamp_to` strammar in befintlig konfiguration vid körning utifrån föräldernivån.
-- `TimeoutCfg`: Tidsgränsvärde begärt av sessionen; `0` betyder att ingen tidsgräns begärs och kan inte kringgå någon icke-noll-gräns.
-- `EffectiveTimeout`: `resolve` tar det minsta icke-noll-värdet bland sessionens begäran samt nivåerna tenant, database och roll; `lock_ttl_cap_ms` bestäms enbart av de tre senare nivåerna – en processnivå global övre gräns existerar inte.
-- `resolve_conn_limit`: Tar den minsta giltiga anslutningsgränsen bland nivåerna tenant, database och roll; `0` och negativa tal betyder att nivån är obegränsad eller arvas, och metoden returnerar `0` när ingen av de tre nivåerna anger en gräns.
-- `TimeoutBudget`: Tre uppsättningar av `Instant`-förfallotider för fråga, transaktion och lås; tillhandahåller `effective_deadline`, `remaining_ms`, `remaining_dur` och `expired_kind`. Vid lika värden prioriteras lås, och transaktionstidsgränsens överskridande rapporteras först pga `FATAL`.
+- `TimeoutKind`: Fem timeoutkategorier – anvisning, transaktion, inaktiv i transaktion, låsväntan och inaktiv session. `sqlstate` och `message` mappar till PostgreSQL 19:s SQLSTATE respektive ursprungliga meddelandetext; `is_fatal` skiljer mellan `ERROR` och `FATAL`.
+- `TimeoutCeiling`: En hard övre gräns som införs på organisations-, databas- eller rollnivå. `strict_multi_org` anger standardvärdet för isolering mellan flera organisationer; `0` innebär ingen begränsning på den nivån. `validate_child` avvisar en inställning på barnnivå som är lösare än förälderns; `validate_explicit_set` avvisar både värden utanför intervallet och ett explicit `0` när förälderns värde är nollskilt (använd `RESET` för att istället ärva); `clamp_to` skärper befintliga inställningar vid körning till förälderns övre gräns.
+- `TimeoutCfg`: Det timeoutvärde som sessionen begärt; `0` innebär att inget värde begärts och att det inte kan kringgå någon nollskild övre gräns.
+- `EffectiveTimeout`: `resolve` väljer det minsta nollskilda värdet över de fyra nivåerna: sessionsbegäran, organisation, databas och roll; `lock_ttl_cap_ms` bestäms enbart av de tre sistnämnda nivåerna, utan någon global gräns på processnivå.
+- `resolve_conn_limit`: Väljer den minsta effektiva anslutningsgränsen bland organisations-, databas- och rollnivåerna; `0` eller ett negativt värde innebär ingen gräns eller ärver på den nivån. Om ingen av de tre nivåerna har ställt in en gräns returneras `0`.
+- `TimeoutBudget`: Tre uppsättningar `Instant`-tidsfrister för anvisningar, transaktioner och lås, som exponerar `effective_deadline`, `remaining_ms`, `remaining_dur` och `expired_kind`. Vid oavgjord prioritet ges lås-timeouts företräde; transaktions-timeouts rapporteras först eftersom de är `FATAL`.
 
-### Fel och verktyg
+### Fel & Verktyg
 
-- `Error`: Kategoriserade fel; `sqlstate` mappar till PostgreSQL SQLSTATE, `is_retryable` markerar konfliktfel som kan återskickas och `to_pg_diag` konverterar till tråddiagnostik.
-- `PgDiag`: Mappar fälten `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` i PostgreSQL v3 `ErrorResponse`; tillhandahåller `with_detail`, `with_hint`, `with_position`, `with_object` samt konstruktörer för vanliga felmeddelanden.
-- `pg_err`: 269 SQLSTATE-konstanter och 3603 felmallar genererade av `tool/pgErrSync.js` från PostgreSQL 19; `lookup_errmsg_sqlstate` matchar meddelanden efter litterala fragment och returnerar SQLSTATE.
-- `Result<T>`: Fast resultatalias som använder `Error`.
-- `crc32`, `now_us`: Kontrollsumma för poster samt klocka med mikrosekunder som grov upplösning.
+- `Error`: Kategoriserade fel. `sqlstate` mappar till PostgreSQLs SQLSTATE, `is_retryable` flaggar för återförsökbara konflikter, och `to_pg_diag` konverterar till en diagnostik som skickas över nätverket.
+- `PgDiag`: Mappar fälten `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` i PostgreSQL v3:s `ErrorResponse`; tillhandahåller `with_detail`, `with_hint`, `with_position`, `with_object` samt konstruktörer för vanliga felscenarier.
+- `pg_err`: 269 SQLSTATE-konstanter och 3 603 felmeddelandemallar genererade från PostgreSQL 19 av `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` matchar meddelanden med bokstavliga fragment och returnerar SQLSTATE:t.
+- `Result<T>`: En resultatalias som alltid använder `Error`.
+- `crc32`, `now_us`: Registrera kontrollsummor samt en grovt upplöst klocka med mikrosekundupplösning.

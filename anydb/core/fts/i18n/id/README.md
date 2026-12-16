@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Inti segmentasi dan pencarian teks lengkap multibahasa yang terlepas dari dialek SQL dan mesin penyimpanan spesifik. Lapisan dasar menggunakan [mcut](https://crates.io/crates/mcut) untuk pemotongan kata pada teks Mandarin dan campuran, serta menggabungkan [lexf](https://crates.io/crates/lexf) untuk normalisasi bentuk kata, dan dapat digunakan kembali oleh `core/expr`, `engine/fts`, serta modul pencarian teks lengkap Valkey.
+Selintas inti tokenisasi dan kueri teks lengkap multibahasa yang dipisahkan dari dialek SQL dan mesin penyimpanan tertentu. Di balik layarnya, komponen ini menggunakan [mcut](https://crates.io/crates/mcut) untuk men-tokenisasi teks Mandarin dan teks campuran bahasa, dikombinasikan dengan [lexf](https://crates.io/crates/lexf) untuk normalisasi morfologis, serta digunakan bersama oleh `core/expr`, `engine/fts`, dan modul pencarian teks lengkap Valkey.
 
-## Kemampuan utama
+## Kemampuan Utama
 
-- Menyatukan `TsConfig` (mendukung deteksi bahasa otomatis, bahasa Mandarin Sederhana dan Tradisional, serta bahasa Inggris, Prancis, Jerman, Spanyol, Rusia, Arab, Ibrani, Jepang, dan Korea)
-- Membangun dan menyerialisasi `TsVector` (mempertahankan informasi posisi kata 1-based untuk mendukung pencarian jarak frasa `<->` dan `<N>`)
-- Menganalisis dan mengevaluasi `TsQuery` (pencocokan awalan, penyaringan bobot, operator Boolean dan frasa, serta penilaian relevansi `ts_rank`)
+- `TsConfig` terpadu (mendukung deteksi bahasa otomatis, Mandarin Sederhana/Tradisional, serta bahasa-bahasa termasuk Inggris, Prancis, Jerman, Spanyol, Rusia, Arab, Ibrani, Jepang, dan Korea)
+- Pembentukan dan serialisasi `TsVector` (mempertahankan posisi istilah berbasis 1 untuk mendukung pengambilan kedekatan frasa `<->` dan `<N>`)
+- Penguraian dan evaluasi `TsQuery` (pencocokan awalan, penyaringan berbasis bobot, operator Boolean dan frasa, serta penilaian relevansi `ts_rank`)

@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Teras pemecahan perkataan dan pertanyaan teks penuh berbilang bahasa yang terpisah daripada dialek SQL dan enjin storan tertentu; lapisan bawah berdasarkan [mcut](https://crates.io/crates/mcut) untuk pemecahan perkataan teks Cina dan campuran, serta menggabungkan [lexf](https://crates.io/crates/lexf) untuk penggabungan bentuk perkataan, dan turut digunakan semula oleh `core/expr`, `engine/fts` serta modul carian teks penuh Valkey.
+Satu teras tokenisasi dan pertanyaan teks penuh berbilang bahasa yang dipisahkan daripada dialek SQL dan enjin storan tertentu. Di sebalik tabir, ia menggunakan [mcut](https://crates.io/crates/mcut) untuk menokenkan teks Cina dan teks campuran bahasa, digabungkan dengan [lexf](https://crates.io/crates/lexf) untuk penormalan morfologi, dan dikongsi oleh `core/expr`, `engine/fts`, serta modul carian teks penuh Valkey.
 
-## Keupayaan utama
+## Keupayaan Utama
 
-- Menyeragamkan `TsConfig`（menyokong pengesanan bahasa automatik、Cina ringkas dan tradisional、serta bahasa Inggeris、Perancis、Jerman、Sepanyol、Rusia、Arab、Hindi、Jepun、Korea dan lain-lain）
-- Membina dan menserialkan `TsVector`（mengekalkan maklumat kedudukan perkataan berasaskan 1 untuk menyokong carian jarak frasa `<->` dan `<N>`）
-- Menghurai dan menilai `TsQuery`（padanan awalan、penapisan pemberat、operator Boolean dan frasa、serta pemarkahan kerelevanan `ts_rank`）
+- `TsConfig` terpadu (menyokong pengesanan bahasa automatik, Bahasa Cina Ringkas/Tradisional, serta bahasa seperti Bahasa Inggeris, Perancis, Jerman, Sepanyol, Rusia, Arab, Ibrani, Jepun, dan Korea)
+- Pembinaan dan pensiriailan `TsVector` (mengekalkan kedudukan istilah berasaskan 1 untuk menyokong carian kedekatan frasa `<->` dan `<N>`)
+- Penghuraian dan penilaian `TsQuery` (padanan awalan, penapisan berasaskan pemberat, operator Boolean dan frasa, serta pemarkahan kerelevanan `ts_rank`)

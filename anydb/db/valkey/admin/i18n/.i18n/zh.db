@@ -1,0 +1,18 @@
+$3MVny1lA865Xw50Dyi4MgQ
+ChZ-QUoj65WSCp2TYptq_w # AnyDB 管理命令协议
+ByAMIXkEc5ip2Uydh6DZGw 在 [Valkey 服务端](https://atomgit.com/anydb/anydb/tree/main/db/valkey/server)和 [Rust 管理接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api)之间共享命令名和用量键。这个包不建立连接，也不负责鉴权。
+TaZSs3BedH3cLLvjRmRenA 系统库的 `ANYDB.ORG.ENSURE` 和 `ANYDB.ORG.LOOKUP` 接收来源号和绑定号。对应同一组织的重试返回相同的十进制编号。
+vQ1M7SgtsI2xqK2sdYe-Ug 系统库的 `ANYDB.DB.RESERVE` 接收来源号、绑定号、请求号、引擎和库名。`ANYDB.DB.LOOKUP` 只接收前三项。成功时依次返回组织号、预留令牌、引擎和库名，前两项用十进制文本传输。预留令牌只用于协调创建流程。
+8del1mQJHc5J2Qq1iDArzQ 计费库的 `ANYDB.USAGE.DB` 接收账期、引擎和库号。`ANYDB.USAGE.USER` 额外接收用户号。服务端按登录账号解析组织，再检查读取权限。
+4Nrg3fzF8q0dKEgsGO2ggw `usage_key(81, 202612, None)` 得到 `usage:81:202612`。给定 `Some(7)` 时，键以 `:user:7` 结尾。账期格式为 UTC 自然月，非法月份返回空值。
+4ypmvqIHTXxZkualfC7How 系统库命令 `ANYDB.DB.CREATE <来源号> <绑定号> <请求号> pg <库名> <SCRAM校验串>` 在默认登录发布后返回来源号、绑定号、请求号、组织号、库号、用户号、登录角色号、引擎、库名、组织名和登录名。所有编号用十进制文本传输。仅系统管理员可在库 0 执行。
+QQUEiCFc6CPdcSJC1j3KLg 普通业务连接没有原生管理命令。访问示例与部署说明见[管理接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api)。
+@README.md/en/3MVny1lA865Xw50Dyi4MgQ
+ChZ-QUoj65WSCp2TYptq_w # AnyDB Management Command Protocol
+ByAMIXkEc5ip2Uydh6DZGw Command names and usage keys are shared between the [Valkey server](https://atomgit.com/anydb/anydb/tree/main/db/valkey/server) and the [Rust management API](https://atomgit.com/anydb/anydb/tree/main/app/admin/api). This package does not establish connections or handle authentication.
+TaZSs3BedH3cLLvjRmRenA The system library's `ANYDB.ORG.ENSURE` and `ANYDB.ORG.LOOKUP` accept a source ID and a binding ID. Retries for the same organization return the same decimal ID.
+vQ1M7SgtsI2xqK2sdYe-Ug The system library's `ANYDB.DB.RESERVE` accepts a source ID, binding ID, request ID, engine, and database name. `ANYDB.DB.LOOKUP` accepts only the first three. On success, it returns the organization ID, reservation token, engine, and database name in that order; the first two are transmitted as decimal text. The reservation token is used solely to coordinate the creation process.
+8del1mQJHc5J2Qq1iDArzQ The billing library's `ANYDB.USAGE.DB` accepts a billing period, engine, and database ID. `ANYDB.USAGE.USER` additionally accepts a user ID. The server resolves the organization from the logged-in account and then checks read permissions.
+4Nrg3fzF8q0dKEgsGO2ggw `usage_key(81, 202612, None)` yields `usage:81:202612`. When given `Some(7)`, the key ends with `:user:7`. The billing period is formatted as a UTC calendar month; invalid months return an empty value.
+4ypmvqIHTXxZkualfC7How The system library command `ANYDB.DB.CREATE <来源号> <绑定号> <请求号> pg <库名> <SCRAM校验串>` returns the source ID, binding ID, request ID, organization ID, database ID, user ID, login role ID, engine, database name, organization name, and login name after the default login is published. All IDs are transmitted as decimal text. Only system administrators can execute this command on database 0.
+QQUEiCFc6CPdcSJC1j3KLg Regular business connections have no native management commands. For access examples and deployment instructions, see the [management API](https://atomgit.com/anydb/anydb/tree/main/app/admin/api).

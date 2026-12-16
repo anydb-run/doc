@@ -1,11 +1,11 @@
 # anydb
 
-`anydb` ເປັນ crate ຂອງເອັນຈິນແບບ embedded ຂອງ anydb: ທຳການຈັດຕັ້ງ "ໂຄຣ Infra/CDC/GC 1 ໂຄຣ + ໂຄຣ SQL ສຳລັບເຮັດວຽກ N ໂຄຣ" ໃນໂປຣເຊສດຽວກັນ, ເອີ້ນໃຊ້ catalog, ເອັນຈິນຈັດການ ແລະ TiKV client ໂດຍກົງ, ຂ້າມຂັ້ນຕອນ encode/decode ຂອງ PostgreSQL Wire.
+`anydb` ແມ່ນ crate ເອນຈິນແບບ embedded ສຳລັບ anydb: ມັນຈັດສ້າງ "ໜຶ່ງ core ຂອງ Infra/CDC/GC + N core ຂອງ SQL worker" ໃນ process ດຽວກັນ, ໂດຍເອີ້ນໃຊ້ catalog, executor ແລະ TiKV client ໂດຍກົງ, ໂດຍບໍ່ຜ່ານການ encode/decode ຂອງ PostgreSQL Wire.
 
 ມັນແກ້ໄຂບັນຫາສອງປະເພດ:
 
-- ແອັບພລິເຄຊັນ ຫຼື ການທົດສອບຕ້ອງການຂັບເຄື່ອນເອັນຈິນ SQL ແບບ multi-tenant ແທ້ຈິງໃນໂປຣເຊສດຽວກັນ, ໂດຍບໍ່ນຳເຂົ້າ overhead ຈາກເຄືອຂ່າຍ ແລະ ໂປຣໂຕຄອນ;
-- daemon ໂປຣເຊສ `anydbd` ຕ້ອງການພື້ນຖານ runtime ແບບນຳໃຊ້ຊ້ຳໄດ້: ການເລືອກໂຄຣ, bind, broadcast ການລົ້ມເຫຼວຂ້າມໂຄຣ, ລວບລວມຂໍ້ມູນຄິດໄລ່ ແລະ ການປິດໂຕຢ່າງສະຫງົບ ລ້ວນຖືກກະຕຸ້ນໄວ້ທີ່ບ່ອນນີ້.
+- ແອັບພລິເຄຊັນ ຫຼື ການທົດສອບຈຳເປັນຕ້ອງເຮັດວຽກກັບເອນຈິນ SQL ແບບ multi-org ແທ້ໆໃນ process ດຽວກັນ ໂດຍບໍ່ມີ overhead ຈາກເຄືອຂ່າຍ ຫຼື ໂປຣໂຕຄອນ;
+- ເດໂມນ `anydbd` ຕ້ອງການ substrate ຂອງ runtime ທີ່ນຳໃຊ້ຊ້ຳໄດ້: ການເລືອກ core, ການ bind, ການ broadcast ການ invalidation ຂ້າມ core, ການລວມສະຫຼຸບການຄິດໄລ່ຄ່າບໍລິການ ແລະ ການ shutdown ແບບສະຫງົບ ລ້ວນແຕ່ຖືກຈັດການສູນກາງຢູ່ທີ່ນີ້.
 
 ## ເລີ່ມຕົ້ນໄວ
 
@@ -14,7 +14,7 @@ use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // ເພີ່ມໂຄຣ Infra ອີກ 1 ໂຄຣ, ລວມ 3 ໂຄຣ
+cfg.worker_core_cnt = 2; // ເພີ່ມ 1 core ຂອງ Infra, ລວມ 3 cores
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` ມີພຽງຊ່ອງສຳລັບອິນສະແຕນຊ໌ 1 ຊ່ອງໃນ thread ປັດຈຸບັນ. ການສ້າງຊ້ຳຈະສົ່ງຄືນ `Error::DuplicateInstance`; ຫຼັງຈາກອິນສະແຕນຊ໌ທຳອິດຖືກ decompose ແລ້ວ ຈຶ່ງສາມາດສ້າງໃໝ່ໄດ້.
+`AnyDbInstance` ມີຊ່ອງສຳລັບ instance ໜຶ່ງຊ່ອງຕໍ່ thread. ການສ້າງຊ້ຳຈະສົ່ງຄືນ `Error::DuplicateInstance`; ສາມາດສ້າງ instance ໃໝ່ໄດ້ຫຼັງຈາກ instance ທຳອິດຖືກ drop ແລ້ວ.
 
-## ແບບພື້ນຖານຫຼັກ
+## ປະເພດ Core
 
-- `AnyDbInstance`: ມີໂຄຣ Infra ແລະ ໂຄຣສຳລັບເຮັດວຽກຈຳນວນ `worker_core_cnt` ໂຄຣ; ຮັບຜິດຊອບການເລືອກໂຄຣ, broadcast ການລົ້ມເຫຼວຂອງ CDC ແບບມີລຳດັບ, ການຄິດໄລ່ ແລະ ຄູຄວບຄຸມ.
-- `SessionHandle`: ເປັນ handle ຂອງ SQL ແບບ embedded ທີ່ `!Send`, ຖືກ bind ເຂົ້າກັບ reactor ປັດຈຸບັນ. ຄຳສັ່ງຈະຖືກຈັດການຜ່ານ `anydb_parser -> anydb_plan -> anydb_exec`; ແຖວທາງລອກຖືກສ້າງໂດຍ `anydb_sysview`, ສ່ວນ `EXPLAIN` ຖືກ render ໂດຍ `anydb_gen`; ຮອງຮັບ JOIN ຫຼາຍແຖວ, `WHERE`, ການ aggregate, ຟັງຊັນ window, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, ທຣັງເຊັກຊັນແບບເປີດເຜີຍ ແລະ ພາລາມິເຕີຂອງໂປຣໂຕຄອນຂະຫຍາຍ.
-- `PgTenantAuth`: ການວິເຄາະການລອກອິນ ແລະ ການອະນຸມາດການເຊື່ອມຕໍ່ອີງໃສ່ `TenantPlane`; ຈະ route ຕາມລຳດັບ TLS SNI, ພາລາມິເຕີ `tenant`, `user@tenant`, ເທນແນນໝາຍ, ແລະ ບຳເນີນຂອບເຂດຈຳນວນການເຊື່ອມຕໍ່ໃນສາມລະດັບ ເທນແນນ/ຖານຂໍ້ມູນ/ບົດບາດ ຜ່ານ `SYS_CONN_LEASE`.
-- `EmbedSqlSession`: ປະຕິບັດ `SqlSessionSpi`, ເພື່ອໃຫ້ `pg/server` ສາມາດຂັບເຄື່ອນໂດຍກົງຜ່ານການເຊື່ອມຕໍ່ PG Wire.
-- `EmbedReplBackend`: ປະຕິບັດ `ReplBackend` ຂອງ `pg/repl`; ຊ່ອງ ແລະ ລະດັບຈຸດ snapshot ຖືກຈັດການດ້ວຍ compare-and-put ແບບ atomic ຜ່ານທຣັງເຊັກຊັນ Percolator ແບບ optimistic, stream ການປ່ຽນແປງມາຈາກ CDC ຂອງ keyspace ດຽວກັນ.
-- `UsageFlushMsg`: ເປັນ slice ສຳລັບການຄິດໄລ່ຄ່າແບບ `Copy`, ຖືກສົ່ງຈາກໂຄຣສຳລັບເຮັດວຽກໄປຫາໂຄຣ Infra ຜ່ານ `hio::chan`.
+- `AnyDbInstance`: ເປັນເຈົ້າຂອງ core ຂອງ Infra ແລະ `worker_core_cnt` ຂອງ worker cores; ຮັບຜິດຊອບການເລືອກ core, ການ broadcast ການ invalidation ຂອງ CDC ຕາມລຳດັບ, ການຄິດໄລ່ຄ່າບໍລິການ ແລະ ຄິວຄວບຄຸມ.
+- `SessionHandle`: ເປັນ handle SQL ແບບ embedded ທີ່ `!Send` ແລະ ຍຶດຕິດກັບ reactor ປັດຈຸບັນ. ຄຳສັ່ງຕ່າງໆຖືກ execute ຜ່ານ `anydb_parser -> anydb_plan -> anydb_exec`; ຕາຕະລາງສຳເນົາຖືກສ້າງຂຶ້ນໂດຍ `anydb_sysview` ແລະ `EXPLAIN` ຖືກ render ໂດຍ `anydb_gen`. ຮອງຮັບ multi-table JOIN, `WHERE`, ການລວມສະຫຼຸບ, ຟັງຊັນ window, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, ການທຳທຳມະດາຢ່າງຊັດເຈນ ແລະ ພາລາມິເຕີຂອງໂປຣໂຕຄອນຂະຫຍາຍ.
+- `PgOrgAuth`: ການແກ້ໄຂການລອກອິນ ແລະ ການຍິນຍອມການເຊື່ອມຕໍ່ອີງຕາມ `OrgPlane`, ການ route ຕາມລຳດັບ TLS SNI, ພາລາມິເຕີ `org`, `user@org` ແລະ org ເປັນຫຼັກ, ພ້ອມທັງບັງຄັບຂໍ້ຈຳກັດການເຊື່ອມຕໍ່ໃນລະດັບ org/database/role ຜ່ານ `SYS_CONN_LEASE`.
+- `EmbedSqlSession`: ປະຕິບັດ `SqlSessionSpi`, ເຮັດໃຫ້ `pg/server` ສາມາດຄວບຄຸມມັນໂດຍກົງຜ່ານການເຊື່ອມຕໍ່ PG Wire.
+- `EmbedReplBackend`: ປະຕິບັດ `ReplBackend` ຈາກ `pg/repl`; slots ແລະ snapshot watermark ໃຊ້ການທຳທຳມະດາ Percolator ແບບ optimistic ສຳລັບການ compare-and-put ແບບ atomic, ໂດຍມີ change stream ມາຈາກ CDC ຂອງ keyspace ດຽວກັນ.
+- `UsageFlushMsg`: ຊິ້ນສ່ວນການຄິດໄລ່ຄ່າບໍລິການແບບ `Copy` ທີ່ສົ່ງຈາກ worker cores ໄປຫາ core ຂອງ Infra ຜ່ານ `hio::chan`.
 
-## ການຄວບຄຸມ feature
+## ການປິດເປີດຄຸນສົມບັດ
 
-feature `pg` ຈະເປີດໃຊ້ chain ການຈັດການ SQL ແບບຄົບຖ້ວນ, Tier-2, ການຄົ້ນຫາຂໍ້ຄວາມທັງໝົດ ແລະ ຄວາມສາມາດໃນການແບ່ງ partition, ພ້ອມທັງດຶງ dependency ຄື `sql/*`, `anydb_fts`, `anydb_partition` ເຂົ້າມາ; ສ່ວນ `mariadb`, `oracle`, `valkey` ໃນປັດຈຸບັນພຽງແຕ່ລົງທະບຽນ descriptor `EngineModuleSpi` ຂອງຕົນເອງ, ບໍ່ໄດ້ນຳເຂົ້າ SQL stack.
+ຄຸນສົມບັດ `pg` ຈະເປີດໃຊ້ຂະບວນການດຳເນີນການ SQL ແບບຄົບຊຸດ, Tier-2, ການຄົ້ນຫາເນື້ອຫາເຕັມຮູບແບບ ແລະ ຄວາມສາມາດໃນການແບ່ງພາກ, ໂດຍດຶງເອົາ dependencies ເຊັ່ນ `sql/*`, `anydb_fts` ແລະ `anydb_partition` ເຂົ້າມາ; ສ່ວນ `mariadb`, `oracle` ແລະ `valkey` ໃນປັດຈຸບັນຈະລົງທະບຽນພຽງແຕ່ descriptor `EngineModuleSpi` ຂອງຕົນເອງ ໂດຍບໍ່ດຶງເອົາ SQL stack ເຂົ້າມາ.
 
-ຖ້າຕ້ອງການພຽງແຕ່ເອັນຈິນທີ່ບໍ່ແມ່ນ PostgreSQL, ສາມາດໃຊ້ `--no-default-features --features valkey` (ຫຼື `mariadb`, `oracle`): ຊັ້ນ embedded ຈະເປີດໃຫ້ເຂົ້າເຖິງພຽງການຕັ້ງຄ່າ, ການອະທິບາຍໂມດູນ, ແມັດຂອງ runtime ແລະ slice ສຳລັບການຄິດໄລ່; ແບບ SQL ຄື `AnyDbInstance`, `EmbedSqlSession` ແລະ ອື່ນໆ ຈະບໍ່ຖືກ compile ເຂົ້າມາ.
+ເມື່ອຕ້ອງການພຽງແຕ່ engine ທີ່ບໍ່ແມ່ນ PostgreSQL, ໃຫ້ໃຊ້ `--no-default-features --features valkey` (ຫຼື `mariadb`, `oracle`): ເມື່ອນັ້ນຊັ້ນ embedded ຈະເປີດໃຫ້ເບິ່ງພຽງແຕ່ການກຳນົດຄ່າ, descriptor ຂອງ module, metrics ໃນຂະນະດຳເນີນການ ແລະ ສ່ວນແບ່ງຄ່າບໍລິການ, ໃນຂະນະທີ່ SQL types ເຊັ່ນ `AnyDbInstance` ແລະ `EmbedSqlSession` ຈະຖືກກັກບັງອອກຈາກການ compile.
 
-## ການຕັ້ງຄ່າ
+## ການກຳນົດຄ່າ
 
-`AnyDbConfig` ກວມເອົາ keyspace, ການເລືອກໂຄຣ, work_mem, ການປັບຄ່າ TiKV 9, ການບີບອັດ gRPC, ເຊົ່າ AutoID, TLS, flush ຂໍ້ມູນຄິດໄລ່ ແລະ ຈຸດຕັ້ງຄ່າ cold layer. ຖ້າ `pd_endpoint_li` ເປັນຄ່າຫວ່າງ, ຈະໃຊ້ mock cluster ແບບ deterministic ໃນໂປຣເຊສ; ຖ້າບໍ່ຫວ່າງ, ຈະເຊື່ອມຕໍ່ກັບ PD, ວິເຄາະ ຫຼື ສ້າງ keyspace, ຄົ້ນພົບ store ແລະ ສ້າງ TiKV client ແທ້ຈິງ.
+`AnyDbConfig` ກວມເອົາ keyspace, ການເລືອກ core, work_mem, ການປັບ TiKV 9, ການບີບອັດ gRPC, cache AutoID, TLS, ການ flush ຄ່າບໍລິການ ແລະ ຈຸດຕົວຢ່າງຂອງ cold-tier. ເມື່ອ `pd_endpoint_li` ເປັນຄ່າຫວ່າງ, ຈະໃຊ້ mock cluster ແບບ deterministic ໃນຂະບວນການດຽວກັນ; ເມື່ອບໍ່ຫວ່າງ, ມັນຈະເຊື່ອມຕໍ່ກັບ PD, ແກ້ໄຂ ຫຼື ສ້າງ keyspace, ຊອກຫາ stores ແລະ ສ້າງ TiKV client ແບບຈິງ.
 
-`tls_mode_explicit` ຈະບັນທຶກວ່າໂໝດຖືກລະບຸໂດຍຜູ້ດຳເນີນການຢ່າງເປີດເຜີຍຫຼືບໍ່: ມີພຽງໂໝດທີ່ສະຫຼຸບໄດ້ເທົ່ານັ້ນທີ່ຈະຖືກຍົກລະດັບເປັນ `allow` ເມື່ອ certificate ຄົບຖ້ວນ; ສ່ວນ `disabled` ທີ່ລະບຸໂດຍຜູ້ໃຊ້ຈະຖືກຮັກສາໄວ້. `auto_create_keyspace` ຄວບຄຸມວ່າຈະສ້າງ keyspace ເມື່ອມັນບໍ່ມີຢູ່ຫຼືບໍ່.
+`tls_mode_explicit` ຈະບັນທຶກວ່າໂໝດດັ່ງກ່າວຖືກກຳນົດໂດຍຜູ້ດຳເນີນການຢ່າງຊັດເຈນຫຼືບໍ່: ມີພຽງໂໝດທີ່ອະນຸມານໄດ້ເທົ່ານັ້ນທີ່ຈະຖືກຍົກລະດັບເປັນ `allow` ເມື່ອມີ certificate ຢູ່, ໃນຂະນະທີ່ `disabled` ທີ່ກຳນົດໂດຍຊັດເຈນຈະຍັງຄົງບໍ່ປ່ຽນແປງ. `auto_create_keyspace` ຄວບຄຸມວ່າຈະສ້າງ keyspace ເມື່ອມັນບໍ່ມີຢູ່ຫຼືບໍ່.
 
-ຂໍ້ຈຳກັດສຳຄັນ:
+ຂໍ້ຈຳກັດຂອງ key:
 
-- `default_tenant_timeout` ເປັນພຽງແບບຈຳລອງໃນຊ່ວງສ້າງຂອງ `CREATE TENANT`; ຄ່າໝາຍ `0` ສະແດງວ່າບໍ່ມີຂໍ້ຈຳກັດ; ໃນຊ່ວງ runtime ຈະບໍ່ມີຂອບເຂດເວລາສຳລັບທົ່ວລະບົບແບບ hard limit.
-- ເວລາ timeout ຂອງ session ຈະເອົາຄ່າຕ່ຳສຸດທີ່ບໍ່ແມ່ນ 0 ຈາກສີ່ລະດັບຄື ເທນແນນ, ຖານຂໍ້ມູນ, ບົດບາດ ແລະ session; ການຕັ້ງ `SET ... = 0` ຫຼື ຄ່າທີ່ໃຫຍ່ເກີນໄປກໍບໍ່ສາມາດຜ່ານຂອບເຂດທີ່ບໍ່ແມ່ນ 0 ຂອງຊັ້ນເທິງໄດ້.
-- `autoid` ມີຄ່າໝາຍເປັນ `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
-- `cold_store` ມີຄ່າໝາຍເປັນ `None`.
+- `default_org_timeout` ເປັນພຽງແຕ່ແບບຢ່າງໃນຂະນະສ້າງສຳລັບ `CREATE ORG`; ຄ່າເລີ່ມຕົ້ນ `0` ໝາຍຄວາມວ່າບໍ່ມີຂໍ້ຈຳກັດ. ບໍ່ມີການກຳນົດຂີດຈຳກັດສູງສຸດຂອງ timeout ແບບ global ໃນຂະນະດຳເນີນການ.
+- Session timeout ຖືກກຳນົດໂດຍເອົາຄ່າຕ່ຳສຸດທີ່ບໍ່ແມ່ນສູນຈາກລະດັບ org, database, role ແລະ session; `SET ... = 0` ຫຼື ຄ່າທີ່ສູງເກີນໄປບໍ່ສາມາດທັບຊ້ອນຂໍ້ຈຳກັດຂອງລະດັບເທິງທີ່ບໍ່ແມ່ນສູນໄດ້.
+- ຄ່າເລີ່ມຕົ້ນຂອງ `autoid`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+- `cold_store` ມີຄ່າເລີ່ມຕົ້ນເປັນ `None`.
 
-## ເຊມານຕິກຂອງການຈັດການຄຳສັ່ງ
+## ຫຼັກການດຳເນີນການຂອງ statement
 
-- `SimpleQuery` ໜຶ່ງສາມາດມີຫຼາຍຄຳສັ່ງ: `execute_simple` ຈະຈັດການເທື່ອລະຄຳສັ່ງຕາມຂອບເຂດທີ່ parser ກຳນົດ, ສົ່ງຄືນຜົນຂອງແຕ່ລະຄຳສັ່ງ ແລະ ຢຸດທີ່ຄຳສັ່ງທຳອິດທີ່ລົ້ມເຫຼວ. ການລົ້ມເຫຼວໃນທຣັງເຊັກຊັນແບບເປີດເຜີຍຈະ rollback ທຣັງເຊັກຊັນປັດຈຸບັນ ແລະ ເຂົ້າສູ່ສະຖານະ `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` ຈະຮັກສາຄວາມເລິກຂອງຈຸດບັນທຶກໄວ້ພາຍໃນທຣັງເຊັກຊັນປັດຈຸບັນ; ຖ້າໃຊ້ນອກທຣັງເຊັກຊັນຈະສົ່ງຄືນ `25P01`; `BEGIN ISOLATION LEVEL ...` ຈະເປີດທຣັງເຊັກຊັນຕາມລະດັບ isolation ທີ່ຮ້ອງຂໍ, ສ່ວນ write skew ຂອງທຣັງເຊັກຊັນແບບ serializable ຈະຖືກປະຕິເສດຕອນ commit ຜ່ານການກວດສອບ predicate ແລະ ສົ່ງຄືນ `40001`.
-- Portal ທີ່ຖືກ suspend ຈະສ້າງທຸກແຖວໃຫ້ເປັນຮູບປະທຳ ແລະ ເກັບໄວ້ໃນ cache ເມື່ອ `Execute` ເທື່ອທຳອິດ; ການ `Execute` ໃນຄັ້ງຕໍ່ໄປຈະເລືອກພຽງ slice ຕາມ offset ແລະ ຈະບໍ່ replay DML. ການກວດເບິ່ງ timeout ຈະເກີດຂຶ້ນກ່ອນການ bind.
-- CTE ແບບປ່ຽນແປງຂໍ້ມູນຈະຈັດການ `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` ກ່ອນ, ໂດຍສ້າງແຖວທີ່ສົ່ງຄືນໃຫ້ເປັນ relationship ແບບ `VALUES` ກ່ອນຈະຈັດການຄຳສັ່ງຫຼັກ; ບໍ່ຮອງຮັບ CTE ແບບປ່ຽນແປງທີ່ບໍ່ມີ `RETURNING`. ໃນທຣັງເຊັກຊັນແບບ implicit, ຄຳສັ່ງທັງໝົດຈະຖືກ commit ໃນທຣັງເຊັກຊັນດຽວກັນ.
-- cursor ຂອງ SQL ຖືກສ້າງເປັນຮູບປະທຳພາຍໃນ transaction ດ້ວຍ `DECLARE ... CURSOR FOR`; `FETCH`/`MOVE` ຮອງຮັບ `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` ແລະ `BACKWARD`; `CLOSE` ໃຊ້ປິດ cursor ແຕ່ລະໂຕ ຫຼື ທັງໝົດ; ເມື່ອ commit ຫຼື rollback, cursor ທີ່ບໍ່ຖືກຖືໄວ້ຈະຖືກປິດ, ສ່ວນ `WITH HOLD` ຈະສົ່ງຄືນ `0A000`.
-- ເວລາຂອງຄຳສັ່ງເຊັ່ນ `now()` ແລະ `current_timestamp` ຈະຄົງທີ່ຢ່າງເປັນເອກະພາບລະຫວ່າງທຸກແຖວ ແລະ ທຸກນິພົດພາຍໃນຄຳສັ່ງດຽວກັນ.
-- DML ທີ່ບໍ່ມີ `RETURNING` ຍັງຄົງສ້າງ `INSERT 0 N`, `UPDATE N`, `DELETE N` ຕາມຈຳນວນແຖວທີ່ໄດ້ຮັບຜົນກະທົບແທ້ຈິງ.
-- `ON CONFLICT DO UPDATE` ເລີ່ມຈາກແຖວທີ່ຂັດແຍ່ງ ແລະ ຂຸ້ນທັບພຽງແຕ່ຄໍລຳ `SET`; `EXCLUDED` ແລະ ຄໍລຳຂອງແຖວເປົ້າໝາຍສາມາດຖືກນຳໃຊ້ຮ່ວມກັນໃນນິພົດໄດ້; ເມື່ອເປີດ `anydb.on_conflict_defer_autoid`, ຈະກວດຫາການຂັດແຍ່ງຂອງ primary key ແລະ unique index ກ່ອນ, ແລ້ວຈຶ່ງຈັດສັນ AutoID; ຖ້າການຂຽນລົ້ມເຫຼືອ, ຈະຍ້ອນກັບການຈັດສັນຄັ້ງສຸດທ້າຍ. ຖ້າເຈອບເປົ້າໝາຍທີ່ຂັດແຍ່ງດຽວກັນເປັນຄັ້ງທີສອງພາຍໃນຄຳສັ່ງດຽວກັນ, ຈະສົ່ງຄືນ `21000`; `DO UPDATE`, `DO SELECT` ແລະ `MERGE` ຈະພາກພ້ອມຂໍ້ຄວາມແຈ້ງເຕືອນຕາມຂໍ້ຄວາມຕົ້ນສະບັບຂອງ PostgreSQL ຕາມລະດັບ.
+- `SimpleQuery` ໜຶ່ງອາດມີຫຼາຍຄຳສັ່ງ: `execute_simple` ຈະດຳເນີນການແຕ່ລະຄຳສັ່ງເທື່ອລະອັນຕາມຈຸດແບ່ງທີ່ parser ກຳນົດ, ສົ່ງຄືນຜົນລັບຂອງແຕ່ລະຄຳສັ່ງ, ແລະ ຢຸດທັນທີເມື່ອເກີດຄວາມລົ້ມເຫຼວຄັ້ງທຳອິດ. ຄວາມລົ້ມເຫຼວພາຍໃນ transaction ທີ່ກຳນົດໄວ້ຢ່າງຊັດເຈນຈະ rollback transaction ປັດຈຸບັນ ແລະ ເຂົ້າສູ່ສະຖານະ `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` ຈະຮັກສາລະດັບເລິກຂອງ savepoint ໃນ transaction ປັດຈຸບັນໄວ້; ການໃຊ້ຄຳສັ່ງເຫຼົ່ານີ້ນອກ transaction ຈະສົ່ງຄືນ `25P01`. `BEGIN ISOLATION LEVEL ...` ຈະເລີ່ມ transaction ດ້ວຍລະດັບ isolation ຕາມທີ່ຮ້ອງຂໍ; ການ write-skew ໃນ serializable transaction ຈະຖືກປະຕິເສດໃນຂັ້ນຕອນ commit ໂດຍການກວດກາ predicate ແລະ ສົ່ງຄືນ `40001`.
+- Portal ທີ່ຄ້າງຢູ່ຈະສ້າງຂໍ້ມູນທັງໝົດໃຫ້ເປັນຈິງ ແລະ ແກັບໄວ້ໃນ cache ໃນຄັ້ງທຳອິດທີ່ `Execute`; ການເອີ້ນ `Execute` ໃນຄັ້ງຕໍ່ໆໄປຈະພຽງແຕ່ຕັດຂໍ້ມູນຕາມ offset ແລະ ຈະບໍ່ດຳເນີນ DML ໃໝ່. ການກວດກາ timeout ຈະເຮັດກ່ອນຂັ້ນຕອນ binding.
+- CTE ທີ່ດັດແປງຂໍ້ມູນຈະດຳເນີນ `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` ກ່ອນ, ສ້າງຂໍ້ມູນທີ່ສົ່ງຄືນໃຫ້ເປັນຈິງເປັນຄວາມສຳພັນ `VALUES`, ແລ້ວຈຶ່ງດຳເນີນຄຳສັ່ງຫຼັກ; CTE ທີ່ດັດແປງແຕ່ບໍ່ມີ `RETURNING` ຈະບໍ່ຮອງຮັບ. ພາຍໃຕ້ implicit transaction, ຄຳສັ່ງທັງໝົດຈະ commit ໃນ transaction ດຽວກັນ.
+- SQL cursor ຈະຖືກສ້າງໃຫ້ເປັນຈິງພາຍໃນ transaction ໂດຍໃຊ້ `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` ຮອງຮັບ `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD`, ແລະ `BACKWARD`. `CLOSE` ຈະປິດ cursor ໜຶ່ງອັນ ຫຼື ປິດ cursor ທັງໝົດ. Cursor ທີ່ບໍ່ໄດ້ຖືກ hold ຈະຖືກປິດເມື່ອ commit ຫຼື rollback. `WITH HOLD` ຈະສົ່ງຄືນ `0A000`.
+- ຕອບສະໜອງເວລາຂອງຄຳສັ່ງ ເຊັ່ນ `now()` ແລະ `current_timestamp` ຈະຮັກສາຄວາມສອດຄ່ອງກັນໃນທຸກ row ແລະ ທຸກນິພົດພາຍໃນຄຳສັ່ງດຽວກັນ.
+- DML ທີ່ບໍ່ມີ `RETURNING` ຍັງຄົງສ້າງ `INSERT 0 N`, `UPDATE N`, ແລະ `DELETE N` ໂດຍອີງໃສ່ຈຳນວນ row ທີ່ໄດ້ຮັບຜົນກະທົບແທ້ຈິງ.
+- `ON CONFLICT DO UPDATE` ຈະແທນທີ່ພຽງແຕ່ຊ່ອງ `SET` ຈາກ row ທີ່ຂັດກັນ. ທັງຊ່ອງ `EXCLUDED` ແລະ ຊ່ອງຂອງ target-table ສາມາດນຳໃຊ້ໃນນິພົດໄດ້. ເມື່ອ `anydb.on_conflict_defer_autoid` ຖືກເປີດໃຊ້, ການຂັດກັນຂອງ primary-key ແລະ unique-index ຈະຖືກກວດພົບກ່ອນທີ່ຈະມອບ AutoID. ຄວາມລົ້ມເຫຼວຂອງການຂຽນຈະ rollback ການມອບ AutoID ຄັ້ງຫຼ້າສຸດ. ການເກີດຄວາມຂັດກັນດຽວກັນຄັ້ງທີສອງພາຍໃນຄຳສັ່ງດຽວກັນຈະສົ່ງຄືນ `21000`. `DO UPDATE`, `DO SELECT`, ແລະ `MERGE` ແຕ່ລະອັນຈະມີຂໍ້ຄວາມຂໍ້ຜິດພາດແບບ PostgreSQL ເປັນຂອງຕົນເອງ.
 
 ## ຄວາມສາມາດ Tier-2
 
-`SessionHandle` ຈະປະມວນຜົນຊຸດຂອງຄຳສັ່ງຂະຫຍາຍກ່ອນຜ່ານ planner:
+`SessionHandle` ດຳເນີນການກັບຊຸດຄຳສັ່ງ extension ກ່ອນຂັ້ນຕອນ planner:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` ແລະ `SELECT func()` ທີ່ບໍ່ມີພາຣາມິເຕີ ຈະຖືກ compile ແລະ execute ໂດຍ `anydb_plpgsql`. ໂຮສ໌ປັດຈຸບັນຈະ execute ພຽງແຕ່ control flow, ການ assign ຄ່າ, `RAISE` ແລະ ນິພົດ; SQL ທີ່ຝັງຢູ່ພາຍໃນຮ່າງຂອງ function ຈະສົ່ງຄືນ `0A000`.
-- `CREATE TRIGGER` / `DROP TRIGGER` ຈະລົງທະບຽນ descriptor ຂອງ `anydb_trigger`; ກ່ອນ ແລະ ຫຼັງ `INSERT`/`UPDATE`/`DELETE`, trigger ລະດັບຄຳສັ່ງ `BEFORE`/`AFTER` ຈະກະຕຸ້ນໜຶ່ງຄັ້ງຕາມແຕ່ລະເຫດການ; ສັນຍານ query ແບບງ່າຍ ແລະ ແບບຂະຫຍາຍຈະໃຊ້ເສັ້ນທາງ trigger ໂຕດຽວກັນ, ສ່ວນ trigger ລະດັບແຖວ ແລະ transition table ຍັງຄົງຕ້ອງໃຊ້ row pipeline ຂອງ executor.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` ຈະສ້າງໄດເຣັກໂຕ `anydb_partition`; `partition_for(table, key)` ຈະສົ່ງຄືນ physical partition ທີ່ກົງກັນ.
-- `to_tsvector(...) @@ to_tsquery(...)` ຈະຖືກຄຳນວນໂດຍກົງດ້ວຍ `anydb_fts`; ພາຣາມິເຕີຈະຖືກແຍກຕາມຈຸລະພາກຢູ່ຊັ້ນນອກສຸດ, ສ່ວນຈຸລະພາກພາຍໃນສະຕຣິງຈະບໍ່ຖືກແຍກ; `LISTEN`/`UNLISTEN`/`NOTIFY` ຈະຖືກຈັດສົ່ງຜ່ານຕາຕະລາງຮັບຟັງຂອງ session ພາຍໃນ engine, ແລະ `take_notification_li()` ຈະດຶງເອົາໄປສົ່ງ. `NOTIFY` ຈະສົ່ງພຽງແຕ່ເມື່ອ commit transaction; ຖ້າ rollback ຫຼື ຄຳສັ່ງລົ້ມເຫຼືອ, ຂໍ້ຄວາມທີ່ຄັງໄວ້ຈະຖືກທຳລາຍ. `rls_visible(table, cmd, ...)` ໃຊ້ `RlsPolicy`/`RlsPlan` ເພື່ອກວດສອບວ່າແຖວສາມາດເບິ່ງເຫັນໄດ້ຫຼືບໍ່.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL`, ແລະ `SELECT func()` ທີ່ບໍ່ມີປ່ຽນແປງ ຖືກວາງແຜນການປັບແກ້ ແລະ ສ້າງການດຳເນີນການ ໂດຍ `anydb_plpgsql`. ນາຍເຈົ້າປັດຈຸບັນດຳເນີນການພຽງແຕ່ ກະບຽ້ງຄວບຄຸມການແຍກສາຍ, ການຕັ້ງຄ່າ, `RAISE`, ແລະ ສູດຄິດໄລ່. SQL ທີ່ຊຸກຝຸງໃນຕົວທ່າງຂອງ function ຈະກັຄ່ຄ່ `0A000`.
+- `CREATE TRIGGER`/`DROP TRIGGER` ບັນທຶກຄັ້ງຂໍ້ມູນລາຍລະອຽດສຳລັບ `anydb_trigger`. ກ່ອນ ແລະ ຫຼັງ `INSERT`/`UPDATE`/`DELETE`, trigger ວິທີ statement-level `BEFORE`/`AFTER` ຈະເຮັດໃຫ້ເກີດຂຶ້ນ ເທື່ອດຽວຕໍ່ເຫດການ. ພຣໂຕໂຄລຂອງ simple ແລະ extended query ເບື້ອງດຽວກັນໃຊ້ເສັ້ນທາງ trigger ດຽວກັນ. Trigger ວິທີ row-level ແລະ transition-table ຍັງຕ້ອງການ row pipeline ຂອງ executor.
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` ສ້າງໂຟ໌ເດີ `anydb_partition`. `partition_for(table, key)` ກັບຄ່າ partition ຟີຊິກທີ່ກົງກັນ.
+- `to_tsvector(...) @@ to_tsquery(...)` ຖືກຄິດໄລ່ໂດຍກົງ ໂດຍ `anydb_fts`. ປ່ຽນແປງຖືກແຍກຕາມຄະຕິໃນຂັ້ນສູງສຸດ. ຄະຕິພາຍໃນຕົວທ່າງຖືກແຍກອອກ. `LISTEN`/`UNLISTEN`/`NOTIFY` ຖືກສົ່ງຜ່ານຕາຕະລາງ session listening ຂອງ engine. `take_notification_li()` ຊອກໄດ້ ແລະ ສົ່ງ notifications. `NOTIFY` ຖືກສົ່ງພຽງແຕ່ໃນເວລາ commit transaction. ຈຸດທີ່ຍັງຄົງຄ້າງຢູ່ຈະຖືກໂຊກໃນເວລາ rollback ຫຼື statement ເຫຼວ. `rls_visible(table, cmd, ...)` ກຳນົດຄວາມເຫັນຂອງ row ໂດຍໃຊ້ `RlsPolicy`/`RlsPlan`.
 
-## ໂທໂປໂລຊີ ແລະ ການປິດໂຕ
+## ໂຄງສ້າງ Topology ແລະ ການປິດລົມ
 
-`new()` ເລືອກ core ຜ່ານ `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`; ເມື່ອ `pin_cpu_li` ບໍ່ເປັນຄ່າ null, ຈະໃຊ້ `Placement::PinList`. ເມື່ອ container ທີ່ຖືກຈຳກັດປະຕິເສດການ bind CPU, ຈະຍັງຄົງຮັກສາ core ທີ່ເລືອກໄວ້ ແລະ ບັນທຶກການແຈ້ງເຕືອນຢ່າງຊັດເຈນໜຶ່ງຄັ້ງ.
+`new()` ເລືອກ core ໂດຍ `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. ເມື່ອ `pin_cpu_li` ບໍ່ວ່າງ, `Placement::PinList` ຈະຖືກໃຊ້. ຖ້າ CPU binding ຖືກປະຕິເສດໃນ restricted container, core ທີ່ເລືອກໄວ້ຈະຖືກຮັກສາໄວ້ ແລະ ເຕືອນໄພໂດຍກົງໂຕດຽວຈະຖືກບັນທຶກ.
 
-`run_topology()` ໃຊ້ `hio::run_each` ເພື່ອເລີ່ມ thread ທີ່ bind ແທ້ຈິງຈຳນວນ `N + 1`: ພາຍໃນແຕ່ລະ thread ຈະ call `pin_verify`; Infra core ຈະເກັບກຳ `CoreState` ຈາກ worker core ທຸກໂຕ, ສົ່ງ receive endpoint ທີ່ແຍກອອກຈາກ `ChangeWatcher` ໃຫ້ worker core ທີ່ກ່ຽວຂ້ອງ, ກົດດັນ billing slice ໃຫ້ແໜ້ນ, ແລະ ດຳເນີນຈຸດປອດໄພ GC ໃນ cluster ແທ້ຈິງ. worker core ແຕ່
+`run_topology()` ໃຊ້ `hio::run_each` ເພື່ອເລີ່ມ threads bound ທີ່ແທ້ຈິງ `N + 1`. ທຸກ thread ພາຍໃນຈະເອີ້ນ `pin_verify`. Infra core ສະໜາມ `CoreState` ຈາກ worker cores ທຸກຕົວ, ແມ່ນ endpoints ຈາກ `ChangeWatcher` ໄປຫາ worker cores ທີ່ກົງກັນ, ສ້າງ billing slices ແລະ ກັບໄປ GC safe points ເທດດີງ cluster. ທຸກ worker core ສ້າງ engine ຂອງຕົນເອງ ແລະ ດຳເນີນການ work loop ທີ່ caller ໃຫ້ມາ.
 
-ດຕະຖານ Infra ທຳນາຍເອກະລັກກະໂດດ CDC ຂອງ catalog ທີ່ຈັດລຳດັບ, ການປະສານ GC ແລະ ການກັດຂັນບັນຊີ; ດຕະກະຜ່ວງບໍ່ແບບເຊື່ອມແຜນສະຖານະທຸລະກິດທີ່ສາມາດຂຽນໄດ້. `CdcPipeline` ປ່ອຍການປ່ຽນແປງທີ່ຕັ້ງແຕ້ມແລ້ວໃຫ້ເປັນ `InvalidationKey` ທີ່ແໜ້ນ, `ChangeWatcher` ໃສ້ຕາມລຳດັບການຕັ້ງແຕ້ມໄປຫາເຄື່ອງປະຈຸການບໍ່ມີຜົນຂອງ catalog, ຜູ້ບໍລິການ, AutoID ແລະ ເສັ້ນຍ່ອຍຂອງແຕ່ລະດຕະກະຜ່ວງ; ເມື່ອວັນນາຈຸດວົງມົນຂອງດຕະກະຜ່ວງເຕັມ, ກະໂກງເປັນການບໍ່ມີຜົນທັງໝົດດັ້ງເດີມ, ໃສ້ໃໝ່ຫຼັງຈາກຟື້ນຕົວ, ບໍ່ຂາດຕາຂໍ້ມູນໂດຍບໍ່ມີການແຈ້ງ. ການຈັດວາງ single-thread ຕັ້ງແຍະເຂົ້າ ແລະ `run_topology` ໃຊ້ຈຸດສຸດ `ChangeWatcher` ຊຸດດຽວກັນ.
+ເນື້ອໃນ Infra core ເປັນເຈົ້າຂອງ pipeline CDC ຂອງ catalog ທີ່ມີລຳດັບ, ການປະສານງານ GC ແລະ ການສຳເຮັດການຖາເງິນແບບສະເພາະຕົວ. Worker cores ບໍ່ແບ່ງປັນສະຖານະທາງທຸລະກິດທີ່ສາມາດຂຽນໄດ້. `CdcPipeline` ປ່ຽນຂໍ້ມູນທີ່ຢືນຢັນແລ້ວໃຫ້ເປັນບັນທຶກ `InvalidationKey` ທີ່ກະທັດຮັດ. `ChangeWatcher` ສົ່ງບັນທຶກເຫຼົ່ານັ້ນຕາມລຳດັບ commit ໄປຫາຜູ້ຈັດການ invalidation ຂອງ catalog, org, AutoID ແລະ partition ໃນ worker core ແຕ່ລະໂຕ. ເມື່ອ ring queue ຂອງ worker core ເຕັມ, ການອັບເດດຈະຖືກລວບລວມເປັນການ invalidation ເຕັມຮູບແບບດຽວ ແລະ ສົ່ງຕໍ່ຫຼັງຈາກກັບຄືນ, ໂດຍບໍ່ມີການສູນເສຍໂດຍບໍ່ມີການແຈ້ງ. ການສ້າງແບບ single-threaded ທີ່ຝັງຢູ່ ແລະ `run_topology` ໃຊ້ endpoints ຂອງ `ChangeWatcher` ໂຕດຽວກັນ.
 
-ຕຳແໜ່ງ singleton ແມ່ນຕົວເກັງມຸມລະດັບຂັ້ນຕອນ: ຕົວທຳນາຍທີ 2 ໃນຂັ້ນຕອນດຽວກັນຍ້ອນ `Error::DuplicateInstance`, ແກະຫຼັງຈາກທີ່ຕົວທຳນາຍທຳອິດຖືກທຳລາຍ. `shutdown()` ຫາມການຮັບວຽກ ແລະ ແກະຕົວເກັງມຸມດັ່ງກ່າວ; ບໍ່ເກີດຈຸດຟັງເຫຼືອ.
+Slot ແບບ singleton ແມ່ນ atomic flag ລະດັບ process. ການສ້າງ instance ຄັ້ງທີສອງໃນ process ເດືອນກັນ ຈະຢືນຢັນກັບ `Error::DuplicateInstance`. Flag ຈະຖືກປ່ອຍຫຼັງຈາກ instance ທຳອິດຖືກ drop. `shutdown()` ຈະຢຸດການຮັບວຽກ ແລະ ປ່ອຍ flag. ບໍ່ມີ handle ທີ່ຄ້າງຄົງເຫຼືອ.

@@ -1,11 +1,11 @@
 # anydb
 
-`anydb` は anydb の組み込みエンジン crate です。プロセス内に「1 つの Infra/CDC/GC コア + N 個の SQL ワークコア」を組み立て、catalog、実行器、TiKV クライアントを直接呼び出し、PostgreSQL Wire のエンコード/デコードを省略します。
+`anydb` は anydb の組み込みエンジンパッケージです。プロセス内で「1つの Infra/CDC/GC コア + N 個の SQL ワーカーコア」を構築し、カタログ、エグゼキューター、TiKV クライアントを直接呼び出し、PostgreSQL ワイヤのエンコード/デコードをバイパスします。
 
-これにより、次の 2 種類の問題が解決されます。
+以下の2カテゴリの問題に対処します：
 
-- アプリケーションやテストで、ネットワークおよびプロトコルのオーバーヘッドを導入せずに、同一プロセス内で本格的なマルチテナント SQL エンジンを実行する必要がある場合。
-- デーモンプロセス `anydbd` が再利用可能なランタイム基盤を必要とする場合。コア選択、バインド、コアをまたぐ障害ブロードキャスト、課金集約、正常なシャットダウンがすべてここに集約されます。
+- アプリケーションやテストが、ネットワークやプロトコルのオーバーヘッドを伴わずに同じプロセス内で実在する複数組織対応 SQL エンジンを実行する必要がある；
+- `anydbd` デーモンが再利用可能なランタイム基盤を必要とする：コア選択、バインド、コア間無効化ブロードキャスト、請求集計、正常なシャットダウンがすべてここで集中管理されます。
 
 ## クイックスタート
 
@@ -14,7 +14,7 @@ use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // さらに 1 つの Infra コアを追加し、計 3 コア
+cfg.worker_core_cnt = 2; // Infraコアを1つ追加、合計3コア
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` は、現在のスレッドにインスタンススロットを 1 つしか持ちません。重複して作成すると `Error::DuplicateInstance` が返され、最初のインスタンスが破棄された後に再作成できます。
+`AnyDbInstance` はスレッドごとに単一インスタンススロットを持ちます。重複作成は `Error::DuplicateInstance` を返します。最初のインスタンスが破棄された後、再作成が可能です。
 
-## 主要な型
+## コアタイプ
 
-- `AnyDbInstance`：Infra コアと `worker_core_cnt` 個のワークコアを持ちます。コア選択、順序付き CDC 障害ブロードキャスト、課金集約、制御キューを担当します。
-- `SessionHandle`：`!Send` の組み込み SQL ハンドルで、現在の reactor にバインドされます。文は `anydb_parser -> anydb_plan -> anydb_exec` を経て実行され、仮想テーブルは `anydb_sysview` によって合成され、`EXPLAIN` は `anydb_gen` によってレンダリングされます。複数テーブルの JOIN、`WHERE`、集計、ウィンドウ関数、`ORDER BY`、`MERGE`、`COPY ... TO`、`UPDATE`、`DELETE`、`ON CONFLICT`、明示的なトランザクション、拡張プロトコルパラメータをサポートします。
-- `PgTenantAuth`：`TenantPlane` ベースのログイン解析と接続許可処理。TLS SNI、`tenant` パラメータ、`user@tenant`、デフォルトテナントの順にルーティングし、`SYS_CONN_LEASE` を介してテナント/データベース/ロールの 3 層で接続数上限を実行します。
-- `EmbedSqlSession`：`SqlSessionSpi` を実装し、`pg/server` が PG Wire 接続上で直接駆動できるようにします。
-- `EmbedReplBackend`：`pg/repl` の `ReplBackend` を実装します。スロットとスナップショットの水位は、楽観的な Percolator トランザクションによる compare-and-put で管理され、変更ストリームは同一 keyspace の CDC から取得されます。
-- `UsageFlushMsg`：`Copy` の課金スライス。`hio::chan` を介してワークコアから Infra コアに送信されます。
+- `AnyDbInstance`：Infra コアと `worker_core_cnt` 個のワーカーコアを所有し、コア選択、順序付き CDC 無効化ブロードキャスト、請求、制御キューを担当します。
+- `SessionHandle`：現在のリアクターにバインドされた `!Send` な組み込み SQL ハンドルです。ステートメントは `anydb_parser -> anydb_plan -> anydb_exec` を経由して実行されます。仮想テーブルは `anydb_sysview` により合成され、`EXPLAIN` は `anydb_gen` によりレンダリングされます。複数テーブル JOIN、`WHERE`、集計、ウィンドウ関数、`ORDER BY`、`MERGE`、`COPY ... TO`、`UPDATE`、`DELETE`、`ON CONFLICT`、明示トランザクション、拡張プロトコルパラメータをサポートします。
+- `PgOrgAuth`：`OrgPlane` に基づくログイン解決と接続アドミッションを実行し、TLS SNI、`org` パラメータ、`user@org`、デフォルト org の順でルーティング、`SYS_CONN_LEASE` 経由で org/データベース/ロールレベルの接続制限を適用します。
+- `EmbedSqlSession`：`SqlSessionSpi` を実装し、`pg/server` が PG ワイヤ接続を介して直接駆動できるようにします。
+- `EmbedReplBackend`：`pg/repl` の `ReplBackend` を実装します。スロットとスナップショットウォーターマークは楽観的 Percolator トランザクションによるアトミックな比較置換を使用し、変更ストリームは同一キー空間の CDC から取得されます。
+- `UsageFlushMsg`：ワーカーコアから `hio::chan` を経由して Infra コアへ送信される `Copy` な請求スライスです。
 
 ## 機能ゲート
 
-`pg` 機能は、完全な SQL 実行チェーン、Tier-2、全文検索、パーティショニング機能を有効にし、`sql/*`、`anydb_fts`、`anydb_partition` などの依存関係を取得します。`mariadb`、`oracle`、`valkey` は現在、それぞれの `EngineModuleSpi` 記述子のみを登録し、SQL スタックは導入しません。
+`pg` 機能により、SQL 実行チェーン全体、Tier-2、全文検索、およびパーティショニング機能が有効になり、`sql/*`、`anydb_fts`、`anydb_partition` などの依存関係を引き込みます。`mariadb`、`oracle`、`valkey` は現在、SQL スタックを引き込まず、各自の `EngineModuleSpi` 記述子のみを登録します。
 
-PostgreSQL 以外のエンジンのみが必要な場合は、`--no-default-features --features valkey`（または `mariadb`、`oracle`）を使用できます。この場合、組み込み層は設定、モジュール記述、ランタイム指標、課ン金スライスのみを公開し、`AnyDbInstance` や `EmbedSqlSession` などの SQL 型はコンパイルに含まれません。
+PostgreSQL 以外のエンジンのみを必要とする場合は、`--no-default-features --features valkey`（または `mariadb`、`oracle`）を使用します。このとき、組み込みレイヤーは設定、モジュール記述子、実行時メトリクス、および課金スライスのみを公開し、`AnyDbInstance` や `EmbedSqlSession` などの SQL 型はコンパイルから除外されます。
 
 ## 設定
 
-`AnyDbConfig` は、keyspace、コア選択、work_mem、TiKV 9 のチューニング、gRPC 圧縮、AutoID キャッシュ、TLS、課金フラッシュ、コールド層のプレースホルダーを上書きします。`pd_endpoint_li` が空の場合、プロセス内の決定論的な mock クラスターが使用されます。空でない場合は PD に接続し、keyspace を解析または作成し、store を発見して本物の TiKV クライアントを構築します。
+`AnyDbConfig` は、キースペース、コア選択、work_mem、TiKV 9 チューニング、gRPC 圧縮、AutoID キャッシュ、TLS、課金フラッシュ、およびコールドティアのプレースホルダーをカバーします。`pd_endpoint_li` が空の場合、プロセス内の決定論的モッククラスターが使用されます。非空の場合、PD に接続し、キースペースを解決または作成、ストアを発見し、実際の TiKV クライアントを確立します。
 
-`tls_mode_explicit` は、モードが操作者によって明示的に指定されたかどうかを記録します。推論されたモードのみ、証明書が揃っている場合に `allow` に昇格し、明示的に `disabled` とされた場合は変更されません。`auto_create_keyspace` は、keyspace が存在しない場合に作成するかどうかを制御します。
+`tls_mode_explicit` は、モードがオペレーターによって明示的に指定されたかどうかを記録します。推論されたモードは証明書が利用可能な場合のみ `allow` に昇格され、明示的に指定された `disabled` は変更されません。`auto_create_keyspace` は、キースペースが存在しない場合に作成するかどうかを制御します。
 
-重要な制約：
+主要な制約事項：
 
-- `default_tenant_timeout` は `CREATE TENANT` の作成期間用テンプレートにすぎず、デフォルトの `0` は制限なしを意味します。実行時には、グローバルなハードタイムアウト上限は存在しません。
-- セッションのタイムアウトは、テナント、データベース、ロール、セッションの 4 層から 0 以外の最小値が採用されます。`SET ... = 0` や超大値を設定しても、上位層の 0 以外の上限を超えることはできません。
-- `autoid` のデフォルトは `max_entry = 65536`、`ttl_ms = 60000`、`min_step = 8`、`max_step = 32768`、`max_step_i32 = 4096` です。
+- `default_org_timeout` は `CREATE ORG` における作成時テンプレートにすぎません。デフォルトの `0` は無制限を意味します。実行時にはグローバルタイムアウトの上限はありません。
+- セッションタイムアウトは、org、database、role、session 各レベルのうちゼロ以外の最小値をとることにより決定されます。`SET ... = 0` や上限超過の値では、上位レベルの非ゼロ上限を上書きできません。
+- `autoid` のデフォルト値：`max_entry = 65536`、`ttl_ms = 60000`、`min_step = 8`、`max_step = 32768`、`max_step_i32 = 4096`。
 - `cold_store` のデフォルトは `None` です。
 
-## 文実行のセマンティクス
+## 文の実行セマンティクス
 
-- 1 つの `SimpleQuery` には複数の文を含めることができます。`execute_simple` はパーサーが示す文の境界に従って逐次実行し、各文の出力を返します。最初の文で失敗した時点で停止します。明示的なトランザクション内での失敗は、現在のトランザクションをロールバックし、`Failed` 状態に移行します。`SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` は、現在のトランザクション内でセーブポイントの深さを管理し、トランザクション外で使用すると `25P01` を返します。`BEGIN ISOLATION LEVEL ...` は、要求された分離レベルでトランザクションを開始します。直列化トランザクションのライトスケーリングは、コミット時に述語検証によって拒否され、`40001` が返されます。
-- 保留中の Portal は、最初の `Execute` 時にすべての行を具現化してキャッシュします。その後の `Execute` ではオフセットに基づいてスライスするのみで、DML を再実行しません。タイムアウトはバインド前にチェックされます。
-- データ変更型の CTE は、まず `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` を実行し、返される行を `VALUES` リレーションとして具現化した後に本編の文を実行します。`RETURNING` がない変更型 CTE はサポートされていません。暗黙的なトランザクションでは、文全体が同一のトランザクション内でコミットされます。
-- SQLカーソルは`DECLARE ... CURSOR FOR`によってトランザクション内で具現化され、`FETCH`/`MOVE`は`NEXT`、`PRIOR`、`FIRST`、`LAST`、`ALL`、`FORWARD`、`BACKWARD`をサポートします。`CLOSE`は単一またはすべてのカーソルを閉じます。コミットまたはロールバック時に所有されていないカーソルは閉じられ、`WITH HOLD`は`0A000`を返します。
-- `now()`や`current_timestamp`などのステートメント時刻は、同一ステートメント内のすべての行と式間で一貫性が保たれます。
-- `RETURNING`を伴わないDMLも、実際の影響行数に基づき`INSERT 0 N`、`UPDATE N`、`DELETE N`を生成します。
-- `ON CONFLICT DO UPDATE`は競合した行から`SET`列のみを上書きし、`EXCLUDED`とターゲットテーブルの列は同時に式に参加できます。`anydb.on_conflict_defer_autoid`を有効にすると、まず主キーとユニークインデックスの競合を検出し、次にAutoIDを割り当てます。書き込みに失敗した場合は最後に割り当てた値をロールバックします。同一コマンド内で同じ競合ターゲットに2回ヒットすると`21000`が返され、`DO UPDATE`、`DO SELECT`、`MERGE`はそれぞれPostgreSQLの原文によるヒントを伴います。
+- `SimpleQuery` は複数のステートメントを含む場合があります。`execute_simple` はパーサーが提供する境界でこれらを逐次実行し、各ステートメントの出力を返却し、最初の失敗で停止します。明示的なトランザクション内での失敗は、現在のトランザクションをロールバックし、`Failed` ステートに遷移します。`SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` は現在のトランザクション内でセーブポイントの深度を維持します。トランザクション外で使用すると `25P01` が返されます。`BEGIN ISOLATION LEVEL ...` は要求された分離レベルでトランザクションを開始します。シリアライザブルトランザクションにおけるライトスキューは、コミット時に述部検証により拒否され、`40001` が返されます。
+- 保留中のポータルは最初の `Execute` 時に全行をマテリアライズしてキャッシュします。その後の `Execute` 呼び出しはオフセットによるスライスのみを行い、DML を再実行しません。タイムアウトはバインド前にチェックされます。
+- データ変更 CTE はまず `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` を実行し、返された行を `VALUES` 関係にマテリアライズした後、メインステートメントを実行します。`RETURNING` を伴わない変更 CTE はサポートされていません。暗黙のトランザクション下では、ステートメント全体が同じトランザクション内でコミットされます。
+- SQL カーソルは `DECLARE ... CURSOR FOR` によりトランザクション内でマテリアライズされます。`FETCH`/`MOVE` は `NEXT`、`PRIOR`、`FIRST`、`LAST`、`ALL`、`FORWARD`、`BACKWARD` をサポートします。`CLOSE` は単一のカーソルまたはすべてのカーソルを閉じます。保持していないカーソルはコミットまたはロールバック時に閉じられます。`WITH HOLD` は `0A000` を返します。
+- `now()` や `current_timestamp` などのステートメントタイムスタンプは、同じステートメント内の全行および全表現に対して一貫して保持されます。
+- `RETURNING` を伴わない DML でも、実際に影響を受けた行数に基づいて `INSERT 0 N`、`UPDATE N`、`DELETE N` が生成されます。
+- `ON CONFLICT DO UPDATE` は競合行の `SET` 対象カラムのみを上書きします。`EXCLUDED` とターゲットテーブルのカラムの両方が式に参加できます。`anydb.on_conflict_defer_autoid` が有効な場合、AutoID の割り当ての前に主キーおよび一意インデックスの競合がまず検出されます。書き込み失敗時には最後の AutoID 割り当てがロールバックされます。同じコマンド内で同じ競合対象に2度目ヒットした場合、`21000` が返されます。`DO UPDATE`、`DO SELECT`、`MERGE` はそれぞれ独自の PostgreSQL ネイティブエラーメッセージを持ちます。
 
-## Tier-2機能
+## Tier-2 機能
 
-`SessionHandle`はプランナーの前に一連の拡張ステートメントを処理します。
+`SessionHandle` はプランナーの前に一連の拡張ステートメントを処理します：
 
-- `DO $$ ... $$`、`CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`、`DROP [FUNCTION|PROCEDURE] [IF EXISTS]`、`CALL`、および引数なしの`SELECT func()`は`anydb_plpgsql`によってコンパイル・実行されます。現在のホストは制御フロー、代入、`RAISE`、および式のみを実行し、関数本体に埋め込まれたSQLは`0A000`を返します。
-- `CREATE TRIGGER` / `DROP TRIGGER`は`anydb_trigger`の記述子を登録し、`INSERT`/`UPDATE`/`DELETE`の前後でイベントごとにステートメントレベルの`BEFORE`/`AFTER`トリガーがそれぞれ1回ずつ実行されます。単純なクエリと拡張クエリは同じトリガーパスをたどりますが、行レベルおよびtransition tableトリガーは依然として実行器の行パイプラインを必要とします。
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n`は`anydb_partition`ディレクトリを作成し、`partition_for(table, key)`はヒットした物理パーティションを返します。
-- `to_tsvector(...) @@ to_tsquery(...)`は`anydb_fts`によって直接評価され、引数は最上位のコンマで分割されますが、文字列内のコンマは分割されません。`LISTEN`/`UNLISTEN`/`NOTIFY`はエンジン内のセッションリスンテーブルを介して配信され、`take_notification_li()`が取り出して配信します。`NOTIFY`はトランザクションのコミット時にのみ配信され、ロールバックやステートメントの失敗時には一時保存された項目は破棄されます。`rls_visible(table, cmd, ...)`は`RlsPolicy`/`RlsPlan`を用いて行の可視性を判定します。
+- `DO $$ ... $$`、`CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`、`DROP [FUNCTION|PROCEDURE] [IF EXISTS]`、`CALL`、パラメータなしの `SELECT func()` は `anydb_plpgsql` によってコンパイル・実行されます。現在のホストが実行するのは制御フロー、代入、`RAISE`、式のみです。関数本体に埋め込まれた SQL は `0A000` を返します。
+- `CREATE TRIGGER`/`DROP TRIGGER` は `anydb_trigger` の記述子を登録します。`INSERT`/`UPDATE`/`DELETE` の前後で、ステートメントレベルの `BEFORE`/`AFTER` トリガーがイベントごとに1回発火します。簡易クエリプロトコルと拡張クエリプロトコルは同じトリガー経路を共有します。行レベルおよびトランジションテーブルのトリガーは、エグゼキュータの行パイプラインを依然として必要とします。
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` は `anydb_partition` ディレクトリを作成します。`partition_for(table, key)` は該当する物理パーティションを返します。
+- `to_tsvector(...) @@ to_tsquery(...)` は `anydb_fts` によって直接評価されます。パラメータはトップレベルのカンマで分割されます。文字列内部のカンマは分割されません。`LISTEN`/`UNLISTEN`/`NOTIFY` はエンジンのセッションリスニングテーブルを通じてディスパッチされます。`take_notification_li()` は通知を取得して配信します。`NOTIFY` はトランザクションコミット時のみ配信されます。保留中の項目はロールバックまたはステートメント失敗時に破棄されます。`rls_visible(table, cmd, ...)` は `RlsPolicy`/`RlsPlan` を用いて行の可視性を判定します。
 
-## トポロジーとシャットダウン
+## トポロジとシャットダウン
 
-`new()`は`hio::topo::select_core_li(worker_core_cnt + 1, Placement)`によってコアを選択します。`pin_cpu_li`が非空の場合は`Placement::PinList`が使用されます。制約のあるコンテナでCPUバインドが拒否された場合、選択されたコアは保持され、明確な警告が1回記録されます。
+`new()` は `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` を介してコアを選択します。`pin_cpu_li` が空でない場合、`Placement::PinList` が使用されます。制限付きコンテナ内で CPU バインディングが拒否された場合、選択されたコアは保持され、明示的な警告が1回ログに記録されます。
 
-`run_topology()`は`hio::run_each`を用いて実際に`N + 1`個のバインドスレッドを起動します。各スレッド内部で`pin_verify`が呼び出され、Infraコアが各ワーカーコアの`CoreState`を収集し、`ChangeWatcher`から分離された受信エンドポイントを対応するワーカーコアに割り当て、課金スライスを確定させ、実際のクラスター上でGCのセーフポイントを前進させます。各ワーカーコアはエンジンを構築し、呼び出し元から提供されたワークループを実行します。
+`run_topology()` は `hio::run_each` を用いて実際の `N + 1` つのバインドスレッドを起動します。各スレッドは内部で `pin_verify` を呼び出します。Infra コアはすべてのワーカーコアから `CoreState` を収集し、`ChangeWatcher` から分割された受信エンドポイントを対応するワーカーコアに渡し、課金スライスを確定し、実際のクラスタ上で GC セーフポイントを進めます。各ワーカーコアは独自のエンジンを構築し、呼び出し側が提供するワークループを実行します。
 
-Infraコアは順序付きカタログCDCパイプライン、GC調整、課金確定を独占的に処理し、ワーカーコア間では書き込み可能な業務ステートは共有されません。`CdcPipeline`はコミット済みの変更をコンパクトな`InvalidationKey`に変換し、`ChangeWatcher`はコミット順に各ワーカーコアのカタログ、テナント、AutoID、パーティション無効化プロセッサに配信します。ワーカーコアのリングキューが満杯になった場合は1回の全量無効化に統合され、復旧後に再配信されるため、静かにパケットが失われることはありません。組み込みのシングルスレッド構成と`run_topology`は同じ`ChangeWatcher`エンドポイントセットを使用します。
+インフラコアは、順序付きカタログのCDCパイプライン、GC調整、および請求の最終処理を排他的に所有します。ワーカーコアは書き込み可能なビジネス状態を共有しません。`CdcPipeline`はコミットされた変更をコンパクトな`InvalidationKey`エントリに投影します。`ChangeWatcher`はそれらをコミット順に、各ワーカーコアのカタログ、org、AutoID、およびパーティションの無効化ハンドラに配信します。ワーカーコアのリングキューが満杯の場合、更新は単一の完全無効化に集約され、復旧後に配信されます。暗黙的なデータ損失は発生しません。組み込みシングルスレッドアセンブリと`run_topology`は、同一の`ChangeWatcher`エンドポイントを共有します。
 
-シングルインスタンススロットはプロセスレベルのアトミックフラグです。同一プロセス内の2番目のインスタンスは`Error::DuplicateInstance`を返し、最初のインスタンスが破棄されると解放されます。`shutdown()`は作業の受信を停止し、このフラグを解放します。残留ハンドルは生成されません。
+シングルトンスロットはプロセスレベルのアトミックフラグです。同一プロセス内での2つ目のインスタンスは`Error::DuplicateInstance`を返します。このフラグは最初のインスタンスがドロップされた後に解放されます。`shutdown()`は作業の受け入れを停止し、フラグを解放します。残留ハンドルは生成されません。

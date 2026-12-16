@@ -1,10 +1,10 @@
 # anydb_expr
 
-Nucleo per espressioni scalari puramente computazionali di anydb.
+Il kernel per espressioni scalari a calcolo puro di anydb.
 
-Le espressioni vengono compilate in una slice piatta `ExprIr`; lo stesso IR guida sia la valutazione singola riga senza allocazioni sia la valutazione a microbatch per colonne basata su `fearless_simd`. Le funzioni integrate coprono le funzioni scalari comuni di PostgreSQL 19, gli interi estesi e JSONB.
+Le espressioni vengono compilate in una sezione piatta di `ExprIr`; lo stesso IR gestisce sia la valutazione su una singola riga senza allocazioni sia la valutazione in micro-lotti columnari basata su `fearless_simd`. Le funzioni integrate coprono le comuni espressioni scalari di PostgreSQL 19, gli interi estesi e JSONB.
 
-Non dipende da parser, cataloghi né motore di archiviazione; può essere eseguito offline senza connessione al database.
+Non dipende da alcun parser, catalogo o motore di archiviazione e può essere eseguito offline, senza connessione a un database.
 
 ## Utilizzo
 
@@ -12,7 +12,7 @@ Non dipende da parser, cataloghi né motore di archiviazione; può essere esegui
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Espressione costante: 2 + 3, risiede direttamente nella sezione di sola lettura.
+// Espressione costante: 2 + 3, risiede direttamente nel segmento di sola lettura.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// La riduzione delle costanti avviene in fase di compilazione.
+// La riduzione delle costanti viene completata in fase di compilazione.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Valutazione singola riga: i valori delle colonne sono forniti dal contesto di valutazione.
+// Valutazione su una singola riga: i valori delle colonne sono forniti dal contesto di valutazione.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Valutazione per colonne: lo stesso IR filtra i microbatch e aggiorna il vettore di selezione.
+// Valutazione columnare: lo stesso IR filtra un micro-lotto e aggiorna il vettore di selezione.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Per un esempio completo, consultare `examples/expr.rs`.
+Vedere `examples/expr.rs` per un esempio completo.
 
-## Caratteristiche
+## Funzionalità
 
-Per impostazione predefinita non viene abilitata alcuna caratteristica dialettale; vengono compilati solo il nucleo scalare indipendente dal dialetto e la semantica di PostgreSQL.
+Per impostazione predefinita non sono abilitate funzionalità legate a specifici dialect; vengono compilati solo il kernel scalare indipendente dal dialect e la semantica di PostgreSQL.
 
 - `pg`: semantica di PostgreSQL e determinazione del pushdown.
-- `mariadb`: aritmetica di MariaDB, `ENUM`/`SET`, `YEAR`, conversioni testuali vettoriali, JSON e modulo `MATCH AGAINST`.
-- `oracle`: funzioni specifiche di Oracle, tra cui `NVL`, `DECODE`, `TO_CHAR`, gestione delle date e rami per espressioni regolari.
+- `mariadb`: aritmetica di MariaDB, `ENUM`/`SET`, `YEAR`, conversione di testo vettoriale, JSON e il modulo `MATCH AGAINST`.
+- `oracle`: funzioni specifiche di Oracle, tra cui `NVL`, `DECODE`, `TO_CHAR`, nonché le branche per date ed espressioni regolari.
 
-Ciascun crate di livello superiore attiva solo i dialetti effettivamente necessari per la propria valutazione; per questo Valkey e la build del piano di controllo non compilano espressioni dialettali SQL.
+Ogni crate a monte abilita solo i dialetti che effettivamente valuta; di conseguenza, le build di Valkey e del piano di controllo non compilano le espressioni dei dialetti SQL.
 
 ## Interfacce
 
-- `ExprIr`, `ExprId`, `ExprNode`: albero di espressioni piatto, con nodi e parametri archiviati in due slice separate; supporta costanti `'static const` e riduzione in fase di compilazione.
-- `EvalCtx`, `eval_row`: valutazione singola riga, eseguita iterativamente con frame dello stack fissi; aritmetica e confronti non effettuano allocazioni.
-- `eval_batch`, `eval_batch_project`: valutazione a microbatch per colonne; i filtri e le proiezioni aritmetiche su `int4` utilizzano SIMD e aggiornano `SelVec`, con risultati coerenti con la valutazione singola riga.
-- `can_cast`, `type_class`: matrice di conversione in fase di compilazione, che distingue tra conversioni implicite, di assegnazione ed esplicite.
-- `FuncId`, `FUNC_BY_NAME`: registro di funzioni integrate basato su hashing perfetto `phf`.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: determinazione della semantica di pushdown per TiKV, con memoizzazione delle sottoespressioni comuni in `ExprIr` e complessità `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: tipi statici, precisione `numeric` e regole di ordinamento testuale per colonne e parametri.
+- `ExprIr`, `ExprId`, `ExprNode`: un albero di espressioni piatto in cui nodi e argomenti sono memorizzati in due slice distinte, che supporta costanti `'static const` e la riduzione a tempo di compilazione.
+- `EvalCtx`, `eval_row`: valutazione su una singola riga eseguita in modo iterativo su un frame dello stack fisso; le operazioni aritmetiche e i confronti non effettuano alcuna allocazione.
+- `eval_batch`, `eval_batch_project`: valutazione a micro-lotti per colonne; il filtraggio e le proiezioni aritmetiche su `int4` utilizzano SIMD, aggiornano `SelVec` e producono risultati coerenti con la valutazione su singola riga.
+- `can_cast`, `type_class`: una matrice di cast a tempo di compilazione che distingue tra cast impliciti, di assegnazione ed espliciti.
+- `FuncId`, `FUNC_BY_NAME`: un registro di funzioni integrate che utilizza l'hashing perfetto `phf`.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: determinazione della semantica di pushdown per TiKV, memoizzata sulle sottoespressioni comuni in `ExprIr` con complessità `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: tipo statico, precisione `numeric` e collazione del testo per colonne e parametri.
 
 ## Funzioni integrate
 
-- Stringhe: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; la ricerca di sottostringhe si basa su `memchr::memmem`.
-- Espressioni regolari: solo gli operatori regolari definiti dall'utente e le funzioni `regexp_*` utilizzano `regex` e `fancy-regex`.
+- Stringhe: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; la ricerca di sottostringhe è supportata da `memchr::memmem`.
+- Espressioni regolari: solo gli operatori regex definiti dall'utente e le funzioni `regexp_*` utilizzano `regex` e `fancy-regex`.
 - Tempo e UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, oltre a `uuidv4` e `uuidv7`.
-- JSONB: funzioni corrispondenti a `->`, `->>`, `#>`, `#>>`, `@>`, `?`, basate su `sonic-rs`.
-- Matematica e hash: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` e altre.
-- Vettori: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; i microkernel sono coerenti con `VectorFloat32` di TiKV.
-- I controlli per overflow e divisione per zero sugli interi estesi da `i8` a `u128` sono delegati a `anydb_int`.
+- JSONB: funzioni corrispondenti a `->`, `->>`, `#>`, `#>>`, `@>` e `?`, supportate da `sonic-rs`.
+- Matematica e hashing: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` e altro.
+- Vettori: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; il microkernel è coerente con `VectorFloat32` di TiKV.
+- I controlli di overflow e divisione per zero per gli interi estesi (da `i8` a `u128`) sono delegati a `anydb_int`.
 
-## Pushdown per TiKV
+## Pushdown TiKV
 
-- `ExactPushable`: operatori semanticamente del tutto equivalenti, tra cui logica a tre valori, `IS NULL`, confronti tra interi e binari a lunghezza fissa, `vec_l2_norm` e `vec_dims`.
-- `GuardPushable`: possono essere spinti solo dopo che il livello di esecuzione ne ha verificato le condizioni. Per gli operatori in virgola mobile, operandi e risultato devono essere finiti; per la divisione intera, il divisore non deve essere zero e il quoziente non deve andare in overflow; per le distanze vettoriali, l'accumulo di `f32` non deve andare in overflow; per la distanza del coseno, i vettori devono essere non nulli; per `numeric`, la precisione non deve superare 38.
-- `LocalOnly`: operatori che non possono mantenere la coerenza con TiKV, come la conversione da virgola mobile a intero, `numeric` illimitati o con più di 38 cifre, operatori regolari `~`/`~*`, regole di ordinamento non C, `JSONB` e `INET`, nonché letterali `Int128`/`Uint128`/`Uuid` e parametri non sostituiti non gestibili dal compilatore TiPB.
+- `ExactPushable`: operatori la cui semantica è completamente equivalente a quella di TiKV, inclusa la logica a tre valori, `IS NULL`, i confronti su interi e binari a lunghezza fissa, `vec_l2_norm` e `vec_dims`.
+- `GuardPushable`: spingibile solo dopo che lo strato di esecuzione ha dimostrato le condizioni richieste. Gli operatori in virgola mobile richiedono che operandi e risultati siano finiti; la divisione tra interi richiede un divisore non nullo e un quoziente che non vada in overflow; gli operatori di distanza vettoriale richiedono che l'accumulo `f32` non vada in overflow; la distanza del coseno richiede inoltre vettori non nulli; `numeric` richiede una precisione che non superi i 38 cifre.
+- `LocalOnly`: operatori che non possono essere mantenuti coerenti con TiKV, come la conversione da float a intero, valori `numeric` illimitati o con più di 38 cifre, le espressioni regolari `~`/`~*`, le collazioni non-C, `JSONB` e `INET`, nonché i letterali `Int128`/`Uint128`/`Uuid` e i parametri non sostituiti che il compilatore TiPB non può emettere.
 
 ## Semantica
 
-- Logica a tre valori: `AND` e `OR` effettuano lo short-circuit; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` sono coerenti con PostgreSQL.
-- L'overflow restituisce `22003`, la divisione per zero restituisce `22012`.
-- Il filtro in batch conserva solo le righe con risultato `TRUE`; i vettori di selezione esistenti vengono intersecati bit a bit.
+- Logica a tre valori: `AND` e `OR` effettuano lo short-circuit; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` e `NULLIF` seguono la semantica di PostgreSQL.
+- L'overflow restituisce `22003`; la divisione per zero restituisce `22012`.
+- Il filtraggio batch conserva solo le righe il cui risultato è `TRUE`; un vettore di selezione esistente viene intersecato bit a bit.

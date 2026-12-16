@@ -1,18 +1,18 @@
 # anydb_expr
 
-anydb の純粋計算スカラー式カーネル。
+anydb の純粋な計算スカラー式カーネル。
 
-式はフラットスライス `ExprIr` にコンパイルされ、同じ IR がゼロ割り当ての1行評価と `fearless_simd` ベースの列形式マイクロバッチ評価を同時に駆動する。組み込み関数は PostgreSQL 19 でよく使われるスカラー関数、拡張整数型、JSONB をカバーする。
+式は `ExprIr` のフラットなスライスの形でコンパイルされ、同じ IR がゼロアロケーションの単一行評価と `fearless_simd` ベースのカラムナマイクロバッチ評価の両方を駆動する。組み込み関数は PostgreSQL 19 の一般的なスカラー、拡張整数、JSONB をカバーする。
 
-パーサー、カタログ、ストレージエンジンに依存せず、データベース接続なしでオフライン実行できる。
+パーサ、カタログ、ストレージエンジンへの依存がなく、データベース接続なしでオフライン実行できる。
 
-## 使用
+## Usage
 
 ```rust
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// 定数式：2 + 3。直接読み取り専用セグメントに常駐。
+// 定数式: 2 + 3、読み取り専用セグメントに直接配置される。
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// 定数畳み込みはコンパイル時に完了する。
+// 定数折り込みはコンパイル時に完了する。
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// 1行評価：列の値は評価コンテキストから提供される。
+// 単一行評価: 列の値は評価コンテキストによって供給される。
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// 列形式評価：同じ IR でマイクロバッチをフィルタし選択ベクトルを更新。
+// カラムナ評価: 同じ IR がマイクロバッチをフィルタリングし、選択ベクトルを更新する。
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -66,44 +66,44 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 
 完全な例は `examples/expr.rs` を参照。
 
-## 特性
+## Features
 
-デフォルトではいかなる方言機能も有効にせず、方言に依存しないスカラーカーネルと PostgreSQL セマンティクスのみをコンパイルする。
+デフォルトでは、どのダイアレクト機能も有効になっておらず、ダイアレクト非依存のスカラーカーネルと PostgreSQL セマンティクスのみがコンパイルされる。
 
-- `pg`：PostgreSQL セマンティクスとプッシュダウン判定。
-- `mariadb`：MariaDB の算術、`ENUM`/`SET`、`YEAR`、ベクトルテキスト変換、JSON、`MATCH AGAINST` モジュール。
-- `oracle`：Oracle 専用関数（`NVL`、`DECODE`、`TO_CHAR`、日付、正規表現分岐を含む）。
+- `pg`: PostgreSQL セマンティクスおよびプッシュダウン判定。
+- `mariadb`: MariaDB 演算、`ENUM`/`SET`、`YEAR`、ベクトルテキスト変換、JSON、`MATCH AGAINST` モジュール。
+- `oracle`: `NVL`、`DECODE`、`TO_CHAR`、日付および正規表現ブランチを含む、Oracle 固有の関数。
 
-各上位 crate は自身が実際に評価する方言のみを有効にするため、Valkey とコントロールプレーンのビルドでは SQL 方言の式がコンパイルされない。
+各アップストリームクレートは、実際に評価する方言のみを有効にします。そのため、Valkeyおよびコントロールプレーンのビルドでは、SQL方言の式はコンパイルされません。
 
 ## インターフェース
 
-- `ExprIr`、`ExprId`、`ExprNode`：フラットな式ツリー。ノードと引数は2つのスライスに分けて保存し、`'static const` 定数とコンパイル時畳み込みをサポートする。
-- `EvalCtx`、`eval_row`：1行評価。固定スタックフレームで反復実行し、算術と比較では割り当てを行わない。
-- `eval_batch`、`eval_batch_project`：カラム形式のマイクロバッチ評価。フィルタリングと `int4` 算術投影は SIMD を経由し、`SelVec` を更新。結果は単一行評価と一致する。
-- `can_cast`、`type_class`：コンパイル時変換マトリックス。暗黙変換、代入、明示変換を区別する。
-- `FuncId`、`FUNC_BY_NAME`：`phf` 完全ハッシュによる組み込み関数レジストリ。
-- `is_tikv_pushable`、`TiKvPushdownPolicy`、`PushdownGuard`：TiKV プッシュダウンのセマンティクス判定。`ExprIr` の共通部分式に基づきメモ化し、計算量は `O(V + E)`。
-- `SchemaHint`、`ColumnHint`：カラムとパラメータの静的型、`numeric` の精度、テキストのソート規則。
+- `ExprIr`, `ExprId`, `ExprNode`: ノードと引数を2つの独立したスライスに格納するフラットな式ツリーで、`'static const`定数とコンパイル時定数畳み込みをサポートします。
+- `EvalCtx`, `eval_row`: 固定スタックフレーム上で反復的に実行される単一行評価です。算術演算と比較ではメモリ割り当てを行いません。
+- `eval_batch`, `eval_batch_project`: 列指向のマイクロバッチ評価です。フィルタリングと`int4`算術プロジェクションではSIMDを使用して`SelVec`を更新し、単一行評価と整合する結果を生成します。
+- `can_cast`, `type_class`: 暗黙的キャスト、代入キャスト、明示的キャストを区別するコンパイル時キャストマトリクスです。
+- `FuncId`, `FUNC_BY_NAME`: `phf`による完全ハッシュを使用する組み込み関数レジストリです。
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKVプッシュダウンのセマンティクスを判定し、`ExprIr`内の共通部分式に対して`O(V + E)`の計算量でメモ化します。
+- `SchemaHint`, `ColumnHint`: 列とパラメータの静的型、`numeric`の精度、およびテキストの照合順序を指定します。
 
 ## 組み込み関数
 
-- 文字列：`lower`、`upper`、`casefold`、`length`、`substr`、`strpos`、`replace`、`split_part`、`like`、`ilike`、`format`。部分文字列検索は `memchr::memmem` に基づく。
-- 正規表現：ユーザー定義の正規表現演算子と `regexp_*` 関数のみが `regex` と `fancy-regex` を使用する。
-- 時刻と UUID：`now`、`date_trunc`、`extract`、`age`、`timezone`、および `uuidv4`、`uuidv7`。
-- JSONB：`->`、`->>`、`#>`、`#>>`、`@>`、`?` に対応する関数。`sonic-rs` に基づく。
-- 数学とハッシュ：`abs`、`ceil`、`floor`、`round`、`sqrt`、`power`、`crc32` など。
-- ベクトル：`vec_l1_distance`、`vec_l2_distance`、`vec_cosine_distance`、`vec_negative_inner_product`、`vec_l2_norm`、`vec_dims`。マイクロカーネルと TiKV `VectorFloat32` に一致。
-- `i8` から `u128` までの拡張整数型のオーバーフローと除算ゼロチェックは `anydb_int` に委譲する。
+- 文字列: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`。部分文字列検索には`memchr::memmem`を使用します。
+- 正規表現: ユーザー定義の正規表現演算子と`regexp_*`関数のみが`regex`と`fancy-regex`を使用します。
+- 日時とUUID: `now`, `date_trunc`, `extract`, `age`, `timezone`、および`uuidv4`と`uuidv7`。
+- JSONB: `->`, `->>`, `#>`, `#>>`, `@>`, `?`に対応する関数で、内部で`sonic-rs`を使用します。
+- 数学とハッシュ: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32`など。
+- ベクトル: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`。マイクロカーネルはTiKVの`VectorFloat32`と整合しています。
+- 拡張整数（`i8`から`u128`まで）のオーバーフローとゼロ除算のチェックは、`anydb_int`に委譲されます。
 
-## TiKV プッシュダウン
+## TiKVプッシュダウン
 
-- `ExactPushable`：3 値論理、`IS NULL`、整数型と固定長バイナリの比較、`vec_l2_norm` と `vec_dims` などセマンティクスが完全に等価な演算子。
-- `GuardPushable`：実行層で条件が証明された後にのみプッシュダウン可能。浮動小数点演算子はオペランドと結果が有限であること、整数除算は除数がゼロでなく商がオーバーフローしないこと、ベクトル距離は `f32` の累積がオーバーフローしないこと、コサイン距離はさらにゼロでないベクトルであること、`numeric` は精度が 38 を超えないことを要求。
-- `LocalOnly`：浮動小数点から整数への変換、無制限または 38 桁超の `numeric`、正規表現 `~`/`~*`、C 以外のソート規則、`JSONB` と `INET` など TiKV と整合性を保てない演算子、および TiPB コンパイラがコード生成できない `Int128`/`Uint128`/`Uuid` のリテラルと未置換パラメータ。
+- `ExactPushable`: 3値論理、`IS NULL`、整数および固定長バイナリの比較、`vec_l2_norm`、`vec_dims`など、セマンティクスがTiKVと完全に等価な演算子です。
+- `GuardPushable`: 実行レイヤーが必要条件を満たしたことを証明した後にのみプッシュ可能。浮動小数点演算子はオペランドおよび結果が有限であることを要する。整数除算は除数がゼロでなく、かつ商がオーバーフローしないことを要する。ベクトル距離演算子は`f32`の累積がオーバーフローしないことを要する。コサイン距離はさらにベクトルがゼロでないことを要する。`numeric`は精度が38桁を超えないことを要する。
+- `LocalOnly`: TiKVと一貫性を維持できない演算子。例えば浮動小数点から整数への変換、無制限または38桁を超える`numeric`値、正規表現`~`/`~*`、C以外のコロケーション（照合順序）、`JSONB`、`INET`、さらにTiPBコンパイラが出力できない`Int128`/`Uint128`/`Uuid`リテラルおよび未置換パラメータを含む。
 
 ## セマンティクス
 
-- 3 値論理：`AND`、`OR` はショートカット評価。`NOT`、`IS [NOT] DISTINCT FROM`、`CASE`、`COALESCE`、`NULLIF` は PostgreSQL と一致。
-- オーバーフロー時は `22003`、除算ゼロ時は `22012` を返す。
-- バッチ処理のフィルタリングでは結果が `TRUE` の行のみを保持し、既存の選択ベクトルはビット単位で積集合を取る。
+- 三値論理: `AND`および`OR`はショートサーキットする。`NOT`、`IS [NOT] DISTINCT FROM`、`CASE`、`COALESCE`、`NULLIF`はPostgreSQLのセマンティクスに従う。
+- オーバーフローは`22003`を返す。ゼロ除算は`22012`を返す。
+- バッチフィルタリングでは、結果が`TRUE`の行のみが保持される。既存の選択ベクトルはビット単位で論積（積集合）が計算される。

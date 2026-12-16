@@ -1,18 +1,18 @@
 # anydb_cli
 
-Is é `anydb` an t-áit istigh aonair do theaghrfhílín aonair anydb: is é seo an t-áireachas eagarthach PostgreSQL v3 a chomhlíonadh i Rust pur, agus uirlis oibríochta aon-athláimh do dhéantaí, gléasrúna, partaí, athchoipeáil agus caitheamhsceimhle. Is é `anydb` ainm an bhinary, is é `anydb_cli` ainm an chráite, agus tá sé ar sonas neamhspleách ar `app/embed`, mar sin is féidir é a thógáil go comhlamhach leis an innil léamha.
+Is é `anydb` an pointe iontrála aonfhoirmeach líne-ordaithe do anydb: is cliaint idirghníomhach glan-Rust do PostgreSQL v3 é, agus is uirlis oibríochtaí aon-iodhail é d'eagraíochtaí, bunacharí sonraí, rólanna, atáirgthe, agus táillíochta. `anydb` is ainm don bhinéad, `anydb_cli` is ainm don chreat, agus seachnaíonn sé go diongbháilte bheith ag brath ar `app/embed` ionas gur féidir é a thógáil go comhthráthach leis an innill ionsuite.
 
-Úsáideann an sraith phrotacail go díreach fhrámiú agus iompar TLS ó [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), pacéidí tosaithe ó [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto), SCRAM-SHA-256, agus dé-chódú `RowDescription` agus `DataRow`. Teastaíonn eagraíochta keyspace agus eagrúchún trí API HTTP PD v2, gan gá an rúntíneach áireachas TiKV a thosú.
+Atáirgeann an tsraith phrótacail go díreach an fhrámú agus an t-iompar TLS ó [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), agus na pacáistí tosaithe, SCRAM-SHA-256, `RowDescription`, agus códú/díchódú `DataRow` ó [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Rochtanaítear ar na horduithe spáis-eochrach agus sláinte-triail trí API v2 HTTP PD agus ní gá an rún oibre cliainnte TiKV a thosú.
 
-## Carachtair
+## Gnéithe
 
-- Rúntíneach aon-chróinn `hio`; déantar nascuithe, TLS agus iarratais HTTP PD ar an gcroinn reatha, gan staid roinnte tras-líníne.
-- Seiceáil `clap_args` an anailís ar an teaghrfhílín, agus tacaíonn sí le `--version` / `--help` uathoibríoch; tá leathanac cabhrach neamhspleách ag gach fo-eagairt.
-- Léann `serde_nt` socruithe NestedText; tá an t-ord naofaite: teaghrfhílín > athróga comhshaoil > `.nt` > luachí réamhshocraithe.
-- Tacaíonn an fíricheacht le cleartext, MD5 agus SCRAM-SHA-256 (RFC 5802 / 7677).
-- Rialaíonn `--sslmode disable|allow|prefer|require|verify-ca|verify-full` agus `--no-tls` slándas an iompair; tá `--no-tls` leis an bpríomhúil is airde.
-- Aschraítear toradh i gcéannas mar thábla comhtháite, CSV nó JSON; i JSON, coinnítear slánuimhreacha, uimhreacha flúisce agus luachanna Bulean ina n-ainmhithe bunaidh, agus aschraítear an chuid eile mar shreanga.
-- Nuair a fhilleann an seirbhéiseáil `42501`, amhaireann an próiseas le codáine neamh-nul agus priontaíonn sí HINT oibriúil.
+- Ar rún oibre `hio` aon-chroí, déantar nascanna, TLS, agus iarratais PD HTTP uile a láimhseáil ar an gcroí reatha, gan staid roinnte idir snáithíní.
+- Láimhseálann `clap_args` anailís na líne-ordaithe agus tacaíonn sé le `--version` / `--help` uathoibríoch; tá leathanach cabhra dírithe ag gach fo-ordú.
+- Léann `serde_nt` cumraíocht NestedText; tá an tosaíocht socraithe mar: líne-ordaithe > athróga timpeallachta > `.nt` > réamhshocruithe.
+- Tacaíonn fíordheimhniú le téacs soiléir, MD5, agus SCRAM-SHA-256 (RFC 5802 / 7677).
+- Rialaíonn `--sslmode disable|allow|prefer|require|verify-ca|verify-full` agus `--no-tls` slándáil an iompair; is é `--no-tls` an tosaíocht is airde.
+- Aschuirtear torthaí go haonfhoirmeach mar tháblaí comhlinneacha, CSV, nó JSON; i JSON, coinníonn slánuimhreacha, uimhreacha snámhphointe, agus booleanna a gcineálacha dúchasacha, agus eisítear gach luach eile mar shreang.
+- Nuair a thugann an freastalaí `42501` ar ais, téann an próiseas as le cód neamh-nialasach agus priontálann sé TASCÁIL inúsáidte.
 
 ## Tógáil agus Rith
 
@@ -21,40 +21,40 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Is féidir é a rith go díreach freisin:
+Is féidir leat é a rith go díreach freisin:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
 ```
 
-## Roghaí Ginearálta
+## Roghanna Domhanda
 
-| Rogha | míniú |
+| Rogha | Cur síos |
 | --- | --- |
-| `--host <HOST>` | Seolad PostgreSQL / anydbd, réamhshocraithe `127.0.0.1` |
-| `--port <PORT>` | Poirt, réamhshocraithe `5432` |
-| `--user <USER>` | Páirt logála, is féidir í a scríobh mar `role@tenant` |
-| `--password <PASSWORD>` | Pasfhocal; má dhíolann, léann `PGPASSWORD` |
-| `--database <DATABASE>` | Gléasrún sprioc
-| `--tenant <TENANT>` | Déantach an seisiúin; tá sé níos príomha ná an déantach i `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | réamhraf APIs v2 keyspace, réamhshocraithe `anydb` |
-| `--pd <PD>` | Seolad HTTP PD, réamhshocraithe `127.0.0.1:2379` |
+| `--host <HOST>` | Seoladh PostgreSQL / anydbd, réamhshocraithe `127.0.0.1` |
+| `--port <PORT>` | Port, réamhshocraithe `5432` |
+| `--user <USER>` | Ról logála isteach, ar féidir é a scríobh mar `role@org` |
+| `--password <PASSWORD>` | Focal faire; mura soláthraítear é, léann sé `PGPASSWORD` |
+| `--database <DATABASE>` | Bunachar sonraí spriocdhírithe |
+| `--org <ORG>` | Eagraíocht an seisiúin; tá tosaíocht aige ar an eagraíocht i `role@org` |
+| `--keyspace-prefix <PREFIX>` | Réimír spáis-eochrach API v2, réamhshocraithe `anydb` |
+| `--pd <PD>` | Seoladh PD HTTP, réamhshocraithe `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Folaíonn go foirmiúil, déanann sé neamhaird de `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`, réamhshocraithe `table` |
-| `--config <PATH>` | Léann comhaid shocruithe `.nt` |
+| `--no-tls` | Fórsaigh téacs soiléir, ag neamhaird `sslmode` |
+| `--format <FORMAT>` | `table`, `json`, `csv`; `table` mar rogha réamhshocraithe |
+| `--config <PATH>` | Léann comhad cumraíochta `.nt` |
 
-Cuirtear `--keyspace-prefix` a shonófar go foirmiúil mar pharaiméad tosaithe `keyspace` chuig anydbd, agus úsáidtear é freisin ag fo-eagairtí `keyspace` / `doctor` chun API PD v2 a theaghasc.
+Seoltar `--keyspace-prefix` a sholáthraítear go sainráite go anydbd mar pharaiméadar tosaithe `keyspace`, agus úsáidtear ag an am céanna é ag na fo-orduithe `keyspace` / `doctor` chun rochtain a fháil ar an API v2 do PD.
 
-Tá ceangaltóireacht logála comhdhéanta le `pg/server`:
+Tá an rútaíocht logála ag teacht le `pg/server`:
 
-1. Gairtear `--tenant` tríd an bparaiméad tosaithe `tenant` agus `options=-c tenant=...`.
-2. Seolann `--user role@tenant` ainm iomráiteach iomláin go díreach chuig an seirbhéiseáil chun é a anailísiú.
-3. Úsáideann TLS SNI `--host`; nuair a fhreagrann deimhneacha de réir comhsholátha `<tenant>.domain`, faighidh an seirbhéiseáil an déantach ón gclár is faide ar an gcéil.
+1. Cuirtear `--org` in iúl trí pharaiméadar tosaithe `org` agus `options=-c org=...`.
+2. Cuirtear an t-ainm ról chomhpháirteach `--user role@org` in iúl go díreach don fhreastalaí chun é a réiteach.
+3. Úsáideann SNI TLS an paraiméadar `--host`; nuair a sháraíonn teastas an coinbhinsiún `<org>.domain`, déanann an freastalaí an org a réiteach ón lipéad is clí.
 
-## Comhaid Shocrúcháin
+## Comhaid Chumraíochta
 
-Sampla socrúcháin NestedText:
+Sampla cumraíochta NestedText:
 
 ```nt
 host: db.internal
@@ -62,17 +62,17 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-Níl `default_tenant_timeout` i gceist ach nuair nach bhforghlaitear aon pharaiméad amaimeachta go foirmiúil i `tenant create` / `tenant set-timeout`, mar réamhshamhail ar `statement_timeout`. Ní chuireann an CLI aon theorainn chrua ghinearálta in ábhaist, agus is é an luach is lú neamh-nul ar na ceithre chiseal déantach, gléasrún, páirt agus seisiún an teorainn deiridh.
+Feidhmíonn `default_org_timeout` mar rogha chúltaca do `statement_timeout` ach amháin nuair nach soláthraítear aon pharaiméadair ama go sainráite in `org create` / `org set-timeout`. Ní chuireann an CLI srian domhanda daingean i bhfeidhm; is é an teorainn éifeachtach an luach neamh-nialasach is lú ar fud sraitheanna an org, an bhunachar sonraí, an ról agus an seisiún.
 
-## Fo-eagairtí
+## Fo-orduithe
 
 ### `shell`
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-Is féidir `-c` a dhúblú. Sa mheadhan eagarthach, críochnaítear ráiteas le `;` agus `\q`, `quit`, `exit` chun imeacht. Anailíseann an sraith phrotacail `RowDescription` agus `DataRow` go díreach; bailíonn mód táblaí línte chun leitheada colúin a ríomh; tacaíonn CSV / JSON freisin.
+Is féidir `-c` a athúsáid. I mód idirghníomhach, críochnaíonn ráitis ag `;`, agus críochnaíonn `\q`, `quit`, nó `exit` an seisiún. Déantar anailís ar `RowDescription` agus `DataRow` go díreach ag an gciseal prótacail; bailíonn mód an tábla na rónna chun leitheada na gcolún a ríomh; tacaítear le CSV / JSON freisin.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-Líonann `load` ar mhéad sosaíochta; nuair atá ann in easRAM, cuir `--auto-create` chun `POST /pd/api/v2/keyspaces` a dhéanamh. Filleann `state` codáin amhairc neamh-nul nuair nach bhfuil an staid `ENABLED`.
+Déanann `load` luchtú amháin mar rogha réamhshocraithe; mura bhfuil an keyspace ann, cuir `--auto-create` leis chun iarratas `POST /pd/api/v2/keyspaces` a thógáil. Filleadh cód éirí as neamh-nialasach ó `state` nuair nach é `ENABLED` an staid.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-Ríomhann `tenant use` `SET anydb.tenant` sa seisiún reatha, gan é a choimeád tar éis an phróisis a amhairc; iarrat `--tenant acme` go foirmiúil ar eagairtí in aghaidh.
+Feidhmíonn `org use` an t-ordú `SET anydb.org` sa seisiún reatha agus ní fhanann sé i bhfeidhm tar éir don phróiseas éirí as; ba cheart do na horduithe ina dhiaidh sin `--org acme` a sheoladh go sainráite.
 
-Tacaíonn paraiméidí amaimeachta le réarfacha `ms`, `s`, `m`, `h`, `d` agus cruthaíonn siad `CREATE TENANT ... WITH (...)` nó `ALTER TENANT ... SET (...)`.
+Tacaíonn paraiméadair an ama teorann leis na suifí `ms`, `s`, `m`, `h`, agus `d`, agus gineann siad `CREATE ORG ... WITH (...)` nó `ALTER ORG ... SET (...)`.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Nuair a sháraíonn `SET` theorainn an dhéantaigh reatha nó nuair a shocraítear teorainn laistigh den dhéantach go `0`, filltear `42501` ag an seirbhéiseáil; taispeánann an CLI é gan athrú agus molann sé an luach a laghdú nó `TenantAdmin` a chur i gteaghasc. Ligann `RESET` do na ciseal íochtaracha teorainn an dhéantaigh a oidhreachtáil arís.
+Nuair a sháraíonn `SET` uasteorainn reatha an org nó nuair a chuireann sé uasteorainn inmheánach den org ar `0`, seolann an freastalaí `42501`; taispeánann an CLI é mar atá agus mholann sé an luach a ísliú nó teagmháil a dhéanamh le `OrgAdmin`. Cúngaíonn `RESET` le go bhfaigheann an sraithe iníonach an uasteorainn org arís.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Cumhachtaítear partaí i `SYS_META_ROLE` ( tábla fisiciúil 14), scartha de réir déantaigh; níl partaí den ainm céanna feicthe i ndéantaí eile. Tá `--conn-limit` agus teorainneacha amaimeachta faoi theorainn an dhéantaigh freisin.
+Stóráiltear rólanna in `SYS_META_ROLE` (tábla fisiciúil 14) agus tá siad scartha de réir org; ní fheictear ról leis an ainm céanna in organna eile. Tá `--conn-limit` agus na huasteorainn ama teorann srianta ag uasteorainn an org freisin.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-Déanann `verify-sync` rannánú keyset de réir `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), agus ríomhann sé, i sruth líne ar líne, hás XOF chinntitheach 256 ghiotán (`ihash`), le úsáid chomhna O(1). Sa ghabhál, déantar líon na n-earnálacha agus na hásanna a chur i gcomparáid; ag an gcéad difríocht, nochtar líon na n-earnálacha a deimhníodh agus tagraítear cód éalaithe neamh-nialasach. Feidhmíonn `--sslmode` / `--no-tls` ar an dá cheann ag an am céanna.
+Déanann `verify-sync` pagánú seite eochair trí `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), agus ríomhaíonn sé hasc XOF chinntitheach 256-bit (`ihash`) go sruthaitheach, rón ar rón, le cuimhne O(1). I ngach bloc, déantar comparáid idir líon na rón agus an hasc; ar an gcéad éagsúlacht, nochtar líon na rón a deimhníodh agus seoltar cód éalaithe neamh-nialasach. Cuirtear `--sslmode` / `--no-tls` i bhfeidhm ar an dá cheann ag an am céanna.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Déantar fiosrúcháin léamh-amháin ar `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` agus `pg_billing_usage_daily`. Nuair atá an fhoirmáid ghinearálta ar `table` le linn `export`, athraítear go CSV go huathoibríoch; is féidir JSON a easpórtáil le `--format json`.
+Ceisteanna léite-amháin ar `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly`, agus `pg_billing_usage_daily`. Nuair is `table` é an formáid dhomhanda, téann `export` ar ais go CSV go huathoibríoch; bain úsáid as `--format json` chun é a easpórtáil mar JSON.
 
 ### `doctor`
 
@@ -164,31 +164,31 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Seiceáiltear, i gceannas, leagan PD, stádas keyspace API v2, líon na Réigiún, liosta na Stóras (lena n-áirítear `slow_score`, má chuireann PD é ar fáil), agus nascacht téacsghnóthach agus freagairt `SSLRequest` ar phort PostgreSQL. Má theipeann ar thástáil PD, TiKV (líon na Réigiún nó stádas na Stóras) nó PostgreSQL, nó má tá an keyspace in easnamh, míghníomhachtaithe, an Stóras as líne, ina thomba nó má tá `slow_score` níos airde ná 1, tagraítear cód éalaithe neamh-nialasach; cuirtear na torthaí diagnóiseacha iomlána i n-éisteacht fós.
+Déanann sé seiceáil seicheamhach ar leagan PD, ar stádas spás-eochrach API v2, ar líon na Réigiún, ar liosta na Stóras (lena n-áirítear `slow_score` má chuireann PD ar fáil é), agus ar nascacht téacsghnáth in éineacht le freagra `SSLRequest` ar phort PostgreSQL. Filleann sé cód ascair neamh-nialasach nuair a theipeann ar thástálacha PD, TiKV (líon na Réigiún nó stádas na Stóras), nó PostgreSQL, nó nuair atá spás-eochrach ar iarraidh nó díghníomhachtaithe, nuair atá Stóras as líne nó faoi thalamh, nó nuair a sháraíonn `slow_score` 1; táirgtear an t-iomlán aschur diagnóiseach fós.
 
-## Míniú ar TLS
+## Nótaí TLS
 
-- `disable`: Ní sheoltar ach `StartupMessage` téacsghnóthach.
-- `allow`: Seoltar `StartupMessage` téacsghnóthach ar dtús; má dhiúltaíonn an freastalaí (mar shampla le `28000`), déanar nascadh arís agus déanar TLS a uasghrádú trí `SSLRequest`. Comhsheasmhach le libpq.
-- `prefer`: Seoltar `SSLRequest` ar dtús; má ghlacann an freastalaí leis, déanar TLS a uasghrádú, agus má dhiúltaíonn sé nó má theipeann ar an lámhach, téitear ar ais go téacsghnóthach.
-- `require`: Ní mór TLS a uasghrádú, ach ní dhéanar deimhniú ar na deimhnithe (comhsheasmhach le semantach libpq).
-- `verify-ca`: Déanann deimhniú ar shlabhra na mdeimhnithe ach ní dhéanann deimhniú ar ainm an óstáin; `verify-full`: Déanann deimhniú ar shlabhra na mdeimhnithe agus ar ainm an óstáin araon. Léitear an deimhniú fréimhe ó `SSL_CERT_FILE` ar dtús; mura bhfuil sé ann, tástáiltear na bunphacáistí córais coitianta i gceannas (conairí Debian, RHEL, Alpine, srl.), agus sa deireadh tagraítear don phortail `SSL_CERT_DIR`.
+- `disable`: Seolann `StartupMessage` téacsghnáth amháin.
+- `allow`: Seolann `StartupMessage` téacsghnáth ar dtús; má dhiúltaíonn an freastalaí dó (m.sh., `28000`), déanann sé athnasctha agus uasghráduithe go TLS trí `SSLRequest`. Comhsheasmhach le libpq.
+- `prefer`: Seolann `SSLRequest` ar dtús; uasghrádaíonn go TLS má ghlacann an freastalaí leis, agus filltear ar théacsghnáth má dhiúltaítear nó má theipeann ar an lámhach.
+- `require`: Tá uasghrádú TLS éigeantach, ach ní dhéantar an teastas a bhailíochtú (comhsheasmhach le seantachas libpq).
+- `verify-ca`: Bailíochtaíonn an tslabhra teastais ach ní bhailíochtaíonn an t-ainm host; `verify-full`: bailíochtaíonn an tslabhra agus an t-ainm host araon. Léitear an teastas fréamhach ó `SSL_CERT_FILE` ar dtús; mura bhfuil sé ann, scrúdaítear na buidíní córais coitianta (Debian, RHEL, Alpine, agus bealaí eile) go seicheamhach, le filleadh deiridh ar an gcumhachtaíocht `SSL_CERT_DIR`.
 
-## Teorainneacha ar eolas
+## Teorainneacha ar aithint
 
-- Nochtann `repl slot-status` an LSN bunaidh ó `pg_replication_slots`; chun moill dhéthaca `pgoutput` agus `ResolvedTs` TiKV a thomhas, teastaíonn nasc díreach le TiKV/CDC agus leis an rithreáimh, ach ní dhéanann an CLI seo an nasc sin a bhunú.
-- Soláthraíonn `doctor` faisnéis faoi PD, keyspace, líon iomlán na Réigiún, sláinte na Stóras (lena n-áirítear `slow_score` a nochtann PD) agus inrochtaineacht phort PG; chun dáileadh Réigiún agus pointí teasa gach tábla a fháil, teastaíonn comhéadan staitisticí breise ó PD.
+- `repl slot-status`: taispeánann sé an LSN bhunúsach ó `pg_replication_slots`; teastaíonn nasc díreach le rith-áitiúil TiKV/CDC le haghaidh moill deiridh-deiridh `pgoutput` agus `ResolvedTs` TiKV, rud nach ndéanann an CLI seo a bhunú.
+- `doctor`: tuairiscíonn sé PD, spás-eochrach, líon iomlán na Réigiún, sláinte na Stóras (lena n-áirítear an `slow_score` a nochtann PD), agus inrochtaineacht phort PG; teastaíonn comhéadan staitisticí PD breise le haghaidh dáileadh Réigiún in aghaidh an táibléid agus braite pointe te.
 
-## Tástáil
+## Tástálacha
 
 ```bash
 CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 ```
 
-Clúdach na tástála:
+Clúdach tástála:
 
-- Anailís `clap_args`, tosaíocht chumraíochta `serde_nt`, `--sslmode` / `--no-tls` agus formáidiú sprioc `role@tenant`.
-- Giniúint SQL, anailís ar fhad, formáidiú JSON/CSV agus loighic roinnte hásanna ina ghabhálacha.
-- Freagraí PG Wire éadrom mock bunaithe ar éisteoir `pg/net`: fíordheimhniú téacsghnóthach agus SCRAM-SHA-256, `shell -c`, `billing current`, deimhniú díreach ar DDL `tenant create`, agus trasghlanadh `42501`.
-- Le `sslmode=allow`, déanar nascadh arís agus TLS a uasghrádú tar éis diúltú téacsghnóthach le `28000`; má tharlaíonn earráid in `hash_page`, is féidir an nasc a athúsáid fós.
-- Simúláiltear pointí PD agus PG chun a dheimhniú go dtagraíonn `doctor` cód éalaithe neamh-nialasach nuair atá Stóras as líne nó faoi ualach trom, nuair atá líon na Réigiún riachtanach in easnamh, nó nuair a dhiúltaítear do TLS riachtanach.
+- anailís `clap_args`, tosaíocht socrúcháin `serde_nt`, `--sslmode` / `--no-tls`, agus formáidiú sprioc `role@org`.
+- giniúint SQL, anailís mhaoinithe, formáidiú JSON/CSV, agus loighic roinnte hash.
+- freagróir éadrom bréige PG Wire atá bunaithe ar éisteoir `pg/net`: fíordheimhniú téacsghnáth agus SCRAM-SHA-256, `shell -c`, `billing current`, bailíochtú DDL `org create` ar bhonn pasfhreastail, agus pasfhreastal `42501`.
+- `sslmode=allow`: déanann sé athnasctha agus uasghrádú go TLS tar éis diúltú téacsghnáth le `28000`; fanann an nasc in-athúsáid tar éhise earráid `hash_page`.
+- Similíonn sé pointí críche PD agus PG chun a fhíorú an bhfillfidh `doctor` le cód éalaithe neamh-nialasach nuair a bhíonn Stór as líne nó róthrom, nuair nach bhfuil líon na Réigiún ar fáil, nó nuair a dhiúltaítear don TLS riachtanach.

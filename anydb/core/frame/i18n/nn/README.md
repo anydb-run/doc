@@ -1,8 +1,8 @@
 # anydb_frame
 
-Adaptiv komprimeringsrammar gir LZ4-koding med CRC32-integritetskontroll for postar, sider og overskrivingfil.
+Adaptive komprimeringsrammar som gjev LZ4-koding med CRC32-integritetskontrollar for postar, sider og spillfiler.
 
-Korte og ikkje-komprimerbare belastningar blir lagde uendra, og ein ramme blir berre lagt til når komprimeringa faktisk gir ein fordel. Rammehovudet registrerer opphavleg lengd og IEEE CRC-32, og ved udpakking blir magittal, versjon, lengd og kontrollsum kontrollera på same måte, slik at avkorting og skadar kan oppdagast. Standard øvre grense for dekoda resultat er 64 MiB.
+Korte nyttelaster og ikkje-komprimerbare nyttelaster blir lagrade uendra; ei ramme blir lagt til berre når komprimering faktisk gjev ein fordel. Rammehovudet registrerer den opphavlege lengda og IEEE CRC-32. Ved opnpakking blir magitaltala, versjon, lengd og kontrollsum alle verifiserte, noko som oppdagar avkorting og skade. Standardmaksimum for dekompimert utdata er 64 MiB.
 
 ## Bruk
 
@@ -10,27 +10,27 @@ Korte og ikkje-komprimerbare belastningar blir lagde uendra, og ein ramme blir b
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("pakking");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("udpakking") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Komprimerbar belastning får ei ramme"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Ved hyppige kall kan den same bufferten brukast på nytt:
+Ved høgfrekvente kall, gjenbruk den same bufferten:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pakking");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
 ## Grensesnitt
 
-- `Frame::pack_adaptive`: Kort og ikkje-komprimerbare belastningar blir returnert uendra; opphavleg belastning som byrjar med ramme-magittalet får alltid ei ramme, slik at dei to formene kan skiljast.
-- `Frame::pack_adaptive_into`: Skriv til bufferten til kallaren, og gjenbruk komprimeringsbufferten med ein eigen `scratch`; når same storleik blir komprimert fleire gonger, blir han ikkje nullstilt på nytt.
-- `Frame::unpack`: Inndata utan ramme blir lånt direkte; inndata med ramme blir dekoda og returnerar sine eigne bytear.
+- `Frame::pack_adaptive`: Korte nyttelaster og ikkje-komprimerbare nyttelaster blir returnerte uendra; rå nyttelaster som byrjar med magitaltalen i ramma blir alltid lagde i ei ramme, slik at dei to formene kan skiljast frå kvarandre.
+- `Frame::pack_adaptive_into`: Skriv inn i bufferten til kallar og gjenbruker komprimeringsbufferten via ein separat `scratch`; ved gjentaten komprimering av same storleik nullsting han ikkje bufferten på nytt.
+- `Frame::unpack`: Inndata utan ramme blir lånt direkte; inndata med ramme blir dekompimert og returnert som eigde bytear.

@@ -1,18 +1,18 @@
 # anydb_cli
 
-Az `anydb` az anydb egységes parancssori belépési pontja: egyszerre tiszta Rust nyelven megvalósított, interaktív PostgreSQL v3-kliens, valamint a bérlők, adatbázisok, szerepkörök, replikáció és számlázás egységes üzemeltetési eszköze. A bináris neve `anydb`, a crate neve `anydb_cli`; szándékosan nem függ az `app/embed`-től, így az embedded motorral párhuzamosan is összeállítható.
+Az `anydb` az anydb egységes parancssori belépési pontja: egyszerre tiszta Rust nyelvű interaktív kliens a PostgreSQL v3-hoz és egy központi üzemeltési eszköz a szervezetek, adatbázisok, szerepkörök, replikáció és számlázás kezelésére. A bináris neve `anydb`, a crate neve `anydb_cli`, és szándékosan nem függ az `app/embed`-től, így az integrált motorral párhuzamosan is összeállítható.
 
-A protokollréteg közvetlenül újrahasználja a [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) keretezés- és TLS-közvetítési mechanizmusát, valamint a [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) indítási csomagját, a SCRAM-SHA-256-ot, továbbá a `RowDescription` és `DataRow` kódolását-dekódolását. A keyspace és az ellenőrzési parancsok a PD HTTP API v2-n keresztül érhetők el, így nem szükséges elindítani a TiKV-kliens futtatókörnyezetét.
+A protokollréteg közvetlenül újrahasználja a [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) keretezését és TLS-közlekedését, valamint a [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) indítási csomagjait, a SCRAM-SHA-256-ot, a `RowDescription`- és a `DataRow`-kódolást/ dekódolást. A keyspace- és egészségellenőrzési parancsok a PD HTTP API v2-n keresztül érhetők el, és nem igényelik a TiKV-kliens futtatókörnyezetének elindítását.
 
-## Főbb jellemzők
+## Funkciók
 
-- Az egymagos `hio` futtatókörnyezetben a kapcsolatok, a TLS és a PD HTTP-kérések mind az aktuális magon belül zajlanak, nincs szálak közötti állapotmegosztás.
-- A `clap_args` felelős a parancssor elemzéséért, és támogatja az automatikus `--version` / `--help` megjelenítését; minden alparancsnak külön súgóoldala van.
-- A `serde_nt` betölti a NestedText-konfigurációt; a prioritási sorrend rögzített: parancssor > környezeti változó > `.nt` > alapértelmezett érték.
-- A hitelesítés támogatja a cleartext, az MD5 és a SCRAM-SHA-256 (RFC 5802 / 7677) módszereket.
-- Az `--sslmode disable|allow|prefer|require|verify-ca|verify-full` és az `--no-tls` vezérli a közlekedésbiztonságot; az `--no-tls` rendelkezik a legmagasabb prioritással.
-- Az eredmények egységesen rendezett táblázatként, CSV-ként vagy JSON-ként kerülnek kiadásra; a JSON-ban az egész számok, a lebegőpontos számok és a logikai értékek megőrzik eredeti típusukat, a többit karakterláncként adják ki.
-- Ha a szerver `42501` kódot ad vissza, a folyamat nem nulla kilépési kóddal zárul, és kezelhető HINT-jezt jelenít meg.
+- Egy magos `hio` futtatókörnyezetben a kapcsolatok, a TLS és a PD HTTP-kérések mind a jelenlegi magon kerülnek feldolgozásra, szálak közötti megosztott állapottal.
+- A `clap_args` kezeli a parancssori elemzést, és támogatja az automatikus `--version` / `--help` opciókat; minden alparancsnak saját,dedikált segédoldala van.
+- A `serde_nt` olvassa a NestedText konfigurációt; a prioritás sorrend rögzített: parancssor > környezetváltozók > `.nt` > alapértelmezések.
+- A hitelesítés támogatja a tiszta szöveget, az MD5-öt és az SCRAM-SHA-256-ot (RFC 5802 / 7677).
+- A `--sslmode disable|allow|prefer|require|verify-ca|verify-full` és a `--no-tls` opciók szabályozzák a közlekedési biztonságot; a `--no-tls` rendelkezik a legmagasabb prioritással.
+- Az eredményeket egységesen igazított táblázatban, CSV-ben vagy JSON-ban adjuk ki; JSON esetén az egész számok, lebegőpontos számok és logikai értékek megőrzik natív típusukat, míg minden egyéb érték karakterlánc formájában jelenik meg.
+- Amikor a szerver `42501`-t ad vissza, a folyamat nem nulla kóddal kilép, és egy cselekvésre ösztönző HINT-üzenetet ír ki.
 
 ## Összeállítás és futtatás
 
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Közvetlenül is futtatható:
+Közvetlenül is futtathatja:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -31,28 +31,28 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 | Opció | Leírás |
 | --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd címe, alapértelmezés: `127.0.0.1` |
-| `--port <PORT>` | Port, alapértelmezés: `5432` |
-| `--user <USER>` | Bejelentkezési szerepkör; megadható `role@tenant` formában is |
-| `--password <PASSWORD>` | Jelszó; ha nincs megadva, a `PGPASSWORD`-t olvassa be |
+| `--host <HOST>` | PostgreSQL / anydbd cím, alapértelmezett: `127.0.0.1` |
+| `--port <PORT>` | Port, alapértelmezett: `5432` |
+| `--user <USER>` | Bejelentkezési szerepkör, amely `role@org` formában is megadható |
+| `--password <PASSWORD>` | Jelszó; ha nincs megadva, a `PGPASSWORD` változót olvassa be |
 | `--database <DATABASE>` | Céladatbázis |
-| `--tenant <TENANT>` | Munkamenet-bérlő; elsőbbséget élvez a `role@tenant` bérlőjével szemben |
-| `--keyspace-prefix <PREFIX>` | API v2 keyspace-előtag, alapértelmezés: `anydb` |
-| `--pd <PD>` | PD HTTP-cím, alapértelmezés: `127.0.0.1:2379` |
+| `--org <ORG>` | Munkameneti szervezet; elsőbbséget élvez a `role@org`-ban szereplő szervezettel szemben |
+| `--keyspace-prefix <PREFIX>` | API v2 keyspace-előtag, alapértelmezett: `anydb` |
+| `--pd <PD>` | PD HTTP-cím, alapértelmezett: `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Kényszeresen tisztaszöveges, az `sslmode` figyelmen kívül hagyásával |
-| `--format <FORMAT>` | `table`, `json`, `csv`, alapértelmezés: `table` |
-| `--config <PATH>` | `.nt` konfigurációs fájl betöltése |
+| `--no-tls` | Tiszta szöveg használatára kényszerít, figyelmen kívül hagyva az `sslmode` beállítást |
+| `--format <FORMAT>` | `table`, `json`, `csv`; alapértelmezetten `table` |
+| `--config <PATH>` | Egy `.nt` konfigurációs fájlt olvas be |
 
-A kifejezetten megadott `--keyspace-prefix` értéket indítási paraméterként, `keyspace` néven továbbítja az anydbd számára, és az `keyspace` / `doctor` alparancsok is használhatják a PD API v2 eléréséhez.
+A kifejezetten megadott `--keyspace-prefix`-et az anydbd a `keyspace` indítási paraméterként kapja meg, és a `keyspace` / `doctor` alparancsok egyidejűleg használják a PD API v2 eléréséhez.
 
-A bejelentkezési útválasztás összhangban van a `pg/server`-rel:
+A bejelentkezési útvonalválasztás összhangban áll a `pg/server`-rel:
 
-1. A `--tenant` értéke az `tenant` indítási paraméterrel és az `options=-c tenant=...` beállítással kerül továbbításra.
-2. A `--user role@tenant` közvetlenül a szervernek adja át az összetett szerepkörnevet annak értelmezésére.
-3. A TLS SNI-hez a `--host` értéke szolgál; ha a tanúsítványt a `<tenant>.domain` konvenció szerint felülírják, a szerver a legbalra eső címerészt használja a bérlő azonosítására.
+1. Az `--org` az `org` indítási paraméteren és az `options=-c org=...` beállításon keresztül kerül továbbításra.
+2. Az `--user role@org` a összetett szerepnév közvetlenül a kiszolgálóhoz kerül továbbításra a feloldás érdekében.
+3. A TLS SNI a `--host`-ot használja; ha egy tanúsítvány felülírja a `<org>.domain` konvenciót, a kiszolgáló a legbaloldali címkéből határozza meg az org-ot.
 
-## Konfigurációs fájl
+## Konfigurációs fájlok
 
 NestedText-konfigurációs példa:
 
@@ -62,15 +62,15 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-A `default_tenant_timeout` csak akkor szolgál `statement_timeout`-ként tartalékérték, ha a `tenant create` / `tenant set-timeout` parancsnál kifejezetten nem adnak meg időtúllépési paramétert. A CLI nem vezet be globális merev felső határt; a végső korlátot a bérlő, az adatbázis, a szerepkör és a munkamenet négy szintjéről vett nem nulla értékek közül a legkisebb határozza meg.
+A `default_org_timeout` csak akkor szolgál `statement_timeout` tartalék értéként, ha az `org create` / `org set-timeout` parancsokban nincs kifejezetten megadott időtúllépési paraméter. A parancssori eszköz nem állít globális abszolút felső határt; a hatékony korlát az org, adatbázis, szerep és munkamenet rétegekben szereplő nem nulla értékek közül a legkisebb.
 
 ## Alparancsok
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-A `-c` többször is megadható. Interaktív módban a `;` zárja a nyilatkozatokat, a `\q`, `quit` vagy `exit` pedig kilépést eredményez. A `RowDescription` és `DataRow` közvetlenül a protokollréteg által kerül feldolgozásra; a táblázatos mód összegyűjti a sorokat az oszlopszélességek kiszámításához, a CSV- és JSON-kimenetnél is támogatott.
+A `-c` többször is megadható. Interaktív módban az utasítások `;` karakterrel zárulnak, a `\q`, `quit` vagy `exit` parancs pedig befejezi a munkamenetet. A `RowDescription` és a `DataRow` közvetlenül a protokollréteg által kerül feldolgozásra; a táblázatos mód összegyűjti a sorokat az oszlopszelesség kiszámításához; a CSV / JSON formátumok szintén támogatottak.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-A `load` alapértelmezés szerint csak betölt; ha a cél nem létezik, az `--auto-create` hozzáadásával `POST /pd/api/v2/keyspaces` kérést hajt végre. Ha az állapot nem `ENABLED`, a `state` nem nulla kilépési kódot ad vissza.
+A `load` alapértelmezés szerint csak betöltést végez; ha a keyspace nem létezik, adja hozzá a `--auto-create` kapcsolót egy `POST /pd/api/v2/keyspaces` kérés elküldéséhez. A `state` nem nulla kilépési kódot ad vissza, ha az állapot nem `ENABLED`.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-A `tenant use` az aktuális munkamenetben végrehajtja a `SET anydb.tenant` parancsot, de a folyamat kilépése után az érték nem marad meg; a további parancsoknál kifejezetten adja meg a `--tenant acme` opciót.
+Az `org use` a `SET anydb.org` utasítást hajtja végre a jelenlegi munkamenetben, és a folyamat befejezése után nem marad meg; a későbbi parancsoknál kifejezetten meg kell adni a `--org acme` kapcsolót.
 
-Az időtúllépési paraméterek támogatják a `ms`, `s`, `m`, `h` és `d` utótagokat, és `CREATE TENANT ... WITH (...)` vagy `ALTER TENANT ... SET (...)` utasításokat generálnak.
+Az időkorlát-paraméterek az `ms`, `s`, `m`, `h` és `d` utótagokat támogatják, `CREATE ORG ... WITH (...)` vagy `ALTER ORG ... SET (...)` utasítás generálásával.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Ha a `SET` meghaladja az aktuális bérlő felső határát, vagy a bérlőn belüli felső határt `0`-ra állítja, a szerver `42501` kódot ad vissza; a CLI változatlanul jeleníti meg, és arra kéri a felhasználót, hogy csökkentse az értéket, vagy vegye fel a kapcsolatot a `TenantAdmin`-nal. A `RESET` visszaadja az alsóbb szinteknek a bérlő felső határának öröklését.
+Amikor a `SET` meghaladja a jelenlegi org-korlátot, vagy egy org-on belüli korlátot `0`-ra állít, a szerver `42501` hibakódot ad vissza; a CLI változatlanul jeleníti meg, és javasolja az érték csökkentését vagy az `OrgAdmin` megkeresését. A `RESET` hatására az alsó réteg újra örököli az org-korlátot.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-A szerepkörök a `SYS_META_ROLE` táblában (fizikai tábla 14) tárolódnak, és bérlőnként vannak elkülönítve; az azonos nevű szerepkörök a többi bérlő számára nem láthatók. A `--conn-limit` és az időtúllépési korlátok szintén alá vannak vetve a bérlő által megszabott felső határoknak.
+A szerepeket a `SYS_META_ROLE` táblában (fizikai tábla 14) tárolják, org-onként elkülönítve; az azonos nevű szerep más org-okban láthatatlan. A `--conn-limit` és az időkorlát-felső határok szintén az org felső határa által korlátozottak.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-A `verify-sync` az `ORDER BY <pk>` alapján végez kulcsalapú lapozást (`WHERE (pk...) > (last_pk...)`), soronként folyamatosan kiszámítja a 256 bites determinisztikus XOF-üzenetkód-összeget (`ihash`), memóriaigénye O(1). Minden blokkban összehasonlítja a sorok számát és az üzenetkód-összeget; az első eltérésnél kiírja az ellenőrzött sorok számát, és nullától eltérő kilépési kóddal tér vissza. A `--sslmode` / `--no-tls` mindkét végpontra együttesen érvényes.
+A `verify-sync` kulcskészlet-alapú lapozást végez `ORDER BY <pk>` révén (`WHERE (pk...) > (last_pk...)`), 256 bites determinisztikus XOF-összeget (`ihash`) számolva soronként streaming-módban, O(1) memóriával. Minden blokknál összehasonlítja a sorok számát és az összegt; az első eltérés esetén kiírja az ellenőrzött sorok számát, és nem nulla kilépési kódot ad vissza. A `--sslmode` / `--no-tls` mindkét végpontra egyidejűleg érvényes.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Csakolvasásos lekérdezések: `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` és `pg_billing_usage_daily`. Ha az `export` globális formátuma `table`, automatikusan CSV-re vált; JSON exportáláshoz a `--format json` opció használható.
+Csak-olvasású lekérdezések a `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` és `pg_billing_usage_daily` nézetekre. Az `export` automatikusan CSV-re tér vissza, ha a globális formátum `table`; JSON formátumban történő exportáláshoz a `--format json` opciót használja.
 
 ### `doctor`
 
@@ -164,31 +164,31 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Sorrendben ellenőrzi a PD-verziót, az API v2 keyspace-állapotát, a régiók számát, a tárolók listáját (a `slow_score` értéket is beleértve, ha a PD biztosítja), valamint a PostgreSQL-port sima szöveges elérhetőségét és az `SSLRequest` választ. Ha a PD, a TiKV (régiók száma vagy tárolóállapota) vagy a PostgreSQL vizsgálata sikertelen, illetve ha a keyspace hiányzik vagy nincs engedélyezve, egy tároló offline vagy tombolt állapotban van, vagy a `slow_score` értéke meghaladja az 1-et, nullától eltérő kilépési kód kerül visszaadásra; a teljes diagnosztikai eredmény továbbra is kiírásra kerül.
+Sorrendben ellenőrzi a PD verzióját, az API v2 keyspace-állapotát, a régiók számát, a tárolók listáját (beleértve a `slow_score` értékét is, ha a PD biztosítja), valamint a tisztaszöveges csatlakozást és az `SSLRequest` válaszát a PostgreSQL-porton. Nem nulla kilépési kódot ad vissza, ha a PD, a TiKV (régiók száma vagy tárolóállapot) vagy a PostgreSQL-tesztek sikertelenek, illetve ha egy keyspace hiányzik vagy letiltott, egy tároló offline vagy eltávolításra került, vagy a `slow_score` meghaladja az 1-et; a teljes diagnosztikai kimenet ilyenkor is megjelenik.
 
-## TLS-magyarázat
+## TLS-megjegyzések
 
-- `disable`: Csak sima szöveges `StartupMessage` kerül küldésre.
-- `allow`: Először sima szöveges `StartupMessage` kerül küldésre; ha a szerver elutasítja (pl. `28000` hibakóddal), újracsatlakozás után az `SSLRequest` segítségével TLS-re vált. A libpq viselkedésével megegyezik.
-- `prefer`: Először `SSLRequest` kerül küldésre; ha a szerver elfogadja, TLS-re vált, elutasítás vagy TLS-alku-sikertelenség esetén pedig visszatér a sima szöveghez.
-- `require`: TLS-re váltás kötelező, a tanúsítvány ellenőrzése nélkül (a libpq jelentéstartalmával összhangban).
-- `verify-ca`: A tanúsítványlánc ellenőrzése, a gazdanév ellenőrzése nélkül; `verify-full`: A tanúsítványlánc és a gazdanév együttes ellenőrzése. A gyökértanúsítványok betöltésekor elsődleges az `SSL_CERT_FILE`; ha ez nincs megadva, sorra ellenőrizhetők a rendszeres bundle-útvonalak (Debian, RHEL, Alpine stb.), végül az `SSL_CERT_DIR` könyvtárra esik a háttérbe.
+- `disable`: Kizárólag tisztaszöveges `StartupMessage`-t küld.
+- `allow`: Először tisztaszöveges `StartupMessage`-t küld; ha a szerver elutasítja (pl. `28000` hibakóddal), újra csatlakozik, majd `SSLRequest` segítségével TLS-re vált. A libpq viselkedésével összhangban.
+- `prefer`: Először `SSLRequest`-et küld; ha a szerver elfogadja, TLS-re vált, ha elutasítja, vagy a kézfogás sikertelen, tisztaszöveges kapcsolatra áll vissza.
+- `require`: A TLS-re váltás kötelező, a tanúsítványt azonban nem ellenőrzi (a libpq szemantikájával összhangban).
+- `verify-ca`: A tanúsítványláncot ellenőrzi, a gazdanévét azonban nem; `verify-full`: mind a láncot, mind a gazdanévét ellenőrzi. A gyökér-tanúsítványt először az `SSL_CERT_FILE` environment-változóból olvassa be; ha ez nem elérhető, sorra vizsgálja a rendszeres tanúsítványtárolókat (Debian, RHEL, Alpine és egyéb elérési utak), végül pedig az `SSL_CERT_DIR` könyvtárra tér vissza.
 
-## Ismert korlátok
+## Ismert korlátozások
 
-- A `repl slot-status` a `pg_replication_slots` eredeti LSN-értékét adja vissza; a `pgoutput` végpontok közötti késleltetéséhez és a TiKV `ResolvedTs` értékéhez közvetlen kapcsolat szükséges a TiKV/CDC futtatókörnyezethez, amelyet ez a CLI nem hoz létre.
-- A `doctor` tájékoztatást ad a PD-ről, a keyspace-ről, a régiók összszámáról, a tárolók állapotáról (a PD által közzétett `slow_score` értéket is beleértve) és a PG-port elérhetőségéről; az egyes táblák régióeloszlásához és forró pontjainak azonosításához további PD-statisztikai interfészek szükségesek.
+- A `repl slot-status` a `pg_replication_slots` nyers LSN-értékét adja vissza; a `pgoutput` és a TiKV `ResolvedTs` végponttól végpontig terjedő késleltetésének meghatározásához közvetlen kapcsolat szükséges a TiKV/CDC futtatókörnyezethez, amelyet ez a CLI nem létesít.
+- A `doctor` jelentést készít a PD-ről, a keyspace-ekről, a régiók összlétszámáról, a tárolók állapotáról (beleértve a PD által közölt `slow_score` értékét is), valamint a PG-port elérhetőségéről; az egyes táblák régióeloszlásához és a forrópontok észleléséhez további PD-statisztikai interfészek szükségesek.
 
-## Tesztelés
+## Tesztek
 
 ```bash
 CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 ```
 
-A tesztek lefedettsége:
+Tesztfedés:
 
-- `clap_args` elemzése, `serde_nt` konfigurációs prioritásai, `--sslmode` / `--no-tls` és `role@tenant` célformázása.
-- SQL-generálás, időtartam-értelmezés, JSON/CSV-formázás és a hash-blokkolás logikája.
-- `pg/net` figyelővel épített könnyű mock PG Wire-válaszoló: sima szöveges és SCRAM-SHA-256 hitelesítés, `shell -c`, `billing current` és `tenant create` DDL szó szerinti ellenőrzése, valamint a `42501` áttovábbítása.
-- `sslmode=allow` esetén a sima szöveges kapcsolatot `28000` hiba miatti elutasítása után újracsatlakozás és TLS-re váltás következik be; a `hash_page` hiba esetén a kapcsolat továbbra is újrahasználható.
-- PD- és PG-végpontok szimulálása annak ellenőrzésére, hogy offline vagy nagy terhelésű tároló, hiányzó régiószám, illetve elutasított kötelező TLS esetén a `doctor` nullától eltérő kilépési kódot ad vissza.
+- `clap_args`-feldolgozás, `serde_nt` konfigurációs prioritás, `--sslmode` / `--no-tls`, valamint a `role@org` célformázás.
+- SQL-generálás, időtartam-feldolgozás, JSON/CSV-formázás és hash-kockás felosztás logikája.
+- Egy könnyű, `pg/net`-hallgatóra épülő mock PG Wire-válaszadó: tisztaszöveges és SCRAM-SHA-256 hitelesítés, `shell -c`, `billing current`, `org create` DDL-átvezetés-ellenőrzés, valamint `42501` átjátszás.
+- `sslmode=allow` esetén tisztaszöveges kapcsolat elutasítása után `28000` hibakóddal újra csatlakozik, majd TLS-re vált; a kapcsolat egy `hash_page` hiba után is újra felhasználható marad.
+- Szimulálja a PD- és PG-végpontokat annak ellenőrzésére, hogy a `doctor` nem nulla kilépési kódot ad-e vissza, amikor egy Store offline vagy túlterhelt, a régiók száma hiányzik, vagy elutasítják a szükséges TLS-t.

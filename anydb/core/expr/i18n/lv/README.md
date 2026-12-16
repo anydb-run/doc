@@ -1,10 +1,10 @@
 # anydb_expr
 
-anydb tīri skaitļošanas skalāro izteiksmju kodols.
+anydb tīra aprēķina skalārās izteiksmes kodols.
 
-Izteiksmes tiek kompilētas plakanā šķēlumā `ExprIr`; tas pats IR vienlaikus nodrošina gan bez atmiņas atvēlēšanas vienrindas vērtēšanu, gan kolonnu mikropartiju vērtēšanu, pamatojoties uz `fearless_simd`. Iebūvētās funkcijas aptver PostgreSQL 19 izmantotās skalārās funkcijas, paplašinātos veselos skaitļus un JSONB.
+Izteiksmes tiek kompilētas par plakanu `ExprIr` šķēlumu; tas pats IR nodrošina gan nulles atvielojuma vienas rindas izvērtēšanu, gan `fearless_simd` balstītu kolonnu mikro-partiju izvērtēšanu. Iebūvētās funkcijas aptver izplatītus PostgreSQL 19 skalārus, paplašinātos veselos skaitļus un JSONB.
 
-Nav atkarīgs no parsētāja, kataloga vai glabāšanas dzinēja; var darboties bezsaistē bez datubāzes savienojuma.
+Tam nav atkarību no parsētāja, kataloga vai glabāšanas dzinēja, un tas var darboties bezsaistē bez datubāzes savienojuma.
 
 ## Izmantošana
 
@@ -12,7 +12,7 @@ Nav atkarīgs no parsētāja, kataloga vai glabāšanas dzinēja; var darboties 
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstantu izteiksme: 2 + 3; tieši ievietota tikai lasāmā segmentā.
+// Konstanta izteiksme: 2 + 3, atrodas tieši lasāmie-razītojamā segmentā.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Konstantu reducēšana tiek pabeigta kompilācijas laikā.
+// Konstantu salikšana tiek pabeigta kompilācijas laikā.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Vienrindas vērtēšana: kolonnu vērtības nodrošina vērtēšanas konteksts.
+// Viena rinda izvērtēšana: kolonnu vērtības nodrošina izvērtēšanas konteksts.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Kolonnu vērtēšana: tas pats IR filtrē mikropartijas un atjaunina izvēles vektoru.
+// Kolonnu izvērtēšana: tas pats IR filtrē mikro-partiju un atjaunina izvēles vektoru.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Pilnīgs piemērs atrodams failā `examples/expr.rs`.
+Pilnīgu piemēru skatiet `examples/expr.rs`.
 
-## Funkcionalitātes
+## Funkcijas
 
-Noklusējuma kārtā nav iespējota neviena dialekta funkcionalitāte; tiek kompilēti tikai ar dialektu nesaistīti skalārie kodoli un PostgreSQL semantika.
+Pēc noklusējuma nav iespējotas neviena dialekta funkcijas; tiek kompilēts tikai dialektam neatkarīgais skalārais kodols un PostgreSQL semantika.
 
-- `pg`: PostgreSQL semantika un nosūtīšanas nosacījumu noteikšana.
-- `mariadb`: MariaDB aritmētika, `ENUM`/`SET`, `YEAR`, vektoru teksta konvertēšana, JSON un `MATCH AGAINST` modulis.
-- `oracle`: Oracle īpašās funkcijas, tostarp `NVL`, `DECODE`, `TO_CHAR`, datuma funkcijas un regulāro izteiksmju atzari.
+- `pg`: PostgreSQL semantika un nolaides noteikšana.
+- `mariadb`: MariaDB aritmētika, `ENUM`/`SET`, `YEAR`, vektoru teksta pārvēršana, JSON un `MATCH AGAINST` modulis.
+- `oracle`: Oracle specifiskās funkcijas, tostarp `NVL`, `DECODE`, `TO_CHAR`, datuma un regulāro izteiksmju zari.
 
-Katrs augstākā līmeņa crate iespējo tikai to dialektu, kura izteiksmes tas faktiski vērtē; tāpēc Valkey un vadības slāņa kompilācijā SQL dialektu izteiksmes netiek kompilētas.
+Kats augšupējā līmeņa krāts iespējo tikai tos dialektus, kurus tas faktiski izvērtē; tādēļ Valkey un vadības slāņa kompilācijas SQL dialektu izteiksmes nekompilē.
 
-## Interfeisi
+## Saskarnes
 
-- `ExprIr`, `ExprId`, `ExprNode`: plakana izteiksmju koka struktūra, kurā mezgli un parametri tiek glabāti divos atsevišķos šķēlumos; tiek atbalstīti `'static const` konstanti un reducēšana kompilācijas laikā.
-- `EvalCtx`, `eval_row`: vienrindas vērtēšana ar fiksētu steka kadru iteratīvu izpildi; aritmētika un salīdzinājumi neatvēl atmiņu.
-- `eval_batch`, `eval_batch_project`: kolonnu mikropartiju vērtēšana, kurā filtrēšana un `int4` aritmētiskās projekcijas izmanto SIMD, atjauninot `SelVec`; rezultāts atbilst vienrindas vērtēšanai.
-- `can_cast`, `type_class`: kompilācijas laika konvertēšanas matrica, kas nošķir implicitās, piešķiršanas un eksplicitās konvertēšanas.
-- `FuncId`, `FUNC_BY_NAME`: iebūvēto funkciju reģistrs ar `phf` perfektu hašēšanu.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV nosūtīšanas semantikas noteikšana, kas atcer `ExprIr` kopīgos apakšizteiksmes, izmantojot memoizāciju; sarežģītība `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: kolonnu un parametru statiskie tipi, `numeric` precizitāte un teksta kārtošanas noteikumi.
+- `ExprIr`, `ExprId`, `ExprNode`: plakans izteiksmju koks, kurā mezgli un argumenti tiek glabāti divos atsevišķos šķēlumos, atbalstot `'static const` konstantes un kompilācijas laikā veicamo locīšanu.
+- `EvalCtx`, `eval_row`: vienas rindas izvērtēšana, kas iteratīvi tiek izpildīta, izmantojot fiksētu steka kadru; aritmētiskās darbības un salīdzinājumi tiek veiktas bez allokācijām.
+- `eval_batch`, `eval_batch_project`: kolonnu mikro-partiju izvērtēšana; filtrēšana un `int4` aritmētiskās projekcijas izmanto SIMD, atjaunina `SelVec` un rada rezultātus, kas atbilst vienas rindas izvērtēšanai.
+- `can_cast`, `type_class`: kompilācijas laikā definēta pārvēršu matrica, kas nošķir neizteiktos, piešķiršanas un izteiktos pārveidojumus.
+- `FuncId`, `FUNC_BY_NAME`: iebūvēto funkciju reģistrs, kurā izmantota `phf` perfekta haša funkcija.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV atspiešanas semantikas noteikšana, kas tiek atmiņota kopīgām apakšizteiksmēm `ExprIr` ar sarežģītību `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: statiski norādījumi par kolonnu un parametru tipiem, `numeric` precizitāti un teksta kolāciju.
 
 ## Iebūvētās funkcijas
 
-- Virknes: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; subvirknes meklēšana balstās uz `memchr::memmem`.
-- Regulārās izteiksmes: tikai lietotāja regulāro operatoru un `regexp_*` funkciju izmantošana ar `regex` un `fancy-regex`.
+- Virknes: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; apakšvirknes meklēšanu nodrošina `memchr::memmem`.
+- Regulārās izteiksmes: tikai lietotāja definētie regex operatori un `regexp_*` funkcijas izmanto `regex` un `fancy-regex`.
 - Laiks un UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, kā arī `uuidv4` un `uuidv7`.
-- JSONB: funkcijas, kas atbilst operatoriem `->`, `->>`, `#>`, `#>>`, `@>` un `?`; pamatota uz `sonic-rs`.
-- Matemātika un hašēšana: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` u. c.
+- JSONB: funkcijas, kas atbilst `->`, `->>`, `#>`, `#>>`, `@>` un `?`, kuru pamatā ir `sonic-rs`.
+- Matemātika un hašošana: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` un citas.
 - Vektori: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikrokodols atbilst TiKV `VectorFloat32`.
-- Paplašināto veselo skaitļu `i8` līdz `u128` pārplūšanas un dalīšanas ar nulli pārbaudes tiek deleģētas moduļam `anydb_int`.
+- Pārplūšanas un dalīšanas ar nulli pārbaudes paplašinātajiem veseliem skaitļiem (`i8` līdz `u128`) tiek deleģētas `anydb_int`.
 
-## TiKV nosūtīšana
+## TiKV atspiešana
 
-- `ExactPushable`: operatori, kuru semantika ir pilnīgi ekvivalenta TiKV, tostarp trīsvērtu loģika, `IS NULL`, veselo skaitļu un fiksēta garuma bināro datu salīdzinājumi, `vec_l2_norm` un `vec_dims`.
-- `GuardPushable`: nosūtāmi tikai pēc tam, kad izpildes slānis ir apstiprinājis nosacījumus. Peldošā komata operatoriem operandu un rezultāta vērtībām jābūt galīgām; veselo skaitļu dalīšanā dalītājam jābūt nullei atšķirīgajam un dalīšanas rezultātam jābūt bez pārplūšanas; vektoru attālumiem `f32` summai nedrīkst būt pārplūšanas; kosinusa attālumam vektoram jābūt nenulles vektoram; `numeric` precizitātei nedrīkst pārsniegt 38.
-- `LocalOnly`: operatori, kurus nav iespējams saskaņot ar TiKV, piemēram, peldošā komata konvertēšana veselos skaitļos, neierobežoti vai vairāk nekā 38 ciparu `numeric`, regulārās izteiksmes `~`/`~*`, C ārpus kārtas kārtošanas noteikumi, `JSONB` un `INET`, kā arī TiPB kompilatoram neīstenojami `Int128`/`Uint128`/`Uuid` literāli un neaizstāti parametri.
+- `ExactPushable`: operatori, kuru semantika ir pilnībā ekvivalenta TiKV, tostarp trīsvērtu loģika, `IS NULL`, veselo skaitļu un fiksēta garuma binārie salīdzinājumi, `vec_l2_norm` un `vec_dims`.
+- `GuardPushable`: iespējams noritināt tikai pēc tam, kad izpildes slānis ir pierādījis nepieciešamos nosacījumus. Peldošā komata operatori prasa, lai operandi un rezultāti būtu galīgi; veselu skaitļu dalīšanai dēlis nedrīkst būt nulle un kvocients nedrīkst pārsniegt pārstāvjamās vērtības diapazonu; vektoru attāluma operatori prasa, lai `f32` summēšana nepārsniegtu pārstāvjamās vērtības diapazonu; kosinusa attālumam papildus nepieciešami nenulles vektori; `numeric` prasa precizitāti, kas nepārsniedz 38 ciparus.
+- `LocalOnly`: operatori, kurus nav iespējams uzturēt saskaņotus ar TiKV, piemēram, peldošā skaitļa pārveidošana veselajā skaitlī, neierobežotas vai >38 ciparu `numeric` vērtības, regulāro izteiksmju `~`/`~*`, ne-C kolācijas, `JSONB` un `INET`, kā arī `Int128`/`Uint128`/`Uuid` literāļi un neaizstāti parametri, kurus TiPB kompilators nevar ģenerēt.
 
 ## Semantika
 
-- Trīsvērtu loģika: `AND` un `OR` īsā slēguma izpilde; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` semantika atbilst PostgreSQL.
-- Pārplūšana atgriež kļūdu `22003`; dalīšana ar nulli — kļūdu `22012`.
-- Partiju filtrēšana saglabā tikai rindas, kuru rezultāts ir `TRUE`; jau esošais izvēles vektors tiek apvienots, veicot bitu pa bitu šķēlumu.
+- Trīsvērtu loģika: `AND` un `OR` īsā ceļā pārtrauc izpildi; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` un `NULLIF` ievēro PostgreSQL semantiku.
+- Pārsniegšana atgriež `22003`; dalīšana ar nulli atgriež `22012`.
+- Partiju filtrēšana saglabā tikai tās rindas, kuru rezultāts ir `TRUE`; esošais atlases vektors tiek bitveidiski šķēlots.

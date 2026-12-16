@@ -1,8 +1,8 @@
 # anydb_frame
 
-Adaptív tömörített keretek, amelyek CRC32-egészségellenőrzéssel ellátott LZ4-kódolást biztosítanak a napló-, oldal- és túlcsordulási fájlok számára.
+Adaptív tömörítési keretek, amelyek LZ4-kódolást biztosítanak CRC32-egészségellenőrzésekkel rekordokhoz, oldalakhoz és spill-fájlokhoz.
 
-A rövid és nem tömöríthető terhelések változatlanul megmaradnak, és csak akkor kerül sor keret hozzáadására, ha a tömörítés valóban előnyt jelent. A keretfej rögzíti az eredeti hosszúságot és az IEEE CRC-32-t; a kicsomagolás során egységesen ellenőrzik a mágikus számot, a verziót, a hosszúságot és az ellenőrzőösszeget, így észlelhető a csonkolás és a sérülés. A dekódolt eredmény alapértelmezés szerinti felső határa 64 MiB.
+A rövid és tömöríthetetlen terhek változatlanul kerülnek tárolásra; keret csak akkor kerül hozzáadásra, ha a tömörítés tényleges előnyt eredményez. A keretfejléc rögzíti az eredeti hosszúságot és az IEEE CRC-32-t. Kicsomagoláskor a mágikus számot, a verziót, a hosszúságot és az ellenőrzőösszeget is ellenőrzik, így észlelhető a csonkolás és a sérülés. A kicsomagolt kimenet alapértelmezett maximális mérete 64 MiB.
 
 ## Használat
 
@@ -10,27 +10,27 @@ A rövid és nem tömöríthető terhelések változatlanul megmaradnak, és csa
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Csomagolás");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Kicsomagolás") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("A tömöríthető terhelés keretet ad hozzá"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Gyakori hívások esetén ugyanaz a puffer újra felhasználható:
+Nagy frekvenciájú hívások esetén használja újra ugyanazt a puffert:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Csomagolás");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
-## Interfészek
+## Felület
 
-- `Frame::pack_adaptive`: a rövid és nem tömöríthető terheléseket változatlanul visszaadja; a keretmágikus számmal kezdődő eredeti terhelésekhez mindig keretet ad, így a két forma megkülönböztethető.
-- `Frame::pack_adaptive_into`: a hívó fél pufferébe ír, és egy külön `scratch` segítségével újra felhasználja a tömörítési pufferet; ugyanabban a méretben történő ismételt tömörítéskor már nem állítja vissza nullára.
-- `Frame::unpack`: a keret nélküli bemenetet közvetlenül kölcsönzi; a keretes bemenetet dekódolás után saját bájtként adja vissza.
+- `Frame::pack_adaptive`: A rövid és tömöríthetetlen terhek változatlanul kerülnek visszaadva; a keretmágikus számmal kezdődő nyers terheket mindig keretbe foglalják, így a két forma megkülönböztethető.
+- `Frame::pack_adaptive_into`: A hívó puffereibe ír, és külön `scratch` segítségével újrahasználja a tömörítési puffert; az azonos méretű adatok ismételt tömörítésekor már nem nullázza újra a puffert.
+- `Frame::unpack`: A keret nélküli bemenetet közvetlenül kölcsönzi; a keretbe foglalt bemenetet kicsomagolja, és tulajdonolt bájtként adja vissza.

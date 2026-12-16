@@ -1,10 +1,10 @@
 # anydb_expr
 
-Kjernen for rene beregningsuttrykk for skalarverdier i anydb.
+Kjernen for skalaruttrykk med ren beregning i anydb.
 
-Uttrykkene kompileres til en flat `ExprIr`-slice. Samme IR driver både nullallokerende enkeltrekkeevaluering og kolonnebasert mikrobatchevaluering med `fearless_simd`. De innebygde funksjonene dekker vanlige skalare i PostgreSQL 19, utvidede heltallstyper og JSONB.
+Uttrykkene kompileres til en flat brikke av `ExprIr`; samme IR driver både nullallokerende enkeltrekke-evaluering og mikrobatch-evaluering av kolonner basert på `fearless_simd`. De innebygde funksjonene dekker vanlige skalarer i PostgreSQL 19, utvidede heltall og JSONB.
 
-Uavhengig av parser, katalog og lagringsmotor; kan kjøres frakoblet uten databasetilkobling.
+Den har ingen avhengighet av en parser, katalog eller lagringsmotor, og kan kjøres frakoblet uten databasetilkobling.
 
 ## Bruk
 
@@ -12,7 +12,7 @@ Uavhengig av parser, katalog og lagringsmotor; kan kjøres frakoblet uten databa
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstantuttrykk: 2 + 3, plasseres direkte i en bare-les-seksjon.
+// Konstant uttrykk: 2 + 3, ligger direkte i det lesebeskyttede segmentet.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Konstantfoldning utføres under kompilering.
+// Konstant folding utføres ved kompileringstidspunktet.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Enkeltrekkeevaluering: Kolonneverdiene leveres av evalueringskonteksten.
+// Enkelradsevaluering: kolonneverdier leveres av evalueringskonteksten.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Kolonnebasert evaluering: Samme IR filtrerer mikrobatcher og oppdaterer seleksjonsvektoren.
+// Kolonnav evaluering: samme IR filtrerer en mikrobatch og oppdaterer utvelgingsvektoren.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Se `examples/expr.rs` for et fullstendig eksempel.
+Se `examples/expr.rs` for et komplett eksempel.
 
-## Funksjonalitet
+## Funksjoner
 
-Som standard aktiveres ingen dialektfunksjonalitet. Bare skalkjerner som er uavhengige av dialekt, samt PostgreSQL-semantikk, kompileres.
+Standardvis er ingen dialektfunksjoner aktivert; bare den dialektuavhengige skalarkjernen og PostgreSQL-semantikkene er kompilert.
 
-- `pg`: PostgreSQL-semantikk og avgjørelse av nedskyvning.
-- `mariadb`: MariaDB-aritmetikk, `ENUM`/`SET`, `YEAR`, vektorbasert tekstkonvertering, JSON og `MATCH AGAINST`-modulen.
-- `oracle`: Oracle-spesifikke funksjoner, blant annet `NVL`, `DECODE`, `TO_CHAR`, dato- og regulære-uttrykksgrener.
+- `pg`: PostgreSQL-semantikk og bestemmelse av pushdown.
+- `mariadb`: MariaDB-arkitektur, `ENUM`/`SET`, `YEAR`, vektor tekstkonvertering, JSON og `MATCH AGAINST`-modulen.
+- `oracle`: Oracle-spesifikke funksjoner, inkludert `NVL`, `DECODE`, `TO_CHAR`, dato- og regulære uttrykksgrener.
 
-Hver overordnet crate aktiverer bare den dialekten den faktisk evaluerer. Valkey- og kontrollflates bygninger kompilerer derfor ikke SQL-dialektuttrykk.
+Hver upstream-krate aktiverer bare dialektene den faktisk evaluerer; Valkey- og kontrollplanabyggene kompilerer derfor ikke SQL-dialektttrykk.
 
 ## Grensesnitt
 
-- `ExprIr`, `ExprId`, `ExprNode`: Et flatt uttrykkstre der noder og parametere lagres i to separate slices. Støtter `'static const`-konstanter og foldning under kompilering.
-- `EvalCtx`, `eval_row`: Enkeltrekkeevaluering. Bruker en fast stabelramme til iterativ utførelse; aritmetikk og sammenligninger allokerer ikke.
-- `eval_batch`, `eval_batch_project`: Kolonnebasert mikrobatchevaluering. Filtrering og `int4`-aritmetisk projeksjon benytter SIMD, og `SelVec` oppdateres. Resultatet samsvarer med enkeltrekkeevaluering.
-- `can_cast`, `type_class`: Konverteringsmatrise avgjort under kompilering, med skille mellom implisitt, tildeling og eksplisitt.
-- `FuncId`, `FUNC_BY_NAME`: innebygd funksjonsregister i `phf`-perfekt hashing.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: semantisk vurdering for TiKV-nedskytting, memoisert etter felles deluttrykk i `ExprIr`, kompleksitet `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: statiske typer for kolonner og parametere, `numeric`-presisjon og tekstsorteringsregler.
+- `ExprIr`, `ExprId`, `ExprNode`: et flatt uttrykks-tre der noder og argumenter lagres i to separate slicer, med støtte for `'static const`-konstanter og kompilertidsfoldning.
+- `EvalCtx`, `eval_row`: evaluering av én rad som utføres iterativt på en fast stabelramme; aritmetikk og sammenligninger foretar ingen allokeringer.
+- `eval_batch`, `eval_batch_project`: evaluering av kolonner i mikrobatter; filtrering og `int4`-aritmetiske projeksjoner bruker SIMD, oppdaterer `SelVec` og gir resultater som er konsistente med evaluering av én rad.
+- `can_cast`, `type_class`: en kompilertidsmatrise for casting som skiller mellom implisitte, tildelingsbaserte og eksplisitte casts.
+- `FuncId`, `FUNC_BY_NAME`: et innebygd funksjonsregister som bruker `phf`-perfekt hashing.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: bestemmelse av TiKV-pushdown-semantikk, memoisert over vanlige deluttrykk i `ExprIr` med kompleksitet `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: statisk type, `numeric`-presisjon og tekstcollasjon for kolonner og parametere.
 
 ## Innebygde funksjoner
 
-- Strenger: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; delstrengssøk basert på `memchr::memmem`.
-- Regulære uttrykk: kun brukerregulære operatorer og `regexp_*`-funksjoner bruker `regex` og `fancy-regex`.
-- Tid og UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, samt `uuidv4`, `uuidv7`.
-- JSONB: funksjoner som samsvarer med `->`, `->>`, `#>`, `#>>`, `@>`, `?`, basert på `sonic-rs`.
-- Matematikk og hashing: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` m.fl.
-- Vektorer: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikrokjernen samsvarer med TiKV `VectorFloat32`.
-- Overløps- og divisjon-med-null-sjekker for utvidede helletalls typer fra `i8` til `u128` delegeres til `anydb_int`.
+- Strenger: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; søk etter delstrenger støttes av `memchr::memmem`.
+- Regulære uttrykk: bare brukerdefinerte regex-operatorer og `regexp_*`-funksjoner bruker `regex` og `fancy-regex`.
+- Tid og UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, samt `uuidv4` og `uuidv7`.
+- JSONB: funksjoner som svarer til `->`, `->>`, `#>`, `#>>`, `@>` og `?`, støttet av `sonic-rs`.
+- Matematikk og hashing: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` og mer.
+- Vektorer: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikrokjernen er konsistent med TiKVs `VectorFloat32`.
+- Kontroller for overflow og divisjon med null for utvidede heltall (`i8` til `u128`) overlates til `anydb_int`.
 
-## TiKV-nedskytting
+## TiKV-pushdown
 
-- `ExactPushable`: operatorer med fullt ekvivalent semantikk: treverdenslogikk, `IS NULL`, sammenligning av heltall og fastlengde binære verdier, `vec_l2_norm`, `vec_dims` osv.
-- `GuardPushable`: kan først skytes ned etter at betingelsene er bevist på eksekveringslaget. Flyttallsoperatorer krever at operander og resultat er endelige; heltallsdivisjon krever at divisoren er forskjellig fra null og at kvotienten ikke overløper; vektoravstander krever at `f32`-akkumulering ikke overløper; cosinusavstand krever dessuten at vektoren er forskjellig fra null; `numeric` krever at presisjonen ikke overstiger 38.
-- `LocalOnly`: operatorer som ikke kan opprettholde konsistens med TiKV, for eksempel konvertering fra flyttall til heltall, ubegrenset eller over 38 sifres `numeric`, regulære uttrykk `~`/`~*`, sorteringsregler som ikke er C, `JSONB` og `INET`, samt `Int128`/`Uint128`/`Uuid`-litteraler og uplasserte parametere som TiPB-kompilatoren ikke kan implementere.
+- `ExactPushable`: operatorer hvis semantikk er fullt ut identisk med TiKV, inkludert treverdig logikk, `IS NULL`, sammenligninger av heltall og binære verdier med fast lengde, `vec_l2_norm` og `vec_dims`.
+- `GuardPushable`: Kan bare skyves etter at eksekveringslaget har bevist at de nødvendige betingelsene er oppfylt. Flyttallsoperatorer krever at operander og resultater er endelige; heltallsdivisjon krever en ikke-null divisor og en kvotient som ikke overflyter; vektoravstandsoperatorer krever at `f32`-akkumulering ikke overflyter; cosinusavstand krever dessuten ikke-null vektorer; `numeric` krever at presisjonen ikke overstiger 38 sifre.
+- `LocalOnly`: Operatorer som ikke kan holdes konsistente med TiKV, for eksempel konvertering fra flyttall til heltall, ubegrensede eller `numeric`-verdier med >38 sifre, regulære uttrykk `~`/`~*`, collasjoner som ikke er C, `JSONB` og `INET`, samt `Int128`/`Uint128`/`Uuid`-litteraler og ureemplaserte parametere som TiPB-kompilatoren ikke kan generere.
 
 ## Semantikk
 
-- Treverdenslogikk: `AND`, `OR` kortslutter; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` er konsistente med PostgreSQL.
-- Overløp returnerer `22003`, divisjon med null returnerer `22012`.
-- Batchfiltrering beholder kun rader med resultatet `TRUE`; eksisterende seleksjonsvektorer kombineres bitvis med AND.
+- Ternær logikk: `AND` og `OR` kortslutter; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` og `NULLIF` følger PostgreSQL-semantikk.
+- Overflyt returnerer `22003`; divisjon med null returnerer `22012`.
+- Batchfiltrering beholder bare rader der resultatet er `TRUE`; en eksisterende seleksjonsvektor snittes bitvis.

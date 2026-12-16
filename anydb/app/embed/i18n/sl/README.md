@@ -1,11 +1,11 @@
 # anydb
 
-`anydb` je vgrajena pogonska knjižnica anydb: v procesu sestavi »eno jedro Infra/CDC/GC + N delovnih jeder SQL« ter neposredno kliče katalog, izvrševalnik in odjemalca TiKV, pri čemer preskoči kodiranje in dekodiranje protokola PostgreSQL Wire.
+`anydb` je vgrajena pogonska knjižnica za anydb: v istem procesu sestavlja »eno jedro Infra/CDC/GC + N delovnih jeder SQL«, neposredno kliče katalog, izvrševalnik in odjemalec TiKV ter zaobide kodiranje/dekodiranje protokola PostgreSQL Wire.
 
 Rešuje dve vrsti težav:
 
-- aplikacija ali test mora v istem procesu izvajati pravi večnajemniški pogonski mehanizem SQL brez omrežnih in protokolskih stroškov;
-- spremljevalni proces `anydbd` potrebuje ponovno uporabljivo izvedbeno osnovo: izbira jeder, vezanje, medjedrno oddajanje odpovedi, združevanje obračunov in elegantno izklopljanje so vsi zbrani tukaj.
+- Aplikacije ali testi morajo v istem procesu zagnati pravi večorganizacijski SQL pogon brez omrežne ali protokolne dodatne obremenitve;
+- Pokazatelj `anydbd` potrebuje ponovno uporabljivo izvedbeno osnovo: izbira jeder, vezanje, oddajanje neveljavnosti med jedri, združevanje obračunov in urejeno izklopno zaporedje so vsi centralizirani tukaj.
 
 ## Hitri začetek
 
@@ -14,7 +14,7 @@ use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // Dodaj še eno jedro Infra, skupno 3 jeder
+cfg.worker_core_cnt = 2; // doda 1 jedro Infra, skupno 3 jedra
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` ima v trenutnem vlaknu na voljo samo eno režo za instanco. Poskus ponovne ustvaritve vrne `Error::DuplicateInstance`; po uničenju prve instance jo je mogoče znova ustvariti.
+`AnyDbInstance` ima na vsaki nitki en sam utor za instanco. Poskus ponovne ustvaritve vrne `Error::DuplicateInstance`; instanco je mogoče znova ustvariti, ko je prva odstranjena.
 
-## Ključne vrste
+## Vrste jeder
 
-- `AnyDbInstance`: vsebuje jedro Infra in `worker_core_cnt` delovnih jeder; odgovorna je za izbiro jeder, urejeno oddajanje odpovedi CDC, obračun in nadzorne vrste.
-- `SessionHandle`: vgrajena ročica SQL, ki ne podpira pošiljanja med vlakni (`!Send`) in je vezana na trenutni odzivnik. Navodila se izvajajo po verigi `anydb_parser -> anydb_plan -> anydb_exec`, navidezne tabele pa ustvarja `anydb_sysview`; `EXPLAIN` izrisuje `anydb_gen`. Podpira JOIN med več tabelami, `WHERE`, agregacije, funkcije z okni, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, eksplicitne transakcije in razširjene protokolske parametre.
-- `PgTenantAuth`: razčlenjevanje prijave in dovolitev povezav na podlagi `TenantPlane`. Povezave usmerja po vrstnem redu TLS SNI, parametra `tenant`, `user@tenant` in privzetega najemnika, nato pa prek `SYS_CONN_LEASE` izvaja omejitve števila povezav na treh ravneh: najemnik, zbirka podatkov in vloga.
-- `EmbedSqlSession`: implementira `SqlSessionSpi` in omogoča, da `pg/server` neposredno upravlja povezave PG Wire.
-- `EmbedReplBackend`: implementira `ReplBackend` iz `pg/repl`; položaj rež in vodilni kazalnik posnetkov se z optimističnimi transakcijami Percolator izvajata atomsko s primerjavo in shranjevanjem (compare-and-put), tok sprememb pa prihaja iz CDC-ja istega keyspacea.
-- `UsageFlushMsg`: rezina obračuna za `Copy`, ki se prek `hio::chan` pošilja iz delovnih jeder v jedro Infra.
+- `AnyDbInstance`: upravlja jedro Infra in `worker_core_cnt` delovnih jeder; odgovorna je za izbiro jeder, urejeno oddajanje neveljavnosti CDC, obračunavanje in nadzorne vrste.
+- `SessionHandle`: vgrajen SQL-ročaj, ki ni pošiljljiv (`!Send`) in je vezan na trenutni odzivnik. Navodila se izvajajo prek `anydb_parser -> anydb_plan -> anydb_exec`; navidezne tabele ustvarja `anydb_sysview`, prikaz `EXPLAIN` pa oblikuje `anydb_gen`. Podpira povezave več tabel (`JOIN`), `WHERE`, agregacijo, funkcije z okni, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, eksplicitne transakcije in razširjene parametre protokola.
+- `PgOrgAuth`: določanje prijave in dovolitev za povezavo na podlagi `OrgPlane`, usmerjanje po vrstnem redu TLS SNI, parametra `org`, `user@org` in privzete organizacije ter uveljavljanje omejitev povezav na ravni organizacije/baze podatkov/vloge prek `SYS_CONN_LEASE`.
+- `EmbedSqlSession`: implementira `SqlSessionSpi`, kar omogoča, da ga `pg/server` neposredno upravlja prek povezav PG Wire.
+- `EmbedReplBackend`: implementira `ReplBackend` iz `pg/repl`; utori in vodne oznake posnetkov uporabljajo optimistične transakcije Percolator za atomsko primerjavo in shranjevanje, pri čemer je tok sprememb črpan iz CDC istega prostora ključev.
+- `UsageFlushMsg`: izsek obračuna `Copy`, ki ga delovna jedra pošiljajo jedru Infra prek `hio::chan`.
 
-## Nadzor funkcionalnosti z značkami
+## Preklopi funkcionalnosti
 
-Značka `pg` omogoča celotno verigo izvrševanja SQL, Tier-2, celotno iskanje in zmogljivosti razdelitve ter vključuje odvisnosti, kot so `sql/*`, `anydb_fts` in `anydb_partition`. `mariadb`, `oracle` in `valkey` trenutno registrirajo le svoje deskriptorje `EngineModuleSpi` in ne vključujejo sklada SQL.
+Funkcija `pg` omogoči celotno verigo izvajanja SQL, nivo Tier-2, iskanje po celotnem besedilu in zmogljivosti deljenja ter vključuje odvisnosti, kot so `sql/*`, `anydb_fts` in `anydb_partition`; `mariadb`, `oracle` in `valkey` trenutno samo registrirajo svoje opise `EngineModuleSpi` brez vključevanja SQL sklada.
 
-Če potrebujete samo pogonske mehanizme, ki niso PostgreSQL, lahko uporabite `--no-default-features --features valkey` (ali `mariadb` oziroma `oracle`): vgrajena plast takrat izpostavlja le konfiguracijo, deskriptorje modulov, metrike delovanja in rezine obračuna, medtem ko se SQL-vrste, kot sta `AnyDbInstance` in `EmbedSqlSession`, ne vključijo v kompilacijo.
+Če je potreben le pogon, ki ni PostgreSQL, uporabite `--no-default-features --features valkey` (ali `mariadb`, `oracle`): vgrajeni sloj nato izpostavi samo konfiguracijo, opise modulov, metrike obratovanja in rezine obračuna, medtem ko so SQL tipi, kot so `AnyDbInstance` in `EmbedSqlSession`, izključeni iz kompilacije.
 
 ## Konfiguracija
 
-`AnyDbConfig` nadzoruje keyspace, izbiro jeder, `work_mem`, prilagoditve TiKV 9, stiskanje gRPC, predpomnjenje AutoID, TLS, praznjenje podatkov za obračun in mesto hladnega skladišča. Če je `pd_endpoint_li` prazen, se uporabi deterministična mock-gruča znotraj procesa; če ni prazen, se program poveže s PD, razčleni ali ustvari keyspace, odkrije strežnike in vzpostavi resnično povezavo z odjemalcem TiKV.
+`AnyDbConfig` pokriva keyspace, izbiro jedra, work_mem, prilagoditev TiKV 9, stiskanje gRPC, predpomnilnik AutoID, TLS, izpraznjevanje obračuna in polja za hladni nivo. Ko je `pd_endpoint_li` prazno, se uporabi determinističen simuliran zbirni sistem v procesu; ko ni prazno, se poveže s PD, reši ali ustvari keyspace, odkrije shranjevalnike in vzpostavi pravega TiKV odjemalca.
 
-`tls_mode_explicit` beleži, ali je način delovanja eksplicitno določil uporabnik. Samo izpeljani način se ob popolnih potrdilih dvigne na `allow`, medtem ko eksplicitno nastavljena vrednost `disabled` ostane nespremenjena. `auto_create_keyspace` določa, ali je treba keyspace ustvariti, če ga ni.
+`tls_mode_explicit` zabeleži, ali je način izrecno določil operater: le izpeljani način se dvigne na `allow`, če so certifikati na voljo, izrecno `disabled` pa ostane nespremenjen. `auto_create_keyspace` določa, ali naj se keyspace ustvari, če manjka.
 
 Ključne omejitve:
 
-- `default_tenant_timeout` je zgolj predloga za obdobje ustvarjanja pri `CREATE TENANT`; privredna vrednost `0` pomeni, da omejitev ni nastavljena. Med delovanjem ni nobene globalne stroge zgornje meje za časovno omejitev.
-- Časovna omejitev seje določi najmanjšo nenulno vrednost med štirimi ravnmi: najemnikom, zbirko podatkov, vlogo in sejo. Niti `SET ... = 0` niti zelo velika vrednost ne moreta preseči nenulne zgornje meje višje ravni.
-- Privredne vrednosti `autoid` so `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768` in `max_step_i32 = 4096`.
-- `cold_store` je privredno `None`.
+- `default_org_timeout` je le predlog ob ustvarjanju za `CREATE ORG`; privzeta vrednost `0` pomeni, da ni omejitve. V času obratovanja ni globalne trde zgornje meje za časovne omejitve.
+- Časovna omejija seje se določi z najmanjšo nenulno vrednostjo na ravneh organizacije, baze podatkov, vloge in seje; `SET ... = 0` ali prevelika vrednost ne more prekiniti nenulne zgornje meje višje ravni.
+- Privzeti `autoid`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+- `cold_store` ima privzeto vrednost `None`.
 
-## Semantika izvrševanja navodil
+## Semantika izvajanja stavkov
 
-- Eno navodilo `SimpleQuery` lahko vsebuje več navodil: `execute_simple` jih izvršuje eno za drugim glede na meje, ki jih določi razčlenjevalnik, vrne izhod vsakega navodila in se ustavi ob prvi napaki. Napaka v eksplicitni transakciji povzroči razveljavitev trenutne transakcije in prehod v stanje `Failed`. `SAVEPOINT`, `RELEASE SAVEPOINT` in `ROLLBACK TO SAVEPOINT` znotraj trenutne transakcije spreminjajo globino točk ohranjanja; uporaba zunaj transakcije vrne kodo `25P01`. `BEGIN ISOLATION LEVEL ...` začne transakcijo z zahtevano ravnjo izolacije; pri serializiranih transakcijah se pisalna pristranskost ob oddaji zavrne s preverjanjem predikatov in vrne kodo `40001`.
-- Ob prvem `Execute` se vse vrstice odloženega Portala materializirajo in shranijo v predpomnilnik; pri poznejših klicih `Execute` se uporabljajo le rezine glede na pomik in DML se ne ponovi. Časovna omejitev se preveri pred vezanjem.
-- CTE, ki spreminjajo podatke, najprej izvedejo `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materializirajo vrnjene vrstice kot relacijo `VALUES` in nato izvedejo glavno navodilo. Spreminjajoči CTE brez `RETURNING` niso podprti. V neeksplicitni transakciji se celotno navodilo odda v isti transakciji.
-- SQL-predikali se v okviru transakcije materializirajo s `DECLARE ... CURSOR FOR`; `FETCH`/`MOVE` podpirajo `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` in `BACKWARD`, `CLOSE` pa zapre posamezen ali vse predikale; ob potrditvi ali preklicu se zaprejo predikali, ki niso v lasti transakcije, `WITH HOLD` pa vrne `0A000`.
-- Časi stavkov, kot sta `now()` in `current_timestamp`, ostanejo dosledni med vsemi vrsticami in izrazi v istem stavku.
-- DML brez `RETURNING` še vedno ustvari `INSERT 0 N`, `UPDATE N` oziroma `DELETE N` glede na dejansko število prizadetih vrstic.
-- `ON CONFLICT DO UPDATE` iz vrstice s konfliktom nadpiše samo stolpce v `SET`; `EXCLUDED` in stolpci ciljne tabele lahko hkrati sodelujejo v izrazih; kadar je vklopljen `anydb.on_conflict_defer_autoid`, se najprej zaznata konflikt primarnega ključa in edinstvenega indeksa, nato se dodeli AutoID, ob neuspehu zapisovanja pa se nazadnje dodeljena vrednost razveljavi. Drugi zadetek istega cilja konflikta v istem ukazu vrne `21000`; `DO UPDATE`, `DO SELECT` in `MERGE` vsaka prenašata izvorno opozorilo PostgreSQLa.
+- `SimpleQuery` lahko vsebuje več stavkov: `execute_simple` jih izvršuje enega za drugim na mejah, ki jih določi parser, vrne izhodni rezultat vsakega stavka in se ustavi ob prvi napaki. Napaka znotraj eksplicitne transakcije povrne trenutno transakcijo in preide v stanje `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` ohranjajo globino točk ohranjanja znotraj trenutne transakcije; uporaba zunaj transakcije vrne `25P01`. `BEGIN ISOLATION LEVEL ...` začne transakcijo na zahtevani ravni izolacije; pisavni izkrivljenosti v serializiranih transakcijah se ob potrditvi zavrnejo s validacijo predikatov in vrnejo `40001`.
+- Čakajoči Portal ob prvem `Execute` materializira in predpomni vse vrstice; naslednji klici `Execute` le izrežejo dele glede na pomik in ne ponovno izvajajo DML-ja. Časovni izteki se preverjajo pred vezanjem.
+- CTE-ji, ki spreminjajo podatke, najprej izvršijo `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materializirajo vrnjene vrstice v relacijo `VALUES` in nato izvršijo glavni stavek; CTE-ji, ki spreminjajo podatke brez `RETURNING`, niso podprti. Pri implicitnih transakcijah se celoten stavek potrdi znotraj iste transakcije.
+- SQL-kazalci se materializirajo znotraj transakcije prek `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` podpirata `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` in `BACKWARD`. `CLOSE` zapre en kazalec ali vse kazalce. Kazalci brez `WITH HOLD` se ob potrditvi ali povrnitvi zaprejo. `WITH HOLD` vrne `0A000`.
+- Časovni žigi stavkov, kot sta `now()` in `current_timestamp`, ostajajo dosledni za vse vrstice in izraze znotraj istega stavka.
+- DML brez `RETURNING` še vedno ustvari `INSERT 0 N`, `UPDATE N` in `DELETE N` glede na dejansko število prizadetih vrstic.
+- `ON CONFLICT DO UPDATE` nadomesti samo stolpce `SET` iz konfliktnih vrstic. Tako stolpci `EXCLUDED` kot stolpci ciljne tabele lahko sodelujejo v izrazih. Ko je `anydb.on_conflict_defer_autoid` omogočen, se konflikti primarnih ključev in edinstvenih indeksov najprej zaznajo pred dodelitvijo AutoID. Neuspeh pisanja povrne zadnjo dodelitev AutoID. Drugi zadetek na isti cilj konflikta znotraj istega ukaza vrne `21000`. `DO UPDATE`, `DO SELECT` in `MERGE` imajo vsak svoje izvorno sporočilo o napaki PostgreSQL.
 
-## Zmogljivosti druge ravni
+## Zmogljivosti druge stopnje
 
-`SessionHandle` pred načrtovalnikom obravnava sklop razširjenih stavkov:
+`SessionHandle` obdeluje sklop razširjenih stavkov pred načrtovalcem:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` in `SELECT func()` brez parametrov prevede in izvrši `anydb_plpgsql`. Trenutni gostitelj izvaja le nadzor pretoka, dodelitve, `RAISE` in izraze; vdelan SQL v telesu funkcije vrne `0A000`.
-- `CREATE TRIGGER` / `DROP TRIGGER` registrira deskriptor v `anydb_trigger`; pred in za `INSERT`/`UPDATE`/`DELETE` se po dogodu enkrat sprožijo stavkovna sprožilec `BEFORE`/`AFTER`; preprosti in razširjeni poizvedbeni protokol sledita isti poti sprožilev, medtem ko vrstični in sprožilec prehodnih tabel še vedno zahtevajo cevovod vrstic v izvrševalniku.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` ustvari imenik `anydb_partition`; `partition_for(table, key)` vrne zadeto fizično particijo.
-- `to_tsvector(...) @@ to_tsquery(...)` neposredno ovrednoti `anydb_fts`; parametri se razdelijo po zgornjeravenskih vejicah, vejice znotraj nizov pa ne povzročijo delitve; `LISTEN`/`UNLISTEN`/`NOTIFY` se posredujejo prek seje-poslušne tabele v pogonskem sistemu, `take_notification_li()` pa jih prevzame in dostavi. `NOTIFY` se dostavi le ob potrditvi transakcije; preklic ali neuspeh stavka zavrne shranjene elemente. `rls_visible(table, cmd, ...)` z `RlsPolicy`/`RlsPlan` določi vidnost vrstic.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` in `SELECT func()` brez parametrov se kompilirajo in izvršujejo z `anydb_plpgsql`. Trenutni gostitelj izvršuje le nadzor pretoka, dodelitve, `RAISE` in izraze. SQL, vdelan v telo funkcije, vrne `0A000`.
+- `CREATE TRIGGER`/`DROP TRIGGER` registrira deskriptorje za `anydb_trigger`. Pred in po `INSERT`/`UPDATE`/`DELETE` se sprožijo sprožilci na ravni stavka `BEFORE`/`AFTER` enkrat na dogodek. Preprosti in razšireni protokol za poizvedbi uporabljata isto pot sprožilca. Sprožilci na ravni vrstic in prehodne tabele še vedno zahtevajo cevovod vrstic izvrševalnika.
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` ustvari imenik `anydb_partition`. `partition_for(table, key)` vrne ustrezno fizično particijo.
+- `to_tsvector(...) @@ to_tsquery(...)` neposredno ovrednoti `anydb_fts`. Parametri se razdelijo po vejicah na najvišji ravni. Vejice znotraj nizov se ne razdelijo. `LISTEN`/`UNLISTEN`/`NOTIFY` se usmerjajo prek poslušalske tabele seje mehanizma. `take_notification_li()` pridobi in dostavi obvestila. `NOTIFY` se dostavi le ob potrditvi transakcije. Odložene postavke se zavrnejo ob povrnitvi ali neuspehu stavka. `rls_visible(table, cmd, ...)` določa vidnost vrstic z uporabo `RlsPolicy`/`RlsPlan`.
 
 ## Topologija in izklop
 
-`new()` izbere jedro prek `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`; ko `pin_cpu_li` ni praznega, se uporabi `Placement::PinList`. Ko omejena vsebnik zavrne vezavo na CPU, se izbrano jedro ohrani in zabeleži eno eksplicitno opozorilo.
+`new()` izbere jedro prek `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Če `pin_cpu_li` ni prazno, se uporabi `Placement::PinList`. Če je vezanje na CPU zavrnjeno v omejeni vsebnosti, se izbrano jedro ohrani in zabeleži eno izrecno opozorilo.
 
-`run_topology()` z `hio::run_each` zažene dejanskih `N + 1` vezanih niti: vsaka nit notranje pokliče `pin_verify`, jedro Infra zbere `CoreState` vseh delovnih jeder, sprejemne končne točke, izločene iz `ChangeWatcher`, preda ustreznim delovnim jederom, skoncentrira razdelke zaračunavanja in na dejanskem klasterju napreduje varne točke GC. Vsako delovno jedro vzpostavi svoj pogonski sistem in izvaja delovni cikel, ki ga zagotovi klicatelj.
+`run_topology()` uporabi `hio::run_each`, da zažene dejanske vezane niti `N + 1`. Vsaka nit interno pokliče `pin_verify`. Infra jedro zbere `CoreState` iz vseh delovnih jeder, ustreznim delovnim jedrom preda končne točke prejemanja, razdeljene iz `ChangeWatcher`, dokonča obračunske reze in premakne varne točke GC v resničnem klasterju. Vsako delovno jedro ustvari svoj mehanizem in izvaja delovno zanko, ki jo zagotovi kličalec.
 
-Jedro Infra izključno upravlja urejen cevovod CDC kataloga, usklajevanje GC in koncentracijo zaračunavanja; delovna jedra si ne delijo zapisljivega poslovnega stanja. `CdcPipeline` že potrjene spremembe projicira v kompaktne `InvalidationKey`; `ChangeWatcher` jih po vrstnem redu potrjevanja dostavi neveljavnim procesorjem kataloga, najemnikov, AutoID in particij v vsakem delovnem jedru; ko kolobarne vrste delovnih jeder napolnijo, se dogodki združijo v eno celotno neveljavitev, po obnovitvi pa se dostava nadaljuje brez tihega zavrnjenja paketov. Vdelana enonitna sestava in `run_topology` uporabljata isti sklop končnih točk `ChangeWatcher`.
+Infra jedro izključno upravlja CDC-potek urejenega kataloga, usklajevanje GC-ja in dokončanje obračunavanja. Delovna jedra si ne delijo zapisljivega poslovnega stanja. `CdcPipeline` projicira potrjene spremembe v kompaktne vnose `InvalidationKey`. `ChangeWatcher` jih v vrstnem redu posredovanja posreduje upravljavcem neveljavnosti kataloga, organizacije, AutoID-ja in particij vsakega delovnega jedra. Ko je krožna vrsta delovnega jedra polna, se posodobitve združijo v eno samo polno neveljavitev in se po obnavljanju posredujejo brez tihe izgube. Vgrajeno enonitno sestavljanje in `run_topology` uporabljata enake končne točke `ChangeWatcher`.
 
-Enojni utor je atomsko procesno označevanje: drugi primerek v istem procesu vrne `Error::DuplicateInstance`; po odstranitvi prvega primera se označevanje sprosti. `shutdown()` preneha sprejemati delo in sprosti to označevanje; ne povzroči nobenih preostalih ročajev.
+Enojni utor je atomski zastavek na ravni procesa. Druga instanca v istem procesu vrne `Error::DuplicateInstance`. Zastavek se sprosti po sprostitvi prve instance. `shutdown()` preneha sprejemati delo in sprosti zastavek. Ne nastanejo nobeni preostali ročaji.

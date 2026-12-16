@@ -1,32 +1,32 @@
 # anydb_base
 
-Podstawowe typy współdzielone przez wszystkie warstwy anydb: identyfikatory najemców i obiektów, bity uprawnień, przedziały kluczy, znaczniki wersji, wartości numeryczne PostgreSQL, zerokopiowe `Datum`, mikrobatche kolumnowe oraz ujednolicony mechanizm błędów.
+Typy bazowe współdzielone we wszystkich warstwach anydb: identyfikatory organizacji i obiektów, bity uprawnień, zakresy kluczy, znaczniki wersji, typy numeryczne PostgreSQL, `Datum` bez kopiowania danych, mikropartycje kolumnowe oraz ujednolicone błędy.
 
-Zależy wyłącznie od `anydb_int` i nie wykonuje operacji wejścia/wyjścia. Warstwy wyższe wykorzystują go do opisu izolacji najemców, granic przestrzeni kluczy, typów online oraz semantyki błędów.
+Moduł zależy wyłącznie od `anydb_int` i nie wykonuje żadnych operacji wejścia/wyjścia. Wyższe warstwy wykorzystują go do opisu izolacji organizacji, granic przestrzeni kluczy, typów protokołu oraz semantyki błędów.
 
-`OwnedDatum`, `SqlDecimal` oraz typy znaczników czasu są jednocześnie używane przez silnik SQL, kodowanie wierszy w `core/tuple` oraz ścieżkę dekodowania `kv/tikv`, dlatego zależności dotyczące dziesiętnych o wysokiej precyzji i czasu są współdzielone na poziomie crate, a funkcjonalności nie są dzielone według dialektów SQL.
+Typy `OwnedDatum`, `SqlDecimal` oraz znaczniki czasu są współużytkowane przez silnik SQL, kodowanie wierszy w `core/tuple` oraz ścieżkę dekodowania `kv/tikv`. Zależności związane z dziesiętnymi o wysokiej precyzji i czasem pozostają więc współdzielone na poziomie crate i nie są dzielone na funkcjonalności dla poszczególnych dialektów SQL.
 
 ## Użycie
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
 fn main() -> Result<(), Error> {
-  // Najemca o identyfikatorze 0 jest zarezerwowany dla katalogu systemowego; najemcy biznesowi muszą mieć identyfikator różny od zera.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+  // Organizacja 0 jest zarezerwowana dla katalogu systemowego; organizacje biznesowe muszą mieć identyfikator różny od zera.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
-  // Przedział półotwarty [prefix, strinc(prefix)); prefiks składający się wyłącznie z 0xFF rozciąga się aż do końca przestrzeni kluczy.
+  // Przedział półotwarty [prefix, strinc(prefix)); prefiks składający się wyłącznie z 0xFF rozszerza się do końca przestrzeni kluczy.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
-  // Typ numeric w PostgreSQL obsługuje NaN oraz dodatnią i ujemną nieskończoność.
+  // Typ numeryczny PostgreSQL obsługuje NaN oraz dodatnią i ujemną nieskończoność.
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // Mikrobatche kolumnowe przechowują kolumny o stałej szerokości i używają oddzielnego bitmapu do oznaczania wartości null.
+  // Mikropartycje kolumnowe przechowują kolumny o stałej szerokości i wykorzystują oddzielną mapę bitową do oznaczania wartości null.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -36,60 +36,60 @@ fn main() -> Result<(), Error> {
 
 ## Interfejs
 
-### Identyfikatory i uprawnienia
+### Tożsamość i uprawnienia
 
-- `TenantId`: identyfikator najemcy typu `u64`; `SYS` ma wartość 0 i jest zarezerwowany dla katalogu systemowego; `check_user` odrzuca najemców systemowych.
-- Identyfikatory obiektów w czteropoziomowej przestrzeni nazw i katalogu (`ScopeId` służy do izolacji prefiksu szablonów współdzielonych w trybie Mode A, a `ColId` jest jednocześnie używany jako Fory Tag ID).
-- Zakres administracyjny roli: `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`; jedyna definicja w całym repozytorium; `to_u8` / `from_u8` służą do kodowania i dekodowania metadanych.
-- Generacja pamięci masowej; `advance` służy do obcinania i izolacji starych zadań w czasie O(1).
-- Bity uprawnień: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`; obsługują operacje bitowe oraz kombinację `ALL`.
+- `OrgId`: identyfikator organizacji typu `u64`; `SYS` to 0 i jest zarezerwowany dla katalogu systemowego. Metoda `check_user` odrzuca organizację systemową.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: identyfikatory obiektów katalogu i przestrzeni nazw na czterech poziomach (`ScopeId` zapewnia wiodącą izolację dla szablonów współdzielonych w trybie A; `ColId` pełni również rolę identyfikatora tagu Fory).
+- `RoleScope`: zakres administracyjny roli — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. Jest to jedyna definicja w całym repozytorium; funkcje `to_u8` / `from_u8` służą do kodowania i dekodowania metadanych.
+- `StorageEpoch`: generacja magazynu. Metoda `advance` służy do cięcia danych w czasie O(1) oraz izolowania przestarzałych zadań.
+- `PrivFlag`: bity uprawnień dla `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` oraz `MAINTAIN`, z obsługą operacji bitowych i kombinacji `ALL`.
 
-### Warstwiczenie pamięci masowej
+### Warstwowanie magazynu
 
-- `Hot`, `Hybrid`, `Cold`; domyślna warstwa dla gorącej ścieżki to `Hot`.
-- `ReadWrite`, `AppendOnly`, `ReadOnly`.
-- Warstwowanie i polityka zapisu dla `Copy`; `HOT_ONLY` to domyślna wartość bez dodatkowych kosztów; `is_hot_only` i `allows_write` to `const fn`; `Cold` oraz `ReadOnly` odrzucają zapis.
+- `StorageTier`: `Hot`, `Hybrid`, `Cold`; ścieżka gorąca domyślnie używa `Hot`.
+- `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+- `TierPolicy`: warstwowanie i polityka zapisu dla `Copy`; `HOT_ONLY` jest domyślną wartością bez dodatkowego narzutu; `is_hot_only` i `allows_write` to `const fn`; zarówno `Cold`, jak i `ReadOnly` odrzucają zapisy.
 
-### Przedziały kluczy
+### Zakresy kluczy
 
-- Trzy rodzaje punktów końcowych: `Unbounded`, `Included`, `Excluded`.
-- Przedział półotwarty `[begin, end)`; udostępnia `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` oraz `fingerprint`.
-- Bezpośredni następca leksykograficzny prefiksu; pusty prefiks lub prefiks składający się wyłącznie z `0xFF` zwraca `None`.
+- `KeyBound`: trzy typy punktów końcowych — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: przedział półotwarty `[begin, end)`; udostępnia `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` oraz `fingerprint`.
+- `strinc`: bezpośredni następca prefiksu; zwraca `None` dla pustego prefiksu lub prefiksu składającego się wyłącznie z `0xFF`.
 
-### Wersje i przestrzenie kluczy
+### Wersja i przestrzeń kluczy
 
-- 64-bitowy monotoniczny Timestamp Oracle przydzielany przez TiKV PD (46 wyższych bitów – milisekundy fizyczne + 18 niższych bitów – licznik logiczny); udostępnia `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
-- Walidacja 24-bitowego identyfikatora keyspace klastera dla TiKV API v2 (limit `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` zwraca 4 bajty `[b'x', b2, b1, b0]`; `api_v2_upper_bound` podaje wyłączną granicę górną, a dla ostatniego keyspace zwraca `[b'y']` w celu dopasowania do reguły niepustego `end_key` w TiKV.
-- Fizyczny prefiks klucza przechowywany w pamięci inline na stosie (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); udostępnia `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` oraz `range`.
-- Izolowany obszar root na poziomie klastera TiKV; obejmuje `Default` (`"anydb"`), `Named` (konstruowany przez `named`, walidowany pod kątem niezerowości i braku znaku `'/'`) oraz `Id(KeyspaceId)`.
+- `Tso`: 64-bitowy monotoniczny Timestamp Oracle przydzielany przez TiKV PD (46 wyższych bitów milisekund fizycznych + 18 niższych bitów licznika logicznego); udostępnia `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+- `KeyspaceId`: waliduje 24-bitowy identyfikator przestrzeni kluczy klastra dla TiKV API v2 (górna granica `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` wyprowadza 4 bajty `[b'x', b2, b1, b0]`; `api_v2_upper_bound` podaje wyłączną górną granicę, zwracając `[b'y']` dla ostatniej przestrzeni kluczy, aby zgodzić się z regułą TiKV dotyczącą niepustego `end_key`.
+- `KeyPrefix`: fizyczny prefiks klucza w stosie inline (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); udostępnia `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` oraz `range`.
+- `RootScope`: zakres izolacji korzenia na poziomie klastra TiKV, zawierający `Default` (`"anydb"`), `Named` (tworzony przez `named`; walidowany jako niepusty i pozbawiony `'/'`) oraz `Id(KeyspaceId)`.
 
-### Wartości liczbowe i typy
+### Typy numeryczne i inne
 
-- Dziesiętne liczby o skończonej precyzji wraz z `NaN`, `Infinity`, `-Infinity`; sortowanie zgodne z PostgreSQL; obsługuje parsowanie, formatowanie oraz zaokrąglenie półoddalone od zera.
-- Wbudowane typy PostgreSQL 19, typy bez znaku i rozszerzone o dużą szerokość (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`) oraz typy MariaDB i Oracle: `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` zapewniają obustronne mapowanie, a typy rozszerzone oferują również odwrotne i bezpośrednie mapowanie OID tablic.
-- Natywne OID PostgreSQL oraz stały zakres rozszerzeń `EXT_BASE`.
+- `PgNumeric`: skończone liczby dziesiętne oraz `NaN`, `Infinity`, `-Infinity`; porządkowanie zgodne z PostgreSQL; obsługuje parsowanie, formatowanie oraz zaokrąglanie w połowie od zera.
+- `SqlType`: wbudowane typy PostgreSQL 19, typy bez znaku i rozszerzone typy szerokie (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), a także MariaDB i Oracle `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` działają dwukierunkowo, a typy rozszerzone zawierają również mapowania OID tablic w przód i w tył.
+- `OidMap`: natywny OID PostgreSQL oraz stały zakres rozszerzeń `EXT_BASE`.
 
 ### Model danych
 
-- Zapożycza tekst, ciągi bajtów i wartości liczbowe, umożliwiając dekodowanie bez kopiowania; dostępne są również `Date` (liczba dni od epoki Unix), `Time` / `TimeTz` (mikrosekundy), `Interval`, `Vector`, `Oid` oraz `Jsonb`.
-- Posiada tekst, ciągi bajtów i wektory; może ponownie udostępniać je jako `Datum`.
-- Trójdzielna reprezentacja typu `interval` w PostgreSQL – miesiące, dni i mikrosekundy; miesiące i dni są miarami kalendarzowymi, a nie stałym czasem.
-- `RowSlice<'a>`: wiersz przechowujący 16 wartości inline wewnątrz `SmallVec`.
-- `BatchChunk`: bufor kolumn o stałej szerokości, mapa bitowa wartości null oraz selekcja aktywnych wierszy za pomocą `SelVec`; `SelVec` obsługuje zaznaczenie wszystkich wierszy i maski bitowe.
+- `Datum<'a>`: pożycza tekst, ciągi bajtów i wartości numeryczne w celu dekodowania bez kopiowania; zawiera również `Date` (liczba dni od epoki Unix), `Time` / `TimeTz` (mikrosekundy), `Interval`, `Vector`, `Oid` oraz `Jsonb`.
+- `OwnedDatum`: posiada tekst, ciągi bajtów i wektory, a może być ponownie pożyczany jako `Datum`.
+- Trójskładnikowa reprezentacja typu `interval` w PostgreSQL, obejmująca miesiące, dni i mikrosekundy, przy czym miesiące i dni są wielkościami kalendarzowymi, a nie stałymi przedziałami czasu.
+- Wiersz, który przechowuje 16 wartości bezpośrednio wewnątrz `SmallVec`.
+- Bufor kolumny o stałej szerokości, mapa wartości null oraz `SelVec` do wyboru aktywnych wierszy; `SelVec` obsługuje zaznaczenie wszystkich elementów oraz maskę bitową.
 
 ### Przekroczenie czasu oczekiwania
 
-- `TimeoutKind`: pięć rodzajów przekroczenia czasu: instrukcja, transakcja, bezczynność w ramach transakcji, oczekiwanie na blokadę oraz bezczynność sesji; `sqlstate` i `message` odpowiadają SQLSTATE i oryginalnym komunikatom PostgreSQL 19, a `is_fatal` rozróżnia `ERROR` i `FATAL`.
-- `TimeoutCeiling`: sztywny limit górny nałożony na poziomie najemcy, bazy danych lub roli; `strict_multi_tenant` określa domyślną wartość dla izolacji wielonajemcowej; `0` oznacza, że dany poziom nie ma limitu. `validate_child` odrzuca konfiguracje podpoziomów luźniejsze niż poziom nadrzędny, `validate_explicit_set` — gdy poziom nadrzędny ma wartość różną od zera — odrzuca zarówno wartości przekraczające limit, jak i jawne `0` (zamiast tego stosuje `RESET` w celu odziedziczenia), a `clamp_to` w czasie wykonywania dostosowuje istniejącą konfigurację do poziomu nadrzędnego.
-- `TimeoutCfg`: żądane przez sesję wartości przekroczenia czasu; `0` oznacza brak żądania i nie można nim obejść żadnego niezerowego limitu.
-- `EffectiveTimeout`: `resolve` zwraca najmniejszą niezerową wartość spośród żądania sesji oraz czterech poziomów — najemcy, bazy danych i roli; `lock_ttl_cap_ms` jest określany wyłącznie przez ostatnie trzy poziomy i nie istnieje globalny limit na poziomie procesu.
-- `resolve_conn_limit`: zwraca najmniejszy skuteczny limit połączeń spośród trzech poziomów — najemcy, bazy danych i roli; `0` i liczby ujemne oznaczają brak limitu lub dziedziczenie na danym poziomie; jeśli żaden z trzech poziomów nie ustawia limitu, zwracany jest `0`.
-- `TimeoutBudget`: trzy zestawy terminów końcowych typu `Instant` dla instrukcji, transakcji i blokad; udostępnia `effective_deadline`, `remaining_ms`, `remaining_dur` oraz `expired_kind`; w przypadku remisu pierwszeństwo mają blokady, a przekroczenie czasu transakcji jest zgłaszane jako pierwsze, ponieważ ma status `FATAL`.
+- Pięć kategorii przekroczenia czasu: instrukcji, transakcji, bezczynności w transakcji, oczekiwania na blokadę oraz bezczynności sesji. Pola `sqlstate` i `message` odpowiadają odpowiednio SQLSTATE i oryginalnej treści komunikatu z PostgreSQL 19; `is_fatal` rozróżnia `ERROR` od `FATAL`.
+- Górny limit narzucony na poziomie organizacji, bazy danych lub roli. `strict_multi_org` określa domyślną wartość dla izolacji wieloorganizacyjnej; `0` oznacza brak limitu na danym poziomie. `validate_child` odrzuca ustawienie na poziomie podrzędnym, jeśli jest luźniejsze niż ustawienie nadrzędne; `validate_explicit_set` odrzuca zarówno wartości spoza zakresu, jak i jawne `0`, gdy wartość nadrzędna jest różna od zera (zamiast tego należy użyć `RESET`, aby odziedziczyć ustawienie); `clamp_to` w trakcie działania systemu zaostrza istniejące ustawienia do poziomu limitu nadrzędnego.
+- Wartość limitu czasu żądana przez sesję; `0` oznacza, że żądanie nie zostało wysłane i nie można ominąć żadnego niezerowego limitu nadrzędnego.
+- Metoda `resolve` wybiera najmniejszą niezerową wartość spośród czterech poziomów: żądania sesji, organizacji, bazy danych i roli; `lock_ttl_cap_ms` jest określany wyłącznie przez ostatnie trzy poziomy, bez globalnego limitu na poziomie procesu.
+- `resolve_conn_limit`: Wybiera najmniejszy efektywny limit połączeń spośród poziomów organizacji, bazy danych i roli; `0` lub wartość ujemna oznacza brak limitu lub dziedziczenie na danym poziomie. Jeśli żaden z trzech poziomów nie określa limitu, zwracana jest wartość `0`.
+- Trzy zestawy terminów `Instant` dla instrukcji, transakcji i blokad, udostępniające `effective_deadline`, `remaining_ms`, `remaining_dur` oraz `expired_kind`. W przypadku równości priorytet mają przekroczenia czasu dla blokad; przekroczenia czasu dla transakcji są zgłaszane jako pierwsze, ponieważ mają status `FATAL`.
 
-### Błędy i narzędzia
+### Błędy i narzędzia pomocnicze
 
-- `Error`: kategoryzowane błędy; `sqlstate` mapuje SQLSTATE PostgreSQL, `is_retryable` oznacza konflikty, które można ponowić, a `to_pg_diag` przekształca błąd w diagnostykę online.
-- `PgDiag`: mapuje pola `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` z `ErrorResponse` PostgreSQL v3; udostępnia `with_detail`, `with_hint`, `with_position`, `with_object` oraz konstruktory dla najczęściej występujących błędów.
-- `pg_err`: 269 stałych SQLSTATE i 3603 szablony komunikatów o błędach wygenerowane przez `tool/pgErrSync.js` na podstawie PostgreSQL 19; `lookup_errmsg_sqlstate` dopasowuje komunikat na podstawie fragmentu dosłownego i zwraca SQLSTATE.
-- `Result<T>`: alias typu wyniku, który zawsze używa `Error`.
-- `crc32`, `now_us`: odpowiednio suma kontrolna do weryfikacji zapisów oraz zegar o grubej precyzji na poziomie mikrosekund.
+- Błędy sklasyfikowane według kategorii. `sqlstate` odpowiada SQLSTATE w PostgreSQL, `is_retryable` oznacza konflikty nadające się do ponownego wykonania, a `to_pg_diag` konwertuje błąd na komunikat diagnostyczny przesyłany w protokole.
+- Mapuje pola `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` w komunikacie `ErrorResponse` PostgreSQL wersji 3; udostępnia metody `with_detail`, `with_hint`, `with_position`, `with_object` oraz konstruktory dla typowych przypadków błędów.
+- `pg_err`: 269 stałych SQLSTATE i 3 603 szablonów komunikatów o błędach wygenerowanych z PostgreSQL 19 przez `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` dopasowuje komunikaty na podstawie dosłownych fragmentów i zwraca SQLSTATE.
+- `Result<T>`: Alias typu wynikowego, który zawsze używa `Error`.
+- `crc32`, `now_us`: Rejestrują sumy kontrolne oraz zegar o grubej ziarnistości z rozdzielczością mikrosekundową.

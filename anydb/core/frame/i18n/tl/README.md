@@ -1,8 +1,8 @@
 # anydb_frame
 
-Adaptive na frame ng compression, na naglalaan ng LZ4 encoding na may CRC32 integrity check para sa mga record, page, at spill file.
+Mga adaptive compression frame na nagbibigay ng LZ4 encoding na may CRC32 integrity checks para sa mga record, page, at spill file.
 
-Ang maikling payload at hindi compressible na payload ay iniimbak nang walang pagbabago; nagdadagdag ng frame lamang kapag may tunay na pakinabang ang compression. Itinatala ng frame header ang orihinal na haba at ang IEEE CRC-32. Sa pag-decode, pare-parehong sinusuri ang magic number, bersyon, haba, at checksum, kaya matutukoy ang pagkaputol at pagkasira. Ang default na limitasyon ng resulta ng decompression ay 64 MiB.
+Ang mga maikling payload at hindi ma-compress na payload ay iniimbak nang walang pagbabago; idadaragdag lamang ang isang frame kapag mayroon talagang pakinabang mula sa compression. Itinatala ng frame header ang orihinal na haba at IEEE CRC-32. Sa pag-unpack, sinusuri ang magic number, bersyon, haba, at checksum, na nakakatukoy ng pagkakaikli at pagkasira. Ang default na maximum para sa decompressed output ay 64 MiB.
 
 ## Paggamit
 
@@ -10,27 +10,27 @@ Ang maikling payload at hindi compressible na payload ay iniimbak nang walang pa
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("I-package");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("I-unpack") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("May frame ang compressible na payload"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Para sa madalas na pagtawag, maaaring muling gamitin ang iisang buffer:
+Para sa mga madalas na tawag, muling gamitin ang parehong buffer:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("I-package");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
-## Mga interface
+## Interfeys
 
-- `Frame::pack_adaptive`: ibinabalik nang walang pagbabago ang maikling payload at hindi compressible na payload; palaging dinaragdagan ng frame ang orihinal na payload na nagsisimula sa frame magic number, para matiyak na mapag-iiba ang dalawang format.
-- `Frame::pack_adaptive_into`: nagsusulat sa buffer ng tumatawag at muling ginagamit ang compression buffer gamit ang hiwalay na `scratch`; hindi na ito muling i-zero kapag paulit-ulit na compressin ang parehong sukat.
-- `Frame::unpack`: direktang inuutang ang input na walang frame; para sa input na may frame, ibinabalik ang sariling byte pagkatapos ng decompression.
+- `Frame::pack_adaptive`: Ang mga maikling payload at hindi ma-compress na payload ay ibinabalik nang walang pagbabago; ang mga raw payload na nagsisimula sa frame magic number ay palaging binabalot sa frame, na tinitiyak na mapag-iiba ang dalawang anyo.
+- `Frame::pack_adaptive_into`: Nagsusulat sa buffer ng tumatawag at muling ginagamit ang compression buffer sa pamamagitan ng hiwalay na `scratch`; kapag paulit-ulit na nagko-compress ng parehong sukat, hindi na nito ini-zero muli ang buffer.
+- `Frame::unpack`: Ang hindi naka-frame na input ay direktang hinuhiram; ang naka-frame na input ay dina-decompress at ibinabalik bilang owned bytes.

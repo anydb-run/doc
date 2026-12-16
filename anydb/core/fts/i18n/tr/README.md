@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Belirli bir SQL lehçesinden ve depolama motorundan bağımsız, çok dilli tam metin ayrıştırma ve sorgulama çekirdeği. Altyapısında [mcut](https://crates.io/crates/mcut) ile Çince ve karma metinlerin sözcük ayrımı yapılır, ardından [lexf](https://crates.io/crates/lexf) ile sözcük biçimlerinin birleştirilmesi tamamlanır. Aynı zamanda `core/expr`, `engine/fts` ve Valkey tam metin arama modülü tarafından yeniden kullanılabilir.
+Belirli SQL türlerinden ve depolama motorlarından bağımsız, çok dilli tam metin belirteçleme ve sorgu çekirdeği. Arka planda, Çince ve karma dildeki metinleri belirteçlemek için [mcut](https://crates.io/crates/mcut) kullanır, morfolojik normalleştirme için [lexf](https://crates.io/crates/lexf) ile birlikte çalışır ve `core/expr`, `engine/fts` ile Valkey tam metin arama modülü tarafından paylaşılır.
 
 ## Temel Yetenekler
 
-- `TsConfig` standartlaştırma (otomatik dil tespiti, basitleştirilmiş ve geleneksel Çince, İngilizce, Fransızca, Almanca, İspanyolca, Rusça, Arapça, İbranice, Japonca, Korece gibi dilleri destekler)
-- `TsVector` oluşturma ve serileştirme (`<->` ve `<N>` ifade mesafesi aramalarını desteklemek için 1 tabanlı sözcük konum bilgilerini korur)
-- `TsQuery` ayrıştırma ve değerlendirme (ön ek eşleştirme, ağırlık filtreleme, Boole ve ifade operatörleri, `ts_rank` alaka düzeyi puanlaması)
+- Birleşik `TsConfig` (otomatik dil algılama, Basitleştirilmiş/Geleneksel Çince ile İngilizce, Fransızca, Almanca, İspanyolca, Rusça, Arapça, İbranice, Japonca ve Korece dillerini destekler)
+- `TsVector` oluşturma ve serileştirme (`<->` ve `<N>` ifade yakınlık sorgularını desteklemek için 1 tabanlı terim konumlarını korur)
+- `TsQuery` ayrıştırma ve değerlendirme (ön ek eşleştirme, ağırlık tabanlı filtreleme, mantıksal ve ifade operatörleri ile `ts_rank` alaka düzeyi puanlaması)

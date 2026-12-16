@@ -1,8 +1,8 @@
 # anydb_tuple
 
-Haen de-cyfro a chyfro rhwng gwerthoedd PostgreSQL a fformat storio TiKV 9: Row Format v2, Datum Cymharadwy, `VectorFloat32` ac allweddi rhesymegol gymharol.
+Haen amgodi/dadgodi rhwng gwerthoedd PostgreSQL a ffformat stor TiKV 9: Fformat Rhif v2, Datum cymharadwyddol, `VectorFloat32`, a allweddau logicol cymharol.
 
-Mae'r peiriant gweithredu lleol, storio rhesau TiKV a DAG Coprocessor yn rhannu'r haen hon, gan sicrhau bod ysgrifennu a darllen yn gyson byte am byte. Mae pob allwedd yn allwedd rhesymegol gymharol; dim ond `kv/tikv` sy'n mewnosod neu dynnu'r rhagflaen `x{keyspace}`.
+Mae'r peirian gweithredu lleol, stor rhifau TiKV, a DAG y Coproseswr yn rhannu'r haen hon, gan sicrhau cysondeb beit-wyb-beit rhwng ysgrifennu a chael. Mae allweddau bob amser yn allweddau logicol cymharol; dim ond gan `kv/tikv` y caiff y rhagddodiad `x{keyspace}` ei gyflwyno neu ei dynnu.
 
 ## Defnydd
 
@@ -10,7 +10,7 @@ Mae'r peiriant gweithredu lleol, storio rhesau TiKV a DAG Coprocessor yn rhannu'
 use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
 
 fn main() -> Result<(), anydb_tuple::Error> {
-  // Mae gwerthoedd rhesau'n defnyddio llwyth v2 cydwasgedig; dim ond ID y golofn sy'n cael ei gofnodi ar gyfer colofnau NULL.
+  // Defnyddir rhwyllau v2 cywasgedig ar gyfer gwerthoedd rhif; nid yw colofnau NULL yn cofnodo ond ID y colofn.
   let id = 7_i64.to_le_bytes();
   let text = b"hello";
   let row = encode_row(&[
@@ -24,12 +24,12 @@ fn main() -> Result<(), anydb_tuple::Error> {
   assert!(parsed.is_null(3));
   assert!(!parsed.is_null(4));
 
-  // Cyfrifir craidd pellteroedd drwy adio f32 fel y gwneir yn TiKV.
+  // Mae craidd pellter yn cyfynnu mewn f32, fel mewn TiKV.
   let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
   let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
   assert_eq!(left.l2_distance(right)?, 5.0);
 
-  // Datum Cymharadwy: gwrthdroir y bit arwydd, ac ar ôl normalio NaN ar gyfer yr cyferiadau hynny, eu gosod y tu hwnt i anfeidredd positif.
+  // Datum cymharadwyddol: rhifyd y bit arwydd; normalisir NaN pwynt-llithro i gael ei drefnu uwch na diweddolaeth positif.
   let mut key = Vec::new();
   encode_key(&KeyDatum::Int(-1), &mut key)?;
   assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
@@ -37,35 +37,35 @@ fn main() -> Result<(), anydb_tuple::Error> {
 }
 ```
 
-## Rhyngwyneb
+## Rhyngwynebau
 
-### Fformat rhes v2
+### Fformat Rhif v2
 
-- `RowColumn`: ID y golofn a'r llwyth cydwasgedig ar gyfer un golofn; mae `None` yn dynodi NULL.
-- `encode_row`: ar gyfer rhesau bach defnyddir `u8`/`u16_le`; pan fydd ID y golofn yn fwy na 255 neu'r llwyth yn fwy na 65535 bait, newid yn awtomatig i rhes fawr `u32_le`.
-- `encode_row_with_checksum_stream`: yn ysgrifennu gwerthoedd colofnau wedi'u normalio i CRC32 llifol yn ôl trefn esgynnol ID y golofn, gan ychwanegu benod o 5 neu 9 bait; heb neilltuo byffer canolradd o gwbl.
-- `RowV2`: ar ôl dadansoddi, chwilio deuaidd yn ôl ID y golofn; nid yw `get` na `is_null` yn dadseiniol colofnau eraill; mae `verify_checksum_stream` yn ailgyfrifo a chymharu'r benodol yn llifol.
+- `RowColumn`: ID colofn a rhwyll cywasgedig; `None` yn golygu NULL.
+- `encode_row`: mae rhifau bach yn defnyddio `u8`/`u16_le`; pan fydd ID colofn yn fwy na 255 neu rhwyll yn fwy na 65535 beit, mae'n newid yn awtomatig i fformat `u32_le` ar gyfer rhifau mawr.
+- `encode_row_with_checksum_stream`: ysgrifennir gwerthoedd colofn wedi'u normalu mewn trefn ID colofn cynyddol i gryn llif CRC32, atodiad golan 5-beit neu 9-beit, ac nid yw'n adnodi cyfraniad cyfagosol ar hyd y broses cyfan.
+- `RowV2`: ar ôl dadgodi, mae'n gwneud chwilio deubadol fesul ID colofn; nid yw `get` a `is_null` yn dadgodi colofnau eraill. Mae `verify_checksum_stream` yn ail-gyfrifo'r chwimsum mewn modd llifol ac yn ei chymharu â'r golan.
 
-### Datum Cymharadwy
+### Datum cymharadwyddol
 
 - `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
-- `encode_key` / `encode_value`: yn cynhyrchu, yn y drefn honno, codiad allwedd gymharadwy a chodiad gwerth cydwasgedig; mae `encode_key_li` yn codio gwerthoedd lluosog yn olynol.
-- Mae codiad allweddi cymharadwy yn normalio `-0.0` i `+0.0` yn gyntaf, yna'n normalio pob `NaN` (gan gynnwys NaN negyddol) i'r `NaN` safonol positif, ac yn olaf yn gwrthdroi'r bit arwydd; felly mae `NaN` yn fwy na'r anfeidredd positif ac yn hafal i'w hun. Mae codiad gwerthoedd yn cadw arwydd `-0.0` a llwyth NaN gwreiddiol, gan fod yn gyson byte am byte â TiKV.
-- Mae hyd `COMPACT_BYTES` yn defnyddio varint zig-zag arwyddedig TiKV, nid varint di-arwydd.
+- `encode_key` / `encode_value`: mae'n cynhyrchu amgodiad allwedd cymharadwyddol ac amgodiad gwerth cywasgedig yn y drefn; mae `encode_key_li` yn amgodio gwerthoedd lluosog yn dilynol.
+- Mae codiad allweddau cyfatebol yn normaleiddio `-0.0` i `+0.0` yn gyntaf, yna yn normaleiddio pob `NaN` (gan gynnwys NaN negatif) i'r `NaN` positif canonigol, ac yn y pen draw yn gwrthdroi'r bit arwydd; felly mae `NaN` yn cael ei gymharo fel yn fwy na phositif anfeidrol ac yn hafal iddo'i hun. Mae codiad gwerthoedd yn cadw arwydd `-0.0` a llwyth NaN gwreiddiol, gan sicrhau cysondeb o ran pob un bythyn gyda ThTiKV.
+- Mae hyd mewn `COMPACT_BYTES` yn defnyddio zig-zag varint arwyddog TiKV, nid varint di-arwydd.
 
 ### Fectorau
 
-- `VectorFloat32` / `VectorFloat32Ref`: dimensiwn `u32_le` yn dilyn `f32_le` cydlynol; fector gwag yw `[0, 0, 0, 0]`.
-- Mae'r adeiladu a'r dadseiniol yn gwrthod yn llym `NaN` ac anfeidredd positif neu negyddol.
-- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: yn cael eu cyfrifo drwy adio `f32` fel y gwneir yn TiKV.
-- `l2_norm`: yn cael ei gyfrifo drwy adio `f64` fel y gwneir yn pgvector.
-- `cosine_distance`: mae fector sero yn dychwelyd `NaN`.
+- `VectorFloat32` / `VectorFloat32Ref`: dimensiwn `u32_le` a ddilynir gan werthoedd `f32_le` cyd-ol; mae fector gwag yn `[0, 0, 0, 0]`.
+- Mae ffurfio a dad-codi yn gwrthod yn llym `NaN` a phositif/negatif anfeidrol.
+- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: yn cydgynnu yn `f32`, fel yn TiKV.
+- `l2_norm`: yn cydgynnu yn `f64`, fel yn pgvector.
+- `cosine_distance`: yn dychwelyd `NaN` ar gyfer fectorau sero.
 
-### Allweddi rhesymegol
+### Allweddau Llithronol
 
-- `encode_i64` / `decode_i64`: rhif cyfan mawr-derfynol lle mae'r bit arwydd uchaf wedi'i wrthdroi.
+- `encode_i64` / `decode_i64`: cyfanrifau mawr-pen gyda'r bit arwydd mwyaf arwyddocaol wedi'i wrthdroi.
 - Allwedd rhes: `b't' || encode_i64(table_id) || b"_r" || handle`.
-- Allwedd mynegai: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || gwerthoedd colofnau || [handle]`.
-- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(hyd) | handle`; os yw'r hyd yn llai na 9 bait, bydd TiKV yn ei ddarllen yn anghywir fel codiad hen fersiwn, felly gwrthodir handle sy'n rhy fyr.
-- `encode_scope_datum`: mae `_scope_id` yn Modd A yn cael ei godio fel `[0x04, u64_be(scope_id)]`; mae `scope_range` / `scope_index_range` yn nodi cyfwng hanner-agored y scope hwnnw, ac mae terfyn uchaf `u64::MAX` yn `[0x05]`.
-- `encode_memcmp` / `decode_memcmp`: strings cymharadwy yn y cof TiKV, mewn grwpiau o 8 bait; ychwanegir sero ac ysgrifennir marc `0xFF - nifer y bytau atodol`.
+- Allwedd arddyn: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, wedi'i godylu fel `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; pan fo'r hyd dan 9 bythyn neu llai, gall TiKV ei darllen yn anghywir fel y codiad treislen, felly caiff dilys handle rhy fyr eu gwrthod.
+- `encode_scope_datum`: yn Mod A, mae `_scope_id` wedi'i godylu fel `[0x04, u64_be(scope_id)]`; mae `scope_range` / `scope_index_range` yn cynhyrchu'r cyfwng hanner-agored ar gyfer yr ymestyniad yna, gyda chanter uchaf o `u64::MAX` wedi'i godylu fel `[0x05]`.
+- `encode_memcmp` / `decode_memcmp`: stringoedd cyfatebol mewn cof TiKV, wedi'u grwpio mewn cyfertebau 8 bythyn, wedi'u llenwi â sero, ac wedi'u dilyn gan arnod `0xFF - pad_bytes`.

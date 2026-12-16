@@ -1,8 +1,8 @@
 # anydb_tuple
 
-Kóðunar- og afkóðunarlag milli gilda í PostgreSQL og geymsluformats TiKV 9: Row Format v2, samanburðarhæf Datum, `VectorFloat32` og hlutfallslegir röklyklar.
+Kóðunar-/afkóðunarþekjan milli PostgreSQL-gilda og TiKV 9-geymsluformans: Raðform v2, samanburðarhæft Datum, `VectorFloat32` og tiltækir röklegir lyklar.
 
-Staðbundinn útfærslumotor, TiKV-ráðageymsla og Coprocessor DAG deila þessu lagi og tryggja að skriftir og lestur séu eins byte fyrir byte. Allir lyklar eru hlutfallslegir röklyklar; `x{keyspace}`-forskeytið er aðeins sett inn eða fjarlægt af `kv/tikv`.
+Staðbundin útfærsluvélin, raðgeymsla TiKV og Coprocessor DAG deila öll þessari þekju, sem tryggir byte-fyrir-byte-samsvörun milli skrifta og lestra. Lyklar eru alltaf tiltækir röklegir lyklar; `x{keyspace}`-forskeytið er aðeins bætt við eða fjarlægt af `kv/tikv`.
 
 ## Notkun
 
@@ -10,7 +10,7 @@ Staðbundinn útfærslumotor, TiKV-ráðageymsla og Coprocessor DAG deila þessu
 use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
 
 fn main() -> Result<(), anydb_tuple::Error> {
-  // Ráðagildi nota þjappaðan v2-lykil; NULL-dálkar skrá aðeins dálk-ID.
+  // Raðgildi nota þjappað v2-efni; NULL-staflar skrá aðeins staflaauðkennið.
   let id = 7_i64.to_le_bytes();
   let text = b"hello";
   let row = encode_row(&[
@@ -24,12 +24,12 @@ fn main() -> Result<(), anydb_tuple::Error> {
   assert!(parsed.is_null(3));
   assert!(!parsed.is_null(4));
 
-  // Fjarlægðarkarnar leggja saman með f32 samkvæmt TiKV.
+  // Fjarlægðarkjarnar safna saman sem f32, líkt og í TiKV.
   let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
   let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
   assert_eq!(left.l2_distance(right)?, 5.0);
 
-  // Samanburðarhæf Datum: teiknbiti snúið, flótta NaN-gildi staðlað og sett ofan við jákvæðan óendanleika.
+  // Samanburðarhæft Datum: táknbíti er snúinn; flotatölulegt NaN er staðlað svo það raðist yfir jákvæðan óendanleika.
   let mut key = Vec::new();
   encode_key(&KeyDatum::Int(-1), &mut key)?;
   assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
@@ -39,33 +39,33 @@ fn main() -> Result<(), anydb_tuple::Error> {
 
 ## Viðmót
 
-### Ráðform v2
+### Raðform v2
 
-- `RowColumn`: dálk-ID og þjappaður lykil fyrir einn dálk; `None` táknar NULL.
-- `encode_row`: litlar raðir nota `u8`/`u16_le`; þegar dálk-ID fer yfir 255 eða lykillinn fer yfir 65535 baitar er sjálfkrafa skipt yfir í stórar raðir með `u32_le`.
-- `encode_row_with_checksum_stream`: staðlaðar dálkgildi eru skrifuð í streymandi CRC32 í vaxandi röð eftir dálk-ID; 5 eða 9 baita lokahluti er bætt við, án þess að neitt miðlægt buffert sé úthlutað.
-- `RowV2`: eftir greiningu er tvíundarleit notuð eftir dálk-ID; `get` og `is_null` afkóða ekki aðra dálka; `verify_checksum_stream` endurreiknar og ber saman lokahlutinn í streymi.
+- `RowColumn`: staflaauðkenni og þjappað efni; `None` táknar NULL.
+- `encode_row`: smáar raðir nota `u8`/`u16_le`; þegar staflaauðkenni fer yfir 255 eða efni fer yfir 65535 baita skiptir það sjálfkrafa yfir í `u32_le` fyrir stórar raðir.
+- `encode_row_with_checksum_stream`: skrifar staðlaðar staflagildi í vaxandi röð eftir staflaauðkenni í streymandi CRC32, bætir við 5- eða 9-baita lokatexta og beinir engum millibúferli.
+- `RowV2`: eftir greiningu framkvæmir það tvíundarleit eftir staflaauðkenni; `get` og `is_null` afkóða ekki aðra stafla. `verify_checksum_stream` reiknar enduráritun á ný með streymingarhætti og ber hana saman við lokatextann.
 
-### Samanburðarhæf Datum
+### Samanburðarhæft Datum
 
 - `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
-- `encode_key` / `encode_value`: mynda aðskildar samanburðarhæfar lykil- og þjappaðar gildiskóðanir; `encode_key_li` kóðar mörg gildi í samfelldri röð.
-- Samanburðarhæf lykil kóðun staðlar fyrst `-0.0` í `+0.0`, síðan öll `NaN` (þar á meðal neikvæð NaN) í jákvætt staðlað `NaN`, og að lokum snýr hún teiknbitanum; þess vegna er `NaN` stærra en jákvæður óendanleiki og jafnt sjálfu sér. Gildiskóðun varðveitir teikn `-0.0` og upprunalegan NaN-lykil, og er byte-fyrir-byte samkvæm TiKV.
-- Lengd `COMPACT_BYTES` notar merkta zig-zag varint frá TiKV, en ekki ómerktan varint.
+- `encode_key` / `encode_value`: mynda annars vegar samanburðarhæfa lykkjakóðun og hins vegar þjappaða gildiskóðun; `encode_key_li` kóðar mörg gildi samfleytt.
+- Himsending samanburðarlykla stillir fyrst `-0.0` í `+0.0`, síðan allan `NaN` (þar á meðal neikvæðan NaN) í staðlaðan jákvæða `NaN` og snýr að lokum við merkjabítinn; þannig er `NaN` stærri en jákvætt óendanlegt og jafnt sjálfu sér. Gildishimsending varðveitir merki `-0.0` og upprunalega NaN-gagnaíburð og tryggir þannig bíta-samsvörun við TiKV.
+- Lengdin í `COMPACT_BYTES` notar undirtikinn zig-zag-varint TiKV, ekki óundirtikinn varint.
 
 ### Vigrar
 
-- `VectorFloat32` / `VectorFloat32Ref`: `u32_le`-vídd ásamt samfelldum `f32_le`-gildum; tómur vigur er `[0, 0, 0, 0]`.
-- Smíði og afkóðun hafna `NaN` og jákvæðum eða neikvæðum óendanleika strönglega.
-- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: lögð saman með `f32` samkvæmt TiKV.
-- `l2_norm`: lögð saman með `f64` samkvæmt pgvector.
-- `cosine_distance`: skilar `NaN` fyrir núllvigur.
+- `VectorFloat32` / `VectorFloat32Ref`: `u32_le` vídd fylgt samfelldum `f32_le` gildum; tómur vigur er `[0, 0, 0, 0]`.
+- Smíði og afkóðun hafna `NaN` og jákvæðu/neikvæðu óendanlegu af ströngu.
+- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: safnað er saman í `f32`, líkt og í TiKV.
+- `l2_norm`: safnað er saman í `f64`, líkt og í pgvector.
+- `cosine_distance`: skilar `NaN` fyrir núllvigra.
 
-### Röklyklar
+### Rökfræðilegir lyklar
 
-- `encode_i64` / `decode_i64`: stór-endi heiltala þar sem efsti teiknbiti er snúið.
-- Ráðalykil: `b't' || encode_i64(table_id) || b"_r" || handle`.
-- Vísilykil: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || dálkgildi || [handle]`.
-- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(lengd) | handle`; ef lengdin er ekki meiri en 9 baitar mun TiKV misskilja hana sem gamlan kóðun, þess vegna er of stutt handle hafnað.
-- `encode_scope_datum`: í Mode A er `_scope_id` kóðað sem `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` gefa hállopið fyrir þetta scope, og efri mörkin fyrir `u64::MAX` eru `[0x05]`.
-- `encode_memcmp` / `decode_memcmp`: TiKV-minnisbætur sem hægt er að bera saman; í 8-baita blokkum, fyllt með núllum og merkið `0xFF - fjöldi fyllibaita` skrifað.
+- `encode_i64` / `decode_i64`: stór-endi heiltölur þar sem fremsta merkjabíturinn hefur verið snúið við.
+- Röðulykill: `b't' || encode_i64(table_id) || b"_r" || handle`.
+- Indexlykill: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, heimsent sem `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; þegar lengdin er 9 baitar eða færri getur TiKV lesið þetta ranglega sem fornu himsendingu, svo of stuttir handföng eru hafnaðir.
+- `encode_scope_datum`: í hammi A er `_scope_id` heimsent sem `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` gefur hállopið fyrir þann umfang, þar sem efri mörkin `u64::MAX` eru heimsent sem `[0x05]`.
+- `encode_memcmp` / `decode_memcmp`: minnisbundnir samanburðarstrengir TiKV, flokkaðir í 8-bita blokkir, núllfylltir og með `0xFF - pad_bytes` merki á eftir.

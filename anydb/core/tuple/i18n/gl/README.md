@@ -1,8 +1,8 @@
 # anydb_tuple
 
-Capa de codificación e decodificación entre os valores de PostgreSQL e o formato de almacenamento de TiKV 9: Row Format v2, Datum comparables, `VectorFloat32` e claves lóxicas relativas.
+A capa de codificación/descodificación entre os valores de PostgreSQL e o formato de almacenamento TiKV 9: formato de fila v2, Datum comparable, `VectorFloat32` e claves lóxicas relativas.
 
-O motor de execución local, o almacenamento de filas de TiKV e o Coprocessor DAG comparten esta capa, garantindo unha consistencia byte a byte entre as escrituras e as lecturas. Todas as claves son claves lóxicas relativas; o prefixo `x{keyspace}` só é inxectado ou eliminado por `kv/tikv`.
+O motor de execución local, o almacenamento de filas de TiKV e o Coprocessor DAG comparten esta capa, o que garante unha consistencia byte a byte entre as escrituras e as lecturas. As claves son sempre claves lóxicas relativas; o prefixo `x{keyspace}` só é inxectado ou eliminado por `kv/tikv`.
 
 ## Uso
 
@@ -10,7 +10,7 @@ O motor de execución local, o almacenamento de filas de TiKV e o Coprocessor DA
 use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
 
 fn main() -> Result<(), anydb_tuple::Error> {
-  // Os valores das filas empregan unha carga útil compacta v2; as columnas NULL só rexistran o ID da columna.
+  // Os valores das filas empregan cargas útiles compactas v2; as columnas NULL rexistran só o ID da columna.
   let id = 7_i64.to_le_bytes();
   let text = b"hello";
   let row = encode_row(&[
@@ -24,12 +24,12 @@ fn main() -> Result<(), anydb_tuple::Error> {
   assert!(parsed.is_null(3));
   assert!(!parsed.is_null(4));
 
-  // A distancia ao núcleo acumúlase con f32, conforme fai TiKV.
+  // Os núcleos de distancia acumulan en f32, como en TiKV.
   let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
   let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
   assert_eq!(left.l2_distance(right)?, 5.0);
 
-  // Datum comparables: invértese o bit de signo e, tras normalizar os NaN de punto flotante, estes sitúanse por riba do infinito positivo.
+  // Datum comparable: invértese o bit de signo; os NaN de punto flotante normalízanse para ordenarse por riba do infinito positivo.
   let mut key = Vec::new();
   encode_key(&KeyDatum::Int(-1), &mut key)?;
   assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
@@ -37,35 +37,35 @@ fn main() -> Result<(), anydb_tuple::Error> {
 }
 ```
 
-## Interfaz
+## Interfaces
 
 ### Formato de fila v2
 
-- `RowColumn`: ID da columna e carga útil compacta dunha columna; `None` indica NULL.
-- `encode_row`: as filas pequenas usan `u8`/`u16_le`; cando o ID da columna supera 255 ou a carga útil supera 65535 bytes, cambia automaticamente a filas grandes con `u32_le`.
-- `encode_row_with_checksum_stream`: escribe os valores normalizados das columnas en orde ascendente de ID nun CRC32 por fluxo, engade un remate de 5 ou 9 bytes e non asigna ningún búfer intermedio durante todo o proceso.
-- `RowV2`: tras a análise, realiza unha busca binaria segundo o ID da columna; tanto `get` como `is_null` non descodifican outras columnas; `verify_checksum_stream` volve calcular o checksum por fluxo e compárao co remate.
+- `RowColumn`: o ID dunha columna e a súa carga útil compacta; `None` indica NULL.
+- `encode_row`: as filas pequenas empregan `u8`/`u16_le`; cando un ID de columna supera 255 ou unha carga útil supera 65535 bytes, cambia automaticamente ao formato de fila grande `u32_le`.
+- `encode_row_with_checksum_stream`: escribe os valores normalizados das columnas en orde ascendente de ID nun fluxo CRC32, engade un remate de 5 ou 9 bytes e non asigna ningún búfer intermedio durante todo o proceso.
+- `RowV2`: tras a análise, realiza unha busca binaria por ID de columna; `get` e `is_null` non descodifican outras columnas. `verify_checksum_stream` volve calcular a suma de control de maneira secuencial e compáraa co remate.
 
-### Datum comparables
+### Datum comparable
 
 - `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
-- `encode_key` / `encode_value`: xeran, respectivamente, a codificación da clave comparable e a codificación compacta do valor; `encode_key_li` codifica consecutivamente varios valores.
-- A codificación da clave comparable normaliza primeiro `-0.0` a `+0.0`, despois normaliza todos os `NaN` (incluídos os NaN negativos) ao `NaN` estándar positivo e, finalmente, inverte o bit de signo; por iso, o `NaN` é maior ca o infinito positivo e igual a si mesmo. A codificación do valor conserva o signo de `-0.0` e a carga útil orixinal do NaN, mantendo a consistencia byte a byte con TiKV.
-- A lonxitude de `COMPACT_BYTES` emprega o varint con signo zig-zag de TiKV, non un varint sen signo.
+- `encode_key` / `encode_value`: xeran, respectivamente, a codificación comparable da clave e a codificación compacta do valor; `encode_key_li` codifica varios valores consecutivamente.
+- A codificación de claves comparables primeiro normaliza `-0.0` a `+0.0`, despois normaliza todos os `NaN` (incluído o NaN negativo) ao `NaN` positivo canónico e, finalmente, inverte o bit de signo; así, un `NaN` considérase maior ca o infinito positivo e igual a si mesmo. A codificación de valores conserva o signo de `-0.0` e a carga útil orixinal do NaN, garantindo a consistencia byte por byte con TiKV.
+- A lonxitude en `COMPACT_BYTES` emprega o varint zig-zag con signo de TiKV, non un varint sen signo.
 
 ### Vectores
 
-- `VectorFloat32` / `VectorFloat32Ref`: dimensión `u32_le` seguida de `f32_le` consecutivos; un vector baleiro é `[0, 0, 0, 0]`.
-- A construción e a descodificación rexeitan estritamente o `NaN` e os infinitos positivos e negativos.
-- `l1_distance`, `l2_distance`, `inner_product` e `negative_inner_product`: acumúlase con `f32`, conforme fai TiKV.
-- `l2_norm`: acumúlase con `f64`, conforme fai pgvector.
-- `cosine_distance`: devolve `NaN` para un vector nulo.
+- `VectorFloat32` / `VectorFloat32Ref`: dimensión `u32_le` seguida de valores contiguos `f32_le`; un vector baleiro é `[0, 0, 0, 0]`.
+- A construción e a decodificación rexeitan estritamente os `NaN` e os infinitos positivo e negativo.
+- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: acumúlase en `f32`, como en TiKV.
+- `l2_norm`: acumúlase en `f64`, como en pgvector.
+- `cosine_distance`: devolve `NaN` para vectores nulos.
 
 ### Claves lóxicas
 
-- `encode_i64` / `decode_i64`: enteiros big-endian co bit de signo máis significativo invertido.
-- Chave de fila: `b't' || encode_i64(table_id) || b"_r" || handle`.
-- Chave de índice: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || valor_da_columna || [handle]`.
-- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(lonxitude) | handle`; cando a lonxitude non supera os 9 bytes, TiKV pode interpretala erroneamente como a codificación antiga, polo que se rexeitan handles demasiado curtos.
-- `encode_scope_datum`: o `_scope_id` do Modo A codifícase como `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` indican o intervalo semiaberto dese scope, e o límite superior de `u64::MAX` é `[0x05]`.
-- `encode_memcmp` / `decode_memcmp`: cadeas comparables en memoria de TiKV, agrupadas en conxuntos de 8 bytes, recheadas con ceros e marcadas con `0xFF - número_de_bytes_de_recheo`.
+- `encode_i64` / `decode_i64`: enteiros en big-endian co bit de signo máis significativo invertido.
+- Clave de fila: `b't' || encode_i64(table_id) || b"_r" || handle`.
+- Clave de índice: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, codificado como `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; cando a lonxitude é de 9 bytes ou menos, TiKV pode lela erroneamente como a codificación antiga, polo que se rexeitan os identificadores excesivamente curtos.
+- `encode_scope_datum`: no Modo A, `_scope_id` codifícase como `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` produce o intervalo semiaberto para ese ámbito, cun límite superior de `u64::MAX` codificado como `[0x05]`.
+- `encode_memcmp` / `decode_memcmp`: cadeas comparables en memoria de TiKV, agrupadas en bloques de 8 bytes, recheas con ceros e seguidas dun marcador `0xFF - pad_bytes`.

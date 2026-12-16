@@ -1,18 +1,18 @@
 # anydb_cli
 
-`anydb` és el punt d'entrada unificat de la línia d'ordres d'anydb: tant un client interactiu de PostgreSQL v3 implementat íntegrament en Rust com una eina tot-en-un per a la gestió de locataris, bases de dades, rols, replicació i facturació. El binari es diu `anydb`, el crate es diu `anydb_cli` i, deliberadament, no depèn d'`app/embed`, de manera que es pot compilar en paral·lel amb el motor integrat.
+`anydb` és el punt d'entrada unificat per a la línia d'ordres d'anydb: alhora és un client interactiu escrit íntegrament en Rust per a PostgreSQL v3 i una eina integral d'operacions per a organitzacions, bases de dades, rols, replicació i facturació. El binari s'anomena `anydb`, el paquet es diu `anydb_cli` i evita expressament dependre de `app/embed` per tal que es pugui compilar en paral·lel amb el motor integrat.
 
-La capa de protocol reutilitza directament el desglossament en trames i la transmissió TLS de [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), així com els paquets d'inicialització, SCRAM-SHA-256 i la codificació/descodificació de `RowDescription` i `DataRow` de [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Els comandaments de keyspace i d'inspecció s'accedeixen mitjançant l'API HTTP v2 de PD, sense necessitat d'iniciar l'entorn d'execució del client de TiKV.
+La capa de protocol reutilitza directament la delimitació de paquets i el transport TLS de [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), així com els paquets d'inici, SCRAM-SHA-256, `RowDescription` i la codificació/descodificació de `DataRow` de [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Els comandaments relacionats amb l'espai de claus i les comprovacions d'estat s'accedeixen mitjançant l'API HTTP v2 de PD i no requereixen iniciar l'entorn d'execució del client de TiKV.
 
-## Característiques
+## Funcionalitats
 
-- L'entorn d'execució `hio` d'un sol nucli processa les connexions, TLS i les sol·licituds HTTP de PD íntegrament al nucli actual, sense compartir estat entre fils.
-- `clap_args` s'encarrega de l'anàlisi de la línia d'ordres i admet automàticament `--version` / `--help`; cada subcomandament té la seva pròpia pàgina d'ajuda.
-- `serde_nt` llegeix la configuració NestedText; la prioritat és fixa: línia d'ordres > variables d'entorn > `.nt` > valors predeterminats.
-- L'autenticació admet text pla, MD5 i SCRAM-SHA-256 (RFC 5802 / 7677).
-- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` i `--no-tls` controlen la seguretat de la transmissió; `--no-tls` té la màxima prioritat.
-- Els resultats s'emeten uniformement en forma de taula alineada, CSV o JSON; en JSON, els nombres sencers, els nombres en coma flotant i els valors booleanes conserven els seus tipus nadius, mentre que la resta s'emeten com a cadenes de text.
-- Quan el servidor retorna `42501`, el procés finalitza amb un codi de sortida diferent de zero i mostra un HINT operatiu.
+- En un entorn d'execució `hio` d'un únic nucli, les connexions, el TLS i les sol·licituds HTTP de PD es gestionen tots en el nucli actual, sense cap estat compartit entre fils.
+- `clap_args` gestiona l'anàlisi de la línia d'ordres i admet automàticament `--version` / `--help`; cada subcomandament té la seva pròpia pàgina d'ajuda dedicada.
+- `serde_nt` llegeix la configuració NestedText; l'ordre de prioritat fix és: línia d'ordres > variables d'entorn > `.nt` > valors predeterminats.
+- L'autenticació admet text en clar, MD5 i SCRAM-SHA-256 (RFC 5802 / 7677).
+- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` i `--no-tls` controlen la seguretat del transport; `--no-tls` té la màxima prioritat.
+- Els resultats es mostren uniformement com a taules alineades, CSV o JSON; en format JSON, els nombres sencers, els nombres de coma flotant i els valors booleanes conserven els seus tipus natius, mentre que tots els altres valors s'emeten com a cadenes.
+- Quan el servidor retorna `42501`, el procés finalitza amb un codi diferent de zero i mostra un AVÍS amb instruccions per resoldre el problema.
 
 ## Compilació i execució
 
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-També es pot executar directament:
+També el podeu executar directament:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -33,28 +33,28 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 | --- | --- |
 | `--host <HOST>` | Adreça de PostgreSQL / anydbd; per defecte, `127.0.0.1` |
 | `--port <PORT>` | Port; per defecte, `5432` |
-| `--user <USER>` | Rol d'inici de sessió; es pot escriure com `role@tenant` |
-| `--password <PASSWORD>` | Contrasenya; si no s'indica, llegeix `PGPASSWORD` |
+| `--user <USER>` | Rol d'inici de sessió, que es pot escriure com `role@org` |
+| `--password <PASSWORD>` | Contrasenya; si no es proporciona, llegeix `PGPASSWORD` |
 | `--database <DATABASE>` | Base de dades de destinació |
-| `--tenant <TENANT>` | Locatari de la sessió; té prioritat sobre el locatari de `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | Prefix del keyspace de l'API v2; per defecte, `anydb` |
+| `--org <ORG>` | Organització de la sessió; té prioritat sobre l'organització inclosa a `role@org` |
+| `--keyspace-prefix <PREFIX>` | Prefix de l'espai de claus de l'API v2; per defecte, `anydb` |
 | `--pd <PD>` | Adreça HTTP de PD; per defecte, `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Força text pla i ignora `sslmode` |
+| `--no-tls` | Força l'ús de text en clar, ignorant `sslmode` |
 | `--format <FORMAT>` | `table`, `json`, `csv`; per defecte, `table` |
-| `--config <PATH>` | Llegeix el fitxer de configuració `.nt` |
+| `--config <PATH>` | Llegeix un fitxer de configuració `.nt` |
 
-El `--keyspace-prefix` indicat explícitament s'envia a anydbd com el paràmetre d'inicialització `keyspace` i, alhora, queda disponible per als subcomandaments `keyspace` / `doctor` per accedir a l'API v2 de PD.
+Un `--keyspace-prefix` proporcionat explícitament s'envia a anydbd com a paràmetre d'inici `keyspace` i, alhora, s'utilitza pels subcomandes `keyspace` / `doctor` per accedir a l'API v2 de PD.
 
-L'enrutejament d'inici de sessió s'alinea amb `pg/server`:
+El ruteig d'inici de sessió s'alinea amb `pg/server`:
 
-1. `--tenant` es transmet mitjançant el paràmetre d'inicialització `tenant` i `options=-c tenant=...`.
-2. `--user role@tenant` lliura directament el nom de rol compost al servidor perquè el resolgui.
-3. L'SNI de TLS utilitza `--host`; quan el certificat sobreescriu el nom segons la convenció `<tenant>.domain`, el servidor obté el locatari a partir de l'etiqueta més a l'esquerra.
+1. `--org` es transmet mitjançant el paràmetre d'inici `org` i `options=-c org=...`.
+2. `--user role@org` transmet el nom compost del rol directament al servidor perquè el resolgui.
+3. El SNI de TLS utilitza `--host`; quan un certificat substitueix la convenció `<org>.domain`, el servidor resol l'org a partir de l'etiqueta més a l'esquerra.
 
-## Fitxer de configuració
+## Fitxers de configuració
 
-Exemple de configuració NestedText:
+Exemple de configuració en NestedText:
 
 ```nt
 host: db.internal
@@ -62,17 +62,17 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` només s'utilitza com a valor de reserva per a `statement_timeout` quan en `tenant create` / `tenant set-timeout` no s'indica explícitament cap paràmetre de temps d'espera. La CLI no imposa cap límit superior global fix; el límit final és el valor no nul més petit entre les quatre capes: locatari, base de dades, rol i sessió.
+`default_org_timeout` serveix com a valor de reserva per a `statement_timeout` només quan no s'especifiquen explícitament paràmetres de temps d'espera en `org create` / `org set-timeout`. La CLI no imposa cap límit màxim global; el límit efectiu és el valor no nul més petit entre les capes d'org, base de dades, rol i sessió.
 
-## Subcomandaments
+## Subcomandes
 
 ### `shell`
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-`-c` es pot repetir. En mode interactiu, les instruccions es tanquen amb `;` i es surt amb `\q`, `quit` o `exit`. `RowDescription` i `DataRow` es parsegen directament a la capa de protocol; el mode taula recull les files per calcular l'amplada de les columnes, i CSV / JSON també ho admeten.
+`-c` es pot repetir. En mode interactiu, les instruccions finalitzen amb `;`, i `\q`, `quit` o `exit` tanquen la sessió. `RowDescription` i `DataRow` s'analitzen directament per la capa del protocol; el mode taula recull les files per calcular l'amplada de les columnes; també es donen suport CSV / JSON.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-Per defecte, `load` només carrega; si falta, s'afegeix `--auto-create` i s'executa `POST /pd/api/v2/keyspaces`. `state` retorna un codi de sortida diferent de zero si l'estat no és `ENABLED`.
+`load` realitza per defecte només una càrrega; si el keyspace no existeix, afegiu `--auto-create` per emetre una sol·licitud `POST /pd/api/v2/keyspaces`. `state` retorna un codi de sortida diferent de zero quan l'estat no és `ENABLED`.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` executa `SET anydb.tenant` en la sessió actual, però el canvi no es conserva quan el procés finalitza; als comandaments posteriors, cal indicar explícitament `--tenant acme`.
+`org use` executa `SET anydb.org` a la sessió actual i no persisteix després que el procés finalitzi; les comandes posteriors han de passar explícitament `--org acme`.
 
-Els paràmetres de temps d'espera admeten els sufixos `ms`, `s`, `m`, `h`, `d` i generen `CREATE TENANT ... WITH (...)` o `ALTER TENANT ... SET (...)`.
+Els paràmetres de temps d'espera admeten els sufixos `ms`, `s`, `m`, `h` i `d`, i generen `CREATE ORG ... WITH (...)` o `ALTER ORG ... SET (...)`.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Quan `SET` supera el límit del locatari actual o estableix el límit intern del locatari en `0`, el servidor retorna `42501`; la CLI ho mostra tal qual i recomana reduir el valor o contactar amb `TenantAdmin`. `RESET` fa que les capes inferiors tornin a heretar el límit del locatari.
+Quan `SET` supera el límit actual de l'org o estableix un límit intra-org a `0`, el servidor retorna `42501`; la CLI el mostra tal qual i suggereix reduir el valor o contactar amb `OrgAdmin`. `RESET` fa que la capa filla torni a heretar el límit de l'org.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Els rols s'emmagatzemen a `SYS_META_ROLE` (taula física 14) i estan aïllats per locatari; els rols amb el mateix nom no són visibles en altres locataris. Tant `--conn-limit` com els límits de temps d'espera també estan subjectes al sostre del locatari.
+Els rols s'emmagatzemen a `SYS_META_ROLE` (taula física 14) i estan aïllats per org; un rol amb el mateix nom és invisible en altres orgs. El `--conn-limit` i els límits de temps d'espera també estan restringits pel sostre de l'org.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` realitza paginació per keyset mitjançant `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), calcula fil a fil i en flux un hash XOF determinista de 256 bits (`ihash`), amb una ocupació de memòria d'O(1). Per cada bloc, es comparen el nombre de files i el hash; la primera diferència mostra el nombre de files verificades i retorna un codi de sortida diferent de zero. `--sslmode` / `--no-tls` s'apliquen simultàniament a ambdós extrems.
+`verify-sync` realitza una paginació per conjunts de claus mitjançant `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), calculant un flux de hash XOF determinista de 256 bits (`ihash`) fila per fila de manera contínua, amb memòria O(1). Cada bloc compara el nombre de files i el hash; la primera discrepància mostra el nombre de files verificades i retorna un codi de sortida diferent de zero. `--sslmode` / `--no-tls` s'apliquen simultàniament a ambdós extrems.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Consultes de només lectura a `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` i `pg_billing_usage_daily`. Quan el format global és `table`, `export` canvia automàticament a CSV; es pot utilitzar `--format json` per exportar en JSON.
+Consultes de només lectura contra `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` i `pg_billing_usage_daily`. `export` torna automàticament a CSV quan el format global és `table`; utilitzeu `--format json` per exportar en JSON.
 
 ### `doctor`
 
@@ -164,20 +164,20 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Comprova successivament la versió de PD, l'estat del keyspace de l'API v2, el nombre de regions, la llista de stores (inclòs `slow_score`, si PD el proporciona) i la connectivitat en clar del port de PostgreSQL, així com la resposta a `SSLRequest`. Si fallen les comprovacions de PD, TiKV (nombre de regions o estat de les stores) o PostgreSQL, o bé si el keyspace falta, no està habilitat, una store està desconnectada, és una tomba o `slow_score` supera 1, es retorna un codi de sortida diferent de zero; tot i així, el resultat del diagnòstic es mostra íntegrament.
+Comprova seqüencialment la versió de PD, l'estat del keyspace de l'API v2, el nombre de regions, la llista d'emmagatzematges (incloent-hi `slow_score` si PD el proporciona) i la connectivitat en text pla, així com la resposta a `SSLRequest` al port de PostgreSQL. Es retorna un codi de sortida diferent de zero quan fallin les comprovacions de PD, TiKV (nombre de regions o estat dels emmagatzematges) o PostgreSQL, o quan un keyspace falta o estigui deshabilitat, un emmagatzematge estigui fora de línia o eliminat, o `slow_score` superi 1; tot i així, es genera la sortida diagnòstica completa.
 
 ## Notes sobre TLS
 
-- `disable`: només envia el `StartupMessage` en clar.
-- `allow`: primer envia el `StartupMessage` en clar; si el servidor el rebutja (per exemple, amb `28000`), es torna a connectar i s'actualitza la connexió a TLS mitjançant `SSLRequest`. És compatible amb libpq.
-- `prefer`: primer envia `SSLRequest`; si el servidor l'accepta, s'actualitza la connexió a TLS; si el rebutja o el protocol d'acord falla, es torna al mode en clar.
-- `require`: cal actualitzar obligatòriament a TLS, però no es verifiquen els certificats (semàntica compatible amb libpq).
-- `verify-ca`: verifica la cadena de certificats, però no el nom d'amfitrió; `verify-full`: verifica tant la cadena de certificats com el nom d'amfitrió. Per al certificat d'arrel, es llegeix primer `SSL_CERT_FILE` i, si no es troba, es busquen successivament els paquets de certificats habituals del sistema (rutes de Debian, RHEL, Alpine, etc.); finalment, es recorre al directori `SSL_CERT_DIR`.
+- `disable`: Només envia un `StartupMessage` en text pla.
+- `allow`: Primer envia un `StartupMessage` en text pla; si el servidor el rebutja (per exemple, amb `28000`), es torna a connectar i actualitza la connexió a TLS mitjançant `SSLRequest`. Coherent amb libpq.
+- `prefer`: Primer envia `SSLRequest`; actualitza la connexió a TLS si el servidor l'accepta i retrocedeix al text pla si el rebutja o si el protocol d'apretó de mans falla.
+- `require`: La actualització a TLS és obligatòria, però el certificat no es valida (coherent amb la semàntica de libpq).
+- `verify-ca`: Valida la cadena de certificats, però no el nom d'hoste; `verify-full`: valida tant la cadena com el nom d'hoste. Primer es llegeix el certificat arrel des de `SSL_CERT_FILE`; si no es troba, es comproven seqüencialment els paquets de certificats habituals del sistema (Debian, RHEL, Alpine i altres rutes) i, finalment, es recorre al directori `SSL_CERT_DIR`.
 
 ## Limitacions conegudes
 
-- `repl slot-status` mostra el LSN original de `pg_replication_slots`; per mesurar la latència de cap a cap de `pgoutput` i el `ResolvedTs` de TiKV cal connectar directament a l'entorn d'execució de TiKV/CDC, però aquest CLI no estableix aquesta connexió.
-- `doctor` proporciona informació sobre PD, el keyspace, el nombre total de regions, la salut de les stores (inclòs `slow_score` exposat per PD) i l'accessibilitat del port de PG; per obtenir la distribució de regions i els punts calents de cada taula calen interfícies estadístiques addicionals de PD.
+- `repl slot-status` mostra el LSN brut de `pg_replication_slots`; la latència de cap a cap de `pgoutput` i `ResolvedTs` de TiKV requereixen una connexió directa al temps d'execució de TiKV/CDC, que aquesta CLI no estableix.
+- `doctor` informa sobre PD, el keyspace, el nombre total de regions, l'estat de salut dels emmagatzematges (incloent-hi `slow_score` exposat per PD) i l'accessibilitat del port de PG; la distribució de regions per taula i la detecció de punts calents requereixen interfícies addicionals d'estadístiques de PD.
 
 ## Proves
 
@@ -187,8 +187,8 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 
 Cobertura de les proves:
 
-- Anàlisi de `clap_args`, prioritat de configuració de `serde_nt`, formatació de `--sslmode` / `--no-tls` i de l'objectiu `role@tenant`.
-- Generació de SQL, anàlisi de durades, formatació en JSON/CSV i lògica de particionament per blocs dels hashes.
-- Servidor simulat lleuger de resposta PG Wire construït amb el monitor `pg/net`: autenticació en clar i SCRAM-SHA-256, `shell -c`, verificació literal de `billing current` i del DDL de `tenant create`, així com reenviament transparent del `42501`.
-- Amb `sslmode=allow`, després que el mode en clar sigui rebutjat amb `28000`, es torna a connectar i s'actualitza la connexió a TLS; si `hash_page` genera un error, la connexió es pot reutilitzar.
-- Es simulen els punts finals de PD i PG per comprovar que `doctor` retorna un codi de sortida diferent de zero quan una store està desconnectada o sobrecarregada, quan falta el nombre de regions requerit o quan es rebutja el TLS obligatori.
+- Parseig de `clap_args`, prioritat de configuració de `serde_nt`, `--sslmode` / `--no-tls` i formatatge de destinacions de tipus `role@org`.
+- Generació de SQL, parseig de durades, formatatge JSON/CSV i lògica de fragmentació per hash.
+- Un responent lleuger de simulació de PG Wire basat en un oient `pg/net`: autenticació en text pla i SCRAM-SHA-256, `shell -c`, validació de pas a través de DDL com `billing current` i `org create`, i pas a través de `42501`.
+- `sslmode=allow` es torna a connectar i actualitza la connexió a TLS després que el text pla sigui rebutjat amb `28000`; la connexió continua sent reutilitzable després d'un error de `hash_page`.
+- Simula els punts finals PD i PG per verificar que `doctor` retorna un codi de sortida diferent de zero quan un Store està fora de línia o sobrecarregat, falta el recompte de regions o es rebutja el TLS requerit.

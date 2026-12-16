@@ -1,58 +1,58 @@
 # anydb_cli
 
-`anydb` ang pinagsamaang command-line entry point para sa anydb: isa itong interactive na PostgreSQL v3 client na ganap na Rust ang implementasyon, at isa ring all-in-one na tool para sa operasyon ng mga tenant, database, role, replication, at billing. Ang binary ay `anydb`, ang crate ay `anydb_cli`. Deliberadong hindi ito umaasa sa `app/embed`, kaya maaari itong i-build nang sabay sa embedded engine.
+Ang `anydb` ang pinagsamang command-line entry point para sa anydb: ito ay parehong isang pure-Rust na interactive client para sa PostgreSQL v3 at isang one-stop na tool ng operasyon para sa mga org, database, role, replication, at billing. Ang binary ay may pangalang `anydb`, ang crate ay may pangalang `anydb_cli`, at sadyang iniiwasan nitong umasa sa `app/embed` upang maaaring i-build nang sabay-sabay kasama ng embedded engine.
 
-Ang protocol layer ay direktang nagsasama ng framing at TLS transport mula sa [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), pati startup packet, SCRAM-SHA-256, at `RowDescription` at `DataRow` codec mula sa [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Ang mga keyspace at health-check command ay ina-access sa PD HTTP API v2, kaya hindi kailangang i-launch ang TiKV client runtime.
+Ang protocol layer ay direktang muling ginagamit ang framing at TLS transport mula sa [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), at ang mga startup packet, SCRAM-SHA-256, `RowDescription`, at `DataRow` encoding/decoding mula sa [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Ang mga command para sa keyspace at health-check ay ina-access sa pamamagitan ng PD HTTP API v2 at hindi nangangailangan ng pagsisimula ng TiKV client runtime.
 
-## Mga feature
+## Mga Feature
 
-- Single-core na `hio` runtime; ang koneksyon, TLS, at PD HTTP request ay isinasagawa lahat sa kasalukuyang core, walang shared state sa pagitan ng thread.
-- Ang `clap_args` ang responsable sa pag-parse ng command line; sumusuporta sa awtomatikong `--version` / `--help`; bawat subcommand ay may sariling help page.
-- Binabasa ng `serde_nt` ang NestedText config; ang priority ay bukas: command line > environment variable > `.nt` > default value.
+- Sa isang single-core na `hio` runtime, ang mga koneksyon, TLS, at PD HTTP request ay lahat hinahawakan sa kasalukuyang core, nang walang shared state sa pagitan ng mga thread.
+- Ang `clap_args` ang humahawak sa command-line parsing at sumusuporta sa awtomatikong `--version` / `--help`; bawat subcommand ay may sarili nitong dedikadong help page.
+- Binabasa ng `serde_nt` ang NestedText configuration; ang priority ay nakapirmi bilang command line > environment variables > `.nt` > defaults.
 - Sinusuportahan ng authentication ang cleartext, MD5, at SCRAM-SHA-256 (RFC 5802 / 7677).
-- Kinokontrol ng `--sslmode disable|allow|prefer|require|verify-ca|verify-full` at `--no-tls` ang transport security; ang `--no-tls` ang may pinakamataas na priority.
-- Ang mga resulta ay inilalabas bilang aligned table, CSV, o JSON; sa JSON, pinapanatili ang native type ng integer, float, at boolean, ang iba ay inilalabas bilang string.
-- Kapag ibinalik ng server ang `42501`, mag-e-exit ang process na non-zero exit code at magpi-print ng actionable na HINT.
+- Ang `--sslmode disable|allow|prefer|require|verify-ca|verify-full` at `--no-tls` ang kumokontrol sa transport security; ang `--no-tls` ang may pinakamataas na priority.
+- Ang mga resulta ay inilalabas nang maayos bilang naka-align na table, CSV, o JSON; sa JSON, ang mga integer, floating-point number, at boolean ay nananatili sa kanilang native type, habang ang lahat ng ibang value ay inilalabas bilang string.
+- Kapag ang `42501` ay ibinalik ng server, ang proseso ay lalabas na may non-zero code at magpapakita ng isang actionable na HINT.
 
-## Pag-build at pagpapatakbo
+## Pag-build at Pag-run
 
 ```bash
 cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Maaari ring direktang patakbuhin:
+Maaari mo rin itong patakbuhin nang direkta:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
 ```
 
-## Mga global option
+## Mga Global Option
 
 | Option | Deskripsyon |
 | --- | --- |
 | `--host <HOST>` | Address ng PostgreSQL / anydbd, default `127.0.0.1` |
 | `--port <PORT>` | Port, default `5432` |
-| `--user <USER>` | Role para sa login; maaaring isulat bilang `role@tenant` |
-| `--password <PASSWORD>` | Password; kung wala, babasahin ang `PGPASSWORD` |
+| `--user <USER>` | Login role, na maaaring isulat bilang `role@org` |
+| `--password <PASSWORD>` | Password; kung hindi ibinigay, babasahin ang `PGPASSWORD` |
 | `--database <DATABASE>` | Target na database |
-| `--tenant <TENANT>` | Session tenant; mas may priority kaysa sa tenant sa `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | Prefix ng keyspace para sa API v2, default `anydb` |
+| `--org <ORG>` | Session org; mas may prayoridad kaysa sa org sa `role@org` |
+| `--keyspace-prefix <PREFIX>` | API v2 keyspace prefix, default `anydb` |
 | `--pd <PD>` | PD HTTP address, default `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Pilitin ang cleartext, balewalain ang `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`, default `table` |
-| `--config <PATH>` | Basahin ang `.nt` config file |
+| `--no-tls` | Pilitin ang cleartext, hindi isinasaalang-alang ang `sslmode` |
+| `--format <FORMAT>` | `table`, `json`, `csv`; default ay `table` |
+| `--config <PATH>` | Nagbabasa ng `.nt` na configuration file |
 
-Ang tahasang ibinigay na `--keyspace-prefix` ay ipapadala bilang `keyspace` startup parameter sa anydbd, at gagamitin din ng `keyspace` / `doctor` subcommand para i-access ang PD API v2.
+Ang tahasang ibinigay na `--keyspace-prefix` ay ipinapadala sa anydbd bilang `keyspace` startup parameter at kasabay na ginagamit ng mga subcommand na `keyspace` / `doctor` para ma-access ang PD API v2.
 
-Ang login routing ay naka-align sa `pg/server`:
+Ang pag-route ng login ay nakaayon sa `pg/server`:
 
-1. Ang `--tenant` ay ipinapasa sa pamamagitan ng `tenant` startup parameter at `options=-c tenant=...`.
-2. Ang `--user role@tenant` ay direktang ipinapasa ang composite role name sa server para i-parse.
-3. Ang TLS SNI ay gumagamit ng `--host`; kapag ang certificate ay sumasakop sa domain ayon sa `<tenant>.domain` convention, kukunin ng server ang tenant gamit ang pinakakaliwang label.
+1. Ang `--org` ay ipinapasa sa pamamagitan ng `org` startup parameter at `options=-c org=...`.
+2. Ang `--user role@org` ay direktang ipinapasa ang pinagsamang pangalan ng role sa server para sa resolusyon.
+3. Ginagamit ng TLS SNI ang `--host`; kapag may certificate na lumalabag sa kumbensyon na `<org>.domain`, nireresolba ng server ang org mula sa pinakakaliwang label.
 
-## Configuration file
+## Mga Configuration File
 
 Halimbawa ng NestedText configuration:
 
@@ -62,17 +62,17 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-Ang `default_tenant_timeout` ay ginagamit lamang bilang fallback na `statement_timeout` kapag walang timeout parameter na tahasang ibinigay sa `tenant create` / `tenant set-timeout`. Hindi magpapataw ang CLI ng global hard limit; ang huling limitasyon ay kukunin bilang pinakamababang non-zero value mula sa apat na layer: tenant, database, role, at session.
+Ang `default_org_timeout` ay nagsisilbing fallback para sa `statement_timeout` kapag walang tahasang tinukoy na timeout parameter sa `org create` / `org set-timeout`. Walang ipinapataw na pangkalahatang hard cap ang CLI; ang epektibong limitasyon ay ang pinakamaliit na non-zero value sa mga layer ng org, database, role, at session.
 
-## Mga subcommand
+## Mga Subcommand
 
 ### `shell`
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-Maaaring ulitin ang `-c`. Sa interactive mode, tinatapos ang statement gamit ang `;`, at lumalabas gamit ang `\q`, `quit`, o `exit`. Direktang pino-parse ng protocol layer ang `RowDescription` at `DataRow`; sa table mode, kinokolekta ang mga row para kalkulahin ang column width. Sinusuportahan din ng CSV / JSON.
+Maaaring ulitin ang `-c`. Sa interactive mode, nagtatapos ang mga statement sa `;`, at ang `\q`, `quit`, o `exit` ay nagtatapos sa session. Ang `RowDescription` at `DataRow` ay direktang sinusuri ng protocol layer; kinokolekta ng table mode ang mga row para kalkulahin ang lapad ng column; suportado rin ang CSV / JSON.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-Ang `load` ay naglo-load lamang sa default; kung wala, idadagdag ang `--auto-create` para tumawag ng `POST /pd/api/v2/keyspaces`. Magbabalik ang `state` ng non-zero exit code kung ang estado ay hindi `ENABLED`.
+Ang `load` ay nagsasagawa ng load-only bilang default; kung wala ang keyspace, idagdag ang `--auto-create` para magpadala ng `POST /pd/api/v2/keyspaces` request. Ang `state` ay nagbabalik ng non-zero exit code kapag ang state ay hindi `ENABLED`.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-Ang `tenant use` ay nagpapatakbo ng `SET anydb.tenant` sa kasalukuyang session, ngunit hindi ito mananatili pagkatapos mag-exit ang process; para sa mga susunod na command, tahasang ipasa ang `--tenant acme`.
+Ang `org use` ay nagpapatakbo ng `SET anydb.org` sa kasalukuyang session at hindi ito nananatili pagkatapos magsara ang proseso; ang mga susunod na command ay dapat tahasang magpasa ng `--org acme`.
 
-Sinusuportahan ng mga timeout parameter ang mga suffix na `ms`, `s`, `m`, `h`, at `d`, at bubuo ito ng `CREATE TENANT ... WITH (...)` o `ALTER TENANT ... SET (...)`.
+Sinusuportahan ng mga parameter ng timeout ang mga suffix na `ms`, `s`, `m`, `h`, at `d`, na lumilikha ng `CREATE ORG ... WITH (...)` o `ALTER ORG ... SET (...)`.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Kapag lumampas ang `SET` sa limit ng kasalukuyang tenant o itinakda ang limit sa loob ng tenant sa `0`, ibabalik ng server ang `42501`; ipapakita ito ng CLI nang buo at magre-rekomenda na bawasan ang value o makipag-ugnayan sa `TenantAdmin`. Sa `RESET`, muling mamanahin ng sub-layer ang limit ng tenant.
+Kapag lumampas ang `SET` sa kasalukuyang limitasyon ng org o itinakda nito ang limitasyon sa loob ng org sa `0`, ibinabalik ng server ang `42501`; ipinapakita nito ng CLI nang walang pagbabago at inaasikasan na babaan ang halaga o makipag-ugnayan sa `OrgAdmin`. Dahil sa `RESET`, muling pinamanahin ng child layer ang limitasyon ng org.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Nakalagay ang mga role sa `SYS_META_ROLE` (physical table 14) at inihihiwalay ayon sa tenant; ang role na may parehong pangalan ay hindi makikita sa ibang tenant. Ang `--conn-limit` at mga timeout limit ay napapailalim din sa ceiling ng tenant.
+Nakaimbak ang mga role sa `SYS_META_ROLE` (pisikal na talahanayan 14) at nakahiwalay ayon sa org; hindi makikita sa ibang org ang role na may parehong pangalan. Ang `--conn-limit` at mga limitasyon sa timeout ay limitado rin ng itinakdang hangganan ng org.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-Ginagamit ng `verify-sync` ang keyset pagination ayon sa `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), at sunud-sunod na kinakalkula ang 256-bit na deterministic XOF hash (`ihash`) sa pamamagitan ng stream; O(1) lang ang memory usage. Sa bawat block, ikinukumpara ang bilang ng mga row at ang hash; sa unang pagkakaiba, ilalabas ang bilang ng naberipikang row at magbabalik ng non-zero exit code. Sabay na may epekto sa magkabilang dulo ang `--sslmode` / `--no-tls`.
+Ang `verify-sync` ay nagsasagawa ng keyset pagination gamit ang `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), at kinakalkula ang isang 256-bit na deterministic XOF hash (`ihash`) nang sunud-sunod sa bawat row gamit ang O(1) na memorya. Ikinukumpara ng bawat block ang bilang ng row at hash; sa unang pagkakaiba, ilalabas nito ang bilang ng mga napatunayang row at magbabalik ng non-zero na exit code. Ang `--sslmode` / `--no-tls` ay sabay-sabay na ipinapatupad sa magkabilang dulo.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Mga read-only na query sa `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly`, at `pg_billing_usage_daily`. Kapag `table` ang global format ng `export`, awtomatiko itong gagamit ng CSV; maaaring gamitin ang `--format json` para mag-export ng JSON.
+Mga read-only na query laban sa `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly`, at `pg_billing_usage_daily`. Awtomatikong babalik sa CSV ang `export` kapag `table` ang pandaigdigang format; gamitin ang `--format json` para mag-export bilang JSON.
 
 ### `doctor`
 
@@ -164,31 +164,31 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Sunud-sunod na sinusuri ang bersyon ng PD, estado ng keyspace ng API v2, bilang ng mga Region, listahan ng mga Store (kasama ang `slow_score` kung ibinibigay ng PD), at ang cleartext connectivity at `SSLRequest` response ng PostgreSQL port. Magbabalik ng non-zero exit code kung mabigo ang pag-detect sa PD, TiKV (bilang ng Region o estado ng Store), o PostgreSQL, o kung kulang o hindi naka-enable ang keyspace, offline ang Store, may tombstone, o mas mataas sa 1 ang `slow_score`; buo pa ring ilalabas ang resulta ng diagnosis.
+Sunud-sunod na sinusuri ang bersyon ng PD, status ng keyspace ng API v2, bilang ng Region, listahan ng Store (kasama ang `slow_score` kung ibinigay ng PD), at ang plaintext connectivity kasama ang tugon ng `SSLRequest` sa port ng PostgreSQL. Ibinabalik ang non-zero exit code kapag nabigo ang mga probe sa PD, TiKV (bilang ng Region o status ng Store), o PostgreSQL, o kapag may kulang o naka-disable na keyspace, offline o tombstoned na Store, o lumampas sa 1 ang `slow_score`; gayunpaman, ilalabas pa rin ang buong diagnostic output.
 
-## Mga paliwanag sa TLS
+## Mga tala tungkol sa TLS
 
-- `disable`: `StartupMessage` lang sa cleartext ang ipinapadala.
-- `allow`: Una, ipinapadala ang cleartext `StartupMessage`; kung tanggapin ng server (halimbawa, `28000`), muling kumokonekta at nag-a-upgrade sa TLS sa pamamagitan ng `SSLRequest`. Katulad ito ng libpq.
-- `prefer`: Una, ipinapadala ang `SSLRequest`; kung tanggapin ng server, mag-a-upgrade sa TLS, at kung tanggihan o mabigo ang handshake, babalik sa cleartext.
-- `require`: Kinakailangan ang pag-upgrade sa TLS, pero hindi ini-verify ang certificate (katulad ng semantika ng libpq).
-- `verify-ca`: Ini-verify ang certificate chain pero hindi ang hostname; `verify-full`: Ini-verify ang parehong certificate chain at hostname. Unang kukunin ang root certificate mula sa `SSL_CERT_FILE`; kung wala, susubukin ang mga karaniwang system bundle (mga path sa Debian, RHEL, Alpine, atbp.), at sa huli ay babalik sa `SSL_CERT_DIR` directory.
+- `disable`: Nagpapadala lamang ng plaintext na `StartupMessage`.
+- `allow`: Una, nagpapadala ng plaintext na `StartupMessage`; kung tanggihan ito ng server (hal., `28000`), muling kumokonekta at nag-a-upgrade sa TLS sa pamamagitan ng `SSLRequest`. Katulad ng sa libpq.
+- `prefer`: Una, nagpapadala ng `SSLRequest`; nag-a-upgrade sa TLS kung tatanggapin ng server, at nagbabalik sa plaintext kung tanggihan o mabigo ang handshake.
+- `require`: Mandatory ang pag-upgrade sa TLS, ngunit hindi na-i-validate ang certificate (katulad ng semantika ng libpq).
+- `verify-ca`: Na-i-validate ang certificate chain ngunit hindi ang hostname; `verify-full`: na-i-validate ang parehong chain at hostname. Unang babasahin ang root certificate mula sa `SSL_CERT_FILE`; kung hindi, sunud-sunod na susuriin ang mga karaniwang system bundle (Debian, RHEL, Alpine, at iba pang path), at sa huli ay may fallback sa direktoryo ng `SSL_CERT_DIR`.
 
 ## Mga kilalang limitasyon
 
-- Ang output ng `repl slot-status` ay ang orihinal na LSN mula sa `pg_replication_slots`; para sa end-to-end latency ng `pgoutput` at sa `ResolvedTs` ng TiKV, kailangan ng direktang koneksyon sa TiKV/CDC runtime, at hindi ito ginagawa ng CLI na ito.
-- Ang `doctor` ay nagrereport ng PD, keyspace, kabuuang bilang ng Region, kalusugan ng Store (kasama ang `slow_score` na inilalabas ng PD), at kung maabot ang PG port; para sa distribusyon ng Region at mga hotspot sa bawat table, kailangan ng karagdagang PD statistics interface.
+- `repl slot-status`: Inilalabas ang raw LSN mula sa `pg_replication_slots`; ang end-to-end latency para sa `pgoutput` at `ResolvedTs` ng TiKV ay nangangailangan ng direktang koneksyon sa TiKV/CDC runtime, na hindi itinatag ng CLI na ito.
+- `doctor`: Iniuulat ang PD, keyspace, kabuuang bilang ng Region, kalusugan ng Store (kasama ang `slow_score` na inilalabas ng PD), at reachability ng port ng PG; ang distribusyon ng Region bawat table at pag-detect ng hotspot ay nangangailangan ng mga karagdagang interface ng estadistika ng PD.
 
-## Pagsubok
+## Mga test
 
 ```bash
 CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 ```
 
-Saklaw ng pagsubok:
+Coverage ng test:
 
-- Pagsasalin ng `clap_args`, priority ng configuration ng `serde_nt`, `--sslmode` / `--no-tls`, at pag-format ng target na `role@tenant`.
-- Pagbuo ng SQL, pagsasalin ng tagal, pag-format ng JSON/CSV, at lohika ng paghahati ng hash sa mga block.
-- Isang magaan na mock PG Wire responder na binuo gamit ang `pg/net` listener: cleartext at SCRAM-SHA-256 authentication, `shell -c`, `billing current`, `tenant create` DDL na direktang naberipika, at pag-passthrough ng `42501`.
-- Kapag naka-set ang `sslmode=allow`, muling kumokonekta at nag-a-upgrade sa TLS matapos tanggihan ang cleartext sa `28000`; kahit may error sa `hash_page`, maaari pa ring gamitin muli ang koneksyon.
-- Ini-simulate ang mga endpoint ng PD at PG para kumpirmahing magbabalik ang `doctor` ng non-zero exit code kapag offline o overloaded ang Store, kulang ang bilang ng Region, o tinanggihan ang kinakailangang TLS.
+- Pagsasala ng `clap_args`, prayoridad ng konfigurasyon ng `serde_nt`, `--sslmode` / `--no-tls`, at pag-format ng target na `role@org`.
+- Pagbuo ng SQL, pagsasala ng tagal, pag-format ng JSON/CSV, at lohika ng hash chunking.
+- Isang magaan na mock PG Wire responder na binuo sa isang `pg/net` listener: authentication gamit ang cleartext at SCRAM-SHA-256, `shell -c`, `billing current`, pag-validate ng DDL pass-through para sa `org create`, at `42501` passthrough.
+- `sslmode=allow`: Muling kumokonekta at nag-a-upgrade sa TLS matapos tanggihan ang plaintext gamit ang `28000`; mananatiling magagamit ang koneksyon pagkatapos ng `hash_page` error.
+- Simulates PD at PG endpoints para mapatunayan na magbabalik ang `doctor` ng non-zero exit code kapag offline o overloaded ang isang Store, kulang ang bilang ng Region, o tinanggihan ang kinakailangang TLS.

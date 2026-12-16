@@ -1,18 +1,18 @@
 # anydb_cli
 
-`anydb` ir anydb vienotais komandlīnijas sākumpunkts: tas ir gan tīrā Rust valodā realizēts interaktīvs PostgreSQL v3 klients, gan visaptverošs ekspluatācijas rīks nomniekiem, datubāzēm, lomām, replikācijai un norēķiniem. Binārā faila nosaukums ir `anydb`, crate nosaukums ir `anydb_cli`; tas apzināti neizmanto `app/embed`, tāpēc to var būvēt paralēli iegultajam dzinējam.
+`anydb` ir anydb vienotais komandrindas ieejas punkts: tas ir gan tīri Rust rakstīts interaktīvs klients PostgreSQL v3, gan vispusīgs administrācijas rīks organizācijām, datubāzēm, lomām, replikācijai un apmaksai. Bināriais fails ir nosaukts `anydb`, kārta ir nosaukta `anydb_cli`, un tā apzināti izvairās no atkarībām no `app/embed`, lai to varētu izveidot paralēli iegultajam dzinējam.
 
-Protokola slānis tieši izmanto [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) kadrēšanu un TLS pārraidi, [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) starta paketes, SCRAM-SHA-256, `RowDescription` un `DataRow` kodēšanu/dekodēšanu. Keyspace un pārbaudes komandas piekļūst caur PD HTTP API v2, TiKV klienta izpildlaiks nav jāpalaiž.
+Protokola slānis tieši atkārtoti izmanto ietvarojumu un TLS transportu no [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), kā arī palaišanas pakotnes, SCRAM-SHA-256, `RowDescription` un `DataRow` kodēšanas/atkodēšanas mehānismus no [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Keyspace un veselības pārbaudes komandas tiek piekļautas, izmantojot PD HTTP API v2, un tām nav nepieciešams palaidīt TiKV klienta izpildvidi.
 
-## Iespējas
+## Funkcijas
 
-- Vienkodola `hio` izpildlaiks: savienojumi, TLS un PD HTTP pieprasījumi tiek veikti pašreizējā kodolā, nav starppavedienu koplietota stāvokļa.
-- `clap_args` atbild par komandlīnijas parsēšanu un atbalsta automātisku `--version` / `--help`; katrai apakškomandai ir sava palīdzības lapa.
-- `serde_nt` nolasa NestedText konfigurāciju; prioritāte ir fiksēta: komandlīnija > vides mainīgie > `.nt` > noklusējuma vērtības.
-- Autentifikācija atbalsta cleartext, MD5 un SCRAM-SHA-256 (RFC 5802 / 7677).
-- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` un `--no-tls` kontrolē pārraides drošību; `--no-tls` ir ar augstāko prioritāti.
-- Rezultāti tiek vienoti izvadīti kā līdzināta tabula, CSV vai JSON; JSON formātā veselie skaitļi, peldošā komata skaitļi un Būla vērtības saglabā savu oriģinālo tipu, pārējais tiek izvadīts kā virknes.
-- Kad serveris atgriež `42501`, process iziet ar nenulles kodu un izdrukā praktisku HINT.
+- Vienkodola `hio` izpildvidē savienojumi, TLS un PD HTTP pieprasījumi tiek apstrādāti pašreizējā kodolā, bez kopīga stāvokļa starp pavedieniem.
+- `clap_args` apstrādā komandrindas analīzi un atbalsta automātisko `--version` / `--help`; katram apakškomandai ir sava veltītā palīdzības lapa.
+- `serde_nt` lasa NestedText konfigurāciju; prioritāte ir fiksēta kā komandrinda > vides mainīgie > `.nt` > noklusētie.
+- Autentifikācija atbalsta atklāto tekstu, MD5 un SCRAM-SHA-256 (RFC 5802 / 7677).
+- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` un `--no-tls` kontrolē transporta drošību; `--no-tls` ir augstākās prioritātes.
+- Rezultāti tiek vienmērīgi izvadīti kā līdzinātas tabulas, CSV vai JSON; JSON formātā veseli skaitļi, peldošā komata skaitļi un boole vērtības saglabā savus tiešos tipus, bet visas pārējās vērtības tiek izvadītas kā virknes.
+- Kad serveris atgriež `42501`, process iziet ar nenulles kodu un izdrukā darbīgu HINT.
 
 ## Būvēšana un palaišana
 
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Var arī palaist tieši:
+To varat palaidināt arī tieši:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -31,28 +31,28 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 | Opcija | Apraksts |
 | --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd adrese, noklusējums `127.0.0.1` |
-| `--port <PORT>` | Ports, noklusējums `5432` |
-| `--user <USER>` | Pieslēgšanās loma, var rakstīt kā `role@tenant` |
-| `--password <PASSWORD>` | Parole; ja nav norādīta, tiek nolasīta `PGPASSWORD` |
+| `--host <HOST>` | PostgreSQL / anydbd adrese, noklusējumā `127.0.0.1` |
+| `--port <PORT>` | Ports, noklusējumā `5432` |
+| `--user <USER>` | Pieteikšanās loma, ko var rakstīt kā `role@org` |
+| `--password <PASSWORD>` | Parole; ja nav norādīta, tiek izlasīta `PGPASSWORD` |
 | `--database <DATABASE>` | Mērķa datubāze |
-| `--tenant <TENANT>` | Sesijas nomnieks; prioritārāks par nomnieku `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | API v2 keyspace prefikss, noklusējums `anydb` |
-| `--pd <PD>` | PD HTTP adrese, noklusējums `127.0.0.1:2379` |
+| `--org <ORG>` | Sesijas organizācija; ir priekšrocība attiecībā pret organizāciju `role@org` |
+| `--keyspace-prefix <PREFIX>` | API v2 atslēgu telpas prefikss, noklusējumā `anydb` |
+| `--pd <PD>` | PD HTTP adrese, noklusējumā `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Piespiedu nešifrēts, ignorē `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`, noklusējums `table` |
-| `--config <PATH>` | Nolasīt `.nt` konfigurācijas failu |
+| `--no-tls` | Piespiest nešifrētu sakaru, ignorējot `sslmode` |
+| `--format <FORMAT>` | `table`, `json`, `csv`; noklusējums `table` |
+| `--config <PATH>` | Lasīt `.nt` konfigurācijas failu |
 
-Skaidri norādītais `--keyspace-prefix` tiek nosūtīts anydbd kā starta parametrs `keyspace` un vienlaikus tiek izmantots, lai apakškomandas `keyspace` / `doctor` piekļūtu PD API v2.
+Tieši norādītais `--keyspace-prefix` tiek nosūtīts anydbd kā `keyspace` palaišanas parametrs un vienlaikus tiek izmantots `keyspace` / `doctor` apakškomandās, lai piekļūtu PD API v2.
 
-Pieslēgšanās maršrutēšana ir saskaņota ar `pg/server`:
+Pieteikšanās maršrutēšana ir saskaņota ar `pg/server`:
 
-1. `--tenant` tiek nodots ar starta parametru `tenant` un `options=-c tenant=...`.
-2. `--user role@tenant` nodod salikto lomas nosaukumu tieši serverim parsēšanai.
-3. TLS SNI izmanto `--host`; ja sertifikāts tiek pārrakstīts pēc `<tenant>.domain` vienošanās, serveris iegūst nomnieku pēc viskreisākās etiķetes.
+1. `--org` tiek nodots, izmantojot `org` palaišanas parametru un `options=-c org=...`.
+2. `--user role@org` nodod kompozīto lomas nosaukumu tieši serverim tālākai izšķiršanai.
+3. TLS SNI izmanto `--host`; ja sertifikāts pārraksta `<org>.domain` konvenciju, serveris nosaka organizāciju no kreisākās etiķetes.
 
-## Konfigurācijas fails
+## Konfigurācijas faili
 
 NestedText konfigurācijas piemērs:
 
@@ -62,15 +62,15 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` tiek izmantots kā `statement_timeout` rezerves vērtība tikai tad, ja `tenant create` / `tenant set-timeout` nav skaidri norādīts neviens noildzes parametrs. CLI nepiemēro nekādu globālu stingru augšējo robežu; galīgo ierobežojumu nosaka, ņemot nullei atšķirīgu minimālo vērtību no četriem līmeņiem: nomnieks, datubāze, loma un sesija.
+`default_org_timeout` kalpo kā `statement_timeout` rezerves variants tikai tad, ja `org create` / `org set-timeout` nav tieši norādīti laika limitu parametri. CLI neiekļauj globālu stingru ierobežojumu; faktiskais limits ir mazākā no nulles atšķirīgā vērtība, ņemot vērā organizācijas, datubāzes, lomas un sesijas līmeņus.
 
 ## Apakškomandas
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-`-c` var atkārtot. Interaktīvajā režīmā paziņojumu beidz ar `;`, iziet ar `\q`, `quit`, `exit`. `RowDescription` un `DataRow` tieši parsē protokola slānis; tabulas režīms apkopo rindas, lai aprēķinātu kolonnu platumus; CSV / JSON tiek atbalstīti tāpat.
+`-c` var atkārtot. Interaktīvajā režīmā paziņojumi beidzas ar `;`, bet `\q`, `quit` vai `exit` slēdz sesiju. `RowDescription` un `DataRow` tiek analizēti tieši protokola slānī; tabulas režīms apkopo rindas, lai aprēķinātu kolonnu platumus; tiek atbalstīti arī CSV / JSON.
 
 ### `keyspace`
 
@@ -93,24 +93,24 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-`load` pēc noklusējuma tikai ielādē; ja tā trūkst, pievieno `--auto-create` un iet caur `POST /pd/api/v2/keyspaces`. `state` atgriež nenulles iziešanas kodu, ja stāvoklis nav `ENABLED`.
+`load` noklusējuma režīmā veic tikai ielādi; ja keyspace nav atrasts, pievienojiet `--auto-create`, lai izpildītu `POST /pd/api/v2/keyspaces` pieprasījumu. `state` atgriez no nulles atšķirīgu iziešanas kodu, ja stāvoklis nav `ENABLED`.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` pašreizējā sesijā izpilda `SET anydb.tenant`; pēc procesa iziešanas tas netiek saglabāts; turpmākajās komandās skaidri jānorāda `--tenant acme`.
+`org use` pašreizējā sesijā izpilda `SET anydb.org` un netiek saglabāts pēc procesa pabeigšanas; turpmākajām komandām jānorāda `--org acme` tieši.
 
-Noildzes parametri atbalsta piedēkļus `ms`, `s`, `m`, `h`, `d`, ģenerējot `CREATE TENANT ... WITH (...)` vai `ALTER TENANT ... SET (...)`.
+Laika izskaitīšanas parametri atbalsta `ms`, `s`, `m`, `h` un `d` priedeļus, ģenerējot `CREATE ORG ... WITH (...)` vai `ALTER ORG ... SET (...)`.
 
-### `database`
+### `datubāze`
 
 ```bash
 anydb database create app --statement-timeout 2s --max-conn 20
@@ -119,9 +119,9 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Kad `SET` pārsniedz pašreizējā nomnieka augšējo robežu vai iestata nomnieka iekšējo augšējo robežu uz `0`, serveris atgriež `42501`; CLI to parāda tādu, kāds tas ir, un iesaka samazināt vērtību vai sazināties ar `TenantAdmin`. `RESET` liek apakšlīmenim atkārtoti pārmantot nomnieka augšējo robežu.
+Ja `SET` pārsniedz pašreizējo organizācijas limitu vai iestata organizācijas iekšējo limitu uz `0`, serveris atgriež kodu `42501`; CLI to attēlo nemainītu un iesaka samazināt vērtību vai sazināties ar `OrgAdmin`. `RESET` liek apakšslānim atkārtoti manto organizācijas limitu.
 
-### `role`
+### `loma`
 
 ```bash
 anydb role create alice --login --conn-limit 5 --role-password secret
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Lomas tiek glabātas `SYS_META_ROLE` (fiziskā tabula 14) un ir izolētas pēc nomnieka; tāda paša nosaukuma lomas citos nomniekos nav redzamas. Arī `--conn-limit` un noildzes augšējās robežas ir pakļautas nomnieka griestiem.
+Lomas tiek glabātas `SYS_META_ROLE` (fiziskā tabula 14) un ir izolētas pēc organizācijas; tāda paša nosaukuma loma ir neredzama citās organizācijās. `--conn-limit` un laika limitu ierobežojumi ir līdzīgi ierobežoti ar organizācijas griestiem.
 
 ### `repl`
 
@@ -143,52 +143,52 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` veic atslēgu kopas lapošanu saskaņā ar `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), pa rindai straumē aprēķinot 256 bitu deterministisku XOF hašu (`ihash`); atmiņas patēriņš ir O(1). Katrā blokā tiek salīdzināti rindu skaits un haši; pie pirmās atšķirības tiek izvadīts pārbaudīto rindu skaits un atgriezta nullei nēlīdzīga iziešanas koda vērtība. `--sslmode` / `--no-tls` tiek piemēroti abiem galiem vienlaikus.
+`verify-sync` veic atslēgu kopas lapošanu ar `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), straumējoši aprēķinot 256 bitu deterministisku XOF hašu (`ihash`) rindu pa rindai ar O(1) atmiņu. Katrs bloks salīdzina rindu skaitu un hašu; pirmā neatbilstība izdod apstiprināto rindu skaitu un atgriež nenulles iziešanas kodu. `--sslmode` / `--no-tls` tiek piemēroti abiem galiem vienlaikus.
 
-### `usage` / `billing`
+### `lietojums` / `rēķins`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Lasāmpiekļuves vaicājumi pret `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` un `pg_billing_usage_daily`. Ja globālais formāts ir `table`, `export` automātiski izmanto CSV; JSON var eksportēt, norādot `--format json`.
+Lasīšanas vaicājumi pret `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` un `pg_billing_usage_daily`. `export` automātiski pāriet uz CSV, ja globālais formāts ir `table`; izmantojiet `--format json`, lai eksportētu JSON formātā.
 
-### `doctor`
+### `diagnostika`
 
 ```bash
 anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Secīgi tiek pārbaudīti PD versija, API v2 keyspace stāvoklis, Region skaits, Store saraksts (ieskaitot `slow_score`, ja to nodrošina PD) kā arī PostgreSQL porta nešifrētā savienojamība un `SSLRequest` atbilde. Ja neizdodas pārbaudīt PD, TiKV (Region skaits vai Store stāvoklis) vai PostgreSQL, vai arī ja keyspace trūkst, nav aktivizēts, Store ir bezsaistē, ir miris vai `slow_score` pārsniedz 1, tiek atgriezta nullei nēlīdzīga iziešanas koda vērtība, taču pilnīgs diagnostikas rezultāts tik un tā tiek izvadīts.
+Secīgi pārbauda PD versiju, API v2 atslēgvietas statusu, reģionu skaitu, glabātņu sarakstu (ieskaitot `slow_score`, ja to nodrošina PD), kā arī nešifrētu savienojamību un `SSLRequest` atbildi PostgreSQL portā. Nenula izejas kods tiek atgriezts, ja PD, TiKV (reģionu skaits vai glabātņu statuss) vai PostgreSQL pārbaudes neizdodas, ja atslēgvietas nav vai tā ir atspējota, ja glabātne ir bezsaistē vai izdzēsta, vai ja `slow_score` pārsniedz 1; pilnīga diagnostikas izlase joprojām tiek ģenerēta.
 
-## TLS skaidrojums
+## TLS piezīmes
 
-- `disable`: tiek sūtīts tikai nešifrēts `StartupMessage`.
-- `allow`: vispirms tiek sūtīts nešifrēts `StartupMessage`; ja serveris atteicas (piem., ar `28000`), savienojums tiek atjaunots un paaugstināts līdz TLS, izmantojot `SSLRequest`. Atbilst libpq.
-- `prefer`: vispirms tiek sūtīts `SSLRequest`; ja serveris to pieņem, savienojums tiek paaugstināts līdz TLS, bet atteikuma vai saskaņošanas kļūdas gadījumā tiek atgriezts pie nešifrēta savienojuma.
-- `require`: TLS paaugstināšana ir obligāta, taču sertifikāti netiek verificēti (saskaņā ar libpq semantiku).
-- `verify-ca`: tiek verificēta sertifikātu ķēde, bet ne tīkla resursa nosaukums; `verify-full`: tiek verificēta gan sertifikātu ķēde, gan tīkla resursa nosaukums. Saknes sertifikāts vispirms tiek meklēts `SSL_CERT_FILE`; ja tas nav norādīts, tiek secīgi pārbaudīti izplatītie sistēmas sertifikātu komplekti (Debian, RHEL, Alpine un citi ceļi), un beigās tiek izmantots `SSL_CERT_DIR` direktorijs.
+- `disable`: Nosūta tikai nešifrētu `StartupMessage`.
+- `allow`: Vispirms nosūta nešifrētu `StartupMessage`; ja serveris to noraida (piem., `28000`), atjauno savienojumu un pāriet uz TLS, izmantojot `SSLRequest`. Atbilst libpq.
+- `prefer`: Vispirms nosūta `SSLRequest`; pāriet uz TLS, ja serveris to pieņem, un atgriežas pie nešifrēta režīma, ja to noraida vai ja rokasspiediens neizdodas.
+- `require`: TLS pāreja ir obligāta, taču sertifikāts netiek validēts (atbilst libpq semantikai).
+- `verify-ca`: Validē sertifikāta ķēdi, bet ne domēna nosaukumu; `verify-full`: validē gan ķēdi, gan domēna nosaukumu. Saknes sertifikāts vispirms tiek lasīts no `SSL_CERT_FILE`; citādi izplatītās sistēmas sertifikātu kolekcijas (Debian, RHEL, Alpine un citi ceļi) tiek pārbaudītas secīgi, ar gala rezerves iespēju `SSL_CERT_DIR` direktorijā.
 
-## Zināmās robežas
+## Zināmie ierobežojumi
 
-- `repl slot-status` izvada `pg_replication_slots` sākotnējo LSN; `pgoutput` gala līdz gala aizturei un TiKV `ResolvedTs` ir nepieciešams tiešs savienojums ar TiKV/CDC izpildlaiku, taču šis CLI šādu savienojumu neizveido.
-- `doctor` ziņo par PD, keyspace, kopējo Region skaitu, Store veselību (ieskaitot PD atklāto `slow_score`) un PG porta sasniedzamību; reģionu sadalījumu pa tabulām un karsto punktu informāciju var iegūt tikai, izmantojot papildu PD statistikas saskarnes.
+- `repl slot-status` izvada neapstrādātu LSN no `pg_replication_slots`; pilna cikla aizkave `pgoutput` un TiKV `ResolvedTs` komponentēm prasa tiešu savienojumu ar TiKV/CDC izpildes vidi, kuru šis CLI neizveido.
+- `doctor` ziņo par PD, atslēgvietu, kopējo reģionu skaitu, glabātņu veselību (ieskaitot PD atklāto `slow_score`) un PG porta sasniedzamību; reģionu sadalījums pa tabulām un karsto punktu noteikšana prasa papildu PD statistikas saskarnes.
 
-## Testēšana
+## Testi
 
 ```bash
 CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 ```
 
-Testu pārklājums:
+Testu aptvere:
 
-- `clap_args` parsēšana, `serde_nt` konfigurācijas prioritātes, `--sslmode` / `--no-tls` un mērķa `role@tenant` formatēšana.
-- SQL ģenerēšana, ilguma parsēšana, JSON/CSV formatēšana un hašēšanas bloku loģika.
-- Viegls mock PG Wire atbildētājs, kas izveidots, izmantojot `pg/net` klausītāju: nešifrēta autentifikācija un SCRAM-SHA-256, `shell -c`, `billing current`, `tenant create` DDL verifikācija tiešā veidā, kā arī `42501` caurlaide.
-- `sslmode=allow` pēc nešifrēta savienojuma noraidīšanas ar `28000` atjauno savienojumu un paaugstina to līdz TLS; pēc `hash_page` kļūdas savienojumu joprojām var izmantot atkārtoti.
-- Tiek simulēti PD un PG galapunkti, lai pārbaudītu, ka `doctor` atgriež nullei nēlīdzīgu iziešanas koda vērtību, ja Store ir bezsaistē vai pārslodzes stāvoklī, trūkst Region skaita, vai arī ir atteikts obligātais TLS.
+- `clap_args` parsēšana, `serde_nt` konfigurācijas prioritāte, `--sslmode` / `--no-tls` un `role@org` mērķa formatēšana.
+- SQL ģenerēšana, ilguma parsēšana, JSON/CSV formatēšana un haša gabalu sadalīšanas loģika.
+- Viegls PG Wire imitācijas atbildētājs, kas izveidots uz `pg/net` klausītāja: nešifrēta un SCRAM-SHA-256 autentifikācija, `shell -c`, `billing current`, `org create` DDL caurlaides validēšana un `42501` caurlaide.
+- `sslmode=allow` atjauno savienojumu un pāriet uz TLS pēc tam, kad nešifrēts savienojums tiek noraidīts ar `28000`; savienojums paliek atkārtoti izmantojams pēc `hash_page` kļūdas.
+- Simulē PD un PG galapunktus, lai pārbaudītu, vai `doctor` atgriež nullē atšķirīgu iziešanas kodu, ja Store ir bezsaistē vai pārslodzes stāvoklī, reģionu skaits nav norādīts vai prasītais TLS tiek noraidīts.

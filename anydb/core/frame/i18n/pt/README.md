@@ -1,8 +1,8 @@
 # anydb_frame
 
-Quadros de compressão adaptativa que fornecem codificação LZ4 com verificação de integridade CRC32 para registros, páginas e arquivos de overflow.
+Quadros de compressão adaptativa, que fornecem codificação LZ4 com verificações de integridade CRC32 para registros, páginas e arquivos de spill.
 
-Cargas curtas e não compressíveis são preservadas como estão; um quadro só é adicionado quando a compressão efetivamente traz ganhos. O cabeçalho do quadro registra o comprimento original e o IEEE CRC-32; durante a descompactação, o número mágico, a versão, o comprimento e a soma de verificação são verificados de forma unificada, permitindo detectar truncamentos e danos. O limite padrão para o resultado da descompactação é de 64 MiB.
+Carregamentos úteis curtos e incompressíveis são armazenados como estão; um quadro é adicionado apenas quando a compressão realmente gera um benefício. O cabeçalho do quadro registra o comprimento original e o CRC-32 da IEEE. Na descompactação, o número mágico, a versão, o comprimento e a soma de verificação são todos verificados, detectando truncamento e corrupção. O valor máximo padrão para a saída descompactada é de 64 MiB.
 
 ## Uso
 
@@ -10,27 +10,27 @@ Cargas curtas e não compressíveis são preservadas como estão; um quadro só 
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("empacotamento");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("desempacotamento") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("cargas compressíveis adicionam um quadro"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Chamadas frequentes podem reutilizar o mesmo bloco de buffer:
+Para chamadas de alta frequência, reutilize o mesmo buffer:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("empacotamento");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
-## Interfaces
+## Interface
 
-- `Frame::pack_adaptive`: retorna cargas curtas e não compressíveis como estão; cargas originais que começam com o número mágico do quadro sempre recebem um quadro, garantindo que as duas formas possam ser distinguidas.
-- `Frame::pack_adaptive_into`: grava no buffer do chamador e reutiliza o buffer de compressão por meio de um `scratch` separado; ao comprimir repetidamente dados do mesmo tamanho, o buffer não é mais zerado.
-- `Frame::unpack`: entradas sem quadro são emprestadas diretamente; entradas com quadro retornam bytes próprios após a descompactação.
+- `Frame::pack_adaptive`: Carregamentos úteis curtos e incompressíveis são retornados como estão; carregamentos úteis brutos que começam com o número mágico do quadro são sempre enquadrados, garantindo que as duas formas possam ser distinguidas.
+- `Frame::pack_adaptive_into`: Escreve no buffer do chamador e reutiliza o buffer de compressão por meio de um `scratch` separado; ao comprimir repetidamente o mesmo tamanho, ele não redefine mais o buffer para zero.
+- `Frame::unpack`: A entrada não enquadrada é emprestada diretamente; a entrada enquadrada é descompactada e retornada como bytes próprios.

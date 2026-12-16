@@ -1,58 +1,58 @@
 # anydb_cli
 
-O `anydb` é a interface de linha de comando unificada do anydb: é simultaneamente um cliente interativo do PostgreSQL v3 implementado em Rust puro e uma ferramenta de operações integrada para tenants, bancos, papéis, replicação e faturamento. O binário é chamado `anydb`, o crate é `anydb_cli`, e ele intencionalmente não depende de `app/embed`, podendo assim ser compilado em paralelo com o mecanismo incorporado.
+`anydb` é o ponto de entrada unificado de linha de comando para o anydb: é tanto um cliente interativo em Rust puro para PostgreSQL v3 quanto uma ferramenta completa de operações para organizações, bancos de dados, funções, replicação e faturamento. O binário chama-se `anydb`, a crate chama-se `anydb_cli` e, deliberadamente, não depende de `app/embed`, de modo a poder ser compilado em paralelo com o motor embarcado.
 
-A camada de protocolo reutiliza diretamente a segmentação em frames e a transmissão TLS de [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), os pacotes de inicialização, SCRAM-SHA-256, a codificação/descodificação de `RowDescription` e `DataRow` de [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Os comandos de keyspace e inspeção são acessados pela API HTTP v2 do PD, sem necessidade de iniciar o runtime de cliente TiKV.
+A camada de protocolo reutiliza diretamente a estruturação e o transporte TLS de [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), bem como os pacotes de inicialização, SCRAM-SHA-256, `RowDescription` e a codificação/decodificação de `DataRow` de [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Os comandos de keyspace e verificação de integridade são acessados por meio da API HTTP v2 do PD e não exigem a inicialização do tempo de execução do cliente TiKV.
 
-## Características
+## Recursos
 
-- Runtime `hio` de núcleo único: conexões, TLS e requisições HTTP do PD são concluídas no núcleo atual, sem estado compartilhado entre threads.
-- O `clap_args` é responsável pela análise de linha de comando, com suporte automático a `--version` / `--help`; cada subcomando possui uma página de ajuda própria.
-- O `serde_nt` lê configurações em NestedText; a precedência é fixa: linha de comando > variáveis de ambiente > `.nt` > valores padrão.
-- A autenticação suporta cleartext, MD5 e SCRAM-SHA-256 (RFC 5802 / 7677).
-- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` e `--no-tls` controlam a segurança da transmissão; `--no-tls` tem a precedência mais alta.
-- Os resultados são uniformemente exibidos como tabela alinhada, CSV ou JSON; no JSON, inteiros, números de ponto flutuante e valores booleanos mantêm seus tipos nativos, os demais são exibidos como strings.
-- Quando `42501` é retornado pelo servidor, o processo termina com código não nulo e imprime um HINT acionável.
+- Em um tempo de execução `hio` de núcleo único, as conexões, o TLS e as requisições HTTP do PD são todos processados no núcleo atual, sem estado compartilhado entre as threads.
+- `clap_args` cuida da análise da linha de comando e suporta automaticamente `--version` / `--help`; cada subcomando possui sua própria página de ajuda dedicada.
+- `serde_nt` lê a configuração NestedText; a prioridade é fixa: linha de comando > variáveis de ambiente > `.nt` > valores padrão.
+- A autenticação suporta texto simples, MD5 e SCRAM-SHA-256 (RFC 5802 / 7677).
+- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` e `--no-tls` controlam a segurança do transporte; `--no-tls` tem a maior prioridade.
+- Os resultados são exibidos uniformemente como tabelas alinhadas, CSV ou JSON; no JSON, inteiros, números de ponto flutuante e booleanos mantêm seus tipos nativos, enquanto todos os outros valores são emitidos como strings.
+- Quando o servidor retorna `42501`, o processo encerra com um código diferente de zero e imprime uma DICA acionável.
 
-## Construção e execução
+## Compilação e Execução
 
 ```bash
 cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Também é possível executar diretamente:
+Você também pode executá-lo diretamente:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
 ```
 
-## Opções globais
+## Opções Globais
 
 | Opção | Descrição |
 | --- | --- |
 | `--host <HOST>` | Endereço do PostgreSQL / anydbd, padrão `127.0.0.1` |
 | `--port <PORT>` | Porta, padrão `5432` |
-| `--user <USER>` | Função de login, pode ser escrita como `role@tenant` |
-| `--password <PASSWORD>` | Senha; se não for fornecida, lê a partir de `PGPASSWORD` |
+| `--user <USER>` | Função de login, que pode ser escrita como `role@org` |
+| `--password <PASSWORD>` | Senha; se não for fornecida, lê `PGPASSWORD` |
 | `--database <DATABASE>` | Banco de dados de destino |
-| `--tenant <TENANT>` | Inquilino da sessão; tem prioridade sobre o inquilino em `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | Prefixo do keyspace da API v2, padrão `anydb` |
+| `--org <ORG>` | Organização da sessão; tem precedência sobre a organização em `role@org` |
+| `--keyspace-prefix <PREFIX>` | Prefixo de keyspace da API v2, padrão `anydb` |
 | `--pd <PD>` | Endereço HTTP do PD, padrão `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Força texto simples, ignorando `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`, padrão `table` |
-| `--config <PATH>` | Lê o arquivo de configuração `.nt` |
+| `--no-tls` | Força o uso de texto simples, ignorando o `sslmode` |
+| `--format <FORMAT>` | `table`, `json`, `csv`; padrão `table` |
+| `--config <PATH>` | Lê um arquivo de configuração `.nt` |
 
-O `--keyspace-prefix` fornecido explicitamente é enviado ao anydbd como parâmetro de inicialização `keyspace` e, ao mesmo tempo, fica disponível para que os subcomandos `keyspace` / `doctor` acessem a API v2 do PD.
+Um `--keyspace-prefix` fornecido explicitamente é enviado ao anydbd como o parâmetro de inicialização `keyspace` e, simultaneamente, é utilizado pelos subcomandos `keyspace` / `doctor` para acessar a API v2 do PD.
 
 O roteamento de login está alinhado com o `pg/server`:
 
-1. `--tenant` é passado via parâmetro de inicialização `tenant` e `options=-c tenant=...`.
-2. `--user role@tenant` envia diretamente o nome de função composto para o servidor o analisar.
-3. O SNI do TLS utiliza `--host`; quando os certificados são sobrepostos conforme a convenção `<tenant>.domain`, o servidor obtém o inquilino pelo rótulo mais à esquerda.
+1. `--org` é passado por meio do parâmetro de inicialização `org` e de `options=-c org=...`.
+2. `--user role@org` passa o nome composto da função diretamente ao servidor para resolução.
+3. O SNI do TLS utiliza `--host`; quando um certificado substitui a convenção `<org>.domain`, o servidor resolve a organização a partir do rótulo mais à esquerda.
 
-## Arquivos de configuração
+## Arquivos de Configuração
 
 Exemplo de configuração NestedText:
 
@@ -62,15 +62,15 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` só atua como fallback para `statement_timeout` quando nenhum parâmetro de tempo limite é fornecido explicitamente em `tenant create` / `tenant set-timeout`. A CLI não impõe qualquer limite global rígido; o limite final é o menor valor não nulo entre as quatro camadas: inquilino, banco, função e sessão.
+`default_org_timeout` serve como fallback para `statement_timeout` apenas quando nenhum parâmetro de tempo limite é especificado explicitamente em `org create` / `org set-timeout`. A CLI não impõe um limite máximo global; o limite efetivo é o menor valor diferente de zero entre as camadas de organização, banco de dados, função e sessão.
 
 ## Subcomandos
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-`-c` pode ser repetido. No modo interativo, as instruções terminam com `;` e `\q`, `quit` ou `exit` encerram o programa. `RowDescription` e `DataRow` são analisados diretamente pela camada de protocolo; o modo de tabela coleta as linhas para calcular a largura das colunas. CSV / JSON também são suportados.
+`-c` pode ser repetido. No modo interativo, as instruções terminam em `;`, e `\q`, `quit` ou `exit` encerram a sessão. `RowDescription` e `DataRow` são analisados diretamente pela camada de protocolo; o modo de tabela coleta as linhas para calcular as larguras das colunas; CSV / JSON também são suportados.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-`load` carrega apenas por padrão; se o recurso não existir, adicione `--auto-create` para acionar `POST /pd/api/v2/keyspaces`. `state` retorna um código de saída não nulo quando o estado não for `ENABLED`.
+`load` realiza, por padrão, apenas um carregamento; se o keyspace não existir, adicione `--auto-create` para emitir uma requisição `POST /pd/api/v2/keyspaces`. `state` retorna um código de saída diferente de zero quando o estado não for `ENABLED`.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` executa `SET anydb.tenant` na sessão atual; o efeito não persiste após a saída do processo. Para comandos subsequentes, passe explicitamente `--tenant acme`.
+`org use` executa `SET anydb.org` na sessão atual e não persiste após o encerramento do processo; os comandos subsequentes devem passar explicitamente `--org acme`.
 
-Os parâmetros de tempo limite aceitam os sufixos `ms`, `s`, `m`, `h` e `d`, gerando `CREATE TENANT ... WITH (...)` ou `ALTER TENANT ... SET (...)`.
+Os parâmetros de tempo limite suportam os sufixos `ms`, `s`, `m`, `h` e `d`, gerando `CREATE ORG ... WITH (...)` ou `ALTER ORG ... SET (...)`.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Quando um `SET` excede o limite do inquilino atual ou define o limite interno do inquilino como `0`, o servidor retorna `42501`; a CLI exibe a mensagem sem alterações e sugere reduzir o valor ou entrar em contato com o `TenantAdmin`. `RESET` faz com que as camadas inferiores herdem novamente o limite do inquilino.
+Quando `SET` ultrapassa o limite atual da organização ou define um limite intraorganização como `0`, o servidor retorna `42501`; a CLI exibe o valor como está e sugere reduzi-lo ou entrar em contato com o `OrgAdmin`. `RESET` faz com que a camada filha reherde o limite da organização.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-As funções são armazenadas em `SYS_META_ROLE` (tabela física 14), isoladas por inquilino; funções com o mesmo nome não são visíveis em outros inquilinos. `--conn-limit` e os limites de tempo limite também estão sujeitos ao teto definido pelo inquilino.
+As funções são armazenadas em `SYS_META_ROLE` (tabela física 14) e são isoladas por organização; uma função com o mesmo nome fica invisível em outras organizações. `--conn-limit` e os limites de tempo limite são igualmente restringidos pelo teto da organização.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` realiza paginação com keyset conforme `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), calculando em fluxo linha a linha um hash XOF determinístico de 256 bits (`ihash`), com uso de memória O(1). A cada bloco, compara o número de linhas e o hash; a primeira divergência exibe o número de linhas validadas e retorna um código de saída diferente de zero. `--sslmode` / `--no-tls` afetam simultaneamente ambos os lados.
+`verify-sync` realiza paginação por conjunto de chaves por meio de `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), calculando um fluxo de hash XOF determinístico de 256 bits (`ihash`) de forma incremental, linha a linha, com memória O(1). Cada bloco compara a contagem de linhas e o hash; a primeira discrepância exibe o número de linhas verificadas e retorna um código de saída não nulo. `--sslmode` / `--no-tls` aplicam-se simultaneamente a ambas as extremidades.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Consultas somente leitura a `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` e `pg_billing_usage_daily`. Quando o formato global for `table`, `export` alterna automaticamente para CSV; use `--format json` para exportar em JSON.
+Consultas somente leitura contra `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` e `pg_billing_usage_daily`. `export` recorre automaticamente ao CSV quando o formato global for `table`; use `--format json` para exportar em JSON.
 
 ### `doctor`
 
@@ -164,20 +164,20 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Verifica sequencialmente a versão do PD, o estado do keyspace da API v2, o número de Regions, a lista de Stores (incluindo `slow_score`, se o PD o fornecer) e a conectividade em texto simples e a resposta a `SSLRequest` na porta do PostgreSQL. Falhas na detecção do PD, TiKV (número de Regions ou estado das Stores) ou PostgreSQL, bem como keyspace ausente, desativado, Store offline, tombada ou com `slow_score` superior a 1, resultam em código de saída diferente de zero; os resultados do diagnóstico são exibidos integralmente.
+Verifica sequencialmente a versão do PD, o status do keyspace da API v2, a contagem de Regiões, a lista de Stores (incluindo `slow_score` se fornecido pelo PD) e a conectividade em texto simples, além da resposta `SSLRequest` na porta do PostgreSQL. Um código de saída diferente de zero é retornado quando as sondas do PD, TiKV (contagem de Regiões ou status das Stores) ou PostgreSQL falham, ou quando um keyspace está ausente ou desativado, uma Store está offline ou tombstoned, ou `slow_score` excede 1; a saída completa do diagnóstico ainda é produzida.
 
-## Observações sobre TLS
+## Notas sobre TLS
 
-- `disable`: envia apenas o `StartupMessage` em texto simples.
-- `allow`: primeiro envia o `StartupMessage` em texto simples; se o servidor rejeitar (por exemplo, com `28000`), reconecta e faz o upgrade para TLS por meio de `SSLRequest`. Comportamento compatível com o libpq.
-- `prefer`: primeiro envia `SSLRequest`; se o servidor aceitar, faz o upgrade para TLS; caso rejeite ou a negociação falhe, retorna ao texto simples.
-- `require`: exige o upgrade para TLS, mas não valida os certificados (semântica compatível com o libpq).
-- `verify-ca`: valida a cadeia de certificados, mas não o nome do host; `verify-full`: valida tanto a cadeia de certificados quanto o nome do host. O certificado raiz é lido prioritariamente a partir de `SSL_CERT_FILE`; caso contrário, são verificados sequencialmente os bundles comuns do sistema (caminhos do Debian, RHEL, Alpine etc.) e, por fim, o diretório `SSL_CERT_DIR`.
+- `disable`: Envia apenas uma `StartupMessage` em texto simples.
+- `allow`: Envia primeiro uma `StartupMessage` em texto simples; se o servidor a rejeitar (por exemplo, com `28000`), reconecta e faz o upgrade para TLS via `SSLRequest`. Consistente com o libpq.
+- `prefer`: Envia primeiro o `SSLRequest`; faz o upgrade para TLS se o servidor aceitar, e recua para texto simples se for rejeitado ou se o handshake falhar.
+- `require`: O upgrade para TLS é obrigatório, mas o certificado não é validado (consistente com a semântica do libpq).
+- `verify-ca`: Valida a cadeia de certificados, mas não o nome de host; `verify-full`: valida tanto a cadeia quanto o nome de host. O certificado raiz é lido primeiro a partir de `SSL_CERT_FILE`; caso contrário, os repositórios comuns do sistema (Debian, RHEL, Alpine e outros caminhos) são verificados sequencialmente, com um fallback final para o diretório `SSL_CERT_DIR`.
 
-## Limites conhecidos
+## Limitações conhecidas
 
-- `repl slot-status` exibe o LSN original de `pg_replication_slots`; a latência ponta a ponta do `pgoutput` e o `ResolvedTs` do TiKV exigem uma conexão direta com o tempo de execução do TiKV/CDC, que esta CLI não estabelece.
-- `doctor` informa o estado do PD, do keyspace, o número total de Regions, a integridade das Stores (incluindo o `slow_score` exposto pelo PD) e a acessibilidade da porta do PG; a distribuição de Regions por tabela e a identificação de pontos críticos exigem interfaces estatísticas adicionais do PD.
+- `repl slot-status` exibe o LSN bruto de `pg_replication_slots`; a latência de ponta a ponta para `pgoutput` e `ResolvedTs` do TiKV requer uma conexão direta com o tempo de execução do TiKV/CDC, que esta CLI não estabelece.
+- `doctor` relata o status do PD, do keyspace, a contagem total de Regiões, a saúde das Stores (incluindo o `slow_score` exposto pelo PD) e a alcançabilidade da porta do PG; a distribuição de Regiões por tabela e a detecção de hotspots exigem interfaces adicionais de estatísticas do PD.
 
 ## Testes
 
@@ -187,8 +187,8 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 
 Cobertura dos testes:
 
-- Análise de `clap_args`, prioridade de configuração do `serde_nt`, formatação de `--sslmode` / `--no-tls` e do destino `role@tenant`.
-- Geração de SQL, análise de duração, formatação em JSON/CSV e lógica de divisão em blocos para hash.
-- Servidor mock leve de resposta PG Wire montado com o listener `pg/net`: autenticação em texto simples e SCRAM-SHA-256, `shell -c`, validação literal de `billing current` e do DDL `tenant create`, além de repasse de `42501`.
-- Com `sslmode=allow`, após a rejeição em texto simples com `28000`, a conexão é refeita e atualizada para TLS; mesmo após erro em `hash_page`, a conexão ainda pode ser reutilizada.
-- Simulação dos endpoints do PD e do PG para verificar que `doctor` retorna código de saída diferente de zero em caso de Store offline ou sob alta carga, número ausente de Regions ou recusa de TLS obrigatório.
+- Análise de `clap_args`, prioridade de configuração do `serde_nt`, `--sslmode` / `--no-tls` e formatação de alvos no estilo `role@org`.
+- Geração de SQL, análise de duração, formatação em JSON/CSV e lógica de fragmentação por hash.
+- Um respondente leve do protocolo PG Wire, construído sobre um listener `pg/net`: autenticação em texto simples e SCRAM-SHA-256, validação de passagem de DDL para `shell -c`, `billing current` e `org create`, e passagem transparente para `42501`.
+- `sslmode=allow` reconecta e faz o upgrade para TLS após o texto simples ser rejeitado com `28000`; a conexão permanece reutilizável após um erro `hash_page`.
+- Simula os endpoints PD e PG para verificar se o `doctor` retorna um código de saída diferente de zero quando um Store está offline ou sobrecarregado, a contagem de Regiões está ausente ou o TLS exigido é rejeitado.

@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-與具體 SQL 方言與儲存引擎解耦的多語言全文分詞與查詢核心，底層基於 [mcut](https://crates.io/crates/mcut) 進行中文與混合文本切詞，並結合 [lexf](https://crates.io/crates/lexf) 完成詞形歸併，同時供 `core/expr`、`engine/fts` 以及 Valkey 全文搜尋模組複用。
+一個與特定 SQL 方言及儲存引擎解耦的多語言全文詞元化與查詢核心。底層使用 [mcut](https://crates.io/crates/mcut) 對中文及混合語言文字進行詞元化，並結合 [lexf](https://crates.io/crates/lexf) 進行形態歸一化，由 `core/expr`、`engine/fts` 及 Valkey 全文搜尋模組共用。
 
 ## 主要功能
 
-- 統一 `TsConfig`（支援自動語種檢測、簡繁中文、英法德西俄阿希日韓等語種）
-- 建立與序列化 `TsVector`（保留 1-based 詞位資訊以支援 `<->` 與 `<N>` 短語距離檢索）
-- 解析並求值 `TsQuery`（前綴匹配、權重過濾、布爾與短語運算子、`ts_rank` 相關性評分）
+- 統一的 `TsConfig`（支援自動語言偵測、簡體/繁體中文，以及英語、法語、德語、西班牙語、俄語、阿拉伯語、希伯來語、日語與韓語等語言）
+- `TsVector` 的建立與序列化（保留 1 為起點的詞項位置，以支援 `<->` 與 `<N>` 短語相近性檢索）
+- `TsQuery` 的解析與求值（前綴匹配、權重篩選、布爾運算子與短語運算子，以及 `ts_rank` 相關性評分）

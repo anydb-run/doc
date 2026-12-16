@@ -1,10 +1,10 @@
 # anydb_expr
 
-Az anydb tisztán számítási skalárkifejezés-magja.
+Az anydb kizárólag számító skaláris kifejezési magja.
 
-A kifejezéseket lapos `ExprIr` szeletként fordítjuk; ugyanaz az IR egyszerre hajtja végre a nullakiosztású egysoros kiértékelést és a `fearless_simd` alapú soros mikroparti kiértékelést. A beépített függvények lefedik a PostgreSQL 19 gyakori skalár- és bővített egészfüggvényeit, valamint a JSONB-t.
+A kifejezések egy lapos `ExprIr` szeletbe fordítók; ugyanaz az IR hajtja mind a nulla-allokációs egysoros, mind a `fearless_simd`-alapú oszlopos mikro-csomag értékelést. A beépített függvények a PostgreSQL 19 gyakori skalárjait, a bővített egész számokat és a JSONB-t fedik le.
 
-Nem támaszkodik szóelemzőre, kataluszra vagy tárolómotorra, így adatbáziskapcsolat nélkül, offline is futtatható.
+Nincs függősége parserhez, katalógushoz vagy tárolómotorhoz, és adatbázis-kapcsolat nélkül is offline futtatható.
 
 ## Használat
 
@@ -12,7 +12,7 @@ Nem támaszkodik szóelemzőre, kataluszra vagy tárolómotorra, így adatbázis
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstans kifejezés: 2 + 3, közvetlenül a csak olvasható szakaszban helyezkedik el.
+// Konstans kifejezés: 2 + 3, közvetlenül az csak olvasható szegmensben található.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// A konstansok behelyettesítése fordítási időben történik.
+// A konstans-összevonás fordítási időben megtörténik.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Egysoros kiértékelés: az oszlopértékeket a kiértékelési kontextus biztosítja.
+// Egysoros értékelés: az oszlopértékeket az értékelési kontextus biztosítja.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Soros kiértékelés: ugyanaz az IR szűri a mikropartíciókat, és frissíti a kiválasztási vektort.
+// Oszlopos értékelés: ugyanaz az IR kiszűri egy mikro-csomagot, és frissíti a kiválasztási vektort.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-A teljes példa az `examples/expr.rs` fájlban található.
+Lásd a teljes példát az `examples/expr.rs` fájlban.
 
 ## Jellemzők
 
-Alapértelmezés szerint egyetlen dialektusjellemző sincs engedélyezve; csak a dialektustól független skalármag és a PostgreSQL-szemantika kerül fordításra.
+Alapértelmezés szerint nincs bekapcsolva egyetlen dialektusjellemző sem; csak a dialektusfüggetlen skaláris mag és a PostgreSQL-szemantika kerül fordításra.
 
-- `pg`: PostgreSQL-szemantika és levezetési döntések.
-- `mariadb`: MariaDB-számlálás, `ENUM`/`SET`, `YEAR`, vektoros szövegátalakítás, JSON és a `MATCH AGAINST` modul.
-- `oracle`: Oracle-specifikus függvények, többek között `NVL`, `DECODE`, `TO_CHAR`, valamint dátum- és reguláris kifejezés-ágak.
+- `pg`: PostgreSQL-szemantika és pushdown-határozás.
+- `mariadb`: MariaDB-számtan, `ENUM`/`SET`, `YEAR`, vektoros szövegátalakítás, JSON, valamint a `MATCH AGAINST` modul.
+- `oracle`: Oracle-specifikus függvények, köztük `NVL`, `DECODE`, `TO_CHAR`, valamint dátum- és reguláris kifejezési ágak.
 
-A felső szintű crate-ok csak azt a dialektust kapcsolják be, amelyet ténylegesen kiértékelnek; emiatt a Valkey és a vezérlőfelület buildjei nem fordítanak SQL-dialektusú kifejezéseket.
+Minden upstream crate csak azokat az SQL-dialektusokat engedélyezi, amelyeket ténylegesen értékel; ezért a Valkey- és a vezérlési síkhoz tartozó összeállítások nem fordítják le az SQL-dialektus-kifejezéseket.
 
-## Interfészek
+## Felületek
 
-- `ExprIr`, `ExprId`, `ExprNode`: lapos kifejezésfa, amelyben a csomópontokat és a paramétereket két külön szelet tárolja; támogatja a `'static const` konstansokat és a fordítási idejű behelyettesítést.
-- `EvalCtx`, `eval_row`: egysoros kiértékelés, rögzített veremkerettel iteratív végrehajtással; a számlálás és az összehasonlítás nem oszt ki memóriát.
-- `eval_batch`, `eval_batch_project`: soros mikroparti kiértékelés; a szűrés és az `int4`-es számlálási projekció SIMD-vel fut, frissíti a `SelVec`-et, az eredmény pedig megegyezik az egysoros kiértékeléssel.
-- `can_cast`, `type_class`: fordítási idejű konverziós mátrix, amely megkülönbözteti az implicit, a hozzárendeléses és az explicit konverziókat.
-- `FuncId`, `FUNC_BY_NAME`: a beépített függvények `phf`-alapú, tökéletesen hashelt regisztrációs táblázata.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV-levezetési szemantikai döntés; az `ExprIr` közös részkifejezéseit memoizálja, a bonyolultság `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: az oszlopok és paraméterek statikus típusai, a `numeric` pontossága, valamint a szövegrendezési szabályok.
+- `ExprIr`, `ExprId`, `ExprNode`: lapos kifejezésfa, amelyben a csomópontokat és az argumentumokat két külön szegmensben tárolják, a `'static const` konstansok és a fordítási idejű behajthatás támogatásával.
+- `EvalCtx`, `eval_row`: egysoros értékelés, amelyet iteratívan hajtanak végre rögzített veremkereten; a számtani műveletek és az összehasonlítások nem végeznek allokációt.
+- `eval_batch`, `eval_batch_project`: oszlopos mikroparti értékelés; a szűrés és az `int4` számtani projektek SIMD-et használnak, frissítik a `SelVec`-et, és olyan eredményeket produkálnak, amelyek konzisztensek az egysoros értékeléssel.
+- `can_cast`, `type_class`: fordítási idejű konverziós mátrix, amely megkülönbözteti az implicit, a hozzárendelési és az explicit konverziókat.
+- `FuncId`, `FUNC_BY_NAME`: beépített függvénynyilvántartás `phf` tökéletes hasítással.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: a TiKV-lehajtás szemantikájának meghatározása, memoizálva az `ExprIr` közös rész-kifejezései felett, `O(V + E)` bonyolultsággal.
+- `SchemaHint`, `ColumnHint`: oszlopok és paraméterek statikus típusa, `numeric` pontossága és szöveges rendezése.
 
 ## Beépített függvények
 
-- Sztringek: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; a részsztring-keresés a `memchr::memmem` alapján történik.
-- Reguláris kifejezések: csak a felhasználói reguláris operátorok és a `regexp_*` függvények használják a `regex` és a `fancy-regex` könyvtárat.
+- Karakterláncok: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; a részkarakterlánc-keresést a `memchr::memmem` támasztja alá.
+- Reguláris kifejezések: csak a felhasználó által definiált regex-operátorok és a `regexp_*` függvények használják a `regex` és a `fancy-regex` könyvtárakat.
 - Idő és UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, valamint `uuidv4` és `uuidv7`.
-- JSONB: a `->`, `->>`, `#>`, `#>>`, `@>`, `?` operátoroknak megfelelő függvények, a `sonic-rs` alapján.
-- Matematika és hash: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` stb.
-- Vektorok: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; a mikromag megegyezik a TiKV `VectorFloat32` típusával.
-- A `i8`-tól `u128`-ig terjedő bővített egész típusok túlcsordulási és nullával osztási ellenőrzését az `anydb_int` végzi.
+- JSONB: a `->`, `->>`, `#>`, `#>>`, `@>` és a `?` operátoroknak megfelelő függvények, amelyeket a `sonic-rs` támaszt.
+- Számtan és hasítás: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` és továbbiak.
+- Vektorok: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; a mikromag konzisztens a TiKV `VectorFloat32`-jével.
+- A kibővített egészekre (`i8`-tól `u128`-ig) vonatkozó túlcsordulás- és nullával való osztásellenőrzéseket az `anydb_int` könyvtárra bízzák.
 
-## TiKV-levezetés
+## TiKV-lehajtás
 
-- `ExactPushable`: olyan operátorok, amelyek szemantikája teljesen egyenértékű a TiKV-ével, többek között a háromértékű logika, az `IS NULL`, az egész- és rögzített hosszúságú bináris összehasonlítások, valamint a `vec_l2_norm` és a `vec_dims`.
-- `GuardPushable`: csak akkor vezethető le, ha a végrehajtási réteg igazolja a feltételeket. A lebegőpontos operátoroknál az operandusok és az eredmény végesnek kell lennie; az egész osztásnál az osztó nem lehet nulla, a hányados pedig nem csoroghat túl; a vektortávolságoknál az `f32`-es összesítés nem csoroghat túl; a koszinusz-távolságnál a vektorok nem lehetnek zérusak; a `numeric`-nél a pontosság nem haladhatja meg a 38-at.
-- `LocalOnly`: olyan operátorok és esetek, amelyekkel a TiKV-vel nem fenntartható konzisztencia, például lebegőpont egészre konvertálása, korlátlan vagy 38 bitet meghaladó `numeric`, reguláris `~`/`~*`, nem C-s rendezési szabályok, `JSONB` és `INET`, valamint olyan `Int128`/`Uint128`/`Uuid` literálok és ki nem cserélt paraméterek, amelyeket a TiPB fordító nem tud realizálni.
+- `ExactPushable`: olyan operátorok, amelyek szemantikája teljesen megegyezik a TiKV-ével, beleértve a háromértékű logikát, az `IS NULL`-t, az egész- és rögzített hosszúságú bináris összehasonlításokat, a `vec_l2_norm`-ot és a `vec_dims`-et.
+- `GuardPushable`: csak akkor tolható ki, ha a futtatóréteg igazolja a szükséges feltételeket. A lebegőpontos operátorokhoz véges operandumok és eredmények szükségesek; az egész számmal végzett osztáshoz nem nulla osztó és túlcsordulást nem okozó hányados kell; a vektor-távolság-operátorokhoz az `f32`-felhalmozásnak nem szabad túlcsordulnia; a koszinusz-távolság emellett nem nulla vektorokat igényel; a `numeric` típus esetén a pontosság nem haladhatja meg a 38 jegyet.
+- `LocalOnly`: olyan operátorok, amelyek nem tarthatók összhangban a TiKV-val, például a lebegőpontos egész számmá alakítás, a korlátlan vagy 38 jegynél hosszabb `numeric` értékek, a regex `~`/`~*`, a nem-C kollációk, a `JSONB` és az `INET`, valamint az `Int128`/`Uint128`/`Uuid` literálok és a TiPB-kompilátor által ki nem adható, fel nem váltott paraméterek.
 
 ## Szemantika
 
-- Háromértékű logika: az `AND` és az `OR` rövidzárlatos; a `NOT`, az `IS [NOT] DISTINCT FROM`, a `CASE`, a `COALESCE`, a `NULLIF` a PostgreSQL-szel megegyezik.
-- Túlcsordulás esetén `22003`, nullával való osztás esetén `22012` hiba kerül visszaadásra.
-- A parti szűrés csak azokat a sorokat tartja meg, amelyek eredménye `TRUE`; a meglévő kiválasztási vektorokkal bitenkénti metszetet képez.
+- Háromértékű logika: az `AND` és az `OR` rövidzárlatos; a `NOT`, az `IS [NOT] DISTINCT FROM`, a `CASE`, a `COALESCE` és a `NULLIF` a PostgreSQL szemantikáját követi.
+- A túlcsordulás `22003`-at, a nullával történő osztás pedig `22012`-t eredményez.
+- A kötegelt szűrés csak azokat a sorokat tartja meg, amelyek eredménye `TRUE`; a meglévő kiválasztási vektort bitenként metszi.

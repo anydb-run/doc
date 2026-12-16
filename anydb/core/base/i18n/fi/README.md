@@ -1,32 +1,32 @@
 # anydb_base
 
-anydb:n kaikkien tasojen yhteiset perustyyppit: tenant- ja objektitunnisteet, käyttöoikeusbitit, avainväli, versiotunniste, PostgreSQL-numerot, nollakopiointiin perustuvat `Datum`-arvot, sarakemuotoiset mikroerät sekä yhtenäiset virheet.
+Perustason tyypit, joita jaetaan kaikilla anydb:n kerroksilla: organisaatio- ja objektidentifikaattorit, käyttöoikeusbitit, avainalueet, versiotiimisteemat, PostgreSQL-numerotyypit, nollakopiointinen `Datum`, sarakemuotoiset mikropaketit sekä yhtenäiset virheetyypit.
 
-Se riippuu ainoastaan moduulista `anydb_int` eikä suorita I/O-toimintoja. Ylemmät tasot käyttävät sitä tenant-eristämisen, avaintilan rajojen, online-tyyppien sekä epäonnistumisseemantiikan kuvaamiseen.
+Se riippuu ainoastaan moduulista `anydb_int` eikä suorita I/O-toimintoja. Ylemmät kerrokset käyttävät sitä organisaatioiden eristyksen, avainavaruuden rajojen, siirtoformaattien ja virheiden semantiikan kuvaamiseen.
 
-`OwnedDatum`, `SqlDecimal` sekä aikaleimatyyppi ovat samanaikaisesti SQL-moottorin, `core/tuple`-rivikoodauksen ja `kv/tikv`-dekoodauspolun käytössä, joten suuren tarkkuuden desimaalit ja ajasta riippuvat ominaisuudet säilyvät crate-tasolla jaettavina eikä niitä jaeta ominaisuuksina SQL-dialektien mukaan.
+`OwnedDatum`, `SqlDecimal` ja aikaleimatyyppien tyyppejä käytetään samanaikaisesti SQL-moottorissa, `core/tuple`-rivikoodauksessa sekä `kv/tikv`-dekoodauspolussa. Suurtarkkuusdesimaalien ja ajan riippuvuudet säilytetään siksi jaettuina crate-tasolla, eikä niitä jaeta ominaisuuksiin SQL-dialektikohtaisesti.
 
 ## Käyttö
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
 fn main() -> Result<(), Error> {
-  // Tenant 0 on varattu järjestelmähakemistolle; liiketoimintatenantien on oltava nollasta poikkeavia.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+  // Organisaatio 0 on varattu järjestelmäluettelolle; liiketoimintaorganisaatioiden arvon tulee olla nollasta poikkeava.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
-  // Puoliavoin väli [prefix, strinc(prefix)); täysin 0xFF:stä koostuva etuliite ulottuu avaintilan loppuun asti.
+  // Puoliavoinen väli [prefix, strinc(prefix)); kaikkia 0xFF-arvoja sisältävä etuliite ulottuu avainavaruuden loppuun asti.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
-  // PostgreSQL numeric tukee NaN-arvoja sekä positiivista ja negatiivista ääretöntä.
+  // PostgreSQL-numerotyyppi tukee NaN-arvoja sekä positiivista ja negatiivista ääretöntä.
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // Sarakemuotoiset mikroerät tallentavat kiinteäleveyssarakkeita ja käyttävät erillistä bittikuvaa tyhjien arvojen merkitsemiseen.
+  // Sarakemuotoiset mikropaketit tallentavat kiinteäleveydisiä sarakkeita ja käyttävät erillistä bittikuvaa nollarvujen merkitsemiseen.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -34,62 +34,62 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Rajapinnat
+## Käyttöliittymä
 
-### Tunnisteet ja käyttöoikeudet
+### Identiteetti ja käyttöoikeudet
 
-- `TenantId`: `u64`-tyyppinen tenant-tunniste; `SYS` vastaa arvoa 0 ja on varattu järjestelmähakemistolle. `check_user` torjuu järjestelmätenantit.
-- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId` ja `Oid`: nelitason nimennäköavaruuden ja hakemisto-objektien tunnisteet (`ScopeId` käytetään Mode A:n jaettujen mallien etuliite-eristykseen, ja `ColId` toimii samalla Fory Tag ID:nä).
-- `RoleScope`: roolin hallinnollinen laajuus: `ClusterSuperuser`, `TenantAdmin` ja `DatabaseScoped`. Määritelmä on ainutlaatuinen koko varastossa, ja `to_u8` / `from_u8` palvelevat metatietojen koodausta ja dekoodausta.
-- `StorageEpoch`: tallennuksen sukupolvi; `advance` käytetään O(1)-leikkaamiseen ja vanhojen tehtävien eristämiseen.
-- `PrivFlag`: käyttöoikeusbitit `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` ja `MAINTAIN`. Ne tukevat bittikohtaisia operaatioita sekä `ALL`-yhdistelmää.
+- `OrgId`: `u64`-tyyppinen organisaation tunnus; `SYS` vastaa arvoa 0 ja on varattu järjestelmäluettelolle. `check_user` hylkää järjestelmäorganisaation.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: nelitasoinen nimikeavaruuden ja luetteloiden objektien tunnus (`ScopeId` tarjoaa Mode A -jaettujen mallien alkuosan eristyksen; `ColId` toimii myös Fory Tag -tunnuksena).
+- `RoleScope`: roolin hallinnollinen laajuus — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. Se on ainoa määritelmä koko repositoriossa; `to_u8` / `from_u8` tarjoavat metatietojen koodaus- ja dekoodaustoiminnot.
+- `StorageEpoch`: tallennusgeneraatio. `advance`-toimintoa käytetään O(1)-leikkaamiseen sekä vanhentuneiden tehtävien eristämiseen.
+- `PrivFlag`: käyttöoikeusbitit `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` ja `MAINTAIN` -toiminnoille, tukien bittikohtaiset operaatiot ja `ALL`-yhdistelmän.
 
-### Tallennuksen tasot
+### Tallennuskerrosten rakenne
 
-- `StorageTier`: `Hot`, `Hybrid` ja `Cold`; lämpimän polun oletusarvo on `Hot`.
-- `TierWritePolicy`: `ReadWrite`, `AppendOnly` ja `ReadOnly`.
-- `TierPolicy`: kopioinnin taso- ja kirjoituskäytännöt; `HOT_ONLY` on kustannukseton oletusarvo, ja `is_hot_only` sekä `allows_write` ovat `const fn`-funktioita. Sekä `Cold` että `ReadOnly` torjuvat kirjoitukset.
+- `StorageTier`: `Hot`, `Hybrid`, `Cold`; hot-reitti käyttää oletuksena `Hot`-tasoa.
+- `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+- `TierPolicy`: `Copy`-toiminnon kerrostus- ja kirjoituskäytäntö; `HOT_ONLY` on nollakustannuksinen oletus; `is_hot_only` ja `allows_write` ovat `const fn`-funktioita; sekä `Cold` että `ReadOnly` torjuvat kirjoitukset.
 
-### Avainvälit
+### Avainalueet
 
-- `KeyBound`: kolme päätepistetyyppiä: `Unbounded`, `Included` ja `Excluded`.
-- `KeyRange`: puoliavoin väli `[begin, end)`, jolla ovat saatavilla `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` ja `fingerprint`.
-- `strinc`: etuliitteen välitön seuraaja; tyhjästä etuliitteestä tai täysin `0xFF`:stä koostuvasta etuliitteestä palautetaan `None`.
+- `KeyBound`: kolme päätepistetyyppiä — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: puoliksi avoin väli `[begin, end)`; tarjoaa metodit `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` ja `fingerprint`.
+- `strinc`: etuliitteen välitön seuraaja; palauttaa `None`, jos etuliite on tyhjä tai koostuu pelkästään `0xFF`-tavoista.
 
-### Versiot ja avaintila
+### Versio ja avainavaruus
 
-- `Tso`: TiKV PD:n osoittama 64-bittinen monotoninen Timestamp Oracle (korkeat 46 bittiä fysikaalisia millisekunteja + matalat 18 bittiä loogista laskuria). Tarjoaa `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
-- `KeyspaceId`: tarkistaa TiKV API v2:n 24-bittisen klusterin keyspace-ID:n (yläraja `MAX_KEYSPACE_ID = 0x00FF_FFFF`). `api_v2_prefix` tuottaa 4 tavun `[b'x', b2, b1, b0]`; `api_v2_upper_bound` antaa eksklusiivisen ylärajan, ja viimeisen keyspace-tunnuksen yhteydessä palautetaan `[b'y']` TiKV:n ei-tyhjän `end_key`-säännön mukaisesti.
-- `KeyPrefix`: sisäiseen pinoon tallennettavan fyysisen avaimen etuliite (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), jolla ovat saatavilla `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` ja `range`.
-- `RootScope`: TiKV-klusterin tason juuri-eristysalue, johon kuuluvat `Default` (`"anydb"`), `Named` (rakennetaan nimellä ja tarkistetaan, ettei se ole tyhjä eikä sisällä merkkiä `'/'`) sekä `Id(KeyspaceId)`.
+- `Tso`: TiKV PD:n allokeroima 64-bittinen monotoninen aikaleimaorakeli (46 korkeinta bittiä fysikaalista millisekuntia + 18 alinta bittiä looginen laskuri); tarjoaa metodit `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+- `KeyspaceId`: validoi TiKV API v2:n 24-bittisen klusterin avainavaruustunnuksen (yläraja `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` tuottaa 4 tavua `[b'x', b2, b1, b0]`; `api_v2_upper_bound` antaa eksklusiivisen ylärajan ja palauttaa `[b'y']` viimeiselle avainavaruudelle TiKV:n ei-tyhjän `end_key`-säännön mukaisesti.
+- `KeyPrefix`: fysikaalinen avainetuliite inline-keekossa (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); tarjoaa metodit `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` ja `range`.
+- `RootScope`: TiKV:n klusteritason juurisolatusalue, johon kuuluvat `Default` (`"anydb"`), `Named` (luodaan `named`-funktiolla; validoidaan niin, ettei se ole tyhjä eikä sisällä merkkiä `'/'`) ja `Id(KeyspaceId)`.
 
-### Numerot ja tyypit
+### Luvut ja tyypit
 
-- `PgNumeric`: äärellinen desimaaliluku sekä `NaN`, `Infinity` ja `-Infinity`. Järjestys noudattaa PostgreSQLia, ja tuki kattaa jäsennyksen, muotoilun sekä puoliksi nollasta poispäin tapahtuvan pyöristyksen.
-- `SqlType`: PostgreSQL 19:n sisäänrakennetut tyypit sekä merkitsemättömät ja suuren tarkkuuden laajennustyypit (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), lisäksi MariaDB:n ja Oracle:n `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` ja `clob`. `oid` / `from_oid` tarjoavat kaksisuuntaisen kartoituksen, ja laajennustyypeille on saatavilla sekä positiivinen että käänteinen taulukko-OID-kartoitus.
-- `OidMap`: PostgreSQL:n alkuperäiset OID:t sekä kiinteä laajennusalue `EXT_BASE`.
+- `PgNumeric`: äärelliset desimaaliluvut sekä `NaN`, `Infinity` ja `-Infinity`; järjestys noudattaa PostgreSQLa; tukee muuntamista, muotoilua ja puoleen poispäin nollasta pyöristystä.
+- `SqlType`: PostgreSQL 19:n sisäänrakennetut tyypit, merkitsemättömät ja laajennetut laajat tyypit (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), lisäksi MariaDB:n ja Oraclen `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` toteuttavat kaksisuuntaisen muuntamisen, ja laajennetut tyypit sisältävät myös eteen- ja taaksepäin suuntautuvat taulukko-OID-kuvaukset.
+- `OidMap`: PostgreSQL:n natiivit OID-tunnukset ja kiinteä laajennusalue `EXT_BASE`.
 
 ### Datamalli
 
-- `Datum<'a>`: lainaa tekstiä, tavujonoja ja numeroita nollakopiointidekoodauksella. Lisäksi saatavilla ovat `Date` (Unix-ajanlaskun päivämäärä), `Time` / `TimeTz` (mikrosekunnit), `Interval`, `Vector`, `Oid` ja `Jsonb`.
-- `OwnedDatum`: omistaa tekstiä, tavujonoja ja vektoreita sekä voi lainata niitä uudelleen `Datum`-arvoina.
-- `PgInterval`: PostgreSQLin `interval`-tyypin kolmiosainen esitys: kuukaudet, päivät ja mikrosekunnit. Kuukaudet ja päivät ovat kalenterimääräisiä eikä niitä tulkita kiinteiksi ajanjaksoiksi.
-- `RowSlice<'a>`: `SmallVec`:n rivi, joka sisältää 16 arvoa suorana muistissa.
-- `BatchChunk`: vakioleveydellinen sarakkepuskuri, null-biittimaski ja `SelVec`-aktiivisten rivien valinta; `SelVec` tukee kaikkien rivien valintaa ja biittimaskia.
+- `Datum<'a>`: lainaa tekstiä, bittimerkkijonoja ja numeerisia arvoja kopioimatta niitä nollakustannuksiseen dekoodaukseen; sisältää lisäksi `Date` (päivät Unix-ajanlaskun alusta), `Time` / `TimeTz` (mikrosekunnit), `Interval`, `Vector`, `Oid` ja `Jsonb`.
+- `OwnedDatum`: omistaa tekstiä, bittimerkkijonoja ja vektoreita, ja sen voi lainata uudelleen `Datum`-tyyppisenä.
+- `PgInterval`: PostgreSQLin `interval`-tyypin kolmiosainen esitys kuukausina, päivinä ja mikrosekunteina, joissa kuukaudet ja päivät ovat kalenteriperusteisia määriä eivätkä kiinteitä kestomääriä.
+- `RowSlice<'a>`: Rivi, joka sisällyttää 16 arvoa `SmallVec`-tietorakenteeseen.
+- `BatchChunk`: Kiinteäleveysinen sarakememuistin puskuri, null-bittikartta ja `SelVec` aktiivisten rivien valintaan; `SelVec` tukee kaikkien rivien valintaa ja bittimaskia.
 
 ### Aikakatkot
 
-- `TimeoutKind`: viisi aikakatkotyyppiä: lause, transaktio, transaktion sisäinen joutilaanaolo, lukon odotus ja istunnon joutilaanaolo. `sqlstate` ja `message` vastaavat PostgreSQL 19:n SQLSTATE-arvoa ja alkuperäistä virhetekstiä, ja `is_fatal` erottaa `ERROR`- ja `FATAL`-tapahtumat toisistaan.
-- `TimeoutCeiling`: vuokralaisen, tietokannan tai käyttäjäroolin tasolla asetettu ehdoton yläraja. `strict_multi_tenant` määrittää oletusarvon monivuokralaisisolulle; `0` tarkoittaa, ettei kyseisellä tasolla ole rajoitusta. `validate_child` hylkää vanhemman tason rajoitusta väljemmän alimman tason määrityksen, ja `validate_explicit_set` hylkää vanhemman tason ollessa nollasta poikkeava sekä rajat ylittävät arvot että eksplisiittisen `0`-arvon (sen sijaan käytetään `RESET`-perintää). `clamp_to` kiristää olemassa olevaa määritystä ajonaikaisesti vanhemman tason mukaisesti.
-- `TimeoutCfg`: istunnon pyytämät aikakatkot. `0` tarkoittaa, ettei aikakatkua ole pyydetty, eikä sitä voida ohittaa, jos mikään yläraja on nollasta poikkeava.
-- `EffectiveTimeout`: `resolve` valitsee istunnon pyynnön sekä vuokralaisen, tietokannan ja käyttäjäroolin yhteensä neljän tason pienimmän nollasta poikkeavan arvon. `lock_ttl_cap_ms` määräytyy ainoastaan kolmen jälkimmäisen tason perusteella, eikä prosessitasolla ole yleistä ylärajaa.
-- `resolve_conn_limit`: valitsee vuokralaisen, tietokannan ja käyttäjäroolin kolmen tason pienimmän voimassa olevan yhteysrajan. `0` ja negatiiviset arvot tarkoittavat, ettei kyseisellä tasolla ole rajoitusta tai että raja periytyy. Jos mikään kolmesta tasosta ei aseta rajoitusta, palautetaan `0`.
-- `TimeoutBudget`: lauseen, transaktion ja lukon kolmen `Instant`-päättymisajan ryhmä. Se tarjoaa `effective_deadline`, `remaining_ms`, `remaining_dur` ja `expired_kind`. Tasatilanteessa lukko saa etusijan, ja transaktion aikakatkosta ilmoitetaan ensin, koska se on `FATAL`.
+- `TimeoutKind`: Viisi aikakatkoryhmää: lausunto, transaktio, transaktiossa seisonta, lukituksen odotus ja istunnon seisonta. `sqlstate` ja `message` vastaavat PostgreSQL 19:n SQLSTATE-arvoa ja alkuperäistä viestitekstiä; `is_fatal` erottaa `ERROR`-virheet `FATAL`-virheistä.
+- `TimeoutCeiling`: Organisaation, tietokannan tai käyttäjäroolin tasolla asetettu ehdoton yläraja. `strict_multi_org` määrittää oletusarvon usean organisaation eristykseen; `0` tarkoittaa, ettei kyseisellä tasolla ole rajoitusta. `validate_child` hylkää lapsitason asetuksen, jos se on vanhempaa tasoa löysempi; `validate_explicit_set` hylkää sekä alueen ulkopuoliset arvot että eksplisiittisen `0`-arvon, kun vanhempi taso ei ole nolla (käytä `RESET`-asetusta perimään); `clamp_to` kiristää olemassa olevia asetuksia ajonaikaisesti vanhemman tason ylärajaksi.
+- `TimeoutCfg`: Istunnon pyytämä aikakatkuarvo; `0` tarkoittaa, ettei aikakatkua ole pyydetty eikä se voi ohittaa nollasta poikkeavaa ylärajaa.
+- `EffectiveTimeout`: `resolve` valitsee pienimmän nollasta poikkeavan arvon neljästä tasosta: istunnon pyyntö, organisaatio, tietokanta ja käyttäjärooli; `lock_ttl_cap_ms` määräytyy ainoastaan kolmen jälkimmäisen tason perusteella ilman prosessikohtaista globaalia ylärajaa.
+- `resolve_conn_limit`: Valitsee pienimmän tehokkaan yhteysrajan organisaation, tietokannan ja käyttäjäroolin tasoista; `0` tai negatiivinen arvo tarkoittaa kyseisellä tasolla rajoittamattomuutta tai perimistä. Jos mikään kolmesta tasosta ei aseta rajoitusta, palautetaan `0`.
+- `TimeoutBudget`: Kolme `Instant`-tyypin aikarajojen joukkoa lausunnoille, transaktioille ja lukituksille; tarjoaa `effective_deadline`, `remaining_ms`, `remaining_dur` ja `expired_kind`. Tasapelin sattuessa lukitusten aikakatkut menevät etusijalle; transaktioiden aikakatkut tuodaan esiin ensimmäisinä, koska ne ovat `FATAL`-luokkaa.
 
-### Virheet ja työkalut
+### Virheet ja apuvälineet
 
-- `Error`: luokiteltu virhe. `sqlstate` vastaa PostgreSQL SQLSTATE-arvoa, `is_retryable` merkitsee uudelleenprosoitettavaa ristiriitaa ja `to_pg_diag` muuntaa virheen verkkodiagnostiikkatietueeksi.
-- `PgDiag`: kartoittaa PostgreSQL v3:n `ErrorResponse`-viestin `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d`-kentät. Tarjoaa `with_detail`, `with_hint`, `with_position`, `with_object` sekä usein esiintyvien virheiden rakentajat.
-- `pg_err`: `tool/pgErrSync.js`-työkalun PostgreSQL 19:stä generoimat 269 SQLSTATE-vakiota ja 3 603 virhepohjaa. `lookup_errmsg_sqlstate` etsii viestejä kirjaimellisten osien perusteella ja palauttaa vastaavan SQLSTATE-arvon.
-- `Result<T>`: tulosalias, joka käyttää aina `Error`-tyyppiä.
-- `crc32` ja `now_us`: tallennusten validointi ja karkean resoluution mikrosekuntikello.
+- `Error`: Luokitellut virheet. `sqlstate` vastaa PostgreSQLin SQLSTATE-arvoa, `is_retryable` merkitsee uudelleenkokeiltavissa olevat ristiriidat ja `to_pg_diag` muuntaa virheen verkkoon lähetettäväksi diagnostiikkatietueeksi.
+- `PgDiag`: Kartoittaa PostgreSQLin v3 `ErrorResponse`-rakenteen `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d`-kentät; tarjoaa `with_detail`, `with_hint`, `with_position`, `with_object` sekä konstruktorit yleisille virhetapauksille.
+- `pg_err`: 269 SQLSTATE-vakioarvoa ja 3 603 virheviestin mallia, jotka on generoitu PostgreSQL 19:stä työkalulla `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` vertaa viestejä kirjaimellisten osien perusteella ja palauttaa SQLSTATE-koodin.
+- `Result<T>`: Tuloksen alias, joka käyttää aina `Error`-tyyppiä.
+- `crc32`, `now_us`: Tallentaa tietueiden tarkistussummat ja tarjoaa karkean rakeisuuden kello mikrosoluutin resoluutiolla.

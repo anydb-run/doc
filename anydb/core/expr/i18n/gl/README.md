@@ -1,10 +1,10 @@
 # anydb_expr
 
-Núcleo de expresións escalares puramente computacionais de anydb.
+O núcleo de expresións escalares de cálculo puro de anydb.
 
-As expresións compílanse nunha rebanada plana `ExprIr`; a mesma IR impulsa tanto a avaliación dunha soa liña sen asignacións coma a avaliación columnar en microlotes baseada en `fearless_simd`. As funcións integradas abrangen as escalares de uso habitual en PostgreSQL 19, os enteiros estendidos e o JSONB.
+As expresións compílanse nunha fatia plana de `ExprIr`; o mesmo IR permite tanto a avaliación dunha soa fila sen asignación de memoria como a avaliación de microlotes columnares baseada en `fearless_simd`. As funcións integradas abranguen as escalares habituais de PostgreSQL 19, enteiros estendidos e JSONB.
 
-Non depende de ningún analizador, catálogo nin motor de almacenamento, polo que pode executarse en liña sen conexión á base de datos.
+Non depende dun analizador, dun catálogo nin dun motor de almacenamento, e pode executarse sen conexión á base de datos.
 
 ## Uso
 
@@ -12,7 +12,7 @@ Non depende de ningún analizador, catálogo nin motor de almacenamento, polo qu
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Expresión constante: 2 + 3, residente directamente nun segmento de só lectura.
+// Expresión constante: 2 + 3, reside directamente no segmento de só lectura.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// A redución de constantes realízase en tempo de compilación.
+// A dobreaxe de constantes complétase no momento da compilación.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Avaliación dunha soa liña: os valores das columnas son proporcionados polo contexto de avaliación.
+// Avaliación dunha soa fila: os valores das columnas son proporcionados polo contexto de avaliación.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Avaliación columnar: a mesma IR filtra os microlotes e actualiza o vector de selección.
+// Avaliación columnar: o mesmo IR filtra un microlote e actualiza o vector de selección.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-O exemplo completo está en `examples/expr.rs`.
+Consulte `examples/expr.rs` para ver un exemplo completo.
 
 ## Funcionalidades
 
-Por defecto non se activa ningunha funcionalidade dialectal; só se compilan o núcleo escalar independente do dialecto e a semántica de PostgreSQL.
+De maneira predeterminada, non se activa ningunha funcionalidade de dialecto; só se compilan o núcleo escalar independente do dialecto e a semántica de PostgreSQL.
 
-- `pg`: semántica de PostgreSQL e determinación da descida.
-- `mariadb`: aritmética de MariaDB, `ENUM`/`SET`, `YEAR`, conversións de texto vectorial, JSON e módulo `MATCH AGAINST`.
-- `oracle`: funcións específicas de Oracle, incluídas `NVL`, `DECODE`, `TO_CHAR`, datas e desviacións de expresións regulares.
+- `pg`: semántica de PostgreSQL e determinación do pushdown.
+- `mariadb`: aritmética de MariaDB, `ENUM`/`SET`, `YEAR`, conversión de texto vectorial, JSON e o módulo `MATCH AGAINST`.
+- `oracle`: funcións específicas de Oracle, incluídas `NVL`, `DECODE`, `TO_CHAR` e as ramas de datas e expresións regulares.
 
-Cada crate de nivel superior activa só os dialectos que realmente avalía; por iso, as compilacións de Valkey e do plano de control non compilan expresións dialectais de SQL.
+Cada crate upstream activa só os dialectos que realmente avalia; as compilacións de Valkey e do plano de control polo tanto non compilan expresións de dialectos SQL.
 
 ## Interfaces
 
-- `ExprIr`, `ExprId`, `ExprNode`: árbore de expresións plana, con nós e parámetros almacenados en dúas rebanadas separadas; admite constantes `'static const` e redución en tempo de compilación.
-- `EvalCtx`, `eval_row`: avaliación dunha soa liña, executada mediante iteración cun marco de pilha fixo; a aritmética e as comparacións non realizan asignacións.
-- `eval_batch`, `eval_batch_project`: avaliación columnar en microlotes; o filtrado e a proxección aritmética con `int4` empregan SIMD, actualizan `SelVec` e producen resultados idénticos aos da avaliación dunha soa liña.
-- `can_cast`, `type_class`: matriz de conversións en tempo de compilación, que distingue entre implícitas, de asignación e explícitas.
-- `FuncId`, `FUNC_BY_NAME`: rexistro de funcións incorporadas con hash perfecto `phf`.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: determinación da semántica de empuxamento a TiKV, con memoización de subexpresións comúns en `ExprIr`, complexidade `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: tipo estático das columnas e parámetros, precisión de `numeric` e regras de ordenación de texto.
+- `ExprIr`, `ExprId`, `ExprNode`: unha árbore de expresións plana onde os nós e os argumentos almacénanse en dous vectores separados, permitindo constantes `'static const` e pliegamento en tempo de compilación.
+- `EvalCtx`, `eval_row`: avaliación dunha soa fila executada iterativamente nun marco de pila fixo; as operacións aritméticas e as comparacións non realizan allocation.
+- `eval_batch`, `eval_batch_project`: avaliación de micro-lotes por columnas; o filtrado e as proxeccións aritméticas de `int4` usan SIMD, actualizan o `SelVec` e xeran resultados coherentes coa avaliación dunha soa fila.
+- `can_cast`, `type_class`: unha matriz de casteo en tempo de compilación que distingue castes implícitos, de asignación e explícitos.
+- `FuncId`, `FUNC_BY_NAME`: un rexistro de funcións integrais que usa `phf` con hash perfecto.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: determinación da semántica de pushdown de TiKV, memoizada sobre subexpresións comúns en `ExprIr` cunha complexidade de `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: tipo estático, precisión de `numeric` e colocación de texto para columnas e parámetros.
 
-## Funcións incorporadas
+## Funcións integrais
 
-- Cadras de caracteres: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; a busca de subcadenas baséase en `memchr::memmem`.
-- Expresións regulares: só os operadores rex regulares de usuario e as funcións `regexp_*` utilizan `regex` e `fancy-regex`.
-- Temporal e UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, así como `uuidv4`, `uuidv7`.
-- JSONB: funcións correspondentes a `->`, `->>`, `#>`, `#>>`, `@>`, `?`, baseadas en `sonic-rs`.
-- Matemáticas e hashes: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32`, entre outros.
-- Vectores: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; coherentes co microkernel e con TiKV `VectorFloat32`.
-- As comprobacións de desbordo e división por cero para os enteiros estendidos desde `i8` ata `u128` deleganse en `anydb_int`.
+- Cadeas: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; a busca de subcadeas está respaldada por `memchr::memmem`.
+- Expresións regulares: só os operadores regex definidos polo usuario e as funcións `regexp_*` usan `regex` e `fancy-regex`.
+- Tempo e UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, así como `uuidv4` e `uuidv7`.
+- JSONB: funcións que corresponden a `->`, `->>`, `#>`, `#>>`, `@>`, e `?`, respaldadas por `sonic-rs`.
+- Matemáticas e hash: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32`, entre outras.
+- Vectores: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; o micro-núcleo é coherente co `VectorFloat32` de TiKV.
+- As comprobacións de desborde e división por cero para enteiros estendidos (`i8` ata `u128`) deleganse en `anydb_int`.
 
-## Empuxamento a TiKV
+## Pushdown de TiKV
 
-- `ExactPushable`: operadores semanticamente equivalentes, como a lóxica de tres valores, `IS NULL`, comparacións de enteiros e binarios de lonxitude fixa, `vec_l2_norm` e `vec_dims`.
-- `GuardPushable`: requírese que a capa de execución demostre condicións antes do empuxamento. Os operadores de coma flotante requiren que os operandos e o resultado sexan finitos; a división enteira requiren que o divisor non sexa cero e que o cociente non se desborde; as distancias vectoriais requiren que a acumulación en `f32` non se desborde; a distancia cosén require ademais vectores non nulos; `numeric` require que a precisión non exceda 38.
-- `LocalOnly`: operadores que non poden manterse consistentes con TiKV, como a conversión de coma flotante a enteiro, `numeric` sen límite ou con máis de 38 díxitos, expresións regulares `~`/`~*`, regras de ordenación non C, `JSONB` e `INET`, así como literais `Int128`/`Uint128`/`Uuid` que o compilador de TiPB non pode xerar e parámetros non substituídos.
+- `ExactPushable`: operadores cuxa semántica é totalmente equivalente á de TiKV, incluíndo lóxica de tres valores, `IS NULL`, comparacións enteira e binaria de lonxitude fixa, `vec_l2_norm` e `vec_dims`.
+- `GuardPushable`: empurrable só despois de que a capa de execución comprove as condicións necesarias. Os operadores de coma flotante requiren que os operandos e os resultados sexan finitos; a división enteira require un divisor non nulo e un cociente que non desborde; os operadores de distancia vectorial requiren que a acumulación en `f32` non desborde; a distancia coseno require, ademais, vectores non nulos; `numeric` require que a precisión non supere os 38 díxitos.
+- `LocalOnly`: operadores que non se pode manter coherentes con TiKV, como a conversión de coma flotante a enteiro, valores `numeric` illimitados ou de máis de 38 díxitos, expresións regulares `~`/`~*`, colacións non-C, `JSONB` e `INET`, así como literais de `Int128`/`Uint128`/`Uuid` e parámetros non substituídos que o compilador TiPB non pode emitir.
 
 ## Semántica
 
-- Lóxica de tres valores: `AND` e `OR` con avaliación de curto circuíto; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` consistentes con PostgreSQL.
-- O desbordo devolve `22003`; a división por cero devolve `22012`.
-- O filtrado por lotes só retén as filas cuxo resultado é `TRUE`; os vectores de selección existentes tómanse en intersección bit a bit.
+- Lóxica de tres valores: `AND` e `OR` resólven por cortocircuíto; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` e `NULLIF` seguen a semántica de PostgreSQL.
+- O desbordamento devolve `22003`; a división por cero devolve `22012`.
+- A filtraxe por lotes só mantén as filas cuxo resultado é `TRUE`; un vector de selección existente interese bit a bit.

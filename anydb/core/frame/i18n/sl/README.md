@@ -1,8 +1,8 @@
 # anydb_frame
 
-Adaptivni stiskalni okvirji, ki za zapise, strani in prelitvene datoteke zagotavljajo kodiranje LZ4 s preverjanjem celovitosti CRC32.
+Adaptivni kompresijski okvirji, ki zagotavljajo LZ4 kodiranje s CRC32 preverjanjem celovitosti zapisov, strani in datotek prelivanja.
 
-Kratke in nestisljive obremenitve se ohranijo nespremenjene; okvir se doda le, če stiskanje dejansko prinese korist. Glava okvirja beleži prvotno dolžino in IEEE CRC-32; med razpakiranjem se enotno preverijo čarobna številka, različica, dolžina in kontrolna vsota, s čimer se odkrijejo skrajšanja in poškodbe. Privzeta zgornja meja razstisnjenih podatkov je 64 MiB.
+Kratke in nestisljive vsebine se shranijo nespremenjene; okvir se doda le, ko kompresija dejansko prinese korist. V glavi okvirja sta zapisana prvotna dolžina in IEEE CRC-32. Ob razpakiranju se preverijo čarobna številka, različica, dolžina in kontrolna vsota, s čimer zaznamo skrajšanje in poškodbe. Privzeta največja velikost razpakiranih izhodnih podatkov je 64 MiB.
 
 ## Uporaba
 
@@ -10,27 +10,27 @@ Kratke in nestisljive obremenitve se ohranijo nespremenjene; okvir se doda le, �
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Pakiranje");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Razpakiranje") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Stisljive obremenitve dobijo okvir"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Pogosti klici lahko ponovno uporabijo isti blok predpomnilnika:
+Pri pogostih klicih ponovno uporabite isti medpomnilnik:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Pakiranje");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
-## Vmesniki
+## Vmesnik
 
-- `Frame::pack_adaptive`: kratke in nestisljive obremenitve vrne nespremenjene; obremenitve, ki se začnejo s čarobno številko okvirja, vedno dobijo okvir, da ostanejo obliki ločljivi.
-- `Frame::pack_adaptive_into`: zapiše v predpomnilnik kličočega koda in za ponovno uporabo predpomnilnika za stiskanje uporabi ločeno polje `scratch`; pri ponovnem stiskanju podatkov enake velikosti ga ni več treba ponastavljati na nič.
-- `Frame::unpack`: vhod brez okvirja se neposredno posodi, vhod z okvirjem pa po razstiskanju vrne lastno sekvenco bajtov.
+- `Frame::pack_adaptive`: Kratke in nestisljive vsebine se vrnejo nespremenjene; surove vsebine, ki se začnejo s čarobno številko okvirja, se vedno ovijejo v okvir, kar zagotavlja, da je mogoče obliki razlikovati.
+- `Frame::pack_adaptive_into`: Podatke zapiše v medpomnilnik kliceča in preko ločenega medpomnilnika `scratch` ponovno uporabi kompresijski medpomnilnik; pri ponovljeni kompresiji enake velikosti medpomnilnika ne ponovno izniči.
+- `Frame::unpack`: Nepakirani vhod se neposredno posodi; pakirani vhod se razpakira in vrne kot lastniški bajti.

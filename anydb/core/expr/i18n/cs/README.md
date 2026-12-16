@@ -1,10 +1,10 @@
 # anydb_expr
 
-Jádro čistě výpočetních skalárních výrazů pro anydb.
+Jádro skalárních výrazů pro čistě výpočetní zpracování v anydb.
 
-Výrazy se kompilují do plochého řezu `ExprIr`; tentýž IR zároveň pohání bezalokační vyhodnocování jednotlivých řádků i sloupcové mikrodávkové vyhodnocování založené na `fearless_simd`. Vestavěné funkce pokrývají běžné skalární funkce PostgreSQL 19, rozšířené celočíselné typy a JSONB.
+Výrazy se kompilují do plochého řezu typu `ExprIr`; stejná IR řídí jak vyhodnocování jednotlivých řádků bez alokace paměti, tak sloupcové vyhodnocování mikrodávek založené na `fearless_simd`. Vestavěné funkce zahrnují běžné skalární funkce PostgreSQL 19, rozšířené celočíselné typy a JSONB.
 
-Nezávisí na parseru, katalogu ani úložném enginu a lze jej spouštět offline bez připojení k databázi.
+Nemá žádnou závislost na parseru, katalogu ani úložném enginu a může běžet offline bez připojení k databázi.
 
 ## Použití
 
@@ -12,7 +12,7 @@ Nezávisí na parseru, katalogu ani úložném enginu a lze jej spouštět offli
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstantní výraz: 2 + 3, přímo umístěný do čtecí sekce.
+// Konstantní výraz: 2 + 3, uložený přímo v segmentu určeném pouze ke čtení.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Konstantní skládání probíhá během kompilace.
+// Konstantní skládání je dokončeno již během kompilace.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Vyhodnocení jednotlivého řádku: hodnoty sloupců poskytuje kontext vyhodnocování.
+// Vyhodnocení jednotlivého řádku: hodnoty sloupců jsou poskytnuty kontextem vyhodnocování.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Sloupcové vyhodnocování: tentýž IR filtruje mikrodávku a aktualizuje vektor výběru.
+// Sloupcové vyhodnocení: stejná IR odfiltruje mikrodávkový soubor a aktualizuje vektor výběru.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -66,44 +66,44 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 
 Úplný příklad najdete v `examples/expr.rs`.
 
-## Funkcionality
+## Funkce
 
-Ve výchozím nastavení není povolena žádná dialektová funkcionality; kompilují se pouze dialektově nezávislá skalární jádra a sémantika PostgreSQL.
+Ve výchozím nastavení nejsou povoleny žádné funkce specifické pro konkrétní jazyk; kompiluje se pouze jádro pro skalární výrazy nezávislé na jazyce a sémantika PostgreSQL.
 
-- `pg`: Sémantika PostgreSQL a rozhodování o propouštění.
-- `mariadb`: Aritmetika MariaDB, `ENUM`/`SET`, `YEAR`, převody vektorového textu, JSON a modul `MATCH AGAINST`.
-- `oracle`: Funkce specifické pro Oracle, včetně `NVL`, `DECODE`, `TO_CHAR`, dat a regulárních výrazů.
+- `pg`: Sémantika PostgreSQL a určování možnosti posunutí výrazů dolů.
+- `mariadb`: Aritmetika MariaDB, typy `ENUM`/`SET`, `YEAR`, převod vektorového textu, JSON a modul `MATCH AGAINST`.
+- `oracle`: Funkce specifické pro Oracle, včetně `NVL`, `DECODE`, `TO_CHAR`, větví pro data a regulární výrazy.
 
-Každý nadřazený crate povoluje pouze dialekt, který skutečně vyhodnocuje; Valkey a sestavení řídicí roviny proto kompilují výrazy SQL dialektů pouze tehdy, když je to nutné.
+Každý nadřazený crate povoluje pouze ty dialekty, které skutečně vyhodnocuje; sestavení Valkey a řídicí roviny proto nekomponují výrazy SQL dialektů.
 
 ## Rozhraní
 
-- `ExprIr`, `ExprId`, `ExprNode`: Plochý strom výrazů, přičemž uzly a parametry jsou uloženy ve dvou řezích; podporuje konstanty `'static const` a skládání během kompilace.
-- `EvalCtx`, `eval_row`: Vyhodnocení jednotlivého řádku pomocí iterativního provádění s pevnou zásobníkovou frame; aritmetika a porovnání nealokují paměť.
-- `eval_batch`, `eval_batch_project`: Sloupcové mikrodávkové vyhodnocení; filtrování a projekce aritmetiky `int4` využívají SIMD a aktualizují `SelVec`; výsledek je shodný s vyhodnocením jednotlivého řádku.
-- `can_cast`, `type_class`: Matice převodů během kompilace, rozlišující implicitní, přiřazovací a explicitní převody.
-- `FuncId`, `FUNC_BY_NAME`: Registr vestavěných funkcí s dokonalým hashováním `phf`.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: Rozhodování o sémantice propouštění do TiKV, memoizované podle společných podvýrazů `ExprIr`; složitost `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: Statické typy sloupců a parametrů, přesnost `numeric` a pravidla sortování textu.
+- `ExprIr`, `ExprId`, `ExprNode`: plochý strom výrazů, kde jsou uzly a argumenty uloženy ve dvou samostatných řezech, podporující konstanty typu `'static const` a skládání v době kompilace.
+- `EvalCtx`, `eval_row`: vyhodnocování jednoho řádku prováděné iterativně na pevném zásobníkovém rámci; aritmetické operace a porovnání nevykonávají žádné alokace.
+- `eval_batch`, `eval_batch_project`: sloupcové mikrodávkové vyhodnocování; filtrování a aritmetické projekce typu `int4` využívají SIMD, aktualizují `SelVec` a produkují výsledky konzistentní s vyhodnocováním jednoho řádku.
+- `can_cast`, `type_class`: matice převodů v době kompilace rozlišující implicitní, přiřazovací a explicitní převody.
+- `FuncId`, `FUNC_BY_NAME`: vestavěný registr funkcí využívající dokonalé hashování `phf`.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: určování sémantiky posouvání do TiKV, memoizované nad společnými podvýrazy v `ExprIr` s komplexitou `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: statický typ, přesnost `numeric` a textová kolace pro sloupce a parametry.
 
 ## Vestavěné funkce
 
-- Řetězce: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; vyhledávání podřetězců je založeno na `memchr::memmem`.
-- Regulární výrazy: Pouze uživatelské operátory regulárních výrazů a funkce `regexp_*` používají `regex` a `fancy-regex`.
-- Čas a UUID: `now`, `date_trunc`, `extract`, `age`, `timezone` a také `uuidv4`, `uuidv7`.
-- JSONB: Funkce odpovídající `->`, `->>`, `#>`, `#>>`, `@>`, `?`, založené na `sonic-rs`.
+- Řetězce: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; vyhledávání podřetězců využívá `memchr::memmem`.
+- Regulární výrazy: pouze uživatelsky definované operátory regulárních výrazů a funkce `regexp_*` využívají `regex` a `fancy-regex`.
+- Čas a UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, stejně jako `uuidv4` a `uuidv7`.
+- JSONB: funkce odpovídající `->`, `->>`, `#>`, `#>>`, `@>` a `?`, založené na `sonic-rs`.
 - Matematika a hashování: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` a další.
-- Vektory: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikrojádra jsou kompatibilní s `VectorFloat32` v TiKV.
-- Kontrola přetečení a dělení nulou pro rozšířené celočíselné typy od `i8` do `u128` je svěřena modulu `anydb_int`.
+- Vektory: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikrokernel je konzistentní s `VectorFloat32` v TiKV.
+- Kontrola přetečení a dělení nulou pro rozšířené celé číslice (`i8` až `u128`) je přenechána modulu `anydb_int`.
 
-## Propouštění do TiKV
+## Posouvání do TiKV
 
-- `ExactPushable`: Operátory s logikou tří hodnot, `IS NULL`, celočíselnými a pevně délka binárními porovnáními, `vec_l2_norm` a `vec_dims` a další operátory, jejichž sémantika je zcela ekvivalentní.
-- `GuardPushable`: Lze propustit až poté, co vrstva provádění ověří podmínky. Pro operátory s pohyblivou řádovou čárkou platí, že operandy i výsledek musí být konečné; pro celočíselné dělení musí být dělitel nenulový a podíl nesmí přetéct; pro vektorové vzdálenosti musí být součet `f32` bez přetečení; pro kosinovou vzdálenost navíc platí, že vektory nesmějí být nulové; pro `numeric` nesmí přesnost překročit 38.
-- `LocalOnly`: Operátory, které nelze v TiKV konzistentně implementovat, například převod pohyblivé řádové čárky na celé číslo, neomezené nebo více než 38místné `numeric`, regulární výrazy `~`/`~*`, sortovací pravidla jiná než C, `JSONB` a `INET`, stejně jako literály `Int128`/`Uint128`/`Uuid` a nenahrazené parametry, které kompilátor TiPB nedokáže zpracovat.
+- `ExactPushable`: operátory, jejichž sémantika je zcela ekvivalentní TiKV, včetně tříhodnotové logiky, `IS NULL`, porovnání celých čísel a binárních dat pevné délky, `vec_l2_norm` a `vec_dims`.
+- `GuardPushable`: lze posunout pouze poté, co vrstva provádění ověří požadované podmínky. Operátory s pohyblivou řádovou čárkou vyžadují, aby operandy i výsledky byly konečné; celočíselné dělení vyžaduje nenulový dělitel a podíl, který nepřeteče; operátory vektorové vzdálenosti vyžadují, aby akumulace `f32` nepřetekla; kosinová vzdálenost navíc vyžaduje nenulové vektory; `numeric` vyžaduje přesnost nepřesahující 38 číslic.
+- `LocalOnly`: operátory, které nelze udržet v konzistenci s TiKV, například převod čísla s pohyblivou řádovou čárkou na celé číslo, neomezené nebo >38místné hodnoty `numeric`, regulární výrazy `~`/`~*`, kolekce jiné než C, `JSONB` a `INET`, stejně jako literály `Int128`/`Uint128`/`Uuid` a nenahrazené parametry, které kompilátor TiPB nedokáže vygenerovat.
 
 ## Sémantika
 
-- Logika tří hodnot: `AND` a `OR` zkracují vyhodnocování; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` jsou konzistentní s PostgreSQL.
-- Přetečení vrací `22003`, dělení nulou vrací `22012`.
-- Filtrování v dávkovém režimu zachovává pouze řádky, jejichž výsledek je `TRUE`; existující vektor výběru se protnutí po bitech.
+- Třihodnotová logika: `AND` a `OR` používají zkrácené vyhodnocování; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` a `NULLIF` se řídí sémantikou PostgreSQL.
+- Přetečení vrací `22003`; dělení nulou vrací `22012`.
+- Dávkové filtrování zachovává pouze řádky, jejichž výsledek je `TRUE`; s existujícím vektorem výběru se provede bitová konjunkce.

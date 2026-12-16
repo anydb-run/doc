@@ -1,8 +1,8 @@
 # anydb_frame
 
-Adaptivní kompresní rám, poskytující pro záznamy, stránky a soubory přetečení kódování LZ4 s kontrolou integrity CRC32.
+Adaptivní kompresní rámce, které poskytují kódování LZ4 s kontrolami integrity CRC32 pro záznamy, stránky a soubory přetečení.
 
-Krátká a nekomprimovatelná zátěž se ukládá beze změny; rám se přidá pouze tehdy, když komprese skutečně přinese úsporu. Hlavička rámu zaznamenává původní délku a IEEE CRC-32; při rozbalování se jednotně ověřuje magické číslo, verze, délka i kontrolní součet, takže lze odhalit oříznutí i poškození. Výchozí horní mez výstupu dekomprese činí 64 MiB.
+Krátká a nekomprimovatelná data se ukládají beze změny; rámec se přidá pouze tehdy, pokud komprese skutečně přinese výhodu. Záhlaví rámce zaznamenává původní délku a hodnotu IEEE CRC-32. Při rozbalení se ověřuje magické číslo, verze, délka i kontrolní součet, což umožňuje odhalit oříznutí i poškození. Výchozí maximální velikost rozbaleného výstupu je 64 MiB.
 
 ## Použití
 
@@ -10,27 +10,27 @@ Krátká a nekomprimovatelná zátěž se ukládá beze změny; rám se přidá 
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("zabalení");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("rozbalení") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("komprimovatelná zátěž se vždy zarámuje"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Při častém volání lze znovu použít stejný buffer:
+Při častém volání znovu použijte stejný buffer:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("zabalení");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
 ## Rozhraní
 
-- `Frame::pack_adaptive`: krátká a nekomprimovatelná zátěž se vrací beze změny; původní data začínající magickým číslem rámu se vždy zarámují, aby bylo možné obě formy spolehlivě rozlišit.
-- `Frame::pack_adaptive_into`: zapisuje do bufferu volajícího a pomocí samostatného `scratch` znovu využívá kompresní buffer; při opakované kompresi dat stejné velikosti buffer již nenulí.
-- `Frame::unpack`: nezarámovaný vstup se přímo předá jako reference; u zarámovaného vstupu po dekomprimování se vrátí vlastní bajty.
+- `Frame::pack_adaptive`: Krátká a nekomprimovatelná data se vracejí beze změny; surová data začínající magickým číslem rámce jsou vždy rámována, což zajišťuje rozlišitelnost obou podob.
+- `Frame::pack_adaptive_into`: Zapisuje do bufferu volajícího a kompresní buffer znovu využívá prostřednictvím samostatného `scratch`; při opakované kompresi dat stejné velikosti buffer již nenuluje.
+- `Frame::unpack`: Nerámcovaný vstup se přímo půjčuje; rámcovaný vstup se rozbalí a vrátí jako vlastněná data v bytech.

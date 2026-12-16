@@ -1,76 +1,87 @@
 # AnyDB
 
-AnyDB သည် Rust သက်သက်ဖြင့် ရေးသားထားသော distributed multi-protocol database ဖြစ်ပြီး [TiKV](https://github.com/tikv/tikv) key-value storage နှင့် core တစ်ခုလျှင် lock-free scheduling ပေါ်တွင် တည်ဆောက်ထားသည်။ PostgreSQL(PG), MariaDB(MySQL), Oracle(IvorySQL) နှင့် Valkey(Redis) protocol လေးမျိုးကို native ခံနိုင်ခြင်းရှိသည်။
+AnyDB သည် Rust ဘာသာဖြင့် အပြည့်အဝ ရေးသားထားသော ဖြန့်ဝေထားသည့်၊ ပရိုတိုကောအမျိုးမျိုးကို ထောက်ပံ့သည့် ဒေတာဘေ့စ်တစ်ခု ဖြစ်သည်။ [TiKV](https://github.com/tikv/tikv) ကီး-ဗလူး စတိုးဆောင်နှင့် lock-free per-core scheduling အပေါ်တွင် တည်ဆောက်ထားပြီး ယခုအခါ အဓိကလိုင်းအဖြစ် PostgreSQL (PG) နှင့် Valkey (Redis) ကို ထောက်ပံ့ပေးနေကာ၊ အတူတကွ အသုံးပြုသော အဖွဲ့အစည်း၊ ကက်တလော့၊ ယူနစ်လုပ်ဆောင်မှု၊ အညွှန်းနှင့် အမှိုက်စုပ်ယူခြင်း အခြေခံများကို ဆက်လက်မြင့်တင်နေဆဲဖြစ်သည်။ MariaDB (MySQL) နှင့် Oracle (IvorySQL) တို့၏ အကောင်အထည်ဖော်မှုများနှင့် စမ်းသပ်မှုများကို ဆက်လက်ထိန်းသိမ်းထားသော်လည်း မူလအခြေအနေအရ ပိတ်ထားပြီး အနာဂတ်အစီအစဉ်သို့ ပြောင်းရွှေ့ထားသည်။
 
-Protocol အမျိုးမျိုးကို distributed storage, multi-tenant နှင့် metering နềnပေါ်တစ်ခုတည်းသို့ ပေါင်းစည်းပေးပြီး engine အလိုက် cluster သီးသန့် maintain လုပ်ရမှုကို ဖြေရှင်းပေးသည်။ တစ်ပြေးတည်း ကိုးသိန်းနှင့်အောက် scale အတွက် smooth horizontal scaling နှင့် သိန်းချီ idle connection များကို host လုပ်နိုင်သည်။
+၎င်းသည် ပရိုတိုကောအမျိုးမျိုးကို တစ်ခုတည်းသော ဖြန့်ဝေထားသည့် သိုလှောင်မှု၊ အဖွဲ့အစည်းများစွာအတွက် အသုံးပြုမှုနှင့် အသုံးပြုမှုတိုင်းတာမှု အခြေခံအပေါ် စုစည်းပေးထားသဖြင့် အင်ဂျင်အမျိုးမျိုးအတွက် သီးခြားကလစ်တာများကို ထိန်းသိမ်းရန် မလိုအပ်တော့မည်။ ထို့ပြင် သန်းပေါင်းများစွာအထိ ချောမွေ့စွာ အလျားလိုက်တိုးချဲ့နိုင်ပြီး အလုပ်မလုပ်နေသော ဆက်သွယ်မှုသန်းပေါင်းများစွာကိုလည်း လက်ခံနိုင်သည်။
 
-Primary database အနေဖြင့် သီးသန့် အလုပ်လုပ်ခြင်းသာမဟုတ်ဘဲ AnyDB ကို existing PostgreSQL(PG), MariaDB(MySQL), Oracle, Valkey(Redis) primary database များ၏ replica အဖြစ် တိုက်ရိုက် attach လုပ်နိုင်ပြီး cross-region backup, read-only analytics offloading နှင့် progressive migration အတွက် သုံးနိုင်သည်။
+မူလဒေတာဘေ့စ်အဖြစ် သီးချယ်လည်ပတ်နိုင်သည့်အပြင် AnyDB ကို ရှိပြီးသား PostgreSQL (PG) သို့မဟုတ် Valkey (Redis) မူလဒေတာဘေ့စ်တစ်ခု၏ ပုံဖော်ချက် (replica) အဖြစ် တိုက်ရိုက်ချိတ်ဆက်နိုင်သည်။ ယင်းသည် အဝေးရှိဘက်တွင် ဘက်အပိုင်းကူးယူမှု၊ ဖတ်ရုံသုံး ခွဲခြမ်းစိတ်ဖြာမှု အလျယ်ချခွာခြင်းနှင့် တစ်စတစ်စ ပြောင်းရွှေ့မှုတို့အတွက် အထောက်အကူပြုသည်။ MariaDB နှင့် Oracle အတွက် အလားတူစွမ်းရည်များကို အနာဂတ်အစီအစဉ်ထဲတွင် ဆက်လက်ထည့်သွင်းထားဆဲဖြစ်သည်။
 
-## Protocol Support
+## ပရိုတိုကောထောက်ပံ့မှု
 
-Server အတွက် default ဖြင့် protocol အားလုံး enable ချထားပြီး Cargo feature flag များဖြင့် လိုအပ်သလို trim လုပ်နိုင်သည်။ Protocol တစ်ခုတည်းသို့ dedicated port တစ်ခု listen လုပ်ပြီး configurable prefix ဖြင့် Keyspace ကို သီးခြားခွဲကာ TiKV cluster တစ်ခုတည်းဖြင့် interference မရှိသည့် AnyDB instance များစွာကို host လုပ်နိုင်သည်။
+PostgreSQL နှင့် Valkey တို့ကို ဆာဗာတွင် မူလအခြေအနေအရ ပွင့်ထားပြီး Cargo feature flags များဖြင့် ရွေးချယ်ပြီး ဖြတ်တောက်နိုင်သည်။ MariaDB နှင့် Oracle တို့သည် မူလ feature အစုတွင် ပါဝင်ခြင်းမရှိဘဲ တိတိကျကျ ရွေးချယ်ပြီး အသုံးပြုရန် လိုအပ်သည်။ ပရိုတိုကောတစ်ခုစီသည် သီးခြား port တစ်ခုတွင် နားထောင်ပြီး ချိန်ညှိနိုင်သော prefix တစ်ခုဖြင့် မိမိ၏ Keyspace ကို သီးခြားထားသဖြင့် TiKV ကလစ်တာတစ်ခုတည်းတွင် AnyDB instance များစွာကို ယှက်ဖျက်မှုမရှိဘဲ လက်ခံနိုင်သည်။
 
-| ပရိုတိုကိုယ် | ကနဦး ပေါ်တစ် | ဖှီရှ် ဖလဲဂ် | ကွက်စည်းနှိုင်းစမတ်နှင့် ပြန်ပေးခြင်း ပိုင်းခြား |
-| --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | PostgreSQL 19 protocol နှင့် `pgoutput` bidirectional logical replication |
-| MariaDB(MySQL) | `3306` | `mariadb` | MariaDB 11.8 protocol နှင့် Binlog bidirectional replication |
-| Oracle(IvorySQL) | `1521` | `oracle` | [IvorySQL](https://github.com/IvorySQL/IvorySQL) semantics, TNS protocol နှင့် logical change stream နှင့်အညီ |
-| Valkey(Redis) | `6379` | `valkey` | Valkey 9.2 protocol (default RESP2, `HELLO 3` ဖြင့် RESP3 သို့ upgrade လုပ်နိုင်)၊ Lua 5.1/Function (default RESP2, `setresp(3)` ဖြင့် RESP3 enable လုပ်နိုင်) နှင့် `PSYNC2`/AOF replication |
+| ပရိုတိုကော | မူလ Port | Feature Flag | မူလအခြေအနေ | ကိုက်ညီမှုနှင့် ပြန်လည်ကူးယူမှု အကျုံးဝင်မှု |
+| --- | --- | --- | --- | --- |
+| PostgreSQL(PG) | `5432` | `pg` | ပွင့်ထားသည် | PostgreSQL 19 ပရိုတိုကောနှင့် `pgoutput` မှတစ်ဆင့် နှစ်ဖက်လမ်း ပေါင်းစည်းပြန်လည်ကူးယူမှု |
+| Valkey(Redis) | `6379` | `valkey` | ပွင့်ထားသည် | Valkey 9.2 ပရိုတိုကော (မူလအခြေအနေအရ RESP2၊ `HELLO 3` မှတစ်ဆင့် RESP3 သို့ အဆင့်မြှင့်နိုင်သည်)၊ Lua 5.1/Function (မူလအခြေအနေအရ RESP2၊ `setresp(3)` မှတစ်ဆင့် RESP3 ပွင့်နိုင်သည်) နှင့် `PSYNC2`/AOF ပြန်လည်ကူးယူမှု |
+| MariaDB(MySQL) | `3306` | `mariadb` | ပိတ်ထားသည်၊ အနာဂတ်အစီအစဉ် | MariaDB 11.8 ပရိုတိုကောနှင့် နှစ်ဖက်လမ်း Binlog ပြန်လည်ကူးယူမှု |
+| Oracle(IvorySQL) | `1521` | `oracle` | ပိတ်ထားသည်၊ အနာဂတ်အစီအစဉ် | [IvorySQL](https://github.com/IvorySQL/IvorySQL) အပေါ်အခြေခံသော အဓိပ္ပာယ်ဖွင့်ဆိုမှုများ၊ TNS ပရိုတိုကောနှင့် ပေါင်းစည်းပြောင်းလဲမှု စီးဆင်းမှုများ |
 
-Primary flow compatibility နှင့် open-source apps, management tools အတွက် end-to-end regression tests များကို [compat](https://atomgit.com/anydb/compat) တွင် တွေ့နိုင်သည်။
+ဖွင့်ထားသော ဆော့ဖ်ဝဲအက်ပ်များနှင့် စီမံခန့်ခွဲမှုကိရိယာများနှင့် အဓိကလုပ်ငန်းစဉ်ကိုက်ညီမှုကို အစအားကုန် စမ်းသပ်ထားသော end-to-end regression tests များကို [compat](https://atomgit.com/anydb/compat) တွင် ရရှိနိုင်သည်။
 
-## ရီပါလီကာနှင့် ဒေသခြား ပုံသိမ်းခြင်း
+## ပုံဖော်ချက်များနှင့် အဝေးရှိဘက်တွင် ဘက်အပိုင်းကူးယူမှု
 
-Protocol အလိုက် native replication stream ကို ဝင်ဆက်ခြင်းဖြင့် AnyDB သည် existing business primary database နှင့် application code ကို မပြောင်းလဲဘဲ replica အနေဖြင့် data sync လုပ်နိုင်သည်-
+ပရိုတိုကိုင်းတစ်ခုစီ၏ မူလ ပြန်လည်ကူးယူမှု စီးကြောင်းများကို စုပ်ယူခြင်းဖြင့် AnyDB သည် လက်ရှိ ပင်မဒေတာဘေ့စ်များ သို့မဟုတ် အက်ပ်လီကေးရှင်းကုဒ်များကို မပြောင်းလဲဘဲ ပြန်လည်ကူးယူသော ကူးယူချုပ်တစ်ခုအဖြစ် ဒေတာကို တစ်ပြေးညီတည်းညှိနိုင်သည်:
 
-- Cross-region disaster recovery backup: Data center ကြားတွင် upstream primary database changes ကို subscribe လုပ်ကာ TiKV cluster တစ်ခုတည်းသို့ centralized persistence လုပ်သည်။
-- Read-only & report offloading: Business read-only queries, statistical exports နှင့် backup retrieval များကို ကိုင်တွယ်ပြီး source primary database ဖိအားကို လျှော့ချပေးသည်။
-- Bidirectional loop prevention & canary switchover: Transaction origin identifier ဖြင့် loop replication ကို ကာကွယ်ပြီး migration period ထဲတွင် dual-write comparison နှင့် switchover drill support လုပ်ပေးသည်။
+- အဝေးဒေတာစင်တာ ဖြစ်ရပ်ဆိုးဒေတာပြန်လည်ထူထောင်ရေး ဘက်အပ်: ဒေတာစင်တာများအတစ်လွှား အပေါ်တန်း ပင်မဒေတာဘေ့စ်မှ ပြောင်းလဲမှုများကို စာရင်းသွင်းယူပြီး တူညီသော TiKV ကလစ်တာတစ်ခုတွင် ဗဟိုချက်ထား၍ သိမ်းဆည်းသည်။
+- ဖတ်ရုံသုံးနှင့် အစီရင်ခံမှု အလုပ်များခွဲထုတ်ခြင်း: မူလပင်မဒေတာဘေ့စ်ပေါ်ရှိ ဖိအားကို လျှော့ချရန် ဖတ်ရုံသုံး လုပ်ငန်းဆိုင်ရာ မေးမြန်းမှုများ၊ စာရင်းအင်းတင်ပြမှုများနှင့် ဘက်အပ်ဆွဲယူမှုများကို ကိုင်တွယ်ဆောင်ရွက်သည်။
+- နှစ်လမ်းကြောင်း လှည့်ပတ်မှု တားဆီးခြင်းနှင့် အဆင့်ဆင့် ပြောင်းလဲရွှေ့ဆိုင်းခြင်း: transaction မူလအရင်းအမြစ် ID များကို အသုံးပြု၍ ပြန်လည်ကူးယူမှု လှည့်ပတ်မှုများကို တားဆီးပြီး၊ ပြောင်းရွှေ့မှုလုပ်ငန်းစဉ်တွင် ဒွိရေးသားမှု နှိုင်းယှဉ်ချက်များနှင့် ပြောင်းလဲရွှေ့ဆိုင်းမှု စမ်းသပ်မှုများကို ထောက်ပံ့ပေးသည်။
 
-## မှူလ်တီနန့်နှင့် အုပ်ချုပ်ရေး
+## အဖွဲ့အစည်းများစွာ အသုံးပြုမှုနှင့် စီမံခန့်ခွဲမှု
 
-- Tenant & database isolation: `u64`-level tenant နှင့် `u64`-level database identifier ကို support လုပ်သည်။ Idle tenant သည် metadata ခန့်မှန်း 1 KB သာသုံးပြီး dedicated thread သို့မဟုတ် empty Region မဖြန့်ဝေပါ။
-- Connection scheduling & dehydration: [hio](https://crates.io/crates/hio) ပေါ်တွင် core-per-binding နှင့် lock-free network event loop ကို implement လုပ်ထားပြီး idle connection state များကို dehydrate လုပ်ကာ memory floor ကို ထိန်းချုပ်သည်။
-- Four-level timeout governance: Tenant, database, user, session လေးအဆင့်အလိုက် minimum non-zero value ကို timeout limit အဖြစ်ယူပြီး slow queries နှင့် long transactions များကို unified constraint လုပ်သည်။
-- Usage billing: Tenant, database, user အလိုက် real-time read/write, compute နှင့် storage usage များကို aggregate လုပ်ပြီး multi-tenant billing system တည်ဆောက်ရန် လွယ်ကူစေသည်။
+- အဖွဲ့အစည်းနှင့် ဒေတာဘေ့စ် သီးခြားခွဲခြားမှု: `u64` အဖွဲ့အစည်း နှင့် `u64` ဒေတာဘေ့စ် နှစ်မျိုးသော နှစ်ထပ်ကိန်း ID များကို ထောက်ပံ့သည်။ အသုံးမပြုနေသော အဖွဲ့အစည်းတစ်ခုသည် မက်တာဒေတာ 1 KB ခန့်ကိုသာ သုံးစွဲပြီး သီးခြား thread များ သို့မဟုတ် နှစ်သက်သော Region များကို မခွဲဝေပေးပါ။
+- ချိတ်ဆက်မှု ဇယားရေးဆွဲခြင်းနှင့် အင်အားလျှော့ချခြင်း: [hio](https://crates.io/crates/hio) ကို အသုံးပြု၍ core တစ်ခုစီအလိုက် ချိတ်ဆက်ထားခြင်းနှင့် lock-free network event loop များကို အကောင်အထည်ဖော်ထားသည်။ အသုံးမပြုနေသော ချိတ်ဆက်မှုအခြေအနေများကို အင်အားလျှော့ချပြီး ရပ်တန့်ထားနိုင်သဖြင့် မှတ်ဉာဏ်အနိမ့်ဆုံးအသုံးအနှောက်ကို ထိန်းချုပ်နိုင်သည်။
+- အဆင့်လေးဆင့် အချိန်ကန့်သတ်မှု စီမံခန့်ခွဲမှု: အဖွဲ့အစည်း၊ ဒေတာဘေ့စ်၊ အသုံးပြုသူနှင့် session အဆင့်များအနက် အငယ်ဆုံး သုညမဟုတ်သော တန်ဖိုးကို အချိန်ကန့်သတ်မှု အကန့်အသတ်အဖြစ် အသုံးပြုပြီး နှေးကွေးသော မေးမြန်းမှုများနှင့် အချိန်ကြာမြင့်စွာ လုပ်ဆောင်နေသော transaction များအပေါ် တစ်သမတ်တည်း ကန့်သတ်ချက်များ ပေးစွမ်းသည်။
+- သုံးစွဲမှု တိုင်းတာခြင်းနှင့် ကုန်ကျစရိတ် ခွဲဝေခြင်း: အဖွဲ့အစည်း၊ ဒေတာဘေ့စ်နှင့် အသုံးပြုသူအလိုက် ဖတ်ရေးမှု၊ တွက်ချက်မှုနှင့် သိမ်းဆည်းမှု သုံးစွဲမှုဆိုင်ရာ အချိန်နှင့်တစ်ပြေးညီ စာရင်းအင်းများကို ပေးစွမ်းသဖြင့် အဖွဲ့အစည်းများစွာသုံး ငွေကြေးလွှဲပြောင်းစနစ်ကို လွယ်ကူစွာ တည်ဆောက်နိုင်သည်။
 
-## အလွန်ကြီးမားသော ကွန်တိန်နာများနှင့် တရုတ်စာ အသုံးခွဲခြင်း
+## အလွန်ကြီးမားသော Container များနှင့် တရုတ်ဘာသာ စကားလုံးခွဲခြမ်းခြင်း
 
-- Billion-scale container storage: Valkey(Redis) ထဲက Hash, Set, ZSet, List, Stream, Bitmap များကို versioned sub-key ဖြင့် TiKV တွင် store လုပ်ထားသည်။ Large container deletion သည် version switching နှင့် background async cleanup ဖြင့် ပြီးဆုံးပြီး blocking queue များကို change stream နှင့် inter-core notification ဖြင့် wake up လုပ်သည်။
-- Chinese word segmentation & full-text search: SQL full-text search နှင့် Valkey search သည် [mcut](https://crates.io/crates/mcut) Chinese word segmentation နှင့် [lexf](https://crates.io/crates/lexf) lemma normalization ကို shared use လုပ်ကာ inverted index တည်ဆောက်သည်။
+- သန်းရាប់ချီ Container များအတွက် သိမ်းဆည်းမှု: Valkey (Redis) တွင်ရှိသော Hash၊ Set၊ ZSet၊ List၊ Stream နှင့် Bitmap Container များကို ဗားရှင်းသတ်မှတ်ထားသော subkey များအဖြစ် ခွဲခြမ်းပြီး TiKV တွင် သိမ်းဆည်းထားသည်။ အကြီးစား Container များကို ဗားရှင်းပြောင်းလဲခြင်းနှင့် အချိန်မတော်တည်း နောက်ခံသန့်စင်ခြင်းတို့ ပေါင်းစပ်၍ ဖျက်သိမ်းပြီး၊ blocking queue များအတွက် အသိပေးမှုများကိုမူ ပြောင်းလဲမှုစီးကြောင်းများနှင့် core များအကြား အသိပေးချက်များက မောင်းနှင်ပေးသည်။
+- တရုတ်ဘာသာ စကားလုံးခွဲခြမ်းခြင်းနှင့် စာသားအပြည့် ရှာဖွေမှု: SQL စာသားအပြည့် ရှာဖွေမှုနှင့် Valkey Search နှစ်မျိုးစလုံးသည် တရုတ်ဘာသာ စကားလုံးခွဲခြမ်းခြင်းအတွက် [mcut](https://crates.io/crates/mcut) ကို၊ စကားလုံးပုံစံ ပုံမှန်ပြုခြင်းအတွက် [lexf](https://crates.io/crates/lexf) ကို အသုံးပြု၍ inverted index များကို တည်ဆောက်သည်။
 
-## Module Structure
+## လမ်းမော်: MariaDB နှင့် Oracle
 
-| Directory | Responsibility |
+ဤအဆင့်တွင် အသုံးပြုသူများ မြင်တွေ့နိုင်သည့် ပေးပို့မှုအကျုံးဝင်မှုမှာ PostgreSQL၊ Valkey နှင့် မျှဝေထားသော အခြေခံအဆောက်အအုံတို့ ဖြစ်သည်။ MariaDB နှင့် Oracle တို့၏ ပရိုတိုကော၊ ဒိုင်ယာလက်၊ စနစ်မြင်ကွင်း၊ ပြန်လည်သွင်းယူမှုနှင့် ကိုက်ညီမှုစုစည်းမှုများသည် ရီပေါ်စီထရီနှင့် regression gate တို့တွင် ဆက်လက်ရှိနေသော်လည်း သတ်မှတ်ထားသော ဖြန့်ဝေမှု၏ အစိတ်အပိုင်းများမှာ မဟုတ်ပေ:
+
+- `app/srv` နှင့် `app/embed` တို့၏ သတ်မှတ်ထားသော Cargo features များတွင် `pg`၊ `valkey`၊ `builtin_all` နှင့် `pg_abi` တို့သာ ပါဝင်သည်။ MariaDB သို့မဟုတ် Oracle ကို တည်ဆောက်ရန် `mariadb` သို့မဟုတ် `oracle` feature ကို ရှင်းလင်းစွာ ဖော်ပြရန် လိုအပ်သည်။
+- Container နှင့် ဒေသဆိုင်ရာ ဖွံ့ဖြိုးတိုးတက်ရေး ကြိုတင်သတ်မှတ်ချက်များတွင် `mariadb.enabled` နှင့် `oracle.enabled` တို့ကို `false` ဟု သတ်မှတ်ထားသည်။ သီးသန့် ပေါင်းစပ်အသုံးပြုမှု ကြိုတင်သတ်မှတ်ချက်များဖြင့် ၎င်းတို့ကို ပြန်လည်ဖွင့်နိုင်သည်။
+- ၎င်းတို့၏ task cards များသည် `issue/next/` အောက်တွင် ကိုက်ညီမှုစုစည်းမှု၊ စီမံခန့်ခွဲမှု၊ ပြန်လည်သွင်းယူမှု၊ ecosystem application များနှင့် စွမ်းဆောင်ရည်အလိုက် အုပ်စုခွဲထားသည်။ လက်ရှိ main line တွင် ၎င်းတို့အတွက် တစ်ပြိုင်နက် လုပ်ဆောင်သည့် လမ်းကြောင်းများကို မဖြန့်ဝေထားပေ။
+- `./test.sh` နှင့် `./sh/clippy.sh` တို့သည် `--all-features` ကို ဆက်လက်အသုံးပြုနေသဖြင့် engine နှစ်မျိုးစလုံးအတွက် ရှိနေပြီးသား စမ်းသပ်မှုများသည် လက်ရှိ လက်ခံမှုပစ်မှတ်မဟုတ်ဘဲ regression မဖြစ်စေရေး gate အဖြစ်ပင် ဆက်လက်ရှိနေသည်။
+
+၎င်းတို့ကို ပြန်လည်ဖွင့်ရန် PostgreSQL၊ Valkey နှင့် မျှဝေထားသော အခြေခံအဆောက်အအုံတို့၏ P0/P1 backlog ကို ပြီးစီးအောင် လုပ်ဆောင်ရန်၊ ပြန်လည်ဖော်ထုတ်နိုင်သော လက်တွေ့ application လက်ခံမှုလမ်းကြောင်း အနည်းဆုံးတစ်ခုကို ပံ့ပိုးပေးရန်နှင့် ၎င်းတို့သည် မျှဝေထားသော executor သို့မဟုတ် ပရိုတိုကောလမ်းကြောင်းများကို ထပ်မံလွှမ်းမိုးမည်မဟုတ်ကြောင်း အတည်ပြုရန် လိုအပ်သည်။
+
+## Module ဖွဲ့စည်းပုံ
+
+| Directory | တာဝန်များ |
 | --- | --- |
-| `core/` | Protocol-agnostic types, arithmetic encoding, tuple serialization နှင့် vectorized expression evaluation |
-| `codec/` | Binary encoding နှင့် code generation tools |
-| `kv/` | TiKV gRPC transport layer, flow control, Keyspace handle နှင့် transaction coordination |
-| `engine/` | Catalog metadata, AutoID, indexes, transactional storage, online DDL, partitioning နှင့် full-text search |
-| `pg/` | PostgreSQL wire protocol, network access, SPI, logical replication နှင့် server |
-| `sql/` | SQL parsing, optimizer, execution plan generation, system views, procedural language နှင့် triggers |
-| `plugin/` | Built-in extension plugins နှင့် PG C ABI compatibility adapter |
-| `app/` | Embedded runtime, service daemon နှင့် command-line tools |
-| `tests/` | Core compatibility evaluation နှင့် end-to-end verification test cases |
+| `core/` | ပရိုတိုကောအခြေအနေအလိုက် မမှီခိုသော type များ၊ arithmetic coding၊ tuple serialization နှင့် vectorized expression evaluation |
+| `codec/` | Binary encoding နှင့် code generation ကိရိယာများ |
+| `kv/` | TiKV gRPC transport layer၊ flow control၊ Keyspace handle များနှင့် transaction coordination |
+| `engine/` | Catalog metadata၊ AutoID၊ index များ၊ transactional storage၊ online DDL၊ partitioning နှင့် full-text search |
+| `pg/` | PostgreSQL wire protocol၊ network ingress၊ SPI၊ logical replication နှင့် server |
+| `sql/` | SQL parsing၊ optimizer၊ execution plan generation၊ system view များ၊ procedural language များနှင့် trigger များ |
+| `plugin/` | အတွင်းပိုင်း ပေါင်းစပ်ထားသော extension plugin များနှင့် PG C ABI ကိုက်ညီမှု adapter များ |
+| `app/` | Embedded runtime၊ service daemon နှင့် command-line ကိရိယာများ |
+| `tests/` | Core compatibility အကဲခတ်မှုများနှင့် end-to-end validation စမ်းသပ်မှုကိစ္စများ |
 
-## ကွန်တိန်နာကို လျင်မြန်စွာ စတင်ခြင်း
+## Container များဖြင့် လျင်မြန်စွာ စတင်အသုံးပြုခြင်း
 
-ကိုယ်ပိုင်လွတ်လပ်သော [AnyDB ကွန်တိန်နာ တပ်ဆင်ရေး ရီပိုသို](https://github.com/anydb-run/docker) ကို ကလုန်းယူလိုက်ရုံဖြင့် ဒီမိုစထရက်စ် ကလပ်စတား သို့မဟုတ် အတွင်းပိုင်း ကွန်ဆိုးလ် ပါဝင်သော ဒေသခံ ဖွံ့ဖြိုးရေး ပတ်ဝန်းကျင်ကို တစ်ချက်တည်းဖြင့် စမ်းသပ်နိုင်သည်
+တစ်ချက်တည်းဖြင့် demo cluster သို့မဟုတ် အတွင်းပိုင်း console ပါဝင်သော ဒေသဆိုင်ရာ ဖွံ့ဖြိုးတိုးတက်ရေး ပတ်ဝန်းကျင်တစ်ခုကို လည်ပတ်ရန် standalone [AnyDB container deployment repository](https://github.com/anydb-run/docker) ကို clone လုပ်ပါ:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# အနည်းဆုံး ဒီမိုစထရက်စ် ကလပ်စတား (ဒေတာကို ./data/pd နှင့် ./data/tikv တွင် ထာဝရသိမ်းဆည်းထားသည်)
-mkdir -p data/pd data/tikv && docker compose up -d
+# အနည်းဆုံး core cluster (ဒေတာထာဝရမှတ်တမ်းကို ./data/pd နှင့် ./data/tikv တို့တွင် တင်ထားသည်)
+./up.js
 
-# သို့မဟုတ် ဝှက်စာမလိုသော pgAdmin ကွန်ဆိုးလ် ပါဝင်သည့် ဒေသခံ တစ်ချက်တည်း ဖွံ့ဖြိုးရေး ပတ်ဝန်းကျင်ကို စတင်မည်
-cd dev && ./up.js
+# သို့မဟုတ် လိုဏ်သိမ်း password မလိုသော pgAdmin 4 နှင့် phpMyAdmin console ပါဝင်သည့် တစ်ကလစ်ဖြင့် ဖွင့်သုံးနိုင်သော ဒေသခံဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်ကို စတင်ပါ
+./dev.js
 ```
 
-တရုတ်ပြည်အတွင်းက ကွန်ရက်များတွင် AtomGit လိပ်စာ `https://atomgit.com/anydb/docker.git` ကို အစားထိုးအသုံးပြုနိုင်သည်။ ပိုမိုသော ချိန်ညှိမှုများနှင့် ပါရာမီတာရှင်းလင်းချက်များကို [docker](https://atomgit.com/anydb/docker) တွင် တွေ့နိုင်သည်။
+တရုတ်ပြည်မကြီးရှိ ကွန်ရက်များအတွက် AtomGit URL `https://atomgit.com/anydb/docker.git` ကို အစားထိုးအသုံးပြုနိုင်သည်။ ချိန်ညှိမှုရွေးချယ်စရာများနှင့် ပါရာမီတာများအကြောင်း ပိုမိုသိရှိလိုပါက [docker](https://atomgit.com/anydb/docker) ကို ကြည့်ပါ။
 
-## တည်ဆောက်ပြီး အလုပ်လုပ်ခြင်း
+## ဆောက်လုပ်ခြင်းနှင့် လည်ပတ်ခြင်း
 
 ```bash
 ./init.sh
@@ -82,7 +93,7 @@ target/debug/anydbd --config anydb.nt
 ./test.sh
 ```
 
-Configuration file သည် [NestedText](https://nestedtext.org/) format ကို သုံးပြီး ([serde_nt](https://crates.io/crates/serde_nt) ဖြင့် parse လုပ်သည်)-
+ချိန်ညှိမှုဖိုင်များသည် [NestedText](https://nestedtext.org/) ပုံစံကို အသုံးပြုပြီး [serde_nt](https://crates.io/crates/serde_nt) ဖြင့် ဖတ်ရှုသုံးသပ်သည်။
 
 ```nt
 keyspace: anydb
@@ -90,19 +101,19 @@ auto_create_keyspace: true
 worker_core_cnt: 4
 plain_listen: 127.0.0.1:5432
 admin_listen: 127.0.0.1:9187
-default_tenant_timeout: 0
+default_org_timeout: 0
 tls_mode: allow
 tikv:
   pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace`: API v2 Keyspace အမည်။
-- `auto_create_keyspace`: Keyspace မရှိပါက PD ဖြင့် auto-create လုပ်မလား။
-- `worker_core_cnt`: Worker core အရေအတွက်၊ CDC နှင့် GC ကို တာဝန်ယူသည့် infrastructure core 1 ကို additional အဖြစ် auto-allocate လုပ်သည်။
-- `plain_listen`: ပလင်းတက်စ် ဝန်ဆောင်မှု အသားကိုင် လိပ်စာ။
-- `admin_listen`: Admin နှင့် monitoring metrics listen address။
-- `default_tenant_timeout`: New tenant default timeout template (milliseconds, `0` သည် no limit ကို ပြသည်)။
-- `tls_mode`: Transport security mode, `disabled`, `allow`, `require` support လုပ်သည်။
-- `tikv.pd_endpoint_li`: ကော်မာဖြင့် ခွဲထားသော PD နျုတ် လိပ်စာစာရင်း။
+- `keyspace`: API v2 Keyspace နာမည်။
+- `auto_create_keyspace`: Keyspace မရှိပါက PD မှတစ်ဆင့် အလိုအလျောက် ဖန်တီးမည်/မဖန်တီးမည်။
+- `worker_core_cnt`: အလုပ်သမား core အရေအတွက်။ CDC နှင့် GC အတွက် အပိုအခြေခံအဆောက်အအုံ core တစ်ခုကို အလိုအလျောက် ခွဲဝေပေးသည်။
+- `plain_listen`: plaintext ဝန်ဆောင်မှုများအတွက် နားထောင်သည့်လိပ်စာ။
+- `admin_listen`: အုပ်ချုပ်မှုအင်တာဖေ့စ်နှင့် စောင့်ကြည့်မှုမက်ထရစ်များအတွက် နားထောင်သည့်လိပ်စာ။
+- `default_org_timeout`: အသစ်ဖန်တီးသော org များအတွက် ပုံမှန် timeout template၊ မီလီစက္ကန့်ဖြင့် (`0` ဆိုလိုသည်မှာ အကန့်အသတ်မရှိ)။
+- `tls_mode`: သယ်ယူပို့ဆောင်ရေးလုံခြုံရေးပုံစံ။ `disabled`၊ `allow` နှင့် `require` တို့ကို ထောက်ပံ့သည်။
+- `tikv.pd_endpoint_li`: PD node လိပ်စာများကို ကော်မာဖြင့် ခွဲထားသောစာရင်း။
 
-Performance benchmark နှင့် comparison results များကို [bench](https://atomgit.com/anydb/bench) တွင် တွေ့နိုင်သည်။
+စွမ်းဆောင်ရည်ဖိအားစမ်းသပ်မှုများနှင့် နှိုင်းယှဉ်ရလဒ်များအတွက် [bench](https://atomgit.com/anydb/bench) ကို ကြည့်ပါ။

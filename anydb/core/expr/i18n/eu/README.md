@@ -1,10 +1,10 @@
 # anydb_expr
 
-anydb-ren kalkulu-puntu-espresioen nukleo hutsa.
+Anydbren kalkulu-puruko adierazpen eskalarren nukleoa.
 
-Espresioak `ExprIr` mozketa laura konpilatzen dira; IR bera aldi berean erabiltzen da zero-eskaintzako errenkada bakarreko ebaluaziorako eta `fearless_simd`-an oinarritutako zutabe-mikrotaupadako ebaluaziorako. Barne-funtzioek PostgreSQL 19-ko puntu-funtzio ohien, zenbaki oso gehigarrien eta JSONB-ren funtzionalitatea hartzen dute barne.
+Adierazpenak `ExprIr`-ren zati lauan konpilatzen dira; IR bera erabiltzen da bai zer-alkatu beharreko errenkada bakarreko ebaluaziorako, bai `fearless_simd`-n oinarritutako zutabeen mikro-lasterketa ebaluaziorako. Sarbideko funtzioek PostgreSQL 19ko eskalarrak ohikoak, luzatutako zenbaki osoak eta JSONB hartzen dituzte barne.
 
-Ez du analisagailu, direktorio edo biltegiratze-motorren mende; datu-baseko konexiorik gabe, lineaz kanpo exekuta daiteke.
+Ez du inolako mendekotasunik analisatzaile, katalogo edo biltegiratze-motorren gainean, eta datu-baseko konexiorik gabe, lineaz kanpo, exekuta daiteke.
 
 ## Erabilera
 
@@ -12,7 +12,7 @@ Ez du analisagailu, direktorio edo biltegiratze-motorren mende; datu-baseko kone
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstante-espresioa: 2 + 3; zuzenean kokatzen da irakurketa bakarreko atalean.
+// Adierazpen konstantea: 2 + 3; irakurketa soilikuko segmentuan berau dago.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Konstanteen malkarketa konpilazioan amaitzen da.
+// Konstanteen tolestura konpilazioan amaitzen da.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Errenkada bakarreko ebaluazioa: zutabe-balioak ebaluazio-testuinguruak ematen ditu.
+// Errenkada bakarreko ebaluazioa: zutabeen balioak ebaluazio-testuinguruak ematen ditu.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Zutabe-bidezko ebaluazioa: IR bera mikrotaupadak iragazteko eta hautaketa-bektorea eguneratzeko erabiltzen da.
+// Zutabeen ebaluazioa: IR berak mikro-lasterketa iragazten du eta hautaketa-bektorea eguneratzen du.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Adibide osoa `examples/expr.rs` fitxategian dago.
+Ikusi `examples/expr.rs` adibide oso baterako.
 
 ## Ezaugarriak
 
-Lehenetsiz, ez da dialekto-ezaugarririk aktibatzen; dialektoetatik independenteak diren puntu-nukleoak eta PostgreSQL-ren semantika bakarrik konpilatzen dira.
+Lehenetsiz, ez dago dialektoetako ezaugarririk aktibatuta; dialektoetatik independente den eskalarraren nukleoa eta PostgreSQLren semantika baino ez dira konpilatzen.
 
-- `pg`: PostgreSQL-ren semantika eta beheraketa-ebaluazioa.
-- `mariadb`: MariaDB-ren aritmetika, `ENUM`/`SET`, `YEAR`, bektore-testuaren bihurketa, JSON eta `MATCH AGAINST` modulua.
-- `oracle`: Oracle-rako funtzio bereziak, besteak beste `NVL`, `DECODE`, `TO_CHAR`, data- eta adar erregularreko funtzioak.
+- `pg`: PostgreSQLren semantika eta beheraketa-erabakiak.
+- `mariadb`: MariaDBren aritmetika, `ENUM`/`SET`, `YEAR`, testuaren bektore-eraldaketa, JSON eta `MATCH AGAINST` modula.
+- `oracle`: Oracle-rako funtzio espezifikoak, besteak beste `NVL`, `DECODE`, `TO_CHAR`, dataren eta adierazpen erregularren adarrak.
 
-Goiko crate bakoitzak benetan ebaluatzen duen dialektoa bakarrik aktibatzen du; horregatik, Valkey eta kontrol-geruzaren konpilazioek ez dituzte SQL dialektoetako espressionak konpilatzen.
+Goazeneko crate bakoitzak benetan ebaluatzen dituen dialektuak baino ez ditu aktibatzen; beraz, Valkeyren eta kontrol-planoaren konpilazioek ez dute SQL dialektoetako adierazpenak konpilatzen.
 
 ## Interfazeak
 
-- `ExprIr`, `ExprId` eta `ExprNode`: espressionen zuhaitz laua; nodoak eta parametroak bi mozketa bereizitan gordetzen dira, eta `'static const` konstanteak nahiz konpilazio-aldiko malkarketa onartzen dituzte.
-- `EvalCtx` eta `eval_row`: errenkada bakarreko ebaluazioa; stack-frame finko baten bidez iteratuz exekutatzen da, eta aritmetikak nahiz konparazioek ez dute eskaintzarik egiten.
-- `eval_batch` eta `eval_batch_project`: zutabe-mikrotaupadako ebaluazioa; iragazketa eta `int4` aritmetikako proiektzioak SIMD bidez egiten dira, `SelVec` eguneratzen da, eta emaitza errenkada bakarreko ebaluazioaren berdina da.
-- `can_cast` eta `type_class`: konbertsio-matrizea konpilazioan, konbertsio inplizituak, esleipenak eta esplizituak bereiziz.
-- `FuncId` eta `FUNC_BY_NAME`: barne-funtzioen erregistroa, `phf`-ren hashe perfektuarekin.
-- `is_tikv_pushable`, `TiKvPushdownPolicy` eta `PushdownGuard`: TiKV-ko beheraketa-semantikaren ebaluazioa; `ExprIr`-ko azpiespresio komunen memorizazioan oinarritzen da, `O(V + E)` konplexutasunarekin.
-- `SchemaHint` eta `ColumnHint`: zutabeen eta parametroen tipo estatikoak, `numeric`-ren zehaztasuna eta testuaren ordenatze-arauak.
+- `ExprIr`, `ExprId`, `ExprNode`: adierazpenen zuhaitz laua, non nodoak eta argumentuak bi slice bereizitan gordetzen diren, eta `'static const` konstanteak eta konpilazio-uneko malkarketa onartzen dituen.
+- `EvalCtx`, `eval_row`: errenkada bakarreko ebaluazioa, stack-frame finko batean iteratiboki exekutatzen dena; aritmetika eta konparazioek ez dute inolako esleipenik egiten.
+- `eval_batch`, `eval_batch_project`: zutabeetako mikro-batx ebaluazioa; iragazketa eta `int4` aritmetikako proiektzioek SIMD erabiltzen dute, `SelVec` eguneratzen dute, eta errenkada bakarreko ebaluazioarekin koherenteak diren emaitzak sortzen dituzte.
+- `can_cast`, `type_class`: konpilazio-uneko cast matrizea, cast inplizituak, esleipenekoak eta esplizituak bereizten dituena.
+- `FuncId`, `FUNC_BY_NAME`: `phf` hashing perfektua erabiltzen duen funtzio integratuen erregistroa.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKVren pushdown semantikaren zehaztapena, `ExprIr`-ko azpiadierazpen komunetan memoizatua, `O(V + E)` konplexutasunarekin.
+- `SchemaHint`, `ColumnHint`: zutabeen eta parametroen tipo estatikoa, `numeric`-ren zehaztasuna eta testuaren konparazio-araua.
 
-## Barne-funtzioak
+## Funtzio integratuak
 
-- Kateak: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike` eta `format`; azpikateen bilaketa `memchr::memmem`-n oinarritzen da.
-- Erregularrak: erabiltzailearen erregular-operadoreek eta `regexp_*` funtzioek bakarrik erabiltzen dute `regex` eta `fancy-regex`.
-- Data eta UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, baita `uuidv4` eta `uuidv7` ere.
-- JSONB: `->`, `->>`, `#>`, `#>>`, `@>` eta `?`-ri dagozkion funtzioak; `sonic-rs`-n oinarrituta.
-- Matematika eta hasheak: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` eta abar.
-- Bektoreak: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm` eta `vec_dims`; mikro-nukleoak TiKV-ko `VectorFloat32`-rekin bat datoz.
-- `i8`-tik `u128`-ra bitarteko zenbaki oso gehigarrien gaindilatze- eta zeroz zatitzearen egiaztapenak `anydb_int`-ri esleitzen zaizkio.
+- Kateak: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; azpikateen bilaketa `memchr::memmem`-en oinarrituta dago.
+- Erregular adierazpenak: erabiltzaileak definitutako regex operadoreek eta `regexp_*` funtzioek baino ez dute `regex` eta `fancy-regex` erabiltzen.
+- Denbora eta UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, baita `uuidv4` eta `uuidv7` ere.
+- JSONB: `->`, `->>`, `#>`, `#>>`, `@>`, eta `?` operadoreei dagozkien funtzioak, `sonic-rs`-en oinarrituta.
+- Matematika eta hashing: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32`, eta abar.
+- Bektoreak: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikro-kernelea TiKVren `VectorFloat32`-rekin koherentea da.
+- Osagai zabalduetarako (`i8`-tik `u128`-ra) gaindizketaren eta zerorengandik zatitzearen kontrolak `anydb_int`-ri esleitzen zaizkio.
 
-## TiKV-ko beheraketa
+## TiKV pushdown
 
-- `ExactPushable`: hiru-balioeko logikako, `IS NULL`, zenbaki oso eta luzera finkoko binarioetako konparazioetako, `vec_l2_norm` eta `vec_dims`-ko eta antzeko operadoreetako semantika TiKV-rekin guztiz baliokideak diren operadoreak.
-- `GuardPushable`: beheratzeko, exekuzio-geruzak baldintzak frogatu behar ditu. Hau da: flotagorriko operadoreek operandoak eta emaitza finituak izan behar dituzte; zenbaki osoen zatiketak zatitzailea zero ez eta zatidura gaindilatze gabekoak izan behar dituzte; bektore-distantziek `f32`-ko metaketa gaindilatze gabekoa izan behar dute; kosinus-distantziek bektore ez-zeroak ere eskatzen dituzte; eta `numeric`-ek 38 bitetik gorako zehaztasunik ez izan behar du.
-- `LocalOnly`: zenbaki flotagarriak zenbaki osotara bihurtzeko operadoreak, mugarik gabeko edo 38 bitetik gorako `numeric`-ak, erregularren `~`/`~*` operadoreak, C ordenamendu-arauetakoak ez diren ordenamendu-arauak, `JSONB` eta `INET`-rekin TiKV-ren bat ezin datozten operadoreak, eta TiPB konpiladoreak ezin dituen `Int128`/`Uint128`/`Uuid` literalak nahiz ordezkatu gabeko parametroak.
+- `ExactPushable`: semantika TiKVrenaren guztiz baliokidea duten operadoreak, hiru balioetako logika, `IS NULL`, osagaien eta luzera finkoko binarioen konparazioak, `vec_l2_norm` eta `vec_dims` barne.
+- `GuardPushable`: exekuzio-geruzak behar diren baldintzak betetzen dituela frogatu ondoren bakarrik bultzatzeko modukoa. Koma mugikorreko operadoreek operandoak eta emaitzak finituak izatea eskatzen dute; zenbaki osoen zatidurak zero ez den zatitzaile bat eta gaindiztaketarik gabe geratzen den kosieta bat eskatzen dute; bektoreen distantziako operadoreek `f32` akumulazioa gaindiztaketarik gabe geratzea eskatzen dute; kosinuen distantziak, gainera, zero ez diren bektoreak eskatzen ditu; `numeric`-ek 38 digitotik ez gehiagoko zehaztasuna eskatzen du.
+- `LocalOnly`: TiKV-rekin koherente mantendu ezin diren operadoreak, hala nola koma mugikorreratik zenbaki osora bihurtzea, mugarik gabeko edo >38 digitoko `numeric` balioak, regex `~`/`~*`, C kolazioa ez diren kolazioak, `JSONB` eta `INET`, baita `Int128`/`Uint128`/`Uuid` literalak eta TiPB konpiladoreak sor ezin dituen ordezkatu gabeko parametroak ere.
 
 ## Semantika
 
-- Hiru-balioeko logika: `AND` eta `OR` laburtzen dira; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` eta PostgreSQL-ren semantika berbera dute.
-- Gaindilatzeak `22003` itzultzen du; zeroz zatitzeak `22012` itzultzen du.
-- Taupada-bidezko iragazketak `TRUE` emaitza duten errenkadak bakarrik gordetzen ditu; dagoeneko existitzen den hautaketa-bektorearekin bit bitako ebakidura egiten da.
+- Hiru balioko logika: `AND` eta `OR` operadoreek zirkuitu laburra egiten dute; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` eta `NULLIF` operadoreek PostgreSQL-ren semantika jarraitzen dute.
+- Gaindiztaketak `22003` itzultzen du; zerorengandik zatidurak `22012` itzultzen du.
+- Mahai-boladako iragazketak `TRUE` emaitza duten errenkadak bakarrik gordetzen ditu; dagoen hautapen-bektorea bitzeka ebakitzen da.

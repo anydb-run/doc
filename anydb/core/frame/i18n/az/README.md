@@ -1,8 +1,8 @@
 # anydb_frame
 
-Adaptiv sıxışdırma çərçivələri qeydlər, səhifələr və overflow faylları üçün CRC32 bütövlük yoxlaması ilə birlikdə LZ4 kodlaşdırmasını təmin edir.
+Adaptiv sıxılma çərçivələri; qeydlər, səhifələr və spill faylları üçün CRC32 bütövlük yoxlamaları ilə LZ4 kodlaşdırması təmin edir.
 
-Qısa və sıxışdırıla bilməyən yük olduğu kimi saxlanılır; yalnız sıxışdırma həqiqətən fayda verdiyi hallarda çərçivə əlavə olunur. Çərçivə başlığı ilkin uzunluğu və IEEE CRC-32-ni qeyd edir; açarkən sihirli ədəd, versiya, uzunluq və yoxlama cəmi vahid şəkildə yoxlanılır, beləliklə kəsilmə və zədələnmə aşkar edilə bilər. Açılmış nəticənin standart yuxarı həddi 64 MiB-dir.
+Qısa və sıxışdırıla bilməyən yükler olduğu kimi saxlanılır; yalnız sıxılma real fayda verdiyi halda çərçivə əlavə olunur. Çərçivə başlığı orijinal uzunluğu və IEEE CRC-32-ni qeyd edir. Açılanda sehrli nömrə, versiya, uzunluq və yoxlama cəmi yoxlanılır, beləliklə kəsilmə və korlanma aşkarlanır. Açılmış çıxış üçün standart maksimum 64 MiB-dir.
 
 ## İstifadə
 
@@ -10,27 +10,27 @@ Qısa və sıxışdırıla bilməyən yük olduğu kimi saxlanılır; yalnız s�
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Paketləmə");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Açma") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Sıxışdırıla bilən yükə çərçivə əlavə olunacaq"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Yüksək tezlikli çağırışlarda eyni buferdən yenidən istifadə edilə bilər:
+Yüksək tezlikli çağırışlar üçün eyni buferdən yenidən istifadə edin:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Paketləmə");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
 ## Arayüz
 
-- `Frame::pack_adaptive`: qısa və sıxışdırıla bilməyən yük olduğu kimi qaytarılır; çərçivə sihirli ədədi ilə başlayan ilkin yük həmişə çərçivə ilə sarımlanır, beləliklə iki forma bir-birindən fərqləndirilə bilər.
-- `Frame::pack_adaptive_into`: çağıranın buferinə yazılır və sıxışdırma buferini yenidən istifadə etmək üçün ayrıca `scratch` işlədilir; eyni ölçünü təkrar sıxışdırdıqda bufer artıq sıfırlanmır.
-- `Frame::unpack`: çərçivəsi olmayan giriş birbaşa borc alınır, çərçivəli giriş isə açıldıqdan sonra öz baytlarını qaytarır.
+- `Frame::pack_adaptive`: Qısa və sıxışdırıla bilməyən yükler olduğu kimi qaytarılır; çərçivə sehrli nömrəsi ilə başlayan xam yükler həmişə çərçivələnir, beləliklə iki formanın fərqləndirilməsi təmin olunur.
+- `Frame::pack_adaptive_into`: Çağıranın buferinə yazır və ayrıca `scratch` vasitəsilə sıxılma buferindən yenidən istifadə edir; eyni ölçüdəki məlumatlar təkrar-təkrar sıxıldıqda buferi yenidən sıfırlamır.
+- `Frame::unpack`: Çərçivələnməmiş giriş birbaşa borc alınır; çərçivələnmiş giriş açılır və mülkiyyətə keçən baytlar kimi qaytarılır.

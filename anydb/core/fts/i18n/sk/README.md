@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Viacjazyčné jadro plnotextovej segmentácie a dopytovania, odlúčené od konkrétnych SQL dialektov a ukladacích motorov. V spodnej vrstve využíva [mcut](https://crates.io/crates/mcut) na segmentáciu čínskeho a zmiešaného textu a spolu s [lexf](https://crates.io/crates/lexf) zabezpečuje normalizáciu tvarov slov. Zároveň ho môžu opakovane využívať `core/expr`, `engine/fts` a modul plnotextového vyhľadávania Valkey.
+Viacestný jadrový modul pre tokenizáciu a priespychovanie v plnom texte, oddelený od konkrétnych SQL dialektov a ukladacích mechanizmov. Vo vnútornom jadre využíva [mcut](https://crates.io/crates/mcut) na tokenizáciu čínskeho a zmiešaného textu spolu s [lexf](https://crates.io/crates/lexf) na morfologickú normalizáciu a zdieľajú ho `core/expr`, `engine/fts` a modul Valkey pre priespychovanie v plnom texte.
 
-## Hlavné funkcie
+## Kľúčové schopnosti
 
-- Jednotný `TsConfig` (podporuje automatickú detekciu jazyka, zjednodušenú aj tradičnú čínštinu, angličtinu, francúzštinu, nemčinu, španielčinu, ruštinu, arabčinu, hebrejštinu, japončinu, kórejčinu a ďalšie jazyky)
-- Konštrukcia a serializácia `TsVector` (zachováva 1-based informácie o pozíciách slov na podporu vyhľadávania vzdialenosti fráz `<->` a `<N>`)
-- Parsovanie a vyhodnocovanie `TsQuery` (zhodnotenie predpony, filtrovanie podľa váhy, booleovské a frázové operátory, hodnotenie relevancie pomocou `ts_rank`)
+- Jednotný `TsConfig` (podporuje automatickú detekciu jazyka, zjednodušenú a tradičnú čínštinu a jazyky vrátane angličtiny, francúzštiny, nemčiny, španielčiny, ruštiny, arabčiny, hebrejčiny, japončiny a kórejčiny)
+- Vytváranie a serializácia `TsVector` (zachováva pozície termínov počnúc od 1, aby podporovala priespychovanie blízkosti fráz pomocou `<->` a `<N>`)
+- Parsovanie a vyhodnocovanie `TsQuery` (zodpovedanie predpony, filtrovanie podľa váhy, Booleovské a frázové operátory a hodnotenie relevancie `ts_rank`)

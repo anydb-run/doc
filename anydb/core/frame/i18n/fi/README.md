@@ -1,8 +1,8 @@
 # anydb_frame
 
-Adaptiivinen pakkauskehys, joka tarjoaa LZ4-koodauksen CRC32-integriteettitarkistuksella rekordien, sivujen ja ylitystiedostojen pakkaamiseksi.
+Adaptiiviset pakkauskehykset, jotka tarjoavat LZ4-koodauksen CRC32-integriteettitarkistuksilla tietueille, sivuille ja spill-tiedostoille.
 
-Lyhyet ja pakkaamattomat kuormat tallennetaan ennallaan; kehys lisätään vain, jos pakkaamisesta on todellista hyötyä. Kehyksen otsakkeeseen kirjataan alkuperäinen pituus sekä IEEE CRC-32. Purkamisen aikana tarkistetaan yhtenäisesti magia, versio, pituus ja tarkistussumma, jolloin katkeamiset ja vauriot havaitaan. Purkatun tuloksen oletusarvoinen yläraja on 64 MiB.
+Lyhyt ja puristumattomat hyötykuormat tallennetaan sellaisinaan; kehys lisätään vain, kun pakkaaminen todella tuottaa hyötyä. Kehyksen otsikkoon tallennetaan alkuperäinen pituus ja IEEE CRC-32. Purettaessa tarkistetaan taikamäärä, versio, pituus ja tarkistussumma, mikä havaitsee katkeamisen ja korruptoitumisen. Puretun tulosteen oletusarvoinen enimmäiskoko on 64 MiB.
 
 ## Käyttö
 
@@ -10,27 +10,27 @@ Lyhyet ja pakkaamattomat kuormat tallennetaan ennallaan; kehys lisätään vain,
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Pakkaaminen");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Purkaminen") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Pakattaville kuormille lisätään kehys"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Useissa peräkkäisissä kutsuissa samaa puskuria voidaan käyttää uudelleen:
+Tiheästi toistuvissa kutsuissa käytä samaa puskuria uudelleen:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Pakkaaminen");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
-## Rajapinnat
+## Käyttöliittymä
 
-- `Frame::pack_adaptive`: Palauttaa lyhyet ja pakkaamattomat kuormat ennallaan; magialla alkavat alkuperäiset kuormat pakataan aina kehykseen, jotta molemmat muodot voidaan erottaa toisistaan.
-- `Frame::pack_adaptive_into`: Kirjoittaa kutsujan puskuriin ja käyttää erillistä `scratch`-puskuria pakkauspuskurin uudelleenkäyttöön; samankokoisten tietojen toistuvassa pakkaamisessa puskuria ei enää nollata uudelleen.
-- `Frame::unpack`: Käyttää kehyksettömän syötteen suoraan lainattuna, kun taas kehyksellisen syötteen purkamisen jälkeen palautetaan omat tavut.
+- `Frame::pack_adaptive`: Lyhyet ja puristumattomat hyötykuormat palautetaan sellaisinaan; kehyksen taikamäärällä alkavat raakahyötykuormat kehystetään aina, jotta kaksi muotoa voidaan erottaa toisistaan.
+- `Frame::pack_adaptive_into`: Kirjoittaa kutsujan puskuriin ja käyttää pakkauspuskuria uudelleen erillisen `scratch`-puskurin kautta; kun samankokoista dataa pakataan toistuvasti, puskuria ei enää nollata uudelleen.
+- `Frame::unpack`: Kehystämätön syöte lainataan suoraan; kehystetty syöte puretaan ja palautetaan omistettuina tavuina.

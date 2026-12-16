@@ -1,11 +1,11 @@
 # anydb
 
-`anydb` es un crate de motor embebido de anydb: ensambla dentro del proceso «un núcleo Infra/CDC/GC + N núcleos de trabajo SQL», invoca directamente el catálogo, el ejecutor y el cliente de TiKV, y omite la codificación/descodificación de PostgreSQL Wire.
+`anydb` es el crate de motor integrado para anydb: ensambla "un núcleo Infra/CDC/GC + N núcleos de trabajadores SQL" en el proceso, llamando directamente al catálogo, el executor y el cliente TiKV, omitiendo la codificación/decodificación de PostgreSQL Wire.
 
-Resuelve dos tipos de problemas:
+Aborda dos categorías de problemas:
 
-- las aplicaciones o las pruebas necesitan ejecutar en el mismo proceso un motor SQL multitenante real, sin introducir la sobrecarga de red ni de protocolo;
-- el demonio `anydbd` necesita una base de tiempo de ejecución reutilizable: la selección de núcleos, la vinculación, la difusión de invalidaciones entre núcleos, la agregación de métricas de uso y el apagado ordenado se centralizan aquí.
+- Las aplicaciones o pruebas necesitan ejecutar un motor SQL real multi-org en el mismo proceso sin incurrir en sobrecarga de red o protocolo;
+- El demonio `anydbd` necesita un sustrato de tiempo de ejecución reutilizable: la selección de núcleos, el enlazado, la difusión de invalidación entre núcleos, la agregación de facturación y el apagado ordenado se centralizan todos aquí.
 
 ## Inicio rápido
 
@@ -14,7 +14,7 @@ use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // Añade 1 núcleo Infra más, para un total de 3 núcleos
+cfg.worker_core_cnt = 2; // añade 1 núcleo Infra, 3 núcleos en total
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` solo dispone de una ranura de instancia en el hilo actual. Un nuevo intento de creación devuelve `Error::DuplicateInstance`; una vez destruida la primera instancia, se puede volver a crear.
+`AnyDbInstance` tiene un solo hueco de instancia por hilo. La creación duplicada devuelve `Error::DuplicateInstance`; la instancia puede recrearse después de que la primera se descarte.
 
-## Tipos principales
+## Tipos de núcleo
 
-- `AnyDbInstance`: posee un núcleo Infra y `worker_core_cnt` núcleos de trabajo; se encarga de seleccionar núcleos, difundir de forma ordenada las invalidaciones de CDC y gestionar las métricas de uso y las colas de control.
-- `SessionHandle`: manejador SQL embebido `!Send` vinculado al reactor actual. Las sentencias se ejecutan a través de `anydb_parser -> anydb_plan -> anydb_exec`; las tablas virtuales las sintetiza `anydb_sysview` y `EXPLAIN` lo renderiza `anydb_gen`. Admite JOIN entre varias tablas, `WHERE`, agregaciones, funciones de ventana, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, transacciones explícitas y parámetros de protocolo extendido.
-- `PgTenantAuth`: análisis de inicio de sesión y admisión de conexiones basados en `TenantPlane`. Enruta según el orden: TLS SNI, parámetro `tenant`, `user@tenant`, inquilino predeterminado; y aplica los límites de número de conexiones a los tres niveles —inquilino, base de datos y rol— mediante `SYS_CONN_LEASE`.
-- `EmbedSqlSession`: implementa `SqlSessionSpi`, para que `pg/server` pueda controlarla directamente a través de una conexión PG Wire.
-- `EmbedReplBackend`: implementa `ReplBackend` de `pg/repl`; los slots y el nivel de agua de la instantánea se gestionan mediante transacciones optimistas de Percolator con compare-and-put atómico, y el flujo de cambios proviene del CDC del mismo keyspace.
-- `UsageFlushMsg`: fragmento de facturación de `Copy`, enviado desde el núcleo de trabajo al núcleo de Infra a través de `hio::chan`.
+- `AnyDbInstance`: posee el núcleo Infra y `worker_core_cnt` núcleos de trabajadores; es responsable de la selección de núcleos, la difusión de invalidación CDC ordenada, la facturación y las colas de control.
+- `SessionHandle`: un manejador SQL integrado `!Send` vinculado al reactor actual. Las sentencias se ejecutan mediante `anydb_parser -> anydb_plan -> anydb_exec`; las tablas virtuales son sintetizadas por `anydb_sysview` y `EXPLAIN` es renderizado por `anydb_gen`. Soporta JOIN multi-tabla, `WHERE`, agregación, funciones de ventana, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, transacciones explícitas y parámetros de protocolo extendidos.
+- `PgOrgAuth`: resolución de inicio de sesión y admisión de conexiones basada en `OrgPlane`, enrutamiento en el orden de TLS SNI, parámetro `org`, `user@org` y org de predeterminado, y aplicación de límites de conexión en los niveles org/base de datos/rol mediante `SYS_CONN_LEASE`.
+- `EmbedSqlSession`: implementa `SqlSessionSpi`, permitiendo que `pg/server` lo impulse directamente sobre conexiones PG Wire.
+- `EmbedReplBackend`: implementa `ReplBackend` de `pg/repl`; los slots y los marcadores de agua de instantánea usan transacciones Percolator optimistas para comparación y colocación atómicas, con el flujo de cambios proveniente del CDC del mismo espacio de claves.
+- `UsageFlushMsg`: un fragmento de facturación `Copy` enviado desde los núcleos de trabajadores al núcleo Infra mediante `hio::chan`.
 
-## Control de características
+## Puertas de funcionalidad
 
-La característica `pg` habilita la cadena completa de ejecución SQL, Tier-2, búsqueda de texto completo y particionamiento, e incluye dependencias como `sql/*`, `anydb_fts`, `anydb_partition`; `mariadb`, `oracle` y `valkey` actualmente solo registran sus descriptores `EngineModuleSpi` respectivos, sin introducir la pila SQL.
+La función `pg` habilita la cadena completa de ejecución de SQL, el nivel 2, la búsqueda de texto completo y las capacidades de particionamiento, e incorpora dependencias como `sql/*`, `anydb_fts` y `anydb_partition`; `mariadb`, `oracle` y `valkey` actualmente solo registran sus respectivos descriptores `EngineModuleSpi` sin incorporar el conjunto de SQL.
 
-Si solo se necesitan motores no PostgreSQL, puede usarse `--no-default-features --features valkey` (o `mariadb`, `oracle`): la capa embebida solo expone configuración, descriptores de módulo, métricas en tiempo de ejecución y fragmentos de facturación; los tipos SQL como `AnyDbInstance`, `EmbedSqlSession` no participan en la compilación.
+Cuando solo se necesita un motor que no sea de PostgreSQL, use `--no-default-features --features valkey` (o `mariadb`, `oracle`): la capa integrada entonces solo expone configuración, descriptores de módulo, métricas de tiempo de ejecución y fragmentos de facturación, mientras que los tipos de SQL como `AnyDbInstance` y `EmbedSqlSession` se excluyen de la compilación.
 
 ## Configuración
 
-`AnyDbConfig` cubre keyspace, selección de núcleos, work_mem, 9 ajustes de TiKV, compresión gRPC, caché de AutoID, TLS, volcado de facturación y marcador de posición de la capa fría. Si `pd_endpoint_li` está vacío, se usa un clúster mock determinista dentro del proceso; si no está vacío, se conecta a PD, analiza o crea el keyspace, descubre los stores y establece un cliente TiKV real.
+`AnyDbConfig` cubre el espacio de claves, la selección de núcleo, work_mem, el ajuste de TiKV 9, la compresión de gRPC, la caché de AutoID, TLS, el volcado de facturación y los marcadores de nivel frío. Cuando `pd_endpoint_li` está vacío, se utiliza un clúster simulado determinista dentro del proceso; cuando no está vacío, se conecta a PD, resuelve o crea el espacio de claves, descubre almacenes y establece un cliente real de TiKV.
 
-`tls_mode_explicit` registra si el modo fue dado explícitamente por el operador: solo el modo inferido se eleva a `allow` cuando los certificados están completos; `disabled` explícito permanece sin cambios. `auto_create_keyspace` controla si se crea el keyspace cuando falta.
+`tls_mode_explicit` registra si el modo fue especificado explícitamente por el operador: solo un modo inferido se promueve a `allow` cuando hay certificados disponibles, mientras que un `disabled` explícito permanece sin cambios. `auto_create_keyspace` controla si se debe crear el espacio de claves cuando este no existe.
 
 Restricciones clave:
 
-- `default_tenant_timeout` es solo una plantilla del período de creación para `CREATE TENANT`; el valor predeterminado `0` significa sin límite; en tiempo de ejecución no existe ningún límite superior global de timeout.
-- El timeout de sesión toma el mínimo no nulo entre las cuatro capas: inquilino, base de datos, rol y sesión; `SET ... = 0` o un valor excesivo no pueden superar el límite no nulo de la capa superior.
-- `autoid` por defecto: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
-- `cold_store` por defecto: `None`.
+- `default_org_timeout` es solo una plantilla en el momento de la creación para `CREATE ORG`; el valor predeterminado `0` significa sin límite. No existe un tope duro global de tiempo de espera en tiempo de ejecución.
+- El tiempo de espera de la sesión se determina tomando el mínimo no nulo a través de los niveles de organización, base de datos, rol y sesión; `SET ... = 0` o un valor excesivo no puede anular un tope no nulo de un nivel superior.
+- Valores predeterminados de `autoid`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+- `cold_store` tiene como valor predeterminado `None`.
 
 ## Semántica de ejecución de sentencias
 
-- Una `SimpleQuery` puede contener varias sentencias: `execute_simple` las ejecuta una a una según los límites de sentencia indicados por el analizador, devuelve la salida de cada una y se detiene en el primer fallo. Un fallo dentro de una transacción explícita revierte la transacción actual y la lleva al estado `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` mantienen la profundidad de los puntos de guardado dentro de la transacción actual; su uso fuera de transacción devuelve `25P01`; `BEGIN ISOLATION LEVEL ...` inicia la transacción con el nivel de aislamiento solicitado; el write skew en transacciones serializadas se rechaza al commit mediante verificación de predicados y devuelve `40001`.
-- Un Portal pendiente materializa todas las filas y las almacena en caché en el primer `Execute`; los `Execute` posteriores solo rebanan por desplazamiento, sin reejecutar DML. El timeout se verifica antes del bind.
-- Un CTE que modifica datos ejecuta primero `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materializa las filas devueltas como relación `VALUES` y luego ejecuta la sentencia principal; no se admiten CTE modificadores sin `RETURNING`. Bajo una transacción implícita, la sentencia completa se confirma dentro de la misma transacción.
-- Los cursores SQL se materializan dentro de una transacción mediante `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` admiten `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` y `BACKWARD`; `CLOSE` cierra uno o todos los cursores. Al confirmar o revertir, se cierran los cursores que no estén en posesión de ninguna transacción; `WITH HOLD` devuelve `0A000`.
-- El tiempo de sentencia de `now()`, `current_timestamp` y similares se mantiene coherente entre todas las filas y expresiones de la misma sentencia.
-- Las operaciones DML sin `RETURNING` siguen generando `INSERT 0 N`, `UPDATE N` y `DELETE N` según el número real de filas afectadas.
-- `ON CONFLICT DO UPDATE` parte de la fila conflictiva y solo sobrescribe las columnas de `SET`; `EXCLUDED` y las columnas de la tabla de destino pueden participar simultáneamente en expresiones. Al activar `anydb.on_conflict_defer_autoid`, primero se detectan los conflictos de clave primaria e índices únicos y luego se asigna el AutoID; si la escritura falla, se revierte la última asignación. Si dentro del mismo comando se alcanza un segundo hit sobre el mismo objetivo de conflicto, se devuelve `21000`. `DO UPDATE`, `DO SELECT` y `MERGE` incluyen, respectivamente, los mensajes originales de PostgreSQL.
+- Una `SimpleQuery` puede contener múltiples sentencias: `execute_simple` las ejecuta una por una en los límites proporcionados por el analizador, devuelve la salida de cada sentencia y se detiene en el primer fallo. Un fallo dentro de una transacción explícita revierte la transacción actual y entra en el estado `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` mantienen la profundidad de los puntos de guardado dentro de la transacción actual; su uso fuera de una transacción devuelve `25P01`. `BEGIN ISOLATION LEVEL ...` inicia una transacción en el nivel de aislamiento solicitado; el write-skew en transacciones serializables se rechaza en el momento del commit mediante la validación de predicados y devuelve `40001`.
+- Un Portal pendiente materializa y almacena en caché todas las filas en la primera llamada a `Execute`; las llamadas posteriores a `Execute` solo segmentan por desplazamiento y no repiten DML. Los tiempos de espera se verifican antes del enlace.
+- Los CTE de modificación de datos ejecutan primero `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materializan las filas devueltas en una relación `VALUES` y luego ejecutan la sentencia principal; los CTE de modificación sin `RETURNING` no son compatibles. En transacciones implícitas, la sentencia completa se confirma dentro de la misma transacción.
+- Los cursores SQL se materializan dentro de una transacción mediante `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` admiten `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` y `BACKWARD`. `CLOSE` cierra un cursor individual o todos los cursores. Los cursores no mantenidos se cierran al confirmar o revertir. `WITH HOLD` devuelve `0A000`.
+- Las marcas de tiempo de sentencia como `now()` y `current_timestamp` se mantienen consistentes en todas las filas y expresiones dentro de la misma sentencia.
+- El DML sin `RETURNING` genera igualmente `INSERT 0 N`, `UPDATE N` y `DELETE N` según el número real de filas afectadas.
+- `ON CONFLICT DO UPDATE` solo sobrescribe las columnas de `SET` de la fila en conflicto. Tanto las columnas de `EXCLUDED` como las de la tabla de destino pueden participar en expresiones. Cuando `anydb.on_conflict_defer_autoid` está habilitado, los conflictos de clave primaria e índice único se detectan antes de asignar el AutoID. Un fallo de escritura revierte la última asignación de AutoID. Un segundo conflicto con el mismo destino de conflicto dentro del mismo comando devuelve `21000`. `DO UPDATE`, `DO SELECT` y `MERGE` llevan cada uno su propio mensaje de error nativo de PostgreSQL.
 
 ## Capacidades de nivel 2
 
-`SessionHandle` procesa un conjunto de sentencias extendidas antes del planificador:
+`SessionHandle` procesa un conjunto de sentencias de extensión antes del planificador:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` y `SELECT func()` sin parámetros se compilan y ejecutan mediante `anydb_plpgsql`. El host actual solo ejecuta el flujo de control, las asignaciones, `RAISE` y las expresiones; cualquier SQL incrustado en el cuerpo de una función devuelve `0A000`.
-- `CREATE TRIGGER` / `DROP TRIGGER` registra los descriptores de `anydb_trigger`. Antes y después de `INSERT`/`UPDATE`/`DELETE`, se activan una vez los disparadores a nivel de sentencia `BEFORE`/`AFTER` según el evento. Las consultas simples y las consultas extendidas siguen la misma ruta de activación; los disparadores a nivel de fila y las tablas de transición siguen requiriendo el procesamiento por tuberías de filas del ejecutor.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` crea un directorio `anydb_partition`, y `partition_for(table, key)` devuelve la partición física correspondiente.
-- `to_tsvector(...) @@ to_tsquery(...)` se evalúa directamente mediante `anydb_fts`. Los parámetros se dividen según las comas del nivel superior; las comas dentro de cadenas no se separan. `LISTEN`/`UNLISTEN`/`NOTIFY` se distribuyen a través de la tabla de escucha de sesiones del motor, y `take_notification_li()` los extrae y entrega. `NOTIFY` solo se entrega al confirmar la transacción; los elementos pendientes se descartan si se revierte la transacción o si la sentencia falla. `rls_visible(table, cmd, ...)` determina la visibilidad de las filas mediante `RlsPolicy`/`RlsPlan`.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` y `SELECT func()` sin parámetros son compilados y ejecutados por `anydb_plpgsql`. El host actual solo ejecuta el flujo de control, las asignaciones, `RAISE` y las expresiones. El SQL incrustado en el cuerpo de una función devuelve `0A000`.
+- `CREATE TRIGGER`/`DROP TRIGGER` registra descriptores para `anydb_trigger`. Antes y después de `INSERT`/`UPDATE`/`DELETE`, los disparadores `BEFORE`/`AFTER` a nivel de sentencia se activan una vez por evento. Los protocolos de consulta simple y extendido comparten la misma ruta de disparadores. Los disparadores a nivel de fila y de tabla de transición todavía requieren el pipeline de filas del ejecutor.
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` crea un directorio `anydb_partition`. `partition_for(table, key)` devuelve la partición física correspondiente.
+- `to_tsvector(...) @@ to_tsquery(...)` se evalúa directamente mediante `anydb_fts`. Los parámetros se dividen en las comas de nivel superior. Las comas dentro de cadenas no se dividen. `LISTEN`/`UNLISTEN`/`NOTIFY` se despachan a través de la tabla de escucha de sesiones del motor. `take_notification_li()` recupera y entrega las notificaciones. `NOTIFY` solo se entrega al confirmar la transacción. Los elementos pendientes se descartan en caso de reversión o fallo de la sentencia. `rls_visible(table, cmd, ...)` determina la visibilidad de las filas utilizando `RlsPolicy`/`RlsPlan`.
 
 ## Topología y apagado
 
-`new()` selecciona un núcleo mediante `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Si `pin_cpu_li` no es nulo, se utiliza `Placement::PinList`. Si un contenedor con restricciones rechaza la vinculación a CPU, se conserva el núcleo seleccionado y se registra una advertencia explícita.
+`new()` selecciona un núcleo mediante `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Cuando `pin_cpu_li` no está vacío, se utiliza `Placement::PinList`. Si la vinculación a la CPU se rechaza en un contenedor restringido, se conserva el núcleo seleccionado y se registra una única advertencia explícita.
 
-`run_topology()` utiliza `hio::run_each` para iniciar `N + 1` hilos vinculados reales. Dentro de cada hilo se llama a `pin_verify`; el núcleo de Infra recopila los `CoreState` de todos los núcleos de trabajo, asigna los puntos finales de recepción derivados de `ChangeWatcher` a los núcleos de trabajo correspondientes, consolida las rebanadas de facturación y avanza los puntos seguros de GC en el clúster real. Cada núcleo de trabajo crea su propio motor y ejecuta el bucle de trabajo proporcionado por el llamador.
+`run_topology()` utiliza `hio::run_each` para lanzar los `N + 1` hilos vinculados correspondientes. Cada hilo llama internamente a `pin_verify`. El núcleo de Infra recopila `CoreState` de todos los núcleos de trabajo, entrega los extremos de recepción divididos de `ChangeWatcher` a los núcleos de trabajo correspondientes, finaliza las rebanadas de facturación y avanza los puntos seguros de GC en el clúster real. Cada núcleo de trabajo construye su propio motor y ejecuta el bucle de trabajo proporcionado por el llamador.
 
-El núcleo de Infra gestiona de forma exclusiva la tubería ordenada de CDC del catálogo, la coordinación de GC y la consolidación de la facturación; los núcleos de trabajo no comparten estado de negocio escribible. `CdcPipeline` proyecta los cambios confirmados como `InvalidationKey` compactos, y `ChangeWatcher` los entrega en el orden de confirmación a los procesadores de invalidación del catálogo, los inquilinos, el AutoID y las particiones de cada núcleo de trabajo. Cuando se llena la cola circular de un núcleo de trabajo, los mensajes se fusionan en una única invalidación completa y se vuelven a entregar tras la recuperación, sin suprimir paquetes. El ensamblaje monohilo embebido y `run_topology` utilizan el mismo conjunto de puntos finales de `ChangeWatcher`.
+El núcleo de Infra posee de forma exclusiva el pipeline ordenado de CDC del catálogo, la coordinación de GC y la finalización de facturación. Los núcleos de trabajador no comparten estado de negocio escribible. `CdcPipeline` proyecta los cambios confirmados en entradas compactas de `InvalidationKey`. `ChangeWatcher` las entrega en orden de confirmación a los manejadores de invalidación de catálogo, org, AutoID y partición de cada núcleo de trabajador. Cuando la cola circular de un núcleo de trabajador está llena, las actualizaciones se combinan en una invalidación completa única y se entregan tras la recuperación, sin pérdida silenciosa. El ensamblaje de un solo hilo integrado y `run_topology` comparten los mismos puntos de extremo de `ChangeWatcher`.
 
-El espacio de instancia única es un marcador atómico a nivel de proceso: una segunda instancia del mismo proceso devuelve `Error::DuplicateInstance`, y el marcador se libera tras la destrucción de la primera instancia. `shutdown()` detiene la recepción de trabajo y libera dicho marcador, sin dejar manejadores residuales.
+El slot de singleton es una bandera atómica a nivel de proceso. Una segunda instancia en el mismo proceso devuelve `Error::DuplicateInstance`. La bandera se libera una vez que se descarta la primera instancia. `shutdown()` deja de aceptar trabajo y libera la bandera. No se generan manejadores residuales.

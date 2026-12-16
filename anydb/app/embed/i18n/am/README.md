@@ -1,11 +1,11 @@
 # anydb
 
-`anydb` የ anydb የተዋሃደ ኢንጂን crate ነው፦ በፕሮሰስ ውስጥ «አንድ Infra/CDC/GC ኮር + N የ SQL ሥራ ኮሮች»ን ይገነባል፣ catalogን፣ አፈጻጸም አካላትን እና TiKV ክላይንቶችን በቀጥታ ይጠራል፣ የ PostgreSQL Wire ኢንኮዲንግና ዲኮዲንግን ያልፋል።
+`anydb` የanydb የተዋሃደ ኢንጂን ክሬት ነው፤ "አንድ Infra/CDC/GC ኮር + N SQL ሠራተኛ ኮሮች"ን በአንድ ሂደት ውስጥ ይሰባስባል፣ ካታሎጉን፣ አፈጻጸም አካሉን እና TiKV ክላይንትን በቀጥታ በመጠራት፣ የPostgreSQL Wire ኢንኮድ/ዲኮድን ይዘልፋል።
 
 ሁለት ዓይነት ችግሮችን ይፈታል፦
 
-- አፕሊኬሽኖች ወይም ሙከራዎች በተመሳሳይ ፕሮሰስ ውስጥ እውነተኛ የባለብዙ ተከራይ SQL ኢንጂንን ማስኬድ ያስፈልጋቸዋል፣ የአውታረ መረብና የፕሮቶኮል ተጨማሪ ወጪ ሳይጨምሩ፤
-- ዲሞን ፕሮሰስ `anydbd` ዳግም ሊጠቀምበት የሚችል የሥራ ጊዜ መሠረት ያስፈልገዋል፤ የኮር ምርጫ፣ ታስሮ ማስኬድ፣ በኮሮች መካከል የመስራት ችግር ማሳወቂያ፣ የመለኪያ መደመር እና ለስላሳ ማጥፋት ሁሉ እዚህ ይከናወናሉ።
+- አፕሊኬሽኖች ወይም ሙከራዎች የመረብ ወይም ፕሮቶኮል ተጨማሪ ጫና ሳይፈጥሩ በተመሳሳይ ሂደት ውስጥ እውነተኛ የብዙ ድርጅት SQL ኢንጂንን ማስኬድ ያስፈልጋቸዋል፤
+- `anydbd` ዴሞኑ ሊደጋገም የሚችል የሥራ ጊዜ መሠረት ያስፈልገዋል፤ የኮር ምርጫ፣ ትስስር፣ በኮሮች መካከል የማስረዳት ማስተላለፍ፣ የክፍያ አጠቃላይ ማድረግ እና ለስላሳ ማጥፋት ሁሉም እዚህ በአንድ ላይ ይከናወናሉ።
 
 ## ፈጣን ማስጀመር
 
@@ -14,7 +14,7 @@ use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // ሌላ 1 Infra ኮር ጨምሮ በአጠቃላይ 3 ኮሮች
+cfg.worker_core_cnt = 2; // 1 Infra ኮርን ይጨምራል፣ በአጠቃላይ 3 ኮሮች
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` በአሁኑ ትሬድ አንድ የኢንስታንስ ቦታ ብቻ አለው። ደጋግሞ መፍጠር `Error::DuplicateInstance`ን ይመልሳል፤ የመጀመሪያው ኢንስታንስ ከተወደመ በኋላ እንደገና መፍጠር ይቻላል።
+`AnyDbInstance` በእያንዳንዱ ትሬድ ላይ አንድ የኢንስታንስ ቦታ ብቻ አለው። ሁለተኛ ጊዜ መፍጠር `Error::DuplicateInstance`ን ይመልሳል፤ ኢንስታንሱ የመጀመሪያው ከተወገደ በኋላ እንደገና ሊፈጠር ይችላል።
 
-## ዋና ዋና ዓይነቶች
+## የኮር ዓይነቶች
 
-- `AnyDbInstance`፦ Infra ኮርን እና `worker_core_cnt` የሥራ ኮሮችን ይይዛል፤ የኮር ምርጫን፣ በቅደም ተከተል የ CDC መስራት ችግር ማሳወቂያን፣ መለኪያ እና የቁጥጥር ተራዎችን ይመራል።
-- `SessionHandle`፦ `!Send` የሆነ የተዋሃደ SQL ሃንድል ሲሆን ከአሁኑ reactor ጋር ይታሰራል። ቃላት በ `anydb_parser -> anydb_plan -> anydb_exec` ይከናወናሉ፤ ምናባዊ ሰንጠረዦች በ `anydb_sysview` ይፈጠራሉ፣ `EXPLAIN` ደግሞ በ `anydb_gen` ይቀርጻል፤ የባለብዙ ሰንጠረዥ JOINን፣ `WHERE`ን፣ አጠቃላይ ስሌትን፣ የመስኮት ፋንክሽኖችን፣ `ORDER BY`ን፣ `MERGE`ን፣ `COPY ... TO`ን፣ `UPDATE`ን፣ `DELETE`ን፣ `ON CONFLICT`ን፣ ግልጽ ትሬዞችን እና የተስፋፉ ፕሮቶኮል መለኪያዎችን ይደግፋል።
-- `PgTenantAuth`፦ በ `TenantPlane` ላይ የተመሠረተ የመግቢያ ትንታኔና የግንኙነት መቀበል ነው፤ በ TLS SNI፣ `tenant` መለኪያ፣ `user@tenant` እና በነባሪ ተከራይ ቅደም ተከተል ይመራል፣ እንዲሁም በ `SYS_CONN_LEASE` አማካይነት በተከራይ/ቤተ መጻሕፍት/ተራፊ ሦስት ደረጃዎች የግንኙነት ብዛት ከፍተኛ ወሰን ያስገዛል።
-- `EmbedSqlSession`፦ `SqlSessionSpi`ን ይተገብራል፤ `pg/server` በ PG Wire ግንኙነት ላይ በቀጥታ እንዲያስኬደው።
-- `EmbedReplBackend`፦ የ `pg/repl`ን `ReplBackend` ይተገብራል፤ ቦታዎችና የስካን ደረጃዎች በተስፋ ላይ የተመሠረተ Percolator ትሬዝ አማካይነት በአቶሚክ compare-and-put ይቀመጣሉ፤ የለውጥ ፍሰቱም ከተመሳሳይ keyspace የመጣ CDC ነው።
-- `UsageFlushMsg`፦ የ `Copy` መለኪያ ቁርጥራጭ ሲሆን በ `hio::chan` አማካይነት ከሥራ ኮሮች ወደ Infra ኮሮች ይላካል።
+- `AnyDbInstance`፦ Infra ኮሩን እና `worker_core_cnt` የሠራተኛ ኮሮችን ይቆጣጠራል፤ የኮር ምርጫ፣ በቅደም ተከተል የCDC ማስረዳት ማስተላለፍ፣ ክፍያ እና የቁጥጥር ተራዎችን ይመራል።
+- `SessionHandle`፦ ከአሁኑ ሬአክተር ጋር የተያያዘ `!Send` የተዋሃደ SQL ማስተላለፊያ ነው። መግለጫዎች በ`anydb_parser -> anydb_plan -> anydb_exec` አማካይነት ይከናወናሉ፤ ምናባዊ ሰንጠረዦች በ`anydb_sysview` ይፈጠራሉ፣ `EXPLAIN` ደግሞ በ`anydb_gen` ይቀርጻል። የብዙ ሰንጠረዥ JOIN፣ `WHERE`፣ አጠቃላይ ማድረግ፣ የመስኮት ፋንክሽኖች፣ `ORDER BY`፣ `MERGE`፣ `COPY ... TO`፣ `UPDATE`፣ `DELETE`፣ `ON CONFLICT`፣ ግልጽ ትራንዜክሽኖች እና የተስፋፉ የፕሮቶኮል መለኪያዎችን ይደግፋል።
+- `PgOrgAuth`፦ በ`OrgPlane` ላይ በመመሥረት የመግቢያ መለየት እና የግንኙነት ማስገባትን ያከናወናል፤ በTLS SNI፣ `org` መለኪያ፣ `user@org` እና መነሻ ድርጅት ቅደም ተከተል ያመራል፣ እንዲሁም በ`SYS_CONN_LEASE` አማካይነት በድርጅት/ዳታቤዝ/ሚና ደረጃዎች የግንኙነት ወሰኖችን ያስገዛል።
+- `EmbedSqlSession`፦ `SqlSessionSpi`ን ያተገባል፣ `pg/server` በPG Wire ግንኙነቶች በቀጥታ እንዲመራው ያስችላል።
+- `EmbedReplBackend`፦ ከ`pg/repl` የሚመጣውን `ReplBackend` ያተገባል፤ ስሎቶች እና የስኔፕሻት ውሃ ምልክቶች አቶማይክ ማነጻጸርና ማስገባትን ለማከናወን ተስፋ የሚያደርጉ የPercolator ትራንዜክሽኖችን ይጠቀማሉ፣ የለውጥ ፍሰቱም ከተመሳሳዩ የኪዩስፔስ CDC ይመጣል።
+- `UsageFlushMsg`፦ ከሠራተኛ ኮሮች ወደ Infra ኮር በ`hio::chan` አማካይነት የሚላክ የ`Copy` ክፍያ ክፍል ነው።
 
-## የባህሪ መቆለፊያዎች
+## የባህሪ መክፈቻዎች
 
-`pg` ባህሪ ሙሉ የ SQL አፈጻጸም ሰንሰለትን፣ Tier-2ን፣ የቃላት ፍለጋን እና የክፍል ማከፋፈላ ችሎታዎችን ያስነሳል፤ እንዲሁም `sql/*`፣ `anydb_fts` እና `anydb_partition` ያሉ ጥገኝነቶችን ይጎትታል። `mariadb`፣ `oracle` እና `valkey` በአሁኑ ጊዜ የየራሳቸውን `EngineModuleSpi` መግለጫዎች ብቻ ይመዘግባሉ፤ SQL ስታክን አያስገቡም።
+`pg` ባህሪው የሙሉ SQL የአፈጻጸም ሰንሰለትን፣ Tier-2ን፣ የሙሉ ጽሑፍ ፍለጋን እና የክፍለኝነት ችሎታዎችን ያስችላል፤ እንደ `sql/*`፣ `anydb_fts` እና `anydb_partition` ያሉ ጥገኝነቶችንም ይጎትታል፤ `mariadb`፣ `oracle` እና `valkey` ግን በአሁኑ ጊዜ SQL ስታኩን ሳይጎትቱ የየራሳቸውን `EngineModuleSpi` መግለጫዎች ብቻ ይመዘግባሉ።
 
-PostgreSQL ያልሆነ ኢንጂን ብቻ ከተፈለገ `--no-default-features --features valkey` (ወይም `mariadb`፣ `oracle`)ን መጠቀም ይቻላል፤ የተዋሃደው ንብርብር ኮንፊገሬሽንን፣ የሞዱል መግለጫዎችን፣ የሥራ ጊዜ መለኪያዎችን እና የመለኪያ ቁርጥራጮችን ብቻ ያጋልጣል፤ `AnyDbInstance` እና `EmbedSqlSession` ያሉ የ SQL ዓይነቶች በኮምፓይል ውስጥ አይካተቱም።
+PostgreSQL ያልሆነ ኢንጂን ብቻ ሲያስፈልግ፣ `--no-default-features --features valkey` (ወይም `mariadb`፣ `oracle`) ይጠቀሙ፤ በዚህ ጊዜ የተዋሃደው ንብርብር ኮንፊገሬሽንን፣ የሞዱል መግለጫዎችን፣ የሥራ ጊዜ ልኬቶችን እና የክፍያ ክፍሎችን ብቻ ያቀርባል፤ እንደ `AnyDbInstance` እና `EmbedSqlSession` ያሉ SQL ዓይነቶች ግን ከማኅተም ውጭ ይቀራሉ።
 
 ## ኮንፊገሬሽን
 
-`AnyDbConfig` keyspaceን፣ የኮር ምርጫን፣ work_memን፣ የ TiKV 9 ማሻሻያዎችን፣ የ gRPC ጭምብል፣ የ AutoID ካሽን፣ TLSን፣ የመለኪያ ማጽዳትን እና የቀዝቃዛ ማከማቻ ቦታዎችን ይሸፍናል። `pd_endpoint_li` ባዶ ከሆነ በፕሮሰስ ውስጥ ወሳኝነት ያለው mock ክላስተር ይጠቀማል፤ ባዶ ካልሆነ ደግሞ ከ PD ይገናኛል፣ keyspaceን ይተነትና ወይም ይፈጥራል፣ storeዎችን ይፈልጋል እና እውነተኛ TiKV ክላይንት ይገነባል።
+`AnyDbConfig` የኪይስፔስን፣ የኮር ምርጫን፣ work_memን፣ የTiKV 9 ማስተካከያን፣ የgRPC ጭምብልን፣ የAutoID ካሽን፣ TLSን፣ የክፍያ ፍሽን እና የቀዝቃዛ-Tier ቦታዎችን ያካትታል። `pd_endpoint_li` ባዶ ሲሆን፣ በውስጥ የሚሠራ ወሳኝ ሞክ ክላስተር ይጠቀማል፤ ባዶ ካልሆነ ግን ከPD ይገናኛል፣ ኪይስፔሱን ይፈታል ወይም ይፈጥራል፣ ስቶሮችን ይፈልጋል እና እውነተኛ TiKV ክላይንት ይመሥራል።
 
-`tls_mode_explicit` ሁነታው በአሠራሪው ግልጽ ሆኖ የተሰጠ መሆኑን ይመዘግባል፤ በግምት የተወሰነው ሁነታ ብቻ ምስክር ወረቀቶቹ ሙሉ ሲሆኑ ወደ `allow` ይገነባል፣ ግልጽ የተሰጠው `disabled` ግን ሳይለወጥ ይቆያል። `auto_create_keyspace` keyspace ሲጎድል መፍጠር ይቻል ወይስ እንደማይቻል ይቆጣጠራል።
+`tls_mode_explicit` ሁነታው በኦፐሬተሩ በግልጽ የተወሰነ መሆኑን ይመዘግባል፤ ምስክር ወረቀቶች ሲኖሩ የተገመተው ሁነታ ብቻ ወደ `allow` ይገፋል፤ በግልጽ የተወሰነው `disabled` ግን ሳይለወጥ ይቀራል። `auto_create_keyspace` ኪይስፔሱ ሲጎድል መፍጠሩን ይቆጣጠራል።
 
-ዋና ዋና ገደቦች፦
+የቁልፍ ገደቦች፦
 
-- `default_tenant_timeout` የ `CREATE TENANT`ን የመፍጠር ጊዜ ሞዴል ብቻ ነው፤ ነባሪው `0` ማለት ገደብ የለም ማለት ነው። በሥራ ጊዜ ምንም አጠቃላይ የግድ የጊዜ ገደብ የለም።
-- የሥራ ጊዜ ጊዜ ማለፍ በተከራይ፣ ቤተ መጻሕፍት፣ ተራፊ እና ሥራ ጊዜ ለአራት ደረጃዎች ውስጥ ከሚገኙት ዜሮ ያልሆኑ እሴቶች ዝቅተኛውን ይወስዳል፤ `SET ... = 0` ወይም እጅግ ትልቅ እሴትም ከላይ ያለውን ዜሮ ያልሆነ ገደብ ሊያልፍ አይችልም።
-- `autoid` ነባሪ እሴቶች `max_entry = 65536`፣ `ttl_ms = 60000`፣ `min_step = 8`፣ `max_step = 32768` እና `max_step_i32 = 4096` ናቸው።
-- `cold_store` ነባሪው `None` ነው።
+- `default_org_timeout` ለ `CREATE ORG` በመፍጠር ጊዜ የሚጠቀም ቴምፕሌት ብቻ ነው፤ የነባሪው `0` ምንም ገደብ የለም ማለት ነው። በሥራ ጊዜ አጠቃላይ የጊዜ ገደብ የለም።
+- የሰሽን ጊዜ ገደብ በኦርጋኒዜሽን፣ በዳታቤዝ፣ በሚደር እና በሰሽን ደረጃዎች ካሉት ዜሮ ያልሆኑ እሴቶች መካከል ያለውን ዝቅተኛውን እሴት በመውሰድ ይወሰናል፤ `SET ... = 0` ወይም ከመጠን በላይ የሆነ እሴት ከከፍተኛው ደረጃ ያለውን ዜሮ ያልሆነ ገደብ ሊለውጥ አይችልም።
+- `autoid` የነባሪ እሴቶች፦ `max_entry = 65536`፣ `ttl_ms = 60000`፣ `min_step = 8`፣ `max_step = 32768`፣ `max_step_i32 = 4096`።
+- `cold_store` በነባሪ `None` ነው።
 
-## የቃላት አፈጻጸም ሥነ ምግባር
+## የቃል አፈጻጸም ሥነ-ምግባር
 
-- አንድ `SimpleQuery` ብዙ ቃላትን ሊይዝ ይችላል፤ `execute_simple` በፓርሰሩ በተገለጹት የቃላት ወሰኖች መሠረት እያንዳንዱን ቃል በተናጠል ያፈጻጽማል፣ የእያንዳንዱን ቃል ውጤት ይመልሳል፣ እናም የመጀመሪያው ቃል ሲከሽፍ ይቆማል። በግልጽ ትሬዝ ውስጥ የሚከሰት ክስተት የአሁኑን ትሬዝ ይመልሳል እና ወደ `Failed` ሁነታ ያስገባል። `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` በአሁኑ ትሬዝ ውስጥ የመታሰሪያዎችን ጥልቀት ይጠብቃሉ፤ ከትሬዝ ውጭ ሲጠቀሙ `25P01`ን ይመልሳሉ። `BEGIN ISOLATION LEVEL ...` በተጠየቀው የመለየት ደረጃ ትሬዝን ይጀምራል፤ የ serializable ትሬዞች የጽሑፍ ማዘነባለል በማስረጃ ጊዜ በፕሪዲኬት ምርጫ ይቆረጣል ሲሆን `40001`ን ይመልሳል።
-- የተንጠለጠለ Portal በመጀመሪያው `Execute` ጊዜ ሁሉንም ረድፎች በተጨባጭ ሆነው ይፈጥራል እና ይቀምሳል፤ ቀጣዩ `Execute` ግን በኦፍስት ቁጥር ብቻ ቁርጥራጮችን ይወስዳል፣ DMLንም እንደገና አያስኬድም። የጊዜ ማለፍ ምርጫ ከታስረው በፊት ይፈተሻል።
-- ውህደትን የሚቀይሩ CTEዎች መጀመሪያ `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`ን ያፈጻጽማሉ፤ የሚመለሱትን ረድፎችም ወደ `VALUES` ግንኙነት በተጨባጭ ሆነው ይቀይራሉ፣ ከዚያም ዋናውን ቃል ያፈጻጽማሉ፤ `RETURNING` የሌላቸውን ውህደትን የሚቀይሩ CTEዎችን አይደግፉም። በተደበቀ ትሬዝ ውስጥ መላው ቃል በአንድ ትሬዝ ውስጥ ይረጋጋል።
-- SQL ኩርሰሮች በ `DECLARE ... CURSOR FOR` በትራንዛክሽን ውስጥ ይፈጠራሉ፤ `FETCH`/`MOVE` `NEXT`፣ `PRIOR`፣ `FIRST`፣ `LAST`፣ `ALL`፣ `FORWARD` እና `BACKWARD` ይደግፋሉ፤ `CLOSE` አንድን ወይም ሁሉንም ኩርሰሮች ይዘጋል፤ በማረጋገጥ ወይም በመመለስ ጊዜ ያልተያዙ ኩርሰሮች ይዘጋሉ፣ `WITH HOLD` ደግሞ `0A000` ይመልሳል።
-- `now()`፣ `current_timestamp` እና ተመሳሳይ የትእዛዝ ጊዜ በአንድ ትእዛዝ ውስጥ ያሉ ሁሉም ረድፎችና አገላለጾች መካከል ተመሳሳይ ነው።
-- `RETURNING` ያልሆነው DML ግን በተግባር ተጠቀሙበታቸው ረድፎች ቁጥር መሠረት `INSERT 0 N`፣ `UPDATE N`፣ `DELETE N` ይፈጥራል።
-- `ON CONFLICT DO UPDATE` ከተጋጩት ረድፎች ጀምሮ `SET` ኮሎሞችን ብቻ ይሸፍናል፤ `EXCLUDED` እና የዒላማ ሰንጠረዥ ኮሎሞች በአንድ ጊዜ በአገላለጽ ውስጥ ሊሳተፉ ይችላሉ። `anydb.on_conflict_defer_autoid` ሲነቃ፣ መጀመሪያ የዋና ቁልፍና የተዋሃደ ኢንዴክስ ግጭቶች ይመረመራሉ፣ ከዚያ AutoID ይመደባል፤ ጽሕፈት ሲከሽፍ የመጨረሻው ማመደብ ይመለሳል። በአንድ ትእዛዝ ውስጥ ተመሳሳይ የግጭት ዒላማ ሁለተኛ ጊዜ ሲገኝ `21000` ይመለሳል፤ `DO UPDATE`፣ `DO SELECT` እና `MERGE` እያንዳንዳቸው የ PostgreSQLን መጀመሪያ ዋና መግለጫ ይይዛሉ።
+- `SimpleQuery` በርካታ መግለጫዎችን ሊያካትት ይችላል፤ `execute_simple` በፓርሰሩ የተሰጡ ወሳቶች መሰረት እያንዳንዱን መግለጫ በተከተለው ይገዛል፣ እያንዳንዱን መግለጫ ውጤትን ይመልሳል፣ እና በመጀመሪያው አግባቭ ላይ ያግዛል። በግልጽ ግብይት ውስጥ ያለ አግባቭ የአሁኑ ግብይትን ወደ ኋላ �
+- በመጠባበቅ ያለ Portal በመጀመሪያው `Execute` ሁሉንም መስመሮችን ያጠቃልላል እና ይቆጥባል; የተከተሉት `Execute` ጥዋቶች በ offset ብቻ ይክፈላሉ እና DMLን አይተንትዩሉም። ማቆሚያዎች ከማያያዝ በፊት ይገምታሉ።
+- መረጃን የሚቀይሩ CTEዎች መጀምሯል `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` ይከታተላሉ፣ የተመጡትን መስመሮች ወደ `VALUES` ግንኙነት ያጠቃልላሉ፣ ከዚያም ዋናውን ትንብር ይከታተላሉ; `RETURNING` ያልሆነ ማሻሻያ CTEዎች አይደግፉም። በጠቀሰ ግብይቶች ውስጥ፣ ሙሉ ትንብሩ በተመሳሳይ ግብይት ይጠበቃል።
+- SQL ኩርሰሮች በግብይት ውስጥ በ `DECLARE ... CURSOR FOR` ይጠቃልላሉ። `FETCH`/`MOVE` ያግዛሉ `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` እና `BACKWARD`። `CLOSE` አንድን ኩርሰር ወይም ሁሉንም ኩርሰሮች ያዝፋል። በእጅ ላይ ያልተያዙ ኩርሰሮች በማረጋገጫ ወይም በመልሳት ይዝጋሉ። `WITH HOLD` ያመጣል `0A000`።
+- በትንብር ውስጥ ባሉት ጊዜ-ቅጽሮች እንደ `now()` እና `current_timestamp` በተመሳሳይ ትንብር ውስጥ በሁሉም መስመሮች እና በሁሉም መግለጫዎች ጥምኝነት ይጠብቃል።
+- ጊዜ `RETURNING` ያልሆነ DML በተጠያዘው መጠን መስመሮች መሰረት `INSERT 0 N`, `UPDATE N`, እና `DELETE N` ያመነጫል።
+- `ON CONFLICT DO UPDATE` ከተፋናኝ መስመር የሆኑትን `SET` አምዶች ብቻ ይቀይራል። `EXCLUDED` እና የዓላማ-መገባባጥ አምዶች ሁለቱም በመግለጫዎች ውስጥ ሊሳተፉ ይችላሉ። `anydb.on_conflict_defer_autoid` ሲነቃ፣ የሠዓታዊ-ፊርማ እና የተፈጥሯዊ-መርማሪ ነፃፅቦች ከAutoID ክፍለኛ በፊት ይታወቃሉ። የጻጎ ስራ ጭረት የመጨረሻውን AutoID ክፍለኛ ይመልሳል። በተመሳሳይ ዋና ሂደት ውስጥ በተመሳሳይ ነፅ-ተገጣጣሚ ላይ የሁለተኛ ጊዜ ግጥሚያ `21000` ያመልሳል። `DO UPDATE`, `DO SELECT`, እና `MERGE` እያንዳንዱ የራሱ PostgreSQL-የተፈጥሮ ስህተት መልእክት ይዘዋል።
 
-## Tier-2 ችሎታዎች
+## የመጀመሪያ-2 ችሎታዎች
 
-`SessionHandle` ከፕላነሩ በፊት አንድ ስብስብ የተስፋፉ ትእዛዞችን ያደርጋል፦
+`SessionHandle` ከከፍተኛው ሙከራ ምስክር በፊት የመስፋፋት ትንብሮችን ውሽጥ ያቀናጥቃል:
 
-- `DO $$ ... $$`፣ `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`፣ `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`፣ `CALL` እና ምንም መለኪያ የሌላቸው `SELECT func()` በ `anydb_plpgsql` ይተረጎማሉና ይፈጸማሉ። የአሁኑ አስጎብኝ የቁጥጥር ፍሰትን፣ ማደረስን፣ `RAISE`ን እና አገላለጾችን ብቻ ይፈጽማል፤ በፈንክሽን አካል ውስጥ የተዋሃደ SQL `0A000` ይመልሳል።
-- `CREATE TRIGGER` / `DROP TRIGGER` የ `anydb_trigger` መግለጫዎችን ይመዘግባሉ፤ `INSERT`/`UPDATE`/`DELETE` ከመከናወናቸው በፊትና በኋላ በእያንዳንዱ ክስተት ለአንድ የትእዛዝ ደረጃ `BEFORE`/`AFTER` ትሪገር ይነሳል፤ ቀላልና የተስፋፉ ጥያቄ ፕሮቶኮሎች ተመሳሳይ የትሪገር መንገድን ይከተላሉ፤ የረድፍ ደረጃና transition table ትሪገሮች ግን ልክ አሁንም በኤክዚኩተር የረድፍ ፓይፕላይን ይፈጽማሉ።
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` የ `anydb_partition` ሳጥን ይፈጥራል፤ `partition_for(table, key)` ደግሞ የተገኘውን አካላዊ ፓርቲሽን ይመልሳል።
-- `to_tsvector(...) @@ to_tsquery(...)` በቀጥታ በ `anydb_fts` ይገመገማል፤ መለኪያዎቹ በከፍተኛው ደረጃ ላይ ካሉ ኮማዎች ይከፈላሉ፣ በስትሪንግ ውስጥ ያሉ ኮማዎች ግን አይከፈላሉም፤ `LISTEN`/`UNLISTEN`/`NOTIFY` በኢንጂን ውስጥ ባለው የሰሽን ክትትል ሰንጠረዥ ይበተናሉ፤ `take_notification_li()` ደግሞ አውጥቶ ይላካል። `NOTIFY` በትራንዛክሽን ሲያረጋገጡ ብቻ ይላካል፤ መመለስ ወይም ትእዛዝ ሲከሽፍ የተቀመጡ ነገሮች ይወገዳሉ። `rls_visible(table, cmd, ...)` የረድፍ ታይነትን ለመወሰን `RlsPolicy`/`RlsPlan` ይጠቀማል።
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL`, እና ፓራሜትር የሌለው `SELECT func()` በ `anydb_plpgsql` ይገለጻሉ እና ይሰራሉ። የአሁኑ ሆስት የሚሰራው ኮንትሮል ፎሎፍ፣ ንቁላቶች፣ `RAISE`፣ እና መግለጫዎች ብቻ ናቸው። በፋንክሽን አጻፈር ውስጥ የታሰረ SQL `0A000` ይመልሳል።
+- `CREATE TRIGGER`/`DROP TRIGGER` ለ `anydb_trigger` መግለጫዎችን ያስገኛል። ከ `INSERT`/`UPDATE`/`DELETE` በፊት እና በኋላ፣ የገላጭ ደረጃ `BEFORE`/`AFTER` ትሪገሮች ለእያንዳንዱ ክስተት አንግሱ አንድ ጊዜ ይነቃሉ። ሳማጥ ከ ዘጋጀ ትዕዛዝ ፕሮቶኮሎች ተመሳሳይ ትሪገር መንገድን ይጋራሉ። የሮው ደረጃ እና የትራንዚሽን-ቻርት ትሪገሮች አሁንም የፋክሽነሩ ሮው ፓይፕላይን ይፈልጋሉ።
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` `anydb_partition` ዶቅፒ ይፈጣል። `partition_for(table, key)` የሚዛመድውን ፊዚካላዊ ፓርቲሽን ይመልሳል።
+- `to_tsvector(...) @@ to_tsquery(...)` በ `anydb_fts` በቀጥታ ይገለጻል። ፓራሜትሮች በላይኛው ደረጃ ኮማዎች ላይ ይከፈላሉ። በጆሮዎች ውስጥ ያሉ ኮማዎች አይከፈሉም። `LISTEN`/`UNLISTEN`/`NOTIFY` በኢንጂን ስብስብ የሚጠብቅ ሰንዴት በኩሉ ይላካሉ። `take_notification_li()` ማድረሻዎችን ይገኛል እና ያስደራል። `NOTIFY` ከጋርባን ሂደት ገንዘብ ሲደረስ ብቻ ይመጣል። የመጠበቂያ ዕቅዶች በሪቮላቅ ወይም በገላጭ አግባት ይጠፋሉ። `rls_visible(table, cmd, ...)` በ `RlsPolicy`/`RlsPlan` በመጠቀም የሮው እይታ ሁኔታ ይወስናል።
 
-## ቶፖሎጂ እና ማቆም
+## ቶፖሎጂ እና መዝጊያ
 
-`new()` በ `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` አማካኝነት ኮር ይመርጣል፤ `pin_cpu_li` ባይባስ ከሆነ `Placement::PinList` ይጠቀማል። ገደብ ያለው ኮንቴነር CPUን መያያዝ ሲከለክል የተመረጠውን ኮር ይጠብቃል እና አንድ ግልጽ ማስጠንቀቂያ ይመዘግባል።
+`new()` በ `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` አማካኝነት ኮር ይምረጣል። `pin_cpu_li` ባዶ ካልሆነ፣ `Placement::PinList` ይጠቀማል። የ CPU ማያያዝ በተገደበ ኮንቴነር ውስጥ ካልተቻለ፣ የተመረጠው ኮር ይቆያል እና አንድ ግልጽ ማጠራቀሻ ይመዘገባል።
 
-`run_topology()` `hio::run_each`ን በመጠቀም በእውነት `N + 1` የተያያዙ ቴረዶችን ይጀምራል፦ እያንዳንዱ ቴረድ በውስጡ `pin_verify` ይጠራል፣ የ Infra ኮሮች የእያንዳንዱ የሥራ ኮር `CoreState` ይሰበስባሉ፣ `ChangeWatcher` ከፈለቀው የመቀበያ ጫፍን ለተጓዳኙ የሥራ ኮር ይሰጣሉ፣ የክፍያ ስሌት ክፍሎችን ያጠናክራሉ፣ እና በእውነተኛው ክላስተር ላይ የ GC ደህንነት ነጥቦችን ወደፊት ይገፋሉ። እያንዳንዱ የሥራ ኮር የኢንጂንን ይገነባል እና ጠራሪው የሰጠውን የሥራ ዑደት ያካሂዳል።
+`run_topology()` `hio::run_each` በመጠቀም የሚገኙትን `N + 1` ተሳስረዋል ግራት ያነሳል። እያንዳንዱ ግራት በውስጥ `pin_verify` ይጠይቃል። የ Infa ኮር ከሁሉም የሰራተኛ ኮሮች `CoreState` ይጨምራል፣ ከ `ChangeWatcher` የተከፈሉትን የመረከብ ጫፎች ለተመሳሳይ የሰራተኛ ኮሮች ይሰጣል፣ የጋርዝ መቀረጫዎችን ያጠናቅቃል፣ እና በልክ ቤታዕ ውስጥ የ GC ደህንነት ነጥቦችን ያቀጣጥራል። እያንዳንዱ የሰራተኛ ኮር ራሱን ኢንጂን ይገነባል እና የሚሰጠውን የስራ ዘዴ ይሰራል።
 
-የ Infra ኮሮች የቅደም ተከተል ያለውን የ catalog CDC ፓይፕላይን፣ የ GC ማስተባበርን እና የክፍያ ስሌት ማጠናከርን በብቻቸው ይዛወራሉ፤ የሥራ ኮሮች መካከል ሊጻፍ የሚችል የንግድ ሁኔታ አይካፈሉም። `CdcPipeline` የተረጋገጡ ለውጦችን ወደ ትንሽ `InvalidationKey` ይቀይራል፤ `ChangeWatcher` ደግሞ በማረጋገጥ ቅደም ተከተል ለእያንዳንዱ የሥራ ኮር የ catalog፣ የተከኛ፣ የ AutoID እና የፓርቲሽን ማሳከክያ አሠሪዎች ይልካል። የሥራ ኮር ዙሪያዊ ተራ ሲሞላ፣ ለውጦቹ በአንድ ሙሉ ማሳከክያ ይዋሃዳሉ፤ ከተመለሱ በኋላ እንደገና ይላካሉ፣ ምንም ጥቅልም ያለምንም ማስጠንቀቂያ አይጣልም። በውስጥ የሚገጠም ባለአንድ ቴረድ አሠራር እና `run_topology` ተመሳሳይ የ `ChangeWatcher` ጫፎችን ይጠቀማሉ።
+የኢንፍራ ኮር የታዘዘውን የካታሎግ CDC ፓይፕላይን፣ የGC ማስተባበር እና የክፍያ ማጠናቀቅን ብቻ ይዟል። የሰራተኛ ኮሮች ሊጻፍ የሚችል የንግድ ሁኔታ አይካፈሉም። `CdcPipeline` የተረጋገጡ ለውጦችን ወደ ቀላል የ`InvalidationKey` መግለጫዎች ይለውጣል። `ChangeWatcher` እነዚህን በማስገቢያ ቅደም ተከተል ወደ እያንዳንዱ የሰራተኛ ኮር የካታሎግ፣ የድርጅት፣ AutoID እና የክፍል ማስረዳት አስተዳዳሪዎች ያስተላልፋል። የሰራተኛ ኮር የዙር ሰንጠረዥ ሲሞላ፣ ማሻሻያዎች ወደ አንድ ሙሉ ማስረዳት ይዋሃዳሉ፤ ከመልሶ መጀመር በኋላም ያለ ምንም ዝም ብሎ ሳይጠፉ ይላካሉ። የተዋሃደው አንድ-ሰረዝ ማሰባሰብ እና `run_topology` ተመሳሳይ የ`ChangeWatcher` መግቢያዎችን ይካፈላሉ።
 
-የአንድ ምሳሌ ስሎት በፕሮሰስ ደረጃ የሚሠራ አቶሚክ ምልክት ነው፤ በተመሳሳይ ፕሮሰስ ውስጥ ሁለተኛው ምሳሌ `Error::DuplicateInstance` ይመልሳል፣ የመጀመሪያው ምሳሌ ሲወድቅ ደግሞ ምልክቱ ይለቀቃል። `shutdown()` ሥራ መቀበልን ይቆማል እና ይህን ምልክት ይለቃል፤ የቀረ ምንም ሃንድል አይፈጥርም።
+የሲንግልቶን ስሎት በሂደት ደረጃ የሚሰራ አቶሚክ መብራት ነው። በተመሳሳይ ሂደት ውስጥ ሁለተኛ ኢንስታንስ `Error::DuplicateInstance`ን ይመልሳል። መብራቱ የመጀመሪያው ኢንስታንስ ከተወገደ በኋላ ይለቀቃል። `shutdown()` ሥራን መቀበልን ይቆማል እና መብራቱን ይለቃል። ምንም የቀረ ሃንድል አይፈጠርም።

@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-'n Taal-onafhanklike kern vir volledigeteks-ontleding en -soektogte, ontkoppel van spesifieke SQL-dialekte en bergingsmotore; die onderlaag gebruik [mcut](https://crates.io/crates/mcut) om Chinese en gemengde teks te segmenteer, en kombineer dit met [lexf](https://crates.io/crates/lexf) vir woordvormnormalisering, terwyl dit hergebruik word deur `core/expr`, `engine/fts` en Valkey se volledigetekssoekmodule.
+'n Taaloverskrydende volle-teks-tokeniserings- en navraagkern, losgekoppel van spesifieke SQL-dialekte en bergingsenjins. Onder die motorkap gebruik dit [mcut](https://crates.io/crates/mcut) vir die tokenisering van Chinese en gemengde-taalteks, gekombineer met [lexf](https://crates.io/crates/lexf) vir morfologiese normalisering, en word dit gedeel deur `core/expr`, `engine/fts` en die Valkey-volle-tekssoenormodule.
 
-## Hoofvermoëns
+## Sleutelvermoëns
 
-- Unifiseerde `TsConfig` (ondersteun outomatiese taaldeteksie, vereenvoudigde en tradisionele Chinees, asook Engels, Frans, Duits, Spaans, Russies, Arabies, Hebreeus, Japans en Koreaans)
-- Bou en serialiseer `TsVector` (behoud 1-gebaseerde woordposisie-inligting om `<->`- en `<N>`-frasedistansiesoektogte te ondersteun)
-- Ontleed en evalueer `TsQuery` (vooraanpassing, gewigfiltrering, Booleaanse en frase-operatore, en `ts_rank`-relevansiegradering)
+- Geenigde `TsConfig` (ondersteun outomatiese taaldeteksie, Vereenvoudigde/Tradisionele Chinees, en tale soos Engels, Frans, Duits, Spaans, Russies, Arabies, Hebreeus, Japannese en Koreaans)
+- Konstruksie en serialisering van `TsVector` (bewaar 1-gebaseerde termeposisies om `<->`- en `<N>`-frase-nabyheidsoektogte te ondersteun)
+- Ontleding en evaluering van `TsQuery` (voorvoegselooreenstemming, gewiggebaseerde filtrering, Booleaanse en frase-operateurs, en `ts_rank`-relevansiegradering)

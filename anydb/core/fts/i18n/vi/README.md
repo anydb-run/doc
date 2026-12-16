@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Nhân xử lý phân từ và truy vấn toàn văn đa ngôn ngữ, độc lập với phương ngữ SQL và công cụ lưu trữ cụ thể; lớp dưới dựa trên [mcut](https://crates.io/crates/mcut) để cắt từ cho văn bản tiếng Trung và hỗn hợp, kết hợp [lexf](https://crates.io/crates/lexf) để quy nhất dạng từ, đồng thời phục vụ tái sử dụng bởi `core/expr`, `engine/fts` và mô-đun tìm kiếm toàn văn Valkey.
+Lõi phân tách từ và truy vấn toàn văn đa ngôn ngữ, tách biệt khỏi các phương ngữ SQL và công cụ lưu trữ cụ thể. Bên trong, sử dụng [mcut](https://crates.io/crates/mcut) để phân tách từ trong văn bản tiếng Trung và văn bản hỗn hợp ngôn ngữ, kết hợp với [lexf](https://crates.io/crates/lexf) để chuẩn hóa hình thái, và được dùng chung bởi `core/expr`, `engine/fts` cùng mô-đun tìm kiếm toàn văn Valkey.
 
-## Khả năng chính
+## Các khả năng chính
 
-- Thống nhất `TsConfig` (hỗ trợ tự động phát hiện ngôn ngữ, tiếng Trung giản thể và phồn thể, tiếng Anh, Pháp, Đức, Tây Ban Nha, Nga, Ả Rập, Do Thái, Nhật, Hàn và các ngôn ngữ khác)
-- Xây dựng và tuần tự hóa `TsVector` (giữ thông tin vị trí từ bắt đầu từ 1 để hỗ trợ truy vấn khoảng cách cụm từ `<->` và `<N>`)
-- Phân tích và thực thi `TsQuery` (khớp tiền tố, lọc theo trọng số, toán tử Boolean và cụm từ, tính điểm liên quan bằng `ts_rank`)
+- `TsConfig` thống nhất (hỗ trợ tự động nhận diện ngôn ngữ, tiếng Trung giản thể/phồn thể, cùng các ngôn ngữ bao gồm tiếng Anh, tiếng Pháp, tiếng Đức, tiếng Tây Ban Nha, tiếng Nga, tiếng Ả Rập, tiếng Do Thái, tiếng Nhật và tiếng Hàn)
+- Xây dựng và tuần tự hóa `TsVector` (giữ nguyên vị trí thuật ngữ bắt đầu từ 1 để hỗ trợ truy vấn cụm từ theo khoảng cách `<->` và `<N>`)
+- Phân tích cú pháp và đánh giá `TsQuery` (khớp tiền tố, lọc theo trọng số, toán tử Boolean và cụm từ, cùng điểm đánh giá liên quan `ts_rank`)

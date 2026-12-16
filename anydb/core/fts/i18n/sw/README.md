@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Kiini cha ugawaji wa maneno na utafutaji wa maandishi yote cha multilanguage, kilichotenganishwa na dialekti mahususi za SQL na injini za uhifadhi; kiwango cha chini hutegemea [mcut](https://crates.io/crates/mcut) kugawanya maneno ya Kichina na maandishi ya mchanganyiko, na kichanganya [lexf](https://crates.io/crates/lexf) kukamilisha usawa wa maumbo ya maneno, huku kikikaa kwa `core/expr`, `engine/fts`, na moduli ya utafutaji wa maandishi yote ya Valkey ili kutumika tena.
+Kiini cha kutenganisha maneno na kufanya maombi ya utafutaji wa maandishi kamili cha lugha nyingi, kilichotenganishwa na dialekti mahususi za SQL na injini za uhifadhi. Ndani yake, hutumia [mcut](https://crates.io/crates/mcut) kutenganisha maandishi ya Kichina na ya lugha mseto, pamoja na [lexf](https://crates.io/crates/lexf) kwa ajili ya usawazishaji wa kimorfolojia, na kinagawiwa na `core/expr`, `engine/fts`, na moduli ya utafutaji wa maandishi kamili ya Valkey.
 
-## Uwezo mkuu
+## Uwezo Mkuu
 
-- Kuwashirikisha `TsConfig` (linatafutwa kiotomatiki, Kichina cha urahisishwa na cha jadi, Kiangalizi, Kifaransa, Kijerumani, Kihispania, Kirusi, Kiarabu, Kiyahudi, Kijapani, Kikorea, na lugha nyingine)
-- Kujenga na kuserialisha `TsVector` (huhifadhi taarifa za nafasi za maneno za 1-based ili kuingiliza utafutaji wa umbali wa maneno ya `<->` na `<N>`)
-- Kuchanganua na kukokotoa `TsQuery` (utambuzi wa awali, kuchuja kwa uzito, opereta za Boolean na za maneno, kupima uhusiano kwa `ts_rank`)
+- Umoja wa `TsConfig` (unaunga mkono utambuzi wa kiotomatiki wa lugha, Kichina Kilichorahisishwa/Kichina cha Kitamadhi, na lugha zikiwemo Kianglichi, Kifaransa, Kijerumani, Kihispania, Kirusi, Kiarabu, Kiebrania, Kijapani, na Kikorea)
+- Uundaji na uandikishaji wa `TsVector` (uhifadhi wa nafasi za neno kuanzia 1 ili kuunga mkono utafutaji wa ukaribu wa maneno kwa `<->` na `<N>`)
+- Uchanganuzi na tathmini ya `TsQuery` (ulinganishaji wa awali, uchujaji kulingana na uzito, viendeshaji vya Boolean na vya maneno, na ukadiriaji wa umuhimu wa `ts_rank`)

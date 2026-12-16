@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Egy a konkrét SQL-dialektusoktól és tárolómotoroktól független, többnyelvű teljes szöveges szegmentáló és lekérdező mag; belsőleg a [mcut](https://crates.io/crates/mcut) eszközt használja a kínai és vegyes szövegek szavakra bontásához, a [lexf](https://crates.io/crates/lexf) pedig a szótani alakok egybesegítéséhez, és a `core/expr`, az `engine/fts`, valamint a Valkey teljes szöveges keresési modul számára is elérhető.
+Többnyelvű teljes szöveges tokenizálási és lekérdezési mag, amely az adott SQL-dialektusoktól és tárolómotoroktól független. Belső működésében a [mcut](https://crates.io/crates/mcut) eszközt alkalmazza a kínai és vegyes nyelvű szövegek tokenizálására, a [lexf](https://crates.io/crates/lexf) morfologikus normalizálásával kiegészítve, és a `core/expr`, az `engine/fts` valamint a Valkey teljes szöveges keresési modulja által is megosztva van.
 
 ## Főbb képességek
 
-- Egységes `TsConfig` (automatikus nyelvfelismeréssel, valamint egyszerűsített és hagyományos kínai, angol, francia, német, spanyol, orosz, arab, héber, japán és koreai nyelvekkel)
-- `TsVector` létrehozása és sorozatba rendezése (az 1-alapú szópozíciós információk megtartásával a `<->` és az `<N>` kifejezés-távolság szerinti keresések támogatásához)
-- `TsQuery` elemzése és kiértékelése (előtag-megfeleltetés, súlyozott szűrés, boole-i és kifejezés-kezelő operátorok, `ts_rank` relevanciaértékelés)
+- Közös `TsConfig` (automatikus nyelvfelismerést, egyszerűsített és hagyományos kínai nyelvet, valamint olyan nyelveket támogat, mint az angol, francia, német, spanyol, orosz, arab, héber, japán és koreai)
+- Az `TsVector` felépítése és sorozatba rendezése (megőrzi az 1-től indexelt terminushelyeket a `<->` és `<N>` kifejezés-közelségi keresések támogatásához)
+- Az `TsQuery` elemzése és kiértékelése (előtag-megfeleltetés, súlyalapú szűrés, Boolei és kifejezés-kezelő operátorok, valamint `ts_rank` relevanciaértékelés)

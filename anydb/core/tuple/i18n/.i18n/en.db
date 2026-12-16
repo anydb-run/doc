@@ -1,0 +1,1026 @@
+$RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g The encoding/decoding layer between PostgreSQL values and TiKV 9 storage format: Row Format v2, comparable Datum, `VectorFloat32`, and relative logical keys.
+LbfXL9b3a-DJsPqZzMM6Ew The local execution engine, TiKV row storage, and Coprocessor DAG all share this layer, guaranteeing byte-for-byte consistency between writes and reads. Keys are always relative logical keys; the `x{keyspace}` prefix is injected or stripped only by `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Row values use compact v2 payloads; NULL columns record only the column ID.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Distance kernels accumulate in f32, as in TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Comparable Datum: sign bit is flipped; floating-point NaN is normalized to sort above positive infinity.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Interfaces
+q_EfkWl-3-n_DV6JpKb79A # Row Format v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: a column's ID and compact payload; `None` denotes NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: small rows use `u8`/`u16_le`; when a column ID exceeds 255 or a payload exceeds 65535 bytes, it automatically switches to large-row `u32_le`.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: writes normalized column values in ascending column-ID order into a streaming CRC32, appends a 5-byte or 9-byte trailer, and allocates no intermediate buffer throughout.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: after parsing, performs binary search by column ID; `get` and `is_null` do not deserialize other columns. `verify_checksum_stream` recomputes the checksum in a streaming fashion and compares it against the trailer.
+ipt_tQ6YhG7hBtN13Md9sA # Comparable Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: generate comparable key encoding and compact value encoding, respectively; `encode_key_li` encodes multiple values consecutively.
+CxIjGt8pZeQGWbfvR9xz6w Comparable key encoding first normalizes `-0.0` to `+0.0`, then normalizes all `NaN` (including negative NaN) to the canonical positive `NaN`, and finally flips the sign bit; thus `NaN` compares greater than positive infinity and equal to itself. Value encoding preserves the sign of `-0.0` and the original NaN payload, ensuring byte-for-byte consistency with TiKV.
+i_2HeDpAE0zv4DbGAc160A The length in `COMPACT_BYTES` uses TiKV's signed zig-zag varint, not an unsigned varint.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vectors
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: `u32_le` dimension followed by contiguous `f32_le` values; an empty vector is `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Construction and decoding strictly reject `NaN` and positive/negative infinity.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: accumulate in `f32`, as in TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: accumulates in `f64`, as in pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: returns `NaN` for zero vectors.
+Le8TCLTZNOqWzyVyG4NXiQ # Logical Keys
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: big-endian integers with the most-significant sign bit flipped.
+BJRgT4pvBotm-8E9dNnK1w Row key: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Index key: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, encoded as `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; when the length is 9 bytes or fewer, TiKV may misread it as the legacy encoding, so overly short handles are rejected.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: in Mode A, `_scope_id` is encoded as `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` yields the half-open interval for that scope, with an upper bound of `u64::MAX` encoded as `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: TiKV in-memory comparable strings, grouped in 8-byte blocks, zero-padded, and followed by a `0xFF - pad_bytes` marker.
+@README.md/sk/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g Kódovacie/dekódovacie vrstva medzi hodnotami PostgreSQL a formátom úložiska TiKV 9: formát riadka v2, porovnateľné Datum, `VectorFloat32` a relatívne logické kľúče.
+LbfXL9b3a-DJsPqZzMM6Ew Lokálne vykonávacie jadro, riadkova úložná sústava TiKV a DAG koprosesora zdieľajú túto vrstvu, čím zaručujú bytovú zhodu medzi zápisom a čítaním. Kľúče sú vždy relatívne logické kľúče; predpona `x{keyspace}` sa vkladá alebo odstraňuje iba pomocou `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Použitie
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Hodnoty riadkov používajú kompaktné v2 dáta; stĺpce NULL zapisujú len ID stĺpca.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Jadierka vzdialeností akumulujú v f32, podobne ako v TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Porovnateľné Datum: znakový bit je invertovaný; plávajúce NaN je normalizované tak, aby sa zoradilo nad kladnou nekonečnosť.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Rozhrania
+q_EfkWl-3-n_DV6JpKb79A # Formát riadka v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: ID stĺpca a kompaktné dáta; `None` označuje NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: malé riadky používajú `u8`/`u16_le`; keď ID stĺpca presiahne 255 alebo dáta presiahnu 65 535 bajtov, automaticky prepní na formát veľkých riadkov `u32_le`.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: zapíše normalizované hodnoty stĺpcov v vzostupnom poradí ID stĺpca do prúžkového CRC32, priloží 5-bajtový alebo 9-bajtový záverečný úsek a počas celého procesu nealokuje žiadny intermediárny buffer.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: po spracovaní vykonáva binárne hľadáranie podľa ID stĺpca; `get` a `is_null` nedeserializujú ostatné stĺpce. `verify_checksum_stream` vypočíta kontrolný súčet prúžkovým spôsobom a porovná ho so záverečným úsekom.
+ipt_tQ6YhG7hBtN13Md9sA # Porovnateľné Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: generujú porovnateľné kódovanie kľúča a kompaktné kódovanie hodnoty, resp.; `encode_key_li` kóduje viacero hodnôt za sebou.
+CxIjGt8pZeQGWbfvR9xz6w Kódovanie porovnateľných kľúčov najprv normalizuje `-0.0` na `+0.0`, potom normalizuje všetky `NaN` (vrátane záporného NaN) na kánonické kladné `NaN` a nakoniec prepne bit znamienka; preto je `NaN` porovnávateľne väčší ako kladná nekonečnosť a rovný sám sebe. Kódovanie hodnôt zachováva znamienko `-0.0` a pôvodný náklad NaN, čím sa zabezpečuje konzistencia bajt po bajte s TiKV.
+i_2HeDpAE0zv4DbGAc160A Dĺžka v `COMPACT_BYTES` používa TiKV-ový signovaný zig-zag varint, nie bezsignový varint.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vektory
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: rozmer `u32_le` nasledovaný po sebe idúcimi hodnotami `f32_le`; prázdny vektor je `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Konštrukcia a dešifrovanie striktne odmieta `NaN` a kladnú/zápornú nekonečnosť.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: akumulujú v `f32`, tak ako v TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: akumuluje v `f64`, tak ako v pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: pre nulové vektory vráta `NaN`.
+Le8TCLTZNOqWzyVyG4NXiQ # Logické kľúče
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: big-endian celé čísla s prepnutým najvýznamnejším bitom znamienka.
+BJRgT4pvBotm-8E9dNnK1w Kľúč riadku: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Kľúč indexu: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, kódované ako `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; ak je dĺžka 9 bajtov alebo menej, TiKV ju môže nesprávne rozpoznať ako zastaralé kódovanie, preto sa príliš krátke handlery zamietajú.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: v režime A sa `_scope_id` koduje ako `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` vráta polootvorený interval pre daný rozsah, pričom horná hranica `u64::MAX` sa koduje ako `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: TiKV porovnateľné reťazce v pamäti, rozdelené do 8-bajtových blokov, doplnené nulami a nasledované značkou `0xFF - pad_bytes`.
+@README.md/sr/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g Слој за кодирање/декодирање између вредности PostgreSQL-а и формата складишта TiKV 9: Row Format v2, упоредив Datum, `VectorFloat32` и релативни логички кључеви.
+LbfXL9b3a-DJsPqZzMM6Ew Локални извршни мотор, TiKV складиште редова и Coprocessor DAG деле овај слој, гарантујући потпуну конзистентност по бајтовима између писања и читања. Кључеви су увек релативни логички кључеви; префикс `x{keyspace}` се убацива или уклања искључиво у `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Вредности редова користе компактне v2 оптерећења; NULL колоне забележавају само ID колоне.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Језгре растојања акумулирају у f32, као у TiKV-у.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Упоредив Datum: бит знака се инвертује; плавајући NaN се нормализује тако да се сортира изнад позитивне бесконачности.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Интерфејси
+q_EfkWl-3-n_DV6JpKb79A # Row Format v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: ID колоне и компактно оптерећење; `None` означава NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: мали редови користе `u8`/`u16_le`; када ID колоне прескочи 255 или оптерећење прескочи 65535 бајтова, аутоматски прелази на формат великих редова `u32_le`.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: уписује нормализоване вредности колона у растућем редоследу ID-а колона у стриминг CRC32, додаје траилер од 5 или 9 бајтова и не алокује ниједан интермедијарни буфер у целом процесу.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: након парсирања извршава бинарну претрагу према ID-у колоне; `get` и `is_null` не декодирају друге колоне. `verify_checksum_stream` поново израчунава контролну суму стриминг методом и поређује је са траилером.
+ipt_tQ6YhG7hBtN13Md9sA # Упоредив Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: генеришу, респективно, упоредиво кодирање кључа и компактно кодирање вредности; `encode_key_li` кодира више вредности узастопно.
+CxIjGt8pZeQGWbfvR9xz6w Kodiranje uporedivih ključeva prvo normalizuje `-0.0` u `+0.0`, zatim normalizuje sve `NaN` (uključujući negativni NaN) u kanonski pozitivni `NaN`, a na kraju menja bit znaka; tako vrednost `NaN` je veća od pozitivne beskonačnosti i jednaka sama sebi. Kodiranje vrednosti čuva znak od `-0.0` i originalne NaN podatke, čime se obezbeđuje usklađivanje po bajtovima sa TiKV.
+i_2HeDpAE0zv4DbGAc160A Duljina u `COMPACT_BYTES` koristi TiKV zig-zag varint sa znakom, a ne varint bez znaka.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vektori
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: `u32_le` dimenzija praćena uzastopnim `f32_le` vrednostima; prazan vektor je `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Konstrukcija i dekodiranje strogo odbacuju `NaN` i pozitivnu/negativnu beskonačnost.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: akumulacija u `f32`, kao u TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: akumulacija u `f64`, kao u pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: vraća `NaN` za nulte vektore.
+Le8TCLTZNOqWzyVyG4NXiQ # Logički ključevi
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: celobrojne vrednosti velikog kraja sa izmenjenim najstarijim bitom znaka.
+BJRgT4pvBotm-8E9dNnK1w Ključ reda: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Ključ indeksa: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, kodiran kao `tail_len | 125 | 1 | 127 | u16_be(duljina) | handle`; kada je dužina 9 bajtova ili manje, TiKV može pogrešno da protumači kao staro kodiranje, pa se previše kratki handle odbacuju.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: u Režimu A, `_scope_id` se kodira kao `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` daje polumotavi interval za taj opseg, sa gornjom granicom `u64::MAX` kodiranom kao `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: TiKV stringovi u memoriji za upoređivanje, grupisani u blokove od 8 bajtova, dopunjeni nulama, praćeni oznakom `0xFF - pad_bytes`.
+@README.md/cy/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g Haen amgodi/dadgodi rhwng gwerthoedd PostgreSQL a ffformat stor TiKV 9: Fformat Rhif v2, Datum cymharadwyddol, `VectorFloat32`, a allweddau logicol cymharol.
+LbfXL9b3a-DJsPqZzMM6Ew Mae'r peirian gweithredu lleol, stor rhifau TiKV, a DAG y Coproseswr yn rhannu'r haen hon, gan sicrhau cysondeb beit-wyb-beit rhwng ysgrifennu a chael. Mae allweddau bob amser yn allweddau logicol cymharol; dim ond gan `kv/tikv` y caiff y rhagddodiad `x{keyspace}` ei gyflwyno neu ei dynnu.
+tLrAksI3VZfL3rH03-F1Tw # Defnydd
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Defnyddir rhwyllau v2 cywasgedig ar gyfer gwerthoedd rhif; nid yw colofnau NULL yn cofnodo ond ID y colofn.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Mae craidd pellter yn cyfynnu mewn f32, fel mewn TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Datum cymharadwyddol: rhifyd y bit arwydd; normalisir NaN pwynt-llithro i gael ei drefnu uwch na diweddolaeth positif.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Rhyngwynebau
+q_EfkWl-3-n_DV6JpKb79A # Fformat Rhif v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: ID colofn a rhwyll cywasgedig; `None` yn golygu NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: mae rhifau bach yn defnyddio `u8`/`u16_le`; pan fydd ID colofn yn fwy na 255 neu rhwyll yn fwy na 65535 beit, mae'n newid yn awtomatig i fformat `u32_le` ar gyfer rhifau mawr.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: ysgrifennir gwerthoedd colofn wedi'u normalu mewn trefn ID colofn cynyddol i gryn llif CRC32, atodiad golan 5-beit neu 9-beit, ac nid yw'n adnodi cyfraniad cyfagosol ar hyd y broses cyfan.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: ar ôl dadgodi, mae'n gwneud chwilio deubadol fesul ID colofn; nid yw `get` a `is_null` yn dadgodi colofnau eraill. Mae `verify_checksum_stream` yn ail-gyfrifo'r chwimsum mewn modd llifol ac yn ei chymharu â'r golan.
+ipt_tQ6YhG7hBtN13Md9sA # Datum cymharadwyddol
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: mae'n cynhyrchu amgodiad allwedd cymharadwyddol ac amgodiad gwerth cywasgedig yn y drefn; mae `encode_key_li` yn amgodio gwerthoedd lluosog yn dilynol.
+CxIjGt8pZeQGWbfvR9xz6w Mae codiad allweddau cyfatebol yn normaleiddio `-0.0` i `+0.0` yn gyntaf, yna yn normaleiddio pob `NaN` (gan gynnwys NaN negatif) i'r `NaN` positif canonigol, ac yn y pen draw yn gwrthdroi'r bit arwydd; felly mae `NaN` yn cael ei gymharo fel yn fwy na phositif anfeidrol ac yn hafal iddo'i hun. Mae codiad gwerthoedd yn cadw arwydd `-0.0` a llwyth NaN gwreiddiol, gan sicrhau cysondeb o ran pob un bythyn gyda ThTiKV.
+i_2HeDpAE0zv4DbGAc160A Mae hyd mewn `COMPACT_BYTES` yn defnyddio zig-zag varint arwyddog TiKV, nid varint di-arwydd.
+iOhNGH_2OdaMzdnJ3iJfaQ # Fectorau
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: dimensiwn `u32_le` a ddilynir gan werthoedd `f32_le` cyd-ol; mae fector gwag yn `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Mae ffurfio a dad-codi yn gwrthod yn llym `NaN` a phositif/negatif anfeidrol.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: yn cydgynnu yn `f32`, fel yn TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: yn cydgynnu yn `f64`, fel yn pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: yn dychwelyd `NaN` ar gyfer fectorau sero.
+Le8TCLTZNOqWzyVyG4NXiQ # Allweddau Llithronol
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: cyfanrifau mawr-pen gyda'r bit arwydd mwyaf arwyddocaol wedi'i wrthdroi.
+BJRgT4pvBotm-8E9dNnK1w Allwedd rhes: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Allwedd arddyn: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, wedi'i godylu fel `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; pan fo'r hyd dan 9 bythyn neu llai, gall TiKV ei darllen yn anghywir fel y codiad treislen, felly caiff dilys handle rhy fyr eu gwrthod.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: yn Mod A, mae `_scope_id` wedi'i godylu fel `[0x04, u64_be(scope_id)]`; mae `scope_range` / `scope_index_range` yn cynhyrchu'r cyfwng hanner-agored ar gyfer yr ymestyniad yna, gyda chanter uchaf o `u64::MAX` wedi'i godylu fel `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: stringoedd cyfatebol mewn cof TiKV, wedi'u grwpio mewn cyfertebau 8 bythyn, wedi'u llenwi â sero, ac wedi'u dilyn gan arnod `0xFF - pad_bytes`.
+@README.md/hr/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g Sloj kodiranja/dekodiranja između vrijednosti PostgreSQLa i formata pohrane TiKV 9: Redni format v2, usporedivi Datum, `VectorFloat32` i relativni logički ključevi.
+LbfXL9b3a-DJsPqZzMM6Ew Lokalni izvršni mehanizam, pohrana redova TiKV-a i Coprocessor DAG svi dijele ovaj sloj, čime se osigurava konzistentnost bajt-po-bajt između pisanja i čitanja. Ključevi su uvijek relativni logički ključevi; prefiks `x{keyspace}` ubacuje ili uklanja isključivo `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Korištenje
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Vrijednosti redova koriste kompaktne v2 opterećenja; NULL stupci bilježe samo ID stupca.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Funkcije za računanje udaljenosti akumuliraju u f32, kao u TiKV-u.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Usporedivi Datum: bit predznaka se preokrene; NaN s pokretnim zarezom normalizira se tako da se poreda iznad pozitivne beskonačnosti.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Sučelja
+q_EfkWl-3-n_DV6JpKb79A # Redni format v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: ID stupca i njegovo kompaktne opterećenje; `None` označava NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: manji redovi koriste `u8`/`u16_le`; kada ID stupca premaši 255 ili opterećenje premaši 65 535 bajtova, automatski se prelazi na `u32_le` za veće redove.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: upisuje normalizirane vrijednosti stupaca uzlazno po ID-ovima stupaca u protok CRC32-a, dodaje priponu od 5 ili 9 bajtova i ne dodjeljuje međupoljce u cijelom procesu.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: nakon razrade izvodi binarno traženje po ID-ju stupca; `get` i `is_null` ne derazrađuju ostale stupce. `verify_checksum_stream` ponovno računa kontrolni zbroj protokom i uspoređuje ga s priponom.
+ipt_tQ6YhG7hBtN13Md9sA # Usporedivi Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: generiraju, redom, usporedivo kodiranje ključa i kompaktne kodiranje vrijednosti; `encode_key_li` kodira više vrijednosti uzastopno.
+CxIjGt8pZeQGWbfvR9xz6w Kodiranje komparabilnih ključeva prvo normalizira `-0.0` u `+0.0`, zatim normalizira sve `NaN` (uključujući negativni NaN) u kanonski pozitivni `NaN`, te na kraju obrne bit predznaka; time se `NaN` uspoređuje kao veći od pozitivne beskonačnosti i jednak samom sebi. Kodiranje vrijednosti čuva predznak od `-0.0` i početni NaN payload, čime se osigurava konzistentnost bajt po bajt s TiKV-om.
+i_2HeDpAE0zv4DbGAc160A Duljina u `COMPACT_BYTES` koristi TiKV-ov potpisani zig-zag varint, a ne varint bez predznaka.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vektori
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: dimenzija `u32_le` praćena uzastopnim `f32_le` vrijednostima; prazan vektor je `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Konstrukcija i dekodiranje strogo odbacuju `NaN` i pozitivnu/negativnu beskonačnost.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: akumuliraju se u `f32`, kao u TiKV-u.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: akumulira se u `f64`, kao u pgvectoru.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: vraća `NaN` za nulte vektore.
+Le8TCLTZNOqWzyVyG4NXiQ # Logički ključevi
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: big-endian cijeli brojevi s obrnutim najstarijim bitom predznaka.
+BJRgT4pvBotm-8E9dNnK1w Redni ključ: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Ključ indeksa: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, kodirano kao `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; kada je duljina 9 bajtova ili manje, TiKV može pogrešno protumačiti kao zastarjelo kodiranje, pa se prekratki handle odbacuju.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: u Modu A, `_scope_id` kodira se kao `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` daje poluotvoreni interval za taj opseg, pri čemu se gornja granica `u64::MAX` kodira kao `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: TiKV-ovi stringovi u memoriji za usporedbu, grupirani u blokeve od 8 bajtova, punjeni nulama, praćeni markerom `0xFF - pad_bytes`.
+@README.md/uk/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g Шар кодування/розкодування між значеннями PostgreSQL та форматом зберігання TiKV 9: Row Format v2, порівнюваний Datum, `VectorFloat32` та відносні логічні ключі.
+LbfXL9b3a-DJsPqZzMM6Ew Локальний рушій виконання, зберігання рядків TiKV та Coprocessor DAG спільно використовують цей шар, гарантуючи побайтову узгодженість між записом і читанням. Ключі завжди є відносними логічними ключами; префікс `x{keyspace}` вставляється або видаляється лише в `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Використання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Значення рядків використовують компактні навантаження v2; NULL-стовпці записують лише ідентифікатор стовпця.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Ядра відстаней накопичують у f32, як у TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Порівнюваний Datum: біт знаку інвертовано; NaN з рухомою комою нормалізується так, що сортується вище позитивної нескінченності.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Інтерфейси
+q_EfkWl-3-n_DV6JpKb79A # Формат рядка v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: ідентифікатор стовпця та компактне навантаження; `None` позначає NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: невеликі рядки використовують `u8`/`u16_le`; коли ідентифікатор стовпця перевищує 255 або навантаження перевищує 65535 байтів, автоматично перемікається на `u32_le` для великих рядків.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: записує нормалізовані значення стовпців за зростанням ідентифікатора стовпця в потоковий CRC32, додає термінатор на 5 або 9 байтів і не виділяє жодного проміжного буфера на всьому шляху.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: після розбору виконує двійковий пошук за ідентифікатором стовпця; `get` та `is_null` не десеріалізують інші стовпці. `verify_checksum_stream` перераховує контрольну суму потоковим способом і порівнює її з термінатором.
+ipt_tQ6YhG7hBtN13Md9sA # Порівнюваний Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: формують, відповідно, порівнюване кодування ключа та компактне кодування значення; `encode_key_li` кодує кілька значень поспіль.
+CxIjGt8pZeQGWbfvR9xz6w Порівняльне кодування ключів спочатку нормалізує `-0.0` до `+0.0`, потім нормалізує всі `NaN` (включно з від'ємним NaN) до канонічного додатного `NaN`, а наприкінці інвертує біт знаку; отже, `NaN` вважається більшим за додатну нескінченність і дорівнює самому собі. Кодування значень зберігає знак `-0.0` та початкові дані NaN, забезпечуючи байт-у-байт узгодженість із TiKV.
+i_2HeDpAE0zv4DbGAc160A Довжина в `COMPACT_BYTES` використовує знакове варіантне ціле число TiKV зі змінним кодуванням zig-zag, а не беззнакове варіантне ціле число.
+iOhNGH_2OdaMzdnJ3iJfaQ # Вектори
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: розмірність `u32_le`, за якою йдуть безперервні значення `f32_le`; порожній вектор має вигляд `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Під час побудови та декодування `NaN` і додатна/від'ємна нескінченність категорично відхиляються.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: акумуляція виконується у форматі `f32`, як у TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: акумуляція виконується у форматі `f64`, як у pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: повертає `NaN` для нульових векторів.
+Le8TCLTZNOqWzyVyG4NXiQ # Логічні ключі
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: цілі числа у форматі big-endian із інвертованим найстаршим бітом знаку.
+BJRgT4pvBotm-8E9dNnK1w Ключ рядка: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Ключ індексу: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, закодований як `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; якщо довжина становить 9 байтів або менше, TiKV може помилково прочитати її як старе кодування, тому надто короткі дескриптори відхиляються.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: у режимі A `_scope_id` кодується як `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` утворює напіввідкритий інтервал для цього діапазону, де верхня межа `u64::MAX` кодується як `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: порівняльні рядки TiKV у пам'яті, згруповані у блоки по 8 байтів, заповнені нулями та завершені маркером `0xFF - pad_bytes`.
+@README.md/gl/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g A capa de codificación/descodificación entre os valores de PostgreSQL e o formato de almacenamento TiKV 9: formato de fila v2, Datum comparable, `VectorFloat32` e claves lóxicas relativas.
+LbfXL9b3a-DJsPqZzMM6Ew O motor de execución local, o almacenamento de filas de TiKV e o Coprocessor DAG comparten esta capa, o que garante unha consistencia byte a byte entre as escrituras e as lecturas. As claves son sempre claves lóxicas relativas; o prefixo `x{keyspace}` só é inxectado ou eliminado por `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Os valores das filas empregan cargas útiles compactas v2; as columnas NULL rexistran só o ID da columna.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Os núcleos de distancia acumulan en f32, como en TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Datum comparable: invértese o bit de signo; os NaN de punto flotante normalízanse para ordenarse por riba do infinito positivo.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Interfaces
+q_EfkWl-3-n_DV6JpKb79A # Formato de fila v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: o ID dunha columna e a súa carga útil compacta; `None` indica NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: as filas pequenas empregan `u8`/`u16_le`; cando un ID de columna supera 255 ou unha carga útil supera 65535 bytes, cambia automaticamente ao formato de fila grande `u32_le`.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: escribe os valores normalizados das columnas en orde ascendente de ID nun fluxo CRC32, engade un remate de 5 ou 9 bytes e non asigna ningún búfer intermedio durante todo o proceso.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: tras a análise, realiza unha busca binaria por ID de columna; `get` e `is_null` non descodifican outras columnas. `verify_checksum_stream` volve calcular a suma de control de maneira secuencial e compáraa co remate.
+ipt_tQ6YhG7hBtN13Md9sA # Datum comparable
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: xeran, respectivamente, a codificación comparable da clave e a codificación compacta do valor; `encode_key_li` codifica varios valores consecutivamente.
+CxIjGt8pZeQGWbfvR9xz6w A codificación de claves comparables primeiro normaliza `-0.0` a `+0.0`, despois normaliza todos os `NaN` (incluído o NaN negativo) ao `NaN` positivo canónico e, finalmente, inverte o bit de signo; así, un `NaN` considérase maior ca o infinito positivo e igual a si mesmo. A codificación de valores conserva o signo de `-0.0` e a carga útil orixinal do NaN, garantindo a consistencia byte por byte con TiKV.
+i_2HeDpAE0zv4DbGAc160A A lonxitude en `COMPACT_BYTES` emprega o varint zig-zag con signo de TiKV, non un varint sen signo.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vectores
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: dimensión `u32_le` seguida de valores contiguos `f32_le`; un vector baleiro é `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw A construción e a decodificación rexeitan estritamente os `NaN` e os infinitos positivo e negativo.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: acumúlase en `f32`, como en TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: acumúlase en `f64`, como en pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: devolve `NaN` para vectores nulos.
+Le8TCLTZNOqWzyVyG4NXiQ # Claves lóxicas
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: enteiros en big-endian co bit de signo máis significativo invertido.
+BJRgT4pvBotm-8E9dNnK1w Clave de fila: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Clave de índice: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, codificado como `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; cando a lonxitude é de 9 bytes ou menos, TiKV pode lela erroneamente como a codificación antiga, polo que se rexeitan os identificadores excesivamente curtos.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: no Modo A, `_scope_id` codifícase como `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` produce o intervalo semiaberto para ese ámbito, cun límite superior de `u64::MAX` codificado como `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: cadeas comparables en memoria de TiKV, agrupadas en bloques de 8 bytes, recheas con ceros e seguidas dun marcador `0xFF - pad_bytes`.
+@README.md/zh/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g PostgreSQL 值与 TiKV 9 存储格式（行格式 v2、Comparable Datum、`VectorFloat32` 以及相对逻辑键）之间的编码/解码层。
+LbfXL9b3a-DJsPqZzMM6Ew 本地执行引擎、TiKV 行存储和 Coprocessor DAG 均共享此层，从而保证写入与读取的字节级一致性。键始终为相对逻辑键；`x{keyspace}` 前缀仅由 `kv/tikv` 注入或剥离。
+tLrAksI3VZfL3rH03-F1Tw # 用法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // 行值使用紧凑的 v2 有效负载；NULL 列仅记录列 ID。
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // 距离核以 f32 累加，与 TiKV 一致。
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Comparable Datum：符号位取反；浮点 NaN 被归一化为排序在正无穷之上。
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # 接口
+q_EfkWl-3-n_DV6JpKb79A # 行格式 v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`：列的 ID 及紧凑有效负载；`None` 表示 NULL。
+6yDP_4rmddPhMCAx36FXpQ `encode_row`：小行使用 `u8`/`u16_le`；当列 ID 超过 255 或有效负载超过 65535 字节时，自动切换为大行格式 `u32_le`。
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`：按列 ID 升序将归一化的列值写入流式 CRC32，追加 5 字节或 9 字节的尾部，全程不分配中间缓冲区。
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`：解析后按列 ID 进行二分查找；`get` 和 `is_null` 不会反序列化其他列。`verify_checksum_stream` 以流式方式重新计算校验和，并将其与尾部校验和进行比较。
+ipt_tQ6YhG7hBtN13Md9sA # Comparable Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`：`Null`、`Bytea`、`Int`、`Uint`、`Float`、`Decimal`、`Duration`、`Json`、`Vector`、`Min`、`Max`。
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`：分别生成可比较的键编码和紧凑的值编码；`encode_key_li` 可连续编码多个值。
+CxIjGt8pZeQGWbfvR9xz6w 可比较键编码首先将 `-0.0` 归一化为 `+0.0`，然后将所有 `NaN`（包括负 NaN）归一化为规范的正 `NaN`，最后翻转符号位；因此 `NaN` 大于正无穷大且等于自身。值编码则保留 `-0.0` 的符号和原始 NaN 有效载荷，确保与 TiKV 逐字节一致。
+i_2HeDpAE0zv4DbGAc160A `COMPACT_BYTES` 中的长度使用 TiKV 的有符号 zig-zag 变长整数，而非无符号变长整数。
+iOhNGH_2OdaMzdnJ3iJfaQ # 向量
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`：由 `u32_le` 维度后接连续的 `f32_le` 值组成；空向量为 `[0, 0, 0, 0]`。
+-dhs8Ud851sw9NWbxwcgbw 构造和解码时严格拒绝 `NaN` 及正/负无穷大。
+aJN43dMx8h20iz1vCq9scw `l1_distance`、`l2_distance`、`inner_product`、`negative_inner_product`：与 TiKV 一致，使用 `f32` 累加。
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`：与 pgvector 一致，使用 `f64` 累加。
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`：对零向量返回 `NaN`。
+Le8TCLTZNOqWzyVyG4NXiQ # 逻辑键
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`：大端整数，且最高有效符号位被翻转。
+BJRgT4pvBotm-8E9dNnK1w 行键：`b't' || encode_i64(table_id) || b"_r" || handle`。
+O5VMYJsaWyCvGXTqRQ-P3w 索引键：`b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`。
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`：`IndexValueForClusteredIndexVersion1`，编码为 `tail_len | 125 | 1 | 127 | u16_be(length) | handle`；当长度为 9 字节或更短时，TiKV 可能将其误读为旧版编码，因此过短的句柄会被拒绝。
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`：在模式 A 中，`_scope_id` 编码为 `[0x04, u64_be(scope_id)]`；`scope_range` / `scope_index_range` 生成该作用域的左闭右开区间，其上界 `u64::MAX` 编码为 `[0x05]`。
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`：TiKV 内存可比较字符串，按 8 字节分块，不足部分以零填充，后接 `0xFF - pad_bytes` 标记。
+@README.md/nn/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g Kodings- og dekodingslaget mellom PostgreSQL-verdiar og TiKV-lagingsformatet: Radformat v2, komparabel Datum, `VectorFloat32` og relative logiske nøklar.
+LbfXL9b3a-DJsPqZzMM6Ew Den lokale køyremotoren, TiKV-radlagringa og Coprocessor DAG deler alle dette laget, noko som garanterer byte-for-byte-konsistens mellom skriving og lesing. Nøklar er alltid relative logiske nøklar; prefikset `x{keyspace}` blir berre sett inn eller fjerna av `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Bruk
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Radverdiar brukar kompakte v2-lastar; NULL-kolonner lagrar berre kolonne-ID-en.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Avstandskjernar akkulerer i f32, slik som i TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Komparabel Datum: forteiknsbiten blir snudd; flyttals-NaN blir normalisert til å sortere over positiv uendelegheit.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Grensesnitt
+q_EfkWl-3-n_DV6JpKb79A # Radformat v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: kolonne-ID-en og den kompakte lasten; `None` tyder NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: små rader brukar `u8`/`u16_le`; når ein kolonne-ID overstig 255 eller ein last overstig 65535 byte, bytts det automatisk over til stor-rad-formatet `u32_le`.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: skriv normaliserte kolonneverdiar i stigande kolonne-ID-rekkjefølgje inn i ein strøymande CRC32, legg til ein trailer på 5 eller 9 byte og bruker ingen mellombelse buffer undervegs.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: etter parsing utfører han binærsøking etter kolonne-ID; `get` og `is_null` deserialiserer ikkje andre kolonnar. `verify_checksum_stream` reknar ut kontrollsummen på nytt på ein strøymande måte og samanliknar han med traileren.
+ipt_tQ6YhG7hBtN13Md9sA # Komparabel Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: genererer høvesvis komparabel nøkkelkoding og kompakt verdikoding; `encode_key_li` kodar fleire verdiar etter kvarandre.
+CxIjGt8pZeQGWbfvR9xz6w Sammenliknbar nøkkelkoding normaliserer først `-0.0` til `+0.0`, normaliserer deretter alle `NaN`-verdiar (inkludert negativ NaN) til den kanoniske positive `NaN`, og snur til slutt forteiknsbiten; dermed blir `NaN` samanlikna som større enn positiv uendeleg og lik seg sjølv. Verdikoding bevarer forteiknet til `-0.0` og den opphavlege NaN-payloaden, og sikrar byte-for-byte-konsistens med TiKV.
+i_2HeDpAE0zv4DbGAc160A Lengda i `COMPACT_BYTES` bruker TiKV sin signerte zig-zag-varint, ikkje ei ikkje-signert varint.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vektorar
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: `u32_le`-dimensjon følgd av samanhengande `f32_le`-verdiar; ein tom vektor er `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Konstruksjon og dekoding avviser strengt `NaN` og positiv/negativ uendeleg.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: akkumulerer i `f32`, slik som i TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: akkumulerer i `f64`, slik som i pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: returnerer `NaN` for nullvektorar.
+Le8TCLTZNOqWzyVyG4NXiQ # Logiske nøklar
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: big-endian-heiltal der den mest signifikante forteiknsbiten er snudd.
+BJRgT4pvBotm-8E9dNnK1w Radnøkkel: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Indeksnøkkel: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, kodet som `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; når lengda er 9 byte eller færre, kan TiKV mislese det som den eldre kodinga, så altfor korte handles blir avviste.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: i modus A blir `_scope_id` kodet som `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` gjev det halvopne intervallet for det omfanget, med `u64::MAX` som øvre grense kodet som `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: TiKV-samanliknbare strengar i minnet, grupperte i blokkar på 8 byte, nullpadde og følgde av ein `0xFF - pad_bytes`-markør.
+@README.md/sl/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g Plast za kodiranje in odkodiranje med vrednostmi PostgreSQL in formatom shranjevanja TiKV 9: format vrstice v2, primerljivi Datum, `VectorFloat32` in relativni logični ključi.
+LbfXL9b3a-DJsPqZzMM6Ew Lokalni izvajalni mehanizem, shranjevanje vrstic TiKV in Coprocessor DAG skupno uporabljajo to plast, kar zagotavlja bajtno doslednost med zapisovanjem in branjem. Ključi so vedno relativni logični ključi; predpono `x{keyspace}` vstavi ali odstrani izključno `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Uporaba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Vrednosti vrstic uporabljajo kompaktne podatke v2; za stolpce z vrednostjo NULL se zapiše samo ID stolpca.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Jedra za izračun razdalj seštevajo vrednosti kot f32, podobno kot v TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Primerljivi Datum: bit predznaka se invertira; NaN pri pomičnem vejici se normalizira tako, da se uvršči nad pozitivno neskončnostjo.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Vmesniki
+q_EfkWl-3-n_DV6JpKb79A # Format vrstice v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: ID stolpca in kompaktne podatke; `None` označuje NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: majhne vrstice uporabljajo `u8`/`u16_le`; ko ID stolpca preseže 255 ali ko podatki presežejo 65535 bajtov, se samodejno preklopi na `u32_le` za velike vrstice.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: normalizirane vrednosti stolpcev zapiše v naraščajočem vrstnem redu ID-jev stolpcev v pretočni CRC32, doda 5-bajtni ali 9-bajtni končni zapis in med postopkom ne dodeli nobenega vmesnega pomnilnika.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: po razčlenitvi izvede binarno iskanje po ID-ju stolpca; `get` in `is_null` ne razčlenjujeta drugih stolpcev. `verify_checksum_stream` ponovno izračuna kontrolno vsoto v pretočnem načinu in jo primerja s končnim zapisom.
+ipt_tQ6YhG7hBtN13Md9sA # Primerljivi Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: ustvarita primerljivo kodiranje ključa oziroma kompaktno kodiranje vrednosti; `encode_key_li` zaporedoma kodira več vrednosti.
+CxIjGt8pZeQGWbfvR9xz6w Enkodiranje primerljivih ključev najprej normalizira `-0.0` v `+0.0`, nato vse vrednosti `NaN` (vključno z negativnim NaN) normalizira v kanonični pozitivni `NaN` in nazadnje obrne znakovni bit; zato se `NaN` primerja kot večji od pozitivne neskončnosti in enak samemu sebi. Enkodiranje vrednosti ohrani znak `-0.0` in izvorno podatkovno polje NaN ter zagotovi popolno bajtno skladnost s TiKV.
+i_2HeDpAE0zv4DbGAc160A Dolžina v `COMPACT_BYTES` uporablja TiKV-jevo predznakovano zig-zag varint, ne pa neoznačeno varint.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vektorji
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: dimenzija `u32_le`, ki ji sledijo zaporedne vrednosti `f32_le`; prazen vektor je `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Izdelava in dekodiranje strogo zavračata `NaN` ter pozitivno/negativno neskončnost.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: se seštevajo v `f32`, tako kot v TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: se sešteva v `f64`, tako kot v pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: za ničelne vektorje vrne `NaN`.
+Le8TCLTZNOqWzyVyG4NXiQ # Logični ključi
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: celoštevila v velikem endianu z obrnjenim najvišjim signifikantnim bitom.
+BJRgT4pvBotm-8E9dNnK1w Ključ vrstice: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Indekski ključ: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, kodiran kot `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; ko je dolžina 9 bajtov ali manj, ga TiKV lahko napačno prebere kot zastarelo kodiranje, zato so prekratki ročaji zavrženi.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: v načinu A je `_scope_id` kodiran kot `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` vrne polodprt interval za ta obseg, pri čemer je zgornja meja `u64::MAX` kodirana kot `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: TiKV-jevi primerljivi nizovi v pomnilniku, združeni v bloke po 8 bajtov, dopolnjeni z ničlami, jim pa sledi označevalec `0xFF - pad_bytes`.
+@README.md/ky/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g PostgreSQL маанилери менен TiKV 9 сактоо форматынын ортосундагы коддоо/чечмелөө катмары: Row Format v2, салыштырууга боло турган Datum, `VectorFloat32` жана салыштырмалуу логикалык ачкычтар.
+LbfXL9b3a-DJsPqZzMM6Ew Жергиликтүү аткаруу кыймылдаткычы, TiKV саптык сактагычы жана Coprocessor DAG бул катмарды бирге колдонушат, жазуулар менен окуулардын байт сайын шайкештигин камсыздашат. Ачкычтар дайыма салыштырмалуу логикалык ачкычтар болуп саналат; `x{keyspace}` префиксин `kv/tikv` гана киргизет же алып салат.
+tLrAksI3VZfL3rH03-F1Tw # Колдонуу
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Сап маанилери компакттуу v2 жүктөмдөрүн колдонушат; NULL баганаларында багана идентификатору гана катталат.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Аралык ядролору TiKV'дегидей эле f32 форматында топтолот.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Салыштырууга боло турган Datum: белги бити оодарылат; сандык эсептөөдөгү NaN оң чексиздиктен жогору жайгашуу үчүн нормалдаштырылат.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Интерфейстер
+q_EfkWl-3-n_DV6JpKb79A # Row Format v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: багана идентификатору жана компакттуу жүктөм; `None` NULL маанисин билдирет.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: кичине саптарда `u8`/`u16_le` колдонулат; багана идентификатору 255тен ашса же жүктөм 65535 байттан ашса, ал автоматтык түрдө чоң саптар үчүн `u32_le` форматына өтөт.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: нормалдаштырылган багана маанилерин багана идентификаторлору боюнча өсүү тартибинде агымдык CRC32'ге жазат, андан соң 5 же 9 байттык соңку бөлүктү кошот жана процесс бою эч кандай аралык буфер бөлбөйт.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: чечмеленгенден кийин багана идентификатору боюнча бинардык издөө жүргүзөт; `get` жана `is_null` башка баганаларды десериалдабайт. `verify_checksum_stream` чек-сумманы агымдык режимде кайра эсептеп, аны соңку бөлүк менен салыштырат.
+ipt_tQ6YhG7hBtN13Md9sA # Салыштырууга боло турган Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: тиешелүүлүгүнө жараша салыштырууга боло турган ачкыч коддоосун жана компакттуу маани коддоосун түзөт; `encode_key_li` бир нече маанини катары менен коддойт.
+CxIjGt8pZeQGWbfvR9xz6w Салыштыруучу ачкычты коддоо адегенде `-0.0` маанисин `+0.0` катары нормалдаштырат, андан соң бардык `NaN` маанилерин (терс NaN да камтылган) канондук оң `NaN` катары нормалдаштырып, акыры белги битин оодарат; ошондуктан `NaN` оң чексиздиктен чоң жана өзүнө барабар деп салыштырылат. Маанини коддоо `-0.0` маанисинин белгисин жана баштапкы NaN маалыматын сактап, TiKV менен байт сайын шайкештикти камсыздайт.
+i_2HeDpAE0zv4DbGAc160A `COMPACT_BYTES` форматындагы узундук TiKV'дун белгилүү zig-zag varint форматын колдонот, белгисиз varintти эмес.
+iOhNGH_2OdaMzdnJ3iJfaQ # Векторлор
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: `u32_le` өлчөмүнөн кийин тыгыз жайгашкан `f32_le` маанилери келет; бош вектор `[0, 0, 0, 0]` болуп эсептелет.
+-dhs8Ud851sw9NWbxwcgbw Куруу жана чечмелөө `NaN` маанилерин жана оң/терс чексиздиктерди катуу четтетет.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: TiKV'дагыдай эле `f32` форматында жыйынтыкталат.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: pgvector'тагыдай эле `f64` форматында жыйынтыкталат.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: нөл векторлор үчүн `NaN` кайтарат.
+Le8TCLTZNOqWzyVyG4NXiQ # Логикалык ачкычтар
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: эң маанилүү белги бити оодарылган чоң учтуу бүтүн сандар.
+BJRgT4pvBotm-8E9dNnK1w Сап ачкычы: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Индекс ачкычы: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(length) | handle` форматында коддолот; узундугу 9 байтка же андан кыска болгондо, TiKV аны эски коддоо катары жаңылыш окуп калышы мүмкүн, ошондуктан өтө кыска идентификаторлору четтетилет.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: A режиминде `_scope_id` `[0x04, u64_be(scope_id)]` катары коддолот; `scope_range` / `scope_index_range` ошол диапазон үчүн ачык-жабык аралыкты берет, жогорку чеги `u64::MAX` болсо `[0x05]` катары коддолот.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: TiKV'дун эс тутумундагы салыштыруучу саптар 8 байттык блокторго бөлүнүп, нөл менен толтурулат жана алардын аягына `0xFF - pad_bytes` белгиси кошулат.
+@README.md/az/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g PostgreSQL dəyərləri ilə TiKV 9 saxlama formatı arasında kodlaşdırma/sifakodlaşdırma qatı: Sətir Formatı v2, müqayisəli Datum, `VectorFloat32` və nisbi məntiqi açarlar.
+LbfXL9b3a-DJsPqZzMM6Ew Yerli icra mühərriki, TiKV sətir saxlama sistemi və Coprocessor DAG bu qatı ortaq şəkildə istifadə edir və yazma ilə oxuma arasında bayt-bayt uyğunluğu təmin edir. Açarlar həmişə nisbi məntiqi açarlardır; `x{keyspace}` prefiksi yalnız `kv/tikv` tərəfindən əlavə edilir və ya çıxarılır.
+tLrAksI3VZfL3rH03-F1Tw # İstifadə
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Sətir dəyərləri kompakt v2 yükündən istifadə edir; NULL sütunlar yalnız sütun ID-sini qeyd edir.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Məsafə nüvələri TiKV-də olduğu kimi f32-də toplanır.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Müqayisəli Datum: işarə biti çevrilir; nöqtəli nömrə NaN müsbət sonsuzluqdan yuxarıda sıralanmaq üçün normalizasiya olunur.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Arayüzlər
+q_EfkWl-3-n_DV6JpKb79A # Sətir Formatı v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: sütunun ID-si və kompakt yük; `None` NULL-u ifadə edir.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: kiçik sətrlər `u8`/`u16_le` istifadə edir; sütun ID-si 255-dən çox olduqda və ya yük 65535 baytdan çox olduqda avtomatik olaraq böyük sətir `u32_le`-yə keçir.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: normalizə olunmuş sütun dəyərlərini artan sütun ID-si sırası ilə axın CRC32-yə yazır, 5 və ya 9 baytlıq sonluq əlavə edir və bütün prosesdə heç bir ara bufer ayırmır.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: parçalandıqdan sonra sütun ID-sinə görə ikili axtarış aparır; `get` və `is_null` digər sütunları deserializasiya etmir. `verify_checksum_stream` yoxlama summasını axın rejimində yenidən hesablayır və sonluqla müqayisə edir.
+ipt_tQ6YhG7hBtN13Md9sA # Müqayisəli Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: müvafiq olaraq müqayisəli açar kodlaması və kompakt dəyər kodlaması yaradır; `encode_key_li` bir neçə dəyəri ardıcıl kodlayır.
+CxIjGt8pZeQGWbfvR9xz6w Müqayisə oluna bilən açar kodlaşdırması əvvəlcə `-0.0`-ı `+0.0`-a normallaşdırır, sonra bütün `NaN`-ları (mənfi NaN daxil olmaqla) kanonik müsbət `NaN`-a normallaşdırır və sonda işarə bitini tərsinə çevirir; beləliklə, `NaN` müsbət sonsuzluqdan böyük və özünə bərabər hesab olunur. Qiymət kodlaşdırması `-0.0`-ın işarəsini və ilkin NaN yükləməsini saxlayaraq TiKV ilə bayt-bayt uyğunluğunu təmin edir.
+i_2HeDpAE0zv4DbGAc160A `COMPACT_BYTES`-dəki uzunluq işarəsiz varint deyil, TiKV-nin işarəli zig-zag varintindən istifadə edir.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vektorlar
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: `u32_le` ölçüsündən sonra ardıcıl `f32_le` qiymətləri; boş vektor `[0, 0, 0, 0]`-dir.
+-dhs8Ud851sw9NWbxwcgbw Qurulma və dekodlama zamanı `NaN` və müsbət/mənfi sonsuzluq qəti şəkildə rədd edilir.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: TiKV-də olduğu kimi, `f32`-də yığılır.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: pgvector-də olduğu kimi, `f64`-də yığılır.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: sıfır vektorlar üçün `NaN` qaytarır.
+Le8TCLTZNOqWzyVyG4NXiQ # Məntiqi açarlar
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: ən böyük əhəmiyyətli işarə biti tərsinə çevrilmiş böyük-uclu tam ədədlər.
+BJRgT4pvBotm-8E9dNnK1w Sətir açarı: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w İndeks açarı: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(length) | handle` şəklində kodlaşdırılır; uzunluq 9 bayt və ya daha az olduqda TiKV onu köhnə kodlaşdırma kimi səhv oxuya bilər, buna görə həddindən artıq qısa tutacaqlar rədd edilir.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: A rejimində `_scope_id` `[0x04, u64_be(scope_id)]` şəklində kodlaşdırılır; `scope_range` / `scope_index_range` həmin scope üçün yarımaçıq intervalı verir, `u64::MAX` yuxarı həddi isə `[0x05]` şəklində kodlaşdırılır.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: TiKV-nin yaddaşda müqayisə oluna bilən simvol sətirləri, 8 baytlıq bloklar halında qruplaşdırılır, sıfırla doldurulur və ardınca `0xFF - pad_bytes` işarəsi gəlir.
+@README.md/eo/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g La enkodiga/dekodiga tavolo inter PostgreSQL-valoroj kaj la TiKV-9-stokformaĵo: Vicoformo v2, komparebla Datumo, `VectorFloat32`, kaj relativaj logikaj ŝlosiloj.
+LbfXL9b3a-DJsPqZzMM6Ew La loka plenuma motoro, la TiKV-vicstoko, kaj la Coprocessor-DAG ĉiuj dividas ĉi tiun tavolon, garantante bajton-post-bajton kongruecon inter skriboj kaj legadoj. Ŝlosiloj ĉiam estas relativaj logikaj ŝlosiloj; la prefikso `x{keyspace}` estas enmetata aŭ forigata nur de `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Uzo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Vicvaloroj uzas kompaktajn v2-ŝarĝojn; NULL-kolonoj registras nur la kolontan identigilon.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Distanckernoj amasiĝas en f32, kiel en TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Komparebla Datumo: la signobito estas invertita; flosanta NaN estas normaligita por ordiĝi super pozitiva senfineco.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Interfacoj
+q_EfkWl-3-n_DV6JpKb79A # Vicoformo v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: la identigilo de kolono kaj kompakta ŝarĝo; `None` indikas NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: malgrandaj vicoj uzas `u8`/`u16_le`; kiam kolona identigilo superas 255 aŭ ŝarĝo superas 65535 bajtojn, ĝi aŭtomate ŝanĝas al grandvicaj `u32_le`.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: skribas normaligitajn kolonvalorojn en kreskanta ordo de kolonidentigiloj en fluantan CRC32, aldonas 5-bajtan aŭ 9-bajtan postfiksilon, kaj ne asignas interan bufron tute.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: post analizo, faras binaran serĉon laŭ kolona identigilo; `get` kaj `is_null` ne deserialigas aliajn kolonojn. `verify_checksum_stream` rekalkulas la kontrolsumon fluante kaj komparas ĝin kun la postfiksilo.
+ipt_tQ6YhG7hBtN13Md9sA # Komparebla Datumo
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: generas respektive kompareblan ŝlosilenkodon kaj kompaktan valorenkodon; `encode_key_li` enkodas plurajn valorojn sinsekve.
+CxIjGt8pZeQGWbfvR9xz6w Komparebla ŝlosila enkodado unue normaligas `-0.0` al `+0.0`, poste normaligas ĉiujn `NaN`-valorojn (inkluzive de negativa NaN) al la kanona pozitiva `NaN`, kaj fine invertas la signobiton; tiel `NaN` kompareblas kiel pli granda ol pozitiva senfineco kaj egala al si mem. Valora enkodado konservas la signon de `-0.0` kaj la originalan NaN-ŝarĝon, certigante baiton-post-baiton konsiston kun TiKV.
+i_2HeDpAE0zv4DbGAc160A La longo en `COMPACT_BYTES` uzas la signitan zig-zagan varinton de TiKV, ne sensignan varinton.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vektoroj
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: `u32_le`-dimensio sekvata de sinsekvaj `f32_le`-valoroj; malplena vektoro estas `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Konstruado kaj malkodado strikte rifuzas `NaN` kaj pozitivajn/negativajn senfinecojn.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: akumulas en `f32`, kiel en TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: akumulas en `f64`, kiel en pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: redonas `NaN` por nulaj vektoroj.
+Le8TCLTZNOqWzyVyG4NXiQ # Logikaj Ŝlosiloj
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: grand-finecaj entjeroj kun la plej signifa signobito invertita.
+BJRgT4pvBotm-8E9dNnK1w Vicŝlosilo: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Indeksa ŝlosilo: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, kodita kiel `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; kiam la longo estas 9 baitoj aŭ malpli, TiKV povas erare legi ĝin kiel la malnovan kodadon, do tro mallongaj teniloj estas rifuzataj.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: en reĝimo A, `_scope_id` estas kodita kiel `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` donas la duonmalferman intervalon por tiu amplekso, kun supra limo de `u64::MAX` kodita kiel `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: enmemoraj kompareblaj ĉenoj de TiKV, grupigitaj en 8-baitajn blokojn, plenigitaj per nuloj, kaj sekvataj de markilo `0xFF - pad_bytes`.
+@README.md/ne/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g PostgreSQL मानहरू र TiKV 9 भण्डारण प्रारूप (Row Format v2, Comparable Datum, `VectorFloat32`, सापेक्ष तार्किक कुञ्जीहरू) बीचको एन्कोडिङ/डिकोडिङ तह।
+LbfXL9b3a-DJsPqZzMM6Ew स्थानीय निष्पादन इन्जिन, TiKV पङ्क्ति भण्डारण र Coprocessor DAG सबैले यही तह साझा गर्छन्, जसले लेखन र पठनबीच बाइट-दर-बाइट एकरूपता सुनिश्चित गर्छ। कुञ्जीहरू सधैँ सापेक्ष तार्किक कुञ्जी हुन्छन्; `x{keyspace}` उपसर्ग `kv/tikv` द्वारा मात्र सम्मिलित वा हटाइन्छ।
+tLrAksI3VZfL3rH03-F1Tw # प्रयोग
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // पङ्क्ति मानहरूले सङ्कुचित v2 पेलोड प्रयोग गर्छन्; NULL स्तम्भहरूमा स्तम्भ पहिचानकर्ता मात्र दर्ता हुन्छ।
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // TiKV मा जस्तै, दूरी कर्नेलहरू f32 मा सञ्चित हुन्छन्।
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Comparable Datum: चिह्न बिट उल्टाइन्छ; फ्लोटिङ-पोइन्ट NaN लाई धनात्मक अनन्तभन्दा माथि क्रमबद्ध हुने गरी सामान्यीकृत गरिन्छ।
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # अन्तरापृष्ठहरू
+q_EfkWl-3-n_DV6JpKb79A # Row Format v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: स्तम्भको पहिचानकर्ता र सङ्कुचित पेलोड; `None` ले NULL जनाउँछ।
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: साना पङ्क्तिहरूले `u8`/`u16_le` प्रयोग गर्छन्; स्तम्भ पहिचानकर्ता 255 भन्दा बढी वा पेलोड 65535 बाइटभन्दा लामो हुँदा स्वचालित रूपमा ठूलो-पङ्क्ति `u32_le` मा स्विच हुन्छ।
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: सामान्यीकृत स्तम्भ मानहरूलाई आरोही स्तम्भ-पहिचानकर्ता क्रममा स्ट्रिमिङ CRC32 मा लेख्छ, 5-बाइट वा 9-बाइट ट्रेलर थप्छ, र सम्पूर्ण प्रक्रियामा मध्यवर्ती बफर आवंटन गर्दैन।
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: पार्सिङ पछि स्तम्भ पहिचानकर्ताका आधारमा बाइनरी खोज गर्छ; `get` र `is_null` ले अन्य स्तम्भहरू डिकोड गर्दैनन्। `verify_checksum_stream` ले स्ट्रिमिङ रूपमा चेकसम पुनःगणना गरेर ट्रेलरसँग तुलना गर्छ।
+ipt_tQ6YhG7hBtN13Md9sA # Comparable Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`।
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: क्रमशः तुलनात्मक कुञ्जी एन्कोडिङ र सङ्कुचित मान एन्कोडिङ उत्पन्न गर्छन्; `encode_key_li` ले धेरै मानहरूलाई लगातार एन्कोड गर्छ।
+CxIjGt8pZeQGWbfvR9xz6w तुलनीय कुञ्जी एन्कोडिङले पहिले `-0.0` लाई `+0.0` मा सामान्यीकरण गर्छ, त्यसपछि सबै `NaN` (ऋणात्मक NaN समेत) लाई मानक धनात्मक `NaN` मा सामान्यीकरण गर्छ, र अन्त्यमा चिह्न बिट उल्टाउँछ; त्यसैले `NaN` धनात्मक अनन्तभन्दा ठूलो र आफैँसँग बराबर मानिन्छ। मान एन्कोडिङले `-0.0` को चिह्न र मूल NaN पेलोड कायम राख्छ, जसले TiKV सँग बाइट-दर-बाइट सङ्गति सुनिश्चित गर्छ।
+i_2HeDpAE0zv4DbGAc160A `COMPACT_BYTES` मा प्रयोग गरिएको लम्बाइ TiKV को चिह्नित जिग-ज्याग भेरिएन्ट हो, अचिह्नित भेरिएन्ट होइन।
+iOhNGH_2OdaMzdnJ3iJfaQ # भेक्टरहरू
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: `u32_le` आयामपछि लगातार `f32_le` मानहरू; खाली भेक्टर `[0, 0, 0, 0]` हुन्छ।
+-dhs8Ud851sw9NWbxwcgbw निर्माण र डिकोडिङले `NaN` तथा धनात्मक/ऋणात्मक अनन्तलाई कडाइका साथ अस्वीकार गर्छ।
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: TiKV मा जस्तै `f32` मा सञ्चित गरिन्छ।
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: pgvector मा जस्तै `f64` मा सञ्चित गरिन्छ।
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: शून्य भेक्टरका लागि `NaN` फिर्ता गर्छ।
+Le8TCLTZNOqWzyVyG4NXiQ # तार्किक कुञ्जीहरू
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: सबैभन्दा महत्त्वपूर्ण चिह्न बिट उल्टाइएका बिग-एन्डियन पूर्णाङ्कहरू।
+BJRgT4pvBotm-8E9dNnK1w पङ्क्ति कुञ्जी: `b't' || encode_i64(table_id) || b"_r" || handle`।
+O5VMYJsaWyCvGXTqRQ-P3w सूचकी कुञ्जी: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`।
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, जसलाई `tail_len | 125 | 1 | 127 | u16_be(length) | handle` का रूपमा एन्कोड गरिन्छ; लम्बाइ 9 बाइट वा त्यसभन्दा कम हुँदा TiKV ले यसलाई पुरानो एन्कोडिङका रूपमा गलत पढ्न सक्छ, त्यसैले अत्यधिक छोटा ह्यान्डलहरू अस्वीकार गरिन्छन्।
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: मोड A मा, `_scope_id` लाई `[0x04, u64_be(scope_id)]` का रूपमा एन्कोड गरिन्छ; `scope_range` / `scope_index_range` ले त्यो स्कोपका लागि अर्ध-खुला अन्तराल दिन्छ, जसको माथिल्लो सीमा `u64::MAX` लाई `[0x05]` का रूपमा एन्कोड गरिन्छ।
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: TiKV का इन-मेमोरी तुलनीय स्ट्रिङहरू, 8-बाइट ब्लकहरूमा समूहबद्ध, शून्य-प्याड गरिएका, र पछि `0xFF - pad_bytes` मार्करसहित।
+@README.md/be/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g Узровень кадавання/дэкадавання паміж значэннямі PostgreSQL і фарматам захоўвання TiKV 9: фармат радкоў v2, параўнальныя Datum, `VectorFloat32` і адносныя лагічныя ключы.
+LbfXL9b3a-DJsPqZzMM6Ew Лакальны рухавік выканання, сховішча радкоў TiKV і Coprocessor DAG — усе яны выкарыстоўваюць гэты ўзровень, што гарантуе пабайтавую адпаведнасць паміж запісамі і чытаннем. Ключы заўсёды з'яўляюцца адноснымі лагічнымі ключамі; прыстаўку `x{keyspace}` уваходзіць або выдаляе толькі `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Выкарыстанне
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Значэнні радкоў выкарыстоўваюць сціслыя нагрузкі v2; для NULL-калонак запісваецца толькі ідэнтыфікатар калонкі.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Ядры адлегласці назапашваюцца ў f32, як у TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Параўнальны Datum: біт знаку інвертуецца; NaN з плаваючай коскай нармалізуецца так, каб сартаватца вышэй за дадатную бясконцасць.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Інтэрфейсы
+q_EfkWl-3-n_DV6JpKb79A # Фармат радкоў v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: ідэнтыфікатар калонкі і сціслая нагрузка; `None` абазначае NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: для малых радкоў выкарыстоўваюцца `u8`/`u16_le`; калі ідэнтыфікатар калонкі перавышае 255 або нагрузка — 65535 байт, аўтаматычна пераключаецца на фармат вялікіх радкоў з `u32_le`.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: запісвае нармалізаваныя значэнні калонак у парадку ўзрастання іх ідэнтыфікатараў у патокавы CRC32, дадае 5-байтавы або 9-байтавы канцавы блок і на працягу ўсяго працэсу не вылучае прамежкавага буфера.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: пасля разбору выконвае бінарны пошук па ідэнтыфікатары калонкі; `get` і `is_null` не дэкодуюць іншыя калонкі. `verify_checksum_stream` пералічвае кантрольную суму ў патокавым р
+ipt_tQ6YhG7hBtN13Md9sA # Параўнальны датум
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: генеруюць адпаведна код параўнальнага ключа і сціслены код значэння; `encode_key_li` кадуе некалькі значэнняў паслядоўна.
+CxIjGt8pZeQGWbfvR9xz6w Кадаванне параўнальных ключоў спачатку нармалізуе `-0.0` да `+0.0`, затым нармалізуе ўсе `NaN` (уключаючы адмоўны `NaN`) да кананічнага дадатнага `NaN`, і нарэшце пераганяе біт знака; таму `NaN` параўноўваецца большым за дадатную бясконцасць і роўным самім сабе. Кадаванне значэнняў захоўвае знак `-0.0` і зыходныя даныя `NaN`, забяспечваючы пабайтавую адпаведнасць з TiKV.
+i_2HeDpAE0zv4DbGAc160A Даўжыня ў `COMPACT_BYTES` выкарыстоўвае знаковы зыгзагавы варыянт TiKV, а не беззнакавы варыянт.
+iOhNGH_2OdaMzdnJ3iJfaQ # Вектары
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: вымярэнне `u32_le`, за якім ідуць бесперапынныя значэнні `f32_le`; пусты вектар мае выгляд `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Пры стварэнні і дэкадаванні строга адхіляюцца `NaN` і дадатная/адмоўная бясконцасць.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: назапашванне ў `f32`, як у TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: назапашванне ў `f64`, як у pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: вяртае `NaN` для нулявых вектараў.
+Le8TCLTZNOqWzyVyG4NXiQ # Лагічныя ключы
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: цэлыя лікі з вялікім канцам, з перавернутым найвышэйшым бітам знака.
+BJRgT4pvBotm-8E9dNnK1w Ключ радка: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Ключ індексу: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, кадаваны як `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; калі даўжыня складае 9 байт або менш, TiKV можа памылкова прачытаць гэта як старыя кадаванне, таму занадта кароткія handle адхіляюцца.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: у рэжыме A `_scope_id` кадавуецца як `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` утварае паўадкрыты інтэрвал для гэтага абсягу, прычым верхняя мяжа `u64::MAX` кадавуецца як `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: параўнальныя радкі TiKV у памяці, згрупаваныя ў блокі па 8 байт, запаўненыя нулямі і завершаныя маркерам `0xFF - pad_bytes`.
+@README.md/es/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g La capa de codificación/decodificación entre los valores de PostgreSQL y el formato de almacenamiento de TiKV 9: Formato de fila v2, Datum comparable, `VectorFloat32` y claves lógicas relativas.
+LbfXL9b3a-DJsPqZzMM6Ew El motor de ejecución local, el almacenamiento de filas de TiKV y el DAG de Coprocessor comparten esta capa, lo que garantiza una consistencia byte a byte entre escrituras y lecturas. Las claves son siempre claves lógicas relativas; el prefijo `x{keyspace}` solo se inyecta o elimina a través de `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Los valores de las filas utilizan cargas útiles compactas v2; las columnas NULL solo registran el ID de la columna.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Los núcleos de distancia se acumulan en f32, como en TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Datum comparable: el bit de signo se invierte; los NaN de punto flotante se normalizan para ordenarse por encima del infinito positivo.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Interfaces
+q_EfkWl-3-n_DV6JpKb79A # Formato de fila v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: el ID de una columna y su carga útil compacta; `None` indica NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: las filas pequeñas utilizan `u8`/`u16_le`; cuando un ID de columna supera 255 o una carga útil excede 65535 bytes, cambia automáticamente a `u32_le` para filas grandes.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: escribe los valores de columna normalizados en orden ascendente de ID de columna en un CRC32 de flujo, añade un trailer de 5 o 9 bytes y no asigna ningún búfer intermedio durante todo el proceso.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: tras el análisis, realiza una búsqueda binaria por ID de columna; `get` e `is_null` no deserializan otras columnas. `verify_checksum_stream` recalcula la suma de comprobación de forma continua y la compara con el trailer.
+ipt_tQ6YhG7hBtN13Md9sA # Datum comparable
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: generan, respectivamente, la codificación de clave comparable y la codificación de valor compacta; `encode_key_li` codifica varios valores consecutivamente.
+CxIjGt8pZeQGWbfvR9xz6w La codificación de claves comparables primero normaliza `-0.0` a `+0.0`, luego normaliza todos los `NaN` (incluidos los NaN negativos) al `NaN` positivo canónico y, finalmente, invierte el bit de signo; por lo tanto, `NaN` se considera mayor que el infinito positivo e igual a sí mismo. La codificación de valores preserva el signo de `-0.0` y el payload original del NaN, garantizando consistencia byte por byte con TiKV.
+i_2HeDpAE0zv4DbGAc160A La longitud en `COMPACT_BYTES` utiliza el varint zig-zag con signo de TiKV, no un varint sin signo.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vectores
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: dimensión `u32_le` seguida de valores contiguos `f32_le`; un vector vacío es `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw La construcción y la decodificación rechazan estrictamente `NaN` y el infinito positivo/negativo.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: se acumulan en `f32`, como en TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: se acumula en `f64`, como en pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: devuelve `NaN` para vectores nulos.
+Le8TCLTZNOqWzyVyG4NXiQ # Claves lógicas
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: enteros en big-endian con el bit de signo más significativo invertido.
+BJRgT4pvBotm-8E9dNnK1w Clave de fila: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Clave de índice: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, codificado como `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; cuando la longitud es de 9 bytes o menos, TiKV podría leerlo erróneamente como la codificación heredada, por lo que se rechazan los identificadores excesivamente cortos.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: en el modo A, `_scope_id` se codifica como `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` genera el intervalo semiabierto para ese ámbito, con un límite superior de `u64::MAX` codificado como `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: cadenas comparables en memoria de TiKV, agrupadas en bloques de 8 bytes, rellenas con ceros y seguidas de un marcador `0xFF - pad_bytes`.
+@README.md/pa/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g PostgreSQL ਮੁੱਲਾਂ ਅਤੇ TiKV 9 ਸਟੋਰੇਜ ਫਾਰਮੈਟ ਵਿਚਕਾਰ ਐਨਕੋਡਿੰਗ/ਡੀਕੋਡਿੰਗ ਪਰਤ: Row Format v2, comparable Datum, `VectorFloat32`, ਅਤੇ ਸਾਪੇਖ ਤਾਰਕਿਕ ਕੀ।
+LbfXL9b3a-DJsPqZzMM6Ew ਸਥਾਨਕ ਨਿਰਪਾਦਨ ਇੰਜਣ, TiKV ਰੋ ਸਟੋਰੇਜ ਅਤੇ Coprocessor DAG ਸਾਰੇ ਇਸ ਪਰਤ ਨੂੰ ਸਾਂਝਾ ਕਰਦੇ ਹਨ, ਜੋ ਲਿਖਤਾਂ ਅਤੇ ਪੜ੍ਹਾਈਆਂ ਵਿਚਕਾਰ ਬਾਈਟ-ਦਰ-ਬਾਈਟ ਸੰਗਤਤਾ ਯਕੀਨੀ ਬਣਾਉਂਦਾ ਹੈ। ਕੀ ਹਮੇਸ਼ਾ ਸਾਪੇਖ ਤਾਰਕਿਕ ਕੀ ਹੁੰਦੇ ਹਨ; `x{keyspace}` ਪ੍ਰੀਫਿਕਸ ਸਿਰਫ਼ `kv/tikv` ਦੁਆਰਾ ਸ਼ਾਮਲ ਜਾਂ ਹਟਾਇਆ ਜਾਂਦਾ ਹੈ।
+tLrAksI3VZfL3rH03-F1Tw # ਵਰਤੋਂ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Row ਮੁੱਲ ਕੰਪੈਕਟ v2 ਪੇਲੋਡ ਵਰਤਦੇ ਹਨ; NULL ਕਾਲਮ ਸਿਰਫ਼ ਕਾਲਮ ID ਰਿਕਾਰਡ ਕਰਦੇ ਹਨ।
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // TiKV ਵਾਂਗ, ਦੂਰੀ ਕਰਨਲ f32 ਵਿੱਚ ਸੰਚਿਤ ਹੁੰਦੇ ਹਨ।
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Comparable Datum: ਚਿੰਨ੍ਹ ਬਿੱਟ ਉਲਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ; ਫਲੋਟਿੰਗ-ਪੁਆਇੰਟ NaN ਨੂੰ ਧਨਾਤਮਕ ਅਨੰਤਤਾ ਤੋਂ ਉੱਪਰ ਸੋਰਟ ਕਰਨ ਲਈ ਨਾਰਮਲਾਈਜ਼ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # ਇੰਟਰਫੇਸ
+q_EfkWl-3-n_DV6JpKb79A # Row Format v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: ਕਾਲਮ ਦੀ ID ਅਤੇ ਕੰਪੈਕਟ ਪੇਲੋਡ; `None` ਦਾ ਅਰਥ NULL ਹੈ।
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: ਛੋਟੇ ਰੋ `u8`/`u16_le` ਵਰਤਦੇ ਹਨ; ਜਦੋਂ ਕੋਈ ਕਾਲਮ ID 255 ਤੋਂ ਵੱਧ ਹੋ ਜਾਂਦੀ ਹੈ ਜਾਂ ਕੋਈ ਪੇਲੋਡ 65535 ਬਾਈਟ ਤੋਂ ਵੱਧ ਹੋ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਇਹ ਆਪਣੇ ਆਪ ਵੱਡੇ-ਰੋ `u32_le` ਵਿੱਚ ਬਦਲ ਜਾਂਦਾ ਹੈ।
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: ਨਾਰਮਲਾਈਜ਼ਡ ਕਾਲਮ ਮੁੱਲਾਂ ਨੂੰ ਵਧਦੇ ਕਾਲਮ-ID ਕ੍ਰਮ ਵਿੱਚ ਇੱਕ ਸਟ੍ਰੀਮਿੰਗ CRC32 ਵਿੱਚ ਲਿਖਦਾ ਹੈ, 5-ਬਾਈਟ ਜਾਂ 9-ਬਾਈਟ ਟ੍ਰੇਲਰ ਜੋੜਦਾ ਹੈ, ਅਤੇ ਪੂਰੀ ਪ੍ਰਕਿਰਿਆ ਦੌਰਾਨ ਕੋਈ ਵਿਚਕਾਰਲਾ ਬਫ਼ਰ ਅਲਾਟ ਨਹੀਂ ਕਰਦਾ।
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: ਪਾਰਸ ਕਰਨ ਤੋਂ ਬਾਅਦ, ਕਾਲਮ ID ਅਨੁਸਾਰ ਬਾਈਨਰੀ ਖੋਜ ਕਰਦਾ ਹੈ; `get` ਅਤੇ `is_null` ਹੋਰ ਕਾਲਮਾਂ ਨੂੰ ਡੀਸੀਰੀਅਲਾਈਜ਼ ਨਹੀਂ ਕਰਦੇ। `verify_checksum_stream` ਸਟ੍ਰੀਮਿੰਗ ਢੰਗ ਨਾਲ ਚੈਕਸਮ ਦੁਬਾਰਾ ਗਣਨਾ ਕਰਦਾ ਹੈ ਅਤੇ ਇਸਦੀ ਤੁਲਨਾ ਟ੍ਰੇਲਰ ਨਾਲ ਕਰਦਾ ਹੈ।
+ipt_tQ6YhG7hBtN13Md9sA # Comparable Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`।
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: ਕ੍ਰਮਵਾਰ ਤੁਲਨਾਯੋਗ ਕੀ ਐਨਕੋਡਿੰਗ ਅਤੇ ਕੰਪੈਕਟ ਮੁੱਲ ਐਨਕੋਡਿੰਗ ਤਿਆਰ ਕਰਦੇ ਹਨ; `encode_key_li` ਕਈ ਮੁੱਲਾਂ ਨੂੰ ਲਗਾਤਾਰ ਐਨਕੋਡ ਕਰਦਾ ਹੈ।
+CxIjGt8pZeQGWbfvR9xz6w ਤੁਲਨਾਯੋਗ ਕੀ ਕੋਡਿੰਗ ਪਹਿਲਾਂ `-0.0` ਨੂੰ `+0.0` ਵਿੱਚ ਮਿਆਰੀ ਕਰਦੀ ਹੈ, ਫਿਰ ਸਾਰੇ `NaN` (ਨਕਾਰਾਤਮਕ NaN ਸਮੇਤ) ਨੂੰ ਮਿਆਰੀ ਧਨਾਤਮਕ `NaN` ਵਿੱਚ ਮਿਆਰੀ ਕਰਦੀ ਹੈ, ਅਤੇ ਅੰਤ ਵਿੱਚ ਚਿੰਨ੍ਹ ਬੀਟ ਫਲਿਪ ਕਰਦੀ ਹੈ; ਇਸ ਲਈ `NaN`, ਧਨਾਤਮਕ ਅਨੰਤ ਤੋਂ ਵੱਡਾ ਮੰਨਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਆਪਣੇ ਆਪ ਦੇ ਬਰਾਬਰ ਹੈ। ਮੁੱਲ ਕੋਡਿੰਗ `-0.0` ਦੇ ਚਿੰਨ੍ਹ ਅਤੇ ਮੂਲ NaN ਪਲੇਡਲੋਡ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖਦੀ ਹੈ, ਜੋ TiKV ਨਾਲ ਬਾਈਟ-ਤੋਂ-ਬਾਈਟ ਸੁਮਾਨਿਤਾ ਯਕੀਨੀ ਬਣਾਉਂਦੀ ਹੈ।
+i_2HeDpAE0zv4DbGAc160A `COMPACT_BYTES` ਵਿੱਚ ਲੰਬਾਈ TiKV ਦੇ ਚਿੰਨ੍ਹ-ਵਾਲੇ ਜ਼ਿਗ-ਜ਼ੈਗ ਵੇਰੀੰਟ ਦੀ ਵਰਤੋਂ ਕਰਦੀ ਹੈ, ਅਸੰਕੇਤ ਵੇਰੀੰਟ ਦੀ ਨਹੀਂ।
+iOhNGH_2OdaMzdnJ3iJfaQ # ਵੈਕਟਰ
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: `u32_le` ਮਾਪ ਫਿਰ ਲਗਾਤਾਰ `f32_le` ਮੁੱਲ; ਖਾਲੀ ਵੈਕਟਰ `[0, 0, 0, 0]` ਹੁੰਦਾ ਹੈ।
+-dhs8Ud851sw9NWbxwcgbw ਨਿਰਮਾਣ ਅਤੇ ਡੀ-ਕੋਡਿੰਗ ਵਿੱਚ `NaN` ਅਤੇ ਧਨਾਤਮਕ/ਨਕਾਰਾਤਮਕ ਅਨੰਤ ਨੂੰ ਕਟਵੇਂ ਢੰਗ ਨਾਲ ਨਕਾਰਿਆ ਜਾਂਦਾ ਹੈ।
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: `f32` ਵਿੱਚ ਜੋੜੇ ਜਾਂਦੇ ਹਨ, ਜਿਵੇਂ TiKV ਵਿੱਚ ਹੈ।
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: `f64` ਵਿੱਚ ਜੋੜਿਆ ਜਾਂਦਾ ਹੈ, ਜਿਵੇਂ pgvector ਵਿੱਚ ਹੈ।
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: ਸਿਫ਼ਰ ਵੈਕਟਰਾਂ ਲਈ `NaN` ਲਾਟਦੀ ਹੈ।
+Le8TCLTZNOqWzyVyG4NXiQ # ਲੌਜਿਕਲ ਕੀ
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: ਬਿਗ-ਏਂਡੀਅਨ ਪੂਰਨ ਅੰਕ ਜਿੱਥੇ ਸਭ ਤੋਂ ਮਹੱਤਵਪੂਰਨ ਚਿੰਨ੍ਹ ਬੀਟ ਫਲਿਪ ਕੀਤੀ ਹੁੰਦੀ ਹੈ।
+BJRgT4pvBotm-8E9dNnK1w ਰਾਉ ਕੀ: `b't' || encode_i64(table_id) || b"_r" || handle`।
+O5VMYJsaWyCvGXTqRQ-P3w ਇੰਡੈਕਸ ਕੀ: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`।
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, ਜਿਸਨੂੰ `tail_len | 125 | 1 | 127 | u16_be(length) | handle` ਵਜੋਂ ਕੋਡ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਜਦੋਂ ਲੰਬਾਈ 9 ਬਾਈਟ ਜਾਂ ਘੱਟ ਹੋਵੇ, ਤਾਂ TiKV ਇਸਨੂੰ ਪੁਰਾਤਨ ਕੋਡਿੰਗ ਵਜੋਂ ਗਲਤ ਪੜ੍ਹ ਸਕਦਾ ਹੈ, ਇਸ ਲਈ ਬਹੁਤ ਛੋਟੇ ਹੈਂਡਲ ਨੂੰ ਨਕਾਰਿਆ ਜਾਂਦਾ ਹੈ।
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: ਮੋਡ A ਵਿੱਚ, `_scope_id` ਨੂੰ `[0x04, u64_be(scope_id)]` ਵਜੋਂ ਕੋਡ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; `scope_range` / `scope_index_range` ਉਸ ਸਕੋਪ ਲਈ ਅਧਾੜ-ਖੁੱਲ੍ਹ ਅੰਤਰਾਲ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ, ਜਿੱਥੇ `u64::MAX` ਉੱਪਰੀ ਸੀਮਾ ਨੂੰ `[0x05]` ਵਜੋਂ ਕੋਡ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: TiKV ਦੇ ਅੰਦਰੂਨੀ-ਯਾਦ ਤੁਲਨਾਯੋਗ ਸਤਰ, ਜੋ 8-ਬਾਈਟ ਬਲਾਕਾਂ ਵਿੱਚ ਸਮੂਹਿਤ, ਜ਼ੀਰੋ-ਪੈਡ ਕੀਤੇ, ਅਤੇ ਇੱਕ `0xFF - pad_bytes` ਮਾਰਕਰ ਨਾਲ ਖਤਮ ਹੁੰਦੇ ਹਨ।
+@README.md/ku/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g Çîna kodkirin/vekodkirinê di navbera nirxên PostgreSQL û forma depokirina TiKV 9 de: Forma Rêzê v2, Datum-a berawirdbar, `VectorFloat32` û mifteyên mentiqî yên nisbî.
+LbfXL9b3a-DJsPqZzMM6Ew Motora cihî ya pêkanînê, depokirina rêzan a TiKV û Coprocessor DAG hemû vê çînê parve dikin; ev yek lihevhatina byte-bi-byte di navbera nivîsandin û xwendinan de garantî dike. Mifte her tim mifteyên mentiqî yên nisbî ne; pêşêka `x{keyspace}` tenê ji aliyê `kv/tikv` ve tê zêdekirin an jêbirin.
+tLrAksI3VZfL3rH03-F1Tw # Bikaranîn
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Nirxên rêzê barên v2 yên kompakt bi kar tînin; stûnên NULL tenê nasnameya stûnê tomar dikin.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Kernelên dûrahiyê di f32 de tên komkirin, wekî di TiKV de.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Datum-a berawirdbar: bitê nîşanê tê berevajîkirin; NaN-a hejmarên xwedî nokta-veqetandî tê normalîzekirin da ku ji bêdawîya erênî jorîn rêz bibe.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Navrûyî
+q_EfkWl-3-n_DV6JpKb79A # Forma Rêzê v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: nasnameya stûnê û bara wê ya kompakt; `None` NULL nîşan dide.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: rêzên biçûk `u8`/`u16_le` bi kar tînin; dema ku nasnameya stûnê ji 255an zêdetir an jî bar ji 65535 bytean mezintir be, bi awayekî xweber derbasî `u32_le` ya rêzên mezin dibe.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: nirxên stûnê yên normalîzekirî li gorî rêza bilindbûna nasnameyên stûnan dikeve nav CRC32-ya herikbar, trîleyeke 5-byte an 9-byte lê zêde dike û di tevahiya pêvajoyê de tu bafereke navîn veqetîne nake.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: piştî şîrovekirinê, li gorî nasnameya stûnê lêgerîna binary pêk tîne; `get` û `is_null` stûnên din desekod nakin. `verify_checksum_stream` checksumê bi awayekî herikbar ji nû ve hesab dike û wê bi trîleyê re berawird dike.
+ipt_tQ6YhG7hBtN13Md9sA # Datum-a Berawirdbar
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: bi rêzê kodkirina mifteya berawirdbar û kodkirina nirxê kompakt çêdikin; `encode_key_li` çend nirxan li pey hev kod dike.
+CxIjGt8pZeQGWbfvR9xz6w Kodkirina mifteya berawazkirî pêşî `-0.0` normalîze dike wek `+0.0`, paşê hemû `NaN`-an (tevî NaN-a neyînî) normalîze dike wek `NaN`-a erênî ya kanonîk, û di dawiyê de bîta nîşanê dipêçîne; ji ber vê yekê `NaN` ji bêdawîya erênî mezintir û bi xwe re wekhev tê berawazkirin. Kodkirina nirxan nîşana `-0.0` û barê orîjînal ê NaN diparêze, û lihevhatina byte-bi-byte bi TiKV re misoger dike.
+i_2HeDpAE0zv4DbGAc160A Dirêjahî di `COMPACT_BYTES` de varint-a zig-zag a nîşandayî ya TiKV bi kar tîne, ne varint-a bênîşan.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vektor
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: pîvana `u32_le` pêşî tê, paşê nirxên `f32_le` yên li pey hev tên; vektoreke vala `[0, 0, 0, 0]` e.
+-dhs8Ud851sw9NWbxwcgbw Avakirin û dekodkirin `NaN` û bêdawîya erênî/neyînî bi tundî red dikin.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: di `f32` de kom dikin, wek di TiKV de.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: di `f64` de kom dike, wek di pgvector de.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: ji bo vektorên sifirî `NaN` vedigerîne.
+Le8TCLTZNOqWzyVyG4NXiQ # Mifteyên Mantîkî
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: hejmarên tam ên big-endian, bi bîta nîşanê ya herî bilind hatî pêçandin.
+BJRgT4pvBotm-8E9dNnK1w Mifteya rêzê: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Mifteya indeksê: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, bi vî awayî tê kodkirin: `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; dema dirêjahî 9 byte an kêmtir be, TiKV dibe ku wê bi şaşî wek kodkirina kevn bixwîne, ji ber vê yekê handle-ên pir kurt tên redkirin.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: di Mod A de, `_scope_id` wek `[0x04, u64_be(scope_id)]` tê kodkirin; `scope_range` / `scope_index_range` navbera nîv-vekirî ya wê scopeê dide, ku sînorê jorîn ê wê `u64::MAX` e û wek `[0x05]` tê kodkirin.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: rêzikên berawazkirî yên di bîra TiKV de, di blokkên 8-byte de hatine komkirin, bi sifirê hatine tijekirin, û pişt wan nîşaneyeke `0xFF - pad_bytes` tê.
+@README.md/is/RoOYOJUk5cvKgMHmeJEUKw
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+Ul1Ah_20xRqGoz2WIqID0g Kóðunar-/afkóðunarþekjan milli PostgreSQL-gilda og TiKV 9-geymsluformans: Raðform v2, samanburðarhæft Datum, `VectorFloat32` og tiltækir röklegir lyklar.
+LbfXL9b3a-DJsPqZzMM6Ew Staðbundin útfærsluvélin, raðgeymsla TiKV og Coprocessor DAG deila öll þessari þekju, sem tryggir byte-fyrir-byte-samsvörun milli skrifta og lestra. Lyklar eru alltaf tiltækir röklegir lyklar; `x{keyspace}`-forskeytið er aðeins bætt við eða fjarlægt af `kv/tikv`.
+tLrAksI3VZfL3rH03-F1Tw # Notkun
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+luNC75gHcelamgMl4mAupA // Raðgildi nota þjappað v2-efni; NULL-staflar skrá aðeins staflaauðkennið.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+O8v1OcttJSxe21BvS_Yvrg // Fjarlægðarkjarnar safna saman sem f32, líkt og í TiKV.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+cZY0MC7YMfyUg_apk7MPig // Samanburðarhæft Datum: táknbíti er snúinn; flotatölulegt NaN er staðlað svo það raðist yfir jákvæðan óendanleika.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+90_6MzLsuzXGffcGK52nVw # Viðmót
+q_EfkWl-3-n_DV6JpKb79A # Raðform v2
+fPvmze9FTwVBfZVGteEyOg `RowColumn`: staflaauðkenni og þjappað efni; `None` táknar NULL.
+6yDP_4rmddPhMCAx36FXpQ `encode_row`: smáar raðir nota `u8`/`u16_le`; þegar staflaauðkenni fer yfir 255 eða efni fer yfir 65535 baita skiptir það sjálfkrafa yfir í `u32_le` fyrir stórar raðir.
+OEeWAwviWh4lNls-G_x31A `encode_row_with_checksum_stream`: skrifar staðlaðar staflagildi í vaxandi röð eftir staflaauðkenni í streymandi CRC32, bætir við 5- eða 9-baita lokatexta og beinir engum millibúferli.
+BPMULzM-FAaZrX_9ZmYYlw `RowV2`: eftir greiningu framkvæmir það tvíundarleit eftir staflaauðkenni; `get` og `is_null` afkóða ekki aðra stafla. `verify_checksum_stream` reiknar enduráritun á ný með streymingarhætti og ber hana saman við lokatextann.
+ipt_tQ6YhG7hBtN13Md9sA # Samanburðarhæft Datum
+yEd2M_Ex-DJ1S2-QEww3rQ `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
+NHwsdcqhJpRRSNpIc8uUzQ `encode_key` / `encode_value`: mynda annars vegar samanburðarhæfa lykkjakóðun og hins vegar þjappaða gildiskóðun; `encode_key_li` kóðar mörg gildi samfleytt.
+CxIjGt8pZeQGWbfvR9xz6w Himsending samanburðarlykla stillir fyrst `-0.0` í `+0.0`, síðan allan `NaN` (þar á meðal neikvæðan NaN) í staðlaðan jákvæða `NaN` og snýr að lokum við merkjabítinn; þannig er `NaN` stærri en jákvætt óendanlegt og jafnt sjálfu sér. Gildishimsending varðveitir merki `-0.0` og upprunalega NaN-gagnaíburð og tryggir þannig bíta-samsvörun við TiKV.
+i_2HeDpAE0zv4DbGAc160A Lengdin í `COMPACT_BYTES` notar undirtikinn zig-zag-varint TiKV, ekki óundirtikinn varint.
+iOhNGH_2OdaMzdnJ3iJfaQ # Vigrar
+fFXR8rY0eZLVO8mtKkiFbg `VectorFloat32` / `VectorFloat32Ref`: `u32_le` vídd fylgt samfelldum `f32_le` gildum; tómur vigur er `[0, 0, 0, 0]`.
+-dhs8Ud851sw9NWbxwcgbw Smíði og afkóðun hafna `NaN` og jákvæðu/neikvæðu óendanlegu af ströngu.
+aJN43dMx8h20iz1vCq9scw `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: safnað er saman í `f32`, líkt og í TiKV.
+_jtNBDrhuH84eTuqpfr6JQ `l2_norm`: safnað er saman í `f64`, líkt og í pgvector.
+l3mKesWtPDKOeR68TFtd7g `cosine_distance`: skilar `NaN` fyrir núllvigra.
+Le8TCLTZNOqWzyVyG4NXiQ # Rökfræðilegir lyklar
+NuzxWTpzFKPmGJrYzHGg0Q `encode_i64` / `decode_i64`: stór-endi heiltölur þar sem fremsta merkjabíturinn hefur verið snúið við.
+BJRgT4pvBotm-8E9dNnK1w Röðulykill: `b't' || encode_i64(table_id) || b"_r" || handle`.
+O5VMYJsaWyCvGXTqRQ-P3w Indexlykill: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+SnlUPui7i72Jb1RHHzUsjQ `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, heimsent sem `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; þegar lengdin er 9 baitar eða færri getur TiKV lesið þetta ranglega sem fornu himsendingu, svo of stuttir handföng eru hafnaðir.
+igDKEVy4HkZ0FpCMI9vYKw `encode_scope_datum`: í hammi A er `_scope_id` heimsent sem `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` gefur hállopið fyrir þann umfang, þar sem efri mörkin `u64::MAX` eru heimsent sem `[0x05]`.
+fD_TdwatPenKJnOagYtiJQ `encode_memcmp` / `decode_memcmp`: minnisbundnir samanburðarstrengir TiKV, flokkaðir í 8-bita blokkir, núllfylltir og með `0xFF - pad_bytes` merki á eftir.

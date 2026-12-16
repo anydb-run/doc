@@ -1,18 +1,18 @@
 # anydb_expr
 
-የanydb ንጹህ ስሌት ስኬላር ፎርሙላ ኬርነል።
+የanydb ንጹሕ-ስሌት ስካላር አገላለጽ ከርነል።
 
-ፎርሙላዎች ወደ ጠፍጣፍ ጣቢያ `ExprIr` ይጠጠላሉ፤ አንድኛው IR ዛሬ ዜሮ-ክፍያ ማንኛውም ረድፍ ግምት እና በ `fearless_simd` ላይ የተመሠረተ ኮሉምን ማይክሮ-ባች ግምትን ይንቀሳቀሳል። የተገበሩ ተግባራት የPostgreSQL 19 ዋና ዋና ስኬላሮችን፣ ማሳጋገሪ ፍራፅሞችን እና JSONBን ይጥጋሉ።
+አገላለጾች ወደ `ExprIr` ጠፍጣፋ ክፍል ይታረካሉ፤ ይህ IR ምንም አላማዎች ሳይፈጥር የአንድን ረድፍ ግምገማንም ሆነ `fearless_simd`ን የሚጠቀም የኮሎም ማይክሮ-ባች ግምገማን ያስኬዳል። የተዋሃጁ ተግባራት የተለመዱ የPostgreSQL 19 ስካላሮችን፣ የተስፋፉ ኢንቲጀሮችን እና JSONBን ይሸፍናሉ።
 
-ከፋሽሬር፣ ካታሎግ እና የመዝገብ ኢንጂን አያድገም፤ ከመቀለ ጥምር ያለ ውጫዊ ሥራ ይችላል።
+ይህ በፓርሰር፣ በካታሎግ ወይም በስቶሬጅ ኢንጂን ላይ ጥገና የለውም፤ ከዳታቤዝ ግንኙነት ውጭ ሰራሪ በሆነ ሁኔታ ሊሠራ ይችላል።
 
-## መጠቀም
+## አጠቃቀም
 
 ```rust
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// ምስጢራዊ ፎርሙላ፦ 2 + 3፣ ቀጥታ በንባብ-ማታ ስገር ይገኛል።
+// ቋሚ አገላለጽ፦ 2 + 3፣ በቀጥታ በንባብ-ብቻ ክፍሉ ውስጥ ይኖራል።
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// ምስጢራዊ ማጥቢያ በቤት-ጊዜ ይጠናቀቃል።
+// ቋሚ ማጠበቀት በማረካት ጊዜ ይጠናቀቃል።
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// ማንኛውም ረድፍ ግምት፦ ኮሉምን ዋጋዎች በግምት ሁኔታ ይሰጣሉ።
+// የአንድ ረድፍ ግምገማ፦ የኮሎም እሴቶች በግምገማው አውታረ መረብ ይሰጣሉ።
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// ኮሉምን ግምት፦ አንድኛው IR ማይክሮ-ባቾችን ያጣምራል እና የምረጫ ቬክተርን ያዘምናል።
+// የኮሎም ግምገማ፤ ይህ IR ማይክሮ-ባችን ይጣራ እና የምርጫ ቬክተሩን ያዘምናል።
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-ሙሉ ምሳሌ በ `examples/expr.rs` ውስጥ ይገኛል።
+ሙሉ ምሳሌን ለማየት `examples/expr.rs`ን ይመልከቱ።
 
 ## ባህሪያት
 
-በቅድመ-ግምት ምንም ዳያሌክት ባህሪ አይነቃም፤ ዳያሌክት-ካል-ዝም ስኬላር ኬርነል እና የPostgreSQL ምንገዲ ብቻ ይጠጠላል።
+በነባሪ ሁኔታ ምንም የዳይሌክት ባህሪያት አይቀላቀሉም፤ ዳይሌክትን ሳይመለከት የሚሠራው ስካላር ከርነል እና የPostgreSQL ሴማንቲክስ ብቻ ይታረካሉ።
 
-- `pg`፦ የPostgreSQL ምንገዲ እና ማውረድ ውሳነ።
-- `mariadb`፦ የMariaDB ሥሌት፣ `ENUM`/`SET`፣ `YEAR`፣ ቬክተር ጽሑፍ ቀያሚ፣ JSON እና `MATCH AGAINST` ክፍሎች።
-- `oracle`፦ የOracle ልዩ ተግባራት፣ `NVL`፣ `DECODE`፣ `TO_CHAR`፣ ዕለታት እና ሪግላር ኢክስፕረሽን ጃንቦችን ጨምሮ።
+- `pg`: የPostgreSQL ሴማንቲክስ እና የፑሽዳውን መወሰን።
+- `mariadb`: የMariaDB ስሌት፣ `ENUM`/`SET`፣ `YEAR`፣ የቬክተር ጽሑፍ ለውጥ፣ JSON እና `MATCH AGAINST` ሞዱል።
+- `oracle`: `NVL`፣ `DECODE`፣ `TO_CHAR`፣ የቀን እና የመደበኛ አገላለጽ ቅርንጫፎችን ጨምሮ ለOracle የተለዩ ተግባራት።
 
-ያንዳንዱ ላይከተል crate ታገምታቸው ያለውን ዳያሌክት ብቻ ያነቃል፣ ስለዚህ Valkey እና የመቆጣጠሪያ ምዕራፍ ልውውጦች SQL ዳያሌክት ፎርሙላዎችን አያጠጥኑም።
+እያንዳንዱ የላይኛው ደረጃ ክሬት በእውነት የሚገመግማቸውን ዲያሌክቶች ብቻ ያስችላል፤ ስለዚህ የValkey እና የቁጥጥር-ፕሌን ግንባታዎች የSQL ዲያሌክት አገላለጾችን አይሰሩም።
 
-## መገብ
+## መገቢያዎች
 
-- `ExprIr`፣ `ExprId`፣ `ExprNode`፦ ጠፍጣፍ ፎርሙላ ዛፍ፤ ኖዶች እና ተለዋዋጮች በሁለት ጣቢያዎች ይከፈላሉ፤ `'static const` ምስጢራት እና የቤት-ጊዜ ማጥቢያ ይደግፋል።
-- `EvalCtx`፣ `eval_row`፦ ማንኛውም ረድፍ ግምት፤ ጽንጻ-ስታክ ፍሬም በተደጋጋሚ ሥራ ይጠቀማል፤ ሥሌት እና ማወዳደሪያ አይክፍሉም።
-- `eval_batch`፣ `eval_batch_project`፦ ኮሉምን ማይክሮ-ባች ግምት፤ ማጣመር እና `int4` ሥሌት ፕሮጀክሽን SIMD ይጠቀማሉ፤ `SelVec` ይቀይራሉ፤ ውጤቱ ከማንኛውም ረድፍ ግምት ጋር አንስ ይሆናል።
-- `can_cast`፣ `type_class`፦ የቤት-ጊዜ ቀያሪ ማትሪክስ፤ ተመታጭ፣ ምዝገባ እና ውጫዊን ይለያያል።
-- `FuncId`፣ `FUNC_BY_NAME`፦ `phf` ፍጹም ስከተር የተገበረ ተግባር መመዝገቢያ።
-- `is_tikv_pushable`፣ `TiKvPushdownPolicy`፣ `PushdownGuard`፦ የTiKV ማውረድ ምንገዲ ውሳነ፤ በ `ExprIr` የጋራ ውስጣዊ ፎርሙላዎች ይታቀዳል፤ ድባብ `O(V + E)`።
-- `SchemaHint`፣ `ColumnHint`፦ ኮሉምን እና ተለዋዋጮች ስታቲክ ዓይነት፣ `numeric` ትክክለኝነት እና ጽሑፍ ወርወራ ህገናት።
+- `ExprIr`, `ExprId`, `ExprNode`: ኖዶችና አርጉመንቶች በሁለት የተለያዩ ስላይሶች ውስጥ የሚቀመጡበት ጠፍጣፋ የአገላለጽ ዛፍ፤ `'static const` ቋሚዎችን እና በማታተም ጊዜ ማጣፍጥን ይደግፋል።
+- `EvalCtx`, `eval_row`: በቋሚ የስታክ ፍሬም ላይ በድጋሚ የሚከናወን የአንድ ረድፍ ግምገማ፤ ስሌቶችና ንጽጽሮች ምንም አሎኬሽን አያደርጉም።
+- `eval_batch`, `eval_batch_project`: የኮሎም ማይክሮ-ባች ግምገማ፤ ማጣሪያ እና የ`int4` ስሌት ፕሮጀክሽኖች SIMDን ይጠቀማሉ፣ `SelVec`ን ያዘምናሉ፣ እንዲሁም ከአንድ ረድፍ ግምገማ ጋር የሚስማሙ ውጤቶችን ያመነጫሉ።
+- `can_cast`, `type_class`: በማታተም ጊዜ የሚሰራ የማስተላለፍ ማትሪክስ፤ ገለልጤ፣ የማመዳደብ እና ግልጽ ማስተላለፎችን ይለያያል።
+- `FuncId`, `FUNC_BY_NAME`: `phf` ፍጹም ሃሽንግን የሚጠቀም የመገኛ ፈንክሽን መዝገብ።
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: የTiKV ፑሽዳውን ስርዓተ-ትርጕም ወሳኝ፤ በ`ExprIr` ውስጥ ለሚገኙ የጋራ ንዑስ አገላለጾች በ`O(V + E)` ውስንነት ሜሞይዝድ ሆኖ ይቀመጣል።
+- `SchemaHint`, `ColumnHint`: ለኮሎሞች እና ለመለኪያዎች የቋሚ ዓይነት፣ የ`numeric` ትክክለኛነት እና የጽሑፍ ኮሌሽን መረጃ።
 
-## ባዕላዊ ተግባራት
+## የመገኛ ፈንክሽኖች
 
-- ጽሑፍ፦ `lower`፣ `upper`፣ `casefold`፣ `length`፣ `substr`፣ `strpos`፣ `replace`፣ `split_part`፣ `like`፣ `ilike`፣ `format`፤ ጥንቃዝ ፍለጋ በ `memchr::memmem` ላይ ይመሰራል።
-- ሪግላር ኢክስፕረሽን፦ ተጠቃማሪ ሪግላር ኦፐሬተሮች እና `regexp_*` ተግባራት ብቻ `regex` እና `fancy-regex` ይጠቀማሉ።
-- ጊዜ እና UUID፦ `now`፣ `date_trunc`፣ `extract`፣ `age`፣ `timezone`፣ እንዲሁም `uuidv4`፣ `uuidv7`።
-- JSONB፦ `->`፣ `->>`፣ `#>`፣ `#>>`፣ `@>`፣ `?` የተገመጩ ተግባራት፣ በ `sonic-rs` ላይ የተመሠረተ።
-- ሒሳብ እና ሻፍ፦ `abs`፣ `ceil`፣ `floor`፣ `round`፣ `sqrt`፣ `power`፣ `crc32` ወዘተ።
-- ቬክተር፦ `vec_l1_distance`፣ `vec_l2_distance`፣ `vec_cosine_distance`፣ `vec_negative_inner_product`፣ `vec_l2_norm`፣ `vec_dims`፤ ማይክሮ-ኬርነል ከTiKV `VectorFloat32` ጋር አንስ ይሆናል።
-- ማሳጋገሪ ፍራፅሞች `i8` እስከ `u128` ድረስ ኦቀርፍሎው እና በዜሮ መክፈያ ክትባት `anydb_int` ይወሰዳል።
+- ጽሑፎች: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; የንዑስ ሕረት ፍለጋ በ`memchr::memmem` ይደገፋል።
+- ጥብቅ ግራፎች፦ በተጠቃሚ የተገለጹ የregex ኦፐሬተሮች እና `regexp_*` ፈንክሽኖች ብቻ `regex` እና `fancy-regex`ን ይጠቀማሉ።
+- ጊዜ እና UUID፦ `now`፣ `date_trunc`፣ `extract`፣ `age`፣ `timezone`፣ እንዲሁም `uuidv4` እና `uuidv7`።
+- JSONB፦ ከ`->`፣ `->>`፣ `#>`፣ `#>>`፣ `@>` እና `?` ጋር ሚዛም ያላቸው ፈንክሽኖች፣ በ`sonic-rs` የተደገፉ።
+- ሒሳብ እና ሃሽፎ፦ `abs`፣ `ceil`፣ `floor`፣ `round`፣ `sqrt`፣ `power`፣ `crc32` እና ሌሎችም።
+- ቫክተሮች፦ `vec_l1_distance`፣ `vec_l2_distance`፣ `vec_cosine_distance`፣ `vec_negative_inner_product`፣ `vec_l2_norm`፣ `vec_dims`፤ ማይክሮ-ኬርነሉ ከTiKV `VectorFloat32` ጋር ወጥ ነው።
+- ለተስፋፉ ኢንቲጀሮች (`i8` እስከ `u128`) የኦቨርፍሎ እና በዜሮ ማካፈል ምርመራዎች ወደ `anydb_int` ይተላለፋሉ።
 
-## TiKV ማውረድ
+## TiKV ፑሽዳውን
 
-- `ExactPushable`፦ ሶስት-እሙጋት ሎጂክ፣ `IS NULL`፣ ፍራፅሞች እና ረጅም-ይዘን ባይነሪ ማወዳደሪያ፣ `vec_l2_norm` እና `vec_dims` ወዘተ ምንገዲ ተመሳሳይ ኦፐሬተሮች።
-- `GuardPushable`፦ ከስራ-ቅርንጫፍ ማስረጃ ሁኔታዎች በኋላ ብቻ ሊመረጥ ይችላል። ፈሳራዊ ኦፐሬተሮች ተለዋዋጮች እና ውጤት ገቢ ይሆናሉ፤ ፍራፅሞች ማከፋፈያ ማከፋፈሪ ዜሮ አይሆንም እና ውጤት ኦቀርፍሎው አይሆንም፤ ቬክተር ርቀት `f32` ጭማሪ ኦቀርፍሎው አይሆንም፤ ኮሳይን ርቀት በተጨማሪ ዜሮ-ካል-ሆነ ቬክተር ይጠይቃል፤ `numeric` ትክክለኝነት ከ38 አይቆጥበም።
-- `LocalOnly`፦ ፈሳራዊ ወደ ፍራፅም ማደመር፣ ወሰን-ካል-ሆነ ወይም ከ38 ቢት በላይ `numeric`፣ ሪግላር `~`/`~*`፣ C-ካል-ሆነ ወርወራ፣ `JSONB` እና `INET` ወዘተ ከTiKV ጋር አይመሳሹም፣ እና TiPB ኮምፓይለሩ ሊፈጥር አልሚችለውም `Int128`/`Uint128`/`Uuid` ምስጢራቶች እና ያልተተኩ ተለዋዋጮች።
+- `ExactPushable`፦ ሜኒንግሴታቸው ሙሉ በሙሉ ከTiKV ጋር እኩል የሆኑ ኦፐሬተሮች፣ ሦስት-እሴት ሎጂክ፣ `IS NULL`፣ የኢንቲጀር እና የቋሚ ርዝመት ባይነሪ ንጽጽሮች፣ `vec_l2_norm` እና `vec_dims`ን ጨምሮ።
+- `GuardPushable`: የሚገፋ የሚችለው የስራ አፈጻጸም ንብርብሩ የሚፈለጉትን ሁኔታዎች ከረጋገጠ በኋላ ብቻ ነው። የወፍራም ቁጥር ኦፐሬተሮች ኦፔራንዶቹና ውጤቶቹ ወሰን ያላቸው እንዲሆኑ ይፈልጋሉ፤ የሙሉ ቁጥር ክፍፍል ዜሮ ያልሆነ ከፋይ እና ከመጠን የማይበልጥ ድርሻ ይፈልጋል፤ የቬክተር-ርቀት ኦፐሬተሮች የ`f32` መዋሃዱ ከመጠን እንዳይበልጥ ይፈልጋሉ፤ የኮሳይን ርቀትም ከዚህ በተጨማሪ ዜሮ ያልሆኑ ቬክተሮችን ይፈልጋል፤ `numeric` ከ38 ምልክቶች የማይበልጥ ትክክለኛነት ይፈልጋል።
+- `LocalOnly`: ከTiKV ጋር ወጥነታቸውን ማቆየት የማይቻሉ ኦፐሬተሮች፣ ለምሳሌ ከወፍራም ወደ ሙሉ ቁጥር መለወጥ፣ ወሰን የሌላቸው ወይም ከ38 ምልክቶች በላይ ያላቸው `numeric` እሴቶች፣ regex `~`/`~*`፣ ከ-C ያልሆኑ ኮሌሽኖች፣ `JSONB` እና `INET`፣ እንዲሁም `Int128`/`Uint128`/`Uuid` ሊተራሮች እና TiPB ኮምፓይለር ሊያመነጨው የማይችላቸው የላልተተኩ መለኪያዎች ያካትታሉ።
 
-## ምንገዲ
+## ሜካኒክስ
 
-- ሶስት-እሙጋት ሎጂክ፦ `AND`፣ `OR` አጭር-ማቋረጥ፤ `NOT`፣ `IS [NOT] DISTINCT FROM`፣ `CASE`፣ `COALESCE`፣ `NULLIF` ከPostgreSQL ጋር አንስ።
-- ኦቀርፍሎው `22003` ይመልሳል፣ ዜሮ ማካፈያ `22012` ይመልሳል።
-- ባች ማጣመር የ`TRUE` ውጤት ያላቸውን ረድፎች ብቻ ይቆጥባል፤ የሚገኝ የምረጫ ቬክተር በቢት ጋር ይገናኛል።
+- ሦስት-እሴት ሎጂክ፦ `AND` እና `OR` ክፉ ሁኔታ ሲፈጸም ያቆማሉ፤ `NOT`፣ `IS [NOT] DISTINCT FROM`፣ `CASE`፣ `COALESCE` እና `NULLIF` የPostgreSQLን ሜካኒክስ ይከተላሉ።
+- ከመጠን መበልጠት `22003`ን ይመልሳል፤ በዜሮ መክፈል `22012`ን ይመልሳል።
+- የባች ማጣሪያ ውጤቱ `TRUE` የሆኑትን ረድፎች ብቻ ይጠብቃል፤ ከቀድሞ የነበረ የምርጫ ቬክተር ጋር በቢት ደረጃ መገናኛ ያደርጋል።

@@ -1,18 +1,18 @@
 # anydb_cli
 
-`anydb` er sameitt línuviðmótsmörk anydb: bæði gagnvirkur PostgreSQL v3-viðskipti, fullkomlega skrifuð í Rust, og einþjónusta rekstrartól fyrir leigjendur, gagnagrunna, hlutverka, afritun og gjaldtöku. Framkvæmdaskráin heitir `anydb`, crate-nafnið er `anydb_cli`, og er með ásetningi óháð `app/embed`, svo að hægt er að smíða hana samhliða innbyggðum vélinum.
+`anydb` er sameinaður skipanalínuaðgangur fyrir anydb: hann er bæði gagnvirkur viðmótsskrá fyrir PostgreSQL v3, skrifuð eingöngu í Rust, og eittstöðvar rekstrartól fyrir samtök, gagnagrunna, hlutverka, endurritun og reikninga. Keyrsluskráin heitir `anydb`, crate-ið heitir `anydb_cli` og það forðast sérstaklega að byggja á `app/embed` svo unnt sé að smíða það samhliða innbyggða vélinni.
 
-Protokolllagið endurnýtir beint rammaskiptingu og TLS-útsendingu úr [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), ræsingarpakka, SCRAM-SHA-256, `RowDescription` og `DataRow`-kóðun og -afkóðun úr [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Keyspace- og eftirlitsskipanir nálgast PD HTTP API v2 án þess að þurfa að ræsa TiKV-klippivíðskipta keyrsluferli.
+Protokolllagið endurnýtir beint rammagerð og TLS-flutning frá [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), auk upphafspakka, SCRAM-SHA-256, `RowDescription` og `DataRow`-kóðunar og -afkóðunar frá [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Aðgangur að skipunum fyrir lykilrúm og heilsukönnun fæst í gegnum PD HTTP API v2 og krefst ekki þess að TiKV-viðskiptaforritið sé ræst.
 
 ## Eiginleikar
 
-- Eittkjarna `hio`-keyrsluferli; tengingar, TLS og PD HTTP-fyrirspurnir fram á núverandi kjarna án þess að deila ástandi milli þráða.
-- `clap_args` sér um greiningu línuviðmóts og styður sjálfvirkt `--version` / `--help`; hver undirskipun hefur eina eigin hjálparsíðu.
-- `serde_nt` les NestedText-stillingar; forgangsröð er fast: línuviðmót > umhverfisbreytur > `.nt` > sjálfgefið gildi.
-- Auðkenning styður cleartext, MD5 og SCRAM-SHA-256 (RFC 5802 / 7677).
-- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` og `--no-tls` stjórna öryggi útsendingarinnar; `--no-tls` hefur hámarksforgang.
-- Niðurstöður eru skilaðar sem stillt töfla, CSV eða JSON; í JSON halda heiltölur, flotitölur og bókstafleg gildi upprunalegum gerðum sínum, en allt annað er skilað sem strengur.
-- Þegar `42501` er skilað af þjóninum hættir ferlið keyrslu með ónúllkóða og prentar aðgerðarhæft HINT.
+- Á `hio`-umhverfi með einum kjarna eru tengingar, TLS og PD HTTP-fyrirspurnir allar meðhöndlaðar á núverandi kjarna, án sameiginlegs ástands milli þráða.
+- `clap_args` sér um greiningu skipanalínunnar og styður sjálfvirkan `--version` / `--help`; sérhver undirskipun hefur sína eigin hjálparsíðu.
+- `serde_nt` les NestedText-stillingar; forgangur er fastur: skipanalína > umhverfisbreytur > `.nt` > sjálfgefnar stillingar.
+- Staðfesting styður greinilegan texta, MD5 og SCRAM-SHA-256 (RFC 5802 / 7677).
+- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` og `--no-tls` stjórna öryggi flutnings; `--no-tls` hefur hæsta forgang.
+- Útkoma er jafnt og þétt birt sem stilltar töflur, CSV eða JSON; í JSON halda heiltölur, flotölur og bókstæði upprunalegri gerð sína, en öll önnur gildi eru send sem strengir.
+- Þegar `42501` er skilað af þjóninum hættir ferlið keyrslu með kóða sem er ekki núll og prentar aðgerðarhæfa HINT.
 
 ## Smíði og keyrsla
 
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Einnig má keyra beint:
+Þú getur líka keyrt það beint:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -31,28 +31,28 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 | Valkostur | Lýsing |
 | --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd-adresa, sjálfgefið `127.0.0.1` |
+| `--host <HOST>` | PostgreSQL / anydbd-adressa, sjálfgefið `127.0.0.1` |
 | `--port <PORT>` | Haf, sjálfgefið `5432` |
-| `--user <USER>` | Innskráningarhlutverk, má skrifa sem `role@tenant` |
-| `--password <PASSWORD>` | Lykilorð; ef ekki gefið, lesið úr `PGPASSWORD` |
+| `--user <USER>` | Innskráningarhlutverk, sem má skrifa sem `role@org` |
+| `--password <PASSWORD>` | Lykilorð; ef ekki gefið upp, les `PGPASSWORD` |
 | `--database <DATABASE>` | Markgagnagrunnur |
-| `--tenant <TENANT>` | Leigjandi samsetningar; hefur forgang fram yfir leigjandann í `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | Forfesta keyspace fyrir API v2, sjálfgefið `anydb` |
-| `--pd <PD>` | PD HTTP-adresa, sjálfgefið `127.0.0.1:2379` |
+| `--org <ORG>` | Sessarsamtök; hafa forgang fram yfir samtökin í `role@org` |
+| `--keyspace-prefix <PREFIX>` | Lykilrúmsforskeyti API v2, sjálfgefið `anydb` |
+| `--pd <PD>` | PD HTTP-adressa, sjálfgefið `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Krafist ódulkóðaðra samskipta, hunsa `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`, sjálfgefið `table` |
-| `--config <PATH>` | Lesa `.nt`-stillingarskrá |
+| `--no-tls` | Tvingar ódulkóðuð samskipti, án tillits til `sslmode` |
+| `--format <FORMAT>` | `table`, `json`, `csv`; sjálfgefið `table` |
+| `--config <PATH>` | Lesur `.nt`-stillingsskrá |
 
-Skýrt gefið `--keyspace-prefix` er sent til anydbd sem ræsingaratriðið `keyspace` og er jafnframt notað af undirskipunum `keyspace` / `doctor` til að nálgast PD API v2.
+Beint gefið `--keyspace-prefix` er sent til anydbd sem ræsingarstillingin `keyspace` og notað jafnframt af undirskipunum `keyspace` / `doctor` til að nálgast PD API v2.
 
-Innskráningarstýring samræmist `pg/server`:
+Leiðsögn innskráningar er samræmd `pg/server`:
 
-1. `--tenant` er sent sem ræsingaratriðið `tenant` og `options=-c tenant=...`.
-2. `--user role@tenant` sendir samsetta hlutverksnafnið beint til þjónsins til greiningar.
-3. TLS SNI notar `--host`; þegar vottorð yfirskrifa samkvæmt samkomulaginu `<tenant>.domain`, sækir þjónninn leigjandann út frá vinstri merkinu.
+1. `--org` er sent með ræsingarstillingunni `org` og `options=-c org=...`.
+2. `--user role@org` sendir samsetta hlutverksnafnið beint til þjónsins til leysingar.
+3. TLS SNI notar `--host`; þegar vottorð yfirskrifar samþykktina `<org>.domain` leysir þjónninn út org út frá vinstrustu merkingunni.
 
-## Stillingarskrá
+## Stillingsskrár
 
 Dæmi um NestedText-stillingu:
 
@@ -62,15 +62,15 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` er aðeins notað sem varakostur fyrir `statement_timeout` þegar engin tímamörk eru skýrt gefin í `tenant create` / `tenant set-timeout`. CLI setur engin almennt yfirþröng tímamörk; lokamörkin eru minnsta gildið (ekki núll) úr fjórum stigum: leigjandi, gagnagrunnur, hlutverk og samsetning.
+`default_org_timeout` virkar sem varakostur fyrir `statement_timeout` aðeins þegar engin tímatakmarkanir eru beint gefnar upp í `org create` / `org set-timeout`. CLI setur ekkert almennt hámark; gildandi takmörk eru minnsta ekki-núllgildið yfir org-, gagnagrunns-, hlutverks- og setningarlög.
 
 ## Undirskipanir
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-`-c` má nota ítrekað. Í gagnvirkum ham lýkur `;` setningu en `\q`, `quit` og `exit` hætta keyrslu. `RowDescription` og `DataRow` eru greind beint af protokolllaginu; töfluhöfn safnar röðum til að reikna dálakrækju, en CSV og JSON eru líka í boði.
+`-c` má nota ítrekað. Í gagnvirkum ham lýkir setningu `;`, en `\q`, `quit` eða `exit` lokar setningunni. `RowDescription` og `DataRow` eru greind beint af samskiptalaginu; töfluhamur safnar röðum til að reikna dálkabreiddir; CSV / JSON eru einnig studd.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-`load` hleður aðeins að staðalbreytingum; ef vantar, bæta við `--auto-create` og keyra `POST /pd/api/v2/keyspaces`. `state` skilar ónúllkóða ef staðan er ekki `ENABLED`.
+`load` framkvæmir aðeins hleðslu sem staðlað; ef keyspace vantar skal bæta `--auto-create` við til að senda `POST /pd/api/v2/keyspaces`-beiðni. `state` skilar ekki-núll útgangskóða þegar staðan er ekki `ENABLED`.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` keyrir `SET anydb.tenant` í núverandi samsetningu en gildið varðveitist ekki eftir að ferlið hættir; næstu skipanir þurfa að gefa `--tenant acme` skýrt.
+`org use` framkvæmir `SET anydb.org` í núverandi setningu en breytingin varðveitist ekki eftir að ferlið lokar; eftirfarandi skipanir þurfa að gefa `--org acme` beint upp.
 
-Tímamörk styða eftirfæðurnar `ms`, `s`, `m`, `h` og `d` og mynda `CREATE TENANT ... WITH (...)` eða `ALTER TENANT ... SET (...)`.
+Tímatakmarkastillingar styðja viðaukanna `ms`, `s`, `m`, `h` og `d` og mynda `CREATE ORG ... WITH (...)` eða `ALTER ORG ... SET (...)`.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-`SET` skilar `42501` frá þjóninum ef það fer yfir hámark núverandi leigjanda eða stillir hámark innan leigjandans á `0`; CLI sýnir kóðann óbreyttan og mælir með því að lækka gildið eða hafa samband við `TenantAdmin`. `RESET` lætur neðri lög endurheimta hámark leigjandans.
+Þegar `SET` fer yfir núverandi hámark stofnunarinnar eða stillir innra hámark stofnunarinnar á `0`, skilar þjónninn `42501`; CLI-skipunin sýnir það óbreytt og mælir með því að lækka gildið eða hafa samband við `OrgAdmin`. `RESET` veldur því að undirlagið endurtekur erfðir af hámarki stofnunarinnar.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Hlutverk eru geymd í `SYS_META_ROLE` (eðlisfræðileg tafla 14) og aðskilin eftir leigjanda; hlutverk með sama nafni eru ekki sýnileg í öðrum leigjendum. `--conn-limit` og tímamörk eru jafnframt bundin hámarki leigjandans.
+Hlutverk eru geymd í `SYS_META_ROLE` (eðlisfræðileg tafla 14) og eru aðskilin eftir stofnun; hlutverk með sama nafn sést ekki í öðrum stofnunum. `--conn-limit` og tímatakmarkanir eru einnig takmörkuð af hámarki stofnunarinnar.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` framkvæmir keyset-síðuskiptingu samkvæmt `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), reiknar ákvarðandi 256-bitu XOF-háð (`ihash`) með streymingu línu fyrir línu og notar O(1) minni. Fyrir hvert blokk eru línfjöldi og háður borið saman; við fyrsta ósamsvörun er fjöldi staðfestra lína birt og forritið skilar ekki-núll-útgangskóða. `--sslmode` / `--no-tls` gilda jafnt fyrir báða enda.
+`verify-sync` framkvæmir síðuskiptingu lyklamengis með `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), reiknar ákveðið 256-bita XOF-hólpstreymi (`ihash`) röð fyrir röð með O(1) minni. Sérhver blokk ber saman fjölda raða og hólpið; fyrsta ósamsvörunin birtir fjölda staðfestra raða og skilar ekki-núll útgangskóða. `--sslmode` / `--no-tls` gilda samtímis um báða enda.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Aðeins lestrarfyrirspurnir á `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` og `pg_billing_usage_daily`. Þegar almennt snið er `table` skiptir `export` sjálfkrafa yfir í CSV; hægt er að útflýta JSON með `--format json`.
+Lesa aðeins fyrirspurnir gegn `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` og `pg_billing_usage_daily`. `export` skiptir sjálfkrafa yfir í CSV þegar almennt snið er `table`; notaðu `--format json` til að flytja út sem JSON.
 
 ### `doctor`
 
@@ -164,20 +164,20 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Athugað er í röð PD-útgáfa, ástand keyspace fyrir API v2, fjöldi Region, listi yfir Store (þar á meðal `slow_score`, ef PD býður það upp á) og klártextatengingargeta á PostgreSQL-viðmiðun ásamt svörun við `SSLRequest`. Ef athugun á PD, TiKV (fjöldi Region eða ástand Store) eða PostgreSQL mistekst, eða ef keyspace vantar, er ekki virkjað, Store er ótengt, er grafarkross eða `slow_score` er hærra en 1, er skilað ekki-núll-útgangskóða; samt eru öll greiningarniðurstöður birtar í heild.
+Athugar í röð PD-útgáfu, stöðu lyklarýmis API v2, fjölda svæða, lista yfir geymslur (þar á meðal `slow_score` ef PD veitir hann) og tengingu án dulkóðunar, auk svars við `SSLRequest` á PostgreSQL-skiptunum. Útgangskóði sem er ekki núllur er skilað þegar athugun á PD, TiKV (fjölda svæða eða stöðu geymslu) eða PostgreSQL mistekst, eða þegar lyklarými vantar eða er óvirkt, geymsla er ótengd eða eytt, eða `slow_score` fer yfir 1; öll greiningarúttak er samt birt.
 
-## Frágreiðsla um TLS
+## TLS-athugasemdir
 
-- `disable`: sendir aðeins klártexta-`StartupMessage`.
-- `allow`: sendir fyrst klártexta-`StartupMessage`; ef þjónninn hafnar (t.d. með `28000`) er tengt aftur og TLS uppfært með `SSLRequest`. Samkvæmt libpq.
-- `prefer`: sendir fyrst `SSLRequest`; ef þjónninn samþykkir er TLS uppfært, en ef hann hafnar eða samstillingin mistekst er farið aftur í klártexta.
-- `require`: TLS verður að vera uppfært, en vottorð eru ekki staðfest (samkvæmt merkingu libpq).
-- `verify-ca`: staðfestir vottorðakeðjuna en ekki vertinnafn; `verify-full`: staðfestir bæði vottorðakeðjuna og vertinnafn. Rótavottorð eru fyrst sótt úr `SSL_CERT_FILE`; annars eru algengar kerfisbundnar vottorðasafnleiðir (Debian, RHEL, Alpine o.s.frv.) athugaðar í röð, og að lokum er farið í `SSL_CERT_DIR`-mappuna.
+- `disable`: Sendir aðeins ódulkóðaðan `StartupMessage`.
+- `allow`: Sendir fyrst ódulkóðaðan `StartupMessage`; ef þjónninn hafnar honum (t.d. með `28000`), er aftur tengt og TLS er virkjað með `SSLRequest`. Samkvæmt libpq.
+- `prefer`: Sendir fyrst `SSLRequest`; virkjar TLS ef þjónninn samþykkir, en fellur aftur til ódulkóðaðra samskipta ef það er hafnað eða handarkvikningin mistekst.
+- `require`: TLS-virkjun er skyldug, en vottorðið er ekki staðfest (samkvæmt hegðun libpq).
+- `verify-ca`: Staðfestir vottorðakeðjuna en ekki netheitið; `verify-full`: staðfestir bæði keðjuna og netheitið. Rótavottorðið er fyrst lesið úr `SSL_CERT_FILE`; annars eru algengar kerfisbundnar vottorðasöfnur (Debian, RHEL, Alpine og fleiri staðir) athugaðar í röð, og að lokum er fallið til `SSL_CERT_DIR`-mappunnar.
 
-## Þekkt mörk
+## Þekktar takmarkanir
 
-- `repl slot-status` skilar upprunalegu LSN úr `pg_replication_slots`; end-a-end-tafir `pgoutput` og `ResolvedTs` í TiKV krefjast beinnar tengingar við TiKV/CDC-keppnistíma, en þessi CLI byggir ekki slíka tengingu.
-- `doctor` gefur upplýsingar um PD, keyspace, heildarfjölda Region, heilsufar Store (þar á meðal `slow_score` sem PD birtir) og aðgengi að PG-viðmiðun; Region-býti og heitir punktar fyrir hverja töflu krefjast viðbótarupplýsinga frá PD-hagkerfum.
+- `repl slot-status` skilar óunninni LSN frá `pg_replication_slots`; loka-loka seinkun fyrir `pgoutput` og `ResolvedTs` í TiKV krefst beinnar tengingar við TiKV/CDC-umhverfið, en þessi CLI stofnar ekki slíkri tengingu.
+- `doctor` greinir PD, lyklarými, heildarfjölda svæða, heilsufar geymslna (þar á meðal `slow_score` sem PD birtir) og hæfileika til að ná til PG-skiptanna; dreifing svæða eftir töflum og greining á hitapunktum krefjast viðbótarupplýsingaflaugs frá PD.
 
 ## Prófanir
 
@@ -187,8 +187,8 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 
 Prófunarþekking:
 
-- Greining `clap_args`, forgangur stillinga `serde_nt`, `--sslmode` / `--no-tls` og mótun markmiðs `role@tenant`.
-- Myndun SQL, greining tímalengdar, mótun JSON/CSV og skipting háðs í blokkir.
-- Léttvægur mock PG Wire-svarþjónur byggður á `pg/net`-hlustara: staðfesting með klártexta og SCRAM-SHA-256, `shell -c`, `billing current`, DDL fyrir `tenant create` staðfestuð eins og hún er, auk miðlunar `42501`.
-- `sslmode=allow` tengist aftur og uppfærir TLS eftir að klártexta hefur verið hafnað með `28000`; tengingin má enn endurnýta eftir að `hash_page` mistekst.
-- Hérmið PD- og PG-endapunktum og sannreyndu að `doctor` skili ekki núll-útgangskóða við ótengt eða mikið álag á Store, fjölda skortiðra Regiona, eða hafnan nauðsynlegrar TLS.
+- `clap_args`-greining, forgangur `serde_nt`-stillingar, `--sslmode` / `--no-tls` og formgerð markmiðsins `role@org`.
+- SQL-myndanir, greining tímabils, JSON/CSV-formgerð og rökrétt skipting á hash-blokkum.
+- Léttvigt mock-PG Wire-svarandi byggður á `pg/net`-hlustara: ódulkóðuð og SCRAM-SHA-256-staðfesting, `shell -c`, `billing current`, staðfesting á DDL-umfjöllun með `org create` og `42501`-framhald.
+- `sslmode=allow` tengist aftur og virkjar TLS eftir að ódulkóðuð samskipti hafa verið hafnuð með `28000`; tengingin er enn endurnýjanleg eftir `hash_page`-villu.
+- Simulerar PD- och PG-slutpunkter för att verifiera att `doctor` returnerar en exitkod som inte är noll när en Store är offline eller överbelastad, när antalet regioner saknas, eller när krävd TLS förkastas.

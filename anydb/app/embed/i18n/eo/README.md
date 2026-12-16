@@ -1,20 +1,20 @@
 # anydb
 
-`anydb` estas la enkonstrua motor-krate de anydb: ĝi kunmetas en-procese «unuan Infra/CDC/GC-koron + N SQL-laborajn korojn», rekte alvokas la katalogon, la plenumilon kaj la TiKV-klienton, kaj preterlasas la kodadon/malkodadon de PostgreSQL Wire.
+`anydb` estas la enkonstruita motor-paketo por anydb: ĝi kunmetas en la procezo "unan Infra/CDC/GC-kernon + N SQL-laboristajn kernojn", rekte alvokante la katalogon, la plenumilon kaj la TiKV-klienton, preterirante la kodi-/malkodi-procezon de PostgreSQL Wire.
 
-Ĝi solvas du specojn da problemoj:
+Ĝi abordas du kategoriojn da problemoj:
 
-- Aplikaĵo aŭ testo devas ruli veran multutenantan SQL-motoron en la sama procezo, sen enportado de retaj kaj protokolaj kromkostoj;
-- La gardprocezo `anydbd` bezonas reuseblan rultempan bazon: elektado de koroj, ligado, transkora malsukcesaverto, kunigo de fakturado kaj glata malŝalto estas ĉiuj koncentritaj ĉi tie.
+- Aplikoj aŭ testoj bezonas ruli veran SQL-motoron por pluraj organizaĵoj en la sama procezo sen kromŝarĝo de reto aŭ protokolo;
+- La daŭrprogramo `anydbd` bezonas reuzeblan rultempan substraton: elekto de kernoj, ligado, interkerna dissendo de malvalidigo, kunigo de fakturado kaj glata malŝalto – ĉio estas ĉi tie centrigita.
 
-## Rapida komenco
+## Rapida Komenco
 
 ```rust
 use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // Aldonu ankoraŭ unu Infra-koron, entute 3 korojn
+cfg.worker_core_cnt = 2; // aldonas 1 Infra-kernon, entute 3 kernoj
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` havas nur unu instancan fendon en la nuna fadeno. Ripeta kreado redonas `Error::DuplicateInstance`; post la malkonstruo de la unua instanco, oni povas krei ĝin denove.
+`AnyDbInstance` havas unu instancan lokon por ĉiu fadeno. Duobla kreado redonas `Error::DuplicateInstance`; la instanco povas esti rekreada post kiam la unua estis forĵetita.
 
-## Ĉefaj tipoj
+## Kernaj Tipoj
 
-- `AnyDbInstance`: havas unu Infra-koron kaj `worker_core_cnt` laborajn korojn; respondecas pri elekto de koroj, ordigita CDC-malsukcesaverto, fakturado kaj kontrolvico.
-- `SessionHandle`: ne-`Send` enigita SQL-manipilo, ligita al la aktuala reaktoro. Instrukcioj plenumiĝas tra `anydb_parser -> anydb_plan -> anydb_exec`, virtualaj tabloj kunmetiĝas per `anydb_sysview`, `EXPLAIN` rendiĝas per `anydb_gen`; subtenas multtabelajn JOIN, `WHERE`, agregadon, fenestratajn funkciojn, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, eksplcitajn transakciojn kaj vastigitajn protokoloajn parametrojn.
-- `PgTenantAuth`: ensaluta analizo kaj konekta permeso bazita sur `TenantPlane`, kiu routas laŭ la ordo de TLS SNI, parametro `tenant`, `user@tenant`, defaŭlta loĝtenanto, kaj per `SYS_CONN_LEASE` aplikas konektlimojn sur tri niveloj: loĝtenanto/datumbazo/rolo.
-- `EmbedSqlSession`: realigas `SqlSessionSpi`, por ke `pg/server` povu rekte piloti ĝin sur PG Wire-konektoj.
-- `EmbedReplBackend`: realigas `ReplBackend` de `pg/repl`; ŝlosiloj kaj momentbildaj niveloj faras atoman compare-and-put tra optimisma Percolator-transakcio; la ŝanĝofluo venas de CDC en la sama keyspace.
-- `UsageFlushMsg`: fakturacia tranĉo de `Copy`, sendata tra `hio::chan` de la labora kerno al la Infra-kerno.
+- `AnyDbInstance`: posedas la Infra-kernon kaj `worker_core_cnt` laboristajn kernojn; respondecas pri elekto de kernoj, ordigita dissendo de CDC-malvalidigoj, fakturado kaj kontrolvicoj.
+- `SessionHandle`: `!Send`-enkonstruita SQL-maniero ligita al la nuna reaktoro. Deklaroj estas plenumataj tra `anydb_parser -> anydb_plan -> anydb_exec`; virtualaj tabloj estas sintezataj de `anydb_sysview` kaj `EXPLAIN` estas prezentata de `anydb_gen`. Subtenas multtabelan JOIN, `WHERE`, agregadon, fenestrajn funkciojn, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, eksplicitajn transakciojn kaj etenditajn protokoloajn parametrojn.
+- `PgOrgAuth`: solvo de ensalutoj kaj permeso de konektoj surbaze de `OrgPlane`, rutado laŭ la ordo TLS SNI, `org`-parametro, `user@org` kaj defaŭlta organizaĵo, kaj apliko de konektaj limoj je la niveloj de organizaĵo/databazo/rolo per `SYS_CONN_LEASE`.
+- `EmbedSqlSession`: efektivigas `SqlSessionSpi`, permesante al `pg/server` rekte regi ĝin tra PG Wire-konektoj.
+- `EmbedReplBackend`: efektivigas `ReplBackend` el `pg/repl`; fendoj kaj akvomarkoj de momentbildo uzas optimismajn Percolator-transakciojn por atomaj komparo-kaj-meti-operacioj, kun la ŝanĝofluo fontanta el CDC de la sama ŝlosilspaco.
+- `UsageFlushMsg`: `Copy`-faktura segmento sendata de laboristaj kernoj al la Infra-kerno per `hio::chan`.
 
-## Pordado de kapabloj
+## Funkciaj pordoj
 
-La kapablo `pg` aktivigas la kompletan SQL-plenuman ĉenon, Tier-2, tuttekstan serĉadon kaj partigon, kaj alportas dependaĵojn kiel `sql/*`, `anydb_fts`, `anydb_partition`; `mariadb`, `oracle`, `valkey` nuntempe nur registras siajn respektivajn `EngineModuleSpi`-priskribojn, sen enkonduki la SQL-stakon.
+La trajto `pg` ebligas la plenan SQL-plenuman ĉenon, Tion 2, plentekstan serĉadon kaj kapablojn de partigado, alportante dependecojn kiel `sql/*`, `anydb_fts` kaj `anydb_partition`; `mariadb`, `oracle` kaj `valkey` nuntempe nur registras siajn respektivajn `EngineModuleSpi`-priskribojn sen alporti la SQL-stakon.
 
-Se necesas nur ne-PostgreSQL-motoroj, oni povas uzi `--no-default-features --features valkey` (aŭ `mariadb`, `oracle`): la enigita tavolo nur ekspozicias agordojn, modulajn priskribojn, tempajn indikilojn kaj fakturajn tranĉojn; SQL-tipoj kiel `AnyDbInstance`, `EmbedSqlSession` ne estas kompilitaj.
+Kiam necesas nur ne-PostgreSQL-motoro, uzu `--no-default-features --features valkey` (aŭ `mariadb`, `oracle`): la enkonstruita tavolo tiam ekspozas nur agordojn, modulpriskribojn, tempajn mezurojn kaj fakturajn segmentojn, dum SQL-tipoj kiel `AnyDbInstance` kaj `EmbedSqlSession` estas ekskluditaj el kompilado.
 
 ## Agordoj
 
-`AnyDbConfig` kovras keyspace, nukselektadon, work_mem, TiKV-9-agordon, gRPC-kunpremigon, AutoID-kaŝmemoron, TLS, fakturan elverŝadon kaj malvarmtavolan rezervon. Se `pd_endpoint_li` estas malplena, oni uzas enprocezan deterministan simulatan klusteron; se ne malplena, oni konektiĝas al PD, analizas aŭ kreas keyspace, malkovras store-ojn kaj establas veran TiKV-klienton.
+`AnyDbConfig` ampleksas ŝlosilspacon, elekton de kernoj, work_mem, agordojn por TiKV 9, gRPC-kunpremion, memorkaĉon de AutoID, TLS, elverŝadon de fakturado kaj loktenilojn por malvarma tavolo. Kiam `pd_endpoint_li` estas malplena, estas uzata determinisma ŝerca klustro enprocesa; kiam ne estas malplena, ĝi konektiĝas al PD, solvas aŭ kreas la ŝlosilspacon, trovas stokejojn kaj starigas veran TiKV-klienton.
 
-`tls_mode_explicit` registras, ĉu la reĝimo estis eksplicite donita de la operaciumo: nur deduktita reĝimo estas altigita al `allow` kiam ĉiuj atestoj estas kompletaj; eksplicite donita `disabled` restas nesendita. `auto_create_keyspace` regas, ĉu keyspace estu kreata, se ĝi mankas.
+`tls_mode_explicit` registras, ĉu la reĝimo estis eksplicite specifita de la operatoro: nur kondukita reĝimo estas promociita al `allow`, kiam atestiloj disponeblas, dum eksplicite specifita `disabled` restas senŝanĝa. `auto_create_keyspace` regas, ĉu la ŝlosilspacejo estu kreita, kiam ĝi mankas.
 
-Kritaj limigoj:
+Ŝlosilaj limigoj:
 
-- `default_tenant_timeout` estas nur kreada-perioda ŝablono por `CREATE TENANT`; la defaŭla valoro `0` signifas senliman; dum funkciado ne ekzistas iu ajn ĝenerala rigida supralimo por tempolimoj.
-- Sesiaj tempolimoj prenas la minimuman nuleman valoron el la kvar niveloj: loĝtenanto, datumbazo, rolo, sesio; nek `SET ... = 0` nek tro granda valoro povas superi la nuleman supralimon de pli alta nivelo.
-- `autoid` defaŭte havas `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
-- `cold_store` defaŭte estas `None`.
+- `default_org_timeout` estas nur kreada ŝablono por `CREATE ORG`; la defaŭlta `0` signifas neniun limon. Dum funkciado ne ekzistas ĝenerala malmola supra limo por tempolimo.
+- La tempolimo de seanco estas determinita per la nepula minimumo tra la niveloj de organizaĵo, datumbazo, rolo kaj seanco; `SET ... = 0` aŭ trogranda valoro ne povas superregi nepulan supran limon.
+- Defaŭltoj por `autoid`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+- `cold_store` defaŭlte estas `None`.
 
-## Semantiko de instrukcio-plenumo
+## Semantiko de plenumado de instrukcioj
 
-- Unu `SimpleQuery` povas enhavi plurajn instrukciojn: `execute_simple` plenumas ilin unu post alia laŭ la instrukciaj limoj donitaj de la analizilo, returnas la eliron de ĉiu instrukcio kaj haltas ĉe la unua fielo. Fielo en eksplcita transakcio reruliĝas la aktualan transakcion kaj enigas la staton `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` konservas la profundon de savpunktoj ene de la aktuala transakcio; uzado ekster transakcio returnas `25P01`; `BEGIN ISOLATION LEVEL ...` komencas transakcion laŭ la petita izola nivelo; skriba devio de serialigita transakcio estas rifuzata per predikata kontrolado ĉe submeto kaj returnas `40001`.
-- Pendanta Portal materialigas ĉiujn vicojn kaj kaŝmemoras ilin ĉe la unua `Execute`; sekvaj `Execute` nur tranĉas laŭ la deiko kaj ne re-plenas DML. Tempolimo estas kontrolata antaŭ ligado.
-- Datum-modifaj CTE-oj unue plenumas `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materialigas la returnitajn vicojn kiel `VALUES`-relacion, kaj poste plenumas la ĉefan instrukcion; modifaj CTE-oj sen `RETURNING` ne estas subtenataj. En implicita transakcio la tuta instrukcio estas submetata en la sama transakcio.
-- SQL-kurzoroj estas konkretigataj per `DECLARE ... CURSOR FOR` ene de transakcio; `FETCH`/`MOVE` subtenas `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` kaj `BACKWARD`, kaj `CLOSE` fermas unuon aŭ ĉiujn kurzorojn; ĉe komitado aŭ revoko neholditaj kurzoroj estas fermitaj, kaj `WITH HOLD` redonas `0A000`.
-- La instrukcia tempo de `now()`, `current_timestamp` kaj similaj restas konstanta inter ĉiuj linioj kaj esprimoj de la sama instrukcio.
-- DML sen `RETURNING` ankoraŭ generas `INSERT 0 N`, `UPDATE N` aŭ `DELETE N` laŭ la reala nombro de tuŝitaj linioj.
-- `ON CONFLICT DO UPDATE` ekiras de la konflikta linio kaj supermetas nur la kolumnojn en `SET`; `EXCLUDED` kaj kolumnoj de la celotablo povas samtempe partopreni en esprimoj. Kiam `anydb.on_conflict_defer_autoid` estas ŝaltita, unue detektas konfliktojn de ĉefaj ŝlosiloj kaj unikaj indeksoj, poste asignas AutoID; se skribo malsukcesas, la lasta asigno estas revokata. Dua trafado de la sama konflikta celo ene de la sama komando redonas `21000`; `DO UPDATE`, `DO SELECT` kaj `MERGE` ĉiu portas la originalan indikilon de PostgreSQL.
+- `SimpleQuery` povas enhavi plurajn instrukciojn: `execute_simple` plenumas ilin unu post alia ĉe la limoj provizitaj de la analizilo, redonas la eliron de ĉiu instrukcio, kaj haltas ĉe la unua malsukceso. Malsukceso ene de eksplicita transakcio revokas la aktualan transakcion kaj enigas la staton `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` konservas la profundon de la savopunkto ene de la aktuala transakcio; uzi ilin ekster transakcio redonas `25P01`. `BEGIN ISOLATION LEVEL ...` komencas transakcion je la petita izoleco-nivelo; skribskreo en serialeblaj transakcioj estas rifuzata ĉe la komitado per predikata validigo kaj redonas `40001`.
+- Penda Portalo materialigas kaj kaŝmemorigas ĉiujn vicojn dum la unua `Execute`; postaj alvokoj de `Execute` nur tranchas laŭ ofseto kaj ne reprenas DML. Tempolimoj estas kontrolataj antaŭ ligado.
+- Datum-modifaj CTE-oj unue plenumas `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materialigas la redonitajn vicojn en `VALUES`-rilation, kaj poste plenumas la ĉefan instrukcion; modifaj CTE-oj sen `RETURNING` ne estas subtenataj. Sub implicitaj transakcioj, la tuta instrukcio estas komitata ene de la sama transakcio.
+- SQL-kursoroj estas materialigitaj ene de transakcio per `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` subtenas `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` kaj `BACKWARD`. `CLOSE` fermas unu kursoron aŭ ĉiujn kursorojn. Nekonservataj kursoroj estas fermitaj ĉe komitado aŭ revoko. `WITH HOLD` redonas `0A000`.
+- Tempmarkoj de instrukcioj, kiel `now()` kaj `current_timestamp`, restas konsistantaj tra ĉiuj vicoj kaj esprimoj ene de la sama instrukcio.
+- DML sen `RETURNING` ankoraŭ generas `INSERT 0 N`, `UPDATE N` kaj `DELETE N` laŭ la faktura nombro de tuŝitaj vicoj.
+- `ON CONFLICT DO UPDATE` superregas nur la kolumnojn de `SET` el la konflikta vico. Kaj `EXCLUDED` kaj kolumnoj de la celotablo povas partopreni en esprimoj. Kiam `anydb.on_conflict_defer_autoid` estas ebligita, konfliktoj de ĉefŝlosilo kaj unika indekso estas detektataj unue antaŭ ol AŭtoID estas atribuita. Skriva malsukceso revokas la lastan atribucion de AŭtoID. Dua renkonto kun la sama konflikta celo ene de la sama komando redonas `21000`. `DO UPDATE`, `DO SELECT` kaj `MERGE` ĉiu portas sian propran erarmesaĝon naturan al PostgreSQL.
 
-## Kapabloj de nivelo 2
+## Kapabloj de la nivelo 2
 
-`SessionHandle` antaŭ la planilo prilaboras aron da etenditaj instrukcioj:
+`SessionHandle` prilaboras aron da etendaj instrukcioj antaŭ la planilo:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` kaj `SELECT func()` sen parametroj estas kompilataj kaj plenumataj de `anydb_plpgsql`. La nuna gastiganto plenumas nur kontrolfluon, asignojn, `RAISE` kaj esprimojn; SQL enplektita en funkcikorpo redonas `0A000`.
-- `CREATE TRIGGER` / `DROP TRIGGER` registras la priskribilojn de `anydb_trigger`; antaŭ kaj post `INSERT`/`UPDATE`/`DELETE`, instrukciaj `BEFORE`/`AFTER`-aktivigiloj estas lanĉataj unufoje por ĉiu evento. Simplaj demandoj kaj la etendita demanda protokolo sekvas la saman aktivigovan vojon; liniaj kaj transilaj tabelaj aktivigiloj ankoraŭ bezonas la linian prilaboradon de la plenumilo.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` kreas direktorion `anydb_partition`; `partition_for(table, key)` redonas la trafitan fizikan particion.
-- `to_tsvector(...) @@ to_tsquery(...)` estas rekte taksata de `anydb_fts`; parametroj estas dividataj laŭ la komoj ĉe supranivelo, kaj komoj interne de ĉenoj ne estas disigitaj. `LISTEN`/`UNLISTEN`/`NOTIFY` estas disvastigataj per la sesia aŭskulta tabelo ene de la motoro, kaj `take_notification_li()` elprenas kaj liveras la mesaĝojn. `NOTIFY` estas liverata nur ĉe transakcia komitado; revoko aŭ malsukceso de instrukcio forĵetas la provizore konservitajn elementojn. `rls_visible(table, cmd, ...)` determinas la videblecon de linioj per `RlsPolicy`/`RlsPlan`.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` kaj parametro-malplenaj `SELECT func()` estas kompilitaj kaj plenumataj de `anydb_plpgsql`. La nuna gastiganto plenumas nur kontrolfluon, asignojn, `RAISE` kaj esprimojn. SQL enmetita en funkcian korpon redonas `0A000`.
+- `CREATE TRIGGER`/`DROP TRIGGER` registras deskriptorojn por `anydb_trigger`. Antaŭ kaj post `INSERT`/`UPDATE`/`DELETE`, deklara-nivelaj `BEFORE`/`AFTER`-trigiloj ekfunkcias unufoje por evento. Simplaj kaj vastigitaj demandoprotokoloj uzas la saman trigilvojon. Viconivelaj kaj transir-tabulaj trigiloj ankoraŭ bezonas la vicon-pipelineon de la plenumilo.
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` kreas direktorion `anydb_partition`. `partition_for(table, key)` redonas la kongruan fizikan particion.
+- `to_tsvector(...) @@ to_tsquery(...)` estas tuj taksata de `anydb_fts`. Parametroj estas disigitaj laŭ supernivelaj komoj. Komoj ene de signoĉenoj ne estas disigitaj. `LISTEN`/`UNLISTEN`/`NOTIFY` estas sendataj tra la aŭskulta tabelo de la sesio de la motoro. `take_notification_li()` eltiras kaj liveras notifojn. `NOTIFY` estas liverata nur ĉe komito de transakcio. Pendaj elementoj estas forĵetitaj ĉe retroiro aŭ malsukceso de deklaro. `rls_visible(table, cmd, ...)` determinas videblecon de vicoj per `RlsPolicy`/`RlsPlan`.
 
-## Topologio kaj malŝalto
+## Topologio kaj malŝaltado
 
-`new()` elektas kernon per `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`; se `pin_cpu_li` ne estas malplena, ĝi uzas `Placement::PinList`. Kiam limigita ujo rifuzas ligi al CPU, la elektita kerno estas konservata kaj unu klara avertaĵo estas registrita.
+`new()` elektas kernon per `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Kiam `pin_cpu_li` estas ne-malplena, `Placement::PinList` estas uzata. Se CPU-ligo estas rifuzita en limigita ujo, la elektita kerno estas konservata kaj unu eksplicita averto estas registrita.
 
-`run_topology()` uzas `hio::run_each` por lanĉi la realajn `N + 1` ligitajn fadenon: interne de ĉiu fadeno estas alvokata `pin_verify`; la Infra-kerno kolektas la `CoreState` de ĉiuj laboraj kernoj, transdonas la ricevajn finpunktojn apartigitajn de `ChangeWatcher` al la koncernaj laboraj kernoj, firmigas la fakturajn tranĉojn kaj antaŭenigas la sekurecajn punktojn de GC en la reala klastero. Ĉiu labora kerno starigas motoron kaj rulas la laborciklon provizitan de la alvokanto.
+`run_topology()` uzas `hio::run_each` por lanĉi la efektivajn `N + 1` ligitajn fadenojn. Ĉiu fadeno interne vokas `pin_verify`. La Infra-kerno kolektas `CoreState` de ĉiuj labor-kernoj, transdonas la ricevajn finpunktojn disigitajn el `ChangeWatcher` al la respondaj labor-kernoj, finas fakturajn fendojn kaj antaŭenigas sekurajn punktojn de GC en la reala klastero. Ĉiu labor-kerno konstruas sian propran motoron kaj plenumas la labor-ciklon provizitan de la vokanto.
 
-La Infra-kerno ekskluzive prizorgas la ordigitan CDC-laborfluon de katalogo, la kunordigon de GC kaj la firmigon de fakturado; inter la laboraj kernoj ne estas kunhavigata skribebla komerca stato. `CdcPipeline` bildigas jam komitatajn ŝanĝojn kiel kompaktajn `InvalidationKey`; `ChangeWatcher` liveras ilin laŭ la komita ordo al la katalogaj, lokanturaj, AutoID- kaj particiaj malvalidigaj procesoroj de ĉiu labora kerno. Kiam la ringa vico de labora kerno pleniĝas, la mesaĝoj estas kunigitaj en unu plena malvalidigo; post resaniĝo ili estas denove liverataj, sen silente perdi paketojn. La enkonstruita unu-fadena aranĝo kaj `run_topology` uzas la samajn finpunktojn de `ChangeWatcher`.
+La Infra-kerno ekskluzive posedas la ordigitan katalogan CDC-pipelineon, la GC-kunordigon kaj la fakturan finigon. Laboristaj kernoj ne dividas skribeblan komercan staton. `CdcPipeline` projekcias konfirmitajn ŝanĝojn en kompaktajn enirojn de `InvalidationKey`. `ChangeWatcher` liveras ilin laŭ la konfirma ordo al la katalogaj, organizaĵaj, AutoID-aj kaj particiaj malvalidigaj traktantoj de ĉiu laborista kerno. Kiam la ringa vico de laborista kerno estas plena, ĝisdatigoj estas kunigitaj en unu plenan malvalidigon kaj liverataj post resaniĝo, sen silenta perdo. La enkonstruita unufadena asembleo kaj `run_topology` dividas la samajn `ChangeWatcher`-finpunktojn.
 
-La unuopaĵa fendo estas atomika markilo je proceza nivelo: dua instanco en la sama procezo redonas `Error::DuplicateInstance`, kaj ĝi estas liberigata post la detruo de la unua instanco. `shutdown()` ĉesas ricevi laboron kaj liberigas tiun markilon; ĝi ne lasas postrestantajn pritraktantojn.
+La unuopa fendo estas atomia flago sur proceza nivelo. Dua ekzemplero en la sama procezo redonas `Error::DuplicateInstance`. La flago estas liberigita post kiam la unua ekzemplero estas forĵetita. `shutdown()` ĉesas akcepti laboron kaj liberigas la flagon. Neniuj restantaj pririgardoj estas produktitaj.

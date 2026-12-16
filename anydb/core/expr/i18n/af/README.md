@@ -1,10 +1,10 @@
 # anydb_expr
 
-anydb se suiwer rekenkundige skalêre-uitdrukkingskern.
+Die suiwer-berekening skalêre-uitdrukkingskern van anydb.
 
-Uitdrukkings word gekompileer na plat skyfies `ExprIr`; dieselfde IR dryf gelyktyd nul-toewysing één-ry-evaluering en kolomgebaseerde mikro-batch-evaluering met `fearless_simd` aan. Ingeboude funksies dek algemene skalêre, uitgebreide heelgetal- en JSONB-funksies van PostgreSQL 19.
+Uitdrukkings word saamgestel tot ’n plat sny van `ExprIr`; dieselfde IR dryf sowel nul-toewysing-evaluering van enkele rye as `fearless_simd`-gebaseerde kolomaritiese mikro-bat-evaluering. Ingeboude funksies dek algemene PostgreSQL 19-skalaars, uitgebreide heelgetalle en JSONB.
 
-Geen afhanklikheid van parser, katalogus of bergingsmotor nie; kan sonder databasisverbinding, in aflynmodus, uitvoer word.
+Dit het geen afhanklikheid van ’n ontleder, katalogus of bergingsmotor nie en kan aflyn uitgevoer word sonder ’n databasisverbinding.
 
 ## Gebruik
 
@@ -12,7 +12,7 @@ Geen afhanklikheid van parser, katalogus of bergingsmotor nie; kan sonder databa
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstante-uitdrukking: 2 + 3, word direk in die slegs-leessegment gereserveer.
+// Konstante uitdrukking: 2 + 3, geleë direk in die skryfbeskermde segment.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Konstante-vouing word tydens kompilering voltooi.
+// Konstantevouing word tydens kompilasie voltooi.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Eén-ry-evaluering: kolomwaardes word deur die evalueringkonteks verskaf.
+// Eenvoudige-reël-evaluering: kolomwaardes word deur die evalueringskonteks verskaf.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Kolomgebaseerde evaluering: dieselfde IR filter mikro-batches en werk die seleksivektor by.
+// Kolomgebaseerde evaluering: dieselfde IR filtreer 'n mikro-batsj en werk die seleksivektor by.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -68,42 +68,42 @@ Sien `examples/expr.rs` vir 'n volledige voorbeeld.
 
 ## Kenmerke
 
-Geen dialekkarakteristieke word standaard ingeskakel nie; slegs die dialek-onafhanklike skalêre kern en PostgreSQL-semantiek word gekompileer.
+Standaard word geen dialekkenmerke ingeskakel nie; slegs die dialek-agnostiese skalêre kern en PostgreSQL-semantiek word saamgestel.
 
-- `pg`: PostgreSQL-semantiek en afstootbeoordeling.
-- `mariadb`: MariaDB-rekenkunde, `ENUM`/`SET`, `YEAR`, vektor-na-tekstkonversie, JSON en die `MATCH AGAINST`-module.
-- `oracle`: Oracle-spesifieke funksies, waaronder `NVL`, `DECODE`, `TO_CHAR`, datums en reguliere-uitdrukkingsvertakkings.
+- `pg`: PostgreSQL-semantiek en pushdown-bepaling.
+- `mariadb`: MariaDB-rekenkunde, `ENUM`/`SET`, `YEAR`, vektor-tekstkonversie, JSON en die `MATCH AGAINST`-module.
+- `oracle`: Oracle-spesifieke funksies, insluitend `NVL`, `DECODE`, `TO_CHAR`, datum- en reguliere-uitdrukkingsvertakkings.
 
-Elke hoërvlak-crate skakel slegs die dialek in wat dit werklik evalueer; Valkey en die beheervlak bou gevolglik nie SQL-dialekutdrukkings nie.
+Elke opstroom-crate skakel slegs die dialekte in wat dit werklik evalueer; Valkey- en beheervlakboue kompileer dus nie SQL-dialekuitdrukkings nie.
 
-## Kore
+## Koppelvlakke
 
-- `ExprIr`, `ExprId`, `ExprNode`: plat uitdrukkingsboom waarin nodusse en parameters in twee skyfies geskei word; ondersteun `'static const`-konstantes en kompileringstyd-vouing.
-- `EvalCtx`, `eval_row`: één-ry-evaluering met vaste stapelrame vir iteratiewe uitvoering; rekenkunde en vergelykings maak geen toewysings nie.
-- `eval_batch`, `eval_batch_project`: kolomgebaseerde mikro-batch-evaluering; filtering en `int4`-rekenkundige projeksie gebruik SIMD, `SelVec` word bygewerk en resultate stem met één-ry-evaluering ooreen.
-- `can_cast`, `type_class`: kompileringstyd-omskakelingsmatriks wat tussen implisiete, toewysings- en eksplisiete omskakelings onderskei.
-- `FuncId`, `FUNC_BY_NAME`: `phf`-perfekte-hashingregister vir ingeboude funksies.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV-afstootsemantiekbeoordeling wat gemeenskaplike subuitdrukkings in `ExprIr` memiseer; kompleksiteit `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: statiese tipe-inligting vir kolomme en parameters, `numeric`-akkuraatheid en tekstordelingsreëls.
+- `ExprIr`, `ExprId`, `ExprNode`: ’n plat uitdrukkingstree waarin nodusse en argumente in twee afsonderlike skyfies gestoor word, met ondersteuning vir `'static const`-konstantes en kompileringstyd-vouing.
+- `EvalCtx`, `eval_row`: enkelry-evaluasie wat iteratief op ’n vaste steekraam uitgevoer word; rekenkunde en vergelykings maak geen toewysings nie.
+- `eval_batch`, `eval_batch_project`: kolomgebaseerde mikro-batevaluasie; filtering en `int4`-rekenkundige projeksies gebruik SIMD, werk die `SelVec` by en lewer resultate wat met enkelry-evaluasie ooreenstem.
+- `can_cast`, `type_class`: ’n kompileringstyd-kasteermatriks wat implisiete, toewysings- en eksplisiete kaste onderskei.
+- `FuncId`, `FUNC_BY_NAME`: ’n ingeboude funksieregister wat `phf`-perfekte hasjering gebruik.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: bepaling van TiKV-pushdownsemantiek, gememoiseer oor algemene subuitdrukkings in `ExprIr` met `O(V + E)`-kompleksiteit.
+- `SchemaHint`, `ColumnHint`: statiese tipe, `numeric`-presisie en tekskollasie vir kolomme en parameters.
 
 ## Ingeboude funksies
 
-- Tekst: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; subtekstsoektogte is gebaseer op `memchr::memmem`.
-- Reguliere uitdrukkings: slegs gebruikers se reguliere-uitdrukkingsoperateurs en `regexp_*`-funksies gebruik `regex` en `fancy-regex`.
+- Streke: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; substreeksoektogte word deur `memchr::memmem` ondersteun.
+- Reguliere uitdrukkings: slegs gebruikersgedefinieerde regex-operateurs en `regexp_*`-funksies gebruik `regex` en `fancy-regex`.
 - Tyd en UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, asook `uuidv4` en `uuidv7`.
-- JSONB: funksies wat ooreenstem met `->`, `->>`, `#>`, `#>>`, `@>` en `?`, gebaseer op `sonic-rs`.
-- Wiskunde en hash: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` ens.
-- Vektore: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; die mikrokern stem met TiKV se `VectorFloat32` ooreen.
-- Oorloop- en nul-deelkontroles vir die uitgebreide heelgetalle `i8` tot `u128` word aan `anydb_int` gedelegeer.
+- JSONB: funksies wat ooreenstem met `->`, `->>`, `#>`, `#>>`, `@>`, en `?`, ondersteun deur `sonic-rs`.
+- Wiskunde en hasjering: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32`, en meer.
+- Vektore: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; die mikro-kernel stem ooreen met TiKV se `VectorFloat32`.
+- Oorvloe- en deelv-nul-ondersoeke vir uitgebreide heelgetalle (`i8` tot en met `u128`) word aan `anydb_int` delegeer.
 
-## TiKV-afstoot
+## TiKV-pushdown
 
-- `ExactPushable`: operateurs met semantiek wat volledig ekwivalent is aan TiKV, waaronder drie-waarde-logika, `IS NULL`, heelgetal- en vaste-lengte-binaêre vergelykings, `vec_l2_norm` en `vec_dims`.
-- `GuardPushable`: kan slegs afgestoot word nadat die uitvoeringslaag die voorwaardes bewys het. Vloetpuntoperateurs vereis dat operandes en resultate eindig is; heelgetaldeel vereis dat die deler nie nul is en die quotiënt nie oorloop nie; vektorafstande vereis dat `f32`-akkumulering nie oorloop nie; kosinusafstand vereis ook nie-nulvektore; `numeric` vereis dat die akkuraatheid nie 38 oorskry nie.
-- `LocalOnly`: operateurs wat nie met TiKV se semantiek ooreengestem kan word nie, soos vloetpunt-na-heelgetal-omskakeling, onbegrensde of meer as 38-syfer `numeric`, reguliere uitdrukkings `~`/`~*`, nie-C-ordelingsreëls, `JSONB` en `INET`, asook `Int128`/`Uint128`/`Uuid`-literale en onvervangte parameters wat die TiPB-kompilator nie kan hanteer nie.
+- `ExactPushable`: operateurs waarvan die semantiek volledig met TiKV ooreenstem, insluitend driedimensionele logika, `IS NULL`, heelgetal- en vaste-lengte-binêre vergelykings, `vec_l2_norm`, en `vec_dims`.
+- `GuardPushable`: slegs drukbaar nadat die uitvoeringslaag bewys het dat die vereiste voorwaardes vervul is. Vlootpuntoperateurs vereis dat operanden en resultate eindig is; heelgetaldivisie vereis 'n nie-nuldivisor en 'n quotiënt wat nie oorloop nie; vektorafstandoperateurs vereis dat `f32`-akkumulasie nie oorloop nie; kosinusafstand vereis boonop nie-nulvektore; `numeric` vereis presisie wat nie 38 syfers oorskry nie.
+- `LocalOnly`: operateurs wat nie met TiKV konsekwent gehou kan word nie, soos vloot-na-heelgetal-omskakeling, onbegrensde of >38-syfer `numeric`-waardes, reguliere uitdrukkings `~`/`~*`, nie-C-kollassies, `JSONB` en `INET`, asook `Int128`/`Uint128`/`Uuid`-literale en onvervangte parameters wat die TiPB-kompilator nie kan genereer nie.
 
 ## Semantiek
 
-- Drie-waarde-logika: `AND` en `OR` gebruik kortsluiting; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` stem met PostgreSQL ooreen.
-- Oorloop lewer `22003`; deel deur nul lewer `22012`.
-- Batch-filtering behou slegs rye waarvan die resultaat `TRUE` is; bestaande seleksivektore word bitgewys gesny.
+- Driewaardige logika: `AND` en `OR` kortsluit; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` en `NULLIF` volg PostgreSQL-semantiek.
+- Oorloop lewer `22003` terug; deling deur nul lewer `22012` terug.
+- Batchfiltrering behou slegs rye waarvan die resultaat `TRUE` is; 'n bestaande seleksie-vektor word bitsgewys gesny.

@@ -1,10 +1,10 @@
 # anydb_expr
 
-Nucli d'expressions escalars de càlcul pur d'anydb.
+El nucli d'expressions escalars de càlcul pur d'anydb.
 
-Les expressions es compilen en un tall plan `ExprIr`; el mateix IR impulsa simultàniament l'avaluació d'una sola fila sense allocació i l'avaluació en microllots columnars basada en `fearless_simd`. Les funcions integrades cobreixen els escalars habituals de PostgreSQL 19, els enters d'extensió i el JSONB.
+Les expressions es compilen en una seqüència plana d'`ExprIr`; el mateix IR gestiona tant l'avaluació d'una sola fila sense allocació com l'avaluació de microlots columnars basada en `fearless_simd`. Les funcions integrades cobreixen els escalars habituals de PostgreSQL 19, els enters estesos i JSONB.
 
-No depèn d'analitzadors, catàlegs ni motors d'emmagatzematge; pot executar-se fora de línia sense connexió a cap base de dades.
+No depèn de cap analitzador sintàctic, catàleg ni motor d'emmagatzematge, i es pot executar fora de línia sense cap connexió a la base de dades.
 
 ## Ús
 
@@ -12,7 +12,7 @@ No depèn d'analitzadors, catàlegs ni motors d'emmagatzematge; pot executar-se 
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Expressió constant: 2 + 3, allotjada directament en el segment de només lectura.
+// Expressió constant: 2 + 3, resideix directament al segment de només lectura.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// La plegada de constants es completa en temps de compilació.
+// El plegament de constants es completa en temps de compilació.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Avaluació d'una sola fila: els valors de columna els aporta el context d'avaluació.
+// Avaluació d'una sola fila: els valors de les columnes els proporciona el context d'avaluació.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Avaluació columnar: el mateix IR filtra els microllots i actualitza el vector de selecció.
+// Avaluació columnar: el mateix IR filtra un microlot i actualitza el vector de selecció.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Per a un exemple complet, vegeu `examples/expr.rs`.
+Consulteu `examples/expr.rs` per veure un exemple complet.
 
 ## Funcionalitats
 
-Per defecte no s'activa cap funcionalitat de dialecte; només es compilen el nucli escalar independent del dialecte i la semàntica de PostgreSQL.
+Per defecte, no s'habilita cap funcionalitat específica de dialecte; només es compilen el nucli escalar independent del dialecte i la semàntica de PostgreSQL.
 
-- `pg`: semàntica de PostgreSQL i determinació de la descàrrega.
-- `mariadb`: aritmètica de MariaDB, `ENUM`/`SET`, `YEAR`, conversió de vector a text, JSON i mòdul `MATCH AGAINST`.
-- `oracle`: funcions pròpies d'Oracle, incloses `NVL`, `DECODE`, `TO_CHAR`, dates i branques d'expressions regulars.
+- `pg`: Semàntica de PostgreSQL i determinació de l'enviament cap avall.
+- `mariadb`: Aritmètica de MariaDB, `ENUM`/`SET`, `YEAR`, conversió de text vectorial, JSON i el mòdul `MATCH AGAINST`.
+- `oracle`: Funcions específiques d'Oracle, incloses `NVL`, `DECODE`, `TO_CHAR` i les variants de dates i expressions regulars.
 
-Cada crate de nivell superior només activa el dialecte que realment avaluï; per tant, Valkey i les compilacions de la capa de control no compilen expressions de dialecte SQL.
+Cada crate amont només habilita els dialectes que realment avalua; per tant, les compilacions de Valkey i del pla de control no compilen expressions de dialectes SQL.
 
 ## Interfícies
 
-- `ExprIr`, `ExprId`, `ExprNode`: arbre d'expressions plan, amb els nodes i els paràmetres emmagatzemats en dos talls separats; admet constants `'static const` i plegada en temps de compilació.
-- `EvalCtx`, `eval_row`: avaluació d'una sola fila, execució iterativa amb un marc d'apilament fix; l'aritmètica i les comparacions no fan cap allocació.
-- `eval_batch`, `eval_batch_project`: avaluació en microllots columnars; el filtratge i la projecció aritmètica amb `int4` recorren a SIMD, actualitzen `SelVec` i donen resultats coherents amb l'avaluació d'una sola fila.
-- `can_cast`, `type_class`: matriu de conversió en temps de compilació, que distingeix entre implícites, d'assignació i explícites.
-- `FuncId`, `FUNC_BY_NAME`: registre de funcions integrades amb hash perfecte mitjançant `phf`.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: determinació de la semàntica de descàrrega de TiKV, amb memorització per subexpressions comunes de `ExprIr` i complexitat `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: tipus estàtics de les columnes i els paràmetres, precisió de `numeric` i regles de col·lació textual.
+- `ExprIr`, `ExprId`, `ExprNode`: un arbre d'expressions pla on els nodes i els arguments s'emmagatzemen en dos talls separats, compatible amb constants `'static const` i amb la reducció en temps de compilació.
+- `EvalCtx`, `eval_row`: avaluació d'una sola fila executada iterativament sobre un marc d'apilament fix; les operacions aritmètiques i les comparacions no realitzen cap assignació.
+- `eval_batch`, `eval_batch_project`: avaluació per microlots columnars; el filtratge i les projeccions aritmètiques amb `int4` utilitzen SIMD, actualitzen `SelVec` i produeixen resultats coherents amb l'avaluació d'una sola fila.
+- `can_cast`, `type_class`: una matriu de conversió en temps de compilació que distingeix entre conversió implícita, per assignació i explícita.
+- `FuncId`, `FUNC_BY_NAME`: un registre de funcions integrades que utilitza el funcionament perfecte de `phf`.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: determinació de la semàntica d'enviament a TiKV, emmagatzemada en memòria per subexpressions comunes dins de `ExprIr` amb una complexitat d'`O(V + E)`.
+- `SchemaHint`, `ColumnHint`: tipus estàtic, precisió `numeric` i col·lació de text per a columnes i paràmetres.
 
 ## Funcions integrades
 
 - Cadenes: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; la cerca de subcadenes es basa en `memchr::memmem`.
-- Expressions regulars: només l'operador regular definit per l'usuari i les funcions `regexp_*` fan servir `regex` i `fancy-regex`.
-- Data i hora i UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, així com `uuidv4` i `uuidv7`.
-- JSONB: funcions corresponents a `->`, `->>`, `#>`, `#>>`, `@>` i `?`, basades en `sonic-rs`.
-- Matemàtiques i hash: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32`, etc.
-- Vectors: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; els micronuclis són compatibles amb `VectorFloat32` de TiKV.
-- La comprovació de desbordament i divisió per zero per als enters d'extensió, d'`i8` a `u128`, es delega a `anydb_int`.
+- Expressions regulars: només els operadors regex definits per l'usuari i les funcions `regexp_*` utilitzen `regex` i `fancy-regex`.
+- Hora i UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, així com `uuidv4` i `uuidv7`.
+- JSONB: funcions equivalents a `->`, `->>`, `#>`, `#>>`, `@>` i `?`, basades en `sonic-rs`.
+- Matemàtiques i funcions de hash: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` i més.
+- Vectors: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; el microkernel és compatible amb `VectorFloat32` de TiKV.
+- Les comprovacions de desbordament i de divisió per zero per a enteros ampliats (`i8` fins a `u128`) es deleguen a `anydb_int`.
 
-## Descàrrega a TiKV
+## Enviament a TiKV
 
-- `ExactPushable`: operadors amb semàntica totalment equivalent, com ara lògica de tres valors, `IS NULL`, comparacions d'enters i binaris de longitud fixa, `vec_l2_norm` i `vec_dims`.
-- `GuardPushable`: només es poden descarregar un cop la capa d'execució ha demostrat les condicions necessàries. Els operadors de flotant exigeixen que els operands i el resultat siguin finits; la divisió d'enters exigeix que el divisor no sigui zero i que el quocient no es desbordi; les distàncies vectorials exigeixen que la suma d'`f32` no es desbordi; la distància cosinusoidal exigeix, a més, vectors no nuls; i `numeric` exigeix que la precisió no superi 38.
-- `LocalOnly`: operadors que no poden mantenir la coherència amb TiKV, com ara la conversió de flotants a enters, `numeric` sense límit o amb més de 38 dígits, `~`/`~*` d'expressions regulars, regles de col·lació que no siguin C, `JSONB` i `INET`; també hi ha literals d'`Int128`/`Uint128`/`Uuid` que el compilador de TiPB no pot materialitzar ni paràmetres no substituïts.
+- `ExactPushable`: operadors la semàntica dels quals és totalment equivalent a la de TiKV, inclosa la lògica de tres valors, `IS NULL`, les comparacions d'enters i de binaris de longitud fixa, `vec_l2_norm` i `vec_dims`.
+- `GuardPushable`: només es pot empenyer després que la capa d'execució comprovi les condicions requerides. Els operadors de coma flotant exigeixen que els operadors i els resultats siguin finits; la divisió d'enters exigeix un divisor diferent de zero i un quocient que no desbordi; els operadors de distància vectorial exigeixen que l'acumulació `f32` no desbordi; la distància del cosinus exigeix, a més, vectors diferents de zero; `numeric` exigeix una precisió que no superi els 38 dígits.
+- `LocalOnly`: operadors que no es poden mantenir coherents amb TiKV, com ara la conversió de coma flotant a enter, valors `numeric` il·limitats o de més de 38 dígits, les expressions regulars `~`/`~*`, les col·locacions que no siguin C, `JSONB` i `INET`, així com els literals `Int128`/`Uint128`/`Uuid` i els paràmetres no substituïts que el compilador TiPB no pugui emetre.
 
 ## Semàntica
 
-- Lògica de tres valors: `AND` i `OR` fan curtcircuit; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` són coherents amb PostgreSQL.
-- El desbordament retorna `22003` i la divisió per zero retorna `22012`.
-- El filtratge en lot només conserva les files amb resultat `TRUE`; si ja hi ha un vector de selecció, es calcula la intersecció bit a bit.
+- Lògica de tres valors: `AND` i `OR` fan circuit curt; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` i `NULLIF` segueixen la semàntica de PostgreSQL.
+- El desbordament retorna `22003`; la divisió per zero retorna `22012`.
+- El filtratge per lots conserva únicament les files el resultat de les quals sigui `TRUE`; un vector de selecció existent s'interseca bit a bit.

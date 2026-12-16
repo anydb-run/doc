@@ -1,18 +1,18 @@
 # anydb_cli
 
-`anydb` je jednotné příkazové rozhraní pro anydb: představuje jak interaktivní klient PostgreSQL v3 implementovaný čistě v Rustu, tak komplexní nástroj pro správu tenantů, databází, rolí, replikace a fakturace. Binární soubor se jmenuje `anydb`, crate se jmenuje `anydb_cli` a záměrně nezávisí na `app/embed`, takže jej lze sestavovat souběžně s vestavěným enginem.
+`anydb` je jednotné příkazové rozhraní pro anydb: představuje jak interaktivního klienta v čistém Rustu pro PostgreSQL v3, tak komplexní nástroj pro správu organizací, databází, rolí, replikace a fakturace. Binární soubor se jmenuje `anydb`, název crate je `anydb_cli` a záměrně nezávisí na `app/embed`, takže jej lze kompilovat souběžně se zabudovaným enginem.
 
-Protokolková vrstva přímo využívá segmentaci a TLS přenos z [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), dále iniciační balíčky, SCRAM-SHA-256 a kódování `RowDescription` a `DataRow` z [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Příkazy pro keyspace i kontrolu stavu se volají přes PD HTTP API v2, aniž by bylo nutné spouštět klient TiKV.
+Protokolová vrstva přímo využívá formátování a transport přes TLS z [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) a inicializační pakety, SCRAM-SHA-256, `RowDescription` i kódování/dekódování `DataRow` z [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Příkazy pro keyspace a kontrolu stavu jsou dostupné prostřednictvím PD HTTP API v2 a nevyžadují spuštění runtime klienta TiKV.
 
 ## Funkce
 
-- V jednomukovém prostředí `hio` probíhají připojení, TLS i požadavky PD HTTP výhradně na aktuálním jádře, takže nedochází ke sdílení stavu mezi vlákny.
-- `clap_args` zajišťuje analýzu příkazového řádku a podporuje automatické `--version` / `--help`; každý podřízený příkaz má vlastní stránku nápovědy.
-- `serde_nt` načítá konfiguraci NestedText; priorita je pevně stanovena jako příkazový řádek > prostředí > `.nt` > výchozí hodnoty.
-- Ověřování podporuje cleartext, MD5 a SCRAM-SHA-256 (RFC 5802 / 7677).
-- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` a `--no-tls` řídí zabezpečení přenosu; `--no-tls` má nejvyšší prioritu.
-- Výsledky se jednotně vypisují jako zarovnaná tabulka, CSV nebo JSON; v JSON zůstávají celočíselné hodnoty, čísla s plovoucí řádovou čárkou a logické hodnoty v původních typech, zatímco vše ostatné se vypisuje jako řetězec.
-- Když server vrátí `42501`, proces ukončí běh s nenulovým kódem a vypíše použitelnou hlášku HINT.
+- Na jednomjádrovém runtime `hio` jsou připojení, TLS i požadavky PD HTTP zpracovávány na aktuálním jádře, bez sdíleného stavu mezi vlákny.
+- `clap_args` zajišťuje analýzu příkazového řádku a podporuje automatické `--version` / `--help`; každá podkomanda má vlastní stránku nápovědy.
+- `serde_nt` načítá konfiguraci NestedText; priorita je pevně stanovena jako příkazový řádek > proměnné prostředí > `.nt` > výchozí hodnoty.
+- Autentizace podporuje prostý text, MD5 a SCRAM-SHA-256 (RFC 5802 / 7677).
+- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` a `--no-tls` řídí zabezpečení transportu; `--no-tls` má nejvyšší prioritu.
+- Výsledky jsou jednotně vypisovány jako zarovnané tabulky, CSV nebo JSON; v JSON si celá čísla, čísla s pohyblivou řádovou čárkou a logické hodnoty zachovávají své nativní typy, zatímco všechny ostatní hodnoty jsou vydány jako řetězce.
+- Jestliže server vrátí `42501`, proces ukončí běh s nenulovým kódem a vypíše použitelnou radu HINT.
 
 ## Sestavení a spuštění
 
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Lze také spustit přímo:
+Můžete jej také spustit přímo:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -33,28 +33,28 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 | --- | --- |
 | `--host <HOST>` | Adresa PostgreSQL / anydbd, výchozí `127.0.0.1` |
 | `--port <PORT>` | Port, výchozí `5432` |
-| `--user <USER>` | Přihlašovací role, lze uvést jako `role@tenant` |
+| `--user <USER>` | Přihlašovací role, kterou lze zapsat jako `role@org` |
 | `--password <PASSWORD>` | Heslo; pokud není uvedeno, přečte se z `PGPASSWORD` |
 | `--database <DATABASE>` | Cílová databáze |
-| `--tenant <TENANT>` | Tenant relace; má přednost před tenantem uvedeným v `role@tenant` |
+| `--org <ORG>` | Relační organizace; má přednost před organizací v `role@org` |
 | `--keyspace-prefix <PREFIX>` | Předpona keyspace pro API v2, výchozí `anydb` |
 | `--pd <PD>` | Adresa PD HTTP, výchozí `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Vynutí nešifrovaný přenos a ignoruje `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`, výchozí `table` |
-| `--config <PATH>` | Načte konfigurační soubor `.nt` |
+| `--no-tls` | Vynutí nešifrované spojení, přičemž se ignoruje `sslmode` |
+| `--format <FORMAT>` | `table`, `json`, `csv`; výchozí hodnota `table` |
+| `--config <PATH>` | Načte konfigurační soubor ve formátu `.nt` |
 
-Explicitně uvedený `--keyspace-prefix` se jako parametr `keyspace` odešle do anydbd a zároveň jej mohou používat podřízené příkazy `keyspace` / `doctor` pro přístup k PD API v2.
+Explicitně zadaný parametr `--keyspace-prefix` je odeslán do anydbd jako startovací parametr `keyspace` a zároveň jej používají podpříkazy `keyspace` a `doctor` pro přístup k PD API v2.
 
 Směrování přihlášení je sladěno s `pg/server`:
 
-1. `--tenant` se předává prostřednictvím parametru `tenant` a `options=-c tenant=...`.
-2. `--user role@tenant` předává složené jméno role přímo serveru k vyhodnocení.
-3. TLS SNI používá `--host`; pokud certifikát podle konvence `<tenant>.domain` přepisuje předchozí hodnotu, server získá tenant podle nejlevější značky.
+1. `--org` je předán prostřednictvím startovacího parametru `org` a možnosti `options=-c org=...`.
+2. `--user role@org` předává složené jméno role přímo serveru k vyřešení.
+3. TLS SNI používá `--host`; pokud certifikát přepíše konvenci `<org>.domain`, server určí org z nejlevějšího labelu.
 
-## Konfigurační soubor
+## Konfigurační soubory
 
-Příklad konfigurace NestedText:
+Příklad konfigurace v NestedText:
 
 ```nt
 host: db.internal
@@ -62,17 +62,17 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` se použije jako záložní `statement_timeout` pouze tehdy, pokud příkazy `tenant create` / `tenant set-timeout` explicitně nezadají žádný časový limit. CLI neukládá žádný globální pevný strop; konečný limit se určí jako nejmenší nenulová hodnota ze čtyř úrovní: tenant, databáze, role a relace.
+`default_org_timeout` slouží jako záložní hodnota pro `statement_timeout` pouze tehdy, pokud nejsou v příkazech `org create` nebo `org set-timeout` explicitně zadány žádné parametry časového limitu. Příkazový řádek nezavádí žádné globální pevné omezení; skutečný limit je nejnižší nenulová hodnota napříč úrovněmi org, databáze, role a relace.
 
-## Podřízené příkazy
+## Podpříkazy
 
 ### `shell`
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-`-c` lze uvést opakovaně. V interaktivním režimu se příkaz ukončí znakem `;` a ukončení proběhne pomocí `\q`, `quit` nebo `exit`. `RowDescription` a `DataRow` analyzuje přímo protokolková vrstva; tabulkový režim shromažďuje řádky, aby mohl vypočítat šířky sloupců. Stejně tak fungují formáty CSV / JSON.
+`-c` lze použít opakovaně. V interaktivním režimu se příkazy ukončují znakem `;` a relaci ukončí `\q`, `quit` nebo `exit`. Popisy řádků (`RowDescription`) a data řádků (`DataRow`) jsou přímo analyzovány vrstvou protokolu; tabulkový režim shromažďuje řádky za účelem výpočtu šířek sloupců; podporovány jsou také formáty CSV a JSON.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-`load` výchoze pouze načte; pokud parametr chybí, přidá se `--auto-create` a provede se `POST /pd/api/v2/keyspaces`. Příkaz `state` vrátí nenulový kód ukončení, pokud stav není `ENABLED`.
+Příkaz `load` ve výchozím režimu provádí pouze načtení; pokud keyspace neexistuje, přidejte `--auto-create` a odesílá se požadavek `POST /pd/api/v2/keyspaces`. Příkaz `state` vrátí nenulový výstupní kód, pokud stav není `ENABLED`.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` provede v aktuální relaci `SET anydb.tenant`; po ukončení procesu se nastavení nezachová. Pro následující příkazy proto explicitně uveďte `--tenant acme`.
+`org use` provede v aktuální relaci příkaz `SET anydb.org`, ale změna není trvalá po ukončení procesu; následující příkazy proto musí explicitně používat `--org acme`.
 
-Parametry časového limitu podporují přípony `ms`, `s`, `m`, `h` a `d` a generují `CREATE TENANT ... WITH (...)` nebo `ALTER TENANT ... SET (...)`.
+Parametry časového limitu podporují přípony `ms`, `s`, `m`, `h` a `d` a generují příkazy `CREATE ORG ... WITH (...)` nebo `ALTER ORG ... SET (...)`.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Pokud `SET` překročí strop aktuálního tenantu nebo nastaví strop uvnitř tenantu na `0`, server vrátí `42501`; CLI zobrazí kód beze změny a doporučí hodnotu snížit nebo kontaktovat `TenantAdmin`. Příkaz `RESET` způsobí, že podřízená vrstva opět převezme strop tenantu.
+Pokud `SET` překročí aktuální strop organizace nebo nastaví strop uvnitř organizace na `0`, server vrátí `42501`; CLI ji zobrazí beze změn a navrhuje snížit hodnotu nebo kontaktovat `OrgAdmin`. `RESET` způsobí, že podřízená vrstva znovu zdědí strop organizace.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Role jsou uloženy v `SYS_META_ROLE` (fyzická tabulka 14) a izolovány podle tenantu; role se stejným názvem nejsou v jiných tenantech viditelné. `--conn-limit` i limity časového omezení rovněž podléhají stropu tenantu.
+Role jsou uloženy v `SYS_META_ROLE` (fyzická tabulka 14) a jsou izolovány podle organizace; role se stejným názvem je v jiných organizacích neviditelná. `--conn-limit` a stropy časových limitů jsou rovněž omezeny stropem organizace.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` provádí keysetové stránkování podle `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), po jednom řádku streamově vypočítává 256bitový deterministický XOF hash (`ihash`), přičemž paměťová náročnost je O(1). U každého bloku se porovnává počet řádků a hash; při prvním rozdílu se vypíše počet ověřených řádků a vrátí se nenulový výstupní kód. `--sslmode` / `--no-tls` platí současně pro obě strany.
+`verify-sync` provádí stránkování pomocí klíčových sad prostřednictvím `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), průběžně vypočítává 256bitový deterministický XOF hash (`ihash`) řádek po řádku s paměťovou náročností O(1). Každý blok porovnává počet řádků a hash; při prvním nesouladu vypíše počet ověřených řádků a vrátí nenulový výstupní kód. `--sslmode` / `--no-tls` se současně vztahují na oba konce.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Vykonává pouze read-only dotazy na `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` a `pg_billing_usage_daily`. Příkaz `export` při globálním formátu `table` automaticky přepne na CSV; pomocí `--format json` lze exportovat JSON.
+Dotazy pouze pro čtení proti `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` a `pg_billing_usage_daily`. `export` automaticky přepadá do CSV, pokud je globální formát `table`; pro export do JSON použijte `--format json`.
 
 ### `doctor`
 
@@ -164,22 +164,22 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Postupně ověřuje verzi PD, stav keyspace API v2, počet Regionů, seznam Store (včetně `slow_score`, pokud ho PD poskytuje) a nešifrovanou konektivitu na port PostgreSQL i odpověď na `SSLRequest`. Pokud selže průzkum PD, TiKV (počet Regionů nebo stav Store) nebo PostgreSQL, nebo pokud keyspace chybí, není aktivní, Store je offline, má stav tombstone nebo `slow_score` překračuje 1, vrátí se nenulový výstupní kód; diagnostické výsledky se i tak kompletně vypíší.
+Postupně kontroluje verzi PD, stav keyspace API v2, počet Regionů, seznam Store (včetně `slow_score`, pokud ho poskytuje PD) a konektivitu v prostém textu včetně odpovědi `SSLRequest` na portu PostgreSQL. Nulový ukončovací kód se vrátí, když selžou sondy PD, TiKV (počet Regionů nebo stav Store) nebo PostgreSQL, nebo když chybí nebo je deaktivován keyspace, je Store offline nebo označen jako odstraněný, nebo `slow_score` překračuje 1; kompletní diagnostická zpráva se přesto vytvoří.
 
-## Poznámka k TLS
+## Poznámky k TLS
 
-- `disable`: odesílá pouze nešifrovaný `StartupMessage`.
-- `allow`: nejprve odešle nešifrovaný `StartupMessage`; pokud ho server odmítne (např. kód `28000`), znovu se připojí a přes `SSLRequest` přejde na TLS. Chování odpovídá libpq.
-- `prefer`: nejprve odešle `SSLRequest`; pokud ho server přijme, přejde na TLS, v případě odmítnutí nebo selhání handshake se vrátí k nešifrované komunikaci.
-- `require`: vyžaduje přechod na TLS, ale neověřuje certifikát (sémanticky shodné s libpq).
-- `verify-ca`: ověřuje řetězec certifikátů, nikoli hostitelské jméno; `verify-full`: ověřuje řetězec certifikátů i hostitelské jméno. Kořenový certifikát se nejprve načte z `SSL_CERT_FILE`; pokud neexistuje, postupně se vyzkoušejí běžné systémové balíčky (cesty pro Debian, RHEL, Alpine atd.) a nakonec se použije adresář `SSL_CERT_DIR`.
+- `disable`: Odesílá pouze zprávu `StartupMessage` v prostém textu.
+- `allow`: Nejprve odesílá zprávu `StartupMessage` v prostém textu; pokud ji server odmítne (např. `28000`), znovu se připojí a přejde na TLS prostřednictvím `SSLRequest`. V souladu s libpq.
+- `prefer`: Nejprve odesílá `SSLRequest`; přejde na TLS, pokud ho server přijme, a v případě odmítnutí nebo selhání handshake se vrátí k prostému textu.
+- `require`: Přechod na TLS je povinný, certifikát však není ověřován (v souladu se sémantikou libpq).
+- `verify-ca`: Ověřuje řetězec certifikátů, nikoli však hostitelské jméno; `verify-full`: ověřuje řetězec i hostitelské jméno. Kořenový certifikát se nejprve načte z `SSL_CERT_FILE`; jinak se postupně zkoušejí běžné systémové balíčky (Debian, RHEL, Alpine a další cesty), s posledním záložním nastavením na adresář `SSL_CERT_DIR`.
 
 ## Známá omezení
 
-- `repl slot-status` vypisuje syrové LSN z `pg_replication_slots`; pro odhad end-to-end zpoždění `pgoutput` a `ResolvedTs` v TiKV je nutné přímé připojení k běhovému prostředí TiKV/CDC, které tento CLI nevytváří.
-- `doctor` uvádí stav PD, keyspace, celkový počet Regionů, zdraví Store (včetně `slow_score` exponovaného PD) a dosažitelnost portu PG; rozdělení Regionů napříč jednotlivými tabulkami a informace o horkých bodech vyžadují další statistická rozhraní PD.
+- `repl slot-status` vypisuje surovou hodnotu LSN z `pg_replication_slots`; end-to-end latence pro `pgoutput` a `ResolvedTs` v TiKV vyžaduje přímé připojení k běhovému prostředí TiKV/CDC, které tento CLI nástroj nevytváří.
+- `doctor` hlásí stav PD, keyspace, celkový počet Regionů, zdravotní stav Store (včetně `slow_score` poskytovaného PD) a dosažitelnost portu PG; rozdělení Regionů podle tabulek a detekce hotspotů vyžadují další rozhraní statistik PD.
 
-## Testování
+## Testy
 
 ```bash
 CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
@@ -187,8 +187,8 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 
 Pokrytí testy:
 
-- Parsování `clap_args`, priorita konfigurace `serde_nt`, formátování cíle `--sslmode` / `--no-tls` a `role@tenant`.
-- Generování SQL, analýza trvání, formátování JSON/CSV a logika rozdělování hashů do bloků.
-- Lehký mock PG Wire responder postavený na listeneru `pg/net`: autentizace cleartext a SCRAM-SHA-256, `shell -c`, `billing current`, doslovné ověření DDL `tenant create` a průchod chybového kódu `42501`.
-- `sslmode=allow` se po odmítnutí nešifrované komunikace kódem `28000` znovu připojí a přejde na TLS; po chybě v `hash_page` lze připojení i nadále znovu použít.
-- Simulují se koncové body PD a PG; ověřuje se, že `doctor` vrátí nenulový výstupní kód při offline nebo přetíženém Store, chybějícím počtu Regionů nebo odmítnutí povinného TLS.
+- Parsování `clap_args`, priorita konfigurace `serde_nt`, `--sslmode` / `--no-tls` a formátování cíle `role@org`.
+- Generování SQL, parsování trvání, formátování JSON/CSV a logika rozdělování do hash úseků.
+- Lehký mockovaný odpovědník PG Wire postavený na poslechači `pg/net`: autentizace v prostém textu a SCRAM-SHA-256, `shell -c`, `billing current`, validace DDL pass-through pro `org create` a propustování chyby `42501`.
+- `sslmode=allow` se znovu připojí a přejde na TLS po odmítnutí prostého textu chybou `28000`; připojení zůstává znovu použitelné po chybě `hash_page`.
+- Simuluje koncové body PD a PG, aby ověřil, že `doctor` vrátí nenulový výstupní kód, když je Store offline nebo přetížený, chybí počet oblastí nebo je zamítnut požadovaný TLS.

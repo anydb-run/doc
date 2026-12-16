@@ -1,8 +1,8 @@
 # anydb_frame
 
-Kuadrate kompresimi adaptiv, që ofrojnë kodim LZ4 me verifikim integriteti CRC32 për regjistrime, faqe dhe skedarë overflow.
+Korniza të kompresimit adaptiv, që ofrojnë kodim LZ4 me kontrolle integriteti CRC32 për rekordet, faqet dhe skedarët e derdhjes.
 
-Ngarkesat e shkurtra dhe të pakompresueshme ruhen siç janë; kuadratet shtohen vetëm kur kompresimi sjell përfitim të vërtetë. Kryet e kuadrave regjistrojnë gjatësinë origjinale dhe IEEE CRC-32; gjatë çpaketimit verifikohen në mënyrë të unifikuar magjiku, versioni, gjatësia dhe shuma kontrolluese, duke zbuluar kështu prerjet dhe dëmtimet. Kufiri i parazgjedhur për rezultatin e çkompresimit është 64 MiB.
+Ngarkesat e shkurtra dhe ato të pakompresueshme ruhen siç janë; një kornizë shtohet vetëm kur kompresimi sjell vërtet një përfitim. Kryefjala e kornizës regjistron gjatësinë origjinale dhe CRC-32-në e IEEE-së. Gjatë çpaketimit, verifikohen numri magjik, versioni, gjatësia dhe kontrolli i shumës, duke zbuluar shkurtimin dhe dëmtimin. Vlera maksimale parazgjedhëse për daljen e çpaketuar është 64 MiB.
 
 ## Përdorimi
 
@@ -10,27 +10,27 @@ Ngarkesat e shkurtra dhe të pakompresueshme ruhen siç janë; kuadratet shtohen
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Paketimi");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Çpaketimi") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Ngarkesat e kompresueshme marrin kuadrat"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Për thirrje me frekuencë të lartë, mund të ripërdoret e njëjta tamis:
+Për thirrje me frekuencë të lartë, ripërdorni të njëjtin tamis:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Paketimi");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
-## Interfaqet
+## Ndërfaqja
 
-- `Frame::pack_adaptive`: ngarkesat e shkurtra dhe të pakompresueshme i kthen siç janë; ngarkesat origjinale që fillojnë me magjikun e kuadrit gjithmonë marrin kuadrat, duke garantuar se dy formatet janë të dallueshme.
-- `Frame::pack_adaptive_into`: shkruan në tamisin e thirrësit dhe përdor një `scratch` të veçantë për ripërdorimin e tamisit të kompresimit; kur kompresohet përsëri e njëjta madhësi, tamisi nuk rimazet më në zero.
-- `Frame::unpack`: hyrjet pa kuadrat i huazon drejtpërdrejt; hyrjet me kuadrat, pas çkompresimit, kthehen si bite të vetuara.
+- `Frame::pack_adaptive`: Ngarkesat e shkurtra dhe ato të pakompresueshme kthehen siç janë; ngarkesat e papërpunuara që fillojnë me numrin magjik të kornizës kornizohen gjithmonë, duke siguruar që dy format të dallohen.
+- `Frame::pack_adaptive_into`: Shkruan në tamisin e thirrësit dhe ripërdor tamisin e kompresimit përmes një `scratch`-i të veçantë; kur kompresohet përsëri e njëjta madhësi, ai nuk e rzero më tamisin.
+- `Frame::unpack`: Hyrja e pakornizuar huazohet drejtpërdrejt; hyrja e kornizuar çpaketohet dhe kthehet si bajte të zotëruara.

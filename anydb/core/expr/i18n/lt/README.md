@@ -1,10 +1,10 @@
 # anydb_expr
 
-„anydb“ grynojo skaičiavimo skaliarinių išraiškų branduolys.
+anydb grynojo skaičiavimo skalariųjų išraiškų branduolys.
 
-Išraiškos kompiliuojamos į plokščią `ExprIr` pjūvį; tas pats IR vienu metu valdo tiek vertinimą vienoje eilutėje be paskirstymo, tiek stulpelinį mikro-partijų vertinimą, grindžiamą `fearless_simd`. Įdiegtos funkcijos apima dažniausiai naudojamas „PostgreSQL 19" skaliarines funkcijas, papildomus sveikųjų skaičių tipus ir JSONB.
+Išraiškos kompiliuojamos į plokščią `ExprIr` elementų juostą; tas pats tarpinis kodas (IR) naudojamas tiek vertinant vieną eilutę be atminties skyrimo, tiek vertinant stulpelinius mikrogrupes pagal `fearless_simd`. Įdiegtos funkcijos apima įprastus PostgreSQL 19 skaliarus, išplėstinius sveikuosius skaičius ir JSONB.
 
-Nėra priklausomybės nuo analizatoriaus, katalogo ar saugojimo variklio, todėl galima veikti neprisijungus prie duomenų bazės.
+Jis nepriklauso nuo sintaksės analizatoriaus, katalogo ar saugojimo variklio ir gali veikti neprisijungus, be ryšio su duomenų baze.
 
 ## Naudojimas
 
@@ -12,7 +12,7 @@ Nėra priklausomybės nuo analizatoriaus, katalogo ar saugojimo variklio, todėl
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstantinė išraiška: 2 + 3, tiesiogiai įkeliama į tik skaitymo skiltį.
+// Pastovioji išraiška: 2 + 3, saugoma tiesiogiai tik skaitymo segmente.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Konstantų supaprastinimas atliekamas kompiliavimo metu.
+// Pastoviųjų reikšmių supaprastinimas atliekamas kompiliavimo metu.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Vertinimas vienoje eilutėje: stulpelio reikšmes pateikia vertinimo kontekstas.
+// Vertinimas pagal vieną eilutę: stulpelių reikšmes pateikia vertinimo kontekstas.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Stulpelinis vertinimas: tas pats IR filtruoja mikro-partijas ir atnaujina
+// Stulpelinis vertinimas: tas pats tarpinis kodas filtruoja mikrogrupę ir atnaujina pasirinkimo vektorių.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Pilnas pavyzdys – `examples/expr.rs`.
+Išsamų pavyzdį žr. `examples/expr.rs`.
 
-## Savybės
+## Funkcijos
 
-Nėra įgalinama nė viena dialektų savybė, kompiliuojamas tik su dialektais nesusijęs skaliarinis branduolys ir PostgreSQL semantika.
+Numatytuoju būdu įjungtos jokios dialekto funkcijos; kompiliuojamas tik nuo dialekto nepriklausantis skaliarinių išraiškų branduolys ir PostgreSQL semantika.
 
-- `pg`: PostgreSQL semantika ir pushdown nustatymas.
-- `mariadb`: MariaDB aritmetika, `ENUM`/`SET`, `YEAR`, vektorinių teksto konversijos, JSON ir `MATCH AGAINST` moduliai.
-- `oracle`: Oracle specifiškos funkcijos, įskaitant `NVL`, `DECODE`, `TO_CHAR`, datos ir reguliųjų reiškinių šakos.
+- `pg`: PostgreSQL semantika ir funkcijų perkėlimo į duomenų šaltinį nustatymas.
+- `mariadb`: MariaDB aritmetika, `ENUM`/`SET`, `YEAR`, vektorinių tekstinių duomenų konvertavimas, JSON ir `MATCH AGAINST` modulis.
+- `oracle`: Oracle specifinės funkcijos, įskaitant `NVL`, `DECODE`, `TO_CHAR`, datų ir reguliariųjų išraiškų funkcijas.
 
-Kiekvienas viršutinis crate įgalina tik tai dialektą, kurią jis iš tikrųjų vertina, todėl Valkey ir valdymo plokštės kompiavimas nekompiuliuoja SQL dialektų išraiškų.
+Kiekvienas pirmyn nukreiptas kraitas įjungia tik tuos dialektus, kuriuos iš tikrųjų vertina; todėl Valkey ir valdymo plano statiniai nekompleliuoja SQL dialektų išraiškų.
 
 ## Sąsajos
 
-- `ExprIr`, `ExprId`, `ExprNode`: plokščia išraiškų medis, mazgai ir parametrai saugomi atskiruose slenyse, palaikomos `'static const` konstantos ir kompiliavimo laikotarpio sulenkimas.
-- `EvalCtx`, `eval_row`: vienos eilutės vertinimas, naudojant fiksuotą stalo rėmelį iteratyviam vykdymui, aritmetika ir palyginimai neatlieka atminties skyrimo.
-- `eval_batch`, `eval_batch_project`: stulpelinis mikrobatch vertinimas, filtravimas ir `int4` aritmetinė projekcija vykdoma per SIMD, atnaujinama `SelVec`, rezultatai atitinka vienos eilutės vertinimą.
-- `can_cast`, `type_class`: kompiliavimo laikotarpio konversijų matrica, skiria implicitines, priskyrimo ir eksplicitas konversijas.
-- `FuncId`, `FUNC_BY_NAME`: įgimtų funkcijų registras su `phf` tobulu hasliavimu.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV pushdown semantikos nustatymas, atmintijama pagal `ExprIr` bendrąsias po išraiškas, sudėtingumas `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: stulpelių ir parametrų statiniai tipai, `numeric` tikslumas ir teksto rūšiavimo taisyklės.
+- `ExprIr`, `ExprId`, `ExprNode`: plokščias išraiškų medis, kuriame mazgai ir argumentai saugomi dviejose atskirose juostose, palaikantys ‘static const’ konstantas ir kompiliavimo metu atliekamą sulenkimą.
+- `EvalCtx`, `eval_row`: vienos eilutės vertinimas, atliekamas iteratyviai fiksuotoje krūvos srityje; aritmetika ir palyginimai neatlieka allokacijų.
+- `eval_batch`, `eval_batch_project`: stulpelinis mikro-partijų vertinimas; filtravimas ir int4 aritmetinės projekcijos naudoja SIMD, atnaujina `SelVec` ir sukuria rezultatus, atitinkančius vienos eilutės vertinimą.
+- `can_cast`, `type_class`: kompiliavimo metu naudojama keitimo matrica, skirianti neapibrėžtus, priskyrimo ir aiškius keitimus.
+- `FuncId`, `FUNC_BY_NAME`: įdiegtų funkcijų registras, naudojantis `phf` tobulą maišavimą.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV nuleidimo semantikos nustatymas, memorizuotas pagal bendrąsias dalines išraiškas `ExprIr` su O(V + E) sudėtingumu.
+- `SchemaHint`, `ColumnHint`: statiškas tipas, skaitmeninis tikslumas ir teksto sutvarkymas stulpeliams bei parametrams.
 
-## Įgimtos funkcijos
+## Įdiegtos funkcijos
 
-- Eilutės: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`. Subeilučių paieška grindžiama `memchr::memmem`.
-- Reguliariosios išraiškos: tik naudotojo reguliariųjų išraiškų operatoriai ir `regexp_*` funkcijos naudoja `regex` ir `fancy-regex`.
+- Eilutės: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; postringio paieška palaikoma `memchr::memmem`.
+- Reguliariosios išraiškos: tik vartotojo apibrėžti reguliariųjų išraiškų operatoriai ir `regexp_*` funkcijos naudoja `regex` ir `fancy-regex`.
 - Laikas ir UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, taip pat `uuidv4` ir `uuidv7`.
-- JSONB: su `->`, `->>`, `#>`, `#>>`, `@>`, `?` susijusios funkcijos grindžiamos `sonic-rs`.
-- Matematika ir maišos funkcijos: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` ir kt.
-- Vektoriai: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`. Mikrobranduolys suderinamas su TiKV `VectorFloat32`.
-- Išplėstinių sveikųjų skaičių nuo `i8` iki `u128` perplaužimo ir dalybos iš nulio patikros deleguojamos `anydb_int`.
+- JSONB: funkcijos, atitinkančios `->`, `->>`, `#>`, `#>>`, `@>` ir `?`, palaikomos `sonic-rs`.
+- Matematika ir maišavimas: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` ir daugiau.
+- Vektoriai: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikrobranduolys atitinka TiKV `VectorFloat32`.
+- Per pernelyg didelių skaičių ir dalybos iš nulio patikrinimai išplėstiems sveikiesiems skaičiams (`i8` iki `u128`) patikimi `anydb_int`.
 
 ## TiKV nuleidimas
 
-- `ExactPushable`: operatoriai, kurių semantika visiškai atitinka trivertę logiką, `IS NULL`, sveikųjų skaičių ir fiksuoto ilgio binarinių duomenų palyginimus, `vec_l2_norm` bei `vec_dims`.
-- `GuardPushable`: nuleisti galima tik įvykdžius vykdymo lygmens įrodymo sąlygas. Skaičių su kableliu operatoriams reikalaujama, kad operandai ir rezultatas būtų baigtiniai; sveikųjų skaičių dalyboje reikalaujama, kad dalytojas nebūtų nulis ir daliklis neperplaužtų; vektorių atstumams reikalaujama, kad `f32` sumavimas neperplaužtų; kosinuso atstumui taip pat reikalaujama, kad vektorius nebūtų nulinis; `numeric` reikalaujama, kad tikslumas neviršytų 38.
-- `LocalOnly`: operatoriai, kurių negalima suderinti su TiKV, pavyzdžiui, skaičių su kableliu konvertavimas į sveikuosius, neriboto ilgio arba viršijančių 38 bitų `numeric`, reguliariosiosios išraiškos `~`/`~*`, ne C palyginimo taisyklės, `JSONB` ir `INET`, taip pat TiPB kompiliatoriaus negalintys įgyvendinti `Int128`/`Uint128`/`Uuid` literalai ir nepakeisti parametrai.
+- `ExactPushable`: operatoriai, kurių semantika visiškai atitinka TiKV, įskaitant trijų reikšmių logiką, `IS NULL`, sveikųjų skaičių ir fiksuoto ilgio dvejetainius palyginimus, `vec_l2_norm` ir `vec_dims`.
+- `GuardPushable`: įstumiamas tik po to, kai vykdymo sluoksnis patvirtina reikiamas sąlygas. Su skaičiais su kableliu susiję operatoriai reikalauja, kad operandai ir rezultatai būtų baigtiniai; sveikųjų skaičių dalyba reikalauja nenulinio dalytuvo ir perpildymo nesukeliančio dalinio; vektorinių atstumų operatoriai reikalauja, kad `f32` kaupinys neperpildytų; kosinusinis atstumas papildomai reikalauja nenulinių vektorių; `numeric` reikalauja, kad tikslumas neviršytų 38 skaitmenų.
+- `LocalOnly`: operatoriai, kurių negalima išlaikyti suderinamu su TiKV, pavyzdžiui, skaičiaus su kableliu konvertavimas į sveikąjį skaičių, neapribotos arba >38 skaitmenų `numeric` reikšmės, reguliariųjų išraiškų `~`/`~*`, ne-C sortavimai, `JSONB` ir `INET`, taip pat `Int128`/`Uint128`/`Uuid` literalai ir nepakeisti parametrai, kurių TiPB kompiliatorius negali sugeneruoti.
 
 ## Semantika
 
-- Trivertė logika: `AND` ir `OR` trumpina skaičiavimą; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` veikia taip pat kaip PostgreSQL.
-- Perplaužimas grąžina `22003`, o dalyba iš nulio – `22012`.
-- Būrio filtravimas palieka tik eilutes, kurių rezultatas yra `TRUE`; esamiems pasirinkimo vektoriams atliekamas bitinis sandauga.
+- Trejų reikšmių logika: `AND` ir `OR` trumpina skaičiavimą; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` ir `NULLIF` vadovaujasi PostgreSQL semantika.
+- Perpildymas grąžina `22003`; dalyba iš nulio grąžina `22012`.
+- Partinis filtravimas išlaiko tik tas eilutes, kurių rezultatas yra `TRUE`; esamas atrankos vektorius susikerta bitų po bitu.

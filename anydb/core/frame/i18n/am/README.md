@@ -1,8 +1,8 @@
 # anydb_frame
 
-የራራውን የሚስብ ማጭበርበሪያ ፍሬሞች፤ ለመዝገቦች፣ ገጾች እና ከመጠን በላይ የሚጻፉ ፋይሎች ከ CRC32 የሙሉነት ማረጋገጫ ጋር የተገናኘ LZ4 ኢንኮዲንግ ይሰጣሉ።
+አዳፕቲቭ የማጫኛ ፍሬሞች፣ ለመዝገቦች፣ ገጾች እና ስፒል ፋይሎች ከCRC32 የንጽህና ምርመራ ጋር የLZ4 ኢንኮዲንግን ያቀርባሉ።
 
-አጭር ጭነቶች እና ሊጫበሩ የማይችሉ ጭነቶች እንደሆኑ ይቀማሉ፤ ፍሬም የሚጨመረው ማጭበርበሩ በእርግጥ ጥቅም ሲያመጣ ብቻ ነው። የፍሬም ራስ የመጀመሪያውን ርዝመት እና IEEE CRC-32 ይመዘግባል፤ በመልቀቅ ጊዜ የማጭበርበሪያ ቁጥርን፣ ስሪትን፣ ርዝመትን እና የማረጋገጫ ውጤትን በአንድነት ይፈትሻል፣ ለረገጥ ከመሆኑ ወይም ከተበላሸ መረጃ መለያት ይችላል። የተገለባበጠው ውጤት በነባሪ የላይዳ ገደብ 64 MiB ነው።
+አጭር ጭነቶችና ሊጫኑ የማይችሉ ጭነቶች እንደሆኑ ይቀመጣሉ፤ ፍሬም የሚጨመረው ማጫን በእርግጥ ጥቅም ሲያስገኝ ብቻ ነው። የፍሬሙ ሄደር የመጀመሪያውን ርዝመትና IEEE CRC-32 ይመዘግባል። በማጥራት ጊዜ፣ የማጂክ ቁጥሩ፣ ስሪቱ፣ ርዝመቱና ቼክሰም በሙሉ ይረጋገጣሉ፣ ይህም ቁራጭነትንና ጉዳትን ይለያል። ለተጫነው ውጤት የነባሪ ከፍተኛው መጠን 64 MiB ነው።
 
 ## አጠቃቀም
 
@@ -10,27 +10,27 @@
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("ማጭበርበር");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("መልቀቅ") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("ሊጫበር የሚችሉ ጭነቶች ፍሬም ይጨመራሉ"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-በከፍተኛ ድግግሞሽ ሲጠራ ተመሳሳይ ቡፈርን መልሶ መጠቀም ይቻላል፦
+ለከፍተኛ-የድግግሦይት ጥሪዎች፣ ተመሳሳይ ቡፈርን እንደገና ይጠቀሙ፦
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("ማጭበርበር");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
-## መገናኛዎች
+## መስገጊያ
 
-- `Frame::pack_adaptive`፦ አጭር ጭነቶችን እና ሊጫበሩ የማይችሉ ጭነቶችን እንደሆኑ ይመልሳል፤ በፍሬም የማጭበርበሪያ ቁጥር የሚጀምሩ የመጀመሪያ ጭነቶች ሁልጊዜ ፍሬም ይጨመራሉ፣ በዚህም ሁለቱ ቅርጾች በቀላሉ እንዲለዩ ያረጋግጣል።
-- `Frame::pack_adaptive_into`፦ ወደ ጠራሚው
-- `Frame::unpack`፦ ፍሬም ያልተጨመረበት መግባት በቀጥታ የቆራ ይሆናል፤ ፍሬም ያለው መግባት ግን ከተፈታ በኋላ የራሱን ባይቶች ይመልሳል።
+- `Frame::pack_adaptive`: አጭር ጭነቶችና ሊጫኑ የማይችሉ ጭነቶች እንደሆኑ ይመለሳሉ፤ በፍሬሙ ማጂክ ቁጥር የሚጀምሩ ጥሬ ጭነቶች ሁልጊዜ ፍሬም ይደረጋሉ፣ ይህም ሁለቱን ቅርጾች ለመለየት ያረጋግጣል።
+- `Frame::pack_adaptive_into`: ወደ ተጠቃሚው ቡፈር ይጽፋል እና የማጫን ቡፈሩን በተለየ `scratch` አማካይነት እንደገና ይጠቀማል፤ ተመሳሳይ መጠን ያላቸውን በተደጋጋሚ ሲጫን፣ ቡፈሩን እንደገና ዜሮ አያደርግም።
+- `Frame::unpack`: ፍሬም ያልተደረገውን ግብዓት በቀጥታ ይወስዳል፤ ፍሬም የተደረገውን ግብዓት ደግሞ ይጫናል እና እንደ የተቀበለ ባይቶች ይመልሳል።

@@ -1,60 +1,60 @@
 # anydb_cli
 
-`anydb` yw mynediad unedig y CLI i anydb: mae'n gleient rhyngweithiol PostgreSQL v3 a gyflwynwyd yn Rust pur, ac yn offeryn un-stop ar gyfer gweithredu tenantiaid, cronfeydd data, cymeriadau, copïo a thalu. Enw'r ffeil binedig yw `anydb`, a'r crate yw `anydb_cli`; heb ddibynnu'n bwriadol ar `app/embed`, gellir ei adeiladu ochr yn ochr â'r injan fewnosodedig.
+Mae `anydb` yn bwynt mynediad unedig ar y llinell orchymyn ar gyfer anydb: mae'n gliaint rhyngweithiol Rust pur ar gyfer PostgreSQL v3 ac yn offeryn gweithrediadau un-stop ar gyfer sefydliadau, cronfeydd data, rolau, atgynhyrchu a thaliadau. `anydb` yw enw'r deunydd gweithredadwy, `anydb_cli` yw enw'r crate, ac mae'n osgoi dibynnu ar `app/embed` yn fwriadol fel y gellir ei lunio ar y cyd â'r injan fewnosodedig.
 
-Mae'r haen protocol yn ail-ddefnyddio'n uniongyrchol fframio a thryloywder TLS o [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), yn ogystal â phacynau cychwyn, SCRAM-SHA-256, a chodio/dadgodio `RowDescription` a `DataRow` o [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Mynediad at y keyspace a gorchmynion archwilio drwy PD HTTP API v2, heb angen cychwyn gweithrediad cleient TiKV.
+Mae'r haen protocol yn aildefnyddio'n uniongyrchol y fframio a'r cludiant TLS o [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), ynghyd â phacynnau cychwyn, SCRAM-SHA-256, `RowDescription` a chodio/dadgodio `DataRow` o [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Gellir cyrchu gorchmynion y gofod allweddion a'r prawf iechyd trwy API HTTP PD v2 heb orfod cychwyn amgylchedd rhedeg cleient TiKV.
 
 ## Nodweddion
 
-- Yn y weithrediad un-gronyn `hio`, caiff cysylltiadau, TLS a gofynion PD HTTP eu cwblhau ar y gronyn presennol, heb gyflwr a rennir rhwng threadiau.
-- Mae `clap_args` yn gyfrifol am ddadansoddi'r llinell gorchymyn, gan gefnogi `--version` / `--help` awtomatig; mae gan bob is-orchymyn dudalen help ar wahân.
-- Mae `serde_nt` yn darllen cyfluniadau NestedText; mae'r blaenoriaeth yn sefydlog: llinell gorchymyn > amgylcheddau > `.nt` > gwerthoedd rhagosodedig.
-- Mae dilysiad yn cefnogi cleartext, MD5 a SCRAM-SHA-256 (RFC 5802 / 7677).
-- Mae `--sslmode disable|allow|prefer|require|verify-ca|verify-full` a `--no-tls` yn rheoli diogelwch y tryloywder; `--no-tls` sydd â'r flaenoriaeth uchaf.
-- Mae'r canlyniadau'n cael eu cynhyrchu'n unffurf fel tablau aliniad, CSV neu JSON; yn JSON, cadwir mathau gwreiddiol cyfanrifau, rhifau ffloat a gwerthoedd manwl, tra bod y gweddill yn cael eu cynhyrchu fel strignoedd.
-- Pan fydd `42501` yn cael ei ddychwelyd gan y gweinydd, mae'r broses yn gadael gyda chod an-nol ac yn printio HINT y gellir ei weithredu.
+- Ar amgylchedd rhedeg `hio` un-gryn, caiff cysylltiadau, TLS a gofynion HTTP PD eu trin i gyd ar y gryn presennol, heb ddata rhannu rhwng traciau.
+- Mae `clap_args` yn trin dadansoddiad y llinell orchymyn ac yn cefnogi `--version` / `--help` awtomatig; mae gan bob is-orchymyn ei dudalen help benodol ei hun.
+- Mae `serde_nt` yn darllen cyfluniad NestedText; mae'r blaenoriaeth yn sefydlog: llinell orchymyn > newidynnau amgylchedd > `.nt` > rhagolygon.
+- Mae dilysiad yn cefnogi testun clir, MD5 a SCRAM-SHA-256 (RFC 5802 / 7677).
+- Mae `--sslmode disable|allow|prefer|require|verify-ca|verify-full` a `--no-tls` yn rheoli diogelwch y cludiant; `--no-tls` sydd â'r flaenoriaeth uchaf.
+- Cynhyrchir canlyniadau'n gyson fel tablau aliniadol, CSV neu JSON; yn JSON, mae cyfanrifau, rhifau pellfach a gwerthoedd manwl yn cadw eu mathau gwreiddiol, tra bo pob gwerth arall yn cael ei allbynnu fel llythrennau.
+- Pan fydd `42501` yn cael ei ddychwelyd gan y gweinydd, mae'r broses yn mynd i ben â chod nad yw'n sero ac yn printio HINT y gellir ei weithredu.
 
-## Adeiladu a rhedeg
+## Lluniadu a Rhedeg
 
 ```bash
 cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Gellir hefyd ei redeg yn uniongyrchol:
+Gallwch hefyd ei redeg yn uniongyrchol:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
 ```
 
-## Dewisiadau cyffredinol
+## Dewisiadau Cyffredinol
 
 | Dewis | Disgrifiad |
 | --- | --- |
-| `--host <HOST>` | Cyfeiriad PostgreSQL / anydbd, rhagosodedig `127.0.0.1` |
-| `--port <PORT>` | Port, rhagosodedig `5432` |
-| `--user <USER>` | Cymeriad mewngofnodi, gellir ei ysgrifennu fel `role@tenant` |
-| `--password <PASSWORD>` | Cyfrinair; os na roddir, darllenir o `PGPASSWORD` |
-| `--database <DATABASE>` | Cronfa ddata darged |
-| `--tenant <TENANT>` | Tenant y sesiwn; yn cael blaenoriaeth dros y tenant yn `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | Rhagflaen keyspace API v2, rhagosodedig `anydb` |
-| `--pd <PD>` | Cyfeiriad PD HTTP, rhagosodedig `127.0.0.1:2379` |
+| `--host <HOST>` | Cyfeiriad PostgreSQL / anydbd, rhagolwg `127.0.0.1` |
+| `--port <PORT>` | Port, rhagolwg `5432` |
+| `--user <USER>` | Rôl mewngofnodi, y gellir ei ysgrifennu fel `role@org` |
+| `--password <PASSWORD>` | Cyfrinair; os na ddarperir un, darllenir `PGPASSWORD` |
+| `--database <DATABASE>` | Cronfa ddata dargedu |
+| `--org <ORG>` | Org sesiwn; mae'n cael blaenoriaeth dros yr org yn `role@org` |
+| `--keyspace-prefix <PREFIX>` | Rhagflaen gofod allweddion API v2, rhagolwg `anydb` |
+| `--pd <PD>` | Cyfeiriad HTTP PD, rhagolwg `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Gorfodi cleartext, anwybyddu `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`, rhagosodedig `table` |
-| `--config <PATH>` | Darllen ffeil cyfluniadu `.nt` |
+| `--no-tls` | Gorfod defnyddio testun clir, gan anwybyddu `sslmode` |
+| `--format <FORMAT>` | `table`, `json`, `csv`; rhagosodedig `table` |
+| `--config <PATH>` | Darllen ffeil gosodiad `.nt` |
 
-Bydd `--keyspace-prefix` a roddir yn benodol yn cael ei anfon fel y paramedr cychwyn `keyspace` i anydbd, a bydd hefyd ar gael i is-orchmynion `keyspace` / `doctor` wrth fynediad at PD API v2.
+Mae `--keyspace-prefix` a ddarperir yn benodol yn cael ei anfon i anydbd fel y paramedr cychwyn `keyspace`, ac ar yr un pryd yn cael ei ddefnyddio gan y is-gyfarwyddiadau `keyspace` / `doctor` i gael mynediad at API v2 y PD.
 
-Mae llywio mewngofnodi yn cyd-fynd â `pg/server`:
+Mae llywio mewngofnodi yn gyson â `pg/server`:
 
-1. Mae `--tenant` yn cael ei drosglwyddo drwy'r paramedr cychwyn `tenant` a `options=-c tenant=...`.
-2. Mae `--user role@tenant` yn anfon yr enw cymeriad cyfansawdd yn syth i'r gweinydd i'w ddehongli.
-3. Mae TLS SNI yn defnyddio `--host`; pan fydd tystiolaethau'n cael eu goruchafu yn ôl y confensiwn `<tenant>.domain`, bydd y gweinydd yn cael y tenant drwy'r label mwyaf chwith.
+1. Mae `--org` yn cael ei basio trwy'r paramedr cychwyn `org` a `options=-c org=...`.
+2. Mae `--user role@org` yn pasio enw'r rôl cyfansawdd yn uniongyrchol i'r gweinydd er mwyn ei ddatrys.
+3. Mae TLS SNI yn defnyddio `--host`; pan fydd tystysgrif yn drosi'r confensiwn `<org>.domain`, mae'r gweinydd yn datrys yr org o'r label mwyaf chwith.
 
-## Ffeiliau cyfluniadu
+## Ffeiliau Gosodiad
 
-Enghraifft o gyfluniad NestedText:
+Enghraifft gosodiad NestedText:
 
 ```nt
 host: db.internal
@@ -62,17 +62,17 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-Dim ond pan nad yw `tenant create` / `tenant set-timeout` yn cael unrhyw baramedr amsergorfforol yn benodol y defnyddir `default_tenant_timeout` fel gwerth cefndirol ar gyfer `statement_timeout`. Nid yw'r CLI yn gosod unrhyw derfyn uchaf cyffredinol; y terfyn terfynol yw'r gwerth an-nol lleiaf o'r pedair haen: tenant, cronfa ddata, cymeriad a sesiwn.
+Mae `default_org_timeout` yn gweithredu fel gwrthdroi ar gyfer `statement_timeout` dim ond pan nad oes unrhyw baramedrau amser-derfyn wedi'u nodi'n benodol yn `org create` / `org set-timeout`. Nid yw'r CLI yn gosod terfyn cenedlaethol caeth; y terfyn effeithiol yw'r gwerth ansero lleiaf ymhlith haenau'r org, y gronfa ddata, y rôl a'r sesiwn.
 
-## Is-orchmynion
+## Is-gyfarwyddiadau
 
 ### `shell`
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-Gellir ailadrodd `-c`. Yn y modd rhyngweithiol, mae `;` yn cloi'r gorchymyn, tra bod `\q`, `quit` a `exit` yn gadael. Mae `RowDescription` a `DataRow` yn cael eu dadansoddi'n uniongyrchol gan yr haen protocol; mae'r modd tabl yn casglu'r rhesi i gyfrifo lledau'r colofnau, ac mae CSV / JSON hefyd yn cael eu cefnogi.
+Mae `-c` yn ailadroddadwy. Yn y modd rhyngweithiol, mae datganiadau'n terfynu ar `;`, ac mae `\q`, `quit`, neu `exit` yn gorffen y sesiwn. Mae `RowDescription` a `DataRow` yn cael eu dehongli'n uniongyrchol gan haen y protocol; mae modd tabl yn casglu rhesi i gyfrifo lledau colofnau; mae CSV / JSON hefyd yn cael eu cefnogi.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-Mae `load` yn llwytho'n rhagosodedig; os nad yw'n bresennol, ychwanegir `--auto-create` i redeg `POST /pd/api/v2/keyspaces`. Pan nad yw'r cyflwr yn `ENABLED`, mae `state` yn dychwelyd cod gadael an-nol.
+Mae `load` yn cyflawni llwytho yn unig yn ddiofyn; os yw'r keyspace ar goll, ychwanegwch `--auto-create` i anfon gofyniad `POST /pd/api/v2/keyspaces`. Mae `state` yn dychwelyd cod allan ansero pan nad yw'r cyflwr yn `ENABLED`.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-Mae `tenant use` yn gweithredu `SET anydb.tenant` yn y sesiwn bresennol; ni chadwir ar ôl i'r broses gau, felly rhaid anfon `--tenant acme` yn benodol i orchmynion dilynol.
+Mae `org use` yn gweithredu `SET anydb.org` yn y sesiwn bresennol ac nid yw'n parhau ar ôl i'r broses ddod i ben; dylai gorchmynion dilynol basio `--org acme` yn benodol.
 
-Mae paramedrau amsergorfforol yn cefnogi'r ôl-ddodiadau `ms`, `s`, `m`, `h`, `d`, gan gynhyrchu `CREATE TENANT ... WITH (...)` neu `ALTER TENANT ... SET (...)`.
+Mae paramedrau amser-derfyn yn cefnogi'r ôlbenau `ms`, `s`, `m`, `h`, a `d`, gan gynhyrchu `CREATE ORG ... WITH (...)` neu `ALTER ORG ... SET (...)`.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Pan fydd `SET` yn mynd y tu hwnt i derfyn y tenant presennol, neu'n gosod y terfyn mewnol i `0`, mae'r gweinydd yn dychwelyd `42501`; mae'r CLI yn ei ddangos yn uniongyrchol ac yn awgrymu gostwng y gwerth neu gysylltu â `TenantAdmin`. Mae `RESET` yn gwneud i'r haen isod ail-ymgorffori terfyn y tenant.
+Pan fydd `SET` yn eithaf terfyn org presennol neu'n gosod terfyn mewn-org i `0`, mae'r gweinydd yn dychwelyd `42501`; mae'r CLI yn ei ddangos fel y mae ac yn awgrymu gostwng y gwerth neu gysylltu â `OrgAdmin`. Mae `RESET` yn achosi i'r haen plant ail-ymgorffori terfyn yr org.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Mae cymeriadau'n cael eu storio yn `SYS_META_ROLE` (tabl ffisegol 14), wedi'u hanatáu yn ôl tenant; ni ellir gweld cymeriadau â'r un enw mewn tenantiaid eraill. Mae `--conn-limit` a therfynau amsergorfforol hefyd yn cael eu cyfyngu gan y to tenant.
+Mae rolau'n cael eu storio yn `SYS_META_ROLE` (tabl ffisegol 14) ac yn cael eu hanhebannu yn ôl org; mae rôl â'r un enw'n anweledig mewn orgau eraill. Mae `--conn-limit` a therfynau amser-derfyn hefyd yn cael eu cyfyngu gan gae org.
 
 ### `repl`
 
@@ -143,41 +143,41 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` yn defnyddio pagio set allwedd yn ôl `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), gan gyfrifo'n llifol hash XOF penodol 256-bit (`ihash`) ar gyfer pob rhes, gyda defnydd cof O(1). Mae pob bloc yn cymharu nifer y rhesi a'r hash; pan ddaw'r gwahaniaeth cyntaf i'r amlwg, mae'n dangos nifer y rhesi a wiriwyd ac yn dychwelyd cod allgymorth heb-sero. Mae `--sslmode` / `--no-tls` yn cael eu cymhwyso i'r ddau ddiwedd ar yr un pryd.
+Mae `verify-sync` yn cyflawni paginio set allweddion drwy `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), gan gyfrifo llif hash XOF bendant 256-bit (`ihash`) yn ystod pob rhes ag O(1) o gof. Mae pob bloc yn cymharu nifer y rhesi a'r hash; pan fydd y cyntaf yn anghyfartal, mae'n allbynnu nifer y rhesi wedi'u gwirio ac yn dychwelyd cod allgymorth heb-sero. Mae `--sslmode` / `--no-tls` yn berthnasol i'r ddau ddiwedd ar yr un pryd.
 
-### `usage` / `billing`
-
-```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
-anydb billing current --format json
-anydb billing hourly --limit 24
-anydb billing export --kind daily --out daily.csv
-```
-
-Ymholiadau darllen-unig i `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` a `pg_billing_usage_daily`. Pan fo'r fformat cyffredinol yn `table`, mae `export` yn newid yn awtomatig i CSV; gellir defnyddio `--format json` i allforio JSON.
-
-### `doctor`
+### `defnydd` / `bilio`
 
 ```bash
-anydb doctor
-anydb --keyspace-prefix anydb doctor --format json
+anydb defnydd org
+anydb defnydd database --org-id 1
+anydb bilio presennol --format json
+anydb bilio awr --terfyn 24
+anydb bilio allforio --math dyddiol --allan daily.csv
 ```
 
-Yn gwirio, yn olynol, fersiwn PD, statws keyspace API v2, nifer y Rhanbarthau, rhestr y Storio (gan gynnwys `slow_score`, os yw PD yn ei darparu), a chysylltedd testun clir a phryniad `SSLRequest` ar borth PostgreSQL. Os methu canfod PD, TiKV (nifer y Rhanbarthau neu statws y Storio) neu PostgreSQL, neu os yw'r keyspace ar goll, heb ei alluogi, y Storio ar goll, wedi'i gladdu neu â `slow_score` uwch na 1, mae'n dychwelyd cod allgymorth heb-sero; mae'r canlyniadau diagnosis yn dal i gael eu dangos yn gyflawn.
+Ymholiadau darllen-unigol yn erbyn `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly`, a `pg_billing_usage_daily`. Mae `export` yn dychwelyd yn awtomatig i CSV pan fo'r fformat byd-eang yn `table`; defnyddiwch `--format json` i allforio fel JSON.
 
-## Esboniad TLS
+### `meddyg`
 
-- `disable`: anfon `StartupMessage` testun clir yn unig.
-- `allow`: anfon `StartupMessage` testun clir yn gyntaf; os gwrthodir gan y gweinydd (er enghraifft, gyda `28000`), mae'n ailgysylltu ac yn uwchraddio i TLS drwy `SSLRequest`. Cyson â libpq.
-- `prefer`: anfon `SSLRequest` yn gyntaf; os derbynir gan y gweinydd, mae'n uwchraddio i TLS; os gwrthodir neu fethu'r llawesgyswllt, mae'n dychwelyd i destun clir.
-- `require`: rhaid uwchraddio i TLS, ond heb wirio'r tystiolaeth (cyson â semantig libpq).
-- `verify-ca`: gwirio cadwyn y tystiolaeth ond heb wirio enw'r gwesteiwr; `verify-full`: gwirio'r gadwyn a enw'r gwesteiwr ynghyd. Mae'r tystiolaeth wreiddiol yn cael ei darllen yn gyntaf o `SSL_CERT_FILE`; os na, mae'n archwilio pelydrau system cyffredin (llwybrau Debian, RHEL, Alpine ac ati) yn dilynol, ac yn y pen draw'n dychwelyd i'r cyfeiriadur `SSL_CERT_DIR`.
+```bash
+anydb meddyg
+anydb --keyspace-prefix anydb meddyg --format json
+```
 
-## Terfynau hysbys
+Yn gwirio'n dilynol fersiwn PD, statws y keyspace API v2, nifer y Rhanbarthau, rhestr y Storio (gan gynnwys `slow_score` os yw PD wedi'i darparu), a chysylltedd testun plaen ynghyd â phryniad `SSLRequest` ar borth PostgreSQL. Dychwelir cod allan nad yw'n sero pan fydd ymholiadau i PD, TiKV (nifer y Rhanbarthau neu statws y Storio), neu PostgreSQL yn methu, neu pan fydd keyspace ar goll neu wedi'i analluogi, Storio all-lein neu wedi'i glirio, neu pan fydd `slow_score` yn fwy na 1; cynhyrchir yr holl allbwn diagnostig o hyd.
 
-- Mae `repl slot-status` yn dangos LSN gwreiddiol `pg_replication_slots`; mae oedi pen-dra-phen `pgoutput` a `ResolvedTs` TiKV yn gofyn am gysylltiad uniongyrchol â TiKV/CDC, ac nid yw'r CLI hwn yn creu'r cysylltiad hwnnw.
-- Mae `doctor` yn rhoi gwybodaeth am PD, keyspace, cyfanswm y Rhanbarthau, iechyd y Storio (gan gynnwys `slow_score` a ddatgelir gan PD) a hygyrchedd borth PG; mae dosbarthiad Rhanbarthau pob tabl a phwyntiau poeth yn gofyn am gyfyngiadau ystadegol PD ychwanegol.
+## Nodiadau TLS
+
+- `disable`: Anfonir `StartupMessage` testun plaen yn unig.
+- `allow`: Anfonir `StartupMessage` testun plaen yn gyntaf; os yw'r gweinydd yn ei wrthod (e.e., `28000`), mae'n ailgysylltu ac yn uwchraddio i TLS trwy `SSLRequest`. Cyson â libpq.
+- `prefer`: Anfonir `SSLRequest` yn gyntaf; mae'n uwchraddio i TLS os yw'r gweinydd yn ei dderbyn, ac yn dychwelyd i destun plaen os yw'n cael ei wrthod neu os yw'r llawsgyfarwydd yn methu.
+- `require`: Mae uwchraddio TLS yn orfodol, ond nid yw'r tystysgrif yn cael ei dilysu (cyson â semantig libpq).
+- `verify-ca`: Dilysir cadwyn y tystysgrif ond nid yr enw gwefan; `verify-full`: dilysir y gadwyn a'r enw gwefan. Darllenir y tystysgrif wreiddiol o `SSL_CERT_FILE` yn gyntaf; fel arall, archwilir pecynnau system cyffredin (Debian, RHEL, Alpine, a llwybrau eraill) yn dilynol, gyda dychweliad terfynol i'r cyfeiriadur `SSL_CERT_DIR`.
+
+## Cyfyngiadau hysbys
+
+- Mae `repl slot-status` yn cynhyrchu'r LSN craidd o `pg_replication_slots`; mae oedi pen i ben ar gyfer `pgoutput` a `ResolvedTs` TiKV yn gofyn am gysylltiad uniongyrchol â rhugl TiKV/CDC, nad yw'r CLI hwn yn ei sefydlu.
+- Mae `doctor` yn adrodd am PD, keyspace, cyfanswm nifer y Rhanbarthau, iechyd y Storio (gan gynnwys `slow_score` a ddatgelir gan PD), a hygyrchedd porth PG; mae dosbarthiad Rhanbarthau fesul tabl a chanfod pwyntiau poeth yn gofyn am ryngwynebau ystadegol PD ychwanegol.
 
 ## Profion
 
@@ -185,10 +185,10 @@ Yn gwirio, yn olynol, fersiwn PD, statws keyspace API v2, nifer y Rhanbarthau, r
 CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 ```
 
-Cwmpas y profion:
+Cludadwy profion:
 
-- Dadansoddiad `clap_args`, blaenoriaeth gosodiadau `serde_nt`, fformatio `--sslmode` / `--no-tls` a `role@tenant` i'r targed.
-- Cynhyrchu SQL, dadansoddiad o hyd, fformatio JSON/CSV a'r rhesymeg ar gyfer rhannu hashiau'n flociau.
-- Gwrando ysgafn PG Wire a sefydlwyd gyda `pg/net`: dilysu testun clir a SCRAM-SHA-256, `shell -c`, `billing current`, DDL `tenant create` yn eu ffurf wreiddiol, a thrwyddo `42501`.
-- Pan fo `sslmode=allow` yn cael ei wrthod fel testun clir gan `28000`, mae'n ailgysylltu ac yn uwchraddio i TLS; os methu `hash_page`, gellir aildefnyddio'r cysylltiad.
-- Efelychu terfynau PD a PG i wirio bod `doctor` yn dychwelyd cod allgymorth heb-sero pan fydd Storio ar goll neu dan bwysau uchel, pan fydd nifer y Rhanbarthau ar goll, neu pan fydd TLS angenrheidiol yn cael ei wrthod.
+- Dadansoddiad `clap_args`, blaenoriaeth gosodiad `serde_nt`, `--sslmode` / `--no-tls`, a fformatio targed `role@org`.
+- Genreiddio SQL, dadansoddiad hyd, fformatio JSON/CSV, a rhesymeg rhannu hash.
+- Ymatebydd PG Wire ysgafn wedi'i adeiladu ar wrandawyr `pg/net`: dilysu testun plaen a SCRAM-SHA-256, `shell -c`, `billing current`, `org create` dilysu trosglwyddo DDL, a throsglwyddo `42501`.
+- Mae `sslmode=allow` yn ailgysylltu ac yn uwchraddio i TLS ar ôl i destun plaen gael ei wrthod â `28000`; mae'r cysylltiad yn aileddefnyddiadwy ar ôl gwall `hash_page`.
+- Simiwir y pwyntiau terfyn PD a PG i wirio a yw `doctor` yn dychwelyd cod allan nad yw'n sero pan fydd Storfa all-lein neu'n orlwytho, pan fydd nifer y Rhanbarthau ar goll, neu pan fydd TLS angenrheidiol yn cael ei wrthod.

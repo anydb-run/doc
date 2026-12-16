@@ -1,10 +1,10 @@
 # anydb_expr
 
-Navenda derbirînên skaler ên paqij a hesabkirinê ji bo anydb.
+Navenda derbirînên skaler a hesabkirina paqij a anydb.
 
-Derbirîn tên kompîlekirin bo parçeyên rastxet `ExprIr`; heman IR hem nirxandina yek-rêzî ya bê veqetandin û hem jî nirxandina mîkro-batçî ya stûnî ya li ser `fearless_simd` dimeşîne. Fonksiyonên hundirîn skalerên gelemperî yên PostgreSQL 19, hejmarên berfirehkirî û JSONB vedihewînin.
+Derbirîn tên kompîlekirin bo parçeyeke rast a `ExprIr`; heman IR hem nirxandina yek-rêzî ya bê veqetandina bîranînê û hem jî nirxandina mîkro-komên stûnî ya li ser `fearless_simd` dimeşîne. Fonksiyonên hundirîn skalerên hevpar ên PostgreSQL 19, hejmarên berfirehkirî û JSONB dihewînin.
 
-Bêyî girêdayîbûna bi analîzkerekî, pirtûkxaneyekê an motora depokirinê re, dikare ji derveyî girêdana daneyan jî li derve bixebite.
+Ew tu girêdayîbûnek bi parser, katalog an jî motora depokirinê re nîne û dikare bêyî girêdana bingehdaneyê ji derve bixe ka.
 
 ## Bikaranîn
 
@@ -12,7 +12,7 @@ Bêyî girêdayîbûna bi analîzkerekî, pirtûkxaneyekê an motora depokirinê
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Derbirîna sabît: 2 + 3, rasterast di beşa tenê-xwendinê de tê bicihkirin.
+// Derbirîna sabît: 2 + 3, rasterast di beşa tenê-xwendinê de dimîne.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -28,7 +28,7 @@ const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Nirxandina yek-rêzî: nirxên stûnan ji konteksta nirxandinê tên peydakirin.
+// Nirxandina yek-rêzî: nirxên stûnan ji aliyê konteksta nirxandinê ve tên dabînkirin.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Nirxandina stûnî: heman IR mîkro-batçan filtre dike û vektora hilbijartinê nû dike.
+// Nirxandina stûnî: heman IR mîkro-komekê parzûn dike û vektora hilbijartinê nû dike.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Mînaka temam di `examples/expr.rs` de ye.
+Bo nimûneyeke temam, binêre `examples/expr.rs`.
 
 ## Taybetmendî
 
-Di rewşa standard de tu taybetmendiya dialektê nayê çalak kirin; tenê navenda skaler a bêalîgir a dialektê û semantîka PostgreSQL tên kompîlekirin.
+Bi awayê bingehîn, tu taybetmendiyên dialektan nayên çalak kirin; tenê navenda skaler a bê girêdayîbûna dialektê û semantîka PostgreSQL tên kompîlekirin.
 
-- `pg`: Semantîka PostgreSQL û nirxandina daxistina şertan.
-- `mariadb`: Hesabkirina MariaDB, `ENUM`/`SET`, `YEAR`, veguhertina metnê ya vektorî, JSON û modûla `MATCH AGAINST`.
-- `oracle`: Fonksiyonên taybet ên Oracle, di nav de `NVL`, `DECODE`, `TO_CHAR`, dîrok û şaxên rêgezî.
+- `pg`: Semantîka PostgreSQL û diyarkirina pushdown.
+- `mariadb`: Hesabkirina MariaDB, `ENUM`/`SET`, `YEAR`, veguherandina metna vektorî, JSON û modula `MATCH AGAINST`.
+- `oracle`: Fonksiyonên taybet ên Oracle, di nav de `NVL`, `DECODE`, `TO_CHAR`, û şaxên dîrok û îfadeyên asayî.
 
-Her crate-a jorîn tenê dialektê ku bi rastî bi nirxandina xwe re tê bikaranîn çalak dike; ji ber vê yekê Valkey û avakirina rûyê kontrolê derbirînên dialektê yên SQL kompîle nakin.
+Her crateya jorve tenê ew dialektên ku bi rastî dinirxîne çalak dike; ji ber vê yekê, avakirinên Valkey û planea kontrolê derbirînên dialektên SQLê kompile nakin.
 
-## Navgîn
+## Navbir
 
-- `ExprIr`, `ExprId`, `ExprNode`: Darê derbirînê yê rastxet; girêk û parametre di du parçeyan de tên hilanîn, û sabîtên `'static const` û kêmkirina di dema kompîlasyonê de piştgirî dikin.
-- `EvalCtx`, `eval_row`: Nirxandina yek-rêzî; bi çarçoveya stakê ya sabît bi awayê dubarekirinê tê meşandin, û hesabkirin û berawirdkirin tu veqetandinê nake.
-- `eval_batch`, `eval_batch_project`: Nirxandina mîkro-batçî ya stûnî; filtrekirin û projeksiyona hesabkirina `int4` bi SIMD tê meşandin, `SelVec` tê nûkirin, û encam bi nirxandina yek-rêzî re yek e.
-- `can_cast`, `type_class`: Matrisa veguhertinê ya di dema kompîlasyonê de, ku veguhertinên veşartî, tayînkirinê û eşkere ji hev cuda dike.
-- `FuncId`, `FUNC_BY_NAME`: Tomara fonksiyonên hundirîn bi heşkirina bêkêmasî ya `phf`.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: Nirxandina semantîka daxistina TiKV; li gorî bin-derbirînên hevpar ên `ExprIr` bi bîranîna encaman tê kirin, û aloziya wê `O(V + E)` e.
-- `SchemaHint`, `ColumnHint`: Tîpa statîk a stûn û parametran, hûrbîna `numeric` û rêgezên rêzkirina metnê.
+- `ExprIr`, `ExprId`, `ExprNode`: darikeke ekspresyonê ya rast ku tê de girêk û arguman di du sliceyên cuda de tên hilanîn; ew sabîteyên `'static const` û komkirina di dema kompilasyonê de piştgirî dike.
+- `EvalCtx`, `eval_row`: nirxandina yek-rêzî ku bi awayekî dubareker li ser frameyeke stackê ya sabît tê pêkanîn; hesabkirin û berawirdkirin tu veqetandin çênakin.
+- `eval_batch`, `eval_batch_project`: nirxandina mîkro-batçê ya stûnî; parzûnkirin û projeksiyonên hesabkirinê yên `int4` SIMDê bi kar tînin, `SelVec` nû dikin û encamên lihevhatî bi nirxandina yek-rêzî re hilberînin.
+- `can_cast`, `type_class`: matrîseke veguherandinê ya dema kompilasyonê ku veguherandinên veşartî, taybetmendî û eşkere ji hev cuda dike.
+- `FuncId`, `FUNC_BY_NAME`: tomarahiya fonksiyonên hundirîn ku hashinga bêkêmasî ya `phf` bi kar tîne.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: diyarkirina semantîka pushdownê ya TiKV, ku li ser bin-ekspresyonên hevpar di `ExprIr` de bi alozbûna `O(V + E)` tê memoizekirin.
+- `SchemaHint`, `ColumnHint`: cureya statîk, rastbûna `numeric` û hevgirtina nivîsê ji bo stûn û parametran.
 
 ## Fonksiyonên hundirîn
 
-- Metn: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; lêgerîna binmetnê li ser `memchr::memmem` bingeh e.
-- Rêgez: Tenê operatorên rêgezî yên bikarhêner û fonksiyonên `regexp_*` `regex` û `fancy-regex` bi kar tînin.
+- Strîng: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; lêgerîna binstrîngê bi `memchr::memmem` tê piştgirîkirin.
+- Rêjûlên normal: tenê operatorên regexê yên ji aliyê bikarhêner ve hatine diyarkirin û fonksiyonên `regexp_*` `regex` û `fancy-regex` bi kar tînin.
 - Dem û UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, herwiha `uuidv4` û `uuidv7`.
-- JSONB: Fonksiyonên têkildarî `->`, `->>`, `#>`, `#>>`, `@>`, `?`, li ser `sonic-rs` bingehkirî.
-- Hesabkirin û heşkirin: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` û hwd.
-- Vektor: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mîkro-navend bi `VectorFloat32` ya TiKV re yek e.
-- Kontrola zêdebûna kapasîteyê û dabeşkirina bi sifirê ji bo hejmarên berfirehkirî yên `i8` heta `u128` bi `anydb_int` re tê spartin.
+- JSONB: fonksiyonên lihevhatî bi `->`, `->>`, `#>`, `#>>`, `@>`, û `?` re, ku bi `sonic-rs` tên piştgirîkirin.
+- Matematîk û hashing: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32`, û hîn zêdetir.
+- Vektor: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mîkro-kernê bi `VectorFloat32` ya TiKV re lihevhatî ye.
+- Kontrolên zêdebûnê û parvekirina bi sifirê ji bo hejmarên berfirehkirî (`i8` heta `u128`) tên spartin `anydb_int`.
 
-## Daxistina TiKV
+## Pushdownê TiKV
 
-- `ExactPushable`: Operatorên ku semantîka wan bi tevahî hevaheng e, di nav de mantiqa sê-nirxî, `IS NULL`, berawirdkirina hejmarên tam û bînarî ya bi dirêjahiya sabît, `vec_l2_norm` û `vec_dims`.
-- `GuardPushable`: Tenê piştî ku qata pêkanînê şertan piştrast dike dikare were daxistin. Operatorên xal-veqetandî daxwaz dikin ku arguman û encam sînordar bin; dabeşkirina hejmarên tam daxwaz dike ku parvekar ne-sifir be û encam zêde nebe; dûrahiyên vektorî daxwaz dikin ku berhevkirina `f32` zêde nebe; dûrahiya kosînusê herwiha daxwaz dike ku vektor ne-sifir be; `numeric` jî daxwaz dike ku hûrbîn ji 38 zêdetir nebe.
-- `LocalOnly`: Operatorên ku nikarin bi TiKV re hevaheng bimînin, wek veguhertina xal-veqetandî bo hejmarên tam, `numeric`-ên bê-sînor an yên ji 38 hûrbîn zêdetir, `~`/`~*` yên rêgezî, rêgezên rêzkirinê yên ne-C, `JSONB` û `INET`; herwiha literalên `Int128`/`Uint128`/`Uuid` û parametreyên neguhertî ku kompîlera TiPB nikare pêk bîne.
+- `ExactPushable`: operatorên ku semantîka wan bi TiKV re bi tevahî wekhev e, di nav de mantiqa sê-nirxî, `IS NULL`, berawirdkirinên hejmarî û binaryên bi dirêjahiya sabît, `vec_l2_norm`, û `vec_dims`.
+- `GuardPushable`: tenê piştî ku qata çalakirinê şertên pêwîst îspat dike, dikare were şandin. Operatorên hejmarên xwedî nokta divê operand û encamên wan dawîdar bin; dabeşkirina hejmarên tam divê dabeşkerê ne-sifir û qismeteke ku zêde dernekeve hebe; operatorên dûrahiya vektoran divê komkirina `f32` zêde dernekeve; dûrahiya kosînusê herwiha vektorên ne-sifir dixwaze; divê rastbûna `numeric` ji 38 xaneyan zêdetir nebe.
+- `LocalOnly`: operatorên ku nikarin bi TiKV re hevaheng bimînin, wek veguherandina xwedî-nokta bo hejmarên tam, nirxên `numeric` ên bê sînor an ji 38 xaneyan zêdetir, regex `~`/`~*`, collationên ne-C, `JSONB` û `INET`, herwiha literalên `Int128`/`Uint128`/`Uuid` û parametreyên ne-guherandî ku kompîlatora TiPB nikare wan derxe.
 
 ## Semantîk
 
-- Mantiqa sê-nirxî: `AND` û `OR` bi şertan kurt dibin; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` bi PostgreSQL re yek in.
-- Zêdebûna kapasîteyê `22003` vedigere, dabeşkirina bi sifirê jî `22012` vedigere.
-- Filtrekirina batçî tenê rêzên ku encama wan `TRUE` e dihêle; vektorên hilbijartinê yên heyî bi awayê bitî têne hevberdan.
+- Lojîka sê-nirxî: `AND` û `OR` kurt-dorpêç dikin; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` û `NULLIF` li gorî semantîka PostgreSQL dixebitin.
+- Zêde derketin `22003` vedigere; dabeşkirina bi sifir re `22012` vedigere.
+- Fîlterkirina komî tenê rêzên ku encama wan `TRUE` e diparêze; vektoreke hilbijartinê ya heyî bi awayê bitî tê perçiqandin.

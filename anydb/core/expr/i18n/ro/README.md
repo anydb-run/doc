@@ -1,10 +1,10 @@
 # anydb_expr
 
-Nucleul de expresii scalare pur computaționale al anydb.
+Kernelul de expresii scalare pentru calcul pur al anydb.
 
-Expresiile sunt compilate într-o secvență plată `ExprIr`; același IR alimentează simultan evaluarea pe o singură linie fără alocări și evaluarea pe micro-loturi pe coloane, bazată pe `fearless_simd`. Funcțiile integrate acoperă funcțiile scalare frecvent utilizate în PostgreSQL 19, tipurile întregi extinse și JSONB.
+Expresiile sunt compilate într-o secțiune plată de `ExprIr`; același IR alimentează atât evaluarea pe un singur rând fără alocare de memorie, cât și evaluarea coloanară pe micro-loturi bazată pe `fearless_simd`. Funcțiile încorporate acoperă funcții scalare comune din PostgreSQL 19, numere întregi extinse și JSONB.
 
-Nu depinde de parser, de catalog sau de motorul de stocare; poate rula offline, fără o conexiune la baza de date.
+Nu depinde de un parser, catalog sau motor de stocare și poate rula offline, fără o conexiune la o bază de date.
 
 ## Utilizare
 
@@ -12,7 +12,7 @@ Nu depinde de parser, de catalog sau de motorul de stocare; poate rula offline, 
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Expresie constantă: 2 + 3, rezidă direct în secțiunea read-only.
+// Expresie constantă: 2 + 3, stocată direct în segmentul de tip read-only.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Reducerea la constantă se finalizează în timpul compilării.
+// Împăturirea constantelor este finalizată la momentul compilării.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Evaluare pe o singură linie: valorile coloanelor sunt furnizate de contextul de evaluare.
+// Evaluare pe un singur rând: valorile coloanelor sunt furnizate de contextul de evaluare.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Evaluare pe coloane: același IR filtrează micro-loturile și actualizează vectorul de selecție.
+// Evaluare coloanară: același IR filtrează un micro-lot și actualizează vectorul de selecție.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Exemplul complet se află în `examples/expr.rs`.
+Consultați `examples/expr.rs` pentru un exemplu complet.
 
-## Caracteristici
+## Funcționalități
 
-În mod implicit, nu este activată nicio caracteristică specifică dialectului; se compilează doar nucleul scalar independent de dialect și semantica PostgreSQL.
+În mod implicit, nu sunt activate funcționalități specifice niciunui dialect; sunt compilate doar kernelul scalar agnostic față de dialect și semantica PostgreSQL.
 
-- `pg`: Semantica PostgreSQL și determinarea deducerii.
-- `mariadb`: Aritmetica MariaDB, `ENUM`/`SET`, `YEAR`, conversia text-vector, JSON și modulul `MATCH AGAINST`.
-- `oracle`: Funcții specifice Oracle, inclusiv `NVL`, `DECODE`, `TO_CHAR`, date și ramificări regulate.
+- `pg`: Semantica PostgreSQL și determinarea pushdown-ului.
+- `mariadb`: Aritmetica MariaDB, `ENUM`/`SET`, `YEAR`, conversia textului vectorial, JSON și modulul `MATCH AGAINST`.
+- `oracle`: Funcții specifice Oracle, inclusiv `NVL`, `DECODE`, `TO_CHAR`, ramuri pentru date și expresii regulate.
 
-Fiecare crate de nivel superior activează doar dialectul pe care îl evaluează efectiv; prin urmare, build-urile Valkey și ale planului de control nu compilează expresii de dialect SQL.
+Fiecare crate din amonte activează doar dialectele pe care le evaluează efectiv; prin urmare, build-urile Valkey și control-plane nu compilează expresii de dialect SQL.
 
 ## Interfețe
 
-- `ExprIr`, `ExprId`, `ExprNode`: Arbore de expresii plat, cu nodurile și parametrii stocați separat în două secvențe; suportă constante `'static const` și reducere la compilare.
-- `EvalCtx`, `eval_row`: Evaluare pe o singură linie, executată iterativ cu un cadru de stivă fix; operațiile aritmetice și de comparație nu alocă memorie.
-- `eval_batch`, `eval_batch_project`: Evaluare pe micro-loturi pe coloane; filtrarea și proiecția aritmetică `int4` folosesc SIMD, actualizând `SelVec`; rezultatul este identic cu cel al evaluării pe o singură linie.
-- `can_cast`, `type_class`: Matrice de conversie la compilare, care distinge între conversii implicite, de atribuire și explicite.
-- `FuncId`, `FUNC_BY_NAME`: Registrul de funcții integrate bazat pe hash perfect `phf`.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: Determinarea semanticii de deducere TiKV, cu memorare pe subexpresii comune din `ExprIr`; complexitate `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: Tipuri statice pentru coloane și parametri, precizia `numeric` și regulile de sortare a textului.
+- `ExprIr`, `ExprId`, `ExprNode`: un arbore de expresii plat, în care nodurile și argumentele sunt stocate în două felii separate, suportând constante `'static const` și pliere la compilare.
+- `EvalCtx`, `eval_row`: evaluare pe un singur rând, executată iterativ pe un cadru de stivă fix; operațiile aritmetice și comparațiile nu efectuează alocări de memorie.
+- `eval_batch`, `eval_batch_project`: evaluare pe micro-loturi coloanare; filtrarea și proiecțiile aritmetice `int4` utilizează SIMD, actualizează `SelVec` și produc rezultate consistente cu evaluarea pe un singur rând.
+- `can_cast`, `type_class`: o matrice de conversie la compilare care distinge între conversii implicite, de atribuire și explicite.
+- `FuncId`, `FUNC_BY_NAME`: un registru de funcții integrate care utilizează hashing perfect `phf`.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: determinare a semanticii de pushdown TiKV, memoizată pentru subexpresiile comune din `ExprIr`, cu complexitate `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: tip static, precizie `numeric` și intercalare text pentru coloane și parametri.
 
 ## Funcții integrate
 
 - Șiruri de caractere: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; căutarea de subșiruri se bazează pe `memchr::memmem`.
-- Expresii regulate: Doar operatorul regulat definit de utilizator și funcțiile `regexp_*` folosesc `regex` și `fancy-regex`.
-- Timp și UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, precum și `uuidv4`, `uuidv7`.
-- JSONB: Funcțiile corespunzătoare `->`, `->>`, `#>`, `#>>`, `@>`, `?`, bazate pe `sonic-rs`.
-- Matematică și hash: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` etc.
-- Vectori: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; micro-nucleul este compatibil cu `VectorFloat32` din TiKV.
-- Verificările de depășire și de împărțire la zero pentru tipurile întregi extinse de la `i8` la `u128` sunt delegate lui `anydb_int`.
+- Expresii regulate: doar operatorii regex definiți de utilizator și funcțiile `regexp_*` utilizează `regex` și `fancy-regex`.
+- Dată și UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, precum și `uuidv4` și `uuidv7`.
+- JSONB: funcții corespunzătoare operatorilor `->`, `->>`, `#>`, `#>>`, `@>` și `?`, bazate pe `sonic-rs`.
+- Matematică și hashing: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` și altele.
+- Vectori: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; micro-nucleul este consistent cu `VectorFloat32` din TiKV.
+- Verificările de overflow și de împărțire la zero pentru întregi extinse (`i8` până la `u128`) sunt delegate către `anydb_int`.
 
-## Deducere TiKV
+## Pushdown TiKV
 
-- `ExactPushable`: Operatori cu semantică complet echivalentă: logică ternară, `IS NULL`, comparații între întregi și binare de lungime fixă, `vec_l2_norm` și `vec_dims`.
-- `GuardPushable`: Pot fi deduse doar după ce stratul de execuție demonstrează condițiile necesare. Operatorii în virgulă mobilă necesită ca operanzii și rezultatul să fie finiti; împărțirea între întregi necesită ca divizorul să fie nenul și câtul să nu depășească; distanțele vectoriale necesită ca acumularea `f32` să nu depășească; distanța cosinus necesită, de asemenea, vectori nenuli; `numeric` necesită ca precizia să nu depășească 38.
-- `LocalOnly`: Operatori care nu pot menține coerența cu TiKV: conversia din virgulă mobilă în întreg, `numeric` nelimitat sau cu peste 38 de biți, `~`/`~*` pentru expresii regulate, reguli de sortare non-C, `JSONB` și `INET`, precum și literele `Int128`/`Uint128`/`Uuid` și parametrii neremplațați pe care compilatorul TiPB nu îi poate implementa.
+- `ExactPushable`: operatori a căror semantică este pe deplin echivalentă cu cea din TiKV, inclusiv logica cu trei valori, `IS NULL`, comparații între întregi și binari de lungime fixă, `vec_l2_norm` și `vec_dims`.
+- `GuardPushable`: poate fi împins doar după ce stratul de execuție demonstrează condițiile necesare. Operatorii în virgulă mobilă necesită ca operanzii și rezultatele să fie finite; împărțirea întreagă necesită un divizor nenul și un cât care nu depășește limita; operatorii de distanță vectorială necesită ca acumularea în `f32` să nu depășească limita; distanța cosinus necesită, în plus, vectori nenuli; `numeric` necesită o precizie care nu depășește 38 de cifre.
+- `LocalOnly`: operatori care nu pot fi menținuți în concordanță cu TiKV, cum ar fi conversia din virgulă mobilă în întreg, valori `numeric` nelimitate sau cu peste 38 de cifre, regulile `~`/`~*`, interogările non-C, `JSONB` și `INET`, precum și literele `Int128`/`Uint128`/`Uuid` și parametrii neînlocuiți pe care compilatorul TiPB nu îi poate emite.
 
-## Semantică
+## Semantica
 
-- Logică ternară: `AND` și `OR` scurtează evaluarea; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` sunt consistente cu PostgreSQL.
-- Depășirea returnează `22003`, iar împărțirea la zero returnează `22012`.
-- Filtrarea în lot păstrează doar rândurile al căror rezultat este `TRUE`; vectorul de selecție existent este intersectat pe biți.
+- Logica cu trei valori: `AND` și `OR` se opresc prematur; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` și `NULLIF` urmează semantica PostgreSQL.
+- Depășirea limitei returnează `22003`; împărțirea la zero returnează `22012`.
+- Filtrarea în lot păstrează doar rândurile al căror rezultat este `TRUE`; un vector de selecție existent este intersectat pe biți.

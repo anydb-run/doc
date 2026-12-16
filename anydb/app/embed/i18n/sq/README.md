@@ -1,20 +1,20 @@
 # anydb
 
-`anydb` është crate-i i motorit të integruar të anydb: brenda procesit ndërton «një bërthamë Infra/CDC/GC + N bërthama pune SQL», thërret drejtpërdrejt katalogun, ekzekutuesin dhe klientin TiKV, duke anashkaluar kodimin/dekodimin e PostgreSQL Wire.
+`anydb` është kabineti i motorit të integruar për anydb: ai bashkon “një bërthamë Infra/CDC/GC + N bërthama punëtore SQL” brenda të njëjtit proces, duke thirrur drejtpërdrejt katalogun, ekzekutuesin dhe klientin TiKV, duke anashkaluar kodimin/dekodimin e PostgreSQL Wire.
 
-Ai zgjidh dy lloje problemesh:
+Ai përballon dy kategori problemesh:
 
-- Aplikacionet ose testimet duhet të ekzekutojnë në të njëjtin proces një motor SQL real me shumë qira, pa sjellë barrë shtesë nga rrjeti dhe protokolli;
-- Procesi shërbimtar `anydbd` ka nevojë për një bazë të ripërdorshme të runtime-it: zgjedhja e bërthamave, lidhja, transmetimi i dështimeve ndërbërthamë, mbledhja e tarifimit dhe mbyllja e rregullt përqendrohen të gjitha këtu.
+- Aplikacionet ose testet duhet të ekzekutojnë një motor SQL real me shumë organizata në të njëjtin proces, pa shkaktuar barrë shtesë rrjeti ose protokoli;
+- Daemon-i `anydbd` ka nevojë për një substrat të përdorshëm runtime: zgjedhja e bërthamave, lidhja, transmetimi i pavlefshmërisë ndërbërthamore, agregimi i faturimit dhe mbyllja e rrjedhshme qendërizohen të gjitha këtu.
 
-## Fillimi i shpejtë
+## Fillim i shpejtë
 
 ```rust
 use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // Shto edhe 1 bërthamë Infra, gjithsej 3 bërthama
+cfg.worker_core_cnt = 2; // shton 1 bërthamë Infra, gjithsej 3 bërthama
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` ka vetëm një vend në telasin aktual. Krijimi i përsëritur kthen `Error::DuplicateInstance`; pas shkatërrimit të instancës së parë, mund të krijohet përsëri.
+`AnyDbInstance` ka vetëm një slot instance për çdo thread. Krijimi i dyfishuar kthen `Error::DuplicateInstance`; instance-ja mund të krijohet përsëri pasi ajo e parë të hiqet.
 
-## Llojet kryesore
+## Llojet e bërthamave
 
-- `AnyDbInstance`: zotëron një bërthamë Infra dhe `worker_core_cnt` bërthama pune; përgjigjet për zgjedhjen e bërthamave, transmetimin e renditur të dështimeve CDC, tarifimin dhe radhët e kontrollit.
-- `SessionHandle`: një dorëzë SQL e integruar `!Send`, e lidhur me reactor-in aktual. Urdhërat ekzekutohen përmes `anydb_parser -> anydb_plan -> anydb_exec`; tabelat virtuale sintezohen nga `anydb_sysview`, ndërsa `EXPLAIN` paraqitet nga `anydb_gen`; mbështet JOIN me shumë tabela, `WHERE`, agregimin, funksionet dritare, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, transaksionet e qarta dhe parametrat e zgjerimit të protokollit.
-- `PgTenantAuth`: analizë hyrjeje dhe pranim lidhjeje bazuar në `TenantPlane`; rrugëzon sipas rendit TLS SNI, parametrit `tenant`, `user@tenant` dhe qirasë parazgjedhur, ndërsa përmes `SYS_CONN_LEASE` zbaton kufijtë e numrit të lidhjeve në tri nivelet: qira, bazë të dhënash dhe rol.
-- `EmbedSqlSession`: implementon `SqlSessionSpi`, për ta drejtuar drejtpërdrejt nga `pg/server` mbi lidhjet PG Wire.
-- `EmbedReplBackend`: implementon `ReplBackend` të `pg/repl`; vendet dhe niveli i snapshot-it realizohen me compare-and-put atomik përmes transaksioneve optimiste Percolator, ndërsa rrjedha e ndryshimeve vjen nga CDC i të njëjtit keyspace.
-- `UsageFlushMsg`: feta tarifimi për `Copy`, të dërguar nga bërthamat e punës te bërthama Infra përmes `hio::chan`.
+- `AnyDbInstance`: zotëron bërthamën Infra dhe `worker_core_cnt` bërthama punëtore; përgjegjëse për zgjedhjen e bërthamave, transmetimin e renditur të pavlefshmërisë CDC, faturimin dhe radhët e kontrollit.
+- `SessionHandle`: një dorezë SQL e integruar `!Send`, e lidhur me reaktorin aktual. Deklaratat ekzekutohen përmes `anydb_parser -> anydb_plan -> anydb_exec`; tabelat virtuale sintezohen nga `anydb_sysview`, ndërsa `EXPLAIN` paraqitet nga `anydb_gen`. Mbështet JOIN me shumë tabela, `WHERE`, agregimin, funksionet dritare, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, transaksionet e qarta dhe parametrat e zgjeruar të protokollit.
+- `PgOrgAuth`: zgjidhja e identifikimit dhe pranimi i lidhjeve bazuar në `OrgPlane`, me rrugëtim sipas rendit TLS SNI, parametrit `org`, `user@org` dhe organizatës parazgjedhëse, si dhe zbatimi i kufizimeve të lidhjeve në nivelet e organizatës/databazës/rolit përmes `SYS_CONN_LEASE`.
+- `EmbedSqlSession`: implementon `SqlSessionSpi`, duke lejuar që `pg/server` ta drejtojë drejtpërdrejt përmes lidhjeve PG Wire.
+- `EmbedReplBackend`: implementon `ReplBackend` nga `pg/repl`; slot-et dhe shenjat e ujit të snapshot-it përdorin transaksione Percolator optimiste për compare-and-put atomik, me rrjedhën e ndryshimeve të marrë nga CDC i të njëjtit keyspace.
+- `UsageFlushMsg`: një copë faturimi `Copy` e dërguar nga bërthamat punëtore te bërthama Infra përmes `hio::chan`.
 
-## Kontrolli i veçorive
+## Portat e veçorive
 
-Veçoria `pg` aktivizon zinxhirin e plotë të ekzekutimit SQL, Tier-2, kërkimin e plotë të tekstit dhe aftësitë e ndarjes, si dhe tërheq varësi si `sql/*`, `anydb_fts` dhe `anydb_partition`; `mariadb`, `oracle` dhe `valkey` aktualisht regjistrojnë vetëm përshkruesit e tyre `EngineModuleSpi`, pa sjellë stivën SQL.
+Veçoria `pg` aktivizon zinxhirin e plotë të ekzekutimit SQL, Tier-2, kërkimin e plotë të tekstit dhe aftësitë e ndarjes, duke tërhequr varësi si `sql/*`, `anydb_fts` dhe `anydb_partition`; `mariadb`, `oracle` dhe `valkey` aktualisht regjistrojnë vetëm përshkruesit e tyre përkatës `EngineModuleSpi`, pa tërhequr shtresën SQL.
 
-Kur nevojitet vetëm një motor jashtë PostgreSQL, mund të përdoret `--no-default-features --features valkey` (ose `mariadb`, `oracle`): shtresa e integruar shpalos vetëm konfigurimin, përshkruesit e moduleve, treguesit e runtime-it dhe feta tarifimi; llojet SQL si `AnyDbInstance` dhe `EmbedSqlSession` nuk përfshihen në kompilim.
+Kur nevojitet vetëm një motor që nuk është PostgreSQL, përdorni `--no-default-features --features valkey` (ose `mariadb`, `oracle`): shtresa e integruar atëherë ofron vetëm konfigurimin, përshkruesit e moduleve, metrikat e kohës së ekzekutimit dhe segmentet e faturimit, ndërsa llojet SQL si `AnyDbInstance` dhe `EmbedSqlSession` përjashtohen nga kompilimi.
 
 ## Konfigurimi
 
-`AnyDbConfig` mbulon keyspace, zgjedhjen e bërthamave, work_mem, optimizimin e TiKV 9, kompresimin gRPC, koshin AutoID, TLS, shkrimin e tarifimit dhe mbajtësin e shtresës së ftohtë. Kur `pd_endpoint_li` është bosh, përdoret një grup mock determinist brenda procesit; kur nuk është bosh, lidhet me PD, analizon ose krijon keyspace, zbulon store dhe krijon një klient real TiKV.
+`AnyDbConfig` përfshin hapësirën e çelësave, përzgjedhjen e bërthamave, work_mem, rregullimin e TiKV 9, kompresimin gRPC, keshën AutoID, TLS, spastrimin e faturimit dhe mbajtësit e vendit për shtresën e ftohtë. Kur `pd_endpoint_li` është bosh, përdoret një klaster mock determinist brenda procesit; kur nuk është bosh, lidhet me PD-në, zgjidh ose krijon hapësirën e çelësave, zbulon magazinat dhe krijon një klient real TiKV.
 
-`tls_mode_explicit` regjistron nëse mënyra është caktuar qartë nga operatorët: vetëm mënyra e nxjerrë me inferencë përmirësohet në `allow` kur certifikatat janë të plota; `disabled` i caktuar qartë mbetet i pandryshuar. `auto_create_keyspace` kontrollon nëse keyspace krijohet kur mungon.
+`tls_mode_explicit` regjistron nëse mënyra është përcaktuar eksplicitisht nga operatori: vetëm një mënyrë e nxjerrur automatikisht promovohet në `allow` kur certifikatat janë të disponueshme, ndërsa një vlerë eksplicite `disabled` mbetet e pandryshuar. `auto_create_keyspace` kontrollon nëse hapësira e çelësave duhet të krijohet kur mungon.
 
-Kufizime kryesore:
+Kufizimet kryesore:
 
-- `default_tenant_timeout` është vetëm një model për fazën e krijimit të `CREATE TENANT`; vlera parazgjedhuse `0` do të thotë pa kufi; gjatë ekzekutimit nuk ekziston asnjë kufi i fortë global i kohëzgjatjes.
-- Koha e skadimit të seancës merr vlerën më të vogël jozero nga katër nivelet: qira, bazë të dhënash, rol dhe seancë; as `SET ... = 0` as vlerat jashtëzakonisht të mëdha nuk mund ta tejkalojnë kufirin jozero të shtresës së sipërme.
-- `autoid` ka si parazgjedhje `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768` dhe `max_step_i32 = 4096`.
-- `cold_store` është `None` si parazgjedhje.
+- `default_org_timeout` është vetëm një model kohor i krijimit për `CREATE ORG`; vlera parazgjedhëse `0` do të thotë pa kufi. Nuk ka kufi absolut të përgjithshëm të kohepushimit në kohën e ekzekutimit.
+- Kohepushimi i seancës përcaktohet duke marrë minimumin jo-zero nëpër nivelet e organizatës, bazës së të dhënave, rolit dhe seancës; `SET ... = 0` ose një vlerë e tepërt nuk mund të tejkalojë një kufi jo-zero të një niveli më të lartë.
+- `autoid` vlerat parazgjedhëse: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+- `cold_store` parazgjedh te `None`.
 
-## Semantika e ekzekutimit të urdhrave
+## Semantika e ekzekutimit të deklaratave
 
-- Një `SimpleQuery` mund të përmbajë shumë urdhra: `execute_simple` i ekzekuton një nga një sipas kufijve të urdhrave të dhënë nga parser-i, kthen rezultatin e secilit urdhër dhe ndalet te dështimi i parë. Një dështim brenda një transaksioni të qartë e kthen transaksionin aktual dhe e fut atë në gjendjen `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` mbajnë thellësinë e pikave të ruajtura brenda transaksionit aktual; jashtë transaksionit kthejnë `25P01`; `BEGIN ISOLATION LEVEL ...` hap një transaksion sipas nivelit të izolimit të kërkuar, ndërsa pjerrësia e shkrimit në transaksionet serializuese refuzohet gjatë komitit nga verifikimi i predikateve dhe kthen `40001`.
-- Kur një Portal i pezulluar përdoret për herë të parë me `Execute`, materializohen të gjitha rreshtat dhe ruhen në kosh; `Execute`-et e mëvonshme presin vetëm feta sipas ofsetit dhe nuk e përsërisin DML-në. Koha e skadimit kontrollohet përpara lidhjes.
-- CTE-të që modifikojnë të dhëna ekzekutojnë fillimisht `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` dhe i materializojnë rreshtat e kthyera si një relacion `VALUES`, pastaj ekzekutojnë urdhrin kryesor; nuk mbështeten CTE-të modifikuese pa `RETURNING`. Nën transaksionin e fshehtë, i gjithë urdhri komitet brenda të njëjtit transaksion.
-- Kursorët SQL materializohen brenda transaksionit me `DECLARE ... CURSOR FOR`; `FETCH`/`MOVE` mbështetin `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` dhe `BACKWARD`; `CLOSE` mbyll një ose të gjithë kursorët; gjatë commit-it ose rollback-it mbyllen kursorët e pa mbajtur; `WITH HOLD` kthen `0A000`.
-- Kohët e deklaratave si `now()`, `current_timestamp` mbeten konstante midis të gjitha rreshtave dhe shprehjeve brenda të njëjtës deklaratë.
-- DML-ja pa `RETURNING` ende gjeneron `INSERT 0 N`, `UPDATE N`, `DELETE N` sipas numrit real të rreshtave të prekura.
-- `ON CONFLICT DO UPDATE` nis nga rreshti i konfliktit dhe mbulon vetëm kolonat e `SET`; `EXCLUDED` dhe kolonat e tabelës synuese mund të marrin pjesë njëkohësisht në shprehje. Kur `anydb.on_conflict_defer_autoid` është aktiv, fillimisht detektohen konfliktet e çelësit kryesor dhe të indekseve unike, pastaj caktohet AutoID; nëse shkrimi dështon, anulohet caktimi i fundit. Prekja e dytë e të njëjtit objekt konflikti brenda të njëjtës komande kthen `21000`; `DO UPDATE`, `DO SELECT` dhe `MERGE` secila mban mesazhin origjinal të PostgreSQL.
+- Një `SimpleQuery` mund të përmbajë shumë deklaratë: `execute_simple` i ekzekuton ato një nga një në kufijtë që i ofron analizuesi, kthen dallgën e secilës deklaratë dhe ndalet te dështimi i parë. Një dështim brenda një transaksioni të shprehur e anullon transaksionin aktual dhe e kalon sistemin në gjendjen `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` ruajnë thellësinë e pikave të ruajtjes brenda transaksionit aktual; përdorimi i tyre jashtë një transaksioni kthen `25P01`. `BEGIN ISOLATION LEVEL ...` nis një transaksion me nivelin e kërkuar të izolimit; shkërdila shkrime në transaksionet e serializuara refuzohet gjatë komitimit nga validimi i predikateve dhe kthen `40001`.
+- Një Portal i vënë në pritje i materializon dhe i ruan në keshë të gjitha rreshtat gjatë `Execute`-it të parë; thirrjet e mëvonshme të `Execute`-it vetëm bëjnë prerje sipas zhvendosjes dhe nuk i përsërisin operacionet DML. Kohëzgjatjet kontrollohen përpara lidhjes.
+- CTE-të që modifikojnë të dhëna fillimisht ekzekutojnë `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, i materializojnë rreshtat e kthyer në një relacion `VALUES` dhe më pas ekzekutojnë deklaratën kryesore; CTE-të modifikuese pa `RETURNING` nuk mbështeten. Nën transaksionet e nënkuptuara, e gjithë deklarata komitet brenda të njëjtit transaksion.
+- Kursorët SQL materializohen brenda një transaksioni përmes `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` mbështesin `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` dhe `BACKWARD`. `CLOSE` mbyll një kursor të vetëm ose të gjithë kursorët. Kursorët pa mbajtje mbyllen gjatë komitimit ose anullimit. `WITH HOLD` kthen `0A000`.
+- Vulat kohore të deklaratave si `now()` dhe `current_timestamp` mbeten të koherente për të gjitha rreshtat dhe shprehjet brenda së njëjtës deklaratë.
+- DML-ja pa `RETURNING` prapë gjeneron `INSERT 0 N`, `UPDATE N` dhe `DELETE N` bazuar në numrin real të rreshtave të prekura.
+- `ON CONFLICT DO UPDATE` zëvendëson vetëm kolonat `SET` nga rreshti konfliktues. Si kolonat `EXCLUDED`, ashtu edhe kolonat e tabelës synuese mund të përfshihen në shprehje. Kur `anydb.on_conflict_defer_autoid` është aktivizuar, konfliktet e çelësit parësor dhe të indeksit unik zbulohen para se të caktohet AutoID. Një dështim shkrimi e anullon caktimin e fundit të AutoID-së. Një goditje e dytë në të njëjtin objekt konflikti brenda së njëjtës komandë kthen `21000`. `DO UPDATE`, `DO SELECT` dhe `MERGE` secili mban mesazhin e vet të gabimit nativ të PostgreSQL.
 
-## Aftësi e nivelit 2
+## Aftësi të nivelit të dytë
 
-`SessionHandle` përpunon një grup deklaratesh të zgjeruara përpara planner-it:
+`SessionHandle` përpunon një grup deklaratash shtesë përpara planifikuesit:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` dhe `SELECT func()` pa parametra kompilozen dhe ekzekutohen nga `anydb_plpgsql`. Hosti aktual ekzekuton vetëm rrjedhën e kontrollit, caktimet, `RAISE` dhe shprehjet; SQL e ngulitur brenda trupit të funksionit kthen `0A000`.
-- `CREATE TRIGGER` / `DROP TRIGGER` regjistrojnë deskriptorët e `anydb_trigger`; përpara dhe pas `INSERT`/`UPDATE`/`DELETE`, secili ngjarje aktivizon një herë trigger-in e nivelit të deklaratës `BEFORE`/`AFTER`. Protokollat e kërkesave të thjeshta dhe të zgjeruara ndjekin të njëjtën rrugë të trigger-ave; trigger-at e nivelit të rreshtit dhe me tabela transition kërkojnë ende pipeline-in e rreshtave të ekzekutorit.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` krijon direktorin `anydb_partition`; `partition_for(table, key)` kthen pjesën fizike që përputhet.
-- `to_tsvector(...) @@ to_tsquery(...)` vlerësohet drejtpërdrejt nga `anydb_fts`; argumentet ndahen sipas presjeve të nivelit më të lartë, ndërsa presjet brenda vargjeve nuk ndahen. `LISTEN`/`UNLISTEN`/`NOTIFY` shpërndahen përmes tabelës së monitorimit të seancave brenda motorit; `take_notification_li()` i merr dhe i dorëzon. `NOTIFY` dorëzohet vetëm gjatë commit-it të transaksionit; rollback-u ose dështimi i deklaratës hedh elementet e ruajtura përkohësisht. `rls_visible(table, cmd, ...)` përdor `RlsPolicy`/`RlsPlan` për të përcaktuar dukshmërinë e rreshtave.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` dhe `SELECT func()` pa parametra kompjilohen dhe ekzekutohen nga `anydb_plpgsql`. Hosti aktual ekzekuton vetëm rrjedhën e kontrollit, caktimet, `RAISE` dhe shprehjet. SQL-i i integruar në trupin e një funksioni kthen `0A000`.
+- `CREATE TRIGGER`/`DROP TRIGGER` regjistrojnë deskriptorë për `anydb_trigger`. Para dhe pas `INSERT`/`UPDATE`/`DELETE`, triggerat `BEFORE`/`AFTER` në nivel deklarimi aktivizohen një herë për çdo ngjarje. Protokollat e thjeshta dhe të zgjeruara të kërkesave ndajnë të njëjtën rrugë të triggerit. Triggerat në nivel rreshti dhe me tabela tranzicioni ende kërkojnë pipeline-in e rreshtave të ekzekutuesit.
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` krijon një direktorë `anydb_partition`. `partition_for(table, key)` kthen pjesën fizike përkatëse.
+- `to_tsvector(...) @@ to_tsquery(...)` vlerësohet drejtpërdrejt nga `anydb_fts`. Parametrat ndahen sipas presjeve në nivelin më të lartë. Presjet brenda vargjeve nuk ndahen. `LISTEN`/`UNLISTEN`/`NOTIFY` përcillen përmes tabelës së seancave të motorit që dëgjon. `take_notification_li()` merr dhe dorëzon njoftimet. `NOTIFY` dorëzohet vetëm gjatë komitimit të transaksionit. Elementet në pritje hidhen gjatë rollback-ut ose dështimit të deklaratës. `rls_visible(table, cmd, ...)` përcakton dukshmërinë e rreshtave duke përdorur `RlsPolicy`/`RlsPlan`.
 
-## Topologji dhe mbyllje
+## Topologjia dhe mbyllja
 
-`new()` zgjedh bërthamën përmes `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`; kur `pin_cpu_li` nuk është bosh, përdoret `Placement::PinList`. Kur një kontejner i kufizuar refuzon lidhjen me CPU-në, ruhet bërthama e zgjedhur dhe regjistrohet një paralajmërim i qartë.
+`new()` zgjedh një bërthamë përmes `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Kur `pin_cpu_li` nuk është bosh, përdoret `Placement::PinList`. Nëse lidhja me CPU-në refuzohet në një kontejner me kufizime, bërthama e zgjedhur ruhet dhe regjistrohet vetëm një paralajmërim i qartë.
 
-`run_topology()` përdor `hio::run_each` për të nisur `N + 1` thërrave të lidhura reale: secila therrë thërret `pin_verify` brenda vetes; bërthama Infra mbledh `CoreState`-in e bërthamave punëtore, ua dorëzon pika përfundimtare të marrjes, të shkëputura nga `ChangeWatcher`, bërthamave përkatëse, kompaktizon feta të faturimit dhe përparon pikat e sigurisë të GC-së në klasterin real. Secila bërthamë punëtore krijon motorin e vet dhe ekzekuton ciklin e punës të dhënë nga thirrësi.
+`run_topology()` përdor `hio::run_each` për të nisur fijet e vërteta `N + 1` të lidhura. Çdo fil i thërrll brenda `pin_verify`. Bërthama Infra mbledh `CoreState` nga të gjitha bërthamat punëtore, ua dorëzon bërthamave përkatëse punëtore skajet e marrjes të ndara nga `ChangeWatcher`, përfundon fettë faturimi dhe i zhvendos pikat e sigurta të GC-së në klasterin real. Çdo bërthamë punëtore ndërton motorin e vet dhe ekzekuton ciklin e punës të dhënë nga thirrësi.
 
-Bërthama Infra zotëron ekskluzivisht pipeline-in e renditur CDC të katalogut, koordinimin e GC-së dhe kompaktizimin e faturimit; bërthamat punëtore nuk ndajnë gjendje biznesi të shkruajtshme. `CdcPipeline` i projekton ndryshimet e komituara në `InvalidationKey` të kompaktuara; `ChangeWatcher` i dorëzon sipas rendit të commit-it përpunuesve të pavizionimit për katalogun, tenant-in, AutoID-në dhe pavizionin e secilës bërthamë punëtore. Kur radha rrethore e bërthamës punëtore mbushet, ndryshimet bashkohen në një pavizionim të plotë dhe dorëzohen përsëri pas rikuperimit, pa humbur paketa në heshtje. Montimi i integruar me një thirrë dhe `run_topology` përdorin të njëjtat pika përfundimtare të `ChangeWatcher`.
+Thelbi i Infra-së zotëron në mënyrë ekskluzive përpilimin CDC të katalogut të renditur, bashkërendimin e GC-së dhe përfundimin e faturimit. Thelbet punëtore nuk ndajnë gjendje të shkruajtshme biznesi. `CdcPipeline` i projekton ndryshimet e konfirmuara në hyrje kompakte `InvalidationKey`. `ChangeWatcher` i dërgon ato sipas rendit të konfirmimit te trajtuesit e pavlefshmërisë së katalogut, organizatës, AutoID-së dhe ndarjes së secilit thelb punëtor. Kur radha unazore e një thelbi punëtor është e mbushur, përditësimet bashkohen në një pavlefshmëri të vetme të plotë dhe dërgohen pas rikuperimit, pa humbje të heshtur. Montazhi i integruar me një tel dhe `run_topology` ndajnë të njëjtat pika përfundimi të `ChangeWatcher`.
 
-Sloti i instancës së vetme është një shenjë atomike në nivel procesi: instanca e dytë e të njëjtit proces kthen `Error::DuplicateInstance`, ndërsa shenja çlirohet pas shkatërrimit të instancës së parë. `shutdown()` ndalon pranimin e punës dhe çliron këtë shenjë, pa lënë handle-e të mbetura.
+Vendndodhja singleton është një flamur atomik në nivel procesi. Një instancë e dytë në të njëjtin proces kthen `Error::DuplicateInstance`. Flamuri çlirohet pasi instanca e parë hiqet. `shutdown()` ndalon pranimin e punës dhe çliron flamurin. Nuk prodhohen doreza të mbetura.

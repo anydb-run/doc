@@ -1,32 +1,32 @@
 # anydb_base
 
-Grunngagnategundir sem hverjar lög anydb eiga sameiginleg: leigutjáns- og hlutaauðkennir, réttindabítar, lykilbil, útgáfuframerki, PostgreSQL tölur, núllafrits-`Datum`, dálkareðlur og samstillt villulýsing.
+Grunngerðir sameiginlegar öllum lögum anydb: samtaka- og hlutaauðkenni, leyfisbitar, lyklabil, útgáfustimplar, PostgreSQL-tölur, núllafritun `Datum`, dálkakerfis-smálotur og samræmd mistök.
 
-Hún treystir aðeins á `anydb_int` og tekur ekki fram IO. Efri lög nota hana til að lýsa leigutjánsaáskilum, lykilrúmsamamörkum, línumtögum og villugáttfræði.
+Hún er aðeins háð `anydb_int` og framkvæmir enga inntakustarfsemi. Ytri lög nota hana til að lýsa samtakaeinangrun, lyklarúmismörkum, netgerðum og mistakaskilningi.
 
-`OwnedDatum`, `SqlDecimal` og tímabelgategundir eru notaðar samtímis af SQL vélinni, `core/tuple` línukóðun og `kv/tikv` afkóðunarleiðum; þar af leiðir að háa nákvæmni rætur og tímaáhrif verða sameiginleg á crate-stigi og ekki skipt sundur eftir SQL málfræði.
+`OwnedDatum`, `SqlDecimal` og tímasetningargerðir eru notaðar samtímis af SQL-vélinni, `core/tuple`-röðunarkóðuninni og `kv/tikv`-afkóðunarleiðinni. Hákvæmisdeildar og tímaháðni verða því að vera sameiginlegar á crate-stigi og eru ekki skiptar í eiginleika eftir SQL-máli.
 
 ## Notkun
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
 fn main() -> Result<(), Error> {
-  // Leigutjón 0 er áskilinn kerfislýsingu; atvinnuleigutjánsir verða að vera ónúll.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+  // Samtök 0 eru áskilin kerfisskránni; viðskiptasamtök verða að vera ónúll.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
-  // Hálfopinn bil [prefix, strinc(prefix)); fullt 0xFF undanfót spreiðist fram á enda lykilrúmsins.
+  // Hálfsleitt bil [forskeyti, strinc(forskeyti)); forskeyti sem er eingöngu 0xFF nær til enda lyklarúmsins.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
-  // PostgreSQL tölutegund styður NaN og jákvæð/neikvæð óendlega tölur.
+  // PostgreSQL-tölur styðja NaN og jákvætt og neikvætt óendanlegt.
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // Dálkareðlur geyma fastbreiddar dálka og nota frjálstan bítmynstri til að skrá tóm gildi.
+  // Dálkakerfis-smálotur geyma fastbreiddar dálka og nota sérstaka bitamynd til að skrá núllgildi.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -34,62 +34,62 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Gagnvæðingar
+## Viðmót
 
-### Auðkenningar og réttindi
+### Auðkenni og leyfi
 
-- `TenantId`: `u64` leigutjánsauðkenning; `SYS` er 0 og áskilin kerfislýsingu; `check_user` hafnar kerfisleigutjáns.
-- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: fjórflokkur nafnrúms og lýtkaauðkenningar (`ScopeId` er notuð fyrir framburðaráskilning sameiginlegra skjala í Mode A, `ColId` er einnig notuð sem Fory merki-ID).
-- `RoleScope`: stjórnviðskiptahefð rollu, `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`; eina skilgreiningin í heila rásinni, `to_u8` / `from_u8` fyrir ræðuskilaskil og -afskilun gögna.
-- `StorageEpoch`: geymslaaldur; `advance` er notuð til O(1) skurðs og einangrunar gamaldra verkefna.
-- `PrivFlag`: réttindabítar `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`; styður bítareikninga og `ALL` samsetningu.
+- `OrgId`: `u64`-auðkenni samtaka; `SYS` er 0 og áskilið kerfisskránni. `check_user` hafnar kerfissamtökunum.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: fjögursneaða nafnarúms- og skráarhlutaauðkenni (`ScopeId` veitir leiðandi einangrun fyrir sameiginleg sniðmát í A-ham; `ColId` þjónur einnig sem Fory-merki auðkenni).
+- `RoleScope`: stjórnsýsluútbreiðsla hlutverks — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. Þetta er eina skilgreiningin í öllu geymslunni; `to_u8` / `from_u8` eru veitt til kóðunar og afkóðunar lýsigagna.
+- `StorageEpoch`: geymsluættkvísl. `advance` er notað fyrir O(1)-skörun og til að einangra úreltar verkefni.
+- `PrivFlag`: leyfisbitar fyrir `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` og `MAINTAIN`, með stuðningi fyrir bitaátverk og `ALL`-samsetningu.
 
-### Geymsluhlaðanir
+### Lagaskipting geymslu
 
-- `StorageTier`: `Hot`, `Hybrid`, `Cold`; heita leiðin er sjálfgefin `Hot`.
+- `StorageTier`: `Hot`, `Hybrid`, `Cold`; sjálfgefið gildi fyrir heita leiðina er `Hot`.
 - `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
-- `TierPolicy`: hlaðanir og skrifaáætlun fyrir `Copy`; `HOT_ONLY` er núllkostnað sjálfgefn gildi, `is_hot_only` og `allows_write` eru `const fn`; bæði `Cold` og `ReadOnly` hafna skriftum.
+- `TierPolicy`: lagaskipan og ritstýring fyrir `Copy`; `HOT_ONLY` er sjálfgefið gildi án aukakostnaðar; `is_hot_only` og `allows_write` eru `const fn`; bæði `Cold` og `ReadOnly` hafna ritum.
 
 ### Lykilbil
 
-- `KeyBound`: þrír endapunktar: `Unbounded`, `Included`, `Excluded`.
-- `KeyRange`: hálfopinn bil `[begin, end)`, veitir `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` og `fingerprint`.
-- `strinc`: næsti nándareftir undanfóts; tómur undanfótur eða fullt `0xFF` undanfótur skilar `None`.
+- `KeyBound`: þrjár gerðir enda — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: hálfslopið bil `[begin, end)`; býður upp á `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` og `fingerprint`.
+- `strinc`: næsti liður eftir forskeyti; skilar `None` fyrir autt forskeyti eða forskeyti sem inniheldur eingöngu `0xFF`.
 
-### Útgáfuframerki og lykilrúm
+### Útgáfa og lyklarými
 
-- `Tso`: 64 bíta einstefla tímaorakul sem TiKV PD úthlutar (hæstu 46 bít efnisligróðir + lægstu 18 bít gervirártalama), veitir `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
-- `KeyspaceId`: staðfestir 24 bíta hóp-lykilrúmsauðkenningu TiKV API v2 (hámark `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` gefur 4 bæti `[b'x', b2, b1, b0]`; `api_v2_upper_bound` gefur óþegarstætt efst bärð, síðasti lykilrúminn skilar `[b'y']` til að passa við ótóm `end_key` reglu TiKV.
-- `KeyPrefix`: efnisbundinn lykilundanfótur geymdur í innri stafl (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), veitir `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` og `range`.
-- `RootScope`: hópstig efnislæg einangrunarsvið í TiKV, inniheldur `Default` (`"anydb"`), `Named` (byggð með `named` og staðfest önnuð en tóm og án `'/'`) og `Id(KeyspaceId)`.
+- `Tso`: 64-bitas vaxandi tímamótamæling (Timestamp Oracle) sem TiKV PD úthlutar (46 efstu bitar fyrir eðlisfræðilegar millisekúndur + 18 neðstu bitar fyrir rökulegan teljara); býður upp á `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+- `KeyspaceId`: sannreynir 24-bitas lyklarými-kenningu klustersins fyrir TiKV API v2 (efri mörk `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` skilar 4 bytum `[b'x', b2, b1, b0]`; `api_v2_upper_bound` gefur óinnsigtlegt efra mark og skilar `[b'y']` fyrir síðasta lyklarýmið til að samræmast reglu TiKV um að `end_key` sé ekki autt.
+- `KeyPrefix`: eðlisfræðilegt lykkjuforskeyti í innbyggðum stak (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); býður upp á `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` og `range`.
+- `RootScope`: rótar einangrunarsvið á klústerstigi TiKV, sem inniheldur `Default` (`"anydb"`), `Named` (smíðað með `named`; sannreynt að vera ekki autt og án `'/'`) og `Id(KeyspaceId)`.
 
-### Tölur og tegundir
+### Tölur og gerðir
 
-- `PgNumeric`: takmarkaðar rætur ásamt `NaN`, `Infinity`, `-Infinity`; röðun fylgir PostgreSQL; styður skurðslu, sniðslu og helming-frá-núlli rundun.
-- `SqlType`: innbyggðar tegundir PostgreSQL 19, merkleysi og háa nákvæmni útstækkaðar tegundir (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), auk `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` frá MariaDB og Oracle; `oid` / `from_oid` tvíhliðað mappun, útstækkaðar tegundir veita einnig fram- og afturmiðun fyrir raða OID.
-- `OidMap`: upprunalegir OID PostgreSQL og fastur útstækkaður bil `EXT_BASE`.
+- `PgNumeric`: endanlegar tugatalur ásamt `NaN`, `Infinity` og `-Infinity`; raðun fylgir PostgreSQL; styður greiningu, sniðun og hringingu hálfa leið frá núlli.
+- `SqlType`: innbyggðar gerðir PostgreSQL 19, óteiknaðar og víðar útvíklaðar gerðir (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), auk `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` og `clob` frá MariaDB og Oracle; `oid` / `from_oid` eru tvíhliða, og útvíklaðar gerðir bera einnig fram- og afturvirkar kortanir fylkja-OID.
+- `OidMap`: innbyggð OID frá PostgreSQL og fast útvíkksvið `EXT_BASE`.
 
-### Gagnamódel
+### Gagnamynstur
 
-- `Datum<'a>`: lánt texta, bátastranga og tölur, núllafritskurðun; að auki `Date` (dagar frá Unix tímafrægu), `Time` / `TimeTz` (mikrosekúndur), `Interval`, `Vector`, `Oid` og `Jsonb`.
-- `OwnedDatum`: eigir texta, bátastranga og vigróð; getur lánað aftur sem `Datum`.
-- `PgInterval`: þríparta framsetning PostgreSQL `interval` — mánuðir, dagar og mikrosekúndur — þar sem mánuðir og dagar eru dagafræðimæðir en ekki fastir tímaítrektir.
-- `RowSlice<'a>`: röð sem innfelur 16 gildi með `SmallVec`.
-- `BatchChunk`: búferir fyrir dálka með föstu breidd, bitamaska fyrir tómgildi og `SelVec` til að velja virkar raðir; `SelVec` styður val á öllu og bitamaska.
+- `Datum<'a>`: lánar texta, byte-strengi og tölugildi til að afkóða án eintaks; inniheldur einnig `Date` (dagar frá Unix-tímamótum), `Time` / `TimeTz` (míkrosekúndur), `Interval`, `Vector`, `Oid` og `Jsonb`.
+- `OwnedDatum`: á texta, byte-strengi og fylki og má lána aftur sem `Datum`.
+- Þrístakna framsetning á `interval`-gildi PostgreSQL í mánuðum, dögum og míkrósekúndum, þar sem mánuðir og dagar eru dagatalstengdar stærðir fremur en föst tímalengd.
+- Röð sem innfelur 16 gildi innan `SmallVec`.
+- Fastbreitt dálkabúfer, núllbitamynd og `SelVec` fyrir val virkra raða; `SelVec` styður val á öllu og bitamasku.
 
 ### Tímatakmark
 
-- `TimeoutKind`: fimm tegundir tímatakmarka: fyrirspurn, viðskipti, óvirkni innan viðskipta, bíð eftir lás og óvirkni sess; `sqlstate` og `message` samsvara SQLSTATE og frumtexta í PostgreSQL 19, en `is_fatal` greinir á milli `ERROR` og `FATAL`.
-- `TimeoutCeiling`: fast hámarkstak sem gildir á leigjanda-, gagnagrunns- eða hlutverksstigi; `strict_multi_tenant` gefur sjálfgefið gildi fyrir einangrun fleiri leigjenda; `0` þýðir að ekkert takmark er á því stigi. `validate_child` hafnar stillingum undirstiga sem eru lausari en yfirstigið, `validate_explicit_set` hafnar bæði gildum sem fara út fyrir takmarkið og skýrri `0` þegar yfirstigið er ekki núll (í staðinn er `RESET` notað til erfðaskipta), og `clamp_to` skerpar núverandi stillingu samkvæmt yfirstigi í keyrslu.
-- `TimeoutCfg`: tímatakmarkagildi sem sessin óskar eftir; `0` þýðir að engin ósk hefur verið gerð og gildið má ekki fara yfir neitt núllgildi.
-- `EffectiveTimeout`: `resolve` velur minnsta núllgildið af fjórum stigum: ósk sess, leigjandi, gagnagrunnur og hlutverk; `lock_ttl_cap_ms` er aðeins ákvarðað af síðustu þremur stigunum og engin almennt hámark er til á ferlastigi.
-- `resolve_conn_limit`: velur minnsta gilda hámarkstak tenginga af þremur stigum: leigjandi, gagnagrunnur og hlutverk; `0` og neikvæð gildi þýða að ekkert takmark sé á því stigi eða að gildið er erfitt; ef ekkert takmark er á neinu stigi er `0` skilað.
-- `TimeoutBudget`: þrír hópar `Instant` lokatíma fyrir fyrirspurn, viðskipti og lás; veitir `effective_deadline`, `remaining_ms`, `remaining_dur` og `expired_kind`; við jafntefli hafa lásar forgang og tímatakmark viðskipta er tilkynnt fyrst vegna `FATAL`.
+- Fimm flokkar tímatakmarka—beiðni, viðskipti, óvirkni í viðskiptum, bið eftir læsi og óvirkni sessar. `sqlstate` og `message` samsvara SQLSTATE og upprunalegum skilaboðatexta PostgreSQL 19; `is_fatal` greinir á milli `ERROR` og `FATAL`.
+- Strangt hámark sem sett er á stofnunar-, gagnagrunns- eða hlutastigi. `strict_multi_org` gefur sjálfgefna gildi fyrir einangrun milli fleiri stofnana; `0` þýðir að ekkert takmark sé á viðkomandi stigi. `validate_child` hafnar stillingu á barnstigi ef hún er lausari en foreldrastillingin; `validate_explicit_set` hafnar bæði gildum utan marka og skýru `0` þegar foreldrastigið er ekki núll (notaðu `RESET` til að arfa í staðinn); `clamp_to` herfir núverandi stillingar á keyrtíma svo þær samræmast hámarki foreldrastigsins.
+- Tímatakmarksgildið sem sessin óskar eftir; `0` þýðir að ekkert tímatakmark hafi verið óskað eftir og að það geti ekki farið fram yfir neitt núllmismunandi hámark.
+- `resolve` velur minnsta núllmismunandi gildið á fjórum stigum: sessabeiðni, stofnun, gagnagrunn og hlut; `lock_ttl_cap_ms` ákvörðast eingöngu af síðustu þremur stigunum, án alheims takmarkar á ferlastigi.
+- `resolve_conn_limit`: Velur minnsta virka tengingartakmarkið á stofnunar-, gagnagrunns- og hlutastigi; `0` eða neikvætt gildi þýðir ekkert takmark eða arf á viðkomandi stigi. Ef ekkert af stigunum þremur setur takmark skilar það `0`.
+- Þrjú sett af `Instant`-loftárum fyrir beiðnir, viðskipti og læsi, sem bjóða `effective_deadline`, `remaining_ms`, `remaining_dur` og `expired_kind`. Við jafntefli hafa læsitímatakmark á forgang; viðskiptatímatakmark birtist fyrst þar sem það er `FATAL`.
 
-### Villur og verkfæri
+### Villur og hjálpaverkfæri
 
-- `Error`: flokkuð villa; `sqlstate` vísar í SQLSTATE PostgreSQL, `is_retryable` merkir að árekstur sé hægt að endurprófa og `to_pg_diag` umbreytir villunni í netgreiningu.
-- `PgDiag`: vísar í reitina `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` í `ErrorResponse` PostgreSQL v3 og veitir `with_detail`, `with_hint`, `with_position`, `with_object` og smiðjuhluti fyrir algengar villur.
-- `pg_err`: 269 SQLSTATE-fastar og 3603 villusniðmát sem `tool/pgErrSync.js` bjó til út frá PostgreSQL 19; `lookup_errmsg_sqlstate` berr saman textabrot við skilaboð og skilar SQLSTATE.
-- `Result<T>`: skammtak fyrir niðurstöður sem nota alltaf `Error`.
-- `crc32`, `now_us`: skráningu fyrir athugun og gróft klukkuviðmið á míkrósekúndustigi.
+- Flokkaðar villur. `sqlstate` samsvarar SQLSTATE í PostgreSQL, `is_retryable` merkir endurkvæmanlegar árekstrarvillur, og `to_pg_diag` umbreytir þeim í netgreiningu.
+- Myndar sviðin `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` í `ErrorResponse` PostgreSQL v3; býður `with_detail`, `with_hint`, `with_position`, `with_object` og smiði fyrir algengar villustöður.
+- `pg_err`: 269 SQLSTATE-fastir og 3.603 villuskilaboðamynstur, búin til úr PostgreSQL 19 með `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` bætir skilaboðum við með beinum brotum og skilar SQLSTATE.
+- `Result<T>`: Samheiti niðurstöðu sem notar alltaf `Error`.
+- `crc32`, `now_us`: Skráa heildarstýringar og gróft tímaþáttakerfi með míkrósekúnduupplausn.

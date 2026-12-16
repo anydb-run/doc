@@ -1,20 +1,20 @@
 # anydb
 
-Is `anydb` an crate einnsean embedded airson anydb: a' togail «aon chridhe Infra/CDC/GC + N cridhe-obrach SQL» taobh a-staigh a' phròiseis, a' gairm an catalog, an t-eadar-ghluasadair agus neach-dèiligidh TiKV gu dìreach, a' seachnadh sgrìobh is dealachadh PostgreSQL Wire.
+Tha `anydb` na chrate einnsean amalaichte airson anydb: tha e a' co-aonadh "aon chridhe Infra/CDC/GC + N cridhe obrachair SQL" taobh a-staigh aon phròiseis, a' gairm a' chatalog, an eiteagair agus neach-dèiligidh TiKV gu dìreach, a' seachnadh còdachadh/ì-chodachadh PostgreSQL Wire.
 
-Tha e a' fuasgladh dà sheòrsa duilgheadais:
+Tha e a' dèiligeadh ri dà roinn duilgheadasan:
 
-- Feumaidh aplacaidean no deuchainean einnsean SQL ioma-chleachdaiche fìor a ruith taobh a-staigh an aon phròiseis, gun chosgais lìonraidh no pròtacail a chur ris;
-- Feumaidh am pròiseas-faire `anydbd` bonn-ruith ath-chleachdte: tha taghadh cridhe, ceangal, craoladh fàilligeadh eadar-chridhe, cruinneachadh cunntais is dùnadh grinn uile air an cruinneachadh an seo.
+- Feumaidh aplacaidean no deuchainnean einnsean SQL ioma-organach fìor a ruith san aon phròiseas gun chosgais lìonraidh no pròtacail;
+- Feumaidh an daemon `anydbd` bonn-ruith ath-chleachdte: tha taghadh chridhean, ceangal, craoladh mì-dhligheachaidh eadar chridhean, cruinneachadh còmhdaireachd, agus dùnadh grinn uile air an meadhanaichte an seo.
 
-## Tòiseachadh luath
+## Tòiseachadh Luath
 
 ```rust
 use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // cuir cridhe Infra eile ris, 3 cridhe gu lèir
+cfg.worker_core_cnt = 2; // a' cur 1 chridhe Infra ris, 3 chridhean san iomlan
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-Chan eil ach aon shlot eisimpleir aig `AnyDbInstance` san t-snàithlean làithreach. Ma thèid a chruthachadh a-rithist, thèid `Error::DuplicateInstance` a thoirt air ais; faodar a chruthachadh a-rithist às deidh don chiad eisimpleir a bhith air a mhìneachadh.
+Tha sliotan aonair suidhichte aig `AnyDbInstance` gach snàithleach. Ma thèil cruthachadh dùbla a dhèanamh, thillidh e `Error::DuplicateInstance`; faodar an suidheachadh ath chruthachadh às dèidh don chiad fhear a bhith air a leigeil às.
 
-## Prìomh sheòrsaichean
+## Seòrsaichean Cridhe
 
-- `AnyDbInstance`: tha cridhe Infra is `worker_core_cnt` cridhe-obrach aige; tha e os cionn taghadh cridhe, craoladh fàilligeadh CDC ann an òrdugh, cunntas is sreath smachd.
-- `SessionHandle`: làimhseachair SQL embedded `!Send`, ceangailte ris an reactor làithreach. Thèid abairtean a chur an gnìomh tro `anydb_parser -> anydb_plan -> anydb_exec`; thèid tablaidean fìor-inntinneil a chur ri chèile le `anydb_sysview`, agus thèid `EXPLAIN` a thaisbeanadh le `anydb_gen`; tha e a' toirt taic do JOIN ioma-thaballaich, `WHERE`, co-aonachadh, gnìomhan-uinneig, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, cùisean soilleir is paramadairean pròtacail leudachaidh.
-- `PgTenantAuth`: mìneachadh loga-inntrigidh is gabhail-a-steach ceanglaichean stèidhichte air `TenantPlane`; rèitichean a rèir SNI TLS, an paramadair `tenant`, `user@tenant` is an tenant àbhaisteach, agus a' cur crìochan air àireamh nan ceanglaichean air trì ìrean — tenant/stòr-dàta/dreuchd — tro `SYS_CONN_LEASE`.
-- `EmbedSqlSession`: a' cur `SqlSessionSpi` an gnìomh, airson `pg/server` a stiùradh gu dìreach thairis air ceangal PG Wire.
-- `EmbedReplBackend`: a' cur `ReplBackend` ann an `pg/repl` an gnìomh; thèid slatan is ìrean snap-shot a chur an gnìomh gu atamach le compare-and-put tro ghnìomhannan Percolator dòchasach; thig an sruth-atharrachaidh bho CDC an aon keyspace.
-- `UsageFlushMsg`: sliseag cunntais `Copy` a thèid a sheoladh bho chridhe-obrach gu cridhe Infra tro `hio::chan`.
+- `AnyDbInstance`: tha e na shealbhadair air a' chridhe Infra agus air `worker_core_cnt` cridhe obrachair; tha e os cionn taghadh chridhean, craoladh mì-dhligheachaidh CDC òrdaichte, còmhdaireachd agus sreathan-smachd.
+- `SessionHandle`: làimhseachair SQL amalaichte `!Send` ceangailte ris an ath-bhualadair làithreach. Thathar a' cur buntainnean an gnìomh tro `anydb_parser -> anydb_plan -> anydb_exec`; thathar a' dèanamh tablaidean fìor-ghhluaiseach le `anydb_sysview` agus thathar a' cruthachadh `EXPLAIN` le `anydb_gen`. Tha e a' toirt taic do JOIN ioma-thabaid, `WHERE`, cruinneachadh, gnìomhan uinneig, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, iomairtean soilleir agus paramadairean pròtacail leudaichte.
+- `PgOrgAuth`: fuasgladh logaidh-inntrigidh agus gabhail ceanglaichean stèidhichte air `OrgPlane`, a' ruatharadh ann an òrdugh TLS SNI, paramadair `org`, `user@org`, agus an org àbhaisteach, agus a' cur cuingealaidhean ceanglaichean an gnìomh aig ìrean org/databais/rola tro `SYS_CONN_LEASE`.
+- `EmbedSqlSession`: a' cur `SqlSessionSpi` an gnìomh, a' leigeil le `pg/server` a stiùireadh gu dìreach tro cheanglaichean PG Wire.
+- `EmbedReplBackend`: a' cur `ReplBackend` bho `pg/repl` an gnìomh; bidh sliotan agus uachdar-lìn snapshoth a' cleachdadh iomairtean Percolator dòchasach airson coimeas-is-cur an àite atamach, leis an sruth atharrachaidh a' tighinn bho CDC an aon spàs-euchaillean.
+- `UsageFlushMsg`: sliseag còmhdaireachd `Copy` a chaidh a chur bho chridhean obrachair chun a' chridhe Infra tro `hio::chan`.
 
-## Geataichean feartan
+## Geataichean Feartan
 
-Cuireas am feart `pg` an slabhraidh chur an gnìomh SQL slàn, Tier-2, lorg teacsa slàn is comasan roinneadh an gnìomh, agus tarraingidh e eisimeileachdan leithid `sql/*`, `anydb_fts`, `anydb_partition`; chan eil `mariadb`, `oracle` is `valkey` an-dràsta ach a' clàrachadh nan tuairisgeul `EngineModuleSpi` aca fhèin, gun stac SQL a thàladh.
+Tha am feart `pg` a' comasachadh a' ghnàth shlabhraidh ghnìomhachaidh SQL lán, Ìre-2, rannsachadh làn-teacsa, agus comasan roinneadh, a' tarraing a-steach eisimeileachdan leithid `sql/*`, `anydb_fts`, agus `anydb_partition`; an-dràtha, chan eil `mariadb`, `oracle`, agus `valkey` ach a' clàradh nan dearbhbheachdan `EngineModuleSpi` aca fa leth gun a bhith a' tarrainn a-steach stac SQL.
 
-Ma tha einnsean nach e PostgreSQL a-mhàin a dhìth, faodar `--no-default-features --features valkey` (no `mariadb`, `oracle`) a chleachdadh: chan nochd an t-sreath embedded ach rèiteachadh, tuairisgeul moduil, tomhasan ruith is sliseagan cunntais; cha tèid seòrsaichean SQL leithid `AnyDbInstance` is `EmbedSqlSession` a chur an sàs san dhoigh.
+Nuair nach eil feum air ach einnsean nach eil PostgreSQL, cleachd `--no-default-features --features valkey` (no `mariadb`, `oracle`): an uair sin, cha nochd an t-ìre in-ghabhaidh ach rèiteachadh, dearbhbheachdan moduil, tomhasan ruith-ùine, agus sliseagan cìse, fhad 's a thathar a' cur seachad seòrsaichean SQL leithid `AnyDbInstance` agus `EmbedSqlSession` bhon cho-dhèanamh.
 
 ## Rèiteachadh
 
-Còmhasidh `AnyDbConfig` keyspace, taghadh cridhe, work_mem, leasachaidhean TiKV 9, brùthadh gRPC, tasgadh AutoID, TLS, sgrìobhadh-a-mach cunntais is àite-glèidhidh an t-sreath fhuar. Ma tha `pd_endpoint_li` falamh, cleachdaidh e clàr-mock cinnteach taobh a-staigh a' phròiseis; mura h-eil e falamh, ceanglaichidh e ri PD, mìnicheas no cruthaichidh e keyspace, lorgaidh e stòran agus stèidhichidh e neach-dèiligidh TiKV fìor.
+Tha `AnyDbConfig` a' cuairteachadh spàs-iuchair, taghadh chridhean, `work_mem`, co-chofhurtachadh TiKV 9, brùthadh gRPC, tasgadan AutoID, TLS, fhlùsadh cìsean, agus àiteachan-glèidh ìre fhuar. Nuair a tha `pd_endpoint_li` falamh, thathar a' cleachdadh cruinne-chleachd in-phròiseas cinnteach; nuair nach eil e falamh, ceanglaicheas e ri PD, fuasglaicheas no cruthaicheas e an spàs-iuchair, lorgaicheas e stòran, agus stèidhicheas e teachdaiche TiKV fìor.
 
-Clàraichidh `tls_mode_explicit` an do dh'fhoillsich an neach-obrach am modh gu soilleir: chan eil ach am modh a chaidh a dhearbhadh a thogail gu `allow` nuair a bhios na teisteanasan uile ann; mairidh `disabled` soilleir mar a tha e. Smachdaichidh `auto_create_keyspace` an tèid keyspace a chruthachadh ma tha e a dhìth.
+Tha `tls_mode_explicit` a' clàradh an deach am modh a shònrachadh gu soilleir leis an neach-obrach: chan eil ach modh air a bheith air a thuigsinn air a thogail gu `allow` nuair a tha teisteanasan rim faighinn, agus fuiricheas `disabled` soilleir gun atharrachadh. Smachdaicheas `auto_create_keyspace` an tèid an spàs-iuchair a chruthachadh nuair a tha e a dhìth.
 
-Cuingealachaidhean cudromach:
+Cuingealachaidhean iuchair:
 
-- Chan eil `default_tenant_timeout` ach na thiodhlac airson ùine cruthachaidh `CREATE TENANT`; mar as àbhaist, ciallaicheas `0` gun chrìoch; chan eil crìoch-ùine cruaidh iomlan ann rè ruith.
-- Thèid ùine-earrainn nan seiseanan a thomhas mar an luach as lugha nach eil `0` bho na ceithir ìrean — tenant, stòr-dàta, dreuchd, seisean; cha bhi e comasach do `SET ... = 0` no do luach mòr sam bith an crìoch-ùine àrd nach eil `0` a bhriseadh.
-- Mar as àbhaist, tha `autoid` air a shuidheachadh gu `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
-- Mar as àbhaist, tha `cold_store` air a shuidheachadh gu `None`.
+- Chan eil `default_org_timeout` ach teimplid aig àm cruthachaidh airson `CREATE ORG`; tha an luach bunaiteach `0` a' ciallachadh gun chrìoch. Chan eil crìoch shàbhaidheach uachdarach air ùine-dhùnadh aig àm ruith.
+- Tha ùine-dhùnadh an t-suidse air a dhearbhadh le bhith a' gabhail a' chaichit as lugha nach eil neoni thar ìrean an eagraich, an stòr-dàta, a' bhuidhinn, agus an t-suidse; chan urrainn do `SET ... = 0` no luach ro mhòr cur an aghaidh chrìoch neo-nuaineil air ìre nas àirde.
+- Luchdan bunaiteach `autoid`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+- Tha `cold_store` gu bunaiteach air `None`.
 
-## Semantach cur an gnìomh abairtean
+## Semantachd Gníomhachaidh Abairtean
 
-- Faodaidh aon `SimpleQuery` iomadh abairt a ghabhail a-steach: cuiridh `execute_simple` gach abairt an gnìomh fa leth a rèir nan crìochan-abairt a thug am mìnicheair, tillidh e toradh gach abairt, agus stadaidh e aig a' chiad fàilligeadh. Ma thachras fàilligeadh ann an cùis shoilleir, thèid an cùis làithreach a thilleadh agus thèid an siostam a chur ann an staid `Failed`. Cumaidh `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` doimhneachd nan puingean-glèidhidh taobh a-staigh na cùise làithriche; ma chleachdar iad taobh a-muigh cùis, thèid `25P01` a thoirt air ais. Fosglaidh `BEGIN ISOLATION LEVEL ...` cùis a rèir ìre sgaraidh an iarrtais; thèid claonadh-sgrìobh ann an cùisean sreathach a dhiùltadh aig ùine cur an gnìomh le dearbhadh prìdhead is `40001` a thoirt air ais.
-- Nuair a thèid Portal a chumail fosgailte, thèid a h-uile sreath a dhèanamh fìor agus a chasachadh aig a' chiad `Execute`; airson `Execute` às deidh sin, thèid dìreach sliseachadh a rèir an t-suidheachaidh, gun DML ath-chluich. Thèid ùine-earrainn a sgrùdadh mus tèid a cheangal.
-- Thèid CTEan atharrachaidh-dàta an toiseach a chur an gnìomh mar `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, agus thèid na sreathan a thillear a dhèanamh fìor mar dàta-realtachd `VALUES` mus tèid an abairt phrìomh a chur an gnìomh; chan eil CTEan atharrachaidh gun `RETURNING` air an toirt a-steach. Fo ghnìomh falaichte, thèid an abairt gu lèir a chur an gnìomh taobh a-staigh an aon chùis.
-- Tha cursor SQL air a mhatamorfachadh taobh a-staigh ghnìomh le `DECLARE ... CURSOR FOR`; tha `FETCH`/`MOVE` a’ toirt taic do `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` agus `BACKWARD`, agus tha `CLOSE` a’ dùnadh aon cursor no iad uile; nuair a thèid gnìomh a chur air adhart no a thilleadh air ais, thèid cursors nach eil air an cumail a dhùnadh, agus ma chleachdar `WITH HOLD` thèid `0A000` a thilleadh.
-- Tha amannan bho bheachdan mar `now()` agus `current_timestamp` cunbhalach eadar a h-uile loidhne agus abairt taobh a-staigh an aon abairt.
-- Gineadh DML nach eil a’ cleachdadh `RETURNING` fhathast `INSERT 0 N`, `UPDATE N` agus `DELETE N` a rèir an àireamh fhìor de loidhnichean a chaidh a bualadh.
-- Tha `ON CONFLICT DO UPDATE` a’ tòiseachadh bho na loidhnichean far an do thachair an còmhstri agus a’ sgrìobhadh thairis air na colbhan `SET` a-mhàin; faodaidh `EXCLUDED` agus colbhan a’ chlàir-amaileachd pàirt a ghabhail còmhla ann an abairt. Nuair a thèid `anydb.on_conflict_defer_autoid` a chur air, thèid còmhstri air prìomh-chlàr agus clàran-sgrùdaidh sònraichte a sgrùdadh an toiseach, agus an uair sin thèid AutoID a shònrachadh; ma dh’fhàilligeas an sgrìobhadh, thèid an sònrachadh mu dheireadh a thilleadh air ais. Ma thachras an aon amas còmhstriach a’ dàrna turas taobh a-staigh an aon òrduigh, thèid `21000` a thilleadh; tha `DO UPDATE`, `DO SELECT` agus `MERGE` uile a’ giùlan am beachdan thùsail PostgreSQL fhèin.
+- 'S urrainn do `SimpleQuery` iomadh staitse a chumail: nì `execute_simple` iad aon nuair gach tè aig na crìochan a shuidhich am parser, a' tilleadh toradh gach staitse, 's a' stad aig a' chiad dhìth-easbhaidh. Dìth-easbhaidh taobh a-staigh transachain soilleir a' dol air ais an transachain làithil 's a' dol a-steach don staid `Failed`. Bidh `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` a' cumail doimhneachd savepoint taobh a-staigh na transachain làithil; a' cleachdadh dhiubh a-mach air transachain a' tilleadh `25P01`. Bidh `BEGIN ISOLATION LEVEL ...` a' tòiseachadh transachain aig ìre eadar-ghnàthachaidh a thathar ag iarraidh; thèid write-skew ann an transachain sèirieleachable a dhìùrachadh aig ùine cùmhaigheadh le dearbhadh predicate 's a' tilleadh `40001`.
+- Bidh Portal a tha a' feitheamh a' dèanamh stuthaicheach 's a' cur ann an cache na h-uile rèidh aig a' chiad `Execute`; chan eil gairmean `Execute` a leanas ach a' gearradh le offset 's chan eil iad a' cluich DML a-rithist. Thèid ùinean-mach a dhearbhadh ro bhind.
+- Thèid CTEs a tha a' dèanamh atharrachaidh air dàta a chur an gnìomh an toiseach `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, a' dèanamh stuthaicheach nan rèidhean a chaidh a thilleadh gu dàimh `VALUES`, agus an uair sin a' cur an gnìomh na prìomh staitse; chan eil CTEs atharrachaidh gun `RETURNING` air an taicheadh. Ann an trasachain fho-shàbhailte, thèid an staitse gu lèir a chumhachdachadh taobh a-staigh an aon transachain.
+- Thèid cursaichean SQL a dhèanamh stuthaicheach taobh a-staigh transachain tro `DECLARE ... CURSOR FOR`. Bidh `FETCH`/`MOVE` a' taicheadh `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD`, agus `BACKWARD`. Bidh `CLOSE` a' dùnadh aon cursor no gach cursor. Thèid cursaichean gun `WITH HOLD` a dhùnadh air cùmhaigheadh no air dol air ais. Bidh `WITH HOLD` a' tilleadh `0A000`.
+- Tha stuth-tìmean staitse mar `now()` agus `current_timestamp` a' fuireach co-chòrdail thar nan h-uile rèidh agus abairt taobh a-staigh an aon staitse.
+- Bidh DML gun `RETURNING` fhathast a' gineadh `INSERT 0 N`, `UPDATE N`, agus `DELETE N` stèidhichte air an àireamh fhìor de rèidhean a chaidh buaidh a chur orra.
+- Bidh `ON CONFLICT DO UPDATE` a' còmhdach nan colbh `SET` bho an rèidh chòmhnaidhteach a-mhàin. Faodaidh colbhan `EXCLUDED` agus colbhan an clàra-dhùil a ghabhail pàirt ann an abairtean. Nuair a tha `anydb.on_conflict_defer_autoid` air a chur air, thèid còmhnaidhean eileamaid prìomh-chueil agus eileamaid uniq a lorg an toiseach mus tèid AutoID a sònrachadh. Bidh dìth-easbhaidh sgrìobhaidh a' dol air ais an toghail AutoID mu dheireadh. Bidh buileag an dàrna uair air an aon mheadhan còmhnaidh taobh a-staigh an aon àrdaigh a' tilleadh `21000`. Bidh `DO UPDATE`, `DO SELECT`, agus `MERGE` gach aca a' giùlain an teachdaiche mearachd PostgreSQL-fhoghla aca fhèin.
 
-## Comasan Ìre-2
+## Comas ìre-2
 
-`SessionHandle` a’ làimhseachadh seata de bheachdan leudaichte mus tèid an planner a chleachdadh:
+Bidh `SessionHandle` a' pròiseasachadh seata de staitsean leudachaidh ro phlanaiche:
 
-- Tha `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` agus `SELECT func()` gun phàramadairean air an coileanadh le `anydb_plpgsql` an dèidh an co-dhèanamh. Chan eil an àrainneachd host làithreach a’ coileanadh ach sruth-smachd, suidheachaidhean, `RAISE` agus abairtean; ma tha SQL am broinn bodhaig a’ ghnìomha, thèid `0A000` a thilleadh.
-- `CREATE TRIGGER` / `DROP TRIGGER` a’ clàradh tuairisgeul `anydb_trigger`; ron `INSERT`/`UPDATE`/`DELETE` agus às dèidh, thèid trigger aig ìre an abairt `BEFORE`/`AFTER` a thionndadh aon turas airson gach tachartas. Bidh ceistean sìmplidh agus ceistean leudaichte a’ leantainn an aon slighe trigger; tha trigger aig ìre loidhne agus transition table fhathast ag iarraidh pipeline loidhneach an inneal-coileanaidh.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` a’ cruthachadh pasgan `anydb_partition`; thèid am pàirt fizigeach a chaidh a lorg a thilleadh le `partition_for(table, key)`.
-- `to_tsvector(...) @@ to_tsquery(...)` a’ coileanadh gu dìreach le `anydb_fts`; thèid na paramadairean a roinn aig comaichean aig an ìre as àirde, ach cha tèid comaichean taobh a-staigh sreathan a sgaradh. Thèid `LISTEN`/`UNLISTEN`/`NOTIFY` a sgaoileadh tro chlàr èisteachd seisean an einnsein, agus thèid `take_notification_li()` a chleachdadh gus an toirt a-mach agus an lìbhrigeadh. Cha tèid `NOTIFY` a lìbhrigeadh ach nuair a thèid an gnìomh a chur air adhart; ma thèid a thilleadh air ais no ma dh’fhàilligeas an abairt, thèid na nithean stòraichte a chur às. Bidh `rls_visible(table, cmd, ...)` a’ dearbhadh follaiseachd loidhne le `RlsPolicy`/`RlsPlan`.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL`, agus `SELECT func()` gun pharamadairean air an coileanadh agus an ruith le `anydb_plpgsql`. Chan eil an t-ocstair làithreach a' ruith ach sruth-smachd, sònrachaidhean, `RAISE`, agus abairtean. Thugaidh SQL a tha am broinn bodhaig gnìomh `0A000` air ais.
+- Clàraicheas `CREATE TRIGGER`/`DROP TRIGGER` tuairisgeuladairean airson `anydb_trigger`. Ron `INSERT`/`UPDATE`/`DELETE` agus às dèidh, losgaidh triggirean `BEFORE`/`AFTER` aig ìre a' bheachd aon uair airson gach tachartas. Tha pròtacalan ceistean sìmplidh agus leudaichte a' co-roinn an aon shlighe triggir. Feumaidh triggirean aig ìre sreath agus triggirean clàr-gluaisidh fhathast pìobaire sreath an neach-ruith.
+- Cruthaicheas `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` pasgan `anydb_partition`. Thugaidh `partition_for(table, key)` air ais am pàirt fhiosaigeach a fhreagras.
+- Measaidh `anydb_fts` `to_tsvector(...) @@ to_tsquery(...)` gu dìreach. Roinnear na paramadairean aig na comaichean aig an ìre as àirde. Cha tèid comaichean taobh a-staigh sreathan a roinn. Thèid `LISTEN`/`UNLISTEN`/`NOTIFY` a chur tron chlàr èisteachd seisein an einnsein. Thugaidh `take_notification_li()` fiosan air ais agus lìbhrigidh iad. Cha tèid `NOTIFY` a lìbhrigeadh ach aig co-dhùnadh iomlaid. Thèid nithean fosgailte a chaitheamh air ais-ghlacadh no mura soirbhich am beachd. Bidh `rls_visible(table, cmd, ...)` a' dearbhadh nochdadh sreathan le `RlsPolicy`/`RlsPlan`.
 
-## Topology agus dùnadh
+## Top-eòlas agus dùnadh
 
-`new()` a’ taghadh cridhe tro `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`; ma tha `pin_cpu_li` neo-fhalamh, thèid `Placement::PinList` a chleachdadh. Ma dhiùltas còmhdaich chuingealaichte ceangal ri CPU, thèid an cridhe a chaidh a thaghadh a chumail agus thèid rabhadh soilleir a chlàradh aon turas.
+Taghaidh `new()` niùclas tro `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Ma tha `pin_cpu_li` neo-fhalamh, thèid `Placement::PinList` a chleachdadh. Ma thèid ceangal CPU a dhiùltadh ann am bogsa cuibhrichte, cumaidh e an niùclas a chaidh a thaghadh agus clàraichidh e aon rabhadh soilleir.
 
-`run_topology()` a’ cleachdadh `hio::run_each` gus `N + 1` snàithlean ceangailte fìor a thòiseachadh: taobh a-staigh gach snàithlean thèid `pin_verify` a ghairm; cruinnichidh cridhe Infra `CoreState` bho gach cridhe-obrach; thèid na deireadh-faighinn a sgaradh bho `ChangeWatcher` a thoirt don chridhe-obrach iomchaidh; thèid na sliseagan cunntais a dhlùthachadh; agus thèid puingean-sàbhailteachd GC a chur air adhart air an fhìor chruinneachadh. Cruthaichidh gach cridhe-obrach an einnsean fhèin agus ruithidh e an cearcall-obrach a thug an gairmiche seachad.
+Cleachdaidh `run_topology()` `hio::run_each` gus na fìor shnàithleanan `N + 1` ceangailte a thòiseachadh. Gairmidh gach snàithlean `pin_verify` gu h-ìosal. Cruinnichidh niùclas Infra `CoreState` bho gach niùclas obrachaidh, lìbhrigidh e na deireadh-fairean gabhail a chaidh a sgaradh bho `ChangeWatcher` chun na niùclasan obrachaidh iomchaidh, crìochnaichidh e na sliseagan cunntais, agus adhartachaidh e puingean sàbhailte GC air a' chruinneachadh fhìor. Togaidh gach niùclas obrachaidh an einnsein fhèin agus ruithidh e lùb-obrach a chaidh a thoileachadh le an neach-gairm.
 
-Tha cridhe Infra a’ cumail a-mhàin air pipeline CDC catalog òrdaichte, co-òrdanachadh GC agus dlùthachadh cunntais; chan eil cridhean-obrach a’ co-roinn staid ghnìomhachais sgrìobhaidh. Bidh `CdcPipeline` a’ tionndadh atharrachaidhean a chaidh a chur air adhart gu `InvalidationKey` dlùth; bidh `ChangeWatcher` a’ lìbhrigeadh iad a rèir òrdugh an cur air adhart gu pròiseasaichean mì-èifeachdachais catalog, tenant, AutoID agus pàirtidh gach cridhe-obrach. Nuair a bhios an sreath-cuairteachaidh aig cridhe-obrach làn, thèid iad aonachadh gu aon mì-èifeachdachadh iomlan agus, an dèidh ath-bheothachadh, thèid an lìbhrigeadh a-rithist gun phacaid a chall gu sàmhach. Bidh an t-uidheamachd aon-snàithleach amalaichte agus `run_topology` a’ cleachdadh an aon deireadh `ChangeWatcher`.
+Tha prìomh-chridhe Infra a' cumail seilbh eòlaiche air pìobairidh CDC a' chatalog òrdaichte, co-òrdanachadh GC, agus crìochnachadh cìsean. Chan eil cridheachan obrach a' co-roinn staid ghnìomhachais sgrìobhaidh. Bidh `CdcPipeline` a' cur atharrachaidhean comharrichte gu clàran beaga `InvalidationKey`. Bidh `ChangeWatcher` gan lìbhrigeadh ann an òrdugh nan comharrachaidhean gu làimhsealaichean mì-dhligheachaidh catalog, eagrachaidh, AutoID agus roinneadh gach cridhe obrach. Nuair a bhios sloc-cuairteachaidh cridhe obrach làn, thèid ùrachaidhean a chur còmhla gu aon mhì-dhligheachadh iomlan agus an lìbhrigeadh às dèidh ath-bheothachaidh, gun chall sàmhach. Tha an t-assemblach aon-snàithleach amalaichte agus `run_topology` a' co-roinn na h-aon chrìochan `ChangeWatcher`.
 
-Tha slot aon-sheata na chomharra atamach aig ìre pròiseis: ma thèid an dàrna eisimpleir a chruthachadh san aon phròiseas, thèid `Error::DuplicateInstance` a thilleadh; an dèidh don chiad eisimpleir a dhol à bith, thèid an comharra a leigeil ma sgaoil. Bidh `shutdown()` a’ stad gabhail ri obair agus a’ leigeil ma sgaoil an comharra sin; cha tèid gin làimhseachair fàgail air adhart.
+Tha an t-sloc aon-èifeachd na chomharra atamach aig ìre phròiseis. Ma thèid dàrna eisimplear a chruthachadh san aon phròiseas, thèil `Error::DuplicateInstance` a thilleadh. Thèid an comharra a leigeil às às dèidh don chiad eisimplear a bhith air a leigeil seachad. Bidh `shutdown()` a' stad gabhail ri obair agus a' leigeil às an comharra. Cha tèid làimhseachaidhean fuigheall sam bith a chruthachadh.

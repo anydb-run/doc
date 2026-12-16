@@ -12,7 +12,7 @@
 
 - `AdminExt` 轮换密码，用 `client.org(id)` 取得组织视图。改密时断开该账号已有会话。
 - `GroupExt` 配置计算组与授权，按用户读取单次 CPU 时限。
-- `DirectoryExt` 在专用系统库登记组织、预留库名和回查申请。
+- `DirectoryExt` 在专用系统库登记组织、预留库名、创建 PostgreSQL 或 Valkey 数据库和回查申请。
 - `usage::UsageExt` 发布和查询用量。`client.reader(id)` 用标准命令读取指定组织，服务端仍校验键权限。专用计费库的 `client.read_usage(query)` 直接从登录账号取得组织号。
 
 ## 用 valkey-cli 管理
@@ -42,6 +42,40 @@ Rust 端复用同一连接调用 `client.reserve_db(17, 42, 7, "pg", "orders").a
 - 响应丢失时沿用原请求号。相同来源、绑定和请求号只能对应同一组参数，改参数会收到 `REQUESTCONFLICT`。
 - 同一组织、同一引擎内的名称冲突返回 `NAMEINUSE`。`pg` 和 `valkey` 可以同名。库名分别最多 63 和 128 个 UTF-8 字节，不允许空名、首尾空白或控制字符。
 - 预留仅占用目录中的名称。当前没有释放接口。请勿把令牌当作库号用于登录、项目交付或计费。
+
+### 创建 PostgreSQL 数据库
+
+系统库进程同时启用 PostgreSQL 后，平台使用同一条管理连接调用 `client.create_db(DbRequest { source: 17, binding: 42, ticket: 7, engine: "pg", name: "orders" }, verifier).await`。可直接创建，也可沿用已预留的申请。客户端保管密码，只上传 SCRAM-SHA-256 校验串。
+
+```sh
+printf '%s' "$SCRAM_VERIFIER" | VALKEYCLI_AUTH="$SYS_PASSWORD" valkey-cli -p 6380 -x ANYDB.DB.CREATE 17 42 7 pg orders
+```
+
+核对回执中的来源、绑定、请求号和库名。使用回执的 `login@org_name` 和原密码连接指定库。默认登录可在本库建模式和对象。断线后用同一请求号和同一校验串重试，已停用的登录不会被恢复。
+
+### 创建 Valkey 数据库
+
+平台在系统库开通具名库。业务应用用回执中的专属登录连接业务端口，初始选中逻辑库 0。不同具名库可以各自使用 `SELECT 7`，键和脚本互不共享。
+
+```rust
+let verifier = valkey_verifier(password.as_bytes())?;
+let receipt = client.create_db(request, verifier.as_bytes()).await?;
+if receipt.org != org {
+  return Err(Error::Order);
+}
+let db = receipt.connect_valkey(business, password.as_bytes()).await?;
+db.select_db(7).await?;
+```
+
+[完整示例](https://atomgit.com/anydb/anydb/blob/main/app/admin/api/examples/create_valkey.rs) 使用 `SYS_PASSWORD` 和 `DB_PASSWORD`。同一申请重试须保留请求号和校验串。校验串为密码的 SHA-256 小写十六进制文本，不加 `#`。命令行可用标准输入传入，避免放进进程参数。
+
+```sh
+printf '%s' "$DB_PASSWORD" | openssl dgst -sha256 -binary | xxd -p -c 32 | tr -d '\n' |
+  VALKEYCLI_AUTH="$SYS_PASSWORD" valkey-cli -p 6380 -x ANYDB.DB.CREATE 17 42 8 valkey orders
+VALKEYCLI_AUTH="$DB_PASSWORD" valkey-cli -p 6379 --user "$LOGIN@$ORG_NAME" -n 7 PING
+```
+
+其中 `LOGIN` 和 `ORG_NAME` 取自开库回执。计费用回执里的库号，逻辑库编号只在连接内选择。
 
 ### 只读查询用量
 
@@ -134,7 +168,7 @@ async fn main() -> Result<()> {
 
 ## 平台发布快照
 
-`Usage::from_cumulative(as_of_ms, cpu_ns, storage_byte, byte_seconds)` 从当月累计值换算完整微秒和字节·天。采集端保留高精度累计值，避免按请求或采样间隔截断。每个独立计数器到月底的尾差小于 1 微秒和 1 字节·天。
+`Usage::from_cumulative(as_of_ms, cpu_ns, storage_byte, byte_ms)` 接收当月累计的 CPU 纳秒、当前字节数和累计字节毫秒，换算为完整微秒和字节·天。采集端保留高精度累计值，避免按请求或采样间隔截断。每个独立计数器到月底的尾差小于 1 微秒和 1 字节·天。
 
 共享库按用户换算，包含未归属项。调用方确认名单完整且已去重，传给 `Usage::from_shares(&shares)` 得到整库读数。空列表、不同时间、零时间或求和溢出会返回错误。请勿再用未换算的总量独立取整。
 

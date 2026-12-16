@@ -1,8 +1,8 @@
 # anydb_frame
 
-Adaptieve compressieframes die LZ4-codering met CRC32-integriteitscontrole bieden voor records, pagina's en overflowbestanden.
+Adaptieve compressieframes die LZ4-codering met CRC32-integriteitscontroles bieden voor records, pagina's en spill-bestanden.
 
-Korte en niet-comprimeerbare ladingen worden ongewijzigd bewaard; een frame wordt alleen toegevoegd als compressie daadwerkelijk voordeel oplevert. De framekop registreert de oorspronkelijke lengte en de IEEE CRC-32. Bij het uitpakken worden de magic number, versie, lengte en checksum uniform gecontroleerd, waardoor afgeknotte of beschadigde data worden gedetecteerd. De standaardlimiet voor decompressie-uitvoer is 64 MiB.
+Korte en niet-comprimeerbare payloads worden ongewijzigd opgeslagen; een frame wordt alleen toegevoegd wanneer compressie daadwerkelijk een voordeel oplevert. De frameheader bevat de oorspronkelijke lengte en IEEE CRC-32. Bij het uitpakken worden het magische getal, de versie, de lengte en de checksum allemaal geverifieerd, waardoor inkorting en corruptie worden gedetecteerd. De standaardmaximumwaarde voor de uitgepakte uitvoer is 64 MiB.
 
 ## Gebruik
 
@@ -10,27 +10,27 @@ Korte en niet-comprimeerbare ladingen worden ongewijzigd bewaard; een frame word
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("inpakken");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("uitpakken") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("comprimeerbare ladingen krijgen een frame"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Bij veelvuldige aanroepen kan dezelfde buffer hergebruikt worden:
+Voor aanroepen met een hoge frequentie, hergebruik dezelfde buffer:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("inpakken");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
 ## Interface
 
-- `Frame::pack_adaptive`: korte en niet-comprimeerbare ladingen worden ongewijzigd geretourneerd; oorspronkelijke ladingen die beginnen met de frame-magic number krijgen altijd een frame toegevoegd, zodat beide vormen onderscheidbaar blijven.
-- `Frame::pack_adaptive_into`: schrijft naar de buffer van de aanroeper en hergebruikt de compressiebuffer via een aparte `scratch`; bij herhaalde compressie van dezelfde grootte wordt de buffer niet opnieuw op nul gezet.
-- `Frame::unpack`: invoer zonder frame wordt direct geleend; invoer met frame wordt na decompressie geretourneerd als een eigen byte-allocatie.
+- `Frame::pack_adaptive`: Korte en niet-comprimeerbare payloads worden ongewijzigd geretourneerd; ruwe payloads die beginnen met het magische getal van het frame worden altijd omkaderd, zodat de twee vormen van elkaar te onderscheiden zijn.
+- `Frame::pack_adaptive_into`: Schrijft in de buffer van de aanroeper en hergebruikt de compressiebuffer via een aparte `scratch`; bij herhaaldelijk comprimeren van dezelfde grootte wordt de buffer niet opnieuw op nul gezet.
+- `Frame::unpack`: Niet-omkaderde invoer wordt rechtstreeks geleend; omkaderde invoer wordt uitgepakt en als eigen bytes geretourneerd.

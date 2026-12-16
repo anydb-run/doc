@@ -1,32 +1,32 @@
-# anydb_base
+# Bunús anydb
 
-Cineálacha bunúsacha a roinntann gach céim in anydb: aithintí úsáideoirí agus réadaí, slata ceada, raonta íon, stapaí leagan, luachanna uimhríocha PostgreSQL, `Datum` gan chóipeáil, micreabairteanna cholúnaí agus earráid aonadach.
+Cineálacha bunaithe a roinntear ar fud gach sraithe de anydb: aitheantóirí org agus oibiachta, beidí priviléige, raonta eochair, staimpí leagain, uimhreacha PostgreSQL, `Datum` gan chóipeáil, micreathoscairíní colúna, agus earráidí aontaithe.
 
-Ní bhraicheann sé ach ar `anydb_int`, ní dhéanann sé aon IO. Úsáideann na céimeanna uachtaraí é chun scaradh úsáideoirí, teorainneacha spáis íon, cineálacha ar an líne agus semantach teip a chur in aithne.
+Ní bhraitheann sé ach ar `anydb_int` agus ní dhéanann sé aon I/O. Úsáideann na sraitheanna uachtair é chun idirscaradh org, teorainneacha spáis eochair, cineálacha sreinge, agus lachtmhíniú theipe a thuairisciú.
 
-Úsáidtear `OwnedDatum`, `SqlDecimal` agus cineálacha stampaí ama in éineacht leis an innlíne SQL, codáil línte `core/tuple` agus bealaíí dhíchódaithe `kv/tikv`; mar sin coinnítear deachú ardchruinnis agus spleáchas ama ar leibhéal roinnte an crate, gan gnéithe a bhriseadh de réir dialeacht SQL.
+Úsáidtear `OwnedDatum`, `SqlDecimal`, agus cineálacha stampála ama go comhuaineach ag inneall SQL, ag códú róanna `core/tuple`, agus ag bealach déchódaithe `kv/tikv`. Dá bhrí sin, fanann spleáchais ar dhéach agus ar am ard-mhionchruinnis roinnte ag leibhéal an chiste agus ní roinntear iad ina bhfeidhmeanna de réir dialect SQL.
 
 ## Úsáid
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
 fn main() -> Result<(), Error> {
-  // Cinnítear an t-úsáideoir 0 do chatalog an chórais; caithfidh úsáideoirí gnotha a bheith neamh-nialas.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+  // Tá Org 0 coinnithe ar leataobh do chatalóg an chórais; níor cheart organna gnó a bheith nialasach.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
-  // Raon leathoscailte [prefix, strinc(prefix)); síneann réamhíne 0xFF iomlán deireadh an spáis íon.
+  // Idirghabháil leathfhoscailte [prefix, strinc(prefix)); leathnaíonn prefix 0xFF ar fad go deireadh an spáis eochair.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
-  // Tacaíonn numeric PostgreSQL le NaN agus le neamhchríoch dhearfach agus diúltach.
+  // Tacaíonn uimhreacha PostgreSQL le NaN agus le críochtheas dearfach/dhiúltach.
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // Saicheann micreabairteanna cholúnaí colúin leithead seasta, agus úsáideann siad léaráid bhite ar leith chun luachanna folmha a thaifeadadh.
+  // Stóráiltear micreathoscairíní colúna le colúin le fad seasta agus úsáidtear bitmap ar leith chun nialais a thaifeadadh.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -34,62 +34,62 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Comhéadain
+## Comhéadan
 
-### Aithintí agus Ceadaí
+### Féiniúlacht agus Priviléigí
 
-- `TenantId`: aitheant `u64` don úsáideoir; is é 0 `SYS` agus cinnítear do chatalog an chórais; dhiúltaíonn `check_user` an t-úsáideoir córais.
-- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: aithintí réadaí catáil agus spásainmna ceithre leibhéil (`ScopeId` chun scaradh réamhsholáthair a chumhdaíocht i gCás A, `ColId` chomhfreagairt Tag ID Fory freisin).
-- `RoleScope`: réimse ról riarach, `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`, an t-únchóip choinnín sa bhacáin; `to_u8` / `from_u8` don mheidin-dhát a choineáil agus a dhíchódú.
-- `StorageEpoch`: ginealach stórála; `advance` chun gearrtha O(1) agus chun tascanna sean a scaradh.
-- `PrivFlag`: slata ceada `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`, le tacaíocht do ghnáthphróiseáil bhite agus cumasc `ALL`.
+- `OrgId`: aitheantóir org `u64`; is é `SYS` an 0 agus tá sé coinnithe ar leataobh do chatalóg an chórais. Diúltaíonn `check_user` d'org an chórais.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: aitheantóirí spásainmneacha ceithre leibhéal agus oibiachtaí catalóige (`ScopeId` soláthraíonn idirscaradh tosaigh do theimpléid chomhroinnte Míne A; freastalaíonn `ColId` freisin mar Fory Tag ID).
+- `RoleScope`: fairsinge riaracháin ról — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. Is é an t-aon sainmhíniú amháin é ar fud an stórais iomláin; soláthraítear `to_u8` / `from_u8` chun sonraíocht a chódú agus a dhéchódú.
+- `StorageEpoch`: glúin an stórála. Úsáidtear `advance` chun gearradh ar leibhéal O(1) agus chun tascanna seanaithe a idirscaradh.
+- `PrivFlag`: beidí priviléige do `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, agus `MAINTAIN`, le tacaíocht do oibríochtaí beidí agus don chomhcheangal `ALL`.
 
-### Ceamhardú Stórála
+### Sraitheáil stórála
 
-- `StorageTier`: `Hot`, `Hybrid`, `Cold`; `Hot` mar réamhshocruit ar an mbhealach te.
+- `StorageTier`: `Hot`, `Hybrid`, `Cold`; is é `Hot` an rogha réamhshocraithe don bhealach te.
 - `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
-- `TierPolicy`: ceamhardú agus polasí scríbe `Copy`; `HOT_ONLY` mar luach réamhshocraithe gan chostas, `is_hot_only` agus `allows_write` mar `const fn`; dhiúltaíonn `Cold` nó `ReadOnly` scríobh.
+- `TierPolicy`: cisealú agus polasaim scríbhneoireachta do `Copy`; is é `HOT_ONLY` an rogha réamhshocraithe gan oireadacht; is `const fn` iad `is_hot_only` agus `allows_write`; diúltaíonn `Cold` nó `ReadOnly` do scríbhneoireacht.
 
-### Raonta Íon
+### Raonta eochair
 
-- `KeyBound`: trí thearna: `Unbounded`, `Included`, `Excluded`.
-- `KeyRange`: raon leathoscailte `[begin, end)`, le `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` agus `fingerprint` ar fáil.
-- `strinc`: an t-eolas díreach ina dhia don réamhíne; `None` as folamh nó as réamhíne 0xFF iomlán.
+- `KeyBound`: trí chineál phointe deiridh — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: idirthréimhse leathfhoscailte `[begin, end)`; soláthraíonn sé `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty`, agus `fingerprint`.
+- `strinc`: an comharba díreach ar réamhshlabhra; fillonn sé `None` do réamhshlabhra folamh nó do réamhshlabhra ina bhfuil `0xFF` ar fad.
 
-### Leagananna agus Spás Íon
+### Leagan agus spás eochair
 
-- `Tso`: Oracle Amaíon 64 bhite a mhonatóine a dháilíonn PD TiKV (46 bhite ar aghaidh do mhílaoirí fisiciúla + 18 bhite ar an mbun do ríomhaire loighciúil), le `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
-- `KeyspaceId`: seiceáil ID spáis íon 24 bhite don API TiKV v2 (uasmhéid `MAX_KEYSPACE_ID = 0x00FF_FFFF`), `api_v2_prefix` ag asgabháil 4 bhite `[b'x', b2, b1, b0]`; `api_v2_upper_bound` a ghearrt uachtarach eitriúch, `[b'y']` as an spás íon deireanach chun rialacha `end_key` neamhfholmha TiKV a chomhaontú.
-- `KeyPrefix`: réamhíne fisiciúil íon ar stáic inlíne (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), le `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` agus `range`.
-- `RootScope`: raon scartha fréadach ar leibhéal an grúpa TiKV, le `Default` (`"anydb"`), `Named` (cruthaítear le `named` agus seiceáiltear go bhfuil sé neamhfholamh agus nach bhfuil `'/'` ann) agus `Id(KeyspaceId)`.
+- `Tso`: Oracle Timpiste 64-bhite monatónaic a dháilíonn TiKV PD (46 bhite fhisiciúla milliseicindí ard-ordaithe + 18 bhite cuntaire loighciúil íseal-ordaithe); soláthraíonn sé `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+- `KeyspaceId`: fíoraitheann sé ID spás eochair 24-bhite an chluiche don API TiKV v2 (uaslimithe `MAX_KEYSPACE_ID = 0x00FF_FFFF`); soláthraíonn `api_v2_prefix` 4 bhait `[b'x', b2, b1, b0]`; tugann `api_v2_upper_bound` an t-uislimithe eisiach, agus fillonn sé `[b'y']` don spás eochair deireanach chun rialach `end_key` neamhfholamh TiKV a chomhlíonadh.
+- `KeyPrefix`: réamhshlabhra eochair fhisiciúil ar stach istigh (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); soláthraíonn sé `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range`, agus `range`.
+- `RootScope`: scóip insliúcháin fhéamhach leibhéal cluiche TiKV, lena bhfuil `Default` (`"anydb"`), `Named` (cruthaithe trí `named`; fíoraithe neamhfholamh agus saor ó `'/'`), agus `Id(KeyspaceId)`.
 
-### Luachanna agus Cineálacha
+### Uimhreacha agus cineálacha
 
-- `PgNumeric`: deachú críochaithe in éineacht le `NaN`, `Infinity`, `-Infinity`; ordú de réir PostgreSQL; tacaíocht do phárseáil, formáidiú agus cláraíocht leath-íoc ó nialas.
-- `SqlType`: 19 chineál inmhartha PostgreSQL, cineálacha gan chomhartha agus ardhleath leathan (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), in éineacht le `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` ó MariaDB agus Oracle; léirmhíniú dachta `oid` / `from_oid`, agus léirmhíniú dearfach agus athdhéanta OID ailt do chineálacha leathanta.
-- `OidMap`: OID ábhartha PostgreSQL agus raon leathantach seasta `EXT_BASE`.
+- `PgNumeric`: deiciméil theibí in éineacht le `NaN`, `Infinity`, `-Infinity`; leanann an t-ordú PostgreSQL; tacaíonn sé le parsáil, formáidiú, agus timpeallú leath-imeachta ón nialas.
+- `SqlType`: 19 cineál bunaithe PostgreSQL, cineálacha leathnaithe neamhtheicniúla agus leitheada (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), in éineacht le `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` ó MhariaDB agus ó Oracle; tá `oid` / `from_oid` dhéthreoch, agus cuimhneacheann cineálacha leathnaithe mapálacha array-OID chun tosaigh/ais freisin.
+- `OidMap`: OID dúchais PostgreSQL agus raon leathnaithe seasta `EXT_BASE`.
 
-### Samhail Dáta
+### Samhail Sonraí
 
-- `Datum<'a>`: asur téacs, sreang bhitheanna agus luachanna uimhríocha, díchódú gan chóipeáil; chomh maith le `Date` (lána ó éra Unix), `Time` / `TimeTz` (míclaoirí), `Interval`, `Vector`, `Oid` agus `Jsonb`.
-- `OwnedDatum`: úinéir téacs, sreang bhitheanna agus veictheoirí, in-asúrtha arís mar `Datum`.
-- `PgInterval`: cur síos trí chodán – míonna, laethanta agus míclaoirí – do `interval` PostgreSQL; is méideanna calaiméadacha iad na míonna agus na lá, ní fad ama seasta.
-- `RowSlice<'a>`: sraith inlíne le 16 luach in `SmallVec`.
-- `BatchChunk`: buféar colúin le leithead seasta, maitrís bhití do luachanna nialasacha, agus roghnú sraitheanna gníomhacha trí `SelVec`; tacaíonn `SelVec` le roghnú uile agus le masc bití.
+- `Datum<'a>`: Iasachtóidh sé téacs, sreanganna baithe, agus luachanna uimhriúla chun dechódú gan chópú a dhéanamh; cuimsíonn sé freisin `Date` (lá ón bpointe tosaigh Unix), `Time` / `TimeTz` (mícroseicindí), `Interval`, `Vector`, `Oid`, agus `Jsonb`.
+- `OwnedDatum`: Úinéireacht aige ar théacs, sreanganna baithe, agus veicteoirí, agus is féidir é a iasachtú arís mar `Datum`.
+- Léiriú trí chomhpháirt d'`interval` PostgreSQL i míonna, laethanta agus micreashoicindí, áit a bhfuil na míonna agus na laethanta meáchain bhunaithe ar an bhféilire seachas ar fhadanna ama seasta.
+- Sraith a chuireann 16 luach isteach go díreach laistigh d'`SmallVec`.
+- Buffar colúin le leithead seasta, maitrís bhití neamhbhailí, agus `SelVec` le haghaidh roghnú sraitheanna gníomhacha; tacaíonn `SelVec` le roghnú-uile agus le masc-bhíte.
 
-### Srian ama
+### Teorainn ama
 
-- `TimeoutKind`: cúig chineál srian ama — abairt, trasdul, fómhar laistigh de thrasdul, fanacht glas, agus fómhar seisiúin; freagraíonn `sqlstate` agus `message` do SQLSTATE agus don téacs bunaidh in PostgreSQL 19, agus idirbhinníonn `is_fatal` idir `ERROR` agus `FATAL`.
-- `TimeoutCeiling`: uasteorainn dhaingean a chuirtear i bhfeidhm ag leibhéal an chustaiméara, an bhunachair sonraí nó an ról; tugann `strict_multi_tenant` an luach réamhshocraithe do scaradh ilchustaiméara. Ciallaíonn `0` nach bhfuil srian ar an leibhéal sin. Diúltaíonn `validate_child` do chumraíocht fho-leibhéil atá níos leithne ná an leibhéal máthair; nuair nach nialasach an leibhéal máthair, diúltaíonn `validate_explicit_set` do luachanna lasmuigh den teorainn agus do `0` follasach freisin (úsáid `RESET` chun oidhreacht a fháil ina ionad); ag an am rite, ghéaraíonn `clamp_to` an chumraíocht atá ann cheana de réir an leibhéil mháthair.
-- `TimeoutCfg`: an luach srian ama a iarrann an seisean; ciallaíonn `0` nach ndearnadh aon iarratas, agus ní féidir aon uasteorainn neamh-nialasach a sheachaint.
-- `EffectiveTimeout`: tógann `resolve` an luach neamh-nialasach is lú as iarratas an tseisiúin agus na ceithre leibhéal — custaiméar, bunachar sonraí, rol; ní chinntear `lock_ttl_cap_ms` ach ag na trí leibhéal deireanacha, agus níl aon uasteorainn dhomhanda ag leibhéal an phróisis ann.
-- `resolve_conn_limit`: tógann sé an t-uasteorainn cheangail éifeachtach is lú as na trí leibhéal — custaiméar, bunachar sonraí, rol; ciallaíonn `0` agus luachanna diúltacha nach bhfuil srian ar an leibhéal sin nó go bhfuil oidhreacht á húsáid; mura bhfuil srian ar cheachtar de na trí leibhéal, aisíocann sé `0`.
-- `TimeoutBudget`: trí thacar de chnoic-theirmin `Instant` do abairt, trasdul agus glas; tugann sé `effective_deadline`, `remaining_ms`, `remaining_dur` agus `expired_kind` ar fáil. I gcás comhionannais, tá praitheas ag an glos; tuairiscítear srian ama trasdul ar dtús toisc go bhfuil `FATAL` aige.
+- Cúig chatagóir teorainneacha ama—abairt, idirbheart, neamhghníomhachtain san idirbheart, fanacht ar ghlas, agus neamhghníomhachtain na seisiúin. Mapálann `sqlstate` agus `message` go SQLSTATE PostgreSQL 19 agus go téacs na buan-theachtaireachta; idirdhealaíonn `is_fatal` idir `ERROR` agus `FATAL`.
+- Uasteorainn chrua a chuirtear i bhfeidhm ag leibhéal an eagraíochta, an bhunachair sonraí, nó an ról. Soláthraíonn `strict_multi_org` an réamhshocru don scaradh il-eagraíochta; ciallaíonn `0` nach bhfuil teorainn ag an leibhéal sin. Diúltaíonn `validate_child` do shocrú ar leibhéal fo-thaobh atá níos laige ná a thuismitheoir; diúltaíonn `validate_explicit_set` do luachanna lasmuigh den raon agus do `0` follasach nuair nach nialasach an tuismitheoir (úsáid `RESET` chun oidhreacht a fháil ina ionad); déanann `clamp_to` na socruithe atá ann cheana a théarnamh ag an am rite go dtí uasteorainn an thuismitheora.
+- An luach teorann ama a d'iarr an seisean; ciallaíonn `0` nach ndearnadh é a iarraidh agus nach féidir aon uasteorainn neamh-nialasach a sheachaint.
+- Roghnaíonn `resolve` an luach is lú nach nialasach ar fud na gceithre leibhéal: iarratas an tseisiúin, eagraíocht, bunachar sonraí, agus rol; cinntear `lock_ttl_cap_ms` ag na trí leibhéal deireanacha amháin, gan aon uasteorainn dhomhanda ag leibhéal an phróisis.
+- Roghnaíonn `resolve_conn_limit` an t-uasteorainn éifeachtach is lú do nascanna idir na leibhéil eagraíochta, bunachair sonraí, agus ról; ciallaíonn `0` nó luach diúltach gan teorainn ná oidhreacht ag an leibhéal sin. Mura socraíonn aon cheann de na trí leibhéal teorainn, ar a fhilleann sé `0`.
+- Trí thacar spriocdhátaí `Instant` do abairtí, idirbhearta, agus glasa, ag nochtadh `effective_deadline`, `remaining_ms`, `remaining_dur`, agus `expired_kind`. I gcás cothromaíochta, tá tosaíocht ag teorainn ama glasa; tugtar teorainn ama idirbheart chun solais ar dtús toisc gur `FATAL` iad.
 
-### Earráidí agus uirlisí
+### Earráidí & Uirlisí
 
-- `Error`: earráidí aicmithe; mapálann `sqlstate` do SQLSTATE PostgreSQL, marcálann `is_retryable` coinbhleachtaí is féidir a athdhéanamh, agus tiontaíonn `to_pg_diag` iad ina ndiagnóis ar líne.
-- `PgDiag`: mapálann sé réimsí `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` de `ErrorResponse` PostgreSQL v3; tugann sé `with_detail`, `with_hint`, `with_position`, `with_object` agus tógálaithe do na hearráidí is coitianta ar fáil.
-- `pg_err`: 269 tairiseach SQLSTATE agus 3603 teimpléad earráide a ghintear ó PostgreSQL 19 ag `tool/pgErrSync.js`; déanann `lookup_errmsg_sqlstate` teacht le teachtaireachtaí bunaithe ar phíosaí litreachais agus aisíocann sé SQLSTATE.
-- `Result<T>`: ainm altair do thoradh a úsáideann `Error` go buan.
-- `crc32`, `now_us`: cruthúnas taifeadta agus clog garbh ar leibhéal na míoseagind.
+- Earráidí catagóirithe. Mapálann `sqlstate` go SQLSTATE PostgreSQL, comharthaíonn `is_retryable` coinbhleachtaí athdhéanacha, agus tiontaíonn `to_pg_diag` iad ina dtáscarán ar an líne.
+- Mapálann sé na réimsí `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` d'`ErrorResponse` PostgreSQL v3; soláthraíonn sé `with_detail`, `with_hint`, `with_position`, `with_object`, agus tionscnóirí do chásanna coitianta earráide.
+- `pg_err`: 269 tairiseach SQLSTATE agus 3,603 teimpléad teachtaireachta earráide a ghintear ó PostgreSQL 19 le `tool/pgErrSync.js`; meaitseálann `lookup_errmsg_sqlstate` teachtaireachtaí de réir earnánna litriúla agus an SQLSTATE a thabhairt ar ais.
+- `Result<T>`: Aliás toraidh a úsáideann `Error` i gcónaí.
+- `crc32`, `now_us`: Suimeanna seiceála a thaifeadadh agus clog gharaigh le taifeach mhicreashoicind.

@@ -1,8 +1,8 @@
 # anydb_frame
 
-Fhrámaí comhbhrú adacmhain, a sholáthraíonn códú LZ4 le fíorú sláinteachta CRC32 do thaifeadtaí, leathanacha agus comhaid sáraíochta.
+Frámaí comhbhrúite adhartacha, a sholáthraíonn códú LZ4 le seiceálacha sláintíochta CRC32 do thaifid, leathanaigh agus comhaid spill.
 
-Coinnítear lucht gearr agus lucht neamhchomhbhrúite mar atá, agus ní chuirtear fhráma leis ach nuair a thugann an comhbhrú tairbhe i ndáiríre. Taifeadaítear an fhad bhunaidh agus IEEE CRC-32 i gceann an fhráma; agus é á dhíphacáil, fíoraítear go haonfhoirmeach an uimhir mágach, an leagan, an fhad agus an suim sheiceála, rud a cheadaíonn ghearradh nó damáiste a aithint. Is é 64 MiB uasteorainn réamhshocraithe toradh na ndíphacála.
+Stóráiltear luchtanna gearra agus luchtanna neamhchomhbhrúite mar atá; cuirtear fráma leis ach nuair a thugann an comhbhrú tairbhe dáiríre. Taifeadaíonn ceann an fhráma an fad bunaidh agus IEEE CRC-32. Ag díphacáil, deimhnítear an uimhir mhaighnéadach, an leagan, an fad agus an seiceáil-chomhcheangail go léir, rud a aithníonn gearrú agus damáiste. Is é 64 MiB an uasteorainn réamhshocraithe don aschur díphacáilte.
 
 ## Úsáid
 
@@ -10,27 +10,27 @@ Coinnítear lucht gearr agus lucht neamhchomhbhrúite mar atá, agus ní chuirte
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Pacáil");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Díphacáil") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Cuirtear fráma le lucht inbhainte"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Le haghaidh glaoite minice, féadfar an bhafar céanna a athúsáid:
+Le haghaidh glaoigh ardminicíochta, athúsáid an bhufar céanna:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Pacáil");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
 ## Comhéadan
 
-- `Frame::pack_adaptive`: Fillear lucht gearr agus lucht neamhchomhbhrúite mar atá; cuirtear fráma leis i gcónaí do lucht bunaidh a thosaíonn le huimhir mágach an fhráma, rud a chinntíonn gur féidir an dá fhoirm a idirdhealú.
-- `Frame::pack_adaptive_into`: Scríobhann sé isteach i mbafar an ghlaoiteora agus úsáideann sé `scratch` neamhspleách chun an bhafar comhbhrúite a athúsáid; nuair a dhéantar an méid céanna a chomhbhrú arís, ní dhéantar é a athshocrú.
-- `Frame::unpack`: I gcás ionchur gan fráma, déantar é a iasacht go díreach; i gcás ionchur le fráma, filleann sé ar bhaitheanna féinsealbhaithe tar éis an díphacála.
+- `Frame::pack_adaptive`: Filleann sé luchtanna gearra agus luchtanna neamhchomhbhrúite mar atá; cuirtear fráma i gcónaí ar luchtanna bunaidh a thosaíonn le huimhir mhaighnéadach an fhráma, rud a chinntíonn gur féidir an dá fhoirm a idirdhealú.
+- `Frame::pack_adaptive_into`: Scríobhann sé isteach i mbufar an ghlaoigh agus athúsáideann sé an bufar comhbhrúite trí `scratch` ar leith; nuair a chomhbhrúitear an méid céanna arís agus arís eile, ní dhéanann sé nialasú ar an mbufar arís.
+- `Frame::unpack`: Glactar go díreach le hionchur gan fráma; déantar an t-ionchur le fráma a dhíphacáil agus a thabhairt ar ais mar bhaitheanna seolta.

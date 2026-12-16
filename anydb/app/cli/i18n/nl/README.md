@@ -1,18 +1,18 @@
 # anydb_cli
 
-`anydb` is het uniforme commandoregeltoegangspunt van anydb: het is zowel een interactieve PostgreSQL v3-client, volledig in Rust geschreven, als een alles-in-eén operationeel hulpmiddel voor tenants, databases, rollen, replicatie en facturering. De binairnaam is `anydb`, de crate-naam is `anydb_cli`; bewust zonder afhankelijkheid van `app/embed`, zodat het parallel met de ingebouwde engine gebouwd kan worden.
+`anydb` is het uniforme commandline-ingangspunt voor anydb: het is zowel een pure-Rust-interactieve client voor PostgreSQL v3 als een alles-in-één operationeel hulpmiddel voor organisaties, databases, rollen, replicatie en facturering. De binary heet `anydb`, de crate heet `anydb_cli`, en het vermijdt bewust een afhankelijkheid van `app/embed` zodat het parallel aan de ingebedde engine kan worden gebouwd.
 
-De protocollaag hergebruikt direct de framing- en TLS-overdracht van [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) evenals de startpakketten, SCRAM-SHA-256 en de codering/decodering van `RowDescription` en `DataRow` uit [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Keyspace- en inspectiecommando's gebruiken de PD HTTP API v2; er hoeft geen TiKV-client-runtime gestart te worden.
+De protocollaag hergebruikt rechtstreeks de framing en de TLS-transportlaag uit [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), alsook de startpakketten, SCRAM-SHA-256 en de codering/decodering van `RowDescription` en `DataRow` uit [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Keyspace- en health-check-opdrachten worden aangeropen via de PD HTTP API v2 en vereisen niet dat de TiKV-clientruntime wordt gestart.
 
-## Functionaliteit
+## Functies
 
-- Enkeldraads `hio`-runtime: verbindingen, TLS en PD HTTP-verzoeken worden allemaal op de huidige core afgerond, zonder gedeelde status tussen threads.
-- `clap_args` verzorgt de commandoregelanalyse en ondersteunt automatische `--version` / `--help`; elk subcommand heeft een eigen help-pagina.
-- `serde_nt` leest NestedText-configuratie; de prioriteit is vast: commandoregel > omgevingsvariabelen > `.nt` > standaardwaarden.
+- Op een single-core-`hio`-runtime worden verbindingen, TLS en PD HTTP-verzoeken allemaal op de huidige core afgehandeld, zonder gedeelde status tussen threads.
+- `clap_args` regelt het parsen van commandline-argumenten en ondersteunt automatisch `--version` / `--help`; elk subcommando heeft een eigen help-pagina.
+- `serde_nt` leest NestedText-configuratie; de prioriteit is vastgelegd als commandline > omgevingsvariabelen > `.nt` > standaardwaarden.
 - Authenticatie ondersteunt cleartext, MD5 en SCRAM-SHA-256 (RFC 5802 / 7677).
-- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` en `--no-tls` bepalen de overdrachtbeveiliging; `--no-tls` heeft de hoogste prioriteit.
-- Resultaten worden uniform weergegeven als uitgelijnde tabellen, CSV of JSON; in JSON behouden gehele getallen, drijvendekommalleters en booleans hun native types, de rest wordt als string weergegeven.
-- Wanneer de server `42501` teruggeeft, sluit het proces af met een niet-nul exit code en toont het een operationele HINT.
+- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` en `--no-tls` bepalen de transportbeveiliging; `--no-tls` heeft de hoogste prioriteit.
+- Resultaten worden uniform weergegeven als uitgelijnde tabellen, CSV of JSON; in JSON behouden gehele getallen, drijvende-kommagetallen en booleaanse waarden hun oorspronkelijke type, terwijl alle andere waarden als strings worden uitgevoerd.
+- Wanneer de server `42501` retourneert, beëindigt het proces met een niet-nul exitcode en toont het een bruikbare HINT.
 
 ## Bouwen en uitvoeren
 
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Direct uitvoeren kan eveneens:
+Je kunt het ook rechtstreeks uitvoeren:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,32 +29,32 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Globale opties
 
-| Optie | Omschrijving |
+| Optie | Beschrijving |
 | --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd-adres, standaard `127.0.0.1` |
+| `--host <HOST>` | PostgreSQL-/anydbd-adres, standaard `127.0.0.1` |
 | `--port <PORT>` | Poort, standaard `5432` |
-| `--user <USER>` | Aanmeldrol, kan ook als `role@tenant` worden geschreven |
-| `--password <PASSWORD>` | Wachtwoord; ontbreekt dit, dan wordt `PGPASSWORD` gelezen |
+| `--user <USER>` | Inlogrol, die kan worden geschreven als `role@org` |
+| `--password <PASSWORD>` | Wachtwoord; als dit niet wordt opgegeven, wordt `PGPASSWORD` gelezen |
 | `--database <DATABASE>` | Doeldatabase |
-| `--tenant <TENANT>` | Sessietenant; heeft voorrang op de tenant in `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | Keyspace-voorvoegsel voor API v2, standaard `anydb` |
+| `--org <ORG>` | Sessie-organisatie; heeft voorrang op de organisatie in `role@org` |
+| `--keyspace-prefix <PREFIX>` | Keyspace-prefix voor API v2, standaard `anydb` |
 | `--pd <PD>` | PD HTTP-adres, standaard `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Dwang platte tekst, negeert `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`, standaard `table` |
+| `--no-tls` | Forceer cleartext, waarbij `sslmode` wordt genegeerd |
+| `--format <FORMAT>` | `table`, `json`, `csv`; standaard `table` |
 | `--config <PATH>` | Leest een `.nt`-configuratiebestand |
 
-Een expliciet opgegeven `--keyspace-prefix` wordt als startparameter `keyspace` naar anydbd gestuurd en tegelijkertijd gebruikt door de `keyspace` / `doctor` subcommando's om PD API v2 te benaderen.
+Een expliciet opgegeven `--keyspace-prefix` wordt naar anydbd gestuurd als de `keyspace`-startparameter en tegelijkertijd gebruikt door de subcommando's `keyspace` / `doctor` om toegang te krijgen tot de PD API v2.
 
-De aanmeldrouting is in lijn met `pg/server`:
+Inlogroutering is afgestemd op `pg/server`:
 
-1. `--tenant` wordt doorgegeven via de startparameter `tenant` en `options=-c tenant=...`.
-2. `--user role@tenant` geeft de gecombineerde rolnaam direct aan de server voor ontleding.
-3. TLS SNI gebruikt `--host`; wanneer certificaten het `<tenant>.domain`-conventie volgen, neemt de server de tenant uit de meest linkse label.
+1. `--org` wordt doorgegeven via de `org`-startparameter en `options=-c org=...`.
+2. `--user role@org` geeft de samengestelde rolnaam rechtstreeks door aan de server voor resolutie.
+3. TLS SNI gebruikt `--host`; wanneer een certificaat de `<org>.domain`-conventie overschrijft, lost de server de org op vanuit het meest linkse label.
 
-## Configuratiebestand
+## Configuratiebestanden
 
-NestedText-configuratievoorbeeld:
+Voorbeeld van een NestedText-configuratie:
 
 ```nt
 host: db.internal
@@ -62,15 +62,15 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` wordt alleen gebruikt wanneer `tenant create` / `tenant set-timeout` geen expliciete timeout-parameter bevat, als `statement_timeout`-val. De CLI stelt geen globale harde limiet in; de uiteindelijke limiet wordt bepaald door de laagste niet-nulwaarde over de vier lagen tenant, database, rol en sessie.
+`default_org_timeout` dient als fallback voor `statement_timeout` alleen wanneer er geen timeout-parameters expliciet zijn opgegeven in `org create` / `org set-timeout`. De CLI legt geen globale harde limiet op; de effectieve limiet is de kleinste niet-nulwaarde over de org-, database-, rol- en sessieniveaus.
 
 ## Subcommando's
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-`-c` kan worden herhaald. In de interactieve modus eindt een statement op `;`; `\q`, `quit` of `exit` verlaat de sessie. `RowDescription` en `DataRow` worden direct door de protocollaag ontleed; tabelmodus verzamelt rijen om kolombreedtes te berekenen; CSV / JSON wordt eveneens ondersteund.
+`-c` kan herhaald worden. In interactieve modus eindigen instructies op `;`, en `\q`, `quit` of `exit` beëindigen de sessie. `RowDescription` en `DataRow` worden rechtstreeks door de protocollaag ontdekt; tabelmodus verzamelt rijen om kolombreedtes te berekenen; CSV / JSON worden eveneens ondersteund.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-`load` laadt standaard alleen; bij ontbreken kan `--auto-create` worden toegevoegd voor `POST /pd/api/v2/keyspaces`. `state` geeft een niet-nul exit code wanneer de status niet `ENABLED` is.
+`load` voert standaard een alleen-lezen-operatie uit; als de keyspace ontbreekt, voegt u `--auto-create` toe om een `POST /pd/api/v2/keyspaces`-verzoek te verzenden. `state` geeft een niet-nul-afsluitcode terug wanneer de status niet `ENABLED` is.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` voert `SET anydb.tenant` uit in de huidige sessie; dit wordt niet behouden nadat het proces is afgesloten. Voer voor volgende commando's expliciet `--tenant acme` door.
+`org use` voert `SET anydb.org` uit in de huidige sessie en wordt niet behouden nadat het proces is afgesloten; volgende commando's moeten expliciet `--org acme` doorgeven.
 
-Time-outparameters ondersteunen de suffixen `ms`, `s`, `m`, `h`, `d` en genereren `CREATE TENANT ... WITH (...)` of `ALTER TENANT ... SET (...)`.
+Timeoutparameters ondersteunen de suffixen `ms`, `s`, `m`, `h` en `d`, en genereren `CREATE ORG ... WITH (...)` of `ALTER ORG ... SET (...)`.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Wanneer `SET` de huidige tenantlimiet overschrijdt of de binnen-tenantlimiet op `0` zet, geeft de server `42501` terug; de CLI toont dit letterlijk en adviseert om de waarde te verlagen of contact op te nemen met `TenantAdmin`. `RESET` laat lagere lagen de tenantlimiet opnieuw overerven.
+Wanneer `SET` de huidige org-limiet overschrijdt of een intra-org-limiet op `0` zet, retourneert de server `42501`; de CLI toont dit ongewijzigd en suggereert de waarde te verlagen of contact op te nemen met `OrgAdmin`. `RESET` zorgt ervoor dat de onderliggende laag de org-limiet opnieuw overneemt.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Rollen zijn opgeslagen in `SYS_META_ROLE` (fysieke tabel 14) en per tenant geïsoleerd; een rol met dezelfde naam is in andere tenants niet zichtbaar. `--conn-limit` en de timeoutlimiet worden eveneens begrensd door het tenant-plafond.
+Rollen worden opgeslagen in `SYS_META_ROLE` (fysieke tabel 14) en zijn geïsoleerd per org; een rol met dezelfde naam is onzichtbaar in andere orgs. `--conn-limit` en timeoutlimieten worden eveneens beperkt door de org-limiet.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` werkt met keyset-paginatie via `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), berekent per regel stroomsgewijs een deterministische 256-bits XOF-hash (`ihash`) en gebruikt O(1) geheugen. Per blok worden het aantal regels en de hash vergeleken; bij het eerste verschil wordt het aantal reeds geverifieerde regels weergegeven en wordt een niet-nul exitcode geretourneerd. `--sslmode` / `--no-tls` is van toepassing op beide eindpunten.
+`verify-sync` voert keyset-paginatie uit via `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), waarbij een 256-bit deterministische XOF-hash (`ihash`) stroomsgewijs rij voor rij wordt berekend met O(1) geheugen. Elk blok vergelijkt het aantal rijen en de hash; bij de eerste discrepantie wordt het aantal geverifieerde rijen weergegeven en een exitcode ongelijk aan nul geretourneerd. `--sslmode` / `--no-tls` worden tegelijkertijd op beide uiteinden toegepast.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Read-only-queries voor `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` en `pg_billing_usage_daily`. Bij `export` met het globale formaat `table` wordt automatisch CSV gebruikt; met `--format json` kan JSON worden geëxporteerd.
+Alleen-lezen queries tegen `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` en `pg_billing_usage_daily`. `export` valt automatisch terug op CSV wanneer de globale opmaak `table` is; gebruik `--format json` om als JSON te exporteren.
 
 ### `doctor`
 
@@ -164,20 +164,20 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Controleert achtereenvolgens de PD-versie, de status van de API v2-keyspace, het aantal regio's, de store-lijst (inclusief `slow_score`, indien PD deze aanbiedt) en de cleartext-bereikbaarheid van de PostgreSQL-poort met de `SSLRequest`-respons. Als de detectie van PD, TiKV (aantal regio's of storestatus) of PostgreSQL mislukt, of als de keyspace ontbreekt, niet is ingeschakeld, een store offline is, een tombstone aanwezig is of `slow_score` hoger is dan 1, wordt een niet-nul exitcode geretourneerd; de diagnostische output wordt desondanks volledig weergegeven.
+Controleert achtereenvolgens de PD-versie, de status van de keyspace voor API v2, het aantal regio's, de storelijst (inclusief `slow_score` indien door PD opgegeven) en de plaintext-connectiviteit, plus de `SSLRequest`-respons op de PostgreSQL-poort. Een niet-nul exitcode wordt geretourneerd wanneer de probes voor PD, TiKV (aantal regio's of storestatus) of PostgreSQL mislukken, of wanneer een keyspace ontbreekt of is uitgeschakeld, een store offline of tombstoned is, of `slow_score` groter is dan 1; de volledige diagnostische uitvoer wordt desondanks geproduceerd.
 
-## Uitleg over TLS
+## TLS-notities
 
-- `disable`: stuurt uitsluitend een cleartext-`StartupMessage`.
-- `allow`: stuurt eerst een cleartext-`StartupMessage`; weigert de server (bijv. met `28000`), dan wordt er opnieuw verbinding gemaakt en naar TLS geüpgraded via `SSLRequest`. Gedraagt zich conform libpq.
-- `prefer`: stuurt eerst `SSLRequest`; accepteert de server deze, dan wordt naar TLS geüpgraded. Bij weigering of een mislukte handshake wordt teruggevallen op cleartext.
-- `require`: TLS-upgrade is verplicht, maar certificaten worden niet gevalideerd (zelfde semantiek als libpq).
-- `verify-ca`: valideert de certificaatketen maar niet de hostnaam; `verify-full`: valideert zowel de certificaatketen als de hostnaam. Voor de rootca wordt voorrang gegeven aan `SSL_CERT_FILE`; ontbreekt die, dan worden achtereenvolgens gangbare systeem-bundles (paden voor Debian, RHEL, Alpine, enz.) doorlopen. Tot slot wordt teruggevallen op de map `SSL_CERT_DIR`.
+- `disable`: Verstuurt alleen een plaintext `StartupMessage`.
+- `allow`: Verstuurt eerst een plaintext `StartupMessage`; als de server deze afwijst (bijv. `28000`), maakt het opnieuw verbinding en upgradet via `SSLRequest` naar TLS. In overeenstemming met libpq.
+- `prefer`: Verstuurt eerst `SSLRequest`; upgradet naar TLS als de server dit accepteert, en valt terug op plaintext als dit wordt afgewezen of als de handshake mislukt.
+- `require`: Een TLS-upgrade is verplicht, maar het certificaat wordt niet gevalideerd (in overeenstemming met de semantiek van libpq).
+- `verify-ca`: Valideert de certificaatketen maar niet de hostnaam; `verify-full`: valideert zowel de keten als de hostnaam. Het rootcertificaat wordt eerst gelezen uit `SSL_CERT_FILE`; anders worden gangbare systeembundels (Debian, RHEL, Alpine en andere paden) achtereenvolgens gecontroleerd, met als laatste fallback de map `SSL_CERT_DIR`.
 
 ## Bekende beperkingen
 
-- `repl slot-status` toont de oorspronkelijke LSN uit `pg_replication_slots`. Voor de end-to-end-latentie van `pgoutput` en de `ResolvedTs` van TiKV is een directe verbinding met de TiKV/CDC-runtime vereist; deze CLI legt die verbinding niet aan.
-- `doctor` geeft informatie over PD, de keyspace, het totaal aantal regio's, de storegezondheid (inclusief de door PD gerapporteerde `slow_score`) en de bereikbaarheid van de PG-poort. De regioverdeling en hotspots per tabel vereisen aanvullende PD-statistiekinterfaces.
+- `repl slot-status` geeft de ruwe LSN uit `pg_replication_slots` weer; de end-to-end latentie voor `pgoutput` en TiKV `ResolvedTs` vereist een directe verbinding met de TiKV/CDC-runtime, die deze CLI niet tot stand brengt.
+- `doctor` rapporteert PD, keyspace, het totale aantal regio's, de storestatus (inclusief de door PD blootgestelde `slow_score`) en de bereikbaarheid van de PG-poort; de regioverdeling per tabel en de hotspotdetectie vereisen aanvullende PD-statistiekinterfaces.
 
 ## Tests
 
@@ -187,8 +187,8 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 
 Testdekking:
 
-- Parsing van `clap_args`, configuratieprioriteit van `serde_nt`, `--sslmode` / `--no-tls` en de doelformattering van `role@tenant`.
-- SQL-generatie, parsing van tijdsduren, JSON/CSV-formattering en de logica voor het opdelen in hashblokken.
-- Een lichtgewicht mock-PG-Wire-responder op basis van de `pg/net`-listener: cleartext- en SCRAM-SHA-256-authenticatie, `shell -c`, `billing current`, letterlijke DDL--validatie voor `tenant create` en doorsturing van `42501`.
-- Bij `sslmode=allow` wordt na weigering van cleartext met `28000` opnieuw verbinding gemaakt en naar TLS geüpgraded; na een fout in `hash_page` kan de verbinding nog steeds worden hergebruikt.
-- Simuleert PD- en PG-eindpunten en verifieert dat `doctor` een niet-nul exitcode retourneert bij offline of overbelaste stores, een ontbrekend aantal regio's of een geweigerde verplichte TLS-verbinding.
+- Parsing van `clap_args`, de configuratieprioriteit van `serde_nt`, `--sslmode` / `--no-tls` en de doel-opmaak in de vorm `role@org`.
+- SQL-generatie, duurparsing, JSON/CSV-opmaak en hash-chunklogica.
+- Een lichtgewicht mock-PG-Wire-responder, gebouwd op een `pg/net`-listener: cleartext- en SCRAM-SHA-256-authenticatie, `shell -c`, `billing current`, doorgeefvalidatie van DDL voor `org create` en doorgeven van `42501`.
+- `sslmode=allow` maakt opnieuw verbinding en upgradet naar TLS nadat plaintext is afgewezen met `28000`; de verbinding blijft herbruikbaar na een `hash_page`-fout.
+- Simuleert PD- en PG-eindpunten om te verifiëren dat `doctor` een exitcode ongelijk aan nul retourneert wanneer een Store offline of overbelast is, het aantal regio's ontbreekt, of de vereiste TLS wordt afgewezen.

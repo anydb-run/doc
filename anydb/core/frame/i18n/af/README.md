@@ -1,8 +1,8 @@
 # anydb_frame
 
-Adaptiewe kompressierame bied LZ4-kodering met CRC32-integriteitsverifikasie vir rekords, bladsye en oorstroomlêers.
+Aanpasbare saampersingsrame wat LZ4-kodering met CRC32-integriteitskontroles vir rekords, bladsye en oorstroomlêers verskaf.
 
-Kort en onkomprimeerbare data word onveranderd gestoor; ’n raam word slegs bygevoeg wanneer kompressie werklik voordeel inhou. Die raamkop teken die oorspronklike lengte en IEEE CRC-32 aan. By ontpakking word die magiese getal, weergawe, lengte en kontrolesom eenvormig geverifieer, wat afkapping en beskadiging kan opspoor. Die versteklimiet vir die gedecomprimeerde resultaat is 64 MiB.
+Kort ladinge en onsaamperbare ladinge word ongewysig gestoor; 'n raam word slegs bygevoeg wanneer saampersing werklik 'n voordeel oplewer. Die raamkop registreer die oorspronklike lengte en IEEE CRC-32. By onpakking word die magiese getal, weergawe, lengte en kontrolesom almal geverifieer, wat inkorting en beskadiging opspoor. Die verstekmaksimum vir ontsaamperde uitvoer is 64 MiB.
 
 ## Gebruik
 
@@ -10,27 +10,27 @@ Kort en onkomprimeerbare data word onveranderd gestoor; ’n raam word slegs byg
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Verpak");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Ontpak") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Komprimeerbare data sal ’n raam byvoeg"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Hoëfrekwensie-oproepe kan dieselfde buffer hergebruik:
+Vir hoë-frekwensie-aanroepe, hergebruik dieselfde buffer:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Verpak");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
 ## Koppelvlak
 
-- `Frame::pack_adaptive`: Kort en onkomprimeerbare data word onveranderd terugbesorg; oorspronklike data wat met ’n raammagiese getal begin, word altyd van ’n raam voorsien, sodat die twee vorme onderskei kan word.
-- `Frame::pack_adaptive_into`: Skryf na die aanroeper se buffer en hergebruik die kompressiebuffer met ’n aparte `scratch`; wanneer dieselfde grootte herhaaldelik gekomprimeer word, word dit nie weer skoongemaak nie.
-- `Frame::unpack`: Invoer sonder ’n raam word direk geleen; invoer met ’n raam word gedecomprimeer en die eie byte word terugbesorg.
+- `Frame::pack_adaptive`: Kort ladinge en onsaamperbare ladinge word ongewysig teruggegee; rou ladinge wat met die raam se magiese getal begin, word altyd ingeraam, wat verseker dat die twee vorme onderskei kan word.
+- `Frame::pack_adaptive_into`: Skryf na die aanroeper se buffer en hergebruik die saampersingsbuffer deur middel van 'n afsonderlike `scratch`; wanneer dieselfde grootte herhaaldelik saamgepers word, word die buffer nie meer na nul gereset nie.
+- `Frame::unpack`: Oningeraamde invoer word direk geleen; ingeraamde invoer word ontsaamper en as eienaarskap van bytes teruggegee.

@@ -1,12 +1,12 @@
 # anydb_int
 
-Kiini cha inta za upana thabiti kinachoshirikiwa na injini zote za anydb.
+Kiini cha nambari kamili zenye upana uliowekwa, kinachoshirikiwa na injini ya anydb.
 
-Hufunika `i8`、`u8`、`i16`、`u16`、`i32`、`u32`、`i64`、`u64`、`i128`、`u128`. Operesheni zote hufanywa na ukaguzi: kuzidi uwezo, kugawanya kwa sifuri, na uhamishaji usio halali hurejesha hitilafu wazi zuri.
+Hujumuisha `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `i128`, na `u128`. Shughuli zote hupimwa: kupindukia, kugawanya kwa sifuri, na uhamishaji usio halali kila moja hurudisha hitilafu tofauti.
 
-Majina ya aina zilizofungashwa hutegemea upana wa biti; `Int16` ni namba yenye alama ya biti 16. Katika dialekta za SQL, `int2`、`int4` na `int8` hutegemea idadi ya baiti, tofauti na majina ya upana wa biti katika moduli hii; tahadhari wakati wa uwasimu kati ya tabaka.
+Majina ya aina za vifuniko hufuata upana wa biti; `Int16` ni nambari kamili yenye ishara ya biti 16. Katika dialekti za SQL, `int2`, `int4`, na `int8` hupewa majina kulingana na idadi ya baiti, tofauti na uainishaji wa upana wa biti wa moduli hii—kumbuka tofauti hiyo unapopanga kati ya tabaka.
 
-Haina utegemezi wowote wa nje wa wakati wa utekelezaji, hutumia `#![no_std]`. Uandikishaji wa namba za kimsingi hutumia kumbukumbu ya staki; lengo la tokeo likiamuliwa na mshughulikia.
+Haina utegemezi wowote wa nje wa muda wa utekelezaji; imeundwa kwa `#![no_std]`. Uundaji wa desimali hutumia bufferi ya msimamo, huku mahali pa kutoa matokeo yakichaguliwa na maitaji.
 
 ## Matumizi
 
@@ -14,31 +14,31 @@ Haina utegemezi wowote wa nje wa wakati wa utekelezaji, hutumia `#![no_std]`. Ua
 use anydb_int::{ExtInt, ExtIntError, Int8, Uint64};
 
 fn main() -> Result<(), ExtIntError> {
-  // Kuzidi uwezo hurejesha None; try_* hushikilia sababu mahususi.
+  // Kupindukia hurudisha None; try_* hudumisha sababu mahususi.
   assert_eq!(Int8::new(127).checked_add(Int8::new(1)), None);
   assert_eq!(Int8::new(120).try_add(Int8::new(7))?, Int8::new(127));
 
-  // Ukodishaji na udekodishaji wa binari hutumia upana thabiti na utaratibu wa baiti bora.
+  // Uandikishaji/utafuzi wa binari hutumia big-endian wenye upana uliowekwa.
   let value = Uint64::new(18_446_744_073_709_551_615);
   let mut buf = [0_u8; 8];
   value.encode_be(&mut buf)?;
   assert_eq!(Uint64::decode_be(&buf)?, value);
 
-  // Maandishi ya kimsingi hutolewa kupitia Display; kiwango cha chini hutumia tena kumbukumbu ya staki.
+  // Maandishi ya desimali hutolewa kupitia Display, huku bufferi ya msimamo ikikatumika tena chini yake.
   assert_eq!(value.to_string(), "18446744073709551615");
   assert_eq!(Uint64::parse_text("42")?, Uint64::new(42));
   Ok(())
 }
 ```
 
-## Kiolesura
+## API
 
-- `ExtInt`: Operesheni za ukaguzi zinazoshirikiwa na upana kumi wote, operesheni za biti, uhamishaji, na uandikishaji na udekodishaji wa maandishi na binari.
-- `checked_*`: Kuzidi uwezo au kugawanya kwa sifuri hurejesha `None`, sawa na maktaba sanifu.
-- `try_*`: Kuongeza, kutoa, kuzidisha, kugawanya na kuchukua baki hurejesha `ExtIntError`, huku kutofautisha kati ya `OutOfRange` na `DivisionByZero`.
-- `parse_text`: Uchanganuzi wa namba za kimsingi, unaothubutu ishara hiari ya chanya au hasi; aina zisizo na alama zikataa ishara ya hasi, na nafasi za ASCII mwanzoni na mwishoni hupuuzwa.
-- `ExtIntError`: `InvalidInput` (maandishi yasiyo halali)、`OutOfRange` (namba iliyozidi mipaka)、`DivisionByZero`、`InvalidShift` na `BufferTooSmall` (kumbukumbu ya lengo haitoshi).
-- `encode_be` / `decode_be`: Ukodishaji na udekodishaji wa baiti za upana thabiti na utaratibu wa baiti bora; urefu usiolingana hurejesha hitilafu.
-- `encode_memcmp` / `decode_memcmp`: Ukodishaji wa utaratibu wa baiti bora unaolinganisha mpangilio, unaoendelea kutumiwa katika mazingira kama vile ufunguo wa fahirisi.
-- `to_i128` / `to_u128` / `from_i128` / `from_u128`: Ubadilishaji kati ya upana tofauti; namba iliyozidi mipaka hurejesha `OutOfRange`.
-- `Int8`、`Uint8`、`Int16`、`Uint16`、`Int32`、`Uint32`、`Int64`、`Uint64`、`Int128`、`Uint128`: Aina mahususi.
+- `ExtInt`: hesabu zilizopimwa, shughuli za biti, uhamishaji, na uandikishaji/utafuzi wa maandishi/binari zinazoshirikiwa katika upana wote kumi.
+- `checked_*`: hurudisha `None` inapotokea kupindukia au kugawanya kwa sifuri, kufuata mfumo wa maktaba sanifu.
+- `try_*`: kuongeza, kutoa, kuzidisha, kugawanya, na kushusha hurudisha `ExtIntError`, huku zikitofautisha `OutOfRange` na `DivisionByZero`.
+- `parse_text`: utafuzi wa desimali wenye ishara hiari; aina zisizo na ishara hukataa ishara ya hasi, na nafasi za ziada za ASCII mwanzoni na mwishoni hupuuzwa.
+- `ExtIntError`: `InvalidInput` (maandishi yaliyopangwa vibaya), `OutOfRange` (namba iliyopita kikomo), `DivisionByZero`, `InvalidShift`, na `BufferTooSmall` (bufferi ya malengo ilikuwa ndogo mno).
+- `encode_be` / `decode_be`: uandikishaji/utafuzi wa baiti wa big-endian wenye upana uliowekwa; kutolingana kwa urefu hurudisha hitilafu.
+- `encode_memcmp` / `decode_memcmp`: uandikishaji wa big-endian unaoendeleza mpangilio, unaoweza kutumiwa tena kwa ufunguo wa fahirisi na matumizi yanayofanana.
+- `to_i128` / `to_u128` / `from_i128` / `from_u128`: ubadilishaji kati ya upana tofauti; namba iliyopita kikomo hurudisha `OutOfRange`.
+- `Int8`, `Uint8`, `Int16`, `Uint16`, `Int32`, `Uint32`, `Int64`, `Uint64`, `Int128`, `Uint128`: aina halisi.

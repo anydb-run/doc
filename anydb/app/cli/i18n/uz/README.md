@@ -1,18 +1,18 @@
 # anydb_cli
 
-`anydb` — anydb uchun yagona komanda satiri kirish nuqtasi: sof Rust asosidagi PostgreSQL v3 interaktiv mijoz bo‘lib, shu bilan birga tenantlar, bazalar, rollar, replikatsiya va to‘lovlarni boshqarish uchun bir joyda yig‘ilgan operativ vosita. Ikkilik fayl nomi `anydb`, crate nomi `anydb_cli`. U ataylab `app/embed` ga bog‘lanmagan, shu sababli kirib qo‘yilgan mexanizm bilan parallel ravishda yig‘ilishi mumkin.
+`anydb` — anydb uchun birlashtirilgan komanda chizig‘i kirish nuqtasi: u PostgreSQL v3 uchun to‘liq Rustda yozilgan interaktiv mijoz hamda tashkilotlar, ma’lumotlar omborlari, rollar, replikatsiya va to‘lovlarni boshqarish uchun bitta operatsion vositadir. Binariy fayl `anydb` deb nomlangan, krest `anydb_cli` deb nomlangan va u qo‘shni dvigatel bilan paralel yig‘ilishi uchun ataylab `app/embed` ga bog‘liqlikdan qochadi.
 
-Protokol qatlami bevosita [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) dan paketlarga bo‘lish va TLS uzatish, [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) dan ishga tushirish paketi, SCRAM-SHA-256, `RowDescription` va `DataRow` kodlash-dekodlash vositalaridan foydalanadi. Keyspace va tekshiruv buyruqlari PD HTTP API v2 orqali bajaryladi, TiKV mijoz ish vaqtini ishga tushirish talab qilinmaydi.
+Protokol qatlami [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) dan ramkalash va TLS transportini, [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) dan esa boshlanish paketlari, SCRAM-SHA-256, `RowDescription` va `DataRow` kodlash/ochish usullarini bevosita qayta ishlatadi. Kalitlar makoni va sog‘lomlik tekshiruvi buyruqlari PD HTTP API v2 orqali qo‘llanadi va TiKV mijoz runtime’ini ishga tushirishni talab qilmaydi.
 
 ## Xususiyatlar
 
-- Bir yadroli `hio` ish vaqtida ulanishlar, TLS va PD HTTP so‘rovlari joriy yadroda bajariladi, o‘zaro yadrolar orasida umumiy holat almashilmaydi.
-- `clap_args` komanda satirini tahlil qilishdan mas’ul, avtomatik `--version` / `--help` ni qo‘llab-quvvatlaydi; har bir qismiy buyruk alohida yordam sahifasiga ega.
-- `serde_nt` NestedText konfiguratsiyasini o‘qiydi; ustuvorlik tartibi doim quyidagicha: komanda satiri > atrof-muhit o‘zgaruvchilari > `.nt` > standart qiymatlar.
-- Autentifikatsiya cleartext, MD5 va SCRAM-SHA-256 (RFC 5802 / 7677) ni qo‘llab-quvvatlaydi.
-- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` va `--no-tls` uzatish xavfsizligini boshqaradi; `--no-tls` eng yuqori ustuvorlikka ega.
-- Natijalar yagona tarzda moslashtirilgan jadval, CSV yoki JSON formatida chiqariladi; JSON da butun sonlar, suzuvchi nuqtali sonlar va mantiqiy qiymatlar o‘z turini saqlab qoladi, qolganlari satr sifatida chiqariladi.
-- Server `42501` kodini qaytarsa, jarayon nolga teng bo‘lmagan chiqish kodi bilan tugaydi va bajarish mumkin bo‘lgan HINT ko‘rsatiladi.
+- Bitta yadroli `hio` runtime’ida ulanishlar, TLS va PD HTTP so‘rovlari joriy yadroda bajariladi; yadro o‘rtasida birgalikdagi holat mavjud emas.
+- `clap_args` komanda chizig‘ini tahlil qilishni ta’minlaydi va avtomatik `--version` / `--help` ni qo‘llab-quvvatlaydi; har bir qo‘shimcha buyruk o‘ziga ixtisoslashtirilgan yordam sahifasiga ega.
+- `serde_nt` NestedText konfiguratsiyasini o‘qiydi; ustuvorlik belgilangan: komanda chizig‘i > muhit o‘zgaruvchilari > `.nt` > standart qiymatlar.
+- Autentifikatsiya ochiq matn, MD5 va SCRAM-SHA-256 (RFC 5802 / 7677) ni qo‘llab-quvvatlaydi.
+- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` va `--no-tls` transport xavfsizligini boshqaradi; `--no-tls` eng yuqori ustuvorlikka ega.
+- Natijalar bir xil tarzda moslashtirilgan jadval, CSV yoki JSON shaklida chiqariladi; JSON’da butun sonlar, o‘nlik kasrli sonlar va logik qiymatlar o‘zining asl turlarini saqlab qoladi, boshqa barcha qiymatlar esa satr sifatida chiqariladi.
+- Server `42501` qaytarilganda, jarayon nolga teng bo‘lmagan kod bilan tugaydi va amalga oshirish mumkin bo‘lgan HINT’ni chiqaradi.
 
 ## Yig‘ish va ishga tushirish
 
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Yana bevosita ishga tushirish mumkin:
+Shuningdek, uni bevosita ishga tushirish mumkin:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -31,30 +31,30 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 | Parametr | Tavsif |
 | --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd manzili, standart — `127.0.0.1` |
-| `--port <PORT>` | Port, standart — `5432` |
-| `--user <USER>` | Kirish roli; `role@tenant` ko‘rinishida yozilishi mumkin |
-| `--password <PASSWORD>` | Parol; ko‘rsatilmaganda `PGPASSWORD` dan o‘qiladi |
-| `--database <DATABASE>` | Maqsadli ma’lumotlar bazasi |
-| `--tenant <TENANT>` | Sessiya tenanti; `role@tenant` tarkibidagi tenantdan ustun qo‘yiladi |
-| `--keyspace-prefix <PREFIX>` | API v2 keyspace prefiksi, standart — `anydb` |
-| `--pd <PD>` | PD HTTP manzili, standart — `127.0.0.1:2379` |
+| `--host <HOST>` | PostgreSQL / anydbd manzili, standart `127.0.0.1` |
+| `--port <PORT>` | Port, standart `5432` |
+| `--user <USER>` | Kirish roli, `role@org` shaklida yozilishi mumkin |
+| `--password <PASSWORD>` | Parol; berilmagan taqdirda `PGPASSWORD` o‘zgaruvchisini o‘qiydi |
+| `--database <DATABASE>` | Maqsadli ma’lumotlar ombori |
+| `--org <ORG>` | Sessiya tashkiloti; `role@org` dagi tashkilotdan ustun turadi |
+| `--keyspace-prefix <PREFIX>` | API v2 kalitlar makoni prefiksi, standart `anydb` |
+| `--pd <PD>` | PD HTTP manzili, standart `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Majburiy ochiq matnli uzatish; `sslmode` e’tiborga olinmaydi |
-| `--format <FORMAT>` | `table`, `json`, `csv`, standart — `table` |
-| `--config <PATH>` | `.nt` konfiguratsiya faylini o‘qiydi |
+| `--no-tls` | `sslmode` ni e'tiborga olmay, ochiq matndan foydalanishni majburlash |
+| `--format <FORMAT>` | `table`, `json`, `csv`; standart `table` |
+| `--config <PATH>` | `.nt` konfiguratsiya faylini o'qiydi |
 
-Aniq ko‘rsatilgan `--keyspace-prefix` ishga tushirish parametri sifatida anydbd ga `keyspace` deb yuboriladi hamda `keyspace` / `doctor` qismiy buyruqlari tomonidan PD API v2 ga murojaat qilish uchun ishlatiladi.
+Aniq ko'rsatilgan `--keyspace-prefix` anydbd ga `keyspace` ishga tushirish parametri sifatida yuboriladi va ayni paytda `keyspace` / `doctor` subkomandalar tomonidan PD API v2 ga kirish uchun ishlatiladi.
 
-Kirish yo‘nalishi `pg/server` bilan muvofiqlashtirilgan:
+Kirish yo'naltirish `pg/server` bilan moslashtirilgan:
 
-1. `--tenant` ishga tushirish parametri `tenant` va `options=-c tenant=...` orqali uzatiladi.
-2. `--user role@tenant` murakkab rol nomini bevosita serverga tahlil qilish uchun topshiradi.
-3. TLS SNI uchun `--host` ishlatiladi; sertifikatlar `<tenant>.domain` qoidasiga muvofiq ustma-ust tushirilganda, server eng chap belgidan tenantni aniqlaydi.
+1. `--org` `org` ishga tushirish parametri va `options=-c org=...` orqali uzatiladi.
+2. `--user role@org` murakkab rol nomini hal qilish uchun to'g'ridan-to'g'ri serverga yuboradi.
+3. TLS SNI `--host` dan foydalanadi; sertifikat `<org>.domain` qoidasidan farq qilsa, server org ni eng chap belgidan aniqlaydi.
 
 ## Konfiguratsiya fayllari
 
-NestedText konfiguratsiyasiga misol:
+NestedText konfiguratsiya misoli:
 
 ```nt
 host: db.internal
@@ -62,17 +62,17 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` faqat `tenant create` / `tenant set-timeout` buyruqlarida hech qanday timeout parametri aniq ko‘rsatilmaganda `statement_timeout` uchun zaxira qiymat sifatida ishlatiladi. CLI hech qanday umumiy qattiq yuqori chegarani qo‘llamaydi; yakuniy cheklov tenant, baza, rol va sessiya — to‘rt qatlamdagi nolga teng bo‘lmagan eng kichik qiymatdan olinadi.
+`default_org_timeout` faqat `org create` / `org set-timeout` da vaqt cheklovlari aniq ko'rsatilmaganda `statement_timeout` uchun zaxira qiymat sifatida ishlaydi. CLI global qat'iy chegarani o'rnatmaydi; amaldagi chegarani org, ma'lumotlar bazasi, rol va sessiya qatlamlaridagi eng kichik nolga teng bo'lmagan qiymat belgilaydi.
 
-## Qismiy buyruqlar
+## Subkomandalar
 
 ### `shell`
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-`-c` ni takroran ishlatish mumkin. Interaktiv rejimda operatsiya `;` bilan tugatiladi, `\q`, `quit` yoki `exit` chiqishni ta’minlaydi. `RowDescription` va `DataRow` protokol qatlami tomonidan bevosita tahlil qilinadi; jadval rejimida ustun kengliklarini hisoblash uchun satrlar to‘planadi. CSV / JSON ham shu tarzda qo‘llab-quvvatlanadi.
+`-c` takrorlanishi mumkin. Interaktiv rejimda bayonotlar `;` bilan tugaydi, `\q`, `quit` yoki `exit` esa sessiyani yakunlaydi. `RowDescription` va `DataRow` protokolle qatlami tomonidan bevosita tahlil qilinadi; jadval rejimi ustun kengliklarini hisoblash uchun satrlarni yig'adi; CSV / JSON ham qo'llab-quvvatlanadi.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-`load` standart holatda faqat yuklaydi; mavjud bo‘lmasa, `--auto-create` qo‘shilganda `POST /pd/api/v2/keyspaces` so‘rovi bajariladi. `state` holat `ENABLED` bo‘lmasa, nolga teng bo‘lmagan chiqish kodi qaytaradi.
+`load` standart holda faqat yuklashni bajaradi; keyspace mavjud bo'lmasa, `POST /pd/api/v2/keyspaces` so'rovini yuborish uchun `--auto-create` ni qo'shing. `state` holat `ENABLED` bo'lmasa, nolga teng bo'lmagan chiqish kodi qaytaradi.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` joriy sessiyada `SET anydb.tenant` buyrug‘ini bajaradi, jarayon tugagach o‘zgarish saqlanib qolmaydi; keyingi buyruqlarda `--tenant acme` ni aniq ko‘rsating.
+`org use` joriy sessiyada `SET anydb.org` ni bajaradi va jarayon tugagach saqlanib qolmaydi; keyingi buyruqlar `--org acme` ni aniq ko'rsatishi kerak.
 
-Timeout parametrlari `ms`, `s`, `m`, `h` va `d` qo‘shimchalarini qo‘llab-quvvatlaydi hamda `CREATE TENANT ... WITH (...)` yoki `ALTER TENANT ... SET (...)` buyruqlarini hosil qiladi.
+Vaqt cheklovi parametrlari `ms`, `s`, `m`, `h` va `d` qo‘shimchalarini qo‘llab-quvvatlaydi, `CREATE ORG ... WITH (...)` yoki `ALTER ORG ... SET (...)` so‘rovlarini hosil qiladi.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-`SET` joriy tenant chegarasidan oshsa yoki tenant ichidagi cheklovni `0` ga qo‘ysa, server `42501` kodini qaytaradi; CLI uni o‘zgartirmasdan ko‘rsatadi va qiymatni kamaytirish yoki `TenantAdmin` bilan bog‘lanishni maslahat qiladi. `RESET` quyi qatlamlarning tenant chegarasini qayta meros olishini ta’minlaydi.
+Agar `SET` amali hozirgi tashkilot chegarasidan oshsa yoki tashkilot ichidagi chegarani `0` ga qo‘ysa, server `42501` xatosini qaytaradi; CLI uni o‘zgartirmasdan ko‘rsatadi va qiymatni kamaytirish yoki `OrgAdmin` bilan bog‘lanishni tavsiya qiladi. `RESET` bolalash qatlamining tashkilot chegarasini qayta meros olishiga sabab bo‘ladi.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Rollar `SYS_META_ROLE` da (jismoniy jadval 14) saqlanadi va tenantlar bo‘yicha ajratilgan; boshqa tenantlardagi bir xil nomli rollar ko‘rinmaydi. `--conn-limit` va timeout chegaralari ham tenant yuqori chegarasi bilan cheklanadi.
+Rollar `SYS_META_ROLE` da (jismoniy jadval 14) saqlanadi va tashkilotlar bo‘yicha ajratilgan; bir xil nomga ega rol boshqa tashkilotlarda ko‘rinmaydi. `--conn-limit` va vaqt cheklovlari ham tashkilot chegarasi bilan cheklanadi.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` `ORDER BY <pk>` asosida keyset sahifalashni amalga oshiradi (`WHERE (pk...) > (last_pk...)`), qatorma-qator oqimli tarzda 256 bitli deterministik XOF xashini (`ihash`) hisoblaydi va O(1) xotira sarflaydi. Har bir blokda qatorlar soni hamda xash taqqoslanadi; birinchi tafovut aniqlanganda tekshirilgan qatorlar soni chiqariladi va nolga teng bo'lmagan chiqish kodi qaytariladi. `--sslmode` / `--no-tls` ikkala tomonga bir vaqtda ta'sir qiladi.
+`verify-sync` `ORDER BY <pk>` orqali keyset paginatsiyasini bajaradi (`WHERE (pk...) > (last_pk...)`), satrma-satr O(1) xotira bilan 256-bitli aniqlashtirilgan XOF hash (`ihash`) oqimini hisoblaydi. Har bir blok satrlar soni va hashni taqqoslaydi; birinchi nomuvofiqlikda tekshirilgan satrlar soni chiqariladi va nolga teng bo‘lmagan chiqish kodi qaytariladi. `--sslmode` / `--no-tls` ikkala tomonga bir vaqtda qo‘llanadi.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-`pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` va `pg_billing_usage_daily` ma'lumotlariga faqat o'qish so'rovlari bajariladi. `export` global format `table` bo'lganda avtomatik ravishda CSV formatiga o'tadi; JSON formatida eksport qilish uchun `--format json` dan foydalanish mumkin.
+`pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` va `pg_billing_usage_daily` jadvallariga o‘qishga yozilmagan so‘rovlar. Global format `table` bo‘lsa, `export` avtomatik ravishda CSV ga o‘tadi; JSON formatida eksport qilish uchun `--format json` dan foydalaning.
 
 ### `doctor`
 
@@ -164,20 +164,20 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Navbatma-navbat PD versiyasi, API v2 keyspace holati, Regionlar soni, Store ro'yxati (agar PD taqdim etsa, `slow_score` bilan), shuningdek PostgreSQL porti orqali ochiq matnli ulanish va `SSLRequest` javobi tekshiriladi. PD, TiKV (Regionlar soni yoki Store holati) yoki PostgreSQL tekshiruvi muvaffaqiyatsiz bo'lsa, shuningdek keyspace mavjud bo'lmasa, ishga tushirilmagan bo'lsa, Store oflayn bo'lsa, o'lik belgisi mavjud bo'lsa yoki `slow_score` qiymati 1 dan yuqori bo'lsa, nolga teng bo'lmagan chiqish kodi qaytariladi, biroq diagnostika natijalari to'liq chiqarilishda davom etadi.
+Ketma-ket tekshiriladi: PD versiyasi, API v2 keyspace holati, Regionlar soni, Do'konlar ro'yxati (PD tomonidan taqdim etilgan bo'lsa, `slow_score` kiritiladi) hamda PostgreSQL portidagi plaintext ulanish va `SSLRequest` javobi. PD, TiKV (Regionlar soni yoki Do'kon holati) yoki PostgreSQL tekshiruvlari muvaffaqiyatsiz bo'lsa, keyspace yo'q yoki o'chirilgan bo'lsa, Do'kon oflayn yoki tombstoned bo'lsa yoki `slow_score` 1 dan oshsa, nolga teng bo'lmagan chiqish kodi qaytariladi; to'liq diagnostika chiqishi baribir chiqariladi.
 
-## TLS tushuntirishlari
+## TLS bo'yicha eslatmalar
 
-- `disable`: faqat ochiq matnli `StartupMessage` yuboriladi.
-- `allow`: avval ochiq matnli `StartupMessage` yuboriladi; server uni rad etsa (masalan, `28000` xato bilan), qayta ulanish va `SSLRequest` orqali TLS darajasiga ko'tarilish amalga oshiriladi. libpq bilan bir xil.
-- `prefer`: avval `SSLRequest` yuboriladi; server uni qabul qilsa, TLS darajasiga ko'tariladi, rad etsa yoki qo'l siqish muvaffaqiyatsiz bo'lsa, ochiq matnli ulanishga qaytiladi.
-- `require`: TLS darajasiga ko'tarilish majburiy, ammo sertifikat tekshirilmaydi (libpq semantikasi bilan bir xil).
-- `verify-ca`: sertifikat zanjiri tekshiriladi, ammo mezbon nomi tekshirilmaydi; `verify-full`: sertifikat zanjiri va mezbon nomi birgalikda tekshiriladi. Ildiz sertifikatlar avval `SSL_CERT_FILE` dan o'qiladi; agar u mavjud bo'lmasa, keng tarqalgan tizim bundle'lari (Debian, RHEL, Alpine va boshqalar yo'llari) ketma-ket tekshiriladi, oxirida esa `SSL_CERT_DIR` katalogiga murojaat qilinadi.
+- `disable`: Faqat plaintext `StartupMessage` yuboriladi.
+- `allow`: Avval plaintext `StartupMessage` yuboriladi; server uni rad etadigan bo'lsa (masalan, `28000`), qayta ulaniladi va `SSLRequest` orqali TLS ga o'tiladi. libpq bilan mos.
+- `prefer`: Avval `SSLRequest` yuboriladi; server qabul qilsa TLS ga o'tiladi, rad etsa yoki qo'l ushlashuv muvaffaqiyatsiz bo'lsa, plaintext ga qaytiladi.
+- `require`: TLS ga o'tish majburiy, ammo sertifikat tekshirilmaydi (libpq semantikasi bilan mos).
+- `verify-ca`: Sertifikat zanjiri tekshiriladi, ammo hostnoma tekshirilmaydi; `verify-full`: zanjir va hostnoma ikkalasi ham tekshiriladi. Ildiz sertifikati avval `SSL_CERT_FILE` dan o'qiladi; agar mavjud bo'lmasa, umumiy tizim to'plamlari (Debian, RHEL, Alpine va boshqa yo'llar) ketma-ket tekshiriladi, oxirida esa `SSL_CERT_DIR` katalogiga qaytiladi.
 
-## Ma'lum chegaralar
+## Ma'lum cheklovlar
 
-- `repl slot-status` `pg_replication_slots` ning dastlabki LSN qiymatini chiqaradi; `pgoutput` ning uchdan uchga kechikishi va TiKV `ResolvedTs` qiymati TiKV/CDC ish vaqtida bevosita ulanishni talab qiladi, bu CLI esa bunday ulanishni yaratmaydi.
-- `doctor` PD, keyspace, Regionlar umumiy soni, Store salomatligi (PD taqdim etgan `slow_score` bilan) va PG portining erishuvchanligi haqida ma'lumot beradi; har bir jadval bo'yicha Regionlar taqsimoti va issiq nuqtalar haqida ma'lumot olish uchun qo'shimcha PD statistika interfeyslari kerak.
+- `repl slot-status` `pg_replication_slots` dan xom LSN ni chiqaradi; `pgoutput` va TiKV `ResolvedTs` uchun uddan-udda kechikish TiKV/CDC ish vaqtiga bevosita ulanishni talab qiladi, bu CLI esa bunday ulanishni yo'qotmaydi.
+- `doctor` PD, keyspace, umumiy Regionlar soni, Do'konlar sog'lig'i (PD tomonidan ochiq ko'rsatilgan `slow_score` kiritiladi) va PG portiga yetib borishni hisobga oladi; jadval bo'yicha Regionlar taqsimoti va issiq nuqtalarni aniqlash qo'shimcha PD statistika interfeyslarini talab qiladi.
 
 ## Sinovlar
 
@@ -187,8 +187,8 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 
 Sinov qamrovi:
 
-- `clap_args` tahlili, `serde_nt` konfiguratsiyasi ustuvorliklari, `--sslmode` / `--no-tls` hamda `role@tenant` nishon formatlashi.
-- SQL generatsiyasi, vaqt davomiyligini tahlil qilish, JSON/CSV formatlash va xashni bloklarga bo'lish mantiqi.
-- `pg/net` tinglovchisi asosida qurilgan yengil mock PG Wire javob beruvchisi: ochiq matnli va SCRAM-SHA-256 autentifikatsiyasi, `shell -c`, `billing current`, `tenant create` DDL so'rovlarining asl holatda tekshirilishi, shuningdek `42501` xato kodi uzatilishi.
-- `sslmode=allow` ochiq matnli ulanish `28000` xato bilan rad etilgandan keyin qayta ulanib, TLS darajasiga ko'tariladi; `hash_page` xatosidan keyin ham ulanishdan qayta foydalanish mumkin.
-- PD va PG tugunlari simulyatsiya qilinadi; oflayn yoki yuqori yuklangan Store, yetishmayotgan Regionlar soni, shuningdek majburiy TLS rad etilgan holatlarda `doctor` ning nolga teng bo'lmagan chiqish kodi qaytarilishi tekshiriladi.
+- `clap_args` tahlili, `serde_nt` konfiguratsiya ustunligi, `--sslmode` / `--no-tls` hamda `role@org` nishon formatlash.
+- SQL yaratish, davomiylik tahlili, JSON/CSV formatlash va hash bo'lish mantiqi.
+- `pg/net` tinglovchisi asosida qurilgan yengil mock PG Wire javob beruvchisi: ochiq matn va SCRAM-SHA-256 autentifikatsiyasi, `shell -c`, `billing current`, `org create` DDL o'tkazish tekshiruvi va `42501` o'tkazish.
+- `sslmode=allow` plaintext `28000` bilan rad etilgandan keyin qayta ulanadi va TLS ga o'tadi; `hash_page` xatosidan so'ng ulanish qayta ishlatilishi mumkin.
+- PD va PG tugunlarini simulyatsiya qilib, Store oflayn yoki ortiqcha yuklangan bo‘lsa, Region soni ko‘rsatilmagan bo‘lsa yoki talab etilgan TLS rad etilgan bo‘lsa, `doctor` nolga teng bo‘lmagan chiqish kodi qaytarishini tekshiradi.

@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Fjöltyngja kjarni fyrir heildartextaorðaskiptingu og leit, óháður tilteknum SQL-dialektum og geymsluvélmengjum; undirbúningurinn byggist á [mcut](https://crates.io/crates/mcut) til að skipta kínverskum og blönduðum texta í orð og nýtir [lexf](https://crates.io/crates/lexf) til að staðla orðformum, og er endurnýtanlegur fyrir `core/expr`, `engine/fts` og Valkey-heildartextaleitarúletil.
+Margtungumállegur kjarni fyrir orðaskiptingu og fyrirspurnir í frjálsri textagerð, lausliðinn frá sérstökum SQL-málsháttum og geymsluvélar. Innan aðra aðila notar hann [mcut](https://crates.io/crates/mcut) til að skipta kínverskum og fjöltyngdum texta í orð, ásamt [lexf](https://crates.io/crates/lexf) til mótunareiningar, og er sameiginlegur fyrir `core/expr`, `engine/fts` og Valkey-eininguna fyrir leit í frjálsri textagerð.
 
 ## Helstu eiginleikar
 
-- Sameiginlegur `TsConfig` (styður sjálfvirka tungumálsgreiningu, einfaldaða og hefðbundna kínversku, ensku, frönsku, þýsku, spænsku, rússnesku, arabísku, hebreísku, japönsku, kóresku o.fl.)
-- Smíði og raðun `TsVector` (varðveitir 1-grundaða orðstöðuupplýsingar til að styðja `<->` og `<N>` leitir eftir frasafrástöðu)
-- Greining og útreikningur `TsQuery` (forskeytisviðmiðun, vægirhöfðun, bólsk og frasa-aðgerðir, `ts_rank` tengslamörk)
+- Sameiginlegur `TsConfig` (styður sjálfvirkja tungumálsgreiningu, einfaldaða og hefðbundna kínversku og tungumál eins og ensku, frönsku, þýsku, spænsku, rússnesku, arabísku, hebresku, japönsku og kóresku)
+- Smíði og raðun `TsVector` (varðveitir 1-grundaðar orðastaðsetningar til að styðja nálgunartengdar leitir með `<->` og `<N>`)
+- Greining og útreikningur `TsQuery` (forskeytissamsvar, sía eftir vega, bólsk- og setningsátak og viðeigundarmat með `ts_rank`)

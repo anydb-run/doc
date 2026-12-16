@@ -1,11 +1,11 @@
 # anydb
 
-`anydb` je vestavěný engine crate pro anydb: v rámci jednoho procesu sestavuje „jedno jádro Infra/CDC/GC + N pracovních jader SQL", přímo volá katalog, exekutor a klient TiKV a přeskočí kódování/dekódování protokolu PostgreSQL Wire.
+`anydb` je vestavěný engineový crate pro anydb: sestavuje „jedno jádro Infra/CDC/GC + N pracovních jader SQL“ v rámci jednoho procesu, přímo volá katalog, exekutor a klienta TiKV a obchází kódování a dekódování protokolu PostgreSQL Wire.
 
-Řeší dva typy problémů:
+Řeší dvě kategorie problémů:
 
-- Aplikace nebo testy potřebují v rámci téhož procesu spouštět skutečný víceuživatelský SQL engine bez přidaných nákladů za síť a protokoly;
-- Démon `anydbd` potřebuje znovu použitelnou běhovou základnu: výběr jader, vazba, vysílání neplatnosti mezi jádry, agregace účtování a elegantní ukončení jsou soustředěny právě zde.
+- Aplikace nebo testy potřebují spustit skutečný víceuživatelský SQL engine ve stejném procesu bez síťové ani protokolové zátěže;
+- Démon `anydbd` potřebuje znovu použitelné runtimeové zázemí: výběr jader, jejich vazba, vysílání neplatnosti mezi jádry, agregace fakturace a plynulé vypnutí jsou zde centralizovány.
 
 ## Rychlý start
 
@@ -14,7 +14,7 @@ use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // přidat ještě 1 jádro Infra, celkem 3 jádra
+cfg.worker_core_cnt = 2; // přidá 1 jádro Infra, celkem 3 jádra
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` má v aktuálním vlákně pouze jednu slotovou pozici pro instanci. Opakované vytvoření vrátí `Error::DuplicateInstance`; po zničení první instance lze vytvořit novou.
+`AnyDbInstance` má na každý vláken pouze jeden instanční slot. Duplicitní vytvoření vrátí `Error::DuplicateInstance`; instanci lze znovu vytvořit po zrušení té první.
 
-## Klíčové typy
+## Typy jader
 
-- `AnyDbInstance`: obsahuje jádro Infra a `worker_core_cnt` pracovních jader; odpovídá za výběr jader, seřazené vysílání neplatnosti CDC, účtování a řídicí fronty.
-- `SessionHandle`: vestavěný SQL handle typu `!Send` vázaný na aktuální reactor. Příkazy se provádějí přes `anydb_parser -> anydb_plan -> anydb_exec`, virtuální tabulky syntetizuje `anydb_sysview` a `EXPLAIN` vykresluje `anydb_gen`; podporuje JOINy více tabulek, `WHERE`, agregace, okenní funkce, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, explicitní transakce a parametry rozšířených protokolů.
-- `PgTenantAuth`: analýza přihlášení a přístupová kontrola založená na `TenantPlane`. Směruje podle TLS SNI, parametru `tenant`, `user@tenant` a výchozího tenantu a prostřednictvím `SYS_CONN_LEASE` uplatňuje limity počtu připojení na třech úrovních: tenant, databáze a role.
-- `EmbedSqlSession`: implementuje `SqlSessionSpi` a umožňuje `pg/server` přímo ovládat připojení PG Wire.
-- `EmbedReplBackend`: implementuje `ReplBackend` z `pg/repl`; sloty a hladiny snímků se pomocí optimistických transakcí Percolator atomicky upravují operací compare-and-put a tok změn pochází z CDC stejného keyspace.
-- `UsageFlushMsg`: řez účtování pro `Copy`, který se přes `hio::chan` odesílá z pracovního jádra do jádra Infra.
+- `AnyDbInstance`: vlastní jádro Infra a `worker_core_cnt` pracovních jader; odpovídá za výběr jader, seřazené vysílání neplatnosti CDC, fakturaci a řídicí fronty.
+- `SessionHandle`: vestavěný SQL handle typu `!Send` vázaný na aktuální reactor. Příkazy se provádějí přes `anydb_parser -> anydb_plan -> anydb_exec`; virtuální tabulky syntetizuje `anydb_sysview` a `EXPLAIN` vykresluje `anydb_gen`. Podporuje JOIN více tabulek, `WHERE`, agregace, okenní funkce, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, explicitní transakce a rozšířené parametry protokolu.
+- `PgOrgAuth`: rozlišení přihlášení a přijímání připojení na základě `OrgPlane`, směrování v pořadí TLS SNI, parametr `org`, `user@org` a výchozí org, a vynucování limitů připojení na úrovni org/databáze/role prostřednictvím `SYS_CONN_LEASE`.
+- `EmbedSqlSession`: implementuje `SqlSessionSpi`, takže `pg/server` jej může přímo ovládat přes připojení PG Wire.
+- `EmbedReplBackend`: implementuje `ReplBackend` z `pg/repl`; sloty a vodítka snímku využívají optimistické transakce Percolator pro atomické porovnání a zápis, přičemž tok změn pochází z CDC stejného keyspaceu.
+- `UsageFlushMsg`: `Copy` řádek fakturace odesílaný z pracovních jader do jádra Infra prostřednictvím `hio::chan`.
 
-## Funkcionální přepínače
+## Přepínače funkcí
 
-Funkcionalita `pg` aktivuje kompletní řetězec provádění SQL, Tier-2, fulltextové vyhledávání a možnosti particionování a stahuje závislosti jako `sql/*`, `anydb_fts` a `anydb_partition`; `mariadb`, `oracle` a `valkey` v současnosti registrují pouze své deskriptory `EngineModuleSpi` a nezavádějí SQL stack.
+Funkce `pg` povolí celý řetězec provádění SQL, úroveň Tier-2, fulltextové vyhledávání a funkce segmentace, přičemž přetahuje závislosti jako `sql/*`, `anydb_fts` a `anydb_partition`; `mariadb`, `oracle` a `valkey` zatím pouze registrují své popisky `EngineModuleSpi` bez přetahování SQLového stacku.
 
-Pokud je zapotřebí pouze engine jiný než PostgreSQL, lze použít `--no-default-features --features valkey` (nebo `mariadb`, `oracle`): vestavěná vrstva pak vystavuje pouze konfiguraci, deskriptory modulů, běhové metriky a řezy účtování; SQL typy jako `AnyDbInstance` a `EmbedSqlSession` se do kompilace nezahrnou.
+Pokud je potřeba pouze databázový engine jiný než PostgreSQL, použijte `--no-default-features --features valkey` (nebo `mariadb`, `oracle`): zabudovaná vrstva pak poskytuje pouze konfiguraci, popisky modulů, metriky za běhu a billingové úseky, zatímco SQL typy jako `AnyDbInstance` a `EmbedSqlSession` jsou vyloučeny z kompilace.
 
 ## Konfigurace
 
-`AnyDbConfig` přepisuje keyspace, výběr jader, work_mem, ladění TiKV 9, kompresi gRPC, mezipaměť AutoID, TLS, zapisování údajů o účtování a zástupce pro chladnou vrstvu. Je-li `pd_endpoint_li` prázdné, použije se deterministický mock cluster v rámci procesu; není-li prázdné, připojí se k PD, analyzuje nebo vytvoří keyspace, objeví store a založí skutečný klient TiKV.
+`AnyDbConfig` pokrývá keyspace, výběr jader, work_mem, ladění TiKV 9, kompresi gRPC, mezipaměť AutoID, TLS, proplachování billingu a placeholdery pro studenou úroveň. Je-li `pd_endpoint_li` prázdné, použije se deterministická mocková cluster v procesu; je-li neprázdné, připojí se k PD, vyřeší nebo vytvoří keyspace, objeví store a zřídí skutečného klienta TiKV.
 
-`tls_mode_explicit` zaznamenává, zda byl režim nastaven operátorem explicitně: pouze odvozený režim se při úplných certifikátech zvýší na `allow`, zatímco explicitně nastavený `disabled` zůstane beze změny. `auto_create_keyspace` určuje, zda se keyspace vytvoří, pokud chybí.
+`tls_mode_explicit` zaznamenává, zda byl režim explicitně stanoven operátorem: pouze odvozený režim se povýší na `allow`, jsou-li dostupné certifikáty, zatímco explicitní `disabled` zůstává beze změny. `auto_create_keyspace` řídí, zda se keyspace vytvoří, pokud chybí.
 
-Hlavní omezení:
+Klíčová omezení:
 
-- `default_tenant_timeout` je pouze šablonou pro dobu vytvoření při `CREATE TENANT`; výchozí hodnota `0` znamená neomezenou dobu. Během provozu neexistuje žádný globální pevný limit doby čekání.
-- Doba vypršení platnosti relace se určuje jako nejnižší nenulová hodnota ze čtyř úrovní: tenant, databáze, role a relace. Nastavení `SET ... = 0` ani příliš vysoká hodnota nemohou překročit nenulový limit vyšší úrovně.
-- `autoid` má výchozí hodnoty `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768` a `max_step_i32 = 4096`.
-- `cold_store` má výchozí hodnotu `None`.
+- `default_org_timeout` je pouze šablona pro okamžik vytváření pro `CREATE ORG`; výchozí hodnota `0` znamená žádné omezení. Globální tvrdý limit timeoutu za běhu neexistuje.
+- Timeout relace se určuje výběrem nenulového minima napříč úrovněmi org, databáze, role a relace; příkaz `SET ... = 0` ani přehnaná hodnota nemohou překonat nenulový limit vyšší úrovně.
+- Výchozí hodnoty `autoid`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+- Výchozí hodnota `cold_store` je `None`.
 
-## Sémantika provádění příkazů
+## Semantika provádění instrukcí
 
-- Jeden `SimpleQuery` může obsahovat více příkazů: `execute_simple` je provádí jeden po druhém podle hranic příkazů určených analyzátorem, vrací výstup každého příkazu a zastaví se při selhání prvního. Selhání v rámci explicitní transakce provede rollback aktuální transakce a převede ji do stavu `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` udržují hloubku záchranných bodů v rámci aktuální transakce; použití mimo transakci vrátí `25P01`. `BEGIN ISOLATION LEVEL ...` zahájí transakci s požadovanou izolační úrovní; zápisové zkreslení u serializačních transakcí se při komitaci zamítne kontrolou predikátu a vrátí se `40001`.
-- Pozastavený Portal při prvním `Execute` zmaterializuje všechny řádky a uloží je do mezipaměti; následné `Execute` pouze odebírá řádky podle posunu a rozsahu a DML znovu nespouští. Časový limit se kontroluje před vazbou.
-- CTE s datovými úpravami nejprve provede `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, zmaterializuje vrácené řádky jako relaci `VALUES` a poté provede hlavní příkaz; CTE s úpravami bez `RETURNING` nejsou podporována. V implicitní transakci se celý příkaz komituje v rámci jedné transakce.
-- SQL kurzory jsou v rámci transakce materializovány pomocí `DECLARE ... CURSOR FOR`; `FETCH`/`MOVE` podporují `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` a `BACKWARD`. `CLOSE` zavře jeden nebo všechny kurzory; při potvrzení nebo vrácení se zavřou kurzory, které nejsou drženy. `WITH HOLD` vrací `0A000`.
-- Čas vracený příkazy jako `now()` a `current_timestamp` zůstává konzistentní mezi všemi řádky a výrazy v rámci jednoho příkazu.
-- DML bez `RETURNING` stále generuje `INSERT 0 N`, `UPDATE N` a `DELETE N` podle skutečného počtu ovlivněných řádků.
-- `ON CONFLICT DO UPDATE` vychází z konfliktního řádku a přepisuje pouze sloupce uvedené v `SET`; `EXCLUDED` i sloupce cílové tabulky mohou současně účastnit výrazu. Po zapnutí `anydb.on_conflict_defer_autoid` se nejprve zjistí konflikty primárního klíče a unikátních indexů a poté se přidělí AutoID; při neúspěšném zápisu se poslední přidělení vrátí. Druhé zasažení stejného konfliktního cíle v rámci stejného příkazu vrací `21000`; `DO UPDATE`, `DO SELECT` a `MERGE` přitom nesou původní upozornění PostgreSQL.
+- Objekt `SimpleQuery` může obsahovat více výroků: `execute_simple` je provádí postručně na hranicích stanovených parserem, vrací výstup každého výrodu a zastaví se při první chybě. Chyba v explicitní transakci způsobí rollback aktuální transakce a přejde do stavu `Failed`. Příkazy `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` udržují hloubku savepointu v rámci aktuální transakce; jejich použití mimo transakci vrací `25P01`. Příkaz `BEGIN ISOLATION LEVEL ...` zahájí transakci na požadované úrovni izolace; write-skew v seriovatelných transakcích je v okamžiku commitu zamítnut validací predikátu a vrací `40001`.
+- Čekající Portál materializuje a ukládá do mezipaměti všechny řádky při prvním `Execute`; následující volání `Execute` pouze vrací část podle offsetu a neopakuje DML. Časové limity se kontrolují před vazbou.
+- CTE s úpravami dat nejprve provedou `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materializují vrácené řádky do relace `VALUES` a teprve poté provedou hlavní výrok; CTE s úpravami bez `RETURNING` nejsou podporovány. V implicitních transakcích se celý výrok potvrzuje v rámci téže transakce.
+- SQL kurzory se v rámci transakce materializují prostřednictvím `DECLARE ... CURSOR FOR`. Příkazy `FETCH`/`MOVE` podporují `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` a `BACKWARD`. Příkaz `CLOSE` zavře jeden kurzor nebo všechny kurzory. Nezadržené kurzory se zavřou při commitu nebo rollbacks. `WITH HOLD` vrací `0A000`.
+- Časové značky výrodu, například `now()` a `current_timestamp`, zůstávají konzistentní napříč všemi řádky a výrazy v rámci téhož výrodu.
+- DML bez `RETURNING` i tak generuje `INSERT 0 N`, `UPDATE N` a `DELETE N` na základě skutečného počtu ovlivněných řádků.
+- `ON CONFLICT DO UPDATE` přepisuje pouze sloupce `SET` z řádku, který způsobil konflikt. Do výrazů se mohou zapojovat jak sloupce `EXCLUDED`, tak sloupce cílové tabulky. Když je zapnuto `anydb.on_conflict_defer_autoid`, konflikty primárního klíče a unikátních indexů se detekují před přiřazením AutoID. Chyba zápisu způsobí rollback posledního přiřazení AutoID. Druhá kolize se stejným cílem konfliktu v rámci téhož příkazu vrací `21000`. `DO UPDATE`, `DO SELECT` a `MERGE` každý nesou vlastní nativní chybovou zprávu PostgreSQL.
 
-## Schopnosti úrovně Tier-2
+## Funkce 2. úrovně
 
-`SessionHandle` před plánovačem zpracovává sadu rozšířených příkazů:
+`SessionHandle` zpracovává sadu rozšířených výroků před plánovačem:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` a `SELECT func()` bez parametrů kompiluje a provádí `anydb_plpgsql`. Současný hostitelský modul provádí pouze řídicí struktury, přiřazení, `RAISE` a výrazy; SQL vložený do těla funkce vrací `0A000`.
-- `CREATE TRIGGER` / `DROP TRIGGER` registruje deskriptory `anydb_trigger`; před `INSERT`/`UPDATE`/`DELETE` a po nich se podle události spustí po jednom příkazovém spouštěči `BEFORE`/`AFTER`. Jednoduché i rozšířené dotazy procházejí stejnou cestou spouštění; spouštěče na úrovni řádku a s přechodovou tabulkou však stále vyžadují řádkový zpracovatelský průchod vykonávače.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` vytvoří adresář `anydb_partition`; `partition_for(table, key)` vrátí fyzickou partici, na kterou klíč dopadá.
-- `to_tsvector(...) @@ to_tsquery(...)` vyhodnocuje přímo `anydb_fts`; parametry se rozdělují podle čárek na nejvyšší úrovni, čárky uvnitř řetězců se nerozdělují. `LISTEN`/`UNLISTEN`/`NOTIFY` se šíří prostřednictvím tabulky přihlášení relací uvnitř enginu a `take_notification_li()` je odebírá a doručuje. `NOTIFY` se doručuje pouze při potvrzení transakce; při vrácení nebo selhání příkazu se dočasně uložené položky zahodí. `rls_visible(table, cmd, ...)` určuje viditelnost řádků pomocí `RlsPolicy`/`RlsPlan`.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` a `SELECT func()` bez parametrů jsou kompilovány a spuštěny prostřednictvím `anydb_plpgsql`. Aktuální hostitel provádí pouze řízení toku, přiřazení, `RAISE` a výrazy. SQL vložený do těla funkce vrací `0A000`.
+- `CREATE TRIGGER`/`DROP TRIGGER` registruje deskriptory pro `anydb_trigger`. Před `INSERT`/`UPDATE`/`DELETE` i po nich se vyvolá příkazová úroveň `BEFORE`/`AFTER` spouštěč jednou za každou událost. Jednoduchý i rozšířený protokol dotazů sdílejí stejnou cestu spouštěčů. Řádkové a přechodové tabulkové spouštěče stále vyžadují řádkovou pipeline interpreta.
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` vytvoří adresář `anydb_partition`. `partition_for(table, key)` vrací odpovídající fyzickou partici.
+- `to_tsvector(...) @@ to_tsquery(...)` je vyhodnocen přímo prostřednictvím `anydb_fts`. Parametry se dělí podle horní úrovně čárek. Čárky uvnitř řetězců se nedělí. `LISTEN`/`UNLISTEN`/`NOTIFY` se zpracovávají přes tabulku naslouchání relace v jádře. `take_notification_li()` načte a doručí oznámení. `NOTIFY` je doručeno až při commitu transakce. Nevyřízené položky se zahodí při rollbacku nebo selhání příkazu. `rls_visible(table, cmd, ...)` určuje viditelnost řádků pomocí `RlsPolicy`/`RlsPlan`.
 
 ## Topologie a vypnutí
 
-`new()` vybírá jádro pomocí `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`; pokud je `pin_cpu_li` nenulové, použije se `Placement::PinList`. Omezené kontejnery odmítnou svázání s CPU, ponechají vybrané jádro a zaznamenají jedno explicitní varování.
+`new()` vybere jádro pomocí `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Pokud `pin_cpu_li` není prázdné, použije se `Placement::PinList`. Pokud je vazba CPU v omezeném kontejneru odmítnuta, vybrané jádro se zachová a zaloguje se jedna explicitní výstraha.
 
-`run_topology()` pomocí `hio::run_each` spustí skutečných `N + 1` svázaných vláken. Každé vlákno uvnitř zavolá `pin_verify`; infrastrukturní jádro shromáždí `CoreState` všech pracovních jader, předá přijímací koncové body oddělené z `ChangeWatcher` příslušným pracovním jádrům, finalizuje účtovatelné řezy a na skutečném clusteru posouvá bezpečnostní body GC. Každé pracovní jádro si založí vlastní engine a spustí pracovní cyklus předaný volajícím.
+`run_topology()` pomocí `hio::run_each` spustí skutečných `N + 1` vázaných vláken. Každé vlákno interně volá `pin_verify`. Jádro Infra shromažďuje `CoreState` ze všech pracovních jader, předává přijímací koncové body rozdělené z `ChangeWatcher` odpovídajícím pracovním jádrům, finalizuje účtové úseky a posouvá bezpečné body GC na skutečním clusteru. Každé pracovní jádro si sestaví vlastní engine a spustí pracovní smyčku dodanou volajícím.
 
-Infrastrukturní jádro výhradně spravuje seřazený pipeline CDC katalogu, koordinaci GC a finalizaci účtování; pracovní jádra si mezi sebou nesdílejí zapisovatelný provozní stav. `CdcPipeline` promítá potvrzené změny do kompaktních `InvalidationKey`, zatímco `ChangeWatcher` je v pořadí potvrzení doručuje procesorům neplatnosti katalogu, tenantů, AutoID a partií každého pracovního jádra. Když se kruhová fronta pracovního jádra zaplní, změny se sloučí do jednorázové úplné neplatnosti a po obnovení se znovu doručí; balíčky se tiše neztrácejí. Vestavěná jednosoupravová konfigurace i `run_topology` používají stejné koncové body `ChangeWatcher`.
+Infra core výhradně vlastní pořadovaný katalogový pipeline CDC, koordinaci GC i dokončení fakturace. Worker cores nesdílejí zápisové obchodní stavy. `CdcPipeline` projektuje commitnuté změny do kompaktních záznamů `InvalidationKey`. `ChangeWatcher` je doručuje v pořadí commitů do invalidačních handlerů katalogu, org, AutoID a partice každého worker core. Když je ring queue worker core plná, aktualizace se sjednotí do jediné plné invalidace a jsou doručeny po obnovení, bez tiché ztráty. Vložená jednovláknová sestava a `run_topology` sdílejí stejné koncové body `ChangeWatcher`.
 
-Jednotlivý slot je atomická značka na úrovni procesu: druhá instance v témže procesu vrátí `Error::DuplicateInstance` a po zničení první instance se značka uvolní. `shutdown()` zastaví příjem úloh a uvolní tuto značku; nezanechá žádné rezidua.
+Singleton slot je atomická vlajka na úrovni procesu. Druhá instance ve stejném procesu vrací `Error::DuplicateInstance`. Vlajka se uvolní po uvolnění první instance. `shutdown()` přestane přijímat práci a uvolní vlajku. Nevznikají zbytkové handlery.

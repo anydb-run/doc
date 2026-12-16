@@ -1,12 +1,12 @@
 # anydb_int
 
-Teras integer lebar tetap yang dikongsi oleh enjin anydb.
+Inti integer lebar tetap yang dikongsi oleh enjin anydb.
 
-Meliputi `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `i128`, `u128`. Semua operasi disertakan dengan pemeriksaan: limpahan, pembahagian dengan sifar, dan anjakan tidak sah masing-masing mengembalikan ralat yang jelas.
+Merangkumi `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `i128`, dan `u128`. Semua operasi disemak: limpahan, pembahagian dengan sifar, dan anjakan tidak sah masing-masing mengembalikan ralat yang berbeza.
 
-Nama jenis pembungkus dinamakan mengikut lebar bit; `Int16` ialah nombor bertanda 16 bit. Dalam dialek SQL, `int2`, `int4`, dan `int8` dinamakan mengikut bilangan bait, berbeza daripada penamaan lebar bit modul ini; pastikan perbezaan ini diambil kira semasa pemetaan antara lapisan.
+Nama jenis pembungkus mengikut lebar bit; `Int16` ialah integer bertanda 16 bit. Dalam dialek SQL, `int2`, `int4`, dan `int8` dinamakan mengikut bilangan bait, yang berbeza daripada penamaan lebar bit modul ini—ambil kira perbezaan ini apabila memetakan antara lapisan.
 
-Tiada kebergantungan masa jalan luaran; menggunakan `#![no_std]`. Pemformatan perpuluhan menggunakan penimbal tindanan, dan sasaran output ditentukan oleh pemanggil.
+Tiada kebergantungan masa jalan luaran; dibina dengan `#![no_std]`. Pemformatan perpuluhan menggunakan penimbal tindanan, dengan destinasi output dipilih oleh pemanggil.
 
 ## Penggunaan
 
@@ -18,27 +18,27 @@ fn main() -> Result<(), ExtIntError> {
   assert_eq!(Int8::new(127).checked_add(Int8::new(1)), None);
   assert_eq!(Int8::new(120).try_add(Int8::new(7))?, Int8::new(127));
 
-  // Pengekodan dan penyahkodan binari menggunakan format big-endian lebar tetap.
+  // Pengekodan/nyahkod binari menggunakan big-endian lebar tetap.
   let value = Uint64::new(18_446_744_073_709_551_615);
   let mut buf = [0_u8; 8];
   value.encode_be(&mut buf)?;
   assert_eq!(Uint64::decode_be(&buf)?, value);
 
-  // Teks perpuluhan dikeluarkan melalui Display, dengan lapisan bawah menggunakan semula penimbal tindanan.
+  // Teks perpuluhan dikeluarkan melalui Display, dengan menggunakan semula penimbal tindanan di bawahnya.
   assert_eq!(value.to_string(), "18446744073709551615");
   assert_eq!(Uint64::parse_text("42")?, Uint64::new(42));
   Ok(())
 }
 ```
 
-## Antara Muka
+## API
 
-- `ExtInt`: Operasi pemeriksaan, operasi bit, anjakan, serta pengekodan dan penyahkodan teks dan binari yang dikongsi untuk sepuluh lebar.
-- `checked_*`: Limpahan atau pembahagian dengan sifar mengembalikan `None`, selaras dengan pustaka standard.
-- `try_*`: Penambahan, penolakan, pendaraban, pembahagian, dan baki mengembalikan `ExtIntError`, dengan perbezaan antara `OutOfRange` dan `DivisionByZero`.
-- `parse_text`: Penganalisisan perpuluhan yang menyokong tanda positif atau negatif pilihan; jenis tidak bertanda menolak tanda negatif, dan ruang kosong ASCII di hujung dan permulaan akan diabaikan.
-- `ExtIntError`: `InvalidInput` (teks tidak sah), `OutOfRange` (luar julat), `DivisionByZero`, `InvalidShift`, dan `BufferTooSmall` (penimbal sasaran tidak mencukupi).
-- `encode_be` / `decode_be`: Pengekodan dan penyahkodan bait big-endian lebar tetap; panjang yang tidak sepadan mengembalikan ralat.
-- `encode_memcmp` / `decode_memcmp`: Pengekodan big-endian yang mengekalkan urutan, untuk kegunaan semula dalam senario seperti kunci indeks.
-- `to_i128` / `to_u128` / `from_i128` / `from_u128`: Penukaran antara lebar; limpahan mengembalikan `OutOfRange`.
-- `Int8`, `Uint8`, `Int16`, `Uint16`, `Int32`, `Uint32`, `Int64`, `Uint64`, `Int128`, `Uint128`: Jenis-jenis khusus.
+- `ExtInt`: aritmetik semak, operasi bit, anjakan, serta pengekodan/nyahkod teks/binari yang dikongsi merentasi kesemua sepuluh lebar.
+- `checked_*`: mengembalikan `None` apabila berlaku limpahan atau pembahagian dengan sifar, selaras dengan pustaka standard.
+- `try_*`: penambahan, penolakan, pendaraban, pembahagian, dan baki mengembalikan `ExtIntError`, dengan membezakan `OutOfRange` daripada `DivisionByZero`.
+- `parse_text`: penghuraian perpuluhan dengan tanda pilihan; jenis tak bertanda menolak tanda tolak, dan ruang putih ASCII di hadapan/akhir diabaikan.
+- `ExtIntError`: `InvalidInput` (teks tidak terbentuk), `OutOfRange` (di luar julat), `DivisionByZero`, `InvalidShift`, dan `BufferTooSmall` (penimbal destinasi terlalu kecil).
+- `encode_be` / `decode_be`: pengekodan/nyahkod bait big-endian lebar tetap; ketidakpadanan panjang mengembalikan ralat.
+- `encode_memcmp` / `decode_memcmp`: pengekodan big-endian yang mengekalkan urutan, boleh digunakan semula untuk kunci indeks dan kes penggunaan serupa.
+- `to_i128` / `to_u128` / `from_i128` / `from_u128`: penukaran rentas lebar; nilai di luar julat mengembalikan `OutOfRange`.
+- `Int8`, `Uint8`, `Int16`, `Uint16`, `Int32`, `Uint32`, `Int64`, `Uint64`, `Int128`, `Uint128`: jenis konkrit.

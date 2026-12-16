@@ -1,44 +1,44 @@
 # anydb_int
 
-Језгро фиксне ширине за целобројни тип које деле сви anydb енџини.
+Jezgro ceobroja fiksne širine, zajedničko za anydb motor.
 
-Покрива `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `i128` и `u128`. Све операције укључују провере: преливање, дељење нулом и неважеће померање одвојено враћају јасну грешку.
+Obuhvata `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `i128` i `u128`. Sve operacije su proveravane: prelazak granice, deljenje nulom i nevažeći pomaci svaki vraćaju svoju grešku.
 
-Називи обавијачких типова одређују се према ширини у битовима; `Int16` означава 16-битан број са знаком. У SQL дијалектима `int2`, `int4` и `int8` називају се према броју бајтова, што се разликује од именовања по ширини у битовима у овом модулу — при пресликавању између слојева обратити пажњу на ту разлику.
+Imena omotačkih tipova prate širinu u bitovima; `Int16` je potpisani ceo broj od 16 bitova. U SQL dijalektima, `int2`, `int4` i `int8` se nazivaju prema broju bajtova, što se razlikuje od nazivljeva po širini u bitovima ovog modula — držite razliku na umu pri mapiranju između slojeva.
 
-Без спољних зависности у време извршавања, користи `#![no_std]`. Децимално форматирање користи бафер на стеку; одредиште излаза одређује позивалац.
+Nula spoljnih zavisnosti za vreme rada; izgrađeno sa `#![no_std]`. Dekimalno formatiranje koristi stekovski bafer, a odredište izlaza bira pozivač.
 
-## Употреба
+## Korisćenje
 
 ```rust
 use anydb_int::{ExtInt, ExtIntError, Int8, Uint64};
 
 fn main() -> Result<(), ExtIntError> {
-  // Преливање враћа None; try_* задржава конкретан разлог.
+  // Prelazak granice vraća None; try_* čuva specifičan razlog.
   assert_eq!(Int8::new(127).checked_add(Int8::new(1)), None);
   assert_eq!(Int8::new(120).try_add(Int8::new(7))?, Int8::new(127));
 
-  // Бинарно кодирање и декодирање користе фиксну ширину и велики ендјан.
+  // Binarno kodiranje/dekodiranje koristi fiksnu širinu big-endian.
   let value = Uint64::new(18_446_744_073_709_551_615);
   let mut buf = [0_u8; 8];
   value.encode_be(&mut buf)?;
   assert_eq!(Uint64::decode_be(&buf)?, value);
 
-  // Децимални текст се излаже преко Display-а; у позадини се поново користи бафер на стеку.
+  // Dekimalni tekst se emituje putem Display, ponovno koristeći stekovski bafer.
   assert_eq!(value.to_string(), "18446744073709551615");
   assert_eq!(Uint64::parse_text("42")?, Uint64::new(42));
   Ok(())
 }
 ```
 
-## Интерфејс
+## API
 
-- `ExtInt`: проверене аритметичке операције, битовске операције, померање, као и текст и бинарно кодирање/декодирање — заједничке за свих десет ширина.
-- `checked_*`: преливање или дељење нулом враћа `None`, у складу са стандардном библиотеком.
-- `try_*`: сабирање, одузимање, множење, дељење и остатак враћају `ExtIntError`, раздвајајући `OutOfRange` и `DivisionByZero`.
-- `parse_text`: парсирање децималног броја, уз подршку за опционални знак; беззнакови типови одбијају знак минус, а ASCII празнине на почетку и крају се занемарују.
-- `ExtIntError`: `InvalidInput` (неважећи текст), `OutOfRange` (изван опсега), `DivisionByZero`, `InvalidShift` и `BufferTooSmall` (бафер одредишта је премали).
-- `encode_be` / `decode_be`: кодирање и декодирање бајтова у фиксној ширини и великом ендјану; неусклађена дужина враћа грешку.
-- `encode_memcmp` / `decode_memcmp`: кодирање у великом ендјану које чува редослед, намењено поновној употреби у сценаријима попут индексних кључева.
-- `to_i128` / `to_u128` / `from_i128` / `from_u128`: конверзије између ширина; преливање опсега враћа `OutOfRange`.
-- `Int8`, `Uint8`, `Int16`, `Uint16`, `Int32`, `Uint32`, `Int64`, `Uint64`, `Int128`, `Uint128`: конкретни типови.
+- `ExtInt`: proveravane aritmetičke operacije, bitovne operacije, pomaci i kodiranje/dekodiranje teksta/bajtova zajedničke za svih deset širina.
+- `checked_*`: vraća `None` pri prelasku granice ili deljenju nulom, u skladu sa standardnom bibliotekom.
+- `try_*`: adicija, subtrakcija, multiplikacija, deljenje i ostatak vraćaju `ExtIntError`, razlikujući `OutOfRange` od `DivisionByZero`.
+- `parse_text`: pariranje decimalnog teksta sa opcionim predznakom; nesignirani tipovi odbacuju minus, a vodeći i tražeći ASCII razmaci se ignorišu.
+- `ExtIntError`: `InvalidInput` (neispravan tekst), `OutOfRange` (van opsega), `DivisionByZero`, `InvalidShift` i `BufferTooSmall` (ciljni bafer premalen).
+- `encode_be` / `decode_be`: kodiranje/dekodiranje bajtova fiksne širine u big-endian formátu; neusklađenost dužine vraća grešku.
+- `encode_memcmp` / `decode_memcmp`: big-endian kodiranje koje čuva redosled, ponovno iskoristljivo za ključeve indeksa i slična upotreba.
+- `to_i128` / `to_u128` / `from_i128` / `from_u128`: konverzije između širina; prelazak opsega vraća `OutOfRange`.
+- `Int8`, `Uint8`, `Int16`, `Uint16`, `Int32`, `Uint32`, `Int64`, `Uint64`, `Int128`, `Uint128`: konkretni tipovi.

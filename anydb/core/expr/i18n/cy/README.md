@@ -1,10 +1,10 @@
 # anydb_expr
 
-Cregyn gwerthusio mynegiadau sgalar pur gyfrifiadol anydb.
+Menyn gwerthuso mynegiadau sgalar cyfrifo pur anydb.
 
-Cyfieithir mynegiadau i arae fflat `ExprIr`; mae'r un IR yn gyrru gwerthusiad un llinell heb neilltuo a gwerthusiad microddatgloi colofnol ar sail `fearless_simd` ar yr un pryd. Mae'r ffwythiannau mewnol yn cwmpasu sgalareddau cyffredin PostgreSQL 19, mathoedd cyfanrif estynedig a JSONB.
+Cynhyrsir mynegiadau'n ddarn syth o `ExprIr`; mae'r un IR yn gyrru'r ddau fodd: gwerthuso un rhes heb neilltuo gof a gwerthuso micro-grŵpiau colofnol ar sail `fearless_simd`. Mae'r ffwythiannau mewnol yn cwmpasu sgalarau cyffredin PostgreSQL 19, cyfanrifau estynedig a JSONB.
 
-Heb ddibynnu ar ddehonglydd, catalog na pheiriant storio; gellir ei redeg yn ddi-gyswllt i gronfa ddata.
+Nid oes ganddo ddibyniaeth ar ddehonglydd, catalog na pheiriant storio, a gall redeg all-lein heb gysylltiad â gronfa ddata.
 
 ## Defnydd
 
@@ -12,7 +12,7 @@ Heb ddibynnu ar ddehonglydd, catalog na pheiriant storio; gellir ei redeg yn ddi
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Mynegiad cyson: 2 + 3, wedi'i leoli yn uniongyrchol yn yr adran darllen-unig.
+// Mynegiad cyson: 2 + 3, sy'n byw'n uniongyrchol yn y segment darllen-unig.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Cylchrediad cysonion yn cael ei gwblhau ar y tro cyfieithu.
+// Plygu cysonion yn cael ei gwblhau ar adeg cynhyrchu.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Gwerthusiad un llinell: darperir gwerthoedd y golofn gan y cyd-destun gwerthuso.
+// Gwerthuso un rhes: gwerthoedd colofnau'n cael eu darparu gan gyd-destun gwerthuso.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Gwerthusiad colofnol: mae'r un IR yn hidlo microddatgloion ac yn diweddaru'r fector dethol.
+// Gwerthuso colofnol: mae'r un IR yn hidlo micro-grŵp ac yn diweddaru'r fector dethol.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Gweler `examples/expr.rs` am enghraifft lawn.
+Gweler `examples/expr.rs` am enghraifft gyflawn.
 
-## Nodweddion
+## Nodwedd
 
-Heb eu galluogi'n ddiofyn, ni chaiff unrhyw nodweddion dialekt eu hariannu; dim ond y cregyn sgalar anghysylltiedig â dialekt a semantig PostgreSQL a gytieir.
+Yn ddiofyn, nid oes unrhyw nodweddion dialekt yn cael eu galluogi; dim ond y kernel sgalar anghysylltiedig â dialekt a semanteg PostgreSQL y caiff eu cydosod.
 
-- `pg`: semantig PostgreSQL a phenderfyniad gostwng.
-- `mariadb`: cyfrifiadur MariaDB, `ENUM`/`SET`, `YEAR`, trosi fector i destun, JSON a'r modiwl `MATCH AGAINST`.
-- `oracle`: ffwythiannau arbennig Oracle, gan gynnwys `NVL`, `DECODE`, `TO_CHAR`, dyddiadau a ffrwythau rheoleiddiol.
+- `pg`: Semanteg PostgreSQL a phenderfyniad pushdown.
+- `mariadb`: Cyfrifiadur MariaDB, `ENUM`/`SET`, `YEAR`, trosi testun fector, JSON, a'r modiwl `MATCH AGAINST`.
+- `oracle`: Ffwythiannau arbennig Oracle, gan gynnwys `NVL`, `DECODE`, `TO_CHAR`, a changenau dyddiad a mynegiadau rheolaidd.
 
-Dim ond y dialektau y maent eu gwerthuso'n wirioneddol y mae pob crate uwch yn eu galluogi; felly, ni chaiff mynegiadau dialekt SQL eu cyfieithu wrth adeiladu Valkey a'r haen reoli.
+Mae pob crae i fyny i'r cychwyn yn galluoni dim ond y dialëbau y mae'n eu gwerthusyo iawn; felly nid yw adeiladau Valkey a phlân reoli yn cyfansoddi mynegiadau dialëg SQL.
 
 ## Rhyngwynebau
 
-- `ExprIr`, `ExprId`, `ExprNode`: coeden fflat o fynegiadau, gyda nodau a pharamedrau wedi'u storio ar wahân mewn dwy arae; yn cefnogi cysonion `'static const` a chylchrediad ar y tro cyfieithu.
-- `EvalCtx`, `eval_row`: gwerthusiad un llinell, gan ddefnyddio ffrâm stac sefydlog i weithredu'n iteradwy; ni chaiff cyfrifiadur a chymhariaethau neilltuo.
-- `eval_batch`, `eval_batch_project`: gwerthusiad microddatgloi colofnol; mae hidlo a projectio cyfrifiadur `int4` yn defnyddio SIMD, yn diweddaru `SelVec`, ac mae'r canlyniad yn gyson â gwerthusiad un llinell.
-- `can_cast`, `type_class`: matrics trosglwyddo ar y tro cyfieithu, gan wahaniaethu rhwng ymddengys, neilltuad ac amlwg.
-- `FuncId`, `FUNC_BY_NAME`: cofrestr ffwythiannau mewnol â phlyg perffaith `phf`.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: penderfyniad semantig gostwng TiKV, gan gofio is-fynegiadau cyffredin `ExprIr`; cymhlethdod `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: mathoedd statig, manwlinder `numeric` a rheolau trefnu testun ar gyfer colofnau a pharamedrau.
+- `ExprIr`, `ExprId`, `ExprNode`: coeden fynegiad fflat lle storir nodau a dadleuon mewn dwy ddarn ar wahân, gan gefnogi cysonion `'static const` a phlygu ar adeg cyfansoddi.
+- `EvalCtx`, `eval_row`: gwerthusiad un rhes a weithredir yn ailadroddus ar ffrâm stac sefydlog; nid yw gweithrediadau rhifol a chymhariaethau yn gwneud unrhyw neilltuadau.
+- `eval_batch`, `eval_batch_project`: gwerthusiad micro-grwp colofnol; mae hidlo a phròffwyddiadau rhifol `int4` yn defnyddio SIMD, yn diweddaru `SelVec`, ac yn cynhyrchu canlyniadau sy'n gyson â gwerthusiad un rhes.
+- `can_cast`, `type_class`: matrics castio ar adeg cyfansoddi sy'n gwahaniaethu rhwng castio ymddengys, neilltuol a chlywir.
+- `FuncId`, `FUNC_BY_NAME`: cofrestr swyddogaethau mewnol sy'n defnyddio hacio berffaith `phf`.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: pennu semeganteg gwthio i lawr TiKV, wedi'i amlenwi dros is-fynegiadau cyffredin yn `ExprIr` â chymhlethdod `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: math sefydlog, manwlter `numeric`, a chasglu testun ar gyfer colofnau a pharamedrau.
 
-## Ffwythiannau mewnol
+## Swyddogaethau mewnol
 
-- Strings: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; mae chwiliad is-strings yn seiliedig ar `memchr::memmem`.
-- Rheoleiddiol: dim ond gweithredyddion rheoleiddiol defnyddiwr a ffwythiannau `regexp_*` sy'n defnyddio `regex` a `fancy-regex`.
+- Stringiau: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; mae chwiliad is-darlleniad yn cael ei gefnogi gan `memchr::memmem`.
+- Mynegeion rheolaidd: dim ond gweithredyddion regex a ddiffinnir gan ddefnyddiwr a swyddogaethau `regexp_*` sy'n defnyddio `regex` a `fancy-regex`.
 - Amser ac UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, yn ogystal â `uuidv4` a `uuidv7`.
-- JSONB: ffwythiannau cyfatebol i `->`, `->>`, `#>`, `#>>`, `@>`, `?`, ar sail `sonic-rs`.
-- Mathemateg a hash: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` ac ati.
-- Fector: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; yn gyson â `VectorFloat32` TiKV.
-- Mae archwiliadau gorlif a rhannu â sero ar gyfer cyfanrifau estynedig `i8` i `u128` yn cael eu ymddiriedoli i `anydb_int`.
+- JSONB: swyddogaethau sy'n cyfateb i `->`, `->>`, `#>`, `#>>`, `@>`, a `?`, wedi'u cefnogi gan `sonic-rs`.
+- Mathemateg a hacio: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32`, a mwy.
+- Vectorau: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mae'r micro-gallan yn gyson â `VectorFloat32` TiKV.
+- Mae gwiriadau gorlif a rhannu â sero ar gyfer cyfanrifau estynedig (`i8` hyd at `u128`) yn cael eu dirprwyo i `anydb_int`.
 
-## Gostwng TiKV
+## Gwthio i lawr TiKV
 
-- `ExactPushable`: gweithredyddion sy'n llwyr gyfwerth o ran semantig: rhesymeg tri-gwerth, `IS NULL`, cymhariaethau cyfanrif a binariwd hyd penodol, `vec_l2_norm` a `vec_dims`.
-- `GuardPushable`: dim ond ar ôl i'r haen gweithredu brofi'r amodau y gellir gostwng. Mae gweithredyddion ffloat yn gofyn bod yr argywyddau a'r canlyniad yn feidraidd; mae rhannu cyfanrif yn gofyn bod y rhannydd yn wahanol i sero a bod y cwarth yn peidio â gorlif; mae pellteroedd fector yn gofyn nad yw crynhoi `f32` yn gorlif; mae pellter cosinus hefyd yn gofyn fector nad yw'n sero; mae `numeric` yn gofyn manwlinder nad yw'n fwy na 38.
-- `LocalOnly`: gweithredyddion na ellir eu cadw'n gyson â TiKV, megis trosglwyddo ffloat i gyfanrif, `numeric` heb derfyn neu fwy na 38 digid, `~`/`~*` rheoleiddiol, rheolau trefnu nad ydynt yn C, `JSONB` ac `INET`; yn ogystal â llythreniadau `Int128`/`Uint128`/`Uuid` a pharamedrau heb eu disodli na all cyfieithydd TiPB eu gweithredu.
+- `ExactPushable`: gweithredyddion y mae eu semeganteg yn gyfwerth yn llwyr â TiKV, gan gynnwys rhesymeg tri gwerth, `IS NULL`, cymhariaethau cyfanrif a binariau hyd sefydlog, `vec_l2_norm`, a `vec_dims`.
+- `GuardPushable`: dim ond ar ôl i'r haen weithrediad brofi'r amodau gofynnol y gellir ei wthio. Mae gweithredyddion pwynt ffloat yn gofyn bod y gweithredion a'r canlyniadau yn feidraidd; mae rhannu cyfanrifol yn gofyn am ddyfrynwr nad yw'n sero a chyfran nad yw'n gorlifio; mae gweithredyddion pellter fectorol yn gofyn na fydd cronni `f32` yn gorlifio; mae pellter cosin yn gofyn hefyd am fectorau nad ydynt yn sero; mae `numeric` yn gofyn am gywirdeb nad yw'n fwy na 38 digid.
+- `LocalOnly`: gweithredyddion na ellir eu cadw'n gyson â TiKV, megis trosi ffloat i gyfanrif, gwerthoedd `numeric` heb ffin neu fwy na 38 digid, regex `~`/`~*`, collasiynau nad ydynt yn C, `JSONB`, a `INET`, yn ogystal â llythreniadau `Int128`/`Uint128`/`Uuid` a pharamedrau heb eu disodli na all cyfansoddwr TiPB eu cynhyrchu.
 
-## Semantig
+## Ystyr
 
-- Rhesymeg tri-gwerth: mae `AND` a `OR` yn byr-gylch; mae `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` a semantig PostgreSQL yn gyson.
+- Loegig tri-gwerth: mae `AND` a `OR` yn byrru-cylch; mae `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, a `NULLIF` yn dilyn ystyr PostgreSQL.
 - Mae gorlif yn dychwelyd `22003`; mae rhannu â sero yn dychwelyd `22012`.
-- Mae hidlo mewn datgloion yn cadw dim ond y rhesi y mae eu canlyniad yn `TRUE`; mae fectorau dethol presennol yn cael eu croesi'n feidrol.
+- Mae hidlo parg yn cadw dim ond y rhesi y mae eu canlyniad yn `TRUE`; mae fector dethol presennol yn cael ei groesdori'n feidraidd.

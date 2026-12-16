@@ -1,32 +1,32 @@
 # anydb_base
 
-Tipi di base condivisi tra tutti i livelli di anydb: identificatori di tenant e oggetti, flag di autorizzazione, intervalli di chiavi, timestamp di versione, valori numerici PostgreSQL, `Datum` zero-copy, microbatch columnari ed errori unificati.
+Tipi fondamentali condivisi in tutti i livelli di anydb: identificatori di org e di oggetti, bit di privilegio, intervalli di chiavi, timbri di versione, numerici PostgreSQL, `Datum` zero-copy, micro-lotti a colonne ed errori unificati.
 
-Dipende unicamente da `anydb_int` e non esegue alcuna operazione di IO. I livelli superiori lo utilizzano per descrivere l'isolamento tra tenant, i confini dello spazio delle chiavi, i tipi online e la semantica dei fallimenti.
+Dipende solo da `anydb_int` e non esegue alcuna I/O. I livelli superiori lo utilizzano per descrivere l'isolamento degli org, i confini dello keyspace, i tipi di wire e la semantica degli errori.
 
-`OwnedDatum`, `SqlDecimal` e i tipi di timestamp sono utilizzati contemporaneamente dal motore SQL, dalla codifica delle righe in `core/tuple` e dal percorso di decodifica di `kv/tikv`; pertanto i decimali ad alta precisione e le dipendenze temporali rimangono condivisi a livello di crate, senza suddividere le funzionalità in base al dialetto SQL.
+`OwnedDatum`, `SqlDecimal` e i tipi di timestamp sono utilizzati in modo concorrente dal motore SQL, dalla codifica delle righe di `core/tuple` e dal percorso di decodifica di `kv/tikv`. Le dipendenze per decimali ad alta precisione e per i tempi restano quindi condivise a livello di crate e non vengono suddivise in feature per dialetto SQL.
 
 ## Utilizzo
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
 fn main() -> Result<(), Error> {
-  // Il tenant con ID 0 è riservato alle directory di sistema; i tenant applicativi devono avere un ID diverso da zero.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+  // L'org 0 è riservato al catalogo di sistema; gli org di business devono essere diversi da zero.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
-  // Intervallo semichiuso [prefix, strinc(prefix)); il prefisso composto interamente da 0xFF si estende fino alla fine dello spazio delle chiavi.
+  // Intervallo semi-aperto [prefix, strinc(prefix)); un prefisso tutto 0xFF estende fino alla fine dello keyspace.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
-  // Il tipo numeric di PostgreSQL supporta NaN, infinito positivo e infinito negativo.
+  // Il numerico PostgreSQL supporta NaN e infinito positivo/negativo.
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // I microbatch columnari conservano colonne a larghezza fissa e utilizzano un bitmap separato per registrare i valori null.
+  // I micro-lotti a colonne memorizzano colonne a larghezza fissa e utilizzano un bitmap separato per registrare i valori null.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -34,62 +34,62 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Interfacce
+## Interfaccia
 
-### Identificatori e autorizzazioni
+### Identità e privilegi
 
-- `TenantId`: identificatore del tenant come `u64`; `SYS` ha valore 0 ed è riservato alle directory di sistema; `check_user` rifiuta i tenant di sistema.
-- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: identificatori per i quattro livelli di namespace e per gli oggetti di directory (`ScopeId` è utilizzato per l'isolamento iniziale dei template condivisi in Mode A, mentre `ColId` funge anche da Fory Tag ID).
-- `RoleScope`: ambito amministrativo di un ruolo, con valori `ClusterSuperuser`, `TenantAdmin` e `DatabaseScoped`; definito in modo univoco nell'intero repository; `to_u8` / `from_u8` sono forniti per la codifica e la decodifica dei metadati.
-- `StorageEpoch`: generazione dello storage; `advance` è utilizzato per il troncamento e l'isolamento delle vecchie operazioni in O(1).
-- `PrivFlag`: flag di autorizzazione `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` e `MAINTAIN`; supporta operazioni bitwise e la combinazione `ALL`.
+- `OrgId`: identificatore di org su `u64`; `SYS` è 0 ed è riservato al catalogo di sistema. `check_user` rifiuta l'org di sistema.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: identificatori di oggetti di catalogo e namespace a quattro livelli (`ScopeId` fornisce isolamento di testa per i template condivisi di Mode A; `ColId` funge anche come Fory Tag ID).
+- `RoleScope`: la portata amministrativa di un ruolo — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. È l'unica definizione per l'intero repository; `to_u8` / `from_u8` sono forniti per la codifica e decodifica dei metadati.
+- `StorageEpoch`: la generazione dello storage. `advance` è utilizzata per la troncatura in O(1) e per isolare i task obsoleti.
+- `PrivFlag`: bit di privilegio per `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` e `MAINTAIN`, con supporto per operazioni bit a bit e per la combinazione `ALL`.
 
 ### Stratificazione dello storage
 
-- `StorageTier`: `Hot`, `Hybrid` e `Cold`; il percorso hot utilizza di default `Hot`.
-- `TierWritePolicy`: `ReadWrite`, `AppendOnly` e `ReadOnly`.
-- `TierPolicy`: strategia di stratificazione e di scrittura per `Copy`; `HOT_ONLY` è il valore predefinito a costo zero, mentre `is_hot_only` e `allows_write` sono `const fn`; sia `Cold` che `ReadOnly` rifiutano le scritture.
+- StorageTier: `Hot`, `Hybrid`, `Cold`; il percorso a caldo ha `Hot` come valore predefinito.
+- `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+- `TierPolicy`: stratificazione e politica di scrittura per `Copy`; `HOT_ONLY` è il valore predefinito a sovraccarico zero; `is_hot_only` e `allows_write` sono `const fn`; sia `Cold` che `ReadOnly` rifiutano le scritture.
 
 ### Intervalli di chiavi
 
-- `KeyBound`: tre tipi di estremi: `Unbounded`, `Included` ed `Excluded`.
-- `KeyRange`: intervallo semichiuso `[begin, end)`; fornisce `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` e `fingerprint`.
-- `strinc`: successore immediato di un prefisso; restituisce `None` per il prefisso vuoto o per un prefisso composto interamente da `0xFF`.
+- `KeyBound`: tre tipi di estremità — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: intervallo semi-aperto `[begin, end)`; fornisce `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` e `fingerprint`.
+- `strinc`: successore immediato di un prefisso; restituisce `None` per un prefisso vuoto o un prefisso interamente `0xFF`.
 
-### Versioni e spazio delle chiavi
+### Versione e keyspace
 
-- `Tso`: Timestamp Oracle monotono a 64 bit assegnato da TiKV PD (46 bit superiori per i millisecondi fisici + 18 bit inferiori per il contatore logico); fornisce `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
-- `KeyspaceId`: ID a 24 bit del keyspace del cluster per la validazione dell'API v2 di TiKV (limite massimo `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` restituisce 4 byte `[b'x', b2, b1, b0]`; `api_v2_upper_bound` fornisce il limite superiore esclusivo, mentre l'ultimo keyspace restituisce `[b'y']` per conformarsi alla regola di TiKV secondo cui `end_key` non può essere vuoto.
-- `KeyPrefix`: prefisso fisico della chiave memorizzato in uno stack inline (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); fornisce `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` e `range`.
-- `RootScope`: dominio di isolamento a livello di cluster TiKV, che include `Default` (`"anydb"`), `Named` (costruito tramite `named` e verificato come non vuoto e privo di `'/'`) e `Id(KeyspaceId)`.
+- `Tso`: orologio monotono a 64 bit (Timestamp Oracle) allocato da TiKV PD (46 bit ad alta priorità di millisecondi fisici + 18 bit a bassa priorità del contatore logico); fornisce `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+- `KeyspaceId`: valida l'ID del keyspace di cluster a 24 bit per l'API v2 di TiKV (limite superiore `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` restituisce 4 byte `[b'x', b2, b1, b0]`; `api_v2_upper_bound` fornisce il limite superiore esclusivo, restituendo `[b'y']` per l'ultimo keyspace per soddisfare la regola di `end_key` non vuota di TiKV.
+- `KeyPrefix`: prefisso fisico della chiave in uno stack inline (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); fornisce `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` e `range`.
+- `RootScope`: ambito di isolamento radice a livello di cluster TiKV, contenente `Default` (`"anydb"`), `Named` (costruito tramite `named`; validato non vuoto e privo di `'/'`) e `Id(KeyspaceId)`.
 
-### Numeri e tipi
+### Numerici e tipi
 
-- `PgNumeric`: decimali finiti con supporto per `NaN`, `Infinity` e `-Infinity`; l'ordinamento segue quello di PostgreSQL; supporta analisi, formattazione e arrotondamento semi-lontano da zero.
-- `SqlType`: tipi integrati di PostgreSQL 19, tipi estensioni non firmati e ad alta precisione (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), oltre a `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` e `clob` di MariaDB e Oracle; `oid` / `from_oid` consentono la mappatura bidirezionale, mentre i tipi estesi forniscono anche la mappatura diretta e inversa degli OID degli array.
-- `OidMap`: OID nativi di PostgreSQL e intervallo fisso delle estensioni `EXT_BASE`.
+- `PgNumeric`: decimali finiti più `NaN`, `Infinity`, `-Infinity`; l'ordinamento segue PostgreSQL; supporta parsing, formattazione e arrotondamento half-away-from-zero.
+- `SqlType`: tipi integrati di PostgreSQL 19, tipi estesi unsigned e ampi (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), oltre a `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` di MariaDB e Oracle; `oid` / `from_oid` sono bidirezionali e i tipi estesi includono anche mapping array-OID diretti e inversi.
+- `OidMap`: OID nativo di PostgreSQL e intervallo di estensione fisso `EXT_BASE`.
 
-### Modello dei dati
+### Modello dati
 
-- `Datum<'a>`: decodifica zero-copy tramite borrow di testo, slice di byte e valori numerici; include inoltre `Date` (giorni dall'epoca Unix), `Time` / `TimeTz` (microsecondi), `Interval`, `Vector`, `Oid` e `Jsonb`.
-- `OwnedDatum`: possiede testo, slice di byte e vettori; può essere nuovamente prestato come `Datum`.
-- `PgInterval`: rappresentazione a tre componenti (mesi, giorni e microsecondi) dell'`interval` di PostgreSQL; mesi e giorni sono quantità calendariali, non durate fisse.
-- `RowSlice<'a>`: una riga che incapsula 16 valori in `SmallVec`.
-- `BatchChunk`: buffer per colonne a larghezza fissa, bitmap per i valori null e `SelVec` per la selezione delle righe attive; `SelVec` supporta la selezione completa e le maschere di bit.
+- `Datum<'a>`: Prende in prestito testo, stringhe di byte e valori numerici per decodifica senza copia; include anche `Date` (giorni dall'epoca Unix), `Time` / `TimeTz` (microsecondi), `Interval`, `Vector`, `Oid` e `Jsonb`.
+- `OwnedDatum`: Possiede testo, stringhe di byte e vettori, e può essere ripreso in prestito come `Datum`.
+- `PgInterval`: Rappresentazione a tre componenti dell'`interval` di PostgreSQL in mesi, giorni e microsecondi, dove mesi e giorni sono quantità basate sul calendario anziché durate fisse.
+- `RowSlice<'a>`: Una riga che inserisce inline 16 valori all'interno di una `SmallVec`.
+- `BatchChunk`: Un buffer di colonna a larghezza fissa, un bitmap di nullità e una `SelVec` per la selezione delle righe attive; `SelVec` supporta la selezione di tutte le righe e le maschere di bit.
 
 ### Timeout
 
-- `TimeoutKind`: cinque tipi di timeout: per istruzioni, transazioni, inattività all'interno delle transazioni, attesa di lock e inattività della sessione; `sqlstate` e `message` corrispondono rispettivamente a SQLSTATE e al messaggio originale di PostgreSQL 19, mentre `is_fatal` distingue tra `ERROR` e `FATAL`.
-- `TimeoutCeiling`: limite massimo assoluto applicabile a livello di tenant, database o ruolo; `strict_multi_tenant` fornisce il valore predefinito per l'isolamento multi-tenant; `0` indica che a quel livello non è imposto alcun limite. `validate_child` rifiuta le configurazioni dei livelli figlio meno restrittive di quelle del livello padre; `validate_explicit_set`, quando il livello padre ha un valore diverso da zero, rifiuta sia i valori fuori intervallo sia lo `0` esplicito (utilizzando invece `RESET` per ereditare la configurazione); `clamp_to` restringe in runtime le configurazioni esistenti in base al livello padre.
-- `TimeoutCfg`: i valori di timeout richiesti dalla sessione; `0` indica che non è stata effettuata alcuna richiesta e non può eludere alcun limite diverso da zero.
-- `EffectiveTimeout`: `resolve` restituisce il valore minimo non nullo tra la richiesta della sessione e i quattro livelli di tenant, database e ruolo; `lock_ttl_cap_ms` è determinato esclusivamente dagli ultimi tre livelli e non esiste un limite massimo globale a livello di processo.
-- `resolve_conn_limit`: restituisce il limite massimo di connessioni effettivo più basso tra i tre livelli di tenant, database e ruolo; `0` e i valori negativi indicano che quel livello non impone limiti o eredita la configurazione; se nessuno dei tre livelli ne imposta uno, restituisce `0`.
-- `TimeoutBudget`: tre gruppi di scadenze `Instant` per istruzioni, transazioni e lock; fornisce `effective_deadline`, `remaining_ms`, `remaining_dur` e `expired_kind`; in caso di parità i lock hanno la priorità, mentre il timeout della transazione viene segnalato per primo in quanto `FATAL`.
+- `TimeoutKind`: Cinque categorie di timeout: istruzione, transazione, inattività nella transazione, attesa di lock e inattività della sessione. `sqlstate` e `message` mappano rispettivamente a SQLSTATE e al testo del messaggio originale di PostgreSQL 19; `is_fatal` distingue tra `ERROR` e `FATAL`.
+- `TimeoutCeiling`: Un limite massimo rigido imposto a livello di organizzazione, database o ruolo. `strict_multi_org` fornisce il valore predefinito per l'isolamento multi-organizzazione; `0` indica assenza di limite a quel livello. `validate_child` rifiuta un'impostazione a livello figlio più permissiva rispetto al genitore; `validate_explicit_set` rifiuta sia i valori fuori intervallo sia un `0` esplicito quando il genitore è diverso da zero (usare `RESET` per ereditare al suo posto); `clamp_to` restringe al runtime le impostazioni esistenti fino al limite del genitore.
+- `TimeoutCfg`: Il valore di timeout richiesto dalla sessione; `0` indica che non è stato richiesto e non può superare alcun limite non nullo.
+- `EffectiveTimeout`: `resolve` sceglie il valore non nullo più piccolo tra i quattro livelli: richiesta della sessione, organizzazione, database e ruolo; `lock_ttl_cap_ms` è determinato esclusivamente dagli ultimi tre livelli, senza alcun limite globale a livello di processo.
+- `resolve_conn_limit`: Sceglie il limite effettivo più piccolo per le connessioni tra i livelli di organizzazione, database e ruolo; `0` o un valore negativo indicano assenza di limite o eredità a quel livello. Se nessuno dei tre livelli imposta un limite, restituisce `0`.
+- `TimeoutBudget`: Tre insiemi di scadenze `Instant` per istruzioni, transazioni e lock, che espongono `effective_deadline`, `remaining_ms`, `remaining_dur` e `expired_kind`. In caso di parità, i timeout dei lock hanno la precedenza; i timeout delle transazioni vengono segnalati per primi perché sono `FATAL`.
 
-### Errori e strumenti
+### Errori e utility
 
-- `Error`: errori classificati; `sqlstate` mappa lo SQLSTATE di PostgreSQL, `is_retryable` contrassegna i conflitti che possono essere riprovati e `to_pg_diag` li converte in diagnosi online.
-- `PgDiag`: mappa i campi `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` della `ErrorResponse` di PostgreSQL v3 e fornisce `with_detail`, `with_hint`, `with_position`, `with_object` e costruttori per gli errori più frequenti.
-- `pg_err`: 269 costanti SQLSTATE e 3603 modelli di messaggio di errore generati da `tool/pgErrSync.js` a partire da PostgreSQL 19; `lookup_errmsg_sqlstate` restituisce lo SQLSTATE abbinando frammenti letterali del messaggio.
-- `Result<T>`: alias per un risultato che utilizza sempre `Error`.
-- `crc32`, `now_us`: rispettivamente per la verifica di integrità e per un clock a granularità approssimativa di microsecondi.
+- `Error`: Errori categorizzati. `sqlstate` mappa a SQLSTATE di PostgreSQL, `is_retryable` contrassegna i conflitti riproponibili e `to_pg_diag` converte in un diagnostico da trasmettere in rete.
+- `PgDiag`: Mappa i campi `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` dell'`ErrorResponse` di PostgreSQL v3; fornisce `with_detail`, `with_hint`, `with_position`, `with_object` e costruttori per i casi di errore comuni.
+- `pg_err`: 269 costanti SQLSTATE e 3.603 modelli di messaggi di errore generati da PostgreSQL 19 tramite `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` associa i messaggi tramite frammenti letterali e restituisce lo SQLSTATE.
+- `Result<T>`: Un alias per i risultati che utilizza sempre `Error`.
+- `crc32`, `now_us`: Registra i checksum dei record e un orologio a grana grossa con risoluzione al microsecondo.

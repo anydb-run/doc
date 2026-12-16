@@ -1,8 +1,8 @@
 # anydb_frame
 
-Uyarlanabilir sıkıştırma çerçeveleri, kayıtlar, sayfalar ve overflow dosyaları için CRC32 bütünlük doğrulaması içeren LZ4 kodlaması sunar.
+Uyarlanabilir sıkıştırma çerçeveleri; kayıtlar, sayfalar ve spill dosyaları için CRC32 bütünlük denetimleriyle birlikte LZ4 kodlaması sağlar.
 
-Kısa yükler ve sıkıştırılamayan yükler olduğu gibi korunur; yalnızca sıkıştırma gerçekten bir avantaj sağladığında çerçeve eklenir. Çerçeve başlığı, orijinal uzunluğu ve IEEE CRC-32 değerini kaydeder. Açma sırasında imza, sürüm, uzunluk ve sağlama toplamı tutarlı bir şekilde doğrulanarak kesinti ve bozulmalar tespit edilebilir. Sıkıştırma açma sonucu varsayılan olarak 64 MiB ile sınırlandırılır.
+Kısa ve sıkıştırılamayan yükler olduğu gibi saklanır; yalnızca sıkıştırma gerçekten bir avantaj sağladığında bir çerçeve eklenir. Çerçeve başlığı orijinal uzunluğu ve IEEE CRC-32 değerini kaydeder. Ayrıştırma sırasında sihirli sayı, sürüm, uzunluk ve sağlama toplamı doğrulanarak kısaltma ve bozulma tespit edilir. Sıkıştırılmamış çıktı için varsayılan maksimum değer 64 MiB'dir.
 
 ## Kullanım
 
@@ -10,27 +10,27 @@ Kısa yükler ve sıkıştırılamayan yükler olduğu gibi korunur; yalnızca s
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Paketleme");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Açma") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Sıkıştırılabilir yükler çerçeve ekler"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Sık yapılan çağrılar aynı tamponu yeniden kullanabilir:
+Yüksek frekanslı çağrılar için aynı arabelleği yeniden kullanın:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Paketleme");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
-## Arayüzler
+## Arayüz
 
-- `Frame::pack_adaptive`: Kısa yükleri ve sıkıştırılamayan yükleri olduğu gibi döndürür; çerçeve imzasıyla başlayan orijinal yükler her zaman çerçeve eklenir, böylece iki biçim birbirinden ayırt edilebilir.
-- `Frame::pack_adaptive_into`: Çağıranın tamponuna yazar ve sıkıştırma tamponunu yeniden kullanmak için ayrı bir `scratch` kullanır; aynı boyuttaki veriler tekrar sıkıştırıldığında tampon artık sıfırlanmaz.
-- `Frame::unpack`: Çerçeve eklenmemiş girdiler doğrudan ödünc alınır; çerçeve eklenmiş girdiler ise açıldıktan sonra kendi bayt dizisiyle döndürülür.
+- `Frame::pack_adaptive`: Kısa ve sıkıştırılamayan yükler olduğu gibi döndürülür; çerçeve sihirli sayısıyla başlayan ham yükler her zaman çerçevelenir, böylece iki biçim birbirinden ayırt edilebilir.
+- `Frame::pack_adaptive_into`: Çağıranın arabelleğine yazar ve sıkıştırma arabelleğini ayrı bir `scratch` aracılığıyla yeniden kullanır; aynı boyutta tekrar tekrar sıkıştırma yapıldığında arabelleği artık sıfırlamaz.
+- `Frame::unpack`: Çerçevelenmemiş girdi doğrudan ödünç alınır; çerçevelenmiş girdi ise sıkıştırması açılarak sahip olunan baytlar olarak döndürülür.

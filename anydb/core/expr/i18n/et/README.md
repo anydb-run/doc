@@ -1,10 +1,10 @@
 # anydb_expr
 
-anydb puhtalt arvutuslik skalarväljendite tuum.
+anydb-i puhasarvutuslik skalaarväljendite tuum.
 
-Väljendid kompileeritakse lamedaks viiluks `ExprIr`; sama IR juhib üheaegselt nii null-eraldusega üheridaalist hindamist kui ka `fearless_simd`-põhist veerulist mikropartiihindamist. Sisemised funktsioonid hõlmavad PostgreSQL 19 levinud skalarfunktsioone, laiendatud täisarve ja JSONB-d.
+Väljendid kompileeritakse `ExprIr`i tasaseks lõikuks; sama IR juhatab nii null-eralduseta ühe rea hindamist kui ka `fearless_simd`-põhist veergude mikropartii hindamist. Sisseehitatud funktsioonid hõlmavad tavalisi PostgreSQL 19 skalaare, laiendatud täisarve ja JSONB-d.
 
-Ei sõltu parserist, kataloogist ega salvestusmootorist; töötab ka väljaspool andmebaasiühendust.
+Selles pole sõltuvust parserist, kataloogist ega salvestusmootorist ning see töötab offline-režiimis ilma andmebaasiühenduseta.
 
 ## Kasutamine
 
@@ -12,7 +12,7 @@ Ei sõltu parserist, kataloogist ega salvestusmootorist; töötab ka väljaspool
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstantne väljend: 2 + 3, paigutatakse otse ainult-lugemissegmendi.
+// Konstantne väljend: 2 + 3, asub otse lugemisainetes segmendis.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Konstantide kokkutõmbamine toimub kompileerimisaeg.
+// Konstantide kokkuklapimine toimub kompileerimise ajal.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Üheridaalne hindamine: veeruväärtused annab ette hindamiskontekst.
+// Ühe rea hindamine: veergude väärtused antakse hindamiskonteksti kaudu.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Veeruline hindamine: sama IR filtreerib mikropartii ja uuendab valikvektorit.
+// Veergude hindamine: sama IR filtreerib mikropartii ja uuendab valikvektorit.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Täielik näide on failis `examples/expr.rs`.
+Täieliku näite jaoks vaata `examples/expr.rs`-i.
 
 ## Omadused
 
-Vaikimisi ei aktiveerita ühtegi dialektiomadust; kompileeritakse ainult dialektisõltumatud skalar-tuumad ja PostgreSQL-i semantika.
+Vaikevalikus pole ühtegi dialekti omadust lubatud; kompileeritakse ainult dialektisõltumatu skalaar-tuum ja PostgreSQL semantika.
 
-- `pg`: PostgreSQL-i semantika ja allapoole suunamise kontroll.
-- `mariadb`: MariaDB aritmeetika, `ENUM`/`SET`, `YEAR`, vektori tekstikonversioon, JSON ja `MATCH AGAINST` moodul.
-- `oracle`: Oracle'i spetsiaalsed funktsioonid, sealhulgas `NVL`, `DECODE`, `TO_CHAR`, kuupäevad ja regulaaravaldiste harud.
+- `pg`: PostgreSQL semantika ja pushdowni määramine.
+- `mariadb`: MariaDB aritmeetika, `ENUM`/`SET`, `YEAR`, vektori teksti teisendus, JSON ja `MATCH AGAINST` moodul.
+- `oracle`: Oracle'ile omased funktsioonid, sealhulgas `NVL`, `DECODE`, `TO_CHAR`, kuupäeva- ja regulaaravaldiste harud.
 
-Iga ülempiiri crate aktiveerib ainult need diale
+Iga ülesvoopoolne kraan võimaldab ainult neid dialekke, mida see tegelikult hindab; seetõttu ei kompileeri Valkey ega juhttasandi ehitised SQL-dialekti väljendeid.
 
-## Liides
+## Liidesed
 
-- `ExprIr`, `ExprId`, `ExprNode`: loomuline avalduspuu, kus sõlmid ja parameetrid on salvestatud eraldiseisvates lõigudes; toetab `'static const` konstante ja kordistajaaja kokkupakkumist.
-- `EvalCtx`, `eval_row`: ühe rea väärtustamine, täidab fikseeritud stackiraami iteraatiivselt; aritmeetika ja võrdlused ei eralda mälumaakreid.
-- `eval_batch`, `eval_batch_project`: veergu baasenev mikrosaadete väärtustamine; filtreerimine ja `int4` aritmeetiline projekteerimine kasutavad SIMD-i, uuendavad `SelVec`-i; tulemused vastavad ühe rea väärtustamisele.
-- `can_cast`, `type_class`: kordistajaaja teisendusmaatriks, eristab implitsiitset, määramis- ja silpsitset teisendust.
-- `FuncId`, `FUNC_BY_NAME`: sisseehitatud funktsioonide registr `phf` täiusliku hajutamise baasil.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV allajumise semantika määramine; memoiseerimine `ExprIr` ühiste alamavalduste järgi, keerukus `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: veergude ja parameetrite staatiline tüüp, `numeric` täpsus ja teksti sortimisreegel.
+- `ExprIr`, `ExprId`, `ExprNode`: tasane väljendipuu, milles sõlmed ja argumendid on salvestatud kahes eraldi viilus, toetades `'static const` konstante ja kompilatsiooniaegset konstantide foldimist.
+- `EvalCtx`, `eval_row`: üheridaalne hindamine, mida täidetakse iteratiivselt fikseeritud virna raamis; aritmeetika ja võrdlused ei teosta ühtegi mäluallotust.
+- `eval_batch`, `eval_batch_project`: veergude mikroparti hindamine; filtreerimine ja `int4` aritmeetilised projekteerimised kasutavad SIMD-d, uuendavad `SelVec`-i ning toodavad üheridaalsele hindamisele vastavaid tulemusi.
+- `can_cast`, `type_class`: kompilatsiooniaegne teisendusmaatriks, mis eristab implitsiitseid, omistamis- ja eksplitsiitseid teisendusi.
+- `FuncId`, `FUNC_BY_NAME`: sisseehitatud funktsioonide reistrituur, mis kasutab `phf` täiuslikku rööbitamist.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV pushdown-semantika määramine, mis on memoiseeritud `ExprIr` ühiste alamväljendite kohaselt ja mille keerukus on `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: veergude ja parameetrite staatilised tüübid, `numeric` täpsus ning teksti kollatsioon.
 
 ## Sisseehitatud funktsioonid
 
-- Tingemärgid: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; alamtringkiritta otsing põhineb `memchr::memmem`-il.
-- Regulaaravaldused: ainult kasutaja regulaaravalduse operaatorid ja `regexp_*` funktsioonid kasutavad `regex`-i ja `fancy-regex`-i.
-- Aeg ja UUID: `now`, `date_trunc`, `extract`, `age`, `timezone` ning `uuidv4`, `uuidv7`.
-- JSONB: funktsioonid, mis vastavad operaatoritele `->`, `->>`, `#>`, `#>>`, `@>`, `?`, põhineb `sonic-rs`-il.
-- Matemaatika ja hajutamine: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` jne.
-- Vektorid: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikrotuum vastab TiKV `VectorFloat32`-le.
-- Laiendatud täisarvude `i8` kuni `u128` ületus- ja nulliga jagamise kontroll on delegitud `anydb_int`-ile.
+- Sõned: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; alamstringi otsing põhineb `memchr::memmem`-il.
+- Regulaaravaldised: ainult kasutaja määratletud regulaaravaldiste operaatorid ja `regexp_*` funktsioonid kasutavad `regex`-i ja `fancy-regex`-i.
+- Aeg ja UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, samuti `uuidv4` ja `uuidv7`.
+- JSONB: funktsioonid, mis vastavad `->`, `->>`, `#>`, `#>>`, `@>` ja `?` operatsioonidele ning põhinevad `sonic-rs`-il.
+- Matemaatika ja rööbitamine: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` ja palju muud.
+- Vektorid: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikrotuum on kooskõlas TiKV `VectorFloat32`-ga.
+- Ülevoolu ja nulliga jagamise kontrollid laiendatud täisarvude (`i8` kuni `u128`) jaoks on delegeeritud `anydb_int`-ile.
 
-## TiKV allajumiss
+## TiKV pushdown
 
-- `ExactPushable`: operaatorid, mille semantika on täielikult ekvivalentne – kolmväärtuslik loogika, `IS NULL`, täisarvude ja fikse pikkusega binaarse võrdlemine, `vec_l2_norm` ja `vec_dims`.
-- `GuardPushable`: allajumiss on lubatud alles pärast täitekihi poolt tingimuste tõestamist. Hävivajalised operaatorid nõuavad, et operaandid ja tulemus oleksid lõplikud; täisarvu jagamine nõuab mittenull jagajat ja et jagu ei üle; vektori kaugus nõuab, et `f32` kogumine ei üle; siinusekaugus nõuab lisaks mittenull vektorit; `numeric` nõuab täpsust, mis ei ületa 38.
-- `LocalOnly`: operaatorid, mida TiKV-ga sünkroonis hoida ei saa – hävivajaliste täisarvudeks teisendamine, piiramata või 38+ bitine `numeric`, regulaaravaldused `~`/`~*`, mitte-C sortimisreegel, `JSONB` ja `INET` –, samuti TiPB kordistaja jaoks rakendamatud `Int128`/`Uint128`/`Uuid` konstandid ja asendamata parameetrid.
+- `ExactPushable`: operaatorid, mille semantika on TiKV omaga täielikult samaväärne, sealhulgas kolmeväärtuslik loogika, `IS NULL`, täisarvulised ja fikse pikkusega binaarsed võrdlused, `vec_l2_norm` ning `vec_dims`.
+- `GuardPushable`: lükatav alles pärast seda, kui täitmiskiht on tõendanud nõutud tingimuste täitmist. Uurukomaoperaatorid nõuavad, et operandid ja tulemused oleksid lõplikud; täisarvuline jagamine nõuab nullist erinevat jagajat ja jagu, mis ei tohi ületada; vektorite kauguse operaatorid nõuavad, et `f32` kogumine ei ületaks; kosiinikaugus nõuab lisaks nullist erinevaid vektoreid; `numeric` nõuab täpsust, mis ei ületa 38 kohta.
+- `LocalOnly`: operaatorid, mida ei saa TiKV-ga kooskõlas hoida, näiteks uurukoma teisendamine täisarvuks, piiramatud või üle 38-kohalised `numeric`-väärtused, regulaaravaldised `~`/`~*`, mitte-C-kollatsioonid, `JSONB` ja `INET`, samuti `Int128`/`Uint128`/`Uuid` liitrid ning asendamata parameetrid, mida TiPB-i kompilaator ei suuda väljastada.
 
 ## Semantika
 
-- Kolmväärtuslik loogika: `AND` ja `OR` lühisüntaksiga; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` vastavad PostgreSQL-ile.
-- Ületus tagastab `22003`, nulliga jagamine tagastab `22012`.
-- Partitsioneeritud filtreerimine hoiab ainult reaid, mille tulemus on `TRUE`; olemasolev valikvektor tehakse bitikaupa lõike.
+- Kolmeväärtuslik loogika: `AND` ja `OR` lühitarvestavad; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` ja `NULLIF` järgivad PostgreSQLi semantikat.
+- Ülevool tagastab `22003`; nulliga jagamine tagastab `22012`.
+- Partiidne filtreerimine jätab alles ainult read, mille tulemus on `TRUE`; olemasolev valikvektor lõigatakse bititi.

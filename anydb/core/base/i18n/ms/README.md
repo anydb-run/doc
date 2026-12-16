@@ -1,32 +1,32 @@
 # anydb_base
 
-Jenis asas yang dikongsi oleh semua lapisan anydb: pengecam penyewa dan objek, bit kebenaran, julat kunci, cap versi, nilai PostgreSQL, `Datum` salinan-sifar, mikro kelompok lajur dan ralat seragam.
+Jenis asas yang dikongsi merentasi semua lapisan anydb: pengecam org dan objek, bit keistimewaan, julat kunci, cap versi, nombor PostgreSQL, `Datum` salinan-sifar, kelompok mikro lajur, dan ralat bersepadu.
 
-Ia hanya bergantung pada `anydb_int` dan tidak melakukan IO. Lapisan atas menggunakannya untuk menerangkan pengasingan penyewa, sempadan ruang kunci, jenis dalam talian dan semantik kegagalan.
+Ia hanya bergantung pada `anydb_int` dan tidak melakukan sebarang I/O. Lapisan atasan menggunakannya untuk menerangkan pengasingan org, sempadan ruang kunci, jenis wayar, dan semantik kegagalan.
 
-`OwnedDatum`, `SqlDecimal` dan jenis cap masa digunakan serentak oleh enjin SQL, pengekodan baris `core/tuple` dan laluan penyahkodan `kv/tikv`. Oleh itu, perpuluhan berketepatan tinggi dan kebergantungan masa dikekalkan sebagai perkongsian peringkat crate, tanpa memisahkan ciri mengikut dialek SQL.
+`OwnedDatum`, `SqlDecimal`, dan jenis cap masa digunakan serentak oleh enjin SQL, pengekodan baris `core/tuple`, dan laluan nyahkod `kv/tikv`. Oleh itu, kebergantungan perpuluhan berketepatan tinggi dan masa kekal dikongsi pada peringkat peti dan tidak dipecahkan kepada ciri-ciri mengikut dialek SQL.
 
 ## Penggunaan
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
 fn main() -> Result<(), Error> {
-  // Penyewa nombor 0 dikhaskan untuk direktori sistem; penyewa perniagaan mestilah bukan sifar.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+  // Org 0 dikhaskan untuk katalog sistem; org perniagaan mestilah bukan sifar.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
-  // Julat separa terbuka [prefix, strinc(prefix)); awalan 0xFF sepenuhnya dilanjutkan sehingga ke penghujung ruang kunci.
+  // Julat separa terbuka [prefix, strinc(prefix)); awalan semua-0xFF diperluas ke hujung ruang kunci.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
-  // PostgreSQL numeric menyokong NaN serta ketakterhinggaan positif dan negatif.
+  // Nombor PostgreSQL menyokong NaN dan ketakterhinggaan positif/negatif.
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // Mikro kelompok lajur menyimpan lajur lebar tetap dan menggunakan peta bit berasingan untuk merekodkan nilai kosong.
+  // Kelompok mikro lajur menyimpan lajur lebar tetap dan menggunakan bitmap berasingan untuk merekodkan nilai null.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -34,62 +34,62 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Antara muka
+## Antara Muka
 
-### Pengecam dan kebenaran
+### Identiti dan Keistimewaan
 
-- `TenantId`: pengecam penyewa `u64`, `SYS` ialah 0 dan dikhaskan untuk direktori sistem; `check_user` menolak penyewa sistem.
-- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: pengecam ruang nama empat peringkat dan objek direktori (`ScopeId` digunakan untuk pengasingan awalan templat kongsi Mod A, manakala `ColId` juga digunakan sebagai Fory Tag ID).
-- `RoleScope`: skop pentadbiran peranan, iaitu `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`. Definisi ini unik di seluruh repositori; `to_u8` / `from_u8` disediakan untuk pengekodan dan penyahkodan metadata.
-- `StorageEpoch`: generasi storan; `advance` digunakan untuk memangkas dan mengasingkan tugasan lama dalam O(1).
-- `PrivFlag`: bit kebenaran `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`, yang menyokong operasi bit dan gabungan `ALL`.
+- `OrgId`: pengecam org `u64`; `SYS` ialah 0 dan dikhaskan untuk katalog sistem. `check_user` menolak org sistem.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: pengecam objek ruang nama empat peringkat dan katalog (`ScopeId` menyediakan pengasingan pendahulu untuk templat kongsi Mod A; `ColId` juga berfungsi sebagai ID Tag Fory).
+- `RoleScope`: skop pentadbiran sesuatu peranan — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. Ia merupakan definisi tunggal di seluruh repositori; `to_u8` / `from_u8` disediakan untuk pengekodan dan penyahkodan metadata.
+- `StorageEpoch`: penjanaan storan. `advance` digunakan untuk pemangkasan O(1) dan untuk mengasingkan tugas lapuk.
+- `PrivFlag`: bit keistimewaan untuk `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, dan `MAINTAIN`, dengan sokongan untuk operasi bitwise dan gabungan `ALL`.
 
-### Hierarki storan
+### Pelapisan Storan
 
-- `StorageTier`: `Hot`, `Hybrid`, `Cold`; laluan panas secara lalai ialah `Hot`.
+- `StorageTier`: `Hot`, `Hybrid`, `Cold`; laluan panas ditetapkan secara lalai kepada `Hot`.
 - `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
-- `TierPolicy`: strategi penyalinan dan penulisan untuk hierarki; `HOT_ONLY` ialah nilai lalai tanpa kos tambahan, manakala `is_hot_only` dan `allows_write` ialah `const fn`. `Cold` atau `ReadOnly` kedua-duanya menolak penulisan.
+- `TierPolicy`: penstratifikasian dan polisi penulisan bagi `Copy`; `HOT_ONLY` ialah nilai lalai tanpa kos lebihan; `is_hot_only` dan `allows_write` ialah `const fn`; `Cold` atau `ReadOnly` kedua-duanya menolak penulisan.
 
-### Julat kunci
+### Julat kekunci
 
-- `KeyBound`: tiga jenis titik akhir—`Unbounded`, `Included`, `Excluded`.
-- `KeyRange`: julat separa terbuka `[begin, end)`, menyediakan `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` dan `fingerprint`.
-- `strinc`: susulan terdekat bagi awalan; awalan kosong atau awalan 0xFF sepenuhnya mengembalikan `None`.
+- `KeyBound`: tiga jenis hujung — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: selang separa terbuka `[begin, end)`; menyediakan `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty`, dan `fingerprint`.
+- `strinc`: penerus segera bagi sebuah imbuhan; memulangkan `None` untuk imbuhan kosong atau imbuhan semua-`0xFF`.
 
-### Versi dan ruang kunci
+### Versi dan ruang kekunci
 
-- `Tso`: Timestamp Oracle 64-bit monotonik yang diperuntukkan oleh TiKV PD (46 bit atas untuk milisaat fizikal + 18 bit bawah untuk kaunter logik), menyediakan `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
-- `KeyspaceId`: mengesahkan ID keyspace kluster 24-bit TiKV API v2 (had atas `MAX_KEYSPACE_ID = 0x00FF_FFFF`). `api_v2_prefix` menghasilkan 4 bait `[b'x', b2, b1, b0]`; `api_v2_upper_bound` memberikan sempadan atas eksklusif, dengan keyspace terakhir mengembalikan `[b'y']` untuk memadankan peraturan `end_key` TiKV yang tidak kosong.
-- `KeyPrefix`: awalan kunci fizikal yang disimpan dalam timbunan tinline (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), menyediakan `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` dan `range`.
-- `RootScope`: domain pengasingan akar peringkat kluster TiKV, merangkumi `Default` (`"anydb"`), `Named` (dibina oleh `named` dan disemak untuk bukan kosong serta tidak mengandungi `'/'`), dan `Id(KeyspaceId)`.
+- `Tso`: Oracle Tera Makin Monotonik 64-bit yang dialokasikan oleh TiKV PD (46 bit milisaat fizikal berperingkat tinggi + 18 bit pengira logik berperingkat rendah); menyediakan `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+- `KeyspaceId`: mengesahkan ID ruang kekunci kluster 24-bit untuk TiKV API v2 (had atas `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` menghasilkan 4 bait `[b'x', b2, b1, b0]`; `api_v2_upper_bound` memberikan had atas eksklusif, memulangkan `[b'y']` untuk ruang kekunci terakhir agar sepadan dengan peraturan `end_key` tidak kosong TiKV.
+- `KeyPrefix`: imbuhan kekunci fizikal dalam stack sebaris (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); menyediakan `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range`, dan `range`.
+- `RootScope`: skop pengasingan akar pada aras kluster TiKV, yang mengandungi `Default` (`"anydb"`), `Named` (dibina melalui `named`; disahkan tidak kosong dan bebas daripada `'/'`), dan `Id(KeyspaceId)`.
 
-### Nilai dan jenis
+### Berangka dan jenis
 
-- `PgNumeric`: perpuluhan terhingga berserta `NaN`, `Infinity` dan `-Infinity`; susunan mengikut PostgreSQL; menyokong penghuraian, pemformatan dan pembundaran separa menjauhi sifar.
-- `SqlType`: jenis terbina dalam PostgreSQL 19, jenis lanjutan tanpa tanda dan lebar tinggi (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), serta `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` daripada MariaDB dan Oracle; `oid` / `from_oid` menyediakan pemetaan dua hala, manakala jenis lanjutan turut menyediakan pemetaan terbalik bagi OID tatasusunan.
-- `OidMap`: pemetaan antara OID asli PostgreSQL dan julat lanjutan tetap `EXT_BASE`.
+- `PgNumeric`: perpuluhan terhingga termasuk `NaN`, `Infinity`, `-Infinity`; susunan mengikut PostgreSQL; menyokong analisis, pembentukatan, dan pembundaran separuh-jauh-dari-nol.
+- `SqlType`: 19 jenis terbina dalaman PostgreSQL, jenis tambahan bertanda positif dan lebar (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), serta MariaDB dan Oracle `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` bersifat dua hala, dan jenis tambahan turut membawa pemetaan petak-OID hadapan/pembalikan.
+- `OidMap`: OID asli PostgreSQL dan julat sambungan tetap `EXT_BASE`.
 
-### Model data
+### Model Data
 
-- `Datum<'a>`: meminjam teks, rentetan bait dan nilai untuk penyahkodan salinan-sifar; turut terdapat `Date` (hari sejak era Unix), `Time` / `TimeTz` (mikrosaat), `Interval`, `Vector`, `Oid` dan `Jsonb`.
-- `OwnedDatum`: memiliki teks, rentetan bait dan vektor, yang boleh dipinjam semula sebagai `Datum`.
-- `PgInterval`: perwakilan tiga bahagian bagi `interval` PostgreSQL iaitu bulan, hari dan mikrosaat; bulan dan hari merupakan kuantiti kalendar, bukan tempoh tetap.
-- `RowSlice<'a>`: baris yang menyepadu 16 nilai secara dalaman dalam `SmallVec`.
-- `BatchChunk`: penimbal lajur lebar tetap, bitmap nilai kosong dan pemilihan baris aktif `SelVec`; `SelVec` menyokong pemilihan semua dan topeng bit.
+- `Datum<'a>`: Meminjam teks, rentang bait, dan nilai berangka untuk penyahkodan tanpa salinan; turut termasuk `Date` (hari sejak epok Unix), `Time` / `TimeTz` (mikrosaiz), `Interval`, `Vector`, `Oid`, dan `Jsonb`.
+- `OwnedDatum`: Mempunyai teks, rentang bait, dan vektor, serta boleh dipinjam semula sebagai `Datum`.
+- Representasi tiga komponen bagi `interval` PostgreSQL dalam bulan, hari, dan mikrosaat, di mana bulan dan hari merupakan kuantiti berasaskan kalendar dan bukannya tempoh tetap.
+- Baris yang menyepadu 16 nilai dalam `SmallVec`.
+- Penimbal lajur berlebar tetap, bitmap null, dan `SelVec` untuk pemilihan baris aktif; `SelVec` menyokong pilihan semua dan topeng bit.
 
-### Tamat masa
+### Had Masa
 
-- `TimeoutKind`: lima jenis tamat masa—kenyataan, transaksi, masa lengang dalam transaksi, penantian kunci dan masa lengang sesi; `sqlstate` dan `message` sepadan dengan SQLSTATE dan teks asal PostgreSQL 19, manakala `is_fatal` membezakan `ERROR` daripada `FATAL`.
-- `TimeoutCeiling`: had keras yang dikenakan pada mana-mana peringkat penyewa, pangkalan data atau peranan; `strict_multi_tenant` memberikan nilai lalai untuk pengasingan berbilang penyewa; `0` bermakna tiada had pada peringkat tersebut. `validate_child` menolak konfigurasi peringkat anak yang lebih longgar daripada peringkat induk, manakala `validate_explicit_set` turut menolak nilai yang melampaui had dan `0` yang ditetapkan secara eksplisit apabila peringkat induk bukan sifar (sebaliknya menggunakan `RESET` untuk mewarisi nilai), dan `clamp_to` mengetatkan konfigurasi sedia ada mengikut peringkat induk semasa masa jalan.
-- `TimeoutCfg`: nilai tamat masa yang diminta oleh sesi; `0` bermakna tiada permintaan dibuat dan tidak boleh memintas sebarang had bukan sifar.
-- `EffectiveTimeout`: `resolve` mengambil nilai bukan sifar terkecil daripada empat peringkat iaitu permintaan sesi, penyewa, pangkalan data dan peranan; `lock_ttl_cap_ms` hanya ditentukan oleh tiga peringkat terakhir dan tiada had global peringkat proses.
-- `resolve_conn_limit`: mengambil had sambungan berkesan terkecil daripada tiga peringkat penyewa, pangkalan data dan peranan; `0` dan nombor negatif bermakna peringkat tersebut tidak dihadkan atau mewarisi nilai, dan jika ketiga-tiga peringkat tidak menetapkan had, ia mengembalikan `0`.
-- `TimeoutBudget`: tiga set tarikh akhir `Instant` untuk kenyataan, transaksi dan kunci, serta menyediakan `effective_deadline`, `remaining_ms`, `remaining_dur` dan `expired_kind`; jika terdapat seri, kunci diberi keutamaan, manakala tamat masa transaksi dilaporkan dahulu kerana `FATAL` mempunyai keutamaan.
+- Lima kategori had masa—pernyataan, transaksi, lengang dalam transaksi, penantian kunci, dan sesi lengang. `sqlstate` dan `message` dipetakan kepada SQLSTATE dan teks mesej asal PostgreSQL 19; `is_fatal` membezakan `ERROR` daripada `FATAL`.
+- Had keras yang dikenakan pada peringkat organisasi, pangkalan data, atau peranan. `strict_multi_org` menyediakan tetapan lalai untuk pengasingan berbilang organisasi; `0` bermakna tiada had pada peringkat tersebut. `validate_child` menolak tetapan peringkat anak yang lebih longgar daripada induknya; `validate_explicit_set` menolak nilai di luar julat dan `0` yang dinyatakan secara eksplisit apabila induknya bukan sifar (gunakan `RESET` untuk mewarisi sebaliknya); `clamp_to` mengetatkan tetapan sedia ada pada masa jalanan kepada had induk.
+- Nilai had masa yang diminta oleh sesi; `0` bermakna tidak diminta dan tidak boleh memintas sebarang had bukan sifar.
+- `resolve` memilih nilai bukan sifar terkecil merentasi empat peringkat iaitu permintaan sesi, organisasi, pangkalan data, dan peranan; `lock_ttl_cap_ms` ditentukan semata-mata oleh tiga peringkat terakhir, tanpa had global peringkat proses.
+- `resolve_conn_limit`: Memilih had sambungan berkesan terkecil antara peringkat organisasi, pangkalan data, dan peranan; `0` atau nilai negatif bermakna tiada had atau mewarisi pada peringkat tersebut. Jika tiada satu pun daripada tiga peringkat menetapkan had, ia mengembalikan `0`.
+- Tiga set tarikh akhir `Instant` untuk pernyataan, transaksi, dan kunci, yang mendedahkan `effective_deadline`, `remaining_ms`, `remaining_dur`, dan `expired_kind`. Jika terdapat seri, had masa kunci diberi keutamaan; had masa transaksi didedahkan terlebih dahulu kerana ia bersifat `FATAL`.
 
-### Ralat dan alatan
+### Ralat & Utiliti
 
-- `Error`: ralat yang dikelaskan, dengan `sqlstate` memetakan SQLSTATE PostgreSQL, `is_retryable` menandakan konflik yang boleh dicuba semula, dan `to_pg_diag` menukarnya kepada diagnosis dalam talian.
-- `PgDiag`: memetakan medan `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` dalam `ErrorResponse` PostgreSQL v3, serta menyediakan `with_detail`, `with_hint`, `with_position`, `with_object` dan pembina untuk ralat yang kerap berlaku.
-- `pg_err`: 269 pemalar SQLSTATE dan 3603 templat ralat yang dijana daripada PostgreSQL 19 oleh `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` memadankan mesej berdasarkan cebisan literal dan mengembalikan SQLSTATE.
-- `Result<T>`: alias hasil yang sentiasa menggunakan `Error`.
-- `crc32`, `now_us`: semakan rekod dan jam kasar bertahap mikrosaat.
+- Ralat yang dikelaskan. `sqlstate` dipetakan kepada SQLSTATE PostgreSQL, `is_retryable` menandakan konflik yang boleh dicuba semula, dan `to_pg_diag` menukarkannya kepada diagnostik atas talian.
+- Memetakan medan `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` bagi `ErrorResponse` PostgreSQL v3; menyediakan `with_detail`, `with_hint`, `with_position`, `with_object`, dan pembina untuk kes ralat lazim.
+- `pg_err`: 269 pemalar SQLSTATE dan 3,603 templat mesej ralat dijana daripada PostgreSQL 19 oleh `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` memadankan mesej berdasarkan fragmen literal dan mengembalikan SQLSTATE.
+- `Result<T>`: Alias hasil yang sentiasa menggunakan `Error`.
+- `crc32`, `now_us`: Rekodkan checksum dan jam berbutiran kasar dengan resolusi mikrosaat.

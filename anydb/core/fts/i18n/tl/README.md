@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Multilingual na full-text tokenization at query core na walang koneksyon sa partikular na SQL dialect o storage engine; nakabase sa [mcut](https://crates.io/crates/mcut) para sa pag-tokenize ng Chinese at mixed-text, at pinagsasama ang [lexf](https://crates.io/crates/lexf) para sa lemmatization, at ginagamit din ng `core/expr`, `engine/fts`, at ng Valkey full-text search module.
+Isang multilingual na core para sa full-text tokenization at query na hiwalay sa partikular na SQL dialect at storage engine. Nasa likod, ginagamit nito ang [mcut](https://crates.io/crates/mcut) para sa pag-tokenize ng tekstong Tsino at halong-wika, pinagsasama ang [lexf](https://crates.io/crates/lexf) para sa morphological normalization, at ibinabahagi ng `core/expr`, `engine/fts`, at ang Valkey full-text search module.
 
 ## Mga Pangunahing Kakayahan
 
-- Pinag-isang `TsConfig` (sumusuporta sa awtomatikong pagtukoy ng wika, Simplified at Traditional Chinese, Ingles, Pranses, Aleman, Espanyol, Ruso, Arabe, Hebreo, Hapon, Koreano, at iba pang wika)
-- Paggawa at pag-serialize ng `TsVector` (pinapanatili ang 1-based na posisyon ng salita para sa suporta sa `<->` at `<N>` na phrase distance retrieval)
-- Pagsusuri at pag-evaluate ng `TsQuery` (prefix matching, weight filtering, Boolean at phrase operators, at `ts_rank` relevance scoring)
+- Pinag-isang `TsConfig` (sumusuporta sa awtomatikong pagtukoy ng wika, Simplified/Traditional na Tsino, at mga wika na kasama ang Ingles, Pranses, Aleman, Espanyol, Ruso, Arabe, Hebreo, Hapon, at Koreano)
+- Paggawa at serialization ng `TsVector` (pinapanatili ang 1-based na posisyon ng term upang suportahan ang `<->` at `<N>` na phrase proximity retrieval)
+- Pagsusuri at ebalwasyon ng `TsQuery` (prefix matching, weight-based na pag-filter, Boolean at phrase operator, at `ts_rank` na relevance scoring)

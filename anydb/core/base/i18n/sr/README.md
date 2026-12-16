@@ -1,32 +1,32 @@
 # anydb_base
 
-Osnovni tipovi zajednički za sve slojeve anydb-a: identifikatori zakupaca i objekata, bitovi dozvola, opsezi ključeva, vremenske oznake verzija, PostgreSQL numerički tipovi, `Datum` bez kopiranja, kolonski mikro-bičevi i jedinstvena semantika grešaka.
+Основни типови који се деле у свим слојевима anydb-а: идентификатори организација и објеката, битови привилегија, распони кључева, временске ознаке верзија, PostgreSQL нумерички типови, `Datum` без копирања, колонарни микробачкови и унификоване грешке.
 
-Zavisi isključivo od `anydb_int` i ne obavlja ulazno-izlazne operacije. Viši slojevi ga koriste za opisivanje izolacije zakupaca, granica prostora ključeva, tipova u radu i semantike neuspeha.
+Зависи само од `anydb_int` и не врши никакав улаз/излаз. Горњи слојеви га користе за описивање изолације организација, граница простора кључева, типова на жици и семантике неуспеха.
 
-`OwnedDatum`, `SqlDecimal` i tipovi vremenskih žigova koriste ih istovremeno SQL mehanizam, kodiranje redova u `core/tuple` i dekodiranje u `kv/tikv`, pa se visokoprecizni decimalni i vremenske zavisnosti dele na nivou celog crate-a, bez razdvajanja funkcionalnosti prema SQL dijalektima.
+`OwnedDatum`, `SqlDecimal` и типови временских ознака истовремено се користе у SQL енџину, кодирању редова у `core/tuple` и путањи декодирања `kv/tikv`. Стога зависности за децимале високе прецизности и време остају заједничке на нивоу crate-а и не раздвајају се у функције по SQL дијалектима.
 
-## Korišćenje
+## Употреба
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
 fn main() -> Result<(), Error> {
-  // Zakupac sa ID-jem 0 rezervisan je za sistemski direktorijum; poslovni zakupci moraju imati ID različit od nule.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+  // Организација 0 је резервисана за системски каталог; пословне организације морају бити различите од нуле.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
-  // Poluotvoreni interval [prefix, strinc(prefix)); prefiks sastavljen isključivo od 0xFF proteže se do kraja prostora ključeva.
+  // Полуотворени интервал [prefix, strinc(prefix)); префикс састављен искључиво од 0xFF протеже се до краја простора кључева.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
-  // PostgreSQL numeric podržava NaN, pozitivnu i negativnu beskonačnost.
+  // PostgreSQL нумерички типови подржавају NaN и позитивну/негативну бесконачност.
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // Kolonski mikro-bičevi čuvaju kolone konstantne širine i zasebnim bitmapama beleže prazne vrednosti.
+  // Колонарни микробачкови чувају колоне фиксне ширине и користе засебан битмап за евидентирање null вредности.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -34,62 +34,62 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Interfejsi
+## Интерфејс
 
-### Identifikatori i dozvole
+### Идентитет и привилегије
 
-- `TenantId`: identifikator zakupca tipa `u64`; `SYS` ima vrednost 0 i rezervisan je za sistemski direktorijum; `check_user` odbija sistemskog zakupca.
-- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: identifikatori objekata u četiri nivoa prostora imena i direktorijuma (`ScopeId` se koristi za izolaciju predmeta zajedničkih šablona u Mode A, dok `ColId` istovremeno služi i kao Fory Tag ID).
-- `RoleScope`: administrativni domet uloge — `ClusterSuperuser`, `TenantAdmin` i `DatabaseScoped`; definisan je jedinstveno u celom skladištu, a `to_u8` / `from_u8` služe za kodiranje i dekodiranje metapodataka.
-- `StorageEpoch`: generacija skladišta; `advance` se koristi za O(1) skraćivanje i izolaciju starih zadataka.
-- `PrivFlag`: bitovi dozvola `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` i `MAINTAIN`, uz podršku za bitovske operacije i kombinaciju `ALL`.
+- `OrgId`: идентификатор организације типа `u64`; `SYS` је 0 и резервисан је за системски каталог. `check_user` одбацује системску организацију.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: идентификатори објеката из простора имена и каталога на четири нивоа (`ScopeId` обезбеђује водећу изолацију за заједничке шаблоне у режиму A; `ColId` такође служи као Fory Tag ID).
+- `RoleScope`: административни домет улоге — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. То је једина дефиниција у целом репозиторијуму; `to_u8` / `from_u8` обезбеђују кодирање и декодирање метатапа.
+- `StorageEpoch`: генерација складишта. `advance` се користи за O(1) скраћивање и за изолацију застарелих задатака.
+- `PrivFlag`: битови привилегија за `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` и `MAINTAIN`, уз подршку за битовске операције и комбинацију `ALL`.
 
-### Hierarhija skladištenja
+### Слагање складишних слојева
 
-- `StorageTier`: `Hot`, `Hybrid` i `Cold`; podrazumevana vrednost za vruće putanje je `Hot`.
-- `TierWritePolicy`: `ReadWrite`, `AppendOnly` i `ReadOnly`.
-- `TierPolicy`: strategija slojevanja i pisanja za `Copy`; `HOT_ONLY` je podrazumevana vrednost bez dodatnih troškova, dok su `is_hot_only` i `allows_write` `const fn`; `Cold` i `ReadOnly` odbijaju zapisivanje.
+- `StorageTier`: `Hot`, `Hybrid`, `Cold`; topla putanja podrazumevano iznosi `Hot`.
+- `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+- `TierPolicy`: slojevanje i politika pisanja za `Copy`; `HOT_ONLY` je podrazumevana vrednost bez opterećenja; `is_hot_only` i `allows_write` su `const fn`; `Cold` i `ReadOnly` oba odbijaju pisanje.
 
 ### Opsezi ključeva
 
-- `KeyBound`: tri vrste krajnjih tačaka — `Unbounded`, `Included` i `Excluded`.
-- `KeyRange`: poluotvoreni interval `[begin, end)` koji pruža `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` i `fingerprint`.
-- `strinc`: neposredni sledbenik prefiksa; za prazan prefiks ili prefiks sastavljen isključivo od `0xFF` vraća `None`.
+- `KeyBound`: tri vrste krajnjih tačaka — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: poluotvoren interval `[begin, end)`; pruža `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` i `fingerprint`.
+- `strinc`: neposredni sledbenik prefiksa; vraća `None` za prazan prefiks ili prefiks sastavljen isključivo od `0xFF`.
 
-### Verzije i prostor ključeva
+### Verzija i prostor ključeva
 
-- `Tso`: 64-bitni monotoni Timestamp Oracle koji dodeljuje TiKV PD (visokih 46 bita za fizičke milisekunde + niskih 18 bita za logički brojač); pruža `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
-- `KeyspaceId`: proverava 24-bitni ID keyspace-a klastera za TiKV API v2 (maksimalna vrednost `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` vraća 4 bajta `[b'x', b2, b1, b0]`, dok `api_v2_upper_bound` daje ekskluzivnu gornju granicu — keyspace na kraju vraća `[b'y']` kako bi se uskladilo sa TiKV-ovim pravilom da `end_key` ne sme biti prazan.
-- `KeyPrefix`: fizički prefiks ključa koji se inline čuva u steku (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); pruža `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` i `range`.
-- `RootScope`: izolaciona domena na nivou TiKV klastera, koja obuhvata `Default` (`"anydb"`), `Named` (konstruiše se pomoću `named` i proverava da nije prazan i ne sadrži `'/'`) i `Id(KeyspaceId)`.
+- `Tso`: 64-bitni monotoni Oracle vremenskih oznaka koji dodeljuje TiKV PD (46 visokorednih bitova fizičke milisekunde + 18 niskorednih bitova logičkog brojača); pruža `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+- `KeyspaceId`: validira 24-bitni ID prostora ključeva klastera za TiKV API v2 (gornja granica `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` ispisuje 4 bajta `[b'x', b2, b1, b0]`; `api_v2_upper_bound` daje isključivu gornju granicu, vraćajući `[b'y']` za poslednji prostor ključeva radi usklađenosti sa TiKV-ovim pravilom o nepraznom `end_key`.
+- `KeyPrefix`: prefiks fizičkog ključa u inline steku (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); pruža `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` i `range`.
+- `RootScope`: koreniti izolacioni opseg na nivou TiKV klastera, koji obuhvata `Default` (`"anydb"`), `Named` (konstruisan putem `named`; validira se da nije prazan i da ne sadrži `'/'`) i `Id(KeyspaceId)`.
 
-### Numerički tipovi i tipovi podataka
+### Numerika i tipi
 
-- `PgNumeric`: decimalni tip sa konačnom preciznošću, kao i `NaN`, `Infinity` i `-Infinity`; poređenje se zasniva na PostgreSQL pravilima; podržani su parsiranje, formatiranje i zaokruživanje polovine udaljenosti od nule.
-- `SqlType`: ugrađeni tipovi PostgreSQL 19, neoznačeni i tipovi sa većom širinom (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), kao i MariaDB-ovi i Oracle-ovi `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` i `clob`; `oid` / `from_oid` obezbeđuju obostrano preslikavanje, dok prošireni tipovi imaju i direktno i obrnuto preslikavanje za OID-ove nizova.
-- `OidMap`: preslikavanje između izvornih PostgreSQL OID-ova i fiksnog intervala proširenja `EXT_BASE`.
+- `PgNumeric`: konačni decimalni brojevi, kao i `NaN`, `Infinity`, `-Infinity`; uređenje prati PostgreSQL; podržava parsiranje, formatiranje i zaokruživanje po pravilu „napolje od nule".
+- `SqlType`: ugrađeni tipovi PostgreSQL 19, neoznačeni i prošireni tipovi šireg opsega (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), kao i MariaDB-ovi i Oracle-ovi `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` omogućavaju obostrano preslikavanje, a prošireni tipovi takođe nose unapred i unazad preslikavanja array-OID-ova.
+- `OidMap`: izvorni PostgreSQL OID i fiksni raspon ekstenzija `EXT_BASE`.
 
 ### Model podataka
 
-- `Datum<'a>`: pozajmljuje tekst, nizove bajtova i numeričke vrednosti radi dekodiranja bez kopiranja; tu su i `Date` (broj dana od Unix epohe), `Time` / `TimeTz` (mikrosekunde), `Interval`, `Vector`, `Oid` i `Jsonb`.
+- `Datum<'a>`: pozajmljuje tekst, nizove bajtova i numeričke vrednosti radi dekodiranja bez kopiranja; takođe obuhvata `Date` (dani od Unix epohe), `Time` / `TimeTz` (mikrosekunde), `Interval`, `Vector`, `Oid` i `Jsonb`.
 - `OwnedDatum`: poseduje tekst, nizove bajtova i vektore, a može se ponovo pozajmiti kao `Datum`.
-- `PgInterval`: trodelna reprezentacija PostgreSQL `interval` tipa, sa mesecima, danima i mikrosekundama; meseci i dani predstavljaju kalendarske količine, a ne trajanja fiksne dužine.
-- `RowSlice<'a>`: `SmallVec` koji čuva inline 16 vrednosti po redu.
-- `BatchChunk`: bafer kolona fiksne širine, bitmapa za NULL vrednosti i `SelVec` za izbor aktivnih redova; `SelVec` podržava izbor svih redova i bit-maske.
+- `PgInterval`: Тросоставни приказ PostgreSQL `interval` типа у месецима, данима и микросекундама, при чему су месеци и дани календарске величине, а не фиксна трајања.
+- `RowSlice<'a>`: Ред који уграђује 16 вредности у `SmallVec`.
+- `BatchChunk`: Бафер колоне фиксне ширине, битмап нултих вредности и `SelVec` за избор активних редова; `SelVec` подржава избор свих редова и маск-битове.
 
-### Vreme isteka
+### Време чекања
 
-- `TimeoutKind`: pet vrsta isteka vremena: za upit, transakciju, neaktivnost unutar transakcije, čekanje na zaključavanje i neaktivnost sesije; `sqlstate` i `message` odgovaraju SQLSTATE-u i izvornom tekstu iz PostgreSQL 19, a `is_fatal` razlikuje `ERROR` od `FATAL`.
-- `TimeoutCeiling`: strog gornji limit koji se može primeniti na nivou zakupca, baze podataka ili uloge; `strict_multi_tenant` daje podrazumevanu vrednost za izolaciju više zakupaca; `0` znači da taj nivo nema limit. `validate_child` odbija konfiguraciju podnivoa širu od roditeljskog nivoa; `validate_explicit_set` kada roditeljski nivo ima vrednost različitu od nule odbija i vrednosti izvan granica i eksplicitni `0` (umesto toga koristi se `RESET` za nasleđivanje); `clamp_to` u radnom režimu stegava postojeću konfiguraciju u skladu sa roditeljskim nivoom.
-- `TimeoutCfg`: vrednosti isteka koje sesija zahteva; `0` znači da zahtev nije dat i ne može zaobići nijedan nenul limit.
-- `EffectiveTimeout`: `resolve` uzima najmanju nenultu vrednost među četiri: zahtev sesije, zakupac, baza podataka i uloga; `lock_ttl_cap_ms` određuju samo zadnja tri nivoa, ne postoji globalni limit na nivou procesa.
-- `resolve_conn_limit`: uzima najmanji važeći gornji limit veza među tri nivoa – zakupac, baza podataka i uloga; `0` i negativne vrednosti znače da taj nivo nema limit ili da nasleđuje vrednost; ako nijedan od tri nivoa ne zada limit, vraća se `0`.
-- `TimeoutBudget`: tri grupe vremenskih oznaka `Instant` za istek upita, transakcije i zaključavanja; pruža `effective_deadline`, `remaining_ms`, `remaining_dur` i `expired_kind`; u slučaju izjednačenosti prioritet ima zaključavanje, a istek transakcije prijavljuje se prvo zbog `FATAL`.
+- `TimeoutKind`: Пет категорија времена чекања — изјава, трансакција, неактивност у оквиру трансакције, чекање на закључавање и неактивност сесије. `sqlstate` и `message` одговарају SQLSTATE-у и изворном тексту поруке у PostgreSQL 19; `is_fatal` разликује `ERROR` од `FATAL`.
+- `TimeoutCeiling`: Строга горња граница постављена на нивоу организације, базе података или улоге. `strict_multi_org` зада подразумевану вредност за изолацију више организација; `0` значи да на том нивоу нема ограничења. `validate_child` одбацује подешавање на нивоу детета које је мање строго од матичног нивоа; `validate_explicit_set` одбацује и вредности ван домета и експлицитно `0` када матични ниво има вредност различиту од нуле (уместо тога користити `RESET` за наслеђивање); `clamp_to` током рада појачава постојећа подешавања тако да одговарају горњој граници матичног нивоа.
+- `TimeoutCfg`: Вредност времена чекања коју је затражила сесија; `0` значи да захтев није постављен и да не може заобићи ниједну непусту горњу границу.
+- `EffectiveTimeout`: `resolve` бира најмању непусту вредност међу четири нивоа: захтев сесије, организација, база података и улога; `lock_ttl_cap_ms` одређују искључиво последња три нивоа, без глобалне горње границе на нивоу процеса.
+- `resolve_conn_limit`: Бира најмању ефективну горњу границу за број веза међу нивоима организације, базе података и улоге; `0` или негативна вредност значи да на том нивоу нема ограничења или да се оно наслеђује. Ако ниједан од три нивоа не зада границу, враћа се `0`.
+- `TimeoutBudget`: Три скупа временских ознака `Instant` за истека рока за изјаве, трансакције и закључавања, који излажу `effective_deadline`, `remaining_ms`, `remaining_dur` и `expired_kind`. У случају изједначености, време чекања на закључавање има предност; времена чекања трансакција пријављују се прва јер су `FATAL`.
 
-### Greške i alati
+### Грешке и помоћне функције
 
-- `Error`: kategorisana greška; `sqlstate` mapira PostgreSQL SQLSTATE, `is_retryable` označava sukoobe koji se mogu ponoviti, a `to_pg_diag` pretvara u online dijagnostiku.
-- `PgDiag`: mapira polja `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` iz PostgreSQL v3 `ErrorResponse` i pruža `with_detail`, `with_hint`, `with_position`, `with_object` kao i konstruktore za često pojavljujuće greške.
-- `pg_err`: 269 SQLSTATE konstanti i 3603 šablona poruka o greškama koje je `tool/pgErrSync.js` generisao iz PostgreSQL 19; `lookup_errmsg_sqlstate` traži poruku po fragmentima doslovnog niza i vraća SQLSTATE.
-- `Result<T>`: sinonim za rezultat koji uvek koristi `Error`.
-- `crc32`, `now_us`: CRC provera i sat grube rezolucije na nivou mikrosekundi.
+- `Error`: Грешке категоризоване по врсти. `sqlstate` одговара PostgreSQL SQLSTATE-у, `is_retryable` означава сукобе које је могуће поново покушати, а `to_pg_diag` претвара грешку у дијагностички запис за пренос преко мреже.
+- `PgDiag`: Пресликава поља `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` из PostgreSQL v3 `ErrorResponse`; пружа `with_detail`, `with_hint`, `with_position`, `with_object` и конструкторе за уобичајене случајеве грешака.
+- `pg_err`: 269 SQLSTATE константи и 3,603 шаблона порука о грешкама генерисаних из PostgreSQL 19 помоћу `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` поклапа поруке по буквалним фрагментима и враћа SQLSTATE.
+- `Result<T>`: Алијас резултата који увек користи `Error`.
+- `crc32`, `now_us`: Записују контролне збире и сат грубе резолуције од микросекунди.

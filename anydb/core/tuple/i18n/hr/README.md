@@ -1,8 +1,8 @@
 # anydb_tuple
 
-Sloj za kodiranje/dekodiranje između PostgreSQLovih vrijednosti i formata pohrane TiKV-a 9: Row Format v2, usporedivi Datum, `VectorFloat32` i relativni logički ključevi.
+Sloj kodiranja/dekodiranja između vrijednosti PostgreSQLa i formata pohrane TiKV 9: Redni format v2, usporedivi Datum, `VectorFloat32` i relativni logički ključevi.
 
-Lokalni izvršni mehanizam, pohrana redaka u TiKV-u i Coprocessor DAG dijele ovaj sloj i osiguravaju bajt-po-bajt konzistentnost pri zapisivanju i čitanju. Svi ključevi relativni su logički ključevi, a prefiks `x{keyspace}` ubacuje ili uklanja isključivo `kv/tikv`.
+Lokalni izvršni mehanizam, pohrana redova TiKV-a i Coprocessor DAG svi dijele ovaj sloj, čime se osigurava konzistentnost bajt-po-bajt između pisanja i čitanja. Ključevi su uvijek relativni logički ključevi; prefiks `x{keyspace}` ubacuje ili uklanja isključivo `kv/tikv`.
 
 ## Korištenje
 
@@ -10,7 +10,7 @@ Lokalni izvršni mehanizam, pohrana redaka u TiKV-u i Coprocessor DAG dijele ova
 use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
 
 fn main() -> Result<(), anydb_tuple::Error> {
-  // Vrijednosti redaka koriste kompaktan v2 payload, a za NULL stupce bilježi se samo ID stupca.
+  // Vrijednosti redova koriste kompaktne v2 opterećenja; NULL stupci bilježe samo ID stupca.
   let id = 7_i64.to_le_bytes();
   let text = b"hello";
   let row = encode_row(&[
@@ -24,12 +24,12 @@ fn main() -> Result<(), anydb_tuple::Error> {
   assert!(parsed.is_null(3));
   assert!(!parsed.is_null(4));
 
-  // Udaljenost se računa sumiranjem pomoću f32, kao u TiKV-u.
+  // Funkcije za računanje udaljenosti akumuliraju u f32, kao u TiKV-u.
   let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
   let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
   assert_eq!(left.l2_distance(right)?, 5.0);
 
-  // Usporedivi Datum: znak se prevrće, a NaN s pomičnim zarezom normalizira se tako da slijedi nakon pozitivne beskonačnosti.
+  // Usporedivi Datum: bit predznaka se preokrene; NaN s pokretnim zarezom normalizira se tako da se poreda iznad pozitivne beskonačnosti.
   let mut key = Vec::new();
   encode_key(&KeyDatum::Int(-1), &mut key)?;
   assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
@@ -39,33 +39,33 @@ fn main() -> Result<(), anydb_tuple::Error> {
 
 ## Sučelja
 
-### Format redaka v2
+### Redni format v2
 
-- `RowColumn`: ID stupca i kompaktan payload za jedan stupac; `None` označava NULL.
-- `encode_row`: za male retke koristi `u8`/`u16_le`, a kada ID stupca premašuje 255 ili payload 65535 bajtova, automatski prelazi na velike retke s `u32_le`.
-- `encode_row_with_checksum_stream`: normalizirane vrijednosti stupaca redom po rastućem ID-u zapisuje u CRC32 u strujnom načinu, a zatim dodaje završni dio od 5 ili 9 bajtova, bez ikakvog privremenog bufera tijekom cijelog postupka.
-- `RowV2`: nakon parsiranja provodi binarno pretraživanje po ID-ovima stupaca; `get` i `is_null` ne deserializiraju druge stupce; `verify_checksum_stream` iznova računa kontrolni zbroj u strujnom načinu i uspoređuje ga sa završnim dijelom.
+- `RowColumn`: ID stupca i njegovo kompaktne opterećenje; `None` označava NULL.
+- `encode_row`: manji redovi koriste `u8`/`u16_le`; kada ID stupca premaši 255 ili opterećenje premaši 65 535 bajtova, automatski se prelazi na `u32_le` za veće redove.
+- `encode_row_with_checksum_stream`: upisuje normalizirane vrijednosti stupaca uzlazno po ID-ovima stupaca u protok CRC32-a, dodaje priponu od 5 ili 9 bajtova i ne dodjeljuje međupoljce u cijelom procesu.
+- `RowV2`: nakon razrade izvodi binarno traženje po ID-ju stupca; `get` i `is_null` ne derazrađuju ostale stupce. `verify_checksum_stream` ponovno računa kontrolni zbroj protokom i uspoređuje ga s priponom.
 
 ### Usporedivi Datum
 
 - `KeyDatum`: `Null`, `Bytea`, `Int`, `Uint`, `Float`, `Decimal`, `Duration`, `Json`, `Vector`, `Min`, `Max`.
-- `encode_key` / `encode_value`: redom generiraju usporedivo kodiranje ključa i kompaktan kod vrijednosti; `encode_key_li` uzastopno kodira više vrijednosti.
-- Usporedivo kodiranje ključa najprije normalizira `-0.0` na `+0.0`, zatim sve `NaN` (uključujući negativne `NaN`) normalizira na standardni pozitivni `NaN`, a na kraju prevrće znak; stoga je `NaN` veći od pozitivne beskonačnosti i jednak samome sebi. Kodiranje vrijednosti zadržava predznak `-0.0` i izvorni payload `NaN`-a, što je bajt-po-bajt konzistentno s TiKV-om.
-- Duljina `COMPACT_BYTES` koristi TiKV-ov predznakovani zig-zag varint, a ne bezpredznakovani varint.
+- `encode_key` / `encode_value`: generiraju, redom, usporedivo kodiranje ključa i kompaktne kodiranje vrijednosti; `encode_key_li` kodira više vrijednosti uzastopno.
+- Kodiranje komparabilnih ključeva prvo normalizira `-0.0` u `+0.0`, zatim normalizira sve `NaN` (uključujući negativni NaN) u kanonski pozitivni `NaN`, te na kraju obrne bit predznaka; time se `NaN` uspoređuje kao veći od pozitivne beskonačnosti i jednak samom sebi. Kodiranje vrijednosti čuva predznak od `-0.0` i početni NaN payload, čime se osigurava konzistentnost bajt po bajt s TiKV-om.
+- Duljina u `COMPACT_BYTES` koristi TiKV-ov potpisani zig-zag varint, a ne varint bez predznaka.
 
 ### Vektori
 
-- `VectorFloat32` / `VectorFloat32Ref`: `u32_le` dimenzija slijedeća za kontinuiranim nizom `f32_le`; prazan vektor je `[0, 0, 0, 0]`.
-- Izrada i dekodiranje strogo odbijaju `NaN` te pozitivnu i negativnu beskonačnost.
-- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: izračunavaju se sumiranjem pomoću `f32`, kao u TiKV-u.
-- `l2_norm`: izračunava se sumiranjem pomoću `f64`, kao u pgvectoru.
-- `cosine_distance`: za nulti vektor vraća `NaN`.
+- `VectorFloat32` / `VectorFloat32Ref`: dimenzija `u32_le` praćena uzastopnim `f32_le` vrijednostima; prazan vektor je `[0, 0, 0, 0]`.
+- Konstrukcija i dekodiranje strogo odbacuju `NaN` i pozitivnu/negativnu beskonačnost.
+- `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: akumuliraju se u `f32`, kao u TiKV-u.
+- `l2_norm`: akumulira se u `f64`, kao u pgvectoru.
+- `cosine_distance`: vraća `NaN` za nulte vektore.
 
 ### Logički ključevi
 
-- `encode_i64` / `decode_i64`: big-endian cijeli broj čiji se najviši bit znaka prevrće.
-- Ključ retka: `b't' || encode_i64(table_id) || b"_r" || handle`.
-- Ključ indeksa: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || vrijednosti stupaca || [handle]`.
-- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, `tail_len | 125 | 1 | 127 | u16_be(duljina) | handle`; ako duljina ne prelazi 9 bajtova, TiKV bi je pogrešno protumačio kao stari kod, pa se prekratki handle odbija.
-- `encode_scope_datum`: u načinu A `_scope_id` kodira se kao `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` navode poluotvoreni interval za taj scope, a gornja granica `u64::MAX` predstavlja se kao `[0x05]`.
-- `encode_memcmp` / `decode_memcmp`: TiKV-ove bajt-po-bajt usporedive nizove u memoriji grupiraju po 8 bajtova, dopunjuju nultim i dodaju oznaku `0xFF - broj dopunskih bajtova`.
+- `encode_i64` / `decode_i64`: big-endian cijeli brojevi s obrnutim najstarijim bitom predznaka.
+- Redni ključ: `b't' || encode_i64(table_id) || b"_r" || handle`.
+- Ključ indeksa: `b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`.
+- `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, kodirano kao `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; kada je duljina 9 bajtova ili manje, TiKV može pogrešno protumačiti kao zastarjelo kodiranje, pa se prekratki handle odbacuju.
+- `encode_scope_datum`: u Modu A, `_scope_id` kodira se kao `[0x04, u64_be(scope_id)]`; `scope_range` / `scope_index_range` daje poluotvoreni interval za taj opseg, pri čemu se gornja granica `u64::MAX` kodira kao `[0x05]`.
+- `encode_memcmp` / `decode_memcmp`: TiKV-ovi stringovi u memoriji za usporedbu, grupirani u blokeve od 8 bajtova, punjeni nulama, praćeni markerom `0xFF - pad_bytes`.

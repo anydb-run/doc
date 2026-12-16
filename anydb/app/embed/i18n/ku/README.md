@@ -1,20 +1,20 @@
 # anydb
 
-`anydb` کرایتی ئەنجەمی مۆتۆری anydb-یە: لەناو پرۆسەکەدا «کەرەیەکی Infra/CDC/GC + N کەری کار SQL» کۆدەکاتەوە، بە ڕاستەوخۆیەوە catalog، جێبەجێکەر و کڕیانتی TiKVی پەیوەست دەکات، و کۆد/دەکۆدی PostgreSQL Wire فڕێدەداتەوە.
+`anydb` pakêta motora entegre ya anydb e: ew di nav pêvajoyekê de "yek bingeha Infra/CDC/GC + N bingehên karkerên SQL" pêk tîne, rasterast katalog, cihkar û xerîdara TiKV bang dike û pêvajoya kodkirin/vekodkirinê ya PostgreSQL Wire derbas dike.
 
-دوو جۆر کێشەی ڕەسوا دەکات:
+Ew du cureyên pirsgirêkan çareser dike:
 
-- ئەپڵیکەیشن یان تاقیکردنەوە پێویستە engine-ی ڕاستەقینەی SQLی چەند تەنانتەکی لەناو هەمان پرۆسەدا بخەنە کار، بەبێ بارگەی شبکه و پرۆتۆکۆل؛
-- دایمۆنی `anydbd` پێویستی بە بنکەیەکی جێبەخشین بۆ کارکردن هەیە: هەڵبژاردنی کەرە، بایندینگ، گەیاندنی بێکارکردنی نێوانکەری، کۆکردنەوەی هەژمارکردن و وستانی نەرم هەموو لێرە کۆدەکرێنەوە.
+- Sepan an ceribandin hewce ne ku motoreke rastîn a SQL-a pir-org di heman pêvajoyê de bêyî lêçûna torê an protokolê bixebitînin;
+- Demona `anydbd` hewceyê substrateke runtime a ji nû ve bikaranînbar e: hilbijartina bingehan, girêdan, belavkirina bêederbûna di navbera bingehan de, berhevkirina hesabkirinê û girtina nerm, hemû li vir navendîkirî ne.
 
-## دەستپێکی خێرا
+## Destpêka Zû
 
 ```rust
 use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // 1 کەرەی Infraی زیاتر، بە کۆمەڵ 3 کەرە
+cfg.worker_core_cnt = 2; // 1 bingeha Infra zêde dike, bi tevahî 3 bingeh
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` تەنیا یەک خانەی نموونە لەسەر تڕیادەیی ئێستای هەیە. دروستکردنی دووبارە `Error::DuplicateInstance` دەگەڕێنێتەوە، و دوای ڕاکردنی یەکەمین نموونە دەکرێتەوە دووبارە دروست بکرێت.
+`AnyDbInstance` ji bo her têlekê tenê yek cihê instanceyê heye. Afirandina dubare `Error::DuplicateInstance` vedigerîne; piştî ku instanceya yekem tête avêtin, dikare ji nû ve were afirandin.
 
-## جۆرە بنەڕەتییەکان
+## Cureyên Bingehan
 
-- `AnyDbInstance`: خاوەنی کەری Infra و `worker_core_cnt` کەری کارە؛ بەرپرسایە لە هەڵبژاردنی کەرە، گەیاندنی بێکارکردنی CDCی ڕیزبەند، هەژمارکردن و ڕیزی کۆنترۆڵ.
-- `SessionHandle`: هەندەی SQLی ئەنجومی `!Send`ـە، بایندکراو بە ڕیئاکتەرەکەی ئێستا. ڕاوێژەکان بە `anydb_parser -> anydb_plan -> anydb_exec` جێبەجێ دەکرێن، خولە بێنەرەکان لەلایەن `anydb_sysview`ەوە کۆدەکرێنەوە، `EXPLAIN` لەلایەن `anydb_gen`ەوە ڕوون دەکرێتەوە؛ پشتگیری JOINی چەند خولەکە، `WHERE`، کۆکرنەوە، فنگکشنی پەنجەرە، `ORDER BY`، `MERGE`، `COPY ... TO`، `UPDATE`، `DELETE`، `ON CONFLICT`، ترازنسکشنی ڕوون و پارامەتری پرۆتۆکۆڵی بەرگە دەکات.
-- `PgTenantAuth`: شیکردنەوەی چوونەژوورەوە و ڕێگەدان بە پەیوەندی لەسەر بنەما `TenantPlane`، بە ڕیزی TLS SNI، پارامەتری `tenant`، `user@tenant`، تەنانتی بنەڕەت؛ و بە `SYS_CONN_LEASE` لەسەر سێ قۆناخی تەنانت/بنکەداتای/ڕۆڵ سەنورەی ژمارەی پەیوەندی جێبەجێ دەکات.
-- `EmbedSqlSession`: `SqlSessionSpi` جێبەجێ دەکات، بۆ ئەوەی `pg/server` لەسەر پەیوەندیی PG Wire بە ڕاستەوخۆیەوە ڕایبکات.
-- `EmbedReplBackend`: `ReplBackend`ی `pg/repl` جێبەجێ دەکات؛ خانە و ئاستی snapshot بە ترازنسکشنی ئومێدکاری Percolator بە شێوەیەکی تۆکمە compare-and-put دەکرێن، و ڕووی گۆڕانکاری لە CDCی هەمان keyspaceەوە دێت.
-- `UsageFlushMsg`: پلەی هەژمارکردنی `Copy`ـە، لە کەری کارەوە بۆ کەری Infra بە `hio::chan` دەنێردرێت.
+- `AnyDbInstance`: xwediyê bingeha Infra û `worker_core_cnt` bingehên karker e; ji hilbijartina bingehan, belavkirina rêzkirî ya bêederbûna CDC, hesabkirinê û rêzên kontrolê berpirsiyar e.
+- `SessionHandle`: desthilateke SQL-a entegre ya `!Send` e ku bi reaktora heyî ve girêdayî ye. Gotin bi rêya `anydb_parser -> anydb_plan -> anydb_exec` tên cihkirin; tabloyên virtual ji aliyê `anydb_sysview` ve tên çêkirin û `EXPLAIN` ji aliyê `anydb_gen` ve tê pêşkêşkirin. Ew JOIN-a tabloyên pir, `WHERE`, berhevkirin, fonksiyonên pencereyê, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, tranzaksiyonên eşkere û parametreyên berfirehkirî yên protokolê piştgirî dike.
+- `PgOrgAuth`: çareserkirina têketinê û pejirandina girêdanê li gorî `OrgPlane` e; li gorî rêza TLS SNI, parametreya `org`, `user@org` û orga standard rê dike û bi rêya `SYS_CONN_LEASE` sînorên girêdanê di astên org/ango/rol de ferz dike.
+- `EmbedSqlSession`: `SqlSessionSpi` pêk tîne, ku dihêle `pg/server` rasterast bi rêya girêdanên PG Wire wê bixebitîne.
+- `EmbedReplBackend`: `ReplBackend` ji `pg/repl` pêk tîne; slot û nîşaneyên avê yên snapshotê tranzaksiyonên Percolator ên optimîstîk ji bo berawirdkirin û danîna atomîk bi kar tînin, û herikîna guhertinan ji CDC-a heman keyspacê tê.
+- `UsageFlushMsg`: parçeyeke hesabkirinê ya `Copy` e ku ji bingehên karker ve bi rêya `hio::chan` ji bo bingeha Infra tê şandin.
 
-## ڕەوانەکردنی تایبەتی
+## Dergehên Taybetmendiyan
 
-تایبەتی `pg` زنجیرەی جێبەجێکردنی تەواوی SQL، Tier-2، گەڕان بەدوای دەقی تەواو و توانای بەشکردن چالاک دەکات، و پێوابووەکانی `sql/*`، `anydb_fts`، `anydb_partition` وەرگرتووە؛ `mariadb`، `oracle`، `valkey` ئێستا تەنیا وەسفنامەی `EngineModuleSpi`ی خۆیان تۆمار دەکەن و ستۆکی SQL نایەنێن.
+Taybetmendiya `pg` zincîra tevahî ya pêkanîna SQL, Asta-2, lêgerîna tevahî-tekst û karbidestiyên parçekirinê çalak dike û girêdayîbûnên wekî `sql/*`, `anydb_fts` û `anydb_partition` dikişîne; `mariadb`, `oracle` û `valkey` niha tenê danasînên xwe yên `EngineModuleSpi` tomar dikin, bêyî ku staka SQL bikişînin.
 
-کاتێک تەنیا engineی نە-PostgreSQL پێویستە دەتوانرێت `--no-default-features --features valkey` (یان `mariadb`، `oracle`) بەکاربهێنیت: قاتی ئەنجومی تەنیا ڕێکخستن، وەسفنامەی مۆدوول، ئامارە کارکردنەکان و پلەی هەژمارکردن دەردەخات، جۆرەکانی SQL وەک `AnyDbInstance`، `EmbedSqlSession` بەشدار ناکەون لە کۆمپایلکردن.
+Dema ku tenê enjineke ne-PostgreSQL pêwîst be, `--no-default-features --features valkey` (an `mariadb`, `oracle`) bi kar bînin: wê demê qata hundirîn tenê mîheng, danasînên modulê, pîvanên dema pêkanînê û parçeyên hesabkirinê pêşkêş dike, dema ku cureyên SQL yên wekî `AnyDbInstance` û `EmbedSqlSession` ji berhevkirinê tên derxistin.
 
-## ڕێکخستن
+## Mîheng
 
-`AnyDbConfig` لەسەر keyspace، هەڵبژاردنی کەرە، work_mem، تەواوکردنی 9ی TiKV، پەراوزانی gRPC، کشاوی AutoID، TLS، شووژینەوەی هەژمارکردن و شوێنپێدانی قاتی سارد ڕوودەکات. کاتێک `pd_endpoint_li` بەتاڵە کلاستەری mockی دایەکی پرۆسەکە بەکاردێت؛ کاتێک هەڵگیراوە PD پەیوەندیکردن، keyspace شیکردنەوەیان دروستکردن، store گەڕان و دروستکردنی کڕیانتی ڕاستەقینەی TiKV.
+`AnyDbConfig` cihê keyspace, hilbijartina bingehîn, work_mem, sazkirina TiKV 9, kompresyona gRPC, bîra AutoID, TLS, valakirina hesabkirinê û cihgirên ast-a sar vedihewîne. Dema ku `pd_endpoint_li` vala be, komeke taklîdî ya diyarkirî ya di nav pêvajoyê de tê bikaranîn; dema ku vala nebe, ew bi PD ve girêdide, keyspace çareser an diafirîne, depoyan vedîtin û xerîdekî rastîn ê TiKV ava dike.
 
-`tls_mode_explicit` تۆمار دەکات کە ئامێر بە ڕوونی لەلایەن ڕووکەرەوە دیاری کراوە: تەنیا ئامێری شیکراوەوە کاتێک گەشەکان تەواون بە `allow` بەرز دەکرێتەوە، `disabled`ی ڕوون بەبێ گۆڕان دەمێنێتەوە. `auto_create_keyspace` کۆنترۆڵ دەکات کاتێک keyspace لەناوچووبێت دروست بکرێت یان نا.
+`tls_mode_explicit` tomar dike ka mod bi awayekî eşkere ji aliyê operator ve hatiye diyarkirin an na: tenê modê xweber-derxistî dema ku belgeyên îmzekirinê hebin tê bilindkirin bo `allow`, lê `disabled`-a eşkere bê guherîn dimîne. `auto_create_keyspace` kontrol dike ka keyspace dema ku tune be were afirandin an na.
 
-قەداوە بنەڕەتییەکان:
+Sînordariyên sereke:
 
-- `default_tenant_timeout` تەنیا شیماکەی ماوەی دروستکردن بۆ `CREATE TENANT`ـە، بنەڕەت `0` بە ڕوونی ناکرەوە؛ لە ماوەی کارکردن هیچ سەنورەیەکی سەختی تەواوی نییە.
-- تەنەنەی سێشەن لەسەر چوار قاتی تەنانت، بنکەداتای، ڕۆڵ و سێشەن کەمترین ژمارەی نە-سفر وەرگیراوە، `SET ... = 0` یان ژمارەی زۆر گەورە ناتوانن سەنورەی نە-سفری قاتی سەرەوە بشکێنن.
-- بنەڕەتی `autoid`: `max_entry = 65536`، `ttl_ms = 60000`، `min_step = 8`، `max_step = 32768`، `max_step_i32 = 4096`.
-- بنەڕەتی `cold_store` `None`ـە.
+- `default_org_timeout` tenê şabloneke di dema afirandinê de ji bo `CREATE ORG` e; nirxa bingehîn `0` tê wê wateyê ku tu sînordariy tune ye. Di dema pêkanînê de tu sînorê hişk ê giştî ji bo dema qutbûnê tune ye.
+- Dema qutbûna danûstandinê bi girtina nirxa herî kêm a ne-sifir di navbera astên org, bingeha daneyan, rol û danûstandinê de tê diyarkirin; `SET ... = 0` an nirxeke meztir ji heqî nikare sînorê jorîn ê ne-sifir biguherîne.
+- Nirxên bingehîn ên `autoid`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+- `cold_store` bi awayê bingehîn `None` e.
 
-## مانای جێبەجێکردنی ڕاوێژ
+## Mantiqa Pêkanîna Daxuyaniyan
 
-- `SimpleQuery`یەک دەکرێت چەند ڕاوێژێک پێبگرێت: `execute_simple` بەپێی سنوورە ڕاوێژییەکانی شیکەرەوە یەک بە یەک جێبەجێ دەکات، دەرچەی هەر ڕاوێژێک دەگەڕێنێتەوە و لە یەکەم دۆڕانەوە وادەگرێت. دۆڕانە لەناو ترازنسکشنی ڕووندا ترازنسکشنی ئێستا دەگەڕێنێتەوە و بۆ دۆخی `Failed` دەچێت. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` قووڵایی پاشەکەوتی لەناو ترازنسکشنی ئێستامانە دەپارێزن، بەکارهێنان لەدوای ترازنسکشن `25P01` دەگەڕێنێتەوە؛ `BEGIN ISOLATION LEVEL ...` ترازنسکشن بە ئاستی جیابوونەوەی داواکراو دەکاتەوە، تەقەڵاوبوونی نووسینی ترازنسکشنی سیریالیزە لەکاتی ژمێردندا لەلایەن پشکینی پێوەرەوە بەرەوام دەکرێت و `40001` دەگەڕێتەوە.
-- Portalی چاوەڕوان لە یەکەم `Execute`ـدا هەموو ڕیزەکان مەدەنی دەکات و لە کشاوە دەگرتن؛ `Execute`ـی دواتر تەنیا بەپێی جیاوازی پلەی دەشکێنێت، DML دووبارە ناکاتەوە. تەنەنە لەپێش بایندینگەوە پشکێنراوە.
-- CTEی گۆڕانکاری داتایە یەکەم `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` جێبەجێ دەکات، ڕیزە گەڕاوێنەکان وەک ڕاستی `VALUES` مەدەنی دەکات و دواتر ڕاوێژە سەرەکی جێبەجێ دەکات؛ CTEی گۆڕانکاری بەبێ `RETURNING` پشتگیری ناکرێت. لە ترازنسکشنی نادیاردا ڕاوێژە تەواو لەناو ترازنسکشنیەکی هەماندا وەرگیراوە.
-- Cursorên SQL di nav transaksiyonê de bi `DECLARE ... CURSOR FOR` tên materyalkirin; `FETCH`/`MOVE` piştgirî didin `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` û `BACKWARD`; `CLOSE` cursorê takekesî an hemûyan digire; dema commit an rollback, cursorên ne-xwedî tên girtin; `WITH HOLD` `0A000` vedigere.
-- Demên daxuyaniyên wekî `now()` û `current_timestamp` di nav hemû rêzan û îfadeyên heman daxuyaniyê de yekgirtî dimînin.
+- `SimpleQuery`-ek dikarin çend daxuyaniyan dihewîne: `execute_simple` wan yek bi yek li ser sînorên ku parserê diyar dike pêk tîne, derana her daxuyaniyê vedigere û li têkçûna yekem raweste. Têkçûneke di nav transekseke eşkere de transekseke heyî paşve dixe û rewşa `Failed` çalak dike. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` kûrahiya savepointan di nav transekseke heyî de diparêzin; bikaranîna wan derveyî transeksekê `25P01` vedigere. `BEGIN ISOLATION LEVEL ...` transeksekê di asta îzolasyonê ya daxwazkirî de dest pê dike; write-skew di transekseke serializable de di dema commitê de bi validasyona predicateyan tê redkirin û `40001` vedigere.
+- Portalêke pending di `Execute`-ya pêşîn de hemû rêzan materyalîze û cache dike; bangkirinên `Execute` yên paşîn tenê li gorî offsetê parçe dikin û DML-ê ji nû ve nayê çalakkirin. Timeout berî bindingê tên kontrolkirin.
+- CTE-yên guhertina daneyan pêşî `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` pêk tînin, rêzên vegerandî di relasyoneke `VALUES` de materyalîze dikin, paşê daxuyaniya sereke pêk tînin; CTE-yên guhertinê yên bê `RETURNING` nayên piştgirîkirin. Di bin transekseke implicit de, tevahiya daxuyaniyê di heman transeksekê de commit dibe.
+- Cursorên SQL-ê di nav transeksekê de bi `DECLARE ... CURSOR FOR` materyalîze tên kirin. `FETCH`/`MOVE` `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` û `BACKWARD` piştgirî dikin. `CLOSE` cursorêkê yekane an hemû cursoran digire. Cursorên ne-held di dema commit an rollbackê de tên girtin. `WITH HOLD` `0A000` vedigere.
+- Timestampên daxuyaniyê wekî `now()` û `current_timestamp` di nav hemû rêz û expressionên heman daxuyaniyê de yekreng dimînin.
 - DML-ya bê `RETURNING` hîn jî li gorî hejmara rastîn a rêzên bandorkirî `INSERT 0 N`, `UPDATE N` û `DELETE N` çêdike.
-- `ON CONFLICT DO UPDATE` ji rêza nakokiyê dest pê dike û tenê stûnên `SET` sererast dike; `EXCLUDED` û stûnên tabloya armancê dikarin di heman demê de beşdarî îfadeyê bibin; dema `anydb.on_conflict_defer_autoid` tê çalak kirin, pêşî nakokiyên kilîta sereke û indeksên yekta tên tespîtkirin, paşê AutoID tê veqetandin; heke nivîsandin têk biçe, veqetandina dawî tê paşvebirin. Di heman fermanê de, dîtiya duyem a heman armanca nakokiyê `21000` vedigere; `DO UPDATE`, `DO SELECT` û `MERGE` her yek bi peyama orîjînal a PostgreSQL re tên pêşkêşkirin.
+- `ON CONFLICT DO UPDATE` tenê stûnên `SET` ji rêza nakokker derbas dike. Hem stûnên `EXCLUDED` hem jî yên tabloya hedef dikarin di expressionan de beşdar bibin. Dema `anydb.on_conflict_defer_autoid` çalak be, nakokiyên primary-key û unique-index pêşî tên tespîtkirin berî ku AutoID were diyarkirin. Têkçûneke nivîsandinê dawîn tayînkirina AutoID-ê paşve dixe. Dîtinên duyemîn li heman hedefa nakokiyê di heman fermanê de `21000` vedigere. `DO UPDATE`, `DO SELECT` û `MERGE` her yek peyama xeletiyê ya PostgreSQL-native ya xwe digire.
 
-## Şiyana Tier-2
+## Kapasîteyên Tier-2
 
-`SessionHandle` berî planner komek daxuyaniyên berfirehkirî pêk tîne:
+`SessionHandle` berî plannerê komeke daxuyaniyên extensionê pêk tîne:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` û `SELECT func()` ya bê parametre bi `anydb_plpgsql` tên kompîlkirin û pêkanîn. Hostê heyî tenê herikîna kontrolê, dayîna nirxan, `RAISE` û îfadeyan pêk tîne; SQL-ya di nav laşê fonksiyonê de veşartî `0A000` vedigere.
-- `CREATE TRIGGER` / `DROP TRIGGER` deskriptorên `anydb_trigger` tomar dike; berî û piştî `INSERT`/`UPDATE`/`DELETE`, li gorî bûyerê her car carek triggerên asta daxuyaniyê yên `BEFORE`/`AFTER` tên xebitandin. Protokola daxuyaniyên hêsan û berfirehkirî heman rêya triggeran dişopînin; triggerên asta rêzê û transition table hîn jî pêdivî bi pipeline-a rêzan a executor hene.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` peldanka `anydb_partition` ava dike, û `partition_for(table, key)` partitiona fîzîkî ya têkildar vedigere.
-- `to_tsvector(...) @@ to_tsquery(...)` rasterast ji aliyê `anydb_fts` ve tê nirxandin; parametre li gorî koma lûtkeyê tên parçekirin, lê koma di nav stringan de nayê veqetandin; `LISTEN`/`UNLISTEN`/`NOTIFY` bi rêya tabloya guhdarîkirina sessionê ya di hundirê engineê de tên belavkirin, û `take_notification_li()` wan derdixe û radigihîne. `NOTIFY` tenê dema commita transaksiyonê tê radigihandin; di rollback an têkçûna daxuyaniyê de, hêmanên demkî tên avêtin. `rls_visible(table, cmd, ...)` bi `RlsPolicy`/`RlsPlan` dîtinbarbûna rêzan diyar dike.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL`, û `SELECT func()` bê parametre ji hêla `anydb_plpgsql` ve tê berhevkirin û sepandin. Xozêr êdî tenê axeza biryarê, veavakirin, `RAISE` û îfadeyan diyar dike. SQL a di laşê fonksiyonê de `0A000` vedigere.
+- `CREATE TRIGGER`/`DROP TRIGGER` nîşanderan ji bo `anydb_trigger` tînin kaydê. Berî û piştî `INSERT`/`UPDATE`/`DELETE`, tetîkên asta gotinê yên `BEFORE`/`AFTER` carek li ser bûyerê fêr dibin. Protokolên guftûgotina sade û fireh heman rêya tetîkê parve dikin. Tetîkên asta rêzê û tabloyên guherînê hîn jî pêdiviya wan bi holana rêza xwezêrê ye.
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` pûçeke `anydb_partition` diafirîne. `partition_for(table, key)` beşa fîzîkî ya hevwate vedigere.
+- `to_tsvector(...) @@ to_tsquery(...)` bi rasterast ji hêla `anydb_fts` ve tê nirxandin. Parametreyan li ser virgulên asta jorîn parçeyî dikin. Virgulên di nav mînakên nivîsê de nayên parçeyîkirin. `LISTEN`/`UNLISTEN`/`NOTIFY` bi tabloya guhdarîkirina seyşonê ya motorê tên birîndarîn. `take_notification_li()` agahdariyan derdixe û belav dike. `NOTIFY` tenê dema ku guherîn bê temamkirin tê belavkirin. Xalên çaverêkirî dema vegerandina zûrê an jî kenasîna gotinê tên avêtin. `rls_visible(table, cmd, ...)` dîtina rêzan bi bikaranîna `RlsPolicy`/`RlsPlan` diyar dike.
 
-## Topolojî û rawestandin
+## Topoloji û rawestandin
 
-`new()` bi `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` coreyek hilbijêre; heke `pin_cpu_li` vala nebe, `Placement::PinList` tê bikaranîn. Ger konteynera bi sînordarkirî peywandkirina CPU red bike, coreya hilbijartî tê parastin û careke hişyariya zelal tê tomarkirin.
+`new()` bi `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` ve nexweyekê hilbijêre. Dema ku `pin_cpu_li` ne valî be, `Placement::PinList` tê bikaranîn. Heke girandina CPU di qutiya sînordar de were redîn, nexweyê hilbijartî tên parastin û agahdariyeke têrî ya zelal tê kaydkirin.
 
-`run_topology()` bi `hio::run_each` `N + 1` threadên rastîn ên peywankirî dest pê dike: di hundirê her threadê de `pin_verify` tê gazîkirin, coreya Infra `CoreState`-a her coreya kar berhev dike, endpointên wergirtinê yên ji `ChangeWatcher` hatine veqetandin didin coreya kar a têkildar, slice-ên hesabkirinê komprime dike û li ser klastera rastîn xalên ewlehiyê yên GC pêş dixe. Her coreya kar motorê xwe ava dike û cycle-a kar a ji aliyê gazîker ve hatî peşnxistin dimeşîne.
+`run_topology()` bi `hio::run_each` ve helanên girêdayî yên `N + 1` rastîn destpêk dike. Her helanek bi navxweyî `pin_verify` dixwîne. Nexweya Infra `CoreState` ji hemû nexweyên xebatkarê kom dike, xalwên wergirtinê yên ji `ChangeWatcher` veqetandî dide nexweyên xebatkarê guncav, parçeyên hesabkirinê qonçim dike, û xalên ewlehiya GC li ser klastera rastîn pêşvedî dike. Her nexweya xebatkarê motorê xwe diafirîne û dangeyê karê ji hêla bixwîner ve hatî peyda kirin dike.
 
-Coreya Infra bi awayekî exklûsîf pipeline-a rêzkirî ya catalog CDC, hevahengkirina GC û komprimkirina hesabkirinê bi rê ve dibin; di navbera coreyên kar de rewşa bazirganîya binivîsbar nayê parvekirin. `CdcPipeline` guhertinên commitkirî di `InvalidationKey`-ên kompakt de projeyî dike, û `ChangeWatcher` li gorî rêza commitê wan radigihîne processorên invalidasyona catalog, tenant, AutoID û partitionê yên her coreya kar. Dema kûçeya çerxî ya coreya kar tije bibe, ew di yek invalidasyona giştî de tên yekxistin; piştî vegerandinê ji nû ve tên radigihandin û bêdeng nayên windakirin. Montaja yek-threadî ya embedded û `run_topology` heman seta endpointên `ChangeWatcher` bi kar tînin.
+Navenda Infra bi serûçavî xwediyê pipeline-a CDC ya kataloga rêzkirî, hevahengkirina GC û temamkirina hesabkirinê ye. Navendên karker rewşa bazirganî ya dinîsbar parve nakin. `CdcPipeline` guhertinên pejirandî vediguherîne ketên kompakt ên `InvalidationKey`. `ChangeWatcher` wan bi rêza komkirinê dişîne destendamên betalkirina kataloga, organîzasyona, AutoID û parçeyên her navenda karker. Dema ku kuyriya zengilê ya navenda karker tijî be, nûvekirin tên yekxistina di yek betalkirina tijî de û piştî vegerînê tên şandin, bêyî windabûna bêdeng. Montaja yek-riyê ya hundirvekirî û `run_topology` heman xalên dawî yên `ChangeWatcher` parve dikin.
 
-Slot-a singleton nîşaneyeke atomî ya asta prosesê ye: instanceya duyemîn di heman prosesê de `Error::DuplicateInstance` vedigere, û piştî destructing-a instanceya yekem nîşane tê berdan. `shutdown()` wergirtina kar rawestîne û vê nîşaneyê berdidê; tu handle-ya mayî namîne.
+Slot-a singleton alayekî atomîk ê asta pêvajoyê ye. Nimûneyeke duyemîn di heman pêvajoyê de `Error::DuplicateInstance` vedigere. Alayê piştî ku nimûneya yekem were valakirin tê berdan. `shutdown()` wergirtina kar rawestîne û alayê beride. Tu desthilatên mayî nayên çêkirin.

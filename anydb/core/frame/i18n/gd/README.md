@@ -1,8 +1,8 @@
 # anydb_frame
 
-Fhrèam còmhragh inbheach, a' toirt seachad còdachd LZ4 le dearbhachadh slànachd CRC32 airson clàran, duilleagan is faidhlichean thar-sgrìobhaidh.
+Frèamaichean comharrachaidh atharrachail, a’ toirt seachad còdachadh LZ4 le sgrùdaidhean slàinteachais CRC32 airson clàran, duilleagan agus faidhlean spill.
 
-Glèidhidh luchdan giorra is luchdan nach fhaighear a chomhrachadh mar iad; chan eilear a' cur fhrèam ris ach nuair a bheir còmhrachadh buannachd dha-rìribh. Clàraichear fad tùsail is IEEE CRC-32 ann am ceann na fhrèam; rè frèamadh, thathar a' dearbhadh an àireamh-mo, an tionndadh, an fhad is an suim-sgrùdaidh gu aon-ghnàthach, gus gearradh is cron a lorg. Is e 64 MiB an uachdar àbhaisteach airson toradh an fhriothachaidh.
+Tha luchdan goirid agus luchdan nach gabh an comharrachadh air an stòradh mar a tha iad; chan eilear frèam a’ cur ris ach nuair a bheir an comharrachadh buannachd dha-rìribh. Tha ceann an fhràim a’ clàradh an fhaid thùsail agus IEEE CRC-32. Nuair a thèid mì-chruinneachadh, thèid an àireamh shìobhalta, an tionndadh, am fad agus an sgrùdadh-cinneasachaidh uile a dhearbhadh, a’ lorg gearradh agus millidh. Is e 64 MiB an àrd-ìre àbhaisteach airson toradh mì-chruinnichte.
 
 ## Cleachdadh
 
@@ -10,27 +10,27 @@ Glèidhidh luchdan giorra is luchdan nach fhaighear a chomhrachadh mar iad; chan
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Pacaidh");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Frasad") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Chuirear fhrèam ri luchdan comhrachail"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Airson gairmean tric, faodar an aon bhacadh a ath-chleachdadh:
+Airson gairmean àrd-achainn, ath-chleachd an aon bhufair:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Pacaidh");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
 ## Eadar-aghaidh
 
-- `Frame::pack_adaptive`: tilleadh luchdan giorra is luchdan nach fhaighear a chomhrachadh mar iad; chuirear fhrèam an-còmhnaidh ris an luchd tùsail a thòisicheas le àireamh-mo fhrèam, gus dèanamh cinnteach gun gabh an dà chruth a dhealachadh.
-- `Frame::pack_adaptive_into`: sgrìobhaidh e don bhacadh aig an neach-gairm, a' cleachdadh `scratch` fa leth airson an t-susbaint-comhrachaidh a ath-chleachdadh; nuair a chomhrraichear an aon mheud a-rithist, chan eil e a' glanadh a-rithist.
-- `Frame::unpack`: ghabhail an ionnaird gun fhrèam a-steach gu dìreach, agus tilleadh bytean fhèin an dèidh friothachadh nan ionnairdean le fhrèam.
+- `Frame::pack_adaptive`: Thèid luchdan goirid agus luchdan nach gabh an comharrachadh a thilleadh mar a tha iad; thèid luchdan tùsail a thòisicheas leis an àireamh shìobhalta frèam a chur ann am frèam an-còmhnaidh, a’ dèanamh cinnteach gun gabh an dà chruth aithneachadh bho chèile.
+- `Frame::pack_adaptive_into`: Sgrìobhaidh e a-steach do bhufair an gairmiche agus ath-chleachdas e am bufair chomharrachaidh tro `scratch` fa leth; nuair a thèid an aon mheud a chomharrachadh a-rithist is a-rithist, cha tèid am bufair a neoniachadh a-rithist.
+- `Frame::unpack`: Thèid a-steach gun fhrèam a ghabhail os làimh gu dìreach; thèid a-steach le frèam a mhì-chruinneachadh agus a thilleadh mar bhaithean seilbhe.

@@ -1,0 +1,2075 @@
+$nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptive compression frames, providing LZ4 encoding with CRC32 integrity checks for records, pages, and spill files.
+geT46OX9MU52r48PrLVgEw Short payloads and incompressible payloads are stored as-is; a frame is added only when compression actually yields a benefit. The frame header records the original length and IEEE CRC-32. On unpack, the magic number, version, length, and checksum are all verified, detecting truncation and corruption. The default maximum for decompressed output is 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg For high-frequency calls, reuse the same buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interface
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Short payloads and incompressible payloads are returned as-is; raw payloads beginning with the frame magic number are always framed, ensuring the two forms can be distinguished.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Writes into the caller's buffer and reuses the compression buffer via a separate `scratch`; when repeatedly compressing the same size, it no longer re-zeroes the buffer.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Unframed input is borrowed directly; framed input is decompressed and returned as owned bytes.
+@README.md/zh/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ 自适应压缩帧，为记录、页面和溢出文件提供带 CRC32 完整性校验的 LZ4 编码。
+geT46OX9MU52r48PrLVgEw 短负载和不可压缩负载将原样存储；仅当压缩确实带来收益时才会添加帧。帧头会记录原始长度和 IEEE CRC-32。解包时，会验证魔数、版本、长度和校验和，从而检测截断和损坏。默认最大解压缩输出为 64 MiB。
+tLrAksI3VZfL3rH03-F1Tw # 用法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg 对于高频调用，请复用同一个缓冲区：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # 接口
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`：短负载和不可压缩负载将原样返回；以帧魔数开头的原始负载始终会被封装成帧，以确保这两种形式能够被区分。
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`：将数据写入调用方提供的缓冲区，并通过独立的 `scratch` 复用压缩缓冲区；当重复压缩相同大小时，该缓冲区将不再被清零。
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`：未封装的输入将直接被借用；已封装的输入则会被解压缩并以拥有所有权的字节形式返回。
+@README.md/no/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptive komprimeringsrammer som tilbyr LZ4-koding med CRC32-integritetskontroller for poster, sider og spillfiler.
+geT46OX9MU52r48PrLVgEw Korte nyttelaster og ukomprimerbare nyttelaster lagres uendret; en ramme legges bare til når komprimering faktisk gir en fordel. Rammeoverskriften registrerer den opprinnelige lengden og IEEE CRC-32. Ved udpakking verifiseres magisk tall, versjon, lengde og kontrollsum, noe som oppdager avkortning og korrupt data. Standardmaksimum for udpakket utdata er 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Bruk
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Ved hyppige anrop gjenbrukes samme buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Grensesnitt
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Korte nyttelaster og ukomprimerbare nyttelaster returneres uendret; rå nyttelaster som begynner med ramme-magisk tall pakkes alltid inn i en ramme, slik at de to formene kan skilles.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Skriver til kallerens buffer og gjenbruker komprimeringsbufferen via en separat `scratch`; ved gjentatt komprimering av samme størrelse nullstilles ikke bufferen lenger.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Uinnrammet inndata lånes direkte; innrammet inndata dekompreses og returneres som eide byteer.
+@README.md/sv/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptiva komprimeringsramar som tillhandahåller LZ4-kodning med CRC32-integritetskontroller för poster, sidor och spillfiler.
+geT46OX9MU52r48PrLVgEw Korta och okomprimerbara nyttolaster lagras oförändrade; en ram läggs endast till när komprimering faktiskt ger en fördel. Ramhuvudet registrerar den ursprungliga längden och IEEE CRC-32. Vid uppackning verifieras magiska numret, versionen, längden och kontrollsumman, vilket upptäcker trunkering och skador. Standardvärdet för maximal dekomprimerad utdata är 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Användning
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg För anrop med hög frekvens, återanvänd samma buffert:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Gränssnitt
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Korta och okomprimerbara nyttolaster returneras oförändrade; råa nyttolaster som börjar med ramens magiska nummer ramas alltid in, vilket säkerställer att de två formerna kan skiljas åt.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Skriver till anroparens buffert och återanvänder komprimeringsbufferten via en separat `scratch`; vid upprepad komprimering av samma storlek nollställs bufferten inte längre.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Oramad indata lånas direkt; ramad indata dekomprimeras och returneras som ägda bytes.
+@README.md/eu/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Eremu-konpresio adaptiboak, erregistroetarako, orrietarako eta spill fitxategietarako LZ4 kodetzea CRC32 osotasun-egiaztapenekin eskaintzen dutenak.
+geT46OX9MU52r48PrLVgEw Zama laburrak eta konprimaezinak diren zama-eremuak berez gordetzen dira; eremu bat gehitzen da konpresioak benetako abantaila ematen duenean soilik. Eremuaren kabuak jatorrizko luzera eta IEEE CRC-32 erregistratzen ditu. Deskonprimatzean, zenbaki magikoa, bertsioa, luzera eta kontrol-suma egiaztatzen dira, mozketa eta usteltzea detektatzeko. Deskonprimatutako irteerarako gehieneko balio lehenetsia 64 MiB da.
+tLrAksI3VZfL3rH03-F1Tw # Erabilera
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("konprimagarri diren zama-eremuak markatuta daude"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Maiztasun handiko deietarako, berrerabili buferra bera:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interfazea
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Zama laburrak eta konprimaezinak diren zama-eremuak berez itzultzen dira; eremu magikoarekin hasten diren zama-eremu zuzenak beti markatzen dira eremuetan, bi formatu bereizteko aukera izan dadin.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Deitzailearen buferran idazten du eta konpresio-buferra berrerabiltzen du `scratch` berezi baten bidez; tamaina bera behin eta berriz konprimatzean, ez du buferra berriro zeroztatzen.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Markatu gabeko sarrera zuzenean maileguan hartzen da; markatutako sarrera deskonprimatzen da eta jabetzako byte gisa itzultzen da.
+@README.md/it/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Frame di compressione adattiva, che forniscono codifica LZ4 con controlli di integrità CRC32 per record, pagine e file di spill.
+geT46OX9MU52r48PrLVgEw I payload brevi e quelli non comprimibili vengono archiviati così come sono; un frame viene aggiunto solo quando la compressione produce effettivamente un vantaggio. L'intestazione del frame registra la lunghezza originale e il CRC-32 IEEE. Alla decompressione, vengono verificati il numero magico, la versione, la lunghezza e il checksum, rilevando troncamenti e corruzioni. Il massimo predefinito per l'output decompresso è 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Utilizzo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Per chiamate ad alta frequenza, riutilizzare lo stesso buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interfaccia
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: I payload brevi e quelli non comprimibili vengono restituiti così come sono; i payload grezzi che iniziano con il numero magico del frame vengono sempre incapsulati in un frame, garantendo che le due forme possano essere distinte.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Scrive nel buffer del chiamante e riutilizza il buffer di compressione tramite un `scratch` separato; quando si comprime ripetutamente alla stessa dimensione, non azzera più il buffer.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: L'input non incapsulato viene restituito direttamente tramite borrow; l'input incapsulato viene decompresso e restituito come byte con ownership.
+@README.md/mk/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Адаптивни компресиони рамки што обезбедуваат LZ4 кодирање со CRC32 проверки на интегритет за записи, страници и преливни фајлови.
+geT46OX9MU52r48PrLVgEw Кратките и нестискувањливи корисни товари се зачувуваат непроменети; рамка се додава само кога компресијата навистина носи корист. Заглавјето на рамката ја бележи оригиналната должина и IEEE CRC-32. При распакување се проверуваат магичниот број, верзијата, должината и контролната сума, со што се откриваат скратувањата и оштетувањата. Подразбијаниот максимум за распакуваниот излез е 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg За повици со висока фреквенција, повторно користете го истиот бафер:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Интерфејс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Кратките и нестискувањливи корисни товари се враќаат непроменети; необработените корисни товари што започнуваат со магичниот број на рамката секогаш се обвиткуваат во рамка, со што двете форми можат да се разликуваат.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Запишува во баферот на повикувачот и го користи повторно компресиониот бафер преку одвоен `scratch`; при повеќекратна компресија на иста големина, веќе не го нулира баферот.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Влезот без рамка се позајмува директно; влезот со рамка се распакува и се враќа како сопствени бајти.
+@README.md/da/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptive komprimeringsrammer, der leverer LZ4-kodning med CRC32-integritetskontroller for poster, sider og spillfiler.
+geT46OX9MU52r48PrLVgEw Korte nyttelaster og ukomprimerbare nyttelaster gemmes uændrede; en ramme tilføjes kun, når komprimering faktisk giver en fordel. Rammeoverskriften registrerer den oprindelige længde og IEEE CRC-32. Ved udpakning verificeres magital, version, længde og kontrolsum, hvilket opdager afkortning og beskadigelse. Standardmaksimum for udpakket output er 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Brug
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Til hyppige kald genbruges den samme buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Grænseflade
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Korte nyttelaster og ukomprimerbare nyttelaster returneres uændrede; rå nyttelaster, der begynder med ramme-magitallet, indrammes altid, så de to former kan skelnes fra hinanden.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Skriver til kalders buffer og genbruger komprimeringsbufferen via en separat `scratch`; ved gentagen komprimering af samme størrelse nulstilles bufferen ikke længere.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Uindrammet input lånes direkte; indrammet input dekomprimeres og returneres som ejede bytes.
+@README.md/hr/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptivni kompresijski okviri koji omogućuju LZ4 kodiranje s CRC32 provjerama integriteta za zapise, stranice i datoteke izlijevanja.
+geT46OX9MU52r48PrLVgEw Kratki i nekompresibilni podaci pohranjuju se nepromijenjeni; okvir se dodaje tek kada kompresija doista donese korist. Zaglavlje okvira bilježi izvornu duljinu i IEEE CRC-32. Pri rastavljanju provjeravaju se čarobni broj, verzija, duljina i kontrolni zbroj, čime se otkriva skraćivanje i oštećenje. Zadana najveća vrijednost za rastavljenu izlaznu masu podataka iznosi 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Upotreba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Za pozive visoke učestalosti ponovno upotrijebite isti predmemorirani prostor:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Sučelje
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Kratki i nekompresibilni podaci vraćaju se nepromijenjeni; sirovi podaci koji počinju čarobnim brojem okvira uvijek se obuhvaćaju okvirom, čime se osigurava da se ta dva oblika mogu razlikovati.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Piše u predmemorirani prostor pozivatelja i ponovno upotrebljava predmemorirani prostor za kompresiju putem zasebnog `scratch`; pri ponovljenom komprimiranju podataka iste veličine više ne poništava predmemorirani prostor na nulu.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Neokvirani ulaz izravno se posuđuje; okvirani ulaz rastavlja se i vraća kao vlastiti niz bajtova.
+@README.md/cy/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Fframau cywasgu addasadwy, sy'n darparu codio LZ4 gyda phrofion cyfanrwydd CRC32 ar gyfer cofnodion, tudalennau a ffeiliau gwlani.
+geT46OX9MU52r48PrLVgEw Caiff payloadau byr a phayloadau anghywasgadwy eu storio fel y maent; nid yw ffrâm yn cael ei ychwanegu ond pan fydd cywasgu'n rhoi budd go iawn. Mae pennawd y ffrâm yn cofnodi hyd gwreiddiol a CRC-32 IEEE. Wrth ddatgloi, gwirir y rhif hud, y fersiwn, yr hyd a'r swm gwiriad, gan ganfod torriad a difrod. Y rhagfyneg uchaf ar gyfer allbwn datgloi yw 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Defnydd
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Ar gyfer galwadau aml, aildefnyddiwch yr un byffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Rhyngwyneb
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Caiff payloadau byr a phayloadau anghywasgadwy eu dychwelyd fel y maent; caiff payloadau craidd sy'n dechrau â rhif hud y ffrâm eu fframio bob amser, gan sicrhau y gellir gwahaniaethu rhwng y ddau ffurf.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Ysgrifennir i byffer y galwr ac aildefnyddir y byffer cywasgu drwy `scratch` ar wahân; wrth gywasgu'r un maint droeon, nid yw'n ailsero'r byffer mwyach.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Caiff mewnbwn heb ei fframio ei fenthyg yn uniongyrchol; caiff mewnbwn wedi'i fframio ei ddatgloi a'i ddychwelyd fel baidau perthynol.
+@README.md/tl/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Mga adaptive compression frame na nagbibigay ng LZ4 encoding na may CRC32 integrity checks para sa mga record, page, at spill file.
+geT46OX9MU52r48PrLVgEw Ang mga maikling payload at hindi ma-compress na payload ay iniimbak nang walang pagbabago; idadaragdag lamang ang isang frame kapag mayroon talagang pakinabang mula sa compression. Itinatala ng frame header ang orihinal na haba at IEEE CRC-32. Sa pag-unpack, sinusuri ang magic number, bersyon, haba, at checksum, na nakakatukoy ng pagkakaikli at pagkasira. Ang default na maximum para sa decompressed output ay 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Paggamit
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Para sa mga madalas na tawag, muling gamitin ang parehong buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interfeys
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Ang mga maikling payload at hindi ma-compress na payload ay ibinabalik nang walang pagbabago; ang mga raw payload na nagsisimula sa frame magic number ay palaging binabalot sa frame, na tinitiyak na mapag-iiba ang dalawang anyo.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Nagsusulat sa buffer ng tumatawag at muling ginagamit ang compression buffer sa pamamagitan ng hiwalay na `scratch`; kapag paulit-ulit na nagko-compress ng parehong sukat, hindi na nito ini-zero muli ang buffer.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Ang hindi naka-frame na input ay direktang hinuhiram; ang naka-frame na input ay dina-decompress at ibinabalik bilang owned bytes.
+@README.md/lv/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptīvās kompresijas kadri, kas nodrošina LZ4 kodēšanu ar CRC32 integritātes pārbaudēm ierakstiem, lapām un izplūdes failiem.
+geT46OX9MU52r48PrLVgEw Īsi un nekompresējami dati tiek glabāti nemainīti; kadrs tiek pievienots tikai tad, ja kompresija patiešām sniedz ieguvumu. Kadra virsrakstā tiek reģistrēts sākotnējais garums un IEEE CRC-32. Izpakojot tiek pārbaudīti burvestības skaitlis, versija, garums un kontrolsumma, tādējādi atklājot apgriešanu un bojājumus. Noklusējuma maksimālais atspiestā izvades apjoms ir 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Lietošana
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Augstas frekvences izsaukumiem atkārtoti izmantojiet vienu un to pašu buferi:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Saskarne
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Īsi un nekompresējami dati tiek atgriezti nemainīti; nemainīti dati, kas sākas ar kadra burvestības skaitli, vienmēr tiek ietverti kadra formātā, nodrošinot abu formu atšķiršanu.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Raksta izsaukēja buferī un atkārtoti izmanto kompresijas buferi, izmantojot atsevišķu `scratch`; atkārtoti kompresējot tāda paša izmēra datus, buferis vairs netiek aizpildīts ar nullēm.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Kadra formātā neiekļauti dati tiek atgriezti tieši kā aizņemti; kadra formātā ietverti dati tiek atspiesti un atgriezti kā pašu īpašumā esoši baiti.
+@README.md/ky/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Адаптивдүү кысуу кадрлары — жазуулар, барактар жана спилл-файлдар үчүн CRC32 бүтүндүк текшерүүлөрү менен LZ4 коддоосун камсыздайт.
+geT46OX9MU52r48PrLVgEw Кыска жана кысылбаган маалымат блоктору өзгөртүүсүз сакталат; кысуу чындап пайда бергенде гана кадр кошулат. Кадрдын башкаруучусунда баштапкы узундук жана IEEE CRC-32 көрсөтүлөт. Чечилгенде сыйырманын саны, версиясы, узундугу жана текшерүү суммасы толук текшерилип, кыскарып калуу же бузулуу аныкталат. Чечилген чыгарылыштын демейки максималдуу көлөмү — 64 МиБ.
+tLrAksI3VZfL3rH03-F1Tw # Колдонуу
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Жогорку жыштыктагы чакырууларда ошол эле буферди кайра колдонуңуз:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Интерфейс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Кыска жана кысылбаган маалымат блоктору өзгөртүүсүз кайтарылат; кадрдын сыйырмасы менен башталган чийки маалымат блоктору ар дайым кадрга коюлат, мунун аркасында эки форманы айырмалоого болот.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Чакыруучунун буферине жазат жана кысуу буферин бөлөк `scratch` аркылуу кайра колдонот; бирдей өлчөмдөгү маалыматты кайра-кайра кысканда, буферди кайрадан нөлгө теңдебейт.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Кадрсыз киргизилген маалымат түздөн-түз карызга алынат; кадрланган маалымат чечилип, ээлүүчү байттар катары кайтарылат.
+@README.md/ne/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ अनुकूली सङ्कुचन फ्रेमहरू, जसले रेकर्ड, पेज र स्पिल फाइलहरूका लागि CRC32 अखण्डता जाँचसहित LZ4 एन्कोडिङ प्रदान गर्छन्।
+geT46OX9MU52r48PrLVgEw छोटा पेलोड र सङ्कुचन गर्न नसकिने पेलोडहरू जस्ताको तस्तै भण्डारण गरिन्छ; सङ्कुचनले वास्तवमै लाभ दिँदा मात्र फ्रेम थपिन्छ। फ्रेम हेडरले मूल लम्बाइ र IEEE CRC-32 दर्ज गर्छ। अनप्याक गर्दा म्याजिक नम्बर, संस्करण, लम्बाइ र चेकसम सबै जाँचिन्छन्, जसले कटौती र क्षति पत्ता लगाउँछ। डिकम्प्रेस गरिएको आउटपुटका लागि डिफल्ट अधिकतम सीमा 64 MiB हो।
+tLrAksI3VZfL3rH03-F1Tw # प्रयोग
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg उच्च-आवृत्ति कलहरूका लागि उही बफर पुनःप्रयोग गर्नुहोस्:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # अन्तरफलक
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: छोटा पेलोड र सङ्कुचन गर्न नसकिने पेलोडहरू जस्ताको तस्तै फिर्ता गरिन्छ; फ्रेमको म्याजिक नम्बरबाट सुरु हुने रा पेलोडहरूलाई सधैं फ्रेम गरिन्छ, जसले दुवै रूपलाई छुट्याउन सकिन्छ।
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: कलरको बफरमा लेख्छ र छुट्टै `scratch` मार्फत सङ्कुचन बफर पुनःप्रयोग गर्छ; समान आकारको डेटालाई बारम्बार सङ्कुचन गर्दा बफरलाई फेरि शून्य पार्दैन।
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: फ्रेम नगरिएको इनपुटलाई सिधै उधारो लिइन्छ; फ्रेम गरिएको इनपुटलाई डिकम्प्रेस गरी स्वामित्वमा रहेका बाइट्सका रूपमा फिर्ता गरिन्छ।
+@README.md/kk/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Адаптивті сығу кадрлары — жазбалар, парақшалар және спил-файлдар үшін CRC32 тұтастық тексерулерімен бірге LZ4 кодтауды ұсынады.
+geT46OX9MU52r48PrLVgEw Қысқа және сығылмайтын пайдалы жүктемелер өзгеріссіз сақталады; кадр тек сығу нақты пайда әкелген жағдайда ғана қосылады. Кадр тақырыбында бастапқы ұзындық пен IEEE CRC-32 көрсетіледі. Шығарып алу кезінде сиқырлы сан, нұсқа, ұзындық және тексеру қосындысы толық тексеріліп, қысқару мен зақымдану анықталады. Шығарылған деректердің әдепкі ең үлкен көлемі — 64 МиБ.
+tLrAksI3VZfL3rH03-F1Tw # Қолдану
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Жиі шақыруларда бір буферді қайта пайдаланыңыз:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Интерфейс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Қысқа және сығылмайтын пайдалы жүктемелер өзгеріссіз қайтарылады; кадр сиқырлы санымен басталатын бастапқы пайдалы жүктемелер міндетті түрде қапталады, бұл екі нысанды ажыратуға мүмкіндік береді.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Деректерді шақырушының буферіне жазады және сығу буферін бөлек `scratch` арқылы қайта пайдаланады; бірдей өлшемді деректерді қайта-қайта сығу кезінде буферді қайтадан нөлге толтырмайды.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Кадрланбаған кіріс деректері тікелей қарызға алынады; кадрланған кіріс деректері сығылып, меншікті байттар ретінде қайтарылады.
+@README.md/mr/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ अनुकूली संपीडन फ्रेम, जे रेकॉर्ड्स, पेजेस आणि स्पिल फाइल्ससाठी CRC32 अखंडता तपासण्यांसह LZ4 एन्कोडिंग प्रदान करतात.
+geT46OX9MU52r48PrLVgEw लहान पेलोड्स आणि संपीडनयोग्य नसलेले पेलोड्स जसे आहेत तसे संग्रहित केले जातात; संपीडनामुळे प्रत्यक्षात लाभ होत असल्यासच एक फ्रेम जोडली जाते. फ्रेम हेडरमध्ये मूळ लांबी आणि IEEE CRC-32 नोंदवली जाते. अनपॅक करताना मॅजिक नंबर, आवृत्ती, लांबी आणि चेकसम या सर्वांची पडताळणी केली जाते, ज्यामुळे ट्रंकेशन आणि भ्रष्टता शोधली जाते. डीकंप्रेस केलेल्या आउटपुटसाठीची डिफॉल्ट कमाल मर्यादा 64 MiB आहे.
+tLrAksI3VZfL3rH03-F1Tw # वापर
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg उच्च-वारंवारतेच्या कॉल्ससाठी, तेच बफर पुनःवापरा:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # इंटरफेस
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: लहान पेलोड्स आणि संपीडनयोग्य नसलेले पेलोड्स जसे आहेत तसे परत केले जातात; फ्रेमचा मॅजिक नंबर असलेले रॉ पेलोड्स नेहमीच फ्रेम केले जातात, ज्यामुळे या दोन्ही स्वरूपांमध्ये फरक करता येतो.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: कॉलरच्या बफरमध्ये लिखाण करते आणि स्वतंत्र `scratch` बफरद्वारे संपीडन बफर पुनःवापरते; समान आकाराचे पेलोड्स वारंवार संपीडित करताना ते बफर आता पुन्हा शून्य करत नाही.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: अनफ्रेम केलेले इनपुट थेट बॉरो केले जाते; फ्रेम केलेले इनपुट डीकंप्रेस करून मालकीच्या बाइट्स म्हणून परत केले जाते.
+@README.md/si/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ අනුවර්තීය සම්පීඩන ෆ්‍රේම්, වාර්තා, පිටු සහ ස්පිල් ගොනු සඳහා CRC32 අඛණ්ඩතා පරීක්ෂණ සහිත LZ4 කේතනය සපයයි.
+geT46OX9MU52r48PrLVgEw කෙටි පේය සහ සම්පීඩනය කළ නොහැකි පේය මුල් තත්ත්වයෙන්ම ගබඩා කෙරේ; සම්පීඩනයෙන් සැබෑ ප්‍රයෝජනයක් ලැබෙන විට පමණක් ෆ්‍රේමයක් එක් කෙරේ. ෆ්‍රේම් ශීර්ෂය මුල් දිග සහ IEEE CRC-32 අගය සටහන් කරයි. විසුටු කිරීමේදී මැජික් අංකය, අනුවාදය, දිග සහ චෙක්සම් සියල්ලම සත්‍යාපනය කරනු ලබන අතර, කෙටි වීම හා දූෂණය හඳුනාගනී. විසුටු කළ ප්‍රතිදානය සඳහා උපරිම පෙරනිමි අගය 64 MiB වේ.
+tLrAksI3VZfL3rH03-F1Tw # භාවිතය
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg අධි-සංඛ්‍යාත කැඳවීම් සඳහා එකම බුෆරය නැවත භාවිත කරන්න:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # අතුරුමුහුණත
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: කෙටි පේය සහ සම්පීඩනය කළ නොහැකි පේය මුල් තත්ත්වයෙන්ම ආපසු ලබා දේ; ෆ්‍රේම් මැජික් අංකයකින් ආරම්භ වන මූල පේය සැමවිටම ෆ්‍රේම් කෙරෙන බැවින්, ඒ ආකාර දෙක වෙන්කර හඳුනාගත හැකිය.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: කැඳවුම්කරුගේ බුෆරයට ලිවන අතර වෙනම `scratch` බුෆරයක් ඔස්සේ සම්පීඩන බුෆරය නැවත භාවිත කරයි; එකම ප්‍රමාණයක් නැවත නැවත සම්පීඩනය කරන විට එය තවදුරටත් බුෆරය ශුන්‍ය කිරීම නවත්වයි.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ෆ්‍රේම් නොකළ ආදානය කෙළින්ම ණයට ගනී; ෆ්‍රේම් කළ ආදානය විසුටු කර ස්වාධීන බයට් ලෙස ආපසු ලබා දේ.
+@README.md/cs/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptivní kompresní rámce, které poskytují kódování LZ4 s kontrolami integrity CRC32 pro záznamy, stránky a soubory přetečení.
+geT46OX9MU52r48PrLVgEw Krátká a nekomprimovatelná data se ukládají beze změny; rámec se přidá pouze tehdy, pokud komprese skutečně přinese výhodu. Záhlaví rámce zaznamenává původní délku a hodnotu IEEE CRC-32. Při rozbalení se ověřuje magické číslo, verze, délka i kontrolní součet, což umožňuje odhalit oříznutí i poškození. Výchozí maximální velikost rozbaleného výstupu je 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Použití
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Při častém volání znovu použijte stejný buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Rozhraní
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Krátká a nekomprimovatelná data se vracejí beze změny; surová data začínající magickým číslem rámce jsou vždy rámována, což zajišťuje rozlišitelnost obou podob.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Zapisuje do bufferu volajícího a kompresní buffer znovu využívá prostřednictvím samostatného `scratch`; při opakované kompresi dat stejné velikosti buffer již nenuluje.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Nerámcovaný vstup se přímo půjčuje; rámcovaný vstup se rozbalí a vrátí jako vlastněná data v bytech.
+@README.md/ta/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ தகவமைக்கத்தக்க அழுத்தல் ஃபிரேம்கள்; பதிவுகள், பக்கங்கள் மற்றும் ஸ்பில் கோப்புகளுக்கு LZ4 குறியாக்கத்தினை CRC32 முழுமைச் சரிபார்ப்புடன் வழங்குகின்றன.
+geT46OX9MU52r48PrLVgEw குறைந்த நீளமுள்ள பேலோடுகளும் அழுத்த முடியாத பேலோடுகளும் அப்படியே சேமிக்கப்படுகின்றன; அழுத்தல் உண்மையிலேயே பயனளிக்கும்போது மட்டுமே ஒரு ஃபிரேம் சேர்க்கப்படுகிறது. ஃபிரேம் தலைக்குறிப்பில் அசல் நீளமும் IEEE CRC-32 மதிப்பும் பதிவு செய்யப்படுகின்றன. பிரித்தெடுக்கும்போது, மேஜிக் எண், பதிப்பு, நீளம் மற்றும் செக் சம் ஆகிய அனைத்தும் சரிபார்க்கப்பட்டு, குறைவாக்கம் மற்றும் சிதைவைக் கண்டறியப்படுகிறது. பிரித்தெடுக்கப்பட்ட வெளியீட்டிற்கான இயல்புநிலை அதிகபட்ச வரம்பு 64 MiB ஆகும்.
+tLrAksI3VZfL3rH03-F1Tw # பயன்பாடு
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg அதிக அடிக்கடி அழைக்கப்படும் சூழல்களில், அதே பஃபரை மீண்டும் பயன்படுத்தவும்:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # இடைமுகம்
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: குறைந்த நீளமுள்ள பேலோடுகளும் அழுத்த முடியாத பேலோடுகளும் அப்படியே திருப்பி வழங்கப்படுகின்றன; ஃபிரேம் மேஜிக் எண்ணால் தொடங்கும் அசல் பேலோடுகள் எப்போதுமே ஃபிரேம் செய்யப்படுகின்றன, இதனால் இரு வடிவங்களையும் வேறுபடுத்தி அடையாளம் காண முடிகிறது.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: அழைப்பாளரின் பஃபருக்குள் எழுதி, தனி `scratch` பஃபர் மூலம் அழுத்தல் பஃபரை மீண்டும் பயன்படுத்துகிறது; அதே அளவிலான தரவை மீண்டும் மீண்டும் அழுத்தும்போது, பஃபரை மீண்டும் பூஜ்ஜியப்படுத்தாது.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ஃபிரேம் செய்யப்படாத உள்ளீடு நேரடியாக கடனாக எடுக்கப்படுகிறது; ஃபிரேம் செய்யப்பட்ட உள்ளீடு பிரித்தெடுக்கப்பட்டு, உரிமையுள்ள பைட்டுகளாகத் திருப்பி வழங்கப்படுகிறது.
+@README.md/vi/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Các khung nén thích ứng, cung cấp mã hóa LZ4 cùng kiểm tra toàn vẹn CRC32 cho các bản ghi, trang và tệp tràn.
+geT46OX9MU52r48PrLVgEw Các tải trọng ngắn và tải trọng không thể nén được lưu trữ nguyên trạng; một khung chỉ được thêm khi việc nén thực sự mang lại lợi ích. Phần đầu khung ghi nhận độ dài gốc và IEEE CRC-32. Khi giải gói, số hiệu kỳ diệu, phiên bản, độ dài và mã kiểm tra đều được xác minh, giúp phát hiện tình trạng bị cắt bớt hoặc hư hỏng. Giới hạn tối đa mặc định cho đầu ra đã giải nén là 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Cách sử dụng
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Với các lệnh gọi tần suất cao, hãy tái sử dụng cùng một bộ đệm:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Giao diện
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Các tải trọng ngắn và tải trọng không thể nén được trả về nguyên trạng; các tải trọng thô bắt đầu bằng số hiệu kỳ diệu của khung luôn được đóng khung, đảm bảo hai dạng có thể phân biệt được.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Ghi vào bộ đệm của bên gọi và tái sử dụng bộ đệm nén thông qua một `scratch` riêng biệt; khi nén lặp lại cùng kích thước, không còn đặt lại bộ đệm về không.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Đầu vào chưa đóng khung được mượn trực tiếp; đầu vào đã đóng khung được giải nén và trả về dưới dạng byte sở hữu.
+@README.md/gl/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Marcos de compresión adaptativa que ofrecen codificación LZ4 con comprobación de integridade CRC32 para rexistros, páxinas e ficheiros de desbordamento.
+geT46OX9MU52r48PrLVgEw As cargas curtas e as incompresibles almacénanse tal cal; só se engade un marco cando a compresión proporciona un beneficio real. O cabeceiro do marco rexistra a lonxitude orixinal e a suma de comprobación CRC-32 de IEEE. Ao desempaquetar, compróbanse o número máxico, a versión, a lonxitude e a suma de comprobación, o que permite detectar truncamentos e corrupción. O máximo predeterminado para a saída descomprimida é de 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Para chamadas de alta frecuencia, reutilice o mesmo búfer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interfaz
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: As cargas curtas e as incompresibles devólvense tal cal; as cargas sen empaquetar que comezan co número máxico do marco sempre se empaquetan nun marco, garantindo que ambos os formatos poidan distinguirse.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Escribe no búfer do chamador e reutiliza o búfer de compresión mediante un `scratch` separado; ao comprimir repetidamente datos do mesmo tamaño, xa non reinicializa o búfer a cero.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: A entrada sen empaquetar empréstase directamente; a entrada empaquetada descompímese e devólvese como bytes propios.
+@README.md/es/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Tramas de compresión adaptativa que proporcionan codificación LZ4 con comprobaciones de integridad CRC32 para registros, páginas y archivos de desbordamiento.
+geT46OX9MU52r48PrLVgEw Las cargas útiles cortas e incompresibles se almacenan tal cual; solo se añade una trama cuando la compresión realmente ofrece un beneficio. El encabezado de la trama registra la longitud original y el CRC-32 de IEEE. Al desempaquetar, se verifican el número mágico, la versión, la longitud y la suma de comprobación, lo que permite detectar truncamientos y corrupción. El valor máximo predeterminado para la salida descomprimida es de 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Para llamadas de alta frecuencia, reutilice el mismo búfer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interfaz
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Las cargas útiles cortas e incompresibles se devuelven tal cual; las cargas útiles sin procesar que comiencen con el número mágico de la trama siempre se envuelven en una trama, lo que garantiza que ambas formas puedan distinguirse.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Escribe en el búfer del llamador y reutiliza el búfer de compresión a través de un `scratch` independiente; al comprimir repetidamente datos del mismo tamaño, ya no reinicializa el búfer a ceros.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: La entrada sin envolver se devuelve directamente como préstamo; la entrada envuelta se descomprime y se devuelve como bytes propietarios.
+@README.md/km/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ ក្របខណ្ឌបង្ហាប់បត់បត់បែបសម្របខ្លួន ដែលផ្តល់ការអ៊ិនកូដ LZ4 ជាមួយការផ្ទៀងផ្ទាត់ភាពគង់វង្ក CRC32 សម្រាប់កំណត់ត្រា ទំព័រ និងឯកសារ spill។
+geT46OX9MU52r48PrLVgEw បន្ទុកខ្លី និងបន្ទុកដែលមិនអាចបង្ហាប់បត់បានត្រូវបានរក្សាទុកដូចដើម; ក្របខណ្ឌត្រូវបានបន្ថែមតែនៅពេលការបង្ហាប់បត់ផ្តល់ផលប្រយោជន៍ជាក់ស្តែងប៉ុណ្ណោះ។ ក្បាលក្របខណ្ឌកត់ត្រាប្រវែងដើម និង IEEE CRC-32។ នៅពេលបំបែក លេខមេជិក កំណែ ប្រវែង និងតម្លៃផ្ទៀងផ្ទាត់សុទ្ធតែត្រូវបានផ្ទៀងផ្ទាត់ ដើម្បីរកឃើញការកាត់ខ្លី និងការខូចខាត។ កម្រិតអតិបរមាសម្រាប់ទិន្នផលដែលបានបំបែកជាធម្មតាគឺ 64 MiB។
+tLrAksI3VZfL3rH03-F1Tw # ការប្រើប្រាស់
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg សម្រាប់ការហៅប្រើដែលកើតឡើងញឹកញាប់ សូមប្រើប្រាស់ប៊ូហ្វរដដែលម្តងទៀត៖
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ចំណុចប្រទាក់
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: បន្ទុកខ្លី និងបន្ទុកដែលមិនអាចបង្ហាប់បត់បានត្រូវបានប្រគល់ត្រឡប់ដូចដើម; បន្ទុកដើមដែលចាប់ផ្តើមដោយលេខមេជិករបស់ក្របខណ្ឌត្រូវបានដាក់ក្នុងក្របខណ្ឌជានិច្ច ដើម្បីធានាថាទម្រង់ទាំងពីរអាចបែងចែកពីគ្នាបាន។
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: សរសេរទៅក្នុងប៊ូហ្វររបស់អ្នកហៅប្រើ ហើយប្រើប្រាស់ប៊ូហ្វរបង្ហាប់បត់ឡើងវិញតាមរយៈ `scratch` ដាច់ដោយឡែក; នៅពេលបង្ហាប់បត់ទំហំដូចគ្នាជាបន្តបន្ទាប់ វាលែងកំណត់ប៊ូហ្វរឱ្យទទេវិញ។
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ទិន្នន័យចូលដែលមិនមានក្របខណ្ឌត្រូវបានខ្ចីយืมដោយផ្ទាល់; ទិន្នន័យចូលដែលមានក្របខណ្ឌត្រូវបានបំបែក ហើយប្រគល់ត្រឡប់ជា bytes ដែលមានម្ចាស់។
+@README.md/bg/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Адаптивни компресиращи рамки, осигуряващи LZ4 кодиране с проверки за цялост чрез CRC32 за записи, страници и файлове за преливане.
+geT46OX9MU52r48PrLVgEw Кратките и нестисними полезни товари се съхраняват непроменени; рамка се добавя само когато компресията действително носи полза. Заглавието на рамката записва оригиналната дължина и IEEE CRC-32. При разпаковане се проверяват магичният номер, версията, дължината и контролната сума, като така се откриват отсичане и повреда. Стандартният максимален размер за разпакования изход е 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Начин на употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg При често повтарящи се извиквания използвайте отново един и същ буфер:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Интерфейс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Кратките и нестисними полезни товари се връщат непроменени; необработените полезни товари, които започват с магичния номер на рамката, винаги се обвиват в рамка, за да може двете форми да се различават.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Записва в буфера на повикващия и използва повторно буфера за компресия чрез отделен `scratch`; при многократно компресиране на данни с един и същ размер вече не нулира буфера.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Необвитият вход се връща директно чрез заемане; обвитият вход се разпакова и се връща като собствени байтове.
+@README.md/ko/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ 적응형 압축 프레임으로, 레코드, 페이지 및 스파일 파일에 대해 CRC32 무결성 검사를 포함한 LZ4 인코딩을 제공합니다.
+geT46OX9MU52r48PrLVgEw 짧은 페이로드와 압축 불가능한 페이로드는 있는 그대로 저장되며, 압축을 통해 실제로 이득이 있을 때만 프레임이 추가됩니다. 프레임 헤더에는 원본 길이와 IEEE CRC-32가 기록됩니다. 언팩 시 마직 넘버, 버전, 길이 및 체크섬이 모두 검증되어 잘림이나 손상 여부를 감지합니다. 디컴프레스된 출력의 기본 최대 크기는 64 MiB입니다.
+tLrAksI3VZfL3rH03-F1Tw # 사용법
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg 빈번하게 호출되는 경우 동일한 버퍼를 재사용하세요:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # 인터페이스
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: 짧은 페이로드와 압축 불가능한 페이로드는 있는 그대로 반환됩니다. 프레임 마직 넘버로 시작하는 원본 페이로드는 항상 프레임화되어 두 형태를 구별할 수 있도록 보장합니다.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: 호출자의 버퍼에 쓰고 별도의 `scratch`를 통해 압축 버퍼를 재사용합니다. 동일한 크기를 반복적으로 압축할 때는 더 이상 버퍼를 0으로 초기화하지 않습니다.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: 프레임화되지 않은 입력은 직접 참조하여 반환하고, 프레임화된 입력은 디컴프레스하여 소유된 바이트로 반환합니다.
+@README.md/hu/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptív tömörítési keretek, amelyek LZ4-kódolást biztosítanak CRC32-egészségellenőrzésekkel rekordokhoz, oldalakhoz és spill-fájlokhoz.
+geT46OX9MU52r48PrLVgEw A rövid és tömöríthetetlen terhek változatlanul kerülnek tárolásra; keret csak akkor kerül hozzáadásra, ha a tömörítés tényleges előnyt eredményez. A keretfejléc rögzíti az eredeti hosszúságot és az IEEE CRC-32-t. Kicsomagoláskor a mágikus számot, a verziót, a hosszúságot és az ellenőrzőösszeget is ellenőrzik, így észlelhető a csonkolás és a sérülés. A kicsomagolt kimenet alapértelmezett maximális mérete 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Használat
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Nagy frekvenciájú hívások esetén használja újra ugyanazt a puffert:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Felület
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: A rövid és tömöríthetetlen terhek változatlanul kerülnek visszaadva; a keretmágikus számmal kezdődő nyers terheket mindig keretbe foglalják, így a két forma megkülönböztethető.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: A hívó puffereibe ír, és külön `scratch` segítségével újrahasználja a tömörítési puffert; az azonos méretű adatok ismételt tömörítésekor már nem nullázza újra a puffert.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: A keret nélküli bemenetet közvetlenül kölcsönzi; a keretbe foglalt bemenetet kicsomagolja, és tulajdonolt bájtként adja vissza.
+@README.md/af/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Aanpasbare saampersingsrame wat LZ4-kodering met CRC32-integriteitskontroles vir rekords, bladsye en oorstroomlêers verskaf.
+geT46OX9MU52r48PrLVgEw Kort ladinge en onsaamperbare ladinge word ongewysig gestoor; 'n raam word slegs bygevoeg wanneer saampersing werklik 'n voordeel oplewer. Die raamkop registreer die oorspronklike lengte en IEEE CRC-32. By onpakking word die magiese getal, weergawe, lengte en kontrolesom almal geverifieer, wat inkorting en beskadiging opspoor. Die verstekmaksimum vir ontsaamperde uitvoer is 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Gebruik
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Vir hoë-frekwensie-aanroepe, hergebruik dieselfde buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Koppelvlak
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Kort ladinge en onsaamperbare ladinge word ongewysig teruggegee; rou ladinge wat met die raam se magiese getal begin, word altyd ingeraam, wat verseker dat die twee vorme onderskei kan word.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Skryf na die aanroeper se buffer en hergebruik die saampersingsbuffer deur middel van 'n afsonderlike `scratch`; wanneer dieselfde grootte herhaaldelik saamgepers word, word die buffer nie meer na nul gereset nie.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Oningeraamde invoer word direk geleen; ingeraamde invoer word ontsaamper en as eienaarskap van bytes teruggegee.
+@README.md/nn/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptive komprimeringsrammar som gjev LZ4-koding med CRC32-integritetskontrollar for postar, sider og spillfiler.
+geT46OX9MU52r48PrLVgEw Korte nyttelaster og ikkje-komprimerbare nyttelaster blir lagrade uendra; ei ramme blir lagt til berre når komprimering faktisk gjev ein fordel. Rammehovudet registrerer den opphavlege lengda og IEEE CRC-32. Ved opnpakking blir magitaltala, versjon, lengd og kontrollsum alle verifiserte, noko som oppdagar avkorting og skade. Standardmaksimum for dekompimert utdata er 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Bruk
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Ved høgfrekvente kall, gjenbruk den same bufferten:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Grensesnitt
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Korte nyttelaster og ikkje-komprimerbare nyttelaster blir returnerte uendra; rå nyttelaster som byrjar med magitaltalen i ramma blir alltid lagde i ei ramme, slik at dei to formene kan skiljast frå kvarandre.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Skriv inn i bufferten til kallar og gjenbruker komprimeringsbufferten via ein separat `scratch`; ved gjentaten komprimering av same storleik nullsting han ikkje bufferten på nytt.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Inndata utan ramme blir lånt direkte; inndata med ramme blir dekompimert og returnert som eigde bytear.
+@README.md/az/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptiv sıxılma çərçivələri; qeydlər, səhifələr və spill faylları üçün CRC32 bütövlük yoxlamaları ilə LZ4 kodlaşdırması təmin edir.
+geT46OX9MU52r48PrLVgEw Qısa və sıxışdırıla bilməyən yükler olduğu kimi saxlanılır; yalnız sıxılma real fayda verdiyi halda çərçivə əlavə olunur. Çərçivə başlığı orijinal uzunluğu və IEEE CRC-32-ni qeyd edir. Açılanda sehrli nömrə, versiya, uzunluq və yoxlama cəmi yoxlanılır, beləliklə kəsilmə və korlanma aşkarlanır. Açılmış çıxış üçün standart maksimum 64 MiB-dir.
+tLrAksI3VZfL3rH03-F1Tw # İstifadə
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Yüksək tezlikli çağırışlar üçün eyni buferdən yenidən istifadə edin:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Arayüz
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Qısa və sıxışdırıla bilməyən yükler olduğu kimi qaytarılır; çərçivə sehrli nömrəsi ilə başlayan xam yükler həmişə çərçivələnir, beləliklə iki formanın fərqləndirilməsi təmin olunur.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Çağıranın buferinə yazır və ayrıca `scratch` vasitəsilə sıxılma buferindən yenidən istifadə edir; eyni ölçüdəki məlumatlar təkrar-təkrar sıxıldıqda buferi yenidən sıfırlamır.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Çərçivələnməmiş giriş birbaşa borc alınır; çərçivələnmiş giriş açılır və mülkiyyətə keçən baytlar kimi qaytarılır.
+@README.md/uk/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Адаптивні кадри стиснення, що забезпечують кодування LZ4 із перевірками цілісності CRC32 для записів, сторінок і файлів переповнення.
+geT46OX9MU52r48PrLVgEw Короткі навантаження та навантаження, що не піддаються стисненню, зберігаються без змін; кадр додається лише тоді, коли стиснення справді дає перевагу. У заголовку кадру записуються початкова довжина та IEEE CRC-32. Під час розпакування перевіряються магічне число, версія, довжина й контрольна сума, що дає змогу виявити обрізання та пошкодження. Максимальний розмір розпакованих даних за замовчуванням становить 64 МіБ.
+tLrAksI3VZfL3rH03-F1Tw # Використання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Для викликів із високою частотою повторно використовуйте той самий буфер:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Інтерфейс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: короткі навантаження та навантаження, що не піддаються стисненню, повертаються без змін; необроблені навантаження, що починаються з магічного числа кадру, завжди обертаються в кадр, завдяки чому ці дві форми можна розрізняти.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: записує дані в буфер викликача та повторно використовує буфер стиснення через окремий `scratch`; під час багаторазового стиснення даних однакового розміру буфер більше не обнуляється.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: необгорнуті в кадр дані повертаються як запозичені; обгорнуті в кадр дані розпаковуються й повертаються як власні байти.
+@README.md/sw/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Frame za ukomboaji zenye mabadiliko, zinazotoa uwekaji wa LZ4 pamoja na ukaguzi wa uthabiti wa CRC32 kwa rekodi, kurasa, na faili za spill.
+geT46OX9MU52r48PrLVgEw Payloads fupi na zisizoweza kukombolewa huhifadhiwa kama zilivyo; frame huongezwa tu ukomboaji unapotoa faida halisi. Kichwa cha frame hurekodi urefu wa awali na IEEE CRC-32. Wakati wa kufungua, namba ya magic, toleo, urefu, na checksum zote huhakikiwa, ikigundua ukataji na uharibifu. Kikomo cha chaguo-msingi cha matokeo yaliyofunguliwa ni 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Matumizi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Kwa maitiko ya mara nyingi, tumia tena buffer ileile:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Kiolesura
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Payloads fupi na zisizoweza kukombolewa hurudishwa kama zilivyo; payloads za raw zinazoanza na namba ya magic ya frame huwekwa daima kwenye frame, ili kuhakikisha kuwa umbo hilo mbili linaweza kutofautishwa.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Huandika ndani ya buffer ya mchamichaji na kutumia tena buffer ya ukomboaji kupitia `scratch` tofauti; inapokombolea mara nyingi ukubwa uleule, haiwezi tena sifuri buffer hiyo.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Input isiyo na frame hutumiwa moja kwa moja; input yenye frame hufunguliwa na kurudishwa kama bytes zilizomilikiwa.
+@README.md/bn/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ অ্যাডাপটিভ কম্প্রেশন ফ্রেম, যা রেকর্ড, পেজ এবং স্পিল ফাইলের জন্য CRC32 ইন্টিগ্রিটি চেকসহ LZ4 এনকোডিং প্রদান করে।
+geT46OX9MU52r48PrLVgEw ছোট পেলোড এবং কম্প্রেসযোগ্য নয় এমন পেলোডগুলো যেমন-তেমনভাবে সংরক্ষণ করা হয়; কম্প্রেশনে বাস্তবে সুবিধা হলেই শুধু একটি ফ্রেম যোগ করা হয়। ফ্রেম হেডারে মূল দৈর্ঘ্য এবং IEEE CRC-32 রেকর্ড করা থাকে। আনপ্যাক করার সময় ম্যাজিক নম্বর, সংস্করণ, দৈর্ঘ্য এবং চেকসম—সবই যাচাই করা হয়, যা ট্রাঙ্কেশন ও ক্ষতিগ্রস্ততা শনাক্ত করে। ডিকম্প্রেসড আউটপুটের ডিফল্ট সর্বোচ্চ সীমা 64 MiB।
+tLrAksI3VZfL3rH03-F1Tw # ব্যবহার
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg উচ্চ-ফ্রিকোয়েন্সির কলের ক্ষেত্রে একই বাফার পুনঃব্যবহার করুন:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ইন্টারফেস
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: ছোট পেলোড এবং কম্প্রেসযোগ্য নয় এমন পেলোডগুলো যেমন-তেমনভাবে ফেরত দেওয়া হয়; ফ্রেমের ম্যাজিক নম্বর দিয়ে শুরু হওয়া raw পেলোডগুলো সবসময় ফ্রেমযুক্ত করা হয়, যাতে দুটি রূপকে পার্থক্য করা যায়।
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: কলারের বাফারে লেখে এবং পৃথক `scratch` মাধ্যমে কম্প্রেশন বাফার পুনঃব্যবহার করে; একই আকারের ডেটা বারবার কম্প্রেস করলে আর বাফারটি শূন্য করে না।
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ফ্রেমহীন ইনপুট সরাসরি বোরো করা হয়; ফ্রেমযুক্ত ইনপুট ডিকম্প্রেস করে মালিকানাধীন বাইট হিসেবে ফেরত দেওয়া হয়।
+@README.md/ur/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ موافقت پسند کمپریشن فریمز، جو ریکارڈز، پیجز اور اسپِل فائلز کے لیے CRC32 انٹیگریٹی چیکز کے ساتھ LZ4 انکوڈنگ فراہم کرتے ہیں۔
+geT46OX9MU52r48PrLVgEw چھوٹے پلوڈز اور غیر کمپریسبل پلوڈز کو جیسے کے ویسے محفوظ کیا جاتا ہے؛ فریم صرف اس صورت میں شامل کیا جاتا ہے جب کمپریشن سے واقعی فائدہ حاصل ہو۔ فریم ہیڈر اصل لمبائی اور IEEE CRC-32 ریکارڈ کرتا ہے۔ اَن پیک کرنے پر میجک نمبر، ورژن، لمبائی اور چیک سم سبھی کی تصدیق کی جاتی ہے، جس سے ٹرنکیشن اور خرابی کا پتا چلتا ہے۔ ڈیکمپریسڈ آؤٹ پٹ کی طے شدہ زیادہ سے زیادہ حد 64 MiB ہے۔
+tLrAksI3VZfL3rH03-F1Tw # استعمال
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg زیادہ بار ہونے والے کالز کے لیے اسی بفر کو دوبارہ استعمال کریں:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # انٹرفیس
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: چھوٹے پلوڈز اور غیر کمپریسبل پلوڈز کو جیسے کے ویسے واپس کیا جاتا ہے؛ فریم میجک نمبر سے شروع ہونے والے خام پلوڈز کو ہمیشہ فریم کیا جاتا ہے، تاکہ دونوں شکلوں میں فرق کیا جا سکے۔
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: کالر کے بفر میں لکھتا ہے اور الگ `scratch` بفر کے ذریعے کمپریشن بفر کو دوبارہ استعمال کرتا ہے؛ جب ایک ہی سائز کو بار بار کمپریس کیا جاتا ہے تو یہ بفر کو دوبارہ زیرو نہیں کرتا۔
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: غیر فریم شدہ ان پٹ کو براہِ راست بورو کیا جاتا ہے؛ فریم شدہ ان پٹ کو ڈیکمپریس کرکے مالکیت والے بائٹس کے طور پر واپس کیا جاتا ہے۔
+@README.md/sr/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Адаптивни оквири за компресију, који обезбеђују LZ4 кодирање са CRC32 проверама интегритета за записе, странице и датотеке за преливање.
+geT46OX9MU52r48PrLVgEw Кратки и некомпресујиви подаци чувају се непромењени; оквир се додаје само када компресија заиста доноси корист. Заглавље оквира бележи изворну дужину и IEEE CRC-32. При распакивању проверавају се магични број, верзија, дужина и контролни збир, чиме се откривају скраћивање и оштећење. Подразумевани максимални износ за распаковани излаз је 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg За позиве високе фреквенције, поново користите исти бафер:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Интерфејс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Кратки и некомпресујиви подаци враћају се непромењени; неоквирени подаци који почињу магичним бројем оквира увек се обавезно оквирају, чиме се обезбеђује да се ова два облика могу разликовати.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Пише у бафер позиваоца и поново користи компресиони бафер преко засебног `scratch`; приликом вишеструке компресије података исте величине, више не нулира бафер.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Неоквирени улаз се директно позајмљује; оквирени улаз се распакује и враћа као сопствени низ бајтова.
+@README.md/is/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Sniðbærar þjöppunarrammar sem bjóða upp á LZ4-námun með CRC32-heildarprófun fyrir skrár, síður og úthellisskrár.
+geT46OX9MU52r48PrLVgEw Stuttar og óþjöppunarhæfar gögn eru geymdar óbreytt; rammi er bætt við aðeins þegar þjöppun skilar raunverulegum ávinningi. Rammahausið skráir upprunalega lengdina og IEEE CRC-32. Við uppakningu eru töfratalan, útgáfan, lengdin og athugunarsumman allar sannreymdar, sem greinir styttingu og skemmd. Sjálfgefin hámarksmörk fyrir afþjöppað úttak eru 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Notkun
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pökkun");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("uppakning") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("þjöppunargreinanlegar gögn eru rammaðar"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Fyrir háfrekenskuköll, endurnýtaðu sama buffra:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pökkun");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Viðmót
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Stuttar og óþjöppunarhæfar gögn eru skilaðar óbreyttar; hráar gögn sem byrja á töfratölu rammans eru alltaf rammað, sem tryggir að hægt sé að greina muninn á formunum tveimur.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Skrifar í buffra hringjandans og endurnýtar þjöppunarbuffra með aðskildum `scratch`; þegar sömu stærð er þjappað ítrekað er buffrið ekki lengur stillt aftur á núll.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Órammað inntak er lánað beint; rammað inntak er afþjappað og skilað sem eignuð bíta.
+@README.md/eo/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptivaj kunpremaj kadroj, kiuj provizas LZ4-kodadon kun CRC32-integrecaj kontroloj por registroj, paĝoj kaj elverŝaj dosieroj.
+geT46OX9MU52r48PrLVgEw Malpezaj kaj nekunpremeblaj ŝarĝoj estas konservitaj senŝanĝe; kadro estas aldonita nur kiam kunpremo efektive donas avantaĝon. La kadrakapo registras la originalan longon kaj IEEE CRC-32. Dum malkomprimado, la magia nombro, versio, longo kaj kontrolsumo estas ĉiuj kontrolataj, tiel detektante trankutadon kaj difekton. La defaŭlta maksimumo por malkomprimita eligo estas 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Uzado
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Por alvokoj kun alta frekvenco, reuzu la saman buferon:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interfaco
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Malpezaj kaj nekunpremeblaj ŝarĝoj estas redonitaj senŝanĝe; krudaj ŝarĝoj komenciĝantaj per la magia nombro de la kadro estas ĉiam enkadrigitaj, certigante ke la du formoj povas esti distingitaj.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Skribas en la buferon de la alvokanto kaj reuzas la kunpreman buferon per aparta `scratch`; kiam la sama grandeco estas plurfoje kunpremata, ĝi ne plu nuligas la buferon.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Senkadra enigaĵo estas rekte pruntata; enkadrigita enigaĵo estas malkomprimata kaj redonata kiel posedataj bajtoj.
+@README.md/or/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ ଅନୁକୂଳୀୟ ସଂକୋଚନ ଫ୍ରେମ୍‌ଗୁଡ଼ିକ, ଯାହା ରେକର୍ଡ, ପେଜ୍, ଏବଂ ସ୍ପିଲ୍ ଫାଇଲ୍ ପାଇଁ CRC32 ଅଖଣ୍ଡତା ଯାଞ୍ଚ ସହିତ LZ4 ଏନ୍‌କୋଡିଂ ପ୍ରଦାନ କରେ।
+geT46OX9MU52r48PrLVgEw ଛୋଟ ପେଲୋଡ୍ ଏବଂ ଅସଂକୋଚନଯୋଗ୍ୟ ପେଲୋଡ୍‌ଗୁଡ଼ିକୁ ଯଥାବସ୍ଥାରେ ସଂରକ୍ଷିତ କରାଯାଏ; ସଂକୋଚନରୁ ବାସ୍ତବରେ ଲାଭ ମିଳିଲେ ହିଁ ଏକ ଫ୍ରେମ୍ ଯୋଡ଼ାଯାଏ। ଫ୍ରେମ୍ ହେଡର୍‌ରେ ମୂଳ ଲମ୍ବ ଏବଂ IEEE CRC-32 ରେକର୍ଡ କରାଯାଏ। ଅନପ୍ୟାକ୍ କରିବାବେଳେ ମ୍ୟାଜିକ୍ ନମ୍ବର, ସଂସ୍କରଣ, ଲମ୍ବ ଏବଂ ଚେକସମ୍ ସମସ୍ତକୁ ଯାଞ୍ଚ କରାଯାଏ, ଯାହା ଟ୍ରଙ୍କେସନ୍ ଏବଂ କ୍ଷତିକୁ ଚିହ୍ନଟ କରେ। ଡିକମ୍ପ୍ରେସ୍‌କୃତ ଆଉଟପୁଟ୍‌ର ଡିଫଲ୍ଟ ସର୍ବାଧିକ ସୀମା 64 MiB ଅଟେ।
+tLrAksI3VZfL3rH03-F1Tw # ବ୍ୟବହାର
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg ଉଚ୍ଚ-ଆବୃତ୍ତି କଲ୍‌ଗୁଡ଼ିକ ପାଇଁ, ସେହି ବଫର୍‌କୁ ପୁନଃବ୍ୟବହାର କରନ୍ତୁ:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ଇଣ୍ଟରଫେସ୍
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: ଛୋଟ ପେଲୋଡ୍ ଏବଂ ଅସଂକୋଚନଯୋଗ୍ୟ ପେଲୋଡ୍‌ଗୁଡ଼ିକୁ ଯଥାବସ୍ଥାରେ ଫେରାଇ ଦିଆଯାଏ; ଫ୍ରେମ୍ ମ୍ୟାଜିକ୍ ନମ୍ବରରେ ଆରମ୍ଭ ହେଉଥିବା ରାଓ ପେଲୋଡ୍‌ଗୁଡ଼ିକୁ ସବୁବେଳେ ଫ୍ରେମ୍ କରାଯାଏ, ଯାହା ଦ୍ୱାରା ଏହି ଦୁଇ ରୂପକୁ ପୃଥକ କରାଯାଇପାରେ।
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: କଲ୍‌ର ବଫର୍‌ରେ ଲେଖେ ଏବଂ ଏକ ପୃଥକ `scratch` ମାଧ୍ୟମରେ ସଂକୋଚନ ବଫର୍‌କୁ ପୁନଃବ୍ୟବହାର କରେ; ସମାନ ଆକାରର ଡାଟାକୁ ବାରମ୍ବାର ସଂକୋଚନ କରିବାବେଳେ, ଏହା ଆଉ ବଫର୍‌କୁ ଶୂନ୍ୟ କରେ ନାହିଁ।
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ଅନଫ୍ରେମ୍‌କୃତ ଇନ୍‌ପୁଟ୍‌କୁ ସିଧାସଳଖ ବୋରୋ କରାଯାଏ; ଫ୍ରେମ୍‌କୃତ ଇନ୍‌ପୁଟ୍‌କୁ ଡିକମ୍ପ୍ରେସ୍ କରି ମାଲିକାନା ବାଇଟ୍ ଭାବରେ ଫେରାଇ ଦିଆଯାଏ।
+@README.md/fa/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ فریم‌های فشرده‌سازی تطبیقی که کدگذاری LZ4 را همراه با بررسی‌های یکپارچگی CRC32 برای رکوردها، صفحات و فایل‌های spill فراهم می‌کنند.
+geT46OX9MU52r48PrLVgEw داده‌های کوتاه و داده‌های غیرقابل فشرده‌سازی به‌صورت اصلی ذخیره می‌شوند؛ فریم تنها زمانی اضافه می‌شود که فشرده‌سازی واقعاً سودمندی داشته باشد. سرآیند فریم طول اصلی و CRC-32 استاندارد IEEE را ثبت می‌کند. هنگام بازپک، عدد جادویی، نسخه، طول و چک‌سامه همگی بررسی می‌شوند تا کوتاه‌شدگی و خرابی داده‌ها تشخیص داده شود. حداکثر پیش‌فرض برای خروجی بازپک‌شده 64 MiB است.
+tLrAksI3VZfL3rH03-F1Tw # نحوه استفاده
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg برای فراخوانی‌های با فرکانس بالا، از یک بافر واحد استفاده مجدد کنید:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # رابط
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: داده‌های کوتاه و داده‌های غیرقابل فشرده‌سازی به‌صورت اصلی بازگردانده می‌شوند؛ داده‌های خامی که با عدد جادویی فریم شروع می‌شوند همیشه فریم‌بندی می‌شوند تا دو حالت از یکدیگر قابل تشخیص باشند.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: داده‌ها را در بافر فراخواننده می‌نویسد و از طریق یک `scratch` جداگانه از بافر فشرده‌سازی استفاده مجدد می‌کند؛ هنگام فشرده‌سازی مکرر داده‌های هم‌اندازه، دیگر بافر را صفر نمی‌کند.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ورودی‌های فریم‌نشده مستقیماً به‌صورت قرضی بازگردانده می‌شوند؛ ورودی‌های فریم‌بندی‌شده بازپک و به‌صورت بایت‌های مالکانه بازگردانده می‌شوند.
+@README.md/am/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ አዳፕቲቭ የማጫኛ ፍሬሞች፣ ለመዝገቦች፣ ገጾች እና ስፒል ፋይሎች ከCRC32 የንጽህና ምርመራ ጋር የLZ4 ኢንኮዲንግን ያቀርባሉ።
+geT46OX9MU52r48PrLVgEw አጭር ጭነቶችና ሊጫኑ የማይችሉ ጭነቶች እንደሆኑ ይቀመጣሉ፤ ፍሬም የሚጨመረው ማጫን በእርግጥ ጥቅም ሲያስገኝ ብቻ ነው። የፍሬሙ ሄደር የመጀመሪያውን ርዝመትና IEEE CRC-32 ይመዘግባል። በማጥራት ጊዜ፣ የማጂክ ቁጥሩ፣ ስሪቱ፣ ርዝመቱና ቼክሰም በሙሉ ይረጋገጣሉ፣ ይህም ቁራጭነትንና ጉዳትን ይለያል። ለተጫነው ውጤት የነባሪ ከፍተኛው መጠን 64 MiB ነው።
+tLrAksI3VZfL3rH03-F1Tw # አጠቃቀም
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg ለከፍተኛ-የድግግሦይት ጥሪዎች፣ ተመሳሳይ ቡፈርን እንደገና ይጠቀሙ፦
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # መስገጊያ
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: አጭር ጭነቶችና ሊጫኑ የማይችሉ ጭነቶች እንደሆኑ ይመለሳሉ፤ በፍሬሙ ማጂክ ቁጥር የሚጀምሩ ጥሬ ጭነቶች ሁልጊዜ ፍሬም ይደረጋሉ፣ ይህም ሁለቱን ቅርጾች ለመለየት ያረጋግጣል።
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: ወደ ተጠቃሚው ቡፈር ይጽፋል እና የማጫን ቡፈሩን በተለየ `scratch` አማካይነት እንደገና ይጠቀማል፤ ተመሳሳይ መጠን ያላቸውን በተደጋጋሚ ሲጫን፣ ቡፈሩን እንደገና ዜሮ አያደርግም።
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ፍሬም ያልተደረገውን ግብዓት በቀጥታ ይወስዳል፤ ፍሬም የተደረገውን ግብዓት ደግሞ ይጫናል እና እንደ የተቀበለ ባይቶች ይመልሳል።
+@README.md/fr/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Trames de compression adaptative, offrant un encodage LZ4 avec des contrôles d'intégrité CRC32 pour les enregistrements, les pages et les fichiers de débordement.
+geT46OX9MU52r48PrLVgEw Les charges utiles courtes et non compressibles sont stockées telles quelles ; une trame n'est ajoutée que lorsque la compression apporte réellement un avantage. L'en-tête de la trame enregistre la longueur originale et le CRC-32 IEEE. Lors du dépaquetage, le nombre magique, la version, la longueur et la somme de contrôle sont tous vérifiés, permettant de détecter les troncatures et les corruptions. La valeur maximale par défaut pour la sortie décompressée est de 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Utilisation
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Pour les appels à haute fréquence, réutilisez le même tampon :
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interface
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive` : Les charges utiles courtes et non compressibles sont renvoyées telles quelles ; les charges utiles brutes commençant par le nombre magique de la trame sont toujours encapsulées dans une trame, garantissant que les deux formes peuvent être distinguées.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into` : Écrit dans le tampon de l'appelant et réutilise le tampon de compression via un tampon `scratch` distinct ; lors de la compression répétée de données de même taille, le tampon n'est plus remis à zéro.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack` : Les données non encapsulées dans une trame sont directement empruntées ; les données encapsulées dans une trame sont décompressées et renvoyées sous forme d'octets propriétaires.
+@README.md/sk/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptívne kompresné rámce poskytujúce kódovanie LZ4 s kontrolami integrity CRC32 pre záznamy, stránky a súbory preteku.
+geT46OX9MU52r48PrLVgEw Krátké náplne aj nekompresovateľné náplne sa ukladajú bez úprav; rámec sa pridá len vtedy, keď kompresia skutočne prináša výhodu. Hlavička rámca zaznamenáva pôvodnú dĺžku a IEEE CRC-32. Pri rozbaľovaní sa overia magické číslo, verzia, dĺžka aj kontrolný súčet, čím sa odhalí orezanie aj poškodenie. Predvolená maximálna hodnota dekomprimovaného výstupu je 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Použitie
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Pri vysokofrekvenčných volaniach opätovne používajte rovnaký buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Rozhranie
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Krátke náplne aj nekompresovateľné náplne sa vracajú bez úprav; surové náplne začínajúce magickým číslom rámca sa vždy zabalí do rámca, čím sa zabezpečí rozlíšenie oboch podôb.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Zápisuje do buffera volajúceho a opätovne využíva kompresný buffer prostredníctvom samostatného `scratch`; pri opakovanom komprimovaní rovnakej veľkosti už buffer nevynulováva.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Nerámcovaný vstup sa priamo požičiava; rámcovaný vstup sa dekomprimuje a vráti ako vlastnené bajty.
+@README.md/ca/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Frames de compressió adaptativa que proporcionen codificació LZ4 amb comprovacions d'integritat CRC32 per a registres, pàgines i fitxers de desbordament.
+geT46OX9MU52r48PrLVgEw Els payloads curts i els payloads incompressibles s'emmagatzemen tal qual; només s'afegeix un frame quan la compressió ofereix realment un benefici. L'encapçalament del frame registra la longitud original i el CRC-32 d'IEEE. En desempaquetar, es verifiquen el número màgic, la versió, la longitud i la suma de comprovació, cosa que permet detectar truncaments i corrupcions. El màxim predeterminat per a la sortida descomprimida és de 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Ús
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Per a crides d'alta freqüència, reutilitzeu el mateix búfer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interfície
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Els payloads curts i els payloads incompressibles es retornen tal qual; els payloads bruts que comencen amb el número màgic del frame sempre s'empaqueten en un frame, cosa que garanteix que es puguin distingir les dues formes.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Escriu en el búfer del cridador i reutilitza el búfer de compressió mitjançant un `scratch` separat; quan es comprimeix repetidament la mateixa mida, ja no reinicialitza el búfer a zero.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: La informació no empaquetada en un frame es retorna directament com a préstec; la informació empaquetada en un frame es descomprimeix i es retorna com a bytes propietat.
+@README.md/mn/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Адаптив шахалтын фреймүүд нь бүртгэл, хуудас, spill файлуудад LZ4 кодоос CRC32 бүрэн бүтэнгийн шалгалтаар хангана.
+geT46OX9MU52r48PrLVgEw Богино болон шахаж болохгүй ачааллуудыг хэвээр нь хадгална; шахалт үнэхээр ашигтай болсон тохиолдолд л фрейм нэмнэ. Фреймийн толгой нь анхны урт болон IEEE CRC-32-ыг бүртгэнэ. Салан задлах үед магийн тоо, хувилбар, урт, шалгах нийлбэр бүгдийг шалгаж, тасралт болон гэмтлийг илрүүлнэ. Салан задлагдсан гаралтын анхдагч дээд хязгаар нь 64 MiB байна.
+tLrAksI3VZfL3rH03-F1Tw # Хэрэглээ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Олон удаагийн дуудлагын тохиолдолд ижил буферыг дахин ашигла:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Интерфейс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Богино болон шахаж болохгүй ачааллуудыг хэвээр нь буцаана; фреймийн магийн тоогоор эхлэх түүхий ачааллуудыг заавал фреймчилнэ, ингэснээр хоёр хэлбэрийг ялган таньж болно.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Дуудлагчийн буферт бичиж, шахалтын буферыг тусдаа `scratch` буфераар дахин ашиглана; ижил хэмжээтэй өгөгдлийг давтан шаххалт хийхэд буферыг дахин тэгтэлгүй ажиллана.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Фреймчлээгүй оролтыг шууд зээлж авна; фреймчлэсэн оролтыг салан задлан эзэмшдэг байт болгон буцаана.
+@README.md/hy/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Հարմարվող կոմպրեսիայի շրջանակներ, որոնք ապահովում են LZ4 կոդավորում՝ CRC32 ամբողջականության ստուգումներով՝ գրառումների, էջերի և spill ֆայլերի համար։
+geT46OX9MU52r48PrLVgEw Կարճ և չկոմպրեսվող բեռները պահվում են անփոփոխ․ շրջանակ ավելացվում է միայն այն դեպքում, երբ կոմպրեսիան իսկապես օգուտ է տալիս։ Շրջանակի գլխավորումը գրանցում է սկզբնական երկարությունը և IEEE CRC-32-ը։ Տրոհման ժամանակ ստուգվում են՝ կախարդական թիվը, տարբերակը, երկարությունը և ստուգային գումարը, հայտնաբերելով կրճատումն ու վնասվածքը։ Թերմոքս ելքի լռելյայն առավելագույնը 64 MiB է։
+tLrAksI3VZfL3rH03-F1Tw # Օգտագործում
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Բարձր հաճախականությամբ կանչերի դեպքում վերօգտագործեք նույն բուֆերը․
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Միջերես
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`․ Կարճ և չկոմպրեսվող բեռները վերադարձվում են անփոփոխ․ շրջանակի կախարդական թվով սկսվող հում բեռները միշտ շրջանակավորվում են՝ ապահովելով երկու ձևերի տարբերակելիությունը։
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`․ Գրում է կանչողի բուֆերը և կոմպրեսիայի բուֆերը վերօգտագործում առանձին `scratch`-ի միջոցով․ նույն չափի տվյալները կրկնակի կոմպրեսելիս այլևս զրոյացնում չէ բուֆերը։
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`․ Ոչ շրջանակավորված մուտքը վերցվում է անմիջապես, իսկ շրջանակավորված մուտքը տրոհվում և վերադարձվում է որպես սեփական բայթեր։
+@README.md/nl/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptieve compressieframes die LZ4-codering met CRC32-integriteitscontroles bieden voor records, pagina's en spill-bestanden.
+geT46OX9MU52r48PrLVgEw Korte en niet-comprimeerbare payloads worden ongewijzigd opgeslagen; een frame wordt alleen toegevoegd wanneer compressie daadwerkelijk een voordeel oplevert. De frameheader bevat de oorspronkelijke lengte en IEEE CRC-32. Bij het uitpakken worden het magische getal, de versie, de lengte en de checksum allemaal geverifieerd, waardoor inkorting en corruptie worden gedetecteerd. De standaardmaximumwaarde voor de uitgepakte uitvoer is 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Gebruik
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Voor aanroepen met een hoge frequentie, hergebruik dezelfde buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interface
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Korte en niet-comprimeerbare payloads worden ongewijzigd geretourneerd; ruwe payloads die beginnen met het magische getal van het frame worden altijd omkaderd, zodat de twee vormen van elkaar te onderscheiden zijn.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Schrijft in de buffer van de aanroeper en hergebruikt de compressiebuffer via een aparte `scratch`; bij herhaaldelijk comprimeren van dezelfde grootte wordt de buffer niet opnieuw op nul gezet.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Niet-omkaderde invoer wordt rechtstreeks geleend; omkaderde invoer wordt uitgepakt en als eigen bytes geretourneerd.
+@README.md/ar/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # أيديب_فريم
+AAYqqWynjp6MvHlOm79ZpQ إطارات ضغط تكيفية، توفر ترميز LZ4 مع فحوصات سلامة CRC32 للسجلات والصفحات وملفات التسريب.
+geT46OX9MU52r48PrLVgEw تُخزَّن الحمولات القصيرة والحمولات غير القابلة للضغط كما هي؛ يُضاف إطار فقط عندما يحقق الضغط فائدة فعلية. يسجل رأس الإطار الطول الأصلي وIEEE CRC-32. عند فك التغليف، يتم التحقق من الرقم السحري والإصدار والطول والتحقق من المجموع، مما يكتشف الاقتطاع والتلف. الحد الأقصى الافتراضي للمخرجات المفككة الضغط هو 64 ميغابايت.
+tLrAksI3VZfL3rH03-F1Tw # الاستخدام
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg للاستدعاءات عالية التردد، أعد استخدام نفس المخزن المؤقت:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # الواجهة
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: تُرجع الحمولات القصيرة والحمولات غير القابلة للضغط كما هي؛ تُؤطر الحمولات الخام التي تبدأ بالرقم السحري للإطار دائمًا، مما يضمن إمكانية التمييز بين الشكلين.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: تكتب في مخزن المستدعي المؤقت وتعيد استخدام مخزن الضغط عبر `scratch` منفصل؛ عند ضغط نفس الحجم بشكل متكرر، لا تعود إلى تصفير المخزن.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: يتم استعارة المدخلات غير المؤطرة مباشرة؛ يتم فك ضغط المدخلات المؤطرة وإعادتها كبايتات مملوكة.
+@README.md/ms/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Bingkai pemampatan adaptif, menyediakan pengekodan LZ4 dengan pemeriksaan integriti CRC32 untuk rekod, halaman, dan fail limpahan.
+geT46OX9MU52r48PrLVgEw Muatan pendek dan muatan yang tidak boleh dimampatkan disimpan seadanya; bingkai hanya ditambah apabila pemampatan benar-benar memberikan manfaat. Pengepala bingkai merekodkan panjang asal dan IEEE CRC-32. Semasa penyahbungkusan, nombor ajaib, versi, panjang, dan jumlah semak semuanya disahkan, bagi mengesan pemendekan dan kerosakan. Had maksimum lalai untuk output yang dinyahmampatkan ialah 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Untuk panggilan berfrekuensi tinggi, guna semula penimbal yang sama:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Antara muka
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Muatan pendek dan muatan yang tidak boleh dimampatkan dikembalikan seadanya; muatan mentah yang bermula dengan nombor ajaib bingkai sentiasa dibingkaikan, bagi memastikan kedua-dua bentuk dapat dibezakan.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Menulis ke dalam penimbal pemanggil dan mengggunakan semula penimbal pemampatan melalui `scratch` yang berasingan; apabila memampatkan saiz yang sama secara berulang, ia tidak lagi menyifarkan semula penimbal tersebut.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Input yang tidak dibingkaikan dipinjam secara langsung; input yang dibingkaikan dinyahmampatkan dan dikembalikan sebagai bait milik.
+@README.md/ug/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ مۇتەكەمپىل سىقىش رامكىلىرى، رېكورتلار، بەتلەر ۋە سىپىل ھۆججەتلىرى ئۈچۈن LZ4 كودلاش بىلەن CRC32 پۈتۈنلۈك تەكشۈرۈشىنى تەمىنلەيدۇ.
+geT46OX9MU52r48PrLVgEw قىسقا يۈكلەر ۋە سىقىلمايدىغان يۈكلەر ئۆز ھالىتىدە ساقلىنىدۇ؛ سىقىش ھەقىقىي پايدا بەرگەندىلا رامكا قوشۇلىدۇ. رامكا باشلىقى ئەسلى ئۇزۇنلۇق ۋە IEEE CRC-32 نى خاتىرىلەيدۇ. ئېچىش جەريانىدا سېھىرلىك سان، نەشرى، ئۇزۇنلۇق ۋە تەكشۈرۈش نەتىجىسىنىڭ ھەممىسى تەكشۈرۈلۈپ، قىسقارتىلىش ۋە بۇزۇلۇش بايقالىدۇ. سىقىلغان چىقىرىشنىڭ كۆڭۈلدىكى ئەڭ يۇقىرى چېكى 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # ئىشلىتىش
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg يۇقىرى چاستوتىلىق چاقىرىشلاردا ئوخشاش بوفېرنى قايتا ئىشلىتىڭ:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ئارايۈز
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: قىسقا يۈكلەر ۋە سىقىلمايدىغان يۈكلەر ئۆز ھالىتىدە قايتۇرۇلىدۇ؛ رامكا سېھىرلىك سانى بىلەن باشلىنىدىغان خام يۈكلەر ھەمىشە رامكىلىنىدۇ، بۇ ئىككى شەكىلنى پەرقلەندۈرۈشكە كاپالەتلىك قىلىدۇ.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: چاقىرغۇچىنىڭ بوفېرىغا يازىدۇ ۋە ئايرىم `scratch` ئارقىلىق سىقىش بوفېرىنى قايتا ئىشلىتىدۇ؛ ئوخشاش چوڭلۇقتىكى سانلىق مەلۇماتلارنى تەكرار سىقىغاندا، بوفېرنى قايتا نۆلگە تەڭشەمەيدۇ.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: رامكىلانمىغان كىرگۈزۈش بىۋاسىتە قەرزگە ئېلىنىدۇ؛ رامكىلانغان كىرگۈزۈش سىقىلىپ ئېچىلىپ، ئىگىدارچىلىقتىكى بايتلار شەكلىدە قايتۇرۇلىدۇ.
+@README.md/et/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptiivsed kompressiooniraamid, mis pakuvad LZ4-kodeeringut koos CRC32 terviklikkusekontrollidega rekordite, lehekülgede ja ülekannefailide jaoks.
+geT46OX9MU52r48PrLVgEw Lühikesed ja komprimeerimatud kasuload salvestatakse muutumatuna; raam lisatakse ainult siis, kui kompressioon annab tegelikult kasu. Raami päises salvestatakse algne pikkus ja IEEE CRC-32. Pakkide lahutamisel kontrollitakse maagilist numbrit, versiooni, pikkust ja kontrollsummat, avastades kärpimist ja riket. Vaikimisi maksimaalne dekompressitud väljundi suurus on 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Kasutamine
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Sagedaste kõnede korral kasutage sama puhvrit uuesti:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Liides
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Lühikesed ja komprimeerimatud kasuload tagastatakse muutumatuna; toorkasuload, mis algavad raami maagilise numbriga, raamitakse alati, tagades, et neid kahte vormi saab eristada.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Kirjutab kõneleja puhvrisse ja kasutab kompressioonipuhvrit uuesti eraldi `scratch` puhvri kaudu; sama suurusega andmete korduval kompressimisel ei nullita puhvrit enam.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Raamimata sisu laenutatakse otse; raamitud sisu dekompressitakse ja tagastatakse omandatud baitidena.
+@README.md/ro/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Cadre de compresie adaptivă, care oferă codificare LZ4 cu verificări de integritate CRC32 pentru înregistrări, pagini și fișiere de spill.
+geT46OX9MU52r48PrLVgEw Pachetele scurte și cele necompresibile sunt stocate așa cum sunt; un cadru este adăugat doar atunci când compresia aduce efectiv un beneficiu. Antetul cadrului înregistrează lungimea originală și CRC-32 IEEE. La decompresie, numărul magic, versiunea, lungimea și checksum-ul sunt toate verificate, detectând trunchierea și coruperea. Valoarea implicită maximă pentru ieșirea decompresată este de 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Utilizare
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("sarcinile utile compresibile sunt încadrate"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Pentru apeluri de înaltă frecvență, reutilizați același buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interfață
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Pachetele scurte și cele necompresibile sunt returnate așa cum sunt; pachetele brute care încep cu numărul magic al cadrului sunt întotdeauna încadrate, asigurând că cele două forme pot fi distinse.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Scrie în buffer-ul apelantului și reutilizează buffer-ul de compresie printr-un `scratch` separat; atunci când se comprimă în mod repetat date de aceeași dimensiune, nu mai resetează buffer-ul la zero.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Intrarea neîncadrată este împrumutată direct; intrarea încadrată este decompresată și returnată ca octeți deținuți.
+@README.md/pa/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ ਅਨੁਕੂਲੀ ਸੰਕੁਚਨ ਫਰੇਮ, ਜੋ ਰਿਕਾਰਡਾਂ, ਪੰਨਿਆਂ ਅਤੇ ਸਪਿਲ ਫਾਈਲਾਂ ਲਈ CRC32 ਅਖੰਡਤਾ ਜਾਂਚਾਂ ਸਮੇਤ LZ4 ਐਨਕੋਡਿੰਗ ਪ੍ਰਦਾਨ ਕਰਦੇ ਹਨ।
+geT46OX9MU52r48PrLVgEw ਛੋਟੇ ਪੇਲੋਡ ਅਤੇ ਅਸੰਕੁਚਨਯੋਗ ਪੇਲੋਡ ਨੂੰ ਜਿਵੇਂ ਦੇ ਤਿਵੇਂ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ; ਫਰੇਮ ਕੇਵਲ ਉਦੋਂ ਹੀ ਜੋੜਿਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਸੰਕੁਚਨ ਤੋਂ ਵਾਸਤਵਿਕ ਲਾਭ ਮਿਲਦਾ ਹੈ। ਫਰੇਮ ਹੈਡਰ ਮੂਲ ਲੰਬਾਈ ਅਤੇ IEEE CRC-32 ਦਰਜ ਕਰਦਾ ਹੈ। ਅਨਪੈਕ ਕਰਨ ਵੇਲੇ, ਮੈਜਿਕ ਨੰਬਰ, ਵਰਜ਼ਨ, ਲੰਬਾਈ ਅਤੇ ਚੈਕਸਮ ਸਾਰਿਆਂ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਜਿਸ ਨਾਲ ਟਰੰਕੇਸ਼ਨ ਅਤੇ ਖਰਾਬੀ ਦਾ ਪਤਾ ਲੱਗ ਜਾਂਦਾ ਹੈ। ਡੀਕੰਪ੍ਰੈੱਸ ਕੀਤੇ ਆਉਟਪੁੱਟ ਲਈ ਡਿਫਾਲਟ ਅਧਿਕਤਮ ਸੀਮਾ 64 MiB ਹੈ।
+tLrAksI3VZfL3rH03-F1Tw # ਵਰਤੋਂ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg ਉੱਚ-ਆਵ੍ਰਿਤੀ ਵਾਲੇ ਕਾਲਾਂ ਲਈ, ਉਸੇ ਬਫ਼ਰ ਦਾ ਮੁੜ-ਉਪਯੋਗ ਕਰੋ:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ਇੰਟਰਫੇਸ
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: ਛੋਟੇ ਪੇਲੋਡ ਅਤੇ ਅਸੰਕੁਚਨਯੋਗ ਪੇਲੋਡ ਨੂੰ ਜਿਵੇਂ ਦੇ ਤਿਵੇਂ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਫਰੇਮ ਮੈਜਿਕ ਨੰਬਰ ਨਾਲ ਸ਼ੁਰੂ ਹੋਣ ਵਾਲੇ ਰਾਅ ਪੇਲੋਡਾਂ ਨੂੰ ਹਮੇਸ਼ਾ ਫਰੇਮ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਜਿਸ ਨਾਲ ਦੋਵਾਂ ਰੂਪਾਂ ਵਿਚਕਾਰ ਵੱਖਰਾਵਣਾ ਸੁਨਿਸ਼ਚਿਤ ਹੁੰਦਾ ਹੈ।
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: ਕਾਲਰ ਦੇ ਬਫ਼ਰ ਵਿੱਚ ਲਿਖਦਾ ਹੈ ਅਤੇ ਇੱਕ ਵੱਖਰੇ `scratch` ਰਾਹੀਂ ਸੰਕੁਚਨ ਬਫ਼ਰ ਦਾ ਮੁੜ-ਉਪਯੋਗ ਕਰਦਾ ਹੈ; ਇੱਕੋ ਆਕਾਰ ਦੇ ਡਾਟਾ ਨੂੰ ਵਾਰ-ਵਾਰ ਸੰਕੁਚਿਤ ਕਰਨ ਵੇਲੇ, ਇਹ ਬਫ਼ਰ ਨੂੰ ਮੁੜ ਸਿਫ਼ਰ ਨਹੀਂ ਕਰਦਾ।
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ਬਿਨਾਂ ਫਰੇਮ ਵਾਲਾ ਇਨਪੁੱਟ ਸਿੱਧਾ ਬੋਰੋ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਫਰੇਮ ਕੀਤਾ ਇਨਪੁੱਟ ਡੀਕੰਪ੍ਰੈੱਸ ਕਰਕੇ ਮਾਲਕੀ ਵਾਲੇ ਬਾਈਟਾਂ ਵਜੋਂ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+@README.md/he/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ מסגרות דחיסה אדפטיביות, המספקות קידוד LZ4 עם בדיקות תקינות CRC32 עבור רשומות, דפים וקבצי spill.
+geT46OX9MU52r48PrLVgEw עומסים קצרים ועומסים שאינם ניתנים לדחיסה מאוחסנים כפי שהם; מסגרת נוספת רק כאשר הדחיסה אכן מניבה יתרון. כותרת המסגרת רושמת את האורך המקורי ואת IEEE CRC-32. בעת הפענוח, מספר הקסם, הגרסה, האורך וסיכום הבדיקה כולם מאומתים, ומזהים קיצורים ונזקים. המקסימום המוגדר כברירת מחדל עבור הפלט הפוענך הוא 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # שימוש
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg לקריאות בתדירות גבוהה, חזרו על שימוש באותו בופר:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ממשק
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: עומסים קצרים ועומסים שאינם ניתנים לדחיסה מוחזרים כפי שהם; עומסים גולמיים המתחילים במספר הקסם של המסגרת תמיד ממוסגרים, כדי להבטיח שניתן להבחין בין שתי הצורות.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: כותב לבופר של הקורא ומחזיר את שימוש בבופר הדחיסה באמצעות `scratch` נפרד; כאשר דוחסים שוב ושוב נתונים באותו גודל, לא מאפס שוב את הבופר.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: קלט בלתי-ממוסגר נשאב ישירות; קלט ממוסגר מופענך ומוחזר כבתים בבעלות.
+@README.md/tr/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Uyarlanabilir sıkıştırma çerçeveleri; kayıtlar, sayfalar ve spill dosyaları için CRC32 bütünlük denetimleriyle birlikte LZ4 kodlaması sağlar.
+geT46OX9MU52r48PrLVgEw Kısa ve sıkıştırılamayan yükler olduğu gibi saklanır; yalnızca sıkıştırma gerçekten bir avantaj sağladığında bir çerçeve eklenir. Çerçeve başlığı orijinal uzunluğu ve IEEE CRC-32 değerini kaydeder. Ayrıştırma sırasında sihirli sayı, sürüm, uzunluk ve sağlama toplamı doğrulanarak kısaltma ve bozulma tespit edilir. Sıkıştırılmamış çıktı için varsayılan maksimum değer 64 MiB'dir.
+tLrAksI3VZfL3rH03-F1Tw # Kullanım
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Yüksek frekanslı çağrılar için aynı arabelleği yeniden kullanın:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Arayüz
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Kısa ve sıkıştırılamayan yükler olduğu gibi döndürülür; çerçeve sihirli sayısıyla başlayan ham yükler her zaman çerçevelenir, böylece iki biçim birbirinden ayırt edilebilir.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Çağıranın arabelleğine yazar ve sıkıştırma arabelleğini ayrı bir `scratch` aracılığıyla yeniden kullanır; aynı boyutta tekrar tekrar sıkıştırma yapıldığında arabelleği artık sıfırlamaz.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Çerçevelenmemiş girdi doğrudan ödünç alınır; çerçevelenmiş girdi ise sıkıştırması açılarak sahip olunan baytlar olarak döndürülür.
+@README.md/be/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Адаптыўныя кадры сціскання, якія забяспечваюць кадаванне LZ4 з праверкамі цэласнасці CRC32 для запісаў, старонак і файлаў перапаўнення.
+geT46OX9MU52r48PrLVgEw Кароткія і несціскальныя загрузкі захоўваюцца без змен; кадр дадаецца толькі тады, калі сцісканне сапраўды дае перавагу. У загалоўку кадра запісваюцца першапачатковая даўжыня і IEEE CRC-32. Падчас распакавання праверяюцца магічная лічба, версія, даўжыня і кантрольная сума, што дазваляе выявіць абразанне і пашкоджанне даных. Максімальны памер распакаваных даных па змаўчанні складае 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Выкарыстанне
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Пры высокачастотных выкліках паўторна выкарыстоўвайце той самы буфер:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Інтэрфейс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Кароткія і несціскальныя загрузкі вяртаюцца без змен; сырыя загрузкі, якія пачынаюцца з магічнай лічбы кадра, заўсёды афармляюцца ў кадр, што гарантуе магчымасць адрозніваць гэтыя два фарматы.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Запісвае даныя ў буфер выклікальніка і паўторна выкарыстоўвае буфер сціскання праз асобны `scratch`; пры шматразовым сцісканні даных аднаго і таго ж памеру буфер больш не анулюецца.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Неаформленыя ўводныя даныя вяртаюцца праз запазычанне; аформленыя ўводныя даныя распакоўваюцца і вяртаюцца як уласныя байты.
+@README.md/sq/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Korniza të kompresimit adaptiv, që ofrojnë kodim LZ4 me kontrolle integriteti CRC32 për rekordet, faqet dhe skedarët e derdhjes.
+geT46OX9MU52r48PrLVgEw Ngarkesat e shkurtra dhe ato të pakompresueshme ruhen siç janë; një kornizë shtohet vetëm kur kompresimi sjell vërtet një përfitim. Kryefjala e kornizës regjistron gjatësinë origjinale dhe CRC-32-në e IEEE-së. Gjatë çpaketimit, verifikohen numri magjik, versioni, gjatësia dhe kontrolli i shumës, duke zbuluar shkurtimin dhe dëmtimin. Vlera maksimale parazgjedhëse për daljen e çpaketuar është 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Përdorimi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Për thirrje me frekuencë të lartë, ripërdorni të njëjtin tamis:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Ndërfaqja
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Ngarkesat e shkurtra dhe ato të pakompresueshme kthehen siç janë; ngarkesat e papërpunuara që fillojnë me numrin magjik të kornizës kornizohen gjithmonë, duke siguruar që dy format të dallohen.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Shkruan në tamisin e thirrësit dhe ripërdor tamisin e kompresimit përmes një `scratch`-i të veçantë; kur kompresohet përsëri e njëjta madhësi, ai nuk e rzero më tamisin.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Hyrja e pakornizuar huazohet drejtpërdrejt; hyrja e kornizuar çpaketohet dhe kthehet si bajte të zotëruara.
+@README.md/th/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ เฟรมการบีบอัดแบบปรับตัว (Adaptive compression frames) ซึ่งให้การเข้ารหัส LZ4 พร้อมการตรวจสอบความสมบูรณ์ด้วย CRC32 สำหรับเรคคอร์ด หน้าข้อมูล และไฟล์ spill
+geT46OX9MU52r48PrLVgEw ข้อมูลขนาดสั้นและข้อมูลที่บีบอัดไม่ได้จะถูกจัดเก็บไว้ตามเดิม โดยจะเพิ่มเฟรมก็ต่อเมื่อการบีบอัดให้ผลดีจริงเท่านั้น ส่วนหัวของเฟรมจะบันทึกความยาวดั้งเดิมและค่า IEEE CRC-32 ไว้ เมื่อคลายการบีบอัด จะตรวจสอบทั้งค่า magic number, เวอร์ชัน, ความยาว และค่า checksum เพื่อตรวจจับการตัดทอนหรือความเสียหาย ค่าสูงสุดเริ่มต้นสำหรับผลลัพธ์หลังคลายการบีบอัดคือ 64 MiB
+tLrAksI3VZfL3rH03-F1Tw # การใช้งาน
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg สำหรับการเรียกใช้ที่มีความถี่สูง ให้ใช้บัฟเฟอร์เดิมซ้ำ:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # อินเทอร์เฟซ
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: ข้อมูลขนาดสั้นและข้อมูลที่บีบอัดไม่ได้จะถูกส่งคืนตามเดิม ส่วนข้อมูลดิบ (raw) ที่ขึ้นต้นด้วยค่า magic number ของเฟรมจะถูกห่อด้วยเฟรมเสมอ เพื่อให้มั่นใจว่าสามารถแยกแยะรูปแบบทั้งสองออกจากกันได้
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: เขียนข้อมูลลงในบัฟเฟอร์ของผู้เรียกใช้ และนำบัฟเฟอร์สำหรับบีบอัดกลับมาใช้ใหม่ผ่าน `scratch` ที่แยกต่างหาก เมื่อบีบอัดข้อมูลขนาดเดิมซ้ำๆ จะไม่มีการรีเซ็ตบัฟเฟอร์เป็นศูนย์อีกต่อไป
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ข้อมูลที่ไม่ได้ห่อด้วยเฟรมจะถูกยืมมาใช้งานโดยตรง ส่วนข้อมูลที่ห่อด้วยเฟรมจะถูกคลายการบีบอัดและส่งคืนในรูปแบบของ owned bytes
+@README.md/ka/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ ადაპტური კომპრესიის ჩარჩოები, რომლებიც უზრუნველყოფს LZ4 კოდირებას CRC32 მთლიანობის შემოწმებებით ჩანაწერების, გვერდებისა და გადაღვრის ფაილებისთვის.
+geT46OX9MU52r48PrLVgEw მოკლე და დაუკუმპრესირებელი მუხლები ინახება უცვლელად; ჩარჩო ემატება მხოლოდ მაშინ, როდესაც კომპრესია რეალურად მოგებას მოაქვს. ჩარჩოს თავსართში აღირიცხება თავდაპირველი სიგრძე და IEEE CRC-32. დაშლისას შემოწმდება მაგიური ნომერი, ვერსია, სიგრძე და შემოწმების თანხა, რითაც აღმოიჩნდება მოკვეთა და დაზიანება. დაშლილი გამომავალი მონაცემების ნაგულისხმევი მაქსიმუმი 64 MiB-ია.
+tLrAksI3VZfL3rH03-F1Tw # გამოყენება
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg მაღალი სიხშირის გამოძახებებისთვის გამოიყენეთ იგივე ბუფერი:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ინტერფეისი
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: მოკლე და დაუკუმპრესირებელი მუხლები უცვლელად დაბრუნდება; ჩარჩოს მაგიური ნომრით დაწყებული უშუალო მუხლები ყოველთვის ჩარჩოში მოთავსდება, რაც უზრუნველყოფს ამ ორი ფორმის განსხვავებას.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: წერს მომხმარებლის ბუფერში და კომპრესიის ბუფერს ხელახლა იყენებს ცალკეული `scratch` ბუფერის მეშვეობით; იმავე ზომის მონაცემების განმეორებით კომპრესირებისას ბუფერს აღარ აზიფრის.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ჩარჩოს გარეშე შემავალი მონაცემები პირდაპირ იბარება; ჩარჩოში მოთავსებული მონაცემები კი კომპრესიისგან გათავისუფლდება და საკუთრებაში არსებულ ბაიტებად დაბრუნდება.
+@README.md/ku/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Çarçoveyên kompresyona adaptev, ku ji bo tomaran, rûpelan û pelên spillê şîfrekirina LZ4 bi kontrolên yekgirtina CRC32 pêşkêş dikin.
+geT46OX9MU52r48PrLVgEw Barên kurt û barên ku nayên kompreskirin wek xwe tên hilanîn; tenê dema ku kompresyon bi rastî feydeyek peyda dike, çarçoveyek tê zêdekirin. Sernavê çarçoveyê dirêjahiya orîjînal û IEEE CRC-32 tomar dike. Di dema vekirina çarçoveyê de, hejmara efsanewî, guhertoyê, dirêjahî û checksum hemû tên piştrastkirin, bi vî awayî kurtbûn û xerabûn tên tespîtkirin. Herî zêdeya standard ji bo derana vekirî 64 MiB e.
+tLrAksI3VZfL3rH03-F1Tw # Bikaranîn
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Ji bo bangkirinên bi frekansa bilind, heman bufferê ji nû ve bi kar bînin:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Navrû
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Barên kurt û barên ku nayên kompreskirin wek xwe tên vegerandin; barên raw ên ku bi hejmara efsanewî ya çarçoveyê dest pê dikin her tim tên çarçovekirin, da ku her du form ji hev bên veqetandin.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Di buffera bangker de dinivîse û buffera kompresyonê bi rêya `scratch`eke cuda ji nû ve bi kar tîne; dema ku heman mezinahî bi berdewamî tê kompreskirin, êdî bufferê ji nû ve sifir nake.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Daneyên bêçarçove rasterast tên deynkirin; daneyên çarçovekirî tên dekompreskirin û wek byteyên xwedî tên vegerandin.
+@README.md/el/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Προσαρμοστικά πλαίσια συμπίεσης, που παρέχουν κωδικοποίηση LZ4 με ελέγχους ακεραιότητας CRC32 για εγγραφές, σελίδες και αρχεία αποφόρτισης.
+geT46OX9MU52r48PrLVgEw Τα σύντομα φορτία και τα μη συμπιέσιμα φορτία αποθηκεύονται ως έχουν· ένα πλαίσιο προστίθεται μόνο όταν η συμπίεση προσφέρει πραγματικό όφελος. Η κεφαλίδα του πλαισίου καταγράφει το αρχικό μήκος και το IEEE CRC-32. Κατά την αποσυσκευασία, επαληθεύονται ο μαγικός αριθμός, η έκδοση, το μήκος και το ελέγχειο αθροίσμα, ανιχνεύοντας περικοπές και καταπονήσεις. Το προεπιλεγμένο μέγιστο για την αποσυμπιεσμένη έξοδο είναι 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Χρήση
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Για κλήσεις υψηλής συχνότητας, επαναχρησιμοποιήστε το ίδιο buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Διασύνδεση
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Τα σύντομα φορτία και τα μη συμπιέσιμα φορτία επιστρέφονται ως έχουν· τα ωμά φορτία που αρχίζουν με τον μαγικό αριθμό του πλαισίου πλαισιώνονται πάντα, διασφαλίζοντας ότι οι δύο μορφές μπορούν να διακριθούν.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Γράφει στο buffer του καλούντος και επαναχρησιμοποιεί το buffer συμπίεσης μέσω ενός ξεχωριστού `scratch`· όταν συμπιέζεται επανειλημμένα το ίδιο μέγεθος, δεν μηδενίζει ξανά το buffer.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Η μη πλαισιωμένη είσοδος δανείζεται απευθείας· η πλαισιωμένη είσοδος αποσυμπιέζεται και επιστρέφεται ως οκτάδια ιδιοκτησίας.
+@README.md/tt/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Адаптив компрессия кадрлары — язмышлар, битләр һәм спил-файллар өчен CRC32 бөтенлек тикшерүләре белән LZ4 кодлавын тәэмин итә.
+geT46OX9MU52r48PrLVgEw Кыска һәм компрессияләнми торган йөкләнешләр үзгәрешсез саклана; кадр компрессия чынлап та файда китергәндә генә өстәлә. Кадр башлыгында башлангыч озынлык һәм IEEE CRC-32 теркәлә. Ачканда магик сан, версия, озынлык һәм тикшерү суммасы тикшерелә, бу кыскартылуны һәм бозылуны ачыклый. Декомпрессияләнгән чыгарылыш өчен стандарт максималь күләм — 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Куллану
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Еш чакырылулар өчен бер үк буферны яңадан кулланыгыз:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Интерфейс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Кыска һәм компрессияләнми торган йөкләнешләр үзгәрешсез кайтарыла; кадр магик саны белән башланган чып йөкләнешләр һәрвакыт кадрга салына, шуңа күрә ике форманы аерып була.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Чакыручы буферына яза һәм аерым `scratch` аша компрессия буферын яңадан куллана; бер үк зурлыктагы мәгълүматны кабат-кабат компрессияләгәндә, буферны нульгә кайтармый.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Кадрсыз кереш турыдан-туры буфердан алына; кадрлы кереш декомпрессияләнә һәм үзлеккә ия байтлар рәвешендә кайтарыла.
+@README.md/ckb/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ فریمەکانی پەستانی گونجاو، کە کۆدکردنی LZ4 لەگەڵ پشکنینەکانی تەواوی CRC32 بۆ ڕیکۆردەکان، پەڕەکان و فایلەکانی spill دابین دەکەن.
+geT46OX9MU52r48PrLVgEw بارگە کورتەکان و بارگەکانی ناپەستاندراو بە شێوەی خۆیان هەڵدەگیرێن؛ تەنها کاتێک فریمێک زیاد دەکرێت کە پەستاندن بەڕاستی سوودێکی بهێنێت. سەری فریم درێژیی ڕەسەن و IEEE CRC-32 تۆمار دەکات. لە کاتی هەڵوەشاندنەوە، ژمارەی جادویی، وەشان، درێژی و checksum هەموویان دەپشکنرێن، کە کورتبوونەوە و خراپبوون دەدۆزێتەوە. زۆرترین سنووری بنەڕەتی بۆ دەرچوونی هەڵوەشێنراو 64 MiBە.
+tLrAksI3VZfL3rH03-F1Tw # بەکارهێنان
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg بۆ بانگکردنی بەفڕکانسی بەرز، هەمان buffer دووبارە بەکاربهێنەنەوە:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ڕووکار
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: بارگە کورتەکان و بارگەکانی ناپەستاندراو بە شێوەی خۆیان دەگەڕێندرێنەوە؛ بارگە ڕاستەوخۆکانی کە بە ژمارەی جادویی فریم دەست پێ دەکەن هەمیشە فریم دەکرێن، بۆ دڵنیابوون لەوەی کە هەردوو شێوەکە لێک جیا بکرێنەوە.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: دەنووسێتە ناو bufferی بانگکەرەوە و bufferی پەستاندنی لە ڕێگەی `scratch`ێکی جیا دووبارە بەکاربهێنێنەوە؛ کاتێک هەمان قەبارە بەردەوام پەستاندەکرێت، چیتر bufferەکە سفر ناکاتەوە.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: هاتنی نافریمکراو ڕاستەوخە وەک قەرز وەردەگرن؛ هاتنی فریمکراو هەڵدەوەشێندرێتەوە و وەک بایتی خاوەندارێتی دەگەڕێندرێتەوە.
+@README.md/gd/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Frèamaichean comharrachaidh atharrachail, a’ toirt seachad còdachadh LZ4 le sgrùdaidhean slàinteachais CRC32 airson clàran, duilleagan agus faidhlean spill.
+geT46OX9MU52r48PrLVgEw Tha luchdan goirid agus luchdan nach gabh an comharrachadh air an stòradh mar a tha iad; chan eilear frèam a’ cur ris ach nuair a bheir an comharrachadh buannachd dha-rìribh. Tha ceann an fhràim a’ clàradh an fhaid thùsail agus IEEE CRC-32. Nuair a thèid mì-chruinneachadh, thèid an àireamh shìobhalta, an tionndadh, am fad agus an sgrùdadh-cinneasachaidh uile a dhearbhadh, a’ lorg gearradh agus millidh. Is e 64 MiB an àrd-ìre àbhaisteach airson toradh mì-chruinnichte.
+tLrAksI3VZfL3rH03-F1Tw # Cleachdadh
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Airson gairmean àrd-achainn, ath-chleachd an aon bhufair:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Eadar-aghaidh
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Thèid luchdan goirid agus luchdan nach gabh an comharrachadh a thilleadh mar a tha iad; thèid luchdan tùsail a thòisicheas leis an àireamh shìobhalta frèam a chur ann am frèam an-còmhnaidh, a’ dèanamh cinnteach gun gabh an dà chruth aithneachadh bho chèile.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Sgrìobhaidh e a-steach do bhufair an gairmiche agus ath-chleachdas e am bufair chomharrachaidh tro `scratch` fa leth; nuair a thèid an aon mheud a chomharrachadh a-rithist is a-rithist, cha tèid am bufair a neoniachadh a-rithist.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Thèid a-steach gun fhrèam a ghabhail os làimh gu dìreach; thèid a-steach le frèam a mhì-chruinneachadh agus a thilleadh mar bhaithean seilbhe.
+@README.md/zh-TW/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ 自適應壓縮框架，針對記錄、頁面與溢位檔案提供 LZ4 編碼及 CRC32 完整性檢查。
+geT46OX9MU52r48PrLVgEw 有效負載較短或無法壓縮的資料會原封不動地儲存；唯有當壓縮確實帶來效益時，才會新增框架。框架標頭會記錄原始長度與 IEEE CRC-32。解包時，會驗證魔術數字、版本、長度與校驗碼，以偵測截斷與損毀。預設解壓縮後的最大輸出大小為 64 MiB。
+tLrAksI3VZfL3rH03-F1Tw # 用法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg 對於高頻率的呼叫，請重複使用相同的緩衝區：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # 介面
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`：有效負載較短或無法壓縮的資料會原封不動地回傳；以框架魔術數字開頭的原始資料一律會被包裝成框架，以確保兩種形式能夠區分。
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`：將資料寫入呼叫者提供的緩衝區，並透過獨立的 `scratch` 緩衝區重複使用壓縮緩衝區；當反覆壓縮相同大小的資料時，不再將緩衝區重設為零。
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`：未包裝的輸入會直接以借用方式回傳；已包裝的輸入則會解壓縮後，以擁有所有權的位元組形式回傳。
+@README.md/ml/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ റെക്കോർഡുകൾ, പേജുകൾ, സ്പിൽ ഫയലുകൾ എന്നിവയ്ക്കായി CRC32 അഖണ്ഡതാ പരിശോധനകളോടുകൂടിയ LZ4 എൻകോഡിങ് നൽകുന്ന അഡാപ്റ്റീവ് കംപ്രഷൻ ഫ്രെയിമുകൾ.
+geT46OX9MU52r48PrLVgEw ചെറിയ പേലോഡുകളും കംപ്രസ് ചെയ്യാനാവാത്ത പേലോഡുകളും യഥാരൂപത്തിൽ സംഭരിക്കുന്നു; കംപ്രഷൻ ശരിക്കും നേട്ടം നൽകുമ്പോൾ മാത്രമാണ് ഒരു ഫ്രെയിം ചേർക്കുന്നത്. ഫ്രെയിം ഹെഡറിൽ യഥാർഥ ദൈർഘ്യവും IEEE CRC-32-ഉം രേഖപ്പെടുത്തുന്നു. അൺപാക്ക് ചെയ്യുമ്പോൾ മാജിക് നമ്പർ, വേർഷൻ, ദൈർഘ്യം, ചെക്ക്സം എന്നിവയെല്ലാം പരിശോധിച്ച് സ്ഥിരീകരിക്കുന്നതിനാൽ ട്രങ്കേഷനും കേടുപാടുകളും കണ്ടെത്താനാകും. ഡീകംപ്രസ് ചെയ്ത ഔട്ട്പുട്ടിനുള്ള ഡിഫോൾട്ട പരമാവധി 64 MiB ആണ്.
+tLrAksI3VZfL3rH03-F1Tw # ഉപയോഗം
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg ഇടയ്ക്കിടയ്ക്ക് നടത്തുന്ന കോളുകൾക്ക് അതേ ബഫർ പുനഃഉപയോഗിക്കുക:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ഇന്റർഫേസ്
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: ചെറിയ പേലോഡുകളും കംപ്രസ് ചെയ്യാനാവാത്ത പേലോഡുകളും യഥാരൂപത്തിൽ തിരികെ നൽകുന്നു; ഫ്രെയിം മാജിക് നമ്പർകൊണ്ട് ആരംഭിക്കുന്ന റാവ് പേലോഡുകൾ എല്ലായ്പ്പോഴും ഫ്രെയിം ചെയ്യപ്പെടുന്നതിനാൽ രണ്ട് രൂപങ്ങളും വേർതിരിച്ചറിയാനാകും.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: കോൾ ചെയ്യുന്നയാളുടെ ബഫറിലേക്ക് എഴുതുകയും പ്രത്യേക `scratch` വഴി കംപ്രഷൻ ബഫർ പുനഃഉപയോഗിക്കുകയും ചെയ്യുന്നു; ഒരേ വലുപ്പത്തിൽ ആവർത്തിച്ച് കംപ്രസ് ചെയ്യുമ്പോൾ ബഫർ വീണ്ടും പൂജ്യമാക്കുന്നില്ല.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ഫ്രെയിം ചെയ്യാത്ത ഇൻപുട്ട് നേരിട്ട് കടമെടുക്കുന്നു; ഫ്രെയിം ചെയ്ത ഇൻപുട്ട് ഡീകംപ്രസ് ചെയ്ത് ഉടമസ്ഥതയിലുള്ള ബൈറ്റുകളായി തിരികെ നൽകുന്നു.
+@README.md/ga/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Frámaí comhbhrúite adhartacha, a sholáthraíonn códú LZ4 le seiceálacha sláintíochta CRC32 do thaifid, leathanaigh agus comhaid spill.
+geT46OX9MU52r48PrLVgEw Stóráiltear luchtanna gearra agus luchtanna neamhchomhbhrúite mar atá; cuirtear fráma leis ach nuair a thugann an comhbhrú tairbhe dáiríre. Taifeadaíonn ceann an fhráma an fad bunaidh agus IEEE CRC-32. Ag díphacáil, deimhnítear an uimhir mhaighnéadach, an leagan, an fad agus an seiceáil-chomhcheangail go léir, rud a aithníonn gearrú agus damáiste. Is é 64 MiB an uasteorainn réamhshocraithe don aschur díphacáilte.
+tLrAksI3VZfL3rH03-F1Tw # Úsáid
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Le haghaidh glaoigh ardminicíochta, athúsáid an bhufar céanna:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Comhéadan
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Filleann sé luchtanna gearra agus luchtanna neamhchomhbhrúite mar atá; cuirtear fráma i gcónaí ar luchtanna bunaidh a thosaíonn le huimhir mhaighnéadach an fhráma, rud a chinntíonn gur féidir an dá fhoirm a idirdhealú.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Scríobhann sé isteach i mbufar an ghlaoigh agus athúsáideann sé an bufar comhbhrúite trí `scratch` ar leith; nuair a chomhbhrúitear an méid céanna arís agus arís eile, ní dhéanann sé nialasú ar an mbufar arís.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Glactar go díreach le hionchur gan fráma; déantar an t-ionchur le fráma a dhíphacáil agus a thabhairt ar ais mar bhaitheanna seolta.
+@README.md/id/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Frame kompresi adaptif, menyediakan pengodean LZ4 dengan pemeriksaan integritas CRC32 untuk rekaman, halaman, dan file spill.
+geT46OX9MU52r48PrLVgEw Payload pendek dan payload yang tidak dapat dikompresi disimpan apa adanya; frame hanya ditambahkan ketika kompresi benar-benar memberikan keuntungan. Header frame mencatat panjang asli dan IEEE CRC-32. Saat di-unpack, nomor magic, versi, panjang, dan checksum semuanya diverifikasi untuk mendeteksi pemotongan dan kerusakan. Batas maksimum default untuk output yang didekompresi adalah 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Untuk pemanggilan berfrekuensi tinggi, gunakan kembali buffer yang sama:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Antarmuka
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Payload pendek dan payload yang tidak dapat dikompresi dikembalikan apa adanya; payload mentah yang diawali nomor magic frame selalu dibungkus frame, sehingga kedua bentuk tersebut dapat dibedakan.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Menulis ke buffer pemanggil dan menggunakan kembali buffer kompresi melalui `scratch` terpisah; saat berulang kali mengompresi data berukuran sama, buffer tidak lagi di-nol-kan.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Input tanpa frame dipinjam langsung; input ber-frame didekompresi dan dikembalikan sebagai byte milik sendiri.
+@README.md/lo/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ ໂຄງກ່ອນການບີບອັດແບບປັບຕົວ, ໃຫ້ການເຂົ້າລະຫັດ LZ4 ພ້ອມການກວດສອບຄວາມຖືກຕ້ອງດ້ວຍ CRC32 ສຳລັບບັນທຶກ, ໜ້າ ແລະ ໄຟລ໌ spill.
+geT46OX9MU52r48PrLVgEw ຂໍ້ມູນທີ່ສັ້ນ ແລະ ຂໍ້ມູນທີ່ບີບອັດບໍ່ໄດ້ຈະຖືກເກັບໄວ້ເປັນແບບບໍ່ປ່ຽນແປງ; ໂຄງກ່ອນຈະຖືກເພີ່ມເຂົ້າກໍເມື່ອການບີບອັດໃຫ້ຜົນປະໂຫຍດແທ້ໆ. ຫົວໜ້າຂອງໂຄງກ່ອນຈະບັນທຶກຄວາມຍາວເດີມ ແລະ IEEE CRC-32. ເມື່ອແຕກໂພກ, ຈະກວດສອບທັງຕົວເລກມາຈິກ, ເວີຊັນ, ຄວາມຍາວ ແລະ ຈຸດກວດສອບ, ເຊິ່ງຊ່ວຍກວດພົບການຕັດຂາດ ແລະ ການເສຍຫາຍ. ຂະໜາດສູງສຸດໂດຍປົກກະຕິສຳລັບຜົນລັບທີ່ແຕກໂພກແມ່ນ 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # ການນຳໃຊ້
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg ສຳລັບການເອີ້ນໃຊ້ທີ່ມີຄວາມຖີ່ສູງ, ໃຫ້ນຳໃຊ້ບັບເຟີດຽວກັນຄືນໃໝ່:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ສ່ວນຕໍ່ໄຂ
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: ຂໍ້ມູນທີ່ສັ້ນ ແລະ ຂໍ້ມູນທີ່ບີບອັດບໍ່ໄດ້ຈະຖືກສົ່ງຄືນເປັນແບບບໍ່ປ່ຽນແປງ; ຂໍ້ມູນດິບທີ່ເລີ່ມຕົ້ນດ້ວຍຕົວເລກມາຈິກຂອງໂຄງກ່ອນຈະຖືກຫໍ່ເປັນໂຄງກ່ອນສະເໝີ, ເພື່ອຮັບປະກັນວ່າສອງຮູບແບບນີ້ສາມາດແຍກອອກຈາກກັນໄດ້.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: ຂຽນລົງໃນບັບເຟີຂອງຜູ້ເອີ້ນໃຊ້ ແລະ ນຳໃຊ້ບັບເຟີບີບອັດຄືນໃໝ່ຜ່ານ `scratch` ຕ່າງຫາກ; ເມື່ອບີບອັດຂໍ້ມູນຂະໜາດເທົ່າເດີມຊ້ຳໆ, ມັນຈະບໍ່ລຶບຂໍ້ມູນໃນບັບເຟີໃຫ້ເປັນສູນອີກຕໍ່ໄປ.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ຂໍ້ມູນທີ່ບໍ່ໄດ້ຫໍ່ເປັນໂຄງກ່ອນຈະຖືກຢືມມາໃຊ້ໂດຍກົງ; ຂໍ້ມູນທີ່ຫໍ່ເປັນໂຄງກ່ອນຈະຖືກແຕກໂພກ ແລະ ສົ່ງຄືນເປັນບາຍທີ່ເປັນຂອງຕົນເອງ.
+@README.md/tg/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Чорчӯбаҳои фишурдасозии мутобиқшаванда, ки рамзгузории LZ4-ро бо санҷишҳои якпорчагии CRC32 барои сабтҳо, саҳифаҳо ва файлҳои spill таъмин мекунанд.
+geT46OX9MU52r48PrLVgEw Борҳои кӯтоҳ ва борҳои фишурданамехӯранда ба шакли аслӣ нигоҳ дошта мешаванд; чорчӯба танҳо ҳангоме илова мешавад, ки фишурдасозӣ воқеан фоида диҳад. Сарлавҳаи чорчӯба дарозии аслӣ ва IEEE CRC-32-ро сабт мекунад. Ҳангоми ҷудо кардан, рақами ҷодуӣ, версия, дарозӣ ва контрол-маблағ ҳама санҷида шуда, буриш ва вайроншавиро ошкор мекунанд. Қимати пешфарзи ҳадди аксар барои баромади ҷудошуда 64 MiB аст.
+tLrAksI3VZfL3rH03-F1Tw # Истифода
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Барои талаботи дорои басомади баланд, ҳамон буферро аз нав истифода баред:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Интерфейс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Борҳои кӯтоҳ ва борҳои фишурданамехӯранда ба шакли аслӣ баргардонида мешаванд; борҳои аслӣ, ки бо рақами ҷодуии чорчӯба оғоз мешаванд, ҳамеша чорчӯбандошӣ мешаванд, то ду шакл аз ҳам фарқ карда тавонанд.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Ба буфери талабкунанда менависад ва буфери фишурдасозиро тавассути `scratch`-и алоҳида аз нав истифода мебарад; ҳангоми фишурдасозии такрории ҳамон андоза, дигар буферро ба сифр сифр намекунад.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Даромади бе чорчӯба мустақиман ба қарз гирифта мешавад; даромади чорчӯбандошӣ ҷудо карда шуда, ҳамчун байтҳои моликиятдор баргардонида мешавад.
+@README.md/as/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ অনুকূলীয় কম্প্ৰেছন ফ্ৰেমসমূহে ৰেকৰ্ড, পেজ আৰু স্পিল ফাইলৰ বাবে CRC32 অখণ্ডতা পৰীক্ষাসহ LZ4 এনকোডিং প্ৰদান কৰে।
+geT46OX9MU52r48PrLVgEw ছোট পেলোড আৰু অ-কম্প্ৰেছনযোগ্য পেলোডসমূহ যেনে-তেনে সঞ্চয় কৰা হয়; কম্প্ৰেছনে প্ৰকৃততে উপকাৰ দিলেহে এটা ফ্ৰেম যোগ কৰা হয়। ফ্ৰেম হেডাৰত মূল দৈৰ্ঘ্য আৰু IEEE CRC-32 ৰেকৰ্ড কৰা হয়। আনপেক কৰাৰ সময়ত মেজিক নম্বৰ, সংস্কৰণ, দৈৰ্ঘ্য আৰু চেকছাম সকলো পৰীক্ষা কৰা হয়, যাৰ ফলত ট্ৰাংকেচন আৰু ক্ষতি শনাক্ত হয়। ডিকম্প্ৰেছ কৰা আউটপুটৰ ডিফল্ট সৰ্বাধিক আকাৰ 64 MiB।
+tLrAksI3VZfL3rH03-F1Tw # ব্যৱহাৰ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg উচ্চ-আৱৃত্তিৰ কলৰ বাবে একে বাফাৰ পুনৰ ব্যৱহাৰ কৰক:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ইণ্টাৰফেচ
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: ছোট পেলোড আৰু অ-কম্প্ৰেছনযোগ্য পেলোডসমূহ যেনে-তেনে ঘূৰাই দিয়া হয়; ফ্ৰেম মেজিক নম্বৰেৰে আৰম্ভ হোৱা ৰাৱ পেলোডসমূহ সদায় ফ্ৰেম কৰা হয়, যাতে দুয়োটা ৰূপ পৃথক কৰিব পৰা যায়।
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: কলাৰৰ বাফাৰত লিখে আৰু পৃথক `scratch`-ৰ জৰিয়তে কম্প্ৰেছন বাফাৰ পুনৰ ব্যৱহাৰ কৰে; একে আকাৰৰ ডেটা বাৰে বাৰে কম্প্ৰেছ কৰাৰ সময়ত ই বাফাৰটো আকৌ শূন্য নকৰে।
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ফ্ৰেমবিহীন ইনপুট পোনপটীয়াকৈ বৰোকা কৰা হয়; ফ্ৰেমযুক্ত ইনপুট ডিকম্প্ৰেছ কৰি মালিকানাধীন বাইট হিচাপে ঘূৰাই দিয়া হয়।
+@README.md/kn/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ ಅಡಾಪ್ಟಿವ್ ಕಂಪ್ರೆಷನ್ ಫ್ರೇಮ್‌ಗಳು, ರೆಕಾರ್ಡ್‌ಗಳು, ಪುಟಗಳು ಮತ್ತು ಸ್ಪಿಲ್ ಫೈಲ್‌ಗಳಿಗೆ CRC32 ಅಖಂಡತಾ ಪರಿಶೀಲನೆಗಳೊಂದಿಗೆ LZ4 ಎನ್‌ಕೋಡಿಂಗ್ ಒದಗಿಸುತ್ತವೆ.
+geT46OX9MU52r48PrLVgEw ಸಣ್ಣ ಪೇಲೋಡ್‌ಗಳು ಮತ್ತು ಸಂಕುಚಿತಗೊಳಿಸಲಾಗದ ಪೇಲೋಡ್‌ಗಳನ್ನು ಅದೇ ರೀತಿಯಲ್ಲಿ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ; ಸಂಕುಚನವು ನಿಜವಾಗಿಯೂ ಪ್ರಯೋಜನ ನೀಡಿದಾಗ ಮಾತ್ರ ಫ್ರೇಮ್ ಸೇರಿಸಲಾಗುತ್ತದೆ. ಫ್ರೇಮ್ ಹೆಡರ್ ಮೂಲ ಉದ್ದ ಮತ್ತು IEEE CRC-32 ಅನ್ನು ದಾಖಲಿಸುತ್ತದೆ. ಅನ್‌ಪ್ಯಾಕ್ ಮಾಡುವಾಗ, ಮ್ಯಾಜಿಕ್ ಸಂಖ್ಯೆ, ಆವೃತ್ತಿ, ಉದ್ದ ಮತ್ತು ಚೆಕ್‌ಸಮ್ ಎಲ್ಲವನ್ನೂ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ, ಇದರಿಂದ ಕಡಿತ ಮತ್ತು ಹಾಳೆಯನ್ನು ಪತ್ತೆಹಚ್ಚಬಹುದು. ಡೀಕಂಪ್ರೆಸ್ ಮಾಡಿದ ಔಟ್‌ಪುಟ್‌ಗೆ ಡೀಫಾಲ್ಟ್ ಗರಿಷ್ಠ ಮೌಲ್ಯ 64 MiB ಆಗಿದೆ.
+tLrAksI3VZfL3rH03-F1Tw # ಬಳಕೆ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("ಸಂಕುಚಿತಗೊಳಿಸಬಹುದಾದ ಪೇಲೋಡ್‌ಗಳನ್ನು ಫ್ರೇಮ್ ಮಾಡಲಾಗಿರುತ್ತದೆ"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg ಹೆಚ್ಚಿನ ಆವರ್ತನದ ಕರಗಳಿಗಾಗಿ, ಅದೇ ಬಫರ್ ಅನ್ನು ಮರುಬಳಕೆ ಮಾಡಿ:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ಇಂಟರ್‌ಫೇಸ್
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: ಸಣ್ಣ ಪೇಲೋಡ್‌ಗಳು ಮತ್ತು ಸಂಕುಚಿತಗೊಳಿಸಲಾಗದ ಪೇಲೋಡ್‌ಗಳನ್ನು ಅದೇ ರೀತಿಯಲ್ಲಿ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ; ಫ್ರೇಮ್ ಮ್ಯಾಜಿಕ್ ಸಂಖ್ಯೆಯಿಂದ ಆರಂಭವಾಗುವ ರಾವ್ ಪೇಲೋಡ್‌ಗಳನ್ನು ಯಾವಾಗಲೂ ಫ್ರೇಮ್ ಮಾಡಲಾಗುತ್ತದೆ, ಇದರಿಂದ ಎರಡೂ ರೂಪಗಳನ್ನು ವಿಭೇದಿಸಬಹುದು.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: ಕರೆದಾರರ ಬಫರ್‌ಗೆ ಬರೆಯುತ್ತದೆ ಮತ್ತು ಪ್ರತ್ಯೇಕ `scratch` ಮೂಲಕ ಸಂಕುಚನ ಬಫರ್ ಅನ್ನು ಮರುಬಳಕೆ ಮಾಡುತ್ತದೆ; ಒಂದೇ ಗಾತ್ರವನ್ನು ಪದೇಪದೇ ಸಂಕುಚಿತಗೊಳಿಸುವಾಗ, ಅದು ಇನ್ನು ಮುಂದೆ ಬಫರ್ ಅನ್ನು ಮರು-ಶೂನ್ಯಗೊಳಿಸುವುದಿಲ್ಲ.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ಫ್ರೇಮ್ ಮಾಡದ ಇನ್‌ಪುಟ್ ಅನ್ನು ನೇರವಾಗಿ ಬೋರೋ ಮಾಡಲಾಗುತ್ತದೆ; ಫ್ರೇಮ್ ಮಾಡಿದ ಇನ್‌ಪುಟ್ ಅನ್ನು ಡೀಕಂಪ್ರೆಸ್ ಮಾಡಿ ಒಡೆತನದ ಬೈಟ್‌ಗಳಾಗಿ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ.
+@README.md/pt/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Quadros de compressão adaptativa, que fornecem codificação LZ4 com verificações de integridade CRC32 para registros, páginas e arquivos de spill.
+geT46OX9MU52r48PrLVgEw Carregamentos úteis curtos e incompressíveis são armazenados como estão; um quadro é adicionado apenas quando a compressão realmente gera um benefício. O cabeçalho do quadro registra o comprimento original e o CRC-32 da IEEE. Na descompactação, o número mágico, a versão, o comprimento e a soma de verificação são todos verificados, detectando truncamento e corrupção. O valor máximo padrão para a saída descompactada é de 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Para chamadas de alta frequência, reutilize o mesmo buffer:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interface
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Carregamentos úteis curtos e incompressíveis são retornados como estão; carregamentos úteis brutos que começam com o número mágico do quadro são sempre enquadrados, garantindo que as duas formas possam ser distinguidas.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Escreve no buffer do chamador e reutiliza o buffer de compressão por meio de um `scratch` separado; ao comprimir repetidamente o mesmo tamanho, ele não redefine mais o buffer para zero.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: A entrada não enquadrada é emprestada diretamente; a entrada enquadrada é descompactada e retornada como bytes próprios.
+@README.md/lt/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptyvieji kompresijos kadrai, užtikrinantys LZ4 kodavimą su CRC32 vientisumo patikromis įrašams, puslapiams ir išpylimo failams.
+geT46OX9MU52r48PrLVgEw Trumpi ir nekompresuojami duomenų kroviniai saugomi nepakeisti; kadras pridedamas tik tada, kai kompresija iš tiesų suteikia naudos. Kadro antraštėje užrašomas pradinis ilgis ir IEEE CRC-32. Išpakavimo metu patikrinami magiškas skaičius, versija, ilgis ir kontrolinė suma, taip aptinkant duomenų apkarpymą bei pažeidimus. Numatytasis didžiausias išpakavimo rezultatų dydis yra 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Naudojimas
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Dažnai atliekamiems kvietimams, naudokite tą patį buferį:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Sąsaja
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Trumpi ir nekompresuojami duomenų kroviniai grąžinami nepakeisti; pradiniai duomenų kroviniai, prasidedantys kadro magiškuoju skaičiumi, visada supakojami į kadrą, kad šios dvi formos galėtų būti atskirtos.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Duomenys rašomi į kviečiančiojo buferį, o kompresijos buferis per atskirą `scratch` yra panaudojamas iš naujo; pakartotinai kompresuojant to paties dydžio duomenis, buferis nebeatnaujinamas nuliais.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Nekadruoti duomenys tiesiogiai pasiskolinami; kadruoti duomenys išpakuojami ir grąžinami kaip nuosavi baitai.
+@README.md/sl/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptivni kompresijski okvirji, ki zagotavljajo LZ4 kodiranje s CRC32 preverjanjem celovitosti zapisov, strani in datotek prelivanja.
+geT46OX9MU52r48PrLVgEw Kratke in nestisljive vsebine se shranijo nespremenjene; okvir se doda le, ko kompresija dejansko prinese korist. V glavi okvirja sta zapisana prvotna dolžina in IEEE CRC-32. Ob razpakiranju se preverijo čarobna številka, različica, dolžina in kontrolna vsota, s čimer zaznamo skrajšanje in poškodbe. Privzeta največja velikost razpakiranih izhodnih podatkov je 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Uporaba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Pri pogostih klicih ponovno uporabite isti medpomnilnik:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Vmesnik
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Kratke in nestisljive vsebine se vrnejo nespremenjene; surove vsebine, ki se začnejo s čarobno številko okvirja, se vedno ovijejo v okvir, kar zagotavlja, da je mogoče obliki razlikovati.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Podatke zapiše v medpomnilnik kliceča in preko ločenega medpomnilnika `scratch` ponovno uporabi kompresijski medpomnilnik; pri ponovljeni kompresiji enake velikosti medpomnilnika ne ponovno izniči.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Nepakirani vhod se neposredno posodi; pakirani vhod se razpakira in vrne kot lastniški bajti.
+@README.md/uz/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Moslashuvchan siqish ramkalari; recordlar, sahifalar va spill-fayllar uchun LZ4 kodlash hamda CRC32 yaxlitlik tekshiruvlarini taʼminlaydi.
+geT46OX9MU52r48PrLVgEw Qisqa yuklamalar va siqib boʻlmaydigan yuklamalar oʻz holicha saqlanadi; ramka faqat siqish haqiqatan foyda keltirganda qoʻshiladi. Ramka boshliqida asl uzunlik va IEEE CRC-32 qayd etiladi. Ochish paytida sehirli son, versiya, uzunlik va tekshiruv yigʻindisi toʻliq tekshirilib, kesilish yoki buzilish aniqlanadi. Dekompressiya natijasi uchun standart maksimal hajm — 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Foydalanish
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Yuqori chast
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interfeys
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Qisqa va siqib boʻlmaydigan yuklamalar oʻz holicha qaytariladi; ramka sehriy raqami bilan boshlanadigan xom yuklamalar doimiy ramkalashgani uchun ikki shaklni farqlash taʼminlanadi.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Chaqiruvchi buferiga yozadi va alohida `scratch` orqali siqish buferidan qayta foydalanadi; bir xil oʻlchamdagi maʼlumotlarni takroran siqishda buferni endi qaytadan nolga tushirmaydi.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Ramkalanmagan kirish maʼlumoti bevosita qarzga olinadi; ramkalangan kirish maʼlumoti dekompressiya qilinib, egalikdagi baytlar sifatida qaytariladi.
+@README.md/ja/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ 適応圧縮フレーム。レコード、ページ、スピルファイルに対して、CRC32による整合性チェックを伴うLZ4エンコードを提供します。
+geT46OX9MU52r48PrLVgEw 短いペイロードや圧縮不能なペイロードはそのまま保存されます。フレームは、圧縮によって実際に利点が得られる場合にのみ追加されます。フレームヘッダーには元々の長さとIEEE CRC-32が記録されます。展開時には、マジックナンバー、バージョン、長さ、チェックサムがすべて検証され、切断や破損が検出されます。デフォルトの展開後出力の最大サイズは64 MiBです。
+tLrAksI3VZfL3rH03-F1Tw # 使用方法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg 高頻度で呼び出す場合は、同じバッファを再利用してください。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # インターフェース
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: 短いペイロードや圧縮不能なペイロードはそのまま返されます。フレームのマジックナンバーで始まる生ペイロードは常にフレーム化されるため、2つの形式を区別できます。
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: 呼び出し元のバッファに書き込み、別の`scratch`バッファを介して圧縮バッファを再利用します。同じサイズのデータを繰り返し圧縮する場合、バッファの再初期化は行われません。
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: フレーム化されていない入力はそのまま借用されます。フレーム化された入力は展開されて、所有バイトとして返されます。
+@README.md/pl/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptacyjne ramki kompresyjne, zapewniające kodowanie LZ4 z kontrolami integralności CRC32 dla rekordów, stron i plików przepełnienia.
+geT46OX9MU52r48PrLVgEw Krótkie ładunki oraz ładunki niekompresowalne są przechowywane bez zmian; ramka jest dodawana tylko wtedy, gdy kompresja faktycznie przynosi korzyść. Nagłówek ramki zapisuje oryginalną długość oraz sumę kontrolną IEEE CRC-32. Podczas rozpakowywania weryfikowane są numer magiczny, wersja, długość oraz suma kontrolna, co pozwala wykryć obcięcie i uszkodzenie danych. Domyślny maksymalny rozmiar danych po dekompresji wynosi 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Użycie
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg W przypadku wywołań o wysokiej częstotliwości należy ponownie wykorzystać ten sam bufor:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Interfejs
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Krótkie ładunki oraz ładunki niekompresowalne są zwracane bez zmian; surowe ładunki rozpoczynające się od numeru magicznego ramki są zawsze pakowane w ramkę, co zapewnia rozróżnienie obu form.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Zapisuje dane do bufora wywołującego i ponownie wykorzystuje bufor kompresji za pomocą osobnego bufora `scratch`; przy wielokrotnej kompresji danych o tym samym rozmiarze bufor nie jest ponownie zerowany.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Dane bez ramek są zwracane bezpośrednio jako dane pożyczone; dane w ramce są dekompresowane i zwracane jako własne bajty.
+@README.md/de/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptive Komprimierungsframes, die LZ4-Kodierung mit CRC32-Integritätsprüfungen für Datensätze, Seiten und Spill-Dateien bereitstellen.
+geT46OX9MU52r48PrLVgEw Kurze und nicht komprimierbare Nutzdaten werden unverändert gespeichert; ein Frame wird nur dann hinzugefügt, wenn die Komprimierung tatsächlich einen Vorteil bringt. Der Frame-Header dokumentiert die ursprüngliche Länge sowie die IEEE CRC-32. Beim Entpacken werden die Magic Number, Version, Länge und Prüfsumme vollständig überprüft, wodurch Verkürzungen und Beschädigungen erkannt werden. Die standardmäßige Obergrenze für die dekomprimierte Ausgabe beträgt 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Verwendung
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Für Aufrufe mit hoher Frequenz denselben Puffer wiederverwenden:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Schnittstelle
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Kurze und nicht komprimierbare Nutzdaten werden unverändert zurückgegeben; rohe Nutzdaten, die mit der Frame-Magic-Number beginnen, werden stets in einen Frame verpackt, um sicherzustellen, dass die beiden Formen unterscheidbar sind.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Schreibt in den Puffer des Aufrufers und verwendet den Kompressionspuffer über einen separaten `scratch`-Puffer wiederverwendend; bei wiederholter Komprimierung gleicher Größe wird der Puffer nicht mehr auf null gesetzt.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Nicht gerahmte Eingaben werden direkt als Borrowed zurückgegeben; gerahmte Eingaben werden dekomprimiert und als Owned-Bytes zurückgegeben.
+@README.md/ru/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Адаптивные сжатые кадры, обеспечивающие кодирование LZ4 с проверками целостности CRC32 для записей, страниц и файлов спилла.
+geT46OX9MU52r48PrLVgEw Короткие и несжимаемые данные сохраняются в неизменном виде; кадр добавляется только тогда, когда сжатие действительно даёт преимущество. Заголовок кадра содержит исходную длину и значение IEEE CRC-32. При распаковке проверяются магическое число, версия, длина и контрольная сумма, что позволяет обнаружить усечение и повреждение данных. Максимальный размер распакованных данных по умолчанию составляет 64 МиБ.
+tLrAksI3VZfL3rH03-F1Tw # Использование
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg При частых вызовах повторно используйте один и тот же буфер:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Интерфейс
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Короткие и несжимаемые данные возвращаются в неизменном виде; необработанные данные, начинающиеся с магического числа кадра, всегда оборачиваются в кадр, что позволяет различать эти два формата.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Записывает данные в буфер вызывающего кода и повторно использует буфер сжатия через отдельный параметр `scratch`; при многократном сжатии данных одного и того же размера буфер больше не обнуляется.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Некадрированные данные возвращаются как заимствованные; кадрированные данные декомпрессируются и возвращаются как собственные байты.
+@README.md/hi/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ अनुकूली संपीड़न फ़्रेम, जो रिकॉर्ड, पेज और स्पिल फ़ाइलों के लिए CRC32 अखंडता जाँच के साथ LZ4 एन्कोडिंग प्रदान करते हैं।
+geT46OX9MU52r48PrLVgEw छोटे पेलोड और असंपीड़नीय पेलोड को जैसे के वैसे ही संग्रहीत किया जाता है; एक फ़्रेम केवल तभी जोड़ा जाता है जब संपीड़न से वास्तव में लाभ होता है। फ़्रेम हेडर मूल लंबाई और IEEE CRC-32 को रिकॉर्ड करता है। अनपैक करने पर, मैजिक नंबर, संस्करण, लंबाई और चेकसम सभी की जाँच की जाती है, जिससे कटौती और भ्रष्टाचार का पता चलता है। डीकंप्रेस्ड आउटपुट के लिए डिफ़ॉल्ट अधिकतम सीमा 64 MiB है।
+tLrAksI3VZfL3rH03-F1Tw # उपयोग
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg उच्च-आवृत्ति वाले कॉल के लिए, उसी बफ़र का पुन: उपयोग करें:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # इंटरफ़ेस
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: छोटे पेलोड और असंपीड़नीय पेलोड को जैसे के वैसे ही वापस किया जाता है; फ़्रेम मैजिक नंबर से शुरू होने वाले रॉ पेलोड को हमेशा फ़्रेम किया जाता है, जिससे दोनों रूपों में अंतर करना सुनिश्चित होता है।
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: कॉलर के बफ़र में लिखता है और एक अलग `scratch` के माध्यम से संपीड़न बफ़र का पुन: उपयोग करता है; जब एक ही आकार को बार-बार संपीड़ित किया जाता है, तो यह बफ़र को फिर से शून्य नहीं करता है।
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: अनफ़्रेम किए गए इनपुट को सीधे बॉरो किया जाता है; फ़्रेम किए गए इनपुट को डीकंप्रेस किया जाता है और स्वामित्व वाले बाइट्स के रूप में वापस किया जाता है।
+@README.md/my/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ ညွှိမ်တင်နိုင်သော ညှစ်ထုတ် ဖရိမ်များ၊ မှတ်တမ်းများ၊ စာမျက်နှာများနှင့် spill ဖိုင်များအတွက် LZ4 encoding နှင့် CRC32 integrity check ပါဝင်ပါသည်။
+geT46OX9MU52r48PrLVgEw အလျားတိုသော payload များနှင့် ညှစ်ထုတ်၍မရသော payload များကို မူလအတိုင်းသိမ်းဆည်းထားသည်။ ညှစ်ထုတ်ခြင်းမှ အမှန်တကယ်အကျိုးရှိမှသာ ဖရိမ်တစ်ခု ထည့်သွင်းသည်။ ဖရိမ်ခေါင်းစဉ်တွင် မူလအလျားနှင့် IEEE CRC-32 ကို မှတ်တမ်းတင်ထားသည်။ ဖွင့်ဖော်သည့်အခါ magic number၊ ဗားရှင်း၊ အလျားနှင့် checksum တို့အားလုံးကို စစ်ဆေးကာ ဖြတ်တောက်မှုနှင့် ပျက်စီးမှုများကို ရှာဖွေတတ်သည်။ ဖွင့်ဖော်ပြီးနောက် ထွက်ပေါ်လာသော ဒေတာအတွက် default အများဆုံးမှာ 64 MiB ဖြစ်သည်။
+tLrAksI3VZfL3rH03-F1Tw # အသုံးပြုပုံ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg မြန်နှုန်းမြင့် ခေါ်ဆိုမှုများအတွက် buffer တစ်ခုတည်းကို ပြန်လည်အသုံးပြုပါ-
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # အင်တာဖေ့စ်
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: အလျားတိုသော payload များနှင့် ညှစ်ထုတ်၍မရသော payload များကို မူလအတိုင်း ပြန်လည်ပေးအပ်သည်။ ဖရိမ် magic number ဖြင့် စတင်သော raw payload များကို ဖရိမ်ပုံစံဖြင့် အမြဲထည့်သွင်းထားသဖြင့် ပုံစံနှစ်မျိုးကို ခွဲခြားနိုင်သည်။
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: ခေါ်ဆိုသူ၏ buffer ထဲသို့ ရေးသွင်းပြီး သီးခြား `scratch` ကို အသုံးပြု၍ ညှစ်ထုတ် buffer ကို ပြန်လည်အသုံးပြုသည်။ အရွယ်အစားတူညီသည်ကို အကြိမ်ကြိမ် ညှစ်ထုတ်သည့်အခါ buffer ကို ပြန်လည်သုညပြုတော့မည်မဟုတ်ပါ။
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ဖရိမ်မပါသော input ကို မူလအတိုင်း borrow လုပ်သည်။ ဖရိမ်ပါသော input ကို ဖွင့်ဖော်ပြီး owned bytes အဖြစ် ပြန်လည်ပေးအပ်သည်။
+@README.md/te/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ అనుకూల కంప్రెషన్ ఫ్రేమ్‌లు, రికార్డులు, పేజీలు మరియు స్పిల్ ఫైల్‌ల కోసం CRC32 ఇంటిగ్రిటీ చెక్‌లతో కూడిన LZ4 ఎన్‌కోడింగ్‌ను అందిస్తాయి.
+geT46OX9MU52r48PrLVgEw చిన్న పేలోడ్‌లు మరియు కంప్రెస్ చేయలేని పేలోడ్‌లు అలాగే నిల్వ చేయబడతాయి; కంప్రెషన్ నిజంగా ప్రయోజనాన్ని ఇచ్చినప్పుడు మాత్రమే ఒక ఫ్రేమ్ జోడించబడుతుంది. ఫ్రేమ్ హెడర్ అసలు పొడవు మరియు IEEE CRC-32ను నమోదు చేస్తుంది. అన్‌ప్యాక్ చేసేటప్పుడు మ్యాజిక్ నంబర్, వెర్షన్, పొడవు మరియు చెక్‌సమ్ అన్నీ ధృవీకరించబడి, ట్రంకేషన్ మరియు కరప్షన్‌లు గుర్తించబడతాయి. డీకంప్రెస్ చేసిన అవుట్‌పుట్ కోసం డిఫాల్ట్ గరిష్ఠ పరిమితి 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # వినియోగం
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg అధిక-ఫ్రీక్వెన్సీ కాల్‌ల కోసం, అదే బఫర్‌ను పునఃఉపయోగించండి:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ఇంటర్‌ఫేస్
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: చిన్న పేలోడ్‌లు మరియు కంప్రెస్ చేయలేని పేలోడ్‌లు అలాగే తిరిగి ఇవ్వబడతాయి; ఫ్రేమ్ మ్యాజిక్ నంబర్‌తో ప్రారంభమయ్యే రా పేలోడ్‌లు ఎల్లప్పుడూ ఫ్రేమ్ చేయబడతాయి, తద్వారా రెండు రూపాలను వేరు చేయడం సాధ్యమవుతుంది.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: కాలర్ బఫర్‌లోకి రాసి, వేరుగా ఉన్న `scratch` ద్వారా కంప్రెషన్ బఫర్‌ను పునఃఉపయోగిస్తుంది; ఒకే పరిమాణాన్ని పదేపదే కంప్రెస్ చేసేటప్పుడు, బఫర్‌ను మళ్లీ సున్నా చేయదు.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: ఫ్రేమ్ చేయని ఇన్‌పుట్‌ను నేరుగా బోరోయ్ చేయబడుతుంది; ఫ్రేమ్ చేసిన ఇన్‌పుట్ డీకంప్రెస్ చేయబడి యాజమాన్యంలోని బైట్‌లుగా తిరిగి ఇవ్వబడుతుంది.
+@README.md/fi/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ Adaptiiviset pakkauskehykset, jotka tarjoavat LZ4-koodauksen CRC32-integriteettitarkistuksilla tietueille, sivuille ja spill-tiedostoille.
+geT46OX9MU52r48PrLVgEw Lyhyt ja puristumattomat hyötykuormat tallennetaan sellaisinaan; kehys lisätään vain, kun pakkaaminen todella tuottaa hyötyä. Kehyksen otsikkoon tallennetaan alkuperäinen pituus ja IEEE CRC-32. Purettaessa tarkistetaan taikamäärä, versio, pituus ja tarkistussumma, mikä havaitsee katkeamisen ja korruptoitumisen. Puretun tulosteen oletusarvoinen enimmäiskoko on 64 MiB.
+tLrAksI3VZfL3rH03-F1Tw # Käyttö
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg Tiheästi toistuvissa kutsuissa käytä samaa puskuria uudelleen:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # Käyttöliittymä
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: Lyhyet ja puristumattomat hyötykuormat palautetaan sellaisinaan; kehyksen taikamäärällä alkavat raakahyötykuormat kehystetään aina, jotta kaksi muotoa voidaan erottaa toisistaan.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: Kirjoittaa kutsujan puskuriin ja käyttää pakkauspuskuria uudelleen erillisen `scratch`-puskurin kautta; kun samankokoista dataa pakataan toistuvasti, puskuria ei enää nollata uudelleen.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: Kehystämätön syöte lainataan suoraan; kehystetty syöte puretaan ja palautetaan omistettuina tavuina.
+@README.md/gu/nlDhwOayo7ZWpp6A1hgMJA
+OWVbfaKDFJcf409XGVA43g # anydb_frame
+AAYqqWynjp6MvHlOm79ZpQ અનુકૂલી સંકોચન ફ્રેમો, જે રેકોર્ડ્સ, પેજો અને સ્પિલ ફાઇલો માટે CRC32 અખંડતા ચકાસણીઓ સાથે LZ4 એન્કોડિંગ પૂરું પાડે છે.
+geT46OX9MU52r48PrLVgEw ટૂંકા પેલોડ અને સંકોચન-અયોગ્ય પેલોડને જેમના તેમ સંગ્રહિત કરવામાં આવે છે; ફ્રેમ ત્યારે જ ઉમેરવામાં આવે છે જ્યારે સંકોચનથી ખરેખર લાભ થાય. ફ્રેમ હેડરમાં મૂળ લંબાઈ અને IEEE CRC-32 નોંધાય છે. અનપૅક કરતી વખતે મેજિક નંબર, વર્ઝન, લંબાઈ અને ચેકસમ – તમામની ચકાસણી થાય છે, જેનાથી ટ્રંકેશન અને બગાડનો પતો લાગે છે. ડીકમ્પ્રેસ્ડ આઉટપુટ માટેની ડિફૉલ્ટ મહત્તમ મર્યાદા 64 MiB છે.
+tLrAksI3VZfL3rH03-F1Tw # ઉપયોગ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pce8zTQAAS3SuWr6cZ4c9A use anydb_frame::{Frame, FrameBody};
+l1ldK-_SkI82hOswuyUPfQ let raw = vec![7u8; 256 * 1024];
+ddIcn3aNh1Ev7HuCw91uXA let packed = Frame::pack_adaptive(&raw).expect("pack");
+8w29IpwTKR6XwWOGxk0GyQ assert!(packed.len() < raw.len());
+fjcfchw5Lk5z_zM19PRgcQ match Frame::unpack(&packed).expect("unpack") {
+2YiXqYJhKOJfSaG5hlz9Eg FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
+NDirs0amODsfrauUlyC_uA FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
+j9puHgaNvpb1sY_XsgqlVw ```
+_wj34D61E6ZErHDbOvtfzg ઊંચી આવૃત્તિવાળા કૉલ્સ માટે, એક જ બફરનો પુનઃઉપયોગ કરો:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+tO7-U3j59Nd-yLBJzR6VIg use anydb_frame::Frame;
+fWBrW290i6novuqM2ydEjg let mut out = Vec::new();
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+auil2wVBAAjc2xDS6LPSHQ Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
+j9puHgaNvpb1sY_XsgqlVw ```
+hDM6SRwmW4aOlg3GP7_v8A # ઇન્ટરફેસ
+qPJXNtuM_lXkcxt5W80nGQ `Frame::pack_adaptive`: ટૂંકા પેલોડ અને સંકોચન-અયોગ્ય પેલોડને જેમના તેમ પાછા આપવામાં આવે છે; ફ્રેમ મેજિક નંબરથી શરૂ થતા રૉ પેલોડને હંમેશાં ફ્રેમ કરવામાં આવે છે, જેથી બંને સ્વરૂપો વચ્ચે તફાવત કરી શકાય.
+dlbQjAobG2QitLxwA49TtQ `Frame::pack_adaptive_into`: કૉલરના બફરમાં લખે છે અને અલગ `scratch` દ્વારા સંકોચન બફરનો પુનઃઉપયોગ કરે છે; સમાન કદ ધરાવતા ડેટાને વારંવાર સંકોચતી વખતે, તે બફર ફરીથી શૂન્ય કરતું નથી.
+BhQ0UBDZOGhhSAjSJJBc7g `Frame::unpack`: અફ્રેમ્ડ ઇનપુટને સીધું જ બોરો કરવામાં આવે છે; ફ્રેમ્ડ ઇનપુટને ડીકમ્પ્રેસ કરીને ઓન્ડ બાઇટ્સ તરીકે પાછું આપવામાં આવે છે.

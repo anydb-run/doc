@@ -1,10 +1,10 @@
 # anydb_expr
 
-Jedro za izračun skalarne izraze v anydb.
+Jedro skalarnih izrazov za čisto izračunavanje v anydb.
 
-Izrazi se kompilirajo v ravne rezine `ExprIr`; ena in ista IR poganja tako vrednotanje enega vrstica brez alokacije kot mikropartijsko stolpčno vrednotanje na osnovi `fearless_simd`. Vgrajene funkcije pokrivajo pogosto uporabljene skalarne funkcije PostgreSQL 19, razširjene celoštevilske tipe in JSONB.
+Izrazi se prevedejo v ravno rezino `ExprIr`; isti IR poganja tako vrednotenje posamezne vrstice brez dodeljevanja pomnilnika kot stolpčno vrednotenje mikropaketov na osnovi `fearless_simd`. Vgrajene funkcije zajemajo pogoste skalarne tipe PostgreSQL 19, razširjena cela števila in JSONB.
 
-Ne odvisi od analizatorja, imenika ali shranjevalnega mehanizma ter lahko deluje brez povezave, brez povezave z zbirko podatkov.
+Nima odvisnosti od razčlenjevalnika, kataloga ali shranjevalnega mehanizma in lahko deluje tudi brez povezave s podatkovno zbirko.
 
 ## Uporaba
 
@@ -12,7 +12,7 @@ Ne odvisi od analizatorja, imenika ali shranjevalnega mehanizma ter lahko deluje
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstantni izraz: 2 + 3, neposredno nastanjen v samo za branje segmentu.
+// Konstantni izraz: 2 + 3, ki leži neposredno v segmentu samo za branje.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Zlaganje konstant se konča že med kompilacijo.
+// Zlaganje konstant se izvede že v času prevajanja.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Vrednotanje enega vrstica: vrednosti stolpcev zagotavlja kontekst vrednotenja.
+// Vrednotenje posamezne vrstice: vrednosti stolpcev zagotavlja evalvacijski kontekst.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Stolpčno vrednotanje: ena in ista IR filtrira mikropartije in posodablja vektor izbora.
+// Stolpčno vrednotenje: isti IR filtrira mikropaket in posodobi vektor izbire.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Celoten primer je v `examples/expr.rs`.
+Za celoten primer glejte `examples/expr.rs`.
 
 ## Značilnosti
 
-Privzeto ni omogočena nobena dialektična značilnost; kompilirajo se le skalarne jedro, neodvisne od dialekta, in semantika PostgreSQL.
+Privzeto ni omogočena nobena funkcija dialekta; prevedena sta samo dialektno neodvisno jedro skalarnih izrazov in semantika PostgreSQL.
 
-- `pg`: Semantika PostgreSQL in odločanje o spuščenem izračunu.
-- `mariadb`: Aritmetika MariaDB, `ENUM`/`SET`, `YEAR`, pretvorbe vektorskega besedila, JSON in modul `MATCH AGAINST`.
-- `oracle`: Oraclejeve posebne funkcije, vključno z `NVL`, `DECODE`, `TO_CHAR`, datumskimi in regularnimi vejami.
+- `pg`: Semantika PostgreSQL in določanje potiskanja navzdol.
+- `mariadb`: Aritmetika MariaDB, `ENUM`/`SET`, `YEAR`, pretvorba vektorskega besedila, JSON in modul `MATCH AGAINST`.
+- `oracle`: Oraclejeve posebne funkcije, vključno z `NVL`, `DECODE`, `TO_CHAR`, ter veje za datume in regularne izraze.
 
-Vsak zgornji crate omogoči le dialekt, ki ga dejansko vrednoti, zato Valkey in gradnja nadzorne ploskve ne kompilirata izrazov SQL-dialektov.
+Vsak nadrejeni paket omogoča samo tiste dialekte, ki jih dejansko ovrednoti; zato gradnje Valkeyja in nadzorne ploskve ne kompilirajo izrazov SQL-dialektov.
 
 ## Vmesniki
 
-- `ExprIr`, `ExprId`, `ExprNode`: Ravno drevo izrazov, pri katerem so vozlišča in parametri shranjeni v dveh rezinah; podpira konstante `'static const` in zlaganje med kompilacijo.
-- `EvalCtx`, `eval_row`: Vrednotanje enega vrstica, ki iterativno izvaja z uporabo fiksnih okvirjev skladišča; aritmetika in primerjave ne alokirajo.
-- `eval_batch`, `eval_batch_project`: Mikropartijsko stolpčno vrednotanje; filtriranje in projekcija aritmetike `int4` potekata prek SIMD, posodablja `SelVec`, rezultati pa so enaki vrednotenju enega vrstica.
-- `can_cast`, `type_class`: Matrika pretvorb med kompilacijo, ki razlikuje med implicitnimi, dodelitvenimi in eksplicitnimi pretvorbami.
-- `FuncId`, `FUNC_BY_NAME`: Registracijski seznam vgrajenih funkcij s popolnim hashiranjem `phf`.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: Odločanje o semantiki spuščenega izračuna v TiKV, ki na osnovi `ExprIr` memorira skupne podizraze; kompleksnost je `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: Statični tipi stolpcev in parametrov, natančnost `numeric` in pravila leksikografskega razvrščanja besedila.
+- `ExprIr`, `ExprId`, `ExprNode`: raven drevesni izraz, pri katerem so vozlišča in argumenti shranjeni v dveh ločenih rezih, podpira pa konstante `'static const` in kompilacijsko zlaganje.
+- `EvalCtx`, `eval_row`: ovrednotenje ene vrstice, izvedeno iterativno na fiksnem skladnem okviru; aritmetične operacije in primerjave ne izvajajo nobenih alokacij.
+- `eval_batch`, `eval_batch_project`: stolpčno ovrednotenje v mikroskupinah; filtriranje in aritmetične projekcije `int4` uporabljajo SIMD, posodabljajo `SelVec` ter ustvarjajo rezultate, skladne z ovrednotenjem ene vrstice.
+- `can_cast`, `type_class`: kompilacijska matrika pretvorb, ki razlikuje med implicitnimi, dodelitvenimi in eksplicitnimi pretvorbami.
+- `FuncId`, `FUNC_BY_NAME`: vgrajen registar funkcij, ki uporablja popolno hasiranje `phf`.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: določanje semantike potiskanja v TiKV, memoizirano po skupnih podizrazih v `ExprIr` s kompleksnostjo `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: statični tipi, natančnost `numeric` in leksikografska razvrstitev besedil za stolpce in parametre.
 
 ## Vgrajene funkcije
 
-- Besedilo: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; iskanje podnizov temelji na `memchr::memmem`.
-- Regularni izrazi: Samo uporabnikovi regularni operatorji in funkcije `regexp_*` uporabljata `regex` in `fancy-regex`.
-- Čas in UUID: `now`, `date_trunc`, `extract`, `age`, `timezone` ter `uuidv4`, `uuidv7`.
-- JSONB: Funkcije, ki ustrezajo `->`, `->>`, `#>`, `#>>`, `@>`, `?`, temeljijo na `sonic-rs`.
-- Matematika in hashi: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` in druge.
+- Nizki: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; iskanje podnizov temelji na `memchr::memmem`.
+- Redni izrazi: samo uporabniško definirani operatorji regularnih izrazov in funkcije `regexp_*` uporabljajo `regex` in `fancy-regex`.
+- Čas in UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, pa tudi `uuidv4` in `uuidv7`.
+- JSONB: funkcije, ki ustrezajo `->`, `->>`, `#>`, `#>>`, `@>` in `?`, temeljijo na `sonic-rs`.
+- Matematika in hasiranje: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` in še več.
 - Vektorji: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikrojedro je skladno s `VectorFloat32` v TiKV.
-- Preverjanja prelivanja in deljenja z nič za razširjene celoštevilske tipe od `i8` do `u128` se prepustijo `anydb_int`.
+- Preverjanja prenosa in deljenja z nič za razširjene celoštevilske tipe (`i8` do `u128`) so prepuščena modulu `anydb_int`.
 
-## Spuščen izračun v TiKV
+## Potiskanje v TiKV
 
-- `ExactPushable`: Operatorji, katerih semantika je povsem enakovredna: trivalna logika, `IS NULL`, primerjave celih števil in fiksnih binarnih vrednosti, `vec_l2_norm` in `vec_dims`.
-- `GuardPushable`: Lahko se spustijo šele, ko izvedbena plast potrdi pogoje. Za operacije z zveznim vejcem so potrebni končni operandi in rezultati; pri deljenju celih števil mora delitelj biti neničelen in rezultat ne sme preliti; pri vektorskih razdaljah se mora seštevanje `f32` ne preliti; pri kosinusni razdalji morajo biti vektorji neničelni; pri `numeric` natančnost ne sme presegati 38.
-- `LocalOnly`: Operatorji, ki jih ni mogoče uskladiti s TiKV, na primer pretvorba zveznega vejca v celo število, neomejeni ali več kot 38-bitni `numeric`, regularni izrazi `~`/`~*`, razvrščanje, ki ni C, `JSONB` in `INET`, pa tudi literalne vrednosti `Int128`/`Uint128`/`Uuid` in nenadomestljeni parametri, ki jih TiPB-jev prevajalnik ne more izvesti.
+- `ExactPushable`: operatorji, katerih semantika je povsem enakovredna TiKV, vključno s trivalentno logiko, `IS NULL`, primerjavami celih števil in binarnih podatkov fiksne dolžine, `vec_l2_norm` ter `vec_dims`.
+- `GuardPushable`: mogoče potisniti šele, ko izvedbeni sloj potrdi zahtevane pogoje. Operaterji s plavajočo vejico zahtevajo, da so operandi in rezultati končni; celoštevilsko deljenje zahteva delitelj, ki ni enak nič, in količnik, ki ne presega mej vrednosti; operaterji za vektorsko razdaljo zahtevajo, da akumulacija `f32` ne presega mej vrednosti; kosinusna razdalja dodatno zahteva vektorje, ki niso ničelni; `numeric` zahteva natančnost, ki ne presega 38 mest.
+- `LocalOnly`: operaterji, ki jih ni mogoče vzdrževati v skladu s TiKV, kot so pretvorba iz števila s plavajočo vejico v celo število, neomejene ali `numeric` vrednosti z več kot 38 mesti, regularni izrazi `~`/`~*`, kolacije, ki niso C, `JSONB` in `INET`, ter literalne vrednosti `Int128`/`Uint128`/`Uuid` in nezamenjani parametri, ki jih prevajalnik TiPB ne more izpisati.
 
 ## Semantika
 
-- Trivalna logika: `AND` in `OR` izvajata kratko ovinkanje; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` so skladni s PostgreSQL.
-- Prelivanje povzroči `22003`, deljenje z nič pa `22012`.
-- Filtriranje v paketih ohrani le vrstice, katerih rezultat je `TRUE`; že obstoječi vektorji izbora se presekajo po bitih.
+- Trosklopna logika: `AND` in `OR` izvajata kratko sklenitev; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` in `NULLIF` sledijo semantiki PostgreSQL.
+- Prekoračitev meje vrednosti vrne `22003`; deljenje z nič pa vrne `22012`.
+- Masovno filtriranje obdrži le vrstice, katerih rezultat je `TRUE`; obstoječi vektor izborov se preseče bit za bitom.

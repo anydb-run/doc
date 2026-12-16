@@ -1,8 +1,8 @@
 # anydb_frame
 
-Marko adaptiboki konprimituak, erregistroetarako, orrietarako eta gainidazte-fitxategietarako CRC32 osotasun-egiaztapenarekin LZ4 kodeak ematen ditu.
+Eremu-konpresio adaptiboak, erregistroetarako, orrietarako eta spill fitxategietarako LZ4 kodetzea CRC32 osotasun-egiaztapenekin eskaintzen dutenak.
 
-Zama laburrak eta konprimaezinak jatorrizko moduan gordetzen dira; markoa gehitzen da soilik konpresioak benetako abantaila ematen duenean. Marko-buruan jatorrizko luzera eta IEEE CRC-32 erregistratzen dira; despaketeatzean, magikoa, bertsioa, luzera eta egiaztapen-batura batera egiaztatzen dira, mozketa eta hondamendia detektatzeko. Deskonpresioaren emaitzaren lehenetsitako muga 64 MiB da.
+Zama laburrak eta konprimaezinak diren zama-eremuak berez gordetzen dira; eremu bat gehitzen da konpresioak benetako abantaila ematen duenean soilik. Eremuaren kabuak jatorrizko luzera eta IEEE CRC-32 erregistratzen ditu. Deskonprimatzean, zenbaki magikoa, bertsioa, luzera eta kontrol-suma egiaztatzen dira, mozketa eta usteltzea detektatzeko. Deskonprimatutako irteerarako gehieneko balio lehenetsia 64 MiB da.
 
 ## Erabilera
 
@@ -10,27 +10,27 @@ Zama laburrak eta konprimaezinak jatorrizko moduan gordetzen dira; markoa gehitz
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Paketeatzea");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Despaketeatzea") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Zama konprimagarriek markoa gehitzen dute"),
+  FrameBody::Borrowed(_) => unreachable!("konprimagarri diren zama-eremuak markatuta daude"),
 }
 ```
 
-Dei maizetan, bufer bera berrerabil daiteke:
+Maiztasun handiko deietarako, berrerabili buferra bera:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Paketeatzea");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
 ## Interfazea
 
-- `Frame::pack_adaptive`: zama laburrak eta konprimaezinak jatorrizko moduan itzultzen ditu; marko-magiko batekin hasten den jatorrizko zama beti marko batean paketeatzen da, bi formatuak bereizgarriak izan daitezen.
-- `Frame::pack_adaptive_into`: deitzailearen buferrean idazten du, eta `scratch` independente batekin konpresio-buferrak berrerabiltzen ditu; tamaina berekoa behin eta berriz konprimatzean, ez da berriro zeroztatzen.
-- `Frame::unpack`: markorik gabeko sarrera zuzenean maileguan hartzen da; marko batekin bidalitako sarrera deskonprimatu ondoren, berezko byteak itzultzen dira.
+- `Frame::pack_adaptive`: Zama laburrak eta konprimaezinak diren zama-eremuak berez itzultzen dira; eremu magikoarekin hasten diren zama-eremu zuzenak beti markatzen dira eremuetan, bi formatu bereizteko aukera izan dadin.
+- `Frame::pack_adaptive_into`: Deitzailearen buferran idazten du eta konpresio-buferra berrerabiltzen du `scratch` berezi baten bidez; tamaina bera behin eta berriz konprimatzean, ez du buferra berriro zeroztatzen.
+- `Frame::unpack`: Markatu gabeko sarrera zuzenean maileguan hartzen da; markatutako sarrera deskonprimatzen da eta jabetzako byte gisa itzultzen da.

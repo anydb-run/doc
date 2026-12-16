@@ -1,18 +1,18 @@
 # anydb_cli
 
-`anydb` ni mlango wa pamoja wa mstari wa amri wa anydb: ni mteja wa mwingiliano wa PostgreSQL v3 uliotekelezwa kwa Rust pekee, na pia ni zana ya kipekee ya uendeshaji na matunzo ya makampuni, hifadhidata, majukumu, nakala na utoaji wa bili. Jina la faili la utekelezaji ni `anydb`, jina la crate ni `anydb_cli`, na kwa makusudi haitegemei `app/embed`, hivyo inaweza kujengwa sambamba na injini iliyojengewa ndani.
+`anydb` ni sehemu ya kuingilia mstari wa amri iliyounganishwa kwa anydb: ni mteja mwingiliano wa Rust tupu kwa PostgreSQL v3 na pia zana ya kiungu ya uendeshaji kwa mashirika, hifadhidata, majukumu, uigaji, na malipo. Faili inayotekelezwa lina jina la `anydb`, crate ina jina la `anydb_cli`, na kwa makusudi halitegemei `app/embed` ili liweze kujengwa kwa wakati mmoja na injini iliyojengewa ndani.
 
-Tabaka la itifaki hutumia moja kwa moja ugawaji wa fremu na uwasilishaji wa TLS wa [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), pamoja na kifurushi cha uzinduzi, SCRAM-SHA-256, na uwekaji na utenganishaji wa `RowDescription` na `DataRow` wa [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Amri za keyspace na ukaguzi hupatikana kupitia PD HTTP API v2 bila kuhitaji kuanzisha mazingira ya uendeshaji ya mteja wa TiKV.
+Tabaka la itifaki linatumia moja kwa moja uundaji wa fremu na usafirishaji wa TLS kutoka [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), pamoja na pakiti za kuanzisha, SCRAM-SHA-256, `RowDescription`, na uundaji/utenganishaji wa `DataRow` kutoka [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Amri za nafasi ya ufunguo na ukaguzi wa afya hupatikana kupitia PD HTTP API v2 na hazihitaji kuanzisha mazingira ya uendeshaji ya mteja wa TiKV.
 
 ## Sifa
 
-- Katika mazingira ya uendeshaji ya `hio` yenye kiini kimoja, viungo, TLS na maombi ya PD HTTP yote hutekelezwa kwenye kiini hicho bila kugawana hali kati ya nyuzi.
-- `clap_args` hutumika kuchanganua mstari wa amri na inasaidia `--version` / `--help` kuzalishwa kiotomatiki; kila amri ndogo ina ukurasa wake mwenyewe wa msaada.
-- `serde_nt` husoma usanifu wa NestedText; utaratibu wa kipaumbele ni amri ya mstari > mazingira ya mazingira > `.nt` > thamani chaguo-msingi.
-- Uthibitishaji unasaidia cleartext, MD5 na SCRAM-SHA-256 (RFC 5802 / 7677).
-- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` na `--no-tls` hudhibiti usalama wa uwasilishaji; `--no-tls` ina kipaumbele cha juu zaidi.
-- Matokeo hutolewa kwa umbo moja kama jedwali lililopangwa, CSV au JSON; katika JSON, namba kamili, namba za desimali na thamani za kiukweli hubaki kuwa aina zao asili, huku zingine zote zikitolewa kama mifuatano ya herufi.
-- `42501` inaporudishwa na seva, mchakoto hutoka kwa msimbo usio sifuri na kuonyesha HINT inayoweza kufanyiwa hatua.
+- Katika mazingira ya uendeshaji ya `hio` yenye kiini kimoja, viungio, TLS, na maombi ya PD HTTP vyote hudumishwa kwenye kiini kilichopo, bila hali yoyote ya pamoja kati ya nyuzi.
+- `clap_args` hudhibiti uchanganuzi wa mstari wa amri na kutoa msaada wa kiotomatiki wa `--version` / `--help`; kila amri ndogo ina ukurasa wake maalumu wa msaada.
+- `serde_nt` husoma usanidi wa NestedText; utaratibu wa kipaumbele ni mstari wa amri > vigezo vya mazingira > `.nt` > thamani za kawaida.
+- Uthibitishaji unauwezesha maneno ya wazi, MD5, na SCRAM-SHA-256 (RFC 5802 / 7677).
+- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` na `--no-tls` hudhibiti usalama wa usafirishaji; `--no-tls` ina kipaumbele cha juu zaidi.
+- Matokeo hutolewa kwa namna ya kawaida kama meza zilizopangwa, CSV, au JSON; katika JSON, nambari kamili, nambari za nukta-sababu, na thamani za uaminifu hudumisha aina zao asili, huku thamani zote nyingine zikitolewa kama maneno.
+- Wakati `42501` inarudishwa na seva, mchakato hutoka kwa msimbo usio sifuri na kuchapisha HINT inayoweza kufanyiwa hatua.
 
 ## Ujenzi na Uendeshaji
 
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Pia unaweza kuendesha moja kwa moja:
+Unaweza pia kuendesha moja kwa moja:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -31,26 +31,26 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 | Chaguo | Maelezo |
 | --- | --- |
-| `--host <HOST>` | Anwani ya PostgreSQL / anydbd, chaguo-msingi `127.0.0.1` |
-| `--port <PORT>` | Bandari, chaguo-msingi `5432` |
-| `--user <USER>` | Jukumu la kuingia; linaweza kuandikwa `role@tenant` |
-| `--password <PASSWORD>` | Nenosiri; likitolewa, `PGPASSWORD` husomwa |
+| `--host <HOST>` | Anwani ya PostgreSQL / anydbd, kawaida `127.0.0.1` |
+| `--port <PORT>` | Bandari, kawaida `5432` |
+| `--user <USER>` | Jukumu la kuingia, ambalo linaweza kuandikwa kama `role@org` |
+| `--password <PASSWORD>` | Maneno ya siri; yasiyotolewa, husoma `PGPASSWORD` |
 | `--database <DATABASE>` | Hifadhidata inayolengwa |
-| `--tenant <TENANT>` | Kampuni ya kikao; hupewa kipaumbele kuliko kampuni iliyo katika `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | Kiambishi cha awali cha keyspace cha API v2, chaguo-msingi `anydb` |
-| `--pd <PD>` | Anwani ya PD HTTP, chaguo-msingi `127.0.0.1:2379` |
+| `--org <ORG>` | Shirika la kikao; lina kipaumbele juu ya shirika lililo katika `role@org` |
+| `--keyspace-prefix <PREFIX>` | Kiambishi cha awali cha nafasi ya ufunguo cha API v2, kawaida `anydb` |
+| `--pd <PD>` | Anwani ya PD HTTP, kawaida `127.0.0.1:2379` |
 | `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Kulazimisha maelezo ya kawaida na kupuuza `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`, chaguo-msingi `table` |
-| `--config <PATH>` | Kusoma faili ya usanifu ya `.nt` |
+| `--no-tls` | Kulazimisha mawasiliano ya kawaida, huku ukipuuza `sslmode` |
+| `--format <FORMAT>` | `table`, `json`, `csv`; chaguo-msingi ni `table` |
+| `--config <PATH>` | Husoma faili ya usanifu ya `.nt` |
 
-`--keyspace-prefix` iliyotolewa waziwazi itatumika kama `keyspace` ya uzinduzi na kupelekwa kwa anydbd, na pia itapatikana kwa amri ndogo za `keyspace` / `doctor` zinapofikia PD API v2.
+Ikiwa `--keyspace-prefix` imetolewa kwa wazi, hupelekwa kwa anydbd kama kigezo cha kuanzia cha `keyspace` na pia hutumiwa na amri ndogo za `keyspace` / `doctor` kufikia PD API v2.
 
 Uelekezaji wa kuingia unalingana na `pg/server`:
 
-1. `--tenant` hupelekwa kupitia vigezo vya uzinduzi `tenant` na `options=-c tenant=...`.
-2. `--user role@tenant` hupeleka jina linalounganisha la jukumu moja kwa moja kwa seva ili liweze kulichanganua.
-3. TLS SNI hutumia `--host`; ikiwa cheti hufunika kulingana na utaratibu wa `<tenant>.domain`, seva huchukua kampuni kutoka kwa lebo ya kushoto kabisa.
+1. `--org` hupelekwa kupitia kigezo cha kuanzia cha `org` na `options=-c org=...`.
+2. `--user role@org` hupeleka jina jumuishi la nafasi moja kwa moja kwenye seva ili liambuliwe.
+3. SNI ya TLS hutumia `--host`; ikiwa cheti kinabadilisha kanuni ya `<org>.domain`, seva huchambua org kutoka kwenye lebo ya kushoto kabisa.
 
 ## Faili za Usanifu
 
@@ -62,15 +62,15 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` hutumika kama ulinzi wa mwisho wa `statement_timeout` tu pale `tenant create` / `tenant set-timeout` zikikosa kabisa kutoa thamani yoyote ya muda. CLI haitaweka kikomo chochote cha juu cha kimataifa; kikomo cha mwisho hutolewa kwa kuchukua thamani ndogo zaidi isiyo sifuri kati ya tabaka nne: kampuni, hifadhidata, jukumu na kikao.
+`default_org_timeout` hutumika kama suluhisho la mbadala kwa `statement_timeout` tu pale ambapo hakuna vigezo vya muda vilivyotajwa wazi katika `org create` / `org set-timeout`. CLI haiweki kikomo cha jumla; kikomo kinachotumika ni thamani ndogo zaidi isiyo sifuri katika tabaka za org, database, nafasi, na kikao.
 
 ## Amri Ndogo
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-`-c` inaweza kutumiwa mara kadhaa. Katika hali ya mwingiliano, sentensi huhitimishwa kwa `;`, na `\q`, `quit` au `exit` hutumika kutoka. `RowDescription` na `DataRow` huchanganuliwa moja kwa moja na tabaka la itifaki; hali ya jedwali hukusanya safu ili kukokotoa upana wa safu, na CSV / JSON pia huziunga mkono.
+`-c` inaweza kurudiwa. Katika hali ya mwingiliano, sentensi huhitimishwa na `;`, na `\q`, `quit`, au `exit` huhitimisha kikao. `RowDescription` na `DataRow` huchanganuliwa moja kwa moja na tabaka la protokoli; hali ya jedwali hikusanya safu ili kukokotoa upana wa safu; CSV / JSON pia zinatumiwa.
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-`load` kwa kawaida hupakia tu; ikiwa haijapewa, `--auto-create` huongezwa na kufuata `POST /pd/api/v2/keyspaces`. `state` hurudisha msimbo wa kutoka usio sifuri ikiwa hali si `ENABLED`.
+`load` hufanya upakiaji pekee kwa chaguo-msingi; ikiwa keyspace haipo, ongeza `--auto-create` ili kutuma ombi la `POST /pd/api/v2/keyspaces`. `state` hurejesha msimbo wa kutoka usio sifuri wakati hali si `ENABLED`.
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` hutekeleza `SET anydb.tenant` katika kikao cha sasa, lakini mabadiliko hayahifadhiwi baada ya mchakoto kutoweka; kwa amri zinazofuata, tumia `--tenant acme` waziwazi.
+`org use` hutekeleza `SET anydb.org` katika kikao cha sasa na haibaki baada ya mchakoto kufungwa; amri zinazofuata zinapaswa kutuma `--org acme` kwa wazi.
 
-Vigezo vya muda vinaweza kutumia viambishi `ms`, `s`, `m`, `h` na `d`, na huzalisha `CREATE TENANT ... WITH (...)` au `ALTER TENANT ... SET (...)`.
+Vigezo vya muda wa kusubiri vinaunga mkono viambishi `ms`, `s`, `m`, `h`, na `d`, na huzalisha `CREATE ORG ... WITH (...)` au `ALTER ORG ... SET (...)`.
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-Ikiwa `SET` inazidi kikomo cha kampuni ya sasa au iweka kikomo cha ndani cha kampuni kuwa `0`, seva hurudisha `42501`; CLI huonyesha ujumbe huo kama ulivyo na kupendekeza kupunguza thamani au kumwasiliana na `TenantAdmin`. `RESET` huirudisha tabaka la chini kuitikia tena kikomo cha kampuni.
+Wakati `SET` inapozidi kikomo cha sasa cha org au inapoweka kikomo cha ndani ya org kuwa `0`, seva hurudisha `42501`; CLI huionyesha kama ilivyo na kupendekeza kupunguza thamani hiyo au kuwasiliana na `OrgAdmin`. `RESET` husababisha tabaka la mtoto kuirithi tena kikomo cha org.
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-Majukumu huhifadhiwa katika `SYS_META_ROLE` (jadwali la kimwili 14) na hutenganishwa kwa kampuni; majukumu yenye jina lilelile hayoonekani katika makampuni mengine. `--conn-limit` na vikomo vya muda pia vinazingatiwa na mapango ya juu ya kampuni.
+Majukumu huhifadhiwa katika `SYS_META_ROLE` (jadwali la kimwili 14) na hutengwa kwa org; jukumu lenye jina lilelile halionekani katika org nyingine. `--conn-limit` na vikomo vya muda wa kusubiri pia huwekewa mipaka na kilele cha org.
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` hufanya ukaguzi wa keyset kwa `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), huku ikikokotoa kwa mtiririko, safu moja baada ya nyingine, hashi ya XOF ya biti 256 inayobainika (`ihash`), na matumizi ya kumbukumbu yakiwa O(1). Kila kipande hulinganishwa kwa idadi ya safu na hashi; tofauti ya kwanza hutoa idadi ya safu zilizokaguliwa na kurudisha msimbo wa kutoka ambao si sifuri. `--sslmode` / `--no-tls` huathiri pande zote kwa wakati mmoja.
+`verify-sync` hufanya paginishaji ya seti ya funguo kupitia `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`), huku ikikokotoa mtiririko wa hashi ya XOF yenye biti 256 iliyo thabiti (`ihash`) mstari kwa mstari kwa kumbukumbu ya O(1). Kila bloku hulinganisha idadi ya mistari na hashi; tofauti ya kwanza hutoa idadi ya mistari iliyothibitishwa na kurudisha msimbo wa kutoka usio sifuri. `--sslmode` / `--no-tls` hutumika kwa pande zote mbili kwa wakati mmoja.
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-Fanya uchunguzi wa usomaji pekee wa `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` na `pg_billing_usage_daily`. `export` hujitumia CSV moja kwa moja wakati muundo wa jumla ni `table`; JSON inaweza kusakinishwa kwa kutumia `--format json`.
+Maswali ya kusoma tu dhidi ya `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly`, na `pg_billing_usage_daily`. `export` hurudi kiotomatiki kwenye CSV wakati muundo wa jumla ni `table`; tumia `--format json` kuhamisha kama JSON.
 
 ### `doctor`
 
@@ -164,20 +164,20 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Kwa mpangilio, kagua toleo la PD, hali ya keyspace ya API v2, idadi ya Region, orodha ya Store (ikiwemo `slow_score`, ikiwa PD inatoa), pamoja na uunganishaji wa maandishi ya kawaida na jibu la `SSLRequest` kwenye lango la PostgreSQL. Ukaguzi wa PD, TiKV (idadi ya Region au hali ya Store) au PostgreSQL ukishindwa, au keyspace ikikosekana, kushindwa kuwekwa kwenye, Store ikiwa nje ya mtandao, ikiwa ni tombstone, au `slow_score` ikiwa zaidi ya 1, msimbo wa kutoka ambao si sifuri hutolewa; hata hivyo, matokeo yote ya utambuzi bado hutolewa kikamilifu.
+Inakagua kwa mfululizo toleo la PD, hali ya keyspace ya API v2, idadi ya maeneo, orodha ya maduka (ikiwemo `slow_score` ikiwa imetolewa na PD), na uunganishaji wa maandishi ya kawaida pamoja na jibu la `SSLRequest` kwenye bandari ya PostgreSQL. Msimbo wa kutoka usio sifuri hurudishwa wakati vipimo vya PD, TiKV (idadi ya maeneo au hali ya maduka), au PostgreSQL vinashindwa, au wakati keyspace haipo au imezuiwa, duka likiwa nje ya mtandao au limefutwa, au `slow_score` inapozidi 1; matokeo yote ya utambuzi bado hutolewa.
 
 ## Maelezo ya TLS
 
-- `disable`: hutuma tu `StartupMessage` ya maandishi ya kawaida.
-- `allow`: kwanza hutuma `StartupMessage` ya maandishi ya kawaida; ikiwa seva inakataa (kwa mfano kwa `28000`), huunganisha upya na kuendeleza TLS kupitia `SSLRequest`. Hii inafanana na libpq.
-- `prefer`: kwanza hutuma `SSLRequest`; ikiwa seva inakubali, huendeleza TLS; ikiwa inakataa au mkutano wa TLS unashindwa, hurudi kwenye maandishi ya kawaida.
-- `require`: lazima TLS iendelezwe, lakini hati hazikaguliwi (maana yake inafanana na libpq).
-- `verify-ca`: hukagua mnyororo wa hati lakini haikagua jina la host; `verify-full`: hukagua mnyororo wa hati na jina la host kwa pamoja. Hati ya mzizi hupimwa kwanza kutoka `SSL_CERT_FILE`; ikiwa haipo, hupimwa kwa mpangilio kutoka katika makundi ya kawaida ya mfumo (njia za Debian, RHEL, Alpine, n.k.), na hatimaye hurudi kwenye direktori ya `SSL_CERT_DIR`.
+- `disable`: Hutuma tu `StartupMessage` ya maandishi ya kawaida.
+- `allow`: Hutuma kwanza `StartupMessage` ya maandishi ya kawaida; ikiwa seva inaiweka mbali (kwa mfano, `28000`), huunganisha upya na kuendeleza kutumia TLS kupitia `SSLRequest`. Inalingana na libpq.
+- `prefer`: Hutuma kwanza `SSLRequest`; huendeleza kutumia TLS ikiwa seva inakubali, na hurudi kwenye maandishi ya kawaida ikiwa imekanushwa au mkutano unashindwa.
+- `require`: Uendelezaji wa TLS ni lazima, lakini cheti halihakikiwi (inalingana na maana ya libpq).
+- `verify-ca`: Huhakikisha mnyororo wa cheti lakini si jina la host; `verify-full`: huhakikisha mnyororo na jina la host. Cheti cha mzizi haisomwa kwanza kutoka `SSL_CERT_FILE`; vinginevyo, makundi ya kawaida ya mfumo (Debian, RHEL, Alpine, na njia nyingine) hupimwa kwa mfululizo, huku hatimaye kurudiwa kwenye direktori ya `SSL_CERT_DIR`.
 
-## Mipaka inayojulikana
+## Ukosefu unaojulikana
 
-- `repl slot-status` hutoa LSN halisi ya `pg_replication_slots`; kuchelewa kwa mwisho hadi mwisho cha `pgoutput` na `ResolvedTs` ya TiKV huhitaji muunganisho wa moja kwa moja na TiKV/CDC runtime, lakini CLI hii haiundii muunganisho huo.
-- `doctor` hutoa taarifa kuhusu PD, keyspace, idadi ya jumla ya Region, afya ya Store (ikiwemo `slow_score` inayotolewa na PD), na uwezekano wa kufikia lango la PG; mgawanyiko wa Region na sehemu zenye msongamano kwa kila jedwali huhitaji vigezo vya ziada vya takwimu za PD.
+- `repl slot-status` hutoa LSN halisi kutoka `pg_replication_slots`; kuchelewa kwa mwisho hadi mwisho kwa `pgoutput` na `ResolvedTs` ya TiKV kunahitaji uunganishaji wa moja kwa moja na mfumo wa TiKV/CDC, ambao CLI hii haiundii.
+- `doctor` hutoa taarifa kuhusu PD, keyspace, jumla ya idadi ya maeneo, afya ya maduka (ikiwemo `slow_score` inayowasilishwa na PD), na uwezekano wa kufikia bandari ya PG; mgawanyo wa maeneo kwa kila jedwali na utambuzi wa sehemu zenye msongamano unahitaji vizio vya ziada vya takwimu za PD.
 
 ## Majaribio
 
@@ -187,8 +187,8 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 
 Ufunikaji wa majaribio:
 
-- Uchanganuzi wa `clap_args`, kipaumbele cha usanidi wa `serde_nt`, `--sslmode` / `--no-tls`, na uundaji wa malengo ya `role@tenant`.
-- Uzalishaji wa SQL, uchanganuzi wa muda, uundaji wa JSON/CSV, na mantiki ya kugawanya hashi katika vipande.
-- Jibu rahisi la PG Wire lililoundwa kwa kutumia msikilizaji wa `pg/net`: uthibitishaji wa maandishi ya kawaida na SCRAM-SHA-256, `shell -c`, `billing current`, uhalalishaji halisi wa DDL ya `tenant create`, na uwasilishaji wa `42501`.
-- `sslmode=allow` huunganisha upya na kuendeleza TLS baada ya maandishi ya kawaida kukataliwa kwa `28000`; baada ya hitilafu katika `hash_page`, muunganisho bado unaweza kutumiwa tena.
-- Hujaribu viunganishi vya PD na PG ili kuthibitisha kwamba `doctor` hurudisha msimbo wa kutoka ambao si sifuri wakati Store iko nje ya mtandao au ina mzigo mkubwa, idadi ya Region inapokosekana, au TLS inayohitajika inapokataliwa.
+- Uchanganuzi wa `clap_args`, upendeleo wa usanidi wa `serde_nt`, `--sslmode` / `--no-tls`, na uundaji wa malengo ya `role@org`.
+- Uzalishaji wa SQL, uchanganuzi wa muda, uundaji wa JSON/CSV, na mantiki ya kugawanya kwa vipande vya hashi.
+- Mjibu mwepesi wa uongozi wa PG Wire ulioundwa juu ya msikilizaji wa `pg/net`: uthibitishaji wa maandishi ya kawaida na SCRAM-SHA-256, `shell -c`, uthibitishaji wa kupitisha DDL ya `billing current` na `org create`, na kupitisha `42501`.
+- `sslmode=allow` huunganisha upya na kuendeleza kutumia TLS baada ya maandishi ya kawaida kukataliwa kwa `28000`; uunganishaji unabaki kuweza kutumiwa tena baada ya hitilafu ya `hash_page`.
+- Inaigiza viungo vya PD na PG ili kuthibitisha kwamba `doctor` hurudisha msimbo wa kutoka usio sifuri wakati Store iko nje ya mtandao au imezidiwa, idadi ya Maeneo haipo, au TLS inayohitajika inakataliwa.

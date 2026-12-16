@@ -1,32 +1,32 @@
 # anydb_base
 
-ປະເພດພື້ນຖານທີ່ທຸກຊັ້ນຂອງ anydb ໃຊ້ຮ່ວມກັນ: ລາຍການລະບຸແຖວ ແລະ ອັບເຈັກ, ບິດສິດ, ໄລຍະຄີ, ຕົວຢັດສະບັບ, ຄ່າຕົວເລກ PostgreSQL, `Datum` ແບບ zero-copy, ການແບ່ງກຸ່ມຂໍ້ມູນແບບຄໍລຳ ແລະ ຂໍ້ຜິດພາດແບບເປັນເອກະພາບ.
+ປະເພດພື້ນຖານທີ່ແບ່ງປັນໃນທຸກຊັ້ນຂອງ anydb: ລະຫັດລະບຸ org ແລະ object, ບິດສິດທິພິເສດ, ໄລຍະຄีย์, ປ້າມເວີຊັນ, ຕົວເລກ PostgreSQL, `Datum` ແບບ zero-copy, ກຸ່ມຂໍ້ມູນຍ່ອຍແບບຄອລຸມນ໌, ແລະ ຂໍ້ຜິດພາດແບບເອກະພາບ.
 
-ມັນພຽງແຕ່ອາໄສ `anydb_int`, ບໍ່ມີການດຳເນີນ IO. ຊັ້ນເທິງໃຊ້ມັນເພື່ອອະທິບາຍການແຍກແຖວ, ຂອບເຂດພື້ນທີ່ຄີ, ປະເພດອອນລາຍ ແລະ ຄວາມໝາຍຂອງຄວາມລົ້ມເຫຼວ.
+ມັນຂຶ້ນກັບພຽງແຕ່ `anydb_int` ແລະ ບໍ່ເຮັດ I/O ໃດໆ. ຊັ້ນເທິງໃຊ້ມັນເພື່ອອະທິບາຍການແຍກຕົວຂອງ org, ຂອບເຂດ keyspace, ປະເພດຂໍ້ມູນສື່ສານ, ແລະ ຄວາມໝາຍຂອງຄວາມລົ້ມເຫຼວ.
 
-`OwnedDatum`, `SqlDecimal` ແລະ ປະເພດຕົວຢັດເວລາຖືກໃຊ້ພ້ອມກັນໂດຍເຄື່ອງຈັກ SQL, ເສັ້ນທາງການເຂົ້າລະຫັດແຖວ `core/tuple` ແລະ ເສັ້ນທາງການຖອດລະຫັດ `kv/tikv`, ດັ່ງນັ້ນ ຄ່າທົດສະຫຼາຍຄວາມແມ່ນຍຳສູງ ແລະ ການອາໄສເວລາຈຶ່ງຖືກແບ່ງປັນໃນລະດັບ crate ໂດຍບໍ່ແຍກຄຸນສົມບັດຕາມ SQL dialect.
+`OwnedDatum`, `SqlDecimal`, ແລະ ປະເພດ timestamp ຖືກໃຊ້ພ້ອມກັນໂດຍ SQL engine, ການເຂົ້າລະຫັດແຖວຂອງ `core/tuple`, ແລະ ເສັ້ນທາງການດີໂຄດຂອງ `kv/tikv`. ດັ່ງນັ້ນ, ການຂຶ້ນກັບຕົວເລກສ່ວນພັດຄວາມແມ່ນຍຳສູງ ແລະ ເວລາຈຶ່ງຍັງຄົງຖືກແບ່ງປັນຢູ່ລະດັບ crate ແລະ ບໍ່ໄດ້ແຍກອອກເປັນ feature ຕາມແຕ່ລະ SQL dialect.
 
 ## ການນຳໃຊ້
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+ໃຊ້ anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
-fn main() -> Result<(), Error> {
-  // ແຖວເລກ 0 ຖືກຈອງໄວ້ສຳລັບໄດເຣັກທໍລີຂອງລະບົບ; ແຖວທາງທຸລະກິດຕ້ອງບໍ່ແມ່ນສູນ.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+ຟັງຊັນ main() -> Result<(), Error> {
+  // Org 0 ຖືກຈອງໄວ້ສຳລັບລະບົບຄາຕາລັກ; ອົງການທຸລະກິດຕ້ອງບໍ່ເປັນສູນ.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
-  // ໄລຍະເປີດດ້ານຂວາ [prefix, strinc(prefix)); ຄ່າ prefix 0xFF ທັງໝົດຈະຂະຫຍາຍໄປຈົນຮອດທ້າຍພື້ນທີ່ຄີ.
+  // ໄລຍະເຄິ່ງເປີດ [prefix, strinc(prefix)); ຄ່າ prefix ທີ່ເປັນ 0xFF ທັງໝົດຈະຂະຫຍາຍໄປຈົນຮອດທ້າຍ keyspace.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
-  // PostgreSQL numeric ຮອງຮັບ NaN ແລະ ອິນຟິນິຕີທັງບວກ ແລະ ລົບ.
+  // PostgreSQL numeric ຮອງຮັບ NaN ແລະ ຄ່າອະນັນບວກ/ລົບ.
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // ການແບ່ງກຸ່ມຂໍ້ມູນແບບຄໍລຳຈະບັນທຶກຄໍລຳທີ່ມີຄວາມກວ້າງຄົງທີ່ ແລະ ໃຊ້ bitmap ຕ່າງຫາກເພື່ອບັນທຶກຄ່າ null.
+  // Micro-batch ແບບຄລຸມນ໌ຈະເກັບຄລຸມນ໌ທີ່ມີຄວາມກວ້າງຄົງທີ່ ແລະ ໃຊ້ bitmap ຕ່າງຫາກເພື່ອບັນທຶກຄ່າ null.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -36,60 +36,60 @@ fn main() -> Result<(), Error> {
 
 ## ເວັ້ນໜ້າ
 
-### ລາຍການລະບຸ ແລະ ສິດ
+### ຕົວຕົນ ແລະ ສິດທິ
 
-- `TenantId`: ລາຍການລະບຸແຖວ `u64`, `SYS` ແມ່ນ 0 ແລະ ຖືກຈອງໄວ້ສຳລັບໄດເຣັກທໍລີຂອງລະບົບ; `check_user` ຈະປະຕິເສດແຖວລະບົບ.
-- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: ລາຍການລະບຸອັບເຈັກໄດເຣັກທໍລີ 4 ລະດັບ ແລະ ອັບເຈັກໄດເຣັກທໍລີ (`ScopeId` ໃຊ້ສຳລັບການແຍກທາງດ້ານໜ້າຂອງແມ່ແບບແບບແບ່ງປັນໃນ Mode A, `ColId` ຍັງໃຊ້ເປັນ Fory Tag ID ດ້ວຍ).
-- `RoleScope`: ຂອບເຂດການບໍລິຫານຂອງບົດບາດ, `ClusterSuperuser`, `TenantAdmin`, `DatabaseScoped`, ມີນິຍາມພຽງໜຶ່ງດຽວໃນທັງໝົດໂຄງສ້າງ, `to_u8` / `from_u8` ສຳລັບການເຂົ້າ-ຖອດລະຫັດ metadata.
-- `StorageEpoch`: ຍຸກສະໄໝຂອງພື້ນທີ່ເກັບ, `advance` ໃຊ້ສຳລັບການຕັດອອກແບບ O(1) ແລະ ການແຍກງານເກົ່າອອກ.
-- `PrivFlag`: ບິດສິດ `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`, ຮອງຮັບການດຳເນີນການທາງບິດ ແລະ ການລວມ `ALL`.
+- `OrgId`: ລະຫັດລະບຸອົງການປະເພດ `u64`; `SYS` ແມ່ນ 0 ແລະ ຖືກຈອງໄວ້ສຳລັບລະບົບຄາຕາລັກ. `check_user` ປະຕິເສດອົງການລະບົບ.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: ລະຫັດລະບຸວັດຖຸໃນ namespace ສີ່ລະດັບ ແລະ ຄາຕາລັກ (`ScopeId` ໃຫ້ການແຍກຕົວເລີ່ມຕົ້ນສຳລັບແມ່ແບບແບ່ງປັນຂອງ Mode A; `ColId` ຍັງໃຊ້ເປັນ Fory Tag ID ອີກດ້ວຍ).
+- `RoleScope`: ຂອບເຂດການບໍລິຫານຂອງບົດບາດ — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. ມັນເປັນນິຍາມດຽວກັນທົ່ວທັງ repository; `to_u8` / `from_u8` ຖືກຈັດສຳລັບການເຂົ້າລະຫັດ ແລະ ດີເຂົ້າລະຫັດ metadata.
+- `StorageEpoch`: ລຸ້ນຂອງພື້ນທີ່ເກັບຂໍ້ມູນ. `advance` ຖືກໃຊ້ສຳລັບການຕັດທ້າຍແບບ O(1) ແລະ ເພື່ອແຍກງານທີ່ເກົ່າອອກ.
+- `PrivFlag`: ບິດສິດທິສຳລັບ `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, ແລະ `MAINTAIN`, ໂດຍມີການຮອງຮັບການດຳເນີນການແບບ bitwise ແລະ ການລວມກັນຂອງ `ALL`.
 
-### ການຈັດຊັ້ນພື້ນທີ່ເກັບ
+### ການຈັດຊັ້ນພື້ນທີ່ເກັບຂໍ້ມູນ
 
-- `StorageTier`: `Hot`, `Hybrid`, `Cold`; ເສັ້ນທາງທີ່ໃຊ້ງານໜັກໂດຍປົກກະຕິແມ່ນ `Hot`.
+- `StorageTier`: `Hot`, `Hybrid`, `Cold`; ເສັ້ນທາງ hot ມີຄ່າເລີ່ມຕົ້ນເປັນ `Hot`.
 - `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
-- `TierPolicy`: ການຈັດຊັ້ນ ແລະ ນະໂຍບາຍການຂຽນຂອງ `Copy`; `HOT_ONLY` ແມ່ນຄ່າເລີ່ມຕົ້ນທີ່ບໍ່ມີຄ່າໃຊ້ຈ່າຍເພີ່ມ, `is_hot_only` ແລະ `allows_write` ເປັນ `const fn`; `Cold` ຫຼື `ReadOnly` ຈະປະຕິເສດການຂຽນທັງໝົດ.
+- `TierPolicy`: ການວາງຊັ້ນ ແລະ ນະໂຍບາຍການຂຽນສຳລັບ `Copy`; `HOT_ONLY` ເປັນຄ່າເລີ່ມຕົ້ນທີ່ບໍ່ມີ overhead; `is_hot_only` ແລະ `allows_write` ເປັນ `const fn`; `Cold` ຫຼື `ReadOnly` ທັງສອງຈະປະຕິເສດການຂຽນ.
 
-### ໄລຍະຄີ
+### ຊ່ວງ Key
 
-- `KeyBound`: ຈຸດສິ້ນສາມປະເພດຄື `Unbounded`, `Included`, `Excluded`.
-- `KeyRange`: ໄລຍະເປີດດ້ານຂວາ `[begin, end)`, ມີ `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` ແລະ `fingerprint`.
-- `strinc`: ຄ່າທີ່ຢູ່ຕໍ່ຈາກ prefix ທັນທີ; ຖ້າ prefix ວ່າງເປົ່າ ຫຼື ເປັນ `0xFF` ທັງໝົດຈະສົ່ງຄືນ `None`.
+- `KeyBound`: ສາກສິ້ນສຸດ 3 ແບບ — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: ໄລຍະເປີດດ້ານເທິງ `[begin, end)`; ຫ້າວ `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty`, ແລະ `fingerprint`.
+- `strinc`: ຄ່າຕົວຫຼັກທີ່ຕາມຫຼັງ prefix ຕໍ່; ສົ່ງຄືນ `None` ສຳລັບ prefix ເປົ່າ ຫຼື prefix ທີ່ມີແຕ່ `0xFF`.
 
-### ສະບັບ ແລະ ພື້ນທີ່ຄີ
+### ເວີຊັນ ແລະ ຂອບເຂດ Key
 
-- `Tso`: Timestamp Oracle ແບບເພີ່ມຂຶ້ນຕາມເວລາຂະໜາດ 64 ບິດທີ່ TiKV PD ຈັດສັນ (46 ບິດເທິງເປັນມິນິວິນາທີທາງກາຍະພາບ + 18 ບິດລຸ່ມເປັນຕົວນັບທາງເລກ), ມີ `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
-- `KeyspaceId`: ກວດສອບ keyspace ID ຂອງຄລັສເຕີຂະໜາດ 24-bit ຂອງ TiKV API v2 (ຄ່າສູງສຸດ `MAX_KEYSPACE_ID = 0x00FF_FFFF`), `api_v2_prefix` ສົ່ງຄ່າ 4 ໄບ `[b'x', b2, b1, b0]`; `api_v2_upper_bound` ໃຫ້ຂອບເຂດເທິງແບບບໍ່ລວມ, ແລະ keyspace ສຸດທ້າຍຈະສົ່ງ `[b'y']` ເພື່ອໃຫ້ກົງກັບກົດ `end_key` ທີ່ບໍ່ວ່າງເປົ່າຂອງ TiKV.
-- `KeyPrefix`: prefix ຄີທາງກາຍະພາບທີ່ເກັບໄວ້ໃນສະແຕັກ (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`), ມີ `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` ແລະ `range`.
-- `RootScope`: ຂອບເຂດການແຍກລະດັບຮາກຂອງຄລັສເຕີ TiKV, ປະກອບມີ `Default` (`"anydb"`), `Named` (ສ້າງໂດຍ `named` ແລະ ກວດສອບວ່າບໍ່ວ່າງເປົ່າ ແລະ ບໍ່ມີ `'/'`) ແລະ `Id(KeyspaceId)`.
+- `Tso`: Timestamp Oracle ແບບ monotonic 64-bit ທີ່ TiKV PD ຈັດສັນໃຫ້ (46 ບິດອັນດັບສູງສຳລັບ physical-millisecond + 18 ບິດອັນດັບຕ່ຳສຳລັບ logical-counter); ຫ້າວ `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+- `KeyspaceId`: ກວດສອບ keyspace ID ຂອງ cluster ແບບ 24-bit ສຳລັບ TiKV API v2 (ຂອບເຂດເທິງ `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` ສົ່ງຄືນ 4 ໄບຕ້ `[b'x', b2, b1, b0]`; `api_v2_upper_bound` ໃຫ້ຂອບເຂດເທິງແບບບໍ່ລວມ, ໂດຍສົ່ງຄືນ `[b'y']` ສຳລັບ keyspace ສຸດທ້າຍເພື່ອໃຫ້ກົງກັບກົດ `end_key` ທີ່ບໍ່ເປົ່າຂອງ TiKV.
+- `KeyPrefix`: prefix ຂອງ physical key ໃນ inline stack (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); ຫ້າວ `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range`, ແລະ `range`.
+- `RootScope`: ຂອບເຂດການແຍກຂໍ້ມູນລະດັບ root ຂອງ TiKV cluster, ປະກອບມີ `Default` (`"anydb"`), `Named` (ສ້າງດ້ວຍ `named`; ກວດສອບວ່າບໍ່ເປົ່າ ແລະ ບໍ່ມີ `'/'`), ແລະ `Id(KeyspaceId)`.
 
-### ຄ່າຕົວເລກ ແລະ ປະເພດ
+### ຄ່າຕົວເລກ ແລະ ແບບຂໍ້ມູນ
 
-- `PgNumeric`: ຄ່າທົດສະຫຼາຍແບບມີຂອບເຂດ ພ້ອມ `NaN`, `Infinity`, `-Infinity`; ການຈັດລຽງເປັນໄປຕາມ PostgreSQL; ຮອງຮັບການວິເຄາະ, ການຈັດຮູບແບບ ແລະ ການປັດເລກແບບ half-away-from-zero.
-- `SqlType`: ປະເພດພາຍໃນ PostgreSQL 19, ປະເພດຂະຫຍາຍແບບບໍ່ມີສັນຍາລັກ ແລະ ມີຄວາມກວ້າງສູງ (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), ພ້ອມທັງ `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` ຂອງ MariaDB ແລະ Oracle; `oid` / `from_oid` ເຊື່ອມຕໍ່ສອງທາງ, ແລະ ປະເພດຂະຫຍາຍຍັງມີການແບບທາງກັບຂອງ OID ແບບອາເຣ ດ້ວຍ.
-- `OidMap`: OID ດັ້ງເດີມຂອງ PostgreSQL ແລະ ໄລຍະຂະຫຍາຍຄົງທີ່ `EXT_BASE`.
+- `PgNumeric`: ຈຳນວນທົດສົມທີ່ມີຄ່າຈຳກັດ ພ້ອມ `NaN`, `Infinity`, `-Infinity`; ການຈັດລຽງອັນ
+- `SqlType`: ປະເພດຂໍ້ມູນພາຍໃນຂອງ PostgreSQL 19, ປະເພດຂະຫຍາຍແບບບໍ່ມີເຄື່ອງໝາຍ ແລະ ແບບກວ້າງ (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), ບວກກັບ `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` ຂອງ MariaDB ແລະ Oracle; `oid` / `from_oid` ເປັນແບບສອງທິດທາງ, ແລະ ປະເພດຂະຫຍາຍຍັງລວມມີການຈັບຄູ່ array-OID ທັງແບບໄປຂ້າງໜ້າ ແລະ ຍ້ອນກັບ.
+- `OidMap`: OID ດັ້ງເດີມຂອງ PostgreSQL ແລະ ຂອບເຂດຂອງສ່ວນຂະຫຍາຍທີ່ກຳນົດຄົງທີ່ `EXT_BASE`.
 
-### ແບບຈຳລອງຂໍ້ມູນ
+### ໂມເດລຂໍ້ມູນ
 
-- `Datum<'a>`: ຍືມຂໍ້ຄວາມ, ຊຸດໄບ ແລະ ຄ່າຕົວເລກ ເພື່ອຖອດລະຫັດແບບ zero-copy; ຍັງມີ `Date` (ຈຳນວນມື້ນັບຈາກ Unix epoch), `Time` / `TimeTz` (ໄມໂຄຣວິນາທີ), `Interval`, `Vector`, `Oid` ແລະ `Jsonb`.
-- `OwnedDatum`: ເປັນເຈົ້າຂອງຂໍ້ຄວາມ, ຊຸດໄບ ແລະ ແຖວ; ສາມາດຍືມຄືນໃໝ່ເປັນ `Datum` ໄດ້.
-- `PgInterval`: ການສະແດງ `interval` ຂອງ PostgreSQL ໃນສາມສ່ວນຄື ເດືອນ, ມື້ ແລະ ໄມໂຄຣວິນາທີ; ເດືອນ ແລະ ມື້ເປັນປະລິມານຕາມປະຕິທິນ ບໍ່ແມ່ນໄລຍະເວລາຄົງທີ່.
-- `RowSlice<'a>`: ແຖວທີ່ `SmallVec` ເກັບຄ່າ 16 ຄ່າແບບ inline.
-- `BatchChunk`: ບັບເຟີຖັນຄວາມກວ້າງຄົງທີ່, ບິດແມັບຄ່າຫວ່າງ ແລະ ການເລືອກແຖວທີ່ເຄື່ອນໄຫວດ້ວຍ `SelVec`; `SelVec` ຮອງຮັບການເລືອກທັງໝົດ ແລະ ບິດແມັບ.
+- `Datum<'a>`: ຍືມຂໍ້ມູນຂໍ້ຄວາມ, ສະຕຣິງໄບຕ໌ ແລະ ຄ່າຕົວເລກມາໃຊ້ໃນການດີໂຄດໂດຍບໍ່ມີການກັອບປີ້; ຍັງລວມມີ `Date` (ຈຳນວນມື້ນັບແຕ່ Unix epoch), `Time` / `TimeTz` (ໄມໂຄຣວິນາທີ), `Interval`, `Vector`, `Oid`, ແລະ `Jsonb`.
+- `OwnedDatum`: ເປັນເຈົ້າຂອງຂໍ້ມູນຂໍ້ຄວາມ, ສະຕຣິງໄບຕ໌ ແລະ ເວັກເຕີ, ແລະ ສາມາດຢືມຄືນໃໝ່ເປັນ `Datum` ໄດ້.
+- `PgInterval`: ການສະແດງຄ່າ `interval` ຂອງ PostgreSQL ໃນຮູບແບບ 3 ສ່ວນປະກອບ ແບ່ງຕາມເດືອນ, ມື້ ແລະ ໄມໂຄຣວິນາທີ, ໂດຍເດືອນ ແລະ ມື້ເປັນປະລິມານທີ່ອີງໃສ່ປະຕິທິນ ບໍ່ແມ່ນໄລຍະເວລາຄົງທີ່.
+- `RowSlice<'a>`: ແຖວທີ່ເກັບຄ່າ 16 ຄ່າໄວ້ແບບ inline ໃນ `SmallVec`.
+- `BatchChunk`: ບັບເຟີຄໍລຳຄວາມກວ້າງຄົງທີ່, ບິດໂມເດຄ່າ null ແລະ `SelVec` ສຳລັບການເລືອກແຖວທີ່ເຮັດວຽກ; `SelVec` ຮອງຮັບການເລືອກທັງໝົດ ແລະ ລາຍລັກອັກສາງບິດ.
 
-### ເວລາໝົດ
+### ເວລາໝັດ
 
-- `TimeoutKind`: ເວລາໝົດ 5 ປະເພດ ຄື ຄຳສັ່ງ, ທຣານແຊັກຊັນ, ການຫວ່າງເວລາພາຍໃນທຣານແຊັກຊັນ, ການລໍຖ້າລັອກ ແລະ ການຫວ່າງເວລາຂອງເຊສຊັນ; `sqlstate` ແລະ `message` ສອດຄ່ອງກັບ SQLSTATE ແລະ ຂໍ້ຄວາມຕົ້ນສະບັບຂອງ PostgreSQL 19, ສ່ວນ `is_fatal` ແຍກ `ERROR` ອອກຈາກ `FATAL`.
-- `TimeoutCeiling`: ຂອບເຂດສູງສຸດແບບບັງຄັບທີ່ກຳນົດໂດຍລະດັບໃດໜຶ່ງ ຄື ຜູ້ເຊົ່າ, ຖານຂໍ້ມູນ ຫຼື ບົດບາດ, `strict_multi_tenant` ກຳນົດຄ່າເລີ່ມຕົ້ນສຳລັບການແຍກຜູ້ເຊົ່າຫຼາຍລາຍ; `0` ໝາຍຄວາມວ່າລະດັບນັ້ນບໍ່ຈຳກັດ. `validate_child` ປະຕິເສດການຕັ້ງຄ່າຂອງລະດັບລູກທີ່ກວ້າງກວ່າລະດັບພໍ່ແມ່, `validate_explicit_set` ປະຕິເສດທັງຄ່າທີ່ເກີນຂອບເຂດ ແລະ `0` ທີ່ກຳນົດຢ່າງຊັດເຈນ ເມື່ອລະດັບພໍ່ແມ່ບໍ່ເປັນສູນ (ໃຫ້ໃຊ້ `RESET` ເພື່ອສືບທອດແທນ), ສ່ວນ `clamp_to` ຈະຮັດກຸມການຕັ້ງຄ່າທີ່ມີຢູ່ໃຫ້ຕາມລະດັບພໍ່ແມ່ໃນຂະນະທີ່ເຮັດວຽກ.
-- `TimeoutCfg`: ຄ່າເວລາໝົດທີ່ເຊສຊັນຮ້ອງຂໍ, `0` ໝາຍຄວາມວ່າບໍ່ໄດ້ຮ້ອງຂໍ, ບໍ່ສາມາດຂ້າມຂອບເຂດສູງສຸດທີ່ບໍ່ເປັນສູນໄດ້.
-- `EffectiveTimeout`: `resolve` ເລືອກຄ່ານ້ອຍທີ່ສຸດທີ່ບໍ່ເປັນສູນຈາກສີ່ລະດັບ ຄື ຄຳຮ້ອງຂໍຂອງເຊສຊັນ, ຜູ້ເຊົ່າ, ຖານຂໍ້ມູນ ແລະ ບົດບາດ; `lock_ttl_cap_ms` ກຳນົດໂດຍສາມລະດັບຫຼັງເທົ່ານັ້ນ, ບໍ່ມີຂອບເຂດສູງສຸດລະດັບໂປຣເຊສ.
-- `resolve_conn_limit`: ເລືອກຂອບເຂດການເຊື່ອມຕໍ່ທີ່ມີຜົນນ້ອຍທີ່ສຸດຈາກສາມລະດັບ ຄື ຜູ້ເຊົ່າ, ຖານຂໍ້ມູນ ແລະ ບົດບາດ, `0` ແລະ ຄ່າລົບໝາຍຄວາມວ່າລະດັບນັ້ນບໍ່ຈຳກັດ ຫຼື ສືບທອດ, ຖ້າທັງສາມລະດັບບໍ່ຈຳກັດຈະສົ່ງຄືນ `0`.
-- `TimeoutBudget`: ເວລາສິ້ນສຸດ `Instant` ສາມກຸ່ມ ຄື ຄຳສັ່ງ, ທຣານແຊັກຊັນ ແລະ ລັອກ, ມີ `effective_deadline`, `remaining_ms`, `remaining_dur` ແລະ `expired_kind`; ເມື່ອຄະແນນເທົ່າກັນ ລັອກຈະມາກ່ອນ, ສ່ວນເວລາໝົດຂອງທຣານແຊັກຊັນຈະຖືກລາຍງານກ່ອນເນື່ອງຈາກເປັນ `FATAL`.
+- `TimeoutKind`: ປະເພດເວລາໝັດ 5 ປະເພດ—ຄຳສັ່ງ, ການທົບຖົງ, ດຽງດາຍໃນການທົບຖົງ, ການລໍຖ້າລັອກ ແລະ ຊ່ວງເວລາດຽງດາຍ. `sqlstate` ແລະ `message` ກົງກັບ SQLSTATE ແລະ ຂໍ້ຄວາມຕົ້ນສະບັບຂອງ PostgreSQL 19; `is_fatal` ໃຊ້ແຍກ `ERROR` ອອກຈາກ `FATAL`.
+- `TimeoutCeiling`: ຂອບເຂດສູງສຸດແບບເຂັ້ມງວດທີ່ກຳນົດໃນລະດັບອົງກອນ, ຖານຂໍ້ມູນ ຫຼື ໜ້າທີ່. `strict_multi_org` ກຳນົດຄ່າເລີ່ມຕົ້ນສຳລັບການແຍກຂໍ້ມູນແບບຫຼາຍອົງກອນ; `0` ໝາຍຄວາມວ່າບໍ່ມີຂອບເຂດໃນລະດັບນັ້ນ. `validate_child` ປະຕິເສດການຕັ້ງຄ່າໃນລະດັບລູກທີ່ຜ່ອນຜັນກວ່າລະດັບແມ່; `validate_explicit_set` ປະຕິເສດທັງຄ່າທີ່ຢູ່ນອກໄລຍະ ແລະ ການກຳນົດ `0` ໂດຍຊັດເຈນ ເມື່ອລະດັບແມ່ມີຄ່າບໍ່ເປັນສູນ (ໃຊ້ `RESET` ເພື່ອຮັບຄ່າຈາກແມ່ແທນ); `clamp_to` ຈະດຶງການຕັ້ງຄ່າທີ່ມີຢູ່ໃຫ້ເຂັ້ມງວດຂຶ້ນຕາມຂອບເຂດສູງສຸດຂອງລະດັບແມ່ໃນຂະນະເຮັດວຽກ.
+- `TimeoutCfg`: ຄ່າເວລາໝັດທີ່ຊ່ວງເວລາຂໍ; `0` ໝາຍຄວາມວ່າບໍ່ໄດ້ຂໍ ແລະ ບໍ່ສາມາດຂ້າມຂອບເຂດສູງສຸດທີ່ບໍ່ເປັນສູນໄດ້.
+- `EffectiveTimeout`: `resolve` ເລືອກຄ່າທີ່ນ້ອຍທີ່ສຸດທີ່ບໍ່ເປັນສູນຈາກທັງ 4 ລະດັບ ເຊິ່ງປະກອບດ້ວຍຄ່າທີ່ຊ່ວງເວລາຂໍ, ອົງກອນ, ຖານຂໍ້ມູນ ແລະ ໜ້າທີ່; `lock_ttl_cap_ms` ຖືກກຳນົດຈາກສາມລະດັບຫຼັງເທົ່ານັ້ນ ໂດຍບໍ່ມີຂອບເຂດສູງສຸດແບບທົ່ວໄປໃນລະດັບໂປຣເຊສ.
+- `resolve_conn_limit`: ເລືອກຂອບເຂດການເຊື່ອມຕໍ່ທີ່ມີຜົນບັງຄັບໃຊ້ທີ່ນ້ອຍທີ່ສຸດໃນບັນດາລະດັບອົງກອນ, ຖານຂໍ້ມູນ ແລະ ໜ້າທີ່; `0` ຫຼື ຄ່າຕິດລົບໝາຍຄວາມວ່າບໍ່ມີຂອບເຂດ ຫຼື ໃຫ້ຮັບຄ່າຈາກລະດັບນັ້ນ. ຖ້າບໍ່ມີລະດັບໃດຈາກທັງ 3 ກຳນົດຂອບເຂດ, ຈະຄືນຄ່າ `0`.
+- `TimeoutBudget`: ຊຸດຂອງເວລາໝົດ `Instant` ສາມຊຸດສຳລັບຄຳສັ່ງ, ການທົບຖົງ ແລະ ລັອກ, ໂດຍສະແດງ `effective_deadline`, `remaining_ms`, `remaining_dur` ແລະ `expired_kind`. ຖ້າຄ່າເທົ່າກັນ, ເວລາໝັດຂອງລັອກຈະຖືກໃຫ້ສິດກ່ອນ; ເວລາໝັດຂອງການທົບຖົງຈະຖືກສະແດງກ່ອນເພາະເປັນ `FATAL`.
 
-### ຂໍ້ຜິດພາດ ແລະ ເຄື່ອງມື
+### ຂໍ້ຜິດພາດ ແລະ ເຄື່ອງມືຊ່ວຍ
 
-- `Error`: ຂໍ້ຜິດພາດທີ່ຈັດປະເພດແລ້ວ, `sqlstate` ແມັບກັບ PostgreSQL SQLSTATE, `is_retryable` ກຳນົດຂໍ້ຂັດແຍ່ງທີ່ລອງໃໝ່ໄດ້, `to_pg_diag` ແປງເປັນການວິນິດໄສອອນລາຍ.
-- `PgDiag`: ແມັບກັບຟິວດ໌ `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` ຂອງ `ErrorResponse` PostgreSQL v3, ມີ `with_detail`, `with_hint`, `with_position`, `with_object` ແລະ ໂຕສ້າງຂໍ້ຜິດພາດທີ່ພົບເລື້ອຍ.
-- `pg_err`: ຄ່າຄົງທີ່ SQLSTATE ຈຳນວນ 269 ແລະ ແມ່ແບບຂໍ້ຜິດພາດ 3603 ລາຍການທີ່ສ້າງຈາກ PostgreSQL 19 ໂດຍ `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` ຈັບຄູ່ຂໍ້ຄວາມຕາມສ່ວນຂໍ້ຄວາມແບບ literal ແລະ ສົ່ງຄືນ SQLSTATE.
-- `Result<T>`: ຊື່ປະເພດຜົນລັບທີ່ໃຊ້ `Error` ຄົງທີ່.
-- `crc32`, `now_us`: ການກວດສອບບັນທຶກ ແລະ ໂມງຄວາມລະອຽດຕ່ຳລະດັບໄມໂຄຣວິນາທີ.
+- `Error`: ຂໍ້ຜິດພາດທີ່ຖືກຈັດປະເພດ. `sqlstate` ກົງກັບ SQLSTATE ຂອງ PostgreSQL, `is_retryable` ກຳນົດຄວາມຂັດແຍ່ງທີ່ສາມາດລອງຄົນໃໝ່ໄດ້ ແລະ `to_pg_diag` ປ່ຽນຄ່າເປັນຂໍ້ມູນແຈ້ງເຕືອນສຳລັບການສົ່ງຜ່ານເຄືອຂ່າຍ.
+- `PgDiag`: ການຈັບຄູ່ຟີລດ `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` ຂອງ `ErrorResponse` ເວີຊັນ 3 ຂອງ PostgreSQL; ມີ `with_detail`, `with_hint`, `with_position`, `with_object` ແລະ ຟັງຊັນສ້າງຄ່າສຳລັບກໍລະນີຂໍ້ຜິດພາດທົ່ວໄປ.
+- `pg_err`: ຄ່າຄົງທີ່ SQLSTATE ຈຳນວນ 269 ແລະ ແມ່ແບບຂໍ້ຄວາມຂໍ້ຜິດພາດ 3,603 ອັນ ທີ່ສ້າງຈາກ PostgreSQL 19 ໂດຍ `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` ຈັບຄູ່ຂໍ້ຄວາມດ້ວຍສ່ວນຂໍ້ຄວາມຕາມຕົວອັກສອນ ແລະ ສົ່ງຄືນຄ່າ SQLSTATE.
+- `Result<T>`: ຊື່ກຳນົດຜົນລັບທີ່ໃຊ້ `Error` ສະເໝີ.
+- `crc32`, `now_us`: ບັນທຶກຄ່າ checksum ແລະ ໂມງທີ່ມີຄວາມລະອຽດລະດັບໄມໂຄວິນາທີ.

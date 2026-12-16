@@ -1,18 +1,18 @@
 # anydb_expr
 
-anydb ning sof hisoblash skalyar ifoda yadrosi.
+anydb'ning sof hisoblash skalyar ifoda yadrosi.
 
-Ifodalar tekis `ExprIr` kesimalariga kompilyatsiya qilinadi; bir xil IR bir vaqtning o'zida nol ajratishli bir qatorli hisoblashni hamda `fearless_simd` asosidagi ustunli mikro-batch hisoblashni boshqaradi. Ichki funksiyalar PostgreSQL 19 ning keng qo'llaniladigan skalyar funksiyalari, kengaytirilgan butun sonlar va JSONB ni qamrab oladi.
+Ifodalar `ExprIr` yassi kesimiga kompilyatsiya qilinadi; xuddi shu IR nol ajratishli yagona qator baholash va `fearless_simd` asosidagi ustunli mikro-batch baholashni boshqaradi. Ichki funksiyalar ommaviy PostgreSQL 19 skalyarlari, kengaytirilgan butun sonlar va JSONB'ni qamrab oladi.
 
-Tahlilchi, katalog va saqlash mexanizmlariga bog'liq emas; ma'lumotlar bazasi ulanishisiz oflayn rejimda ishlash mumkin.
+U parser, katalog yoki saqlash dvigateli bilan bog'liq emas va ma'lumotlar bazasi ulanishisiz oflayn rejimda ishlaydi.
 
-## Ishlatish
+## Foydalanish
 
 ```rust
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstanta ifoda: 2 + 3, bevosita faqat o'qiladigan segmentda joylashadi.
+// Konstanta ifoda: 2 + 3, o'qishga yopiq segmentda to'g'ridan-to'g'ri joylashgan.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Konstanta qisqartirish kompilyatsiya bosqichida yakunlanadi.
+// Konstanta qisqartirish kompilyatsiya vaqtida yakunlanadi.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Bir q
+// Yagona qator baholash: ustun qiymatlari baholash konteksti orqali taqdim etiladi.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Ustun asosida hisoblash: bir xil IR mikro-bataremalarni filtrlash va tanlov vektorini yangilash.
+// Ustunli baholash: xuddi shu IR mikro-batchni filtrlab, tanlov vektorini yangilaydi.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-To'liq namuna `examples/expr.rs` da ko'rsatilgan.
+`examples/expr.rs` faylida to'liq misolni ko'ring.
 
 ## Xususiyatlar
 
-Standart holatda hech qanday diyalekt xususiyati yoqilmaydi, faqat diyalektdan mustaqil skalyar yadro va PostgreSQL semantikasi kompilyatsiya qilinadi.
+Standart holatda hech qanday dialekt xususiyatlari yoqilmagan; faqat dialektga bog'liq bo'lmagan skalyar yadro va PostgreSQL semantikasi kompilyatsiya qilinadi.
 
-- `pg`: PostgreSQL semantikasi va pushdown qarori.
-- `mariadb`: MariaDB arifmetikasi, `ENUM`/`SET`, `YEAR`, vektor-matn konversiyasi, JSON va `MATCH AGAINST` modullari.
-- `oracle`: Oracle'ga xos funksiyyalar, jumladan `NVL`, `DECODE`, `TO_CHAR`, sana va regex tarmoqlari.
+- `pg`: PostgreSQL semantikasi va pushdown aniqlash.
+- `mariadb`: MariaDB arifmetikasi, `ENUM`/`SET`, `YEAR`, vektorli matn konversiyasi, JSON va `MATCH AGAINST` moduli.
+- `oracle`: Oracle'ga xos funksiyalar, jumladan `NVL`, `DECODE`, `TO_CHAR`, sana va muntazam ifoda tarmoqlari.
 
-Har bir yuqori darajadagi crate faqat o'z haqiqiy hisoblashlarida ishlatiladigan diyalekti yoqadi, shuning uchun Valkey va boshqaruv qismi build qilishda SQL diyalekt ifodalar kompilyatsiya qilinmaydi.
+Har bir yuqori oqimli crate faqat o‘zi haqiqatan baholaydigan dialektlarni faollashtiradi; shu sababli Valkey va boshqaruv tekisligi yig‘ilmalari SQL dialekt ifodalarini kompilyatsiya qilmaydi.
 
-## Interfeys
+## Interfeyslar
 
-- `ExprIr`, `ExprId`, `ExprNode`: tekis ifoda daraxti, tugunlar va parametrlar ikki alohida slice'da saqlanadi, `'static const` doimiy qiymatlar va kompilyatsiya davridagi bukilishni qo'llab-quvvatlaydi.
-- `EvalCtx`, `eval_row`: yagona qator baholash, o'zgaruvchisiz stek kadrasi bilan iterativ ijro etish, arifmetika va solishtirish ajratma ajratmaydi.
-- `eval_batch`, `eval_batch_project`: ustunli mikrobatch baholash, filtratsiya va `int4` arifmetik proeksiya SIMD orqali amalga oshiriladi, `SelVec` yangilanadi, natija yagona qator baholash bilan mos keladi.
-- `can_cast`, `type_class`: kompilyatsiya davridagi konversiya matritsasi, implisit, atama va eksplisitni ajratadi.
-- `FuncId`, `FUNC_BY_NAME`: `phf` mukammal sochilish asosidagi ichki funksiyalar ro'yxati.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV pushdown semantika aniqlash, `ExprIr` umumiy ifoda fragmentlari bo'yicha memorizatsiya, murakkablik `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: ustunlar va parametrlarning statik turlari, `numeric` aniqligi va matn tartiblash qoidalari.
+- `ExprIr`, `ExprId`, `ExprNode`: tugunlar va argumentlar ikkita alohida massivda saqlanadigan tekis ifodalar daraxti; u `'static const` konstantalari va kompilyatsiya vaqtidagi yig‘ishni qo‘llab-quvvatlaydi.
+- `EvalCtx`, `eval_row`: qat‘iy yig‘ma ramkada iterativ ravishda bajariladigan bitta qatorli baholash; arifmetik amallar va taqqoslashlar hech qanday alokatsiyani bajarmaydi.
+- `eval_batch`, `eval_batch_project`: ustunli mikro-tovarli baholash; filtrlash va `int4` arifmetik proyeksiyalar SIMD’dan foydalanadi, `SelVec`’ni yangilaydi hamda bitta qatorli baholash natijalariga mos natijalarni beradi.
+- `can_cast`, `type_class`: kompilyatsiya vaqtidagi ko‘chirish matritsasi bo‘lib, yashirin, topshirish va oshkora ko‘chirishlarni ajratib ko‘rsatadi.
+- `FuncId`, `FUNC_BY_NAME`: `phf` mukammal xeshlashdan foydalanadigan o‘rnatilgan funksiyalar reyestri.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: TiKV’da pastga yuborish semantikasini aniqlash; `ExprIr`’dagi umumiy qismiy ifodalar bo‘yicha memoizatsiya qilingan va murakkabligi `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: ustunlar va parametrlar uchun statik tur, `numeric` aniqlik hamda matn kollatsiyasi.
 
-## Ichki funksiyalar
+## O‘rnatilgan funksiyalar
 
-- Matn: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`, qismmatn qidiruvi `memchr::memmem` asosida.
-- Regulyar ifodalar: faqat foydalanuvchi regulyar ifoda operatorlari va `regexp_*` funksiyalar `regex` va `fancy-regex` dan foydalanadi.
-- Vaqt va UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, shuningdek `uuidv4`, `uuidv7`.
-- JSONB: `->`, `->>`, `#>`, `#>>`, `@>`, `?` mos tushadigan funksiyalar, `sonic-rs` asosida.
-- Matematika va hash: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` va boshqalar.
-- Vektorlar: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`, mikroyadro TiKV `VectorFloat32` bilan mos.
-- Kengaytirilgan butun son `i8` dan `u128` gacha toshib ketish va nolga bo'lish tekshiruvi `anydb_int` ga havola qilinadi.
+- Matnlar: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; qismiy matn qidiruvi `memchr::memmem` asosida amalga oshiriladi.
+- Regulyar ifodalar: faqat foydalanuvchi belgilagan regex operatorlari va `regexp_*` funksiyalari `regex` hamda `fancy-regex`’dan foydalanadi.
+- Vaqt va UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, shuningdek, `uuidv4` va `uuidv7`.
+- JSONB: `->`, `->>`, `#>`, `#>>`, `@>` va `?` operatorlariga mos funksiyalar; ular `sonic-rs` asosida ishlaydi.
+- Matematika va xeshlash: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` va boshqalar.
+- Vektorlar: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; mikro-yadro TiKV’ning `VectorFloat32`’iga mos keladi.
+- Kengaytirilgan butun sonlar (`i8` dan `u128` gacha) uchun oshib ketish va nolga bo‘lishni tekshirish `anydb_int`’ga topshiriladi.
 
-## TiKV pushdown
+## TiKV’da pastga yuborish
 
-- `ExactPushable`: uch qiymatli mantiq, `IS NULL`, butun son va o'lchami berilgan ikkinli solishtirish, `vec_l2_norm` va `vec_dims` kabi semantikasi to'liq ekvivalent operatorlar.
-- `GuardPushable`: bajarish qatlamida shart isboti talab qilinadi, shundan so'ng pushdown mumkin. Float operatorlari operandlar va natijaning chekli bo'lishini talab qiladi; butun son bo'lishda bo'luvchi nol bo'lmasligi va natija toshib ketmasligi talab qilinadi; vektor masofasi `f32` to'plash toshib ketmasligini talab qiladi; kosinus masofasi nolga teng bo'lmasligini talab qiladi; `numeric` aniqligi 38 dan oshmashligi talab qilinadi.
-- `LocalOnly`: floatdan butun songa o'tkazish, chegarasiz yoki 38 bitdan oshgan `numeric`, regulyar ifoda `~`/`~*`, C tartiblanish qoidasidan boshqasi, `JSONB` va `INET` kabi TiKV bilan mosligi saqlanmaydigan operatorlar, shuningdek TiPB kompilyatori amalga oshira olmaydigan `Int128`/`Uint128`/`Uuid` literal va almashtirilmagan parametrlar.
+- `ExactPushable`: semantikasi TiKV’nikiga to‘liq mos keladigan operatorlar; ular uch qiymatli mantiq, `IS NULL`, butun sonlar va qat‘iy uzunlikdagi binar taqqoslashlar, `vec_l2_norm` hamda `vec_dims`’ni o‘z ichiga oladi.
+- `GuardPushable`: faqat ijro qatlami talab etilgan shartlarni isbotlagandan keyin itarish mumkin. Uzlukli sonlar operatorlari operandlar va natijalar chekli bo'lishini talab qiladi; butun sonlarga bo'lish nolga teng bo'lmagan bo'luvchini va oshib ketmaydigan bo'linmani talab qiladi; vektor masofasi operatorlari `f32` yig'indisining oshib ketmasligini talab qiladi; kosinus masofasi qo'shimcha ravishda nolga teng bo'lmagan vektorlarni talab qiladi; `numeric` 38 xonadan oshmaydigan aniqlikni talab qiladi.
+- `LocalOnly`: TiKV bilan izchillikni saqlab bo'lmaydigan operatorlar, masalan, uzlukli sondan butun songa o'tkazish, cheksiz yoki >38 xonali `numeric` qiymatlar, regex `~`/`~*`, C bo'lmagan kollatsiyalar, `JSONB` va `INET`, shuningdek, `Int128`/`Uint128`/`Uuid` literallari hamda TiPB kompilyatori chiqara olmaydigan almashtirilmagan parametrlar.
 
 ## Semantika
 
-- Uch qiymatli mantiq: `AND`, `OR` qisqa yo'l; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` PostgreSQL bilan mos.
-- Toshib ketish `22003` qaytaradi, nolga bo'lish `22012` qaytaradi.
-- Batch filtratsiya faqat natijasi `TRUE` bo'lgan qatorlarni saqlaydi, mavjud tanlov vektorlari bitma-bit kesishma olinadi.
+- Uch qiymatli mantiq: `AND` va `OR` qisqa tutashuvli; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` va `NULLIF` PostgreSQL semantikasiga amal qiladi.
+- Oshib ketish `22003`ni qaytaradi; nolga bo'lish `22012`ni qaytaradi.
+- Tomonlama filtratsiya faqat natijasi `TRUE` bo'lgan qatorlarni saqlab qoladi; mavjud tanlov vektori bitma-bit kesishma orqali qayta ishlanadi.

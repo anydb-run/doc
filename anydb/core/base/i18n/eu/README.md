@@ -1,32 +1,32 @@
 # anydb_base
 
-`anydb`-ren geruza guztietan partekatutako oinarrizko motak: arrendatzaile- eta objektu-identifikatzaileak, baimen-bitak, giltza-tarteak, bertsio-txapak, PostgreSQL-ko zenbakiak, zero-kopiatuzko `Datum`ak, zutabe-estiloko mikro-loteak eta akats-sistema bateratua.
+Eduki oinarriak, anydb-ko geruza guztietan partekatzen direnak: erakunde- eta objektu-identifikatzaileak, pribilegio-bitak, giltza-tarteak, bertsio-markak, PostgreSQL-ko zenbakiak, zero-kopia `Datum`-ak, kutuniko mikro-lanpartak eta akats bateratuak.
 
-`anydb_int`-ren mende baino ez dago, eta ez du IOrik egiten. Geruza goragoek arrendatzaileen isolamendua, giltza-espazioko mugak, online motak eta hutsegitearen semantika deskribatzeko erabiltzen dute.
+`anydb_int`-en soilik oinarritzat hartzen du eta ez du I/O ekintzarik egiten. Goiko geruzek erakundearen isolamendua, giltza-espazioaren mugak, sareko motak eta hutsaren semantika deskribatzeko erabiltzen dute.
 
-`OwnedDatum`, `SqlDecimal` eta timestamp motak SQL motorrak, `core/tuple`-ren ilara-kodetzeak eta `kv/tikv`-ren deskodetze-bideek batera erabiltzen dituzte; beraz, doitasun handiko zenbaki hamartarrak eta denborarekin lotutako mendekotasunak crate-mailan partekatzen dira, ez SQL dialektoaren arabera bereizita.
+`OwnedDatum`, `SqlDecimal` eta uneko motak aldi berean erabiltzen dira SQL motorean, `core/tuple` ilara-kodetzean eta `kv/tikv` deskodetze-bidean. Horregatik, zehaztasun handiko hamarreko eta denbora mendekotasunak kaxa mailan partekatuta mantentzen dira, eta ez dira SQL dialekto bakoitzeko ezaugarrietan banatzen.
 
 ## Erabilera
 
 ```rust
 use std::str::FromStr;
 
-use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, TenantId};
+use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
 
 fn main() -> Result<(), Error> {
-  // 0 zenbakiko arrendatzailea sistema-direktorioarentzat gordetzen da; negozio-arrendatzaileek ez-zeroak izan behar dute.
-  let tenant = TenantId::new(7).check_user()?;
-  assert_eq!(tenant.get(), 7);
+  // 0 erakundea sistema-katalogorako erreserbatuta dago; negozio-erakundeek ez-nulua izan behar dute.
+  let org = OrgId::new(7).check_user()?;
+  assert_eq!(org.get(), 7);
 
-  // [prefix, strinc(prefix)) tarte erdi-jeita; 0xFF guztizkoa den prefijoa giltza-espazioaren amaieraraino hedatzen da.
+  // Tartea erdi-irekia [prefix, strinc(prefix)); 0xFF guztiz osatutako prefiso batek giltza-espazioaren amaieraraino hedatzen du.
   let range = KeyRange::prefix_range(b"user:");
   assert!(range.contains(b"user:1"));
 
-  // PostgreSQL-ko numeric motak NaN eta infinitu positibo/negatiboak onartzen ditu.
+  // PostgreSQL-ko zenbakiak NaN eta infinitu positibo/negatiboak onartzen ditu.
   let value = PgNumeric::from_str("12.34")?;
   assert_eq!(value.to_string(), "12.34");
 
-  // Zutabe-estiloko mikro-loteek zabalera finkoko zutabeak gordetzen dituzte, eta bit-mapa independenteak erabiltzen dituzte balio hutsak erregistratzeko.
+  // Kutuniko mikro-lanpartek zabalera finkoko zutabeak gordetzen dituzte, eta bit-mapa bereizia erabiltzen dute balio hutsak erregistratzeko.
   let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
   chunk.push_row(&[Datum::Int4(7)])?;
   assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
@@ -34,62 +34,62 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Interfazeak
+## Interfazea
 
-### Identifikatzaileak eta baimenak
+### Identitatea eta Pribilegioak
 
-- `TenantId`: `u64` motako arrendatzaile-identifikatzailea; `SYS` 0 da eta sistema-direktorioarentzat gordetzen da; `check_user`-k arrendatzaile sistemikoak baztertzen ditu.
-- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: lau mailako izendapen-espazioko eta direktorio-objektuetako identifikatzaileak (`ScopeId` Mode A-ko partekatutako ereduen aurreko isolamendurako erabiltzen da, `ColId` Fory Tag ID gisa ere bai).
-- `RoleScope`: rolaren administrazio-eremua; `ClusterSuperuser`, `TenantAdmin` eta `DatabaseScoped` balioak. Biltegi osoan bakarra da, eta `to_u8` / `from_u8` metadaten kodetze-deskodetzean erabiltzen dira.
-- `StorageEpoch`: biltegiratzearen belaunaldia; `advance` O(1) trukatzean eta zeregin zaharrak isolatzean erabiltzen da.
-- `PrivFlag`: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN` baimen-bitak; bit-operazioak eta `ALL` konbinazioa onartzen ditu.
+- `OrgId`: `u64` motako erakunde-identifikatzailea; `SYS` 0 da eta sistema-katalogorako erreserbatuta dago. `check_user`-k erakunde sistemikoa baztertzen du.
+- `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: lau-mailako espazio-izeneko eta katalogoko objektuen identifikatzaileak (`ScopeId`-k A moduko partekatutako ereduetarako isolamendu hasierala ematen du; `ColId`-k Fory Tag ID gisa ere balio du).
+- `RoleScope`: rol baten administrazio-eremua — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. Errepositorio osoan definizio bakarra da; `to_u8` / `from_u8` funtzioak metadatuak kodetzeko eta deskodetzeko ematen dira.
+- `StorageEpoch`: biltegiratzearen belaunaldia. `advance` funtzioa O(1) trinkotzean eta zeregin zaharkituak isolatzeko erabiltzen da.
+- `PrivFlag`: `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` eta `MAINTAIN` pribilegioetarako bitak, bit-eragiketak eta `ALL` konbinazioa onartuz.
 
-### Biltegiratze-geruzak
+### Biltegiratze-geruzaketa
 
-- `StorageTier`: `Hot`, `Hybrid` eta `Cold`; bide beroak `Hot` du lehenetsita.
-- `TierWritePolicy`: `ReadWrite`, `AppendOnly` eta `ReadOnly`.
-- `TierPolicy`: `Copy`-ren geruzaketa eta idazte-politika; `HOT_ONLY` kosturik gabeko balio lehenetsia da, eta `is_hot_only` eta `allows_write` `const fn` dira; `Cold` edo `ReadOnly` moduek idazketak baztertzen dituzte.
+- `StorageTier`: `Hot`, `Hybrid`, `Cold`; bide beroak `Hot` balio lehenetsia du.
+- `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+- `TierPolicy`: `Copy`rako geruzaketa eta idazte-politika; `HOT_ONLY` da gainkosturik gabeko balio lehenetsia; `is_hot_only` eta `allows_write` `const fn` dira; `Cold` edo `ReadOnly` biak idazketak baztertzen dituzte.
 
-### Giltza-tarteak
+### Gako-tarteak
 
-- `KeyBound`: hiru mutur-mota: `Unbounded`, `Included` eta `Excluded`.
-- `KeyRange`: `[begin, end)` tarte erdi-jeita; `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` eta `fingerprint` eskaintzen ditu.
-- `strinc`: prefijoaren hurrengo hurbilena; prefijo hutsak edo 0xFF guztizkoa denak `None` itzultzen du.
+- `KeyBound`: hiru mutur mota — `Unbounded`, `Included`, `Excluded`.
+- `KeyRange`: `[begin, end)` tartea, ezkerrean itxia eta eskuinean irekia; `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty` eta `fingerprint` eskaintzen ditu.
+- `strinc`: aurreabide baten ondorengoa zuzenean; `None` itzultzen du aurreabide huts baterako edo `0xFF` guztiz betetako aurreabide baterako.
 
-### Bertsioak eta giltza-espazioa
+### Bertsioa eta gako-espazioa
 
-- `Tso`: TiKV PD-k esleitutako 64 biteko Timestamp Oracle monotonoa (goiko 46 bitek milisegundo fisikoak, beheko 18ek zenbaketa logikoa); `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes` eskaintzen ditu.
-- `KeyspaceId`: TiKV API v2-ko 24 biteko klusterrako keyspace IDa egiaztatzen du (goi-muga `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix`-k 4 byteko `[b'x', b2, b1, b0]` itzultzen du; `api_v2_upper_bound`-k goi-muga esklusiboa ematen du, eta azken keyspace-ak `[b'y']` itzultzen du, TiKVren `end_key` ez-hutsaren arauarekin bat etorriko.
-- `KeyPrefix`: barruko stackean biltegiratutako giltza fisikoaren prefijoa (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` eta `range` eskaintzen ditu.
-- `RootScope`: TiKV klusterraren mailako isolamendu-eremu nagusia; `Default` (`"anydb"`), `Named` (`named`-k sortzen du eta ez-hutsa dela eta `'/'`-rik ez duela egiaztatzen du) eta `Id(KeyspaceId)` barne hartzen ditu.
+- `Tso`: 64 biteko Orakulu Monotonikoaren Timestamp bat, TiKV PD-k esleitua (46 bit gorengo fisikoko milisegundoak + 18 bit beheko logikoko kontagailuak); `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes` eskaintzen ditu.
+- `KeyspaceId`: TiKV API v2-rako 24 biteko klusterreko gako-espazioaren IDa baliozkotzen du (goiko muga `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix`-ek 4 byte ateratzen ditu `[b'x', b2, b1, b0]`; `api_v2_upper_bound`-ek goiko muga esklusiboa ematen du, eta `[b'y']` itzultzen du azken gako-espaziorako, TiKVren `end_key` huts ezaren arauarekin bat etor dadin.
+- `KeyPrefix`: gako fisikoaren aurreabidea pilako barruan (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range` eta `range` eskaintzen ditu.
+- `RootScope`: TiKV kluster-mailako isolamendu-eremu nagusia; honek `Default` (`"anydb"`), `Named` (`named` bidez eraikia; ez-hutsa dela eta `'/'` karaktererik ez duela baliozkotzen) eta `Id(KeyspaceId)` barne hartzen ditu.
 
-### Zenbakiak eta motak
+### Zenbakizkoak eta tipak
 
-- `PgNumeric`: doitasun finituko zenbaki hamartarrak, baita `NaN`, `Infinity` eta `-Infinity` ere; ordenamendua PostgreSQL-renari jarraiki. Azpizpena, formatatzea eta zeroarekiko erdibideko (half-away-from-zero) biribiltzea onartzen ditu.
-- `SqlType`: PostgreSQL 19-ren barne-motak, sinatu gabeko motak eta zabalera handiko hedapen-motak (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), baita MariaDB-ren eta Oracleko `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob` eta `clob` motak ere; `oid` / `from_oid` bidezko bi noranzkoeko mapaketa, eta hedapen-motek arrayen OIDetarako aurrera eta atzerako mapaketa ere eskaintzen dute.
-- `OidMap`: PostgreSQL-ren jatorrizko OIDak eta `EXT_BASE` hedapen-tarte finkoa.
+- `PgNumeric`: hamaerkako finituak, baita `NaN`, `Infinity` eta `-Infinity` ere; ordena PostgreSQL-enaren araberakoa da; analysia, formatua eta erdira biribiltzea (zeroarengandik urruntzeko) bermatzen ditu.
+- `SqlType`: PostgreSQL 19ren barneko motak, zenbaki sinatu gabeetako eta zabalera handiko motak zabaltzekoak (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), baita MariaDBko eta Oracleko `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob` motak ere; `oid` / `from_oid` bi noranzkotakoak dira, eta mota zabaltzekoek aurrerako/atzera doien array-OID mapaketa ere daramatzate.
+- `OidMap`: PostgreSQLren jatorrizko OIDa eta hedapen-tarte finkoa, `EXT_BASE`.
 
 ### Datu-eredua
 
-- `Datum<'a>`: testu-, byte-kate- eta zenbaki-erreferentziak; zero-kopiatuz deskodetzen dira. Halaber, `Date` (Unix-en jatorrizko egun kopurua), `Time` / `TimeTz` (mikrosegundoak), `Interval`, `Vector`, `Oid` eta `Jsonb` daude.
-- `OwnedDatum`: testu-, byte-kate- eta bektore-jabekuntza duena; berriro `Datum` gisa maileguan eman daiteke.
-- `PgInterval`: PostgreSQLko `interval` motaren hiru ataleko adierazpena: hilabeteak, egunak eta mikrosegundoak; hilabeteak eta egunak egutegi-kopuruak dira, ez denbora-tarte finkoak.
-- `RowSlice<'a>`: `SmallVec`-ek 16 balio lerrokoak inlinean gordetzen ditu.
-- `BatchChunk`: zabalera finkoko zutabe-buferrak, balio hutsen bit-mapak eta `SelVec`-ren lerro aktiboen hautapena; `SelVec`-k hautapen osoa eta bit-maskarak onartzen ditu.
+- `Datum<'a>`: testua, byte-kateak eta balio zenbakizkoak maileguan hartzen ditu kopia gabe deskodetzeko; halaber, `Date` (Unix hasieratik igarotako egunak), `Time` / `TimeTz` (mikrosegundoak), `Interval`, `Vector`, `Oid` eta `Jsonb` barne hartzen ditu.
+- `OwnedDatum`: testua, byte-kateak eta bektoreak bereganatzen ditu, eta `Datum` gisa berriro maileguan har daiteke.
+- `PgInterval`: PostgreSQL `interval` motaren hiru osagaizko adierazpena, hilabeteetan, egunetan eta mikrosegundotan; hilabeteak eta egunak egutegian oinarritutako magnitudeak dira, ez denbora-tarte finkoak.
+- `RowSlice<'a>`: `SmallVec` baten barruan 16 balio zuzenean integratzen dituen errenkada bat.
+- `BatchChunk`: Zabalera finkoko zutabe-buferra, bit-mapa hutsa eta `SelVec` bat errenkada aktiboen hautapenerako; `SelVec`-ek denak-hautatu eta maskara bitarra onartzen ditu.
 
 ### Denbora-muga
 
-- `TimeoutKind`: bost denbora-muga mota — esaldienak, transakzioenak, transakzio barruko lasaitasunak, blokeo-itxaropenak eta saioaren lasaitasunak; `sqlstate` eta `message` PostgreSQL 19ko SQLSTATEarekin eta jatorrizko mezuarekin bat datoz, eta `is_fatal`-k `ERROR` eta `FATAL` bereizten ditu.
-- `TimeoutCeiling`: inquilinoaren, datu-basearen edo rolaren edozein geruzan ezar daitekeen goren-muga gogorra; `strict_multi_tenant`-ek hainbat inquilinoren isolamendurako balio lehenetsia ematen du; `0`-k geruza horretan mugarik ez dagoela adierazten du. `validate_child`-k guraso-geruzakoa baino zabalagoa den azpigeruzaren konfigurazioa baztertzen du; `validate_explicit_set`-k, guraso-geruzan balio ez-zeroa dagoenean, muga gainditzen duten balioak eta `0` esplizitua biak batera baztertzen ditu (`RESET` bidez oinordetzan hartzera aldatuz); `clamp_to`-k, exekuzioan, guraso-geruzaren arabera estutzen du dagoeneko ezarritako konfigurazioa.
-- `TimeoutCfg`: saioak eskatutako denbora-mugak; `0`-k eskatu ez dela adierazten du, eta ezin du inolako goren-muga ez-zeroa saihestu.
-- `EffectiveTimeout`: `resolve`-k saioaren eskaera eta inquilinoaren, datu-basearen eta rolaren lau geruzetako balio ez-zero txikiena hartzen du; `lock_ttl_cap_ms` azken hiru geruzek bakarrik zehazten dute, eta ez dago prozesu-mailako goren-muga globalik.
-- `resolve_conn_limit`: inquilinoaren, datu-basearen eta rolaren hiru geruzetako konekzio-goren-muga eraginkor txikiena hartzen du; `0` eta balio negatiboek geruza horretan mugarik ez dagoela edo oinordetzan hartzen dela adierazten dute, eta hiru geruzetan mugarik ez badago, `0` itzultzen du.
-- `TimeoutBudget`: esaldien, transakzioen eta blokeoen `Instant` amaiera-puntu hiru talde; `effective_deadline`, `remaining_ms`, `remaining_dur` eta `expired_kind` eskaintzen ditu. Berdinketan blokeoek dute lehentasuna; transakzioen denbora-muga, berriz, `FATAL` delako lehenbailehen jakitarazten da.
+- `TimeoutKind`: Bost denbora-muga kategoriak: esamoldea, transakzioa, transakzio barruan inaktiboa, blokeoaren itxaropena eta saioa inaktiboa. `sqlstate` eta `message` PostgreSQL 19ren SQLSTATEra eta jatorrizko mezu-testura mapeatzen dira; `is_fatal`-ek `ERROR` eta `FATAL` bereizten ditu.
+- `TimeoutCeiling`: Erakunde-, datu-base- edo rol-mailan ezarritako gailur zorrotza. `strict_multi_org`-ek erakunde anitzeko isolamendurako balio lehenetsia ematen du; `0` balioak ez du mugarik adierazten maila horretan. `validate_child`-ek ukatu egiten du gurasoa baino lasaia den haurren mailako konfigurazio bat; `validate_explicit_set`-ek ukatu egiten ditu tartetik kanpoko balioak eta gurasoa zero ez bada `0` esplizitua ere (hura heredatzeko `RESET` erabili beharrean); `clamp_to`-ek denbora-errealiz dagoeneko konfigurazioak guraso-mailaren gailurrera murrizten ditu.
+- `TimeoutCfg`: Saioak eskatutako denbora-muga-balioa; `0` balioak ez dela eskatu adierazten du, eta ezin du zero ez den gailurrik gainditu.
+- `EffectiveTimeout`: `resolve`-ek lau mailen (saio-eskaera, erakundea, datu-basea eta rola) arteko zero ez den balio txikiena aukeratzen du; `lock_ttl_cap_ms` azken hiru mailen arabera bakarrik zehazten da, prozesu-mailako gailur globalik gabe.
+- `resolve_conn_limit`: Erakunde-, datu-base- eta rol-mailen arteko konexio-gailur eraginkor txikiena aukeratzen du; `0` edo balio negatiboak maila horretan ez dagoela mugarik edo muga heredatu egiten dela adierazten du. Hiru mailetarik inork mugarik ezartzen ez badu, `0` itzultzen du.
+- `TimeoutBudget`: `Instant` motako hiru epe-multzo, esamoldeetarako, transakzioetarako eta blokeoetarako; `effective_deadline`, `remaining_ms`, `remaining_dur` eta `expired_kind` eskaintzen ditu. Balioak berdintzen direnean, blokeoen denbora-mugak lehentasuna dute; transakzioen denbora-mugak lehenik agertzen dira `FATAL` motakoak direlako.
 
-### Akatsak eta tresnak
+### Akatsak eta utilitarioak
 
-- `Error`: akatsen sailkapena; `sqlstate` PostgreSQLren SQLSTATEarekin mapatzen da, `is_retryable`-k berriro saia daitezkeen gatazkak markatzen ditu, eta `to_pg_diag` lineako diagnostikora bihurtzen du.
-- `PgDiag`: PostgreSQL v3ko `ErrorResponse`-ren `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` eremuak mapatzen ditu; `with_detail`, `with_hint`, `with_position`, `with_object` eta akats ohikoen eraikitzaileak eskaintzen ditu.
-- `pg_err`: `tool/pgErrSync.js` tresnak PostgreSQL 19tik sortutako 269 SQLSTATE konstante eta 3603 akats-eredu; `lookup_errmsg_sqlstate`-k mezuak literalen fragmentuen arabera parekatzen ditu eta SQLSTATEa itzultzen du.
-- `Result<T>`: `Error` erabiltzen duen emaitza-aliase finkoa.
-- `crc32`, `now_us`: baliozkotze-erregistroak eta mikrosegundoko zehaztasun groseko ordua.
+- `Error`: Sailkatutako akatsak. `sqlstate` PostgreSQLren SQLSTATEra mapeatzen da, `is_retryable`-k berriro saia daitezkeen gatazkak markatzen ditu, eta `to_pg_diag`-ek sareko diagnostiko batera bihurtzen du.
+- `PgDiag`: PostgreSQL v3ko `ErrorResponse`-ren `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` eremuak mapeatzen ditu; `with_detail`, `with_hint`, `with_position` eta `with_object` metodoak eskaintzen ditu, baita ohiko akats-egoeretarako eraikitzaileak ere.
+- `pg_err`: 269 SQLSTATE konstante eta 3.603 errore-mezu-eredu sortu PostgreSQL 19tik `tool/pgErrSync.js` tresnaren bidez; `lookup_errmsg_sqlstate` funtzioak mezuak fragmentu literaletan baliatzen ditu, eta SQLSTATEa itzultzen du.
+- `Result<T>`: Beti `Error` erabiltzen duen emaitza-aliase bat.
+- `crc32`, `now_us`: Txostenak eta mikrosegundoko bereizmeneko ordu groso bat erregistratzen dituzte.

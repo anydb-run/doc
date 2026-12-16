@@ -1,11 +1,11 @@
 # anydb
 
-`anydb` on anydbi sisseehitatud mootori crate: see koondab protsessi sees «ühe Infra/CDC/GC tuuma + N SQL-töötuuma», kutsub otse katalogit, täitjat ja TiKV klienti ning vahelejätab PostgreSQL Wire kodeerimise ja dekodeerimise.
+`anydb` on anydb sisseehitatud mootori kast: see koostab protsessis "ühe Infra/CDC/GC tuuma + N SQL-töötuuma", pöördudes otse kataloogi, täituri ja TiKV kliendi poole ning vältides PostgreSQL Wire kodeerimist ja dekodeerimist.
 
-See lahendab kahte tüüpi probleeme:
+See lahendab kahe liigi probleeme:
 
-- Rakendus või test peab saama samas protsessis käitada päris mitmetenantset SQL-mootorit ilma võrgu- ja protokollihädaühenduseta;
-- Demoonil `anydbd` on vaja taaskasutatavat käitumisasja: tuuma valimine, sidumine, tuumadevaheline türistamisleiviit, tasustamise koondamine ja korralik väljalülitamine on kõik koondatud siia.
+- Rakendused või testid vajavad tõelise mitmeorganisatsiooni SQL-mootori käitamist samas protsessis, ilma võrgu- või protokoli lisakoormuseta;
+- `anydbd` demon vajab taaskasutatavat käitaja keskkonda: tuumade valik, sidumine, tuumadevaheliste kehtetuks muutumiste levitamine, arveandmise koondamine ja korrektne lõpetamine on kõik siin tsentraliseeritud.
 
 ## Kiire alustamine
 
@@ -14,7 +14,7 @@ use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // Lisa veel 1 Infra-tuum, kokku 3 tuuma
+cfg.worker_core_cnt = 2; // lisab 1 Infra tuuma, kokku 3 tuuma
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance`-l on praeguses jooksus ainult üks instantsipesa. Korduv loomine tagastab `Error::DuplicateInstance`; pärast esimese instantsi destruktorit saab selle uuesti luua.
+`AnyDbInstance` omab lõime kohta ühe instantsisloti. Korduv loomine tagastab `Error::DuplicateInstance`; instantsi saab uuesti luua pärast esimese eemaldamist.
 
-## Põhitüübid
+## Tuumatüübid
 
-- `AnyDbInstance`: omab Infra-tuuma ja `worker_core_cnt` töötuuma; vastutab tuuma valimise, järjestatud CDC türistamisleiviidu, tasustamise ja juhtimisjärjekorra eest.
-- `SessionHandle`: `!Send` sisseehitatud SQL-käepide, mis on seotud praeguse reactoriga. Laused täidetakse läbi `anydb_parser -> anydb_plan -> anydb_exec`; virtuaaltabelid sünteesib `anydb_sysview` ja `EXPLAIN` renderdab `anydb_gen`; toetab mitme tabeli JOIN-i, `WHERE`-t, agregeerimist, akenfunktsioone, `ORDER BY`-t, `MERGE`-t, `COPY ... TO`-d, `UPDATE`-t, `DELETE`-t, `ON CONFLICT`-i, eksplitsiitseid transaktsioone ja laiendatud protokolliparameetreid.
-- `PgTenantAuth`: `TenantPlane`-i põhinev sisselogimise tõlgendamine ja ühenduse lubamine; suunab järjekorras TLS SNI, `tenant`-parameetri, `user@tenant` ja vaikemarenti alusel ning rakendab `SYS_CONN_LEASE` kaudu ühenduste ülempiiri marenti/andmebaasi/rolli kolmel tasemel.
-- `EmbedSqlSession`: rakendab `SqlSessionSpi`-t, et `pg/server` saaks seda PG Wire ühenduse kaudu otse juhtida.
-- `EmbedReplBackend`: rakendab `pg/repl` `ReplBackend`-i; pesad ja hetkeseisude veeandmed uuendatakse optimistliku Percolator-transaktsiooni abil aatomse võrdluse-kirjeoperatsiooni kaudu ning muudatuste voog pärineb samast keyspace-i CDC-st.
-- `UsageFlushMsg`: `Copy` tasustamistükk, mis saadetakse `hio::chan` kaudu töötuumalt Infra-tuumale.
+- `AnyDbInstance`: omab Infra tuuma ja `worker_core_cnt` töötajatuumi; vastutab tuumade valiku, järjestatud CDC kehtetuks muutmise levitamise, arveandmise ja juhtimiskäike eest.
+- `SessionHandle`: `!Send` sisseehitatud SQL-ots, mis on seotud praeguse reaktoriga. Laused täidetakse teel `anydb_parser -> anydb_plan -> anydb_exec`; virtuaaltabelid sünteesib `anydb_sysview` ja `EXPLAIN` genereerib `anydb_gen`. Toetab mitme tabeli JOIN, `WHERE`, agregatsiooni, aknafunktsioone, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, ekspliitsseid transaktsioone ja laiendatud protokolliparameetreid.
+- `PgOrgAuth`: sisselogimise lahendamine ja ühenduste vastuvõtmine `OrgPlane` põhjal, suunamine järjekorras TLS SNI, `org` parameeter, `user@org` ja vaikimisi organisatsioon, ning ühenduste piirangute kehtestamine organisatsiooni/andmebaasi/rolli tasandil `SYS_CONN_LEASE` kaudu.
+- `EmbedSqlSession`: rakendab `SqlSessionSpi`-t, võimaldades `pg/server`-il seda otse PG Wire ühendustel juhtida.
+- `EmbedReplBackend`: rakendab `ReplBackend`-i moduulist `pg/repl`; slotid ja pildi veebimärgid kasutavad optimistlikke Percolator transaktsioone aatoomseks võrdlemiseks ja kirjutamiseks, kus muutusvoog pärineb sama võtmepiirkonna CDC-st.
+- `UsageFlushMsg`: `Copy` arveandmisviil, mida saadetakse töötajatuumadest Infra tuumale `hio::chan` kaudu.
 
-## Omaduste kontroll
+## Funktsiooniväravad
 
-`pg` omadus lubab täieliku SQL-i täitmisketi, Tier-2, täistekstisõelu ja jagamise võimalused ning tõmbab kaasa sõltuvused nagu `sql/*`, `anydb_fts` ja `anydb_partition`; `mariadb`, `oracle` ja `valkey` registreerivad praegu ainult oma `EngineModuleSpi` kirjeldajaid ega too SQL-i virna sisse.
+`pg` funktsioon lubab täieliku SQL-i täitmisketi, 2. taseme, täistekstotsingu ja partitsioneerimisvõimalused, kaasates sõltuvused nagu `sql/*`, `anydb_fts` ja `anydb_partition`; `mariadb`, `oracle` ja `valkey` registreerivad praegu ainult oma vastavad `EngineModuleSpi` kirjeldused, ilma SQL-i kuhja kaasamata.
 
-Kui on vaja ainult mitte-PostgreSQL-i mootorit, võib kasutada `--no-default-features --features valkey` (või `mariadb` või `oracle`): sisseehitatud kiht avaldab ainult konfiguratsiooni, moodulikirjeldusi, käitumismärgiduid ja tasustamistükke; SQL-i tüübid nagu `AnyDbInstance` ja `EmbedSqlSession` ei kuulu kompilatsiooni.
+Kui on vaja ainult mitte-PostgreSQL'i mootorit, kasutage `--no-default-features --features valkey` (või `mariadb`, `oracle`): sisemine kiht pakub sel juhul ainult konfiguratsiooni, moodulikirjeldusi, käitusaja mõõdikuid ja arveldusviilud, samal ajal kui SQL-i tüübid nagu `AnyDbInstance` ja `EmbedSqlSession` jäetakse kompileerimisest välja.
 
 ## Konfiguratsioon
 
-`AnyDbConfig` hõlmab keyspace-i, tuuma valimist, work_mem-i, TiKV 9 optimeerimist, gRPC-kompressiooni, AutoID puhvrit, TLS-i, tasustamise väljapuhastamist ja külmlaigri hoidikut. Kui `pd_endpoint_li` on tühi, kasutatakse protsessisisest deterministlikku mock-klasterit; kui see pole tühi, ühendutakse PD-ga, tõlgendatakse või luuakse keyspace, avastatakse talletid ja loodakse reaalne TiKV klient.
+`AnyDbConfig` hõlmab võtmepinda, tuuma valikut, work_mem, TiKV 9 häälestust, gRPC-kompressiooni, AutoID vahemälu, TLS, arvelduse tühjendamist ja külmtaseme hoidlaid. Kui `pd_endpoint_li` on tühi, kasutatakse protsessisisest deterministlikku imiteerimisklasterit; kui see pole tühi, ühendatakse PD-ga, lahendatakse või luuakse võtmepind, tuvastatakse salvestid ja loodetakse reaalne TiKV klient.
 
-`tls_mode_explicit` salvestab, kas režiimi määras operaatör eksplitsiitselt: ainult tuletatud režiim tõstetakse sertifikaatide olemasolul tasemele `allow`; eksplitsiitne `disabled` jääb muutumatuks. `auto_create_keyspace` määrab, kas keyspace luuakse automaatselt, kui see puudub.
+`tls_mode_explicit` salvestab, kas režiim määrati operaatori poolt selgesõnaliselt: ainult tuletatud režiim tõstetakse `allow` tasemele, kui sertifikaadid on saadaval, samas kui selgesõnaline `disabled` jääb muutmata. `auto_create_keyspace` määrab, kas võtmepind luuakse, kui see puudub.
 
-Olulised piirangud:
+Võtmetähtsusega piirangud:
 
-- `default_tenant_timeout` on ainult `CREATE TENANT` loomiseaegne mall; vaikimisi `0` tähendab piiranguteta; käitusajal puudub globaalne range üleajapiirang.
-- Istungi üleajapiirang valitakse marenti, andmebaasi, rolli ja istungi neljalt tasemelt nullist erineva miinimumina; `SET ... = 0` või ülisuur väärtus ei saa ületada kõrgema taseme nullist erinevat üleajapiirangut.
+- `default_org_timeout` on ainult loomiseaegne mall käsu `CREATE ORG` jaoks; vaikimisi väärtus `0` tähendab, et piirangut pole. Käitusajal pole globaalset rangeid ajapiirangut.
+- Istungi aegumisaeg määratakse, võttes nullist erineva minimaalse väärtuse organisatsiooni, andmebaasi, rolli ja istungi tasemete seast; `SET ... = 0` või liiga suur väärtus ei saa ümber kirjutada nullist erinevat kõrgema taseme piirangut.
 - `autoid` vaikimisi väärtused: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
-- `cold_store` on vaikimisi `None`.
+- `cold_store` vaikimisi väärtus on `None`.
 
-## Lausete täitmisseemantika
+## Lausetäitmise semantika
 
-- Üks `SimpleQuery` võib sisaldada mitut lauset: `execute_simple` täidab laused analüüsija antud lausepiiride järgi ükshaaval, tagastab iga lause väljundi ja peatub esimese ebaõnnestumise kohal. Eksplitsiitse transaktsiooni sees toimuv ebaõnnestumine teeb praeguse transaktsiooni tagasi ja viib olekusse `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` hoiavad praeguse transaktsiooni seesalvete sügavust; transaktsioonivälisel kasutamisel tagastatakse `25P01`; `BEGIN ISOLATION LEVEL ...` alustab transaktsiooni nõutud isoleerimistasemega; serialiseeritava transaktsiooni kirjutuskõrvalekalded lükatakse kinnitamisel predikaadikontrolli tõttu tagasi ja tagastatakse `40001`.
-- Pooleliolev Portal materjaliseerib esimese `Execute` korral kõik read ja salvestab need vahemällu; järgmised `Execute`-id lõikavad ainult nihke alusel ega taasesita DML-i. Aegumist kontrollitakse sidumise eel.
-- Andmeid muutvaid CTE-sid täidetakse esmalt `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` kaudu, materjaliseeritakse tagastatud read `VALUES`-suhteks ja alles seejärel täidetakse pealause; `RETURNING`-ita muutvaid CTE-sid ei toetata. Implitsiitse transaktsiooni korral kinnitatakse kogu laus ühes transaktsioonis.
-- SQL-i kursorid materialiseeritakse transaktioonis `DECLARE ... CURSOR FOR` kaudu; `FETCH`/`MOVE` toetavad suundi `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` ja `BACKWARD`; `CLOSE` sulgeb ühe või kõik kursorid; commit'is või rollback'is sulguvad kursorid, mida ei hoida, ning `WITH HOLD` tagastab `0A000`.
-- `now()`, `current_timestamp` ja sarnased lausetasandi ajaväärtused jäävad ühe lause kõigi ridade ja väljendite vahel konsistentseks.
-- Mitte-`RETURNING` DML-ile genereeritakse endiselt tegelikult mõjutatud ridade arvu põhjal `INSERT 0 N`, `UPDATE N` ja `DELETE N`.
-- `ON CONFLICT DO UPDATE` alustab konfliktiridadest ja kirjutab üle ainult `SET` veerdude väärtused; `EXCLUDED` ja sihttabeli veered võivad mõlemad osaleda väljendis. Kui `anydb.on_conflict_defer_autoid` on lubatud, tuvastatakse esmalt põhi- ja unikaalindeksite konfliktid ning seejärel eraldatakse AutoID; kirjutamise ebaõnnestumise korral tagastatakse viimati eraldatud väärtus. Sama käsu sees sama konflikti sihtmärgi teine tabamine tagastab `21000`; `DO UPDATE`, `DO SELECT` ja `MERGE` kannavad igaüks oma PostgreSQLi algse tõrkekirje.
+- `SimpleQuery` võib sisaldada mitut lauset: `execute_simple` täidab neid ükshaaval parseri määratud piiridel, tagastab iga lause väljundi ja peatub esimese tõrke korral. Eksplitsiitsetes transaktsioonides esinev tõrke tagastab praeguse transaktsiooni ja toob süsteemi `Failed` olekusse. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` hoiavad salvestuspunkti sügavust praeguses transaktsioonis; neid kasutades väljaspool transaktsiooni tagastatakse `25P01`. `BEGIN ISOLATION LEVEL ...` alustab transaktsiooni soovitud isoleerimistasemel; serialiseeritavates transaktsioonides kirjutamise-skewe lükatakse tagasi kinnitamise ajal predikaadi valideerimise teel ning tagastatakse `40001`.
+- Ootel oleval Portalil realiseeritakse ja kellebatakse kõik read esimesel `Execute` korral; järgnevad `Execute` kõned lõikavad ainult nihke järgi ega korrata DML-i. Aegumised kontrollitakse sidumise eel.
+- Andmeid muudvad CTE-d täidavad esmalt `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, realiseerivad tagastatud read `VALUES` relatsiooniks ja seejärel täidavad põhilauset; muudvad CTE-d ilma `RETURNING`-ta ei ole toetatud. Implitsiitsete transaktsioonide korral kinnitatakse kogu lause sama transaktsiooni sees.
+- SQL kursorid realiseeritakse transaktsiooni sees `DECLARE ... CURSOR FOR` kaudu. `FETCH`/`MOVE` toetavad `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` ja `BACKWARD`. `CLOSE` sulgeb ühe kursori või kõik kursorid. Mittehoitavad kursorid sulguvad kinnitamisel või tagasivõtmisel. `WITH HOLD` tagastab `0A000`.
+- Lause ajatemplid nagu `now()` ja `current_timestamp` jäävad samas lauses kõigi ridade ja avaldiste suhtes järjepidevaks.
+- DML ilma `RETURNING`-ta genereerib siiski `INSERT 0 N`, `UPDATE N` ja `DELETE N` tegeliku mõjutatud ridade arvu põhjal.
+- `ON CONFLICT DO UPDATE` kirjutab üle ainult `SET` veerud konfliktsest readest. Nii `EXCLUDED` kui ka sihttabeli veerud võivad osaleda avaldistes. Kui `anydb.on_conflict_defer_autoid` on lubatud, tuvastatakse esmalt põhivõtme ja unikaalindeksi konfliktid enne AutoID määramist. Kirjutamise tõrke korral võetakse tagasi viimane AutoID määramine. Teine tabamine sama konflikti sihtmärgil sama käsu sees tagastab `21000`. `DO UPDATE`, `DO SELECT` ja `MERGE` kannavad igaüks oma PostgreSQLi natiivse tõrketeadet.
 
 ## 2. taseme võimekused
 
-`SessionHandle` töötleb enne planeerijat ühe laienduslausete rühma:
+`SessionHandle` töötleb laienduslausetekomplekti enne planeerijat:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` ja parameetriteta `SELECT func()` kompileeritakse ning täidetakse `anydb_plpgsql` abil. Käesolev host täidab ainult juhtimisvoo, omistusi, `RAISE`-i ja väljendeid; funktsioonikehasse sisse põimitud SQL tagastab `0A000`.
-- `CREATE TRIGGER` / `DROP TRIGGER` registreerib `anydb_trigger` kirjeldajad; `INSERT`/`UPDATE`/`DELETE` käivitab sündmuse järgi igaüks ühe kord lausetasandi `BEFORE`/`AFTER` käivitaja; liht- ja laiendatud päringuprotokollid kasutavad sama käivitajateed, samas readtasandi ja üleminekutabeli käivitajad vajavad endiselt täitja readpiipjoont.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` loob `anydb_partition` kataloogi ja `partition_for(table, key)` tagastab tabatud füüsilise partitsiooni.
-- `to_tsvector(...) @@ to_tsquery(...)` arvutatakse otse `anydb_fts` abil; parameetrid jaotatakse peatasandi koma järgi, stringides olevad komad ei eraldata. `LISTEN`/`UNLISTEN`/`NOTIFY` edastatakse mootori siseses sessiooni jälgimistabelis ning `take_notification_li()` võtab teavitused vastu. `NOTIFY` edastatakse ainult transaktiooni commit'is; rollback'is või lause ebaõnnestumisel visatakse ajutised kirjed ära. `rls_visible(table, cmd, ...)` määrab read nähtavuse `RlsPolicy`/`RlsPlan` abil.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` ja parameetriteta `SELECT func()` kompileeritakse ja täidetakse `anydb_plpgsql` poolt. Praegune võõrustaja täidab ainult juhtimisvoolu, omistusi, `RAISE`-i ja väljendeid. Funktsiooni kehasse sissepoletatud SQL tagastab `0A000`.
+- `CREATE TRIGGER`/`DROP TRIGGER` registreerib `anydb_trigger` jaoks deskriptorid. Enne ja pärast `INSERT`/`UPDATE`/`DELETE` käivituvad lausetaseme `BEFORE`/`AFTER` käivitajad üks kord sündmuse kohta. Liht- ja laiendatud päringuprotokollid kasutavad sama käivitajateed. Ridade taseme ja üleminekutabeli käivitajad nõuavad endiselt täitja ridade torujuhet.
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` loob `anydb_partition` kataloogi. `partition_for(table, key)` tagastab vastava füüsilise partitsiooni.
+- `to_tsvector(...) @@ to_tsquery(...)` hinnatakse otse `anydb_fts` poolt. Parameetrid jagatakse peataseme komade järgi. Komad stringide sees ei jagata. `LISTEN`/`UNLISTEN`/`NOTIFY` suunatakse mootori seansi kuulamistabeli kaudu. `take_notification_li()` hankib ja tarnib teavitused. `NOTIFY` tarnitakse ainult transaktiooni kinnitamisel. Pooleliolevad üksused visatakse tagasivõtmise või lausungi ebaõnnestumisel ära. `rls_visible(table, cmd, ...)` määrab ridade nähtavuse, kasutades `RlsPolicy`/`RlsPlan`.
 
 ## Topoloogia ja väljalülitamine
 
-`new()` valib tuuma `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` kaudu; kui `pin_cpu_li` pole null, kasutatakse `Placement::PinList`. Piiratud konteineris CPU sidumisest keeldumisel säilitatakse valitud tuum ja logitakse üks selge hoiatus.
+`new()` valib tuuma `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` abil. Kui `pin_cpu_li` pole tühi, kasutatakse `Placement::PinList`-i. Kui protsessori sidumine on piiratud konteineris tagasi lükatud, jäetakse valitud tuum alles ja logitakse üks selgesõnaline hoiatus.
 
-`run_topology()` käivitab `hio::run_each` abil tegelikud `N + 1` sidunditud tööjoont: iga tööjoone sees kutsutakse `pin_verify`, Infra-tuum kogub kõigilt töötuumadelt `CoreState`, annab `ChangeWatcher`-ilt eraldatud vastuvõtupunktid vastavatele töötuumadele, tihendab arveldusviilud ning viib tegelikus klastris edasi GC turvapunkte. Iga töötuum loob oma mootri ja käivitab kutsuja pakutud töötsükli.
+`run_topology()` kasutab `hio::run_each`-i tegelike `N + 1` sidutud jooksutööde käivitamiseks. Iga jooksutöö kutsub sisemiselt `pin_verify`-t. Infra tuum kogub kõigilt töötajatuumadelt `CoreState`, edastab `ChangeWatcher`-ist eraldatud vastuvõtupunktid vastavatele töötajatuumadele, lõpetab arveldusviilud ja liigutab GC turvalised punktid päris klastril edasi. Iga töötajatuum loob oma mootori ja käivitab kutsuja pakutud töötsükli.
 
-Infra-tuum haldab eksklusiivselt järjestatud kataloogi CDC piipjoa, GC koordineerimise ja arvelduse tihendamise; töötuumade vahel ei jagata kirjutatavat teenindusolekut. `CdcPipeline` projitseerib kinnitatud muudatused kompaktseteks `InvalidationKey`-deks ning `ChangeWatcher` edastab need commit'ide järjekorras iga töötuuma kataloogi, rendit, AutoID ja partitsiooni kehtetuksmuutmise töötlejale. Kui töötuuma ringmälu täitub, liidetakse muudatused üheks täielikuks kehtetuksmuutmiseks ning pärast taastumist edastatakse need uuesti, ilma vaikides pakette kaotamata. Sisemine ühejooneline konfiguratsioon ja `run_topology` kasutavad sama `ChangeWatcher`-i punktide komplekti.
+Infra tuum omab eranditult järjekindla kataloogi CDC-piirvoolu, GC-koordineerimist ja arvelduste lõpetamist. Töötajatuumad ei jaga kirjutatavat äristaatust. `CdcPipeline` projitseerib kinnitatud muudatused kompaktseteks `InvalidationKey` kirjeteks. `ChangeWatcher` edastab need kinnitamise järjekorras iga töötajatuumade kataloogi, organisatsiooni, AutoID ja partitsiooni kehtetuks tunnistamise käsitlejatele. Kui töötajatuumade rõngasjärjekord on täis, ühendatakse uuendused üheks täielikuks kehtetuks tunnistamiseks ja edastatakse pärast taastumist, ilma vaiksena kadumiseta. Sisseehitatud ühejooneline koost ja `run_topology` jagavad samu `ChangeWatcher` lõpppunkte.
 
-Üksikinstantsi pesa on protsessitasandi aatomiline märgis: sama protsessi teine instants tagastab `Error::DuplicateInstance` ning esimese instantsi destruktor vabastab selle märgi. `shutdown()` lõpetab töö vastuvõtmise ja vabastab märgi; jääke käepidmeid ei teki.
+Singletoni koht on protsessitasandi aatoomiline lipp. Teine instants samas protsessis tagastab `Error::DuplicateInstance`. Lipp vabastatakse pärast esimese instantsi kukutamist. `shutdown()` lõpetab töö vastuvõtmise ja vabastab lipu. Jääkviiteid ei teki.

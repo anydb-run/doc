@@ -1,74 +1,85 @@
 # AnyDB
 
-AnyDB je distribuovaná víceprotokolová databáze napsaná čistě v Rustu, postavená na klíč-hodnotovém úložišti [TiKV](https://github.com/tikv/tikv) a bezlockovém plánování pro každé jádro, s nativní kompatibilitou se čtyřmi protokoly PostgreSQL(PG), MariaDB(MySQL), Oracle(IvorySQL) a Valkey(Redis).
+AnyDB je distribuovaná víceprotokolová databáze napsaná kompletně v jazyce Rust. Postavená na klíč-hodnotovém úložišti [TiKV](https://github.com/tikv/tikv) a bezblokovém plánování pro jednotlivá jádra, aktuálně nabízí jako hlavní produkty PostgreSQL (PG) a Valkey (Redis), přičemž soustavně zdokonaluje sdílenou organizaci, katalog, transakce, indexy a základní mechanismy pro sběr nepotřebných dat. Implementace a testy pro MariaDB (MySQL) a Oracle (IvorySQL) zůstávají zachovány, ale jsou výchoze deaktivované a přesunuté do plánu vývoje.
 
-Sbíhá více protokolů do jediného distribuovaného úložiště, multi-tenantní a měřicí základny, čímž odpadá nutnost udržovat samostatné klastry pro různé enginy; zároveň podporuje plynulé horizontální škálování do řádu desítek milionů a hostování milionů nečinných spojení.
+Konsoliduje více protokolů na jediném základu distribuovaného úložiště, multi-tenancy a měření spotřeby, čímž odstraňuje nutnost udržovat samostatné klastry pro různé enginy. Zároveň podporuje plynulé horizontální škálování až do řádů desítek milionů a zvládá hostit miliony nečinných spojení.
 
-Kromě provozu jako samostatná primární databáze lze AnyDB také přímo připojit jako repliku stávající primární databáze PostgreSQL(PG), MariaDB(MySQL), Oracle nebo Valkey(Redis), a to pro geograficky vzdálené zálohování, odklonění analytických read-only dotazů a postupnou migraci.
+AnyDB lze kromě provozu jako samostatná primární databáze přímo připojit jako repliku existující primární databáze PostgreSQL (PG) nebo Valkey (Redis) pro offsite zálohování, offloading analýz v režimu pouze pro čtení a inkrementální migraci. Stejné možnosti pro MariaDB a Oracle zůstávají v plánu vývoje.
 
 ## Podpora protokolů
 
-Server ve výchozím nastavení povoluje všechny protokoly, které lze podle potřeby omezit pomocí přepínačů Cargo features; každý protokol naslouchá na samostatném portu a své Keyspace odděluje podle konfigurovatelného prefixu, takže jeden cluster TiKV může hostit více vzájemně se neovlivňujících instancí AnyDB.
+PostgreSQL a Valkey jsou na serveru výchoze povolené a lze je podle potřeby omezit pomocí Cargo feature flagů. MariaDB a Oracle nejsou součástí výchozí sady funkcí a vyžadují explicitní zapnutí. Každý protokol naslouchá na jiném portu a izoluje vlastní Keyspace pomocí konfigurovatelné předpony, což umožňuje jednomu klastru TiKV hostit více instancí AnyDB bez vzájemného rušení.
 
-| Protokol | Výchozí port | Přepínač feature | Rozsah kompatibility a replikace |
-| --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Protokol PostgreSQL 19 a obousměrná logická replikace `pgoutput` |
-| MariaDB(MySQL) | `3306` | `mariadb` | Protokol MariaDB 11.8 a obousměrná replikace Binlog |
-| Oracle(IvorySQL) | `1521` | `oracle` | Sémantika dle [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS a tok logických změn |
-| Valkey(Redis) | `6379` | `valkey` | Protokol Valkey 9.2 (výchozně RESP2, podpora upgradu na RESP3 pomocí `HELLO 3`), Lua 5.1/Function (výchozně RESP2, podpora zapnutí RESP3 pomocí `setresp(3)`) a replikace `PSYNC2`/AOF |
+| Protokol | Výchozí port | Feature flag | Výchozí stav | Rozsah kompatibility a replikace |
+| --- | --- | --- | --- | --- |
+| PostgreSQL(PG) | `5432` | `pg` | Povolen | Protokol PostgreSQL 19 a obousměrná logická replikace prostřednictvím `pgoutput` |
+| Valkey(Redis) | `6379` | `valkey` | Povolen | Protokol Valkey 9.2 (výchoze RESP2, s přechodem na RESP3 pomocí `HELLO 3`), Lua 5.1/Funkce (výchoze RESP2, s povolením RESP3 pomocí `setresp(3)`) a replikace `PSYNC2`/AOF |
+| MariaDB(MySQL) | `3306` | `mariadb` | Deaktivované, v plánu vývoje | Protokol MariaDB 11.8 a obousměrná replikace Binlog |
+| Oracle(IvorySQL) | `1521` | `oracle` | Deaktivované, v plánu vývoje | Sémantika založená na [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS a logické proudy změn |
 
-End-to-end regresní testy kompatibility hlavního toku s open-source aplikacemi a nástroji pro správu se nacházejí v [compat](https://atomgit.com/anydb/compat).
+Komplexní regresní testy ověřující kompatibilitu základního pracovního postupu s open-source aplikacemi a administračními nástroji jsou k dispozici v [compat](https://atomgit.com/anydb/compat).
 
-## Repliky a geograficky vzdálené zálohování
+## Repliky a offsite zálohování
 
-Díky napojení na nativní replikační toky jednotlivých protokolů může AnyDB synchronizovat data jako replika, aniž by bylo nutné měnit stávající primární databázi ani aplikační kód:
+Příjemem nativního replikačního toku každého protokolu dokáže AnyDB synchronizovat data jako replika, aniž by upravovala stávající primární databáze nebo aplikační kód:
 
-- Geograficky vzdálené zálohování pro obnovu po havárii: odebírá změny z nadřazené primární databáze napříč datovými centry a centralizovaně je ukládá do jednoho clusteru TiKV.
-- Odklonění read-only dotazů a reportů: přebírá business read-only dotazy, export statistik a stahování záloh, čímž snižuje zatížení zdrojové primární databáze.
-- Obousměrná ochrana proti smyčkám a postupný přepínací provoz: pomocí identifikace původu transakce zabraňuje replikačním smyčkám a podporuje porovnávání dvojího zápisu a zkušební přepnutí během migrace.
+- Zálohování pro obnovu po havárii mimo lokalitu: odebírejte změny z nadřazené primární databáze napříč datovými centry a ukládejte je centralizovaně do stejného klasteru TiKV.
+- Odlehčení čtení a reportování: zajišťujte zpracování obchodních dotazů pouze ke čtení, statistických exportů a zálohovacích stažení, čímž snížíte zatížení zdrojové primární databáze.
+- Předcházení obousměrným smyčkám a fázový přechod: používejte identifikátory původu transakcí k zabránění replikačním smyčkám a využívejte podporu pro porovnávání duálního zápisu a simulace přechodu během migrace.
 
-## Multi-tenancy a správa
+## Víceúčtovost a správa
 
-- Izolace tenantů a databází: podporuje identifikátory tenantů na úrovni `u64` a databází na úrovni `u64`; nečinný tenant zabírá pouze přibližně 1 KB metadat a nepřiděluje se mu samostatné vlákno ani prázdná Region.
-- Plánování spojení a dehydratace: na základě [hio](https://crates.io/crates/hio) realizuje vazbu na jednotlivá jádra a bezlockovou smyčku síťových událostí; stav nečinných spojení lze dehydratovat a pozastavit, čímž se řídí paměťová základna.
-- Čtyřúrovňová správa timeoutů: ze čtyř úrovní tenant, databáze, uživatel a relace se bere nejmenší nenulová hodnota jako horní hranice timeoutu, což jednotně omezuje pomalé dotazy a dlouhé transakce.
-- Rozúčtování spotřeby: v reálném čase statisticky sleduje spotřebu čtení, zápisu, výpočtů a úložiště podle tenanta, databáze a uživatele, což usnadňuje vybudování multi-tenantního fakturačního systému.
+- Izolace organizací a databází: podporuje identifikátory organizací `u64` a identifikátory databází `u64`. Nečinná organizace spotřebuje pouze přibližně 1 KB metadat a nejsou jí přidělovány samostatná vlákna ani prázdné oblasti.
+- Plánování připojení a dehydratace: implementuje přiřazení ke konkrétním jádrům a bezblokové smyčky síťových událostí pomocí [hio](https://crates.io/crates/hio). Stav nečinných připojení lze dehydratovat a pozastavit, aby se paměťová základna udržovala pod kontrolou.
+- Správa časových limitů na čtyřech úrovních: jako limit časového vypršení se používá nejnižší nenulová hodnota z úrovní organizace, databáze, uživatele a relace, což zajišťuje jednotná omezení pro pomalé dotazy a dlouhodobě běžící transakce.
+- Měření využití a rozdělování nákladů: poskytuje statistiky v reálném čase o čteních a zápisech, výpočetním výkonu a využití úložiště podle organizace, databáze a uživatele, což usnadňuje vytvoření fakturačního systému pro více organizací.
 
-## Masivní kontejnery a čínská tokenizace
+## Kontejnery v obrovském měřítku a segmentace čínských slov
 
-- Úložiště pro stovky milionů kontejnerů: Hash, Set, ZSet, List, Stream a Bitmap ve Valkey(Redis) jsou rozděleny na verzované podklíče a uloženy v TiKV; mazání velkých kontejnerů se provádí přepnutím verze ve spojení s asynchronním úklidem na pozadí a blokující fronty se probouzejí pomocí toku změn a oznámení mezi jádry.
-- Čínská tokenizace a fulltextové vyhledávání: fulltextové vyhledávání v SQL a vyhledávání ve Valkey společně využívají čínskou tokenizaci [mcut](https://crates.io/crates/mcut) a slučování tvarů slov [lexf](https://crates.io/crates/lexf) k vytvoření inverzního indexu.
+- Úložiště pro stovky milionů kontejnerů: kontejnery Hash, Set, ZSet, List, Stream a Bitmap v Valkey (Redis) jsou rozděleny na verziované podklíče a uloženy v TiKV. Velké kontejnery se odstraňují přepínáním verzí v kombinaci s asynchronním pozadím čištěním, zatímco probuzení blokovacích front je řízeno proudy změn a mezi-jádrovými oznámeními.
+- Segmentace čínských slov a fulltextové vyhledávání: fulltextové vyhledávání v SQL i Valkey Search používají [mcut](https://crates.io/crates/mcut) k segmentaci čínských slov a [lexf](https://crates.io/crates/lexf) k normalizaci tvarů slov za účelem vytváření inverzních indexů.
+
+## Plán vývoje: MariaDB a Oracle
+
+Uživatelsky viditelný rozsah dodávky pro tuto fázi zahrnuje PostgreSQL, Valkey a sdílenou základnu. Protokoly, dialekty, systémové pohledy, replikace a sady kompatibility pro MariaDB a Oracle zůstávají v úložišti a pod kontrolou regresního testování, ale nejsou součástí výchozí distribuce:
+
+- Výchozí funkce Cargo pro `app/srv` a `app/embed` obsahují pouze `pg`, `valkey`, `builtin_all` a `pg_abi`; sestavení MariaDB nebo Oracle vyžaduje explicitní funkci `mariadb` nebo `oracle`.
+- Konfigurace kontejnerů a místního vývoje nastavují `mariadb.enabled` a `oracle.enabled` výchoze na `false`; specializované integrační konfigurace je mohou znovu povolit.
+- Jejich úlohové karty jsou umístěny v `issue/next/` a jsou seskupeny podle sad kompatibility, správy, replikace, aplikačních ekosystémů a výkonu. Aktuální hlavní větev pro ně nespušťá souběžné pracovní dráhy.
+- `./test.sh` a `./sh/clippy.sh` nadále používají `--all-features`, takže stávající testy obou enginů zůstávají regresní kontrolou, nikoli aktuálním cílem akceptace.
+
+Jejich opětovné povolení vyžaduje vyřešení fronty úloh P0/P1 pro PostgreSQL, Valkey a sdílenou základnu, poskytnutí alespoň jedné reprodukovatelné akceptační cesty založené na reálné aplikaci a potvrzení, že znovu nepřevzaly sdílené cesty exekutoru ani protokolu.
 
 ## Struktura modulů
 
-| Adresář | Odpovědnost |
+| Adresář | Odpovědnosti |
 | --- | --- |
-| `core/` | Typy nezávislé na protokolu, aritmetické kódování, serializace tuplů a vyhodnocování vektorizovaných výrazů |
+| `core/` | Nezávislé typy na protokolu, aritmetické kódování, serializace tuplů a vektorované vyhodnocování výrazů |
 | `codec/` | Nástroje pro binární kódování a generování kódu |
-| `kv/` | Transportní vrstva gRPC pro TiKV, řízení toku, handles Keyspace a koordinace transakcí |
-| `engine/` | Metadata adresářů, AutoID, indexy, transakční úložiště, online DDL, partition a fulltextové vyhledávání |
-| `pg/` | Wire protokol PostgreSQL, síťový přístup, SPI, logická replikace a server |
-| `sql/` | Parser SQL, optimalizátor, generování plánu provedení, systémové pohledy, procedurální jazyk a triggery |
-| `plugin/` | Vestavěné rozšiřující pluginy a kompatibilní adaptace PG C ABI |
-| `app/` | Embedded runtime, démon služby a nástroje příkazového řádku |
-| `tests/` | Testy základní kompatibility a end-to-end ověřovací případy |
+| `kv/` | Transportní vrstva TiKV gRPC, řízení toku, obsluha Keyspace a koordinace transakcí |
+| `engine/` | Metadata katalogu, AutoID, indexy, transakční úložiště, online DDL, particionování a fulltextové vyhledávání |
+| `pg/` | Drátový protokol PostgreSQL, síťový vstup, SPI, logická replikace a server |
+| `sql/` | Analýza SQL, optimalizátor, generování realizačních plánů, systémové pohledy, procedurální jazyky a spouštěče |
+| `plugin/` | Vestavěné rozšiřující pluginy a adaptéry kompatibility s PG C ABI |
+| `app/` | Vestavěný runtime, démon služby a nástroje příkazového řádku |
+| `tests/` | Hlavní hodnocení kompatibility a end-to-end validační testovací případy |
 
-## Rychlé spuštění kontejneru
+## Rychlý start pomocí kontejnerů
 
-Stačí naklonovat samostatný [repozitář pro nasazení kontejnerů AnyDB](https://github.com/anydb-run/docker) a jedním příkazem si vyzkoušet demonstrační cluster nebo místní vývojové prostředí s vestavěnou konzolí:
+Klonujte samostatné [úložiště pro nasazení kontejnerů AnyDB](https://github.com/anydb-run/docker) pro spuštění demonstračního clusteru nebo místního vývojového prostředí s vestavěnou konzolí jedním kliknutím:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimální demonstrační cluster (trvalá data jsou připojena v ./data/pd a ./data/tikv)
-mkdir -p data/pd data/tikv && docker compose up -d
+# Minimální jádrový klastor (trvalé úložiště je namontováno v ./data/pd a ./data/tikv)
+./up.js
 
-# Nebo spusťte místní vývojové prostředí s jedním příkazem, včetně konzole pgAdmin bez hesla
-cd dev && ./up.js
+# Nebo spusťte lokální vývojové prostředí jedním kliknutím s pgAdmin 4 bez hesla a konzolí phpMyAdmin
+./dev.js
 ```
 
-Pro sítě v Číně lze použít adresu AtomGit `https://atomgit.com/anydb/docker.git`; další konfigurace a vysvětlení parametrů najdete v [docker](https://atomgit.com/anydb/docker).
+Pro sítě v pevninské Číně můžete místo toho použít AtomGit adresu `https://atomgit.com/anydb/docker.git`; podrobnosti o možnostech konfigurace a parametrech najdete v [docker](https://atomgit.com/anydb/docker).
 
 ## Sestavení a spuštění
 
@@ -82,7 +93,7 @@ target/debug/anydbd --config anydb.nt
 ./test.sh
 ```
 
-Konfigurační soubor používá formát [NestedText](https://nestedtext.org/) (parsovaný pomocí [serde_nt](https://crates.io/crates/serde_nt)):
+Konfigurační soubory používají formát [NestedText](https://nestedtext.org/) a jsou analyzovány pomocí [serde_nt](https://crates.io/crates/serde_nt):
 
 ```nt
 keyspace: anydb
@@ -90,19 +101,19 @@ auto_create_keyspace: true
 worker_core_cnt: 4
 plain_listen: 127.0.0.1:5432
 admin_listen: 127.0.0.1:9187
-default_tenant_timeout: 0
+default_org_timeout: 0
 tls_mode: allow
 tikv:
   pd_endpoint_li: 127.0.0.1:2379
 ```
 
 - `keyspace`: Název Keyspace pro API v2.
-- `auto_create_keyspace`: Zda se má Keyspace automaticky vytvořit prostřednictvím PD, pokud chybí.
-- `worker_core_cnt`: Počet pracovních jader; navíc se automaticky přiděluje 1 infrastrukturní jádro pro CDC a GC.
-- `plain_listen`: Adresa pro naslouchání služby v otevřeném textu.
-- `admin_listen`: Adresa pro naslouchání administrační části a monitorovacích metrik.
-- `default_tenant_timeout`: Výchozí šablona timeoutu pro nové tenanty (v milisekundách, `0` znamená bez omezení).
-- `tls_mode`: Režim zabezpečení přenosu, podporuje `disabled`, `allow`, `require`.
-- `tikv.pd_endpoint_li`: Seznam adres uzlů PD oddělených čárkami.
+- `auto_create_keyspace`: Určuje, zda má být Keyspace automaticky vytvořen prostřednictvím PD, pokud chybí.
+- `worker_core_cnt`: Počet pracovních jader. Jedno dodatečné infrastrukturní jádro je automaticky přiděleno pro CDC a GC.
+- `plain_listen`: Adresa pro naslouchání služeb s prostým textem.
+- `admin_listen`: Adresa pro naslouchání administračního rozhraní a monitorovacích metrik.
+- `default_org_timeout`: Výchozí šablona časového limitu pro nově vytvořené organizace v milisekundách (`0` znamená žádný limit).
+- `tls_mode`: Režim zabezpečení přenosu; podporuje `disabled`, `allow` a `require`.
+- `tikv.pd_endpoint_li`: Čárkou oddělený seznam adres uzlů PD.
 
-Výsledky zátěžových testů a srovnání naleznete v [bench](https://atomgit.com/anydb/bench).
+Podrobnosti o zátěžových testech výkonu a porovnávacích výsledcích najdete v [bench](https://atomgit.com/anydb/bench).

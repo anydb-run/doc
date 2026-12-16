@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Crann-cridhe ioma-chànanach airson sgaradh-facail is rannsachaidh iomlan-text, neo-eisimeileach bho shàl SQL sònraichte is bho innleadairean-stòraidh; air a bhunait, stèidhichte air [mcut](https://crates.io/crates/mcut) airson sgaradh facal ann an teacsa Sìonais is measgaichte, còmhla ri [lexf](https://crates.io/crates/lexf) airson cruthan-facail a chur còmhla, agus rim faighinn airson ath-chleachdadh le `core/expr`, `engine/fts` agus modul rannsachaidh iomlan-text Valkey.
+Crann ioma-theangach airson teacsa làn a thagadh agus ceistean a làimhseachadh, air a sgaradh bho dhàileagan SQL sònraichte agus einnseanan stòraidh. Fon uachdar, cleachdaidh e [mcut](https://crates.io/crates/mcut) airson teacsa Sìneach agus measgaichte a thagadh, còmhla ri [lexf](https://crates.io/crates/lexf) airson gnàthachadh morfolòigeach, agus tha e air a cho-roinn le `core/expr`, `engine/fts`, agus modul lorg teacsa làn Valkey.
 
-## Prìomh chomasan
+## Prìomh Chomasan
 
-- `TsConfig` aon-ghnèitheach (a' toirt taic do lorg fèin-obrachail cànan, Sìonais shimplichte is traidiseanta, Beurla, Fraingis, Gearmailtis, Spàinntis, Ruisis, Arabais, Iodha, Seapanais is Coirèanais)
-- `TsVector` a thogail agus a shèirealachadh (a' gleidheadh fiosrachadh suidheachaidh facal 1-based gus taic a thoirt do rannsachadh astair abairtean le `<->` is `<N>`)
-- `TsQuery` a mhìneachadh is a luachadh (co-fhreagairt ro-ràdh, sgaoileadh cuideim, gnìomhaichean Booleach is abairtean, sgòr co-fhreagarraichd `ts_rank`)
+- `TsConfig` aonaichte (a' toirt taic do lorg fèin-ghnàthachail chànan, Sìonais Shimplichte/Tradiseanta, agus cànanan a' gabhail a-steach Beurla, Fraingis, Gearmailtis, Spàinntis, Ruisis, Arabais, Iùdhais, Seapanais, agus Coirèanais)
+- Togail agus sreathachadh `TsVector` (a' cumail suidheachaidhean teirm 1-bhunait gus taic a thoirt do lorg faisgachd abairtean `<->` agus `<N>`)
+- Seòladh agus measadh `TsQuery` (co-fhreagairt ro-ràdh, sgaoileadh stèidhichte air cuideam, gnìomhaichean Booleach agus abairteach, agus sgòradh buntainneachd `ts_rank`)

@@ -1,59 +1,87 @@
 # AnyDB
 
-AnyDB adalah basis data terdistribusi multi-protokol yang ditulis sepenuhnya dalam Rust, dibangun di atas penyimpanan kunci-nilai [TiKV](https://github.com/tikv/tikv) dan penjadwalan tanpa kunci per-inti, serta secara native kompatibel dengan empat protokol: PostgreSQL(PG), MariaDB(MySQL), Oracle(IvorySQL), dan Valkey(Redis).
+AnyDB adalah basis data terdistribusi multi-protol yang ditulis sepenuhnya dalam Rust. Berbasis pada key-value store [TiKV](https://github.com/tikv/tikv) dan penjadwalan bebas kunci per-inti, AnyDB saat ini menghadirkan PostgreSQL (PG) dan Valkey (Redis) sebagai lini utama, sambil terus memperkuat fondasi bersama untuk organisasi, katalog, transaksi, indeks, dan pengumpulan sampah. MariaDB (MySQL) dan Oracle (IvorySQL) mempertahankan implementasi dan tesnya, namun dinonaktifkan secara default dan dipindahkan ke peta jalan.
 
-Protokol beragam disatukan ke dalam satu fondasi penyimpanan terdistribusi, multi-tenant, dan metering, sehingga tidak perlu memelihara klaster terpisah untuk setiap mesin; sekaligus mendukung penskalaan horizontal mulus hingga skala sepuluh juta dan pengelolaan jutaan koneksi menganggur.
+AnyDB mengonsolidasikan beberapa protokol ke dalam satu fondasi penyimpanan terdistribusi, multi-tenant, dan metering, sehingga menghilangkan kebutuhan untuk mengelola kluster terpisah untuk setiap mesin. AnyDB juga mendukung penskalaan horizontal yang mulus hingga skala puluhan juta dan mampu menampung jutaan koneksi idle.
 
-Selain beroperasi sebagai master database mandiri, AnyDB juga dapat langsung dipasang sebagai replica dari master PostgreSQL(PG), MariaDB(MySQL), Oracle, dan Valkey(Redis) yang sudah ada, untuk backup lintas lokasi, pembagian beban analisis read-only, dan migrasi bertahap.
+Selain berjalan sebagai basis data primer independen, AnyDB dapat dihubungkan langsung sebagai replika dari basis data primer PostgreSQL (PG) atau Valkey (Redis) yang sudah ada untuk cadangan offsite, pengalihan analitik read-only, dan migrasi inkremental. Kemampuan serupa untuk MariaDB dan Oracle tetap berada di peta jalan.
 
 ## Dukungan Protokol
 
-Server secara default mengaktifkan seluruh protokol dan dapat diringkas sesuai kebutuhan melalui toggle fitur Cargo; masing-masing protokol mendengarkan port independen dan mengisolasi Keyspace-nya berdasarkan awalan yang dapat dikonfigurasi, sehingga satu klaster TiKV dapat menampung beberapa instans AnyDB yang tidak saling mengganggu.
+PostgreSQL dan Valkey diaktifkan secara default di sisi server dan dapat dipangkas secara selektif menggunakan bendera fitur Cargo. MariaDB dan Oracle bukan bagian dari set fitur default dan memerlukan opt-in eksplisit. Setiap protokol mendengarkan pada port terpisah dan mengisolasi Keyspace-nya sendiri menggunakan prefix yang dapat dikonfigurasi, sehingga memungkinkan satu kluster TiKV untuk menampung banyak instans AnyDB tanpa gangguan.
 
-| Protokol | Port default | Toggle fitur | Cakupan kompatibilitas & replikasi |
-| --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Protokol PostgreSQL 19 dan replikasi logika dua arah `pgoutput` |
-| MariaDB(MySQL) | `3306` | `mariadb` | Protokol MariaDB 11.8 dan replikasi dua arah Binlog |
-| Oracle(IvorySQL) | `1521` | `oracle` | Mengacu pada semantik [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS, dan aliran perubahan logis |
-| Valkey(Redis) | `6379` | `valkey` | Protokol Valkey 9.2 (default RESP2, mendukung upgrade ke RESP3 via `HELLO 3`), Lua 5.1/Function (default RESP2, mendukung pengaktifan RESP3 via `setresp(3)`), serta replikasi `PSYNC2`/AOF |
+| Protokol | Port Default | Bendera Fitur | Status Default | Cakupan Kompatibilitas dan Replikasi |
+| --- | --- | --- | --- | --- |
+| PostgreSQL(PG) | `5432` | `pg` | Diaktifkan | Protokol PostgreSQL 19 dan replikasi logika bidirectional via `pgoutput` |
+| Valkey(Redis) | `6379` | `valkey` | Diaktifkan | Protokol Valkey 9.2 (RESP2 secara default, dengan upgrade RESP3 via `HELLO 3`), Lua 5.1/Function (RESP2 secara default, dengan RESP3 diaktifkan via `setresp(3)`), dan replikasi `PSYNC2`/AOF |
+| MariaDB(MySQL) | `3306` | `mariadb` | Dinonaktifkan, peta jalan | Protokol MariaDB 11.8 dan replikasi Binlog bidirectional |
+| Oracle(IvorySQL) | `1521` | `oracle` | Dinonaktifkan, peta jalan | Semantik berdasarkan [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS, dan stream perubahan logis |
 
-Uji regresi ujung-ke-ujungnya untuk kompatibilitas alur utama dengan aplikasi open-source dan alat manajemen tersedia di [compat](https://atomgit.com/anydb/compat).
+Tes regresi end-to-end yang mencakup kompatibilitas alur kerja inti dengan aplikasi dan alat administrasi open-source tersedia di [compat](https://atomgit.com/anydb/compat).
 
-## Replica dan Backup Lintas Lokasi
+## Replika dan Cadangan Offsite
 
-Dengan memanfaatkan aliran replikasi native dari masing-masing protokol, AnyDB dapat menyinkronkan data sebagai replica tanpa mengubah master database dan kode aplikasi yang sudah ada:
+Dengan menyerap aliran replikasi asli dari setiap protokol, AnyDB dapat menyinkronkan data sebagai replika tanpa memodifikasi basis data primer atau kode aplikasi yang sudah ada:
 
-- Backup disaster recovery lintas lokasi: berlangganan perubahan dari upstream master antar pusat data, lalu memersistensikan secara terpusat ke satu klaster TiKV yang sama.
-- Pembagian beban read-only & pelaporan: menangani kueri read-only bisnis, ekspor statistik, dan pengambilan backup untuk mengurangi beban pada master sumber.
-- Pencegahan loop replikasi dua arah & peralihan bertahap: menghindari replikasi loop melalui penanda sumber transaksi, serta mendukung perbandingan dual-write dan simulasi peralihan selama migrasi.
+- Cadangan pemulihan bencana di lokasi terpisah: berlangganan perubahan dari basis data primer hulu di seluruh pusat data dan menyimpannya secara terpusat dalam klaster TiKV yang sama.
+- Pengurangan beban untuk baca-saja dan pelaporan: menangani kueri bisnis baca-saja, ekspor statistik, dan penarikan cadangan untuk mengurangi beban pada basis data primer sumber.
+- Pencegahan loop dua arah dan peralihan bertahap: menggunakan pengidentifikasi asal transaksi untuk mencegah loop replikasi, dengan dukungan perbandingan penulisan ganda dan simulasi peralihan selama migrasi.
 
-## Multi-Tenant dan Governance
+## Multi-Tenancy dan Tata Kelola
 
-- Isolasi tenant & database: mendukung identifikasi tenant dan database level `u64`; tenant yang tidak aktif hanya mengonsumsi sekitar 1 KB metadata, tanpa alokasi thread atau Region kosong secara terpisah.
-- Penjadwalan koneksi & dehidrasi: berdasarkan [hio](https://crates.io/crates/hio), implementasi per-core binding dan event loop jaringan lock-free memungkinkan status koneksi idle didehidrasi dan diparkir untuk mengontrol lantai memori.
-- Governance timeout empat tingkat: mengambil nilai non-zero terkecil dari empat level—tenant, database, pengguna, dan sesi—sebagai batas atas timeout untuk secara seragam membatasi kueri lambat dan transaksi panjang.
-- Pembagian biaya penggunaan: menghitung penggunaan baca-tulis, komputasi, dan penyimpanan secara real-time per tenant, per database, dan per pengguna, untuk memfasilitasi pembangunan sistem billing multi-tenant.
+- Isolasi organisasi dan basis data: mendukung pengidentifikasi organisasi `u64` dan pengidentifikasi basis data `u64`. Organisasi yang tidak aktif hanya mengonsumsi sekitar 1 KB metadata dan tidak dialokasikan thread khusus atau Region kosong.
+- Penjadwalan koneksi dan dehidrasi: menerapkan penempelan per-core dan loop peristiwa jaringan bebas kunci menggunakan [hio](https://crates.io/crates/hio). Status koneksi yang tidak aktif dapat didehidrasi dan diparkir untuk menjaga penggunaan memori dasar tetap terkendali.
+- Tata kelola timeout empat tingkat: nilai terkecil yang tidak nol dari tingkat organisasi, basis data, pengguna, dan sesi digunakan sebagai batas timeout, memberikan batasan seragam pada kueri lambat dan transaksi yang berjalan lama.
+- Pengukuran penggunaan dan alokasi biaya: menyediakan statistik waktu nyata tentang bacaan dan penulisan, penggunaan komputasi, serta penyimpanan berdasarkan organisasi, basis data, dan pengguna, sehingga memudahkan pembangunan sistem penagihan multi-organisasi.
 
-## Kontainer Skala Besar & Segmentasi Kata Bahasa Tionghoa
+## Kontainer Skala Masif dan Segmentasi Kata Bahasa Mandarin
 
-- Penyimpanan kontainer skala ratusan juta: Hash, Set, ZSet, List, Stream, dan Bitmap di bawah Valkey(Redis) dipecah menjadi sub-kunci versioned dan disimpan di TiKV; penghapusan kontainer besar dilakukan melalui peralihan versi yang dipadukan pembersihan asinkron di latar belakang, sementara antrean blocking dibangunkan melalui aliran perubahan dan notifikasi antar-core.
-- Segmentasi kata bahasa Tionghoa & pencarian teks penuh: pencarian teks penuh SQL dan pencarian Valkey sama-sama menggunakan segmentasi kata bahasa Tionghoa [mcut](https://crates.io/crates/mcut) serta penggabungan bentuk kata [lexf](https://crates.io/crates/lexf) untuk membangun indeks terbalik.
+- Penyimpanan untuk ratusan juta kontainer: kontainer Hash, Set, ZSet, List, Stream, dan Bitmap di Valkey (Redis) dibagi menjadi subkey berbasis versi dan disimpan di TiKV. Kontainer besar dihapus melalui pengalihan versi yang dikombinasikan dengan pembersihan latar belakang asinkron, sementara pemicu untuk antrean pemblokiran didorong oleh aliran perubahan dan notifikasi antar-core.
+- Segmentasi kata bahasa Mandarin dan pencarian teks lengkap: pencarian teks lengkap SQL dan Valkey Search keduanya menggunakan [mcut](https://crates.io/crates/mcut) untuk segmentasi kata bahasa Mandarin dan [lexf](https://crates.io/crates/lexf) untuk normalisasi bentuk kata guna membangun indeks terbalik.
+
+## Peta Jalan: MariaDB dan Oracle
+
+Skop pengiriman yang terlihat oleh pengguna untuk fase ini adalah PostgreSQL, Valkey, dan fondasi bersama. Rangkaian protokol, dialek, tampilan sistem, replikasi, dan kompatibilitas MariaDB serta Oracle tetap berada di repositori dan gerbang regresi, tetapi tidak termasuk dalam distribusi default:
+
+- Fitur Cargo default dari `app/srv` dan `app/embed` hanya berisi `pg`, `valkey`, `builtin_all`, dan `pg_abi`; membangun MariaDB atau Oracle memerlukan fitur `mariadb` atau `oracle` secara eksplisit.
+- Konfigurasi kontainer dan pengembangan lokal secara default mengatur `mariadb.enabled` dan `oracle.enabled` ke `false`; konfigurasi integrasi khusus dapat mengaktifkannya kembali.
+- Kartu tugas mereka berada di bawah `issue/next/`, dikelompokkan berdasarkan rangkaian kompatibilitas, administrasi, replikasi, aplikasi ekosistem, dan performa. Rute utama saat ini tidak mengalokasikan jalur konkuren untuk mereka.
+- `./test.sh` dan `./sh/clippy.sh` tetap menggunakan `--all-features`, sehingga pengujian yang ada untuk kedua mesin tetap menjadi gerbang non-regresi, bukan target penerimaan saat ini.
+
+Mengaktifkannya kembali memerlukan penyelesaian antrean tugas P0/P1 dari PostgreSQL, Valkey, dan fondasi bersama, menyediakan setidaknya satu jalur penerimaan aplikasi nyata yang dapat direproduksi, serta memastikan bahwa keduanya tidak lagi mengambil alih jalur eksekutor atau protokol bersama.
 
 ## Struktur Modul
 
-| Direktori | Tanggung jawab |
+| Direktori | Tanggung Jawab |
 | --- | --- |
-| `core/` | Tipe independen protokol, pengkodean aritmatik, serialisasi tuple, dan evaluasi ekspresi tervektorisasi |
-| `codec/` | Pengkodean biner dan alat code generation |
-| `kv/` | Lapisan transmisi TiKV gRPC, flow control, handle Keyspace, dan koordinasi transaksi |
-| `engine/` | Metadata direktori, AutoID, indeks, penyimpanan transaksi, DDL online, partisi, dan pencarian teks penuh |
-| `pg/` | Protokol wire PostgreSQL, akses jaringan, SPI, replikasi logika, dan server |
-| `sql/` | Parsing SQL, optimizer, generasi rencana eksekusi, system view, bahasa prosedural, dan trigger |
-| `plugin/` | Plugin ekstensi bawaan dan adaptasi kompatibilitas PG C ABI |
-| `app/` | Runtime tertanam, service daemon, dan alat command-line |
-| `tests/` | Evaluasi kompatibilitas inti dan kasus uji validasi ujung-ke-ujungnya |
+| `core/` | Tipe agnostik-protokol, pengodean aritmetika, serialisasi tupel, dan evaluasi ekspresi tervektorisasi |
+| `codec/` | Pengodean biner dan alat pembuatan kode |
+| `kv/` | Lapisan transportasi gRPC TiKV, kontrol aliran, penangan Keyspace, dan koordinasi transaksi |
+| `engine/` | Metadata katalog, AutoID, indeks, penyimpanan transaksional, DDL online, partisi, dan pencarian teks lengkap |
+| `pg/` | Protokol kawat PostgreSQL, akses jaringan, SPI, replikasi logis, dan server |
+| `sql/` | Parsing SQL, pengoptimal, pembuatan rencana eksekusi, tampilan sistem, bahasa prosedural, dan pemicu |
+| `plugin/` | Plugin ekstensi bawaan dan adaptor kompatibilitas C ABI PG |
+| `app/` | Runtime tertanam, daemon layanan, dan alat baris perintah |
+| `tests/` | Evaluasi kompatibilitas inti dan kasus pengujian validasi ujung-ke-ujung |
 
-## Build dan Eksekusi
+## Panduan Cepat dengan Kontainer
+
+Klon repositori [penyebaran kontainer AnyDB](https://github.com/anydb-run/docker) yang berdiri sendiri untuk menjalankan klaster demo atau lingkungan pengembangan lokal dengan konsol bawaan dalam satu klik:
+
+```bash
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+
+# Klaster inti minimal (persistensi data dipasang di ./data/pd dan ./data/tikv)
+./up.js
+
+# Atau luncurkan lingkungan pengembangan lokal sekali klik dengan pgAdmin 4 tanpa kata sandi dan konsol phpMyAdmin
+./dev.js
+```
+
+Untuk jaringan di daratan Tiongkok, Anda dapat menggunakan URL AtomGit `https://atomgit.com/anydb/docker.git` sebagai gantinya; lihat [docker](https://atomgit.com/anydb/docker) untuk informasi lebih lanjut tentang opsi konfigurasi dan parameter.
+
+## Membangun dan Menjalankan
 
 ```bash
 ./init.sh
@@ -65,7 +93,7 @@ target/debug/anydbd --config anydb.nt
 ./test.sh
 ```
 
-File konfigurasi menggunakan format [NestedText](https://nestedtext.org/) (diparsing oleh [serde_nt](https://crates.io/crates/serde_nt)):
+File konfigurasi menggunakan format [NestedText](https://nestedtext.org/) dan diurai oleh [serde_nt](https://crates.io/crates/serde_nt):
 
 ```nt
 keyspace: anydb
@@ -73,19 +101,19 @@ auto_create_keyspace: true
 worker_core_cnt: 4
 plain_listen: 127.0.0.1:5432
 admin_listen: 127.0.0.1:9187
-default_tenant_timeout: 0
+default_org_timeout: 0
 tls_mode: allow
 tikv:
   pd_endpoint_li: 127.0.0.1:2379
 ```
 
 - `keyspace`: nama Keyspace API v2.
-- `auto_create_keyspace`: apakah Keyspace akan dibuat otomatis melalui PD jika tidak ditemukan.
-- `worker_core_cnt`: jumlah core kerja; 1 core infrastruktur tambahan dialokasikan secara otomatis untuk CDC dan GC.
-- `plain_listen`: alamat listening layanan plain-text.
-- `admin_listen`: alamat listening untuk panel manajemen dan metrik monitoring.
-- `default_tenant_timeout`: template timeout default untuk tenant baru (milidetik, `0` berarti tanpa batasan).
-- `tls_mode`: mode keamanan transmisi, mendukung `disabled`, `allow`, `require`.
+- `auto_create_keyspace`: apakah membuat Keyspace secara otomatis melalui PD jika tidak ada.
+- `worker_core_cnt`: jumlah inti pekerja. Satu inti infrastruktur tambahan dialokasikan secara otomatis untuk CDC dan GC.
+- `plain_listen`: alamat pendengaran untuk layanan teks biasa.
+- `admin_listen`: alamat pendengaran untuk antarmuka administrasi dan metrik pemantauan.
+- `default_org_timeout`: templat batas waktu default untuk organisasi baru, dalam milidetik (`0` berarti tanpa batas).
+- `tls_mode`: mode keamanan transport; mendukung `disabled`, `allow`, dan `require`.
 - `tikv.pd_endpoint_li`: daftar alamat node PD yang dipisahkan koma.
 
-Hasil uji beban kinerja dan perbandingannya tersedia di [bench](https://atomgit.com/anydb/bench).
+Lihat [bench](https://atomgit.com/anydb/bench) untuk uji stres kinerja dan hasil perbandingan.

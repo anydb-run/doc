@@ -1,8 +1,8 @@
 # anydb_frame
 
-Fotogramas de compresión adaptativa, que proporcionan codificación LZ4 con verificación de integridade CRC32 para rexistros, páxinas e ficheiros de desbordamento.
+Marcos de compresión adaptativa que ofrecen codificación LZ4 con comprobación de integridade CRC32 para rexistros, páxinas e ficheiros de desbordamento.
 
-As cargas curtas e as non compresibles consérvanse tal cal; só se engade un fotograma cando a compresión ofrece un beneficio real. O cabeceiro do fotograma rexistra a lonxitude orixinal e o CRC-32 de IEEE; durante a desempaquetaxe compróbanse de maneira unificada o número máxico, a versión, a lonxitude e a suma de verificación, o que permite detectar truncamentos e danos. O límite predeterminado do resultado descomprimido é de 64 MiB.
+As cargas curtas e as incompresibles almacénanse tal cal; só se engade un marco cando a compresión proporciona un beneficio real. O cabeceiro do marco rexistra a lonxitude orixinal e a suma de comprobación CRC-32 de IEEE. Ao desempaquetar, compróbanse o número máxico, a versión, a lonxitude e a suma de comprobación, o que permite detectar truncamentos e corrupción. O máximo predeterminado para a saída descomprimida é de 64 MiB.
 
 ## Uso
 
@@ -10,27 +10,27 @@ As cargas curtas e as non compresibles consérvanse tal cal; só se engade un fo
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("empaquetado");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("desempaquetado") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("as cargas compresibles engaden un fotograma"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Para chamadas de alta frecuencia, pódese reutilizar o mesmo búfer:
+Para chamadas de alta frecuencia, reutilice o mesmo búfer:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("empaquetado");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
 ## Interfaz
 
-- `Frame::pack_adaptive`: devolve as cargas curtas e as non compresibles tal cal; as cargas orixinais que comezan co número máxico dun fotograma sempre reciben un fotograma, garantindo que ambos os formatos poidan distinguirse.
-- `Frame::pack_adaptive_into`: escribe no búfer do chamador e reutiliza o búfer de compresión mediante un `scratch` independente; ao comprimir repetidamente datos do mesmo tamaño, xa non se reinicializa.
-- `Frame::unpack`: os datos sen fotograma empréstanse directamente; os datos cun fotograma devolven, tras a descompresión, os seus propios bytes.
+- `Frame::pack_adaptive`: As cargas curtas e as incompresibles devólvense tal cal; as cargas sen empaquetar que comezan co número máxico do marco sempre se empaquetan nun marco, garantindo que ambos os formatos poidan distinguirse.
+- `Frame::pack_adaptive_into`: Escribe no búfer do chamador e reutiliza o búfer de compresión mediante un `scratch` separado; ao comprimir repetidamente datos do mesmo tamaño, xa non reinicializa o búfer a cero.
+- `Frame::unpack`: A entrada sen empaquetar empréstase directamente; a entrada empaquetada descompímese e devólvese como bytes propios.

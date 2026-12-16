@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Von konkreten SQL-Dialekten und Speicher-Engines entkoppelter, sprachübergreifender Volltext-Tokenisierungs- und Abfragekern, der auf [mcut](https://crates.io/crates/mcut) (Tokenisierung chinesischer und gemischter Texte) und [lexf](https://crates.io/crates/lexf) (Lemmatisierung) aufbaut und von `core/expr`, `engine/fts` sowie dem Valkey-Volltextsuchmodul wiederverwendet wird.
+Ein mehrsprachiger Volltext-Tokenisierungs- und Abfragekernel, der von spezifischen SQL-Dialekten und Speicherengines entkoppelt ist. Intern nutzt er [mcut](https://crates.io/crates/mcut) zur Tokenisierung chinesischer und gemischt-sprachiger Texte in Kombination mit [lexf](https://crates.io/crates/lexf) für die morphologische Normalisierung und wird von `core/expr`, `engine/fts` und dem Valkey-Volltextsuchmodul gemeinsam verwendet.
 
-## Hauptfunktionen
+## Wichtige Funktionen
 
-- Einheitlicher `TsConfig` (unterstützt automatische Spracherkennung sowie vereinfachtes und traditionelles Chinesisch, Englisch, Französisch, Deutsch, Spanisch, Russisch, Arabisch, Hebräisch, Japanisch, Koreanisch u. a.)
-- Erstellung und Serialisierung von `TsVector` (behalten die 1-basierten Positionsangaben bei, um Phrasensuchen mit `<->` und `<N>` zu ermöglichen)
-- Analyse und Auswertung von `TsQuery` (Präfixmatch, Gewichtungsfilter, boolesche und Phrasenoperatoren sowie Relevanzbewertung per `ts_rank`)
+- Einheitlicher `TsConfig` (unterstützt automatische Spracherkennung, vereinfachtes und traditionelles Chinesisch sowie Sprachen wie Englisch, Französisch, Deutsch, Spanisch, Russisch, Arabisch, Hebräisch, Japanisch und Koreanisch)
+- Erstellung und Serialisierung von `TsVector` (erhält 1-basierte Termpositionen für Phrasennäheabfragen mit `<->` und `<N>`)
+- Parsing und Auswertung von `TsQuery` (Präfixabgleich, gewichtsbasierte Filterung, boolesche und Phrasenoperatoren sowie Relevanzbewertung mit `ts_rank`)

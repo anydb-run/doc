@@ -1,8 +1,8 @@
 # anydb_frame
 
-Frame di compressione adattiva: forniscono codifica LZ4 con verifica di integrità CRC32 per record, pagine e file di overflow.
+Frame di compressione adattiva, che forniscono codifica LZ4 con controlli di integrità CRC32 per record, pagine e file di spill.
 
-I carichi brevi e non comprimibili vengono conservati invariati; i frame vengono aggiunti solo quando la compressione offre un vantaggio concreto. L'intestazione del frame registra la lunghezza originale e il CRC-32 IEEE; durante lo unpacking vengono verificati in modo unificato il magic number, la versione, la lunghezza e la checksum, consentendo di individuare troncamenti e corruzioni. Il limite predefinito per il risultato della decompressione è 64 MiB.
+I payload brevi e quelli non comprimibili vengono archiviati così come sono; un frame viene aggiunto solo quando la compressione produce effettivamente un vantaggio. L'intestazione del frame registra la lunghezza originale e il CRC-32 IEEE. Alla decompressione, vengono verificati il numero magico, la versione, la lunghezza e il checksum, rilevando troncamenti e corruzioni. Il massimo predefinito per l'output decompresso è 64 MiB.
 
 ## Utilizzo
 
@@ -10,27 +10,27 @@ I carichi brevi e non comprimibili vengono conservati invariati; i frame vengono
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("compattamento");
+let packed = Frame::pack_adaptive(&raw).expect("pack");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("estrazione") {
+match Frame::unpack(&packed).expect("unpack") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("i carichi comprimibili ricevono un frame"),
+  FrameBody::Borrowed(_) => unreachable!("compressible payloads are framed"),
 }
 ```
 
-Per chiamate ad alta frequenza è possibile riutilizzare lo stesso buffer:
+Per chiamate ad alta frequenza, riutilizzare lo stesso buffer:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("compattamento");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pack");
 ```
 
 ## Interfaccia
 
-- `Frame::pack_adaptive`: restituisce invariati i carichi brevi e non comprimibili; a tutti i carichi originali che iniziano con il magic number del frame viene aggiunto un frame, garantendo la distinguibilità tra le due forme.
-- `Frame::pack_adaptive_into`: scrive nel buffer del chiamante e riutilizza il buffer di compressione tramite un `scratch` separato; alla ripetuta compressione della stessa dimensione, il buffer non viene più azzerato.
-- `Frame::unpack`: per gli input senza frame restituisce un borrow diretto; per gli input con frame, dopo la decompressione restituisce i byte di proprietà.
+- `Frame::pack_adaptive`: I payload brevi e quelli non comprimibili vengono restituiti così come sono; i payload grezzi che iniziano con il numero magico del frame vengono sempre incapsulati in un frame, garantendo che le due forme possano essere distinte.
+- `Frame::pack_adaptive_into`: Scrive nel buffer del chiamante e riutilizza il buffer di compressione tramite un `scratch` separato; quando si comprime ripetutamente alla stessa dimensione, non azzera più il buffer.
+- `Frame::unpack`: L'input non incapsulato viene restituito direttamente tramite borrow; l'input incapsulato viene decompresso e restituito come byte con ownership.

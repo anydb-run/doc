@@ -1,9 +1,9 @@
 # anydb_fts_core
 
-Croílár ilteangach do roinnt focal téacs iomláin agus do chuardach, atá neamhspleách ar dhialaite SQL ar leith nó ar inneall stórála ar leith; bunaithe ar [mcut](https://crates.io/crates/mcut) chun téacs Shínise agus téacs measctha a roinnt, i gcomhaire le [lexf](https://crates.io/crates/lexf) chun foirmeacha focal a chomhchuibhisiú, agus ar fáil chun athúsáid a dhéanamh leis ag `core/expr`, `engine/fts` agus modúl cuardaigh téacs iomláin Valkey.
+Cró iomláin téacs ilteangach do theicniú agus d'iarratais, scoite ó dhialaigh SQL ar leith agus ó innill stórála ar leith. Faoi bhun an scáil, úsáideann sé [mcut](https://crates.io/crates/mcut) chun téacs Síneach agus téacs ilteangach a theicniú, in éineacht le [lexf](https://crates.io/crates/lexf) chun gnáthú morfacholaíoch a dhéanamh, agus roinntear é ag `core/expr`, `engine/fts`, agus modúl cuardaigh iomláin téacs Valkey.
 
-## Príomhchumais
+## Príomhghnéithe
 
-- `TsConfig` aonfhoirmeach (ag tacú le braite uathoibríoch teanga, le Shínis shimplí agus le Shínis thraidisiúnta, agus le teangacha amhail Béarla, Fraincis, Gearmáinis, Spáinnis, Rúisis, Arabais, Eabhráis, Seapáinis agus Cóiréis)
-- `TsVector` a thógáil agus a shérialú (ag coinneáil faisnéise suíomh focal 1-bhunaithe chun cuardaigh inbhunaithe frásaí `<->` agus `<N>` a chumasc)
-- `TsQuery` a anailísiú agus a mheas (maithiúnas réamhfhocail, scagadh meáchain, oibreoirí booleacha agus frásacha, agus scóráil gaolmhaireachta `ts_rank`)
+- `TsConfig` aonaithe (tacaíonn le braiteadh uathoibríoch teanga, le Síonais Shamhlaithe/Thraidisiúnta, agus le teangacha ina measc Béarla, Fraincis, Gearmáinis, Spáinnis, Rúisis, Arabais, Eabhraise, Seapáinis, agus Cóiréis)
+- Tógáil agus seicheamhú `TsVector` (coinníonn suíomhanna téarmaí bunaithe ar 1 chun cuardach garachta frásaí `<->` agus `<N>` a chur ar cíos)
+- Pharsáil agus meastóireacht `TsQuery` (comhfhreagras roimhréamh, scagadh bunaithe ar mhéad mheáchain, oibreoirí Booleacha agus frásaí, agus scóráil ábharthaíochta `ts_rank`)

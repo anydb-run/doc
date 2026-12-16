@@ -1,8 +1,8 @@
 # anydb_frame
 
-Aðlögunarrammar með þjöppun veita LZ4-númerun með CRC32-heildarvottun fyrir skráningar, síður og yfirtapsskrár.
+Sniðbærar þjöppunarrammar sem bjóða upp á LZ4-námun með CRC32-heildarprófun fyrir skrár, síður og úthellisskrár.
 
-Stuttir og óþjöppanlegir áhöfnir eru vistaðir óbreyttir; rammi er bætt við aðeins þegar þjöppun skilar raunverulegum ávinningi. Rammahausið skráir upprunalega lengd og IEEE CRC-32; við uppakningu er stöðugt athugað hvort töframynstrið, útgáfan, lengdin og athugunarsumman séu rétt, sem greinir skörun og skemmdir. Sjálfgefin hámarksmörk fyrir útpakkaða niðurstöðu eru 64 MiB.
+Stuttar og óþjöppunarhæfar gögn eru geymdar óbreytt; rammi er bætt við aðeins þegar þjöppun skilar raunverulegum ávinningi. Rammahausið skráir upprunalega lengdina og IEEE CRC-32. Við uppakningu eru töfratalan, útgáfan, lengdin og athugunarsumman allar sannreymdar, sem greinir styttingu og skemmd. Sjálfgefin hámarksmörk fyrir afþjöppað úttak eru 64 MiB.
 
 ## Notkun
 
@@ -10,27 +10,27 @@ Stuttir og óþjöppanlegir áhöfnir eru vistaðir óbreyttir; rammi er bætt v
 use anydb_frame::{Frame, FrameBody};
 
 let raw = vec![7u8; 256 * 1024];
-let packed = Frame::pack_adaptive(&raw).expect("Pökkun");
+let packed = Frame::pack_adaptive(&raw).expect("pökkun");
 assert!(packed.len() < raw.len());
 
-match Frame::unpack(&packed).expect("Uppakning") {
+match Frame::unpack(&packed).expect("uppakning") {
   FrameBody::Owned(decoded) => assert_eq!(decoded, raw),
-  FrameBody::Borrowed(_) => unreachable!("Þjöppanlegur áhöfnur fær ramma bætt við"),
+  FrameBody::Borrowed(_) => unreachable!("þjöppunargreinanlegar gögn eru rammaðar"),
 }
 ```
 
-Við tíðar köll má endurnýta sama buffur:
+Fyrir háfrekenskuköll, endurnýtaðu sama buffra:
 
 ```rust
 use anydb_frame::Frame;
 
 let mut out = Vec::new();
 let mut scratch = Vec::new();
-Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("Pökkun");
+Frame::pack_adaptive_into(b"payload", &mut out, &mut scratch).expect("pökkun");
 ```
 
 ## Viðmót
 
-- `Frame::pack_adaptive`: Stuttir og óþjöppanlegir áhöfnir eru skilaðir óbreyttir; upprunaleg áhöfn sem byrjar á rammavörpunum fær alltaf ramma bætt við, svo unnt sé að greina á milli formanna tveggja.
-- `Frame::pack_adaptive_into`: Skrifar í buffur kallarans og endurnýtir þjöppunarbuffur með sjálfstæðu `scratch`; þegar sama stærð er þjöppuð aftur er buffurinn ekki aftur hreinsaður.
-- `Frame::unpack`: Inntak án ramma er lánað beint; inntak með ramma er útpakkað og skilar síðan eigin bætum.
+- `Frame::pack_adaptive`: Stuttar og óþjöppunarhæfar gögn eru skilaðar óbreyttar; hráar gögn sem byrja á töfratölu rammans eru alltaf rammað, sem tryggir að hægt sé að greina muninn á formunum tveimur.
+- `Frame::pack_adaptive_into`: Skrifar í buffra hringjandans og endurnýtar þjöppunarbuffra með aðskildum `scratch`; þegar sömu stærð er þjappað ítrekað er buffrið ekki lengur stillt aftur á núll.
+- `Frame::unpack`: Órammað inntak er lánað beint; rammað inntak er afþjappað og skilað sem eignuð bíta.

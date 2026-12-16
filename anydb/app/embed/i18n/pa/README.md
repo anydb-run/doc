@@ -1,11 +1,11 @@
 # anydb
 
-`anydb` anydb ਦਾ ਇੱਕ embedded engine crate ਹੈ: ਇਹ ਪ੍ਰਕਿਰਿਆ ਦੇ ਅੰਦਰ «ਇੱਕ Infra/CDC/GC ਕੋਰ + N SQL ਵਰਕਰ ਕੋਰ» ਤਿਆਰ ਕਰਦਾ ਹੈ, catalog, executor ਅਤੇ TiKV client ਨੂੰ ਸਿੱਧਾ ਕਾਲ ਕਰਦਾ ਹੈ ਅਤੇ PostgreSQL Wire encoding/decoding ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ।
+`anydb` ਕਿਸੇ ਵੀ db ਲਈ ਇੰਬੈੱਡ ਕੀਤਾ ਇੰਜਣ ਕ੍ਰੇਟ ਹੈ: ਇਹ ਇੱਕੋ ਪ੍ਰੋਸੈਸ ਵਿੱਚ "ਇੱਕ Infra/CDC/GC ਕੋਰ + N SQL ਵਰਕਰ ਕੋਰ" ਤਿਆਰ ਕਰਦਾ ਹੈ, ਕੈਟਲਾਗ, ਇਗਜ਼ੀਕਿਊਟਰ ਅਤੇ TiKV ਕਲਾਇੰਟ ਨੂੰ ਸਿੱਧਾ ਕਾਲ ਕਰਦਾ ਹੈ, ਅਤੇ PostgreSQL Wire ਦੇ encode/decode ਨੂੰ ਬਾਈਪਾਸ ਕਰਦਾ ਹੈ।
 
-ਇਹ ਦੋ ਕਿਸਮਾਂ ਦੀਆਂ ਸਮੱਸਿਆਵਾਂ ਹੱਲ ਕਰਦਾ ਹੈ:
+ਇਹ ਸਮੱਸਿਆਵਾਂ ਦੀਆਂ ਦੋ ਸ਼੍ਰੇਣੀਆਂ ਨੂੰ ਹੱਲ ਕਰਦਾ ਹੈ:
 
-- ਜਦੋਂ application ਜਾਂ testing ਨੂੰ ਇੱਕੋ ਪ੍ਰਕਿਰਿਆ ਵਿੱਚ ਅਸਲ multi-tenant SQL engine ਚਲਾਉਣ ਦੀ ਲੋੜ ਹੋਵੇ, ਬਿਨਾਂ network ਅਤੇ protocol overhead ਪਾਏ;
-- daemon `anydbd` ਨੂੰ ਇੱਕ reusable runtime base ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ: core selection, binding, cross-core invalidation broadcast, billing aggregation ਅਤੇ graceful shutdown — ਸਭ ਇੱਥੇ ਕੇਂਦਰੀਕ੍ਰਿਤ ਹੁੰਦੇ ਹਨ।
+- ਐਪਲੀਕੇਸ਼ਨਾਂ ਜਾਂ ਟੈਸਟਾਂ ਨੂੰ ਨੈੱਟਵਰਕ ਜਾਂ ਪ੍ਰੋਟੋਕੋਲ ਦਾ ਓਵਰਹੈਡ ਚੁੱਕੇ ਬਿਨਾਂ ਇੱਕੋ ਪ੍ਰੋਸੈਸ ਵਿੱਚ ਅਸਲ ਮਲਟੀ-ਆਰਜੀ SQL ਇੰਜਣ ਚਲਾਉਣ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ;
+- `anydbd` ਡੀਮਨ ਨੂੰ ਇੱਕ ਮੁੜ-ਵਰਤੋਂਯੋਗ ਰਨਟਾਈਮ ਆਧਾਰ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ: ਕੋਰ ਚੋਣ, ਬਾਈਂਡਿੰਗ, ਕੋਰਾਂ ਵਿਚਕਾਰ ਇਨਵੈਲਿਡੇਸ਼ਨ ਬ੍ਰੌਡਕਾਸਟ, ਬਿਲਿੰਗ ਐਗਰੀਗੇਸ਼ਨ ਅਤੇ ਗ੍ਰੇਸਫੁਲ ਸ਼ਟਡਾਊਨ—ਇਹ ਸਭ ਇੱਥੇ ਕੇਂਦਰੀਕ੍ਰਿਤ ਹਨ।
 
 ## ਤੇਜ਼ ਸ਼ੁਰੂਆਤ
 
@@ -14,7 +14,7 @@ use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // ਇੱਕ ਹੋਰ Infra ਕੋਰ ਜੋੜੋ, ਕੁੱਲ 3 ਕੋਰ
+cfg.worker_core_cnt = 2; // 1 Infra ਕੋਰ ਜੋੜਦਾ ਹੈ, ਕੁੱਲ 3 ਕੋਰ
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` ਦਾ ਮੌਜੂਦਾ thread ਵਿੱਚ ਸਿਰਫ਼ ਇੱਕ instance slot ਹੁੰਦਾ ਹੈ। ਦੁਬਾਰਾ ਬਣਾਉਣ `Error::DuplicateInstance` ਵਾਪਸ ਕਰੇਗਾ; ਪਹਿਲੇ instance ਦਾ destruct ਹੋਣ ਤੋਂ ਬਾਅਦ ਨਵਾਂ instance ਮੁੜ ਬਣਾਇਆ ਜਾ ਸਕਦਾ ਹੈ।
+`AnyDbInstance` ਦਾ ਹਰ ਥ੍ਰੈੱਡ ਲਈ ਸਿਰਫ਼ ਇੱਕ ਇੰਸਟੈਂਸ ਸਲਾਟ ਹੁੰਦਾ ਹੈ। ਦੁਬਾਰਾ ਬਣਾਉਣ `Error::DuplicateInstance` ਵਾਪਸ ਕਰਦਾ ਹੈ; ਪਹਿਲਾ ਇੰਸਟੈਂਸ ਡ੍ਰੌਪ ਹੋਣ ਤੋਂ ਬਾਅਦ ਇਸਨੂੰ ਮੁੜ ਬਣਾਇਆ ਜਾ ਸਕਦਾ ਹੈ।
 
-## ਮੁੱਖ ਕਿਸਮਾਂ
+## ਕੋਰ ਕਿਸਮਾਂ
 
-- `AnyDbInstance`: ਇਸ ਵਿੱਚ ਇੱਕ Infra ਕੋਰ ਅਤੇ `worker_core_cnt` ਵਰਕਰ ਕੋਰ ਹੁੰਦੇ ਹਨ; ਇਹ core selection, ਕ੍ਰਮਬੱਧ CDC invalidation broadcast, billing ਅਤੇ control queue ਲਈ ਜ਼ਿੰਮੇਵਾਰ ਹੈ।
-- `SessionHandle`: ਇੱਕ `!Send` embedded SQL handle, ਜੋ ਮੌਜੂਦਾ reactor ਨਾਲ bound ਹੁੰਦਾ ਹੈ। Statements `anydb_parser -> anydb_plan -> anydb_exec` ਰਾਹੀਂ execute ਹੁੰਦੇ ਹਨ; virtual tables `anydb_sysview` ਦੁਆਰਾ ਸੰਜਾਈਆਂ ਜਾਂਦੀਆਂ ਹਨ, `EXPLAIN` ਨੂੰ `anydb_gen` ਰਾਹੀਂ render ਕੀਤਾ ਜਾਂਦਾ ਹੈ; multi-table JOIN, `WHERE`, aggregation, window functions, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, explicit transactions ਅਤੇ extended protocol parameters ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
-- `PgTenantAuth`: `TenantPlane` ਉੱਤੇ ਆਧਾਰਿਤ login parsing ਅਤੇ connection admission; TLS SNI, `tenant` parameter, `user@tenant` ਅਤੇ default tenant ਦੇ ਕ੍ਰਮ ਅਨੁਸਾਰ route ਕਰਦਾ ਹੈ, ਅਤੇ `SYS_CONN_LEASE` ਰਾਹੀਂ tenant/database/role ਦੇ ਤਿੰਨ ਪੱਧਰਾਂ ਉੱਤੇ connection count upper bound ਲਾਗੂ ਕਰਦਾ ਹੈ।
-- `EmbedSqlSession`: `SqlSessionSpi` ਨੂੰ implement ਕਰਦਾ ਹੈ, ਤਾਂ ਜੋ `pg/server` PG Wire connection ਉੱਤੇ ਇਸਨੂੰ ਸਿੱਧਾ drive ਕਰ ਸਕੇ।
-- `EmbedReplBackend`: `pg/repl` ਦੇ `ReplBackend` ਨੂੰ implement ਕਰਦਾ ਹੈ; slots ਅਤੇ snapshot watermarks ਨੂੰ optimistic Percolator transactions ਰਾਹੀਂ atomic compare-and-put ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਅਤੇ change stream ਇੱਕੋ keyspace ਦੇ CDC ਤੋਂ ਆਉਂਦਾ ਹੈ।
-- `UsageFlushMsg`: `Copy` billing slice, ਜੋ `hio::chan` ਰਾਹੀਂ worker core ਤੋਂ Infra core ਵੱਲ ਭੇਜੀ ਜਾਂਦੀ ਹੈ।
+- `AnyDbInstance`: Infra ਕੋਰ ਅਤੇ `worker_core_cnt` ਵਰਕਰ ਕੋਰਾਂ ਦਾ ਮਾਲਕ ਹੁੰਦਾ ਹੈ; ਕੋਰ ਚੋਣ, ਕ੍ਰਮਬੱਧ CDC ਇਨਵੈਲਿਡੇਸ਼ਨ ਬ੍ਰੌਡਕਾਸਟ, ਬਿਲਿੰਗ ਅਤੇ ਕੰਟਰੋਲ ਕਿਊਜ਼ ਲਈ ਜ਼ਿੰਮੇਵਾਰ ਹੁੰਦਾ ਹੈ।
+- `SessionHandle`: ਮੌਜੂਦਾ ਰੀਐਕਟਰ ਨਾਲ ਬੰਨ੍ਹਿਆ ਇੱਕ `!Send` ਇੰਬੈੱਡ SQL ਹੈਂਡਲ ਹੈ। ਸਟੇਟਮੈਂਟਾਂ ਨੂੰ `anydb_parser -> anydb_plan -> anydb_exec` ਰਾਹੀਂ ਇਗਜ਼ੀਕਿਊਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਵਰਚੁਅਲ ਟੇਬਲਾਂ ਨੂੰ `anydb_sysview` ਦੁਆਰਾ ਤਿਆਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ `EXPLAIN` ਨੂੰ `anydb_gen` ਦੁਆਰਾ ਰੈਂਡਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਇਹ ਮਲਟੀ-ਟੇਬਲ JOIN, `WHERE`, ਐਗਰੀਗੇਸ਼ਨ, ਵਿੰਡੋ ਫੰਕਸ਼ਨਾਂ, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, ਐਕਸਪਲਿਸਿਟ ਟ੍ਰਾਂਜੈਕਸ਼ਨਾਂ ਅਤੇ ਵਿਸਤਾਰਿਤ ਪ੍ਰੋਟੋਕੋਲ ਪੈਰਾਮੀਟਰਾਂ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
+- `PgOrgAuth`: `OrgPlane` ਦੇ ਆਧਾਰ ’ਤੇ ਲੌਗਇਨ ਰੈਜ਼ੋਲਿਊਸ਼ਨ ਅਤੇ ਕਨੈਕਸ਼ਨ ਪ੍ਰਵੇਸ਼; TLS SNI, `org` ਪੈਰਾਮੀਟਰ, `user@org` ਅਤੇ ਡਿਫਾਲਟ ਆਰਜੀ ਦੇ ਕ੍ਰਮ ਮੁਤਾਬਕ ਰੂਟਿੰਗ; ਅਤੇ `SYS_CONN_LEASE` ਰਾਹੀਂ ਆਰਜੀ/ਡੇਟਾਬੇਸ/ਰੋਲ ਪੱਧਰਾਂ ’ਤੇ ਕਨੈਕਸ਼ਨ ਸੀਮਾਵਾਂ ਲਾਗੂ ਕਰਨਾ।
+- `EmbedSqlSession`: `SqlSessionSpi` ਨੂੰ ਲਾਗੂ ਕਰਦਾ ਹੈ, ਜਿਸ ਨਾਲ `pg/server` ਇਸਨੂੰ PG Wire ਕਨੈਕਸ਼ਨਾਂ ਰਾਹੀਂ ਸਿੱਧਾ ਚਲਾ ਸਕਦਾ ਹੈ।
+- `EmbedReplBackend`: `pg/repl` ਦੇ `ReplBackend` ਨੂੰ ਲਾਗੂ ਕਰਦਾ ਹੈ; ਸਲਾਟ ਅਤੇ ਸਨੈਪਸ਼ਾਟ ਵਾਟਰਮਾਰਕ ਐਟਮਿਕ compare-and-put ਲਈ ਆਪਟੀਮਿਸਟਿਕ Percolator ਟ੍ਰਾਂਜੈਕਸ਼ਨਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ, ਜਦਕਿ ਚੇਂਜ ਸਟ੍ਰੀਮ ਉਸੇ ਕੀਸਪੇਸ ਦੇ CDC ਤੋਂ ਲਈ ਜਾਂਦੀ ਹੈ।
+- `UsageFlushMsg`: `hio::chan` ਰਾਹੀਂ ਵਰਕਰ ਕੋਰਾਂ ਤੋਂ Infra ਕੋਰ ਨੂੰ ਭੇਜਿਆ ਜਾਣ ਵਾਲਾ ਇੱਕ `Copy` ਬਿਲਿੰਗ ਸਲਾਈਸ।
 
-## Feature gating
+## ਫੀਚਰ ਗੇਟਸ
 
-`pg` feature ਪੂਰੀ SQL execution chain, Tier-2, full-text search ਅਤੇ partitioning capabilities ਨੂੰ enable ਕਰਦਾ ਹੈ, ਅਤੇ `sql/*`, `anydb_fts`, `anydb_partition` ਆਦਿ dependencies ਨੂੰ pull ਕਰਦਾ ਹੈ; `mariadb`, `oracle` ਅਤੇ `valkey` ਇਸ ਵੇਲੇ ਸਿਰਫ਼ ਆਪਣੇ-ਆਪਣੇ `EngineModuleSpi` descriptors register ਕਰਦੇ ਹਨ, SQL stack ਨਹੀਂ ਲਿਆਉਂਦੇ।
+`pg` ਫੀਚਰ ਪੂਰੇ SQL ਅਜ਼ਾਹਿਰਾ ਕ੍ਰਮ, Tier-2, ਪੂਰਾ-ਫਾਰਮ ਖੋਜ, ਅਤੇ ਵੰਡ ਸਮਰੱਥਾਵਾਂ ਦਾ ਅਨੁਸੰਦਾਨ ਕਰਦੀ ਹੈ, ਅਤੇ `sql/*`, `anydb_fts`, ਅਤੇ `anydb_partition` ਵਰਗੇ ਨਿਰਭਰਤਾਵਾਂ ਨੂੰ ਕੱਢ ਲੈਂਦੀ ਹੈ; `mariadb`, `oracle`, ਅਤੇ `valkey` ਹੁਣ ਤੱਕ ਸਿਰਫ਼ ਆਪਣੇ-ਆਪਣੇ `EngineModuleSpi` ਵਿਵਰਣਕਾਂ ਨੂੰ ਰਜਿਸਟਰ ਕਰਦੇ ਹਨ, SQL ਸਟੈਕ ਨੂੰ ਕੱਢਣ ਤੋਂ ਬਿਨਾਂ।
 
-ਜੇ ਸਿਰਫ਼ non-PostgreSQL engine ਦੀ ਲੋੜ ਹੋਵੇ, ਤਾਂ `--no-default-features --features valkey` (ਜਾਂ `mariadb`, `oracle`) ਵਰਤੋ: embedding layer ਸਿਰਫ਼ configuration, module descriptors, runtime metrics ਅਤੇ billing slices expose ਕਰਦਾ ਹੈ; `AnyDbInstance`, `EmbedSqlSession` ਆਦਿ SQL ਕਿਸਮਾਂ compilation ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ ਹੁੰਦੀਆਂ।
+ਜਦੋਂ ਸਿਰਫ਼ ਗੈਰ-PostgreSQL ਇੰਜਣ ਦੀ ਲੋੜ ਹੋਵੇ, ਤਾਂ `--no-default-features --features valkey` (ਜਾਂ `mariadb`, `oracle`) ਵਰਤੋਂ ਕਰੋ: ਇਮਬੈਡਡ ਪਰਤ ਸਿਰਫ਼ ਸੰਰਚਨਾ, ਮੋਡਿਊਲ ਵਿਵਰਣਕ, ਰਨ-ਟਾਈਮ ਮੀਟਰਿਕ, ਅਤੇ ਬਿਲਿੰਗ ਸਲਾਈਸ ਪੇਸ਼ ਕਰਦੀ ਹੈ, ਜਦਕਿ `AnyDbInstance` ਅਤੇ `EmbedSqlSession` ਵਰਗੇ SQL ਪ੍ਰਕਾਰ ਚਲਾਅ ਤੋਂ ਬਾਹਰ ਰਹਿੰਦੇ ਹਨ।
 
-## Configuration
+## ਸੰਰਚਨਾ
 
-`AnyDbConfig` keyspace, core selection, work_mem, TiKV 9 tuning, gRPC compression, AutoID caching, TLS, billing flush ਅਤੇ cold-layer placeholder ਨੂੰ override ਕਰਦਾ ਹੈ। ਜੇ `pd_endpoint_li` empty ਹੋਵੇ, ਤਾਂ in-process deterministic mock cluster ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ; ਜੇ non-empty ਹੋਵੇ, ਤਾਂ PD ਨਾਲ connect ਕਰਕੇ keyspace parse ਜਾਂ create ਕੀਤਾ ਜਾਂਦਾ ਹੈ, stores discover ਕੀਤੇ ਜਾਂਦੇ ਹਨ ਅਤੇ ਅਸਲ TiKV client ਬਣਾਇਆ ਜਾਂਦਾ ਹੈ।
+`AnyDbConfig` keyspace, ਕੋਰ ਚੋਣ, work_mem, TiKV 9 ਟਿਊਨਿੰਗ, gRPC ਸੰਕੋਚਨ, AutoID ਕੈਸ਼, TLS, ਬਿਲਿੰਗ ਫਲਸ਼, ਅਤੇ ਕੋਲਡ-ਟੀਅਰ ਪਲੇਸਹੋਲਡਰਾਂ ਨੂੰ ਕਵਰ ਕਰਦੀ ਹੈ। ਜਦੋਂ `pd_endpoint_li` ਖਾਲੀ ਹੋਵੇ, ਤਾਂ ਇੰ-ਪਰੋਸੈਸ ਡਿਟਰਮਿਨਿਸਟਿਕ ਮੌਕ ਕਲੱਸਟਰ ਦੀ ਵਰਤੋਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ; ਜਦੋਂ ਖਾਲੀ ਨਾ ਹੋਵੇ, ਤਾਂ ਇਹ PD ਨਾਲ ਜੋੜਦਾ ਹੈ, keyspace ਨੂੰ ਨਿਰਧਾਰਤ ਜਾਂ ਸਿਰਜਣਾ ਕਰਦਾ ਹੈ, stores ਦੀ ਖੋਜ ਕਰਦਾ ਹੈ, ਅਤੇ ਇੱਕ ਆਮਲੀ TiKV ਕਲਾਈਂਟ ਸਥਾਪਿਤ ਕਰਦਾ ਹੈ।
 
-`tls_mode_explicit` ਦਰਜ ਕਰਦਾ ਹੈ ਕਿ mode operator ਦੁਆਰਾ explicit ਤੌਰ ’ਤੇ ਦਿੱਤਾ ਗਿਆ ਸੀ ਜਾਂ ਨਹੀਂ: ਸਿਰਫ਼ inferred mode ਹੀ certificates ਪੂਰੇ ਹੋਣ ’ਤੇ `allow` ਵਿੱਚ upgrade ਹੁੰਦਾ ਹੈ; explicit `disabled` ਬਦਲਿਆ ਨਹੀਂ ਜਾਂਦਾ। `auto_create_keyspace` ਨਿਰਧਾਰਤ ਕਰਦਾ ਹੈ ਕਿ keyspace ਮੌਜੂਦ ਨਾ ਹੋਣ ’ਤੇ ਉਸਨੂੰ create ਕੀਤਾ ਜਾਵੇ ਜਾਂ ਨਹੀਂ।
+`tls_mode_explicit` ਰਿਕਾਰਡ ਕਰਦੀ ਹੈ ਕਿ ਕੀ ਮੋਡ ਦੁਆਰਾ ਕੰਮਦੇਹਾ ਨੇ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਨਿਰਧਾਰਿਤ ਕੀਤਾ ਸੀ: ਸਿਰਫ਼ ਅੰਦਾਜ਼ਾ ਲਾਈ ਗਈ ਮੋਡ ਨੂੰ, ਜਦੋਂ ਸਰਟਿਫਿਕੇਟ ਉਪਲਬਧ ਹੋਣ, `allow` ਤੱਕ ਵਧਾਇਆ ਜਾਂਦਾ ਹੈ, ਜਦਕਿ ਸਪਸ਼ਟ `disabled` ਅਟੁੱਟ ਰਹਿੰਦਾ ਹੈ। `auto_create_keyspace` ਇਹ ਨਿਯੰਤ੍ਰਿਤ ਕਰਦਾ ਹੈ ਕਿ ਕੀ keyspace ਦੀ ਅਣਹੋਂਦ ਉਸੇ ਸਮੇਂ ਉਸਦੀ ਸਿਰਜਣਾ ਕਰਨੀ ਹੈ।
 
-ਮੁੱਖ constraints:
+ਮੁੱਖ ਪਾਬੰਦੀਆਂ:
 
-- `default_tenant_timeout` ਸਿਰਫ਼ `CREATE TENANT` ਦੇ creation phase ਲਈ template ਹੈ; default `0` ਦਾ ਅਰਥ ਹੈ ਕੋਈ limit ਨਹੀਂ। Runtime ਵਿੱਚ ਕੋਈ global hard timeout upper bound ਨਹੀਂ ਹੁੰਦਾ।
-- Session timeout tenant, database, role ਅਤੇ session ਦੇ ਚਾਰ ਪੱਧਰਾਂ ਵਿੱਚੋਂ non-zero minimum ਲੈਂਦਾ ਹੈ; `SET ... = 0` ਜਾਂ ਬਹੁਤ ਵੱਡਾ value ਵੀ ਉੱਪਰਲੇ non-zero upper bound ਨੂੰ ਪਾਰ ਨਹੀਂ ਕਰ ਸਕਦਾ।
-- `autoid` ਦੇ default values ਹਨ `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768` ਅਤੇ `max_step_i32 = 4096`।
-- `cold_store` ਦਾ default `None` ਹੈ।
+- `default_org_timeout` ਸਿਰਫ਼ `CREATE ORG` ਲਈ ਸਿਰਜਣਾ-ਸਮੇਂ ਦਾ ਟੈਂਪਲੇਟ ਹੈ; ਡਿਫਾਲਟ `0` ਦਾ ਅਰਥ ਹੈ ਕਿ ਕੋਈ ਹੱਦ ਨਹੀਂ। ਰਨ-ਟਾਈਮ ਉੱਤੇ ਕੋਈ ਵਸ਼ਟਿਕ ਟਾਈਮਆਊਟ ਹੱਦਿ ਨਹੀਂ ਹੈ।
+- ਸੈਸ਼ਨ ਟਾਈਮਆਊਟ org, database, role, ਅਤੇ session ਪੱਧਰਾਂ 'ਤੇ ਨਾਨੋ-ਜ਼ਿਰੋ ਵੱਧ ਤੋਂ ਵੱਧ ਘੱਟ ਮੁੱਲ ਲੈ ਕੇ ਨਿਰਧਾਰਿਤ ਹੁੰਦਾ ਹੈ; `SET ... = 0` ਜਾਂ ਵੱਧ ਤੋਂ ਵੱਧ ਮੁੱਲ ਕੋਈ ਨਾਨੋ-ਜ਼ਿਰੋ ਉੱਪਰਲੇ ਪੱਧਰ ਦੀ ਹੱਦ ਨੂੰ ਛੂਹ ਨਹੀਂ ਸਕਦਾ।
+- `autoid` ਡਿਫਾਲਟ: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`।
+- `cold_store` ਦਾ ਡਿਫਾਲਟ `None` ਹੁੰਦਾ ਹੈ।
 
-## ਕਥਨ ਚਲਾਉਣ ਦੇ ਅਰਥ
+## ਵਿਧੀ ਅਜ਼ਾਹਿਰਾ ਅਰਥ
 
-- ਇੱਕ `SimpleQuery` ਵਿੱਚ ਕਈ statements ਹੋ ਸਕਦੇ ਹਨ: `execute_simple` parser ਦੁਆਰਾ ਦਿੱਤੇ statement boundaries ਅਨੁਸਾਰ ਇੱਕ-ਇੱਕ ਕਰਕੇ execute ਕਰਦਾ ਹੈ, ਹਰ statement ਦਾ output ਵਾਪਸ ਕਰਦਾ ਹੈ ਅਤੇ ਪਹਿਲੀ failure ’ਤੇ ਰੁਕ ਜਾਂਦਾ ਹੈ। Explicit transaction ਵਿੱਚ failure ਮੌਜੂਦਾ transaction ਨੂੰ rollback ਕਰਕੇ `Failed` state ਵਿੱਚ ਲੈ ਜਾਂਦੀ ਹੈ। `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` ਮੌਜੂਦਾ transaction ਅੰਦਰ savepoint depth ਨੂੰ maintain ਕਰਦੇ ਹਨ; transaction ਤੋਂ ਬਾਹਰ ਵਰਤਣ `25P01` ਵਾਪਸ ਕਰਦਾ ਹੈ। `BEGIN ISOLATION LEVEL ...` requested isolation level ਅਨੁਸਾਰ transaction ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ; serializable transaction ਦੇ write skew ਨੂੰ commit ਵੇਲੇ predicate validation ਰਾਹੀਂ reject ਕਰਕੇ `40001` ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
-- Pending portal ਪਹਿਲੀ `Execute` ਵੇਲੇ ਸਾਰੀਆਂ rows ਨੂੰ materialize ਕਰਕੇ cache ਕਰਦਾ ਹੈ; ਬਾਅਦ ਦੀਆਂ `Execute` calls ਸਿਰਫ਼ offset-based slicing ਕਰਦੀਆਂ ਹਨ ਅਤੇ DML ਨੂੰ ਮੁੜ execute ਨਹੀਂ ਕਰਦੀਆਂ। Timeout binding ਤੋਂ ਪਹਿਲਾਂ check ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
-- Data-modifying CTE ਪਹਿਲਾਂ `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` execute ਕਰਦਾ ਹੈ, returned rows ਨੂੰ `VALUES` relation ਵਜੋਂ materialize ਕਰਦਾ ਹੈ, ਫਿਰ main statement execute ਕਰਦਾ ਹੈ; `RETURNING` ਤੋਂ ਬਿਨਾਂ modifying CTE ਦਾ ਸਮਰਥਨ ਨਹੀਂ ਹੈ। Implicit transaction ਵਿੱਚ ਪੂਰਾ statement ਇੱਕੋ transaction ਅੰਦਰ commit ਹੁੰਦਾ ਹੈ।
-- SQL ਕਰਸਰ `DECLARE ... CURSOR FOR` ਰਾਹੀਂ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਦੇ ਅੰਦਰ ਭੌਤਿਕ ਰੂਪ ਲੈਂਦਾ ਹੈ; `FETCH`/`MOVE` `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` ਅਤੇ `BACKWARD` ਦਾ ਸਮਰਥਨ ਕਰਦੇ ਹਨ, ਅਤੇ `CLOSE` ਇੱਕ ਜਾਂ ਸਾਰੇ ਕਰਸਰ ਬੰਦ ਕਰਦਾ ਹੈ; ਕਮਿਟ ਜਾਂ ਰੋਲਬੈਕ ਦੌਰਾਨ `WITH HOLD` ਬਿਨਾਂ ਕਰਸਰ ਬੰਦ ਕੀਤੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ `WITH HOLD` `0A000` ਵਾਪਸ ਕਰਦਾ ਹੈ।
-- `now()` ਅਤੇ `current_timestamp` ਵਰਗੇ ਸਟੇਟਮੈਂਟ ਟਾਈਮ, ਇੱਕੋ ਸਟੇਟਮੈਂਟ ਦੀਆਂ ਸਾਰੀਆਂ ਲਾਈਨਾਂ ਅਤੇ ਐਕਸਪ੍ਰੈਸ਼ਨਾਂ ਵਿਚਕਾਰ ਇੱਕੋ ਜਿਹੇ ਰਹਿੰਦੇ ਹਨ।
-- `RETURNING` ਤੋਂ ਬਿਨਾਂ DML ਅਸਲ ਪ੍ਰਭਾਵਿਤ ਲਾਈਨਾਂ ਦੇ ਅਨੁਸਾਰ `INSERT 0 N`, `UPDATE N`, ਅਤੇ `DELETE N` ਜਨਰੇਟ ਕਰਦਾ ਹੈ।
-- `ON CONFLICT DO UPDATE` ਟੱਕਰ ਵਾਲੀ ਲਾਈਨ ਤੋਂ ਸ਼ੁਰੂ ਹੋ ਕੇ ਸਿਰਫ਼ `SET` ਕਾਲਮਾਂ ਨੂੰ ਹੀ ਓਵਰਰਾਈਟ ਕਰਦਾ ਹੈ; `EXCLUDED` ਅਤੇ ਟਾਰਗੇਟ ਟੇਬਲ ਦੇ ਕਾਲਮ ਦੋਵੇਂ ਐਕਸਪ੍ਰੈਸ਼ਨ ਵਿੱਚ ਇਕੱਠੇ ਹਿੱਸਾ ਲੈ ਸਕਦੇ ਹਨ। `anydb.on_conflict_defer_autoid` ਚਾਲੂ ਕਰਨ 'ਤੇ, ਪਹਿਲਾਂ ਪ੍ਰਾਇਮਰੀ ਕੀ ਅਤੇ ਯੂਨੀਕ ਇੰਡੈਕਸ ਟੱਕਰਾਂ ਦੀ ਪੜਤਾਲ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਫਿਰ AutoID ਅਲਾਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਲਿਖਣ ਵਿੱਚ ਅਸਫਲਤਾ ਹੋਣ 'ਤੇ ਆਖਰੀ ਅਲਾਟਮੈਂਟ ਰਿਵਾਈਂਡ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਇੱਕੋ ਕਮਾਂਡ ਵਿੱਚ ਉਸੇ ਟੱਕਰ ਟਾਰਗੇਟ ਨਾਲ ਦੂਜੀ ਵਾਰ ਮੇਲ ਖਾਣ 'ਤੇ `21000` ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਅਤੇ `DO UPDATE`, `DO SELECT`, ਤੇ `MERGE` ਹਰੇਕ PostgreSQL ਦੀ ਮੂਲ ਸੁਝਾਅ ਸੁਨੇਹਾ ਲੈ ਕੇ ਆਉਂਦੇ ਹਨ।
+- ਇੱਕ `SimpleQuery` ਵਿੱਚ ਕਈ ਸਟੇਟਮੈਂਟ ਹੋ ਸਕਦੇ ਹਨ: `execute_simple` ਉਨ੍ਹਾਂ ਨੂੰ ਪਾਰਸਰ ਦੁਆਰਾ ਦਿੱਤੀਆਂ ਸੀਮਾਵਾਂ ਉੱਤੇ ਇੱਕ-ਇੱਕ ਕਰਕੇ ਨਿਰਪਾਦਿਤ ਕਰਦਾ ਹੈ, ਹਰੇਕ ਸਟੇਟਮੈਂਟ ਦਾ ਆਉਟਪੁੱਟ ਵਾਪਸ ਕਰਦਾ ਹੈ, ਅਤੇ ਪਹਿਲੀ ਅਸਫਲਤਾ ਉੱਤੇ ਰੁਕ ਜਾਂਦਾ ਹੈ। ਕਿਸੇ ਸਪਸ਼ਟ ਲੈਣ-ਦੇਣ ਦੇ ਅੰਦਰ ਹੋਈ ਅਸਫਲਤਾ ਮੌਜੂਦਾ ਲੈਣ-ਦੇਣ ਨੂੰ ਰੋਲਬੈਕ ਕਰਦੀ ਹੈ ਅਤੇ `Failed` ਅਵਸਥਾ ਵਿੱਚ ਪਹੁੰਚਾ ਦਿੰਦੀ ਹੈ। `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` ਮੌਜੂਦਾ ਲੈਣ-ਦੇਣ ਦੇ ਅੰਦਰ ਸੇਵਪੁਆਇੰਟ ਦੀ ਡੂੰਘਾਈ ਕਾਇਮ ਰੱਖਦੇ ਹਨ; ਲੈਣ-ਦੇਣ ਤੋਂ ਬਾਹਰ ਇਨ੍ਹਾਂ ਦੀ ਵਰਤੋਂ ਕਰਨ `25P01` ਵਾਪਸ ਕਰਦੀ ਹੈ। `BEGIN ISOLATION LEVEL ...` ਮੰਗੀ ਗਈ ਇਸੋਲੇਸ਼ਨ ਪੱਧਰ ਉੱਤੇ ਇੱਕ ਲੈਣ-ਦੇਣ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ; ਸੀਰੀਅਲਾਈਜ਼ਏਬਲ ਲੈਣ-ਦੇਣਾਂ ਵਿੱਚ ਵਰਾਈਟ-ਸਕਿਊ ਨੂੰ ਕਮਿਟ ਸਮੇਂ ਪ੍ਰੈਡੀਕੇਟ ਵੈਲਿਡੇਸ਼ਨ ਰਾਹੀਂ ਰੱਦ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ `40001` ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+- ਕੋਈ ਲੰਬਿਤ Portal ਪਹਿਲੀ `Execute` ਉੱਤੇ ਸਾਰੀਆਂ ਕਤਾਰਾਂ ਨੂੰ ਮੈਟਰੀਅਲਾਈਜ਼ ਅਤੇ ਕੈਸ਼ ਕਰਦਾ ਹੈ; ਬਾਅਦ ਦੀਆਂ `Execute` ਕਾਲਾਂ ਕੇਵਲ ਆਫਸੈੱਟ ਅਨੁਸਾਰ ਸਲਾਈਸ ਕਰਦੀਆਂ ਹਨ ਅਤੇ DML ਨੂੰ ਮੁੜ ਨਿਰਪਾਦਿਤ ਨਹੀਂ ਕਰਦੀਆਂ। ਟਾਈਮਆਉਟਾਂ ਦੀ ਜਾਂਚ ਬਾਈਂਡਿੰਗ ਤੋਂ ਪਹਿਲਾਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।
+- ਡਾਟਾ-ਸੋਧਣ ਵਾਲੇ CTE ਪਹਿਲਾਂ `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` ਨਿਰਪਾਦਿਤ ਕਰਦੇ ਹਨ, ਵਾਪਸ ਕੀਤੀਆਂ ਕਤਾਰਾਂ ਨੂੰ ਇੱਕ `VALUES` ਰਿਲੇਸ਼ਨ ਵਿੱਚ ਮੈਟਰੀਅਲਾਈਜ਼ ਕਰਦੇ ਹਨ, ਅਤੇ ਫਿਰ ਮੁੱਖ ਸਟੇਟਮੈਂਟ ਨਿਰਪਾਦਿਤ ਕਰਦੇ ਹਨ; `RETURNING` ਤੋਂ ਬਿਨਾਂ ਸੋਧਣ ਵਾਲੇ CTE ਸਮਰਥਿਤ ਨਹੀਂ ਹਨ। ਅੰਤਰਨਿਹਿਤ ਲੈਣ-ਦੇਣਾਂ ਅਧੀਨ, ਪੂਰਾ ਸਟੇਟਮੈਂਟ ਉਸੇ ਲੈਣ-ਦੇਣ ਦੇ ਅੰਦਰ ਕਮਿਟ ਹੋ ਜਾਂਦਾ ਹੈ।
+- SQL ਕਰਸਰਾਂ ਨੂੰ `DECLARE ... CURSOR FOR` ਰਾਹੀਂ ਇੱਕ ਲੈਣ-ਦੇਣ ਦੇ ਅੰਦਰ ਮੈਟਰੀਅਲਾਈਜ਼ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। `FETCH`/`MOVE` ਵਿੱਚ `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD`, ਅਤੇ `BACKWARD` ਦਾ ਸਮਰਥਨ ਹੈ। `CLOSE` ਇੱਕ ਕਰਸਰ ਜਾਂ ਸਾਰੇ ਕਰਸਰ ਬੰਦ ਕਰਦਾ ਹੈ। ਗੈਰ-ਹੋਲਡ ਕਰਸਰ ਕਮਿਟ ਜਾਂ ਰੋਲਬੈਕ ਉੱਤੇ ਬੰਦ ਹੋ ਜਾਂਦੇ ਹਨ। `WITH HOLD` `0A000` ਵਾਪਸ ਕਰਦਾ ਹੈ।
+- `now()` ਅਤੇ `current_timestamp` ਵਰਗੇ ਸਟੇਟਮੈਂਟ ਟਾਈਮਸਟੈਂਪ ਉਸੇ ਸਟੇਟਮੈਂਟ ਦੇ ਅੰਦਰ ਸਾਰੀਆਂ ਕਤਾਰਾਂ ਅਤੇ ਐਕਸਪ੍ਰੈਸ਼ਨਾਂ ਵਿੱਚ ਸੰਗਤ ਰਹਿੰਦੇ ਹਨ।
+- `RETURNING` ਤੋਂ ਬਿਨਾਂ DML ਫਿਰ ਵੀ ਪ੍ਰਭਾਵਿਤ ਕਤਾਰਾਂ ਦੀ ਅਸਲ ਗਿਣਤੀ ਦੇ ਆਧਾਰ `INSERT 0 N`, `UPDATE N`, ਅਤੇ `DELETE N` ਜਨਰੇਟ ਕਰਦਾ ਹੈ।
+- `ON CONFLICT DO UPDATE` ਟਕਰਾਅ ਵਾਲੀ ਕਤਾਰ ਤੋਂ ਕੇਵਲ `SET` ਕਾਲਮਾਂ ਨੂੰ ਹੀ ਓਵਰਰਾਈਟ ਕਰਦਾ ਹੈ। `EXCLUDED` ਅਤੇ ਟਾਰਗੇਟ-ਟੇਬਲ ਦੋਵਾਂ ਦੇ ਕਾਲਮ ਐਕਸਪ੍ਰੈਸ਼ਨਾਂ ਵਿੱਚ ਭਾਗ ਲੈ ਸਕਦੇ ਹਨ। ਜਦੋਂ `anydb.on_conflict_defer_autoid` ਚਾਲੂ ਹੁੰਦਾ ਹੈ, ਤਾਂ AutoID ਨਿਰਧਾਰਤ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਪ੍ਰਾਇਮਰੀ-ਕੀ ਅਤੇ ਯੂਨੀਕ-ਇੰਡੈਕਸ ਟਕਰਾਅ ਪਹਿਲਾਂ ਪਛਾਣੇ ਜਾਂਦੇ ਹਨ। ਵਰਾਈਟ ਅਸਫਲਤਾ ਆਖ਼ਰੀ AutoID ਨਿਰਧਾਰਣ ਨੂੰ ਰੋਲਬੈਕ ਕਰਦੀ ਹੈ। ਉਸੇ ਕਮਾਂਡ ਦੇ ਅੰਦਰ ਉਸੇ ਟਕਰਾਅ ਟਾਰਗੇਟ ਉੱਤੇ ਦੂਜੀ ਵਾਰ ਟਕਰਾਅ ਹੋਣ `21000` ਵਾਪਸ ਕਰਦਾ ਹੈ। `DO UPDATE`, `DO SELECT`, ਅਤੇ `MERGE` ਹਰੇਕ ਆਪਣਾ PostgreSQL-ਨੇਟਿਵ ਤਰੁੱਟੀ ਸੰਦੇਸ਼ ਲੈ ਕੇ ਆਉਂਦਾ ਹੈ।
 
-## Tier-2 ਸਮਰੱਥਾਵਾਂ
+## ਟੀਅਰ-2 ਸਮਰੱਥਾਵਾਂ
 
-`SessionHandle` ਪਲੈਨਰ ਤੋਂ ਪਹਿਲਾਂ ਵਿਸਥਾਰਿਤ ਸਟੇਟਮੈਂਟਾਂ ਦਾ ਇੱਕ ਸਮੂਹ ਸੰਭਾਲਦਾ ਹੈ:
+`SessionHandle` ਪਲੈਨਰ ਤੋਂ ਪਹਿਲਾਂ ਵਿਸਤਾਰ ਸਟੇਟਮੈਂਟਾਂ ਦੇ ਇੱਕ ਸਮੂਹ ਨੂੰ ਪ੍ਰੋਸੈਸ ਕਰਦਾ ਹੈ:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` ਅਤੇ ਬਿਨਾਂ ਪੈਰਾਮੀਟਰ ਵਾਲੇ `SELECT func()` ਨੂੰ `anydb_plpgsql` ਕੰਪਾਈਲ ਅਤੇ ਚਲਾਉਂਦਾ ਹੈ। ਮੌਜੂਦਾ ਹੋਸਟ ਸਿਰਫ਼ ਕੰਟਰੋਲ ਫਲੋ, ਅਸਾਈਨਮੈਂਟ, `RAISE` ਅਤੇ ਐਕਸਪ੍ਰੈਸ਼ਨ ਚਲਾਉਂਦਾ ਹੈ; ਫੰਕਸ਼ਨ ਬਾਡੀ ਵਿੱਚ ਅੰਦਰੂਨੀ SQL `0A000` ਵਾਪਸ ਕਰਦਾ ਹੈ।
-- `CREATE TRIGGER` / `DROP TRIGGER` `anydb_trigger` ਦੇ ਡਿਸਕ੍ਰਿਪਟਰ ਰਜਿਸਟਰ ਕਰਦੇ ਹਨ; `INSERT`/`UPDATE`/`DELETE` ਤੋਂ ਪਹਿਲਾਂ ਅਤੇ ਬਾਅਦ ਵਿੱਚ ਘਟਨਾ ਅਨੁਸਾਰ ਇੱਕ-ਇੱਕ ਵਾਰ ਸਟੇਟਮੈਂਟ-ਪੱਧਰੀ `BEFORE`/`AFTER` ਟ੍ਰਿਗਰ ਚਾਲੂ ਹੁੰਦੇ ਹਨ; ਸਧਾਰਨ ਕਵੇਰੀ ਅਤੇ ਵਿਸਥਾਰਿਤ ਕਵੇਰੀ ਪ੍ਰੋਟੋਕੋਲ ਦੋਵੇਂ ਇੱਕੋ ਟ੍ਰਿਗਰ ਪਾਥ ਤੋਂ ਲੰਘਦੇ ਹਨ, ਜਦਕਿ ਲਾਈਨ-ਪੱਧਰੀ ਅਤੇ transition table ਟ੍ਰਿਗਰਾਂ ਲਈ ਅਜੇ ਵੀ ਐਕਜ਼ੀਕਿਊਟਰ ਲਾਈਨ ਪਾਈਪਲਾਈਨ ਲੋੜੀਂਦੀ ਹੈ।
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` `anydb_partition` ਡਾਇਰੈਕਟਰੀ ਬਣਾਉਂਦਾ ਹੈ, ਅਤੇ `partition_for(table, key)` ਮੇਲ ਖਾਂਦੀ ਭੌਤਿਕ ਪਾਰਟੀਸ਼ਨ ਵਾਪਸ ਕਰਦਾ ਹੈ।
-- `to_tsvector(...) @@ to_tsquery(...)` ਸਿੱਧਾ `anydb_fts` ਦੁਆਰਾ ਮੁਲਾਂਕਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਪੈਰਾਮੀਟਰਾਂ ਨੂੰ ਟਾਪ-ਲੇਵਲ ਕੋਮਾ ਅਨੁਸਾਰ ਵੰਡਿਆ ਜਾਂਦਾ ਹੈ, ਪਰ ਸਟ੍ਰਿੰਗ ਦੇ ਅੰਦਰਲੇ ਕੋਮਾ ਨਹੀਂ ਵੱਖ ਹੁੰਦੇ। `LISTEN`/`UNLISTEN`/`NOTIFY` ਇੰਜਣ ਦੇ ਅੰਦਰੂਨੀ ਸੈਸ਼ਨ ਲਿਸਨਿੰਗ ਟੇਬਲ ਰਾਹੀਂ ਵੰਡੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ `take_notification_li()` ਉਨ੍ਹਾਂ ਨੂੰ ਕੱਢ ਕੇ ਡਿਲੀਵਰ ਕਰਦਾ ਹੈ। `NOTIFY` ਸਿਰਫ਼ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਕਮਿਟ ਕਰਨ 'ਤੇ ਡਿਲੀਵਰ ਹੁੰਦਾ ਹੈ; ਰੋਲਬੈਕ ਜਾਂ ਸਟੇਟਮੈਂਟ ਅਸਫਲਤਾ 'ਤੇ ਟੈਂਪਰਰੀ ਸਟੋਰ ਕੀਤੇ ਆਈਟਮ ਰੱਦ ਕਰ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ। `rls_visible(table, cmd, ...)` `RlsPolicy`/`RlsPlan` ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਲਾਈਨਾਂ ਦੀ ਦਿਸ਼ਣੀਯੋਗਤਾ ਨਿਰਧਾਰਤ ਕਰਦਾ ਹੈ।
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL`, ਅਤੇ ਪੈਰਾਮੀਟਰ-ਰਹਿਤ `SELECT func()` ਨੂੰ `anydb_plpgsql` ਦੁਆਰਾ ਕੰਪਾਈਲ ਅਤੇ ਚਲਾਇਆ ਜਾਂਦਾ ਹੈ। ਮੌਜੂਦਾ ਹੋਸਟ ਕੇਵਲ ਕੰਟਰੋਲ ਫਲੋ, ਐਸਾਈਨਮੈਂਟਾਂ, `RAISE`, ਅਤੇ ਐਕਸਪ੍ਰੈਸ਼ਨਾਂ ਨੂੰ ਚਲਾਉਂਦਾ ਹੈ। ਫੰਕਸ਼ਨ ਬਾਡੀ ਵਿੱਚ ਡਿੱਗਿਆ SQL `0A000` ਵਾਪਸ ਕਰਦਾ ਹੈ।
+- `CREATE TRIGGER`/`DROP TRIGGER` `anydb_trigger` ਲਈ ਡਿਸਕ੍ਰਿਪਟਰ ਰਜਿਸਟਰ ਕਰਦਾ ਹੈ। `INSERT`/`UPDATE`/`DELETE` ਤੋਂ ਪਹਿਲਾਂ ਅਤੇ ਬਾਅਦ ਵਿੱਚ, ਸਟੇਟਮੈਂਟ-ਲੈਵਲ `BEFORE`/`AFTER` ਟ੍ਰਿਗਰ ਹਰ ਘਟਨਾ ਲਈ ਇੱਕ ਵਾਰ ਚੱਲਦੇ ਹਨ। ਸਧਾਰਨ ਅਤੇ ਵਿਸਤਾਰਿਤ ਕਵੇਰੀ ਪ੍ਰੋਟੋਕੋਲ ਇੱਕੋ ਟ੍ਰਿਗਰ ਪਾਥ ਸਾਂਝਾ ਕਰਦੇ ਹਨ। ਰੋ-ਲੈਵਲ ਅਤੇ ਟ੍ਰਾਂਜ਼ਿਸ਼ਨ-ਟੇਬਲ ਟ੍ਰਿਗਰਾਂ ਨੂੰ ਅਜੇ ਵੀ ਐਗਜ਼ੀਕਿਊਟਰ ਦੇ ਰੋ ਪਾਈਪਲਾਈਨ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` ਇੱਕ `anydb_partition` ਡਾਇਰੈਕਟਰੀ ਬਣਾਉਂਦਾ ਹੈ। `partition_for(table, key)` ਮੇਲ ਖਾਂਦੀ ਭੌਤਿਕ ਪਾਰਟੀਸ਼ਨ ਵਾਪਸ ਕਰਦੀ ਹੈ।
+- `to_tsvector(...) @@ to_tsquery(...)` ਨੂੰ `anydb_fts` ਦੁਆਰਾ ਸਿੱਧਾ ਮੁਲਾਂਕਣ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਪੈਰਾਮੀਟਰ ਟਾਪ-ਲੈਵਲ ਕੋਮਾਵਾਂ 'ਤੇ ਵੰਡੇ ਜਾਂਦੇ ਹਨ। ਸਟ੍ਰਿੰਗਾਂ ਦੇ ਅੰਦਰਲੇ ਕੋਮਾ ਨੂੰ ਨਹੀਂ ਵੰਡਿਆ ਜਾਂਦਾ। `LISTEN`/`UNLISTEN`/`NOTIFY` ਇੰਜਣ ਦੀ ਸੈਸ਼ਨ ਲਿਸਨਿੰਗ ਟੇਬਲ ਰਾਹੀਂ ਭੇਜੇ ਜਾਂਦੇ ਹਨ। `take_notification_li()` ਨੋਟੀਫਿਕੇਸ਼ਨ ਪ੍ਰਾਪਤ ਕਰਕੇ ਡਿਲਿਵਰ ਕਰਦਾ ਹੈ। `NOTIFY` ਕੇਵਲ ਟ੍ਰਾਂਜੈਕਸ਼ਨ ਕਮਿਟ ਹੋਣ 'ਤੇ ਡਿਲਿਵਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਰੋਲਬੈਕ ਜਾਂ ਸਟੇਟਮੈਂਟ ਫੇਲ੍ਹ ਹੋਣ 'ਤੇ ਲੰਬਿਤ ਆਈਟਮਾਂ ਨੂੰ ਹਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। `rls_visible(table, cmd, ...)` `RlsPolicy`/`RlsPlan` ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਰੋ ਦੀ ਦਿਖਾਈ ਦੇਣਯੋਗਤਾ ਨਿਰਧਾਰਤ ਕਰਦਾ ਹੈ।
 
-## ਟੋਪੋਲੋਜੀ ਅਤੇ ਸ਼ਟਾਡਾਊਨ
+## ਟੋਪੋਲੋਜੀ ਅਤੇ ਸ਼ਟਡਾਊਨ
 
-`new()` `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` ਰਾਹੀਂ ਕੋਰ ਚੁਣਦਾ ਹੈ; ਜੇ `pin_cpu_li` ਖਾਲੀ ਨਹੀਂ ਹੈ, ਤਾਂ `Placement::PinList` ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। ਪਾਬੰਦੀ ਵਾਲੇ ਕੰਟੇਨਰ ਦੁਆਰਾ CPU ਬਾਈਂਡਿੰਗ ਇਨਕਾਰ ਕੀਤੇ ਜਾਣ 'ਤੇ ਚੁਣਿਆ ਗਿਆ ਕੋਰ ਬਰਕਰਾਰ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਇੱਕ ਸਪਸ਼ਟ ਚੇਤਾਵਨੀ ਰਿਕਾਰਡ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।
+`new()` `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` ਰਾਹੀਂ ਇੱਕ ਕੋਰ ਚੁਣਦਾ ਹੈ। ਜਦੋਂ `pin_cpu_li` ਗੈਰ-ਖਾਲੀ ਹੁੰਦਾ ਹੈ, ਤਾਂ `Placement::PinList` ਦੀ ਵਰਤੋਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਜੇ ਪਾਬੰਦ ਕੰਟੇਨਰ ਵਿੱਚ CPU ਬਾਈਂਡਿੰਗ ਨੂੰ ਰੱਦ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਚੁਣਿਆ ਹੋਇਆ ਕੋਰ ਬਰਕਰਾਰ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਇੱਕ ਸਪਸ਼ਟ ਚੇਤਾਵਨੀ ਲੌਗ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।
 
-`run_topology()` `hio::run_each` ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਅਸਲੀ `N + 1` ਬਾਈਂਡ ਕੀਤੇ ਥ੍ਰੈੱਡ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ: ਹਰ ਥ੍ਰੈੱਡ ਦੇ ਅੰਦਰ `pin_verify` ਕਾਲ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, Infra ਕੋਰ ਹਰ ਵਰਕ ਕੋਰ ਦਾ `CoreState` ਇਕੱਠਾ ਕਰਦਾ ਹੈ, `ChangeWatcher` ਵੱਲੋਂ ਵੱਖ ਕੀਤੇ ਰਿਸੀਵਰ ਐਂਡਪੁਆਇੰਟ ਸੰਬੰਧਿਤ ਵਰਕ ਕੋਰਾਂ ਨੂੰ ਸੌਂਪਦਾ ਹੈ, ਬਿਲਿੰਗ ਸਲਾਈਸਾਂ ਨੂੰ ਸੰਘਣਾ ਕਰਦਾ ਹੈ, ਅਤੇ ਅਸਲ ਕਲਸਟਰ ਉੱਤੇ GC ਸੇਫ਼ਟੀ ਪੁਆਇੰਟ ਅੱਗੇ ਵਧਾਉਂਦਾ ਹੈ। ਹਰ ਵਰਕ ਕੋਰ ਆਪਣਾ ਇੰਜਣ ਸਥਾਪਿਤ ਕਰਕੇ ਕਾਲਰ ਵੱਲੋਂ ਦਿੱਤੇ ਵਰਕ ਲੂਪ ਨੂੰ ਚਲਾਉਂਦਾ ਹੈ।
+`run_topology()` ਅਸਲ `N + 1` ਬਾਊਂਡ ਥ੍ਰੈੱਡਾਂ ਨੂੰ ਲਾਂਚ ਕਰਨ ਲਈ `hio::run_each` ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਹਰ ਥ੍ਰੈੱਡ ਅੰਦਰੂਨੀ ਤੌਰ 'ਤੇ `pin_verify` ਕਾਲ ਕਰਦਾ ਹੈ। ਇੰਫਰਾ ਕੋਰ ਸਾਰੇ ਵਰਕਰ ਕੋਰਾਂ ਤੋਂ `CoreState` ਇਕੱਠਾ ਕਰਦਾ ਹੈ, `ChangeWatcher` ਤੋਂ ਵੰਡੇ ਗਏ ਰਿਸੀਵ ਐਂਡਪੁਆਇੰਟਾਂ ਨੂੰ ਸੰਬੰਧਿਤ ਵਰਕਰ ਕੋਰਾਂ ਨੂੰ ਸੌਂਪਦਾ ਹੈ, ਬਿਲਿੰਗ ਸਲਾਈਸਾਂ ਨੂੰ ਅੰਤਿਮ ਰੂਪ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਅਸਲ ਕਲਸਟਰ 'ਤੇ GC ਸੇਫ ਪੁਆਇੰਟਾਂ ਨੂੰ ਅੱਗੇ ਵਧਾਉਂਦਾ ਹੈ। ਹਰ ਵਰਕਰ ਕੋਰ ਆਪਣਾ ਇੰਜਣ ਬਣਾਉਂਦਾ ਹੈ ਅਤੇ ਕਾਲਰ ਦੁਆਰਾ ਦਿੱਤੇ ਗਏ ਵਰਕ ਲੂਪ ਨੂੰ ਚਲਾਉਂਦਾ ਹੈ।
 
-Infra ਕੋਰ ਕ੍ਰਮਬੱਧ catalog CDC ਪਾਈਪਲਾਈਨ, GC ਸਮਨੁਕੂਲਤਾ ਅਤੇ ਬਿਲਿੰਗ ਸੰਘਣੀਕਰਨ ਨੂੰ ਵਿਸ਼ੇਸ਼ ਤੌਰ 'ਤੇ ਸੰਭਾਲਦਾ ਹੈ; ਵਰਕ ਕੋਰ ਇੱਕ-ਦੂਜੇ ਦੇ ਵਿੱਚ ਲਿਖਣਯੋਗ ਬਿਜ਼ਨਸ ਸਟੇਟ ਸਾਂਝਾ ਨਹੀਂ ਕਰਦੇ। `CdcPipeline` ਕਮਿਟ ਹੋਏ ਬਦਲਾਅਾਂ ਨੂੰ ਸੰਘਣੇ `InvalidationKey` ਵਿੱਚ ਪ੍ਰੋਜੈਕਟ ਕਰਦਾ ਹੈ, ਅਤੇ `ChangeWatcher` ਕਮਿਟ ਕ੍ਰਮ ਅਨੁਸਾਰ ਉਨ੍ਹਾਂ ਨੂੰ ਹਰ ਵਰਕ ਕੋਰ ਦੇ catalog, ਟੈਨੈਂਟ, AutoID ਅਤੇ ਪਾਰਟੀਸ਼ਨ ਇਨਵੈਲਿਡੇਸ਼ਨ ਪ੍ਰੋਸੈਸਰਾਂ ਤੱਕ ਪਹੁੰਚਾਉਂਦਾ ਹੈ। ਵਰਕ ਕੋਰ ਦੀ ਰਿੰਗ ਕਤਾਰ ਭਰ ਜਾਣ 'ਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਇੱਕ ਪੂਰੀ ਇਨਵੈਲਿਡੇਸ਼ਨ ਵਿੱਚ ਮਿਲਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ; ਰਿਕਵਰੀ ਤੋਂ ਬਾਅਦ ਉਨ੍ਹਾਂ ਨੂੰ ਮੁੱਢ ਮੁੜ ਡਿਲੀਵਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਪੈਕੇਟ ਚੁੱਪਚਾਪ ਨਹੀਂ ਗੁਆਏ ਜਾਂਦੇ। ਇੰਬੈਡਿਡ ਸਿੰਗਲ-ਥ੍ਰੈੱਡ ਅਸੈਂਬਲੀ ਅਤੇ `run_topology` ਇੱਕੋ `ChangeWatcher` ਐਂਡਪੁਆਇੰਟ ਸੈੱਟ ਵਰਤਦੇ ਹਨ।
+Infra ਕੋਰ ਦੀ ਵਿਲੱਖਣ ਜ਼ਿੰਮੇਵਾਰੀ ਕ੍ਰਮਬੱਧ ਕੈਟਾਲਾਗ CDC ਪਾਈਪਲਾਈਨ, GC ਨਿਰਦੇਸ਼ਨ ਅਤੇ ਬਿਲਿੰਗ ਅੰਤਿਮਕਰਨ ਹੈ। ਵਰਕਰ ਕੋਰ ਲਿਖਣਯੋਗ ਕਾਰੋਬਾਰੀ ਅਵਸ਼ਾਅ ਨਹੀਂ ਸਾਂਝਾ ਕਰਦੇ। `CdcPipeline` ਅਪਣਾਏ ਬਦਲਾਅ ਨੂੰ ਸੰਖੁੱਪ `InvalidationKey` ਪ੍ਰਵੇਸ਼ਾਂ ਵਿੱਚ ਪ੍ਰੋਜੈਕਟ ਕਰਦਾ ਹੈ। `ChangeWatcher` ਉਹਨਾਂ ਨੂੰ ਕਮਿਟ ਕ੍ਰਮ ਵਿੱਚ ਹਰ ਵਰਕਰ ਕੋਰ ਦੇ ਕੈਟਾਲਾਗ, org, AutoID ਅਤੇ ਪਾਰਟਿਸ਼ਨ ਇਨਵੈਲੀਡੇਸ਼ਨ ਹੈਂਡਲਰਾਂ ਤੱਕ ਪਹੁੰਚਾਉਂਦਾ ਹੈ। ਜਦੋਂ ਕਿਸੇ ਵਰਕਰ ਕੋਰ ਦਾ ਰਿੰਗ ਕਥਿਊ ਪੂਰਾ ਹੋ ਜਾਵੇ, ਤਾਂ ਅੱਪਡੇਟਾਂ ਨੂੰ ਇੱਕ ਇਕਹਿਰੇ ਪੂਰੇ ਇਨਵੈਲੀਡੇਸ਼ਨ ਵਿੱਚ ਇਕੱਠਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਵਾਪਸੀ ਤੋਂ ਬਾਅਦ ਪਹੁੰਚਾਇਆ ਜਾਂਦਾ ਹੈ, ਬੇਹੋਸ਼ ਗੁਆਚਣ ਬਿਨਾਂ। ਅੰਦਰੂਨੀ ਇਕ-ਸਪਰੈਥ ਐਸੰਬਲੀ ਅਤੇ `run_topology` ਉਹੀ `ChangeWatcher` ਅੰਤ-ਬਿੰਦੂ ਸਾਂਧੇ ਕਰਦੇ ਹਨ।
 
-ਸਿੰਗਲਟਨ ਸਲਾਟ ਪ੍ਰੋਸੈਸ-ਪੱਧਰੀ ਐਟਾਮਿਕ ਨਿਸ਼ਾਨ ਹੈ: ਇੱਕੋ ਪ੍ਰੋਸੈਸ ਦਾ ਦੂਜਾ ਇੰਸਟੈਂਸ `Error::DuplicateInstance` ਵਾਪਸ ਕਰਦਾ ਹੈ, ਅਤੇ ਪਹਿਲੇ ਇੰਸਟੈਂਸ ਦੇ ਡਿਸਟ੍ਰਕਟ ਹੋਣ 'ਤੇ ਨਿਸ਼ਾਨ ਰਿਲੀਜ਼ ਹੋ ਜਾਂਦਾ ਹੈ। `shutdown()` ਕੰਮ ਪ੍ਰਾਪਤ ਕਰਨਾ ਬੰਦ ਕਰਦਾ ਹੈ ਅਤੇ ਇਸ ਨਿਸ਼ਾਨ ਨੂੰ ਰਿਲੀਜ਼ ਕਰਦਾ ਹੈ; ਕੋਈ ਬਚਿਆ ਹੋਇਆ ਹੈਂਡਲ ਨਹੀਂ ਪੈਦਾ ਹੁੰਦਾ।
+ਸਿੰਗਲਟਨ ਸਲਾਟ ਪ੍ਰੋਸੈਸ-ਪੱਧਰੀ ਐਟੋਮਿਕ ਫ਼ਲੈਗ ਹੈ। ਉਹੀ ਪ੍ਰੋਸੈਸ ਵਿੱਚ ਦੂਜਾ ਇੰਸਟਾਂਸ `Error::DuplicateInstance` ਵਾਪਸ ਕਰਦਾ ਹੈ। ਫ਼ਲੈਗ ਪਹਿਲੇ ਇੰਸਟਾਂਸ ਦੇ ਢਲਾਣੇ ਤੋਂ ਬਾਅਦ ਛੱਡ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ। `shutdown()` ਕੰਮ ਲੈਣਾ ਬੰਦ ਕਰ ਦਿੰਦਾ ਹੈ ਅਤੇ ਫ਼ਲੈਗ ਛੱਡ ਦਿੰਦਾ ਹੈ। ਕੋਈ ਬਾਕੀ ਹੈਂਡਲ ਨਹੀਂ ਪੈਦਾ ਹੁੰਦੇ।

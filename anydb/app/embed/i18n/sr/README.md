@@ -1,20 +1,20 @@
 # anydb
 
-`anydb` je crate sa ugrađenim pokretanjem za anydb: u okviru procesa sastavlja „jedno Infra/CDC/GC jezgro + N SQL radnih jezgari", direktno poziva katalog, izvršni sistem i TiKV klijent, preskačući kodiranje/dekodiranje PostgreSQL Wire protokola.
+`anydb` је уграђени енџин крете за anydb: у оквиру процеса спаја „једно Infra/CDC/GC језгро + N SQL радних језгара", директно позивајући каталог, извршиоца и TiKV клијент, заобилазећи кодирање/декодирање PostgreSQL Wire протокола.
 
-Rešava dve klase problema:
+Обухвата две категорије проблема:
 
-- aplikacijama ili testovima je potrebno da u istom procesu pokrenu stvarni višekorisnički SQL pokretač, bez uvođenja mrežnih i protokolnih troškova;
-- pozadinski proces `anydbd` zahteva jednu ponovo upotrebljivu osnovu za vreme rada: izbor jezgri, vezivanje, obaveštavanje o nevaženju između jezgri, agregacija troškova i elegantno gašenje sve je koncentrisano ovde.
+- Апликацији или тестовима је потребно да у оквиру истог процеса покрећу стварни SQL енџин за више организација, без додатних трошкова мреже или протокола;
+- Демон `anydbd` захтева поново употребљиву подлогу за извршење: избор језгара, везивање, емитовање неважећих података између језгара, агрегација наплате и грациозно гашење — све се овде централизује.
 
-## Brzi početak
+## Брзи почетак
 
 ```rust
 use anydb::{AnyDbConfig, AnyDbInstance};
 
 # async fn demo() -> Result<(), Box<dyn core::error::Error>> {
 let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // doda još 1 Infra jezgro, ukupno 3 jezgra
+cfg.worker_core_cnt = 2; // додаје 1 Infra језгро, укупно 3 језгра
 let mut instance = AnyDbInstance::new(cfg).await?;
 
 let mut session = instance.session()?;
@@ -26,61 +26,61 @@ instance.shutdown().await?;
 # }
 ```
 
-`AnyDbInstance` ima samo jedan slot za instancu u trenutnom thread-u. Ponovno kreiranje vraća `Error::DuplicateInstance`, a nakon destrukcije prve instance moguće je ponovo kreirati.
+`AnyDbInstance` има по један слот за инстанцу по нити. Покушај дуплирања враћа `Error::DuplicateInstance`; инстанца се може поново креирати након што се прва отбаци.
 
-## Osnovni tipovi
+## Типови језгара
 
-- `AnyDbInstance`: poseduje Infra jezgro i `worker_core_cnt` radnih jezgri; zadužen je za izbor jezgri, uređeno obaveštavanje o nevaženju CDC-a, obračun troškova i kontrolne redove.
-- `SessionHandle`: ugrađena SQL ručica koja ne ispunjava `Send`, vezana je za trenutni reactor. Izjave se izvršavaju putem `anydb_parser -> anydb_plan -> anydb_exec`, virtualne tabele sintaktiše `anydb_sysview`, a `EXPLAIN` rendira `anydb_gen`; podržava JOIN više tabela, `WHERE`, agregacije, prozorske funkcije, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, eksplicitne transakcije i proširene protokolne parametre.
-- `PgTenantAuth`: analiza prijave i odobravanje pristupa na osnovu `TenantPlane`, rutiranje redom prema TLS SNI, parametru `tenant`, `user@tenant` i podrazumevanom zakupcu, uz izvršavanje ograničenja broja veza na tri nivoa (zakupac/baza podataka/uloga) kroz `SYS_CONN_LEASE`.
-- `EmbedSqlSession`: implementira `SqlSessionSpi`, omogućavajući `pg/server` da ga direktno pokreće na PG Wire vezi.
-- `EmbedReplBackend`: implementira `ReplBackend` iz `pg/repl`; slot i nivo snimka stanja atomski se ažuriraju optimističkom Percolator transakcijom putem compare-and-put, a tok promena potiče iz CDC-a istog keyspace-a.
-- `UsageFlushMsg`: sečak troškova `Copy`-a koji se putem `hio::chan` šalje sa radnog jezgra na Infra jezgro.
+- `AnyDbInstance`: поседује Infra језгро и `worker_core_cnt` радних језгара; задужен је за избор језгара, наредбено емитовање CDC неважећих података, наплату и контролне редове.
+- `SessionHandle`: уграђена SQL ручица типа `!Send`, везана за тренутни реактор. Изјаве се извршавају преко `anydb_parser -> anydb_plan -> anydb_exec`; виртуелне табеле синтетише `anydb_sysview`, док `EXPLAIN` генерише `anydb_gen`. Подржава JOIN на више табела, `WHERE`, агрегацију, прозорске функције, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, експлицитне трансакције и проширене параметре протокола.
+- `PgOrgAuth`: решавање пријављивања и прихватање веза на основу `OrgPlane`, рутирање по редоследу TLS SNI, параметра `org`, `user@org` и подразумеване организације, као и примена ограничења веза на нивоу организације/базе података/улоге преко `SYS_CONN_LEASE`.
+- `EmbedSqlSession`: реализује `SqlSessionSpi`, омогућавајући `pg/server` да га директно управља преко PG Wire веза.
+- `EmbedReplBackend`: реализује `ReplBackend` из `pg/repl`; слотов
+- `UsageFlushMsg`: `Copy` segment za naplatu koji se šalje sa radnih jezgri na Infra jezgru putem `hio::chan`.
 
-## Kontrola karakteristika
+## Пруге функција
 
-`pg` karakteristika omogućava potpun lanac izvršavanja SQL-a, Tier-2, pretragu punog teksta i mogućnost particionisanja, a povlači zavisnosti poput `sql/*`, `anydb_fts`, `anydb_partition`; `mariadb`, `oracle` i `valkey` trenutno registruju samo svoje deskriptore `EngineModuleSpi`, bez uvođenja SQL steka.
+Функција `pg` омогућава цео ланац SQL извршавања, Tier-2, претрагу пуног текста и способности партиционисања, уз привлачење зависности попут `sql/*`, `anydb_fts` и `anydb_partition`; `mariadb`, `oracle` и `valkey` тренутно региструју само своје одговарајуће `EngineModuleSpi` дескрипторе без привлачења SQL стека.
 
-Ako je potreban samo ne-PostgreSQL pokretač, može se koristiti `--no-default-features --features valkey` (ili `mariadb`, `oracle`): ugrađeni sloj tada izlaže samo konfiguraciju, deskriptore modula, metrike u vreme rada i sečke troškova; SQL tipovi poput `AnyDbInstance` i `EmbedSqlSession` ne učestvuju u kompilaciji.
+Ако је потребан само engine који није PostgreSQL, користите `--no-default-features --features valkey` (или `mariadb`, `oracle`): уграђени слој тада излаже само конфигурацију, модулске дескрипторе, runtime метрике и billing исеке, док SQL типови попут `AnyDbInstance` и `EmbedSqlSession` бивају искључени из компилације.
 
-## Konfiguracija
+## Поставке
 
-`AnyDbConfig` pokriva keyspace, izbor jezgri, work_mem, podešavanja TiKV 9, gRPC kompresiju, keš AutoID-a, TLS, ispiraње troškova i rezervisano mesto za hladni sloj. Ako je `pd_endpoint_li` prazno, koristi se deterministički mock klaster u okviru procesa; ako nije prazno, povezuje se sa PD-om, analizira ili kreira keyspace, otkriva store-ove i uspostavlja stvarni TiKV klijent.
+`AnyDbConfig` обухвата keyspace, избор језгра, work_mem, TiKV 9 тунирање, gRPC компресију, AutoID кеш, TLS, billing flush и cold-tier placeholder-е. Када је `pd_endpoint_li` празно, користи се in-process детерминистички mock кластер; када није празно, повезује се са PD-ом, решава или креира keyspace, открива store-ове и успоставља прави TiKV клијент.
 
-`tls_mode_explicit` beleži da li je režim eksplicitno dao operater: samo izvedeni režim biće podignut na `allow` kada su certifikati potpuni, eksplicitno zadati `disabled` ostaje nepromenjen. `auto_create_keyspace` kontroliše da li se keyspace kreira ako ne postoji.
+`tls_mode_explicit` бележи да ли је начин експлицитно наведен од стране оперативног особља: само инферисани начин се унапређује у `allow` када су сертификати доступни, док експлицитни `disabled` остаје непромењен. `auto_create_keyspace` контролише да ли се keyspace креира када недостаје.
 
-Ključna ograničenja:
+Кључна ограничења:
 
-- `default_tenant_timeout` služi samo kao šablon za period kreiranja pri `CREATE TENANT`; podrazumevana vrednost `0` znači bez ograničenja, a tokom rada ne postoji nijedan globalni tvrd vremenski limit.
-- Vremensko ograničenje sesije uzima najmanju nenultu vrednost od četiri nivoa: zakupac, baza podataka, uloga, sesija; ni `SET ... = 0` ni prevelika vrednost ne mogu preći nenulto ograničenje višeg nivoa.
-- `autoid` podrazumevano ima `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
-- `cold_store` podrazumevano je `None`.
+- `default_org_timeout` представља само шаблон за време креирања за `CREATE ORG`; подразумевана вредност `0` значи без ограничења. Не постоји глобални хрда кап за timeout током runtime-а.
+- Време сесије одређује се узимањем минималне ненulte вредности на нивоима org, базе података, улоге и сесије; `SET ... = 0` или преграна вредност не могу да препишу гornju ненулу грану.
+- `autoid` подразумеване вредности: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
+- `cold_store` подразумева `None`.
 
-## Semantika izvršavanja izjava
+## Семантика извршавања изрека
 
-- Jedna `SimpleQuery` može sadržati više izjava: `execute_simple` ih izvršava jednu po jednu prema granicama koje je odredio parser, vraća izlaz svake izjave i zaustavlja se na prvom neuspehu. Neuspeh u okviru eksplicitne transakcije poništava trenutnu transakciju i prelazi u stanje `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` održava dubinu tačka čuvanja unutar trenutne transakcije; korišćenje van transakcije vraća `25P01`; `BEGIN ISOLATION LEVEL ...` pokreće transakciju sa zahtevanim nivoom izolacije, a pisanje sa asimetrijom u serializovanoj transakciji odbija se proverom predikata pri potvrdi i vraća `40001`.
-- Odrežani Portal materijalizuje sve retke i kešira ih pri prvom `Execute`; naknadni `Execute` samo seče po pomeraju i ne ponovo izvršava DML. Vremensko ograničenje proverava se pre vezivanja.
-- CTE koji menja podatke prvo izvršava `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materijalizuje vraćene retke kao `VALUES` odnos, pa tek onda izvršava glavnu izjavu; CTE za izmene bez `RETURNING` nije podržan. Pod implicitnom transakcijom cela izjava se potvrđuje u istoj transakciji.
-- SQL курсор се материјализује у оквиру трансакције преко `DECLARE ... CURSOR FOR`; `FETCH`/`MOVE` подржавају `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` и `BACKWARD`; `CLOSE` затвара појединачни или све курсоре; при потврђивању или повлачењу затварају се недржани курсори, а `WITH HOLD` враћа `0A000`.
-- Време инструкције попут `now()` и `current_timestamp` остаје конзистентно за све редове и изразе у истој инструкцији.
-- DML без `RETURNING`-а и даље генерише `INSERT 0 N`, `UPDATE N`, `DELETE N` у складу са стварним бројем погођених редова.
-- `ON CONFLICT DO UPDATE` полази од реда колиззије и преписује само колоне из `SET`; `EXCLUDED` и колоне циљне табеле могу истовремено учествовати у изразу; када је омогућено `anydb.on_conflict_defer_autoid`, најпре се откривају колиззије главних кључева и јединствених индекса, затим се додељује AutoID, а при неуспеху уписа последња додела се повлачи. Други погодак исте колиззије у оквиру исте команде враћа `21000`; `DO UPDATE`, `DO SELECT` и `MERGE` сваки носе оригиналне PostgreSQL поруке.
+- `SimpleQuery` може садржати више инструкција: `execute_simple` их извршава једну по једну на границама које одређује парсер, враћа излаз сваке инструкције и зауставља се при првом неуспеху. Неуспех у оквиру експлицитне трансакције поништава текућу трансакцију и улази у стање `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` одржавају дубину тачака очувања у оквиру текуће трансакције; њихова употреба ван трансакције враћа `25P01`. `BEGIN ISOLATION LEVEL ...` покреће трансакцију на захтеваном нивоу изолације; write-skew у серијализованим трансакцијама одбија се у тренутку потврђивања провером предиката и враћа `40001`.
+- Неизвршени Portal материјализује и кешира све редове при првом позиву `Execute`; накнадни позиви `Execute` само одређују подскупо на основу офсета и не понављају DML. Временски рокови проверавају се пре везивања.
+- CTE-и који модификују податке најпре извршавају `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, материјализују враћене редове у `VALUES` релацију, а затим извршавају главну инструкцију; CTE-и који модификују податке без `RETURNING` нису подржани. У оквиру имплицитних трансакција цела инструкција се потврђује у истој трансакцији.
+- SQL курсори се материјализују у оквиру трансакције помоћу `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` подржавају `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` и `BACKWARD`. `CLOSE` затвара један курсор или све курсоре. Курсори који нису задржани затварају се при потврђивању или поништавању трансакције. `WITH HOLD` враћа `0A000`.
+- Временске ознаке инструкција, као што су `now()` и `current_timestamp`, остају доследне за све редове и изразе у оквиру исте инструкције.
+- DML без `RETURNING` и даље генерише `INSERT 0 N`, `UPDATE N` и `DELETE N` на основу стварног броја погођених редова.
+- `ON CONFLICT DO UPDATE` преписује само `SET` колоне из реда у сукобу. И `EXCLUDED` колоне и колоне циљне табеле могу учествовати у изразима. Када је `anydb.on_conflict_defer_autoid` омогућен, сукоби примарног кључа и јединствених индекса откривају се пре додељивања AutoID-а. Неуспех уписа поништава последњу доделу AutoID-а. Повторни сукоб на истој мети у оквиру исте команде враћа `21000`. `DO UPDATE`, `DO SELECT` и `MERGE` сваки имају сопствену изворну PostgreSQL поруку о грешци.
 
-## Способности нивоа 2
+## Могућности другог нивоа
 
 `SessionHandle` обрађује скуп проширених инструкција пре планера:
 
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` и `SELECT func()` без параметара компајлира и извршава `anydb_plpgsql`. Тренутни хост извршава само контролу тока, доделу, `RAISE` и изразе; SQL уграђен у тело функције враћа `0A000`.
-- `CREATE TRIGGER` / `DROP TRIGGER` региструје дескрипторе за `anydb_trigger`; пре и после `INSERT`/`UPDATE`/`DELETE` по догађају једном покреће инструкцијски `BEFORE`/`AFTER` тригер; једноставни и проширени упити користе исти пут покретања тригера, док тригери на нивоу реда и транзиционе табеле и даље захтевају цевовод за редове извршавања.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` ствара `anydb_partition` каталог; `partition_for(table, key)` враћа физичку партицију која одговара кључу.
-- `to_tsvector(...) @@ to_tsquery(...)` директно израчунава `anydb_fts`; аргументи се деле по зарезима на највишем нивоу, зарези унутар низова се не раздвајају; `LISTEN`/`UNLISTEN`/`NOTIFY` се дистрибуирају преко табеле за слушање сесија у енџину, а `take_notification_li()` извлачи испоруке. `NOTIFY` се испоручује само при потврђивању трансакције; повлачење или неуспех инструкције одбацује припремљене ставке. `rls_visible(table, cmd, ...)` одређује видљивост редова помоћу `RlsPolicy`/`RlsPlan`.
+- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` и `SELECT func()` без параметара компилирају се и извршавају помоћу `anydb_plpgsql`. Тренутни хост извршава само контролу тока, доделе, `RAISE` и изразе. SQL уграђен у тело функције враћа `0A000`.
+- `CREATE TRIGGER`/`DROP TRIGGER` региструје дескрипторе за `anydb_trigger`. Пре и после `INSERT`/`UPDATE`/`DELETE`, тригери нивоа инструкције `BEFORE`/`AFTER` активирају се једном по догађају. Једноставни и проширени протоколи упита деле исти пут тригера. Тригери нивоа реда и табела прелаза и даље захтевају цевовод редова извршаваоца.
+- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` креира директоријум `anydb_partition`. `partition_for(table, key)` враћа одговарајућу физичку партицију.
+- `to_tsvector(...) @@ to_tsquery(...)` директно оцењује `anydb_fts`. Параметри се деле по зарезима на највишем нивоу. Зарези унутар низова се не деле. `LISTEN`/`UNLISTEN`/`NOTIFY` се прослеђују преко табеле слушања сесије у оквиру енџина. `take_notification_li()` преузима и доставља обавештења. `NOTIFY` се доставља искључиво при потврђивању трансакције. Одложене ставке се одбацују при повлачењу трансакције или неуспеху инструкције. `rls_visible(table, cmd, ...)` одређује видљивост редова користећи `RlsPolicy`/`RlsPlan`.
 
 ## Топологија и гашење
 
-`new()` бира језгро помоћу `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`; када `pin_cpu_li` није празан, користи се `Placement::PinList`. Ако ограничени контејнер одбије везање CPU-ја, одабрано језгро се задржава и евидентира се једно изричита упозорење.
+`new()` бира језгро преко `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Када је `pin_cpu_li` непразан, користи се `Placement::PinList`. Ако се везивање за процесор одбије у ограниченом контејнеру, одабрано језгро се задржава и евидентира се једно експлицитно упозорење.
 
-`run_topology()` коришћењем `hio::run_each` покреће стварних `N + 1` везаних нити: свака нит унутрашње позива `pin_verify`, Infra језгро прикупља `CoreState` са свих радних језгара, предаје примаоце издвојене из `ChangeWatcher` одговарајућем радном језгру, компресује наричунавања и напредује GC безбедносне тачке на стварном кластеру. Свако радно језгро засебно гради енџин и покреће радни циклус који пружа позивалац.
+`run_topology()` користи `hio::run_each` за покретање стварних `N + 1` везаних нити. Свака нит интерно позива `pin_verify`. Инфраструктурно језгро прикупља `CoreState` од свих радних језгара, прослеђује крајње тачке пријема издвојене из `ChangeWatcher` одговарајућим радним језгрима, завршава обрачунска дела и помера безбедне тачке GC-а на стварном кластеру. Свако радно језгро гради сопствени енџин и покреће циклус рада који обезбеђује позивалац.
 
-Infra језгро ексклузивно управља уредним CDC цевоводом за каталог, координацијом GC-а и компресијом наричунавања; радна језгра међу собом не деле писиво пословно стање. `CdcPipeline` пројектује потврђене измене у компакан `InvalidationKey`; `ChangeWatcher` у редоследу потврђивања доставља промене на процесоре за неважење каталога, закупца, AutoID и партиција сваког радног језгра; када се прстенести ред радног језгра напуни, измене се спајају у једно потпуно неважење и достављају се након опоравка, без тихог одбацивања. Уграђена једнонитна поставка и `run_topology` користе исти скуп `ChangeWatcher` крајева.
+Infra jezgro isključivo poseduje uređen CDC pipeline kataloga, koordinaciju GC i završavanje naplate. Radna jezgra ne dele poslovno stanje koje se može pisati. `CdcPipeline` projektuje potvrđene promene u kompaktne `InvalidationKey` unose. `ChangeWatcher` ih isporučuje u redosledu potvrde svakom od rukovalaca nevaženja kataloga, organizacije, AutoID i particija radnog jezgra. Kada je prstenasti red radnog jezgra pun, ažuriranja se spajaju u jedno potpuno nevaženje i isporučuju nakon oporavka, bez gubitka u tišini. Ugrađeni jedno-nitni sklop i `run_topology` dele iste `ChangeWatcher` krajnje tačke.
 
-Слоти за синглтон су процесни атомски ознаке: друга инстанца у истом процесу враћа `Error::DuplicateInstance`, а ознака се ослобађа након деструкције прве инстанце. `shutdown()` зауставља пријем рада и ослобађа ознаку; не ствара преостале рукохвате.
+Jedinstveni slot je atomski flag na nivou procesa. Druga instanca u istom procesu vraća `Error::DuplicateInstance`. Flag se oslobađa nakon što se prva instanca poništi. `shutdown()` prestaje da prihvata posao i oslobađa flag. Ne generišu se nikakvi preostali handle.

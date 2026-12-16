@@ -1,60 +1,60 @@
 # anydb_cli
 
-`anydb` គឺជាចំណុចចូល command line តែមួយគត់របស់ anydb៖ ជាទាំង client PostgreSQL v3 ប្រភេទ interactive ដែលសរសេរដោយ Rust សុទ្ធ និងជាឧបករណ៍រក្សាមើលថែប្រព័ន្ធ មួយឈុតសម្រាប់ tenant ឃ្លាំងទិន្នន័យ តួអង្គ ការចម្លង និងការគិតថ្លៃ។ ឈ្មោះ binary គឺ `anydb` ឈ្មោះ crate គឺ `anydb_cli` ចេតនាមិនពឹងផ្អែកលើ `app/embed` ដូច្នេះអាច build រួមជាមួយ embedded engine បាន។
+`anydb` គឺជាចំណុចចូល command-line រួមបញ្ចូលគ្នាសម្រាប់ anydb៖ វាជាទាំង interactive client សរសេរជា Rust សុទ្ធសម្រាប់ PostgreSQL v3 និងជាឧបករណ៍ប្រតិបត្តិការ one-stop សម្រាប់ orgs, databases, roles, replication និង billing។ Binary មានឈ្មោះ `anydb` ហើយ crate មានឈ្មោះ `anydb_cli` ហើយវាជៀសវាងការពឹងផ្អែមទៅ `app/embed` ដោយចេតនា ដើម្បីឱ្យអាច build បានក្នុងពេលដំណាលគ្នាជាមួយ embedded engine។
 
-ស្រទាប់ protocol ប្រើវិញដោយផ្ទាល់ពី [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) សម្រាប់ framing និង TLS transport ព្រមទាំង startup packet SCRAM-SHA-256 ការ encode/decode របស់ `RowDescription` និង `DataRow` ពី [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto)។ បញ្ជា keyspace និង health check ចូលប្រើតាម PD HTTP API v2 ដោយមិនចាំបាច់ boot TiKV client runtime ទេ។
+រចនាសម្ព័ន្ធ protocol layer ទទួលមកប្រើ framing និង TLS transport ដោយផ្ទាល់ពី [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) ហើយ startup packets, SCRAM-SHA-256, `RowDescription` និង `DataRow` encoding/decoding ពី [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto)។ Keyspace និង health-check commands ត្រូវបានប្រើតាមរយៈ PD HTTP API v2 ហើយមិនត្រូវការ start TiKV client runtime ឡើយ។
 
-## លក្ខណៈពិសេស
+## មុខងារ
 
-- Runtime `hio` ប្រើ core តែមួយ ការ connect TLS និងសំណើ PD HTTP សុទ្ធតែដំណើរការលើ core បច្ចុប្បន្ន គ្មាន shared state ឆ្លង thread។
-- `clap_args` ទទួលបន្ទុក parsing command line គាំទ្រ `--version` / `--help` ដោយស្វ័យប្រវត្តិ។ Sub-command នីមួយៗមាន help page ផ្តាច់មុខ។
-- `serde_nt` អានការកំណត់ NestedText។ អាទិភាពថេរ៖ command line > បរិយាកាស variable > `.nt` > តម្លៃលំនាំ។
-- ការផ្ទៀងផ្ទាត់ identity គាំទ្រ cleartext MD5 និង SCRAM-SHA-256 (RFC 5802 / 7677)។
-- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` និង `--no-tls` គ្រប់គ្រងសុវត្ថិភាព transport។ `--no-tls` មានអាទិភាពខ្ពស់បំផុត។
-- លទ្ធផលត្រូវបាន output ជា aligned table CSV ឬ JSON ដោយឯកច្កាម។ ក្នុង JSON តម្លៃ integer float និង boolean រក្សា native type ខណៈដែលតម្លៃផ្សេងទៀត output ជា string។
-- ពេល `42501` ត្រូវបាន server បញ្ជូនត្រឡប់ ដំណើរការនឹង exit ដោយ non-zero code ហើយ print HINT ដែលអាច actionable បាន។
+- នៅលើ `hio` runtime មួយ core តែមួយ, connections, TLS និង PD HTTP requests ត្រូវបានគ្រប់គ្រងនៅលើ core បច្ចុប្បន្ន ដោយគ្មាន shared state រវាង threads ទេ។
+- `clap_args` គ្រប់គ្រងការ parsing command-line និង support `--version` / `--help` ដោយស្វ័យប្រវេន៍; គ្រប់ subcommand មានទំព័រ help ផ្ទាល់ខ្លួន។
+- `serde_nt` អានកំណត់ NestedText; អាទិភាពត្រូវបានកំណត់ថា command line > environment variables > `.nt` > តម្លៃលំនាំដើម។
+- ការផ្តល់សិទ្ធិ (Authentication) គាំទ្រ cleartext, MD5 និង SCRAM-SHA-256 (RFC 5802 / 7677)។
+- `--sslmode disable|allow|prefer|require|verify-ca|verify-full` និង `--no-tls` គ្រប់គ្រងសុវ័ថាភាពនៃ transport; `--no-tls` មានអាទិភាពខ្ពស់បំផុត។
+- លទ្ធផលត្រូវបាន output ជាតារាងមានការ align, CSV ឬ JSON ជាដូចគ្នា; ក្នុង JSON, integers, floating-point numbers និង booleans រក្សាទម្រង់ native របស់វា ខណៈដែលតម្លៃផ្សេងទៀតទាំងអស់ត្រូវបាន emit ជា strings។
+- ពេល server ត្រឡប់ `42501` វិ, ព្រំ (process) នឹង exit ជាមួយ non-zero code ហើយ print HINT ដែលអាចសម្រេចអំព្រឹន្ត៍បាន។
 
-## ការ build និង run
+## ការ Build និង Run
 
 ```bash
 cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-ក៏អាច run ដោយផ្ទាល់បាន៖
+អ្នកក៏អាច run វាដោយផ្ទាល់បានផងដែរ៖
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
 ```
 
-## ជម្រើស global
+## ជម្រើសសរីរាង្គ
 
-| ជម្រើស | ការពិពណ៌នា |
+| ជម្រើស | ការពណ៌នា |
 | --- | --- |
-| `--host <HOST>` | អាសយដ្ឋាន PostgreSQL / anydbd តម្លៃលំនាំ `127.0.0.1` |
-| `--port <PORT>` | port តម្លៃលំនាំ `5432` |
-| `--user <USER>` | តួអង្គ login អាចសរសេរជា `role@tenant` |
-| `--password <PASSWORD>` | ពាក្យសម្ងាត់។ បើមិនបានផ្តល់ នឹង read ពី `PGPASSWORD` |
-| `--database <DATABASE>` | ឃ្លាំងទិន្នន័យគោលដៅ |
-| `--tenant <TENANT>` | tenant សម្រាប់ session។ មានអាទិភាពលើ tenant នៅក្នុង `role@tenant` |
-| `--keyspace-prefix <PREFIX>` | ផ្នែកមុខ keyspace សម្រាប់ API v2 តម្លៃលំនាំ `anydb` |
-| `--pd <PD>` | អាសយដ្ឋាន PD HTTP តម្លៃលំនាំ `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable` `allow` `prefer` `require` `verify-ca` `verify-full` |
-| `--no-tls` | បង្ខំ clear text មិនគិត `sslmode` |
-| `--format <FORMAT>` | `table` `json` `csv` តម្លៃលំនាំ `table` |
-| `--config <PATH>` | អានឯកសារកំណត់ `.nt` |
+| `--host <HOST>` | អាសយដ្ឋាន PostgreSQL / anydbd, លំនាំដើម `127.0.0.1` |
+| `--port <PORT>` | Port, លំនាំដើម `5432` |
+| `--user <USER>` | Role ចូលប្រើ, អាចសរសេរជា `role@org` |
+| `--password <PASSWORD>` | Password; បើមិនផ្តល់ទេ នឹងអាន `PGPASSWORD` |
+| `--database <DATABASE>` | ទំនោរ database |
+| `--org <ORG>` | Org សម្រាប់ session; មានអាទិភាពលើ org ក្នុង `role@org` |
+| `--keyspace-prefix <PREFIX>` | Keyspace prefix សម្រាប់ API v2, លំនាំដើម `anydb` |
+| `--pd <PD>` | អាសយដ្ឋាន PD HTTP, លំនាំដើម `127.0.0.1:2379` |
+| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
+| `--no-tls` | តម្រូវឱ្យប្រើទិន្នន័យចត់បែរ ដោយមិនគិតពី `sslmode` |
+| `--format <FORMAT>` | `table`, `json`, `csv`; តម្លៃលំនាំដើម `table` |
+| `--config <PATH>` | អានឯកសារកំណត់រចនាសម្ព័ន្ធ `.nt` |
 
-`--keyspace-prefix` ដែលបានផ្តល់យ៉ាងច្បាស់ នឹងត្រូវបាន send ទៅ anydbd ជា startup parameter `keyspace` ហើយក៏ត្រូវបានប្រើដោយ sub-command `keyspace` / `doctor` ដើម្បី access PD API v2 ផងដែរ។
+តម្លៃ `--keyspace-prefix` ដែលបានបញ្ជាក់ដោយច្បាស់លាស់ នឹងត្រូវបានបញ្ជូនទៅ anydbd ជាប៉ារ៉ាម៉ែត្រចាប់ផ្តើម `keyspace` ហើយក្នុងពេលជាមួយគ្នា វាក៏ត្រូវបានប្រើដោយបញ្ជាបន្ត `keyspace` / `doctor` ដើម្បីចូលទៅកាន់ PD API v2 ផងដែរ។
 
-Login routing ត្រូវបានស្របគ្នានឹង `pg/server`៖
+ការដាក់ទិសផ្លូវចូលប្រើត្រូវបានសម្របសម្រួលឱ្យស្របនឹង `pg/server`៖
 
-1. `--tenant` ត្រូវបាន pass តាម startup parameter `tenant` និង `options=-c tenant=...`។
-2. `--user role@tenant` ផ្តល់ composite role name ទៅ server ដើម្បី parse ដោយផ្ទាល់។
-3. TLS SNI ប្រើ `--host`។ ពេល certificate ត្រូវបាន cover តាមកិច្ចព្រមព្រៀង `<tenant>.domain` server នឹងយក tenant តាម leftmost label។
+1. `--org` ត្រូវបានបញ្ជូនតាមរយៈប៉ារ៉ាម៉ែត្រចាប់ផ្តើម `org` និង `options=-c org=...`។
+2. `--user role@org` បញ្ជូនឈ្មោះតួនាទីរួមបញ្ចូលផ្ទាល់ទៅកាន់ម៉ាស៊ីនមេសម្រាប់ដោះស្រាយ។
+3. TLS SNI ប្រើ `--host`៖ នៅពេលដែលវិញ្ញាបនបត្រជំនួសឱ្យទម្លាប់ `<org>.domain` ម៉ាស៊ីនមេនឹងដោះស្រាយ org ពីស្លាកនៅខាងឆ្វេងបំផុត។
 
-## ឯកសារកំណត់
+## ឯកសារកំណត់រចនាសម្ព័ន្ធ
 
-ឧទាហរណ៍ការកំណត់ NestedText៖
+ឧទាហរណ៍កំណត់រចនាសម្ព័ន្ធ NestedText៖
 
 ```nt
 host: db.internal
@@ -62,17 +62,17 @@ port: 5432
 user: postgres
 password: secret
 database: postgres
-tenant: acme
+org: acme
 keyspace_prefix: anydb
 pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
-default_tenant_timeout: 5s
+default_org_timeout: 5s
 ```
 
-`default_tenant_timeout` ត្រូវបានប្រើជា fallback សម្រាប់ `statement_timeout` តែពេល `tenant create` / `tenant set-timeout` មិនបានផ្តល់ timeout parameter ណាមួយយ៉ាងច្បាស់ទេ។ CLI មិនដាក់ global hard limit ណាមួយទេ ដោយ limit ចុងក្រោយត្រូវបានកំណត់ដោយយក non-zero minimum ក្នុងចំណោម 4 ជាន់៖ tenant ឃ្លាំងទិន្នន័យ តួអង្គ និង session។
+`default_org_timeout` ដើរតួជាតម្លៃជំនួសសម្រាប់ `statement_timeout` តែនៅពេលដែលគ្មានប៉ារ៉ាម៉ែត្រពេលវេលាណាមួយត្រូវបានកំណត់ជាច្បាស់លាស់ក្នុង `org create` / `org set-timeout` ប៉ុណ្ណោះ។ CLI មិនដាក់ដែនកំណត់ជាសកលទេ៖ ដែនកំណត់ដែលមានប្រសិទ្ធភាពគឺជាតម្លៃមិនសូន្យដែលតូចបំផុតក្នុងចំណោមស្រទាប់ org ឌាតាបេស តួនាទី និងសេសិន។
 
-## បញ្ជា sub-command
+## បញ្ជាបន្ត
 
 ### `shell`
 
@@ -82,7 +82,7 @@ anydb shell -c "SELECT * FROM pg_roles"
 anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
-`-c` អាចប្រើបានច្រើនដង។ ក្នុង interactive mode បញ្ជាបញ្ចប់ដោយ `;` ហើយ `\q` `quit` `exit` សម្រាប់ចេញ។ `RowDescription` និង `DataRow` ត្រូវបាន parse ដោយផ្ទាល់ដោយស្រទាប់ protocol។ Table mode នឹង collect rows ដើម្បី compute column width។ CSV / JSON ក៏ support ដូចគ្នា។
+`-c` អាចប្រើបានច្រើនដង។ ក្នុងរបៀបអន្តរកម្ម បញ្ជាបញ្ចប់នៅពេលជួប `;` ហើយ `\q`, `quit` ឬ `exit` នឹងបិទសេសិន។ `RowDescription` និង `DataRow` ត្រូវបានវិភាគដោយផ្ទាល់ដោយស្រទាប់ពិធីការ៍៖ របៀបតារាងប្រមូលជួរដើម្បីគណនាទទឹងជួរឈរ ហើយ CSV / JSON ក៏ត្រូវបានគាំទ្រផងដែរ។
 
 ### `keyspace`
 
@@ -93,22 +93,22 @@ anydb keyspace create anydb
 anydb keyspace state anydb
 ```
 
-`load` តាមលំនាំ load ប៉ុណ្ណោះ។ បើមិនមាន បន្ថែម `--auto-create` នឹង go through `POST /pd/api/v2/keyspaces`។ `state` នឹង return non-zero exit code ពេល status មិនមែន `ENABLED`។
+`load` ធ្វើតែការផ្ទុកជាលំនាំដើម៖ ប្រសិនបើ keyspace ខ្វះ ត្រូវបន្ថែម `--auto-create` ដើម្បីផ្ញើសំណើ `POST /pd/api/v2/keyspaces`។ `state` នឹងប្រគល់ exit code មិនសូន្យ នៅពេលដែលស្ថានភាពមិនមែនជា `ENABLED`។
 
-### `tenant`
+### `org`
 
 ```bash
-anydb tenant create acme --statement-timeout 5s --max-conn 100
-anydb tenant list
-anydb tenant set-timeout acme --lock-timeout 1s
-anydb tenant set-tls acme require
-anydb tenant use acme
-anydb tenant drop acme --cascade
+anydb org create acme --statement-timeout 5s --max-conn 100
+anydb org list
+anydb org set-timeout acme --lock-timeout 1s
+anydb org set-tls acme require
+anydb org use acme
+anydb org drop acme --cascade
 ```
 
-`tenant use` ដំណើរការ `SET anydb.tenant` ក្នុង session បច្ចុប្បន្ន ប៉ុន្តែ process exit ក្រោយមិន preserve ទេ។ សម្រាប់បញ្ជាបន្ទាប់ សូម pass `--tenant acme` យ៉ាងច្បាស់។
+`org use` ដំណើរការ `SET anydb.org` ក្នុងសេសិនបច្ចុប្បន្ន ហើយការកំណត់នេះមិនត្រូវបានរក្សាទុកបន្តបន្ទាប់ពីដំណើរការចប់ទេ៖ បញ្ជាបន្ទាប់ត្រូវបញ្ជូន `--org acme` ជាច្បាស់លាស់។
 
-Timeout parameter គាំទ្រ suffix `ms` `s` `m` `h` `d` ដើម្បី generate `CREATE TENANT ... WITH (...)` ឬ `ALTER TENANT ... SET (...)`។
+ប៉ារ៉ាម៉ែត្រ Timeout គាំទ្រ suffix គឺ `ms`, `s`, `m`, `h`, និង `d` ដោយបង្កើត `CREATE ORG ... WITH (...)` ឬ `ALTER ORG ... SET (...)`។
 
 ### `database`
 
@@ -119,7 +119,7 @@ anydb database alter app --reset all
 anydb database list
 ```
 
-ពេល `SET` លើស tenant cap បច្ចុប្បន្ន ឬកំណត់ cap ក្នុង tenant ជា `0` server នឹង return `42501`។ CLI នឹង display ដូចដើម ហើយ prompt ឱ្យបង្រួបង្រួមតម្លៃ ឬទាក់ទង `TenantAdmin`។ `RESET` នឹងឱ្យ sub-layer inherit tenant cap ម្តងទៀត។
+ពេល `SET` លើសពីកម្រិត (cap) បច្ចុប្បន្នរបស់ org ឬកំណត់ cap ក្នុង org ទៅ `0` សេវាកម្មត្រឡប់ `42501`; CLI បង្ហាញតាមដើម និងណែនាំឱ្យបន្ថយតម្លៃ ឬទាក់ទង `OrgAdmin`។ `RESET` ធ្វើឱ្យ child layer ទទួលកម្រិត org ឡើងវិញ។
 
 ### `role`
 
@@ -131,7 +131,7 @@ anydb role list
 anydb role drop alice
 ```
 
-តួអង្គត្រូវបាន store ក្នុង `SYS_META_ROLE` (physical table 14) ដោយ isolate តាម tenant។ តួអង្គដែលមានឈ្មោះដូចគ្នានៅ tenant ផ្សេងមិនអាច visible បានទេ។ `--conn-limit` និង timeout cap ក៏ constrained ដោយ tenant ceiling ដែរ។
+Role ត្រូវបានស្តុកទុកនៅក្នុង `SYS_META_ROLE` (តារាងរូបវន្តទី 14) និងកំណត់ដោយ org; role ដែលមានឈ្មោះដូចគ្នាមើលមិនឃើញក្នុង org ផ្សេង។ `--conn-limit` និងកម្រិត timeout ក៏ត្រូវបានកំណត់ដោយព្រំដែន org ផងដែរ។
 
 ### `repl`
 
@@ -143,19 +143,19 @@ anydb repl verify-sync --table public.orders --pk id --chunk 2000 \
   --target-host replica.internal --target-password secret
 ```
 
-`verify-sync` ធ្វើបំបែកទំព័រ keyset តាម `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`) គណនាហាស XOF ប្រកបដោយភាពប្រាកដប្រជា 256 ប៊ីត (`ihash`) ជាបន្តបន្ទាប់តាមត្រង់ ដោយប្រើអង្គចងចាំ O(1)។ ក្នុងមួយប្លុក វាប្រៀបធៀបចំនួនត្រង់និងហាស ដំបូងឃើញខុសគ្នា នឹងបង្ហាញចំនួនត្រង់ដែលបានផ្ទៀងផ្ទាត់រួច ហើយបញ្ចេញរหัสចេញមិនសូន្យ។ `--sslmode` / `--no-tls` មានប្រសិទ្ធភាពចំពោះទាំងពីរជ្រុងក្នុងពេលតែមួយ។
+`verify-sync` ចាប់ផ្តើម keyset pagination តាមរយៈ `ORDER BY <pk>` (`WHERE (pk...) > (last_pk...)`) ដោយគណនា 256-bit deterministic XOF hash (`ihash`) ជាប្រឡាក់ row ម្តងមួយជាមួយអង្គឯករាជ្យ O(1)។ ប្លុកនីមួយៗប្រៀបធៀបចំនួន row និង hash; ភាពខុសគ្នាដំបូងបង្ហាញចំនួន row ដែលបានផ្ទៀងផ្ទាត់ និងត្រឡប់ exit code មិនមែនសូន្យ។ `--sslmode` / `--no-tls` អនុវត្តលើចុងទាំងពីរក្នុងពេលតែមួយ។
 
 ### `usage` / `billing`
 
 ```bash
-anydb usage tenant
-anydb usage database --tenant-id 1
+anydb usage org
+anydb usage database --org-id 1
 anydb billing current --format json
 anydb billing hourly --limit 24
 anydb billing export --kind daily --out daily.csv
 ```
 
-សាកសួរតែអានចំពោះ `pg_stat_tenant_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly` និង `pg_billing_usage_daily`។ នៅពេល `export` ប្រើទម្រង់សកលជា `table` វានឹងប្ដូរទៅ CSV ដោយស្វ័យប្រវត្តិ ហើយអាចប្រើ `--format json` ដើម្បីនាំចេញជា JSON។
+ការសួរស្វែងរកអានគត់ (read-only) ចំពោះ `pg_stat_org_usage`, `pg_stat_database_usage`, `pg_billing_current`, `pg_billing_usage_hourly`, និង `pg_billing_usage_daily`។ `export` ដោយស្វ័យប្រវត្តិវិលត្រឡប់ទៅ CSV ពេលទម្រង់ទូទៅគឺ `table`; ប្រើ `--format json` ដើម្បី export ជា JSON។
 
 ### `doctor`
 
@@ -164,20 +164,20 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-ពិនិត្យតាមលំដាប់នូវកំណែ PD, ស្ថានភាព keyspace នៃ API v2, ចំនួន Region, បញ្ជី Store (រួមទាំង `slow_score` ប្រសិនបើ PD ផ្ដល់ជូន) ព្រមទាំងភាពអាចតភ្ជាប់បានជាអត្ថបទធម្មតានិងឆ្លើយតប `SSLRequest` នៅចុង PostgreSQL។ ប្រសិនបើការស្ទង់មតិ PD, TiKV (ចំនួន Region ឬស្ថានភាព Store) ឬ PostgreSQL បរាជ័យ ឬ keyspace ខ្វះ, មិនបានបើក, Store មិនអនឡាញ, មានស្លាកស្លាប់ ឬ `slow_score` ខ្ពស់ជាង 1 វានឹងបញ្ចេញរหัสចេញមិនសូន្យ ប៉ុន្តែលទ្ធផលរកឃើញនឹងត្រូវបានបង្ហាញពេញលេញដដែល។
+ផ្ទៀងផ្ទាត់ជាបន្តបន្ទាប់នូវកំណែ PD, ស្ថានភាព keyspace នៃ API v2, ចំនួន Region, បញ្ជី Store (រួមទាំង `slow_score` ប្រសិនបើ PD ផ្តល់ជូន) និងភាពតភ្ជាប់ plaintext ព្រមទាំងឆ្លើយតប `SSLRequest` នៅលើព័រ PostgreSQL។ កូដចេញដែលមិនមែនសូន្យនឹងត្រូវបានបង្ហាញ នៅពេលការផ្ទៀងផ្ទាត់ PD, TiKV (ចំនួន Region ឬស្ថានភាព Store) ឬ PostgreSQL បរាជ័យ ឬនៅពេល keyspace ខ្វះ ឬត្រូវបានបិទ ដោយ Store មិនកំណត់ ឬត្រូវបានលុបចោល ឬ `slow_score` លើស 1; ទោះយ៉ាងណា លទ្ធផលវិភាគពេញលេញនៅតែត្រូវបានបង្កើតឡើង។
 
-## ការពន្យល់ TLS
+## កំណត់សម្គាល់ TLS
 
-- `disable`: ផ្ញើតែ `StartupMessage` ជាអត្ថបទធម្មតា។
-- `allow`: ផ្ញើ `StartupMessage` ជាអត្ថបទធម្មតាសិន; ប្រសិនបើម៉ាស៊ីនមេបដិសេធ (ដូចជា `28000`) វានឹងតភ្ជាប់ឡើងវិញ ហើយអាប់ក្រេដ TLS តាម `SSLRequest`។ ស្របតាម libpq។
-- `prefer`: ផ្ញើ `SSLRequest` ជាមុន; ប្រសិនបើម៉ាស៊ីនមេទទួលយក វានឹងអាប់ក្រេដ TLS ប៉ុន្តែប្រសិនបើបដិសេធ ឬការចងក្រងបរាជ័យ វានឹងត្រឡប់ទៅអត្ថបទធម្មតាវិញ។
-- `require`: ត្រូវតែអាប់ក្រេដ TLS ប៉ុន្តែមិនផ្ទៀងផ្ទាត់វិញ្ញាបនបត្រទេ (សម្រួលស្របតាម libpq)។
-- `verify-ca`: ផ្ទៀងផ្ទាត់ខ្សែវិញ្ញាបនបត្រ ប៉ុន្តែមិនផ្ទៀងផ្ទាត់ឈ្មោះម៉ាស៊ីនទេ; `verify-full`: ផ្ទៀងផ្ទាត់ទាំងខ្សែវិញ្ញាបនបត្រនិងឈ្មោះម៉ាស៊ីន។ វិញ្ញាបនបត្រឫសត្រូវបានអានពី `SSL_CERT_FILE` ជាមុន បើគ្មាន វានឹងស្វែងរកតាមលំដាប់នៅក្នុង bundle ប្រព័ន្ធដែលគេស្គាល់ (ដូចជា Debian, RHEL, Alpine ជាដើម) ហើយចុងក្រោយត្រឡប់ទៅទិរ៉ិចត័រ `SSL_CERT_DIR`។
+- `disable`: ផ្ញើតែ `StartupMessage` ជា plaintext ប៉ុណ្ណោះ។
+- `allow`: ផ្ញើ `StartupMessage` ជា plaintext ជាមុនសិន; ប្រសិនបើម៉ាស៊ីនមេបដិសេធថា (ឧទាហរណ៍ `28000`) វានឹងតភ្ជាប់ឡើងវិញ និងអាប់ក្រេដទៅ TLS តាមរយៈ `SSLRequest`។ ស្របតាម libpq។
+- `prefer`: ផ្ញើ `SSLRequest` ជាមុនសិន; អាប់ក្រេដទៅ TLS ប្រសិនបើម៉ាស៊ីនមេទទួលយក ហើយត្រឡប់ទៅ plaintext ប្រសិនបើត្រូវបានបដិសេធឬការ handshake បរាជ័យ។
+- `require`: ការអាប់ក្រេដ TLS គឺចាំបាច់ ប៉ុន្តែវិញ្ញាបនបត្រមិនត្រូវបានផ្ទៀងផ្ទាត់ទេ (ស្របតាមន័យរបស់ libpq)។
+- `verify-ca`: ផ្ទៀងផ្ទាត់ខ្សែវិញ្ញាបនបត្រ ប៉ុន្តែមិនផ្ទៀងផ្ទាត់ hostname ទេ; `verify-full`: ផ្ទៀងផ្ទាត់ទាំងខ្សែវិញ្ញាបនបត្រ និង hostname។ វិញ្ញាបនបត្រឫសត្រូវបានអានពី `SSL_CERT_FILE` ជាមុនសិន; បើមិនដូច្នោះទេ កញ្ចប់ប្រព័ន្ធដែលគេស្គាល់ (Debian, RHEL, Alpine និងផ្លូវផ្សេងទៀត) នឹងត្រូវបានស្វែងរកជាបន្តបន្ទាប់ ហើយចុងក្រោយត្រឡប់ទៅទិរ៉ិចទ័រ `SSL_CERT_DIR`។
 
-## ដែនកំណត់ដែលបានដឹង
+## កម្រិតដែលត្រូវបានដឹង
 
-- `repl slot-status` បង្ហាញ LSN ដើមរបស់ `pg_replication_slots`; ចំពោះពេលយឺតពេញមួយខ្សែរបស់ `pgoutput` និង `ResolvedTs` របស់ TiKV វាត្រូវការតភ្ជាប់ផ្ទាល់ទៅ TiKV/CDC ដែលកំពុងដំណើរការ ហើយ CLI នេះមិនបង្កើតតភ្ជាប់បែបនោះទេ។
-- `doctor` ផ្ដល់ព័ត៌មានអំពីសុខភាពរបស់ PD, keyspace, ចំនួន Region ទាំងមូល, Store (រួមទាំង `slow_score` ដែល PD បង្ហាញ) និងភាពអាចតភ្ជាប់បាននៃចុង PG; ចំពោះការចែកចាយ Region និងចំណុចក្ដៅរបស់តែមួយៗ វាត្រូវការចំណុចប្រទាក់ស្ថិតិ PD បន្ថែម។
+- `repl slot-status` បង្ហាញ LSN ដើមពី `pg_replication_slots`; ពេលវេលាពន្យារពេលពេញលេញសម្រាប់ `pgoutput` និង `ResolvedTs` របស់ TiKV តម្រូវឱ្យមានការតភ្ជាប់ផ្ទាល់ទៅកាន់ TiKV/CDC runtime ដែល CLI នេះមិនបានបង្កើតឡើងទេ។
+- `doctor` រាយការណ៍អំពី PD, keyspace, ចំនួន Region សរុប, សុខភាព Store (រួមទាំង `slow_score` ដែល PD បង្ហាញ) និងភាពអាចតភ្ជាប់បាននៃព័រ PG; ការចែកចាយ Region តាមតារាង និងការរកឃើញ hotspot តម្រូវឱ្យមានអ៊ីនធឺណិតស្ថិតិ PD បន្ថែមទៀត។
 
 ## ការធ្វើតេស្ត
 
@@ -185,10 +185,10 @@ anydb --keyspace-prefix anydb doctor --format json
 CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 ```
 
-វិសាលភាពតេស្ត៖
+ការគ្របដណ្ដប់តេស្ត:
 
-- ការវិភាគ `clap_args`, អាទិភាពការកំណត់ `serde_nt`, ការបង្កប់ទិសដៅរបស់ `--sslmode` / `--no-tls` និង `role@tenant`។
-- ការបង្កើត SQL, ការវិភាគរយៈពេល, ការបង្កប់ JSON/CSV និងតក្កវិជ្ជាបំបែកហាសជាប្លុក។
-- ប្រើ listener `pg/net` ដើម្បីបង្កើតម៉ាស៊ីនឆ្លើយតប mock PG Wire ទំហំតូច៖ ការផ្ទៀងផ្ទាត់ cleartext និង SCRAM-SHA-256, `shell -c`, `billing current`, DDL `tenant create` តាមអក្សរដើម ព្រមទាំងការបញ្ជូនតាមផ្ទាល់ `42501`។
-- នៅពេល `sslmode=allow` ត្រូវបានបដិសេធដោយ `28000` ក្នុងអត្ថបទធម្មតា វានឹងតភ្ជាប់ឡើងវិញ ហើយអាប់ក្រេដ TLS; ប្រសិនបើ `hash_page` កើតកំហុស តភ្ជាប់នៅតែអាចយកមកប្រើឡើងវិញបាន។
-- ក្លែងធ្វើចុង PD និង PG ដើម្បីផ្ទៀងផ្ទាត់ថា នៅពេល Store មិនអនឡាញ ឬមានបន្ទុកខ្ពស់, ចំនួន Region ខ្វះ, ឬ TLS ដែលចាំបាច់ត្រូវបានបដិសេធ `doctor` នឹងបញ្ចេញរหัสចេញមិនសូន្យ។
+- ការបកស្រាយ `clap_args`, អាទិភាពការកំណត់ `serde_nt`, `--sslmode` / `--no-tls`, និងការរៀបចំទម្រង់ target `role@org`។
+- ការបង្កើត SQL, ការបកស្រាយ duration, ការរៀបចំទម្រង់ JSON/CSV, និងរូបិយប័ន hash chunking។
+- ម៉ាស៊ីនឆ្លើយតប PG Wire ប្រភេទស្រាលមួយដែលត្រូវបានសង់ឡើងលើ `pg/net` listener: ការផ្ទៀងផ្ទាត់ cleartext និង SCRAM-SHA-256, `shell -c`, `billing current`, `org create` DDL pass-through validation, និង `42501` passthrough។
+- `sslmode=allow` តភ្ជាប់ឡើងវិញ និងអាប់ក្រេដទៅ TLS បន្ទាប់ពី plaintext ត្រូវបានបដិសេធដោយ `28000`; ការតភ្ជាប់នៅតែអាចប្រើឡើងវិញបានបន្ទាប់ពីកំហុស `hash_page`។
+- ធ្វើការ仿照 ចំណុចប្របាទ PD និង PG ដើម្បីផ្ទៀងផ្ទាត់ថា `doctor` ត្រឡប់ exit code មិនស្មើសូន្យ នៅពេល Store កាត់ផ្តាច់ ឬកើតមានការផ្ទុកលើ, ចំនួន Region ខ្វះ, ឬ TLS ដែលត្រូវការត្រូវបានបដិសេធឱ

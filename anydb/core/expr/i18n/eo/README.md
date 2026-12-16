@@ -1,10 +1,10 @@
 # anydb_expr
 
-La kerno de pure komputaj skalaraj esprimoj de anydb.
+La skalar-ekspresia kernelo de pura komputado de anydb.
 
-Esprimoj estas kompilitaj en platajn tranĉaĵojn `ExprIr`; la sama IR samtempe regas senalokacian unureĝan taksadon kaj kolumnan mikropaketan taksadon bazitan sur `fearless_simd`. La enkonstruitaj funkcioj kovras la kutimajn skalarajn funkciojn de PostgreSQL 19, plivastigitajn entjerojn kaj JSONB.
+Eksprezoj estas kompilitaj en plata tranĉaĵon de `ExprIr`; la sama interlingvaĵo regas kaj la nul-alokacian unu-vican taksaĵon kaj la bazitan sur `fearless_simd` kolumnan mikrobataĵan taksaĵon. Enkonstruitaj funkcioj kovras oftajn skalarojn de PostgreSQL 19, etenditajn entjerojn kaj JSONB.
 
-Ĝi ne dependas de analizilo, katalogo aŭ stokmaŝino kaj povas funkcii senrete, sen konekto al datumbazo.
+Ĝi ne dependas de analizilo, katalogo aŭ stokmaŝino, kaj povas funkcii senrete sen datumbaza konekto.
 
 ## Uzo
 
@@ -12,7 +12,7 @@ Esprimoj estas kompilitaj en platajn tranĉaĵojn `ExprIr`; la sama IR samtempe 
 use anydb_base::{BatchChunk, Datum, SqlType};
 use anydb_expr::{BinaryOp, EvalCtx, ExprId, ExprIr, ExprNode, eval_batch, eval_row};
 
-// Konstanta esprimo: 2 + 3, rekte konservita en legebla sekcio.
+// Konstanta eksprezo: 2 + 3, rekte loĝanta en la nur-lega segmento.
 const SUM_NODE_LI: &[ExprNode] = &[
   ExprNode::Int4(2),
   ExprNode::Int4(3),
@@ -24,11 +24,11 @@ const SUM_NODE_LI: &[ExprNode] = &[
 ];
 const SUM: ExprIr<'static> = ExprIr::from_node_li(SUM_NODE_LI);
 
-// Konstanta flekseado estas finita dum kompilado.
+// Konstanta faldo estas finita dum kompiltempo.
 const SUM_FOLDED: Option<i64> = SUM.fold_i64(ExprId(2));
 assert_eq!(SUM_FOLDED, Some(5));
 
-// Unureĝa taksado: la kolumnaj valoroj estas provizitaj de la taksokonteksto.
+// Unu-vica taksaĵo: la kolumnaj valoroj liveras la taksaĵkunteksto.
 const ROW_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(3),
@@ -43,7 +43,7 @@ let ctx = EvalCtx::new(&row, &[]);
 let row_expr = ExprIr::from_node_li(ROW_NODE_LI);
 assert_eq!(eval_row(&row_expr, ExprId(2), &ctx)?, Datum::Int4(10));
 
-// Kolumna taksado: la sama IR filtras mikropaketojn kaj ĝisdatigas la elektovektoron.
+// Kolumna taksaĵo: la sama interlingvaĵo filtras mikrobataĵon kaj ĝisdatigas la elektektoron.
 const FILTER_NODE_LI: &[ExprNode] = &[
   ExprNode::Column(0),
   ExprNode::Int4(5),
@@ -64,46 +64,46 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 # Ok::<(), anydb_expr::Error>(())
 ```
 
-Kompleta ekzemplo troviĝas en `examples/expr.rs`.
+Vidu `examples/expr.rs` por kompleta ekzemplo.
 
-## Ecoj
+## Trajtoj
 
-Defaŭlte neniu dialekta eco estas aktivigita; oni kompilas nur la dialekto-sendependan skalaran kernon kaj la semantikojn de PostgreSQL.
+Defaŭlte neniu dialekta trajto estas aktivigita; nur la dialekte neŭtrala skalar-kerno kaj la semantiko de PostgreSQL estas kompilitaj.
 
-- `pg`: semantiko de PostgreSQL kaj decido pri subpuŝado.
-- `mariadb`: aritmetiko de MariaDB, `ENUM`/`SET`, `YEAR`, vektora teksta konvertado, JSON kaj la modulo `MATCH AGAINST`.
-- `oracle`: Oracle-specifaj funkcioj, inkluzive de `NVL`, `DECODE`, `TO_CHAR`, datumaj kaj regulaj-eksprimaj branĉoj.
+- `pg`: Semantiko de PostgreSQL kaj determino de puŝado malsupren.
+- `mariadb`: Aritmetiko de MariaDB, `ENUM`/`SET`, `YEAR`, vektora teksta konvertado, JSON kaj la modulo `MATCH AGAINST`.
+- `oracle`: Oracle-specifaj funkcioj, inkluzive de `NVL`, `DECODE`, `TO_CHAR`, datumaj kaj regul-eksprezaj branĉoj.
 
-Ĉiu supra crate aktivigas nur la dialekton, kiun ĝi efektive taksas; tial Valkey kaj la kontrolplana konstruaĵoj ne kompilas SQL-dialektajn esprimojn.
+Ĉiu supra krateo ebligas nur la dialektojn, kiujn ĝi efektive taksas; Valkey-konstruoj kaj sturtavolaj konstruoj do ne kompilas esprimojn de SQL-dialektoj.
 
 ## Interfacoj
 
-- `ExprIr`, `ExprId`, `ExprNode`: plata esprima arbo, kie nodoj kaj parametroj estas konservitaj en du apartaj tranĉaĵoj; subtenas `'static const`-konstantojn kaj flekseadon dum kompilado.
-- `EvalCtx`, `eval_row`: unureĝa taksado per itera plenumado en fiksa stakramo; aritmetiko kaj komparoj ne faras alokadojn.
-- `eval_batch`, `eval_batch_project`: kolumna mikropaketa taksado; filtrado kaj `int4`-aritmetika projekciado uzas SIMD, ĝisdatigas `SelVec`, kaj la rezulto kongruas kun unureĝa taksado.
-- `can_cast`, `type_class`: kompiltempa konvertmatrico, kiu distingas implicitan, asignan kaj eksplikitan konvertadon.
-- `FuncId`, `FUNC_BY_NAME`: registro de enkonstruitaj funkcioj kun perfekta hasado per `phf`.
-- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: decido pri subpuŝada semantiko de TiKV, kiu memorigas komunajn subesprimojn de `ExprIr`; komplekseco `O(V + E)`.
-- `SchemaHint`, `ColumnHint`: statikaj tipoj de kolumnoj kaj parametroj, precizeco de `numeric` kaj teksta ordigregulo.
+- `ExprIr`, `ExprId`, `ExprNode`: plata esprmarbo, en kiu nodoj kaj argumentoj estas konservitaj en du apartaj tranĉaĵoj, subtenante `'static const`-konstantojn kaj kompiltempan faldadon.
+- `EvalCtx`, `eval_row`: unuranga taksado plenumata iteracie sur fiksa staka kadro; aritmetiko kaj komparoj ne faras alokadojn.
+- `eval_batch`, `eval_batch_project`: kolumna mikro-lota taksado; filtrado kaj `int4`-aritmetikaj projekcioj uzas SIMD, ĝisdatigas la `SelVec` kaj produktas rezultojn kongruajn kun unuranga taksado.
+- `can_cast`, `type_class`: kompiltempa transformmatrico, kiu distingas implicitajn, asignajn kaj eksplicitajn transformojn.
+- `FuncId`, `FUNC_BY_NAME`: enkonstruita funkciregistro uzanta perfektan hashadon de `phf`.
+- `is_tikv_pushable`, `TiKvPushdownPolicy`, `PushdownGuard`: determinado de la semantiko de puŝsubigo al TiKV, memorigita laŭ komunaj subesprimoj en `ExprIr` kun komplekseco `O(V + E)`.
+- `SchemaHint`, `ColumnHint`: statika tipo, `numeric`-precizeco kaj teksta ordigo por kolumnoj kaj parametroj.
 
 ## Enkonstruitaj funkcioj
 
-- Ĉenoj: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; subĉena serĉado baziĝas sur `memchr::memmem`.
-- Regulaj esprimoj: nur la uzantaj regulaj operatoroj kaj funkcioj `regexp_*` uzas `regex` kaj `fancy-regex`.
-- Tempo kaj UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, kaj `uuidv4`, `uuidv7`.
-- JSONB: funkcioj respondaj al `->`, `->>`, `#>`, `#>>`, `@>`, `?`, bazitaj sur `sonic-rs`.
-- Matematiko kaj hasado: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32` kaj aliaj.
-- Vektoroj: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; la mikrokernoj kongruas kun `VectorFloat32` de TiKV.
-- Kontroloj de superfluo kaj divido per nulo por la plivastigitaj entjeroj `i8` ĝis `u128` estas transdonitaj al `anydb_int`.
+- Ŝnuroj: `lower`, `upper`, `casefold`, `length`, `substr`, `strpos`, `replace`, `split_part`, `like`, `ilike`, `format`; serĉado de subŝnuroj estas subtenata de `memchr::memmem`.
+- Regulaj esprimoj: nur uzant-difinitaj regul-operatoroj kaj funkcioj `regexp_*` uzas `regex` kaj `fancy-regex`.
+- Tempo kaj UUID: `now`, `date_trunc`, `extract`, `age`, `timezone`, kaj ankaŭ `uuidv4` kaj `uuidv7`.
+- JSONB: funkcioj respondaj al `->`, `->>`, `#>`, `#>>`, `@>` kaj `?`, subtenataj de `sonic-rs`.
+- Matematiko kaj hashado: `abs`, `ceil`, `floor`, `round`, `sqrt`, `power`, `crc32`, kaj pli.
+- Vektoroj: `vec_l1_distance`, `vec_l2_distance`, `vec_cosine_distance`, `vec_negative_inner_product`, `vec_l2_norm`, `vec_dims`; la mikro-kerno kongruas kun `VectorFloat32` de TiKV.
+- Kontroloj de superfluo kaj divido per nulo por etenditaj entjeroj (`i8` ĝis `u128`) estas delegitaj al `anydb_int`.
 
-## Subpuŝado al TiKV
+## Puŝsubigo al TiKV
 
-- `ExactPushable`: operatoroj kun tute ekvivalenta semantiko: tri-valora logiko, `IS NULL`, komparoj de entjeroj kaj fiksa-longaj binaroj, `vec_l2_norm` kaj `vec_dims`.
-- `GuardPushable`: povas esti subpuŝata nur post kiam la plenumtavolo pruvas la kondiĉojn. Flosnumera operatoro: operandoj kaj rezulto devas esti finiaj; entjera divido: dividanto nenula kaj kvociento ne superfluas; vektora distanco: sumado de `f32` ne superfluas; kosina distanco: vektoroj nenulaj; `numeric`: precizeco ne superas 38.
-- `LocalOnly`: operatoroj, kiuj ne povas resti kongruaj kun TiKV, inkluzive de flosnumera al entjera konvertado, senlimaj aŭ super 38-bitaj `numeric`, regulaj esprimoj `~`/`~*`, ne-C-ordigreguloj, `JSONB` kaj `INET`, kiel ankaŭ `Int128`/`Uint128`/`Uuid`-literaloj kaj neanstataŭigitaj parametroj, kiujn la TiPB-kompililo ne povas efektivigi.
+- `ExactPushable`: operatoroj, kies semantiko estas tute ekvivalenta al tiu de TiKV, inkluzive de tri-valora logiko, `IS NULL`, komparoj de entjeroj kaj fikslongaj binaroj, `vec_l2_norm` kaj `vec_dims`.
+- `GuardPushable`: puŝebla nur post kiam la plenuma tavolo pruvas la bezonatajn kondiĉojn. Flosnumeraj operatoroj postulas, ke la operandoj kaj rezultoj estu finiaj; entjera divido postulas nenulan dividanton kaj kvocienton, kiu ne superfluas; vektor-distancaj operatoroj postulas, ke la `f32`-akumulado ne superfluu; kosinusa distanco krome postulas nenulajn vektorojn; `numeric` postulas precizecon ne superantan 38 ciferojn.
+- `LocalOnly`: operatoroj, kiuj ne povas resti kongruaj kun TiKV, tiaj kiel konvertado de flosnumeroj al entjeroj, senlimaj aŭ >38-ciferaj `numeric`-valoroj, regulaj esprimoj `~`/`~*`, ne-C-kolaciadoj, `JSONB` kaj `INET`, same kiel `Int128`/`Uint128`/`Uuid`-literaloj kaj neanstataŭigitaj parametroj, kiujn la TiPB-kompililo ne povas eldoni.
 
 ## Semantiko
 
-- Tri-valora logiko: `AND` kaj `OR` havas mallongan veturadon; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE`, `NULLIF` kongruas kun PostgreSQL.
-- Superfluo revenas `22003`; divido per nulo revenas `22012`.
-- Paketa filtrado konservas nur vicojn kun rezulto `TRUE`; ekzistanta elektovektoro estas bitpoze intersekciata.
+- Tri-valora logiko: `AND` kaj `OR` mallongcirkvitas; `NOT`, `IS [NOT] DISTINCT FROM`, `CASE`, `COALESCE` kaj `NULLIF` sekvas la semantikon de PostgreSQL.
+- Superfluo redonas `22003`; divido per nulo redonas `22012`.
+- Grupo-filtrado konservas nur la vicojn, kies rezulto estas `TRUE`; ekzistanta elekta vektoro estas intersekcita bite.
