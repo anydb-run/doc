@@ -4,7 +4,7 @@
 
 它面向需要在单机或容器内跑多组织 PostgreSQL 兼容服务的场景。每个工作核绑定自己的 `SO_REUSEPORT` 监听器，没有中心调度；每个会话只属于一个核。
 
-真实集群启动走 `server::run_topology`：由 `anydb::run_topology` 建立 `N + 1` 绑定拓扑（Infra 核 + 工作核），每个工作核绑定自己的监听器，首个工作核同时承载管理端。`--mock` 配置仍走单线程 `serve`，供确定性测试直接驱动。
+真实集群启动走 `server::run_topology`：由 `anydb::run_topology` 建立 `N + 1` 绑定拓扑（Infra 核 + 工作核），每个工作核绑定自己的监听器，首个工作核同时承载管理端。
 
 同时启用多个引擎特性时，同一工作核在绑定 PostgreSQL 监听器之外，还会按 `EngineModuleSpi` 描述符为其余引擎绑定默认端口（MariaDB `3306`、Oracle `1521`、Valkey `6379`），全部协议共享同一个 `hio` 事件循环。非 PostgreSQL 引擎的协议处理由各自的服务 crate 后续接入，当前装配负责监听、工作核数量与优雅关停。
 
@@ -65,10 +65,10 @@ anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
 
 ```bash
 cargo build -p anydb_srv --bin anydbd
-target/debug/anydbd --mock --worker-core-cnt 2
+target/debug/anydbd --pd-endpoint-li 127.0.0.1:2379 --auto-create-keyspace true --worker-core-cnt 2
 ```
 
-`--mock` 使用进程内确定性集群，适合开发与集成测试。不带该参数时读取 `--pd-endpoint-li`，经 PD 解析 keyspace、发现 store 并建立真实的 TiKV 客户端。
+先启动 PD 与 TiKV。通过 `--pd-endpoint-li` 或配置文件指定 PD 地址。服务经 PD 解析键空间并连接 TiKV，首次创建键空间时需开启 `--auto-create-keyspace`。
 
 停止进程使用 `SIGTERM` 或 `SIGINT`：服务停止接收新连接，空闲连接收到 `FATAL 57P01` 后关闭；仍然活跃的会话最多等待 `--shutdown-grace-ms`，超时后通过中止令牌回滚并回收。
 
@@ -99,7 +99,6 @@ target/debug/anydbd --mock --worker-core-cnt 2
 - `--grpc-compression <none|gzip>` 及 `--grpc-gzip-level`、`--grpc-compress-min-byte`、`--grpc-max-decode-byte`：TiKV gRPC 压缩。
 - `--autoid-max-entries`、`--autoid-min-step`、`--autoid-max-step`、`--autoid-max-step-i32`、`--autoid-ttl-ms`：AutoID 缓存。
 - `--pd-endpoint-li <A,B>`：逗号分隔的 PD 地址。
-- `--mock`：使用进程内确定性集群。
 
 优先级固定为：命令行 > `.nt` 文件 > 内置默认。
 

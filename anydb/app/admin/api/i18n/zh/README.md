@@ -17,7 +17,9 @@
 
 本实现不回收库号，也不会自动保存访问控制文件。部署方需验证目录、账号、业务数据和密钥的一致恢复。访问规则由本服务独占维护。禁止其他程序同时修改账号。参见[开库与隔离测试](https://atomgit.com/anydb/anydb/blob/main/app/admin/api/tests/valkey.rs)。
 
-在 AnyDB 根目录执行 `cargo build -p anydb_srv_mock`，再进入 `app/admin` 执行 `./test.sh --mock`。脚本先验证独立 Valkey，再用 AnyDB 的 Valkey 协议实现和内存存储验证预留、激活、读写、跨库拒绝和重试。两端共用计费用例，验证读数发布、批量查库、只读权限和跨组织访问限制。可用 `ANYDB_MOCK` 指定已编译的程序路径。真实 TiKV 集群的故障恢复需单独验证。
+在 AnyDB 根目录构建 `cargo build -p anydb_srv --bin anydbd`，再执行 `ANYDB_TEST_PD=127.0.0.1:2379 ./app/admin/test.sh --tikv`。地址应指向可丢弃的测试集群。可用 `ANYDBD_BIN` 指定程序路径。
+
+脚本使用独立键空间，在 TiKV 上验证开库、受限登录、计费读写权限和重试。写入后终止计算进程，在同一键空间启动新进程，先用原凭据读取原值并检查跨库拒绝，再重试开库。测试结束会关闭进程，键空间留在测试集群。该用例不覆盖存储节点故障或自动采集用量。
 
 ## 查看本组织每个数据库的用量
 

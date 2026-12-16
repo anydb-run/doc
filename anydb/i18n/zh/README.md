@@ -176,7 +176,7 @@ docker compose --env-file docker/.env -f docker/docker-compose.yml logs tikv1 ti
 ./init.sh
 cargo build -p anydb_srv
 cargo build -p anydb_srv --no-default-features --features pg
-target/debug/anydbd --mock --worker-core-cnt 2
+target/debug/anydbd --pd-endpoint-li 127.0.0.1:2379 --auto-create-keyspace true --worker-core-cnt 2
 target/debug/anydbd --config anydb.nt
 ./sh/clippy.sh
 ./test.sh

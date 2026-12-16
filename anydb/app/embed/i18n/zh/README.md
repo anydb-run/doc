@@ -45,7 +45,7 @@ instance.shutdown().await?;
 
 ## 配置
 
-`AnyDbConfig` 覆盖 keyspace、选核、work_mem、TiKV 9 调优、gRPC 压缩、AutoID 缓存、TLS、计费刷写与冷层占位。`pd_endpoint_li` 为空时使用进程内确定性 mock 集群；非空时连接 PD、解析或创建 keyspace、发现 store 并建立真实 TiKV 客户端。
+`AnyDbConfig` 覆盖 keyspace、选核、work_mem、TiKV 9 调优、gRPC 压缩、AutoID 缓存、TLS、计费刷写与冷层占位。必须提供非空的 `pd_endpoint_li`。引擎通过 PD 解析键空间并连接 TiKV。
 
 `tls_mode_explicit` 记录模式是否由操作者显式给出：只有推断出的模式会在证书齐全时提升为 `allow`，显式 `disabled` 保持不变。`auto_create_keyspace` 控制 keyspace 缺失时是否创建。
 
