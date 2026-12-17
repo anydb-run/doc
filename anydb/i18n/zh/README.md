@@ -120,7 +120,7 @@ node_id: 1
 worker_core_cnt: 4
 admin_listen: 127.0.0.1:9187
 default_org_timeout: 0
-tls_mode: allow
+tls_mode: disabled
 pg:
   enabled: true
   plain_listen: 127.0.0.1:5432
@@ -142,7 +142,7 @@ tikv:
 - `worker_core_cnt`：工作核心数。系统会自动额外分配一个基础设施核心用于 CDC 和 GC。
 - `admin_listen`：管理界面和监控指标的监听地址。
 - `default_org_timeout`：新创建组织默认的超时模板，单位为毫秒（`0` 表示无限制）。
-- `tls_mode`：传输安全模式；支持 `disabled`、`allow` 和 `require`。
+- `tls_mode`：传输安全模式；支持 `disabled`、`allow` 和 `require`，后两者需要同时配置 `tls_cert` 与 `tls_key`。
 - `pg`、`mariadb`、`oracle`、`valkey`：各引擎独立配置节，`enabled` 控制监听开关，`plain_listen` 配置明文监听地址。
 - `valkey.inline_value_max_byte`：值内联保存上限，超过后转入分块路径。
 - `tikv.pd_endpoint_li`：PD 节点地址的逗号分隔列表。

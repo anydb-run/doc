@@ -105,7 +105,7 @@ node_id: 1
 worker_core_cnt: 4
 admin_listen: 127.0.0.1:9187
 default_org_timeout: 0
-tls_mode: allow
+tls_mode: disabled
 pg:
   enabled: true
   plain_listen: 127.0.0.1:5432
@@ -127,7 +127,7 @@ tikv:
 - `worker_core_cnt`: number of worker cores. One additional infrastructure core is automatically allocated for CDC and GC.
 - `admin_listen`: listening address for the administration interface and monitoring metrics.
 - `default_org_timeout`: default timeout template for newly created orgs, in milliseconds (`0` means no limit).
-- `tls_mode`: transport security mode; supports `disabled`, `allow`, and `require`.
+- `tls_mode`: transport security mode; supports `disabled`, `allow`, and `require`; the latter two require both `tls_cert` and `tls_key`.
 - `pg`, `mariadb`, `oracle`, `valkey`: per-engine sections; `enabled` controls the listener and `plain_listen` sets its plaintext address.
 - `valkey.inline_value_max_byte`: inline value threshold before the chunk path.
 - `tikv.pd_endpoint_li`: comma-separated list of PD node addresses.
