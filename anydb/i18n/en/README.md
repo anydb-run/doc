@@ -14,7 +14,7 @@ PostgreSQL and Valkey are enabled on the server by default and can be selectivel
 | --- | --- | --- | --- | --- |
 | PostgreSQL(PG) | `5432` | `pg` | Enabled | PostgreSQL 19 protocol and bidirectional logical replication via `pgoutput` |
 | Valkey(Redis) | `6379` | `valkey` | Enabled | Valkey 9.2 protocol (RESP2 by default, with RESP3 upgrade via `HELLO 3`), Lua 5.1/Function (RESP2 by default, with RESP3 enabled via `setresp(3)`), and `PSYNC2`/AOF replication |
-| MariaDB(MySQL) | `3306` | `mariadb` | Disabled, roadmap | MariaDB 11.8 protocol and bidirectional Binlog replication |
+| MariaDB(MySQL) | `3306` | `mariadb` | Disabled, roadmap | MariaDB 13.2 protocol and bidirectional Binlog replication |
 | Oracle(IvorySQL) | `1521` | `oracle` | Disabled, roadmap | Semantics based on [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS protocol, and logical change streams |
 
 End-to-end regression tests covering core workflow compatibility with open-source applications and administration tools are available in [compat](https://atomgit.com/anydb/compat).
@@ -54,14 +54,17 @@ Re-enabling them requires draining the P0/P1 backlog of PostgreSQL, Valkey, and 
 
 | Directory | Responsibilities |
 | --- | --- |
-| `core/` | Protocol-agnostic types, arithmetic coding, tuple serialization, and vectorized expression evaluation |
-| `codec/` | Binary encoding and code generation tools |
-| `kv/` | TiKV gRPC transport layer, flow control, Keyspace handles, and transaction coordination |
-| `engine/` | Catalog metadata, AutoID, indexes, transactional storage, online DDL, partitioning, and full-text search |
-| `pg/` | PostgreSQL wire protocol, network ingress, SPI, logical replication, and server |
-| `sql/` | SQL parsing, optimizer, execution plan generation, system views, procedural languages, and triggers |
+| `core/` | Protocol-agnostic types, frame encoding, arithmetic coding, tuple serialization, full-text primitives, and vectorized expression evaluation |
+| `net/` | Shared network primitives and listener assembly |
+| `kv/` | TiKV gRPC transport, coprocessors, flow control, Keyspace handles, and transaction coordination |
+| `engine/` | Catalog metadata, AutoID, indexes, transactional storage, online DDL, partitioning, full-text search, org directory, usage metering, and change capture |
+| `sql/` | SQL dialect, intermediate representation, plan optimization, executor, virtual machine, and triggers |
+| `db/pg/` | PostgreSQL protocol, parser, binder, network ingress, engine, system views, and logical replication |
+| `db/valkey/` | Valkey protocol, storage, server, replication, queue, Lua, JSON, and search |
+| `db/mariadb/`, `db/oracle/` | MariaDB and Oracle protocols and implementations on the roadmap |
 | `plugin/` | Built-in extension plugins and PG C ABI compatibility adapters |
-| `app/` | Embedded runtime, service daemon, and command-line tools |
+| `app/` | Embedded runtime, service daemon, administration interface, and command-line tools |
+| `dev/` | Test doubles and development helper runtimes |
 | `tests/` | Core compatibility evaluations and end-to-end validation test cases |
 
 ## Quick Start with Containers
@@ -96,24 +99,37 @@ target/debug/anydbd --config anydb.nt
 Configuration files use the [NestedText](https://nestedtext.org/) format and are parsed by [serde_nt](https://crates.io/crates/serde_nt):
 
 ```nt
-keyspace: anydb
+keyspace_prefix: anydb
 auto_create_keyspace: true
+node_id: 1
 worker_core_cnt: 4
-plain_listen: 127.0.0.1:5432
 admin_listen: 127.0.0.1:9187
 default_org_timeout: 0
 tls_mode: allow
+pg:
+  enabled: true
+  plain_listen: 127.0.0.1:5432
+mariadb:
+  enabled: false
+oracle:
+  enabled: false
+valkey:
+  enabled: true
+  plain_listen: 127.0.0.1:6379
+  inline_value_max_byte: 1024
 tikv:
   pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace`: API v2 Keyspace name.
+- `keyspace_prefix`: shared API v2 Keyspace prefix for every engine.
+- `node_id`: globally unique compute-node identifier.
 - `auto_create_keyspace`: whether to automatically create the Keyspace through PD if it is missing.
 - `worker_core_cnt`: number of worker cores. One additional infrastructure core is automatically allocated for CDC and GC.
-- `plain_listen`: listening address for plaintext services.
 - `admin_listen`: listening address for the administration interface and monitoring metrics.
 - `default_org_timeout`: default timeout template for newly created orgs, in milliseconds (`0` means no limit).
 - `tls_mode`: transport security mode; supports `disabled`, `allow`, and `require`.
+- `pg`, `mariadb`, `oracle`, `valkey`: per-engine sections; `enabled` controls the listener and `plain_listen` sets its plaintext address.
+- `valkey.inline_value_max_byte`: inline value threshold before the chunk path.
 - `tikv.pd_endpoint_li`: comma-separated list of PD node addresses.
 
 See [bench](https://atomgit.com/anydb/bench) for performance stress tests and comparative results.

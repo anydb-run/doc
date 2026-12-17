@@ -14,7 +14,7 @@ PostgreSQL 和 Valkey 默认在服务端启用，可通过 Cargo 特性标志按
 | --- | --- | --- | --- | --- |
 | PostgreSQL(PG) | `5432` | `pg` | 已启用 | PostgreSQL 19 协议及基于 `pgoutput` 的双向逻辑复制 |
 | Valkey(Redis) | `6379` | `valkey` | 已启用 | Valkey 9.2 协议（默认 RESP2，通过 `HELLO 3` 升级至 RESP3）、Lua 5.1/函数（默认 RESP2，通过 `setresp(3)` 启用 RESP3）及 `PSYNC2`/AOF 复制 |
-| MariaDB(MySQL) | `3306` | `mariadb` | 已禁用，路线图 | MariaDB 11.8 协议及双向 Binlog 复制 |
+| MariaDB(MySQL) | `3306` | `mariadb` | 已禁用，路线图 | MariaDB 13.2 协议及双向 Binlog 复制 |
 | Oracle(IvorySQL) | `1521` | `oracle` | 已禁用，路线图 | 基于 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 的语义、TNS 协议及逻辑变更流 |
 
 覆盖与开源应用及管理工具核心工作流兼容性的端到端回归测试，详见 [compat](https://atomgit.com/anydb/compat)。
@@ -54,14 +54,17 @@ PostgreSQL 和 Valkey 默认在服务端启用，可通过 Cargo 特性标志按
 
 | 目录 | 职责 |
 | --- | --- |
-| `core/` | 协议无关类型、算术编码、元组序列化和向量化表达式求值 |
-| `codec/` | 二进制编码和代码生成工具 |
-| `kv/` | TiKV gRPC 传输层、流量控制、Keyspace 句柄和事务协调 |
-| `engine/` | 目录元数据、AutoID、索引、事务存储、在线 DDL、分区和全文搜索 |
-| `pg/` | PostgreSQL 网络协议、网络接入、SPI、逻辑复制和服务器 |
-| `sql/` | SQL 解析、优化器、执行计划生成、系统视图、过程语言和触发器 |
+| `core/` | 协议无关类型、帧编解码、算术编码、元组序列化、全文基础结构和向量化表达式求值 |
+| `net/` | 跨协议共用网络原语与监听器装配 |
+| `kv/` | TiKV gRPC 传输层、协处理器、流量控制、Keyspace 句柄和事务协调 |
+| `engine/` | 目录元数据、AutoID、索引、事务存储、在线 DDL、分区、全文搜索、组织目录、用量计量和变更捕获 |
+| `sql/` | SQL 方言、中间表示、计划优化、执行器、虚拟机和触发器 |
+| `db/pg/` | PostgreSQL 协议、解析、绑定、网络接入、引擎、系统视图和逻辑复制 |
+| `db/valkey/` | Valkey 协议、存储、服务器、复制、队列、Lua、JSON 和搜索 |
+| `db/mariadb/`、`db/oracle/` | 路线图中的 MariaDB 与 Oracle 协议及实现 |
 | `plugin/` | 内置扩展插件和 PG C ABI 兼容适配器 |
-| `app/` | 嵌入式运行时、服务守护进程和命令行工具 |
+| `app/` | 嵌入式运行时、服务守护进程、管理接口和命令行工具 |
+| `dev/` | 测试替身与开发辅助运行时 |
 | `tests/` | 核心兼容性评估和端到端验证测试用例 |
 
 ## 使用容器快速入门
@@ -111,24 +114,37 @@ Valkey 的权限、命令、网络、流水线和存储用例分别在 `access`�
 配置文件采用 [NestedText](https://nestedtext.org/) 格式，并由 [serde_nt](https://crates.io/crates/serde_nt) 解析：
 
 ```nt
-keyspace: anydb
+keyspace_prefix: anydb
 auto_create_keyspace: true
+node_id: 1
 worker_core_cnt: 4
-plain_listen: 127.0.0.1:5432
 admin_listen: 127.0.0.1:9187
 default_org_timeout: 0
 tls_mode: allow
+pg:
+  enabled: true
+  plain_listen: 127.0.0.1:5432
+mariadb:
+  enabled: false
+oracle:
+  enabled: false
+valkey:
+  enabled: true
+  plain_listen: 127.0.0.1:6379
+  inline_value_max_byte: 1024
 tikv:
   pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace`：API v2 键空间名称。
+- `keyspace_prefix`：各引擎共用的 API v2 键空间前缀。
+- `node_id`：全局唯一的计算节点编号。
 - `auto_create_keyspace`：若键空间不存在，是否通过 PD 自动创建。
 - `worker_core_cnt`：工作核心数。系统会自动额外分配一个基础设施核心用于 CDC 和 GC。
-- `plain_listen`：明文服务的监听地址。
 - `admin_listen`：管理界面和监控指标的监听地址。
 - `default_org_timeout`：新创建组织默认的超时模板，单位为毫秒（`0` 表示无限制）。
 - `tls_mode`：传输安全模式；支持 `disabled`、`allow` 和 `require`。
+- `pg`、`mariadb`、`oracle`、`valkey`：各引擎独立配置节，`enabled` 控制监听开关，`plain_listen` 配置明文监听地址。
+- `valkey.inline_value_max_byte`：值内联保存上限，超过后转入分块路径。
 - `tikv.pd_endpoint_li`：PD 节点地址的逗号分隔列表。
 
 有关性能压力测试和对比结果，请参阅 [bench](https://atomgit.com/anydb/bench)。
