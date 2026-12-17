@@ -131,11 +131,11 @@ SADD cpu:user:42:7 2
 
 `GroupExt` 提供 `set_group`、`grant_group`、`revoke_group`、`add_user_group` 和 `remove_user_group`。平台调用前先校验组织与用户归属。组名和价格由接入方维护。
 
-组织使用 `Org::connect` 登录。`group_li` 查看授权，`user_group_li` 查看用户选择与授权的交集，`user_cpu_ms` 查看有效上限。多组取最大值，空交集才用组 1。服务端使用独立策略读账号原子读取并缓存结果。
+平台用 `AdminExt::set_policy_password` 安装策略只读凭据。服务通过 `connect_policy(&socket, password)` 连接后调用 `cpu_ms(Some((42, 7)))`，按组织授权与用户选择的交集返回最大单次 CPU 上限，空交集使用默认组。策略账号只允许读取 `group`、`cpu:org:*`、`cpu:user:*` 并执行 `HGET`、`EVAL_RO`、`SINTER`，不能读取组织或用量视图，也不能改组或写入。组织侧分组管理使用已认证的组织管理身份调用 `ANYDB.GROUP.ADD`、`ANYDB.GROUP.REMOVE`，不直接授予物理策略键权限。各身份不可互换，凭据轮换会断开旧连接。
 
 ## 查看组织用量
 
-用 `AdminExt::set_reader_password` 在用量库配置组织读账号。下例读取 UTC 自然月的数据库清单。环境变量 `ANYDB_READER_PASSWORD` 只保存读账号密码。
+用 `AdminExt::set_org_password(login, password)` 安装组织视图只读凭据。账号名由调用方给出，不包含也不解析组织号；组织号始终保存在服务端目录的角色与用户绑定中。下例读取 UTC 自然月的数据库清单，环境变量 `ANYDB_ORG_ID`、`ANYDB_ORG_LOGIN` 和 `ANYDB_READER_PASSWORD` 分别提供目录核实的组织号、登录名和只读密码。
 
 ```rust
 use std::{
@@ -144,6 +144,7 @@ use std::{
 };
 
 use anydb_admin::{
+  OrgIdentity,
   error::{Error, Result},
   usage::{Reader, Scope},
 };
@@ -151,10 +152,15 @@ use hivk::Conf;
 
 #[hio::main]
 async fn main() -> Result<()> {
+  let org_id = env::var("ANYDB_ORG_ID")
+    .map_err(|_| Error::Id)?
+    .parse::<u64>()
+    .map_err(|_| Error::Id)?;
+  let login = env::var("ANYDB_ORG_LOGIN").map_err(|_| Error::Credential)?;
   let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
   let mut conf = Conf::new();
   conf.addr("127.0.0.1", 6379);
-  let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+  let org = Reader::connect(conf, OrgIdentity::new(org_id, login), password.as_bytes()).await?;
 
   let scope = Scope {
     month: 202612,
@@ -175,6 +181,7 @@ async fn main() -> Result<()> {
 }
 ```
 
+- `Reader::connect` 使用显式身份映射连接，并用管理视图 `HGET org <组织号>` 核对服务端认证身份。组织号错误、登录未绑定、平台或策略凭据、物理键及跨组织访问都会被拒绝。组织只读账号仅允许 `HGET`、`HMGET`、`HSCAN` 读取组织视图键 `org`、`db`、`user`、`db:<库号>:user`、`user:<用户号>:db`、`usage:<年月>`、`usage:<年月>:user:<用户号>`、`bill:<年月>`、`payment:<年月>`，不授予 `usage:<组织号>:<年月>` 等物理键范围。
 - `scope.query("pg", 1)` 指定引擎和库号。用 `usage` 点查或 `usage_li` 批量读取。未登记返回空，已登记但未确认时 `Database.usage` 为空，两者均不同于用量为零。
 - 设置 `Scope.user` 后可查用户明细。需要核对整库清单和确认时间时使用 `confirmed_user`。分页结果按引擎和库号去重，普通扫描不保证跨页快照一致。
 - `as_of_ms` 是统计截止时间。`cpu_us` 是月累计 CPU 微秒数，排除网络等待。`storage_byte` 是当前逻辑容量，`storage_byte_day` 是月累计字节天数。整库和用户明细不能重复计费。
