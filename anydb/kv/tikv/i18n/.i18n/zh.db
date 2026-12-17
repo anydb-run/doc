@@ -220,3 +220,114 @@ acnsTS7avUhYc6z6seGbRA `GcCoordinator` uses PD 9's native GC Barrier and no long
 s92aljGwaiH5PWBmGOXWOg Only the lease holder installs barriers via `SetGCBarrier` and removes them via `DeleteGCBarrier`.
 rJIG5z--jFEd_SHffG7w0g The transaction safe point is advanced via `AdvanceTxnSafePoint`, and PD derives the GC safe point based on `gc_life_time`.
 42Euat1NueBkxH0YQWTAnQ Ranges may only be destroyed once both the transaction safe point and GC safe point reported by `GetGCState` are no earlier than `drop_ts`.
+@README.md/en/2ZdsKD0fvuYJ9E3JSnRG6w
+lS4UNNpjiydu48poJLJDkg # anydb_kv
+JGGeCpuVMNubbeAfguITzA Single-core TiKV 9 client, responsible for API v2 keyspace, PD TSO, Percolator transactions, pushed-down Coprocessor, and CDC.
+rYW6FF8cqbTWAmmQIcwf7Q All state remains on the current `hio` core, using `Rc`, `RefCell`, and `hio::sync`; no cross-thread sharing.
+ANunfrnZab0r7ccFvFEedg # Problems addressed
+39axNPX2ZIkLl-4UDRAN_g The remaining layers of anydb only handle relative logical keys. This crate is the only layer that injects and strips the `x{keyspace}` prefix,
+HncIA4j9cQgKntPdZaJm1g and here rejects out-of-bounds keys, empty range upper bounds, and cross-org destroy requests.
+E0nMNx9jd9Tfmg3fxjHDOA The same transport layer provides:
+Von0ih3sDI8Vins4sAn8qQ A single-core shared transport object `TiKvTransport`, centrally managing the PD client, `TsoBatcher`, per-Store `BatchCmdMux`, Region cache, and health feedback
+I_AvYXBQ5HG1_NDqpMm4nw A lightweight view `KeyspaceHandle`, reusing the same `TiKvTransport` per slot, each injecting and validating its 4-byte `x{keyspace}` prefix and independently accounting for overhead
+3KNKKbxhxDOz-eNSEpmN4Q In-core caching routed by Region and hot Bucket, with Misses coalesced and clamped to the keyspace's MemComparable boundary
+UUG1sJkICkSiblDTcYQbZw `NotLeader` and `EpochNotMatch` directly update the cache without additional PD access; when a Bucket version mismatches, the boundary is refreshed in place
+x7Cx4fFnRgWVNpDvxhPJIA Per-Store connection pool and `BatchCmdMux`, reusing the same multiplexed stream for small requests and feeding back `slow_score`
+LEejrcvFZ5BTg95DecBgJA Single-core TSO micro-batching, merging requests within the same tick into one PD call
+9Wo6M1Jsyh3FuXKZu4pT0A 1PC, Async Commit, optimistic Pipelined DML, and pessimistic lock transactions; if any Region falls back to 2PC, the whole transaction is downgraded
+sPvY-UE6-BeB-qCEVBbiDA A lock resolver composed of `CheckTxnStatus`, `CheckSecondaryLocks`, and `ResolveLock`/`ResolveLockLite`
+FJokHYVwriO6QRgi3Uvq-A Single-Region Coprocessor and per-Store `StoreBatchTask` scheduling, with page sizes growing geometrically
+KcFCjxTNbXVOKVvAscj9HA Two result decoders, `TypeChunk` and `TypeDefault`, supporting `VectorFloat32`, null bitmaps, and variable-length columns
+VdjuK-H_mpPGlxREZpFc4w `EventFeedV2` uses long-lived connections for change subscriptions, emitting events in `(commit_ts, start_ts)` order; when old values are missing, it backreads using `commit_ts - 1`
+BToVobQvOJ2eIicmbQg8UA # Usage
+5L6UxTsGV8155ZGLGMc-Rg `MockCluster` is a deterministic in-memory simulator, compiled only when the `mock` feature is enabled. Release builds disable this feature by default and do not include the simulated cluster or the third TiPB interpreter. When enabled, multiple clients from different keyspaces can share the same simulated cluster.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+zX4mZVG-ZUMLGOjPQ-Gbwg use hio::MockRuntime;
+_mFBEwGykxV8McE6E2syRw use anydb_base::TimeoutBudget;
+jGvFi_8G8Wp0xu48KqWnxQ use anydb_kv::{MockCluster, TiKvTxn, TxnCfg};
+jPkitIXU1lluPabMog81bw let rt = MockRuntime::new()?;
+YQ3W4aXrLjpA7Qan4giQwg rt.block_on(async {
+thJQpR6xSKMtNzUhF8n1lg let cluster = MockCluster::new();
+3b36MFKPpG1xAidEK34roQ let codec = cluster.codec("anydb")?;
+rN2A4xZTT8TPLtV-tYVJpA let mut txn = TiKvTxn::begin_mock(
+oFgKAA_mns4Wyevx70VMpQ cluster.clone(),
+YlhS9QBBjtD6GplXkJqv8g codec.clone(),
+grnK102nU-_NNoB1G_2Q9A TxnCfg::new(),
+GK_EPGh1CZ5fcL3gpLoqSA TimeoutBudget::empty(),
+bjV-xUabXpSLx3Gc8w-l5g .await?;
+_AhbUwf1aolv_R8hpsJryQ txn.put(b"row", b"value")?;
+MBD8WnoO1kekXX-IL3kDHg txn.commit().await?;
+IuqdO3lFJrMOWvHZosh9cw Ok::<(), anydb_kv::KvError>(())
+j9puHgaNvpb1sY_XsgqlVw ```
+6mn2indvHMkGX9_EbM-9aQ For a real cluster, first establish a single-core shared transport via `TiKvTransport::connect_pd`, then parse the `KeyspaceLayout` by slot to obtain multi-engine `KeyspaceHandle` views:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+14mDHfd1Q0WO6vVhkCM5UA use std::rc::Rc;
+IWz1hfQfLr312hyyM-Gcpw use anydb_base::{EngineKind, KeyspaceLayout, KeyspaceSlot};
+JmYP1UictkOQfCvBblgaBA use anydb_grpc::H2Cfg;
+4OuTPJBx7_6pJTYj_szVrA use anydb_kv::{PdClient, TiKvTransport};
+Z6vL0qBRd2ejzoT8dcZOXA let pd = Rc::new(PdClient::connect("127.0.0.1:2379", H2Cfg::default()).await?);
+vhvc-3vf4VC5P37dGKT0Yg let transport = TiKvTransport::connect_pd(pd, H2Cfg::default()).await?;
+2saB78FkNJrw-RB_w-ptZA let layout = KeyspaceLayout::new("anydb")?;
+kEeYXnv051mZ_2knrXrh0w let slot_li = [
+7bnI3DMxEXgQa9IX7GmJBg KeyspaceSlot::Sys,
+xgOCUDpIitoGJ6LjHCfrNg KeyspaceSlot::Engine(EngineKind::Pg),
+cb5Wqs636F5RS3Kdcu-SFQ KeyspaceSlot::Engine(EngineKind::Valkey),
+Gr0t-BsQqFx8hjgyZWNsOQ transport.resolve_layout(&layout, &slot_li, true).await?;
+HHTBq54_oipYA414pkMntQ let sys = transport.handle(KeyspaceSlot::Sys)?;
+YIY-1Shb-dKzELVaVr-cdg let pg = transport.handle(KeyspaceSlot::Engine(EngineKind::Pg))?;
+v-IudaHkgevRVKhZRdjNDw assert!(sys.transport().same_transport(pg.transport()));
+j9puHgaNvpb1sY_XsgqlVw ```
+RT6873d_8s3tv0cQoYPGPQ `resolve_keyspace` and `resolve_keyspace_layout` only accept keyspaces in the `Enabled` state; when auto-creation is enabled, they create the keyspace via the PD HTTP API v2 and then reload.
+jJFP8L5TZcs0oPgx7n8Ybg `H2Cfg::compression` is transparently passed to the PD client, each Store connection established on demand, and the CDC long-lived connection; compression is disabled by default.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UHYUF2PU0W1FqYn_QdPxKw use anydb_grpc::{GrpcCompression, GrpcCompressionCfg, H2Cfg};
+6BRAzB0f6cGayN4nyda7pQ let cfg = H2Cfg {
+fnfb6_OaqI8fgssdgfp_OQ compression: GrpcCompressionCfg {
+fUxLO2r38UlBN0eNMNmEBA outbound: GrpcCompression::gzip(2, 1024),
+CHnjGEAN6I2YHRlidGpu8g ..GrpcCompressionCfg::default()
+LFg5tqwKlq0TThJuOrasSQ ..H2Cfg::default()
+WlPtKTD-0Yv9UgdSI5Ri_Q let pd = PdClient::connect("127.0.0.1:2379", cfg).await?;
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interfaces
+AavBSg_Ne1eg0Xr9c3hs3g # Transactions
+-XZiiN0ykgFKBwraWz-o3A The entire repository has a single transaction state machine `TiKvTxn<B>`, where `B` is `MockTiKvClient`, `TiKvClient`, or the unified `KvBackend`. With the `mock` feature enabled, `TiKvTxn::begin_mock` directly starts an in-memory transaction, while `begin` / `begin_at` accept any `KvClient` backend.
+B3dTOPzPMXNcxBWQwzVZHQ `TiKvTxn<B>` fixes the `keyspace_id` at construction:
+R5UrrbYBL-tEId2adDMRcg `keyspace_id`, `assert_keyspace`: Enforce the single-keyspace constraint at commit, prewrite, and pessimistic lock entry points, rejecting cross-keyspace transactions
+P2J1r0RJVcIidWLSOQz2LA `put`, `delete`, `lock_key`, `shared_lock_key`: Write to the local buffer
+dZSGaUc60cv9Y7Dvf8fIlQ `lock`: Exclusive pessimistic lock; uses `WakeUpModeForceLock` for a single key and `WakeUpModeNormal` for multiple keys
+Qk41hTdK4jxKcVdVF3VRAQ `lock_shared`: TiKV 9 shared lock; multiple shared holders can coexist, while exclusive and shared locks are mutually exclusive. The real client sends `Op::SharedLock` with `TXN_PROTOCOL_VERSION`
+gJiHYiRNtJKOnTmmL8FUeQ `flush_chunk`, `buffer_batch_get`: Early flush and read-your-writes for optimistic Pipelined DML
+IHBXOVY82BD7FM-IgpODDw `commit`: Single-Region uses 1PC, bounded cross-Region transactions use Async Commit, otherwise 2PC
+eAbu24vOcJsP0PIe_eVoAw `rollback`: Release locks and discard the buffer
+USxs1gMCAl9lQ_E7RfYqqw `LockedKey::shared_lock_li` recursively expands the shared lock container within `LockInfo`; `LockResolver` resolves the holders inside each container one by one, avoiding clearing only empty containers.
+arR5gCi2lp6rTzjcWsINPQ `TimeoutBudget` determines `max_execution_duration_ms` and the lock-wait budget. Lock-wait timeouts return `55P03`,
+3CjiXBVmzpjviHDGfrIcMg while statement and transaction timeouts map to `57014` and `25P04` respectively.
+5aio0SAMs2-YWS367Ze2_g # keyspace
+U93-QOGMo1GXWh0EMXBQJA `KeyspaceCodec` precomputes the four-byte prefix and a never-empty upper bound.
+KfQ7-FmEj89mcGnJaw1bLA `pack_key`, `strip_key`: Inject on egress, validate on ingress
+F7-bC3uAc9VlHlLdCM_WtQ `pack_range`: Replace an empty upper bound with the keyspace upper bound
+Nt1IWk1Udjd_q5oFIKLbcA `mce_bound`: Used by PD's `ScanRegions` and CDC's `ObservedRange` for clamping
+WZXxPSm7Oaa-1Qm-GrEkJw `assert_keyspace_id`: Validates that the codec's target keyspace ID is correct
+LPMMr_mVwA9vSQR7vTnCNQ `resolve_keyspace_layout`: Parse (and optionally create) multiple `KeyspaceSlot` in the order defined by `KeyspaceLayout`
+7oj-VaqWbn7jhspc4r3bmg `validate_unsafe_destroy_range`: Locally rejects cross-keyspace ranges, empty ranges, and system table ranges
+I7ycDM2-gpP2HLu6ARgkJw `unsafe_destroy_range` is validated before being sent to Store and cannot be bypassed.
+xG_aUNH04ljpUO2qvAv8yw # Coprocessor
+TlMGJhVuRhXF0PpP47xZoA `CoprClient::execute` receives a `DagPlan`:
+vruAuGJMJlWDI5iZ7-93lw When caching is enabled, sends a single `Coprocessor` per Region.
+-FOlNMsg4i5W1QBPb7oVkA When caching is disabled, merges requests per Store into a `StoreBatchTask`.
+Lj2TtiSWaMauA5pD8yFJrg If `TopN` or a partitioned `Limit` is present, sets `paging_size` to zero.
+7R0-GmqlZrnZ9eJTubWJrQ `anydb_copr::compile_expr_ir` compiles `ExprIr` into `tipb::Expr`; expressions that cannot be pushed down return a local error. Wire type tags are uniformly provided by `anydb_kv::field_tp`, avoiding separate implementations for decoding and pushdown compilation.
+9zDUJDta_G3VjYL_8g75fQ # Resource Metering
+6eP9u809itIj3cEdydwCdw `RpcUsage { tikv_cpu_ns, processed_key_cnt, processed_byte_cnt, write_byte_cnt }` aggregates the TiKV cost of a single request.
+7dJtJiZC6OJbbz819lYSQA `RpcUsage::accumulate` reads `time_detail_v2.process_wall_time_ns`, `scan_detail_v2.*`, and `write_detail.process_nanos` from `ExecDetailsV2`.
+ostZbu7n3lRlyHGmmdpIXw Requests whose source begins with `internal_` (GC, CDC, statistics, DDL, billing compression, archiving) are not counted toward org billing.
+iiL1c35eQ0MT8hi6rNF7KA `CoprBatch::usage`, `TiKvClient::usage` / `take_usage`, and `KeyspaceHandle::usage` / `take_usage` expose their respective accumulated values via single-core `Cell`s, so that multiple engine views sharing a transport do not interfere with each other.
+ba9n8x3XX9-IWg1MgL-Xtg # CDC
+YchIzX3U_ZXhD_5-znBqTA `CdcClient::subscribe` registers streams using MemComparable ranges for `KvApi::TiDb`, `OldValue`, and the keyspace.
+d5ERMzA1ChvvCPIeAi5a6A Each event is validated against the keyspace prefix, stripped of it, and then emitted. `filter_loop` filters out replicated writes whose low 8 bits are non-zero.
+b0oeOZV6GPYz-60fPvjt2A # Garbage Collection
+acnsTS7avUhYc6z6seGbRA `GcCoordinator` uses PD 9's native GC Barrier and no longer uses the deprecated safe-point interface:
+0t7Y0lPrh5v4ClASrD-cuA Barrier identifiers have the form `anydb_ks{id}_slot_{slot}`.
+s92aljGwaiH5PWBmGOXWOg Only the lease holder installs barriers via `SetGCBarrier` and removes them via `DeleteGCBarrier`.
+rJIG5z--jFEd_SHffG7w0g The transaction safe point is advanced via `AdvanceTxnSafePoint`, and PD derives the GC safe point based on `gc_life_time`.
+42Euat1NueBkxH0YQWTAnQ Ranges may only be destroyed once both the transaction safe point and GC safe point reported by `GetGCState` are no earlier than `drop_ts`.

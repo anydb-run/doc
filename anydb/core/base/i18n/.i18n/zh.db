@@ -5642,3 +5642,71 @@ avs0nBHtG8CXPjZPDtIW5g `PgDiag`: mapira polja `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n
 oZnoDzmaxuchMP7IdnereQ `pg_err`: 269 SQLSTATE konstanti i 3603 šablona poruka o greškama koje je `tool/pgErrSync.js` generisao iz PostgreSQL 19; `lookup_errmsg_sqlstate` traži poruku po fragmentima doslovnog niza i vraća SQLSTATE.
 eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: sinonim za rezultat koji uvek koristi `Error`.
 eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: CRC provera i sat grube rezolucije na nivou mikrosekundi.
+@README.md/en/svX53svCLoOh-KKMUXCzBw
+2uJ8Y9x2Iv0Pa-2X4GyaeA # anydb_base
+ZJ4W1P_QtmS_WLcMbj77NQ Foundational types shared across all layers of anydb: org and object identifiers, privilege bits, key ranges, version stamps, PostgreSQL numerics, zero-copy `Datum`, columnar micro-batches, and unified errors.
+Atv_ac9n-hs81wLKk2iMvA It depends only on `anydb_int` and performs no I/O. Upper layers use it to describe org isolation, keyspace boundaries, wire types, and failure semantics.
+atXsJ6c9fOT1A6Ld1Jgoxw `OwnedDatum`, `SqlDecimal`, and timestamp types are used concurrently by the SQL engine, `core/tuple` row encoding, and the `kv/tikv` decode path. High-precision decimal and time dependencies therefore remain shared at the crate level and are not split into features per SQL dialect.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+pxO9KWj9YQ8MGvt_qNDWhA use std::str::FromStr;
+mFpfa1qFEMD-0gzl8qj7Gw use anydb_base::{BatchChunk, Datum, Error, KeyRange, PgNumeric, SqlType, OrgId};
+Hq9mIoCrZ-Mwb0NYJM-fCQ fn main() -> Result<(), Error> {
+zGXxXLAyUWcGFv95HUZuPw // Org 0 is reserved for the system catalog; business orgs must be non-zero.
+2zv3uBD8YoFkeFi1ydPikQ let org = OrgId::new(7).check_user()?;
+GQ1pCDIwUYroy_ZypGgysw assert_eq!(org.get(), 7);
+VFrfR89gszVaJrlfPfH6ww // Half-open interval [prefix, strinc(prefix)); an all-0xFF prefix extends to the end of the keyspace.
+VnX6MpdLAcoBdJChLSlHpA let range = KeyRange::prefix_range(b"user:");
+RFEaKuhBkXtBOjNaPZ30vg assert!(range.contains(b"user:1"));
+xeKkDI9Zp4f7YR7ZkVAeqg // PostgreSQL numeric supports NaN and positive/negative infinity.
+iDuIKuPe6-_wryYVc5HaWA let value = PgNumeric::from_str("12.34")?;
+DEvZABcqRJUdou1RAeLUrg assert_eq!(value.to_string(), "12.34");
+uuz8C-rp-tQVZN8g8bj3Vg // Columnar micro-batches store fixed-width columns and use a separate bitmap to record nulls.
+oIgEppc2jhRTYTci8d20BA let mut chunk = BatchChunk::new(&[SqlType::Int4])?;
+oAKq16HzhfOkOCywCX5J5A chunk.push_row(&[Datum::Int4(7)])?;
+_kzU-8en9shjiIvVPyP3Kw assert_eq!(chunk.get(0, 0)?, Datum::Int4(7));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interface
+LdY7rqBJaBWcsFZtaTX0sA # Identity and Privileges
+K0OOSmHdJjQzDKnCDKPi6w `OrgId`: a `u64` org identifier; `SYS` is 0 and reserved for the system catalog. `check_user` rejects the system org.
+RSXu0VzTk2jeMSC5fOPIbw `DatabaseId`, `SchemaId`, `TableId`, `ScopeId`, `ColId`, `IndexId`, `RoleId`, `Oid`: four-level namespace and catalog object identifiers (`ScopeId` provides leading isolation for Mode A shared templates; `ColId` also serves as the Fory Tag ID).
+qJRqlwEjHmU3wQCLrbBFOA `RoleScope`: the administrative breadth of a role — `ClusterSuperuser`, `OrgAdmin`, `DatabaseScoped`. It is the single definition across the entire repository; `to_u8` / `from_u8` are provided for metadata encoding and decoding.
+M7HQDrivpsWupup9cVhoZg `StorageEpoch`: the storage generation. `advance` is used for O(1) truncation and to isolate stale tasks.
+AAXVyZQkBE2slzuhGrIm1w `PrivFlag`: privilege bits for `USAGE`, `CREATE`, `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, and `MAINTAIN`, with support for bitwise operations and the `ALL` combination.
+XqfPjB_EHkoXapkV5hqisA # Storage layering
+2F7wQtPnntj8WnbnVBYemg `StorageTier`: `Hot`, `Hybrid`, `Cold`; the hot path defaults to `Hot`.
+p0EchbjxAZE97M-ra4vzAA `TierWritePolicy`: `ReadWrite`, `AppendOnly`, `ReadOnly`.
+NJjVSm3TkG1k40Hbk4MSmw `TierPolicy`: layering and write policy for `Copy`; `HOT_ONLY` is the zero-overhead default; `is_hot_only` and `allows_write` are `const fn`; `Cold` or `ReadOnly` both reject writes.
+VTb_kKJP50KSFD5DA9E57g # Key ranges
+oNO01zb0nDA0xCFUOi3jAA `KeyBound`: three endpoint types — `Unbounded`, `Included`, `Excluded`.
+WUlL2LTw_cXYMZMDsUeswg `KeyRange`: half-open interval `[begin, end)`; provides `new`, `checked`, `all`, `prefix_range`, `contains`, `is_empty`, and `fingerprint`.
+qB5ROc0INhqNhUg0ze7TBw `strinc`: immediate successor of a prefix; returns `None` for an empty prefix or an all-`0xFF` prefix.
+b3vqF_4LMoOy0T5v_55fxA # Version and keyspace
+Ozk1r57wMQ9eKYMm-W74Yg `Tso`: a 64-bit monotonic Timestamp Oracle allocated by TiKV PD (46 high-order physical-millisecond bits + 18 low-order logical-counter bits); provides `compose`, `physical_ms`, `logical`, `to_be_bytes` / `from_be_bytes`.
+WX_WOWdQ8z-frOG3C7WiiQ `KeyspaceId`: validates the 24-bit cluster keyspace ID for TiKV API v2 (upper bound `MAX_KEYSPACE_ID = 0x00FF_FFFF`); `api_v2_prefix` outputs 4 bytes `[b'x', b2, b1, b0]`; `api_v2_upper_bound` gives the exclusive upper bound, returning `[b'y']` for the last keyspace to match TiKV's non-empty `end_key` rule.
+7fSZgtHZxzBtVOAzHLbwxQ `KeyPrefix`: physical key prefix in an inline stack (`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`); provides `from_keyspace`, `from_slice`, `pack` / `strip`, `pack_range`, and `range`.
+ke--W6NsWY2is3w8Jl-1sw `RootScope`: TiKV cluster-level root isolation scope, containing `Default` (`"anydb"`), `Named` (constructed via `named`; validated non-empty and free of `'/'`), and `Id(KeyspaceId)`.
+2xk01VzHzMwRy06JtERZFQ # Numeric and types
+1CTk4bUynXDQk4nhlQF28Q `PgNumeric`: finite decimals plus `NaN`, `Infinity`, `-Infinity`; ordering follows PostgreSQL; supports parsing, formatting, and half-away-from-zero rounding.
+Vzyog1rwGtdxjiFDsgwKgg `SqlType`: PostgreSQL 19 built-in types, unsigned and wide extended types (`i8`, `u8`, `u16`, `u32`, `u64`, `i128`, `u128`, `vector`), plus MariaDB and Oracle `year`, `set64`, `binary_float`, `binary_double`, `raw`, `blob`, `clob`; `oid` / `from_oid` are bidirectional, and extended types also carry forward/reverse array-OID mappings.
+iRrETNtzj8G5FGnRL7RBZg `OidMap`: PostgreSQL native OID and fixed extension range `EXT_BASE`.
+rtqbh3f33TLNIovWgw_LMQ # Data Model
+wxjtfP0ElW5fFVq1q5qy2Q `Datum<'a>`: Borrows text, byte strings, and numeric values for zero-copy decoding; also includes `Date` (days since Unix epoch), `Time` / `TimeTz` (microseconds), `Interval`, `Vector`, `Oid`, and `Jsonb`.
+wurtbbYR9Jc5xEye0lDI8A `OwnedDatum`: Owns text, byte strings, and vectors, and can be re-borrowed as `Datum`.
+l1v16kLHkt0GBGbbml_q0Q `PgInterval`: Three-component representation of PostgreSQL `interval` in months, days, and microseconds, where months and days are calendar-based quantities rather than fixed durations.
+kwz_x9MpymF5ZDfQbEMErA `RowSlice<'a>`: A row that inlines 16 values within a `SmallVec`.
+Pyd4LXngAZ6WDVJdKMLsLA `BatchChunk`: A fixed-width column buffer, null bitmap, and `SelVec` for active-row selection; `SelVec` supports select-all and bitmask.
+My8QI8IVbI9kQ1uCi7B_9A # Timeout
+5i3h33FV4uphENAT2WyxOg `TimeoutKind`: Five timeout categories—statement, transaction, idle-in-transaction, lock wait, and session idle. `sqlstate` and `message` map to PostgreSQL 19's SQLSTATE and original message text; `is_fatal` distinguishes `ERROR` from `FATAL`.
+rtMyMHDI3Cw6o7LwQP0oLQ `TimeoutCeiling`: A hard ceiling imposed at the org, database, or role level. `strict_multi_org` supplies the default for multi-org isolation; `0` means no limit at that level. `validate_child` rejects a child-level setting looser than its parent; `validate_explicit_set` rejects both out-of-range values and an explicit `0` when the parent is non-zero (use `RESET` to inherit instead); `clamp_to` tightens existing settings at runtime to the parent's ceiling.
+2v_40UGe6IVIC64-vTJ4IQ `TimeoutCfg`: The timeout value requested by the session; `0` means not requested and cannot bypass any non-zero ceiling.
+DHUSVqUTaxGMHgZWmdkIJw `EffectiveTimeout`: `resolve` picks the smallest non-zero value across the four tiers of session request, org, database, and role; `lock_ttl_cap_ms` is determined solely by the latter three tiers, with no process-level global cap.
+348iIwSlUtZTBxX2_6nnPw `resolve_conn_limit`: Picks the smallest effective connection cap among the org, database, and role tiers; `0` or a negative value means no limit or inherit at that tier. If none of the three tiers set a limit, returns `0`.
+3jTJGr3QSFVec9733DNO2A `TimeoutBudget`: Three sets of `Instant` deadlines for statements, transactions, and locks, exposing `effective_deadline`, `remaining_ms`, `remaining_dur`, and `expired_kind`. On a tie, lock timeouts take precedence; transaction timeouts are surfaced first because they are `FATAL`.
+eK93ydLbNpvUBP-qDxlvGw # Errors & Utilities
+FFqrR5acEzu1194WMqksqg `Error`: Categorized errors. `sqlstate` maps to PostgreSQL SQLSTATE, `is_retryable` flags retryable conflicts, and `to_pg_diag` converts to an on-wire diagnostic.
+avs0nBHtG8CXPjZPDtIW5g `PgDiag`: Maps the `C`/`M`/`D`/`H`/`P`/`s`/`t`/`c`/`n`/`d` fields of PostgreSQL v3 `ErrorResponse`; provides `with_detail`, `with_hint`, `with_position`, `with_object`, and constructors for common error cases.
+oZnoDzmaxuchMP7IdnereQ `pg_err`: 269 SQLSTATE constants and 3,603 error-message templates generated from PostgreSQL 19 by `tool/pgErrSync.js`; `lookup_errmsg_sqlstate` matches messages by literal fragments and returns the SQLSTATE.
+eaXqIWgorZR-Z_sjKDsxbw `Result<T>`: A result alias that always uses `Error`.
+eQjt6NDxmWGWHpboDTXCjQ `crc32`, `now_us`: Record checksums and a coarse-grained clock with microsecond resolution.

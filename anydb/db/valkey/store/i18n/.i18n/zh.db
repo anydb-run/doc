@@ -188,3 +188,16 @@ Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
 Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
 @README.md/zh-TW/EisMSKq7ubHbpJ83hGcT2Q
 Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/en/IHwEQy9DEakaxo-9lFcXOA
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+g-3mSeevT8jGUg-5JpJlAQ Storage tests verify both command results and underlying records. For example, the sharded counter test reads the increments from each shard and validates their sum. The concurrency test pauses writes at transaction pre-write to control the ordering of two operations.
+1Wl8KlOMCiCzwM01iT4IUw # Running Tests
+PwpQcnyyowRRQrNIMlRXNw Run the following commands from the workspace root. The first runs all tests in the storage crate. The second covers counter conflicts and stale version reclamation.
+IvYB-8GN3Em4pXgppeN0-w ```sh
+U-zu8OiMbNv7X-vgbuyR3w cargo nextest run -p anydb_valkey_store
+scoUx5WOhXiZmFfeCQlOKA cargo nextest run -p anydb_valkey_store --test store fence::
+j9puHgaNvpb1sY_XsgqlVw ```
+NJb0IkiNc7ZMu-9jAoWs-w The memory peak test for geo-search uses a dedicated global allocator and is compiled separately as `geo_limit_test`. Running only `--test store` does not include this group of tests.
+IvYB-8GN3Em4pXgppeN0-w ```sh
+RHuaBvjtjCGRwTNsQe-dsQ cargo nextest run -p anydb_valkey_store --test geo_limit_test
+j9puHgaNvpb1sY_XsgqlVw ```

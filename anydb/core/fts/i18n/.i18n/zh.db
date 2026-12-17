@@ -579,3 +579,17 @@ uhY4hrr-Fe2rILteqeAPfg # Հիմնական հնարավորությունները
 sNgNhsZz8arLgP0kbNwmSw Միավորել `TsConfig`-ը (աջակցում է լեզվի ավտոմատ հայտնաբերմանը, պարզեցված և ավանդական չինարենին, անգլերեն, ֆրանսերեն, գերմաներեն, իսպաներեն, ռուսերեն, արաբերեն, հունարեն, ճապոներեն, կորեերեն և այլ լեզուների)
 hdrelUgI9irP-4hnqP1tog Կառուցել և սերիալիզացնել `TsVector`-ը (պահպանել 1-based բառային դիրքերի տեղեկատվությունը՝ `<->` և `<N>` արտահայտությունների հեռավորության որոնումն ապահովելու համար)
 s-GYb3iXC-CKQuzfOTBBQg Վերլուծել և գնահատել `TsQuery`-ն (նախածանցային համընկնում, կշիռների զտում, բուլյան և արտահայտությունների օպերատորներ, `ts_rank` արդիականության գնահատում)
+$aoX0gpisGKTWjcHjodWtIA
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+25ozjSXzmlF1Rs57NOj24A 一个与特定 SQL 方言及存储引擎解耦的多语言全文分词与查询核心。其底层使用 [mcut](https://crates.io/crates/mcut) 对中文及混合语言文本进行分词，并结合 [lexf](https://crates.io/crates/lexf) 实现词形归一化，供 `core/expr`、`engine/fts` 及 Valkey 全文搜索模块共享使用。
+xpE1lu7Jad2QLUwTt2XQBw # 核心功能
+ECv3qsR5AOwyfArGXkjsEQ 统一的 `TsConfig`（支持自动语言检测、简繁中文，以及英语、法语、德语、西班牙语、俄语、阿拉伯语、希伯来语、日语和韩语）
+CU6vScZw3saQ5DcVmVijFw `TsVector` 的构建与序列化（保留 1 起始的词条位置信息，以支持 `<->` 和 `<N>` 短语邻近度检索）
+Im3xkkgelVsFVOpX5LEx_g `TsQuery` 的解析与求值（前缀匹配、基于权重的过滤、布尔及短语运算符，以及 `ts_rank` 相关性评分）
+@README.md/en/aoX0gpisGKTWjcHjodWtIA
+CCpVk_AlWWdOifvZhLRByw # anydb_fts_core
+25ozjSXzmlF1Rs57NOj24A A multilingual full-text tokenization and query core, decoupled from specific SQL dialects and storage engines. Under the hood, it uses [mcut](https://crates.io/crates/mcut) to tokenize Chinese and mixed-language text, combined with [lexf](https://crates.io/crates/lexf) for word-form normalization, shared by `core/expr`, `engine/fts`, and the Valkey full-text search module.
+xpE1lu7Jad2QLUwTt2XQBw # Core Features
+ECv3qsR5AOwyfArGXkjsEQ Unified `TsConfig` (supports automatic language detection, Simplified and Traditional Chinese, as well as English, French, German, Spanish, Russian, Arabic, Hebrew, Japanese, and Korean)
+CU6vScZw3saQ5DcVmVijFw Construction and serialization of `TsVector` (preserving 1-based term position information to support `<->` and `<N>` phrase proximity retrieval)
+Im3xkkgelVsFVOpX5LEx_g Parsing and evaluation of `TsQuery` (prefix matching, weight-based filtering, boolean and phrase operators, and `ts_rank` relevance scoring)

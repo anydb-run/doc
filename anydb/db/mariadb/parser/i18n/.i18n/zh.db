@@ -164,3 +164,15 @@ oSfPMS7s7S79QVzjlb4hzw # anydb_mariadb_parser
 oSfPMS7s7S79QVzjlb4hzw # anydb_mariadb_parser
 @README.md/ckb/dOyqSi1SFOM-RxcifGSkLA
 oSfPMS7s7S79QVzjlb4hzw # anydb_mariadb_parser
+$0KVNwEmjH078l11wl5BKYw
+oSfPMS7s7S79QVzjlb4hzw # anydb_mariadb_parser
+5ByKXtX8rKBBeuc-4t3Lhw 将 MariaDB 语句解析为 AnyDB 共用的 SQL 中间表示。测试覆盖词法、查询、数据写入、表定义和存储过程等语法。
+-HuqRz9hpjSPBXRYoDRO-Q # 测试
+x1JzdLg6YJXNBaLrWeonpA 在 AnyDB 仓库根目录运行 `./test.sh -p anydb_mariadb_parser --test parser`。只检查全文检索语法时，在命令末尾加 `match_against::`。
+VSk3RteV2L9cjNU_F1E8kA 用例按语法分类，入口在 `tests/parser/main.rs`。检查单条查询时用 `select` 解析，用 `core` 借用查询主体。多语句脚本直接用 `parse`。
+@README.md/en/0KVNwEmjH078l11wl5BKYw
+oSfPMS7s7S79QVzjlb4hzw # anydb_mariadb_parser
+5ByKXtX8rKBBeuc-4t3Lhw Parses MariaDB statements into AnyDB's shared SQL intermediate representation. Tests cover syntax such as lexical analysis, queries, data writing, table definitions, and stored procedures.
+-HuqRz9hpjSPBXRYoDRO-Q # Tests
+x1JzdLg6YJXNBaLrWeonpA Run `./test.sh -p anydb_mariadb_parser --test parser` in the root directory of the AnyDB repository. To check only full-text search syntax, append `match_against::` at the end of the command.
+VSk3RteV2L9cjNU_F1E8kA Test cases are categorized by syntax, with entry points in `tests/parser/main.rs`. To check a single query, parse it with `select` and borrow the query body with `core`. For multi-statement scripts, use `parse` directly.

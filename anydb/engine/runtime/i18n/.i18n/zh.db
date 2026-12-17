@@ -46,3 +46,27 @@ mLWPn9po6F0NYnsxRWD0Yg No features enabled: only the real TiKV/PD path
 5x5mWkVQmzWY3t2LvIarKw `mock`: enables an in-process TiKV/PD simulator for testing and single-node debugging
 iAFhL5G6LL5JtXy7uOx6mQ `sql`: includes a protocol-agnostic SQL runtime environment `SqlRuntimeEnv` for reuse by SQL-dialect frontends
 G11kyflw1h78vtZ1BzjBPg `mock` is excluded from release builds; `sql` only pulls in execution context, dialect, tokenization, partitioning, and tuple keys — no protocol parsers.
+@README.md/en/-G-f4LFyxhighK1uzo96sQ
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw A protocol-agnostic, per-core shared cluster runtime. PostgreSQL, MariaDB, Oracle, and Valkey frontends all share this layer, preventing any frontend from reverse-depending on another protocol package.
+eq8mcCBJFOGdFgRS14TjyA # What Problem It Solves
+PkxOD0IuR-mPB6jz8dUBEw Each core on a compute node must resolve Keyspaces, open the catalog, read orgs and usage, subscribe to catalog changes, and advance GC safety points. These capabilities are wire-protocol-agnostic; embedding them inside a protocol package would force mutual dependencies between engines.
+6ZtM8491ZmXypb_VCqDtnA This crate keeps only the protocol-agnostic parts:
+lImYUhdeR3QNzz0BM6Jtow Five-view Keyspace resolution (`<prefix>_sys` and four `<prefix>_<engine>` variants)
+hD1eYpbldbeKAJ-Zwo2l1g Catalog, org plane, and cross-engine usage aggregation
+1wAgmnmgOJQtJfHM0afjzQ Ordered catalog-change subscription and cross-core invalidation projection
+4xpMdVmheSYlvTjLBeLOsw PD safety-point registration and catalog GC queue advancement
+-jA4sh3el9sVpw1769CQGg # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ For real clusters, use `CoreClusterRuntime::connect_real`; all other interfaces remain unchanged.
+_GojbSemJblchqyzfyB9cg # Features
+mLWPn9po6F0NYnsxRWD0Yg No features enabled: only the real TiKV/PD path
+5x5mWkVQmzWY3t2LvIarKw `mock`: enables an in-process TiKV/PD simulator for testing and single-node debugging
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: includes a protocol-agnostic SQL runtime environment `SqlRuntimeEnv` for reuse by SQL-dialect frontends
+G11kyflw1h78vtZ1BzjBPg `mock` is excluded from release builds; `sql` only pulls in execution context, dialect, tokenization, partitioning, and tuple keys — no protocol parsers.

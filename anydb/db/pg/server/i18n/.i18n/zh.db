@@ -7740,3 +7740,101 @@ EIT5NAcnDpRvwVUvmF0sLw Zagon:
 GnmLvQW5ugSKK6rcLVfdxw ```text
 UwfpPzKOTsWMiMUi6FYfnA cargo nextest run -p anydb_pg_server
 j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/en/hLudfFRElDbFAxB9mxW-Qw
+GVFQSyCpmYjA5nyonV4FIQ # anydb_pg_server
+Mn2JJZjSHXZ8gelqRrQ44g anydb's PostgreSQL 19 session state machine: authentication and login, SQL and replication protocol dispatch, five timeout categories, and parking of idle connections.
+CxSmCOnp2A6mpgqsBotINQ # What problem does this solve?
+XdrinKCh6-m9RK8NDmmEaA `pg/net` handles only byte I/O and TLS handshakes, while the engine exposes only SQL and replication interfaces. Between them lies a protocol state machine that this crate supplies: it parses `StartupMessage` into a login request, routes it through the org to complete SCRAM-SHA-256 authentication, and then dispatches subsequent packets to `SqlSessionSpi` or `ReplHandlerSpi` based on syntax.
+V3ZUHanODzcGcJCSrVfsMg A session always stays on the `hio` core that accepted the connection. At runtime there are no cross-core locks, atomic counters, or shared session state; idle connections retain neither tasks nor timers.
+YXasA4Nj2k6oIN4vUKijsA # Architecture
+GnmLvQW5ugSKK6rcLVfdxw ```text
+o0HeTh_pqPN-2h9zD6Df5A pg/net Listener
+zFkf2lgbyLzn1zhSqefGxg v
+vIpSezzQfaA-RCZURFrPJQ pg/server  -- EngineAuthSpi --> org, database, and role metadata
+Ovb24wph7u8YlJNHW9nj-Q +-- SqlSessionSpi      simple queries, extended queries, execution, and rollback
+TQvqmRUUXjhFhcydLSCy_A +-- ReplHandlerSpi     replication=database commands and CopyBoth streams
+j9puHgaNvpb1sY_XsgqlVw ```
+iUrIKrHswjB6CuBcMafQ4Q `Server<S, R, A>` is generic over three SPIs: `S` executes SQL, `R` handles replication, and `A` parses login metadata and validates connection quotas. `SessionOpenSpi` additionally creates instances of `S` and `R` after authentication succeeds.
+8NAPGh81KjkuJKL8MLiSPw `Server::stat()` returns the `ServerStat` for this core, where `active()` is the number of registered sessions and `idle()` is the number of parked connections. Both are `Cell` counters that the management side on the same reactor can read directly.
+rWmXXt6l46jc532WYJvrlA # Graceful shutdown
+ki2v6iIVNX_MinGlAJ8KOQ After `stop` is triggered, the acceptor task exits. `Server::run` proceeds as follows:
+tsu2vxYqwU9sJfBqJTrEqw It takes each connection from the idle table, sends `FATAL 57P01` (`terminating connection due to administrator command`), then closes and releases the slot;
+6Z-hqVJswKEbjlWelqWq-Q It waits up to `ServerCfg::shutdown_grace` (default 30 seconds) for active sessions to complete;
+7Ze5Igejh8aUS6wrkwa_Qg On timeout, it calls `CancelRegistry::abort_all` on still-registered sessions to cause their executors to roll back;
+0IXLoA3zKx3HgRirEIuGYw Sessions waiting between frames also listen for abort tokens, so shutdown or cancellation can wake them to perform a rollback first. Sessions that remain blocked are then canceled by the task handle, ensuring that shutdown does not wait indefinitely.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+sruwU69GeZ77mDRd8JLUyg use anydb_pg_server::{Server, ServerCfg, SessionOpenSpi, TlsMode};
+NJbWGYxTv5aZqxJjTb1QGw // Construct once per core; CancelCfg is optional and used for cross-core CancelRequest.
+0K8IsBv_eJjrqWkIulqXuA fn start<A, O>(auth: A, open: &mut O, listener: anydb_pg_net::Listener)
+5dRZB98uSaWDrzu5e0WGCw where
+TgjknETVVa2RnvUXbtTjfw A: anydb_engine_spi::EngineAuthSpi<Lookup = anydb_pg_proto::AuthLookup>,
+ZBeRcbF5PiLE0EcXwjh9LA O: SessionOpenSpi,
+uH0fRyfueVbLZo9bPBR85Q let cfg = ServerCfg {
+S77J5x6oEuobzR5evWldhg tls_mode: TlsMode::Allow,
+Y809DxoahCycgHswYgn4HQ default_org: Some("acme".into()),
+HEBJXIjv9p7GcQz9P-EeEQ ..ServerCfg::default()
+41in6NwZOPTUbl1698XErw let net = cfg.listener_cfg(anydb_pg_net::NetCfg::default());
+55T_KlByW_A1dhyeJPUdIA let mut server = Server::new(cfg, auth, None).expect("server");
+ExCcfkKcbh-i6bW6psRZMg // The caller configures and binds the listener using net; see examples and integration tests.
+BE6G7Kalcd-fws8JA5AXEA let _ = (server, listener, open);
+j9puHgaNvpb1sY_XsgqlVw ```
+2UUG-2G2Qu5ErGyAeQ2Tzg `ServerCfg::listener_cfg` converts `Disabled` into "no certificate, `SSLRequest` replies with `N`," and postpones rejection for `Require` until the startup packet stage, allowing the server to return `28000` to the client rather than disconnecting immediately.
+nTdBwhl3-ML0avhjaUirTw # Startup and login
+HI37HoiS1tJTFlw2z6A7GQ `StartupMessage` supports `user`, `database`, `options`, `org`, and `replication=database`.
+UrPZIU08iIWJHdnop1glRA The major version must be 3; if the minor version exceeds 3.2, it falls back to 3.2 and first sends `NegotiateProtocolVersion`. Unknown startup parameters beginning with `_pq_.` are also reported through this message, allowing clients to determine which protocol extensions were not accepted.
+GwldCMDmflgGCwWh983fEw Org sources are resolved in priority order:
+-yDqhjO7oIOUw97rsWvKWw `<org>.domain` from TLS SNI;
+rV7wjEHPubD425bXSQdT7Q `options -c org=...` or `-c anydb.org=...`;
+D-IyFhg08DEC2QMkQy1xwQ A composite role name `<role>@<org>`;
+E99ObK3eant9sDCmDss_IQ The default org configured for single-org or embedded deployments.
+-L7KU-KIKZ6_dCHcWxLOsA `EngineAuthSpi` returns the org-isolated role, database, and timeout limits by `(org_id, name)`. It then validates `min_nonzero(org.max_conn, database.max_conn, role.conn_limit)` and returns `53300` if the limit is exceeded.
+3X1SD5v1fDf1BkiMp2OwVg Authentication always uses SCRAM-SHA-256, with the verifier taken from the role's `OrgRole.credential`. If the role's `rolvaliduntil` (`OrgRole.valid_until_us`) has expired, the connection is also rejected with `28P01`; clients cannot distinguish this from an incorrect password. On success, the server sends, in PG 19 order, `server_version=19.0`, `server_version_num=190000`, the encoding, `DateStyle`, `TimeZone`, `integer_datetimes`, `standard_conforming_strings`, and `is_superuser`, followed by `BackendKeyData` and the first `ReadyForQuery`.
+HxwP4bZoWz2jqb8YHqUo9w `SessionIdentity` is written once during authentication and shared between active and parked sessions as an `Rc<SessionIdentity>`. The database name it contains is a bare name, matching `pg_database.datname` in the catalog.
+oDkyJEqx7JkcYKT7JCCaYQ # Query protocol
+6zdPETjnKKiW25x_QpOsEg Simple queries are split on top-level semicolons using the `anydb_parser` tokenizer, so semicolons inside quoted strings, dollar-quoted literals, comments, or escaped strings are not mistakenly split. An error in a single statement stops all subsequent statements.
+29Ls1ItomFCnRWxUXKBarA Extended queries support `Parse`, `Bind`, `Describe`, `Execute`, `Close`, `Flush`, and `Sync`. On error, packets are ignored until `Sync` is received; when `Execute` reaches `max_row`, it returns `PortalSuspended`.
+fBSb6RMCFj3b-TAg1Hwugw `SET TRANSACTION SNAPSHOT '<id>'` returns `25001` outside a transaction block and, inside a transaction, delegates to the executor to associate a cluster-wide snapshot.
+Cguu-FIpHAw5A1VLsFFIRQ # Replication dispatching
+GKbkqmISj_SErvyI1_xvkA `replication=database` connections are not fully handed off to the replication layer. Each simple query fragment is first checked to see whether it is a replication command: `IDENTIFY_SYSTEM`, `CREATE_REPLICATION_SLOT`, `START_REPLICATION`, and similar commands are routed to `ReplHandlerSpi`, while the rest remain SQL. The same connection can sequentially execute `BEGIN`, `COPY ... TO STDOUT`, and `START_REPLICATION` to accommodate `CreateSubscription` and tablesync in PG 19.
+m-OasthylQrBMem_GEyI8Q The stream returned by `START_REPLICATION` is encoded as `CopyBothResponse`, `CopyData`, `CopyDone`, and `CommandComplete` messages, while simultaneously reading `StandbyStatusUpdate` messages sent by the subscriber.
+My8QI8IVbI9kQ1uCi7B_9A # Timeout
+mTbGWrr4nz85btMC2wNc_w All five GUCs are computed by `EffectiveTimeout::resolve(session, org, database, role)`, with each layer taking the minimum non-zero value. `0` merely indicates that the layer has no setting; it cannot disable the upper-layer limit. There is no global runtime hard ceiling.
+LAPmxY6VecDhCMEhr7Ibhw | GUC | SQLSTATE | Level |
+Dnztq9pVk0Ivb7N-2r31Wg | `statement_timeout` | `57014` | ERROR |
+XpuFXxWpy9Z3OXJvtCM2Xw | `lock_timeout` | `55P03` | ERROR; timed only during actual lock waits, takes precedence when expiring simultaneously with a statement |
+KmtCbUp2f_ecys1X0OqVBA | `transaction_timeout` | `25P04` | FATAL |
+2XJLh7-CBPRVkfTcISaK8g | `idle_in_transaction_session_timeout` | `25P03` | FATAL |
+fU8NInv_Oe1os7wjv-nGhQ | `idle_session_timeout` | `57P05` | FATAL |
+_lmPrnkiH26bBgUxXbG3yg Timeouts, cancellations, and disconnections all trigger `AbortToken` first, then invoke `abort_and_rollback()` to release pessimistic locks and uncommitted transactions.
+u2pwoiu-e__Sx8UYZUBshw Limits for org, database, and role are written into the immutable `SessionIdentity` at login; after each `SET`, values are re-resolved against these limits. An authenticated connection must log in again to detect post-hoc downward adjustments to metadata limits.
+FRVXyuiHme7Bw7wMb7CdDA The session also exposes `anydb.on_conflict_defer_autoid` (default `on`), answered directly by `SET`, `SHOW`, and `RESET`.
+ABAf5oAOfJxQVGEFJ_vaiA # Idle Connections
+h4YTUbpqLV0JUjhnwzF1Tg A session dehydrates when it is in `ReadyForQuery('I')` and both read and write buffers are empty:
+3SEG9ZsXEa1rEGPmc8rzlw The socket, together with a compact `PgIdleSession`, is parked in `anydb_net::IdleConnPool`. This structure is capped at 112 bytes; authentication info is shared via `Rc<SessionIdentity>` without duplicating identity.
+j0C746TJn40Eb4opkUa6SQ Parked connections do not retain executor tasks, timers, or active cancellation registrations; only the abort source and a fixed-length key are kept in `IdleCancel`.
+lWtkoI6Sh6c6w5aSCBFZjg `GucDelta` and `PrepTable` are held on demand via `Box`; during deep sleep they are serialized into `DehydratedOverlay` and decoded back on restore.
+jCwkeLQXGCnV9jzMNMnOmA Once per second a coarse scan enforces `idle_session_timeout`; on a match the connection is reclaimed and `FATAL 57P05` is sent.
+ue9ox2CVwukqM6sccjZJaw When the connection becomes readable again it is retrieved from the idle set, the executor is reopened, GUCs and named prepared statements are restored, and message processing resumes. Both the retrieval and close paths reuse the listener's `StreamCfg` rather than falling back to defaults.
+R7_VE-pITJ0kDgfLGBhVDg Local sockets have no parking path, so `ServerCfg.idle_park` is automatically disabled for them and the session stays active.
+ZQANZB8B5W1FbI6RCw7o6w # Cancellation
+HJNITc_F350N6jvSAyNOlQ Active connections store a fixed-length MAC of the key in `CancelRegistry`. Protocol 3.0 uses a 4-byte key; protocol 3.2 uses a derived 16-byte key. All verification is constant-time.
+pU-sFqL-U8qVBsMFUh5Pig Idle connections do not retain a `CancelRegistry` entry; they keep only a parked item containing the abort source and a fixed-length key. When a `CancelRequest` arrives, the key is re-derived and compared using `pid`, `conn_epoch`, and protocol version. The cancellation is dispatched via `CancelHub` to the core the connection is pinned to, waking the waiting statement. Parked connections receive `57014` on the next scan and are closed.
+BiXJHnsiDGhWZ1BjyiwluA # Transport Security
+SbuS3n0L-9jxp-VcGtoONQ `Disabled`: no certificate; `SSLRequest` is answered with `N`, plaintext is accepted.
+AeKeDo-yftvPz9kFeGDmew `Allow`: the same listener accepts both plaintext and TLS, supporting PG 17's direct-TLS `0x16` start byte and kernel TLS offloading.
+ZpjIM55fAxSXuA9QRG4fIA `Require`: a plaintext startup is rejected with `28000`; an org's `require_tls` also returns `28000`.
+dZr_E7fcu4fznktXAfu2nw SNI is passed in by the transport integration layer at `serve_conn` time. The current `pg/net` listener does not expose SNI; production entry points route via the default org or `options`/composite role names; tests pass SNI directly to override priority.
+-HuqRz9hpjSPBXRYoDRO-Q # Tests
+b4iyddVpJvmAZF_GQkwbjg Integration tests use real loopback TCP and TLS connections and implement mock executors for three SPIs:
+eS5lrhko7_qa0SemD-cHHw startup, parameter bursts, `user@org`, `options`, SNI, SCRAM, and `28P01`;
+-vMbhSa5Ov5t6Oo-NIcKOg multi-statement stop-on-error, full `ErrorResponse` fields, extended-query `'E'` state with `Sync` recovery, `PortalSuspended`;
+PqbstrgRRK6Hn_vqCMrf9A interleaving SQL and replication commands on the same `replication=database` connection;
+BREuYBksYZWXxAbzwKbc9w all five timeouts, org limits and zero-value bypass, FATAL close;
+NzPY9l9RPNALV36P3Ej9Sw both active and parked paths for `CancelRequest`, wrong key, protocols 3.0 and 3.2;
+4L99_SYObKw5LBOLcM-KCw parking and reclaim in `IdleTcpSet`, GUC and prepared-statement restoration, deep-sleep page serialization;
+fpfRkYN5HgkS2EJcM64lXw TLS upgrade, direct TLS, and `Disabled` answering `N`.
+EIT5NAcnDpRvwVUvmF0sLw Run:
+GnmLvQW5ugSKK6rcLVfdxw ```text
+UwfpPzKOTsWMiMUi6FYfnA cargo nextest run -p anydb_pg_server
+j9puHgaNvpb1sY_XsgqlVw ```

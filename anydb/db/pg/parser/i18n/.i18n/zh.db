@@ -8049,3 +8049,100 @@ YvG5cVHH9G1ZdYhPhU4pFg Ma bhios an doimhneachd snàithleach nas àirde na `Parse
 KZ03lSRzFBRNjBKyny9bqw # Geataichean tilleadh
 WrK2XmGqqOwiE-RWDIaPlA Leughaidh deuchainnean amalaichte a h-uile seata Tier-1 bho `tool/pg_manifest.json` agus parsaidh iad gach abairt ann an `pg/src/test/regress/sql` fa leth.
 r6GefMKdDbowNeEP2MFlRQ Seachain dìreach na h-eisimpleirean àicheil aig a bheil an comharra `expected` mar mhearachd, a bharrachd air pìosan suidheachaidh nach tèid a chur chun an t-seirbheis leithid leudachadh chaochladairean psql (`:name`) agus bufairean ceist `\p`/`\r`; cha bhi mearachd pharsaidh sam bith aig a h-uile abairt Tier-1 eile.
+@README.md/en/hDawii0l8oRRvKPSaojwRg
+So-9PL_eSEixo_q0ideKQQ # anydb_parser
+30Pcr7RY5rJ10zjZW5_TNQ PostgreSQL 19 SQL frontend: single-pass DFA lexer, flat `AstArena`, and recursive descent parser.
+XT8CKw5DNsynsV7tp9QIiQ Covers queries, DML, DDL, privileges, transactions, diagnostic statements, multi-org extensions, and logical replication commands, with extended integer types from `i8`..`u128` and `$n` / `:name` parameters.
+nzTDQtqww3iDbezi9DgkEA Identifiers and literals are borrowed directly from source; keywords are classified via a compile-time `phf` table. Statement, expression, and clause nodes reside in a contiguous node pool addressed by `StmtId`, `ExprAstId`, and `NodeList`; no individual node allocates a `Box` or nested `Vec`.
+BToVobQvOJ2eIicmbQg8UA # Usage
+nH3SwAK-AVz5OByyrF87yg Parse a query and inspect CTEs and set operations:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+xIQtFSKkx1Phwo0IQynpJQ use anydb_parser::{Node, SetExpr, parse};
+7dRLdUVQWs_Cu8VG6hNc0Q fn main() -> anydb_parser::Result<()> {
+msr6QcVxgweGFZO46RUymw // Parse a recursive CTE
+rrksPbxSt7XBC5RwU1Ni9Q let parsed = parse(
+G-oDNJH7azAxpqzEIH1tQQ "WITH RECURSIVE t(n) AS \
+JDnEyRk2zU2bJfNIHqxovA (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 5) \
+WARPNdMITNi9z9wIr1wrAA SELECT * FROM t",
+DZldhuqbawPnyWcbsWnCcA let stmt = parsed.stmt(parsed.stmt_li[0]).as_select().unwrap();
+v7dY6b65QuJU1A4vTNa61w assert!(stmt.with.as_ref().unwrap().recursive);
+OAJhXnVVmCXMhyH6f4Weew let Node::SetExpr(SetExpr::SetOp { all, .. }) = parsed.arena.node(stmt.body) else {
+9YcZkSqmoGuCwcT8HCULQw unreachable!();
+8Z5581nJigL5HJkLFA5TBA assert!(all);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+lKJJrqjI-VF3kyXkOtMH5A Parse DML and inspect conflict handling and `RETURNING`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+NeRQ--fpgzarUIgbXFURRg use anydb_parser::{Stmt, parse};
+7dRLdUVQWs_Cu8VG6hNc0Q fn main() -> anydb_parser::Result<()> {
+1SDROV7ZmaeV9B_OMoelxA // Multi-row VALUES, ON CONFLICT, and RETURNING
+rrksPbxSt7XBC5RwU1Ni9Q let parsed = parse(
+PprIK1jf9tHdseHtNsz0Hg "INSERT INTO t (a, b) VALUES (1, 2), (3, 4) \
+FgkO7heT1wNJmgJ0OPCtFA ON CONFLICT (a) DO UPDATE SET b = excluded.b RETURNING *",
+AhGWDCNuFUZCvHCJm6Wv4w let Stmt::Insert(insert) = parsed.stmt(parsed.stmt_li[0]) else {
+9YcZkSqmoGuCwcT8HCULQw unreachable!();
+WQ8pRmdK5lg4zZjRMEyGTw assert!(insert.on_conflict.is_some());
+kte3CUs-lVGk3vJoMyqa7A assert!(!parsed.arena.list_slice(insert.returning_li).is_empty());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+jZDvfOOnE3beCiONWUVHjA Use `parse_expression` when parsing expressions only:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+gmHJl3vcgnvmgTdEWEN4Bg use anydb_parser::{Expr, parse_expression};
+7dRLdUVQWs_Cu8VG6hNc0Q fn main() -> anydb_parser::Result<()> {
+zBkIUmhW105s9v5ht4Ck3g // Extended types and named parameters
+OJ_stBwmA0Vv5yc58j2P5A let (arena, id) = parse_expression("a::u64 + :delta")?;
+EdraOjr0yyYttuTkbjsAtQ let Expr::Binary { op, .. } = arena.expr(id) else {
+9YcZkSqmoGuCwcT8HCULQw unreachable!();
+stCZYoQIFoNqmED6dKx0Xg assert_eq!(op.as_str(), "+");
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+i9iGxhn6vc8fsVWL9GnU2Q # Statement Coverage
+UN_SRlMfWUGAUU-740jNIQ Queries and data manipulation:
+dlufdz5V8dh1NWutUB7RRA `SELECT`: `WITH [RECURSIVE]`, set operations, grouping sets, windows, `ORDER BY`/`LIMIT`/`FETCH`, row locking, `FROM` functions, `WITH ORDINALITY`, and `ROWS FROM`.
+ZyIv_ZSMirrdFR74fziqow Vector operators `<->`, `<=>`, `<#>`, `<+>` are parsed with generic operator precedence and may appear in target columns, `WHERE`, and `ORDER BY`.
+JTyQzDee3qoE4sUNl_2P1g `INSERT`: multi-row `VALUES`, `INSERT ... SELECT`, `DEFAULT VALUES`, `OVERRIDING`, `ON CONFLICT ... DO UPDATE/NOTHING/SELECT`, `DO SELECT [FOR UPDATE|NO KEY UPDATE|SHARE|KEY SHARE] [WHERE ...]`, `RETURNING [WITH (OLD AS ..., NEW AS ...)]`.
+gq0lmIAkrNrd7QBJbaqn5Q PG 19 `DO SELECT` syntax gating: a missing `RETURNING`, a missing arbitration target, or a `RETURNING WITH` alias conflict all return `42601` at parse time; when only one side is rewritten, an explicit alias that collides with the default `old`/`new` on the other side also raises an error.
+o1tb9WAhcswAFaf37GT6Aw `UPDATE`: `SET` assignment, `FROM`, `WHERE CURRENT OF`, `RETURNING`.
+MRRoWeaFPyrxuC1y9TqO4A `DELETE`: `USING`, `WHERE CURRENT OF`, `RETURNING`.
+AaX1PUqVdwufmQxvsNLxdA `MERGE`: `WHEN MATCHED`, `WHEN NOT MATCHED [BY SOURCE]`, join source, `RETURNING`.
+oI5AHuCQesrsiFlOeYup0w `COPY`: `FROM`/`TO`, `STDIN`/`STDOUT`/path/`PROGRAM`, query source, and all option forms.
+DoqM54T-gnVJx97IM5QNCQ DDL and privileges:
+cq4Ra5X_qFEQ8RoreeGP0A `CREATE/ALTER/DROP ORG`, `USE ORG`, and session parameters such as `org` via `SET`/`SHOW`/`RESET`.
+JhH78PTCoOuun9DgqRQFoA `CREATE/ALTER/DROP DATABASE`, `SCHEMA`, `TABLE`, `INDEX`, `VIEW`, `MATERIALIZED VIEW`, `SEQUENCE`, `TYPE`, `DOMAIN`, `ROLE`, `USER`.
+n9erg6Dla_PcoAhtz7wMoA Column constraints, table constraints, primary/foreign keys, `CHECK`, `DEFAULT`, `GENERATED ... AS (...)` with `STORED`/`VIRTUAL`, `UNIQUE NULLS [NOT] DISTINCT`, and identity columns.
+Cdfyhsp1pZ2w7PubY_k5gQ `INDEX` with `UNIQUE`, `CONCURRENTLY`, `INCLUDE`, partial indexes, and access methods, including the `vector_l2_ops`, `vector_cosine_ops`, and `vector_ip_ops` operator classes for `hnsw`/`ivfflat`.
+y4fuINuYE3v6B5EzpaDj_Q `CREATE/ALTER/DROP PUBLICATION`: `FOR ALL TABLES`, `FOR TABLE` (column list and `WHERE`), `FOR TABLES IN SCHEMA`.
+hY5n_912inNA-sz5wfumoQ `CREATE/ALTER/DROP SUBSCRIPTION`: connection string, publication list, `REFRESH`, `ENABLE`/`DISABLE`, and options.
+xwRE-sa2kd-ZWbrva9EKFQ `GRANT`/`REVOKE`, `TRUNCATE`, `COMMENT ON`, `LISTEN`/`NOTIFY`.
+n9gkHYzCMSspGRgp8LwqtQ Row-level security: `ALTER TABLE ... ENABLE/FORCE/DISABLE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`.
+cq3si8geAmMFxSVBbin87Q `CREATE/DROP TRIGGER`, `CREATE FUNCTION/PROCEDURE ... LANGUAGE sql`.
+twl4Ryyz-rdrJBVS4H6SwA Control and diagnostics:
+ZEgAQHI2Zf2VKL0hJ4vlRQ `BEGIN`/`START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `ROLLBACK TO`.
+2KAe72VP4diA2u8inG_uIw `PREPARE`/`EXECUTE`/`DEALLOCATE`, `SET`/`SHOW`/`RESET`.
+zrKRI_FNbyeJLifnmqtQWw `EXPLAIN` with `ANALYZE`, `BUFFERS`, `VERBOSE`, `COSTS`, `SETTINGS`, `WAL`, `TIMING`, `SUMMARY`, `MEMORY`, `SERIALIZE [TEXT|BINARY]`, `TIKV`, and `FORMAT` options, as well as `DO $$ ... $$`.
+oP24EdG0P2q62F5Xyt0mzw Utility statements: `VACUUM`, `ANALYZE`/`ANALYSE`, `CALL`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`, `UNLISTEN`, `DISCARD`.
+vfGWYPKDrI_hXV0zg17anQ PostgreSQL statements not individually modeled (e.g., `REINDEX`) retain their keywords and scope as `Stmt::Generic` after passing bracket-matching validation; invalid statements beginning with an unknown word or a number are rejected as errors.
+mvuWOSXoelbqSWgmbc90ig The walsender text replication protocol is parsed through a dedicated entry point that bypasses the SQL lexer, covering `IDENTIFY_SYSTEM`, `TIMELINE_HISTORY`, `CREATE_REPLICATION_SLOT`, `DROP_REPLICATION_SLOT`, and `START_REPLICATION`.
+chuYXfB1PfdE_QTkVw4REw # Interfaces
+NHhuLBOAzIABqlWeTYMDRA # Entry points
+ZLuMAWjlS7ahSBHlzdGxqw `parse`: Parses multiple `;`-separated statements and returns a `Parsed` (an `AstArena` plus a list of top-level `StmtId`s).
+XZeG_P_dvjD37JK8csbGfg `parse_with`: Parses multiple statements according to `ParseOpt`; the recursion depth limit can be lowered.
+pCm5hFP423qINoJF_BmHLQ `parse_expression`: Parses a single expression and returns the arena and an `ExprAstId`.
+ctom5Z07Q8CD936qygh-Aw `parse_expression_with`: Parses a single expression according to `ParseOpt`.
+XsZnuS85SsDh778QXFqyYQ `parse_replication_cmd`: Parses a walsender replication command and returns a `ReplicationCmd`.
+-IGcjtcJ-usxim5e466n3A `Lexer`: Emits `Token`s one at a time.
+Ynle6vbZ0tkNFiExAyx_GQ `lookup`: Queries the compile-time keyword table.
+R_Yz3DoCoFQAwz-CTHTaqQ # Node pools
+gtNq1QqFqB6FspV-1e0D4A `AstArena`: A single node pool and sub-node link pool; `push`, `push_expr`, `push_stmt`, `push_list`.
+nIYDkfu9yooM41Gyxk5d9A `StmtId`, `ExprAstId`, `NodeId`: `u32` index handles; `Span` records a byte range.
+YdJKYDKqIMCsBBUnRtGApg `NodeList`: A contiguous sub-node range; `list_slice` and `list_iter` require no allocation.
+ff4j0VKi-IioNDwOUfH-hA `Stmt`: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Copy`, `Create`, `Alter`, `Drop`, `Grant`, `Truncate`, `Comment`, `Transaction`, `Prepare`, `Execute`, `Deallocate`, `Set`, `Show`, `Reset`, `Explain`, `Do`, `UseOrg`, `Vacuum`, `Analyze`, `Call`, `RefreshMaterializedView`, `Unlisten`, `Discard`, `Listen`, `Notify`, and `Generic`.
+Zv6pTa-MJO-0JQ2UROvIIQ # Expressions
+410c-l_t5GEtoN1WG2z9yA `Expr`: Column references, literals, parameters, unary/binary operations, `IS`-family predicates, `BETWEEN`, `IN`, `LIKE`, `SIMILAR TO`, `OVERLAPS`, casts, subscripts, field selection, function calls, `CASE`, arrays, row constructors, subqueries, `EXISTS`, `COLLATE`, `AT TIME ZONE`, and `DEFAULT`.
+k3wUNYWUfKDHHmr5ESLeFw `TypeName`: Qualified names, type modifiers, array dimensions, and the parsed `SqlType`.
+DWorwFxwdSUaESOVNy-3aQ # Diagnostics
+NRhs0Tg8SKFM4Jb1XCqsPg `Error`: Category, message, line, column, and byte offset; `sqlstate` returns `42601`, `54001`, or `22025`; `to_pg_diag` includes the online position.
+YvG5cVHH9G1ZdYhPhU4pFg If the nesting depth exceeds `ParseOpt::max_depth` (default 192; a zero value restores the default), `stack depth limit exceeded` is returned.
+KZ03lSRzFBRNjBKyny9bqw # Regression gate
+WrK2XmGqqOwiE-RWDIaPlA Integration tests load all Tier-1 suites from `tool/pg_manifest.json` and parse every statement in `pg/src/test/regress/sql` individually.
+r6GefMKdDbowNeEP2MFlRQ Only negative examples marked as errors in `expected`, and fixture fragments that are never sent to the server—such as psql variable expansions (`:name`) and `\p`/`\r` query-buffer commands—are skipped; all remaining Tier-1 statements must parse with zero failures.
