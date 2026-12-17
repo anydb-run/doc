@@ -57,9 +57,26 @@ async fn main() -> Result<()> {
 
 ## 停用与恢复
 
-平台调用 `client.stop_org(17, 42).await?` 停用，调用 `client.resume_org(17, 42).await?` 恢复。只更新组织主记录。用户名、密码、计算组和引擎授权保持不变。恢复不会解禁原本停用的登录。
+平台调用 `client.stop_org_account(17, 42, &identity).await?` 停用绑定组织，同时冻结对应管理账号并断开旧连接；调用 `client.resume_org_account(17, 42, &identity).await?` 恢复。停用只停访问，不停止数据库进程或删除数据；用户名、密码、计算组、引擎授权、历史账单和用量保持不变。恢复前重新核验组织为启用状态，只恢复因组织停用而冻结的账号，个人撤销或停用的账号保持禁用，不会批量解禁。冻结状态记录在管理库 `account:frozen` 哈希（登录名到组织号）；只有冻结操作实际禁用了启用账号时才写入，重复冻结保留标记。恢复只在该标记匹配当前组织号时启用账号并清除标记。组织号与停用结果不一致时返回 `Error::Org`，参数为零返回 `Error::Id`；重复停用、恢复和重试结果一致。
 
-调用成功表示状态已提交。工作核收到变更通知后终止旧连接。不同节点之间可能有传播延迟。独立管理库和用量库的只读账号需另外撤权。
+只更新目录时仍可调用 `stop_org`、`resume_org`；独立部署的管理库和用量库账号需随后用 `freeze_org_account`、`restore_org_account` 冻结或恢复。管理账号生命周期如下，开户、轮换、撤销和删除均按持久组织号与已绑定登录名操作，登录名不生成或解析组织号：
+
+```rust
+use anydb_admin::{AdminExt, OrgIdentity, error::Result};
+
+async fn manage_account(admin: &hivk::Client) -> Result<()> {
+  let identity = OrgIdentity::new(42, "tenant-reader");
+  admin.open_org_account(&identity, b"first-password").await?;
+  admin.rotate_org_account(&identity, b"second-password").await?;
+  admin.revoke_org_account(&identity).await?;
+  admin.delete_org_account(&identity).await?;
+  Ok(())
+}
+```
+
+- `open_org_account` 校验组织处于启用状态后安装只读视图权限和凭据、清除旧冻结标记，并断开同名旧会话；`rotate_org_account` 仅替换已存在账号的凭据并终止旧会话，冻结中的账号保持冻结和标记；`revoke_org_account` 清除凭据、权限和冻结标记并拒绝重连；`delete_org_account` 删除账号记录和冻结标记，保留 `usage`、`bill`、`payment` 历史记录。
+- 组织停用时先用 `stop_org_account` 或 `stop_org` 加 `freeze_org_account` 冻结账号并断开旧连接。`restore_org_account` 和 `resume_org_account` 重新读取组织状态，只恢复 `account:frozen` 标记匹配当前组织号且保留凭据的账号；个人 `ACL SETUSER ... off` 禁用的账号、已撤销和已删除账号不会被恢复，开户、轮换和删除也不能让同名重建继承旧标记。保留的内置账号 `default`、`policy`、`platform`、`publisher`、`biller` 不能被覆盖或删除。
+- 调用成功表示状态已提交。工作核收到变更通知后终止旧连接。不同节点之间可能有传播延迟。独立部署的管理库和用量库需调用上述生命周期方法冻结和断开旧连接。
 
 ## 用户与授权
 
@@ -135,7 +152,7 @@ SADD cpu:user:42:7 2
 
 ## 查看组织用量
 
-用 `AdminExt::set_org_password(login, password)` 安装组织视图只读凭据。账号名由调用方给出，不包含也不解析组织号；组织号始终保存在服务端目录的角色与用户绑定中。下例读取 UTC 自然月的数据库清单，环境变量 `ANYDB_ORG_ID`、`ANYDB_ORG_LOGIN` 和 `ANYDB_READER_PASSWORD` 分别提供目录核实的组织号、登录名和只读密码。
+平台用 `AdminExt::open_org_account(&OrgIdentity::new(org_id, login), password)` 按持久组织号与已绑定登录开户并安装组织视图只读凭据，后续用 `rotate_org_account`、`revoke_org_account`、`delete_org_account` 轮换、撤销或删除。账号名由调用方给出，不包含也不解析组织号；组织号始终保存在服务端目录的角色与用户绑定中。下例读取 UTC 自然月的数据库清单，环境变量 `ANYDB_ORG_ID`、`ANYDB_ORG_LOGIN` 和 `ANYDB_READER_PASSWORD` 分别提供目录核实的组织号、登录名和只读密码。
 
 ```rust
 use std::{
@@ -181,7 +198,7 @@ async fn main() -> Result<()> {
 }
 ```
 
-- `Reader::connect` 使用显式身份映射连接，并用管理视图 `HGET org <组织号>` 核对服务端认证身份。组织号错误、登录未绑定、平台或策略凭据、物理键及跨组织访问都会被拒绝。组织只读账号仅允许 `HGET`、`HMGET`、`HSCAN` 读取组织视图键 `org`、`db`、`user`、`db:<库号>:user`、`user:<用户号>:db`、`usage:<年月>`、`usage:<年月>:user:<用户号>`、`bill:<年月>`、`payment:<年月>`，不授予 `usage:<组织号>:<年月>` 等物理键范围。
+- `Reader::connect` 使用显式身份映射连接，并用管理视图 `HGET org <组织号>` 核对服务端认证身份。组织号错误、登录未绑定或已停用、凭据错误、平台或策略凭据、物理键及跨组织访问都会被拒绝。管理账号生命周期中，不存在、已停用或与身份不匹配的组织返回 `Error::Org`，缺失或已撤销的账号返回 `Error::Account`。组织只读账号仅允许 `HGET`、`HMGET`、`HSCAN` 读取组织视图键 `org`、`db`、`user`、`db:<库号>:user`、`user:<用户号>:db`、`usage:<年月>`、`usage:<年月>:user:<用户号>`、`bill:<年月>`、`payment:<年月>`，不授予 `usage:<组织号>:<年月>` 等物理键范围。
 - `scope.query("pg", 1)` 指定引擎和库号。用 `usage` 点查或 `usage_li` 批量读取。未登记返回空，已登记但未确认时 `Database.usage` 为空，两者均不同于用量为零。
 - 设置 `Scope.user` 后可查用户明细。需要核对整库清单和确认时间时使用 `confirmed_user`。分页结果按引擎和库号去重，普通扫描不保证跨页快照一致。
 - `as_of_ms` 是统计截止时间。`cpu_us` 是月累计 CPU 微秒数，排除网络等待。`storage_byte` 是当前逻辑容量，`storage_byte_day` 是月累计字节天数。整库和用户明细不能重复计费。
