@@ -125,3 +125,21 @@ async fn main() -> Result<()> {
 ## 发布快照
 
 后台使用独立身份调用 `UsageExt::publish_database`，提交可信回执、账期和按用户号排序的完整累计读数。先写变更明细，再确认整库。每库由一个发布者负责，失败后先重试同一批。当前容量允许下降，累计 CPU 与字节天数不能倒退。定价、货币转换和扣款由接入方处理。
+
+## 验证管理接口
+
+从 AnyDB 仓库根目录运行。基础测试只需 `valkey-server`，使用临时套接字，不占用 TCP 端口。带参数的测试还需要 `valkey-cli`。可通过 `VALKEY_SERVER` 和 `VALKEY_CLI` 指定路径。
+
+- `./app/admin/test.sh` 检查分组、只读权限、用量快照与对账。
+- `./app/admin/test.sh --policy` 只验证服务读取计算组策略。
+- `./app/admin/test.sh --tikv` 只验证管理命令、开库与登录。
+- `./app/admin/test.sh --ledger` 只验证从用量写入到只读查询的流程。
+
+完整检查共用一次临时 TiKV 启动。先准备本地 Docker 镜像 `anydb/pd:latest` 与 `anydb/tikv:latest`，再运行以下命令。
+
+```bash
+cargo build -p anydb_srv --bin anydbd --all-features
+./app/admin/test.sh --all
+```
+
+开库测试默认使用 `target/debug/anydbd`，也可设置 `ANYDBD_BIN`。临时集群退出后自动清理。设置 `ANYDB_TEST_PD` 会改用指定集群并保留写入的数据，只能指向测试环境。

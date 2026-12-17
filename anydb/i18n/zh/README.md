@@ -90,8 +90,23 @@ cargo build -p anydb_srv --no-default-features --features pg
 target/debug/anydbd --mock --worker-core-cnt 2
 target/debug/anydbd --config anydb.nt
 ./sh/clippy.sh
-./test.sh
 ```
+
+### 运行测试
+
+在仓库根目录运行 `./test.sh`，启用全部功能，执行常规测试并汇总失败项。开发时用 `-p` 选包、`--test` 选测试组，避免编译无关测试。末尾可加用例名片段。
+
+```bash
+./test.sh -p anydb_org --test directory
+./test.sh -p anydb_valkey_server --test access --test pipeline
+./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
+```
+
+Valkey 的权限、命令、网络、流水线和存储用例分别在 `access`、`command`、`network`、`pipeline` 和 `storage` 下。新增用例放进对应目录，在 `main.rs` 注册模块。需要独立全局分配器的测试单独编译。
+
+管理接口有独立的工作区，运行 `./app/admin/test.sh` 检查本地权限和用量读写。加入 `--all` 可同时验证真实开库、计算组和计量流程，需先构建 `anydbd`。
+
+### 配置
 
 配置文件采用 [NestedText](https://nestedtext.org/) 格式，并由 [serde_nt](https://crates.io/crates/serde_nt) 解析：
 
