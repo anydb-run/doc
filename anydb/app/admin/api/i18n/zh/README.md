@@ -1,6 +1,6 @@
 # AnyDB 组织管理接口
 
-复用 [hivk](https://docs.rs/hivk/) 的密码连接。平台管理组织、开库和分组。组织通过独立的只读凭据查有效组和每个数据库的用量。组织自主建库、用户授权和金额查询尚未开放。
+复用 [hivk](https://docs.rs/hivk/) 的密码连接。平台管理组织、开库和分组。组织通过独立的只读凭据查有效组和每个数据库的用量。组织管理员可自主建库、管理本组织用户与数据库准入，金额查询尚未开放。
 
 ## 创建数据库
 
@@ -60,6 +60,62 @@ async fn main() -> Result<()> {
 平台调用 `client.stop_org(17, 42).await?` 停用，调用 `client.resume_org(17, 42).await?` 恢复。只更新组织主记录。用户名、密码、计算组和引擎授权保持不变。恢复不会解禁原本停用的登录。
 
 调用成功表示状态已提交。工作核收到变更通知后终止旧连接。不同节点之间可能有传播延迟。独立管理库和用量库的只读账号需另外撤权。
+
+## 用户与授权
+
+组织管理员用 `OrgUserExt` 管理本组织用户、登录角色绑定和数据库准入。组织号取自登录身份，不接受客户端传入；示例只调用管理视图，不访问物理键，也不按登录名自行解析组织。
+
+```rust
+use std::env;
+
+use anydb_admin::{
+  OrgUserExt, connect,
+  error::{Error, Result},
+  valkey_verifier,
+};
+use hivk::Conf;
+
+#[hio::main]
+async fn main() -> Result<()> {
+  let admin_password = env::var("ORG_ADMIN_PASSWORD").map_err(|_| Error::Credential)?;
+  let verifier_password = env::var("ROLE_PASSWORD").map_err(|_| Error::Credential)?;
+  let mut conf = Conf::new();
+  conf.addr("127.0.0.1", 6380);
+  let admin = connect(conf, "admin@org-1", admin_password.as_bytes()).await?;
+
+  let user = admin.create_user("member", None).await?;
+  admin.bind_user_role(user, "valkey", 200).await?;
+  let verifier = valkey_verifier(verifier_password.as_bytes())?;
+  admin
+    .rotate_user_credential("valkey", 200, verifier.as_bytes())
+    .await?;
+  admin.grant_db(3, user).await?;
+
+  let mut cursor = 0;
+  loop {
+    let (next, page) = admin.db_user_page(3, cursor).await?;
+    for row in page {
+      println!("{} {} {}", row.user, row.name, row.enabled);
+    }
+    if next == 0 {
+      break;
+    }
+    cursor = next;
+  }
+  let db_li = admin.user_db_li(user).await?;
+  println!("{db_li:?}");
+
+  admin.revoke_db(3, user).await?;
+  admin.stop_user(user).await?;
+  admin.resume_user(user).await?;
+  Ok(())
+}
+```
+
+- `create_user` 返回稳定的正整数用户号。同名同专属库重试返回同一用户号；`Some(db)` 表示该用户是此库的默认用户。`bind_user_role` 绑定已有登录角色，`rotate_user_credential` 替换校验串并使旧会话失效，`grant_db` 与 `revoke_db` 幂等更新数据库准入。
+- `db_user_page` 读取 `db:<库号>:user` 视图，列出库授权用户；`user_db_page` 读取 `user:<用户号>:db` 视图，列出用户授权数据库。游标从 0 开始，返回 0 表示结束；`db_user_li` 与 `user_db_li` 汇总全部分页并按编号去重。库视图可能返回已停用库的空字段占位行，其 `status` 为 `Retired`。
+- 客户端在发送前校验正整数编号、引擎名 `pg`/`mariadb`/`oracle`/`valkey`（忽略大小写）和 1 到 1024 字节的校验串，失败返回 `Error::Id`、`Error::Engine`、`Error::Verifier` 或 `Error::UserName`；视图行字段或游标异常返回 `Error::Row`，同一编号分页内容变化返回 `Error::RowConflict`。
+- 服务端拒绝通过 `Error::Valkey` 返回并保留错误码，例如 `NOPERM`、`NOUSER`、`USEREXISTS`、`BINDING`、`NOROLE`、`NODB`、`OWNED`、`RETIRED`、`NAMEINUSE` 与 `TRYAGAIN`。跨组织读取、最后管理员停用和停用组织操作会直接失败，调用方不得当作成功继续。
 
 ## 计算组
 
