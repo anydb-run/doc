@@ -114,6 +114,7 @@ async fn main() -> Result<()> {
 
 - `create_user` 返回稳定的正整数用户号。同名同专属库重试返回同一用户号；`Some(db)` 表示该用户是此库的默认用户。`bind_user_role` 绑定已有登录角色，`rotate_user_credential` 替换校验串并使旧会话失效，`grant_db` 与 `revoke_db` 幂等更新数据库准入。
 - `db_user_page` 读取 `db:<库号>:user` 视图，列出库授权用户；`user_db_page` 读取 `user:<用户号>:db` 视图，列出用户授权数据库。游标从 0 开始，返回 0 表示结束；`db_user_li` 与 `user_db_li` 汇总全部分页并按编号去重。库视图可能返回已停用库的空字段占位行，其 `status` 为 `Retired`。
+- `org_user_page` 与 `org_db_page` 通过 `HSCAN user`、`HSCAN db` 分页读取当前认证组织的用户与数据库，`org_user_li` 与 `org_db_li` 汇总全部分页并按编号去重。游标绑定组织身份与视图名，篡改或跨组织游标会被拒绝；组织号始终来自已认证身份。
 - 客户端在发送前校验正整数编号、引擎名 `pg`/`mariadb`/`oracle`/`valkey`（忽略大小写）和 1 到 1024 字节的校验串，失败返回 `Error::Id`、`Error::Engine`、`Error::Verifier` 或 `Error::UserName`；视图行字段或游标异常返回 `Error::Row`，同一编号分页内容变化返回 `Error::RowConflict`。
 - 服务端拒绝通过 `Error::Valkey` 返回并保留错误码，例如 `NOPERM`、`NOUSER`、`USEREXISTS`、`BINDING`、`NOROLE`、`NODB`、`OWNED`、`RETIRED`、`NAMEINUSE` 与 `TRYAGAIN`。跨组织读取、最后管理员停用和停用组织操作会直接失败，调用方不得当作成功继续。
 
