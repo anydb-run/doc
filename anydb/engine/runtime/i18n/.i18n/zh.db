@@ -1,11 +1,11 @@
-$-G-f4LFyxhighK1uzo96sQ
+$9C1EKGwOOSi0f_nlHqY7uw
 3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
 fp9J474ANTjhyNsJL3NwBw 每核共享的协议无关集群运行时。PostgreSQL、MariaDB、Oracle 与 Valkey 前端共用这一层，避免任何一个前端反向依赖另一个协议包。
 eq8mcCBJFOGdFgRS14TjyA # 它解决什么问题
-PkxOD0IuR-mPB6jz8dUBEw 一个计算节点每核都需要解析 Keyspace、打开目录、读取租户与用量、订阅目录变更、推进 GC 安全点。这些能力与线协议无关，放在协议包内部会迫使引擎之间互相依赖。
+Inu935jWNwWVcm9QVx8PRA 一个计算节点每核都需要解析 Keyspace、打开目录、读取组织与用量、订阅目录变更、推进 GC 安全点。这些能力与线协议无关，放在协议包内部会迫使引擎之间互相依赖。
 6ZtM8491ZmXypb_VCqDtnA 本 crate 只保留协议无关部分：
 lImYUhdeR3QNzz0BM6Jtow 五视图 Keyspace 解析（`<prefix>_sys` 与四枚 `<prefix>_<engine>`）
-hD1eYpbldbeKAJ-Zwo2l1g 目录、租户平面与跨引擎用量汇总
+OBoJK-4CmRHg8-fGRMH4xA 目录、组织平面与跨引擎用量汇总
 1wAgmnmgOJQtJfHM0afjzQ 有序目录变更订阅与跨核失效投影
 4xpMdVmheSYlvTjLBeLOsw PD 安全点注册与目录 GC 队列推进
 -jA4sh3el9sVpw1769CQGg # 使用方式
@@ -22,38 +22,14 @@ mLWPn9po6F0NYnsxRWD0Yg 空特性：仅真实 TiKV/PD 路径
 5x5mWkVQmzWY3t2LvIarKw `mock`：启用进程内 TiKV/PD 模拟器，供测试与单机调试
 iAFhL5G6LL5JtXy7uOx6mQ `sql`：附带协议无关的 SQL 运行环境 `SqlRuntimeEnv`，供 SQL 方言前端复用
 G11kyflw1h78vtZ1BzjBPg `mock` 不会进入发布构建；`sql` 只引入执行上下文、方言、分词、分区与元组键，不引入任何协议解析器。
-@README.md/en/-G-f4LFyxhighK1uzo96sQ
+@README.md/en/9C1EKGwOOSi0f_nlHqY7uw
 3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
 fp9J474ANTjhyNsJL3NwBw A protocol-agnostic, per-core shared cluster runtime. PostgreSQL, MariaDB, Oracle, and Valkey frontends all share this layer, preventing any frontend from reverse-depending on another protocol package.
 eq8mcCBJFOGdFgRS14TjyA # What Problem It Solves
-PkxOD0IuR-mPB6jz8dUBEw Each core on a compute node must resolve Keyspaces, open the catalog, read tenants and usage, subscribe to catalog changes, and advance GC safety points. These capabilities are wire-protocol-agnostic; embedding them inside a protocol package would force mutual dependencies between engines.
+Inu935jWNwWVcm9QVx8PRA Every core on a compute node must parse Keyspaces, open directories, read organization and usage, subscribe to directory changes, and advance GC safe points. These capabilities are independent of the wire protocol; embedding them inside a protocol package would force inter-engine dependencies.
 6ZtM8491ZmXypb_VCqDtnA This crate keeps only the protocol-agnostic parts:
 lImYUhdeR3QNzz0BM6Jtow Five-view Keyspace resolution (`<prefix>_sys` and four `<prefix>_<engine>` variants)
-hD1eYpbldbeKAJ-Zwo2l1g Catalog, tenant plane, and cross-engine usage aggregation
-1wAgmnmgOJQtJfHM0afjzQ Ordered catalog-change subscription and cross-core invalidation projection
-4xpMdVmheSYlvTjLBeLOsw PD safety-point registration and catalog GC queue advancement
--jA4sh3el9sVpw1769CQGg # Usage
-tcViWnnpe7GAcwOmm6dJ8g ```rust
-BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
-_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
-ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
-5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
-ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
-j9puHgaNvpb1sY_XsgqlVw ```
-DJDUREwIYz2HnWUU2NvWHQ For real clusters, use `CoreClusterRuntime::connect_real`; all other interfaces remain unchanged.
-_GojbSemJblchqyzfyB9cg # Features
-mLWPn9po6F0NYnsxRWD0Yg No features enabled: only the real TiKV/PD path
-5x5mWkVQmzWY3t2LvIarKw `mock`: enables an in-process TiKV/PD simulator for testing and single-node debugging
-iAFhL5G6LL5JtXy7uOx6mQ `sql`: includes a protocol-agnostic SQL runtime environment `SqlRuntimeEnv` for reuse by SQL-dialect frontends
-G11kyflw1h78vtZ1BzjBPg `mock` is excluded from release builds; `sql` only pulls in execution context, dialect, tokenization, partitioning, and tuple keys — no protocol parsers.
-@README.md/en/-G-f4LFyxhighK1uzo96sQ
-3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
-fp9J474ANTjhyNsJL3NwBw A protocol-agnostic, per-core shared cluster runtime. PostgreSQL, MariaDB, Oracle, and Valkey frontends all share this layer, preventing any frontend from reverse-depending on another protocol package.
-eq8mcCBJFOGdFgRS14TjyA # What Problem It Solves
-PkxOD0IuR-mPB6jz8dUBEw Each core on a compute node must resolve Keyspaces, open the catalog, read orgs and usage, subscribe to catalog changes, and advance GC safety points. These capabilities are wire-protocol-agnostic; embedding them inside a protocol package would force mutual dependencies between engines.
-6ZtM8491ZmXypb_VCqDtnA This crate keeps only the protocol-agnostic parts:
-lImYUhdeR3QNzz0BM6Jtow Five-view Keyspace resolution (`<prefix>_sys` and four `<prefix>_<engine>` variants)
-hD1eYpbldbeKAJ-Zwo2l1g Catalog, org plane, and cross-engine usage aggregation
+OBoJK-4CmRHg8-fGRMH4xA Directory, Organizational Plane, and Cross-Engine Usage Aggregation
 1wAgmnmgOJQtJfHM0afjzQ Ordered catalog-change subscription and cross-core invalidation projection
 4xpMdVmheSYlvTjLBeLOsw PD safety-point registration and catalog GC queue advancement
 -jA4sh3el9sVpw1769CQGg # Usage

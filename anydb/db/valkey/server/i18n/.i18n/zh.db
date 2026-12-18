@@ -4,501 +4,533 @@ Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) 无状态多核服务端，承载请�
 qfPgN36vTxLWUNbvrTlVBg # 连接级与脚本级协议策略
 0gVApQQQ0d5UnRJIy94mIw 客户端端口默认以 RESP2 对外服务，支持 `HELLO 2` / `HELLO 3` 动态切换并同步适配订阅模式命令白名单、阻塞回复与推送帧格式。
 DkCEV5VrUiAL0sOZddOISA 服务端 Lua 与 Function 调度路径（`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`）默认每次以 RESP2 启动宿主桥，在脚本调用 `redis.setresp(3)` / `server.setresp(3)` 时切换宿主协议版本，最终按连接自身协商版本写出线协议响应，完整支持 RESP2 连接执行 RESP3 函数以及 RESP3 连接执行 RESP2 函数。
-@README.md/en/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) stateless multi-core server, handling request scheduling, distributed `WATCH`/`MULTI`/`EXEC` transactions, sparse unbounded logical databases (`u64`), multi-tenant ACL, and the Pub/Sub cluster event bus.
-qfPgN36vTxLWUNbvrTlVBg # Connection-Level and Script-Level Protocol Policies
-0gVApQQQ0d5UnRJIy94mIw Client ports serve in RESP2 by default, with dynamic switching via `HELLO 2` / `HELLO 3` and synchronized adaptation of the subscription-mode command whitelist, blocking replies, and push frame format.
-DkCEV5VrUiAL0sOZddOISA Server-side Lua and Function dispatch paths (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) launch the host bridge with RESP2 by default on each invocation; when a script calls `redis.setresp(3)` / `server.setresp(3)`, the host protocol version switches accordingly. Wire-protocol responses are ultimately written per the connection's own negotiated version, fully supporting RESP2 connections executing RESP3 functions and RESP3 connections executing RESP2 functions.
-@README.md/et/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) on staatusevaba mitmenoomne serveripool, mis toetab taotluste jaotamist, hajutatud `WATCH`/`MULTI`/`EXEC` transaktsioone, hõredaid lõputuid loogilisi andmebaase (`u64`), mitmeüürniku ACL-i ning Pub/Sub klastrisündmuste bussi.
-qfPgN36vTxLWUNbvrTlVBg # Ühenduse- ja skriptitaseme protokollistrateegiad
-0gVApQQQ0d5UnRJIy94mIw Klientport serveerib vaikimisi väljapoole RESP2 kaudu ja toetab dünaamilist lülitamist `HELLO 2` / `HELLO 3` vahel ning sünkroonselt kohandab tellimusterežiimi käsuliste valgenimekirja, blokeerivate vastuste ja edastuskaadrite vormingut.
-DkCEV5VrUiAL0sOZddOISA Serveripoolne Lua ja Function juhtimisteed (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) käivitavad vaikimisi iga kord RESP2 abil võõrustaja silla; kui skript kutsub `redis.setresp(3)` / `server.setresp(3)`, lülitatakse võõrustaja protokolli versioon ümber ning lõpuks kirjutatakse võrguprotokolli vastus ühenduse enda läbiräägitud versiooni järgi, toetades täielikult nii RESP2 ühendusega RESP3 funktsioonide täitmist kui ka RESP3 ühendusega RESP2 funktsioonide täitmist.
-@README.md/ar/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) هو خادم متعدد النوى وعديم الحالة، يتولى جدولة الطلبات، ومعالجة معاملات `WATCH`/`MULTI`/`EXEC` الموزعة، ومكتبة منطقية متفرقة وغير محدودة (`u64`)، وقوائم التحكم في الوصول متعددة المستأجرين، بالإضافة إلى ناقل أحداث عنقود Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # سياسات البروتوكول على مستوى الاتصال ومستوى السكريبت
-0gVApQQQ0d5UnRJIy94mIw يستعمل منفذ العميل بروتوكول RESP2 افتراضيًا، ويدعم التبديل الديناميكي بين `HELLO 2` / `HELLO 3` مع تكييف متزامن لقائمة أوامر الاشتراك المسموح بها، واستجابات الحظر، وتنسيقات إطارات الدفع.
-DkCEV5VrUiAL0sOZddOISA مسارات جدولة Lua وFunction على الخادم (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) تبدأ افتراضيًا بجسر المضيف باستخدام RESP2 في كل استدعاء؛ وعند استدعاء `redis.setresp(3)` / `server.setresp(3)` داخل السكريبت، يتم تبديل إصدار بروتوكول المضيف، ثم تُكتب استجابات البروتوكول النهائية وفقًا للإصدار المتفاوض عليه للاتصال نفسه، مما يدعم بالكامل تنفيذ دوال RESP3 عبر اتصالات RESP2، وتنفيذ دوال RESP2 عبر اتصالات RESP3.
-@README.md/ru/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Безсостоятельный многоядерный сервер AnyDB Valkey (Redis), обеспечивающий планирование запросов, распределённые транзакции `WATCH`/`MULTI`/`EXEC`, разреженные неограниченные логические базы данных (`u64`), многоарендаторные ACL и шину событий кластера Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Протокольные политики на уровне соединения и скрипта
-0gVApQQQ0d5UnRJIy94mIw Клиентские порты по умолчанию обслуживают запросы в формате RESP2, поддерживая динамическое переключение `HELLO 2` / `HELLO 3` с синхронной адаптацией белого списка команд режима подписки, блокирующих ответов и формата кадров push-сообщений.
-DkCEV5VrUiAL0sOZddOISA Пути планирования Lua-скриптов и функций на стороне сервера (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) по умолчанию при каждом запуске инициализируют хост-мост в режиме RESP2; при вызове в скрипте `redis.setresp(3)` / `server.setresp(3)` переключается версия протокола хоста, а итоговый ответ на уровне сетевого протокола записывается в соответствии с версией, согласованной для данного соединения, что обеспечивает полную поддержку выполнения функций RESP3 из соединений RESP2 и функций RESP2 из соединений RESP3.
-@README.md/ne/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) को अवस्था-विहीन बहु-कोर सर्भर, जसले अनुरोध सञ्चालन, वितरित `WATCH`/`MULTI`/`EXEC` लेनदेन, विरल अनन्त तार्किक डेटाबेस (`u64`), बहु-ग्राहक ACL र Pub/Sub क्लस्टर इभेन्ट बस बोक्छ।
-qfPgN36vTxLWUNbvrTlVBg # कनेक्सन-स्तरीय र स्क्रिप्ट-स्तरीय प्रोटोकल नीति
-0gVApQQQ0d5UnRJIy94mIw क्लाइन्ट पोर्टले डिफल्ट रूपमा RESP2 मार्फत बाहिर सेवा प्रदान गर्छ, `HELLO 2` / `HELLO 3` मार्फत गतिशील रूपमा स्विच गर्न र सब्सक्रिप्सन मोड कमाण्ड व्हाइटलिस्ट, ब्लकिङ प्रतिक्रिया र पुश फ्रेम प्रारूपसँग समन्वित रूपमा अनुकूलन गर्न समर्थन गर्छ।
-DkCEV5VrUiAL0sOZddOISA सर्भरका Lua र Function सञ्चालन पथहरू (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ले डिफल्ट रूपमा प्रत्येक पटक RESP2 मार्फत होस्ट ब्रिज सुरु गर्छन्; स्क्रिप्टले `redis.setresp(3)` / `server.setresp(3)` कल गर्दा होस्ट प्रोटोकल संस्करण स्विच हुन्छ, र अन्ततः कनेक्सनले आफैँ सहमति गरेको संस्करणअनुसार लाइन-प्रोटोकल प्रतिक्रिया लेखिन्छ, जसले RESP2 कनेक्सनबाट RESP3 फङ्सन चलाउने र RESP3 कनेक्सनबाट RESP2 फङ्सन चलाउने दुवै पूर्ण रूपमा समर्थन गर्छ।
-@README.md/ka/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — მდგომარეობის გარეშე მრავალბირთვიანი სერვერი; ხორციელებს მოთხოვნების განაწილებას, განაწილებულ `WATCH`/`MULTI`/`EXEC` ტრანზაქციებს, სპარსულ უსასრულო ლოგიკურ ბაზებს (`u64`), მრავალტენანტიან ACL-სა და Pub/Sub კლასტერის მოვლენების შინაგან მაგისტრალს.
-qfPgN36vTxLWUNbvrTlVBg # კავშირისა და სკრიპტის დონის პროტოკოლური პოლიტიკები
-0gVApQQQ0d5UnRJIy94mIw კლიენტის პორტი დეფოლტურად RESP2-ით მოემსახურება; მხარს უჭერს `HELLO 2` / `HELLO 3` დინამიკურ გადასვლას და სინქრონულად ადაპტირებს გამოწერის რეჟიმის ბრძანებების თეთრ სიას, დაბლოკილ პასუხებსა და პუშ-ჩარჩოების ფორმატს.
-DkCEV5VrUiAL0sOZddOISA სერვერის Lua-სა და Function-ის განაწილების გზები (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) დეფოლტურად ყოველ ჯერზე RESP2-ით აწყობს მასპინძელ ბრიჯს; როდესაც სკრიპტი იწვევს `redis.setresp(3)` / `server.setresp(3)`, მასპინძლის პროტოკოლის ვერსია იცვლება, საბოლოოდ კი კავშირის მიერ მოლაპარაკებული ვერსიის მიხედვით წერს პროტოკოლურ პასუხს — სრულად უზრუნველყოფს RESP2 კავშირისთვის RESP3 ფუნქციების შესრულებასა და RESP3 კავშირისთვის RESP2 ფუნქციების შესრულებას.
-@README.md/hu/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Az AnyDB Valkey (Redis) állapotmentes, többmagos kiszolgáló, amely kezeli a kérésütemezést, az elosztott `WATCH`/`MULTI`/`EXEC` tranzakciókat, a ritka, végtelen logikai adatbázisokat (`u64`), a többtenantes ACL-eket és a Pub/Sub klaszteres eseménybuszt.
-qfPgN36vTxLWUNbvrTlVBg # Kapcsolati és szkriptszintű protokollstratégiák
-0gVApQQQ0d5UnRJIy94mIw A kliensport alapértelmezés szerint RESP2 protokollon keresztül nyújt szolgáltatást, támogatja a `HELLO 2` / `HELLO 3` dinamikus váltását, és szinkronizáltan alkalmazkodik az előfizetéses mód parancs-fehérlistájához, a blokkolt válaszokhoz és a push-keretek formátumához.
-DkCEV5VrUiAL0sOZddOISA A kiszolgáló Lua- és Function-ütemezési útvonalai (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) alapértelmezés szerint minden alkalommal RESP2 protokollal indítják el a gazdahidat; amikor a szkript `redis.setresp(3)` / `server.setresp(3)` hívást végez, a gazda protokollverziója átvált. Végül a válaszokat a kapcsolat által kialkudott verzió szerinti vonali protokollal írja ki, teljes mértékben támogatva, hogy RESP2-kapcsolat RESP3-függvényt, illetve RESP3-kapcsolat RESP2-függvényt hajtson végre.
-@README.md/pa/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ਇੱਕ ਸਟੇਟਲੈੱਸ ਮਲਟੀ-ਕੋਰ ਸਰਵਰ ਏਂਡ ਹੈ, ਜੋ ਰਿਕਵੈਸਟ ਸ਼ੈਡਿਊਲਿੰਗ, ਵੰਡੇ ਹੋਏ `WATCH`/`MULTI`/`EXEC` ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ, ਸਪਾਰਸ ਅਤੇ ਅਸੀਮਿਤ ਲੌਜਿਕਲ ਡੇਟਾਬੇਸ (`u64`), ਮਲਟੀ-ਟੈਨੈਂਟ ACL ਅਤੇ Pub/Sub ਕਲਸਟਰ ਇਵੈਂਟ ਬੱਸ ਨੂੰ ਸੰਭਾਲਦਾ ਹੈ।
-qfPgN36vTxLWUNbvrTlVBg # ਕਨੈਕਸ਼ਨ-ਸਥਰ ਅਤੇ ਸਕ੍ਰਿਪਟ-ਸਥਰ ਪ੍ਰੋਟੋਕੋਲ ਨੀਤੀਆਂ
-0gVApQQQ0d5UnRJIy94mIw ਕਲਾਇੰਟ ਪੋਰਟ ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ RESP2 ਰਾਹੀਂ ਬਾਹਰੀ ਸੇਵਾ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ, `HELLO 2` / `HELLO 3` ਰਾਹੀਂ ਗਤੀਸ਼ੀਲ ਸਵਿੱਚਿੰਗ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ ਅਤੇ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਮੋਡ ਕਮਾਂਡ ਵ੍ਹਾਈਟਲਿਸਟ, ਬਲਾਕਿੰਗ ਰਿਸਪਾਂਸ ਅਤੇ ਪੁਸ਼ ਫ੍ਰੇਮ ਫਾਰਮੈਟ ਨੂੰ ਸਮਕਾਲੀ ਤੌਰ 'ਤੇ ਅਨੁਕੂਲ ਕਰਦਾ ਹੈ।
-DkCEV5VrUiAL0sOZddOISA ਸਰਵਰ ਦਾ Lua ਅਤੇ Function ਸ਼ੈਡਿਊਲਿੰਗ ਪਾਥ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਹਰ ਵਾਰ RESP2 ਨਾਲ ਹੋਸਟ ਬ੍ਰਿਜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਸਕ੍ਰਿਪਟ ਕਾਲ `redis.setresp(3)` / `server.setresp(3)` ਕਰਨ 'ਤੇ ਹੋਸਟ ਪ੍ਰੋਟੋਕੋਲ ਵਰਜ਼ਨ ਬਦਲਦਾ ਹੈ, ਅਤੇ ਅੰਤ ਵਿੱਚ ਕਨੈਕਸ਼ਨ ਦੇ ਆਪਣੇ ਨੇਗੋਸ਼ੇਟ ਕੀਤੇ ਵਰਜ਼ਨ ਅਨੁਸਾਰ ਲਾਈਨ ਪ੍ਰੋਟੋਕੋਲ ਰਿਸਪਾਂਸ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ, ਪੂਰੀ ਤਰ੍ਹਾਂ RESP2 ਕਨੈਕਸ਼ਨ ਰਾਹੀਂ RESP3 ਫੰਕਸ਼ਨ ਚਲਾਉਣ ਅਤੇ RESP3 ਕਨੈਕਸ਼ਨ ਰਾਹੀਂ RESP2 ਫੰਕਸ਼ਨ ਚਲਾਉਣ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
-@README.md/ca/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Servidor multi-núcle sense estat d'AnyDB Valkey(Redis) que gestiona la planificació de peticions, transaccions distribuïdes `WATCH`/`MULTI`/`EXEC`, bases de dades lògiques il·limitades i esparces (`u64`), ACL multiinquilina i bus d'esdeveniments del clúster Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Polítiques de protocol a nivell de connexió i a nivell de script
-0gVApQQQ0d5UnRJIy94mIw El port del client atén per defecte amb RESP2, admet el canvi dinàmic entre `HELLO 2` / `HELLO 3` i adapta simultàniament la llista blanca de comandes del mode de subscripció, les respostes bloquejants i el format dels marcs de transmissió.
-DkCEV5VrUiAL0sOZddOISA Les vies de planificació de Lua i Function del servidor (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) inicien per defecte el pont amfitrió en RESP2 en cada execució; quan el script crida `redis.setresp(3)` / `server.setresp(3)`, canvia la versió del protocol de l'amfitrió; finalment, es desen les respostes del protocol a la xarxa segons la versió negociada pròpia de la connexió, amb suport complet perquè connexions RESP2 puguin executar funcions RESP3 i connexions RESP3 puguin executar funcions RESP2.
-@README.md/cy/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Gwasanaethwr aml-gronyn di-drefn AnyDB Valkey(Redis), sy'n ymdrin â threfnu gofynion, trafordion gwasgaredig `WATCH`/`MULTI`/`EXEC`, llyfrgelloedd rhesymegol gwasgaredig anfeidrol (`u64`), ACL aml-denant a bus digwyddiadau clwstwr Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Polisi protocol ar lefel cysylltiad a lefel sgript
-0gVApQQQ0d5UnRJIy94mIw Mae porth y cleient yn gwasanaethu allanol ar RESP2 yn ddiofyn, gan gefnodi newid deinamig rhwng `HELLO 2` / `HELLO 3` a chyfateb yn gydamserol â rhestr gwyn gorchymynion modd tanysgrifio, atebion blocio a fformat ffrâm hysbysu.
-DkCEV5VrUiAL0sOZddOISA Mae llwybrau trefnu Lua a Function y gwasanaethwr (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) yn lansio'r bont host ar RESP2 bob tro yn ddiofyn; pan fydd y sgript yn galw `redis.setresp(3)` / `server.setresp(3)`, mae fersiwn protocol y host yn cael ei newid, ac yn y pen draw mae ymateb protocol y rhwydwaith yn cael ei ysgrifennu yn ôl fersiwn gytuniadol y cysylltiad ei hun, gan gefnogi'n llawn cysylltiadau RESP2 yn gweithredu ffwythiannau RESP3 a chysylltiadau RESP3 yn gweithredu ffwythiannau RESP2.
-@README.md/el/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Ο διακομιστής AnyDB Valkey (Redis) χωρίς κατάσταση και πολυπυρηνικός, εξυπηρετεί τη δρομολόγηση αιτημάτων, κατανεμημένες συναλλαγές `WATCH`/`MULTI`/`EXEC`, αραιές απεριόριστες λογικές βάσεις δεδομένων (`u64`), ACL πολλαπλών ενοικιαστών και event bus συστήματος Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Πολιτικές πρωτοκόλλου σε επίπεδο σύνδεσης και σε επίπεδο σεναρίου
-0gVApQQQ0d5UnRJIy94mIw Η θύρα πελάτη εξυπηρετεί εξωτερικά μέσω RESP2 ως προεπιλογή, υποστηρίζει δυναμική εναλλαγή μέσω `HELLO 2` / `HELLO 3` και προσαρμόζει ταυτόχρονα τη λευκή λίστα εντολών σε λειτουργία συνδρομής, τις αποκλειστικές απαντήσεις και τη μορφή πλαισίων ώθησης.
-DkCEV5VrUiAL0sOZddOISA Οι διαδρομές εκτέλεσης Lua και Function του διακομιστή (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) εκκινούν ως προεπιλογή κάθε φορά γέφυρα υποδοχής με RESP2· όταν το σενάριο καλεί το `redis.setresp(3)` / `server.setresp(3)`, αλλάζει η έκδοση πρωτοκόλλου του υποδοχέα, ενώ τελικά η απόκριση γραμμής πρωτοκόλλου εκδίδεται σύμφωνα με την έκδοση που έχει διαπραγματευτεί η ίδια η σύνδεση, υποστηρίζοντας πλήρως την εκτέλεση συναρτήσεων RESP3 από συνδέσεις RESP2 και την εκτέλεση συναρτήσεων RESP2 από συνδέσεις RESP3.
-@README.md/fi/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) on tilaton moniydinpalvelin, joka käsittelee pyyntöjen sovittamisen, hajautetut `WATCH`/`MULTI`/`EXEC`-transaktiot, harvinaiset äärettömät loogiset tietokannat (`u64`), monivuokraisen ACL:n sekä Pub/Sub-klusterin tapahtumaväylän.
-qfPgN36vTxLWUNbvrTlVBg # Yhteystason ja skriptitason protokollastrategiat
-0gVApQQQ0d5UnRJIy94mIw Asiakasportti palvelee oletusarvoisesti RESP2-protokollalla ja tukee `HELLO 2` / `HELLO 3`-dynaamista vaihtamista sekä mukauttaa samanaikaisesti tilaustilan komentovalkolistan, estäviä vastauksia ja syöttöruutujen muodot.
-DkCEV5VrUiAL0sOZddOISA Palvelimen Lua- ja Function-suhjaintiepolut (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) käynnistävät oletusarvoisesti isäntäsiltojen RESP2-protokollalla joka kerran. Kun skripti kutsuu `redis.setresp(3)` / `server.setresp(3)`, isäntäprotokollan versio vaihdetaan, ja lopullinen linjaprotokollavastaus kirjoitetaan yhteyden itse neuvotellun version mukaisesti. Tämä tukee täysin RESP2-yhteyden suorittamaa RESP3-funktiota sekä RESP3-yhteyden suorittamaa RESP2-funktiota.
-@README.md/nn/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) er ein statless fleirkjerne tenarside som bær førespørselsfordeling, distribuerte `WATCH`/`MULTI`/`EXEC`-transaksjonar, glissante uendelege logiske databasar (`u64`), fleirtenant-ACL-ar og ein Pub/Sub-klusterhendingsskinne.
-qfPgN36vTxLWUNbvrTlVBg # Protokollstrategiar på tilkoplings- og skriptnivå
-0gVApQQQ0d5UnRJIy94mIw Klientporten tilbyr som standard tenester over RESP2 og støttar dynamisk skifte mellom `HELLO 2` / `HELLO 3`, samt synkron tilpassing av kommandokvitlistene i abonnementsmodus, blokkerande svar og push-rammeformat.
-DkCEV5VrUiAL0sOZddOISA Tenarsidas fordelingsvegar for Lua og Function (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) startar som standard kvar gong ein vertsbro over RESP2. Når skriptet kallar `redis.setresp(3)` / `server.setresp(3)`, bytst vertsprotokollversjonen, og til slutt skrivst protokollsvara ut i samsvar med den versjonen tilkoplinga sjølv har forhandla fram – med full støtte for at RESP2-tilkoplingar køyrer RESP3-funksjonar og at RESP3-tilkoplingar køyrer RESP2-funksjonar.
-@README.md/mr/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) अवस्थारहित बहु-कोअर सर्वर, जो विनंती शेड्यूलिंग, वितरित `WATCH`/`MULTI`/`EXEC` व्यवहार, विचुरित अमर्यादित लॉजिकल डेटाबेस (`u64`), बहु-किराणा ACL आणि Pub/Sub क्लस्टर इव्हेंट बस यांचा सांभाळ करतो.
-qfPgN36vTxLWUNbvrTlVBg # कनेक्शन-स्तर व स्क्रिप्ट-स्तर प्रोटोकॉल धोरण
-0gVApQQQ0d5UnRJIy94mIw क्लायंट पोर्ट स्वारूपात RESP2 द्वारे बाह्य सेवा देतो, `HELLO 2` / `HELLO 3` द्वारे डायनामिक बदल समर्थित करतो आणि सबस्क्रिप्शन मोड कमांड व्हिटलिस्ट, ब्लॉकिंग उत्तरे व पुश फ्रेम स्वरूप यांचे समकालीन अनुकूलन करतो.
-DkCEV5VrUiAL0sOZddOISA सर्वर-पैकी Lua आणि Function शेड्यूलिंग पथ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) स्वारूपात प्रत्येकदा RESP2 ने होस्ट ब्रिज सुरू करतो, जेव्हा स्क्रिप्ट `redis.setresp(3)` / `server.setresp(3)` कॉल करते तेव्हा होस्ट प्रोटोकॉल आवृत्ती बदलतो, आणि अखेर कनेक्शनच्या स्वतःच्या करार केलेल्या आवृत्तीनुसार आउट-लाइन प्रोटोकॉल प्रतिसाद लिहितो, यामुळे RESP2 कनेक्शनने RESP3 फंक्शन चालवणे तसेच RESP3 कनेक्शनने RESP2 फंक्शन चालवणे यांचे पूर्ण समर्थन होते.
-@README.md/ko/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis)는 무상태 멀티코어 서버로, 요청 스케줄링, 분산 `WATCH`/`MULTI`/`EXEC` 트랜잭션, 희소 무한 논리 데이터베이스(`u64`), 멀티테넌트 ACL 및 Pub/Sub 클러스터 이벤트 버스를 담당합니다.
-qfPgN36vTxLWUNbvrTlVBg # 연결 수준 및 스크립트 수준 프로토콜 정책
-0gVApQQQ0d5UnRJIy94mIw 클라이언트 포트는 기본적으로 RESP2로 대외 서비스를 제공하며, `HELLO 2` / `HELLO 3` 동적 전환을 지원하고 구독 모드 명령 화이트리스트, 블로킹 응답 및 푸시 프레임 형식을 동기화하여 적응합니다.
-DkCEV5VrUiAL0sOZddOISA 서버 측 Lua 및 Function 스케줄링 경로(`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`)는 기본적으로 매 호출 시 RESP2로 호스트 브릿지를 시작하며, 스크립트가 `redis.setresp(3)` / `server.setresp(3)`를 호출하면 호스트 프로토콜 버전을 전환하고, 최종적으로 연결 자체의 협상 버전에 따라 와이어 프로토콜 응답을 작성하여 RESP2 연결이 RESP3 함수를 실행하고 RESP3 연결이 RESP2 함수를 실행하는 경우를 완전히 지원합니다.
-@README.md/eo/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) senstata plurkerna servilo, kiu traktas petan disdon, distribuitajn `WATCH`/`MULTI`/`EXEC`-transakciojn, maldensan senfinan logikan databazon (`u64`), plurtenantajn ACL-ojn kaj Pub/Sub-grupoan eventan buson.
-qfPgN36vTxLWUNbvrTlVBg # Protokolaj strategioj sur konekta kaj skripta nivelo
-0gVApQQQ0d5UnRJIy94mIw Klientaj havenoj defaŭlte servas eksteren per RESP2, subtenante dinamikan ŝanĝon inter `HELLO 2` / `HELLO 3` kaj samtempe adaptante la abonan reĝimon, komandoblankliston, blokajn respondojn kaj formaton de puŝkadroj.
-DkCEV5VrUiAL0sOZddOISA La servila Lua- kaj Function-disdonvojo (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) defaŭlte ĉi-foje lanĉas la gastan ponton per RESP2; kiam skripto vokas `redis.setresp(3)` / `server.setresp(3)`, oni ŝanĝas la gastigan protokolverson, kaj fine la liniaj protokolorspondoj estas elskribitaj laŭ la de la konekto mem interkonsentita versio, plene subtenante RESP2-konektojn ekzeksantajn RESP3-funkciojn kaj RESP3-konektojn ekzeksantajn RESP2-funkciojn.
-@README.md/ur/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ایک بے حالت، کثیرہرہ سرور ہے جو درخواستوں کی شیڈولنگ، تقسیم شدہ `WATCH`/`MULTI`/`EXEC` ٹرانزیکشنز، باریک لامحدود لاجیکی ڈیٹابیس (`u64`)، ملٹی ٹیننٹ ACL اور Pub/Sub کلسٹر ایونٹ بس کو سنبھالتا ہے۔
-qfPgN36vTxLWUNbvrTlVBg # کنکشن سطح اور اسکرپٹ سطح کے پروٹوکول پالیسیاں
-0gVApQQQ0d5UnRJIy94mIw کلائنٹ پورٹ بطور ڈیفالٹ RESP2 کے ذریعے بیرونی خدمات فراہم کرتا ہے، `HELLO 2` / `HELLO 3` کے ذریعے متحرک تبدیلی کی حمایت کرتا ہے اور اشتراک نمونے کے کمانڈز کی سفید فہرست، بلاک شدہ جوابات اور پش فریم فارمیٹ کو متناظر طور پر ڈھال لیتا ہے۔
-DkCEV5VrUiAL0sOZddOISA سرور کی Lua اور Function شیڈولنگ پاتھس (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) بطور ڈیفالٹ ہر بار RESP2 کے ذریعے ہوسٹ برج شروع کرتی ہیں؛ جب اسکرپٹ میں `redis.setresp(3)` / `server.setresp(3)` کا استعمال ہوتا ہے تو ہوسٹ پروٹوکول کی ورژن تبدیل ہو جاتی ہے، اور آخرکار کنکشن کی اپنی مذاکراتی ورژن کے مطابق لائن پروٹوکول جواب لکھا جاتا ہے، جس سے RESP2 کنکشن کے ذریعے RESP3 فنکشنز اور RESP3 کنکشن کے ذریعے RESP2 فنکشنز دونوں کو مکمل طور پر سنبھالا جاتا ہے۔
-@README.md/ckb/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) خزمەتگوزارێکی بێ‌دۆخ و چەند-ناوکەییە کە بەرپرسیارە لە ڕێکخستنی داواکارییەکان، تراکنشە دابەشکراوەکانی `WATCH`/`MULTI`/`EXEC`، کتێبخانەی لۆجیکی کەم‌چڕ و بێ‌سنوور (`u64`)، ACLی چەند-خاوەن‌هەژمار و باسی ڕووداوەکانی کڵاستەری Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # سیاسەتی پرۆتۆکۆل لە ئاستی پەیوەندی و ئاستی سکریپت
-0gVApQQQ0d5UnRJIy94mIw پۆرتی کڕیار بە شێوەی بنەڕەتی بە RESP2 خزمەتگوزاری دەکات، پشتگیری لە گواستنەوەی دینامیکی بە `HELLO 2` / `HELLO 3` دەکات و بە شێوەی هاوکات لیستی سپیی فەرمانەکانی دۆخی سابسکرایب، وەڵامدانەوەی بلۆککراو و فۆرماتی فریمی پاڵنەر سازگار دەکات.
-DkCEV5VrUiAL0sOZddOISA ڕێڕەوی ڕێکخستنی Lua و Function لە لای خزمەتگوزار (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) بە شێوەی بنەڕەتی هەر جارێک بە RESP2 پردی میزبانی دەست پێ دەکات؛ کاتێک لە سکریپتدا `redis.setresp(3)` / `server.setresp(3)` بانگ دەکرێت، وەشانی پرۆتۆکۆلی میزبانی دەگۆڕدرێت و لە کۆتاییدا وەڵامی پرۆتۆکۆلی هێڵ بەپێی وەشانی دانپێدانراوی خودی پەیوەندی دەنێردرێت، کە بە تەواوی پشتگیری پەیوەندییەکی RESP2 جێبەجێبوونی فانکشنی RESP3 و پەیوەندییەکی RESP3 جێبەجێبوونی فانکشنی RESP2 دەکات.
-@README.md/or/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ଏକ ସ୍ଟେଟ୍‌ଲେସ୍ ମଲ୍ଟି-କୋର୍ ସର୍ଭର, ଯାହା ଅନୁରୋଧ ସଂଚାଳନ, ବଣ୍ଟିତ `WATCH`/`MULTI`/`EXEC` ଟ୍ରାଞ୍ଜାକ୍ସନ୍, ସ୍ପାର୍ସ ଅସୀମ ଲଜିକାଲ୍ ଡାଟାବେସ୍ (`u64`), ମଲ୍ଟି-ଟେନାଣ୍ଟ ACL ଏବଂ Pub/Sub କ୍ଲଷ୍ଟର୍ ଇଭେଣ୍ଟ ବସ୍‌କୁ ସମର୍ଥନ କରେ।
-qfPgN36vTxLWUNbvrTlVBg # ସଂଯୋଗ-ସ୍ତରୀୟ ଓ ସ୍କ୍ରିପ୍ଟ-ସ୍ତରୀୟ ପ୍ରୋଟୋକଲ୍ ନୀତି
-0gVApQQQ0d5UnRJIy94mIw କ୍ଲାଏଣ୍ଟ ପୋର୍ଟ ଡିଫଲ୍ଟରେ RESP2 ମାଧ୍ୟମରେ ବାହ୍ୟ ସେବା ପ୍ରଦାନ କରେ, `HELLO 2` / `HELLO 3` ମାଧ୍ୟମରେ ଡାଇନାମିକ୍ ସ୍ୱିଚିଂ ସମର୍ଥନ କରେ ଏବଂ ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍ ମୋଡ୍ କମାଣ୍ଡ୍ ୱାଇଟ୍‌ଲିଷ୍ଟ୍, ବ୍ଲକିଂ ପ୍ରତିକ୍ରିୟା ଏବଂ ପୁଶ୍ ଫ୍ରେମ୍ ଫର୍ମାଟ୍‌କୁ ସମନ୍ୱିତ ଭାବେ ଅନୁକୂଳିତ କରେ।
-DkCEV5VrUiAL0sOZddOISA ସର୍ଭର୍‌ର Lua ଏବଂ Function ସଂଚାଳନ ପଥ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ଡିଫଲ୍ଟରେ ପ୍ରତ୍ୟେକ ଥର RESP2 ବ୍ୟବହାର କରି ହୋଷ୍ଟ ବ୍ରିଜ୍ ଆରମ୍ଭ କରେ; ସ୍କ୍ରିପ୍ଟରେ `redis.setresp(3)` / `server.setresp(3)` କଲେ ହୋଷ୍ଟ୍‌ର ପ୍ରୋଟୋକଲ୍ ସଂସ୍କରଣ ସ୍ୱିଚ୍ ହୁଏ। ଶେଷରେ ସଂଯୋଗଟି ନିଜେ ଯେଉଁ ସଂସ୍କରଣରେ ସହମତ ହୋଇଛି, ସେହି ଅନୁସାରେ ଲାଇନ୍-ପ୍ରୋଟୋକଲ୍ ପ୍ରତିକ୍ରିୟା ଲେଖାଯାଏ। ଏହା RESP2 ସଂଯୋଗରେ RESP3 ଫଙ୍କସନ୍ ଚାଲାଇବା ଏବଂ RESP3 ସଂଯୋଗରେ RESP2 ଫଙ୍କସନ୍ ଚାଲାଇବା—ଉଭୟକୁ ସମ୍ପୂର୍ଣ୍ଣ ଭାବେ ସମର୍ଥନ କରେ।
-@README.md/am/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ሰርቨር ጥብቅ ያልባ ባለብዙ-ኮር ገጽ ከሆነ፣ የጥያቄ ማስተላለፊያ፣ የተከፋፈለ `WATCH`/`MULTI`/`EXEC` ትራንዝክሽኖች፣ ስፓርስ ኢንፊኒት ሎጂካዊ ላይብረሪዎች (`u64`)፣ የባለብዙ-ታክሰር ACL እና የPub/Sub ክላስተር ኢቨንት ቡስን ይደግፋል።
-qfPgN36vTxLWUNbvrTlVBg # የግንኙነት ደረጃ እና የስክሪፕት ደረጃ ፕሮቶኮል ፖሊሲ
-0gVApQQQ0d5UnRJIy94mIw የክላይንት ፖርት በነባሪ በRESP2 ለውጫ ያገለግላል፣ `HELLO 2` / `HELLO 3` ዳይናሚክ መቀየርን ይደግፋል እና በተመሳሳይ ጊዜ የመደበቅ ሁነታ ኮማንድ ሀገንጅ ዝርዝር፣ የተገደቡ ምላሾችን እና የፑሽ ፍሬም ቅርጽን ያስተካክላል።
-DkCEV5VrUiAL0sOZddOISA የሰርቨር Lua እና Function ማስተላለፊያ መንገዶች (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) በነባሪ በየጊዜው RESP2ን ለማስጀመር የሆስት ብሪጅ ይጠቀማሉ፣ በስክሪፕት ጥሪ `redis.setresp(3)` / `server.setresp(3)` ሲደረግ የሆስቱን ፕሮቶኮል ስሪት ይቀይራል፣ በመጨረሻም በግንኙነቱ ራሱ በተስማሙት ስሪት መሠረት የመስመር ፕሮቶኮል ምላሽን ይጽፋል፤ RESP2 ግንኙነት RESP3 ፋንክሽንን እንዲሁም RESP3 ግንኙነት RESP2 ፋንክሽንን ሙሉ በሙሉ ይፈጽማሉ።
-@README.md/te/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) స్టేట్‌లెస్ మల్టీ-కోర్ సర్వర్ ఎండింగ్; ఇది రిక్వెస్ట్ షెడ్యూలింగ్, డిస్ట్రిబ్యూటెడ్ `WATCH`/`MULTI`/`EXEC` ట్రాన్‌జాక్షన్లు, స్పార్స్ ఇన్‌ఫినిట్ లాజికల్ డేటాబేస్‌లు (`u64`), మల్టీటెనెంట్ ACLలు మరియు Pub/Sub క్లస్టర్ ఈవెంట్ బస్‌ను తీసుకుపోతుంది.
-qfPgN36vTxLWUNbvrTlVBg # కనెక్షన్-లెవెల్ మరియు స్క్రిప్ట్-లెవెల్ ప్రోటోకాల్ విధానాలు
-0gVApQQQ0d5UnRJIy94mIw క్లయింట్ పోర్ట్ డిఫాల్ట్‌గా RESP2 ద్వారా బాహ్య సేవను అందిస్తుంది, `HELLO 2` / `HELLO 3` ద్వారా డైనమిక్ స్విచింగ్‌ను మద్దతిస్తూ సబ్‌స్క్రిప్షన్ మోడ్ కమాండ్ వైట్‌లిస్ట్, బ్లాకింగ్ రిప్లైలు మరియు పుష్ ఫ్రేమ్ ఫార్మాట్‌లను సమకాలికంగా అనుగుణం చేస్తుంది.
-DkCEV5VrUiAL0sOZddOISA సర్వర్‌లోని Lua మరియు Function షెడ్యూలింగ్ పాత్‌లు (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) డిఫాల్ట్‌గా ప్రతిసారీ RESP2తో హోస్ట్ బ్రిడ్జ్‌ను ప్రారంభిస్తాయి; స్క్రిప్ట్ `redis.setresp(3)` / `server.setresp(3)`‌ను పిలవగా హోస్ట్ ప్రోటోకాల్ వెర్షన్‌ను మారుస్తుంది; చివరగా కనెక్షన్ స్వయంగా ఒప్పందం చేసుకున్న వెర్షన్‌కు అనుగుణంగా వైర్-లెవెల్ ప్రోటోకాల్ రెస్పాన్స్‌ను రాయబడుతుంది, RESP2 కనెక్షన్‌లు RESP3 ఫంక్షన్‌లను నిర్వహించడం మరియు RESP3 కనెక్షన్‌లు RESP2 ఫంక్షన్‌లను నిర్వహించడం పూర్తిగా మద్దతు పొందింది.
-@README.md/vi/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) là máy chủ đa nhân không trạng thái, đảm nhiệm điều phối yêu cầu, giao dịch phân tán `WATCH`/`MULTI`/`EXEC`, kho logic thưa vô hạn (`u64`), ACL đa người thuê và bus sự kiện cụm Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Chính sách giao thức cấp kết nối và cấp kịch bản
-0gVApQQQ0d5UnRJIy94mIw Cổng máy khách mặc định phục vụ bên ngoài bằng RESP2, hỗ trợ chuyển động `HELLO 2` / `HELLO 3` và đồng bộ điều chỉnh danh sách trắng lệnh chế độ đăng ký, phản hồi chặn và định dạng khung đẩy.
-DkCEV5VrUiAL0sOZddOISA Đường điều phối Lua và Function phía máy chủ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) mặc định khởi động cầu nối máy chủ bằng RESP2 mỗi lần, khi kịch bản gọi `redis.setresp(3)` / `server.setresp(3)` sẽ chuyển phiên bản giao thức máy chủ, cuối cùng ghi phản hồi giao thức đường dây theo phiên bản đã thương lượng của chính kết nối, hỗ trợ đầy đủ kết nối RESP2 thực thi hàm RESP3 và kết nối RESP3 thực thi hàm RESP2.
-@README.md/lo/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ເຊີບເວີແບບ stateless ໃຊ້ຫຼາຍ core, ສະໜັບສະໜູນການຈັດສັນຄຳຮ້ອງຂໍ, transaction `WATCH`/`MULTI`/`EXEC` ແບບ distributed, ຫ້ອງຈັດເກັບຂໍ້ມູນແບບ sparse ທີ່ບໍ່ມີຂອບເຂດ (`u64`), ACL ສຳລັບຫຼາຍ tenant ແລະ Pub/Sub ພື້ນກອງການແບບ cluster.
-qfPgN36vTxLWUNbvrTlVBg # ຍຸດທະສາດໂປຣໂຕຄອລລະດັບການເຊື່ອມຕໍ່ ແລະ ລະດັບສະກຣິບ
-0gVApQQQ0d5UnRJIy94mIw ພອດຂອງ client ໃຫ້ບໍລິການພາຍນອກດ້ວຍ RESP2 ເປັນຄ່າເລີ່ມຕົ້ນ, ຮອງຮັບການສະຫຼັບ `HELLO 2` / `HELLO 3` ແບບ dynamic ແລະ ປັບຕົວໄປພ້ອມກັບ whitelist ຂອງຄຳສັ່ງໃນໂໝດ subscription, ການຕອບກັບແບບ blocking ແລະ ຮູບແບບຂອງ push frame.
-DkCEV5VrUiAL0sOZddOISA ເສັ້ນທາງການຈັດສັນ Lua ແລະ Function ຕາມລະດັບ server (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ໃນຄ່າເລີ່ມຕົ້ນຈະເລີ່ມ host bridge ດ້ວຍ RESP2 ໃນແຕ່ລະຄັ້ງ, ເມື່ອສະກຣິບເອີ້ນ `redis.setresp(3)` / `server.setresp(3)` ກໍຈະສະຫຼັບເວີຊັນໂປຣໂຕຄອລຂອງ host, ແລ້ວຂຽນຕອບກັບຂອງ wire protocol ອອກໄປຕາມເວີຊັນທີ່ connection ນັ້ນໄດ້ negotiate ໃນທີ່ສຸດ, ຮອງຮັບຢ່າງຄົບຖ້ວນທັງການທີ່ connection ໃຊ້ RESP2 ດຳເນີນ function ແບບ RESP3 ແລະ ການທີ່ connection ໃຊ້ RESP3 ດຳເນີນ function ແບບ RESP2.
-@README.md/si/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) තත්ත්ව රහිත බහු-කෝර් සේවාදායකයක්; ඉල්ලීම් කෝටු කිරීම, ව්‍යාප්ත `WATCH`/`MULTI`/`EXEC` ගනුදෙනු, විරල අසීමිත තාර්කික පොත්කම් (`u64`), බහු-මායිලන්ටි ACL සහ Pub/Sub ක්ලස්ටර් සිදුවීම් බස් පද්ධතිය භාර ගනී.
-qfPgN36vTxLWUNbvrTlVBg # සම්බන්ධතා මට්ටමේ සහ ස්ක්‍රිප්ට් මට්ටමේ ප්‍රොටෝකෝල උපායමාර්ග
-0gVApQQQ0d5UnRJIy94mIw ක්ලයන්ට් පෝට් පෙරනිමියෙන් RESP2 භාවිතයෙන් පිටතට සේවා සපයන අතර, `HELLO 2` / `HELLO 3` හරහා ගතිකව මාරු වීමට සහ සබ්ස්ක්‍රිප්ෂන් මෝඩ් විධාන සුදු ලැයිස්තුව, අවහිර ප්‍රතිචාර සහ පුෂ ෆ්‍රේම් ආකෘති සමඟ සමමුහුර්තව අනුවර්තනය වීමට සහාය වේ.
-DkCEV5VrUiAL0sOZddOISA සේවාදායක Lua සහ Function කෝටු කිරීමේ මාර්ග (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) පෙරනිමියෙන් සෑම වරක්ම RESP2 භාවිතයෙන් හෝස්ට් බ්‍රිජය ආරම්භ කරයි; ස්ක්‍රිප්ට් විසින් `redis.setresp(3)` / `server.setresp(3)` ක්‍රියාත්මක කළ විට හෝස්ට් ප්‍රොටෝකෝල සංස්කරණය මාරු කර, අවසානයේ සම්බන්ධතාවයේ තම සාකච්ඡා සංස්කරණය අනුව රේඛා ප්‍රොටෝකෝල ප්‍රතිචාර ලියයි. RESP2 සම්බන්ධතාවයෙන් RESP3 ශ්‍රිත ක්‍රියාත්මක කිරීම සහ RESP3 සම්බන්ධතාවයෙන් RESP2 ශ්‍රිත ක්‍රියාත්මක කිරීම සම්පූර්ණයෙන් සහාය වේ.
-@README.md/ug/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ھالەتسىز كۆپ يادرولۇق مۇلازىمەتچى تەرەپ بولۇپ، سوراش تەقسىملىشىش، تارماقلانغان `WATCH`/`MULTI`/`EXEC` تىجارەتلىرى، سىيراق ۋە چەكسىز لوگىكىلىق كىتابخانا (`u64`)، كۆپ ئىجارەدارلىق ACL ۋە Pub/Sub توپلام ۋەقە شىنبېسىنى ئۆز ئۈستىگە ئالىدۇ.
-qfPgN36vTxLWUNbvrTlVBg # ئۇلىنىش دەرىجىسى ۋە سىنارىيە دەرىجىسىدىكى پروتوكول سىياسەتلىرى
-0gVApQQQ0d5UnRJIy94mIw خېرىدار تەرەپنىڭ پورتى كۆڭۈلدىكى ھالدا RESP2 ئارقىلىق سىرتقا مۇلازىمەت قىلىدۇ، `HELLO 2` / `HELLO 3` نى دينامىك ئالماشتۇرۇشنى قوللايدۇ، شۇنداقلا ئەگىشىش ھالەتىدىكى كوماندا ئاق تىزىملىكى، توسۇلغان جاۋاب ۋە ئىتتىرىش رامكىسى فورماتىنى ماس ھالدا تەڭلاشتۇرىدۇ.
-DkCEV5VrUiAL0sOZddOISA مۇلازىمەتچى تەرەپتىكى Lua ۋە Function تەقسىملىش يوللىرى (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) كۆڭۈلدىكى ھالدا ھەر قېتىم RESP2 ئارقىلىق ھاستا كۆۋرۈكىنى قوزغايدۇ، سىنارىيە `redis.setresp(3)` / `server.setresp(3)` نى چاقىرغاندا ھاستا پروتوكول نۇسخىسىنى ئالماشتۇرىدۇ، ئاخىرىدا ئۇلىنىشنىڭ ئۆزى كېلىشكەن نۇسخىسى بويىچە سىرتقى پروتوكول جاۋابىنى يەتكۈزىدۇ؛ RESP2 ئۇلىنىشىنىڭ RESP3 فۇنكسىيەسىنى ئىجرا قىلىشى ۋە RESP3 ئۇلىنىشىنىڭ RESP2 فۇنكسىيەسىنى ئىجرا قىلىشىنى تولۇق قوللايدۇ.
-@README.md/es/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Servidor sin estado y multinúcleo de AnyDB Valkey (Redis) que gestiona la programación de solicitudes, transacciones distribuidas `WATCH`/`MULTI`/`EXEC`, bases de datos lógicas dispersas e ilimitadas (`u64`), ACL multiinquilino y bus de eventos de clúster Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Estrategias de protocolo a nivel de conexión y de script
-0gVApQQQ0d5UnRJIy94mIw El puerto del cliente ofrece servicio por defecto en RESP2, admite el cambio dinámico mediante `HELLO 2` / `HELLO 3` y adapta de forma sincronizada la lista blanca de comandos del modo de suscripción, las respuestas bloqueantes y el formato de tramas de envío.
-DkCEV5VrUiAL0sOZddOISA Las rutas de programación de Lua y Function en el servidor (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) inician por defecto un puente anfitrión en RESP2 para cada ejecución; cuando el script llama a `redis.setresp(3)` / `server.setresp(3)`, se cambia la versión del protocolo del anfitrión y, finalmente, se emite la respuesta de protocolo de línea según la versión negociada por la propia conexión, lo que permite ejecutar funciones RESP3 en conexiones RESP2 y funciones RESP2 en conexiones RESP3 de forma completa.
-@README.md/de/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Zustandsloser Multi-Core-Server von AnyDB Valkey (Redis) für Anfragescheduling, verteilte `WATCH`/`MULTI`/`EXEC`-Transaktionen, sparsame unendliche logische Datenbanken (`u64`), Multi-Tenant-ACLs sowie einen Pub/Sub-Cluster-Eventbus.
-qfPgN36vTxLWUNbvrTlVBg # Protokollrichtlinien auf Verbindungs- und Skriptebeben
-0gVApQQQ0d5UnRJIy94mIw Der Client-Port bietet standardmäßig über RESP2 Dienste an und unterstützt den dynamischen Wechsel via `HELLO 2` / `HELLO 3` mit synchroner Anpassung der Befehls-Whitelist im Abonnementmodus, blockierender Antworten und des Push-Frame-Formats.
-DkCEV5VrUiAL0sOZddOISA Die Lua- und Function-Scheduling-Pfade des Servers (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) starten standardmäßig für jeden Aufruf eine Host-Brücke mit RESP2. Ruft ein Skript `redis.setresp(3)` / `server.setresp(3)` auf, wird die Host-Protokollversion entsprechend umgeschaltet; die finale Protokollantwort wird gemäß der von der Verbindung selbst ausgehandelten Version ausgegeben – damit wird vollständig unterstützt, dass eine RESP2-Verbindung RESP3-Funktionen und eine RESP3-Verbindung RESP2-Funktionen ausführt.
-@README.md/pt/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Servidor stateless multi-core AnyDB Valkey (Redis), que suporta agendamento de requisições, transações distribuídas `WATCH`/`MULTI`/`EXEC`, bases de dados lógicas esparsas e infinitas (`u64`), ACLs multi-inquilino e barramento de eventos de cluster Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Políticas de protocolo em nível de conexão e de script
-0gVApQQQ0d5UnRJIy94mIw A porta do cliente atende por padrão em RESP2, com suporte à alternância dinâmica entre `HELLO 2` / `HELLO 3` e adaptação síncrona da whitelist de comandos de modo de assinatura, respostas bloqueantes e formatos de quadro de push.
-DkCEV5VrUiAL0sOZddOISA As rotas de agendamento Lua e Function no servidor (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) iniciam por padrão uma ponte de host em RESP2 a cada execução; quando o script chama `redis.setresp(3)` / `server.setresp(3)`, a versão do protocolo do host é alternada, e a resposta de protocolo é escrita de acordo com a versão negociada pela própria conexão, suportando integralmente conexões RESP2 executando funções RESP3 e conexões RESP3 executando funções RESP2.
-@README.md/fr/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Serveur sans état multi-cœur d'AnyDB Valkey (Redis) : ordonnancement des requêtes, transactions distribuées `WATCH`/`MULTI`/`EXEC`, bases logiques creuses et illimitées（`u64`）, ACL multi-locataires et bus d'événements de cluster Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Stratégies de protocole au niveau de la connexion et du script
-0gVApQQQ0d5UnRJIy94mIw Les ports clients répondent par défaut en RESP2 et prennent en charge la commutation dynamique via `HELLO 2` / `HELLO 3`, avec adaptation synchrone de la liste blanche des commandes en mode abonnement, des réponses bloquantes et des formats de trames push.
-DkCEV5VrUiAL0sOZddOISA Les chemins de dispatching Lua et Function côté serveur（`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`）initialisent par défaut le pont hôte en RESP2 à chaque appel ; lorsque le script invoque `redis.setresp(3)` / `server.setresp(3)`, la version du protocole de l'hôte est commutée, et la réponse filaire est émise selon la version négociée par la connexion elle-même, permettant ainsi à une connexion RESP2 d'exécuter des fonctions RESP3 et à une connexion RESP3 d'exécuter des fonctions RESP2.
-@README.md/tr/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) statesiz çok çekirdekli sunucu ucu; istek yönlendirmesi, dağıtık `WATCH`/`MULTI`/`EXEC` işlemleri, seyrek sınırsız mantıksal veritabanları (`u64`), çok kiracılı ACL ve Pub/Sub küme olay veri yolu işlevlerini üstlenir.
-qfPgN36vTxLWUNbvrTlVBg # Bağlantı düzeyi ve betik düzeyi protokol politikaları
-0gVApQQQ0d5UnRJIy94mIw İstemci portu varsayılan olarak RESP2 ile dışa hizmet verir; `HELLO 2` / `HELLO 3` ile dinamik geçişi destekler ve abone modu komut beyaz listesini, bloklayan yanıtları ile iletim çerçevesi formatlarını senkronize şekilde uyarlar.
-DkCEV5VrUiAL0sOZddOISA Sunucu tarafı Lua ve Function yönlendirme yolları (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) varsayılan olarak her çağrıda RESP2 ile ana makine köprüsünü başlatır; betiğin `redis.setresp(3)` / `server.setresp(3)` çağırması durumunda ana makine protokol sürümü değiştirilir ve sonuçta bağlantının kendi müzakere ettiği sürüme göre hat protokolü yanıtı yazılır. Bu sayede RESP2 bağlantısının RESP3 fonksiyonlarını ve RESP3 bağlantısının RESP2 fonksiyonlarını çalıştırması tam olarak desteklenir.
-@README.md/hy/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis)՝ անվիճակային բազմամիջուկային սերվեր, որն իրականացնում է հարցումների տարրածումը, բաշխված `WATCH`/`MULTI`/`EXEC` գործարքները, նոսրացված անվերջ տրամաբանական գրադարանները (`u64`), բազմակիրառական ACL-ը և Pub/Sub կլաստերային իրադարձությունների անցուղին։
-qfPgN36vTxLWUNbvrTlVBg # Կապի և սկրիպտի մակարդակների արձանագրության ռազմավարություններ
-0gVApQQQ0d5UnRJIy94mIw Հաճախորդի պորտը լռելյայն RESP2-ով ծառայություն է տրամադրում, աջակցում է `HELLO 2` / `HELLO 3` դինամիկ փոխարկմանը՝ միաժամանակ համապատասխանեցնելով բաժանորդագրման ռեժիմի հրահանգների սպիտակ ցանկը, ձգձգված պատասխանները և մղումների շրջանակների ձևաչափը։
-DkCEV5VrUiAL0sOZddOISA Սերվերի Lua և Function կարգավորման ուղիները (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) լռելյայն ամեն անգամ RESP2-ով գործարկում են հյուրընկալող կամուրջը, և երբ սկրիպտը կանչում է `redis.setresp(3)` / `server.setresp(3)`՝ փոխում են հյուրընկալողի արձանագրության տարբերակը, վերջնական արձանագրությունը հաղորդվում է ըստ կապի իր շուրջ կայացված բանակցությունների տարբերակի, լիարժեք աջակցելով RESP2 կապերով RESP3 ֆունկցիաների և RESP3 կապերով RESP2 ֆունկցիաների կատարմանը։
-@README.md/it/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) è un server stateless multi-core che gestisce la schedulazione delle richieste, le transazioni distribuite `WATCH`/`MULTI`/`EXEC`, database logici sparsi e illimitati (`u64`), ACL multi-tenant e un event bus di cluster per Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Strategie di protocollo a livello di connessione e a livello di script
-0gVApQQQ0d5UnRJIy94mIw Le porte dei client offrono il servizio in modalità RESP2 per impostazione predefinita, con supporto al commutamento dinamico `HELLO 2` / `HELLO 3` e adeguamento sincronizzato della whitelist dei comandi in modalità di sottoscrizione, delle risposte bloccanti e del formato dei frame di push.
-DkCEV5VrUiAL0sOZddOISA I percorsi di schedulazione Lua e Function lato server (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) avviano per impostazione predefinita un bridge host in RESP2 a ogni esecuzione; quando lo script chiama `redis.setresp(3)` / `server.setresp(3)`, la versione del protocollo host viene commutata e la risposta finale viene scritta secondo la versione negoziata dalla connessione stessa, supportando pienamente l'esecuzione di funzioni RESP3 su connessioni RESP2 e di funzioni RESP2 su connessioni RESP3.
-@README.md/nl/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) stateless multi-core server; verwerkt verzoekdispatch, gedistribueerde `WATCH`/`MULTI`/`EXEC`-transacties, een ijle oneindige logische database (`u64`), multi-tenant ACL en Pub/Sub-cluster-eventbus.
-qfPgN36vTxLWUNbvrTlVBg # Protocolbeleid op verbindings- en scriptniveau
-0gVApQQQ0d5UnRJIy94mIw Clientpoorten dienen standaard via RESP2 naar buiten toe; dynamische schakeling tussen `HELLO 2` / `HELLO 3` wordt ondersteund, met synchrone aanpassing van de commandowhitelist in abonnementsmodus, blokkerende antwoorden en het push-frameformaat.
-DkCEV5VrUiAL0sOZddOISA De server-side Lua- en Function-uitvoeringspaden (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) starten standaard per aanroep een hostbridge via RESP2. Wanneer een script `redis.setresp(3)` / `server.setresp(3)` aanroept, wordt de hostprotocolversie omgeschakeld. Uiteindelijk wordt de draadprotocolrespons geschreven volgens de door de verbinding zelf onderhandelde versie, waardoor volledig wordt ondersteund dat een RESP2-verbinding RESP3-functies uitvoert en een RESP3-verbinding RESP2-functies uitvoert.
-@README.md/lv/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) — bezstāvokļa daudzkodolu serveris, kas nodrošina pieprasījumu maršrutēšanu, izkliedētus `WATCH`/`MULTI`/`EXEC` darījumus, retinātas neierobežotas loģiskās datubāzes (`u64`), vairākklientu ACL un Pub/Sub klastera notikumu bussels.
-qfPgN36vTxLWUNbvrTlVBg # Savienojuma līmeņa un skriptu līmeņa protokola politika
-0gVApQQQ0d5UnRJIy94mIw Klienta ports pēc noklusējuma nodrošina RESP2 pakalpojumus, atbalsta `HELLO 2` / `HELLO 3` dinamisko pārslēgšanos un sinhroni pielāgo abonēšanas režīma komandu balto sarakstu, bloķētās atbildes un pārraides kadru formātu.
-DkCEV5VrUiAL0sOZddOISA Servera Lua un Function maršrutēšanas ceļi (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) pēc noklusējuma ikreiz sāk saimniekprogrammas tiltu ar RESP2; kad skriptā tiek izsaukts `redis.setresp(3)` / `server.setresp(3)`, saimniekprogrammas protokola versija tiek pārslēgta, un galu galā protokola atbilde tiek nosūtīta saskaņā ar paša savienojuma sarunāto versiju, pilnībā atbalstot RESP2 savienojuma RESP3 funkciju izpildi, kā arī RESP3 savienojuma RESP2 funkciju izpildi.
-@README.md/ja/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) はステートレスなマルチコアサーバーで、リクエストスケジューリング、分散型 `WATCH`/`MULTI`/`EXEC` トランザクション、スパース無限ロジカルデータベース（`u64`）、マルチテナント ACL、および Pub/Sub クラスターイベントバスを担います。
-qfPgN36vTxLWUNbvrTlVBg # 接続レベルおよびスクリプトレベルのプロトコルポリシー
-0gVApQQQ0d5UnRJIy94mIw クライアントポートはデフォルトで RESP2 を用いて外部にサービスを提供し、`HELLO 2` / `HELLO 3` による動的なバージョン切り替えをサポートするとともに、サブスクリプションモードのコマンドホワイトリスト、ブロッキング応答、およびプッシュフレーム形式にも同期して適応します。
-DkCEV5VrUiAL0sOZddOISA サーバー側の Lua および Function スケジューリングパス（`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`）は、デフォルトで毎回 RESP2 でホストブリッジを起動し、スクリプトから `redis.setresp(3)` / `server.setresp(3)` が呼び出された際にホストプロトコルバージョンを切り替えます。最終的には接続自身で交渉されたバージョンに従って回線上のプロトコル応答を書き出すため、RESP2 接続で RESP3 関数を実行すること、および RESP3 接続で RESP2 関数を実行することが完全にサポートされます。
-@README.md/kk/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — күйсіз көп ядролы серверлік компонент; сұраныстарды бағыттауды, үлестірілген `WATCH`/`MULTI`/`EXEC` транзакцияларын, сирек кездесетін шексіз логикалық дерекқорларды (`u64`), көп пайдаланушылы ACL жүйесін және Pub/Sub кластерлік оқиғалар шинасын қамтамасыз етеді.
-qfPgN36vTxLWUNbvrTlVBg # Қосылыс деңгейіндегі және скрипт деңгейіндегі протокол саясаттары
-0gVApQQQ0d5UnRJIy94mIw Клиенттік порт әдепкі бойынша RESP2 арқылы сыртқа қызмет көрсетеді, `HELLO 2` / `HELLO 3` арқылы динамикалық ауысуға, сонымен қатар жазылым режиміндегі командалардың ақ тізіміне, бөгелген жауаптарға және push кадрларының форматына синхронды түрде бейімделуге мүмкіндік береді.
-DkCEV5VrUiAL0sOZddOISA Серверлік Lua және Function орындау жолдары (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) әдепкі бойынша әр орындау кезінде хост-көпірді RESP2-мен іске қосады; скрипт `redis.setresp(3)` / `server.setresp(3)` деп шақырғанда хосттың протокол нұсқасы ауыстырылады, ал жауап қосылымның өзінде келісілген нұсқаға сәйкес желілік протокол түрінде жазылады — RESP2 қосылымы RESP3 функцияларын, ал RESP3 қосылымы RESP2 функцияларын орындауды толық қолдайды.
-@README.md/id/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) adalah server multi-core stateless yang menangani penjadwalan permintaan, transaksi `WATCH`/`MULTI`/`EXEC` terdistribusi, basis data logis jarang tak terbatas (`u64`), ACL multi-tenant, dan bus event klaster Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Kebijakan protokol tingkat koneksi dan tingkat skrip
-0gVApQQQ0d5UnRJIy94mIw Port klien secara default melayani dengan RESP2, mendukung peralihan dinamis `HELLO 2` / `HELLO 3` serta penyesuaian sinkron terhadap daftar putih perintah mode langganan, respons pemblokiran, dan format frame push.
-DkCEV5VrUiAL0sOZddOISA Jalur penjadwalan Lua dan Function di sisi server (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) secara default memulai bridge host dengan RESP2 setiap kali, beralih versi protokol host saat skrip memanggil `redis.setresp(3)` / `server.setresp(3)`, dan pada akhirnya menulis respons protokol jaringan sesuai versi yang dinegosiasikan oleh koneksi itu sendiri, sehingga sepenuhnya mendukung koneksi RESP2 yang menjalankan fungsi RESP3 serta koneksi RESP3 yang menjalankan fungsi RESP2.
-@README.md/pl/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) – bezstanowy, wielordzeniowy serwer obsługujący szeregowanie żądań, rozproszone transakcje `WATCH`/`MULTI`/`EXEC`, rzadkie, nieskończone bazy logiczne (`u64`), wielonajemcze ACL oraz magistralę zdarzeń klastra Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Zasady protokołu na poziomie połączenia i skryptu
-0gVApQQQ0d5UnRJIy94mIw Porty klientów domyślnie obsługują ruch zewnętrzny w formacie RESP2, z dynamicznym przełączaniem między `HELLO 2` a `HELLO 3` oraz synchronicznym dostosowywaniem białej listy poleceń trybu subskrypcji, odpowiedzi blokujących i formatu ramek push.
-DkCEV5VrUiAL0sOZddOISA Ścieżki dyspozycji skryptów Lua i funkcji po stronie serwera (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) domyślnie przy każdym wywołaniu uruchamiają mostek hosta w formacie RESP2; gdy skrypt wywoła `redis.setresp(3)` / `server.setresp(3)`, przełączana jest wersja protokołu hosta, a ostateczna odpowiedź protokołu sieciowego jest zapisywana zgodnie z wersją uzgodnioną dla danego połączenia – pełna obsługa wykonywania funkcji RESP3 przez połączenia RESP2 oraz funkcji RESP2 przez połączenia RESP3.
-@README.md/gl/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Servidor sen estado e multinúcleo de AnyDB Valkey(Redis), encargado do despacho de solicitudes, transaccións distribuídas `WATCH`/`MULTI`/`EXEC`, bases lóxicas dispersas e ilimitadas (`u64`), ACL multinquilino e bus de eventos de clúster Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Estratexias de protocolo a nivel de conexión e de script
-0gVApQQQ0d5UnRJIy94mIw As portas do cliente ofrecen servizo ao exterior por defecto mediante RESP2, cunha alternancia dinámica entre `HELLO 2` / `HELLO 3` e adaptación sincronizada á lista branca de comandos en modo de subscrición, ás respostas bloqueantes e ao formato das tramas de envío.
-DkCEV5VrUiAL0sOZddOISA As rutas de despacho de Lua e Function no servidor (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) inician por defecto unha ponte de host con RESP2 en cada chamada; cando o script invoca `redis.setresp(3)` / `server.setresp(3)`, cambia a versión do protocolo do host e, finalmente, emite a resposta do protocolo de liña segundo a versión negociada pola propia conexión, admitindo plenamente que unha conexión RESP2 execute funcións RESP3 e que unha conexión RESP3 execute funcións RESP2.
-@README.md/is/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) er ástandslaust fjölkyrnusérver, sem ber beiðniráðstöfun, dreifðar `WATCH`/`MULTI`/`EXEC` viðskiptir, þrúnntan óendanlegan rökfræðilegan gagnagrunn (`u64`), fleiri leigjendur ACL og Pub/Sub klöstraviðburðasiðu.
-qfPgN36vTxLWUNbvrTlVBg # Samskiptareglur á tengingar- og skriftastigi
-0gVApQQQ0d5UnRJIy94mIw Viðmót viðskiptavinars veitir sem standard RESP2-þjónustu út, styður dynamíska skiptingu milli `HELLO 2` / `HELLO 3` og aðlaga jafnframt leyfislista skipana í tilskilningsham, stöðvað svör og form stýriðarsendra.
-DkCEV5VrUiAL0sOZddOISA Leiðir sérversins til að ráðstafa Lua- og Function-skriptum (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) starta sem standard í hverju skipti vertbrú með RESP2. Þegar skriptið kallar `redis.setresp(3)` / `server.setresp(3)` er samskiptaversión vertbrúarinnar skipt, og að lokum er svarið skrifuð út yfir netið í samræmi við samskiptaversión sem tengingin sjálf samþykkti. Þetta styður að fullu að RESP2-tenging keyri RESP3-fall og að RESP3-tenging keyri RESP2-fall.
-@README.md/tt/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — торышсыз күпүрәкле сервер өлеше, ул соравларны бүлешүне, таралган `WATCH`/`MULTI`/`EXEC` транзакцияләрен, сирәк тулган чиксез логик китапханәне (`u64`), күп кулланучылы ACL һәм Pub/Sub кластер вакыйгалар шинасын тәэмин итә.
-qfPgN36vTxLWUNbvrTlVBg # Тоташу дәрәҗәсендәге һәм скрипт дәрәҗәсендәге протокол стратегияләре
-0gVApQQQ0d5UnRJIy94mIw Клиент порты дефолт рәвештә RESP2 аша сырткы хезмәт күрсәтә, `HELLO 2` / `HELLO 3` аша динамик алмашуны хуплый, шул ук вакытта язылу режимы командаларының ак исемлеген, тоткарланган җавапларны һәм җибәрү кадрлары форматын яраклаштыра.
-DkCEV5VrUiAL0sOZddOISA Серверда Lua һәм Function бүлешү юллары (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) дефолт рәвештә һәр юлы RESP2 ярдәмендә хост-күперен башлый; скриптта `redis.setresp(3)` / `server.setresp(3)` чакырылганда хост протоколы версиясе алыштырыла, ә ахырда тоташуның үзе килешкән версия буенча линия протоколы җавабы языла — бу RESP2 тоташуының RESP3 функцияләрен башкаруын һәм RESP3 тоташуының RESP2 функцияләрен башкаруын тулысынча хуплый.
-@README.md/az/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) – vəziyyətsiz, çoxnüvəli serverdir; sorğuların idarə edilməsini, paylanmış `WATCH`/`MULTI`/`EXEC` əməliyyatlarını, seyrək sonsuz məntiqi verilənlər bazalarını (`u64`), çoxməstərli ACL-ləri və Pub/Sub klaster hadisə şinini öz üzərinə götürür.
-qfPgN36vTxLWUNbvrTlVBg # Bağlantı səviyyəli və skript səviyyəli protokol strategiyaları
-0gVApQQQ0d5UnRJIy94mIw Müştəri portu standart olaraq RESP2 ilə xarici xidmət göstərir; `HELLO 2` / `HELLO 3` vasitəsilə dinamik keçidi dəstəkləyir və abunə rejimi əmrlərinin ağ siyahısını, bloklayıcı cavabları və push çərçivə formatlarını sinxron şəkildə uyğunlaşdırır.
-DkCEV5VrUiAL0sOZddOISA Server tərəfində Lua və Function idarəetmə yolları (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) standart olaraq hər dəfə RESP2 ilə host körpüsünü işə salır; skriptdə `redis.setresp(3)` / `server.setresp(3)` çağırıldıqda host protokol versiyası dəyişdirilir və nəticədə bağlantının öz razılaşdırılmış versiyasına uyğun protokol cavabı yazılır. Bu, RESP2 bağlantısının RESP3 funksiyalarını, RESP3 bağlantısının isə RESP2 funksiyalarını icra etməsini tam dəstəkləyir.
-@README.md/zh-TW/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) 無狀態多核伺服端，負責請求調度、分散式 `WATCH`/`MULTI`/`EXEC` 事務、稀疏無限邏輯庫（`u64`）、多租戶 ACL 與 Pub/Sub 叢集事件匯流排。
-qfPgN36vTxLWUNbvrTlVBg # 連線級與腳本級協定策略
-0gVApQQQ0d5UnRJIy94mIw 預設情況下，客戶端埠以 RESP2 對外提供服務，支援 `HELLO 2` / `HELLO 3` 動態切換並同步適配訂閱模式命令白名單、阻塞回覆與推送封包格式。
-DkCEV5VrUiAL0sOZddOISA 伺服端 Lua 與 Function 調度路徑（`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`）預設每次以 RESP2 啟動主機橋，在腳本呼叫 `redis.setresp(3)` / `server.setresp(3)` 時切換主機協定版本，最終依照連線自身協商版本寫出線路協定回應，完整支援 RESP2 連線執行 RESP3 函數，以及 RESP3 連線執行 RESP2 函數。
-@README.md/sv/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) är en tillståndslös flerkärnig server som hanterar anropsplanering, distribuerade `WATCH`/`MULTI`/`EXEC`-transaktioner, ett glesfördelat oändligt logiskt databasutrymme (`u64`), flertyst ACL samt en Pub/Sub-klusterhändelsebuss.
-qfPgN36vTxLWUNbvrTlVBg # Protokollpolicyer på anslutnings- och skriptnivå
-0gVApQQQ0d5UnRJIy94mIw Klientportar tillhandahåller som standard tjänster via RESP2 och stöder dynamisk växling mellan `HELLO 2` / `HELLO 3`, samtidigt som de synkront anpassar vitlistan för prenumerationslägeskommandon, blockerade svar och ramformat för pushar.
-DkCEV5VrUiAL0sOZddOISA Serverns schemaläggningsvägar för Lua och Function (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) startar som standard värdbron med RESP2 för varje anrop. När skriptet anropar `redis.setresp(3)` / `server.setresp(3)` växlas värdens protokollversion, och slutligen skrivs protokollsvar ut enligt den version som anslutningen själv har förhandlat fram. Detta ger fullt stöd för att en RESP2-anslutning ska kunna exekvera RESP3-funktioner och att en RESP3-anslutning ska kunna exekvera RESP2-funktioner.
-@README.md/ku/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) serverê bêrewşê yê pir-hestî ye; belavkirina daxwazan, karûbarên belavkirî yên `WATCH`/`MULTI`/`EXEC`, pirtûkxaneyeke mantiqî ya tenik û bêdawî (`u64`), ACL-ên pir-xwedî û busa bûyerên koma Pub/Sub li ser xwe dikişîne.
-qfPgN36vTxLWUNbvrTlVBg # Stratejiyên protokola asta girêdanê û asta skriptê
-0gVApQQQ0d5UnRJIy94mIw Porta xerîdar bi awayê bingehîn bi RESP2 xizmetê pêşkêş dike; guhertina dinîmîkî ya `HELLO 2` / `HELLO 3` piştgirî dike û bi awayekî hevdem lîsteya spî ya fermanên moda aboneyî, bersivên astengkirî û formata çarçoveyên şandina daneyan guncandiye.
-DkCEV5VrUiAL0sOZddOISA Rêyên birêvebirina Lua û Function-ê yên serverê (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) bi awayê bingehîn her carê pira hostê bi RESP2 dest pê dikin; dema skript `redis.setresp(3)` / `server.setresp(3)` bang dike, guhertoya protokola hostê diguherîne, û di dawiyê de li gorî guhertoya ku girêdan bi xwe danîye, bersiva protokola xetê dinivîse; bi temamî piştgirîya pêkanîna fonksiyonên RESP3 li ser girêdanên RESP2 û pêkanîna fonksiyonên RESP2 li ser girêdanên RESP3 dike.
-@README.md/he/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ שרת AnyDB Valkey(Redis) רב־ליבה חסר־מצב, המשמש לתזמון בקשות, עסקאות מבוזרות `WATCH`/`MULTI`/`EXEC`, ספריות לוגיות דלילות ובלתי־מוגבלות (`u64`), ACL לריבוי־שכירות ומנוע אירועים אשכולי של Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # אסטרטגיות פרוטוקול ברמת החיבור וברמת הסקריפט
-0gVApQQQ0d5UnRJIy94mIw פורט הלקוח מספק שירות ברירת־מחדל בפורמט RESP2, עם תמיכה במעבר דינמי באמצעות `HELLO 2` / `HELLO 3` והתאמה סינכרונית של רשימת־ההיתרים לפקודות במצב הרשמה, תגובות חוסמות ופורמט מסגרות הדחיפה.
-DkCEV5VrUiAL0sOZddOISA נתיבי תזמון Lua ו־Function בשרת (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) מניעים ברירת־מחדל גשר מארח בכל פעם בפורמט RESP2; כאשר הסקריפט קורא `redis.setresp(3)` / `server.setresp(3)`, גרסת הפרוטוקול של המארח מתחלפת, ובסופו של דבר תגובת הפרוטוקול בערוץ נכתבת בהתאם לגרסה שסוכם עבור החיבור עצמו — עם תמיכה מלאה בהרצת פונקציות RESP3 דרך חיבור RESP2 ובהרצת פונקציות RESP2 דרך חיבור RESP3.
-@README.md/km/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ជាម៉ាស៊ីនមេគ្មានស្ថានភាពស្នូលពហុកូរ ដែលទទួលបន្ទុកការកំណត់ផ្លូវសំណើ ប្រតិបត្តិការ `WATCH`/`MULTI`/`EXEC` បែបចែកចាយ ឌីឡូស៊ីតិចលោគិចសាយស្លាយអនន្ត (`u64`) ACL ហោប៉ៅជាច្រើន និងឡានព័ត៌មានព្រឹត្តិការណ៍ក្លុប Pub/Sub។
-qfPgN36vTxLWUNbvrTlVBg # យុទ្ធសាស្ត្រពិធីការកម្រិតតភ្ជាប់ និងកម្រិតស្គ្រីប
-0gVApQQQ0d5UnRJIy94mIw ច្រករបស់អតិថិជនតាមលំនាំដើមផ្ដល់សេវាទៅខាងក្រៅតាម RESP2 គាំទ្រការប្ដូរឌីណាមិក `HELLO 2` / `HELLO 3` និងសម្របសម្រួលជាស៊ីនគ្រូនឹងបញ្ជីសុពលភាពបញ្ជាបែបសរសេរជូន ការឆ្លើយតបរារាំង និងទម្រង់ស៊ុមផ្ញើជូន។
-DkCEV5VrUiAL0sOZddOISA ផ្លូវកំណត់ផ្លូវ Lua និង Function នៅម៉ាស៊ីនមេ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) តាមលំនាំដើមចាប់ផ្ដើមស្ពានមេជីវិតដោយ RESP2 រាល់ដង នៅពេលស្គ្រីបហៅ `redis.setresp(3)` / `server.setresp(3)` នឹងប្ដូរកំណែពិធីការមេជីវិត ហើយនៅទីបញ្ចប់សរសេរឆ្លើយតបពិធីការតាមខ្សែតាមកំណែដែលតភ្ជាប់នោះបានព្រមព្រៀង គាំទ្រពេញលេញឱ្យតភ្ជាប់ RESP2 ដំណើរការអនុគមន៍ RESP3 និងតភ្ជាប់ RESP3 ដំណើរការអនុគមន៍ RESP2។
-@README.md/bg/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) е безсъстоятелен многоядрен сървър, който осъществява разпределяне на заявки, разпределени транзакции `WATCH`/`MULTI`/`EXEC`, рядко запълнени неограничени логически бази данни（`u64`）, ACL за множество наематели и шини за събития на клъстер Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Протоколни политики на ниво връзка и ниво скрипт
-0gVApQQQ0d5UnRJIy94mIw По подразбиране клиентският порт обслужва чрез RESP2 и поддържа динамично превключване между `HELLO 2` / `HELLO 3`, като синхронно адаптира белия списък с команди в режима на абонамент, блокираните отговори и формата на рамките за изпращане.
-DkCEV5VrUiAL0sOZddOISA Пътят за планиране на Lua и Function на сървъра（`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`）по подразбиране стартира моста на хоста с RESP2 при всяко изпълнение; когато скриптът извика `redis.setresp(3)` / `server.setresp(3)`, протоколната версия на хоста се превключва, а накрая отговорът по линията се записва според версията, договорена от самата връзка — напълно поддържа се изпълнението на функции RESP3 от връзки RESP2 и на функции RESP2 от връзки RESP3.
-@README.md/sw/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Seva isiyo na hali yenye viini vingi vya AnyDB Valkey(Redis), inayoshughulikia upangaji wa maombi, matukio ya `WATCH`/`MULTI`/`EXEC` yaliyosambazwa, maktaba za kimantiki zisizo na kikomo na zilizo katika nafasi pana (`u64`), ACL za watumiaji kadhaa, na busi ya matukio ya kundi la Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Sera za itifaki za kiwango cha muunganisho na kiwango cha skripti
-0gVApQQQ0d5UnRJIy94mIw Kwa chaguo-msingi, bandari ya mteja hutoa huduma kwa RESP2, na inaunga mkono kubadilishwa kwa haraka kati ya `HELLO 2` / `HELLO 3` huku ikirekebisha pamoja orodha ya ruhusu ya amri za utaratibu wa usajili, majibu yaliyozuia, na maumbo ya fremu za utoaji.
-DkCEV5VrUiAL0sOZddOISA Njia za upangaji za Lua na Function kwenye seva (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) kwa chaguo-msingi zinaanza daraja lenye mwenyeji kwa RESP2 kila mara; skripti inapoitikia `redis.setresp(3)` / `server.setresp(3)`, toleo la itifaki ya mwenyeji hubadilishwa, na hatimaye majibu ya itifaki ya mtandao huandikwa kulingana na toleo lililokubalianwa na muunganisho mwenyewe, ikisaidia kikamilifu muunganisho wa RESP2 kutekeleza funksi za RESP3 na muunganisho wa RESP3 kutekeleza funksi za RESP2.
-@README.md/gu/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) એ સ્ટેટલેસ મલ્ટિ-કોર સર્વર છે, જે રિક્વેસ્ટ શેડ્યુલિંગ, ડિસ્ટ્રિબ્યુટેડ `WATCH`/`MULTI`/`EXEC` ટ્રાન્ઝેક્શન, સ્પાર્સ અમર્યાદિત લોજિકલ ડેટાબેઝ (`u64`), મલ્ટિ-ટેનન્ટ ACL અને Pub/Sub ક્લસ્ટર ઇવેન્ટ બસને ધારણ કરે છે.
-qfPgN36vTxLWUNbvrTlVBg # કનેક્શન-સ્તર અને સ્ક્રિપ્ટ-સ્તર પ્રોટોકોલ નીતિઓ
-0gVApQQQ0d5UnRJIy94mIw ક્લાયન્ટ પોર્ટ ડિફૉલ્ટ રીતે RESP2 દ્વારા બાહ્ય સેવા આપે છે, `HELLO 2` / `HELLO 3` ડાયનામિક સ્વિચિંગને સપોર્ટ કરે છે અને સબ્સ્ક્રિપ્શન મોડ કમાન્ડ વ્હાઇટલિસ્ટ, બ્લોકિંગ પ્રતિભાવ અને પુશ ફ્રેમ ફોર્મેટને સિંક્રોનાઇઝ્ડ રીતે અનુરૂપ બનાવે છે.
-DkCEV5VrUiAL0sOZddOISA સર્વરના Lua અને Function શેડ્યુલિંગ પાથ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ડિફૉલ્ટ રીતે દરેક વખતે RESP2 વાપરીને હોસ્ટ બ્રિજ શરૂ કરે છે; સ્ક્રિપ્ટમાં `redis.setresp(3)` / `server.setresp(3)` કૉલ કરવા પર હોસ્ટ પ્રોટોકોલ વર્ઝન સ્વિચ થાય છે અને અંતે કનેક્શન દ્વારા સહમત થયેલા વર્ઝન મુજબ લાઇન પ્રોટોકોલ પ્રતિભાવ લખાય છે, જે RESP2 કનેક્શન દ્વારા RESP3 ફંક્શન અને RESP3 કનેક્શન દ્વારા RESP2 ફંક્શન નિષ્પાદનને સંપૂર્ણપણે સપોર્ટ કરે છે.
-@README.md/uk/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — безстаневий багатоядерний сервер, що обслуговує планування запитів, розподілені транзакції `WATCH`/`MULTI`/`EXEC`, розріджені необмежені логічні бази даних (`u64`), багатокористувацькі ACL та шину подій кластера Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Політики протоколу на рівні з'єднання та сценаріїв
-0gVApQQQ0d5UnRJIy94mIw За замовчуванням клієнтський порт надає зовнішні послуги через RESP2, підтримуючи динамічне перемикання `HELLO 2` / `HELLO 3` із синхронною адаптацією білого списку команд режиму підписки, блокуючих відповідей та формату push-кадрів.
-DkCEV5VrUiAL0sOZddOISA Шляхи планування Lua та Function на сервері (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) за замовчуванням щоразу ініціюють хостовий міст у режимі RESP2; під час виклику сценарієм `redis.setresp(3)` / `server.setresp(3)` версію хостового протоколу змінюють, а зрештою відгук протоколу по лінії надсилають відповідно до версії, узгодженої самим з'єднанням, — повна підтримка виконання функцій RESP3 з'єднаннями RESP2 та функцій RESP2 з'єднаннями RESP3.
-@README.md/sr/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — бездржавни вишејезгарни сервер за распоређивање захтева, дистрибуиране `WATCH`/`MULTI`/`EXEC` трансакције, ретке бесконачне логичке базе (`u64`), вишецелантну ACL и Pub/Sub шински механизам догађаја кластера.
-qfPgN36vTxLWUNbvrTlVBg # Политике протокола на нивоу везе и скрипте
-0gVApQQQ0d5UnRJIy94mIw Клијентски порт по подразумеваној поставци пружа услуге споља преко RESP2, подржава динамичко пребацивање `HELLO 2` / `HELLO 3` и синхрону адаптацију беле листе команди режима претплате, блокираних одговора и формата оквира за гирање.
-DkCEV5VrUiAL0sOZddOISA Putevi распоређивања Lua и Function на серверу (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) по подразумеваној поставци при сваком покретању крећу домаћи мост у RESP2 режиму; када скрипта иззове `redis.setresp(3)` / `server.setresp(3)`, пребацује верзију протокола домаћина, на крају одговор протокола у жици шаље у складу са верзијом коју је сама веза договорила, потпуно подржавајући извршавање RESP3 функција на RESP2 везама и извршавање RESP2 функција на RESP3 везама.
-@README.md/as/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) অৱস্থাহীন মাল্টি-কৰ ছাৰ্ভাৰ, যিয়ে অনুৰোধ সূচীকৰণ, বিতৰিত `WATCH`/`MULTI`/`EXEC` লেনদেন, বিৰল অসীম তৰ্কগত লাইব্ৰেৰী (`u64`), বহু-ভাড়াটে ACL আৰু Pub/Sub ক্লাষ্টাৰ ইভেণ্ট বাছ বহন কৰে।
-qfPgN36vTxLWUNbvrTlVBg # সংযোগ-স্তৰ আৰু স্ক্ৰিপ্ট-স্তৰৰ প্ৰ'ট'কল নীতি
-0gVApQQQ0d5UnRJIy94mIw ক্লায়েণ্ট প'ৰ্টে ডিফ'ল্টত RESP2-ৰ জৰিয়তে বাহ্যিক সেৱা আগবঢ়ায়, `HELLO 2` / `HELLO 3`-ৰ মাজত গতিশীলভাৱে সলনি কৰিব পাৰি, লগতে সাবস্ক্ৰিপচন মোডৰ কমাণ্ড শ্বেতালিষ্ট, ব্লক কৰা প্ৰতিক্ৰিয়া আৰু পুশ ফ্ৰেমৰ ফৰ্মেটো সমন্বয় কৰে।
-DkCEV5VrUiAL0sOZddOISA ছাৰ্ভাৰৰ Lua আৰু Function সূচীকৰণ পথসমূহ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ডিফ'ল্টত প্ৰতিবাৰ RESP2-ৰে হোষ্ট ব্ৰিজ আৰম্ভ কৰে; স্ক্ৰিপ্টে `redis.setresp(3)` / `server.setresp(3)` কল কৰিলে হোষ্টৰ প্ৰ'ট'কল সংস্কৰণ সলনি কৰে, শেষত সংযোগটোৱে নিজেই আলোচনা কৰা সংস্কৰণ অনুসৰি লাইন-প্ৰ'ট'কল প্ৰতিক্ৰিয়া লিখে, ইয়াৰ ফলত RESP2 সংযোগে RESP3 ফাংচন চলোৱা আৰু RESP3 সংযোগে RESP2 ফাংচন চলোৱা—দুয়োটা সম্পূৰ্ণৰূপে সমৰ্থিত হয়।
-@README.md/sl/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) je brezstanjski večjedrni strežnik, ki skrbi za razporejanje zahtev, porazdeljene transakcije `WATCH`/`MULTI`/`EXEC`, redke neomejene logične baze (`u64`), ACL za več najemnikov ter Pub/Sub grozdno dogodkovno vodilo.
-qfPgN36vTxLWUNbvrTlVBg # Protokolne politike na ravni povezave in skriptov
-0gVApQQQ0d5UnRJIy94mIw Odjemaljska vrata privzeto ponujajo zunanjo storitev prek RESP2 ter podpirajo dinamični preklop med `HELLO 2` / `HELLO 3` s sinhronizirano prilagoditvijo belega seznama ukazov v naročniškem načinu, odgovora ob blokiranju in formata poslatih okvirjev.
-DkCEV5VrUiAL0sOZddOISA Poti razporejanja Lua in funkcij na strežniku (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) privzeto vsakič zagnajo gostiteljski most prek RESP2; ko skript prek `redis.setresp(3)` / `server.setresp(3)` preklopi gostiteljsko različico protokola, se končni odgovor izpiše glede na različico, dogovorjeno za posamezno povezavo, s polno podporo izvajanja funkcij RESP3 prek povezav RESP2 in funkcij RESP2 prek povezav RESP3.
-@README.md/uz/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — holatni saqlamaydigan koʻp yadroli server tomoni; soʻrovlar taqsimoti, taqsimlangan `WATCH`/`MULTI`/`EXEC` tranzaksiyalar, siyrak cheksiz mantiqiy bazalar (`u64`), koʻp ijarachili ACL va Pub/Sub klasterli voqealar magistralini oʻzida saqlaydi.
-qfPgN36vTxLWUNbvrTlVBg # Ulanish darajasi va skript darajasidagi protokol strategiyalari
-0gVApQQQ0d5UnRJIy94mIw Mijoz portlari standart holatda RESP2 orqali xizmat koʻrsatadi, `HELLO 2` / `HELLO 3` orqali dinamik almashtirishni qoʻllab-quvvatlab, obuna rejimi buyruqlari oq roʻyxatini, toʻsib qoʻyilgan javoblarni va push-kadr formatini sinxron ravishda moslashtiradi.
-DkCEV5VrUiAL0sOZddOISA Server tomonidagi Lua va Function taqsimot yoʻllari (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) standart holatda har safar RESP2 orqali host-koʻprikini ishga tushiradi; skript `redis.setresp(3)` / `server.setresp(3)` ni chaqirganda host protokol versiyasini almashtiradi va yakunda aloqaning oʻzi kelishgan versiyasiga muvofiq chiqish protokol javobini yozadi. RESP2 ulanishining RESP3 funksiyalarini, RESP3 ulanishining esa RESP2 funksiyalarini bajarishini toʻliq qoʻllab-quvvatlaydi.
 @README.md/af/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
 Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) toestandlose, veelkernbediener wat versoekbeplanning, verspreide `WATCH`/`MULTI`/`EXEC`-transaksies, ’n dun, eindelose logiese databasis (`u64`), ACL vir meervoudige huurders en ’n Pub/Sub-klusterevenementebus bedien.
 qfPgN36vTxLWUNbvrTlVBg # Protokolstrategieë op verbindings- en skriptvlak
 0gVApQQQ0d5UnRJIy94mIw Kliëntpoorte bedien standaard eksterne kliënte met RESP2 en ondersteun dinamiese omskakeling tussen `HELLO 2` / `HELLO 3`, terwyl die witlys van opdragte vir intyksmodus, geblokkeerde antwoorde en stootraamformate sinchronies aangepas word.
 DkCEV5VrUiAL0sOZddOISA Die bediener se Lua- en Function-beplanningspaaie (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) begin standaard elke keer met ’n RESP2-gashospitaalbrug. Wanneer ’n skript `redis.setresp(3)` / `server.setresp(3)` aanroep, skakel die gashospitaal na die ooreenstemmende protokolweergawe. Uiteindelik word die protokolantwoord oor die verbinding geskryf volgens die verbinding se eie onderhandelde weergawe, wat volle ondersteuning bied vir RESP2-verbindings wat RESP3-funksies uitvoer asook vir RESP3-verbindings wat RESP2-funksies uitvoer.
-@README.md/bn/TkBKUPFkgknbb0uQqvH4bA
+@README.md/am/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) স্টেটলেস মাল্টি-কোর সার্ভার, যা অনুরোধ সূচনামান, বিতরণকৃত `WATCH`/`MULTI`/`EXEC` লেনদেন, বিরল অসীন লজিক্যাল ডাটাবেস (`u64`), মাল্টি-টেন্যান্ট ACL এবং Pub/Sub ক্লাস্টার ইভেন্ট বাস বহন করে।
-qfPgN36vTxLWUNbvrTlVBg # সংযোগ-স্তর ও স্ক্রিপ্ট-স্তরের প্রোটোকল নীতি
-0gVApQQQ0d5UnRJIy94mIw ক্লায়েন্ট পোর্টটি ডিফল্টভাবে RESP2 দিয়ে বাহ্যিক পরিষেবা প্রদান করে, `HELLO 2` / `HELLO 3` দিয়ে গতিশীল সুইচিং এবং সাবস্ক্রিপশন মোডের কমান্ড হোয়াইটলিস্ট, ব্লকিং রেসপন্স ও পুশ ফ্রেম ফরম্যাটের সাথে সমন্বয় সমর্থন করে।
-DkCEV5VrUiAL0sOZddOISA সার্ভারের Lua ও Function সূচনামান পথসমূহ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ডিফল্টভাবে প্রতিবার RESP2 দিয়ে হোস্ট ব্রিজ উদ্ধাপন করে, স্ক্রিপ্ট `redis.setresp(3)` / `server.setresp(3)` কল করলে হোস্ট প্রোটোকল সংস্করণ পরিবর্তন হয়, এবং শেষে সংযোগের নিজস্ব আলোচিত সংস্করণ অনুযায়ী ওয়্যার প্রোটোকল রেসপন্স লেখা হয়, RESP2 সংযোগ থেকে RESP3 ফাংশন চালালেও RESP3 সংযোগ থেকে RESP2 ফাংশন চালালেও উভয়ই পূর্ণাঙ্গভাবে সমর্থিত।
-@README.md/hi/TkBKUPFkgknbb0uQqvH4bA
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ሰርቨር ጥብቅ ያልባ ባለብዙ-ኮር ገጽ ከሆነ፣ የጥያቄ ማስተላለፊያ፣ የተከፋፈለ `WATCH`/`MULTI`/`EXEC` ትራንዝክሽኖች፣ ስፓርስ ኢንፊኒት ሎጂካዊ ላይብረሪዎች (`u64`)፣ የባለብዙ-ታክሰር ACL እና የPub/Sub ክላስተር ኢቨንት ቡስን ይደግፋል።
+qfPgN36vTxLWUNbvrTlVBg # የግንኙነት ደረጃ እና የስክሪፕት ደረጃ ፕሮቶኮል ፖሊሲ
+0gVApQQQ0d5UnRJIy94mIw የክላይንት ፖርት በነባሪ በRESP2 ለውጫ ያገለግላል፣ `HELLO 2` / `HELLO 3` ዳይናሚክ መቀየርን ይደግፋል እና በተመሳሳይ ጊዜ የመደበቅ ሁነታ ኮማንድ ሀገንጅ ዝርዝር፣ የተገደቡ ምላሾችን እና የፑሽ ፍሬም ቅርጽን ያስተካክላል።
+DkCEV5VrUiAL0sOZddOISA የሰርቨር Lua እና Function ማስተላለፊያ መንገዶች (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) በነባሪ በየጊዜው RESP2ን ለማስጀመር የሆስት ብሪጅ ይጠቀማሉ፣ በስክሪፕት ጥሪ `redis.setresp(3)` / `server.setresp(3)` ሲደረግ የሆስቱን ፕሮቶኮል ስሪት ይቀይራል፣ በመጨረሻም በግንኙነቱ ራሱ በተስማሙት ስሪት መሠረት የመስመር ፕሮቶኮል ምላሽን ይጽፋል፤ RESP2 ግንኙነት RESP3 ፋንክሽንን እንዲሁም RESP3 ግንኙነት RESP2 ፋንክሽንን ሙሉ በሙሉ ይፈጽማሉ።
+@README.md/ar/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) एक स्टेटलेस मल्टी-कोर सर्वर-साइड है, जो रिक्वेस्ट शेड्यूलिंग, डिस्ट्रिब्यूटेड `WATCH`/`MULTI`/`EXEC` ट्रांज़ेक्शन, स्पार्स अनंत लॉजिकल डेटाबेस (`u64`), मल्टी-टेनेंट ACL और Pub/Sub क्लस्टर इवेंट बस को संभालता है।
-qfPgN36vTxLWUNbvrTlVBg # कनेक्शन-लेवल और स्क्रिप्ट-लेवल प्रोटोकॉल नीति
-0gVApQQQ0d5UnRJIy94mIw क्लाइंट पोर्ट डिफ़ॉल्ट रूप से RESP2 के ज़रिए बाहरी सेवा प्रदान करता है, `HELLO 2` / `HELLO 3` डायनामिक स्विचिंग का समर्थन करता है, और सब्सक्रिप्शन मोड कमांड व्हाइटलिस्ट, ब्लॉकिंग रिप्लाई तथा पुश फ़्रेम फ़ॉर्मैट को समन्वित रूप में अनुकूलित करता है।
-DkCEV5VrUiAL0sOZddOISA सर्वर-साइड Lua और Function शेड्यूलिंग पाथ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) डिफ़ॉल्ट रूप से हर बार RESP2 के साथ होस्ट ब्रिज प्रारंभ करते हैं; जब स्क्रिप्ट `redis.setresp(3)` / `server.setresp(3)` कॉल करता है, तब होस्ट प्रोटोकॉल वर्ज़न स्विच होता है, और अंततः कनेक्शन के स्वयं नेगोशिएटेड वर्ज़न के अनुसार वायर-प्रोटोकॉल रिस्पॉन्स लिखा जाता है, जिससे RESP2 कनेक्शन द्वारा RESP3 फ़ंक्शन चलाए जाने और RESP3 कनेक्शन द्वारा RESP2 फ़ंक्शन चलाए जाने का पूर्ण समर्थन मिलता है।
-@README.md/my/TkBKUPFkgknbb0uQqvH4bA
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) هو خادم متعدد النوى وعديم الحالة، يتولى جدولة الطلبات، ومعالجة معاملات `WATCH`/`MULTI`/`EXEC` الموزعة، ومكتبة منطقية متفرقة وغير محدودة (`u64`)، وقوائم التحكم في الوصول متعددة المستأجرين، بالإضافة إلى ناقل أحداث عنقود Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # سياسات البروتوكول على مستوى الاتصال ومستوى السكريبت
+0gVApQQQ0d5UnRJIy94mIw يستعمل منفذ العميل بروتوكول RESP2 افتراضيًا، ويدعم التبديل الديناميكي بين `HELLO 2` / `HELLO 3` مع تكييف متزامن لقائمة أوامر الاشتراك المسموح بها، واستجابات الحظر، وتنسيقات إطارات الدفع.
+DkCEV5VrUiAL0sOZddOISA مسارات جدولة Lua وFunction على الخادم (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) تبدأ افتراضيًا بجسر المضيف باستخدام RESP2 في كل استدعاء؛ وعند استدعاء `redis.setresp(3)` / `server.setresp(3)` داخل السكريبت، يتم تبديل إصدار بروتوكول المضيف، ثم تُكتب استجابات البروتوكول النهائية وفقًا للإصدار المتفاوض عليه للاتصال نفسه، مما يدعم بالكامل تنفيذ دوال RESP3 عبر اتصالات RESP2، وتنفيذ دوال RESP2 عبر اتصالات RESP3.
+@README.md/as/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) သည် stateless multi-core server-side တစ်ခုဖြစ်ပြီး request scheduling၊ distributed `WATCH`/`MULTI`/`EXEC` transaction များ၊ sparse infinite logical database (`u64`)၊ multi-tenant ACL နှင့် Pub/Sub cluster event bus တို့ကို တွဲဆောင်ဆောင်ရွက်ပေးသည်။
-qfPgN36vTxLWUNbvrTlVBg # Connection-level နှင့် script-level protocol policy များ
-0gVApQQQ0d5UnRJIy94mIw Client port သည် မူလက RESP2 protocol ဖြင့် အပြင်ဘက်သို့ service ပေးပြီး `HELLO 2` / `HELLO 3` များကို runtime တွင် dynamic ဖြင့် switch လုပ်နိုင်သည့်အပြင် subscription mode command whitelist၊ blocking reply နှင့် push frame format တို့ကိုလည်း တစ်ပြိုင်နက် sync ပြုလုပ်သည်။
-DkCEV5VrUiAL0sOZddOISA Server-side Lua နှင့် Function scheduling path များ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) သည် မူလက တစ်ကြိမ်စီ RESP2 ဖြင့် host bridge ကို launch လုပ်သည်။ Script က `redis.setresp(3)` / `server.setresp(3)` ကို call လုပ်သည့်အခါ host protocol version ကို switch ပြုလုပ်ပြီး နောက်ဆုံးတွင် connection ၏ own negotiated version အတိုင်း wire protocol response ကို ရေးထုတ်သည်။ RESP2 connection မှ RESP3 function များ execute လုပ်ခြင်းနှင့် RESP3 connection မှ RESP2 function များ execute လုပ်ခြင်းတို့ကို အပြည့်အဝ support ပေးသည်။
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) অৱস্থাহীন মাল্টি-কৰ ছাৰ্ভাৰ, যিয়ে অনুৰোধ সূচীকৰণ, বিতৰিত `WATCH`/`MULTI`/`EXEC` লেনদেন, বিৰল অসীম তৰ্কগত লাইব্ৰেৰী (`u64`), বহু-ভাড়াটে ACL আৰু Pub/Sub ক্লাষ্টাৰ ইভেণ্ট বাছ বহন কৰে।
+qfPgN36vTxLWUNbvrTlVBg # সংযোগ-স্তৰ আৰু স্ক্ৰিপ্ট-স্তৰৰ প্ৰ'ট'কল নীতি
+0gVApQQQ0d5UnRJIy94mIw ক্লায়েণ্ট প'ৰ্টে ডিফ'ল্টত RESP2-ৰ জৰিয়তে বাহ্যিক সেৱা আগবঢ়ায়, `HELLO 2` / `HELLO 3`-ৰ মাজত গতিশীলভাৱে সলনি কৰিব পাৰি, লগতে সাবস্ক্ৰিপচন মোডৰ কমাণ্ড শ্বেতালিষ্ট, ব্লক কৰা প্ৰতিক্ৰিয়া আৰু পুশ ফ্ৰেমৰ ফৰ্মেটো সমন্বয় কৰে।
+DkCEV5VrUiAL0sOZddOISA ছাৰ্ভাৰৰ Lua আৰু Function সূচীকৰণ পথসমূহ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ডিফ'ল্টত প্ৰতিবাৰ RESP2-ৰে হোষ্ট ব্ৰিজ আৰম্ভ কৰে; স্ক্ৰিপ্টে `redis.setresp(3)` / `server.setresp(3)` কল কৰিলে হোষ্টৰ প্ৰ'ট'কল সংস্কৰণ সলনি কৰে, শেষত সংযোগটোৱে নিজেই আলোচনা কৰা সংস্কৰণ অনুসৰি লাইন-প্ৰ'ট'কল প্ৰতিক্ৰিয়া লিখে, ইয়াৰ ফলত RESP2 সংযোগে RESP3 ফাংচন চলোৱা আৰু RESP3 সংযোগে RESP2 ফাংচন চলোৱা—দুয়োটা সম্পূৰ্ণৰূপে সমৰ্থিত হয়।
+@README.md/az/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) – vəziyyətsiz, çoxnüvəli serverdir; sorğuların idarə edilməsini, paylanmış `WATCH`/`MULTI`/`EXEC` əməliyyatlarını, seyrək sonsuz məntiqi verilənlər bazalarını (`u64`), çoxməstərli ACL-ləri və Pub/Sub klaster hadisə şinini öz üzərinə götürür.
+qfPgN36vTxLWUNbvrTlVBg # Bağlantı səviyyəli və skript səviyyəli protokol strategiyaları
+0gVApQQQ0d5UnRJIy94mIw Müştəri portu standart olaraq RESP2 ilə xarici xidmət göstərir; `HELLO 2` / `HELLO 3` vasitəsilə dinamik keçidi dəstəkləyir və abunə rejimi əmrlərinin ağ siyahısını, bloklayıcı cavabları və push çərçivə formatlarını sinxron şəkildə uyğunlaşdırır.
+DkCEV5VrUiAL0sOZddOISA Server tərəfində Lua və Function idarəetmə yolları (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) standart olaraq hər dəfə RESP2 ilə host körpüsünü işə salır; skriptdə `redis.setresp(3)` / `server.setresp(3)` çağırıldıqda host protokol versiyası dəyişdirilir və nəticədə bağlantının öz razılaşdırılmış versiyasına uyğun protokol cavabı yazılır. Bu, RESP2 bağlantısının RESP3 funksiyalarını, RESP3 bağlantısının isə RESP2 funksiyalarını icra etməsini tam dəstəkləyir.
 @README.md/be/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
 Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — безстанавы шмат'ядравы сервер, які забяспечвае планаванне запытаў, размеркаваныя транзакцыі `WATCH`/`MULTI`/`EXEC`, спаршаную бясконцую лагічную базу даных (`u64`), мультытэнантныя ACL і шынару кластарных падзей Pub/Sub.
 qfPgN36vTxLWUNbvrTlVBg # Пратакальныя стратэгіі на ўзроўні злучэння і сцэнарыяў
 0gVApQQQ0d5UnRJIy94mIw Порт кліента паводле змаўчання працуе праз RESP2 і падтрымлівае дынамічнае пераключэнне паміж `HELLO 2` / `HELLO 3` з адначасовай адаптацыяй спісу дазволеных каманд рэжыму падпіскі, блакіруючых адказаў і фармату кадраў перасылкі.
 DkCEV5VrUiAL0sOZddOISA Шляхі дыспачынгу Lua і Function на серверы (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) паводле змаўчання кожны раз запускаюць хоставы мост праз RESP2; пры выкліку ў сцэнарыі `redis.setresp(3)` / `server.setresp(3)` версія пратакола хоста пераключаецца, пасля чаго адказ запісваецца ў лінію пратаколу ў адпаведнасці з версіяй, узгаднёнай для гэтага злучэння, цалкам падтрымліваючы выкананне функцый RESP3 злучэннямі RESP2 і функцый RESP2 злучэннямі RESP3.
-@README.md/mn/TkBKUPFkgknbb0uQqvH4bA
+@README.md/bg/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) нь төлөвгүй олон цөмт сервер бөгөөд хүсэлтийн хуваарилалт, тархсан `WATCH`/`MULTI`/`EXEC` транзакц, сийрэг хязгааргүй логик сан (`u64`), олон түрээслэгчийн ACL болон Pub/Sub кластерийн үйл явдлын шугамыг хариуцна.
-qfPgN36vTxLWUNbvrTlVBg # Холболтын болон скриптийн түвшний протоколын бодлого
-0gVApQQQ0d5UnRJIy94mIw Үйлчлүүлэгчийн порт анхнаасаа RESP2-оор гадаад талд үйлчилнэ. `HELLO 2` / `HELLO 3`-ээр динамик шилжүүлэхийг дэмжиж, захиалгын горимын командын цагаан жагсаалт, блоклогдсон хариу болон түлхэгдэх фреймийн форматай уялдаан зохицох байдлаар нэгэн зэрэг тохируулна.
-DkCEV5VrUiAL0sOZddOISA Серверийн Lua болон Function-ын хуваарилалтын зам (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) анхнаасаа тус бүр RESP2-оор хостын гүүрийг эхлүүлнэ. Скриптээс `redis.setresp(3)` / `server.setresp(3)`-ийг дуудсан үед хостын протоколын хувилбарт шилжиж, эцэст нь холболтын өөрийн тохиролцсон хувилбараар шугаман протоколын хариуг гаргана. RESP2 холболтоор RESP3 функцийг гүйцэтгэх болон RESP3 холболтоор RESP2 функцийг гүйцэтгэх бүх тохиолдлыг бүрэн дэмжинэ.
-@README.md/tl/TkBKUPFkgknbb0uQqvH4bA
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) е безсъстоятелен многоядрен сървър, който осъществява разпределяне на заявки, разпределени транзакции `WATCH`/`MULTI`/`EXEC`, рядко запълнени неограничени логически бази данни（`u64`）, ACL за множество наематели и шини за събития на клъстер Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Протоколни политики на ниво връзка и ниво скрипт
+0gVApQQQ0d5UnRJIy94mIw По подразбиране клиентският порт обслужва чрез RESP2 и поддържа динамично превключване между `HELLO 2` / `HELLO 3`, като синхронно адаптира белия списък с команди в режима на абонамент, блокираните отговори и формата на рамките за изпращане.
+DkCEV5VrUiAL0sOZddOISA Пътят за планиране на Lua и Function на сървъра（`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`）по подразбиране стартира моста на хоста с RESP2 при всяко изпълнение; когато скриптът извика `redis.setresp(3)` / `server.setresp(3)`, протоколната версия на хоста се превключва, а накрая отговорът по линията се записва според версията, договорена от самата връзка — напълно поддържа се изпълнението на функции RESP3 от връзки RESP2 и на функции RESP2 от връзки RESP3.
+@README.md/bn/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Stateless multi-core server na AnyDB Valkey(Redis), nag-aasikaso sa request scheduling, distributed `WATCH`/`MULTI`/`EXEC` transactions, sparse at walang hanggan na logical database (`u64`), multi-tenant ACL, at Pub/Sub cluster event bus.
-qfPgN36vTxLWUNbvrTlVBg # Mga patakaran sa protocol sa antas ng koneksyon at antas ng script
-0gVApQQQ0d5UnRJIy94mIw Sa default, ang port ng client ay nagsisilbi sa labas gamit ang RESP2, sumusuporta sa dynamic na paglipat ng `HELLO 2` / `HELLO 3` at sabay na ina-adapt ang command whitelist para sa subscription mode, blocking replies, at format ng push frame.
-DkCEV5VrUiAL0sOZddOISA Ang mga scheduling path sa server para sa Lua at Function (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ay sa default bawat beses nagsisimula ang host bridge gamit ang RESP2; kapag tinawag sa script ang `redis.setresp(3)` / `server.setresp(3)`, lilipatan ang bersyon ng protocol ng host, at sa huli ay isusulat ang wire protocol response ayon sa napagkasunduang bersyon ng koneksyon mismo. Buong-ganap nitong sinasakyan ang pagpapatakbo ng RESP3 function sa RESP2 na koneksyon, at ang pagpapatakbo ng RESP2 function sa RESP3 na koneksyon.
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) স্টেটলেস মাল্টি-কোর সার্ভার, যা অনুরোধ সূচনামান, বিতরণকৃত `WATCH`/`MULTI`/`EXEC` লেনদেন, বিরল অসীন লজিক্যাল ডাটাবেস (`u64`), মাল্টি-টেন্যান্ট ACL এবং Pub/Sub ক্লাস্টার ইভেন্ট বাস বহন করে।
+qfPgN36vTxLWUNbvrTlVBg # সংযোগ-স্তর ও স্ক্রিপ্ট-স্তরের প্রোটোকল নীতি
+0gVApQQQ0d5UnRJIy94mIw ক্লায়েন্ট পোর্টটি ডিফল্টভাবে RESP2 দিয়ে বাহ্যিক পরিষেবা প্রদান করে, `HELLO 2` / `HELLO 3` দিয়ে গতিশীল সুইচিং এবং সাবস্ক্রিপশন মোডের কমান্ড হোয়াইটলিস্ট, ব্লকিং রেসপন্স ও পুশ ফ্রেম ফরম্যাটের সাথে সমন্বয় সমর্থন করে।
+DkCEV5VrUiAL0sOZddOISA সার্ভারের Lua ও Function সূচনামান পথসমূহ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ডিফল্টভাবে প্রতিবার RESP2 দিয়ে হোস্ট ব্রিজ উদ্ধাপন করে, স্ক্রিপ্ট `redis.setresp(3)` / `server.setresp(3)` কল করলে হোস্ট প্রোটোকল সংস্করণ পরিবর্তন হয়, এবং শেষে সংযোগের নিজস্ব আলোচিত সংস্করণ অনুযায়ী ওয়্যার প্রোটোকল রেসপন্স লেখা হয়, RESP2 সংযোগ থেকে RESP3 ফাংশন চালালেও RESP3 সংযোগ থেকে RESP2 ফাংশন চালালেও উভয়ই পূর্ণাঙ্গভাবে সমর্থিত।
+@README.md/ca/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ Servidor multi-núcle sense estat d'AnyDB Valkey(Redis) que gestiona la planificació de peticions, transaccions distribuïdes `WATCH`/`MULTI`/`EXEC`, bases de dades lògiques il·limitades i esparces (`u64`), ACL multiinquilina i bus d'esdeveniments del clúster Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Polítiques de protocol a nivell de connexió i a nivell de script
+0gVApQQQ0d5UnRJIy94mIw El port del client atén per defecte amb RESP2, admet el canvi dinàmic entre `HELLO 2` / `HELLO 3` i adapta simultàniament la llista blanca de comandes del mode de subscripció, les respostes bloquejants i el format dels marcs de transmissió.
+DkCEV5VrUiAL0sOZddOISA Les vies de planificació de Lua i Function del servidor (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) inicien per defecte el pont amfitrió en RESP2 en cada execució; quan el script crida `redis.setresp(3)` / `server.setresp(3)`, canvia la versió del protocol de l'amfitrió; finalment, es desen les respostes del protocol a la xarxa segons la versió negociada pròpia de la connexió, amb suport complet perquè connexions RESP2 puguin executar funcions RESP3 i connexions RESP3 puguin executar funcions RESP2.
+@README.md/ckb/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) خزمەتگوزارێکی بێ‌دۆخ و چەند-ناوکەییە کە بەرپرسیارە لە ڕێکخستنی داواکارییەکان، تراکنشە دابەشکراوەکانی `WATCH`/`MULTI`/`EXEC`، کتێبخانەی لۆجیکی کەم‌چڕ و بێ‌سنوور (`u64`)، ACLی چەند-خاوەن‌هەژمار و باسی ڕووداوەکانی کڵاستەری Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # سیاسەتی پرۆتۆکۆل لە ئاستی پەیوەندی و ئاستی سکریپت
+0gVApQQQ0d5UnRJIy94mIw پۆرتی کڕیار بە شێوەی بنەڕەتی بە RESP2 خزمەتگوزاری دەکات، پشتگیری لە گواستنەوەی دینامیکی بە `HELLO 2` / `HELLO 3` دەکات و بە شێوەی هاوکات لیستی سپیی فەرمانەکانی دۆخی سابسکرایب، وەڵامدانەوەی بلۆککراو و فۆرماتی فریمی پاڵنەر سازگار دەکات.
+DkCEV5VrUiAL0sOZddOISA ڕێڕەوی ڕێکخستنی Lua و Function لە لای خزمەتگوزار (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) بە شێوەی بنەڕەتی هەر جارێک بە RESP2 پردی میزبانی دەست پێ دەکات؛ کاتێک لە سکریپتدا `redis.setresp(3)` / `server.setresp(3)` بانگ دەکرێت، وەشانی پرۆتۆکۆلی میزبانی دەگۆڕدرێت و لە کۆتاییدا وەڵامی پرۆتۆکۆلی هێڵ بەپێی وەشانی دانپێدانراوی خودی پەیوەندی دەنێردرێت، کە بە تەواوی پشتگیری پەیوەندییەکی RESP2 جێبەجێبوونی فانکشنی RESP3 و پەیوەندییەکی RESP3 جێبەجێبوونی فانکشنی RESP2 دەکات.
 @README.md/cs/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
 Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) – bezstavový vícejádrový server, který zajišťuje plánování požadavků, distribuované transakce `WATCH`/`MULTI`/`EXEC`, řídké nekonečné logické databáze (`u64`), multi-tenant ACL a sběrnici událostí clusteru Pub/Sub.
 qfPgN36vTxLWUNbvrTlVBg # Protoklové strategie na úrovni spojení a skriptů
 0gVApQQQ0d5UnRJIy94mIw Klientské porty standardně poskytují službu přes RESP2 a podporují dynamické přepínání pomocí `HELLO 2` / `HELLO 3` se synchronní adaptací bílé listiny příkazů v režimu odběru, blokovaných odpovědí a formátu odesílaných rámů.
 DkCEV5VrUiAL0sOZddOISA Plánovací cesty serverových Lua skriptů a funkcí (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) standardně při každém spuštění iniciují hostitelskou bránu přes RESP2. Při volání `redis.setresp(3)` / `server.setresp(3)` ve skriptu se přepne verze hostitelského protokolu a nakonec se odešle protokolová odpověď podle verze sjednané pro dané spojení. Tím je plně podporováno provádění funkcí RESP3 ze spojení RESP2 i provádění funkcí RESP2 ze spojení RESP3.
-@README.md/th/TkBKUPFkgknbb0uQqvH4bA
+@README.md/cy/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ เซิร์ฟเวอร์ไร้สถานะแบบหลายคอร์ของ AnyDB Valkey (Redis) รับผิดชอบการจัดตารางคำขอ ธุรกรรมแบบกระจาย `WATCH`/`MULTI`/`EXEC` ฐานข้อมูลเชิงตรรกะแบบเบาบางไม่จำกัด (`u64`) ACL แบบหลายผู้เช่า และบัสเหตุการณ์คลัสเตอร์ Pub/Sub
-qfPgN36vTxLWUNbvrTlVBg # กลยุทธ์โปรโตคอลระดับการเชื่อมต่อและระดับสคริปต์
-0gVApQQQ0d5UnRJIy94mIw พอร์ตไคลเอนต์ให้บริการภายนอกด้วย RESP2 เป็นค่าเริ่มต้น รองรับสลับไดนามิกผ่าน `HELLO 2` / `HELLO 3` พร้อมปรับใช้รายการอนุญาตคำสั่งโหมดติดตาม การตอบกลับแบบบล็อก และรูปแบบเฟรมผลักดันให้สอดคล้องกัน
-DkCEV5VrUiAL0sOZddOISA เส้นทางการจัดตาราง Lua และ Function ของเซิร์ฟเวอร์ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) จะเริ่มต้นสะพานโฮสต์ด้วย RESP2 ทุกครั้งเป็นค่าเริ่มต้น เมื่อสคริปต์เรียกใช้ `redis.setresp(3)` / `server.setresp(3)` จะสลับเวอร์ชันโปรโตคอลของโฮสต์ และสุดท้ายเขียนการตอบสนองโปรโตคอลสายตามเวอร์ชันที่การเชื่อมต่อแต่ละตัวเจรจาไว้ รองรับเต็มรูปแบบทั้งการเชื่อมต่อ RESP2 เรียกใช้ฟังก์ชัน RESP3 และการเชื่อมต่อ RESP3 เรียกใช้ฟังก์ชัน RESP2
-@README.md/no/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) er en tilstandsfri flerkjerne-tjener som håndterer forespørselsfordeling, distribuerte `WATCH`/`MULTI`/`EXEC`-transaksjoner, sparsomme logiske databaser med ubegrenset kapasitet (`u64`), flerleietakere ACL og Pub/Sub-klusterhendelsesbuss.
-qfPgN36vTxLWUNbvrTlVBg # Protokollstrategier på forbindelses- og skriptnivå
-0gVApQQQ0d5UnRJIy94mIw Klientportene tilbyr som standard tjeneste over RESP2, med støtte for dynamisk bytte mellom `HELLO 2` / `HELLO 3`, og synkront tilpassing av hvitlisten for kommandoer i abonnementsmodus, blokkerende svar og push-rammeformat.
-DkCEV5VrUiAL0sOZddOISA Tjenerens planleggingsstier for Lua og funksjoner (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) starter som standard vertsbryggen med RESP2 for hver kjøring. Når skriptet kaller `redis.setresp(3)` / `server.setresp(3)`, byttes vertens protokollversjon, og protokollresponsene skrives til slutt ut i samsvar med forbindelsens egen forhandlede versjon, med full støtte for at RESP2-forbindelser kan utføre RESP3-funksjoner og at RESP3-forbindelser kan utføre RESP2-funksjoner.
-@README.md/eu/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) egoera gabeko nukleo anitzeko zerbitzaria; eskaeren programazioa, `WATCH`/`MULTI`/`EXEC` transakzio banatuak, liburutegi logiko urrun eta infinituak (`u64`), hainbat arandako ACLak eta Pub/Sub sareko gertaeren busa kudeatzen ditu.
-qfPgN36vTxLWUNbvrTlVBg # Konexio-mailako eta eskuizkutu-mailako protokolo-politikak
-0gVApQQQ0d5UnRJIy94mIw Bezeroen ataka, berez, RESP2 bidez aritzen da kanporantz; `HELLO 2` / `HELLO 3` bidez dinamikoki aldatzeko aukera ematen du, eta aldi berean egokitzen ditu harpidetza-moduko komandoen zerrenda onartua, erantzun blokeatzeak eta bidalketa-marken formatua.
-DkCEV5VrUiAL0sOZddOISA Zerbitzariaren Lua eta Function programazio-bideek (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`), berez, RESP2 bidezko ostatu-zubia abiarazten dute bakoitzean; eskuizkutuak `redis.setresp(3)` / `server.setresp(3)` deitzen duenean, ostatuaren protokolo-bertsioa aldatzen da, eta azkenean konexioak berariaz negoziatutako bertsioaren arabera idazten da lerroko protokoloaren erantzuna, RESP2 konexio batek RESP3 funtzioak exekutatzea eta RESP3 konexio batek RESP2 funtzioak exekutatzea erabat onartuz.
-@README.md/ga/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ Seirbhís ilchroí gan staid AnyDB Valkey (Redis), a láimhseálann socrú iarratas, trasdorn `WATCH`/`MULTI`/`EXEC` dáileaithe, leabharlanna loighciúla spártha gan teorainn (`u64`), ACL il-iascánach agus bus imeachtaí comhpháirteach Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Straitéisí prótacail ar leibhéal an nasc agus ar leibhéal na scripte
-0gVApQQQ0d5UnRJIy94mIw Mar rogha réamhshocraithe, cuireann port an chlainte seirbhís amach trí RESP2; tacaítear le hathrú dinimiciúil idir `HELLO 2` / `HELLO 3` agus le cothromú le líonra, le liostaí bána oird modh fo-aiscribhneoireachta, le freagraí bacacha agus le formáidí frámaí seolta.
-DkCEV5VrUiAL0sOZddOISA Ar na bealaí socrúcháin Lua agus Function an fhreastalaí (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`), tosóidh an droichead óstáin de ghnáth le RESP2 gach uair; nuair a ghlaochann an script ar `redis.setresp(3)` / `server.setresp(3)`, athraítear leagan prótacail an óstáin, agus scríobhtar an freagra prótacail ar an líne de réir an leagain a chomhaontaigh an nasc féin. Tacaítear go hiomlán le naisc RESP2 feidhmeanna RESP3 a rith agus le naisc RESP3 feidhmeanna RESP2 a rith.
-@README.md/lt/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) – be būsena daugiabranduolis serveris, atsakingas už užklausų paskirstymą, paskirstytas `WATCH`/`MULTI`/`EXEC` transakcijas, retas begalines loginius duomenų bazes (`u64`), daugiaklientius ACL bei Pub/Sub klasterio įvykių magistralę.
-qfPgN36vTxLWUNbvrTlVBg # Ryšio ir scenarijaus lygmens protokolų strategijos
-0gVApQQQ0d5UnRJIy94mIw Kliento prievartas pagal numatytuosius nustatymus teikia paslaugas naudojant RESP2 ir palaiko dinaminį perjungimą tarp `HELLO 2` / `HELLO 3`, sinchroniškai pritaikydamas prenumeratos režimo komandų baltąjį sąrašą, blokuojamus atsakymus bei pranešimų rėmelių formatus.
-DkCEV5VrUiAL0sOZddOISA Serverio Lua ir funkcijų tvarkymo keliai (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) pagal numatytuosius nustatymus kiekvieną kartą paleidžia priimančiąją jungtį su RESP2; kai scenarijuje iškviečiami `redis.setresp(3)` / `server.setresp(3)`, priimančiosios protokolo versija pakeičiama, o galutinis protokolinis atsakymas siunčiamas pagal paties ryšio suderintą versiją. Taip visiškai palaikoma RESP3 funkcijų vykdymas per RESP2 ryšį ir RESP2 funkcijų vykdymas per RESP3 ryšį.
-@README.md/sq/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) është një server pa gjendje me shumë bërthama, i cili mban shpërndarjen e kërkesave, transaksione të shpërndara `WATCH`/`MULTI`/`EXEC`, biblioteka logjike të rralla dhe të pafundme (`u64`), ACL për shumë qira dhe magjistratë eventesh për klasterin Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Strategjitë e protokollit në nivel lidhjeje dhe skripti
-0gVApQQQ0d5UnRJIy94mIw Porti i klientit ofron shërbim jashtë në RESP2 si parazgjedhje, mbështet ndërrimin dinamik `HELLO 2` / `HELLO 3` dhe përshtatet njëkohësisht me listën e bardhë të komandave në mënyrën e abonimit, përgjigjet bllokuese dhe formatin e kuadreve të shtyrjes.
-DkCEV5VrUiAL0sOZddOISA Rrugët e programimit të Lua dhe Function në server (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) nisin çdo herë si parazgjedhje një urë HOST në RESP2; kur skripti thërret `redis.setresp(3)` / `server.setresp(3)`, versioni i protokollit HOST ndërrohet, ndërsa në fund përgjigjja e protokollit në linjë shkruhet sipas versionit të negociuar nga lidhja vetë. Mbështet plotësisht ekzekutimin e funksioneve RESP3 nga lidhje RESP2 dhe ekzekutimin e funksioneve RESP2 nga lidhje RESP3.
-@README.md/gd/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) — frithealaiche ioma-chridhe gun staid, a' giùlan stiùireadh iarrtasan, gnothaichean sgaoilte `WATCH`/`MULTI`/`EXEC`, leabhar-lògain loidsigeach sgaoilte gun chrìoch (`u64`), ACL ioma-chliant agus bus thachartasan clùinste Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Poileasaidhean pròtacail aig ìre a' cheangail agus aig ìre sgriobt
-0gVApQQQ0d5UnRJIy94mIw Bidh port an neach-dèiligidh a' frithealadh a-mach le RESP2 mar àbhaist, a' toirt taic do ghluasad dinimigeach eadar `HELLO 2` / `HELLO 3` agus a' gabhail a-steach gu co-ionann ri liosta geal òrdughan ann am modh foillseachaidh, freagairtean bacadh agus cruth frèama puist.
-DkCEV5VrUiAL0sOZddOISA Slighean stiùiridh Lua agus Function an fhrithealaiche (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) a' tòiseachadh drochaid an àrd-ùrlair le RESP2 gach turas mar àbhaist; nuair a ghairmid an sgriobt `redis.setresp(3)` / `server.setresp(3)`, thèid an tionndadh pròtacail an àrd-ùrlair atharrachadh, agus aig a' cheann thall thèid am freagairt pròtacail a sgrìobhadh a rèir an tionndaidh a rèiteach an ceangail fhèin, a' toirt làn-taic do cheanglaichean RESP2 a' ruith gnìomhan RESP3 agus do cheanglaichean RESP3 a' ruith gnìomhan RESP2.
-@README.md/fa/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ سرور چند‌هسته‌ای و بدون حالت AnyDB Valkey (Redis) که وظایف زمان‌بندی درخواست‌ها، تراکنش‌های توزیع‌شده `WATCH`/`MULTI`/`EXEC`، پایگاه‌های منطقی نادر و نامحدود (`u64`)، ACL چند‌کاربری و گذرگاه رویدادهای خوشه‌ای Pub/Sub را بر عهده دارد.
-qfPgN36vTxLWUNbvrTlVBg # سیاست‌های پروتکل در سطح اتصال و سطح اسکریپت
-0gVApQQQ0d5UnRJIy94mIw پورت سمت کلاینت به‌طور پیش‌فرض با RESP2 سرویس‌دهی می‌کند و با پشتیبانی از تغییر پویا بین `HELLO 2` / `HELLO 3`، سفیدلیست دستورات حالت اشتراک‌گذاری، پاسخ‌های مسدودشونده و قالب‌های فریم ارسالی را نیز همگام‌سازی می‌کند.
-DkCEV5VrUiAL0sOZddOISA مسیرهای زمان‌بندی Lua و Function در سمت سرور (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) به‌طور پیش‌فرض هر بار با RESP2 پل میزبان را راه‌اندازی می‌کنند؛ هنگامی که اسکریپت `redis.setresp(3)` / `server.setresp(3)` را فراخوانی می‌کند، نسخه پروتکل میزبان تغییر می‌کند و در نهایت، پاسخ پروتکل خطی مطابق با نسخه‌ای که خود اتصال با آن توافق کرده است، نوشته می‌شود. بدین‌ترتیب، اجرای تابع RESP3 روی اتصال RESP2 و اجرای تابع RESP2 روی اتصال RESP3 به‌طور کامل پشتیبانی می‌شود.
-@README.md/ta/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) நிலையற்ற பல்கோர் சர்வர்; இது கோரிக்கைகளின் சுழற்சி, விநியோகிக்கப்பட்ட `WATCH`/`MULTI`/`EXEC` பரிவர்த்தனைகள், அரிதான முடிவிலாத தர்க்க நூலகங்கள் (`u64`), பல-வாடிக்கையாளர் ACL மற்றும் Pub/Sub கிளஸ்டர் நிகழ்வு பஸ் ஆகியவற்றைக் கையாள்கிறது.
-qfPgN36vTxLWUNbvrTlVBg # இணைப்பு மட்ட மற்றும் ஸ்கிரிப்ட் மட்ட நெறிமுறைக் கொள்கைகள்
-0gVApQQQ0d5UnRJIy94mIw வாடிக்கையாளர் துறைமுகம் இயல்பாக RESP2 வழியே சேவையளிக்கிறது; `HELLO 2` / `HELLO 3` ஆகியவற்றை இயக்கவேளையில் மாற்றுவதையும், சந்தா பாணி கட்டளைகளின் வெள்ளிப்பட்டியல், தடைசெய்யப்பட்ட பதில்கள் மற்றும் தள்ளுபடி ஃபிரேம் வடிவங்களுடன் ஒருங்கிணைந்து பொருந்துவதையும் ஆதரிக்கிறது.
-DkCEV5VrUiAL0sOZddOISA சர்வர் Lua மற்றும் Function சுழற்சிப் பாதைகள் (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) இயல்பாக ஒவ்வொரு முறையும் RESP2 பயன்படுத்தி ஹோஸ்ட் பாலத்தைத் தொடங்குகின்றன; ஸ்கிரிப்ட் அழைப்பில் `redis.setresp(3)` / `server.setresp(3)` என்று அழைக்கப்படும்போது, ஹோஸ்டின் நெறிமுறைப் பதிப்பு மாற்றப்படுகிறது. இறுதியில், இணைப்பு தானாகப் பேசி ஒப்புக்கொண்ட பதிப்பின்படி வரி நெறிமுறைப் பதில் எழுதப்படுகிறது. இதனால் RESP2 இணைப்பு RESP3 சார்புகளைச் செயல்படுத்துவதும், RESP3 இணைப்பு RESP2 சார்புகளைச் செயல்படுத்துவதும் முழுமையாக ஆதரிக்கப்படுகிறது.
-@README.md/ro/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) este un server multi-core fără stare, care gestionează planificarea cererilor, tranzacții distribuite `WATCH`/`MULTI`/`EXEC`, baze de date logice rare și nelimitate (`u64`), ACL-uri multi-tenant și magistrala de evenimente pentru clusterul Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Politici de protocol la nivel de conexiune și de script
-0gVApQQQ0d5UnRJIy94mIw Portul clientului oferă servicii extern implicit prin RESP2, suportă comutarea dinamică între `HELLO 2` / `HELLO 3` și adaptează sincron lista albă de comenzi pentru modul de abonare, răspunsurile blocate și formatul cadrelor de push.
-DkCEV5VrUiAL0sOZddOISA Căile de planificare Lua și Function de pe server (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) pornește implicit de fiecare dată un punte gazdă RESP2; la apelarea în script a `redis.setresp(3)` / `server.setresp(3)` se comută versiunea de protocol a gazdei, iar în final se emite răspunsul de protocol de linie conform versiunii negociate de conexiunea respectivă, cu suport complet pentru executarea funcțiilor RESP3 pe conexiuni RESP2 și a funcțiilor RESP2 pe conexiuni RESP3.
-@README.md/sk/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) je bezstavový viacjadrový server, ktorý zabezpečuje plánovanie požiadaviek, distribuované transakcie `WATCH`/`MULTI`/`EXEC`, riedku nekonečnú logickú databázu (`u64`), viaczákaznícku ACL a eventovú zbernicu klastera Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Protokółové stratégie na úrovni spojenia a skriptu
-0gVApQQQ0d5UnRJIy94mIw Klientsky port predvolne poskytuje službu vonkajším klientom cez RESP2, podporuje dynamické prepínanie `HELLO 2` / `HELLO 3` a synchronizovane prispôsobuje biele zoznamy príkazov pre režim odberu, blokovanie odpovedí a formáty push rámcov.
-DkCEV5VrUiAL0sOZddOISA Plánovacie cesty serverového Lua a funkcií (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) predvolne pri každom spustení inicializujú hostiteľský most cez RESP2. Keď skript zavolá `redis.setresp(3)` / `server.setresp(3)`, prepne sa verzia hostiteľského protokolu; výsledná linková protokolová odpoveď sa napokon napíše podľa verzie dohodnutej pre dané spojenie, čím sa plne podporuje vykonávanie funkcií RESP3 zo spojenia RESP2 aj vykonávanie funkcií RESP2 zo spojenia RESP3.
-@README.md/hr/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) poslužitelj bez stanja s više jezgri, podržava raspoređivanje zahtjeva, distribuirane `WATCH`/`MULTI`/`EXEC` transakcije, rijetke beskonačne logičke baze (`u64`), ACL za više najamnika i Pub/Sub klustersku sabirnicu događaja.
-qfPgN36vTxLWUNbvrTlVBg # Protokolne politike na razini veze i skripte
-0gVApQQQ0d5UnRJIy94mIw Klijentski port zadano pruža uslugu vanjskim klijentima putem RESP2, podržava dinamičko prebacivanje između `HELLO 2` / `HELLO 3` te sinkronizirano prilagođavanje bijele liste naredbi za pretplatnički način, blokirajućih odgovora i formata push okvira.
-DkCEV5VrUiAL0sOZddOISA Putanje raspoređivanja Lua skripti i funkcija na poslužitelju (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) zadano pri svakom pozivu pokreće most domaćina s RESP2; kada skripta pozove `redis.setresp(3)` / `server.setresp(3)`, mijenja se verzija protokola domaćina, a na kraju se odgovor kabelskog protokola ispisuje prema verziji koju je sama veza dogovorila. Time se u potpunosti podržava izvršavanje RESP3 funkcija preko RESP2 veze te izvršavanje RESP2 funkcija preko RESP3 veze.
-@README.md/mk/TkBKUPFkgknbb0uQqvH4bA
-hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) е бездржавен повеќејдрен сервер што обезбедува распоредување на барања, дистрибуирани `WATCH`/`MULTI`/`EXEC` транзакции, ретки бесконечни логички бази (`u64`), повеќе-најмувачки ACL-ови и Pub/Sub кластерска настанска магистрала.
-qfPgN36vTxLWUNbvrTlVBg # Протоколни политики на ниво на врска и ниво на скрипта
-0gVApQQQ0d5UnRJIy94mIw Клиентските порти по стандард служат надворешно преку RESP2 и поддржуваат динамичко префрлање со `HELLO 2` / `HELLO 3`, со синхронизирана адаптација на белата листа на команди за режим на претплата, блокирани одговори и формати на протурни рамки.
-DkCEV5VrUiAL0sOZddOISA Патеките за распоредување на Lua и Function на серверот (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) по стандард секојпат го покреваат мостот на хостот со RESP2; кога скриптот повика `redis.setresp(3)` / `server.setresp(3)`, се префрла протоколната верзија на хостот, а на крајот одговорот на врската се испраќа според верзијата договорена со самата врска, со целосна поддршка за RESP2 врски што извршуваат RESP3 функции и за RESP3 врски што извршуваат RESP2 функции.
+Mmy054C2HO1ODD58RzhHTQ Gwasanaethwr aml-gronyn di-drefn AnyDB Valkey(Redis), sy'n ymdrin â threfnu gofynion, trafordion gwasgaredig `WATCH`/`MULTI`/`EXEC`, llyfrgelloedd rhesymegol gwasgaredig anfeidrol (`u64`), ACL aml-denant a bus digwyddiadau clwstwr Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Polisi protocol ar lefel cysylltiad a lefel sgript
+0gVApQQQ0d5UnRJIy94mIw Mae porth y cleient yn gwasanaethu allanol ar RESP2 yn ddiofyn, gan gefnodi newid deinamig rhwng `HELLO 2` / `HELLO 3` a chyfateb yn gydamserol â rhestr gwyn gorchymynion modd tanysgrifio, atebion blocio a fformat ffrâm hysbysu.
+DkCEV5VrUiAL0sOZddOISA Mae llwybrau trefnu Lua a Function y gwasanaethwr (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) yn lansio'r bont host ar RESP2 bob tro yn ddiofyn; pan fydd y sgript yn galw `redis.setresp(3)` / `server.setresp(3)`, mae fersiwn protocol y host yn cael ei newid, ac yn y pen draw mae ymateb protocol y rhwydwaith yn cael ei ysgrifennu yn ôl fersiwn gytuniadol y cysylltiad ei hun, gan gefnogi'n llawn cysylltiadau RESP2 yn gweithredu ffwythiannau RESP3 a chysylltiadau RESP3 yn gweithredu ffwythiannau RESP2.
 @README.md/da/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
 Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) er en tilstandsløs, flerkernet server, der håndterer forespørgselsplanlægning, distribuerede `WATCH`/`MULTI`/`EXEC`-transaktioner, sparsomme ubegrænsede logiske databaser (`u64`), multi-tenant ACL'er samt en Pub/Sub-klusterbegivenhedsbus.
 qfPgN36vTxLWUNbvrTlVBg # Protokollpolitikker på forbindelses- og scriptniveau
 0gVApQQQ0d5UnRJIy94mIw Klientporten yder som standard service via RESP2 og understøtter dynamisk skift mellem `HELLO 2` / `HELLO 3` med synkron tilpasning af kommando-whitelist for abonnementsmønstre, blokerede svar og push-rammeformater.
 DkCEV5VrUiAL0sOZddOISA Serverens planlægningsstier for Lua og Function (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) starter som standard hver gang værtbroen med RESP2. Når et script kalder `redis.setresp(3)` / `server.setresp(3)`, skiftes værtens protokolversion, hvorefter protokolresponsen skrives ud over forbindelsen i den version, som forbindelsen selv har forhandlet. Understøtter fuldt ud RESP2-forbindelser, der eksekverer RESP3-funktioner, samt RESP3-forbindelser, der eksekverer RESP2-funktioner.
-@README.md/ky/TkBKUPFkgknbb0uQqvH4bA
+@README.md/de/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — абалсыз, көп өзөктүү сервердик бөлүм; ал сурамдарды бөлүштүрүүнү, бөлүштүрүлгөн `WATCH`/`MULTI`/`EXEC` транзакцияларын, сейрек жана чексиз логикалык маалымат базаларын (`u64`), көп ийренимдүү ACL'ди жана Pub/Sub кластердик окуялар шинасын камсыздайт.
-qfPgN36vTxLWUNbvrTlVBg # Байланыш деңгээлиндеги жана скрипт деңгээлиндеги протоколдук стратегиялар
-0gVApQQQ0d5UnRJIy94mIw Кардар портунун демейкиде RESP2 протоколу менен сыртка карай кызмат көрсөтөт, `HELLO 2` / `HELLO 3` аркылуу динамикалуу которууну колдоп, жазылуу режиминдеги командалардын ак тизмесин, тосулган жоопторду жана түртмө кадрларынын форматтарын синхрондуу ылайыкташтырат.
-DkCEV5VrUiAL0sOZddOISA Сервердик Lua жана Function бөлүштүрүү жолдору (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) демейкиде ар бир жолу RESP2 менен хост-көпүрөнү иштетет; скрипт `redis.setresp(3)` / `server.setresp(3)` чакырганда хосттун протокол версиясы которулат; акырында байланыштын өзү келишилген версияга ылайык линиялык протоколдук жооптор жазылат, толук RESP2 байланышынын RESP3 функцияларын аткаруусун жана RESP3 байланышынын RESP2 функцияларын аткаруусун колдойт.
-@README.md/ms/TkBKUPFkgknbb0uQqvH4bA
+Mmy054C2HO1ODD58RzhHTQ Zustandsloser Multi-Core-Server von AnyDB Valkey (Redis) für Anfragescheduling, verteilte `WATCH`/`MULTI`/`EXEC`-Transaktionen, sparsame unendliche logische Datenbanken (`u64`), Multi-Tenant-ACLs sowie einen Pub/Sub-Cluster-Eventbus.
+qfPgN36vTxLWUNbvrTlVBg # Protokollrichtlinien auf Verbindungs- und Skriptebeben
+0gVApQQQ0d5UnRJIy94mIw Der Client-Port bietet standardmäßig über RESP2 Dienste an und unterstützt den dynamischen Wechsel via `HELLO 2` / `HELLO 3` mit synchroner Anpassung der Befehls-Whitelist im Abonnementmodus, blockierender Antworten und des Push-Frame-Formats.
+DkCEV5VrUiAL0sOZddOISA Die Lua- und Function-Scheduling-Pfade des Servers (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) starten standardmäßig für jeden Aufruf eine Host-Brücke mit RESP2. Ruft ein Skript `redis.setresp(3)` / `server.setresp(3)` auf, wird die Host-Protokollversion entsprechend umgeschaltet; die finale Protokollantwort wird gemäß der von der Verbindung selbst ausgehandelten Version ausgegeben – damit wird vollständig unterstützt, dass eine RESP2-Verbindung RESP3-Funktionen und eine RESP3-Verbindung RESP2-Funktionen ausführt.
+@README.md/el/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ialah pelayan berbilang teras tanpa keadaan, memikul penjadualan permintaan, transaksi `WATCH`/`MULTI`/`EXEC` teragih, pangkalan data logik jarang dan tidak terhingga (`u64`), ACL berbilang penyewa, serta bas peristiwa kluster Pub/Sub.
-qfPgN36vTxLWUNbvrTlVBg # Strategi protokol peringkat sambungan dan peringkat skrip
-0gVApQQQ0d5UnRJIy94mIw Port klien secara lalai menyediakan perkhidmatan luaran menggunakan RESP2, menyokong penukaran dinamik `HELLO 2` / `HELLO 3` serta penyelarasan serentak senarai putih arahan mod langganan, balasan pemblokiran, dan format bingkai dorong.
-DkCEV5VrUiAL0sOZddOISA Laluan penjadualan Lua dan Function pelayan (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) secara lalai memulakan jambatan hos dengan RESP2 bagi setiap panggilan; apabila skrip memanggil `redis.setresp(3)` / `server.setresp(3)`, versi protokol hos ditukar, dan respons protokol talian ditulis keluar mengikut versi yang dirundingkan oleh sambungan itu sendiri, menyokong sepenuhnya pelaksanaan fungsi RESP3 melalui sambungan RESP2 serta pelaksanaan fungsi RESP2 melalui sambungan RESP3.
+Mmy054C2HO1ODD58RzhHTQ Ο διακομιστής AnyDB Valkey (Redis) χωρίς κατάσταση και πολυπυρηνικός, εξυπηρετεί τη δρομολόγηση αιτημάτων, κατανεμημένες συναλλαγές `WATCH`/`MULTI`/`EXEC`, αραιές απεριόριστες λογικές βάσεις δεδομένων (`u64`), ACL πολλαπλών ενοικιαστών και event bus συστήματος Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Πολιτικές πρωτοκόλλου σε επίπεδο σύνδεσης και σε επίπεδο σεναρίου
+0gVApQQQ0d5UnRJIy94mIw Η θύρα πελάτη εξυπηρετεί εξωτερικά μέσω RESP2 ως προεπιλογή, υποστηρίζει δυναμική εναλλαγή μέσω `HELLO 2` / `HELLO 3` και προσαρμόζει ταυτόχρονα τη λευκή λίστα εντολών σε λειτουργία συνδρομής, τις αποκλειστικές απαντήσεις και τη μορφή πλαισίων ώθησης.
+DkCEV5VrUiAL0sOZddOISA Οι διαδρομές εκτέλεσης Lua και Function του διακομιστή (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) εκκινούν ως προεπιλογή κάθε φορά γέφυρα υποδοχής με RESP2· όταν το σενάριο καλεί το `redis.setresp(3)` / `server.setresp(3)`, αλλάζει η έκδοση πρωτοκόλλου του υποδοχέα, ενώ τελικά η απόκριση γραμμής πρωτοκόλλου εκδίδεται σύμφωνα με την έκδοση που έχει διαπραγματευτεί η ίδια η σύνδεση, υποστηρίζοντας πλήρως την εκτέλεση συναρτήσεων RESP3 από συνδέσεις RESP2 και την εκτέλεση συναρτήσεων RESP2 από συνδέσεις RESP3.
+$2s_uZGPOLlWKLqg9Swyxxg
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+ZgXeE7rctQIOEhUFpjXkgA AnyDB Valkey(Redis) 无状态多核服务端，承载请求调度、分布式 `WATCH`/`MULTI`/`EXEC` 事务、稀疏无限逻辑库（`u64`）、多组织 ACL 与 Pub/Sub 集群事件总线。
+4GUTCyo57Bz142I-5BlzSA # 具名库与逻辑库
+ACCPTrU7mgD_AoE0KRZInQ 通过系统库的 `ANYDB.DB.CREATE` 开通具名库。业务端口接受 `AUTH 登录名@组织名 密码`。服务端在登录时核对组织、用户、角色与库的绑定，日常命令复用会话身份。
+vjBTAhF9paR5KXmJJvzMtg 默认用户从逻辑库 0 开始，`SELECT n` 在本库内选库。键、脚本、订阅和清空操作都按具名库隔离。切库保留原计量窗口。换具名库须重新认证，成功后清理原来的订阅和监视键。事务中禁止排队切换登录。
+qUrVEivQFZ8vJ4jo3DRhiw 默认用户不能管理组织账号、修改服务配置或建立复制链路。具名库目前仅接受开库时生成的专属用户。
+lQfaWDcRjZcfA9hC4YeOFA # 登录缓存与连接配额
+GuLxHhqSSSBFfPvw5DOzQA 使用 TiKV 存储组织信息时，首次登录按角色加载身份和权限。身份缓存命中时，重复登录无需再次扫描组织数据。各节点独立缓存身份，组织连接上限由所有节点共享。
+zujINAHQU0gtQIKM2xgaMw 空闲连接收到 `PING` 时也会检查组织和用户的权限变更。组织停用、密码轮换或权限变更通知中断时，旧凭据不能直接恢复连接。其他权限变更会触发重新加载，只有权限仍匹配的连接才能恢复。
+fvpxerNVj7Yav_gtcR587g # 扩展数据命令
+01TIaGBF_gXSMw-nNDlRuQ 在 `src/cmd_table/id.rs` 的 `commands!` 中按命令名排序，每行同时声明协议名、内部编号和执行模块。编译时检查名称顺序和重复项。新增命令还须更新 `route.rs` 路由、权限分类和执行逻辑。
+fAtnOUVDLu2FpsjRGSNNOg 在仓库根目录运行 `./test.sh -p anydb_valkey_server --test command --test access` 检查命令和权限。涉及事务、批处理或跨节点行为时，再运行整个包的测试。
+hASOyw62j43YkSac__KvZA # 命令限时与归属
+KsS-0s4yAH8GOoaYLlgfHg 计算组取自登录时绑定的数据库用户。恢复访问控制记录时，只有引擎、角色号和名称都匹配才能沿用用户号。执行前确定稳定用户号、登录角色和计费库号，流水线逐条计量。`AUTH` 或 `SELECT` 不改变前一条命令的归属。慢日志保留请求耗时，CPU 用量只取任务运行时的线程消耗。
+kM02ea5Wh3YKK-iPMEXWRw 线程 CPU 时间按纳秒上报。会话跨整点时，先交出上一小时的用量。切换身份、切库、停放或关闭连接遇到队列拥堵时，待交的计费数据保留原归属，等待本地队列接收。当旧节点的写入资格失效且收集器关闭后，业务连接拒绝执行后续命令。专用组织目录和用量查询服务不接入计费队列。
+Zt6dtEVX1cC12RpmYYcRxw 启用组限时或用量统计后，连续 `GET` 和空闲连接的 `PING` 经逐条执行路径处理。`EXEC` 回放和脚本子调用共用外层预算。检查到超限后停止后续操作，已提交的写入保留。
+XKE46NJvksD05UE74YZhaw # 流删除计量
+2NrvKR7AoBCMFTdCrq7nRg `XDEL` 先按页定位分段，再批量读取条目。逻辑容量只扣除成功删除的字段和值，重复编号、缺失条目和提交失败不会重复扣减。整段清空后还要单独记录回收时间。批量删除测试通过 `XADD` 创建真实分段，按业务事务与回收写入分别核对次数。
+qfPgN36vTxLWUNbvrTlVBg # 连接级与脚本级协议策略
+0gVApQQQ0d5UnRJIy94mIw 客户端端口默认以 RESP2 对外服务，支持 `HELLO 2` / `HELLO 3` 动态切换并同步适配订阅模式命令白名单、阻塞回复与推送帧格式。
+DkCEV5VrUiAL0sOZddOISA 服务端 Lua 与 Function 调度路径（`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`）默认每次以 RESP2 启动宿主桥，在脚本调用 `redis.setresp(3)` / `server.setresp(3)` 时切换宿主协议版本，最终按连接自身协商版本写出线协议响应，完整支持 RESP2 连接执行 RESP3 函数以及 RESP3 连接执行 RESP2 函数。
+@README.md/en/2s_uZGPOLlWKLqg9Swyxxg
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+ZgXeE7rctQIOEhUFpjXkgA Stateless multi-core AnyDB Valkey(Redis) server that handles request scheduling, distributed `WATCH`/`MULTI`/`EXEC` transactions, sparse unbounded logical databases (`u64`), multi-organization ACL, and a Pub/Sub cluster event bus.
+4GUTCyo57Bz142I-5BlzSA # Named Databases and Logical Databases
+ACCPTrU7mgD_AoE0KRZInQ Named databases are provisioned via the system database's `ANYDB.DB.CREATE`. The business port accepts `AUTH username@orgname password`. The server validates the binding of organization, user, role, and database at login; subsequent commands reuse the session identity.
+vjBTAhF9paR5KXmJJvzMtg The default user starts at logical database 0; `SELECT n` switches within the current named database. Keys, scripts, subscriptions, and flush operations are all isolated per named database. Switching logical databases preserves the original metering window. Switching to a different named database requires re-authentication; upon success, prior subscriptions and watched keys are cleared. Queuing a login switch inside a transaction is prohibited.
+qUrVEivQFZ8vJ4jo3DRhiw Default users cannot manage organization accounts, modify service configuration, or establish replication links. Named databases currently accept only the dedicated user generated at creation time.
+lQfaWDcRjZcfA9hC4YeOFA # Login Cache and Connection Quota
+GuLxHhqSSSBFfPvw5DOzQA When TiKV is used to store organization data, the first login loads identity and permissions by role. On a cache hit, repeated logins skip rescanning organization data. Each node caches identity independently, while the organization connection limit is shared across all nodes.
+zujINAHQU0gtQIKM2xgaMw Idle connections receiving a `PING` also check for organization and user permission changes. When an organization is deactivated, a password is rotated, or a permission-change notification is interrupted, stale credentials cannot resume the connection directly. Other permission changes trigger a reload; only connections whose permissions still match are allowed to resume.
+fvpxerNVj7Yav_gtcR587g # Extended Data Commands
+01TIaGBF_gXSMw-nNDlRuQ In `src/cmd_table/id.rs`, entries in the `commands!` macro are sorted by command name; each line declares the protocol name, internal ID, and execution module. The compiler checks name ordering and duplicates. New commands also require updates to `route.rs` routing, permission classification, and execution logic.
+fAtnOUVDLu2FpsjRGSNNOg Run `./test.sh -p anydb_valkey_server --test command --test access` from the repository root to verify commands and permissions. When transactions, batch operations, or cross-node behavior are involved, also run the full test suite for the package.
+hASOyw62j43YkSac__KvZA # Command Time Limits and Ownership
+KsS-0s4yAH8GOoaYLlgfHg The billing group is derived from the database user bound at login. When restoring access-control records, the user ID is retained only if the engine, role number, and name all match. Before execution, a stable user ID, login role, and billing database number are established; the pipeline meters each command individually. `AUTH` or `SELECT` does not alter the ownership of the preceding command. Slow logs retain request duration; CPU usage captures only thread consumption during task execution.
+kM02ea5Wh3YKK-iPMEXWRw Thread CPU time is reported in nanoseconds. When a session spans an hour boundary, usage for the previous hour is flushed first. If queue congestion occurs during identity switch, database switch, parking, or connection close, pending billing data retains its original ownership and waits for the local queue to accept it. Once a stale node's write eligibility expires and the collector is shut down, business connections reject subsequent commands. Dedicated organization directories and usage-query services are not connected to the billing queue.
+Zt6dtEVX1cC12RpmYYcRxw After enabling group time limits or usage statistics, consecutive `GET` commands and `PING` on idle connections are processed through the per-command execution path. `EXEC` replay and script sub-calls share the outer budget. Once an over-limit condition is detected, subsequent operations are stopped; already-committed writes are retained.
+XKE46NJvksD05UE74YZhaw # Stream Deletion Metering
+2NrvKR7AoBCMFTdCrq7nRg `XDEL` first locates segments by page, then batch-reads entries. Logical capacity deducts only successfully deleted fields and values; duplicate IDs, missing entries, and commit failures do not cause double-deduction. After a full segment is cleared, reclamation time is recorded separately. Batch deletion tests create real segments via `XADD` and verify counts separately for business transactions and reclamation writes.
+qfPgN36vTxLWUNbvrTlVBg # Connection-Level and Script-Level Protocol Policies
+0gVApQQQ0d5UnRJIy94mIw Client ports serve in RESP2 by default, with dynamic switching via `HELLO 2` / `HELLO 3` and synchronized adaptation of the subscription-mode command whitelist, blocking replies, and push frame format.
+DkCEV5VrUiAL0sOZddOISA Server-side Lua and Function dispatch paths (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) launch the host bridge with RESP2 by default on each invocation; when a script calls `redis.setresp(3)` / `server.setresp(3)`, the host protocol version switches accordingly. Wire-protocol responses are ultimately written per the connection's own negotiated version, fully supporting RESP2 connections executing RESP3 functions and RESP3 connections executing RESP2 functions.
+@README.md/eo/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) senstata plurkerna servilo, kiu traktas petan disdon, distribuitajn `WATCH`/`MULTI`/`EXEC`-transakciojn, maldensan senfinan logikan databazon (`u64`), plurtenantajn ACL-ojn kaj Pub/Sub-grupoan eventan buson.
+qfPgN36vTxLWUNbvrTlVBg # Protokolaj strategioj sur konekta kaj skripta nivelo
+0gVApQQQ0d5UnRJIy94mIw Klientaj havenoj defaŭlte servas eksteren per RESP2, subtenante dinamikan ŝanĝon inter `HELLO 2` / `HELLO 3` kaj samtempe adaptante la abonan reĝimon, komandoblankliston, blokajn respondojn kaj formaton de puŝkadroj.
+DkCEV5VrUiAL0sOZddOISA La servila Lua- kaj Function-disdonvojo (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) defaŭlte ĉi-foje lanĉas la gastan ponton per RESP2; kiam skripto vokas `redis.setresp(3)` / `server.setresp(3)`, oni ŝanĝas la gastigan protokolverson, kaj fine la liniaj protokolorspondoj estas elskribitaj laŭ la de la konekto mem interkonsentita versio, plene subtenante RESP2-konektojn ekzeksantajn RESP3-funkciojn kaj RESP3-konektojn ekzeksantajn RESP2-funkciojn.
+@README.md/es/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ Servidor sin estado y multinúcleo de AnyDB Valkey (Redis) que gestiona la programación de solicitudes, transacciones distribuidas `WATCH`/`MULTI`/`EXEC`, bases de datos lógicas dispersas e ilimitadas (`u64`), ACL multiinquilino y bus de eventos de clúster Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Estrategias de protocolo a nivel de conexión y de script
+0gVApQQQ0d5UnRJIy94mIw El puerto del cliente ofrece servicio por defecto en RESP2, admite el cambio dinámico mediante `HELLO 2` / `HELLO 3` y adapta de forma sincronizada la lista blanca de comandos del modo de suscripción, las respuestas bloqueantes y el formato de tramas de envío.
+DkCEV5VrUiAL0sOZddOISA Las rutas de programación de Lua y Function en el servidor (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) inician por defecto un puente anfitrión en RESP2 para cada ejecución; cuando el script llama a `redis.setresp(3)` / `server.setresp(3)`, se cambia la versión del protocolo del anfitrión y, finalmente, se emite la respuesta de protocolo de línea según la versión negociada por la propia conexión, lo que permite ejecutar funciones RESP3 en conexiones RESP2 y funciones RESP2 en conexiones RESP3 de forma completa.
+@README.md/et/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) on staatusevaba mitmenoomne serveripool, mis toetab taotluste jaotamist, hajutatud `WATCH`/`MULTI`/`EXEC` transaktsioone, hõredaid lõputuid loogilisi andmebaase (`u64`), mitmeüürniku ACL-i ning Pub/Sub klastrisündmuste bussi.
+qfPgN36vTxLWUNbvrTlVBg # Ühenduse- ja skriptitaseme protokollistrateegiad
+0gVApQQQ0d5UnRJIy94mIw Klientport serveerib vaikimisi väljapoole RESP2 kaudu ja toetab dünaamilist lülitamist `HELLO 2` / `HELLO 3` vahel ning sünkroonselt kohandab tellimusterežiimi käsuliste valgenimekirja, blokeerivate vastuste ja edastuskaadrite vormingut.
+DkCEV5VrUiAL0sOZddOISA Serveripoolne Lua ja Function juhtimisteed (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) käivitavad vaikimisi iga kord RESP2 abil võõrustaja silla; kui skript kutsub `redis.setresp(3)` / `server.setresp(3)`, lülitatakse võõrustaja protokolli versioon ümber ning lõpuks kirjutatakse võrguprotokolli vastus ühenduse enda läbiräägitud versiooni järgi, toetades täielikult nii RESP2 ühendusega RESP3 funktsioonide täitmist kui ka RESP3 ühendusega RESP2 funktsioonide täitmist.
+@README.md/eu/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) egoera gabeko nukleo anitzeko zerbitzaria; eskaeren programazioa, `WATCH`/`MULTI`/`EXEC` transakzio banatuak, liburutegi logiko urrun eta infinituak (`u64`), hainbat arandako ACLak eta Pub/Sub sareko gertaeren busa kudeatzen ditu.
+qfPgN36vTxLWUNbvrTlVBg # Konexio-mailako eta eskuizkutu-mailako protokolo-politikak
+0gVApQQQ0d5UnRJIy94mIw Bezeroen ataka, berez, RESP2 bidez aritzen da kanporantz; `HELLO 2` / `HELLO 3` bidez dinamikoki aldatzeko aukera ematen du, eta aldi berean egokitzen ditu harpidetza-moduko komandoen zerrenda onartua, erantzun blokeatzeak eta bidalketa-marken formatua.
+DkCEV5VrUiAL0sOZddOISA Zerbitzariaren Lua eta Function programazio-bideek (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`), berez, RESP2 bidezko ostatu-zubia abiarazten dute bakoitzean; eskuizkutuak `redis.setresp(3)` / `server.setresp(3)` deitzen duenean, ostatuaren protokolo-bertsioa aldatzen da, eta azkenean konexioak berariaz negoziatutako bertsioaren arabera idazten da lerroko protokoloaren erantzuna, RESP2 konexio batek RESP3 funtzioak exekutatzea eta RESP3 konexio batek RESP2 funtzioak exekutatzea erabat onartuz.
+@README.md/fa/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ سرور چند‌هسته‌ای و بدون حالت AnyDB Valkey (Redis) که وظایف زمان‌بندی درخواست‌ها، تراکنش‌های توزیع‌شده `WATCH`/`MULTI`/`EXEC`، پایگاه‌های منطقی نادر و نامحدود (`u64`)، ACL چند‌کاربری و گذرگاه رویدادهای خوشه‌ای Pub/Sub را بر عهده دارد.
+qfPgN36vTxLWUNbvrTlVBg # سیاست‌های پروتکل در سطح اتصال و سطح اسکریپت
+0gVApQQQ0d5UnRJIy94mIw پورت سمت کلاینت به‌طور پیش‌فرض با RESP2 سرویس‌دهی می‌کند و با پشتیبانی از تغییر پویا بین `HELLO 2` / `HELLO 3`، سفیدلیست دستورات حالت اشتراک‌گذاری، پاسخ‌های مسدودشونده و قالب‌های فریم ارسالی را نیز همگام‌سازی می‌کند.
+DkCEV5VrUiAL0sOZddOISA مسیرهای زمان‌بندی Lua و Function در سمت سرور (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) به‌طور پیش‌فرض هر بار با RESP2 پل میزبان را راه‌اندازی می‌کنند؛ هنگامی که اسکریپت `redis.setresp(3)` / `server.setresp(3)` را فراخوانی می‌کند، نسخه پروتکل میزبان تغییر می‌کند و در نهایت، پاسخ پروتکل خطی مطابق با نسخه‌ای که خود اتصال با آن توافق کرده است، نوشته می‌شود. بدین‌ترتیب، اجرای تابع RESP3 روی اتصال RESP2 و اجرای تابع RESP2 روی اتصال RESP3 به‌طور کامل پشتیبانی می‌شود.
+@README.md/fi/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) on tilaton moniydinpalvelin, joka käsittelee pyyntöjen sovittamisen, hajautetut `WATCH`/`MULTI`/`EXEC`-transaktiot, harvinaiset äärettömät loogiset tietokannat (`u64`), monivuokraisen ACL:n sekä Pub/Sub-klusterin tapahtumaväylän.
+qfPgN36vTxLWUNbvrTlVBg # Yhteystason ja skriptitason protokollastrategiat
+0gVApQQQ0d5UnRJIy94mIw Asiakasportti palvelee oletusarvoisesti RESP2-protokollalla ja tukee `HELLO 2` / `HELLO 3`-dynaamista vaihtamista sekä mukauttaa samanaikaisesti tilaustilan komentovalkolistan, estäviä vastauksia ja syöttöruutujen muodot.
+DkCEV5VrUiAL0sOZddOISA Palvelimen Lua- ja Function-suhjaintiepolut (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) käynnistävät oletusarvoisesti isäntäsiltojen RESP2-protokollalla joka kerran. Kun skripti kutsuu `redis.setresp(3)` / `server.setresp(3)`, isäntäprotokollan versio vaihdetaan, ja lopullinen linjaprotokollavastaus kirjoitetaan yhteyden itse neuvotellun version mukaisesti. Tämä tukee täysin RESP2-yhteyden suorittamaa RESP3-funktiota sekä RESP3-yhteyden suorittamaa RESP2-funktiota.
+@README.md/fr/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ Serveur sans état multi-cœur d'AnyDB Valkey (Redis) : ordonnancement des requêtes, transactions distribuées `WATCH`/`MULTI`/`EXEC`, bases logiques creuses et illimitées（`u64`）, ACL multi-locataires et bus d'événements de cluster Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Stratégies de protocole au niveau de la connexion et du script
+0gVApQQQ0d5UnRJIy94mIw Les ports clients répondent par défaut en RESP2 et prennent en charge la commutation dynamique via `HELLO 2` / `HELLO 3`, avec adaptation synchrone de la liste blanche des commandes en mode abonnement, des réponses bloquantes et des formats de trames push.
+DkCEV5VrUiAL0sOZddOISA Les chemins de dispatching Lua et Function côté serveur（`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`）initialisent par défaut le pont hôte en RESP2 à chaque appel ; lorsque le script invoque `redis.setresp(3)` / `server.setresp(3)`, la version du protocole de l'hôte est commutée, et la réponse filaire est émise selon la version négociée par la connexion elle-même, permettant ainsi à une connexion RESP2 d'exécuter des fonctions RESP3 et à une connexion RESP3 d'exécuter des fonctions RESP2.
+@README.md/ga/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ Seirbhís ilchroí gan staid AnyDB Valkey (Redis), a láimhseálann socrú iarratas, trasdorn `WATCH`/`MULTI`/`EXEC` dáileaithe, leabharlanna loighciúla spártha gan teorainn (`u64`), ACL il-iascánach agus bus imeachtaí comhpháirteach Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Straitéisí prótacail ar leibhéal an nasc agus ar leibhéal na scripte
+0gVApQQQ0d5UnRJIy94mIw Mar rogha réamhshocraithe, cuireann port an chlainte seirbhís amach trí RESP2; tacaítear le hathrú dinimiciúil idir `HELLO 2` / `HELLO 3` agus le cothromú le líonra, le liostaí bána oird modh fo-aiscribhneoireachta, le freagraí bacacha agus le formáidí frámaí seolta.
+DkCEV5VrUiAL0sOZddOISA Ar na bealaí socrúcháin Lua agus Function an fhreastalaí (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`), tosóidh an droichead óstáin de ghnáth le RESP2 gach uair; nuair a ghlaochann an script ar `redis.setresp(3)` / `server.setresp(3)`, athraítear leagan prótacail an óstáin, agus scríobhtar an freagra prótacail ar an líne de réir an leagain a chomhaontaigh an nasc féin. Tacaítear go hiomlán le naisc RESP2 feidhmeanna RESP3 a rith agus le naisc RESP3 feidhmeanna RESP2 a rith.
+@README.md/gd/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) — frithealaiche ioma-chridhe gun staid, a' giùlan stiùireadh iarrtasan, gnothaichean sgaoilte `WATCH`/`MULTI`/`EXEC`, leabhar-lògain loidsigeach sgaoilte gun chrìoch (`u64`), ACL ioma-chliant agus bus thachartasan clùinste Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Poileasaidhean pròtacail aig ìre a' cheangail agus aig ìre sgriobt
+0gVApQQQ0d5UnRJIy94mIw Bidh port an neach-dèiligidh a' frithealadh a-mach le RESP2 mar àbhaist, a' toirt taic do ghluasad dinimigeach eadar `HELLO 2` / `HELLO 3` agus a' gabhail a-steach gu co-ionann ri liosta geal òrdughan ann am modh foillseachaidh, freagairtean bacadh agus cruth frèama puist.
+DkCEV5VrUiAL0sOZddOISA Slighean stiùiridh Lua agus Function an fhrithealaiche (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) a' tòiseachadh drochaid an àrd-ùrlair le RESP2 gach turas mar àbhaist; nuair a ghairmid an sgriobt `redis.setresp(3)` / `server.setresp(3)`, thèid an tionndadh pròtacail an àrd-ùrlair atharrachadh, agus aig a' cheann thall thèid am freagairt pròtacail a sgrìobhadh a rèir an tionndaidh a rèiteach an ceangail fhèin, a' toirt làn-taic do cheanglaichean RESP2 a' ruith gnìomhan RESP3 agus do cheanglaichean RESP3 a' ruith gnìomhan RESP2.
+@README.md/gl/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ Servidor sen estado e multinúcleo de AnyDB Valkey(Redis), encargado do despacho de solicitudes, transaccións distribuídas `WATCH`/`MULTI`/`EXEC`, bases lóxicas dispersas e ilimitadas (`u64`), ACL multinquilino e bus de eventos de clúster Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Estratexias de protocolo a nivel de conexión e de script
+0gVApQQQ0d5UnRJIy94mIw As portas do cliente ofrecen servizo ao exterior por defecto mediante RESP2, cunha alternancia dinámica entre `HELLO 2` / `HELLO 3` e adaptación sincronizada á lista branca de comandos en modo de subscrición, ás respostas bloqueantes e ao formato das tramas de envío.
+DkCEV5VrUiAL0sOZddOISA As rutas de despacho de Lua e Function no servidor (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) inician por defecto unha ponte de host con RESP2 en cada chamada; cando o script invoca `redis.setresp(3)` / `server.setresp(3)`, cambia a versión do protocolo do host e, finalmente, emite a resposta do protocolo de liña segundo a versión negociada pola propia conexión, admitindo plenamente que unha conexión RESP2 execute funcións RESP3 e que unha conexión RESP3 execute funcións RESP2.
+@README.md/gu/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) એ સ્ટેટલેસ મલ્ટિ-કોર સર્વર છે, જે રિક્વેસ્ટ શેડ્યુલિંગ, ડિસ્ટ્રિબ્યુટેડ `WATCH`/`MULTI`/`EXEC` ટ્રાન્ઝેક્શન, સ્પાર્સ અમર્યાદિત લોજિકલ ડેટાબેઝ (`u64`), મલ્ટિ-ટેનન્ટ ACL અને Pub/Sub ક્લસ્ટર ઇવેન્ટ બસને ધારણ કરે છે.
+qfPgN36vTxLWUNbvrTlVBg # કનેક્શન-સ્તર અને સ્ક્રિપ્ટ-સ્તર પ્રોટોકોલ નીતિઓ
+0gVApQQQ0d5UnRJIy94mIw ક્લાયન્ટ પોર્ટ ડિફૉલ્ટ રીતે RESP2 દ્વારા બાહ્ય સેવા આપે છે, `HELLO 2` / `HELLO 3` ડાયનામિક સ્વિચિંગને સપોર્ટ કરે છે અને સબ્સ્ક્રિપ્શન મોડ કમાન્ડ વ્હાઇટલિસ્ટ, બ્લોકિંગ પ્રતિભાવ અને પુશ ફ્રેમ ફોર્મેટને સિંક્રોનાઇઝ્ડ રીતે અનુરૂપ બનાવે છે.
+DkCEV5VrUiAL0sOZddOISA સર્વરના Lua અને Function શેડ્યુલિંગ પાથ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ડિફૉલ્ટ રીતે દરેક વખતે RESP2 વાપરીને હોસ્ટ બ્રિજ શરૂ કરે છે; સ્ક્રિપ્ટમાં `redis.setresp(3)` / `server.setresp(3)` કૉલ કરવા પર હોસ્ટ પ્રોટોકોલ વર્ઝન સ્વિચ થાય છે અને અંતે કનેક્શન દ્વારા સહમત થયેલા વર્ઝન મુજબ લાઇન પ્રોટોકોલ પ્રતિભાવ લખાય છે, જે RESP2 કનેક્શન દ્વારા RESP3 ફંક્શન અને RESP3 કનેક્શન દ્વારા RESP2 ફંક્શન નિષ્પાદનને સંપૂર્ણપણે સપોર્ટ કરે છે.
+@README.md/he/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ שרת AnyDB Valkey(Redis) רב־ליבה חסר־מצב, המשמש לתזמון בקשות, עסקאות מבוזרות `WATCH`/`MULTI`/`EXEC`, ספריות לוגיות דלילות ובלתי־מוגבלות (`u64`), ACL לריבוי־שכירות ומנוע אירועים אשכולי של Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # אסטרטגיות פרוטוקול ברמת החיבור וברמת הסקריפט
+0gVApQQQ0d5UnRJIy94mIw פורט הלקוח מספק שירות ברירת־מחדל בפורמט RESP2, עם תמיכה במעבר דינמי באמצעות `HELLO 2` / `HELLO 3` והתאמה סינכרונית של רשימת־ההיתרים לפקודות במצב הרשמה, תגובות חוסמות ופורמט מסגרות הדחיפה.
+DkCEV5VrUiAL0sOZddOISA נתיבי תזמון Lua ו־Function בשרת (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) מניעים ברירת־מחדל גשר מארח בכל פעם בפורמט RESP2; כאשר הסקריפט קורא `redis.setresp(3)` / `server.setresp(3)`, גרסת הפרוטוקול של המארח מתחלפת, ובסופו של דבר תגובת הפרוטוקול בערוץ נכתבת בהתאם לגרסה שסוכם עבור החיבור עצמו — עם תמיכה מלאה בהרצת פונקציות RESP3 דרך חיבור RESP2 ובהרצת פונקציות RESP2 דרך חיבור RESP3.
+@README.md/hi/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) एक स्टेटलेस मल्टी-कोर सर्वर-साइड है, जो रिक्वेस्ट शेड्यूलिंग, डिस्ट्रिब्यूटेड `WATCH`/`MULTI`/`EXEC` ट्रांज़ेक्शन, स्पार्स अनंत लॉजिकल डेटाबेस (`u64`), मल्टी-टेनेंट ACL और Pub/Sub क्लस्टर इवेंट बस को संभालता है।
+qfPgN36vTxLWUNbvrTlVBg # कनेक्शन-लेवल और स्क्रिप्ट-लेवल प्रोटोकॉल नीति
+0gVApQQQ0d5UnRJIy94mIw क्लाइंट पोर्ट डिफ़ॉल्ट रूप से RESP2 के ज़रिए बाहरी सेवा प्रदान करता है, `HELLO 2` / `HELLO 3` डायनामिक स्विचिंग का समर्थन करता है, और सब्सक्रिप्शन मोड कमांड व्हाइटलिस्ट, ब्लॉकिंग रिप्लाई तथा पुश फ़्रेम फ़ॉर्मैट को समन्वित रूप में अनुकूलित करता है।
+DkCEV5VrUiAL0sOZddOISA सर्वर-साइड Lua और Function शेड्यूलिंग पाथ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) डिफ़ॉल्ट रूप से हर बार RESP2 के साथ होस्ट ब्रिज प्रारंभ करते हैं; जब स्क्रिप्ट `redis.setresp(3)` / `server.setresp(3)` कॉल करता है, तब होस्ट प्रोटोकॉल वर्ज़न स्विच होता है, और अंततः कनेक्शन के स्वयं नेगोशिएटेड वर्ज़न के अनुसार वायर-प्रोटोकॉल रिस्पॉन्स लिखा जाता है, जिससे RESP2 कनेक्शन द्वारा RESP3 फ़ंक्शन चलाए जाने और RESP3 कनेक्शन द्वारा RESP2 फ़ंक्शन चलाए जाने का पूर्ण समर्थन मिलता है।
+@README.md/hr/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) poslužitelj bez stanja s više jezgri, podržava raspoređivanje zahtjeva, distribuirane `WATCH`/`MULTI`/`EXEC` transakcije, rijetke beskonačne logičke baze (`u64`), ACL za više najamnika i Pub/Sub klustersku sabirnicu događaja.
+qfPgN36vTxLWUNbvrTlVBg # Protokolne politike na razini veze i skripte
+0gVApQQQ0d5UnRJIy94mIw Klijentski port zadano pruža uslugu vanjskim klijentima putem RESP2, podržava dinamičko prebacivanje između `HELLO 2` / `HELLO 3` te sinkronizirano prilagođavanje bijele liste naredbi za pretplatnički način, blokirajućih odgovora i formata push okvira.
+DkCEV5VrUiAL0sOZddOISA Putanje raspoređivanja Lua skripti i funkcija na poslužitelju (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) zadano pri svakom pozivu pokreće most domaćina s RESP2; kada skripta pozove `redis.setresp(3)` / `server.setresp(3)`, mijenja se verzija protokola domaćina, a na kraju se odgovor kabelskog protokola ispisuje prema verziji koju je sama veza dogovorila. Time se u potpunosti podržava izvršavanje RESP3 funkcija preko RESP2 veze te izvršavanje RESP2 funkcija preko RESP3 veze.
+@README.md/hu/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ Az AnyDB Valkey (Redis) állapotmentes, többmagos kiszolgáló, amely kezeli a kérésütemezést, az elosztott `WATCH`/`MULTI`/`EXEC` tranzakciókat, a ritka, végtelen logikai adatbázisokat (`u64`), a többtenantes ACL-eket és a Pub/Sub klaszteres eseménybuszt.
+qfPgN36vTxLWUNbvrTlVBg # Kapcsolati és szkriptszintű protokollstratégiák
+0gVApQQQ0d5UnRJIy94mIw A kliensport alapértelmezés szerint RESP2 protokollon keresztül nyújt szolgáltatást, támogatja a `HELLO 2` / `HELLO 3` dinamikus váltását, és szinkronizáltan alkalmazkodik az előfizetéses mód parancs-fehérlistájához, a blokkolt válaszokhoz és a push-keretek formátumához.
+DkCEV5VrUiAL0sOZddOISA A kiszolgáló Lua- és Function-ütemezési útvonalai (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) alapértelmezés szerint minden alkalommal RESP2 protokollal indítják el a gazdahidat; amikor a szkript `redis.setresp(3)` / `server.setresp(3)` hívást végez, a gazda protokollverziója átvált. Végül a válaszokat a kapcsolat által kialkudott verzió szerinti vonali protokollal írja ki, teljes mértékben támogatva, hogy RESP2-kapcsolat RESP3-függvényt, illetve RESP3-kapcsolat RESP2-függvényt hajtson végre.
+@README.md/hy/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis)՝ անվիճակային բազմամիջուկային սերվեր, որն իրականացնում է հարցումների տարրածումը, բաշխված `WATCH`/`MULTI`/`EXEC` գործարքները, նոսրացված անվերջ տրամաբանական գրադարանները (`u64`), բազմակիրառական ACL-ը և Pub/Sub կլաստերային իրադարձությունների անցուղին։
+qfPgN36vTxLWUNbvrTlVBg # Կապի և սկրիպտի մակարդակների արձանագրության ռազմավարություններ
+0gVApQQQ0d5UnRJIy94mIw Հաճախորդի պորտը լռելյայն RESP2-ով ծառայություն է տրամադրում, աջակցում է `HELLO 2` / `HELLO 3` դինամիկ փոխարկմանը՝ միաժամանակ համապատասխանեցնելով բաժանորդագրման ռեժիմի հրահանգների սպիտակ ցանկը, ձգձգված պատասխանները և մղումների շրջանակների ձևաչափը։
+DkCEV5VrUiAL0sOZddOISA Սերվերի Lua և Function կարգավորման ուղիները (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) լռելյայն ամեն անգամ RESP2-ով գործարկում են հյուրընկալող կամուրջը, և երբ սկրիպտը կանչում է `redis.setresp(3)` / `server.setresp(3)`՝ փոխում են հյուրընկալողի արձանագրության տարբերակը, վերջնական արձանագրությունը հաղորդվում է ըստ կապի իր շուրջ կայացված բանակցությունների տարբերակի, լիարժեք աջակցելով RESP2 կապերով RESP3 ֆունկցիաների և RESP3 կապերով RESP2 ֆունկցիաների կատարմանը։
+@README.md/id/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) adalah server multi-core stateless yang menangani penjadwalan permintaan, transaksi `WATCH`/`MULTI`/`EXEC` terdistribusi, basis data logis jarang tak terbatas (`u64`), ACL multi-tenant, dan bus event klaster Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Kebijakan protokol tingkat koneksi dan tingkat skrip
+0gVApQQQ0d5UnRJIy94mIw Port klien secara default melayani dengan RESP2, mendukung peralihan dinamis `HELLO 2` / `HELLO 3` serta penyesuaian sinkron terhadap daftar putih perintah mode langganan, respons pemblokiran, dan format frame push.
+DkCEV5VrUiAL0sOZddOISA Jalur penjadwalan Lua dan Function di sisi server (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) secara default memulai bridge host dengan RESP2 setiap kali, beralih versi protokol host saat skrip memanggil `redis.setresp(3)` / `server.setresp(3)`, dan pada akhirnya menulis respons protokol jaringan sesuai versi yang dinegosiasikan oleh koneksi itu sendiri, sehingga sepenuhnya mendukung koneksi RESP2 yang menjalankan fungsi RESP3 serta koneksi RESP3 yang menjalankan fungsi RESP2.
+@README.md/is/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) er ástandslaust fjölkyrnusérver, sem ber beiðniráðstöfun, dreifðar `WATCH`/`MULTI`/`EXEC` viðskiptir, þrúnntan óendanlegan rökfræðilegan gagnagrunn (`u64`), fleiri leigjendur ACL og Pub/Sub klöstraviðburðasiðu.
+qfPgN36vTxLWUNbvrTlVBg # Samskiptareglur á tengingar- og skriftastigi
+0gVApQQQ0d5UnRJIy94mIw Viðmót viðskiptavinars veitir sem standard RESP2-þjónustu út, styður dynamíska skiptingu milli `HELLO 2` / `HELLO 3` og aðlaga jafnframt leyfislista skipana í tilskilningsham, stöðvað svör og form stýriðarsendra.
+DkCEV5VrUiAL0sOZddOISA Leiðir sérversins til að ráðstafa Lua- og Function-skriptum (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) starta sem standard í hverju skipti vertbrú með RESP2. Þegar skriptið kallar `redis.setresp(3)` / `server.setresp(3)` er samskiptaversión vertbrúarinnar skipt, og að lokum er svarið skrifuð út yfir netið í samræmi við samskiptaversión sem tengingin sjálf samþykkti. Þetta styður að fullu að RESP2-tenging keyri RESP3-fall og að RESP3-tenging keyri RESP2-fall.
+@README.md/it/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) è un server stateless multi-core che gestisce la schedulazione delle richieste, le transazioni distribuite `WATCH`/`MULTI`/`EXEC`, database logici sparsi e illimitati (`u64`), ACL multi-tenant e un event bus di cluster per Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Strategie di protocollo a livello di connessione e a livello di script
+0gVApQQQ0d5UnRJIy94mIw Le porte dei client offrono il servizio in modalità RESP2 per impostazione predefinita, con supporto al commutamento dinamico `HELLO 2` / `HELLO 3` e adeguamento sincronizzato della whitelist dei comandi in modalità di sottoscrizione, delle risposte bloccanti e del formato dei frame di push.
+DkCEV5VrUiAL0sOZddOISA I percorsi di schedulazione Lua e Function lato server (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) avviano per impostazione predefinita un bridge host in RESP2 a ogni esecuzione; quando lo script chiama `redis.setresp(3)` / `server.setresp(3)`, la versione del protocollo host viene commutata e la risposta finale viene scritta secondo la versione negoziata dalla connessione stessa, supportando pienamente l'esecuzione di funzioni RESP3 su connessioni RESP2 e di funzioni RESP2 su connessioni RESP3.
+@README.md/ja/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) はステートレスなマルチコアサーバーで、リクエストスケジューリング、分散型 `WATCH`/`MULTI`/`EXEC` トランザクション、スパース無限ロジカルデータベース（`u64`）、マルチテナント ACL、および Pub/Sub クラスターイベントバスを担います。
+qfPgN36vTxLWUNbvrTlVBg # 接続レベルおよびスクリプトレベルのプロトコルポリシー
+0gVApQQQ0d5UnRJIy94mIw クライアントポートはデフォルトで RESP2 を用いて外部にサービスを提供し、`HELLO 2` / `HELLO 3` による動的なバージョン切り替えをサポートするとともに、サブスクリプションモードのコマンドホワイトリスト、ブロッキング応答、およびプッシュフレーム形式にも同期して適応します。
+DkCEV5VrUiAL0sOZddOISA サーバー側の Lua および Function スケジューリングパス（`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`）は、デフォルトで毎回 RESP2 でホストブリッジを起動し、スクリプトから `redis.setresp(3)` / `server.setresp(3)` が呼び出された際にホストプロトコルバージョンを切り替えます。最終的には接続自身で交渉されたバージョンに従って回線上のプロトコル応答を書き出すため、RESP2 接続で RESP3 関数を実行すること、および RESP3 接続で RESP2 関数を実行することが完全にサポートされます。
+@README.md/ka/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — მდგომარეობის გარეშე მრავალბირთვიანი სერვერი; ხორციელებს მოთხოვნების განაწილებას, განაწილებულ `WATCH`/`MULTI`/`EXEC` ტრანზაქციებს, სპარსულ უსასრულო ლოგიკურ ბაზებს (`u64`), მრავალტენანტიან ACL-სა და Pub/Sub კლასტერის მოვლენების შინაგან მაგისტრალს.
+qfPgN36vTxLWUNbvrTlVBg # კავშირისა და სკრიპტის დონის პროტოკოლური პოლიტიკები
+0gVApQQQ0d5UnRJIy94mIw კლიენტის პორტი დეფოლტურად RESP2-ით მოემსახურება; მხარს უჭერს `HELLO 2` / `HELLO 3` დინამიკურ გადასვლას და სინქრონულად ადაპტირებს გამოწერის რეჟიმის ბრძანებების თეთრ სიას, დაბლოკილ პასუხებსა და პუშ-ჩარჩოების ფორმატს.
+DkCEV5VrUiAL0sOZddOISA სერვერის Lua-სა და Function-ის განაწილების გზები (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) დეფოლტურად ყოველ ჯერზე RESP2-ით აწყობს მასპინძელ ბრიჯს; როდესაც სკრიპტი იწვევს `redis.setresp(3)` / `server.setresp(3)`, მასპინძლის პროტოკოლის ვერსია იცვლება, საბოლოოდ კი კავშირის მიერ მოლაპარაკებული ვერსიის მიხედვით წერს პროტოკოლურ პასუხს — სრულად უზრუნველყოფს RESP2 კავშირისთვის RESP3 ფუნქციების შესრულებასა და RESP3 კავშირისთვის RESP2 ფუნქციების შესრულებას.
+@README.md/kk/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — күйсіз көп ядролы серверлік компонент; сұраныстарды бағыттауды, үлестірілген `WATCH`/`MULTI`/`EXEC` транзакцияларын, сирек кездесетін шексіз логикалық дерекқорларды (`u64`), көп пайдаланушылы ACL жүйесін және Pub/Sub кластерлік оқиғалар шинасын қамтамасыз етеді.
+qfPgN36vTxLWUNbvrTlVBg # Қосылыс деңгейіндегі және скрипт деңгейіндегі протокол саясаттары
+0gVApQQQ0d5UnRJIy94mIw Клиенттік порт әдепкі бойынша RESP2 арқылы сыртқа қызмет көрсетеді, `HELLO 2` / `HELLO 3` арқылы динамикалық ауысуға, сонымен қатар жазылым режиміндегі командалардың ақ тізіміне, бөгелген жауаптарға және push кадрларының форматына синхронды түрде бейімделуге мүмкіндік береді.
+DkCEV5VrUiAL0sOZddOISA Серверлік Lua және Function орындау жолдары (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) әдепкі бойынша әр орындау кезінде хост-көпірді RESP2-мен іске қосады; скрипт `redis.setresp(3)` / `server.setresp(3)` деп шақырғанда хосттың протокол нұсқасы ауыстырылады, ал жауап қосылымның өзінде келісілген нұсқаға сәйкес желілік протокол түрінде жазылады — RESP2 қосылымы RESP3 функцияларын, ал RESP3 қосылымы RESP2 функцияларын орындауды толық қолдайды.
+@README.md/km/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ជាម៉ាស៊ីនមេគ្មានស្ថានភាពស្នូលពហុកូរ ដែលទទួលបន្ទុកការកំណត់ផ្លូវសំណើ ប្រតិបត្តិការ `WATCH`/`MULTI`/`EXEC` បែបចែកចាយ ឌីឡូស៊ីតិចលោគិចសាយស្លាយអនន្ត (`u64`) ACL ហោប៉ៅជាច្រើន និងឡានព័ត៌មានព្រឹត្តិការណ៍ក្លុប Pub/Sub។
+qfPgN36vTxLWUNbvrTlVBg # យុទ្ធសាស្ត្រពិធីការកម្រិតតភ្ជាប់ និងកម្រិតស្គ្រីប
+0gVApQQQ0d5UnRJIy94mIw ច្រករបស់អតិថិជនតាមលំនាំដើមផ្ដល់សេវាទៅខាងក្រៅតាម RESP2 គាំទ្រការប្ដូរឌីណាមិក `HELLO 2` / `HELLO 3` និងសម្របសម្រួលជាស៊ីនគ្រូនឹងបញ្ជីសុពលភាពបញ្ជាបែបសរសេរជូន ការឆ្លើយតបរារាំង និងទម្រង់ស៊ុមផ្ញើជូន។
+DkCEV5VrUiAL0sOZddOISA ផ្លូវកំណត់ផ្លូវ Lua និង Function នៅម៉ាស៊ីនមេ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) តាមលំនាំដើមចាប់ផ្ដើមស្ពានមេជីវិតដោយ RESP2 រាល់ដង នៅពេលស្គ្រីបហៅ `redis.setresp(3)` / `server.setresp(3)` នឹងប្ដូរកំណែពិធីការមេជីវិត ហើយនៅទីបញ្ចប់សរសេរឆ្លើយតបពិធីការតាមខ្សែតាមកំណែដែលតភ្ជាប់នោះបានព្រមព្រៀង គាំទ្រពេញលេញឱ្យតភ្ជាប់ RESP2 ដំណើរការអនុគមន៍ RESP3 និងតភ្ជាប់ RESP3 ដំណើរការអនុគមន៍ RESP2។
 @README.md/kn/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
 Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ಸ್ಟೇಟ್‌ಲೆಸ್ ಮಲ್ಟಿ-ಕೋರ್ ಸರ್ವರ್ ಎಂಡ್; ಇದು ರಿಕ್ವೆಸ್ಟ್ ಶೆಡ್ಯೂಲಿಂಗ್, ವಿತರಿತ `WATCH`/`MULTI`/`EXEC` ಟ್ರಾನ್ಸಾಕ್ಷನ್‌ಗಳು, ಸ್ಪಾರ್ಸ್ ಅನಂತ ಲಾಜಿಕಲ್ ಡೇಟಾಬೇಸ್‌ಗಳು (`u64`), ಮಲ್ಟಿ-ಟೆನೆಂಟ್ ACL ಮತ್ತು Pub/Sub ಕ್ಲಸ್ಟರ್ ಇವೆಂಟ್ ಬಸ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸುತ್ತದೆ.
 qfPgN36vTxLWUNbvrTlVBg # ಕನೆಕ್ಷನ್ ಮಟ್ಟ ಮತ್ತು ಸ್ಕ್ರಿಪ್ಟ್ ಮಟ್ಟದ ಪ್ರೋಟೋಕಾಲ್ ನೀತಿಗಳು
 0gVApQQQ0d5UnRJIy94mIw ಕ್ಲೈಂಟ್ ಪೋರ್ಟ್‌ಗಳು ಡೀಫಾಲ್ಟ್ ಆಗಿ RESP2 ಮೂಲಕ ಹೊರಗೆ ಸೇವೆ ಒದಗಿಸುತ್ತವೆ; `HELLO 2` / `HELLO 3` ಗೆ ಗತಿಶೀಲ ಸ್ವಿಚ್ ಬೆಂಬಲಿಸುತ್ತವೆ ಮತ್ತು ಸಬ್‌ಸ್ಕ್ರಿಪ್ಷನ್ ಮೋಡ್ ಕಮಾಂಡ್ ವೈಟ್‌ಲಿಸ್ಟ್, ಬ್ಲಾಕಿಂಗ್ ರೆಪ್ಲೈ ಹಾಗೂ ಪುಷ್ ಫ್ರೇಮ್ ಫಾರ್ಮ್ಯಾಟ್‌ಗಳಿಗೆ ಸಮಕಾಲಿಕವಾಗಿ ಹೊಂದಿಕೊಳ್ಳುತ್ತವೆ.
 DkCEV5VrUiAL0sOZddOISA ಸರ್ವರ್ Lua ಮತ್ತು Function ಶೆಡ್ಯೂಲಿಂಗ್ ಪಾತ್‌ಗಳು (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ಡೀಫಾಲ್ಟ್ ಆಗಿ ಪ್ರತಿ ಬಾರಿ RESP2 ರಲ್ಲಿ ಹೋಸ್ಟ್ ಬ್ರಿಡ್ಜ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸುತ್ತವೆ; ಸ್ಕ್ರಿಪ್ಟ್ `redis.setresp(3)` / `server.setresp(3)` ಕರೆಯಾದಾಗ ಹೋಸ್ಟ್ ಪ್ರೋಟೋಕಾಲ್ ಆವೃತ್ತಿಯನ್ನು ಬದಲಾಯಿಸುತ್ತವೆ, ಅಂತಿಮವಾಗಿ ಕನೆಕ್ಷನ್‌ನ ಸ್ವಂತ ಪ್ರತಿಧಾನ ವೆರ್ಷನ್ ಆಧಾರದ ಮೇಲೆ ಲೈನ್ ಪ್ರೋಟೋಕಾಲ್ ರೆಸ್ಪಾನ್ಸ್ ಬರೆಯುತ್ತವೆ. RESP2 ಕನೆಕ್ಷನ್ RESP3 ಫಂಕ್ಷನ್ ರನ್ ಮಾಡುವುದು ಮತ್ತು RESP3 ಕನೆಕ್ಷನ್ RESP2 ಫಂಕ್ಷನ್ ರನ್ ಮಾಡುವುದು ಎರಡನ್ನೂ ಸಂಪೂರ್ಣವಾಗಿ ಬೆಂಬಲಿಸುತ್ತದೆ.
+@README.md/ko/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis)는 무상태 멀티코어 서버로, 요청 스케줄링, 분산 `WATCH`/`MULTI`/`EXEC` 트랜잭션, 희소 무한 논리 데이터베이스(`u64`), 멀티테넌트 ACL 및 Pub/Sub 클러스터 이벤트 버스를 담당합니다.
+qfPgN36vTxLWUNbvrTlVBg # 연결 수준 및 스크립트 수준 프로토콜 정책
+0gVApQQQ0d5UnRJIy94mIw 클라이언트 포트는 기본적으로 RESP2로 대외 서비스를 제공하며, `HELLO 2` / `HELLO 3` 동적 전환을 지원하고 구독 모드 명령 화이트리스트, 블로킹 응답 및 푸시 프레임 형식을 동기화하여 적응합니다.
+DkCEV5VrUiAL0sOZddOISA 서버 측 Lua 및 Function 스케줄링 경로(`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`)는 기본적으로 매 호출 시 RESP2로 호스트 브릿지를 시작하며, 스크립트가 `redis.setresp(3)` / `server.setresp(3)`를 호출하면 호스트 프로토콜 버전을 전환하고, 최종적으로 연결 자체의 협상 버전에 따라 와이어 프로토콜 응답을 작성하여 RESP2 연결이 RESP3 함수를 실행하고 RESP3 연결이 RESP2 함수를 실행하는 경우를 완전히 지원합니다.
+@README.md/ku/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) serverê bêrewşê yê pir-hestî ye; belavkirina daxwazan, karûbarên belavkirî yên `WATCH`/`MULTI`/`EXEC`, pirtûkxaneyeke mantiqî ya tenik û bêdawî (`u64`), ACL-ên pir-xwedî û busa bûyerên koma Pub/Sub li ser xwe dikişîne.
+qfPgN36vTxLWUNbvrTlVBg # Stratejiyên protokola asta girêdanê û asta skriptê
+0gVApQQQ0d5UnRJIy94mIw Porta xerîdar bi awayê bingehîn bi RESP2 xizmetê pêşkêş dike; guhertina dinîmîkî ya `HELLO 2` / `HELLO 3` piştgirî dike û bi awayekî hevdem lîsteya spî ya fermanên moda aboneyî, bersivên astengkirî û formata çarçoveyên şandina daneyan guncandiye.
+DkCEV5VrUiAL0sOZddOISA Rêyên birêvebirina Lua û Function-ê yên serverê (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) bi awayê bingehîn her carê pira hostê bi RESP2 dest pê dikin; dema skript `redis.setresp(3)` / `server.setresp(3)` bang dike, guhertoya protokola hostê diguherîne, û di dawiyê de li gorî guhertoya ku girêdan bi xwe danîye, bersiva protokola xetê dinivîse; bi temamî piştgirîya pêkanîna fonksiyonên RESP3 li ser girêdanên RESP2 û pêkanîna fonksiyonên RESP2 li ser girêdanên RESP3 dike.
+@README.md/ky/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — абалсыз, көп өзөктүү сервердик бөлүм; ал сурамдарды бөлүштүрүүнү, бөлүштүрүлгөн `WATCH`/`MULTI`/`EXEC` транзакцияларын, сейрек жана чексиз логикалык маалымат базаларын (`u64`), көп ийренимдүү ACL'ди жана Pub/Sub кластердик окуялар шинасын камсыздайт.
+qfPgN36vTxLWUNbvrTlVBg # Байланыш деңгээлиндеги жана скрипт деңгээлиндеги протоколдук стратегиялар
+0gVApQQQ0d5UnRJIy94mIw Кардар портунун демейкиде RESP2 протоколу менен сыртка карай кызмат көрсөтөт, `HELLO 2` / `HELLO 3` аркылуу динамикалуу которууну колдоп, жазылуу режиминдеги командалардын ак тизмесин, тосулган жоопторду жана түртмө кадрларынын форматтарын синхрондуу ылайыкташтырат.
+DkCEV5VrUiAL0sOZddOISA Сервердик Lua жана Function бөлүштүрүү жолдору (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) демейкиде ар бир жолу RESP2 менен хост-көпүрөнү иштетет; скрипт `redis.setresp(3)` / `server.setresp(3)` чакырганда хосттун протокол версиясы которулат; акырында байланыштын өзү келишилген версияга ылайык линиялык протоколдук жооптор жазылат, толук RESP2 байланышынын RESP3 функцияларын аткаруусун жана RESP3 байланышынын RESP2 функцияларын аткаруусун колдойт.
+@README.md/lo/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ເຊີບເວີແບບ stateless ໃຊ້ຫຼາຍ core, ສະໜັບສະໜູນການຈັດສັນຄຳຮ້ອງຂໍ, transaction `WATCH`/`MULTI`/`EXEC` ແບບ distributed, ຫ້ອງຈັດເກັບຂໍ້ມູນແບບ sparse ທີ່ບໍ່ມີຂອບເຂດ (`u64`), ACL ສຳລັບຫຼາຍ tenant ແລະ Pub/Sub ພື້ນກອງການແບບ cluster.
+qfPgN36vTxLWUNbvrTlVBg # ຍຸດທະສາດໂປຣໂຕຄອລລະດັບການເຊື່ອມຕໍ່ ແລະ ລະດັບສະກຣິບ
+0gVApQQQ0d5UnRJIy94mIw ພອດຂອງ client ໃຫ້ບໍລິການພາຍນອກດ້ວຍ RESP2 ເປັນຄ່າເລີ່ມຕົ້ນ, ຮອງຮັບການສະຫຼັບ `HELLO 2` / `HELLO 3` ແບບ dynamic ແລະ ປັບຕົວໄປພ້ອມກັບ whitelist ຂອງຄຳສັ່ງໃນໂໝດ subscription, ການຕອບກັບແບບ blocking ແລະ ຮູບແບບຂອງ push frame.
+DkCEV5VrUiAL0sOZddOISA ເສັ້ນທາງການຈັດສັນ Lua ແລະ Function ຕາມລະດັບ server (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ໃນຄ່າເລີ່ມຕົ້ນຈະເລີ່ມ host bridge ດ້ວຍ RESP2 ໃນແຕ່ລະຄັ້ງ, ເມື່ອສະກຣິບເອີ້ນ `redis.setresp(3)` / `server.setresp(3)` ກໍຈະສະຫຼັບເວີຊັນໂປຣໂຕຄອລຂອງ host, ແລ້ວຂຽນຕອບກັບຂອງ wire protocol ອອກໄປຕາມເວີຊັນທີ່ connection ນັ້ນໄດ້ negotiate ໃນທີ່ສຸດ, ຮອງຮັບຢ່າງຄົບຖ້ວນທັງການທີ່ connection ໃຊ້ RESP2 ດຳເນີນ function ແບບ RESP3 ແລະ ການທີ່ connection ໃຊ້ RESP3 ດຳເນີນ function ແບບ RESP2.
+@README.md/lt/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) – be būsena daugiabranduolis serveris, atsakingas už užklausų paskirstymą, paskirstytas `WATCH`/`MULTI`/`EXEC` transakcijas, retas begalines loginius duomenų bazes (`u64`), daugiaklientius ACL bei Pub/Sub klasterio įvykių magistralę.
+qfPgN36vTxLWUNbvrTlVBg # Ryšio ir scenarijaus lygmens protokolų strategijos
+0gVApQQQ0d5UnRJIy94mIw Kliento prievartas pagal numatytuosius nustatymus teikia paslaugas naudojant RESP2 ir palaiko dinaminį perjungimą tarp `HELLO 2` / `HELLO 3`, sinchroniškai pritaikydamas prenumeratos režimo komandų baltąjį sąrašą, blokuojamus atsakymus bei pranešimų rėmelių formatus.
+DkCEV5VrUiAL0sOZddOISA Serverio Lua ir funkcijų tvarkymo keliai (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) pagal numatytuosius nustatymus kiekvieną kartą paleidžia priimančiąją jungtį su RESP2; kai scenarijuje iškviečiami `redis.setresp(3)` / `server.setresp(3)`, priimančiosios protokolo versija pakeičiama, o galutinis protokolinis atsakymas siunčiamas pagal paties ryšio suderintą versiją. Taip visiškai palaikoma RESP3 funkcijų vykdymas per RESP2 ryšį ir RESP2 funkcijų vykdymas per RESP3 ryšį.
+@README.md/lv/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) — bezstāvokļa daudzkodolu serveris, kas nodrošina pieprasījumu maršrutēšanu, izkliedētus `WATCH`/`MULTI`/`EXEC` darījumus, retinātas neierobežotas loģiskās datubāzes (`u64`), vairākklientu ACL un Pub/Sub klastera notikumu bussels.
+qfPgN36vTxLWUNbvrTlVBg # Savienojuma līmeņa un skriptu līmeņa protokola politika
+0gVApQQQ0d5UnRJIy94mIw Klienta ports pēc noklusējuma nodrošina RESP2 pakalpojumus, atbalsta `HELLO 2` / `HELLO 3` dinamisko pārslēgšanos un sinhroni pielāgo abonēšanas režīma komandu balto sarakstu, bloķētās atbildes un pārraides kadru formātu.
+DkCEV5VrUiAL0sOZddOISA Servera Lua un Function maršrutēšanas ceļi (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) pēc noklusējuma ikreiz sāk saimniekprogrammas tiltu ar RESP2; kad skriptā tiek izsaukts `redis.setresp(3)` / `server.setresp(3)`, saimniekprogrammas protokola versija tiek pārslēgta, un galu galā protokola atbilde tiek nosūtīta saskaņā ar paša savienojuma sarunāto versiju, pilnībā atbalstot RESP2 savienojuma RESP3 funkciju izpildi, kā arī RESP3 savienojuma RESP2 funkciju izpildi.
+@README.md/mk/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) е бездржавен повеќејдрен сервер што обезбедува распоредување на барања, дистрибуирани `WATCH`/`MULTI`/`EXEC` транзакции, ретки бесконечни логички бази (`u64`), повеќе-најмувачки ACL-ови и Pub/Sub кластерска настанска магистрала.
+qfPgN36vTxLWUNbvrTlVBg # Протоколни политики на ниво на врска и ниво на скрипта
+0gVApQQQ0d5UnRJIy94mIw Клиентските порти по стандард служат надворешно преку RESP2 и поддржуваат динамичко префрлање со `HELLO 2` / `HELLO 3`, со синхронизирана адаптација на белата листа на команди за режим на претплата, блокирани одговори и формати на протурни рамки.
+DkCEV5VrUiAL0sOZddOISA Патеките за распоредување на Lua и Function на серверот (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) по стандард секојпат го покреваат мостот на хостот со RESP2; кога скриптот повика `redis.setresp(3)` / `server.setresp(3)`, се префрла протоколната верзија на хостот, а на крајот одговорот на врската се испраќа според верзијата договорена со самата врска, со целосна поддршка за RESP2 врски што извршуваат RESP3 функции и за RESP3 врски што извршуваат RESP2 функции.
 @README.md/ml/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
 Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) സ്റ്റേറ്റ്‌ലെസ് മൾട്ടി-കോർ സർവർ-സൈഡ്; അഭ്യർഥന ഷെഡ്യൂളിംഗ്, വിതരണം ചെയ്ത `WATCH`/`MULTI`/`EXEC` ട്രാൻസാക്ഷനുകൾ, സ്പാർസ് അനന്ത ലോജിക്കൽ ഡാറ്റാബേസുകൾ (`u64`), മൾട്ടി-ടെനന്റ് ACL, Pub/Sub ക്ലസ്റ്റർ ഇവന്റ് ബസ് എന്നിവ നിർവഹിക്കുന്നു.
 qfPgN36vTxLWUNbvrTlVBg # കണക്ഷൻ-തലത്തിലെയും സ്ക്രിപ്റ്റ്-തലത്തിലെയും പ്രോട്ടോക്കോൾ നയങ്ങൾ
 0gVApQQQ0d5UnRJIy94mIw ക്ലയന്റ് പോർട്ട് പ്രാഥമികമായി RESP2 ഉപയോഗിച്ച് ബാഹ്യ സേവനം നൽകുന്നു; `HELLO 2` / `HELLO 3` വഴി ഡൈനാമിക് സ്വീച്ചിംഗ് പിന്തുണയ്ക്കുകയും സബ്‌സ്ക്രിപ്ഷൻ മോഡ് കമാൻഡ് വൈറ്റ്‌ലിസ്റ്റ്, ബ്ലോക്കിംഗ് പ്രതികരണങ്ങളും പുഷ് ഫ്രെയിം ഫോർമാറ്റും ഏകകാലികമായി പൊരുത്തപ്പെടുകയും ചെയ്യുന്നു.
 DkCEV5VrUiAL0sOZddOISA സർവർ-സൈഡ് Lua-യും Function-ഷെഡ്യൂളിംഗ് പാതകൾ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) പ്രാഥമികമായി ഓരോ തവണയും RESP2 ഉപയോഗിച്ച് ഹോസ്റ്റ് ബ്രിഡ് ആരംഭിക്കുന്നു; സ്ക്രിപ്റ്റ് `redis.setresp(3)` / `server.setresp(3)` വിളിക്കുമ്പോൾ ഹോസ്റ്റ് പ്രോട്ടോക്കോൾ പതിപ്പ് മാറ്റുകയും, ഒടുവിൽ കണക്ഷൻ സ്വയം നിയമനിർധാരണം ചെയ്ത പതിപ്പിനനുസരിച്ച് വൈർ-പ്രോട്ടോക്കോൾ പ്രതികരണം എഴുതുകയും ചെയ്യുന്നു; RESP2 കണക്ഷനുകൾ RESP3 ഫംഗ്ഷനുകൾ നിർവഹിക്കുന്നതും RESP3 കണക്ഷനുകൾ RESP2 ഫംഗ്ഷനുകൾ നിർവഹിക്കുന്നതും പൂർണ്ണമായി പിന്തുണയ്ക്കുന്നു.
+@README.md/mn/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) нь төлөвгүй олон цөмт сервер бөгөөд хүсэлтийн хуваарилалт, тархсан `WATCH`/`MULTI`/`EXEC` транзакц, сийрэг хязгааргүй логик сан (`u64`), олон түрээслэгчийн ACL болон Pub/Sub кластерийн үйл явдлын шугамыг хариуцна.
+qfPgN36vTxLWUNbvrTlVBg # Холболтын болон скриптийн түвшний протоколын бодлого
+0gVApQQQ0d5UnRJIy94mIw Үйлчлүүлэгчийн порт анхнаасаа RESP2-оор гадаад талд үйлчилнэ. `HELLO 2` / `HELLO 3`-ээр динамик шилжүүлэхийг дэмжиж, захиалгын горимын командын цагаан жагсаалт, блоклогдсон хариу болон түлхэгдэх фреймийн форматай уялдаан зохицох байдлаар нэгэн зэрэг тохируулна.
+DkCEV5VrUiAL0sOZddOISA Серверийн Lua болон Function-ын хуваарилалтын зам (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) анхнаасаа тус бүр RESP2-оор хостын гүүрийг эхлүүлнэ. Скриптээс `redis.setresp(3)` / `server.setresp(3)`-ийг дуудсан үед хостын протоколын хувилбарт шилжиж, эцэст нь холболтын өөрийн тохиролцсон хувилбараар шугаман протоколын хариуг гаргана. RESP2 холболтоор RESP3 функцийг гүйцэтгэх болон RESP3 холболтоор RESP2 функцийг гүйцэтгэх бүх тохиолдлыг бүрэн дэмжинэ.
+@README.md/mr/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) अवस्थारहित बहु-कोअर सर्वर, जो विनंती शेड्यूलिंग, वितरित `WATCH`/`MULTI`/`EXEC` व्यवहार, विचुरित अमर्यादित लॉजिकल डेटाबेस (`u64`), बहु-किराणा ACL आणि Pub/Sub क्लस्टर इव्हेंट बस यांचा सांभाळ करतो.
+qfPgN36vTxLWUNbvrTlVBg # कनेक्शन-स्तर व स्क्रिप्ट-स्तर प्रोटोकॉल धोरण
+0gVApQQQ0d5UnRJIy94mIw क्लायंट पोर्ट स्वारूपात RESP2 द्वारे बाह्य सेवा देतो, `HELLO 2` / `HELLO 3` द्वारे डायनामिक बदल समर्थित करतो आणि सबस्क्रिप्शन मोड कमांड व्हिटलिस्ट, ब्लॉकिंग उत्तरे व पुश फ्रेम स्वरूप यांचे समकालीन अनुकूलन करतो.
+DkCEV5VrUiAL0sOZddOISA सर्वर-पैकी Lua आणि Function शेड्यूलिंग पथ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) स्वारूपात प्रत्येकदा RESP2 ने होस्ट ब्रिज सुरू करतो, जेव्हा स्क्रिप्ट `redis.setresp(3)` / `server.setresp(3)` कॉल करते तेव्हा होस्ट प्रोटोकॉल आवृत्ती बदलतो, आणि अखेर कनेक्शनच्या स्वतःच्या करार केलेल्या आवृत्तीनुसार आउट-लाइन प्रोटोकॉल प्रतिसाद लिहितो, यामुळे RESP2 कनेक्शनने RESP3 फंक्शन चालवणे तसेच RESP3 कनेक्शनने RESP2 फंक्शन चालवणे यांचे पूर्ण समर्थन होते.
+@README.md/ms/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ialah pelayan berbilang teras tanpa keadaan, memikul penjadualan permintaan, transaksi `WATCH`/`MULTI`/`EXEC` teragih, pangkalan data logik jarang dan tidak terhingga (`u64`), ACL berbilang penyewa, serta bas peristiwa kluster Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Strategi protokol peringkat sambungan dan peringkat skrip
+0gVApQQQ0d5UnRJIy94mIw Port klien secara lalai menyediakan perkhidmatan luaran menggunakan RESP2, menyokong penukaran dinamik `HELLO 2` / `HELLO 3` serta penyelarasan serentak senarai putih arahan mod langganan, balasan pemblokiran, dan format bingkai dorong.
+DkCEV5VrUiAL0sOZddOISA Laluan penjadualan Lua dan Function pelayan (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) secara lalai memulakan jambatan hos dengan RESP2 bagi setiap panggilan; apabila skrip memanggil `redis.setresp(3)` / `server.setresp(3)`, versi protokol hos ditukar, dan respons protokol talian ditulis keluar mengikut versi yang dirundingkan oleh sambungan itu sendiri, menyokong sepenuhnya pelaksanaan fungsi RESP3 melalui sambungan RESP2 serta pelaksanaan fungsi RESP2 melalui sambungan RESP3.
+@README.md/my/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) သည် stateless multi-core server-side တစ်ခုဖြစ်ပြီး request scheduling၊ distributed `WATCH`/`MULTI`/`EXEC` transaction များ၊ sparse infinite logical database (`u64`)၊ multi-tenant ACL နှင့် Pub/Sub cluster event bus တို့ကို တွဲဆောင်ဆောင်ရွက်ပေးသည်။
+qfPgN36vTxLWUNbvrTlVBg # Connection-level နှင့် script-level protocol policy များ
+0gVApQQQ0d5UnRJIy94mIw Client port သည် မူလက RESP2 protocol ဖြင့် အပြင်ဘက်သို့ service ပေးပြီး `HELLO 2` / `HELLO 3` များကို runtime တွင် dynamic ဖြင့် switch လုပ်နိုင်သည့်အပြင် subscription mode command whitelist၊ blocking reply နှင့် push frame format တို့ကိုလည်း တစ်ပြိုင်နက် sync ပြုလုပ်သည်။
+DkCEV5VrUiAL0sOZddOISA Server-side Lua နှင့် Function scheduling path များ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) သည် မူလက တစ်ကြိမ်စီ RESP2 ဖြင့် host bridge ကို launch လုပ်သည်။ Script က `redis.setresp(3)` / `server.setresp(3)` ကို call လုပ်သည့်အခါ host protocol version ကို switch ပြုလုပ်ပြီး နောက်ဆုံးတွင် connection ၏ own negotiated version အတိုင်း wire protocol response ကို ရေးထုတ်သည်။ RESP2 connection မှ RESP3 function များ execute လုပ်ခြင်းနှင့် RESP3 connection မှ RESP2 function များ execute လုပ်ခြင်းတို့ကို အပြည့်အဝ support ပေးသည်။
+@README.md/ne/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) को अवस्था-विहीन बहु-कोर सर्भर, जसले अनुरोध सञ्चालन, वितरित `WATCH`/`MULTI`/`EXEC` लेनदेन, विरल अनन्त तार्किक डेटाबेस (`u64`), बहु-ग्राहक ACL र Pub/Sub क्लस्टर इभेन्ट बस बोक्छ।
+qfPgN36vTxLWUNbvrTlVBg # कनेक्सन-स्तरीय र स्क्रिप्ट-स्तरीय प्रोटोकल नीति
+0gVApQQQ0d5UnRJIy94mIw क्लाइन्ट पोर्टले डिफल्ट रूपमा RESP2 मार्फत बाहिर सेवा प्रदान गर्छ, `HELLO 2` / `HELLO 3` मार्फत गतिशील रूपमा स्विच गर्न र सब्सक्रिप्सन मोड कमाण्ड व्हाइटलिस्ट, ब्लकिङ प्रतिक्रिया र पुश फ्रेम प्रारूपसँग समन्वित रूपमा अनुकूलन गर्न समर्थन गर्छ।
+DkCEV5VrUiAL0sOZddOISA सर्भरका Lua र Function सञ्चालन पथहरू (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ले डिफल्ट रूपमा प्रत्येक पटक RESP2 मार्फत होस्ट ब्रिज सुरु गर्छन्; स्क्रिप्टले `redis.setresp(3)` / `server.setresp(3)` कल गर्दा होस्ट प्रोटोकल संस्करण स्विच हुन्छ, र अन्ततः कनेक्सनले आफैँ सहमति गरेको संस्करणअनुसार लाइन-प्रोटोकल प्रतिक्रिया लेखिन्छ, जसले RESP2 कनेक्सनबाट RESP3 फङ्सन चलाउने र RESP3 कनेक्सनबाट RESP2 फङ्सन चलाउने दुवै पूर्ण रूपमा समर्थन गर्छ।
+@README.md/nl/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) stateless multi-core server; verwerkt verzoekdispatch, gedistribueerde `WATCH`/`MULTI`/`EXEC`-transacties, een ijle oneindige logische database (`u64`), multi-tenant ACL en Pub/Sub-cluster-eventbus.
+qfPgN36vTxLWUNbvrTlVBg # Protocolbeleid op verbindings- en scriptniveau
+0gVApQQQ0d5UnRJIy94mIw Clientpoorten dienen standaard via RESP2 naar buiten toe; dynamische schakeling tussen `HELLO 2` / `HELLO 3` wordt ondersteund, met synchrone aanpassing van de commandowhitelist in abonnementsmodus, blokkerende antwoorden en het push-frameformaat.
+DkCEV5VrUiAL0sOZddOISA De server-side Lua- en Function-uitvoeringspaden (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) starten standaard per aanroep een hostbridge via RESP2. Wanneer een script `redis.setresp(3)` / `server.setresp(3)` aanroept, wordt de hostprotocolversie omgeschakeld. Uiteindelijk wordt de draadprotocolrespons geschreven volgens de door de verbinding zelf onderhandelde versie, waardoor volledig wordt ondersteund dat een RESP2-verbinding RESP3-functies uitvoert en een RESP3-verbinding RESP2-functies uitvoert.
+@README.md/nn/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) er ein statless fleirkjerne tenarside som bær førespørselsfordeling, distribuerte `WATCH`/`MULTI`/`EXEC`-transaksjonar, glissante uendelege logiske databasar (`u64`), fleirtenant-ACL-ar og ein Pub/Sub-klusterhendingsskinne.
+qfPgN36vTxLWUNbvrTlVBg # Protokollstrategiar på tilkoplings- og skriptnivå
+0gVApQQQ0d5UnRJIy94mIw Klientporten tilbyr som standard tenester over RESP2 og støttar dynamisk skifte mellom `HELLO 2` / `HELLO 3`, samt synkron tilpassing av kommandokvitlistene i abonnementsmodus, blokkerande svar og push-rammeformat.
+DkCEV5VrUiAL0sOZddOISA Tenarsidas fordelingsvegar for Lua og Function (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) startar som standard kvar gong ein vertsbro over RESP2. Når skriptet kallar `redis.setresp(3)` / `server.setresp(3)`, bytst vertsprotokollversjonen, og til slutt skrivst protokollsvara ut i samsvar med den versjonen tilkoplinga sjølv har forhandla fram – med full støtte for at RESP2-tilkoplingar køyrer RESP3-funksjonar og at RESP3-tilkoplingar køyrer RESP2-funksjonar.
+@README.md/no/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) er en tilstandsfri flerkjerne-tjener som håndterer forespørselsfordeling, distribuerte `WATCH`/`MULTI`/`EXEC`-transaksjoner, sparsomme logiske databaser med ubegrenset kapasitet (`u64`), flerleietakere ACL og Pub/Sub-klusterhendelsesbuss.
+qfPgN36vTxLWUNbvrTlVBg # Protokollstrategier på forbindelses- og skriptnivå
+0gVApQQQ0d5UnRJIy94mIw Klientportene tilbyr som standard tjeneste over RESP2, med støtte for dynamisk bytte mellom `HELLO 2` / `HELLO 3`, og synkront tilpassing av hvitlisten for kommandoer i abonnementsmodus, blokkerende svar og push-rammeformat.
+DkCEV5VrUiAL0sOZddOISA Tjenerens planleggingsstier for Lua og funksjoner (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) starter som standard vertsbryggen med RESP2 for hver kjøring. Når skriptet kaller `redis.setresp(3)` / `server.setresp(3)`, byttes vertens protokollversjon, og protokollresponsene skrives til slutt ut i samsvar med forbindelsens egen forhandlede versjon, med full støtte for at RESP2-forbindelser kan utføre RESP3-funksjoner og at RESP3-forbindelser kan utføre RESP2-funksjoner.
+@README.md/or/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ଏକ ସ୍ଟେଟ୍‌ଲେସ୍ ମଲ୍ଟି-କୋର୍ ସର୍ଭର, ଯାହା ଅନୁରୋଧ ସଂଚାଳନ, ବଣ୍ଟିତ `WATCH`/`MULTI`/`EXEC` ଟ୍ରାଞ୍ଜାକ୍ସନ୍, ସ୍ପାର୍ସ ଅସୀମ ଲଜିକାଲ୍ ଡାଟାବେସ୍ (`u64`), ମଲ୍ଟି-ଟେନାଣ୍ଟ ACL ଏବଂ Pub/Sub କ୍ଲଷ୍ଟର୍ ଇଭେଣ୍ଟ ବସ୍‌କୁ ସମର୍ଥନ କରେ।
+qfPgN36vTxLWUNbvrTlVBg # ସଂଯୋଗ-ସ୍ତରୀୟ ଓ ସ୍କ୍ରିପ୍ଟ-ସ୍ତରୀୟ ପ୍ରୋଟୋକଲ୍ ନୀତି
+0gVApQQQ0d5UnRJIy94mIw କ୍ଲାଏଣ୍ଟ ପୋର୍ଟ ଡିଫଲ୍ଟରେ RESP2 ମାଧ୍ୟମରେ ବାହ୍ୟ ସେବା ପ୍ରଦାନ କରେ, `HELLO 2` / `HELLO 3` ମାଧ୍ୟମରେ ଡାଇନାମିକ୍ ସ୍ୱିଚିଂ ସମର୍ଥନ କରେ ଏବଂ ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍ ମୋଡ୍ କମାଣ୍ଡ୍ ୱାଇଟ୍‌ଲିଷ୍ଟ୍, ବ୍ଲକିଂ ପ୍ରତିକ୍ରିୟା ଏବଂ ପୁଶ୍ ଫ୍ରେମ୍ ଫର୍ମାଟ୍‌କୁ ସମନ୍ୱିତ ଭାବେ ଅନୁକୂଳିତ କରେ।
+DkCEV5VrUiAL0sOZddOISA ସର୍ଭର୍‌ର Lua ଏବଂ Function ସଂଚାଳନ ପଥ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ଡିଫଲ୍ଟରେ ପ୍ରତ୍ୟେକ ଥର RESP2 ବ୍ୟବହାର କରି ହୋଷ୍ଟ ବ୍ରିଜ୍ ଆରମ୍ଭ କରେ; ସ୍କ୍ରିପ୍ଟରେ `redis.setresp(3)` / `server.setresp(3)` କଲେ ହୋଷ୍ଟ୍‌ର ପ୍ରୋଟୋକଲ୍ ସଂସ୍କରଣ ସ୍ୱିଚ୍ ହୁଏ। ଶେଷରେ ସଂଯୋଗଟି ନିଜେ ଯେଉଁ ସଂସ୍କରଣରେ ସହମତ ହୋଇଛି, ସେହି ଅନୁସାରେ ଲାଇନ୍-ପ୍ରୋଟୋକଲ୍ ପ୍ରତିକ୍ରିୟା ଲେଖାଯାଏ। ଏହା RESP2 ସଂଯୋଗରେ RESP3 ଫଙ୍କସନ୍ ଚାଲାଇବା ଏବଂ RESP3 ସଂଯୋଗରେ RESP2 ଫଙ୍କସନ୍ ଚାଲାଇବା—ଉଭୟକୁ ସମ୍ପୂର୍ଣ୍ଣ ଭାବେ ସମର୍ଥନ କରେ।
+@README.md/pa/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ਇੱਕ ਸਟੇਟਲੈੱਸ ਮਲਟੀ-ਕੋਰ ਸਰਵਰ ਏਂਡ ਹੈ, ਜੋ ਰਿਕਵੈਸਟ ਸ਼ੈਡਿਊਲਿੰਗ, ਵੰਡੇ ਹੋਏ `WATCH`/`MULTI`/`EXEC` ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ, ਸਪਾਰਸ ਅਤੇ ਅਸੀਮਿਤ ਲੌਜਿਕਲ ਡੇਟਾਬੇਸ (`u64`), ਮਲਟੀ-ਟੈਨੈਂਟ ACL ਅਤੇ Pub/Sub ਕਲਸਟਰ ਇਵੈਂਟ ਬੱਸ ਨੂੰ ਸੰਭਾਲਦਾ ਹੈ।
+qfPgN36vTxLWUNbvrTlVBg # ਕਨੈਕਸ਼ਨ-ਸਥਰ ਅਤੇ ਸਕ੍ਰਿਪਟ-ਸਥਰ ਪ੍ਰੋਟੋਕੋਲ ਨੀਤੀਆਂ
+0gVApQQQ0d5UnRJIy94mIw ਕਲਾਇੰਟ ਪੋਰਟ ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ RESP2 ਰਾਹੀਂ ਬਾਹਰੀ ਸੇਵਾ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ, `HELLO 2` / `HELLO 3` ਰਾਹੀਂ ਗਤੀਸ਼ੀਲ ਸਵਿੱਚਿੰਗ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ ਅਤੇ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਮੋਡ ਕਮਾਂਡ ਵ੍ਹਾਈਟਲਿਸਟ, ਬਲਾਕਿੰਗ ਰਿਸਪਾਂਸ ਅਤੇ ਪੁਸ਼ ਫ੍ਰੇਮ ਫਾਰਮੈਟ ਨੂੰ ਸਮਕਾਲੀ ਤੌਰ 'ਤੇ ਅਨੁਕੂਲ ਕਰਦਾ ਹੈ।
+DkCEV5VrUiAL0sOZddOISA ਸਰਵਰ ਦਾ Lua ਅਤੇ Function ਸ਼ੈਡਿਊਲਿੰਗ ਪਾਥ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਹਰ ਵਾਰ RESP2 ਨਾਲ ਹੋਸਟ ਬ੍ਰਿਜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਸਕ੍ਰਿਪਟ ਕਾਲ `redis.setresp(3)` / `server.setresp(3)` ਕਰਨ 'ਤੇ ਹੋਸਟ ਪ੍ਰੋਟੋਕੋਲ ਵਰਜ਼ਨ ਬਦਲਦਾ ਹੈ, ਅਤੇ ਅੰਤ ਵਿੱਚ ਕਨੈਕਸ਼ਨ ਦੇ ਆਪਣੇ ਨੇਗੋਸ਼ੇਟ ਕੀਤੇ ਵਰਜ਼ਨ ਅਨੁਸਾਰ ਲਾਈਨ ਪ੍ਰੋਟੋਕੋਲ ਰਿਸਪਾਂਸ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ, ਪੂਰੀ ਤਰ੍ਹਾਂ RESP2 ਕਨੈਕਸ਼ਨ ਰਾਹੀਂ RESP3 ਫੰਕਸ਼ਨ ਚਲਾਉਣ ਅਤੇ RESP3 ਕਨੈਕਸ਼ਨ ਰਾਹੀਂ RESP2 ਫੰਕਸ਼ਨ ਚਲਾਉਣ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
+@README.md/pl/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) – bezstanowy, wielordzeniowy serwer obsługujący szeregowanie żądań, rozproszone transakcje `WATCH`/`MULTI`/`EXEC`, rzadkie, nieskończone bazy logiczne (`u64`), wielonajemcze ACL oraz magistralę zdarzeń klastra Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Zasady protokołu na poziomie połączenia i skryptu
+0gVApQQQ0d5UnRJIy94mIw Porty klientów domyślnie obsługują ruch zewnętrzny w formacie RESP2, z dynamicznym przełączaniem między `HELLO 2` a `HELLO 3` oraz synchronicznym dostosowywaniem białej listy poleceń trybu subskrypcji, odpowiedzi blokujących i formatu ramek push.
+DkCEV5VrUiAL0sOZddOISA Ścieżki dyspozycji skryptów Lua i funkcji po stronie serwera (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) domyślnie przy każdym wywołaniu uruchamiają mostek hosta w formacie RESP2; gdy skrypt wywoła `redis.setresp(3)` / `server.setresp(3)`, przełączana jest wersja protokołu hosta, a ostateczna odpowiedź protokołu sieciowego jest zapisywana zgodnie z wersją uzgodnioną dla danego połączenia – pełna obsługa wykonywania funkcji RESP3 przez połączenia RESP2 oraz funkcji RESP2 przez połączenia RESP3.
+@README.md/pt/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ Servidor stateless multi-core AnyDB Valkey (Redis), que suporta agendamento de requisições, transações distribuídas `WATCH`/`MULTI`/`EXEC`, bases de dados lógicas esparsas e infinitas (`u64`), ACLs multi-inquilino e barramento de eventos de cluster Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Políticas de protocolo em nível de conexão e de script
+0gVApQQQ0d5UnRJIy94mIw A porta do cliente atende por padrão em RESP2, com suporte à alternância dinâmica entre `HELLO 2` / `HELLO 3` e adaptação síncrona da whitelist de comandos de modo de assinatura, respostas bloqueantes e formatos de quadro de push.
+DkCEV5VrUiAL0sOZddOISA As rotas de agendamento Lua e Function no servidor (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) iniciam por padrão uma ponte de host em RESP2 a cada execução; quando o script chama `redis.setresp(3)` / `server.setresp(3)`, a versão do protocolo do host é alternada, e a resposta de protocolo é escrita de acordo com a versão negociada pela própria conexão, suportando integralmente conexões RESP2 executando funções RESP3 e conexões RESP3 executando funções RESP2.
+@README.md/ro/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) este un server multi-core fără stare, care gestionează planificarea cererilor, tranzacții distribuite `WATCH`/`MULTI`/`EXEC`, baze de date logice rare și nelimitate (`u64`), ACL-uri multi-tenant și magistrala de evenimente pentru clusterul Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Politici de protocol la nivel de conexiune și de script
+0gVApQQQ0d5UnRJIy94mIw Portul clientului oferă servicii extern implicit prin RESP2, suportă comutarea dinamică între `HELLO 2` / `HELLO 3` și adaptează sincron lista albă de comenzi pentru modul de abonare, răspunsurile blocate și formatul cadrelor de push.
+DkCEV5VrUiAL0sOZddOISA Căile de planificare Lua și Function de pe server (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) pornește implicit de fiecare dată un punte gazdă RESP2; la apelarea în script a `redis.setresp(3)` / `server.setresp(3)` se comută versiunea de protocol a gazdei, iar în final se emite răspunsul de protocol de linie conform versiunii negociate de conexiunea respectivă, cu suport complet pentru executarea funcțiilor RESP3 pe conexiuni RESP2 și a funcțiilor RESP2 pe conexiuni RESP3.
+@README.md/ru/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ Безсостоятельный многоядерный сервер AnyDB Valkey (Redis), обеспечивающий планирование запросов, распределённые транзакции `WATCH`/`MULTI`/`EXEC`, разреженные неограниченные логические базы данных (`u64`), многоарендаторные ACL и шину событий кластера Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Протокольные политики на уровне соединения и скрипта
+0gVApQQQ0d5UnRJIy94mIw Клиентские порты по умолчанию обслуживают запросы в формате RESP2, поддерживая динамическое переключение `HELLO 2` / `HELLO 3` с синхронной адаптацией белого списка команд режима подписки, блокирующих ответов и формата кадров push-сообщений.
+DkCEV5VrUiAL0sOZddOISA Пути планирования Lua-скриптов и функций на стороне сервера (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) по умолчанию при каждом запуске инициализируют хост-мост в режиме RESP2; при вызове в скрипте `redis.setresp(3)` / `server.setresp(3)` переключается версия протокола хоста, а итоговый ответ на уровне сетевого протокола записывается в соответствии с версией, согласованной для данного соединения, что обеспечивает полную поддержку выполнения функций RESP3 из соединений RESP2 и функций RESP2 из соединений RESP3.
+@README.md/si/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) තත්ත්ව රහිත බහු-කෝර් සේවාදායකයක්; ඉල්ලීම් කෝටු කිරීම, ව්‍යාප්ත `WATCH`/`MULTI`/`EXEC` ගනුදෙනු, විරල අසීමිත තාර්කික පොත්කම් (`u64`), බහු-මායිලන්ටි ACL සහ Pub/Sub ක්ලස්ටර් සිදුවීම් බස් පද්ධතිය භාර ගනී.
+qfPgN36vTxLWUNbvrTlVBg # සම්බන්ධතා මට්ටමේ සහ ස්ක්‍රිප්ට් මට්ටමේ ප්‍රොටෝකෝල උපායමාර්ග
+0gVApQQQ0d5UnRJIy94mIw ක්ලයන්ට් පෝට් පෙරනිමියෙන් RESP2 භාවිතයෙන් පිටතට සේවා සපයන අතර, `HELLO 2` / `HELLO 3` හරහා ගතිකව මාරු වීමට සහ සබ්ස්ක්‍රිප්ෂන් මෝඩ් විධාන සුදු ලැයිස්තුව, අවහිර ප්‍රතිචාර සහ පුෂ ෆ්‍රේම් ආකෘති සමඟ සමමුහුර්තව අනුවර්තනය වීමට සහාය වේ.
+DkCEV5VrUiAL0sOZddOISA සේවාදායක Lua සහ Function කෝටු කිරීමේ මාර්ග (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) පෙරනිමියෙන් සෑම වරක්ම RESP2 භාවිතයෙන් හෝස්ට් බ්‍රිජය ආරම්භ කරයි; ස්ක්‍රිප්ට් විසින් `redis.setresp(3)` / `server.setresp(3)` ක්‍රියාත්මක කළ විට හෝස්ට් ප්‍රොටෝකෝල සංස්කරණය මාරු කර, අවසානයේ සම්බන්ධතාවයේ තම සාකච්ඡා සංස්කරණය අනුව රේඛා ප්‍රොටෝකෝල ප්‍රතිචාර ලියයි. RESP2 සම්බන්ධතාවයෙන් RESP3 ශ්‍රිත ක්‍රියාත්මක කිරීම සහ RESP3 සම්බන්ධතාවයෙන් RESP2 ශ්‍රිත ක්‍රියාත්මක කිරීම සම්පූර්ණයෙන් සහාය වේ.
+@README.md/sk/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) je bezstavový viacjadrový server, ktorý zabezpečuje plánovanie požiadaviek, distribuované transakcie `WATCH`/`MULTI`/`EXEC`, riedku nekonečnú logickú databázu (`u64`), viaczákaznícku ACL a eventovú zbernicu klastera Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Protokółové stratégie na úrovni spojenia a skriptu
+0gVApQQQ0d5UnRJIy94mIw Klientsky port predvolne poskytuje službu vonkajším klientom cez RESP2, podporuje dynamické prepínanie `HELLO 2` / `HELLO 3` a synchronizovane prispôsobuje biele zoznamy príkazov pre režim odberu, blokovanie odpovedí a formáty push rámcov.
+DkCEV5VrUiAL0sOZddOISA Plánovacie cesty serverového Lua a funkcií (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) predvolne pri každom spustení inicializujú hostiteľský most cez RESP2. Keď skript zavolá `redis.setresp(3)` / `server.setresp(3)`, prepne sa verzia hostiteľského protokolu; výsledná linková protokolová odpoveď sa napokon napíše podľa verzie dohodnutej pre dané spojenie, čím sa plne podporuje vykonávanie funkcií RESP3 zo spojenia RESP2 aj vykonávanie funkcií RESP2 zo spojenia RESP3.
+@README.md/sl/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) je brezstanjski večjedrni strežnik, ki skrbi za razporejanje zahtev, porazdeljene transakcije `WATCH`/`MULTI`/`EXEC`, redke neomejene logične baze (`u64`), ACL za več najemnikov ter Pub/Sub grozdno dogodkovno vodilo.
+qfPgN36vTxLWUNbvrTlVBg # Protokolne politike na ravni povezave in skriptov
+0gVApQQQ0d5UnRJIy94mIw Odjemaljska vrata privzeto ponujajo zunanjo storitev prek RESP2 ter podpirajo dinamični preklop med `HELLO 2` / `HELLO 3` s sinhronizirano prilagoditvijo belega seznama ukazov v naročniškem načinu, odgovora ob blokiranju in formata poslatih okvirjev.
+DkCEV5VrUiAL0sOZddOISA Poti razporejanja Lua in funkcij na strežniku (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) privzeto vsakič zagnajo gostiteljski most prek RESP2; ko skript prek `redis.setresp(3)` / `server.setresp(3)` preklopi gostiteljsko različico protokola, se končni odgovor izpiše glede na različico, dogovorjeno za posamezno povezavo, s polno podporo izvajanja funkcij RESP3 prek povezav RESP2 in funkcij RESP2 prek povezav RESP3.
+@README.md/sq/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) është një server pa gjendje me shumë bërthama, i cili mban shpërndarjen e kërkesave, transaksione të shpërndara `WATCH`/`MULTI`/`EXEC`, biblioteka logjike të rralla dhe të pafundme (`u64`), ACL për shumë qira dhe magjistratë eventesh për klasterin Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Strategjitë e protokollit në nivel lidhjeje dhe skripti
+0gVApQQQ0d5UnRJIy94mIw Porti i klientit ofron shërbim jashtë në RESP2 si parazgjedhje, mbështet ndërrimin dinamik `HELLO 2` / `HELLO 3` dhe përshtatet njëkohësisht me listën e bardhë të komandave në mënyrën e abonimit, përgjigjet bllokuese dhe formatin e kuadreve të shtyrjes.
+DkCEV5VrUiAL0sOZddOISA Rrugët e programimit të Lua dhe Function në server (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) nisin çdo herë si parazgjedhje një urë HOST në RESP2; kur skripti thërret `redis.setresp(3)` / `server.setresp(3)`, versioni i protokollit HOST ndërrohet, ndërsa në fund përgjigjja e protokollit në linjë shkruhet sipas versionit të negociuar nga lidhja vetë. Mbështet plotësisht ekzekutimin e funksioneve RESP3 nga lidhje RESP2 dhe ekzekutimin e funksioneve RESP2 nga lidhje RESP3.
+@README.md/sr/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — бездржавни вишејезгарни сервер за распоређивање захтева, дистрибуиране `WATCH`/`MULTI`/`EXEC` трансакције, ретке бесконачне логичке базе (`u64`), вишецелантну ACL и Pub/Sub шински механизам догађаја кластера.
+qfPgN36vTxLWUNbvrTlVBg # Политике протокола на нивоу везе и скрипте
+0gVApQQQ0d5UnRJIy94mIw Клијентски порт по подразумеваној поставци пружа услуге споља преко RESP2, подржава динамичко пребацивање `HELLO 2` / `HELLO 3` и синхрону адаптацију беле листе команди режима претплате, блокираних одговора и формата оквира за гирање.
+DkCEV5VrUiAL0sOZddOISA Putevi распоређивања Lua и Function на серверу (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) по подразумеваној поставци при сваком покретању крећу домаћи мост у RESP2 режиму; када скрипта иззове `redis.setresp(3)` / `server.setresp(3)`, пребацује верзију протокола домаћина, на крају одговор протокола у жици шаље у складу са верзијом коју је сама веза договорила, потпуно подржавајући извршавање RESP3 функција на RESP2 везама и извршавање RESP2 функција на RESP3 везама.
+@README.md/sv/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) är en tillståndslös flerkärnig server som hanterar anropsplanering, distribuerade `WATCH`/`MULTI`/`EXEC`-transaktioner, ett glesfördelat oändligt logiskt databasutrymme (`u64`), flertyst ACL samt en Pub/Sub-klusterhändelsebuss.
+qfPgN36vTxLWUNbvrTlVBg # Protokollpolicyer på anslutnings- och skriptnivå
+0gVApQQQ0d5UnRJIy94mIw Klientportar tillhandahåller som standard tjänster via RESP2 och stöder dynamisk växling mellan `HELLO 2` / `HELLO 3`, samtidigt som de synkront anpassar vitlistan för prenumerationslägeskommandon, blockerade svar och ramformat för pushar.
+DkCEV5VrUiAL0sOZddOISA Serverns schemaläggningsvägar för Lua och Function (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) startar som standard värdbron med RESP2 för varje anrop. När skriptet anropar `redis.setresp(3)` / `server.setresp(3)` växlas värdens protokollversion, och slutligen skrivs protokollsvar ut enligt den version som anslutningen själv har förhandlat fram. Detta ger fullt stöd för att en RESP2-anslutning ska kunna exekvera RESP3-funktioner och att en RESP3-anslutning ska kunna exekvera RESP2-funktioner.
+@README.md/sw/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ Seva isiyo na hali yenye viini vingi vya AnyDB Valkey(Redis), inayoshughulikia upangaji wa maombi, matukio ya `WATCH`/`MULTI`/`EXEC` yaliyosambazwa, maktaba za kimantiki zisizo na kikomo na zilizo katika nafasi pana (`u64`), ACL za watumiaji kadhaa, na busi ya matukio ya kundi la Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Sera za itifaki za kiwango cha muunganisho na kiwango cha skripti
+0gVApQQQ0d5UnRJIy94mIw Kwa chaguo-msingi, bandari ya mteja hutoa huduma kwa RESP2, na inaunga mkono kubadilishwa kwa haraka kati ya `HELLO 2` / `HELLO 3` huku ikirekebisha pamoja orodha ya ruhusu ya amri za utaratibu wa usajili, majibu yaliyozuia, na maumbo ya fremu za utoaji.
+DkCEV5VrUiAL0sOZddOISA Njia za upangaji za Lua na Function kwenye seva (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) kwa chaguo-msingi zinaanza daraja lenye mwenyeji kwa RESP2 kila mara; skripti inapoitikia `redis.setresp(3)` / `server.setresp(3)`, toleo la itifaki ya mwenyeji hubadilishwa, na hatimaye majibu ya itifaki ya mtandao huandikwa kulingana na toleo lililokubalianwa na muunganisho mwenyewe, ikisaidia kikamilifu muunganisho wa RESP2 kutekeleza funksi za RESP3 na muunganisho wa RESP3 kutekeleza funksi za RESP2.
+@README.md/ta/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) நிலையற்ற பல்கோர் சர்வர்; இது கோரிக்கைகளின் சுழற்சி, விநியோகிக்கப்பட்ட `WATCH`/`MULTI`/`EXEC` பரிவர்த்தனைகள், அரிதான முடிவிலாத தர்க்க நூலகங்கள் (`u64`), பல-வாடிக்கையாளர் ACL மற்றும் Pub/Sub கிளஸ்டர் நிகழ்வு பஸ் ஆகியவற்றைக் கையாள்கிறது.
+qfPgN36vTxLWUNbvrTlVBg # இணைப்பு மட்ட மற்றும் ஸ்கிரிப்ட் மட்ட நெறிமுறைக் கொள்கைகள்
+0gVApQQQ0d5UnRJIy94mIw வாடிக்கையாளர் துறைமுகம் இயல்பாக RESP2 வழியே சேவையளிக்கிறது; `HELLO 2` / `HELLO 3` ஆகியவற்றை இயக்கவேளையில் மாற்றுவதையும், சந்தா பாணி கட்டளைகளின் வெள்ளிப்பட்டியல், தடைசெய்யப்பட்ட பதில்கள் மற்றும் தள்ளுபடி ஃபிரேம் வடிவங்களுடன் ஒருங்கிணைந்து பொருந்துவதையும் ஆதரிக்கிறது.
+DkCEV5VrUiAL0sOZddOISA சர்வர் Lua மற்றும் Function சுழற்சிப் பாதைகள் (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) இயல்பாக ஒவ்வொரு முறையும் RESP2 பயன்படுத்தி ஹோஸ்ட் பாலத்தைத் தொடங்குகின்றன; ஸ்கிரிப்ட் அழைப்பில் `redis.setresp(3)` / `server.setresp(3)` என்று அழைக்கப்படும்போது, ஹோஸ்டின் நெறிமுறைப் பதிப்பு மாற்றப்படுகிறது. இறுதியில், இணைப்பு தானாகப் பேசி ஒப்புக்கொண்ட பதிப்பின்படி வரி நெறிமுறைப் பதில் எழுதப்படுகிறது. இதனால் RESP2 இணைப்பு RESP3 சார்புகளைச் செயல்படுத்துவதும், RESP3 இணைப்பு RESP2 சார்புகளைச் செயல்படுத்துவதும் முழுமையாக ஆதரிக்கப்படுகிறது.
+@README.md/te/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) స్టేట్‌లెస్ మల్టీ-కోర్ సర్వర్ ఎండింగ్; ఇది రిక్వెస్ట్ షెడ్యూలింగ్, డిస్ట్రిబ్యూటెడ్ `WATCH`/`MULTI`/`EXEC` ట్రాన్‌జాక్షన్లు, స్పార్స్ ఇన్‌ఫినిట్ లాజికల్ డేటాబేస్‌లు (`u64`), మల్టీటెనెంట్ ACLలు మరియు Pub/Sub క్లస్టర్ ఈవెంట్ బస్‌ను తీసుకుపోతుంది.
+qfPgN36vTxLWUNbvrTlVBg # కనెక్షన్-లెవెల్ మరియు స్క్రిప్ట్-లెవెల్ ప్రోటోకాల్ విధానాలు
+0gVApQQQ0d5UnRJIy94mIw క్లయింట్ పోర్ట్ డిఫాల్ట్‌గా RESP2 ద్వారా బాహ్య సేవను అందిస్తుంది, `HELLO 2` / `HELLO 3` ద్వారా డైనమిక్ స్విచింగ్‌ను మద్దతిస్తూ సబ్‌స్క్రిప్షన్ మోడ్ కమాండ్ వైట్‌లిస్ట్, బ్లాకింగ్ రిప్లైలు మరియు పుష్ ఫ్రేమ్ ఫార్మాట్‌లను సమకాలికంగా అనుగుణం చేస్తుంది.
+DkCEV5VrUiAL0sOZddOISA సర్వర్‌లోని Lua మరియు Function షెడ్యూలింగ్ పాత్‌లు (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) డిఫాల్ట్‌గా ప్రతిసారీ RESP2తో హోస్ట్ బ్రిడ్జ్‌ను ప్రారంభిస్తాయి; స్క్రిప్ట్ `redis.setresp(3)` / `server.setresp(3)`‌ను పిలవగా హోస్ట్ ప్రోటోకాల్ వెర్షన్‌ను మారుస్తుంది; చివరగా కనెక్షన్ స్వయంగా ఒప్పందం చేసుకున్న వెర్షన్‌కు అనుగుణంగా వైర్-లెవెల్ ప్రోటోకాల్ రెస్పాన్స్‌ను రాయబడుతుంది, RESP2 కనెక్షన్‌లు RESP3 ఫంక్షన్‌లను నిర్వహించడం మరియు RESP3 కనెక్షన్‌లు RESP2 ఫంక్షన్‌లను నిర్వహించడం పూర్తిగా మద్దతు పొందింది.
 @README.md/tg/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
 Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — хидматрасони бешакла ва бисёрҳаста, ки тақсимкунии дархостҳо, транзаксияҳои тақсимшудаи `WATCH`/`MULTI`/`EXEC`, китобхонаҳои мантиқии танқӣ ва беохир (`u64`), ACL-и бисёрмӯҳарриб ва пайпуди воқеаҳои кластерии Pub/Sub-ро ба бор мегирад.
 qfPgN36vTxLWUNbvrTlVBg # Сиёсатҳои протоколӣ дар сатҳи пайвастшавӣ ва скрипт
 0gVApQQQ0d5UnRJIy94mIw Порти клиентӣ аз рӯйи фарз бо RESP2 ба берун хидмат мерасонад, ивазкунии динамикии `HELLO 2` / `HELLO 3`-ро дастгирӣ мекунад ва ҳамзамон рӯйхати сафеди фармонҳо дар режими обуна, ҷавобҳои боздошташуда ва формати кадрҳои пахшкуниро мутобиқ мекунад.
 DkCEV5VrUiAL0sOZddOISA Роҳҳои барномакунии Lua ва Function дар тарафи сервер (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) аз рӯйи фарз ҳар дафъа пайвасткуни меҳзбонро бо RESP2 оғоз мекунанд; ҳангоми даъвати `redis.setresp(3)` / `server.setresp(3)` аз ҷониби скрипт версияи протоколи меҳзбон иваз карда мешавад ва дар охир ҷавоби хаттии протоколӣ мутобиқи версияи мувофиқашудаи худ пайвастшавӣ навишта мешавад, ки имконияти пурраи иҷро кардани функсияҳои RESP3 тавассути пайвастшавии RESP2 ва иҷро кардани функсияҳои RESP2 тавассути пайвастшавии RESP3-ро таъмин мекунад.
-@README.md/en/TkBKUPFkgknbb0uQqvH4bA
+@README.md/th/TkBKUPFkgknbb0uQqvH4bA
 hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
-Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) stateless multi-core server, handling request scheduling, distributed `WATCH`/`MULTI`/`EXEC` transactions, sparse unbounded logical databases (`u64`), multi-org ACL, and the Pub/Sub cluster event bus.
-qfPgN36vTxLWUNbvrTlVBg # Connection-Level and Script-Level Protocol Policies
-0gVApQQQ0d5UnRJIy94mIw Client ports serve in RESP2 by default, with dynamic switching via `HELLO 2` / `HELLO 3` and synchronized adaptation of the subscription-mode command whitelist, blocking replies, and push frame format.
-DkCEV5VrUiAL0sOZddOISA Server-side Lua and Function dispatch paths (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) launch the host bridge with RESP2 by default on each invocation; when a script calls `redis.setresp(3)` / `server.setresp(3)`, the host protocol version switches accordingly. Wire-protocol responses are ultimately written per the connection's own negotiated version, fully supporting RESP2 connections executing RESP3 functions and RESP3 connections executing RESP2 functions.
+Mmy054C2HO1ODD58RzhHTQ เซิร์ฟเวอร์ไร้สถานะแบบหลายคอร์ของ AnyDB Valkey (Redis) รับผิดชอบการจัดตารางคำขอ ธุรกรรมแบบกระจาย `WATCH`/`MULTI`/`EXEC` ฐานข้อมูลเชิงตรรกะแบบเบาบางไม่จำกัด (`u64`) ACL แบบหลายผู้เช่า และบัสเหตุการณ์คลัสเตอร์ Pub/Sub
+qfPgN36vTxLWUNbvrTlVBg # กลยุทธ์โปรโตคอลระดับการเชื่อมต่อและระดับสคริปต์
+0gVApQQQ0d5UnRJIy94mIw พอร์ตไคลเอนต์ให้บริการภายนอกด้วย RESP2 เป็นค่าเริ่มต้น รองรับสลับไดนามิกผ่าน `HELLO 2` / `HELLO 3` พร้อมปรับใช้รายการอนุญาตคำสั่งโหมดติดตาม การตอบกลับแบบบล็อก และรูปแบบเฟรมผลักดันให้สอดคล้องกัน
+DkCEV5VrUiAL0sOZddOISA เส้นทางการจัดตาราง Lua และ Function ของเซิร์ฟเวอร์ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) จะเริ่มต้นสะพานโฮสต์ด้วย RESP2 ทุกครั้งเป็นค่าเริ่มต้น เมื่อสคริปต์เรียกใช้ `redis.setresp(3)` / `server.setresp(3)` จะสลับเวอร์ชันโปรโตคอลของโฮสต์ และสุดท้ายเขียนการตอบสนองโปรโตคอลสายตามเวอร์ชันที่การเชื่อมต่อแต่ละตัวเจรจาไว้ รองรับเต็มรูปแบบทั้งการเชื่อมต่อ RESP2 เรียกใช้ฟังก์ชัน RESP3 และการเชื่อมต่อ RESP3 เรียกใช้ฟังก์ชัน RESP2
+@README.md/tl/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ Stateless multi-core server na AnyDB Valkey(Redis), nag-aasikaso sa request scheduling, distributed `WATCH`/`MULTI`/`EXEC` transactions, sparse at walang hanggan na logical database (`u64`), multi-tenant ACL, at Pub/Sub cluster event bus.
+qfPgN36vTxLWUNbvrTlVBg # Mga patakaran sa protocol sa antas ng koneksyon at antas ng script
+0gVApQQQ0d5UnRJIy94mIw Sa default, ang port ng client ay nagsisilbi sa labas gamit ang RESP2, sumusuporta sa dynamic na paglipat ng `HELLO 2` / `HELLO 3` at sabay na ina-adapt ang command whitelist para sa subscription mode, blocking replies, at format ng push frame.
+DkCEV5VrUiAL0sOZddOISA Ang mga scheduling path sa server para sa Lua at Function (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) ay sa default bawat beses nagsisimula ang host bridge gamit ang RESP2; kapag tinawag sa script ang `redis.setresp(3)` / `server.setresp(3)`, lilipatan ang bersyon ng protocol ng host, at sa huli ay isusulat ang wire protocol response ayon sa napagkasunduang bersyon ng koneksyon mismo. Buong-ganap nitong sinasakyan ang pagpapatakbo ng RESP3 function sa RESP2 na koneksyon, at ang pagpapatakbo ng RESP2 function sa RESP3 na koneksyon.
+@README.md/tr/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey (Redis) statesiz çok çekirdekli sunucu ucu; istek yönlendirmesi, dağıtık `WATCH`/`MULTI`/`EXEC` işlemleri, seyrek sınırsız mantıksal veritabanları (`u64`), çok kiracılı ACL ve Pub/Sub küme olay veri yolu işlevlerini üstlenir.
+qfPgN36vTxLWUNbvrTlVBg # Bağlantı düzeyi ve betik düzeyi protokol politikaları
+0gVApQQQ0d5UnRJIy94mIw İstemci portu varsayılan olarak RESP2 ile dışa hizmet verir; `HELLO 2` / `HELLO 3` ile dinamik geçişi destekler ve abone modu komut beyaz listesini, bloklayan yanıtları ile iletim çerçevesi formatlarını senkronize şekilde uyarlar.
+DkCEV5VrUiAL0sOZddOISA Sunucu tarafı Lua ve Function yönlendirme yolları (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) varsayılan olarak her çağrıda RESP2 ile ana makine köprüsünü başlatır; betiğin `redis.setresp(3)` / `server.setresp(3)` çağırması durumunda ana makine protokol sürümü değiştirilir ve sonuçta bağlantının kendi müzakere ettiği sürüme göre hat protokolü yanıtı yazılır. Bu sayede RESP2 bağlantısının RESP3 fonksiyonlarını ve RESP3 bağlantısının RESP2 fonksiyonlarını çalıştırması tam olarak desteklenir.
+@README.md/tt/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — торышсыз күпүрәкле сервер өлеше, ул соравларны бүлешүне, таралган `WATCH`/`MULTI`/`EXEC` транзакцияләрен, сирәк тулган чиксез логик китапханәне (`u64`), күп кулланучылы ACL һәм Pub/Sub кластер вакыйгалар шинасын тәэмин итә.
+qfPgN36vTxLWUNbvrTlVBg # Тоташу дәрәҗәсендәге һәм скрипт дәрәҗәсендәге протокол стратегияләре
+0gVApQQQ0d5UnRJIy94mIw Клиент порты дефолт рәвештә RESP2 аша сырткы хезмәт күрсәтә, `HELLO 2` / `HELLO 3` аша динамик алмашуны хуплый, шул ук вакытта язылу режимы командаларының ак исемлеген, тоткарланган җавапларны һәм җибәрү кадрлары форматын яраклаштыра.
+DkCEV5VrUiAL0sOZddOISA Серверда Lua һәм Function бүлешү юллары (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) дефолт рәвештә һәр юлы RESP2 ярдәмендә хост-күперен башлый; скриптта `redis.setresp(3)` / `server.setresp(3)` чакырылганда хост протоколы версиясе алыштырыла, ә ахырда тоташуның үзе килешкән версия буенча линия протоколы җавабы языла — бу RESP2 тоташуының RESP3 функцияләрен башкаруын һәм RESP3 тоташуының RESP2 функцияләрен башкаруын тулысынча хуплый.
+@README.md/ug/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ھالەتسىز كۆپ يادرولۇق مۇلازىمەتچى تەرەپ بولۇپ، سوراش تەقسىملىشىش، تارماقلانغان `WATCH`/`MULTI`/`EXEC` تىجارەتلىرى، سىيراق ۋە چەكسىز لوگىكىلىق كىتابخانا (`u64`)، كۆپ ئىجارەدارلىق ACL ۋە Pub/Sub توپلام ۋەقە شىنبېسىنى ئۆز ئۈستىگە ئالىدۇ.
+qfPgN36vTxLWUNbvrTlVBg # ئۇلىنىش دەرىجىسى ۋە سىنارىيە دەرىجىسىدىكى پروتوكول سىياسەتلىرى
+0gVApQQQ0d5UnRJIy94mIw خېرىدار تەرەپنىڭ پورتى كۆڭۈلدىكى ھالدا RESP2 ئارقىلىق سىرتقا مۇلازىمەت قىلىدۇ، `HELLO 2` / `HELLO 3` نى دينامىك ئالماشتۇرۇشنى قوللايدۇ، شۇنداقلا ئەگىشىش ھالەتىدىكى كوماندا ئاق تىزىملىكى، توسۇلغان جاۋاب ۋە ئىتتىرىش رامكىسى فورماتىنى ماس ھالدا تەڭلاشتۇرىدۇ.
+DkCEV5VrUiAL0sOZddOISA مۇلازىمەتچى تەرەپتىكى Lua ۋە Function تەقسىملىش يوللىرى (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) كۆڭۈلدىكى ھالدا ھەر قېتىم RESP2 ئارقىلىق ھاستا كۆۋرۈكىنى قوزغايدۇ، سىنارىيە `redis.setresp(3)` / `server.setresp(3)` نى چاقىرغاندا ھاستا پروتوكول نۇسخىسىنى ئالماشتۇرىدۇ، ئاخىرىدا ئۇلىنىشنىڭ ئۆزى كېلىشكەن نۇسخىسى بويىچە سىرتقى پروتوكول جاۋابىنى يەتكۈزىدۇ؛ RESP2 ئۇلىنىشىنىڭ RESP3 فۇنكسىيەسىنى ئىجرا قىلىشى ۋە RESP3 ئۇلىنىشىنىڭ RESP2 فۇنكسىيەسىنى ئىجرا قىلىشىنى تولۇق قوللايدۇ.
+@README.md/uk/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — безстаневий багатоядерний сервер, що обслуговує планування запитів, розподілені транзакції `WATCH`/`MULTI`/`EXEC`, розріджені необмежені логічні бази даних (`u64`), багатокористувацькі ACL та шину подій кластера Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Політики протоколу на рівні з'єднання та сценаріїв
+0gVApQQQ0d5UnRJIy94mIw За замовчуванням клієнтський порт надає зовнішні послуги через RESP2, підтримуючи динамічне перемикання `HELLO 2` / `HELLO 3` із синхронною адаптацією білого списку команд режиму підписки, блокуючих відповідей та формату push-кадрів.
+DkCEV5VrUiAL0sOZddOISA Шляхи планування Lua та Function на сервері (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) за замовчуванням щоразу ініціюють хостовий міст у режимі RESP2; під час виклику сценарієм `redis.setresp(3)` / `server.setresp(3)` версію хостового протоколу змінюють, а зрештою відгук протоколу по лінії надсилають відповідно до версії, узгодженої самим з'єднанням, — повна підтримка виконання функцій RESP3 з'єднаннями RESP2 та функцій RESP2 з'єднаннями RESP3.
+@README.md/ur/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) ایک بے حالت، کثیرہرہ سرور ہے جو درخواستوں کی شیڈولنگ، تقسیم شدہ `WATCH`/`MULTI`/`EXEC` ٹرانزیکشنز، باریک لامحدود لاجیکی ڈیٹابیس (`u64`)، ملٹی ٹیننٹ ACL اور Pub/Sub کلسٹر ایونٹ بس کو سنبھالتا ہے۔
+qfPgN36vTxLWUNbvrTlVBg # کنکشن سطح اور اسکرپٹ سطح کے پروٹوکول پالیسیاں
+0gVApQQQ0d5UnRJIy94mIw کلائنٹ پورٹ بطور ڈیفالٹ RESP2 کے ذریعے بیرونی خدمات فراہم کرتا ہے، `HELLO 2` / `HELLO 3` کے ذریعے متحرک تبدیلی کی حمایت کرتا ہے اور اشتراک نمونے کے کمانڈز کی سفید فہرست، بلاک شدہ جوابات اور پش فریم فارمیٹ کو متناظر طور پر ڈھال لیتا ہے۔
+DkCEV5VrUiAL0sOZddOISA سرور کی Lua اور Function شیڈولنگ پاتھس (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) بطور ڈیفالٹ ہر بار RESP2 کے ذریعے ہوسٹ برج شروع کرتی ہیں؛ جب اسکرپٹ میں `redis.setresp(3)` / `server.setresp(3)` کا استعمال ہوتا ہے تو ہوسٹ پروٹوکول کی ورژن تبدیل ہو جاتی ہے، اور آخرکار کنکشن کی اپنی مذاکراتی ورژن کے مطابق لائن پروٹوکول جواب لکھا جاتا ہے، جس سے RESP2 کنکشن کے ذریعے RESP3 فنکشنز اور RESP3 کنکشن کے ذریعے RESP2 فنکشنز دونوں کو مکمل طور پر سنبھالا جاتا ہے۔
+@README.md/uz/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) — holatni saqlamaydigan koʻp yadroli server tomoni; soʻrovlar taqsimoti, taqsimlangan `WATCH`/`MULTI`/`EXEC` tranzaksiyalar, siyrak cheksiz mantiqiy bazalar (`u64`), koʻp ijarachili ACL va Pub/Sub klasterli voqealar magistralini oʻzida saqlaydi.
+qfPgN36vTxLWUNbvrTlVBg # Ulanish darajasi va skript darajasidagi protokol strategiyalari
+0gVApQQQ0d5UnRJIy94mIw Mijoz portlari standart holatda RESP2 orqali xizmat koʻrsatadi, `HELLO 2` / `HELLO 3` orqali dinamik almashtirishni qoʻllab-quvvatlab, obuna rejimi buyruqlari oq roʻyxatini, toʻsib qoʻyilgan javoblarni va push-kadr formatini sinxron ravishda moslashtiradi.
+DkCEV5VrUiAL0sOZddOISA Server tomonidagi Lua va Function taqsimot yoʻllari (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) standart holatda har safar RESP2 orqali host-koʻprikini ishga tushiradi; skript `redis.setresp(3)` / `server.setresp(3)` ni chaqirganda host protokol versiyasini almashtiradi va yakunda aloqaning oʻzi kelishgan versiyasiga muvofiq chiqish protokol javobini yozadi. RESP2 ulanishining RESP3 funksiyalarini, RESP3 ulanishining esa RESP2 funksiyalarini bajarishini toʻliq qoʻllab-quvvatlaydi.
+@README.md/vi/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) là máy chủ đa nhân không trạng thái, đảm nhiệm điều phối yêu cầu, giao dịch phân tán `WATCH`/`MULTI`/`EXEC`, kho logic thưa vô hạn (`u64`), ACL đa người thuê và bus sự kiện cụm Pub/Sub.
+qfPgN36vTxLWUNbvrTlVBg # Chính sách giao thức cấp kết nối và cấp kịch bản
+0gVApQQQ0d5UnRJIy94mIw Cổng máy khách mặc định phục vụ bên ngoài bằng RESP2, hỗ trợ chuyển động `HELLO 2` / `HELLO 3` và đồng bộ điều chỉnh danh sách trắng lệnh chế độ đăng ký, phản hồi chặn và định dạng khung đẩy.
+DkCEV5VrUiAL0sOZddOISA Đường điều phối Lua và Function phía máy chủ (`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`) mặc định khởi động cầu nối máy chủ bằng RESP2 mỗi lần, khi kịch bản gọi `redis.setresp(3)` / `server.setresp(3)` sẽ chuyển phiên bản giao thức máy chủ, cuối cùng ghi phản hồi giao thức đường dây theo phiên bản đã thương lượng của chính kết nối, hỗ trợ đầy đủ kết nối RESP2 thực thi hàm RESP3 và kết nối RESP3 thực thi hàm RESP2.
+@README.md/zh-TW/TkBKUPFkgknbb0uQqvH4bA
+hClO_eLKheldF4dJHpJhdw # anydb_valkey_server
+Mmy054C2HO1ODD58RzhHTQ AnyDB Valkey(Redis) 無狀態多核伺服端，負責請求調度、分散式 `WATCH`/`MULTI`/`EXEC` 事務、稀疏無限邏輯庫（`u64`）、多租戶 ACL 與 Pub/Sub 叢集事件匯流排。
+qfPgN36vTxLWUNbvrTlVBg # 連線級與腳本級協定策略
+0gVApQQQ0d5UnRJIy94mIw 預設情況下，客戶端埠以 RESP2 對外提供服務，支援 `HELLO 2` / `HELLO 3` 動態切換並同步適配訂閱模式命令白名單、阻塞回覆與推送封包格式。
+DkCEV5VrUiAL0sOZddOISA 伺服端 Lua 與 Function 調度路徑（`EVAL`/`EVALSHA`/`EVAL_RO`/`EVALSHA_RO`/`FCALL`/`FCALL_RO`）預設每次以 RESP2 啟動主機橋，在腳本呼叫 `redis.setresp(3)` / `server.setresp(3)` 時切換主機協定版本，最終依照連線自身協商版本寫出線路協定回應，完整支援 RESP2 連線執行 RESP3 函數，以及 RESP3 連線執行 RESP2 函數。

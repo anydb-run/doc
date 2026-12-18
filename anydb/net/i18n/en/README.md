@@ -12,6 +12,12 @@ Core capabilities:
 
 ## Interface and Usage
 
+`RecvBuf::read_into` reads data into the given range. The start must not exceed the initialized length or the end, and the end must not exceed the buffer capacity or `u32::MAX`. Returns `InvalidInput` for an invalid range, returning the pool block or heap buffer as-is without issuing a read.
+
+`TlsAcceptorSlot` selects a certificate in order: exact domain name, single-level wildcard domain, then default certificate. Domain names are case-insensitive (ASCII). `*.example.com` matches `a.example.com` but not `example.com` or `a.b.example.com`. If the client does not send an SNI, the default certificate is used.
+
+Use `TlsAcceptorSlot::insert` to update certificates at runtime. Updating a wildcard domain rebuilds the cache, clearing any prior negative entries for subdomains. After modifying `TlsSourceTable` directly, call `TlsAcceptorSlot::reload` to refresh the cache.
+
 ```rust
 use core::time::Duration;
 use std::net::Ipv4Addr;
@@ -20,7 +26,7 @@ use anydb_engine_spi::{DehydratedOverlay, IdleSessionSpi};
 use anydb_net::{
   IdleConnPool, IdleParkReq, IdleTls, ListenerCfg, NetListener, TlsAcceptorSlot, TlsSource,
 };
-use hio::{net::current_net_core, sync::AbortSource};
+use hio::{current_net_core, sync::AbortSource};
 
 // Define the protocol session state and implement the dehydration lifecycle
 struct DemoSession {

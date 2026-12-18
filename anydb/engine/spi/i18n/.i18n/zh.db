@@ -1,27 +1,18 @@
-$jGS4ckm8k5R15x09GsAVCg
+$Z0Ow2vuiFcG5j-qu5wOT3Q
 RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
 J3ILG6_ekIo08px5FLI1HQ 面向多协议引擎的静态分派 SPI 契约层（全程 `!Send` 与 RPITIT，零 `dyn` 虚表与跨线程锁）。
 HwJp4-JnHmukN00JenI7Gw # 契约划分
-fan7d4yHeR7cFQovckykVQ 身份认证与连接准入 (`auth`)：`EngineLoginReq` 统一提取 TLS SNI、`tenant` 启动参数与 `user@tenant`；`EngineAuthSpi` 与线性 `ConnLease` 管控租户/库/角色三层连接配额。
+J93yC7jxGvoc7F201WD0Fw 身份认证与连接准入 (`auth`)：`EngineLoginReq` 统一提取 TLS SNI、`org` 启动参数与 `user@org`；`EngineAuthSpi` 与线性 `ConnLease` 管控组织/库/角色三层连接配额。
 ASNO5St9egcqcc0WN1SFDg 会话生命周期与连接脱水 (`session`)：`IdleSessionSpi` 与 `EngineSessionSpi` 规范连接脱水停放、恢复、四级超时中止与单核 `UsageSlice` 采样。
 cV-5NSs3u4oMno7nex_ovg 共享变更流与防回环 (`cdc`)：`CdcOrigin`、`LogicalMutation`、`LogicalBatch` 与 `ReplSourceSpi` / `ReplSinkSpi` 统一四引擎逻辑复制入站与出站边界。
-MdqZELUA9Jp48r1AyGXJIw SaaS 计量汇流 (`metering`)：`UsageSinkSpi` 承接各工作核发出的分引擎、分租户、分库、分角色增量账单切片。
+raiWdFsfVpzuc6vlZWo5iA SaaS 计量汇流 (`metering`)：`UsageSinkSpi` 承接各工作核发出的分引擎、分组织、分库、分角色增量账单切片。
 v7WlaPdDZjYv1PbwvwF9UQ 引擎装配 (`module`)：`EngineModuleSpi` 以编译期关联类型将不同协议端口与 Keyspace 视图静态装配到运行拓扑。
-@README.md/en/jGS4ckm8k5R15x09GsAVCg
+@README.md/en/Z0Ow2vuiFcG5j-qu5wOT3Q
 RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
 J3ILG6_ekIo08px5FLI1HQ Static dispatch SPI contract layer for multi-protocol engines (fully `!Send` with RPITIT, zero `dyn` vtables and cross-thread locks).
 HwJp4-JnHmukN00JenI7Gw # Contract Division
-fan7d4yHeR7cFQovckykVQ Authentication and connection admission (`auth`): `EngineLoginReq` uniformly extracts TLS SNI, the `tenant` startup parameter, and `user@tenant`; `EngineAuthSpi` and linear `ConnLease` govern three-tier connection quotas across tenant / database / role.
+J93yC7jxGvoc7F201WD0Fw Identity Authentication and Connection Admission (`auth`): `EngineLoginReq` uniformly extracts TLS SNI, the `org` startup parameter, and `user@org`; `EngineAuthSpi` and linear `ConnLease` manage connection quotas across three levels: organization, database, and role.
 ASNO5St9egcqcc0WN1SFDg Session lifecycle and connection dehydration (`session`): `IdleSessionSpi` and `EngineSessionSpi` standardize connection dehydration and parking, resumption, four-level timeout abort, and single-core `UsageSlice` sampling.
 cV-5NSs3u4oMno7nex_ovg Shared change stream and loop prevention (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch`, and `ReplSourceSpi` / `ReplSinkSpi` unify inbound and outbound logical replication boundaries across the four engines.
-MdqZELUA9Jp48r1AyGXJIw SaaS metering aggregation (`metering`): `UsageSinkSpi` receives incremental billing slices emitted by each worker core, partitioned by engine, tenant, database, and role.
-v7WlaPdDZjYv1PbwvwF9UQ Engine assembly (`module`): `EngineModuleSpi` statically wires different protocol ports and Keyspace views into the runtime topology via compile-time associated types.
-@README.md/en/jGS4ckm8k5R15x09GsAVCg
-RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
-J3ILG6_ekIo08px5FLI1HQ Static dispatch SPI contract layer for multi-protocol engines (fully `!Send` with RPITIT, zero `dyn` vtables and cross-thread locks).
-HwJp4-JnHmukN00JenI7Gw # Contract Division
-fan7d4yHeR7cFQovckykVQ Authentication and connection admission (`auth`): `EngineLoginReq` uniformly extracts TLS SNI, the `org` startup parameter, and `user@org`; `EngineAuthSpi` and linear `ConnLease` govern three-tier connection quotas across org / database / role.
-ASNO5St9egcqcc0WN1SFDg Session lifecycle and connection dehydration (`session`): `IdleSessionSpi` and `EngineSessionSpi` standardize connection dehydration and parking, resumption, four-level timeout abort, and single-core `UsageSlice` sampling.
-cV-5NSs3u4oMno7nex_ovg Shared change stream and loop prevention (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch`, and `ReplSourceSpi` / `ReplSinkSpi` unify inbound and outbound logical replication boundaries across the four engines.
-MdqZELUA9Jp48r1AyGXJIw SaaS metering aggregation (`metering`): `UsageSinkSpi` receives incremental billing slices emitted by each worker core, partitioned by engine, org, database, and role.
+raiWdFsfVpzuc6vlZWo5iA SaaS Metering Aggregation (`metering`): `UsageSinkSpi` receives incremental billing slices emitted by each worker core, segmented by engine, organization, database, and role.
 v7WlaPdDZjYv1PbwvwF9UQ Engine assembly (`module`): `EngineModuleSpi` statically wires different protocol ports and Keyspace views into the runtime topology via compile-time associated types.

@@ -1086,7 +1086,7 @@ oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
 vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
 o6qhh2nEO_mpRVkakhHfHg --push .
 j9puHgaNvpb1sY_XsgqlVw ```
-$1U5bm58HS9HnRDNrw1evag
+$eodrgXm4Z2uJIkcAcclRfQ
 tqvDZtZ5VGTNKcEy3DRnwA # AnyDB 容器镜像构建与公网发布
 cpBv0zbrUWfzw6g61UHBlg 提供面向 AnyDB 的多架构容器镜像定义、基础服务配置以及自动化编译推送工具。
 HXSAbnsfxuE2lYzrD1pMzQ 镜像基于极简动态运行时底座封装，在缩减体积的同时保留动态加载外部扩展模块的能力，开箱即可对接分布式键值存储集群并提供兼容协议服务。
@@ -1097,11 +1097,11 @@ qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`：面向无交叉编译环境的独�
 yaEYtx2YvVN0Q2UUQyXc7g `dist.js`：基于 Bun 的跨架构编译、公网仓库推送与简介页同步脚本
 RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`：打包进镜像的默认服务端配置模板
 CuNlcWZZ0-L_FoEqM53k6w # 快速启动容器集群
-PB1jgoUWoo3n6faPMClDVA 日常体验、演示编排与含管理控制台的本机一键开发环境已拆分为独立子仓库，请直接克隆该部署仓库启动：
+Esr3GrmB2j-iZdT9v9e4sA 部署仓库负责构建和发布 PD、TiKV 镜像。AnyDB 镜像只打包自身的服务端、客户端和默认配置。克隆部署仓库即可启动集群。
 84MNbPqybBXcVFq6tDEmOA ```bash
 PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 TtskSdO_DXg2IjHFfNx72g cd anydb-docker
-5dUoSlKesTiNbADohRh5WQ # 启动最简演示集群（自动挂载 ./data/pd 与 ./data/tikv）
+HuwKi1NyZ3eRacvDL6zbyA # 启动最简演示集群（数据保存在 ./data/pd 和 ./data/tikv）
 JQStmj1w9HCmGJ62DxSefQ ./up.js
 ChjLxVqrtqEgMQRn7GwblQ # 或启动含免密 pgAdmin 与 phpMyAdmin 控制台的本机一键开发环境（自动适配系统语言）
 REhIfE_7dLe1vXWFpAOndA ./dev.js
@@ -1153,7 +1153,7 @@ oy16Bpahh5GsSoScA8StnA -f docker/anydb/Dockerfile.source \
 vVTfjpMMYx2TPlI0DiiouA -t anydb/anydb:latest \
 o6qhh2nEO_mpRVkakhHfHg --push .
 j9puHgaNvpb1sY_XsgqlVw ```
-@README.md/en/1U5bm58HS9HnRDNrw1evag
+@README.md/en/eodrgXm4Z2uJIkcAcclRfQ
 tqvDZtZ5VGTNKcEy3DRnwA # AnyDB Container Image Build and Public Release
 cpBv0zbrUWfzw6g61UHBlg Provides multi-architecture container image definitions, base service configurations, and automated build-and-push tooling for AnyDB.
 HXSAbnsfxuE2lYzrD1pMzQ The image is built on a minimal dynamic runtime base, shrinking its footprint while retaining the ability to dynamically load external extension modules. It integrates with distributed key-value storage clusters out of the box and serves compatible protocol endpoints.
@@ -1164,11 +1164,11 @@ qfi1TZwQjg4LV44ZU7w45A `Dockerfile.source`: Standalone multi-stage source build 
 yaEYtx2YvVN0Q2UUQyXc7g `dist.js`: A Bun-based script for cross-architecture compilation, public registry push, and description-page sync.
 RC4uOQmQU5RjP6jn0DcBKQ `conf/anydb.nt`: Default server-side configuration template baked into the image.
 CuNlcWZZ0-L_FoEqM53k6w # Quick-Start Container Cluster
-PB1jgoUWoo3n6faPMClDVA The day-to-day experience, demo orchestration, and one-click local development environment with an admin console have been split into a separate sub-repository. Clone that deployment repository directly to get started:
+Esr3GrmB2j-iZdT9v9e4sA The deployment repository is responsible for building and publishing PD and TiKV images. The AnyDB image only packages its own server, client, and default configuration. Cloning the deployment repository is all it takes to start a cluster.
 84MNbPqybBXcVFq6tDEmOA ```bash
 PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 TtskSdO_DXg2IjHFfNx72g cd anydb-docker
-5dUoSlKesTiNbADohRh5WQ # Start the minimal demo cluster (auto-mounts ./data/pd and ./data/tikv)
+HuwKi1NyZ3eRacvDL6zbyA # Start the minimal demo cluster (data stored in ./data/pd and ./data/tikv)
 JQStmj1w9HCmGJ62DxSefQ ./up.js
 ChjLxVqrtqEgMQRn7GwblQ # Or start the one-click local dev environment with password-free pgAdmin and phpMyAdmin consoles (auto-adapts to system language)
 REhIfE_7dLe1vXWFpAOndA ./dev.js

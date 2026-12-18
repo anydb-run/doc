@@ -1,15 +1,15 @@
-$sv_7_lJmCCrm0PzaaNu0sA
+$M_ZdSUpD_pXafYApDFeWXA
 we4ABePtYoMnwrEhC0S6yA # anydb_index
 1BxGYgmjwCXKeiCtejsiFQ anydb 的二级索引、聚簇值、向量索引与在线回填。
 aLIjm3lzGOUxtsKbgnGeRg 键值编码严格对齐 TiKV 9 `IndexScanExecutor`：唯一聚簇索引写入 `IndexValueForClusteredIndexVersion1`，普通索引把句柄追加到键尾，PostgreSQL 的 `NULLS DISTINCT` 与 `NULLS NOT DISTINCT` 都有确定语义。部分索引与表达式索引在写入前本地求值，`INCLUDE` 覆盖列存入本地值，由 `KvScan` 解码而不下推给 TiKV。
 PAalL5zKxOM85QQjDjLzeQ 向量索引提供 KV 邻接表与 `VectorFloat32` 二进制布局，按 Mode A 的 `[0x04, scope]` 分区，支持 L2、余弦与内积检索。在线建索引用 `Absent -> DeleteOnly -> WriteOnly -> WriteReorg -> Public` 状态机，只有 `Public` 对优化器可见。
 BToVobQvOJ2eIicmbQg8UA # 使用
 tcViWnnpe7GAcwOmm6dJ8g ```rust
-oJG_wq-7Aw1432cr1xSxbw use anydb_base::{ColId, IndexId, OwnedDatum, TenantId};
+yiwjHukh_DBD9hBnVkrDFQ use anydb_base::{ColId, IndexId, OwnedDatum, OrgId};
 gSRys1xqJe3-wk2jhhJdUA use anydb_index::{Handle, IndexSpec, Row};
 6k5KzWqrzxuyMbbFTKIbZQ fn build() -> Result<(), anydb_index::Error> {
 yYVDTksrwlywu8pjvpmMUQ let spec = IndexSpec::new(
-RzqQHNsarwnQUPpMGymFfw TenantId::new(1),
+UQlHsqJW8P1-YM9SCPY_-Q OrgId::new(1),
 IQ_mj4IChqqd1PYU2DsqUw None,
 J1a9R4aRPqKKsPYTed-4kw IndexId::new(7),
 JNGLTz6ZZzyZ3iM3r3YdIA vec![ColId::new(1)],
@@ -37,25 +37,25 @@ gUgh9sxmISkFgwwdWsZdaw `Maintainer::on_update`：谓词在 `false/NULL <-> true`
 8wpSClzjWxGJsnMrTAYwEA # 向量索引
 jGUABq2CRBdj0Z0khVispw `KvHnsw`：邻接行、向量行、墓碑行与待合并队列的键区间，Mode A 作用域天然隔离。
 Z_7snIv7-jE4N88h_I2ABA `KvHnswIndex::put_node`、`enqueue`、`flush_delta`、`mark_tombstone`、`search`：写入、合并、墓碑与检索；检索在稀疏图上用有界邻域补全，不会退化为全量向量扫描。
-a5hnSyEfwFPvOyzX3q4i5g `KvHnswIndex::with_logical_prefix`：用调用方逻辑前缀替换 SQL 物理表前缀，供 Valkey Search 等非 SQL 引擎在独立租户与回收域共用同一实现。
+Ypy23avrBmu40pvuwEIWUg `KvHnswIndex::with_logical_prefix`：用调用方逻辑前缀替换 SQL 物理表前缀，供 Valkey Search 等非 SQL 引擎在独立组织与回收域共用同一实现。
 qr7QWs5YcC5mGDr0mkACbw `KvHnswIndex::with_hnsw_params`：指定首次写入配置行时使用的 `M` 与 `EF_CONSTRUCTION`。
 WVsFKbK-u6scGCYOtgEyCw `UpperLayerCache`：基于 `BoundedLru` 的邻接行只读缓存；命中时不额外读取墓碑行，合并只失效被改写的键。
 JNwlt8lmVmMFSa_A5PDCnQ # 在线回填
 mTPaN8q4MsJ3KAv-RE4U8g `IndexState`：`Absent`、`DeleteOnly`、`WriteOnly`、`WriteReorg`、`Public`。
 FJE7XzvWSmOE3TrHtde5Og `Maintainer::on_insert`、`on_delete`、`backfill`：按状态决定是否维护写入与删除。
 dp8Wx_OEG53pTxSdBwGc5g `write_reorg_batch`：在一个 TiKV 事务中写入有界数量的历史条目；一阶段提交返回 `one_pc_commit_ts` 时直接结束，不补发 `Commit`。两阶段提交取 `min_commit_ts` 与 `tso` 的较大值，提交失败会尽力回滚锁。`NULLS DISTINCT` 降级条目不再附加 `Assertion::NotExist`，重复回填不会误判唯一冲突。
-@README.md/en/sv_7_lJmCCrm0PzaaNu0sA
+@README.md/en/M_ZdSUpD_pXafYApDFeWXA
 we4ABePtYoMnwrEhC0S6yA # anydb_index
 1BxGYgmjwCXKeiCtejsiFQ Secondary indexes, clustered values, vector indexes, and online backfilling in anydb.
 aLIjm3lzGOUxtsKbgnGeRg Key-value encoding strictly aligns with TiKV 9's `IndexScanExecutor`: unique clustered indexes are written as `IndexValueForClusteredIndexVersion1`, while ordinary indexes append the handle to the end of the key. Both PostgreSQL's `NULLS DISTINCT` and `NULLS NOT DISTINCT` have well-defined semantics. Partial and expression indexes are evaluated locally before writing; `INCLUDE` covered columns are stored as local values, decoded by `KvScan` without being pushed down to TiKV.
 PAalL5zKxOM85QQjDjLzeQ Vector indexes provide a KV adjacency list and a `VectorFloat32` binary layout, partitioned by Mode A's `[0x04, scope]`, supporting L2, cosine, and inner-product retrieval. Online index creation follows the `Absent -> DeleteOnly -> WriteOnly -> WriteReorg -> Public` state machine; only `Public` is visible to the optimizer.
 BToVobQvOJ2eIicmbQg8UA # Usage
 tcViWnnpe7GAcwOmm6dJ8g ```rust
-oJG_wq-7Aw1432cr1xSxbw use anydb_base::{ColId, IndexId, OwnedDatum, TenantId};
+yiwjHukh_DBD9hBnVkrDFQ use anydb_base::{ColId, IndexId, OwnedDatum, OrgId};
 gSRys1xqJe3-wk2jhhJdUA use anydb_index::{Handle, IndexSpec, Row};
 6k5KzWqrzxuyMbbFTKIbZQ fn build() -> Result<(), anydb_index::Error> {
 yYVDTksrwlywu8pjvpmMUQ let spec = IndexSpec::new(
-RzqQHNsarwnQUPpMGymFfw TenantId::new(1),
+UQlHsqJW8P1-YM9SCPY_-Q OrgId::new(1),
 IQ_mj4IChqqd1PYU2DsqUw None,
 J1a9R4aRPqKKsPYTed-4kw IndexId::new(7),
 JNGLTz6ZZzyZ3iM3r3YdIA vec![ColId::new(1)],
@@ -83,53 +83,7 @@ gUgh9sxmISkFgwwdWsZdaw `Maintainer::on_update`: when a predicate flips between `
 8wpSClzjWxGJsnMrTAYwEA # Vector Indexes
 jGUABq2CRBdj0Z0khVispw `KvHnsw`: key ranges for adjacency rows, vector rows, tombstone rows, and the pending-merge queue; Mode A scopes provide natural isolation.
 Z_7snIv7-jE4N88h_I2ABA `KvHnswIndex::put_node`, `enqueue`, `flush_delta`, `mark_tombstone`, `search`: writes, merges, tombstones, and retrieval. Retrieval completes searches on the sparse graph using bounded neighborhoods and will not degrade into a full vector scan.
-a5hnSyEfwFPvOyzX3q4i5g `KvHnswIndex::with_logical_prefix`: replaces the SQL physical table prefix with a caller-supplied logical prefix, allowing non-SQL engines such as Valkey Search to share the same implementation across independent tenants and recycle domains.
-qr7QWs5YcC5mGDr0mkACbw `KvHnswIndex::with_hnsw_params`: specifies the `M` and `EF_CONSTRUCTION` parameters used when writing the initial configuration row.
-WVsFKbK-u6scGCYOtgEyCw `UpperLayerCache`: a read-only adjacency-row cache backed by `BoundedLru`. On a hit, no additional tombstone-row read is issued; merges invalidate only the keys that were rewritten.
-JNwlt8lmVmMFSa_A5PDCnQ # Online Backfilling
-mTPaN8q4MsJ3KAv-RE4U8g `IndexState`: `Absent`, `DeleteOnly`, `WriteOnly`, `WriteReorg`, `Public`.
-FJE7XzvWSmOE3TrHtde5Og `Maintainer::on_insert`, `on_delete`, `backfill`: decide whether to maintain writes and deletions based on the current state.
-dp8Wx_OEG53pTxSdBwGc5g `write_reorg_batch`: writes a bounded number of historical entries within a single TiKV transaction. When a one-phase commit returns `one_pc_commit_ts`, it finishes directly without sending a `Commit`. Two-phase commit uses the greater of `min_commit_ts` and `tso`; on commit failure it best-effort rolls back locks. Downgraded `NULLS DISTINCT` entries no longer carry `Assertion::NotExist`, so repeated backfilling will not trigger a spurious unique-constraint conflict.
-@README.md/en/sv_7_lJmCCrm0PzaaNu0sA
-we4ABePtYoMnwrEhC0S6yA # anydb_index
-1BxGYgmjwCXKeiCtejsiFQ Secondary indexes, clustered values, vector indexes, and online backfilling in anydb.
-aLIjm3lzGOUxtsKbgnGeRg Key-value encoding strictly aligns with TiKV 9's `IndexScanExecutor`: unique clustered indexes are written as `IndexValueForClusteredIndexVersion1`, while ordinary indexes append the handle to the end of the key. Both PostgreSQL's `NULLS DISTINCT` and `NULLS NOT DISTINCT` have well-defined semantics. Partial and expression indexes are evaluated locally before writing; `INCLUDE` covered columns are stored as local values, decoded by `KvScan` without being pushed down to TiKV.
-PAalL5zKxOM85QQjDjLzeQ Vector indexes provide a KV adjacency list and a `VectorFloat32` binary layout, partitioned by Mode A's `[0x04, scope]`, supporting L2, cosine, and inner-product retrieval. Online index creation follows the `Absent -> DeleteOnly -> WriteOnly -> WriteReorg -> Public` state machine; only `Public` is visible to the optimizer.
-BToVobQvOJ2eIicmbQg8UA # Usage
-tcViWnnpe7GAcwOmm6dJ8g ```rust
-oJG_wq-7Aw1432cr1xSxbw use anydb_base::{ColId, IndexId, OwnedDatum, OrgId};
-gSRys1xqJe3-wk2jhhJdUA use anydb_index::{Handle, IndexSpec, Row};
-6k5KzWqrzxuyMbbFTKIbZQ fn build() -> Result<(), anydb_index::Error> {
-yYVDTksrwlywu8pjvpmMUQ let spec = IndexSpec::new(
-RzqQHNsarwnQUPpMGymFfw OrgId::new(1),
-IQ_mj4IChqqd1PYU2DsqUw None,
-J1a9R4aRPqKKsPYTed-4kw IndexId::new(7),
-JNGLTz6ZZzyZ3iM3r3YdIA vec![ColId::new(1)],
-hgzolzIB9GhDfQodksSeQQ .with_unique(true);
-liATlXdvKD8_ivhHdpYNxA let row = Row::new().with_field(ColId::new(1), OwnedDatum::Int8(42));
-yxeTLbxas3x8P2FxhGXnKQ let entry = spec
-13LCJ6OxzdbjdOmde6OFmw .entry(&row, &Handle::Int(42))?
-Kk_vHF78tSjhes08rKh1jA .ok_or(anydb_index::Error::CorruptEntry("row rejected"))?;
-V2VcQP637SZknX81Kpyqow // Decode key columns, INCLUDE columns, and handles without a table lookup.
-K3ys7KQ7f1s0T0mE1YoEdg let decoded = spec.decode(&entry)?;
-D3laDVIyTKcxNDzB1OSt1A assert_eq!(decoded.handle, Handle::Int(42));
-IiaUsE3iirBwE11e74ZaEA Ok(())
-j9puHgaNvpb1sY_XsgqlVw ```
-chuYXfB1PfdE_QTkVw4REw # Interfaces
-XeTw_jjV0GZwd2wRj2KWdw # Keys and Values
-H2wuMBKrnMXWa1OFGsx3KA `index_key`: `t{phys_id}_i{index_id}{scope?}{key columns}{handle?}`.
-vJBS6xwxE3FS0o2t4lHqYg `Handle`: `Int` is a fixed eight bytes; `Common` (covering all Mode A tables) uses the versioned header `tail_len | 125 | 1 | 127 | u16_be(len)`.
-XkUbBzz0owFKfk51BaBphg `IndexSpec::entry`: decides whether to append the handle and value marker based on `UNIQUE NULLS [NOT] DISTINCT`; `IndexSpec::key_of` encodes only the key, for reuse by deletion and covering-index operations.
--0LqAf_fV6WXrOAdH1IEqg `IndexSpec` caches the shared key prefix on first use; subsequent entries and decoding no longer re-validate the layout.
-y9DKcYff142RREkCKz9Riw `IndexSpec::decode`: restores key columns, `INCLUDE` columns, and handles.
-FoeH25DBDjEiAxngh44A-A `supports_tikv_index_pushdown`: returns `false` when `INCLUDE` columns are present.
-Z5KNKtdXvtK5d3I4owmFPQ # Partial and Expression Indexes
-5t2jvLTtyIpJWkiebHIwKg `ExprPlan`: compiled from the directory's bytes by `compile_expr`, reusing `anydb_expr`'s flat IR evaluation.
-gUgh9sxmISkFgwwdWsZdaw `Maintainer::on_update`: when a predicate flips between `false/NULL` and `true`, only the corresponding entries are added or removed.
-8wpSClzjWxGJsnMrTAYwEA # Vector Indexes
-jGUABq2CRBdj0Z0khVispw `KvHnsw`: key ranges for adjacency rows, vector rows, tombstone rows, and the pending-merge queue; Mode A scopes provide natural isolation.
-Z_7snIv7-jE4N88h_I2ABA `KvHnswIndex::put_node`, `enqueue`, `flush_delta`, `mark_tombstone`, `search`: writes, merges, tombstones, and retrieval. Retrieval completes searches on the sparse graph using bounded neighborhoods and will not degrade into a full vector scan.
-a5hnSyEfwFPvOyzX3q4i5g `KvHnswIndex::with_logical_prefix`: replaces the SQL physical table prefix with a caller-supplied logical prefix, allowing non-SQL engines such as Valkey Search to share the same implementation across independent orgs and recycle domains.
+Ypy23avrBmu40pvuwEIWUg `KvHnswIndex::with_logical_prefix`: Replaces the SQL physical table prefix with the caller's logical prefix, enabling non-SQL engines such as Valkey Search to share the same implementation across independent organizations and recycling domains.
 qr7QWs5YcC5mGDr0mkACbw `KvHnswIndex::with_hnsw_params`: specifies the `M` and `EF_CONSTRUCTION` parameters used when writing the initial configuration row.
 WVsFKbK-u6scGCYOtgEyCw `UpperLayerCache`: a read-only adjacency-row cache backed by `BoundedLru`. On a hit, no additional tombstone-row read is issued; merges invalidate only the keys that were rewritten.
 JNwlt8lmVmMFSa_A5PDCnQ # Online Backfilling

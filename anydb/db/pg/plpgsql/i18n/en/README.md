@@ -1,8 +1,8 @@
 # anydb_plpgsql
 
-PostgreSQL 19's PL/pgSQL compiler, interpreter, and exception sub-transaction engine.
+The PL/pgSQL compiler, interpreter, and exception sub-transaction engine for PostgreSQL 19.
 
-It compiles `CREATE FUNCTION`, `CREATE PROCEDURE`, and anonymous `DO` blocks into indexed IR, which runs on the owning `hio` reactor; variable slots are numbered at compile time and read directly by index via `Vec<OwnedDatum>` at runtime, with no name lookup.
+It compiles `CREATE FUNCTION`, `CREATE PROCEDURE`, and anonymous `DO` blocks into an indexed intermediate representation (IR) that runs on the owning `hio` reactor; variable slots are numbered at compile time and read directly by index from `Vec<OwnedDatum>` at runtime, with no name lookup required.
 
 ## Usage
 
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
   let func = compile_create(src)?;
   assert_eq!(func.ret, RetKind::Scalar);
 
-  // One cache per core; on a hit, the compiled IR is reused directly.
+  // One cache per core; on a hit, reuse the compiled IR directly.
   let mut cache = FnCache::new(64);
   cache.insert(key_for_oid(42), Rc::new(func));
   let func = cache.get(key_for_oid(42)).expect("cached");
@@ -37,7 +37,7 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-// The real executor wires prepare/execute to TiKV transactions and the catalog.
+// The actual executor wires prepare/execute to TiKV transactions and the catalog.
 struct MyHost;
 
 impl PlSqlHost for MyHost {
@@ -59,29 +59,29 @@ impl PlSqlHost for MyHost {
 }
 ```
 
-## Capabilities
+## Features
 
-- Parameters and returns: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, scalars, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
+- Parameters and return values: `IN`, `OUT`, `INOUT`, `VARIADIC`, `DEFAULT`, scalar, `RETURNS TABLE`, `RETURNS SETOF`, `RETURN NEXT`, `RETURN QUERY`.
 - Control flow: `DECLARE ... BEGIN ... END`, `IF/ELSIF/ELSE`, `CASE`, `LOOP`, `WHILE`, `FOR i IN ...`, `FOR rec IN SELECT ...`, `EXIT`/`CONTINUE`, `RAISE`, dynamic `EXECUTE ... USING`.
-- Exceptions: entering a block with `EXCEPTION` pushes an implicit savepoint; after a catch, only writes and new pessimistic locks made in that block are rolled back, local variables are preserved, the transaction remains usable (without entering `25P02`), and `GET STACKED DIAGNOSTICS` is populated.
-- Transaction control: only top-level non-atomic `CALL procedure()` permits `COMMIT`/`ROLLBACK`; explicit transactions, ordinary functions, triggers, and `EXCEPTION` blocks return `2D000`. A `FOR rec IN SELECT` cursor that spans a `COMMIT` is materialized when the loop begins.
-- `LANGUAGE sql` inline analysis: `InlineEligibility` checks volatility, repeated evaluation, `STRICT` alignment, `SECURITY DEFINER`, function-level `SET`, and recursive call cycles.
+- Exception handling: entering a block with an `EXCEPTION` clause pushes an implicit savepoint; after a catch, only the writes and new pessimistic locks executed within that block are rolled back, local variables are preserved, the transaction remains usable (it does not enter the `25P02` state), and `GET STACKED DIAGNOSTICS` is populated.
+- Transaction control: only a top-level non-atomic `CALL procedure()` permits `COMMIT`/`ROLLBACK`; explicit transactions, ordinary functions, triggers, and `EXCEPTION` blocks all return `2D000`. A `FOR rec IN SELECT` cursor that spans a `COMMIT` is materialized at the start of the loop.
+- `LANGUAGE sql` inline analysis: `InlineEligibility` checks volatility, duplicate evaluation, `STRICT` alignment, `SECURITY DEFINER`, function-level `SET`, and recursive call cycles.
 
 ## Semantics
 
-- `DECLARE ... CONSTANT` must have an initial value; assignment to a constant is rejected at compile time; writing `NULL` to a `NOT NULL` variable raises `22004`.
+- `DECLARE ... CONSTANT` requires an initial value; assignment to a constant is rejected at compile time; writing `NULL` to a `NOT NULL` variable raises `22004`.
 - `GET CURRENT DIAGNOSTICS` accepts only `ROW_COUNT`; `GET STACKED DIAGNOSTICS` accepts exception fields and raises `0Z002` when no active handler exists.
-- `AND` / `OR` short-circuit per SQL three-valued logic, so `false AND expr` does not evaluate `expr`.
-- Entering a block resets the slots it declared; a `DECLARE` block inside a loop starts with empty variables on each iteration.
-- An `END` label must match the label of its block or loop; nested blocks must terminate with a semicolon.
-- A `RETURNS SETOF record` function with `OUT` parameters returns rows via `RETURN NEXT;`; a scalar function with `OUT` parameters returns the output row when execution reaches the end.
+- `AND` / `OR` follow SQL three-valued logic with short-circuit evaluation, so `false AND expr` does not evaluate `expr`.
+- Entering a block resets its declared variable slots; `DECLARE` blocks inside loops start each iteration with empty variables.
+- An `END` label must match the label of its enclosing block or loop; nested blocks must be terminated with a semicolon.
+- `RETURNS SETOF record` functions with `OUT` parameters return rows via `RETURN NEXT;`; scalar functions with `OUT` parameters return the output row when execution reaches the end.
 
 ## Design
 
-`PlSqlHost` is a zero-overhead `!Send` trait; callers pass it via static dispatch within a single core. The interpreter hands only SQL text and parameters to the host, and function calls and type conversions in expressions also go through the host, so this layer does not depend on catalogs or type I/O.
+`PlSqlHost` is a zero-overhead `!Send` trait passed by static dispatch within a single core. The interpreter passes only SQL text and parameters to the host, and function calls and type casts in expressions are also routed through the host, so this layer does not depend on the catalog or type I/O.
 
-`LoweredRoutine` is the frozen entry point after lowering compiled output into `anydb_sql_vm`: it stores the routine name and the entry block of the shared virtual machine, and `run` executes on the calling core with PostgreSQL expression semantics. The compilation representation can continue to evolve, while callers depend only on this one signature.
+`LoweredRoutine` is the frozen entry point after lowering compiled output to `anydb_sql_vm`: it stores the routine name and the shared VM's entry block, and `run` executes on the calling core with PostgreSQL expression semantics. The compiled representation may continue to evolve while callers depend only on this single signature.
 
-The savepoint depth for `EXCEPTION` is exposed via `PlSqlHost::savepoint_depth`; when the depth is greater than zero, `TableStore` defers optimistic `kv_flush` to avoid making already-persisted keys impossible to pop locally.
+The savepoint depth of `EXCEPTION` is exposed via `PlSqlHost::savepoint_depth`; when the depth is greater than zero, `TableStore` defers the optimistic `kv_flush` to avoid making persisted keys unavailable for local pop.
 
-The function cache is indexed by OID or source-text hash and maintains an LRU list via an intrusive linked list; lookups, promotions, and evictions are all `O(1)`.
+The function cache is indexed by OID or source-text hash and maintains an LRU list via an intrusive linked list; lookup, promotion, and eviction are all `O(1)`.

@@ -1,4 +1,4 @@
-$E_sdyvCF1IKKqAYrgl-5xw
+$mrwZZyktxs3fmWZInGwjgQ
 joOH4nl-JzOp6m1tpsqZOQ # anydb_sql_dialect
 CNzU1qx8N_WKpMvi6DZ4gw 面向 PostgreSQL、MariaDB 与 Oracle 的编译期零成本 SQL 方言策略 trait 底座，用于在不引入虚表或重复代码的情况下共享 `sql/plan` 与 `sql/exec`。
 WlL0mcJpedvR_ChkN4XY0A # 核心方言策略
@@ -7,10 +7,10 @@ FrNjEj1iK-jLlm4dxNsBrQ 空值与连接语义：区分 Oracle `'' == NULL`、`CON
 QYBy8a0uOfXt97_5MCLvUw 命名空间与 DDL 事务行为：区分三级（`Db.Schema.Table`）、二级（`Db.Table`）与用户即 Schema（`User.Table`），以及 DDL 事务回滚或隐式提交策略。
 9r0Juf20hjbvOtL_Nc_gYA TiKV 下推安全守卫与错误码映射：按方言校验算子下推语义一致性，并将内部 `anydb_base::Error` 映射为各协议原生错误码。
 xbh1zs_dJMNDcfuOdLtpBw # 会话变量
-3l1tPaBcv0SN8zyEGFQ08w `SessionVarStore<D>` 按事务本地、会话、租户/数据库、服务端四层解析变量，变量名统一折叠为小写。
+jvGeirNOq7duVAavUNZ3cg `SessionVarStore<D>` 按事务本地、会话、组织/数据库、服务端四层解析变量，变量名统一折叠为小写。
 uYduXz1YXkb9pcbC3vCaDg `SET LOCAL` 只写事务层，提交或回滚都会丢弃；事务内的普通 `SET` 在回滚时撤销，并支持保存点回滚到建立时的状态。`SET LOCAL ... TO DEFAULT` 用墓碑隐藏本地层与会话层，避免事务开始前的会话值泄漏到事务内。
 6pw-06n1KWSCFkpfBbxHrg `VarValue` 保留布尔、整数、浮点、文本、有序文本列表、MariaDB `sql_mode` 位集与可移植事务设置等类型；`sql_mode()`、`div_by_zero_mode()` 与 `txn_setting()` 直接返回类型化结果，无需再次解析文本。`TxnSetting` 只承载隔离级别、只读标记与锁等待上限，完整存储配置仍由存储层持有。
-@README.md/en/E_sdyvCF1IKKqAYrgl-5xw
+@README.md/en/mrwZZyktxs3fmWZInGwjgQ
 joOH4nl-JzOp6m1tpsqZOQ # anydb_sql_dialect
 CNzU1qx8N_WKpMvi6DZ4gw A zero-cost, compile-time SQL dialect strategy trait foundation for PostgreSQL, MariaDB, and Oracle, designed to share `sql/plan` and `sql/exec` without introducing virtual tables or duplicated code.
 WlL0mcJpedvR_ChkN4XY0A # Core Dialect Strategies
@@ -19,18 +19,6 @@ FrNjEj1iK-jLlm4dxNsBrQ Null value and concatenation semantics: distinguishes Ora
 QYBy8a0uOfXt97_5MCLvUw Namespace and DDL transaction behavior: distinguishes three-level (`Db.Schema.Table`), two-level (`Db.Table`), and user-as-schema (`User.Table`) models, as well as DDL transaction rollback vs. implicit commit policies.
 9r0Juf20hjbvOtL_Nc_gYA TiKV pushdown safety guard and error code mapping: validates operator pushdown semantic consistency per dialect and maps internal `anydb_base::Error` to native error codes for each protocol.
 xbh1zs_dJMNDcfuOdLtpBw # Session Variables
-3l1tPaBcv0SN8zyEGFQ08w `SessionVarStore<D>` resolves variables across four layers—transaction-local, session, tenant/database, and server—with variable names uniformly folded to lowercase.
-uYduXz1YXkb9pcbC3vCaDg `SET LOCAL` writes only to the transaction layer and is discarded on commit or rollback; a regular `SET` within a transaction is undone on rollback and supports reverting to the state at a savepoint. `SET LOCAL ... TO DEFAULT` uses a tombstone to mask the local and session layers, preventing pre-transaction session values from leaking into the transaction.
-6pw-06n1KWSCFkpfBbxHrg `VarValue` retains types such as boolean, integer, floating-point, text, ordered text lists, MariaDB `sql_mode` bitsets, and portable transaction settings; `sql_mode()`, `div_by_zero_mode()`, and `txn_setting()` return typed results directly without re-parsing text. `TxnSetting` carries only the isolation level, read-only flag, and lock-wait timeout; the full storage configuration remains held by the storage layer.
-@README.md/en/E_sdyvCF1IKKqAYrgl-5xw
-joOH4nl-JzOp6m1tpsqZOQ # anydb_sql_dialect
-CNzU1qx8N_WKpMvi6DZ4gw A zero-cost, compile-time SQL dialect strategy trait foundation for PostgreSQL, MariaDB, and Oracle, designed to share `sql/plan` and `sql/exec` without introducing virtual tables or duplicated code.
-WlL0mcJpedvR_ChkN4XY0A # Core Dialect Strategies
-8ym1ra6BdWT4_KdRvjDfrg Identifier case sensitivity and quoting rules: `PgDialect` (unquoted identifiers fold to lowercase), `MariaDbDialect` (preserves case / case-sensitivity policy), `OracleDialect` (unquoted identifiers fold to uppercase).
-FrNjEj1iK-jLlm4dxNsBrQ Null value and concatenation semantics: distinguishes Oracle's `'' == NULL` behavior, `CONCAT('a', NULL)`, and default null ordering (`NULLS FIRST` / `NULLS LAST`).
-QYBy8a0uOfXt97_5MCLvUw Namespace and DDL transaction behavior: distinguishes three-level (`Db.Schema.Table`), two-level (`Db.Table`), and user-as-schema (`User.Table`) models, as well as DDL transaction rollback vs. implicit commit policies.
-9r0Juf20hjbvOtL_Nc_gYA TiKV pushdown safety guard and error code mapping: validates operator pushdown semantic consistency per dialect and maps internal `anydb_base::Error` to native error codes for each protocol.
-xbh1zs_dJMNDcfuOdLtpBw # Session Variables
-3l1tPaBcv0SN8zyEGFQ08w `SessionVarStore<D>` resolves variables across four layers—transaction-local, session, org/database, and server—with variable names uniformly folded to lowercase.
+jvGeirNOq7duVAavUNZ3cg `SessionVarStore<D>` resolves variables across four layers—transaction-local, session, organization/database, and server—with variable names uniformly converted to lowercase.
 uYduXz1YXkb9pcbC3vCaDg `SET LOCAL` writes only to the transaction layer and is discarded on commit or rollback; a regular `SET` within a transaction is undone on rollback and supports reverting to the state at a savepoint. `SET LOCAL ... TO DEFAULT` uses a tombstone to mask the local and session layers, preventing pre-transaction session values from leaking into the transaction.
 6pw-06n1KWSCFkpfBbxHrg `VarValue` retains types such as boolean, integer, floating-point, text, ordered text lists, MariaDB `sql_mode` bitsets, and portable transaction settings; `sql_mode()`, `div_by_zero_mode()`, and `txn_setting()` return typed results directly without re-parsing text. `TxnSetting` carries only the isolation level, read-only flag, and lock-wait timeout; the full storage configuration remains held by the storage layer.

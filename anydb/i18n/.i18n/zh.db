@@ -1262,54 +1262,64 @@ dxUItOJ4sgn5bkc55bXSQA `default_tenant_timeout`: Προεπιλεγμένο πρ
 kg6hONaKqqvalH2b9DbUQQ `tls_mode`: Λειτουργία ασφαλείας μεταφοράς, υποστηρίζει `disabled`, `allow`, `require`.
 gI_mUnd2mzYNIx8S1SPOgQ `tikv.pd_endpoint_li`: Λίστα διευθύνσεων κόμβων PD χωρισμένη με κόμματα.
 LaUaFT1rufnGFyHrPsyx2Q Τα αποτελέσματα δοκιμών φορτίου απόδοσης και συγκρίσεων βρίσκονται στο [bench](https://atomgit.com/anydb/bench).
-$BaeYmQUMkXbDERNhJ9t9Kw
+$-eiRcNNHEM4kswcPo2vCGQ
 pFtNChM_WYM5dmxoNSb14A # AnyDB
--KTMgOgBgObdD_EApUfh7Q AnyDB 是纯 Rust 编写的分布式多协议数据库，基于 [TiKV](https://github.com/tikv/tikv) 键值存储与每核无锁调度构建，原生兼容 PostgreSQL(PG)、MariaDB(MySQL)、Oracle(IvorySQL) 与 Valkey(Redis) 四种协议。
-q5U1zpIL0OvXk7j0bpWAMw 它将多种协议收敛到同一套分布式存储、多租户与计量底座之上，避免为不同引擎分别维护集群；同时支持千万级规模以下的平滑横向扩展与百万级空闲连接托管。
-5Frg_O8CBeEfcNEb-lCeHQ 除作为独立主库运行外，AnyDB 也可以直接挂载为现有 PostgreSQL(PG)、MariaDB(MySQL)、Oracle、Valkey(Redis) 主库的从库，用于异地备份、只读分析分流与渐进式迁移。
+O-GHGmpCSgugPz6tin5Qqg AnyDB 是一个完全使用 Rust 编写的分布式多协议数据库。它基于 [TiKV](https://github.com/tikv/tikv) 键
+emfJUfVCuOXYApndAdHNHw 它将多种协议整合到统一的分布式存储、多租户和用量计量基础之上，无需为不同引擎维护独立集群。它支持平滑的水平扩展，可扩展至数千万级规模，并能承载数百万个空闲连接。
+JeGItfX5L7w71M8Uwmq_uQ 除作为独立主数据库运行外，AnyDB 还可直接挂载为现有 PostgreSQL (PG) 或 Valkey (Redis) 主数据库的副本，用于异地备份、只读分析卸载及增量迁移。MariaDB 和 Oracle 的同等能力仍在路线图中。
 0DCwu9UJrEN-qgx8a1mZ4Q # 协议支持
-ckg5sQyM0aqyRE0p9HNIbg 服务端默认启用全部协议，可通过 Cargo 特性开关按需裁剪；各协议监听独立端口，并按可配置前缀隔离各自 Keyspace，因此单套 TiKV 集群可以承载多个互不干扰的 AnyDB 实例。
-sG290IeN-TnoE4kd-q3--Q | 协议 | 默认端口 | 特性开关 | 兼容与复制范围 |
-VpOMimSEcRsp8BfVx2A5mw | PostgreSQL(PG) | `5432` | `pg` | PostgreSQL 19 协议与 `pgoutput` 双向逻辑复制 |
-p2uVuE_QR31esQ0J386VIg | MariaDB(MySQL) | `3306` | `mariadb` | MariaDB 11.8 协议与 Binlog 双向复制 |
-PnmG-lOcuPgyLquxqGdNkA | Oracle(IvorySQL) | `1521` | `oracle` | 参考 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 语义、TNS 协议与逻辑变更流 |
-IjoIId2G6amY0RHsSo1jMA | Valkey(Redis) | `6379` | `valkey` | Valkey 9.2 协议（默认 RESP2，支持 `HELLO 3` 升级 RESP3）、Lua 5.1/Function（默认 RESP2，支持 `setresp(3)` 启用 RESP3）与 `PSYNC2`/AOF 复制 |
-_YhbGOTHvxErB9MoS2QR7w 主流程兼容性与开源应用、管理端工具的端到端回归测试位于 [compat](https://atomgit.com/anydb/compat)。
-WkRmsWfP5dnusC_md9gnXg # 从库与异地备份
-u-kzBnrN4Awyqi0qfiZoFQ 借助各协议原生复制流接入，AnyDB 可以在不改动既有业务主库与应用代码的前提下作为从库同步数据：
-pbqG1aDDLC2nfnkw0-2TBg 异地容灾备份：跨机房订阅上游主库变更，集中持久化到同一套 TiKV 集群。
-1jYq33xgqXCzzcABqACg7w 只读与报表分流：承接业务只读查询、统计导出与备份拉取，减轻源主库压力。
-Nc_3hte2ZrwTe8XMa465NA 双向防回环与灰度切换：通过事务来源标识避免回环复制，支持迁移期间双写比对与切换演练。
+vVLqxCW2l0j0tqR_hnK43w PostgreSQL 和 Valkey 默认在服务端启用，可通过 Cargo 特性标志按需裁剪。MariaDB 和 Oracle 不属于默认特性集，需显式开启。每个协议监听独立端口，并通过可配置前缀隔离其专属键空间，使单个 TiKV 集群可托管多个 AnyDB 实例而互不干扰。
+7VJzTLa6RM2BsPL92xYL_g | 协议 | 默认端口 | 特性标志 | 默认状态 | 兼容性与复制范围 |
+0ptJYswz_AkP4aqWLy2vdQ | PostgreSQL(PG) | `5432` | `pg` | 已启用 | PostgreSQL 19 协议及基于 `pgoutput` 的双向逻辑复制 |
+oUWrlAScujmLxqCHVKRpdQ | Valkey(Redis) | `6379` | `valkey` | 已启用 | Valkey 9.2 协议（默认 RESP2，通过 `HELLO 3` 升级至 RESP3）、Lua 5.1/函数（默认 RESP2，通过 `setresp(3)` 启用 RESP3）及 `PSYNC2`/AOF 复制 |
+FHBLxS0qsFX2NnxTta5FLA | MariaDB(MySQL) | `3306` | `mariadb` | 已禁用，路线图 | MariaDB 13.2 协议及双向 Binlog 复制 |
+2kKKpP5_KlFpXG0_YcZNzw | Oracle(IvorySQL) | `1521` | `oracle` | 已禁用，路线图 | 基于 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 的语义、TNS 协议及逻辑变更流 |
+yRUZBCwD-4M_KYCYLRlBww 覆盖与开源应用及管理工具核心工作流兼容性的端到端回归测试，详见 [compat](https://atomgit.com/anydb/compat)。
+slInOpOOdPwKjRG95Ps9Hg # 副本与异地备份
+QQ5AJPCOwyfo-UqlTpD8nA 通过摄取各协议的原生复制流，AnyDB 能够以副本方式同步数据，而无需修改现有主数据库或应用代码：
+0ujmNNgwlB_d0i9z77ZEYw 异地灾备备份：订阅跨数据中心的上游主库变更，并将其集中持久化至同一 TiKV 集群。
+h3Ory4r0gc8iNlnu6MKS9Q 只读与报表负载分流：处理只读业务查询、统计导出及备份拉取，以减轻源主库负载。
+sTVb2gFEPr4-pzF5qK2JCg 双向环路防止与分阶段割接：利用事务来源标识符防止复制环路，支持迁移期间的双写比对与割接演练。
 nhlTWpuq4rZSgqLPCMrtxQ # 多租户与治理
-ir3hZs-QibGARC162X8ALA 租户与数据库隔离：支持 `u64` 级租户与 `u64` 级数据库标识；空闲租户仅占用约 1 KB 元数据，不分配独立线程或空 Region。
-jlsEnGdSdAAuGLxT_XedeQ 连接调度与脱水：基于 [hio](https://crates.io/crates/hio) 实现每核绑定与无锁网络事件循环，空闲连接状态可脱水停放以控制内存地板。
-U3M_SkhjX53ImsABNs1nfg 四级超时治理：按租户、数据库、用户、会话四层取最小非零值作为超时上限，统一约束慢查询与长事务。
-YwP8M4X_R6unxYOeAdwhzQ 用量分账：按租户、按数据库、按用户实时统计读写、计算与存储用量，便于搭建多租户计费体系。
-yNb9VK9EyCtGaEkudGPIVQ # 海量容器与中文分词
-_JXNeo2hMcySF0gaLi0Qxw 亿级容器存储：Valkey(Redis) 下的 Hash、Set、ZSet、List、Stream、Bitmap 按版本化子键拆分存放在 TiKV 中，大容器删除通过版本切换配合后台异步清理完成，阻塞队列借助变更流与核间通知唤醒。
-GGu0nFVDfLSRWUJ_6pcUPg 中文分词与全文检索：SQL 全文检索与 Valkey 搜索共用 [mcut](https://crates.io/crates/mcut) 中文分词及 [lexf](https://crates.io/crates/lexf) 词形归并构建倒排索引。
+SkQcF1YrNKbPE7hyumL1xQ 组织与数据库隔离：支持 `u64` 组织标识符和 `u64` 数据库标识符。空闲组织仅消耗约 1 KB 元数据，不会分配专用线程或空 Region。
+reaBZZg7awxu19P2Mhmt5w 连接调度与状态脱水：借助 [hio](https://crates.io/crates/hio) 实现每核绑定与无锁网络事件循环。空闲连接状态可被脱水并挂起，以将内存基线控制在合理范围内。
+wOcSdIVruFXLcoSxrnmQ4g 四级超时治理：取组织、数据库、用户和会话层级中最小的非零值作为超时上限，对慢查询和长事务施加统一约束。
+zG2gt8PRqs3ipMk3jPrqvg 用量计量与成本分摊：按组织、数据库和用户实时统计读写、计算及存储用量，便于构建多组织计费系统。
+FRtQWXf3hhtsPSXfXC_-yw # 超大规模容器与中文分词
+ooZrFo2cIGJH9w_kvT_PRg 数亿级容器存储：Valkey (Redis) 中的 Hash、Set、ZSet、List、Stream 和 Bitmap 容器会被拆分为带版本的子键并存入 TiKV。大型容器通过版本切换结合异步后台清理进行删除，而阻塞队列的唤醒由变更流和核间通知驱动。
+bhnT-fmqeJNSv4GU5CBrqA 中文分词与全文搜索：SQL 全文搜索和 Valkey Search 均使用 [mcut](https://crates.io/crates/mcut) 进行中文分词，并使用 [lexf](https://crates.io/crates/lexf) 进行词形规范化以构建倒排索引。
+VOqjTkDK_3ZZ5sQnKaYrkw # 路线图：MariaDB 与 Oracle
+_9ZnUdcE0T22xlJVkXLgYg 本阶段面向用户的交付范围包括 PostgreSQL、Valkey 以及共享基础组件。MariaDB 和 Oracle 的协议、方言、系统视图、复制及兼容性套件仍保留在代码库和回归测试门禁中，但不会包含在默认发行版中：
+k790IcW43bwkzh9cTnUTVA `app/srv` 和 `app/embed` 的默认 Cargo 特性仅包含 `pg`、`valkey`、`builtin_all` 和 `pg_abi`；构建 MariaDB 或 Oracle 需要显式启用 `mariadb` 或 `oracle` 特性。
+7q7nSFY7SH1o1uy4Sqq7TQ 容器和本地开发配置默认将 `mariadb.enabled` 和 `oracle.enabled` 设为 `false`；专门的集成配置可重新启用它们。
+IJBWlnSt7PFnwoiYxltv8g 相关任务卡片位于 `issue/next/` 目录下，按兼容性套件、管理、复制、生态系统应用和性能等类别分组。当前主线尚未为它们分配并行的开发通道。
+Uc29__tv1-mCPWsi8hqvSA `./test.sh` 和 `./sh/clippy.sh` 仍使用 `--all-features`，因此针对两种引擎的现有测试仍作为回归测试门禁，而非当前的验收目标。
+pBxce6VDRtwyYWpoZjkWeg 若要重新启用它们，需先完成 PostgreSQL、Valkey 和共享基础组件的 P0/P1 积压任务，提供至少一条可复现的真实应用验收路径，并确认它们不会再次占用共享执行器或协议路径。
 e5QSxt0CfYUJNO7txhyywQ # 模块结构
 yY87aF66koAtTLVYnr21fA | 目录 | 职责 |
-ZmIEHrkJ0cTcoGnS0K1keQ | `core/` | 协议无关的类型、算术编码、元组序列化与向量化表达式求值 |
-5bFBpKsolb_4A_Qt5bESvg | `codec/` | 二进制编码与代码生成工具 |
-7jfzpZsT2m7qjVS2ffvXOw | `kv/` | TiKV gRPC 传输层、流控、Keyspace 句柄与事务协调 |
-p0Bm-Cs396pDCXxxUS0ehQ | `engine/` | 目录元数据、AutoID、索引、事务存储、在线 DDL、分区与全文检索 |
-Bb-a0PQ5KDcVBxs0yF6WnQ | `pg/` | PostgreSQL 线协议、网络接入、SPI、逻辑复制与服务端 |
-jS0076u6a0RDUPlc-xx_6w | `sql/` | SQL 解析、优化器、执行计划生成、系统视图、过程语言与触发器 |
-C_DTjr2QRfeRb4Rb33zlaA | `plugin/` | 内置扩展插件与 PG C ABI 兼容适配 |
-OdeZcHPKLvZoZesRXvnNxg | `app/` | 嵌入式运行时、服务守护进程与命令行工具 |
-7kXYSzffnD_yGt_y8jI2UA | `tests/` | 核心兼容性评测与端到端校验用例 |
-XFiJ_0nYVkEb6kYa4aTXlg # 容器快速启动
-k_VUsgTz3y4uzIckh8Dysg 克隆独立的 [AnyDB 容器部署仓库](https://github.com/anydb-run/docker) 即可一键体验演示集群或含内置控制台的本机开发环境：
+gRE4Cc_cp4ZbOCmpBXEDtA | `core/` | 协议无关类型、帧编解码、算术编码、元组序列化、全文基础结构和向量化表达式求值 |
+HEVkUmHCoy5Hk8dnpFL3ww | `net/` | 跨协议共用网络原语与监听器装配 |
+6r-_ZkBm_fsNg__63H_LOg | `kv/` | TiKV gRPC 传输层、协处理器、流量控制、Keyspace 句柄和事务协调 |
+sQaj1gNhB8sVcCjvuj28mQ | `engine/` | 目录元数据、AutoID、索引、事务存储、在线 DDL、分区、全文搜索、组织目录、用量计量和变更捕获 |
+MNuGuUIbdCwxnQv9jfN92A | `sql/` | SQL 方言、中间表示、计划优化、执行器、虚拟机和触发器 |
+3mLzFm6oCuNcwjUAI-JR5w | `db/pg/` | PostgreSQL 协议、解析、绑定、网络接入、引擎、系统视图和逻辑复制 |
+GPgWk1jhcQ-ueZE0D5WHvA | `db/valkey/` | Valkey 协议、存储、服务器、复制、队列、Lua、JSON 和搜索 |
+X6TYw_dDsoPqcf2haEbbDg | `db/mariadb/`、`db/oracle/` | 路线图中的 MariaDB 与 Oracle 协议及实现 |
+TgPot1WqarzMcHITAKxgtQ | `plugin/` | 内置扩展插件和 PG C ABI 兼容适配器 |
+AkgQfO3qWMlYM4CZqD818Q | `app/` | 嵌入式运行时、服务守护进程、管理接口和命令行工具 |
+oRg30f0Z-sLiV6FmBDCBOg | `dev/` | 测试替身与开发辅助运行时 |
+jrvlMMS3qxCOkQHrJBjZ9Q | `tests/` | 核心兼容性评估和端到端验证测试用例 |
+lIyp2IPMi0RjY3_BA2VKuQ # 使用容器快速入门
+beDdwH2RpMv3yyW_EBSZqg 克隆独立的 [AnyDB 容器部署仓库](https://github.com/anydb-run/docker)，即可一键启动演示集群或内置控制台的本地开发环境：
 84MNbPqybBXcVFq6tDEmOA ```bash
 PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 TtskSdO_DXg2IjHFfNx72g cd anydb-docker
-WMoum7U00s2theVKTvJyBw # 最简核心集群（数据持久化挂载在 ./data/pd 与 ./data/tikv）
+K-HKT8uk3NcJE8XU_RhOug # 最小核心集群（数据持久化挂载至 ./data/pd 和 ./data/tikv）
 JQStmj1w9HCmGJ62DxSefQ ./up.js
-0iMza2rD2xAHh-tyx9qHsg # 或启动含免密 pgAdmin 4 与 phpMyAdmin 控制台的本机一键开发环境
+eHr5MZlROEoqf41E5RIMJw # 或通过一键式本地开发环境启动，该环境包含免密码的 pgAdmin 4 和 phpMyAdmin 控制台
 REhIfE_7dLe1vXWFpAOndA ./dev.js
 j9puHgaNvpb1sY_XsgqlVw ```
-8_HSZibVbFKWVDou0OSWjA 国内网络可改用 AtomGit 地址 `https://atomgit.com/anydb/docker.git`；更多配置与参数说明见 [docker](https://atomgit.com/anydb/docker)。
+gIss1DsN_VKEwd1u3ePW7g 对于中国大陆地区的网络，可使用 AtomGit 地址 `https://atomgit.com/anydb/docker.git` 替代；有关配置选项和参数的更多信息，请参阅 [docker](https://atomgit.com/anydb/docker)。
 z24SmW2tfWaVgCCaNpgLLQ # 构建与运行
 84MNbPqybBXcVFq6tDEmOA ```bash
 ufyYxUn0X9AOLevfAVQEqA ./init.sh
@@ -1318,77 +1328,109 @@ e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features
 T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
 YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
 dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
-kIyBcBidHA-3LUzMll6P4Q ./test.sh
 j9puHgaNvpb1sY_XsgqlVw ```
-X3Ms5ThAXpn_2cNV7-Lt7g 配置文件采用 [NestedText](https://nestedtext.org/) 格式（由 [serde_nt](https://crates.io/crates/serde_nt) 解析）：
+1Wl8KlOMCiCzwM01iT4IUw # 运行测试
+efC5_zncw1H8x5EPI5pJkA 在仓库根目录运行 `./test.sh`，启用全部功能，执行常规测试并汇总失败项。开发时用 `-p` 选包、`--test` 选测试组，避免编译无关测试。末尾可加用例名片段。
+84MNbPqybBXcVFq6tDEmOA ```bash
+Cs5IKEVnJOV3k9S6LEmYwA ./test.sh -p anydb_org --test directory
+6H7sUl6NZNjxQ9nHXX5b7g ./test.sh -p anydb_valkey_server --test access --test pipeline
+lCSbgyDViHob1NYuEAtFSQ ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
+j9puHgaNvpb1sY_XsgqlVw ```
+7bHYFvzAO1f7i55gWPNzIw Valkey 的权限、命令、网络、流水线和存储用例分别在 `access`、`command`、`network`、`pipeline` 和 `storage` 下。新增用例放进对应目录，在 `main.rs` 注册模块。需要独立全局分配器的测试单独编译。
+1owuRUEvUcmcpaSslRmqfw 管理接口有独立的工作区，运行 `./app/admin/test.sh` 检查本地权限和用量读写。加入 `--all` 可同时验证真实开库、计算组和计量流程，需先构建 `anydbd`。
+vyjSnSC8i1xdfdFCjG8LtA # 配置
+xBTvkksPY9NA82DfoxxXVA 配置文件采用 [NestedText](https://nestedtext.org/) 格式，并由 [serde_nt](https://crates.io/crates/serde_nt) 解析：
 T2Jn8-IYCeAVTkPQ7bEYww ```nt
-aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
 aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+P9_CSEkaX_GMX94mFTrV6w node_id: 1
 YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
-o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
 iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
-YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
-qkFvvSfUs6k0-PdyWLksdA tls_mode: allow
+BeT2eFCsIn1Agt5sZKTUDA default_org_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+mKpcma3mCXUy9fswNbUXBw pg:
+W8yUDRXuszg9G69q5j6DNA enabled: true
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+eniyG8TaIg7_lgRJYq2EbA mariadb:
+IoJzI4MzpfR9sp4Gc63b6w enabled: false
+s6RvaAmAKpXyqsXvU_LaSw oracle:
+IoJzI4MzpfR9sp4Gc63b6w enabled: false
+cf_UQnR0iobUTMTfzamh0A valkey:
+W8yUDRXuszg9G69q5j6DNA enabled: true
+O2_tXvxeobd0QA66EsCAmw plain_listen: 127.0.0.1:6379
+uj6hDdZ_yftzazwY9p8OeA inline_value_max_byte: 1024
 Jqpqyk8DRlyfvxQ5WlwIqg tikv:
 zTszHW7V5t-0cc154jro6A pd_endpoint_li: 127.0.0.1:2379
 j9puHgaNvpb1sY_XsgqlVw ```
-FjTmCUv_dLXuYCIZwZSIjQ `keyspace`：API v2 Keyspace 名称。
-GHPzmvZdzaCjue7ROUgpGQ `auto_create_keyspace`：Keyspace 缺失时是否通过 PD 自动创建。
-uq_BhCSn4x_vvD9cPzVu7g `worker_core_cnt`：工作核数量，另外自动分配 1 个基础设施核负责 CDC 与 GC。
-rFDNql4OF25KuFNRf48wQA `plain_listen`：明文服务监听地址。
-tfq-d9sp9wZT-tIpCJQDjw `admin_listen`：管理端与监控指标监听地址。
-dxUItOJ4sgn5bkc55bXSQA `default_tenant_timeout`：新建租户默认超时模板（毫秒，`0` 表示不限制）。
-kg6hONaKqqvalH2b9DbUQQ `tls_mode`：传输安全模式，支持 `disabled`、`allow`、`require`。
-gI_mUnd2mzYNIx8S1SPOgQ `tikv.pd_endpoint_li`：逗号分隔的 PD 节点地址列表。
-LaUaFT1rufnGFyHrPsyx2Q 性能压测与对比结果见 [bench](https://atomgit.com/anydb/bench)。
-@README.md/en/BaeYmQUMkXbDERNhJ9t9Kw
+CEQkfNwTJS96DRHESBCRUQ `keyspace_prefix`：各引擎共用的 API v2 键空间前缀。
+QjCAcB-Mem7UH5Kz5PEehw `node_id`：全局唯一的计算节点编号。
+s6mk55k7YvUIjwRDZne0IA `auto_create_keyspace`：若键空间不存在，是否通过 PD 自动创建。
+gfYhA18WwKoIEC6oAN04Lg `worker_core_cnt`：工作核心数。系统会自动额外分配一个基础设施核心用于 CDC 和 GC。
+NIp58BtatVmmXJnsiAKWjA `admin_listen`：管理界面和监控指标的监听地址。
+Ihinjv0TvG-xkmzO-zuUDQ `default_org_timeout`：新创建组织默认的超时模板，单位为毫秒（`0` 表示无限制）。
+hFT_nKifOKqD7Uuwoz4mYA `tls_mode`：传输安全模式；支持 `disabled`、`allow` 和 `require`，后两者需要同时配置 `tls_cert` 与 `tls_key`。
+phGnaJ8rKp03Xc-Bbb2skw `pg`、`mariadb`、`oracle`、`valkey`：各引擎独立配置节，`enabled` 控制监听开关，`plain_listen` 配置明文监听地址。
+Uw3om10ZKXQJ4cU9jdHYKQ `valkey.inline_value_max_byte`：值内联保存上限，超过后转入分块路径。
+c-qm3kPVxXiYj-AiIpz9uQ `tikv.pd_endpoint_li`：PD 节点地址的逗号分隔列表。
+IQdTYvtcJtq-KaDItFJwsw 有关性能压力测试和对比结果，请参阅 [bench](https://atomgit.com/anydb/bench)。
+@README.md/en/-eiRcNNHEM4kswcPo2vCGQ
 pFtNChM_WYM5dmxoNSb14A # AnyDB
--KTMgOgBgObdD_EApUfh7Q AnyDB is a distributed, multi-protocol database written entirely in Rust. Built on the [TiKV](https://github.com/tikv/tikv) key-value store and lock-free per-core scheduling, it is natively compatible with four protocols: PostgreSQL (PG), MariaDB (MySQL), Oracle (IvorySQL), and Valkey (Redis).
-q5U1zpIL0OvXk7j0bpWAMw It consolidates multiple protocols onto a single distributed storage, multi-tenancy, and metering foundation, eliminating the need to maintain separate clusters for different engines. It also supports smooth horizontal scaling up to the tens-of-millions scale and can host millions of idle connections.
-5Frg_O8CBeEfcNEb-lCeHQ In addition to running as a standalone primary database, AnyDB can be attached directly as a replica of an existing PostgreSQL (PG), MariaDB (MySQL), Oracle, or Valkey (Redis) primary database for offsite backup, read-only analytics offloading, and incremental migration.
+O-GHGmpCSgugPz6tin5Qqg AnyDB is a fully Rust-written distributed multi-protocol database. It is built on top of [TiKV](https://github.com/tikv/tikv) key
+emfJUfVCuOXYApndAdHNHw It consolidates multiple protocols onto a unified foundation of distributed storage, multi-tenancy, and usage metering, eliminating the need to maintain separate clusters for each engine. It supports smooth horizontal scaling to tens-of-millions scale and can sustain millions of idle connections.
+JeGItfX5L7w71M8Uwmq_uQ Beyond running as a standalone primary database, AnyDB can also be mounted directly as a replica of an existing PostgreSQL (PG) or Valkey (Redis) primary for off-site backup, read-only analytics offloading, and incremental migration. Equivalent capabilities for MariaDB and Oracle remain on the roadmap.
 0DCwu9UJrEN-qgx8a1mZ4Q # Protocol Support
-ckg5sQyM0aqyRE0p9HNIbg All protocols are enabled on the server by default and can be selectively included using Cargo feature flags. Each protocol listens on a separate port and isolates its own Keyspace using a configurable prefix, allowing a single TiKV cluster to host multiple AnyDB instances without interference.
-sG290IeN-TnoE4kd-q3--Q | Protocol | Default Port | Feature Flag | Compatibility and Replication Scope |
-VpOMimSEcRsp8BfVx2A5mw | PostgreSQL(PG) | `5432` | `pg` | PostgreSQL 19 protocol and bidirectional logical replication via `pgoutput` |
-p2uVuE_QR31esQ0J386VIg | MariaDB(MySQL) | `3306` | `mariadb` | MariaDB 11.8 protocol and bidirectional Binlog replication |
-PnmG-lOcuPgyLquxqGdNkA | Oracle(IvorySQL) | `1521` | `oracle` | Semantics based on [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS protocol, and logical change streams |
-IjoIId2G6amY0RHsSo1jMA | Valkey(Redis) | `6379` | `valkey` | Valkey 9.2 protocol (RESP2 by default, with RESP3 upgrade via `HELLO 3`), Lua 5.1/Function (RESP2 by default, with RESP3 enabled via `setresp(3)`), and `PSYNC2`/AOF replication |
-_YhbGOTHvxErB9MoS2QR7w End-to-end regression tests covering core workflow compatibility with open-source applications and administration tools are available in [compat](https://atomgit.com/anydb/compat).
-WkRmsWfP5dnusC_md9gnXg # Replicas and Offsite Backup
-u-kzBnrN4Awyqi0qfiZoFQ By ingesting each protocol's native replication stream, AnyDB can synchronize data as a replica without modifying existing primary databases or application code:
-pbqG1aDDLC2nfnkw0-2TBg Offsite disaster recovery backup: subscribe to changes from an upstream primary across data centers and persist them centrally in the same TiKV cluster.
-1jYq33xgqXCzzcABqACg7w Read-only and reporting offloading: handle read-only business queries, statistical exports, and backup pulls to reduce load on the source primary.
-Nc_3hte2ZrwTe8XMa465NA Bidirectional loop prevention and phased cutover: use transaction origin identifiers to prevent replication loops, with support for dual-write comparisons and cutover drills during migration.
+vVLqxCW2l0j0tqR_hnK43w PostgreSQL and Valkey are enabled by default on the server side and can be trimmed via Cargo feature flags as needed. MariaDB and Oracle are not part of the default feature set and must be explicitly enabled. Each protocol listens on its own port and isolates its dedicated keyspace through a configurable prefix, allowing a single TiKV cluster to host multiple AnyDB instances without interference.
+7VJzTLa6RM2BsPL92xYL_g | Protocol | Default Port | Feature Flag | Default State | Compatibility & Replication Scope |
+0ptJYswz_AkP4aqWLy2vdQ | PostgreSQL(PG) | `5432` | `pg` | Enabled | PostgreSQL 19 protocol and `pgoutput`-based bidirectional logical replication |
+oUWrlAScujmLxqCHVKRpdQ | Valkey(Redis) | `6379` | `valkey` | Enabled | Valkey 9.2 protocol (RESP2 by default, upgraded to RESP3 via `HELLO 3`), Lua 5.1/functions (RESP2 by default, RESP3 enabled via `setresp(3)`) and `PSYNC2`/AOF replication |
+FHBLxS0qsFX2NnxTta5FLA | MariaDB(MySQL) | `3306` | `mariadb` | Disabled, Roadmap | MariaDB 13.2 protocol and bidirectional Binlog replication |
+2kKKpP5_KlFpXG0_YcZNzw | Oracle(IvorySQL) | `1521` | `oracle` | Disabled, Roadmap | [IvorySQL](https://github.com/IvorySQL/IvorySQL)-based semantics, TNS protocol, and logical change streams |
+yRUZBCwD-4M_KYCYLRlBww End-to-end regression tests covering compatibility with core workflows of open-source applications and management tools; see [compat](https://atomgit.com/anydb/compat) for details.
+slInOpOOdPwKjRG95Ps9Hg # Replication & Off-Site Backup
+QQ5AJPCOwyfo-UqlTpD8nA By ingesting the native replication streams of each protocol, AnyDB can synchronize data as a replica without modifying existing primary databases or application code:
+0ujmNNgwlB_d0i9z77ZEYw Off-site disaster recovery: Subscribe to changes from upstream primaries across data centers and persist them centrally to the same TiKV cluster.
+h3Ory4r0gc8iNlnu6MKS9Q Read-only and reporting offload: Handle read-only business queries, statistics exports, and backup pulls to reduce load on the source primary.
+sTVb2gFEPr4-pzF5qK2JCg Bidirectional loop prevention and phased cutover: Use transaction origin identifiers to prevent replication loops, supporting dual-write comparison and cutover drills during migration.
 nhlTWpuq4rZSgqLPCMrtxQ # Multi-Tenancy and Governance
-ir3hZs-QibGARC162X8ALA Tenant and database isolation: supports `u64` tenant identifiers and `u64` database identifiers. An idle tenant consumes only about 1 KB of metadata and is not allocated dedicated threads or empty Regions.
-jlsEnGdSdAAuGLxT_XedeQ Connection scheduling and dehydration: implements per-core pinning and lock-free network event loops using [hio](https://crates.io/crates/hio). Idle connection state can be dehydrated and parked to keep the memory floor under control.
-U3M_SkhjX53ImsABNs1nfg Four-level timeout governance: the smallest nonzero value across the tenant, database, user, and session levels is used as the timeout limit, providing uniform constraints on slow queries and long-running transactions.
-YwP8M4X_R6unxYOeAdwhzQ Usage metering and cost allocation: provides real-time statistics on reads and writes, compute, and storage usage by tenant, database, and user, making it easy to build a multi-tenant billing system.
-yNb9VK9EyCtGaEkudGPIVQ # Massive-Scale Containers and Chinese Word Segmentation
-_JXNeo2hMcySF0gaLi0Qxw Storage for hundreds of millions of containers: Hash, Set, ZSet, List, Stream, and Bitmap containers in Valkey (Redis) are split into versioned subkeys and stored in TiKV. Large containers are deleted through version switching combined with asynchronous background cleanup, while wakeups for blocking queues are driven by change streams and inter-core notifications.
-GGu0nFVDfLSRWUJ_6pcUPg Chinese word segmentation and full-text search: SQL full-text search and Valkey Search both use [mcut](https://crates.io/crates/mcut) for Chinese word segmentation and [lexf](https://crates.io/crates/lexf) for word-form normalization to build inverted indexes.
+SkQcF1YrNKbPE7hyumL1xQ Organization and database isolation: Supports `u64` organization identifiers and `u64` database identifiers. An idle organization consumes only about 1 KB of metadata and does not allocate dedicated threads or empty Regions.
+reaBZZg7awxu19P2Mhmt5w Connection scheduling and state dehydration: Per-core binding and lock-free network event loops are implemented via [hio](https://crates.io/crates/hio). Idle connection state can be dehydrated and suspended to keep the memory baseline within reasonable bounds.
+wOcSdIVruFXLcoSxrnmQ4g Four-level timeout governance: The smallest non-zero value across organization, database, user, and session levels serves as the timeout ceiling, imposing a uniform constraint on slow queries and long-running transactions.
+zG2gt8PRqs3ipMk3jPrqvg Usage metering and cost allocation: Read/write, compute, and storage usage are tracked in real time per organization, database, and user, facilitating multi-organization billing systems.
+FRtQWXf3hhtsPSXfXC_-yw # Ultra-Large Containers & Chinese Word Segmentation
+ooZrFo2cIGJH9w_kvT_PRg Hundreds-of-millions-scale container storage: Hash, Set, ZSet, List, Stream, and Bitmap containers in Valkey (Redis) are split into versioned sub-keys and stored in TiKV. Large containers are deleted via version switching combined with asynchronous background cleanup, while blocking-queue wakeups are driven by change streams and inter-core notifications.
+bhnT-fmqeJNSv4GU5CBrqA Chinese word segmentation and full-text search: Both SQL full-text search and Valkey Search use [mcut](https://crates.io/crates/mcut) for Chinese word segmentation and [lexf](https://crates.io/crates/lexf) for lemmatization to build inverted indexes.
+VOqjTkDK_3ZZ5sQnKaYrkw # Roadmap: MariaDB & Oracle
+_9ZnUdcE0T22xlJVkXLgYg The user-facing delivery scope for this phase includes PostgreSQL, Valkey, and shared infrastructure. The protocols, dialects, system views, replication, and compatibility suites for MariaDB and Oracle remain in the codebase and regression test gates but are not included in the default distribution:
+k790IcW43bwkzh9cTnUTVA The default Cargo features for `app/srv` and `app/embed` include only `pg`, `valkey`, `builtin_all`, and `pg_abi`; building MariaDB or Oracle requires explicitly enabling the `mariadb` or `oracle` feature.
+7q7nSFY7SH1o1uy4Sqq7TQ Container and local development configurations default `mariadb.enabled` and `oracle.enabled` to `false`; dedicated integration profiles can re-enable them.
+IJBWlnSt7PFnwoiYxltv8g Related task cards are located under `issue/next/`, grouped by categories such as compatibility suites, administration, replication, ecosystem applications, and performance. No parallel development tracks have been assigned to them on the current mainline.
+Uc29__tv1-mCPWsi8hqvSA `./test.sh` and `./sh/clippy.sh` still use `--all-features`, so existing tests for both engines remain as regression test gates rather than current acceptance criteria.
+pBxce6VDRtwyYWpoZjkWeg To re-enable them, P0/P1 backlog items for PostgreSQL, Valkey, and shared infrastructure must first be completed, at least one reproducible real-application acceptance path must be provided, and it must be confirmed that they will not again contend for shared executors or protocol paths.
 e5QSxt0CfYUJNO7txhyywQ # Module Structure
 yY87aF66koAtTLVYnr21fA | Directory | Responsibilities |
-ZmIEHrkJ0cTcoGnS0K1keQ | `core/` | Protocol-agnostic types, arithmetic coding, tuple serialization, and vectorized expression evaluation |
-5bFBpKsolb_4A_Qt5bESvg | `codec/` | Binary encoding and code generation tools |
-7jfzpZsT2m7qjVS2ffvXOw | `kv/` | TiKV gRPC transport layer, flow control, Keyspace handles, and transaction coordination |
-p0Bm-Cs396pDCXxxUS0ehQ | `engine/` | Catalog metadata, AutoID, indexes, transactional storage, online DDL, partitioning, and full-text search |
-Bb-a0PQ5KDcVBxs0yF6WnQ | `pg/` | PostgreSQL wire protocol, network ingress, SPI, logical replication, and server |
-jS0076u6a0RDUPlc-xx_6w | `sql/` | SQL parsing, optimizer, execution plan generation, system views, procedural languages, and triggers |
-C_DTjr2QRfeRb4Rb33zlaA | `plugin/` | Built-in extension plugins and PG C ABI compatibility adapters |
-OdeZcHPKLvZoZesRXvnNxg | `app/` | Embedded runtime, service daemon, and command-line tools |
-7kXYSzffnD_yGt_y8jI2UA | `tests/` | Core compatibility evaluations and end-to-end validation test cases |
-XFiJ_0nYVkEb6kYa4aTXlg # Quick Start with Containers
-k_VUsgTz3y4uzIckh8Dysg Clone the standalone [AnyDB container deployment repository](https://github.com/anydb-run/docker) to spin up a demo cluster or a local development environment with a built-in console in one click:
+gRE4Cc_cp4ZbOCmpBXEDtA | `core/` | Protocol-agnostic types, frame encoding/decoding, arithmetic coding, tuple serialization, full-text infrastructure, and vectorized expression evaluation |
+HEVkUmHCoy5Hk8dnpFL3ww | `net/` | Cross-protocol shared network primitives and listener assembly |
+6r-_ZkBm_fsNg__63H_LOg | `kv/` | TiKV gRPC transport layer, coprocessors, flow control, Keyspace handles, and transaction coordination |
+sQaj1gNhB8sVcCjvuj28mQ | `engine/` | Catalog metadata, AutoID, indexes, transactional storage, online DDL, partitioning, full-text search, organization catalog, usage metering, and change data capture |
+MNuGuUIbdCwxnQv9jfN92A | `sql/` | SQL dialects, intermediate representation, plan optimization, executor, virtual machine, and triggers |
+3mLzFm6oCuNcwjUAI-JR5w | `db/pg/` | PostgreSQL protocol, parsing, binding, network access, engine, system views, and logical replication |
+GPgWk1jhcQ-ueZE0D5WHvA | `db/valkey/` | Valkey protocol, storage, server, replication, queues, Lua, JSON, and search |
+X6TYw_dDsoPqcf2haEbbDg | `db/mariadb/`, `db/oracle/` | MariaDB and Oracle protocols and implementations on the roadmap |
+TgPot1WqarzMcHITAKxgtQ | `plugin/` | Built-in extension plugins and PG C ABI-compatible adapters |
+AkgQfO3qWMlYM4CZqD818Q | `app/` | Embedded runtime, service daemons, management interfaces, and command-line tools |
+oRg30f0Z-sLiV6FmBDCBOg | `dev/` | Test doubles and development helper runtimes |
+jrvlMMS3qxCOkQHrJBjZ9Q | `tests/` | Core compatibility assessments and end-to-end validation test cases |
+lIyp2IPMi0RjY3_BA2VKuQ # Quick start with containers
+beDdwH2RpMv3yyW_EBSZqg Clone the standalone [AnyDB container deployment repository](https://github.com/anydb-run/docker) to launch a demo cluster or a local development environment with a built-in console in a single step:
 84MNbPqybBXcVFq6tDEmOA ```bash
 PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 TtskSdO_DXg2IjHFfNx72g cd anydb-docker
-WMoum7U00s2theVKTvJyBw # Minimal core cluster (data persistence mounted at ./data/pd and ./data/tikv)
+K-HKT8uk3NcJE8XU_RhOug # Minimal core cluster (data persisted to ./data/pd and ./data/tikv)
 JQStmj1w9HCmGJ62DxSefQ ./up.js
-0iMza2rD2xAHh-tyx9qHsg # Or launch the one-click local dev environment with passwordless pgAdmin 4 and phpMyAdmin console
+eHr5MZlROEoqf41E5RIMJw # Or launch via the one-click local development environment, which includes password-free pgAdmin 4 and phpMyAdmin consoles
 REhIfE_7dLe1vXWFpAOndA ./dev.js
 j9puHgaNvpb1sY_XsgqlVw ```
-8_HSZibVbFKWVDou0OSWjA For networks in mainland China, you can use the AtomGit URL `https://atomgit.com/anydb/docker.git` instead; see [docker](https://atomgit.com/anydb/docker) for more information on configuration options and parameters.
+gIss1DsN_VKEwd1u3ePW7g For networks in mainland China, you can use the AtomGit address `https://atomgit.com/anydb/docker.git` instead; for more information about configuration options and parameters, see [docker](https://atomgit.com/anydb/docker).
 z24SmW2tfWaVgCCaNpgLLQ # Building and Running
 84MNbPqybBXcVFq6tDEmOA ```bash
 ufyYxUn0X9AOLevfAVQEqA ./init.sh
@@ -1397,29 +1439,51 @@ e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features
 T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
 YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
 dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
-kIyBcBidHA-3LUzMll6P4Q ./test.sh
 j9puHgaNvpb1sY_XsgqlVw ```
-X3Ms5ThAXpn_2cNV7-Lt7g Configuration files use the [NestedText](https://nestedtext.org/) format and are parsed by [serde_nt](https://crates.io/crates/serde_nt):
+1Wl8KlOMCiCzwM01iT4IUw # Run tests
+efC5_zncw1H8x5EPI5pJkA Run `./test.sh` in the repository root to enable all features, run regular tests, and summarize failures. During development, use `-p` to select packages and `--test` to select test groups, avoiding compiling unrelated tests. You can append a test case name fragment at the end.
+84MNbPqybBXcVFq6tDEmOA ```bash
+Cs5IKEVnJOV3k9S6LEmYwA ./test.sh -p anydb_org --test directory
+6H7sUl6NZNjxQ9nHXX5b7g ./test.sh -p anydb_valkey_server --test access --test pipeline
+lCSbgyDViHob1NYuEAtFSQ ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
+j9puHgaNvpb1sY_XsgqlVw ```
+7bHYFvzAO1f7i55gWPNzIw Valkey's permission, command, network, pipeline, and storage test cases are under `access`, `command`, `network`, `pipeline`, and `storage`, respectively. Put new test cases in the corresponding directory and register the module in `main.rs`. Tests that require an independent global allocator must be compiled separately.
+1owuRUEvUcmcpaSslRmqfw The management interface has its own workspace; run `./app/admin/test.sh` to verify local permissions and usage read/write. Adding `--all` also verifies actual database creation, compute groups, and metering workflows, but you must first build `anydbd`.
+vyjSnSC8i1xdfdFCjG8LtA # Configuration
+xBTvkksPY9NA82DfoxxXVA Configuration files use the [NestedText](https://nestedtext.org/) format and are parsed by [serde_nt](https://crates.io/crates/serde_nt):
 T2Jn8-IYCeAVTkPQ7bEYww ```nt
-aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
 aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+P9_CSEkaX_GMX94mFTrV6w node_id: 1
 YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
-o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
 iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
-YPqZEuWvY1LbAQrdT4ppbg default_tenant_timeout: 0
-qkFvvSfUs6k0-PdyWLksdA tls_mode: allow
+BeT2eFCsIn1Agt5sZKTUDA default_org_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+mKpcma3mCXUy9fswNbUXBw pg:
+W8yUDRXuszg9G69q5j6DNA enabled: true
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+eniyG8TaIg7_lgRJYq2EbA mariadb:
+IoJzI4MzpfR9sp4Gc63b6w enabled: false
+s6RvaAmAKpXyqsXvU_LaSw oracle:
+IoJzI4MzpfR9sp4Gc63b6w enabled: false
+cf_UQnR0iobUTMTfzamh0A valkey:
+W8yUDRXuszg9G69q5j6DNA enabled: true
+O2_tXvxeobd0QA66EsCAmw plain_listen: 127.0.0.1:6379
+uj6hDdZ_yftzazwY9p8OeA inline_value_max_byte: 1024
 Jqpqyk8DRlyfvxQ5WlwIqg tikv:
 zTszHW7V5t-0cc154jro6A pd_endpoint_li: 127.0.0.1:2379
 j9puHgaNvpb1sY_XsgqlVw ```
-FjTmCUv_dLXuYCIZwZSIjQ `keyspace`: API v2 Keyspace name.
-GHPzmvZdzaCjue7ROUgpGQ `auto_create_keyspace`: whether to automatically create the Keyspace through PD if it is missing.
-uq_BhCSn4x_vvD9cPzVu7g `worker_core_cnt`: number of worker cores. One additional infrastructure core is automatically allocated for CDC and GC.
-rFDNql4OF25KuFNRf48wQA `plain_listen`: listening address for plaintext services.
-tfq-d9sp9wZT-tIpCJQDjw `admin_listen`: listening address for the administration interface and monitoring metrics.
-dxUItOJ4sgn5bkc55bXSQA `default_tenant_timeout`: default timeout template for newly created tenants, in milliseconds (`0` means no limit).
-kg6hONaKqqvalH2b9DbUQQ `tls_mode`: transport security mode; supports `disabled`, `allow`, and `require`.
-gI_mUnd2mzYNIx8S1SPOgQ `tikv.pd_endpoint_li`: comma-separated list of PD node addresses.
-LaUaFT1rufnGFyHrPsyx2Q See [bench](https://atomgit.com/anydb/bench) for performance stress tests and comparative results.
+CEQkfNwTJS96DRHESBCRUQ `keyspace_prefix`: The API v2 keyspace prefix shared by all engines.
+QjCAcB-Mem7UH5Kz5PEehw `node_id`: A globally unique compute node identifier.
+s6mk55k7YvUIjwRDZne0IA `auto_create_keyspace`: Whether to automatically create the keyspace via PD if it does not exist.
+gfYhA18WwKoIEC6oAN04Lg `worker_core_cnt`: The number of worker cores. The system automatically allocates an additional infrastructure core for CDC and GC.
+NIp58BtatVmmXJnsiAKWjA `admin_listen`: The listen address for the management interface and monitoring metrics.
+Ihinjv0TvG-xkmzO-zuUDQ `default_org_timeout`: The default timeout template for newly created organizations, in milliseconds (`0` means unlimited).
+hFT_nKifOKqD7Uuwoz4mYA `tls_mode`: The transport security mode; supports `disabled`, `allow`, and `require`, and the latter two require both `tls_cert` and `tls_key` to be configured.
+phGnaJ8rKp03Xc-Bbb2skw `pg`, `mariadb`, `oracle`, `valkey`: Independent configuration sections for each engine; `enabled` controls whether the listener is enabled, and `plain_listen` configures the plaintext listen address.
+Uw3om10ZKXQJ4cU9jdHYKQ `valkey.inline_value_max_byte`: The maximum size for inlining values; values exceeding this limit go to the chunked path.
+c-qm3kPVxXiYj-AiIpz9uQ `tikv.pd_endpoint_li`: A comma-separated list of PD node addresses.
+IQdTYvtcJtq-KaDItFJwsw For performance stress test and comparison results, see [bench](https://atomgit.com/anydb/bench).
 @README.md/eo/u4PoT5IJnAVQhXTsF3yDfA
 pFtNChM_WYM5dmxoNSb14A # AnyDB
 -KTMgOgBgObdD_EApUfh7Q AnyDB estas distribuita multaprotoza databazo skribita en pura Rust, konstruita sur la [TiKV](https://github.com/tikv/tikv) ŝlosvalora stokado kaj senbariera ĉiu-kerne disponado, kaj nate kompatas kvar protokolojn: PostgreSQL(PG), MariaDB(MySQL), Oracle(IvorySQL) kaj Valkey(Redis).

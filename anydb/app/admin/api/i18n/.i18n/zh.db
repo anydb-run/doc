@@ -1,24 +1,160 @@
-$t0OPy-xWBZQB0pz8uAHC_A
+$ghQUSQk8UfaMfltneAFfJA
 id7aolp6hCcFkWzYmkWIkQ # AnyDB 组织管理接口
-qBMnlugnuVepfG1yDxuwtw 通过 [hivk](https://docs.rs/hivk/) 连接管理库和计费库。平台配置计算组，组织管理员给数据库用户分组，财务程序只读本组织的用量。
-d74d6gKQyP_dpp3IBGr0Xg 连接配置直接使用 `hivk::Conf`。Linux 默认启用 `io_uring`。如需由应用选择后端，关闭本库的默认特性，并在应用中启用所需的 [hio](https://docs.rs/hio/) 后端。
-f-Fb9ko0qTOAGFGEWZfgTQ 这里的组织号来自当前 AnyDB 来源。软件厂商的下游站点可独立分配本地组织号，后台须根据开通回执核对两者。站内用户可加入多个组织，项目属于组织，数据库属于项目。项目成员通过 base0 查询获授权的项目，不持有组织级密码。
-mkHBVXrZNgwPniXCcVo4Rw # 查看本组织每个数据库的用量
-TXUwxfYaAHUfyOYwaV62lQ 按 UTC 自然月读取。下例用环境变量提供只读密码，列出组织 42 在 2026 年 12 月已登记的数据库。
+5fUJIpNNb164zxSNIEZTpw 复用 [hivk](https://docs.rs/hivk/) 的密码连接。平台管理组织、开库和分组。组织通过独立的只读凭据查有效组、每个数据库的用量和金额。组织管理员可自主建库、管理本组织用户与数据库准入。
+aswHBJoWX-3bToGLfofTRg # 创建数据库
+g_M7K0QvouHMwAsMGasLOA 部署时分配来源号。来源内的绑定号对应一个业务组织。先调用 `ensure_org` 获取引擎组织号，保存后续回执时核对该编号。不要把站内组织号直接用于分组或查账。
+q1LuR6f8ppCFlHjOQ82Iqg 以下示例在系统端口开库，用专属登录连接业务端口并选择逻辑库 7。运行前设置 `SYS_PASSWORD` 和 `DB_PASSWORD`。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+bPIaTzFOhC1OSy0Jb1WPTw use std::env;
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+gO955NmrgLwJo6da8i9skg DbRequest, DirectoryExt, connect,
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+3sVw8xISlsJ2p073gOMPYg valkey_verifier,
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+Pjrb-J-W3_3g9kxdFrFQ_A let sys_password = env::var("SYS_PASSWORD").map_err(|_| Error::Credential)?;
+q2xi24dDd6uSOQ07to6x1Q let password = env::var("DB_PASSWORD").map_err(|_| Error::Credential)?;
+PODoh7ttvAbcxpJrXS7FEQ let mut sys = Conf::new();
+KOJYTlnGJsoCdTZIg8ty5g sys.addr("127.0.0.1", 6380);
+CRTXPqe4ZCfHJELgPd1iIQ let client = connect(sys, "default", sys_password.as_bytes()).await?;
+3NoXYVNyX-eSQe7hKJZFQg let org = client.ensure_org(17, 42).await?;
+fUmuYwvtLln5j3dVPnp22w let request = DbRequest {
+Ka-v9Z67AOuK8Y593R7X2A source: 17,
+LOD1UB1umrE_yYKyPNbqFA namespace: 0,
+uKACAv7UiP1pbOO01LHEmg binding: 42,
+oRhlN2JaWow7ZBM-QCHfsg ticket: 8,
+cq1m3UBpYecJEACg5VzX_Q engine: "valkey",
+KfTLQUNiiXMP5nnYbDJrsw name: "orders",
+kwjwLpBwD5NrLIiYE2E3nQ let verifier = valkey_verifier(password.as_bytes())?;
+oEvnb9tMH5n0MduqlPn5pw let receipt = client.create_db(request, verifier.as_bytes()).await?;
+vJQHzR1Uh7vwnyxbw5XbHA if receipt.org != org {
+grWglILpnkO7Ep8lbeNhSQ return Err(Error::Order);
+KIlFkxpgK9XUTuhpddMCrQ let mut business = Conf::new();
+lzzyFCzmVfv95XQjCqmO_w business.addr("127.0.0.1", 6379);
+RkHSofgWBaSRF1ZpiA6mgA let db = receipt
+edssE13cM1EK-kveeuq0YQ .connect_valkey(business, password.as_bytes())
+bjV-xUabXpSLx3Gc8w-l5g .await?;
+QxH16ZqaDRODgVpbo5cmHA db.select_db(7).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+3J5Vuxujm93R6bxGdbn_Yw 同一组织、命名空间和引擎内的展示名唯一。空间 0 为默认值。不同项目或用户可以分配不同空间，创建同名库。空间号不授予数据权限。
+PXCb8sf8zoqFGW93j62q9w 每次新建使用新票号。断线后以原参数和原校验串重试，服务端返回同一个库。使用 `get_org(17, 42)` 查询原组织号，使用 `get_db(17, 42, 0, 8)` 查询已发布的开通记录。回执只证明已经开通，再次交付前用原请求复核。查询不会创建、恢复组织或重发登录。
+RhQqapKX-YWrlZ9InyMKtQ PostgreSQL 提交 SCRAM 校验串。连接时使用回执的 `pg_database()` 取得物理名，用户名使用 `login@org_name`。名称和编号相同的其他登录不继承权限。
+qhEqsHV1zdo0Vg_nZDGIOQ 不把平台凭据交给业务用户。命令参数、返回值和部署方式见[管理协议](https://atomgit.com/anydb/anydb/tree/main/db/valkey/admin)。
+tXbQEcya_jeZVzBxYLt17A # 停用与恢复
+LE-0o6VIMqJn05HhRo6iBA 平台调用 `client.stop_org_account(17, 42, &identity).await?` 停用绑定组织，同时冻结对应管理账号并断开旧连接；调用 `client.resume_org_account(17, 42, &identity).await?` 恢复。停用只停访问，不停止数据库进程或删除数据；用户名、密码、计算组、引擎授权、历史账单和用量保持不变。恢复前重新核验组织为启用状态，只恢复因组织停用而冻结的账号，个人撤销或停用的账号保持禁用，不会批量解禁。冻结状态记录在管理库 `account:frozen` 哈希（登录名到组织号）；只有冻结操作实际禁用了启用账号时才写入，重复冻结保留标记。恢复只在该标记匹配当前组织号时启用账号并清除标记。组织号与停用结果不一致时返回 `Error::Org`，参数为零返回 `Error::Id`；重复停用、恢复和重试结果一致。
+AwTga7hMnw8Pp8ys6es5Ww 只更新目录时仍可调用 `stop_org`、`resume_org`；独立部署的管理库和用量库账号需随后用 `freeze_org_account`、`restore_org_account` 冻结或恢复。管理账号生命周期如下，开户、轮换、撤销和删除均按持久组织号与已绑定登录名操作，登录名不生成或解析组织号：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+vXekJIxXZ1_Jc4ua6OseiQ use anydb_admin::{AdminExt, OrgIdentity, error::Result};
+75GMcBoPeRaW1D99i76AxQ async fn manage_account(admin: &hivk::Client) -> Result<()> {
+BHq_s2pSWh3IQTwC5rjRwA let identity = OrgIdentity::new(42, "tenant-reader");
+AwhhNt9h4bPI9-16p7-29A admin.open_org_account(&identity, b"first-password").await?;
+lIZoNHWAmAbbNKj-TWpxww admin.rotate_org_account(&identity, b"second-password").await?;
+EKEoF-l982-R7fUZjitHNg admin.revoke_org_account(&identity).await?;
+HWEYBQeJvruQA4VOxmZAQQ admin.delete_org_account(&identity).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+8OKu_d6PdCaFan1HLsn1fA `open_org_account` 校验组织处于启用状态后安装只读视图权限和凭据、清除旧冻结标记，并断开同名旧会话；`rotate_org_account` 仅替换已存在账号的凭据并终止旧会话，冻结中的账号保持冻结和标记；`revoke_org_account` 清除凭据、权限和冻结标记并拒绝重连；`delete_org_account` 删除账号记录和冻结标记，保留 `usage`、`bill`、`payment` 历史记录。
+O7Al4lbvIiL2wVJ5RFoiXg 组织停用时先用 `stop_org_account` 或 `stop_org` 加 `freeze_org_account` 冻结账号并断开旧连接。`restore_org_account` 和 `resume_org_account` 重新读取组织状态，只恢复 `account:frozen` 标记匹配当前组织号且保留凭据的账号；个人 `ACL SETUSER ... off` 禁用的账号、已撤销和已删除账号不会被恢复，开户、轮换和删除也不能让同名重建继承旧标记。保留的内置账号 `default`、`policy`、`platform`、`publisher`、`biller` 不能被覆盖或删除。
+Ti1caIoXCRemhzyLWDlANQ 调用成功表示状态已提交。工作核收到变更通知后终止旧连接。不同节点之间可能有传播延迟。独立部署的管理库和用量库需调用上述生命周期方法冻结和断开旧连接。
+9og2zYmKQ1_2b_pM54DYjw # 用户与授权
+81xzPfhmPBjn2TBi27o5BQ 组织管理员用 `OrgUserExt` 管理本组织用户、登录角色绑定和数据库准入。组织号取自登录身份，不接受客户端传入；示例只通过管理视图读取，不按登录名解析组织。运行示例前设置 `ORG_ADMIN_LOGIN`、`ORG_ADMIN_PASSWORD` 和 `ROLE_PASSWORD`，分别提供组织管理员登录名、密码和待轮换角色密码。
 tcViWnnpe7GAcwOmm6dJ8g ```rust
 nSw0a2_7JpcPIFsYnAIvMg use std::{
 TXwoZ-a20snlc7fx4hDduQ env,
 UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
 -5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+S7L3XMuqXVNZmp3O841R3g OrgUserExt, connect,
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+3sVw8xISlsJ2p073gOMPYg valkey_verifier,
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+m5GWVfuEpbJPoZjwgUeYKg const USER_NAME: &str = "member";
+HOdvo4LOrog05-Ncs1Pi2A const DEDICATED_USER: &str = "owner";
+G-yBv_wGgNjX3YDe25QYWA const ENGINE: &str = "valkey";
+--ZELXnHTFwTK2EGN-4n4Q const ROLE_ID: u64 = 200;
+JYLIIAatuRuCYDb80C1GTQ const DB_ID: u64 = 3;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+TMQPhNh4xs84oXomYHdXeA let login = env::var("ORG_ADMIN_LOGIN").map_err(|_| Error::Credential)?;
+BabsEoq4br7PY-32PTjb9g let admin_password = env::var("ORG_ADMIN_PASSWORD").map_err(|_| Error::Credential)?;
+T8JlHVA9vkSh9Zi9J5up9g let role_password = env::var("ROLE_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+pK38-PZEv_03xYxDdFXTnw conf.addr("127.0.0.1", 6380);
+Dlae4zts_qhyEy0P1ne3cA let admin = connect(conf, &login, admin_password.as_bytes()).await?;
+sY1lh39fIXKM7eL7eROtew let user = admin.create_user(USER_NAME, None).await?;
+Sd7ObO35XmHDgDFns5__hA let owner = admin.create_user(DEDICATED_USER, Some(DB_ID)).await?;
+51HMhIJ2Zopa9UCSeGKm7w admin.bind_user_role(user, ENGINE, ROLE_ID).await?;
+WghHyfYc-Nkcy5smfddDqA let verifier = valkey_verifier(role_password.as_bytes())?;
+jDYnQXfWlUCnAVcXhlj02A admin
+Vd6G9RukhPe-8TExM5vIog .rotate_user_credential(ENGINE, ROLE_ID, verifier.as_bytes())
+bjV-xUabXpSLx3Gc8w-l5g .await?;
+XrTDVdmp-7Gf7y4aqmG12g admin.grant_db(DB_ID, user).await?;
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+2WWZ3VH_6UVw3MyyURDcuA let (next, page) = admin.db_user_page(DB_ID, cursor).await?;
+SPAc_V33QveJe4Mm0x0xsw for row in page {
+3lRrEiq4ds-A4ER_Pibuow writeln!(
+yNzVqoPGNo8fvhaUc6NX-A stdout(),
+KyrqsxXKx6f2uuV1PY_Szg "db user {} {} {}",
+OC15-706FJ1Na-WJ_hEsjA row.user,
+rAGYNkBg0hADElFGRW-i1A row.name,
+-DnMr_TRIPIxNr_ZwQgdyA row.enabled
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+2r399Lk9IBSSv9REP31MZA let (next, page) = admin.org_user_page(cursor).await?;
+SPAc_V33QveJe4Mm0x0xsw for row in page {
+7lVqdyi8iCIyuTDKZqjIqg writeln!(stdout(), "org user {} {}", row.user, row.name)?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+yVnRYDMS9wnPn7d-xS8DwQ let user_db_li = admin.user_db_li(user).await?;
+XfbQv03fR_qyUQjOjq0TyQ let org_db_li = admin.org_db_li().await?;
+3lRrEiq4ds-A4ER_Pibuow writeln!(
+yNzVqoPGNo8fvhaUc6NX-A stdout(),
+Ij8U_23dtRTSm-BRx5yyEA "dedicated {owner} user dbs {user_db_li:?} org dbs {org_db_li:?}"
+cECDt-WHc_ID40i0WpjMFA admin.revoke_db(DB_ID, user).await?;
+vZ2DCvTGZYPau9hkbsk3iQ admin.stop_user(user).await?;
+4vw7z31rLcK9v005A4IsZw admin.resume_user(user).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+t3XbsjW5__LOfnjKrW0CYQ `create_user(name, dedicated_db)` 返回稳定的正整数用户号。同名同专属库重试返回同一用户号；`Some(db)` 表示该用户是此库的默认用户，同名但专属库不同返回 `USEREXISTS`。`bind_user_role(user, engine, role)` 绑定已有登录角色；同一对绑定重放幂等，角色已绑定其他用户返回 `BINDING`，角色不存在返回 `NOROLE`，角色不可登录返回 `NOPERM`。`rotate_user_credential(engine, role, verifier)` 替换校验串并使该角色旧会话失效。`grant_db(db, user)` 与 `revoke_db(db, user)` 幂等更新数据库准入；库或用户不属于本组织时，授权返回 `NODB` 或 `NOUSER`，撤销只清理本组织索引，跨组织编号不会生效。
+mFFWwDJxVHz-NiPDOmajaQ `stop_user(user)` 只禁用该用户，不改写组织记录，不删除绑定和准入，并断开该用户现有会话；`resume_user(user)` 重新启用。停用最后一个有效组织管理员返回 `NOPERM`，组织停用期间用户与授权写操作返回 `NOPERM`。
+AQ-pSzJjZizqwnUQ5jL7Ng 命令对应关系：`create_user` 调用 `ANYDB.USER.CREATE <用户显示名> [专属库号]`，`bind_user_role` 调用 `ANYDB.USER.BIND <用户号> <引擎> <角色号>`，`rotate_user_credential` 调用 `ANYDB.USER.ROTATE <引擎> <角色号> <校验串>`，`stop_user` 与 `resume_user` 调用 `ANYDB.USER.STOP <用户号>` 与 `ANYDB.USER.RESUME <用户号>`，`grant_db` 与 `revoke_db` 调用 `ANYDB.DB.GRANT <库号> <用户号>` 与 `ANYDB.DB.REVOKE <库号> <用户号>`。组织号始终取自服务端认证身份，用户、角色和数据库解析仅限本组织，跨组织编号按不存在或空操作处理。
+5SqvCjDDghQNUvdjMOErpg 分页读取：`db_user_page(db, cursor)` 读取 `db:<库号>:user` 视图，列出库授权用户；`user_db_page(user, cursor)` 读取 `user:<用户号>:db` 视图，列出用户授权数据库；`org_user_page(cursor)` 与 `org_db_page(cursor)` 读取当前认证组织的用户与数据库。游标从 0 开始，返回 0 表示结束。`db_user_li`、`user_db_li`、`org_user_li` 与 `org_db_li` 汇总全部分页并按编号去重。`user_db_page` 与 `user_db_li` 可能返回已停用库的空字段占位行，其 `status` 为 `Retired`。
+zEdyPo_TYFOozm1N4cQpuw 游标绑定组织身份与视图名，篡改或跨组织游标会被服务端拒绝；汇总方法检测到游标未前进返回 `Error::Row`，同一编号分页内容变化返回 `Error::RowConflict`。普通扫描不保证跨页快照一致，需要完整清单时使用汇总方法。
+ijROYdQgYSbLtjSe4dfuTQ 客户端在发送前校验正整数编号、用户显示名（1 到 128 字节、不含 `@` 和控制字符且首尾无空白）、引擎名 `pg`/`mariadb`/`oracle`/`valkey`（忽略大小写）和 1 到 1024 字节的校验串，失败返回 `Error::Id`、`Error::Engine`、`Error::Verifier` 或 `Error::UserName`；视图行字段异常返回 `Error::Row`。
+Oxwit0bUOEmyyzCZFLb6tg 服务端拒绝通过 `Error::Valkey` 返回并保留错误码，例如 `NOPERM`、`NOUSER`、`USEREXISTS`、`BINDING`、`NOROLE`、`NODB`、`OWNED`、`RETIRED`、`NAMEINUSE` 与 `TRYAGAIN`。跨组织读取、越权管理命令、最后管理员停用和停用组织操作会直接失败，调用方不得当作成功继续。
+WGNiYV91zaw7-OVQisktfg 用户号、库号和组织号是稳定标识，授权与视图按编号关联。同名重建数据库或使用同名登录绑定到新的组织会得到新编号，不继承旧编号的登录绑定、数据库准入、凭据、管理账号冻结标记、用量与账单；用户创建按相同名称与专属库幂等返回原用户号，名称相同但属性不同返回 `USEREXISTS`。历史记录保留在原编号下，接入方应保存并使用编号。
+rOIKFRw_5BTmimc97xXyNQ # 计算组
+quGPEj-O6IpVfI80uORu8A 平台用 `GroupExt::init` 补齐初始配置。组 1 默认 1000 毫秒，组 2 默认 30000 毫秒。只统计语句或命令实际消耗的 CPU 时间。
+DvlklNKHJ4tz7Hq-nNvxrQ `GroupExt` 提供 `set_group`、`grant_group`、`revoke_group`、`add_user_group` 和 `remove_user_group`。平台调用前先校验组织与用户归属。组号必须为正整数且已由平台配置，单次 CPU 上限必须为正数；未授权组织选择计算组返回 `Error::NotGranted`，未知组返回 `Error::Group`，无效上限返回 `Error::Budget`。组名和价格由接入方维护。
+1nI7ASpbyYQSo6EBUE817A 平台用 `AdminExt::set_policy_password` 安装策略只读凭据。服务通过 `connect_policy(&socket, password)` 连接后调用 `cpu_ms(Some((42, 7)))`，按组织授权与用户选择的交集返回最大单次 CPU 上限，空交集使用默认组。策略账号只允许执行只读求值，不能读取组织、用户或用量视图，也不能改组或写入。组织侧分组管理使用已认证的组织管理身份调用 `ANYDB.GROUP.ADD <组号> <用户号>` 与 `ANYDB.GROUP.REMOVE <组号> <用户号>`，仅能修改本组织已获授权的组。各身份不可互换，凭据轮换会断开旧连接。
+2oWEwdqpXG0c_hm3acamUQ # 查看组织用量
+cA3tzayqA5Qh5O93F0r2MQ 平台用 `AdminExt::open_org_account(&OrgIdentity::new(org_id, login), password)` 按持久组织号与已绑定登录开户并安装组织视图只读凭据，后续用 `rotate_org_account`、`revoke_org_account`、`delete_org_account` 轮换、撤销或删除。账号名由调用方给出，不包含也不解析组织号；组织号始终保存在服务端目录的角色与用户绑定中。下例读取 UTC 自然月的数据库清单，环境变量 `ANYDB_ORG_ID`、`ANYDB_ORG_LOGIN` 和 `ANYDB_ORG_PASSWORD` 分别提供目录核实的组织号、登录名和只读密码。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+3ERLOY2rsR3nTK5D7f1lUQ OrgIdentity,
 FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
 2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
 BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
 W4WbrbP74Zls32eBcKpA9Q #[hio::main]
 rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
-4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+DjuZTuwPpAs3jvwjGC_WZA let org_id = env::var("ANYDB_ORG_ID")
+iRPpo8WXlBCAvCdo78lblQ .map_err(|_| Error::Id)?
+9dEUUYbi_c2g_ud2AKy6Jg .parse::<u64>()
+gCLA8uF1-qxb1Ao4-tfyxA .map_err(|_| Error::Id)?;
+JZf0Zo7h6BhGayeoroMdbw let login = env::var("ANYDB_ORG_LOGIN").map_err(|_| Error::Credential)?;
+UWw8sf76KuKqoXXVWkIbRg let password = env::var("ANYDB_ORG_PASSWORD").map_err(|_| Error::Credential)?;
 43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
 LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
-62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+qyCSJl-67A1mbjoWtMJnlA let org = Reader::connect(conf, OrgIdentity::new(org_id, login), password.as_bytes()).await?;
 VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
 PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
 -c35nVj2aOo5uG3I6VVBsA user: None,
@@ -32,44 +168,187 @@ RD4wEnhGzN0pEaRLziPG7w break;
 gvl-whyythJqMiUYuDs8mw cursor = next;
 IiaUsE3iirBwE11e74ZaEA Ok(())
 j9puHgaNvpb1sY_XsgqlVw ```
-xAFND_8ftcb_7mFXk6J-eA `usage_page` 从游标 0 开始，返回下个游标和本页数据。字段为引擎与库号，例如 `pg:1` 和 `valkey:1`。遍历期间字段可能重复，按字段去重，禁止直接累加分页结果出账。
-qrwonxVjftKHYYNhvtzn1Q 用 `let query = scope.query("pg", 1);` 指定引擎和库号。调用 `org.usage(query).await?` 点查单库。`Scope.user` 填 `Some(7)` 可查看已发布的用户 7 明细。库未登记时返回 `None`，已登记但待同步时返回的 `Database.usage` 为 `None`。
-SW0601XbI8YY6nYyr4o42Q `org.usage_li([query, scope.query("valkey", 1)]).await?` 批量点查，也可传入生成查询的迭代器。读取器按 `BATCH` 分批发送，结果按输入顺序排列，保留重复项和未登记库的空位。
-xGjdYNWeWMBG8ssuaQF38Q `as_of_ms` 为数据截至时间，`cpu_ns` 为当月累计计算纳秒，`storage_byte` 为当前逻辑字节，`storage_byte_sec` 为当月累计字节秒。存储按实际占用随时间累计，当前容量只供展示。CPU 仅接收执行时间，不能把包含网络等待的端到端耗时当作 CPU。
-YCnfqxSyVsPnVI1_R5QnJw # 平台发布快照
-oc7eraWqOdUmqa-jKeByjA 后台使用独立账号连接 `usage::Publisher`，且只能操作计费库的 `usage:*`。所需命令为 `HGET`、`HSET`、`HSETNX`、`EVAL` 和 `EVALSHA`。账号配置权单独授予运维程序。
-6ImptkT4dmzJiz-m8KXkmA `publisher.publish(42, scope.query("pg", 1), &row).await?` 接收单库累计值。`Database { name, usage: None }` 仅登记缺失库，不能覆盖已有用量。随后传入 `Some(Usage { ... })` 发布实测值。
-VKhrpqzyIpGhZjenGtt2jA 同一字段只接受更新的截至时间，旧快照和相同内容重试返回 `false`，同一时刻的内容冲突会报错。累计 CPU 或字节秒下降、已有快照无法解码时拒绝发布。当前容量可随删除下降。总览和用户明细是两种查询视角，不重复收费。
-Rb1CJ_qvqfALInVvNuanEA 后台用 Rust 校验整数，通过 Lua 原子比较原始内容再替换，避免大整数丢失精度。该过程只在后台执行。客户关系与价格由 [base0](https://atomgit.com/net3/base0) 的站点服务负责，业务查询不访问计费库。
-IcPwa95MlE3RoIbULi50DA # 服务读取组限时
-V4X9qsfB3v9FnR0cfQhVhw 平台用 `Admin::set_policy_password` 配置独立的只读账号。服务用 `PolicyReader::local` 连接本机套接字，其他程序可向 `PolicyReader::connect` 传入连接配置。
-c2GvKZS_8b318w74eVj2sQ `cpu_ms(Some((42, 7)))` 用一次只读脚本取组织 42 授权与用户 7 选择的交集，并返回其中最大的单次 CPU 毫秒数。交集为空或调用 `cpu_ms(None)` 时读取免费组。缺失配置、无效时限和连接失败都会报错。该账号不能修改分组或读取用量。
-hHCbn_rT020af4wRONfzBw # 管理组
-u3kMP7bJ8xvvj6xrqF6EiA 用 `Admin::connect` 连接管理库。`init` 补齐初始组，`set_group` 修改每次请求的毫秒数。`grant_group` 和 `revoke_group` 开通或暂停某组织可分配的组。
-IGg6lUV5B9k2LTmYWSgNYA `set_org_password` 在管理库配置分组账号，`set_reader_password` 在计费库配置只读账号。两个连接分别传入 `hivk::Conf` 和非空密码。远程连接应配置 `Conf::tls`。使用访问控制文件的部署需在账号变更后持久化权限。
-DQVrl-En5v5vCg9-KzRxHQ `Org::connect` 连接管理库，`group_li` 列出可分配组，`add_user_group` 和 `remove_user_group` 改变选择。`user_group_li` 取选择和授权的交集。`user_cpu_ms` 取有效组最大值，无有效组回落到免费组。仅在登录或策略刷新时查询。
-sSDVuBL_9l1miiob-UoQkw 调用方要先校验组织、用户及数据库编号。管理账号不可交给普通登录用户，下游客户不能持有厂商的全组织只读密码。
-@README.md/en/t0OPy-xWBZQB0pz8uAHC_A
+4hgFLDUM31OEwWdBZMNbNw `Reader::connect` 使用显式身份映射连接，并用管理视图 `HGET org <组织号>` 核对服务端认证身份。组织号错误、登录未绑定或已停用、凭据错误、平台或策略凭据、物理键及跨组织访问都会被拒绝。管理账号生命周期中，不存在、已停用或与身份不匹配的组织返回 `Error::Org`，缺失或已撤销的账号返回 `Error::Account`。组织只读账号仅允许 `HGET`、`HMGET`、`HSCAN` 读取组织视图键 `org`、`db`、`user`、`db:<库号>:user`、`user:<用户号>:db`、`usage:<年月>`、`usage:<年月>:user:<用户号>`、`bill:<年月>`、`payment:<年月>`，不授予 `usage:<组织号>:<年月>` 等物理键范围。
+3f5-SN28R0RE-MeR7EILfA `scope.query("pg", 1)` 指定引擎和库号。用 `usage` 点查或 `usage_li` 批量读取。未登记返回空，已登记但未确认时 `Database.usage` 为空，两者均不同于用量为零。
+RQHNWnB6iaREcSgT94vtPA 设置 `Scope.user` 后可查用户明细。需要核对整库清单和确认时间时使用 `confirmed_user`。分页结果按引擎和库号去重，普通扫描不保证跨页快照一致。
+QPsLC37INy0RJ0UF7rWfnQ `as_of_ms` 是统计截止时间。`cpu_us` 是月累计 CPU 微秒数，排除网络等待。`storage_byte` 是当前逻辑容量，`storage_byte_day` 是月累计字节天数。整库和用户明细不能重复计费。
+UsWzSO4c0ZVDxmzCs83OHw # 查看金额
+4y74VxZgYizDc0NVwua7tA 组织只读账号用同一 `Reader` 读取已发布的对账金额。金额读取要求 `Scope.user` 为空，带用户明细的请求返回 `Error::Snapshot`。
+SqcTZfpsjdOuVg1o46I1Tg `org.bill(scope, "pg", 1).await?` 读取单个库的整库账单，缺失返回 `None`，表示尚未发布结算结果，展示时继续使用已确认用量视图；`bill_page(scope, cursor)` 分页读取 `bill:<年月>` 视图。`Bill.status` 为 `pending`、`zero` 或 `priced`；`pending` 没有金额，`zero` 表示已确认零费用，`priced` 带币种和金额。`Bill` 引用已确认的用量版本，并带有 `user_detail`、`upstream` 与 `downstream`，后三者不得重复计入整库金额。
+tR1m0-qUdgkYOv_8NO6n1w `org.bill_total(scope).await?` 按币种汇总整库金额，只累加 `zero` 与 `priced` 条目；分页结果按资源编号去重，同一资源内容变化返回 `Error::Conflict`。
+lHNoO9bWHC7U0xZqVk_fyg `org.payment(scope, "tx-1").await?` 按交易号读取一笔支付记录，`payment_page(scope, cursor)` 分页读取 `payment:<年月>` 视图。每笔支付只记录一次，不按数据库复制。
+j0YohJOP567OAiDH5khGIg # 发布快照
+J2XmyDooG0Nq1oFfpGb5Lg 后台使用独立身份调用 `UsageExt::publish_database`，提交可信回执、账期和按用户号排序的完整累计读数。先写变更明细，再确认整库。每库由一个发布者负责，失败后先重试同一批。当前容量允许下降，累计 CPU 与字节天数不能倒退。
+LXPxZJtw_lcFf1ZtdZqKug 结算服务调用 `BillExt::publish_bill(org, month, &resource, &bill)` 发布引用当前已确认用量版本的整库账单，仅在内容变化时写入；引用过期版本、同一结算版本内容冲突或时间戳倒退返回错误，相同重试返回 `false`。`BillExt::publish_payment(org, month, &payment)` 按交易号幂等写入支付记录，同一交易号内容不同返回 `Error::Conflict`。定价、货币转换和扣款由接入方处理。
+Yr74MU33r6fByaV9Kgd43Q # 验证管理接口
+CeRKnZY04ymR2P5WqTb4QA 从 AnyDB 仓库根目录运行。基础测试只需 `valkey-server`，使用临时套接字，不占用 TCP 端口。带参数的测试还需要 `valkey-cli`。可通过 `VALKEY_SERVER` 和 `VALKEY_CLI` 指定路径。
+82bE987gK_CGOU0T7e9zBA `./app/admin/test.sh` 检查分组、只读权限、用量快照与对账。
+MQ7RC0xg84MDck2BkAyo2g `./app/admin/test.sh --policy` 只验证服务读取计算组策略。
+kHqz3glhfXPqvHVla27hHw `./app/admin/test.sh --tikv` 只验证管理命令、开库与登录。
+latFcEglX6Wuh9t-CZos4A `./app/admin/test.sh --ledger` 只验证从用量写入到只读查询的流程。
+8Ib8U7Z3BHxyB_Ji3Nz8_A 完整检查共用一次临时 TiKV 启动。先准备本地 Docker 镜像 `anydb/pd:latest` 与 `anydb/tikv:latest`，再运行以下命令。
+84MNbPqybBXcVFq6tDEmOA ```bash
+s7kURd9nrBaxsaNtPKkq9g cargo build -p anydb_srv --bin anydbd --all-features
+1X0gn3BPdSgVFerUtu3rfA ./app/admin/test.sh --all
+j9puHgaNvpb1sY_XsgqlVw ```
+LX2Za0jj1f1PbJetnS-bpg 开库测试默认使用 `target/debug/anydbd`，也可设置 `ANYDBD_BIN`。临时集群退出后自动清理。设置 `ANYDB_TEST_PD` 会改用指定集群并保留写入的数据，只能指向测试环境。
+@README.md/en/ghQUSQk8UfaMfltneAFfJA
 id7aolp6hCcFkWzYmkWIkQ # AnyDB Organization Management Interface
-qBMnlugnuVepfG1yDxuwtw Connect to the management and billing databases via [hivk](https://docs.rs/hivk/). The platform configures compute groups; organization admins assign database users to groups, and finance programs read only their own organization's usage.
-d74d6gKQyP_dpp3IBGr0Xg For connection configuration, use `hivk::Conf` directly. `io_uring` is enabled by default on Linux. To let the application choose the backend, disable this library's default feature and enable the required [hio](https://docs.rs/hio/) backend in the application.
-f-Fb9ko0qTOAGFGEWZfgTQ The organization number here comes from the current AnyDB source. Downstream sites of the software vendor can independently assign local organization numbers; the backend must cross-check both against the activation receipt. Site users can join multiple organizations; projects belong to organizations, and databases belong to projects. Project members query authorized projects through base0 and do not hold organization-level credentials.
-mkHBVXrZNgwPniXCcVo4Rw # View Usage of Each Database in This Organization
-TXUwxfYaAHUfyOYwaV62lQ Read by UTC calendar month. The example below supplies a read-only password via an environment variable and lists the registered databases for organization 42 in December 2026.
+5fUJIpNNb164zxSNIEZTpw Reuse the password connection from [hivk](https://docs.rs/hivk/). The platform manages organizations, database provisioning, and grouping. Organizations query valid groups, per-database usage, and charges via independent read-only credentials. Organization administrators can independently provision databases and manage users and database access within their organization.
+aswHBJoWX-3bToGLfofTRg # Create a database
+g_M7K0QvouHMwAsMGasLOA Assign a source number during deployment. Each binding number within a source corresponds to one business organization. First call `ensure_org` to obtain the engine organization number, then verify this number when saving subsequent receipts. Do not use the internal organization number directly for grouping or billing queries.
+q1LuR6f8ppCFlHjOQ82Iqg The following example provisions a database on the system port, connects to the business port with a dedicated login, and selects logical database 7. Set `SYS_PASSWORD` and `DB_PASSWORD` before running.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+bPIaTzFOhC1OSy0Jb1WPTw use std::env;
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+gO955NmrgLwJo6da8i9skg DbRequest, DirectoryExt, connect,
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+3sVw8xISlsJ2p073gOMPYg valkey_verifier,
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+Pjrb-J-W3_3g9kxdFrFQ_A let sys_password = env::var("SYS_PASSWORD").map_err(|_| Error::Credential)?;
+q2xi24dDd6uSOQ07to6x1Q let password = env::var("DB_PASSWORD").map_err(|_| Error::Credential)?;
+PODoh7ttvAbcxpJrXS7FEQ let mut sys = Conf::new();
+KOJYTlnGJsoCdTZIg8ty5g sys.addr("127.0.0.1", 6380);
+CRTXPqe4ZCfHJELgPd1iIQ let client = connect(sys, "default", sys_password.as_bytes()).await?;
+3NoXYVNyX-eSQe7hKJZFQg let org = client.ensure_org(17, 42).await?;
+fUmuYwvtLln5j3dVPnp22w let request = DbRequest {
+Ka-v9Z67AOuK8Y593R7X2A source: 17,
+LOD1UB1umrE_yYKyPNbqFA namespace: 0,
+uKACAv7UiP1pbOO01LHEmg binding: 42,
+oRhlN2JaWow7ZBM-QCHfsg ticket: 8,
+cq1m3UBpYecJEACg5VzX_Q engine: "valkey",
+KfTLQUNiiXMP5nnYbDJrsw name: "orders",
+kwjwLpBwD5NrLIiYE2E3nQ let verifier = valkey_verifier(password.as_bytes())?;
+oEvnb9tMH5n0MduqlPn5pw let receipt = client.create_db(request, verifier.as_bytes()).await?;
+vJQHzR1Uh7vwnyxbw5XbHA if receipt.org != org {
+grWglILpnkO7Ep8lbeNhSQ return Err(Error::Order);
+KIlFkxpgK9XUTuhpddMCrQ let mut business = Conf::new();
+lzzyFCzmVfv95XQjCqmO_w business.addr("127.0.0.1", 6379);
+RkHSofgWBaSRF1ZpiA6mgA let db = receipt
+edssE13cM1EK-kveeuq0YQ .connect_valkey(business, password.as_bytes())
+bjV-xUabXpSLx3Gc8w-l5g .await?;
+QxH16ZqaDRODgVpbo5cmHA db.select_db(7).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+3J5Vuxujm93R6bxGdbn_Yw Display names are unique within the same organization, namespace, and engine. Space 0 is the default. Different projects or users can be assigned different spaces to create databases with the same name. Space numbers do not grant data permissions.
+PXCb8sf8zoqFGW93j62q9w Use a new ticket number for each new creation. After a disconnection, retry with the original parameters and verification string; the server returns the same database. Use `get_org(17, 42)` to query the original organization number and `get_db(17, 42, 0, 8)` to query published activation records. A receipt only proves activation has occurred; reverify with the original request before re-delivery. Queries do not create or restore organizations or resend logins.
+RhQqapKX-YWrlZ9InyMKtQ PostgreSQL submits the SCRAM verification string. When connecting, use `pg_database()` from the receipt to obtain the physical name, and use `login@org_name` as the username. Other logins with the same name and number do not inherit permissions.
+qhEqsHV1zdo0Vg_nZDGIOQ Do not hand platform credentials to business users. For command parameters, return values, and deployment methods, see the [Management Protocol](https://atomgit.com/anydb/anydb/tree/main/db/valkey/admin).
+tXbQEcya_jeZVzBxYLt17A # Deactivation and restoration
+LE-0o6VIMqJn05HhRo6iBA The platform calls `client.stop_org_account(17, 42, &identity).await?` to deactivate the bound organization, which simultaneously freezes the corresponding management account and disconnects old connections. Call `client.resume_org_account(17, 42, &identity).await?` to restore. Deactivation stops access only; it does not terminate the database process or delete data. The username, password, compute group, engine authorization, historical bills, and usage remain unchanged. Before restoration, reverify that the organization is enabled. Only accounts frozen due to organization deactivation are restored; accounts individually revoked or deactivated remain disabled, and no batch unblocking occurs. The frozen state is recorded in the management database's `account:frozen` hash (login name to organization number). The entry is written only when a freeze operation actually disables an enabled account; repeated freezes retain the marker. Restoration enables the account and clears the marker only when the marker matches the current organization number. If the organization number is inconsistent with the deactivation result, `Error::Org` is returned; if a parameter is zero, `Error::Id` is returned. Repeated deactivation, restoration, and retries produce consistent results.
+AwTga7hMnw8Pp8ys6es5Ww `stop_org` and `resume_org` can still be called when only the directory is updated. Accounts in independently deployed management and usage databases must subsequently be frozen or restored using `freeze_org_account` and `restore_org_account`. The management account lifecycle is as follows: account opening, rotation, revocation, and deletion are all performed based on the persistent organization number and the bound login name. The login name does not generate or resolve the organization number:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+vXekJIxXZ1_Jc4ua6OseiQ use anydb_admin::{AdminExt, OrgIdentity, error::Result};
+75GMcBoPeRaW1D99i76AxQ async fn manage_account(admin: &hivk::Client) -> Result<()> {
+BHq_s2pSWh3IQTwC5rjRwA let identity = OrgIdentity::new(42, "tenant-reader");
+AwhhNt9h4bPI9-16p7-29A admin.open_org_account(&identity, b"first-password").await?;
+lIZoNHWAmAbbNKj-TWpxww admin.rotate_org_account(&identity, b"second-password").await?;
+EKEoF-l982-R7fUZjitHNg admin.revoke_org_account(&identity).await?;
+HWEYBQeJvruQA4VOxmZAQQ admin.delete_org_account(&identity).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+8OKu_d6PdCaFan1HLsn1fA `open_org_account` installs read-only view permissions and credentials after verifying the organization is enabled, clears old freeze markers, and disconnects existing sessions with the same name. `rotate_org_account` only replaces the credentials of an existing account and terminates old sessions; accounts currently frozen remain frozen with their markers intact. `revoke_org_account` clears credentials, permissions, and freeze markers, and denies reconnections. `delete_org_account` deletes the account record and freeze markers while retaining historical records in `usage`, `bill`, and `payment`.
+O7Al4lbvIiL2wVJ5RFoiXg When deactivating an organization, first use `stop_org_account` or `stop_org` together with `freeze_org_account` to freeze the account and disconnect old connections. `restore_org_account` and `resume_org_account` re-read the organization status and restore only accounts whose `account:frozen` marker matches the current organization number and whose credentials are retained. Accounts individually disabled via `ACL SETUSER ... off`, as well as revoked or deleted accounts, are not restored. Opening, rotating, or deleting an account does not allow a same-name recreation to inherit old markers. The retained built-in accounts `default`, `policy`, `platform`, `publisher`, and `biller` cannot be overwritten or deleted.
+Ti1caIoXCRemhzyLWDlANQ A successful call indicates the status has been committed. Upon receiving the change notification, the worker terminates old connections. Propagation delays may exist between different nodes. Independently deployed management and usage databases must call the lifecycle methods described above to freeze and disconnect old connections.
+9og2zYmKQ1_2b_pM54DYjw # Users and authorization
+81xzPfhmPBjn2TBi27o5BQ Organization administrators use `OrgUserExt` to manage users, login role bindings, and database access within their organization. The organization number is taken from the login identity and is not accepted from the client. The example reads only through management views and does not resolve the organization by login name. Before running the example, set `ORG_ADMIN_LOGIN`, `ORG_ADMIN_PASSWORD`, and `ROLE_PASSWORD` to provide the organization administrator's login name, password, and the password for the role to be rotated, respectively.
 tcViWnnpe7GAcwOmm6dJ8g ```rust
 nSw0a2_7JpcPIFsYnAIvMg use std::{
 TXwoZ-a20snlc7fx4hDduQ env,
 UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
 -5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+S7L3XMuqXVNZmp3O841R3g OrgUserExt, connect,
+FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
+3sVw8xISlsJ2p073gOMPYg valkey_verifier,
+BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
+m5GWVfuEpbJPoZjwgUeYKg const USER_NAME: &str = "member";
+HOdvo4LOrog05-Ncs1Pi2A const DEDICATED_USER: &str = "owner";
+G-yBv_wGgNjX3YDe25QYWA const ENGINE: &str = "valkey";
+--ZELXnHTFwTK2EGN-4n4Q const ROLE_ID: u64 = 200;
+JYLIIAatuRuCYDb80C1GTQ const DB_ID: u64 = 3;
+W4WbrbP74Zls32eBcKpA9Q #[hio::main]
+rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
+TMQPhNh4xs84oXomYHdXeA let login = env::var("ORG_ADMIN_LOGIN").map_err(|_| Error::Credential)?;
+BabsEoq4br7PY-32PTjb9g let admin_password = env::var("ORG_ADMIN_PASSWORD").map_err(|_| Error::Credential)?;
+T8JlHVA9vkSh9Zi9J5up9g let role_password = env::var("ROLE_PASSWORD").map_err(|_| Error::Credential)?;
+43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
+pK38-PZEv_03xYxDdFXTnw conf.addr("127.0.0.1", 6380);
+Dlae4zts_qhyEy0P1ne3cA let admin = connect(conf, &login, admin_password.as_bytes()).await?;
+sY1lh39fIXKM7eL7eROtew let user = admin.create_user(USER_NAME, None).await?;
+Sd7ObO35XmHDgDFns5__hA let owner = admin.create_user(DEDICATED_USER, Some(DB_ID)).await?;
+51HMhIJ2Zopa9UCSeGKm7w admin.bind_user_role(user, ENGINE, ROLE_ID).await?;
+WghHyfYc-Nkcy5smfddDqA let verifier = valkey_verifier(role_password.as_bytes())?;
+jDYnQXfWlUCnAVcXhlj02A admin
+Vd6G9RukhPe-8TExM5vIog .rotate_user_credential(ENGINE, ROLE_ID, verifier.as_bytes())
+bjV-xUabXpSLx3Gc8w-l5g .await?;
+XrTDVdmp-7Gf7y4aqmG12g admin.grant_db(DB_ID, user).await?;
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+2WWZ3VH_6UVw3MyyURDcuA let (next, page) = admin.db_user_page(DB_ID, cursor).await?;
+SPAc_V33QveJe4Mm0x0xsw for row in page {
+3lRrEiq4ds-A4ER_Pibuow writeln!(
+yNzVqoPGNo8fvhaUc6NX-A stdout(),
+KyrqsxXKx6f2uuV1PY_Szg "db user {} {} {}",
+OC15-706FJ1Na-WJ_hEsjA row.user,
+rAGYNkBg0hADElFGRW-i1A row.name,
+-DnMr_TRIPIxNr_ZwQgdyA row.enabled
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+N1qbpfsHT_Qmd_EdSCC8gw let mut cursor = 0;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+2r399Lk9IBSSv9REP31MZA let (next, page) = admin.org_user_page(cursor).await?;
+SPAc_V33QveJe4Mm0x0xsw for row in page {
+7lVqdyi8iCIyuTDKZqjIqg writeln!(stdout(), "org user {} {}", row.user, row.name)?;
+B8dGwwDokM_PF80RSG0C2w if next == 0 {
+RD4wEnhGzN0pEaRLziPG7w break;
+gvl-whyythJqMiUYuDs8mw cursor = next;
+yVnRYDMS9wnPn7d-xS8DwQ let user_db_li = admin.user_db_li(user).await?;
+XfbQv03fR_qyUQjOjq0TyQ let org_db_li = admin.org_db_li().await?;
+3lRrEiq4ds-A4ER_Pibuow writeln!(
+yNzVqoPGNo8fvhaUc6NX-A stdout(),
+Ij8U_23dtRTSm-BRx5yyEA "dedicated {owner} user dbs {user_db_li:?} org dbs {org_db_li:?}"
+cECDt-WHc_ID40i0WpjMFA admin.revoke_db(DB_ID, user).await?;
+vZ2DCvTGZYPau9hkbsk3iQ admin.stop_user(user).await?;
+4vw7z31rLcK9v005A4IsZw admin.resume_user(user).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+t3XbsjW5__LOfnjKrW0CYQ `create_user(name, dedicated_db)` returns a stable positive integer user number. Retrying with the same name and dedicated database returns the same user number. `Some(db)` indicates the user is the default user for this database; if the name is the same but the dedicated database differs, `USEREXISTS` is returned. `bind_user_role(user, engine, role)` binds an existing login role. Replaying the same binding is idempotent; if the role is already bound to another user, `BINDING` is returned; if the role does not exist, `NOROLE` is returned; if the role cannot log in, `NOPERM` is returned. `rotate_user_credential(engine, role, verifier)` replaces the verification string and invalidates old sessions for that role. `grant_db(db, user)` and `revoke_db(db, user)` idempotently update database access. If the database or user does not belong to the organization, granting returns `NODB` or `NOUSER`; revocation only cleans up the organization's own index and does not take effect across organization numbers.
+mFFWwDJxVHz-NiPDOmajaQ `stop_user(user)` only disables that user, without rewriting organization records, deleting bindings or access grants, and disconnects that user's existing sessions; `resume_user(user)` re-enables the user. Stopping the last effective organization administrator returns `NOPERM`; during organization deactivation, user and authorization write operations return `NOPERM`.
+AQ-pSzJjZizqwnUQ5jL7Ng Command mappings: `create_user` calls `ANYDB.USER.CREATE <user display name> [dedicated database ID]`; `bind_user_role` calls `ANYDB.USER.BIND <user ID> <engine> <role ID>`; `rotate_user_credential` calls `ANYDB.USER.ROTATE <engine> <role ID> <verification string>`; `stop_user` and `resume_user` call `ANYDB.USER.STOP <user ID>` and `ANYDB.USER.RESUME <user ID>`; `grant_db` and `revoke_db` call `ANYDB.DB.GRANT <database ID> <user ID>` and `ANYDB.DB.REVOKE <database ID> <user ID>`. The organization ID is always taken from the server-side authenticated identity. User, role, and database resolution is limited to the current organization; cross-organization IDs are treated as nonexistent or as no-ops.
+5SqvCjDDghQNUvdjMOErpg Paged reads: `db_user_page(db, cursor)` reads the `db:<database ID>:user` view to list users authorized for the database; `user_db_page(user, cursor)` reads the `user:<user ID>:db` view to list databases authorized for the user; `org_user_page(cursor)` and `org_db_page(cursor)` read the users and databases of the currently authenticated organization. The cursor starts at 0; a return value of 0 indicates the end. `db_user_li`, `user_db_li`, `org_user_li`, and `org_db_li` aggregate all pages and deduplicate by ID. `user_db_page` and `user_db_li` may return placeholder rows with empty fields for retired databases, whose `status` is `Retired`.
+zEdyPo_TYFOozm1N4cQpuw Cursors are bound to the organization identity and view name; tampered or cross-organization cursors are rejected by the server. If an aggregation method detects that the cursor has not advanced, it returns `Error::Row`; if the paged content for the same ID changes, it returns `Error::RowConflict`. Normal scans do not guarantee snapshot consistency across pages; use aggregation methods when a complete list is required.
+ijROYdQgYSbLtjSe4dfuTQ Before sending, the client validates positive integer IDs, user display names (1 to 128 bytes, containing no `@` or control characters and with no leading or trailing whitespace), engine names `pg`/`mariadb`/`oracle`/`valkey` (case-insensitive), and verification strings of 1 to 1024 bytes; failures return `Error::Id`, `Error::Engine`, `Error::Verifier`, or `Error::UserName`; abnormal view row fields return `Error::Row`.
+Oxwit0bUOEmyyzCZFLb6tg Server rejections are returned through `Error::Valkey` with the error code preserved, such as `NOPERM`, `NOUSER`, `USEREXISTS`, `BINDING`, `NOROLE`, `NODB`, `OWNED`, `RETIRED`, `NAMEINUSE`, and `TRYAGAIN`. Cross-organization reads, unauthorized management commands, stopping the last administrator, and organization deactivation operations fail directly; callers must not proceed as if they succeeded.
+WGNiYV91zaw7-OVQisktfg User IDs, database IDs, and organization IDs are stable identifiers; authorizations and views are associated by ID. Recreating a database with the same name or binding a login with the same name to a new organization yields a new ID that does not inherit the old ID's login bindings, database access grants, credentials, management account freeze flags, usage, or billing; user creation is idempotent for the same name and dedicated database and returns the original user ID, while the same name with different attributes returns `USEREXISTS`. Historical records remain under the original ID; integrators should save and use IDs.
+rOIKFRw_5BTmimc97xXyNQ # Compute Groups
+quGPEj-O6IpVfI80uORu8A The platform uses `GroupExt::init` to complete the initial configuration. Group 1 defaults to 1000 milliseconds, and Group 2 defaults to 30000 milliseconds. Only the CPU time actually consumed by statements or commands is counted.
+DvlklNKHJ4tz7Hq-nNvxrQ `GroupExt` provides `set_group`, `grant_group`, `revoke_group`, `add_user_group`, and `remove_user_group`. Before calling these methods, the platform validates organization and user affiliation. The group ID must be a positive integer and must already be configured by the platform; the per-operation CPU limit must be a positive number; an unauthorized organization selecting a compute group returns `Error::NotGranted`, an unknown group returns `Error::Group`, and an invalid limit returns `Error::Budget`. Group names and prices are maintained by the integrator.
+1nI7ASpbyYQSo6EBUE817A The platform uses `AdminExt::set_policy_password` to install read-only policy credentials. After connecting via `connect_policy(&socket, password)`, the service calls `cpu_ms(Some((42, 7)))` and returns the maximum per-operation CPU limit based on the intersection of organization authorization and the user's selection; an empty intersection uses the default group. Policy accounts are allowed to perform only read-only evaluations and cannot read organization, user, or usage views, nor can they modify groups or write data. Organization-side group management uses the authenticated organization management identity to call `ANYDB.GROUP.ADD <group ID> <user ID>` and `ANYDB.GROUP.REMOVE <group ID> <user ID>` and can only modify groups already authorized for the organization. Identities are not interchangeable, and credential rotation disconnects old connections.
+2oWEwdqpXG0c_hm3acamUQ # View Organization Usage
+cA3tzayqA5Qh5O93F0r2MQ The platform uses `AdminExt::open_org_account(&OrgIdentity::new(org_id, login), password)` to open an account for a persistent organization ID and bound login and to install read-only credentials for the organization view; it subsequently uses `rotate_org_account`, `revoke_org_account`, and `delete_org_account` to rotate, revoke, or delete the account. The account name is provided by the caller and neither contains nor parses the organization ID; the organization ID is always stored in the role and user bindings in the server directory. The following example reads a database list for a UTC calendar month. The environment variables `ANYDB_ORG_ID`, `ANYDB_ORG_LOGIN`, and `ANYDB_ORG_PASSWORD` provide the organization ID, login name, and read-only password verified by the directory, respectively.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+nSw0a2_7JpcPIFsYnAIvMg use std::{
+TXwoZ-a20snlc7fx4hDduQ env,
+UqLoHQkWxY5hoQNpxOcnJg io::{Write, stdout},
+-5SIHGTnHQql5OYNJbnacQ use anydb_admin::{
+3ERLOY2rsR3nTK5D7f1lUQ OrgIdentity,
 FwhEyP625GLuPKY9pcfIpw error::{Error, Result},
 2MODIiNQm5NtBAH5-extkA usage::{Reader, Scope},
 BUzuJG558pOvlYBPj3kqqQ use hivk::Conf;
 W4WbrbP74Zls32eBcKpA9Q #[hio::main]
 rGtgiilRLdahyl7Bg0Lzvg async fn main() -> Result<()> {
-4d1ckJ9oQ5cnNb_SfmdESQ let password = env::var("ANYDB_READER_PASSWORD").map_err(|_| Error::Credential)?;
+DjuZTuwPpAs3jvwjGC_WZA let org_id = env::var("ANYDB_ORG_ID")
+iRPpo8WXlBCAvCdo78lblQ .map_err(|_| Error::Id)?
+9dEUUYbi_c2g_ud2AKy6Jg .parse::<u64>()
+gCLA8uF1-qxb1Ao4-tfyxA .map_err(|_| Error::Id)?;
+JZf0Zo7h6BhGayeoroMdbw let login = env::var("ANYDB_ORG_LOGIN").map_err(|_| Error::Credential)?;
+UWw8sf76KuKqoXXVWkIbRg let password = env::var("ANYDB_ORG_PASSWORD").map_err(|_| Error::Credential)?;
 43uRKOZw45BorPcQt49jtQ let mut conf = Conf::new();
 LJFa45vLe_fwR4bsOnlqKg conf.addr("127.0.0.1", 6379);
-62Xi5z_6E2htMuAp99bfJg let org = Reader::connect(conf, 42, password.as_bytes()).await?;
+qyCSJl-67A1mbjoWtMJnlA let org = Reader::connect(conf, OrgIdentity::new(org_id, login), password.as_bytes()).await?;
 VX8Xty3AeYjC1wHnX_xLNw let scope = Scope {
 PfD1DJd7BuKv1ZVs5ZaZvQ month: 202612,
 -c35nVj2aOo5uG3I6VVBsA user: None,
@@ -83,20 +362,27 @@ RD4wEnhGzN0pEaRLziPG7w break;
 gvl-whyythJqMiUYuDs8mw cursor = next;
 IiaUsE3iirBwE11e74ZaEA Ok(())
 j9puHgaNvpb1sY_XsgqlVw ```
-xAFND_8ftcb_7mFXk6J-eA `usage_page` starts from cursor 0 and returns the next cursor along with the current page of data. Fields are engine and database ID, e.g., `pg:1` and `valkey:1`. Fields may duplicate during iteration; deduplicate by field, and never sum paginated results directly for billing.
-qrwonxVjftKHYYNhvtzn1Q Use `let query = scope.query("pg", 1);` to specify the engine and database number. Call `org.usage(query).await?` to query a single database. Set `Scope.user` to `Some(7)` to view the published details for user 7. If the database is not registered, `None` is returned; if it is registered but pending synchronization, the returned `Database.usage` is `None`.
-SW0601XbI8YY6nYyr4o42Q `org.usage_li([query, scope.query("valkey", 1)]).await?` performs a batch point query; an iterator that yields queries can also be passed. The reader dispatches requests in `BATCH` groups. Results are returned in input order, preserving duplicates and empty slots for unregistered databases.
-xGjdYNWeWMBG8ssuaQF38Q `as_of_ms` is the data cutoff time, `cpu_ns` is cumulative compute nanoseconds for the current month, `storage_byte` is current logical bytes, and `storage_byte_sec` is cumulative byte-seconds for the current month. Storage accumulates based on actual usage over time; current capacity is for display only. CPU accepts execution time only; do not treat end-to-end latency including network wait as CPU.
-YCnfqxSyVsPnVI1_R5QnJw # Platform Publishes Snapshots
-oc7eraWqOdUmqa-jKeByjA The backend connects to `usage::Publisher` with a dedicated account restricted to `usage:*` keys in the billing database. Required commands are `HGET`, `HSET`, `HSETNX`, `EVAL`, and `EVALSHA`. Account configuration privileges are separately granted to the operations program.
-6ImptkT4dmzJiz-m8KXkmA `publisher.publish(42, scope.query("pg", 1), &row).await?` accepts a cumulative value for a single database. `Database { name, usage: None }` only registers a missing database and does not override existing usage. Afterwards, pass `Some(Usage { ... })` to publish the measured value.
-VKhrpqzyIpGhZjenGtt2jA For the same field, only a newer as-of timestamp is accepted; stale snapshots and retries with identical content return `false`, and content conflicts at the same timestamp raise an error. Publication is rejected when cumulative CPU or byte-seconds decrease, or when an existing snapshot cannot be decoded. Current capacity may decrease with deletion. The overview and user detail are two query perspectives and are not double-charged.
-Rb1CJ_qvqfALInVvNuanEA The backend validates integers in Rust and uses Lua to atomically compare and replace raw content, preventing precision loss with large integers. This process runs only in the backend. Customer relationships and pricing are handled by the site service in [base0](https://atomgit.com/net3/base0); business queries do not access the billing database.
-IcPwa95MlE3RoIbULi50DA # Services Read Group Time Limits
-V4X9qsfB3v9FnR0cfQhVhw The platform configures a dedicated read-only account via `Admin::set_policy_password`. Services use `PolicyReader::local` to connect through a local socket; other programs can pass connection configuration to `PolicyReader::connect`.
-c2GvKZS_8b318w74eVj2sQ `cpu_ms(Some((42, 7)))` uses a single read-only script to compute the intersection of organization 42's authorizations and user 7's selections, and returns the largest single CPU millisecond value among them. When the intersection is empty or `cpu_ms(None)` is called, the free tier is used. Missing configuration, invalid time limits, and connection failures all raise errors. This account cannot modify groupings or read usage.
-hHCbn_rT020af4wRONfzBw # Admin Groups
-u3kMP7bJ8xvvj6xrqF6EiA Use `Admin::connect` to connect to the admin database. `init` populates the initial groups; `set_group` adjusts the millisecond budget per request. `grant_group` and `revoke_group` enable or suspend the groups assignable to an organization.
-IGg6lUV5B9k2LTmYWSgNYA `set_org_password` configures the group account on the admin database; `set_reader_password` configures the read-only account on the billing database. Pass a `hivk::Conf` and a non-empty password to each connection respectively. Remote connections should configure `Conf::tls`. Deployments using access control files must persist privileges after any account change.
-DQVrl-En5v5vCg9-KzRxHQ `Org::connect` connects to the admin database. `group_li` lists assignable groups; `add_user_group` and `remove_user_group` modify the selection. `user_group_li` returns the intersection of the selection and the grants. `user_cpu_ms` takes the maximum across active groups, falling back to the free group when none is active. Query only at login or policy refresh.
-sSDVuBL_9l1miiob-UoQkw Callers must validate the organization, user, and database identifiers first. Admin accounts must never be exposed to regular login users, and downstream customers must not hold the vendor's org-wide read-only password.
+4hgFLDUM31OEwWdBZMNbNw `Reader::connect` uses explicit identity mapping to connect and verifies the server-side authenticated identity via the management view `HGET org <org_id>`. An incorrect organization ID, an unbound or deactivated login, incorrect credentials, platform or policy credentials, physical keys, and cross-organization access are all denied. During the management account lifecycle, organizations that do not exist, have been deactivated, or do not match the identity return `Error::Org`, while missing or revoked accounts return `Error::Account`. Read-only organization accounts are permitted to use only `HGET`, `HMGET`, and `HSCAN` to read organization view keys `org`, `db`, `user`, `db:<db_id>:user`, `user:<user_id>:db`, `usage:<year_month>`, `usage:<year_month>:user:<user_id>`, `bill:<year_month>`, and `payment:<year_month>`. They are not granted access to physical key ranges such as `usage:<org_id>:<year_month>`.
+3f5-SN28R0RE-MeR7EILfA `scope.query("pg", 1)` specifies the engine and database ID. Use `usage` for point queries or `usage_li` for batch reads. Unregistered entries return empty; if registered but not yet confirmed, `Database.usage` is empty. Both cases are distinct from zero usage.
+RQHNWnB6iaREcSgT94vtPA After setting `Scope.user`, you can query user details. Use `confirmed_user` when you need to verify the full database list and confirmation time. Paginated results are deduplicated by engine and database ID; ordinary scans do not guarantee snapshot consistency across pages.
+QPsLC37INy0RJ0UF7rWfnQ `as_of_ms` is the cutoff time for statistics. `cpu_us` is the monthly cumulative CPU time in microseconds, excluding network wait. `storage_byte` is the current logical capacity, while `storage_byte_day` is the monthly cumulative byte-days. The full database and user details must not be billed redundantly.
+UsWzSO4c0ZVDxmzCs83OHw # View amounts
+4y74VxZgYizDc0NVwua7tA Read-only organization accounts use the same `Reader` to read published reconciliation amounts. Reading amounts requires `Scope.user` to be empty; requests that include user details return `Error::Snapshot`.
+SqcTZfpsjdOuVg1o46I1Tg `org.bill(scope, "pg", 1).await?` reads the full-database bill for a single database. If missing, it returns `None`, indicating that the settlement result has not yet been published; the confirmed usage view continues to be used for display. `bill_page(scope, cursor)` paginates through the `bill:<year_month>` view. `Bill.status` is `pending`, `zero`, or `priced`; `pending` has no amount, `zero` indicates that zero fees have been confirmed, and `priced` includes currency and amount. `Bill` references a confirmed usage version and includes `user_detail`, `upstream`, and `downstream`; the latter three must not be double-counted in the full-database amount.
+tR1m0-qUdgkYOv_8NO6n1w `org.bill_total(scope).await?` aggregates the full-database amount by currency, summing only `zero` and `priced` entries. Paginated results are deduplicated by resource ID; if the content of the same resource changes, `Error::Conflict` is returned.
+lHNoO9bWHC7U0xZqVk_fyg `org.payment(scope, "tx-1").await?` reads a single payment record by transaction ID. `payment_page(scope, cursor)` paginates through the `payment:<year_month>` view. Each payment is recorded only once and is not duplicated per database replica.
+j0YohJOP567OAiDH5khGIg # Publish snapshots
+J2XmyDooG0Nq1oFfpGb5Lg The background process uses a separate identity to call `UsageExt::publish_database`, submitting trusted receipts, the billing period, and a complete set of cumulative readings sorted by user ID. It first writes the change details and then confirms the full database. Each database is managed by a single publisher; on failure, the same batch is retried first. The current capacity may decrease, but cumulative CPU and byte-day values must not regress.
+LXPxZJtw_lcFf1ZtdZqKug The settlement service calls `BillExt::publish_bill(org, month, &resource, &bill)` to publish a full-database bill that references the currently confirmed usage version. It writes only when the content changes. Referencing an expired version, a content conflict within the same settlement version, or a timestamp that regresses all return errors; retrying with identical content returns `false`. `BillExt::publish_payment(org, month, &payment)` idempotently writes a payment record by transaction ID; if the content for the same transaction ID differs, `Error::Conflict` is returned. Pricing, currency conversion, and deductions are handled by the integrating party.
+Yr74MU33r6fByaV9Kgd43Q # Validate management interfaces
+CeRKnZY04ymR2P5WqTb4QA Run from the root directory of the AnyDB repository. Basic tests require only `valkey-server`, which uses a temporary socket and does not occupy any TCP ports. Parameterized tests also require `valkey-cli`. You can specify their paths via `VALKEY_SERVER` and `VALKEY_CLI`.
+82bE987gK_CGOU0T7e9zBA `./app/admin/test.sh` checks groups, read-only permissions, usage snapshots, and reconciliation.
+MQ7RC0xg84MDck2BkAyo2g `./app/admin/test.sh --policy` verifies only that the service can read calculation group policies.
+kHqz3glhfXPqvHVla27hHw `./app/admin/test.sh --tikv` verifies only management commands, database opening, and login.
+latFcEglX6Wuh9t-CZos4A `./app/admin/test.sh --ledger` verifies only the flow from usage writes to read-only queries.
+8Ib8U7Z3BHxyB_Ji3Nz8_A A full check shares a single temporary TiKV instance. First, prepare the local Docker images `anydb/pd:latest` and `anydb/tikv:latest`, then run the following commands.
+84MNbPqybBXcVFq6tDEmOA ```bash
+s7kURd9nrBaxsaNtPKkq9g cargo build -p anydb_srv --bin anydbd --all-features
+1X0gn3BPdSgVFerUtu3rfA ./app/admin/test.sh --all
+j9puHgaNvpb1sY_XsgqlVw ```
+LX2Za0jj1f1PbJetnS-bpg The database-opening test defaults to `target/debug/anydbd`, but you can also set `ANYDBD_BIN`. The temporary cluster is automatically cleaned up after it exits. Setting `ANYDB_TEST_PD` makes it use the specified cluster and retains the written data; this option can only point to a test environment.

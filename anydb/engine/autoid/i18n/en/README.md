@@ -4,7 +4,7 @@ Adaptive auto-increment ID allocation and bounded memory window for anydb.
 
 Each sequence retains a batch of claimed IDs in memory so that ordinary inserts no longer touch TiKV; the next batch is claimed with a single conditional update only when the window is exhausted. The step starts at 8 and doubles if the window is exhausted within a minute, then shrinks to match actual usage after an idle timeout—keeping batch inserts to a handful of RPCs while also minimizing gaps after restarts or evictions.
 
-Windows are stored in a fixed-capacity LRU, so at most `65536` sequences are resident per core; growing org counts do not push up heap memory.
+Windows are stored in a fixed-capacity LRU, with at most `65536` sequences resident per core, so an increase in the number of organizations does not raise heap memory usage.
 
 ## Usage
 
@@ -35,8 +35,8 @@ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
 
 ### Window and Step
 
-- `AutoIdKey`: constructed via `AutoIdKey::system(kind, org_id, db_id)` or `AutoIdKey::column(org_id, db_id, table_id, col_id)`; column sequences encode a 31-bit table number and a 32-bit column number into `seq_id`, with the system identifier domains marked by the highest bit. `from_raw(org_id, db_id, seq_id)` reconstructs the same key from the triple decoded out of `SYS_AUTOID`.
-- `AutoIdKind`: `Int2` / `Int4` / `Int8` map to SQL sequences; `Oid`, `PhysTable`, `Org`, `Database`, `Schema`, `Table`, `Scope`, `View`, `Sequence`, `RowId`, `GinDoc`, `GcTask`, `DdlJob` map to cluster-wide identifier domains.
+- `AutoIdKey`: constructed via `AutoIdKey::system(kind, org_id, db_id)` or `AutoIdKey::column(org_id, db_id, table_id, col_id)`; column sequences encode a 31-bit table number and a 32-bit column number into `seq_id`, with the system identifier field using the highest bit as a marker. `from_raw(org_id, db_id, seq_id)` reconstructs the same key from the triple extracted from `SYS_AUTOID`.
+- `AutoIdKind`: `Int2` / `Int4` / `Int8` correspond to SQL sequences; `Oid`, `PhysTable`, `Org`, `Database`, `Schema`, `Table`, `Scope`, `View`, `Sequence`, `RowId`, `GinDoc`, `GcTask`, and `DdlJob` correspond to cluster-global identifier domains.
 - `AutoIdCfg`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
 - Cold start sets `step = 8`; if the window is exhausted within the TTL, `step = (step * 2).min(max_step)`.
 - When the TTL expires but the window is not exhausted, the remaining IDs are discarded: if unconsumed or idle for more than two TTLs, reset to 8; if more than half consumed, keep the current step to avoid oscillation near the threshold; otherwise shrink by one level via `used.next_power_of_two()`.
@@ -46,7 +46,7 @@ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
 
 - `BoundedAutoIdCache`: `hio_slab::Slab` slots, an intrusive `u32` doubly-linked list, and an `ihash::HashMap` index; hit, insert, and eviction are all O(1).
 - Registers `hio::try_register_reclaim` to trim to half capacity under memory pressure; `reclaim(target_cnt)` allows proactive trimming.
-- `sweep_expired(now_ms)` cleans up idle windows; `invalidate(key)` / `invalidate_org(org_id)` / `invalidate_table(org_id, db_id, table_id)` handle DROP and remote DDL invalidation; `clear()` flushes the entire cache.
+- `sweep_expired(now_ms)` sweeps idle windows; `invalidate(key)` / `invalidate_org(org_id)` / `invalidate_table(org_id, db_id, table_id)` are used for invalidation on DROP and remote DDL, and `clear()` empties the entire cache.
 - Concurrent allocations on the same hot key are coalesced via a local `SingleFlight` into a single storage RPC; waiters share the new window.
 
 ### Batch and Lifecycle

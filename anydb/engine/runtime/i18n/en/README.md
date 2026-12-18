@@ -4,12 +4,12 @@ A protocol-agnostic, per-core shared cluster runtime. PostgreSQL, MariaDB, Oracl
 
 ## What Problem It Solves
 
-Each core on a compute node must resolve Keyspaces, open the catalog, read orgs and usage, subscribe to catalog changes, and advance GC safety points. These capabilities are wire-protocol-agnostic; embedding them inside a protocol package would force mutual dependencies between engines.
+Every core on a compute node must parse Keyspaces, open directories, read organization and usage, subscribe to directory changes, and advance GC safe points. These capabilities are independent of the wire protocol; embedding them inside a protocol package would force inter-engine dependencies.
 
 This crate keeps only the protocol-agnostic parts:
 
 - Five-view Keyspace resolution (`<prefix>_sys` and four `<prefix>_<engine>` variants)
-- Catalog, org plane, and cross-engine usage aggregation
+- Directory, Organizational Plane, and Cross-Engine Usage Aggregation
 - Ordered catalog-change subscription and cross-core invalidation projection
 - PD safety-point registration and catalog GC queue advancement
 

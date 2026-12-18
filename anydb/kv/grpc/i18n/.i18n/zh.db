@@ -1,9 +1,11 @@
-$_emZ34K3_DCex-akWucc5w
+$U2dFUmopaSbHTfzp76usjA
 7QsEhY-P7UMsvVdWXkGC5g # anydb_grpc
 cq42cnrWoWLxltvc-gfgCw 运行在 `hio` 单核事件循环上的明文 HTTP/2（h2c）gRPC 客户端。
 BPHWKukeFzCNUaEOQY9aVQ 每个连接只有一条读任务和一条写任务；请求与响应都在当前核完成，没有 `tokio`、`tonic`、`hyper` 或 `ring`。
 _GojbSemJblchqyzfyB9cg # 特性
-z31AmjWzC-mgwSxttKUW-g 直接复用 `hio_req` 的 HPACK，读写缓冲来自 `hio_buf`。
+4x7X9T11xLoSChIOD1-ZRw 直接复用 `hio_h2::mux` 的连接多路复用、流控与 HPACK，`hio_http_base::grammar` 的字段校验，读写缓冲来自 `hio_buf`。
+OVPItTiQ6PpIxQLIfwujIA 响应头必须以唯一的 `:status` 开头，允许在最终响应之前收到 103 等信息性响应，拒绝切换协议的 101。尾部字段必须结束流，不能含伪头字段或 `content-length`。字段校验失败后连接关闭，后续请求需重新连接。
+BgBrXER4cqofj9N1Dpb5WQ 发送前检查消息与前缀的总长度、请求路径与预留空间的总长度。超过共享缓冲区的容量上限时返回 `GrpcError::Protocol`。
 CxjJfKcd9EmDvII35Y8JIg 发出 `SETTINGS_HEADER_TABLE_SIZE = 0`、`SETTINGS_ENABLE_PUSH = 0` 与 4 MiB 初始窗口。
 Pr0OJKOEUYVDu6Q4HCgu5Q 保留响应尾部 `HEADERS` 中的 `grpc-status` 与 `grpc-message`，也正确处理只有尾部的错误响应。
 BOiIK8DOwQt9WhfM-M7E1w 处理 `DATA`、`WINDOW_UPDATE`、`PING`、`RST_STREAM` 与 `GOAWAY`；超过对端最大帧的请求头自动拆为 `HEADERS` + `CONTINUATION`，流级流控错误只重置单条流。
@@ -12,7 +14,7 @@ BOiIK8DOwQt9WhfM-M7E1w 处理 `DATA`、`WINDOW_UPDATE`、`PING`、`RST_STREAM` �
 Xq7cdB0kcEyFPr1Pog8HvA `BatchCmdMux` 用 `GenSlab` 以 `request_id` 做 O(1) 分派；单帧最多 64 条且不超过 4 MiB，超时槽位在发送前被过滤，流死亡后 `is_usable()` 让新请求 O(1) 快速失败。
 dYZDEA4HUhRpxaPQNC2K8Q 双向流支持自定义请求头，例如 CDC 的 `features: stream-multiplexing`。
 QU5R19SXY7BY2XUpN3hSNw 可选 `gzip`：按帧自适应，小包与不可压缩包保持 `0x00`，大包才压缩；响应侧按 `grpc-encoding` 解包，并以 `max_decode_byte_cnt` 拦截压缩炸弹。
-_R9arjWxdBwP9h_JR_CFdw 纯 Rust 解压缩（`flate2` + `zlib-rs`），不引入 C 工具链。
+WRUyV-vU291E7I2PZ_-xyA 纯 Rust 压缩与解压缩（`hio_compress`），不引入 C 工具链。
 BToVobQvOJ2eIicmbQg8UA # 使用
 3tE48YvoMRc2AXP2p3u9yg 开启 `gzip`：
 tcViWnnpe7GAcwOmm6dJ8g ```rust
@@ -66,12 +68,14 @@ pAxhhOxNAD93uAGPamOQBA `open(&channel)`：建立常驻 `tikvpb.Tikv/BatchCommand
 q9nKpWruNlwWOaaloGdayQ `submit(req, budget, now)`：按 `request_id` 等待响应；服务端漏回时预算到期并清理槽位，已取消的事务写入不会继续发往 TiKV。
 iQnI2o_nU4UuJuCH9iDVhA `pending_cnt()`、`health_feedback()`、`transport_layer_load()`：观测未完成请求与 Store 健康信号。
 B9fASyYvTkl4E3Jafurihw `is_usable()`：流是否仍可承载命令；`close()` 结束请求方向。
-@README.md/en/_emZ34K3_DCex-akWucc5w
+@README.md/en/U2dFUmopaSbHTfzp76usjA
 7QsEhY-P7UMsvVdWXkGC5g # anydb_grpc
 cq42cnrWoWLxltvc-gfgCw A plaintext HTTP/2 (h2c) gRPC client running on the `hio` single-core event loop.
 BPHWKukeFzCNUaEOQY9aVQ Each connection has exactly one read task and one write task; requests and responses are all handled on the current core, with no `tokio`, `tonic`, `hyper`, or `ring`.
 _GojbSemJblchqyzfyB9cg # Features
-z31AmjWzC-mgwSxttKUW-g Reuses `hio_req`'s HPACK directly; read and write buffers come from `hio_buf`.
+4x7X9T11xLoSChIOD1-ZRw Directly reuse the connection multiplexing, flow control, and HPACK from `hio_h2::mux`, field validation from `hio_http_base::grammar`, and read/write buffers from `hio_buf`.
+OVPItTiQ6PpIxQLIfwujIA Response headers must begin with a unique `:status` field. Informational responses such as 103 are permitted before the final response; 101 responses for protocol switch are rejected. Trailers must terminate the stream and must not contain pseudo-headers or `content-length`. After a field validation failure, the connection is closed and subsequent requests require reconnection.
+BgBrXER4cqofj9N1Dpb5WQ Before sending, check the total length of the message and its prefix, and the total length of the request path and reserved space. Return `GrpcError::Protocol` if the shared buffer capacity limit is exceeded.
 CxjJfKcd9EmDvII35Y8JIg Sends `SETTINGS_HEADER_TABLE_SIZE = 0`, `SETTINGS_ENABLE_PUSH = 0`, and a 4 MiB initial window.
 Pr0OJKOEUYVDu6Q4HCgu5Q Preserves `grpc-status` and `grpc-message` in response trailer `HEADERS`, and correctly handles error responses that carry only trailers.
 BOiIK8DOwQt9WhfM-M7E1w Handles `DATA`, `WINDOW_UPDATE`, `PING`, `RST_STREAM`, and `GOAWAY`; request headers exceeding the peer's maximum frame size are automatically split into `HEADERS` + `CONTINUATION`, and stream-level flow-control errors reset only the single stream.
@@ -80,7 +84,7 @@ BOiIK8DOwQt9WhfM-M7E1w Handles `DATA`, `WINDOW_UPDATE`, `PING`, `RST_STREAM`, an
 Xq7cdB0kcEyFPr1Pog8HvA `BatchCmdMux` uses `GenSlab` with `request_id` for O(1) dispatch; each frame carries at most 64 entries and does not exceed 4 MiB. Expired slots are filtered before sending, and after the stream dies, `is_usable()` lets new requests fail fast in O(1).
 dYZDEA4HUhRpxaPQNC2K8Q Bidirectional streams support custom request headers, e.g., CDC's `features: stream-multiplexing`.
 QU5R19SXY7BY2XUpN3hSNw Optional `gzip`: adaptive per frame—small and incompressible packets stay `0x00`, only large ones are compressed; on the response side, decompression follows `grpc-encoding`, and `max_decode_byte_cnt` guards against compression bombs.
-_R9arjWxdBwP9h_JR_CFdw Pure Rust decompression (`flate2` + `zlib-rs`), with no C toolchain introduced.
+WRUyV-vU291E7I2PZ_-xyA Pure Rust compression and decompression (`hio_compress`), without introducing a C toolchain.
 BToVobQvOJ2eIicmbQg8UA # Usage
 3tE48YvoMRc2AXP2p3u9yg Enable `gzip`:
 tcViWnnpe7GAcwOmm6dJ8g ```rust

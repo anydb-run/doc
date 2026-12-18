@@ -16,11 +16,11 @@ The `vector` type provides dense vectors compatible with pgvector and TiKV's `Ve
 
 ## Installation
 
+After installing the extension into PostgreSQL 19, run the following statements in each database that requires it.
+
 ```sql
 CREATE EXTENSION anydb_pgext;
 ```
-
-The image under `docker/pg/` compiles and installs the extension during the build phase and executes the statements above during its first initialization.
 
 ## Usage
 
@@ -28,10 +28,10 @@ The image under `docker/pg/` compiles and installs the extension during the buil
 CREATE TABLE counter (
   id u32 PRIMARY KEY,
   delta i8 NOT NULL DEFAULT 1,
-  total u64 NOT NULL DEFAULT 0
+  total u64 NOT NULL DEFAULT 0::u64
 );
 
-INSERT INTO counter VALUES (1, 3, 7), (2, -2, 9);
+INSERT INTO counter VALUES (1::u32, 3, 7::u64), (2::u32, -2, 9::u64);
 
 SELECT id, total + delta FROM counter ORDER BY id;
 SELECT sum(total), avg(total), min(total), max(total) FROM counter;
@@ -99,4 +99,6 @@ This directory is a standalone Cargo workspace and is not part of the root works
 ./build.sh clippy
 ```
 
-`docker/pg/Dockerfile` uses the repository root as its context, copies `pgext/`, `core/int/`, and the root manifest, and then installs the extension inside the image.
+When modifying the operator matrix, edit `tool/genMatrix.js` and run `./build.sh gen` to regenerate the Rust shards and SQL.
+
+When building the image, preserve the relative paths of `plugin/pgext/` and `core/int/`, and copy the Cargo manifest and lock file from the repository root. Run `./build.sh package` to generate the extension package.

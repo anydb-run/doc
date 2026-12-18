@@ -6,7 +6,9 @@ Each connection has exactly one read task and one write task; requests and respo
 
 ## Features
 
-- Reuses `hio_req`'s HPACK directly; read and write buffers come from `hio_buf`.
+- Directly reuse the connection multiplexing, flow control, and HPACK from `hio_h2::mux`, field validation from `hio_http_base::grammar`, and read/write buffers from `hio_buf`.
+- Response headers must begin with a unique `:status` field. Informational responses such as 103 are permitted before the final response; 101 responses for protocol switch are rejected. Trailers must terminate the stream and must not contain pseudo-headers or `content-length`. After a field validation failure, the connection is closed and subsequent requests require reconnection.
+- Before sending, check the total length of the message and its prefix, and the total length of the request path and reserved space. Return `GrpcError::Protocol` if the shared buffer capacity limit is exceeded.
 - Sends `SETTINGS_HEADER_TABLE_SIZE = 0`, `SETTINGS_ENABLE_PUSH = 0`, and a 4 MiB initial window.
 - Preserves `grpc-status` and `grpc-message` in response trailer `HEADERS`, and correctly handles error responses that carry only trailers.
 - Handles `DATA`, `WINDOW_UPDATE`, `PING`, `RST_STREAM`, and `GOAWAY`; request headers exceeding the peer's maximum frame size are automatically split into `HEADERS` + `CONTINUATION`, and stream-level flow-control errors reset only the single stream.
@@ -15,7 +17,7 @@ Each connection has exactly one read task and one write task; requests and respo
 - `BatchCmdMux` uses `GenSlab` with `request_id` for O(1) dispatch; each frame carries at most 64 entries and does not exceed 4 MiB. Expired slots are filtered before sending, and after the stream dies, `is_usable()` lets new requests fail fast in O(1).
 - Bidirectional streams support custom request headers, e.g., CDC's `features: stream-multiplexing`.
 - Optional `gzip`: adaptive per frame—small and incompressible packets stay `0x00`, only large ones are compressed; on the response side, decompression follows `grpc-encoding`, and `max_decode_byte_cnt` guards against compression bombs.
-- Pure Rust decompression (`flate2` + `zlib-rs`), with no C toolchain introduced.
+- Pure Rust compression and decompression (`hio_compress`), without introducing a C toolchain.
 
 ## Usage
 

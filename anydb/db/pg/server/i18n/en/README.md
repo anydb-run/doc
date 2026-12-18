@@ -4,7 +4,7 @@ anydb's PostgreSQL 19 session state machine: authentication and login, SQL and r
 
 ## What problem does this solve?
 
-`pg/net` handles only byte I/O and TLS handshakes, while the engine exposes only SQL and replication interfaces. Between them lies a protocol state machine that this crate supplies: it parses `StartupMessage` into a login request, routes it through the org to complete SCRAM-SHA-256 authentication, and then dispatches subsequent packets to `SqlSessionSpi` or `ReplHandlerSpi` based on syntax.
+`pg/net` is responsible only for byte I/O and the TLS handshake; the engine exposes only SQL and replication interfaces. A protocol state machine is still missing between the two. This crate fills that gap: it parses a `StartupMessage` into a login request, performs SCRAM-SHA-256 authentication via organization routing, and then dispatches subsequent messages to `SqlSessionSpi` or `ReplHandlerSpi` by syntax.
 
 A session always stays on the `hio` core that accepted the connection. At runtime there are no cross-core locks, atomic counters, or shared session state; idle connections retain neither tasks nor timers.
 
@@ -64,16 +64,16 @@ where
 
 The major version must be 3; if the minor version exceeds 3.2, it falls back to 3.2 and first sends `NegotiateProtocolVersion`. Unknown startup parameters beginning with `_pq_.` are also reported through this message, allowing clients to determine which protocol extensions were not accepted.
 
-Org sources are resolved in priority order:
+Organization sources are resolved by priority:
 
-1. `<org>.domain` from TLS SNI;
+1. TLS SNI `<org>.domain`;
 2. `options -c org=...` or `-c anydb.org=...`;
-3. A composite role name `<role>@<org>`;
-4. The default org configured for single-org or embedded deployments.
+3. composite role name `<role>@<org>`;
+4. the default organization for a single-org or embedded deployment.
 
-`EngineAuthSpi` returns the org-isolated role, database, and timeout limits by `(org_id, name)`. It then validates `min_nonzero(org.max_conn, database.max_conn, role.conn_limit)` and returns `53300` if the limit is exceeded.
+`EngineAuthSpi` returns org-isolated roles, databases, and timeout caps keyed by `(org_id, name)`; it then validates `min_nonzero(org.max_conn, database.max_conn, role.conn_limit)`, returning `53300` when the limit is exceeded.
 
-Authentication always uses SCRAM-SHA-256, with the verifier taken from the role's `OrgRole.credential`. If the role's `rolvaliduntil` (`OrgRole.valid_until_us`) has expired, the connection is also rejected with `28P01`; clients cannot distinguish this from an incorrect password. On success, the server sends, in PG 19 order, `server_version=19.0`, `server_version_num=190000`, the encoding, `DateStyle`, `TimeZone`, `integer_datetimes`, `standard_conforming_strings`, and `is_superuser`, followed by `BackendKeyData` and the first `ReadyForQuery`.
+Authentication always uses SCRAM-SHA-256, with the verifier sourced from the role's `OrgRole.credential`. An expired `rolvaliduntil` (`OrgRole.valid_until_us`) is likewise rejected with `28P01`, so a client cannot distinguish a wrong password from an expired credential. On success, parameters are sent in PG 19 order: `server_version=19.0`, `server_version_num=190000`, encoding, `DateStyle`, `TimeZone`, `integer_datetimes`, `standard_conforming_strings`, and `is_superuser`, followed by `BackendKeyData` and the first `ReadyForQuery`.
 
 `SessionIdentity` is written once during authentication and shared between active and parked sessions as an `Rc<SessionIdentity>`. The database name it contains is a bare name, matching `pg_database.datname` in the catalog.
 
@@ -93,7 +93,7 @@ The stream returned by `START_REPLICATION` is encoded as `CopyBothResponse`, `Co
 
 ## Timeout
 
-All five GUCs are computed by `EffectiveTimeout::resolve(session, org, database, role)`, with each layer taking the minimum non-zero value. `0` merely indicates that the layer has no setting; it cannot disable the upper-layer limit. There is no global runtime hard ceiling.
+All five GUCs are computed by `EffectiveTimeout::resolve(session, org, database, role)`, taking the minimum nonzero value at each level. `0` only means that level is unset and cannot disable upper-level caps; there is no global runtime hard limit.
 
 | GUC | SQLSTATE | Level |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ All five GUCs are computed by `EffectiveTimeout::resolve(session, org, database,
 
 Timeouts, cancellations, and disconnections all trigger `AbortToken` first, then invoke `abort_and_rollback()` to release pessimistic locks and uncommitted transactions.
 
-Limits for org, database, and role are written into the immutable `SessionIdentity` at login; after each `SET`, values are re-resolved against these limits. An authenticated connection must log in again to detect post-hoc downward adjustments to metadata limits.
+Org, database, and role caps are written into the immutable `SessionIdentity` at login; after each `SET`, the caps are re-resolved. For an authenticated connection to pick up a subsequently lowered metadata cap, a re-login is required.
 
 The session also exposes `anydb.on_conflict_defer_autoid` (default `on`), answered directly by `SET`, `SHOW`, and `RESET`.
 
@@ -131,9 +131,9 @@ Idle connections do not retain a `CancelRegistry` entry; they keep only a parked
 
 - `Disabled`: no certificate; `SSLRequest` is answered with `N`, plaintext is accepted.
 - `Allow`: the same listener accepts both plaintext and TLS, supporting PG 17's direct-TLS `0x16` start byte and kernel TLS offloading.
-- `Require`: a plaintext startup is rejected with `28000`; an org's `require_tls` also returns `28000`.
+- `Require`: a plaintext startup returns `28000`; the organization's `require_tls` also returns `28000`.
 
-SNI is passed in by the transport integration layer at `serve_conn` time. The current `pg/net` listener does not expose SNI; production entry points route via the default org or `options`/composite role names; tests pass SNI directly to override priority.
+SNI is supplied by the transport integrator at `serve_conn` time. The current `pg/net` listener does not expose SNI; production entry points route via the default organization or `options`/composite role name; tests pass SNI directly to override priority.
 
 ## Tests
 
@@ -142,7 +142,7 @@ Integration tests use real loopback TCP and TLS connections and implement mock e
 - startup, parameter bursts, `user@org`, `options`, SNI, SCRAM, and `28P01`;
 - multi-statement stop-on-error, full `ErrorResponse` fields, extended-query `'E'` state with `Sync` recovery, `PortalSuspended`;
 - interleaving SQL and replication commands on the same `replication=database` connection;
-- all five timeouts, org limits and zero-value bypass, FATAL close;
+- the five timeouts, organization caps and zero-value bypass, FATAL shutdown;
 - both active and parked paths for `CancelRequest`, wrong key, protocols 3.0 and 3.2;
 - parking and reclaim in `IdleTcpSet`, GUC and prepared-statement restoration, deep-sleep page serialization;
 - TLS upgrade, direct TLS, and `Disabled` answering `N`.

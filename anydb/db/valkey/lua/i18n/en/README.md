@@ -2,6 +2,12 @@
 
 AnyDB's Valkey (Redis)–compatible Lua 5.1 scripting and Valkey 9 Function runtime, driven by a cooperative stackless/register-based async VM that executes storage commands with zero thread pools and zero cross-core blocking.
 
+## Script Time Limits
+
+Scripts, coroutines, and database commands invoked by scripts share the current request's CPU budget. The virtual machine checks the budget at loop back-edges, instruction checkpoints, and string pattern backtracking. Scripts do not consume CPU time while waiting for storage responses.
+
+Neither `pcall` nor coroutine resumption can suppress a CPU budget overrun. Instruction quotas and external cancellation remain in effect independently; whichever condition triggers first terminates the script.
+
 ## Default RESP2, with `setresp(3)` enabling RESP3
 
 - Aligned with the upstream Valkey specification, every `EVAL`, `EVALSHA`, `EVAL_RO`, `EVALSHA_RO`, `FCALL`, and `FCALL_RO` call independently initializes the script runtime in RESP2, without inheriting or polluting the client connection-level protocol version.

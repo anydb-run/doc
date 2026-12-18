@@ -44,7 +44,7 @@ qAFhsiGamj8s9mHeDPnshg 列表和有序集合的阻塞场景分别使用 `list_bl
 bYFTUrBTn3v6C9UtQey6mg # anydb_valkey_queue
 8DecHxC03VjtaKuyHNJqSA Blocking operations on lists, streams, and sorted sets all require validating wakeup ordering. The test uses two queue instances sharing the same mock storage, each receiving wakeup notifications independently, to verify whether the writer side can wake up the waiters on the other side.
 1Wl8KlOMCiCzwM01iT4IUw # Run tests
-RWsT_pqKb6gDeXSV6Qgwpw Run the following commands from the workspace root. The first command runs all tests in the queue library; the second runs only the blocking read scenarios for streams.
+RWsT_pqKb6gDeXSV6Qgwpw Run the following commands from the workspace root. The first runs all tests in the queue crate. The second covers blocking reads from streams.
 IvYB-8GN3Em4pXgppeN0-w ```sh
 _wJVrPXy5tWGao1mpsIkQQ cargo nextest run -p anydb_valkey_queue
 _IWr8VcbtxJWanfuhff9qA cargo nextest run -p anydb_valkey_queue --test queue stream_blocking::
@@ -182,13 +182,3 @@ bYFTUrBTn3v6C9UtQey6mg # anydb_valkey_queue
 bYFTUrBTn3v6C9UtQey6mg # anydb_valkey_queue
 @README.md/zh-TW/3bbFtOM1Fdynyk17Qb3mtg
 bYFTUrBTn3v6C9UtQey6mg # anydb_valkey_queue
-@README.md/en/F2aPP4N4OjimgwWypiDySg
-bYFTUrBTn3v6C9UtQey6mg # anydb_valkey_queue
-8DecHxC03VjtaKuyHNJqSA Blocking operations on lists, streams, and sorted sets all require validating wakeup ordering. The test uses two queue instances sharing the same mock storage, each receiving wakeup notifications independently, to verify whether the writer side can wake up the waiters on the other side.
-1Wl8KlOMCiCzwM01iT4IUw # Run tests
-RWsT_pqKb6gDeXSV6Qgwpw Run the following commands from the workspace root. The first runs all tests in the queue crate. The second covers blocking reads from streams.
-IvYB-8GN3Em4pXgppeN0-w ```sh
-_wJVrPXy5tWGao1mpsIkQQ cargo nextest run -p anydb_valkey_queue
-_IWr8VcbtxJWanfuhff9qA cargo nextest run -p anydb_valkey_queue --test queue stream_blocking::
-j9puHgaNvpb1sY_XsgqlVw ```
-qAFhsiGamj8s9mHeDPnshg Blocking scenarios for lists and sorted sets are filtered with `list_blocking::` and `zset_blocking::`, respectively. Stream consumer group deletion, overwrite, and expiration reclamation are consolidated in `stream_reclaim::`.

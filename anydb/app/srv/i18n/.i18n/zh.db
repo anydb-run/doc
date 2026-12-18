@@ -1518,16 +1518,19 @@ FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`: Κείμενο Prometheus που περι
 uZe9tajyEgpaOfOwc9RYEw Κάθε σύνδεση στο διαχειριστικό API επεξεργάζεται σε ξεχωριστή εργασία· τα κεφαλαία ανάγνωσης έχουν χρόνο λήξης, ο αριθμός ταυτόχρονων συνδέσεων είναι περιορισμένος, και οι αργοί πελάτες δεν μπλοκάρουν τα `/metrics`, `/healthz` ή `/livez`.
 rI_pz6PvTjc6Sesx1thdbA # Δίκτυο και πυρήνας
 Zz-TQ-XE3Giv3hT_al7JEQ Ο ακροατής ενεργοποιεί τα `SO_REUSEPORT` και `TCP_DEFER_ACCEPT` και ρυθμίζει keep-alive για τις συνδέσεις, καθώς και `TCP_USER_TIMEOUT` με την καλύτερη δυνατή προσπάθεια. Βασίζεται αποκλειστικά στην αυτόματη βελτιστοποίηση των sysctl `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf`, χωρίς να περιορίζει το `SO_RCVBUF`, ώστε να αποφεύγεται η απενεργοποίηση της αυτόματης ρύθμισης του παραθύρου λήψης.
-$7wAbEjwQrnBXkd2_Ru40jA
+$iv6B3IP60XQO345ma3qGcw
 tPRNMvN6Mp-kJEDshBwlfA # anydbd
 oNr2KOnGnIFeBv1KlxPMaQ `anydbd` 是 anydb 的服务守护进程：在 `N` 个工作核上绑定 PostgreSQL 监听器，由独立的 Infra 核承载 catalog CDC、GC 与计费，并同时提供 Prometheus 管理端。
 B2eU_bS4yrYmmuy-QSXc7A 它面向需要在单机或容器内跑多组织 PostgreSQL 兼容服务的场景。每个工作核绑定自己的 `SO_REUSEPORT` 监听器，没有中心调度；每个会话只属于一个核。
-ePYftOECzRwt4al9O89o7A 真实集群启动走 `server::run_topology`：由 `anydb::run_topology` 建立 `N + 1` 绑定拓扑（Infra 核 + 工作核），每个工作核绑定自己的监听器，首个工作核同时承载管理端。`--mock` 配置仍走单线程 `serve`，供确定性测试直接驱动。
+KHRwY5Baijqocxhq6AlS1A 真实集群启动走 `server::run_topology`：由 `anydb::run_topology` 建立 `N + 1` 绑定拓扑（Infra 核 + 工作核），每个工作核绑定自己的监听器，首个工作核同时承载管理端。
 BfkypFSAafNuv50D5FWu4Q 同时启用多个引擎特性时，同一工作核在绑定 PostgreSQL 监听器之外，还会按 `EngineModuleSpi` 描述符为其余引擎绑定默认端口（MariaDB `3306`、Oracle `1521`、Valkey `6379`），全部协议共享同一个 `hio` 事件循环。非 PostgreSQL 引擎的协议处理由各自的服务 crate 后续接入，当前装配负责监听、工作核数量与优雅关停。
 hJmoIGr18rJLG_D5zaU3pQ `pg` 特性同时启用 Wire 服务与管理端；只启用 `mariadb`、`oracle` 或 `valkey` 时，`serve` 只绑定对应引擎的默认端口，管理端不可用。各单特性均可独立编译，互不拉取无关协议栈。
-goetLbcpx6vFnlWWdSJ9_w # 跨引擎计算组
-zPORswJswBsZKSOV9J7KdA 同时设置 `ANYDB_POLICY_SOCKET` 和 `ANYDB_POLICY_PASSWORD`，让 PostgreSQL 与 Valkey 工作核通过本机套接字读取管理库。先用 `anydb-admin policy-password` 开通服务只读账号。变量缺一或为空会报错。两者均未设置时使用本地默认组，每次请求 100 毫秒。
-WO4L_sCVpLclHx5aivun9w 每个工作核按组织和已绑定的用户缓存时限。未绑定用户只读免费组。首次读取合并并发请求，缓存命中时无需等待管理库。活跃用户在缓存满 2.5 秒后触发后台刷新，满 5 秒后必须取得新值。空闲用户不会触发轮询。
+S99bz2rLPTYrbzkZzhk8aA # 组织管理与计算组
+HeK7AEDOpW8L-edOalji2A 专用部署可设 `ANYDB_VALKEY_PLANE=sys` 开放组织目录，或设为 `usage` 开放本组织用量查询。两者分别部署，使用独立键空间与凭据。启动时必须提供 `ANYDB_VALKEY_PASSWORD`。未设置用途时，普通监听器不提供这些命令。`SELECT` 不能切换用途。详见[管理接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api)。
+-ZEt95DI4xpQYkaRClcLuQ 组织停用状态保存在系统键空间。PostgreSQL 目录与系统目录分开时，工作节点额外订阅组织元数据，按各自进度恢复订阅。Valkey 复用系统变更流。停用提交后，各节点接到通知才会关闭旧连接。单独部署的管理账号和用量读账号需要另行撤权。
+Cw5ffk11kcfaeS1kOJpcnQ 原型使用新的组织和数据库记录格式。切换版本时使用空键空间，重新初始化计算组和账号权限。服务不自动迁移旧数据。
+fdhxcRHV3iHqg9bqDCIaPg 同时设置 `ANYDB_POLICY_SOCKET` 和 `ANYDB_POLICY_PASSWORD`，让 PostgreSQL 与 Valkey 工作核通过本机套接字读取管理库。先用 `anydb_admin::AdminExt::set_policy_password` 开通服务只读账号。变量缺一或为空会报错。两者均未设置时使用本地默认组，单次请求的 CPU 时限为 1 秒。
+mMjdYewBVImxdBYgshMHyg 每个工作核按组织和已绑定的用户缓存时限。未绑定用户只读组 1。平台用数字组号配置 `group` 哈希，组织账号只读。首次读取合并并发请求，缓存命中时无需等待管理库。活跃用户在缓存满 2.5 秒后触发后台刷新，满 5 秒后必须取得新值。空闲用户不会触发轮询。
 WTTz-BYF_JXgKDKFSc7OMQ 组读取包含排队最多等待 2 秒，等待不计入业务 CPU。没有有效策略时拒绝执行，PostgreSQL 会回滚打开的事务。已开始的请求沿用原预算。配置组不会改变库权限或历史用量。
 5TcEXpxWXeBIjj8uZ6hkRQ # 自定义插件
 kHadeh1uRFlwTviKPJcPiw `ServerApp` 默认装载当前特性启用的全部内置扩展，并可在其上叠加自定义扩展。无状态插件由 `with_auto_plugin` 在启动时自动安装，`with_plugin` 则只注册扩展、等待 `CREATE EXTENSION`：
@@ -1557,9 +1560,9 @@ E3PAwGyuOxX_ER7_5lGKfg 启用 `pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、
 z24SmW2tfWaVgCCaNpgLLQ # 构建与运行
 84MNbPqybBXcVFq6tDEmOA ```bash
 op6O2QkcCTTQ86xaPuzh7w cargo build -p anydb_srv --bin anydbd
-T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+2vXq4vFxZRgStPg1d4aj-g target/debug/anydbd --pd-endpoint-li 127.0.0.1:2379 --auto-create-keyspace true --worker-core-cnt 2
 j9puHgaNvpb1sY_XsgqlVw ```
-9f2ypNF4xY1Gb3WAxbHJNw `--mock` 使用进程内确定性集群，适合开发与集成测试。不带该参数时读取 `--pd-endpoint-li`，经 PD 解析 keyspace、发现 store 并建立真实的 TiKV 客户端。
+saLCpMdPvVGppRUtJvUthw 先启动 PD 与 TiKV。通过 `--pd-endpoint-li` 或配置文件指定 PD 地址。服务经 PD 解析键空间并连接 TiKV，首次创建键空间时需开启 `--auto-create-keyspace`。
 k25lrH1-7k5Aq6H-Bzw1YA 停止进程使用 `SIGTERM` 或 `SIGINT`：服务停止接收新连接，空闲连接收到 `FATAL 57P01` 后关闭；仍然活跃的会话最多等待 `--shutdown-grace-ms`，超时后通过中止令牌回滚并回收。
 Zok1BKx1q59B9rQaUBsBXA `/metrics` 的 `anydb_conn{state="active"|"idle"}` 取自各 `ServerStat`，反映当前会话与停放连接数，而不是语句执行计数。
 C6bF77yolWHmwwvTkyH59g # 调试构建
@@ -1583,7 +1586,6 @@ kAKYqCb3k3ySAekqup3xpw `--shutdown-grace-ms <MS>`：关停宽限期，默认 `30
 brOg5vr_ZR_wHRF9WYy0Ig `--grpc-compression <none|gzip>` 及 `--grpc-gzip-level`、`--grpc-compress-min-byte`、`--grpc-max-decode-byte`：TiKV gRPC 压缩。
 uMINcrimTIjEPuOte6jZtQ `--autoid-max-entries`、`--autoid-min-step`、`--autoid-max-step`、`--autoid-max-step-i32`、`--autoid-ttl-ms`：AutoID 缓存。
 lZ3Z_xRbX-6Jt_jsqqCCqg `--pd-endpoint-li <A,B>`：逗号分隔的 PD 地址。
-BK-eFcl4GeNWMaYXKPJdLQ `--mock`：使用进程内确定性集群。
 YzmoaA5AK291fy4RZi_r5A 优先级固定为：命令行 > `.nt` 文件 > 内置默认。
 pBhL04gOvw3Xu_tw27ur7Q # 配置文件
 T2Jn8-IYCeAVTkPQ7bEYww ```nt
@@ -1607,12 +1609,26 @@ IrsBJOZf1OBePkI-nwo7EA min_step: 8
 -_3_5A7f23p22qc4XxF5ig max_step_i32: 4096
 _eqgAlryWOEF8JILEdZnlQ ttl_ms: 60000
 MiJTrbdjx_3j03aNEfw1rA usage:
-OyxjyKaUYP7Ry515wSHR9A flush_interval_ms: 1000
+sYsMY0oQCF7rRikoNup1lg flush_interval_ms: 60000
 f_iCfSGtrIhweuFtweUaXg hourly_retention_day: 90
 thUTstrwb7wb63TG_ncZPw daily_retention_month: 24
 j9puHgaNvpb1sY_XsgqlVw ```
 e2YQnl9ksFFRhmKSORk7Xw `autoid.max_entries` 与 `autoid.max_entry` 都可用，二者等价。
 z09mnHOmCWQJegPl1-1P3g `default_org_timeout` 只影响 `CREATE ORG` 未显式给出限额时的创建期模板，不是运行期硬上限。
+PohLbJL1lNAut_RfTqJ8Gw # 用量批量写入
+0y92UypxUSOZsz-EvlzLJQ `usage.flush_interval_ms` 控制后台向 TiKV 写入用量的间隔，默认 60 秒。查询按计算组实时检查 CPU 时限。两项配置独立。
+jMtiekuL-nDaHmdMPWbzgQ 业务库按稳定用户号汇总线程 CPU 纳秒，无法识别的用户单列。存储按各进程的本地净变化计算，每分钟检查一次是否增减达到 128 MB，余量等到 UTC 整点提交。组织目录和用量查询专库不接入计费队列。管理端按角色展示的诊断统计不再写入计费库。
+22KOZChKe8Zzasljm2FYXA 同一收集器合并各组织的增量，收到第一笔后开始计时。持续查询不会推迟提交。空闲时不写数据库用量，每个引擎的每个节点只在整点更新提交进度。待写条目达到容量的一半、显式刷新或正常停机时会提前尝试提交。一次刷新按目标键空间分块，失败后复用批次编号重试。
+t5ASZQJfd7PQaRpUF7pwZw 单事件循环的 PostgreSQL 服务每 10 秒随心跳收取增量并检查是否到期。默认配置下，刚错过心跳的增量可能要等约 70 秒才开始写入。多核服务在收到增量时唤醒收集器。
+jxKb4n9lgzl6cSXtT1tmpg 多核 PostgreSQL 停机时等待工作核完成并接收剩余增量。Valkey 在业务监听前等待写入端登记，正常停机时最多等待 1 秒排空队列。超时仍会尝试提交已收到的数据，并保留缺报状态。进程异常退出可能丢失未提交的增量。缩短间隔可以减小正常运行时的风险窗口，也会增加写入次数。
+AOJI-NKzylSYCQg4O_AUjg # 发布每库用量
+9rvZafWA-QJsao5pWx11Dg 可信后台调用 `server::ledger::publish_database`，传入业务键空间的用量存储、计费库连接、经目录核验的开库回执和 `end_hour`。每个库由一个发布任务按时间顺序处理。普通查询不连接计费库。
+bqMBump14C1sGaNS69bsuw `end_hour` 为不含在统计内的截止小时。按 UTC 自然月累计，次月一日零点用于上月关账。
+PPpPsFan3YqRJoLx3rkYtA 从业务引擎的 TiKV 快照自动读取节点进度。登记中、活动和缺报节点均参与核对。请求的截止时间超过最慢节点的确认时间时拒绝发布。用 `TiKvUsageStore::source_progress` 排查。后台自动调度和缺报修复仍待接入。
+1JOqXjyrCehs4mGUInijRA 默认用户即使空闲也保留零值。未归属用量单列为用户号零。整库汇总与明细来自同一次读取，不能重复计收。发布失败时先重试同一批次。
+ltUhg88vsGzy1XI4NfLBYg 在仓库根目录运行 `./app/admin/test.sh --ledger`。需要 Docker 测试镜像、`valkey-server` 和 `valkey-cli`。可用 `VALKEY_SERVER` 指定程序路径。脚本启动临时 TiKV 和 Valkey，验证双节点重放、跨月容量、缺报拒绝与只读查询，退出后清理。指定 `ANYDB_TEST_PD` 会复用外部测试集群并保留其中的测试数据。
+hnvQFFa2c2lER9jLqvTgbQ # 验证 Valkey 后台回收
+0BKISJFHwcUTvbWiuJ4_iw 运行 `cargo test -p anydb_srv --all-features --test valkey_gc_runtime_test`，检查重启后积压任务能否清空、每轮达到上限后能否立即继续，以及空闲时能否停止扫描。小范围数据逐键删除，大范围数据可合并回收。测试核对待回收队列，不能从整段删除的次数推算已处理的任务数或存储用量。
 AqgWTTqkt1rAjPimu3WH3g # 管理端
 zqZec6G7lIyMNdP9Cphqcw `GET /healthz`：就绪检查，返回 `ok`。
 MVup1x3nA5E3qqmGvUAQGg `GET /livez`：存活检查，返回 `ok`。
@@ -1620,16 +1636,19 @@ FMoYTLaVdRR4BPrR8f7Emg `GET /metrics`：Prometheus 文本，包含连接数、TS
 uZe9tajyEgpaOfOwc9RYEw 每个管理端连接在独立任务中处理，读请求头有超时，并发数有上限，慢客户端不会阻塞 `/metrics`、`/healthz` 或 `/livez`。
 rI_pz6PvTjc6Sesx1thdbA # 网络与内核
 Zz-TQ-XE3Giv3hT_al7JEQ 监听器启用 `SO_REUSEPORT` 与 `TCP_DEFER_ACCEPT`，并为连接设置 keep-alive 与尽力而为的 `TCP_USER_TIMEOUT`。仅依赖 `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf` 的 sysctl 自动调优，不钳制 `SO_RCVBUF`，避免关闭接收窗口自动调优。
-@README.md/en/7wAbEjwQrnBXkd2_Ru40jA
+@README.md/en/iv6B3IP60XQO345ma3qGcw
 tPRNMvN6Mp-kJEDshBwlfA # anydbd
 oNr2KOnGnIFeBv1KlxPMaQ `anydbd` is the service daemon for anydb: it binds PostgreSQL listeners on `N` worker cores, with a dedicated Infra core handling catalog CDC, GC, and billing, while also exposing a Prometheus management endpoint.
 B2eU_bS4yrYmmuy-QSXc7A It targets scenarios where multi-organization PostgreSQL-compatible services must run on a single host or inside a container. Each worker core binds its own `SO_REUSEPORT` listener; there is no central scheduler, and each session belongs to a single core.
-ePYftOECzRwt4al9O89o7A A real cluster startup goes through `server::run_topology`: `anydb::run_topology` establishes an `N + 1` bind topology (Infra core + worker cores), where each worker core binds its own listener and the first worker core also hosts the management endpoint. The `--mock` configuration still uses single-threaded `serve`, driven directly by deterministic tests.
+KHRwY5Baijqocxhq6AlS1A Real cluster startup goes through `server::run_topology`: `anydb::run_topology` establishes an `N + 1` bound topology (Infra core + worker cores), each worker core binds its own listener, and the first worker core also hosts the admin side.
 BfkypFSAafNuv50D5FWu4Q When multiple engine features are enabled simultaneously, a worker core binds default ports for the remaining engines (MariaDB `3306`, Oracle `1521`, Valkey `6379`) in addition to the PostgreSQL listener, per the `EngineModuleSpi` descriptors. All protocols share the same `hio` event loop. Protocol handling for non-PostgreSQL engines is wired in by their respective service crates later; the current assembly is responsible for listening, worker core count, and graceful shutdown.
 hJmoIGr18rJLG_D5zaU3pQ The `pg` feature enables both the Wire service and the management endpoint; when only `mariadb`, `oracle`, or `valkey` is enabled, `serve` binds only the corresponding engine's default port and the management endpoint is unavailable. Each single feature can be compiled independently without pulling in unrelated protocol stacks.
-goetLbcpx6vFnlWWdSJ9_w # Cross-Engine Compute Groups
-zPORswJswBsZKSOV9J7KdA Set both `ANYDB_POLICY_SOCKET` and `ANYDB_POLICY_PASSWORD` so that PostgreSQL and Valkey worker cores can read the management database over a local socket. First, provision a service read-only account with `anydb-admin policy-password`. An error is raised if either variable is missing or empty. When neither is set, the local default group is used with a 100 millisecond budget per request.
-WO4L_sCVpLclHx5aivun9w Each worker core caches time limits per organization and per bound user. Unbound users are placed in the read-only free group. The first read coalesces concurrent requests; on a cache hit, no wait on the management database is incurred. Active users trigger a background refresh once the cache entry is 2.5 seconds old, and a new value is mandatory after 5 seconds. Idle users do not trigger polling.
+S99bz2rLPTYrbzkZzhk8aA # Organization management and compute groups
+HeK7AEDOpW8L-edOalji2A A dedicated deployment can set `ANYDB_VALKEY_PLANE=sys` to expose the organization directory, or `usage` to expose organization-scoped usage queries. The two are deployed separately and use independent keyspaces and credentials. `ANYDB_VALKEY_PASSWORD` must be provided at startup. When no purpose is set, regular listeners do not provide these commands. `SELECT` cannot switch purposes. See [Admin API](https://atomgit.com/anydb/anydb/tree/main/app/admin/api) for details.
+-ZEt95DI4xpQYkaRClcLuQ Organization disabled status is stored in the system keyspace. When the PostgreSQL directory is separate from the system directory, worker nodes additionally subscribe to organization metadata and resume subscriptions according to their respective progress. Valkey reuses the system change stream. After disabling is committed, each node closes old connections only after receiving notification. Separately deployed admin accounts and usage read accounts need to have their permissions revoked separately.
+Cw5ffk11kcfaeS1kOJpcnQ The prototype uses a new organization and database record format. When switching versions, use an empty keyspace and reinitialize compute groups and account permissions. The service does not automatically migrate old data.
+fdhxcRHV3iHqg9bqDCIaPg Set both `ANYDB_POLICY_SOCKET` and `ANYDB_POLICY_PASSWORD` to let PostgreSQL and Valkey worker cores read the admin database through a local socket. First use `anydb_admin::AdminExt::set_policy_password` to provision a read-only service account. An error is reported if either variable is missing or empty. When neither is set, the local default group is used, with a per-request CPU time limit of 1 second.
+mMjdYewBVImxdBYgshMHyg Each worker core caches time limits by organization and bound user. Unbound users use read-only group 1. The platform configures the `group` hash with numeric group numbers; organization accounts are read-only. The first read merges concurrent requests, and cache hits need not wait for the admin database. Active users trigger a background refresh after the cache has been full for 2.5 seconds, and must obtain new values after 5 seconds. Idle users do not trigger polling.
 WTTz-BYF_JXgKDKFSc7OMQ A group read includes a queue wait of up to 2 seconds; this wait is not charged to business CPU. When no valid policy exists, execution is refused and PostgreSQL rolls back any open transaction. In-flight requests retain their original budget. Configuring a group does not alter database permissions or historical usage.
 5TcEXpxWXeBIjj8uZ6hkRQ # Custom Plugins
 kHadeh1uRFlwTviKPJcPiw `ServerApp` loads all built-in extensions enabled by the current feature by default and can layer custom extensions on top. Stateless plugins are auto-installed at startup via `with_auto_plugin`, while `with_plugin` only registers the extension and waits for `CREATE EXTENSION`:
@@ -1659,9 +1678,9 @@ E3PAwGyuOxX_ER7_5lGKfg Whichever of `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`
 z24SmW2tfWaVgCCaNpgLLQ # Build and Run
 84MNbPqybBXcVFq6tDEmOA ```bash
 op6O2QkcCTTQ86xaPuzh7w cargo build -p anydb_srv --bin anydbd
-T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+2vXq4vFxZRgStPg1d4aj-g target/debug/anydbd --pd-endpoint-li 127.0.0.1:2379 --auto-create-keyspace true --worker-core-cnt 2
 j9puHgaNvpb1sY_XsgqlVw ```
-9f2ypNF4xY1Gb3WAxbHJNw `--mock` uses an in-process deterministic cluster, suitable for development and integration testing. Without this flag, it reads `--pd-endpoint-li`, resolves the keyspace via PD, discovers stores, and establishes a real TiKV client.
+saLCpMdPvVGppRUtJvUthw Start PD and TiKV first. Specify the PD address via `--pd-endpoint-li` or the configuration file. The service resolves the keyspace through PD and connects to TiKV; `--auto-create-keyspace` must be enabled when creating a keyspace for the first time.
 k25lrH1-7k5Aq6H-Bzw1YA Stop the process with `SIGTERM` or `SIGINT`: the service stops accepting new connections, idle connections receive `FATAL 57P01` and close; active sessions wait at most `--shutdown-grace-ms` before being rolled back via abort tokens and reclaimed on timeout.
 Zok1BKx1q59B9rQaUBsBXA The `anydb_conn{state="active"|"idle"}` metric on `/metrics` is taken from each `ServerStat`, reflecting current session and parked connection counts rather than statement execution counts.
 C6bF77yolWHmwwvTkyH59g # Debug Builds
@@ -1685,7 +1704,6 @@ kAKYqCb3k3ySAekqup3xpw `--shutdown-grace-ms <MS>`: Grace period for shutdown, de
 brOg5vr_ZR_wHRF9WYy0Ig `--grpc-compression <none|gzip>` and `--grpc-gzip-level`, `--grpc-compress-min-byte`, `--grpc-max-decode-byte`: TiKV gRPC compression.
 uMINcrimTIjEPuOte6jZtQ `--autoid-max-entries`, `--autoid-min-step`, `--autoid-max-step`, `--autoid-max-step-i32`, `--autoid-ttl-ms`: AutoID cache.
 lZ3Z_xRbX-6Jt_jsqqCCqg `--pd-endpoint-li <A,B>`: Comma-separated PD addresses.
-BK-eFcl4GeNWMaYXKPJdLQ `--mock`: Use an in-process deterministic cluster.
 YzmoaA5AK291fy4RZi_r5A Priority is fixed as: command line > `.nt` file > built-in defaults.
 pBhL04gOvw3Xu_tw27ur7Q # Configuration file
 T2Jn8-IYCeAVTkPQ7bEYww ```nt
@@ -1709,12 +1727,26 @@ IrsBJOZf1OBePkI-nwo7EA min_step: 8
 -_3_5A7f23p22qc4XxF5ig max_step_i32: 4096
 _eqgAlryWOEF8JILEdZnlQ ttl_ms: 60000
 MiJTrbdjx_3j03aNEfw1rA usage:
-OyxjyKaUYP7Ry515wSHR9A flush_interval_ms: 1000
+sYsMY0oQCF7rRikoNup1lg flush_interval_ms: 60000
 f_iCfSGtrIhweuFtweUaXg hourly_retention_day: 90
 thUTstrwb7wb63TG_ncZPw daily_retention_month: 24
 j9puHgaNvpb1sY_XsgqlVw ```
 e2YQnl9ksFFRhmKSORk7Xw Both `autoid.max_entries` and `autoid.max_entry` are available and equivalent.
 z09mnHOmCWQJegPl1-1P3g `default_org_timeout` only affects the creation-time template for `CREATE ORG` when no explicit quota is specified; it is not a runtime hard limit.
+PohLbJL1lNAut_RfTqJ8Gw # Batch usage writes
+0y92UypxUSOZsz-EvlzLJQ `usage.flush_interval_ms` controls the interval for background usage writes to TiKV, defaulting to 60 seconds. Queries check the CPU time limit in real time by compute group. The two configurations are independent.
+jMtiekuL-nDaHmdMPWbzgQ The business database aggregates thread CPU nanoseconds by stable user ID, with unrecognized users listed separately. Storage is calculated from each process's local net change, checking once per minute whether the increase or decrease reaches 128 MB, and the remainder is submitted at the top of the UTC hour. The dedicated databases for the organization directory and usage queries are not connected to the billing queue. Diagnostic statistics displayed by role on the admin side are no longer written to the billing database.
+22KOZChKe8Zzasljm2FYXA The same collector merges increments from all organizations and starts timing after receiving the first one. Continuous queries do not delay submission. When idle, no database usage is written; each node of each engine only updates submission progress on the hour. Submission is attempted early when pending entries reach half capacity, on explicit flush, or during normal shutdown. A flush is chunked by target keyspace, and after a failure it retries reusing the batch number.
+t5ASZQJfd7PQaRpUF7pwZw A single-event-loop PostgreSQL service collects increments with each heartbeat every 10 seconds and checks whether they are due. Under the default configuration, an increment that has just missed a heartbeat may wait about 70 seconds before writing begins. Multi-core services wake the collector when increments arrive.
+jxKb4n9lgzl6cSXtT1tmpg During multi-core PostgreSQL shutdown, it waits for worker cores to finish and receive remaining increments. Valkey waits for the write side to register before the business listener, and on normal shutdown waits at most 1 second to drain the queue. On timeout, it still attempts to submit the received data and retains the missing-report status. Abnormal process exit may lose unsubmitted increments. Shortening the interval can reduce the risk window during normal operation, but it also increases the number of writes.
+AOJI-NKzylSYCQg4O_AUjg # Publishing per-database usage
+9rvZafWA-QJsao5pWx11Dg A trusted backend calls `server::ledger::publish_database`, passing the usage store of the business keyspace, the billing database connection, the database-opening receipt verified by the directory, and `end_hour`. Each database is processed in chronological order by one publishing task. Regular queries do not connect to the billing database.
+bqMBump14C1sGaNS69bsuw `end_hour` is the cutoff hour not included in the statistics. Accumulation is by UTC calendar month; 00:00 on the first day of the following month is used to close the previous month.
+PPpPsFan3YqRJoLx3rkYtA Node progress is automatically read from the TiKV snapshot of the business engine. Registering, active, and missing-report nodes all participate in the check. Publishing is rejected when the requested cutoff time exceeds the slowest node's confirmation time. Use `TiKvUsageStore::source_progress` to troubleshoot. Background automatic scheduling and missing-report repair are still pending integration.
+1JOqXjyrCehs4mGUInijRA Default users retain a zero value even when idle. Unattributed usage is listed separately as user ID zero. Whole-database summaries and details come from the same read and cannot be billed twice. On publication failure, retry the same batch first.
+ltUhg88vsGzy1XI4NfLBYg Run `./app/admin/test.sh --ledger` from the repository root. Requires the Docker test image, `valkey-server`, and `valkey-cli`. Use `VALKEY_SERVER` to specify the program path. The script starts temporary TiKV and Valkey, verifies two-node replay, cross-month capacity, missing-report rejection, and read-only queries, then cleans up on exit. Setting `ANYDB_TEST_PD` reuses an external test cluster and retains its test data.
+hnvQFFa2c2lER9jLqvTgbQ # Verifying Valkey background reclamation
+0BKISJFHwcUTvbWiuJ4_iw Run `cargo test -p anydb_srv --all-features --test valkey_gc_runtime_test` to check whether backlog tasks can be cleared after restart, whether processing can continue immediately after reaching the per-round limit, and whether scanning stops when idle. Small-range data is deleted key by key, while large-range data can be reclaimed in merged batches. The test checks the pending-reclamation queue; the number of processed tasks or storage usage cannot be inferred from the number of whole-range deletions.
 AqgWTTqkt1rAjPimu3WH3g # Management endpoints
 zqZec6G7lIyMNdP9Cphqcw `GET /healthz`: Readiness check, returns `ok`.
 MVup1x3nA5E3qqmGvUAQGg `GET /livez`: Liveness check, returns `ok`.

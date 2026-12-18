@@ -2,7 +2,7 @@
 
 anydb's unbounded `u64` directory, dual-mode physical layout, and millisecond-level invalidation.
 
-The four-level `OrgId -> DatabaseId -> SchemaId -> TableId` namespace has no upper limit. Metadata is stored in reserved system tables where `phys_table_id` ranges from `1..=1023`. Individual objects are queried on demand, and in-memory residency scales only with the number of hot tables.
+The four-level namespace `OrgId -> DatabaseId -> SchemaId -> TableId` has no upper limit; metadata is stored in reserved system tables whose `phys_table_id` ranges over `1..=1023`, with on-demand point lookups for individual objects, so the resident memory footprint scales only with the number of hot tables.
 
 The directory supports two physical forms simultaneously. Mode A lets multiple logical tables share a single template physical table, using a globally unique `scope_id` as a leading isolation prefix. Mode B assigns each table its own independent `phys_table_id`. After a DDL commit, the CDC metadata stream broadcasts fixed-length invalidation messages, and each SQL core precisely evicts a single cache entry without triggering a full rebuild.
 
@@ -24,11 +24,11 @@ Global identifiers are uniformly allocated by `anydb_autoid::SysIdAllocator`. Th
 ### Namespaces and system tables
 
 - `SYS_META_DB`, `SYS_META_SCHEMA`, `SYS_META_OBJ`: point-lookup rows organized by `(org, database, schema, table)`.
-- `SYS_META_OID`: reverse lookup from `(org, database, oid) -> obj_key`. The range `1..=16383` is reserved for built-in bootstrap objects; user objects start at `16384`.
-- The CDC metadata interval is `[SYS_META_DB, 64)`, covering databases, schemas, objects, reverse OIDs, role tables, and org system tables. `meta_stream_range` uses a nine-byte table prefix as its boundary, spanning both the `_r` row space and the `_i` index space.
+- `SYS_META_OID`: reverse lookup `(org, database, oid) -> obj_key`; the range `1..=16383` is reserved for built-in bootstrap objects, and user objects start at `16384`.
+- The CDC metadata range is `[SYS_META_DB, 64)`, covering databases, schemas, objects, reverse OID, role tables, and organization system tables; `meta_stream_range` uses a nine-byte table prefix as the boundary, spanning both `_r` row space and `_i` index space.
 - Coordination tables occupy `[64, 71]`: `SYS_SCHEMA_VER=64`, `SYS_SCHEMA_DIFF=65`, `SYS_NODE_LEASE=66`, `SYS_DDL_LEASE=67`, `SYS_ADVISORY_LOCK=68`, `SYS_SUB_LEASE=69`, `SYS_CANCEL_SIGNAL=70`, `SYS_CONN_LEASE=71`; the high-frequency `SYS_SSI_EPOCH=72`. None of these enter the CDC metadata stream.
-- Non-CDC system region `[128, 1024)`: `SYS_USAGE_CURRENT=128`, `SYS_USAGE_BUCKET=129`, `SYS_USAGE_TABLE=130`, `SYS_USAGE_LEASE=131`, `SYS_STATS=132`, `SYS_AUTOID=133`. `is_system_key` covers the entire range. Key encoding/decoding ends with `org_id_be || db_id_be || ... || node_id`, enabling lock-free per-node updates.
-- `SYS_AUTOID`: auto-increment window watermarks, keyed by `(org, database, seq)`. `autoid_org_prefix` / `autoid_org_end` define the exact range for per-org cleanup.
+- The non-CDC system range `[128, 1024)`: `SYS_USAGE_CURRENT=128`, `SYS_USAGE_BUCKET=129`, `SYS_USAGE_TABLE=130`, `SYS_USAGE_LEASE=131`, `SYS_STATS=132`, `SYS_AUTOID=133`; `is_system_key` covers the entire range, and key encoding/decoding ends with `org_id_be || db_id_be || ... || node_id`, enabling lock-free per-node updates.
+- `SYS_AUTOID`: auto-increment window watermark, keyed by `(org, database, seq)`; `autoid_org_prefix` / `autoid_org_end` define the exact range for per-organization cleanup.
 - `SYS_GC_LEASE`: lease for each Keyspace GC coordinator. The holder is a 128-bit process-unique identifier, and the expiration is taken from PD TSO physical milliseconds. `Catalog::acquire_gc_lease` uses the same `start_ts` to perform the read, expiry check, and CAS write in one pass; a missing entry follows `Assertion::NotExist`.
 - `SYS_NODE_LEASE`: node heartbeat recording the node number, lease holder, applied schema version, and the oldest active transaction's `start_ts`.
 
@@ -53,10 +53,10 @@ All system tables follow the `b't' || encode_i64(id) || b"_r"` format and can di
 - `ColumnMeta`: `col_id >= 1`; `default_val` supports zero-rewrite column addition in Row v2; `attgenerated` distinguishes between regular, stored-generated, and virtual-generated columns.
 - `ConstraintMeta`: Supports first-class `NOT NULL` constraints in PostgreSQL 17+ (`contype = 'n'`), as well as `conenforced` and `conperiod`.
 - `IndexMeta`: Stores the byte representation of the ordinality expression, `nulls_not_distinct`, `INCLUDE` columns, and online status.
-- `OrgMeta`: `timeout_ceiling` is the org-level authoritative ceiling; `max_conn` limits the org's connection count (`0` for unlimited); `require_tls` enforces TLS per org.
-- `DatabaseMeta`: Beyond database name, owner, and collation info, adds `timeout_ceiling` and `max_conn`; on write, these must not exceed the owning org's limits.
-- `RoleMeta`: Stored by `(org_id, role_id)` and indexed by `(org_id, name)`; includes `scope`, `allowed_db_id`, login/create-database/create-role/audit/replication flags, `conn_limit`, `rolvaliduntil`, SCRAM verifier, and `timeout_ceiling`. Different orgs may each have identically named roles such as `app` and `readonly`.
-- `Catalog::update_org` / `update_database` / `create_role` / `alter_role` / `drop_role` / `get_role` / `get_role_by_name` / `list_role_li`: On write, validates that child-layer limits do not exceed the org's; out-of-bounds returns SQLSTATE `42501`, and a same-name role within the same org returns `42710`; creation and rename use a not-exists assertion to guarantee name-index uniqueness; deletion and rename maintain the name index synchronously.
+- `OrgMeta`: `timeout_ceiling` is the authoritative org-level bound, `max_conn` limits the organization's connection count (`0` means unlimited), and `require_tls` enforces TLS at the organization level.
+- `DatabaseMeta`: in addition to database name, owner, and ordering information, new fields `timeout_ceiling` and `max_conn` are added; on write, they must not be wider than the owning organization.
+- `RoleMeta`: stored by `(org_id, role_id)` with a name index on `(org_id, name)`; includes `scope`, `allowed_db_id`, login and create-database / create-role / audit / replication flags, `conn_limit`, `rolvaliduntil`, SCRAM verifier sub, and `timeout_ceiling`. Different organizations may each own same-named roles such as `app`, `readonly`, and so on.
+- `Catalog::update_org` / `update_database` / `create_role` / `alter_role` / `drop_role` / `get_role` / `get_role_by_name` / `list_role_li`: on write, validates that no child layer is wider than the organization; out-of-bounds returns SQLSTATE `42501`, and a same-named role within the same organization returns `42710`; creation and renaming rely on a not-exists assertion to guarantee name-index uniqueness, while deletion and renaming keep the name index in sync.
 - `TableMeta.tier_policy`: Hot/cold tiering and write policy; defaults to `HOT_ONLY`.
 - `DatabaseMeta`: Fills in `db_id`, `owner_role_id`, `datlocale`, `datlocprovider`, `encoding`, `collate`, and `ctype`.
 - Encoding has a single canonical compact format: fixed core fields followed by an optional dialect-specific TLV trailer. Array columns retain both the concrete `*Array` and the `AnyArray + elem_type` representations; `elem_type` round-trips losslessly.

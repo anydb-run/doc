@@ -16,6 +16,27 @@ Source directories are pulled read-only from upstream on demand per .gitignore r
 | `manifest.nt` | NestedText unified manifest | Records repo URLs, tag regex, current baseline, focus paths, and associated converters |
 | `script/` | Version tracking and upgrade engine | `nt.js` parser and `upgrade.js` executor |
 
+## Synchronize the mainline source code
+
+In the outer development repository, `./sync.js` first updates the ref, then runs the freshly pulled `ref/script/sync.js`. The script reads `manifest.nt` and automatically populates `base/tikv`, `base/pd`, and `competitor/tidb`. All three directories are checked out on `master`, with their local branches pointing to the full commit hashes specified by `pinned` in the manifest. For other projects tracked by tags, only already checked-out directories are synchronized.
+
+Run the following command from the root directory of the development repository. Both machines pull the same manifest and upstream objects, eliminating the need to copy source directories.
+
+```sh
+./sync.js
+ssh pj 'cd ~/rs/any && ./sync.js'
+```
+
+To update only the reference repository, run `./sync.js ref`. When using the ref repository standalone, run `bun script/sync.js` from its root directory. The script reads only from the upstream. If you encounter uncommitted changes, a mismatched source, or locally authored commits on the branch, resolve the affected directories first, then rerun the script. On the first replacement of an unmanaged detached commit, the old commit is saved under `refs/anydb/saved/` in that repository.
+
+### Update the mainline baseline
+
+TiKV's `origin` points to [the repository maintained by AnyDB](https://github.com/3tieto/tikv), and `upstream` points to [the official repository](https://github.com/tikv/tikv). Both track `master`. `pinned` uses the same commit as the Docker build, while `upstream_pinned` records the official commit that has been merged in. During synchronization, the script migrates the old hosted clean working directory to the new source.
+
+Run `./upgrade.sh tikv` in the development repository to review updates from both sides. After confirmation, run `./upgrade.sh tikv --apply` to merge the official updates into the maintenance branch and push, then update the reference manifest, source code checksums, and build tags. Neither a plain `sync.js` nor `upgrade.sh apply` pushes to TiKV.
+
+PD and TiDB are still verified against the mainline manually. Run `./upgrade.sh check --only pd,tidb`, and after confirmation, update the manifest, image build parameters, checksums, and reference tags together, then run `./upgrade.sh checkout --only pd,tidb`.
+
 ## Common Commands
 
 ```bash

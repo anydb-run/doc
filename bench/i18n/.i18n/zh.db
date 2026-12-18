@@ -1,21 +1,150 @@
-$ATFP5U23lAu86PrrXiL-Hg
+$EQSVIdycSCFP7GbUjrM-Ww
 -M_k8Yz11iI0wb5zkOBDjQ # AnyDB 性能评测套件
-vqxv_QRpci_FFjf53Pi4Fg AnyDB 独立性能评测工作区，覆盖 OLTP、HTAP、Vector、亿级 Valkey 容器、多租户隔离、百万空闲连接、CDC 与账单计量微基准。
+tEBJmp8rZ1pTfali9lkXmQ AnyDB 独立性能评测工作区，覆盖 OLTP、HTAP、Vector、亿级 Valkey 容器、多组织隔离、百万空闲连接、CDC 与账单计量微基准。
 2WQYzUzN4FG-AIoaZJiTFQ # 运行冒烟测试
 84MNbPqybBXcVFq6tDEmOA ```bash
 UXIURhgb9aC9w_7T6sZu_g cargo bench -p anydb_bench -- --smoke
 j9puHgaNvpb1sY_XsgqlVw ```
-@README.md/en/ATFP5U23lAu86PrrXiL-Hg
+c47gQtZOav1jV4NTwBU89A 评测环境、复现步骤与镜像核验见[基线说明](baseline.md)。
+@README.md/en/EQSVIdycSCFP7GbUjrM-Ww
 -M_k8Yz11iI0wb5zkOBDjQ # AnyDB Performance Evaluation Suite
-vqxv_QRpci_FFjf53Pi4Fg Standalone AnyDB performance evaluation workspace, covering OLTP, HTAP, Vector, billion-scale Valkey containers, multi-tenant isolation, million idle connections, CDC, and billing/metering microbenchmarks.
+tEBJmp8rZ1pTfali9lkXmQ AnyDB standalone performance evaluation workspace, covering OLTP, HTAP, Vector, 100-million-scale Valkey containers, multi-organization isolation, million idle connections, CDC, and billing/metering microbenchmarks.
 2WQYzUzN4FG-AIoaZJiTFQ # Run Smoke Tests
 84MNbPqybBXcVFq6tDEmOA ```bash
 UXIURhgb9aC9w_7T6sZu_g cargo bench -p anydb_bench -- --smoke
 j9puHgaNvpb1sY_XsgqlVw ```
-@README.md/en/ATFP5U23lAu86PrrXiL-Hg
--M_k8Yz11iI0wb5zkOBDjQ # AnyDB Performance Evaluation Suite
-vqxv_QRpci_FFjf53Pi4Fg Standalone AnyDB performance evaluation workspace, covering OLTP, HTAP, Vector, billion-scale Valkey containers, multi-org isolation, million idle connections, CDC, and billing/metering microbenchmarks.
-2WQYzUzN4FG-AIoaZJiTFQ # Run Smoke Tests
+c47gQtZOav1jV4NTwBU89A For the evaluation environment, reproduction steps, and image verification, see [Baseline Documentation](baseline.md).
+$gzD2RplcSqRYpkkxp01Q_w
+ga6EpmKxcO7R9SsZOfBS3g # 8 核 YCSB 对标基线与 CPU 热点
+vK_igdjqtNQjk53YUsPgXA 本目录记录 AnyDB（PostgreSQL 线协议）与 TiDB 在同一套 TiKV 9 集群上的对称压测结果，作为后续内核优化的对照基线。
+t-n6PuA7aTrPTID7KyuxIA 当前压测配置使用 PD、TiKV 与 TiDB 的主线固定提交。PD 和 TiDB 均采用开源主线的 nextgen 构建。TiDB 使用 SYSTEM 键空间，AnyDB 的引擎数据使用单独的键空间。在 bench 仓运行 `docker compose --env-file docker/.env -f docker/docker-compose.yml pull --policy missing pd tikv tidb` 拉取三个镜像。主线用独立数据卷，复测时记录三个程序的完整提交号，以下旧版数字仅作历史对照。
+Zg2YCaJQKXactq1bXAQgKg 集群与两端服务均部署在本机，AnyDB 与 TiDB 共用同一个 TiKV / PD，差异只在计算层。
+wveYqBpthI1aOlNKekT_QQ # 环境
+ayXuL7xvvoqVcjexqcir4A 历史结果的主机为 32 逻辑核，TiKV / PD / TiDB 均使用 `v9.0.0-beta.1` 镜像。
+raQiFGF_OkqriHe_mv3AWw 容器使用主机网络，端口：PD `12379/12380`，TiKV `12060/12080`，TiDB `14000/10080`。
+fFaLajcrtJ5ae22Yi5_sEA AnyDB `worker_core_cnt = 8`；TiDB `max-procs = 8` 且容器 CPU 配额 `8.0`。
+QgHGcfGS21JT_rtgVNAzRg TiKV 关闭内存引擎，`storage.api-version = 2` 且 `enable-ttl = true`。
+P7C5zi_sT2bEPICeVXmCZg AnyDB 未启用 MariaDB、Oracle、Valkey 监听。
+LQVpUhZH_WUFFJRgOpTNhw # 复现步骤
 84MNbPqybBXcVFq6tDEmOA ```bash
-UXIURhgb9aC9w_7T6sZu_g cargo bench -p anydb_bench -- --smoke
+gA_iiGBsSlEN-Qd0ROHasw cd bench
+AkNpxeJpwhQznjDvc25d4Q docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
+NwG38M_NRXZiih7Ko-qzFQ ./docker/wait_ready.sh
+dUQjnabqzVJZFb6034OkMw ./docker/build_go_ycsb.sh
+9WxZIY-5lypXz1ZUbn4ypQ cd ../anydb
+1-F7R0p9_D5PxMB0QwqQ7Q CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none \
+uYmVihPfMwAy9wIm24rL7g cargo build --release -p anydb_srv --bin anydbd
+q6UdqEpfgfuPo8v07GNf4Q ../anydb/target/release/anydbd -c ../bench/docker/anydb.nt &
+H3gg4nJ_zRBTsGmR9G6oFQ cd ../bench
+E7azI4V10eOpGaZYZ3KI7Q cargo run --release -p anydb_bench --bin ycsb -- \
+KSYSkNFOwSx6dYYQgFvE9Q --threads 8,32 --workloads A,B,C,F \
+Z7IOY8pt3Tb21qcLijvIbw --recordcount 100000 --operationcount 100000 --warmup 10 \
+dxGAIvAaQvc3_L7X0x4dqw --out baseline/ycsb-8core --anydbd-pid <anydbd pid> --flamegraph anydbd
+z4MWPKEMF11L7BH22_BQeA docker compose --env-file docker/.env -f docker/docker-compose.yml down -v
 j9puHgaNvpb1sY_XsgqlVw ```
+3Sm26oaec-QEWbUXw-f0SQ # 结果摘要
+ZbCw56_3-CwAZKMmtGI-Bg 载荷 10 万行，每次测量 10 万次操作，预热 10 秒，分别对比 8 线程与 32 线程，26/26 项断言全部通过（零操作错误）。比值为 AnyDB 除以 TiDB。
+TUOZ2vxrFKdDrkyiYcvaNQ | 载荷 | 线程 | AnyDB 吞吐 | TiDB 吞吐 | 吞吐比 | p99 延迟比 |
+d9xM6HlwhTa3O7UVCcCGQQ | A | 8 | 10505.6 | 9121.2 | 1.152 | 0.804 |
+tMvaN8K2GTpWkPs0xcmOrg | A | 32 | 26185.3 | 25506.1 | 1.027 | 0.810 |
+l9OoPnUm3ynpj9wGYoW8hQ | B | 8 | 34631.3 | 32703.8 | 1.059 | 0.897 |
+hM2hMqDy8gvgoiN4l-wWXw | B | 32 | 62766.7 | 68639.2 | 0.914 | 0.682 |
+eX7IbCW0knCA5nPQrcfFtA | C | 8 | 52300.3 | 41519.7 | 1.260 | 0.823 |
+MkHhoJkTiV22VB3CDlrGFA | C | 32 | 75194.5 | 84131.8 | 0.894 | 0.747 |
+drqwrWfh59UxsGQXSCS8-Q | F | 8 | 12854.8 | 11623.1 | 1.106 | 0.855 |
+K7upPHqtm20OSbzpTbj2XQ | F | 32 | 26629.1 | 26689.5 | 0.998 | 0.630 |
+zLukLwV4b7gkLIcEFTXUYQ 8 线程全部四组载荷吞吐均反超 TiDB，全部 8 组测试的 p99 尾延迟均低于 TiDB（比值 0.630 至 0.897）。详细的分位延迟与逐项断言见 `ycsb-8core.md`，机器可读结果见 `ycsb-8core.json`。
+OY9t04gVURMfkUrP3M4Cjw # CPU 热点采集
+2g-8n7k8y5L_xqPPRtrgPQ 每次测量期间对 anydbd 采样：
+84MNbPqybBXcVFq6tDEmOA ```bash
+-rcTdXPXw6yrLtr_r-KkUQ perf record -F 99 -e cpu-clock:u --call-graph dwarf,16384 -p <anydbd pid>
+B7ostgma63VyZ6ByyXGQvA perf report --stdio --no-children -g folded
+j9puHgaNvpb1sY_XsgqlVw ```
+WbagWdYWUztfz67ifaUwrg `ycsb-8core.perf/` 中每个载荷保留 `perf report` 的折叠输出与自行函数热度前 20 名，原始 `perf.data` 体积过大，采集后即删除。
+PxN2b5z0Sc_JnuMTxieing 本机 `/proc/sys/kernel/perf_event_paranoid` 默认为 2，会拒绝 `cpu-clock` 软件事件；采样前需临时调为 1，采集完成后恢复为 2。
+1X8-kV7R7ie5Mb_wlDRyig 自采样结果显示，按元数据前缀收敛订阅并修复初始化空键过滤后，CDC 轮询与目录重载已不再出现在前 20 热点中；当前自耗时集中在时钟读取（`__vdso_clock_gettime`）、内存分配与释放（`malloc` / `cfree`）、SQL 执行器门户与网络帧解析、gRPC 传输及 TSO 批处理。
+vXGouQ29BW3XZH4rXJzyuw # Valkey 8 核基线门禁
+kA8R6uGtGu1Qd0rEZPTZ3A `valkey-8core.{json,md}` 与 `valkey-8core.perf/` 只在一次全部门禁通过的 release 运行后生成，当前仓库不再保留旧的 `37/39` 数据。
+akOGw5Aw3H02cEmplzUzvQ 生成条件：
+B_grFW4NScQNrJ8n1zv5Nw `anydbd` 必须位于 `target/release/`，报告记录二进制 SHA-256、文件大小、`git rev-parse HEAD` 与 `git status --porcelain`。
+dfgizaz7kuGbJ8_LIdJmGg PD 和 TiKV 的构建定义在 `../docker/image/compose.yaml`，报告记录 `docker/.env` 中的标签。当前镜像摘要仅覆盖 Valkey 和 Kvrocks。核验自建镜像时比对运行容器的镜像 ID 与镜像的 `org.opencontainers.image.revision`。
+8necUMff0QKRtZIGuWCgRA 尺寸与 `ValkeyConfig::full()` 逐字段一致；memtier 连接数必须保留 `1` 与 `16`，go-ycsb 线程数必须保留 `8` 与 `16`，实测集合与计划集合完全相等。
+cHouJBTa43PRakaWyDjqMw 记录布局必须越过内联上限，`valkey.inline_value_max_byte` 由 `docker/anydb-valkey.nt` 单一来源提供。
+E9F_zaNCFlbZ88WUXNgLow 分块字符串在 1025、65536、65537 字节上执行写读、批量读、范围读与追加并逐字节校验。
+13dMnt5kdzF0uCp4IdgBZw 112 B 空闲连接预算、零残留容器、perf 样本下限与热点非空均为硬断言。
+_WVExGuVgKBqa7xOiWHtqA 任一断言失败时进程返回非零，`baseline/` 不产生也不覆盖文件；诊断报告写入本次运行的工作目录，文件名以 `valkey-diagnostic-` 开头。
+wb0CN469lGvxu_w_-ZVycA 复现流程：
+84MNbPqybBXcVFq6tDEmOA ```bash
+gA_iiGBsSlEN-Qd0ROHasw cd bench
+MGMyA02Cs8gniU5AQV2mSA PD_TAG=master-9bb55e9acb1e-nextgen TIKV_TAG=master-f259d419080a \
+05o1SqibzX0hjKGd5ea2Jw cargo run --release -p anydb_bench --bin valkey_bench -- \
+jkIs5FswFoJ5OidmHL7A9w --out baseline/valkey-8core --flamegraph anydbd
+j9puHgaNvpb1sY_XsgqlVw ```
+Oa-_W-jt8VIOo4uN5FfnxQ `--note` 只写入非基线诊断，不会进入 `baseline/`。
+@baseline.md/en/gzD2RplcSqRYpkkxp01Q_w
+ga6EpmKxcO7R9SsZOfBS3g # 8-Core YCSB Benchmark Baseline and CPU Hotspots
+vK_igdjqtNQjk53YUsPgXA This directory records symmetric stress-test results of AnyDB (PostgreSQL wire protocol) and TiDB on the same TiKV 9 cluster, serving as the control baseline for subsequent kernel optimizations.
+t-n6PuA7aTrPTID7KyuxIA The current benchmark configuration uses fixed mainline commits for PD, TiKV, and TiDB. PD and TiDB both adopt the open-source mainline nextgen builds. TiDB uses the SYSTEM keyspace; AnyDB's engine data uses a separate keyspace. Run `docker compose --env-file docker/.env -f docker/docker-compose.yml pull --policy missing pd tikv tidb` in the bench repo to pull the three images. The mainline uses independent data volumes; when re-testing, record the full commit hashes of all three programs. The older numbers below are for historical reference only.
+Zg2YCaJQKXactq1bXAQgKg The cluster and both service ends are deployed on the local machine; AnyDB and TiDB share the same TiKV / PD instance, with the only difference in the compute layer.
+wveYqBpthI1aOlNKekT_QQ # Environment
+ayXuL7xvvoqVcjexqcir4A The host for the historical results has 32 logical cores; TiKV / PD / TiDB all use the `v9.0.0-beta.1` image.
+raQiFGF_OkqriHe_mv3AWw Containers use host networking; ports: PD `12379/12380`, TiKV `12060/12080`, TiDB `14000/10080`.
+fFaLajcrtJ5ae22Yi5_sEA AnyDB `worker_core_cnt = 8`; TiDB `max-procs = 8` and container CPU quota `8.0`.
+QgHGcfGS21JT_rtgVNAzRg TiKV has the memory engine disabled; `storage.api-version = 2` and `enable-ttl = true`.
+P7C5zi_sT2bEPICeVXmCZg AnyDB does not enable MariaDB, Oracle, or Valkey listeners.
+LQVpUhZH_WUFFJRgOpTNhw # Reproduction Steps
+84MNbPqybBXcVFq6tDEmOA ```bash
+gA_iiGBsSlEN-Qd0ROHasw cd bench
+AkNpxeJpwhQznjDvc25d4Q docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
+NwG38M_NRXZiih7Ko-qzFQ ./docker/wait_ready.sh
+dUQjnabqzVJZFb6034OkMw ./docker/build_go_ycsb.sh
+9WxZIY-5lypXz1ZUbn4ypQ cd ../anydb
+1-F7R0p9_D5PxMB0QwqQ7Q CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none \
+uYmVihPfMwAy9wIm24rL7g cargo build --release -p anydb_srv --bin anydbd
+q6UdqEpfgfuPo8v07GNf4Q ../anydb/target/release/anydbd -c ../bench/docker/anydb.nt &
+H3gg4nJ_zRBTsGmR9G6oFQ cd ../bench
+E7azI4V10eOpGaZYZ3KI7Q cargo run --release -p anydb_bench --bin ycsb -- \
+KSYSkNFOwSx6dYYQgFvE9Q --threads 8,32 --workloads A,B,C,F \
+Z7IOY8pt3Tb21qcLijvIbw --recordcount 100000 --operationcount 100000 --warmup 10 \
+dxGAIvAaQvc3_L7X0x4dqw --out baseline/ycsb-8core --anydbd-pid <anydbd pid> --flamegraph anydbd
+z4MWPKEMF11L7BH22_BQeA docker compose --env-file docker/.env -f docker/docker-compose.yml down -v
+j9puHgaNvpb1sY_XsgqlVw ```
+3Sm26oaec-QEWbUXw-f0SQ # Result Summary
+ZbCw56_3-CwAZKMmtGI-Bg Payload: 100,000 rows; each measurement runs 100,000 operations with a 10-second warm-up, comparing 8-thread and 32-thread configurations. All 26/26 assertions passed (zero operation errors). Ratios are AnyDB divided by TiDB.
+TUOZ2vxrFKdDrkyiYcvaNQ | Payload | Threads | AnyDB Throughput | TiDB Throughput | Throughput Ratio | p99 Latency Ratio |
+d9xM6HlwhTa3O7UVCcCGQQ | A | 8 | 10505.6 | 9121.2 | 1.152 | 0.804 |
+tMvaN8K2GTpWkPs0xcmOrg | A | 32 | 26185.3 | 25506.1 | 1.027 | 0.810 |
+l9OoPnUm3ynpj9wGYoW8hQ | B | 8 | 34631.3 | 32703.8 | 1.059 | 0.897 |
+hM2hMqDy8gvgoiN4l-wWXw | B | 32 | 62766.7 | 68639.2 | 0.914 | 0.682 |
+eX7IbCW0knCA5nPQrcfFtA | C | 8 | 52300.3 | 41519.7 | 1.260 | 0.823 |
+MkHhoJkTiV22VB3CDlrGFA | C | 32 | 75194.5 | 84131.8 | 0.894 | 0.747 |
+drqwrWfh59UxsGQXSCS8-Q | F | 8 | 12854.8 | 11623.1 | 1.106 | 0.855 |
+K7upPHqtm20OSbzpTbj2XQ | F | 32 | 26629.1 | 26689.5 | 0.998 | 0.630 |
+zLukLwV4b7gkLIcEFTXUYQ At 8 threads, all four payload groups exceed TiDB in throughput; p99 tail latency is lower than TiDB across all 8 test groups (ratios 0.630 to 0.897). See `ycsb-8core.md` for detailed percentile latencies and per-item assertions, and `ycsb-8core.json` for machine-readable results.
+OY9t04gVURMfkUrP3M4Cjw # CPU Hotspot Profiling
+2g-8n7k8y5L_xqPPRtrgPQ Sampling anydbd during each measurement:
+84MNbPqybBXcVFq6tDEmOA ```bash
+-rcTdXPXw6yrLtr_r-KkUQ perf record -F 99 -e cpu-clock:u --call-graph dwarf,16384 -p <anydbd pid>
+B7ostgma63VyZ6ByyXGQvA perf report --stdio --no-children -g folded
+j9puHgaNvpb1sY_XsgqlVw ```
+WbagWdYWUztfz67ifaUwrg Each payload in `ycsb-8core.perf/` retains the folded output of `perf report` and the top-20 self-cost functions; the raw `perf.data` is too large and is deleted immediately after collection.
+PxN2b5z0Sc_JnuMTxieing On this host, `/proc/sys/kernel/perf_event_paranoid` defaults to 2, which rejects `cpu-clock` software events; it must be temporarily set to 1 before sampling and restored to 2 after collection.
+1X8-kV7R7ie5Mb_wlDRyig Profiling results show that, after converging subscriptions by metadata prefix and fixing the initialization empty-key filter, CDC polling and catalog reload no longer appear in the top-20 hotspots; current self-time is concentrated in clock reads (`__vdso_clock_gettime`), memory allocation and deallocation (`malloc` / `cfree`), the SQL executor portal and network frame parsing, gRPC transport, and TSO batching.
+vXGouQ29BW3XZH4rXJzyuw # Valkey 8-Core Baseline Gate
+kA8R6uGtGu1Qd0rEZPTZ3A `valkey-8core.{json,md}` and `valkey-8core.perf/` are generated only after a release run in which all gate checks pass; the repository no longer retains the old `37/39` data.
+akOGw5Aw3H02cEmplzUzvQ Generation conditions:
+B_grFW4NScQNrJ8n1zv5Nw `anydbd` must reside in `target/release/`; the report records the binary SHA-256, file size, `git rev-parse HEAD`, and `git status --porcelain`.
+dfgizaz7kuGbJ8_LIdJmGg PD and TiKV builds are defined in `../docker/image/compose.yaml`; the report records the tags from `docker/.env`. The current image digest covers only Valkey and Kvrocks. When verifying self-built images, compare the running container's image ID against the image's `org.opencontainers.image.revision`.
+8necUMff0QKRtZIGuWCgRA Sizes must match `ValkeyConfig::full()` field by field; memtier connection counts must retain `1` and `16`, go-ycsb thread counts must retain `8` and `16`, and the measured set must exactly equal the planned set.
+cHouJBTa43PRakaWyDjqMw The record layout must exceed the inline limit; `valkey.inline_value_max_byte` is provided by the single source of truth in `docker/anydb-valkey.nt`.
+E9F_zaNCFlbZ88WUXNgLow Chunked strings at 1025, 65536, and 65537 bytes are exercised with write-read, batch read, range read, and append operations, with byte-for-byte verification.
+13dMnt5kdzF0uCp4IdgBZw The 112 B idle-connection budget, zero residual containers, perf sample floor, and non-empty hotspots are all hard assertions.
+_WVExGuVgKBqa7xOiWHtqA If any assertion fails, the process returns non-zero; no file is produced or overwritten under `baseline/`; the diagnostic report is written to the working directory of this run, with the filename prefixed by `valkey-diagnostic-`.
+wb0CN469lGvxu_w_-ZVycA Reproduction flow:
+84MNbPqybBXcVFq6tDEmOA ```bash
+gA_iiGBsSlEN-Qd0ROHasw cd bench
+MGMyA02Cs8gniU5AQV2mSA PD_TAG=master-9bb55e9acb1e-nextgen TIKV_TAG=master-f259d419080a \
+05o1SqibzX0hjKGd5ea2Jw cargo run --release -p anydb_bench --bin valkey_bench -- \
+jkIs5FswFoJ5OidmHL7A9w --out baseline/valkey-8core --flamegraph anydbd
+j9puHgaNvpb1sY_XsgqlVw ```
+Oa-_W-jt8VIOo4uN5FfnxQ `--note` writes only to non-baseline diagnostics and does not enter `baseline/`.

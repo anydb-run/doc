@@ -1,4 +1,4 @@
-$c6x89WTZCUTpe5gWkAAGMg
+$LrtBn7VNCv-EdzpYMqlnjQ
 MLDBowVG6QBBgkS2QICprg # PostgreSQL 定宽整数与向量扩展
 HsRElF8gLYDHF5X_qWNi8w PostgreSQL 缺少单字节整数，也没有无符号整数。本扩展补齐七个定长类型：
 Lb2Qi5w2UrlmHD1NV-BUeg `i8`：有符号 8 位，`-128` 到 `127`
@@ -11,17 +11,17 @@ tczbDVjOUD7_Kxg0DUMDtg `u128`：无符号 128 位
 ZzaftFbZ3GASCMx8eOQpRA 前五种按值传递；`i128` 与 `u128` 是 16 字节定长类型，按引用传递。全部运算委托 `anydb_int`，与 anydb 引擎共用同一份检查算术、十进制解析与大端字节实现。
 y1aGn7geirGrHGY4lSaDKQ `vector` 类型提供与 pgvector 和 TiKV `VectorFloat32` 兼容的稠密向量，文本与二进制收发、距离算子、比较算子与索引齐备。
 4hZR5xh1i1rh15f-AfF42A # 安装
+CwSaaY99sr6Oqs5A7VFcpg 将扩展安装到 PostgreSQL 19 后，在每个需要使用它的数据库中执行以下语句。
 wrrKVvgOD6gqGrtKB4PSIQ ```sql
 fCHMILtGgikZ4UMIHcOYYw CREATE EXTENSION anydb_pgext;
 j9puHgaNvpb1sY_XsgqlVw ```
-sArcuSPjaWOjbyPNokY9ig `docker/pg/` 下的镜像会在构建阶段编译安装扩展，并在首次初始化时执行上面的语句。
 BToVobQvOJ2eIicmbQg8UA # 使用
 wrrKVvgOD6gqGrtKB4PSIQ ```sql
 RskTnyKJ2WXmsW0Hbx-1yg CREATE TABLE counter (
 y8Lkg0Uv0Dwuvk7PjDP7nA id u32 PRIMARY KEY,
 wM2gWz1855niG8XooYKL7A delta i8 NOT NULL DEFAULT 1,
--ILYUvbeOtD4ivw0ira50w total u64 NOT NULL DEFAULT 0
-gcKrWaRIlLbjRpkkf4aIhQ INSERT INTO counter VALUES (1, 3, 7), (2, -2, 9);
+pXdq2f5LP8OFOrLvxsdQMQ total u64 NOT NULL DEFAULT 0::u64
+rO0tZ97Ah90hh6fm04m0GA INSERT INTO counter VALUES (1::u32, 3, 7::u64), (2::u32, -2, 9::u64);
 _aV2Zk80JZjjLyX4mhbq8w SELECT id, total + delta FROM counter ORDER BY id;
 1kGM1oC7J95aRCKOB-JD1w SELECT sum(total), avg(total), min(total), max(total) FROM counter;
 Rerf12Y07_nkjSW_yhK6zA SELECT bit_and(total), bit_or(total), bit_xor(total) FROM counter;
@@ -64,8 +64,9 @@ t0HM_QUz6RNexlV6LqWhgg 本目录是独立 Cargo 工作空间，不属于根工�
 oOB5m8JUA71IMj31iPmSBg ./build.sh test
 Zc2Af1qA2vutweRP4kLiCg ./build.sh clippy
 j9puHgaNvpb1sY_XsgqlVw ```
-JhE0REN6xg4Ce2-1kwR_qg `docker/pg/Dockerfile` 以仓库根为上下文，复制 `pgext/`、`core/int/` 与根清单后在镜像内安装扩展。
-@README.md/en/c6x89WTZCUTpe5gWkAAGMg
+Z-bT0shC1ZRyZPQNYMDKgQ 修改运算符矩阵时编辑 `tool/genMatrix.js`，执行 `./build.sh gen` 重新生成 Rust 分片和 SQL。
+lKlhvocLKESxLZ0Bl6z-Bw 构建镜像时保留 `plugin/pgext/` 与 `core/int/` 的相对路径，并复制仓库根目录的 Cargo 清单和锁文件。执行 `./build.sh package` 生成扩展安装包。
+@README.md/en/LrtBn7VNCv-EdzpYMqlnjQ
 MLDBowVG6QBBgkS2QICprg # PostgreSQL Fixed-Width Integer and Vector Extensions
 HsRElF8gLYDHF5X_qWNi8w PostgreSQL lacks single-byte integers and unsigned integers. This extension adds seven fixed-width types:
 Lb2Qi5w2UrlmHD1NV-BUeg `i8`: signed 8-bit, from `-128` to `127`
@@ -78,17 +79,17 @@ tczbDVjOUD7_Kxg0DUMDtg `u128`: unsigned 128-bit
 ZzaftFbZ3GASCMx8eOQpRA The first five types are passed by value; `i128` and `u128` are 16-byte fixed-width types passed by reference. All operations are delegated to `anydb_int`, sharing the same arithmetic checking, decimal parsing, and big-endian byte implementation as the anydb engine.
 y1aGn7geirGrHGY4lSaDKQ The `vector` type provides dense vectors compatible with pgvector and TiKV's `VectorFloat32`, with full support for text and binary I/O, distance operators, comparison operators, and indexing.
 4hZR5xh1i1rh15f-AfF42A # Installation
+CwSaaY99sr6Oqs5A7VFcpg After installing the extension into PostgreSQL 19, run the following statements in each database that requires it.
 wrrKVvgOD6gqGrtKB4PSIQ ```sql
 fCHMILtGgikZ4UMIHcOYYw CREATE EXTENSION anydb_pgext;
 j9puHgaNvpb1sY_XsgqlVw ```
-sArcuSPjaWOjbyPNokY9ig The image under `docker/pg/` compiles and installs the extension during the build phase and executes the statements above during its first initialization.
 BToVobQvOJ2eIicmbQg8UA # Usage
 wrrKVvgOD6gqGrtKB4PSIQ ```sql
 RskTnyKJ2WXmsW0Hbx-1yg CREATE TABLE counter (
 y8Lkg0Uv0Dwuvk7PjDP7nA id u32 PRIMARY KEY,
 wM2gWz1855niG8XooYKL7A delta i8 NOT NULL DEFAULT 1,
--ILYUvbeOtD4ivw0ira50w total u64 NOT NULL DEFAULT 0
-gcKrWaRIlLbjRpkkf4aIhQ INSERT INTO counter VALUES (1, 3, 7), (2, -2, 9);
+pXdq2f5LP8OFOrLvxsdQMQ total u64 NOT NULL DEFAULT 0::u64
+rO0tZ97Ah90hh6fm04m0GA INSERT INTO counter VALUES (1::u32, 3, 7::u64), (2::u32, -2, 9::u64);
 _aV2Zk80JZjjLyX4mhbq8w SELECT id, total + delta FROM counter ORDER BY id;
 1kGM1oC7J95aRCKOB-JD1w SELECT sum(total), avg(total), min(total), max(total) FROM counter;
 Rerf12Y07_nkjSW_yhK6zA SELECT bit_and(total), bit_or(total), bit_xor(total) FROM counter;
@@ -131,4 +132,5 @@ t0HM_QUz6RNexlV6LqWhgg This directory is a standalone Cargo workspace and is not
 oOB5m8JUA71IMj31iPmSBg ./build.sh test
 Zc2Af1qA2vutweRP4kLiCg ./build.sh clippy
 j9puHgaNvpb1sY_XsgqlVw ```
-JhE0REN6xg4Ce2-1kwR_qg `docker/pg/Dockerfile` uses the repository root as its context, copies `pgext/`, `core/int/`, and the root manifest, and then installs the extension inside the image.
+Z-bT0shC1ZRyZPQNYMDKgQ When modifying the operator matrix, edit `tool/genMatrix.js` and run `./build.sh gen` to regenerate the Rust shards and SQL.
+lKlhvocLKESxLZ0Bl6z-Bw When building the image, preserve the relative paths of `plugin/pgext/` and `core/int/`, and copy the Cargo manifest and lock file from the repository root. Run `./build.sh package` to generate the extension package.

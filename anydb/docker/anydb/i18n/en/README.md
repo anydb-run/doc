@@ -14,13 +14,13 @@ The image is built on a minimal dynamic runtime base, shrinking its footprint wh
 
 ## Quick-Start Container Cluster
 
-The day-to-day experience, demo orchestration, and one-click local development environment with an admin console have been split into a separate sub-repository. Clone that deployment repository directly to get started:
+The deployment repository is responsible for building and publishing PD and TiKV images. The AnyDB image only packages its own server, client, and default configuration. Cloning the deployment repository is all it takes to start a cluster.
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Start the minimal demo cluster (auto-mounts ./data/pd and ./data/tikv)
+# Start the minimal demo cluster (data stored in ./data/pd and ./data/tikv)
 ./up.js
 
 # Or start the one-click local dev environment with password-free pgAdmin and phpMyAdmin consoles (auto-adapts to system language)

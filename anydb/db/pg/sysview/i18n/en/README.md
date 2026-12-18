@@ -2,7 +2,7 @@
 
 Virtual system catalog for PostgreSQL 19: real-time synthesis of `pg_catalog` and `information_schema` with no disk writes, no replication, and no sync waits.
 
-It addresses system-table bloat in multi-org scenarios: one million tables do not produce one million physical catalog rows, and objects visible to clients always reflect the current catalog state.
+It addresses system table bloat in multi-organization scenarios: one million tables do not produce one million physical catalog rows, and objects visible to clients always match the current catalog.
 
 ## Scan
 
@@ -35,7 +35,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-The `RoleScope` in `SessionAuth` determines the physical visibility domain: database-level roles read only the current database, org administrators read the entire org, and cluster superusers span orgs. Cross-org isolation does not rely on SQL `WHERE` clauses.
+`RoleScope` in `SessionAuth` determines the physical visibility domain: database-level roles read only the current database, organization admins read the entire organization, and cluster superusers span organizations. Cross-organization isolation does not rely on SQL `WHERE`.
 
 Static dictionaries are generated at compile time: `pg_type`, `pg_proc`, `pg_operator`, `pg_am`, `pg_cast`, `pg_language`, `pg_collation`, `pg_tablespace`, and others. Queries against them allocate no heap memory.
 
@@ -43,7 +43,7 @@ Static dictionaries are generated at compile time: `pg_type`, `pg_proc`, `pg_ope
 
 - Core catalogs incorporate column evolution across PG 17/18/19: `pg_constraint.contype = 'n'`, `conenforced`, `conperiod`, `pg_database.datlocale`, `pg_class.relallfrozen`, `pg_class.relrowsecurity` (reflecting the table's row-level security switch), `pg_attribute.attgenerated`, as well as implicit `tableoid` and `xmin`.
 - OIDs for sequences, constraints, defaults, policies, and triggers are generated in a fixed order by a single snapshot-level allocation table: FNV-1a seeding with linear probing, reserving already-stored OIDs first so that multiple objects never collide.
-- `pg_roles`, `pg_user`, `pg_authid`, and `pg_db_role_setting` are synthesized from the org role catalog: connection limits, validity periods, and privilege flags are taken from role metadata, while database and role timeout limits are projected as setting rows respectively; when the source does not provide role metadata, the session's own role is used as a fallback.
+- `pg_roles`, `pg_user`, `pg_authid`, and `pg_db_role_setting` are synthesized from the organization role catalog: connection limits, expiration, and privilege flags are taken from role metadata, and database and role timeout limits are projected as setting rows respectively. When the source does not provide role metadata, it falls back to the session's own role.
 - `pg_database.datconnlimit` reflects the database connection limit; `0` (inherited / unlimited) maps to `-1`.
 - Monitoring views cover the pgAdmin 4 dashboards and object tree: `pg_stat_activity`, `pg_stat_gssapi`, `pg_stat_ssl`, `pg_stat_database`, `pg_stat_all_tables`, `pg_statio_all_*`, `pg_statio_all_sequences`, `pg_stat_replication`, `pg_stat_subscription`, `pg_stat_subscription_stats`, and more. `rolbypassrls` reflects a role's actual `BYPASSRLS` attribute; for superusers it falls back to true.
 - Full `information_schema` suite: `tables`, `columns`, `views`, `schemata`, `table_constraints`, `key_column_usage`, `routines`, `parameters`, `triggers`, `sequences`, and more.
@@ -51,10 +51,10 @@ Static dictionaries are generated at compile time: `pg_type`, `pg_proc`, `pg_ope
 
 ## Billing Views
 
-`pg_stat_org_usage` (9001) through `pg_billing_current` (9005) are read-only virtual views with zero per-org storage.
+`pg_stat_org_usage` (9001) through `pg_billing_current` (9005) are read-only virtual views with zero storage per organization.
 
-`storage_byte_sec` uses `u128` with lazy carry-forward: idle databases do not write empty buckets; on read, the current logical size is multiplied by the elapsed seconds. `pg_stat_org_usage` aggregates all visible databases of a given org into a single row; `pg_billing_current`'s `storage_gb_month` and `storage_gib_month` are likewise computed from the carried-forward byte-seconds.
+`storage_byte_sec` uses `u128` with lazy carry-forward: idle databases write no empty buckets, and on read the current logical size is multiplied by the elapsed seconds. `pg_stat_org_usage` aggregates all visible databases in the same organization into a single row; `storage_gb_month` and `storage_gib_month` in `pg_billing_current` are likewise computed from the carry-forward byte-seconds.
 
 ## System Functions
 
-`SysFuncEval` evaluates `version()`, `current_database()`, `current_setting()`, `set_config()`, `format_type()`, `pg_get_expr()`, `pg_get_viewdef()`, `pg_get_triggerdef()`, `pg_get_ruledef()`, `pg_get_partkeydef()`, `pg_get_partbounddef()`, `pg_size_pretty()`, privilege and description functions, and more. Triggers, rules, and partition descriptors are queried by OID through optional `MetaSource` methods; index and constraint lookups cover the session's visible scope (org administrators and cluster superusers can span databases), returning a not-found error when absent. `pg_get_viewdef` also accepts a view OID; `pg_database_size` searches within the currently visible database and includes index bytes. Modifications made by `set_config` are visible within the same session.
+`SysFuncEval` evaluates `version()`, `current_database()`, `current_setting()`, `set_config()`, `format_type()`, `pg_get_expr()`, `pg_get_viewdef()`, `pg_get_triggerdef()`, `pg_get_ruledef()`, `pg_get_partkeydef()`, `pg_get_partbounddef()`, `pg_size_pretty()`, permission and description functions, and more. Triggers, rules, and partition descriptors are queried by OID through optional methods on `MetaSource`; index and constraint lookups cover the session's visible scope (organization admins and cluster superusers can span databases), and a not-found error is returned when missing. `pg_get_viewdef` also accepts a view OID; `pg_database_size` searches within the currently visible database and includes index bytes. Modifications made by `set_config` are visible within the same session.

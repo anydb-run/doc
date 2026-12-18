@@ -1,4 +1,4 @@
-$zUy1LocNjOYI0-mYylZfew
+$h9FOIQ3Gda5w6kYmh1dFjw
 InuJcmsb-286ug55gyaWYQ # AnyDB 参考仓库
 G9Xx5n86Kpy4GgmRgb6cLg 管理 AnyDB 底层依赖、对标协议内核、参考竞品数据库与生态应用的多级只读源码清单，并提供版本检查、按需检出、焦点差分提取与提示词生成脚本。
 gIsEM20GzzO2FAa1V5PuKQ 源码目录按 .gitignore 规则按需从上游只读拉取（不向 AnyDB 仓库提交百万行外部源码），供开发对照实现与 [compat](https://atomgit.com/anydb/compat) 自动化转换脚本消费。
@@ -11,6 +11,18 @@ Yo-dyvPzCQr4kXgbGnjhcg | `eco/admin/` | 官方与主流管理控制台 | pgAdmin
 uG8cTuPY-rvXt8JTxwowvQ | `eco/app/` | 主流开源应用生态基准 | Miniflux、Listmonk、River、Umami、PostgREST、Gitea、BullMQ、Asynq |
 xJ25xd4HI2x4zQL56rHkcg | `manifest.nt` | NestedText 统一清单 | 记录仓库地址、标签正则、当前基线、焦点路径与关联转换器 |
 YwVP1H1H9_DsEdRBgYmpPA | `script/` | 版本追踪与升级引擎 | `nt.js` 解析器与 `upgrade.js` 执行器 |
+gtjhrKvMUGRCmM4y2o4aWA # 同步主线源码
+_77tejtLBO1C6m88_m2CvQ 外层开发仓库的 `./sync.js` 先更新 ref，再运行刚拉取的 `ref/script/sync.js`。脚本读取 `manifest.nt`，自动补齐 `base/tikv`、`base/pd`、`competitor/tidb`。这三个目录都检出 `master`，本地分支指向清单中 `pinned` 指定的完整提交号。其他按标签跟踪的项目只同步已经检出的目录。
+spOolkG03T736hlYnUlZeg 从开发仓库根目录执行以下命令。两台机器分别拉取相同的清单和上游对象，无需复制源码目录。
+IvYB-8GN3Em4pXgppeN0-w ```sh
+Iu2UAjgycHKUTNedffwafA ./sync.js
+QIyzwpwGjfHbmYj9F0fmcg ssh pj 'cd ~/rs/any && ./sync.js'
+j9puHgaNvpb1sY_XsgqlVw ```
+Gzid3BINYH885iYYJHHf_w 只更新参考仓库可运行 `./sync.js ref`。单独使用 ref 仓库时，在仓库根目录执行 `bun script/sync.js`。脚本只从上游读取。遇到未提交改动、来源不符或分支上存在自行提交的内容，先处理对应目录，再重新执行。首次替换未受管理的分离提交时，旧提交保存在该仓库的 `refs/anydb/saved/` 下。
+MNe1e_pxkSt_meA4FnJFkw # 更新主线基线
+1Bs8l9TG5DfGyLjQmb8X0Q TiKV 的 `origin` 指向 [AnyDB 维护的仓库](https://github.com/3tieto/tikv)，`upstream` 指向 [官方仓库](https://github.com/tikv/tikv)。两边都跟踪 `master`。`pinned` 与 Docker 构建使用同一提交，`upstream_pinned` 记录已合入的官方提交。同步时，脚本会将旧版托管的干净工作区迁移到新来源。
+0NGW_p71HBwG0FIJPl7lTQ 在开发仓库运行 `./upgrade.sh tikv` 查看双方更新。确认后运行 `./upgrade.sh tikv --apply`，将官方更新合入维护分支并推送，再更新参考清单、源码校验和与构建标签。普通 `sync.js` 和 `upgrade.sh apply` 都不会推送 TiKV。
+PoPCgIVfYf4WxZhpVlbQ3w PD 和 TiDB 仍手动核对主线。执行 `./upgrade.sh check --only pd,tidb`，确认后同时修改清单、镜像构建参数、校验和与引用标签，再执行 `./upgrade.sh checkout --only pd,tidb`。
 weVLK3yrnaWgilJvwlM0wg # 常用命令
 84MNbPqybBXcVFq6tDEmOA ```bash
 _JF_O1kXREEVHglAkXkaiQ bun install
@@ -28,7 +40,7 @@ vz-UTOehSKO86IOiFdudjQ # 关联仓库
 KF93q8hO2T0s9fwrzlWY5g 主引擎工作区：[anydb](https://atomgit.com/anydb/anydb)
 _5PL7euvUFCiVtqYJO8_Cg 兼容性评测与转换脚本：[compat](https://atomgit.com/anydb/compat)
 iG-Kin1rJEaXrmG1Y9Z6Rg 性能压测套件：[bench](https://atomgit.com/anydb/bench)
-@README.md/en/zUy1LocNjOYI0-mYylZfew
+@README.md/en/h9FOIQ3Gda5w6kYmh1dFjw
 InuJcmsb-286ug55gyaWYQ # AnyDB Reference Repository
 G9Xx5n86Kpy4GgmRgb6cLg A multi-level read-only source manifest for managing AnyDB's underlying dependencies, benchmark protocol kernels, competitor databases, and ecosystem applications, with scripts for version checking, on-demand checkout, focused diff extraction, and prompt generation.
 gIsEM20GzzO2FAa1V5PuKQ Source directories are pulled read-only from upstream on demand per .gitignore rules (no million-line external source is committed to the AnyDB repo), serving as reference implementations for development and for the automated conversion scripts in [compat](https://atomgit.com/anydb/compat).
@@ -41,6 +53,18 @@ Yo-dyvPzCQr4kXgbGnjhcg | `eco/admin/` | Official and mainstream admin consoles |
 uG8cTuPY-rvXt8JTxwowvQ | `eco/app/` | Mainstream open-source application ecosystem benchmarks | Miniflux, Listmonk, River, Umami, PostgREST, Gitea, BullMQ, Asynq |
 xJ25xd4HI2x4zQL56rHkcg | `manifest.nt` | NestedText unified manifest | Records repo URLs, tag regex, current baseline, focus paths, and associated converters |
 YwVP1H1H9_DsEdRBgYmpPA | `script/` | Version tracking and upgrade engine | `nt.js` parser and `upgrade.js` executor |
+gtjhrKvMUGRCmM4y2o4aWA # Synchronize the mainline source code
+_77tejtLBO1C6m88_m2CvQ In the outer development repository, `./sync.js` first updates the ref, then runs the freshly pulled `ref/script/sync.js`. The script reads `manifest.nt` and automatically populates `base/tikv`, `base/pd`, and `competitor/tidb`. All three directories are checked out on `master`, with their local branches pointing to the full commit hashes specified by `pinned` in the manifest. For other projects tracked by tags, only already checked-out directories are synchronized.
+spOolkG03T736hlYnUlZeg Run the following command from the root directory of the development repository. Both machines pull the same manifest and upstream objects, eliminating the need to copy source directories.
+IvYB-8GN3Em4pXgppeN0-w ```sh
+Iu2UAjgycHKUTNedffwafA ./sync.js
+QIyzwpwGjfHbmYj9F0fmcg ssh pj 'cd ~/rs/any && ./sync.js'
+j9puHgaNvpb1sY_XsgqlVw ```
+Gzid3BINYH885iYYJHHf_w To update only the reference repository, run `./sync.js ref`. When using the ref repository standalone, run `bun script/sync.js` from its root directory. The script reads only from the upstream. If you encounter uncommitted changes, a mismatched source, or locally authored commits on the branch, resolve the affected directories first, then rerun the script. On the first replacement of an unmanaged detached commit, the old commit is saved under `refs/anydb/saved/` in that repository.
+MNe1e_pxkSt_meA4FnJFkw # Update the mainline baseline
+1Bs8l9TG5DfGyLjQmb8X0Q TiKV's `origin` points to [the repository maintained by AnyDB](https://github.com/3tieto/tikv), and `upstream` points to [the official repository](https://github.com/tikv/tikv). Both track `master`. `pinned` uses the same commit as the Docker build, while `upstream_pinned` records the official commit that has been merged in. During synchronization, the script migrates the old hosted clean working directory to the new source.
+0NGW_p71HBwG0FIJPl7lTQ Run `./upgrade.sh tikv` in the development repository to review updates from both sides. After confirmation, run `./upgrade.sh tikv --apply` to merge the official updates into the maintenance branch and push, then update the reference manifest, source code checksums, and build tags. Neither a plain `sync.js` nor `upgrade.sh apply` pushes to TiKV.
+PoPCgIVfYf4WxZhpVlbQ3w PD and TiDB are still verified against the mainline manually. Run `./upgrade.sh check --only pd,tidb`, and after confirmation, update the manifest, image build parameters, checksums, and reference tags together, then run `./upgrade.sh checkout --only pd,tidb`.
 weVLK3yrnaWgilJvwlM0wg # Common Commands
 84MNbPqybBXcVFq6tDEmOA ```bash
 _JF_O1kXREEVHglAkXkaiQ bun install

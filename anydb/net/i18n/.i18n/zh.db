@@ -1,4 +1,4 @@
-$scPGDu5CbLQK5pB9egIqIg
+$C-c1VUxIYR9J6TeuxUSiyA
 3p5w74MRmoOte2r22bESfA # anydb_net
 KQq7IXzGYF8goJGBCq8eng anydb_net 为单核共享网络传输与百万连接脱水池，基于 hio 提供协议无关的监听器、TLS 协商与三层空闲连接托管。
 _iwWTMs7hgaj_ucI4hvpHQ 核心能力：
@@ -8,13 +8,16 @@ Zb53dC_yTnPEX9HXxRcOiA 三层空闲连接池 IdleConnPool，通过 IdleSessionSp
 VK8lqooSF73Qfn3yffdqWQ 停放连接的短请求经 `IdleTcpSet::try_recv`、`try_send` 与 `rearm` 就地处理，不解除停放；处理完重新武装一次性监听，协议未消费的字节作为前缀交给恢复路径
 ZRmgKfG0yK-bWdpY7P3OpA 跨核取消路由 CancelRouter 与无锁关停闩 Shutdown
 Ff4nYFnZA_4hQWGxPxNM_Q # 接口与用法
+D2LlMKjWN35uSpATRJOIHg `RecvBuf::read_into` 把数据读入指定范围。起点不能超过已初始化长度或终点，终点不能超过缓冲区容量或 `u32::MAX`。范围无效时返回 `InvalidInput`，原样归还池块或堆缓冲区，不发起读取。
+wcIjcxy8N-wjPN41C_dLew `TlsAcceptorSlot` 按精确域名、单层通配域名、默认证书的顺序选择证书。域名忽略 ASCII 大小写。`*.example.com` 匹配 `a.example.com`，不匹配 `example.com` 或 `a.b.example.com`。客户端未发送 SNI 时使用默认证书。
+LOxUHCKloF7-bNN2KcZzcw 运行中用 `TlsAcceptorSlot::insert` 更新证书。更新通配域名会重建缓存，清除子域名先前的未命中记录。直接修改 `TlsSourceTable` 后，调用 `TlsAcceptorSlot::reload` 刷新缓存。
 tcViWnnpe7GAcwOmm6dJ8g ```rust
 HA8z4_Zywhe6saSzh0gSEw use core::time::Duration;
 HlLZLsne9JOJsLadTqYYPw use std::net::Ipv4Addr;
 60B3z_S5yRTf7x16M4MwEA use anydb_engine_spi::{DehydratedOverlay, IdleSessionSpi};
 rXQnOORAsRpNieTHc94RZg use anydb_net::{
 WgbZJ-LC6S1XFzUC0J90fQ IdleConnPool, IdleParkReq, IdleTls, ListenerCfg, NetListener, TlsAcceptorSlot, TlsSource,
-IoxBjNzwKEFDHfY033DKGA use hio::{net::current_net_core, sync::AbortSource};
+krFSpYICQLbasgWhmqiHBA use hio::{current_net_core, sync::AbortSource};
 0AjiL0o_n3rATDSjexPnig // 定义协议会话状态并实现脱水生命周期
 2KQs7GeOM3DUCL5j108liA struct DemoSession {
 KISgM0XdeAOft9l6nnMA9w deadline_ms: u64,
@@ -53,7 +56,7 @@ M9GMMNMO25pVASObWHq6ug session: DemoSession { deadline_ms: 0 },
 DZ1aSLyaismxQrFyGtJ7mw deep_at_ms: 0,
 IiaUsE3iirBwE11e74ZaEA Ok(())
 j9puHgaNvpb1sY_XsgqlVw ```
-@README.md/en/scPGDu5CbLQK5pB9egIqIg
+@README.md/en/C-c1VUxIYR9J6TeuxUSiyA
 3p5w74MRmoOte2r22bESfA # anydb_net
 KQq7IXzGYF8goJGBCq8eng anydb_net is a single-core shared network transport and million-connection dehydration pool, providing protocol-agnostic listeners, TLS negotiation, and three-tier idle connection hosting on top of hio.
 _iwWTMs7hgaj_ucI4hvpHQ Core capabilities:
@@ -63,13 +66,16 @@ Zb53dC_yTnPEX9HXxRcOiA Three-tier idle connection pool IdleConnPool, dehydrating
 VK8lqooSF73Qfn3yffdqWQ Short requests on parked connections are handled in place via `IdleTcpSet::try_recv`, `try_send`, and `rearm` without unparking; once processed, a one-shot listener is re-armed and unconsumed protocol bytes are passed as a prefix to the resumption path
 ZRmgKfG0yK-bWdpY7P3OpA Cross-core cancellation router CancelRouter and lock-free shutdown latch Shutdown
 Ff4nYFnZA_4hQWGxPxNM_Q # Interface and Usage
+D2LlMKjWN35uSpATRJOIHg `RecvBuf::read_into` reads data into the given range. The start must not exceed the initialized length or the end, and the end must not exceed the buffer capacity or `u32::MAX`. Returns `InvalidInput` for an invalid range, returning the pool block or heap buffer as-is without issuing a read.
+wcIjcxy8N-wjPN41C_dLew `TlsAcceptorSlot` selects a certificate in order: exact domain name, single-level wildcard domain, then default certificate. Domain names are case-insensitive (ASCII). `*.example.com` matches `a.example.com` but not `example.com` or `a.b.example.com`. If the client does not send an SNI, the default certificate is used.
+LOxUHCKloF7-bNN2KcZzcw Use `TlsAcceptorSlot::insert` to update certificates at runtime. Updating a wildcard domain rebuilds the cache, clearing any prior negative entries for subdomains. After modifying `TlsSourceTable` directly, call `TlsAcceptorSlot::reload` to refresh the cache.
 tcViWnnpe7GAcwOmm6dJ8g ```rust
 HA8z4_Zywhe6saSzh0gSEw use core::time::Duration;
 HlLZLsne9JOJsLadTqYYPw use std::net::Ipv4Addr;
 60B3z_S5yRTf7x16M4MwEA use anydb_engine_spi::{DehydratedOverlay, IdleSessionSpi};
 rXQnOORAsRpNieTHc94RZg use anydb_net::{
 WgbZJ-LC6S1XFzUC0J90fQ IdleConnPool, IdleParkReq, IdleTls, ListenerCfg, NetListener, TlsAcceptorSlot, TlsSource,
-IoxBjNzwKEFDHfY033DKGA use hio::{net::current_net_core, sync::AbortSource};
+krFSpYICQLbasgWhmqiHBA use hio::{current_net_core, sync::AbortSource};
 0AjiL0o_n3rATDSjexPnig // Define the protocol session state and implement the dehydration lifecycle
 2KQs7GeOM3DUCL5j108liA struct DemoSession {
 KISgM0XdeAOft9l6nnMA9w deadline_ms: u64,

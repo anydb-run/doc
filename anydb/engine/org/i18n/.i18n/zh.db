@@ -1,168 +1,210 @@
 $JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/en/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/af/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/fr/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/de/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/es/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ja/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/am/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
 @README.md/ar/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/pt/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/as/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ru/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/az/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/it/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/be/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/nl/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ko/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/tr/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/id/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/zh-TW/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/hi/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/pl/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ta/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ga/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/sv/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/bg/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
 @README.md/bn/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ca/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ckb/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/cs/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/cy/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/da/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/de/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/el/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+$88qp_l18-ZtQbV0QiZkNEg
+NQ3rsnNc6moTfAl6WREdUg # AnyDB 组织目录
+mWGgMN_1D6I3ZqTj1o080A 组织跨引擎共享。系统目录把可信来源和来源内的绑定号映射到组织号。不同来源可以使用相同绑定号。业务系统保留自己的成员、项目和支付关系。
+93Xyt4vcaIz6R-AFJAd5tg # 组织状态
+3srWqHVUFsCbuDNqmJYUdQ `TiKvOrgStore::set_org_suspended` 只更新组织主记录。登录、连接准入、用户绑定与开库复用 `OrgMeta::check_engine`，先检查组织可用，再检查引擎权限。恢复组织时保留单独禁用的引擎与登录。重试创建组织不会重置状态。
+Xu089edQLisM-KMFdKHwQw 停用一个组织只写一条记录，重复设置不写入。工作核收到停用事件后，按组织号和首次准入的时间戳断开旧连接。休眠连接唤醒时沿用该时间戳。停用和恢复即便在同一批通知中也分别处理，迟到的停用通知不应断开恢复后重新认证的连接。普通查询无需为此回查组织目录。
+typj2otGZ0NXQURTQznjFw 管理命令返回时，组织状态已提交。跨节点断连仍依赖通知送达。独立部署的策略和用量读账号需单独撤销。
+aswHBJoWX-3bToGLfofTRg # 创建数据库
+X2aiI37Jf9RQNp4_NhAJfw `TiKvOrgStore::create_db` 按来源、组织、命名空间与票号去重。展示名按组织、空间、引擎唯一。引擎通过 `DbEngine` 幂等安装资源，系统目录最后发布专属用户和登录。断线后复用相同参数和校验串。重放不重置密码或恢复已撤销的权限。
+f8Zu_lfmx-Km0oXo5-olnA 物理库名和默认登录名采用 `db_<库号>`。Valkey 的逻辑库号只影响本库的键范围，切换逻辑库不会改变组织、库号或计费用户。普通业务查询不按展示名解析资源。
+CMElRJWPzBk0k9_TiwfQfw # 给两个登录绑定同一用户
+Z-_Cqsk2Mf-o-t55CX3MvQ 管理程序先鉴权，确认两个登录都属于当前组织。下例在开放连接前，将 Valkey 登录关联到已有的 PostgreSQL 登录。完整示例见 `examples/bind_user.rs`。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DMH08bRuI3NTFofB5xFkNg let pg_login = (pg.engine, pg.role_id);
+M0xtpEs4WJfz_0D6etLl1A let vk_login = (vk.engine, vk.role_id);
+8akdf65H0AMzcfil3aS1Yg let (owner, _) = store.bind_user(org, pg_login, None, budget).await?;
+SCQHW7fAbo1GvtEolsb0jg let (linked, _) = store.bind_user(org, vk_login, Some(pg_login), budget).await?;
+72O4ODuhgnWhIxa0QgAYHw assert_eq!(owner, linked);
+j9puHgaNvpb1sY_XsgqlVw ```
+tR-yX69xxf5qss__TkFsMg 传入 `None` 时，未绑定登录取得新用户号。传入来源登录时，来源必须已绑定。两个登录都必须允许登录。重复绑定返回原编号，改绑其他用户会失败。
+-pmroUtYKdR2-uug2h7t5w 给管理库传递组织号和 `owner.get()`。角色号只在引擎内有效，名称或编号相同不能证明属于同一用户。旧登录未绑定时只使用默认组。
+3Ql_6QjbddIRw9gmeg1Uhw `TiKvOrgStore::bind_user` 返回用户号和可选提交时间戳。有写入时需使登录缓存失效。通过 PostgreSQL 宿主的 `EngineCtx::bind_user` 操作时会通知已注册的登录缓存。已登录会话需重新认证才能取得新身份。
+bPGjyCWgcTcnvEHJb95bXw 用户号随登录记录保存在 TiKV。现阶段绑定需调用 Rust 接口。策略与用量可用 `hivk` 或 `valkey-cli` 访问。
+@README.md/en/88qp_l18-ZtQbV0QiZkNEg
+NQ3rsnNc6moTfAl6WREdUg # AnyDB Organization Directory
+mWGgMN_1D6I3ZqTj1o080A Organizations are shared across engines. The system directory maps trusted sources and binding numbers within those sources to organization IDs. Different sources can use the same binding number. Business systems retain their own members, projects, and payment relationships.
+93Xyt4vcaIz6R-AFJAd5tg # Organization Status
+3srWqHVUFsCbuDNqmJYUdQ `TiKvOrgStore::set_org_suspended` updates only the organization's primary record. Login, connection admission, user binding, and database opening reuse `OrgMeta::check_engine`, which first checks organization availability, then verifies engine permissions. Resuming an organization preserves individually disabled engines and logins. Retrying organization creation does not reset its status.
+Xu089edQLisM-KMFdKHwQw Suspending an organization writes a single record; repeated settings are not written. After the worker core receives a suspension event, it disconnects old connections based on the organization ID and the timestamp of first admission. When dormant connections are woken, they reuse that timestamp. Suspension and resumption are handled separately even when included in the same batch of notifications. A delayed suspension notification should not disconnect connections that have been reauthenticated after resumption. Ordinary queries do not need to recheck the organization directory for this.
+typj2otGZ0NXQURTQznjFw When a management command returns, the organization status has already been committed. Cross-node disconnections still depend on notification delivery. Policies and usage-reading accounts in standalone deployments must be revoked separately.
+aswHBJoWX-3bToGLfofTRg # Creating Databases
+X2aiI37Jf9RQNp4_NhAJfw `TiKvOrgStore::create_db` deduplicates by source, organization, namespace, and ticket number. Display names are unique per organization, space, and engine. Engines install resources idempotently through `DbEngine`, and the system directory finally publishes the dedicated user and login. After a disconnection, the same parameters and verification string are reused. Replaying does not reset passwords or restore revoked permissions.
+f8Zu_lfmx-Km0oXo5-olnA Physical database names and default login names use the format `db_<db_id>`. Valkey's logical database number affects only the key range of the current database; switching logical databases does not change the organization, database ID, or billed user. Ordinary business queries do not resolve resources by display name.
+CMElRJWPzBk0k9_TiwfQfw # Binding Two Logins to the Same User
+Z-_Cqsk2Mf-o-t55CX3MvQ The management program first authenticates to confirm that both logins belong to the current organization. The example below associates a Valkey login with an existing PostgreSQL login before the connection is opened. See `examples/bind_user.rs` for a complete example.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DMH08bRuI3NTFofB5xFkNg let pg_login = (pg.engine, pg.role_id);
+M0xtpEs4WJfz_0D6etLl1A let vk_login = (vk.engine, vk.role_id);
+8akdf65H0AMzcfil3aS1Yg let (owner, _) = store.bind_user(org, pg_login, None, budget).await?;
+SCQHW7fAbo1GvtEolsb0jg let (linked, _) = store.bind_user(org, vk_login, Some(pg_login), budget).await?;
+72O4ODuhgnWhIxa0QgAYHw assert_eq!(owner, linked);
+j9puHgaNvpb1sY_XsgqlVw ```
+tR-yX69xxf5qss__TkFsMg When `None` is passed, an unbound login receives a new user ID. When a source login is passed, the source must already be bound. Both logins must be permitted to log in. A duplicate binding returns the original ID, while binding to a different user fails.
+-pmroUtYKdR2-uug2h7t5w Pass the organization ID and `owner.get()` to the management database. Role IDs are valid only within an engine; the same name or ID does not prove they belong to the same user. When an old login is unbound, only the default group is used.
+3Ql_6QjbddIRw9gmeg1Uhw `TiKvOrgStore::bind_user` returns a user ID and an optional commit timestamp. If writes are performed, the login cache must be invalidated. Operations through `EngineCtx::bind_user` on the PostgreSQL host notify registered login caches. Logged-in sessions must reauthenticate to obtain the new identity.
+bPGjyCWgcTcnvEHJb95bXw User IDs are stored in TiKV alongside login records. At this stage, binding requires calling the Rust interface. Policies and usage data can be accessed via `hivk` or `valkey-cli`.
+@README.md/eo/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/es/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/et/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/eu/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/fa/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/fi/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/fr/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ga/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/gd/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/gl/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/gu/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
 @README.md/he/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/th/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/hi/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/no/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/hr/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/vi/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/hu/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/hy/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/id/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/is/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/it/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ja/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ka/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/kk/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/km/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/kn/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ko/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ku/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ky/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/lo/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/lt/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/lv/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/mk/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ml/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/mn/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
 @README.md/mr/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
 @README.md/ms/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/da/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ro/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ur/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/cs/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/fa/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/te/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/pa/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/kn/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/gu/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/el/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/fi/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ca/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/gd/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/kk/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/tl/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/sw/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ug/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/hu/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/uk/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/uz/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ml/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/sk/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/af/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/hr/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/sr/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/bg/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/am/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/cy/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/or/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/si/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/eu/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/lt/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/be/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/gl/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
 @README.md/my/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/sl/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/az/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/as/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/km/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
 @README.md/ne/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ku/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/lv/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/et/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/tt/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/is/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ka/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/sq/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/hy/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/mn/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ky/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/mk/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/lo/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/tg/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/eo/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/nl/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
 @README.md/nn/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/ckb/JRt7jSW7-gg3Sw_-cTA_xg
+@README.md/no/JRt7jSW7-gg3Sw_-cTA_xg
 u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
-@README.md/en/JRt7jSW7-gg3Sw_-cTA_xg
-u9v9mK-1VKnmiP3YQgFgeA # anydb_org
+@README.md/or/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/pa/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/pl/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/pt/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ro/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ru/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/si/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/sk/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/sl/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/sq/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/sr/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/sv/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/sw/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ta/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/te/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/tg/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/th/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/tl/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/tr/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/tt/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ug/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/uk/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/ur/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/uz/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/vi/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant
+@README.md/zh-TW/JRt7jSW7-gg3Sw_-cTA_xg
+u9v9mK-1VKnmiP3YQgFgeA # anydb_tenant

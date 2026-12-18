@@ -2,7 +2,7 @@
 
 PostgreSQL 19 semantic binding and TiKV 9 cost-based optimizer.
 
-It binds the AST emitted by the parser into a type-complete logical plan, then splits that plan into TiKV coprocessor DAGs and local operators, and ensures that Mode An org boundaries are not bypassed.
+It binds the parser's AST output to a fully typed logical plan, then decomposes that plan into a TiKV coprocessor DAG and local operators, ensuring Mode A organizational boundaries are not bypassed.
 
 ## Usage
 
@@ -39,7 +39,7 @@ fn main() -> Result<(), anydb_plan::Error> {
 - Every table automatically exposes `tableoid` and `xmin`, both referenceable from `SELECT` and `WHERE`.
 - All 100 virtual relations in `pg_catalog` and `information_schema` are registered in `virtual_relation`; column names, types, and nullability match the scanner column by column. `NOT NULL` columns also generate a `contype = 'n'` constraint. Billing views have fixed OIDs 9001–9005.
 - System catalogs and billing views are read-only: `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `COPY FROM`, `ALTER`, `DROP`, `TRUNCATE`, `CREATE INDEX`, and `FOR UPDATE`/`FOR SHARE` all return `42501`, even for superusers; `COPY (SELECT ...) TO STDOUT` remains available.
-- `RoleScope` (defined in `anydb_base`) restricts visibility of metering views: reading `pg_stat_org_usage` under `DatabaseScoped` returns `42501`.
+- `RoleScope` (defined in `anydb_base`) restricts metric view visibility: `DatabaseScoped` reads `pg_stat_org_usage` and returns `42501`.
 
 ## DML conflicts
 
@@ -89,7 +89,7 @@ The optimizer then clamps all key ranges to `[0x04 || u64_be(scope_id), 0x04 || 
 
 ## Plan Cache
 
-`PlanCache` is shared per-core via `Rc<RefCell<...>>`, evicted by CLOCK, with capacity and hit rate directly readable. `PlanKey` pins the dialect engine, catalog epoch, org, database, role, row-level-security bypass, `search_path`, time zone, parameter types, and normalized SQL; a change in any one of these yields a separate entry. `PlanScope::new` explicitly takes the engine to prevent plans from being defaulted to PostgreSQL when multiple dialects share the cache. `retain_epoch` discards plans from old epochs after DDL or statistics updates.
+`PlanCache` is shared on each core via `Rc<RefCell<...>>`, evicted by CLOCK, with capacity and hit rate directly readable. `PlanKey` pins the dialect engine, catalog epoch, organization, database, role, row-level security bypass, `search_path`, timezone, parameter types, and normalized SQL; any change to a single field yields a separate entry. `PlanScope::new` explicitly accepts the engine so that a multi-dialect shared cache is not default-tagged as PostgreSQL. `retain_epoch` discards stale-epoch plans after DDL or statistics updates.
 
 ## Interface
 
@@ -102,7 +102,7 @@ The optimizer then clamps all key ranges to `[0x04 || u64_be(scope_id), 0x04 || 
 - `select_index`, `IndexProbe`, and `IndexPredicate`: Score and select secondary indexes based on equality prefixes, ranges, coverage, and sort order; completely unrelated indexes return `None`.
 - `Histogram`, `CountMinSketch`, `ColumnStat`, `TableStat`, and `reorder`: Cardinality estimation and join ordering.
 - `AnalyzePlan`: Metadata for column- or index-statistics requests of type `REQ_TYPE_ANALYZE`.
-- `PlanCache`, `PlanKey`, `PlanScope`, and `shared_plan_cache`: A per-core shared cache for parameterized plans; the key includes the dialect engine, catalog epoch, org, database, role, `search_path`, time zone, and parameter types.
+- `PlanCache`, `PlanKey`, `PlanScope`, and `shared_plan_cache`: a per-core shared parameterized plan cache whose key includes the dialect engine, catalog epoch, organization, database, role, `search_path`, timezone, and parameter types.
 - `evaluate_policy`, `select_policy`, `select_using_policy`, `select_check_policy`, and `PolicySelection`: Protocol-agnostic row-level-security policy selection.
 
 ## Grouping and Row Locks

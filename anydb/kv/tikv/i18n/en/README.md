@@ -7,13 +7,13 @@ All state remains on the current `hio` core, using `Rc`, `RefCell`, and `hio::sy
 ## Problems addressed
 
 The remaining layers of anydb only handle relative logical keys. This crate is the only layer that injects and strips the `x{keyspace}` prefix,
-and here rejects out-of-bounds keys, empty range upper bounds, and cross-org destroy requests.
+And reject out-of-bounds keys, empty range upper bounds, and cross-organization destruction requests here.
 
 The same transport layer provides:
 
 - A single-core shared transport object `TiKvTransport`, centrally managing the PD client, `TsoBatcher`, per-Store `BatchCmdMux`, Region cache, and health feedback
 - A lightweight view `KeyspaceHandle`, reusing the same `TiKvTransport` per slot, each injecting and validating its 4-byte `x{keyspace}` prefix and independently accounting for overhead
-- In-core caching routed by Region and hot Bucket, with Misses coalesced and clamped to the keyspace's MemComparable boundary
+- Route by region and hotspot bucket. Batch point lookups send only cache-missed keys to PD, deduplicate in encoding order, and request in batches. A single operation holds the resolved region; cache eviction does not affect requests currently being grouped.
 - `NotLeader` and `EpochNotMatch` directly update the cache without additional PD access; when a Bucket version mismatches, the boundary is refreshed in place
 - Per-Store connection pool and `BatchCmdMux`, reusing the same multiplexed stream for small requests and feeding back `slow_score`
 - Single-core TSO micro-batching, merging requests within the same tick into one PD call
@@ -72,7 +72,9 @@ let pg = transport.handle(KeyspaceSlot::Engine(EngineKind::Pg))?;
 assert!(sys.transport().same_transport(pg.transport()));
 ```
 
-`resolve_keyspace` and `resolve_keyspace_layout` only accept keyspaces in the `Enabled` state; when auto-creation is enabled, they create the keyspace via the PD HTTP API v2 and then reload.
+`resolve_keyspace` and `resolve_keyspace_layout` accept only enabled keyspaces. During automatic creation, the query, creation, and wait-for-enablement for each name share a 15-second timeout. If PD reports that a name already exists, re-query by name and verify the ID. While waiting for partition splitting, gradually increase the query interval.
+
+Only when PD explicitly reports a transaction conflict that has been rolled back, and the name is still not found after backoff, will the creation request be resent, with a maximum of 5 retries. Permission and configuration errors are returned directly.
 
 `H2Cfg::compression` is transparently passed to the PD client, each Store connection established on demand, and the CDC long-lived connection; compression is disabled by default.
 
@@ -100,12 +102,12 @@ The entire repository has a single transaction state machine `TiKvTxn<B>`, where
 - `keyspace_id`, `assert_keyspace`: Enforce the single-keyspace constraint at commit, prewrite, and pessimistic lock entry points, rejecting cross-keyspace transactions
 - `put`, `delete`, `lock_key`, `shared_lock_key`: Write to the local buffer
 - `lock`: Exclusive pessimistic lock; uses `WakeUpModeForceLock` for a single key and `WakeUpModeNormal` for multiple keys
-- `lock_shared`: TiKV 9 shared lock; multiple shared holders can coexist, while exclusive and shared locks are mutually exclusive. The real client sends `Op::SharedLock` with `TXN_PROTOCOL_VERSION`
-- `flush_chunk`, `buffer_batch_get`: Early flush and read-your-writes for optimistic Pipelined DML
+- `lock_shared` requests a shared lock. The client declares transaction protocol version 2, encoding shared pessimistic locking and shared prewriting separately. The outer layer of a shared lock represents a group of holders and must not be treated as a single holder. Only single-key exclusive locks can use forced-wakeup mode. Multi-key exclusive locks use normal mode; the return value is determined by the caller's read-value request.
+- Optimistic transactions can use `flush_chunk` to write in batches. Before commit, the current transaction's scan can still read rows it has already flushed. Overwriting the same key again returns only the latest value; after deletion, the row is no longer returned.
 - `commit`: Single-Region uses 1PC, bounded cross-Region transactions use Async Commit, otherwise 2PC
 - `rollback`: Release locks and discard the buffer
 
-`LockedKey::shared_lock_li` recursively expands the shared lock container within `LockInfo`; `LockResolver` resolves the holders inside each container one by one, avoiding clearing only empty containers.
+If commit is canceled during region lookup, writes and locks remain in the transaction. Once prewriting for fast commit is issued, rollback is prohibited until the outcome is clear. After the server explicitly transitions to normal two-phase commit, cancellation while waiting for the commit timestamp is still rollable.
 
 `TimeoutBudget` determines `max_execution_duration_ms` and the lock-wait budget. Lock-wait timeouts return `55P03`,
 while statement and transaction timeouts map to `57014` and `25P04` respectively.
@@ -116,7 +118,7 @@ while statement and transaction timeouts map to `57014` and `25P04` respectively
 
 - `pack_key`, `strip_key`: Inject on egress, validate on ingress
 - `pack_range`: Replace an empty upper bound with the keyspace upper bound
-- `mce_bound`: Used by PD's `ScanRegions` and CDC's `ObservedRange` for clamping
+- `mce_bound`: used for clamping PD's `BatchScanRegions` and CDC's `ObservedRange`
 - `assert_keyspace_id`: Validates that the codec's target keyspace ID is correct
 - `resolve_keyspace_layout`: Parse (and optionally create) multiple `KeyspaceSlot` in the order defined by `KeyspaceLayout`
 - `validate_unsafe_destroy_range`: Locally rejects cross-keyspace ranges, empty ranges, and system table ranges
@@ -138,7 +140,7 @@ while statement and transaction timeouts map to `57014` and `25P04` respectively
 `RpcUsage { tikv_cpu_ns, processed_key_cnt, processed_byte_cnt, write_byte_cnt }` aggregates the TiKV cost of a single request.
 
 - `RpcUsage::accumulate` reads `time_detail_v2.process_wall_time_ns`, `scan_detail_v2.*`, and `write_detail.process_nanos` from `ExecDetailsV2`.
-- Requests whose source begins with `internal_` (GC, CDC, statistics, DDL, billing compression, archiving) are not counted toward org billing.
+- Requests whose source begins with `internal_` (GC, CDC, statistics, DDL, billing compression, archiving) are not counted toward organizational billing.
 - `CoprBatch::usage`, `TiKvClient::usage` / `take_usage`, and `KeyspaceHandle::usage` / `take_usage` expose their respective accumulated values via single-core `Cell`s, so that multiple engine views sharing a transport do not interfere with each other.
 
 ### CDC
@@ -149,9 +151,8 @@ Each event is validated against the keyspace prefix, stripped of it, and then em
 
 ### Garbage Collection
 
-`GcCoordinator` uses PD 9's native GC Barrier and no longer uses the deprecated safe-point interface:
+Physical deletion must wait until neither old snapshots nor replication readers still reference the range. The replica read safety time cannot be used as permission for deletion.
 
-- Barrier identifiers have the form `anydb_ks{id}_slot_{slot}`.
-- Only the lease holder installs barriers via `SetGCBarrier` and removes them via `DeleteGCBarrier`.
-- The transaction safe point is advanced via `AdvanceTxnSafePoint`, and PD derives the GC safe point based on `gc_life_time`.
-- Ranges may only be destroyed once both the transaction safe point and GC safe point reported by `GetGCState` are no earlier than `drop_ts`.
+After PD's mainline commit `9bb55e9acb1e` adopts the `nextgen` compilation option, it supports setting GC barriers per keyspace. The classic kernel in the same commit rejects this configuration. The system keyspace is queried by the name SYSTEM; its ID must not be assumed to be zero. When creating a new keyspace, explicitly specify `gc_management_type=keyspace_level`. The client rejects states of the global or other keyspaces. Validate the 24-bit keyspace ID before the request. Both setting and deleting a barrier must match its owning keyspace; after a barrier expires, it can be deleted repeatedly.
+
+`GcCoordinator` advances only the transaction safety point. After lock cleanup is complete, the physical GC safety point must be advanced separately, and it must be confirmed that TiKV's GC threads operate within the same scope. Enabling physical GC based on this is prohibited until verification is complete.
