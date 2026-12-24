@@ -1,0 +1,984 @@
+$9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw 每核共享的协议无关集群运行时。PostgreSQL、MariaDB、Oracle 与 Valkey 前端共用这一层，避免任何一个前端反向依赖另一个协议包。
+eq8mcCBJFOGdFgRS14TjyA # 它解决什么问题
+Inu935jWNwWVcm9QVx8PRA 一个计算节点每核都需要解析 Keyspace、打开目录、读取组织与用量、订阅目录变更、推进 GC 安全点。这些能力与线协议无关，放在协议包内部会迫使引擎之间互相依赖。
+6ZtM8491ZmXypb_VCqDtnA 本 crate 只保留协议无关部分：
+lImYUhdeR3QNzz0BM6Jtow 五视图 Keyspace 解析（`<prefix>_sys` 与四枚 `<prefix>_<engine>`）
+OBoJK-4CmRHg8-fGRMH4xA 目录、组织平面与跨引擎用量汇总
+1wAgmnmgOJQtJfHM0afjzQ 有序目录变更订阅与跨核失效投影
+4xpMdVmheSYlvTjLBeLOsw PD 安全点注册与目录 GC 队列推进
+-jA4sh3el9sVpw1769CQGg # 使用方式
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ 真实集群改用 `CoreClusterRuntime::connect_real`，其余接口一致。
+_GojbSemJblchqyzfyB9cg # 特性
+mLWPn9po6F0NYnsxRWD0Yg 空特性：仅真实 TiKV/PD 路径
+5x5mWkVQmzWY3t2LvIarKw `mock`：启用进程内 TiKV/PD 模拟器，供测试与单机调试
+iAFhL5G6LL5JtXy7uOx6mQ `sql`：附带协议无关的 SQL 运行环境 `SqlRuntimeEnv`，供 SQL 方言前端复用
+G11kyflw1h78vtZ1BzjBPg `mock` 不会进入发布构建；`sql` 只引入执行上下文、方言、分词、分区与元组键，不引入任何协议解析器。
+@README.md/en/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw A protocol-agnostic, per-core shared cluster runtime. PostgreSQL, MariaDB, Oracle, and Valkey frontends all share this layer, preventing any frontend from reverse-depending on another protocol package.
+eq8mcCBJFOGdFgRS14TjyA # What Problem It Solves
+Inu935jWNwWVcm9QVx8PRA Every core on a compute node must parse Keyspaces, open directories, read organization and usage, subscribe to directory changes, and advance GC safe points. These capabilities are independent of the wire protocol; embedding them inside a protocol package would force inter-engine dependencies.
+6ZtM8491ZmXypb_VCqDtnA This crate keeps only the protocol-agnostic parts:
+lImYUhdeR3QNzz0BM6Jtow Five-view Keyspace resolution (`<prefix>_sys` and four `<prefix>_<engine>` variants)
+OBoJK-4CmRHg8-fGRMH4xA Directory, Organizational Plane, and Cross-Engine Usage Aggregation
+1wAgmnmgOJQtJfHM0afjzQ Ordered catalog-change subscription and cross-core invalidation projection
+4xpMdVmheSYlvTjLBeLOsw PD safety-point registration and catalog GC queue advancement
+-jA4sh3el9sVpw1769CQGg # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ For real clusters, use `CoreClusterRuntime::connect_real`; all other interfaces remain unchanged.
+_GojbSemJblchqyzfyB9cg # Features
+mLWPn9po6F0NYnsxRWD0Yg No features enabled: only the real TiKV/PD path
+5x5mWkVQmzWY3t2LvIarKw `mock`: enables an in-process TiKV/PD simulator for testing and single-node debugging
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: includes a protocol-agnostic SQL runtime environment `SqlRuntimeEnv` for reuse by SQL-dialect frontends
+G11kyflw1h78vtZ1BzjBPg `mock` is excluded from release builds; `sql` only pulls in execution context, dialect, tokenization, partitioning, and tuple keys — no protocol parsers.
+@README.md/ro/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Runtime de cluster independent de protocol, partajat pe nucleu. Front-end-urile PostgreSQL, MariaDB, Oracle și Valkey folosesc această strată, evitând ca un front-end să aibă dependențe inversate către un alt pachet de protocol.
+eq8mcCBJFOGdFgRS14TjyA # Ce problemă rezolvă
+Inu935jWNwWVcm9QVx8PRA Fiecare nucleu de pe un nod de calcul trebuie să parseze Keyspace, să deschidă directorii, să citească organizația și utilizarea, să se aboneze la modificările directorului și să avanseze punctele de siguranță GC. Aceste capacități sunt independente de protocolul pe fir; plasarea lor în interiorul unui pachet de protocol ar impune interdependențe dintre motorii.
+6ZtM8491ZmXypb_VCqDtnA Acest crate păstrează doar partea independentă de protocol:
+lImYUhdeR3QNzz0BM6Jtow Analiza Keyspace-ului în cinci vederi (`<prefix>_sys` și cele patru `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Agregarea utilizării pe director, pe planul de organizație și pe motoare
+1wAgmnmgOJQtJfHM0afjzQ Abonarea ordonată la modificările directorului și proiecția invalidărilor între nuclee
+4xpMdVmheSYlvTjLBeLOsw Înregistrarea punctelor de siguranță PD și avansarea cozii GC a directorului
+-jA4sh3el9sVpw1769CQGg # Mod de utilizare
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Pentru clusterele reale, se folosește `CoreClusterRuntime::connect_real`; restul interfeței rămâne neschimbat.
+_GojbSemJblchqyzfyB9cg # Funcții
+mLWPn9po6F0NYnsxRWD0Yg Fără funcții: doar calea reală TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: activează simulatorul in-process TiKV/PD, pentru testare și depanare pe un singur nod
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: include mediul de rulare SQL independent de protocol `SqlRuntimeEnv`, pentru a fi reutilizat de front-end-urile în dialecte SQL
+G11kyflw1h78vtZ1BzjBPg `mock` nu intră în build-ul de producție; `sql` introduce doar contextul de execuție, dialectul, tokenizarea, partiția și cheile de tuplu, fără niciun analizor de protocol.
+@README.md/ur/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw ہر کور پر مشترک، پروٹوکول سے آزاد کلستر رن ٹائم۔ PostgreSQL، MariaDB، Oracle اور Valkey فروٹ اینڈز یہ لیوش مشترکہ طور پر استعمال کرتے ہیں تاکہ کسی بھی فروٹ اینڈ کا کسی دوسرے پروٹوکول پیکیج پر مکوس انحصار نہ ہو۔
+eq8mcCBJFOGdFgRS14TjyA # یہ کس مسئلے کو حل کرتا ہے
+Inu935jWNwWVcm9QVx8PRA ایک کمپیوٹیشن نود پر ہر کور کو Keyspace پارس کرنا، کٹالگ کھولنا، تنظیمی اور استعمال کی معلومات پڑھنا، کٹالگ تبدیلیوں کی سبسکرپشن لینا، اور GC سیف پوائنٹ آگے بڑھانا ہوتا ہے۔ یہ صلاحیتیں لائن پروٹوکول سے آزاد ہیں، انہیں پروٹوکول پیکیج کے اندر رکھنے سے انجنز کے درمیان باہمی انحصار لازم ہو جاتا ہے۔
+6ZtM8491ZmXypb_VCqDtnA یہ crate صرف پروٹوکول سے آزاد حصے کو برقرار رکھتا ہے:
+lImYUhdeR3QNzz0BM6Jtow پانچ منظر Keyspace پارسنگ (`<prefix>_sys` اور چار `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA کٹالگ، تنظیمی پلین اور انجن سے تجاوز استعمال کا خلاصہ
+1wAgmnmgOJQtJfHM0afjzQ ترتیب بندست کٹالگ تبدیلی سبسکرپشن اور کور سے تجاوز ناکارہ پروجیکشن
+4xpMdVmheSYlvTjLBeLOsw PD سیف پوائنٹ رجسٹریشن اور کٹالگ GC قطار کی پیش رفت
+-jA4sh3el9sVpw1769CQGg # استعمال کا طریقہ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ حقیقی کلستر میں `CoreClusterRuntime::connect_real` استعمال کریں، باقی انٹرفیس وہی رہتے ہیں۔
+_GojbSemJblchqyzfyB9cg # خصوصیات
+mLWPn9po6F0NYnsxRWD0Yg خالی خصوصیات: صرف حقیقی TiKV/PD راستے
+5x5mWkVQmzWY3t2LvIarKw `mock`: پروسیس میں TiKV/PD سمولیٹر فعال کرتا ہے، ٹیسٹنگ اور سنگل مشین ڈیباگنگ کے لیے
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: پروٹوکول سے آزاد SQL رن ٹائم ماحول `SqlRuntimeEnv` شامل ہے، SQL ڈائیالیکٹ فروٹ اینڈز کے دوبارہ استعمال کے لیے
+G11kyflw1h78vtZ1BzjBPg `mock` ریلیز بلڈ میں شامل نہیں ہوتا؛ `sql` صرف ایکسیوٹیشن کنٹیکسٹ، ڈائیالیکٹ، ٹوکنائزیشن، پارتیشن اور ٹیوبلے کیز متعارف کرواتا ہے، کوئی پروٹوکول پارسر متعارف نہیں کراتا۔
+@README.md/ms/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Runtime klorus agnostik protokol yang dikongsi bagi setiap teras. Antara muka PostgreSQL, MariaDB, Oracle, dan Valkey berkongsi lapisan ini untuk mengelakkan sebarang antara muka bergantung secara songsang kepada pakej protokol yang lain.
+eq8mcCBJFOGdFgRS14TjyA # Masalah yang diselesaikan
+Inu935jWNwWVcm9QVx8PRA Setiap teras dalam nod pengiraan perlu menafsir Keyspace, membuka direktori, membaca organisasi dan penggunaan, melanggan perubahan direktori, serta memajukan titik selamat GC. Keupayaan ini tidak bergantung pada protokol talian; meletakkannya di dalam pakej protokol akan memaksa enjin saling bergantung antara satu sama lain.
+6ZtM8491ZmXypb_VCqDtnA Krate ini hanya menyimpan bahagian agnostik protokol:
+lImYUhdeR3QNzz0BM6Jtow Penafsiran Keyspace lima paparan (`<prefix>_sys` dan empat `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Direktori, satah organisasi, dan ringkasan penggunaan antara enjin
+1wAgmnmgOJQtJfHM0afjzQ Langganan perubahan direktori berurutan dan unjuran pembatalan antara teras
+4xpMdVmheSYlvTjLBeLOsw Pendaftaran titik selamat PD dan pemajukan giliran GC direktori
+-jA4sh3el9sVpw1769CQGg # Cara penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Klorus sebenar menggunakan `CoreClusterRuntime::connect_real`; antara muka lain kekal konsisten.
+_GojbSemJblchqyzfyB9cg # Ciri
+mLWPn9po6F0NYnsxRWD0Yg Ciri kosong: laluan TiKV/PD sebenar sahaja
+5x5mWkVQmzWY3t2LvIarKw `mock`: mengaktifkan simulator TiKV/PD dalam proses, untuk pengujian dan penyemakan ralat mesin tunggal
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: menyertakan runtime SQL agnostik protokol `SqlRuntimeEnv` untuk digunakan semula oleh antara muka dialek SQL
+G11kyflw1h78vtZ1BzjBPg `mock` tidak dimasukkan ke dalam binaan keluaran; `sql` hanya memperkenalkan konteks eksekusi, dialek, tokenisasi, pembahagian, dan kekunci tuple, tanpa sebarang penafsir protokol.
+@README.md/te/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw ప్రతి కోర్‌కు పంచుకోబడిన వైర్-ప్రోటోకాల్-ఆధీనంలేని క్లస్టర్ రన్‌టైమ్. PostgreSQL, MariaDB, Oracle మరియు Valkey ఫ్రంట్-ఎండ్‌లు ఈ స్థాయిని పంచుకుంటాయి, ఏ ఫ్రంట్-ఎండ్‌కు మరొక ప్రోటోకాల్ ప్యాకేజీపై వ్యతిరేక ఆధారపడకుండా ఉండేలా నిర్ధారిస్తుంది.
+eq8mcCBJFOGdFgRS14TjyA # దీని పరిష్కరించే సమస్య
+Inu935jWNwWVcm9QVx8PRA ఒక కంప్యూటేషన్ నోడ్‌లో ప్రతి కోర్‌కూ Keyspace విశ్లేషణ, డైరెక్టరీ తెరవడం, ఆర్గనైజేషన్ మరియు ఉపయోగం చదవడం, డైరెక్టరీ మార్పులకు సభ్యత్వం, GC సేఫ్ పాయింట్ ప్రగతి అవసరం. ఈ సామర్థ్యాలు వైర్ ప్రోటోకాల్‌కు సంబంధించినవి కావు; అవి ప్రోటోకాల్ ప్యాకేజీ లోపల ఉంటే ఇంజన్‌లు ఒకదానికొకటి ఆధారపడాలని తప్పనిసరి అవుతుంది.
+6ZtM8491ZmXypb_VCqDtnA ఈ crate వైర్-ప్రోటోకాల్-ఆధీనంలేని భాగాలను మాత్రమే నిర్వహిస్తుంది:
+lImYUhdeR3QNzz0BM6Jtow ఐదు-వియ్యూ Keyspace విశ్లేషణ (`<prefix>_sys` మరియు నాలుగు `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA డైరెక్టరీ, ఆర్గనైజేషనల్ ప్లేన్ మరియు ఇంజన్‌ల మధ్య ఉపయోగం సంగ్రహం
+1wAgmnmgOJQtJfHM0afjzQ క్రమబద్ధమైన డైరెక్టరీ మార్పులకు సభ్యత్వం మరియు కోర్‌ల మధ్య వ్యర్థీకరణ ప్రాజెక్షన్
+4xpMdVmheSYlvTjLBeLOsw PD సేఫ్ పాయింట్ నమోదు మరియు డైరెక్టరీ GC క్యూ ప్రగతి
+-jA4sh3el9sVpw1769CQGg # ఉపయోగ పద్ధతి
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ వాస్తవ క్లస్టర్‌కు `CoreClusterRuntime::connect_real` వాడాలి, మిగతా ఇంటర్‌ఫేస్‌లు ఏకరూపం.
+_GojbSemJblchqyzfyB9cg # లక్షణాలు
+mLWPn9po6F0NYnsxRWD0Yg ఖాళీ ఫీచర్: వాస్తవ TiKV/PD మార్గం మాత్రమే
+5x5mWkVQmzWY3t2LvIarKw `mock`: ప్రోసెస్-ఇన్‌సైడ్ TiKV/PD సిమ్యులేటర్‌ను ప్రారంభిస్తుంది, పరీక్షలు మరియు సింగిల్-నోడ్ డీబగ్‌కి
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: వైర్-ప్రోటోకాల్-ఆధీనంలేని SQL రన్‌టైమ్ వాతావరణం `SqlRuntimeEnv`ను అందిస్తుంది, SQL డైలెక్ట్ ఫ్రంట్-ఎండ్‌లకు రీయూస్ చేయడానికి
+G11kyflw1h78vtZ1BzjBPg `mock` రిలీస్ బిల్డ్‌లోకి అంతర్గతం కాదు; `sql` ఎగ్జియూషన్ కంటెక్స్ట్, డైలెక్ట్, టోకనైజేషన్, పార్టిషన్ మరియు ట్యూపిల్ కీలను మాత్రమే తీసుకుస్తుంది, ఏ ప్రోటోకాల్ పార్సర్‌ను తీసుకోదు.
+@README.md/cs/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Protokolově nezávislý běhový rámec clusteru sdílený mezi jádry. Frontendy PostgreSQL, MariaDB, Oracle a Valkey sdílejí tuto vrstvu, takže žádný frontend není zpětně závislý na balíčku jiného protokolu.
+eq8mcCBJFOGdFgRS14TjyA # Jaký problém řeší
+Inu935jWNwWVcm9QVx8PRA Každé jádro výpočetního uzlu musí analyzovat Keyspace, otevírat adresáře, načítat organizaci a využití, odebírat změny adresářů a posouvat bezpečnostní body GC. Tyto schopnosti nezávisí na linkovém protokolu; umístění do balíčku protokolu by donutilo jednotlivé enginy vzájemně na sobě záviset.
+6ZtM8491ZmXypb_VCqDtnA Tento crate zachovává pouze protokolově nezávislou část:
+lImYUhdeR3QNzz0BM6Jtow Analýza Keyspace podle pěti pohledů (`<prefix>_sys` a čtyři `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Adresáře, organizační rovina a souhrnné využití mezi enginy
+1wAgmnmgOJQtJfHM0afjzQ Seřazené odběry změn adresářů a invalidační projekce mezi jádry
+4xpMdVmheSYlvTjLBeLOsw Registrace bezpečnostních bodů PD a posouvání fronty GC adresářů
+-jA4sh3el9sVpw1769CQGg # Způsob použití
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Skutečný cluster používá `CoreClusterRuntime::connect_real`, ostatní rozhraní zůstávají stejná.
+_GojbSemJblchqyzfyB9cg # Funkcionality
+mLWPn9po6F0NYnsxRWD0Yg Prázdná funkcionality: pouze skutečné cesty TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: zapíná emulátor TiKV/PD v rámci procesu pro testování a ladění na jednom stroji
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: přidává protokolově nezávislé prostředí pro spuštění SQL `SqlRuntimeEnv`, které mohou frontendy jednotlivých SQL dialektů znovu využít
+G11kyflw1h78vtZ1BzjBPg `mock` se nezahrnuje do vydávaných sestavení; `sql` zavádí pouze kontext provádění, dialekty, tokenizaci, partice a tuple klíče, nikoli žádný analyzátor protokolů.
+@README.md/my/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw core တစ်ခုလက်ရှိ protocol-agnostic cluster runtime ကိုမျှဝေအသုံးပြုသည်။ PostgreSQL၊ MariaDB၊ Oracle နှင့် Valkey frontends များသည် ဤလွှာကိုအတူသုံးပြီး၊ frontends အနက်မှတစ်ခုခုက protocol packages အနက်မှအခြားတစ်ခုခုကို reverse dependency မမှမဖြစ်အောင် ကာကွယ်ထားသည်။
+eq8mcCBJFOGdFgRS14TjyA # ၎င်းကပြဿနာဘာကိုဖြေရှင်းလဲ
+Inu935jWNwWVcm9QVx8PRA compute node တစ်ခု၏ core တစ်ခုစီတွင် Keyspace ကို parse လုပ်ရန်၊ catalog ကိုမည်၊ org နှင့် usage ကိုဖတ်ရှုရန်၊ catalog changes ကို subscribe လုပ်ရန်၊ GC safe point ကို advance လုပ်ရန် လိုအပ်သည်။ ဤ capability များသည် wire protocol နှင့်လွတ်လပ်ပြီး၊ protocol package အတွင်းထည့်ရှိလျှင် engines များအချင်းချင်း mutual dependency ဖြစ်စေမည်။
+6ZtM8491ZmXypb_VCqDtnA ဤ crate သည် protocol-agnostic အပိုင်းများသာရယူထားသည်-
+lImYUhdeR3QNzz0BM6Jtow five-view Keyspace parsing (`<prefix>_sys` နှင့် `<prefix>_<engine>` လေးခု)
+OBoJK-4CmRHg8-fGRMH4xA catalog၊ org plane နှင့် cross-engine usage aggregation
+1wAgmnmgOJQtJfHM0afjzQ ordered catalog change subscription နှင့် cross-core invalidation projection
+4xpMdVmheSYlvTjLBeLOsw PD safe point registration နှင့် catalog GC queue advancement
+-jA4sh3el9sVpw1769CQGg # အသုံးပြုနည်း
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ real cluster များအတွက် `CoreClusterRuntime::connect_real` သို့ပြောင်းအသုံးပြုပြီး၊ အခြား interfaces များအားလုံးတူညီသည်။
+_GojbSemJblchqyzfyB9cg # Features
+mLWPn9po6F0NYnsxRWD0Yg default (no features): real TiKV/PD path များသာ
+5x5mWkVQmzWY3t2LvIarKw `mock`: in-process TiKV/PD simulator ကိုဖွင့်ပြီး testing နှင့် single-node debugging အတွက်သုံး
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: protocol-agnostic SQL runtime environment `SqlRuntimeEnv` ကိုပါဝင်စေပြီး SQL dialect frontends များအတွက် reuse လုပ်နိုင်
+G11kyflw1h78vtZ1BzjBPg `mock` သည် release build များထဲမပါဝင်၊ `sql` သည် execution context၊ dialect၊ tokenization၊ partitioning နှင့် tuple key များသာ include လုပ်ပြီး protocol parser မည်သို့မှမပါဝင်။
+@README.md/mr/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw प्रति-कोअर वाटप केलेला प्रोटोकॉल-निरपेक्ष क्लस्टर रनटाइम. PostgreSQL, MariaDB, Oracle आणि Valkey फ्रंटएंड्स या स्तराचा एकत्र वापर करतात, ज्यामुळे कोणतेही फ्रंटएंड दुसऱ्या प्रोटोकॉल पाकेजवर उलट अवलंबून राहत नाही.
+eq8mcCBJFOGdFgRS14TjyA # ते कोणती समस्या सोडवते
+Inu935jWNwWVcm9QVx8PRA एका कम्प्युट नोडवरील प्रत्येक कोअरला Keyspace विश्लेषण, कॅटलॉग उघडणे, संघटना व वापराची माहिती वाचणे, कॅटलॉग बदलांचे सबस्क्रिप्शन घेणे आणि GC सुरक्षा-बिंदू अग्रेसर करणे यांची गरज असते. या क्षमता वायर-प्रोटोकॉलशी निराळ्या आहेत; त्या प्रोटोकॉल पाकेजच्या आत ठेवल्यास इंजनांमध्ये परस्परांवर अवलंबन निर्माण होईल.
+6ZtM8491ZmXypb_VCqDtnA या crate मध्ये फक्त प्रोटोकॉल-निरपेक्ष भाग ठेवले आहेत:
+lImYUhdeR3QNzz0BM6Jtow पाच-दृश्य Keyspace विश्लेषण (`<prefix>_sys` व चार `<prefix>_<engine>` प्रविष्टी)
+OBoJK-4CmRHg8-fGRMH4xA कॅटलॉग, संघटन प्रतल व इंजन-पार वापराचे एकत्रीकरण
+1wAgmnmgOJQtJfHM0afjzQ क्रमबद्ध कॅटलॉग बदल-सबस्क्रिप्शन व कोअर-पार अवैधता प्रक्षेपण
+4xpMdVmheSYlvTjLBeLOsw PD सुरक्षा-बिंदू नोंदणी व कॅटलॉग GC क्यू अग्रेसर करणे
+-jA4sh3el9sVpw1769CQGg # वापर पद्धत
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ खऱ्या क्लस्टरसाठी `CoreClusterRuntime::connect_real` वापरावे; बाकी संपर्क-तंत्र समान आहेत.
+_GojbSemJblchqyzfyB9cg # वैशिष्ट्ये
+mLWPn9po6F0NYnsxRWD0Yg रिकामी वैशिष्ट्ये: फक्त खऱ्या TiKV/PD मार्ग
+5x5mWkVQmzWY3t2LvIarKw `mock`: प्रक्रिया-अंतर्गत TiKV/PD सिम्युलेटर सुरू करतो, परीक्षण व एकल-नोड डीबगिंगसाठी
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: प्रोटोकॉल-निरपेक्ष SQL चालू-परिस्थिती `SqlRuntimeEnv` सामावून घेते, SQL विभाषा फ्रंटएंड्स पुनःवापरण्यासाठी
+G11kyflw1h78vtZ1BzjBPg `mock` प्रकाशन-निर्मितीत येत नाही; `sql` फक्त चालन-संदर्भ, विभाषा, शब्दविभाजन, विभाग व ट्यूपल-की आणते, कोणतेही प्रोटोकॉल विश्लेषक आणत नाही.
+@README.md/id/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Protokol-independent cluster runtime yang dibagikan per core. Frontend PostgreSQL, MariaDB, Oracle, dan Valkey berbagi lapisan ini agar tidak ada frontend yang bergantung balik ke paket protokol lain.
+eq8mcCBJFOGdFgRS14TjyA # Masalah apa yang dipecahkannya
+Inu935jWNwWVcm9QVx8PRA Setiap core pada satu node komputasi perlu mengurai Keyspace, membuka direktori, membaca organisasi dan penggunaan, berlangganan perubahan direktori, serta memajukan safe point GC. Kemampuan-kemampuan ini tidak bergantung pada protokol jaringan; jika diletakkan di dalam paket protokol, akan memaksa antar-mesin untuk saling bergantung.
+6ZtM8491ZmXypb_VCqDtnA Crate ini hanya mempertahankan bagian yang protokol-independent:
+lImYUhdeR3QNzz0BM6Jtow Penguraian Keyspace lima tampilan (`<prefix>_sys` dan empat `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Direktori, bidang organisasi, dan agregasi penggunaan lintas mesin
+1wAgmnmgOJQtJfHM0afjzQ Berlangganan perubahan direktori yang terurut dan proyeksi invalidasi lintas core
+4xpMdVmheSYlvTjLBeLOsw Registrasi safe point PD dan pemajuan antrean GC direktori
+-jA4sh3el9sVpw1769CQGg # Cara penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Klaster nyata beralih ke `CoreClusterRuntime::connect_real`, sisanya antarmuka tetap sama.
+_GojbSemJblchqyzfyB9cg # Fitur
+mLWPn9po6F0NYnsxRWD0Yg Fitur kosong: hanya jalur TiKV/PD nyata
+5x5mWkVQmzWY3t2LvIarKw `mock`: mengaktifkan emulator TiKV/PD in-process, untuk pengujian dan penelusuran satu mesin
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: menyertakan lingkungan runtime SQL yang protokol-independent `SqlRuntimeEnv`, untuk digunakan kembali oleh frontend dialek SQL
+G11kyflw1h78vtZ1BzjBPg `mock` tidak akan masuk ke build rilis; `sql` hanya memperkenalkan konteks eksekusi, dialek, tokenisasi, partisi, dan kunci tuple, tanpa memperkenalkan parser protokol apa pun.
+@README.md/gl/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Execución do clúster independente do protocolo, compartida por núcleo. Os front-ends de PostgreSQL, MariaDB, Oracle e Valkey comparten esta capa, evitando que ningún front-end dependa inversamente do paquete de protocolo doutro.
+eq8mcCBJFOGdFgRS14TjyA # Que problema resolve
+Inu935jWNwWVcm9QVx8PRA Cada núcleo dun nodo de computación precisa analizar o Keyspace, abrir o directorio, ler a organización e o uso, subscribirse aos cambios do directorio e avanzar os puntos de seguridade do GC. Estas capacidades son independentes do protocolo en liña; se se sitúan dentro do paquete de protocolo, obrigarían os motores a depender uns dos outros.
+6ZtM8491ZmXypb_VCqDtnA Este crate só conserva a parte independente do protocolo:
+lImYUhdeR3QNzz0BM6Jtow Análise do Keyspace con cinco vistas (`<prefix>_sys` e catro `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Directorio, plano organizativo e resumo do uso entre motores
+1wAgmnmgOJQtJfHM0afjzQ Subscrición ordenada dos cambios do directorio e proxección de invalidación entre núcleos
+4xpMdVmheSYlvTjLBeLOsw Rexistro dos puntos de seguridade do PD e avance da cola de GC do directorio
+-jA4sh3el9sVpw1769CQGg # Modo de uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Os clústeres reais deben usar `CoreClusterRuntime::connect_real`; o resto das interfaces permanece igual.
+_GojbSemJblchqyzfyB9cg # Funcionalidades
+mLWPn9po6F0NYnsxRWD0Yg Conxunto baleiro de funcionalidades: só as rutas reais de TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: activa o simulador de TiKV/PD dentro do proceso, para probas e depuración nun só nodo
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: inclúe o `SqlRuntimeEnv`, un entorno de execución SQL independente do protocolo, reutilizable polos front-ends de dialectos SQL
+G11kyflw1h78vtZ1BzjBPg `mock` non se inclúe nas compilacións de publicación; `sql` só introduce o contexto de execución, os dialectos, a tokenización, a partición e as claves de tupla, sen introducir ningún analizador de protocolo.
+@README.md/sl/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Protokolno neodvisen skupinski runtime, deljen na vsako jedro. Sprednji deli PostgreSQL, MariaDB, Oracle in Valkey skupaj uporabljajo ta sloj, da noben sprednji del nima reverzne odvisnosti od paketov drugega protokola.
+eq8mcCBJFOGdFgRS14TjyA # Katero težavo rešuje
+Inu935jWNwWVcm9QVx8PRA Vsako jedro na računalnem vozlišču mora analizirati Keyspace, odpreti imenik, prebrati organizacijo in porabo, naročiti se na spremembe imenika ter napredovati varnostne točke GC. Te zmogljivosti niso odvisne od kabelskega protokola; če bi jih umestili v notranjost paketov protokola, bi to prisililo motorje na medsebojno odvisnost.
+6ZtM8491ZmXypb_VCqDtnA Ta crate ohranja le protokolno neodvisne dele:
+lImYUhdeR3QNzz0BM6Jtow Analiza Keyspacea s petimi pogledi (`<prefix>_sys` in štirje `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Imenik, organizacijska raven in združena poraba med motorji
+1wAgmnmgOJQtJfHM0afjzQ Urejeno naročanje na spremembe imenika in projekcija neveljnosti med jedri
+4xpMdVmheSYlvTjLBeLOsw Registracija varnostnih točk PD in napredovanje čakalne vrste GC imenika
+-jA4sh3el9sVpw1769CQGg # Način uporabe
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ V resničnem klasterju se uporabi `CoreClusterRuntime::connect_real`, ostali vmesniki ostanejo enaki.
+_GojbSemJblchqyzfyB9cg # Značilnosti
+mLWPn9po6F0NYnsxRWD0Yg Prazna značilnost: samo poti resničnega TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: omogoči emulator TiKV/PD znotraj procesa za testiranje in odpravljanje težav na posameznem računalniku
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: vključuje protokolno neodvisno okolje za izvajanje SQL `SqlRuntimeEnv`, ki ga lahko ponovno uporabljajo sprednji deli SQL dialektov
+G11kyflw1h78vtZ1BzjBPg `mock` se ne vključi v objavljene gradnje; `sql` uvaja le kontekst izvajanja, dialekte, tokenizacijo, particioniranje in ključe n-razmerij, ne pa nobenega protokolnega analizatorja.
+@README.md/km/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Runtime ក្លុសមិនពាក់ព័ន្ធនឹង protocol ដែលរួមចែកគ្នាមួយមុខ core។ ផ្នែក frontend របស់ PostgreSQL, MariaDB, Oracle និង Valkey រួមប្រើ layer នេះ ដើម្បីជៀសវាង frontend ណាមួយ reverse dependency ទៅកញ្ចប់ protocol មួយទៀត។
+eq8mcCBJFOGdFgRS14TjyA # វាដោះស្រាយបញ្ហាអ្វី?
+Inu935jWNwWVcm9QVx8PRA គ្រប់ core នៃ compute node មួយ ត្រូវ parse Keyspace, បើក catalog, អាន organization និង usage, ចុះឈ្មោះទទួល catalog changes, និង advance GC safe point។ សមត្ថភាពទាំងនេះមិនពាក់ព័ន្ធនឹង wire protocol ទេ ដូច្នេះ បើដាក់នៅក្នុងកញ្ចប់ protocol នឹងបង្ខំឱ្យ engine មួយទទួល dependency ទៅ engine មួយទៀត។
+6ZtM8491ZmXypb_VCqDtnA Crate នេះរក្សាតែផ្នែកមិនពាក់ព័ន្ធនឹង protocol៖
+lImYUhdeR3QNzz0BM6Jtow Five-view Keyspace parsing (`<prefix>_sys` និង `<prefix>_<engine>` ចំនួន ៤)
+OBoJK-4CmRHg8-fGRMH4xA Catalog, organizational plane និង cross-engine usage aggregation
+1wAgmnmgOJQtJfHM0afjzQ ការទទួល catalog changes ជាលំដាប់ និង cross-core invalidation projection
+4xpMdVmheSYlvTjLBeLOsw PD safe point registration និង catalog GC queue advancement
+-jA4sh3el9sVpw1769CQGg # របៀបប្រើប្រាស់
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ ក្លុសពិត ប្តូរមកប្រើ `CoreClusterRuntime::connect_real` រីឯ interfaces ផ្សេងៗ រក្សាដូចដើម។
+_GojbSemJblchqyzfyB9cg # លក្ខណៈ
+mLWPn9po6F0NYnsxRWD0Yg គ្មាន features៖ ផ្លូវ TiKV/PD ពិតប្រាកដតែប៉ុណ្ណោះ
+5x5mWkVQmzWY3t2LvIarKw `mock`៖ បើក in-process TiKV/PD simulator សម្រាប់ testing និង single-node debugging
+iAFhL5G6LL5JtXy7uOx6mQ `sql`៖ រួមបញ្ចូល protocol-agnostic SQL runtime environment `SqlRuntimeEnv` សម្រាប់ SQL dialect frontend យកមកប្រើឡើងវិញ
+G11kyflw1h78vtZ1BzjBPg `mock` នឹងមិនចូលទៅក្នុង release build; `sql` រួមបញ្ចូល execution context, dialect, tokenization, partitioning និង tuple key ប៉ុន្តែមិនរួមបញ្ចូល protocol parser ទេ។
+@README.md/az/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Hər nüvənin paylaşdığı protokoldan asılı olmayan klaster çalışma zamanı. PostgreSQL, MariaDB, Oracle və Valkey frontendləri bu qatdan birlikdə istifadə edir ki, heç bir frontend digər protokol paketinə əks asılılıq yaratmasın.
+eq8mcCBJFOGdFgRS14TjyA # Bu hansı problemi həll edir?
+Inu935jWNwWVcm9QVx8PRA Hər hesablama düyününün hər nüvəsi Keyspace-i təhlil etməli, kataloqu açmalı, təşkilatı və istifadəni oxumalı, kataloq dəyişikliklərinə abunə olmalı və GC təhlükəsizlik nöqtələrini irəli aparmalıdır. Bu imkanlar xətt protokollarından asılı deyil; onların protokol paketinin daxilində yerləşdirilməsi mühərrikləri bir-birinə qarşı asılı etməyə məcbur edər.
+6ZtM8491ZmXypb_VCqDtnA Bu crate yalnız protokoldan asılı olmayan hissələri saxlayır:
+lImYUhdeR3QNzz0BM6Jtow Beş görünüşlü Keyspace təhlili (`<prefix>_sys` və dörd `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Kataloq, təşkilat planı və mühərriklərarası istifadənin ümumiləşdirilməsi
+1wAgmnmgOJQtJfHM0afjzQ Sıralanmış kataloq dəyişikliklərinə abunəlik və nüvələrarası etibarsızlaşdırma proyeksiyası
+4xpMdVmheSYlvTjLBeLOsw PD təhlükəsizlik nöqtələrinin qeydiyyatı və kataloq GC növbəsinin irəli aparılması
+-jA4sh3el9sVpw1769CQGg # İstifadə qaydası
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Real klasterlər `CoreClusterRuntime::connect_real`-ə keçir, qalan interfeyslər isə eyni qalır.
+_GojbSemJblchqyzfyB9cg # Xüsusiyyətlər
+mLWPn9po6F0NYnsxRWD0Yg Boş xüsusiyyət: yalnız real TiKV/PD yolları
+5x5mWkVQmzWY3t2LvIarKw `mock`: testlər və tək maşında istintaq üçün prosesdaxili TiKV/PD emulyatorunu aktivləşdirir
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: SQL dialekt frontendlərinin təkrar istifadəsi üçün protokoldan asılı olmayan SQL icra mühiti `SqlRuntimeEnv`-i əlavə edir
+G11kyflw1h78vtZ1BzjBPg `mock` buraxılış toplamasına daxil edilmir; `sql` yalnız icra kontekstini, dialektləri, sözbölməni, bölmələndirməni və demet açarlarını daxil edir, heç bir protokol təhlilçisini daxil etmir.
+@README.md/cy/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Amgylchedd gweithrediadol cluster anibynnol ar brotocol, wedi'i rhannu fesul craidd. Mae blaensyrau PostgreSQL, MariaDB, Oracle a Valkey yn rhannu'r haen hon, gan roi'r gorau i unrhyw flaensyrt rhag dibynnu'n gwrthdro ar bhecyn protocol arall.
+eq8mcCBJFOGdFgRS14TjyA # Beth mae'n ei ddatrys
+Inu935jWNwWVcm9QVx8PRA Mae angen pob craidd mewn noder cyfrifiadol ddadansoddi Keyspace, agor catalog, darllen sefydliadau a defnydd, dilysnewid newidiadau catalog, a chynnal pwyntiau diogelwch GC. Mae'r galluon hyn yn annibynnol ar brotocol llinell; eu gosod o fewn phecynnau protocol fyddai'n gorfoda i'r peiriannau ddibynnu ar ei gilydd.
+6ZtM8491ZmXypb_VCqDtnA Mae'r crate hwn yn cadw dim ond yr rhan anibynnol ar brotocol:
+lImYUhdeR3QNzz0BM6Jtow Dadansoddi pum-golygfa Keyspace (`<prefix>_sys` a phedwar `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Catalog, haen sefydliadol a chymheiriad defnydd croes-engine
+1wAgmnmgOJQtJfHM0afjzQ Dilysnewid newidiadau catalog wedi'u trefnu a phroesiad annilysu croes-craidd
+4xpMdVmheSYlvTjLBeLOsw Cofrestru pwyntiau diogelwch PD a chynnal ciw GC catalog
+-jA4sh3el9sVpw1769CQGg # Sut i'w ddefnyddio
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Mewn cluster gwrthion, defnyddiwch `CoreClusterRuntime::connect_real`; mae'r rhyngwynebau eraill yn gyson.
+_GojbSemJblchqyzfyB9cg # Nodweddion
+mLWPn9po6F0NYnsxRWD0Yg Dim nodweddion: llwybr TiKV/PD gwrthion yn unig
+5x5mWkVQmzWY3t2LvIarKw `mock`: galluogi modelu TiKV/PD tu mewn i broses, ar gyfer prawf a datblygu un-mechin
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: amgylchedd gweithrediadol SQL anibynnol ar brotocol `SqlRuntimeEnv`, ar gyfer blaensyrau dialect SQL i'w ddefnyddio
+G11kyflw1h78vtZ1BzjBPg `mock` ni fydd yn ymddangos mewn adeiladau cyhoeddi; `sql` yn dyrru dim ond cyd-destun gweithrediad, dialectau, gwahanu gair, rhannau a cheuflun tŵple, heb unrhyw ddadansoddwr protocol.
+@README.md/hu/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Magonként megosztott, protokollfüggetlen klaszter-futtatókörnyezet. A PostgreSQL, MariaDB, Oracle és Valkey front-endek közösen használják ezt a réteget, így egyik front-end sem épít fordított függőséget a másik protokollcsomagára.
+eq8mcCBJFOGdFgRS14TjyA # Milyen problémát old meg?
+Inu935jWNwWVcm9QVx8PRA Egy számítási csomópont minden magján szükséges a Keyspace elemzése, a katalógus megnyitása, a szervezeti és használati adatok beolvasása, a katalógus-változásokra való előfizetés és a GC biztonságos pontok előretolása. Ezek a képességek függetlenek a hálózati protokkoltól; ha a protokollcsomagokba helyeznénk őket, a motorok közötti kölcsönös függést kényszerítenénk ki.
+6ZtM8491ZmXypb_VCqDtnA Ez a crate csak a protokollfüggetlen részeket tartalmazza:
+lImYUhdeR3QNzz0BM6Jtow Ötnézetes Keyspace-elemzés (`<prefix>_sys` és négy `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Katalógus, szervezeti sík és motorok közötti használati adatok összesítése
+1wAgmnmgOJQtJfHM0afjzQ Sorfrendezett katalógus-változási előfizetés és magok közötti érvénytelenítési vetület
+4xpMdVmheSYlvTjLBeLOsw PD biztonságos pont regisztrálása és a katalógus GC-sorának előretolása
+-jA4sh3el9sVpw1769CQGg # Használat
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Valódi klaszter esetén a `CoreClusterRuntime::connect_real` hívandó, a többi interfész változatlan.
+_GojbSemJblchqyzfyB9cg # Jellemzők
+mLWPn9po6F0NYnsxRWD0Yg Üres jellemzőkészlet: kizárólag valódi TiKV/PD útvonal
+5x5mWkVQmzWY3t2LvIarKw `mock`: folyamaton belüli TiKV/PD szimulátor engedélyezése teszteléshez és egygépes hibakereshetéshez
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: protokollfüggetlen SQL futtatókörnyezet (`SqlRuntimeEnv`) csatolása SQL-dialektusú front-endek újrahasznosításához
+G11kyflw1h78vtZ1BzjBPg A `mock` nem kerül be a kiadási buildbe; a `sql` csak a végrehajtási kontextust, a dialektust, a tokenizálást, a particiónálást és a tömbkulcsot emeli be, semmilyen protokoll-elemző nélkül.
+@README.md/da/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Klustr-runtime uafhængig af protokel, del pr. core. Frontendene for PostgreSQL, MariaDB, Oracle og Valkey deler lagget, så ingen frontend har omvendt afhængighed af en anden protokelpakke.
+eq8mcCBJFOGdFgRS14TjyA # Hvad løser det
+Inu935jWNwWVcm9QVx8PRA Hver core på en beregningsknude skal fortolke Keyspace, åbne kataloger, læse organisation og forbrug, abonnere på katalogændringer og fremme GC-sikre punkter. Disse evner er uafhængige af ledningsprotokollen; at placere dem i en protokelpakke ville tvinge motorerne til at være gensidigt afhængige.
+6ZtM8491ZmXypb_VCqDtnA Crate'et bevarer kun de protokouafhængige dele:
+lImYUhdeR3QNzz0BM6Jtow Fem-udsigt Keyspace-fortolkning (`<prefix>_sys` og fire `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Kataloger, organisationsplan og tværmotor-forbrugssamling
+1wAgmnmgOJQtJfHM0afjzQ Rækkefølge-baseret abonnement på katalogændringer og tværker-invalidationsprojektion
+4xpMdVmheSYlvTjLBeLOsw Registrering af PD-sikre punkter og fremdrivning af katalog-GC-kø
+-jA4sh3el9sVpw1769CQGg # Anvendelse
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Brug `CoreClusterRuntime::connect_real` i ægte klustrer; de øvrige interfaces er uændrede.
+_GojbSemJblchqyzfyB9cg # Funktioner
+mLWPn9po6F0NYnsxRWD0Yg Ingen features: kun ægte TiKV/PD-sti
+5x5mWkVQmzWY3t2LvIarKw `mock`: aktiverer en in-proces TiKV/PD-simulator til test og single-node-fejlfinding
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: medfølger et protokouafhængigt SQL-køringsmiljø `SqlRuntimeEnv` til genbrug i SQL-dialekt-frontend
+G11kyflw1h78vtZ1BzjBPg `mock` indgår ikke i release-byg; `sql` introducerer kun kørselstekst, dialekt, tokenisering, partition og tuple-nøgle – ingen protokol-parserer.
+@README.md/sr/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Протоколно независиво време извршавања кластера, заједничко за свако језгро. PostgreSQL, MariaDB, Oracle и Valkey предње стране деле овај слој, спречавајући да било која предња страна има обратну зависност од другог протоколског пакета.
+eq8mcCBJFOGdFgRS14TjyA # Који проблем решава
+Inu935jWNwWVcm9QVx8PRA Свако језгро на рачунарском чвору мора да парсира Keyspace, отвори директоријум, прочита организацију и потрошњу, претплати се на промене директоријума и помери GC тачке безбедности. Ове способности су независне од каблског протокола; њихово смештање унутар протоколског пакета приморало би моторе на међусобну зависност.
+6ZtM8491ZmXypb_VCqDtnA Овај crate задржава само протоколно независиве делове:
+lImYUhdeR3QNzz0BM6Jtow Парсирање Keyspace по пет погледа (`<prefix>_sys` и четири `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Директоријуми, организациона раван и агрегирана потрошња преко свих мотора
+1wAgmnmgOJQtJfHM0afjzQ Редоследна претплата на промене директоријума и пројекција иневалидације преко језара
+4xpMdVmheSYlvTjLBeLOsw Регистровање PD тачки безбедности и померање GC редовне листе за директоријуме
+-jA4sh3el9sVpw1769CQGg # Начин коришћења
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ За стварни кластер користи се `CoreClusterRuntime::connect_real`; остали интерфејси су исти.
+_GojbSemJblchqyzfyB9cg # Карактеристике
+mLWPn9po6F0NYnsxRWD0Yg Без карактеристика: само стварни TiKV/PD путање
+5x5mWkVQmzWY3t2LvIarKw `mock`: укључује процесни симулатор TiKV/PD, за тестирање и једно-машино отклањање
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: доноси протоколно независиво SQL време извршавања `SqlRuntimeEnv`, за поновну употребу у SQL дијалектним предњим странама
+G11kyflw1h78vtZ1BzjBPg `mock` не улази у продуктивне изграде; `sql` уводи само контекст извршавања, дијалекте, лексичку анализу, партиционирање и тупл-кључеве, али не и ниједан протоколски парсер.
+@README.md/et/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Iga tuuma jaoks jagatav protokollist sõltumatu klasteri töökeskkond. PostgreSQLi, MariaDB, Oracle'i ja Valkey esmasilmad jagavad seda kihti, vältimaks, et ükski esmasilm sõltuks tagurpidi teisest protokollipakist.
+eq8mcCBJFOGdFgRS14TjyA # Millist probleemi see lahendab
+Inu935jWNwWVcm9QVx8PRA Arvutussõlmis on iga tuuma jaoks vaja lahutada Keyspace'i, avada kataloogi, lugeda organisatsiooni ja koormust, tellida kataloogi muudatustele ning edasi liigutada GC turvalispunkti. Need võimekused on liini protokollist sõltumatud; protokollipakki paigutades sunnitaks mootoreid omavahel sõltuvusesse.
+6ZtM8491ZmXypb_VCqDtnA See crate hoiab ainult protokollist sõltumatud osad:
+lImYUhdeR3QNzz0BM6Jtow Viie vaatega Keyspace'i lahutamine (`<prefix>_sys` ja neli `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Kataloog, organisatsioonitasand ja mootoritevahelise koormuse kokkuvõte
+1wAgmnmgOJQtJfHM0afjzQ Järjestatud kataloogi muudatuste tellimine ja tuumadevaheline kehtetuks muudatuse projekteerimine
+4xpMdVmheSYlvTjLBeLOsw PD turvalispunkti registreerimine ja kataloogi GC järjekorra edasiliigutamine
+-jA4sh3el9sVpw1769CQGg # Kasutusviis
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Tegelikes klasterites kasutatakse `CoreClusterRuntime::connect_real`, ülejäänud liidesed jäävad samaks.
+_GojbSemJblchqyzfyB9cg # Funktsioonid
+mLWPn9po6F0NYnsxRWD0Yg Tühi funktsioon: ainult tegelik TiKV/PD teekond
+5x5mWkVQmzWY3t2LvIarKw `mock`: lubab protsessisisese TiKV/PD simulaatori, testide ja üksikmasina silumise jaoks
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: lisab protokollist sõltumatu SQL töökeskkonna `SqlRuntimeEnv`, mida saavad taaskasutada SQL dialektide esmasilmad
+G11kyflw1h78vtZ1BzjBPg `mock` puudub väljalaske ehituses; `sql` toob sisse ainult täitmiskonteksti, dialekti, tokeniseerimise, partitsiooni ja tupelviimase, mitte ühtegi protokollilahutit.
+@README.md/eu/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Muinako bakoitzarentzat partekatutako protokoloarekiko independentea den klusterreko exekuzio-denbora. PostgreSQL, MariaDB, Oracle eta Valkey frontalek geruza hau partekatzen dute, aurrealde batek besteren protokolo-pakete bati atzerako mendekotasunik ez izan dezan.
+eq8mcCBJFOGdFgRS14TjyA # Zer arazo konpontzen du?
+Inu935jWNwWVcm9QVx8PRA Kalkulu-nodo bakoitzak, muinako bakoitzean, Keyspace analisatu, direktorioak ireki, antolamendua eta erabilera irakurri, direktorio-aldaketen harpidetzak egin eta GC segurtasun-puntuak aurrera eraman behar ditu. Gaitasun horiek ez dira lineako protokoloaren mendekoeak; protokolo-paketearen barruan jarriz gero, motorrak elkarrekiko mendekotasunera behartuko lirateke.
+6ZtM8491ZmXypb_VCqDtnA Crate honek protokoloarekiko independentea den zatia baino ez du gordetzen:
+lImYUhdeR3QNzz0BM6Jtow Bost ikuspegiko Keyspace analisia (`<prefix>_sys` eta lau `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Direktorioa, antolamendu-planoa eta motorren arteko erabilera-agregatua
+1wAgmnmgOJQtJfHM0afjzQ Ordenatutako direktorio-aldaketen harpidetza eta muinen arteko balioraezin-proiekzioa
+4xpMdVmheSYlvTjLBeLOsw PD segurtasun-puntuen erregistroa eta direktorioaren GC ilararen aurrerapena
+-jA4sh3el9sVpw1769CQGg # Erabilera-modua
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Benetako klusterrek `CoreClusterRuntime::connect_real` erabiltzen dute; gainerako interfazeak berdinak dira.
+_GojbSemJblchqyzfyB9cg # Ezaugarriak
+mLWPn9po6F0NYnsxRWD0Yg Ezaugarri hutsa: soilik benetako TiKV/PD bideak
+5x5mWkVQmzWY3t2LvIarKw `mock`: prozesu barruko TiKV/PD simulagailua aktibatzen du, testetarako eta makina bakarreko arazketarako
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: protokoloarekiko independentea den SQL exekuzio-ingurunea (`SqlRuntimeEnv`) dakar, SQL dialektoetako aurrealdeek berrerabil dezaten
+G11kyflw1h78vtZ1BzjBPg `mock` ez da argitalpeneko berreraikuntzetan sartuko; `sql`-ek exekuzio-testuingurua, dialektoak, tokenizazioa, partizioak eta tupla-klabeak baino ez ditu sartzen, eta ez du inolako protokolo-analizatzailerik sartzen.
+@README.md/tg/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Вақти иҷрои кластерии вобастагӣнобардошта, ки ҳар як ҳаста онро мубодила мекунад. Фронтэндҳои PostgreSQL, MariaDB, Oracle ва Valkey аз ҳамин қабат истифода мебаранд, то ягон фронтэнд ба бастаи протоколи дигар ба таври баръакс вобаста нашавад.
+eq8mcCBJFOGdFgRS14TjyA # Ин кадом мушкилро ҳал мекунад
+Inu935jWNwWVcm9QVx8PRA Ҳар як ҳастаи нодаи ҳисоббарорӣ бояд Keyspace-ро таҳлил кунад, каталогро кушояд, ташкилот ва сатҳи истифодаро хонад, ба тағйироти каталог обуна шавад ва нуқтаҳои амниятии GC-ро пеш барад. Ин имкониятҳо ба протоколи симиҳо вобаста нестанд; ҷойгир кардани онҳо дар дохили бастаи протокол муҳаррикҳоро маҷбур мекунад, ки ба ҳамдигар вобаста шаванд.
+6ZtM8491ZmXypb_VCqDtnA Ин crate танҳо қисмҳои вобастагӣнобардоштаро нигоҳ медорад:
+lImYUhdeR3QNzz0BM6Jtow Таҳлили панҷ дидгоҳии Keyspace (`<prefix>_sys` ва чор `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Каталог, ҳамвори ташкилотӣ ва ҷамъбасти сатҳи истифода байни муҳаррикҳо
+1wAgmnmgOJQtJfHM0afjzQ Обунашавии тартибдодашуда ба тағйироти каталог ва проексияи беэътиборшавӣ байни ҳастаҳо
+4xpMdVmheSYlvTjLBeLOsw Сабти нуқтаҳои амниятии PD ва пешбурди навбати GC-и каталог
+-jA4sh3el9sVpw1769CQGg # Тарзи истифода
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Кластерҳои воқеӣ ба `CoreClusterRuntime::connect_real` гузаронида мешаванд, дигар интерфейҳҳо яксонанд.
+_GojbSemJblchqyzfyB9cg # Хусусиятҳо
+mLWPn9po6F0NYnsxRWD0Yg Хусусияти холӣ: танҳо роҳҳои воқеии TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: эмулятори дохилиравандии TiKV/PD-ро фаъол мекунад, барои санҷиш ва ислоҳи хато дар як дастгоҳ
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: муҳити иҷрои SQL-и вобастагӣнобардоштаи `SqlRuntimeEnv`-ро ҳамроҳ мекунад, то фронтэндҳои диалектҳои SQL аз он истифода баранд
+G11kyflw1h78vtZ1BzjBPg `mock` ба сохтори нашршуда дохил намешавад; `sql` танҳо контексти иҷро, диалект, ҷудокунии калимаҳо, бахшбандӣ ва калиди кортиҷиро ворид мекунад, вале ҳеҷ таҳлилгари протоколро ворид намекунад.
+@README.md/lt/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Protokolo nepriklausomas klasterio runtime, kurį bendrina kiekviena branduolė. PostgreSQL, MariaDB, Oracle ir Valkey priekiniai moduliai bendrina šį sluoksnį, kad nė vienas priekinis modulis neturėtų atvirkštinio priklausomumo nuo kito protokolo paketo.
+eq8mcCBJFOGdFgRS14TjyA # Kokią problemą tai sprendžia
+Inu935jWNwWVcm9QVx8PRA Kiekviena kompiuterio mazgo branduolė turi parskaityti Keyspace, atidaryti katalogą, skaityti organizacijos ir naudojimo duomenis, prenumeruoti katalogo pokyčius bei stumti GC saugumo tašką. Šios galios nepriklauso nuo laidų protokolo; jas įtraukus į protokolo paketo vidų, veržtų varikliai priklausyti vienas nuo kito.
+6ZtM8491ZmXypb_VCqDtnA Šis crate laiko tik protokolo nepriklausmąsias dalis:
+lImYUhdeR3QNzz0BM6Jtow Penkių vaizdų Keyspace parskaitymas (`<prefix>_sys` ir keturi `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Katalogo, organizacinės plokštumos ir tarpvariklinio naudojimo suvestinė
+1wAgmnmgOJQtJfHM0afjzQ Tvarkinga katalogo pokyčių prenumerata ir tarpbranduolinis neaktyvavimas bei projektavimas
+4xpMdVmheSYlvTjLBeLOsw PD saugumo taško registracija ir katalogo GC eilutės judėjimas
+-jA4sh3el9sVpw1769CQGg # Naudojimas
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Tikrąjame klasteryje naudoti `CoreClusterRuntime::connect_real`; kiti sąsajos interfejsai lieka nepakitę.
+_GojbSemJblchqyzfyB9cg # Funkcijos
+mLWPn9po6F0NYnsxRWD0Yg Nėra įjungtų funkcijų: tik realus TiKV/PD kelias
+5x5mWkVQmzWY3t2LvIarKw `mock`: įgalina to paties proceso TiKV/PD emuliatorių, skirtą testavimui ir vieno kompiuterio derinimui
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: prideda protokolo nepriklausmą SQL runtime aplinką `SqlRuntimeEnv`, skirtą SQL dialektų priekiniams moduliams
+G11kyflw1h78vtZ1BzjBPg `mock` nepatenka į publikavimo statymą; `sql` įveda tik vykdyties kontekstą, dialektą, žodžių skaidymą, skilmenis ir tupliais raktuotes, bet neįveda jokių protokoło analizuotojų.
+@README.md/bg/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Протоколно-независим клъстерен runtime, споделен между всички ядра. Фронтендите на PostgreSQL, MariaDB, Oracle и Valkey използват общо този слой, за да се избегне обратна зависимост на който и да е фронтенд от пакета на друг протокол.
+eq8mcCBJFOGdFgRS14TjyA # Какъв проблем решава
+Inu935jWNwWVcm9QVx8PRA Всяко ядро на изчислителен възел трябва да анализира Keyspace, да отваря директории, да чете организацията и потреблението, да се абонира за промени в директорията и да придвижва точките за безопасност на GC. Тези възможности не зависят от жилен протокол и поставянето им вътре в пакета на протокола би принудило механизмите да зависят взаимно един от друг.
+6ZtM8491ZmXypb_VCqDtnA Този crate запазва само протоколно-независимата част:
+lImYUhdeR3QNzz0BM6Jtow Анализ на Keyspace чрез пет изгледа (`<prefix>_sys` и четирите `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Директории, организационно равнище и обобщено потребление между механизмите
+1wAgmnmgOJQtJfHM0afjzQ Поръчано абониране за промени в директорията и отмяна на проекциите между ядрата
+4xpMdVmheSYlvTjLBeLOsw Регистрация на точките за безопасност на PD и придвижване на опашката за GC на директорията
+-jA4sh3el9sVpw1769CQGg # Начин на използване
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ В реален клъстер се използва `CoreClusterRuntime::connect_real`, а останалите интерфейси остават същите.
+_GojbSemJblchqyzfyB9cg # Характеристики
+mLWPn9po6F0NYnsxRWD0Yg Празни характеристики: само реалните пътища на TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: активира симулатор на TiKV/PD в рамките на процеса, за тестване и отстраняване на неизправности на единична машина
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: включва протоколно-независима среда за изпълнение на SQL `SqlRuntimeEnv`, която фронтендите на различни SQL диалекти могат да използват повторно
+G11kyflw1h78vtZ1BzjBPg `mock` не се включва в издаваните сборки; `sql` внася само контекста на изпълнение, диалектите, токенизирането, партиционирането и кортежните ключове, без да внася никакви анализатори на протоколи.
+@README.md/hr/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Protokol-nezavisna skupinska izvršna okolina, dijeljena po jezgrama. Sučelja za PostgreSQL, MariaDB, Oracle i Valkey dijele ovaj sloj, čime se izbjegava da bilo koje sučelje ima povratnu ovisnost o drugom protokolskom paketu.
+eq8mcCBJFOGdFgRS14TjyA # Koji problem rješava
+Inu935jWNwWVcm9QVx8PRA Svaka jezgra na računalnom čvoru mora parsirati Keyspace, otvoriti katalog, čitati organizaciju i upotrebu, pretplatiti se na promjene kataloga i napredovati sigurne točke GC-a. Ove mogućnosti nezavisne su od žičnog protokola; smještan unutar protokolskog paketa prisilio bi motore da budu međusobno ovisni.
+6ZtM8491ZmXypb_VCqDtnA Ovaj crate zadržava samo protokol-nezavisne dijelove:
+lImYUhdeR3QNzz0BM6Jtow Parsiranje Keyspace-a za pet prikaza (`<prefix>_sys` i četiri `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Katalog, organizacijska ravnina i agregacija upotrebe među motorima
+1wAgmnmgOJQtJfHM0afjzQ Uređeno pretplaćivanje na promjene kataloga i projekcija obestarenja između jezgri
+4xpMdVmheSYlvTjLBeLOsw Registracija sigurnih točaka PD-a i napredovanje GC reda čekanja kataloga
+-jA4sh3el9sVpw1769CQGg # Način upotrebe
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Za stvarni klaster koristi se `CoreClusterRuntime::connect_real`, ostala sučelja ostaju nepromijenjena.
+_GojbSemJblchqyzfyB9cg # Značajke
+mLWPn9po6F0NYnsxRWD0Yg Bez značajki: samo stvarni TiKV/PD put
+5x5mWkVQmzWY3t2LvIarKw `mock`: omogućuje simulatore TiKV/PD unutar procesa, za testiranje i ispravljanje grešaka na jedinstvenom stroju
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: uključuje protokol-nezavisno SQL izvršno okruženje `SqlRuntimeEnv`, koje sučelja za SQL dijalekte mogu ponovno iskoristiti
+G11kyflw1h78vtZ1BzjBPg `mock` ne ulazi u produkcijsku izgradnju; `sql` uvodi samo izvršni kontekst, dijalekt, tokenizaciju, particioniranje i ključeve n-torki, a ne uvodi nijedan protokolski parser.
+@README.md/ca/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Runtime de clúster protocol-independent compartit per nucli. Els frontends de PostgreSQL, MariaDB, Oracle i Valkey comparteixen aquest cap i eviten que cap frontend tingui una dependència inversa cap a un altre paquet de protocol.
+eq8mcCBJFOGdFgRS14TjyA # Quin problema resol
+Inu935jWNwWVcm9QVx8PRA Cada nucli d'un node de càlcul ha d'analitzar el Keyspace, obrir el catalog, llegir l'organització i l'ús, subscribir-se als canvis del catalog i avançar els punts segurs de GC. Aquestes capacitats són independents del protocol de xarxa; col·locades dins d'un paquet de protocol, obligarien els motors a dependre entre ells.
+6ZtM8491ZmXypb_VCqDtnA Aquest crate només conserva la part protocol-independent:
+lImYUhdeR3QNzz0BM6Jtow Anàlisi de Keyspace amb cinc vistes (`<prefix>_sys` i quatre `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Catalog, pla organitzativa i agregació d'ús entre motors
+1wAgmnmgOJQtJfHM0afjzQ Subscripció ordenada de canvis del catalog i projecció d'invalidació entre nuclis
+4xpMdVmheSYlvTjLBeLOsw Registre de punts segurs de PD i avençament de la cua de GC del catalog
+-jA4sh3el9sVpw1769CQGg # Mètode d'ús
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Per a clústers reals, utilitzar `CoreClusterRuntime::connect_real`; la resta d'interfaces és coherent.
+_GojbSemJblchqyzfyB9cg # Característiques
+mLWPn9po6F0NYnsxRWD0Yg Característica buida: només el camí real TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: habilita el simulador de TiKV/PD dins del procés, per a proves i depuració en un sol node
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: inclou l'entorn d'execució SQL protocol-independent `SqlRuntimeEnv`, per a la reutilització per part dels frontends de dialectes SQL
+G11kyflw1h78vtZ1BzjBPg `mock` no s'inclou en cap construcció de publicació; `sql` només introdueix el context d'execució, el dialecte, la tokenització, la partició i les claus de tuple, sense introduir cap analitzador de protocol.
+@README.md/vi/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Runtime cụm độc lập giao thức, chia sẻ trên mỗi nhân. Các frontend PostgreSQL, MariaDB, Oracle và Valkey dùng chung lớp này, tránh trường hợp frontend nào phụ thuộc ngược vào gói giao thức của frontend khác.
+eq8mcCBJFOGdFgRS14TjyA # Nó giải quyết vấn đề gì
+Inu935jWNwWVcm9QVx8PRA Mỗi nhân trên một nút tính toán đều cần phân tích Keyspace, mở catalog, đọc tổ chức và mức sử dụng, đăng ký thay đổi catalog, và đẩy tiến điểm an toàn GC. Những khả năng này không liên quan đến giao thức truyền tải; đặt chúng bên trong gói giao thức sẽ buộc các engine phải phụ thuộc lẫn nhau.
+6ZtM8491ZmXypb_VCqDtnA Crate này chỉ giữ lại phần độc lập giao thức:
+lImYUhdeR3QNzz0BM6Jtow Phân tích Keyspace năm chế độ xem (`<prefix>_sys` và bốn `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Catalog, mặt phẳng tổ chức và tổng hợp mức sử dụng liên engine
+1wAgmnmgOJQtJfHM0afjzQ Đăng ký thay đổi catalog tuần tự và chiếu vô hiệu hóa liên nhân
+4xpMdVmheSYlvTjLBeLOsw Đăng ký điểm an toàn PD và đẩy tiến hàng đợi GC catalog
+-jA4sh3el9sVpw1769CQGg # Cách sử dụng
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Cụm thực tế chuyển sang dùng `CoreClusterRuntime::connect_real`, các giao diện còn lại giữ nguyên.
+_GojbSemJblchqyzfyB9cg # Tính năng
+mLWPn9po6F0NYnsxRWD0Yg Tính năng rỗng: chỉ dành cho đường dẫn TiKV/PD thực
+5x5mWkVQmzWY3t2LvIarKw `mock`: kích hoạt trình mô phỏng TiKV/PD trong tiến trình, dùng cho kiểm thử và gỡ lỗi trên máy đơn lẻ
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: đi kèm môi trường thực thi SQL độc lập giao thức `SqlRuntimeEnv`, để các frontend phương ngữ SQL tái sử dụng
+G11kyflw1h78vtZ1BzjBPg `mock` không đưa vào build phát hành; `sql` chỉ đưa vào ngữ cảnh thực thi, phương ngữ, phân từ, phân vùng và khóa tuple, không đưa vào bất kỳ trình phân tích giao thức nào.
+@README.md/ka/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw პროტოკოლზე დამოუკიდებელი კლასტერის შესრულების რეჟიმი, თითო ბირთვისთვის საერთოა. PostgreSQL, MariaDB, Oracle და Valkey ფრონტენდები ამ ფენას საერთოდ იყენებენ, რათა არცერთი ფრონტენდი მეორის პროტოკოლურ პაკეტზე უკუდამოკიდებულებაში არ აღმოჩნდეს.
+eq8mcCBJFOGdFgRS14TjyA # რა პრობლემას ამოცავს
+Inu935jWNwWVcm9QVx8PRA გამოთვლით კვანზში თითო ბირთვისთვის საჭიროა Keyspace-ის გაანალიზება, კატალოგის გახსნა, ორგანიზაციისა და გამოყენების მონაცემების წაკითხვა, კატალოგის ცვლილებებზე გამოწერა და GC-ის უსაფრთხოების წერტილების წინსვლა. ეს შესაძლებლობები ქსელის პროტოკოლზე დამოუკიდებელია და მათი პროტოკოლურ პაკეტში განთავსება ძრავებს ერთმანეთზე ურთიერთდამოკიდებულებას აიძულებდა.
+6ZtM8491ZmXypb_VCqDtnA ეს crate ინარჩუნებს მხოლოდ პროტოკოლზე დამოუკიდებელ ნაწილებს:
+lImYUhdeR3QNzz0BM6Jtow ხუთი ხედის Keyspace-ის გაანალიზება (`<prefix>_sys` და ოთხი `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA კატალოგი, ორგანიზაციული ფენა და ძრავებს შორის გამოყენების შეჯამება
+1wAgmnmgOJQtJfHM0afjzQ კატალოგის ცვლილებებზე რიგრიგობითი გამოწერა და ბირთვებს შორის დაუქმების პროექცია
+4xpMdVmheSYlvTjLBeLOsw PD-ის უსაფრთხოების წერტილების რეგისტრაცია და კატალოგის GC-ის რიგის წინსვლა
+-jA4sh3el9sVpw1769CQGg # გამოყენების წესი
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ რეალურ კლასტერში გამოყენებულია `CoreClusterRuntime::connect_real`; დანარჩენი ინტერფეისები უცვლელი რჩება.
+_GojbSemJblchqyzfyB9cg # მახასიათებლები
+mLWPn9po6F0NYnsxRWD0Yg ცარიელი მახასიათებელი: მხოლოდ რეალური TiKV/PD-ის გზები
+5x5mWkVQmzWY3t2LvIarKw `mock`: აქტიურებს პროცესში TiKV/PD-ის სიმულატორს, ტესტირებისა და ერთმანქანიანი დებაგირებისთვის
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: მოიცავს პროტოკოლზე დამოუკიდებელ SQL-ის შესრუების გარემოს `SqlRuntimeEnv`-ს, SQL-ის დიალექტის ფრონტენდებისთვის ხელახლა გამოყენების მიზნით
+G11kyflw1h78vtZ1BzjBPg `mock` არ შევა გამოშვების შეკრებაში; `sql` შემოაქვს მხოლოდ შესრულების კონტექსტი, დიალექტები, ტოკენიზაცია, პარტიციები და ტუპლური გასაღებები, მაგრამ არა არცერთი პროტოკოლის ანალიზატორი.
+@README.md/uk/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Спільний для кожного ядра незалежний від протоколу кластерний рантайм. Фронтенди PostgreSQL, MariaDB, Oracle та Valkey спільно використовують цей шар, щоб уникнути зворотної залежності будь-якого фронтенда від іншого пакета протоколу передачі.
+eq8mcCBJFOGdFgRS14TjyA # Яку проблему це вирішує
+Inu935jWNwWVcm9QVx8PRA На кожному ядрі обчислювального вузла потрібно розібрати Keyspace, відкрити каталог, прочитати організацію та використання, підписатися на зміни каталогу та просунути безпечну точку GC. Ці здатності не залежать від протоколу передачі; розміщення їх усередині пакета протоколу змушувало б рухи залежати одне від одного.
+6ZtM8491ZmXypb_VCqDtnA Цей crate містить лише незалежну від протоколу частину:
+lImYUhdeR3QNzz0BM6Jtow Розбір Keyspace у п'яти проєкціях (`<prefix>_sys` та чотири `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Каталог, організаційний шар та підсумки використання між рухами
+1wAgmnmgOJQtJfHM0afjzQ Підписка на впорядковані зміни каталогу та міжядерна проєкція нечітності
+4xpMdVmheSYlvTjLBeLOsw Реєстрація безпечних точок PD та просування черги GC каталогу
+-jA4sh3el9sVpw1769CQGg # Спосіб використання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ У реальних кластерах використовуйте `CoreClusterRuntime::connect_real`; решта інтерфейсу лишається незмінною.
+_GojbSemJblchqyzfyB9cg # Можливості
+mLWPn9po6F0NYnsxRWD0Yg Порожні можливості: лише реальний шлях TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: вмикає симулятор TiKV/PD у межах процесу для тестування та налагодження на одному вузлі
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: додає незалежне від протоколу середовище виконання SQL `SqlRuntimeEnv` для повторного використання фронтендами SQL-діалектів
+G11kyflw1h78vtZ1BzjBPg `mock` не потрапляє в релізну збірку; `sql` додає лише контекст виконання, діалект, розбір на токени, розділення та кортежні ключі, не включаючи жодного аналізатора протоколу.
+@README.md/si/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw එක් කෝර් එකකට බෙදාගැනෙන ප්‍රොටෝකෝල්-ස්වාධීන ක්ලස්ටර් රන්ට්‍යූ. PostgreSQL, MariaDB, Oracle සහ Valkey ශ්‍රන්ට් එන්ඩ් මෙම මට්ටම බෙදාගනිමින්, ඕනෑම ශ්‍රන්ට් එන්ඩ් එකක් වෙනත් ප්‍රොටෝකෝල් පැකේජයකට ප්‍රති-ආශ්‍රිත වීම වළක්වයි.
+eq8mcCBJFOGdFgRS14TjyA # එය ප්‍රමුඛ කරන ගැටලුව
+Inu935jWNwWVcm9QVx8PRA ගණනය කිරීමේ පේළියක් සඳහා එක් කෝර් ඒකකයකටම Keyspace විශ්ලේෂණය, කැටලොග් විවෘත කිරීම, සංවිධානය සහ පාවචනය කියවීම, කැටලොග් වෙනස්කම් අරුණය, GC ආරක්ෂිත කලාපය ඉදිරියට ගෙන යාම අවශ්‍ය වේ. මෙම හැකියා රේඡා ප්‍රොටෝකෝල්වලට සම්බන්ධ නොවන අතර, ප්‍රොටෝකෝල් පැකේජය තුළ තබා ඇත්නම් ඍණාංග අතර එකිනෙකා ආශ්‍රිත බව පුරුවැයේ.
+6ZtM8491ZmXypb_VCqDtnA මෙම crate එක ප්‍රොටෝකෝල්-ස්වාධීන කොටස් පමණක් පවත්වා ගනී:
+lImYUhdeR3QNzz0BM6Jtow පංච-දෘශ්ඨි Keyspace විශ්ලේෂණය (`<prefix>_sys` සහ `<prefix>_<engine>` සිව්)
+OBoJK-4CmRHg8-fGRMH4xA කැටලොග්, සංවිධාන තලය සහ හරහා-ඍණාංග පාවචනය සාරාංශය
+1wAgmnmgOJQtJfHM0afjzQ අනුපිළිවෙල කැටලොග් වෙනස්කම් අරුණය සහ හරහා-කෝර් අකාලීනත්ව ප්‍රක්ෂේපණය
+4xpMdVmheSYlvTjLBeLOsw PD ආරක්ෂිත කලාපය تسجيل සහ කැටලොග් GC තර්මාව ඉදිරියට ගෙන යාම
+-jA4sh3el9sVpw1769CQGg # භාවිතා කරන ආකාරය
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ සැබෑ ක්ලස්ටර්වලට `CoreClusterRuntime::connect_real` භාවිතා කරන්න; අනෙක් මූලික අතුරුමුහුණු සමාන අය.
+_GojbSemJblchqyzfyB9cg # විශේෂාංග
+mLWPn9po6F0NYnsxRWD0Yg හිස් විශේෂාංගය: සැබෑ TiKV/PD මාර්ග පමණක්
+5x5mWkVQmzWY3t2LvIarKw `mock`: ප්‍රසේශ-ඇතුළත TiKV/PD සිමුලරය සක්‍රීය කිරීම, පරීක්ෂණ සහ එක-යාන්ත්‍රණ අදාල කිරීම සඳහා
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: ප්‍රොටෝකෝල්-ස්වාධීන SQL ආචාරණ පරිසරය `SqlRuntimeEnv` එක් කරයි, SQL විදෙශ ෆ්‍රන්ට්-එන්ඩ් නැවත භාවිතා කිරීමට
+G11kyflw1h78vtZ1BzjBPg `mock` නිකුත් හැඩයට ඇතුළු නොවේ; `sql` අනුදියෝජන සන්දර්භය, විදෙශ, වාක්‍ය විච්ඡේදනය, වෙන් කිරීම් සහ අදිත්තය චාය පමණක් එකතු කරයි, කිසිදු ප්‍රොටෝකෝල් විශ්ලේෂකයක් නොඑකතු කරයි.
+@README.md/uz/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Har bir yadroga oʻrtak boʻlgan protokolga bogʻliq boʻlmagan klaster runtime. PostgreSQL, MariaDB, Oracle va Valkey old tomonlari ushbu qatlamni umuman foydalanadi; bunda istalgan old tomon boshqa protokol paketiga teskari bogʻliq boʻlib qolmasligi taʼminlanadi.
+eq8mcCBJFOGdFgRS14TjyA # Qaysi muammoni hal qiladi
+Inu935jWNwWVcm9QVx8PRA Har bir hisoblash tugunining har bir yadrusi Keyspace ni tahlil qilish, katalogni ochish, tashkiliy maʼlumot va ishlatilish koʻrsatkichlarini oʻqish, katalog oʻzgarishlariga obuna boʻlish hamda GC xavfsiz nuqtasini oldinga surish imkoniyatiga ega boʻlishi kerak. Ushbu qobiliyatlar simit protokoliga bogʻliq emas; ularni protokol paketi ichiga joylashtirish dvigatellar oʻrtasida oʻzaro bogʻliqlikni majburlaydi.
+6ZtM8491ZmXypb_VCqDtnA Ushbu crate faqat protokolga bogʻliq boʻlmagan qismlarni saqlab qoladi:
+lImYUhdeR3QNzz0BM6Jtow Besh koʻrinishli Keyspace tahlili (`<prefix>_sys` va toʻrt ta `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Katalog, tashkiliy qatlam va dvigatellararo ishlatilish koʻrsatkichlari umumiy hisobi
+1wAgmnmgOJQtJfHM0afjzQ Tartiblangan katalog oʻzgarishlariga obuna va yadrolararo invalidatsiya proyeksiyasi
+4xpMdVmheSYlvTjLBeLOsw PD xavfsiz nuqta roʻyxatga olish va katalog GC navbati oldinga siljitish
+-jA4sh3el9sVpw1769CQGg # Ishlatish usuli
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Haqiqiy klasterda `CoreClusterRuntime::connect_real` dan foydalaniladi, qolgan interfeyslar bir xil.
+_GojbSemJblchqyzfyB9cg # Xususiyatlar
+mLWPn9po6F0NYnsxRWD0Yg Boʻsh xususiyat: faqat haqiqiy TiKV/PD yoʻli
+5x5mWkVQmzWY3t2LvIarKw `mock`: Jaron ichidagi TiKV/PD emulyatorini yoqish, testlar va yakka tizim sozlash uchun
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: Protokolga bogʻliq boʻlmagan SQL ish muhiti `SqlRuntimeEnv` ni taqdim etadi, SQL dialekt old tomonlari uchun qayta foydalanish maqsadida
+G11kyflw1h78vtZ1BzjBPg `mock` nashr qurilishiga kirmaydi; `sql` faqat bajarish kontekstini, dialektlarni, tokenizatsiyani, boʻlinishlarni va iyota kluchlarini kiritadi, hech qanday protokol tahlilchisini kiritmaydi.
+@README.md/be/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Агульны для кожнага ядра рухавік кластера, не залежны ад пратаколу. Фронтэнды PostgreSQL, MariaDB, Oracle і Valkey спольна выкарыстоўваюць гэты пласт, каб ніводны фронтэнд не меў зваротнай залежнасці ад іншага пратакольнага пакета.
+eq8mcCBJFOGdFgRS14TjyA # Якую праблему яно вырашае
+Inu935jWNwWVcm9QVx8PRA У кожным ядры вылічальнага вузла неабходна разбіраць Keyspace, адкрываць каталогі, чытаць арганізацыю і выкарыстанне, падпісвацца на змены каталогаў і сусоўваць бяспечныя крокі GC. Гэтыя магчымасці не звязаны з пратаколам перадачы, і размяшчэнне іх унутры пратакольнага пакета змусіла б рухавікі залежаць адзін ад аднаго.
+6ZtM8491ZmXypb_VCqDtnA Гэты crate захоўвае толькі часткі, не залежныя ад пратаколу:
+lImYUhdeR3QNzz0BM6Jtow Разбіраць Keyspace па пяці відках (`<prefix>_sys` і чатыры `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Каталогі, арганізацыйны пласт і сумаванне выкарыстання паміж рухавікамі
+1wAgmnmgOJQtJfHM0afjzQ Падпіска на парадкаваныя змены каталогаў і праекцыя састарэння паміж ядрамі
+4xpMdVmheSYlvTjLBeLOsw Рэгістрацыя бяспечных крокаў PD і сусоўванне чаргі GC каталогаў
+-jA4sh3el9sVpw1769CQGg # Спосаб выкарыстання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ У рэальным кластары выкарыстоўваць `CoreClusterRuntime::connect_real`, астатнія інтэрфейсы не змяняюцца.
+_GojbSemJblchqyzfyB9cg # Фішары
+mLWPn9po6F0NYnsxRWD0Yg Без фішараў: толькі рэальныя шляхі TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: уключае ўбудаваны TiKV/PD-сіммулятар, для тэстаў і адладжвання на адным вузле
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: дадае не залежнае ад пратаколу асяроддзе выканання SQL `SqlRuntimeEnv`, якое могуць выкарыстоўваць фронтэнды SQL-дыялектаў
+G11kyflw1h78vtZ1BzjBPg `mock` не трапляе ў выпускны збор; `sql` ўводзіць толькі контекст выканання, дыялект, разбіццё на токіны, раздзяленне і ключы картажаў, не ўводзіць ніводнага пратакольнага разборшчыка.
+@README.md/am/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw ለእያንዳንዱ ኮር የጋራ፣ ከፕሮቶኮል ነፃ የክላስተር ራነታይም። የ PostgreSQL፣ MariaDB፣ Oracle እና Valkey ፊት-ክፍሎች ይህን ደረጃ ይጋራሉ፣ ፊት-ክፍል አንዱ በሌላ ፕሮቶኮል ጥቅል ላይ ተገዢ መሆን ይከላከላል።
+eq8mcCBJFOGdFgRS14TjyA # ምን ችግር ይፈታል
+Inu935jWNwWVcm9QVx8PRA የአሃድ የኮምፒውቲንግ ኖድ ለእያንዳንዱ ኮር Keyspace ማብቃት፣ ማዕከል መክፈት፣ ድርጅት እና መጠን መነበብ፣ የማዕከል ለውጦችን ማከራየት፣ እንዲሁም GC ደህንነታዊ ነቀጠት ማሳደግ ያስፈልጋል። እነዚህ ችሎታዎች ከዋይር ፕሮቶኮል ነፃ ናቸው፤ በፕሮቶኮል ጥቅል ውስጥ ከተቀመጡ በኢንጂን ተለያዩ የቁጠር ግንኙነት ሊፈጥሩ ይችላሉ።
+6ZtM8491ZmXypb_VCqDtnA ይህ crate ከፕሮቶኮል ነፃ ክፍሎችን ብቻ ይይዛል፦
+lImYUhdeR3QNzz0BM6Jtow የአምስት እይታ Keyspace ማብቃት (`<prefix>_sys` እና አራት `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA ማዕከል፣ ድርጅት ወቅጥ እና ከተለያዩ ኢንጂኖች መጠን ማጠቃለል
+1wAgmnmgOJQtJfHM0afjzQ የተቀመጡ የማዕከል ለውጦችን ማከራየት እና ከተለያዩ ኮሮች ወደጀም የመፍትሽ ስርጭት
+4xpMdVmheSYlvTjLBeLOsw PD ደህንነታዊ ነቀጠት መለያ እና የማዕከል GC ቅጥያ ማሳደግ
+-jA4sh3el9sVpw1769CQGg # መጠቀም መንገድ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ በእውነተኛ ክላስተር `CoreClusterRuntime::connect_real` በመጠቀም መቀየር፣ የሚሞጩ መግቢያዎች አንዳቸው።
+_GojbSemJblchqyzfyB9cg # ባህሪያት
+mLWPn9po6F0NYnsxRWD0Yg ባዶ ባህሪ፦ በእውነተኛ TiKV/PD መንገድ ብቻ
+5x5mWkVQmzWY3t2LvIarKw `mock`፦ በፕሮሰስ ውስጥ TiKV/PD ሳምፕለርን ያነቃል፣ ለፈተና እና ለአንድ ሜሸኔ ዲባግ ክርከት
+iAFhL5G6LL5JtXy7uOx6mQ `sql`፦ ከፕሮቶኮል ነፃ የ SQL የመስርጭ አካባቢ `SqlRuntimeEnv` ጨምሯል፣ ለ SQL ስነ-ቋንቋ ፊት-ክፍሎች በቁጠር ለመጠቀም
+G11kyflw1h78vtZ1BzjBPg `mock` ወደ ሪሊዝ ባጅድ አይገባም፤ `sql` ስርጭት ሁኔታ፣ ስነ-ቋንቋ፣ ቃል-መንካጅ፣ ክፍፍል እና ዩትሪፕ ቁልፍ ብቻ ያመጣል፣ ምንም ፕሮቶኮል ማብቻ አያመጣም።
+@README.md/sv/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Per kärna delat, från protokoll oberoende klustruntid. PostgreSQL-, MariaDB-, Oracle- och Valkey-frontends delar detta lager för att undvika att någon frontend har ett bakåtberoende mot ett annat protokollpaket.
+eq8mcCBJFOGdFgRS14TjyA # Vad det löser
+Inu935jWNwWVcm9QVx8PRA En beräkningsnod kräver per kärna att Keyspace ska analyseras, kataloger ska öppnas, organisation och användning ska läsas, katalogändringar ska prenumereras på och GC-säkerhetspunkter ska framskrivas. Dessa funktioner är oberoende av kabelprotokoll; att placera dem inuti protokollpaketet skulle tvinga motorerna att bero på varandra.
+6ZtM8491ZmXypb_VCqDtnA Detta crate behåller endast protokollberoende fria delar:
+lImYUhdeR3QNzz0BM6Jtow Analys av Keyspace i fem vyer (`<prefix>_sys` samt fyra `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Katalog, organisationsplan och användningssammanställning över motorer
+1wAgmnmgOJQtJfHM0afjzQ Ordnad prenumeration av katalogändringar och interkärninvalidieringsprojektioner
+4xpMdVmheSYlvTjLBeLOsw Registrering av PD-säkerhetspunkter och framskrivning av katalog-GC-köer
+-jA4sh3el9sVpw1769CQGg # Användning
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Använd `CoreClusterRuntime::connect_real` i ett riktigt kluster; övriga gränssnitt är desamma.
+_GojbSemJblchqyzfyB9cg # Egenskaper
+mLWPn9po6F0NYnsxRWD0Yg Inga egenskaper: endast riktiga TiKV/PD-spår
+5x5mWkVQmzWY3t2LvIarKw `mock`: Aktiverar in-process TiKV/PD-simuleringar för tester och enskild noddubblering
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: Inkluderar protokollberoende fri SQL-runtidsmiljö `SqlRuntimeEnv` för återanvändning i SQL-dialektfrontend
+G11kyflw1h78vtZ1BzjBPg `mock` ingår inte i distributionsbuildar; `sql` introducerar endast exekveringskontext, dialekt, tokenisering, partitionering och tupelnycklar, utan att inkludera protokollanalysörer.
+@README.md/sw/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Wakati wa uendeshaji wa kundi usio tegemea protokoli, unaoshirikiwa na kila kiini. Sehemu za mbele za PostgreSQL, MariaDB, Oracle na Valkey hushiriki tabaka hili, ili kuzuia sehemu yoyote ya mbele kutegemea kwa kinyume kifurushi kingine cha protokoli.
+eq8mcCBJFOGdFgRS14TjyA # Tatizo gani inatatua?
+Inu935jWNwWVcm9QVx8PRA Kila kiini cha ukokotoaji kwenye nodi huchanganua Keyspace, kufungua direktori, kusoma muundo na matumizi, kujiunga na mabadiliko ya direktori, na kusukuma mbele pointi salama za GC. Uwezo huu hautegemei protokoli; kuweka ndani ya kifurushi cha protokoli kungeilazimisha injini kutegemeana.
+6ZtM8491ZmXypb_VCqDtnA Crate hii inahifadhi tu sehemu zisizotegemea protokoli:
+lImYUhdeR3QNzz0BM6Jtow Uchanganuzi wa maoni matano ya Keyspace (`<prefix>_sys` na `<prefix>_<engine>` nne)
+OBoJK-4CmRHg8-fGRMH4xA Direktori, tabaka la muundo na jumlisho la matumizi kati ya injini
+1wAgmnmgOJQtJfHM0afjzQ Ujiunga na mabadiliko ya direktori kwa mpangilio pamoja na uwasilishaji wa ukandamizaji kati ya viini
+4xpMdVmheSYlvTjLBeLOsw Usajili wa pointi salama za PD na kusukuma mbele foleni ya GC ya direktori
+-jA4sh3el9sVpw1769CQGg # Jinsi ya kutumia
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Katika kundi halisi, tumia `CoreClusterRuntime::connect_real`; viungo vingine vya API hubaki sawa.
+_GojbSemJblchqyzfyB9cg # Sifa
+mLWPn9po6F0NYnsxRWD0Yg Sifa tupu: njia halisi za TiKV/PD pekee
+5x5mWkVQmzWY3t2LvIarKw `mock`: Huweka kifaa cha uigizaji cha TiKV/PD ndani ya mchakato, kwa ajili ya majaribio na utatuzi wa matatizo kwenye kifaa kimoja
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: Hujaza mazingira ya uendeshaji ya SQL yasiyotegemea protokoli, `SqlRuntimeEnv`, ili sehemu za mbele za midadako ya SQL ziweze kuyatumia tena
+G11kyflw1h78vtZ1BzjBPg `mock` haiwekwi katika ujenzi wa utoaji; `sql` huingiza tu muktadha wa utekelezaji, midadako, ugawaji wa maneno, ugawaji wa sehemu na ufunguo wa tupu, bila kuingiza chaguzi yoyote ya uchanganuzi wa protokoli.
+@README.md/tl/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Protocol-agnostic na cluster runtime na ibinabahagi sa bawat core. Pinagsasaluhan ng mga PostgreSQL, MariaDB, Oracle, at Valkey frontend ang layer na ito upang maiwasan na ang isang frontend ay maging reverse-dependent sa ibang protocol package.
+eq8mcCBJFOGdFgRS14TjyA # Anong problema ang nilulutas nito
+Inu935jWNwWVcm9QVx8PRA Kailangang i-parse ng bawat core sa isang compute node ang Keyspace, buksan ang directory, basahin ang organisasyon at usage, mag-subscribe sa mga pagbabago sa directory, at isulong ang mga GC safety point. Ang mga kakayahang ito ay hindi nauugnay sa wire protocol; kung ilalagay sa loob ng protocol package, pipilitin nito ang mga engine na maging mutually dependent.
+6ZtM8491ZmXypb_VCqDtnA Pinapanatili lamang ng crate na ito ang mga bahaging protocol-agnostic:
+lImYUhdeR3QNzz0BM6Jtow Limang view na Keyspace parsing (`<prefix>_sys` at apat na `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Directory, organizational plane, at cross-engine na aggregation ng usage
+1wAgmnmgOJQtJfHM0afjzQ Ordered na subscription sa mga pagbabago sa directory at cross-core invalidation projection
+4xpMdVmheSYlvTjLBeLOsw Pagpaparehistro ng PD safety point at pagsulong sa directory GC queue
+-jA4sh3el9sVpw1769CQGg # Paraan ng paggamit
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Para sa aktwal na cluster, gamitin ang `CoreClusterRuntime::connect_real`; ang mga ibang interface ay nananatiling magkakapareho.
+_GojbSemJblchqyzfyB9cg # Mga feature
+mLWPn9po6F0NYnsxRWD0Yg Walang feature: para lamang sa aktwal na TiKV/PD path
+5x5mWkVQmzWY3t2LvIarKw `mock`: I-enable ang in-process na TiKV/PD simulator para sa testing at single-node debugging
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: May kasamang protocol-agnostic na SQL runtime environment na `SqlRuntimeEnv` para sa paggamit ng mga SQL dialect frontend
+G11kyflw1h78vtZ1BzjBPg Hindi isasama ang `mock` sa release build; ang `sql` ay nagdadala lamang ng execution context, dialect, tokenization, partitioning, at tuple key, nang hindi nagdadala ng anumang protocol parser.
+@README.md/ne/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw प्रत्येक कोरले साझा गर्ने प्रोटोकल-निरपेक्ष क्लस्टर रनटाइम। PostgreSQL, MariaDB, Oracle र Valkey का फ्रन्टएन्डहरूले यो तह साझा गर्छन्, जसले कुनै पनि फ्रन्टएन्डलाई अर्को प्रोटोकल प्याकेजमा प्रतिलोम निर्भरता राख्नबाट जोगाउँछ।
+eq8mcCBJFOGdFgRS14TjyA # यसले कुन समस्या समाधान गर्छ
+Inu935jWNwWVcm9QVx8PRA एउटा कम्प्युटिङ नोडमा प्रत्येक कोरले Keyspace विश्लेषण गर्नुपर्छ, डायरेक्टरी खोल्नुपर्छ, संरचना र उपयोग तथ्याङ्क पढ्नुपर्छ, डायरेक्टरी परिवर्तनमा सदस्यता लिनुपर्छ र GC सुरक्षा बिन्दु अघि बढाउनुपर्छ। यी क्षमताहरू थ्रेड प्रोटोकलबाट स्वतन्त्र हुन्छन्; तिनलाई प्रोटोकल प्याकेजभित्र राख्दा इन्जिनहरू एकअर्कामा निर्भर हुन बाध्य हुन्छन्।
+6ZtM8491ZmXypb_VCqDtnA यो crate ले केवल प्रोटोकल-निरपेक्ष भागहरू राख्छ:
+lImYUhdeR3QNzz0BM6Jtow पाँचवटा दृश्यसहितको Keyspace विश्लेषण (`<prefix>_sys` र चारवटा `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA डायरेक्टरी, संरचनात्मक तल र इन्जिनहरूबीचको समग्र उपयोग सारांश
+1wAgmnmgOJQtJfHM0afjzQ क्रमबद्ध डायरेक्टरी परिवर्तन सदस्यता र कोरहरूबीचको अमान्यता प्रक्षेपण
+4xpMdVmheSYlvTjLBeLOsw PD सुरक्षा बिन्दु दर्ता र डायरेक्टरी GC कतार अघि बढाउने कार्य
+-jA4sh3el9sVpw1769CQGg # प्रयोग गर्ने तरिका
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ वास्तविक क्लस्टरले `CoreClusterRuntime::connect_real` प्रयोग गर्छ; बाँकी इन्टरफेसहरू समान रहन्छन्।
+_GojbSemJblchqyzfyB9cg # विशेषताहरू
+mLWPn9po6F0NYnsxRWD0Yg रिक्त विशेषता: केवल वास्तविक TiKV/PD पथहरू
+5x5mWkVQmzWY3t2LvIarKw `mock`: प्रक्रियाभित्र TiKV/PD सिम्युलेटर सक्रिय गर्छ, जुन परीक्षण र एकल-मेसिन डिबगिङका लागि हो
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: प्रोटोकल-निरपेक्ष SQL रनटाइम वातावरण `SqlRuntimeEnv` समावेश गर्छ, जुन SQL डाइलेक्ट फ्रन्टएन्डहरूले पुनःप्रयोग गर्न सक्छन्
+G11kyflw1h78vtZ1BzjBPg `mock` रिलिज बिल्डमा समावेश हुँदैन; `sql` ले केवल निष्पादन सन्दर्भ, डाइलेक्ट, शब्द-विभाजन, विभाजन र टपल कुञ्जीहरू मात्र ल्याउँछ, कुनै पनि प्रोटोकल पार्सर समावेश गर्दैन।
+@README.md/sq/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Koha e ekzekutimit të klasterit, e pavarur nga protokollin, e ndarë nga çdo bërthamë. Frontendet e PostgreSQL, MariaDB, Oracle dhe Valkey përdorin të njëjtën shtresë, duke shmangur që ndonjë frontend të ketë varësi të kundërt nga paketa e protokollit të një frontendi tjetër.
+eq8mcCBJFOGdFgRS14TjyA # Çfarë problemi zgjidh
+Inu935jWNwWVcm9QVx8PRA Çdo bërthamë e një nyje llogaritëse duhet të analizojë Keyspace-in, të hapë direktorin, të lexojë organizimin dhe përdorimin, të abonojë ndryshimet e direktorit dhe të përparojë pikat e sigurisë të GC-së. Këto aftësi janë të pavarura nga protokollin e rrjetit; vendosja e tyre brenda paketës së protokollit do t'i detyronte motorët të kishin varësi të ndërsjella.
+6ZtM8491ZmXypb_VCqDtnA Ky crate mban vetëm pjesët e pavarura nga protokollin:
+lImYUhdeR3QNzz0BM6Jtow Analiza e Keyspace-it në pesë pamje (`<prefix>_sys` dhe katër `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Direktori, shtresa e organizimit dhe përmbledhja e përdorimit ndërmjet motorëve
+1wAgmnmgOJQtJfHM0afjzQ Abonimi i renditur ndaj ndryshimeve të direktorit dhe projektimi i pavlefshmërisë ndërbërthamore
+4xpMdVmheSYlvTjLBeLOsw Regjistrimi i pikave të sigurisë së PD-së dhe përparimi i radhës së GC-së së direktorit
+-jA4sh3el9sVpw1769CQGg # Mënyra e përdorimit
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Në klasteret reale përdoret `CoreClusterRuntime::connect_real`; ndërfaqet e tjera mbeten të njëjta.
+_GojbSemJblchqyzfyB9cg # Karakteristikat
+mLWPn9po6F0NYnsxRWD0Yg Karakteristikë bosh: vetëm rrugët reale të TiKV/PD-së
+5x5mWkVQmzWY3t2LvIarKw `mock`: aktivizon emuluesin TiKV/PD brenda procesit, për testim dhe debugim në makinë të vetme
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: përfshin mjedisin e ekzekutimit SQL, të pavarur nga protokollin `SqlRuntimeEnv`, për ripërdorim nga frontendet e dialekteve SQL
+G11kyflw1h78vtZ1BzjBPg `mock` nuk përfshihet në ndërtimet e publikuara; `sql` sjell vetëm kontekstin e ekzekutimit, dialektin, ndarjen në fjalë, ndarjen në pjesë dhe çelësat e tupleve, pa sjellë asnjë analizues protokoll.
+@README.md/sk/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Protokolovo nezávislý klasterový runtime zdieľaný pre každé jadro. Frontendy PostgreSQL, MariaDB, Oracle a Valkey spoločne využívajú túto vrstvu, aby sa žiadny frontend nedostal do nepriamej závislosti od iného protokolového balíka.
+eq8mcCBJFOGdFgRS14TjyA # Aký problém rieši
+Inu935jWNwWVcm9QVx8PRA Každé jadro výpočtového uzla musí analyzovať Keyspace, otvoriť adresáre, načítať organizáciu a využitie, odoberať zmeny adresárov a posúvať bezpečnostné body GC. Tieto schopnosti nezávisia od linkového protokolu; umiestnenie dovnútra protokolového balíka by prinútilo jednotlivé enginy navzájom na seba závisieť.
+6ZtM8491ZmXypb_VCqDtnA Tento crate zachováva iba protokolovo nezávislú časť:
+lImYUhdeR3QNzz0BM6Jtow Analýza Keyspace pomocou piatich pohľadov (`<prefix>_sys` a štyri `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Adresáre, organizačná rovina a súhrnné využitie medzi enginmi
+1wAgmnmgOJQtJfHM0afjzQ Usporiadané odberanie zmien adresárov a projekcie neplatnosti medzi jadrami
+4xpMdVmheSYlvTjLBeLOsw Registrácia bezpečnostných bodov PD a posúvanie frontu GC adresárov
+-jA4sh3el9sVpw1769CQGg # Spôsob použitia
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Skutočné klasterové prostredia používajú `CoreClusterRuntime::connect_real`; ostatné rozhrania zostávajú rovnaké.
+_GojbSemJblchqyzfyB9cg # Funkcie
+mLWPn9po6F0NYnsxRWD0Yg Bez funkcií: iba skutočná cesta TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: aktivuje simulátor TiKV/PD v procese, určený na testovanie a ladenie na jednom stroji
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: poskytuje protokolovo nezávislé prostredie na vykonávanie SQL `SqlRuntimeEnv` pre opätovné použitie frontendmi jednotlivých dialektov SQL
+G11kyflw1h78vtZ1BzjBPg `mock` sa nezahrnie do vydávanej zostavy; `sql` zavádza iba kontext vykonávania, dialekt, tokenizáciu, partície a kľúče n-tíc, bez akéhokoľvek analyzátora protokolu.
+@README.md/fi/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Jokaiselle ytimelle jaettu, protokollasta riippumaton clusterin ajonaikaympäristö. PostgreSQL-, MariaDB-, Oracle- ja Valkey-frontendit käyttävät tätä kerrosta yhteisesti, jotta mikään frontendti ei riippuisi päinvastoin toisen protokollapakista.
+eq8mcCBJFOGdFgRS14TjyA # Minkä ongelman se ratkaisee
+Inu935jWNwWVcm9QVx8PRA Jokaisella laskentasolmulla jokaisella ytimellään on tarve purkaa Keyspace, avata hakemisto, lukea organisaatio ja käyttö, tilata hakemistomuutokset sekä edistää GC-turvallispisteet. Nämä kyvyt ovat viivaprotokollasta riippumattomia; niiden sijoittaminen protokollapakkeiden sisälle pakottaisi moottorit riippumaan toisistaan.
+6ZtM8491ZmXypb_VCqDtnA Tämä crate sisältää vain protokollasta riippumattomat osat:
+lImYUhdeR3QNzz0BM6Jtow Viiden näkymän Keyspace-purku (`<prefix>_sys` ja neljä `<prefix>_<engine>`-näkymää)
+OBoJK-4CmRHg8-fGRMH4xA Hakemisto, organisaatiotaso ja moottorien välisen käytön kooste
+1wAgmnmgOJQtJfHM0afjzQ Järjestetyt hakemistomuutosten tilaukset ja ytimien väliset invalidation-projektiot
+4xpMdVmheSYlvTjLBeLOsw PD:n turvallisien pisteiden rekisteröinti ja hakemiston GC-jonon edistäminen
+-jA4sh3el9sVpw1769CQGg # Käyttö
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Todellisissa clustereissa käytetään `CoreClusterRuntime::connect_real`-metodia; muu rajapinta on sama.
+_GojbSemJblchqyzfyB9cg # Ominaisuudet
+mLWPn9po6F0NYnsxRWD0Yg Tyhjät ominaisuudet: vain todellinen TiKV/PD-reitti
+5x5mWkVQmzWY3t2LvIarKw `mock`: ottaa käyttöön prosessin sisäisen TiKV/PD-simulaattorin testaukseen ja yksittäiskoneiden vianhakuun
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: sisältää protokollasta riippumattoman SQL-suoritusympäristön `SqlRuntimeEnv` SQL-dialektien frontendtien uudelleenkäyttöä varten
+G11kyflw1h78vtZ1BzjBPg `mock` ei sisälly julkaisuun; `sql` tuo mukanaan vain suorituskontekstin, dialektit, tokenoinnin, partiointit ja tuple-avaimet, mutta ei mitään protokollan analysoijaa.
+@README.md/lv/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Katram kodolam kopīgs, protokoliem neatkarīgs klastera izpildes vides slānis. PostgreSQL, MariaDB, Oracle un Valkey priekšgali koplieto šo slāni, lai neviena priekšgala neizveidotu apgrieztu atkarību no cita protokola pakotnes.
+eq8mcCBJFOGdFgRS14TjyA # Kādu problēmu tā atrisina
+Inu935jWNwWVcm9QVx8PRA Katrā aprēķina mezglā katrai kodolei ir jāparsē Keyspace, jāatver katalogs, jālasa organizācijas un lietošanas dati, jāabonē kataloga izmaiņas un jāvirza GC drošie punkti. Šīs funkcijas nav saistītas ar shemas protokolu; ja tās tiktu ievietotas protokola pakotnes iekšienē, tas piespiestu dzinus izveidot savstarpējas atkarības.
+6ZtM8491ZmXypb_VCqDtnA Šajā crate tiek saglabātas tikai protokoliem neatkarīgās daļas:
+lImYUhdeR3QNzz0BM6Jtow Piecu skatu Keyspace parsēšana (`<prefix>_sys` un četri `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Kataloga, organizācijas plaknes un starpdzinu lietošanas apkopojums
+1wAgmnmgOJQtJfHM0afjzQ Kārtotā kataloga izmaiņu abonēšana un starpkodolu nederīguma projekcija
+4xpMdVmheSYlvTjLBeLOsw PD drošo punktu reģistrēšana un kataloga GC rindas virzīšana
+-jA4sh3el9sVpw1769CQGg # Lietošanas veids
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Reālam klasterim izmanto `CoreClusterRuntime::connect_real`; pārējās saskarnes ir identiskas.
+_GojbSemJblchqyzfyB9cg # Īpašības
+mLWPn9po6F0NYnsxRWD0Yg Bez aktivizētām īpašībām: pieejami tikai reālie TiKV/PD ceļi
+5x5mWkVQmzWY3t2LvIarKw `mock`: aktivizē procesa iekšpuses TiKV/PD simulatoru testēšanai un viena mezgla atkļūdošanai
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: iekļauj protokoliem neatkarīgu SQL izpildes vidi `SqlRuntimeEnv`, ko var atkārtoti izmantot SQL dialektu priekšgali
+G11kyflw1h78vtZ1BzjBPg `mock` netiek iekļauts izdevuma kompilācijā; `sql` ievieto tikai izpildes kontekstu, dialektu, vārdus sadalītāju, partīcijas un tupļo atslēgas, neieviešot nevienu protokola analizatoru.
+@README.md/gd/9C1EKGwOOSi0f_nlHqY7uw
+3IEseh_gmzA50-kcpk2Fkw # anydb_runtime
+fp9J474ANTjhyNsJL3NwBw Rùnadh clùstair neo-eisimeileach bho phròtacal, air a roinn gach cridhe. Tha na sreathan aghaidh airson PostgreSQL, MariaDB, Oracle agus Valkey a' co-roinn an t-sreath seo, gus casg a chur air sreath aghaidh sam bith bho bhith an urra gu cùl ri pasgan pròtacal eile.
+eq8mcCBJFOGdFgRS14TjyA # Dè an duilgheadas a dh'fhuasglas e?
+Inu935jWNwWVcm9QVx8PRA Feumaidh gach cridhe aig nòd coimpiutaireachd Keyspace a mhìneachadh, an clàr-fhaidhle fhosgladh, an structar agus an cleachdadh a leughadh, atharrachaidhean air a' chlàr-fhaidhle a leantainn, agus puingean sàbhailteachd GC a chur air adhart. Chan eil na comasan seo ceangailte ri pròtacal-lainn; nan cuireadh iad taobh a-staigh pasgan pròtacail, bhiodh sin a' toirt air innealan a bhith an urra ri chèile.
+6ZtM8491ZmXypb_VCqDtnA Chan eil an crate seo a' gleidheadh ach na pàirtean neo-eisimeileach bho phròtacal:
+lImYUhdeR3QNzz0BM6Jtow Mìneachadh Keyspace ann an còig seallaidhean (`<prefix>_sys` agus ceithir `<prefix>_<engine>`)
+OBoJK-4CmRHg8-fGRMH4xA Clàr-fhaidhle, rèiteachadh structair agus cruinneachadh cleachdaidh thar innealan
+1wAgmnmgOJQtJfHM0afjzQ Leantainn atharrachaidhean clàr-fhaidhle ann an òrdugh agus sgaoileadh neo-dhligheachd thar chridheachan
+4xpMdVmheSYlvTjLBeLOsw Clàradh puingean sàbhailteachd PD agus cur air adhart còrd GC a' chlàr-fhaidhle
+-jA4sh3el9sVpw1769CQGg # Mar a chleachdar e
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BgIkv5k0rJm2Wb7TWWVsTQ use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
+_SzP5jvqyFT9c68gXFwxaw use anydb_base::EngineKind;
+ZDRevDz-u8MZvNE_4bk09w let cfg = AnyDbConfig::default();
+5Mg79_6YxynBcYzj0TZ_Kg let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
+ALzsRYul6AR4vUVHJb0GJQ let catalog = runtime.catalog();
+j9puHgaNvpb1sY_XsgqlVw ```
+DJDUREwIYz2HnWUU2NvWHQ Ann an clùstair fìor, cleachd `CoreClusterRuntime::connect_real`; tha na h-eadar-aghaidhean eile mar an ceudna.
+_GojbSemJblchqyzfyB9cg # Feartan
+mLWPn9po6F0NYnsxRWD0Yg Gun fheartan: dìreach slighean fìor TiKV/PD
+5x5mWkVQmzWY3t2LvIarKw `mock`: Cuir air bhog emuladairean TiKV/PD taobh a-staigh a' phròiseis, airson deuchainnean agus debug aon-nòid
+iAFhL5G6LL5JtXy7uOx6mQ `sql`: Cuir an àrainneachd rùn SQL neo-eisimeileach bho phròtacal `SqlRuntimeEnv` ris, airson a' chleachdadh a-rithist le sreathan aghaidh diofar chànanan SQL
+G11kyflw1h78vtZ1BzjBPg Chan eil `mock` a' dol a-steach do thogail foillseachaidh; chan eil `sql` a' toirt a-steach ach co-theacsa rùn, diofar chànanan, sgoltadh facal, roinneadh agus iuchraichean-tuiple, gun phròiseasaiche pròtacal sam bith.

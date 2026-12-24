@@ -1,0 +1,1 @@
+# Orice parser pentru MariaDB

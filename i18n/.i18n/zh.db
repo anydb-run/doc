@@ -1,0 +1,77 @@
+$R7yV9sQDjMSnwjiK_XvbQA
+fL4Llwoi_e-KyCa3pQTvjA # AnyDB 文档仓库
+xGzTwullYdbEyywAedrgbg AnyDB 多语言文档统一仓库，集中存放主引擎与周边仓库的 `i18n/` 文档源码及多语言译文，避免大量翻译文件膨胀代码仓库体积。
+NElrzuAqOTyrPgUOFQBnng # 目录映射
+cq1zujImcu3d7mLjNPHy_Q 各代码仓库根目录及子 crate 下的 `i18n` 目录均以相对软链接指向本仓库对应路径：
+e9vd9LJz6jhD2ar70nm5hA [anydb](https://atomgit.com/anydb/anydb)：`anydb/i18n` 与 `anydb/<layer>/<crate>/i18n`
+vixD1IvlJIZNm72QdG9NeA [compat](https://atomgit.com/anydb/compat)：`compat/i18n`
+ChLTDJbO8miZA1OQHWcMeQ [bench](https://atomgit.com/anydb/bench)：`bench/i18n`
+MgRmzph5IoWG89tNC3VWmg [ref](https://atomgit.com/anydb/ref)：`ref/i18n`
+VWU4iyB4l08EkKsHGfZF4g # 翻译与生成
+8FiHltXXwXH9l-WviqPYaQ 在仓库根目录执行 `i18n-site`（读取根目录 `i18n.nt`，以 `zh` 为源语言扫描 `./**/i18n`），再在各代码仓库执行 `bun x mdt .` 从 `README.mdt` 生成最新 `README.md`。
+@README.md/en/R7yV9sQDjMSnwjiK_XvbQA
+fL4Llwoi_e-KyCa3pQTvjA # AnyDB Documentation Repository
+xGzTwullYdbEyywAedrgbg Unified multilingual documentation repository for AnyDB, centrally hosting `i18n/` source files and translations for the main engine and satellite repositories to prevent large volumes of translation files from bloating code repositories.
+NElrzuAqOTyrPgUOFQBnng # Directory Mapping
+cq1zujImcu3d7mLjNPHy_Q The `i18n` directories at the root of each code repository and within sub-crates are relative symlinks pointing to the corresponding paths in this repository:
+e9vd9LJz6jhD2ar70nm5hA [anydb](https://atomgit.com/anydb/anydb): `anydb/i18n` and `anydb/<layer>/<crate>/i18n`
+vixD1IvlJIZNm72QdG9NeA [compat](https://atomgit.com/anydb/compat): `compat/i18n`
+ChLTDJbO8miZA1OQHWcMeQ [bench](https://atomgit.com/anydb/bench): `bench/i18n`
+MgRmzph5IoWG89tNC3VWmg [ref](https://atomgit.com/anydb/ref): `ref/i18n`
+VWU4iyB4l08EkKsHGfZF4g # Translation and Generation
+8FiHltXXwXH9l-WviqPYaQ Run `i18n-site` at the repository root (reads `i18n.nt` at the root, scans `./**/i18n` with `zh` as the source language), then run `bun x mdt .` in each code repository to generate the latest `README.md` from `README.mdt`.
+@README.md/ja/R7yV9sQDjMSnwjiK_XvbQA
+fL4Llwoi_e-KyCa3pQTvjA # AnyDB ドキュメントリポジトリ
+xGzTwullYdbEyywAedrgbg AnyDB の多言語ドキュメント統一リポジトリ。メインエンジンおよび周辺リポジトリの `i18n/` ドキュメントソースと多言語翻訳を集中管理し、大量の翻訳ファイルによるコードリポジトリの肥大化を防ぐ。
+NElrzuAqOTyrPgUOFQBnng # ディレクトリマッピング
+cq1zujImcu3d7mLjNPHy_Q 各コードリポジトリのルートおよびサブ crate 配下の `i18n` ディレクトリは、すべて相対シンボリックリンクで本リポジトリの対応パスを指す：
+e9vd9LJz6jhD2ar70nm5hA [anydb](https://atomgit.com/anydb/anydb)：`anydb/i18n` および `anydb/<layer>/<crate>/i18n`
+vixD1IvlJIZNm72QdG9NeA [compat](https://atomgit.com/anydb/compat)：`compat/i18n`
+ChLTDJbO8miZA1OQHWcMeQ [bench](https://atomgit.com/anydb/bench)：`bench/i18n`
+MgRmzph5IoWG89tNC3VWmg [ref](https://atomgit.com/anydb/ref)：`ref/i18n`
+VWU4iyB4l08EkKsHGfZF4g # 翻訳と生成
+8FiHltXXwXH9l-WviqPYaQ リポジトリのルートディレクトリで `i18n-site` を実行（ルートの `i18n.nt` を読み込み、`zh` をソース言語として `./**/i18n` を走査）、その後各コードリポジトリで `bun x mdt .` を実行し `README.mdt` から最新の `README.md` を生成する。
+@README.md/it/R7yV9sQDjMSnwjiK_XvbQA
+fL4Llwoi_e-KyCa3pQTvjA # Repository di documentazione di AnyDB
+xGzTwullYdbEyywAedrgbg Repository unificato per la documentazione multilingua di AnyDB: centralizza le sorgenti e le traduzioni nelle cartelle `i18n/` dell'engine principale e dei repository periferici, evitando che un gran numero di file di traduzione gonfi la dimensione dei repository di codice.
+NElrzuAqOTyrPgUOFQBnng # Mappatura delle directory
+cq1zujImcu3d7mLjNPHy_Q Le directory `i18n` nelle root e nelle sottocrate di ciascun repository di codice puntano, tramite link simbolici relativi, ai percorsi corrispondenti in questo repository:
+e9vd9LJz6jhD2ar70nm5hA [anydb](https://atomgit.com/anydb/anydb): `anydb/i18n` e `anydb/<layer>/<crate>/i18n`
+vixD1IvlJIZNm72QdG9NeA [compat](https://atomgit.com/anydb/compat): `compat/i18n`
+ChLTDJbO8miZA1OQHWcMeQ [bench](https://atomgit.com/anydb/bench): `bench/i18n`
+MgRmzph5IoWG89tNC3VWmg [ref](https://atomgit.com/anydb/ref): `ref/i18n`
+VWU4iyB4l08EkKsHGfZF4g # Traduzione e generazione
+8FiHltXXwXH9l-WviqPYaQ Eseguire `i18n-site` nella root del repository (legge `i18n.nt` dalla root, usando `zh` come lingua sorgente per scansionare `./**/i18n`), quindi eseguire `bun x mdt .` in ciascun repository di codice per generare l'ultimo `README.md` da `README.mdt`.
+@README.md/es/R7yV9sQDjMSnwjiK_XvbQA
+fL4Llwoi_e-KyCa3pQTvjA # Repositorio de documentación de AnyDB
+xGzTwullYdbEyywAedrgbg Repositorio unificado de documentación multilingüe de AnyDB. Centraliza el código fuente de documentación `i18n/` y las traducciones en múltiples idiomas del motor principal y de los repositorios periféricos, evitando que un gran volumen de archivos de traducción inflé el tamaño de los repositorios de código.
+NElrzuAqOTyrPgUOFQBnng # Mapeo de directorios
+cq1zujImcu3d7mLjNPHy_Q Los directorios `i18n` de la raíz de cada repositorio de código y de cada subcrate apuntan a las rutas correspondientes de este repositorio mediante enlaces simbólicos relativos:
+e9vd9LJz6jhD2ar70nm5hA [anydb](https://atomgit.com/anydb/anydb): `anydb/i18n` y `anydb/<layer>/<crate>/i18n`
+vixD1IvlJIZNm72QdG9NeA [compat](https://atomgit.com/anydb/compat): `compat/i18n`
+ChLTDJbO8miZA1OQHWcMeQ [bench](https://atomgit.com/anydb/bench): `bench/i18n`
+MgRmzph5IoWG89tNC3VWmg [ref](https://atomgit.com/anydb/ref): `ref/i18n`
+VWU4iyB4l08EkKsHGfZF4g # Traducción y generación
+8FiHltXXwXH9l-WviqPYaQ En la raíz del repositorio, ejecute `i18n-site` (que lee `i18n.nt` de la raíz, con `zh` como idioma fuente y escanea `./**/i18n`); a continuación, en cada repositorio de código, ejecute `bun x mdt .` para generar el `README.md` más reciente a partir de `README.mdt`.
+@README.md/zh-TW/R7yV9sQDjMSnwjiK_XvbQA
+fL4Llwoi_e-KyCa3pQTvjA # AnyDB 文件倉庫
+xGzTwullYdbEyywAedrgbg AnyDB 多語言文件統一倉庫，集中存放主引擎與周邊倉庫的 `i18n/` 文件源碼及多語言譯文，避免大量翻譯文件膨脹代碼倉庫體積。
+NElrzuAqOTyrPgUOFQBnng # 目錄映射
+cq1zujImcu3d7mLjNPHy_Q 各代碼倉庫根目錄及子 crate 下的 `i18n` 目錄均以相對符號連結指向本倉庫對應路徑：
+e9vd9LJz6jhD2ar70nm5hA [anydb](https://atomgit.com/anydb/anydb)：`anydb/i18n` 與 `anydb/<layer>/<crate>/i18n`
+vixD1IvlJIZNm72QdG9NeA [compat](https://atomgit.com/anydb/compat)：`compat/i18n`
+ChLTDJbO8miZA1OQHWcMeQ [bench](https://atomgit.com/anydb/bench)：`bench/i18n`
+MgRmzph5IoWG89tNC3VWmg [ref](https://atomgit.com/anydb/ref)：`ref/i18n`
+VWU4iyB4l08EkKsHGfZF4g # 翻譯與生成
+8FiHltXXwXH9l-WviqPYaQ 在倉庫根目錄執行 `i18n-site`（讀取根目錄 `i18n.nt`，以 `zh` 為源語言掃描 `./**/i18n`），再在各代碼倉庫執行 `bun x mdt .` 從 `README.mdt` 生成最新 `README.md`。
+@README.md/id/R7yV9sQDjMSnwjiK_XvbQA
+fL4Llwoi_e-KyCa3pQTvjA # Repo Dokumentasi AnyDB
+xGzTwullYdbEyywAedrgbg Repo terpusat dokumentasi multibahasa AnyDB, menyimpan sumber dokumen `i18n/` mesin utama dan repo terkait beserta terjemahan multibahasanya, untuk menghindari pembengkakan ukuran repo kode akibat banyaknya file terjemahan.
+NElrzuAqOTyrPgUOFQBnng # Pemetaan Direktori
+cq1zujImcu3d7mLjNPHy_Q Direktori `i18n` di akar setiap repo kode dan crate anak ditunjuk ke path yang sesuai di repo ini melalui symbolic link relatif:
+e9vd9LJz6jhD2ar70nm5hA [anydb](https://atomgit.com/anydb/anydb): `anydb/i18n` dan `anydb/<layer>/<crate>/i18n`
+vixD1IvlJIZNm72QdG9NeA [compat](https://atomgit.com/anydb/compat): `compat/i18n`
+ChLTDJbO8miZA1OQHWcMeQ [bench](https://atomgit.com/anydb/bench): `bench/i18n`
+MgRmzph5IoWG89tNC3VWmg [ref](https://atomgit.com/anydb/ref): `ref/i18n`
+VWU4iyB4l08EkKsHGfZF4g # Terjemahan dan Generasi
+8FiHltXXwXH9l-WviqPYaQ Jalankan `i18n-site` di direktori akar repo (membaca `i18n.nt` di direktori akar, memindai `./**/i18n` dengan `zh` sebagai bahasa sumber), lalu jalankan `bun x mdt .` di setiap repo kode untuk menghasilkan `README.md` terbaru dari `README.mdt`.

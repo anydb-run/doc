@@ -1,0 +1,190 @@
+$EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/af/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/am/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ar/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/as/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/az/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/be/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/bg/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/bn/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ca/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ckb/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/cs/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/cy/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/da/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/de/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/el/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+$IHwEQy9DEakaxo-9lFcXOA
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+g-3mSeevT8jGUg-5JpJlAQ 存储测试同时检查命令结果和底层记录。例如，分片计数器测试会读取各分片的增量，核对它们的总和。并发测试在事务预写时暂停写入，控制两个操作的先后顺序。
+1Wl8KlOMCiCzwM01iT4IUw # 运行测试
+PwpQcnyyowRRQrNIMlRXNw 在工作区根目录执行以下命令。第一条运行整个存储库的测试，第二条只运行计数器并发冲突和旧版本回收场景。
+IvYB-8GN3Em4pXgppeN0-w ```sh
+U-zu8OiMbNv7X-vgbuyR3w cargo nextest run -p anydb_valkey_store
+scoUx5WOhXiZmFfeCQlOKA cargo nextest run -p anydb_valkey_store --test store fence::
+j9puHgaNvpb1sY_XsgqlVw ```
+NJb0IkiNc7ZMu-9jAoWs-w 地理检索的内存峰值测试使用独立的全局分配器，单独编译为 `geo_limit_test`。只运行 `--test store` 时不会包含这组测试。
+IvYB-8GN3Em4pXgppeN0-w ```sh
+RHuaBvjtjCGRwTNsQe-dsQ cargo nextest run -p anydb_valkey_store --test geo_limit_test
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/en/IHwEQy9DEakaxo-9lFcXOA
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+g-3mSeevT8jGUg-5JpJlAQ Storage tests verify both command results and underlying records. For example, the sharded counter test reads the increments from each shard and validates their sum. The concurrency test pauses writes at transaction pre-write to control the ordering of two operations.
+1Wl8KlOMCiCzwM01iT4IUw # Running Tests
+PwpQcnyyowRRQrNIMlRXNw Run the following commands from the workspace root. The first runs all tests in the storage crate. The second covers counter conflicts and stale version reclamation.
+IvYB-8GN3Em4pXgppeN0-w ```sh
+U-zu8OiMbNv7X-vgbuyR3w cargo nextest run -p anydb_valkey_store
+scoUx5WOhXiZmFfeCQlOKA cargo nextest run -p anydb_valkey_store --test store fence::
+j9puHgaNvpb1sY_XsgqlVw ```
+NJb0IkiNc7ZMu-9jAoWs-w The memory peak test for geo-search uses a dedicated global allocator and is compiled separately as `geo_limit_test`. Running only `--test store` does not include this group of tests.
+IvYB-8GN3Em4pXgppeN0-w ```sh
+RHuaBvjtjCGRwTNsQe-dsQ cargo nextest run -p anydb_valkey_store --test geo_limit_test
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/eo/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/es/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/et/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/eu/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/fa/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/fi/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/fr/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ga/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/gd/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/gl/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/gu/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/he/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/hi/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/hr/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/hu/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/hy/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/id/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/is/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/it/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ja/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ka/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/kk/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/km/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/kn/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ko/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ku/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ky/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/lo/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/lt/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/lv/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/mk/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ml/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/mn/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/mr/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ms/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/my/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ne/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/nl/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/nn/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/no/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/or/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/pa/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/pl/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/pt/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ro/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ru/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/si/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/sk/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/sl/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/sq/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/sr/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/sv/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/sw/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ta/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/te/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/tg/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/th/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/tl/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/tr/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/tt/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ug/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/uk/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/ur/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/uz/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/vi/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store
+@README.md/zh-TW/EisMSKq7ubHbpJ83hGcT2Q
+Ux04alwsQ23eNGhrF0wZXQ # anydb_valkey_store

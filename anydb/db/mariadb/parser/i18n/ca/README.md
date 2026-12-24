@@ -1,0 +1,1 @@
+# Qualsevol analitzador de MariaDB

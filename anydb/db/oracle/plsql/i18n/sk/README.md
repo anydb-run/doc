@@ -1,0 +1,1 @@
+# Žiadny preklad

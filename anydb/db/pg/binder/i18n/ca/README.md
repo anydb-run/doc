@@ -1,0 +1,1 @@
+# Qualsevol vinculador de PostgreSQL

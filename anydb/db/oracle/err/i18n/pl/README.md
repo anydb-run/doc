@@ -1,0 +1,1 @@
+# Błąd anydb_oracle

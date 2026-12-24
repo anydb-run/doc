@@ -1,0 +1,1 @@
+# تجزیه‌گر anydb_mariadb

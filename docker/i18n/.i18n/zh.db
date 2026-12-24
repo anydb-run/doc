@@ -1,0 +1,288 @@
+$ZzlnI0ufyWrJ_h4ej51Akw
+U0-61k_-llGGqR79coH5gA # AnyDB 容器编排与本机开发环境
+GRVupz_K5tKCO3SlaK3KQw 提供分层拆分的 AnyDB 最简部署编排与本机一站式开发调试环境，开箱挂载持久化数据卷，并同时集成免密 pgAdmin 4 与 phpMyAdmin 控制台且按宿主机系统语言自动配置界面语言。
+Svcnt6Xabr28m7Q4gwUuiQ # 克隆部署仓库
+roSSNhXB0Z-uF6b2CVmP6w 从公网代码托管仓库克隆本部署目录即可直接启动，无需下载完整主源码仓库：
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+3scB-HLYeV9qUH0BhmxqTw 国内网络环境也可以从 AtomGit 源站克隆：
+84MNbPqybBXcVFq6tDEmOA ```bash
+LPrtaDYDCgMiffYmKNlOzA git clone --depth 1 https://atomgit.com/anydb/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+clw6BhGRsbUbEBulyZS7tw # 存储镜像
+quNsYbqjuqXpjEqQ2_nB8A 部署集群时，Compose 从 `image/release.yaml` 读取固定提交对应的 `anydb/pd` 和 `anydb/tikv`，缺少镜像时自动拉取。日常使用无需编译源码。TiDB 只用于压测对照。
+6jPXX_06-xA0Dgx50L96dA PD 和 TiKV 共用 `image/Dockerfile`，与 AnyDB 使用相同的 `gcr.io/distroless/cc-debian13:nonroot` 基础镜像。运行层只添加服务程序、健康检查用的 `curl` 和缺少的动态库。两个镜像共享健康检查层，均不带命令解释器或包管理器。
+V00ENqCEMOheJ0LfpwbrSg TiKV 构建阶段从 `liburing-dev` 取得 `liburing.a`，由 [rust-rocksdb](https://github.com/tikv/rust-rocksdb/pull/849) 传给 Cargo 静态链接。构建脚本核对 CMake 选中的静态库和 Cargo 链接指令，并用同一份库做读写测试。运行镜像无需安装 `liburing.so`。宿主机和容器仍需允许相应的系统调用。
+FLmZTKRArOXafS_NSXBKeg # 本地验证
+D_uSIktsKdapcZJk7Wi3Gw 只改运行环境时，可从构建清单中对应的已发布镜像提取各架构的程序。首次发布新提交时，必须从源码构建，省略 `--skip-build`。构建会核对完整提交号、PD 内核类型，并在最终镜像中运行版本检查。
+IvYB-8GN3Em4pXgppeN0-w ```sh
+MlTX2puBMbqOGkSvZ2g24A ./image/publish.sh --skip-build --no-push
+j9puHgaNvpb1sY_XsgqlVw ```
+1fHWQZECepfByInpOhrCcA `--no-push` 将结果载入本机，标签为 `anydb/pd:local` 和 `anydb/tikv:local`。本机需支持多架构镜像存储。若只需按当前架构从源码构建，可运行 `docker compose -f image/compose.yaml build pd tikv`，生成的镜像使用构建清单中的标签。
+5mh22YnqXs0FkeRBs3n5kQ # 升级与发布
+JprLLkNWVmGuTPPLYG3xkg TiKV 源码取自 [AnyDB 维护的 master](https://github.com/3tieto/tikv/tree/master)。构建清单 `image/compose.yaml` 固定完整提交号和镜像标签，`image/Dockerfile` 校验源码压缩包的 SHA-256。构建按 TiKV 的 `Cargo.lock` 下载依赖，无需本地参考源码或额外补丁。
+F5qDQKGZcRhoHCSAMoiBDQ 在开发仓库执行 `./upgrade.sh tikv` 比较两条主线，用 `./upgrade.sh tikv --apply` 合并官方更新并刷新构建清单。脚本用维护分支提交号的前 12 位生成 `master-<提交号>` 标签。
+0Z7HWUADbSW1wBN176SfSw PD 和 TiDB 的提交号和版本仍在 `image/compose.yaml` 维护，标签见 `image/release.yaml`。更新时同时核对源码校验和。TiDB 的版本用上游 `NEXT_GEN=1 bash build/compute-tidb-release-version.sh` 核对。
+sIz1S1ps-p28rqCJD7RrjA 运行 `./image/publish.sh --print pd tikv` 核对目标。登录 Docker Hub 后，运行 `./image/publish.sh pd tikv`。PD 和 TiKV 各自的提交标签和 `latest` 指向同一个多架构镜像。只更新运行环境时，加 `--skip-build` 从提交标签提取程序，重新发布这两种标签。
+D8OPD9LPbOAV3tLClWwiAg 从源码构建且省略目标时还会发布 TiDB。TiDB 只发布提交标签。
+J5DYzBgrGOCyGkZD9utTwg 用 `docker buildx imagetools inspect` 核对两种标签的摘要及 `linux/amd64`、`linux/arm64` 架构。验证通过后再将 TiKV 的提交标签写入部署清单 `image/release.yaml`，保留旧标签用于回滚。AnyDB 源码仓库的开发集群默认拉取 `latest`。
+IssjXl7hEmbmJWkNiECUzg # 分区存储引擎
+x5IzBlEIJ8zKfbgbphrwLw Compose 将 `conf/tikv.toml` 挂载到容器的 `/tikv.toml`。单独运行镜像时也需要挂载配置并指定 `--config=/tikv.toml`。
+6TqrQ1Jp1mlnu1dHvU_YLQ `partitioned-raft-kv` 按区域隔离存储，沿用当前引擎默认的 10 GiB 区域分裂阈值，在大区域内按桶统计访问。状态接口 `/engine_type` 返回 `partitioned-raft-kv`，配置接口 `/config` 显示同义名称 `raft-kv2`。
+eaQBwhK7gpJOMUAfuEA7nQ 保留第二代接口和过期清理。异步提交与一阶段提交的预写可在 Raft 提交后提前应答。启用自适应批处理、读线程池伸缩、配额自动调节和资源组公平调度。
+LMAW4qz_POM6t2EU07nn_w 关闭堆内存采样，排查内存问题时可重新开启。
+Dwm8W15VPPSjY7IsoWue-Q 旧引擎留下的 `./data/tikv/db` 即使为空也会让 TiKV 选择旧引擎。`./up.js` 和 `./dev.js` 遇到该目录会停止启动。切换引擎前先停机，保留所需数据，再用成对的空目录 `./data/pd` 和 `./data/tikv` 初始化。日常重启可直接复用分区引擎的数据。`./down.js --clean` 会同时删除管理面板数据。
+EQa0fVZRWjR_LzHauXtAUQ # RocksDB 读写配置
+LuxnOAfNLCohrNn8j2UOFg 新写入的表文件采用格式 5 和 XXH3 校验。已有 CRC32C 文件可继续读取，随正常压实逐步更新。调整这些参数后重启 TiKV 即可，无需清空目录。
+hyLajSH5GdXERzNZnOmX9Q 写入列族存放多版本记录和短值，块大小设为 16 KiB，减少点查未命中缓存时载入的数据量。默认列族保留 32 KiB 块。较小的块会增加索引项，连续扫描时也可能需要读取更多块。
+aklX1DW53JkUeSZYw5bTKA 默认列族和写入列族只在刷盘时预热缓存。刷盘和浅层压实使用布隆过滤器。当前 TiKV 将 `ribbon-filter-above-level = 6` 换算为从第 5 层起使用 Ribbon，默认列族仍可跳过最底层过滤器。锁列族保留布隆过滤器。
+mmsb1NSbwYjj1zRdGLC45A Ribbon 减少常驻过滤器占用，构建时需要更多计算和临时内存。压实期间内存紧张时，可移除两个 `ribbon-filter-above-level` 配置项并重启。缓存、写缓冲和后台线程沿用 TiKV 按容器资源计算的预算。
+0IHTHscky9Og5iSxFcDshw 可在运行中查看有效配置。修改配置文件后，需要让各节点重新加载。
+IvYB-8GN3Em4pXgppeN0-w ```sh
+zRJwU3lsvTKQ98bkfuIE0Q docker compose exec -T tikv curl -fsS http://127.0.0.1:20180/config
+j9puHgaNvpb1sY_XsgqlVw ```
+J5vU0VmuFGmQnn-5n_WITw # TiKV 批量读取权限
+qTZK1xSku8Ud2woUZ4Yo6g `docker-compose.yml` 仅为 TiKV 加载 `seccomp/tikv.json`。复制部署文件时请保留 `seccomp` 目录。该文件基于 [Moby 默认策略](https://github.com/moby/profiles/blob/8c7b0d245fcc96dcb12ded02e1c2a976933cda90/seccomp/default.json)，只新增 `io_uring_setup` 和 `io_uring_enter`，无需特权模式。自定义策略会替换 [Docker 默认策略](https://docs.docker.com/engine/security/seccomp/)。如已有更严格的策略，请在原策略中审核并添加这两项，升级 Docker 时同步核对上游规则。
+fcDVErFjfFwrquVe9WJPVw 新部署默认设置 `ANYDB_TIKV_IO_URING=1`。已有部署若在 `.env` 中设置了 `0`，需改为 `1`。在运行中的集群更新配置后，按原部署方式重建 TiKV。单节点重建期间服务会短暂中断，数据目录保持不变。
+IvYB-8GN3Em4pXgppeN0-w ```sh
+l80z-SWu1x5h86KCLPLxfQ docker compose up -d --no-deps --force-recreate --wait tikv
+449CDljPTzqPYlb9IUwSYw docker compose logs tikv | grep 'TiKV io_uring probe' | tail -1
+j9puHgaNvpb1sY_XsgqlVw ```
+IhlAnsez7v36SI8o_5rbRA `enabled (rc=0)` 表示探测读取成功。确认业务是否用上批读，需在启动后单独统计 `io_uring_enter` 调用。
+y10ry9SVqHUs2tgs9pTx4Q `synchronous fallback` 表示探测失败，继续同步读取。检查宿主机内核和容器运行时限制。不要关闭 seccomp。
+Al9-Dj_lEKK3Bkk-7MWDyQ 将 `ANYDB_TIKV_IO_URING` 设为 `0` 并重建可停用探测和批读。如需一并收回权限，删除 TiKV 的 `security_opt` 配置后再重建，恢复 Docker 默认策略。
+CNFaxObQZbbQKf7r3SnqUQ RocksDB 的批读（`MultiRead`）在同一次调用中提交请求并等待完成。迭代器异步读取由 `ReadOptions.async_io` 单独控制，TiKV 沿用默认值 `false`。开启批读不会改变这个选项。
+hZ6d9YBdz8nNTlzJwMH6xw 扫描预读独立控制，默认关闭。`ANYDB_TIKV_SCAN_READAHEAD=1` 允许不限定前缀且不填充缓存的全序扫描跨表文件沿用预读进度。
+DNWDboH16C4AH9yhplqCRA 调整预读前，先区分单个文件内的预读和跨文件扫描。以下接口供代码调用，不能直接写入 `tikv.toml`。
+4_UX_rXSkFkwH1akXksJVg [文件内自动预读提案](https://github.com/tikv/rust-rocksdb/pull/869)允许按表设置初始窗口、最大窗口和触发前的连续读取次数。当前镜像锁定的 `rust-rocksdb` 尚未包含这三个接口。
+QC85X00K3H45kC19SJXsmw [跨文件预读](https://github.com/tikv/tikv/pull/20492)已纳入维护分支，调用方可按扫描选择是否沿用预读进度，独立于是否填充块缓存。
+ocGpEQaB6ir68wpYkqHaoQ # 在临时集群验证存储优化
+8hUwP-VIofOtaJSebq3ILw 在部署仓库根目录运行以下命令。需要 Docker Buildx、Compose 和 Python 3。构建只加载本机架构的 `anydb/tikv:io-local`，不修改发布标签。验证脚本创建独立网络和临时目录，不映射宿主机端口，也不读写已有集群数据。
+IvYB-8GN3Em4pXgppeN0-w ```sh
+d3FcJ6RKrCdIwQnnDq_kiA ./image/io/build.sh
+Eh2xIvwd3o5SdIYfd3T8XQ ./image/io/verify.sh
+A_AyX-1CbhHIw9BuM4Cv5Q DIRECT_IO=true ./image/io/verify.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+02lTIYzwL-hkLaZPSlxqVA 验证脚本写入随机二进制值，检查扫描结果、表文件和分区实际配置，重启后逐键校验摘要与过期状态。脚本默认请求两项读取优化，允许内核不支持时回退。要确认启动和重启均成功启用 io_uring，运行 `REQUIRE_IO_URING=1 ./image/io/verify.sh`。
+-QUOAkrmt468SG_dRtrf9w 可用 `TIKV_TEST_IMAGE` 指定已加载的发布镜像，用 `TIKV_TEST_PLATFORM` 指定 `linux/amd64` 或 `linux/arm64`。跨架构运行需要宿主机支持目标架构。
+i2pBXAammxj0kOjcdde9VQ `DIRECT_IO=true` 只为测试集群的刷盘和压实开启直接 I/O，要求挂载目录支持。前台读和日志同步策略保持不变。
+qVaFi1y5plPgkoxcpUsQQg 构建时还会在独立 RocksDB 库验证大值分离、快照和回收。当前分区合并只迁移表文件，未处理大值文件编号冲突和索引重写，TiKV 保持大值分离关闭。
+xboaxyrFiTxtSQbnp04b5A # 目录与复用规划
+VaYfpJtxQD3n_BMlQ4T1Eg 编排配置按最简运行与开发扩展两层拆分，脚本逻辑抽取至公共模块复用，避免在多个文件重复维护相同服务定义与探测代码：
+GYzpw9x4Qo9-6v8a6f2Yjw `docker-compose.yml`：最简核心编排，仅定义元数据调度节点、键值存储节点与主服务，显式挂载持久化数据目录 `./data/pd` 与 `./data/tikv`
+BS793-AL3qEDZ66UY5sJiw `docker-compose.dev.yml`：开发扩展编排，复用最简核心网络与服务依赖并追加 pgAdmin 4 与 phpMyAdmin 管理控制台，不包含重复的底层节点定义
+wY1fjc0-OLevUnURnXlsuw `up.js`：最简集群一键启动脚本，自动生成高强度随机密钥并启动核心集群
+I7q489wadIoVXL8FSAH8yw `dev.js`：开发环境一键启动脚本，同时拉起最简核心与开发控制台并自动配置控制台语言
+ap5amm5Gy99puiqYyV243A `down.js`：统一停止脚本，默认停止并移除最简与开发全部容器同时保留 `./data/` 数据，附加 `--clean` 参数同时清空本地持久化目录
+857qFnUv0-6qv2i_kMdZfg `lib/docker.js`：复用容器上下文探测、编排命令拼装、持久化目录初始化与就绪探针逻辑
+b2GBhSg5exgUmWrP16Qwug `lib/env.js`：复用命令行参数解析、`.env` 随机凭据生成持久化（权限 `0600`）与连接摘要打印逻辑
+cE6zlQFdJ-9Jh_LlMMDxhA `lib/lang.js`：复用宿主机操作系统语言探测与多控制台语言代码映射（pgAdmin 4 与 phpMyAdmin 共用同一探测入口）
+olxsCKNPu_Zr9lGC0LDv9g `.env.example`：环境变量示例文件，包含默认镜像标签、宿主机回环映射端口与可选配置项
+IIRIJbxcLg3o2FKOU0PNxQ `conf/anydb.nt`：容器内主服务配置模板，默认接入同网络内调度节点并开放兼容协议端口
+X2CXcFxT2_yZ5kJG_aBsPg `conf/pd.toml`：单副本元数据调度配置
+o8iVGYD4lD6DeGHtlPyzXA `conf/tikv.toml`：开启第二代接口与过期清理机制的分布式存储配置
+MyX9kZr7ymtA8j4irG5YHA `conf/pgadmin/servers.json`：预置免密连接配置，通过环境变量自动注入后端登录密码
+PXWHoDFu78gW0yiIWL1vzQ # 本机一键开发环境
+MMEW-f7BF3V99yT07SJGoQ 适合日常本地研发与联调，同时启动元数据节点、存储引擎、主服务、pgAdmin 4 与 phpMyAdmin：
+84MNbPqybBXcVFq6tDEmOA ```bash
+REhIfE_7dLe1vXWFpAOndA ./dev.js
+j9puHgaNvpb1sY_XsgqlVw ```
+eiVfnH6CltSSf93f_YASoA 启动脚本自动完成以下准备：
+POOCUxaT8A7ryFtg63Lc9g 首次运行自动生成仅限当前用户可读的本地环境文件 `.env`，写入随机生成的后端数据库与缓存接入密码，后续重启自动复用
+WelPTcpm9JJvgqQCUHwBIg 自动读取宿主机操作系统界面语言，分别生成 pgAdmin 4 与 phpMyAdmin 的界面语言配置（例如中文环境分别自动配置简体或繁体界面）
+6j7Om1LZnLaCebnLMblXaQ pgAdmin 4 默认启用免登录桌面模式并预置 `AnyDB` 连接条目，无需输入管理账号或数据库密码即可直接打开库表管理界面
+xAikxSl7uEUv2KQPhXIfmA phpMyAdmin 默认指向同网络内 `anydb:3306` 与自动匹配语言界面；若已初始化对应账户，在 `.env` 配置 `ANYDB_MARIADB_USER`（及可选 `ANYDB_MARIADB_PASSWORD`）后重跑 `./dev.js` 即可直接免密进入
+SgPZJupmgijpkFIh5NA6pg 启动就绪后在桌面环境自动打开浏览器，并打印全部协议连接命令、控制台入口与缓存访问密码
+A0gySG7dUWnd-N6bH45A-g 常用参数说明：
+lbFbhCpTbaAZewWEZPlU8w `--pull`：启动前拉取所选服务的镜像，包括 PD 和 TiKV
+oM-tsmpjGSMOlXF0Dg1nVw `--no-open`：完成启动与语言配置后不自动拉起浏览器窗口
+Bz6f-x0uAVnMZlCrhyI2hQ `--context`：显式指定容器引擎上下文名称，未指定时自动探测可用守护进程
+jWJSE7jJ21_Iq9DNAfShaA `--lang`：手动覆盖界面语言代码，未指定时按宿主机系统语言自动匹配
+VRGzl265DhGPc43T8F48Fg 停止环境：
+84MNbPqybBXcVFq6tDEmOA ```bash
+ZUM4MwIwIrP6ucMwrw7_iw # 仅停止并移除容器，保留持久化数据与本机密码配置
+N0Rnr8gzWDEGk-GBQwJHQQ ./down.js
+cTpyj0yRoIU5_ShrUllI1w # 停止容器并同时清除持久化数据目录
+7pP26XZ5HTCloUBMgBIQcA ./down.js --clean
+j9puHgaNvpb1sY_XsgqlVw ```
+1JgaE2_8O66nJGnKUzMZpA # 启动最简集群
+C8ZE3j-UkgITwpfdfEYy5Q 仅需要基础数据库与缓存服务（无需图形控制台）时，可直接运行最简启动脚本或标准 Docker Compose 命令：
+kK9mmXhjW3fP1Q-TilkliA 一键启动最简集群（自动生成随机凭据与数据目录）：
+84MNbPqybBXcVFq6tDEmOA ```bash
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+F7cl71NV_BoUiDpCffHFdQ 或直接使用原生 Docker Compose 启动（未初始化 `.env` 时使用示例默认密码）：
+84MNbPqybBXcVFq6tDEmOA ```bash
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+XjAUeQj6rl1lVo2os7EkdQ STORAGE_USER="$(id -u):$(id -g)" docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+C9-aaFqzGja3_ddnlXmRrg 在 Linux 和 macOS 上，启动脚本默认用当前用户和组写入挂载目录。可在 `.env` 中设置 `STORAGE_USER=用户编号:组编号` 覆盖默认值。迁移前先停机备份，确认该用户可以读写已有文件。旧目录不会自动迁移。
+Xg48y6KJNkOnOmNQ_00F5g 数据目录映射
+KEtGRHSO1bq04hZGYAYKIg `./data/pd` 挂载至调度节点容器目录 `/pd-data`，持久保存集群拓扑与时间戳状态
+1e5nmfkzUZ0_1bhKvYRNTg `./data/tikv` 挂载至存储节点容器目录 `/tikv-data`，持久保存底层键值与日志数据
+LMOuSOMuFR8VuKwS0EoPhw 编排默认仅绑定宿主机回环地址 `127.0.0.1`；如需开放外部网络或投入生产部署，请在 `.env` 单独配置高强度 `ANYDB_PASSWORD` 与 `ANYDB_VALKEY_PASSWORD` 并妥善保管接入边界。
+QgNzN0QqoMlNpB7bMCNUpA 检查集群状态与探针接口：
+84MNbPqybBXcVFq6tDEmOA ```bash
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+bO-s9Th-9YuM8_Xhm07DUw docker compose exec -T tikv curl -fsS http://127.0.0.1:20180/engine_type
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+4ojgO5R2MF4a4KAIKsNTqw 连接各兼容协议端口（密码请查看 `./up.js` 输出或 `.env`）：
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # 连接 PostgreSQL 协议端口
+KccEpqd3uySeE4x5QVX20w psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # 连接 MariaDB 协议端口
+co0pzys3yKHiQVMfpsnuNA mysql -h 127.0.0.1 -P 3306 -u anydb
+sq1QY9l0fMIJMSIISvulVA # 连接 Valkey 协议端口（带认证密码）
+tJWtgnAqdRQTL_hqUpeINw redis-cli -h 127.0.0.1 -p 6379 -a <ANYDB_VALKEY_PASSWORD> PING
+j9puHgaNvpb1sY_XsgqlVw ```
+tJ2RLzuMjUh29pYUYEhROw # 镜像源码与公网发布
+6kzNweMwVng_vp8oDRNm_g 多架构轻量运行时镜像基于 Debian 极简非特权动态运行环境打包，对应构建脚本与描述文件维护于主源码仓库的容器打包子目录：[GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) 与 [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb)。
+@README.md/en/ZzlnI0ufyWrJ_h4ej51Akw
+U0-61k_-llGGqR79coH5gA # AnyDB Container Orchestration and Local Development Environment
+GRVupz_K5tKCO3SlaK3KQw Provides a layered, split AnyDB minimal deployment orchestration and a local all-in-one development and debugging environment, with out-of-the-box persistent data volume mounting, and integrated passwordless pgAdmin 4 and phpMyAdmin consoles that automatically configure their interface language based on the host system language.
+Svcnt6Xabr28m7Q4gwUuiQ # Cloning the Deployment Repository
+roSSNhXB0Z-uF6b2CVmP6w Clone the deployment directory from the public code hosting repository to start immediately—no need to download the full source repository:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+3scB-HLYeV9qUH0BhmxqTw On China-based networks, you can also clone from the AtomGit source:
+84MNbPqybBXcVFq6tDEmOA ```bash
+LPrtaDYDCgMiffYmKNlOzA git clone --depth 1 https://atomgit.com/anydb/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+j9puHgaNvpb1sY_XsgqlVw ```
+clw6BhGRsbUbEBulyZS7tw # Storage Images
+quNsYbqjuqXpjEqQ2_nB8A When deploying a cluster, Compose reads the pinned commit's `anydb/pd` and `anydb/tikv` from `image/release.yaml` and pulls missing images automatically. Day-to-day use does not require compiling source code. TiDB is used only as a benchmark reference.
+6jPXX_06-xA0Dgx50L96dA PD and TiKV share `image/Dockerfile` and use the same `gcr.io/distroless/cc-debian13:nonroot` base image as AnyDB. The runtime layer adds only the service binary, `curl` for health checks, and any missing shared libraries. Both images share the health-check layer and include no shell interpreter or package manager.
+V00ENqCEMOheJ0LfpwbrSg During the TiKV build stage, `liburing.a` is obtained from `liburing-dev` and passed to Cargo for static linking via [rust-rocksdb](https://github.com/tikv/rust-rocksdb/pull/849). The build script verifies that the static library selected by CMake matches the Cargo link directives, and performs a read/write test using the same library. The runtime image does not require installing `liburing.so`. The host and container still need to allow the corresponding system calls.
+FLmZTKRArOXafS_NSXBKeg # Local Verification
+D_uSIktsKdapcZJk7Wi3Gw When only changing the runtime environment, you can extract the per-architecture binaries from the published images referenced in the build manifest. When first publishing a new commit, you must build from source by omitting `--skip-build`. The build verifies the full commit hash and PD kernel type, and runs a version check in the final image.
+IvYB-8GN3Em4pXgppeN0-w ```sh
+MlTX2puBMbqOGkSvZ2g24A ./image/publish.sh --skip-build --no-push
+j9puHgaNvpb1sY_XsgqlVw ```
+1fHWQZECepfByInpOhrCcA `--no-push` loads the results into the local registry with tags `anydb/pd:local` and `anydb/tikv:local`. The local host must support multi-architecture image storage. If you only need to build from source for the current architecture, run `docker compose -f image/compose.yaml build pd tikv`; the resulting images use the tags from the build manifest.
+5mh22YnqXs0FkeRBs3n5kQ # Upgrades and Publishing
+JprLLkNWVmGuTPPLYG3xkg TiKV source is taken from [AnyDB's maintained master](https://github.com/3tieto/tikv/tree/master). The build manifest `image/compose.yaml` pins the full commit hash and image tags, and `image/Dockerfile` verifies the SHA-256 of the source archive. The build downloads dependencies according to TiKV's `Cargo.lock`; no local reference source or extra patches are needed.
+F5qDQKGZcRhoHCSAMoiBDQ In the development repository, run `./upgrade.sh tikv` to compare the two mainlines, and `./upgrade.sh tikv --apply` to merge upstream updates and refresh the build manifest. The script generates a `master-<commit>` tag using the first 12 characters of the maintenance branch commit hash.
+0Z7HWUADbSW1wBN176SfSw PD and TiDB commit hashes and versions are still maintained in `image/compose.yaml`, with tags in `image/release.yaml`. When updating, verify the source checksums as well. The TiDB version is verified using the upstream `NEXT_GEN=1 bash build/compute-tidb-release-version.sh`.
+sIz1S1ps-p28rqCJD7RrjA Run `./image/publish.sh --print pd tikv` to review the targets. After logging into Docker Hub, run `./image/publish.sh pd tikv`. Each of PD and TiKV has its commit tag and `latest` pointing to the same multi-architecture image. When only updating the runtime environment, add `--skip-build` to extract binaries from the commit tag and republish both tags.
+D8OPD9LPbOAV3tLClWwiAg When building from source and omitting the target, TiDB is also published. TiDB publishes only the commit tag.
+J5DYzBgrGOCyGkZD9utTwg Use `docker buildx imagetools inspect` to verify the digests and `linux/amd64`, `linux/arm64` architectures for both tags. After verification, write the TiKV commit tag into the deployment manifest `image/release.yaml`, keeping the old tag for rollback. Development clusters in the AnyDB source repository pull `latest` by default.
+IssjXl7hEmbmJWkNiECUzg # Partitioned Storage Engine
+x5IzBlEIJ8zKfbgbphrwLw Compose mounts `conf/tikv.toml` into the container as `/tikv.toml`. When running the image standalone, you also need to mount the config file and specify `--config=/tikv.toml`.
+6TqrQ1Jp1mlnu1dHvU_YLQ The `partitioned-raft-kv` engine isolates storage by region, follows the current engine's default 10 GiB region split threshold, and tracks access per bucket within large regions. The status endpoint `/engine_type` returns `partitioned-raft-kv`, while the config endpoint `/config` displays the synonymous name `raft-kv2`.
+eaQBwhK7gpJOMUAfuEA7nQ Second-generation interfaces and expiry cleanup are retained. Pre-writes for async commit and one-phase commit can be acknowledged before Raft commit completes. Adaptive batching, read thread pool scaling, automatic quota adjustment, and resource group fair scheduling are enabled.
+LMAW4qz_POM6t2EU07nn_w Heap memory sampling is disabled; re-enable it when troubleshooting memory issues.
+Dwm8W15VPPSjY7IsoWue-Q Even an empty `./data/tikv/db` left by the old engine causes TiKV to select the old engine. `./up.js` and `./dev.js` abort startup when that directory is present. Before switching engines, stop the service, preserve any data you need, then initialize with a pair of empty directories `./data/pd` and `./data/tikv`. For routine restarts, the partitioned engine data can be reused directly. `./down.js --clean` also removes the admin panel data.
+EQa0fVZRWjR_LzHauXtAUQ # RocksDB Read/Write Configuration
+LuxnOAfNLCohrNn8j2UOFg Newly written table files use format 5 with XXH3 checksums. Existing CRC32C files remain readable and are gradually updated through normal compaction. After adjusting these parameters, simply restart TiKV; there is no need to clear the data directory.
+hyLajSH5GdXERzNZnOmX9Q The write column family stores multi-version records and short values, with block size set to 16 KiB to reduce the amount of data loaded on cache-miss point lookups. The default column family retains 32 KiB blocks. Smaller blocks increase the number of index entries and may require reading more blocks during sequential scans.
+aklX1DW53JkUeSZYw5bTKA The default and write column families pre-warm the cache only on flush. Flush and shallow compaction use Bloom filters. The current TiKV maps `ribbon-filter-above-level = 6` to start using Ribbon filters from level 5 onward; the default column family can still skip the bottom-level filter. The lock column family retains Bloom filters.
+mmsb1NSbwYjj1zRdGLC45A Ribbon reduces the footprint of persistent filters but requires more computation and temporary memory during construction. When memory is tight during compaction, you can remove the two `ribbon-filter-above-level` configuration items and restart. Caching, write buffering, and background threads continue to use the budgets TiKV calculates based on container resources.
+0IHTHscky9Og5iSxFcDshw You can view the effective configuration while the system is running. After modifying the configuration file, you must reload it on each node.
+IvYB-8GN3Em4pXgppeN0-w ```sh
+zRJwU3lsvTKQ98bkfuIE0Q docker compose exec -T tikv curl -fsS http://127.0.0.1:20180/config
+j9puHgaNvpb1sY_XsgqlVw ```
+J5vU0VmuFGmQnn-5n_WITw # TiKV batch-read permissions
+qTZK1xSku8Ud2woUZ4Yo6g `docker-compose.yml` loads `seccomp/tikv.json` only for TiKV. When copying the deployment files, keep the `seccomp` directory intact. This file is based on the [Moby default profile](https://github.com/moby/profiles/blob/8c7b0d245fcc96dcb12ded02e1c2a976933cda90/seccomp/default.json) and adds only `io_uring_setup` and `io_uring_enter`, so privileged mode is not required. A custom profile replaces the [Docker default profile](https://docs.docker.com/engine/security/seccomp/). If you already have a stricter profile, review it and add these two entries. When upgrading Docker, verify the upstream rules accordingly.
+fcDVErFjfFwrquVe9WJPVw New deployments set `ANYDB_TIKV_IO_URING=1` by default. Existing deployments that have set it to `0` in `.env` must change it to `1`. After updating the configuration in a running cluster, rebuild TiKV using the original deployment method. Service interruption will be brief during single-node reconstruction, and the data directory remains unchanged.
+IvYB-8GN3Em4pXgppeN0-w ```sh
+l80z-SWu1x5h86KCLPLxfQ docker compose up -d --no-deps --force-recreate --wait tikv
+449CDljPTzqPYlb9IUwSYw docker compose logs tikv | grep 'TiKV io_uring probe' | tail -1
+j9puHgaNvpb1sY_XsgqlVw ```
+IhlAnsez7v36SI8o_5rbRA `enabled (rc=0)` indicates that the detection read succeeded. To confirm whether your workload is using batch reads, count `io_uring_enter` calls separately after startup.
+y10ry9SVqHUs2tgs9pTx4Q `synchronous fallback` indicates that detection failed and the system continues with synchronous reads. Check the host kernel and container runtime restrictions. Do not disable seccomp.
+Al9-Dj_lEKK3Bkk-7MWDyQ Set `ANYDB_TIKV_IO_URING` to `0` and rebuild to disable detection and batch reads. To revoke the permissions as well, remove TiKV's `security_opt` configuration before rebuilding to restore the Docker default profile.
+CNFaxObQZbbQKf7r3SnqUQ RocksDB's batch reads (`MultiRead`) submit requests and wait for completion within a single call. Asynchronous reads via iterators are controlled separately by `ReadOptions.async_io`, and TiKV retains the default value of `false`. Enabling batch reads does not change this option.
+hZ6d9YBdz8nNTlzJwMH6xw Scan readahead is controlled independently and is disabled by default. `ANYDB_TIKV_SCAN_READAHEAD=1` allows full-order scans that do not restrict a prefix and do not fill the cache to carry forward readahead progress across table files.
+DNWDboH16C4AH9yhplqCRA Before adjusting readahead, distinguish between readahead within a single file and cross-file scans. The following interfaces are for code-level use and cannot be written directly to `tikv.toml`.
+4_UX_rXSkFkwH1akXksJVg The [in-file automatic readahead proposal](https://github.com/tikv/rust-rocksdb/pull/869) allows setting the initial window, maximum window, and number of consecutive reads before triggering for each table. The `rust-rocksdb` version locked in the current image does not yet include these three interfaces.
+QC85X00K3H45kC19SJXsmw [Cross-file readahead](https://github.com/tikv/tikv/pull/20492) has been merged into the maintenance branch. Callers can choose whether to carry forward readahead progress on a per-scan basis, independent of whether the block cache is filled.
+ocGpEQaB6ir68wpYkqHaoQ # Verify storage optimizations in a temporary cluster
+8hUwP-VIofOtaJSebq3ILw Run the following command in the root directory of the deployment repository. Docker Buildx, Compose, and Python 3 are required. The build loads only `anydb/tikv:io-local` for the local architecture and does not modify release tags. The verification script creates an isolated network and a temporary directory, maps no host ports, and does not read from or write to existing cluster data.
+IvYB-8GN3Em4pXgppeN0-w ```sh
+d3FcJ6RKrCdIwQnnDq_kiA ./image/io/build.sh
+Eh2xIvwd3o5SdIYfd3T8XQ ./image/io/verify.sh
+A_AyX-1CbhHIw9BuM4Cv5Q DIRECT_IO=true ./image/io/verify.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+02lTIYzwL-hkLaZPSlxqVA The verification script writes random binary values, checks scan results, table files, and actual partition configurations, then restarts and verifies digests and expiration status key by key. The script requests both read optimizations by default and allows fallback when the kernel does not support them. To confirm that io_uring is successfully enabled on both startup and restart, run `REQUIRE_IO_URING=1 ./image/io/verify.sh`.
+-QUOAkrmt468SG_dRtrf9w You can use `TIKV_TEST_IMAGE` to specify a loaded release image and `TIKV_TEST_PLATFORM` to specify `linux/amd64` or `linux/arm64`. Cross-architecture execution requires the host to support the target architecture.
+i2pBXAammxj0kOjcdde9VQ `DIRECT_IO=true` enables direct I/O only for flushing and compaction in the test cluster, provided that the mounted directory supports it. The foreground read and log-synchronization policies remain unchanged.
+qVaFi1y5plPgkoxcpUsQQg During the build, large-value separation, snapshots, and reclamation are also verified in an isolated RocksDB library. Current partition merging migrates only table files and does not handle conflicts in large-value file numbering or index rewriting. TiKV keeps large-value separation disabled.
+xboaxyrFiTxtSQbnp04b5A # Directory and Reuse Plan
+VaYfpJtxQD3n_BMlQ4T1Eg The orchestration configuration is split into two layers—minimal runtime and development extension—with script logic extracted into shared modules for reuse, avoiding redundant maintenance of identical service definitions and probe code across multiple files:
+GYzpw9x4Qo9-6v8a6f2Yjw `docker-compose.yml`: Minimal core orchestration, defining only the metadata scheduler node, key-value storage node, and main service, with explicit persistent data directory mounts at `./data/pd` and `./data/tikv`
+BS793-AL3qEDZ66UY5sJiw `docker-compose.dev.yml`: Development extension orchestration, reusing the minimal core network and service dependencies while adding pgAdmin 4 and phpMyAdmin management consoles, without duplicating underlying node definitions
+wY1fjc0-OLevUnURnXlsuw `up.js`: One-click startup script for the minimal cluster, automatically generating a high-strength random key and launching the core cluster
+I7q489wadIoVXL8FSAH8yw `dev.js`: One-click development environment startup script, launching both the minimal core and development consoles while automatically configuring console language
+ap5amm5Gy99puiqYyV243A `down.js`: Unified stop script that by default stops and removes all minimal and development containers while preserving `./data/` data; adding the `--clean` flag also wipes the local persistent directories
+857qFnUv0-6qv2i_kMdZfg `lib/docker.js`: Shared logic for container context detection, orchestration command assembly, persistent directory initialization, and readiness probes
+b2GBhSg5exgUmWrP16Qwug `lib/env.js`: Shared logic for command-line argument parsing, `.env` random credential generation and persistence (permissions `0600`), and connection summary printing
+cE6zlQFdJ-9Jh_LlMMDxhA `lib/lang.js`: Shared logic for host OS language detection and multi-console language code mapping (pgAdmin 4 and phpMyAdmin share the same detection entry point)
+olxsCKNPu_Zr9lGC0LDv9g `.env.example`: Sample environment variables file, including default image tags, host loopback mapped ports, and optional configuration items
+IIRIJbxcLg3o2FKOU0PNxQ `conf/anydb.nt`: In-container main service configuration template, connecting by default to the scheduler node on the same network and exposing compatible protocol ports
+X2CXcFxT2_yZ5kJG_aBsPg `conf/pd.toml`: Single-replica metadata scheduler configuration
+o8iVGYD4lD6DeGHtlPyzXA `conf/tikv.toml`: Distributed storage configuration with second-generation interfaces and TTL-based cleanup enabled
+MyX9kZr7ymtA8j4irG5YHA `conf/pgadmin/servers.json`: Preconfigured passwordless connection settings, with backend login passwords auto-injected via environment variables
+PXWHoDFu78gW0yiIWL1vzQ # One-Click Local Development Environment
+MMEW-f7BF3V99yT07SJGoQ Ideal for daily local development and integration testing, launching the metadata node, storage engine, main service, pgAdmin 4, and phpMyAdmin simultaneously:
+84MNbPqybBXcVFq6tDEmOA ```bash
+REhIfE_7dLe1vXWFpAOndA ./dev.js
+j9puHgaNvpb1sY_XsgqlVw ```
+eiVfnH6CltSSf93f_YASoA The startup script automatically performs the following setup:
+POOCUxaT8A7ryFtg63Lc9g On first run, a local environment file `.env` readable only by the current user is auto-generated, containing randomly generated backend database and cache access passwords, which are automatically reused on subsequent restarts
+WelPTcpm9JJvgqQCUHwBIg Automatically reads the host OS interface language and generates corresponding language configurations for pgAdmin 4 and phpMyAdmin (e.g., in a Chinese environment, the simplified or traditional interface is auto-configured)
+6j7Om1LZnLaCebnLMblXaQ pgAdmin 4 enables login-free desktop mode by default and presets an `AnyDB` connection entry, allowing direct access to the database and table management interface without entering an admin account or database password
+xAikxSl7uEUv2KQPhXIfmA phpMyAdmin points to `anydb:3306` on the same network by default with an auto-matched language; if the corresponding account has been initialized, configure `ANYDB_MARIADB_USER` (and optional `ANYDB_MARIADB_PASSWORD`) in `.env` then rerun `./dev.js` to enter passwordlessly
+SgPZJupmgijpkFIh5NA6pg Once startup is ready, a browser is automatically opened in the desktop environment, and all protocol connection commands, console entry points, and cache access passwords are printed
+A0gySG7dUWnd-N6bH45A-g Common parameter descriptions:
+lbFbhCpTbaAZewWEZPlU8w `--pull`: Pulls the images for the selected services, including PD and TiKV, before startup.
+oM-tsmpjGSMOlXF0Dg1nVw `--no-open`: Skip automatically launching a browser window after startup and language configuration are complete
+Bz6f-x0uAVnMZlCrhyI2hQ `--context`: Explicitly specify the container engine context name; if omitted, available daemons are auto-detected
+jWJSE7jJ21_Iq9DNAfShaA `--lang`: Manually override the UI language code; if omitted, it auto-matches the host system language
+VRGzl265DhGPc43T8F48Fg Stop the environment:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ZUM4MwIwIrP6ucMwrw7_iw # Stop and remove containers only; persistent data and local password config are retained
+N0Rnr8gzWDEGk-GBQwJHQQ ./down.js
+cTpyj0yRoIU5_ShrUllI1w # Stop containers and also clear the persistent data directory
+7pP26XZ5HTCloUBMgBIQcA ./down.js --clean
+j9puHgaNvpb1sY_XsgqlVw ```
+1JgaE2_8O66nJGnKUzMZpA # Start the Minimal Cluster
+C8ZE3j-UkgITwpfdfEYy5Q When only basic database and cache services are needed (no GUI consoles), run the minimal startup script or the standard Docker Compose command directly:
+kK9mmXhjW3fP1Q-TilkliA One-click start of the minimal cluster (auto-generates random credentials and data directories):
+84MNbPqybBXcVFq6tDEmOA ```bash
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+j9puHgaNvpb1sY_XsgqlVw ```
+F7cl71NV_BoUiDpCffHFdQ Or start directly with native Docker Compose (uses sample default passwords when `.env` is not initialized):
+84MNbPqybBXcVFq6tDEmOA ```bash
+lfFBnHco5jX6tGNW5pSHLA mkdir -p data/pd data/tikv
+XjAUeQj6rl1lVo2os7EkdQ STORAGE_USER="$(id -u):$(id -g)" docker compose up -d
+j9puHgaNvpb1sY_XsgqlVw ```
+C9-aaFqzGja3_ddnlXmRrg On Linux and macOS, the startup script writes to the mounted directory using the current user and group by default. You can override this default by setting `STORAGE_USER=user_id:group_id` in `.env`. Before migrating, shut down and back up the data, then confirm that this user can read and write existing files. Old directories are not migrated automatically.
+Xg48y6KJNkOnOmNQ_00F5g Data directory mapping
+KEtGRHSO1bq04hZGYAYKIg `./data/pd` is mounted to the scheduler container directory `/pd-data`, persistently storing cluster topology and timestamp state
+1e5nmfkzUZ0_1bhKvYRNTg `./data/tikv` is mounted to the storage container directory `/tikv-data`, persistently storing underlying key-value data and logs
+LMOuSOMuFR8VuKwS0EoPhw The orchestration binds to the host loopback address `127.0.0.1` by default; to expose to external networks or deploy to production, configure a high-strength `ANYDB_PASSWORD` and `ANYDB_VALKEY_PASSWORD` in `.env` separately and properly manage the access boundary.
+QgNzN0QqoMlNpB7bMCNUpA Check cluster status and probe endpoints:
+84MNbPqybBXcVFq6tDEmOA ```bash
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+bO-s9Th-9YuM8_Xhm07DUw docker compose exec -T tikv curl -fsS http://127.0.0.1:20180/engine_type
+7vIX6tonc4aCaOCqFFiHyQ docker compose exec anydb /usr/local/bin/anydb --pd http://pd:2379 --host 127.0.0.1 --port 5432 doctor
+mpGFvq1nLpMhbwdZ_eb0-A curl -sf http://127.0.0.1:9187/healthz && echo ""
+j9puHgaNvpb1sY_XsgqlVw ```
+4ojgO5R2MF4a4KAIKsNTqw Connect to each compatible protocol port (see `./up.js` output or `.env` for passwords):
+84MNbPqybBXcVFq6tDEmOA ```bash
+5Cv6P9H3rKrEGQJ0PNeAiw # Connect to the PostgreSQL protocol port
+KccEpqd3uySeE4x5QVX20w psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+5Nn2Fmr1x_SfFrhpe4QWSA # Connect to the MariaDB protocol port
+co0pzys3yKHiQVMfpsnuNA mysql -h 127.0.0.1 -P 3306 -u anydb
+sq1QY9l0fMIJMSIISvulVA # Connect to the Valkey protocol port (with authentication password)
+tJWtgnAqdRQTL_hqUpeINw redis-cli -h 127.0.0.1 -p 6379 -a <ANYDB_VALKEY_PASSWORD> PING
+j9puHgaNvpb1sY_XsgqlVw ```
+tJ2RLzuMjUh29pYUYEhROw # Image Source Code and Public Releases
+6kzNweMwVng_vp8oDRNm_g Multi-architecture lightweight runtime images are packaged based on a Debian minimal unprivileged dynamic runtime environment. The corresponding build scripts and descriptor files are maintained in the container packaging subdirectory of the main source repository: [GitHub](https://github.com/anydb-run/anydb/tree/main/docker/anydb) and [AtomGit](https://atomgit.com/anydb/anydb/tree/main/docker/anydb).

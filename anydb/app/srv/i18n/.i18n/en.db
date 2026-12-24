@@ -1,0 +1,204 @@
+$A49mtDMTqhpmjdJ-dMX_TA
+tPRNMvN6Mp-kJEDshBwlfA # anydbd
+eX_68jKImKlwg7g4GTcRnA `anydbd` is the service daemon for anydb: it binds PostgreSQL listeners on `N` worker cores, with a dedicated Infra core handling catalog CDC, GC, and billing, while also exposing a Prometheus management endpoint.
+E3ibUm8URzikz8Zi_qDwrw It targets scenarios where multi-organization PostgreSQL-compatible services must run on a single host or inside a container. Each worker core binds its own `SO_REUSEPORT` listener; there is no central scheduler, and each session belongs to a single core.
+TEFSKI8P_y6pKwjyXSNxkQ A real cluster startup goes through `server::run_topology`: `anydb::run_topology` establishes an `N + 1` bind topology (Infra core + worker cores), where each worker core binds its own listener and the first worker core also hosts the management endpoint. The `--mock` configuration still uses single-threaded `serve`, driven directly by deterministic tests.
+aeAWg8-3qXu_JsGoFwehYA When multiple engine features are enabled simultaneously, a worker core binds default ports for the remaining engines (MariaDB `3306`, Oracle `1521`, Valkey `6379`) in addition to the PostgreSQL listener, per the `EngineModuleSpi` descriptors. All protocols share the same `hio` event loop. Protocol handling for non-PostgreSQL engines is wired in by their respective service crates later; the current assembly is responsible for listening, worker core count, and graceful shutdown.
+y2Run42vgkNx7PtR8eYajA The `pg` feature enables both the Wire service and the management endpoint; when only `mariadb`, `oracle`, or `valkey` is enabled, `serve` binds only the corresponding engine's default port and the management endpoint is unavailable. Each single feature can be compiled independently without pulling in unrelated protocol stacks.
+OVFErR2rhxL6TkqbMzRpiw # Cross-Engine Compute Groups
+aBck_iTcVQ-qFpd9bvAm1g Set both `ANYDB_POLICY_SOCKET` and `ANYDB_POLICY_PASSWORD` so that PostgreSQL and Valkey worker cores can read the management database over a local socket. First, provision a service read-only account with `anydb-admin policy-password`. An error is raised if either variable is missing or empty. When neither is set, the local default group is used with a 100 millisecond budget per request.
+0VK852KNtifZm4_RQsGKkw Each worker core caches time limits per organization and per bound user. Unbound users are placed in the read-only free group. The first read coalesces concurrent requests; on a cache hit, no wait on the management database is incurred. Active users trigger a background refresh once the cache entry is 2.5 seconds old, and a new value is mandatory after 5 seconds. Idle users do not trigger polling.
+oheGZU1wAaF4vqVOiPCJZw A group read includes a queue wait of up to 2 seconds; this wait is not charged to business CPU. When no valid policy exists, execution is refused and PostgreSQL rolls back any open transaction. In-flight requests retain their original budget. Configuring a group does not alter database permissions or historical usage.
+_859BsGVKP0Ilp8wuj7apA # Custom Plugins
+4ViAQDhLd5QyTNZBrAJ8RQ `ServerApp` loads all built-in extensions enabled by the current feature by default and can layer custom extensions on top. Stateless plugins are auto-installed at startup via `with_auto_plugin`, while `with_plugin` only registers the extension and waits for `CREATE EXTENSION`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LAv62248HeKmCbj7gH4iBw use std::process::ExitCode;
+wJAYWnfDoLraOCC7N1T9Vg use anydb_srv::{PgPlugin, PluginFuncDef, PluginManifest, ServerApp};
+ZdYes6FF404lEjFzf4LAJw #[derive(Clone)]
+OWZghzpezXtABOtLuTIffA struct HelloPlugin;
+-1cTd0hLGdsI-mx5NWi_sA impl PgPlugin for HelloPlugin {
+xhLxd7L-yTs-hZ63ywwgVA fn manifest(&self) -> PluginManifest {
+3j8Pfnq_dnsWCydCxYCbNA PluginManifest::simple("hello_ext", "1.0", "Custom extension example")
+qkimPobZ941RtsENvoG85g fn func_li(&self) -> Vec<PluginFuncDef> {
+ytLI9YXIN6WALLczEuoyLA Vec::new()
+PF6gIIwE_wMDbrviqlb7WQ fn main() -> ExitCode {
+cqA_YnaOrrvKdruF04jAdg ServerApp::new().with_auto_plugin(HelloPlugin).run_cli()
+j9puHgaNvpb1sY_XsgqlVw ```
+yt8Qjis7FzxFsiYMpTEEig Plugins that hold intra-core state such as `Rc` or `Cell` use `with_plugin_factory` or `with_auto_plugin_factory`; the factory closure is passed across cores, plugin instances themselves do not require `Send`, and are rebuilt per worker core:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+htgDo4lexoZxAmtI8GuQlQ let app = ServerApp::new().with_auto_plugin_factory(|| MyCorePlugin::new());
+j9puHgaNvpb1sY_XsgqlVw ```
+e6ZhsfibvTu2a3nEHtfc3Q See the full example in `examples/custom_plugin.rs`.
+ZXcWh_3M800VvbeWnD2Bxw Unwanted built-in extensions can be trimmed in `Cargo.toml` while retaining required engine features:
+ZNri_SDlIeLT2qy4hspmvA ```toml
+nwSOyU7l7hg3s92FGLkFEg anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
+j9puHgaNvpb1sY_XsgqlVw ```
+R7bDyyw83e-oWx7NJWhv0A Whichever of `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` are enabled, only those are compiled in; disabled extensions and their dependencies are excluded from the binary.
+13GQOjoK2ibR4md9urlZmw # Build and Run
+84MNbPqybBXcVFq6tDEmOA ```bash
+op6O2QkcCTTQ86xaPuzh7w cargo build -p anydb_srv --bin anydbd
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+j9puHgaNvpb1sY_XsgqlVw ```
+k2mGXrMqx13ZaofEqrphag `--mock` uses an in-process deterministic cluster, suitable for development and integration testing. Without this flag, it reads `--pd-endpoint-li`, resolves the keyspace via PD, discovers stores, and establishes a real TiKV client.
+iKdyjLL5W4TbewwoNWzRug Stop the process with `SIGTERM` or `SIGINT`: the service stops accepting new connections, idle connections receive `FATAL 57P01` and close; active sessions wait at most `--shutdown-grace-ms` before being rolled back via abort tokens and reclaimed on timeout.
+_ce82Dh19pHf8TaEfWG3CQ The `anydb_conn{state="active"|"idle"}` metric on `/metrics` is taken from each `ServerStat`, reflecting current session and parked connection counts rather than statement execution counts.
+Oc25LL_EbcLJHCVUCw6uhw # Debug Builds
+dE5SOxUxF60UQf_ALKG0xw Within the workspace, development and test builds of `anydb_srv` enable level-1 optimization while preserving debug assertions and exception unwinding. This keeps the stack-unwind table for full-protocol builds small and avoids exceeding the offset range of macOS's compact unwind format.
+3zu0m_1pRrb25N8q6CgWqw Build the server with `cargo build -p anydb_srv --all-features --bin anydbd`, then run `size -m target/debug/anydbd` to inspect the size of `__eh_frame`.
+RF0oJxaQUtJUE-4IxCUFqw # CLI
+Mf990RAP3yTh6C8KskbItw `--config <PATH>`: Load a `.nt` configuration file.
+FZX5cL6xmGzYwy-DzJGpUg `--keyspace <NAME>`: API v2 keyspace name, defaults to `anydb`.
+5TZ8GoeUiiuLHIpkbe-HeQ `--keyspace-id <24-BIT>`: Explicit keyspace identifier.
+ukWt0pXN7pWTT8cEEkqEjA `--auto-create-keyspace <true|false>`: Create the keyspace via PD API v2 when missing, enabled by default; an explicit `false` overrides the default.
+ZnyTYWsgFnpB0zi947yKKQ `--worker-core-cnt <N>`: Number of SQL worker cores; plus 1 Infra core.
+BKT_hT3GHg_z_fbKhQfb9A `--pin-cpu-li <0,2,4>`: Explicit CPU affinity list.
+szcP25kFP-vntb8BxpTHMg `--default-org-timeout <MS>`: creation-time template for `CREATE ORG`; the default `0` means no limit.
+Phk8lS7bj8zOaSqByIovfg `--tls-mode <disabled|allow|require>`: Transport security mode; an explicit `disabled` is not overridden to `allow` by a certificate pair.
+S0w7ZcbpxeE9b2KULKu4UQ `--tls-cert <PATH>` / `--tls-key <PATH>`: Server certificate and private key.
+w9Osobe-kNanvAhVIrkNxA `--plain-listen <ADDR>` / `--tls-listen <ADDR>`: Plaintext and dedicated TLS listen addresses; both take effect simultaneously.
+-92u1BAAuQqApTO330kbHA `--admin-listen <ADDR>`: Management endpoint address, defaults to `127.0.0.1:9187`.
+WyJ92W3k0B2TBJZ82PdB6Q `--pg-port <PORT>`: Port embedded in the local socket filename.
+MEiZP7w70LqzNYeJrqrPgA `--uds-dir <DIR>`: Local socket directory; when set, additionally listens on `.s.PGSQL.<port>`.
+K4E06rTJSFeTKShdgq6s2g `--shutdown-grace-ms <MS>`: Grace period for shutdown, defaults to `30000`.
+g2-xa90mzckGpHIgYAxYZQ `--grpc-compression <none|gzip>` and `--grpc-gzip-level`, `--grpc-compress-min-byte`, `--grpc-max-decode-byte`: TiKV gRPC compression.
+_8cdAB9C1eqbJNZGMbGTeQ `--autoid-max-entries`, `--autoid-min-step`, `--autoid-max-step`, `--autoid-max-step-i32`, `--autoid-ttl-ms`: AutoID cache.
+Mmow0zZZ5L0RA594CbUCGA `--pd-endpoint-li <A,B>`: Comma-separated PD addresses.
+E6c-T2QaoPr1ATIqgkNhtw `--mock`: Use an in-process deterministic cluster.
+vGQctFA1ImZouzdwy97ajg Priority is fixed as: command line > `.nt` file > built-in defaults.
+0bA1DVqSqg6-8IQ87V395g # Configuration file
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+XQB0Ut9tHHRP4YNs3edicA worker_core_cnt: 2
+GS_2hWMPKHe0aLmkTzzJCQ pin_cpu_li: 0, 2
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+BeT2eFCsIn1Agt5sZKTUDA default_org_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+IJALeFTD4A2L15IqR9sKFg pd_endpoint_li:
+rknRVwmHQb5Cq7y31YbWzw grpc_compression: none
+yvVXWKygelne2H755H4F0g grpc_gzip_level: 2
+hZbhWepMRDMOnms5Xq0Waw grpc_compress_min_byte: 1024
+JzKW3PzrUyUEoawYIXbYNQ grpc_max_decode_byte: 67108864
+jMrsU5Rl-kjLhSC7deOytA autoid:
+NIP7VeNkyJrI6Q4cdFyzrw max_entries: 65536
+IrsBJOZf1OBePkI-nwo7EA min_step: 8
+4a7ObIqRtqMwHX55qGa2Aw max_step: 32768
+-_3_5A7f23p22qc4XxF5ig max_step_i32: 4096
+_eqgAlryWOEF8JILEdZnlQ ttl_ms: 60000
+MiJTrbdjx_3j03aNEfw1rA usage:
+OyxjyKaUYP7Ry515wSHR9A flush_interval_ms: 1000
+f_iCfSGtrIhweuFtweUaXg hourly_retention_day: 90
+thUTstrwb7wb63TG_ncZPw daily_retention_month: 24
+j9puHgaNvpb1sY_XsgqlVw ```
+rEI_4yYoFg0M7XIxlsuIzg Both `autoid.max_entries` and `autoid.max_entry` are available and equivalent.
+UA9TW069d1nb3ZDB1BzW_Q `default_org_timeout` only affects the creation-time template for `CREATE ORG` when no explicit quota is specified; it is not a runtime hard limit.
+IfFDBf0xSEban5Hqt_qP3A # Management endpoints
+hTS9zSOfs6nNN9mu-lL5EQ `GET /healthz`: Readiness check, returns `ok`.
+paNW5QmSQ1V21exF7e4oVQ `GET /livez`: Liveness check, returns `ok`.
+5VZTNncqd_Xj_2hmSlEbbA `GET /metrics`: Prometheus text format, including connection count, TSO latency, TiKV `slow_score`, CDC latency, billing flushes, paging/bucket fallbacks, lock resolution, Region retries, and replication latency. Connection and request counts come from real-time counters on worker threads and change immediately after the query.
+ToUtNesyndqNl6k_KmRzuQ Each management endpoint connection is handled in an independent task. Read request headers have timeouts, and concurrency is capped. Slow clients will not block `/metrics`, `/healthz`, or `/livez`.
+0PX8ymCKwkzDPgCb74V75g # Network and kernel
+CDtuDozxHSV2Ni8uvg6dhg The listener enables `SO_REUSEPORT` and `TCP_DEFER_ACCEPT`, and sets keep-alive and best-effort `TCP_USER_TIMEOUT` for connections. It relies solely on automatic tuning of the sysctls `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf`, does not clamp `SO_RCVBUF`, and avoids disabling automatic receive-window tuning.
+@README.md/mr/A49mtDMTqhpmjdJ-dMX_TA
+tPRNMvN6Mp-kJEDshBwlfA # anydbd
+eX_68jKImKlwg7g4GTcRnA `anydbd` हा anydb साठीचा सेवा डेमन आहे: तो `N` कार्यकर्ता कोरवर PostgreSQL लिसनर बाइंड करतो, ज्यामध्ये एक समर्पित Infra कोर कॅटलॉग CDC, GC आणि बिलिंग हाताळतो; तसेच तो एक Prometheus व्यवस्थापन एंडपॉइंटही उपलब्ध करून देतो.
+E3ibUm8URzikz8Zi_qDwrw हे अनेक संस्थांच्या PostgreSQL-सुसंगत सेवा एकाच होस्टवर किंवा कंटेनरमध्ये चालवाव्या लागणाऱ्या परिस्थितींसाठी आहे. प्रत्येक कार्यकर्ता कोर स्वतःचा `SO_REUSEPORT` लिसनर बाइंड करतो; कोणताही केंद्रीय शेड्यूलर नसतो आणि प्रत्येक सत्र एकाच कोरशी संबंधित असते.
+TEFSKI8P_y6pKwjyXSNxkQ वास्तविक क्लस्टर सुरू होताना `server::run_topology` प्रक्रियेने जाते: `anydb::run_topology` हे `N + 1` बाइंड टॉपॉलॉजी (Infra कोर + कार्यकर्ता कोर) तयार करते, ज्यामध्ये प्रत्येक कार्यकर्ता कोर स्वतःचा लिसनर बाइंड करतो आणि पहिला कार्यकर्ता कोर व्यवस्थापन एंडपॉइंटही होस्ट करतो. `--mock` कॉन्फिगरेशनमध्ये अजूनही एकल-थ्रेडेड `serve` वापरले जाते, जे नियतात्मक चाचण्यांद्वारे थेट चालवले जाते.
+aeAWg8-3qXu_JsGoFwehYA एकाच वेळी अनेक इंजिन वैशिष्ट्ये सक्रिय केल्यास, `EngineModuleSpi` डिस्क्रिप्टरनुसार एक कार्यकर्ता कोर PostgreSQL लिसनरव्यतिरिक्त उर्वरित इंजिनांसाठीही डीफॉल्ट पोर्ट्स (MariaDB `3306`, Oracle `1521`, Valkey `6379`) बाइंड करतो. सर्व प्रोटोकॉल एकच `hio` इव्हेंट लूप शेअर करतात. PostgreSQL-बाह्य इंजिनांसाठी प्रोटोकॉल हँडलिंग त्यांच्या संबंधित सेवा क्रेट्सद्वारे नंतर जोडली जाते; सध्याची असेंब्ली लिसनिंग, कार्यकर्ता कोरची संख्या आणि सुरळीत शटडाउनसाठी जबाबदार आहे.
+y2Run42vgkNx7PtR8eYajA `pg` वैशिष्ट्य Wire सेवा आणि व्यवस्थापन एंडपॉइंट दोन्ही सक्रिय करते; केवळ `mariadb`, `oracle` किंवा `valkey` सक्रिय असल्यास, `serve` केवळ संबंधित इंजिनचे डीफॉल्ट पोर्ट बाइंड करते आणि व्यवस्थापन एंडपॉइंट उपलब्ध नसते. प्रत्येक एकल वैशिष्ट्य स्वतंत्रपणे कंपाइल करता येते, त्यासाठी असंबंधित प्रोटोकॉल स्टॅक्स समाविष्ट करण्याची आवश्यकता नसते.
+OVFErR2rhxL6TkqbMzRpiw # क्रॉस-इंजिन कंप्यूट ग्रुप्स
+aBck_iTcVQ-qFpd9bvAm1g `ANYDB_POLICY_SOCKET` आणि `ANYDB_POLICY_PASSWORD` हे दोन्ही सेट करा, जेणेकरून PostgreSQL आणि Valkey कार्यकर्ता कोर स्थानिक सॉकेटद्वारे व्यवस्थापन डेटाबेस वाचू शकतील. प्रथम, `anydb-admin policy-password` वापरून सेवेसाठी केवळ-वाचन खाते तयार करा. यांपैकी कोणताही चलक अनुपस्थित किंवा रिकामा असल्यास त्रुटी उद्भवते. दोन्ही सेट केलेले नसल्यास, प्रत्येक विनंतीसाठी 100 मिलीसेकंदांच्या बजेटसह स्थानिक डीफॉल्ट ग्रुप वापरला जातो.
+0VK852KNtifZm4_RQsGKkw प्रत्येक कार्यकर्ता कोर प्रत्येक संस्थेसाठी आणि बाइंड केलेल्या प्रत्येक वापरकर्त्यासाठी कालमर्यादा कॅश करतो. बाइंड न केलेले वापरकर्ते केवळ-वाचन मोफत ग्रुपमध्ये ठेवले जातात. पहिली वाचन विनंती समवर्ती विनंत्यांना एकत्रित करते; कॅश हिट झाल्यास व्यवस्थापन डेटाबेसवर कोणतीही प्रतीक्षा करावी लागत नाही. कॅश एंट्री 2.5 सेकंद जुनी झाल्यावर सक्रिय वापरकर्ते एक पार्श्वभूमी रिफ्रेश सुरू करतात आणि 5 सेकंदांनंतर नवीन मूल्य अनिवार्य असते. निष्क्रिय वापरकर्ते पोलिंग सुरू करत नाहीत.
+oheGZU1wAaF4vqVOiPCJZw एक गट वाचनास सर्वाधिक २ सेकंदपर्यंतची कतार वाट बसवली जाते; ही वाट व्यवसाय CPU ला कालावधी म्हणून मोजली जात नाही. जेव्हा वैध धोरण उपलब्ध नसते, तेव्हा अंशिकरण नाकारले जाते आणि PostgreSQL कोणताही उघडा व्यवहार पूर्ववत करते. प्रगतीशील विनंत्या त्यांची मूळ मर्यादा टिकून राहतात. गट सेट करणे डेटाबेस अधिकारें किंवा इतिहासिक वापरात बदल घडवत नाही.
+_859BsGVKP0Ilp8wuj7apA # कस्टम प्लगइन्स
+4ViAQDhLd5QyTNZBrAJ8RQ `ServerApp` स्वयंसेवित रीतीने सध्याच्या फीचरने सक्षम केलेले सर्व बिल्ट-इन एक्स्टेंशन लोड करते आणि त्यांच्यावर कस्टम एक्स्टेंशन टाकण्याची क्षमता असते. स्टेटलेस प्लगइन्स सुरू होताना `with_auto_plugin` द्वारे आपोआप स्थापित होतात, तर `with_plugin` फक्त एक्स्टेंशन नोंदवते आणि `CREATE EXTENSION` साठी वाट पाहत राहते:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LAv62248HeKmCbj7gH4iBw use std::process::ExitCode;
+wJAYWnfDoLraOCC7N1T9Vg use anydb_srv::{PgPlugin, PluginFuncDef, PluginManifest, ServerApp};
+ZdYes6FF404lEjFzf4LAJw #[derive(Clone)]
+OWZghzpezXtABOtLuTIffA struct HelloPlugin;
+-1cTd0hLGdsI-mx5NWi_sA impl PgPlugin for HelloPlugin {
+xhLxd7L-yTs-hZ63ywwgVA fn manifest(&self) -> PluginManifest {
+3j8Pfnq_dnsWCydCxYCbNA PluginManifest::simple("hello_ext", "1.0", "Custom extension example")
+qkimPobZ941RtsENvoG85g fn func_li(&self) -> Vec<PluginFuncDef> {
+ytLI9YXIN6WALLczEuoyLA Vec::new()
+PF6gIIwE_wMDbrviqlb7WQ fn main() -> ExitCode {
+cqA_YnaOrrvKdruF04jAdg ServerApp::new().with_auto_plugin(HelloPlugin).run_cli()
+j9puHgaNvpb1sY_XsgqlVw ```
+yt8Qjis7FzxFsiYMpTEEig `Rc` किंवा `Cell` सारखे कोर-अंतर्गत स्थिती धारण करणारे प्लगइन्स `with_plugin_factory` किंवा `with_auto_plugin_factory` वापरतात; फॅक्टरी क्लोजर कोर्समधून वाहले जाते, प्लगइन्स इन्स्टन्स स्वतःला `Send` आवश्यक नाही, आणि ते प्रत्येक वर्कर कोरनुसार पुन्हा तयार केले जातात:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+htgDo4lexoZxAmtI8GuQlQ let app = ServerApp::new().with_auto_plugin_factory(|| MyCorePlugin::new());
+j9puHgaNvpb1sY_XsgqlVw ```
+e6ZhsfibvTu2a3nEHtfc3Q पूर्ण उदाहरण `examples/custom_plugin.rs` मध्ये पाहा.
+ZXcWh_3M800VvbeWnD2Bxw अनावश्यक बिल्ट-इन एक्स्टेंशन `Cargo.toml` मधून कापता येतात, तरीही आवश्यक इंजिन फीचर्स टिकून राहतात:
+ZNri_SDlIeLT2qy4hspmvA ```toml
+nwSOyU7l7hg3s92FGLkFEg anydb_srv = { default-features = false, features = ["pg", "pg_trgm", "hstore"] }
+j9puHgaNvpb1sY_XsgqlVw ```
+R7bDyyw83e-oWx7NJWhv0A `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` यापैकी कोणतेही सक्षम असतील, फक्त तेच कम्पाइल करतात; बंद एक्स्टेंशन आणि त्यांचे अवलंबित्व बिनरीमधून वगळले जातात.
+13GQOjoK2ibR4md9urlZmw # बिल्ड व चालवणे
+84MNbPqybBXcVFq6tDEmOA ```bash
+op6O2QkcCTTQ86xaPuzh7w cargo build -p anydb_srv --bin anydbd
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+j9puHgaNvpb1sY_XsgqlVw ```
+k2mGXrMqx13ZaofEqrphag `--mock` प्रक्रियेतून चालणारा निर्धृष्ट क्लъस्टर वापरतो, जो विकास व एकीकरण चाचणीसाठी उपयुक्त आहे. या फ्लॅगशिवाय, तो `--pd-endpoint-li` वाचतो, PD द्वारे कीस्पेस ठरवतो, स्टोअर शोधतो आणि खरा TiKV क्लायंट तयार करतो.
+iKdyjLL5W4TbewwoNWzRug प्रक्रिया थांबवण्यासाठी `SIGTERM` किंवा `SIGINT` वापरा: सेवा नवीन कनेक्शन स्वीकारणे थांबवते, सुस्त कनेक्शनला `FATAL 57P01` मिळते आणि त्या बंद होतात; सक्रिय सत्रे `--shutdown-grace-ms` पर्यंत वाट बसवतात, त्यानंतर ते एबोर्ट टोकन द्वारे पूर्ववत करून टाइमआउटवर वसुल केली जातात.
+_ce82Dh19pHf8TaEfWG3CQ `/metrics` वरील `anydb_conn{state="active"|"idle"}` मेट्रिक प्रत्येक `ServerStat` मधून घेतली जाते; ती स्टेटमेंट अंमलबजावणीची संख्या नसून सध्याच्या सत्रांची आणि पार्क केलेल्या कनेक्शनची संख्या दर्शवते.
+Oc25LL_EbcLJHCVUCw6uhw # डीबग बिल्ड्स
+dE5SOxUxF60UQf_ALKG0xw वर्कस्पेसमध्ये, `anydb_srv` च्या डेव्हलपमेंट आणि टेस्ट बिल्ड्समध्ये डीबग असर्शन्स आणि एक्सेप्शन अनवाइंडिंग जतन करताना लेव्हल-1 ऑप्टिमायझेशन सक्षम केले जाते. यामुळे फुल-प्रोटोकॉल बिल्ड्ससाठीचे स्टॅक-अनवाइंड टेबल लहान राहते आणि macOS च्या कॉम्पॅक्ट अनवाइंड फॉरमॅटच्या ऑफसेट मर्यादेपलीकडे जाणे टळते.
+3zu0m_1pRrb25N8q6CgWqw सर्व्हर `cargo build -p anydb_srv --all-features --bin anydbd` वापरून बिल्ड करा, त्यानंतर `__eh_frame` चा आकार तपासण्यासाठी `size -m target/debug/anydbd` चालवा.
+RF0oJxaQUtJUE-4IxCUFqw # CLI
+Mf990RAP3yTh6C8KskbItw `--config <PATH>`: एक `.nt` कॉन्फिगरेशन फाइल लोड करा.
+FZX5cL6xmGzYwy-DzJGpUg `--keyspace <NAME>`: API v2 कीस्पेसचे नाव; डीफॉल्टनुसार `anydb`.
+5TZ8GoeUiiuLHIpkbe-HeQ `--keyspace-id <24-BIT>`: स्पष्टपणे निर्दिष्ट केलेले कीस्पेस ओळखकर्ता.
+ukWt0pXN7pWTT8cEEkqEjA `--auto-create-keyspace <true|false>`: कीस्पेस उपलब्ध नसल्यास ते PD API v2 वापरून तयार करा; डीफॉल्टनुसार सक्षम, परंतु स्पष्टपणे दिलेले `false` डीफॉल्ट बदलते.
+ZnyTYWsgFnpB0zi947yKKQ `--worker-core-cnt <N>`: SQL वर्कर कोअर्सची संख्या; त्यासोबत 1 Infra कोअर.
+BKT_hT3GHg_z_fbKhQfb9A `--pin-cpu-li <0,2,4>`: स्पष्टपणे निर्दिष्ट CPU अफिनिटी सूची.
+szcP25kFP-vntb8BxpTHMg `--default-org-timeout <MS>`: `CREATE ORG` साठी निर्मिती-वेळेचा टेम्प्लेट; डीफॉल्ट `0` चा अर्थ कोई मर्यादा नाही.
+Phk8lS7bj8zOaSqByIovfg `--tls-mode <disabled|allow|require>`: ट्रान्सपोर्ट सुरक्षा मोड; स्पष्टपणे दिलेले `disabled` हे सर्टिफिकेट जोडीमुळे `allow` मध्ये बदलले जात नाही.
+S0w7ZcbpxeE9b2KULKu4UQ `--tls-cert <PATH>` / `--tls-key <PATH>`: सर्व्हर सर्टिफिकेट आणि प्रायव्हेट की.
+w9Osobe-kNanvAhVIrkNxA `--plain-listen <ADDR>` / `--tls-listen <ADDR>`: प्लेनटेक्स्ट आणि समर्पित TLS लिसन पत्ते; दोन्ही एकाच वेळी प्रभावी होतात.
+-92u1BAAuQqApTO330kbHA `--admin-listen <ADDR>`: व्यवस्थापन एंडपॉइंटचा पत्ता; डीफॉल्टनुसार `127.0.0.1:9187`.
+WyJ92W3k0B2TBJZ82PdB6Q `--pg-port <PORT>`: स्थानिक सॉकेट फाइलनामात समाविष्ट केलेला पोर्ट.
+MEiZP7w70LqzNYeJrqrPgA `--uds-dir <DIR>`: स्थानिक सॉकेट डायरेक्टरी; सेट केल्यास, `.s.PGSQL.<port>` वरही लिसन केले जाते.
+K4E06rTJSFeTKShdgq6s2g `--shutdown-grace-ms <MS>`: शटडाउनसाठीचा ग्रेस कालावधी; डीफॉल्टनुसार `30000`.
+g2-xa90mzckGpHIgYAxYZQ `--grpc-compression <none|gzip>` आणि `--grpc-gzip-level`, `--grpc-compress-min-byte`, `--grpc-max-decode-byte`: TiKV gRPC कॉम्प्रेशन.
+_8cdAB9C1eqbJNZGMbGTeQ `--autoid-max-entries`, `--autoid-min-step`, `--autoid-max-step`, `--autoid-max-step-i32`, `--autoid-ttl-ms`: AutoID कॅश.
+Mmow0zZZ5L0RA594CbUCGA `--pd-endpoint-li <A,B>`: कॉमा-सेपरेटेड PD पत्ते.
+E6c-T2QaoPr1ATIqgkNhtw `--mock`: इन-प्रोसेस नियतात्मक क्लस्टर वापरा.
+vGQctFA1ImZouzdwy97ajg प्राधान्यक्रम निश्चित आहे: कमांड लाइन > `.nt` फाइल > अंतर्निहित डीफॉल्ट.
+0bA1DVqSqg6-8IQ87V395g # कॉन्फिगरेशन फाइल
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+aM0EnihalMmvQw5Wkrm2Cg keyspace: anydb
+XQB0Ut9tHHRP4YNs3edicA worker_core_cnt: 2
+GS_2hWMPKHe0aLmkTzzJCQ pin_cpu_li: 0, 2
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+BeT2eFCsIn1Agt5sZKTUDA default_org_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+Jqpqyk8DRlyfvxQ5WlwIqg tikv:
+IJALeFTD4A2L15IqR9sKFg pd_endpoint_li:
+rknRVwmHQb5Cq7y31YbWzw grpc_compression: none
+yvVXWKygelne2H755H4F0g grpc_gzip_level: 2
+hZbhWepMRDMOnms5Xq0Waw grpc_compress_min_byte: 1024
+JzKW3PzrUyUEoawYIXbYNQ grpc_max_decode_byte: 67108864
+jMrsU5Rl-kjLhSC7deOytA autoid:
+NIP7VeNkyJrI6Q4cdFyzrw max_entries: 65536
+IrsBJOZf1OBePkI-nwo7EA min_step: 8
+4a7ObIqRtqMwHX55qGa2Aw max_step: 32768
+-_3_5A7f23p22qc4XxF5ig max_step_i32: 4096
+_eqgAlryWOEF8JILEdZnlQ ttl_ms: 60000
+MiJTrbdjx_3j03aNEfw1rA usage:
+OyxjyKaUYP7Ry515wSHR9A flush_interval_ms: 1000
+f_iCfSGtrIhweuFtweUaXg hourly_retention_day: 90
+thUTstrwb7wb63TG_ncZPw daily_retention_month: 24
+j9puHgaNvpb1sY_XsgqlVw ```
+rEI_4yYoFg0M7XIxlsuIzg `autoid.max_entries` आणि `autoid.max_entry` हे दोन्ही उपलब्ध असून समतुल्य आहेत.
+UA9TW069d1nb3ZDB1BzW_Q `default_org_timeout` केवळ `CREATE ORG` साठी निर्मिती-वेळीचा टेम्प्लेट प्रभावित करतो, जेव्हा कोणताही स्पष्ट कोटा निर्दिष्ट केलेला नसतो; तो रनटाइममधील कठोर मर्यादा नाही.
+IfFDBf0xSEban5Hqt_qP3A # व्यवस्थापन एंडपॉइंट्स
+hTS9zSOfs6nNN9mu-lL5EQ `GET /healthz`: तयारी तपासणी, `ok` परत करते.
+paNW5QmSQ1V21exF7e4oVQ `GET /livez`: जीवंतता तपासणी, `ok` परत करते.
+5VZTNncqd_Xj_2hmSlEbbA `GET /metrics`: प्रॉमेथियस टेक्स्ट स्वरूपात, ज्यामध्ये कनेक्शन संख्या, TSO विलंब, TiKV `slow_score`, CDC विलंब, बिलिंग फ्लशेस, पेजिंग/बकेट फॉलबॅक्स, लॉक रिझोल्यूशन, Region रिट्रायज आणि रेप्लिकेशन विलंब यांचा समावेश आहे. कनेक्शन आणि विनंत्यांची संख्या वर्कर थ्रेड्सवरील रिअल-टाइम काउंटर्समधून मिळते आणि क्वेरीनंतर लगेच बदलते.
+ToUtNesyndqNl6k_KmRzuQ प्रत्येक व्यवस्थापन एंडपॉइंट कनेक्शन स्वतंत्र टास्कमध्ये हँडल केले जाते. वाचन विनंती हेडर्ससाठी टाइमआउट असतात आणि समकालिकतेवर मर्यादा आहे. संथ क्लायंट्समुळे `/metrics`, `/healthz` किंवा `/livez` अडकणार नाहीत.
+0PX8ymCKwkzDPgCb74V75g # नेटवर्क आणि कर्नेल
+CDtuDozxHSV2Ni8uvg6dhg लिसनर `SO_REUSEPORT` आणि `TCP_DEFER_ACCEPT` सक्रिय करते तसेच कनेक्शन्ससाठी कीप-अलाइव्ह आणि सर्वोत्तम-प्रयत्न `TCP_USER_TIMEOUT` सेट करते. ते केवळ `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf` या sysctlsच्या स्वयंचलित ट्यूनिंगवर अवलंबून असते, `SO_RCVBUF` क्लॅम्प करत नाही आणि स्वयंचलित रिसीव्ह-विंडो ट्यूनिंग निष्क्रिय करणे टाळते.

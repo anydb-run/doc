@@ -1,0 +1,1 @@
+# Beliebige Oracle-Fehlermeldung

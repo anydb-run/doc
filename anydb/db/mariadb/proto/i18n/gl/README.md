@@ -1,0 +1,1 @@
+# Qualquera protocolo de MariaDB

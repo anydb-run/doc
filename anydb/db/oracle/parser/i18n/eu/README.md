@@ -1,0 +1,1 @@
+# AnyDB Oracle analisatzailea

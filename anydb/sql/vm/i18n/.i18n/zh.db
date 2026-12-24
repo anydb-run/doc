@@ -1,0 +1,54 @@
+$VIhM31h1km2aeKqxS93qdA
+so3_eg_pHIdFyv_6iDJXzQ # anydb_sql_vm
+ZqQN33DY54xwlFHK0bbOlw PL/pgSQL、MariaDB PSM 与 Oracle PL/SQL 共用的过程控制流与异常处理虚拟机。
+oNKplYVV9uqNdR80iIBGeQ 变量帧、游标、带标签的循环、`EXIT`、`CONTINUE`、`RETURN` 与异常捕获都由本 crate 负责；真正执行 SQL、开启事务与访问存储的动作留在宿主机。因此本 crate 不依赖 `db/*` 与 `pg/*`。
+ANunfrnZab0r7ccFvFEedg # 解决的问题
+vtXiqDdGe67gu8qOqOIFew 三种过程语言的语法不同，控制流与异常语义却大体一致。把公共部分抽成虚拟机后，各语言前端只需把源码编译成同一组语句，不再各自实现作用域、循环标签和异常匹配。
+chuYXfB1PfdE_QTkVw4REw # 接口
+1T3-nm9D-_fZKPPxcmvcbg `RoutineHostSpi`：静态宿主机契约，负责预编译与执行计划、执行 SQL、打开与关闭游标、求值宿主操作、保存点与事务控制、通知投递与协作检查点。`eval_host_op` 接收已求值参数的强类型 `HostOp` 并返回一个标量；`exec_host_op` 供带 `OUT` 参数或批量集合结果的语句返回多个值。
+gJZ4kVHZgx7AOGXaFzBnMA `HostOp`：宿主操作的强类型枚举，覆盖 SQL 表达式、例程调用、`LIKE`、拼接、消息格式化、记录字段读写、集合读写与计数、批量收集与触发器事件。操作种类不再编码进 SQL 文本。
+Y0x3bVqGxfcw-CJfxVAdjw `HostExpr`：由 `HostOp` 与参数表达式组成；虚拟机先用迭代式求值栈算完参数，再调用宿主，深嵌套不会消耗原生栈。
+Z7xdLdiINGLE4vVPD6doqw `RoutineCursorSpi`：提供列名、只向前读取一行并报告已读行数，由宿主机实现。
+_ETN6esOXcD4Tar-p_0SiA `VarScope` 与 `VarValue`：词法作用域按由内到外查找变量，支持帧嵌套、常量、`NOT NULL`、同名遮蔽，以及标量、记录与数组三类值；记录按声明的字段名寻址，数组下标从 1 开始；`RoutinePlace` 表示变量、字段与下标组成的目标。
+30Li2V2hSblaU3ae4CLUig `DeclareStmt`：声明名、`VarKind`（标量、记录、数组）、初始值、常量与 `NOT NULL` 标记。
+CbSSx_A-gsOu2bILwJno0A `RoutineVm`：解释器，执行语句树并维护最近一次读取是否命中、影响行数与已打开游标。
+rm_m0QcltNaq13_aT3EsUg `RoutineBlock`：语句体加异常处理器列表。
+WzyMhKCb47gBdWEGPo74iA `RoutineStmt`：声明、赋值、条件、三类循环、循环控制、返回与多列 `RETURN NEXT`、抛出与读取诊断、执行 SQL、强类型宿主操作、游标操作与事务控制。
+ZuKNJ4dDzD2_1mOTjoI7ag `RoutineOutput`：例程输出，包括无返回值、标量、记录、行集合，以及触发器返回的 `TriggerNew` 与 `TriggerOld`。触发器返回不再借用特殊文本。
+ZlvQvKhzy3EpdhN5dUvV4A `ExceptionWhen`：按 SQLSTATE 精确匹配、按两位错误类匹配、`AnyOf` 多条件匹配，或捕获其余条件。
+QuZxn9p_hds21EnUoyZCYw `Diagnostic`：SQLSTATE、消息与八项结构化字段，统一装箱以保持错误体积。
+67j395jPbFMkouIbAdJ_ug `RoutineExpr`：驱动控制流所需的常量、变量、宿主表达式、算术、比较与三值逻辑。
+-Zlj4LxgHRYJcW4cQbrayA `TriggerEventKind`：触发器事件谓词，分为 `Inserting`、`Updating` 与 `Deleting`；`UPDATING(column)` 通过 `HostOp::TriggerEvent` 的参数携带列名。
+DWorwFxwdSUaESOVNy-3aQ # 诊断
+iPtOlhR0t5bBJ9JYStkNBw `GET STACKED DIAGNOSTICS` 在活动处理器之外返回 `0Z002`；`SELECT ... INTO` 命中多行返回 `P0003`；`RAISE ... USING` 在运行时求值消息、详情、提示与对象字段，并覆盖静态条件。
+FcUF8rpwvNNPE2qHVv3KNQ # 运行模型
+19C4kAiAp9V52uDlDyC9bw 异常处理器在所在块的变量帧仍然有效时执行，因此可以读取块内局部变量。
+ZfktAtWyAbTTtqhICWxjSQ 循环按标签消费 `EXIT` 与 `CONTINUE`：无标签时只作用于最内层循环，带标签时逐层向外传递，直到找到同名循环。未被任何循环消费的控制流会报告标签未定义或循环外控制错误。
+f5UBioYnjdCeeffrFc5JZQ 游标读取严格匹配目标变量个数，长度不符直接报错，不会截断或补空。
+@README.md/en/VIhM31h1km2aeKqxS93qdA
+so3_eg_pHIdFyv_6iDJXzQ # anydb_sql_vm
+ZqQN33DY54xwlFHK0bbOlw A procedural control-flow and exception-handling virtual machine shared by PL/pgSQL, MariaDB PSM, and Oracle PL/SQL.
+oNKplYVV9uqNdR80iIBGeQ Variable frames, cursors, labeled loops, `EXIT`, `CONTINUE`, `RETURN`, and exception catching are all handled by this crate; actual SQL execution, transaction management, and storage access are left to the host. This crate therefore has no dependency on `db/*` or `pg/*`.
+ANunfrnZab0r7ccFvFEedg # Problems Solved
+vtXiqDdGe67gu8qOqOIFew The three procedural languages differ in syntax, yet their control-flow and exception semantics are largely the same. Once the common portion is extracted into a virtual machine, each language frontend only needs to compile source code into the same set of statements, eliminating the need to individually implement scoping, loop labels, and exception matching.
+chuYXfB1PfdE_QTkVw4REw # Interfaces
+1T3-nm9D-_fZKPPxcmvcbg `RoutineHostSpi`: the static host contract responsible for precompilation and execution planning, SQL execution, opening and closing cursors, evaluating host operations, savepoint and transaction control, notification delivery, and cooperative checkpoints. `eval_host_op` accepts a strongly typed `HostOp` with evaluated arguments and returns a single scalar; `exec_host_op` is used by statements with `OUT` parameters or batch collection results to return multiple values.
+gJZ4kVHZgx7AOGXaFzBnMA `HostOp`: a strongly typed enum for host operations covering SQL expressions, routine calls, `LIKE`, concatenation, message formatting, record field read/write, collection read/write and counting, batch collection, and trigger events. Operation types are no longer encoded into SQL text.
+Y0x3bVqGxfcw-CJfxVAdjw `HostExpr`: composed of a `HostOp` and argument expressions; the virtual machine first evaluates arguments on an iterative evaluation stack before invoking the host, so deep nesting does not consume native stack.
+Z7xdLdiINGLE4vVPD6doqw `RoutineCursorSpi`: provides column names, forward-only row fetch, and a read-row count; implemented by the host.
+_ETN6esOXcD4Tar-p_0SiA `VarScope` and `VarValue`: lexical scoping resolves variables from inner to outer scope, supporting frame nesting, constants, `NOT NULL`, name shadowing, and three value kinds (scalar, record, and array); records are addressed by declared field names, array indices start at 1; `RoutinePlace` represents a target composed of a variable, field, and index.
+30Li2V2hSblaU3ae4CLUig `DeclareStmt`: the declared name, `VarKind` (scalar, record, array), initial value, and constant and `NOT NULL` flags.
+CbSSx_A-gsOu2bILwJno0A `RoutineVm`: the interpreter that executes the statement tree and tracks whether the last read was a hit, the affected row count, and open cursors.
+rm_m0QcltNaq13_aT3EsUg `RoutineBlock`: a statement body plus a list of exception handlers.
+WzyMhKCb47gBdWEGPo74iA `RoutineStmt`: declarations, assignments, conditionals, three loop types, loop control, return and multi-column `RETURN NEXT`, exception raising and diagnostic reading, SQL execution, strongly typed host operations, cursor operations, and transaction control.
+ZuKNJ4dDzD2_1mOTjoI7ag `RoutineOutput`: routine output including no return value, scalar, record, row collection, and the `TriggerNew` and `TriggerOld` returned by triggers. Trigger return values no longer borrow special text.
+ZlvQvKhzy3EpdhN5dUvV4A `ExceptionWhen`: exact SQLSTATE match, two-digit error class match, `AnyOf` multi-condition match, or catch-all for remaining conditions.
+QuZxn9p_hds21EnUoyZCYw `Diagnostic`: SQLSTATE, message, and eight structured fields, uniformly boxed to keep error size constant.
+67j395jPbFMkouIbAdJ_ug `RoutineExpr`: constants, variables, host expressions, arithmetic, comparisons, and three-valued logic needed to drive control flow.
+-Zlj4LxgHRYJcW4cQbrayA `TriggerEventKind`: trigger event predicates, divided into `Inserting`, `Updating`, and `Deleting`; `UPDATING(column)` carries the column name via an argument of `HostOp::TriggerEvent`.
+DWorwFxwdSUaESOVNy-3aQ # Diagnostics
+iPtOlhR0t5bBJ9JYStkNBw `GET STACKED DIAGNOSTICS` outside an active handler returns `0Z002`; `SELECT ... INTO` matching multiple rows returns `P0003`; `RAISE ... USING` evaluates message, detail, hint, and object fields at runtime and overrides static conditions.
+FcUF8rpwvNNPE2qHVv3KNQ # Runtime Model
+19C4kAiAp9V52uDlDyC9bw Exception handlers execute while the variable frame of their enclosing block is still active, so they can read block-local variables.
+ZfktAtWyAbTTtqhICWxjSQ Loops consume `EXIT` and `CONTINUE` by label: an unlabeled control affects only the innermost loop, while a labeled one propagates outward level by level until a loop with the same label is found. Control flow not consumed by any loop reports an undefined-label or out-of-loop control error.
+f5UBioYnjdCeeffrFc5JZQ Cursor fetch strictly matches the number of target variables; a length mismatch is an immediate error with no truncation or NULL padding.

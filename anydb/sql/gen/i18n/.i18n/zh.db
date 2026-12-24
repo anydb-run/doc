@@ -1,0 +1,72 @@
+$CkfJmOGyvonbIdW4K1556A
+-wH1nRQI1FAg6Yuai-m0mA # anydb_gen
+4UTKb7qoLtkHnzy9IqVbGA PostgreSQL 19 的 SQL 生成器：把解析后的 AST 与执行计划反解析为合法 SQL，并输出客户端可用的 `EXPLAIN`。
+mH0K052WOpeosZ3neprhIQ 它解决两件事：系统函数与 `pg_dump` 需要稳定、可重新解析的定义文本；pgAdmin 4 的可视化执行计划需要严格的 PostgreSQL JSON 字段。
+P8qUKcexVXr5GVY9UuiKKg # 反解析
+4CnMBoyg4wVOdC4M7CgpxQ `deparse_sql` 解析并规范化一条语句，`deparse_expr_sql` 处理单个表达式。输出完整括号化、标识符按需加引号，内置函数补全 `pg_catalog.`，因此更换 `search_path` 后语义不变。数组子查询输出 `ARRAY(SELECT ...)`，`VALUES` 作为 FROM 项时加括号，`ON CONFLICT ... WHERE`、`DO SELECT FOR ...`、`RETURNING WITH (OLD AS ..., NEW AS ...)`、`WITH`、目标别名与 `FOR UPDATE/SHARE` 等子句都会保留。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+IeNWAnDiJcDyLt1XXLIMXA use anydb_gen::deparse_sql;
+jCEFIyehWcY7kKLSyGNWmw fn main() -> Result<(), anydb_gen::Error> {
+uGmBGenUIUimRhNfH9aG8A let sql = deparse_sql(
+4MnfxDkme1Cjt7N5_J9ofw "CREATE VIEW public.v AS SELECT a, b + 1 AS c FROM public.t WHERE a IS NOT NULL",
+2AhepWgH7LY4zC7eKVEe4Q assert!(sql.contains("public"));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+EAGdr1JsRWKitDPLqWIHRg 目录与约束等定义由目录元数据生成：
+dQqlmFz8SYh1KZCVp864yw `pg_get_expr`、`pg_get_viewdef`：解析存储表达式后重新输出。
+P6DKklgFdNO2a5_CWroTxg `pg_get_indexdef`：支持整条索引或单列。
+hQ3ViHRsDgj41z1jUUL0Ww `pg_get_constraintdef`：覆盖 `CHECK`、`NOT NULL` 与 `NOT ENFORCED`。
+HJq2pdOvaRBP5i_eyylw9A `pg_get_triggerdef`、`pg_get_functiondef`、`pg_get_ruledef`。
+RyqCf4X10eCOXSfM2jTW8Q `pg_get_partkeydef`、`pg_get_partbounddef`。
+emcYUqLGQAAe0AyTuPKtEw `quote_ident`、`quote_literal`、`format_type`。
+kLSJmUT5Y6kj48CYzrVRqA # 执行计划
+BN7AcQsTU-VIcigLwxQTNg `explain` 接受 `PlanRef`、选项、名称表与统计表，输出 Text 或 JSON。JSON 字段与 PostgreSQL 19 一致，包括 `"Plan"`、`"Node Type"`、`"Actual Total Time"`、`"Shared Hit Blocks"` 与 `"Plans"`，pgAdmin 4 直接发送 `FORMAT JSON, ANALYZE` 即可绘图。
+BOmG7tIea2riMinjvTrjag `ON CONFLICT` 节点输出真实的 `"Conflict Resolution"`（`NOTHING`、`UPDATE`、`SELECT` 或 `SELECT FOR ...`）；指定锁强度时另附 `"Conflict Lock Strength"`。
+t3vDtuNQAeR2YP_zVOXz6Q `MEMORY` 输出节点内存与规划内存，`SERIALIZE` 输出序列化开销，`TIKV` 在计划节点附加 `TiKvCoprocessorDAG`：算子链、Mode A 钳位 KeyRange、Region/Bucket 数、`CopCache`、`ReplicaRead`、`RcCheckTs`、`Paging`、`ScanDetailV2`、`LockResolver` 与 `ExecDetailsV2`。
+y8Xz8Lzv-oisSwaSjy0cEg 不支持的组合返回 SQLSTATE `0A000`，不会静默忽略；`FORMAT XML` 与 `FORMAT YAML` 目前同样返回 `0A000`。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+bAZXjIpKsHNVAfRLg4AAgw use anydb_gen::{ExplainOption, explain};
+Nq-dom56-jydR5FKE-GAHw use anydb_sql_dialect::PgDialect;
+EksN7c6isLFPli-Hs7UXdQ fn run(plan: &anydb_plan::PlanRef) -> Result<String, anydb_gen::Error> {
+XigXyKjHSj777P5uFssWTg let option_li = [
+YoFUlxYC6Rdf_5OxqNZibg (String::from("analyze"), String::from("true")),
+CrbeaH6bnYvLqM3n7rkjQw (String::from("format"), String::from("json")),
+3b4iy-1iDfybEE_xakpDiw let option = ExplainOption::from_option_li(&option_li)?;
+92n-0E1D-z18kMg75CHFVw explain::<PgDialect>(plan, &option, &(), &(), None)
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/en/CkfJmOGyvonbIdW4K1556A
+-wH1nRQI1FAg6Yuai-m0mA # anydb_gen
+4UTKb7qoLtkHnzy9IqVbGA SQL generator for PostgreSQL 19: deparses parsed ASTs and execution plans into valid SQL, and emits client-ready `EXPLAIN` output.
+mH0K052WOpeosZ3neprhIQ It addresses two needs: system functions and `pg_dump` require stable, reparseable definition text; pgAdmin 4's visual execution plans require strict PostgreSQL JSON fields.
+P8qUKcexVXr5GVY9UuiKKg # Deparsing
+4CnMBoyg4wVOdC4M7CgpxQ `deparse_sql` parses and normalizes a statement; `deparse_expr_sql` handles a single expression. Output is fully parenthesized, identifiers are quoted as needed, and built-in functions are qualified with `pg_catalog.` so semantics remain unchanged regardless of `search_path`. Array subqueries are emitted as `ARRAY(SELECT ...)`; `VALUES` as a FROM item is parenthesized. Clauses such as `ON CONFLICT ... WHERE`, `DO SELECT FOR ...`, `RETURNING WITH (OLD AS ..., NEW AS ...)`, `WITH`, target aliases, and `FOR UPDATE/SHARE` are all retained.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+IeNWAnDiJcDyLt1XXLIMXA use anydb_gen::deparse_sql;
+jCEFIyehWcY7kKLSyGNWmw fn main() -> Result<(), anydb_gen::Error> {
+uGmBGenUIUimRhNfH9aG8A let sql = deparse_sql(
+4MnfxDkme1Cjt7N5_J9ofw "CREATE VIEW public.v AS SELECT a, b + 1 AS c FROM public.t WHERE a IS NOT NULL",
+2AhepWgH7LY4zC7eKVEe4Q assert!(sql.contains("public"));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+EAGdr1JsRWKitDPLqWIHRg Definitions for catalogs, constraints, and similar objects are generated from catalog metadata:
+dQqlmFz8SYh1KZCVp864yw `pg_get_expr`, `pg_get_viewdef`: re-emit stored expressions after parsing.
+P6DKklgFdNO2a5_CWroTxg `pg_get_indexdef`: supports either the full index or a single column.
+hQ3ViHRsDgj41z1jUUL0Ww `pg_get_constraintdef`: covers `CHECK`, `NOT NULL`, and `NOT ENFORCED`.
+HJq2pdOvaRBP5i_eyylw9A `pg_get_triggerdef`, `pg_get_functiondef`, `pg_get_ruledef`.
+RyqCf4X10eCOXSfM2jTW8Q `pg_get_partkeydef`, `pg_get_partbounddef`.
+emcYUqLGQAAe0AyTuPKtEw `quote_ident`, `quote_literal`, `format_type`.
+kLSJmUT5Y6kj48CYzrVRqA # Execution Plans
+BN7AcQsTU-VIcigLwxQTNg `explain` accepts a `PlanRef`, options, a name table, and a stats table, and outputs Text or JSON. The JSON fields match PostgreSQL 19, including `"Plan"`, `"Node Type"`, `"Actual Total Time"`, `"Shared Hit Blocks"`, and `"Plans"`; pgAdmin 4 can send `FORMAT JSON, ANALYZE` directly to render plans.
+BOmG7tIea2riMinjvTrjag `ON CONFLICT` nodes emit the actual `"Conflict Resolution"` value (`NOTHING`, `UPDATE`, `SELECT`, or `SELECT FOR ...`); when a lock strength is specified, `"Conflict Lock Strength"` is included as well.
+t3vDtuNQAeR2YP_zVOXz6Q `MEMORY` reports node memory and planner memory; `SERIALIZE` reports serialization overhead; `TIKV` attaches a `TiKvCoprocessorDAG` to plan nodes: operator chain, Mode A clamped KeyRange, Region/Bucket counts, `CopCache`, `ReplicaRead`, `RcCheckTs`, `Paging`, `ScanDetailV2`, `LockResolver`, and `ExecDetailsV2`.
+y8Xz8Lzv-oisSwaSjy0cEg Unsupported combinations return SQLSTATE `0A000` rather than being silently ignored; `FORMAT XML` and `FORMAT YAML` likewise return `0A000` for now.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+bAZXjIpKsHNVAfRLg4AAgw use anydb_gen::{ExplainOption, explain};
+Nq-dom56-jydR5FKE-GAHw use anydb_sql_dialect::PgDialect;
+EksN7c6isLFPli-Hs7UXdQ fn run(plan: &anydb_plan::PlanRef) -> Result<String, anydb_gen::Error> {
+XigXyKjHSj777P5uFssWTg let option_li = [
+YoFUlxYC6Rdf_5OxqNZibg (String::from("analyze"), String::from("true")),
+CrbeaH6bnYvLqM3n7rkjQw (String::from("format"), String::from("json")),
+3b4iy-1iDfybEE_xakpDiw let option = ExplainOption::from_option_li(&option_li)?;
+92n-0E1D-z18kMg75CHFVw explain::<PgDialect>(plan, &option, &(), &(), None)
+j9puHgaNvpb1sY_XsgqlVw ```

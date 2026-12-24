@@ -1,0 +1,1 @@
+# Replikácia AnyDB s MariaDB

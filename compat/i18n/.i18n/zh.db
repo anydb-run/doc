@@ -1,0 +1,18 @@
+$hauL9-i-bCxDFNIC13g_AQ
+baYG0tivtMLgRWf0BZf65A # AnyDB 兼容性测试套件
+eDJmGAK79WbJTyb8glGM7g AnyDB 多协议（PostgreSQL 19 / MariaDB 11.8 / Oracle IvorySQL / Valkey 8.1+）兼容性评测、上游测试集语法转换脚本与主流开源应用/管理工具无头端到端验证仓库。
+wbK7q808AhzdWQWenXMOBw # 目录结构
+0E2mYtdAFMooT1INCWjzuw `pg/`：PostgreSQL 19 错误码同步、语法回归转换器、`pgadmin_e2e`、`pg/app/miniflux` 应用端到端验证与独立 `pg/regress` crate
+rnYLJtw3KXSKTF24f5ElnQ `mariadb/`：MariaDB 11.8 MTR 测试转换与 PHP/Node/Go/phpMyAdmin 兼容套件
+ArPC_sT4NpMvz0Wv5BMJfw `oracle/`：IvorySQL 回归集、Oracle 数据字典与 JVM/Python/DBeaver 兼容套件
+MLC7vKOREA6Q8BBOwk54cA `valkey/`：Valkey Tcl 测试转换与 BullMQ/asynq/Redisson/RedisInsight 套件
+AJ05oJg3r0sOJ7WGBx_6wg 上游参考与竞品只读源码清单由同级 [ref](https://atomgit.com/anydb/ref) 仓库独立维护（如 `../ref/protocol/postgres`）
+@README.md/en/hauL9-i-bCxDFNIC13g_AQ
+baYG0tivtMLgRWf0BZf65A # AnyDB Compatibility Test Suite
+eDJmGAK79WbJTyb8glGM7g AnyDB multi-protocol (PostgreSQL 19 / MariaDB 11.8 / Oracle IvorySQL / Valkey 8.1+) compatibility evaluation, upstream test suite syntax conversion scripts, and headless end-to-end verification repository for mainstream open-source applications and management tools.
+wbK7q808AhzdWQWenXMOBw # Directory Structure
+0E2mYtdAFMooT1INCWjzuw `pg/`: PostgreSQL 19 error code synchronization, syntax regression converter, `pgadmin_e2e`, `pg/app/miniflux` application end-to-end verification, and standalone `pg/regress` crate
+rnYLJtw3KXSKTF24f5ElnQ `mariadb/`: MariaDB 11.8 MTR test conversion and PHP/Node/Go/phpMyAdmin compatibility suite
+ArPC_sT4NpMvz0Wv5BMJfw `oracle/`: IvorySQL regression suite, Oracle data dictionary, and JVM/Python/DBeaver compatibility suite
+MLC7vKOREA6Q8BBOwk54cA `valkey/`: Valkey Tcl test conversion and BullMQ/asynq/Redisson/RedisInsight suite
+AJ05oJg3r0sOJ7WGBx_6wg Upstream references and read-only source listings of competing products are independently maintained in the peer [ref](https://atomgit.com/anydb/ref) repository (e.g., `../ref/protocol/postgres`)

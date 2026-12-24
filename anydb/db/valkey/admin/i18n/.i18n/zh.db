@@ -1,0 +1,32 @@
+$Qwq6TeXTCceSqBPsKhlqhQ
+ChZ-QUoj65WSCp2TYptq_w # AnyDB 管理命令协议
+DTjXM8HwtQYqJHDnEx_jWw [Valkey 服务端](https://atomgit.com/anydb/anydb/tree/main/db/valkey/server)和 [Rust 管理接口](https://atomgit.com/anydb/anydb/tree/main/app/admin/api)共用命令名和用量键。平台在系统入口的逻辑库 0 执行管理命令。业务端口不能通过切库获取管理权限。
+xp2vV2xBjZl-g_Bw2LG1ZA # 组织
+nMJbtX6QNpxjjwwZ1PHQZA `ANYDB.ORG.ENSURE <来源> <绑定>` 幂等创建组织，返回引擎组织号。
+GNSCyYCq89ScWyHCNuWLsQ `ANYDB.ORG.GET <来源> <绑定>` 查询绑定，未绑定返回空。停用期间仍返回原组织号。查询不会创建或恢复组织。
+dJgFabY2_E3fKsUT2UiS-g `ANYDB.ORG.STOP <来源> <绑定>` 停用整个组织。返回组织号表示状态已提交，旧连接由各节点接收通知后处理。
+rMtwqJKSkK6Y8qaz8DhODg `ANYDB.ORG.RESUME <来源> <绑定>` 恢复组织访问。角色、授权和用量保持不变。
+DzEbkbBGh09EnHdE-GYCGg 按命令授权时分别授予 `ANYDB.ORG.STOP` 和 `ANYDB.ORG.RESUME`。
+KAyBNHA3Wn1XQFDE48q3QA # 数据库
+3PtFCWiFhTJ5kDk6rsOMdA `ANYDB.DB.CREATE <来源> <绑定> <空间> <票号> pg|valkey <展示名> <校验串>` 创建数据库及默认用户。空间号可为 0，其余编号为正整数。PostgreSQL 使用 SCRAM-SHA-256 校验串，Valkey 使用密码 SHA-256 的小写十六进制文本。
+yLYhDVpByMump5q2Bjd5YA `ANYDB.DB.GET <来源> <绑定> <空间> <票号>` 读取历史开通回执。未知绑定返回 `NOORG`，缺票返回空，未发布返回 `TRYAGAIN`，命中停用组织或禁用引擎返回 `NOPERM`。查询只读，不创建、不恢复组织、不重发登录，也不恢复已撤销登录。恢复开通时按原参数重试创建。
+qe1XAd2ZvsMFQDFsbGpLIg 成功回执依次为来源号、绑定号、空间号、票号、组织号、库号、用户号、角色号、引擎、展示名、组织路由名和登录名。编号全部按十进制文本传输。
+iEzryJnai2RSC6akUxa4RQ # 用量
+Eix7OJQMjlj13TzQ_HLjOw `ANYDB.USAGE.DB <年月> <引擎> <库号>` 和 `ANYDB.USAGE.USER <年月> <引擎> <库号> <用户号>` 在用量入口按只读登录解析组织，再执行普通哈希读取权限检查。
+g4YpBoxGlccO5NsbQS1BLQ `usage_key(81, 202612, None)` 返回 `usage:81:202612`，指定 `Some(7)` 时追加 `:user:7`。月份按 UTC 计算。
+@README.md/en/Qwq6TeXTCceSqBPsKhlqhQ
+ChZ-QUoj65WSCp2TYptq_w # AnyDB Management Command Protocol
+DTjXM8HwtQYqJHDnEx_jWw The [Valkey server](https://atomgit.com/anydb/anydb/tree/main/db/valkey/server) and the [Rust management API](https://atomgit.com/anydb/anydb/tree/main/app/admin/api) share command names and usage keys. The platform executes management commands in logical database 0 at the system entry point. Application ports cannot obtain administrative privileges by switching databases.
+xp2vV2xBjZl-g_Bw2LG1ZA # Organization
+nMJbtX6QNpxjjwwZ1PHQZA `ANYDB.ORG.ENSURE <source> <binding>` idempotently creates an organization and returns the organization ID assigned by the engine.
+GNSCyYCq89ScWyHCNuWLsQ `ANYDB.ORG.GET <source> <binding>` queries the binding and returns an empty value if no binding exists. While the organization is deactivated, it still returns the original organization ID. The query does not create or restore an organization.
+dJgFabY2_E3fKsUT2UiS-g `ANYDB.ORG.STOP <source> <binding>` deactivates the entire organization. A returned organization ID indicates that the state change has been submitted; existing connections are handled by each node after it receives the notification.
+rMtwqJKSkK6Y8qaz8DhODg `ANYDB.ORG.RESUME <source> <binding>` restores access to the organization. Roles, grants, and usage remain unchanged.
+DzEbkbBGh09EnHdE-GYCGg When granting permissions by command, grant `ANYDB.ORG.STOP` and `ANYDB.ORG.RESUME` separately.
+KAyBNHA3Wn1XQFDE48q3QA # Database
+3PtFCWiFhTJ5kDk6rsOMdA `ANYDB.DB.CREATE <source> <binding> <space> <ticket> pg|valkey <display_name> <verifier>` creates a database and its default user. The space ID may be 0; all other IDs must be positive integers. PostgreSQL uses a SCRAM-SHA-256 verifier, while Valkey uses the lowercase hexadecimal representation of the password's SHA-256 hash.
+yLYhDVpByMump5q2Bjd5YA `ANYDB.DB.GET <source> <binding> <space> <ticket>` reads a historical provisioning receipt. An unknown binding returns `NOORG`, a missing ticket returns an empty value, an unpublished receipt returns `TRYAGAIN`, and a deactivated organization or disabled engine returns `NOPERM`. The query is read-only: it does not create or restore an organization, resend login credentials, or restore revoked login credentials. To resume provisioning, retry creation with the original parameters.
+qe1XAd2ZvsMFQDFsbGpLIg A successful receipt contains, in order, the source ID, binding ID, space ID, ticket ID, organization ID, database ID, user ID, role ID, engine, display name, organization routing name, and login name. All IDs are transmitted as decimal strings.
+iEzryJnai2RSC6akUxa4RQ # Usage
+Eix7OJQMjlj13TzQ_HLjOw `ANYDB.USAGE.DB <year_month> <engine> <database_id>` and `ANYDB.USAGE.USER <year_month> <engine> <database_id> <user_id>` resolve the organization using a read-only login at the usage entry point, then perform the standard hash read permission check.
+g4YpBoxGlccO5NsbQS1BLQ `usage_key(81, 202612, None)` returns `usage:81:202612`; when `Some(7)` is specified, `:user:7` is appended. The month is calculated in UTC.

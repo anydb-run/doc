@@ -1,0 +1,1 @@
+# Any Oracle database error

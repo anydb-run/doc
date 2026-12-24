@@ -1,0 +1,747 @@
+$Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ 面向多协议引擎的静态分派 SPI 契约层（全程 `!Send` 与 RPITIT，零 `dyn` 虚表与跨线程锁）。
+HwJp4-JnHmukN00JenI7Gw # 契约划分
+J93yC7jxGvoc7F201WD0Fw 身份认证与连接准入 (`auth`)：`EngineLoginReq` 统一提取 TLS SNI、`org` 启动参数与 `user@org`；`EngineAuthSpi` 与线性 `ConnLease` 管控组织/库/角色三层连接配额。
+ASNO5St9egcqcc0WN1SFDg 会话生命周期与连接脱水 (`session`)：`IdleSessionSpi` 与 `EngineSessionSpi` 规范连接脱水停放、恢复、四级超时中止与单核 `UsageSlice` 采样。
+cV-5NSs3u4oMno7nex_ovg 共享变更流与防回环 (`cdc`)：`CdcOrigin`、`LogicalMutation`、`LogicalBatch` 与 `ReplSourceSpi` / `ReplSinkSpi` 统一四引擎逻辑复制入站与出站边界。
+raiWdFsfVpzuc6vlZWo5iA SaaS 计量汇流 (`metering`)：`UsageSinkSpi` 承接各工作核发出的分引擎、分组织、分库、分角色增量账单切片。
+v7WlaPdDZjYv1PbwvwF9UQ 引擎装配 (`module`)：`EngineModuleSpi` 以编译期关联类型将不同协议端口与 Keyspace 视图静态装配到运行拓扑。
+@README.md/en/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Static dispatch SPI contract layer for multi-protocol engines (fully `!Send` with RPITIT, zero `dyn` vtables and cross-thread locks).
+HwJp4-JnHmukN00JenI7Gw # Contract Division
+J93yC7jxGvoc7F201WD0Fw Identity Authentication and Connection Admission (`auth`): `EngineLoginReq` uniformly extracts TLS SNI, the `org` startup parameter, and `user@org`; `EngineAuthSpi` and linear `ConnLease` manage connection quotas across three levels: organization, database, and role.
+ASNO5St9egcqcc0WN1SFDg Session lifecycle and connection dehydration (`session`): `IdleSessionSpi` and `EngineSessionSpi` standardize connection dehydration and parking, resumption, four-level timeout abort, and single-core `UsageSlice` sampling.
+cV-5NSs3u4oMno7nex_ovg Shared change stream and loop prevention (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch`, and `ReplSourceSpi` / `ReplSinkSpi` unify inbound and outbound logical replication boundaries across the four engines.
+raiWdFsfVpzuc6vlZWo5iA SaaS Metering Aggregation (`metering`): `UsageSinkSpi` receives incremental billing slices emitted by each worker core, segmented by engine, organization, database, and role.
+v7WlaPdDZjYv1PbwvwF9UQ Engine assembly (`module`): `EngineModuleSpi` statically wires different protocol ports and Keyspace views into the runtime topology via compile-time associated types.
+@README.md/uz/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Ko'p protokoll dvigatellari uchun statik jo'natish SPI shartnomasi qatlami (butunlay `!Send` va RPITIT, nol `dyn` virtual jadval va traddlararo qulflar).
+HwJp4-JnHmukN00JenI7Gw # Shartnoma bo'limlari
+J93yC7jxGvoc7F201WD0Fw Avtodastlash va ulanishga kirish (`auth`): `EngineLoginReq` TLS SNI, `org` ishga tushirish parametrini va `user@org` ni birlashtirib olib keladi; `EngineAuthSpi` va chiziqli `ConnLease` tashkilot/ma'lumotlar bazasi/rol uch qatlamli ulanish kvotalarini boshqaradi.
+ASNO5St9egcqcc0WN1SFDg Sessiya hayot sikli va ulanish dehidratsiyasi (`session`): `IdleSessionSpi` va `EngineSessionSpi` ulanish dehidratsiya holatida to'xtatish, qayta tiklash, to'rt bosqichli vaqt o'tishi bekor qilish va yadro `UsageSlice` namunalashni standartlashtiradi.
+cV-5NSs3u4oMno7nex_ovg Ummumiy o'zgarish oqimi va halqa chiqishdan himoya (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` va `ReplSourceSpi` / `ReplSinkSpi` to'rt dvigatel logik nusxalanish kirish va chiqish chegaralarini birlashtiradi.
+raiWdFsfVpzuc6vlZWo5iA SaaS hisob-kitob va oqim birlashtirish (`metering`): `UsageSinkSpi` har bir ish yadrosi tomonidan yuborilgan dvigatel, tashkilot, ma'lumotlar bazasi va rol bo'yicha inkremental hisob qismlarini qabul qiladi.
+v7WlaPdDZjYv1PbwvwF9UQ Dvigatel yig'ish (`module`): `EngineModuleSpi` kompilyatsiya davridagi bog'liq turlar orqali turli protokol portlari va Keyspace ko'rinishlarini statik ravishda ishchi topologiyaga yig'adi.
+@README.md/hu/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Több protokollú motorok statikus dispatch-ú SPI szerződési rétege (a teljes réteg `!Send` és RPITIT; nulla `dyn` vtabla és szálközi lock).
+HwJp4-JnHmukN00JenI7Gw # Szerződésfelosztás
+J93yC7jxGvoc7F201WD0Fw Hitelesítés és kapcsolatengedélyezés (`auth`): az `EngineLoginReq` egységesen kiolvassa a TLS SNI-t, az `org` indítási paramétert és a `user@org`-t; az `EngineAuthSpi` és a lineáris `ConnLease` az org/adatbázis/szerep három szintű kapcsolatkvótákat szabályozza.
+ASNO5St9egcqcc0WN1SFDg Munkamenet-életciklus és kapcsolat-dehidratáció (`session`): az `IdleSessionSpi` és az `EngineSessionSpi` a kapcsolat-dehidratációs parkolást, helyreállítást, négy szintű timeout-abortot és az egy magos `UsageSlice`-mintavételezést definiálja.
+cV-5NSs3u4oMno7nex_ovg Megosztott változási adatfolyam és hurok-megelőzés (`cdc`): a `CdcOrigin`, a `LogicalMutation`, a `LogicalBatch` és a `ReplSourceSpi` / `ReplSinkSpi` a négy motor logikai replikációjának bejövő és kimenő határait egységesíti.
+raiWdFsfVpzuc6vlZWo5iA SaaS mérési aggregáció (`metering`): a `UsageSinkSpi` fogadja a munkamagok által kibocsátott motoronkénti, org-onkénti, adatbázisonkénti és szerepenkénti inkrementális számlázási szeleteket.
+v7WlaPdDZjYv1PbwvwF9UQ Motor-komponálás (`module`): az `EngineModuleSpi` fordítási idejű asszociált típusokkal statikusan komponálja a különböző protokollportokat és Keyspace-nézeteket a futási topo-be.
+@README.md/pa/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ ਮਲਟੀ-ਪ੍ਰੋਟੋਕੋਲ ਇੰਜਣਾਂ ਲਈ ਸਟੈਟਿਕ ਡਿਸਪੈਚ SPI ਕੰਟਰੈਕਟ ਪਰਤਾ (ਹਰ ਥਾਂ `!Send` ਤੇ RPITIT, ਜ਼ੀਰੋ `dyn` ਵਾਰਟੂਅਲ ਟੇਬਲ ਤੇ ਕ੍ਰਾਸ-ਥ੍ਰੈਡ ਲੌਕ)।
+HwJp4-JnHmukN00JenI7Gw # ਕੰਟਰੈਕਟ ਵੰਡ
+J93yC7jxGvoc7F201WD0Fw ਪਛਾਣ ਪ੍ਰਮਾਣਿਕੀਕਰਨ ਤੇ ਕਨੈਕਸ਼ਨ ਪ੍ਰਵੇਸ਼ (`auth`): `EngineLoginReq` ਦੁਆਰਾ TLS SNI, `org` ਸਟਾਰਟਅੱਪ ਪੈਰਾਮੀਟਰ ਤੇ `user@org` ਇਕਸਾਰ ਤੌਰ 'ਤੇ ਖਿੱਚੇ ਜਾਂਦੇ ਹਨ; `EngineAuthSpi` ਤੇ ਰੇਖਿਕ `ConnLease` ਸੰਗਠਨ/ਡੈਟਾਬੇਸ/ਰੋਲ ਤਿੰਨ ਪਰਤਿਆਂ ਦੇ ਕਨੈਕਸ਼ਨ ਕੁਓਟਾ ਨੂੰ ਨਿਯੰਤ੍ਰਿਤ ਕਰਦੇ ਹਨ।
+ASNO5St9egcqcc0WN1SFDg ਸੈਸ਼ਨ ਲਾਈਫ਼ਸਿਕਲ ਤੇ ਕਨੈਕਸ਼ਨ ਡੀਹਾਈਡ੍ਰੇਸ਼ਨ (`session`): `IdleSessionSpi` ਤੇ `EngineSessionSpi` ਕਨੈਕਸ਼ਨ ਡੀਹਾਈਡ੍ਰੇਸ਼ਨ ਪਾਰਕਿੰਗ, ਰਿਕਵਰੀ, ਚਾਰ-ਸਥਰ ਟਾਈਮਆਊਟ ਅਬਾਰਸ਼ਨ ਤੇ ਸਿੰਗਲ-ਕੋਰ `UsageSlice` ਸੈਂਪਲਿੰਗ ਦੀ ਖੇਪ ਧਾਰਦੇ ਹਨ।
+cV-5NSs3u4oMno7nex_ovg ਸਾਂਝੀ ਚੇਂਜ ਸਟ੍ਰੀਮ ਤੇ ਐਂਟੀ-ਲੂਪਬੈਕ (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` ਤੇ `ReplSourceSpi` / `ReplSinkSpi` ਚਾਰ ਇੰਜਣਾਂ ਦੀ ਲੋਜਿਕਲ ਰਿਪਲੀਕੇਸ਼ਨ ਦੇ ਇਨਬਾਊਂਡ ਤੇ ਆਊਟਬਾਊਂਡ ਸੀਮਾਵਾਂ ਨੂੰ ਇਕਸਾਰ ਕਰਦੇ ਹਨ।
+raiWdFsfVpzuc6vlZWo5iA SaaS ਮੀਟਰਿੰਗ ਏਗਰਿਗੇਸ਼ਨ (`metering`): `UsageSinkSpi` ਹਰ ਵਰਕਿੰਗ ਕੋਰ ਤੋਂ ਭੇਜੇ ਫੈਗਧੇ ਇੰਜਣ-ਵਿਹਾਰ, ਸੰਗਠਨ-ਵਿਹਾਰ, ਡੈਟਾਬੇਸ-ਵਿਹਾਰ, ਰੋਲ-ਵਿਹਾਰ ਵਾਧਾਵੀ ਬਿੱਲ ਸਲਾਈਸ ਭੇਰਦਾ ਹੈ।
+v7WlaPdDZjYv1PbwvwF9UQ ਇੰਜਣ ਅਸੈਂਬਲੀ (`module`): `EngineModuleSpi` ਕੰਪਾਈਲ-ਟਾਈਮ ਰਿਲੇਟਡ ਟਾਈਪਾਂ ਰਾਹੀਂ ਵੱਖ-ਵੱਖ ਪ੍ਰੋਟੋਕੋਲ ਪੋਰਟ ਤੇ Keyspace ਵਿਊਵ ਨੂੰ ਰਨਟਾਈਮ ਟੋਪੋਲੋਜੀ ਵਿੱਚ ਸਟੈਟਿਕ ਤੌਰ 'ਤੇ ਜੋੜਦਾ ਹੈ।
+@README.md/te/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ బహు-ప్రొటోకాల్ ఇంజిన్‌లకు స్టాటిక్ డిస్పాచ్ SPI ఒప్పంద స్థరం (అంతటా `!Send` మరియు RPITIT, శూన్య `dyn` విర్చువల్ టేబుల్లు మరియు క్రాస్-థ్రెడ్ లాకులు).
+HwJp4-JnHmukN00JenI7Gw # ఒప్పంద విభజన
+J93yC7jxGvoc7F201WD0Fw గుర్తం ధృవీకరణ మరియు కనెక్షన్ ప్రవేశం (`auth`): `EngineLoginReq` TLS SNI, `org` స్టార్ట్-అప్ పరామితి మరియు `user@org` ను ఓకీకృతంగా సేకరిస్తుంది; `EngineAuthSpi` మరియు లీనియర్ `ConnLease` ఆర్గనైజేషన్/డేటాబేస్/రోల్ మూడు స్థరాల కనెక్షన్ కోటాను నియంత్రిస్తాయి.
+ASNO5St9egcqcc0WN1SFDg సెషన్ జీవిత చక్్రం మరియు కనెక్షన్ డీహైడ్రేషన్ (`session`): `IdleSessionSpi` మరియు `EngineSessionSpi` కనెక్షన్ డీహైడ్రేషన్ పార్కింగ్, పునరుద్ధరణ, నాలుగు స్థరాల టైమ్-అవుట్ నిలిపివేత మరియు ఏక-కర్ణ `UsageSlice` నమూనా సంపాదనను నిర్దేశిస్తాయి.
+cV-5NSs3u4oMno7nex_ovg పంచుకునే మార్పు ప్రవాహం మరియు వృత్త నివారణ (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` మరియు `ReplSourceSpi` / `ReplSinkSpi` నాలుగు ఇంజిన్‌ల లాజికల్ రీప్లికేషన్ ఇన్‌బౌండ్ మరియు అవుట్‌బౌండ్ సరిహద్వులను ఓకీకృతంగా నిర్వహిస్తాయి.
+raiWdFsfVpzuc6vlZWo5iA SaaS మిటరింగ్ కాన్వర్జెన్స్ (`metering`): `UsageSinkSpi` వివిధ వర్క్ కోర్లు పంపే ఇంజన్-వైశిస్ట్యం, ఆర్గనైజేషన్-వైశిస్ట్యం, డేటాబేస్-వైశిస్ట్యం, రోల్-వైశిస్ట్యం ఇంక్రిమెంటల్ బిలింగ్ స్లైస్‌లను స్వీకరిస్తుంది.
+v7WlaPdDZjYv1PbwvwF9UQ ఇంజిన్ అసెంబ్లీ (`module`): `EngineModuleSpi` కంపైల్-టైమ్ అసోసియేటెడ్ టైపుల ద్వారా వివిధ ప్రొటోకాల్ పోర్టులు మరియు Keyspace వీవులను రన్న్టైమ్ టాపాలజీకి స్టాటిక్‌గా అసెంబుల్ చేస్తుంది.
+@README.md/ur/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ کثیر پروٹوکول انجنوں کے لیے اسٹاتک ڈسپیچ SPI معاہدہ تہہ (مکمل `!Send` اور RPITIT، صفر `dyn` وائرل ٹیبل اور کراس تھریڈ قفل)۔
+HwJp4-JnHmukN00JenI7Gw # معاہدے کی تقسیم
+J93yC7jxGvoc7F201WD0Fw شناختی تصدیق اور کنکشن رسائی (`auth`)：`EngineLoginReq`، TLS SNI، `org` اسٹارٹ اپ پیرامیٹر اور `user@org` کو یکجا اخذ کرتا ہے؛ `EngineAuthSpi` اور لینیئر `ConnLease` تنظیم/ڈیٹا بیس/کردار کی تینہہ کنکشن کوٹہ کی نگرانی کرتے ہیں۔
+ASNO5St9egcqcc0WN1SFDg سیشن دورِ حیات اور کنکشن ڈی ہائیڈریشن (`session`)：`IdleSessionSpi` اور `EngineSessionSpi` کنکشن ڈی ہائیڈریشن پارکنگ، بحالی، چار سطحی ٹائم آؤٹ خاتمے اور سنگل کور `UsageSlice` نمونہ گیری کے ضابطے مرتب کرتے ہیں۔
+cV-5NSs3u4oMno7nex_ovg مشترکہ تبدیلی بہاؤ اور لوپ روک تھام (`cdc`)：`CdcOrigin`، `LogicalMutation`، `LogicalBatch` اور `ReplSourceSpi` / `ReplSinkSpi` چاروں انجنوں کی منطقی نقل کے ان باؤنڈ اور آؤٹ باؤنڈ بارڈرز کو یکجا کرتے ہیں۔
+raiWdFsfVpzuc6vlZWo5iA SaaS میٹرنگ انضمام (`metering`)：`UsageSinkSpi` ہر ورک کور سے خارج ہونے والے فی انجن، فی تنظیم، فی ڈیٹا بیس، فی کردار اضافی بل سلائسز کو سنبھالتا ہے۔
+v7WlaPdDZjYv1PbwvwF9UQ انجن اسمبلنگ (`module`)：`EngineModuleSpi` کمپائل ٹائم متعلقہ اقسام کے ذریعے مختلف پروٹوکول پورٹس اور Keyspace ویوز کو رن ٹائم ٹوپولوجی میں اسٹاتک طور پر اسمبل کرتا ہے۔
+@README.md/az/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Çoxprotokollu mühərriklər üçün statik təyinat SPI müqavilə təbəqəsi (tam `!Send` və RPITIT, sıfır `dyn` virtual cədvəl və cross-thread qabanı).
+HwJp4-JnHmukN00JenI7Gw # Müqavilə bölünməsi
+J93yC7jxGvoc7F201WD0Fw İstifadəçi kimliyinin təsdiqlənməsi və bağlantı icazəsi (`auth`): `EngineLoginReq` TLS SNI, `org` başlanğıc parametrləri və `user@org`-nun birləşdirilmiş şəkildə əldə edilməsini təmin edir; `EngineAuthSpi` və xətti `ConnLease` orqan / verilənlər bəzası / rol üçün üçmərtəbəli bağlantı kvotalarını idarə edir.
+ASNO5St9egcqcc0WN1SFDg Sesiya ömür dövrü və bağlantının susuzlaşdırılması (`session`): `IdleSessionSpi` və `EngineSessionSpi` bağlantının susuzlaşdırılma saxlanması, bərpası, dördmərtəbəli zaman aşımı dayandırılması və tək çekirdekli `UsageSlice` nümunə götürməsini müəyyən edir.
+cV-5NSs3u4oMno7nex_ovg Ortaq dəyişiklik axını və dövr qarşısının alınması (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` və `ReplSourceSpi` / `ReplSinkSpi` dörd mühərrikin loji replikasiya girişi və çıxış sərhədlərini birləşdirir.
+raiWdFsfVpzuc6vlZWo5iA SaaS ölçmə birliyi (`metering`): `UsageSinkSpi` hər işləyən çekirdekdən gələn mühərrik, orqan, verilənlər bəzası və rol üzrə artım faturası dilimlərini qəbul edir.
+v7WlaPdDZjYv1PbwvwF9UQ Mühərrik quraşdırılması (`module`): `EngineModuleSpi` kompilyasiya dövründəki assosiasiya olunmuş tiplərlə fərqli protokol portlarını və Keyspace görünüşlərini statik şəkildə işləmə topologiyasına quraşdırır.
+@README.md/ka/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ მრავალპროტოკოლოვანი ძრავების სტატიკური დისპატჩის SPI კონტრაქტული ფენა (მთლიანად `!Send` და RPITIT, ნულოვანი `dyn` ვირტუალური ცხრილი და მრავალმძივო ლოკები).
+HwJp4-JnHmukN00JenI7Gw # კონტრაქტული დაყოფა
+J93yC7jxGvoc7F201WD0Fw იდენტურობის ავთენტიფიკაცია და კავშირის მიღება (`auth`): `EngineLoginReq` გაერთიანებულად ამოიღებს TLS SNI-ს, `org` გაშვების პარამეტრს და `user@org`-ს; `EngineAuthSpi` და ხაზოვანი `ConnLease` ახშირავს ორგანიზაცია/ბაზა/როლი სამდონიურ კავშირის კვოტებს.
+ASNO5St9egcqcc0WN1SFDg სესიის ციკლი და კავშირის დეჰიდრატაცია (`session`): `IdleSessionSpi` და `EngineSessionSpi` სტანდარტიზებს კავშირის დეჰიდრატაციის პარკირებას, აღდგენას, ოთხდონიანი გადაზომვის შეწყვეტას და ერთმძივო `UsageSlice` ჩამოწერას.
+cV-5NSs3u4oMno7nex_ovg გაზიარებული ცვლილების ნაკადი და ციკლის თავიდან აგდება (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` და `ReplSourceSpi` / `ReplSinkSpi` გაერთიანებს ოთხ ძრავის ლოგიკური რეპლიკაციის შემოსვლისა და გამოსვლის საზღვრებს.
+raiWdFsfVpzuc6vlZWo5iA SaaS გაზომვის კონვერგენცია (`metering`): `UsageSinkSpi` იღებს ყოველი სამუშაო ბირთვისგან გამოგზავნილ, ძრავებით, ორგანიზაციებით, ბაზებითა და როლები ჯაჭვში გაყოფილ ინკრემენტულ ბილინგის დოზებს.
+v7WlaPdDZjYv1PbwvwF9UQ ძრავის შეკრება (`module`): `EngineModuleSpi` კომპილაციის დროის აკუირებული ტიპებით სტატიკურად აწყობს სხვადასხვა პროტოკოლის პორტსა და Keyspace ხედვას რუნირების ტოპოლოგიაში.
+@README.md/gl/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Capa de contratos SPI de despachamento estático para motores multiprotocolo (senpre `!Send` e RPITIT, sen táboas virtuais de `dyn` nin bloqueos entre fíos).
+HwJp4-JnHmukN00JenI7Gw # División dos contratos
+J93yC7jxGvoc7F201WD0Fw Autenticación e admisión de conexións (`auth`): `EngineLoginReq` extrae dun xeito unificado o SNI de TLS, o parámetro de arranque `org` e `user@org`; `EngineAuthSpi` e o liñal `ConnLease` xestionan as cotas de conexións nas tres capas: organización, base de datos e papel.
+ASNO5St9egcqcc0WN1SFDg Ciclo de vida das sesións e deshidratación de conexións (`session`): `IdleSessionSpi` e `EngineSessionSpi` establecen as normas para o estacionamento e a recuperación por deshidratación de conexións, a cancelación por tempo agardado en catro niveis e o mestreo de `UsageSlice` nun só núcleo.
+cV-5NSs3u4oMno7nex_ovg Fluxo compartido de cambios e prevención de bucles (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` e `ReplSourceSpi` / `ReplSinkSpi` unifican os límites de entrada e saída da replicación lóxica dos catro motores.
+raiWdFsfVpzuc6vlZWo5iA Confluencia de medición SaaS (`metering`): `UsageSinkSpi` recibe os fragmentos de facturación incremental emitidos por cada núcleo de traballo, desglosados por motor, organización, base de datos e papel.
+v7WlaPdDZjYv1PbwvwF9UQ Ensamblaxe de motores (`module`): `EngineModuleSpi` emprega tipos asociados en tempo de compilación para ensamblar estáticamente na topoloxía de execución os portos de distintos protocolos e as vistas de Keyspace.
+@README.md/ne/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ बहु-प्रोटोकॉल इंजनका लागि स्थिर डिस्पेचिंग SPI सम्झौता तह (पूरा `!Send` र RPITIT, शून्य `dyn` भिर्चुअल टेबल र क्रस-थ्रेड लक)।
+HwJp4-JnHmukN00JenI7Gw # सम्झौता विभाजन
+J93yC7jxGvoc7F201WD0Fw पहिचान सत्यापन र कनेक्सन प्रवेश (`auth`) : `EngineLoginReq` ले TLS SNI, `org` सुरु-प्यारामिटर र `user@org` लाई एकल स्रोतबाट निकाल्छ; `EngineAuthSpi` र रेखीय `ConnLease` ले संगठन/डेटाबेस/भूमिका तीन तह कनेक्सन कोटाको नियन्त्रण गर्छ।
+ASNO5St9egcqcc0WN1SFDg सत्र जीवनचक्र र कनेक्सन डेहाइड्रेसन (`session`) : `IdleSessionSpi` र `EngineSessionSpi` ले कनेक्सन डेहाइड्रेसन पार्किङ, पुनर्स्थापना, चार-स्तरीय टाइमआउट अवरोध र एकल-कोर `UsageSlice` नमूनाकरणको मानक दिन्छ।
+cV-5NSs3u4oMno7nex_ovg साझा परिवर्तन प्रवाह र लुप-रोध (`cdc`) : `CdcOrigin`, `LogicalMutation`, `LogicalBatch` र `ReplSourceSpi` / `ReplSinkSpi` ले चारवटा इंजनका लजिकल प्रतिलिपिकरण इनबाउन्ड र आउटबाउन्ड सीमा एकाइकृत गर्छ।
+raiWdFsfVpzuc6vlZWo5iA SaaS मिटरिङ समन्वय (`metering`) : `UsageSinkSpi` ले प्रत्येक वर्क-कोरबाट पठाइने इंजन-विभाजित, संगठन-विभाजित, डेटाबेस-विभाजित र भूमिका-विभाजित वृद्धिशील बिलिङ स्लाइक्स ग्रहण गर्छ।
+v7WlaPdDZjYv1PbwvwF9UQ इंजन संयोजन (`module`) : `EngineModuleSpi` ले कम्पाइल-टाइम सम्बद्ध प्रकारहरूद्वारा विभिन्न प्रोटोकॉल पोर्ट र Keyspace दृश्यलाई कार्य तहमा स्थिर रूपमा संयोजन गर्छ।
+@README.md/mk/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Слој на SPI-контракт за статичка распределба насочен кон повеќепротоколен механизам (целосно `!Send` и RPITIT, без `dyn` виртуелни таблици и меѓунитски заклучувања).
+HwJp4-JnHmukN00JenI7Gw # Поделба на договорот
+J93yC7jxGvoc7F201WD0Fw Автентификација и пристап до врската (`auth`): `EngineLoginReq` единствено ги извлекува TLS SNI, параметарот за старт `org` и `user@org`; `EngineAuthSpi` и линеарниот `ConnLease` управуваат со квотите за врски на три нивоа: организација/база/улога.
+ASNO5St9egcqcc0WN1SFDg Животен циклус на сесијата и исцрпување на врската (`session`): `IdleSessionSpi` и `EngineSessionSpi` го стандардизираат задржувањето и обновувањето на исцрпените врски, прекинувањето по четири нивоа на истекување на времето и примероците на `UsageSlice` на едно јадро.
+cV-5NSs3u4oMno7nex_ovg Заеднички тек на промени и заштита од циклуси (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` и `ReplSourceSpi` / `ReplSinkSpi` единствено ги стандардизираат влезните и излезните граници на логичкото репродуцирање меѓу четирите механизми.
+raiWdFsfVpzuc6vlZWo5iA Собирање на SaaS-метриките (`metering`): `UsageSinkSpi` ги прима инкременталните сметни фазни по механизам, организација, база и улога, испратени од сите работни јадра.
+v7WlaPdDZjYv1PbwvwF9UQ Склопување на механизмот (`module`): `EngineModuleSpi` преку типови поврзани на време на компајлирање статички ги вклучува различните протоколни порти и приказите на Keyspace во извршната топологија.
+@README.md/sl/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Plat pogodb SPI za statično dispečiranje v večprotokolnih gonilih (skozaj `!Send` in RPITIT, brez `dyn` vrtljivih tabel in mednavtnih zaklenov).
+HwJp4-JnHmukN00JenI7Gw # Razdelitev pogodb
+J93yC7jxGvoc7F201WD0Fw Preverjanje identitete in dostop do povezav (`auth`): `EngineLoginReq` enotno izvaja TLS SNI, začetni parameter `org` in `user@org`; `EngineAuthSpi` in linearni `ConnLease` nadzorujeta trojnivojske kvote povezav po organizaciji/bazi/roli.
+ASNO5St9egcqcc0WN1SFDg Životni cikel sej in osuševanje povezav (`session`): `IdleSessionSpi` in `EngineSessionSpi` določata parkiranje osušenih povezav, obnovitev, prekinitve s štirivojnimi omejitvami čakanja in vzorčenje `UsageSlice` na eni jedri.
+cV-5NSs3u4oMno7nex_ovg Deljena poteka sprememb in preprečevanje zank (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` in `ReplSourceSpi` / `ReplSinkSpi` uskladijo vhodne in izhodne meje logične replikacije med štirimi gonili.
+raiWdFsfVpzuc6vlZWo5iA Zbiranje SaaS meritev (`metering`): `UsageSinkSpi` prevzame inkrementalne računske rezine, poslane z delovnih jedri, razdeljene po gonilih, organizacijah, bazah in rolaeh.
+v7WlaPdDZjYv1PbwvwF9UQ Sklad gonil (`module`): `EngineModuleSpi` s pomočjo povezanih tipov v času kompilacije statično pripelje različne porte protokolov in poglede na Keyspace v topologijo izvajanja.
+@README.md/tt/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Күп протоколлы двигательләр өчен статик тапшыру SPI контракт катламы (бөтен юлда `!Send` һәм RPITIT, нуль `dyn` виртуаль таблицәләре һәм потоклар арасындагы блокировкалар).
+HwJp4-JnHmukN00JenI7Gw # Контракт бүленеше
+J93yC7jxGvoc7F201WD0Fw Кемлек аутентификациясе һәм бәйләнешкә керү (`auth`): `EngineLoginReq` бердәй итеп TLS SNI, `org` башлангыч параметрларын һәм `user@org` ны аерып ала; `EngineAuthSpi` һәм сызыклы `ConnLease` оешма/базы/роль өч тәбәкә бәйләнеш квотасын җитәкли.
+ASNO5St9egcqcc0WN1SFDg Сеанс яшәү циклы һәм бәйләнеш киметелүе (`session`): `IdleSessionSpi` һәм `EngineSessionSpi` бәйләнеш киметелүен тотып торуды, яңадан тордыруды, дүрт дәрәҗәле таймау туктатылышын һәм ядро `UsageSlice` үрнәк алуны нормалаштыра.
+cV-5NSs3u4oMno7nex_ovg Урак үзгәреш агымы һәм циклдан сакланыш (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` һәм `ReplSourceSpi` / `ReplSinkSpi` дүрт двигательнең логик күчерүнең керү һәм чыгу чикләрен берләштерә.
+raiWdFsfVpzuc6vlZWo5iA SaaS үлчәү берләштерү (`metering`): `UsageSinkSpi` эш ядроларыннан чыгарылган двигательләр, оешмалар, базалар, рольләр буенча инкременталь санак кисемтәләрен кабул итә.
+v7WlaPdDZjYv1PbwvwF9UQ Двитель җыелтырылышы (`module`): `EngineModuleSpi` компиляция вакытындагы ассоциатив төрләр ярдәмендә төрле протокол портларын һәм Keyspace күренешләрен статик итеп эшләү топологиясенә җыелтыра.
+@README.md/et/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Staatilise edastamise SPI lepingukiht mitme protokoli mootorile (kogu aeg `!Send` ja RPITIT, null `dyn` virtuaalseti ja null lõimidevahelisi lukke).
+HwJp4-JnHmukN00JenI7Gw # Lepingute jaotus
+J93yC7jxGvoc7F201WD0Fw Identsuse autentimine ja ühenduse lubamine (`auth`): `EngineLoginReq` ühtselt väljavõtab TLS SNI, `org` käivitamisparameetrid ja `user@org`; `EngineAuthSpi` ja lineaarne `ConnLease` haldavad organisatsiooni/andmebaasi/rolli kolme kihi ühenduskvooti.
+ASNO5St9egcqcc0WN1SFDg Istungi elutsükkel ja ühenduse dehydrateerimine (`session`): `IdleSessionSpi` ja `EngineSessionSpi` määravad dehydrateeritud ühenduse parkimise, taastamise, neljastapalise ajalimiidi katkestamise ja ühesüdame `UsageSlice` proovivõtu.
+cV-5NSs3u4oMno7nex_ovg Jasutatud muutustevoog ja tsükli vältimine (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` ning `ReplSourceSpi` / `ReplSinkSpi` ühtsustavad nelja mootori loogilise replikatsiooni sisse- ja väljapiire.
+raiWdFsfVpzuc6vlZWo5iA SaaS-arvestuse koondamine (`metering`): `UsageSinkSpi` võtab vastu igalt töösüdamalt saadetud indeksi arveldustükid, mis on jagatud mootori, organisatsiooni, andmebaasi ja rolli kaupa.
+v7WlaPdDZjYv1PbwvwF9UQ Mootori koostamine (`module`): `EngineModuleSpi` kasutab kompileerimisperioodi assotsiatiivseid tüüpe, et paigutada erinevad protokoli portid ja Keyspace vaated staatiliselt töötopoloogiasse.
+@README.md/ku/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Qata peymanê SPI ya belavkirina statîk ji bo motorên pir-protokolan (bi tevahî `!Send` û RPITIT, sifir tabloyên xeyalî `dyn` û qûllîfên nav-dhvamîn).
+HwJp4-JnHmukN00JenI7Gw # Dabeşandina Peymanan
+J93yC7jxGvoc7F201WD0Fw Nasname û destûrdana girêdanê (`auth`): `EngineLoginReq` bi yekeyî TLS SNI, parametreyên destpêkê `org` û `user@org` derdihewîne; `EngineAuthSpi` û `ConnLease` ya xetî hîsa sê-qatî ya girêdanê ya rêxistin/dasgûy/darçayî kontrol dike.
+ASNO5St9egcqcc0WN1SFDg Dorhêla jiyana seansê û hîdorîbûna girêdanê (`session`): `IdleSessionSpi` û `EngineSessionSpi` qonûnî qetina hîdorîbûna girêdanê, veguhastina wê, rawestandina çar-qatî ya dem-derbasbûyî û nimûneya `UsageSlice` ya yek-dilêr.
+cV-5NSs3u4oMno7nex_ovg Riya guherîna parvekirî û pêşîlêgirtina loopê (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` û `ReplSourceSpi` / `ReplSinkSpi` sînorên derve û hundirî yên kopîkirina mantîqî ya çar-motoran bi yekeyî dikin.
+raiWdFsfVpzuc6vlZWo5iA Pîvan û komkirina SaaS (`metering`): `UsageSinkSpi` parçeyên hesabê zêde-bûyî yên bi motor, bi rêxistin, bi dasgûy û bi darçayî ji her dilêr-xebatkar werdigire.
+v7WlaPdDZjYv1PbwvwF9UQ Lêristina motoran (`module`): `EngineModuleSpi` bi cureyên têkiliyî yên dema-kompîlerê, portên protokolan û dîtinên Keyspace bi awayekî statîk li ser topolojiya karê dixwîne.
+@README.md/lt/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Daugiaprotokolių varikliams skirtas statinio išskirstymo SPI sutarties sluoksnis (visur `!Send` ir RPITIT, be `dyn` virtualių lentelių ir tarpgijų spynų).
+HwJp4-JnHmukN00JenI7Gw # Sutarties padalijimas
+J93yC7jxGvoc7F201WD0Fw Tapatybės patikrinimas ir jungčių prieigos leidimas (`auth`): `EngineLoginReq` vienodai išgauna TLS SNI, `org` paleidimo parametrą ir `user@org`; `EngineAuthSpi` ir linijinis `ConnLease` valdo organizacijos / duomenų bazės / rolies triejų lygmenų jungčių kvotas.
+ASNO5St9egcqcc0WN1SFDg Jungčių gyvavimo ciklas ir jungčių dehidracija (`session`): `IdleSessionSpi` ir `EngineSessionSpi` nustato jungčių dehidracijos stovėjimo, atkūrimo, keturių lygmenų laukimo laiko nutraukimo bei vieno branduolio `UsageSlice` imčių taisykles.
+cV-5NSs3u4oMno7nex_ovg Bendras pakeitimų srautas ir replikacinių ciklų prevencija (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` ir `ReplSourceSpi` / `ReplSinkSpi` vienodai apibrėžia keturių variklių loginės replikacijos įeigos ir išeigos ribas.
+raiWdFsfVpzuc6vlZWo5iA SaaS matavimų agregacija (`metering`): `UsageSinkSpi` priima iš kiekvieno darbo branduolio siustus pagal variklį, organizaciją, duomenų bazę ir rolę suskeltus prieaugio sąskaitų segmentus.
+v7WlaPdDZjYv1PbwvwF9UQ Variklių surinkimas (`module`): `EngineModuleSpi` kompiliavimo metu susijusiais tipais statiniškai integruoja skirtingus protokolų portus ir Keyspace vaizdus į veiklos topologiją.
+@README.md/as/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ মিল্টি-প্ৰ'ট'কল ইঞ্জিনৰ বাবে স্থিৰ প্ৰেৰণ SPI চুক্তি স্তৰ (সৰ্বত্ৰ `!Send` আৰু RPITIT, শূন্য `dyn` ভাৰ্টুৱেল টেবল আৰু ক্ৰছ-থ্ৰেড লক)।
+HwJp4-JnHmukN00JenI7Gw # চুক্তি বিভাজন
+J93yC7jxGvoc7F201WD0Fw পৰিচয় প্ৰমাণন আৰু সংযোগ প্ৰবেশ (`auth`): `EngineLoginReq` ৰে TLS SNI, `org` আৰম্ভণি পৰামিতি আৰু `user@org` একৰূপে উলিয়া কৰে; `EngineAuthSpi` আৰু ৰৈখিক `ConnLease` ৰে সংগঠন/ডাটাবেছ/ভূমিকা ত্ৰি-স্তৰীয়া সংযোগ অংক নিয়ন্ত্ৰণ কৰে।
+ASNO5St9egcqcc0WN1SFDg ছেচন জীৱনকাল আৰু সংযোগ ডিহাইড্ৰেশ্যন (`session`): `IdleSessionSpi` আৰু `EngineSessionSpi` ৰে সংযোগ ডিহাইড্ৰেশ্যন পাৰ্কিং, পুনৰুদ্ধাৰ, চাৰি-স্তৰীয়া টাইম-আউট বাতিল আৰু একক-নিউক্লছ `UsageSlice` নমুনা গ্ৰহণ নিৰ্দেশনা কৰে।
+cV-5NSs3u4oMno7nex_ovg সহায়ী পৰিৱৰ্তন প্ৰৱাহ আৰু লুপ প্ৰতিৰোধ (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` আৰু `ReplSourceSpi` / `ReplSinkSpi` ৰে চাৰিটা ইঞ্জিনৰ ল'জিকেল প্ৰতিলিপি আগন্তক আৰু নিৰ্গত সীমা একৰূপে নিৰ্ধাৰিত কৰে।
+raiWdFsfVpzuc6vlZWo5iA SaaS মিটিং সংমিশ্ৰণ (`metering`): `UsageSinkSpi` ৰে প্তিত্য়া কাম-নিউক্লছৰ পৰা নিৰ্গত ইঞ্জিন-ভিত্তিক, সংগঠন-ভিত্তিক, ডাটাবেছ-ভিত্তিক, ভূমিকা-ভিত্তিক বৃদ্ধি বিল স্লাইছ গ্ৰহণ কৰে।
+v7WlaPdDZjYv1PbwvwF9UQ ইঞ্জিন আহৰণ (`module`): `EngineModuleSpi` ৰে সংকলন-কালীন সম্পৰ্কীয় প্ৰকাৰে পৃথক প্ৰ'ট'কল পৰ্ট আৰু Keyspace দৃশ্য স্থিৰভাৱে চলন টপ'লজিত আহৰিত কৰে।
+@README.md/km/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ ក្រៀងសម្ព័ន្ធ SPI ចែកសញ្ញាសម្តាទសម្រាប់ម៉ាស៊ីនចលនាពហុប្រូតូកុល (ទាំងអស់ `!Send` ជាមួយ RPITIT ដោយគ្មាន `dyn` vtable និងកំហ្វុគណ្ឌស៊ីសរសេរខ្លា)។
+HwJp4-JnHmukN00JenI7Gw # ការបែងចែកសម្ព័ន្ធ
+J93yC7jxGvoc7F201WD0Fw ការផ្តល់មោទនីយកម្ម និងការចូលប្រើការតភ្ជាប់ (`auth`)៖ `EngineLoginReq` ទាញយក TLS SNI, `org` ប៉ារ៉ាម៉ែត្រចាប់ផ្តើម និង `user@org` ជាស្តង់ដារ; `EngineAuthSpi` និង `ConnLease` ជាលីនេអ៊ែរ គ្រប់គ្រងកាតព្វិភាពការតភ្ជាប់ ៣ ជាន់ (អង្គការ/គ្រឹះស្ថានទិន្នន័យ/តួ)។
+ASNO5St9egcqcc0WN1SFDg វដ្តជីវិតសេស្យុង និងការកាត់បន្ថយការតភ្ជាប់ (`session`)៖ `IdleSessionSpi` និង `EngineSessionSpi` កំណត់ការកាត់បន្ថយការតភ្ជាប់ជារង់ចាំ ការស្តារឡើងវិញ ការបញ្ចប់ដោយហេតុផុតពេល ៤ ជាន់ និងការគូស `UsageSlice` ខួបតែមួយ។
+cV-5NSs3u4oMno7nex_ovg ស៊ីលការផ្លាស់ប្តូររួម និងការការពារ loop (`cdc`)៖ `CdcOrigin`, `LogicalMutation`, `LogicalBatch` និង `ReplSourceSpi` / `ReplSinkSpi` កំណត់ព្រំដែនចូល និងចេញនៃការកត់សំគាល់ logic ម៉ាស៊ីនចលនា ៤ ជាស្តង់ដារ។
+raiWdFsfVpzuc6vlZWo5iA ការបញ្ចូលវត្ថុវាស់វែង SaaS (`metering`)៖ `UsageSinkSpi` ទទួលផ្នែកវិក្កម័យបង់ប្រាក់បន្ថែម បែងតាមម៉ាស៊ីនចលនា អង្គការ គ្រឹះស្ថានទិន្នន័យ និងតួ ពីខួបការងារនីមួយៗ។
+v7WlaPdDZjYv1PbwvwF9UQ ការរៀបចំម៉ាស៊ីនចលនា (`module`)៖ `EngineModuleSpi` ប្រើប្រភេទដែលពាក់ព័ន្ធនៅកម្រិតពង្រីក ដើម្បីរៀបចំសម្តាទអ័រទាសែតប្រូតូកុលផ្សេងៗ និងគំរូ Keyspace ទៅធរាណការងារ។
+@README.md/sr/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Statički dispač sloj SPI ugovora za motore sa više protokola (kroz ceo tok `!Send` i RPITIT, nula `dyn` virtuelnih tabela i međunitenskih blokada).
+HwJp4-JnHmukN00JenI7Gw # Podela ugovora
+J93yC7jxGvoc7F201WD0Fw Autentifikacija i pristup konekcijama (`auth`): `EngineLoginReq` uniformno ekstraktuje TLS SNI, `org` parametre pokretanja i `user@org`; `EngineAuthSpi` i linearni `ConnLease` upravljaju kvotama konekcija na tri nivoa: organizacija/baza/rola.
+ASNO5St9egcqcc0WN1SFDg Životni ciklus sesije i dehidratacija konekcija (`session`): `IdleSessionSpi` i `EngineSessionSpi` definišu dehidrataciono parkiranje konekcija, oporavak, prekidanje tajm-autom na četiri nivoa i uzorkovanje `UsageSlice` na jednoj jezgri.
+cV-5NSs3u4oMno7nex_ovg Deljeni tok promena i sprečavanje petlje (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` i `ReplSourceSpi` / `ReplSinkSpi` uniformno definišu ulazne i izlazne granice logičke replikacije za četiri motora.
+raiWdFsfVpzuc6vlZWo5iA SaaS merenje i agregacija (`metering`): `UsageSinkSpi` prima inkrementalne sečeve naplate po motoru, organizaciji, bazi i roli emitovane sa svakog radnog jezgra.
+v7WlaPdDZjYv1PbwvwF9UQ Montiranje motora (`module`): `EngineModuleSpi` statički montira različite porta protokola i Keyspace prikaze u runtime topologiju kroz tipove povezane na nivou kompajliranja.
+@README.md/is/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Stöðugt SPI-samningslag fyrir fjölpótókulavélir með stöðugri úthlutun (alls langs ferlisins `!Send` og RPITIT, engin `dyn`-fletta og engin læsing milli þráða).
+HwJp4-JnHmukN00JenI7Gw # Skipting samninga
+J93yC7jxGvoc7F201WD0Fw Auðkenning og aðgangsstýring (`auth`): `EngineLoginReq` tekur samræmt úr TLS SNI, `org`-ræsingarstillingu og `user@org`; `EngineAuthSpi` og línuleg `ConnLease` stjórna tengingarkvötu á þremur stigum: stofnun/gagnagrunnur/hlutverk.
+ASNO5St9egcqcc0WN1SFDg Lífsferill sessa og tengingartæming (`session`): `IdleSessionSpi` og `EngineSessionSpi` skilgreina biðstöðu og endurupptöku tæmdra tenginga, fjögurra stiga tímaframfall og sýnatöku með `UsageSlice` á einum kjarna.
+cV-5NSs3u4oMno7nex_ovg Sameiginlegar breytingastreymur og hringaforðun (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` og `ReplSourceSpi` / `ReplSinkSpi` sameina innkomandi og útgangandi mörk rökfræðilegrar afritunar fyrir fjórar vélar.
+raiWdFsfVpzuc6vlZWo5iA SaaS-mælingasöfnun (`metering`): `UsageSinkSpi` tekur við aukningarsneiðum reikninga, flokkaðum eftir vél, stofnun, gagnagrunni og hlutverki, frá hverjum vinnukjarna.
+v7WlaPdDZjYv1PbwvwF9UQ Samsetning véla (`module`): `EngineModuleSpi` samsetur mismunandi prótókolport og Keyspace-sýnir stöðugt við keyrslutopólagið með tengdum flokkum á þýðitíma.
+@README.md/sk/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Statická dispatchová SPI kontraktová vrstva pre multi-protokolové enginy (po celý priebeh `!Send` a RPITIT, nula `dyn` virtuálnych tabuliek a zámkov medzi vláknami).
+HwJp4-JnHmukN00JenI7Gw # Rozdelenie kontraktov
+J93yC7jxGvoc7F201WD0Fw Autentifikácia a prístup k spojeniam (`auth`): `EngineLoginReq` jednotne extrahuje TLS SNI, štartovací parameter `org` a `user@org`; `EngineAuthSpi` a lineárny `ConnLease` riadia trojvrstvé kvóty spojení na úrovni organizácie/databázy/roly.
+ASNO5St9egcqcc0WN1SFDg Cyklus života relácie a dehydratácia spojení (`session`): `IdleSessionSpi` a `EngineSessionSpi` špecifikujú dehydratáciu a parkovanie spojení, obnovenie, štvorúrovňové ukončenie pri prekročení časového limitu a vzorkovanie `UsageSlice` na jednom jadre.
+cV-5NSs3u4oMno7nex_ovg Zdieľaný prúd zmien a ochrana pred slučkami (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` a `ReplSourceSpi` / `ReplSinkSpi` jednotne určujú vstupné a výstupné hranice logického replikovania štyroch enginov.
+raiWdFsfVpzuc6vlZWo5iA SaaS meranie a agregácia (`metering`): `UsageSinkSpi` prijíma inkrementálne účtovné úseky rozdelené podľa engina, organizácie, databázy a roly, vysielané jednotlivými pracovnými jadrami.
+v7WlaPdDZjYv1PbwvwF9UQ Assembly enginov (`module`): `EngineModuleSpi` pomocou kompilačných asociovacích typov staticky montuje rôzne protokolové porty a Keyspace zobrazenia do behovej topológie.
+@README.md/eu/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Protokolo anitzeko motorrentzako banaketa-estatiko SPI kontratu-geruza (prozesu osoan `!Send` eta RPITIT, `dyn` taula birtualik eta haren-arte blokeorik gabe).
+HwJp4-JnHmukN00JenI7Gw # Kontratu banaketa
+J93yC7jxGvoc7F201WD0Fw Identifikazioa eta konexio-sarrera (`auth`): `EngineLoginReq`-k bateratzen ditu TLS SNI, `org` abiarazte-parametroa eta `user@org`; `EngineAuthSpi`-k eta `ConnLease` linealak kudeatzen dituzte erakunde/biltegi/rol hiru mailako konexio-kutak.
+ASNO5St9egcqcc0WN1SFDg Saioaren bizitza-zikloa eta konexioen lehortzea (`session`): `IdleSessionSpi`-k eta `EngineSessionSpi`-k arautzen dituzte konexio lehorren geldialdia, suspengia, lau mailako denbora-mugaz etenak eta nukleo bakarreko `UsageSlice` laginketa.
+cV-5NSs3u4oMno7nex_ovg Aldaketa-fluxu partekatua eta loopback-arekiko babesa (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` eta `ReplSourceSpi` / `ReplSinkSpi`-k bateratzen dituzte lau motorren logika-kopiatzearen sarrera- eta irteera-mugak.
+raiWdFsfVpzuc6vlZWo5iA SaaS neurtze-urratsua (`metering`): `UsageSinkSpi`-k jasotzen ditu lan-nukleo bakoitzak ateratutako motor bakoitzeko, erakunde bakoitzeko, biltegi bakoitzeko eta rola bakoitzeko fakturazio-eslizagai inkrementalak.
+v7WlaPdDZjYv1PbwvwF9UQ Motorren osaketa (`module`): `EngineModuleSpi`-k, konpilazioan lotutako moten bidez, protokolo-portu desberdinak eta Keyspace ikuspegiak topologia exekuziora estatikoki osatzen ditu.
+@README.md/ca/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Capa de contractes SPI d'enviament estàtic orientada a engines de múltiples protocols (amb `!Send` i RPITIT durant tot el procés, sense cap taula de mètodes virtuels `dyn` ni bloqueig entre fils d'execució).
+HwJp4-JnHmukN00JenI7Gw # Divisió de contractes
+J93yC7jxGvoc7F201WD0Fw Autenticació i admissió de connexions (`auth`): `EngineLoginReq` extreu de manera unificada el SNI de TLS, el paràmetre d'inici `org` i `user@org`; `EngineAuthSpi` i la `ConnLease` lineal controlen les quotes de connexió en tres nivells: organització/base de dades/rol.
+ASNO5St9egcqcc0WN1SFDg Cicle de vida de la sessió i deshidratació de connexions (`session`): `IdleSessionSpi` i `EngineSessionSpi` especifiquen la deshidratació i aparcatge de connexions, la recuperació, la cancel·lació per superació de temps amb quatre nivells i el mostreig en un sol nucli de `UsageSlice`.
+cV-5NSs3u4oMno7nex_ovg Flux compartit de canvis i prevenció de bucles (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` i `ReplSourceSpi` / `ReplSinkSpi` unifiquen les fronteres d'entrada i de sortida de la replogia lògica dels quatre engines.
+raiWdFsfVpzuc6vlZWo5iA Convergència de mesurament SaaS (`metering`): `UsageSinkSpi` recull les fitxes de facturació incremental emeses per cada nucli de treball, segmentades per engine, organització, base de dades i rol.
+v7WlaPdDZjYv1PbwvwF9UQ Muntatge d'engines (`module`): `EngineModuleSpi` munta estàticament a la topologia d'execució els ports de protocols i les vistes de Keyspace mitjançant tipus associats en temps de compilació.
+@README.md/bg/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Слой на SPI договор за статично разпределяне в многопротоколен механизъм (цялостно `!Send` и RPITIT, нулеви `dyn` виртуални таблици и междуниткови брави).
+HwJp4-JnHmukN00JenI7Gw # Разделяне на договора
+J93yC7jxGvoc7F201WD0Fw Автентификация и достъп до връзки (`auth`): `EngineLoginReq` единно извлича TLS SNI, стартовия параметър `org` и `user@org`; `EngineAuthSpi` и линейният `ConnLease` управляват квотите за връзки на три нива — организация/база данни/роля.
+ASNO5St9egcqcc0WN1SFDg Жизнен цикъл на сесията и деактивиране на връзките (`session`): `IdleSessionSpi` и `EngineSessionSpi` определят деактивирането и паркирането на връзки, възстановяването, прекратяването при четири нива на изтичане на времето и семплирането на `UsageSlice` на едно ядро.
+cV-5NSs3u4oMno7nex_ovg Споделен поток на промени и предотвратяване на цикли (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` и `ReplSourceSpi` / `ReplSinkSpi` обединяват входящите и изходящите граници на логическата репликация между четирите механизма.
+raiWdFsfVpzuc6vlZWo5iA Обединяване на SaaS измерванията (`metering`): `UsageSinkSpi` приема нарастващите фактурни сегменти, изпратени от всяко работно ядро, разпределени по механизъм, организация, база данни и роля.
+v7WlaPdDZjYv1PbwvwF9UQ Сглобяване на механизмите (`module`): `EngineModuleSpi` използва статично свързани типове по време на компилиране, за да сглоби статично различните протоколни портове и изгледи на Keyspace в изпълнителната топология.
+@README.md/tl/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Static-dispatch SPI contract layer para sa multi-protocol engine (buong `!Send` at RPITIT, walang `dyn` vtable at walang cross-thread lock).
+HwJp4-JnHmukN00JenI7Gw # Paghihiwalay ng Kontrata
+J93yC7jxGvoc7F201WD0Fw Pagpapatunay ng pagkakakilanlan at pagpapaadala ng koneksyon (`auth`): `EngineLoginReq` pinagsasamaang kumukuha ng TLS SNI, `org` startup parameter, at `user@org`; `EngineAuthSpi` at linyar na `ConnLease` nagpepangasiwa sa tatlong antas ng connection quota sa organisasyon/database/role.
+ASNO5St9egcqcc0WN1SFDg Lifecycle ng sesyon at dehydration ng koneksyon (`session`): `IdleSessionSpi` at `EngineSessionSpi` nagdepinde ng dehydration parking, recovery, apat na antas ng timeout abort, at single-core `UsageSlice` sampling.
+cV-5NSs3u4oMno7nex_ovg Pinagsamang change stream at anti-loopback (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch`, at `ReplSourceSpi` / `ReplSinkSpi` pinagsasama sa apat-engine na logical replication inbound at outbound na hangganan.
+raiWdFsfVpzuc6vlZWo5iA SaaS metering aggregation (`metering`): `UsageSinkSpi` tumatanggap sa bawat work core na inilalabas na per-engine, per-organisasyon, per-database, at per-role na incremental billing slice.
+v7WlaPdDZjYv1PbwvwF9UQ Engine assembly (`module`): `EngineModuleSpi` gamit ang compile-time associated types, naka-estatikong nakakakonekta sa runtime topology ang iba't ibang protocol port at Keyspace view.
+@README.md/af/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Statische dispatch-SPI-kontraklaag vir multi-protokol-enjins (deurlopend `!Send` en RPITIT, nul `dyn`-virtuele tabelle en oor-draadsele).
+HwJp4-JnHmukN00JenI7Gw # Kontrakindeling
+J93yC7jxGvoc7F201WD0Fw Identiteitsverifikasie en verbindingstoelating (`auth`): `EngineLoginReq` trek uniform TLS SNI, `org`-opstartparameters en `user@org` uit; `EngineAuthSpi` en lineêre `ConnLease` beheer die drie-laag-verbindingstekens per organisasie, databasis en rol.
+ASNO5St9egcqcc0WN1SFDg Levensiklus van sessies en verbindingdehidrasie (`session`): `IdleSessionSpi` en `EngineSessionSpi` spesifiseer verbindingdehidrasieparkering, herstel, vierstap-uittydingstop en enkelpors-`UsageSlice`-steekproef.
+cV-5NSs3u4oMno7nex_ovg Gedeelde veranderingsstrome en lusvoorkoms (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` en `ReplSourceSpi` / `ReplSinkSpi` uniformiseer die inkomende en uitgaande grense van logiese replikasie vir alle vier enjins.
+raiWdFsfVpzuc6vlZWo5iA SaaS-metingskonfluensie (`metering`): `UsageSinkSpi` aanvaar die per-enjin, per-organisasie, per-databasis en per-rol inkrementele faktuursnydings wat deur elke werkporus vrygestel word.
+v7WlaPdDZjYv1PbwvwF9UQ Enjinsmontasie (`module`): `EngineModuleSpi` gebruik kompiltie-geassocieerde tipes om verskillende protokol-porte en Keyspace-aansigte staties aan die uitvoertopologie te monteer.
+@README.md/cy/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Haen contract SPI dosbarthu statig ar gyfer peiriant aml-protocol (trwy'r holl waith, `!Send` a RPITIT, sero tabl rithwir `dyn` a chlwy traws-gren).
+HwJp4-JnHmukN00JenI7Gw # Rhaniad y contract
+J93yC7jxGvoc7F201WD0Fw Adnabod ac ymddangosiad cysylltiadau (`auth`): mae `EngineLoginReq` yn tynnu'n unedig TLS SNI, paramedr cychwyn `org` a `user@org`; mae `EngineAuthSpi` a `ConnLease` llinol yn rheoli cyd-destun cysylltiad tair haen sefydliad/gorsaith/rol.
+ASNO5St9egcqcc0WN1SFDg Cylch bywyd y sesiwn a drainio cysylltiadau (`session`): mae `IdleSessionSpi` a `EngineSessionSpi` yn nodi rheolau drainio a pharcio cysylltiadau, adfer, amgodli pedair lefel amser terfyn, a samplu `UsageSlice` un craidd.
+cV-5NSs3u4oMno7nex_ovg Strôn newidiadau cydweithredol a gwrthgylched (`cdc`): mae `CdcOrigin`, `LogicalMutation`, `LogicalBatch` a `ReplSourceSpi` / `ReplSinkSpi` yn unio ffiniau mewnforio a allforio atgopïo rhesymegol pedair peiriant.
+raiWdFsfVpzuc6vlZWo5iA Uno mesuriadau SaaS (`metering`): mae `UsageSinkSpi` yn derbyn darnau bil cynyddol yn ôl peiriant, sefydliad, gorsaith, a rol a anfonir gan bob craidd gweithio.
+v7WlaPdDZjYv1PbwvwF9UQ Asiembla peiriant (`module`): mae `EngineModuleSpi` yn defnyddio mathau cysylltiedig ar adeg ymgodymu i asiembla porthladdau protocol gwahanol a golwgau Keyspace yn statig i'r topoleg weithredol.
+@README.md/mn/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Олон протоколын хөдөлгүүрт зориулсан статик диспетчерлэлтийн SPI гэрээний давхарга (бүхэлдээ `!Send` ба RPITIT, `dyn` vtable болон урсгал хоорондын түгжээ тэглээ).
+HwJp4-JnHmukN00JenI7Gw # Гэрээний хуваарилалт
+J93yC7jxGvoc7F201WD0Fw Идентификацийн баталгаажуулалт ба холболтын эршэглэл (`auth`): `EngineLoginReq` нь TLS SNI, `org` эхлүүлэлтийн параметр болон `user@org`-ийг нэгдсэн байдлаар элснэ; `EngineAuthSpi` ба шугаман `ConnLease` нь байгууллага/сан/дүр гурван түвшний холболтын квотыг хянана.
+ASNO5St9egcqcc0WN1SFDg Сессийн амьдралын мөчлөг ба холболтын идэвхгүйжүүлэлт (`session`): `IdleSessionSpi` ба `EngineSessionSpi` нь холболтыг идэвхгүйжүүлэн суулгах, сэргээх, дөрвөн түвшний хугацаа дууссан үед таслах болон ганц цөмийн `UsageSlice` дээжлэлтийг стандарчилна.
+cV-5NSs3u4oMno7nex_ovg Хуваалцсан өөрчлөлтний урсгал ба буцалт хамгаалалт (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` болон `ReplSourceSpi` / `ReplSinkSpi` нь дөрвөн хөдөлгүүрийн логикийн репликацийн орох ба гарах заагийг нэгдүүлнэ.
+raiWdFsfVpzuc6vlZWo5iA SaaS хэмжилтийн нэгтгэл (`metering`): `UsageSinkSpi` нь ажиллагааны цөм бүрээс ирэх хөдөлгүүр, байгууллага, сан, дүрээр тусгаарлагдсан нэмэлт төлбөрийн хэсгүүдийг хүлээн авна.
+v7WlaPdDZjYv1PbwvwF9UQ Хөдөлгүүрийн угсралт (`module`): `EngineModuleSpi` нь компиляцийн үеийн холбогдох төрлөөр өөр өөр протоколын порт болон Keyspace үзэлтүүдийг статик байдлаар ажиллагааны топологид угсрана.
+@README.md/pt/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Camada de contrato SPI de despacho estático para motores multiprotocolo (integralmente `!Send` e RPITIT, zero tabelas virtuais `dyn` e bloqueios entre threads).
+HwJp4-JnHmukN00JenI7Gw # Divisão do contrato
+J93yC7jxGvoc7F201WD0Fw Autenticação e admissão de conexão (`auth`): `EngineLoginReq` extrai de forma unificada o SNI do TLS, os parâmetros de inicialização `org` e `user@org`; `EngineAuthSpi` e o `ConnLease` linear controlam as cotas de conexão em três níveis: organização, banco de dados e função.
+ASNO5St9egcqcc0WN1SFDg Ciclo de vida da sessão e desidratação de conexão (`session`): `IdleSessionSpi` e `EngineSessionSpi` especificam a parada e a retomada da desidratação de conexão, a interrupção por tempo limite em quatro níveis e a amostragem de `UsageSlice` em um único núcleo.
+cV-5NSs3u4oMno7nex_ovg Fluxo de alterações compartilhado e prevenção de loops (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` e `ReplSourceSpi` / `ReplSinkSpi` unificam as fronteiras de entrada e saída da replicação lógica entre os quatro motores.
+raiWdFsfVpzuc6vlZWo5iA Agregação de medição SaaS (`metering`): `UsageSinkSpi` recebe as fatias de faturamento incremental, por motor, organização, banco de dados e função, emitidas por cada núcleo de trabalho.
+v7WlaPdDZjYv1PbwvwF9UQ Montagem do motor (`module`): `EngineModuleSpi` monta estáticamente na topologia de execução diferentes portas de protocolo e visões de Keyspace por meio de tipos associados em tempo de compilação.
+@README.md/uk/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Статичний шар контрактів SPI для багатопроколного рушія (наскрізно `!Send` і RPITIT, нуль `dyn`-віртуальних таблиць та міжпотокових блокувань).
+HwJp4-JnHmukN00JenI7Gw # Поділ контрактів
+J93yC7jxGvoc7F201WD0Fw Ідентифікація та допуск з'єднань (`auth`): `EngineLoginReq` уніфікує витягування TLS SNI, параметрів запуску `org` і `user@org`; `EngineAuthSpi` та лінійний `ConnLease` керують квотами з'єднань на трьох рівнях: організація / база даних / роль.
+ASNO5St9egcqcc0WN1SFDg Життєвий цикл сесії та дегідратація з'єднань (`session`): `IdleSessionSpi` і `EngineSessionSpi` визначають дегідратаційне паркування з'єднання, відновлення, чотирирівневе переривання за таймаутом і вибірку `UsageSlice` на одному ядрі.
+cV-5NSs3u4oMno7nex_ovg Спільний потік змін і придушення зворотного циклу (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` та `ReplSourceSpi` / `ReplSinkSpi` уніфікують вхідні й вихідні межі логічної реплікації для чотирьох рушіїв.
+raiWdFsfVpzuc6vlZWo5iA Облікове зведення SaaS (`metering`): `UsageSinkSpi` приймає інкрементальні зрізи рахунків, сегментовані за рушієм, організацією, базою даних і роллю, що генеруються кожен робочим ядром.
+v7WlaPdDZjYv1PbwvwF9UQ Конфігурація рушія (`module`): `EngineModuleSpi` за допомогою асоційованих типів на етапі компіляції статично з'єднує різні протокольні порти та перегляди Keyspace в робочу топологію.
+@README.md/hr/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Statički raspodjelni sloj SPI ugovora za višeprotokolne mehanizme (cijelim putem `!Send` i RPITIT, bez `dyn` virtualnih tablica i zaključavanja između niti).
+HwJp4-JnHmukN00JenI7Gw # Podjela ugovora
+J93yC7jxGvoc7F201WD0Fw Autentikacija i pristup vezi (`auth`): `EngineLoginReq` jedinstveno izdvaja TLS SNI, parametar pokretanja `org` te `user@org`; `EngineAuthSpi` i linearni `ConnLease` upravljaju trostrukom razinom kvota za povezivanje — organizacija/baza podataka/uloga.
+ASNO5St9egcqcc0WN1SFDg Životni ciklus sesije i deaktivacija veza (`session`): `IdleSessionSpi` i `EngineSessionSpi` standardiziraju deaktivaciju i mirovanje veza, ponovno aktiviranje, prekid zbog isteka četiriju razina vremenskih ograničenja te uzorkovanje `UsageSlice` na jednoj jezgri.
+cV-5NSs3u4oMno7nex_ovg Zajednički tok promjena i zaštita od petlji (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` te `ReplSourceSpi` / `ReplSinkSpi` objedinjuju ulazne i izlazne granice logičke replikacije za četiri mehanizma.
+raiWdFsfVpzuc6vlZWo5iA Objedinjavanje mjerenja za SaaS (`metering`): `UsageSinkSpi` prima rezove inkrementalnih računa po mehanizmu, organizaciji, bazi podataka i ulozi koje emitiraju radne jezgre.
+v7WlaPdDZjYv1PbwvwF9UQ Montaža mehanizma (`module`): `EngineModuleSpi` statički montira različite protokolarne priključke i prikaze Keyspacea u radnu topologiju pomoću tipova povezanih tijekom kompilacije.
+@README.md/lv/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Stātiski izslēgts SPI līguma slānis daudzprotokolu drijvielām (visā darbā `!Send` un RPITIT, nulle `dyn` virtuālo tabulu un starptrāda slēdņu).
+HwJp4-JnHmukN00JenI7Gw # Līguma sadalījums
+J93yC7jxGvoc7F201WD0Fw Identitātes autentifikācija un savienojuma piekļuve (`auth`): `EngineLoginReq` vienotā veidā izvelk TLS SNI, `org` palaišanas parametrus un `user@org`; `EngineAuthSpi` ar lineāru `ConnLease` pārvalda organizācijas/bāzes/lomas trīs līmeņu savienojuma kvotas.
+ASNO5St9egcqcc0WN1SFDg Sesijas dzīves cikls un savienojuma dehidratācija (`session`): `IdleSessionSpi` un `EngineSessionSpi` definē savienojuma dehidratācijas apstāšanos, atjaunošanu, četru līmeņu laika limita pārtraukšanu un `UsageSlice` paraugu ņemšanu kodolā.
+cV-5NSs3u4oMno7nex_ovg Kopīgās izmaiņu plūsmas un aploka novēršana (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` un `ReplSourceSpi` / `ReplSinkSpi` vienoti nosaka četru drijvielu loģiskās replikācijas ienākošo un izejošo robežu.
+raiWdFsfVpzuc6vlZWo5iA SaaS mērīšanas konsolidācija (`metering`): `UsageSinkSpi` saņem no katra darba koda izsūtītos inkrementālos rēķinu fragmentus pēc drijviena, organizācijas, bāzes un lomas.
+v7WlaPdDZjYv1PbwvwF9UQ Drijviena montāža (`module`): `EngineModuleSpi` ar kompilācijas laika asociētajiem tipiem stātiski savāc dažādu protokolu portus un Keyspace skatus darbības topoloģijā.
+@README.md/am/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ ለባዶ ፕሮቶኮል ኢንጂኖች የሆነ ስጠቲክ ዲስፓች SPI ውሎታቶች ንብር (በሙሉ `!Send` እና RPITIT፣ ዜሮ `dyn` ቫርተክ ሰዌሌት እና ክሮስ-ስሬድ ሎክ)።
+HwJp4-JnHmukN00JenI7Gw # ውሎታቶች ክፍፍል
+J93yC7jxGvoc7F201WD0Fw ምስግና ማረጋገጫ እና የኮኒክሽን ግብኝታ (`auth`)፡ `EngineLoginReq` የTLS SNI፣ `org` የመግቢያ ማሻገሪያ እና `user@org` በአንድነት ይሰብስባል፤ `EngineAuthSpi` እና ሊኒያር `ConnLease` የድርጅት/ላይብረሪ/ሮል ሶስት ደረጃ የኮኒክሽን ክፍፍልን ይቆጣጠራሉ።
+ASNO5St9egcqcc0WN1SFDg የሲኦን ህይወት ዑደት እና የኮኒክሽን መፍጠር (`session`)፡ `IdleSessionSpi` እና `EngineSessionSpi` የኮኒክሽን መፍጠር መቆም፣ መመልመል፣ አራት ደረጃ የጊዜ-ያለፈ ማቆም እና ብቻ-ኮር `UsageSlice` ናሙና መውሰድን ይገልጻሉ።
+cV-5NSs3u4oMno7nex_ovg የተጋራ ለውጥ ፍሰት እና ከተደጋፋ ለውጥ ግንዛቤ (`cdc`)፡ `CdcOrigin`፣ `LogicalMutation`፣ `LogicalBatch` እና `ReplSourceSpi` / `ReplSinkSpi` አራቱን ኢንጂን የሎጂካል መቀለፊያ ግባ እና ጎል አዶ ወሰን በአንድነት ይለያሉ።
+raiWdFsfVpzuc6vlZWo5iA SaaS የማጠቃለያ ምጥጥ (`metering`)፡ `UsageSinkSpi` በእያንዳንዱ የሥራ ኮር የሚፈነጥፉን በኢንጂን፣ በድርጅት፣ በላይብረሪ፣ በሮል የተከፋፈሉ ተጨማሪ የባክላ ጥቅል ይተቀበላል።
+v7WlaPdDZjYv1PbwvwF9UQ ኢንጂን ማዋቀር (`module`)፡ `EngineModuleSpi` በኮምፓይል ጊዜ የተያያዙ ምልክቶችን በመጠቀም የተለያዩ የፕሮቶኮል ፖርቶችን እና Keyspace ምላሶችን በስጠቲክ ሁኔታ ወደ የሥራ ትፖፎጂ ያገናዛል።
+@README.md/hy/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Ստատիկ դիսպաչինգ SPI կոնտրակտային շերտ բազմապրոտոկոլային շարժիչների համար (ամբողջ ընթացքում `!Send` և RPITIT, զրո `dyn` վիրթուալ աղյուսակներ և միջհյուսվածքային փակիչներ):
+HwJp4-JnHmukN00JenI7Gw # Կոնտրակտների բաշխում
+J93yC7jxGvoc7F201WD0Fw Նույնականացում և միացումների ընդունում (`auth`): `EngineLoginReq` միաձեռք հավաքում է TLS SNI, `org` մեկնարկի պարամետրերը և `user@org`՝ `EngineAuthSpi`-ն և գծային `ConnLease`-ը կառավարում են կազմակերպություն/տվյալների բազա/դեր երեք մակարդակի միացումների քվոտաները:
+ASNO5St9egcqcc0WN1SFDg Սեսիայի կյանքի շրջան և միացումների ծորս (`session`): `IdleSessionSpi`-ն և `EngineSessionSpi`-ն կանոնակարգում են միացումների ծորսի կանգ, վերականգնում, չորս մակարդակի անհապաղման ավարտ և մեկ օղակի `UsageSlice` նմուշակումը:
+cV-5NSs3u4oMno7nex_ovg Ընդհանուր փոփոխությունների հոսք և հետ շրջադարձի խոչընդոտում (`cdc`): `CdcOrigin`-ը, `LogicalMutation`-ը, `LogicalBatch`-ը և `ReplSourceSpi` / `ReplSinkSpi` միաձեռք հավաքում են չորս շարժիչների լոգիկական ռեպլիկացիայի մուտքի և ելքի սահմանները:
+raiWdFsfVpzuc6vlZWo5iA SaaS ֆաստաթղթավորման հոսք (`metering`): `UsageSinkSpi`-ն ընդունում է յուրաքանչյուր աշխատանքային օղակից արձակվող շարժիչային, կազմակերպական, տվյալների բազային և դերային ինկրեմենտալ հաշվապահության ֆեթաները:
+v7WlaPdDZjYv1PbwvwF9UQ Շարժիչների ինստալացիա (`module`): `EngineModuleSpi`-ն փաստաթղթավորման փուլի կապված տեսակներով տարբեր պրոտոկոլային պորտերն ու Keyspace տեսքերը ստատիկ միացնում են աշխատանքային տոպոլոգիային:
+@README.md/ro/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Strat de contract SPI cu dispatch static pentru motoare multiprotocol (în întregime `!Send` și RPITIT, zero vtables `dyn` și lock-uri interfire).
+HwJp4-JnHmukN00JenI7Gw # Segmentarea contractelor
+J93yC7jxGvoc7F201WD0Fw Autentificare și admitere de conexiuni (`auth`): `EngineLoginReq` extrage uniform SNI-ul TLS, parametrul de pornire `org` și `user@org`; `EngineAuthSpi` și `ConnLease` liniar gestionează cotele de conexiuni pe trei niveluri: organizație / bază de date / rol.
+ASNO5St9egcqcc0WN1SFDg Ciclul de viață al sesiunii și deshidratarea conexiunilor (`session`): `IdleSessionSpi` și `EngineSessionSpi` standardizează parcarea prin deshidratare, reluarea, abandonul la patru niveluri de timeout și eșantionarea `UsageSlice` pe un singur nucleu.
+cV-5NSs3u4oMno7nex_ovg Flux comun de modificări și prevenire a buclilor (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` și `ReplSourceSpi` / `ReplSinkSpi` unifică granițele de intrare și ieșire pentru replicarea logică a celor patru motoare.
+raiWdFsfVpzuc6vlZWo5iA Agregare de măsurare SaaS (`metering`): `UsageSinkSpi` primește fragmentele incrementale de facturare emise de fiecare nucleu de lucru, segmentate pe motor, pe organizație, pe bază de date și pe rol.
+v7WlaPdDZjYv1PbwvwF9UQ Asamblarea motoarelor (`module`): `EngineModuleSpi` asamblează static, prin tipuri asociate la compilare, diversele porturi de protocol și vedutele Keyspace în topologia de rulare.
+@README.md/gd/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Sreath chontainn SPI le sgiobhadh staitigeach airson einnnean ioma-phròtacail (tro gach slighe `!Send` is RPITIT; neo-dhò vtable `dyn` na glèidheadh eadar-sreang).
+HwJp4-JnHmukN00JenI7Gw # Sònrachadh nan conntainn
+J93yC7jxGvoc7F201WD0Fw Aithne is cead ceangail (`auth`): bidh `EngineLoginReq` a' toirt a-mach SNI TLS, paramadair tòisich `org` is `user@org` aig a chèile; bidh `EngineAuthSpi` is `ConnLease` sreutha a' riaghladh cuotaichean ceangail ann an trì ìre: eagraichean/stòran-faraid/rolaichean.
+ASNO5St9egcqcc0WN1SFDg Cùrsaidh seisean is dioram ceangail (`session`): bidh `IdleSessionSpi` is `EngineSessionSpi` a' sònrachadh dioram-sàbhaladh ceangail, an àirde, stailleadh ceathair-ìre de thàirge-ùine, is sampaladh `UsageSlice` air aon chridhe.
+cV-5NSs3u4oMno7nex_ovg Sruth dàta-atharrachaidh cho-roinnte is dìon-roth (`cdc`): bidh `CdcOrigin`, `LogicalMutation`, `LogicalBatch` is `ReplSourceSpi` / `ReplSinkSpi` a' aonachadh chrìochan a-steach is a-mach dearbhaidh loidsigeach ceithir einnnean.
+raiWdFsfVpzuc6vlZWo5iA Cruinneachadh tomhais SaaS (`metering`): bidh `UsageSinkSpi` a' gabhail nan tairbhean cunnta àireamhach aig gach cridhe-obrach, ro einnne, ro eagraichean, ro stòran-faraid, is ro rolaichean.
+v7WlaPdDZjYv1PbwvwF9UQ Cur air dòcha einnne (`module`): bidh `EngineModuleSpi` a' cur air dòcha gu sgrìobh staitigeach puirt phròtacail eadar-dhealaichte is seallaidhean Keyspace don tìr-chruth ruith, le seòrsaichean co-cheangailte aig ùine-chompìl.
+@README.md/nn/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Statiske SPI-kontraktlag for fleirprotokollmotorar (heile tida `!Send` og RPITIT, null `dyn`-vtabellar og trådkryssande lås).
+HwJp4-JnHmukN00JenI7Gw # Kontraktsinndeling
+J93yC7jxGvoc7F201WD0Fw Identitetsautentisering og tilkoplingstilgang (`auth`): `EngineLoginReq` hentar einsarta TLS SNI, `org`-startparameteren og `user@org`; `EngineAuthSpi` og lineær `ConnLease` styrer tilkoplingskvotane på tre nivå: organisasjon, database og rolle.
+ASNO5St9egcqcc0WN1SFDg Øktlivssyklus og tilkoplingsavfukting (`session`): `IdleSessionSpi` og `EngineSessionSpi` standardiserer parkering og gjenoppretting av avfukta tilkoplingar, avbrot ved fire nivå med tidsavbrot og `UsageSlice`-sampling på éin kjerne.
+cV-5NSs3u4oMno7nex_ovg Delte endringsstraumar og ringforhindring (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` og `ReplSourceSpi` / `ReplSinkSpi` standardiserer inn- og utgåande grenser for logisk replikering mellom fire motorar.
+raiWdFsfVpzuc6vlZWo5iA SaaS-regnskapssamling (`metering`): `UsageSinkSpi` tek imot inkrementelle regnskapssnitt frå kvar arbeidskjerne, oppdelte etter motor, organisasjon, database og rolle.
+v7WlaPdDZjYv1PbwvwF9UQ Motormontering (`module`): `EngineModuleSpi` monterer statisk ulike protokollportar og Keyspace-visingar inn i køyretopologien med hjelp av typar som er knytte saman på kompileringstidspunktet.
+@README.md/my/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ ပရိုတိုကောအမျိုးမျိုးအတွက် static-dispatch SPI စာချုပ်အလွှာ (တစ်လျှောက်လုံး `!Send` နှင့် RPITIT၊ zero `dyn` vtable နှင့် cross-thread lock များ မပါ)။
+HwJp4-JnHmukN00JenI7Gw # စာချုပ်ခွဲခြားမှု
+J93yC7jxGvoc7F201WD0Fw အထောက်အထားစစ်ဆေးမှုနှင့် ချိတ်ဆက်ခွင့်ဝင်ခြင်း (`auth`)：`EngineLoginReq` က TLS SNI၊ `org` startup parameter နှင့် `user@org` ကို တစ်စုတည်း ဆွဲထုတ်သည်။ `EngineAuthSpi` နှင့် linear `ConnLease` တို့က org / DB / role အဆင့်၃ ချိတ်ဆက်မှု quota များကို ထိန်းချုပ်သည်။
+ASNO5St9egcqcc0WN1SFDg Session ဘဝအဆင့်နှင့် ချိတ်ဆက်မှု dehydration (`session`)：`IdleSessionSpi` နှင့် `EngineSessionSpi` တို့က ချိတ်ဆက်မှု dehydration parking၊ resumption၊ ၄-အဆင့် timeout abort နှင့် single-core `UsageSlice` sampling များကို စံသတ်မှတ်ပေးသည်။
+cV-5NSs3u4oMno7nex_ovg မျှဝေသော ပြောင်းလဲမှုစီးဆင်းမှုနှင့် loopback ကာကွယ်ခြင်း (`cdc`)：`CdcOrigin`၊ `LogicalMutation`၊ `LogicalBatch` နှင့် `ReplSourceSpi` / `ReplSinkSpi` တို့က engine ၄ မျိုး၏ logical replication inbound နှင့် outbound boundary များကို တစ်စုတည်း စီမံသည်။
+raiWdFsfVpzuc6vlZWo5iA SaaS တိုင်းတာမှုစုစည်းမှု (`metering`)：`UsageSinkSpi` က worker core တစ်ခုစီမှ ထုတ်လွှတ်သော engine-အလိုက်၊ org-အလိုက်၊ DB-အလိုက်၊ role-အလိုက် incremental billing slice များကို လက်ခံသည်။
+v7WlaPdDZjYv1PbwvwF9UQ အင်ဂျင်ပေါင်းစပ်မှု (`module`)：`EngineModuleSpi` က compile-time associated type များဖြင့် protocol port မျိုးစွာနှင့် Keyspace view များကို runtime topology ထဲ static ဖြင့် ပေါင်းစပ်သည်။
+@README.md/ms/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Lapisan kontrak SPI pengagihan statik untuk enjin multi-protokol (sepenuhnya `!Send` dan RPITIT, sifar jadual maya `dyn` dan kunci antara-benang).
+HwJp4-JnHmukN00JenI7Gw # Pembahagian Kontrak
+J93yC7jxGvoc7F201WD0Fw Pengesahan identiti dan penerimaan sambungan (`auth`): `EngineLoginReq` mengekstrak secara seragam TLS SNI, parameter permulaan `org` dan `user@org`; `EngineAuthSpi` dan `ConnLease` linear mengawal kuota sambungan tiga lapisan organisasi/pangkalan data/peranan.
+ASNO5St9egcqcc0WN1SFDg Siklus hayat sesian dan dehidrasi sambungan (`session`): `IdleSessionSpi` dan `EngineSessionSpi` menstandardkan letakan dehidrasi sambungan, pemulihan, pemutusan masa tamat empat tahap dan pengambilan `UsageSlice` teras tunggal.
+cV-5NSs3u4oMno7nex_ovg Aliran perubahan bersama dan pencegahan gelung (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` dan `ReplSourceSpi` / `ReplSinkSpi` menyatukan sempadan masuk dan keluar replikasi logik empat enjin.
+raiWdFsfVpzuc6vlZWo5iA Penghimpunan meting SaaS (`metering`): `UsageSinkSpi` menerima kepingan bilan inkremental per-enjin, per-organisasi, per-pangkalan data dan per-peranan yang dikeluarkan oleh setiap teras kerja.
+v7WlaPdDZjYv1PbwvwF9UQ Perakitan enjin (`module`): `EngineModuleSpi` menggunakan jenis berkaitan peringkat kompilasi untuk merakitkan secara statik pelbagai port protokol dan paparan Keyspace ke dalam topologi eksekusi.
+@README.md/fa/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ لایهٔ قرارداد SPI با پخش استاتیک برای موتورهای چندپروتکلی (در تمام مسیر `!Send` و RPITIT، صفر `dyn` ویتابل و صفر قفل میان‌رشته‌ای).
+HwJp4-JnHmukN00JenI7Gw # تفکیک قراردادها
+J93yC7jxGvoc7F201WD0Fw احراز هویت و پذیرش اتصال (`auth`)：`EngineLoginReq` SNI TLS، پارامترهای راه‌اندازی `org` و `user@org` را به‌صورت یکپارچه استخراج می‌کند؛ `EngineAuthSpi` و `ConnLease` خطی سهمیهٔ اتصال در سه لایهٔ سازمان/پایگاه‌داده/نقش را کنترل می‌کند.
+ASNO5St9egcqcc0WN1SFDg چرخهٔ عمر نشست و آب‌گیری اتصال (`session`)：`IdleSessionSpi` و `EngineSessionSpi` پارک آب‌گرفتهٔ اتصال، بازیابی، قطع چهارمرحله‌ای با مهلت و نمونه‌برداری تک‌هسته‌ای `UsageSlice` را معیار‌بندی می‌کنند.
+cV-5NSs3u4oMno7nex_ovg جریان مشترک تغییرات و حلقه‌ممانعت (`cdc`)：`CdcOrigin`، `LogicalMutation`، `LogicalBatch` و `ReplSourceSpi` / `ReplSinkSpi` مرزهای ورودی و خروجی بازتولید منطقی چهارموتوره را یکپارچه می‌کنند.
+raiWdFsfVpzuc6vlZWo5iA گزارش‌گیری SaaS (`metering`)：`UsageSinkSpi` قطعات فاکتور افزایشی تفکیک‌شده بر پایهٔ موتور، سازمان، پایگاه‌داده و نقش را از هسته‌های کارکننده دریافت می‌کند.
+v7WlaPdDZjYv1PbwvwF9UQ مونتاژ موتور (`module`)：`EngineModuleSpi` با انواع متقابل زمانِ کامپایل، پورت‌های پروتکل گوناگون و نماهای Keyspace را به‌صورت استاتیک روی توپولوژی اجرایی مونتاژ می‌کند.
+@README.md/cs/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Vrstva smluv SPI se statickou dispatchací pro víceprotokolové enginy (v celém rozsahu `!Send` a RPITIT, nula `dyn` vtabulek a zámků napříč vlákny).
+HwJp4-JnHmukN00JenI7Gw # Rozdělení smluv
+J93yC7jxGvoc7F201WD0Fw Ověření identity a přístup k spojení (`auth`): `EngineLoginReq` jednotně extrahuje TLS SNI, parametr spuštění `org` a `user@org`; `EngineAuthSpi` a lineární `ConnLease` spravují kvóty spojení na třech úrovních – organizace/databáze/role.
+ASNO5St9egcqcc0WN1SFDg Životní cyklus relace a dehydratace spojení (`session`): `IdleSessionSpi` a `EngineSessionSpi` definují parkování dehydratovaného spojení, jeho obnovení, ukončení na čtyřech úrovních timeoutu a vzorkování `UsageSlice` na jednom jádru.
+cV-5NSs3u4oMno7nex_ovg Sdílený proud změn a ochrana proti zpětné smyčce (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` a `ReplSourceSpi` / `ReplSinkSpi` unifikují vstupní a výstupní hranice logické replikace pro čtyři enginy.
+raiWdFsfVpzuc6vlZWo5iA Konsolidace SaaS metrik (`metering`): `UsageSinkSpi` přebírá z pracujících jader inkrementální účtovací snímky rozdělené podle enginu, organizace, databáze a role.
+v7WlaPdDZjYv1PbwvwF9UQ Sestavení enginu (`module`): `EngineModuleSpi` pomocí kompilačních asociačních typů staticky montuje různé protokolové porty a zobrazení Keyspace do topologie běhu.
+@README.md/vi/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Lớp hợp đồng SPI phân phát tĩnh dành cho các engine đa giao thức (toàn trình `!Send` và RPITIT, không bảng ảo `dyn`, không khóa liên luồng).
+HwJp4-JnHmukN00JenI7Gw # Phân chia hợp đồng
+J93yC7jxGvoc7F201WD0Fw Xác thực danh tính và cấp quyền kết nối (`auth`): `EngineLoginReq` trích xuất thống nhất TLS SNI, tham số khởi động `org` và `user@org`; `EngineAuthSpi` cùng `ConnLease` tuyến tính quản lý hạn mức kết nối ba tầng tổ chức/cơ sở dữ liệu/vai.
+ASNO5St9egcqcc0WN1SFDg Chu kỳ sống phiên và bốc hơi kết nối (`session`): `IdleSessionSpi` và `EngineSessionSpi` chuẩn hóa đỗ trạng thái bốc hơi, khôi phục, ngắt quá hạn bốn cấp và lấy mẫu `UsageSlice` đơn nhân.
+cV-5NSs3u4oMno7nex_ovg Dòng thay đổi chung và chống lặp vòng (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` cùng `ReplSourceSpi` / `ReplSinkSpi` thống nhất biên nhập và biên xuất sao chép logic của bốn engine.
+raiWdFsfVpzuc6vlZWo5iA Hội tụ đo lường SaaS (`metering`): `UsageSinkSpi` tiếp nhận các miếng cắt hóa đơn tăng phân theo engine, tổ chức, cơ sở dữ liệu, vai do các nhân xử lý phát ra.
+v7WlaPdDZjYv1PbwvwF9UQ Lắp ráp engine (`module`): `EngineModuleSpi` dùng kiểu liên quan thời gian biên dịch để lắp ráp tĩnh các cổng giao thức khác nhau cùng quan sát Keyspace vào tô pô runtime.
+@README.md/ug/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ كۆپ خىل بېرىلىش مېخانىزمىغا يۆنىلىلگەن تۇراقلىق تەقسىملەش SPI توختام قاتلىمى (پۈتكۈل جەرياندا `!Send` بىلەن RPITIT، ھېچقانداق `dyn` ۋىرئال تەۋرىمى ۋە تارماقلار ئارا قۇلۇپ يوق).
+HwJp4-JnHmukN00JenI7Gw # توختامنى بۆلۈش
+J93yC7jxGvoc7F201WD0Fw شەخسىيەت دەلىللەش ۋە ئۇلىنىشقا كىرىش (`auth`): `EngineLoginReq` TLS SNI، `org` قوزغىتىش پارامېتىرى ۋە `user@org` نى بىرلىككە كەلتۈرۈپ ئايرىيدۇ؛ `EngineAuthSpi` ۋە سىزىقلىق `ConnLease` تەشكىل/مەلۇمات ئامبىرى/رول دېگەن ئۈچ قاتلاملىق ئۇلىنىش كۆلەمىنى باشقۇرىدۇ.
+ASNO5St9egcqcc0WN1SFDg سېزىن ئۆمرى ۋە ئۇلىنىشنى قۇرۇتۇش (`session`): `IdleSessionSpi` ۋە `EngineSessionSpi` ئۇلىنىشنى قۇرۇتۇپ توختىتىش، ئەسلىگە كەلتۈرۈش، تۆت دەرىجىلىك ۋاقىت توشۇش ئارقىلىق توختىتىش ۋە بىر يادرولۇق `UsageSlice` نۇمۇنىلىشىنى نورماللاشتۇرىدۇ.
+cV-5NSs3u4oMno7nex_ovg ئورتاق ئۆزگىرىش ئېقىمى ۋە قايتا ئايلىنىشنىڭ ئالدىنى ئېلىش (`cdc`): `CdcOrigin`، `LogicalMutation`، `LogicalBatch` ۋە `ReplSourceSpi` / `ReplSinkSpi` تۆت مېخانىزمنىڭ لوگىكىلىق كۆچۈرۈش مەلۇماتلىرىنى كىرىش ۋە چىقىش چېگرالىرىدا بىرلىككە كەلتۈرىدۇ.
+raiWdFsfVpzuc6vlZWo5iA SaaS مىقدار ھېسابلاشنى بىرلەشتۈرۈش (`metering`): `UsageSinkSpi` ھەر بىر خىزمەت يادروسى چىقارغان مېخانىزمغا، تەشكىلگە، مەلۇمات ئامبىرىغا ۋە رولغا ئايرىلغان قوشۇمچە ھېسابات پارچىلىرىنى قوبۇل قىلىدۇ.
+v7WlaPdDZjYv1PbwvwF9UQ مېخانىزم قۇراشتۇرۇش (`module`): `EngineModuleSpi` تەھرىر مەزگىلىدىكى باغلىنىش تىپلىرى ئارقىلىق ئوخشىمىغان بېرىلىش پورتلىرى ۋە Keyspace كۆرۈنۈشلىرىنى يۈرۈش توپولوگىيەسىگە تۇراقلىق قۇراشتۇرىدۇ.
+@README.md/da/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ SPI-kontraktlag med statisk dispejring til flerprotokolmotorer (gennemgående `!Send` og RPITIT, nul `dyn`-virtuelle tabeller og intertrådslåse).
+HwJp4-JnHmukN00JenI7Gw # Kontraktopdeling
+J93yC7jxGvoc7F201WD0Fw Autentificering og forbindelsesadgang (`auth`): `EngineLoginReq` udtager uniformt TLS SNI, `org`-startparameter og `user@org`; `EngineAuthSpi` og lineær `ConnLease` styrer forbindelsekvoter i tre niveauer: organisation/database/rolle.
+ASNO5St9egcqcc0WN1SFDg Sessionlivscyklus og forbindelsesdehydrering (`session`): `IdleSessionSpi` og `EngineSessionSpi` specificerer dehydreringsparkering, genopretning, firetrins timeout-afslutning og single-kern `UsageSlice`-prøveudtagning.
+cV-5NSs3u4oMno7nex_ovg Delt ændringsstrøm og loopforebyggelse (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` samt `ReplSourceSpi` / `ReplSinkSpi` standardiserer indgående og udgående grænser for logisk replikation tværs over fire motorer.
+raiWdFsfVpzuc6vlZWo5iA SaaS-måling og konsolidering (`metering`): `UsageSinkSpi` modtager inkrementelle faktureringsstumper opdelt på motor, organisation, database og rolle fra hver arbejdskerne.
+v7WlaPdDZjYv1PbwvwF9UQ Motoropsamling (`module`): `EngineModuleSpi` samler statisk forskellige protokolporte og Keyspace-udsigter ind i kørselstopologien ved hjælp af associerede typer på kompileringstidspunktet.
+@README.md/tg/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Қабати шартномаи SPI барои равонакунии статикӣ ба муҳаррикҳои чандпротоколӣ (дар тамоми раванд `!Send` ва RPITIT, сифри ҷадвали хурдаи `dyn` ва қулфҳои миёнарихутб).
+HwJp4-JnHmukN00JenI7Gw # Тақсимоти шартномаҳо
+J93yC7jxGvoc7F201WD0Fw Идентифікасия ва дастрасии пайвастшавӣ (`auth`): `EngineLoginReq` ҷамъоварии ягонаи TLS SNI, параметри оғози `org` ва `user@org`-ро иҷро мекунад; `EngineAuthSpi` ва `ConnLease`-и хаттӣ саҳми сеҳардараҷаи пайвастшавии созомон/оина/нақшро идора мекунад.
+ASNO5St9egcqcc0WN1SFDg Даври ҳаёти сеанс ва тафсии пайвастшавӣ (`session`): `IdleSessionSpi` ва `EngineSessionSpi` меъёри тафсӣ, таваққуф, барқароркунӣ, боздошт бо моҳлати чордараҷа ва намунавзии якҳардаи `UsageSlice`-ро муайян мекунанд.
+cV-5NSs3u4oMno7nex_ovg Ҷараёни тағйирёбии умумӣ ва пешгирии ҳалқа (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` ва `ReplSourceSpi` / `ReplSinkSpi` сарҳадҳои воридотӣ ва хориҷотии нусхакории мантиқии чормуҳаррикӣ-ро ягона мекунанд.
+raiWdFsfVpzuc6vlZWo5iA Ҷамъбасти ҳисоббарории SaaS (`metering`): `UsageSinkSpi` пурчаҳои ҳисоббарории афзояндаи мутобиқи муҳаррик, созомон, оина ва нақшро, ки аз ҳар яки ҳардаҳои корӣ меоянд, қабул мекунад.
+v7WlaPdDZjYv1PbwvwF9UQ Ҷамъоварии муҳаррик (`module`): `EngineModuleSpi` бо намудҳои алоқаманди давори компилатсия портҳои протоколи гуногун ва намоиши Keyspace-ро ба топологияи иҷро статикӣ ҷамъ мекунад.
+@README.md/ky/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Көп протоколдуу муунтор үчүн статикалык диспетчерлөө SPI шарттуу катмары (бүткүл `!Send` жана RPITIT, нөл `dyn` виртуалдык таблицалар жана кросс-треддик блоктор).
+HwJp4-JnHmukN00JenI7Gw # Шарттуу бөлүштүрүү
+J93yC7jxGvoc7F201WD0Fw Боткөлүктү бекитүү жана байланыш кирүүгө уруксат (`auth`): `EngineLoginReq` TLS SNI, `org` ийги параметрлерин жана `user@org` бирдиктүү алат; `EngineAuthSpi` жана сызыктуу `ConnLease` уюм/СУБД/рол үч катмарлуу байланыш квоталарын башкарат.
+ASNO5St9egcqcc0WN1SFDg Сессиянын жашоо мезгили жана байланыштарды бөлүп чыгаруу (`session`): `IdleSessionSpi` жана `EngineSessionSpi` байланыштарды бөлүп чыгарууда парковкалоону, калыбына келтирүүнү, төрт деңгээлдүү тайм-аут токтотууну жана бир ядролук `UsageSlice` үлгүлөөнү нормалдаштырат.
+cV-5NSs3u4oMno7nex_ovg Жалпы өзгөрүүлөр агымы жана кайтымдуу циклден сактоо (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` жана `ReplSourceSpi` / `ReplSinkSpi` төрт муундуу логикалык көчүрмөлөөдө кирүү жана чыгуу чектерин бирдиктүү кылат.
+raiWdFsfVpzuc6vlZWo5iA SaaS өлчөмдөө агымын бириктирүү (`metering`): `UsageSinkSpi` ар бир иш ядросунан чыккан муун, уюм, СУБД, рол боюнча бөлүнгөн инкрименттүү эсеп-күчтөлүү чыгымдарын кабыл алат.
+v7WlaPdDZjYv1PbwvwF9UQ Муун жасоо (`module`): `EngineModuleSpi` компиляция учурундагы айкалышкан түрлөр менен ар кандай протокол портторун жана Keyspace көрүнүштөрүн аткарылуучу топологияга статикалык жактан жасатат.
+@README.md/it/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Strato di contratto SPI a dispatch statico per motori multi-protocollo (intero percorso con `!Send` e RPITIT, zero tabelle di virtualità `dyn` e lock inter-thread).
+HwJp4-JnHmukN00JenI7Gw # Partizione dei contratti
+J93yC7jxGvoc7F201WD0Fw Autenticazione e ammissione delle connessioni (`auth`): `EngineLoginReq` estrae in modo unificato il TLS SNI, i parametri di avvio `org` e `user@org`; `EngineAuthSpi` e il lineare `ConnLease` gestiscono le quote di connessione a tre livelli: organizzazione/database/ruolo.
+ASNO5St9egcqcc0WN1SFDg Ciclo di vita della sessione e disidratazione delle connessioni (`session`): `IdleSessionSpi` e `EngineSessionSpi` specificano lo stazionamento per disidratazione, il ripristino, l'annullamento per timeout a quattro livelli e il campionamento `UsageSlice` su singolo core.
+cV-5NSs3u4oMno7nex_ovg Flusso di modifiche condiviso e prevenzione del loopback (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` e `ReplSourceSpi` / `ReplSinkSpi` unificano i confini in ingresso e in uscita della replica logica dei quattro motori.
+raiWdFsfVpzuc6vlZWo5iA Aggregazione delle metriche SaaS (`metering`): `UsageSinkSpi` riceve i frammenti incrementali di fatturazione per motore, organizzazione, database e ruolo emessi dai singoli core di lavoro.
+v7WlaPdDZjYv1PbwvwF9UQ Assemblaggio dei motori (`module`): `EngineModuleSpi` assembla staticamente nella topologia di esecuzione porte di protocollo diverse e viste di Keyspace tramite tipi associati a tempo di compilazione.
+@README.md/fi/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Moniprotokollamoottoreille suunnattu staattisen jakelun SPI-sopimuskerros (kaikki `!Send` ja RPITIT, nolla `dyn`-virtuaalitaulukkoa ja poikkitread-lukkoja).
+HwJp4-JnHmukN00JenI7Gw # Sopimusten jako
+J93yC7jxGvoc7F201WD0Fw Henkilöllisyyden vahvistus ja yhteyksen hyväksyntä (`auth`): `EngineLoginReq` poimii yhtenäisesti TLS SNI:n, `org`-käynnistysparametrin ja `user@org`-tunnuksen; `EngineAuthSpi` ja lineaarinen `ConnLease` hallitsevat organisaation, tietokannan ja roolin kolmitasoista yhteyskiintiötä.
+ASNO5St9egcqcc0WN1SFDg Istunnon elinkaari ja yhteyden kuivaus (`session`): `IdleSessionSpi` ja `EngineSessionSpi` määrittävät yhteyden kuivauspysäköinnin, palautuksen, neljän tason aikakatkaisun ja yhden ytimen `UsageSlice`-otannan.
+cV-5NSs3u4oMno7nex_ovg Jaettu muutosvirta ja takaisinkytkennän estäminen (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` sekä `ReplSourceSpi` / `ReplSinkSpi` yhdistävät neljän moottorin logiikkakopioinnin sisääntulo- ja ulostulorajat.
+raiWdFsfVpzuc6vlZWo5iA SaaS-mittausten yhdistäminen (`metering`): `UsageSinkSpi` vastaanottaa eri työydinien lähettämät moottorikohtaiset, organisaatiokohtaiset, tietokantakohtaiset ja roolikohtaiset lisälaskutusviipaleet.
+v7WlaPdDZjYv1PbwvwF9UQ Moottorin kokoaminen (`module`): `EngineModuleSpi` käännösajan yhdistettyjen tyyppien avulla koostaa eri protokollaportit ja Keyspace-näkymät staattisesti ajonaikaiseen topologiaan.
+@README.md/or/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ ବହୁ-ପ୍ରୋଟୋକଲ୍ ଇଞ୍ଜିନ୍ ପାଇଁ ଷ୍ଟାଟିକ୍ ଡିସ୍ପାଚ୍ SPI ଚୁକ୍ତି ସ୍ତର (ସମ୍ପୂର୍ଣ୍ଣ `!Send` ଓ RPITIT, ଶୂନ୍ୟ `dyn` ଭର୍ଚୁଆଲ୍ ଟେବୁଲ୍ ଓ ଛ-ଥ୍ରେଡ୍ ଲକ୍)।
+HwJp4-JnHmukN00JenI7Gw # ଚୁକ୍ତି ବିଭାଜନ
+J93yC7jxGvoc7F201WD0Fw ପରିଚୟ ସତ୍ୟାପନ ଓ ସଂଯୋଗ ପ୍ରବେଶ (`auth`): `EngineLoginReq` TLS SNI, `org` ଷ୍ଟାର୍ଟଅପ୍ ପାରାମିଟର୍ ଓ `user@org`କୁ ଏକକ ଭାବେ ବାହାର କରେ; `EngineAuthSpi` ଓ ରୈଖିକ `ConnLease` ସଂଗଠନ/ଡାଟାବେସ୍/ଭୂମିକା—ତିନି-ସ୍ତରୀୟ ସଂଯୋଗ କୋଟାକୁ ପରିଚାଳନା କରେ।
+ASNO5St9egcqcc0WN1SFDg ସେସନ୍ ଜୀବନଚକ୍ର ଓ ସଂଯୋଗ ଡିହାଇଡ୍ରେସନ୍ (`session`): `IdleSessionSpi` ଓ `EngineSessionSpi` ସଂଯୋଗ ଡିହାଇଡ୍ରେସନ୍ ପାର୍କିଂ, ପୁନରୁଦ୍ଧାର, ଚାରି-ସ୍ତରୀୟ ଟାଇମ୍‌ଆଉଟ୍ ବାତିଲ ଓ ସିଙ୍ଗଲ୍-କୋର୍ `UsageSlice` ସ୍ୟାମ୍ପଲିଂକୁ ମାନକୀକୃତ କରେ।
+cV-5NSs3u4oMno7nex_ovg ସେୟାର୍ଡ ପରିବର୍ତ୍ତନ ପ୍ରବାହ ଓ ଲୁପ୍ ପ୍ରତିରୋଧ (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` ଓ `ReplSourceSpi` / `ReplSinkSpi` ଚାରି-ଇଞ୍ଜିନ୍ ଲଜିକାଲ୍ ରେପ୍ଲିକେସନ୍‌ର ଇନ୍‌ବାଉଣ୍ଡ ଓ ଆଉଟ୍‌ବାଉଣ୍ଡ ସୀମାକୁ ଏକକ କରେ।
+raiWdFsfVpzuc6vlZWo5iA SaaS ମିଟରିଂ ସଂକେନ୍ଦ୍ରଣ (`metering`): `UsageSinkSpi` ବିଭିନ୍ନ କାର୍ଯ୍ୟ-କୋର୍‌ରୁ ନିର୍ଗତ ଇଞ୍ଜିନ୍-ବିଶେଷ, ସଂଗଠନ-ବିଶେଷ, ଡାଟାବେସ୍-ବିଶେଷ ଓ ଭୂମିକା-ବିଶେଷ ଅନ୍ତର୍ଭୁକ୍ତ ଭାଗାତ୍ମକ ବିଲ୍ ସ୍ଲାଇସ୍‌ଗୁଡ଼ିକୁ ଗ୍ରହଣ କରେ।
+v7WlaPdDZjYv1PbwvwF9UQ ଇଞ୍ଜିନ୍ ଆସେମ୍ବ୍ଲି (`module`): `EngineModuleSpi` କମ୍ପାଇଲ୍-ସମୟ ସମ୍ବନ୍ଧିତ ଟାଇପ୍ ମାଧ୍ୟମରେ ବିଭିନ୍ନ ପ୍ରୋଟୋକଲ୍ ପୋର୍ଟ ଓ Keyspace ଭ୍ୟୁକୁ ରନ୍‌ଟାଇମ୍ ଟୋପୋଲୋଜିରେ ଷ୍ଟାଟିକ୍ ଭାବେ ଆସେମ୍ବଲ୍ କରେ।
+@README.md/ar/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ طبقة عقد SPI للتوزيع الثابت الموجّهة لمحرّكات بروتوكولات متعدّدة (عبر كامل المسار `!Send` وRPITIT، بلا جداول افتراضية `dyn` ولا قفلات بين الخيوط).
+HwJp4-JnHmukN00JenI7Gw # تقسيم العقد
+J93yC7jxGvoc7F201WD0Fw المصادقة والسماح بالاتصال (`auth`): يستخرج `EngineLoginReq` بشكل موحّد TLS SNI و`org` معامل الإقلاع و`user@org`؛ ويتحكّم `EngineAuthSpi` مع `ConnLease` الخطّي في حصص الاتصالات على ثلاثة مستويات: التنظيم/المخزن/الدور.
+ASNO5St9egcqcc0WN1SFDg دورة حياة الجلسة وتجفيف الاتصال (`session`): تُنظّم `IdleSessionSpi` و`EngineSessionSpi` إيقاف تجفيف الاتصال واستئنافه والإلغاء عبر مستويات توقّف زمني رباعية، وأخذ عيّنات `UsageSlice` على نواة واحدة.
+cV-5NSs3u4oMno7nex_ovg تدفّق التغييرات المشتركة ومنع الدورة (`cdc`): يوحّد `CdcOrigin` و`LogicalMutation` و`LogicalBatch` مع `ReplSourceSpi` / `ReplSinkSpi` حدود الإدخال والإخراج للتسجيل المنطقي عبر المحرّكات الأربعة.
+raiWdFsfVpzuc6vlZWo5iA تجميع قياس SaaS (`metering`): تستقبل `UsageSinkSpi` شرائح الفواتير التراكمية الصادرة من كل نواة عمل، مقسّمة حسب المحرّك والتنظيم والمخزن والدور.
+v7WlaPdDZjYv1PbwvwF9UQ تركيب المحرّك (`module`): تركّب `EngineModuleSpi` محاور البروتوكول المختلفة وعروض Keyspace بشكل ثابت في البنية التشغيلية عبر أنواع مترابطة في وقت التجميع.
+@README.md/eo/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Stataka SPI-kontrakta tavolo por multoprotokolaj motoroj (tra la tuta fluo `!Send` kaj RPITIT, nula `dyn`-vartabulo kaj interĝisa ŝlosilo).
+HwJp4-JnHmukN00JenI7Gw # Kontrakta divido
+J93yC7jxGvoc7F201WD0Fw Aŭtentigo kaj konekta aliro (`auth`): `EngineLoginReq` unueforme eltiras TLS SNI, la startparametron `org` kaj `user@org`; `EngineAuthSpi` kaj lineara `ConnLease` regas la tri-nivelajn konektajn kvotojn laŭ organizaĵo/biblioteko/rolo.
+ASNO5St9egcqcc0WN1SFDg Vivociklo de sesioj kaj konekta senhidrigo (`session`): `IdleSessionSpi` kaj `EngineSessionSpi` normigas la senhidrigan starigon, restarigon, kvar-nivelan tempolimitan interrompon kaj unukeran `UsageSlice`-specimenadon.
+cV-5NSs3u4oMno7nex_ovg Kunhava ŝanĝofluo kaj kontraŭ-cirkuligo (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` kaj `ReplSourceSpi` / `ReplSinkSpi` unueformas la enirajn kaj elirajn limojn de logika kopiado inter kvar motoroj.
+raiWdFsfVpzuc6vlZWo5iA SaaS-mezura kunfluo (`metering`): `UsageSinkSpi` akceptas la kreskajn fakturajn pecojn, senditajn de ĉiu labora kerno, dividitajn laŭ motoro, organizaĵo, biblioteko kaj rolo.
+v7WlaPdDZjYv1PbwvwF9UQ Motoropa kunmeto (`module`): `EngineModuleSpi` per kompiltempaj rilataj tipoj statike kunmetas diversajn protokolajn havenojn kaj Keyspace-vidojn al la funkciiga topologio.
+@README.md/sq/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Shtresa e kontratës SPI me shpërndarje statike për motore shumëprotokolli (përgjatë gjithë kohës `!Send` dhe RPITIT, zero `dyn` vtables dhe blloqe ndër-fila).
+HwJp4-JnHmukN00JenI7Gw # Ndarja e kontratave
+J93yC7jxGvoc7F201WD0Fw Autentikimi i identitetit dhe mirësimi i lidhjeve (`auth`): `EngineLoginReq` ekstrapon në mënyrë të përbashkët TLS SNI, parametrat e nisjes `org` dhe `user@org`; `EngineAuthSpi` dhe `ConnLease` linjare menaxhon kufizimet e lidhjeve në tri shtresa: organizatë/bazë/rolë.
+ASNO5St9egcqcc0WN1SFDg Cikli i jetës së seancës dhe dehohidrimi i lidhjeve (`session`): `IdleSessionSpi` dhe `EngineSessionSpi` përcaktojnë parkimin e dehohidrimin e lidhjeve, rikthimin, ndërprerjen e kufimit të kohës në katër nivele dhe çezmën e `UsageSlice` në një bërthamë.
+cV-5NSs3u4oMno7nex_ovg Rrjedha e ndryshimeve të përbashkëta dhe parandalimi i rrezeve (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` dhe `ReplSourceSpi` / `ReplSinkSpi` unifikojnë kufijtë hyrës dhe dalës të riprodhimit logjik të katër motoreve.
+raiWdFsfVpzuc6vlZWo5iA Konvergjencat e matjes së SaaS (`metering`): `UsageSinkSpi` pranon copëtat inkrementale të faturës, sipas motorit, organizatës, bazës dhe rolit, të emetuara nga secila bërthamë pune.
+v7WlaPdDZjYv1PbwvwF9UQ Montimi i motorëve (`module`): `EngineModuleSpi` monton statikisht porta të ndryshme protokoli dhe pamjet Keyspace në topologjinë e ekzekutimit, përmes llojeve të lidhura të kohës së kompilimit.
+@README.md/sv/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ SPI-avtalslager med statisk dispatch för multiprotokollemotorer (genomgående `!Send` och RPITIT, noll `dyn`-vtable och lås mellan trådar).
+HwJp4-JnHmukN00JenI7Gw # Avtalsuppdelning
+J93yC7jxGvoc7F201WD0Fw Identitetssäkring och anslutningsåtkomst (`auth`): `EngineLoginReq` extraherar enhetligt TLS SNI, `org`-startparametrar och `user@org`; `EngineAuthSpi` och linjär `ConnLease` styr anslutningskvoter på tre nivåer: organisation/databas/roll.
+ASNO5St9egcqcc0WN1SFDg Sessionslivscykel och anslutningshibernering (`session`): `IdleSessionSpi` och `EngineSessionSpi` specificerar parkering av hibernerade anslutningar, återhämtning, fyranivåers tidslimitavbrott och `UsageSlice`-provtagning per kärna.
+cV-5NSs3u4oMno7nex_ovg Delat ändringsflöde och loopskydd (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` samt `ReplSourceSpi` / `ReplSinkSpi` samordnar in- och utgående gränser för logisk replikering mellan fyra motorer.
+raiWdFsfVpzuc6vlZWo5iA SaaS-mätning och aggregering (`metering`): `UsageSinkSpi` tar emot inkrementella faktureringssegment per motor, organisation, databas och roll från respektive arbetskärna.
+v7WlaPdDZjYv1PbwvwF9UQ Motorassemblering (`module`): `EngineModuleSpi` monterar statiskt olika protokollportar och Keyspace-vy till körtidstopologin med hjälp av kompilerade associerade typer.
+@README.md/gu/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ મુલ્ટી-પ્રોટોકોલ એન્જિન માટે સ્ટેટિક ડિસ્પેચ SPI કોન્ટ્રાક્ટ સ્તર (પૂર્ણપથ `!Send` અને RPITIT, શૂન્ય `dyn` વર્ચ્યુઅલ ટેબલ અને ક્રોસ-થ્રેડ લોક).
+HwJp4-JnHmukN00JenI7Gw # કોન્ટ્રાક્ટ વિભાજન
+J93yC7jxGvoc7F201WD0Fw ઓથેન્ટિકેશન અને કોનેક્શન પ્રવેશ (`auth`): `EngineLoginReq` TLS SNI, `org` સ્ટાર્ટ-અપ પેરામીટર અને `user@org` ની એકીકૃત એક્સ્ટ્રેક્શન; `EngineAuthSpi` અને રેખીય `ConnLease` દ્વારા આર્ગેનિઝેશન/ડેટાબેસ/રોલ ત્રણ સ્તરના કોનેક્શન ક્વોટાનું સંચાલન.
+ASNO5St9egcqcc0WN1SFDg સેશન લાઇફસાયકલ અને કોનેક્શન ડ્રેઇનિંગ (`session`): `IdleSessionSpi` અને `EngineSessionSpi` કોનેક્શન ડ્રેઇનિંગ સ્ટોપેજ, રિસ્ટોર, ચાર-સ્તર ટાઇમઆઉટ અબોર્ટ અને સિંગલ-કોર `UsageSlice` સેમ્પલિંગના પ્રમાણિત મૂલ્યો નિર્ધારિત કરે.
+cV-5NSs3u4oMno7nex_ovg સેન્ડ-ચેન્જ સ્ટ્રિમ અને એન્ટિ-લૂપ (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` અને `ReplSourceSpi` / `ReplSinkSpi` દ્વારા ચાર એન્જિનના લોજિકલ રિપ્લિકેશન ઇનબાઉન્ડ અને આઉટબાઉન્ડ બોર્ડર એકીકૃત.
+raiWdFsfVpzuc6vlZWo5iA SaaS મીટરિંગ એગ્રિગેશન (`metering`): `UsageSinkSpi` દરેક વર્કર કોર દ્વારા ઉત્સર્જિત એન્જિન-સ્પેસિફિક, આર્ગેનિઝેશન-સ્પેસિફિક, ડેટાબેસ-સ્પેસિફિક અને રોલ-સ્પેસિફિક ઇન્ક્રિમેન્ટલ બિલિંગ સ્લૅશ સ્વીકારે.
+v7WlaPdDZjYv1PbwvwF9UQ એન્જિન એસેમ્બલી (`module`): `EngineModuleSpi` કંપાઇલ-ટાઇમ એસોશિએટેડ ટાઇપ્સ દ્વારા વવિધ પ્રોટોકોલ પોર્ટ્સ અને Keyspace વ્યૂઓને રન્ટાઇમ ટોપોલોજીમાં સ્ટેટિકલી એસેમ્બલ કરે.
+@README.md/kk/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Көп хаттамалы қозғалтқыштарға арналған статикалық бағыттаушы SPI келісімшарт қабаты (бүкіл кезең бойы `!Send` және RPITIT, `dyn` виртуалдық кестесі мен тораптар арасындағы құлпылар мүлдем жоқ).
+HwJp4-JnHmukN00JenI7Gw # Келісімшарт бөлінісі
+J93yC7jxGvoc7F201WD0Fw Аутентификация және қосылуға рұқсат беру (`auth`): `EngineLoginReq` TLS SNI, `org` іске қосу параметрі мен `user@org` мәліметтерін бірыңғай алады; `EngineAuthSpi` және сызықтық `ConnLease` ұйым/қор/рөл деңгейіндегі үш қабатты қосылу квоталарын басқарады.
+ASNO5St9egcqcc0WN1SFDg Сессияның өмір сүру циклі және қосылуларды пассивтендіру (`session`): `IdleSessionSpi` және `EngineSessionSpi` қосылуларды пассивтендіріп уақытша сақтауды, қалпына келтіруді, төрт деңгейлі уақыт аяқталуы бойынша тоқтатуды және бір ядролық `UsageSlice` іріктеуді стандарттайды.
+cV-5NSs3u4oMno7nex_ovg Бөлісетін өзгерістер ағыны және циклдік қайтаныстың алдын алу (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` және `ReplSourceSpi` / `ReplSinkSpi` төрт қозғалтқыштың логикалық репликациясына арналған кіру және шығу шекараларын бірыңғай етеді.
+raiWdFsfVpzuc6vlZWo5iA SaaS есепке алуын біріктіру (`metering`): `UsageSinkSpi` әр жұмыс ядросы жіберген қозғалтқыш, ұйым, қор және рөл бойынша инкременттік есеп-фактура учаскелерін қабылдайды.
+v7WlaPdDZjYv1PbwvwF9UQ Қозғалтқышты құрастыру (`module`): `EngineModuleSpi` компиляция кезіндегі байланыстырылған типтер арқылы әртүрлі хаттама порттарын және Keyspace көріністерін runtime топологиясына статикалық түрде орналастырады.
+@README.md/ml/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ ബഹുപ്രോട്ടോക്കോൾ എഞ്ചിനുകൾക്കായുള്ള സ്റ്റാറ്റിക് ഡിസ്പാച്ച് SPI കോൺട്രാക്റ്റ് ലെയർ（മുഴുവൻ `!Send` ഉം RPITIT ഉം; `dyn` വെർച്വൽ ടേബിളുകളോ ത്രെഡുകൾക്കിടയിലുള്ള ലോക്കുകളോ ഇല്ല）.
+HwJp4-JnHmukN00JenI7Gw # കോൺട്രാക്റ്റ് വിഭജനം
+J93yC7jxGvoc7F201WD0Fw ഐഡന്റിറ്റി സ്ഥിരീകരണവും കണക്ഷൻ പ്രവേശനനിയന്ത്രണവും (`auth`): `EngineLoginReq` TLS SNI, `org` ആരംഭ-പാരാമീറ്ററുകളും `user@org`-ഉം ഏകീകൃതമായി വേർതിരിക്കുന്നു; `EngineAuthSpi`-യും രേഖീയ `ConnLease`-ഉം സംഘടന/ഡാറ്റാബേസ്/റോൾ എന്നീ മൂന്ന് തലങ്ങളിലെ കണക്ഷൻ ക്വോട്ടകൾ നിയന്ത്രിക്കുന്നു.
+ASNO5St9egcqcc0WN1SFDg സെഷൻ ജീവിതചക്രവും കണക്ഷൻ ഡീഹൈഡ്രേഷനും (`session`): `IdleSessionSpi`-യും `EngineSessionSpi`-യും കണക്ഷൻ ഡീഹൈഡ്രേഷൻ സ്റ്റാൻഡ്ബൈ, പുനഃസജീവമാക്കൽ, നാല് തലങ്ങളിലുള്ള ടൈമൗട്ട് റദ്ദാക്കലും ഒറ്റ-കോർ `UsageSlice` സാമ്പിളിങ്ങും നിർവചിക്കുന്നു.
+cV-5NSs3u4oMno7nex_ovg പങ്കിട്ട മാറ്റപ്രവാഹവും റീഎൻട്രൻസി പ്രതിരോധവും (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` എന്നിവയും `ReplSourceSpi` / `ReplSinkSpi`-യും ചേർന്ന് നാല് എഞ്ചിനുകളിലെ ലോജിക്കൽ റിപ്ലിക്കേഷന്റെ ഇൻബൗണ്ട്, ഔട്ട്ബൗണ്ട് അതിർത്തികൾ ഏകീകരിക്കുന്നു.
+raiWdFsfVpzuc6vlZWo5iA SaaS മീറ്ററിങ് സമാഹരണം (`metering`): ഓരോ വർക്ക്-കോർ പുറപ്പെടുവിക്കുന്ന എഞ്ചിൻ-അടിസ്ഥാനത്തിലുള്ള, സംഘടന-അടിസ്ഥാനത്തിലുള്ള, ഡാറ്റാബേസ്-അടിസ്ഥാനത്തിലുള്ള, റോൾ-അടിസ്ഥാനത്തിലുള്ള വർധിത ബില്ലിംഗ് സ്ലൈസുകൾ `UsageSinkSpi` ഏറ്റെടുക്കുന്നു.
+v7WlaPdDZjYv1PbwvwF9UQ എഞ്ചിൻ അസംബ്ലി (`module`): `EngineModuleSpi` കംപൈൽ-ടൈം അസോസിയേറ്റഡ് ടൈപ്പുകൾ ഉപയോഗിച്ച് വ്യത്യസ്ത പ്രോട്ടോക്കോൾ പോർട്ടുകളെയും Keyspace വ്യൂകളെയും റണ്ണിംഗ് ടോപ്പോളജിയിൽ സ്റ്റാറ്റിക്കായി അസംബിൾ ചെയ്യുന്നു.
+@README.md/el/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Επίπεδο συμβατικότητας SPI στατικής κατανομής για μηχανές πολλαπλών πρωτοκόλλων (πλήρως `!Send` και RPITIT, χωρίς `dyn` πίνακες μεθόδων ή συναρμογές μεταξύ νημάτων).
+HwJp4-JnHmukN00JenI7Gw # Διαχωρισμός συμβατικότητας
+J93yC7jxGvoc7F201WD0Fw Πιστοποίηση ταυτότητας και έλεγχος πρόσβασης σύνδεσης (`auth`): το `EngineLoginReq` συλλέγει ενιαία το TLS SNI, την παραμετρο εκκίνησης `org` και το `user@org`· το `EngineAuthSpi` και το γραμμικό `ConnLease` διαχειρίζονται τις ποσοστώσεις σύνδεσης σε τρία επίπεδα: οργανισμού / βάσης δεδομένων / ρόλου.
+ASNO5St9egcqcc0WN1SFDg Κύκλος ζωής συνεδρίας και αφυδάτωση σύνδεσης (`session`): τα `IdleSessionSpi` και `EngineSessionSpi` καθορίζουν την παύση και την επαναφορά αφυδατωμένης σύνδεσης, τη διακοπή υπερβολής χρόνου τεσσάρων επιπέδων και τη δειγματοληψία `UsageSlice` σε έναν πυρήνα.
+cV-5NSs3u4oMno7nex_ovg Κοινόχρηστη ροή μεταβολών και αποτροπή βρόχου (`cdc`): τα `CdcOrigin`, `LogicalMutation`, `LogicalBatch` και τα `ReplSourceSpi` / `ReplSinkSpi` ενοποιούν τα εισερχόμενα και εξερχόμενα όρια λογικής αντιγραφής τεσσάρων μηχανών.
+raiWdFsfVpzuc6vlZWo5iA Σύγκλιση μετρήσεων SaaS (`metering`): το `UsageSinkSpi` αναλαμβάνει τα τμήματα αυξητικών λογαριασμών ανά μηχανή, οργανισμό, βάση δεδομένων και ρόλο, τα οποία εκδίδουν οι πυρήνες εργασίας.
+v7WlaPdDZjYv1PbwvwF9UQ Συναρμολόγηση μηχανής (`module`): το `EngineModuleSpi` χρησιμοποιεί τύπους που καθορίζονται κατά τη μεταγλώττιση ώστε να συναρμολογεί στατικά διαφορετικές θύρες πρωτοκόλλων και προβολές Keyspace στην τοπολογία εκτέλεσης.
+@README.md/be/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Статычна дыспетчавальны SPI-кантрактны слой для шматпратакавых рухавікоў (цалкам `!Send` і RPITIT, нуль `dyn`-віртуальных тыбліц і паміжпатокавых замкаў).
+HwJp4-JnHmukN00JenI7Gw # Падзел кантрактаў
+J93yC7jxGvoc7F201WD0Fw Аўтэнтыфікацыя і дапушчэнне падлучэння (`auth`): `EngineLoginReq` аднародна вылучае TLS SNI, параметр запуску `org` і `user@org`; `EngineAuthSpi` і лінейны `ConnLease` кіруюць трох'яруснымі квотамі падлучэнняў па арганізацыі/базе/ролі.
+ASNO5St9egcqcc0WN1SFDg Цыкл жыцця сесіі і дэгідратацыя падлучэння (`session`): `IdleSessionSpi` і `EngineSessionSpi` рэгламентуюць дэгідратацыйную паркоўку падлучэння, яго аднаўленне, чатырохузровеньнае перапыненне па таймаўце і зразкаванне `UsageSlice` на адным ядры.
+cV-5NSs3u4oMno7nex_ovg Агульны паток змен і абарона ад зваротнай петлі (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` і `ReplSourceSpi` / `ReplSinkSpi` аднароўнуюць уваходныя і выхадныя межы лагічнага рэплікавання чатырох рухавікоў.
+raiWdFsfVpzuc6vlZWo5iA Зліццё SaaS-метрынгавання (`metering`): `UsageSinkSpi` захапляе інкрыментальныя фрагменты разліку па рухавіку, па арганізацыі, па базе, па ролі, выдадзеныя кожным рабочым ядром.
+v7WlaPdDZjYv1PbwvwF9UQ Монтаж рухавікоў (`module`): `EngineModuleSpi` з дапамогай кампіляцыйных звязаных тыпаў статычна мантажавае розныя пратакавыя порты і прагляды Keyspace ў тапалогію выканання.
+@README.md/de/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Statisch dispatchender SPI-Vertragslayer für Multi-Protocol-Engines (durchgehend `!Send` und RPITIT, ohne `dyn`-Vtabellen oder Cross-Thread-Locks).
+HwJp4-JnHmukN00JenI7Gw # Vertragsaufteilung
+J93yC7jxGvoc7F201WD0Fw Identitätsprüfung und Verbindungszulassung (`auth`): `EngineLoginReq` extrahiert einheitlich TLS-SNI, den `org`-Startparameter und `user@org`; `EngineAuthSpi` und das lineare `ConnLease` steuern die Verbindungsquoten auf drei Ebenen (Organisation/Datenbank/Rolle).
+ASNO5St9egcqcc0WN1SFDg Sitzungslebenszyklus und Verbindungs-Dehydratation (`session`): `IdleSessionSpi` und `EngineSessionSpi` regeln das Einparken bei Dehydratation, die Wiederaufnahme, den Abbruch durch Zeitüberschreitung auf vier Stufen sowie das `UsageSlice`-Sampling auf einem Kern.
+cV-5NSs3u4oMno7nex_ovg Geteilte Änderungsströme und Loop-Vermeidung (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` sowie `ReplSourceSpi` / `ReplSinkSpi` vereinheitlichen die eingehenden und ausgehenden Grenzen der logischen Replikation über vier Engines.
+raiWdFsfVpzuc6vlZWo5iA SaaS-Messwert-Aggregation (`metering`): `UsageSinkSpi` empfängt die inkrementellen Rechnungs-Slices, die von den Arbeitskernen nach Engine, Organisation, Datenbank und Rolle aufgeschlüsselt werden.
+v7WlaPdDZjYv1PbwvwF9UQ Engine-Assembly (`module`): `EngineModuleSpi` bindet unterschiedliche Protokollports und Keyspace-Ansichten per kompilierzeitbezogener assoziierter Typen statisch in die Laufzeit-Topologie ein.
+@README.md/no/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ SPI-kontraktslag med statisk distribusjon for flerprotokollmotorer (gjennomgående `!Send` og RPITIT, null `dyn`-vtabeller og null kryss-tråd-låser).
+HwJp4-JnHmukN00JenI7Gw # Kontraktinndeling
+J93yC7jxGvoc7F201WD0Fw Autentisering og tilkoblingsgodkjennelse (`auth`): `EngineLoginReq` ekstraparerer samlet TLS SNI, `org`-startparameter og `user@org`; `EngineAuthSpi` og lineær `ConnLease` styrer tre-lags tilkoblingskvoter for organisasjon/database/rolle.
+ASNO5St9egcqcc0WN1SFDg Sesjonlivssyklus og tilkoblingsdehydrering (`session`): `IdleSessionSpi` og `EngineSessionSpi` standardiserer dehydreringsparkering, gjenopptak, firetrinnstidsavbrudd og enkeltkjernes `UsageSlice`-prøving.
+cV-5NSs3u4oMno7nex_ovg Felles endringsstrømmer og loopforhindre (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` og `ReplSourceSpi` / `ReplSinkSpi` standardiserer inngående og utgående grenser for fire-motors logisk replikering.
+raiWdFsfVpzuc6vlZWo5iA SaaS-målingssamling (`metering`): `UsageSinkSpi` mottar inkrementelle faktureringsskiver per motor, per organisasjon, per database og per rolle fra hver arbeidskjern.
+v7WlaPdDZjYv1PbwvwF9UQ Motormontering (`module`): `EngineModuleSpi` monterer statisk ulike protokollporter og Keyspace-visninger inn i kjørings-topologien via kompileringssteds assosierte typer.
+@README.md/bn/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ বহু-প্রোটোকল ইঞ্জিনের জন্য স্ট্যাটিক ডিসপ্যাচ SPI চুক্তি স্তর (সার্বক্ষণিক `!Send` ও RPITIT, শূন্য `dyn` ভার্চুয়াল টেবিল ও ক্রস-থ্রেড লক)।
+HwJp4-JnHmukN00JenI7Gw # চুক্তি বিভাজন
+J93yC7jxGvoc7F201WD0Fw পরিচয় প্রমাণীকরণ ও সংযোগ অনুমোদন (`auth`): `EngineLoginReq` সমন্বিতভাবে TLS SNI, `org` স্টার্ট-আপ প্যারামিটার ও `user@org` আহরণ করে; `EngineAuthSpi` ও রৈখিক `ConnLease` সংগঠন/ডেটাবেস/ভূমিকা—তিন স্তরের সংযোগ কোটা নিয়ন্ত্রণ করে।
+ASNO5St9egcqcc0WN1SFDg সেশন জীবনচক্র ও সংযোগ ডিহাইড্রেশন (`session`): `IdleSessionSpi` ও `EngineSessionSpi` সংযোগ ডিহাইড্রেশন পার্কিং, পুনরুদ্ধার, চার-স্তরের টাইমআউট বন্ধ ও সিঙ্গেল-কোর `UsageSlice` স্যাপ্লিংয়ের নির্দেশিকা প্রদান করে।
+cV-5NSs3u4oMno7nex_ovg সম্মিলিত পরিবর্তন প্রবাহ ও লুপ প্রতিরোধ (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` ও `ReplSourceSpi` / `ReplSinkSpi` চারটি ইঞ্জিনের লজিক্যাল রিপ্লিকেশনের ইনবাইন্ড ও আউটবাইন্ড সীমানা একত্রে সমন্বিত করে।
+raiWdFsfVpzuc6vlZWo5iA SaaS মিটারিং সমন্বয় (`metering`): `UsageSinkSpi` প্রতিটি ওয়ার্কার কোর থেকে প্রেরিত ইঞ্জিন-ভিত্তিক, সংগঠন-ভিত্তিক, ডেটাবেস-ভিত্তিক ও ভূমিকা-ভিত্তিক ইনক্রিমেন্টাল বিলিং স্লাইস গ্রহণ করে।
+v7WlaPdDZjYv1PbwvwF9UQ ইঞ্জিন অ্যাসেম্বলি (`module`): `EngineModuleSpi` কম্পাইল-টাইম associated type-এর মাধ্যমে বিভিন্ন প্রোটোকল পোর্ট ও Keyspace ভিউকে স্ট্যাটিকভাবে রানটাইম টপোলজিতে অ্যাসেম্বল করে।
+@README.md/ckb/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ چینەی گرێبەستی SPIی دابەشکردنی جێگیر بۆ بزوێنەری فرەپڕۆتۆکۆل (بە تەواوی `!Send` و RPITIT، بە بێ هیچ جدوولی ڤیرتواڵی `dyn` یان قۆفڵی نێوان-تێرێدی).
+HwJp4-JnHmukN00JenI7Gw # دابەشکردنی گرێبەستەکان
+J93yC7jxGvoc7F201WD0Fw پشتڕاستکردنەوەی ناسنامە و مۆڵەتی پەیوەندی (`auth`): `EngineLoginReq` بە شێوەیەکی یەکگرتوو SNIی TLS، پارامەتری دەستپێکردنی `org` و `user@org` دەهەڵبژێرێت؛ `EngineAuthSpi` و `ConnLease`ی هێڵی حەدی پەیوەندیی سێ چینە ڕێکخراو/بانک/ڕۆڵ کۆنترۆڵ دەکەن.
+ASNO5St9egcqcc0WN1SFDg خولی ژیانی دانوستاندن و وشککردنەوەی پەیوەندی (`session`): `IdleSessionSpi` و `EngineSessionSpi`، ڕاگرتن و هەڵگەڕاندنەوەی پەیوەندیی وشککراو، کۆتاییهێنان بەهۆی چوارئاستی چوارچینیی و نموونەگیری `UsageSlice` لەسەر یەک ناوک ڕێک دەخەن.
+cV-5NSs3u4oMno7nex_ovg ڕەوتی گۆڕانی هاوبەش و پێشگیری لە بازنەداگەڕان (`cdc`): `CdcOrigin`، `LogicalMutation`، `LogicalBatch` و `ReplSourceSpi` / `ReplSinkSpi`، سنوورەکانی هاتن و چوونی کۆپیکردنی لۆجیکیی چوار بزوێنەر یەکگرتوو دەکەن.
+raiWdFsfVpzuc6vlZWo5iA کۆکردنەوەی پێوانەکردنی SaaS (`metering`): `UsageSinkSpi` بریکەکانی هەژماری زیاتربوونی، بەپێی بزوێنەر، ڕێکخراو، بانک و ڕۆڵ، کە لەلایەن ناوکە کارگێڕەکانەوە دەنێردرێن، وەردەگرێت.
+v7WlaPdDZjYv1PbwvwF9UQ پێکهێنانی بزوێنەر (`module`): `EngineModuleSpi` بە جۆرە پەیوەستکراوەکانی کاتی کۆمپایل، پۆرتەکانی پڕۆتۆکۆلی جیاواز و دیدگاکانی Keyspace بە شێوەیەکی جێگیر بە تۆپۆلۆژیای کارپێکردنەوە پێک دەهێنێت.
+@README.md/es/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Capa de contrato SPI de despacho estático para motores multiprotocolo (con `!Send` y RPITIT en todo el recorrido, sin tablas virtuales `dyn` ni bloqueos entre hilos).
+HwJp4-JnHmukN00JenI7Gw # División de contratos
+J93yC7jxGvoc7F201WD0Fw Autenticación y admisión de conexiones (`auth`): `EngineLoginReq` extrae de forma unificada el TLS SNI, el parámetro de arranque `org` y `user@org`; `EngineAuthSpi` junto con la `ConnLease` lineal controlan los cupos de conexión en tres niveles: organización / base de datos / rol.
+ASNO5St9egcqcc0WN1SFDg Ciclo de vida de sesiones y deshidratación de conexiones (`session`): `IdleSessionSpi` y `EngineSessionSpi` definen las normas para el estacionamiento por deshidratación de conexiones, su recuperación, la interrupción por expiración en cuatro niveles y la toma de muestras de `UsageSlice` de un solo núcleo.
+cV-5NSs3u4oMno7nex_ovg Flujo de cambios compartidos y prevención de bucles (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` y `ReplSourceSpi` / `ReplSinkSpi` unifican las fronteras de entrada y salida de la replicación lógica de los cuatro motores.
+raiWdFsfVpzuc6vlZWo5iA Agregación de medición SaaS (`metering`): `UsageSinkSpi` recibe las porciones incrementales de facturación desglosadas por motor, por organización, por base de datos y por rol, emitidas por cada núcleo de trabajo.
+v7WlaPdDZjYv1PbwvwF9UQ Ensamblaje de motores (`module`): `EngineModuleSpi` ensambla estáticamente, mediante tipos asociados en tiempo de compilación, los distintos puertos de protocolo y las vistas de Keyspace en la topología de ejecución.
+@README.md/nl/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ SPI-contractlaag met statische dispatch voor een multi-protocolengine (het hele traject `!Send` en RPITIT, geen `dyn`-virtual tabel noch cross-thread-locken).
+HwJp4-JnHmukN00JenI7Gw # Indeling van de contracten
+J93yC7jxGvoc7F201WD0Fw Authenticatie en connectietoevoer (`auth`): `EngineLoginReq` extraheert uniform TLS SNI, `org`-startparameters en `user@org`; `EngineAuthSpi` en lineaire `ConnLease` reguleren de connectiequota's op drie niveaus: organisatie/databank/rol.
+ASNO5St9egcqcc0WN1SFDg Sessielevenscyclus en connectiedehydratie (`session`): `IdleSessionSpi` en `EngineSessionSpi` specificeren het parkeren in de dehydratiestand, herstel, vierstaps time-outbeëindiging en single-core `UsageSlice`-monitering.
+cV-5NSs3u4oMno7nex_ovg Gedeelde wijzigingsstromen en lusvoorkoming (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` en `ReplSourceSpi` / `ReplSinkSpi` unificeren de in- en uitgaande grenzen van logische replicatie tussen de vier engines.
+raiWdFsfVpzuc6vlZWo5iA SaaS-meting en convergentie (`metering`): `UsageSinkSpi` ontvangt de incrementale facturatiefragmenten per engine, per organisatie, per databank en per rol, afkomstig van de verschillende werkkernen.
+v7WlaPdDZjYv1PbwvwF9UQ Engine-assemblage (`module`): `EngineModuleSpi` monteert via compile-time gerelateerde types de verschillende protocolpoorten en Keyspace-weergaven statisch in de draaitopologie.
+@README.md/kn/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ ಬಹು-ಪ್ರೋಟೋಕಾಲ್ ಎಂಜಿನ್‌ಗಳಿಗಾಗಿ ಸ್ಥಿರ ವಿತರಣಾ SPI ಒಪ್ಪಂದ ಪದರ (ಸಂಪೂರ್ಣವಾಗಿ `!Send` ಮತ್ತು RPITIT, ಶೂನ್ಯ `dyn` ವರ್ಚುವಲ್ ಟೇಬಲ್‌ಗಳು ಮತ್ತು ಕ್ರಾಸ್-ಥ್ರೆಡ್ ಲಾಕ್‌ಗಳು).
+HwJp4-JnHmukN00JenI7Gw # ಒಪ್ಪಂದ ವಿಭಜನೆ
+J93yC7jxGvoc7F201WD0Fw ಐಡೆಂಟಿಟಿ ಪ್ರಮಾಣೀಕರಣ ಮತ್ತು ಸಂಪರ್ಕ ಪ್ರವೇಶ (`auth`): `EngineLoginReq` TLS SNI, `org` ಪ್ರಾರಂಭ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು ಮತ್ತು `user@org` ಅನ್ನು ಏಕೀಕೃತವಾಗಿ ಹೊರತೆಗೆಯುತ್ತದೆ; `EngineAuthSpi` ಮತ್ತು ರೇಖೀಯ `ConnLease` ಸಂಸ್ಥೆ/ಲೈಬ್ರರಿ/ಪಾತ್ರ ಮೂರು-ಪದರ ಸಂಪರ್ಕ ಕೋಟಾಗಳನ್ನು ನಿಯಂತ್ರಿಸುತ್ತವೆ.
+ASNO5St9egcqcc0WN1SFDg ಸೆಷನ್ ಜೀವನಚಕ್ರ ಮತ್ತು ಸಂಪರ್ಕ ನಿಷ್ಕ್ರಿಯೀಕರಣ (`session`): `IdleSessionSpi` ಮತ್ತು `EngineSessionSpi` ಸಂಪರ್ಕ ನಿಷ್ಕ್ರಿಯೀಕರಣ ನಿಲ್ಲಿಸುವಿಕೆ, ಮರುಸ್ಥಾಪನೆ, ನಾಲ್ಕು-ಮಟ್ಟ ಟೈಮ್‌ಔಟ್ ರದ್ದತಿ ಮತ್ತು ಏಕ-ಕೋರ್ `UsageSlice` ಮಾದರಿ ಸಂಗ್ರಹಣೆಯನ್ನು ಪ್ರಮಾಣೀಕರಿಸುತ್ತವೆ.
+cV-5NSs3u4oMno7nex_ovg ಹಂಚಿಕೆ ಬದಲಾವಣಾ ಪ್ರವಾಹ ಮತ್ತು ಲೂಪ್ ತಡೆ (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` ಮತ್ತು `ReplSourceSpi` / `ReplSinkSpi` ನಾಲ್ಕು ಎಂಜಿನ್‌ಗಳ ಲಾಜಿಕಲ್ ಪ್ರತಿಕೃತಿ ಇನ್‌ಬೌಂಡ್ ಮತ್ತು ಔಟ್‌ಬೌಂಡ್ ಗಡಿಗಳನ್ನು ಏಕೀಕರಿಸುತ್ತವೆ.
+raiWdFsfVpzuc6vlZWo5iA SaaS ಮಾಪನ ಏಕೀಕರಣ (`metering`): `UsageSinkSpi` ವಿವಿಧ ಕಾರ್ಯ-ಕೋರ್‌ಗಳಿಂದ ಹೊರಡಿಸಲಾದ ಪ್ರತ್ಯೇಕ-ಎಂಜಿನ್, ಪ್ರತ್ಯೇಕ-ಸಂಸ್ಥೆ, ಪ್ರತ್ಯೇಕ-ಲೈಬ್ರರಿ, ಪ್ರತ್ಯೇಕ-ಪಾತ್ರ ಹೆಚ್ಚುವರಿ ಬಿಲ್ ಸ್ಲೈಸ್‌ಗಳನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ.
+v7WlaPdDZjYv1PbwvwF9UQ ಎಂಜಿನ್ ಸಂರಚನೆ (`module`): `EngineModuleSpi` ಕಂಪೈಲ್-ಸಮಯ ಸಂಬಂಧಿತ ಪ್ರಕಾರಗಳ ಮೂಲಕ ವಿವಿಧ ಪ್ರೋಟೋಕಾಲ್ ಪೋರ್ಟ್‌ಗಳು ಮತ್ತು Keyspace ವೀಕ್ಷಣೆಗಳನ್ನು ರನ್‌ಟೈಮ್ ಟೋಪಾಲಜಿಗೆ ಸ್ಥಿರವಾಗಿ ಸಂರಚಿಸುತ್ತದೆ.
+@README.md/ko/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ 멀티프로토콜 엔진 대상 정적 디스패치 SPI 계약 레이어(전 구간 `!Send` 및 RPITIT, `dyn` 가상 테이블과 스레드 간 로크 0)
+HwJp4-JnHmukN00JenI7Gw # 계약 분류
+J93yC7jxGvoc7F201WD0Fw 신원 인증 및 연결 허가(`auth`): `EngineLoginReq`가 TLS SNI, `org` 시작 인자, `user@org`를 통합 추출하며, `EngineAuthSpi`와 선형 `ConnLease`가 조직/데이터베이스/역할 3단계 연결 할당량을 관리한다
+ASNO5St9egcqcc0WN1SFDg 세션 생명주기 및 연결 탈수(`session`): `IdleSessionSpi`와 `EngineSessionSpi`가 연결 탈수 대기, 복구, 4단계 타임아웃 중단, 단일 코어 `UsageSlice` 샘플링을 표준화한다
+cV-5NSs3u4oMno7nex_ovg 공유 변경 스트림 및 루프 방지(`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` 및 `ReplSourceSpi` / `ReplSinkSpi`가 4개 엔진의 논리 복제 수신·송신 경계를 통합한다
+raiWdFsfVpzuc6vlZWo5iA SaaS 메터링 집계(`metering`): `UsageSinkSpi`가 각 워크러 코어에서 발신하는 엔진별·조직별·데이터베이스별·역할별 증분 청구 슬라이스를 수집한다
+v7WlaPdDZjYv1PbwvwF9UQ 엔진 조립(`module`): `EngineModuleSpi`가 컴파일 타임 관련 타입을 통해 이질적 프로토콜 포트와 Keyspace 뷰를 런타임 토폴로지에 정적 조립한다
+@README.md/ru/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Слой SPI-контрактов со статической диспетчеризацией для мультипротокольных движков (`!Send` и RPITIT на всём протяжении, ноль виртуальных таблиц `dyn` и межпоточных блокировок).
+HwJp4-JnHmukN00JenI7Gw # Разделение контрактов
+J93yC7jxGvoc7F201WD0Fw Аутентификация и допуск соединений (`auth`): `EngineLoginReq` единообразно извлекает TLS SNI, стартовый параметр `org` и `user@org`; `EngineAuthSpi` и линейный `ConnLease` управляют трёхуровневыми квотами соединений: организация/база данных/роль.
+ASNO5St9egcqcc0WN1SFDg Жизненный цикл сессий и дегидратация соединений (`session`): `IdleSessionSpi` и `EngineSessionSpi` определяют парковку дегидратированных соединений, их восстановление, отключение по таймауту четырёх уровней и сборку одноядерного `UsageSlice`.
+cV-5NSs3u4oMno7nex_ovg Общий поток изменений и защита от обратной петли (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` и `ReplSourceSpi` / `ReplSinkSpi` унифицируют входные и выходные границы логической репликации четырёх движков.
+raiWdFsfVpzuc6vlZWo5iA Сводный учёт SaaS (`metering`): `UsageSinkSpi` принимает инкрементальные срезы счетов, сегментированные по движкам, организациям, базам данных и ролям, генерируемые рабочими ядрами.
+v7WlaPdDZjYv1PbwvwF9UQ Сборка движков (`module`): `EngineModuleSpi` с помощью связанных типов на этапе компиляции статически встраивает различные порты протоколов и представления Keyspace в рабочую топологию.
+@README.md/zh-TW/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ 面向多协议引擎的静态分派 SPI 契约层（全程 `!Send` 与 RPITIT，零 `dyn` 虚表与跨线程锁）。
+HwJp4-JnHmukN00JenI7Gw # 契约劃分
+J93yC7jxGvoc7F201WD0Fw 身份認證與連接准入 (`auth`)：`EngineLoginReq` 統一擷取 TLS SNI、`org` 啟動參數與 `user@org`；`EngineAuthSpi` 與線性 `ConnLease` 管控組織/庫/角色三層連接配額。
+ASNO5St9egcqcc0WN1SFDg 會話生命週期與連接脫水 (`session`)：`IdleSessionSpi` 與 `EngineSessionSpi` 規範連接脫水停放、恢復、四級超時中止與單核 `UsageSlice` 採樣。
+cV-5NSs3u4oMno7nex_ovg 共享變更流與防迴環 (`cdc`)：`CdcOrigin`、`LogicalMutation`、`LogicalBatch` 與 `ReplSourceSpi` / `ReplSinkSpi` 統一四引擎邏輯複製入站與出站邊界。
+raiWdFsfVpzuc6vlZWo5iA SaaS 計量匯流 (`metering`)：`UsageSinkSpi` 承接各工作核發出的分引擎、分組織、分庫、分角色增量帳單切片。
+v7WlaPdDZjYv1PbwvwF9UQ 引擎裝配 (`module`)：`EngineModuleSpi` 以編譯期關聯類型將不同協議埠頭與 Keyspace 視圖靜態裝配到運行拓撲。
+@README.md/th/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ ชั้นสัญญา SPI สำหรับการจัดสรรแบบสถิตที่รองรับเอนจินหลายโปรโตคอล (ตลอดกระบวนการใช้ `!Send` และ RPITIT ไม่มีตารางเมธอดเสมือน `dyn` หรือการล็อกข้ามเธรด)
+HwJp4-JnHmukN00JenI7Gw # การแบ่งส่วนสัญญา
+J93yC7jxGvoc7F201WD0Fw การยืนยันตัวตนและการอนุญาตให้เชื่อมต่อ (`auth`): `EngineLoginReq` ดึงข้อมูล TLS SNI พารามิเตอร์เริ่มต้น `org` และ `user@org` มาไว้ในที่เดียว; `EngineAuthSpi` และ `ConnLease` แบบเชิงเส้นควบคุมโควตาการเชื่อมต่อสามระดับ (องค์กร/คลังข้อมูล/บทบาท)
+ASNO5St9egcqcc0WN1SFDg วงจรชีวิตของเซสชันและการหยุดพักการเชื่อมต่อแบบเฉื่อย (`session`): `IdleSessionSpi` และ `EngineSessionSpi` กำหนดมาตรฐานการหยุดพักและการกู้คืนการเชื่อมต่อแบบเฉื่อย การยกเลิกเมื่อหมดเวลาสี่ระดับ และการสุ่มตัวอย่าง `UsageSlice` บนคอร์เดียว
+cV-5NSs3u4oMno7nex_ovg กระแสการเปลี่ยนแปลงที่ใช้ร่วมกันและการป้องกันลูป (`cdc`): `CdcOrigin` `LogicalMutation` `LogicalBatch` และ `ReplSourceSpi` / `ReplSinkSpi` รวมขอบเขตขาเข้าและขาออกของการคัดลอกเชิงตรรกะสำหรับสี่เอนจินไว้ด้วยกัน
+raiWdFsfVpzuc6vlZWo5iA การรวบรวมข้อมูลการใช้งานแบบ SaaS (`metering`): `UsageSinkSpi` รับชิ้นส่วนบิลเพิ่มเติมที่แยกตามเอนจิน องค์กร คลังข้อมูล และบทบาท ซึ่งส่งมาจากคอร์ทำงานต่าง ๆ
+v7WlaPdDZjYv1PbwvwF9UQ การประกอบเอนจิน (`module`): `EngineModuleSpi` ใช้ประเภทที่เชื่อมโยงกันตั้งแต่ขั้นตอนคอมไพล์เพื่อประกอบพอร์ตโปรโตคอลและมุมมอง Keyspace ที่แตกต่างกันเข้ากับโทโพโลยีขณะทำงานแบบสถิต
+@README.md/sw/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Tabaka la mikataba ya SPI la kutawaza tuli kwa injini za protokoli nyingi (kwa `!Send` na RPITIT kwa wakati wote, bila vitaelezi vya `dyn` na bila vifungo vya kati ya thredi).
+HwJp4-JnHmukN00JenI7Gw # Mgawanyo wa mikataba
+J93yC7jxGvoc7F201WD0Fw Uthibitisho wa utambulisho na kuruhusiwa kwa uunganisho (`auth`): `EngineLoginReq` inakamua kwa namna moja TLS SNI, vigezo vya kuzindua `org` na `user@org`; `EngineAuthSpi` na `ConnLease` ya mstari zinasimamia makiasi ya uunganisho katika tabaka tatu: shirika/benki/dhima.
+ASNO5St9egcqcc0WN1SFDg Maisha ya utaratibu wa kipindi na dehydration ya uunganisho (`session`): `IdleSessionSpi` na `EngineSessionSpi` huweka kanuni za kushusha uunganisho na kuumpumzisha, kurejesha, kukata kwa muda uliopita katika tabaka nne, na kusampuli `UsageSlice` kwa kiini kimoja.
+cV-5NSs3u4oMno7nex_ovg Mtiririko wa mabadiliko ya pamoja na kuzuia mizunguko ya kurudi (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` na `ReplSourceSpi` / `ReplSinkSpi` hujumuisha mipaka ya kuingia na ya kutoka kwenye urejelezaji wa mantiki wa injini nne.
+raiWdFsfVpzuc6vlZWo5iA Kushikamana kwa upimaji wa SaaS (`metering`): `UsageSinkSpi` hupokea vipande vya bili za ongezeko vinavyotolewa na kila kiini cha kazi, vikigawanywa kwa injini, shirika, benki, dhima.
+v7WlaPdDZjYv1PbwvwF9UQ Kujenga injini (`module`): `EngineModuleSpi` inatumia aina za uhusiano za kiipindi cha kukusanywa ili kuundakisha kwa utulivu vinara tofauti za protokoli na mandhari za Keyspace kwenye topolojia ya utendaji.
+@README.md/ta/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ பல-பிரோட்டோகால் இயந்திரங்களுக்கான நிலையான பிரிப்பு SPI ஒப்பந்த அடுக்கு (முழு வழியிலும் `!Send` மற்றும் RPITIT, சுழி `dyn` மெய்-அட்டவணையும் தாறு-உழைப்புப் பூட்டுகளும் இல்லை).
+HwJp4-JnHmukN00JenI7Gw # ஒப்பந்தப் பிரிவு
+J93yC7jxGvoc7F201WD0Fw அடையாளச் சரிபார்ப்பு மற்றும் இணைப்பு அனுமதி (`auth`): `EngineLoginReq` TLS SNI, `org` தொடக்க அளவுருக்கள் மற்றும் `user@org` ஆகியவற்றை ஒரே மாதிரியாகப் பிரித்தெடுக்கிறது; `EngineAuthSpi` மற்றும் நேர்கோட்டு `ConnLease` ஆகியவை அமைப்பு/தளம்/பாத்திரம் என்ற மூன்று அடுக்கு இணைப்பு ஒதுக்கீடுகளைக் கட்டுப்படுத்துகின்றன.
+ASNO5St9egcqcc0WN1SFDg உரையாடல் வாழ்க்கைச் சுழற்சி மற்றும் இணைப்பு உலர்த்தல் (`session`): `IdleSessionSpi` மற்றும் `EngineSessionSpi` ஆகியவை இணைப்பு உலர்த்தி வைத்திருத்தல், மீட்டெடுத்தல், நான்கு நிலை காலவரைய முடிவு மற்றும் ஒற்றை-கோர் `UsageSlice` மாதிரி எடுத்தல் ஆகியவற்றை நிர்ணயிக்கின்றன.
+cV-5NSs3u4oMno7nex_ovg பகிர்வு மாற்றப் பாய்வு மற்றும் சுழற்சி-தடுப்பு (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` மற்றும் `ReplSourceSpi` / `ReplSinkSpi` ஆகியவை நான்கு இயந்திரங்களின் தர்க்கப்பூர்வப் பிரதியிடல் உள்வரும் மற்றும் வெளியேறும் எல்லைகளை ஒரே மாதிரியாக ஒருங்கிணைக்கின்றன.
+raiWdFsfVpzuc6vlZWo5iA SaaS அளவீட்டு ஒருங்கிணைப்பு (`metering`): `UsageSinkSpi` பல்வேறு பணிக் கோர்களிலிருந்து வெளியிடப்படும் தனி-இயந்திர, தனி-அமைப்பு, தனி-தளம், தனி-பாத்திரம் அடிப்படையிலான கூடுதல் கணக்குத் துண்டுகளை ஏற்றுக்கொள்கிறது.
+v7WlaPdDZjYv1PbwvwF9UQ இயந்திர அமைப்பு (`module`): `EngineModuleSpi` தொகுப்பு-கால தொடர்பு-வகைகளைப் பயன்படுத்தி, வெவ்வேறு பிரோட்டோகால் துறைமுகங்களையும் Keyspace பார்வைகளையும் இயக்க உச்சவளையத்தில் நிலையாக அமைக்கிறது.
+@README.md/fr/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Couche de contrat SPI à dispatching statique pour moteurs multi-protocoles (entièrement `!Send` et RPITIT, zéro table virtuelle `dyn`, zéro verrou inter-threads).
+HwJp4-JnHmukN00JenI7Gw # Découpage du contrat
+J93yC7jxGvoc7F201WD0Fw Authentification et admission de connexion (`auth`) : `EngineLoginReq` extrait de façon unifiée le SNI TLS, le paramètre de démarrage `org` et `user@org` ; `EngineAuthSpi` et le `ConnLease` linéaire régulent les quotas de connexion sur les trois niveaux organisation / base / rôle.
+ASNO5St9egcqcc0WN1SFDg Cycle de vie des sessions et mise en veille des connexions (`session`) : `IdleSessionSpi` et `EngineSessionSpi` codifient le stationnement en veille, la reprise, l'interruption par délai à quatre niveaux et l'échantillonnage `UsageSlice` mono-cœur.
+cV-5NSs3u4oMno7nex_ovg Flux de modifications partagé et prévention des boucles (`cdc`) : `CdcOrigin`, `LogicalMutation`, `LogicalBatch` et `ReplSourceSpi` / `ReplSinkSpi` unifient les frontières entrantes et sortantes de la réplication logique pour les quatre moteurs.
+raiWdFsfVpzuc6vlZWo5iA Convergence de la facturation SaaS (`metering`) : `UsageSinkSpi` regroupe les tranches de facturation incrémentales par moteur, organisation, base et rôle émises par chaque cœur de travail.
+v7WlaPdDZjYv1PbwvwF9UQ Assemblage des moteurs (`module`) : `EngineModuleSpi` assemble statiquement, via des types liés en phase de compilation, les différents ports de protocole et les vues Keyspace dans la topologie d'exécution.
+@README.md/lo/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ ຊັ້ນຄຳສັບການແຈກຢາຍແບບສະຖິດ SPI ສຳລັບເອັນຈີນຫຼາຍໂປຣຕອຄໍ (ທົ່ວທຸກຂັ້ນຕອນ `!Send` ແລະ RPITIT, ທາວ່າບໍ່ມີ `dyn` ຕາຕະລາງພິສະຕູ ແລະ ໂຣກຂ້າມເທີດ).
+HwJp4-JnHmukN00JenI7Gw # ການແຍກຄຳສັບ
+J93yC7jxGvoc7F201WD0Fw ການຢັ້ງປະສັງບຸບັນ ແລະ ການອະນຸມັດການເຊື່ອມຕໍ່ (`auth`): `EngineLoginReq` ຕົກແຍກ TLS SNI, ປະລິມັດການເລີ່ມ `org` ແລະ `user@org` ຜ່ານເອກະສານດຽວ; `EngineAuthSpi` ແລະ `ConnLease` ແບບເສັ້ນຊື່ ບໍລິຫານ quota ການເຊື່ອມຕໍ່ສາມຊັ້ນຂອງ ອົງກອນ/ລະຫັດ/ບົດບາດ.
+ASNO5St9egcqcc0WN1SFDg ຊີວິດກາຍການຂອງການສູນທະນາ ແລະ ການແພ່ງການເຊື່ອມຕໍ່ (`session`): `IdleSessionSpi` ແລະ `EngineSessionSpi` ນິຍົມການແພ່ງ ແລະ ການວາງໄວ້ການເຊື່ອມຕໍ່, ການຟື້ນຕົວ, ການຕັດສິດເວລາເກີນສີ່ຊັ້ນ ແລະ ການຊຳລະ `UsageSlice` ເທົ່າດຽວ.
+cV-5NSs3u4oMno7nex_ovg ໂຣກການປ່ຽນແປງຂຶ້ນແລ້ວ ແລະ ການຕ້ານບໍ່ໃຫ້ວາກແວນ (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` ແລະ `ReplSourceSpi` / `ReplSinkSpi` ນຳໂຄງການທຳຄຳສັບການຄັດໝາຍແບບປະເພດຂ້າມເທີດ ແລະ ຕັ້ງເຕືອນ ຂອງເອັນຈີນສີ່ແຖບ.
+raiWdFsfVpzuc6vlZWo5iA ການວັດຊັບ SaaS ແລະ ການນຳໃຊ້ຄວາມສາມາດແຕ່ລະເທົ່າ (`metering`): `UsageSinkSpi` ຮັບສູນຄ່າບັດແບບເພີ່ມຂຶ້ນແບ່ງຕາມເອັນຈີນ, ອົງກອນ, ລະຫັດ ແລະ ບົດບາດ ທີ່ຖືກສົ່ງອອກຈາກເທົ່າການເຮັດວຽກແຕ່ລະຕົວ.
+v7WlaPdDZjYv1PbwvwF9UQ ການສະແດງຄວາມສາມາດຂອງເອັນຈີນ (`module`): `EngineModuleSpi` ໃຊ້ປະເພດການເຊື່ອມຕໍ່ຂອງໄລຍະການປັບປຸງ ເພື່ອເຊື່ອມຕໍ່ປອດໄພໂປຣຕອຄໍ ແລະ ລາຍການ Keyspace ຕ່າງກັນ ເຂົ້າກັບທອບອລອຊີການປັບປຸງຢ່າງສະຖິດ.
+@README.md/he/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ שכבת חוזה SPI להפניה סטטית למנוע רב-פרוטוקולי (לאורך כל התהליך `!Send` ו-RPITIT, ללא טבלאות וירטואליות מסוג `dyn` וללא נעילות בין-שרתיות).
+HwJp4-JnHmukN00JenI7Gw # חלוקת החוזה
+J93yC7jxGvoc7F201WD0Fw אימות זהות וקבלה לחיבור (`auth`): `EngineLoginReq` מפיק באופן אחיד את TLS SNI, את פרמטר ההפעלה `org` ואת `user@org`; `EngineAuthSpi` ו-`ConnLease` הליניארי שולטים במכסות החיבור בשלוש הרמות: ארגון/מאגר/תפקיד.
+ASNO5St9egcqcc0WN1SFDg מחזור חיים של מפגש ונידוף חיבורים (`session`): `IdleSessionSpi` ו-`EngineSessionSpi` מגדירים את נידוף החיבורים והשהייתם, את השחזור, את ההפסקה לפי ארבע רמות של פג תוקף ואת דגימת `UsageSlice` על ליבה יחידה.
+cV-5NSs3u4oMno7nex_ovg זרם שינויים משותף ומניעת לולאות (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` וכן `ReplSourceSpi` / `ReplSinkSpi` מאחדים את גבולות הכניסה והיציאה של העתקה לוגית בין ארבעת המנועים.
+raiWdFsfVpzuc6vlZWo5iA איחוד מדידות SaaS (`metering`): `UsageSinkSpi` מקבל פרוסות חשבונאות גידוליות, המופעלות בידי כל ליבת עבודה, לפי מנוע, ארגון, מאגר ותפקיד.
+v7WlaPdDZjYv1PbwvwF9UQ הרכבת המנוע (`module`): `EngineModuleSpi` משתמש בסוגים המקושרים בזמן הידור כדי להרכיב באופן סטטי את פורטות הפרוטוקול השונות ואת תצוגות Keyspace לתוך הטופולוגיה הפועלת.
+@README.md/id/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Lapisan kontrak SPI penugasan statis untuk mesin multiprotokol (seluruhnya `!Send` dan RPITIT, tanpa tabel virtual `dyn` maupun penguncian antarpita kerja).
+HwJp4-JnHmukN00JenI7Gw # Pembagian kontrak
+J93yC7jxGvoc7F201WD0Fw Autentikasi dan akses koneksi (`auth`): `EngineLoginReq` secara terpadu mengekstrak TLS SNI, parameter startup `org`, serta `user@org`; `EngineAuthSpi` dan `ConnLease` linear mengelola kuota koneksi tiga lapis—organisasi, basis data, dan peran.
+ASNO5St9egcqcc0WN1SFDg Siklus hidup sesi dan dehidrasi koneksi (`session`): `IdleSessionSpi` dan `EngineSessionSpi` menstandarkan penempatan dehidrasi koneksi, pemulihan, penghentian karena timeout empat tingkat, serta pengambilan sampel `UsageSlice` pada satu inti.
+cV-5NSs3u4oMno7nex_ovg Aliran perubahan bersama dan pencegahan lingkaran (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch`, serta `ReplSourceSpi` / `ReplSinkSpi` menyatukan batas masuk dan keluar replikasi logis empat mesin.
+raiWdFsfVpzuc6vlZWo5iA Penggabungan pengukuran SaaS (`metering`): `UsageSinkSpi` menampung irisan tagihan inkremental per mesin, per organisasi, per basis data, dan per peran yang dikirim oleh setiap inti kerja.
+v7WlaPdDZjYv1PbwvwF9UQ Perakitan mesin (`module`): `EngineModuleSpi` secara statis merakit port protokol dan tampilan Keyspace yang berbeda ke dalam topologi runtime melalui tipe yang diasosiasikan pada saat kompilasi.
+@README.md/ga/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Sraith chonartha SPI le haghaidh dáileadh statach do innil il-protacail (`!Send` agus RPITIT ar fad, gan aon thábla fíochta `dyn` ná glas tras-snáithín).
+HwJp4-JnHmukN00JenI7Gw # Rannú Conartha
+J93yC7jxGvoc7F201WD0Fw Fíordheimhniú aithentúcháin agus glacadh ceangail (`auth`): baineann `EngineLoginReq` as go haonfhoirmeach SNI TLS, paraiméadair tosuithe `org` agus `user@org`; rialaíonn `EngineAuthSpi` agus `ConnLease` líneach ceadanna ceangail ar thrí leibhéal: eagraíocht/stór/ról.
+ASNO5St9egcqcc0WN1SFDg Saolré seisiúin agus díhiodráitiú ceangail (`session`): sainíonn `IdleSessionSpi` agus `EngineSessionSpi` párcáil díhiodráitithe ceangail, athchuma, scurriú lochtanna ceithre leibhéil agus sampláil `UsageSlice` aon-choire.
+cV-5NSs3u4oMno7nex_ovg Sruth athrúcháin chomhroinnte agus cosaint ar lúbaí athchóipeála (`cdc`): aonraíonn `CdcOrigin`, `LogicalMutation`, `LogicalBatch` agus `ReplSourceSpi` / `ReplSinkSpi` teorainneacha isteach agus amach chóipeála loighciúil na gceithre innil.
+raiWdFsfVpzuc6vlZWo5iA Comhtháthú tomhais SaaS (`metering`): glacthaíonn `UsageSinkSpi` le sleamhnáin mhéadaitheacha billíochta de réir innile, eagraíochta, stóir agus róle a sheolann gach croí oibre.
+v7WlaPdDZjYv1PbwvwF9UQ Comhtháthú innile (`module`): comhtháthaíonn `EngineModuleSpi` go statach poirt prótacail agus radhairc Keyspace éagsúla sa topailacht rith ama trí chineálacha a nascadh ag am comhchlárúcháin.
+@README.md/pl/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Warstwa kontraktu SPI statycznego przydziału dla silnika wieloprotokołowego (całkowicie `!Send` i RPITIT, zero tabel wirtualnych `dyn` i blokad międzywątkowych).
+HwJp4-JnHmukN00JenI7Gw # Podział kontraktów
+J93yC7jxGvoc7F201WD0Fw Uwierzytelnianie i autoryzacja połączeń (`auth`): `EngineLoginReq` ujednolica pobieranie TLS SNI, parametrów startowych `org` oraz `user@org`; `EngineAuthSpi` oraz liniowy `ConnLease` zarządzają trzypoziomowymi limitami połączeń dla organizacji/bazy danych/roli.
+ASNO5St9egcqcc0WN1SFDg Cykl życia sesji i dezhydratacja połączeń (`session`): `IdleSessionSpi` i `EngineSessionSpi` standaryzują zatrzymywanie i przywracanie dezhydratowanych połączeń, anulowanie po czterech poziomach przekroczenia czasu oraz próbkowanie `UsageSlice` na pojedynczym rdzeniu.
+cV-5NSs3u4oMno7nex_ovg Współdzielony strumień zmian i zapobieganie pętlom (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` oraz `ReplSourceSpi` / `ReplSinkSpi` ujednolicają granice przychodzące i wychodzące logicznej replikacji dla czterech silników.
+raiWdFsfVpzuc6vlZWo5iA Zbieżne rozliczenia SaaS (`metering`): `UsageSinkSpi` przyjmuje wydawane przez poszczególne rdzenie robocze przyrostowe wycinki rachunków z podziałem na silnik, organizację, bazę danych i rolę.
+v7WlaPdDZjYv1PbwvwF9UQ Montaż silnika (`module`): `EngineModuleSpi` za pomocą powiązanych w czasie kompilacji typów statycznie montuje różne porty protokołów i widoki Keyspace w topologii uruchomieniowej.
+@README.md/hi/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ बहु-प्रोटोकॉल इंजन के लिए स्थैतिक डिस्पैच SPI अनुबंध परत (पूरे परिपथ में `!Send` और RPITIT, शून्य `dyn` वर्चुअल टेबल और क्रॉस-थ्रेड लॉक)।
+HwJp4-JnHmukN00JenI7Gw # अनुबंध विभाजन
+J93yC7jxGvoc7F201WD0Fw पहचान प्रमाणीकरण और कनेक्शन प्रवेश (`auth`): `EngineLoginReq` TLS SNI, `org` स्टार्टअप पैरामीटर और `user@org` का एकीकृत निष्कर्षण करता है; `EngineAuthSpi` और रेखीय `ConnLease` संगठन/डेटाबेस/भूमिका तीनों स्तरों के कनेक्शन कोटा का प्रबंधन करते हैं।
+ASNO5St9egcqcc0WN1SFDg सत्र जीवनचक्र और कनेक्शन डीहाइड्रेशन (`session`): `IdleSessionSpi` और `EngineSessionSpi` कनेक्शन डीहाइड्रेशन पार्किंग, पुनर्बहाल, चतुर्दशी टाइमआउट समाप्ति और एकल-कोर `UsageSlice` नमूनाकरण को मानकीकृत करते हैं।
+cV-5NSs3u4oMno7nex_ovg साझा परिवर्तन प्रवाह और रिफ्लेक्स सुरक्षा (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` और `ReplSourceSpi` / `ReplSinkSpi` चारों इंजन के लॉजिकल रेप्लिकेशन इनबाउंड और आउटबाउंड सीमाओं को एकीकृत करते हैं।
+raiWdFsfVpzuc6vlZWo5iA SaaS मीटरिंग समन्वय (`metering`): `UsageSinkSpi` विभिन्न वर्क-कोर द्वारा उत्सर्जित प्रति-इंजन, प्रति-संगठन, प्रति-डेटाबेस, प्रति-भूमिका वृद्धिशील बिलिंग स्लाइस को ग्रहण करता है।
+v7WlaPdDZjYv1PbwvwF9UQ इंजन असेंब्ली (`module`): `EngineModuleSpi` कम्पाइल-टाइम संबंधित प्रकारों के ज़रिए विभिन्न प्रोटोकॉल पोर्ट और Keyspace व्यू को रनटाइम टोपोलॉजी में स्थैतिक रूप से असेंबल करता है।
+@README.md/tr/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ Çok protokollü motorlar için statik dağıtım SPI sözleşme katmanı (boydan boya `!Send` ve RPITIT; sıfır `dyn` sanal tablo, sıfır iş parçacıkları arası kilit).
+HwJp4-JnHmukN00JenI7Gw # Sözleşme bölümleri
+J93yC7jxGvoc7F201WD0Fw Kimlik doğrulama ve bağlantı erişimi (`auth`): `EngineLoginReq`, TLS SNI, `org` başlatma parametreleri ile `user@org` bilgilerini birleştirmiş biçimde çıkarır; `EngineAuthSpi` ve doğrusal `ConnLease`, organizasyon/veritabanı/rol olmak üzere üç katmanlı bağlantı kotasını yönetir.
+ASNO5St9egcqcc0WN1SFDg Oturum yaşam döngüsü ve bağlantı susuz bırakma (`session`): `IdleSessionSpi` ve `EngineSessionSpi`, bağlantı susuz bırakma park etme, yeniden başlatma, dört seviyeli zaman aşımı iptali ile tek çekirdekli `UsageSlice` örneklemini standartlaştırır.
+cV-5NSs3u4oMno7nex_ovg Paylaşılan değişiklik akışı ve döngü önleme (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` ile `ReplSourceSpi` / `ReplSinkSpi`, dört motorun mantıksal kopyalama giriş ve çıkış sınırlarını birleştirir.
+raiWdFsfVpzuc6vlZWo5iA SaaS ölçüm birleştirme (`metering`): `UsageSinkSpi`, her bir iş çekirdeğinden gönderilen motor bazlı, organizasyon bazlı, veritabanı bazlı ve rol bazlı artımlı fatura dilimlerini toplar.
+v7WlaPdDZjYv1PbwvwF9UQ Motor kurulumu (`module`): `EngineModuleSpi`, derleme zamanı ilişkili türler aracılığıyla farklı protokol portlarını ve Keyspace görünümlerini çalışma topolojisine statik olarak bağlar.
+@README.md/ja/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ マルチプロトコルエンジン向けの静的ディスパッチ SPI 契約層（全工程 `!Send` と RPITIT を用い、`dyn` 仮想テーブルおよびスレッド間ロックはゼロ）。
+HwJp4-JnHmukN00JenI7Gw # 契約の区分
+J93yC7jxGvoc7F201WD0Fw 認証と接続アクセス制御 (`auth`)：`EngineLoginReq` が TLS SNI、`org` 起動パラメータ、`user@org` を一元的に抽出。`EngineAuthSpi` とリニアな `ConnLease` が、組織/データベース/役割の 3 層接続クォータを管理。
+ASNO5St9egcqcc0WN1SFDg セッションライフサイクルと接続の非活性化 (`session`)：`IdleSessionSpi` と `EngineSessionSpi` が、接続の非活性化一時停止、復帰、4 段階タイムアウトによる中断、およびシングルコアでの `UsageSlice` サンプル採取を規定。
+cV-5NSs3u4oMno7nex_ovg 共有変更ストリームとループ防止 (`cdc`)：`CdcOrigin`、`LogicalMutation`、`LogicalBatch`、および `ReplSourceSpi` / `ReplSinkSpi` が、4 エンジンのロジカルレプリケーションにおける受信側と送信側の境界を一元的に定義。
+raiWdFsfVpzuc6vlZWo5iA SaaS メトリクス集約 (`metering`)：`UsageSinkSpi` が、各ワーカーコアから出力されるエンジン別・組織別・データベース別・役割別の増分課金スライスを集約。
+v7WlaPdDZjYv1PbwvwF9UQ エンジンアセンブリ (`module`)：`EngineModuleSpi` は、コンパイル時関連付け型により、異なるプロトコルポートと Keyspace ビューをランタイムトポロジーへ静的にアセンブリ。
+@README.md/mr/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ बहु-प्रोटोकॉल इंजिनांसाठी स्थिर वितरण SPI करार-स्तर (संपूर्ण प्रक्रियेत `!Send` आणि RPITIT, शून्य `dyn` व्हर्च्युअल टेबल्स व थ्रेड-ओव्हर लॉक्स).
+HwJp4-JnHmukN00JenI7Gw # कराराचे विभाजन
+J93yC7jxGvoc7F201WD0Fw ओळख पडताळणी आणि कनेक्शन प्रवेश (`auth`): `EngineLoginReq` TLS SNI, `org` स्टार्टअप पॅरामीटर आणि `user@org` एकत्रितपणे काढतो; `EngineAuthSpi` आणि रैखिक `ConnLease` संस्था/डेटाबेस/भूमिका या तीन-स्तरीय कनेक्शन कोटांचे नियंत्रण करतात.
+ASNO5St9egcqcc0WN1SFDg सत्र जीवनचक्र आणि कनेक्शन डिहायड्रेशन (`session`): `IdleSessionSpi` आणि `EngineSessionSpi` कनेक्शन डिहायड्रेशन पार्किंग, पुनर्स्थापन, चार-स्तरीय टाइमआउट समाप्ती आणि सिंगल-कोर `UsageSlice` नमुना-संकलनाचे नियमन करतात.
+cV-5NSs3u4oMno7nex_ovg सामायिक बदल प्रवाह आणि रिंग-प्रतिबंध (`cdc`): `CdcOrigin`, `LogicalMutation`, `LogicalBatch` आणि `ReplSourceSpi` / `ReplSinkSpi` चार-इंजिन लॉजिकल रेप्लिकेशनच्या इनबाउंड व आउटबाउंड सीमा एकत्रित करतात.
+raiWdFsfVpzuc6vlZWo5iA SaaS मापन एकत्रीकरण (`metering`): `UsageSinkSpi` विविध कार्य-कोरांकडून पाठवलेले प्रत्येक इंजिन, संस्था, डेटाबेस आणि भूमिकेसाठीचे वाढीव बिल स्लाइस स्वीकारते.
+v7WlaPdDZjYv1PbwvwF9UQ इंजिन संयोजन (`module`): `EngineModuleSpi` संकलन-कालीन संबंधित प्रकारांद्वारे विविध प्रोटोकॉल पोर्ट्स आणि Keyspace व्ह्यूज रनटाइम टोपोलॉजीमध्ये स्थिरपणे संयोजित करते.
+@README.md/si/Z0Ow2vuiFcG5j-qu5wOT3Q
+RmKsbUFuFxjIKz7O-9nNFQ # anydb_engine_spi
+J3ILG6_ekIo08px5FLI1HQ බහු-ප්‍රොටෝකෝල එන්ජිම් සඳහා වන ස්ථිතික විසර්ජන SPI ගිවිසුම් ස්ථරය (`!Send` සහ RPITIT සමස්තය පුරාම, `dyn` අභ්‍යවකාශ වගු සහ අන්තර්-ත්‍රෙඩ් අගුළු ශූන්‍යයි)。
+HwJp4-JnHmukN00JenI7Gw # ගිවිසුම් බෙදීම
+J93yC7jxGvoc7F201WD0Fw අනන්‍යතා සත්‍යාපනය සහ සම්බන්ධතා ප්‍රවේශය (`auth`): `EngineLoginReq` විසින් TLS SNI, `org` ආරම්භක පරාමිතිය සහ `user@org` ඒකාබද්ධව උපුටා ගනී; `EngineAuthSpi` සහ රේඛීය `ConnLease` විසින් සංවිධාන/දත්ත සමුදාය/භූමිකා ත්‍රි-ස්ථර සම්බන්ධතා කෝටා පාලනය කරයි。
+ASNO5St9egcqcc0WN1SFDg සැසි ජීවන චක්‍රය සහ සම්බන්ධතා විජලනය (`session`): `IdleSessionSpi` සහ `EngineSessionSpi` මගින් සම්බන්ධතා විජලන නැවතුම, ප්‍රතිස්ථාපනය, මට්ටම් හතරක කාල ඉක්මවීම් අත්හැරීම සහ තනි හරය `UsageSlice` නියැදීම නියම කරයි.
+cV-5NSs3u4oMno7nex_ovg පොදු වෙනස්වීම් ප්‍රවාහය සහ ලූප වැළැක්වීම (`cdc`)：`CdcOrigin`, `LogicalMutation`, `LogicalBatch` සහ `ReplSourceSpi` / `ReplSinkSpi` එන්ජින් හතරේ තාර්කික ප්‍රතිනිෂ්පාදන ඇතුළුවීම් සහ පිටවීම් මායිම් ඒකාබද්ධ කරයි.
+raiWdFsfVpzuc6vlZWo5iA SaaS මිනුම් සංකලනය (`metering`): `UsageSinkSpi` විසින් එක් එක් කාර්ය කේන්ද්‍ර වලින් නිකුත් කරන එන්ජින් අනුව, සංවිධාන අනුව, දත්ත සමුදාය අනුව, භූමිකාව අනුව වර්ධක බිල්පත් කැබලි භාර ගනී.
+v7WlaPdDZjYv1PbwvwF9UQ එන්ජින් සැකසුම (`module`): `EngineModuleSpi` විසින් සම්පාදන-කාල සම්බන්ධිත වර්ග භාවිතයෙන් විවිධ ප්‍රොටෝකෝල් වරායන් සහ Keyspace දර්ශන ස්ථිතිකව ක්‍රියාකාරී ටොපොලොජියට සවි කරයි.
