@@ -12,7 +12,7 @@ PostgreSQL 缺少单字节整数，也没有无符号整数。本扩展补齐七
 
 前五种按值传递；`i128` 与 `u128` 是 16 字节定长类型，按引用传递。全部运算委托 `anydb_int`，与 anydb 引擎共用同一份检查算术、十进制解析与大端字节实现。
 
-`vector` 类型提供与 pgvector 和 TiKV `VectorFloat32` 兼容的稠密向量，文本与二进制收发、距离算子、比较算子与索引齐备。
+`vector` 类型提供与 pgvector 和 `anydb_tuple::VectorFloat32` 兼容的稠密向量，文本与二进制收发、距离算子、比较算子与索引齐备。
 
 ## 安装
 
@@ -77,7 +77,7 @@ FROM embedding ORDER BY d LIMIT 10;
 - `l1_distance`：曼哈顿距离。
 - `vector_dims`：维度。
 
-距离在 `float4` 上累加，开方在 `float8` 上完成，与 TiKV 的 `VectorFloat32` 一致。维度不同的两个向量报 `22000`。
+距离在 `float4` 上累加，开方在 `float8` 上完成，与 pgvector 及 `vec_dist` SIMD 内核一致。维度不同的两个向量报 `22000`。
 
 比较算子 `=`、`<>`、`<`、`<=`、`>`、`>=` 先按元素、再按维度字典序比较，与 PostgreSQL 数组一致，配有默认的 `btree` 与 `hash` 操作符类。主键、唯一约束、`ORDER BY`、哈希与归并连接都可直接使用。
 

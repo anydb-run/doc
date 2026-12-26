@@ -35,7 +35,7 @@ fn main() -> Result<(), anydb_gen::Error> {
 
 `ON CONFLICT` 节点输出真实的 `"Conflict Resolution"`（`NOTHING`、`UPDATE`、`SELECT` 或 `SELECT FOR ...`）；指定锁强度时另附 `"Conflict Lock Strength"`。
 
-`MEMORY` 输出节点内存与规划内存，`SERIALIZE` 输出序列化开销，`TIKV` 在计划节点附加 `TiKvCoprocessorDAG`：算子链、Mode A 钳位 KeyRange、Region/Bucket 数、`CopCache`、`ReplicaRead`、`RcCheckTs`、`Paging`、`ScanDetailV2`、`LockResolver` 与 `ExecDetailsV2`。
+`MEMORY` 输出节点内存与规划内存，`SERIALIZE` 输出序列化开销，`SCAN` 在计划根部附加整份计划的 `ScanStats` 汇总，文本输出为 `request_cnt`、`key_scanned`、`byte_read` 与 `cache_hit`，JSON 输出为 `RequestCount`、`KeyScanned`、`BytesRead` 与 `CacheHit`。
 
 不支持的组合返回 SQLSTATE `0A000`，不会静默忽略；`FORMAT XML` 与 `FORMAT YAML` 目前同样返回 `0A000`。
 

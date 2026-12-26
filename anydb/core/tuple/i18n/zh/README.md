@@ -65,5 +65,5 @@ fn main() -> Result<(), anydb_tuple::Error> {
 - 表编号和索引编号直接用 `ordkey::encode_i64_arr` 翻转符号位并写为大端字节。`decode_i64` 读取输入开头的八个字节并还原编号。
 - `record_prefix_arr` 在栈上生成行前缀。行键由 `b't'`、表编号、`b"_r"` 和行句柄依次组成。
 - 索引键由 `b't'`、表编号、`b"_i"`、索引编号、列值和可选的行句柄依次组成。
-- `encode_common_handle_index_value`：`IndexValueForClusteredIndexVersion1`，编码为 `tail_len | 125 | 1 | 127 | u16_be(length) | handle`；当长度为 9 字节或更短时，TiKV 可能将其误读为旧版编码，因此过短的句柄会被拒绝。
-- `encode_memcmp` / `decode_memcmp`：TiKV 内存可比较字符串，按 8 字节分块，不足部分以零填充，后接 `0xFF - pad_bytes` 标记。
+- `encode_common_handle_index_value`：`IndexValueForClusteredIndexVersion1`，编码为 `tail_len | 125 | 1 | 127 | u16_be(length) | handle`；当长度为 9 字节或更短时可能撞上旧版短载荷，因此过短的句柄会被拒绝。
+- `encode_memcmp` / `decode_memcmp`：内存可比较字符串，按 8 字节分块，不足部分以零填充，后接 `0xFF - pad_bytes` 标记。

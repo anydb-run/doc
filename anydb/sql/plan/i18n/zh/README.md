@@ -2,7 +2,7 @@
 
 PostgreSQL 19 语义绑定与成本优化器。
 
-它把解析器输出的 AST 绑定为类型完备的逻辑计划，再把逻辑计划拆成 存储扫描与本地算子，并保证 Mode A 组织边界不被绕过。
+它把解析器输出的 AST 绑定为类型完备的逻辑计划，并做成本优化，保证 Mode A 组织边界不被绕过。
 
 ## 使用
 
@@ -39,7 +39,7 @@ fn main() -> Result<(), anydb_plan::Error> {
 - 每张表自动暴露 `tableoid`、`xmin`，并可从 `SELECT` 与 `WHERE` 引用。
 - `pg_catalog` 与 `information_schema` 的全部 100 个虚拟关系都登记在 `virtual_relation`，列名、类型与可空性同扫描器逐列一致；`NOT NULL` 列同时生成 `contype = 'n'` 约束。计费视图固定 OID 9001–9005。
 - 系统目录与计费视图只读：`INSERT`、`UPDATE`、`DELETE`、`MERGE`、`COPY FROM`、`ALTER`、`DROP`、`TRUNCATE`、`CREATE INDEX`、`FOR UPDATE`/`FOR SHARE` 一律返回 `42501`，超级用户也不例外；`COPY (SELECT ...) TO STDOUT` 保持可用。
-- `RoleScope`（定义在 `anydb_base`）限制计量视图可见性：`DatabaseScoped` 读取 `pg_stat_org_usage` 返回 `42501`。
+- `CapMask`（定义在 `anydb_spi_tenant`）在库级调用者读取组织级用量视图时限制计量视图可见性。
 
 ## DML 冲突
 
@@ -56,26 +56,6 @@ fn main() -> Result<(), anydb_plan::Error> {
 所有内置调用在计划中记为 `pg_catalog.<函数>`，避免 `search_path` 同名函数劫持系统视图。
 
 重载顺序为精确匹配、二进制兼容、偏好隐式转换、`UNKNOWN` 字面量推导；失败返回 `42702`、`42703`、`42804` 或 `42883`。
-
-## 下推规则
-
-- 扫描层：`TableScan`、`IndexScan`；索引含 `INCLUDE` 非键列时改走本地 `KvScan`。
-- 过滤层：仅下推 `ExactPushable`，`GuardPushable` 同时保留本地复核，其余留在 `LocalFilter`。
-- 聚合层：`AVG` 部分输出 `(count, sum)`，`VAR_POP`/`VAR_SAMP` 输出 `(count, sum, variance)`，本地 `FinalAgg` 处理 `count <= 1 => NULL`。
-- 黑名单：`DISTINCT`、`FILTER`、带 `ORDER BY` 的 `STRING_AGG`/`ARRAY_AGG`、无界或精度大于 38 的 `NUMERIC`、未验证的浮点分组聚合。
-- 分区 TopN：生成非空 `partition_by` 的 `TopN`，关闭分页并保留本地第二阶段 `WindowAgg`/`PartitionTopN`。
-- 向量 TopN：无 HNSW 索引时下推距离函数与 `TopN(k)`，并使用 `paging_size = 0`。
-- 红线：`Join`、`SetOp`、`Values`、表函数、完整窗口、无 `LIMIT` 的排序、`Exchange`、批量协处理器与 MPP 一律留在本地；跨越它们的算子不再下推。
-- `GuardPushable` 仅在类型与精度证明守卫成立时下推，含可能为 `NaN` 的浮点表达式保留本地复核。
-- 大静态 `IN`（至少 128 项）与哈希连接构建键生成 `RuntimeFilterHint`，用 `xor_filter::FastLocalBloom` 剪枝；含 `NULL`、`NOT IN` 或非二进制排序规则时禁用。
-
-## 读取策略
-
-`CopCache` 与 `StoreBatchTask` 互斥：启用缓存时强制单 Region 一元协处理器。只读语句可附加 `ReplicaRead`、`StaleRead`、`busy_threshold_ms` 与 `RcCheckTs` 路由提示。
-
-`PushdownPlan` 记录投影列类型、索引句柄列、扫描节点和存储路由。无投影时由扫描节点描述读取范围。
-
-`ScanNode` 和 `IndexScanNode` 从目录读取 `tier_policy`，由拆分器选择热存储、冷段或混合扫描。
 
 ## 统计与连接重排
 
@@ -97,8 +77,6 @@ fn main() -> Result<(), anydb_plan::Error> {
 
 - `SchemaSnapshot`：从 DDL 构建离线目录，与在线目录使用同一套 `anydb_catalog` 行模型。
 - `Binder` 与 `bind_sql`：把一条 SQL 绑定为 `PlanIr`。
-- `TiKvPushdownSplitter` 与 `split_per_leaf`：把逻辑计划拆成 `TiKvExec` 与 `LocalExec`，按连接屏障为每个叶子维护独立的索引与区间上下文。
-- `analyze_aggregate`、`detect_partition_top_n`、`detect_vector_top_n`：下推合法性判定。
 - `OptimizerPipeline`：读取 `SYS_STATS` 的统计驱动入口，负责基数估算、连接重排与点选择率。
 - `select_index`、`IndexProbe`、`IndexPredicate`：按等值前缀、范围、覆盖与排序打分选择二级索引，完全无关的索引返回 `None`。
 - `ColumnStat` 与 `TableStat` 为连接排序和索引选择估算行数。数值样本排序后按相同值分组，向 [freq_sketch](https://crates.io/crates/freq_sketch) 一次写入整组频次。字节键通过 [ord_histogram](https://crates.io/crates/ord_histogram) 一次排序求频次、相关系数和桶边界，范围估计区分开闭端点。

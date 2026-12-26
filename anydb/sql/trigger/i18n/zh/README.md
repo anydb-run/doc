@@ -117,7 +117,7 @@ runner.after_row(Event::Update, Some(&old), Some(&new), &target_col_li, Some(&mu
 
 引擎通过 `invoke_row` 的 `transition` 参数把完整的 `TransitionTable` 交给宿主。
 
-按 Issue 37 的策略，`INSERT ... ON CONFLICT DO UPDATE` 不携带转换表。规划阶段调用：
+转换表不能附加到 `INSERT ... ON CONFLICT DO UPDATE`，规划阶段调用：
 
 ```rust
 set.check_on_conflict_update()?; // SQLSTATE 0A000

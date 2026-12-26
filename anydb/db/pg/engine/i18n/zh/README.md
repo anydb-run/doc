@@ -26,24 +26,25 @@ PostgreSQL 的执行栈远比线协议本身庞大。将引擎与协议服务器
 - 二级状态（HNSW、GIN、全文搜索、溢写）
 - 双向逻辑复制与插件扩展宿主
 
-协议无关的 Keyspace、目录变更订阅、GC 及配置来自 [`anydb_runtime`](https://crates.io/crates/anydb_runtime)；线协议服务器来自 `anydb_pg_server`。
+协议无关的目录、CDC、GC 与配置类型来自 `engine/*` 系列 crate 与 `anydb_spi_*` 契约；本 crate 保留自身有顺序的 CDC 流（`cdc_feed`），线协议服务器类型来自 `anydb_pg_server`。
 
 ## 用法
 
 ```rust
-use anydb_engine_spi::EngineModuleSpi;
 use anydb_pg_engine::PgModule;
+use anydb_spi_proto::ServerModule;
+use anydb_spi_type::EngineId;
 
-assert_eq!(PgModule::KIND, anydb_base::EngineKind::Pg);
+assert_eq!(PgModule::ENGINE, EngineId::PG);
+assert_eq!(PgModule::NAME, "pg");
+assert_eq!(PgModule::DEFAULT_PORT, 5432);
 ```
 
-`PgModule` 接入真实的组织认证、入站复制、`pgoutput` 出站及线协议服务器类型；应用层可直接注册——无需占位桩代码。
+`PgModule` 是编译期 `ServerModule` 注册：暴露 `ENGINE`、`NAME`、`CONF_KEY`、`DEFAULT_PORT` 与静态 PostgreSQL 系统表模式列表（`static_schema_li`），供协议服务器组装。本 crate 还提供真实的组织认证（`PgOrgAuth`）、入站复制（`EmbedInboundSink`）、`pgoutput` 出站与线协议服务器类型；应用层可直接注册——无需占位桩代码。
 
 ## 特性
 
-- 未启用任何特性：引擎核心
-- `mock`：启用嵌入式 TiKV/PD 模拟器，用于测试与单节点调试
+- `default`：启用 `builtin_all`
+- `cron`：启用 pg_cron 作业支持
 - `pg_abi`：链接原生 C 扩展宿主
-- `builtin_all` 及各独立扩展特性（`pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore`）：启用内置扩展
-
-`mock` 在发布构建中被排除。
+- `builtin_all` 及各独立扩展特性（`pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore`、`pgext`）：启用内置扩展

@@ -4,15 +4,15 @@ anydb 的在线 DDL 与物化视图刷新层。
 
 `DdlJob` 按 `hash64(org_id)` 分散到 `SYS_DDL_JOB` 的多个分片，不同组织的 `CREATE`、`ALTER`、`DROP` 各走各的键，没有全局锁，也没有热点行。
 
-`TRUNCATE` 与 `DROP TABLE` 只在一个目录事务里交换物理表号或作用域、摘除表描述，并把旧的行区间与全部索引区间写入 GC 队列。区间销毁由每 Keyspace 的 `GcCoordinator` 驱动：仅当 GC 安全点越过 `drop_ts` 后，才调用 `KvStore::delete_range`，因此前台耗时与表大小无关。
+`TRUNCATE` 在一个目录事务里分配新的物理表号，`DROP TABLE` 在同一事务里摘除表描述，退休的物理区间（行与全部二级索引条目）写入 GC 队列。区间销毁由 `GcQueue::drain` 与 `GcQueue::advance_and_drain`（也通过 `anydb_runtime::runtime::advance_gc` 暴露）驱动：仅当 GC 安全点越过 `drop_ts` 后才调用 `KvStore::delete_range`，因此前台耗时与表大小无关。
 
 `CREATE INDEX` 按 `Absent -> DeleteOnly -> WriteOnly -> WriteReorg -> Public` 四阶段推进：`WriteOnly` 起新写入维护索引，`WriteReorg` 期间按有界事务回填存量行，只有 `Public` 对优化器可见，每个阶段的进度都写入 `SYS_DDL_JOB`。
 
 `ADD COLUMN DEFAULT <常量>` 只更新 `ColumnMeta::default_val` 并递增 `table_version`；读取端按默认值补列，无需扫描。`random()`、序列等易变默认值改为有界批次回填。
 
-`ALTER TABLE` 只重写目录描述与 OID 映射，禁止改变物理表号或作用域；改变物理身份必须使用 `TRUNCATE`。
+`ALTER TABLE` 只重写目录描述与 OID 映射，禁止改变物理表号；改变物理身份必须使用 `TRUNCATE`。
 
-共享 Region 的 Mode A 表使用 `StaleRead(target_ts)` 加事务差异回写，不冻结 Region；仅独占物理表在管理员授权且 `target_ts >= gc_safe_point` 时调用 Region 级 flashback。
+表闪回（`DdlExecutor::flashback_shared`）以排他持久表锁围栏并发 DML，并在数据与系统两个 keyspace 上以每次调用唯一的 GC Barrier 固定 `target_ts` 的安全点；回读安全点确认生效后，用有界差异事务恢复行与全部二级索引。`target_ts` 必须早于当前时间且不低于 GC 安全点。
 
 物化视图支持原子换表全量刷新，以及基于唯一键外连接的并发刷新。并发刷新按唯一键分页读取两侧快照，按有界事务提交最小差异，不把任一快照整体读入内存。CDC 增量维护只接受代数可维护的查询，并用 `SYS_IVM_LEASE` 单写者租约围栏多节点刷新。
 
@@ -23,7 +23,7 @@ anydb 的在线 DDL 与物化视图刷新层。
 ```rust
 use anydb_catalog::TableMeta;
 use anydb_ddl::{DdlExecutor, DdlQueue, Error};
-use anydb_kv_mock::spi::MemKvStore;
+use anydb_mock_kv::spi::MemKvStore;
 
 async fn demo(
   store: MemKvStore,
@@ -50,7 +50,7 @@ async fn demo(
 
 ### 表重建与回收
 
-- `DdlExecutor::truncate_table`：Mode B 分配新物理表号，Mode A 推进作用域，返回旧区间对应的 GC 任务。
+- `DdlExecutor::truncate_table`：分配新的物理表号，递增 `table_version`，返回覆盖退休物理区间的 GC 任务。
 - `DdlExecutor::drop_table`：摘除表描述与 OID 映射，并登记全部区间。
 - `DdlExecutor::alter_table`：递增表版本并原子重写描述与 OID 映射；物理身份变化会被拒绝。
 - `DdlExecutor::create_index`：在线建索引，返回最终描述、回填行数、`job_id` 与分片；失败时把任务标记为 `Failed`，已提交的阶段可据此续跑。
@@ -63,9 +63,8 @@ async fn demo(
 
 - `DdlExecutor::add_column`：常量默认值直接写目录；易变默认值返回 `BackfillJob`。
 - 索引回填用 `loser_tree` 按键和值归并有序段。每段只需保留当前候选项，相同条目按段顺序输出。
-- `DdlExecutor::run_backfill`：沿本地 Region 缓存切分扫描任务，按批次重写存量行；请求带 `not_fill_cache` 与 `internal_ddl` 来源，写冲突时缩小批次重试，循环间协作让出调度，整体受 `TimeoutBudget` 约束。
-- `DdlExecutor::flashback_shared`：`StaleRead` 扫描加差异回写，行与全部二级索引在同一事务恢复，不冻结 Region。
-- `DdlExecutor::flashback_isolated`：校验管理员授权与安全点后调用 `RegionFlashbackHook`。
+- `DdlExecutor::run_backfill`：在表区间上按批次重写存量行；请求带 `not_fill_cache` 与 `internal_ddl` 来源，写冲突时缩小批次重试，循环间协作让出调度，整体受 `TimeoutBudget` 约束。
+- `DdlExecutor::flashback_shared`：以排他持久表锁围栏并发 DML，用唯一 GC Barrier 固定 `target_ts` 的安全点，并以有界差异事务恢复行与全部二级索引。
 - `load_table`：按目录对象键读取最新表描述。
 
 ### 物化视图与增量维护

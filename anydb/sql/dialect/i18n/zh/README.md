@@ -7,7 +7,7 @@
 - 标识符大小写与引号规则：`PgDialect`（未加引号折叠小写）、`MariaDbDialect`（保留/大小写策略）、`OracleDialect`（未加引号折叠大写）。
 - 空值与连接语义：区分 Oracle `'' == NULL`、`CONCAT('a', NULL)` 与默认排序空值位置（`NULLS FIRST` / `NULLS LAST`）。
 - 命名空间与 DDL 事务行为：区分三级（`Db.Schema.Table`）、二级（`Db.Table`）与用户即 Schema（`User.Table`），以及 DDL 事务回滚或隐式提交策略。
-- TiKV 下推安全守卫与错误码映射：按方言校验算子下推语义一致性，并将内部 `anydb_base::Error` 映射为各协议原生错误码。
+- 错误码映射与保留字：`map_error` 把引擎无关的 `anydb_base::Error` 映射为各协议的线传诊断（`DialectDiag`），`is_reserved_keyword` 判定哪些裸标识符必须加引号。除零与数值溢出策略、字面量转义与聚合结果类型同样由 trait 携带。
 
 ## 会话变量
 

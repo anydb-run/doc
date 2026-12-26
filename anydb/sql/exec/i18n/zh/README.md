@@ -57,7 +57,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - `MergeExec` 按顺序执行 PG 19 的 `MERGE` 子句，等值连接目标走哈希索引探测，同一目标行被多个源行匹配时返回 `21000`。目标行先过策略 `USING`，`UPDATE`/`INSERT` 产生的新行再过 `WITH CHECK`，失败返回 `42501`。所有谓词与赋值都经异步求值，`nextval`/`currval` 可在语句内重新取值；`UPDATE` 支持分区搬移，`INSERT` 为无主键表分配句柄并按子分区重编译唯一探测，省略列的易变默认值由宿主求值。并发删除使锁定行消失时，`DELETE` 分支不触发 `AFTER` 触发器也不输出 `RETURNING`。
 - `InsertExec` 的 `DO UPDATE` 在 `旧行 || 新行` 上求值，`EXCLUDED` 列读取待插入行；新行同样经过 `WITH CHECK`。
 - `IndexLookUpExec` 把有序去重的索引页流入有界 `batch_get`，动态增大页大小并应用残余选择。
-- `TableSampleExec` 先把 `LocalRegionCache` 边界与表区间求交，再剥离 keyspace 前缀：`REGIONS()` 每 Region 取一行，`BERNOULLI` 与 `SYSTEM` 分别按行或整 Region 采样。
+- `TableSampleExec` 按表存储的物理键范围采样：`BERNOULLI` 按行键哈希过滤，`SYSTEM` 对整段范围的起始键哈希，未命中的范围不发任何存储扫描，`REGIONS()` 每段范围取一行。范围由 `TableSampleExec::with_range_li` 注入，没有范围元数据时整张表存储视为一段范围。
 - `AnalyzeExec` 本地采样并写入 `SYS_STATS`。复合索引按前导列逐列统计，排除行句柄，空值单独计数。普通字节键直接借用输入，选出高频值后才复制。不同值数由 `sampled_ndv` 估计，`equi_depth` 线性归并有序桶。与计划器共用 [ord_histogram](https://crates.io/crates/ord_histogram) 选出高频键，同频按键升序排列。分区只汇报局部候选，合并排名可能漏掉未上报的全局高频值。
 - `CopyFromExec` 增量解析文本与 CSV 行，支持带引号的多行字段与双引号转义；仅在乐观、无锁且无保存点的事务里使用流水线刷写。悲观路径先锁定主键与全部唯一探测键，行策略 `WITH CHECK` 通过异步谓词求值。`CopyToExec` 按输入批次逐块格式化，CSV 遵循 RFC 4180 的引号、双引号与换行规则，并区分 `NULL` 标记与同名字面量；每块格式化结果都计入 `work_mem`。
 

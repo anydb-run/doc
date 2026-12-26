@@ -1,35 +1,53 @@
 # anydb_runtime
 
-每核共享的协议无关集群运行时。PostgreSQL、MariaDB、Oracle 与 Valkey 前端共用这一层，避免任何一个前端反向依赖另一个协议包。
+每核共享的协议无关集群运行时。各引擎前端都构建在它之上，因此任何前端都不依赖另一个协议包。
+
+- [它解决什么问题](#它解决什么问题)
+- [使用方式](#使用方式)
+- [接口](#接口)
+- [特性](#特性)
 
 ## 它解决什么问题
 
-一个计算节点每核都需要解析 Keyspace、打开目录、读取组织与用量、订阅目录变更、推进 GC 安全点。这些能力与线协议无关，放在协议包内部会迫使引擎之间互相依赖。
+计算节点上的每个内核都要解析键空间、打开目录、读取租户与用量、跟进目录变更、维护 GC 安全点。这些能力与线协议无关，放进协议包会迫使各引擎互相依赖，因此本 crate 只保留共性部分：
 
-本 crate 只保留协议无关部分：
-
-- 五视图 Keyspace 解析（`<prefix>_sys` 与四枚 `<prefix>_<engine>`）
-- 目录、组织平面与跨引擎用量汇总
-- 有序目录变更订阅与跨核失效投影
-- 本地安全点与目录 GC 队列推进
+- 键空间集合：一个 `<prefix>_sys` 控制面，每个启用的引擎一个 `<prefix>_<engine>` 数据面，每个视图只绑定一个存储后端
+- 目录、租户平面，以及写入全部启用引擎平面的用量存储
+- 有序目录变更流，以及投影为工作核失效通知的转换
+- 每键空间的 GC 安全点、屏障与目录 GC 队列推进
+- 共享的配置、错误与每核指标类型
 
 ## 使用方式
 
-```rust
-use anydb_runtime::{AnyDbConfig, CoreClusterRuntime};
-use anydb_base::EngineKind;
+存储后端与变更流主体都是静态泛型，所有调用单态化，运行期不选择存储变体。`slot_li` 列出控制面与各引擎平面。调用方为每个启用的键空间视图解析一个 `(槽位, 编解码器, 后端)` 三元组，再装配运行时：
 
-let cfg = AnyDbConfig::default();
-let runtime = CoreClusterRuntime::new_mock(&cfg, &EngineKind::ALL).await?;
-let catalog = runtime.catalog();
+```rust
+use anydb_runtime::{CoreClusterRuntime, CoreKeyspaceSet, Result};
+use anydb_spi_kv::KvStore;
+use anydb_spi_type::{KeyspaceCodec, KeyspaceLayout, KeyspaceSlot};
+
+// 每个视图三元组由调用方的 KvStore 实现解析。
+fn assemble<B: KvStore + Clone>(
+  layout: KeyspaceLayout,
+  view_li: impl IntoIterator<Item = (KeyspaceSlot, KeyspaceCodec, B)>,
+) -> Result<CoreClusterRuntime<B>> {
+  let keyspace = CoreKeyspaceSet::from_view_li(layout, view_li)?;
+  CoreClusterRuntime::new(7, keyspace)
+}
 ```
 
-真实集群改用 `CoreClusterRuntime::connect_real`，其余接口一致。
+`CoreClusterRuntime<B>` 默认使用后台 CDC 变更流主体。需要其他变更流时显式传入 `S: CdcFeedSpi`。
+
+## 接口
+
+- `CoreKeyspaceSet<B>`：解析后的键空间视图，由 `from_view_li` 从 `(槽位, 编解码器, 后端)` 三元组构建
+- `CoreClusterRuntime<B, S = BackgroundCdcFeed>`：单核的节点内运行时，提供 `node_id()`、`keyspace()`、`catalog()`、`safe_point()`、`tenant_plane()`、`usage_store()`、`open_usage_channel()`、`cancel_hub()`、`cancel_registry()` 与 `delete_keyspace_range()`
+- `CoreClusterRuntime::register_safe_point`：为长任务固定一个键空间水位，返回可续期的句柄
+- `open_sys_meta_cdc` 与 `open_key_range_cdc`：基于静态变更流主体 `S` 为每个键空间打开一条有序变更流
+- `runtime::advance_gc` 与 `runtime::advance_gc_routed`：按存活屏障推进键空间安全点，并清空可回收的 GC 任务
+- `AnyDbConfig`：完整的引擎配置；`validate` 将其转为 `ValidatedConfig`，其中带有已校验的 `TlsPolicy` 与 `ResourceGroupPolicy`
+- `RuntimeMetric`：守护进程 `/metrics` 端点采样的每核计数器
 
 ## 特性
 
-- 空特性：对接默认实时 `KvStore` 后端
-- `mock`：启用内存键值存储测试替身，供单元测试与单机调试
-- `sql`：附带协议无关的 SQL 运行环境 `SqlRuntimeEnv`，供 SQL 方言前端复用
-
-`mock` 不会进入发布构建；`sql` 只引入执行上下文、方言、分词、分区与元组键，不引入任何协议解析器。
+`[features]` 只有 `default = []`，没有可选特性。行为仅通过静态泛型 `B: KvStore` 与 `S: CdcFeedSpi` 选择。

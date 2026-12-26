@@ -46,7 +46,7 @@ fn main() -> Result<(), Error> {
 
 - `OrgId`：`u64` 类型的组织标识符；`SYS` 对应 0，保留用于系统目录。`check_user` 会拒绝系统组织。
 - `DatabaseId`、`SchemaId`、`TableId`、`ColId`、`IndexId`、`RoleId`、`Oid`：四级命名空间及目录对象标识符。
-- `RoleScope`：角色的管理范围 — `ClusterSuperuser`、`OrgAdmin`、`DatabaseScoped`。该定义在整个代码库中唯一；提供 `to_u8` / `from_u8` 方法用于元数据的编码与解码。
+- `UserOrgId`、`OrgScope`：编译期强制非零的租户标识（`OrgScope::System` 与 `OrgScope::Org(UserOrgId)`）。多级租户层级与授权门控（`TenantPlane`、`TenantAuthSpi`、`GateSlot`）位于 `anydb_tenant` 与 `anydb_spi_tenant`。
 - `StorageEpoch`：存储代次。`advance` 用于实现 O(1) 截断并隔离过期任务。
 - `PrivFlag`：对应 `USAGE`、`CREATE`、`CONNECT`、`SELECT`、`INSERT`、`UPDATE`、`DELETE`、`TRUNCATE`、`REFERENCES`、`TRIGGER` 和 `MAINTAIN` 的权限位，支持按位操作以及 `ALL` 组合。
 
@@ -64,10 +64,9 @@ fn main() -> Result<(), Error> {
 
 ### 版本与键空间
 
-- `Tso`：TiKV PD 分配的 64 位单调递增时间戳预言机（46 位高位物理毫秒 + 18 位低位逻辑计数器）；提供 `compose`、`physical_ms`、`logical`、`to_be_bytes` / `from_be_bytes`。
-- `KeyspaceId`：校验 TiKV API v2 的 24 位集群键空间 ID（上界 `MAX_KEYSPACE_ID = 0x00FF_FFFF`）；`api_v2_prefix` 输出 4 字节 `[b'x', b2, b1, b0]`；`api_v2_upper_bound` 返回排他上界，最后一个键空间返回 `[b'y']` 以符合 TiKV 非空 `end_key` 规则。
+- `Tso`：64 位单调递增时间戳预言机，高位为 46 位物理毫秒、低位为 18 位逻辑计数器；提供 `new`、`get`、`compose`、`physical_ms`、`to_be_bytes` / `from_be_bytes`，以及 `tso_to_hlc` / `hlc_to_tso` / `hlc_to_tso_u64` 转换。
+- `KeyspaceId`：校验 AnyDB 自研对称存储的 24 位键空间 ID（上界 `MAX_KEYSPACE_ID = 0x00FF_FFFF`），定义位于 `anydb_spi_type`；`prefix_bytes` 输出 4 字节 `[b'x', b2, b1, b0]`；`upper_bound` 返回排他上界，最后一个键空间返回 `[b'y']`，使每个键空间保持非空且前缀有序的半开区间 `[x<id>, next_prefix)`。
 - `KeyPrefix`：栈内联的物理键前缀（`SmallVec<[u8; KEYSPACE_PREFIX_LEN]>`）；提供 `from_keyspace`、`from_slice`、`pack` / `strip`、`pack_range` 及 `range`。
-- `RootScope`：TiKV 集群级根隔离作用域，包含 `Default`（`"anydb"`）、`Named`（通过 `named` 构造；校验非空且不含 `'/'`）及 `Id(KeyspaceId)`。
 
 ### 数值与类型
 
