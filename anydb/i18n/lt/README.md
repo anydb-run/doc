@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lt/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lt/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lt/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lt/mobile.24.svg" width="100%" alt="Spustelėkite, kad išbandytumėte AnyDB daugiaprotokolinę paskirstytą duomenų bazę" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB yra visiškai Rust kalba parašyta pasidalinta daugiaprotoholinė duomenų bazė. Ji remiasi [TiKV](https://github.com/tikv/tikv) raktų

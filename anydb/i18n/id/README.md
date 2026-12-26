@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/id/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/id/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/id/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/id/mobile.24.svg" width="100%" alt="Klik untuk mencoba AnyDB, database distribusi multi-protokol" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB adalah database terdistribusi multiprotokol yang seluruhnya ditulis dalam Rust. Database ini berbasis [TiKV](https://github.com/tikv/tikv) key

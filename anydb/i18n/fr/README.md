@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fr/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fr/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fr/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fr/mobile.24.svg" width="100%" alt="Cliquez pour essayer AnyDB, base de données distribuée multiprotocole" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB est une base de données distribuée multi-protocole entièrement développée en Rust. Elle repose sur la clé [TiKV](https://github.com/tikv/tikv)

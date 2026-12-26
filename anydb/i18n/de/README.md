@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/de/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/de/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/de/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/de/mobile.24.svg" width="100%" alt="Klicken Sie, um AnyDB Multi-Protokoll-Verteilte Datenbank auszuprobieren" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB ist eine vollständig in Rust geschriebene verteilte Multi-Protokoll-Datenbank. Sie basiert auf [TiKV](https://github.com/tikv/tikv)-Schlüssel

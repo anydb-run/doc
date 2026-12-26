@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/mobile.24.svg" width="100%" alt="Кликните да испробате AnyDB вишепротоколску дистрибуирану базу података" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB је дистрибуирани мулти-протоколни податак потпуно написан у Rust-у. Заснован је на [TiKV](https://github.com/tikv/tikv) кључу

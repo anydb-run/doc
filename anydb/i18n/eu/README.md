@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/eu/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/eu/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/eu/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/eu/mobile.24.svg" width="100%" alt="Egin klik AnyDB datu-base banatua probatzeko (protokolo anitzekoa)" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB Rust-en guztiz idatzita dagoen banatutako hainbat protokoldako datuabaria da. [TiKV](https://github.com/tikv/tikv) tekla

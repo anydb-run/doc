@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ne/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ne/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ne/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ne/mobile.24.svg" width="100%" alt="क्लिक गरेर AnyDB मल्टी-प्रोटोकल वितरित डेटाबेस प्रयोग गर्नुहोस्" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB एउटा पूर्ण रूपमा Rust मा लेखिएको वितरित बहु-प्रोटोकाल डाटाबेस हो। यसको आधार [TiKV](https://github.com/tikv/tikv) कि

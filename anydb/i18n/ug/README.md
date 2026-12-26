@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ug/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ug/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ug/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ug/mobile.24.svg" width="100%" alt="AnyDB كۆپ پروتوكوللۇق تارقاق سانلىق مەلۇمات زاپاسلىقىنى چېكىپ سىناڭ" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB — پۈتۈنلەي Rust تىلىدا يېزىلغان تارقالغان كۆپ پروتسېملىق سانلىق مەلۇمات ئامبىرىدۇر. ئۇ [TiKV](https://github.com/tikv/tikv) ئاچقۇچ

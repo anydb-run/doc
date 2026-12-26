@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/mobile.24.svg" width="100%" alt="Klepněte a vyzkoušejte víceprotokolovou distribuovanou databázi AnyDB" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB je distribuovaná multiprotokolová databáze napísaná výhradně v jazyce Rust. Je založena na klíčovém úložišti [TiKV](https://github.com/tikv/tikv)

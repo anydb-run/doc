@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/si/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/si/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/si/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/si/mobile.24.svg" width="100%" alt="ඉස්කුරු කරන්න AnyDB බහු-ප්‍රෝටෝකෝල් ව්‍යාප්තිත දත්ත අගෘහය" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB යනු Rust භාවිතයෙන් සම්පූර්ණයෙන් ලියන ලද ව්‍යාප්තික බහු-ප්‍රොටෝකෝල දත්ත සමුදායකි. එය [TiKV](https://github.com/tikv/tikv) යතුරු-

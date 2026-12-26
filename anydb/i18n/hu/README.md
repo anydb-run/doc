@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/hu/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/hu/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/hu/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/hu/mobile.24.svg" width="100%" alt="Kattints, hogy kipróbáld az AnyDB többprotokolos elosztított adatbázist" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 Az AnyDB egy teljesen Rustban írt, elosztott, több protokolt támogató adatbázis. A(z) [TiKV](https://github.com/tikv/tikv) kulcs

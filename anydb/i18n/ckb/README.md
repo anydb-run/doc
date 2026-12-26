@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ckb/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ckb/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ckb/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ckb/mobile.24.svg" width="100%" alt="کرتی بکە بۆ تاقیکردنەوەی AnyDB، داتابێسی وڵامدراوی پرۆتۆکۆلی زۆرجوڵایی" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB داتابێزێکی بڵاوکراوەیە کە چەندین پرۆتۆکۆڵ پشتگیری دەکات و بە تەواوی بە Rust نووسراوە. لەسەر بنەمای ڕووکاری [TiKV](https://github.com/tikv/tikv)

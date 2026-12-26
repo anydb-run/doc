@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/mobile.24.svg" width="100%" alt="Klik untuk cuba AnyDB pangkalan data bersebari multi protokol" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB ialah pangkalan data protokol berbilang tersebar yang sepenuhnya ditulis dalam Rust. Ia berasaskan kekunci [TiKV](https://github.com/tikv/tikv)

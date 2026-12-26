@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/uz/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/uz/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/uz/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/uz/mobile.24.svg" width="100%" alt="AnyDB koʻp protokollikli taqsimlangan maʼlumotlar bazasini sinab koʻrish uchun bosing" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB — Rust tilida to'liq yozilgan taqsimotli ko'p protokalli ma'lumotlar bazasi. U [TiKV](https://github.com/tikv/tikv) kalit-qiymat saqlash tizimiga asoslanadi.

@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ro/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ro/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ro/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ro/mobile.24.svg" width="100%" alt="Apasă pentru a încerca AnyDB, baza de date distribuită multi-protocol" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB este o bază de date distribuită multiprotocol scrisă integral în Rust. Se bazează pe cheile [TiKV](https://github.com/tikv/tikv)

@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/mn/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/mn/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/mn/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/mn/mobile.24.svg" width="100%" alt="Дараад AnyDB олон протоколтой тархсан дата баасыг даангаар турших" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB нь бүхэлдээ Rust-аар бичигдсэн тархсан олон протоколт мэдээллийн сан юм. Энэ нь [TiKV](https://github.com/tikv/tikv) түлхүүр

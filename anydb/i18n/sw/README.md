@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sw/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sw/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sw/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sw/mobile.24.svg" width="100%" alt="Bofya ujaribie AnyDB datastore ya usambazaji ya protokoli nyingi" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB ni hifadhidata ya protokoli nyingi ya usambazaji inayoundwa kikamilifu kwa Rust. Inaungwa mkono na vitufe vya [TiKV](https://github.com/tikv/tikv)

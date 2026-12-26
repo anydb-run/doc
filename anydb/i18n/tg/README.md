@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tg/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tg/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tg/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tg/mobile.24.svg" width="100%" alt="Барои санҷидани пойгоҳи додаҳои тақсимшудаи бисёрпротоколи AnyDB клик кунед" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB — пойгоҳи додаҳои тақсимшудаи бисёрпротоколии комилан бо Rust навишташуда аст. Он бар асоси калиди [TiKV](https://github.com/tikv/tikv)

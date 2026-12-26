@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sv/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sv/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sv/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sv/mobile.24.svg" width="100%" alt="Klicka för att prova AnyDB – distribuerad databas med flertal protokoll" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB är en distribuerad multiprotolldatabas helt skriven i Rust. Den bygger på [TiKV](https://github.com/tikv/tikv)-nyckel

@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/et/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/et/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/et/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/et/mobile.24.svg" width="100%" alt="Klõpsi, et proovida AnyDB mitmeprotokolidega jaotatud andmebaasi" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB on täielikult Rusti keeles kirjutatud hajutatud mitme protokolliga andmebaas. See põhineb [TiKV](https://github.com/tikv/tikv) võtme

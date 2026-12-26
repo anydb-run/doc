@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sq/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sq/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sq/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sq/mobile.24.svg" width="100%" alt="Klikoni për të provuar AnyDB bazën e dhënash të shpërndarë me shumë protokolle" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB është një bazë e dhënash e shpërndarë me shumë protokolle, e shkruar plotësisht me Rust. Ajo bazohet në [TiKV](https://github.com/tikv/tikv)

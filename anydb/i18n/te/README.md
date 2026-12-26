@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://anydb.run">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/te/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/te/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/te/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/te/mobile.24.svg" width="100%" alt="క్లిక్ చేసి AnyDB మల్టీ-ప్రోటోకాల్ దీకలిత డేటాబేస్‌ను ట్రై చేయండి" />
+    </picture>
+  </a>
+</p>
+
 # AnyDB
 
 AnyDB అనేది Rust లో పూర్తిగా రాయబడిన వ్యవహార విహిత బహు-ప్రోటోకాల్ డేటాబేస్‌. ఇది [TiKV](https://github.com/tikv/tikv) కీ ఆధారంగా
