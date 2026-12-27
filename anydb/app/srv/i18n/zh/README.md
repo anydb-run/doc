@@ -72,6 +72,24 @@ target/debug/anydbd --conf-dir /etc/anydb --data-dir /var/lib/anydb --worker-cor
 
 `/metrics` 的 `anydb_conn{state="active"|"idle"}` 取自各 `ServerStat`，反映当前会话与停放连接数，而不是语句执行计数。
 
+### 验证角色依赖
+
+在拆分后的 `anydb/app` 工作区运行。先核对命令清单，再编译所选角色并检查普通依赖树。
+
+```bash
+bun ./roleMatrix.js --plan
+bun ./roleMatrix.js --case role-s3
+bun ./roleMatrix.js --case role-sql --check
+```
+
+`--check` 只做编译检查。完整构建还会链接 `anydbd`。内嵌工作线程需通过 `--offline-bazel` 指定已备齐目标架构依赖的离线构建入口。组合检查仅表示清单中已有特性的组合，不能据此认定同名预设已经声明。
+
+### 同进程多实例停机
+
+同一进程的多个服务实例共享后端时，可以通过 `server::drain::DrainTicket::group` 预先为每个实例分配一张凭证，交给 `server::drain::serve`。停止时先通知所有成员，再逐一等待退出。成员完成本地写入后等待同组成员，期间保留后端。成员启动失败、取消或等待超时会使未完成的整组排空失败。
+
+滚动重启中提前离开的实例应使用独立的停止信号和普通服务入口。进程内凭证无法协调其他机器。跨机停机另需确认各服务的最终写入已经持久化。
+
 ### 调试构建
 
 在工作区内，`anydb_srv` 的开发和测试构建启用一级优化，保留调试断言与异常展开。这样可缩小全协议构建的栈展开表，避免超出 macOS 紧凑展开格式的偏移范围。
@@ -162,5 +180,7 @@ enabled: true
 每个管理端连接在独立任务中处理，读请求头有超时，并发数有上限，慢客户端不会阻塞 `/metrics`、`/healthz` 或 `/livez`。
 
 ## 网络与内核
+
+macOS 上，多个对象网关工作核共享同一个监听队列。每核最多为其他核保留一个待接管的连接。目标忙或已停止时，由接收连接的核就地处理。停止时按同一排空时限处理已接收的连接与进行中的请求。
 
 监听器启用 `SO_REUSEPORT` 与 `TCP_DEFER_ACCEPT`，并为连接设置 keep-alive 与尽力而为的 `TCP_USER_TIMEOUT`。仅依赖 `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf` 的 sysctl 自动调优，不钳制 `SO_RCVBUF`，避免关闭接收窗口自动调优。

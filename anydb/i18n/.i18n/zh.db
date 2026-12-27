@@ -36301,3 +36301,238 @@ qK8JPEsgDBLGKtvhMcvbsA ./dist.js
 j9puHgaNvpb1sY_XsgqlVw ```
 qZcg9cpXKRQsnn5AqHDwMQ برای توضیحات متغیرهای محیطی لایه‌ای (`ci/env/base.env`، `ci/env/ci.env`، `ci/env/local.env`)، به‌روزرسانی زمان‌بندی‌شده‌ی تصویر و اسکریپت‌های جریان کار، به [انتشار چندسکویی و یکپارچه‌سازی مداوم](https://atomgit.com/anydb/anydb/blob/main/ci/README.md) مراجعه کنید.
 IQdTYvtcJtq-KaDItFJwsw برای نتایج آزمایش‌های فشار عملکردی و مقایسه‌ای، به [bench](https://atomgit.com/anydb/bench) مراجعه کنید.
+@README.md/ml/EU5tWvrbnGSzEmbAhKf39w
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+iVxutGYxCBKSPYHX9WmIzw <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ml/wide.34.svg#still" />
+KbTdhmewMqFn2hDLhivEqg <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ml/mobile.24.svg#still" />
+oBUdQqXakhGy7XSsqi6GqA <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ml/wide.34.svg" />
+zueIOdDiHT3q48_mMiriJw <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ml/mobile.24.svg" width="100%" alt="AnyDB മൾട്ടി-പ്രോട്ടോക്കോൾ വിതരണ ഡാറ്റാബേസ് പരീക്ഷിക്കാൻ ക്ലിക്ക് ചെയ്യുക" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+ue9fseR_oA2znQIxsNxfiQ AnyDB പൂർണമായും Rust ഉപയോഗിച്ച് രചിച്ച ഒരു മൾട്ടി-പ്രോട്ടോക്കോൾ ഡാറ്റാബേസാണ്. ഏകീകൃത കീ-വാല്യൂ സ്റ്റോറേജ് ഇന്റർഫേസ്, സിംഗിൾ-കോർ ഷെയർഡ് ലോക്ക്-ലെസ് റൺടൈം, നേറ്റീവ് ഹൈ-ഡെൻസിറ്റി സ്റ്റോറേജ് എഞ്ചിൻ എന്നിവയെ അടിസ്ഥാനമാക്കിയാണ് ഇത് നിർമിച്ചിരിക്കുന്നത്。
+3sFUzaz3kW-zCwtJI-CQCA വിവിധ പ്രോട്ടോക്കോളുകളെ ഏകീകൃത സ്റ്റോറേജ് എഞ്ചിനിലും മൾട്ടി-ടെനൻസിയും ഉപയോഗ അളക്കലിന്റെയും അടിസ്ഥാനത്തിൽ സംയോജിപ്പിക്കുന്നതിനാൽ, വ്യത്യസ്ത എഞ്ചിനുകൾക്കായി പ്രത്യേക ഇൻസ്റ്റൻസുകൾ നിലനിർത്തേണ്ടതില്ല. സുഗമമായ സ്കെയിലിങ്ങും ലക്ഷക്കണക്കിന് നിഷ്ക്രിയ കണക്ഷനുകളെ ഡിഹൈഡ്രേറ്റ് ചെയ്ത് സസ്പെൻഡ് ചെയ്യാനുള്ള കഴിവും ഇത് പിന്തുണയ്ക്കുന്നു。
+JeGItfX5L7w71M8Uwmq_uQ സ്വതന്ത്ര പ്രധാന ഡാട്ടാബേസായി പ്രവർത്തിക്കുന്നതിന് പുറമെ, AnyDB നിലവിലുള്ള PostgreSQL (PG) അല്ലെങ്കിൽ Valkey (Redis) പ്രധാന ഡാട്ടാബേസുകളുടെ റിപ്ലിക്കയായി നേരിട്ട് ഹാങ്ക് ചെയ്യാം; ദൂരസ്ഥ ബാക്കപ്പ്, റീഡ്-ഓൺലി അനലിസിസ് ഓഫ്ലോഡിംഗ്, ഇൻക്രിമെണ്ടൽ മൈഗ്രേഷൻ എന്നിവയ്ക്കായി. MariaDB-ക്കും Oracle-ക്കും സമാനമായ क्षമതകൾ ഇനിയും റോഡ്മാപ്പിൽ ഉണ്ട്.
+0DCwu9UJrEN-qgx8a1mZ4Q # പ്രോട്ടോകോൾ പിന്തുണ
+yyisFC6t981ezeZ3M4lZHw PostgreSQL, Valkey എന്നിവ സർവർ സൈഡിൽ ഡിഫോൾട്ടായി എനേബിൾ ചെയ്തിരിക്കുന്നു; Cargo ഫീച്ചർ ഫ്ലാഗുകൾ ഉപയോഗിച്ച് ആവശ്യാനുസരണം കസ്റ്റമൈസ് ചെയ്യാം. MariaDB, Oracle എന്നിവ ഡിഫോൾട്ട് ഫീച്ചർ സെറ്റിൽ ഉൾപ്പെടുന്നതല്ല, അതിനാൽ അവ സ്വയം എനേബിൾ ചെയ്യണം. ഓരോ പ്രോട്ടോക്കോളും വ്യത്യസ്ത പോർട്ടിൽ ലിസൺ ചെയ്യുകയും കീ-സ്പേസ് പ്രീഫിക്സ് ഉപയോഗിച്ച് സ്വന്തം ഡാറ്റാ പരിധി വേർതിരിക്കുകയും ചെയ്യുന്നതിനാൽ, ഒരേ ഇൻസ്റ്റൻസിൽ പരസ്പരം ഇടപെടാതെ ഒന്നിലധികം വർക്ക്‌സ്പേസുകൾ ഹോസ്റ്റ് ചെയ്യാം。
+_sW942yM-qKnAK3gpZaerg PostgreSQL（`pg`，ഡിഫോൾട്ടായി എനേബിൾ，ഡിഫോൾട്ട് പോർട്ട് `5432`）：PostgreSQL 19 പ്രോട്ടോക്കോളും `pgoutput` അടിസ്ഥാനമാക്കിയുള്ള ട്വോ-വേ ലോജിക്കൽ റെപ്ലിക്കേഷനും。
+klAwYUf7_nR3qJmJmmY5ng Valkey（`valkey`，ഡിഫോൾട്ടായി എനേബിൾ，ഡിഫോൾട്ട് പോർട്ട് `6379`）：Valkey 9.2 പ്രോട്ടോക്കോൾ（ഡിഫോൾട്ട് RESP2，`HELLO 3` ഉപയോഗിച്ച് RESP3-ലേക്ക് അപ്‌ഗ്രേഡ്）、Lua 5.1/ഫങ്ഷനുകൾ（ഡിഫോൾട്ട് RESP2，`setresp(3)` ഉപയോഗിച്ച് RESP3 എനേബിൾ）തുടങ്ങിയവയും `PSYNC2`/AOF റെപ്ലിക്കേഷനും。
+QUCR7DX5UXwQ8UvuR7oqeA MariaDB（`mariadb`，ഡിഫോൾട്ടായി ഡിസേബിൾ、റോഡ്‌മാപ്പിൽ，ഡിഫോൾട്ട് പോർട്ട് `3306`）：MariaDB 13.2 പ്രോട്ടോക്കോളും ട്വോ-വേ Binlog റെപ്ലിക്കേഷനും。
+w_jcf_LjVTYzs9BVfhoHNw Oracle（`oracle`，ഡിഫോൾട്ടായി ഡിസേബിൾ、റോഡ്‌മാപ്പിൽ，ഡിഫോൾട്ട് പോർട്ട് `1521`）：[IvorySQL](https://github.com/IvorySQL/IvorySQL) അടിസ്ഥാനമാക്കിയുള്ള സെമാന്റിക്സ്, TNS പ്രോട്ടോക്കോൾ, ലോജിക്കൽ ചേഞ്ച് സ്ട്രീം എന്നിവ。
+yRUZBCwD-4M_KYCYLRlBww ഓപ്പൺ-സോഴ്സ് ആപ്പുകളുടെയും മാനേജ്മെന്റ് ടൂളുകളുടെയും കോർ വർക്ക്ഫ്ലോ പരസ്പരബന്ധതയ്ക്കുള്ള എൻഡ്-ടു-എൻഡ് റിഗ്രഷൻ ടെസ്റ്റുകൾ; വിശദാംശങ്ങൾ [compat](https://atomgit.com/anydb/compat) കാണുക.
+slInOpOOdPwKjRG95Ps9Hg # റിപ്ലിക്കകളും ദൂരസ്ഥ ബാക്കപ്പും
+QQ5AJPCOwyfo-UqlTpD8nA ഓരോ പ്രോട്ടോക്കോളിന്റെയും മൂല റിപ്ലിക്കേഷൻ സ്ട്രീമുകൾ ഇംപോർട്ട് ചെയ്യുന്നതിലൂടെ, AnyDB നിലവിലുള്ള പ്രധാന ഡാട്ടാബേസുകളെയോ ആപ്പ് കോഡിനെയോ മാറ്റാതെ റിപ്ലിക്ക മാർഗ്ഗേന ഡാറ്റ സിങ്ക് ചെയ്യാനാകും:
+w0sMDgbLR5FYZ8tnE0Q0SA ദൂരസ്ഥ ദുരന്തനിവാരണ ബാക്കപ്പ്：ഡാറ്റാസെന്ററുകൾക്കിടയിലെ അപ്‌സ്ട്രീം പ്രൈമറി ഡാറ്റാബേസിലെ മാറ്റങ്ങൾ സബ്‌സ്ക്രൈബ് ചെയ്ത്, അവ ഏകീകൃത കീ-വാല്യൂ സ്റ്റോറേജിൽ സ്ഥിരമായി സൂക്ഷിക്കുന്നു。
+h3Ory4r0gc8iNlnu6MKS9Q റീഡ്-ഓൺലി മറ്റു റിപ്പോർട്ട് ലോഡ് ഓഫ്ലോഡിംഗ്: റീഡ്-ഓൺലി ബിസിനസ്സ് ക്വറികൾ, സ്ഥിതിവിവര കൈമാറ്റങ്ങളും ബാക്കപ്പ് പുലിക്കലുകളും കൈകാര്യം ചെയ്ത് ഫോഴ്സ് പ്രധാന ഡാട്ടാബേസിന്റെ ഭാരം കുറയ്ക്കുക.
+sTVb2gFEPr4-pzF5qK2JCg ദ്വിമാർഗ്ഗം ലൂപ്പ് തടയലും ഘട്ടം-ഘട്ടമായുള്ള കൗട്ട്‌ഓവറും: ട്രാൻസാക്ഷൻ സ്രോതസ് ഐഡന്റിഫൈയർ ഉപയോഗിച്ച് റിപ്ലിക്കേഷൻ ലൂപ്പുകൾ തടയുക, മൈഗ്രേഷൻ കാലത്തെ ഡുവൽ-വൈറ്റ് താരതമ്യവും കൗട്ട്‌ഓവർ ആശ്രമങ്ങളും പിന്തുണയ്ക്കുക.
+nhlTWpuq4rZSgqLPCMrtxQ # മൾട്ടി-ടെനൻസിയും ഗവേണൻസും
+gP-S-HEP-GRZh9SiNF2Keg ഓർഗനൈസേഷൻ-ഡാറ്റാബേസ് വേർതിരിവ്：`u64` ഓർഗനൈസേഷൻ ഐഡന്റിഫയറും `u64` ഡാറ്റാബേസ് ഐഡന്റിഫയറും പിന്തുണയ്ക്കുന്നു. നിഷ്ക്രിയ ഓർഗനൈസേഷനുകൾ ഏകദേശം 1 KB മെറ്റാഡാറ്റ മാത്രമേ ഉപയോഗിക്കൂ; പ്രത്യേക ത്രെഡുകളോ ഖാലി സ്ഥലങ്ങളോ അലോക്ക് ചെയ്യില്ല。
+reaBZZg7awxu19P2Mhmt5w കണക്ഷൻ ഷെഡൂളിംഗും സ്റ്റേറ്റ് ഡീഹൈഡ്രേഷൻ: [hio](https://crates.io/crates/hio) ഉപയോഗിച്ച് കോർ-ബൈൻഡിംഗും ലോക്ക്-ലീസ് നെറ്റ്‌വോർക്ക് ഇവന്റ് ലൂപ്പും നടപ്പാക്കുന്നു. ഇഡിൽ കണക്ഷൻ സ്റ്റേറ്റുകൾ ഡീഹൈഡ്രേറ്റ് ചെയ്ത് സസ്പെൻഡ് ചെയ്യാം, മെമ്മറി ബേസലൈൻ വിവേകപൂർവ്വ പരിധിയിൽ നിലനിർത്തുന്നതിന്.
+wOcSdIVruFXLcoSxrnmQ4g നാലു-തല ടൈം‌ഔട്ട് ഗവേണൻസ്: ഓർഗനൈസേഷൻ, ഡാട്ടാബേസ്, ഉപയോക്താവ്, സെഷൻ എന്നീ തലങ്ങളിൽ നിന്ന് ഏറ്റവും കുറഞ്ഞ അപൂജ്യ മൂല്യം ടൈം‌ഔട്ട് പരിധിയായി എടുക്കുക; മന്ദ ക്വറികൾക്കും നീളമുള്ള ട്രാൻസാക്ഷനുകൾക്കും ഏകീകൃതമായ നിയന്ത്രണം ഏർപ്പെടുത്തുക.
+zG2gt8PRqs3ipMk3jPrqvg ഉപയോഗ മെഷറിംഗും കോസ്റ്റ് അലോക്കേഷനും: ഓർഗനൈസേഷൻ, ഡാട്ടാബേസ്, ഉപയോക്താവ് എന്നിവ അനുസരിച്ച് റീഡ്-വൈറ്റ്, കമ്പ്യൂട്ടേഷൻ, സ്റ്റോറേജ് ഉപയോഗം റിയൽ-ടൈം സ്റ്റാറ്റ്സിന് വിധേയമാക്കുക, മൾട്ടി-ഓർഗനൈസേഷൻ ബില്ലിംഗ് സിസ്റ്റങ്ങൾ നിർമ്മിക്കാൻ സൗകര്യം ചെയ്യുന്നു.
+FRtQWXf3hhtsPSXfXC_-yw # അതിമഹാ-സകല ഖണ്ഡങ്ങളും ചൈനീസ് വാക്കുകൂട്ടലും
+LKIKCK3Z4SCRUTvtOgvQvg നൂറുകോടി കണക്കിന് കണ്ടെയ്നർ സ്റ്റോറേജ്：Valkey (Redis)-ലെ Hash, Set, ZSet, List, Stream, Bitmap കണ്ടെയ്നറുകൾ പതിപ്പുകളോടുകൂടിയ സബ്-കീകളായി വിഭജിച്ച് കീ-വാല്യൂ സ്റ്റോറേജിൽ സൂക്ഷിക്കുന്നു. വലിയ കണ്ടെയ്നറുകൾ പതിപ്പ് സ്വിച്ചിങ്ങും അസിങ്ക്രോണസ് ബാക്ക്‌ഗ്രൗണ്ട് ക്ലീനപ്പും ഉപയോഗിച്ച് ഡിലീറ്റ് ചെയ്യുന്നു; ബ്ലോക്കിങ് ക്യൂകളുടെ വേക്കപ്പ് ചേഞ്ച് സ്ട്രീമുകളും ഇന്റർ-കോർ നോട്ടിഫിക്കേഷനുകളും ഉപയോഗിച്ചാണ് നിയന്ത്രിക്കുന്നത്。
+bhnT-fmqeJNSv4GU5CBrqA ചൈനീസ് വാക്കുകൂട്ടലും ഫുൾ-ടെക്സ് സെർച്ചും: SQL ഫുൾ-ടെക്സ് സെർച്ചും Valkey Search-ഉം ചൈനീസ് വാക്കുകൂട്ടലിന് [mcut](https://crates.io/crates/mcut) ഉപയോഗിക്കുന്നു, ഇൻവേർട്ടഡ് ഇൻഡെക്സ് നിർമ്മാണത്തിന് വാക്ക്-ആകൃതി ഏകീകരണത്തിന് [lexf](https://crates.io/crates/lexf) ഉപയോഗിക്കുന്നു.
+VOqjTkDK_3ZZ5sQnKaYrkw # റോഡ്മാപ്പ്: MariaDB മറ്റു Oracle
+_9ZnUdcE0T22xlJVkXLgYg ഈ ഘട്ടത്തിലെ ഉപയോക്താവിനെ മുൻസംബന്ധിച്ച ഡെലിവറി പരിധി PostgreSQL, Valkey, പങ്കിട്ട ഫൗണ്ടേഷൻ ഘടകങ്ങൾ എന്നിവ ഉൾക്കൊള്ളുന്നു. MariaDB മറ്റു Oracle പ്രോട്ടോക്കോളുകൾ, ഡയൽക്ടുകൾ, സിസ്റ്റം വ്യൂകൾ, റിപ്ലിക്കേഷൻ മറ്റു കോംപാറ്റിബിലിറ്റി സ്യൂറ്റുകൾ ഇനിയും കോഡ്ബേസിലും റിഗ്രഷൻ ടെസ്റ്റ് ഗേറ്റിൽ നിലനിൽക്കുന്നു, ഡിഫോൾട്ട് റിലീസിൽ ഉൾപ്പെടുന്നില്ല:
+k790IcW43bwkzh9cTnUTVA `app/srv` മറ്റു `app/embed`-ന്റെ ഡിഫോൾട്ട് Cargo ഫീച്ചറുകൾ `pg`, `valkey`, `builtin_all`, `pg_abi` എന്നിവ മാത്രം ഉൾക്കൊള്ളുന്നു; MariaDB അല്ലെങ്കിൽ Oracle ബിൽഡ് ചെയ്യാൻ `mariadb` അല്ലെങ്കിൽ `oracle` ഫീച്ചർ എക്പ്ലിസിറ്റായി പ്രാപകമാക്കണം.
+7q7nSFY7SH1o1uy4Sqq7TQ കോൺটেയ്നർ മറ്റു ലോകൽ ഡെവലപ്മെന്റ് കോൺഫിഗറേഷൻ ഡിഫോൾട്ടായി `mariadb.enabled` മറ്റു `oracle.enabled` `false`-യായി സെറ്റ് ചെയ്യുന്നു; പ്രത്യേക ഇൻറഗ്രേഷൻ കോൺഫിഗ് അവ പുനർപ്രാപകമാക്കാനാകും.
+IJBWlnSt7PFnwoiYxltv8g ബന്ധപ്പെട്ട ടാസ്ക് കാർഡുകൾ `issue/next/` ഡയറക്റ്ററിയിൽ, കോംപാറ്റിബിലിറ്റി സ്യൂട്ട്, മാനേജ്മെന്റ്, റിപ്ലിക്കേഷൻ, ഇക്കോസിസ്റ്റം ആപ്പുകൾ, പെർഫോർമൻസ് എന്നീ വിഭാഗങ്ങളായി വിഭജിച്ചിരിക്കുന്നു. നിലവിലെ മെയിൻ ലൈൻ അവയ്ക്ക് പാരലൽ ഡെവലപ്മെന്റ് ചാനലുകൾ ചേർക്കാതെ വന്നു.
+Uc29__tv1-mCPWsi8hqvSA `./test.sh` മറ്റു `./sh/clippy.sh` ഇനിയും `--all-features` ഉപയോഗിക്കുന്നു, അതിനാൽ രണ്ട് എഞ്ചീനുകൾക്കായുള്ള നിലവിലെ ടെസ്റ്റുകൾ ഇനിയും റിഗ്രഷൻ ടെസ്റ്റ് ഗേറ്റായി നിലനിൽക്കുന്നു, നിലവിലെ അക്ഷേപ്റ്റൻസ് ലക്ഷ്യമായി അല്ല.
+pBxce6VDRtwyYWpoZjkWeg അവ പുനർപ്രാപകമാക്കണമെങ്കിൽ, PostgreSQL, Valkey, പങ്കിട്ട ഫൗണ്ടേഷൻ ഘടകങ്ങളുടെ P0/P1 ബാക്ക്ലോഗ് ടാസ്റ്റുകൾ മുൻപ് പൂർത്തിയാക്കണം, കുറഞ്ഞത് ഒരു റിപ്പ്രൊഡൂസബിൾ റിയൽ-ആപ്പ് അക്ഷേപ്റ്റൻസ് പാത നൽകണം, അവ പങ്കിട്ട എക്സിക്യൂട്ടറോ പ്രോട്ടോക്കോൾ പാതയോ വീണ്ടും ഒക്യുപൈ ചെയ്യുന്നില്ലെന്ന് സ്ഥിരീകരിക്കണം.
+e5QSxt0CfYUJNO7txhyywQ # മൊഡ്യൂൾ ഘടന
+_Ur75hhKNWFJvhxH7O8y5g `core/`：പ്രോട്ടോക്കോൾ-നിരപേക്ഷ അടിസ്ഥാന ടൈപ്പുകൾ, ആർത്തമെറ്റിക് എൻകോഡിങ്, ട്യൂപ്പിൾ സീരിയലൈസേഷൻ, ഫുൾ-ടെക്സ്റ്റ അടിസ്ഥാന ഘടനകൾ, വെക്റ്ററൈസ്ഡ് എക്സ്പ്രഷൻ ഇവാല്യുവേഷൻ。
+v8dpyL79Iosve_GHN9HLEQ `net/`：പ്രോട്ടോക്കോളുകൾക്കിടയിൽ പൊതുവായി ഉപയോഗിക്കാവുന്ന നെറ്റ്‌വർക്ക് പ്രിമിറ്റീവുകളും ലിസണർ അസംബ്ലികളും。
+yXjV5hEe5DesHeiBNubjjQ `kv/`：ഏകീകൃത സ്റ്റോറേജ് ഇന്റർഫേസ്（`spi`）、കോംപാക്ട് ഫോർമാറ്റ്、നേറ്റീവ് LSM എഞ്ചിൻ、MVCC ട്രാൻസാക്ഷനുകൾ、ഷാർഡ് റൂട്ടിങ്、RPC、അസിങ്ക്രോണസ് കമ്പ്രഷൻ。
+OHIWM1MHzpwTrRUZS6fIvg `engine/`: കാറ്റലോഗ് മെറ്റാഡാറ്റ, AutoID, ഇൻഡക്സുകൾ, ട്രാൻസാക്ഷൻ സ്റ്റോറേജ്, ഓൺലൈൻ DDL, പാർട്ടീഷനിംഗ്, ഫുൾ-ടെക്സ്റ്റ് സെർച്ച്, ഓർഗനൈസേഷൻ കാറ്റലോഗ്, ഉപയോഗ മീറ്ററിംഗ്, ചേഞ്ച് ക്യാപ്ചർ.
+8qCGuxoEF_RnIt8HUFIK7g `sql/`: SQL ഡയലക്റ്റ്, ഇന്റർമീഡിയറ്റ് റെപ്രസന്റേഷൻ, പ്ലാൻ ഒപ്റ്റിമൈസേഷൻ, എക്സിക്യൂട്ടർ, വെർച്വൽ മെഷീൻ, ട്രിഗറുകൾ.
+gL9QyyQp7_-XUT8GaDQUjA `db/pg/`: PostgreSQL പ്രോട്ടോക്കോൾ, പാഴ്സിംഗ്, ബൈൻഡിംഗ്, നെറ്റ്വർക്ക് ആക്സസ്, എൻജിൻ, സിസ്റ്റം വ്യൂകൾ, ലോജിക്കൽ റെപ്ലിക്കേഷൻ.
+XG1NBUo7ZvN4cctZpGKnUw `db/valkey/`: Valkey പ്രോട്ടോക്കോൾ, സ്റ്റോറേജ്, സെർവർ, റെപ്ലിക്കേഷൻ, ക്യൂകൾ, Lua, JSON, സെർച്ച്.
+81_KTNsn3zLDWOGYEUsENw `db/mariadb/`, `db/oracle/`: റോഡ്മാപ്പിലുള്ള MariaDB, Oracle പ്രോട്ടോക്കോളുകളും നടപ്പാക്കലുകളും.
+r7Dh-izhpyj-6faxIIxQAA `plugin/`: ബിൽറ്റ്-ഇൻ എക്സ്റ്റൻഷൻ പ്ലഗിനുകളും PG C ABI പൊരുത്തപ്പെടുന്ന അഡാപ്റ്ററും.
+UgHVONDVBDSvZJJc_DcstQ `app/`: എംബെഡഡ് റൺടൈം, സർവീസ് ഡെമൺ, മാനേജ്മെന്റ് ഇന്റർഫേസ്, കമാൻഡ്-ലൈൻ ടൂളുകൾ.
+hf77mLGGuUPq4bgkN5HNFw `dev/`: ടെസ്റ്റ് ഡബിൾസും ഡെവലപ്മെന്റ് സഹായക റൺടൈമും.
+pKAQJemMyTOhawov4uyE1A `tests/`: കോർ പൊരുത്തപ്പെടുത്തൽ മൂല്യനിർണ്ണയവും എൻഡ്-ടു-എൻഡ് സ്ഥിരീകരണ ടെസ്റ്റ് കേസുകളും.
+lIyp2IPMi0RjY3_BA2VKuQ # കണ്ടെയ്നറുകൾ ഉപയോഗിച്ച് വേഗത്തിൽ ആരംഭിക്കുക
+UWSaZcbPhaDALQhA-c6cXQ സ്വതന്ത്രമായ [AnyDB കണ്ടെയ്നർ ഡിപ്ലോയ്മെന്റ് റിപ്പോസിറ്ററി](https://github.com/anydb-run/docker) ക്ലോൺ ചെയ്ത്, പ്രാദേശിക സിംഗിൾ-നോഡ് അല്ലെങ്കിൽ ബിൽറ്റ്-ഇൻ കൺസോളുള്ള ഡെവലപ്പ്മെന്റ് പരിസ്ഥിതി ഒറ്റ ക്ലിക്കിൽ ആരംഭിക്കാം:
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+6piqEwg3oWxnlNnTah6OLA # മിനിമൽ സിംഗിൾ-നോഡ് സേവനം (ഡാറ്റ പെർസിസ്റ്റന്റായി ./data/anydb-ലേക്ക് മൗണ്ട് ചെയ്തിരിക്കുന്നു)
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+FY5Hk6FVrO3g0zbGMbYFhA # അല്ലെങ്കിൽ ഒരു ക്ലിക്ക് ലോക്കൽ ഡെവലപ്മെന്റ് എൻവയോൺമെന്റിലൂടെ ആരംഭിക്കുക, അതിൽ പാസ്‌വേഡ് ഇല്ലാത്ത pgAdmin 4, phpMyAdmin, DbGate കൺസോളുകൾ ഉൾപ്പെടുന്നു
+REhIfE_7dLe1vXWFpAOndA ./dev.js
+j9puHgaNvpb1sY_XsgqlVw ```
+gIss1DsN_VKEwd1u3ePW7g ചൈനയിലെ (മെയിൻലാൻഡ്) നെറ്റ്‌വർക്കുകൾക്ക് `https://atomgit.com/anydb/docker.git` എന്ന AtomGit വിലാസം പകരമായി ഉപയോഗിക്കാം; കോൺഫിഗ് ഓപ്ഷനുകളും പാരാമീറ്ററുകളും കുറിച്ചുള്ള കൂടുതൽ വിവരങ്ങൾക്ക് [docker](https://atomgit.com/anydb/docker) കാണുക.
+z24SmW2tfWaVgCCaNpgLLQ # ബിൽഡ് റൺ ചെയ്യൽ
+84MNbPqybBXcVFq6tDEmOA ```bash
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+fZfA0SLOS8sQcJyajLj2aw cargo build -p anydb_srv
+e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features pg
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
+dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+1Wl8KlOMCiCzwM01iT4IUw # ടെസ്റ്റുകൾ റൺ ചെയ്യുക
+efC5_zncw1H8x5EPI5pJkA റിപ്പോസിറ്ററി റൂട്ട് ഡയറക്ടറിയിൽ `./test.sh` റൺ ചെയ്ത് എല്ലാ ഫീച്ചറുകളും സജീവമാക്കി, സാധാരണ ടെസ്റ്റുകൾ നടത്തി പരാജയപ്പെട്ടവ സംഗ്രഹിക്കുക. ഡെവലപ്‌മെന്റ് സമയത്ത് `-p` ഉപയോഗിച്ച് പാക്കേജും `--test` ഉപയോഗിച്ച് ടെസ്റ്റ് ഗ്രൂപ്പും തിരഞ്ഞെടുക്കുക; ബന്ധമില്ലാത്ത ടെസ്റ്റുകൾ കംപൈൽ ചെയ്യുന്നത് ഒഴിവാക്കുക. അവസാനത്തിൽ കേസ് പേരിന്റെ ഭാഗം ചേർക്കാം.
+84MNbPqybBXcVFq6tDEmOA ```bash
+Cs5IKEVnJOV3k9S6LEmYwA ./test.sh -p anydb_org --test directory
+6H7sUl6NZNjxQ9nHXX5b7g ./test.sh -p anydb_valkey_server --test access --test pipeline
+lCSbgyDViHob1NYuEAtFSQ ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
+j9puHgaNvpb1sY_XsgqlVw ```
+7bHYFvzAO1f7i55gWPNzIw Valkey-യുടെ അനുമതി, കമാൻഡ്, നെറ്റ്‌വർക്ക്, പൈപ്പ്‌ലൈൻ, സ്റ്റോറേജ് കേസുകൾ യഥാക്രമം `access`, `command`, `network`, `pipeline`, `storage` എന്നിവയ്ക്ക് കീഴിലാണ്. പുതിയ കേസുകൾ അനുബന്ധ ഡയറക്ടറിയിൽ ചേർത്ത് `main.rs`-ൽ മോഡ്യൂൾ രജിസ്റ്റർ ചെയ്യുക. സ്വതന്ത്രമായ ഗ്ലോബൽ അലോക്കേറ്റർ ആവശ്യമുള്ള ടെസ്റ്റുകൾ വെവ്വോതെ കംപൈൽ ചെയ്യുക.
+1owuRUEvUcmcpaSslRmqfw മാനേജ്‌മെന്റ് ഇന്റർഫേസിന് സ്വതന്ത്രമായ വർക്ക്‌സ്പേസുണ്ട്; `./app/admin/test.sh` റൺ ചെയ്ത് ലോക്കൽ അനുമതികളും യൂണേജ് റീഡ്-റൈറ്റും പരിശോധിക്കുക. `--all` ചേർത്താൽ യഥാർത്ഥ ഡാറ്റാബേസ് തുറക്കൽ, കംപ്യൂട്ടിംഗ് ഗ്രൂപ്പ്, മീറ്ററിംഗ് പ്രോസസ്സ് എന്നിവയും ഒരുമിച്ച് സാധുവയാക്കാം; ഇതിനായി ആദ്യം `anydbd` ബിൽഡ് ചെയ്യണം.
+vyjSnSC8i1xdfdFCjG8LtA # കോൺഫിഗ്
+xBTvkksPY9NA82DfoxxXVA കോൺഫിഗ് ഫയൽ [NestedText](https://nestedtext.org/) ഫോർമാറ്റ് ഉപയോഗിക്കുന്നു, [serde_nt](https://crates.io/crates/serde_nt) ഉപയോഗിച്ച് പാഴ്സ് ചെയ്യുന്നു:
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+P9_CSEkaX_GMX94mFTrV6w node_id: 1
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+BeT2eFCsIn1Agt5sZKTUDA default_org_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+mKpcma3mCXUy9fswNbUXBw pg:
+W8yUDRXuszg9G69q5j6DNA enabled: true
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+eniyG8TaIg7_lgRJYq2EbA mariadb:
+IoJzI4MzpfR9sp4Gc63b6w enabled: false
+s6RvaAmAKpXyqsXvU_LaSw oracle:
+IoJzI4MzpfR9sp4Gc63b6w enabled: false
+cf_UQnR0iobUTMTfzamh0A valkey:
+W8yUDRXuszg9G69q5j6DNA enabled: true
+O2_tXvxeobd0QA66EsCAmw plain_listen: 127.0.0.1:6379
+uj6hDdZ_yftzazwY9p8OeA inline_value_max_byte: 1024
+j9puHgaNvpb1sY_XsgqlVw ```
+_erAiP5W4oZ4i_6clF-OaQ `keyspace_prefix`: എല്ലാ എഞ്ചിനുകളും പങ്കിടുന്ന കീസ്പേസ് പ്രിഫിക്സ്.
+mka3_bg_ujWEXJWZVfNQ0g `node_id`: ആഗോളതലത്തിൽ അദ്വിതീയമായ നോഡ് നമ്പർ.
+hc3BQ2QrY3lnRD7u-3BfGg `auto_create_keyspace`: കീസ്പേസ് നിലവിലില്ലെങ്കിൽ സ്വയമേവ സൃഷ്ടിക്കണമോ എന്ന്.
+gfYhA18WwKoIEC6oAN04Lg `worker_core_cnt`: വർക്കർ കോറുകളുടെ എണ്ണം. സിസ്റ്റം സ്വയമേവ CDC, GC എന്നിവയ്ക്ക് ഒരു അധിക ഇൻഫ്രാസ്ട്രക്ചർ കോർ അലോക്ക ചെയ്യും.
+NIp58BtatVmmXJnsiAKWjA `admin_listen`: മാനേജ്‌മെന്റ് UI-യെയും മോണിറ്ററിംഗ് മെട്രിക്സുകളെയും ലിസ്റ്റ് ചെയ്യുന്ന വിലാസം.
+Ihinjv0TvG-xkmzO-zuUDQ `default_org_timeout`: പുതിയ ഓർഗനൈസേഷനുകൾക്ക് ഡിഫോൾട്ട് ടൈംഔട്ട് ടെംപ്ലേറ്റ്; യൂണിറ്റ് മില്ലിസെക്കൻഡ് (`0` എന്നാൽ പരിധിയില്ല).
+hFT_nKifOKqD7Uuwoz4mYA `tls_mode`: ട്രാൻസ്ഫർ സെക്യൂരിറ്റി മോഡ്; `disabled`, `allow`, `require` എന്നിവ പിന്തുണയ്ക്കുന്നു. അവസാന രണ്ടിനും `tls_cert`, `tls_key` എന്നിവ കോൺഫിഗ് ചെയ്യണം.
+phGnaJ8rKp03Xc-Bbb2skw `pg`, `mariadb`, `oracle`, `valkey`: ഓരോ എഞ്ചിനിലേക്കുമുള്ള സ്വതന്ത്ര കോൺഫിഗ് സെക്ഷൻ; `enabled` ലിസ്റ്റനിംഗ് ടോഗിൾ നിയന്ത്രിക്കുന്നു, `plain_listen` പ്ലെയിൻ-ടെക്സ്റ്റ് ലിസ്റ്റനിംഗ് വിലാസം കോൺഫിഗ് ചെയ്യുന്നു.
+Uw3om10ZKXQJ4cU9jdHYKQ `valkey.inline_value_max_byte`: ഇൻലൈൻ സംരക്ഷണത്തിന്റെ പരമാവധി വലിപ്പം; അതിനെ കവിഞ്ഞാൽ ചങ്കിംഗ് പാതയിലേക്ക് മാറും.
+UEr9HkKhI84fR0G8SQFlXQ # പ്രീ-കംപൈൽഡ് പബ്ലിഷിങ്ങും ക്രോസ്-പ്ലാറ്റ്ഫോം ബിൽഡുകളും
+lQSj0bccuNXx7ZjibS7sVg ഓരോ തവണ `pg-v*` ടാഗ് പുഷ് ചെയ്യുമ്പോൾ, ലൈൻക്സ് കണ്ടെയ്നറിൽ Linux, macOS, Windows (MSVC) എന്നിവയ്ക്കായി ആറ് ലക്ഷ്യങ്ങളുടെ പബ്ലിഷ് പാക്കേജുകൾ (`anydb.pg-<os>-<arch>.tar.zst` ഉം `SHA256SUMS.txt` ഉം) ഒരേസമയം ബിൽഡ് ചെയ്ത് GitHub Releases-ൽ പബ്ലിഷ് ചെയ്യാൻ വർക്ക്ഫ്ലോ പ്രവർത്തിക്കും.
+VWZoRWrlip5s4MiaXcmv3A ലോക്കൽ പ്രിവ്യൂ ബിൽഡ്, വെരിഫിക്കേഷൻ, ഒറ്റ-ക്ലിക്ക് പബ്ലിഷ് പ്രക്രിയ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+q7qaGjbFG33MUobXqIjfsw # ലോക്കൽ Docker ഉപയോഗിച്ച് എല്ലാ ലക്ഷ്യങ്ങളും ക്രോസ്-കംപൈൽ ചെയ്ത് വെരിഫൈ ചെയ്യുക (ഡിഫോൾട്ടായി ci/env/local.env ഇമേജ് സോഴ്സ് ഉപയോഗിക്കും)
+WYUquXML_U3p12JS6Lp6fw bun ./ci/tool/build.js
+7T0se9tG9MYIq-rV8c6uTg bun ./ci/tool/verify.js
+In2EXp9Qbw8XnPbWGoU58w # ഒറ്റ-ക്ലിക്ക് പബ്ലിഷ് പ്രിവ്യൂ ചെയ്യുക അല്ലെങ്കിൽ പ്രവർത്തിപ്പിക്കുക (VERSION അപ്ഡേറ്റ് ചെയ്യുക, കമ്മിറ്റ് ചെയ്യുക, ടാഗ് ചെയ്ത് SSH വഴി GitHub-ൽ പുഷ് ചെയ്യുക)
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+j9puHgaNvpb1sY_XsgqlVw ```
+qZcg9cpXKRQsnn5AqHDwMQ ലെയർഡ് എൻവയറോൺമെന്റ് വേരിയബിളുകൾ (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), നിശ്ചിത സമയത്ത് ഇമേജ് അപ്ഡേറ്റുകൾ, വർക്ക്ഫ്ലോ സ്ക്രിപ്റ്റ് വിശദീകരണങ്ങൾ [ക്രോസ്-പ്ലാറ്റ്ഫോം പബ്ലിഷിങ്ങും നിരന്തര ഇന്റഗ്രേഷനും](https://atomgit.com/anydb/anydb/blob/main/ci/README.md) എന്നതിൽ കാണുക.
+IQdTYvtcJtq-KaDItFJwsw പെർഫോർമൻസ് സ്ട്രെസ് ടെസ്റ്റുകളും താരതമ്യ ഫലങ്ങളും കുറിച്ചുള്ള വിവരങ്ങൾക്ക് [bench](https://atomgit.com/anydb/bench) കാണുക.
+@README.md/lo/EU5tWvrbnGSzEmbAhKf39w
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+iVxutGYxCBKSPYHX9WmIzw <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lo/wide.34.svg#still" />
+KbTdhmewMqFn2hDLhivEqg <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lo/mobile.24.svg#still" />
+oBUdQqXakhGy7XSsqi6GqA <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lo/wide.34.svg" />
+zueIOdDiHT3q48_mMiriJw <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lo/mobile.24.svg" width="100%" alt="ກົດເພື່ອລອງໃຊ້ AnyDB ຖານຂໍ້ມູນແບບກະຈາຍຫຼາຍໂປຣໂຕຄໍ" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+ue9fseR_oA2znQIxsNxfiQ AnyDB ແມ່ນຖານຂໍ້ມູນຫຼາຍໂປຣໂຕຄອນທີ່ຂຽນດ້ວຍ Rust ທັງໝົດ, ສ້າງບົນພື້ນຖານການຕິດຕໍ່ເກັບຂໍ້ມູນແບບ key-value ທີ່ເປັນເອກະພາບ, runtime ແບບ lock-free ທີ່ແບ່ງປັນໃນແກນດຽວ ແລະ engine ເກັບຂໍ້ມູນຄວາມໜາແໜ້ນສູງໃນທ້ອງຖິ່ນ.
+3sFUzaz3kW-zCwtJI-CQCA ມັນລວມໂປຣໂຕຄອນຫຼາຍຊະນິດເຂົ້າກັບ engine ເກັບຂໍ້ມູນທີ່ເປັນເອກະພາບ, ພື້ນຖານ multi-tenant ແລະ ການວັດແທກການນຳໃຊ້, ໂດຍບໍ່ຈຳເປັນຕ້ອງຮັກສາ instance ແຍກຕ່າງຫາກສຳລັບ engine ຕ່າງໆ. ມັນຮອງຮັບການຂະຫຍາຍຕົວຢ່າງລຽບລື່ນ ແລະ ການຢຸດພັກແບບ dehydrate ຂອງການເຊື່ອມຕໍ່ທີ່ວ່າງເປົ່າຫຼາຍລ້ານ.
+JeGItfX5L7w71M8Uwmq_uQ ນອກຈາກການເປັນຊຸດຂໍ້ມູນຫຼັກແບບອື່ນດັ່ງກ່າວ, AnyDB ຍັງສາມາດເຕີມເປັນ replica ຂອງ PostgreSQL (PG) ຫຼື Valkey (Redis) ຊຸດຂໍ້ມູນຫຼັກທີ່ມີຢູ່ແລ້ວ, ສຳລັບການກໍານົດ backup ທີ່ຫ່າງກັນ, ການວິເຄາະແບບອ່ານເທົ່ານັ້ນ, ແລະການຍ້າຍຂໍ້ມູນທີ່ເພີ່ມເຕີມ. ຄວາມສາມາດທີ່ເທົ່າກັບຂອງ MariaDB ແລະ Oracle ຍັງຢູ່ໃນ roadmap.
+0DCwu9UJrEN-qgx8a1mZ4Q # ການຮອງຮັບໂປຣໂຕຄອນ
+yyisFC6t981ezeZ3M4lZHw PostgreSQL ແລະ Valkey ຖືກເປີດໃຊ້ຢູ່ຝ່າຍເຊີເວີໂດຍຄ່າເລີ່ມຕົ້ນ, ສາມາດຕັດຫຼຸດຕາມຄວາມຕ້ອງການໄດ້ຜ່ານແຟັກຄຸນລັກສະນະຂອງ Cargo. MariaDB ແລະ Oracle ບໍ່ຢູ່ໃນຊຸດຄຸນລັກສະນະເລີ່ມຕົ້ນ, ຕ້ອງເປີດຢ່າງຊັດເຈນ. ແຕ່ລະໂປຣໂຕຄອນຮັບຟັງພອດແຍກຕ່າງຫາກ, ແລະແຍກເຂດຂໍ້ມູນສະເພາະຂອງມັນຜ່ານຄຳນຳໜ້າ keyspace, ເຮັດໃຫ້ອິນສະຕັນດຽວສາມາດໂຮສຫຼາຍພື້ນທີ່ເຮັດວຽກໂດຍບໍ່ລົບກວນກັນ.
+_sW942yM-qKnAK3gpZaerg PostgreSQL（`pg`, ເປີດໃຊ້ໂດຍຄ່າເລີ່ມຕົ້ນ, ພອດເລີ່ມຕົ້ນ `5432`）：ໂປຣໂຕຄອນ PostgreSQL 19 ແລະການສຳເນົາແບບລໍຈິກສອງທິດທາງທີ່ອີງໃສ່ `pgoutput`.
+klAwYUf7_nR3qJmJmmY5ng Valkey（`valkey`, ເປີດໃຊ້ໂດຍຄ່າເລີ່ມຕົ້ນ, ພອດເລີ່ມຕົ້ນ `6379`）：ໂປຣໂຕຄອນ Valkey 9.2（RESP2 ເປັນຄ່າເລີ່ມຕົ້ນ, ອັບເກຣດເປັນ RESP3 ຜ່ານ `HELLO 3`）、Lua 5.1/ຟັງຊັນ（RESP2 ເປັນຄ່າເລີ່ມຕົ້ນ, ເປີດໃຊ້ RESP3 ຜ່ານ `setresp(3)`）ແລະການສຳເນົາ `PSYNC2`/AOF.
+QUCR7DX5UXwQ8UvuR7oqeA MariaDB（`mariadb`, ປິດໃຊ້ໂດຍຄ່າເລີ່ມຕົ້ນ, ຢູ່ໃນແຜນການພັດທະນາ, ພອດເລີ່ມຕົ້ນ `3306`）：ໂປຣໂຕຄອນ MariaDB 13.2 ແລະການສຳເນົາ Binlog ສອງທິດທາງ.
+w_jcf_LjVTYzs9BVfhoHNw Oracle（`oracle`，ປິດໃຊ້ງານໂດຍຄ່າເລີ່ມຕົ້ນ、ແຜນທາງ，ພອດເລີ່ມຕົ້ນ `1521`）：ອີງໃສ່ຄວາມໝາຍ、ໂປຣໂຕຄໍ TNS ແລະ ກະແສການປ່ຽນແປງແບບລໍກິກຂອງ [IvorySQL](https://github.com/IvorySQL/IvorySQL)。
+yRUZBCwD-4M_KYCYLRlBww ການທົດສອບ e2e ທີ່ກວມເອົາຄວາມຊ່ວງກັນກັບຫຼັກການເຮັດວຽກຂອງ applications ແລະ tool ທີ່ເປັນ open source, ເຫັນລາຍລະອຽດໃນ [compat](https://atomgit.com/anydb/compat).
+slInOpOOdPwKjRG95Ps9Hg # Replica ແລະ backup ທີ່ຫ່າງກັນ
+QQ5AJPCOwyfo-UqlTpD8nA ໂດຍການເອົາ natural replica stream ຂອງແຕ່ລະປະເພດ, AnyDB ສາມາດ sync ຂໍ້ມູນແບບ replica, ໂດຍບໍ່ຕ້ອງປ່ຽນ server ຫຼື code ຂອງ application:
+h3Ory4r0gc8iNlnu6MKS9Q ຫານຫານ read-only ແລະ ສະຖິຕິ: ປະຕິບັດການຖາມ read-only, ອອກສະຖິຕິ, ແລະ ກວດ backup, ເພື່ອຫຼຸດປະຕິບັດການຂອງ upstream server.
+sTVb2gFEPr4-pzF5qK2JCg ການປ້ອງກັນ loop ແລະ ການຍ້າຍຂໍ້ມູນແບບ gradual: ໃຊ້ transaction source identifier ເພື່ອປ້ອງກັນ replica loop, ຢູ່ຕໍ່ການປຽບທຽບການຂຽນ 2 ຕາງ ແລະ ການທົດລອງຍ້າຍຂໍ້ມູນ.
+nhlTWpuq4rZSgqLPCMrtxQ # ການຈັດການຜູ້ເຊົ່າຫຼາຍລາຍ ແລະ ການຄຸ້ມຄອງ
+reaBZZg7awxu19P2Mhmt5w Connection scheduling ແລະ ການຫຼຸດ state: ໃຊ້ [hio](https://crates.io/crates/hio) ເພື່ອ per-core binding ແລະ lock-free network event loop. State ຂອງ connection ທີ່ບໍ່ມີການເຊື່ອມຕໍ່ສາມາດຖືກ drain ແລະ suspend, ເພື່ອຄວບຄຸມ memory baseline ໃຫ້ຢູ່ໃນຂອບເຂດທີ່ຕ້ອງການ.
+wOcSdIVruFXLcoSxrnmQ4g ການຄວບຄຸມ timeout 4 ລະດັບ: ນຳຄ່າ non-zero ທີ່ຕ່ຳສຸດໃນ organization, database, user ແລະ session ເປັນ timeout ຂອບເຂດ, ຕັ້ງກາບ slow query ແລະ long transaction ແບບດຽວກັນ.
+zG2gt8PRqs3ipMk3jPrqvg Usage metering ແລະ cost allocation: ວັດແທກ read/write, compute ແລະ storage usage ໂດຍ real-time ແບບ organization, database ແລະ user, ເພື່ອສ້າງ multi-org billing system.
+FRtQWXf3hhtsPSXfXC_-yw # ຊຸດຂໍ້ມູນຂະໜາດໃຫຍ່ ແລະ ການແຍກຄຳພາສາປາກ
+bhnT-fmqeJNSv4GU5CBrqA ການແຍກຄຳພາສາປາກ ແລະ full-text search: SQL full-text search ແລະ Valkey Search ຈະໃຊ້ [mcut](https://crates.io/crates/mcut) ເພື່ອແຍກຄຳພາສາປາກ, ແລະໃຊ້ [lexf](https://crates.io/crates/lexf) ເພື່ອ lemma normalization ເພື່ອສ້າງ inverted index.
+VOqjTkDK_3ZZ5sQnKaYrkw # Roadmap: MariaDB ແລະ Oracle
+_9ZnUdcE0T22xlJVkXLgYg ເວລານີ້ scope ທີ່ໃຫ້ user ລວມມີ PostgreSQL, Valkey ແລະ shared infrastructure. MariaDB ແລະ Oracle ປະເພດ, dialect, system views, replica ແລະ compatibility suite ຍັງຢູ່ໃນ codebase ແລະ regression test gate, ແຕ່ບໍ່ລວມໃນ default release:
+k790IcW43bwkzh9cTnUTVA `app/srv` ແລະ `app/embed` default Cargo features ມີພຽງ `pg`, `valkey`, `builtin_all` ແລະ `pg_abi` ເທົ່ານັ້ນ; ການ build MariaDB ຫຼື Oracle ຕ້ອງເປີດ `mariadb` ຫຼື `oracle` feature ໃຫ້ເຫັນ.
+7q7nSFY7SH1o1uy4Sqq7TQ Container ແລະ local dev config ເປັນ default ຕັ້ງ `mariadb.enabled` ແລະ `oracle.enabled` ເປັນ `false`; specific integration config ສາມາດເປີດໃຊ້ໃໝ່.
+IJBWlnSt7PFnwoiYxltv8g Task cards ທີ່ກ່ຽວຂ້ອນຢູ່ໃນ `issue/next/` directory, ແຍກໂດຍ compatibility suite, management, replica, ecosystem applications ແລະ performance ຕາມລຳດັບ. ເວລານີ້ mainline ຍັງບໍ່ມີ parallel dev channel ໃຫ້ມັນ.
+Uc29__tv1-mCPWsi8hqvSA `./test.sh` ແລະ `./sh/clippy.sh` ຍັງໃຊ້ `--all-features`, ດັ່ງນັ້ນ existing tests ສຳລັບ 2 engines ຍັງເປັນ regression test gate, ບໍ່ແມ່ນ current acceptance target.
+pBxce6VDRtwyYWpoZjkWeg ຖ້າຕ້ອງການເປີດໃຊ້ໃໝ່, ຕ້ອງເຮັດ PostgreSQL, Valkey ແລະ shared infrastructure P0/P1 backlog ກ່ອນ, ໃຫ້ at least 1 reproducible real app acceptance path, ແລະ ຢຶ່ນແນ່ນວ່າມັນຈະບໍ່ໃຊ້ shared executor ຫຼື protocol path ໃໝ່.
+e5QSxt0CfYUJNO7txhyywQ # ໂຄງສ້າງໂມດູນ
+lIyp2IPMi0RjY3_BA2VKuQ # ເລີ່ມຕົ້ນໄວໆດ້ວຍຄອນເທນເນີ
+84MNbPqybBXcVFq6tDEmOA ```bash
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+JQStmj1w9HCmGJ62DxSefQ ./up.js
+REhIfE_7dLe1vXWFpAOndA ./dev.js
+j9puHgaNvpb1sY_XsgqlVw ```
+gIss1DsN_VKEwd1u3ePW7g ສຳລັບເຄືອຂ່າຍໃນຈີນແຜ່ນດິນໃຫຍ່, ສາມາດໃຊ້ທີ່ຢູ່ AtomGit `https://atomgit.com/anydb/docker.git` ແທນໄດ້; ສຳລັບຂໍ້ມູນເພີ່ມເຕີມກ່ຽວກັບຕົວເລືອກການຕັ້ງຄ່າ ແລະ ພາລາມິເຕີ, ກະລຸນາເບິ່ງ [docker](https://atomgit.com/anydb/docker).
+z24SmW2tfWaVgCCaNpgLLQ # ການສ້າງ ແລະ ການດຳເນີນງານ
+84MNbPqybBXcVFq6tDEmOA ```bash
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+fZfA0SLOS8sQcJyajLj2aw cargo build -p anydb_srv
+e2jc-tqIvmISOfQ_T95rkg cargo build -p anydb_srv --no-default-features --features pg
+T71XU9MsuF_GtegaiARDFw target/debug/anydbd --mock --worker-core-cnt 2
+YPtTspUB7MDusfVDy0xijQ target/debug/anydbd --config anydb.nt
+dVALHfdzEr6zyJ4fabALiw ./sh/clippy.sh
+j9puHgaNvpb1sY_XsgqlVw ```
+1Wl8KlOMCiCzwM01iT4IUw # ການເຮັດວຽກການທົດສອບ
+efC5_zncw1H8x5EPI5pJkA ໃນໄຟລ໌ຮາກຂອງຊຸດຄວາມຮູ້, ໃຫ້ເຮັດວຽກ `./test.sh` ເພື່ອເປີດໃຊ້ທຸກໆຟັງຊັນ, ດຳເນີນການທົດສອບປົກກະຕິ ແລະ ສະຫຼຸບຂໍ້ຜິດພາດ. ໃນຂະນະພັດທະນາ, ໃຊ້ `-p` ເພື່ອເລືອກແພັກເກດ ແລະ `--test` ເພື່ອເລືອກກຸ່ມການທົດສອບ, ເພື່ອຫຼີກລ່ຽງການທົດສອບທີ່ບໍ່ກ່ຽວຂ້ອງກັບການແກ້ໄຂ. ທ້າຍສາມາດເພີ່ມສ່ວນນ້ອຍຂອງກໍລະນີທົດສອບໄດ້.
+84MNbPqybBXcVFq6tDEmOA ```bash
+Cs5IKEVnJOV3k9S6LEmYwA ./test.sh -p anydb_org --test directory
+6H7sUl6NZNjxQ9nHXX5b7g ./test.sh -p anydb_valkey_server --test access --test pipeline
+lCSbgyDViHob1NYuEAtFSQ ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
+j9puHgaNvpb1sY_XsgqlVw ```
+7bHYFvzAO1f7i55gWPNzIw ກໍລະນີທົດສອບກ່ຽວກັບສິດ, ຄຳສັ່ງ, ເຄືອຂ່າຍ, ແລ່ນໄຟ ແລະ ການຈັດເກັບຂອງ Valkey ຢູ່ໃນ `access`, `command`, `network`, `pipeline` ແລະ `storage` ຕາມລຳດັບ. ກໍລະນີທົດສອບໃໝ່ໃຫ້ວາງໄວ້ໃນໄຟລ໌ທີ່ກ່ຽວຂ້ອງ ແລະ ລົງທະບຽນໂມດູນໃນ `main.rs`. ການທົດສອບທີ່ຕ້ອງການໜ່ວຍຈັດສັນທົ່ວໄປແຍກຕ່າງຫາກຈະຕ້ອງແກ້ໄຂເປັນເອກະລາດ.
+1owuRUEvUcmcpaSslRmqfw ສ່ວນຕໍ່ໄປການຈັດການມີພື້ນທີ່ເຮັດວຽກແຍກຕ່າງຫາກ; ເຮັດວຽກ `./app/admin/test.sh` ເພື່ອກວດສອບສິດທາງທ້ອງຖິ່ນ ແລະ ການອ່ານ/ຂຽນການໃຊ້ງານ. ເພີ່ມ `--all` ເພື່ອກວດສອບການເປີດຖານຂໍ້ມູນແທ້, ກຸ່ມການຄຳນວນ ແລະ ຂັ້ນຕອນການວັດແທກໄປພ້ອມກັນ; ຈຳເປັນຕ້ອງສ້າງ `anydbd` ກ່ອນ.
+vyjSnSC8i1xdfdFCjG8LtA # ການຕັ້ງຄ່າ
+xBTvkksPY9NA82DfoxxXVA ໄຟລ໌ຕັ້ງຄ່າໃຊ້ຮູບແບບ [NestedText](https://nestedtext.org/) ແລະ ຖືກວິເຄາະໂດຍ [serde_nt](https://crates.io/crates/serde_nt):
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+aKtF6plFmO49dD1hPDddFg auto_create_keyspace: true
+P9_CSEkaX_GMX94mFTrV6w node_id: 1
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+iri09TZy5vBVZjocDkRi6Q admin_listen: 127.0.0.1:9187
+BeT2eFCsIn1Agt5sZKTUDA default_org_timeout: 0
+4y-kYrPmRSPVU1z-_uqCKw tls_mode: disabled
+mKpcma3mCXUy9fswNbUXBw pg:
+W8yUDRXuszg9G69q5j6DNA enabled: true
+o7yBM8sQ9NlwZUwNGWMmMA plain_listen: 127.0.0.1:5432
+eniyG8TaIg7_lgRJYq2EbA mariadb:
+IoJzI4MzpfR9sp4Gc63b6w enabled: false
+s6RvaAmAKpXyqsXvU_LaSw oracle:
+IoJzI4MzpfR9sp4Gc63b6w enabled: false
+cf_UQnR0iobUTMTfzamh0A valkey:
+W8yUDRXuszg9G69q5j6DNA enabled: true
+O2_tXvxeobd0QA66EsCAmw plain_listen: 127.0.0.1:6379
+uj6hDdZ_yftzazwY9p8OeA inline_value_max_byte: 1024
+j9puHgaNvpb1sY_XsgqlVw ```
+gfYhA18WwKoIEC6oAN04Lg `worker_core_cnt`: ຈຳນວນຫຼັກຂອງໂນດເຮັດວຽກ. ລະບົບຈະຈັດສັນຫຼັກພື້ນຖານເພີ່ມເຕີມໜຶ່ງຫຼັກສຳລັບ CDC ແລະ GC ໂດຍອັດຕະໂນມັດ.
+NIp58BtatVmmXJnsiAKWjA `admin_listen`: ທີ່ຢູ່ສຳລັບຟັງການຕັ້ງຄ່າສ່ວນຕໍ່ໄປການຈັດການ ແລະ ດັດຊະນີຕິດຕາມ.
+Ihinjv0TvG-xkmzO-zuUDQ `default_org_timeout`: ແມ່ແບບເວລາໝັ້ນທີ່ກຳນົດໄວ້ສຳລັບອົງກອນທີ່ສ້າງໃໝ່, ໜ່ວຍເປັນມິລລິວິນາທີ (`0` ໝາຍຄວາມບໍ່ມີຂໍ້ຈຳກັດ).
+hFT_nKifOKqD7Uuwoz4mYA `tls_mode`: ໂໝດຄວາມປອດໄພຂອງການສົ່ງຂໍ້ມູນ; ຮອງຮັບ `disabled`, `allow` ແລະ `require`, ໂດຍສອງໂໝດຫຼັງຈຳເປັນຕ້ອງຕັ້ງຄ່າທັງ `tls_cert` ແລະ `tls_key` ພ້ອມກັນ.
+phGnaJ8rKp03Xc-Bbb2skw `pg`, `mariadb`, `oracle`, `valkey`: ສ່ວນຕັ້ງຄ່າແຍກຕ່າງຫາກສຳລັບແຕ່ລະເອນຈິນ; `enabled` ຄວບຄຸມການເປີດ/ປິດການຟັງ, ແລະ `plain_listen` ຕັ້ງຄ່າທີ່ຢູ່ສຳລັບການຟັງແບບບໍ່ເຂົ້າລະຫັດ.
+Uw3om10ZKXQJ4cU9jdHYKQ `valkey.inline_value_max_byte`: ຂອບເຂດສູງສຸດສຳລັບການບັນທຶກຄ່າແບບ inline; ຖ້າເກີນກວ່ານີ້ຈະຖືກຍ້າຍໄປຍັງເສັ້ນທາງການແບ່ງສ່ວນ.
+UEr9HkKhI84fR0G8SQFlXQ # ການປ່ອຍຕົວແບບກະກຽມໄວ້ ແລະ ການສ້າງແບບຂ້າມແພລດຟອມ
+lQSj0bccuNXx7ZjibS7sVg ທຸກຄັ້ງທີ່ push tag `pg-v*`, ເວີກໂຟລ໌ຈະສ້າງແພັກເກດປ່ອຍຕົວສຳລັບຫົວໜ່ວຍເປົ້າໝາຍ 6 ການ (Linux, macOS ແລະ Windows (MSVC)) ແບບຄູ່ໄປພ້ອມໃນ Linux container (`anydb.pg-<os>-<arch>.tar.zst` ແລະ `SHA256SUMS.txt`), ແລະ ປ່ອຍຕົວໄປຍັງ GitHub Releases.
+VWZoRWrlip5s4MiaXcmv3A ຂັ້ນຕອນການສ້າງແບບຝຶກພື້ນທີ່, ກວດສອບ ແລະ ປ່ອຍຕົວດ້ວຍຄລິກດຽວ:
+84MNbPqybBXcVFq6tDEmOA ```bash
+q7qaGjbFG33MUobXqIjfsw # ສ້າງແບບ cross-compile ໃນ Docker ພື້ນທີ່ ແລະ ກວດສອບທຸກຫົວໜ່ວຍເປົ້າໝາຍ (ໂດຍປົກກະຕິໃຊ້ແຫຼ່ງ image ຈາກ ci/env/local.env)
+WYUquXML_U3p12JS6Lp6fw bun ./ci/tool/build.js
+7T0se9tG9MYIq-rV8c6uTg bun ./ci/tool/verify.js
+In2EXp9Qbw8XnPbWGoU58w # ສຳຫຼວດ ຫຼື ດຳເນີນການປ່ອຍຕົວດ້ວຍຄລິກດຽວ (ອັບເດດ VERSION, commit, ສ້າງ tag ແລະ push ໄປ GitHub ຜ່ານ SSH)
+HYUW9C-onSipn3luDXMfwA ./dist.js --dry-run
+qK8JPEsgDBLGKtvhMcvbsA ./dist.js
+j9puHgaNvpb1sY_XsgqlVw ```
+qZcg9cpXKRQsnn5AqHDwMQ ສຳລັບຄຳອະທິບາຍກ່ຽວກັບ environment variable ແບບເຊັດຊັ້ນ (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), ການອັບເດດ image ແບບຕາມເວລາ ແລະ ສະຄຣິບເວີກໂຟລ໌, ໃຫ້ເບິ່ງ [ການປ່ອຍຕົວຂ້າມແພລດຟອມ ແລະ ການລວມເຂົ້າຢ່າງຕໍ່ເນື່ອງ](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
+IQdTYvtcJtq-KaDItFJwsw ສຳລັບຜົນການທົດສອບຄວາມກົດດັນດ້ານປະສິດທິພາບ ແລະ ການປຽບທຽບ, ກະລຸນາເບິ່ງ [bench](https://atomgit.com/anydb/bench).
