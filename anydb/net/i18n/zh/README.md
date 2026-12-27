@@ -12,6 +12,8 @@ anydb_net 为单核共享网络传输与百万连接脱水池，基于 hio 提�
 
 ## 接口与用法
 
+通过 `Error::Base` 传递的协议、编解码、取消和超时错误，经过 `hio_conn::Error` 往返后保留原类别。调用方可以直接匹配原始消息和超时种类。
+
 连接、监听参数、帧配置和证书来源直接从 `hio_conn` 导入。通过 `IoStream<PlatDriver>` 选择运行平台，`PlatDriver` 来自 `hio`。会话停放请求与生命周期接口由 `anydb_engine_spi` 定义。
 
 `hio_conn::RecvBuf::read_into` 把数据读入指定范围。起点不能超过已初始化长度或终点，终点不能超过缓冲区容量或 `u32::MAX`。范围无效时返回 `InvalidInput`，原样归还池块或堆缓冲区，不发起读取。
