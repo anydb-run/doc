@@ -1,95 +1,95 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/it/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/it/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/it/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/it/mobile.24.svg" width="100%" alt="Fai clic per provare AnyDB, il database distribuito multiprotocollo" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Clicca per provare il database distribuito multi-protocollo AnyDB" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB è un database multiprotocollo interamente sviluppato in Rust, costruito su un'interfaccia di storage chiave-valore unificata, un runtime condiviso senza lock su singolo core e un engine di storage locale ad alta densità.
+AnyDB è un database multi-protocollo scritto interamente in Rust, costruito su un'interfaccia unificata di archiviazione chiave-valore, un runtime single-core condiviso e senza lock e un motore di archiviazione locale ad alta densità.
 
-Consolida diversi protocolli su un motore di storage unificato, con fondamenta di multi-tenancy e misurazione dell'utilizzo, eliminando la necessità di gestire istanze indipendenti per ogni engine. Supporta la scalabilità graduale e la sospensione in stato di disidratazione di milioni di connessioni inattive.
+Integra più protocolli su un motore di archiviazione unificato, con supporto al multi-tenancy e alla misurazione dell'utilizzo, eliminando la necessità di mantenere istanze separate per motori diversi. Supporta una scalabilità fluida e la sospensione disidratata di milioni di connessioni inattive.
 
-Oltre a funzionare come database primario autonomo, AnyDB può essere montato direttamente come replica di un database primario PostgreSQL (PG) o Valkey (Redis) esistente, per backup in siti remoti, offload di analisi in sola lettura e migrazioni incrementali. Le funzionalità equivalenti per MariaDB e Oracle sono ancora nella roadmap.
+Oltre a funzionare come database primario autonomo, AnyDB può anche essere montato direttamente come replica di un database primario PostgreSQL (PG) o Valkey (Redis) esistente per backup off-site, scaricamento di analisi in sola lettura e migrazione incrementale. Funzionalità equivalenti per MariaDB e Oracle sono ancora in programma.
 
 ## Supporto dei protocolli
 
-PostgreSQL e Valkey sono abilitati di default sul lato server e possono essere rimossi in base alle necessità tramite feature flag di Cargo. MariaDB e Oracle non fanno parte dell'insieme di feature predefinito e richiedono un'abilitazione esplicita. Ogni protocollo ascolta su una porta indipendente e viene isolato tramite prefissi di key space sul proprio intervallo dati dedicato, consentendo alla stessa istanza di ospitare più workspace senza interferenze.
+PostgreSQL e Valkey sono abilitati di default sul server e possono essere rimossi su richiesta tramite flag delle feature di Cargo. MariaDB e Oracle non fanno parte del set di feature predefinito e devono essere abilitati esplicitamente. Ogni protocollo ascolta sulla propria porta e isola il proprio intervallo di dati dedicato tramite prefissi dello keyspace, consentendo a una singola istanza di ospitare più workspace senza interferenze.
 
-- PostgreSQL (`pg`, abilitato di default, porta predefinita `5432`): protocollo PostgreSQL 19 e replica logica bidirezionale basata su `pgoutput`.
-- Valkey (`valkey`, abilitato di default, porta predefinita `6379`): protocollo Valkey 9.2 (RESP2 di default, upgrade a RESP3 tramite `HELLO 3`), Lua 5.1/funzioni (RESP2 di default, RESP3 abilitato tramite `setresp(3)`) e replica `PSYNC2`/AOF.
-- MariaDB (`mariadb`, disabilitato di default, in roadmap, porta predefinita `3306`): protocollo MariaDB 13.2 e replica Binlog bidirezionale.
-- Oracle (`oracle`, disabilitato di default, in roadmap, porta predefinita `1521`): semantica basata su [IvorySQL](https://github.com/IvorySQL/IvorySQL), protocollo TNS e flusso di modifiche logiche.
+- PostgreSQL (`pg`, abilitato di default, porta predefinita `5432`): protocollo PostgreSQL 19 e replicazione logica bidirezionale basata su `pgoutput`.
+- Valkey (`valkey`, abilitato di default, porta predefinita `6379`): protocollo Valkey 9.2 (RESP2 di default, aggiornato a RESP3 tramite `HELLO 3`), Lua 5.1/function (RESP2 di default, RESP3 abilitato tramite `setresp(3)`) e replicazione `PSYNC2`/AOF.
+- MariaDB (`mariadb`, disabilitato di default, in programma, porta predefinita `3306`): protocollo MariaDB 13.2 e replicazione Binlog bidirezionale.
+- Oracle (`oracle`, disabilitato di default, in programma, porta predefinita `1521`): semantica basata su [IvorySQL](https://github.com/IvorySQL/IvorySQL), protocollo TNS e flussi di modifiche logiche.
 
-Test di regressione end-to-end che coprono la compatibilità con i workflow principali delle applicazioni open source e degli strumenti di gestione; dettagli in [compat](https://atomgit.com/anydb/compat).
+Test di regressione end-to-end che coprono la compatibilità con i flussi di lavoro principali delle applicazioni open source e degli strumenti di gestione; per i dettagli, consultare [compat](https://atomgit.com/anydb/compat).
 
-## Replica e backup in siti remoti
+## Replicazione e backup off-site
 
-Tramite l'ingestione dei flussi di replica nativi di ciascun protocollo, AnyDB è in grado di sincronizzare i dati come replica senza modificare il database primario esistente né il codice applicativo:
+Ingestendo i flussi di replicazione nativi di ciascun protocollo, AnyDB può sincronizzare i dati come replica senza modificare i database primari esistenti né il codice applicativo:
 
-- Backup di disaster recovery su sito remoto: sottoscrizione delle modifiche del primary upstream cross-datacenter e loro persistenza nello storage chiave-valore unificato.
-- Offload dei carichi in sola lettura e reportistica: gestione di query di business in sola lettura, esportazione di statistiche e prelievo di backup, per ridurre il carico sul database primario di origine.
-- Prevenzione dei loop bidirezionali e switchover graduale: utilizzo di identificatori di origine della transazione per prevenire loop di replica, con supporto al confronto di scrittura doppia e alle esercitazioni di switchover durante le migrazioni.
+- Backup per il disaster recovery tra data center: iscriversi alle modifiche sui database primari upstream distribuiti tra data center e persistere tali modifiche nel key-value store unificato.
+- Sgravio per letture sole e reporting: gestire le query aziendali in sola lettura, le esportazioni di statistiche e i pull di backup per ridurre il carico sul primario sorgente.
+- Prevenzione di loop bidirezionali e cutover graduale: utilizzare gli identificatori di origine delle transazioni per prevenire loop di replicazione, supportando il confronto dual-write e le esercitazioni di cutover durante la migrazione.
 
 ## Multi-tenancy e governance
 
-- Isolamento tra organizzazioni e database: supporta identificatori di organizzazione `u64` e identificatori di database `u64`. Un'organizzazione inattiva consuma circa 1 KB di metadati e non alloca thread dedicati né aree vuote.
-- Scheduling delle connessioni e disidratazione dello stato: binding per core e loop di eventi di rete lock-free grazie a [hio](https://crates.io/crates/hio). Lo stato delle connessioni idle può essere disidratato e sospeso per contenere la baseline di memoria entro limiti ragionevoli.
-- Governance dei timeout a quattro livelli: il timeout massimo è determinato dal valore non nullo più piccolo tra i livelli di organizzazione, database, utente e sessione, imponendo un vincolo uniforme su query lenti e transazioni lunghe.
-- Metering dei consumi e allocazione dei costi: contabilità in tempo reale di operazioni di lettura/scrittura, di calcolo e di storage per organizzazione, database e utente, a supporto della costruzione di sistemi di fatturazione multi-organizzazione.
+- Isolamento di organizzazioni e database: supporta identificatori di organizzazione `u64` e identificatori di database `u64`. Un'organizzazione inattiva consuma circa 1 KB di metadati e non alloca thread o arene dedicate.
+- Pianificazione delle connessioni e disidratazione dello stato: il binding per core e i loop di eventi di rete senza lock sono implementati tramite [hio](https://crates.io/crates/hio). Lo stato delle connessioni inattive può essere disidratato e sospeso per mantenere la baseline di memoria entro limiti ragionevoli.
+- Governance dei timeout a quattro livelli: il valore non nullo più piccolo tra i livelli di organizzazione, database, utente e sessione funge da tetto massimo per i timeout, imponendo un vincolo uniforme su query lente e transazioni di lunga esecuzione.
+- Misurazione dell'utilizzo e allocazione dei costi: l'utilizzo per letture/scritture, calcolo e archiviazione viene tracciato in tempo reale per organizzazione, database e utente, facilitando i sistemi di fatturazione multi-organizzazione.
 
-## Container di scala ultra-grande e tokenizzazione cinese
+## Container ultra-grandi e segmentazione di parole cinesi
 
-- Storage per centinaia di milioni di container: i container Hash, Set, ZSet, List, Stream e Bitmap di Valkey (Redis) vengono suddivisi in sotto-chiavi versionate e memorizzati nello storage chiave-valore. I container di grandi dimensioni vengono eliminati tramite commutazione di versione combinata a pulizia asincrona in background, mentre il risveglio delle code bloccanti è guidato dal flusso di modifiche e dalle notifiche tra i core.
-- Tokenizzazione cinese e full-text search: sia la ricerca full-text SQL che Valkey Search utilizzano [mcut](https://crates.io/crates/mcut) per la tokenizzazione cinese e [lexf](https://crates.io/crates/lexf) per la normalizzazione lemmatica nella costruzione dell'indice inverso.
+- Archiviazione di container su scala di centinaia di milioni: i container Hash, Set, ZSet, List, Stream e Bitmap in Valkey (Redis) vengono scomposti in sottochiavi versionate e archiviati nel key-value store. I container di grandi dimensioni vengono eliminati tramite il cambio di versione combinato con una pulizia asincrona in background, mentre le risvegliate delle code bloccanti sono gestite da flussi di modifiche e notifiche inter-core.
+- Segmentazione di parole cinesi e ricerca full-text: sia la ricerca full-text SQL sia Valkey Search utilizzano [mcut](https://crates.io/crates/mcut) per la segmentazione di parole cinesi e [lexf](https://crates.io/crates/lexf) per la lemmatizzazione, al fine di costruire indici invertiti.
 
-## Roadmap: MariaDB e Oracle
+## Roadmap: MariaDB & Oracle
 
-La consegna di questo stadio per l'utente comprende PostgreSQL, Valkey e i componenti di base condivisi. I protocolli, i dialetti, le viste di sistema, la replica e le suite di compatibilità per MariaDB e Oracle restano presenti nel codice e nei gate di regressione, ma non fanno parte della release predefinita:
+Lo scope di consegna rivolto all'utente per questa fase include PostgreSQL, Valkey e le infrastrutture condivise. I protocolli, i dialetti, le viste di sistema, la replicazione e le suite di compatibilità per MariaDB e Oracle rimangono nel codice e nei gate di test di regressione, ma non sono inclusi nella distribuzione predefinita:
 
-- Le feature Cargo predefinite di `app/srv` e `app/embed` includono solo `pg`, `valkey`, `builtin_all` e `pg_abi`; per costruire con MariaDB o Oracle è necessario attivare esplicitamente la feature `mariadb` o `oracle`.
-- Le configurazioni per container e sviluppo locale impostano di default `mariadb.enabled` e `oracle.enabled` a `false`; configurazioni di integrazione dedicate possono riattivarle.
-- Le card di lavoro correlate si trovano nella directory `issue/next/`, raggruppate per categoria: suite di compatibilità, gestione, replica, applicazioni di ecosistema e prestazioni. La linea principale attuale non ha ancora assegnato canali di sviluppo paralleli.
-- `./test.sh` e `./sh/clippy.sh` utilizzano ancora `--all-features`, pertanto i test esistenti per entrambi i motori fungono da gate di regressione e non da criterio di accettazione corrente.
+- Le feature predefinite di Cargo per `app/srv` e `app/embed` includono solo `pg`, `valkey`, `builtin_all` e `pg_abi`; per compilare MariaDB o Oracle è necessario abilitare esplicitamente la feature `mariadb` o `oracle`.
+- Le configurazioni per container e sviluppo locale impostano di default `mariadb.enabled` e `oracle.enabled` su `false`; i profili di integrazione dedicati possono riabilitarli.
+- Le task card correlate si trovano in `issue/next/`, raggruppate per categorie quali suite di compatibilità, amministrazione, replicazione, applicazioni dell'ecosistema e prestazioni. Nessuna traccia di sviluppo parallela è stata loro assegnata sulla linea principale attuale.
+- `./test.sh` e `./sh/clippy.sh` utilizzano ancora `--all-features`, pertanto i test esistenti per entrambi i motori rimangono come gate di test di regressione anziché come criteri di accettazione attuali.
 
-Per riattivarli è necessario prima completare i backlog P0/P1 di PostgreSQL, Valkey e dei componenti di base condivisi, fornire almeno un percorso di accettazione con applicazioni reali riproducibile e verificare che non occupino nuovamente l'esecutore condiviso o i percorsi di protocollo.
+Per riabilitarli, è necessario prima completare le voci di backlog P0/P1 per PostgreSQL, Valkey e le infrastrutture condivise, fornire almeno un percorso di accettazione riproducibile basato su applicazioni reali e confermare che non entreranno nuovamente in competizione per executor condivisi o percorsi di protocollo.
 
 ## Struttura dei moduli
 
-- `core/`: tipi di base indipendenti dal protocollo, codifica aritmetica, serializzazione di tuple, strutture di base per la ricerca full-text e valutazione vettoriale di espressioni.
-- `net/`: primitive di rete condivise tra protocolli e assemblaggio di listener.
-- `kv/`: interfaccia di storage unificata (`spi`), formati compatti, engine LSM locale, transazioni MVCC, instradamento a sharding, RPC e compressione asincrona.
-- `engine/`: metadati del directory, AutoID, indici, storage transazionale, DDL online, partizionamento, ricerca full-text, directory organizzazioni, misurazione dell'utilizzo e change data capture.
-- `sql/`: dialetti SQL, rappresentazione intermedia, ottimizzazione del piano, esecutore, macchina virtuale e trigger.
-- `db/pg/`: protocollo PostgreSQL, parsing, binding, accesso di rete, engine, viste di sistema e replica logica.
-- `db/valkey/`: protocollo Valkey, storage, server, replica, code, Lua, JSON e ricerca.
-- `db/mariadb/`, `db/oracle/`: protocolli e implementazioni MariaDB e Oracle in roadmap.
-- `plugin/`: plugin di estensione integrati e adattatore compatibile con PG C ABI.
-- `app/`: runtime integrato, demone di servizio, interfaccia di gestione e strumenti da riga di comando.
-- `dev/`: doppioni di test e runtime di supporto per lo sviluppo.
-- `tests/`: test di valutazione di compatibilità del core e test di verifica end-to-end.
+- `core/`: Tipi primitivi agnostici rispetto al protocollo, codifica aritmetica, serializzazione di tuple, infrastruttura per la ricerca full-text e valutazione vettorizzata delle espressioni.
+- `net/`: Primitivi di rete condivisi e assemblaggio di listener multi-protocollo.
+- `kv/`: Interfaccia di storage unificata (`spi`), formati compatti, motore LSM locale, transazioni MVCC, routing degli shard, RPC e compressione asincrona.
+- `engine/`: Metadati del catalogo, AutoID, indici, storage transazionale, DDL online, partizionamento, ricerca full-text, directory dell'organizzazione, misurazione dell'utilizzo e change data capture.
+- `sql/`: Dialetti SQL, rappresentazione intermedia, ottimizzazione dei piani, esecutore, macchina virtuale e trigger.
+- `db/pg/`: Protocollo PostgreSQL, parsing, binding, accesso di rete, motore, viste di sistema e replicazione logica.
+- `db/valkey/`: Protocollo Valkey, storage, server, replicazione, code, Lua, JSON e ricerca.
+- `db/mariadb/`, `db/oracle/`: Protocolli e implementazioni di MariaDB e Oracle presenti nella roadmap.
+- `plugin/`: Plugin di estensione integrati e adapter compatibili con l'ABI C di PG.
+- `app/`: Runtime embedded, daemon di servizio, interfacce di gestione e strumenti da riga di comando.
+- Stub di test e runtime di supporto per lo sviluppo.
+- Casi di test per la valutazione della compatibilità di base e la verifica end-to-end.
 
 ## Avvio rapido con i container
 
-Clona il [repository di deploy in container per AnyDB](https://github.com/anydb-run/docker) indipendente per avviare con un clic un ambiente di sviluppo locale single-node o con console integrata:
+Clona il repository autonomo [per il deployment del container AnyDB](https://github.com/anydb-run/docker) per avviare con un solo comando un ambiente di sviluppo locale a nodo singolo o una console integrata:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Servizio single-node minimo (mount di persistenza dati in ./data/anydb)
+# Servizio minimo a nodo singolo (dati persistiti in ./data/anydb)
 ./up.js
 
-# Oppure avvio tramite l'ambiente di sviluppo locale one-click, che include console pgAdmin 4, phpMyAdmin e DbGate senza password
+# Oppure avvia un ambiente di sviluppo locale con un solo clic, che include le console pgAdmin 4, phpMyAdmin e DbGate senza password
 ./dev.js
 ```
 
-Per le reti nella Cina continentale, è possibile sostituire l'indirizzo con quello di AtomGit `https://atomgit.com/anydb/docker.git`; per maggiori informazioni sulle opzioni di configurazione e sui parametri, consultare [docker](https://atomgit.com/anydb/docker).
+Per le reti nella Cina continentale, è possibile utilizzare l'indirizzo AtomGit `https://atomgit.com/anydb/docker.git`; per maggiori informazioni sulle opzioni di configurazione e sui parametri, consulta [docker](https://atomgit.com/anydb/docker).
 
 ## Compilazione ed esecuzione
 
@@ -102,9 +102,9 @@ target/debug/anydbd --config anydb.nt
 ./sh/clippy.sh
 ```
 
-### Esecuzione dei test
+### Esegui i test
 
-Nella directory radice del repository, eseguire `./test.sh` per abilitare tutte le funzionalità, eseguire i test di routine e riepilogare gli elementi falliti. Durante lo sviluppo, usare `-p` per selezionare i pacchetti e `--test` per selezionare i gruppi di test, evitando di compilare test non pertinenti. Alla fine è possibile aggiungere un frammento con il nome del caso di test.
+Esegui `./test.sh` nella radice del repository per abilitare tutte le funzionalità, eseguire i test regolari e riepilogare i fallimenti. Durante lo sviluppo, usa `-p` per selezionare i pacchetti e `--test` per selezionare i gruppi di test, evitando di compilare test non correlati. È possibile aggiungere alla fine un frammento del nome del caso di test.
 
 ```bash
 ./test.sh -p anydb_org --test directory
@@ -112,9 +112,9 @@ Nella directory radice del repository, eseguire `./test.sh` per abilitare tutte 
 ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
 ```
 
-I casi di test relativi a permessi, comandi, rete, pipeline e archiviazione di Valkey si trovano rispettivamente in `access`, `command`, `network`, `pipeline` e `storage`. Inserire i nuovi casi di test nella directory corrispondente e registrare il modulo in `main.rs`. I test che richiedono un allocatore globale indipendente devono essere compilati separatamente.
+I casi di test di Valkey relativi a permessi, comandi, rete, pipeline e archiviazione si trovano rispettivamente in `access`, `command`, `network`, `pipeline` e `storage`. Inserisci i nuovi casi di test nella directory corrispondente e registra il modulo in `main.rs`. I test che richiedono un allocatore globale indipendente devono essere compilati separatamente.
 
-L'interfaccia di gestione dispone di uno spazio di lavoro autonomo: eseguire `./app/admin/test.sh` per verificare i permessi locali e le operazioni di lettura/scrittura relative all'utilizzo. Aggiungendo `--all` è possibile verificare contemporaneamente l'apertura effettiva del database, i gruppi di calcolo e il processo di misurazione; è necessario prima compilare `anydbd`.
+L'interfaccia di gestione dispone di un proprio spazio di lavoro; esegui `./app/admin/test.sh` per verificare i permessi locali e le operazioni di lettura/scrittura. Aggiungendo `--all` si verificano anche la creazione effettiva del database, i gruppi di calcolo e i flussi di misurazione, ma è necessario prima compilare `anydbd`.
 
 ### Configurazione
 
@@ -141,32 +141,32 @@ valkey:
   inline_value_max_byte: 1024
 ```
 
-- `keyspace_prefix`: prefisso di key space condiviso tra tutti gli engine.
-- `node_id`: identificativo nodo globalmente univoco.
-- `auto_create_keyspace`: se il key space non esiste, se crearlo automaticamente.
-- `worker_core_cnt`: numero di core di lavoro. Il sistema assegnerà automaticamente un core aggiuntivo per le infrastrutture, destinato a CDC e GC.
-- `admin_listen`: indirizzo di ascolto per l'interfaccia di gestione e le metriche di monitoraggio.
-- `default_org_timeout`: modello di timeout predefinito per le organizzazioni di nuova creazione, espresso in millisecondi (`0` indica assenza di limite).
-- `tls_mode`: modalità di sicurezza del trasporto; sono supportati `disabled`, `allow` e `require`. Per gli ultimi due è necessario configurare contemporaneamente `tls_cert` e `tls_key`.
-- `pg`, `mariadb`, `oracle`, `valkey`: sezioni di configurazione indipendenti per ciascun motore; `enabled` controlla l'abilitazione dell'ascolto, mentre `plain_listen` configura l'indirizzo di ascolto in chiaro.
-- `valkey.inline_value_max_byte`: limite massimo per la memorizzazione inline dei valori; superato tale limite, i valori vengono trasferiti al percorso frammentato.
+- `keyspace_prefix`: Prefisso dello spazio delle chiavi condiviso tra i motori.
+- `node_id`: Identificatore del nodo univoco a livello globale.
+- `auto_create_keyspace`: Indica se creare automaticamente lo spazio delle chiavi qualora non esista.
+- `worker_core_cnt`: Numero di core per i worker. Il sistema alloca automaticamente un core aggiuntivo per le infrastrutture relative a CDC e GC.
+- `admin_listen`: Indirizzo di ascolto per l'interfaccia di gestione e le metriche di monitoraggio.
+- `default_org_timeout`: Il timeout predefinito per le organizzazioni di nuova creazione, espresso in millisecondi (`0` indica illimitato).
+- `tls_mode`: La modalità di sicurezza del trasporto; supporta `disabled`, `allow` e `require`, e le ultime due richiedono la configurazione sia di `tls_cert` che di `tls_key`.
+- `pg`, `mariadb`, `oracle`, `valkey`: Sezioni di configurazione indipendenti per ciascun motore; `enabled` controlla se il listener è abilitato e `plain_listen` configura l'indirizzo di ascolto in chiaro.
+- `valkey.inline_value_max_byte`: La dimensione massima per l'inlining dei valori; i valori che superano questo limite vengono trattati tramite il percorso a blocchi.
 
-## Precompilazione del rilascio e build multi-piattaforma
+## Rilasci precompilati e build multipiattaforma
 
-Ogni volta che viene pushato un tag `pg-v*`, il workflow compila in modo concorrente, all'interno di un contenitore Linux, i pacchetti di rilascio per i sei target di Linux, macOS e Windows (MSVC) (`anydb.pg-<os>-<arch>.tar.zst` e `SHA256SUMS.txt`) e li pubblica su GitHub Releases.
+Ogni volta che viene inviato un tag `pg-v*`, il workflow compila in parallelo i pacchetti di rilascio per sei target su Linux, macOS e Windows (MSVC) all'interno di un container Linux (`anydb.pg-<os>-<arch>.tar.zst` e `SHA256SUMS.txt`) e li pubblica su GitHub Releases.
 
-Flusso di precompilazione, verifica e rilascio in un clic a livello locale:
+Processo locale di build di prova, verifica e rilascio con un solo clic:
 
 ```bash
-# Compilazione incrociata locale via Docker e verifica di tutti i target (di default utilizza le origini immagini in ci/env/local.env)
+# Compilazione incrociata e verifica di tutti i target in locale con Docker (per impostazione predefinita utilizza la sorgente mirror di ci/env/local.env)
 bun ./ci/tool/build.js
 bun ./ci/tool/verify.js
 
-# Anteprima o esecuzione del rilascio in un clic (aggiorna VERSION, commit, tag e push su GitHub tramite SSH)
+# Anteprima o esecuzione del rilascio con un solo clic (aggiorna VERSION, effettua commit, tag e push su GitHub via SSH)
 ./dist.js --dry-run
 ./dist.js
 ```
 
-Per le variabili d'ambiente stratificate (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), gli aggiornamenti periodici delle immagini e la descrizione degli script del workflow, consultare [Rilascio multi-piattaforma e integrazione continua](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
+Per le variabili d'ambiente stratificate (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), gli aggiornamenti programmati delle immagini e la documentazione degli script del workflow, consulta [Rilasci multipiattaforma e integrazione continua](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
 
-Per i risultati dei test di stress prestazionali e dei confronti, consultare [bench](https://atomgit.com/anydb/bench).
+Per i risultati dei test di stress e di confronto delle prestazioni, consulta [bench](https://atomgit.com/anydb/bench).

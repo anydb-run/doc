@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` ang pinag-isang command-line entry point ng anydb: ito ay parehong isang purong Rust na interactive client para sa PostgreSQL v3 at isang komprehensibong tool para sa operasyon at maintenance ng mga organisasyon, database, role, replication, at billing. Ang binary ay pinangalanang `anydb`, ang crate ay `anydb_cli`, at sinadyang iwasan ang pagdepende sa `app/embed` upang maaari itong i-build nang sabay sa embedded engine.
+Ang `anydb` ay ang pinag-isang command-line entry point ng anydb: isa itong purong Rust na interactive client para sa PostgreSQL v3, at isa ring operational tool para sa mga organisasyon, database, role, replication, at billing. Ang binary file ay pinangalanang `anydb`, ang crate ay `anydb_cli`, at sinadyang iwasan ang pagdepende sa `app/embed` upang maaari itong i-build nang sabay sa embedded engine.
 
-Ang protocol layer ay direktang muling ginamit ang frame format at TLS transport mula sa [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), pati na rin ang startup packet, SCRAM-SHA-256, at encoding/decoding ng `RowDescription` at `DataRow` mula sa [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Ang key space at mga command para sa health check ay ina-access sa pamamagitan ng PD HTTP API v2 nang hindi kailangang simulan ang TiKV client runtime.
+Direktang ginagamit ng protocol layer ang frame format at TLS transport mula sa [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), pati na rin ang encoding/decoding ng startup packet, SCRAM-SHA-256, `RowDescription`, at `DataRow` mula sa [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Mga Tampok
 
-- Sa ilalim ng single-core na `hio` runtime, ang mga koneksyon, TLS, at PD HTTP request ay pinoproseso lahat sa kasalukuyang core, at walang state na ibinabahagi sa pagitan ng mga thread.
+- Sa ilalim ng single-core `hio` runtime, ang koneksyon at TLS handshake ay parehong pinoproseso sa kasalukuyang core, at walang state na ibinabahagi sa pagitan ng mga thread.
 - Ang `clap_args` ang responsable sa pag-parse ng command line at sumusuporta sa awtomatikong pagbibigay ng `--version` / `--help`; bawat subcommand ay may sariling pahina ng tulong.
 - Ginagamit ang `serde_nt` para basahin ang NestedText configuration; ang priority ay palaging: command line > environment variable > `.nt` file > default value.
 - Sinusuportahan ng authentication ang plaintext, MD5, at SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Maaari mo ring direktang patakbuhin ang:
+Maaari ring direktang patakbuhin:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Mga Global Option
 
-| Option | Deskripsyon |
-| --- | --- |
-| `--host <HOST>` | Address ng PostgreSQL / anydbd, default `127.0.0.1` |
-| `--port <PORT>` | Port, default `5432` |
-| `--user <USER>` | Role para mag-log in; maaaring isulat bilang `role@org` |
-| `--password <PASSWORD>` | Password; kung hindi ibinigay, babasahin ang `PGPASSWORD` |
-| `--database <DATABASE>` | Target na database |
-| `--org <ORG>` | Organisasyon para sa session; mas mataas ang priority nito kaysa sa organisasyon sa `role@org` |
-| `--keyspace-prefix <PREFIX>` | Key space prefix para sa API v2, default ay `anydb` |
-| `--pd <PD>` | PD HTTP address, default `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Piliting gumamit ng plaintext transport, balewalain ang `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; default ay `table` |
-| `--config <PATH>` | Nagbabasa ng `.nt` na configuration file |
+- `--host <HOST>`: address ng PostgreSQL / anydbd, default ay `127.0.0.1`
+- `--port <PORT>`: port, default ay `5432`
+- `--user <USER>`: login role; maaaring isulat sa format na `role@org`
+- `--password <PASSWORD>`: password; kung hindi ibinigay, babasahin ang `PGPASSWORD`
+- `--database <DATABASE>`: target na database
+- `--org <ORG>`: organisasyon ng session; mas mataas ang prayoridad nito kaysa sa organisasyon sa `role@org`
+- `--keyspace-prefix <PREFIX>`: key space prefix na pinagsasaluhan ng bawat engine, default ay `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: piliting gumamit ng plaintext transport, balewalain ang `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; default ay `table`
+- `--config <PATH>`: basahin ang `.nt` configuration file
 
-Ang hayagang ibinigay na `--keyspace-prefix` ay ipapasa bilang `keyspace` startup parameter sa anydbd, at gagamitin din ng mga subcommand na `keyspace` / `doctor` para i-access ang PD API v2.
+Ang tahasang ibinigay na `--keyspace-prefix` ay ipapasa bilang `keyspace` startup parameter sa anydbd.
 
 Ang routing para sa pag-log in ay nananatiling pareho sa `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 Maaaring ulitin ang `-c`. Sa interactive mode, ang mga statement ay nagtatapos sa `;`, at ang `\q`, `quit`, o `exit` ay maaaring magtapos sa session. Ang `RowDescription` at `DataRow` ay direktang pino-parse ng protocol layer; kinokolekta ng table mode ang mga row para kalkulahin ang lapad ng column; sinusuportahan din ang CSV / JSON format.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-Ang `load` ay nagsasagawa lamang ng load operation bilang default; kung hindi umiiral ang keyspace, maaaring idagdag ang `--auto-create` para magpadala ng `POST /pd/api/v2/keyspaces` request. Kapag ang state ay hindi `ENABLED`, magbabalik ang `state` ng non-zero exit code.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Sunod-sunod na suriin ang bersyon ng PD, estado ng key space ng API v2, bilang ng Region, listahan ng Store (kung ibinigay ng PD ang `slow_score`, susurian din ito), pati ang plaintext connection at tugon sa `SSLRequest` sa port ng PostgreSQL. Kapag nabigo ang probe sa PD, TiKV (bilang ng Region o estado ng Store), o PostgreSQL, o kung wala/naka-disable ang key space, offline/naka-tombstone ang Store, o lumampas sa 1 ang `slow_score`, magbabalik ang programa ng non-zero exit code; ngunit ang buong diagnostic output ay bubuunin pa rin.
+Iniuulat nito ang naka-configure na key space prefix at ang napiling engine (`--engine`), at kapag naka-enable ang `pg`, sinusuri nito ang plaintext connectivity sa PostgreSQL port at ang tugon sa `SSLRequest`. Kapag hindi wasto ang value ng `--engine`, nabigo o nag-timeout ang pag-detect sa PostgreSQL, o tinanggihan ang kinakailangang TLS, magbabalik ito ng non-zero exit code; gayunpaman, bubuo pa rin ang kumpletong diagnostic output.
 
 ## Mga paliwanag ukol sa TLS
 
@@ -176,8 +161,8 @@ Sunod-sunod na suriin ang bersyon ng PD, estado ng key space ng API v2, bilang n
 
 ## Mga kilalang limitasyon
 
-- Ang output ng `repl slot-status` ay ang raw LSN mula sa `pg_replication_slots`; ang end-to-end na latency ng `pgoutput` at TiKV `ResolvedTs` ay nangangailangan ng direktang koneksyon sa TiKV/CDC runtime, na hindi itinatag ng CLI na ito.
-- Uuulat ng `doctor` ang PD, key space, kabuuang bilang ng Region, kalusugan ng Store (kasama ang `slow_score` na ibinigay ng PD), at pag-abot ng PG port; ang distribusyon ng Region sa antas ng table at pag-detect ng hot spot ay nangangailangan ng karagdagang PD statistics interface.
+- Ang inilalabas ng `repl slot-status` ay ang orihinal na LSN mula sa `pg_replication_slots`; para sa end-to-end latency ng `pgoutput` at ng replication watermark, kailangang direktang i-query ang replication runtime ng server.
+- Sinusuri ng `doctor` ang node reachability, TLS negotiation, at engine switch configuration, ngunit hindi ito nagbibigay ng impormasyon tungkol sa table-level shard distribution.
 
 ## Mga test
 
@@ -191,4 +176,4 @@ Saklaw ng test coverage:
 - Pagbuo ng SQL, pag-parse ng duration, pag-format ng JSON/CSV, at lohika ng hash chunking.
 - Isang magaan na PG Wire mock responder na binuo sa `pg/net` listener: sumusuporta sa plaintext at SCRAM-SHA-256 authentication, `shell -c`, `billing current`, DDL pass-through verification ng `org create`, at `42501` pass-through.
 - Kapag tinanggihan ang plaintext connection dahil sa `28000` error sa `sslmode=allow`, kukuwento ulit ito at mag-a-upgrade sa TLS; kahit may `hash_page` error, maaari pa ring i-reuse ang koneksyon.
-- Isimulasyon ng mga PD at PG endpoint upang i-verify kung magbabalik ang `doctor` ng non-zero exit code kapag offline o overloaded ang Store, wala ang bilang ng Region, o tinanggihan ang kinakailangang TLS.
+- Sinimula nito ang isang PostgreSQL TCP at `SSLRequest` endpoint upang i-verify kung magbabalik ang `doctor` ng non-zero exit code kapag hindi maabot ang port o tinanggihan ang kinakailangang TLS.

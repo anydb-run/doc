@@ -1,97 +1,97 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/nl/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/nl/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/nl/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/nl/mobile.24.svg" width="100%" alt="Probeer AnyDB, de veelprotocol gedistribueerde database" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Klik om de AnyDB multi-protocol gedistribueerde database te proberen" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB is een volledig in Rust geschreven veelprotocol-database, opgebouwd op een uniforme sleutel-waarde opslaginterface, een single-core lock-free gedeelde runtime en een lokaal high-density opslagengine.
+AnyDB is een multi-protocol database die volledig in Rust is geschreven, gebaseerd op een uniforme sleutel-waarde-opslaginterface, een enkele-core gedeelde lock-free runtime en een lokale opslagmotor met hoge dichtheid.
 
-Het integreert meerdere protocolle op een uniforme opslagengine, multi-tenant en verbruiksmeting-basis, zonder dat voor verschillende engines apart onderhouden instanties nodig zijn. Het ondersteunt soepele schaling en het ontkoppelen en in de wacht stellen van miljoenen inactieve verbindingen.
+Het integreert meerdere protocollen op een uniforme opslagmotor, multi-tenancy en een gebruiksmeteringsbasis, waardoor het niet nodig is om afzonderlijke instanties voor verschillende motoren te onderhouden. Het ondersteunt soepele schaling en de suspensie van miljoenen inactieve verbindingen.
 
-Naast gebruik als onafhankelijke primairdatabase kan AnyDB ook direct worden aangesloten als replica van een bestaande PostgreSQL (PG)- of Valkey (Redis)-primairdatabase, voor offsite-backups, afleizen van alleen-lezen-analyses en incrementele migratie. Vergelijkbare functionaliteit voor MariaDB en Oracle staat nog op de roadmap.
+Naast het draaien als een zelfstandige primaire database kan AnyDB ook direct als replica van een bestaande PostgreSQL (PG) of Valkey (Redis) primaire database worden gemonteerd voor off-site back-up, lees-only analyse-ontlasting en incrementele migratie. Gelijkwaardige mogelijkheden voor MariaDB en Oracle staan nog op de roadmap.
 
 ## Protocolondersteuning
 
-PostgreSQL en Valkey zijn standaard ingeschakeld op de server en kunnen op maat worden uitgeschaald via Cargo feature-vlaggen. MariaDB en Oracle maken niet deel uit van de standaard feature-set en moeten expliciet worden ingeschakeld. Elk protocol luistert op een eigen poort en wordt via een key-space-prefix geïsoleerd in een gewijde data-ruimte, zodat een enkele instantie meerdere workspaces kan hosten zonder elkaars ruimte te verstoren.
+PostgreSQL en Valkey zijn standaard ingeschakeld op de server en kunnen op aanvraag worden uitgeschakeld via Cargo-featurevlaggen. MariaDB en Oracle maken geen deel uit van de standaardfeatureset en moeten expliciet worden ingeschakeld. Elk protocol luistert op zijn eigen poort en isoleert zijn eigen databereik via keyspace-voorvoegsels, waardoor een enkele instantie meerdere werkruimtes kan hosten zonder interferentie.
 
-- PostgreSQL (`pg`, standaard ingeschakeld, standaardpoort `5432`): PostgreSQL 19-protocol en bidirectionele logische replicatie op basis van `pgoutput`.
-- Valkey (`valkey`, standaard ingeschakeld, standaardpoort `6379`): Valkey 9.2-protocol (standaard RESP2, upgraden naar RESP3 via `HELLO 3`), Lua 5.1/functies (standaard RESP2, RESP3 inschakelen via `setresp(3)`) en `PSYNC2`/AOF-replicatie.
-- MariaDB (`mariadb`, standaard uitgeschakeld, roadmap, standaardpoort `3306`): MariaDB 13.2-protocol en bidirectionele Binlog-replicatie.
-- Oracle (`oracle`, standaard uitgeschakeld, roadmap, standaardpoort `1521`): semantiek op basis van [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS-protocol en logische wijzigingsstroom.
+- PostgreSQL (`pg`, standaard ingeschakeld, standaardpoort `5432`): PostgreSQL 19-protocol en tweerichtingslogische replicatie gebaseerd op `pgoutput`.
+- Valkey (`valkey`, standaard ingeschakeld, standaardpoort `6379`): Valkey 9.2-protocol (standaard RESP2, geüpgraded naar RESP3 via `HELLO 3`), Lua 5.1/functies (standaard RESP2, RESP3 ingeschakeld via `setresp(3)`), en `PSYNC2`/AOF-replicatie.
+- MariaDB (`mariadb`, standaard uitgeschakeld, roadmap, standaardpoort `3306`): MariaDB 13.2-protocol en tweerichtings-Binlog-replicatie.
+- Oracle (`oracle`, standaard uitgeschakeld, roadmap, standaardpoort `1521`): [IvorySQL](https://github.com/IvorySQL/IvorySQL)-gebaseerde semantiek, TNS-protocol en logische veranderingstromen.
 
-End-to-end-regressietests die de compatibiliteit dekken met de kernwerkprocessen van open source-toepassingen en beheertools; zie [compat](https://atomgit.com/anydb/compat).
+End-to-end regressietests die de compatibiliteit met kernworkflows van open-sourceapplicaties en beheertools dekken; zie [compat](https://atomgit.com/anydb/compat) voor details.
 
-## Replicas en offsite-backups
+## Replicatie & offsite back-up
 
-Door de native replicatiestromen van elk protocol in te lezen, kan AnyDB gegevens als replica synchroniseren zonder bestaande primairdatabases of applicatiecode te wijzigen:
+Door de native replicatiestromen van elk protocol in te lezen, kan AnyDB gegevens synchroniseren als replica zonder bestaande primaire databases of applicatiecode aan te passen:
 
-- Gedistribueerde rampenherstelback-ups: abonneer op wijzigingen van een upstream-primaire database in een ander datacentrum en persisteer deze naar de uniforme sleutel-waarde opslag.
-- Afneming van alleen-lezen- en rapportagebelasting: afhandelen van alleen-lezen transacties, statistische exporten en back-upophaal om de belasting van de bron-primairdatabase te verminderen.
-- Tweerichtings loopvoorkoming en gefaseerde cutover: transactieherkomst-ID's voorkomen replicatiecirkels; gedubbelde schrijfvergelijking en cutover-oefeningen tijdens migratie worden ondersteund.
+- Disaster recovery-back-up over datacenters heen: Abonneer u op wijzigingen in upstream primaire databases in andere datacenters en sla deze op in de uniforme key-value store.
+- Offload voor read-only- en rapportageverkeer: Verwerk read-only zakelijke queries, statistikexports en back-uppulls om de belasting van de bronprimair te verminderen.
+- Voorkomen van bidirectionele lussen en gefaseerde overgang: Gebruik herkomstidentificatoren van transacties om replicatielussen te voorkomen, met ondersteuning voor dual-write-vergelijking en overgangsoefeningen tijdens migratie.
 
-## Multitenancy en governance
+## Multi-tenancy en governance
 
-- Organisatie- en database-isolatie: ondersteunt `u64`-organisatie-identifiers en `u64`-database-identifiers. Inactieve organisaties verbruiken slechts zo'n 1 KB metadata en krijgen geen gewijde thread of lege ruimte toegewezen.
-- Verbindingsscheduling en dehydratie van status: per-core binding en lock-vrije netwerk event-loops via [hio](https://crates.io/crates/hio). De status van inactieve verbindingen kan worden gedehydrateerd en gesuspendeerd om het geheugenbasisprofiel redelijk te houden.
-- Vierlaagse timeout-governance: de kleinste niet-nulwaarde op het niveau van organisatie, database, gebruiker en sessie wordt aangehouden als timeout-maximum, waarmee een uniforme beperking wordt opgelegd aan traag queries en langlopende transacties.
-- Verbruiksmetering en kostverdeling: real-time meting van lees/schrijf-, berekenings- en opslagverbruik per organisatie, database en gebruiker, ter ondersteuning van een multi-organisatie factureringssysteem.
+- Isolatie van organisaties en databases: Ondersteunt `u64`-organisatie-identificatoren en `u64`-database-identificatoren. Een inactieve organisatie verbruikt ongeveer 1 KB aan metadata en reserveert geen aparte threads of arena's.
+- Verbindingsscheduling en statusdehydratie: Per-core-binding en lock-free netwerkeventloops zijn geïmplementeerd via [hio](https://crates.io/crates/hio). De status van inactieve verbindingen kan worden gedehydrateerd en opgeschort om de geheugenbasis binnen redelijke grenzen te houden.
+- Timeoutbeheer op vier niveaus: De kleinste niet-nulwaarde op het niveau van organisatie, database, gebruiker en sessie fungeert als timeoutplafond, waardoor een uniforme beperking wordt opgelegd aan trage queries en langlopende transacties.
+- Gebruiksmeting en kostenallocatie: Gebruik voor lezen/schrijven, rekenkracht en opslag wordt in realtime bijgehouden per organisatie, database en gebruiker, wat facturatiesystemen voor meerdere organisaties vergemakkelijkt.
 
-## Ultra-grote containers en Chinese tekstsegmentatie
+## Ultra-grote containers & Chinese woordsegmentatie
 
-- Opgeslagen containers op schaal van honderden miljoenen: Hash-, Set-, ZSet-, List-, Stream- en Bitmap-containers in Valkey (Redis) worden opgesplitst in versie-gebaseerde subkeys en opgeslagen in de sleutel-waarde opslag. Grootte containers worden verwijderd via versieschakeling gecombineerd met asynchrone achtergrondopruiming, terwijl het wakkermaken van blokkerende wachtrijen wordt aangedreven door de wijzigingsstroom en intercore-meldingen.
-- Chinese tekstsegmentatie en full-text search: zowel SQL-full-text search als Valkey Search gebruiken [mcut](https://crates.io/crates/mcut) voor Chinese segmentatie en [lexf](https://crates.io/crates/lexf) voor morfologische normalisatie bij het opbouwen van een omgekeerde index.
+- Containeropslag op de schaal van honderden miljoenen: Hash-, Set-, ZSet-, List-, Stream- en Bitmap-containers in Valkey (Redis) worden opgesplitst in sub-sleutels met versienummer en opgeslagen in de key-value store. Grote containers worden verwijderd via versiewisseling in combinatie met asynchrone achtergrondopruiming, terwijl het ontwaken van blokkerende wachtrijen wordt aangestuurd door changestreams en meldingen tussen cores.
+- Chinese woordsegmentatie en full-text search: Zowel SQL full-text search als Valkey Search gebruiken [mcut](https://crates.io/crates/mcut) voor Chinese woordsegmentatie en [lexf](https://crates.io/crates/lexf) voor lemmatisering om geïnverteerde indexen op te bouwen.
 
-## Roadmap: MariaDB en Oracle
+## Roadmap: MariaDB & Oracle
 
-Het voor de gebruiker bestemde leveringsbereik van deze fase omvat PostgreSQL, Valkey en de gedeelde basiscomponenten. Protocollen, dialecten, systeemweergaven, replicatie- en compatibiliteitspakketten voor MariaDB en Oracle blijven aanwezig in de codebase en de regressietestgates, maar worden niet opgenomen in de standaardrelease:
+De voor gebruikers zichtbare leveringsomvang voor deze fase omvat PostgreSQL, Valkey en gedeelde infrastructuur. De protocollen, dialecten, systeemweergaven, replicatie en compatibiliteitssuites voor MariaDB en Oracle blijven in de codebase en regressietestpoorten aanwezig, maar zijn niet opgenomen in de standaarddistributie:
 
-- De standaard Cargo-features van `app/srv` en `app/embed` omvatten alleen `pg`, `valkey`, `builtin_all` en `pg_abi`; voor het compileren van MariaDB of Oracle moeten de `mariadb`- of `oracle`-feature expliciet worden ingeschakeld.
-- Container- en lokale ontwikkelingsconfiguraties stellen `mariadb.enabled` en `oracle.enabled` standaard op `false`; speciale integratieconfiguraties kunnen ze opnieuw inschakelen.
-- De bijbehorende taakkaarten staan in de `issue/next/`-map, gegroepeerd op compatibiliteitspakket, beheer, replicatie, ecosysteemtoepassingen en prestaties. De huidige hoofdlijn heeft er nog geen parallelle ontwikkelsporen voor toegewezen.
-- De `./test.sh` en `./sh/clippy.sh` gebruiken nog steeds `--all-features`, waardoor de bestaande tests voor beide engines nog als regressietestgate dienen en niet als actuele acceptatiedoel.
+- De standaard Cargo-features voor `app/srv` en `app/embed` omvatten alleen `pg`, `valkey`, `builtin_all` en `pg_abi`; voor het bouwen van MariaDB of Oracle moet de feature `mariadb` of `oracle` expliciet worden ingeschakeld.
+- Container- en lokale ontwikkelingsconfiguraties stellen `mariadb.enabled` en `oracle.enabled` standaard in op `false`; speciale integratieprofielen kunnen deze weer inschakelen.
+- Gerelateerde taakkaarten bevinden zich onder `issue/next/`, gegroepeerd per categorie zoals compatibiliteitssuites, beheer, replicatie, ecosysteemtoepassingen en prestaties. Er zijn geen parallelle ontwikkelingssporen aan toegewezen in de huidige hoofdlijn.
+- `./test.sh` en `./sh/clippy.sh` gebruiken nog steeds `--all-features`, dus bestaande tests voor beide engines blijven fungeren als regressietestpoorten in plaats van als huidige acceptatiecriteria.
 
-Om ze opnieuw in te schakelen, moeten eerst de P0/P1 backlogs voor PostgreSQL, Valkey en de gedeelde basiscomponenten worden afgerond, moet er minimaal één reproduceerbare acceptatieroute met een echte toepassing worden aangeleverd, en moet worden bevestigd dat ze de gedeelde executor of protocolroutes niet opnieuw gaan bezetten.
+Om ze weer in te schakelen, moeten eerst de P0/P1-backlogitems voor PostgreSQL, Valkey en gedeelde infrastructuur worden voltooid, moet er ten minste één reproduceerbaar acceptatiepad voor een echte toepassing worden geleverd, en moet worden bevestigd dat ze niet opnieuw zullen concurreren om gedeelde executors of protocolpaden.
 
 ## Modulestructuur
 
-- `core/`: protocol-onafhankelijke basistypen, arithmetische codering, tupels-serialisatie, full-text basisstructuren en gevectoriseerde expressie-evaluatie.
-- `net/`: netwerkpriemities en listener-assemblage die door alle protocolle worden gedeeld.
-- `kv/`: uniforme opslaginterface (`spi`), compacte formaten, lokale LSM-engine, MVCC-transacties, shard-routering, RPC en asynchrone compressie.
-- `engine/`: catalogus-metadata, AutoID, indexen, transactieopslag, online DDL, partities, full-text search, organisatiecatalogus, verbruiksmeting en change data capture.
-- `sql/`: SQL-dialecten, intermediaire representatie, plannoptimalisatie, executor, virtuele machine en triggers.
+- `core/`: Protocol-agnostieke primitieve typen, rekenkundige codering, tuple-serialisatie, full-text-infrastructuur en gevectoriseerde evaluatie van expressies.
+- `net/`: Gedeelde netwerkprimitieven en het samenstellen van listeners over protocollen heen.
+- `kv/`: Uniforme opslaginterface (`spi`), compacte formaten, lokale LSM-engine, MVCC-transacties, shard-routing, RPC en asynchrone compressie.
+- `engine/`: Catalogusmetadata, AutoID, indexen, transactionele opslag, online DDL, partitieverdeling, full-text search, organisatie-directory, verbruiksmeting en change data capture.
+- `sql/`: SQL-dialecten, intermediaire representatie, planoptimalisatie, executor, virtuele machine en triggers.
 - `db/pg/`: PostgreSQL-protocol, parsing, binding, netwerktoegang, engine, systeemweergaven en logische replicatie.
-- `db/valkey/`: Valkey-protocol, opslag, server, replicatie, wachtrijen, Lua, JSON en zoekfunctie.
-- `db/mariadb/`, `db/oracle/`: MariaDB- en Oracle-protocols en implementaties die op de roadmap staan.
-- `plugin/`: ingebouwde extensieplugins en een PG C ABI-compatibele adapter.
-- `app/`: ingebouwde runtime, service-daemon, beheerinterface en command-line tools.
-- `dev/`: test-stubs en ontwikkelingsondersteunende runtime.
-- `tests/`: core-compatibiliteitsbeoordelingen en end-to-end verificatietestgevalle.
+- `db/valkey/`: Valkey-protocol, opslag, server, replicatie, wachtrijen, Lua, JSON en search.
+- `db/mariadb/`, `db/oracle/`: MariaDB- en Oracle-protocollen en -implementaties op de roadmap.
+- `plugin/`: Ingebouwde extensieplugins en PG C ABI-compatibele adapters.
+- `app/`: Ingebedde runtime, servicedaemons, beheerinterfaces en opdrachtregeltools.
+- `dev/`: Teststubs en ontwikkelingshulpruntimes.
+- `tests/`: Testgevallen voor kerncompatibiliteitsevaluatie en end-to-end-verificatie.
 
-## Snel starten met containers
+## Snel aan de slag met containers
 
-Kloon de aparte [AnyDB-containersrepository](https://github.com/anydb-run/docker) om met één klik een lokale single-node- of ontwikkelomgeving met ingebouwd console te starten:
+Kloon de zelfstandige [AnyDB container-implementatierepository](https://github.com/anydb-run/docker) om met één commando een lokale single-node- of ingebouwde console-ontwikkelomgeving op te zetten:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimaal single-node service (data persistentie gemount naar ./data/anydb)
+# Minimale single-node-service (gegevens worden opgeslagen in ./data/anydb)
 ./up.js
 
-# Of start via de one-click lokale ontwikkelomgeving, die password-vrije pgAdmin 4, phpMyAdmin en DbGate consoles bevat
+# Of start een lokale ontwikkelomgeving met één klik, inclusief de wachtwoordvrije consoles pgAdmin 4, phpMyAdmin en DbGate
 ./dev.js
 ```
 
-Voor netwerken in het vasteland van China kan als alternatief het AtomGit-adres `https://atomgit.com/anydb/docker.git` worden gebruikt. Zie [docker](https://atomgit.com/anydb/docker) voor meer informatie over configuratieopties en parameters.
+Voor netwerken op het vasteland van China kunt u in plaats daarvan het AtomGit-adres `https://atomgit.com/anydb/docker.git` gebruiken; voor meer informatie over configuratieopties en parameters, zie [docker](https://atomgit.com/anydb/docker).
 
-## Compileren en uitvoeren
+## Bouwen en uitvoeren
 
 ```bash
 ./init.sh
@@ -104,7 +104,7 @@ target/debug/anydbd --config anydb.nt
 
 ### Tests uitvoeren
 
-Voer in de hoofdmap van de repository `./test.sh` uit om alle functies in te schakelen, de reguliere tests uit te voeren en mislukkingen samen te vatten. Gebruik tijdens ontwikkeling `-p` om pakketten te selecteren en `--test` om testgroepen te selecteren, zodat irrelevante tests niet worden gecompileerd. Aan het eind kan een fragment met testgevalsnamen worden toegevoegd.
+Voer `./test.sh` uit in de root van de repository om alle functies in te schakelen, reguliere tests uit te voeren en mislukkingen samen te vatten. Gebruik tijdens ontwikkeling `-p` om pakketten te selecteren en `--test` om testgroepen te selecteren, zodat er geen ongerelateerde tests worden gecompileerd. U kunt aan het einde een fragment van een testgevalnaam toevoegen.
 
 ```bash
 ./test.sh -p anydb_org --test directory
@@ -112,9 +112,9 @@ Voer in de hoofdmap van de repository `./test.sh` uit om alle functies in te sch
 ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
 ```
 
-De testgevallen voor Valkey-rechten, commando's, netwerk, pipelines en opslag bevinden zich respectievelijk onder `access`, `command`, `network`, `pipeline` en `storage`. Plaats nieuwe testgevallen in de betreffende map en registreer de module in `main.rs`. Tests die een aparte globale allocator vereisen, moeten afzonderlijk worden gecompileerd.
+De testgevallen van Valkey voor permissies, commando's, netwerk, pipeline en opslag bevinden zich respectievelijk in `access`, `command`, `network`, `pipeline` en `storage`. Plaats nieuwe testgevallen in de bijbehorende map en registreer de module in `main.rs`. Tests die een onafhankelijke globale allocator vereisen, moeten afzonderlijk worden gecompileerd.
 
-De beheerinterface heeft een aparte werkruimte. Voer `./app/admin/test.sh` uit om lokale rechten en lees-schrijftoegang tot verbruiksgegevens te controleren. Voeg `--all` toe om gelijktijdig een werkelijk geopende database, berekengroepen en de metingsworkflow te verifiëren; hiervoor moet eerst `anydbd` worden gebouwd.
+De beheerinterface heeft een eigen werkruimte; voer `./app/admin/test.sh` uit om lokale permissies en lees-/schrijfgebruik te verifiëren. Door `--all` toe te voegen, worden ook daadwerkelijke databasecreatie, computegroepen en meetworkflows geverifieerd, maar u moet eerst `anydbd` bouwen.
 
 ### Configuratie
 
@@ -141,32 +141,32 @@ valkey:
   inline_value_max_byte: 1024
 ```
 
-- `keyspace_prefix`: het door alle engines gedeelde key-space prefix.
-- `node_id`: het globaal unieke nodenummer.
-- `auto_create_keyspace`: of er automatisch een key-space wordt aangemaakt wanneer deze niet bestaat.
-- `worker_core_cnt`: het aantal werkcores. Het systeem reserveert automatisch een extra infrastructuurcore voor CDC en GC.
-- `admin_listen`: het luisteradres voor de beheerinterface en monitoringmetrieken.
-- `default_org_timeout`: de standaardtimeoutsjablon voor nieuw aangemaakte organisaties, in milliseconden (`0` betekent onbeperkt).
-- `tls_mode`: transportbeveiligingsmodus; ondersteunt `disabled`, `allow` en `require`; de laatste twee vereisen dat zowel `tls_cert` als `tls_key` worden geconfigureerd.
-- `pg`, `mariadb`, `oracle`, `valkey`: afzonderlijke configuratiesecties per engine; `enabled` regelt de luisterschakelaar en `plain_listen` configureert het adres voor onversleuteld luisteren.
-- `valkey.inline_value_max_byte`: bovengrens voor het inline opslaan van waarden; daarboven wordt overgeschakeld naar het chunkpad.
+- `keyspace_prefix`: Keyspace-voorvoegsel dat door alle engines wordt gedeeld.
+- `node_id`: Uniek globaal node-identificatienummer.
+- `auto_create_keyspace`: Geeft aan of de keyspace automatisch wordt aangemaakt wanneer deze niet bestaat.
+- `worker_core_cnt`: Het aantal worker-cores. Het systeem reserveert automatisch een extra infrastructuur-core voor CDC en GC.
+- `admin_listen`: Het luisteradres voor de beheerinterface en monitoringmetrieken.
+- `default_org_timeout`: De standaardtime-outsjabloon voor nieuw aangemaakte organisaties, in milliseconden (`0` betekent onbeperkt).
+- `tls_mode`: De transportbeveiligingsmodus; ondersteunt `disabled`, `allow` en `require`, waarbij de laatste twee vereisen dat zowel `tls_cert` als `tls_key` zijn geconfigureerd.
+- Onafhankelijke configuratiegedeelten voor elke engine; `enabled` bepaalt of de listener is ingeschakeld, en `plain_listen` configureert het adres voor onversleuteld luisteren.
+- `valkey.inline_value_max_byte`: De maximale grootte voor het inline opnemen van waarden; waarden die deze limiet overschrijden, worden naar het chunked-pad verplaatst.
 
-## Gecompileerde release en cross-platform build
+## Vooraf gecompileerde releases en cross-platform builds
 
-Bij elke push van het `pg-v*`-label bouwt de workflow gelijktijdig in een Linux-container de releasepakketten voor zes doelen op Linux, macOS en Windows (MSVC) (`anydb.pg-<os>-<arch>.tar.zst` en `SHA256SUMS.txt`) en publiceert deze in GitHub Releases.
+Wanneer een `pg-v*`-tag wordt gepusht, bouwt de workflow gelijktijdig releasepakketten voor zes targets op Linux, macOS en Windows (MSVC) in een Linux-container (`anydb.pg-<os>-<arch>.tar.zst` en `SHA256SUMS.txt`) en publiceert deze op GitHub Releases.
 
-Lokale proefbouw, verificatie en one-click-releaseproces:
+Lokale dry-run build, verificatie en een-klik-releaseproces:
 
 ```bash
-# Lokale Docker-crosscompileren en verificatie van alle doelen (standaard: image-bron uit ci/env/local.env)
+# Cross-compile en verifieer alle targets lokaal met Docker (gebruikt standaard de ci/env/local.env-mirrorbron)
 bun ./ci/tool/build.js
 bun ./ci/tool/verify.js
 
-# Voorvertoning of uitvoering van de one-click release (VERSION bijwerken, commit, tag toevoegen en via SSH naar GitHub pushen)
+# Bekijk of voer een een-klik-release uit (werk VERSION bij, commit, tag en push naar GitHub via SSH)
 ./dist.js --dry-run
 ./dist.js
 ```
 
-Gestapelde omgevingsvariabelen (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), geplande image-updates en de uitleg van de workflowscripts staan in [Cross-platform release en continue integratie](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
+Voor gelaagde omgevingsvariabelen (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), geplande image-updates en documentatie van de workflowscripts, zie [Cross-Platform Release and Continuous Integration](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
 
-Zie [bench](https://atomgit.com/anydb/bench) voor prestatiedruktests en vergelijkingsresultaten.
+Voor resultaten van prestatie-stresstests en vergelijkingen, zie [bench](https://atomgit.com/anydb/bench).

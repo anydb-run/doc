@@ -1,86 +1,68 @@
 # anydb
 
-`anydb` là crate engine nhúng của anydb: nó lắp ráp trong tiến trình "một lõi Infra/CDC/GC + N lõi làm việc SQL", gọi trực tiếp thư mục, trình thực thi và client TiKV, bỏ qua quá trình mã hóa/giải mã của PostgreSQL Wire.
+`anydb` là gói lắp ráp công cụ nhúng AnyDB và điểm vào giao thức: trên nền `anydb_runtime`, `anydb_pg_engine` và `anydb_pg_server`, gói này cung cấp đăng ký mô-đun `PgModule` và lắp ráp dịch vụ giao thức `PgProtocolServer` với cơ chế phân bổ hoàn toàn tĩnh, để tiến trình nền `anydb_srv` và các bên gọi trong cùng tiến trình cùng sử dụng.
 
-Nó giải quyết hai loại vấn đề:
+Không gian khóa năm chế độ xem độc lập với giao thức, thư mục mặt phẳng điều khiển, hủy đăng ký CDC, tính phí và điều phối điểm an toàn GC được đảm nhận bởi `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); ngữ cảnh công cụ PostgreSQL 19, phiên SQL và hậu trường sao chép logic được đảm nhận bởi `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), còn truy cập lưu trữ thống nhất được kết nối qua giao diện tĩnh `anydb_spi_kv::KvStore`.
 
-- Ứng dụng hoặc kiểm thử cần chạy một engine SQL đa người thuê thực sự trong cùng một tiến trình, mà không phải chịu chi phí mạng hoặc giao thức;
-- Tiến trình nền `anydbd` cần một nền tảng runtime có thể tái sử dụng: việc chọn lõi, liên kết, phát tín hiệu lỗi liên lõi, tổng hợp tính phí và tắt máy một cách thanh lịch đều được tập trung tại đây.
-
-## Bắt đầu nhanh
+## Lắp ráp mô-đun và giao thức
 
 ```rust
-use anydb::{AnyDbConfig, AnyDbInstance};
+use std::{net::SocketAddr, rc::Rc};
 
-# async fn demo() -> Result<(), Box<dyn core::error::Error>> {
-let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // Thêm 1 lõi Infra, tổng cộng 3 lõi
-let mut instance = AnyDbInstance::new(cfg).await?;
+use anydb::{
+  PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+};
+use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+use anydb_pg_net::NetCfg;
+use anydb_pg_server::ServerCfg;
+use anydb_spi_kv::KvStore;
 
-let mut session = instance.session()?;
-let out = session.execute("SELECT 1 AS one").await?;
-assert_eq!(out.row_li[0][0].as_deref(), Some(b"1".as_slice()));
+fn build_pg_server<B: KvStore + Clone + 'static>(
+  store: B,
+  base_addr: SocketAddr,
+) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+  let desc = module_desc::<PgModule>();
+  let listen_addr = module_addr(base_addr, desc);
+  let _modules = server_module_set();
 
-instance.shutdown().await?;
-# Ok(())
-# }
+  let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+  let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+    engine,
+    None,
+    ServerCfg::default(),
+    NetCfg::default(),
+  )?;
+  Ok((listen_addr, srv))
+}
 ```
 
-Mỗi luồng chỉ có một khe dành cho `AnyDbInstance`. Việc tạo lặp lại sẽ trả về `Error::DuplicateInstance`; chỉ sau khi instance đầu tiên được giải phóng mới có thể tạo lại.
+## Các xuất cốt lõi
 
-## Các loại dữ liệu lõi
+- `PgModule`: mô tả mô-đun giao thức PostgreSQL từ `anydb_pg_engine`, cổng mặc định là `5432`, hậu tố không gian khóa là `"pg"`.
+- `EngineModuleDesc`: chứa `engine: EngineId`, `default_port: u16` và `keyspace_suffix: &'static str`, được chiếu từ `module_desc::<M>()` và liệt kê trong `module_li()` các mô-đun được bật trong lần biên dịch hiện tại.
+- `module_addr`: tạo địa chỉ lắng nghe của mô-đun dựa trên IP của địa chỉ lắng nghe cơ sở `base` đã cho và `EngineModuleDesc::default_port`.
+- `PgProtocolServer<B, C = BackgroundCdcFeed>`: kiểu dịch vụ giao thức phân bổ tĩnh dựa trên `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, triển khai `anydb_spi_net::ProtocolServerSpi`.
+- `open_protocol_server`: lắp ráp `PgProtocolServer<B, C>` từ `Rc<EngineCtx<B>>`, tenant mặc định tùy chọn `default_org`, `ServerCfg` và `NetCfg`.
+- `server_module_set`: xây dựng `ServerModuleSet` tĩnh tại thời điểm biên dịch chứa `PgModule`.
 
-- `AnyDbInstance`: sở hữu lõi Infra và `worker_core_cnt` lõi làm việc; chịu trách nhiệm chọn lõi, phát tín hiệu lỗi CDC theo thứ tự, tính phí và điều khiển hàng đợi.
-- `SessionHandle`: handle SQL nhúng `!Send` được liên kết với Reactor hiện tại. Câu lệnh được thực thi qua `anydb_parser -> anydb_plan -> anydb_exec`; bảng ảo được tổng hợp bởi `anydb_sysview`, `EXPLAIN` được render bởi `anydb_gen`. Hỗ trợ JOIN nhiều bảng, `WHERE`, tổng hợp, hàm cửa sổ, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, giao dịch tường minh và các tham số giao thức mở rộng.
-- `PgOrgAuth`: phân tích đăng nhập và kiểm soát truy cập kết nối dựa trên `OrgPlane`, định tuyến theo thứ tự TLS SNI, tham số `org`, `user@org`, người thuê mặc định, và thực thi bắt buộc giới hạn kết nối ở cấp độ người thuê/cơ sở dữ liệu/vai trò thông qua `SYS_CONN_LEASE`.
-- `EmbedSqlSession`: triển khai `SqlSessionSpi`, cho phép `pg/server` kết nối trực tiếp thông qua PG Wire để điều khiển.
-- `EmbedReplBackend`: triển khai `ReplBackend` trong `pg/repl`; khe và mức nước snapshot sử dụng giao dịch Percolator lạc quan để thực hiện so sánh và đặt (CAS) nguyên tử, luồng thay đổi bắt nguồn từ CDC của cùng một không gian khóa.
-- `UsageFlushMsg`: lát cắt tính phí `Copy` được gửi từ lõi làm việc đến lõi Infra thông qua `hio::chan`.
+## Các công tắc tính năng
 
-## Công tắc tính năng
+Gói hiện tại chỉ cung cấp các công tắc mở rộng tích hợp sẵn và ABI của PostgreSQL (mặc định bật `default = ["builtin_all", "pg_abi"]`):
 
-Tính năng `pg` có thể kích hoạt toàn bộ chuỗi thực thi SQL, Tier-2, tìm kiếm toàn văn và tính năng phân vùng, đồng thời đưa vào các phụ thuộc như `sql/*`, `anydb_fts` và `anydb_partition`; trong khi `mariadb`, `oracle` và `valkey` hiện chỉ đăng ký các descriptor `EngineModuleSpi` tương ứng, không đưa vào ngăn xếp SQL.
+- `builtin_all`: đồng thời bật `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext`.
+- `pg_abi`: truyền thẳng để bật `anydb_pg_engine/pg_abi`.
 
-Khi chỉ cần engine không phải PostgreSQL, hãy sử dụng `--no-default-features --features valkey` (hoặc `mariadb`, `oracle`): lúc này lớp nhúng chỉ cung cấp cấu hình, descriptor module, chỉ số runtime và lát cắt tính phí, còn các kiểu SQL như `AnyDbInstance` và `EmbedSqlSession` sẽ không được biên dịch vào.
+## Cấu hình và kiến trúc lưu trữ
 
-## Cấu hình
+Cấu hình nhúng và thời gian chạy `AnyDbConfig` được định nghĩa bởi `anydb_runtime` (và được xuất lại từ `anydb_pg_engine`), bao gồm thư mục dữ liệu cục bộ `data_dir`, các điểm cuối ngang hàng đa nút `peer_endpoint_li`, tiền tố không gian khóa `keyspace`, quy hoạch cốt lõi `worker_core_cnt` / `pin_cpu_li`, bộ nhớ toán tử `work_mem` và cửa sổ phân trang `paging_min` / `paging_max`, mẫu thời gian chờ mặc định `default_org_timeout`, bộ đệm AutoID `autoid`, `on_conflict_defer_autoid`, chính sách lắng nghe TLS (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) cùng các tham số ghi đo lường `usage_flush_interval_ms` / `usage_hourly_retention_day`.
 
-`AnyDbConfig` bao gồm không gian khóa, chọn lõi, bộ nhớ làm việc, tinh chỉnh TiKV 9, nén gRPC, bộ đệm AutoID, TLS, ghi xóa tính phí và placeholder lưu trữ lạnh. Khi `pd_endpoint_li` trống, sẽ sử dụng cụm mô phỏng tất định trong tiến trình; khi không trống, sẽ kết nối với PD, phân tích hoặc tạo không gian khóa, phát hiện các nút lưu trữ và thiết lập client TiKV thực tế.
+Mọi chế độ xem không gian khóa và hoạt động đọc/ghi giao dịch đều được truy cập qua giao diện tổng quát tĩnh `anydb_spi_kv::KvStore`:
 
-`tls_mode_explicit` dùng để ghi nhận chế độ này có được người vận hành chỉ định tường minh hay không: khi chứng chỉ có sẵn, chỉ chế độ suy luận được sẽ được nâng lên `allow`, còn `disabled` được chỉ định tường minh sẽ được giữ nguyên. `auto_create_keyspace` dùng để kiểm soát việc có tự động tạo không gian khóa khi thiếu hay không.
+- Trong tiến trình nền sản xuất, `anydb_srv` triển khai bộ thích ứng `KvStore` thông qua hợp đồng thuê phân mảnh và liên kết lưu trữ đối tượng (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+- Trong kiểm thử và xác minh nhúng, có thể truyền trực tiếp các thực thể lưu trữ triển khai `KvStore` (chẳng hạn `anydb_mock_kv::spi::ScopedMemKvStore`), kết hợp với `EngineCtx::from_backend`, `SessionHandle` hoặc `AnyDbBuilder` để xây dựng cấu trúc đơn nhân hoặc đa nhân.
 
-Ràng buộc khóa:
+Các ràng buộc cấu hình chính:
 
-- `default_org_timeout` chỉ đóng vai trò mẫu khi tạo bằng `CREATE ORG`; giá trị mặc định `0` có nghĩa là không giới hạn. Không có giới hạn cứng về thời gian chờ toàn cục tại runtime.
-- Thời gian chờ phiên được quyết định bởi giá trị nhỏ nhất khác không ở các cấp độ tổ chức, cơ sở dữ liệu, vai trò và phiên; `SET ... = 0` hoặc giá trị quá lớn không thể ghi đè lên giới hạn của cấp trên khác không.
-- Giá trị mặc định của `autoid`: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
-- `cold_store` mặc định là `None`.
-
-## Ngữ nghĩa thực thi câu lệnh
-
-- `SimpleQuery` có thể chứa nhiều câu lệnh: `execute_simple` thực thi từng câu lệnh theo ranh giới do trình phân tích cú pháp cung cấp, trả về kết quả của mỗi câu lệnh và dừng lại ở lỗi đầu tiên. Lỗi trong giao dịch tường minh sẽ hoàn tác giao dịch hiện tại và chuyển sang trạng thái `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` duy trì độ sâu điểm lưu trong giao dịch hiện tại; sử dụng chúng ngoài giao dịch sẽ trả về `25P01`. `BEGIN ISOLATION LEVEL ...` bắt đầu giao dịch với mức độ cô lập được yêu cầu; các sai lệch ghi trong giao dịch có thể tuần tự hóa sẽ bị từ chối khi commit thông qua kiểm tra vị từ và trả về `40001`.
-- Các Portal chưa xử lý sẽ được vật chất hóa và lưu đệm tất cả các hàng khi `Execute` lần đầu; các lần gọi `Execute` sau đó chỉ cắt kết quả theo độ lệch, không phát lại DML. Thời gian chờ được kiểm tra trước khi liên kết.
-- CTE sửa đổi dữ liệu trước tiên thực thi `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, vật chất hóa các hàng trả về thành quan hệ `VALUES`, sau đó thực thi câu lệnh chính; CTE dạng sửa đổi không có `RETURNING` không được hỗ trợ. Trong giao dịch ngầm định, toàn bộ câu lệnh được commit trong cùng một giao dịch.
-- Con trỏ SQL được vật chất hóa trong giao dịch thông qua `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` hỗ trợ `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` và `BACKWARD`. `CLOSE` đóng một con trỏ đơn lẻ hoặc tất cả con trỏ. Con trỏ không giữ sẽ bị đóng khi commit hoặc rollback. `WITH HOLD` trả về `0A000`.
-- Dấu thời gian câu lệnh (như `now()` và `current_timestamp`) nhất quán giữa tất cả các hàng và biểu thức trong cùng một câu lệnh.
-- DML không có `RETURNING` vẫn tạo ra `INSERT 0 N`, `UPDATE N` và `DELETE N` dựa trên số hàng thực sự bị ảnh hưởng.
-- `ON CONFLICT DO UPDATE` chỉ ghi đè các cột trong mệnh đề `SET` bằng giá trị của hàng xung đột. Cả `EXCLUDED` và các cột của bảng đích đều có thể tham gia tính toán biểu thức. Khi bật `anydb.on_conflict_defer_autoid`, hệ thống kiểm tra xung đột khóa chính và chỉ mục duy nhất trước khi cấp phát AutoID. Ghi thất bại sẽ hoàn tác lần cấp phát AutoID gần nhất. Lần chạm thứ hai vào cùng một mục tiêu xung đột trong cùng một lệnh sẽ trả về `21000`. `DO UPDATE`, `DO SELECT` và `MERGE` mỗi loại mang theo thông báo lỗi gốc của PostgreSQL.
-
-## Khả năng cấp hai
-
-`SessionHandle` xử lý một nhóm câu lệnh mở rộng trước bộ lập kế hoạch:
-
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` và `SELECT func()` không tham số được biên dịch và thực thi bởi `anydb_plpgsql`. Host hiện tại chỉ thực thi điều khiển luồng, gán giá trị, `RAISE` và biểu thức. SQL nhúng trong thân hàm sẽ trả về `0A000`.
-- `CREATE TRIGGER`/`DROP TRIGGER` đăng ký descriptor cho `anydb_trigger`. Trước và sau `INSERT`/`UPDATE`/`DELETE`, trigger cấp câu lệnh `BEFORE`/`AFTER` kích hoạt một lần cho mỗi sự kiện. Giao thức truy vấn đơn giản và giao thức truy vấn mở rộng cùng chia sẻ một đường dẫn trigger. Trigger cấp hàng và trigger bảng chuyển tiếp vẫn cần hỗ trợ đường ống hàng từ bộ thực thi.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` sẽ tạo một thư mục `anydb_partition`. `partition_for(table, key)` trả về phân vùng vật lý khớp.
-- `to_tsvector(...) @@ to_tsquery(...)` được đánh giá trực tiếp bởi `anydb_fts`. Tham số được phân tách bằng dấu phẩy ở mức cao nhất; dấu phẩy trong chuỗi không bị phân tách. `LISTEN`/`UNLISTEN`/`NOTIFY` được phân phối qua bảng lắng nghe phiên của engine. `take_notification_li()` truy xuất và chuyển giao thông báo. `NOTIFY` chỉ được chuyển giao khi giao dịch commit. Rollback hoặc câu lệnh thất bại sẽ bỏ các mục đang chờ. `rls_visible(table, cmd, ...)` dùng `RlsPolicy`/`RlsPlan` để xác định tính khả kiến của hàng.
-
-## Topology và đóng
-
-`new()` chọn lõi thông qua `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Khi `pin_cpu_li` khác rỗng, sử dụng `Placement::PinList`. Nếu ràng buộc CPU bị từ chối trong container hạn chế, lõi đã chọn được giữ lại và ghi một log cảnh báo rõ ràng.
-
-`run_topology()` dùng `hio::run_each` để khởi động `N + 1` luồng ràng buộc thực tế. Mỗi luồng bên trong gọi `pin_verify`. Lõi Infra thu thập `CoreState` từ tất cả lõi worker, giao các endpoint nhận do `ChangeWatcher` tách ra cho lõi worker tương ứng, hoàn tất lát cắt tính phí và đẩy điểm an toàn GC trên cụm thực. Mỗi lõi worker xây dựng engine riêng và chạy vòng lặp công việc do phía gọi cung cấp.
-
-Lõi Infra độc quyền đường ống CDC catalog có trật tự, điều phối GC và quyết toán hóa đơn. Giữa các lõi worker không chia sẻ trạng thái nghiệp vụ có thể ghi. `CdcPipeline` chiếu các thay đổi đã commit thành các mục `InvalidationKey` cô đọng. `ChangeWatcher` phân phối các mục theo thứ tự commit đến bộ xử lý hết hạn catalog, tổ chức, AutoID và phân vùng trên từng lõi worker. Khi hàng đợi vòng của một lõi worker đầy, các cập nhật được gộp thành một thông báo hết hạn toàn phần và chuyển giao sau khi phục hồi, không bị mất âm thầm. Assembly đơn luồng nhúng và `run_topology` chia sẻ cùng endpoint `ChangeWatcher`.
-
-Khe singleton là cờ nguyên tử cấp tiến trình. Tạo instance thứ hai trong cùng tiến trình sẽ trả về `Error::DuplicateInstance`. Sau khi instance đầu tiên được giải phóng, cờ này cũng được xóa. `shutdown()` dừng nhận tác vụ và giải phóng cờ, không để lại bất kỳ handle nào.
+- `default_org_timeout` chỉ đóng vai trò mẫu mặc định khi tạo tenant bằng `CREATE ORG`; giá trị mặc định `0` có nghĩa là không giới hạn. Thời gian chờ phiên hiệu dụng lấy giá trị nhỏ nhất trong các cấu hình khác không ở bốn cấp: tenant, cơ sở dữ liệu, vai trò và phiên.
+- `tls_mode` mặc định là `TlsMode::Disabled`; việc chỉ cấu hình cặp chứng chỉ `tls_cert` / `tls_key` sẽ không tự động bật TLS, còn `TlsMode::Require` yêu cầu phải cung cấp cả chứng chỉ và khóa riêng.
+- `worker_core_cnt` phải lớn hơn hoặc bằng `1`, và `paging_min` không được vượt quá `paging_max`.

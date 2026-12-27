@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` 是 anydb 的統一命令列入口：它既是用於 PostgreSQL v3 的純 Rust 互動式客戶端，也是面向組織、資料庫、角色、複製與計費的綜合性維運工具。該二進位檔命名為 `anydb`，crate 命名為 `anydb_cli`，並刻意避免依賴 `app/embed`，以便能夠與嵌入式引擎並行建置。
+`anydb` 是 anydb 的統一命令列入口：它既是用於 PostgreSQL v3 的純 Rust 互動式客戶端，也是面向組織、資料庫、角色、複製與計費的維運工具。該二進位檔命名為 `anydb`，crate 命名為 `anydb_cli`，並刻意避免依賴 `app/embed`，以便與嵌入式引擎並行建置。
 
-協議層直接複用了 [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) 中的封包格式與 TLS 傳輸，以及 [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) 中的啟動封包、SCRAM-SHA-256、`RowDescription` 和 `DataRow` 的編碼/解碼。鍵空間與健康檢查命令透過 PD HTTP API v2 存取，無需啟動 TiKV 客戶端執行階段。
+協定層直接複用了 [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) 中的封包格式與 TLS 傳輸，以及 [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) 中的啟動封包、SCRAM-SHA-256、`RowDescription` 和 `DataRow` 的編碼/解碼。
 
 ## 功能特性
 
-- 在單核 `hio` 執行階段下，連線、TLS 及 PD HTTP 請求均在目前核心上處理，各執行緒之間不共享狀態。
+- 在單核 `hio` 執行時下，連線與 TLS 握手均在目前核心上處理，各執行緒之間不共享狀態。
 - `clap_args` 負責命令列解析，並支援自動提供 `--version` / `--help`；每個子命令均有獨立的說明頁面。
 - `serde_nt` 用於讀取 NestedText 設定；優先順序固定為：命令列 > 環境變數 > `.nt` 檔案 > 預設值。
 - 身分驗證支援純文字、MD5 及 SCRAM-SHA-256（RFC 5802 / 7677）。
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-您也可以直接執行：
+也可以直接執行：
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## 全域選項
 
-| 選項 | 說明 |
-| --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd 位址，預設為 `127.0.0.1` |
-| `--port <PORT>` | 埠位，預設為 `5432` |
-| `--user <USER>` | 登入角色，可寫成 `role@org` 形式 |
-| `--password <PASSWORD>` | 密碼；若未提供，則讀取 `PGPASSWORD` |
-| `--database <DATABASE>` | 目標資料庫 |
-| `--org <ORG>` | 會話組織；其優先順序高於 `role@org` 中的組織 |
-| `--keyspace-prefix <PREFIX>` | API v2 鍵空間前綴，預設 `anydb` |
-| `--pd <PD>` | PD HTTP 位址，預設為 `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`、`allow`、`prefer`、`require`、`verify-ca`、`verify-full` |
-| `--no-tls` | 強制使用純文字傳輸，忽略 `sslmode` |
-| `--format <FORMAT>` | `table`、`json`、`csv`；預設 `table` |
-| `--config <PATH>` | 讀取 `.nt` 設定檔 |
+- `--host <HOST>`：PostgreSQL / anydbd 位址，預設 `127.0.0.1`
+- `--port <PORT>`：連接埠，預設 `5432`
+- `--user <USER>`：登入角色，可寫成 `role@org` 形式
+- `--password <PASSWORD>`：密碼；若未提供，則讀取 `PGPASSWORD`
+- `--database <DATABASE>`：目標資料庫
+- `--org <ORG>`：工作階段組織；其優先順序高於 `role@org` 中的組織
+- `--keyspace-prefix <PREFIX>`：各引擎共用的鍵空間前綴，預設 `anydb`
+- `--sslmode <MODE>`：`disable`、`allow`、`prefer`、`require`、`verify-ca`、`verify-full`
+- `--no-tls`：強制使用明文傳輸，忽略 `sslmode`
+- `--format <FORMAT>`：`table`、`json`、`csv`；預設 `table`
+- `--config <PATH>`：讀取 `.nt` 設定檔
 
-顯式提供的 `--keyspace-prefix` 會作為 `keyspace` 啟動參數傳遞給 anydbd，同時供 `keyspace` / `doctor` 子命令用於存取 PD API v2。
+明確提供的 `--keyspace-prefix` 會作為 `keyspace` 啟動參數傳遞給 anydbd。
 
 登入路由與 `pg/server` 保持一致：
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` 可重複使用。在互動式模式下，語句以 `;` 結尾，`\q`、`quit` 或 `exit` 可結束會話。`RowDescription` 和 `DataRow` 由協議層直接解析；表格模式會收集行以計算欄寬；CSV / JSON 格式同樣支援。
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` 預設僅執行載入操作；若 keyspace 不存在，可新增 `--auto-create` 以發出 `POST /pd/api/v2/keyspaces` 請求。當狀態非 `ENABLED` 時，`state` 會傳回非零結束碼。
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-依次檢查 PD 版本、API v2 鍵空間狀態、Region 數量、Store 清單（如果 PD 提供了 `slow_score`，則一併檢查），以及 PostgreSQL 端口的純文字連線和 `SSLRequest` 回應。當 PD、TiKV（Region 數量或 Store 狀態）或 PostgreSQL 偵測失敗，或鍵空間遺失/已停用、Store 離線/被墓碑化、`slow_score` 超過 1 時，程式將傳回非零結束碼；但完整的診斷輸出仍會產生。
+回報已設定的鍵空間前綴與選取的引擎（`--engine`），並在啟用 `pg` 時檢查 PostgreSQL 連接埠的明文連線能力與 `SSLRequest` 回應。當 `--engine` 取值非法、PostgreSQL 探測失敗或逾時、或要求 TLS 卻遭拒絕時，傳回非零結束碼；完整的診斷輸出仍會產生。
 
 ## TLS 相關說明
 
@@ -176,8 +161,8 @@ anydb --keyspace-prefix anydb doctor --format json
 
 ## 已知限制
 
-- `repl slot-status` 輸出的是 `pg_replication_slots` 中的原始 LSN；`pgoutput` 和 TiKV `ResolvedTs` 的端到端延遲需要直接連線到 TiKV/CDC 執行階段，而本 CLI 並未建立此類連線。
-- `doctor` 會報告 PD、鍵空間、Region 總數、Store 健康狀況（包括 PD 提供的 `slow_score`）以及 PG 端口的可達性；表級 Region 分佈和熱點偵測需要額外的 PD 統計介面。
+- `repl slot-status` 輸出的是 `pg_replication_slots` 中的原始 LSN；`pgoutput` 與複製水位線的端到端延遲需要直接查詢伺服器的複製執行時。
+- `doctor` 檢查節點可達性、TLS 協商與引擎開關設定，不提供資料表層級的分片分布資訊。
 
 ## 測試
 
@@ -191,4 +176,4 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 - SQL 產生、時長解析、JSON/CSV 格式化和雜湊分塊邏輯。
 - 基於 `pg/net` 監聽器建構的輕量級 PG Wire 模擬回應器：支援純文字和 SCRAM-SHA-256 認證、`shell -c`、`billing current`、`org create` DDL 透傳驗證以及 `42501` 透傳。
 - `sslmode=allow` 在純文字連線因 `28000` 錯誤被拒絕後，會重新連線並升級至 TLS；即使發生 `hash_page` 錯誤，連線仍可複用。
-- 模擬 PD 和 PG 端點，以驗證當 Store 離線或過載、缺少 Region 計數，或所需的 TLS 被拒絕時，`doctor` 是否會傳回非零結束碼。
+- 模擬 PostgreSQL TCP 與 `SSLRequest` 端點，驗證連接埠無法連線或所要求的 TLS 遭拒絕時，`doctor` 是否傳回非零結束碼。

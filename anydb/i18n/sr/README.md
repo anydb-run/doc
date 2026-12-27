@@ -1,95 +1,95 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/mobile.24.svg" width="100%" alt="Кликните да испробате AnyDB, вишепротоколску дистрибуирану базу података" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Кликните да испробате AnyDB, дистрибуирану вишепротоколну базу података" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB је вишепротоколска база података у потпуности написана на Rustу, изграђена на основу унификованог кључ-вредност сучеља за чување, безбравног дељеног рантајм оквира на једном ядру и локалног високогустинског чуварског инжења.
+AnyDB је вишепротоколна база података написана у потпуности у Rust-у, изграђена на уједињеном интерфејсу за складиштење кључ-вредност, једнојезгарном заједничком рунтајму без брава и локалном складишном механизму високе густине.
 
-Он интегрише више протокола на јединствени чуварски инжењер, мултитенантност и мерење потрошње, без потребе за одржавањем засебних инстанци за различите инжења. Подржава глатко скалирање и дехидратацију са суспензијом више милиона неактивних веза.
+Он обједињује више протокола на јединственом складишном механизму, уз подршку за вишенастанност и мерење употребе, чиме се отклања потреба за одржавањем засебних инстанци за различите механизме. Подржава непречено повећање обима и привремено обустављање милиона неактивних веза.
 
-Осим рада као самосталан примарни податак, AnyDB се може директно монтирати као реплика постојећег примарног PostgreSQL (PG) или Valkey (Redis) податка, за резервну копију на удаљеном сајту, отварање само за читање и инкременталну миграцију. Еквивалентне способности за MariaDB и Oracle још увек су на мапи.
+Поред рада као самостална примарна база података, AnyDB се може директно монтирати и као реплика постојеће примарне базе PostgreSQL (PG) или Valkey (Redis) ради ванлокалне резервне копије, растерећења за аналитичке упите само за читање и инкременталне миграције. Одговарајуће могућности за MariaDB и Oracle и даље су предвиђене планом развоја.
 
 ## Подршка протокола
 
-PostgreSQL и Valkey подразумевано су омогућени на серверској страни и могу се прилагодити преко Cargo ознака карактеристика према потреби. MariaDB и Oracle нису део подразумеваног сета карактеристика и захтевају експлицитно укључивање. Сваки протокол слуша засебан порт и изолује своје подрачје кључног простора префиксом, што омогућава истој инстанци да домаћини више радних простора један без утицаја на друге.
+PostgreSQL и Valkey су подразумевано омогућени на серверу и могу се по потреби уклонити помоћу Cargo ознака функција. MariaDB и Oracle нису део подразумеваног скупа функција и морају се експлицитно омогућити. Сваки протокол ослушкује на сопственом порту и издваја свој одређени опсег података префиксима простора кључева, што једној инстанци омогућава да без међусобног ометања пружа више радних простора.
 
-- PostgreSQL (`pg`, подразумевано омогућено, подразумевани порт `5432`): PostgreSQL 19 протокол и двосмерна логичка репликација заснована на `pgoutput`.
-- Valkey (`valkey`, подразумевано омогућено, подразумевани порт `6379`): Valkey 9.2 протокол (подразумевано RESP2, надоградња до RESP3 преко `HELLO 3`), Lua 5.1/функције (подразумевано RESP2, RESP3 се укључује преко `setresp(3)`) и `PSYNC2`/AOF репликација.
-- MariaDB (`mariadb`, подразумевано искључено, на путној мапи, подразумевани порт `3306`): MariaDB 13.2 протокол и двосмерна Binlog репликација.
-- Oracle (`oracle`, подразумевано искључено, на путној мапи, подразумевани порт `1521`): семантика заснована на [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS протокол и логички ток промена.
+- PostgreSQL (`pg`, подразумевано омогућен, подразумевани порт `5432`): протокол PostgreSQL 19 и двосмерна логичка репликација заснована на `pgoutput`.
+- Valkey (`valkey`, подразумевано омогућен, подразумевани порт `6379`): протокол Valkey 9.2 (подразумевано RESP2, надграђен на RESP3 помоћу `HELLO 3`), Lua 5.1/функције (подразумевано RESP2, RESP3 омогућен помоћу `setresp(3)`) и репликација `PSYNC2`/AOF.
+- MariaDB (`mariadb`, подразумевано онемогућен, у плану, подразумевани порт `3306`): протокол MariaDB 13.2 и двосмерна репликација Binlog.
+- Oracle (`oracle`, подразумевано онемогућен, у плану, подразумевани порт `1521`): семантика заснована на [IvorySQL](https://github.com/IvorySQL/IvorySQL), протокол TNS и токови логичких промена.
 
-Край-до-краја регресивни тест компатибилности са централним радним токовима отвореног софтвера и апликација за управљање; детаљи у [compat](https://atomgit.com/anydb/compat).
+Крај-до-крај регресиони тестови који покривају компатибилност са основним токовима рада апликација отвореног кода и алата за управљање; погледајте [compat](https://atomgit.com/anydb/compat) за детаље.
 
-## Реплике и резервне копије на удаљеном сајту
+## Репликација и резервна копија на удаљеној локацији
 
-Узимајући нативне токове репликације сваког протокола, AnyDB може синхронизовати податке као реплика, без измене постојећег примарног податка или апликацијског кода:
+Прихватањем изворних репликационих токова сваког протокола, AnyDB може да синхронизује податке као реплика без измене постојећих примарних база података или кода апликације:
 
-- Гео-дистрибуирани катастрофални репродукови: претплатите се на промене узводне главне базе у другом податечном центру и перзистирајте их у унификовано кључ-вредност чување.
-- Расчлањивање оптерећења само за читање и извештаја: обрада пословних упита само за читање, извоз статистике и повлачење резервних копија, смањењем оптерећења изворне примарне базе.
-- Предупређење двосмерних петљи и фазни прекид: коришћење изворних идентификатора трансакција за спречавање петљи репликације, са подршком за двоструко писње и поређење те вежбе прекида током миграције.
+- Резервна копија за опоравак од катастрофа између податачних центара: Претплатите се на промене на узводним примарним базама података у различитим податачним центрима и трајно их чувајте у унификованој хранилици кључ–вредност.
+- Издвајање оптерећења за читање-само и извештавање: Обрађујте пословне упите само за читање, извоз статистике и преузимање резервних копија како бисте смањили оптерећење изворне примарне базе.
+- Спречавање двосмерних циклуса и фазна замена: Користите идентификаторе порекла трансакција за спречавање репликационих циклуса, уз подршку за поређење двоструког уписа и пробне замене током миграције.
 
 ## Мултитенантност и управљање
 
-- Изолација организације и базе података: подржане су `u64` организационе ознаке и `u64` ознаке база података. Неактивна организација користи само око 1 KB метподатака, без доделе посвећене нити или празних области.
-- Распоређивање веза и дехидрација стања: уз помоћ [hio](https://crates.io/crates/hio) реализована је веза по јездру и безбравковани мрежни догађајски циклус. Стање неактивних веза може бити дехидрирано и суспендовано да би се меморијска линија одржала у разумним оквирима.
-- Четворостепену управљање истеклом временом: наимања не-нула вредност на нивоима организације, базе података, корисника и сесије пружа се као горња граница истекла времена, примењујући јединствено ограничење на споре упите и дуге трансакције.
-- Мерење коришћења и дистрибуција трошкова: статистика читања, писања, прорачуна и складиштења у реалном времену по организацији, бази података и кориснику, за изградњу мулти-организацијског фактуричког система.
+- Изолација организација и база података: Подржава организационе идентификаторе типа `u64` и идентификаторе база података типа `u64`. Неактивна организација троши приближно 1 KB метаподатака и не додељује посебне нити ни арене.
+- Распоређивање веза и дехидратација стања: Везивање за појединачно језгро и мрежне петље догађаја без брава реализоване су преко [hio](https://crates.io/crates/hio). Стање неактивних веза може се дехидратовати и суспендовати како би основни ниво меморије остао у разумним границама.
+- Управљање временом чекања на четири нивоа: Најмања вредност различита од нуле међу нивоима организације, базе података, корисника и сесије служи као горња граница времена чекања, намећући јединствено ограничење спорим упитима и дуготрајним трансакцијама.
+- Мерење употребе и расподела трошкова: Употреба за читање/упис, рачунање и складиштење прати се у реалном времену по организацији, бази података и кориснику, што олакшава системе наплате за више организација.
 
-## Супер-велики контејнери и кинеска сегментација речи
+## Ултравелики контејнери и сегментација кинеских речи
 
-- Складиштење контејнера од стотина милиона: Hash, Set, ZSet, List, Stream и Bitmap контејнери у Valkey (Redis) се распакују у верзијске подкључеве и смештају у кључ-вредност складиште. Велики контејнери се бришу прекомкнутом верзијама уз асинхрону позадинску чишћење, а буђење блокирајућих редова покрета је променливим током и међујарним обавештавањем.
-- Кинеска сегментација речи и претрага целог текста: SQL претрага целог текста и Valkey Search оба користе [mcut](https://crates.io/crates/mcut) за сегментацију кинеског текста и [lexf](https://crates.io/crates/lexf) за лематизацију ради изградње инвертованог индекса.
+- Складиштење контејнера на скали од стотина милиона: Контејнери Hash, Set, ZSet, List, Stream и Bitmap у Valkey-ју (Redis) разлажу се на верзионисане поткључеве и чувају у хранилишту кључ–вредност. Велики контејнери бришу се променом верзије у комбинацији са асинхроним чишћењем у позадини, док се буђења блокираних редова покрећу токовима промена и међујезгарним обавештењима.
+- Сегментација кинеских речи и пунотекстовна претрага: И SQL пунотекстовна претрага и Valkey Search користе [mcut](https://crates.io/crates/mcut) за сегментацију кинеских речи и [lexf](https://crates.io/crates/lexf) за лематизацију ради изградње обрнутих индекса.
 
-## Мапа: MariaDB и Oracle
+## План развоја: MariaDB и Oracle
 
-Обим испоруке крајњем кориснику ове фазе обухвата PostgreSQL, Valkey и заједничке основне компоненте. Протоколи, дијалекти, системски погледи, репликација и компатибилност суит за MariaDB и Oracle и даље су задржани у кодној бази и регресивним тестним претворама, али нису укључени у подразумевану издању:
+Обим испоруке за кориснике у овој фази обухвата PostgreSQL, Valkey и заједничку инфраструктуру. Протоколи, дијалекти, системски прикази, репликација и компатибилни тестни пакети за MariaDB и Oracle остају у кодној бази и регресионим тестним праговима, али нису укључени у подразумевану дистрибуцију:
 
-- Подразумеване Cargo заставице функција `app/srv` и `app/embed` обухватају само `pg`, `valkey`, `builtin_all` и `pg_abi`; изградња за MariaDB или Oracle захтева експлицитно укључивање `mariadb` или `oracle` заставице.
-- Контејнерска и локална развојна подешавања подразумевано постављају `mariadb.enabled` и `oracle.enabled` на `false`; посвећене интеграционе конфигурације могу их поново омогућити.
-- Повезане картотеке задатака налазе се у `issue/next/` директоријуму, груписане по категоријама: компатибилност, управљање, репликација, екосистем апликација и перформансе. Тренутна главна линија им још није доделила паралелне развојне токове.
-- `./test.sh` и `./sh/clippy.sh` и даље користе `--all-features`, тако да постојећи тестови за оба движка и даље служе као регресивни тестни претвори, а не као тренутни циљ прихватања.
+- Подразумеване Cargo функције за `app/srv` и `app/embed` обухватају само `pg`, `valkey`, `builtin_all` и `pg_abi`; за изградњу MariaDB-а или Oracle-а потребно је експлицитно омогућити функцију `mariadb` или `oracle`.
+- Конфигурације за контејнере и локални развој подразумевано постављају `mariadb.enabled` и `oracle.enabled` на `false`; посвећени интеграциони профили могу их поново омогућити.
+- Повезане картице задатака налазе се у `issue/next/`, груписане по категоријама попут компатибилних тестних пакета, администрације, репликације, апликација из екосистема и перформанси. На тренутној главној грани нису им додељене паралелне развојне линије.
+- `./test.sh` и `./sh/clippy.sh` и даље користе `--all-features`, па постојећи тестови за оба покретача остају као регресиони тестни прагови, а не као тренутни критеријуми прихватања.
 
-Да би се поново омогућили, прво је неопходно завршити P0/P1 заостале задатке за PostgreSQL, Valkey и заједничке основне компоненте, обезбедити бар једну репродукцијуму апликацијску прихватајућу пуж и потврдити да они више неће заузимајити заједнички извршиоца или протоколски пут.
+Да би се поново омогућили, прво морају бити завршени P0/P1 елементи задатака за PostgreSQL, Valkey и заједничку инфраструктуру, мора бити обезбеђен бар један репродуцибилан пут прихватања у стварној апликацији и мора бити потврђено да се неће поново надмевати за заједничке извршиваче или протоколске путеве.
 
 ## Структура модула
 
-- `core/`: протоколно-независне основне врсте, аритметичко кодирање, серијализација tuple-ова, основна структура за пун текст и векторизовано израчунавање израза.
-- `net/`: мрежне примитиве за коришћење преко протокола и састављање слушалаца.
-- `kv/`: унификовано сучеље за чување (`spi`), компактни формати, локални LSM инжењер, MVCC транзакције, рутирање по шрабовима, RPC и асинхрно компримовање.
-- `engine/`: метподаци директоријума, AutoID, индекси, транзакционално чување, онлајн DDL, партиционисање, претрага пун текста, организациони директоријум, мерење потрошње и хватање промена.
-- `sql/`: SQL дијалекти, интерна репрезентација, оптимизација плана, извршитељ, виртуелна машина и тригери.
-- `db/pg/`: PostgreSQL протокол, парсирање, биндовање, мрежни приступ, инжењер, системски погледи и логичка репликација.
-- `db/valkey/`: Valkey протокол, чување, сервер, репликација, редови, Lua, JSON и претрага.
-- `db/mariadb/`, `db/oracle/`: MariaDB и Oracle протоколи и имплементације на путној мапи.
-- `plugin/`: уграђена проширења и PG C ABI компатибилни адаптери.
-- `app/`: уграђени рантајм, сервисни демон, административно сучеље и алатке командне линије.
-- `dev/`: тестни загранице и развојни помоћни рантајм.
-- `tests/`: језгра компатибилност евалуација и ендо-ту-енд верификациони тестни случајеви.
+- `core/`: Протоколно независни примитивни типови, аритметичко кодирање, серијализација кортежа, инфраструктура за претрагу текста и векторизована евалуација израза.
+- `net/`: Заједнички мрежни примитиви и склапање слушалица преко протокола.
+- `kv/`: Уједињени интерфејс за складиштење (`spi`), компактни формати, локални LSM покретач, MVCC трансакције, рутовање према шардовима, RPC и асинхрона компресија.
+- `engine/`: Метаподаци каталога, AutoID, индекси, трансакционо складиштење, DDL уживо, партиционисање, претрага текста, директоријум организације, мерење употребе и хватање промена података.
+- `sql/`: SQL дијалекти, посредна репрезентација, оптимизација планова, извршилац, виртуелна машина и окидачи.
+- `db/pg/`: PostgreSQL протокол, парсирање, везивање, мрежни приступ, покретач, системски прикази и логичка репликација.
+- `db/valkey/`: Valkey протокол, складиштење, сервер, репликација, редови, Lua, JSON и претрага.
+- `db/mariadb/`, `db/oracle/`: Протоколи и имплементације MariaDB и Oracle који су на развојној мапи.
+- `plugin/`: Уграђени додаци и адаптери компатибилни са PG C ABI-јем.
+- `app/`: Уграђено време извршавања, сервисни демонови, интерфејси за управљање и алатке за командну линију.
+- Testni stubovi i pomoćna razvojna runtime okruženja.
+- Ključni test slučajevi za procenu kompatibilnosti i end-to-end verifikaciju.
 
-## Brzi početak pomoću kontejnera
+## Brzi početak sa kontejnerima
 
-Клонирајте засебно [AnyDB репозиторијум за контејнерски развој](https://github.com/anydb-run/docker) и једним кликом покрените локално једночворишко или развојно окружење са уграђеном конзолом:
+Klonirajte samostalni [AnyDB repozitorijum za deplojovanje kontejnera](https://github.com/anydb-run/docker) kako biste jednom komandom podigli lokalno razvojno okruženje sa jednim čvorom ili ugrađenom konzolom:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Минимални једночворишки сервис (перзистентни подаци монтирани у ./data/anydb)
+# Minimalna usluga sa jednim čvorom (podaci se čuvaju u ./data/anydb)
 ./up.js
 
-# Или покрените једноклик локално развојно окружење, које укључује pgAdmin 4, phpMyAdmin и DbGate конзоле без лозинке
+# Ili pokrenite lokalno razvojno okruženje jednim klikom, koje uključuje konzole pgAdmin 4, phpMyAdmin i DbGate bez unošenja lozinke
 ./dev.js
 ```
 
-Za mreže u kontinentalnoj Kini možete umesto toga koristiti AtomGit adresu `https://atomgit.com/anydb/docker.git`; za dodatne informacije o opcijama konfiguracije i parametrima pogledajte [docker](https://atomgit.com/anydb/docker).
+Za mreže u kontinentalnoj Kini možete umesto toga koristiti AtomGit adresu `https://atomgit.com/anydb/docker.git`; za više informacija o opcijama konfiguracije i parametrima pogledajte [docker](https://atomgit.com/anydb/docker).
 
 ## Изградња и покретање
 
@@ -104,7 +104,7 @@ target/debug/anydbd --config anydb.nt
 
 ### Pokretanje testova
 
-U glavnom direktorijumu repozitorijuma pokrenite `./test.sh` da biste omogućili sve funkcije, izvršili standardne testove i saželi neuspele stavke. Tokom razvoja koristite `-p` za izbor paketa i `--test` za izbor grupa testova kako biste izbegli kompajliranje nepovezanih testova. Na kraju možete dodati deo naziva testnog slučaja.
+Pokrenite `./test.sh` u glavnom direktorijumu repozitorijuma da biste omogućili sve funkcije, izvršili redovne testove i saželi neuspehe. Tokom razvoja koristite `-p` za odabir paketa i `--test` za odabir grupa testova, čime se izbegava kompajliranje nepovezanih testova. Na kraj možete dodati deo naziva test slučaja.
 
 ```bash
 ./test.sh -p anydb_org --test directory
@@ -112,13 +112,13 @@ U glavnom direktorijumu repozitorijuma pokrenite `./test.sh` da biste omogućili
 ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
 ```
 
-Testni slučajevi za Valkeyjeva ovlašćenja, komande, mrežu, tokove i skladištenje nalaze se u direktorijumima `access`, `command`, `network`, `pipeline` i `storage`. Nove testne slučajeve stavite u odgovarajući direktorijum i registrujte modul u `main.rs`. Testovi kojima je potreban zaseban globalni alokator kompajliraju se odvojeno.
+Test slučajevi Valkeyja za dozvole, komande, mrežu, pipeline i skladištenje nalaze se u direktorijumima `access`, `command`, `network`, `pipeline` i `storage`. Nove test slučajeve postavite u odgovarajući direktorijum i registrujte modul u `main.rs`. Testovi kojima je potreban nezavisan globalni alokator moraju se kompajlirati zasebno.
 
-Upravljački interfejs ima zaseban radni prostor; pokrenite `./app/admin/test.sh` da biste proverili lokalna ovlašćenja i čitanje/isanje podataka o potrošnji. Dodajte `--all` da biste istovremeno proverili stvarno otvaranje baze, grupe računanja i tokove obračuna; prethodno je potrebno izgraditi `anydbd`.
+Interfejs za upravljanje ima sopstveni radni prostor; pokrenite `./app/admin/test.sh` da biste proverili lokalne dozvole i čitanje/upisivanje podataka o korišćenju. Dodavanje `--all` takođe proverava stvarno kreiranje baze podataka, računske grupe i tokove merenja, ali prvo morate da izgradite `anydbd`.
 
 ### Konfiguracija
 
-Datoteke konfiguracije koriste format [NestedText](https://nestedtext.org/) i parsira ih [serde_nt](https://crates.io/crates/serde_nt):
+Конфигурационе датотеке користе формат [NestedText](https://nestedtext.org/) и парсира их [serde_nt](https://crates.io/crates/serde_nt):
 
 ```nt
 keyspace_prefix: anydb
@@ -141,32 +141,32 @@ valkey:
   inline_value_max_byte: 1024
 ```
 
-- `keyspace_prefix`: префикс кључног простора који деле сви инжења.
-- `node_id`: глобално јединствени број чвора.
-- `auto_create_keyspace`: да ли се кључни простор аутоматски креира ако не постоји.
-- `worker_core_cnt`: broj radnih jezgara. Sistem će automatski dodatno dodeliti jedno infrastrukturno jezgro za CDC i GC.
-- `admin_listen`: adresa za praćenje upravljačkog interfejsa i metrika nadzora.
-- `default_org_timeout`: podrazumevani predložak vremenskog ograničenja za novokreirane organizacije, u milisekundama (`0` označava neograničeno vreme).
-- `tls_mode`: režim bezbednosti prenosa; podržani su `disabled`, `allow` i `require`, pri čemu poslednja dva zahtevaju istovremenu konfiguraciju `tls_cert` i `tls_key`.
-- `pg`、`mariadb`、`oracle`、`valkey`: zasebni odeljci konfiguracije za svaki mehanizam; `enabled` kontroliše uključivanje praćenja, a `plain_listen` konfiguriše adresu za praćenje nešifrovanog saobraćaja.
-- `valkey.inline_value_max_byte`: maksimalna veličina vrednosti za inline čuvanje; vrednosti veće od ovog limita prebacuju se u putanju sa deljenjem na blokove.
+- `keyspace_prefix`: Prefiks prostora ključeva zajednički za sve mehanizme.
+- `node_id`: Globalno jedinstveni identifikator čvora.
+- `auto_create_keyspace`: Da li se prostor ključeva automatski kreira ako ne postoji.
+- `worker_core_cnt`: Broj radnih jezgara. Sistem automatski dodeljuje dodatno infrastrukturno jezgro za CDC i GC.
+- `admin_listen`: Adresa za preslušavanje interfejsa za upravljanje i metrike praćenja.
+- `default_org_timeout`: Podrazumevani vremenski limit za novoosnovane organizacije, u milisekundama (`0` znači neograničeno).
+- `tls_mode`: Režim bezbednosti transporta; podržani su `disabled`, `allow` i `require`, pri čemu poslednja dva zahtevaju da budu podeseni i `tls_cert` i `tls_key`.
+- `pg`, `mariadb`, `oracle`, `valkey`: Nezavisne konfiguracione sekcije za svaki mehanizam; `enabled` kontroliše da li je listener omogućen, a `plain_listen` podesava adresu za nešifrovanu komunikaciju.
+- `valkey.inline_value_max_byte`: Maksimalna veličina za ugradnju vrednosti direktno; vrednosti koje premašuju ovaj limit prate putanju za deljenje na delove.
 
-## Предукомпилирано издавање и крос-платформено грађење
+## Prekompilirana izdanja i izgradnje za više platformi
 
-Сваки пут када се потисне ознака `pg-v*`, ток радње паралелно гради у Linux контејнеру шест издавачких пакета за циљеве Linux, macOS и Windows (MSVC) (`anydb.pg-<os>-<arch>.tar.zst` и `SHA256SUMS.txt`) и објављује их на GitHub Releases.
+Kada se pošalje oznaka `pg-v*`, radni tok istovremeno gradi pakete izdanja za šest ciljeva na Linux, macOS i Windows (MSVC) sistemima, unutar Linux kontejnera (`anydb.pg-<os>-<arch>.tar.zst` i `SHA256SUMS.txt`), i objavljuje ih na GitHub Releases.
 
-Локална проба грађења, провере и једнокорачног издавања:
+Lokalna probna izgradnja, provera i proces objavljivanja jednim klikom:
 
 ```bash
-# Локално крсно компилирање у Dockerу и провера свих циљева (подразумевано користи извор имиджа ci/env/local.env)
+# Krstno kompajliranje i provera svih ciljeva lokalno pomoću Dockera (podrazumevano koristi ogledalo iz ci/env/local.env)
 bun ./ci/tool/build.js
 bun ./ci/tool/verify.js
 
-# Преглед или извршавање једнокорачног издавања (ажурирање VERSION, commit, означење и потискивање на GitHub преко SSH)
+# Pregled ili izvršavanje objavljivanja jednim klikom (ažuriranje VERSION, commit, tag i slanje na GitHub putem SSH-a)
 ./dist.js --dry-run
 ./dist.js
 ```
 
-За слојевите променљиве окружења (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), периодично ажурирање имиджа и опис скрипти тока радње, видети [Крос-платформено издавање и континуирана интеграција](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
+Za slojevite promenljive okruženja (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), zakazana ažuriranja slika i dokumentaciju skripti radnog toka, pogledajte [Objavljivanje za više platformi i kontinuirana integracija](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
 
-Za rezultate testova opterećenja i poređenja pogledajte [bench](https://atomgit.com/anydb/bench).
+Za rezultate testiranja opterećenja i poređenja performansi, pogledajte [bench](https://atomgit.com/anydb/bench).

@@ -1,95 +1,95 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/mobile.24.svg" width="100%" alt="Kliknutím vyzkoušejte distribuovanou víceprotokolovou databázi AnyDB" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Kliknutím vyzkoušejte distribuovanou víceprotokolovou databázi AnyDB" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB je víceprotokolová databáze napsaná zcela v jazyce Rust, postavená na jednotném rozhraní úložiště klíč-hodnota, sdíleném bezblokovacím runtime na jednom jádru a místním vysoce kompaktním úložném enginu.
+AnyDB je víceprotokolová databáze napsaná výhradně v jazyce Rust, postavená na jednotném rozhraní pro ukládání dat ve formě klíč–hodnota, na jednom jádru sdíleného běhového prostředí bez zámků a na místním vysoce hustém úložném enginu.
 
-Integruje více protokolů do jednotného úložného enginu, multi-tenantního prostředí a základů pro měření spotřeby, takže není nutné udržovat samostatné instance pro různé enginy. Podporuje plynulé škálování i uspaní milionů nečinných spojení.
+Integruje více protokolů na jednotném úložném enginu, multi-tenanci a měření využití, čímž odstraňuje potřebu udržovat samostatné instance pro různé enginy. Podporuje plynulé škálování a pozastavení odvodnění milionů nečinných spojení.
 
-Kromě provozu jako samostatná primární databáze lze AnyDB připojit přímo jako repliku existující primární databáze PostgreSQL (PG) nebo Valkey (Redis), a to pro offsite zálohy, offloading pouze-čítacích analytických dotazů a inkrementální migrace. Odpovídající funkce pro MariaDB a Oracle jsou stále v plánování.
+Kromě provozu jako samostatná primární databáze lze AnyDB přímo namontovat také jako repliku stávající primární databáze PostgreSQL (PG) nebo Valkey (Redis) pro zálohování mimo lokalitu, offloading analýz pouze pro čtení a inkrementální migraci. Ekvivalentní možnosti pro MariaDB a Oracle jsou stále v plánu.
 
 ## Podpora protokolů
 
-PostgreSQL a Valkey jsou ve výchozím nastavení povoleny na straně serveru a lze je podle potřeby omezit pomocí příznaků Cargo. MariaDB a Oracle nepatří do výchozího souboru funkcí a je třeba je explicitně povolit. Každý protokol naslouchá na samostatném portu a pomocí prefixu prostoru klíčů izoluje svůj datový rozsah, takže jedna instance může hostit více pracovních oblastí bez vzájemného rušení.
+PostgreSQL a Valkey jsou na serveru povoleny ve výchozím nastavení a lze je podle potřeby omezit pomocí příznaků funkcí Cargo. MariaDB a Oracle nejsou součástí výchozích funkcí a musí být explicitně povoleny. Každý protokol naslouchá na vlastním portu a izoluje svůj vyhrazený rozsah dat prostřednictvím předpon klíčových prostorů, což umožňuje jedné instanci hostit více pracovních prostorů bez vzájemného rušení.
 
-- PostgreSQL (`pg`, výchozí zapnutí, výchozí port `5432`): protokol PostgreSQL 19 a obousměrná logická replikace založená na `pgoutput`.
-- Valkey (`valkey`, výchozí zapnutí, výchozí port `6379`): protokol Valkey 9.2 (výchozí RESP2, na RESP3 lze přejít pomocí `HELLO 3`), Lua 5.1/funkce (výchozí RESP2, RESP3 lze povolit pomocí `setresp(3)`) a replikace `PSYNC2`/AOF.
-- MariaDB (`mariadb`, výchozí vypnutí, plánované rozšíření, výchozí port `3306`): protokol MariaDB 13.2 a obousměrná replikace Binlog.
-- Oracle (`oracle`, výchozí vypnutí, plánované rozšíření, výchozí port `1521`): sémantika založená na [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS a tok logických změn.
+- PostgreSQL (`pg`, povolen ve výchozím nastavení, výchozí port `5432`): protokol PostgreSQL 19 a obousměrná logická replikace založená na `pgoutput`.
+- Valkey (`valkey`, povolen ve výchozím nastavení, výchozí port `6379`): protokol Valkey 9.2 (ve výchozím nastavení RESP2, upgradován na RESP3 pomocí `HELLO 3`), Lua 5.1/funkce (ve výchozím nastavení RESP2, RESP3 povoleno pomocí `setresp(3)`) a replikace `PSYNC2`/AOF.
+- MariaDB (`mariadb`, ve výchozím nastavení zakázáno, v plánu, výchozí port `3306`): protokol MariaDB 13.2 a obousměrná replikace Binlog.
+- Oracle (`oracle`, ve výchozím nastavení zakázáno, v plánu, výchozí port `1521`): sémantika založená na [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS a logické proudy změn.
 
-Konečné regresní testy pokrývající kompatibilitu s hlavními workflowmi open-source aplikací a správcovských nástrojů; viz [compat](https://atomgit.com/anydb/compat).
+End-to-end regresní testy pokrývající kompatibilitu se základními pracovními postupy open-source aplikací a nástrojů pro správu; podrobnosti najdete v [compat](https://atomgit.com/anydb/compat).
 
-## Replika a offsite záloha
+## Replikace a zálohování mimo lokalitu
 
-Sběrem nativních replikačních toků jednotlivých protokolů dokáže AnyDB synchronizovat data v režimu repliky, aniž by bylo nutné měnit existující primární databázi nebo kód aplikací:
+Na základě nativních replikačních toků jednotlivých protokolů dokáže AnyDB synchronizovat data jako replika, aniž by upravoval existující primární databáze nebo aplikační kód:
 
-- Zálohování a zotavení po havárii napříč lokacemi: odebírá změny z nadřazené primární databáze v jiném datovém centru a trvale je ukládá do jednotného úložiště klíč-hodnota.
-- Offloading čtení a reportů: zpracování pouze-čítacích obchodních dotazů, exportu statistik a stažení záloh, čímž se snižuje zátěž primární databáze.
-- Prevence obousměrných smyček a fázové přepnutí: využití identifikátoru původu transakce pro prevenci replikačních smyček; podpora porovnání dvojitého zápisu a cvičení přepnutí (cutover) během migrace.
+- Zálohování pro obnovu po havárii mezi datovými centry: Odebírejte změny z nadřazených primárních databází napříč datovými centry a ukládejte je do jednotného úložiště klíč-hodnota.
+- Odběr čtenářských dotazů a reportů: Zpracovávejte čtenářské obchodní dotazy, exporty statistik a zálohování, čímž snižujete zatížení zdrojové primární databáze.
+- Prevence obousměrných smyček a fázový přechod: Pomocí identifikátorů původu transakcí zabraňujte replikačním smyčkám a podporujte porovnávání dvojitého zápisu i testy přechodu během migrace.
 
-## Multi-tenancy a správa
+## Víceúčtovost a správa
 
-- Izolace organizací a databází: podporuje identifikátory organizací `u64` a identifikátory databází `u64`. Nečinná organizace spotřebuje pouze přibližně 1 KB metadat; nejsou jí přidělována samostatná vlákna ani prázdné oblasti.
-- Dispečink připojení a dehydratace stavu: pomocí [hio](https://crates.io/crates/hio) je dosaženo jádrové vazby a bezuzamkového sítěvého event loopu. Stav neaktivních připojení lze dehydatovat a pozastavit, čímž se baseline paměti drží v rozumných mezích.
-- Štírování časových limitů ve čtyřech úrovních: jako horní limit timeoutu se bere nejmenší nenulová hodnota z úrovní organizace, databáze, uživatele a relace, čímž se klade jednotné omezení na pomalé dotazy a dlouhé transakce.
-- Měření spotřeby a alokace nákladů: reálné vyhodnocování čtení, zápisu, výpočtu a úložiště podle organizace, databáze a uživatele, které usnadňuje stavbilling pro více organizací.
+- Izolace organizací a databází: Podporuje identifikátory organizací `u64` a identifikátory databází `u64`. Nečinná organizace spotřebuje přibližně 1 KB metadat a nealokuje žádná dedikovaná vlákna ani arény.
+- Plánování připojení a deshydratace stavu: Vazba na jednotlivá jádra a bezblokové smyčky síťových událostí jsou implementovány pomocí [hio](https://crates.io/crates/hio). Stav nečinných připojení lze deshydratovat a pozastavit, aby se výchozí spotřeba paměti udržela v rozumných mezích.
+- Řízení časových limitů ve čtyřech úrovních: Jako horní hranice časového limitu slouží nejmenší nenulová hodnota z úrovní organizace, databáze, uživatele a relace, čímž se zavádí jednotné omezení pro pomalé dotazy a dlouhodobě běžící transakce.
+- Měření využití a alokace nákladů: Využití čtení/zápisu, výpočetního výkonu a úložiště se sleduje v reálném čase podle organizace, databáze a uživatele, což usnadňuje vytváření fakturačních systémů pro více organizací.
 
-## Ultra-large kontejnery a čínské tokenizace
+## Ultravelké kontejnery a segmentace čínských slov
 
-- Úložiště pro stovky milionů kontejnerů: kontejnery Hash, Set, ZSet, List, Stream a Bitmap v Valkey (Redis) se rozdělí na podklíče s verzemi a uloží do úložiště klíč-hodnota. Velké kontejnery se odstraňují přepínáním verzí v kombinaci s asynchronním čištěním na pozadí; probuzení blokovacích front řídí tok změn a mezijádrová oznámení.
-- Čínská tokenizace a fulltextové vyhledávání: SQL fulltext search i Valkey Search používají [mcut](https://crates.io/crates/mcut) pro čínskou tokenizaci a [lexf](https://crates.io/crates/lexf) pro normalizaci tvarů slov při stav inverted indexu.
+- Úložiště kontejnerů v řádu stovek milionů: Kontejnery Hash, Set, ZSet, List, Stream a Bitmap ve Valkey (Redis) se rozkládají na verziované podklíče a ukládají do úložiště klíč-hodnota. Velké kontejnery se odstraňují přepínáním verzí v kombinaci s asynchronním čištěním na pozadí, zatímco probuzení blokujících front jsou řízena toky změn a oznámeními mezi jádry.
+- Segmentace čínských slov a fulltextové vyhledávání: Jak SQL fulltextové vyhledávání, tak Valkey Search používají [mcut](https://crates.io/crates/mcut) pro segmentaci čínských slov a [lexf](https://crates.io/crates/lexf) pro lematizaci při vytváření inverzních indexů.
 
-## Plán: MariaDB a Oracle
+## Plán vývoje: MariaDB a Oracle
 
-Uživatelský rozsah dodávky této fáze zahrnuje PostgreSQL, Valkey a sdílené základní komponenty. Protokoly, dialekty, system views, replikace a sadu kompatibility pro MariaDB a Oracle zůstávají v kódu a bráně regresních testů, ale nejsou součástí výchozí verze:
+Rozsah dodávky viditelný pro uživatele v této fázi zahrnuje PostgreSQL, Valkey a sdílenou infrastrukturu. Protokoly, dialekty, systémové pohledy, replikace a sady kompatibility pro MariaDB a Oracle zůstávají v kódu a v kontrolních bodech regresních testů, ale nejsou součástí výchozí distribuce:
 
-- Výchozí Cargo funkce pro `app/srv` a `app/embed` zahrnují pouze `pg`, `valkey`, `builtin_all` a `pg_abi`; sestavení MariaDB nebo Oracle vyžaduje explicitní povolení funkce `mariadb` nebo `oracle`.
-- Kontejnerová a lokální vývojová konfigurace má výchozí `mariadb.enabled` a `oracle.enabled` nastaveno na `false`; specializovaná integrační konfigurace je může znovu povolit.
-- Příslušné úkolové karty se nacházejí v adresáři `issue/next/`, seskupené do kategorií jako sada kompatibility, správa, replikace, ekosystémové aplikace a výkon. Aktuální mainline jim zatím neasignoval paralelní vývojový kanál.
-- `./test.sh` a `./sh/clippy.sh` stále používají `--all-features`, a proto stávající testy pro oba enginy slouží jako brána regresních testů, nikoli jako aktuální akceptační cíl.
+- Výchozí funkce Cargo pro `app/srv` a `app/embed` zahrnují pouze `pg`, `valkey`, `builtin_all` a `pg_abi`; sestavení MariaDB nebo Oracle vyžaduje explicitní povolení funkce `mariadb` nebo `oracle`.
+- Kontejnerové konfigurace a konfigurace místního vývoje mají `mariadb.enabled` a `oracle.enabled` ve výchozím nastavení na `false`; specializované integrační profily je mohou znovu povolit.
+- Související karty úloh jsou umístěny v `issue/next/` a seskupeny podle kategorií, jako jsou sady kompatibility, správa, replikace, aplikační ekosystém a výkon. Na současné hlavní vývojové větvi k nim nebyly přiřazeny žádné paralelní vývojové trasy.
+- `./test.sh` a `./sh/clippy.sh` stále používají `--all-features`, takže stávající testy pro oba enginy zůstávají kontrolními body regresních testů, nikoli současnými kritérii akceptace.
 
-K jejich opětovnému povolení je nejdříve nutné dokončit P0/P1 backlogged úkoly pro PostgreSQL, Valkey a sdílené základní komponenty, poskytnout alespoň jednu reprodukovatelnou akceptační cestu pro reálnou aplikaci a zajistit, že nebudou znovu obsazovat sdílený executor ani protokolové cesty.
+Pro jejich opětovné povolení je nejprve nutné dokončit položky backlogu P0/P1 pro PostgreSQL, Valkey a sdílenou infrastrukturu, poskytnout alespoň jednu reprodukovatelnou akceptační cestu reálné aplikace a potvrdit, že se již nebudou znovu ucházet o sdílené exekutory ani cesty protokolů.
 
 ## Struktura modulů
 
-- `core/`: protokolem nezávislé základní typy, aritmetické kódování, serializace tuple, základní struktury plnotextového vyhledávání a vyhodnocování vektorizovaných výrazů.
-- `net/`: síťová primitiva a sestavování naslouchačů sdílená napříč protokoly.
-- `kv/`: jednotné rozhraní úložiště (`spi`), kompaktní formát, místní LSM engine, transakce MVCC, směrování fragmentů, RPC a asynchronní komprese.
-- `engine/`: metadata adresáře, AutoID, indexy, úložiště transakcí, online DDL, partice, plnotextové vyhledávání, adresář organizací, měření spotřeby a zachycování změn.
+- `core/`: Na protokolu nezávislé primitivní typy, aritmetické kódování, serializace tuplů, infrastruktura pro fulltextové vyhledávání a vektorizované vyhodnocování výrazů.
+- `net/`: Sdílené síťové primitivy a sestavování posluchačů napříč protokoly.
+- `kv/`: Unifikované rozhraní úložiště (`spi`), kompaktní formáty, místní LSM engine, transakce MVCC, směrování shardů, RPC a asynchronní komprese.
+- `engine/`: Metadata katalogu, AutoID, indexy, transakční úložiště, online DDL, particionování, fulltextové vyhledávání, adresář organizací, měření využití a zachycování změn dat.
 - `sql/`: SQL dialekty, mezipředstavení, optimalizace plánů, exekutor, virtuální stroj a spouštěče.
-- `db/pg/`: protokol PostgreSQL, analýza, vazba, síťový přístup, engine, systémová zobrazení a logická replikace.
-- `db/valkey/`: protokol Valkey, úložiště, server, replikace, fronty, Lua, JSON a vyhledávání.
-- `db/mariadb/`, `db/oracle/`: protokoly MariaDB a Oracle a jejich implementace v rámci plánovaných rozšíření.
-- `plugin/`: vestavěné rozšiřující pluginy a adaptéry kompatibilní s PG C ABI.
-- `app/`: vestavěný runtime, servisní démon, administrační rozhraní a nástroje příkazového řádku.
-- `dev/`: testovací náhražky a vývojové pomocné runtime.
-- `tests/`: testovací případy pro posouzení kompatibility jádra a end-to-end ověření.
+- `db/pg/`: Protokol PostgreSQL, analýza, vazba, síťový přístup, engine, systémové pohledy a logická replikace.
+- `db/valkey/`: Protokol Valkey, úložiště, server, replikace, fronty, Lua, JSON a vyhledávání.
+- `db/mariadb/`, `db/oracle/`: Protokoly a implementace MariaDB a Oracle v plánu vývoje.
+- `plugin/`: Vestavěné rozšiřující pluginy a adaptéry kompatibilní s PG C ABI.
+- `app/`: Vestavěný runtime, démoni služeb, správní rozhraní a nástroje příkazového řádku.
+- `dev/`: Testovací stuby a vývojové pomocné runtime.
+- `tests/`: Testovací případy pro základní vyhodnocení kompatibility a end-to-end ověření.
 
 ## Rychlý start pomocí kontejnerů
 
-Klonováním samostatného [úložiště pro nasazení kontejnerů AnyDB](https://github.com/anydb-run/docker) lze jedním krokem spustit místní jedno uzlové nebo vývojové prostředí s vestavěnou konzolí:
+Klonujte samostatné [repozitář pro nasazení kontejneru AnyDB](https://github.com/anydb-run/docker), abyste jediným příkazem spustili lokální jednouzlové nebo vestavěné konzolové vývojové prostředí:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimální jedno uzlová služba (data jsou trvale uložena do ./data/anydb)
+# Minimální jednouzlová služba (data jsou trvale uložena v ./data/anydb)
 ./up.js
 
-# Nebo spuštění jednoúčelového místního vývojového prostředí, které obsahuje konzole pgAdmin 4, phpMyAdmin a DbGate bez nutnosti zadávat heslo
+# Nebo spusťte lokální vývojové prostředí na jedno kliknutí, které zahrnuje konzole pgAdmin 4, phpMyAdmin a DbGate bez nutnosti hesla
 ./dev.js
 ```
 
-Pro síťové připojení v pevninské Číně lze použít adresu AtomGit `https://atomgit.com/anydb/docker.git`. Další informace o možnostech konfigurace a parametrech najdete v [docker](https://atomgit.com/anydb/docker).
+Pro sítě v pevninské Číně můžete místo toho použít adresu AtomGit `https://atomgit.com/anydb/docker.git`; další informace o možnostech konfigurace a parametrech najdete v [docker](https://atomgit.com/anydb/docker).
 
 ## Sestavení a spuštění
 
@@ -104,7 +104,7 @@ target/debug/anydbd --config anydb.nt
 
 ### Spuštění testů
 
-V kořenovém adresáři repozitáře spusťte `./test.sh`, čímž se zapnou všechny funkce, provedou běžné testy a shrnou selhání. Při vývoji použijte `-p` k výběru balíčku a `--test` k výběru skupiny testů, abyste předešli kompilaci nesouvisejících testů. Na závěr lze přidat fragment názvu konkrétního testovacího případu.
+Spusťte `./test.sh` v kořenovém adresáři úložiště, abyste aktivovali všechny funkce, spustili běžné testy a shrnuli selhání. Během vývoje použijte `-p` k výběru balíčků a `--test` k výběru skupin testů, abyste se vyhnuli kompilaci nesouvisejících testů. Na konec můžete přidat fragment názvu testovacího případu.
 
 ```bash
 ./test.sh -p anydb_org --test directory
@@ -112,13 +112,13 @@ V kořenovém adresáři repozitáře spusťte `./test.sh`, čímž se zapnou v�
 ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
 ```
 
-Testovací případy pro oprávnění, příkazy, síť, pipeline a úložiště Valkey se nacházejí v adresářích `access`, `command`, `network`, `pipeline` a `storage`. Nové testovací případy umísťujte do příslušného adresáře a modul registrujte v `main.rs`. Testy vyžadující samostatný globální alokátor se kompilují odděleně.
+Testovací případy Valkey pro oprávnění, příkazy, síť, pipeline a úložiště se nacházejí v adresářích `access`, `command`, `network`, `pipeline` a `storage`. Nové testovací případy umisťujte do odpovídajícího adresáře a modul zaregistrujte v `main.rs`. Testy vyžadující nezávislý globální alokátor musí být kompilovány samostatně.
 
-Administrační rozhraní má vlastní pracovní prostor. Spusťte `./app/admin/test.sh` a zkontrolujte místní oprávnění i čtení a zápis metrik využití. Přidáním `--all` lze současně ověřit skutečné otevření databáze, výpočetní skupiny a procesy měření; nejprve je však nutné sestavit `anydbd`.
+Správcovské rozhraní má vlastní pracovní prostor; spusťte `./app/admin/test.sh` k ověření lokálních oprávnění a čtení/zápisu. Přidání `--all` ověří také skutečné vytváření databází, výpočetních skupin a pracovních postupů měření, ale nejprve musíte sestavit `anydbd`.
 
 ### Konfigurace
 
-Konfigurační soubory používají formát [NestedText](https://nestedtext.org/) a analyzuje je [serde_nt](https://crates.io/crates/serde_nt):
+Konfigurační soubory používají formát [NestedText](https://nestedtext.org/) a jsou analyzovány pomocí [serde_nt](https://crates.io/crates/serde_nt):
 
 ```nt
 keyspace_prefix: anydb
@@ -141,32 +141,32 @@ valkey:
   inline_value_max_byte: 1024
 ```
 
-- `keyspace_prefix`: společný prefix prostoru klíčů pro všechny enginy.
-- `node_id`: globálně jedinečné číslo uzlu.
-- `auto_create_keyspace`: zda se prostor klíčů automaticky vytvoří, pokud neexistuje.
+- `keyspace_prefix`: Předpona prostoru klíčů sdílená mezi enginy.
+- `node_id`: Globálně jedinečný identifikátor uzlu.
+- `auto_create_keyspace`: Určuje, zda se prostor klíčů automaticky vytvoří, pokud neexistuje.
 - `worker_core_cnt`: Počet pracovních jader. Systém automaticky přidělí další infrastrukturní jádro pro CDC a GC.
-- `admin_listen`: Adresa, na které se naslouchá administračnímu rozhraní a monitorovacím metrikám.
-- `default_org_timeout`: Výchozí šablona časového limitu pro nově vytvořené organizace, udávaná v milisekundách (`0` znamená neomezeně).
-- `tls_mode`: Režim zabezpečení přenosu; podporovány jsou hodnoty `disabled`, `allow` a `require`. Poslední dvě vyžadují současnou konfiguraci `tls_cert` a `tls_key`.
-- `pg`, `mariadb`, `oracle`, `valkey`: Samostatné konfigurační bloky pro jednotlivé enginy; `enabled` řídí zapnutí nebo vypnutí naslouchání a `plain_listen` nastavuje adresu pro naslouchání v nešifrované podobě.
-- `valkey.inline_value_max_byte`: Horní mez pro uložení hodnoty inline; po jejím překročení se hodnota přesune do cesty s rozdělením na bloky.
+- `admin_listen`: Adresa naslouchání pro správcovské rozhraní a monitorovací metriky.
+- `default_org_timeout`: Výchozí šablona časového limitu pro nově vytvořené organizace, v milisekundách (`0` znamená neomezený časový limit).
+- `tls_mode`: Režim zabezpečení přenosu; podporuje hodnoty `disabled`, `allow` a `require`, přičemž poslední dvě vyžadují nastavení jak `tls_cert`, tak `tls_key`.
+- `pg`, `mariadb`, `oracle`, `valkey`: Nezávislé konfigurační sekce pro každý engine; `enabled` určuje, zda je naslouchání aktivováno, a `plain_listen` nastavuje adresu pro nešifrované naslouchání.
+- `valkey.inline_value_max_byte`: Maximální velikost hodnot vložených přímo (inline); hodnoty překračující tento limit jsou přesměrovány do cesty pro rozdělené bloky.
 
-## Předkompilace vydání a multiplatformní sestavení
+## Předkompilované verze a multiplatformní sestavení
 
-Při každém odeslání tagu `pg-v*` workflow souběžně sestaví v Linuxu kontejner vydávací balíčky pro šest cílů (Linux, macOS a Windows (MSVC)) (`anydb.pg-<os>-<arch>.tar.zst` a `SHA256SUMS.txt`) a zveřejní je na GitHub Releases.
+Jakmile je odeslán tag `pg-v*`, pracovní postup současně sestaví balíčky vydání pro šest cílových platforem v systémech Linux, macOS a Windows (MSVC) v kontejneru Linux (`anydb.pg-<os>-<arch>.tar.zst` a `SHA256SUMS.txt`) a zveřejní je v GitHub Releases.
 
-Místní předem sestavení, ověření a publikování jedním kliknutím:
+Místní testovací sestavení (dry-run), ověření a proces vydání jedním kliknutím:
 
 ```bash
-# Místní crosskompilace všech cílů pomocí Dockeru a jejich ověření (ve výchozím nastavení se používá zdroj obrazu ci/env/local.env)
+# Křížové kompilování a ověření všech cílů lokálně pomocí Dockeru (ve výchozím nastavení používá zrcadlový zdroj ci/env/local.env)
 bun ./ci/tool/build.js
 bun ./ci/tool/verify.js
 
-# Náhled nebo provedení publikování jedním kliknutím (aktualizace VERSION, odeslání, vytvoření tagu a odeslání na GitHub přes SSH)
+# Zobrazení náhledu nebo provedení vydání jedním kliknutím (aktualizace VERSION, commit, tag a push do GitHubu přes SSH)
 ./dist.js --dry-run
 ./dist.js
 ```
 
-Podrobnosti o vrstvených proměnných prostředí (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), pravidelné aktualizaci obrazů a skriptech workflow najdete v dokumentaci [Multiplatformní vydávání a kontinuální integrace](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
+Informace o vrstvených proměnných prostředí (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), plánovaných aktualizacích obrazů a dokumentaci skriptů pracovního postupu najdete v [Multiplatformní vydávání a kontinuální integrace](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
 
-Informace o testech zátěže a porovnávacích výsledcích najdete v [bench](https://atomgit.com/anydb/bench).
+Výsledky zátěžových testů výkonu a jejich porovnání najdete v [bench](https://atomgit.com/anydb/bench).

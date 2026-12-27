@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` is the unified command-line entry point of anydb: it is both a pure Rust interactive client for PostgreSQL v3 and a comprehensive operations tool for organizations, databases, roles, replication, and billing. The binary is named `anydb`, the crate is named `anydb_cli`, and it intentionally avoids depending on `app/embed` so that it can be built in parallel with the embedded engine.
+`anydb` је јединствени командни интерфејс за anydb: представља и интерактивни клијент написан искључиво у Rust-у за PostgreSQL v3, и оперативни алат за управљање организацијама, базама података, улогама, репликацијом и наплатом. Извршна датотека названа је `anydb`, crate `anydb_cli`, а зависност од `app/embed` намерно је избегнута како би се могла паралелно компилирати са уграђеним енџином.
 
-The protocol layer directly reuses the frame format and TLS transport from [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), as well as the encoding/decoding of startup packets, SCRAM-SHA-256, `RowDescription`, and `DataRow` from [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Keyspace and health check commands are accessed via the PD HTTP API v2 without starting the TiKV client runtime.
+Протоколни слој директно поново користи формат оквира и TLS пренос из [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), као и кодирање/декодирање пакета за покретање, SCRAM-SHA-256, `RowDescription` и `DataRow` из [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Features
 
-- Under the single-core `hio` runtime, connections, TLS, and PD HTTP requests are all handled on the current core, and no state is shared between threads.
+- У `hio` окружењу са једним језгром, и веза и TLS руковање обрађују се на текућем језгру, без дељења стања између нити.
 - `clap_args` is responsible for command-line parsing and supports automatically providing `--version` / `--help`; each subcommand has its own help page.
 - `serde_nt` is used to read NestedText configuration; the priority is fixed as: command line > environment variables > `.nt` file > defaults.
 - Authentication supports plaintext, MD5, and SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-You can also run directly:
+Такође се може директно покренути:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Глобалне опције
 
-| Опција | Опис |
-| --- | --- |
-| `--host <HOST>` | Адреса PostgreSQL-а / anydbd-а, подразумевано `127.0.0.1` |
-| `--port <PORT>` | Порт, подразумевано `5432` |
-| `--user <USER>` | Login role, can be written in the `role@org` form |
-| `--password <PASSWORD>` | Password; if not provided, `PGPASSWORD` is read |
-| `--database <DATABASE>` | Циљна база података |
-| `--org <ORG>` | Session organization; its priority is higher than the organization in `role@org` |
-| `--keyspace-prefix <PREFIX>` | API v2 keyspace prefix, defaults to `anydb` |
-| `--pd <PD>` | PD HTTP адреса, подразумевано `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | prisilno koristi prenos čistim tekstom, ignoriše `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; podrazumevano `table` |
-| `--config <PATH>` | Учитава `.nt` датотеку конфигурације |
+- `--host <HOST>`: адреса PostgreSQL-а / anydbd-а, подразумевано `127.0.0.1`
+- `--port <PORT>`: порт, подразумевано `5432`
+- `--user <USER>`: улог за пријаву, који се може навести у облику `role@org`
+- `--password <PASSWORD>`: лозинка; ако није наведена, чита се из `PGPASSWORD`
+- `--database <DATABASE>`: циљна база података
+- `--org <ORG>`: организација сесије; има предност над организацијом наведеном у `role@org`
+- `--keyspace-prefix <PREFIX>`: заједнички префикс простора кључева за све енџине, подразумевано `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: форсира нешифровани пренос и занемарује `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; подразумевано `table`
+- `--config <PATH>`: чита `.nt` датотеку са подешавањима
 
-Eksplicitno naveden `--keyspace-prefix` prosleđuje se anydbd-u kao startni parametar `keyspace`, a koriste ga i podkomande `keyspace` / `doctor` za pristup PD API v2.
+Експлицитно наведени `--keyspace-prefix` прослеђује се anydbd-у као параметар за покретање `keyspace`.
 
 Ruta prijave je usklađena sa `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` se može koristiti više puta. U interaktivnom režimu naredbe se završavaju sa `;`, a sesija se može završiti sa `\q`, `quit` ili `exit`. `RowDescription` i `DataRow` direktno parsira protokolni sloj; tabelarni režim prikuplja redove radi izračunavanja širine kolona; CSV / JSON formati su takođe podržani.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` podrazumevano izvršava samo operaciju učitavanja; ako keyspace ne postoji, možete dodati `--auto-create` da biste poslali zahtev `POST /pd/api/v2/keyspaces`. Kada status nije `ENABLED`, `state` vraća izlazni kod različit od nule.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Последично проверавају: верзију PD-а, стање простора кључева API-ја v2, број Region-а, листу Store-ова (ако PD обезбеђује `slow_score`, проверава се и та вредност), као и нешифровану везу на PostgreSQL порту и одговор на `SSLRequest`. Ако детекција PD-а, TiKV-а (број Region-а или стање Store-ова) или PostgreSQL-а не успее, или ако простор кључева недостаје или је онеспособљен, Store је ван мреже или маркиран као опустошен, или `slow_score` прелази 1, програм враћа ненуласти код изласка; пун дијагностички излаз и даље се генерише.
+Пријављује конфигурисани префикс простора кључева и одабрани енџин (`--engine`), а када је `pg` омогућен, проверава нешифровану доступност PostgreSQL порта и одговор на `SSLRequest`. Ако је вредност `--engine` неважећа, детектовање PostgreSQL-а не успе или истекне време чекања, или је захтев за TLS одбијен, враћа се ненулти код изласка; пун дијагностички излаз ипак се генерише.
 
 ## Напомене о TLS-у
 
@@ -176,8 +161,8 @@ anydb --keyspace-prefix anydb doctor --format json
 
 ## Позната ограничења
 
-- `repl slot-status` враћа изворни LSN из `pg_replication_slots`; за крај-до-крај кашњење између `pgoutput`-а и TiKV-овог `ResolvedTs` потребно је директно повезивање са TiKV/CDC радним окружењем, које овај CLI не успоставља.
-- `doctor` пријављује стање PD-а, простор кључева, укупан број Region-а, здравље Store-ова (укључујући `slow_score` који обезбеђује PD) и доступност PG порта; за расподелу Region-а на нивоу табеле и детекцију врућих тачака потребни су додатни PD статистички интерфејси.
+- `repl slot-status` враћа изворни LSN из `pg_replication_slots`; крај-до-крај кашњење за `pgoutput` и репликациону водену линију морају се проверавати директним упитом о раду репликације на серверу.
+- `doctor` проверава доступност чворова, TLS договарање и конфигурацију укључених/искључених енџина, али не пружа информације о распореду фрагмената на нивоу табела.
 
 ## Тестови
 
@@ -191,4 +176,4 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 - Генерисање SQL-а, парсирање трајања, форматирање JSON/CSV и логика хаш-блокова.
 - Лаган PG Wire симулирани одговарач заснован на слушалици `pg/net`: подржава нешифровану и SCRAM-SHA-256 аутентификацију, `shell -c`, пропусну верификацију DDL-а за `billing current` и `org create`, као и пропус грешке `42501`.
 - `sslmode=allow` се, након што нешифрована веза буде одбијена због грешке `28000`, поново повезује и надограђује на TLS; чак и у случају грешке `hash_page`, веза се и даље може поново искористити.
-- Симулирају се крајње тачке PD-а и PG-а како би се проверило да ли `doctor` враћа ненуласти код изласка када је Store ван мреже или преоптерећен, када недостаје број Region-а или када је захтевани TLS одбијен.
+- Симулира TCP и `SSLRequest` крајње тачке PostgreSQL-а како би проверило да ли `doctor` враћа ненулти код изласка када је порт недоступан или је захтевани TLS одбијен.

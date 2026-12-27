@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` je jednotný príkazový vstup pre anydb: slúži ako čistý Rustový interaktívny klient pre PostgreSQL v3 aj ako komplexný prevádzkový nástroj pre organizácie, databázy, role, replikáciu a fakturáciu. Binárny súbor má názov `anydb`, crate má názov `anydb_cli` a zámerné sa vyhnúva závislosti od `app/embed`, aby bolo možné budovať paralelne s embedded engineom.
+`anydb` je jednotné príkazové rozhranie pre anydb: je to interaktívny klient napísaný výlučne v Ruste pre PostgreSQL v3, ako aj nástroj na správu organizácií, databáz, rolí, replikácie a fakturácie. Tento binárny súbor sa volá `anydb`, crate sa volá `anydb_cli` a zámerne sa vyhýba závislosti na `app/embed`, aby ho bolo možné zostavovať paralelne so zabudovaným enginom.
 
-Protokollová vrstva priamo používa formát rámcov a TLS prenos z [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) ako aj kódovanie a dekódovanie štartovacích paketov, SCRAM-SHA-256, `RowDescription` a `DataRow` z [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Príkazy kľúčových priestorov a kontrola stavu sa vykonávajú cez PD HTTP API v2 bez potreby spustiť TiKV klientsky runtime.
+Protokolová vrstva priamo opätovne využíva formát rámcov a prenos cez TLS z [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), ako aj kódovanie a dekódovanie štartovacieho balíka, SCRAM-SHA-256, `RowDescription` a `DataRow` z [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Funkcie
 
-- V jednojadrovom runtime `hio` sa pripojenia, TLS a požiadavky PD HTTP spracúvajú na aktuálnom jadre; medzi vláknam nie je zdieľaný stav.
+- Pri behu na jednom jadre s `hio` sa pripojenie aj TLS handshake spracúvajú na aktuálnom jadre a jednotlivé vlákna si nezdieľajú stav.
 - `clap_args` zabezpečuje analýzu príkazového riadka a podporuje automatické zobrazenie `--version` / `--help`; každý podpríkaz má vlastnú stránku s pomocou.
 - `serde_nt` slúži na čítanie konfigurácie NestedText; priorita je pevná: príkazový riadok > environmentálne premenné > súbor `.nt` > predvolené hodnoty.
 - Autentifikácia podporuje plain, MD5 a SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Môžete ho spustiť aj priamo:
+Možno tiež spustiť priamo:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Globálne možnosti
 
-| Možnosť | Popis |
-| --- | --- |
-| `--host <HOST>` | Adresa PostgreSQL / anydbd, predvolene `127.0.0.1` |
-| `--port <PORT>` | Port, predvolene `5432` |
-| `--user <USER>` | Prihlasovacia rola, možno zapísať v tvare `role@org` |
-| `--password <PASSWORD>` | Heslo; ak nie je zadané, načíta sa `PGPASSWORD` |
-| `--database <DATABASE>` | Cieľová databáza |
-| `--org <ORG>` | Organizácia relácie; jej priorita je vyššia než organizácia v `role@org` |
-| `--keyspace-prefix <PREFIX>` | Predpona kľúčového priestora API v2, predvolené `anydb` |
-| `--pd <PD>` | Adresa PD HTTP, predvolene `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Vynútenie textového prenosu, ignoruje `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; predvolené `table` |
-| `--config <PATH>` | Načíta konfiguračný súbor `.nt` |
+- `--host <HOST>`: adresa PostgreSQL / anydbd, predvolene `127.0.0.1`
+- `--port <PORT>`: port, predvolene `5432`
+- `--user <USER>`: prihlasovacia rola, možno uviesť v tvare `role@org`
+- `--password <PASSWORD>`: heslo; ak nie je uvedené, prečíta sa z `PGPASSWORD`
+- `--database <DATABASE>`: cieľová databáza
+- `--org <ORG>`: organizácia relácie; má prednosť pred organizáciou v `role@org`
+- `--keyspace-prefix <PREFIX>`: spoločná predpona priestoru kľúčov pre všetky enginy, predvolene `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: vynúti prenos v nešifrovanej podobe a ignoruje `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; predvolene `table`
+- `--config <PATH>`: načíta konfiguračný súbor `.nt`
 
-Explicitne zadaný `--keyspace-prefix` sa predošle ako štartovací parameter `keyspace` do anydbd a zároveň sa používa podpríkazmi `keyspace` / `doctor` na prístup k PD API v2.
+Explicitne uvedený `--keyspace-prefix` sa ako štartovací parameter `keyspace` odovzdá do anydbd.
 
 Smerovanie prihlásenia je konzistentné s `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` je opakovateľné. V interaktívnom režime sa sentencie zakončujú znakom `;`, `\q`, `quit` alebo `exit` ukončia reláciu. `RowDescription` a `DataRow` sa analyzujú priamo protokollovou vrstvou; tabuľkový režim zbiera riadky pre výpočet šírky stĺpcov; formáty CSV / JSON sú tiež podporované.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` predvolene vykonáva len načítanie; ak kľúčový priestor neexistuje, pridanie `--auto-create` vysloží požiadavku `POST /pd/api/v2/keyspaces`. Ak stav nie je `ENABLED`, `state` vráti nenulový ukončovací kód.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Postupne sa kontroluje verzia PD, stav kľúčového priestoru API v2, počet regiónov, zoznam úložísk (ak PD poskytuje `slow_score`, kontroluje sa aj ten) a tiež nešifrované pripojenie k portu PostgreSQL a odpoveď na `SSLRequest`. Ak zlyhá zisťovanie stavu PD, TiKV (počet regiónov alebo stav úložísk) alebo PostgreSQL, prípadne ak kľúčový priestor chýba alebo je zakázaný, úložisko je offline alebo označené ako odstránené alebo `slow_score` prekročí hodnotu 1, program vráti nenulový výstupný kód; kompletný diagnostický výstup sa však stále vygeneruje.
+Vypisuje nakonfigurovanú predponu priestoru kľúčov a vybraný engin (`--engine`) a pri zapnutom `pg` overuje dostupnosť portu PostgreSQL v nešifrovanej podobe a odpoveď na `SSLRequest`. Ak je hodnota `--engine` neplatná, detekcia PostgreSQL zlyhá alebo prekročí časový limit, alebo je požadovaný TLS odmietnutý, vráti nenulový výstupný kód; kompletná diagnostická výstupná správa sa napriek tomu vygeneruje.
 
 ## Pokyny týkajúce sa TLS
 
@@ -176,8 +161,8 @@ Postupne sa kontroluje verzia PD, stav kľúčového priestoru API v2, počet re
 
 ## Známe obmedzenia
 
-- `repl slot-status` vypisuje pôvodnú hodnotu LSN z `pg_replication_slots`; end-to-end oneskorenie medzi `pgoutput` a `ResolvedTs` v TiKV si vyžaduje priame pripojenie k bežiacej inštancii TiKV/CDC, ktoré tento CLI nevytvára.
-- `doctor` hlási stav PD, kľúčových priestorov, celkového počtu regiónov a úložísk (vrátane hodnoty `slow_score` poskytovanej PD), ako aj dostupnosť portu PG; rozloženie regiónov na úrovni tabuľky a detekcia horúcich bodov si vyžadujú ďalšie štatistické rozhrania PD.
+- `repl slot-status` vypisuje pôvodné LSN z `pg_replication_slots`; koncovú latenciu medzi `pgoutput` a úrovňou replikácie je potrebné zisťovať priamo z prevádzkových údajov replikácie servera.
+- `doctor` overuje dostupnosť uzla, dohodu TLS a nastavenie zapnutia enginu, no neposkytuje informácie o distribúcii fragmentov na úrovni tabuľky.
 
 ## Testy
 
@@ -191,4 +176,4 @@ Rozsah testovania:
 - Generovanie SQL, analýza trvania, formátovanie JSON/CSV a logika rozdelenia na hashovacie bloky.
 - Ľahký simulátor odpovedí PG Wire založený na načúvači `pg/net`: podporuje nešifrovanú autentifikáciu a SCRAM-SHA-256, `shell -c`, `billing current`, overenie priameho prenosu DDL `org create` a prenos `42501`.
 - `sslmode=allow` po odmietnutí nešifrovaného pripojenia chybou `28000` obnoví pripojenie a prejde na TLS; pripojenie možno znovu použiť aj v prípade chyby `hash_page`.
-- Simulujú sa koncové body PD a PG, aby sa overilo, či `doctor` vráti nenulový výstupný kód, keď je úložisko offline alebo preťažené, chýba počet regiónov alebo je požadovaný TLS odmietnutý.
+- Simuluje TCP koncový bod PostgreSQL a `SSLRequest` a overuje, či `doctor` vráti nenulový výstupný kód, keď je port nedostupný alebo je požadovaný TLS odmietnutý.

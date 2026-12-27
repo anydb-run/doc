@@ -1,97 +1,97 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/uz/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/uz/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/uz/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/uz/mobile.24.svg" width="100%" alt="AnyDB ko'p protokollı taqsimotli ma'lumotlar bazasidan sinash uchun bosing" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="AnyDB ko‘p protokollu taqsimlangan ma’lumotlar bazasini sinab ko‘rish uchun bosing" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB — to'liq Rust tilida yozilgan ko'p protokollı ma'lumotlar bazasidir. U birlashtirilgan kalit-qiymat saqlash interfeysi, yadro uchun umumiy qulfisiz runtime va yuqori zichlikdagi mahalliy saqlash dvigateli asosida qurilgan.
+AnyDB — bu to‘liq Rust tilida yozilgan ko‘p protokollu ma’lumotlar bazasi, u birlashtirilgan kalit-qimmatlik saqlash interfeysi, yagona yadroli umumiy kilitsiz ish vaqti va mahalliy yuqori zichlikdagi saqlash mexanizmi asosida yaratilgan.
 
-U ko'plab protokollarni birlashtirilgan saqlash dvigateli, ko'p ijarachilik va foydalanishni o'lchash poydevoriga jamlashadi, har xil dvigatel uchun alohida instansiyalarni ta'minlash shart emas. Silliq kengayish va millionlab bo'sh ulanishlarni susuzlatib to'xtatish qo'llab-quvvatlanadi.
+U birlashtirilgan saqlash mexanizmi, ko‘p foydalanuvchilik va foydalanishni hisobga olish asosida bir nechta protokolni integratsiya qiladi, bu esa turli mexanizmlar uchun alohida instansiyalarni saqlash ehtiyojini bartaraf etadi. U millionlab befaol ulanishlarning silliq kengaytirilishi va to‘xtatilishini qo‘llab-quvvatlaydi.
 
-Mustaqil asosiy baza sifatida ishlatilishdan tashqari, AnyDB mavjud PostgreSQL (PG) yoki Valkey (Redis) asosiy bazasining nusxasi sifatida to'g'ridan-to'g'ri ulanishi mumkin — masofaviy zaxira nusxa olish, faqat o'qish tahlilini uzib yuborish va bosqichma-bosqich ko'chirish uchun. MariaDB va Oracle uchun ekvivalent qobiliyatlar hali yo'l xaritasida saqlanmoqda.
+Mustaqil asosiy ma’lumotlar bazasi sifatida ishlashdan tashqari, AnyDB mavjud PostgreSQL (PG) yoki Valkey (Redis) asosiy bazasining replikasi sifatida bevosita ulanadi — masofaviy zaxira, faqat o‘qishga mo‘ljallangan tahlil yukini bo‘shatish va inkremental migratsiya uchun. MariaDB va Oracle uchun ekvivalent imkoniyatlar yo‘l xaritasida qolmoqda.
 
-## Protokollarni qo'llab-quvvatlash
+## Protollarni qo'llab-quvvatlash
 
-PostgreSQL va Valkey serverda standart holatda yoqilgan bo'lib, Cargo xususiyat belgilariga ko'ra talab qilinganda kesilishi mumkin. MariaDB va Oracle standart xususiyatlar to'plamiga kirmaydi, ularni ochiq belgilash kerak. Har bir protokol mustaqil portga quloq soladi va kalit fazosining oldidan maxsus ma'lumotlar tarmoqlarini izolyatsiya qiladi, shu orqali bitta instansiya bir necha ish joyini bir-biriga aralashmasdan boshqaradi.
+PostgreSQL va Valkey serverda standart bo‘yicha yoqilgan va Cargo xususiyat bayroqlari orqali talabga ko‘ra qisqartirilishi mumkin. MariaDB va Oracle standart xususiyatlar to‘plamiga kirmaydi va aniq yoqilishi kerak. Har bir protokol o‘z portida tinglaydi va keyspace prefikslari orqali o‘ziga xos ma’lumotlar diapazonini izolyatsiya qiladi, bu esa bitta instansiyaga bir nechta ish maydonlarini xalaqitlarsiz joylashtirish imkonini beradi.
 
-- PostgreSQL (`pg`, standart yoqilgan, standart port `5432`): PostgreSQL 19 protokoli va `pgoutput` asosidagi ikki tomonlama mantiqiy nusxalash.
-- Valkey (`valkey`, standart yoqilgan, standart port `6379`): Valkey 9.2 protokoli (standart RESP2, `HELLO 3` orqali RESP3 ga ko'tariladi), Lua 5.1/funksiyalar (standart RESP2, `setresp(3)` orqali RESP3 yoqiladi) va `PSYNC2`/AOF nusxalash.
-- MariaDB (`mariadb`, standart o'chiq, yo'l xaritasi, standart port `3306`): MariaDB 13.2 protokoli va ikki tomonlama Binlog nusxalash.
-- Oracle (`oracle`, standart o'chiq, yo'l xaritasi, standart port `1521`): [IvorySQL](https://github.com/IvorySQL/IvorySQL) asosidagi semantik, TNS protokoli va mantiqiy o'zgarish oqimi.
+- PostgreSQL (`pg`, standart bo‘yicha yoqilgan, standart port `5432`): PostgreSQL 19 protokoli va `pgoutput` asosidagi ikki tomonlama mantiqiy replikatsiya.
+- Valkey (`valkey`, standart bo‘yicha yoqilgan, standart port `6379`): Valkey 9.2 protokoli (standart bo‘yicha RESP2, `HELLO 3` orqali RESP3 ga yangilanadi), Lua 5.1/funksiyalar (standart bo‘yicha RESP2, `setresp(3)` orqali RESP3 yoqiladi) va `PSYNC2`/AOF replikatsiyasi.
+- MariaDB (`mariadb`, standart bo‘yicha o‘chirilgan, yo‘l xaritasida, standart port `3306`): MariaDB 13.2 protokoli va ikki tomonlama Binlog replikatsiyasi.
+- Oracle (`oracle`, standart bo‘yicha o‘chirilgan, yo‘l xaritasida, standart port `1521`): [IvorySQL](https://github.com/IvorySQL/IvorySQL) asosidagi semantika, TNS protokoli va mantiqiy o‘zgarish oqimlari.
 
-Ochiq manba dasturlar va boshqaruv vositalarining asosiy ish oqimlari bilan mosligini qamrab oluvchi boshidan oxirigacha regression sinovlar, batafsil ma'lumot [compat](https://atomgit.com/anydb/compat) manbaasida.
+Ochiq manbali ilovalar va boshqaruv vositalarining asosiy ish jarayonlari bilan moslikni qamrab olgan boshdan oxirgacha regressiya testlari; batafsil ma'lumot uchun [compat](https://atomgit.com/anydb/compat)ga qarang.
 
-## Nusxa va masofaviy zaxira nusxa olish
+## Replikatsiya & Tashqi joyda zaxira nusxa olish
 
-Har bir protokolning yagona nusxa olish oqimlarini qabul qilish orqali AnyDB nusxa rejimida ma'lumotlarni sinxronlashni amalga oshiradi, bundan tashqari mavjud asosiy baza yoki ilova kodlarini o'zgartirish talab qilinmaydi:
+Har bir protokolning asl replikatsiya oqimlarini qabul qilish orqali AnyDB mavjud asosiy ma'lumotlar bazalarini yoki ilova kodini o'zgartirmasdan replika sifatida ma'lumotlarni sinxronlashtira oladi:
 
-- Geografik tanishni tiklash zaxira nusxasi: ma'lumotlar markazlararo yuqori oqim asosiy bazadagi o'zgarishlar obunachisiga ulanish va ularni birlashtirilgan kalit-qiymat saqlashga doimiy saqlash.
-- Faqat o'qish va hisobot yuklamalarini bo'lish: faqat o'qish savdo so'rovlari, statistika eksporti va zaxira nusxalarni olib kelishni ishlab chiqish, shu orqali manba asosiy bazaga yuklamani kamaytirish.
-- Ikki tomonlama sikllardan himoya va bosqichma-bosqich o'tish: transaksiya manba identifikatorlari orqali nusxa olish sikllarini oldini olish, ko'chirish davridagi ikki tomonlama yozish solishtirish va o'tish mashqlarini qo'llab-quvvatlash.
+- Data markazlari o'rtasida falomdan tiklash zaxira nusxasi: Data markazlar bo'ylab yuqori oqimdagi asosiy ma'lumotlar bazalari o'zgarishlariga obuna bo'ling va ularni birlashtirilgan kalit-qimat saqlagichida doimiy saqlang.
+- Faqat o'qish va hisobot yuklamasini ko'chirish: Manba asosiy bazaga tushayotgan yuklamani kamaytirish uchun faqat o'qish biznes so'rovlarini, statistika eksportlarini va zaxira nusxalarni olishni boshqaring.
+- Ikki tomonlama siklni oldini olish va bosqichma-bosqich o'tkazish: Replikatsiya sikkllarini oldini olish uchun tranzaksiya manba identifikatorlaridan foydalaning; migratsiya paytida ikki tomonlama yozish taqqoslash va o'tkazish sinovlarini qo'llab-quvvatlang.
 
-## Ko'p tenantli arxitektura va boshqaruv
+## Koʻp ijarachilik va boshqaruv
 
-- Tashkilot va ma'lumotlar bazasini ajratish: `u64` tashkilot identifikatori va `u64` ma'lumotlar bazasi identifikatorini qo'llab-quvvatlaydi. Bo'sh tashkilot taxminan 1 KB metadani sarflaydi, ixtisoslashgan qorshoq yoki bo'sh maydon ajratilmaydi.
-- Aloqa jadvali va holatni deqandirish: [hio](https://crates.io/crates/hio) yordamida har yadroga bog'lash va qulaysiz tarmoq hadisa aylanuvchisi. Bo'sqinchi aloqalar holati deqandirilib ushlab turilishi mumkin, bu orqali xotira bazaviy miqdori munosib chegarada ushlab turiladi.
-- To'rt bosqichli timeout boshqaruvi: tashkilot, baza, foydalanuvchi va sessiya darajasidagi eng kichik nolga teng bo'lmagan qiymat timeout cheklovi sifatida olinadi, sekin so'rovlar va uzoq transaksialarga yagona cheklov qo'llanadi.
-- Ist'mol hisoblash va xarajat taqsimoti: tashkilot, baza va foydalanuvchi darajasida real vaqtda o'qish/yozish, hisoblash va saqlash hajmlari statistikasi yuritiladi, bu ko'p tashkiliy tarif tizimini qurishga imkon beradi.
+- Tashkilot va ma'lumotlar bazasi izolatsiyasi: `u64` tashkilot identifikatorlari va `u64` ma'lumotlar bazasi identifikatorlarini qo'llab-quvvatlaydi. Faol bo'lmagan tashkilot taxminan 1 KB metama'lumot sarflaydi va maxsus oqimlar yoki arenalar ajratmaydi.
+- Ulanishni rejalashtirish va holatni quritish: Yadro bo'yicha bog'lanish va qulfsiz tarmoq hodisa aylanmalari [hio](https://crates.io/crates/hio) orqali amalga oshiriladi. Faol bo'lmagan ulanish holati quritib va to'xtatish orqali xotira bazaviy darajasini maqbul chegaralarda saqlash mumkin.
+- To'rt darajali vaqt chegarasi boshqaruvi: Tashkilot, ma'lumotlar bazasi, foydalanuvchi va sessiya darajalaridagi eng kichik nol bo'lmagan qiymat vaqt chegarasining yuqori chegarasi sifatida xizmat qiladi va sekin so'rovlar hamda uzoq davom etadigan tranzaksiyalarga bir xil cheklov qo'yadi.
+- Foydalanishni o'lchash va xarajatlarni taqsimlash: O'qish/yozish, hisoblash va saqlashdan foydalanish har bir tashkilot, ma'lumotlar bazasi va foydalanuvchi bo'yicha real vaqtda kuzatiladi, bu ko'p tashkilotli hisob-kitob tizimlarini osonlashtiradi.
 
-## Ulkan konteynerlar va xitoy tilini so'zga bo'lish
+## Ultra-katta konteynerlar & Xitoy tilida so'z ajratish
 
-- Yuz millionlab konteyner saqlashi: Valkey (Redis)dagi Hash, Set, ZSet, List, Stream va Bitmap konteynerlari versiyalangan bo'lim kalitlarga bo'lib kalit-qiymat saqlashga joylashtiriladi. Katta konteynerlar versiya almashinuvi va asinxron fon tozalash orqali o'chiriladi, bloklashchali navbatlarni uyg'otish esa o'zgarish oqimi va yadro o'rtasidagi xabarlar orqali boshqariladi.
-- Xitoy tilini so'zga bo'lish va to'liq matn qidiruvi: SQL to'liq matn qidiruvi va Valkey Search ikkalasi ham [mcut](https://crates.io/crates/mcut) yordamida xitoy tilini so'zga bo'lish, [lexf](https://crates.io/crates/lexf) yordamida morfologik normallashtirish orqali teskari indeks quradi.
+- Yuz millionlab o'lchamdagi konteyner saqlash: Valkey (Redis) dagi Hash, Set, ZSet, List, Stream va Bitmap konteynerlari versiyalangan sub-kalitlarga ajratiladi va kalit-qimat saqlagichida saqlanadi. Katta konteynerlar versiyani almashtirish va asinxron fon tozalash birgalikda o'chiriladi, to'sib turuvchi navbatlarni uyg'otish esa o'zgarish oqimlari va yadrolararo bildirishnomalar orqali amalga oshiriladi.
+- Xitoy tilida so'z ajratish va butun matnli qidiruv: SQL butun matnli qidiruvi hamda Valkey Search xitoy tilida so'z ajratish uchun [mcut](https://crates.io/crates/mcut), lemmatizatsiya uchun esa [lexf](https://crates.io/crates/lexf) dan foydalanib teskari indekslar yaratadi.
 
-## Yo'l xaritasi: MariaDB va Oracle
+## Yo'l xaritasi: MariaDB & Oracle
 
-Ushbu bosqichda foydalanuvchiga yetkaziladigan qoplamlar PostgreSQL, Valkey va umumiy asosiy komponentlarni o'z ichiga oladi. MariaDB va Oracle protokollari, dialektlari, tizim ko'rinishlari, nusxa olish va moslik to'plamlari hali kod bazasi va regression sinovlar to'sig'ida saqlanib qolgan, lekin standart chiqimda qatnashmaydi:
+Bu bosqichda foydalanuvchiga yo‘naltirilgan yetkazib berish doirasi PostgreSQL, Valkey va birgalikdagi infratuzilmani o‘z ichiga oladi. MariaDB va Oracle uchun protokollar, dialektlar, tizim ko‘rinishlari, replikatsiya va muvofiqlik to‘plamlari kod bazasi hamda regressiya testlari darvozalarida saqlanib qoladi, biroq standart taqsimotga kiritilmaydi:
 
-- `app/srv` va `app/embed` ning standart Cargo xususiyatlari faqat `pg`, `valkey`, `builtin_all` va `pg_abi` ni o'z ichiga oladi; MariaDB yoki Oracle ni qurish uchun `mariadb` yoki `oracle` xususiyatini ochiq yoqish talab qilinadi.
-- Konteyner va lokal ishlab chiqish sozlamalari `mariadb.enabled` va `oracle.enabled` ni standart tartibda `false` deb belgilaydi; maxsus integratsiya sozlamalari ularni qayta yoqish mumkin.
-- Aloqali vazifa kartalari `issue/next/` papkasida joylashgan, moslik to'plami, boshqaruv, nusxa olish, ekotizim ilovalari va unumdorlik kabi toifalarga bo'lingan. Joriy asosiy tarmoqda ularga paralel ishlab chiqish kanallari hali ajratilmagan.
-- `./test.sh` va `./sh/clippy.sh` hali ham `--all-features` dan foydalanadi, shu sababli ikkala dvigatel uchun mavjud sinovlar regression sinov to'sig'i sifatida saqlanib qoladi, joriy qabul qilish maqsadi emas.
+- `app/srv` va `app/embed` uchun standart Cargo xususiyatlari faqat `pg`, `valkey`, `builtin_all` va `pg_abi`ni o‘z ichiga oladi; MariaDB yoki Oracle’ni yig‘ish uchun `mariadb` yoki `oracle` xususiyatini aniq faollashtirish talab etiladi.
+- Konteyner va mahalliy ishlab chiqish konfiguratsiyalarida `mariadb.enabled` va `oracle.enabled` standart holatda `false` ga sozlangan; maxsus integratsiya profillari ularni qayta faollashtirishi mumkin.
+- Tegishli vazifa kartalari `issue/next/` ostida joylashgan bo‘lib, muvofiqlik to‘plamlari, boshqaruv, replikatsiya, ekotizim ilovalari va samara kabi toifalarga guruhlangan. Joriy asosiy yo‘nalishda ularga parallel ishlab chiqish yo‘nalishlari tayinlanmagan.
+- `./test.sh` va `./sh/clippy.sh` hali ham `--all-features` dan foydalanadi, shu sababli har ikkala mexanizm uchun mavjud testlar hozirgi qabul mezonlari o‘rniga regressiya testlari darvozalari sifatida saqlanib qoladi.
 
-Ularni qayta yoqish uchun avval PostgreSQL, Valkey va umumiy asosiy komponentlarning P0/P1 to'plam vazifalarini yakunlash, kamida bitta takrorlanadigan haqiqiy ilova qabul qilish yo'lini taqdim etish va ularning umumiy ijrochi yoki protokol yo'lini qayta band qilmayotganligini tasdiqlash talab qilinadi.
+Ular qayta faollashtirilishi uchun avval PostgreSQL, Valkey va birgalikdagi infratuzilma uchun P0/P1 backlog elementlari bajarilishi, kamida bitta takrorlanadigan haqiqiy ilova qabul yo‘li taqdim etilishi hamda ularning yana birgalikdagi ijrochilar yoki protokol yo‘llari uchun raqobatlashmasligi tasdiqlanishi kerak.
 
 ## Modul tuzilishi
 
-- `core/`: protokoldan mustaqil asosiy turlar, arifmetik kodlash, qoralama serializatsiyasi, to'liq qidiruv asosiy tuzilishi va vektorlashtirilgan ifodani baholash.
-- `net/`: protokollar orasida umumiy tarmoq primitivlari va quloq solgichlar to'plami.
-- `kv/`: birlashtirilgan saqlash interfeysi (`spi`), zich formatlar, mahalliy LSM dvigateli, MVCC tranzaksiyalar, shuntlash marshruti, RPC va asinxron siqish.
-- `engine/`: katalog metadatalari, AutoID, indekslar, tranzaksiya saqlashi, onlayn DDL, partitsiyalash, to'liq qidiruv, tashkilotlar katalogi, foydalanishni o'lchash va o'zgarishlarni qamrab olish.
-- `sql/`: SQL dialektlari, o'rta ifodalash, rejalashtirish optimallashtirishi, ijrochi, virtual makina va trigerlar.
-- `db/pg/`: PostgreSQL protokoli, tahlil, bog'lash, tarmoq ulanishi, dvigatel, tizim ko'rinishlari va mantiqiy nusxalash.
-- `db/valkey/`: Valkey protokoli, saqlash, server, nusxalash, navbatar, Lua, JSON va qidiruv.
-- `db/mariadb/`, `db/oracle/`: yo'l xaritasidagi MariaDB va Oracle protokollari va amallari.
-- `plugin/`: qurilgan kengaytirish qo'shimchalari va PG C ABI moslagichi.
-- `app/`: kirilgan runtime, xizmat demoni, boshqaruv interfeysi va buyruq qatori vositalari.
-- `dev/`: sinov o'rninbosarlari va rivojlantirish yordamchi runtime.
-- `tests/`: asosiy moslik baholari va uchdan uchqa tekshiruv test holatlari.
+- `core/`: Protokoldan mustaqil elementar turlar, arifmetik kodlash, korrelyatsiya serializatsiyasi, to‘liq matn infratuzilmasi va vektorlangan ifodalar baholash.
+- `net/`: Protokollar bo‘ylab birgalikdagi tarmoq elementarlari va tinglovchi yig‘ish.
+- `kv/`: Birlashtirilgan saqlash interfeysi (`spi`), kompakt formatlar, mahalliy LSM mexanizmi, MVCC tranzaksiyalari, shard yo‘naltirish, RPC va asinxron siqish.
+- `engine/`: Katalog metama’lumotlari, AutoID, indekslar, tranzaksiyaviy saqlash, onlayn DDL, bo‘linish, to‘liq matn qidiruvi, tashkilot katalogi, foydalanishni o‘lchash va o‘zgarishlarni qayd etish.
+- `sql/`: SQL dialektlari, oraliq ifodalar, rejalarni optimallashtirish, ijrochi, virtual mashina va triggernlar.
+- `db/pg/`: PostgreSQL protokoli, tahlil qilish, bog‘lash, tarmoqqa kirish, mexanizm, tizim ko‘rinishlari va mantiqiy replikatsiya.
+- `db/valkey/`: Valkey protokoli, saqlash, server, replikatsiya, navbatlar, Lua, JSON va qidiruv.
+- `db/mariadb/`, `db/oracle/`: MariaDB va Oracle protokollari hamda amalga oshirishlari yo‘l xaritasida.
+- `plugin/`: Ichki kengaytma plaginlari va PG C ABI-muvofiqlashtirilgan adapterlar.
+- `app/`: Ichki ishlatiladigan vaqt, xizmat demonlari, boshqaruv interfeyslari va komanda chizig‘i vositalari.
+- `dev/`: Test stublari va ishlab chiqish yordamchi runtime'lari.
+- `tests/`: Asosiy moslikni baholash va boshdan oxirigacha tekshirish test holatlari.
 
-## Konteyner yordamida tezkor boshlanish
+## Konteynerlar bilan tezkor boshlash
 
-Mustaqil [AnyDB konteyner deploy ombori](https://github.com/anydb-run/docker)ni klonlang, bitta tugma bosish orqali mahalliy yagona yuz yoki boshqaruv pultini o'z ichiga olgan rivojlantirish muhitini ishga tushiring:
+Mustaqil [AnyDB konteyner joylashtirish repozitoriyasini](https://github.com/anydb-run/docker) klonlab, bitta buyruq bilan mahalliy bir tugunli yoki o‘rnatilgan konsolli ishlab chiqish muhitini ishga tushiring:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimal yagona yuz xizmati (ma'lumotlar doimiy saqlash ./data/anydb ga biriktiriladi)
+# Minimal bir tugunli xizmat (ma’lumotlar ./data/anydb ga saqlanadi)
 ./up.js
 
-# Yoki bitta tugma bosish orqali mahalliy rivojlantirish muhitini ishga tushirish, bu muhit parolsiz pgAdmin 4, phpMyAdmin va DbGate boshqaruv pultlarini o'z ichiga oladi
+# Yoki parolsiz pgAdmin 4, phpMyAdmin va DbGate konsollarini o‘z ichiga olgan bir bosishli mahalliy ishlab chiqish muhitini ishga tushiring
 ./dev.js
 ```
 
-Xitoy Qit’asidagi tarmoq uchun AtomGit manzili `https://atomgit.com/anydb/docker.git` dan foydalanish mumkin; sozlash variantlari va parametrlar haqida qo‘shimcha ma’lumotni [docker](https://atomgit.com/anydb/docker) sahifasidan ko‘ring.
+Xitoy materigidagi tarmoqlar uchun o‘rniga AtomGit manzili `https://atomgit.com/anydb/docker.git` dan foydalanishingiz mumkin; konfiguratsiya variantlari va parametrlar haqida ko‘proq ma’lumot uchun [docker](https://atomgit.com/anydb/docker) sahifasiga qarang.
 
-## Qurish va ishga tushirish
+## Yig'ish va ishga tushirish
 
 ```bash
 ./init.sh
@@ -102,9 +102,9 @@ target/debug/anydbd --config anydb.nt
 ./sh/clippy.sh
 ```
 
-### Sinovlarni ishga tushirish
+### Testlarni ishga tushirish
 
-Omborning ildiz katalogida `./test.sh` ni ishga tushiring: barcha funksiyalar faollashtiriladi, odatiy sinovlar bajariladi va muvaffaqiyatsiz natijalar umumlashtiriladi. Ishlab chiqishda `-p` yordamida paketni, `--test` yordamida sinov guruhini tanlang, shunda aloqasiz sinovlar kompilyatsiya qilinmaydi. Oxirida sinov holati nomining qisqa fragmentini ham qo‘shish mumkin.
+Repozitoriy ildizida `./test.sh` ni ishga tushirib, barcha funksiyalarni yoqing, muntazam testlarni bajaring va muvaffaqiyatsizliklarni umumlashtiring. Ishlab chiqishda `-p` bilan paketlarni, `--test` bilan test guruhlarini tanlang, aloqador bo‘lmagan testlarni kompilyatsiya qilishdan saqlaning. Oxiriga test holati nomining bir qismini qo‘shishingiz mumkin.
 
 ```bash
 ./test.sh -p anydb_org --test directory
@@ -112,13 +112,13 @@ Omborning ildiz katalogida `./test.sh` ni ishga tushiring: barcha funksiyalar fa
 ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
 ```
 
-Valkey’ning huquqlar, buyruqlar, tarmoq, pipeline va saqlash sinov holatlari mos ravishda `access`, `command`, `network`, `pipeline` va `storage` kataloglarida joylashgan. Yangi sinov holatlarini tegishli katalogga joylang va `main.rs` da modulni ro‘yxatdan o‘tkazing. Mustaqil global alokat qiluvchini talab qiladigan sinovlar alohida kompilyatsiya qilinadi.
+Valkey’ning ruxsat, buyruq, tarmoq, pipeline va saqlash test holatlari mos ravishda `access`, `command`, `network`, `pipeline` va `storage` ostida joylashgan. Yangi test holatlarini tegishli katalogga joylang va modulni `main.rs` da ro‘yxatdan o‘tkazing. Mustaqil global allokatorni talab qiladigan testlar alohida kompilyatsiya qilinishi kerak.
 
-Boshqaruv interfeysining alohida ish makoni mavjud; mahalliy huquqlar va foydalanish hajmini o‘qish-yozishni tekshirish uchun `./app/admin/test.sh` ni ishga tushiring. `--all` bayrog‘ini qo‘shish haqiqiy ma’lumotlar omborini, hisoblash guruhini va hisob-kitob jarayonlarini bir vaqtning o‘zida tekshirish imkonini beradi; bunda avval `anydbd` ni qurish kerak.
+Boshqaruv interfeysining o‘z ish maydoni bor; mahalliy ruxsatlar va foydalanishning o‘qish/yozishini tekshirish uchun `./app/admin/test.sh` ni ishga tushiring. `--all` qo‘shilishi haqiqiy ma’lumotlar bazasini yaratish, hisoblash guruhlari va o‘lchash ish jarayonlarini ham tekshiradi, lekin avval `anydbd` ni yig‘ishingiz kerak.
 
-### Sozlash
+### Konfiguratsiya
 
-Sozlash fayllari [NestedText](https://nestedtext.org/) formatida yoziladi va [serde_nt](https://crates.io/crates/serde_nt) yordamida tahlil qilinadi:
+Konfiguratsiya fayllari [NestedText](https://nestedtext.org/) formatidan foydalanadi va ular [serde_nt](https://crates.io/crates/serde_nt) orqali tahlil qilinadi:
 
 ```nt
 keyspace_prefix: anydb
@@ -141,32 +141,32 @@ valkey:
   inline_value_max_byte: 1024
 ```
 
-- `keyspace_prefix`: dvigatellar orasida umumiy kalit fazosining oldidan.
-- `node_id`: global mustaqil yuz raqami.
-- `auto_create_keyspace`: kalit fazosi mavjud bo'lmasa, avtomatik yaratiladimi.
-- `worker_core_cnt`: ishlaydigan yadro soni. Tizim CDC va GC uchun qo‘shimcha bitta infratuzilma yadrosini avtomatik ajratadi.
-- `admin_listen`: boshqaruv interfeysi va monitoring ko‘rsatkichlari tinglanadigan manzil.
-- `default_org_timeout`: yangi yaratilgan tashkilot uchun standart kechikish shabloni; birlik — millisoniya (`0` cheklov yo‘qligini bildiradi).
-- `tls_mode`: uzatish xavfsizligi rejimi; `disabled`, `allow` va `require` qo‘llab-quvvatlanadi. Oxirgi ikkita rejim uchun `tls_cert` va `tls_key` ham birgalikda sozlanishi kerak.
-- `pg`、`mariadb`、`oracle`、`valkey`: har bir mexanizm uchun alohida sozlash bo‘limlari; `enabled` tinglashni yoqish/o‘chirishni boshqaradi, `plain_listen` esa shifrlanmagan tinglash manzilini sozlaydi.
-- `valkey.inline_value_max_byte`: qiymatni ichiga joylab saqlashning maksimal hajmi; bundan oshsa, qiymat bo‘laklangan yo‘lga o‘tkaziladi.
+- `keyspace_prefix`: Barcha motorlar bo‘ylab umumiy keyspace prefiksi.
+- `node_id`: Global miqyosda yagona tugun identifikatori.
+- `auto_create_keyspace`: Keyspace mavjud bo‘lmasa, uni avtomatik yaratish kerakmi.
+- `worker_core_cnt`: Ishchi yadrolar soni. Tizim CDC va GC uchun qo‘shimcha infratuzilma yadrosini avtomatik ajratadi.
+- `admin_listen`: Boshqaruv interfeysi va monitoring metrikalari uchun tinglash manzili.
+- `default_org_timeout`: Yangi yaratilgan tashkilotlar uchun standart vaqt cheklovi shabloni, millisekundlarda (`0` cheksiz degani).
+- `tls_mode`: Transport xavfsizligi rejimi; `disabled`, `allow` va `require` rejimlarini qo‘llab-quvvatlaydi, so‘nggi ikkalasi esa `tls_cert` va `tls_key`ning ikkalasini ham sozlashni talab qiladi.
+- `pg`, `mariadb`, `oracle`, `valkey`: Har bir mexanizm uchun mustaqil sozlash bo‘limlari; `enabled` tinglovchining yoqilganligini boshqaradi, `plain_listen` esa oddiy matnli tinglash manzilini sozlaydi.
+- `valkey.inline_value_max_byte`: Qiymatlarni ichki joylashtirish uchun maksimal hajm; bu chegaradan oshgan qiymatlar bo‘laklangan yo‘lga o‘tkaziladi.
 
-## Oldindan kompilyatsiya qilingan chiqarishlar va platformalararo yig‘ish
+## Oldindan kompilyatsiya qilingan chiqarishlar va platformalararo yig‘ishlar
 
-`pg-v*` tegi har safar push qilinganda, ish jarayoni Linux konteynerida Linux, macOS va Windows (MSVC) uchun oltita maqsad bo‘yicha chiqarish paketlarini (`anydb.pg-<os>-<arch>.tar.zst` hamda `SHA256SUMS.txt`) bir vaqtning o‘zida yig‘adi va ularni GitHub Releases'ga joylaydi.
+`pg-v*` tegi yuborilgan har safar, ish jarayoni Linux konteynerida Linux, macOS va Windows (MSVC) bo‘ylab oltita maqsad uchun chiqarish paketlarini bir vaqtning o‘zida yig‘adi (`anydb.pg-<os>-<arch>.tar.zst` va `SHA256SUMS.txt`) va ularni GitHub Releases’ga joylaydi.
 
-Mahalliy oldindan sinovdan o‘tkazish, yig‘ish, tekshirish va bir bosqichda chiqarish jarayoni:
+Mahalliy dry-run yig‘ish, tekshirish va bir bosishli chiqarish jarayoni:
 
 ```bash
-# Mahalliy Docker orqali barcha maqsadlar uchun chet platformaga kompilyatsiya qilish va tekshirish (standartda ci/env/local.env konteyner manbasi ishlatiladi)
+# Docker yordamida barcha maqsadlarni mahalliy ravishda platformalararo kompilyatsiya qilish va tekshirish (standart bo‘yicha ci/env/local.env mirror manbasidan foydalanadi)
 bun ./ci/tool/build.js
 bun ./ci/tool/verify.js
 
-# Bir bosqichli chiqarishni oldindan ko‘rish yoki bajarish (VERSION'ni yangilash, commit qilish, teg qo‘yish va SSH orqali GitHub'ga push qilish)
+# Bir bosishli chiqarishni oldindan ko‘rish yoki bajarish (VERSION’ni yangilang, commit qiling, teg qo‘ying va SSH orqali GitHub’ga push qiling)
 ./dist.js --dry-run
 ./dist.js
 ```
 
-Qatlamli muhit o‘zgaruvchilari (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), muntazam konteyner yangilanishlari va ish jarayoni skriptlari haqidagi tushuntirishlar [Platformalararo chiqarish va uzluksiz integratsiya](https://atomgit.com/anydb/anydb/blob/main/ci/README.md) sahifasida keltirilgan.
+Qatlamli muhit o‘zgaruvchilari (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), rejalashtirilgan tasvir yangilanishlari va ish jarayoni skriptlari hujjatlari uchun [Platformalararo chiqarish va uzluksiz integratsiya](https://atomgit.com/anydb/anydb/blob/main/ci/README.md) ga qarang.
 
-Samaradorlik va yuklama sinovlari hamda taqqoslash natijalari haqida [bench](https://atomgit.com/anydb/bench) sahifasidan ko‘ring.
+Unumdorlik stress sinovi va taqqoslash natijalari uchun [bench](https://atomgit.com/anydb/bench) ga qarang.

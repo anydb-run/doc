@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` on anydb:n yhteinen komentorivialuulija: se on sekä PostgreSQL v3:lle tarkoitettu puhtaan Rustin interaktiivinen asiakasohjelma että organisaatioille, tietokannoille, rooleille, kopiointiin ja laskutukseen kattava ylläpityökalu. Binääri nimetään `anydb`, crate nimetään `anydb_cli`, ja riippuvuutta `app/embed`:stä vältetään tarkoituksella, jotta se voidaan kääntää rinnakkain upotetun moottorin kanssa.
+`anydb` on anydb:n yhtenäinen komentorivilyöntäportaali: se on sekä PostgreSQL v3:lle tarkoitettu puhdas Rustilla toteutettu interaktiivinen asiakasohjelma että ylläpitoalusta, joka kattaa organisaatiot, tietokannat, roolit, replikoinnin ja laskutuksen. Binääri on nimeltään `anydb`, crate on nimeltään `anydb_cli`, ja riippuvuutta `app/embed`:stä on vältetty tarkoituksellisesti, jotta se voidaan koota rinnakkain upotetun moottorin kanssa.
 
-Protokollakerros käyttää suoraan [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net):n kehysmuotoa ja TLS-siirtoa sekä [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto):n käynnistyspaketteja, SCRAM-SHA-256:ta, `RowDescription`- ja `DataRow`-merkistysmenetelmiä. Avainavaruudet ja terveydentarkistuskomennot toimivat PD HTTP API v2:ta kautta ilman TiKV-asiakasajon käynnistämistä.
+Protokollakerros käyttää suoraan [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) -osion ruutumuotoa ja TLS-siirtoa sekä [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) -osion käynnistyspaketin, SCRAM-SHA-256:n, `RowDescription`in ja `DataRow`in koodauksen ja dekoodauksen.
 
 ## Ominaisuudet
 
-- Yksiydellisessä `hio`-ajonaikaisessa yhteydet, TLS ja PD HTTP-pyyynnöt käsitellään kyseisellä ytimellä, eikä tilaa jaeta säieteiden välillä.
+- Yhdessä ytimessä ajettavassa `hio`-ajoympäristössä yhteydet ja TLS-kätensuodot käsitellään kyseisellä ytimellä, eikä tilaa jaeta säikeiden välillä.
 - `clap_args` hoitaa komentorivin jäsennyksen ja tukee `--version` / `--help`-valitsimien automaattista toimittamista; jokaisella alikomennotalla on oma ohjelmasivu.
 - `serde_nt` käytetään NestedText-asetusten lukemiseen; etusija on kiinteä: komentorivi > ympäristömuuttujat > `.nt`-tiedosto > oletusarvot.
 - Tunnistautuminen tukee selkeää tekstiä, MD5:tä ja SCRAM-SHA-256:ta (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Voit myös ajaa suoraan:
+Voit myös suorittaa suoraan:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Globaalit vaihtoehdot
 
-| Vaihtoehto | Kuvaus |
-| --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd-osoite, oletusarvo `127.0.0.1` |
-| `--port <PORT>` | Portti, oletusarvo `5432` |
-| `--user <USER>` | Kirjautumisrooli, voidaan kirjoittaa muodossa `role@org` |
-| `--password <PASSWORD>` | Salasana; jos ei ole määritetty, lukee `PGPASSWORD`:n |
-| `--database <DATABASE>` | Kohdetietokanta |
-| `--org <ORG>` | Istunnon organisaatio; sen etusija on korkeampi kuin `role@org`:n organisaatiolla |
-| `--keyspace-prefix <PREFIX>` | API v2:n avainavaruuden etuliite, oletus `anydb` |
-| `--pd <PD>` | PD HTTP-osoite, oletusarvo `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Pakottaa selkeän tekstin siirto, ohittaa `sslmode`:n |
-| `--format <FORMAT>` | `table`, `json`, `csv`; oletus `table` |
-| `--config <PATH>` | Lukee `.nt`-konfiguraatiotiedoston |
+- `--host <HOST>`: PostgreSQL / anydbd -osoite, oletusarvo `127.0.0.1`
+- `--port <PORT>`: portti, oletusarvo `5432`
+- `--user <USER>`: kirjautumisrooli, joka voi olla muodossa `role@org`
+- `--password <PASSWORD>`: salasana; jos sitä ei ole annettu, luetaan `PGPASSWORD`
+- `--database <DATABASE>`: kohdetietokanta
+- `--org <ORG>`: istunnon organisaatio; sillä on suurempi etusija kuin organisaatioilla osoitteessa `role@org`
+- `--keyspace-prefix <PREFIX>`: kaikkien moottorien yhteinen avainavaruuden etuliite, oletusarvo `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: pakottaa salaamattoman siirron käytön ja ohittaa `sslmode`-asetuksen
+- `--format <FORMAT>`: `table`, `json`, `csv`; oletusarvo `table`
+- `--config <PATH>`: lukee `.nt`-määritystiedoston
 
-Tarkasti määritetty `--keyspace-prefix` siirretään anydbd:lle käynnistysargumenttina `keyspace`, ja sitä käytetään myös `keyspace` / `doctor`-alikomennoissa PD API v2:een pääsyyn.
+Nimenomaisesti annettu `--keyspace-prefix` välitetään anydbd:lle `keyspace`-käynnistysparametrina.
 
 Kirjautumisreititys on `pg/server`:n kanssa yhdenmukainen:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` voi toistua. Interaktiivisessa tilassa lausekkeet päättyvät `;`:llä, ja `\q`, `quit` tai `exit` päättää istunnon. `RowDescription` ja `DataRow` jäsennellään protokollakerroksessa suoraan; taulukkotila kerää rivit leveyksien laskemiseksi; CSV / JSON -muodot ovat tuettuja.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` suorittaa oletuksena vain latauksen; jos avainavaruutta ei ole olemassa, `--auto-create` lähettää `POST /pd/api/v2/keyspaces`-pyynnön. Kun tila ei ole `ENABLED`, `state` palauttaa nollasta poikkeavan poistokoodin.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Tarkistetaan peräkkäin PD:n versio, API v2:n avainavaruuden tila, alueiden (Region) määrä, Store-luettelo (jos PD tarjoaa `slow_score`-arvon, se tarkistetaan myöskin) sekä PostgreSQL-portin selkokielinen yhteys ja `SSLRequest`-vastaus. Jos PD:n, TiKV:n (alueiden määrä tai Store-tila) tai PostgreSQL-tutkanta epäonnistuu, avainavaruus puuttuu tai on poistettu käytöstä, Store on offline-tilassa / tombstoned, tai `slow_score` on yli 1, ohjelma palauttaa nollasta poikkeavan poistumiskoodin; täydellinen diagnostiikkatulos luodaan silti.
+Raportoi määritetty avainavaruuden etuliite ja valittu moottori (`--engine`) sekä tarkista PostgreSQL-portin salaamaton yhteys ja `SSLRequest`-vastaus, kun `pg` on käytössä. Jos `--engine`-arvo on virheellinen, PostgreSQL-tunnistus epäonnistuu tai aikakatkaisu ylittyy, tai TLS vaaditaan mutta hylätään, palautetaan nollasta poikkeava poistumiskoodi; täydellinen diagnostiikkatuloste luodaan silti.
 
 ## TLS-lisätiedot
 
@@ -176,8 +161,8 @@ Tarkistetaan peräkkäin PD:n versio, API v2:n avainavaruuden tila, alueiden (Re
 
 ## Tunnustetut rajoitukset
 
-- `repl slot-status` näyttää `pg_replication_slots`-taulun alkuperäisen LSN:n; `pgoutput`- ja TiKV:n `ResolvedTs`-ratkaisun päästä päähän -viiveen mittaaminen edellyttää suoraa yhteyttä TiKV/CDC-ajonaikaympäristöön, mutta tämä CLI ei muodosta tällaista yhteyttä.
-- `doctor` raportoi PD:n, avainavaruuden, alueiden kokonaismäärän, Store-terveyden (mukaan lukien PD:n tarjoama `slow_score`) ja PG-portin saavutettavuuden; taulutason alueiden jakautuminen ja kuumien pisteiden havaitseminen edellyttävät lisä-PD-tilastorajapintoja.
+- `repl slot-status` palauttaa `pg_replication_slots`-tietueen alkuperäisen LSN-arvon; `pgoutput`in ja replikoinnin vesimerkin päästä päähän -viive vaatii suoraa kyselyä palvelimen replikoinnin ajonaikaisten tietojen avulla.
+- `doctor` tarkistaa solujen saavutettavuuden, TLS-neuvottelun ja moottorin kytkentämääritykset, mutta ei tarjoa tietoa taulutasoisten lohkojen jakautumisesta.
 
 ## Testit
 
@@ -191,4 +176,4 @@ Testien kattavuus:
 - SQL:n generointi, keston analysointi, JSON/CSV-muotoilu ja hajautuslohkojen logiikka.
 - `pg/net`-kuuntelijan varaan rakennettu kevyt PG Wire -simulaatiovastain: tukee selkokielistä ja SCRAM-SHA-256-tunnistautumista, `shell -c`-komentoja, `billing current`-kyselyitä, `org create`-DDL-komentojen läpivientiä sekä virhekoodin `42501` läpivientiä.
 - `sslmode=allow` muodostaa selkokielisen yhteyden torjumisen jälkeen virhekoodilla `28000` uuden yhteyden ja päivittää sen TLS:ään; vaikka `hash_page`-virhe ilmenee, yhteys voidaan edelleen käyttää uudelleen.
-- Simuloidaan PD- ja PG-päätteitä, jotta voidaan varmistaa, että `doctor` palauttaa nollasta poikkeavan poistumiskoodin, kun Store on offline-tilassa tai ylikuormitettu, alueiden lukumäärä puuttuu, tai vaadittu TLS torjutaan.
+- Simuloi PostgreSQL TCP- ja `SSLRequest`-päätepisteet ja varmista, palauttaako `doctor` nollasta poikkeavan poistumiskoodin, kun portti on epäsaaavutettavissa tai vaadittu TLS hylätään.

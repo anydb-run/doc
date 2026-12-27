@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` estas la unuigita komandlinia enirejo de anydb: ĝi estas ne nur pura Rusta interaktiva kliento por PostgreSQL v3, sed ankaŭ kompreza operacia ilo por organizoj, datumbazoj, roloj, kopiado kaj fakturado. La binaria dosiero nomiĝas `anydb`, la crate nomiĝas `anydb_cli`, kaj ĝi intencite evitas dependecon de `app/embed`, por ebligi paralelan konstruadon kun enmetita inĝeno.
+`anydb` estas la unuigita komandlinia enirejo de anydb: ĝi estas kaj pura Rusta interaga kliento por PostgreSQL v3, kaj funkciiga ilo por organizoj, databazoj, roloj, reprenado kaj fakturado. La binara dosiero nomiĝas `anydb`, la crate nomiĝas `anydb_cli`, kaj oni intence evitas dependi de `app/embed`, por ke ĝi povu esti konstruita paralele kun la enkonstruita motoro.
 
-La protokola nivelo reuzas rekte la kadrigan formaton kaj TLS-transiron el [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), kiel ankaŭ la kodadon/dekodadon de lanĉpaketoj, SCRAM-SHA-256, `RowDescription` kaj `DataRow` el [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). La klajspacaj kaj sanaspegulaj komandoj aliras tra la PD HTTP API v2, sen devigo lanĉi TiKV-klientan funkciadon.
+La protokola tavolo rekte reuzas la kadran formaton kaj TLS-transsendon el [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), kaj ankaŭ la kodadon/malkodadon de la starta pakaĵo, SCRAM-SHA-256, `RowDescription` kaj `DataRow` el [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Funkciaĵoj
 
-- Sub la ununuka `hio`-funkcia medio, konektoj, TLS kaj PD HTTP-petoj ĉiuj traktatas sur la aktuala nuko; inter la fadenoj ne dividatas stato.
+- Sub unukerna `hio`-tempoekzekuto, kaj la konekto kaj la TLS-manosako estas prilaborataj sur la nuna kerno, sen ke diversaj fadenoj kundividu staton.
 - `clap_args` respondecas pri la komandlinia analizo kaj aŭtomate provizas `--version` / `--help`; ĉiu subkomando havas sian propran helpopaĝon.
 - `serde_nt` uzatas por legi NestedText-konfigurojn; la prioritato fiksas: komandlinio > ĉirkaŭa variablo > `.nt`-dosiero > defaŭlto.
 - Aŭtentigo subtenas malĉifritan, MD5 kaj SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Vi ankaŭ povas ruli ĝin rekte:
+Oni ankaŭ povas rekte ruli:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Globalaj Opcioj
 
-| Opcio | Priskribo |
-| --- | --- |
-| `--host <HOST>` | Adreso de PostgreSQL / anydbd, defaŭlte `127.0.0.1` |
-| `--port <PORT>` | Porto, defaŭlte `5432` |
-| `--user <USER>` | ensalona rolo, skribebla en `role@org`-formo |
-| `--password <PASSWORD>` | pasvorto; se ne provizita, oni legas `PGPASSWORD` |
-| `--database <DATABASE>` | Cella datumbazo |
-| `--org <ORG>` | sesia organizaĵo; ĝia prioritato superas tiun en `role@org` |
-| `--keyspace-prefix <PREFIX>` | klajspaca antaŭsufikso por API v2, defaŭlte `anydb` |
-| `--pd <PD>` | PD HTTP-adreso, defaŭlte `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | fortas malĉifritan transporton, ignoras `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; defaŭlte `table` |
-| `--config <PATH>` | Legas `.nt`-agorddosieron |
+- `--host <HOST>`: adreso de PostgreSQL / anydbd, defaŭlte `127.0.0.1`
+- `--port <PORT>`: haveno, defaŭlte `5432`
+- `--user <USER>`: ensaluta rolo, skribebla en la formo `role@org`
+- `--password <PASSWORD>`: pasvorto; se ĝi ne estas donita, oni legas `PGPASSWORD`
+- `--database <DATABASE>`: cel-databazo
+- `--org <ORG>`: sesia organizo; ĝi havas pli altan prioritaton ol la organizo en `role@org`
+- `--keyspace-prefix <PREFIX>`: komuna ŝlosilspaca prefikso por ĉiuj motoroj, defaŭlte `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: devigas uzi neĉifritan transsendon kaj ignoras `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; defaŭlte `table`
+- `--config <PATH>`: legas la agorddosieron `.nt`
 
-Eksplicite provizita `--keyspace-prefix` transdonatas kiel lanĉparametro `keyspace` al anydbd, kaj samtempe servas por la subkomandoj `keyspace` / `doctor` aliri PD API v2.
+La eksplicite donita `--keyspace-prefix` estas transdonita al anydbd kiel la starta parametro `keyspace`.
 
 La ensalona trasekvo konformas al `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` povas repete uzi. En interakta reĝimo, frazoj finiĝas per `;`, kaj `\q`, `quit` aŭ `exit` povas fini la sesion. `RowDescription` kaj `DataRow` analiziĝas rekte de la protokola nivelo; la tabula reĝimo kolektas liniojn por kalkuli kolumnarĝon; CSV / JSON-formatoj ankaŭ subtenatas.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` defaŭlte nur plenumas ŝarĝadon; se la klajspaco ne ekzistas, oni aldonu `--auto-create` por sendi `POST /pd/api/v2/keyspaces`-peton. Kiam la stato ne estas `ENABLED`, `state` revenas per nelzero elira kodo.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Sinsekve kontrolu la version de PD, la staton de la API v2 ŝlosilspaco, la nombron de Regionoj, la liston de Store-oj (se PD disponigas `slow_score`, kontrolu ankaŭ ĝin), kaj la klar-tekсан konekton kaj la respondon `SSLRequest` ĉe la PostgreSQL-pordo. Se la detekto de PD, TiKV (la nombro de Regionoj aŭ la stato de Store-oj) aŭ PostgreSQL malsukcesas, aŭ se la ŝlosilspaco mankas aŭ estas malŝaltita, se Store-oj estas senretaj aŭ tombigitaj, aŭ se `slow_score` superas 1, la programo redonas nenulan elirĉifron; tamen la kompleta diagnoza eligo estas generata.
+Raportas la agorditan ŝlosilspacan prefikson kaj la elektitan motoron (`--engine`), kaj kiam `pg` estas aktivigita, kontrolas la neĉifritan konekteblecon al la PostgreSQL-haveno kaj la respondon de `SSLRequest`. Se `--engine` havas nevalidan valoron, la detekto de PostgreSQL malsukcesas aŭ elĉerpas la tempolimon, aŭ la postulata TLS estas rifuzita, oni returnas nenulan elir-kodon; tamen la kompleta diagnoza eligo ankoraŭ estas generata.
 
 ## Notoj pri TLS
 
@@ -176,8 +161,8 @@ Sinsekve kontrolu la version de PD, la staton de la API v2 ŝlosilspaco, la nomb
 
 ## Konataj limigoj
 
-- `repl slot-status` elmontras la originan LSN el `pg_replication_slots`; la fino-al-fina prokrasto de `pgoutput` kaj la `ResolvedTs` de TiKV postulas rektan konekton al la TiKV/CDC-runtimo, kion ĉi tiu CLI ne starigas.
-- `doctor` raportas la staton de PD, la ŝlosilspacoj, la totalan nombron de Regionoj, la sanstaton de Store-oj (inkluzive de `slow_score` provizita de PD) kaj la atingeblecon de la PG-pordo; la tabloloka Regiona distribuo kaj la varmpunktodetekto postulas pliajn statistikajn interfacojn de PD.
+- `repl slot-status` elmontras la originan LSN el `pg_replication_slots`; la fin-al-fina prokrasto inter `pgoutput` kaj la reprennivelo devas esti kontrolita rekte per demandado al la repren-tempoekzekuto de la servilo.
+- `doctor` kontrolas la atingeblecon de nodoj, la TLS-negociadon kaj la agordojn de motorŝaltiloj, sed ne liveras informojn pri la distribuo de tabelaj fragmentoj.
 
 ## Testoj
 
@@ -191,4 +176,4 @@ Testa kovro:
 - Generado de SQL, analizo daŭrojn, formatado de JSON/CSV kaj logiko de hasa dividado.
 - Malpeza PG Wire-simula respondilo konstruita sur la `pg/net`-aŭskultilo: ĝi subtenas klar-tekсан kaj SCRAM-SHA-256-aŭtentigon, `shell -c`, DDL-travirebon de `billing current` kaj `org create`, kaj travirebon de `42501`.
 - Kiam `sslmode=allow` estas uzata, post kiam la klar-tekса konekto estas rifuzita pro la eraro `28000`, ĝi rekonectiĝas kaj suprengradigas al TLS; eĉ se okazas la eraro `hash_page`, la konekto restas refaruzata.
-- Simulu la finpunktojn de PD kaj PG por kontroli, ĉu `doctor` redonas nenulan elirĉifron kiam Store-oj estas senretaj aŭ troŝarĝitaj, kiam mankas la Regionnombro, aŭ kiam la bezonata TLS estas rifuzita.
+- Simulas PostgreSQL-TCP- kaj `SSLRequest`-finpunktojn por kontroli, ĉu `doctor` returnas nenulan elir-kodon kiam la haveno ne estas atingebla aŭ la postulata TLS estas rifuzita.

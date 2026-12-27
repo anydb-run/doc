@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` ialah titik masuk baris perintah seragam untuk anydb: ia merupakan klien interaktif Rust tulen untuk PostgreSQL v3, serta alat operasi menyeluruh untuk organisasi, pangkalan data, peranan, replikasi dan pengebilan. Fail binari ini dinamakan `anydb`, crate dinamakan `anydb_cli`, dan kebergantungan pada `app/embed` sengaja dielakkan supaya ia boleh dibina secara selari dengan enjin terbenam.
+`anydb` ialah titik masuk baris perintah bersepadu untuk anydb: ia merupakan klien interaktif Rust tulen untuk PostgreSQL v3, serta alat operasi untuk mengurus organisasi, pangkalan data, peranan, replikasi dan pengebilan. Fail binari ini dinamakan `anydb`, crate dinamakan `anydb_cli`, dan kebergantungan pada `app/embed` sengaja dielakkan supaya ia boleh dibina secara selari dengan enjin terbenam.
 
-Lapisan protokol menggunakan semula format bingkai dan penghantaran TLS daripada [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), serta pengekodan/penyahkodan pakej permulaan, SCRAM-SHA-256, `RowDescription` dan `DataRow` daripada [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Ruang kunci dan arahan pemeriksaan kesihatan diakses melalui PD HTTP API v2 tanpa perlu memulakan masa jalan klien TiKV.
+Lapisan protokol menggunakan semula secara terus format bingkai dan penghantaran TLS daripada [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), serta pengekodan/penyahkodan pakej permulaan, SCRAM-SHA-256, `RowDescription` dan `DataRow` daripada [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Ciri-ciri
 
-- Dalam masa jalan `hio` teras tunggal, sambungan, TLS dan permintaan PD HTTP semuanya diproses pada teras semasa, tanpa perkongsian status antara bebenang.
+- Dalam masa jalan `hio` teras tunggal, sambungan dan jabat tangan TLS kedua-duanya diproses pada teras semasa, dan tiada status dikongsi antara bebenang.
 - `clap_args` bertanggungjawab untuk menghurai baris perintah dan menyokong penyediaan automatik `--version` / `--help`; setiap subperintah mempunyai halaman bantuan tersendiri.
 - `serde_nt` digunakan untuk membaca konfigurasi NestedText; keutamaan ditetapkan seperti berikut: baris perintah > pemboleh ubah persekitaran > fail `.nt` > nilai lalai.
 - Pengesahan menyokong teks biasa, MD5 dan SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Anda juga boleh terus menjalankan:
+Anda juga boleh menjalankannya secara terus:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Pilihan Global
 
-| Pilihan | Penerangan |
-| --- | --- |
-| `--host <HOST>` | Alamat PostgreSQL / anydbd, lalai `127.0.0.1` |
-| `--port <PORT>` | Port, lalai `5432` |
-| `--user <USER>` | Log masuk sebagai peranan, boleh ditulis dalam bentuk `role@org` |
-| `--password <PASSWORD>` | Kata laluan; jika tidak disediakan, ia akan dibaca daripada `PGPASSWORD` |
-| `--database <DATABASE>` | Pangkalan data sasaran |
-| `--org <ORG>` | Organisasi sesi; keutamaannya lebih tinggi daripada organisasi dalam `role@org` |
-| `--keyspace-prefix <PREFIX>` | Awalan ruang kunci untuk API v2, lalai `anydb` |
-| `--pd <PD>` | Alamat HTTP PD, lalai `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Paksa penggunaan penghantaran teks biasa, abaikan `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; lalai `table` |
-| `--config <PATH>` | Membaca fail konfigurasi `.nt` |
+- `--host <HOST>`: alamat PostgreSQL / anydbd, lalai `127.0.0.1`
+- `--port <PORT>`: port, lalai `5432`
+- `--user <USER>`: peranan log masuk, boleh ditulis dalam bentuk `role@org`
+- `--password <PASSWORD>`: kata laluan; jika tidak diberikan, ia akan membaca `PGPASSWORD`
+- `--database <DATABASE>`: pangkalan data sasaran
+- `--org <ORG>`: organisasi sesi; keutamaannya lebih tinggi daripada organisasi dalam `role@org`
+- `--keyspace-prefix <PREFIX>`: awalan ruang kunci yang dikongsi oleh semua enjin, lalai `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: memaksa penggunaan penghantaran teks biasa dan mengabaikan `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; lalai `table`
+- `--config <PATH>`: membaca fail konfigurasi `.nt`
 
-`--keyspace-prefix` yang disediakan secara eksplisit akan dihantar sebagai parameter permulaan `keyspace` kepada anydbd, dan juga digunakan oleh subperintah `keyspace` / `doctor` untuk mengakses PD API v2.
+`--keyspace-prefix` yang diberikan secara eksplisit akan dihantar kepada anydbd sebagai parameter permulaan `keyspace`.
 
 Penyahurutan log masuk adalah selaras dengan `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` boleh digunakan berulang kali. Dalam mod interaktif, pernyataan diakhiri dengan `;`, manakala `\q`, `quit` atau `exit` boleh menamatkan sesi. `RowDescription` dan `DataRow` dinyahurai terus oleh lapisan protokol; mod jadual mengumpul baris untuk mengira lebar lajur; format CSV / JSON juga disokong.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` secara lalai hanya melaksanakan operasi muat; jika keyspace tidak wujud, tambah `--auto-create` untuk menghantar permintaan `POST /pd/api/v2/keyspaces`. Apabila status bukan `ENABLED`, `state` akan mengembalikan kod keluar bukan sifar.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Periksa secara berturutan versi PD, status ruang kunci API v2, bilangan Region, senarai Store (jika PD menyediakan `slow_score`, periksalah juga), serta sambungan teks biasa dan respons `SSLRequest` pada port PostgreSQL. Apabila pengesanan PD, TiKV (bilangan Region atau status Store) atau PostgreSQL gagal, atau apabila ruang kunci tiada/dinonaktifkan, Store luar talian/dibenamkan, atau `slow_score` melebihi 1, program akan mengembalikan kod keluar bukan sifar; namun, output diagnostik yang lengkap tetap akan dijana.
+Melaporkan awalan ruang kunci yang dikonfigurasikan dan enjin yang dipilih (`--engine`), serta memeriksa ketersambungan teks biasa dan respons `SSLRequest` pada port PostgreSQL apabila `pg` diaktifkan. Apabila nilai `--engine` tidak sah, pengesanan PostgreSQL gagal atau tamat masa, atau TLS yang diperlukan ditolak, kod keluar bukan sifar akan dikembalikan; output diagnostik penuh tetap akan dijana.
 
 ## Penerangan berkaitan TLS
 
@@ -176,8 +161,8 @@ Periksa secara berturutan versi PD, status ruang kunci API v2, bilangan Region, 
 
 ## Had yang diketahui
 
-- Output `repl slot-status` ialah LSN mentah daripada `pg_replication_slots`; kependaman hujung ke hujung bagi `pgoutput` dan `ResolvedTs` TiKV memerlukan sambungan terus kepada masa jalanan TiKV/CDC, tetapi CLI ini tidak mewujudkan sambungan sedemikian.
-- `doctor` akan melaporkan status PD, ruang kunci, jumlah Region, kesihatan Store (termasuk `slow_score` yang disediakan oleh PD), serta kebolehcapaian port PG; taburan Region peringkat jadual dan pengesanan titik panas memerlukan antara muka statistik PD tambahan.
+- `repl slot-status` mengeluarkan LSN mentah daripada `pg_replication_slots`; kependaman hujung ke hujung bagi `pgoutput` dan paras air replikasi perlu disemak terus daripada masa jalan replikasi pelayan.
+- `doctor` memeriksa kebolehcapaian nod, rundingan TLS dan konfigurasi suis enjin, tetapi tidak menyediakan maklumat taburan fragmentasi peringkat jadual.
 
 ## Ujian
 
@@ -191,4 +176,4 @@ Skop liputan ujian:
 - Penjanaan SQL, penguraian tempoh, pemformatan JSON/CSV dan logik pembahagian kelompok ikut cincangan.
 - Penjawab simulasi PG Wire ringan yang dibina berasaskan pendengar `pg/net`: menyokong pengesahan teks biasa dan SCRAM-SHA-256, `shell -c`, `billing current`, pengesahan telap DDL `org create` serta telapan `42501`.
 - `sslmode=allow` akan menyambung semula dan naik taraf kepada TLS selepas sambungan teks biasa ditolak akibat ralat `28000`; sambungan masih boleh digunakan semula walaupun ralat `hash_page` berlaku.
-- Simulasikan titik akhir PD dan PG untuk mengesahkan sama ada `doctor` mengembalikan kod keluar bukan sifar apabila Store luar talian atau terbeban, bilangan Region tiada, atau TLS yang diperlukan ditolak.
+- Simulasikan titik akhir TCP PostgreSQL dan `SSLRequest` untuk mengesahkan sama ada `doctor` mengembalikan kod keluar bukan sifar apabila port tidak dapat dicapai atau TLS yang diperlukan ditolak.

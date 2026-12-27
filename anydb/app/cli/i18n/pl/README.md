@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` to jednolity punkt wejścia wiersza poleceń anydb: pełni zarówno rolę interaktywnego klienta w czystym Rust dla PostgreSQL v3, jak i kompleksowego narzędzia operacyjnego do zarządzania organizacjami, bazami danych, rolami, replikacją i rozliczeniami. Plik binarny nosi nazwę `anydb`, crate — `anydb_cli`; celowo uniknięto zależności od `app/embed`, aby umożliwić równoległą budowę z silnikiem osadzonym.
+`anydb` to ujednolicony punkt wejścia wiersza poleceń dla anydb: jest zarówno interaktywnym klientem w czystym Rust dla PostgreSQL v3, jak i narzędziem operacyjnym do zarządzania organizacjami, bazami danych, rolami, replikacją i rozliczeniami. Plik binarny nosi nazwę `anydb`, crate nazywa się `anydb_cli` i celowo unika zależności od `app/embed`, aby umożliwić równoległe budowanie z silnikiem wbudowanym.
 
-Warstwa protokołu bezpośrednio wykorzystuje format ramek i transmisję TLS z [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) oraz kodowanie/decodowanie pakietu startowego, SCRAM-SHA-256, `RowDescription` i `DataRow` z [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Dostęp do
+Warstwa protokołu bezpośrednio wykorzystuje format ramek i transmisję TLS z [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), a także kodowanie/dekodowanie pakietu inicjalizacyjnego, SCRAM-SHA-256, `RowDescription` i `DataRow` z [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Funkcje
 
-- W jednordzeniowym runtime `hio` połączenia, TLS oraz żądania HTTP PD są przetwarzane na bieżącym rdzeniu; między wątkami nie ma współdzielenia stanu.
+- W środowisku uruchomieniowym `hio` z jednym rdzeniem zarówno połączenia, jak i uzgadnianie TLS są obsługiwane na bieżącym rdzeniu, a poszczególne wątki nie współdzielą stanu.
 - `clap_args` obsługuje analizę argumentów wiersza poleceń i automatycznie udostępnia `--version` / `--help`; każda podkomenda ma własną stronę pomocy.
 - `serde_nt` służy do odczytu konfiguracji NestedText; priorytet jest stały: wiersz poleceń > zmienne środowiskowe > plik `.nt` > wartości domyślne.
 - Uwierzytelnianie obsługuje jawny tekst, MD5 oraz SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Można też uruchomić bezpośrednio:
+Można również uruchomić bezpośrednio:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Opcje globalne
 
-| Opcja | Opis |
-| --- | --- |
-| `--host <HOST>` | Adres PostgreSQL / anydbd, domyślnie `127.0.0.1` |
-| `--port <PORT>` | Port, domyślnie `5432` |
-| `--user <USER>` | Rola logowania, można zapisać w formacie `role@org` |
-| `--password <PASSWORD>` | Hasło; jeśli nie podano, odczytywane z `PGPASSWORD` |
-| `--database <DATABASE>` | Docelowa baza danych |
-| `--org <ORG>` | Organizacja sesji; ma wyższy priorytet niż organizacja w `role@org` |
-| `--keyspace-prefix <PREFIX>` | Prefiks przestrzeni kluczy API v2, domyślnie `anydb` |
-| `--pd <PD>` | Adres PD HTTP, domyślnie `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Wymusza transmisję jawą, ignoruje `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; domyślnie `table` |
-| `--config <PATH>` | Odczytuje plik konfiguracyjny `.nt` |
+- `--host <HOST>`: adres PostgreSQL / anydbd, domyślnie `127.0.0.1`
+- `--port <PORT>`: port, domyślnie `5432`
+- `--user <USER>`: rola logowania, można podać w formie `role@org`
+- `--password <PASSWORD>`: hasło; jeśli nie zostanie podane, odczytywane jest z `PGPASSWORD`
+- `--database <DATABASE>`: baza docelowa
+- `--org <ORG>`: organizacja sesji; ma priorytet nad organizacją podaną w `role@org`
+- `--keyspace-prefix <PREFIX>`: wspólny dla wszystkich silników prefiks przestrzeni kluczy, domyślnie `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: wymusza transmisję w postaci jawnej, ignorując `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; domyślnie `table`
+- `--config <PATH>`: odczytuje plik konfiguracyjny `.nt`
 
-Jawnie podany `--keyspace-prefix` jest przekazywany do anydbd jako parametr startowy `keyspace`, a jednocześnie służy podkomendom `keyspace` / `doctor` do dostępu do PD API v2.
+Jawnie podany `--keyspace-prefix` jest przekazywany do anydbd jako parametr startowy `keyspace`.
 
 Trasowanie logowania jest spójne z `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` można używać wielokrotnie. W trybie interaktywnym zdania kończą się `;`, a `\q`, `quit` lub `exit` zamykają sesję. `RowDescription` i `DataRow` są analizowane bezpośrednio na poziomie protokołu; tryb tabeli zbiera wiersze do obliczenia szerokości kolumn; formaty CSV / JSON są również obsługiwane.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` domyślnie wykonuje tylko operację ładowania; jeśli przestrzeń kluczy nie istnieje, można dodać `--auto-create`, aby wysłać żądanie `POST /pd/api/v2/keyspaces`. Gdy stan różni się od `ENABLED`, `state` zwraca niez zerowy kod wyjścia.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Kolejno sprawdzane elementy: wersja PD, stan przestrzeni kluczy API v2, liczba Regionów, lista Store'ów (jeśli PD udostępnia `slow_score`, sprawdzany jest również), a także połączenie w tekście jawnym i odpowiedź `SSLRequest` dla portu PostgreSQL. Gdy detekcja PD, TiKV (liczba Regionów lub stan Store'ów) lub PostgreSQL zakończy się niepowodzeniem, albo gdy przestrzeń kluczy jest nieobecna/wyłączona, Store jest offline/tombstonowany, a `slow_score` przekracza 1, program zwróci kod wyjścia różny od zera; pełny output diagnostyczny zostanie jednak wygenerowany.
+Raportuje skonfigurowany prefiks przestrzeni kluczy i wybrany silnik (`--engine`), a przy włączonym `pg` sprawdza łączność w postaci jawnej na porcie PostgreSQL oraz odpowiedź `SSLRequest`. Gdy `--engine` ma nieprawidłową wartość, wykrywanie PostgreSQL nie powiedzie się lub przekroczy limit czasu, albo żądane TLS zostanie odrzucone, zwracany jest niezerowy kod wyjścia; pełny output diagnostyczny i tak zostanie wygenerowany.
 
 ## Uwagi dotyczące TLS
 
@@ -176,8 +161,8 @@ Kolejno sprawdzane elementy: wersja PD, stan przestrzeni kluczy API v2, liczba R
 
 ## Znane ograniczenia
 
-- `repl slot-status` zwraca surowy LSN z `pg_replication_slots`; opóźnienie end-to-end dla `pgoutput` i TiKV `ResolvedTs` wymaga bezpośredniego połączenia ze środowiskiem uruchomieniowym TiKV/CDC, a ten CLI nie ustanawia takiego połączenia.
-- `doctor` raportuje stan PD, przestrzeni kluczy, całkowitą liczbę Regionów, stan zdrowia Store'ów (w tym `slow_score` dostarczany przez PD) oraz dostępność portu PG; wykrywanie rozkładu Regionów na poziomie tabeli i hotspotów wymaga dodatkowych interfejsów statystycznych PD.
+- `repl slot-status` wyświetla surowe LSN z `pg_replication_slots`; opóźnienie end-to-end dla `pgoutput` i poziomu wodnego replikacji należy sprawdzać bezpośrednio w czasie pracy replikacji serwera.
+- `doctor` sprawdza dostępność węzłów, uzgadnianie TLS oraz konfigurację włączników silnika, ale nie dostarcza informacji o rozkładzie fragmentów na poziomie tabel.
 
 ## Testy
 
@@ -191,4 +176,4 @@ Zakres testów:
 - Generowanie SQL, analizowanie czasów trwania, formatowanie JSON/CSV oraz logika fragmentacji haszowej.
 - Lekki symulator odpowiedzi PG Wire oparty na nasłuchiwaczu `pg/net`: obsługuje uwierzytelnianie w tekście jawnym i SCRAM-SHA-256, `shell -c`, `billing current`, weryfikację transparentnego przekazywania DDL `org create` oraz transparentne przekazywanie `42501`.
 - `sslmode=allow`: po odrzuceniu połączenia w tekście jawnym z powodu błędu `28000` następuje ponowne połączenie i przejście na TLS; nawet w przypadku błędu `hash_page` połączenie może być ponownie wykorzystane.
-- Symulowane są punkty końcowe PD i PG w celu zweryfikowania, czy `doctor` zwraca kod wyjścia różny od zera, gdy Store jest offline lub przeciążony, brakuje informacji o liczbie Regionów albo wymagane TLS zostaje odrzucone.
+- Symuluje punkty końcowe TCP PostgreSQL i `SSLRequest`, weryfikując, czy `doctor` zwraca niezerowy kod wyjścia, gdy port jest nieosiągalny lub wymagane TLS zostaje odrzucone.

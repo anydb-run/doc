@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` er den enhetlige kommandolinje-inngangen til anydb: Den er både en ren Rust-basert interaktiv klient for PostgreSQL v3 og et omfattende drifts- og vedlikeholdsverktøy for organisasjoner, databaser, roller, replikering og fakturering. Den binære filen heter `anydb`, crate-en heter `anydb_cli`, og man unngår bevisst å avhenge av `app/embed` slik at den kan bygges parallelt med den innebygde motoren.
+`anydb` er den enhetlige kommandolinjeinngangen til anydb: Den er både en ren Rust-basert interaktiv klient for PostgreSQL v3 og et driftsverktøy for organisasjoner, databaser, roller, replikering og fakturering. Den binære filen heter `anydb`, crate-et heter `anydb_cli`, og man unngår bevisst å avhenge av `app/embed` slik at den kan bygges parallelt med den innebygde motoren.
 
-Protokollaget gjenbruker direkte rammformatet og TLS-overføringen fra [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), samt kodingen og dekodingen av startpakker, SCRAM-SHA-256, `RowDescription` og `DataRow` fra [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Nøkkelrom og helsekontrollkommandoer nås via PD HTTP API v2, uten at det er nødvendig å starte TiKV-klientens kjøretid.
+Protokollaget gjenbruker direkte rammformatet og TLS-overføringen fra [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), samt kodingen og dekodingen av oppstarts-pakker, SCRAM-SHA-256, `RowDescription` og `DataRow` fra [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Funksjoner
 
-- Under en enkeltkjernetidsløp for `hio` behandles forbindelser, TLS og PD HTTP-forespørsler på den aktuelle kjernen, og ingen tilstand deles mellom trådene.
+- Under en enkeltkjernetidsløp for `hio` håndteres både forbindelser og TLS-håndslag på den aktuelle kjernen, og ingen tilstand deles mellom trådene.
 - `clap_args` håndterer kommandolinjeparsing og støtter automatisk tilgang til `--version` / `--help`; hver underkommando har sin egen hjelpeside.
 - `serde_nt` brukes til å lese NestedText-konfigurasjoner; prioriteringsrekkefølgen er fast: kommandolinje > miljøvariabler > `.nt`-fil > standardverdier.
 - Godkjenning støtter klartekst, MD5 og SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Du kan også kjøre direkte:
+Man kan også kjøre direkte:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Globale alternativer
 
-| Alternativ | Beskrivelse |
-| --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd-adresse, standard `127.0.0.1` |
-| `--port <PORT>` | Port, standard `5432` |
-| `--user <USER>` | Logg inn på en rolle; kan skrives som `role@org` |
-| `--password <PASSWORD>` | Passord; hvis det ikke oppgis, leses `PGPASSWORD` |
-| `--database <DATABASE>` | Måldatabase |
-| `--org <ORG>` | Øktorganisasjon; har høyere prioritet enn organisasjonen i `role@org` |
-| `--keyspace-prefix <PREFIX>` | Forprefiks for nøkkelrommet i API v2, standard `anydb` |
-| `--pd <PD>` | PD HTTP-adresse, standard `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Tving bruk av klartekstoverføring og ignorer `sslmode` |
-| `--format <FORMAT>` | `table`, `json` eller `csv`; standard `table` |
-| `--config <PATH>` | Leser en `.nt`-konfigurasjonsfil |
+- `--host <HOST>`: PostgreSQL- / anydbd-adresse, standard `127.0.0.1`
+- `--port <PORT>`: Port, standard `5432`
+- `--user <USER>`: Innloggingsrolle, kan skrives som `role@org`
+- `--password <PASSWORD>`: Passord; hvis det ikke oppgis, leses `PGPASSWORD`
+- `--database <DATABASE>`: Måldatabase
+- `--org <ORG>`: Øktorganisasjon; den har høyere prioritet enn organisasjonen i `role@org`
+- `--keyspace-prefix <PREFIX>`: Felles nøkkelromprefiks for alle motorene, standard `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: Tving frem klartekstoverføring og ignorer `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; standard `table`
+- `--config <PATH>`: Les konfigurasjonsfilen `.nt`
 
-En eksplisitt oppgitt `--keyspace-prefix` sendes som startparameteren `keyspace` til anydbd, og brukes også av underkommandoene `keyspace` / `doctor` til å få tilgang til PD API v2.
+Et uttrykkelig oppgitt `--keyspace-prefix` sendes som oppstartsparameteren `keyspace` til anydbd.
 
 Innloggingsrutingen er identisk med `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` kan brukes flere ganger. I interaktiv modus slutter setninger med `;`, og `\q`, `quit` eller `exit` avslutter økten. `RowDescription` og `DataRow` analyseres direkte av protokollaget; tabellmodus samler inn rader for å beregne kolonnebredder; CSV- og JSON-formater støttes også.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` utfører som standard bare lasting; hvis keyspace ikke finnes, kan `--auto-create` legges til for å sende en `POST /pd/api/v2/keyspaces`-forespørsel. Når tilstanden ikke er `ENABLED`, returnerer `state` en ikke-null-avslutningskode.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Checks the PD version, API v2 keyspace status, region count, and store list (and `slow_score` as well if PD provides it) in sequence, as well as the plaintext connection and `SSLRequest` response on the PostgreSQL port. The program returns a non-zero exit code when probing PD, TiKV (region count or store status), or PostgreSQL fails, or when a keyspace is missing/disabled, a store is offline/tombstoned, or `slow_score` exceeds 1; however, the full diagnostic output is still generated.
+Rapporter den konfigurerte nøkkelromprefiksen og den valgte motoren (`--engine`), og når `pg` er aktivert, kontrolleres klar tekst-konnektivitet til PostgreSQL-porten og responsen på `SSLRequest`. Hvis `--engine` har en ugyldig verdi, PostgreSQL-oppdagelsen mislykkes eller går ut på tid, eller TLS kreves men avslås, returneres en ikke-null-utgangskode; fullstendig diagnostisk utdata genereres likevel.
 
 ## TLS notes
 
@@ -176,8 +161,8 @@ Checks the PD version, API v2 keyspace status, region count, and store list (and
 
 ## Known limitations
 
-- `repl slot-status` outputs the raw LSN from `pg_replication_slots`; end-to-end latency between `pgoutput` and TiKV `ResolvedTs` requires a direct connection to the TiKV/CDC runtime, which this CLI does not establish.
-- `doctor` reports on PD, keyspace, total region count, store health (including `slow_score` provided by PD), and PG port reachability; per-table region distribution and hotspot detection require additional PD statistics interfaces.
+- `repl slot-status` viser den rå LSN-en i `pg_replication_slots`; ende-til-ende-forsinkelsen for `pgoutput` og replikeringsvannstanden må avklares ved direkte å spørre serverens replikeringskjøretid.
+- `doctor` kontrollerer node-tilgjengelighet, TLS-avtale og konfigurasjonen for motorbryteren, men gir ingen informasjon om distribusjonen av tabellnivåfragmenter.
 
 ## Tester
 
@@ -191,4 +176,4 @@ Test coverage:
 - SQL generation, duration parsing, JSON/CSV formatting, and hash-chunking logic.
 - A lightweight PG Wire mock responder built on the `pg/net` listener: supports plaintext and SCRAM-SHA-256 authentication, `shell -c`, `billing current`, DDL pass-through verification for `org create`, and `42501` pass-through.
 - With `sslmode=allow`, after a plaintext connection is rejected with a `28000` error, it reconnects and upgrades to TLS; even if a `hash_page` error occurs, the connection remains reusable.
-- Simulates PD and PG endpoints to verify that `doctor` returns a non-zero exit code when a store is offline or overloaded, region counts are missing, or the required TLS is rejected.
+- Simuler PostgreSQL TCP- og `SSLRequest`-endepunkter for å verifisere at `doctor` returnerer en ikke-null-utgangskode når porten ikke er tilgjengelig eller den krevde TLS-en avslås.

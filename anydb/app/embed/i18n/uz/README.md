@@ -1,86 +1,68 @@
 # anydb
 
-`anydb` — anydb-ning joylashtirilgan dvigatel crate'i: u jarayon ichida "bitta Infra/CDC/GC yadrosi + N ta SQL ish yadrosi" tuzilishini yig'adi, katalog, ijrochi va TiKV mijoziga bevosita murojaat qilib, PostgreSQL Wire kodlash/ochish bosqichlarini chetlab o'tadi.
+`anydb` — AnyDB joylashtirilgan dvigatelini yig‘ish va protokollar kirish nuqtasi paketi: u `anydb_runtime`, `anydb_pg_engine` va `anydb_pg_server` ustida sof statik taqsimlangan `PgModule` modullarini ro‘yxatga olish hamda `PgProtocolServer` protokoli xizmatlarini yig‘ishni taqdim etadi; undan `anydb_srv` demoni va jarayon ichidagi chaqiruvchilar birgalikda foydalanadi.
 
-U ikki toifadagi muammolarni hal qiladi:
+Protokoldan mustaqil besh ko‘rinishli kalitlar makoni, boshqaruv sirtkatalogi, CDC bekor qilingan obunalari, hisob-kitob va GC xavfsizlik nuqtalarini muvofiqlashtirish `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`) tomonidan ta’minlanadi; PostgreSQL 19 dvigatel konteksti, SQL sessiyalari va mantiqiy replikatsiya backendlari `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`) tomonidan ta’minlanadi, saqlashga kirish esa yagona tarzda `anydb_spi_kv::KvStore` statik interfeysi orqali ulanadi.
 
-- Ilova yoki test bitta jarayon ichida real ko'p ijarachili SQL dvigatelini ishga tushirishi kerak bo'lib, tarmoq yoki protokol xarajatlarini ko'tarish shart emas;
-- `anydbd` daemoni qayta ishlatiladigan ish muhiti bazasiga muhtoj: yadro tanlash, bog'lash, yadro o'rtasidagi nosozliklarni tarqatish, hisob-kitobni jamlash va tartibli o'chirish jarayonlari shu bazada markazlashtirilgan.
-
-## Tez boshlash
+## Modullar va protokollarni yig‘ish
 
 ```rust
-use anydb::{AnyDbConfig, AnyDbInstance};
+use std::{net::SocketAddr, rc::Rc};
 
-# async fn demo() -> Result<(), Box<dyn core::error::Error>> {
-let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // 1 ta Infra yadrosi qo'shib, jami 3 ta yadro
-let mut instance = AnyDbInstance::new(cfg).await?;
+use anydb::{
+  PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+};
+use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+use anydb_pg_net::NetCfg;
+use anydb_pg_server::ServerCfg;
+use anydb_spi_kv::KvStore;
 
-let mut session = instance.session()?;
-let out = session.execute("SELECT 1 AS one").await?;
-assert_eq!(out.row_li[0][0].as_deref(), Some(b"1".as_slice()));
+fn build_pg_server<B: KvStore + Clone + 'static>(
+  store: B,
+  base_addr: SocketAddr,
+) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+  let desc = module_desc::<PgModule>();
+  let listen_addr = module_addr(base_addr, desc);
+  let _modules = server_module_set();
 
-instance.shutdown().await?;
-# Ok(())
-# }
+  let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+  let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+    engine,
+    None,
+    ServerCfg::default(),
+    NetCfg::default(),
+  )?;
+  Ok((listen_addr, srv))
+}
 ```
 
-`AnyDbInstance` har bir oqim uchun faqat bitta instans uyasi mavjud. Takroran yaratish `Error::DuplicateInstance` xatosini qaytaradi; yangi instansni faqat avvalgisi ozod etilgandan keyin yaratish mumkin.
+## Asosiy eksportlar
 
-## Asosiy turlar
+- `PgModule`: `anydb_pg_engine` dan olingan PostgreSQL protokoli moduli tavsifi; standart port — `5432`, kalitlar makoni suffiksi — `"pg"`.
+- `EngineModuleDesc`: `engine: EngineId`, `default_port: u16` va `keyspace_suffix: &'static str` ni o‘z ichiga oladi; u `module_desc::<M>()` orqali proyeksiyalanadi va `module_li()` da joriy kompilyatsiyada yoqilgan modullar ro‘yxatga olinadi.
+- `module_addr`: berilgan tinglov manzili `base` ning IP manzili va `EngineModuleDesc::default_port` asosida modulning tinglov manzilini hosil qiladi.
+- `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` ga asoslangan statik taqsimlangan protokol xizmati turi bo‘lib, `anydb_spi_net::ProtocolServerSpi` ni amalga oshiradi.
+- `open_protocol_server`: `Rc<EngineCtx<B>>`, ixtiyoriy standart tenant `default_org`, `ServerCfg` va `NetCfg` yordamida `PgProtocolServer<B, C>` ni yig‘adi.
+- `server_module_set`: `PgModule` ni o‘z ichiga olgan kompilyatsiya paytidagi statik `ServerModuleSet` ni tuzadi.
 
-- `AnyDbInstance`: Infra yadrosi va `worker_core_cnt` ta ish yadrosiga ega; yadro tanlash, tartibli CDC nosozliklarini tarqatish, hisob-kitob va boshqaruv navbatlarini yuritish uchun javobgar.
-- `SessionHandle`: joriy Reactor'ga bog'langan `!Send` turidagi joylashtirilgan SQL tutqichi. Buyruqlar `anydb_parser -> anydb_plan -> anydb_exec` ketma-ketligi orqali bajariladi; virtual jadvallar `anydb_sysview` tomonidan sintez qilinadi, `EXPLAIN` esa `anydb_gen` tomonidan renderlanadi. Ko'p jadvalli JOIN, `WHERE`, agregatsiya, oynali funksiyalar, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, ochiq tranzaksiyalar va kengaytirilgan protokol parametrlari qo'llab-quvvatlanadi.
-- `PgOrgAuth`: `OrgPlane` asosidagi kirish ma'lumotlarini tahlil qilish va ulanishga ruxsat berish mexanizmi. U TLS SNI, `org` parametri, `user@org` va standart ijarachi tartibida yo'naltirishni amalga oshiradi hamda `SYS_CONN_LEASE` orqali ijarachi/ma'lumotlar bazasi/rol darajasida ulanish cheklovlarini majburiy bajaradi.
-- `EmbedSqlSession`: `SqlSessionSpi` interfeysini amalga oshirib, `pg/server`'ning PG Wire orqali bevosita dvigatelga ulanishini ta'minlaydi.
-- `EmbedReplBackend`: `pg/repl` tarkibidagi `ReplBackend` interfeysini amalga oshiradi; slotlar va snaphot darajalari optimistik Percolator tranzaksiyalari yordamida atomar taqqoslab almashtirish (CAS) orqali boshqariladi, o'zgarishlar oqimi esa bir xil kalitlar fazosidagi CDC'dan kelib chiqadi.
-- `UsageFlushMsg`: ish yadrolari tomonidan `hio::chan` orqali Infra yadrosiga yuboriladigan `Copy` hisob-kitob bo'laklari.
+## Xususiyatlar kalitlari
 
-## Funktsional kalitlar
+Joriy paket faqat PostgreSQL ichki kengaytmalari va ABI kalitlarini taqdim etadi (standart ravishda `default = ["builtin_all", "pg_abi"]` yoqilgan):
 
-`pg` funksiyasi to'liq SQL bajarish zanjiri, Tier-2, to'liq matnli qidiruv va bo'lish funksiyalarini yoqadi, shuningdek, `sql/*`, `anydb_fts` va `anydb_partition` kabi bog'liqliklarni jalb qiladi; `mariadb`, `oracle` va `valkey` esa hozircha faqat o'z `EngineModuleSpi` deskriptorlarini ro'yxatdan o'tkazadi va SQL dastasi kiritilmaydi.
+- `builtin_all`: `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext` kengaytmalarini birgalikda yoqadi.
+- `pg_abi`: `anydb_pg_engine/pg_abi` ni o‘tkazib yoqadi.
 
-Faqat PostgreSQL bo'lmagan dvigatel kerak bo'lsa, `--no-default-features --features valkey` (yoki `mariadb`, `oracle`) parametridan foydalaning: bunday holatda joylashtirilgan qatlam faqat konfiguratsiya, modul deskriptorlari, ish muhiti ko'rsatkichlari va hisob-kitob bo'laklarini taqdim etadi, `AnyDbInstance` hamda `EmbedSqlSession` kabi SQL tiplari esa kompilyatsiya qilinmaydi.
+## Konfiguratsiya va saqlash arxitekturasi
 
-## Sozlamalar
+Joylashtirilgan va ish vaqti konfiguratsiyasi `AnyDbConfig` `anydb_runtime` (shuningdek, `anydb_pg_engine` tomonidan qayta eksport qilinadi) tomonidan aniqlanadi; u mahalliy ma’lumotlar katalogi `data_dir`, ko‘p tugunli tengdoshlar uchun endpointlar `peer_endpoint_li`, kalitlar makoni prefiksi `keyspace`, asosiy rejalashtirish `worker_core_cnt` / `pin_cpu_li`, operator xotirasi `work_mem` va sahifalash oynalari `paging_min` / `paging_max`, standart kechikish shabloni `default_org_timeout`, AutoID keshi `autoid`, `on_conflict_defer_autoid`, TLS tinglov strategiyasi (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`), shuningdek, hisob-kitob ma’lumotlarini yozish parametrlari `usage_flush_interval_ms` / `usage_hourly_retention_day` ni qamrab oladi.
 
-`AnyDbConfig` kalitlar fazosi, yadro tanlash, ish xotirasi, TiKV 9 optimallashtirishlari, gRPC siqilishi, AutoID keshi, TLS, hisob-kitobni yozish va sovuq saqlash uchun joy ajratishni qamrab oladi. `pd_endpoint_li` bo'sh bo'lsa, jarayon ichidagi deterministik simulyatsiya klasteri ishlatiladi; bo'sh bo'lmasa, PD'ga ulanadi, kalitlar fazosini tahlil qiladi yoki yaratadi, saqlash tugunlarini aniqlaydi va haqiqiy TiKV mijozini tuzadi.
+Barcha kalitlar makoni ko‘rinishlari va tranzaksiyali o‘qish-yozish operatsiyalari `anydb_spi_kv::KvStore` statik umumlashtirish orqali ulanadi:
 
-`tls_mode_explicit` ushbu rejim operator tomonidan ochiq belgilanganini qayd etish uchun ishlatiladi: sertifikatlar mavjud bo'lsa, faqat avtomatik aniqlangan rejim `allow` darajasiga ko'tariladi, ochiq belgilangan `disabled` esa o'zgarishsiz qoladi. `auto_create_keyspace` kalitlar fazosi mavjud bo'lmasa, uni avtomatik yaratishni boshqaradi.
+- Ishlab chiqarish demonida `anydb_srv` fragmentlar ijarasi va obyekt saqlash tarmog‘i (`ShardMgr` + `KvRpcClient` + `ObjStore`) orqali `KvStore` moslashtiruvchini amalga oshiradi;
+- Sinov va joylashtirilgan tekshiruvlarda `KvStore` ni amalga oshiruvchi saqlash instansini (masalan, `anydb_mock_kv::spi::ScopedMemKvStore`) bevosita uzatish mumkin; u `EngineCtx::from_backend`, `SessionHandle` yoki `AnyDbBuilder` bilan birga bir yadroli yoki ko‘p yadroli topologiya qurish uchun ishlatiladi.
 
-Kalit cheklovlari:
+Muhim konfiguratsiya cheklovlari:
 
-- `default_org_timeout` faqat `CREATE ORG` bilan yaratishda shablon sifatida ishlatiladi; standart `0` cheklov yo'qligini bildiradi. Ish vaqtida global qat'iylashtirilgan o'ta muddat mavjud emas.
-- Seansning o'ta muddati tashkilot, ma'lumotlar bazasi, rol va seans darajalaridagi nolga teng bo'lmagan qiymatlarning eng kichigiga qarab belgilanadi; `SET ... = 0` yoki haddan tashqari katta qiymat nolga teng bo'lmagan yuqori daraja cheklovlarini bekor qila olmaydi.
-- `autoid` standart qiymatlari: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
-- `cold_store` standart holda `None`.
-
-## Bayonotlarni ijro etish semantikasi
-
-- `SimpleQuery` bir nechta buyruqni o'z ichiga olishi mumkin: `execute_simple` ularni parser belgilagan chegaralar bo'yicha birma-bir bajaradi, har bir buyruqning natijasini qaytaradi va birinchi xatoga duch kelganda to'xtaydi. Ochiq tranzaksiya ichidagi xato joriy tranzaksiyani qaytarib, `Failed` holatiga o'tkazadi. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` joriy tranzaksiya ichida saqlash nuqtalari chuqurligini saqlaydi; ular tranzaksiyadan tashqarida ishlatilsa, `25P01` qaytariladi. `BEGIN ISOLATION LEVEL ...` so'ralgan izolyatsiya darajasi bilan tranzaksiyani boshlaydi; serializatsiyalanadigan tranzaksiyalardagi yozuv og'ishlari tasdiqlash paytida predikat tekshiruvi orqali rad etilib, `40001` qaytariladi.
-- Kutilayotgan Portal birinchi `Execute` paytida barcha qatorlarni modellashtirib, keshlaydi; keyingi `Execute` chaqiruvlari natijani faqat ofset bo'yicha kesib chiqadi va DML'ni qayta ijro etmaydi. O'ta muddat bog'lashdan oldin tekshiriladi.
-- Ma'lumotlarni o'zgartiruvchi CTE avval `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` ni bajaradi, qaytarilgan qatorlarni `VALUES` munosabati sifatida modellashtiradi, so'ngra asosiy buyruqni ijro etadi; `RETURNING` bo'lmagan o'zgartiruvchi CTE'lar qo'llab-quvvatlanmaydi. Yashirin tranzaksiyada butun buyruq bir xil tranzaksiya ichida tasdiqlanadi.
-- SQL kursori `DECLARE ... CURSOR FOR` orqali tranzaksiya ichida materializatsiya qilinadi. `FETCH`/`MOVE` `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` va `BACKWARD` amallarini qo'llab-quvvatlaydi. `CLOSE` bir yoki barcha kursorlarni yopadi. Tutilmagan kursorlar commit yoki rollback vaqtida yopiladi. `WITH HOLD` `0A000` qaytaradi.
-- Buyruq vaqt tamg'lari (masalan, `now()` va `current_timestamp`) bir xil buyruq ichidagi barcha qatorlar va ifodalar oralig'ida bir xil bo'lib qoladi.
-- `RETURNING` bo'lmagan DML ham amalda ta'sir ko'rsatgan qatorlar soniga qarab `INSERT 0 N`, `UPDATE N` va `DELETE N` natijalarini hosil qiladi.
-- `ON CONFLICT DO UPDATE` `SET` qismidagi ustunlarni faqat to'qnashgan qator qiymatlari bilan yangilaydi. `EXCLUDED` va maqsad jadval ustunlari ifoda hisob-kitoblarida ishtirok etishi mumkin. `anydb.on_conflict_defer_autoid` yoqilganda, avval asosiy kalit va noyob indeks to'qnashuvlari tekshiriladi, keyin AutoID ajratiladi. Yozish muvaffaqiyatsiz bo'lsa, so'nggi AutoID ajratish rollback qilinadi. Bir xil buyruq ichida bir xil to'qnashuv nishoniga ikkinchi marta tegish `21000` qaytaradi. `DO UPDATE`, `DO SELECT` va `MERGE` har biri PostgreSQL'ning asl xato xabarlarini o'ziga oladi.
-
-## Ikkinchi darajadagi imkoniyatlar
-
-`SessionHandle` rejalashtiruvchidan oldin bir guruh kengaytirilgan buyruqlarni qayta ishlaydi:
-
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` hamda parametrli bo'lmagan `SELECT func()` buyruqlari `anydb_plpgsql` tomonidan kompilyatsiya qilinib, ijro etiladi. Joriy xost faqat boshqaruv oqimi, qiymat tayinlash, `RAISE` va ifoda ijrosini amalga oshiradi. Funksiya tanasiga joylashtirilgan SQL `0A000` qaytaradi.
-- `CREATE TRIGGER`/`DROP TRIGGER` `anydb_trigger` uchun deskriptorlarni ro'yxatga oladi. `INSERT`/`UPDATE`/`DELETE` dan oldin va keyin, buyruq darajasidagi `BEFORE`/`AFTER` triggерlari har bir hodisa uchun bir marta ishga tushadi. Oddiy so'rov protokoli va kengaytirilgan so'rov protokoli bir xil trigger yo'lidan foydalanadi. Qator darajasidagi triggерlar va o'tish jadvali triggерlari hali ham ijrochining qatorli konveyerini qo'llab-quvvatlashini talab qiladi.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` `anydb_partition` katalogini yaratadi. `partition_for(table, key)` mos keladigan jismoniy bo'linmani qaytaradi.
-- `to_tsvector(...) @@ to_tsquery(...)` bevosita `anydb_fts` tomonidan baholanadi. Parametrlar yuqori darajadagi vergullar bo'yicha ajratiladi, bayon ichidagi vergullar esa ajratilmaydi. `LISTEN`/`UNLISTEN`/`NOTIFY` dvigatel sessiya kuzatuv jadvali orqali tarqatadi. `take_notification_li()` xabarlarni olib, yetkazib beradi. `NOTIFY` faqat tranzaksiya commit qilinganda yetkaziladi. Rollback yoki buyruq muvaffaqiyatsiz bo'lganda, kutuvdagi elementlar tashlab yuboriladi. `rls_visible(table, cmd, ...)` `RlsPolicy`/`RlsPlan` yordamida qator ko'rinib turishini aniqlaydi.
-
-## Topologiya va yopish
-
-`new()` `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` orqali yadro tanlaydi. `pin_cpu_li` bo'sh bo'lmasa, `Placement::PinList` ishlantiriladi. Cheklangan konteynerda CPU bog'lash rad etilsa, tanlangan yadro saqlab qolinadi va aniq ogohlantirish log yoziladi.
-
-`run_topology()` `hio::run_each` yordamida amaldagi `N + 1` ta bog'langan treadni ishga tushiradi. Har bir tread ichida `pin_verify` chaqiriladi. Infra yadrosi barcha ishchi yadrolardan `CoreState` ma'lumotlarini to'playdi, `ChangeWatcher` ajratgan qabul qilish nuqtalarini mos ishchi yadrolarga topshiradi, hisob-lavozim qismlarini yakunlaydi va haqiqiy klasterda GC xavfsizlik nuqtalarini oldinga suradi. Har bir ishchi yadro o'z dvigatelini quradi va chaqiruvchi tomonidan taqdim etilgan ish siklini ijro etadi.
-
-Infra yadrosi tartibga solingan katalog CDC quvurini, GC muvofiqlashtiruvini va hisob-kitob yakunlashini o'ziga xos egallaydi. Ishchi yadrolar o'rtasida yozish mumkin bo'lgan biznes holati ulashilmaydi. `CdcPipeline` commit qilingan o'zgarishlarni ixcham `InvalidationKey` elementlariga proeksiya qiladi. `ChangeWatcher` elementlarni commit tartibida ishchi yadrolarning katalog, tashkilot, AutoID va bo'linmalarni bekor qilish processorlariga taqsimlaydi. Biror ishchi yadro halqasimon navbati to'lsa, yangilanishlar bir martalik to'liq bekor qilish xabariga birlashtiriladi va tiklangandan keyin yetkaziladi, jim yo'qolmaydi. Kiritilgan yadroli yekki treadli assambleya `run_topology` bilan bir xil `ChangeWatcher` nuqtasidan foydalanadi.
-
-Yagona nusxa uyasi jarayon darajasidagi atomar belgidir. Bir jarayon ichida ikkinchi instans yaratilsa, `Error::DuplicateInstance` qaytariladi. Birinchi instans ozod qilinganda, bu belgi ham bekor qilinadi. `shutdown()` vazifalarni qabul qilishni to'xtatadi va belgini ozod qiladi, hech qanday qoldiq ilmalarni qoldirmaydi.
+- `default_org_timeout` faqat `CREATE ORG` orqali tenant yaratishda standart shablon sifatida ishlatiladi, standart qiymat `0` cheklov yo‘qligini bildiradi; sessiyaning amaldagi kechikish vaqti tenant, ma’lumotlar bazasi, rol va sessiya — to‘rt darajadagi nolga teng bo‘lmagan konfiguratsiyalarning eng kichik qiymatini oladi.
+- `tls_mode` standart ravishda `TlsMode::Disabled` bo‘ladi; faqat `tls_cert` / `tls_key` sertifikat juftligini sozlash TLS ni avtomatik yoqmaydi, `TlsMode::Require` uchun sertifikat va shaxsiy kalit birgalikda taqdim etilishi shart.
+- `worker_core_cnt` `1` dan katta yoki teng bo‘lishi, `paging_min` esa `paging_max` dan oshmasligi kerak.

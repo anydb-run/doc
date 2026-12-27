@@ -1,12 +1,12 @@
 # anydb_cli
 
-Az `anydb` az anydb egységes parancssori belépési pontja: egyszerre PostgreSQL v3-hoz készült tiszta Rust interaktív kliens, és szervezetek, adatbázisok, szerepkörök, replikáció és számlázás területén átfogó üzemeltető eszköz. A bináris neve `anydb`, a crate neve `anydb_cli`, és szándékosan elkerüli az `app/embed` függőséget, hogy párhuzamosan lehessen fordítani a beágyazott motorral.
+Az `anydb` az anydb egységes parancssori belépési pontja: egyrészt tiszta Rust nyelvű, interaktív kliens PostgreSQL v3-hoz, másrészt műveleti eszköz szervezetek, adatbázisok, szerepkörök, replikáció és számlázás kezeléséhez. A bináris fájl neve `anydb`, a crate neve `anydb_cli`, és szándékosan kerüli az `app/embed`-függőséget, hogy párhuzamosan építhető legyen a beágyazott motorral.
 
-A protokollréteg közvetlenül újrahasznosítja a [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) keretformátumát és TLS-kapcsolatát, valamint a [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) indulási csomagját, a SCRAM-SHA-256-ot, valamint a `RowDescription` és `DataRow` kódolását/dekódolását. A keyspace és egészségellenőrzési parancsok a PD HTTP API v2-en keresztül érhetők el, TiKV-kliens futtató környezet indítása nélkül.
+A protokollréteg közvetlenül újrahasználja a [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) keretformátumát és TLS-közvetítését, valamint a [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) indítási csomagját, az SCRAM-SHA-256-ot, továbbá a `RowDescription` és a `DataRow` kódolását/dekódolását.
 
 ## Funkciók
 
-- Egymagos `hio` futtató környezetben a kapcsolatok, a TLS és a PD HTTP kérések mind a jelenlegi magon kerülnek feldolgozásra, és a szálak között nem osztoznak állapoton.
+- Egymagos `hio` futtatókörnyezetben a kapcsolatok és a TLS-kézfogás az aktuális magon futnak, a szálak pedig nem osztanak meg egymással állapotot.
 - A `clap_args` felel a parancssori elemzésért, és automatikusan biztosítja a `--version` / `--help` opciókat; minden alcsoportnak saját súgóoldala van.
 - A `serde_nt` a NestedText konfiguráció beolvasására szolgál; a prioritás rögzített: parancssor > környezeti változó > `.nt` fájl > alapérték.
 - A hitelesítés szöveges jelszót, MD5-öt és SCRAM-SHA-256-ot (RFC 5802 / 7677) támogat.
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Közvetlenül is lefuttathatja:
+Közvetlen futtatással is elérhető:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Globális opciók
 
-| Opció | Leírás |
-| --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd cím, alapértelmezett: `127.0.0.1` |
-| `--port <PORT>` | Port, alapértelmezett: `5432` |
-| `--user <USER>` | Bejelentkezési szerepkör, `role@org` formában is megadható |
-| `--password <PASSWORD>` | Jelszó; ha nincs megadva, a `PGPASSWORD` értéke kerül beolvasásra |
-| `--database <DATABASE>` | Céladatbázis |
-| `--org <ORG>` | Munkamenet szervezete; prioritása magasabb, mint a `role@org` szervezeteé |
-| `--keyspace-prefix <PREFIX>` | API v2 keyspace előtagja, alapértelmeztett: `anydb` |
-| `--pd <PD>` | PD HTTP-cím, alapértelmezett: `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Szöveges (plaintext) tranzfer kényszerítése, az `sslmode` figyelmen kívül hagyásával |
-| `--format <FORMAT>` | `table`, `json`, `csv`; alapértelmeztett: `table` |
-| `--config <PATH>` | Egy `.nt` konfigurációs fájlt olvas be |
+- `--host <HOST>`: a PostgreSQL / anydbd címe, alapértelmezés szerint `127.0.0.1`
+- `--port <PORT>`: a port, alapértelmezés szerint `5432`
+- `--user <USER>`: a bejelentkező szerepkör; `role@org` formában is megadható
+- `--password <PASSWORD>`: a jelszó; ha nincs megadva, a `PGPASSWORD` változóból olvassa be
+- `--database <DATABASE>`: a céladatbázis
+- `--org <ORG>`: a munkamenet szervezete; prioritása magasabb, mint a `role@org` részeként megadott szervezeté
+- `--keyspace-prefix <PREFIX>`: az összes motor által használt kulcstér-előtag, alapértelmezés szerint `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: kényszeresen tisztaszöveges átvitelt használ, és figyelmen kívül hagyja az `sslmode` beállítását
+- `--format <FORMAT>`: `table`, `json`, `csv`; alapértelmezés szerint `table`
+- `--config <PATH>`: beolvassa a `.nt` konfigurációs fájlt
 
-Az explicit módon megadott `--keyspace-prefix` `keyspace` indulási paraméereként kerül továbbításra az anydbd felé, és egyben a `keyspace` / `doctor` alcsoportok számára is szolgál a PD API v2 eléréséhez.
+A kifejezetten megadott `--keyspace-prefix` értéket `keyspace` indítási paraméterként továbbítja az anydbd számára.
 
 A bejelentkezési útválasztás megegyezik a `pg/server`-ével:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 A `-c` ismételhető. Interaktív módban az utasítások `;`-vel zárulnak, a `\q`, `quit` vagy `exit` befejezi a munkamenetet. A `RowDescription`-t és a `DataRow`-t a protokollréteg közvetlenül értelmezi; a táblázatos mód a sorokat összegyűjti az oszlopszélességek kiszámításához; a CSV / JSON formátumok szintén támogatottak.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-A `load` alapértelmezés szerint csak betöltési műveletet hajt végre; ha a keyspace nem létezik, a `--auto-create` opció hozzáadása `POST /pd/api/v2/keyspaces` kérést küld. Ha az állapot nem `ENABLED`, a `state` nem nulla kilépési kódot ad vissza.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Sorban ellenőrzi a PD-verziót, az API v2 kulcstér-állapotát, a régiók számát, a Store-listát (ha a PD `slow_score`-t is biztosít, azt is ellenőrzi), valamint a PostgreSQL-port sima szövegű csatlakozását és az `SSLRequest` választ. Ha a PD, a TiKV (régiószám vagy Store-állapot) vagy a PostgreSQL próba sikertelen, illetve ha a kulcstér hiányzik vagy letiltott, a Store offline vagy eltemetett, vagy a `slow_score` értéke meghaladja az 1-et, a program nem nulla kilépési kódot ad vissza; a teljes diagnosztikai kimenet azonban továbbra is létrejön.
+Jelenti a beállított kulcstér-előtagot és a kiválasztott motort (`--engine`), valamint `pg` engedélyezése esetén ellenőrzi a PostgreSQL-port tisztaszöveges elérhetőségét és az `SSLRequest` válaszát. Ha az `--engine` értéke érvénytelen, a PostgreSQL-ellenőrzés sikertelen vagy időtúllép, illetve ha TLS-t követelnek, de azt elutasítják, nulla eltérő kilépési kódot ad vissza; a teljes diagnosztikai kimenet ez esetben is létrejön.
 
 ## TLS-szel kapcsolatos tudnivalók
 
@@ -176,8 +161,8 @@ Sorban ellenőrzi a PD-verziót, az API v2 kulcstér-állapotát, a régiók sz�
 
 ## Ismert korlátozások
 
-- A `repl slot-status` a `pg_replication_slots` táblában szereplő nyers LSN-t ad ki; a `pgoutput` és a TiKV `ResolvedTs` végponttól végpontig terjedő késleltetésének méréséhez közvetlen csatlakozás szükséges a TiKV/CDC futtatókörnyezethez, ezt a CLI azonban nem hozza létre.
-- A `doctor` a PD-ről, a kulcstérről, a régiók összszámáról, a Store-egészségről (beleértve a PD által biztosított `slow_score`-t) és a PG-port elérhetőségéről ad jelentést; a táblaszintű régióeloszlás és a forrópont-észlelés további PD-statisztikai interfészeket igényel.
+- A `repl slot-status` a `pg_replication_slots` táblában szereplő nyers LSN-t adja vissza; a `pgoutput` és a replikációs vízvonal közötti végponttól végpontig terjedő késleltetést közvetlenül a szerver replikációs futtatókörnyezetének lekérdezésével kell meghatározni.
+- A `doctor` ellenőrzi a csomópont elérhetőségét, a TLS-egyeztetést és a motorkapcsoló konfigurációját, de nem szolgáltat táblaszintű szilánkeloszlási információkat.
 
 ## Tesztek
 
@@ -191,4 +176,4 @@ Tesztelés lefedettsége:
 - SQL-generálás, időtartam-elemzés, JSON/CSV-formázás és hash-alapú blokkosítás logikája.
 - A `pg/net` meghallgatóra épülő, könnyű PG Wire szimulált válaszadó: támogatja a sima szövegű és a SCRAM-SHA-256 hitelesítést, a `shell -c` parancsot, a `billing current` lekérdezést, az `org create` DDL-utak közvetítésének ellenőrzését, valamint a `42501` hiba közvetítését.
 - `sslmode=allow` esetén a sima szövegű csatlakozás `28000` hibával történő elutasítása után újracsatlakozás és TLS-re válás történik; még `hash_page` hiba esetén is újra felhasználható a csatlakozás.
-- PD- és PG-végpontok szimulálása annak ellenőrzésére, hogy a `doctor` nem nulla kilépési kódot ad-e vissza, ha egy Store offline vagy túlterhelt, hiányzik a régiószám, vagy az igényelt TLS-t elutasítják.
+- PostgreSQL TCP- és `SSLRequest`-végpontot szimulál annak ellenőrzésére, hogy a port elérhetetlensége vagy a kért TLS elutasítása esetén a `doctor` nulla eltérő kilépési kódot ad-e vissza.

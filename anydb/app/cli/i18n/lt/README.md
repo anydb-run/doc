@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` yra anydb bendroji komandinės eilutės prieigos punktas: tai ir grynojo Rusto interaktyvus PostgreSQL v3 klientas, ir visapusiška operacijų valdymo priemonė organizacijoms, duomenų bazėms, vaidmenims, replikacijai bei apmokestinimui. Dvejetainis failas pavadintas `anydb`, crate – `anydb_cli`; sąmoningai vengiama priklausomybių nuo `app/embed`, kad būtų galima kurti kartu su integruotu varikliu.
+`anydb` yra „anydb" vieningas komandinės eilutės prieigos punktas: tai ir grynojo Rusto interaktyvusis klientas PostgreSQL v3, ir operacinių veiksmų įrankis, skirtas organizacijoms, duomenų bazėms, vaidmenims, replikacijai bei apskaitai. Dvejetainis failas vadinamas `anydb`, crate – `anydb_cli`, o priklausomybė nuo `app/embed` tyčia vengžiama, kad jį būtų galima kompiliuoti lygiagrečiai su integruotuoju varikliu.
 
-Protokolo sluoksnis tiesiogiai perima [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) kadrų formatą ir TLS perdavimą, taip pat [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) paleidimo paketų, SCRAM-SHA-256, `RowDescription` ir `DataRow` kodavimą bei dekodavimą. Raktų erdvės ir sveikatos patikros komandos pasiekiamos per PD HTTP API v2, todėl TiKV kliento vykdyklės paleisti nereikia.
+Protokolo sluoksnis tiesiogiai naudoja [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) kadrų formatą ir TLS perdavimą bei [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) paleidimo paketus, SCRAM-SHA-256, `RowDescription` ir `DataRow` kodavimą/dekodavimą.
 
 ## Funkcinės savybės
 
-- Vieno branduolio `hio` vykdyklo režimu ryšiai, TLS ir PD HTTP užklausos apdorojami ant to paties branduolio, o gijos tarpusavyje būsena nesidalija.
+- Vieno branduolio `hio` veikimo metu ryšys ir TLS derinimas apdorojami tame pačiame branduolyje; būsena tarp gijų nesidalijama.
 - `clap_args` atsako už komandų eilutės analizę ir automatiškai pateikia `--version` / `--help`; kiekviena subkomanda turi atskirą pagalbos puslapį.
 - `serde_nt` naudojamas NestedText konfigūracijai skaityti; prioritetas fiksuotas: komandų eilutė > aplinkos kintamieji > `.nt` failas > numatytosios reikšmės.
 - Autentifikavimas palaiko paprastąjį tekstą, MD5 ir SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Galite tiesiog paleisti:
+Taip pat galima paleisti tiesiogiai:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Bendrieji parametrai
 
-| Parametras | Aprašymas |
-| --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd adresas, numatytoji reikšmė `127.0.0.1` |
-| `--port <PORT>` | Prievadas, numatytoji reikšmė `5432` |
-| `--user <USER>` | Prisijungimo vaidmuo; galima užrašyti formatu `role@org` |
-| `--password <PASSWORD>` | Slaptažodis; jei nenurodytas, skaitomas iš `PGPASSWORD` |
-| `--database <DATABASE>` | Tikslinė duomenų bazė |
-| `--org <ORG>` | Sesijos organizacija; turi didesnį prioritetą nei `role@org` organizacija |
-| `--keyspace-prefix <PREFIX>` | API v2 raktų erdvės priešdelsnis; numatytoji reikšmė — `anydb` |
-| `--pd <PD>` | PD HTTP adresas, numatytoji reikšmė `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Priverstinai naudoja nešifruotą perdavimą, ignoruoja `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; numatytoji reikšmė — `table` |
-| `--config <PATH>` | Skaitymo `.nt` konfigūracijos failas |
+- `--host <HOST>`: PostgreSQL / anydbd adresas, pagal numatytuosius nustatymus `127.0.0.1`
+- `--port <PORT>`: uostas, pagal numatytuosius nustatymus `5432`
+- `--user <USER>`: prisijungimo vaidmuo, gali būti nurodytas kaip `role@org`
+- `--password <PASSWORD>`: slaptažodis; jei nepateiktas, skaitomas `PGPASSWORD`
+- `--database <DATABASE>`: tikslinė duomenų bazė
+- `--org <ORG>`: sesijos organizacija; jos prioritetas didesnis nei organizacijos, nurodytos `role@org`
+- `--keyspace-prefix <PREFIX>`: visiems varikliams bendras raktų erdvės priešdėlis, pagal numatytuosius nustatymus `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: priverstinai naudoti nešifruotą perdavimą, nepaisant `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; pagal numatytuosius nustatymus `table`
+- `--config <PATH>`: nuskaito `.nt` konfigūracijos failą
 
-Aiškiai nurodytas `--keyspace-prefix` perduodamas anydbd kaip `keyspace` paleidimo parametras ir kartu naudojamas `keyspace` / `doctor` subkomandose siekiant PD API v2.
+Aiškiai nurodytas `--keyspace-prefix` perduodamas anydbd kaip paleidimo parametras `keyspace`.
 
 Prisijungimo maršrutizavimas sutampa su `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` galima naudoti kelis kartus. Interaktyviuoju režimu sakiniai baigiami `;`, o `\q`, `quit` arba `exit` baigia sesiją. `RowDescription` ir `DataRow` analizuoja pats protokolo sluoksnis; stalo režimas kaupia eilutes, kad apskaičiuotų stulpelių plotį; taip pat palaikomi CSV / JSON formatai.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` pagal nutylėjimą atlieka tik įkėlimo operaciją; jei keyspace neegzistuoja, galima pridėti `--auto-create`, kad būtų išsiųsta `POST /pd/api/v2/keyspaces` užklausa. Kai būsena nėra `ENABLED`, `state` grąžina nulinio ne lygio išėjimo kodą.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Nuosekliai tikrinama PD versija, API v2 raktų erdvės būsena, Regionų skaičius, Store sąrašas (jei PD pateikia `slow_score`, tikrinamas ir jis), taip pat atviro teksto ryšys su PostgreSQL uostu ir `SSLRequest` atsakymas. Kai nepavyksta aptikti PD, TiKV (Regionų skaičiaus ar Store būsenos) arba PostgreSQL, arba raktų erdvė trūksta / yra išjungta, Store yra neprisijungęs / pažymėtas kaip pašalintas, o `slow_score` viršija 1, programa grąžina ne nulinį grįžimo kodą; tačiau vis tiek generuojamas išsamus diagnostikos rezultatas.
+Pranešama apie sukonfigūruotą raktų erdvės priešdėlį ir pasirinktą variklį (`--engine`), o kai įjungta `pg`, tikrinamas nešifruotas PostgreSQL uosto pasiekiamumas ir `SSLRequest` atsakas. Kai `--engine` reikšmė netinkama, PostgreSQL patikra nepavyksta arba baigiasi laikas, arba atmetamas reikalaujamas TLS, grąžinamas nenulinis išėjimo kodas; visa diagnostikos išvestis vis tiek sugeneruojama.
 
 ## Su TLS susiję paaiškinimai
 
@@ -176,8 +161,8 @@ Nuosekliai tikrinama PD versija, API v2 raktų erdvės būsena, Regionų skaiči
 
 ## Žinomi apribojimai
 
-- `repl slot-status` pateikia `pg_replication_slots` esantį brutinį LSN; visos grandinės `pgoutput` ir TiKV `ResolvedTs` delsos matavimui būtinas tiesioginis ryšys su TiKV/CDC vykdomąja aplinka, tačiau šis CLI tokio ryšio nenustato.
-- `doctor` praneša apie PD, raktų erdves, bendrą Regionų skaičių, Store sveikatą (įskaitant PD pateikiamą `slow_score`) ir PG uosto pasiekiamumą; Regionų pasiskirstymui lentelių lygmeniu ir karštųjų taškų aptikimui reikalingos papildomos PD statistikos sąsajos.
+- `repl slot-status` išveda pradinį LSN iš `pg_replication_slots`; `pgoutput` ir replikacijos žymės delsą nuo vieno galo iki kito reikia tikrinti tiesiogiai užklausiant serverio replikacijos vykdymo duomenis.
+- `doctor` tikrina mazgų pasiekiamumą, TLS derinimą ir variklių jungiklių konfigūraciją, tačiau neteikia lentelių lygmens fragmentų paskirstymo informacijos.
 
 ## Testai
 
@@ -191,4 +176,4 @@ Testavimo aprėptis:
 - SQL generavimas, trukmės analizavimas, JSON/CSV formatavimas ir maišos blokavimo logika.
 - Lengvasis PG Wire imituojamasis atsakiklis, sukurtas remiantis `pg/net` klausytoju: palaiko atviro teksto ir SCRAM-SHA-256 autentifikavimą, `shell -c`, `billing current`, `org create` DDL perdavimo patikrą ir `42501` perdavimą.
 - `sslmode=allow` atviro teksto ryšiui atmetus dėl `28000` klaidos atnaujina ryšį ir kelia jį į TLS; net kilus `hash_page` klaidai, ryšį vis tiek galima naudoti iš naujo.
-- Imituojami PD ir PG galiniai taškai, siekiant patikrinti, ar `doctor` grąžina ne nulinį grįžimo kodą, kai Store yra neprisijungęs arba perkrautas, trūksta Regionų skaičiaus arba atmetamas reikalingas TLS.
+- Simuliuojami PostgreSQL TCP ir `SSLRequest` galiniai taškai, tikrinant, ar `doctor` grąžina nenulinį išėjimo kodą, kai uostas nepasiekiamas arba atmetamas reikalaujamas TLS.

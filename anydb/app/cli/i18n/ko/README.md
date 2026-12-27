@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb`는 anydb의 통합 커맨드라인 진입점입니다: PostgreSQL v3용 순수 Rust 인터랙티브 클라이언트이자, 조직·데이터베이스·역할·복제·과금을 위한 종합 운영 도구입니다. 해당 바이너리는 `anydb`로 명명되고, crate는 `anydb_cli`로 명명되며, `app/embed` 의존을 의도적으로 피하여 임베디드 엔진과 병렬 빌드가 가능하도록 구성되었습니다.
+`anydb`는 anydb의 통합 명령줄 진입점입니다. PostgreSQL v3용 순수 Rust 대화형 클라이언트이자 조직, 데이터베이스, 역할, 복제 및 과금을 위한 운영 도구입니다. 바이너리 파일의 이름은 `anydb`, crate 이름은 `anydb_cli`이며, 임베디드 엔진과 병렬로 빌드할 수 있도록 `app/embed`에 대한 의존성을 의도적으로 피했습니다.
 
-프로토콜 레이는 [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net)의 프레임 형식과 TLS 전송을 직접 재사용하며, [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto)의 스타트업 패킷, SCRAM-SHA-256, `RowDescription`, `DataRow`의 인코딩/디코딩도 재사용합니다. 키스페이스 및 헬스체크 명령은 PD HTTP API v2를 통해 접근하며, TiKV 클라이언트 런타임 기동이 불필요합니다.
+프로토콜 계층은 [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net)의 프레임 형식과 TLS 전송, 그리고 [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto)의 시작 패킷, SCRAM-SHA-256, `RowDescription` 및 `DataRow`의 인코딩/디코딩을 직접 재사용합니다.
 
 ## 기능 특성
 
-- 싱글 코어 `hio` 런타임에서 연결, TLS 및 PD HTTP 요청은 모두 현재 코어에서 처리되며, 스레드 간에 상태를 공유하지 않습니다.
+- 단일 코어 `hio` 런타임에서는 연결과 TLS 핸드셰이크가 모두 현재 코어에서 처리되며, 스레드 간에는 상태를 공유하지 않습니다.
 - `clap_args`가 커맨드라인 파싱을 담당하며 `--version` / `--help`를 자동으로 제공합니다. 각 서브커맨드는 독립된 도움말 페이지를 가집니다.
 - `serde_nt`는 NestedText 설정을 읽는 데 사용되며, 우선순위는 고정되어 있습니다: 커맨드라인 > 환경변수 > `.nt` 파일 > 기본값.
 - 인증에는 평문, MD5 및 SCRAM-SHA-256(RFC 5802 / 7677)을 지원합니다.
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-직접 실행해도 됩니다:
+다음과 같이 직접 실행할 수도 있습니다:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## 전역 옵션
 
-| 옵션 | 설명 |
-| --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd 주소, 기본값 `127.0.0.1` |
-| `--port <PORT>` | 포트, 기본값 `5432` |
-| `--user <USER>` | 로그인 역할을 지정하며 `role@org` 형태로 작성 가능 |
-| `--password <PASSWORD>` | 비밀번호; 미지정 시 `PGPASSWORD`를 읽음 |
-| `--database <DATABASE>` | 대상 데이터베이스 |
-| `--org <ORG>` | 세션 조직; `role@org` 내 조직보다 우선순위가 높음 |
-| `--keyspace-prefix <PREFIX>` | API v2 키스페이스 접두사, 기본값 `anydb` |
-| `--pd <PD>` | PD HTTP 주소, 기본값 `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | 평문 전송을 강제하여 `sslmode` 무시 |
-| `--format <FORMAT>` | `table`, `json`, `csv`; 기본값 `table` |
-| `--config <PATH>` | `.nt` 구성 파일을 읽습니다 |
+- `--host <HOST>`: PostgreSQL / anydbd 주소, 기본값 `127.0.0.1`
+- `--port <PORT>`: 포트, 기본값 `5432`
+- `--user <USER>`: 로그인 역할, `role@org` 형식으로 작성할 수 있음
+- `--password <PASSWORD>`: 비밀번호; 제공되지 않으면 `PGPASSWORD`를 읽음
+- `--database <DATABASE>`: 대상 데이터베이스
+- `--org <ORG>`: 세션 조직; `role@org`의 조직보다 우선순위가 높음
+- `--keyspace-prefix <PREFIX>`: 각 엔진이 공유하는 키스페이스 접두사, 기본값 `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: 평문 전송을 강제하고 `sslmode`를 무시함
+- `--format <FORMAT>`: `table`, `json`, `csv`; 기본값 `table`
+- `--config <PATH>`: `.nt` 설정 파일을 읽음
 
-명시적으로 지정된 `--keyspace-prefix`는 `keyspace` 스타트업 파라미터로 anydbd에 전달되며, `keyspace` / `doctor` 서브커맨드가 PD API v2에 접근할 때에도 사용됩니다.
+명시적으로 제공된 `--keyspace-prefix`는 `keyspace` 시작 매개변수로 anydbd에 전달됩니다.
 
 로그인 라우팅은 `pg/server`와 일치합니다:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c`는 반복 사용이 가능합니다. 인터랙티브 모드에서는 문장이 `;`로 끝나며, `\q`, `quit` 또는 `exit`로 세션을 종료할 수 있습니다. `RowDescription`과 `DataRow`는 프로토콜 레이가 직접 파싱하며, 테이블 모드는 열 너비를 계산하기 위해 행을 수집합니다. CSV / JSON 형식도 지원됩니다.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load`는 기본적으로 로드 작업만 수행합니다. keyspace가 존재하지 않는 경우 `--auto-create`를 추가하여 `POST /pd/api/v2/keyspaces` 요청을 보낼 수 있습니다. 상태가 `ENABLED`가 아닌 경우, `state`는 0이 아닌 종료 코드를 반환합니다.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-PD 버전, API v2 키스페이스 상태, Region 수, Store 목록(PD가 `slow_score`를 제공하는 경우 함께 확인) 및 PostgreSQL 포트의 평문 연결과 `SSLRequest` 응답을 순차적으로 확인합니다. PD, TiKV(Region 수 또는 Store 상태) 또는 PostgreSQL 탐지가 실패하거나, 키스페이스가 누락/비활성화되었거나, Store가 오프라인/묘비화되었거나, `slow_score`가 1을 초과하면 프로그램은 0이 아닌 종료 코드를 반환하지만, 전체 진단 출력은 여전히 생성됩니다.
+구성된 키스페이스 접두사와 선택된 엔진(`--engine`)을 보고하고, `pg`가 활성화된 경우 PostgreSQL 포트의 평문 연결성과 `SSLRequest` 응답을 확인합니다. `--engine` 값이 잘못되었거나, PostgreSQL 탐지가 실패하거나 시간 초과되거나, TLS가 요구되었으나 거부된 경우 0이 아닌 종료 코드를 반환합니다. 전체 진단 출력은 여전히 생성됩니다.
 
 ## TLS 관련 설명
 
@@ -176,8 +161,8 @@ PD 버전, API v2 키스페이스 상태, Region 수, Store 목록(PD가 `slow_s
 
 ## 알려진 제한 사항
 
-- `repl slot-status`는 `pg_replication_slots`의 원시 LSN을 출력합니다. `pgoutput`과 TiKV `ResolvedTs`의 종단 간 지연 시간은 TiKV/CDC 런타임에 직접 연결해야 하지만, 본 CLI는 이러한 연결을 설정하지 않습니다.
-- `doctor`는 PD, 키스페이스, 총 Region 수, Store 상태(PD가 제공하는 `slow_score` 포함) 및 PG 포트 도달성을 보고합니다. 테이블 수준의 Region 분포와 핫스팟 감지에는 추가적인 PD 통계 인터페이스가 필요합니다.
+- `repl slot-status`는 `pg_replication_slots`의 원시 LSN을 출력합니다; `pgoutput`과 복제 워터마크의 종단 간 지연은 서버의 복제 런타임을 직접 조회해야 합니다.
+- `doctor`는 노드 도달 가능성, TLS 협상 및 엔진 활성화 구성을 확인하며, 테이블 수준의 샤드 분포 정보는 제공하지 않습니다.
 
 ## 테스트
 
@@ -191,4 +176,4 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 - SQL 생성, 시간 파싱, JSON/CSV 포맷팅 및 해시 청킹 로직.
 - `pg/net` 리스너를 기반으로 구축된 경량 PG Wire 모의 응답기: 평문 및 SCRAM-SHA-256 인증, `shell -c`, `billing current`, `org create` DDL 투과 검증 및 `42501` 투과를 지원합니다.
 - `sslmode=allow`는 평문 연결이 `28000` 오류로 거부된 후 다시 연결하여 TLS로 업그레이드합니다. `hash_page` 오류가 발생하더라도 연결은 재사용할 수 있습니다.
-- Store가 오프라인이거나 과부하 상태일 때, Region 수가 누락되었을 때, 또는 필요한 TLS가 거부되었을 때 `doctor`가 0이 아닌 종료 코드를 반환하는지 검증하기 위해 PD 및 PG 엔드포인트를 시뮬레이션합니다.
+- PostgreSQL TCP와 `SSLRequest` 엔드포인트를 시뮬레이션하여, 포트에 도달할 수 없거나 요구한 TLS가 거부되었을 때 `doctor`가 0이 아닌 종료 코드를 반환하는지 검증합니다.

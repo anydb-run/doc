@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lo/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lo/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lo/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lo/mobile.24.svg" width="100%" alt="ດັກເພື່ອໃຊ້ຊຸດ AnyDB ແຄ່ງຂໍ້ມູນແບບແຈກແຈງຫຼາຍໂປຣໂທຄໍລ" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lo/mobile.24.svg" width="100%" alt="ກົດເພື່ອລອງໃຊ້ AnyDB ຖານຂໍ້ມູນແບບກະຈາຍຫຼາຍໂປຣໂຕຄໍ" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB ແມ່ນຊຸດຂໍ້ມູນແບບແຖບປະຈຸໃຈມືທີ່ສາມາດເນື້ອໃນຫຼາຍໆປະເພດ, ທີ່ຂຽນດ້ວຍ Rust ແບບເຕັມທີ່. ໃຊ້ [TiKV](https://github.com/tikv/tikv) ເປັນພື້ນຖານຂໍ້ມູນແບບຫມົນຄ່າ
+AnyDB ແມ່ນຖານຂໍ້ມູນຫຼາຍໂປຣໂຕຄອນທີ່ຂຽນດ້ວຍ Rust ທັງໝົດ, ສ້າງບົນພື້ນຖານການຕິດຕໍ່ເກັບຂໍ້ມູນແບບ key-value ທີ່ເປັນເອກະພາບ, runtime ແບບ lock-free ທີ່ແບ່ງປັນໃນແກນດຽວ ແລະ engine ເກັບຂໍ້ມູນຄວາມໜາແໜ້ນສູງໃນທ້ອງຖິ່ນ.
 
-ມັນປະສົມປະສານປະເພດຫຼາຍໆປະເພດເຂົ້າເປັນພື້ນຖານຂໍ້ມູນແບບແຖບປະຈຸໃຈມື, ຊຸດຂໍ້ມູນຫຼາຍໆໂຍງ, ແລະການວັດແທກປະຕິບັດການ ແບບດຽວກັນ, ສຳເຫດບໍ່ຈຳເປັນຕ້ອງແກ້ໄຂ cluster ປາກົດແຍກກ່ອນ. ມັນຢູ່ຕໍ່ການຂະຫຍາຍແນວດ້ານຕັ້ງທຽບເທົ່າ, ສາມາດຂະຫຍາຍຮອດລະດັບຫຼາຍຫຼາຍ, ແລະສາມາດຮັບເອົາການເຊື່ອມຕໍ່ທີ່ບໍ່ມີຄວາມຮຸນແຮງຫຼາຍໆຫຼາຍໆ.
+ມັນລວມໂປຣໂຕຄອນຫຼາຍຊະນິດເຂົ້າກັບ engine ເກັບຂໍ້ມູນທີ່ເປັນເອກະພາບ, ພື້ນຖານ multi-tenant ແລະ ການວັດແທກການນຳໃຊ້, ໂດຍບໍ່ຈຳເປັນຕ້ອງຮັກສາ instance ແຍກຕ່າງຫາກສຳລັບ engine ຕ່າງໆ. ມັນຮອງຮັບການຂະຫຍາຍຕົວຢ່າງລຽບລື່ນ ແລະ ການຢຸດພັກແບບ dehydrate ຂອງການເຊື່ອມຕໍ່ທີ່ວ່າງເປົ່າຫຼາຍລ້ານ.
 
 ນອກຈາກການເປັນຊຸດຂໍ້ມູນຫຼັກແບບອື່ນດັ່ງກ່າວ, AnyDB ຍັງສາມາດເຕີມເປັນ replica ຂອງ PostgreSQL (PG) ຫຼື Valkey (Redis) ຊຸດຂໍ້ມູນຫຼັກທີ່ມີຢູ່ແລ້ວ, ສຳລັບການກໍານົດ backup ທີ່ຫ່າງກັນ, ການວິເຄາະແບບອ່ານເທົ່ານັ້ນ, ແລະການຍ້າຍຂໍ້ມູນທີ່ເພີ່ມເຕີມ. ຄວາມສາມາດທີ່ເທົ່າກັບຂອງ MariaDB ແລະ Oracle ຍັງຢູ່ໃນ roadmap.
 
 ## ການຮອງຮັບໂປຣໂຕຄອນ
 
-PostgreSQL ແລະ Valkey ເປັນ default ໃຊ້ໃນ server, ສາມາດຕັດຜ່ານ Cargo feature flag ຕາມຄວາມຈຳເປັນ. MariaDB ແລະ Oracle ບໍ່ຢູ່ໃນ default feature set, ຕ້ອງເປີດໃຊ້ໃຫ້ເຫັນ. ແຕ່ລະປະເພດຮັບການເຊື່ອມຕໍ່ໃນ port ຄາຍຄົນລະ, ແລະຊ່ວງກັນດ້ວຍ prefix ທີ່ປັບໄດ້ເພື່ອກັນ key space ທີ່ເອີ້ນຂອງມັນ, ເຮັດໃຫ້ TiKV cluster ໜຶ່ງສາມາດມີ AnyDB instances ຫຼາຍໆທີ່ບໍ່ກະທົບຕໍ່ກັນ.
+PostgreSQL ແລະ Valkey ຖືກເປີດໃຊ້ຢູ່ຝ່າຍເຊີເວີໂດຍຄ່າເລີ່ມຕົ້ນ, ສາມາດຕັດຫຼຸດຕາມຄວາມຕ້ອງການໄດ້ຜ່ານແຟັກຄຸນລັກສະນະຂອງ Cargo. MariaDB ແລະ Oracle ບໍ່ຢູ່ໃນຊຸດຄຸນລັກສະນະເລີ່ມຕົ້ນ, ຕ້ອງເປີດຢ່າງຊັດເຈນ. ແຕ່ລະໂປຣໂຕຄອນຮັບຟັງພອດແຍກຕ່າງຫາກ, ແລະແຍກເຂດຂໍ້ມູນສະເພາະຂອງມັນຜ່ານຄຳນຳໜ້າ keyspace, ເຮັດໃຫ້ອິນສະຕັນດຽວສາມາດໂຮສຫຼາຍພື້ນທີ່ເຮັດວຽກໂດຍບໍ່ລົບກວນກັນ.
 
-| ປະເພດ | Port ເປັນ default | Feature flag | ເກີນ default | ຄວາມຊ່ວງກັນ ແລະ ສະເພດ replica |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | ເປີດໃຊ້ | PostgreSQL 19 ປະເພດ ແລະ ລັກສະນະ logical replica ທີ່ໃຊ້ `pgoutput` ແບບ 2 ທາງ |
-| Valkey(Redis) | `6379` | `valkey` | ເປີດໃຊ້ | Valkey 9.2 ປະເພດ (ເປັນ default ໃຊ້ RESP2, ເພີ່ມຂຶ້ນເປັນ RESP3 ໂດຍ `HELLO 3`), Lua 5.1/ functions (ເປັນ default ໃຊ້ RESP2, ເປີດໃຊ້ RESP3 ໂດຍ `setresp(3)`) ແລະ `PSYNC2`/AOF replica |
-| MariaDB(MySQL) | `3306` | `mariadb` | ປິດໄວ້, ໃນ roadmap | MariaDB 13.2 ປະເພດ ແລະ ລັກສະນະ Binlog replica ແບບ 2 ທາງ |
-| Oracle(IvorySQL) | `1521` | `oracle` | ປິດໄວ້, ໃນ roadmap | ຄວາມໝາຍທີ່ໂຊ້ [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS ປະເພດ ແລະ logical change stream |
+- PostgreSQL（`pg`, ເປີດໃຊ້ໂດຍຄ່າເລີ່ມຕົ້ນ, ພອດເລີ່ມຕົ້ນ `5432`）：ໂປຣໂຕຄອນ PostgreSQL 19 ແລະການສຳເນົາແບບລໍຈິກສອງທິດທາງທີ່ອີງໃສ່ `pgoutput`.
+- Valkey（`valkey`, ເປີດໃຊ້ໂດຍຄ່າເລີ່ມຕົ້ນ, ພອດເລີ່ມຕົ້ນ `6379`）：ໂປຣໂຕຄອນ Valkey 9.2（RESP2 ເປັນຄ່າເລີ່ມຕົ້ນ, ອັບເກຣດເປັນ RESP3 ຜ່ານ `HELLO 3`）、Lua 5.1/ຟັງຊັນ（RESP2 ເປັນຄ່າເລີ່ມຕົ້ນ, ເປີດໃຊ້ RESP3 ຜ່ານ `setresp(3)`）ແລະການສຳເນົາ `PSYNC2`/AOF.
+- MariaDB（`mariadb`, ປິດໃຊ້ໂດຍຄ່າເລີ່ມຕົ້ນ, ຢູ່ໃນແຜນການພັດທະນາ, ພອດເລີ່ມຕົ້ນ `3306`）：ໂປຣໂຕຄອນ MariaDB 13.2 ແລະການສຳເນົາ Binlog ສອງທິດທາງ.
+- Oracle（`oracle`，ປິດໃຊ້ງານໂດຍຄ່າເລີ່ມຕົ້ນ、ແຜນທາງ，ພອດເລີ່ມຕົ້ນ `1521`）：ອີງໃສ່ຄວາມໝາຍ、ໂປຣໂຕຄໍ TNS ແລະ ກະແສການປ່ຽນແປງແບບລໍກິກຂອງ [IvorySQL](https://github.com/IvorySQL/IvorySQL)。
 
 ການທົດສອບ e2e ທີ່ກວມເອົາຄວາມຊ່ວງກັນກັບຫຼັກການເຮັດວຽກຂອງ applications ແລະ tool ທີ່ເປັນ open source, ເຫັນລາຍລະອຽດໃນ [compat](https://atomgit.com/anydb/compat).
 
@@ -34,20 +32,20 @@ PostgreSQL ແລະ Valkey ເປັນ default ໃຊ້ໃນ server, ສາ�
 
 ໂດຍການເອົາ natural replica stream ຂອງແຕ່ລະປະເພດ, AnyDB ສາມາດ sync ຂໍ້ມູນແບບ replica, ໂດຍບໍ່ຕ້ອງປ່ຽນ server ຫຼື code ຂອງ application:
 
-- Backup disaster recovery ທີ່ຫ່າງກັນ: subscribe ການປ່ຽນຂອງ upstream server ທີ່ຢູ່ຫ່າງກັນ, ແລະບັນທຶກໃສ່ TiKV cluster ດຽວກັນ.
+- ການສຳຮອງ DR ແບບໄກ: ຕິດຕາມການປ່ຽນແປງຂອງເສື່ອຫຼັກຂ້າງເທິທີ່ເດີນຜ່ານຫຼາຍ data center, ແລ້ວນຳໄປຂູ້ນໄວ້ໃນການເກັບຮັກສາ key-value ທຳມະດາ.
 - ຫານຫານ read-only ແລະ ສະຖິຕິ: ປະຕິບັດການຖາມ read-only, ອອກສະຖິຕິ, ແລະ ກວດ backup, ເພື່ອຫຼຸດປະຕິບັດການຂອງ upstream server.
 - ການປ້ອງກັນ loop ແລະ ການຍ້າຍຂໍ້ມູນແບບ gradual: ໃຊ້ transaction source identifier ເພື່ອປ້ອງກັນ replica loop, ຢູ່ຕໍ່ການປຽບທຽບການຂຽນ 2 ຕາງ ແລະ ການທົດລອງຍ້າຍຂໍ້ມູນ.
 
 ## ການຈັດການຜູ້ເຊົ່າຫຼາຍລາຍ ແລະ ການຄຸ້ມຄອງ
 
-- ຄວາມຊ່ວງກັນຂອງ organization ແລະ database: ເອື່ອນໃຊ້ `u64` organization identifier ແລະ `u64` database identifier. Organization ທີ່ບໍ່ມີການເຊື່ອມຕໍ່ໃຊ້ metadata ແປ້ນ 1 KB, ບໍ່ມີ dedicated thread ຫຼື empty Region.
+- ການແຍກໂຕລະຫວ່າງອົງກອນກັບເສື່ອຂໍ້ມູນ: ສະໜັ້ງ `u64` ເປັນ identifier ຂອງອົງກອນ ແລະ `u64` ເປັນ identifier ຂອງເສື່ອຂໍ້ມູນ. ອົງກອນທີ່ບໍ່ມີການເຮັດວຽກ (idle) ເກີບ metadata ປະມານ 1 KB ແທ້, ບໍ່ໄດ້ກຳນົດ thread ທີ່ແຈກແຈງໂດຍສະເພາະ ຫື່ງ area ທີ່ຫວ່າງ.
 - Connection scheduling ແລະ ການຫຼຸດ state: ໃຊ້ [hio](https://crates.io/crates/hio) ເພື່ອ per-core binding ແລະ lock-free network event loop. State ຂອງ connection ທີ່ບໍ່ມີການເຊື່ອມຕໍ່ສາມາດຖືກ drain ແລະ suspend, ເພື່ອຄວບຄຸມ memory baseline ໃຫ້ຢູ່ໃນຂອບເຂດທີ່ຕ້ອງການ.
 - ການຄວບຄຸມ timeout 4 ລະດັບ: ນຳຄ່າ non-zero ທີ່ຕ່ຳສຸດໃນ organization, database, user ແລະ session ເປັນ timeout ຂອບເຂດ, ຕັ້ງກາບ slow query ແລະ long transaction ແບບດຽວກັນ.
 - Usage metering ແລະ cost allocation: ວັດແທກ read/write, compute ແລະ storage usage ໂດຍ real-time ແບບ organization, database ແລະ user, ເພື່ອສ້າງ multi-org billing system.
 
 ## ຊຸດຂໍ້ມູນຂະໜາດໃຫຍ່ ແລະ ການແຍກຄຳພາສາປາກ
 
-- ຊຸດຂໍ້ມູນຂະໜາດຫຼາຍຫຼາຍ: Valkey (Redis) ໃນ Hash, Set, ZSet, List, Stream ແລະ Bitmap containers ຈະຖືກແຍກເປັນ versioned sub-keys ແລະ ບັນທຶກໃສ່ TiKV. ການລຶບ containers ຂະໜາດໃຫຍ່ໃຊ້ version switch ແລະ ການ clean ໃນ background ທີ່ເປັນ async, ແລະ blocking queue wakeup ໂດຍ change stream ແລະ inter-core notification.
+- ການເກັບຮັກສາ container ຂະໜາດຫຼາຍລ້ານ: Container ດ້ວຍ Hash, Set, ZSet, List, Stream ແລະ Bitmap ທາງໃນ Valkey (Redis) ຈະຖືກປັດທິນເປັນ sub-key ທີ່ມີ version ແລ້ວນຳໄປຂູ້ນໄວ້ໃນການເກັບຮັກສາ key-value. Container ແຜ່ນໃຫຍ່ຈະຖືກລຶບໂດຍການປ່ຽນ version ລວມກັບການສະກັດສຸກ background ແບບ async, ແລະການເຕືອນ blocking queue ຖືກນຳໂດຍ change stream ແລະ inter-core notification.
 - ການແຍກຄຳພາສາປາກ ແລະ full-text search: SQL full-text search ແລະ Valkey Search ຈະໃຊ້ [mcut](https://crates.io/crates/mcut) ເພື່ອແຍກຄຳພາສາປາກ, ແລະໃຊ້ [lexf](https://crates.io/crates/lexf) ເພື່ອ lemma normalization ເພື່ອສ້າງ inverted index.
 
 ## Roadmap: MariaDB ແລະ Oracle
@@ -63,33 +61,31 @@ PostgreSQL ແລະ Valkey ເປັນ default ໃຊ້ໃນ server, ສາ�
 
 ## ໂຄງສ້າງໂມດູນ
 
-| ໄດເຣັກຕໍຣີ | ໜ້າທີ່ຮັບຜິດຊອບ |
-| --- | --- |
-| `core/` | Protocol-agnostic types, frame codec, arithmetic coding, tuple serialization, full-text infrastructure ແລະ vectorized expression evaluation |
-| `net/` | ການ network primitives ທີ່ໃຊ້ຮ່ວມລະຫວ່າງ protocol ແລະ listener assembly |
-| `kv/` | TiKV gRPC transport layer, coprocessor, flow control, Keyspace handles ແລະ transaction coordination |
-| `engine/` | Directory metadata, AutoID, index, transaction storage, online DDL, partitioning, full-text search, org directory, usage metering ແລະ change capture |
-| `sql/` | ໄຟລັງ SQL, ການສະແດງຜົນກາງ, ການປັບປຸງແຜນ, ໜ່ວຍປະມວນຜົນ, ເຄື່ອງຈັກແບບຈິງ ແລະ ໄທເກີ |
-| `db/pg/` | ໂປຣໂຕຄອລ PostgreSQL, ການວິເຄາະ, ການຜູກ, ການເຂົ້າເຖິງເຄືອຂ່າຍ, ເອນຈິນ, ມຸມມອງລະບົບ ແລະ ການຄືນຂໍ້ມູນແບບສາງ |
-| `db/valkey/` | ໂປຣໂຕຄອລ Valkey, ການຈັດເກັບ, ເຊີບເວີ, ການຄືນ, ຄິວ, Lua, JSON ແລະ ການຄົ້ນຫາ |
-| `db/mariadb/`、`db/oracle/` | ໂປຣໂຕຄອລ ແລະ ການນຳໃຊ້ MariaDB ແລະ Oracle ໃນເສັ້ນທາງພັດທະນາ |
-| `plugin/` | ໂປຣກຣາມຂະຫຍາຍພາກໃນຕົວ ແລະ ແດັບເຕີທີ່ເຂົ້າກັນໄດ້ກັບ PG C ABI |
-| `app/` | ເວລາເຮັດວຽກແບບປະກອບໃນ, ເດໂມນບໍລິການ, ສ່ວນຕໍ່ໄປການຈັດການ ແລະ ເຄື່ອງມືແບບຄຳສັ່ງ |
-| `dev/` | ເວລາເຮັດວຽກເຄື່ອງທົດສອບ ແລະ ເວລາເຮັດວຽກຊ່ວຍພັດທະນາ |
-| `tests/` | ກໍລະນີທົດສອບການປະເມີນຄວາມເຂົ້າກັນໄດ້ຂອງສ່ວນຫຼັກ ແລະ ການກວດສອບຕັ້ງແຕ່ຕົ້ນຈົນຈົບ |
+- `core/`: ຕົວເລກພື້ນຖານທີ່ບໍ່ຂຶ້ນກັບ protocol, arithmetic coding, ການ serialize ທູບເລກ (tuple), ໂຄງສ້າງພື້ນຖານສຳລັບ full-text ແລະການຄຳນວນ expression ແບບ vectorized.
+- `net/`: ຄະແນນ net primitive ທີ່ແບ່ງໃຫ້ຫຼາຍ protocol ແລະການສ້າງ listener.
+- `kv/`: ຫຼັງຂໍ້ມູນ key-value ທຳມະດາ (`spi`), ເກນແນວ compact, ອິນຊີນ local LSM, ຕາມການ MVCC, ການ route ໂດຍ shard, RPC ແລະການ compress ແບບ async.
+- `engine/`: metadata ຂອງ catalog, AutoID, ຫຼັງ index, ການເກັບຮັກສາ transaction, online DDL, ການແບ່ງ partition, ຄົ້ນຫາ full-text, ຈາງອົງກອນ, ການວັດ usage ແລະ change capture.
+- `sql/`: ຟາເນວ SQL, intermediate representation, ການ optimize plan, executor, virtual machine ແລະ trigger.
+- `db/pg/`: protocol ຂອງ PostgreSQL, ການ parse, ການ bind, ການເຂົ້າຮ່າງ network, ອິນຊີນ, ອັງການ view ທີ່ແບ່ງສູນ ແລະ logical replication.
+- `db/valkey/`: protocol ຂອງ Valkey, ການເກັບຮັກສາ, ເຄື່ອງ server, ການ copy, ຊຳບັນ queue, Lua, JSON ແລະການຄົ້ນຫາ.
+- `db/mariadb/`, `db/oracle/`: protocol ແລະການຈັດສັນ MariaDB ກັບ Oracle ທີ່ມີໃນ roadmap.
+- `plugin/`: plugin ແຍກແບບ build-in ແລະ adapter ທີ່ສະໜັ້ງ PG C ABI.
+- `app/`: runtime ແບບ embedded, ເທຢິດ process ທີ່ເຮັດວຽກພ້າມແບບ background (daemon), ຫຼັງຂໍ້ມູນສຳລັບການບໍລິຫານ ແລະເຄື່ອງ tool ແບບ command line.
+- `dev/`: ເຄື່ອງ test stub ແລະ runtime ທີ່ຊ່ວຍການພັດທະນາ.
+- `tests/`: ວິທີການ test ສຳລັບການວັດແທກ compatibility ຂອງແນວໃຈ ແລະ end-to-end.
 
 ## ເລີ່ມຕົ້ນໄວໆດ້ວຍຄອນເທນເນີ
 
-ຄັດໂຄປີ [ຊຸດຄວາມຮູ້ຝັງງານເຊີນຄອນເທນເນີ AnyDB](https://github.com/anydb-run/docker) ທີ່ແຍກຕ່າງຫາກ, ເພື່ອເປີດໃຊ້ຄລັສເຕີສາທິດ ຫຼື ສະພາບແວດລ້ອມການພັດທະນາສະຖານທີ່ທີ່ມີແຜງກອງທັບໃນຕົວໄດ້ດ້ວຍຄຳສັ່ງດຽວ:
+ຈຶ່ງ copy [ຊຳບັນ AnyDB ສຳລັບ container deployment](https://github.com/anydb-run/docker) ທີ່ແຍກຕົກ, ຈະສາມາດເປີດ environment ສຳລັບການພັດທະນາແບບ local single-node ຫື່ງແບບທີ່ມີ console ທີ່ແທ້ຄືນໄດ້ດ້ວຍກຳນົດດຽວ:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# ຄລັສເຕີຫຼັກຂະໜາດນ້ອຍສຸດ (ຈັດເກັບຂໍ້ມູນຢ່າງຄົງຄົວໄປຍັງ ./data/pd ແລະ ./data/tikv)
+# service ແບບ single-node ທີ່ບໍ່ໃຫຍ່ (ຂໍ້ມູນຖືກນຳໄປຂູ້ນໄວ້ຢ່າງຍືນດຽວຢູ່ ./data/anydb)
 ./up.js
 
-# ຫຼື ເປີດໃຊ້ສະພາບແວດລ້ອມການພັດທະນາສະຖານທີ່ດ້ວຍຄຳສັ່ງດຽວ, ເຊິ່ງລວມມີແຜງກອງທັບ pgAdmin 4 ແລະ phpMyAdmin ທີ່ບໍ່ຕ້ອງໃຊ້ລະຫັດຜ່ານ
+# ຫື່ງເປີດ local development environment ດ້ວຍກຳນົດດຽວ ທີ່ມີ console ຂອງ pgAdmin 4, phpMyAdmin ແລະ DbGate ທີ່ບໍ່ຕ້ອງ password
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: ຄຳນຳໜ້າຂອງພື້ນທີ່ກີ API v2 ທີ່ທຸກເອນຈິນໃຊ້ຮ່ວມກັນ.
-- `node_id`: ລະຫັດຈຳນວນຂອງໂນດການຄຳນວນທີ່ບໍ່ຊ້ຳກັນທົ່ວໂລກ.
-- `auto_create_keyspace`: ຖ້າພື້ນທີ່ກີບໍ່ມີຢູ່, ຈະສ້າງໂດຍອັດຕະໂນມັດຜ່ານ PD ຫຼືບໍ່.
+- `keyspace_prefix`: ຄຳໜັງ key-space ທີ່ມຸ່ມຕ່າງໆທຳມະດາ.
+- `node_id`: ຕົວເລກ node ທີ່ແຕກຕ່າງທຸກສ່ວນ.
+- `auto_create_keyspace`: ຖ້າ key-space ບໍ່ມີ, ຕ້ອງສ້າງຢ່າງອັດຕະໂນມັດ ຫື່ງບໍ່.
 - `worker_core_cnt`: ຈຳນວນຫຼັກຂອງໂນດເຮັດວຽກ. ລະບົບຈະຈັດສັນຫຼັກພື້ນຖານເພີ່ມເຕີມໜຶ່ງຫຼັກສຳລັບ CDC ແລະ GC ໂດຍອັດຕະໂນມັດ.
 - `admin_listen`: ທີ່ຢູ່ສຳລັບຟັງການຕັ້ງຄ່າສ່ວນຕໍ່ໄປການຈັດການ ແລະ ດັດຊະນີຕິດຕາມ.
 - `default_org_timeout`: ແມ່ແບບເວລາໝັ້ນທີ່ກຳນົດໄວ້ສຳລັບອົງກອນທີ່ສ້າງໃໝ່, ໜ່ວຍເປັນມິລລິວິນາທີ (`0` ໝາຍຄວາມບໍ່ມີຂໍ້ຈຳກັດ).
 - `tls_mode`: ໂໝດຄວາມປອດໄພຂອງການສົ່ງຂໍ້ມູນ; ຮອງຮັບ `disabled`, `allow` ແລະ `require`, ໂດຍສອງໂໝດຫຼັງຈຳເປັນຕ້ອງຕັ້ງຄ່າທັງ `tls_cert` ແລະ `tls_key` ພ້ອມກັນ.
 - `pg`, `mariadb`, `oracle`, `valkey`: ສ່ວນຕັ້ງຄ່າແຍກຕ່າງຫາກສຳລັບແຕ່ລະເອນຈິນ; `enabled` ຄວບຄຸມການເປີດ/ປິດການຟັງ, ແລະ `plain_listen` ຕັ້ງຄ່າທີ່ຢູ່ສຳລັບການຟັງແບບບໍ່ເຂົ້າລະຫັດ.
 - `valkey.inline_value_max_byte`: ຂອບເຂດສູງສຸດສຳລັບການບັນທຶກຄ່າແບບ inline; ຖ້າເກີນກວ່ານີ້ຈະຖືກຍ້າຍໄປຍັງເສັ້ນທາງການແບ່ງສ່ວນ.
-- `tikv.pd_endpoint_li`: ລາຍການທີ່ຢູ່ຂອງໂນດ PD ທີ່ແຍກດ້ວຍຈຸລະພາກ.
 
 ## ການປ່ອຍຕົວແບບກະກຽມໄວ້ ແລະ ການສ້າງແບບຂ້າມແພລດຟອມ
 

@@ -1,97 +1,97 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sl/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sl/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sl/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sl/mobile.24.svg" width="100%" alt="Kliknite za poskusno uporabo AnyDB, večprotokolske distribuirane baze podatkov" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Kliknite za preizkus AnyDB, večprotokolske porazdeljene zbirke podatkov" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB je večprotokolna baza podatkov, v celoti napisana v jeziku Rust, zgrajena na enotnem vmesniku za ključno-vrednostno shranjevanje, enojedrni deljeni pogonski okolju brez zaklepanja in lokalnem gostem shrambenem gonilniku.
+AnyDB je večprotokolska zbirka podatkov, v celoti napisana v Rustu, ki temelji na poenotenem vmesniku za shranjevanje ključ–vrednost, enojedrnem skupnem okolju za izvajanje brez zaklepanja ter lokalnem skladiščnem pogonu z visoko gostoto.
 
-Več protokolov združuje na skupni podlagi enotnega shrambenega gonilnika, večnajemniškega upravljanja in merjenja porabe, zato ni treba vzdrževati ločenih instanc za različne gonilnike. Podpira gladko razširjanje ter dehidracijo in zaustavitev milijonov prostih povezav.
+Integrira več protokolov na enotnem skladiščnem pogonu, v arhitekturi z več najemniki in temelju za merjenje porabe, s čimer odpravi potrebo po vzdrževanju ločenih primerkov za različne pogone. Podpira gladko skaliranje ter zamrznitve in sproščanje milijonov neaktivnih povezav.
 
-Poleg samostojnega delovanja kot glavna zbirka podatkov se lahko AnyDB neposredno priklopi kot replika obstoječe glavne zbirke PostgreSQL (PG) ali Valkey (Redis) za oddaljeno varnostno kopiranje, razbremenitev z bralnimi analitičnimi obremenitvami in inkrementalno migracijo. Enake zmogljivosti za MariaDB in Oracle so še v načrtih.
+Poleg delovanja kot samostojna primarna zbirka podatkov lahko AnyDB neposredno namestim kot repliko obstoječe primarne zbirke PostgreSQL (PG) ali Valkey (Redis) za varnostno kopiranje zunaj lokacije, razbremenitev analitičnih poizvedb v načinu samo za branje ter inkrementalno migracijo. Enakovredne zmogljivosti za MariaDB in Oracle so še v načrtu.
 
 ## Podpora protokolom
 
-PostgreSQL in Valkey sta privzeto omogočena na strežniku in se po potrebi prilagodita s znaki lastnosti Cargo. MariaDB in Oracle nista del privzetega nabora lastnosti, zato ju je treba izrecno omogočiti. Vsak protokol posluša na ločeni prtu in s predpono ključnega prostora loči svoje izključno podatkovno območje, kar omogoči, da ena sama instanca gosti več delovnih prostorov brez medsebojnega vpliva.
+PostgreSQL in Valkey sta na strežniku privzeto omogočena in ju po potrebi lahko odstranimo prek značk funkcij Cargo. MariaDB in Oracle nista del privzete zbirke funkcij in ju je treba izrecno omogočiti. Vsak protokol posluša na svojem pristanišču in s predponami prostora ključev izolira svoj namenski razpon podatkov, tako da lahko en primerek gosti več delovnih prostorov brez medsebojnega vplivanja.
 
-- PostgreSQL (`pg`, privzeto omogočeno, privzeta vrata `5432`): protokol PostgreSQL 19 in dvosmerno logično replaciranje na podlagi `pgoutput`.
-- Valkey (`valkey`, privzeto omogočeno, privzeta vrata `6379`): protokol Valkey 9.2 (privzeto RESP2, nadgradnja do RESP3 s `HELLO 3`), Lua 5.1/funkcije (privzeto RESP2, omogočanje RESP3 s `setresp(3)`) ter replaciranje `PSYNC2`/AOF.
-- MariaDB (`mariadb`, privzeto onemogočeno, na razvojnem načrtu, privzeta vrata `3306`): protokol MariaDB 13.2 in dvosmerno replaciranje Binlog.
-- Oracle (`oracle`, privzeto onemogočeno, na razvojnem načrtu, privzeta vrata `1521`): semantika na podlagi [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS in logični tok sprememb.
+- PostgreSQL (`pg`, privzeto omogočen, privzeto pristanišče `5432`): protokol PostgreSQL 19 in dvosmerna logična replikacija na osnovi `pgoutput`.
+- Valkey (`valkey`, privzeto omogočen, privzeto pristanišče `6379`): protokol Valkey 9.2 (privzeto RESP2, nadgrajen na RESP3 prek `HELLO 3`), Lua 5.1/funkcije (privzeto RESP2, RESP3 omogočen prek `setresp(3)`) ter replikacija `PSYNC2`/AOF.
+- MariaDB (`mariadb`, privzeto onemogočen, v načrtu, privzeto pristanišče `3306`): protokol MariaDB 13.2 in dvosmerna replikacija Binlog.
+- Oracle (`oracle`, privzeto onemogočen, v načrtu, privzeto pristanišče `1521`): semantika na osnovi [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS in tokovi logičnih sprememb.
 
-Celovite regresijske preizkuse združljivosti z osnovnimi delovnimi tokovi odprtih aplikacij in orodij za upravljanje najdete v [compat](https://atomgit.com/anydb/compat).
+Regresijski testi od začetka do konca, ki zajemajo združljivost z osnovnimi delovnimi tokovi odprtokodnih aplikacij in orodij za upravljanje; podrobnosti so na voljo v [compat](https://atomgit.com/anydb/compat).
 
-## Replike in oddaljena varnostna kopiranja
+## Replikacija in varnostno kopiranje na oddaljeno lokacijo
 
-Z zajemanjem izvornih replikacijskih tokov posameznih protokolov lahko AnyDB sinhronizira podatke kot replika, ne da bi bilo treba spreminjati obstoječo glavno zbirko podatkov ali aplikacijsko kodo:
+S prejemanjem izvornih replikacijskih tokov vsakega protokola lahko AnyDB sinhronizira podatke kot replika, ne da bi pri tem spreminjal obstoječe primarne podatkovne zbirke ali kodo aplikacij:
 
-- Oddaljeno rezervno kopiranje za obnovo: naročanje na spremembe zgornjega nadrejnega vozlišča med podatkovnimi središči in njihovo trajno shranjevanje v enotnem ključno-vrednostnem shranjevalniku.
-- Razbremenitev z bralnimi obremenitvami in poročili: obdeluje bralne poslovne poizvedbe, izvoze statističnih podatkov in pridobivanja varnostnih kopij ter tako zmanjšuje obremenitev izvorne glavne zbirke.
-- Preprečevanje dvosmernih zank in postopne preklopitve: s pomočjo identifikatorjev izvora transakcij preprečuje replikacijske zanke ter podpira primerjavo dvojnega zapisovanja in vaje preklopitve med migracijo.
+- Varnostno kopiranje za obnovitev po katastrofi med podatkovnimi centri: naročite se na spremembe v nadrejenih primarnih podatkovnih zbirkah v različnih podatkovnih centrih in jih trajno shranite v poenoteno shrambo ključ–vrednost.
+- Razbremenitev branja in poročanja: obravnavajte samobralne poslovne poizvedbe, izvoze statistike in pridobivanje varnostnih kopij, da zmanjšate obremenitev izvornega primarnega sistema.
+- Preprečevanje dvosmernih zank in postopna preusmeritev: z identifikatorji izvora transakcij preprečujte replikacijske zanke ter podpirajte primerjavo dvojnega vpisa in preizkuse preusmeritve med migracijo.
 
 ## Večnajemništvo in upravljanje
 
-- Izolacija organizacij in baz podatkov: podprta sta identifikator organizacije `u64` in identifikator baze podatkov `u64`. Prosta organizacija porabi le približno 1 KB metapodatkov in ne zahteva dodelitve izločene nitve ali praznega območja.
-- Uravnavanje povezav in desikacija stanja: s pomočjo [hio](https://crates.io/crates/hio) omogoča vezavo na posamezna jedra in brezključno zanko omrežnih dogodkov. Stanje neaktivnih povezav je mogoče desikirati in zaustaviti, da se osnovna poraba pomnilnika ohrani na sprejemljivi ravni.
-- Upravljanje časovnih omejitev na štirih ravneh: kot zgornjo mejo časovne omejitve uporabi najmanjšo neničelno vrednost na ravni organizacije, zbirke podatkov, uporabnika in seje ter tako enotno omejuje počasne poizvedbe in dolgotrajne transakcije.
-- Merjenje porabe in razdeljevanje stroškov: v realnem času beleži porabo branja, pisanja, izračunov in shranjevanja po organizacijah, zbirkah podatkov in uporabnikih, kar olajša izdelavo večorganizacijskega obračunskega sistema.
+- Ločevanje organizacij in podatkovnih zbirk: podpira identifikatorje organizacij `u64` in identifikatorje podatkovnih zbirk `u64`. Nedejavna organizacija porabi približno 1 KB metapodatkov in ne dodeljuje namenskih niti ali aren.
+- Razporejanje povezav in dehidracija stanja: vezava na posamezna jedra in brezključne zanke omrežnih dogodkov so izvedene prek [hio](https://crates.io/crates/hio). Stanje nedejavnih povezav je mogoče dehidrirati in začasno ustaviti, da osnovna poraba pomnilnika ostane v razumnih mejah.
+- Upravljanje časovnih omejitev na štirih ravneh: najmanjša neničelna vrednost med ravnmi organizacije, podatkovne zbirke, uporabnika in seje velja za zgornjo mejo časovne omejitve ter enotno omejuje počasne poizvedbe in dolgotrajne transakcije.
+- Merjenje uporabe in razporejanje stroškov: uporaba branja in pisanja, računske moči ter shranjevanja se v realnem času spremlja po organizaciji, podatkovni zbirki in uporabniku, kar olajša obračunske sisteme za več organizacij.
 
-## Izjemno veliki vsebniki in kitajsko razčlenjevanje besedila
+## Izjemno veliki vsebniki in segmentacija kitajskih besed
 
-- Posodkovno shranjevanje v obsegu sto milijonov: posodki Hash, Set, ZSet, List, Stream in Bitmap v Valkey (Redis) se razdelijo v verzionirane podključe in shranijo v ključno-vrednostni shranjevalnik. Velike posodke se izbrišejo s preklopom verzije v kombinaciji z asinhronim ozadjskim čiščenjem, prebujanje zaklenjenih vrst pa poganja tok sprememb in medjedrska obvestila.
-- Kitajsko razčlenjevanje besedila in polno besedilno iskanje: tako polno besedilno iskanje v SQL kot Valkey Search uporabljata [mcut](https://crates.io/crates/mcut) za kitajsko razčlenjevanje besedila in [lexf](https://crates.io/crates/lexf) za normalizacijo oblik besed ter tako ustvarjata invertni indeks.
+- Shranjevanje vsebnikov v obsegu več sto milijonov elementov: vsebniki Hash, Set, ZSet, List, Stream in Bitmap v Valkeyju (Redis) se razčlenijo na podključe z različicami in shranijo v shrambo ključ–vrednost. Veliki vsebniki se brišejo s preklapljanjem različic v kombinaciji z asinhronim čiščenjem v ozadju, prebujanja blokiranih čakalnih vrst pa sprožajo tokovi sprememb in medjedrska obvestila.
+- Segmentacija kitajskih besed in polno besedilno iskanje: tako polno besedilno iskanje SQL kot Valkey Search uporabljata [mcut](https://crates.io/crates/mcut) za segmentacijo kitajskih besed in [lexf](https://crates.io/crates/lexf) za lematizacijo pri gradnji obrnjenih indeksov.
 
-## Načrti: MariaDB in Oracle
+## Načrt razvoja: MariaDB in Oracle
 
-V tej fazi so uporabnikom na voljo PostgreSQL, Valkey in skupne osnovne komponente. Protokoli, dialekti, sistemski pogledi, replikacija in sklopi združljivosti za MariaDB in Oracle so še vedno vključeni v repozitorij in zaščitne preizkuse regresije, vendar niso del privzete različice:
+Obseg dostave, ki je vidljiv uporabnikom, v tej fazi vključuje PostgreSQL, Valkey in skupno infrastrukturo. Protokoli, dialekti, sistemski pogledi, replikacija in sklopi združljivosti za MariaDB in Oracle ostajajo v izvorni kodi ter v mejnikih regresijskih testov, vendar niso vključeni v privzeto porazdelitev:
 
-- Privzete Cargojeve funkcije v `app/srv` in `app/embed` vključujejo le `pg`, `valkey`, `builtin_all` in `pg_abi`; za izdelavo MariaDB ali Oracle je treba izrecno omogočiti funkcijo `mariadb` oziroma `oracle`.
-- Privzete nastavitve za vsebnike in lokalni razvoj nastavljata `mariadb.enabled` in `oracle.enabled` na `false`; posebne integracijske nastavitve ju lahko znova omogočijo.
-- Ustrezne delovne kartice so v imeniku `issue/next/` in so razvrščene po kategorijah, kot so sklopi združljivosti, upravljanje, replikacija, aplikacije v ekosistemu in zmogljivost. Glavni razvojni veji za zdaj ni dodeljenega vzporednega razvojnega kanala zanje.
-- `./test.sh` in `./sh/clippy.sh` še vedno uporabljata `--all-features`, zato obstoječi preizkusi za oba pogona ostajajo zaščitni regresijski preizkusi, ne pa trenutni cilji sprejema.
+- Privzete funkcije Cargo za `app/srv` in `app/embed` vključujejo le `pg`, `valkey`, `builtin_all` in `pg_abi`; za izdelavo MariaDB ali Oracle je treba izrecno omogočiti funkcijo `mariadb` oziroma `oracle`.
+- Konfiguracije za razvoj v vsebnikih in lokalno privzeto nastavljajo `mariadb.enabled` in `oracle.enabled` na `false`; namenski profili za integracijo ju lahko znova omogočijo.
+- Sorodne kartice nalog se nahajajo pod `issue/next/`, razvrščene po kategorijah, kot so sklopi združljivosti, upravljanje, replikacija, aplikacije v ekosistemu in zmogljivost. Na trenutni glavni razvojni veji zanje niso dodeljene nobene vzporedne razvojne smeri.
+- `./test.sh` in `./sh/clippy.sh` še vedno uporabljata `--all-features`, zato obstoječi testi za obe pogonski mehaniki ostajajo mejniki regresijskih testov, ne pa sedanja merila sprejetja.
 
-Če ju želite znova omogočiti, morate najprej dokončati zaostale naloge P0/P1 za PostgreSQL, Valkey in skupne osnovne komponente, zagotoviti vsaj en reproducibilen pot sprejema iz resnične aplikacije ter potrditi, da ne bosta ponovno zasedala skupnih izvrševalcev ali protokolarnih poti.
+Če jih želite znova omogočiti, morate najprej zaključiti elemente iz prioritete P0/P1 za PostgreSQL, Valkey in skupno infrastrukturo, zagotoviti vsaj eno ponovljivo pot sprejetja v resnični aplikaciji ter potrditi, da se ne bodo znova pomerjala za skupne izvrševalce ali protokolske poti.
 
 ## Struktura modulov
 
-- `core/`: protokolsko neodvisni osnovni tipi, aritmetično kodiranje, serionalizacija n-terij, osnovna struktura za iskanje po celotnem besedilu in vektorska evalvacija izrazov.
-- `net/`: skupni mrežni primitivi med protokoli in sestavljanje poslušalcev.
-- `kv/`: enoten shrambeni vmesnik (`spi`), zaprte oblike, lokalni LSM gonilec, MVCC transakcije, usmerjanje po rezinah, RPC in asinhrono stiskanje.
-- `engine/`: metapodatki imenika, AutoID, kazalniki, shranjevanje transakcij, online DDL, particioniranje, iskanje po celotnem besedilu, imenik organizacij, merjenje porabe in ujezanje sprememb.
-- `sql/`: SQL narečja, vmesne predstavitve, optimizacija načrtov, izvajalci, virtualni stroji in sprožilci.
-- `db/pg/`: protokol PostgreSQL, razlaga, vezanje, mrežni dostop, gonilec, sistemski pogledi in logično replaciranje.
-- `db/valkey/`: protokol Valkey, shranjevanje, strežnik, replaciranje, vrste, Lua, JSON in iskanje.
-- `db/mariadb/`, `db/oracle/`: protokola in izvedbi MariaDB in Oracle na razvojnem načrtu.
-- `plugin/`: vgrajeni razširitveni vtičniki in adapter za skladnost s PG C ABI.
-- `app/`: vgrajeno pogonsko okolje, strežni ostani, upravljalni vmesniki in orodje za ukazovrstico.
-- `dev/`: testni dvojni in pogonsko okolje za razvojno podporo.
-- `tests/`: testni primeri za oceno jedrne skladnosti in preverjanja od konca do konca.
+- `core/`: Protokolno neodvisne primitivne vrste, aritmetična kodiranje, serializacija tuplov, infrastruktura za iskanje po polnem besedilu in vektorizirana evalvacija izrazov.
+- `net/`: Skupne omrežne primitive in sestavljanje poslušalnikov med protokoli.
+- `kv/`: Poenoten vmesnik za shranjevanje (`spi`), kompaktni formati, lokalni pogonski mehanizem LSM, transakcije MVCC, usmerjanje po drobcih, RPC in asinhrona stiskanje.
+- `engine/`: Metapodatki kataloga, AutoID, indeksi, transakcijsko shranjevanje, spletno DDL, razdeljevanje, iskanje po polnem besedilu, imenik organizacije, merjenje uporabe in zajem podatkov o spremembah.
+- `sql/`: Dialekti SQL, vmesna predstavitev, optimizacija načrtov, izvrševalec, navidezni stroj in sprožilci.
+- `db/pg/`: Protokol PostgreSQL, razčlenjevanje, vezanje, dostop do omrežja, pogonski mehanizem, sistemski pogledi in logična replikacija.
+- `db/valkey/`: Protokol Valkey, shranjevanje, strežnik, replikacija, vrste, Lua, JSON in iskanje.
+- `db/mariadb/`, `db/oracle/`: Protokol in implementaciji MariaDB ter Oracle sta vključena v razvojno načrtovanje.
+- `plugin/`: Vgrajeni vtičniki za razširitve in prilagoditve, združljive s C ABI-jem PG.
+- `app/`: Vgrajeno izvajalno okolje, demoni storitev, upravljalni vmesniki in orodja za ukazno vrstico.
+- Testne predloge in razvojna pomožna izvajalna okolja.
+- `tests/`: Osnovni primeri testov za ocenjevanje združljivosti in celovito preverjanje od začetka do konca.
 
-## Hitri začetek s kontejnerji
+## Hiter začetek s kontejnerji
 
-Klonirajte samostojno [skladbišče za posodkovno razporejanje AnyDB](https://github.com/anydb-run/docker), da z enim klikom zaženete razvojno okolje lokalnega enojedrskega vozlišča ali z vgrajenim nadzornim odsekom:
+Klonirajte samostojno [skladišče za uvedbo kontejnerja AnyDB](https://github.com/anydb-run/docker), da z enim ukazom zaženete lokalno enovozliščno okolje ali vgrajeno konzolo za razvoj:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Najmanjša enojedrčna storitev (podatki za trajno shranjevanje so nameščeni v ./data/anydb)
+# Minimalna enovozliščna storitev (podatki se shranijo v ./data/anydb)
 ./up.js
 
-# ali zagon lokalnega razvojnega okolja z enim klikom, ki vsebuje nadzorne odseke pgAdmin 4, phpMyAdmin in DbGate brez gesla
+# Ali pa zaženite lokalno razvojno okolje z enim klikom, ki vključuje konzole pgAdmin 4, phpMyAdmin in DbGate brez gesel
 ./dev.js
 ```
 
-Za omrežja v celinskem Kitajiji lahko uporabite naslov AtomGit `https://atomgit.com/anydb/docker.git`; za dodatne informacije o možnostih nastavitve in parametrih glejte [docker](https://atomgit.com/anydb/docker).
+Za omrežja na celinski Kitajski lahko namesto tega uporabite naslov AtomGit `https://atomgit.com/anydb/docker.git`; več informacij o možnostih konfiguracije in parametrih najdete v [docker](https://atomgit.com/anydb/docker).
 
-## Gradnja in zagon
+## Izgradnja in zagon
 
 ```bash
 ./init.sh
@@ -102,9 +102,9 @@ target/debug/anydbd --config anydb.nt
 ./sh/clippy.sh
 ```
 
-### Zagon testov
+### Zaženi teste
 
-V korenski mapi skladišča izvedite `./test.sh`, da omogočite vse funkcije, izvedete običajne teste in povzamete neuspele postopke. Med razvojem za izbiro paketa uporabite `-p`, za izbiro testne skupine `--test`, da se izognete kompilaciji nepovezanih testov. Na koncu lahko dodate fragment imena primerov.
+V korenu skladišča zaženite `./test.sh`, da omogočite vse funkcije, izvedete običajne teste in povzamete neuspehe. Med razvojem uporabite `-p` za izbiro paketov in `--test` za izbiro skupin testov, s čimer se izognete prevajanju nepovezanih testov. Na konec lahko dodate tudi delček imena testnega primera.
 
 ```bash
 ./test.sh -p anydb_org --test directory
@@ -112,13 +112,13 @@ V korenski mapi skladišča izvedite `./test.sh`, da omogočite vse funkcije, iz
 ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
 ```
 
-Primeri za Valkeyjeva pooblastila, ukaze, omrežje, cevovode in shranjevanje so pod `access`, `command`, `network`, `pipeline` in `storage`. Nove primere dodajte v ustrezno mapo in registrirajte modul v `main.rs`. Testi, ki zahtevajo neodvisnega globalnega razdeljevalnika, se ločeno kompilirajo.
+Testni primeri Valkeyja za dovoljenja, ukaze, omrežje, cevovode in shranjevanje so v imenikih `access`, `command`, `network`, `pipeline` oziroma `storage`. Nove testne primere postavite v ustrezen imenik in modul registrirajte v `main.rs`. Testi, ki zahtevajo neodvisen globalni dodeljevalnik, morajo biti prevedeni ločeno.
 
-Vmesnik za upravljanje ima ločeno delovno okolje; izvedite `./app/admin/test.sh`, da preverite lokalna pooblastila in branje/zapisovanje porabe. Z `--all` hkrati preverite resnično odpiranje baz, izračunske skupine in merilni tok – predhodno je treba zgraditi `anydbd`.
+Vmesnik za upravljanje ima lastno delovno okolje; zaženite `./app/admin/test.sh`, da preverite lokalna dovoljenja ter branje in zapisovanje podatkov. Če dodate `--all`, se preverijo tudi dejansko ustvarjanje podatkovnih baz, izračunske skupine in delovni postopki merjenja, vendar morate najprej zgraditi `anydbd`.
 
-### Nastavitev
+### Konfiguracija
 
-Konfiguračne datoteke uporabljajo format [NestedText](https://nestedtext.org/), razčlešča pa jih [serde_nt](https://crates.io/crates/serde_nt):
+Konfiguracijske datoteke uporabljajo format [NestedText](https://nestedtext.org/) in jih analizira [serde_nt](https://crates.io/crates/serde_nt):
 
 ```nt
 keyspace_prefix: anydb
@@ -141,32 +141,32 @@ valkey:
   inline_value_max_byte: 1024
 ```
 
-- `keyspace_prefix`: predpona ključnega prostora, skupna za vse gonilnike.
-- `node_id`: globalno edinstvena številka vozlišča.
-- `auto_create_keyspace`: ali se ključni prostor samodejno ustvari, če ne obstaja.
-- `worker_core_cnt`: Število delovnih jedrov. Sistem samodejno dodeli dodatno jedro za infrastrukturo za CDC in GC.
-- `admin_listen`: Naslov poslušanja za upraviteljski vmesnik in metrike spremljanja.
-- `default_org_timeout`: Privzeti časovni okvir za novo ustvarjene organizacije, v milisekundah (`0` pomeni neomejeno).
-- `tls_mode`: Način varnosti prenosa; podpira `disabled`, `allow` in `require`, pri slednjih dveh pa je treba hkrati nastaviti `tls_cert` in `tls_key`.
-- `pg`, `mariadb`, `oracle`, `valkey`: Samostojni konfiguračni oddelki za vsak pogon; `enabled` upravlja vklop/izklop poslušanja, `plain_listen` nastavi naslov za netesrirano poslušanje.
-- `valkey.inline_value_max_byte`: Zgornja meja za vgrajeno shranjevanje vrednosti; nad njo se preusmeri v bločni način.
+- `keyspace_prefix`: Predpona prostora ključev, ki jo delijo vsi pogoni.
+- `node_id`: Globalno edinstven identifikator vozlišča.
+- `auto_create_keyspace`: Ali naj se prostor ključev samodejno ustvari, če ne obstaja.
+- `worker_core_cnt`: Število delovnih jeder. Sistem samodejno dodeli dodatno infrastrukturno jedro za CDC in GC.
+- `admin_listen`: Naslov poslušanja vmesnika za upravljanje in meritev spremljanja.
+- `default_org_timeout`: Privzeta predloga časovne omejitve za novo ustvarjene organizacije v milisekundah (`0` pomeni neomejeno).
+- `tls_mode`: Način varnosti prenosa; podpira `disabled`, `allow` in `require`, pri čemer zadnja dva zahtevata konfigurirana tako `tls_cert` kot `tls_key`.
+- `pg`, `mariadb`, `oracle`, `valkey`: Samostojni konfiguracijski razdelki za posamezne mehanizme; `enabled` določa, ali je poslušalec omogočen, `plain_listen` pa konfigurira naslov za poslušanje v nešifrirani obliki.
+- `valkey.inline_value_max_byte`: Največja velikost vrednosti, ki se vključijo neposredno; vrednosti, ki presegajo to mejo, se shranijo po deljeni poti.
 
-## Predkompilacijska izdaja in večplatformna gradnja
+## Vnaprej sestavljene izdaje in večplatformske gradnje
 
-Ob vsakem potiskanju oznake `pg-v*` delovni tok vzporedno v vsebniku Linux zgradi izdajne pakete za šest ciljev Linux, macOS in Windows (MSVC) (`anydb.pg-<os>-<arch>.tar.zst` in `SHA256SUMS.txt`) ter jih objavi v GitHub Releases.
+Vsakič, ko je potisnjena oznaka `pg-v*`, delovni postopek v kontejnerju Linux sočasno sestavi izdajne pakete za šest ciljev v sistemih Linux, macOS in Windows (MSVC) (`anydb.pg-<os>-<arch>.tar.zst` in `SHA256SUMS.txt`) ter jih objavi v GitHub Releases.
 
-Lokalni postopek predogleda gradnje, preverjanja in izdaje z enim klikom:
+Lokalni postopek preizkusne gradnje, preverjanja in izdaje z enim klikom:
 
 ```bash
-# Lokalno navzkrižno prevajanje z Dockerjem in preverjanje vseh ciljev (privzeto se uporablja zrcalni vir ci/env/local.env)
+# Lokalno navzkrižno prevedite in preverite vse cilje z Dockerjem (privzeto uporablja zrcalni vir ci/env/local.env)
 bun ./ci/tool/build.js
 bun ./ci/tool/verify.js
 
-# Predogled ali izvedba izdaje z enim klikom (posodobitev VERSION, potrditev, označitev in potiskanje v GitHub prek SSH)
+# Predogled ali izvedba izdaje z enim klikom (posodobite VERSION, naredite commit, dodajte oznako in potisnite na GitHub prek SSH)
 ./dist.js --dry-run
 ./dist.js
 ```
 
-Opis slojevitih spremenljivk okolja (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), periodičnih posodobitev slik in skriptov delovnega toka najdete v [Večplatformna izdaja in neprekinjena integracija](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
+Za večplastne spremenljivke okolja (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), načrtovane posodobitve slik in dokumentacijo skriptov delovnega postopka glejte [Večplatformska izdaja in neprekinjena integracija](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
 
-Za rezultate testov obremenitve in primerjav glejte [bench](https://atomgit.com/anydb/bench).
+Za rezultate obremenitvenih testov in primerjav zmogljivosti glejte [bench](https://atomgit.com/anydb/bench).

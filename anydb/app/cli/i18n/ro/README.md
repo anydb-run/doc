@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` este punctul de intrare unificat la linia de comandă pentru anydb: este atât un client interactiv pur Rust pentru PostgreSQL v3, cât și un instrument cuprinzător de operare și mentenanță pentru organizații, baze de date, roluri, replicare și facturare. Binarul este numit `anydb`, crate-ul este numit `anydb_cli`, iar dependența de `app/embed` este evitată intenționat, pentru a permite construirea în paralel cu motorul încorporat.
+`anydb` este punctul de intrare unificat în linia de comandă pentru anydb: este atât un client interactiv pur Rust pentru PostgreSQL v3, cât și un instrument de operare pentru organizații, baze de date, roluri, replicare și facturare. Acest binar se numește `anydb`, crate-ul se numește `anydb_cli` și se evită intenționat dependența de `app/embed`, pentru a permite construirea în paralel cu motorul încorporat.
 
-Stratul de protocol reutilizează direct formatul de cadre și transferul TLS din [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), precum și codificarea/decodificarea pachetelor de pornire, SCRAM-SHA-256, `RowDescription` și `DataRow` din [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Spațiul de chei și comenzile de verificare a stării de sănătate sunt accesate prin PD HTTP API v2, fără a fi necesar pornirea runtime-ului clientului TiKV.
+Stratul de protocol reutilizează direct formatul de cadre și transferul TLS din [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), precum și codificarea/decodificarea pachetului de pornire, SCRAM-SHA-256, `RowDescription` și `DataRow` din [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Funcționalități
 
-- În runtime-ul `hio` cu un singur nucleu, conexiunile, TLS-ul și cererile PD HTTP sunt procesate toate pe nucleul curent, fără partajarea stării între firele de execuție.
+- Într-un mediu de rulare `hio` cu un singur nucleu, atât conexiunea, cât și negocierea TLS sunt procesate pe nucleul curent, fără partajarea stării între firele de execuție.
 - `clap_args` se ocupă de parsarea liniei de comandă și oferă automat `--version` / `--help`; fiecare subcomandă are propria pagină de ajutor.
 - `serde_nt` este folosit pentru citirea configurațiilor
 - Autentificarea suportă text în clar, MD5 și SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Puteți rula, de asemenea, direct:
+Se poate rula și direct:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Opțiuni globale
 
-| Opțiune | Descriere |
-| --- | --- |
-| `--host <HOST>` | Adresa PostgreSQL / anydbd, implicit `127.0.0.1` |
-| `--port <PORT>` | Portul, implicit `5432` |
-| `--user <USER>` | rolul de autentificare, care poate fi scris sub forma `role@org` |
-| `--password <PASSWORD>` | parola; dacă nu este furnizată, se citește din `PGPASSWORD` |
-| `--database <DATABASE>` | Baza de date țintă |
-| `--org <ORG>` | organizația sesiunii; are prioritate față de organizația din `role@org` |
-| `--keyspace-prefix <PREFIX>` | prefixul spațiului de chei pentru API v2, implicit `anydb` |
-| `--pd <PD>` | Adresa HTTP PD, implicit `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | forțează utilizarea transmisiei în text clar, ignorând `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; implicit `table` |
-| `--config <PATH>` | Citește un fișier de configurare `.nt` |
+- `--host <HOST>`: adresa PostgreSQL / anydbd, implicit `127.0.0.1`
+- `--port <PORT>`: portul, implicit `5432`
+- `--user <USER>`: rolul de autentificare, care poate fi specificat sub forma `role@org`
+- `--password <PASSWORD>`: parola; dacă nu este furnizată, se citește din `PGPASSWORD`
+- `--database <DATABASE>`: baza de date țintă
+- `--org <ORG>`: organizația sesiunii; are prioritate față de organizația din `role@org`
+- `--keyspace-prefix <PREFIX>`: prefixul spațiului de chei partajat între motoare, implicit `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: forțează utilizarea transferului în text clar și ignoră `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; implicit `table`
+- `--config <PATH>`: citește fișierul de configurare `.nt`
 
-`--keyspace-prefix` furnizat explicit este transmis ca parametru de pornire `keyspace` către anydbd și este utilizat, de asemenea, de subcomenzile `keyspace` / `doctor` pentru accesarea PD API v2.
+`--keyspace-prefix` furnizat explicit va fi transmis către anydbd ca parametru de pornire `keyspace`.
 
 Rutarea autentificării este consistentă cu `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` poate fi utilizat în mod repetat. În modul interactiv, instrucțiunile se termină cu `;`, iar `\q`, `quit` sau `exit` pot încheia sesiunea. `RowDescription` și `DataRow` sunt analizate direct de stratul de protocol; modul tabel colectează rândurile pentru a calcula lățimea coloanelor; formatele CSV / JSON
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-Comanda `load` execută implicit doar operația de încărcare; dacă keyspace-ul nu există, se poate adăuga `--auto-create` pentru a trimite o cerere `POST /pd/api/v2/keyspaces`. Când starea nu este `ENABLED`, `state` returnează un cod de ieșire nenul.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Verifică succesiv versiunea PD, starea spațiului de chei al API-ului v2, numărul de Regiuni, lista de Store-uri (dacă PD furnizează `slow_score`, se verifică și acesta), precum și conexiunea în clar a portului PostgreSQL și răspunsul `SSLRequest`. Dacă detectarea PD, TiKV (numărul de Regiuni sau starea Store-urilor) sau PostgreSQL eșuează, sau dacă spațiul de chei lipsește/este dezactivat, Store-urile sunt offline/au fost marcate ca tombstone, iar `slow_score` depășește 1, programul va returna un cod de ieșire nenul; totuși, o ieșire completă de diagnosticare va fi generată în continuare.
+Afișează prefixul spațiului de chei configurat și motorul selectat (`--engine`) și, atunci când `pg` este activat, verifică conectivitatea în text clar pe portul PostgreSQL și răspunsul la `SSLRequest`. Dacă `--engine` are o valoare nevalidă, detectarea PostgreSQL eșuează sau expiră, sau TLS este solicitat, dar respins, se returnează un cod de ieșire nenul; totuși, se va genera în continuare o ieșire completă de diagnosticare.
 
 ## Note privind TLS
 
@@ -176,8 +161,8 @@ Verifică succesiv versiunea PD, starea spațiului de chei al API-ului v2, numă
 
 ## Limite cunoscute
 
-- `repl slot-status` returnează LSN-ul brut din `pg_replication_slots`; latența end-to-end între `pgoutput` și `ResolvedTs` din TiKV necesită o conexiune directă la runtime-ul TiKV/CDC, pe care acest CLI nu o stabilește.
-- `doctor` raportează starea de sănătate a PD-ului, a spațiului de chei, numărul total de Regiuni, a Store-urilor (inclusiv `slow_score` furnizat de PD) și accesibilitatea portului PG; distribuția Regiunilor la nivel de tabel și detectarea punctelor fierbinți necesită interfețe suplimentare de statistică PD.
+- `repl slot-status` afișează LSN-ul brut din `pg_replication_slots`; latența end-to-end pentru `pgoutput` și nivelul de replicare trebuie interogată direct din starea de rulare a replicării serverului.
+- `doctor` verifică accesibilitatea nodului, negocierea TLS și configurația comutatoarelor de motor, dar nu oferă informații despre distribuția fragmentelor la nivel de tabel.
 
 ## Teste
 
@@ -191,4 +176,4 @@ Aria de acoperire a testelor:
 - Generarea SQL, analiza duratei, formatarea JSON/CSV și logica de fragmentare prin hash.
 - Un simulator ușor de răspunsuri PG Wire, construit pe baza ascultătorului `pg/net`: suportă autentificarea în clar și SCRAM-SHA-256, `shell -c`, verificarea prin passthrough a DDL-urilor `billing current` și `org create`, precum și passthrough-ul pentru `42501`.
 - `sslmode=allow` se reconectează și face upgrade la TLS după ce o conexiune în clar este refuzată din cauza erorii `28000`; conexiunea poate fi reutilizată chiar dacă apare o eroare `hash_page`.
-- Simulează endpoint-urile PD și PG pentru a verifica dacă `doctor` returnează un cod de ieșire nenul atunci când un Store este offline sau supraîncărcat, când lipsește numărul de Regiuni sau când TLS-ul solicitat este refuzat.
+- Simulează endpoint-urile TCP ale PostgreSQL și `SSLRequest` pentru a verifica dacă `doctor` returnează un cod de ieșire nenul atunci când portul este inaccesibil sau TLS-ul solicitat este respins.

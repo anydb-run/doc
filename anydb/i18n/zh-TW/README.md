@@ -1,95 +1,95 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/zh-TW/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/zh-TW/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/zh-TW/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/zh-TW/mobile.24.svg" width="100%" alt="點擊試用 AnyDB 多協議分散式資料庫" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="點擊試用 AnyDB 多協定分散式資料庫" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB 是一個完全使用 Rust 編寫的多協議資料庫，基於統一鍵值儲存介面、單核共享無鎖運行時與本地高密度儲存引擎構建。
+AnyDB 是一款完全以 Rust 撰寫的多協定資料庫，建構於統一的鍵值儲存介面、單核心共享無鎖執行環境，以及本機高密度儲存引擎之上。
 
-它將多種協議整合到統一的儲存引擎、多租戶與用量計量基礎之上，無需為不同引擎維護獨立實例。它支援平順擴充與數百萬個閒置連線脫水掛起。
+它在統一的儲存引擎、多租戶與用量計量基礎上整合多種協定，因此不必為不同引擎維護各自獨立的執行個體。它支援數百萬個閒置連線的平滑擴縮與脫水暫停。
 
-除作為獨立主資料庫運行外，AnyDB 還可直接掛載為現有 PostgreSQL (PG) 或 Valkey (Redis) 主資料庫的副本，用於異地備份、唯讀分析卸載及增量遷移。MariaDB 和 Oracle 的同等能力仍在路線圖中。
+除了可作為獨立的主資料庫運作外，AnyDB 也能直接掛載為現有 PostgreSQL（PG）或 Valkey（Redis）主資料庫的複本，用於異地備份、唯讀分析卸載與增量遷移。MariaDB 與 Oracle 的同等能力仍在開發藍圖中。
 
 ## 協定支援
 
-PostgreSQL 和 Valkey 預設在伺服器端啟用，可透過 Cargo 特性標誌按需裁剪。MariaDB 和 Oracle 不屬於預設特性集，需顯式開啟。每個協議監聽獨立端口，並透過鍵空間前綴隔離其專屬資料區間，使同一實例可託管多個工作區而互不干擾。
+PostgreSQL 與 Valkey 在伺服器端預設啟用，並可視需要透過 Cargo feature flags 精簡。MariaDB 與 Oracle 不屬於預設功能集，必須明確啟用。每種協定各自監聽專屬連接埠，並透過 keyspace 前綴隔離其專用資料範圍，讓單一執行個體能承載多個工作區而不互相干擾。
 
-- PostgreSQL（`pg`，預設啟用，預設端口 `5432`）：PostgreSQL 19 協議及基於 `pgoutput` 的雙向邏輯複製。
-- Valkey（`valkey`，預設啟用，預設端口 `6379`）：Valkey 9.2 協議（預設 RESP2，透過 `HELLO 3` 升級至 RESP3）、Lua 5.1/函式（預設 RESP2，透過 `setresp(3)` 啟用 RESP3）及 `PSYNC2`/AOF 複製。
-- MariaDB（`mariadb`，預設停用、路線圖，預設端口 `3306`）：MariaDB 13.2 協議及雙向 Binlog 複製。
-- Oracle（`oracle`，預設停用、路線圖，預設端口 `1521`）：基於 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 的語意、TNS 協議及邏輯變更流。
+- PostgreSQL（`pg`，預設啟用，預設連接埠 `5432`）：PostgreSQL 19 協定，以及基於 `pgoutput` 的雙向邏輯複寫。
+- Valkey（`valkey`，預設啟用，預設連接埠 `6379`）：Valkey 9.2 協定（預設為 RESP2，可透過 `HELLO 3` 升級至 RESP3）、Lua 5.1／函式（預設為 RESP2，可透過 `setresp(3)` 啟用 RESP3），以及 `PSYNC2`／AOF 複寫。
+- MariaDB（`mariadb`，預設停用，開發藍圖，預設連接埠 `3306`）：MariaDB 13.2 協定與雙向 Binlog 複寫。
+- Oracle（`oracle`，預設停用，開發藍圖，預設連接埠 `1521`）：以 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 為基礎的語意、TNS 協定與邏輯變更串流。
 
-涵蓋與開源應用及管理工具核心工作流程相容性的端到端回歸測試，詳見 [compat](https://atomgit.com/anydb/compat)。
+涵蓋開源應用與管理工具核心工作流程相容性的端到端回歸測試；詳情請參閱 [compat](https://atomgit.com/anydb/compat)。
 
-## 副本與異地備份
+## 複製與異地備份
 
-透過擷取各協定的原生複製串流，AnyDB 能夠以副本方式同步資料，而無需修改現有主資料庫或應用程式碼：
+透過擷取各協議的原生複製串流，AnyDB 得以在不修改既有主資料庫或應用程式碼的前提下，將資料同步為複製副本：
 
-- 異地災備備份：訂閱跨資料中心的的上游主庫變更，並將其持久化至統一鍵值儲存。
-- 唯讀與報表負載分流：處理唯讀業務查詢、統計匯出及備份拉取，以減輕來源主庫負載。
-- 雙向迴路防止與分階段割接：利用交易來源識別碼防止複製迴路，支援遷移期間的雙寫比對與割接演練。
+- 跨資料中心災難恢復備份：訂閱跨資料中心上游主資料庫的變更，並將其持久化至統一的鍵值儲存。
+- 唯讀與報表卸載：承接唯讀業務查詢、統計匯出與備份拉取，以減輕來源端主資料庫的負載。
+- 雙向複製迴圈防護與分階段切換：利用交易來源識別碼防止複製迴圈，支援雙寫比對與遷移期間的切換演練。
 
 ## 多租戶與治理
 
-- 組織與資料庫隔離：支援 `u64` 組織標識符和 `u64` 資料庫標識符。閒置組織僅消耗約 1 KB 金屬資料，不會分配專用執行緒或空區。
-- 連線排程與狀態脫水：藉助 [hio](https://crates.io/crates/hio) 實現每核綁定與無鎖網路事件迴圈。閒置連線狀態可被脫水並掛起，以將記憶體基準控制在合理範圍內。
-- 四級逾時治理：取組織、資料庫、使用者與工作階段層級中最小的非零值作為逾時上限，對慢查詢與長交易施加統一約束。
-- 用量計量與成本分攤：按組織、資料庫與使用者即時統計讀寫、計算及儲存用量，便於建構多組織計費系統。
+- 組織與資料庫隔離：支援 `u64` 組織識別碼與 `u64` 資料庫識別碼。閒置組織約消耗 1 KB 的原始資料，且不分配專用執行緒或記憶體池。
+- 連線排程與狀態脫水：透過 [hio](https://crates.io/crates/hio) 實作每核心綁定與無鎖網路事件迴圈。閒置連線的狀態可進行脫水並暫停，以將記憶體基線控制在合理範圍內。
+- 四層級逾時治理：取組織、資料庫、使用者與會話四層級中最小的非零值作為逾時上限，對慢查詢與長時間交易施加統一約束。
+- 用量計量與成本分攤：各組織、資料庫與使用者的讀寫、運算及儲存用量均即時追蹤，以支援多組織計費系統。
 
-## 超大規模容器與中文分詞
+## 超大型容器與中文分詞
 
-- 數億級容器儲存：Valkey (Redis) 中的 Hash、Set、ZSet、List、Stream 和 Bitmap 容器會被拆分為帶版本的子鍵並存入鍵值儲存。大型容器透過版本切換結合非同步背景清理進行刪除，而阻塞佇列的喚醒由變更流和核間通知驅動。
-- 中文分詞與全文搜尋：SQL 全文搜尋和 Valkey Search 均使用 [mcut](https://crates.io/crates/mcut) 進行中文分詞，並使用 [lexf](https://crates.io/crates/lexf) 進行詞形正規化以建構倒排索引。
+- 數億級別的容器儲存：Valkey（Redis）中的 Hash、Set、ZSet、List、Stream 與 Bitmap 容器會被拆解為具版本控制的子鍵，並儲存於鍵值儲存中。大型容器透過版本切換搭配非同步背景清理機制進行刪除，而阻塞佇列的喚醒則由變更串流與核心間通知驅動。
+- 中文分詞與全文搜尋：SQL 全文搜尋與 Valkey Search 皆使用 [mcut](https://crates.io/crates/mcut) 進行中文分詞，並搭配 [lexf](https://crates.io/crates/lexf) 進行詞形還原，以建立倒排索引。
 
 ## 路線圖：MariaDB 與 Oracle
 
-本階段面向使用者的交付範圍包括 PostgreSQL、Valkey 以及共享基礎元件。MariaDB 和 Oracle 的協定、方言、系統檢視、複製及相容性套件仍保留在程式碼庫和回歸測試閘門中，但不會包含在預設發行版中：
+本階段對使用者可見的交付範圍包含 PostgreSQL、Valkey 與共用基礎設施。MariaDB 和 Oracle 的協定、方言、系統視圖、複製機制以及相容性測試套件仍保留在程式碼庫與回歸測試閘道中，但並未納入預設發行版。
 
-- `app/srv` 和 `app/embed` 的預設 Cargo 特性僅包含 `pg`、`valkey`、`builtin_all` 和 `pg_abi`；建構 MariaDB 或 Oracle 需要明確啟用 `mariadb` 或 `oracle` 特性。
-- 容器和本機開發設定預設將 `mariadb.enabled` 和 `oracle.enabled` 設為 `false`；專門的整合設定可重新啟用它們。
-- 相關任務卡片位於 `issue/next/` 目錄下，按相容性套件、管理、複製、生態系統應用和效能等類別分組。目前主線尚未為它們分配並行的開發通道。
-- `./test.sh` 和 `./sh/clippy.sh` 仍使用 `--all-features`，因此針對兩種引擎的現有測試仍作為回歸測試閘門，而非目前的驗收目標。
+- `app/srv` 和 `app/embed` 的預設 Cargo 功能僅包含 `pg`、`valkey`、`builtin_all` 和 `pg_abi`；若要編譯 MariaDB 或 Oracle，必須明確啟用 `mariadb` 或 `oracle` 功能。
+- 容器與本機開發設定中，`mariadb.enabled` 和 `oracle.enabled` 預設值為 `false`；專用整合配置文件可重新啟用這些功能。
+- 相關任務卡片位於 `issue/next/` 下，並依相容性測試套件、管理、複製、生態系應用與效能等類別進行分類。目前主線開發流程尚未針對這些任務指派並行開發軌道。
+- `./test.sh` 和 `./sh/clippy.sh` 仍使用 `--all-features`，因此兩個引擎的既有測試仍維持為回歸測試閘道，而非現行驗收標準。
 
-若要重新啟用它們，需先完成 PostgreSQL、Valkey 和共享基礎元件的 P0/P1 積壓任務，提供至少一條可重現的真實應用驗收路徑，並確認它們不會再次佔用共享執行器或協定路徑。
+若要重新啟用這些功能，必須先完成 PostgreSQL、Valkey 與共用基礎設施的 P0/P1 待辦項目，提供至少一條可重現的真實應用驗收路徑，並確認這些功能不會再次爭用共用執行器或協定路徑。
 
 ## 模組結構
 
-- `core/`：協議無關基礎類型、算術編碼、元組序列化、全文基礎結構和向量化表達式求值。
-- `net/`：跨協議共用網路原語與監聽器裝配。
-- `kv/`：統一儲存介面（`spi`）、緊湊格式、本地 LSM 引擎、MVCC 事務、分片路由、RPC 與非同步壓縮。
-- `engine/`：目錄金屬資料、AutoID、索引、事務儲存、線上 DDL、分區、全文搜尋、組織目錄、用量計量和變更擷取。
-- `sql/`：SQL 方言、中間表示、計劃優化、執行器、虛擬機器和觸發器。
-- `db/pg/`：PostgreSQL 協議、解析、綁定、網路存取、引擎、系統檢視和邏輯複製。
-- `db/valkey/`：Valkey 協議、儲存、伺服器、複製、佇列、Lua、JSON 和搜尋。
-- `db/mariadb/`、`db/oracle/`：路線圖中的 MariaDB 與 Oracle 協議及實作。
-- `plugin/`：內建擴充套件和 PG C ABI 相容適配器。
-- `app/`：嵌入式運行時、服務守護進程、管理介面和命令列工具。
-- `dev/`：測試替身與開發輔助運行時。
-- `tests/`：核心相容性評估和端到端驗證測試案例。
+- `core/`：協定無關的基礎類型、算術編碼、元組序列化、全文搜尋基礎設施與向量化表達式求值。
+- `net/`：跨協定的共用網路基礎元件與聆聽器組裝。
+- `kv/`：統一的儲存介面（`spi`）、緊緻格式、本機 LSM 引擎、MVCC 事務、分片路由、RPC 與非同步壓縮。
+- `engine/`：目錄原資料、AutoID、索引、事務性儲存、線上 DDL、分區、全文搜尋、組織目錄、用量計費與變更資料擷取。
+- `sql/`：SQL 方言、中間表示、計劃最佳化、執行器、虛擬機器與觸發器。
+- `db/pg/`：PostgreSQL 協定、解析、綁定、網路存取、引擎、系統視圖與邏輯複製。
+- `db/valkey/`：Valkey 協定、儲存、伺服器、複製、佇列、Lua、JSON 與搜尋。
+- `db/mariadb/`, `db/oracle/`：已列入路線圖的 MariaDB 和 Oracle 協定與實作。
+- `plugin/`：內建擴充插件與 PG C ABI 相容的適配器。
+- `app/`：嵌入式執行環境、服務守護程序、管理介面與命令列工具。
+- `dev/`：測試樁與開發輔助執行環境。
+- `tests/`：核心相容性評估與端到端驗證測試案例。
 
-## 使用容器快速入門
+## 使用容器快速開始
 
-複製獨立的 [AnyDB 容器部署倉庫](https://github.com/anydb-run/docker)，即可一鍵啟動本地單節點或內建控制台的開發環境：
+複製獨立的 [AnyDB 容器部署儲存庫](https://github.com/anydb-run/docker)，即可用單一指令啟動本機單節點或內建控制台的開發環境：
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# 最小單節點服務（資料持久化掛載至 ./data/anydb）
+# 最小單節點服務（資料持久化至 ./data/anydb）
 ./up.js
 
-# 或透過一鍵式本地開發環境啟動，該環境包含免密碼的 pgAdmin 4、phpMyAdmin 和 DbGate 控制台
+# 或啟動一鍵式本機開發環境，內含免密碼的 pgAdmin 4、phpMyAdmin 與 DbGate 控制台
 ./dev.js
 ```
 
-對於中國大陸地區的網路，可使用 AtomGit 位址 `https://atomgit.com/anydb/docker.git` 替代；有關設定選項和參數的更多資訊，請參閱 [docker](https://atomgit.com/anydb/docker)。
+若您位於中國大陸網路環境，可改用 AtomGit 位址 `https://atomgit.com/anydb/docker.git`；更多設定選項與參數的說明請參閱 [docker](https://atomgit.com/anydb/docker)。
 
 ## 建置與執行
 
@@ -104,7 +104,7 @@ target/debug/anydbd --config anydb.nt
 
 ### 執行測試
 
-在倉庫根目錄執行 `./test.sh`，啟用全部功能，執行常規測試並彙總失敗項目。開發時用 `-p` 選取套件、`--test` 選取測試組，避免編譯無關測試。結尾可加測試用例片段。
+在儲存庫根目錄執行 `./test.sh`，即可啟用所有功能、執行一般測試並彙總失敗結果。開發期間可使用 `-p` 選擇套件、以 `--test` 選擇測試群組，避免編譯無關的測試。您也可以在最後附加測試案例名稱的片段。
 
 ```bash
 ./test.sh -p anydb_org --test directory
@@ -112,13 +112,13 @@ target/debug/anydbd --config anydb.nt
 ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
 ```
 
-Valkey 的權限、命令、網路、流水線和儲存用例分別位於 `access`、`command`、`network`、`pipeline` 和 `storage` 下。新增用例放入對應目錄，在 `main.rs` 註冊模組。需要獨立全域配置器的測試請單獨編譯。
+Valkey 的權限、指令、網路、管線與儲存測試案例分別位於 `access`、`command`、`network`、`pipeline` 與 `storage`。請將新的測試案例放入對應目錄，並在 `main.rs` 中註冊模組。需要獨立全域配置器的測試必須分開編譯。
 
-管理介面有獨立的工作區，執行 `./app/admin/test.sh` 檢查本地權限和用量讀寫。加入 `--all` 可同時驗證真實開庫、計算組和計量流程，需先建置 `anydbd`。
+管理介面有專屬的工作空間；執行 `./app/admin/test.sh` 可驗證本機權限與使用量讀寫。加上 `--all` 還會驗證實際的資料庫建立、計算群組與計量流程，但必須先建置 `anydbd`。
 
 ### 設定
 
-設定檔案採用 [NestedText](https://nestedtext.org/) 格式，並由 [serde_nt](https://crates.io/crates/serde_nt) 解析：
+設定檔採用 [NestedText](https://nestedtext.org/) 格式，並由 [serde_nt](https://crates.io/crates/serde_nt) 解析：
 
 ```nt
 keyspace_prefix: anydb
@@ -142,31 +142,31 @@ valkey:
 ```
 
 - `keyspace_prefix`：各引擎共用的鍵空間前綴。
-- `node_id`：全域唯一的節點編號。
-- `auto_create_keyspace`：若鍵空間不存在，是否自動建立。
-- `worker_core_cnt`：工作核心數。系統會自動額外分配一個基礎設施核心用於 CDC 和 GC。
-- `admin_listen`：管理介面和監控指標的監聽位址。
-- `default_org_timeout`：新建立組織預設的超時模板，單位為毫秒（`0` 表示無限制）。
-- `tls_mode`：傳輸安全模式；支援 `disabled`、`allow` 和 `require`，後兩者需要同時設定 `tls_cert` 與 `tls_key`。
-- `pg`、`mariadb`、`oracle`、`valkey`：各引擎獨立設定區段，`enabled` 控制監聽開關，`plain_listen` 設定明文監聽位址。
-- `valkey.inline_value_max_byte`：值內聯儲存上限，超過後轉入分塊路徑。
+- `node_id`：全域唯一的節點識別碼。
+- `auto_create_keyspace`：鍵空間不存在時是否自動建立。
+- `worker_core_cnt`：工作核心數量。系統會自動額外配置一個基礎設施核心，供 CDC 與 GC 使用。
+- `admin_listen`：管理介面與監控指標的監聽位址。
+- `default_org_timeout`: 新建組織的預設超時範本，單位為毫秒（`0` 表示無限制）。
+- `tls_mode`: 傳輸安全模式；支援 `disabled`、`allow` 與 `require`，後兩者均需同時設定 `tls_cert` 與 `tls_key`。
+- `pg`、`mariadb`、`oracle`、`valkey`：各引擎的獨立設定區塊；`enabled` 控制是否啟用聆聽器，`plain_listen` 設定純文字聆聽位址。
+- `valkey.inline_value_max_byte`：內嵌值的最大大小；超過此限制的值將轉至分塊路徑。
 
 ## 預編譯發布與跨平台建置
 
-每次推送 `pg-v*` 標籤時，工作流會在 Linux 容器中並發建置 Linux、macOS 與 Windows（MSVC）六個目標的發布包（`anydb.pg-<os>-<arch>.tar.zst` 與 `SHA256SUMS.txt`），並發布至 GitHub Releases。
+每當推送 `pg-v*` 標籤時，工作流程會在 Linux 容器中並行為 Linux、macOS 及 Windows（MSVC）的六個目標建置發布套件（`anydb.pg-<os>-<arch>.tar.zst` 與 `SHA256SUMS.txt`），並將其發布至 GitHub Releases。
 
-本地預演建置、校驗與一鍵發布流程：
+本機模擬建置、驗證與一鍵發布流程：
 
 ```bash
-# 本地 Docker 交叉編譯並校驗全部目標（預設使用 ci/env/local.env 映像源）
+# 使用 Docker 在本機跨編譯並驗證所有目標（預設使用 ci/env/local.env 的鏡像來源）
 bun ./ci/tool/build.js
 bun ./ci/tool/verify.js
 
-# 預覽或執行一鍵發布（更新 VERSION、提交、打標並通過 SSH 推送 GitHub）
+# 預覽或執行一鍵發布（更新 VERSION、提交、建立標籤，並透過 SSH 推送到 GitHub）
 ./dist.js --dry-run
 ./dist.js
 ```
 
-分層環境變數（`ci/env/base.env`、`ci/env/ci.env`、`ci/env/local.env`）、定時映像更新與工作流腳本說明見 [跨平台發布與持續整合](https://atomgit.com/anydb/anydb/blob/main/ci/README.md)。
+關於層級式環境變數（`ci/env/base.env`、`ci/env/ci.env`、`ci/env/local.env`）、排程影像更新及工作流程腳本文件，請參閱[跨平台發布與持續整合](https://atomgit.com/anydb/anydb/blob/main/ci/README.md)。
 
-有關效能壓力測試和對比結果，請參閱 [bench](https://atomgit.com/anydb/bench)。
+關於效能壓力測試與比較結果，請參閱[bench](https://atomgit.com/anydb/bench)。

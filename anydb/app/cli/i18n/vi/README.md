@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` là điểm vào CLI thống nhất của anydb: nó vừa là client tương tác thuần Rust cho PostgreSQL v3, vừa là công cụ vận hành tổng hợp dành cho tổ chức, cơ sở dữ liệu, vai trò, nhân bản và hóa đơn. Nháy thực thi đặt tên `anydb`, crate đặt tên `anydb_cli`, và cố ý tránh phụ thuộc `app/embed` để có thể xây song song với engine nhúng.
+`anydb` là điểm vào dòng lệnh thống nhất của anydb: vừa là ứng dụng khách tương tác thuần Rust dành cho PostgreSQL v3, vừa là công cụ vận hành cho tổ chức, cơ sở dữ liệu, vai trò, sao chép và tính phí. Tệp nhị phân này có tên `anydb`, crate có tên `anydb_cli`, và được thiết kế có chủ đích để tránh phụ thuộc vào `app/embed`, nhằm cho phép biên dịch song song với engine nhúng.
 
-Tầng giao thức tái sử dụng trực tiếp định dạng khung và truyền TLS trong [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), cùng mã hóa/giải mã gói khởi động, SCRAM-SHA-256, `RowDescription` và `DataRow` trong [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Lệnh không gian khóa và kiểm tra sức khỏe truy cập qua PD HTTP API v2, không cần khởi tạo runtime client TiKV.
+Lớp giao thức tái sử dụng trực tiếp định dạng khung và truyền tải TLS trong [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), cùng với gói khởi động, SCRAM-SHA-256 và việc mã hóa/giải mã `RowDescription` và `DataRow` trong [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Tính năng
 
-- Dưới runtime `hio` đơn nhân, kết nối, TLS và yêu cầu PD HTTP đều xử lý trên nhân hiện tại, giữa các luồng không chia sẻ trạng thái.
+- Dưới runtime `hio` đơn nhân, cả kết nối lẫn bắt tay TLS đều được xử lý trên nhân hiện tại, và không có trạng thái nào được chia sẻ giữa các luồng.
 - `clap_args` chịu trách nhiệm phân tích dòng lệnh, hỗ trợ tự động cung cấp `--version` / `--help`; mỗi lệnh con đều có trang trợ giúp riêng.
 - `serde_nt` dùng để đọc cấu hình NestedText; thứ tự ưu tiên cố định: dòng lệnh > biến môi trường > tệp `.nt` > giá trị mặc định.
 - Xác thực hỗ trợ văn bản rõ, MD5 và SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Quý vị cũng có thể chạy trực tiếp:
+Cũng có thể chạy trực tiếp:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Tùy chọn toàn cục
 
-| Tùy chọn | Mô tả |
-| --- | --- |
-| `--host <HOST>` | Địa chỉ PostgreSQL / anydbd, mặc định `127.0.0.1` |
-| `--port <PORT>` | Cổng, mặc định `5432` |
-| `--user <USER>` | Vai trò đăng nhập, có thể viết dưới dạng `role@org` |
-| `--password <PASSWORD>` | Mật khẩu; nếu không cung cấp sẽ đọc từ `PGPASSWORD` |
-| `--database <DATABASE>` | Cơ sở dữ liệu mục tiêu |
-| `--org <ORG>` | Tổ chức phiên; ưu tiên cao hơn tổ chức trong `role@org` |
-| `--keyspace-prefix <PREFIX>` | Tiền tố không gian khóa API v2, mặc định `anydb` |
-| `--pd <PD>` | Địa chỉ HTTP PD, mặc định `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Buộc dùng truyền tải văn bản rõ, bỏ qua `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; mặc định `table` |
-| `--config <PATH>` | Đọc một tệp cấu hình `.nt` |
+- `--host <HOST>`: địa chỉ PostgreSQL / anydbd, mặc định là `127.0.0.1`
+- `--port <PORT>`: cổng, mặc định là `5432`
+- `--user <USER>`: vai trò đăng nhập, có thể viết dưới dạng `role@org`
+- `--password <PASSWORD>`: mật khẩu; nếu không được cung cấp, sẽ đọc `PGPASSWORD`
+- `--database <DATABASE>`: cơ sở dữ liệu đích
+- `--org <ORG>`: tổ chức của phiên; có độ ưu tiên cao hơn tổ chức trong `role@org`
+- `--keyspace-prefix <PREFIX>`: tiền tố không gian khóa dùng chung cho các engine, mặc định là `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: buộc sử dụng truyền tải văn bản rõ, bỏ qua `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; mặc định là `table`
+- `--config <PATH>`: đọc tệp cấu hình `.nt`
 
-`--keyspace-prefix` được cung cấp tường minh sẽ được truyền cho anydbd dưới dạng tham số khởi động `keyspace`, đồng thời dùng cho lệnh con `keyspace` / `doctor` để truy cập PD API v2.
+`--keyspace-prefix` được cung cấp tường minh sẽ được truyền cho anydbd dưới dạng tham số khởi động `keyspace`.
 
 Định tuyến đăng nhập giữ nhất quán với `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` có thể dùng lặp lại. Ở chế độ tương tác, câu lệnh kết thúc bằng `;`, `\q`, `quit` hoặc `exit` để thoát phiên. `RowDescription` và `DataRow` được tầng giao thức phân tích trực tiếp; chế độ bảng thu thập các dòng để tính chiều rộng cột; định dạng CSV / JSON cũng được hỗ trợ.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` mặc định chỉ thực thi thao tác nạp; nếu keyspace không tồn tại, có thêm `--auto-create` để gửi yêu cầu `POST /pd/api/v2/keyspaces`. Khi trạng thái không phải `ENABLED`, `state` sẽ trả về mã thoát khác 0.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Lần lượt kiểm tra phiên bản PD, trạng thái không gian khóa API v2, số lượng Region, danh sách Store (nếu PD cung cấp `slow_score` thì cũng kiểm tra), cùng kết nối văn bản thuần túy và phản hồi `SSLRequest` trên cổng PostgreSQL. Khi thăm dò PD, TiKV (số lượng Region hoặc trạng thái Store) hay PostgreSQL thất bại, hoặc không gian khóa bị thiếu/vô hiệu hóa, Store ngoại tuyến/bị đánh dấu tombstone, hay `slow_score` vượt quá 1, chương trình sẽ trả về mã thoát khác không; tuy nhiên, đầu ra chẩn đoán đầy đủ vẫn được tạo ra.
+Báo cáo tiền tố không gian khóa đã cấu hình và engine được chọn (`--engine`), đồng thời khi bật `pg` thì kiểm tra khả năng kết nối văn bản rõ tới cổng PostgreSQL và phản hồi `SSLRequest`. Khi giá trị `--engine` không hợp lệ, khi việc thăm dò PostgreSQL thất bại hoặc quá thời gian, hoặc khi TLS được yêu cầu nhưng bị từ chối, sẽ trả về mã thoát khác không; đầu ra chẩn đoán đầy đủ vẫn được tạo ra.
 
 ## Ghi chú liên quan đến TLS
 
@@ -176,8 +161,8 @@ Lần lượt kiểm tra phiên bản PD, trạng thái không gian khóa API v2
 
 ## Các hạn chế đã biết
 
-- `repl slot-status` trả về LSN gốc trong `pg_replication_slots`; độ trễ đầu cuối của `pgoutput` và `ResolvedTs` của TiKV đòi hỏi kết nối trực tiếp với môi trường chạy TiKV/CDC, mà CLI này không thiết lập kết nối như vậy.
-- `doctor` sẽ báo cáo trạng thái PD, không gian khóa, tổng số Region, sức khỏe Store (bao gồm `slow_score` do PD cung cấp) và khả năng truy cập cổng PG; phân bố Region ở cấp bảng và phát hiện điểm nóng cần thêm giao diện thống kê của PD.
+- `repl slot-status` xuất ra LSN thô trong `pg_replication_slots`; độ trễ đầu cuối của `pgoutput` và mức nước sao chép cần được truy vấn trực tiếp từ runtime sao chép của máy chủ.
+- `doctor` kiểm tra khả năng tiếp cận của nút, thương lượng TLS và cấu hình bật/tắt engine, nhưng không cung cấp thông tin phân bố shard ở cấp bảng.
 
 ## Kiểm thử
 
@@ -191,4 +176,4 @@ Phạm vi bao phủ kiểm thử:
 - Sinh SQL, phân tích thời lượng, định dạng JSON/CSV và logic phân mảnh theo băm.
 - Trình phản hồi mô phỏng PG Wire nhẹ được xây dựng dựa trên trình lắng nghe `pg/net`: hỗ trợ xác thực văn bản thuần túy và SCRAM-SHA-256, `shell -c`, `billing current`, xác minh truyền thẳng DDL `org create` và truyền thẳng `42501`.
 - `sslmode=allow` sẽ kết nối lại và nâng cấp lên TLS sau khi kết nối văn bản thuần túy bị từ chối do lỗi `28000`; ngay cả khi xảy ra lỗi `hash_page`, kết nối vẫn có thể tái sử dụng.
-- Mô phỏng các điểm cuối PD và PG để xác minh xem `doctor` có trả về mã thoát khác không khi Store ngoại tuyến hoặc quá tải, thiếu số đếm Region, hoặc TLS cần thiết bị từ chối.
+- Mô phỏng các điểm cuối TCP của PostgreSQL và `SSLRequest`, xác minh xem `doctor` có trả về mã thoát khác không khi cổng không thể tiếp cận hoặc khi TLS được yêu cầu bị từ chối hay không.

@@ -1,86 +1,68 @@
 # anydb
 
-`anydb` کرات موتور جاسازی‌شدهٔ anydb است: این کرات درون فرایند «یک هستهٔ Infra/CDC/GC + N هستهٔ کاری SQL» را تشکیل می‌دهد و مستقیماً به کاتالوگ، مجری و کلاینت TiKV دسترسی دارد و از کدگذاری/کدگشایی PostgreSQL Wire می‌گذرد.
+`anydb` بستهٔ ورودی نصب موتور جاسازی‌شده و پروتکل AnyDB است: این بسته بر پایهٔ `anydb_runtime`، `anydb_pg_engine` و `anydb_pg_server` ثبت ماژول `PgModule` با تخصیص کاملاً ایستا و نصب سرویس پروتکل `PgProtocolServer` را فراهم می‌کند تا فرآیند نگهبان `anydb_srv` و فراخواننده‌های درون‌فرآیندی از آن به‌طور مشترک استفاده کنند.
 
-این کیت دو دسته مشکل را برطرف می‌کند:
+فضای کلیدِ پنج‌دیدگاهیِ مستقل از پروتکل، دایرکتوریِ لایهٔ کنترل، لغو اشتراک‌های CDC، هماهنگیِ نقاط امنِ صورتحساب‌دهی و GC توسط `anydb_runtime` (شامل `CoreClusterRuntime`، `CoreKeyspaceSet` و `AnyDbConfig`) بر عهده گرفته می‌شود؛ زمینهٔ موتور PostgreSQL 19، نشست‌های SQL و بک‌اندِ تکثیر منطقی توسط `anydb_pg_engine` (شامل `EngineCtx`، `SessionHandle`، `EmbedSqlSession`، `EmbedReplBackend`، `PgOrgAuth`، `KvOpener`، `AnyDbBuilder` و `AnyDbInstance`) بر عهده گرفته می‌شود و دسترسی به ذخیره‌سازی به‌طور یکپارچه از طریق رابط ایستای `anydb_spi_kv::KvStore` انجام می‌گیرد.
 
-- برنامه یا آزمایش‌ها نیازمند اجرای یک موتور SQL چندمستأجری واقعی درون همان فرایند است، بدون متحمل شدن هزینهٔ شبکه یا پروتکل؛
-- دِامِن `anydbd` به یک زیرساخت قابل‌بازاستفاده برای زمان اجرا نیاز دارد: انتخاب هسته، اتصال، اطلاع‌رسانی ابطال بین هسته‌ها، تجمیع هزینه‌ها و خاموش‌سازی منظم همگی در اینجا متمرکز است.
-
-## شروع سریع
+## نصب ماژول و پروتکل
 
 ```rust
-use anydb::{AnyDbConfig, AnyDbInstance};
+use std::{net::SocketAddr, rc::Rc};
 
-# async fn demo() -> Result<(), Box<dyn core::error::Error>> {
-let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // افزودن ۱ هستهٔ Infra؛ در مجموع ۳ هسته
-let mut instance = AnyDbInstance::new(cfg).await?;
+use anydb::{
+  PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+};
+use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+use anydb_pg_net::NetCfg;
+use anydb_pg_server::ServerCfg;
+use anydb_spi_kv::KvStore;
 
-let mut session = instance.session()?;
-let out = session.execute("SELECT 1 AS one").await?;
-assert_eq!(out.row_li[0][0].as_deref(), Some(b"1".as_slice()));
+fn build_pg_server<B: KvStore + Clone + 'static>(
+  store: B,
+  base_addr: SocketAddr,
+) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+  let desc = module_desc::<PgModule>();
+  let listen_addr = module_addr(base_addr, desc);
+  let _modules = server_module_set();
 
-instance.shutdown().await?;
-# Ok(())
-# }
+  let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+  let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+    engine,
+    None,
+    ServerCfg::default(),
+    NetCfg::default(),
+  )?;
+  Ok((listen_addr, srv))
+}
 ```
 
-`AnyDbInstance` در هر رشته تنها یک اسلات نمونه دارد. ایجاد تکراری `Error::DuplicateInstance` را برمی‌گرداند؛ تنها پس از آزادسازی نمونهٔ نخست، نمونهٔ تازه‌ای قابل ایجاد است.
+## خروجی‌های اصلی
 
-## انواع هسته‌ای
+- `PgModule`: توصیف ماژول پروتکل PostgreSQL از `anydb_pg_engine`؛ پورت پیش‌فرض `5432` و پسوند فضای کلید `"pg"` است.
+- `EngineModuleDesc`: شامل `engine: EngineId`، `default_port: u16` و `keyspace_suffix: &'static str` است؛ از طریق `module_desc::<M>()` نگاشت می‌شود و در `module_li()` ماژول‌های فعال در زمان کامپایل جاری را برمی‌شمارد.
+- `module_addr`: بر پایهٔ IP آدرس گوش‌دادنِ داده‌شده `base` و `EngineModuleDesc::default_port`، آدرس گوش‌دادن ماژول را تولید می‌کند.
+- `PgProtocolServer<B, C = BackgroundCdcFeed>`: نوع سرویس پروتکل با تخصیص ایستا بر پایهٔ `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` که `anydb_spi_net::ProtocolServerSpi` را پیاده‌سازی می‌کند.
+- `open_protocol_server`: با استفاده از `Rc<EngineCtx<B>>`، تَنِنت پیش‌فرض اختیاری `default_org`، `ServerCfg` و `NetCfg`، `PgProtocolServer<B, C>` را نصب می‌کند.
+- `server_module_set`: یک `ServerModuleSet` ایستای زمان کامپایل شامل `PgModule` می‌سازد.
 
-- `AnyDbInstance`: دارای یک هستهٔ Infra و `worker_core_cnt` هستهٔ کاری است؛ مسئول انتخاب هسته، اطلاع‌رسانی ابطال CDC به ترتیب، محاسبهٔ هزینه و صف‌های کنترل است.
-- `SessionHandle`: دستگیرهٔ SQL جاسازی‌شده و `!Send` که به Reactor فعلی متصل است. دستورها از مسیر `anydb_parser -> anydb_plan -> anydb_exec` اجرا می‌شوند؛ جداول مجازی توسط `anydb_sysview` ساخته می‌شوند و `EXPLAIN` توسط `anydb_gen` رندر می‌گردد. از JOIN چندجدولی، `WHERE`، توابع تجمیعی، توابع پنجره‌ای، `ORDER BY`، `MERGE`، `COPY ... TO`، `UPDATE`، `DELETE`، `ON CONFLICT`، تراکنش‌های صریح و پارامترهای افزونهٔ پروتکل پشتیبانی می‌شود.
-- `PgOrgAuth`: تجزیهٔ ورود و پذیرش اتصال مبتنی بر `OrgPlane`؛ مسیردهی به ترتیب TLS SNI، پارامتر `org`، `user@org` و مستأجر پیش‌فرض، و اعمال محدودیت اتصال در سطح مستأجر/پایگاه‌داده/نقش از طریق `SYS_CONN_LEASE`.
-- `EmbedSqlSession`: پیاده‌سازی `SqlSessionSpi` تا `pg/server` بتواند مستقیماً از طریق PG Wire اتصال را درایو کند.
-- `EmbedReplBackend`: پیاده‌سازی `ReplBackend` در `pg/repl`؛ اسلات‌ها و خط‌آبِ اسنپ‌شات با تراکنش‌های خوش‌بینانهٔ Percolator، مقایسه-و-جایگذاری اتمی (CAS) را برقرار می‌کنند و جریان تغییرات از CDC همان فضای کلید سرچشمه می‌گیرد.
-- `UsageFlushMsg`: برش هزینه‌گذاری `Copy` که هسته‌های کاری آن را از طریق `hio::chan` به هستهٔ Infra می‌فرستند.
+## کلیدهای ویژگی
 
-## کلیدهای قابلیت
+بستهٔ فعلی تنها کلیدهای افزونه‌های داخلی PostgreSQL و ABI را در دسترس قرار می‌دهد (به‌طور پیش‌فرض `default = ["builtin_all", "pg_abi"]` فعال است):
 
-قابلیت `pg` زنجیرهٔ کامل اجرای SQL، Tier-2، جست‌وجوی متن کامل و قابلیت پارتیشن‌بندی را فعال می‌کند و وابستگی‌هایی مانند `sql/*`، `anydb_fts` و `anydb_partition` را وارد می‌کند؛ در مقابل `mariadb`، `oracle` و `valkey` در حال حاضر فقط توصیفگرهای `EngineModuleSpi` خود را ثبت می‌کنند و پشتهٔ SQL را وارد نمی‌کنند.
+- `builtin_all`: هم‌زمان `pg_trgm`، `pgcrypto`، `uuid_ossp`، `citext`، `unaccent`، `fuzzystrmatch`، `pgvector`، `hstore` و `pgext` را فعال می‌کند.
+- `pg_abi`: فعال‌سازی `anydb_pg_engine/pg_abi` را به‌صورت شفاف منتقل می‌کند.
 
-اگر فقط به موتورهای غیر PostgreSQL نیاز دارید، از `--no-default-features --features valkey` (یا `mariadb`، `oracle`) استفاده کنید: در این حالت لایهٔ جاسازی‌شده صرفاً پیکربندی، توصیفگرهای ماژول، شاخص‌های زمان اجرا و برش‌های هزینه را در دسترس قرار می‌دهد و انواع SQL مانند `AnyDbInstance` و `EmbedSqlSession` کامپایل نمی‌شوند.
+## پیکربندی و معماری ذخیره‌سازی
 
-## پیکربندی
+پیکربندی جاسازی‌شده و زمان‌اجرا `AnyDbConfig` توسط `anydb_runtime` (و بازصادرکردن از `anydb_pg_engine`) تعریف می‌شود و شامل پوشهٔ دادهٔ محلی `data_dir`، نقاط انتهایی همتای چندگرهی `peer_endpoint_li`، پیشوند فضای کلید `keyspace`، برنامه‌ریزی هسته‌ها `worker_core_cnt` / `pin_cpu_li`، حافظهٔ عملگر `work_mem` و پنجره‌های صفحه‌بندی `paging_min` / `paging_max`، قالب پیش‌فرض زمان‌تایم‌اوت `default_org_timeout`، کش AutoID `autoid`، `on_conflict_defer_autoid`، سیاست گوش‌دادن TLS (شامل `tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) و پارامترهای تخلیهٔ سنجش `usage_flush_interval_ms` / `usage_hourly_retention_day` است.
 
-`AnyDbConfig` فضای کلید، انتخاب هسته، حافظهٔ کاری، تنظیمات TiKV 9، فشرده‌سازی gRPC، کش AutoID، TLS، تخلیهٔ هزینه و جای‌نگار ذخیره‌سازی سرد را پوشش می‌دهد. هنگامی‌که `pd_endpoint_li` خالی باشد، از یک خوشهٔ شبیه‌سازی‌شدهٔ قطعی درون‌فرایند استفاده می‌شود؛ در غیر این صورت، به PD متصل می‌شود، فضای کلید را تجزیه یا ایجاد می‌کند، گره‌های ذخیره را کشف می‌کند و یک کلاینت واقعی TiKV برمی‌دارد.
+تمامی دیدگاه‌های فضای کلید و خواندن/نوشتن تراکنشی به‌طور یکپارچه از طریق تعمیم ایستای `anydb_spi_kv::KvStore` متصل می‌شوند:
 
-`tls_mode_explicit` نشان می‌دهد که آیا حالت مذکور به‌صورت صریح توسط اپراتور تعیین شده است: هنگام موجود بودن گواهی، فقط حالت استنتاج‌شده به `allow` ارتقا می‌یابد و `disabled`ِ صریح‌تعیین‌شده بدون تغییر می‌ماند. `auto_create_keyspace` کنترل می‌کند که آیا فضای کلیدِ گمشده به‌طور خودکار ایجاد شود.
+- در فرآیند نگهبانِ تولیدی، `anydb_srv` از طریق زنجیرهٔ اجارهٔ شارد و ذخیره‌سازی شیئی (شامل `ShardMgr` + `KvRpcClient` + `ObjStore`) سازگارسازی `KvStore` را پیاده‌سازی می‌کند؛
+- در تست‌ها و اعتبارسنجی‌های جاسازی‌شده می‌توان مستقیماً نمونهٔ ذخیره‌سازیِ پیاده‌ساز `KvStore` (مانند `anydb_mock_kv::spi::ScopedMemKvStore`) را وارد کرد و همراه با `EngineCtx::from_backend`، `SessionHandle` یا `AnyDbBuilder` یک توپولوژی تک‌هسته‌ای یا چند‌هسته‌ای ساخت.
 
-محدودیت‌های کلیدی:
+محدودیت‌های کلیدی پیکربندی:
 
-- `default_org_timeout` صرفاً به‌عنوان قالب هنگام ایجاد با `CREATE ORG` عمل می‌کند؛ مقدار پیش‌فرض `0` به معنای نامحدود است. در زمان اجرا سقف سختی برای مهلت سراسری وجود ندارد.
-- مهلت جلسه توسط کمینهٔ مقدار غیرصفر در سطوح سازمان، پایگاه‌داده، نقش و جلسه تعیین می‌شود؛ `SET ... = 0` یا مقدار بیش‌ازحد بزرگ نمی‌تواند سقف غیرصفرِ سطح بالادستی را بازنویسی کند.
-- مقادیر پیش‌فرض `autoid`: `max_entry = 65536`، `ttl_ms = 60000`، `min_step = 8`، `max_step = 32768`، `max_step_i32 = 4096`.
-- `cold_store` به‌صورت پیش‌فرض `None` است.
-
-## معنای اجرای دستورات
-
-- `SimpleQuery` می‌تواند چند دستور داشته باشد: `execute_simple` این دستورها را مطابق مرزهای ارائه‌شده توسط تجزیه‌گر، یکی‌یکی اجرا می‌کند، خروجی هر دستور را برمی‌گرداند و در اولین خطا متوقف می‌شود. خطا درون تراکنش صریح، تراکنش جاری را پس‌گردانی و وضعیت را به `Failed` تغییر می‌دهد. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` عمق نقاط ذخیره را درون تراکنش جاری حفظ می‌کنند؛ استفاده از آن‌ها بیرون تراکنش `25P01` برمی‌گرداند. `BEGIN ISOLATION LEVEL ...` تراکنش را با سطح جداسازی درخواستی آغاز می‌کند؛ انحراف نوشتاری در تراکنش قابل‌توالی‌سازی در هنگام commit از طریق اعتبارسنجی گزاره رد شده و `40001` برمی‌گردد.
-- پورتال‌های در انتظار در اولین فراخوانی `Execute` مادی‌سازی و تمام سطرهایشان کش می‌شود؛ فراخوانی‌های بعدی `Execute` فقط نتیجه را بر اساس جابه‌جایی برش می‌زنند و DML را بازپخش نمی‌کنند. مهلت قبل از اتصال بررسی می‌شود.
-- CTE تغییردهندهٔ داده ابتدا `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` را اجرا کرده، سطرهای برگشتی را به رابطهٔ `VALUES` مادی‌سازی می‌کند، سپس دستور اصلی اجرا می‌شود؛ CTE تغییردهنده بدون `RETURNING` پشتیبانی نمی‌شود. در تراکنش ضمنی، کل دستور در همان تراکنش commit می‌شود.
-- کرسرهای SQL از طریق `DECLARE ... CURSOR FOR` درون تراکنش مادی‌سازی می‌شوند. `FETCH`/`MOVE` از `NEXT`، `PRIOR`، `FIRST`، `LAST`، `ALL`، `FORWARD` و `BACKWARD` پشتیبانی می‌کند. `CLOSE` یک کرسر منفرد یا همه کرسرها را می‌بندد. کرسرهای در‌اختیار‌نگرفته هنگام commit یا rollback بسته می‌شوند. `WITH HOLD` مقدار `0A000` را برمی‌گرداند.
-- مهر زمانی عبارت (مانند `now()` و `current_timestamp`) در میان همه سطرهای و عبارت‌های یک دستور، یکسان باقی می‌ماند.
-- دستورات DML بدون `RETURNING` همچنان بر اساس تعداد واقعی سطرهای تحت تأثیر، مقادیر `INSERT 0 N`، `UPDATE N` و `DELETE N` را تولید می‌کنند.
-- `ON CONFLICT DO UPDATE` فقط ستون‌های بند `SET` را با مقادیر سطر متعارض جایگزین می‌کند. ستون‌های `EXCLUDED` و ستون‌های جدول مقصد هر دو می‌توانند در محاسبات عبارت شرکت کنند. هنگام فعال‌سازی `anydb.on_conflict_defer_autoid`، ابتدا تعارض کلید اصلی و شاخص‌های منحصربه‌فرد بررسی شده، سپس AutoID تخصیص داده می‌شود. در صورت شکست نوشتن، آخرین تخصیص AutoID لغو (rollback) می‌شود. برخورد دوم با همان هدف تعارض در یک دستور، `21000` برمی‌گرداند. `DO UPDATE`، `DO SELECT` و `MERGE` هرکدام پیام خطای بومی PostgreSQL را دارند.
-
-## قابلیت‌های سطح دوم
-
-`SessionHandle` پیش از برنامه‌ریز، مجموعه‌ای از دستورات گسترش‌یافته را پردازش می‌کند:
-
-- `DO $$ ... $$`، `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`، `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`، `CALL` و `SELECT func()` بدون پارامتر، توسط `anydb_plpgsql` کامپایل و اجرا می‌شوند. میزبان فعلی فقط کنترل جریان، تخصیص، `RAISE` و عبارت‌ها را اجرا می‌کند. SQL جاسازی‌شده در بدنه تابع، `0A000` برمی‌گرداند.
-- `CREATE TRIGGER`/`DROP TRIGGER` برای `anydb_trigger` دسکریپتور ثبت می‌کند. پیش و پس از `INSERT`/`UPDATE`/`DELETE`، تریگرهای سطح دستوری `BEFORE`/`AFTER` به‌ازای هر رویداد یک بار فعال می‌شوند. پروتکل پرسش ساده و پروتکل پرسش گسترش‌یافته از مسیر تریگر یکسانی استفاده می‌کنند. تریگرهای سطح سطر و تریگرهای جدول گذرا همچنان به پشتیبانی خط لوله سطر از سوی اجراکننده نیاز دارند.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` یک دایرکتوری `anydb_partition` ایجاد می‌کند. `partition_for(table, key)` بخش فیزیکی متناظر را برمی‌گرداند.
-- `to_tsvector(...) @@ to_tsquery(...)` مستقیماً توسط `anydb_fts` ارزیابی می‌شود. پارامترها بر اساس کامای سطح بالا تفکیک می‌شوند و کاماهای داخل رشته جداکننده محسوب نمی‌شوند. `LISTEN`/`UNLISTEN`/`NOTIFY` از طریق جدول شنود نشست موتور توزیع می‌شوند. `take_notification_li()` اعلان‌ها را بازیابی و تحویل می‌دهد. `NOTIFY` فقط هنگام commit تراکنش تحویل داده می‌شود. هنگام rollback یا شکست دستور، اقلام در انتظار حذف می‌شوند. `rls_visible(table, cmd, ...)` با استفاده از `RlsPolicy`/`RlsPlan` دیدنی‌بودن سطر را تعیین می‌کند.
-
-## توپولوژی و خاموش‌سازی
-
-`new()` از طریق `hio::topo::select_core_li(worker_core_cnt + 1, Placement)` هسته را انتخاب می‌کند. اگر `pin_cpu_li` غیرخالی باشد، از `Placement::PinList` استفاده می‌شود. اگر در یک کانتینر محدود، اتصال CPU رد شود، هسته انتخاب‌شده حفظ شده و یک هشدار صریح در لاگ ثبت می‌شود.
-
-`run_topology()` با استفاده از `hio::run_each` تعداد واقعی `N + 1` رشتهٔ متصل را راه‌اندازی می‌کند. هر رشته درون‌روی خود `pin_verify` را فراخوانی می‌کند. هسته Infra، `CoreState` را از همه هسته‌های کاری جمع‌آوری می‌کند، نقاط پایانی دریافت‌دهندهٔ تفکیک‌شده از `ChangeWatcher` را به هستهٔ کاری متناظر واگذار می‌کند، برش‌های صورت‌حساب را تکمیل می‌کند و نقاط امن GC را در کلاستر واقعی پیش می‌برد. هر هسته کاری موتور خودش را می‌سازد و چرخهٔ کاری ارائه‌شده از سوی فراخواننده را اجرا می‌کند.
-
-هسته Infra به‌طور انحصاری مسئول خط لوله CDC دایرکتوری مرتب‌شده، هماهنگی GC و تسویه صورت‌حساب است. هسته‌های کاری هیچ وضعیت تجاری قابل‌نوشتن را با یکدیگر به اشتراک نمی‌گذارند. `CdcPipeline` تغییرات commit شده را به‌صورت سرفصل‌های فشرده `InvalidationKey` نمایش می‌دهد. `ChangeWatcher` سرفصل‌ها را به ترتیب commit به پردازنده‌های نامعتبرسازی دایرکتوری، سازمان، AutoID و بخش‌بندی در هر هسته کاری توزیع می‌کند. وقتی صف حلقوی یک هسته کاری پر شود، به‌روزرسانی‌ها در یک اعلان نامعتبرسازی کامل ادغام شده و پس از بازیابی تحویل داده می‌شوند؛ هیچ داده‌ای به‌صورت خاموش گم نمی‌شود. اسمبلی تک‌رشته‌ای تعبیه‌شده و `run_topology` از نقطه پایانی مشترک `ChangeWatcher` استفاده می‌کنند.
-
-اسلات تک‌نمونه یک نشانگر اتمیک سطح فرآیند است. ایجاد نمونه دوم در یک فرآیند، `Error::DuplicateInstance` برمی‌گرداند. با آزاد شدن نمونه اول، این نشانگر نیز لغو می‌شود. `shutdown()` دریافت وظایف را متوقف کرده و نشانگر را آزاد می‌کند؛ هیچ Handle باقی‌مانده‌ای ایجاد نمی‌شود.
+- `default_org_timeout` صرفاً به‌عنوان قالب پیش‌فرض هنگام ایجاد تَنِنت با `CREATE ORG` است و مقدار پیش‌فرض `0` به معنای بدون محدودیت است؛ زمان‌تایم‌اوت مؤثر نشست، کمترین مقدار غیرصفر از میان پیکربندی‌های چهار لایهٔ تَنِنت، پایگاه‌داده، نقش و نشست است.
+- `tls_mode` به‌طور پیش‌فرض `TlsMode::Disabled` است؛ تنظیم صرفِ جفت گواهی `tls_cert` / `tls_key` به‌طور خودکار TLS را فعال نمی‌کند و `TlsMode::Require` باید هم‌زمان گواهی و کلید خصوصی ارائه دهد.
+- `worker_core_cnt` باید بزرگ‌تر یا مساوی `1` باشد و `paging_min` نباید بیشتر از `paging_max` باشد.

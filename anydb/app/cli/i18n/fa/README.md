@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` نقطهٔ ورودی یکپارچهٔ خط فرمان anydb است: هم به‌عنوان یک کلاینت تعاملی خالص Rust برای PostgreSQL v3 عمل می‌کند و هم به‌عنوان ابزاری جامع برای مدیریت سازمان‌ها، پایگاه داده‌ها، نقش‌ها، تکثیر و حساب‌داری. نام باینری `anydb` و نام crate `anydb_cli` است و به‌طور عمدی از وابستگی به `app/embed` پرهیز می‌کند تا بتواند همزمان با موتور جاسازی‌شده ساخته شود.
+`anydb` استوار نقطهٔ ورودی یکپارچهٔ anydb برای خط فرمان است: هم‌زمان یک کلاینت تعاملی کاملاً Rust برای PostgreSQL v3 و هم ابزار عملیاتی برای سازمان‌ها، پایگاه‌های داده، نقش‌ها، replication و صورتحساب. این باینری با نام `anydb` و Crate با نام `anydb_cli` نام‌گذاری شده و عمداً از وابستگی به `app/embed` پرهیز می‌کند تا امکان ساخت موازی با موتور تعبیه‌شده حفظ شود.
 
-لایهٔ پروتکل مستقیماً قالب فریم و انتقال TLS را از [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) و همچنین کدگذاری/حذف‌کدگذاری بستهٔ شروع، SCRAM-SHA-256، `RowDescription` و `DataRow` را از [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) به کار می‌برد. دستورات کی‌اسپیس و بررسی سلامت از طریق PD HTTP API v2 انجام می‌شوند و نیازی به اجرای رتایم کلاینت TiKV نیست.
+لایهٔ پروتکل مستقیماً قالب فریم و انتقال TLS موجود در [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) و همچنین بستهٔ راه‌اندازی، SCRAM-SHA-256 و کدگذاری/کدگشایی `RowDescription` و `DataRow` موجود در [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) را به‌کار می‌گیرد.
 
 ## ویژگی‌ها
 
-- در رتایم یک‌هستهٔ `hio`، اتصالات، TLS و درخواست‌های PD HTTP همگی روی هستهٔ جاری پردازش می‌شوند و هیچ وضعیت مشترکی بین رشته‌ها وجود ندارد.
+- در زمان‌اجرای تک‌هسته‌ای `hio`، هم اتصال و هم دست‌دادن TLS روی هستهٔ جاری پردازش می‌شود و هیچ وضعیت مشترکی بین رشته‌ها وجود ندارد.
 - `clap_args` مسئول تجزیهٔ خط فرمان است و به‌صورت خودکار `--version` / `--help` را فراهم می‌کند؛ هر دستور فرعی صفحهٔ کمک اختصاصی خود را دارد.
 - `serde_nt` برای خواندن پیکربندی NestedText استفاده می‌شود؛ اولویت ثابت است: خط فرمان > متغیرهای محیطی > فایل `.nt` > مقدار پیش‌فرض.
 - احراز هویت از متن ساده، MD5 و SCRAM-SHA-256 (RFC 5802 / 7677) پشتیبانی می‌کند.
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-همچنین می‌توانید مستقیماً اجرا کنید:
+همچنین می‌توان مستقیماً اجرا کرد:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## گزینه‌های سراسری
 
-| گزینه | توضیح |
-| --- | --- |
-| `--host <HOST>` | آدرس PostgreSQL / anydbd، پیش‌فرض `127.0.0.1` |
-| `--port <PORT>` | پورت، پیش‌فرض `5432` |
-| `--user <USER>` | نقش ورودی، قابل نوشتن به شکل `role@org` |
-| `--password <PASSWORD>` | گذرواژه؛ اگر تعیین نشود، از `PGPASSWORD` خوانده می‌شود |
-| `--database <DATABASE>` | پایگاه داده‌ی هدف |
-| `--org <ORG>` | سازمان جلسه؛ اولویت آن بالاتر از سازمان موجود در `role@org` است |
-| `--keyspace-prefix <PREFIX>` | پیشوند کی‌اسپیس API v2، پیش‌فرض `anydb` |
-| `--pd <PD>` | آدرس HTTP PD، پیش‌فرض `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | اجبار انتقال متن ساده، نادیده‌گرفتن `sslmode` |
-| `--format <FORMAT>` | `table`، `json`، `csv`؛ پیش‌فرض `table` |
-| `--config <PATH>` | یک فایل پیکربندی `.nt` را می‌خواند |
+- `--host <HOST>`: آدرس PostgreSQL / anydbd، مقدار پیش‌فرض `127.0.0.1`
+- `--port <PORT>`: پورت، مقدار پیش‌فرض `5432`
+- `--user <USER>`: نقش ورود، قابل نوشتن به شکل `role@org`
+- `--password <PASSWORD>`: رمز عبور؛ در صورتی که ارائه نشود، مقدار `PGPASSWORD` خوانده می‌شود
+- `--database <DATABASE>`: پایگاه دادهٔ هدف
+- `--org <ORG>`: سازمان جلسه؛ اولویت آن از سازمان درون `role@org` بالاتر است
+- `--keyspace-prefix <PREFIX>`: پیشوند فضای کلید مشترک بین موتورها، مقدار پیش‌فرض `anydb`
+- `--sslmode <MODE>`: `disable`، `allow`، `prefer`، `require`، `verify-ca`، `verify-full`
+- `--no-tls`: مجبور‌سازی انتقال متن ساده و نادیده گرفتن `sslmode`
+- `--format <FORMAT>`: `table`، `json`، `csv`؛ مقدار پیش‌فرض `table`
+- `--config <PATH>`: خواندن فایل پیکربندی `.nt`
 
-`--keyspace-prefix` ارسالی صریح، به‌عنوان پارامتر شروع `keyspace` به anydbd منتقل می‌شود و هم‌زمان توسط دستورات فرعی `keyspace` / `doctor` برای دسترسی به PD API v2 به کار می‌رود.
+`--keyspace-prefix` ارائه‌شده به‌صراحت به‌عنوان پارامتر راه‌اندازی `keyspace` به anydbd منتقل می‌شود.
 
 مسیریابی ورود با `pg/server` یکسان است:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` قابل تکرار است. در حالت تعاملی، دستورها با `;` پایان می‌یابند و `\q`، `quit` یا `exit` جلسه را به اتمام می‌رساند. `RowDescription` و `DataRow` مستقیماً توسط لایهٔ پروتکل تفسیر می‌شوند؛ حالت جدول ردیف‌ها را برای محاسبهٔ عرض ستون‌ها جمع می‌کند؛ فرمت‌های CSV / JSON نیز پشتیبانی می‌شوند.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` به‌صورت پیش‌فرض تنها عملیات بارگذاری را اجرا می‌کند؛ اگر کی‌اسپیس وجود نداشته باشد، می‌توان `--auto-create` را افزود تا درخواست `POST /pd/api/v2/keyspaces` ارسال شود. وقتی حالت `ENABLED` نباشد، `state` کد خروجی غیرصفر برمی‌گرداند.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-به‌ترتیب نسخه PD، وضعیت فضای کلیدهای API v2، تعداد Regionها، فهرست Storeها (اگر PD مقدار `slow_score` را ارائه دهد، آن را نیز بررسی کنید) و اتصال متنی پورت PostgreSQL و پاسخ `SSLRequest` را بررسی کنید. اگر تشخیص PD، TiKV (تعداد Regionها یا وضعیت Storeها) یا PostgreSQL با شکست مواجه شود، یا فضای کلید موجود/غیرفعال نباشد، Store آفلاین/محو‌شده باشد، یا `slow_score` از ۱ بیشتر باشد، برنامه کد خروجی غیرصفر بازگردانده می‌شود؛ اما خروجی تشخیصی کامل همچنان تولید خواهد شد.
+پیشوند فضای کلید پیکربندی‌شده و موتور انتخاب‌شده (`--engine`) را گزارش می‌دهد و در صورت فعال بودن `pg`، اتصال متن ساده به پورت PostgreSQL و پاسخ `SSLRequest` را بررسی می‌کند. اگر مقدار `--engine` نامعتبر باشد، تشخیص PostgreSQL با شکست یا زمان‌گذر مواجه شود، یا TLS درخواست‌شده رد گردد، کد خروجی غیرصفر برمی‌گردد؛ بااین‌حال، خروجی تشخیصی کامل همچنان تولید می‌شود.
 
 ## توضیحات مربوط به TLS
 
@@ -176,8 +161,8 @@ anydb --keyspace-prefix anydb doctor --format json
 
 ## محدودیت‌های شناخته‌شده
 
-- خروجی `repl slot-status` مقدار LSN خام موجود در `pg_replication_slots` را نشان می‌دهد؛ تأخیر سرتاسری `pgoutput` و `ResolvedTs` در TiKV مستلزم اتصال مستقیم به زمان‌اجرای TiKV/CDC است، درحالی‌که این CLI چنین اتصالی برقرار نمی‌کند.
-- `doctor` وضعیت PD، فضای کلید، تعداد کل Regionها، سلامت Storeها (از جمله `slow_score` ارائه‌شده توسط PD) و دسترس‌پذیری پورت PG را گزارش می‌دهد؛ توزیع Regionها در سطح جدول و تشخیص نقاط داغ به رابط‌های آماری اضافی PD نیاز دارد.
+- `repl slot-status` مقدار LSN خام در `pg_replication_slots` را چاپ می‌کند؛ تأخیر سرتاسری `pgoutput` و سطح آب replication باید مستقیماً از زمان‌اجرای replication سرور پرسش شود.
+- `doctor` دسترس‌پذیری گره، مذاکرهٔ TLS و پیکربندی روشن/خاموش بودن موتور را بررسی می‌کند و اطلاعاتی دربارهٔ توزیع شاردها در سطح جدول ارائه نمی‌دهد.
 
 ## آزمایش‌ها
 
@@ -191,4 +176,4 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 - تولید SQL، تجزیه مدت، قالب‌بندی JSON/CSV و منطق تکه‌تکه‌سازی هش.
 - پاسخ‌دهنده سبک شبیه‌ساز PG Wire بر پایه شنونده `pg/net`: پشتیبانی از احراز هویت متنی و SCRAM-SHA-256، `shell -c`، `billing current`، اعتبارسنجی عبور شفاف DDL `org create` و عبور شفاف `42501`.
 - در حالت `sslmode=allow`، اگر اتصال متنی به‌دلیل خطای `28000` رد شود، مجدداً اتصال برقرار شده و به TLS ارتقا می‌یابد؛ حتی در صورت وقوع خطای `hash_page`، اتصال قابل بازاستفاده است.
-- نقاط پایانی PD و PG را شبیه‌سازی کنید تا بررسی شود آیا `doctor` در شرایط آفلاین‌بودن یا بارگذاری بیش‌ازحد Storeها، فقدان شمارش Regionها، یا ردشدن TLS موردنیاز، کد خروجی غیرصفر بازگردانده می‌کند یا خیر.
+- نقطهٔ پایانی TCP و `SSLRequest` برای PostgreSQL را شبیه‌سازی می‌کند و راستی‌آزمایی می‌شود که آیا در صورت دسترس‌نشدن پورت یا رد شدن TLS درخواستی، `doctor` کد خروجی غیرصفر برمی‌گرداند.

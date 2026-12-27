@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` anydb üçün vahid komanda sətiri giriş nöqtəsidir: o, həm PostgreSQL v3 üçün xalis Rust interaktiv müştərisi, həm də təşkilatlar, verilənlər bazaları, rollar, replikasiya və ödənişlə bağlı hərtərəfli əməliyyat alətidir. Bu ikili fayl `anydb`, crate isə `anydb_cli` adlandırılıb və qəsdən `app/embed` asılılığından uzaq tutulub ki, gömülü mühərriklə paralel quraşdırma mümkün olsun.
+`anydb` anydb üçün vahid komanda sətiri giriş nöqtəsidir: o həm PostgreSQL v3 üçün xalis Rust interaktiv müştərisi, həm də təşkilatlar, verilənlər bazaları, rollar, replikasiya və ödənişlərin idarə edilməsi üçün əməliyyat alətidir. Bu ikili fayl `anydb`, crate isə `anydb_cli` adlandırılıb və yerləşdirilə bilən mühərriklə paralel qurulmasını təmin etmək üçün qəsdən `app/embed` asılılığından uzaq tutulub.
 
-Protokol qatı [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) paketindəki çərçivə formatından və TLS ötürülməsindən, eləcə də [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) paketindəki başlanğıc paketinin, SCRAM-SHA-256-nın, `RowDescription` və `DataRow` kodlaşdırma/şifrənin açılmasından birbaşa istifadə edir. Açar fəzası və sağlamlıq yoxlaması əmrləri TiKV müştəri zamanlama mühərriki işə salınmadan PD HTTP API v2 vasitəsilə əlçatan olur.
+Protokol qatı birbaşa [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) paketindəki çərçivə formatından və TLS ötürülməsindən, həmçinin [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) paketindəki başlanğıc paketindən, SCRAM-SHA-256-dan, `RowDescription` və `DataRow` kodlaşdırma/şifrəsinin açılmasından istifadə edir.
 
 ## Funksional xüsusiyyətlər
 
-- Bir nüvəli `hio` zamanlama mühərriki altında bağlantılar, TLS və PD HTTP sorğularının hamısı cari nüvədə emal olunur; iplər arasında vəziyyət paylaşılmır.
+- Bir nüvəli `hio` işləmə mühitində əlaqə və TLS əl sıxışdırılması cari nüvədə emal olunur, ipliklər arasında vəziyyət paylaşılmır.
 - `clap_args` komanda sətrinin təhlilini həyata keçirir və `--version` / `--help` seçimlərinin avtomatik təmin edilməsini dəstəkləyir; hər bir alt əmrin ayrıca kömək səhifəsi var.
 - `serde_nt` NestedText konfiqurasiyalarını oxumaq üçün istifadə olunur; prioritet ardıcıllığı sabitdir: komanda sətri > mühit dəyişənləri > `.nt` faylı > standart dəyərlər.
 - İdentifikasiya açıq mətn, MD5 və SCRAM-SHA-256-nı (RFC 5802 / 7677) dəstəkləyir.
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Ümumi seçimlər
 
-| Seçim | Açıqlama |
-| --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd ünvanı, standart `127.0.0.1` |
-| `--port <PORT>` | Port, standart `5432` |
-| `--user <USER>` | Giriş roludur; `role@org` formatında yazıla bilər |
-| `--password <PASSWORD>` | Şifrədir; təmin edilmədikdə `PGPASSWORD` oxunur |
-| `--database <DATABASE>` | Hədəf verilənlər bazası |
-| `--org <ORG>` | Sessiya təşkilatıdır; `role@org` daxilindəki təşkilatdan daha yüksək prioritetə malikdir |
-| `--keyspace-prefix <PREFIX>` | API v2 üçün açar fəzası prefiksidir, standart `anydb`-dir |
-| `--pd <PD>` | PD HTTP ünvanı, standart `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `dayandırmaq`, `icazə vermək`, `üstünlük vermək`, `tələb etmək`, `verify-ca`, `verify-full` |
-| `--no-tls` | Açıq mətn ötürülməsini məcbur edir və `sslmode` seçimini nəzərə almır |
-| `--format <FORMAT>` | `table`, `json` və ya `csv`; standart `table`-dir |
-| `--config <PATH>` | `.nt` konfiqurasiya faylını oxuyur |
+- `--host <HOST>`: PostgreSQL / anydbd ünvanı, standart `127.0.0.1`
+- `--port <PORT>`: port, standart `5432`
+- `--user <USER>`: giriş rolu; `role@org` formatında yazıla bilər
+- `--password <PASSWORD>`: parol; təqdim edilmədikdə `PGPASSWORD` dəyərindən oxunur
+- `--database <DATABASE>`: hədəf verilənlər bazası
+- `--org <ORG>`: sessiya təşkilatı; `role@org` daxilindəki təşkilatdan daha yüksək prioritetə malikdir
+- `--keyspace-prefix <PREFIX>`: bütün mühərriklər üçün ortaq açar fəzası prefiksi, standart `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: mətn halında ötürülməni məcbur edir və `sslmode` parametrinə baxmır
+- `--format <FORMAT>`: `table`, `json`, `csv`; standart `table`
+- `--config <PATH>`: `.nt` konfiqurasiya faylını oxuyur
 
-Açıq şəkildə təmin edilmiş `--keyspace-prefix` anydbd-yə `keyspace` başlanğıc parametri kimi ötürülür, həmçinin `keyspace` / `doctor` alt əmrləri tərəfindən PD API v2-yə daxilolma üçün istifadə olunur.
+Açıq şəkildə təqdim olunan `--keyspace-prefix` anydbd-yə `keyspace` başlanğıc parametri kimi ötürülür.
 
 Daxilolma marşrutlaşdırması `pg/server` ilə eynidir:
 
@@ -64,7 +61,6 @@ istifadəçi: postgres
 verilənlər bazası: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --istifadəçi alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` təkrar istifadə oluna bilər. İnteraktiv rejimdə ifadələr `;` ilə başa çatır, `\q`, `quit` və ya `exit` isə sessiyanı bitirir. `RowDescription` və `DataRow` protokol qatı tərəfindən birbaşa təhlil olunur; cədvəl rejimi sütun enlərini hesablamaq üçün sətirləri toplayır; CSV / JSON formatları da dəstəklənir.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` standart olaraq yalnız yükləmə əməliyyatını yerinə yetirir; keyspace mövcud deyilsə, `POST /pd/api/v2/keyspaces` sorğusu göndərmək üçün `--auto-create` əlavə edilə bilər. Vəziyyət `ENABLED` olmadıqda `state` sıfırdan fərqli çıxış kodu qaytarır.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Ardıcıl olaraq PD versiyasını, API v2 açar fəzasının vəziyyətini, Region sayını, Store siyahısını (əgər PD `slow_score` təmin edirsə, onu da yoxlayın), eləcə də PostgreSQL portu üzrə açıq mətnli bağlantını və `SSLRequest` cavabını yoxlayın. PD, TiKV (Region sayı və ya Store vəziyyəti) və ya PostgreSQL yoxlaması uğursuz olduqda, açar fəzası çatışmadıqda/aktivləşdirilmədikdə, Store oflayn və ya tombstone vəziyyətinə düşdükdə, yaxud `slow_score` 1-dən çox olduqda proqram sıfırdan fərqli çıxış kodu qaytaracaq; lakin tam diaqnostik çıxış yenə də yaradılacaq.
+Konfiqurasiya olunmuş açar fəzası prefiksini və seçilmiş mühərriki (`--engine`) bildirir; `pg` aktivləşdirildikdə PostgreSQL portunun mətn halında əlçatanlığını və `SSLRequest` cavabını yoxlayır. `--engine` qeyri-keçərli olduqda, PostgreSQL yoxlaması uğursuz və ya vaxtı bitdikdə, yaxud tələb olunan TLS rədd edildikdə sıfırdan fərqli çıxış kodu qaytarır; bununla belə, tam diaqnoz çıxışı yenə də yaradılır.
 
 ## TLS ilə bağlı qeydlər
 
@@ -176,8 +161,8 @@ Ardıcıl olaraq PD versiyasını, API v2 açar fəzasının vəziyyətini, Regi
 
 ## Məlum məhdudiyyətlər
 
-- `repl slot-status` çıxışı `pg_replication_slots` daxilindəki ilkin LSN-dir; `pgoutput` və TiKV `ResolvedTs` üçün ucdan uca gecikməni müəyyənləşdirmək TiKV/CDC işçilərinə birbaşa bağlantı tələb edir, bu CLI isə belə bağlantı qurmur
-- `doctor` PD, açar fəzası, Regionların ümumi sayı, Store-un sağlamlıq vəziyyəti (PD tərəfindən təqdim olunan `slow_score` daxil olmaqla) və PG portlarının əlçatanlığı barədə məlumat verir; cədvəl səviyyəli Region paylanması və qızmar nöqtələrin aşkarlanması üçün əlavə PD statistik interfeysləri tələb olunur.
+- `repl slot-status` `pg_replication_slots` daxilindəki ilkin LSN-i çıxarır; `pgoutput` və replikasiya su səviyyəsi arasındakı ucdan uca gecikməni müəyyənləşdirmək üçün serverin replikasiya işləmə vəziyyəti birbaşa soruşulmalıdır.
+- `doctor` düyünün əlçatanlığını, TLS danışıqlarını və mühərrik açar-qapalı konfiqurasiyasını yoxlayır, lakin cədvəl səviyyəli parçalanma paylanmasına dair məlumat vermir.
 
 ## Testlər
 
@@ -191,4 +176,4 @@ Sınaq əhatə dairəsi:
 - SQL-in yaradılması, müddətin emalı, JSON/CSV formatlaşdırılması və həş bloklanması məntiqi.
 - `pg/net` dinləyicisi əsasında qurulmuş yüngül PG Wire simulyasiya cavabvericisi: açıq mətn və SCRAM-SHA-256 autentifikasiyasını, `shell -c`, `billing current`, `org create` DDL-lərinin birbaşa ötürülmə yoxlamasını və `42501` xətasının birbaşa ötürülməsini dəstəkləyir.
 - `sslmode=allow` açıq mətn bağlantısı `28000` səbəbindən rədd edildikdən sonra yenidən qoşulur və TLS-ə yüksəldilir; `hash_page` xətası baş versə belə, bağlantıdan yenidən istifadə oluna bilər.
-- PD və PG uclarını simulyasiya edərək, Store oflayn və ya həddindən artıq yüklənmiş olduqda, Region sayı çatmadıqda və ya tələb olunan TLS rədd edildikdə `doctor`-un sıfırdan fərqli çıxış kodu qaytarıb-qaytarmadığını yoxlayır.
+- PostgreSQL TCP və `SSLRequest` uclarını simulyasiya edərək port əlçatmaz olduqda və ya tələb olunan TLS rədd edildikdə `doctor`-un sıfırdan fərqli çıxış kodu qaytarıb-qaytarmadığını yoxlayır.

@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` የanydb አስተላለፊ ትናንት መስጫግርት መነሻ ነው። ለPostgreSQL v3 ንጹሉ Rust መተላለፊያ ተጠቃሚ ክፈት ሆኖ፣ ለድርጅቶች፣ ሳጥኖች፣ ክፈታዎች፣ ምቅራት እና ክፍያ ለአገልግላቶች የሚያገለግል አጠቃላይ የአክስነስ መሳሪያ ነው። ይህ ባይናሪ ስም `anydb` ተብሏል፣ ክሬቱ `anydb_cli` ተብሏል፣ እና በቋሚነት `app/embed` ግጭት ሳይኑ ምድረኛ ጥንቃታ ያደርጋል፣ ማብጠሻ ኢንጂን ጎንገን ሊገነባ ይችላል ለማድረግ።
+`anydb` የ anydb ወጥ የኮማንድ ላይን መግቢያ ነው፦ ለ PostgreSQL v3 የሚውል ንጹሕ Rust መስተጋብራዊ ክላይንትም ሆነ ለድርጅቶች፣ ለዳታቤዞች፣ ለሚደራጆች፣ ለመቅዳት እና ለክፍያ የሚውል የአሠራር መሳሪያ ነው። ይህ ባይነሪ `anydb` ተብሎ የተሰየመ ሲሆን፣ crate-ው `anydb_cli` ተብሎ የተሰየመ ነው፤ ከኤምቤድድ ኢንጂን ጋር በአብሮ ለመገንባትም `app/embed`ን እንደ ጥገና እንዳይጠቀም በግልጽ ተደርጓል።
 
-የፕሮቶኮል መሠረት በቀጥታ ከ[`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) ውስጥ ያሉ የፍሬም ፎርማት እና TLS ምንባሻ ሲሁም ከ[`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) ውስጥ ያሉ የመነሻ ጣብቆች፣ SCRAM-SHA-256፣ `RowDescription` እና `DataRow` ማውጫ/ማቋዋሒ ያጠቀማል። የኪ-ስፔስ እና የህክምና ማረጋገጫ ተግባሮች በPD HTTP API v2 ይደርሳሉ፤ የTiKV ተጠቃሚ መስኮት ማነሳት አያዘውም።
+የፕሮቶኮል ንብርብሩ በ [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) ውስጥ ካሉት የፍሬም ቅርጾች እና TLS ማስተላለፊያዎች፣ እንዲሁም በ [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) ውስጥ ካሉት የመጀመሪያ ፓኬጆች፣ SCRAM-SHA-256፣ `RowDescription` እና `DataRow` ኢንኮዲንግ/ዲኮዲንግ በቀጥታ ዳግም ጠቅሞበታል።
 
 ## ይዘቶች
 
-- በአንድ ጥንክ `hio` መስኮት ላይ፣ ገጻጮች፣ TLS እና PD HTTP ጠይቆች በአቀራረብ ጥንክ ላይ ይስሩ፣ በገጽታዎች መካከል ሁኔታ አይኝዱም።
+- በአንድ ኮር `hio` የሥራ ጊዜ ውስጥ፣ ግንኙነቶችና TLS ሃንድሸክዎች በሙሉ በአሁኑ ኮር ላይ ይታከማሉ፤ በሂደቶች መካከልም ሁኔታ አይካፈልም።
 - `clap_args` የትናንት መስጫግርት ማንቀጥጥር ያስገዳዳል፣ `--version` / `--help`ንም በራስ-ሰር ይሰጣል፤ እያንዳንዱ ንዑስ ትዕዛዝ የራሱ የጋርጉ መጋረጃ አለው።
 - `serde_nt` NestedText ቅንጣት ለማንበብ ይያዛል፤ የምቹነት ቅደም ተከተል ግርጭ፦ ትናንት መስጫግርት > የአካላዊ ሁኔታ ተለዋዋ᪱ > `.nt` ፋይል > ዋና ዋጋ።
 - የግንዛቤ ማረጋገጫ የግልጽ ጽሑፍ፣ MD5 እና SCRAM-SHA-256 (RFC 5802 / 7677) ይደግፋል።
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-በቀጥታ ማንቃት ይችላሉ፦
+እንዲሁም በቀጥታ ማስኬድ ይቻላል፦
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## አጠቃላይ ምርጫዎች
 
-| ምርጫ | መግለጫ |
-| --- | --- |
-| `--host <HOST>` | የ PostgreSQL / anydbd አድራሻ፣ መነሻ `127.0.0.1` |
-| `--port <PORT>` | ፖርት፣ መነሻ `5432` |
-| `--user <USER>` | የመግባት ሚና፣ በ`role@org` ቅርጽ ሊጻf ይችላል |
-| `--password <PASSWORD>` | የይለፈ-ቃ፤ ካልተሰጠ ከ`PGPASSWORD` ይነበባል |
-| `--database <DATABASE>` | የሚገመግመው ዳታቤዝ |
-| `--org <ORG>` | የገጻጮት ድርጅት፤ የምቹነት ቅደም ተከተሉ ከ`role@org` ውስጥ ያለው ድርጅት ላይ ከፍ ያለ ነው |
-| `--keyspace-prefix <PREFIX>` | የAPI v2 ኪ-ስፔስ ቀዳሚ፣ ዋና `anydb` |
-| `--pd <PD>` | የPD HTTP አድራሻ፣ መነሻ `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | በግልጽ ጽሑፅ ምንባሻን ግዴታ ያደርጋል፣ `sslmode` ይተርፋል |
-| `--format <FORMAT>` | `table`፣ `json`፣ `csv`፤ ዋና `table` |
-| `--config <PATH>` | የ`.nt` የቅንብር ፋይልን ያንብባል |
+- `--host <HOST>`፦ የ PostgreSQL / anydbd አድራሻ፤ መነሻ እሴቱ `127.0.0.1` ነው።
+- `--port <PORT>`፦ ፖርት፤ መነሻ እሴቱ `5432` ነው።
+- `--user <USER>`፦ የመግቢያ ሚደራጅ፤ `role@org` በሚል ቅርጽ ሊጻፍ ይችላል።
+- `--password <PASSWORD>`፦ የስውር ቃል፤ ካልተሰጠ `PGPASSWORD` ይነበባል።
+- `--database <DATABASE>`፦ የሚደረሰው ዳታቤዝ።
+- `--org <ORG>`፦ የሴሽን ድርጅት፤ ከ `role@org` ውስጥ ካለው ድርጅት የበለጠ ቅድሚያ አለው።
+- `--keyspace-prefix <PREFIX>`፦ ሁሉም ኢንጂኖች የሚካፈሉት የቁልፍ ስፔስ ቅድመ ቅጥያ፤ መነሻ እሴቱ `anydb` ነው።
+- `--sslmode <MODE>`፦ `disable`፣ `allow`፣ `prefer`፣ `require`፣ `verify-ca`፣ `verify-full`።
+- `--no-tls`፦ ንጹሕ ጽሑፍ ማስተላለፍን በግድ ይጠቀማል፤ `sslmode`ንም ይዘልፋል።
+- `--format <FORMAT>`፦ `table`፣ `json`፣ `csv`፤ መነሻ እሴቱ `table` ነው።
+- `--config <PATH>`፦ የ `.nt` ማዋቀሪያ ፋይልን ያነባል።
 
-በግልጽነት የተሰጠው `--keyspace-prefix` የመነሻ ተለዋዋ᪱ `keyspace` ሆኖ ወደ anydbd ያቀላቀላል፣ እና `keyspace` / `doctor` ንዑስ ትዕዛዞች የPD API v2ን ለማግኘትም ይጠቀሙበታል።
+በግልጽ የሚሰጠው `--keyspace-prefix` እንደ `keyspace` የመነሻ መለኪያ ለ anydbd ይተላለፋል።
 
 የመግባት መንገድ ከ`pg/server` ጋር ተመሳሳይ ነው፦
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` ሲደገም ይቻላል። በመተላለፊያ ሁነታ ውስጥ ማጣራቶች በ`;` ይጫወታሉ፣ `\q`፣ `quit` ወይም `exit` ገጻጮቱን ያጫውታሉ። `RowDescription` እና `DataRow` በፕሮቶኮል መሠረት በቀጥታ ይንጠባታሉ፤ ጠቕላላ ሁነታ ሳጥኖችን በማሰብሰብ የምረጥ ስፋት ይሰላል፤ CSV / JSON ቅርጾችም ይደግፋሉ።
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` በዋናነት የመጫን ተግባር ብቻ ይገዛል፤ ኪ-ስፔስ ከሌለ `--auto-create` በመጨመር `POST /pd/api/v2/keyspaces` ጠይቆ ይላል። ሁኔታው `ENABLED` ካልሆነ `state` ዜሮ-አል ውጤት ኮድ ይላል።
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-በቅደም ተከተል የPD ስሪትን፣ የAPI v2 የቁልፍ ስፔስ ሁኔታን፣ የRegion ብዛትን፣ የStore ዝርዝርን (PD `slow_score`ን ከሰጠ በተጨማሪ ይህንም ይመርምራል) እና የPostgreSQLን የፖርት ግልጽ ግንኙነትና የ`SSLRequest` ምላሽ ይፈትሻል። የPD፣ TiKV (የRegion ብዛት ወይም የStore ሁኔታ) ወይም PostgreSQL ምርመራ ካልተሳካ፣ የቁልፍ ስፔስ ከሌለ ወይም ተክሎ ከሆነ፣ Store ከመስመር ውጭ ከሆነ ወይም ተቀብሮ ከሆነ፣ ወይም `slow_score` ከ1 በላይ ከሆነ፣ ፕሮግራሙ ከዜሮ የተለየ የመውጫ ኮድ ይመልሳል፤ ሙሉው የመዳኛ ውጤት ግን አሁንም ይፈጠራል።
+�ዋቀረውን የቁልፍ ስፔስ ቅድመ ቅጥያና የተመረጠውን ኢንጂን (`--engine`) ይገልጻል፤ `pg` ሲነቃም በ PostgreSQL ፖርት ላይ ያለውን የንጹሕ ጽሑፍ ግንኙነትና የ `SSLRequest` ምላሽ ይመረምራል። `--engine` የማይገባ እሴት ሲኖረው፣ የ PostgreSQL ምርመራ ሲከሽፍ ወይም ጊዜው ሲያልቅ፣ ወይም TLS ሲጠየቅ ሲከለክል፣ ዜሮ ያልሆነ የመውጫ ኮድ ይመልሳል፤ ሙሉው የመዳከም ውጤት ግን አሁንም ይመነጫል።
 
 ## ከTLS ጋር የተያያዙ ማብራሪያዎች
 
@@ -176,8 +161,8 @@ anydb --keyspace-prefix anydb doctor --format json
 
 ## የታወቁ ገደቦች
 
-- `repl slot-status` የሚያሳየው በ`pg_replication_slots` ውስጥ ያለውን የመነሻ LSN ነው፤ የ`pgoutput` እና የTiKV `ResolvedTs` ከጫፍ እስከ ጫፍ ያለው መዘግየት TiKV/CDC ራንታይምን በቀጥታ መያያዝን ይፈልጋል፣ ይህ CLI ግን እንደዚያ ያለ ግንኙነት አያዘጋጅም።
-- `doctor` የPDን፣ የቁልፍ ስፔስን፣ የRegion ጠቅላላ ብዛትን፣ የStore ጤና ሁኔታን (PD የሚሰጠውን `slow_score` ጨምሮ) እና የPG ፖርት መድረስን ይገልጻል፤ በሰንጠረዥ ደረጃ የRegion ስርጭትና የሙቀት ነጥብ ምርመራ ተጨማሪ የPD ስታቲስቲክስ መሳሪያዎችን ይፈልጋል።
+- `repl slot-status` በ `pg_replication_slots` ውስጥ ያለውን የመጀመሪያ LSN ያሳያል፤ የ `pgoutput` እና የመቅዳት ውሃ-ምልክት መካከል ያለውን ሙሉ-ጫፍ መዘግየት ለማወቅ ግን የአገልጋዩን የመቅዳት የሥራ ጊዜ በቀጥታ መጠየቅ ያስፈልጋል።
+- `doctor` የኖድ መድረስን፣ የ TLS ውይይትንና የኢንጂን ማብሪያ/ማጥፊያ ማዋቀርን ይመረምራል፤ የጠረጴዛ ደረጃ የቁርጠኝነት ስርጭት መረጃ ግን አይሰጥም።
 
 ## ሙከራዎች
 
@@ -191,4 +176,4 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 - SQL ማመንጨት፣ የጊዜ መጠን ትንታኔ፣ የJSON/CSV ቅርጸት እና የሃሽ ክፍፍል ሎጂክ።
 - `pg/net` ሊስነርን ላይ በመመሥረት የተገነባ ቀላል PG Wire ምላሽ ሰጪ፦ ግልጽ እና SCRAM-SHA-256 ማረጋገጫን፣ `shell -c`ን፣ `billing current`ን፣ የ`org create` DDL ለግል ማረጋገጫን እና `42501` ለግል ማረጋገጫን ይደግፋል።
 - `sslmode=allow`፦ ግልጽ ግንኙነት በ`28000` ስህተት ከተከለከለ በኋላ እንደገና ተያይዞ ወደ TLS ይለወጣል፤ `hash_page` ስህተት ቢኖርም ግንኙነቱን መልሶ መጠቀም ይቻላል።
-- Store ከመስመር ውጭ ሲሆን ወይም ከመጠን በላይ ሲሰራ፣ የRegion ብዛት ሲጎድል ወይም የሚያስፈልገው TLS ሲከለከል `doctor` ከዜሮ የተለየ የመውጫ ኮድ እንደሚመልስ ለማረጋገጥ የPD እና የPG መግቢያዎችን ይመስላል።
+- የ PostgreSQL TCP እና `SSLRequest` መግቢያዎችን በማስመሰል፣ ፖርቱ የማይደረስበት ወይም የሚጠየቀው TLS የሚከለክልበት ጊዜ `doctor` ዜሮ ያልሆነ የመውጫ ኮድ እንደሚመልስ ይፈትሻል።

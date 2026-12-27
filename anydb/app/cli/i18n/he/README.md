@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` הוא נקודת הכניסה האחידה לשורת הפקודה של anydb: הוא משמש הן כקליינט אינטראקטיבי ב-Rust טהור עבור PostgreSQL v3, והן ככלי תפעול מקיף לניהול ארגונים, מסדי נתונים, תפקידים, שכפול וחיוב. קובץ הבינארי נקרא `anydb`, ה-crate נקרא `anydb_cli`, והוא נמנע במכוון מלהסתמך על `app/embed`, כדי לאפשר בנייה במקביל למנוע המשובץ.
+`anydb` הוא נקודת הכניסה האחידה לשורת הפקודה של anydb: הוא משמש הן כקליינט אינטראקטיבי טהור ב-Rust עבור PostgreSQL v3, והן ככלי תפעול לניהול ארגונים, מסדי נתונים, תפקידים, שכפול וחיוב. הקובץ הבינארי נקרא `anydb`, המארז נקרא `anydb_cli`, והוא נמנע במכוון מתלות ב-`app/embed`, כדי לאפשר בנייה במקביל למנוע המשובץ.
 
-שכבת הפרוטוקול משחזרת ישירות את תבנית המסגרות ואת תעבורת ה-TLS מתוך [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), וכן את קידוד ופירוק חבילת ההפעלה, SCRAM-SHA-256, `RowDescription` ו-`DataRow` מתוך [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). פקודות מרחב המפתחות ובדיקות הבריאות נגישות דרך PD HTTP API v2, ללא צורך בהפעלת זמן הריצה של לקוח TiKV.
+שכבת הפרוטוקול עושה שימוש חוזר ישיר בתבנית המסגרת ובתעבורת ה-TLS מתוך [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), וכן בקידוד/פענוח של חבילת ההפעלה, SCRAM-SHA-256, `RowDescription` ו-`DataRow` מתוך [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## תכונות
 
-- ברצת `hio` על ליבה יחידה, חיבורים, TLS ובקשות PD HTTP מטופלים כולם על הליבה הנוכחית, ולא חולק מצב בין השרידים.
+- תחת סביבת ההרצה `hio` בעלת ליבה יחידה, החיבור וידור ה-TLS מטופלים שניהם בליבה הנוכחית, ואין שיתוף מצב בין התהליכונים.
 - `clap_args` אחראית לניתוח שורת הפקודה ותומכת באספקה אוטומטית של `--version` / `--help`; לכל פקודה משנית יש דף עזרה נפרד.
 - `serde_nt` משמש לקריאת תצורות NestedText; סדר העדיפויות קבוע: שורת פקודה > משתני סביבה > קובץ `.nt` > ברירת מחדל.
 - האימות תומך בטקסט פתוח, ב-MD5 וב-SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-ניתן גם להריץ ישירות:
+ניתן גם להפעיל ישירות:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## אפשרויות כלליות
 
-| אפשרות | תיאור |
-| --- | --- |
-| `--host <HOST>` | כתובת PostgreSQL / anydbd, ברירת מחדל `127.0.0.1` |
-| `--port <PORT>` | פורט, ברירת מחדל `5432` |
-| `--user <USER>` | תפקיד להתחברות, ניתן לניסוח כ-`role@org` |
-| `--password <PASSWORD>` | סיסמה; אם לא צוין, תיקרא מ-`PGPASSWORD` |
-| `--database <DATABASE>` | מסד הנתונים היעד |
-| `--org <ORG>` | ארגון המושב; סדר העדיפויות שלו גבוה מזה של הארגון שב-`role@org` |
-| `--keyspace-prefix <PREFIX>` | קידומת מרחב מפתחות עבור API v2, ברירת מחדל `anydb` |
-| `--pd <PD>` | כתובת HTTP של PD, ברירת מחדל `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | כפייה על תעבורה בטקסט פתוח, תוך התעלמות מ-`sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; ברירת מחדל `table` |
-| `--config <PATH>` | קורא קובץ תצורה בפורמט `.nt` |
+- `--host <HOST>`: כתובת PostgreSQL / anydbd, ברירת המחדל `127.0.0.1`
+- `--port <PORT>`: פורט, ברירת המחדל `5432`
+- `--user <USER>`: תפקיד התחברות, ניתן לכתוב בצורה `role@org`
+- `--password <PASSWORD>`: סיסמה; אם לא סופקה, נקרא הערך מ-`PGPASSWORD`
+- `--database <DATABASE>`: מסד הנתונים היעד
+- `--org <ORG>`: ארגון הסשן; עדיפותו גבוהה מזו של הארגון ב-`role@org`
+- `--keyspace-prefix <PREFIX>`: קידומת מרחב המפתחות המשותפת לכל המנועים, ברירת המחדל `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: כפיית תעבורה בטקסט גלוי, תוך התעלמות מ-`sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; ברירת המחדל `table`
+- `--config <PATH>`: קריאת קובץ תצורה `.nt`
 
-`--keyspace-prefix` שצוין במפורש יועבר כפרמטר ההפעלה `keyspace` ל-anydbd, וישמש גם את הפקודות המשניות `keyspace` / `doctor` לגישה ל-PD API v2.
+`--keyspace-prefix` שסופק במפורש יועבר ל-anydbd כפרמטר הפעלה `keyspace`.
 
 ניתוב ההתחברות תואם ל-`pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` ניתן לשימוש חוזר. במצב האינטראקטיבי, פקודות מסתיימות ב-`;`, ו-`\q`, `quit` או `exit` מסיימים את המושב. `RowDescription` ו-`DataRow` מפורקים ישירות ע"י שכבת הפרוטוקול; מצב הטבלה אוסף שורות כדי לחשב רוחב עמודות; גם פורמטי CSV / JSON נתמכים.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` מבצע ברירת מחדל פעולת טעינה בלבד; אם מרחב מפתחות אינו קיים, ניתן להוסיף `--auto-create` כדי לשלוח בקשת `POST /pd/api/v2/keyspaces`. כאשר המצב אינו `ENABLED`, `state` מחזיר קוד יציאה שאינו אפס.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-בדיקה רצופה של גרסת PD, מצב מרחב המפתחות של API v2, מספר ה-Regions, רשימת ה-Stores (אם PD מספק `slow_score` — הוא נבדק גם כן) וכן חיבור טקסט רגיל ותגובת `SSLRequest` לנמל PostgreSQL. כאשר הבדיקה של PD, TiKV (מספר ה-Regions או מצב ה-Stores) או PostgreSQL נכשלת, או שמרחב המפתחות חסר/מושבת, Store מחוץ למערכת/סומן, או ש-`slow_score` עולה על 1 — התוכנית תחזיר קוד יציאה שאינו אפס; עם זאת, פלט אבחון מלא עדיין ייווצר.
+הפלט מדווח על קידומת מרחב המפתחות שהוגדרה ועל המנוע הנבחר (`--engine`), וכאשר `pg` מופעל הוא בודק את זמינות החיבור בטקסט גלוי בפורט PostgreSQL ואת התגובה ל-`SSLRequest`. כאשר הערך של `--engine` אינו חוקי, כאשר הבדיקה של PostgreSQL נכשלת או מסתיימת בחריגת זמן, או כאשר TLS נדרש אך נדחה, מוחזר קוד יציאה שאינו אפס; פלט האבחון המלא עדיין נוצר.
 
 ## הסבר בנושא TLS
 
@@ -176,8 +161,8 @@ anydb --keyspace-prefix anydb doctor --format json
 
 ## מגבלות ידועות
 
-- `repl slot-status` מציג את ה-LSN הגולמי מ-`pg_replication_slots`; האיחור מקצה לקצה של `pgoutput` ו-`ResolvedTs` של TiKV דורש חיבור ישיר לזמן הריצה של TiKV/CDC — חיבור ש-CLI זה אינו מקים.
-- `doctor` מדווח על PD, מרחב מפתחות, סך ה-Regions, בריאות ה-Stores (כולל `slow_score` שמספק PD) ונגישות נמל PG; חלוקת Regions ברמת טבלה וזיהוי נקודות חמות דורשים ממשקי סטטיסטיקה נוספים של PD.
+- `repl slot-status` מחזיר את ה-LSN הגולמי מתוך `pg_replication_slots`; כדי לדעת את ההשהיה מקצה לקצה של `pgoutput` ושל קו המים של השכפול, יש לפנות ישירות לסביבת ההרצה של השכפול בשרת.
+- `doctor` בודק את נגישות הצומת, את משא ומתן ה-TLS ואת הגדרות ההפעלה של המנוע, ואינו מספק מידע על פיזור השברים ברמת הטבלה.
 
 ## בדיקות
 
@@ -191,4 +176,4 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 - יצירת SQL, ניתוח משך, עיבוד פורמט JSON/CSV ופונקציית חלוקה לפי חתימה.
 - משיב PG Wire מדומה בעל משקל נמוך הבנוי על המאזין `pg/net`: תומך באימות בטקסט רגיל וב-SCRAM-SHA-256, ב-`shell -c`, ב-`billing current`, באימות מעבר שקוף של DDL באמצעות `org create` ובמעבר שקוף של `42501`.
 - `sslmode=allow` מתחבר מחדש ומשדרג ל-TLS לאחר שחיבור בטקסט רגיל נדחה עקב שגיאת `28000`; גם אם מתרחשת שגיאת `hash_page` — החיבור עדיין ניתן להשימוש חוזר.
-- הדמיית נקודות קצה של PD ו-PG כדי לאמת ש-`doctor` מחזיר קוד יציאה שאינו אפס כאשר Store מחוץ למערכת או עמוס מדי, כאשר ספירת Regions חסרה, או כאשר TLS הנדרש נדחה.
+- מדמה נקודות קצה של PostgreSQL TCP ו-`SSLRequest`, כדי לוודא שכאשר הפורט אינו נגיש או שה-TLS הנדרש נדחה, `doctor` אכן מחזיר קוד יציאה שאינו אפס.

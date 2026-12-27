@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` is anydb se eenvormige opdragreëling-toegangspunt: dit is sowel ’n suiwer Rust-interaktiewe kliënt vir PostgreSQL v3 as ’n omvattende bedryfsinstrument vir organisasies, databasisse, rolle, replikasie en fakturering. Die binêre lêer heet `anydb`, die crate heet `anydb_cli`, en dit vermy doelbewus ’n afhanklikheid van `app/embed` sodat dit parallel met die ingebedde enjin gebou kan word.
+`anydb` is die eenvormige opdragreëlintreepunt vir anydb: dit is sowel ’n suiwer Rust-interaktiewe kliënt vir PostgreSQL v3 as ’n bedryfsinstrument vir organisasies, databasisse, rolle, replikasie en fakturering. Die binêre lêer heet `anydb`, die crate heet `anydb_cli`, en `app/embed` word doelbewus vermy sodat dit parallel met die ingeboude enjin gebou kan word.
 
-Die protokolvlak hergebruik direk die raamformaat en TLS-oordrag uit [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), asook die aanvangspakket, SCRAM-SHA-256, `RowDescription`- en `DataRow`-kodeer-/ontkodering uit [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Sleutelruimte- en gesondheidskontrole-opdragte word via PD HTTP API v2 toeganklik gemaak, sonder dat die TiKV-kliënt se tydraamwerk gestart hoef te word.
+Die protokolvlak hergebruik direk die raamformaat en TLS-oordrag uit [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), asook die aanvangspakket, SCRAM-SHA-256, en die kodeer-/dekodeerlogika vir `RowDescription` en `DataRow` uit [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Kenmerke
 
-- Onder die enkelkern-`hio`-tydraamwerk word verbindings, TLS en PD HTTP-versoeke almal op die huidige kern verwerk, en daar word geen toestande tussen draadjies gedeel nie.
+- Onder die enkelkern-`hio`-tydloper word sowel verbindings as TLS-onderhandelings op die huidige kern afgehandel, en geen status word tussen draadredes gedeel nie.
 - `clap_args` behandel opdragreëling-ontleding en ondersteun die outomatiese verskaffing van `--version` / `--help`; elke subopdrag het sy eie hulpbladsy.
 - `serde_nt` word gebruik om NestedText-konfigurasies te lees; die prioriteitsvolgorde is vas: opdragreëling > omgewingsvariabele > `.nt`-lêer > verstekwaardes.
 - Otentikasie ondersteun klarteks, MD5 en SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Globale opsies
 
-| Opsie | Beskrywing |
-| --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd-adres, verstek `127.0.0.1` |
-| `--port <PORT>` | Poort, verstek `5432` |
-| `--user <USER>` | Intol-rol; kan in die vorm `role@org` geskryf word |
-| `--password <PASSWORD>` | Wagwoord; indien nie verskaf nie, word `PGPASSWORD` gelees |
-| `--database <DATABASE>` | Teikendatabasis |
-| `--org <ORG>` | Sessie-organisasie; het hoër prioriteit as die organisasie in `role@org` |
-| `--keyspace-prefix <PREFIX>` | API v2-sleutelruimtevoorvoegsel, met `anydb` as verstek |
-| `--pd <PD>` | PD HTTP-adres, verstek `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Dwing klarteksoordrag af en ignoreer `sslmode` |
-| `--format <FORMAT>` | `table`, `json` of `csv`; met `table` as verstek |
-| `--config <PATH>` | Lees ’n `.nt`-konfigurasiebestand |
+- `--host <HOST>`: PostgreSQL-/anydbd-adres, met `127.0.0.1` as verstek
+- `--port <PORT>`: poort, met `5432` as verstek
+- `--user <USER>`: aanmeldingsrol; kan in die vorm `role@org` geskryf word
+- `--password <PASSWORD>`: wagwoord; indien nie verskaf nie, word `PGPASSWORD` gelees
+- `--database <DATABASE>`: teikendatabasis
+- `--org <ORG>`: sessie-organisasie; dit het hoër prioriteit as die organisasie in `role@org`
+- `--keyspace-prefix <PREFIX>`: sleutelruimtevoorvoegsel wat deur alle enjins gedeel word, met `anydb` as verstek
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: dwing klartoordrag af en ignoreer `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; met `table` as verstek
+- `--config <PATH>`: lees die `.nt`-konfigurasie lêer
 
-’n Eksplisiet verskafte `--keyspace-prefix` word as die `keyspace`-aanvangsparameter aan anydbd deurgegee en word ook deur die `keyspace` / `doctor`-subopdragte gebruik om PD API v2 toe te pas.
+’n Eksplisiet verskafte `--keyspace-prefix` word as die `keyspace`-aanvangsparameter aan anydbd deurgegee.
 
 Inlogroete bly konsekwent met `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` kan herhaaldelik gebruik word. In interaktiewe modus eindig stellings met `;`, en `\q`, `quit` of `exit` beëindig die sessie. `RowDescription` en `DataRow` word direk deur die protokolvlak ontleed; tabelmodus versamel rye om kolombreedtes te bereken; CSV- en JSON-formate word ook ondersteun.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` voer verstek slegs laai-operasies uit; indien die sleutelruimte nie bestaan nie, kan `--auto-create` bygevoeg word om ’n `POST /pd/api/v2/keyspaces`-versoek te stuur. Wanneer die status nie `ENABLED` is nie, gee `state` ’n nie-nul-uitkode terug.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Kontroleer opeenvolgend die PD-weergawe, die API v2-sleutelruimtestaat, die aantal Regions, die Store-lys (en indien PD `slow_score` verskaf, word dit ook gekontroleer), asook die klarteksverbinding op die PostgreSQL-poort en die `SSLRequest`-antwoord. Indien PD-, TiKV- (Region-aantal of Store-toestand) of PostgreSQL-opsporing misluk, of indien die sleutelruimte ontbreek/afgeskakel is, Store aflyn/begrawe is, of `slow_score` groter as 1 is, gee die program 'n nie-nul-afsluitingskode terug; die volledige diagnose-uitvoer word egter steeds gegenereer.
+Rapporteer die gekonfigureerde sleutelruimtevoorvoegsel en die gekose enjin (`--engine`), en wanneer `pg` ingeskakel is, toets die klartoegang tot die PostgreSQL-poort en die `SSLRequest`-antwoord. Indien `--engine` ongeldig is, PostgreSQL-opsporing misluk of tyd oorskry, of TLS vereis word maar geweier word, word ’n nie-nul-afsluitingskode teruggegee; die volledige diagnose-uitvoer word steeds gegenereer.
 
 ## TLS-verwante opmerkings
 
@@ -176,8 +161,8 @@ Kontroleer opeenvolgend die PD-weergawe, die API v2-sleutelruimtestaat, die aant
 
 ## Bekende beperkings
 
-- `repl slot-status` gee die ru-LSN uit `pg_replication_slots` terug; die eind-tot-eind-vertraging van `pgoutput` en TiKV se `ResolvedTs` vereis 'n direkte verbinding met die TiKV/CDC-loper, maar hierdie CLI vestig nie so 'n verbinding nie.
-- `doctor` rapporteer PD, die sleutelruimte, die totale aantal Regions, die Store-gesondheidstoestand (insluitend PD se `slow_score`) asook die bereikbaarheid van die PG-poort; streekverspreiding op tabelvlak en warmkolkontleding vereis bykomende PD-statistiek-interfaces.
+- `repl slot-status` gee die ru LSN uit `pg_replication_slots` terug; die end-tot-end-vertraging van `pgoutput` en die replikasiewaterlyn moet direk deur die bediener se replikasie-uitvoeringstoestande opgevra word.
+- `doctor` toets nodetoegang, TLS-onderhandeling en die konfigurasie van enjin-aan/af-skakelaars, maar verskaf nie inligting oor die verspreiding van tafels oor skyfies nie.
 
 ## Toetse
 
@@ -191,4 +176,4 @@ Toetsdekking:
 - SQL-generering, tydsduur-ontleding, JSON/CSV-formatering en hash-blok-logika.
 - 'n Lig PG Wire-simulasie-antwoorder gebou op die `pg/net`-luisteraar: ondersteun klarteks- en SCRAM-SHA-256-autentifikasie, `shell -c`, `billing current`, DDL-deurvoer-verifikasie vir `org create` asook die deurvoer van `42501`.
 - `sslmode=allow` maak die verbinding weer oop en skakel na TLS nadat die klarteksverbinding weens 'n `28000`-fout geweier is; selfs indien 'n `hash_page`-fout voorkom, kan die verbinding steeds hergebruik word.
-- Simuleer PD- en PG-eindpunte om te verifieer of `doctor` 'n nie-nul-afsluitingskode teruggee wanneer 'n Store aflyn of oorlaai is, die Region-aantal ontbreek, of die vereiste TLS geweier word.
+- Simuleer PostgreSQL se TCP- en `SSLRequest`-eindpunte om te verifieer of `doctor` ’n nie-nul-afsluitingskode teruggee wanneer die poort onbereikbaar is of die vereiste TLS geweier word.

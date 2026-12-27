@@ -1,95 +1,95 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sq/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sq/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sq/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sq/mobile.24.svg" width="100%" alt="Klikoni për të provuar AnyDB bazën e të dhënave distribu me shumë protokolle" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Klikoni për të provuar bazën e të dhënave të shpërndarë me protokolle të shumta AnyDB" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB është një bazë e të dhënave me shumë protokolle, e shkruar plotësisht në Rust, e ndërtuar mbi një ndërfase të unifikuar të ruajtjes me çelës-vlerë, një kohë ekzekutimi pa bllokim me ndarje të vetës dhe një motor ruajtjeje lokal me densitet të lartë.
+AnyDB është një bazë të dhënash me protokolle të shumta, e shkruar plotësisht në Rust, e ndërtuar mbi një ndërfaqe të unifikuar ruajtjeje çelës-vlerë, një runtime me një bërthamë, pa kyçje të përbashkëta dhe një motor lokal ruajtjeje me dendësi të lartë.
 
-Ajo integron disa protokolle mbi një bazë të përbashkët të motorit të ruajtjes, me shumë qira dhe matje përdorimi, pa nevojë për të mirëmbajtur instanca të pavarësa për çdo motor. Mbështet zgjerim të rrjedhshëm dhe suspendim të miliona lidhjeve inaktive.
+Ajo integron protokolle të shumta mbi një motor të unifikuar ruajtjeje, mbështet multitenancën dhe matjen e përdorimit, duke eliminuar nevojën për të mirëmbajtur instanca të veçanta për motore të ndryshme. Mbështet shkallëzim të rrjedhshëm dhe pezullimin e dehidratimit të miliona lidhjeve të papërdorura.
 
-Përveç funksionimit si bazë e dhënash kryesore e pavarur, AnyDB mund të lidhet drejtpërdrejt si kopje e bazave kryesore ekzistuese PostgreSQL (PG) ose Valkey (Redis), për backup në distancë, shkarkim të analizave vetëm-lexuese dhe migrim incremental. Funksionalitete të ngjashme për MariaDB dhe Oracle janë ende në hartën rrugore.
+Përveç funksionimit si bazë primare autonome, AnyDB mund të instalohet edhe drejtpërdrejt si replikë e një baze primare ekzistuese PostgreSQL (PG) ose Valkey (Redis), për kopje rezervë jashtë vendndodhjes, shkarkim të analizave vetëm për lexim dhe migrim incremental. Funksionalitete të ngjashme për MariaDB dhe Oracle janë ende në planin e zhvillimit.
 
-## Mbështetja e protokollëve
+## Mbështetja e Protokolleve
 
-PostgreSQL dhe Valkey janë aktive në server në mënyrë të parazeshtur, mund të priten sipas nevojës përmes shenjavje të veçorive Cargo. MariaDB dhe Oracle nuk përbëjnë pjesë e grupit të veçorive të parazeshtura, duhet të aktivizohen eksplicitisht. Çdo protokoll dëgjon në një port të pavarur dhe i izolon intervalin e tij të të dhënave përmes prefiksit të hapësirës së çelësve, duke lejuar që e njëjta instancë të strehojë shumë hapësira pune pa ndërhyre me njëra-tjetrën.
+PostgreSQL dhe Valkey janë të aktivizuara në server si parazgjedhje dhe mund të çaktivizohen sipas kërkesës përmes flamujve të veçorive të Cargo. MariaDB dhe Oracle nuk bëjnë pjesë në grupin parazgjedhor të veçorive dhe duhet të aktivizohen shprehimisht. Çdo protokoll dëgjon në portin e vet dhe izolon intervalin e tij të dedikuar të të dhënave përmes parashtesave të hapësirës së çelësave, duke lejuar që një instancë e vetme të mbajë shumë hapësira pune pa ndërhyrje ndërmjet tyre.
 
-- PostgreSQL (`pg`, aktiv në mënyrë të parazeshtur, port parazeshtur `5432`): protokoli i PostgreSQL 19 dhe riprodhim logjik dydrejtues bazuar në `pgoutput`.
-- Valkey (`valkey`, aktiv në mënyrë të parazeshtur, port parazeshtur `6379`): protokoli Valkey 9.2 (RESP2 në mënyrë të parazeshtur, ngritje në RESP3 përmes `HELLO 3`), Lua 5.1/funksione (RESP2 në mënyrë të parazeshtur, aktivizim i RESP3 përmes `setresp(3)`) dhe riprodhim `PSYNC2`/AOF.
-- MariaDB (`mariadb`, i çaktivizuar në mënyrë të parazeshtur, në hartë rrugore, port parazeshtur `3306`): protokoli MariaDB 13.2 dhe riprodhim Binlog dydrejtues.
-- Oracle (`oracle`, i çaktivizuar në mënyrë të parazeshtur, në hartë rrugore, port parazeshtur `1521`): semantika bazuar në [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokoli TNS dhe rrjedha e ndryshimeve logjike.
+- PostgreSQL (`pg`, e aktivizuar si parazgjedhje, porti parazgjedhor `5432`): protokoll PostgreSQL 19 dhe replikim logjik dydrejtimësh bazuar në `pgoutput`.
+- Valkey (`valkey`, e aktivizuar si parazgjedhje, porti parazgjedhor `6379`): protokoll Valkey 9.2 (RESP2 si parazgjedhje, i përditësuar në RESP3 përmes `HELLO 3`), Lua 5.1/funksione (RESP2 si parazgjedhje, RESP3 i aktivizuar përmes `setresp(3)`) dhe replikim `PSYNC2`/AOF.
+- MariaDB (`mariadb`, e çaktivizuar si parazgjedhje, në planin e zhvillimit, porti parazgjedhor `3306`): protokoll MariaDB 13.2 dhe replikim Binlog dydrejtimësh.
+- Oracle (`oracle`, e çaktivizuar si parazgjedhje, në planin e zhvillimit, porti parazgjedhor `1521`): semantike e bazuar në [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokoll TNS dhe rrjedha logjike ndryshimesh.
 
-Testet e regresit end-to-end që mbulojnë përputhshmërinë me rrjedhat kryesore të punës të aplikacioneve me burim të hapur dhe mjeteve të menaxhimit, shih [compat](https://atomgit.com/anydb/compat).
+Testime regresive nga skaji në skaj që mbulojnë përputhshmërinë me rrjedhat kryesore të punës të aplikacioneve me burim të hapur dhe mjeteve të menaxhimit; shihni [compat](https://atomgit.com/anydb/compat) për hollësi.
 
-## Kopjet dhe backup-i në distancë
+## Replicimi & Backup jashtë vendndodhjes
 
-Duke marrë rrjedhat origjinale të replikimit të çdo protocolli, AnyDB mund të sinkronizojë të dhënat si kopje, pa ndryshuar bazën kryesore ekzistuese ose kodin e aplikacionit:
+Duke përpunuar rrjedhat vendase të replicimit të çdo protokolli, AnyDB mund të sinkronizojë të dhënat si një replikë pa ndryshuar bazat ekzistuese të të dhënave kryesore apo kodin e aplikacionit:
 
-- Riprodhim i rezervës së largët: shkrimi ndryshimeve nga baza kryesore lartëshe në qendra të ndryshme të të dhënave, të cilat persistohen në hapësirën e përbashkët të çelës-vlerë.
-- Shkarkimi i ngarkesave vetëm-lexuese dhe të raportimit: përpunon pyetjet vetëm-lexuese të biznesit, eksportet statistikore dhe tërheqjet e backup-ëve, duke zvogëluar ngarkesën mbi bazën kryesore burimore.
-- Parandalimi i unazave dydrejtimëshe dhe kalimi në faza: përdor identifikuesit e burimit të transaksioneve për të parandaluar unazat e replikimit dhe mbështet krahasimin e shkrimeve të dyfishta gjatë migrimit si dhe provat e kalimit.
+- Backup për rikuperim nga katastrofat ndërqendra të të dhënave: Abonohuni ndaj ndryshimeve në bazat kryesore të të dhënave burimore nëpër qendra të ndryshme të të dhënave dhe ruajini ato në magazinën e unifikuar çelës-vlerë.
+- Zbrazje e ngarkesës për lexim të vetëm dhe raportim: Përballojë kërkesat e biznesit që kërkojnë vetëm lexim, eksportet e statistikave dhe tërheqjet e backup-it për të zvogëluar ngarkesën mbi burimin kryesor.
+- Parandalimi i cikleve dypalëshe dhe kalimi në faza: Përdorni identifikuesit e origjinës së transaksioneve për të parandaluar cikle replicimi, duke mbështetur krahasimin e shkrimeve dypalëshe dhe provat e kalimit gjatë migrimit.
 
-## Shumë-klienti dhe qeverisje
+## Multi-Tenancy dhe Qeverisje
 
-- Izolimi i organizatave dhe bazave: mbështet identifikues `u64` organizate dhe identifikues `u64` baze të të dhënave. Një organizatë inaktive konsumon vetëm rreth 1 KB metadata, pa shpallje thashëje të përkushtuara ose hapësira bosh.
-- Programimi i lidhjeve dhe tharja e gjendjes: përdor [hio](https://crates.io/crates/hio) për lidhjen me çdo bërthamë dhe një cikël ngjarjesh rrjeti pa kyçje. Gjendja e lidhjeve të papërdorura mund të thahet dhe të pezullohet, për ta mbajtur bazën e përdorimit të memories brenda një intervali të arsyeshëm.
-- Menaxhimi i skadencave në katër nivele: merr vlerën më të vogël jozero nga nivelet e organizatës, bazës së dhënave, përdoruesit dhe seancës si kufi i skadencës, duke vendosur kufizime të njëjta për pyetjet e ngadalta dhe transaksionet e gjata.
-- Matja e përdorimit dhe shpërndarja e kostove: numëron në kohë reale përdorimin e leximit-shkrimit, llogaritjes dhe ruajtjes sipas organizatës, bazës së dhënave dhe përdoruesit, për të lehtësuar ndërtimin e sistemeve të faturimit me shumë organizata.
+- Veçimi i organizatave dhe i bazave të të dhënave: Mbështet identifikuesit e organizatave `u64` dhe identifikuesit e bazave të të dhënave `u64`. Një organizatë e padive konsumon afërsisht 1 KB metadatash dhe nuk alokon telas apo arenat e dedikuara.
+- Programimi i lidhjeve dhe dehidratimi i gjendjes: Lidhjet me bërthamë dhe qarqet e ngjarjeve të rrjetit pa kyçje janë implementuar përmes [hio](https://crates.io/crates/hio). Gjendja e lidhjeve të padive mund të dehidratohet dhe të pezullohet për ta mbajtur bazën e përdorimit të memories brenda kufijve të arsyeshëm.
+- Menaxhim i kohës së pritjes në katër nivele: Vlera më e vogël jozero mes niveleve të organizatës, bazës së të dhënave, përdoruesit dhe seancës shërben si kufi i kohës së pritjes, duke vendosur një kufizim të njëjtë për kërkesat e ngadalta dhe transaksionet me kohëzgjatje të gjatë.
+- Matja e përdorimit dhe ndarja e kostove: Përdorimi për lexim/shkrim, llogaritje dhe ruajtje monitorohet në kohë reale për çdo organizatë, bazë të dhënash dhe përdorues, duke lehtësuar sistemet e faturimit për shumë organizata.
 
-## Kontejnerë me shkallë jashtëzakonisht të madhe dhe ndarja e fjalëve në kinezisht
+## Kontejnerë ultra të mëdhenj & ndarja e fjalëve në kinezisht
 
-- Ruajtje me qindra milionë kontena: Hash, Set, ZSet, List, Stream dhe Bitmap kontena në Valkey (Redis) ndahen në nënçelës me versione dhe ruhen në hapësirën e çelës-vlerë. Kontena të mëdha fshihen përmes ndërrimi versionesh bashkuar me pastrim asinkron në sfond, ndërsa zgjim i radhëve bllokuese drejtohet nga rrjedha e ndryshimeve dhe njoftime mes thelve.
-- Ndarja e fjalëve në kinezisht dhe kërkimi i plotë: si kërkimi i plotë SQL, ashtu edhe Valkey Search përdorin [mcut](https://crates.io/crates/mcut) për ndarjen e fjalëve në kinezisht dhe [lexf](https://crates.io/crates/lexf) për normalizimin e formave të fjalëve, për të ndërtuar indekse të përmbysura.
+- Ruajtje kontejnerësh në shkallën e qindra milionëve: Kontejnerët Hash, Set, ZSet, List, Stream dhe Bitmap në Valkey (Redis) zbërthehen në nën-çelësa me versione dhe ruhen në magazinën çelës-vlerë. Kontejnerët e mëdhenj fshihen përmes ndërprerjes së versioneve së bashku me pastrimin asinkron në sfond, ndërsa zgjimet e radhëve bllokuese nxitohen nga rrjedhat e ndryshimeve dhe njoftimet ndërbërthamore.
+- Ndarja e fjalëve në kinezisht dhe kërkimi i plotë i tekstit: Si kërkimi i plotë i tekstit në SQL, ashtu edhe Valkey Search përdorin [mcut](https://crates.io/crates/mcut) për ndarjen e fjalëve në kinezisht dhe [lexf](https://crates.io/crates/lexf) për lemmatizimin, për të ndërtuar indekse të përmbysura.
 
-## Harta rrugore: MariaDB dhe Oracle
+## Harta rrugore: MariaDB & Oracle
 
-Në këtë fazë, dorëzimi për përdoruesit përfshin PostgreSQL, Valkey dhe komponentët bazë të përbashkët. Protokolli, dialekti, pamjet e sistemit, replikimi dhe grupet e testimit të përputhshmërisë për MariaDB dhe Oracle mbeten ende në depozitën e kodit dhe në kontrollet e regresit, por nuk do të përfshihen në versionet parazgjedhure:
+Fusha e dorëzimit për përdoruesit në këtë fazë përfshin PostgreSQL, Valkey dhe infrastrukturën e përbashkët. Protokollat, dialektet, pamjet e sistemit, replikimi dhe grupet e përputhshmërisë për MariaDB dhe Oracle mbeten në bazën e kodit dhe në portat e testeve të regresionit, por nuk përfshihen në shpërndarjen parazgjedhore:
 
-- Veçoritë parazgjedhure Cargo të `app/srv` dhe `app/embed` përfshijnë vetëm `pg`, `valkey`, `builtin_all` dhe `pg_abi`; për të ndërtuar MariaDB ose Oracle duhet të aktivizohen shprehimisht veçoritë `mariadb` ose `oracle`.
-- Konfigurimet e kontejnerëve dhe të zhvillimit lokal i vendosin parazgjedhurisht `mariadb.enabled` dhe `oracle.enabled` në `false`; konfigurimet e veçanta të integrit mund t'riaktivizojnë ato.
-- Kartat përkatëse të detyrave ndodhen në direktorin `issue/next/` dhe janë grupuara sipas kategorive të grupeve të testimit të përputhshmërisë, menaxhimit, replikimit, aplikacioneve të ekosistemit dhe performancës. Rrjedha kryesore aktuale ende nuk u ka caktuar kanale zhvillimi paralele.
-- `./test.sh` dhe `./sh/clippy.sh` vazhdojnë të përdorin `--all-features`, prandaj testet ekzistuese për të dy motorët mbeten si kontrolle të regresit, jo si objektiva aktualë pranimi.
+- Veçoritë parazgjedhore të Cargo për `app/srv` dhe `app/embed` përfshijnë vetëm `pg`, `valkey`, `builtin_all` dhe `pg_abi`; ndërtimi i MariaDB ose Oracle kërkon aktivizimin e qartë të veçorisë `mariadb` ose `oracle`.
+- Konfigurimet e zhvillimit në kontejnerë dhe lokale i caktojnë parazgjedhurisht `mariadb.enabled` dhe `oracle.enabled` vlerën `false`; profilet e dedikuara të integrimit mund t’i riaktivizojnë ato.
+- Kartat përkatëse të detyrave ndodhen nën `issue/next/`, të grupuara sipas kategorive si grupet e përputhshmërisë, administrimi, replikimi, aplikacionet e ekosistemit dhe performanca. Asnjë pistë paralele zhvillimi nuk u është caktuar atyre në linjën kryesore aktuale.
+- `./test.sh` dhe `./sh/clippy.sh` ende përdorin `--all-features`, ndaj testet ekzistuese për të dy motorët mbeten si porta të testeve të regresionit, jo si kritere aktuale pranimi.
 
-Për t'i riaktivizuar ato, së pari duhet të përfundohen detyrat e prapambetura P0/P1 të PostgreSQL, Valkey dhe komponentëve bazë të përbashkët, të ofrohet të paktën një rrugë e riprodhueshme pranimi nga një aplikacion real dhe të konfirmohet se ato nuk do të zënë sërish ekzekutorët e përbashkët ose rrugët e protokollit.
+Për t’i riaktivizuar ato, së pari duhet të përfundohen elementet e backlog-ut P0/P1 për PostgreSQL, Valkey dhe infrastrukturën e përbashkët, duhet të sigurohet të paktën një rrugë pranimi e riprodhueshme me aplikacion real dhe duhet të konfirmohet se ato nuk do të konkurrojnë përsëri për ekzekutorët e përbashkët ose shtigjet e protokollit të përbashkëta.
 
 ## Struktura e moduleve
 
-- `core/`: tipe bazë të pavarura nga protokoli, kodim aritmetik, serializim tuple, struktura bazë kërkimi me tekst të plotë dhe vlerësim vektorial shprehjesh.
-- `net/`: primitive të përbashkëta rrjetë ndërrjetësore dhe montim dëgjuesish.
-- `kv/`: ndërfase e unifikuar ruajtjeje (`spi`), forma të ngjeshura, motor lokal LSM, transaksione MVCC, rrugëtim me copëzim, RPC dhe ngjeshje asinkrone.
-- `engine/`: metadata katalogu, AutoID, indekse, ruajtje transaksionesh, DDL në rrjedhë, copëzim, kërkim me tekst të plotë, katalog organizatash, matje përdorimi dhe kapje ndryshimesh.
-- `sql/`: dialekte SQL, përfaqësim mesëm, optimizim planej, ekzekutues, makine dhe shkëmbues.
-- `db/pg/`: protokoli PostgreSQL, analizë, lidhje, akses rrjetë, motor, pamje sistemosme dhe riprodhim logjik.
-- `db/valkey/`: protokoli Valkey, ruajtje, server, riprodhim, rradha, Lua, JSON dhe kërkim.
-- `db/mariadb/`, `db/oracle/`: protokolle dhe implementime MariaDB dhe Oracle në hartë rrugore.
-- `plugin/`: shtesa të integruara dhe adapter i pajtueshëm me PG C ABI.
-- `app/`: kohë ekzekutimi i integruar, shërbim mbikimues, ndërfase administrimi dhe mjete komande.
-- `dev/`: mbikimues provash dhe kohë ekzekutimi ndihmës për zhvillim.
-- `tests/`: raste testesh vlerësimi kompatibiliteti të thellë dhe verifikim fund-në-fund.
+- `core/`: Llojet primitive të pavarura nga protokolli, kodimi aritmetik, serializimi i tupleve, infrastruktura e kërkimit të plotë dhe vlerësimi i shprehjeve në mënyrë vektoriale.
+- `net/`: Primitivat e përbashkëta të rrjetit dhe montimi i dëgjuesve për protokolle të ndryshme.
+- `kv/`: Ndërfaqja e unifikuar e ruajtjes (`spi`), formatet kompakte, motori lokal LSM, transaksionet MVCC, rrugëtimi i shard-eve, RPC dhe kompresimi asinkron.
+- `engine/`: Metadatat e katalogut, AutoID, indeksat, ruajtja transaksionale, DDL-ja online, ndarja, kërkimi i plotë, drejtoria e organizatave, matja e përdorimit dhe kapja e ndryshimeve të të dhënave.
+- `sql/`: Dialektet SQL, përfaqësimi i ndërmjetëm, optimizimi i planeve, ekzekutori, makina virtuale dhe nxitësit.
+- `db/pg/`: Protokolli PostgreSQL, analizimi, lidhja, qasja në rrjet, motori, pamjet e sistemit dhe replikimi logjik.
+- `db/valkey/`: Protokolli Valkey, ruajtja, serveri, replikimi, radhët, Lua, JSON dhe kërkimi.
+- `db/mariadb/`, `db/oracle/`: Protokolli dhe zbatimet e MariaDB dhe Oracle janë në hartën rrugore.
+- `plugin/`: Shtojcat e integruara të zgjerimit dhe adapterët e përputhshëm me PG C ABI.
+- `app/`: Runtime-i i integruar, demonët e shërbimit, ndërfaqet e menaxhimit dhe mjetet e linjës së komandave.
+- Stubra testimi dhe mjediset ndihmëse të zhvillimit.
+- Rastet e testimi për vlerësimin bazë të përputhshmërisë dhe verifikimin fundorefund.
 
 ## Fillim i shpejtë me kontejnerë
 
-Klononi [rezervuarin e pavarur të vendosjes me kontena AnyDB](https://github.com/anydb-run/docker), për të nisur me një klikim mjedisin e zhvillimit lokal me një nyje ose me panel kontrolli të integruar:
+Klononi [depozitën e pavarur të vendosjes së kontejnerit AnyDB](https://github.com/anydb-run/docker) për të ngritur me një komandë një mjedis lokal zhvillimi me një nyje ose me konsolë të integruar:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Shërbim minimal me një nyje (të dhënat persistohen të montuara në ./data/anydb)
+# Shërbim minimal me një nyje (të dhënat ruhen në ./data/anydb)
 ./up.js
 
-# Ose niset me një klikim mjedisi lokal i zhvillimit, i cili përfshin panele kontrolli pa pasfjalë: pgAdmin 4, phpMyAdmin dhe DbGate
+# Ose ngritni me një klikim një mjedis lokal zhvillimi që përfshin konsolat pgAdmin 4, phpMyAdmin dhe DbGate pa fjalëkalim
 ./dev.js
 ```
 
-Për rrjetin e Kinës Kontinentale, mund të përdorni adresën AtomGit `https://atomgit.com/anydb/docker.git` si zëvendësim; për më shumë informacion mbi opsionet dhe parametrat e konfigurimit, shihni [docker](https://atomgit.com/anydb/docker).
+Për rrjetet në Kinën kontinentale, mund të përdorni adresën AtomGit `https://atomgit.com/anydb/docker.git` në vend; për më shumë informacion mbi opsionet dhe parametrat e konfigurimit, shihni [docker](https://atomgit.com/anydb/docker).
 
 ## Ndërtimi dhe ekzekutimi
 
@@ -102,9 +102,9 @@ target/debug/anydbd --config anydb.nt
 ./sh/clippy.sh
 ```
 
-### Ekzekutimi i testimeve
+### Ekzekutoni testimet
 
-Në direktorinë rrënjë të depozitës, ekzekutoni `./test.sh` për të aktivizuar të gjitha funksionet, për të kryer testimet e zakonshme dhe për të përmbledhur dështimet. Gjatë zhvillimit, përdorni `-p` për të zgjedhur paketa dhe `--test` për të zgjedhur grupe testimi, duke shmangur kompilimin e testimeve pa lidhje. Në fund mund të shtoni fragmente të emrave të rasteve.
+Ekzekutoni `./test.sh` në rrënjën e depozitës për të aktivizuar të gjitha veçoritë, për të ekzekutuar testimet e zakonshme dhe për të përmbledhur dështimet. Gjatë zhvillimit, përdorni `-p` për të zgjedhur paketat dhe `--test` për të zgjedhur grupet e testeve, duke shmangur kompilimin e testeve të panëfishta. Mund të shtoni në fund një fragment të emrit të një rasti testi.
 
 ```bash
 ./test.sh -p anydb_org --test directory
@@ -112,11 +112,11 @@ Në direktorinë rrënjë të depozitës, ekzekutoni `./test.sh` për të aktivi
 ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
 ```
 
-Rastet e lejeve, komandave, rrjetit, pipeline-t dhe ruajtjes së Valkey ndodhen përkatësisht nën `access`, `command`, `network`, `pipeline` dhe `storage`. Vendoseni rastet e reja në direktorinë përkatëse dhe regjistroni modul në `main.rs`. Testet që kërkojnë një alokues global të pavarur kompilohen veçmas.
+Rastet e testimit të Valkey për lejet, komandat, rrjetin, pipeline-in dhe ruajtjen ndodhen përkatësisht në `access`, `command`, `network`, `pipeline` dhe `storage`. Vendosni rastet e reja të testimi në direktorin përkatës dhe regjistrojeni modulin në `main.rs`. Testet që kërkojnë një alokues global të pavarur duhet të kompilohen veçmas.
 
-Ndërfaqja e administrimit ka një hapësirë pune të pavarur; ekzekutoni `./app/admin/test.sh` për të kontrolluar lejet lokale dhe leximin/shkrimin e përdorimit. Duke shtuar `--all`, verifikoni njëkohësisht hapjen reale të bazës së të dhënave, grupet e llogaritjes dhe procesin e matjes; duhet të ndërtohet fillimisht `anydbd`.
+Ndërfaqja e menaxhimit ka hapësirën e vet të punës; ekzekutoni `./app/admin/test.sh` për të verifikuar lejet lokale dhe përdorimin e leximit/shkrimit. Shtimi i `--all` verifikon gjithashtu krijimin real të bazës së të dhënave, grupet e përllogaritjes dhe rrjedhat e matjes, por fillimisht duhet të ndërtoni `anydbd`.
 
-### Konfigurimi
+### Konfigurim
 
 Skedat e konfigurimit përdorin formatin [NestedText](https://nestedtext.org/) dhe analizohen nga [serde_nt](https://crates.io/crates/serde_nt):
 
@@ -141,32 +141,32 @@ valkey:
   inline_value_max_byte: 1024
 ```
 
-- `keyspace_prefix`: prefiksi i përbashkët i hapësirës së çelësve për çdo motor.
-- `node_id`: numri unik global i nyjes.
-- `auto_create_keyspace`: a të krijoj automatikisht hapësirën e çelësve nëse nuk ekziston.
-- `worker_core_cnt`: Numri i bërthamave të punës. Sistemi do të alokojë automatikisht një bërthamë shtesë infrastrukturore për CDC dhe GC.
-- `admin_listen`: Adresa e dëgjimit për ndërfaqen e administrimit dhe treguesit e monitorimit.
-- `default_org_timeout`: Shablloni parazgjedhës i skadencës për organizatat e reja, me njësi milisekonda (`0` do të thotë pa kufizim).
-- `tls_mode`: Mënyra e sigurisë së transmetimit; mbështet `disabled`, `allow` dhe `require`. Dy të fundit kërkojnë konfigurimin e njëkohshëm të `tls_cert` dhe `tls_key`.
-- `pg`, `mariadb`, `oracle`, `valkey`: Seksione të pavarura konfigurimi për secilin motor; `enabled` kontrollon aktivizimin e dëgjimit, ndërsa `plain_listen` konfiguron adresën e dëgjimit në tekst të thjeshtë.
-- `valkey.inline_value_max_byte`: Kufiri maksimal për ruajtjen inline të vlerave; vlerat që e tejkalojnë transferohen në rrugën e fragmenteve.
+- `keyspace_prefix`: Parafiksi i hapësirës së çelësve i përbashkët për të gjitha motorët.
+- `node_id`: Identifikuesi unik global i nyjes.
+- `auto_create_keyspace`: Nëse hapësira e çelësve duhet të krijohet automatikisht nëse nuk ekziston.
+- `worker_core_cnt`: Numri i bërthamave të punëtorëve. Sistemi alokon automatikisht një bërthamë shtesë infrastrukturore për CDC-në dhe GC-në.
+- `admin_listen`: Adresa e dëgjimit për ndërfaqen e menaxhimit dhe metrikat e monitorimit.
+- `default_org_timeout`: Shablloni parazgjedhës i kohëzgjatjes për organizatat e reja, në milisekonda (`0` do të thotë e pakufizuar).
+- `tls_mode`: Mënyra e sigurisë së transportit; mbështet `disabled`, `allow` dhe `require`, dhe dy të fundit kërkojnë konfigurimin e të dyja `tls_cert` dhe `tls_key`.
+- `pg`, `mariadb`, `oracle`, `valkey`: Seksione të pavarura konfigurimi për secilin motor; `enabled` përcakton nëse dëgjuesi është i aktivizuar, ndërsa `plain_listen` konfiguron adresën e dëgjimit në tekst të thjeshtë.
+- `valkey.inline_value_max_byte`: Madhësia maksimale për përfshirjen e drejtpërdrejtë të vlerave; vlerat që e tejkalojnë këtë kufizim kalojnë në rrugën me copa.
 
-## Lëshimi i parakompiluar dhe ndërtimi ndërplatformë
+## Publikime të parakompiluar dhe ndërtime për platforma të ndryshme
 
-Çdo herë që shtypni etiketën `pg-v*`, rrjedha e punës ndërtokon konkurentisht brenda një kontenieri Linux paketat e lëshimit për gjashtë synime në Linux, macOS dhe Windows (MSVC) (`anydb.pg-<os>-<arch>.tar.zst` dhe `SHA256SUMS.txt`) dhe i publikon ato në GitHub Releases.
+Sa herë që ngarkohet një etiketë `pg-v*`, rrjedha e punës ndërton njëkohësisht paketime publikimi për gjashtë objektivë në Linux, macOS dhe Windows (MSVC) brenda një kontejneri Linux (`anydb.pg-<os>-<arch>.tar.zst` dhe `SHA256SUMS.txt`) dhe i publikon ato në GitHub Releases.
 
-Ndërtimi, verifikimi dhe lëshimi me një klikim për provë lokale:
+Procesi lokal i ndërtimeve provë, verifikimit dhe publikimit me një klikim:
 
 ```bash
-# Kompilim kryqazor lokal me Docker dhe verifikim i të gjitha synimeve (parazgjedhje: burimi i imazheve nga ci/env/local.env)
+# Kompiloni kryqëzor dhe verifikoni lokalisht të gjithë objektivët me Docker (në mënyrë parazgjedhëse përdor burimin pasqyrues `ci/env/local.env`)
 bun ./ci/tool/build.js
 bun ./ci/tool/verify.js
 
-# Parashikim ose ekzekutim i lëshimit me një klikim (përditëson VERSION, dërgon, vë etiketë dhe shton në GitHub përmes SSH)
+# Parapamje ose ekzekutim i publikimit me një klikim (përditëson VERSION, komiton, etiketon dhe ngarkon në GitHub përmes SSH)
 ./dist.js --dry-run
 ./dist.js
 ```
 
-Përshkrimi i ndryshoreve të mjedisit në shtresa (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), i përditësimit të rregullt të imazheve dhe i skripteve të rrjedhës së punës shihni [Lëshimi ndërplatformë dhe integrimi i vazhdueshëm](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
+Për ndryshueset mjedisore shtresore (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), përditësimet e planifikuara të imazheve dhe dokumentacionin e skriptëve të rrjedhës së punës, shihni [Publikimi për platforma të ndryshme dhe integrimi i vazhdueshëm](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
 
-Për testet e stresit të performancës dhe rezultatet krahasuese, shihni [bench](https://atomgit.com/anydb/bench).
+Për rezultatet e testeve të stresit dhe krahasimeve të performancës, shihni [bench](https://atomgit.com/anydb/bench).

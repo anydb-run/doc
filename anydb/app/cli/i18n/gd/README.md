@@ -1,12 +1,12 @@
 # anydb_cli
 
-Is e puing-tòisich aon-ghnìomhach loidhne na h-ordugh airson anydb a th' air `anydb`: is e cleatan eadar-gnìomhach Rust fìor airson PostgreSQL v3 a th' ann, cuideachd, agus inneal obrachaidh farsaing airson eagraichean, stòran-dàta, rolean, dà-phàirteachadh agus cunntas. Tha an binary air a mheith sgrìobh mar `anydb`, tha an crate air a mheith sgrìobh mar `anydb_cli`, agus bidh e gu mì-mhodhach a' seachnadh a bhith an urra ri `app/embed`, gus am faodar a thogail ann an co-roinn ris an innle a-steach.
+`anydb` 's e an t-slighe a-steach aonaichte airson anydb air a' gharaide: tha e an dà chuid na neach-cleachdaidh eadar-ghnìomhach Rust lom airson PostgreSQL v3 agus na inneal obrachaidh airson buidhnean, stòran-dàta, dreuchdan, mac-samhlachadh agus billeadh. 'S e `anydb` ainm a' bhìona, 's e `anydb_cli` ainm a' chrate, agus thathas a' seachnadh eisimeileachd air `app/embed` a dh'aona ghnothaich gus an tèid a thogail aig an aon àm ris an einnsean freumhaichte.
 
-Bidh an t-ìre-phrotocail a' dèanamh ath-chleachdadh dìreach den fhoirmle frèam is an gluais TLS bho [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), agus an codachadh/dhì-chodachadh de phacaidhean tòiseachaidh, SCRAM-SHA-256, `RowDescription` is `DataRow` bho [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Canar le keyspace agus ordughan sgrùdaidh slàinte tro PD HTTP API v2, gun a bhith feum air runtime cleatan TiKV a thogail.
+Bidh an ìre pròtacail a' cleachdadh a-rithist gu dìreach cruth nam frèam agus còmhdhail TLS bho [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), a bharrachd air pasgan tòiseachaidh, SCRAM-SHA-256, agus còdachadh/dì-chòdachadh `RowDescription` agus `DataRow` bho [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Feartan
 
-- Anns an runtime `hio` aon-chuarach, thathar a' làimhseachadh ceanglaichean, TLS agus iarrtasan PD HTTP uile air an cuairt làithreach, gun staid a roinn eadar na snàthan.
+- Fo thìde-ruith `hio` aon-chridhe, bithear a' làimhseachadh gach ceangal agus crathadh-làimhe TLS air a' chridhe làithreach, agus chan eil staid air a cho-roinn eadar na snàithlean.
 - Bidh `clap_args` a' làimhseachadh parsaidh loidhne na h-ordugh, agus a' taic a thoirt do `--version` / `--help` gu fèin-ghluasadach; tha duilleag chuid air leth aig gach fo-ordugh.
 - Thathar a' cleachdadh `serde_nt` airson cunfgaichean NestedText a lughadh; 's e an t-àrantachd sheasmhach: loidhne na h-ordugh > caochladairean comharrachaidh > faidhle `.nt` > luachan àbhaisteach.
 - Tha dearbh-sheòlta a' taic a thoirt do phlaintext, MD5 agus SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Faodaidh tu cuideachd a ruith gu dìreach:
+Faodar a ruith gu dìreach cuideachd:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Roghainnean Coitcheann
 
-| Roghainn | Tuairisgeul |
-| --- | --- |
-| `--host <HOST>` | Seòladh PostgreSQL / anydbd, `127.0.0.1` mar bhunait |
-| `--port <PORT>` | Port, `5432` mar bhunait
-| `--user <USER>` | Rol log-a-steach, faodar a sgrìobhadh ann an cruth `role@org` |
-| `--password <PASSWORD>` | Facal-faire; ma thèid a dhì-dhàiligeadh, thathar a' leughadh `PGPASSWORD` |
-| `--database <DATABASE>` | Stòr-dàta targaid |
-| `--org <ORG>` | Eagra-chonaltraidh; tha an àrantachd aice nas àirde na an t-eagraich ann an `role@org` |
-| `--keyspace-prefix <PREFIX>` | Prefix keyspace API v2, àbhaisteach `anydb` |
-| `--pd <PD>` | Seòladh HTTP PD, `127.0.0.1:2379` mar dhìreach |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | A' cur an gnìomh gluasaid plaintext gu domhainn, a' toirt seachad `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; àbhaisteach `table` |
-| `--config <PATH>` | A' leughadh faidhle rèiteachaidh `.nt` |
+- `--host <HOST>`: seòladh PostgreSQL / anydbd, bunaiteach `127.0.0.1`
+- `--port <PORT>`: am port, bunaiteach `5432`
+- `--user <USER>`: an dreuchd clàraidh a-steach, faodar a sgrìobhadh mar `role@org`
+- `--password <PASSWORD>`: am facal-faire; mura tèid a thoirt seachad, leughar `PGPASSWORD`
+- `--database <DATABASE>`: an stòr-dàta targaid
+- `--org <ORG>`: buidheann na seisean; tha prìomhachas aige thairis air a' bhuidheann ann an `role@org`
+- `--keyspace-prefix <PREFIX>`: an ro-leasachan àite-iuchrach a tha co-roinnte leis na h-einnseanan uile, bunaiteach `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: èignich còmhdhail soilleir, le `sslmode` air a leigeil seachad
+- `--format <FORMAT>`: `table`, `json`, `csv`; bunaiteach `table`
+- `--config <PATH>`: leugh am faidhle rèiteachaidh `.nt`
 
-Thèid an `--keyspace-prefix` a chur ri fhaighinn gu sònraichte a thoirt seachad mar pharamadair tòiseachaidh `keyspace` gu anydbd, agus cuideachd airson gach fo-ordugh `keyspace` / `doctor` a chleachdadh airson PD API v2 a ruighinn.
+Thèid `--keyspace-prefix` a chaidh a thoirt seachad gu soilleir a chur gu anydbd mar an argamaid tòiseachaidh `keyspace`.
 
 Tha an slighe log-a-steach a' cumail cothrom le `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 Faodar `-c` a chleachdadh a-rithist. Anns an mhodh eadar-gnìomhach, bidh abairtean a' deireadh le `;`, faodaidh `\q`, `quit` no `exit` a' chonaltradh a chur gu crìoch. Thèid `RowDescription` agus `DataRow` a pharsadh gu dìreach le an t-ìre-phrotocail; cruinneachaidh an modh clàra loidhnichean airson leud colbhan a obraich a-mach; tha cruth CSV / JSON air an taic cuideachd.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-Bidh `load` gu àbhaisteach a' cur an gnìomh gnìomh luchdadh a-mhàin; ma chan eil keyspace ann, faodar `--auto-create` a chur ris gus iarrtas `POST /pd/api/v2/keyspaces` a chur a-mach. Nuair nach e `ENABLED` a th' anns an staid, tillidh `state` code fualachd neo-nul.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Sgrùdaich, aon às dèidh a chèile: dreach PD, staid spàs-uchd API v2, àireamh nan Region, liosta nan Store (ma tha `slow_score` rim faighinn bho PD, sgrùdaich e cuideachd), agus ceanglaichean teacsa-soilleir agus freagairtean `SSLRequest` air port PostgreSQL. Ma thilleas sgrùdadh PD, TiKV (àireamh nan Region no staid nan Store) no PostgreSQL mar thilleadh, no ma tha an spàs-uchd a dhìth/no air a chur dheth, ma tha Store far-loidhne/no air a chur gu cladhach, no ma tha `slow_score` nas àirde na 1, cuiridh am prògram air ais còd-sgaoil nach eil neoni; ge-tà, thèid an t-às-tògachaidh iomlan a chruthachadh fhathast.
+Bidh e ag aithris an ro-leasachain àite-iuchrach a chaidh a rèiteachadh agus an einnsein a chaidh a thaghadh (`--engine`), agus nuair a bhios `pg` air a chomasachadh, nì e sgrùdadh air ceangal soilleir port PostgreSQL agus air freagairt `SSLRequest`. Nuair a bhios luach `--engine` mì-laghail, nuair a dh'fhàillicheas no a rachadh sgrùdadh PostgreSQL thairis air an ùine, no nuair a thathar ag iarraidh TLS ach a thèid a dhiùltadh, thèid còd fàgail neo-neoni a thilleadh; gheibhear toradh breithneachaidh slàn fhathast.
 
 ## Mìneachaidhean co-cheangailte ri TLS
 
@@ -176,8 +161,8 @@ Sgrùdaich, aon às dèidh a chèile: dreach PD, staid spàs-uchd API v2, àirea
 
 ## Cuingealachdan aithnichte
 
-- `repl slot-status` a' toirt a-mach an LSN tùsail ann an `pg_replication_slots`; feumar ceangal dìreach ri ùine ruith TiKV/CDC gus dàil ceann-ri-ceann eadar `pgoutput` agus `ResolvedTs` TiKV a thomhas, ach chan eil an CLI seo a' cruthachadh ceangal den t-seòrsa sin.
-- `doctor` a' toirt aithris air PD, spàs-uchd, àireamh iomlan nan Region, slàinte nan Store (a' gabhail a-steach `slow_score` bho PD) agus ruigsinneachd port PG; feumar eadar-aghaidhean staitistigeil PD a bharrachd airson sgaoileadh Region aig ìre clàir agus lorgadh puingean teirmeach.
+- Bidh `repl slot-status` a' toirt a-mach an LSN amh bho `pg_replication_slots`; feumar dàil deireadh-gu-deireadh `pgoutput` agus ìre uisge na h-ath-riochdachaidh a cheasnachadh gu dìreach bho thìde-ruith ath-riochdachaidh an fhrithealaiche.
+- Bidh `doctor` a' sgrùdadh ruigsinneachd nan nód, co-rèiteachadh TLS agus rèiteachadh suidsich an einnsein, ach chan eil e a' toirt seachad fiosrachadh mu sgaoileadh sgoltadh aig ìre clàr.
 
 ## Deuchainnean
 
@@ -191,4 +176,4 @@ Leud còmhdach deuchainnean:
 - Gineadh SQL, deasachadh ùine, foirmseadh JSON/CSV agus loidsig roinneadh le has.
 - Freagairtiche beag PG Wire stèidhichte air cluaiseachadair `pg/net`: taic airson teacsa-soilleir agus dearbhadh SCRAM-SHA-256, `shell -c`, `billing current`, dearbhadh troimh-chèile DDL `org create` agus troimh-chèile `42501`.
 - `sslmode=allow` a' ceangal a-rithist agus a' ùrachadh gu TLS às dèidh dhiùltadh ceangal teacsa-soilleir air sgàth mhearachd `28000`; fiù's ma thachras mearachd `hash_page`, faodar an ceangal ath-chleachdadh.
-- Samhlachadh puingean-crìochnachaidh PD agus PG gus dearbhadh, nuair a tha Store far-loidhne no ro-làmhach, nuair a tha àireamh nan Region a dhìth, no nuair a thèid TLS riatanach a dhiùltadh, an till `doctor` còd-sgaoil nach eil neoni.
+- Samhlaich na h-àiteachan-deiridh PostgreSQL TCP agus `SSLRequest` gus dearbhadh a bheil `doctor` a' tilleadh còd fàgail neo-neoni nuair nach ruigear an port no nuair a thèid an TLS a thathar ag iarraidh a dhiùltadh.

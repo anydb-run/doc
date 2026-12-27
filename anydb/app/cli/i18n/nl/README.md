@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` is de centrale command-line-ingang van anydb: het is zowel een pure Rust interactieve client voor PostgreSQL v3 als een omvattende operationele tool voor organisaties, databases, rollen, replicatie en facturatie. De binary heet `anydb`, de crate heet `anydb_cli`, en er wordt bewust van afhankelijkheid van `app/embed` afgeweken, zodat het parallel met de ingesloten engine kan worden gebouwd.
+`anydb` is de uniforme commandoregelinterface van anydb: het is zowel een pure Rust interactieve client voor PostgreSQL v3 als een operationeel hulpmiddel voor organisaties, databases, rollen, replicatie en facturering. Het binaire bestand heet `anydb`, de crate heet `anydb_cli` en er wordt bewust geen afhankelijkheid van `app/embed` gebruikt, zodat het parallel aan de ingebedde engine kan worden gebouwd.
 
-De protocol-laag hergebruikt rechtstreeks de frame-indeling en TLS-transmissie uit [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), evenals de codering/decodering van startpakketten, SCRAM-SHA-256, `RowDescription` en `DataRow` uit [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Keyspace- en healthcheck-commando's worden via de PD HTTP API v2 opgeroepen, zonder dat de TiKV-client-runtime gestart hoeft te worden.
+De protocollaag maakt rechtstreeks gebruik van het frameformaat en de TLS-transportlaag uit [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), evenals de codering/decodering van het startpakket, SCRAM-SHA-256, `RowDescription` en `DataRow` uit [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Functionaliteit
 
-- In de single-core `hio`-runtime worden verbindingen, TLS en PD HTTP-verzoeken allemaal op de huidige core verwerkt; er wordt geen status gedeeld tussen de threads.
+- Onder een single-core `hio`-runtime worden zowel de verbinding als de TLS-handshake op de huidige core verwerkt; er wordt geen status gedeeld tussen threads.
 - `clap_args` is verantwoordelijk voor command-line-parsing en ondersteunt automatisch het tonen van `--version` / `--help`; elk subcommando heeft een eigen help-pagina.
 - `serde_nt` wordt gebruikt om NestedText-configuraties in te lezen; de prioriteitsvolgorde is vast: command line > omgevingsvariabelen > `.nt`-bestand > standaardwaarden.
 - De authenticatie ondersteunt plain text, MD5 en SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-U kunt het ook rechtstreeks uitvoeren:
+U kunt ook rechtstreeks het volgende uitvoeren:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Globale opties
 
-| Optie | Beschrijving |
-| --- | --- |
-| `--host <HOST>` | PostgreSQL-/anydbd-adres, standaard `127.0.0.1` |
-| `--port <PORT>` | Poort, standaard `5432` |
-| `--user <USER>` | Inlogrol, kan in de vorm `role@org` worden geschreven |
-| `--password <PASSWORD>` | Wachtwoord; indien niet opgegeven, wordt `PGPASSWORD` gelezen |
-| `--database <DATABASE>` | Doeldatabase |
-| `--org <ORG>` | Sessie-organisatie; heeft prioriteit boven de organisatie in `role@org` |
-| `--keyspace-prefix <PREFIX>` | Keyspace-prefix voor API v2, standaard `anydb` |
-| `--pd <PD>` | PD HTTP-adres, standaard `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Dwingt plain-text transport op, negeert `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; standaard `table` |
-| `--config <PATH>` | Leest een `.nt`-configuratiebestand |
+- `--host <HOST>`: adres van PostgreSQL / anydbd, standaard `127.0.0.1`
+- `--port <PORT>`: poort, standaard `5432`
+- `--user <USER>`: inlogrol; kan worden opgegeven in de vorm `role@org`
+- `--password <PASSWORD>`: wachtwoord; als dit niet wordt opgegeven, wordt `PGPASSWORD` gelezen
+- `--database <DATABASE>`: doeldatabase
+- `--org <ORG>`: sessieorganisatie; deze heeft voorrang op de organisatie in `role@org`
+- `--keyspace-prefix <PREFIX>`: gemeenschappelijke keyspace-prefix voor alle engines, standaard `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: dwingt onversleuteld transport af en negeert `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; standaard `table`
+- `--config <PATH>`: leest een `.nt`-configuratiebestand
 
-Een expliciet opgegeven `--keyspace-prefix` wordt als `keyspace`-startparameter doorgegeven aan anydbd en tegelijk gebruikt door de `keyspace` / `doctor` subcommando's om de PD API v2 aan te spreken.
+Een expliciet opgegeven `--keyspace-prefix` wordt als startparameter `keyspace` doorgegeven aan anydbd.
 
 Het inlogrouting-schema is consistent met `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` kan meerdere keren worden gebruikt. In interactieve modus worden statementen afgesloten met `;`, en `\q`, `quit` of `exit` beëindigt de sessie. `RowDescription` en `DataRow` worden door de protocol-laag rechtstreeks geparst; in tabelmodus worden rijen verzameld om de kolombreedtes te berekenen; CSV / JSON-indeling wordt eveneens ondersteund.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` voert standaard alleen de load-operatie uit; als de keyspace niet bestaat, kan `--auto-create` worden toegevoegd om een `POST /pd/api/v2/keyspaces`-verzoek af te sturen. Wanneer de status niet `ENABLED` is, geeft `state` een niet-nul exitcode terug.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Controleer achtereenvolgens de PD-versie, de status van de API v2-keyspaces, het aantal regio's, de lijst met stores (en indien PD `slow_score` aanbiedt, ook deze), en de onversleutelde verbinding en `SSLRequest`-respons van de PostgreSQL-poort. Als de detectie van PD, TiKV (aantal regio's of store-status) of PostgreSQL mislukt, of als een keyspace ontbreekt of is uitgeschakeld, een store offline is of een tombstone heeft, of `slow_score` groter is dan 1, geeft het programma een exitcode die niet nul is; de volledige diagnostische uitvoer wordt echter toch gegenereerd.
+Geeft de geconfigureerde keyspace-prefix en de geselecteerde engine (`--engine`) weer, en controleert bij gebruik van `pg` de onversleutelde bereikbaarheid van de PostgreSQL-poort en de `SSLRequest`-respons. Als `--engine` ongeldig is, de PostgreSQL-detectie mislukt of time-out, of als TLS wordt vereist maar geweigerd, wordt een exitcode ongelijk aan nul geretourneerd; de volledige diagnostische uitvoer wordt desondanks gegenereerd.
 
 ## Toelichting over TLS
 
@@ -176,8 +161,8 @@ Controleer achtereenvolgens de PD-versie, de status van de API v2-keyspaces, het
 
 ## Bekende beperkingen
 
-- `repl slot-status` geeft de ruwe LSN uit `pg_replication_slots` weer; de end-to-end vertraging van `pgoutput` en TiKV's `ResolvedTs` vereist een directe verbinding met de TiKV/CDC-runtime, maar deze CLI legt dergelijke verbindingen niet aan.
-- `doctor` rapporteert de status van PD, de keyspace, het totale aantal regio's, de gezondheid van de stores (inclusief de door PD geleverde `slow_score`) en de bereikbaarheid van de PG-poort; voor de regioverdeling op tabellaal niveau en hotspots zijn aanvullende PD-statistiekinterfaces nodig.
+- `repl slot-status` geeft de ruwe LSN uit `pg_replication_slots` weer; de end-to-endvertraging van `pgoutput` en de replicatiewaterlijn moet rechtstreeks via de replicatieruntime van de server worden opgevraagd.
+- `doctor` controleert de bereikbaarheid van nodes, de TLS-onderhandeling en de configuratie van engine-schakelaars, maar geeft geen informatie over de shard-verdeling op tabellaag.
 
 ## Tests
 
@@ -191,4 +176,4 @@ Testdekking:
 - SQL-generatie, parsing van duur, JSON/CSV-formattering en logica voor hash-chunking.
 - Een lichtgewicht PG Wire-simulatiereageerder gebouwd op basis van de `pg/net`-listener: ondersteunt onversleutelde verbinding en SCRAM-SHA-256-authenticatie, `shell -c`, doorsturing en verificatie van DDL voor `billing current` en `org create`, en doorsturing van `42501`.
 - Bij `sslmode=allow` wordt na weigering van een onversleutelde verbinding vanwege een `28000`-fout opnieuw verbinding gemaakt en naar TLS geüpgraded; zelfs bij een `hash_page`-fout kan de verbinding opnieuw worden gebruikt.
-- Simuleer PD- en PG-eindpunten om te verifiëren of `doctor` een exitcode die niet nul is teruggeeft wanneer een store offline of overbelast is, het aantal regio's ontbreekt of de vereiste TLS wordt geweigerd.
+- Simuleert de TCP- en `SSLRequest`-endpoints van PostgreSQL om te verifiëren of `doctor` een exitcode ongelijk aan nul retourneert wanneer de poort onbereikbaar is of het vereiste TLS wordt geweigerd.

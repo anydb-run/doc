@@ -1,86 +1,68 @@
 # anydb
 
-`anydb` är anydbs inbäddade motor-crate: den sätter ihop "en Infra/CDC/GC-kärna + N SQL-arbetkärnor" i processen, anropar katalog, executor och TiKV-klient direkt, och kringgår kodning/avkodning på PostgreSQL Wire.
+`anydb` är montering- och protokollingångspaketet för AnyDBs inbyggda motor: ovanför `anydb_runtime`, `anydb_pg_engine` och `anydb_pg_server` tillhandahåller det ren statisk dispatch för `PgModule`-modulregistrering och `PgProtocolServer`-protokolltjänstmontering, avsedda att delas av daemonprocessen `anydb_srv` och anropare inom processen.
 
-Den adresserar två kategorier av problem:
+Protokolloberoende nyckelrymd med fem vyer, kontrollplanskatalog, CDC-avbrutna prenumerationer, fakturering och GC-säkerhetspunktsamordning hanteras av `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); PostgreSQL 19-motorkontext, SQL-sessioner och logiska replikeringsbackend hanteras av `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), och all lagringsåtkomst ansluts enhetligt via det statiska gränssnittet `anydb_spi_kv::KvStore`.
 
-- När en applikation eller test behöver köra en riktig multitentant-SQL-motor i samma process utan nätverks- eller protokollkostnad;
-- `anydbd`-daemonen kräver en återanvändbar runtime-bas: kärnaval, bindning, invaliditetsutstrålning mellan kärnor, aggregering av fakturering och elegant stängning är alla samlade här.
-
-## Snabbstart
+## Modul- och protokollmontering
 
 ```rust
-use anydb::{AnyDbConfig, AnyDbInstance};
+use std::{net::SocketAddr, rc::Rc};
 
-# async fn demo() -> Result<(), Box<dyn core::error::Error>> {
-let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // Lägg till 1 Infra-kärna, totalt 3 kärnor
-let mut instance = AnyDbInstance::new(cfg).await?;
+use anydb::{
+  PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+};
+use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+use anydb_pg_net::NetCfg;
+use anydb_pg_server::ServerCfg;
+use anydb_spi_kv::KvStore;
 
-let mut session = instance.session()?;
-let out = session.execute("SELECT 1 AS one").await?;
-assert_eq!(out.row_li[0][0].as_deref(), Some(b"1".as_slice()));
+fn build_pg_server<B: KvStore + Clone + 'static>(
+  store: B,
+  base_addr: SocketAddr,
+) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+  let desc = module_desc::<PgModule>();
+  let listen_addr = module_addr(base_addr, desc);
+  let _modules = server_module_set();
 
-instance.shutdown().await?;
-# Ok(())
-# }
+  let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+  let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+    engine,
+    None,
+    ServerCfg::default(),
+    NetCfg::default(),
+  )?;
+  Ok((listen_addr, srv))
+}
 ```
 
-`AnyDbInstance` har endast en instansslot per tråd. Dubbletskapande returnerar `Error::DuplicateInstance`; den första instansen måste släppas innan en ny kan skapas.
+## Kärnexport
 
-## Kärntyper
+- `PgModule`: Beskrivning av PostgreSQL-protokollmodulen från `anydb_pg_engine`, med standardporten `5432` och nyckelrumsuffixet `"pg"`.
+- `EngineModuleDesc`: Innehåller `engine: EngineId`, `default_port: u16` och `keyspace_suffix: &'static str`, projiceras med `module_desc::<M>()` och uppräknas i `module_li()` för de moduler som är aktiverade i aktuell kompilering.
+- `module_addr`: Genererar en modullyssningsadress utifrån IP-adressen i given lyssningsadress `base` och `EngineModuleDesc::default_port`.
+- `PgProtocolServer<B, C = BackgroundCdcFeed>`: En statiskt allokerad protokolltjänsttyp baserad på `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` som implementerar `anydb_spi_net::ProtocolServerSpi`.
+- `open_protocol_server`: Monterar `PgProtocolServer<B, C>` med hjälp av `Rc<EngineCtx<B>>`, valfri standardtenant `default_org`, `ServerCfg` och `NetCfg`.
+- `server_module_set`: Bygger en kompileringstidsstatisk `ServerModuleSet` som innehåller `PgModule`.
 
-- `AnyDbInstance`: äger Infra-kärnan och `worker_core_cnt` arbetkärnor; ansvarar för kärnaval, ordnad CDC-invaliditetsutstrålning, fakturering och kontrollek.
-- `SessionHandle`: en `!Send`-inbäddad SQL-handtagare bunden till aktuell Reactor. Uttryck exekveras via `anydb_parser -> anydb_plan -> anydb_exec`; virtuella tabeller syntetiseras av `anydb_sysview`, `EXPLAIN` renderas av `anydb_gen`. Stödjer JOIN över flera tabeller, `WHERE`, aggregationer, fönktfunktioner, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, explicit transaktioner och utökade protokollparametrar.
-- `PgOrgAuth`: inloggningsupplösning och anslutningsinsläpp baserat på `OrgPlane`, routing i ordningen TLS SNI, `org`-parameter, `user@org`, standardtenant, samt genomförande av anslutningsbegränsningar på tenant-/databas-/rollnivå via `SYS_CONN_LEASE`.
-- `EmbedSqlSession`: implementerar `SqlSessionSpi`, vilket gör att `pg/server` kan drivas direkt via PG Wire-anslutning.
-- `EmbedReplBackend`: implementerar `ReplBackend` i `pg/repl`; slotar och snapshotvattenstån använder optimistiska Percolator-transaktioner för atomar jämför-och-sätt (CAS), ändringsströmmen härrör från CDC i samma nymlutrymme.
-- `UsageFlushMsg`: `Copy`-faktureringsskivor som skickas från arbetkärnor till Infra-kärnan via `hio::chan`.
+## Funktionsswitchar
 
-## Funktionsflaggor
+Paketet exponerar för närvarande endast switchar för PostgreSQLs inbyggda tillägg och ABI (standardaktiverat `default = ["builtin_all", "pg_abi"]`):
 
-`pg`-funktionen kan aktivera den fullständiga SQL-exekveringskedjan, Tier-2, fulltextsökning och partitionering samt införa beroenden som `sql/*`, `anydb_fts` och `anydb_partition`; medan `mariadb`, `oracle` och `valkey` för närvarande bara registrerar sina respektive `EngineModuleSpi`-deskriptorer utan att införa SQL-stången.
+- `builtin_all`: Aktiverar samtidigt `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` och `pgext`.
+- `pg_abi`: Aktiverar transparent `anydb_pg_engine/pg_abi`.
 
-När endast en icke-PostgreSQL-motor behövs, använd `--no-default-features --features valkey` (eller `mariadb`, `oracle`): inbäddat lager exponerar då bara konfiguration, moduldeskriptorer, runtimeindikatorer och faktureringsskivor, medan SQL-typer som `AnyDbInstance` och `EmbedSqlSession` inte kompileras in.
+## Konfiguration och lagringsarkitektur
 
-## Konfiguration
+Inbyggd- och runtime-konfigurationen `AnyDbConfig` definieras av `anydb_runtime` (och återexporteras av `anydb_pg_engine`) och omfattar lokal datamapp `data_dir`, peer-endpunkter för multi-node `peer_endpoint_li`, nyckelrumsprefix `keyspace`, kärnplanering `worker_core_cnt` / `pin_cpu_li`, operationsminne `work_mem` och sidningsfönster `paging_min` / `paging_max`, standardtimeout-mall `default_org_timeout`, AutoID-cache `autoid`, `on_conflict_defer_autoid`, TLS-lyssningspolicy (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) samt mätvärdeskivningsparametrar `usage_flush_interval_ms` / `usage_hourly_retention_day`.
 
-`AnyDbConfig` täcker nymlutrymme, kärnaval, arbetsminne, TiKV 9-optimering, gRPC-kompression, AutoID-cache, TLS, faktureringsskivor och kallt lagringsplaceholder. När `pd_endpoint_li` är tom, används en deterministisk simulerad kluster i processen; när den är inte tom, ansluts PD, nymlutrymme skapas eller upptäcks, lagringsnoder upptäcks och en verklig TiKV-klient etableras.
+Alla nyckelrumsvyer och transaktionsskriv/läs ansluts statiskt generiskt via `anydb_spi_kv::KvStore`:
 
-`tls_mode_explicit` dokumenterar om läget angavs explicit av operatören: när certifikat är tillgängliga, föras endast infererade lägen upp till `allow`, medan explicit angiven `disabled` förblir oförändrad. `auto_create_keyspace` styr om nymlutrymme skapas automatiskt när det saknas.
+- I produktionsdaemonen implementeras `KvStore`-anpassningen av `anydb_srv` genom shard-lease
+- Vid testning och inbäddningsverifiering kan man direkt skicka in en lagringsinstans som implementerar `KvStore` (t.ex. `anydb_mock_kv::spi::ScopedMemKvStore`) och tillsammans med `EngineCtx::from_backend`, `SessionHandle` eller `AnyDbBuilder` bygga en enkelkärnig eller flerkärnig topologi.
 
-Nyckelbegränsningar:
+Viktiga konfigurationsbegränsningar:
 
-- `default_org_timeout` fungerar enbart som mall vid skapning med `CREATE ORG`; standardvärdet `0` innebär obegränsad. Det finns ingen global tidsgräns i körning.
-- Sessions tidsgräns bestäms av det minsta icke-nollvärdet över organisation-, databas-, roll- och sessionströtter; `SET ... = 0` eller för stora värden kan inte åsidosätta icke-nollvärden på överordnade trötter.
-- `autoid` standardvärden: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
-- `cold_store` är som standard `None`.
-
-## Semantik för satsutkörning
-
-- `SimpleQuery` kan innehålla flera uttryck: `execute_simple` exekverar dessa uttryck ett i taget enligt gränserna som parsern anger, returnerar varje uttrycks utdata och stannar vid första fel. Ett fel inom en explicit transation rullar tillbaka den aktuella transationen och sätter status till `Failed`. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` upprätthåller sparpostdjup inom den aktuella transationen; att använda dem utan transation returnerar `25P01`. `BEGIN ISOLATION LEVEL ...` startar transationen med den efterfrågade isoleringsnivån; skrivavvikelser i serialiserbara transationer avvisas vid commit genom predikatvalidering och `40001` returneras.
-- En väntande Portal materialiseras och cachar alla rader vid första `Execute`-anrop; senare `Execute`-anrop klipper endast resultatet efter offset utan att spela om DML. Tidsgräns kontrolleras före bindning.
-- Dataändrande CTE exekverar först `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)`, materialiserar de returnerade raderna som en `VALUES`-relation och exekverar sedan huvuduttrycket; ändrande CTE utan `RETURNING` stöds inte. Under implicit transation commitas hela uttrycket i samma transation.
-- SQL-kursorer materialiseras inom en transaktion med `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` stöder `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` och `BACKWARD`. `CLOSE` stänger en enskild kursor eller alla kursorer. Kursorer som inte hålls öppna stängs vid commit eller rollback. `WITH HOLD` returnerar `0A000`.
-- Tidsstämplar för satser (t.ex. `now()` och `current_timestamp`) är konsekventa mellan alla rader och uttryck inom samma sats.
-- DML utan `RETURNING` genererar ändå `INSERT 0 N`, `UPDATE N` och `DELETE N` baserat på det faktiska antalet påverkade rader.
-- `ON CONFLICT DO UPDATE` skriver endast över kolumnerna i `SET`-klausulen med värden från den konfliktande raden. Både `EXCLUDED` och kolumnerna i måltabellen kan ingå i uttrycksberäkningar. När `anydb.on_conflict_defer_autoid` är aktiverat detekteras konflikter i primärnycklar och unika index först, och AutoID allokeras därefter. Om skrivningen misslyckas återvinds den senaste AutoID-allokeringen. En andra träff på samma konfliktmål inom samma kommando returnerar `21000`. `DO UPDATE`, `DO SELECT` och `MERGE` bär var och en med sig PostgreSQL:s inbyggda felmeddelanden.
-
-## Sekundära förmågor
-
-`SessionHandle` hanterar en uppsättning utökade satser före planeraren:
-
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` samt `SELECT func()` utan parametrar kompileras och exekveras av `anydb_plpgsql`. Den nuvarande värden exekverar endast kontrollflöde, tilldelningar, `RAISE` och uttryck. SQL som är inbäddat i en funktionskropp returnerar `0A000`.
-- `CREATE TRIGGER`/`DROP TRIGGER` registrerar deskriptorer för `anydb_trigger`. Före och efter `INSERT`/`UPDATE`/`DELETE` utlöses satsnivåtriggare av typen `BEFORE`/`AFTER` en gång per händelse. Protokollen för enkla frågor och utökade frågor delar samma trigger-sökväg. Radnivåtriggare och triggare för övergångstabeller kräver fortfarande stöd för radpipelining från exekveraren.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` skapar en `anydb_partition`-katalog. `partition_for(table, key)` returnerar den fysiska partition som matchar.
-- `to_tsvector(...) @@ to_tsquery(...)` utvärderas direkt av `anydb_fts`. Parametrarna separeras med kommatecken på högsta nivån; kommatecken inuti strängar behandlas inte som separatorer. `LISTEN`/`UNLISTEN`/`NOTIFY` distribueras via motorns sessionslyssningstabell. `take_notification_li()` hämtar och levererar aviseringar. `NOTIFY` levereras endast vid transaktionscommit. Väntande poster kasseras vid rollback eller satsfel. `rls_visible(table, cmd, ...)` avgör radvisibilitet med hjälp av `RlsPolicy`/`RlsPlan`.
-
-## Topologi och nedstängning
-
-`new()` väljer en kärna med `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Om `pin_cpu_li` inte är tom används `Placement::PinList`. Om CPU-bindning nekas i en begränsad container behålls den valda kärnan och en tydlig varningslogg skrivs.
-
-`run_topology()` använder `hio::run_each` för att starta de faktiska `N + 1` bundna trådarna. Inom varje tråd anropas `pin_verify`. Infra-kärnan samlar in `CoreState` från alla arbetskärnor, överför mottagningsändpunkterna som delats ut från `ChangeWatcher` till motsvarande arbetskärnor, slutför faktureringssegmenteringen och driver fram GC-säkerhetspunkter i det verkliga klustret. Varje arbetskärna bygger sin egen motor och kör den arbetsloop som anroparen tillhandahåller.
-
-Infra-kärnan har exklusiv tillgång till den ordnade katalog-CDC-pipelinen, GC-koordinering och faktureringsavräkning. Inga skrivbara affärsstatusar delas mellan arbetskärnorna. `CdcPipeline` projicerar committade ändringar som kompakta `InvalidationKey`-poster. `ChangeWatcher` distribuerar posterna i commit-ordning till arbetskärnornas katalog-, organisations-, AutoID- och partitionsogiltigförklaringshanterare. När en arbetskärnas cirkulära kö blir full slås uppdateringar samman till en enda fullständig ogiltigförklaringsavisering och levereras efter återhämtning, utan att tyst gå förlorade. Inbäddad entråds-assembly delar samma `ChangeWatcher`-ändpunkt med `run_topology`.
-
-En singleton-plugg är en atomär flagga på processnivå. Om en andra instans skapas inom samma process returneras `Error::DuplicateInstance`. När den första instansen frigörs tas flaggan bort. `shutdown()` stoppar mottagandet av uppgifter och frigör flaggan utan att lämna några handtag kvar.
+- `default_org_timeout` används endast som standardmall när en hyresgäst skapas med `CREATE ORG`; standardvärdet `0` innebär ingen begränsning. Den effektiva timeouten för en session är det minsta av de icke-nollvärden som konfigurerats på de fyra nivåerna hyresgäst, databas, roll och session.
+- `tls_mode` är som standard `TlsMode::Disabled`; att enbart konfigurera certifikatparet `tls_cert` / `tls_key` aktiverar inte TLS automatiskt, och `TlsMode::Require` kräver att både certifikat och privat nyckel tillhandahålls.
+- `worker_core_cnt` måste vara större än eller lika med `1`, och `paging_min` får inte överstiga `paging_max`.

@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` adalah entri titik perintah baris terpadu anydb: ia merupakan klien interaktif Rust murni untuk PostgreSQL v3 sekaligus alat operasional komprehensif untuk organisasi, database, peran, replikasi, dan penagihan. Berkas biner ini dinamai `anydb`, crate-nya dinamakan `anydb_cli`, dan sengaja menghindari dependensi pada `app/embed` agar dapat dibangun secara paralel dengan engine tertanam.
+`anydb` adalah antarmuka baris perintah terpadu untuk anydb: ia merupakan klien interaktif Rust murni untuk PostgreSQL v3, sekaligus alat operasional untuk mengelola organisasi, database, peran, replikasi, dan penagihan. File biner ini dinamai `anydb`, crate-nya dinamai `anydb_cli`, dan sengaja dibuat tanpa bergantung pada `app/embed` agar dapat dibangun secara paralel dengan mesin tertanam.
 
-Lapisan protokol secara langsung menggunakan ulang format frame dan transmisi TLS dari [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) serta enkodasi/diekodingi paket startup, SCRAM-SHA-256, `RowDescription`, dan `DataRow` dari [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Perintah keyspace dan pemeriksaan kesehatan diakses melalui PD HTTP API v2 tanpa perlu menjalankan runtime klien TiKV.
+Lapisan protokol secara langsung menggunakan kembali format frame dan transmisi TLS dari [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), serta pengodean/penguraian paket startup, SCRAM-SHA-256, `RowDescription`, dan `DataRow` dari [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Fitur
 
-- Di bawah runtime `hio` single-core, koneksi, TLS, dan permintaan PD HTTP diproses di core yang sedang berjalan, tanpa berbagi state antar-thread.
+- Di bawah runtime `hio` single-core, koneksi dan negosiasi TLS keduanya diproses pada core yang sama, tanpa ada status yang dibagikan antar thread.
 - `clap_args` menangani parsing perintah baris dan menyediakan `--version` / `--help` secara otomatis; setiap sub-perintah memiliki halaman bantuan tersendiri.
 - `serde_nt` digunakan untuk membaca konfigurasi NestedText; prioritasnya tetap: perintah baris > variabel lingkungan > file `.nt` > nilai default.
 - Otentikasi mendukung plaintext, MD5, dan SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Anda juga dapat menjalankan langsung:
+Anda juga dapat menjalankannya secara langsung dengan:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Opsi Global
 
-| Opsi | Deskripsi |
-| --- | --- |
-| `--host <HOST>` | Alamat PostgreSQL / anydbd, bawaan `127.0.0.1` |
-| `--port <PORT>` | Port, bawaan `5432` |
-| `--user <USER>` | Peran login, dapat ditulis dalam bentuk `role@org` |
-| `--password <PASSWORD>` | Kata sandi; jika tidak disediakan, membaca `PGPASSWORD` |
-| `--database <DATABASE>` | Basis data target |
-| `--org <ORG>` | Organisasi sesi; prioritasnya lebih tinggi daripada organisasi dalam `role@org` |
-| `--keyspace-prefix <PREFIX>` | Prefiks keyspace API v2, default `anydb` |
-| `--pd <PD>` | Alamat HTTP PD, bawaan `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Memaksa penggunaan transmisi plaintext, mengabaikan `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; default `table` |
-| `--config <PATH>` | Membaca file konfigurasi `.nt` |
+- `--host <HOST>`: alamat PostgreSQL / anydbd, default `127.0.0.1`
+- `--port <PORT>`: port, default `5432`
+- `--user <USER>`: peran login, dapat ditulis dalam format `role@org`
+- `--password <PASSWORD>`: kata sandi; jika tidak disediakan, akan dibaca dari `PGPASSWORD`
+- `--database <DATABASE>`: database target
+- `--org <ORG>`: organisasi sesi; prioritasnya lebih tinggi daripada organisasi dalam `role@org`
+- `--keyspace-prefix <PREFIX>`: awalan keyspace yang digunakan bersama oleh semua mesin, default `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: memaksa penggunaan transmisi teks biasa dan mengabaikan `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; default `table`
+- `--config <PATH>`: membaca file konfigurasi `.nt`
 
-`--keyspace-prefix` yang diberikan secara eksplisit akan diteruskan sebagai parameter startup `keyspace` ke anydbd, sekaligus digunakan oleh subperintah `keyspace` / `doctor` untuk mengakses PD API v2.
+`--keyspace-prefix` yang disediakan secara eksplisit akan diteruskan ke anydbd sebagai parameter startup `keyspace`.
 
 Perutean login konsisten dengan `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` dapat digunakan berulang kali. Dalam mode interaktif, pernyataan diakhiri dengan `;`, sedangkan `\q`, `quit`, atau `exit` dapat mengakhiri sesi. `RowDescription` dan `DataRow` diurai langsung oleh lapisan protokol; mode tabel mengumpulkan baris untuk menghitung lebar kolom; format CSV / JSON juga didukung.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` secara default hanya melakukan operasi pemuatan; jika keyspace tidak ada, tambahkan `--auto-create` untuk mengirimkan permintaan `POST /pd/api/v2/keyspaces`. Ketika statusnya bukan `ENABLED`, `state` akan mengembalikan kode keluar non-nol.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Periksa secara berurutan versi PD, status ruang kunci API v2, jumlah Region, daftar Store (jika PD menyediakan `slow_score`, periksa juga), serta koneksi teks biasa dan respons `SSLRequest` pada port PostgreSQL. Jika deteksi PD, TiKV (jumlah Region atau status Store), atau PostgreSQL gagal, atau jika ruang kunci hilang/dinonaktifkan, Store luring/tombstone, atau `slow_score` melebihi 1, program akan mengembalikan kode keluaran non-nol; namun, output diagnostik lengkap tetap akan dihasilkan.
+Menampilkan awalan keyspace yang dikonfigurasi dan mesin yang dipilih (`--engine`), serta memeriksa konektivitas teks biasa dan respons `SSLRequest` pada port PostgreSQL saat `pg` diaktifkan. Jika nilai `--engine` tidak sah, deteksi PostgreSQL gagal atau habis waktu, atau TLS yang diminta ditolak, perintah akan mengembalikan kode keluar non-nol; output diagnostik lengkap tetap akan dihasilkan.
 
 ## Catatan terkait TLS
 
@@ -176,8 +161,8 @@ Periksa secara berurutan versi PD, status ruang kunci API v2, jumlah Region, daf
 
 ## Batasan yang diketahui
 
-- `repl slot-status` menampilkan LSN mentah dari `pg_replication_slots`; latensi ujung-ke-ujung antara `pgoutput` dan `ResolvedTs` TiKV memerlukan koneksi langsung ke runtime TiKV/CDC, sedangkan CLI ini tidak membangun koneksi semacam itu.
-- `doctor` melaporkan status kesehatan PD, ruang kunci, jumlah total Region, Store (termasuk `slow_score` yang disediakan PD), serta keterjangkauan port PG; distribusi Region tingkat tabel dan deteksi hotspot memerlukan antarmuka statistik PD tambahan.
+- `repl slot-status` menampilkan LSN mentah dari `pg_replication_slots`; latensi ujung-ke-ujung untuk `pgoutput` dan garis air replikasi perlu diperiksa langsung dari runtime replikasi server.
+- `doctor` memeriksa keterjangkauan node, negosiasi TLS, dan konfigurasi sakelar mesin, tetapi tidak menyediakan informasi distribusi sharding tingkat tabel.
 
 ## Pengujian
 
@@ -191,4 +176,4 @@ Cakupan pengujian:
 - Logika pembuatan SQL, parsing durasi, format JSON/CSV, dan pembagian berdasarkan hash.
 - Simulator respons PG Wire ringan yang dibangun berdasarkan pendengar `pg/net`: mendukung autentikasi teks biasa dan SCRAM-SHA-256, `shell -c`, `billing current`, verifikasi penyaluran DDL `org create`, serta penyaluran `42501`.
 - `sslmode=allow` akan membuat koneksi ulang dan meningkatkannya ke TLS setelah koneksi teks biasa ditolak karena kesalahan `28000`; koneksi masih dapat digunakan kembali meskipun terjadi kesalahan `hash_page`.
-- Menyimulasikan titik akhir PD dan PG untuk memverifikasi apakah `doctor` mengembalikan kode keluaran non-nol ketika Store luring atau kelebihan beban, jumlah Region tidak tersedia, atau TLS yang diperlukan ditolak.
+- Menyimulasikan endpoint TCP PostgreSQL dan `SSLRequest` untuk memverifikasi apakah `doctor` mengembalikan kode keluar non-nol ketika port tidak dapat dijangkau atau TLS yang diminta ditolak.

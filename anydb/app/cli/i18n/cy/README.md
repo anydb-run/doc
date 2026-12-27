@@ -1,12 +1,12 @@
 # anydb_cli
 
-Mae `anydb` yn fynedfa gorchymyn-linell unedig ar gyfer anydb: mae'n gleient rhyngweithiol pur Rust ar gyfer PostgreSQL v3, ac hefyd yn offeryn gweithredol cyfannol ar gyfer tîmau, datastrwythurau, rholau, gopïo a bilio. Enwedir y ffinell fel `anydb` a'r crate fel `anydb_cli`, ac mae'n bwriadol osgoi dibynnu ar `app/embed`, er mwyn caniatáu adeiladu gyda'r injen wrth-llywio yn gyfoes.
+Mae `anydb` yn fynedfa unedig y llinell orchymyn i anydb: mae'n gliaint rhyngweithiol Rust pur ar gyfer PostgreSQL v3, ac yn offeryn gweithredu ar gyfer sefydliadau, cronfeydd data, rolau, copïo a bilio. Enw'r ffeil ddeuaidd yw `anydb`, enw'r crate yw `anydb_cli`, ac mae'n osgoi dibynnu ar `app/embed` yn fwriadol er mwyn gallu ei adeiladu ochr yn ochr â'r injan fewnosodedig.
 
-Mae'r haen protocol yn ailgyfrannu'n uniongyrchol fformat fframau a thrafnidiant TLS o [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), ac hefyd codi/decodi pecynnau cychwyn, SCRAM-SHA-256, `RowDescription` ac `DataRow` o [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Caiff mynediad at gymanrydd a gorchymynau gwirio iechyd drwy PD HTTP API v2, heb orfod lansio weithredydd cleient TiKV.
+Mae'r haen protocol yn ail-ddefnyddio'n uniongyrchol fformat y fframiau a throsglwyddiad TLS o [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), yn ogystal â chodio/dadgodio'r pecyn cychwyn, SCRAM-SHA-256, `RowDescription` a `DataRow` o [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Nodweddion
 
-- O dan weithredydd `hio` un-croes, trinir cysylltiadau, TLS a cheisiadau PD HTTP ar y craidd presennol; nid yw cyflwr yn cael ei rannu rhwng y gornelau.
+- O dan amser rhedeg `hio` un craidd, caiff y cysylltiad a'r trafodaeth TLS eu prosesu ar y craidd cyfredol, ac nid yw'r edafedd yn rhannu cyflwr â'i gilydd.
 - Mae `clap_args` yn gyfrifol am ddehongli gorchymyn-linell, ac mae'n cynnal cynnig awtomatig o `--version` / `--help`; mae gan bob is-gorchymyn dudalen help annibynnol.
 - Defnyddir `serde_nt` i ddarllen osodiadau NestedText; mae'r blaenoriaeth wedi'i sefydlu fel: llinell gorchymyn > amgyddalingodau > ffeil `.nt` > gwerthoedd diofyn.
 - Mae dilysu hunaniaeth yn cefnogi testun clir, MD5 a SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Gallwch hefyd weithredu'n uniongyrchol:
+Gellir ei redeg yn uniongyrchol hefyd:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Dewisiadau Cyffredinol
 
-| Dewis | Disgrifiad |
-| --- | --- |
-| `--host <HOST>` | Cyfeiriad PostgreSQL / anydbd, rhagolwg `127.0.0.1` |
-| `--port <PORT>` | Port, rhagolwg `5432` |
-| `--user <USER>` | Rhol mewngofnodi, gellir ei ysgrifennu fel `role@org` |
-| `--password <PASSWORD>` | Cyfrinair; os na roddir, darllenir `PGPASSWORD` |
-| `--database <DATABASE>` | Cronfa ddata dargedu |
-| `--org <ORG>` | Tîm sesiwn; mae ganddo flaenoriaeth uwch na'r tîm yn `role@org` |
-| `--keyspace-prefix <PREFIX>` | Blaen cymanrydd API v2, diofyn `anydb` |
-| `--pd <PD>` | Cyfeiriad HTTP PD, rhagolwg `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Gorfodi trafnidiant testun clir, gwrthod `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; diofyn `table` |
-| `--config <PATH>` | Darllen ffeil gosodiad `.nt` |
+- `--host <HOST>`: cyfeiriad PostgreSQL / anydbd, yn ddiofyn `127.0.0.1`
+- `--port <PORT>`: porth, yn ddiofyn `5432`
+- `--user <USER>`: rôl mewngofnodi, gellir ei hysgrifennu ar ffurf `role@org`
+- `--password <PASSWORD>`: cyfrinair; os na ddarperir un, darllenir `PGPASSWORD`
+- `--database <DATABASE>`: y gronfa ddata darged
+- `--org <ORG>`: sefydliad y sesiwn; mae ganddo flaenoriaeth dros y sefydliad yn `role@org`
+- `--keyspace-prefix <PREFIX>`: rhagddodiad y gofod allwedd a rennir gan bob injan, yn ddiofyn `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: gorfodi trosglwyddiad testun clir, gan anwybyddu `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; yn ddiofyn `table`
+- `--config <PATH>`: darllen ffeil ffurfweddu `.nt`
 
-Caiff `--keyspace-prefix` a roddir yn eiddol ei drosglwyddo i anydbd fel argymhyn cychwynnol `keyspace`, ac yn un cyffredin i is-gorchymynau `keyspace` / `doctor` er mynediad at PD API v2.
+Bydd `--keyspace-prefix` a roddir yn benodol yn cael ei drosglwyddo i anydbd fel paramedr cychwyn `keyspace`.
 
 Mae llwybr mewngofnodi yn gyson â `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 Gellir ailddefnyddio `-c`. Yn y modd rhyngweithiol, mae datganiadau'n gorffen gyda `;`, a gall `\q`, `quit` neu `exit` gorffen yr sesiwn. Caiff `RowDescription` a `DataRow` eu dadansoddi'n uniongyrchol gan y haen protocol; mae modd tabl yn casglu llinellau er cyfrif lled colofnau; ceir cefnogaeth hefyd ar gyfer fformatiau CSV / JSON.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-Yn ddiofyn, mae `load` yn gweithredu dim ond yr arbed osodi; os nad yw cymanrydd yn bodoli, gellir ychwanegu `--auto-create` i gyhoeddi cais `POST /pd/api/v2/keyspaces`. Pan na fo'r cyflwr yn `ENABLED`, bydd `state` yn dychwelyd cod allan annilys.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb meddyg
 anydb --keyspace-prefix anydb meddyg --format json
 ```
 
-Gwiriwch, yn y drefn honno, fersiwn PD, statws y gofod allweddau API v2, nifer y Rhanbarthau, rhestr y Storioedd (os yw PD yn darparu `slow_score`, gwiriwch hwnnw hefyd), a chysylltiad testun clir a ymateb `SSLRequest` ar borth PostgreSQL. Os methu y canfod PD, TiKV (nifer y Rhanbarthau neu statws y Storioedd) neu PostgreSQL, neu os yw'r gofod allweddau ar goll/wedi'i analluogi, os yw Storiad yn ddiangen/wedi'i gladdu, neu os yw `slow_score` yn fwy na 1, bydd y rhaglen yn dychwelyd cod allgymorth nad yw'n sero; fodd bynnag, cynhyrchir yr allbwn diagnosis cyflawn o hyd.
+Adroddir y rhagddodiad gofod allwedd a ffurfweddiwyd a'r injan a ddewiswyd (`--engine`), a phan fydd `pg` wedi'i alluogi, gwirir cysylltedd testun clir porth PostgreSQL a'r ymateb `SSLRequest`. Os yw gwerth `--engine` yn annilys, os methir canfod PostgreSQL neu os bydd yn amseru allan, neu os gwrthodir TLS a ofynnir, dychwelir cod gadael nad yw'n sero; bydd allbwn diagnostig llawn yn dal i gael ei gynhyrchu.
 
 ## Nodiadau ar TLS
 
@@ -176,8 +161,8 @@ Gwiriwch, yn y drefn honno, fersiwn PD, statws y gofod allweddau API v2, nifer y
 
 ## Cyfyngiadau gwybodus
 
-- Mae allbwn `repl slot-status` yn dangos yr LSN gwreiddiol o `pg_replication_slots`; mae'r oedi pen i ben rhwng `pgoutput` a `ResolvedTs` TiKV yn gofyn am gysylltiad uniongyrchol â rhedegfa TiKV/CDC, ac nid yw'r CLI hwn yn sefydlu cysylltiad o'r fath.
-- Mae `doctor` yn adrodd am statws PD, y gofod allweddau, cyfanswm nifer y Rhanbarthau, iechyd y Storioedd (gan gynnwys `slow_score` a ddarperir gan PD), a hygyrchedd borth PG; mae dosbarthiad Rhanbarthau ar lefel tabl a chanfod pwyntiau poeth yn gofyn am rhyngwynebau ystadegol PD ychwanegol.
+- Mae `repl slot-status` yn allbynnu'r LSN crai yn `pg_replication_slots`; mae'r oedi pen-i-ben rhwng `pgoutput` a lefel dŵr y copïo yn gofyn am ymholi'n uniongyrchol i amgylchedd gweithredu copïo'r gweinydd.
+- Mae `doctor` yn gwirio cyrhaeddiad nodau, trafodaeth TLS a ffurfweddiad switshis yr injan; nid yw'n darparu gwybodaeth am ddosbarthiad shardiau ar lefel tabl.
 
 ## Profion
 
@@ -191,4 +176,4 @@ Gorchymyn arholiad:
 - Genreiddio SQL, dadansoddiad o hyd, ffurfiad JSON/CSV, a logeg rhannu i flociau hash.
 - Ymatebydd ysgafn PG Wire wedi'i adeiladu ar ymgyrchwr `pg/net`: yn cefnogi testun clir a dilysiad SCRAM-SHA-256, `shell -c`, `billing current`, dilysiad trosglwyddo DDL `org create`, a throsglwyddo `42501`.
 - `sslmode=allow` yn ailgysylltu ac yn uwchraddio i TLS ar ôl i gysylltiad testun clir gael ei wrthod oherwydd camgymeriad `28000`; hyd yn oed os digwydd camgymeriad `hash_page`, gellir aildefnyddio'r cysylltiad.
-- Simiwlaiddwch derfynellau PD a PG i wirio a yw `doctor` yn dychwelyd cod allan nad yw'n sero pan fydd Store all-lein neu dros-la, pan nad oes cyfrif Region ar gael, neu pan fydd y TLS gofynnol yn cael ei wrthod.
+- Efelygu'r pwyntiau terfyn TCP PostgreSQL a `SSLRequest`, a gwirio a yw `doctor` yn dychwelyd cod gadael nad yw'n sero pan fo'r porth yn anghyrhaeddadwy neu pan wrthodir y TLS a ofynnir.

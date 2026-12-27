@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` é a interface de liña de comandos unificada de anydb: é tanto un cliente interactivo escrito integramente en Rust para PostgreSQL v3 como unha ferramenta integral de operacións e mantemento para organizacións, bases de datos, roles, replicación e facturación. O binario denomínase `anydb`, o crate denomínase `anydb_cli` e evítase deliberadamente depender de `app/embed` para poder compilarse en paralelo co motor embebido.
+`anydb` é a interface de liña de comandos unificada de anydb: é tanto un cliente interactivo escrito integramente en Rust para PostgreSQL v3 como unha ferramenta de operacións para xestionar organizacións, bases de datos, roles, replicación e facturación. O binario denomínase `anydb`, o crate denomínase `anydb_cli` e evítase deliberadamente depender de `app/embed` para permitir construír en paralelo co motor embebido.
 
-A capa de protocolo reutiliza directamente o formato de tramas e a transmisión TLS de [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), así como a codificación e decodificación dos paquetes de inicio, SCRAM-SHA-256, `RowDescription` e `DataRow` de [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). O espazo de claves e os comandos de comprobación de integridade acceden a través da API HTTP de PD v2, sen necesidade de iniciar o tempo de execución do cliente de TiKV.
+A capa de protocolo reutiliza directamente o formato de tramas e a transmisión TLS de [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), así como a codificación e decodificación dos paquetes de inicio, SCRAM-SHA-256, `RowDescription` e `DataRow` de [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Funcionalidades
 
-- Baixo un tempo de execución `hio` dun único núcleo, as conexións, TLS e as solicitudes HTTP de PD procesanse todas no núcleo corrente, sen compartir estado entre os distintos fíos.
+- No tempo de execución `hio` dun único núcleo, tanto as conexións como o prego TLS fórmanse no núcleo corrente, sen compartir estado entre os distintos fíos.
 - `clap_args` encárgase de analizar a liña de comandos e permite ofrecer automaticamente `--version` / `--help`; cada subcomando dispón da súa propia páxina de axuda.
 - `serde_nt` utilízase para ler as configuracións NestedText; a orde de prioridade é fixa: liña de comandos > variables de contorno > ficheiro `.nt` > valores predeterminados.
 - A autenticación admite texto plano, MD5 e SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Tamén pode executar directamente:
+Tamén se pode executar directamente:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Opcións globais
 
-| Opción | Descrición |
-| --- | --- |
-| `--host <HOST>` | Enderezo de PostgreSQL / anydbd, predeterminado `127.0.0.1` |
-| `--port <PORT>` | Porto, predeterminado `5432` |
-| `--user <USER>` | Role de inicio de sesión, que pode escribirse como `role@org` |
-| `--password <PASSWORD>` | Contraseña; se non se proporciona, lése de `PGPASSWORD` |
-| `--database <DATABASE>` | Base de datos de destino |
-| `--org <ORG>` | Organización da sesión; ten prioridade sobre a organización incluída en `role@org` |
-| `--keyspace-prefix <PREFIX>` | Prefixo do espazo de claves da API v2, predeterminado `anydb` |
-| `--pd <PD>` | Enderezo HTTP de PD, predeterminado `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Forza o uso de transmisión en texto plano e ignora `sslmode` |
-| `--format <FORMAT>` | `table`, `json` ou `csv`; predeterminado `table` |
-| `--config <PATH>` | Lê un ficheiro de configuración `.nt` |
+- `--host <HOST>`: enderezo de PostgreSQL / anydbd; por defecto, `127.0.0.1`
+- `--port <PORT>`: porto; por defecto, `5432`
+- `--user <USER>`: role de inicio de sesión; pódese escribir na forma `role@org`
+- `--password <PASSWORD>`: contrasinal; se non se proporciona, léese desde `PGPASSWORD`
+- `--database <DATABASE>`: base de datos de destino
+- `--org <ORG>`: organización da sesión; ten prioridade sobre a organización incluída en `role@org`
+- `--keyspace-prefix <PREFIX>`: prefixo do espazo de claves compartido polos distintos motores; por defecto, `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca` ou `verify-full`
+- `--no-tls`: forza o uso de transmisión en texto plano e ignora `sslmode`
+- `--format <FORMAT>`: `table`, `json` ou `csv`; por defecto, `table`
+- `--config <PATH>`: carga o ficheiro de configuración `.nt`
 
-O `--keyspace-prefix` proporcionado explicitamente pásase a anydbd como parámetro de inicio `keyspace` e tamén se utiliza nos subcomandos `keyspace` / `doctor` para acceder á API v2 de PD.
+O `--keyspace-prefix` especificado explicitamente pásase a anydbd como parámetro de inicio `keyspace`.
 
 A encamiñación do inicio de sesión mantense coherente con `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` pode repetirse. No modo interactivo, as instrucións rematan con `;`, e `\q`, `quit` ou `exit` poden finalizar a sesión. `RowDescription` e `DataRow` analízanse directamente na capa de protocolo; o modo táboa recolle as filas para calcular as anchuras das columnas; tamén se admiten os formatos CSV / JSON.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` executa por defecto unicamente a operación de carga; se o espazo de claves non existe, pode engadirse `--auto-create` para enviar unha solicitude `POST /pd/api/v2/keyspaces`. Cando o estado non sexa `ENABLED`, `state` devolverá un código de saída distinto de cero.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Comprégase sucesivamente a versión de PD, o estado do espazo de claves da API v2, o número de Regions, a lista de Stores (e, se PD proporciona `slow_score`, este tamén) e, na porta de PostgreSQL, a conexión en texto claro e a resposta a `SSLRequest`. Se a detección de PD, TiKV (número de Regions ou estado das Stores) ou PostgreSQL fallou, ou se o espazo de claves falta/está desactivado, as Stores están descoectadas/tumbadas ou `slow_score` supera 1, o programa devolverá un código de saída distinto de cero; aínda así, xerarase unha saída diagnóstica completa.
+Informa do prefixo do espazo de claves configurado e do motor seleccionado (`--engine`) e, cando se activa `pg`, comproba a conectividade en texto plano do porto de PostgreSQL e a resposta a `SSLRequest`. Se `--engine` ten un valor non válido, se a comprobación de PostgreSQL falla ou expira, ou se se rexeita o TLS solicitado, devolve un código de saída distinto de cero; con todo, xérase igualmente a saída diagnóstica completa.
 
 ## Notas relacionadas co TLS
 
@@ -176,8 +161,8 @@ Comprégase sucesivamente a versión de PD, o estado do espazo de claves da API 
 
 ## Limitacións coñecidas
 
-- `repl slot-status` mostra o LSN orixinal de `pg_replication_slots`; a latencia de extremo a extremo de `pgoutput` e do `ResolvedTs` de TiKV require unha conexión directa ao tempo de execución de TiKV/CDC, que esta CLI non establece.
-- `doctor` informa sobre PD, o espazo de claves, o número total de Regions, o estado de saúde das Stores (incluído o `slow_score` proporcionado por PD) e a alcanzabilidade da porta de PG; a distribución de Regions a nivel de táboa e a detección de puntos críticos requiren interfaces estatísticas adicionais de PD.
+- `repl slot-status` mostra o LSN orixinal de `pg_replication_slots`; a latencia de extremo a extremo de `pgoutput` e do nivel de auga de replicación require consultar directamente o tempo de execución da replicación do servidor.
+- `doctor` comproba a alcanzabilidade dos nodos, a negociación TLS e a configuración dos interruptores do motor, pero non proporciona información sobre a distribución das particións a nivel de táboa.
 
 ## Probas
 
@@ -191,4 +176,4 @@ CARGO_TARGET_DIR=/tmp/anydb_w_cli cargo nextest run -p anydb_cli
 - Xeración de SQL, análise de duración, formateo en JSON/CSV e lóxica de fragmentación por hash.
 - Simulador lixeiro de respostas PG Wire construído sobre o escoitador `pg/net`: admite autenticación en texto claro e SCRAM-SHA-256, `shell -c`, `billing current`, verificación por pasaxe transparente de DDL de `org create` e pasaxe transparente de `42501`.
 - `sslmode=allow`: cando unha conexión en texto claro sexa rexeitada por un erro `28000`, restablécese a conexión e actualízase a TLS; a conexión pode reutilizarse mesmo se se produce un erro `hash_page`.
-- Simúlanse os puntos finais de PD e PG para comprobar se `doctor` devolve un código de saída distinto de cero cando as Stores están descoectadas ou sobrecargadas, falta o recuento de Regions ou se rexeita o TLS requirido.
+- Simula os puntos finais TCP de PostgreSQL e `SSLRequest` para comprobar se `doctor` devolve un código de saída distinto de cero cando o porto non é alcanzable ou se rexeita o TLS solicitado.

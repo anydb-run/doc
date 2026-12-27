@@ -1,86 +1,68 @@
 # anydb
 
-`anydb` is de ingebedde-engine-crate van anydb: het stelt in-process "één Infra/CDC/GC-kern + N SQL-werkkernen" samen, roept de catalogus, de executor en de TiKV-client direct aan en omzeilt de codering/decodering van de PostgreSQL Wire.
+`anydb` is het assemblage- en protocol-entrypointpakket van de AnyDB-embedded engine: bovenop `anydb_runtime`, `anydb_pg_engine` en `anydb_pg_server` biedt het puur statisch gedispatchte `PgModule`-moduleregistratie en `PgProtocolServer`-protocolserviceassemblage, gedeeld door de daemon `anydb_srv` en in-procesaanroepers.
 
-Het pakt twee categorieën problemen aan:
+De protocolonafhankelijke keyspaces met vijf views, de control-plane-directory, CDC-invalidatiemeldingen, facturering en de coördinatie van GC-beveiligingspunten worden afgehandeld door `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); de PostgreSQL 19-enginecontext, SQL-sessies en de back-end voor logische replicatie worden afgehandeld door `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), waarbij de opslagttoegang uniform via de statische interface `anydb_spi_kv::KvStore` wordt gekoppeld.
 
-- toepassingen of tests die in hetzelfde proces een echt multi-tenant SQL-engine moeten draaien zonder netwerk- of protocol-overhead;
-- de `anydbd`-daemon vereist een herbruikbare runtime-basis: kernelselectie, binding, cross-kernel-invalidatiebroadcast, factureringsaggregatie en proper afsluiten zijn hier geconsolideerd.
-
-## Snelstart
+## Module- en protocolassemblage
 
 ```rust
-use anydb::{AnyDbConfig, AnyDbInstance};
+use std::{net::SocketAddr, rc::Rc};
 
-# async fn demo() -> Result<(), Box<dyn core::error::Error>> {
-let mut cfg = AnyDbConfig::default();
-cfg.worker_core_cnt = 2; // voeg 1 Infra-kern toe, 3 kernen in totaal
-let mut instance = AnyDbInstance::new(cfg).await?;
+use anydb::{
+  PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+};
+use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+use anydb_pg_net::NetCfg;
+use anydb_pg_server::ServerCfg;
+use anydb_spi_kv::KvStore;
 
-let mut session = instance.session()?;
-let out = session.execute("SELECT 1 AS one").await?;
-assert_eq!(out.row_li[0][0].as_deref(), Some(b"1".as_slice()));
+fn build_pg_server<B: KvStore + Clone + 'static>(
+  store: B,
+  base_addr: SocketAddr,
+) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+  let desc = module_desc::<PgModule>();
+  let listen_addr = module_addr(base_addr, desc);
+  let _modules = server_module_set();
 
-instance.shutdown().await?;
-# Ok(())
-# }
+  let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+  let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+    engine,
+    None,
+    ServerCfg::default(),
+    NetCfg::default(),
+  )?;
+  Ok((listen_addr, srv))
+}
 ```
 
-`AnyDbInstance` heeft per thread slechts één instantieslot. Dubbel aanmaken geeft `Error::DuplicateInstance` terug; opnieuw aanmaken kan pas nadat het eerste exemplaar is vrijgegeven.
+## Kernexporten
 
-## Core-typen
+- `PgModule`: de PostgreSQL-protocolmodulebeschrijving afkomstig van `anydb_pg_engine`, met standaardpoort `5432` en keyspace-suffix `"pg"`.
+- `EngineModuleDesc`: bevat `engine: EngineId`, `default_port: u16` en `keyspace_suffix: &'static str`, geprojecteerd via `module_desc::<M>()` en opgesomd in `module_li()` voor de tijdens compilatie ingeschakelde modules.
+- `module_addr`: genereert het luisteradres van de module op basis van het IP-adres van het opgegeven luisteradres `base` en `EngineModuleDesc::default_port`.
+- `PgProtocolServer<B, C = BackgroundCdcFeed>`: een statisch gedispatcht protocoldiensttype gebaseerd op `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, dat `anydb_spi_net::ProtocolServerSpi` implementeert.
+- `open_protocol_server`: assembleert `PgProtocolServer<B, C>` op basis van `Rc<EngineCtx<B>>`, een optionele standaardtenant `default_org`, `ServerCfg` en `NetCfg`.
+- `server_module_set`: construeert een compileertijdstatische `ServerModuleSet` die `PgModule` bevat.
 
-- `AnyDbInstance`: beschikt over de Infra-kern en `worker_core_cnt` werk-kernen; verantwoordelijk voor kernelselectie, geordende CDC-invalidatiebroadcast, facturering en de controle-wachtrij.
-- `SessionHandle`: een `!Send` ingebedde SQL-handle gekoppeld aan de huidige Reactor. Statements worden uitgevoerd via `anydb_parser -> anydb_plan -> anydb_exec`; virtuele tabellen worden samengesteld door `anydb_sysview`, en `EXPLAIN` wordt gerenderd door `anydb_gen`. Ondersteunt multi-table JOIN, `WHERE`, aggregaties, windowfuncties, `ORDER BY`, `MERGE`, `COPY ... TO`, `UPDATE`, `DELETE`, `ON CONFLICT`, expliciete transacties en extensieprotocolparameters.
-- `PgOrgAuth`: op `OrgPlane` gebaseerde login-resolutie en connectietoelating; routen in de volgorde TLS SNI, `org`-parameter, `user@org`, standaardtenant, en handhaving van connectielimieten op tenant-/databas-/rolniveau via `SYS_CONN_LEASE`.
-- `EmbedSqlSession`: implementeert `SqlSessionSpi`, zodat `pg/server` direct via een PG Wire-connectie wordt aangedreven.
-- `EmbedReplBackend`: implementeert `ReplBackend` uit `pg/repl`; slots en snapshot-watermark realiseren een atomaire compare-and-set (CAS) via optimistische Percolator-transacties, en de veranderingsstroom wordt afgeleid uit de CDC van dezelfde naamruimte.
-- `UsageFlushMsg`: een `Copy`-facturatietsnufje dat door werkkernen via `hio::chan` naar de Infra-kern wordt verzonden.
+## Kenmerkschakelaars
 
-## Functieschakelaars
+Het huidige pakket exposeert alleen ingebouwde PostgreSQL-extensies en ABI-schakelaars (standaard ingeschakeld: `default = ["builtin_all", "pg_abi"]`):
 
-de `pg`-functie activeert de volledige SQL-uitvoeringsketen, Tier-2, full-text search en partitiefunctionaliteit en voert afhankelijkheden zoals `sql/*`, `anydb_fts` en `anydb_partition` in; `mariadb`, `oracle` en `valkey` registreren vooralsnog alleen hun eigen `EngineModuleSpi`-descriptor en voegen geen SQL-stapel toe.
+- `builtin_all`: schakelt tegelijkertijd `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` en `pgext` in.
+- `pg_abi`: schakelt `anydb_pg_engine/pg_abi` transparant door.
 
-wanneer alleen een niet-PostgreSQL-engine nodig is, gebruik `--no-default-features --features valkey` (of `mariadb`, `oracle`): dan bloott de ingebedde laag alleen configuratie, module-descriptors, runtime-metingen en facturatietsnufjes, terwijl SQL-typen zoals `AnyDbInstance` en `EmbedSqlSession` niet worden gecompileerd.
+## Configuratie- en opslagarchitectuur
 
-## Configuratie
+De embedded- en runtimeconfiguratie `AnyDbConfig` wordt gedefinieerd door `anydb_runtime` (en opnieuw geëxporteerd door `anydb_pg_engine`) en dekt de lokale datadirectory `data_dir`, de peer-endpoints voor meerdere nodes `peer_endpoint_li`, de keyspace-prefix `keyspace`, de kernplanning `worker_core_cnt` / `pin_cpu_li`, het operatorgeheugen `work_mem` en de pagineringvensters `paging_min` / `paging_max`, de standaardtime-outtemplate `default_org_timeout`, de AutoID-cache `autoid`, `on_conflict_defer_autoid`, het TLS-luisterbeleid (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) en de parameters voor het wegschrijven van metingen `usage_flush_interval_ms` / `usage_hourly_retention_day`.
 
-`AnyDbConfig` dekt naamruimtes, kernelselectie, werkgeheugen, TiKV 9-tuning, gRPC-compressie, AutoID-cache, TLS, factureringsflush en de koude-opslagplaceholder. Wanneer `pd_endpoint_li` leeg is, wordt een deterministisch in-process simulatiecluster gebruikt; wanneer niet leeg, wordt verbinding gemaakt met PD, wordt de naamruimte geresolvest of aangemaakt, worden storage-nodes ontdekt en wordt een echte TiKV-client opgezet.
+Alle keyspaces-views en transactielees- en schrijfoperaties worden via de statisch gegenereerde interface `anydb_spi_kv::KvStore` aangesloten:
 
-`tls_mode_explicit` registreert of de modus expliciet door een operator is aangegeven: wanneer certificaten beschikbaar zijn, wordt alleen een afgeleide modus opgewaardeerd naar `allow`, terwijl een expliciet aangegeven `disabled` ongewijzigd blijft. `auto_create_keyspace` bepaalt of een naamruimte automatisch wordt aangemaakt wanneer deze ontbreekt.
+- In productie-demons wordt `KvStore` door `anydb_srv` geïmplementeerd via shard-huurcontracten en objectopslagkoppelingen (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+- Voor tests en embedded-verificatie kan direct een opslaginstantie die `KvStore` implementeert worden meegegeven (zoals `anydb_mock_kv::spi::ScopedMemKvStore`), in combinatie met `EngineCtx::from_backend`, `SessionHandle` of `AnyDbBuilder` om een single-core- of multi-core-topologie op te bouwen.
 
-Sleutelbeperkingen:
+Belangrijke configuratiebeperkingen:
 
-- `default_org_timeout` dient uitsluitend als sjabloon bij `CREATE ORG`; de standaardwaarde `0` betekent onbeperkt. Op runtime is er geen harde globale timeoutlimiet.
-- de sessietimeout wordt bepaald door de kleinste niet-nulwaarde over de niveaus organisatie, database, rol en sessie; `SET ... = 0` of een te grote waarde kan de niet-nul limiet van een hoger niveau niet overschrijven.
-- `autoid`-standaardwaarden: `max_entry = 65536`, `ttl_ms = 60000`, `min_step = 8`, `max_step = 32768`, `max_step_i32 = 4096`.
-- `cold_store` heeft als standaardwaarde `None`.
-
-## Semantiek van instructie-uitvoering
-
-- `SimpleQuery` kan meerdere statements bevatten: `execute_simple` voert deze per parserbepaalde grens af, retourneert de output van elk statement en stopt bij de eerste fout. Een fout binnen een expliciete transactie rollt de huidige transactie terug en gaat over in de `Failed`-status. `SAVEPOINT`/`RELEASE SAVEPOINT`/`ROLLBACK TO SAVEPOINT` handhaven de savepointdiepte binnen de huidige transactie; gebruik buiten een transactie geeft `25P01` terug. `BEGIN ISOLATION LEVEL ...` start een transactie op het aangevraagde isolatieniveau; schrijfdeviaties in een serialisabelle transactie worden bij commit via predicaatvalidatie afgewezen en geven `40001` terug.
-- een uitstaande Portal materialiseert en cache alle rijen bij de eerste `Execute`; opeenvolgende `Execute`-oproepen snijden uitsluitend op offset en herhalen geen DML. Timeouts worden vóór de binding gecontroleerd.
-- een datamutatier-CTE voert eerst `WITH ... AS (INSERT/UPDATE/DELETE ... RETURNING ...)` uit, materialiseert de geretourneerde rijen als een `VALUES`-relatie en voert vervolgens het hoofdstatement uit; mutatie-CTEs zonder `RETURNING` worden niet ondersteund. In een impliciete transactie wordt het gehele statement in dezelfde transactie gecommit.
-- SQL-cursoren worden binnen een transactie gematerialiseerd via `DECLARE ... CURSOR FOR`. `FETCH`/`MOVE` ondersteunen `NEXT`, `PRIOR`, `FIRST`, `LAST`, `ALL`, `FORWARD` en `BACKWARD`. `CLOSE` sluit één cursor of alle cursors. Niet-houdbare cursors worden gesloten bij commit of rollback. `WITH HOLD` geeft `0A000` terug.
-- De stementimestamp (zoals `now()` en `current_timestamp`) blijft consistent over alle rijen en expressies binnen dezelfde statement.
-- DML zonder `RETURNING` genereert op basis van het daadwerkelijk aantal beïnvloede rijen nog steeds `INSERT 0 N`, `UPDATE N` en `DELETE N`.
-- `ON CONFLICT DO UPDATE` overschrijft uitsluitend de kolommen in de `SET`-clausule met de waarden van de conflicterende rij. Kolommen van zowel `EXCLUDED` als de doeltabel kunnen in expressieberekeningen deelnemen. Wanneer `anydb.on_conflict_defer_autoid` is ingeschakeld, worden eerst primary key- en uniek index-conflicten gedetecteerd, waarna AutoID wordt toegewezen. Een schrijffout rolt de meest recente AutoID-toewijzing terug. Een tweede treffer op hetzelfde conflictdoel binnen dezelfde commando geeft `21000` terug. `DO UPDATE`, `DO SELECT` en `MERGE` dragen elk de oorspronkelijke foutmeldingen van PostgreSQL.
-
-## Secundaire mogelijkheden
-
-`SessionHandle` verwerkt een reeks extensiestatements vóór de planner:
-
-- `DO $$ ... $$`, `CREATE [OR REPLACE] FUNCTION / PROCEDURE ... LANGUAGE plpgsql`, `DROP [FUNCTION|PROCEDURE] [IF EXISTS]`, `CALL` en argumentloze `SELECT func()` worden gecompileerd en uitgevoerd door `anydb_plpgsql`. De huidige host voert uitsluitend controlestroom, toewijzingen, `RAISE` en expressies uit. In de functielichaam ingebedde SQL geeft `0A000` terug.
-- `CREATE TRIGGER`/`DROP TRIGGER` registreert een descriptor voor `anydb_trigger`. Voor en na `INSERT`/`UPDATE`/`DELETE` wordt een `BEFORE`/`AFTER`-trigger op statementniveau één keer per gebeurtenis afgevuurd. Het eenvoudige queryprotocol en het uitgebreide queryprotocol delen hetzelfde triggerpad. Rijgebaseerde triggers en transitietafel-triggers vereisen nog steeds de rijpipeline-ondersteuning van de executor.
-- `CREATE TABLE ... PARTITION BY HASH (...) PARTITIONS n` legt een `anydb_partition`-map aan. `partition_for(table, key)` geeft de overeenkomende fysieke partitie terug.
-- `to_tsvector(...) @@ to_tsquery(...)` wordt rechtstreeks geëvalueerd door `anydb_fts`. Parameters worden gescheiden door komma's op toplevel; komma's binnen strings worden niet als scheidingstrekkers gebruikt. `LISTEN`/`UNLISTEN`/`NOTIFY` worden gedistribueerd via de sessieluistertabel van de engine. `take_notification_li()` haalt berichten op en levert ze af. `NOTIFY` levert uitsluitend bij commit van de transactie. Bij rollback of statementfout worden pending items verworpen. `rls_visible(table, cmd, ...)` bepaalt rijzichtbaarheid via `RlsPolicy`/`RlsPlan`.
-
-## Topologie en afsluiting
-
-`new()` selecteert de core via `hio::topo::select_core_li(worker_core_cnt + 1, Placement)`. Als `pin_cpu_li` niet leeg is, wordt `Placement::PinList` gebruikt. Als CPU-binding in een beperkte container wordt geweigerd, worden de geselecteerde cores behouden en wordt een explicite waarschuwing gelogd.
-
-`run_topology()` gebruikt `hio::run_each` om de daadwerkelijke `N + 1` gebonden threads te starten. Elke thread roept intern `pin_verify` aan. De infra-core verzamelt `CoreState` van alle werkcores, doorgeeft de ontvangers van `ChangeWatcher` die zijn opgesplitst naar de bijbehorende werkcore, voltooit de facturatie-slices en drijft GC-safepoints door op een echte cluster. Elke werkcore bouwt zijn eigen engine en draait de door de aanroeper geleverde workloop.
-
-De infra-core heeft exclusieve toegang tot de geordende catalogus-CDC-pipeline, GC-coördinatie en factuurafstrekening. Schrijfbare businessstate wordt niet gedeeld tussen werkcores. `CdcPipeline` projecteert ge-committe wijzigingen naar compacte `InvalidationKey`-items. `ChangeWatcher` distribueert items in commitvolgorde naar de catalogus-, organisatie-, AutoID- en partitie-invalideringshandlers van elke werkcore. Als de ringqueue van een werkcore vol is, worden updates samengevoegd tot één complete invalideringsmelding die na herstel wordt afgeleverd; er vindt geen stilzwijgend verlies plaats. De ingebouwde single-thread assembler en `run_topology` delen dezelfde `ChangeWatcher`-endpoints.
-
-De singleton-slot is een atomaal vlaggenveld op procesniveau. Het aanmaken van een tweede instantie binnen hetzelfde proces geeft `Error::DuplicateInstance` terug. Nadat de eerste instantie is vrijgegeven, wordt de vlag opgeheven. `shutdown()` stopt de opname van taken en geeft de vlag vrij, zonder residuele handles achter te laten.
+- `default_org_timeout` dient uitsluitend als standaardtemplate bij het aanmaken van een tenant met `CREATE ORG`; een waarde van `0` betekent standaard geen beperking. De effectieve time-out van een sessie is de kleinste van de niet-nulwaarden op het niveau van tenant, database, rol en sessie.
+- `tls_mode` is standaard `TlsMode::Disabled`; alleen het configureren van het certificatenpaar `tls_cert` / `tls_key` schakelt TLS niet automatisch in, en voor `TlsMode::Require` moeten zowel het certificaat als de privésleutel worden opgegeven.
+- `worker_core_cnt` moet groter zijn dan of gelijk aan `1`, en `paging_min` mag niet groter zijn dan `paging_max`.

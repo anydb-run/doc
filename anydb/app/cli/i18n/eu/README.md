@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` anydb-ren komando-lerroko sarrera bateratua da: PostgreSQL v3-rako Rust hutsezko bezero interaktiboa da, baita erakundeetarako, datu-baseetarako, erolentzako, erreplikaziorako eta fakturaziorako mantentze-lanetako tresna integratua ere. Binarioa `anydb` izendatzen da, crate-a `anydb_cli`, eta nahita saihesten du `app/embed`-en mendekotasuna, motor txertatuekin paraleloki eraiki ahal izateko.
+`anydb` anydb-ren komando-lerroko sarrera bateratua da: PostgreSQL v3-rako Rust hutsezko interaktibo-klientea da, baita erakundeetarako, datu-baseetarako, erabiltzaile-errolentzako, erreplikaziorako eta fakturaziorako operazio-tresna ere. Binarioaren izena `anydb` da, crate-arena `anydb_cli`; gainera, nahita saihesten du `app/embed`-en mendekotasuna, motor integratuekin batera eraiki ahal izateko.
 
-Protokolo-geruzak zuzenean berrerabiltzen ditu [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) barruko marko-formatua eta TLS bidezko transmisioa, baita [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) barruko abiarazte-paketeak, SCRAM-SHA-256, `RowDescription` eta `DataRow` moten kodetzea/deskodetzea ere. Gako-espazioa eta osasun-egiaztapeneko komandoak PD HTTP API v2 bidez atzitzen dira, TiKV bezeroaren runtimea abiarazi beharrik gabe.
+Protokolo-geruzak zuzenean berrerabiltzen ditu [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net) barruko frame-formatua eta TLS transmisioa, baita [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto) barruko hasieratze-paketea, SCRAM-SHA-256, `RowDescription` eta `DataRow` kodetzea eta deskodetzea ere.
 
 ## Ezaugarriak
 
-- `hio` runtime nukleo bakarrean, konexioak, TLS eta PD HTTP eskaerak uneko nukleoan bertan prozesatzen dira, eta harien artean ez da egoerarik partekatzen.
+- Korrika `hio`-ren nukleo bakarreko moduan, konexioa eta TLS eskulangintza biak nukleo correntean prozesatzen dira, eta ez da estaturik partekatzen harien artean.
 - `clap_args` komando-lerroaren analisiaz arduratzen da, eta `--version` / `--help` aukerak automatikoki eskaintzen ditu; azpikomando bakoitzak bere laguntza-orria du.
 - `serde_nt` NestedText konfigurazioa irakurtzeko erabiltzen da; lehentasun-ordena finkoa da: komando-lerroa > ingurune-aldagaiak > `.nt` fitxategia > balio lehenetsiak.
 - Autentifikazioak testu arrunta, MD5 eta SCRAM-SHA-256 (RFC 5802 / 7677) onartzen ditu.
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Zuzenean ere exekuta dezakezu:
+Zuzenean ere exekuta daiteke:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Aukera globalak
 
-| Aukera | Deskribapena |
-| --- | --- |
-| `--host <HOST>` | PostgreSQL / anydbd helbidea, lehenetsiz `127.0.0.1` |
-| `--port <PORT>` | Ataka, lehenetsiz `5432` |
-| `--user <USER>` | Saio-hasierako rola, `role@org` formatuan idatz daiteke |
-| `--password <PASSWORD>` | Pasahitza; ematen ez bada, `PGPASSWORD` irakurtzen da |
-| `--database <DATABASE>` | Helburuko datu-basea |
-| `--org <ORG>` | Saioaren erakundea; `role@org` barruko erakundea baino lehentasun handiagoa du |
-| `--keyspace-prefix <PREFIX>` | API v2ren gako-espazioaren aurrizkia, lehenespenez `anydb` |
-| `--pd <PD>` | PD HTTP helbidea, lehenetsiz `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Testu arrunteko transmisioa behartzen du, `sslmode` alde batera utzita |
-| `--format <FORMAT>` | `table`, `json`, `csv`; lehenespenez `table` |
-| `--config <PATH>` | `.nt` konfigurazio-fitxategi bat irakurri |
+- `--host <HOST>`: PostgreSQL / anydbd helbidea; lehenetsita `127.0.0.1`
+- `--port <PORT>`: ataka; lehenetsita `5432`
+- `--user <USER>`: saioa hasteko erabiltzaile-errola; `role@org` formatuan idatz daiteke
+- `--password <PASSWORD>`: pasahitza; ematen ez bada, `PGPASSWORD` irakurtzen da
+- `--database <DATABASE>`: helburuko datu-basea
+- `--org <ORG>`: saioaren erakundea; `role@org` barruko erakundea baino lehentasun handiagoa du
+- `--keyspace-prefix <PREFIX>`: motor guztiek partekatutako giltza-espazioko aurrizkia; lehenetsita `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: testu arrunteko transmisioa behartzen du, `sslmode` alde batera utzita
+- `--format <FORMAT>`: `table`, `json`, `csv`; lehenetsita `table`
+- `--config <PATH>`: `.nt` konfigurazio-fitxategia irakurtzen du
 
-Argi emandako `--keyspace-prefix` `keyspace` abiarazte-parametro gisa pasatzen zaio anydbd-i, eta `keyspace` / `doctor` azpikomandoek PD API v2ra sartzeko ere erabiltzen dute.
+Argi emandako `--keyspace-prefix` balioa `keyspace` hasieratze-parametro gisa igorriko zaio anydbd-i.
 
 Saio-hasierako bideratzea `pg/server`-arekin bat dator:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` behin baino gehiagotan erabil daiteke. Modu interaktiboan, esaldiak `;` karakterearekin amaitzen dira, eta `\q`, `quit` edo `exit` komandoek saioa amaitzen dute. Protokolo-geruzak zuzenean aztertzen ditu `RowDescription` eta `DataRow`; taula-moduak errenkadak biltzen ditu zutabe-zabalera kalkulatzeko; CSV / JSON formatuak ere onartzen dira.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load`ek lehenespenez karga-ekintza baino ez du egiten; keyspacea ez bada existitzen, `--auto-create` gehi daiteke `POST /pd/api/v2/keyspaces` eskaera bidaltzeko. Egoera `ENABLED` ez denean, `state`ek zero ez den irteera-kodea itzultzen du.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Jarraian egiaztatzen ditu PDren bertsioa, API v2ko giltza-espazioaren egoera, Region kopurua, Store zerrenda (PDk `slow_score` eskaintzen badu, hura ere egiaztatzen da) eta PostgreSQL ataroko testu-argiko konexioa eta `SSLRequest` erantzuna. PDa, TiKV (Region kopurua edo Store egoera) edo PostgreSQL detekzioa huts egiten badu, edo giltza-espazioa falta bada/ezgaituta badago, Storea lineaz kanpo edo iraindu bada, edo `slow_score` 1 baino handiagoa bada, programak ez-zero irteera-kode bat itzuliko du; hala ere, diagnostiko-irteera osoa sortuko da.
+Konfiguraturiko giltza-espazioko aurrizkia eta hautatutako motorra (`--engine`) jakinarazten ditu, eta `pg` aktibatuta dagoenean, PostgreSQL atakako testu arrunteko konexioa eta `SSLRequest` erantzuna egiaztatzen ditu. `--engine` balioa baliogabea denean, PostgreSQL detekzioak huts egiten duenean edo denbora-muga gainditzen denean, edo TLS eskatzen denean baina ukatzen denean, zeroz bestelako irteera-kode bat itzultzen du; hala ere, diagnostiko-irteera osoa sortzen da.
 
 ## TLS-rekin lotutako oharrak
 
@@ -176,8 +161,8 @@ Jarraian egiaztatzen ditu PDren bertsioa, API v2ko giltza-espazioaren egoera, Re
 
 ## Ezagutzen diren mugak
 
-- `repl slot-status`-ek `pg_replication_slots` taulako LSN jatorria irteneten du; `pgoutput` eta TiKVko `ResolvedTs`-en muturretik muturrera denbora-atzerapena zuzenean TiKV/CDC runtimera konektatuta neurtu behar da, eta CLI honek ez du halako konexiorik sortzen.
-- `doctor`-ek PDaren, giltza-espazioaren, Region guztien kopuruaren, Storeen osasun-egoeraren (PDk eskaintzen duen `slow_score` barne) eta PG ataroko iragarritasunaren berri ematen du; taula-mailako Region banaketa eta hot-spot detekzioak PDren estatistika-interfaze gehigarriak behar dituzte.
+- `repl slot-status`-ek `pg_replication_slots` barruko LSN jatorria itzultzen du; `pgoutput`-en eta erreplikazio-mailaren muturretik muturrera denbora-atzerapena zuzenean kontsultatu behar da zerbitzariaren erreplikazio-errendimenduan.
+- `doctor`-ek nodoen irisgarritasuna, TLS negoziaketa eta motorren etengailuen konfigurazioa egiaztatzen ditu; ez du taula-mailako fragmentazio-banaketa-rik ematen.
 
 ## Probak
 
@@ -191,4 +176,4 @@ Proba-estaldura:
 - SQL sortzea, iraupenaren analisia, JSON/CSV formatatzea eta hash bidezko bloke banaketa logika.
 - `pg/net` entzulean oinarritutako PG Wire erantzule simulatzaile arina: testu-argiko eta SCRAM-SHA-256 autentikazioa, `shell -c`, `billing current`, `org create` DDLaren zeharkako egiaztapena eta `42501` zeharkako transmisioa onartzen ditu.
 - `sslmode=allow`-ek, testu-argiko konexioa `28000` erroreagatik baztertzen denean, berriz konektatu eta TLSera igo egiten du; `hash_page` errore bat gertatzen bada ere, konexioa berrerabil daiteke.
-- PD eta PG muturrak simulatzen dira, egiaztatzeko Storea lineaz kanpo edo gainkargatuta dagoenean, Region kopurua falta denean edo behar den TLSa baztertzen denean, `doctor`-ek ez-zero irteera-kode bat itzultzen duen ala ez.
+- PostgreSQL TCP eta `SSLRequest` muturrak simulatzen ditu, ataka ez-iritsgarria denean edo eskatutako TLS ukatzen denean `doctor`-ek zeroz bestelako irteera-kode bat itzultzen duen egiaztatzeko.

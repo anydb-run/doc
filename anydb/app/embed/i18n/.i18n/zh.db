@@ -14020,3 +14020,1299 @@ erKzKfNjVm4PxwY5ORpQPA `new()` `hio::topo::select_core_li(worker_core_cnt + 1, P
 PEcVSZViHDCIrVv44v_j_g `run_topology()` `hio::run_each` ಅನ್ನು ಬಳಸಿ ನಿಜವಾದ `N + 1` ಬೈಂಡ್ ಮಾಡಿದ ಥ್ರೆಡ್‌ಗಳನ್ನು ಪ್ರಾರಂಭಿಸುತ್ತದೆ。ಪ್ರತಿ ಥ್ರೆಡ್ ಒಳಗೆ `pin_verify` ಅನ್ನು ಕರೆಯುತ್ತದೆ。Infra ಕೋರ್ ಎಲ್ಲಾ ಕೆಲಸದ ಕೋರ್‌ಗಳಿಂದ `CoreState` ಅನ್ನು ಸಂಗ್ರಹಿಸುತ್ತದೆ, `ChangeWatcher` ವಿಭಜಿಸಿದ ಸ್ವೀಕಾರ ಎಂಡ್‌ಪಾಯಿಂಟ್‌ಗಳನ್ನು ಸಂಬಂಧಿತ ಕೆಲಸದ ಕೋರ್‌ಗಳಿಗೆ ಹಸ್ತಾಂತರಿಸುತ್ತದೆ, ಬಿಲ್ಲಿಂಗ್ ಸ್ಲೈಸ್‌ಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸುತ್ತದೆ ಮತ್ತು ನಿಜವಾದ ಕ್ಲಸ್ಟರ್‌ನಲ್ಲಿ GC ಸುರಕ್ಷಿತ ಬಿಂದುಗಳನ್ನು ಮುಂದುವರಿಸುತ್ತದೆ。ಪ್ರತಿ ಕೆಲಸದ ಕೋರ್ ತನ್ನದೇ ಎಂಜಿನ್ ಅನ್ನು ನಿರ್ಮಿಸಿ ಕರೆಗಾರ ಒದಗಿಸಿದ ಕೆಲಸದ ಲೂಪ್ ಅನ್ನು ಚಲಾಯಿಸುತ್ತದೆ。
 r39mAk290YusMmgavY2AcA Infra ಕೋರ್ ಕ್ರಮಬದ್ಧ ಡೈರೆಕ್ಟರಿ CDC ಪೈಪ್ಲೈನ್, GC ಸಮನ್ವಯ ಮತ್ತು ಬಿಲ್ಲಿಂಗ್ ಸೆಟಲ್ಮೆಂಟ್ ಅನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ನಿರ್ವಹಿಸುತ್ತದೆ. ಕೆಲಸದ ಕೋರ್ಗಳ ನಡುವೆ ಬರೆಯಬಹುದಾದ ವ್ಯಾಪಾರ ಸ್ಥಿತಿಯನ್ನು ಹಂಚಲಾಗುವುದಿಲ್ಲ. `CdcPipeline` ಸಲ್ಲಿಸಲಾದ ಬದಲಾವಣೆಗಳನ್ನು ಸಂಕುಚಿತ `InvalidationKey` ನಮೂದುಗಳಾಗಿ ಪ್ರಕ್ಷೇಪಿಸುತ್ತದೆ. `ChangeWatcher` ಸಲ್ಲಿಕೆಯ ಕ್ರಮದಲ್ಲಿ ನಮೂದುಗಳನ್ನು ಪ್ರತಿ ಕೆಲಸದ ಕೋರ್ನ ಡೈರೆಕ್ಟರಿ, ಸಂಸ್ಥೆ, AutoID ಮತ್ತು ವಿಭಾಗ ಅಮಾನ್ಯತೆ ಪ್ರೊಸೆಸರ್ಗಳಿಗೆ ವಿತರಿಸುತ್ತದೆ. ಯಾವುದೇ ಕೆಲಸದ ಕೋರ್ನ ರಿಂಗ್ ಕ್ಯೂ ತುಂಬಿದಾಗ, ನವೀಕರಣಗಳನ್ನು ಒಂದೇ ಪೂರ್ಣ ಅಮಾನ್ಯತೆ ಅಧಿಸೂಚನೆಯಾಗಿ ವಿಲೀನಗೊಳಿಸಿ ಚೇತರಿಕೆಯ ನಂತರ ವಿತರಿಸಲಾಗುತ್ತದೆ; ಮೌನವಾಗಿ ಕಳೆದುಹೋಗುವುದಿಲ್ಲ. ಎಂಬೆಡೆಡ್ ಸಿಂಗಲ್-ಥ್ರೆಡ್ ಅಸೆಂಬ್ಲಿ ಮತ್ತು `run_topology` ಅದೇ `ChangeWatcher` ಎಂಡ್ಪಾಯಿಂಟ್ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳುತ್ತವೆ.
 Ijq6s_OjzM8IArlw-veL3w ಸಿಂಗಲ್‌ಟನ್ ಸ್ಲಾಟ್ ಪ್ರಕ್ರಿಯೆ-ಮಟ್ಟದ ಪರಮಾಣು ಫ್ಲ್ಯಾಗ್ ಆಗಿದೆ. ಅದೇ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿ ಎರಡನೇ ಇನ್‌ಸ್ಟಾನ್ಸ್ ರಚಿಸಿದಾಗ `Error::DuplicateInstance` ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಮೊದಲ ಇನ್‌ಸ್ಟಾನ್ಸ್ ಬಿಡುಗಡೆಯಾದ ನಂತರ, ಆ ಫ್ಲ್ಯಾಗ್ ತೆರವುಗೊಳ್ಳುತ್ತದೆ. `shutdown()` ಕಾರ್ಯಗಳನ್ನು ಸ್ವೀಕರಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಿ ಆ ಫ್ಲ್ಯಾಗ್ ಅನ್ನು ಬಿಡುಗಡೆ ಮಾಡುತ್ತದೆ, ಯಾವುದೇ ಉಳಿದ ಹ್ಯಾಂಡಲ್‌ಗಳು ಉಳಿಯುವುದಿಲ್ಲ.
+$MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` 是 AnyDB 嵌入式引擎装配与协议入口包：在 `anydb_runtime`、`anydb_pg_engine` 与 `anydb_pg_server` 之上提供纯静态分派的 `PgModule` 模块注册与 `PgProtocolServer` 协议服务装配，供守护进程 `anydb_srv` 与进程内调用方共用。
+nkfMRxytX6hLMKtV-Ilslw 协议无关的五视图键空间、控制面目录、CDC 失效订阅、计费与 GC 安全点协调由 `anydb_runtime`（`CoreClusterRuntime`、`CoreKeyspaceSet`、`AnyDbConfig`）承接；PostgreSQL 19 引擎上下文、SQL 会话与逻辑复制后端由 `anydb_pg_engine`（`EngineCtx`、`SessionHandle`、`EmbedSqlSession`、`EmbedReplBackend`、`PgOrgAuth`、`KvOpener`、`AnyDbBuilder`、`AnyDbInstance`）承接，存储访问统一经由 `anydb_spi_kv::KvStore` 静态接口对接。
+t42X9vbIVxNxWw4fc4mxcA # 模块与协议装配
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # 核心导出
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`：来自 `anydb_pg_engine` 的 PostgreSQL 协议模块描述，默认端口为 `5432`，键空间后缀为 `"pg"`。
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`：包含 `engine: EngineId`、`default_port: u16` 与 `keyspace_suffix: &'static str`，由 `module_desc::<M>()` 投影并在 `module_li()` 中枚举当前编译启用的模块。
+Fg-jxYorSEwOrL6gusMxsg `module_addr`：基于给定监听地址 `base` 的 IP 与 `EngineModuleDesc::default_port` 生成模块监听地址。
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`：基于 `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` 的静态分派协议服务类型，实现 `anydb_spi_net::ProtocolServerSpi`。
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`：由 `Rc<EngineCtx<B>>`、可选默认租户 `default_org`、`ServerCfg` 与 `NetCfg` 装配 `PgProtocolServer<B, C>`。
+1dUBNePRgrK0FLouaUcvWg `server_module_set`：构造包含 `PgModule` 的编译期静态 `ServerModuleSet`。
+NZhjUOEGQQhdouKPBrMO1w # 特性开关
+L163qJnG5ZaxZODaEjOA5A 当前包仅暴露 PostgreSQL 内建扩展与 ABI 开关（默认启用 `default = ["builtin_all", "pg_abi"]`）：
+Yca5F9F-03gvFixxRefSXA `builtin_all`：同时启用 `pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore`、`pgext`。
+kx91KLIM_UqPm8COtYpoww `pg_abi`：透传启用 `anydb_pg_engine/pg_abi`。
+pDxHIASlsCmPN3UBV5MgPg # 配置与存储架构
+j0WARrkjRaX1odkNl3nZLw 嵌入式与运行时配置 `AnyDbConfig` 由 `anydb_runtime`（及 `anydb_pg_engine` 重导出）定义，覆盖本地数据目录 `data_dir`、多节点对等端点 `peer_endpoint_li`、键空间前缀 `keyspace`、核心规划 `worker_core_cnt` / `pin_cpu_li`、算子内存 `work_mem` 与分页窗口 `paging_min` / `paging_max`、默认超时模板 `default_org_timeout`、AutoID 缓存 `autoid`、`on_conflict_defer_autoid`、TLS 监听策略（`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`）以及计量刷写参数 `usage_flush_interval_ms` / `usage_hourly_retention_day`。
+U6fjvJ_M2mvlJGW3VtF06g 所有键空间视图与事务读写均通过 `anydb_spi_kv::KvStore` 静态泛化接入：
+l55yyRC0L0ei7h2VQdWRGA 生产守护进程中由 `anydb_srv` 通过分片租约与对象存储链路（`ShardMgr` + `KvRpcClient` + `ObjStore`）实现 `KvStore` 适配；
+ri3y_kv_rjGNCOaBDG62gA 测试与嵌入验证中可直接传入实现 `KvStore` 的存储实例（如 `anydb_mock_kv::spi::ScopedMemKvStore`），配合 `EngineCtx::from_backend`、`SessionHandle` 或 `AnyDbBuilder` 构建单核或多核拓扑。
+q3IC8Wq4Usk3INE6NJCydw 关键配置约束：
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` 仅作为 `CREATE ORG` 建租户时的默认模板，默认 `0` 表示不限制；会话有效超时取租户、数据库、角色与会话四层非零配置中的最小值。
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` 默认为 `TlsMode::Disabled`；仅配置证书对 `tls_cert` / `tls_key` 不会自动开启 TLS，`TlsMode::Require` 须同时提供证书与私钥。
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` 须大于等于 `1`，`paging_min` 不得超过 `paging_max`。
+@README.md/ko/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb`는 AnyDB 임베디드 엔진 어셈블리 및 프로토콜 진입점 패키지입니다. `anydb_runtime`, `anydb_pg_engine`, `anydb_pg_server` 위에 순수 정적 디스패치의 `PgModule` 모듈 등록과 `PgProtocolServer` 프로토콜 서비스 어셈블리를 제공하여, 데몬 `anydb_srv`와 프로세스 내 호출자가 공유할 수 있게 합니다.
+nkfMRxytX6hLMKtV-Ilslw 프로토콜과 무관한 5개 뷰 키스페이스, 제어면 카탈로그, CDC 무효화 구독, 과금 및 GC 안전점 조정은 `anydb_runtime`(`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`)이 담당합니다. PostgreSQL 19 엔진 컨텍스트, SQL 세션 및 논리 복제 백엔드는 `anydb_pg_engine`(`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`)이 담당하고, 스토리지 액세스는 모두 `anydb_spi_kv::KvStore` 정적 인터페이스를 통해 연결됩니다.
+t42X9vbIVxNxWw4fc4mxcA # 모듈 및 프로토콜 어셈블리
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # 핵심 내보내기
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: `anydb_pg_engine`에서 온 PostgreSQL 프로토콜 모듈 설명으로, 기본 포트는 `5432`이고 키스페이스 접미사는 `"pg"`입니다.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: `engine: EngineId`, `default_port: u16`, `keyspace_suffix: &'static str`를 포함하며, `module_desc::<M>()`로 투영하고 `module_li()`에서 현재 컴파일로 활성화된 모듈을 열거합니다.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: 주어진 리스닝 주소 `base`의 IP와 `EngineModuleDesc::default_port`를 기반으로 모듈 리스닝 주소를 생성합니다.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` 기반의 정적 디스패치 프로토콜 서비스 타입으로, `anydb_spi_net::ProtocolServerSpi`를 구현합니다.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: `Rc<EngineCtx<B>>`, 선택적 기본 테넌트 `default_org`, `ServerCfg`, `NetCfg`로 `PgProtocolServer<B, C>`를 어셈블리합니다.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: `PgModule`을 포함하는 컴파일 시 정적 `ServerModuleSet`을 구성합니다.
+NZhjUOEGQQhdouKPBrMO1w # 기능 스위치
+L163qJnG5ZaxZODaEjOA5A 현재 패키지는 PostgreSQL 내장 확장 및 ABI 스위치만 노출합니다(기본 활성화 `default = ["builtin_all", "pg_abi"]`).
+Yca5F9F-03gvFixxRefSXA `builtin_all`: `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext`를 동시에 활성화합니다.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: `anydb_pg_engine/pg_abi`를 그대로 전달하여 활성화합니다.
+pDxHIASlsCmPN3UBV5MgPg # 구성 및 스토리지 아키텍처
+j0WARrkjRaX1odkNl3nZLw 임베디드 및 런타임 구성 `AnyDbConfig`는 `anydb_runtime`(및 `anydb_pg_engine` 재내보내기)에서 정의하며, 로컬 데이터 디렉터리 `data_dir`, 다중 노드 피어 엔드포인트 `peer_endpoint_li`, 키스페이스 접두사 `keyspace`, 코어 스케줄링 `worker_core_cnt` / `pin_cpu_li`, 연산자 메모리 `work_mem` 및 페이징 창 `paging_min` / `paging_max`, 기본 타임아웃 템플릿 `default_org_timeout`, AutoID 캐시 `autoid`, `on_conflict_defer_autoid`, TLS 리스닝 정책(`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`), 그리고 계량 플러시 파라미터 `usage_flush_interval_ms` / `usage_hourly_retention_day`를 포함합니다.
+U6fjvJ_M2mvlJGW3VtF06g 모든 키스페이스 뷰와 트랜잭션 읽기/쓰기는 `anydb_spi_kv::KvStore` 정적 제네릭을 통해 연결됩니다:
+l55yyRC0L0ei7h2VQdWRGA 운영 데몬 프로세스에서는 `anydb_srv`가 샤드 리스와 객체 스토리지 링크(`ShardMgr` + `KvRpcClient` + `ObjStore`)를 통해 `KvStore` 어댑터를 구현합니다;
+ri3y_kv_rjGNCOaBDG62gA 테스트 및 임베디드 검증에서는 `KvStore`를 구현한 스토리지 인스턴스(예: `anydb_mock_kv::spi::ScopedMemKvStore`)를 직접 전달하여 `EngineCtx::from_backend`, `SessionHandle` 또는 `AnyDbBuilder`와 함께 단일 코어 또는 다중 코어 토폴로지를 구축할 수 있습니다.
+q3IC8Wq4Usk3INE6NJCydw 주요 구성 제약 사항:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout`는 `CREATE ORG`로 테넌트를 생성할 때의 기본 템플릿으로만 사용되며, 기본값 `0`은 제한 없음을 의미합니다. 세션 유효 타임아웃은 테넌트, 데이터베이스, 역할, 세션 4개 계층의 0이 아닌 구성값 중 가장 작은 값입니다.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode`의 기본값은 `TlsMode::Disabled`입니다. `tls_cert` / `tls_key` 인증서 쌍만 구성해도 TLS가 자동으로 켜지지 않으며, `TlsMode::Require`는 인증서와 개인 키를 모두 제공해야 합니다.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt`는 `1` 이상이어야 하며, `paging_min`은 `paging_max`를 초과할 수 없습니다.
+@README.md/id/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` adalah paket antarmuka perakitan mesin dan protokol tertanam AnyDB: di atas `anydb_runtime`, `anydb_pg_engine`, dan `anydb_pg_server`, paket ini menyediakan pendaftaran modul `PgModule` dengan pengalokasian statis murni serta perakitan layanan protokol `PgProtocolServer`, yang digunakan bersama oleh daemon `anydb_srv` dan pemanggil dalam proses.
+nkfMRxytX6hLMKtV-Ilslw Ruang kunci lima tampilan yang independen dari protokol, katalog bidang kendali, langganan invalidasi CDC, penagihan, dan koordinasi titik aman GC ditangani oleh `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); konteks mesin PostgreSQL 19, sesi SQL, dan backend replikasi logis ditangani oleh `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), dengan akses penyimpanan yang terhubung secara seragam melalui antarmuka statis `anydb_spi_kv::KvStore`.
+t42X9vbIVxNxWw4fc4mxcA # Perakitan modul dan protokol
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Ekspor inti
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: deskripsi modul protokol PostgreSQL dari `anydb_pg_engine`, dengan port default `5432` dan sufiks ruang kunci `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: berisi `engine: EngineId`, `default_port: u16`, dan `keyspace_suffix: &'static str`, diproyeksikan oleh `module_desc::<M>()` dan dienumerasi dalam `module_li()` untuk modul yang diaktifkan pada kompilasi saat ini.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: menghasilkan alamat pendengaran modul berdasarkan IP dari alamat pendengaran `base` yang diberikan dan `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: tipe layanan protokol dengan pengalokasian statis berdasarkan `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, mengimplementasikan `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: merakit `PgProtocolServer<B, C>` dari `Rc<EngineCtx<B>>`, tenant default opsional `default_org`, `ServerCfg`, dan `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: membangun `ServerModuleSet` statis saat kompilasi yang berisi `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Sakelar fitur
+L163qJnG5ZaxZODaEjOA5A Paket ini saat ini hanya mengekspos sakelar ekstensi bawaan PostgreSQL dan ABI (default diaktifkan `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: mengaktifkan sekaligus `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext`.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: meneruskan pengaktifan `anydb_pg_engine/pg_abi`.
+pDxHIASlsCmPN3UBV5MgPg # Arsitektur konfigurasi dan penyimpanan
+j0WARrkjRaX1odkNl3nZLw Konfigurasi tertanam dan runtime `AnyDbConfig` didefinisikan oleh `anydb_runtime` (serta diekspor ulang oleh `anydb_pg_engine`), mencakup direktori data lokal `data_dir`, endpoint peer multi-node `peer_endpoint_li`, prefiks ruang kunci `keyspace`, perencanaan inti `worker_core_cnt` / `pin_cpu_li`, memori operator `work_mem` dan jendela paging `paging_min` / `paging_max`, templat timeout default `default_org_timeout`, cache AutoID `autoid`, `on_conflict_defer_autoid`, kebijakan pendengaran TLS (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`), serta parameter penulisan metrik `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Semua tampilan ruang kunci dan baca-tulis transaksi diakses melalui generalisasi statis `anydb_spi_kv::KvStore`:
+l55yyRC0L0ei7h2VQdWRGA Dalam daemon produksi, adaptasi `KvStore` diimplementasikan oleh `anydb_srv` melalui sewa shard dan jalur penyimpanan objek (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA Dalam pengujian dan verifikasi tertanam, instans penyimpanan yang mengimplementasikan `KvStore` (seperti `anydb_mock_kv::spi::ScopedMemKvStore`) dapat langsung diteruskan, lalu digunakan bersama `EngineCtx::from_backend`, `SessionHandle`, atau `AnyDbBuilder` untuk membangun topologi satu inti atau banyak inti.
+q3IC8Wq4Usk3INE6NJCydw Batasan konfigurasi penting:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` hanya berfungsi sebagai templat default saat membuat tenant dengan `CREATE ORG`, nilai default `0` berarti tidak dibatasi; timeout efektif sesi mengambil nilai terkecil di antara konfigurasi non-nol pada empat lapisan: tenant, database, peran, dan sesi.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` default-nya `TlsMode::Disabled`; mengonfigurasi pasangan sertifikat `tls_cert` / `tls_key` saja tidak akan mengaktifkan TLS secara otomatis, `TlsMode::Require` harus menyediakan sertifikat dan kunci privat sekaligus.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` harus lebih besar dari atau sama dengan `1`, `paging_min` tidak boleh melebihi `paging_max`.
+@README.md/as/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` হৈছে AnyDB এম্বেডেড ইঞ্জিনৰ এছেম্বলি আৰু প্ৰ’ট’ক’ল এণ্ট্ৰি পেকেজ: ই `anydb_runtime`, `anydb_pg_engine` আৰু `anydb_pg_server`-ৰ ওপৰত সম্পূৰ্ণ ষ্টেটিক ডিছ্পেচিংৰ ভিত্তিত `PgModule` মডিউল ৰেজিষ্ট্ৰেচন আৰু `PgProtocolServer` প্ৰ’ট’ক’ল সেৱা এছেম্বলি প্ৰদান কৰে, যিটো ডেমন প্ৰচেছ `anydb_srv` আৰু প্ৰচেছ-অন্তৰ্গত কলাৰ দুয়োপক্ষই যৌথভাৱে ব্যৱহাৰ কৰিব পাৰে।
+nkfMRxytX6hLMKtV-Ilslw প্ৰ’ট’ক’ল-নিৰপেক্ষ পাঁচটা ভিউৰ কী-স্পেচ, কণ্ট্ৰ’ল-প্লেন ডাইৰেক্টৰি, CDC-ৰ বাতিল সাবস্ক্ৰিপচন, বিলিং আৰু GC ছেফটি-পইণ্ট সমন্বয় `anydb_runtime`（`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`）-এ পৰিচালনা কৰে; PostgreSQL 19 ইঞ্জিন কন্টেক্স্ট, SQL ছেশ্যন আৰু লজিকেল ৰেপ্লিকেচন বেকএণ্ড `anydb_pg_engine`（`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`）-এ পৰিচালনা কৰে, আৰু ষ্ট’ৰেজ অ্যাক্সেছ একেবাৰে `anydb_spi_kv::KvStore`-ৰ ষ্টেটিক ইণ্টাৰফেচৰ জৰিয়তে সংযুক্ত কৰা হয়।
+t42X9vbIVxNxWw4fc4mxcA # মডিউল আৰু প্ৰ’ট’ক’ল এছেম্বলি
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # মূল এক্সপ’ৰ্টসমূহ
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: `anydb_pg_engine`-ৰ পৰা পোৱা PostgreSQL প্ৰ’ট’ক’ল মডিউলৰ বিৱৰণ; ডিফ’ল্ট প’ৰ্ট `5432` আৰু কী-স্পেচ ছাফিক্স `"pg"`।
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: ইয়াত `engine: EngineId`, `default_port: u16` আৰু `keyspace_suffix: &'static str` অন্তৰ্ভুক্ত; ইয়াক `module_desc::<M>()`-ৰ জৰিয়তে প্ৰজেক্ট কৰি `module_li()`-ত বৰ্তমান কম্পাইল কৰি সক্ৰিয় কৰা মডিউলসমূহ এনুমেৰেট কৰা হয়।
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: দিয়া লিছেনিং ঠিকনা `base`-ৰ IP আৰু `EngineModuleDesc::default_port`-ৰ ভিত্তিত মডিউলৰ লিছেনিং ঠিকনা সৃষ্টি কৰে।
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`-ৰ ভিত্তিত নিৰ্মিত ষ্টেটিক ডিছ্পেচিং প্ৰ’ট’ক’ল সেৱা টাইপ, যিয়ে `anydb_spi_net::ProtocolServerSpi` বাস্তৱায়ন কৰে।
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: `Rc<EngineCtx<B>>`, অপচনেল ডিফ’ল্ট টেনেণ্ট `default_org`, `ServerCfg` আৰু `NetCfg`-ৰ সহায়ত `PgProtocolServer<B, C>` এছেম্বল কৰে।
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: `PgModule` অন্তৰ্ভুক্ত কৰি কম্পাইল-সময়ৰ ষ্টেটিক `ServerModuleSet` নিৰ্মাণ কৰে।
+NZhjUOEGQQhdouKPBrMO1w # ফিচাৰ সুইচ
+L163qJnG5ZaxZODaEjOA5A বৰ্তমান পেকেজটোৱে কেৱল PostgreSQL-ৰ অন্তৰ্নিহিত এক্সটেণচন আৰু ABI সুইচহে উপলব্ধ কৰায়（ডিফ’ল্টভাৱে `default = ["builtin_all", "pg_abi"]` সক্ৰিয়）:
+Yca5F9F-03gvFixxRefSXA `builtin_all`: `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` আৰু `pgext`—সকলো একেলগে সক্ৰিয় কৰে।
+kx91KLIM_UqPm8COtYpoww `pg_abi`: `anydb_pg_engine/pg_abi`-ক পাৰদৰ্শীভাৱে সক্ৰিয় কৰে।
+pDxHIASlsCmPN3UBV5MgPg # কনফিগাৰেচন আৰু ষ্ট’ৰেজ স্থাপত্য
+j0WARrkjRaX1odkNl3nZLw এম্বেডেড আৰু ৰানটাইম কনফিগাৰেচন `AnyDbConfig` `anydb_runtime`（আৰু `anydb_pg_engine`-ৰ পৰা পুনঃএক্সপ’ৰ্ট কৰা）-এ সংজ্ঞায়িত কৰে; ইয়াত ল’কেল ডেটা ডাইৰেক্টৰি `data_dir`, মাল্টি-ন’ড পিয়াৰ এণ্ডপইণ্ট `peer_endpoint_li`, কী-স্পেচ প্ৰিফিক্স `keyspace`, মূল প্লেনিংৰ `worker_core_cnt` / `pin_cpu_li`, অপাৰেটৰ মেমৰি `work_mem` আৰু পেজিং ৱিণ্ড’ `paging_min` / `paging_max`, ডিফ’ল্ট টাইমআউট টেমপ্লেট `default_org_timeout`, AutoID কেছ `autoid`, `on_conflict_defer_autoid`, TLS লিছেনিং নীতি（`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`）আৰু মেজাৰমেণ্ট ফ্লাছ পেৰামিটাৰ `usage_flush_interval_ms` / `usage_hourly_retention_day` অন্তৰ্ভুক্ত।
+U6fjvJ_M2mvlJGW3VtF06g সকলো কী-স্পেচ ভিউ আৰু ট্ৰেঞ্জেকচনৰ ৰিড-ৰাইট অ্যাক্সেছ `anydb_spi_kv::KvStore`-ৰ ষ্টেটিক জেনেৰিক ইণ্টাৰফেচৰ জৰিয়তে সংযুক্ত কৰা হয়:
+l55yyRC0L0ei7h2VQdWRGA প্ৰডাকচন ডেমন প্ৰচেছত `anydb_srv`-এ শাৰ্ড লিজ আৰু অবজেক্ট ষ্ট’ৰেজ লিংক（`ShardMgr` + `KvRpcClient` + `ObjStore`）ৰ জৰিয়তে `KvStore` এডাপ্টেচন বাস্তৱায়ন কৰে;
+ri3y_kv_rjGNCOaBDG62gA টেষ্টিং আৰু এম্বেডেড ভেৰিফিকেচনত `KvStore` বাস্তৱায়ন কৰা ষ্ট’ৰেজ ইনষ্টেন্স（যেনে `anydb_mock_kv::spi::ScopedMemKvStore`）পোনপটীয়াকৈ পাৰি দি, `EngineCtx::from_backend`, `SessionHandle` বা `AnyDbBuilder`-ৰ সৈতে একক-কোৰ বা মাল্টি-কোৰ টপ’লজি নিৰ্মাণ কৰিব পাৰি।
+q3IC8Wq4Usk3INE6NJCydw মূল কনফিগাৰেচন সীমাবদ্ধতাসমূহ:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` কেৱল `CREATE ORG`-ৰ জৰিয়তে টেনেণ্ট সৃষ্টি কৰাৰ সময়ত ডিফ’ল্ট টেমপ্লেট হিচাপে ব্যৱহৃত হয়; ডিফ’ল্ট `0` অৰ্থ সীমা নথকা। ছেশ্যনৰ কাৰ্যকৰী টাইমআউট টেনেণ্ট, ডেটাবেছ, ৰ’ল আৰু ছেশ্যন—এই চাৰি স্তৰৰ শূন্যেতৰ কনফিগাৰেচনসমূহৰ মাজৰ সৰ্বনিম্ন মান লয়।
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode`-ৰ ডিফ’ল্ট মান `TlsMode::Disabled`; কেৱল সনদৰ বাবে `tls_cert` / `tls_key` কনফিগাৰ কৰিলে TLS স্বয়ংক্ৰিয়ভাৱে সক্ৰিয় নহয়; `TlsMode::Require` ব্যৱহাৰ কৰিবলৈ সনদ আৰু প্ৰাইভেট কী—দুয়োটাই প্ৰদান কৰিব লাগিব।
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt`-ৰ মান `1`-তকৈ কম হ’ব নোৱাৰে, আৰু `paging_min`-এ `paging_max`-ক অতিক্ৰম কৰিব নোৱাৰে।
+@README.md/or/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` ହେଉଛି AnyDB ଏମ୍ବେଡେଡ୍ ଇଞ୍ଜିନ୍ ସଂଯୋଜନ ଓ ପ୍ରୋଟୋକଲ୍ ପ୍ରବେଶ ପ୍ୟାକେଜ୍: ଏହା `anydb_runtime`, `anydb_pg_engine` ଏବଂ `anydb_pg_server` ଉପରେ ଶୁଦ୍ଧ ଷ୍ଟାଟିକ୍ ବଣ୍ଟନ ଆଧାରିତ `PgModule` ମଡ୍ୟୁଲ୍ ପଞ୍ଜୀକରଣ ଓ `PgProtocolServer` ପ୍ରୋଟୋକଲ୍ ସେବା ସଂଯୋଜନ ପ୍ରଦାନ କରେ, ଯାହାକୁ ଡାଏମନ୍ ପ୍ରୋସେସ୍ `anydb_srv` ଏବଂ ପ୍ରୋସେସ୍-ଅଭ୍ୟନ୍ତରୀଣ କଲର୍‌ମାନେ ଉଭୟ ବ୍ୟବହାର କରିପାରନ୍ତି।
+nkfMRxytX6hLMKtV-Ilslw ପ୍ରୋଟୋକଲ୍-ନିରପେକ୍ଷ ପଞ୍ଚ-ଦୃଶ୍ୟ କୀସ୍ପେସ୍, କଣ୍ଟ୍ରୋଲ୍-ପ୍ଲେନ୍ ଡିରେକ୍ଟୋରି, CDC ଅଚଳ ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍, ବିଲିଂ ଏବଂ GC ସେଫ୍‌ପଏଣ୍ଟ ସମନ୍ୱୟ `anydb_runtime`（`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`）ଦ୍ୱାରା ପରିଚାଳିତ ହୁଏ; PostgreSQL 19 ଇଞ୍ଜିନ୍ ପରିପ୍ରେକ୍ଷ୍ୟ, SQL ସେସନ୍ ଏବଂ ଲଜିକାଲ୍ ରେପ୍ଲିକେସନ୍ ବ୍ୟାକଏଣ୍ଡ `anydb_pg_engine`（`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`）ଦ୍ୱାରା ପରିଚାଳିତ ହୁଏ, ଏବଂ ଷ୍ଟୋରେଜ୍ ଆକ୍ସେସ୍ ସମସ୍ତେ `anydb_spi_kv::KvStore` ର ଷ୍ଟାଟିକ୍ ଇଣ୍ଟରଫେସ୍ ମାଧ୍ୟମରେ ଏକୀକୃତ ଭାବେ ସଂଯୋଗିତ ହୁଏ।
+t42X9vbIVxNxWw4fc4mxcA # ମଡ୍ୟୁଲ୍ ଓ ପ୍ରୋଟୋକଲ୍ ସଂଯୋଜନ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # ମୁଖ୍ୟ ଏକ୍ସପୋର୍ଟ୍‌ଗୁଡ଼ିକ
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: `anydb_pg_engine` ରୁ ଆସୁଥିବା PostgreSQL ପ୍ରୋଟୋକଲ୍ ମଡ୍ୟୁଲ୍ ବିବରଣୀ, ଡିଫଲ୍ଟ ପୋର୍ଟ `5432`, କୀସ୍ପେସ୍ ସଫିକ୍ସ `"pg"`।
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: ଏଥିରେ `engine: EngineId`, `default_port: u16` ଏବଂ `keyspace_suffix: &'static str` ରହିଛି; ଏହାକୁ `module_desc::<M>()` ଦ୍ୱାରା ପ୍ରକ୍ଷେପଣ କରାଯାଏ ଏବଂ `module_li()` ରେ ବର୍ତ୍ତମାନ କମ୍ପାଇଲ୍ ସମୟରେ ସକ୍ରିୟ ମଡ୍ୟୁଲ୍‌ଗୁଡ଼ିକୁ ସୂଚୀବଦ୍ଧ କରାଯାଏ।
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: ଦିଆଯାଇଥିବା ଲିସେନ୍ ଠିକଣା `base` ର IP ଏବଂ `EngineModuleDesc::default_port` ଆଧାରରେ ମଡ୍ୟୁଲ୍ ଲିସେନ୍ ଠିକଣା ସୃଷ୍ଟି କରେ।
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` ଆଧାରିତ ଷ୍ଟାଟିକ୍ ବଣ୍ଟନ ପ୍ରୋଟୋକଲ୍ ସେବା ପ୍ରକାର, ଯାହା `anydb_spi_net::ProtocolServerSpi` କୁ କାର୍ଯ୍ୟାନ୍ୱୟନ କରେ।
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: `Rc<EngineCtx<B>>`, ବୈକଳ୍ପିକ ଡିଫଲ୍ଟ ଟେନାଣ୍ଟ `default_org`, `ServerCfg` ଏବଂ `NetCfg` ଦ୍ୱାରା `PgProtocolServer<B, C>` କୁ ସଂଯୋଜନ କରେ।
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: `PgModule` ଧାରଣ କରୁଥିବା କମ୍ପାଇଲ୍-ସମୟର ଷ୍ଟାଟିକ୍ `ServerModuleSet` ଗଠନ କରେ।
+NZhjUOEGQQhdouKPBrMO1w # ଫିଚର୍ ସ୍ୱିଚ୍‌ଗୁଡ଼ିକ
+L163qJnG5ZaxZODaEjOA5A ବର୍ତ୍ତମାନର ପ୍ୟାକେଜ୍ କେବଳ PostgreSQL ଅନ୍ତର୍ନିହିତ ଏକ୍ସଟେନ୍ସନ୍ ଏବଂ ABI ସ୍ୱିଚ୍‌ଗୁଡ଼ିକ ଏକ୍ସପୋଜ୍ କରେ（ଡିଫଲ୍ଟରେ `default = ["builtin_all", "pg_abi"]` ସକ୍ରିୟ）:
+Yca5F9F-03gvFixxRefSXA `builtin_all`: `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext` ସମସ୍ତକୁ ଏକାସାଙ୍ଗେ ସକ୍ରିୟ କରେ।
+kx91KLIM_UqPm8COtYpoww `pg_abi`: `anydb_pg_engine/pg_abi` କୁ ପାରଦର୍ଶୀ ଭାବେ ସକ୍ରିୟ କରେ।
+pDxHIASlsCmPN3UBV5MgPg # କନଫିଗରେସନ୍ ଓ ଷ୍ଟୋରେଜ୍ ସ୍ଥାପତ୍ୟ
+j0WARrkjRaX1odkNl3nZLw ଏମ୍ବେଡେଡ୍ ଓ ରନ୍‌ଟାଇମ୍ କନଫିଗରେସନ୍ `AnyDbConfig` କୁ `anydb_runtime`（ଏବଂ `anydb_pg_engine` ରୁ ପୁନଃ-ଏକ୍ସପୋର୍ଟ୍ କରାଯାଇଛି）ଦ୍ୱାରା ପରିଭାଷିତ କରାଯାଏ, ଏହା ସ୍ଥାନୀୟ ଡାଟା ଡିରେକ୍ଟୋରି `data_dir`, ମଲ୍ଟି-ନୋଡ୍ ପିୟର୍ ଏଣ୍ଡପଏଣ୍ଟ୍ `peer_endpoint_li`, କୀସ୍ପେସ୍ ପ୍ରିଫିକ୍ସ `keyspace`, ମୁଖ୍ୟ ଯୋଜନା `worker_core_cnt` / `pin_cpu_li`, ଅପରେଟର୍ ମେମୋରି `work_mem` ଏବଂ ପେଜିଂ ୱିଣ୍ଡୋ `paging_min` / `paging_max`, ଡିଫଲ୍ଟ ଟାଇମ୍‌ଆଉଟ୍ ଟେମ୍ପ୍ଲେଟ୍ `default_org_timeout`, AutoID କ୍ୟାଶ୍ `autoid`, `on_conflict_defer_autoid`, TLS ଲିସେନ୍ ନୀତି（`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`）ଏବଂ ମେଟ୍ରିକ୍ସ ଫ୍ଲଶ୍ ପାରାମିଟର୍ `usage_flush_interval_ms` / `usage_hourly_retention_day` କୁ ଆବରଣ କରେ।
+U6fjvJ_M2mvlJGW3VtF06g ସମସ୍ତ କୀସ୍ପେସ୍ ଦୃଶ୍ୟ ଏବଂ ଟ୍ରାନ୍ଜାକ୍ସନ୍ ପଢ଼ା-ଲେଖା `anydb_spi_kv::KvStore` ର ଷ୍ଟାଟିକ୍ ଜେନେରିକ୍ ଆକ୍ସେସ୍ ମାଧ୍ୟମରେ ସଂଯୋଗିତ ହୁଏ:
+l55yyRC0L0ei7h2VQdWRGA ଉତ୍ପାଦନ ଡାଏମନ୍ ପ୍ରୋସେସ୍‌ରେ `anydb_srv` ଶାର୍ଡ ଲିଜ୍ ଏବଂ ଅବଜେକ୍ଟ ଷ୍ଟୋରେଜ୍ ଲିଙ୍କ୍（`ShardMgr` + `KvRpcClient` + `ObjStore`）ଦ୍ୱାରା `KvStore` ଅନୁକୂଳନ କାର୍ଯ୍ୟାନ୍ୱୟନ କରେ;
+ri3y_kv_rjGNCOaBDG62gA ଟେଷ୍ଟିଂ ଓ ଏମ୍ବେଡେଡ୍ ସତ୍ୟାପନରେ `KvStore` କୁ କାର୍ଯ୍ୟାନ୍ୱୟନ କରୁଥିବା ଷ୍ଟୋରେଜ୍ ଇନ୍‌ଷ୍ଟାନ୍ସ（ଯେପରିକି `anydb_mock_kv::spi::ScopedMemKvStore`）ସିଧାସଳଖ ପାସ୍ କରାଯାଇପାରେ ଏବଂ `EngineCtx::from_backend`, `SessionHandle` କିମ୍ବା `AnyDbBuilder` ସହିତ ସିଙ୍ଗଲ୍-କୋର୍ କିମ୍ବା ମଲ୍ଟି-କୋର୍ ଟୋପୋଲୋଜି ଗଠନ କରାଯାଇପାରେ।
+q3IC8Wq4Usk3INE6NJCydw ମୁଖ୍ୟ କନଫିଗରେସନ୍ ସୀମାବଦ୍ଧତା:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` କେବଳ `CREATE ORG` ଦ୍ୱାରା ଟେନାଣ୍ଟ ସୃଷ୍ଟି ସମୟରେ ଡିଫଲ୍ଟ ଟେମ୍ପ୍ଲେଟ୍ ଭାବେ କାର୍ଯ୍ୟ କରେ; ଡିଫଲ୍ଟ `0` ର ଅର୍ଥ କୌଣସି ସୀମା ନାହିଁ। ସେସନ୍‌ର ପ୍ରଭାବୀ ଟାଇମ୍‌ଆଉଟ୍ ଟେନାଣ୍ଟ, ଡାଟାବେସ୍, ରୋଲ୍ ଏବଂ ସେସନ୍—ଏହି ଚାରି ସ୍ତରର ଅଶୂନ୍ୟ କନଫିଗରେସନ୍‌ମାନଙ୍କ ମଧ୍ୟରୁ ସର୍ବନିମ୍ନ ମୂଲ୍ୟ ନିଆଯାଏ।
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` ର ଡିଫଲ୍ଟ ମୂଲ୍ୟ `TlsMode::Disabled`। କେବଳ ସର୍ଟିଫିକେଟ୍ ପାଇଁ `tls_cert` / `tls_key` କନଫିଗର୍ କଲେ TLS ସ୍ୱୟଂଚାଳିତ ଭାବେ ସକ୍ରିୟ ହୁଏ ନାହିଁ; `TlsMode::Require` ପାଇଁ ସର୍ଟିଫିକେଟ୍ ଏବଂ ପ୍ରାଇଭେଟ୍ କୀ ଉଭୟ ଦେବାକୁ ପଡ଼ିବ।
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` ଅତିକମ୍‌ରେ `1` ହେବାକୁ ପଡ଼ିବ, ଏବଂ `paging_min` `paging_max` ଠାରୁ ଅଧିକ ହେବାକୁ ପଡ଼ିବ ନାହିଁ।
+@README.md/ne/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` AnyDB एम्बेडेड इन्जिन असेम्ब्ली र प्रोटोकल इनट्री प्याकेज हो: यसले `anydb_runtime`, `anydb_pg_engine` र `anydb_pg_server` माथि शुद्ध स्ट्याटिक डिस्प्याचमा आधारित `PgModule` मोड्युल रजिस्ट्रेसन र `PgProtocolServer` प्रोटोकल सेवा असेम्ब्ली प्रदान गर्छ, जुन डेमन प्रोसेस `anydb_srv` र इन-प्रोसेस कलर दुवैले साझा रूपमा प्रयोग गर्न सक्छन्।
+nkfMRxytX6hLMKtV-Ilslw प्रोटोकल-निरपेक्ष पाँच-दृश्य कुञ्जी-स्पेस, नियन्त्रण-तह क्याटालाग, CDC अमान्यता सदस्यता, मीटरिङ र GC सुरक्षित-बिन्दु समन्वय `anydb_runtime`（`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`）ले सम्हाल्छ; PostgreSQL 19 इन्जिन सन्दर्भ, SQL सत्र र लोजिकल रेप्लिकेसन ब्याकएन्ड `anydb_pg_engine`（`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`）ले सम्हाल्छ, र स्टोरेज पहुँच एकीकृत रूपमा `anydb_spi_kv::KvStore` को स्ट्याटिक इन्टरफेसमार्फत जोडिन्छ।
+t42X9vbIVxNxWw4fc4mxcA # मोड्युल र प्रोटोकल असेम्ब्ली
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # मुख्य निर्यात
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: `anydb_pg_engine` बाट प्राप्त PostgreSQL प्रोटोकल मोड्युल विवरण, डिफल्ट पोर्ट `5432`, कुञ्जी-स्पेस प्रत्यय `"pg"`।
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: यसमा `engine: EngineId`, `default_port: u16` र `keyspace_suffix: &'static str` समावेश छन्; `module_desc::<M>()` द्वारा प्रक्षेपण गरिन्छ र `module_li()` मा हाल कम्पाइल गरी सक्रिय मोड्युलहरू सूचीबद्ध गरिन्छ।
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: दिइएको लिस्निङ ठेगाना `base` को IP र `EngineModuleDesc::default_port` मा आधारित मोड्युल लिस्निङ ठेगाना उत्पन्न गर्छ।
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` मा आधारित स्ट्याटिक डिस्प्याच प्रोटोकल सेवा प्रकार, जुन `anydb_spi_net::ProtocolServerSpi` कार्यान्वयन गर्छ।
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: `Rc<EngineCtx<B>>`, वैकल्पिक डिफल्ट टेनेन्ट `default_org`, `ServerCfg` र `NetCfg` बाट `PgProtocolServer<B, C>` असेम्ब्ली गर्छ।
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: `PgModule` समावेश गर्ने कम्पाइल-टाइम स्ट्याटिक `ServerModuleSet` निर्माण गर्छ।
+NZhjUOEGQQhdouKPBrMO1w # फिचर स्विच
+L163qJnG5ZaxZODaEjOA5A हालको प्याकेजले PostgreSQL इनबिल्ट एक्सटेन्सन र ABI स्विच मात्र सार्वजनिक गर्छ（डिफल्टमा `default = ["builtin_all", "pg_abi"]` सक्रिय हुन्छ）:
+Yca5F9F-03gvFixxRefSXA `builtin_all`: `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext` सबै एकैसाथ सक्रिय गर्छ।
+kx91KLIM_UqPm8COtYpoww `pg_abi`: `anydb_pg_engine/pg_abi` लाई पारदर्शी रूपमा सक्रिय गर्छ।
+pDxHIASlsCmPN3UBV5MgPg # कन्फिगरेसन र स्टोरेज आर्किटेक्चर
+j0WARrkjRaX1odkNl3nZLw एम्बेडेड र रनटाइम कन्फिगरेसन `AnyDbConfig` लाई `anydb_runtime`（तथा `anydb_pg_engine` बाट पुनःनिर्यात）ले परिभाषित गर्छ; यसले स्थानीय डेटा डाइरेक्टरी `data_dir`, मल्टिनोड पेयर इन्डपोइन्ट `peer_endpoint_li`, कुञ्जी-स्पेस प्रिफिक्स `keyspace`, कोर योजना `worker_core_cnt` / `pin_cpu_li`, अपरेटर मेमोरी `work_mem` र पेजिङ विन्डो `paging_min` / `paging_max`, डिफल्ट टाइमआउट टेम्प्लेट `default_org_timeout`, AutoID क्यास `autoid`, `on_conflict_defer_autoid`, TLS लिस्निङ नीति（`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`）तथा मीटरिङ फ्लस प्यारामिटर `usage_flush_interval_ms` / `usage_hourly_retention_day` समेट्छ।
+U6fjvJ_M2mvlJGW3VtF06g सबै कुञ्जी-स्पेस दृश्य र ट्रान्जेक्सनका रिड-राइट सञ्चालनहरू `anydb_spi_kv::KvStore` को स्ट्याटिक जेनेरिक इन्टरफेसमार्फत पहुँच गरिन्छ:
+l55yyRC0L0ei7h2VQdWRGA प्रोडक्सन डेमन प्रोसेसमा `anydb_srv` ले शार्ड लिज र अब्जेक्ट स्टोरेज लिंक（`ShardMgr` + `KvRpcClient` + `ObjStore`）मार्फत `KvStore` एडाप्टेसन कार्यान्वयन गर्छ;
+ri3y_kv_rjGNCOaBDG62gA टेस्ट र एम्बेडेड सत्यापनमा `KvStore` कार्यान्वयन गर्ने स्टोरेज इन्स्ट्यान्स（जस्तै `anydb_mock_kv::spi::ScopedMemKvStore`）सिधै पास गरेर `EngineCtx::from_backend`, `SessionHandle` वा `AnyDbBuilder` सँग सिंगल-कोर वा मल्टिकोर टोपोलोजी निर्माण गर्न सकिन्छ।
+q3IC8Wq4Usk3INE6NJCydw मुख्य कन्फिगरेसन प्रतिबन्ध:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` केवल `CREATE ORG` ले टेनेन्ट बनाउँदा प्रयोग हुने डिफल्ट टेम्प्लेट हो; डिफल्ट `0` को अर्थ कुनै सीमा नहुनु हो। सत्रको प्रभावकारी टाइमआउट टेनेन्ट, डेटाबेस, रोल र सत्रका चार तहका गैर-शून्य कन्फिगरेसनमध्ये सबैभन्दा कम मान लिइन्छ।
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` को डिफल्ट मान `TlsMode::Disabled` हो; केवल प्रमाणपत्र जोडी `tls_cert` / `tls_key` कन्फिगर गर्दा TLS स्वतः सक्रिय हुँदैन, `TlsMode::Require` का लागि प्रमाणपत्र र निजी कुञ्जी दुवै एकैसाथ उपलब्ध गराउनुपर्छ।
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` कम्तीमा `1` हुनुपर्छ, र `paging_min` ले `paging_max` भन्दा बढी हुन सक्दैन।
+@README.md/kn/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` ಎಂಬುದು AnyDB ಎಂಬೆಡೆಡ್ ಎಂಜಿನ್ ಅಸೆಂಬ್ಲಿ ಮತ್ತು ಪ್ರೋಟೋಕಾಲ್ ಎಂಟ್ರಿ ಪ್ಯಾಕೇಜ್ ಆಗಿದೆ: `anydb_runtime`, `anydb_pg_engine` ಮತ್ತು `anydb_pg_server`ಗಳ ಮೇಲೆ ಶುದ್ಧ ಸ್ಥಿರ-ವಿತರಣಾ `PgModule` ಮಾಡ್ಯೂಲ್ ನೋಂದಣಿ ಮತ್ತು `PgProtocolServer` ಪ್ರೋಟೋಕಾಲ್ ಸೇವಾ ಅಸೆಂಬ್ಲಿಯನ್ನು ಒದಗಿಸುತ್ತದೆ, ಡೀಮನ್ `anydb_srv` ಮತ್ತು ಪ್ರಕ್ರಿಯಾ-ಆಂತರಿಕ ಕರೆದಾರರಿಗೆ ಹಂಚಿಕೊಳ್ಳಲು.
+nkfMRxytX6hLMKtV-Ilslw ಪ್ರೋಟೋಕಾಲ್-ನಿರಪೇಕ್ಷ ಐದು-ವ್ಯೂ ಕೀಸ್ಪೇಸ್, ನಿಯಂತ್ರಣ-ಮುಖಪುಟ ನಿರ್ದೇಶನಾವಳಿ, CDC ಅಸಮರ್ಥ-ಸಬ್‌ಸ್ಕ್ರಿಪ್ಷನ್, ಶುಲ್ಕ ಮತ್ತು GC ಸುರಕ್ಷತಾ-ಬಿಂದು ಸಮನ್ವಯವನ್ನು `anydb_runtime`（`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`） ವಹಿಸಿಕೊಳ್ಳುತ್ತದೆ; PostgreSQL 19 ಎಂಜಿನ್ ಸಂದರ್ಭ, SQL ಸೆಷನ್ ಮತ್ತು ಲಾಜಿಕಲ್ ರೆಪ್ಲಿಕೇಶನ್ ಬ್ಯಾಕೆಂಡ್ ಅನ್ನು `anydb_pg_engine`（`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`） ವಹಿಸಿಕೊಳ್ಳುತ್ತದೆ; ಸ್ಟೋರೇಜ್ ಪ್ರವೇಶವನ್ನು ಏಕೀಕೃತವಾಗಿ `anydb_spi_kv::KvStore` ಸ್ಥಿರ ಇಂಟರ್‌ಫೇಸ್ ಮೂಲಕ ಜೋಡಿಸಲಾಗುತ್ತದೆ.
+t42X9vbIVxNxWw4fc4mxcA # ಮಾಡ್ಯೂಲ್ ಮತ್ತು ಪ್ರೋಟೋಕಾಲ್ ಅಸೆಂಬ್ಲಿ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # ಮುಖ್ಯ ರಫ್ತುಗಳು
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: `anydb_pg_engine`ನಿಂದ ಬಂದ PostgreSQL ಪ್ರೋಟೋಕಾಲ್ ಮಾಡ್ಯೂಲ್ ವಿವರಣೆ; ಡೀಫಾಲ್ಟ್ ಪೋರ್ಟ್ `5432`, ಕೀಸ್ಪೇಸ್ ಸಫಿಕ್ಸ್ `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: `engine: EngineId`, `default_port: u16` ಮತ್ತು `keyspace_suffix: &'static str` ಅನ್ನು ಒಳಗೊಂಡಿದ್ದು, `module_desc::<M>()` ಮೂಲಕ ಪ್ರಕ್ಷೇಪಿಸಲಾಗುತ್ತದೆ ಮತ್ತು `module_li()`ನಲ್ಲಿ ಪ್ರಸ್ತುತ ಕಂಪೈಲ್‌ನಲ್ಲಿ ಸಕ್ರಿಯಗೊಳಿಸಲಾದ ಮಾಡ್ಯೂಲ್‌ಗಳನ್ನು ಪಟ್ಟಿಪಡಿಸುತ್ತದೆ.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: ನೀಡಲಾದ ಲಿಸನ್ ವಿಳಾಸ `base`ನ IP ಮತ್ತು `EngineModuleDesc::default_port` ಆಧಾರಿತವಾಗಿ ಮಾಡ್ಯೂಲ್ ಲಿಸನ್ ವಿಳಾಸವನ್ನು ರಚಿಸುತ್ತದೆ.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` ಆಧಾರಿತ ಸ್ಥಿರ-ವಿತರಣಾ ಪ್ರೋಟೋಕಾಲ್ ಸೇವಾ ಪ್ರಕಾರವಾಗಿದ್ದು, `anydb_spi_net::ProtocolServerSpi` ಅನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸುತ್ತದೆ.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: `Rc<EngineCtx<B>>`, ಐಚ್ಛಿಕ ಡೀಫಾಲ್ಟ್ ಟೆನೆಂಟ್ `default_org`, `ServerCfg` ಮತ್ತು `NetCfg`ಗಳಿಂದ `PgProtocolServer<B, C>` ಅನ್ನು ಅಸೆಂಬ್ಲಿ ಮಾಡುತ್ತದೆ.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: `PgModule` ಅನ್ನು ಒಳಗೊಂಡ ಕಂಪೈಲ್-ಸಮಯದ ಸ್ಥಿರ `ServerModuleSet` ಅನ್ನು ನಿರ್ಮಿಸುತ್ತದೆ.
+NZhjUOEGQQhdouKPBrMO1w # ಫೀಚರ್ ಸ್ವಿಚ್‌ಗಳು
+L163qJnG5ZaxZODaEjOA5A ಪ್ರಸ್ತುತ ಪ್ಯಾಕೇಜ್ PostgreSQL ಒಳನಿರ್ಮಿತ ವಿಸ್ತರಣೆಗಳು ಮತ್ತು ABI ಸ್ವಿಚ್‌ಗಳನ್ನು ಮಾತ್ರ ಬಹಿರಂಗಪಡಿಸುತ್ತದೆ（ಡೀಫಾಲ್ಟ್ ಸಕ್ರಿಯಗೊಳಿಸುವಿಕೆ `default = ["builtin_all", "pg_abi"]`）:
+Yca5F9F-03gvFixxRefSXA `builtin_all`: `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext` ಎಲ್ಲವನ್ನೂ ಒಟ್ಟಿಗೆ ಸಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: `anydb_pg_engine/pg_abi` ಅನ್ನು ಪಾರದರ್ಶಕವಾಗಿ ಸಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ.
+pDxHIASlsCmPN3UBV5MgPg # ಕಾನ್ಫಿಗರೇಶನ್ ಮತ್ತು ಸ್ಟೋರೇಜ್ ವಾಸ್ತುಶಿಲ್ಪ
+j0WARrkjRaX1odkNl3nZLw ಎಂಬೆಡೆಡ್ ಮತ್ತು ರನ್‌ಟೈಮ್ ಕಾನ್ಫಿಗರೇಶನ್ `AnyDbConfig` ಅನ್ನು `anydb_runtime`（ಮತ್ತು `anydb_pg_engine` ಮೂಲಕ ಮರು-ರಫ್ತು） ವ್ಯಾಖ್ಯಾನಿಸುತ್ತದೆ; ಇದು ಸ್ಥಳೀಯ ಡೇಟಾ ಡೈರೆಕ್ಟರಿ `data_dir`, ಬಹು-ನೋಡ್ ಪಿಯರ್ ಎಂಡ್‌ಪಾಯಿಂಟ್‌ಗಳು `peer_endpoint_li`, ಕೀಸ್ಪೇಸ್ ಪ್ರೀಫಿಕ್ಸ್ `keyspace`, ಮುಖ್ಯ ಯೋಜನೆ `worker_core_cnt` / `pin_cpu_li`, ಆಪರೇಟರ್ ಮೆಮೊರಿ `work_mem` ಮತ್ತು ಪೇಜಿಂಗ್ ವಿಂಡೋ `paging_min` / `paging_max`, ಡೀಫಾಲ್ಟ್ ಟೈಮ್‌ಔಟ್ ಟೆಂಪ್ಲೇಟ್ `default_org_timeout`, AutoID ಕ್ಯಾಶ್ `autoid`, `on_conflict_defer_autoid`, TLS ಲಿಸನ್ ನೀತಿಗಳು（`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`）ಮತ್ತು ಮಾಪನ-ರೈಟ್ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು `usage_flush_interval_ms` / `usage_hourly_retention_day` ಅನ್ನು ಒಳಗೊಂಡಿದೆ.
+U6fjvJ_M2mvlJGW3VtF06g ಎಲ್ಲಾ ಕೀಸ್ಪೇಸ್ ವ್ಯೂಗಳು ಮತ್ತು ಟ್ರಾನ್ಸಾಕ್ಷನ್ ಓದು-ಬರಹಗಳು `anydb_spi_kv::KvStore` ಸ್ಥಿರ ಜನರಲೈಸ್ಡ್ ಇಂಟರ್‌ಫೇಸ್ ಮೂಲಕ ಪ್ರವೇಶಿಸುತ್ತವೆ:
+l55yyRC0L0ei7h2VQdWRGA ಉತ್ಪಾದನಾ ಡೀಮನ್‌ನಲ್ಲಿ `anydb_srv` ಶಾರ್ಡ್ ಲೀಸ್ ಮತ್ತು ಆಬ್ಜೆಕ್ಟ್ ಸ್ಟೋರೇಜ್ ಲಿಂಕ್（`ShardMgr` + `KvRpcClient` + `ObjStore`）ಮೂಲಕ `KvStore` ಅನ್ನು ಅಡಾಪ್ಟ್ ಮಾಡುತ್ತದೆ;
+ri3y_kv_rjGNCOaBDG62gA ಪರೀಕ್ಷೆ ಮತ್ತು ಎಂಬೆಡೆಡ್ ಪುಷ್ಟೀಕರಣದಲ್ಲಿ `KvStore` ಅನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸುವ ಸ್ಟೋರೇಜ್ ಇನ್‌ಸ್ಟಾನ್ಸ್ ಅನ್ನು（ಉದಾಹರಣೆಗೆ `anydb_mock_kv::spi::ScopedMemKvStore`） ನೇರವಾಗಿ ನೀಡಬಹುದು; ಇದನ್ನು `EngineCtx::from_backend`, `SessionHandle` ಅಥವಾ `AnyDbBuilder` ಜೊತೆಗೆ ಬಳಸಿ ಸಿಂಗಲ್-ಕೋರ್ ಅಥವಾ ಮಲ್ಟಿ-ಕೋರ್ ಟೋಪಾಲಜಿಯನ್ನು ನಿರ್ಮಿಸಬಹುದು.
+q3IC8Wq4Usk3INE6NJCydw ಮುಖ್ಯ ಕಾನ್ಫಿಗರೇಶನ್ ನಿರ್ಬಂಧಗಳು:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` ಅನ್ನು `CREATE ORG` ಮೂಲಕ ಟೆನೆಂಟ್ ಸೃಷ್ಟಿಸುವಾಗ ಡೀಫಾಲ್ಟ್ ಟೆಂಪ್ಲೇಟ್ ಆಗಿ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ; ಡೀಫಾಲ್ಟ್ `0` ಎಂದರೆ ಯಾವುದೇ ಮಿತಿ ಇಲ್ಲ. ಸೆಷನ್‌ನ ವ್ಯಾಪ್ತಿ ಟೈಮ್‌ಔಟ್ ಅನ್ನು ಟೆನೆಂಟ್, ಡೇಟಾಬೇಸ್, ರೋಲ್ ಮತ್ತು ಸೆಷನ್—ಈ ನಾಲ್ಕು ಮಟ್ಟಗಳಲ್ಲಿನ ಶೂನ್ಯವಲ್ಲದ ಕಾನ್ಫಿಗರೇಶನ್‌ಗಳಲ್ಲಿ ಅತ್ಯಂತ ಕಡಿಮೆ ಮೌಲ್ಯವಾಗಿ ತೆಗೆದುಕೊಳ್ಳಲಾಗುತ್ತದೆ.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` ಡೀಫಾಲ್ಟ್‌ನಲ್ಲಿ `TlsMode::Disabled` ಆಗಿರುತ್ತದೆ; `tls_cert` / `tls_key` ಪ್ರಮಾಣಪತ್ರಗಳನ್ನು ಮಾತ್ರ ಕಾನ್ಫಿಗರ್ ಮಾಡಿದರೆ TLS ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸಕ್ರಿಯಗೊಳ್ಳುವುದಿಲ್ಲ; `TlsMode::Require`ಗೆ ಪ್ರಮಾಣಪತ್ರ ಮತ್ತು ಖಾಸಗಿ ಕೀಲಿ ಎರಡೂ ಅಗತ್ಯ.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` ಅನ್ನು `1`ಕ್ಕಿಂತ ಕಡಿಮೆ ಇರಿಸಬಾರದು; `paging_min` ಅನ್ನು `paging_max`ಕ್ಕಿಂತ ಹೆಚ್ಚು ಇರಿಸಬಾರದು.
+@README.md/my/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` သည် AnyDB အတွင်းသွင်းအင်ဂျင် တပ်ဆင်မှုနှင့် ပရိုတိုကောဝင်ပေါက် ပက်ကေ့ဂျ်ဖြစ်သည်။ `anydb_runtime`၊ `anydb_pg_engine` နှင့် `anydb_pg_server` တို့အပေါ် အခြေခံ၍ သန့်စင်သော စတေတစ်ခွဲဝေမှုပုံစံဖြင့် `PgModule` မော်ဂျူးမှတ်ပုံတင်မှုနှင့် `PgProtocolServer` ပရိုတိုကောဝန်ဆောင်မှုတပ်ဆင်မှုတို့ကို ပံ့ပိုးပေးပြီး၊ ဒီမွန်းပရိုဆက် `anydb_srv` နှင့် ပရိုဆက်အတွင်းမှ ခေါ်ဆိုသူများ အတူတကွအသုံးပြုနိုင်သည်။
+nkfMRxytX6hLMKtV-Ilslw ပရိုတိုကောနှင့်မဆိုင်သော မြင်ကွင်းငါးမျိုး ကီးစပေ့စ်၊ ထိန်းချုပ်မှုမျက်နှာပြင် ဒိုင်ရက်တိုရီ၊ CDC အသုံးပြုမှုပျက်သွားသော စာရင်းသွင်းမှုများ၊ ကုန်ကျစရိတ်တွက်ချက်မှုနှင့် GC ဘေးကင်းမှုအမှတ်များ ညှိနှိုင်းမှုတို့ကို `anydb_runtime`（`CoreClusterRuntime`၊ `CoreKeyspaceSet`၊ `AnyDbConfig`）က ဆောင်ရွက်သည်။ PostgreSQL 19 အင်ဂျင် အကြောင်းအရာ၊ SQL ဆက်သွယ်မှုများနှင့် လော့ဂျစ်ကူးယူမှု နောက်ခံပိုင်းတို့ကို `anydb_pg_engine`（`EngineCtx`၊ `SessionHandle`၊ `EmbedSqlSession`၊ `EmbedReplBackend`၊ `PgOrgAuth`၊ `KvOpener`၊ `AnyDbBuilder`၊ `AnyDbInstance`）က ဆောင်ရွက်ပြီး၊ သိုလှောင်မှုဝင်ရောက်မှုများကို `anydb_spi_kv::KvStore` စတေတစ်အင်တာဖေ့စ်မှတစ်ဆင့် တစ်သမတ်တည်း ချိတ်ဆက်သည်။
+t42X9vbIVxNxWw4fc4mxcA # မော်ဂျူးနှင့် ပရိုတိုကောတပ်ဆင်မှု
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # အဓိကတင်ပြထားသော အစိတ်အပိုင်းများ
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`：`anydb_pg_engine` မှ ရရှိသော PostgreSQL ပရိုတိုကော မော်ဂျူးဖော်ပြချက်ဖြစ်ပြီး၊ ပုံမှန်ပေါက်နံပါတ်မှာ `5432` ဖြစ်ကာ ကီးစပေ့စ်နောက်ဆက်တွဲမှာ `"pg"` ဖြစ်သည်။
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`：`engine: EngineId`၊ `default_port: u16` နှင့် `keyspace_suffix: &'static str` တို့ပါဝင်ပြီး၊ `module_desc::<M>()` မှ ပရိုဂျက်ရှင်းပြုလုပ်ကာ `module_li()` တွင် လက်ရှိကွန်ပိုင်းထားသော မော်ဂျူးများကို စာရင်းပြုစုသည်။
+Fg-jxYorSEwOrL6gusMxsg `module_addr`：ပေးထားသော နားထောင်လိပ်စာ `base` နှင့် `EngineModuleDesc::default_port` အပေါ် အခြေခံ၍ မော်ဂျူးနားထောင်လိပ်စာကို ဖန်တီးသည်။
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`：`PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` အပေါ် အခြေခံသော စတေတစ်ခွဲဝေမှု ပရိုတိုကောဝန်ဆောင်မှုအမျိုးအစားဖြစ်ပြီး `anydb_spi_net::ProtocolServerSpi` ကို အကောင်အထည်ဖော်သည်။
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`：`Rc<EngineCtx<B>>`၊ ရွေးချယ်နိုင်သော ပုံမှန်တင်းနန်း `default_org`၊ `ServerCfg` နှင့် `NetCfg` တို့ဖြင့် `PgProtocolServer<B, C>` ကို တပ်ဆင်သည်။
+1dUBNePRgrK0FLouaUcvWg `server_module_set`：`PgModule` ပါဝင်သော ကွန်ပိုင်းချိန်ကာလ စတေတစ် `ServerModuleSet` ကို ဖန်တီးသည်။
+NZhjUOEGQQhdouKPBrMO1w # လုပ်ဆောင်ချက်ဖွင့်/ပိတ်များ
+L163qJnG5ZaxZODaEjOA5A လက်ရှိပက်ကေ့ဂျ်သည် PostgreSQL အတွင်းသွင်း အတိုးချဲ့များနှင့် ABI ဖွင့်/ပိတ်များကိုသာ ဖော်ပြထားသည်（ပုံမှန်အားဖြင့် `default = ["builtin_all", "pg_abi"]` ဖွင့်ထားသည်）：
+Yca5F9F-03gvFixxRefSXA `builtin_all`：`pg_trgm`၊ `pgcrypto`၊ `uuid_ossp`၊ `citext`၊ `unaccent`၊ `fuzzystrmatch`၊ `pgvector`၊ `hstore` နှင့် `pgext` တို့ကို တစ်ပြိုင်နက် ဖွင့်ပေးသည်။
+kx91KLIM_UqPm8COtYpoww `pg_abi`：`anydb_pg_engine/pg_abi` ကို တိုက်ရိုက်ဖွင့်ပေးသည်။
+pDxHIASlsCmPN3UBV5MgPg # ကိန်းရှင်နှင့် သိုလှောင်မှုဖွဲ့စည်းပုံ
+j0WARrkjRaX1odkNl3nZLw အတွင်းသွင်းနှင့် အလုပ်လုပ်ချိန် ကိန်းရှင် `AnyDbConfig` ကို `anydb_runtime`（နှင့် `anydb_pg_engine` မှ ပြန်လည်တင်ပြထားသည်）က သတ်မှတ်ပြီး၊ ဒေသဆိုင်ရာ ဒေတာဒိုင်ရက်တိုရီ `data_dir`၊ နိုဒ်များစွာအကြား ညီမျှဆက်သွယ်မှုအဆုံး `peer_endpoint_li`၊ ကီးစပေ့စ်ရှေ့ဆက်တွဲ `keyspace`၊ အဓိကစီမံခန့်ခွဲမှု `worker_core_cnt` / `pin_cpu_li`၊ အော်ပရေတာမော်မိုရီ `work_mem` နှင့် စာမျက်နှာခွဲမှု ဝင်းဒိုး `paging_min` / `paging_max`၊ ပုံမှန်အချိန်ကြာမြင့်မှု စံနမူနာ `default_org_timeout`၊ AutoID ကက်ရှ် `autoid`၊ `on_conflict_defer_autoid`၊ TLS နားထောင်မှုမူဝါဒ（`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`）နှင့် တိုင်းတာမှုရေးသားမှု ပါရာမီတာများ `usage_flush_interval_ms` / `usage_hourly_retention_day` တို့ကို ဖုံးကွယ်ထားသည်။
+U6fjvJ_M2mvlJGW3VtF06g ကီးစပေ့စ် မြင်ကွင်းအားလုံးနှင့် ဂရိတ်စာရင်း ဖတ်ရေးမှုများကို `anydb_spi_kv::KvStore` စတေတစ်ဂျီနရစ်မှတစ်ဆင့် ဝင်ရောက်သည်：
+l55yyRC0L0ei7h2VQdWRGA ထုတ်လုပ်မှုဒီမွန်းပရိုဆက်တွင် `anydb_srv` က ဖွဲ့ခွဲမှုငှားခံမှုများနှင့် အရာဝတ္ထုသိုလှောင်မှုလမ်းကြောင်း（`ShardMgr` + `KvRpcClient` + `ObjStore`）မှတစ်ဆင့် `KvStore` ကို လိုက်ဖက်ညှိသည်။
+ri3y_kv_rjGNCOaBDG62gA စမ်းသပ်မှုနှင့် အတွင်းသွင်းအတည်ပြုမှုများတွင် `KvStore` ကို အကောင်အထည်ဖော်ထားသော သိုလှောင်မှုအစီအစဉ်（ဥပမာ `anydb_mock_kv::spi::ScopedMemKvStore`）ကို တိုက်ရိုက်ထည့်သွင်းနိုင်ပြီး၊ `EngineCtx::from_backend`၊ `SessionHandle` သို့မဟုတ် `AnyDbBuilder` တို့နှင့် ပေါင်းစပ်၍ တစ်ကိုယ်ရည် သို့မဟုတ် ကိုယ်ရည်များပါဝင်သော တိုပိုလိုဂျီကို တည်ဆောက်နိုင်သည်။
+q3IC8Wq4Usk3INE6NJCydw အဓိကကိန်းရှင် ကန့်သတ်ချက်များ：
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` သည် `CREATE ORG` ဖြင့် တင်းနန်းတည်ဆောက်သည့်အခါ ပုံမှန်စံနမူနာအဖြစ်သာ အသုံးပြုပြီး၊ ပုံမှန်တန်ဖိုး `0` သည် ကန့်သတ်မှုမရှိကြောင်း ဖော်ပြသည်။ ဆက်သွယ်မှု၏ အသက်ရှည်ကာလအတွက် အချိန်ကြာမြင့်မှုမှာ တင်းနန်း၊ ဒေတာဘေ့စ်၊ အခန်းကဏ္ဍနှင့် ဆက်သွယ်မှုဟူ၍ အဆင့်လေးဆင့်ရှိသော သုညမဟုတ်သည့် ကိန်းရှင်များအနက် အနည်းဆုံးတန်ဖိုးကို ရွေးချယ်သည်။
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` ၏ ပုံမှန်တန်ဖိုးမှာ `TlsMode::Disabled` ဖြစ်သည်။ `tls_cert` / `tls_key` တို့ကိုသာ ကိန်းရှင်ထားခြင်းဖြင့် TLS ကို အလိုအလျောက်မဖွင့်ပေးဘဲ၊ `TlsMode::Require` အတွက်မူ သက်သေခံလက်မှတ်နှင့် ကိုယ်ရေးသော့ချက်တို့ နှစ်မျိုးစလုံး ပေးထားရမည်။
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` သည် `1` ထက် မနည်းရပြီး၊ `paging_min` သည် `paging_max` ထက် မကျော်လွန်ရ။
+@README.md/ml/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` എന്നത് AnyDB എംബെഡഡ് എഞ്ചിൻ അസംബ്ലിയും പ്രോട്ടോക്കോൾ എൻട്രി പോയിന്റും നൽകുന്ന പാക്കേജാണ്: `anydb_runtime`, `anydb_pg_engine`, `anydb_pg_server` എന്നിവയുടെ അടിസ്ഥാനത്തിൽ, `anydb_srv` ഡീമൺ പ്രോസസ്സും പ്രോസസ്സിനുള്ളിലെ കോൾ ചെയ്യുന്നവരും പങ്കിടുന്നതിനായി ശുദ്ധമായ സ്റ്റാറ്റിക് ഡിസ്പാച്ച് ഉപയോഗിച്ചുള്ള `PgModule` മോഡ്യൂൾ രജിസ്ട്രേഷനും `PgProtocolServer` പ്രോട്ടോക്കോൾ സേവന അസംബ്ലിയും ഇത് നൽകുന്നു.
+nkfMRxytX6hLMKtV-Ilslw പ്രോട്ടോക്കോൾ-സ്വതന്ത്രമായ അഞ്ച്-വ്യൂ കീസ്പേസ്, കൺട്രോൾ-പ്ലെയിൻ ഡയറക്ടറി, CDC അസാധുവായ സബ്സ്ക്രിപ്ഷനുകൾ, ബില്ലിങ്, GC സേഫ്റ്റി പോയിന്റ് കോർഡിനേഷൻ എന്നിവ `anydb_runtime`（`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`） ഏറ്റെടുക്കുന്നു; PostgreSQL 19 എഞ്ചിൻ കോൺടെക്സ്റ്റ്, SQL സെഷനുകൾ, ലോജിക്കൽ റെപ്ലിക്കേഷൻ ബാക്കൻഡ് എന്നിവ `anydb_pg_engine`（`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`） ഏറ്റെടുക്കുന്നു; സ്റ്റോറേജ് ആക്സസ് എല്ലാം ഏകീകൃതമായി `anydb_spi_kv::KvStore` സ്റ്റാറ്റിക് ഇന്റർഫേസിലൂടെ കണക്റ്റ് ചെയ്യുന്നു.
+t42X9vbIVxNxWw4fc4mxcA # മോഡ്യൂളുകളുടെയും പ്രോട്ടോക്കോളുകളുടെയും അസംബ്ലി
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # കോർ എക്സ്പോർട്ടുകൾ
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: `anydb_pg_engine`-ൽ നിന്നുള്ള PostgreSQL പ്രോട്ടോക്കോൾ മോഡ്യൂൾ വിവരണം; ഡിഫോൾട്ട് പോർട്ട് `5432` ആണ്, കീസ്പേസ് സഫിക്സ് `"pg"` ആണ്.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: `engine: EngineId`, `default_port: u16`, `keyspace_suffix: &'static str` എന്നിവ ഉൾക്കൊള്ളുന്നത്; `module_desc::<M>()` ഉപയോഗിച്ച് പ്രൊജക്റ്റ് ചെയ്ത് `module_li()`-യിൽ നിലവിൽ കമ്പൈൽ ചെയ്ത് സജീവമായ മോഡ്യൂളുകൾ എന്യുമറേറ്റ് ചെയ്യുന്നു.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: നൽകിയിരിക്കുന്ന ലിസൺ അഡ്രസ് `base`-ന്റെ അടിസ്ഥാനത്തിൽ IP-യും `EngineModuleDesc::default_port` ഉപയോഗിച്ചും മോഡ്യൂൾ ലിസൺ അഡ്രസ് സൃഷ്ടിക്കുന്നു.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`-നെ അടിസ്ഥാനമാക്കിയുള്ള സ്റ്റാറ്റിക് ഡിസ്പാച്ച് പ്രോട്ടോക്കോൾ സേവന ടൈപ്പ്; `anydb_spi_net::ProtocolServerSpi` നടപ്പിലാക്കുന്നു.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: `Rc<EngineCtx<B>>`, ഐച്ഛിക ഡിഫോൾട്ട് ടെനന്റ് `default_org`, `ServerCfg`, `NetCfg` എന്നിവ ഉപയോഗിച്ച് `PgProtocolServer<B, C>` അസംബ്ലി ചെയ്യുന്നു.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: `PgModule` ഉൾക്കൊള്ളുന്ന കമ്പൈൽ-ടൈം സ്റ്റാറ്റിക് `ServerModuleSet` നിർമ്മിക്കുന്നു.
+NZhjUOEGQQhdouKPBrMO1w # ഫീച്ചർ സ്വിച്ചുകൾ
+L163qJnG5ZaxZODaEjOA5A നിലവിലെ പാക്കേജ് PostgreSQL ഇൻബിൽട്ട് എക്സ്റ്റൻഷനുകളുടെയും ABI സ്വിച്ചുകളുടെയും ഫീച്ചറുകൾ മാത്രമാണ് എക്സ്പോർട്ട് ചെയ്യുന്നത്（ഡിഫോൾട്ടായി `default = ["builtin_all", "pg_abi"]` സജീവമാണ്）:
+Yca5F9F-03gvFixxRefSXA `builtin_all`: `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext` എന്നിവ ഒരുമിച്ച് സജീവമാക്കുന്നു.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: `anydb_pg_engine/pg_abi` പാസ്-ത്രൂ ആയി സജീവമാക്കുന്നു.
+pDxHIASlsCmPN3UBV5MgPg # കോൺഫിഗറേഷനും സ്റ്റോറേജ് ആർക്കിടെക്ചറും
+j0WARrkjRaX1odkNl3nZLw എംബെഡഡ്- റൺടൈം കോൺഫിഗറേഷനായ `AnyDbConfig` `anydb_runtime`（അതുപോലെ `anydb_pg_engine`-ൽ നിന്ന് റീഎക്സ്പോർട്ട് ചെയ്യുന്നു） നിർവചിക്കുന്നു; ഇത് ലോക്കൽ ഡാറ്റാ ഡയറക്ടറി `data_dir`, മൾട്ടി-നോഡ് പിയർ എൻഡ്പോയിന്റുകൾ `peer_endpoint_li`, കീസ്പേസ് പ്രീഫിക്സ് `keyspace`, കോർ പ്ലാനിങ് `worker_core_cnt` / `pin_cpu_li`, ഓപ്പറേറ്റർ മെമ്മറി `work_mem`, പേജിങ് വിൻഡോകൾ `paging_min` / `paging_max`, ഡിഫോൾട്ട് ടൈംഔട്ട് ടെംപ്ലേറ്റ് `default_org_timeout`, AutoID കാഷ് `autoid`, `on_conflict_defer_autoid`, TLS ലിസൺ പോളിസികൾ（`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`）, കൂടാതെ ഉപയോഗം ഫ്ലഷ് ചെയ്യുന്നതിനുള്ള പാരാമീറ്ററുകളായ `usage_flush_interval_ms` / `usage_hourly_retention_day` എന്നിവ ഉൾപ്പെടുന്നു.
+U6fjvJ_M2mvlJGW3VtF06g എല്ലാ കീസ്പേസ് വ്യൂകളും ട്രാൻസാക്ഷൻ റീഡ്/റൈറ്റുകളും `anydb_spi_kv::KvStore` സ്റ്റാറ്റിക് ജനറിക് ഇന്റർഫേസിലൂടെ ആക്സസ് ചെയ്യുന്നു:
+l55yyRC0L0ei7h2VQdWRGA പ്രൊഡക്ഷൻ ഡീമൺ പ്രോസസ്സിൽ `anydb_srv` ഷാർഡ് ലീസുകളും ഓബ്ജക്റ്റ് സ്റ്റോറേജ് ലിങ്കുകളും（`ShardMgr` + `KvRpcClient` + `ObjStore`） ഉപയോഗിച്ച് `KvStore` അഡാപ്റ്റേഷൻ നടപ്പിലാക്കുന്നു;
+ri3y_kv_rjGNCOaBDG62gA ടെസ്റ്റിങ്ങിലും എംബെഡഡ് വെരിഫിക്കേഷനിലും `KvStore` നടപ്പിലാക്കുന്ന സ്റ്റോറേജ് ഇൻസ്റ്റൻസുകളെ（ഉദാഹരണത്തിന് `anydb_mock_kv::spi::ScopedMemKvStore`） നേരിട്ട് നൽകാം; `EngineCtx::from_backend`, `SessionHandle`, അല്ലെങ്കിൽ `AnyDbBuilder` എന്നിവയോടൊപ്പം സിംഗിൾ-കോർ അല്ലെങ്കിൽ മൾട്ടി-കോർ ടോപ്പോളജികൾ നിർമ്മിക്കാം.
+q3IC8Wq4Usk3INE6NJCydw പ്രധാന കോൺഫിഗറേഷൻ നിയന്ത്രണങ്ങൾ:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` `CREATE ORG` ഉപയോഗിച്ച് ടെനന്റ് സൃഷ്ടിക്കുമ്പോഴുള്ള ഡിഫോൾട്ട് ടെംപ്ലേറ്റായി മാത്രമാണ് പ്രവർത്തിക്കുന്നത്; ഡിഫോൾട്ട് മൂല്യം `0` ആണെങ്കിൽ പരിധിയില്ലെന്നാണ് അർഥം. സെഷന്റെ സജീവ ടൈംഔട്ട് ടെനന്റ്, ഡാറ്റാബേസ്, റോൾ, സെഷൻ എന്നീ നാല് നിലകളിലെ ശൂന്യമല്ലാത്ത കോൺഫിഗറേഷനുകളിൽ ഏറ്റവും കുറഞ്ഞതാണ്.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode`-ന്റെ ഡിഫോൾട്ട് മൂല്യം `TlsMode::Disabled` ആണ്; `tls_cert` / `tls_key` എന്നിവ മാത്രം കോൺഫിഗർ ചെയ്താൽ TLS സ്വയം സജീവമാകില്ല; `TlsMode::Require` ഉപയോഗിക്കാൻ സർട്ടിഫിക്കറ്റും പ്രൈവറ്റ് കീയും ഒരുമിച്ച് നൽകണം.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` `1`-ൽ കുറയാത്തതായിരിക്കണം; `paging_min`, `paging_max`-നെക്കാൾ കൂടാൻ പാടില്ല.
+@README.md/ug/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` بولسا AnyDB قىستۇرۇلما ماتورىنى قۇراشتۇرۇش ۋە پروتوكول كىرىش نۇقتىسى باكىتى: `anydb_runtime`، `anydb_pg_engine` ۋە `anydb_pg_server` نىڭ ئاساسىدا پۈتۈنلەي سىتاتىك تەقسىملەنگەن `PgModule` مودۇلىنى تىزىمغا ئالدۇرۇش ۋە `PgProtocolServer` پروتوكول مۇلازىمىتىنى قۇراشتۇرۇش مۇلازىمىتى بىلەن تەمىنلەيدۇ؛ بۇ مۇلازىمەت `anydb_srv` ساقلىغۇچ جەريانى ۋە جەريان ئىچىدىكى چاقىرغۇچىلار تەرىپىدىن ئورتاق ئىشلىتىلىدۇ.
+nkfMRxytX6hLMKtV-Ilslw پروتوكولدىن مۇستەقىل بەش كۆرۈنۈش ئاچقۇچ بوشلۇقى، كونترول يۈزى كاتالوگى، CDC نىڭ كۈچسىزلىنىش ئەگىشىشى، ھەق ئېلىش ۋە GC بىخەتەرلىك نۇقتىلىرىنىڭ ماسلاشتۇرۇلۇشىنى `anydb_runtime`（`CoreClusterRuntime`، `CoreKeyspaceSet`، `AnyDbConfig`） ئۈستىگە ئالىدۇ؛ PostgreSQL 19 ماتور مەزمۇنى، SQL سۇھبىتى ۋە لوگىكىلىق كۆپەيتىش ئارقا ئۇلىنىشىنى `anydb_pg_engine`（`EngineCtx`، `SessionHandle`، `EmbedSqlSession`، `EmbedReplBackend`، `PgOrgAuth`، `KvOpener`، `AnyDbBuilder`، `AnyDbInstance`） ئۈستىگە ئالىدۇ؛ ساقلاشقا كىرىش بولسا بىرلىكتە `anydb_spi_kv::KvStore` نىڭ سىتاتىك ئارايۈزى ئارقىلىق ئۇلىنىدۇ.
+t42X9vbIVxNxWw4fc4mxcA # مودۇل ۋە پروتوكول قۇراشتۇرۇش
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # ئاساسلىق ئېكسپورتلار
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: `anydb_pg_engine` دىن كەلگەن PostgreSQL پروتوكول مودۇلى تەسۋىرى؛ كۆڭۈلدىكى پورت `5432`، ئاچقۇچ بوشلۇقى سۇفيكسى `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: `engine: EngineId`، `default_port: u16` ۋە `keyspace_suffix: &'static str` نى ئۆز ئىچىگە ئالىدۇ؛ `module_desc::<M>()` ئارقىلىق پرويېكسىيە قىلىنىپ، `module_li()` دا ھازىر كومپىلياتسىيە قىلىنغان ۋە قوزغىتىلغان مودۇللار تىزىملىنىدۇ.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: بەلگىلەنگەن ئاڭلاش ئادرېسى `base` نىڭ IP سى ۋە `EngineModuleDesc::default_port` ئاساسىدا مودۇلنىڭ ئاڭلاش ئادرېسىنى ھاسىل قىلىدۇ.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` غا ئاساسلانغان سىتاتىك تەقسىملەنگەن پروتوكول مۇلازىمىتى تىپى بولۇپ، `anydb_spi_net::ProtocolServerSpi` نى ئەمەلگە ئاشۇرىدۇ.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: `Rc<EngineCtx<B>>`، تاللاشلىق كۆڭۈلدىكى ئىجارەدار `default_org`، `ServerCfg` ۋە `NetCfg` ئارقىلىق `PgProtocolServer<B, C>` نى قۇراشتۇرىدۇ.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: `PgModule` نى ئۆز ئىچىگە ئالغان كومپىلياتسىيە ۋاقتىدىكى سىتاتىك `ServerModuleSet` نى قۇرىدۇ.
+NZhjUOEGQQhdouKPBrMO1w # ئالاھىدىلىك قوشۇقلىرى
+L163qJnG5ZaxZODaEjOA5A ھازىرقى باك پەقەت PostgreSQL نىڭ ئىچكى كېڭەيتىلمىلىرى ۋە ABI قوشۇقلىرىنىلا ئوتتۇرىغا قويىدۇ（كۆڭۈلدىكى قوزغىتىلغانلار `default = ["builtin_all", "pg_abi"]`）:
+Yca5F9F-03gvFixxRefSXA `builtin_all`: `pg_trgm`، `pgcrypto`، `uuid_ossp`، `citext`، `unaccent`، `fuzzystrmatch`، `pgvector`، `hstore` ۋە `pgext` نى بىرلا ۋاقىتتا قوزغىتىدۇ.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: `anydb_pg_engine/pg_abi` نى بىۋاسىتە قوزغىتىدۇ.
+pDxHIASlsCmPN3UBV5MgPg # تەڭشەك ۋە ساقلاش قۇرۇلمىسى
+j0WARrkjRaX1odkNl3nZLw قىستۇرۇلما ۋە يۈرۈش ۋاقتى تەڭشەكلىرىدىكى `AnyDbConfig` نى `anydb_runtime`（شۇنداقلا `anydb_pg_engine` ئارقىلىق قايتا ئېكسپورت قىلىنىدۇ） بەلگىلەيدۇ؛ بۇ يەرلىك سانلىق مەلۇمات قىسقۇچى `data_dir`، كۆپ تۈگۈنلۈك تەڭداش ئۇلىنىش نۇقتىلىرى `peer_endpoint_li`، ئاچقۇچ بوشلۇقى ئالدىقى `keyspace`، ئاساسىي پىلانلاش `worker_core_cnt` / `pin_cpu_li`، ئوپېراتور ئىچكى سىغىمى `work_mem` ۋە بەت بۆلۈش دېرىزىسى `paging_min` / `paging_max`، كۆڭۈلدىكى ۋاقىت توشۇش قېلىپى `default_org_timeout`، AutoID كېشىسى `autoid`، `on_conflict_defer_autoid`، TLS ئاڭلاش سىياسىتى（`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`） ۋە مىقدار ھېسابلاشنى يېڭىلاش پارامېتىرلىرى `usage_flush_interval_ms` / `usage_hourly_retention_day` نى قاپلايدۇ.
+U6fjvJ_M2mvlJGW3VtF06g بارلىق ئاچقۇچ بوشلۇقى كۆرۈنۈشلىرى ۋە مەمۇراتىۋ ئوقۇش-يېزىش ھەرىكەتلىرى `anydb_spi_kv::KvStore` نىڭ سىتاتىك گېنېرىك ئۇلىنىشى ئارقىلىق ئېلىنىدۇ:
+l55yyRC0L0ei7h2VQdWRGA ئىشلەپچىقىرىش ساقلىغۇچ جەريانىدا `anydb_srv` پارچە ئىجارە مۇساپىسى ۋە ئوبيېكت ساقلاش زەنجىرى（`ShardMgr` + `KvRpcClient` + `ObjStore`） ئارقىلىق `KvStore` نى ماسلاشتۇرىدۇ؛
+ri3y_kv_rjGNCOaBDG62gA سىناق ۋە قىستۇرۇلما دەلىللەش جەريانىدا `KvStore` نى ئەمەلگە ئاشۇرىدىغان ساقلاش ئەندىزىسىنى（مەسىلەن `anydb_mock_kv::spi::ScopedMemKvStore`） بىۋاسىتە كىرگۈزۈپ، `EngineCtx::from_backend`، `SessionHandle` ياكى `AnyDbBuilder` بىلەن بىر يادرو ياكى كۆپ يادرو توپولوگىيەسى قۇرغىلى بولىدۇ.
+q3IC8Wq4Usk3INE6NJCydw مۇھىم تەڭشەك چەكلىمىلىرى:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` پەقەت `CREATE ORG` ئارقىلىق ئىجارەدار قۇرغاندا كۆڭۈلدىكى قېلىپ بولۇپ ھېسابلىنىدۇ؛ كۆڭۈلدىكى `0` چەكلىمە يوقلۇقىنى بىلدۈرىدۇ. سۇھبەتنىڭ ئەمەلىي ۋاقىت توشۇشى ئىجارەدار، ئۇچۇر ئامبىرى، رول ۋە سۇھبەت قاتلىمىدىكى نۆل بولمىغان تەڭشەكلەرنىڭ ئەڭ كىچىكىدىن ئېلىنىدۇ.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` نىڭ كۆڭۈلدىكى قىممىتى `TlsMode::Disabled`؛ پەقەت گۇۋاھنامە جۈپى `tls_cert` / `tls_key` نى تەڭشەش TLS نى ئاپتوماتىك قوزغىتمىدى، `TlsMode::Require` بولسا گۇۋاھنامە ۋە شەخسىي ئاچقۇچنىڭ ھەر ئىككىسىنى تەمىنلەشنى تەلەپ قىلىدۇ.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` چوقۇم `1` دىن كەم بولماسلىقى، `paging_min` بولسا `paging_max` دىن ئېشىپ كەتمەسلىكى كېرەك.
+@README.md/ms/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` ialah pakej pemasangan enjin terbenam AnyDB dan titik masuk protokol: di atas `anydb_runtime`, `anydb_pg_engine` dan `anydb_pg_server`, ia menyediakan pendaftaran modul `PgModule` dengan peruntukan statik tulen serta pemasangan perkhidmatan protokol `PgProtocolServer`, untuk dikongsi oleh proses daemon `anydb_srv` dan pemanggil dalam proses.
+nkfMRxytX6hLMKtV-Ilslw Ruang kunci lima paparan bebas protokol, direktori muka kawalan, langganan CDC yang gagal, pengebilan dan penyelarasan titik selamat GC diuruskan oleh `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); konteks enjin PostgreSQL 19, sesi SQL dan bahagian belakang replikasi logik diuruskan oleh `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), manakala akses storan disepadukan secara seragam melalui antara muka statik `anydb_spi_kv::KvStore`.
+t42X9vbIVxNxWw4fc4mxcA # Pemasangan modul dan protokol
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Eksport teras
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: deskripsi modul protokol PostgreSQL daripada `anydb_pg_engine`, dengan port lalai `5432` dan akhiran ruang kunci `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: mengandungi `engine: EngineId`, `default_port: u16` dan `keyspace_suffix: &'static str`; ia diproyeksikan oleh `module_desc::<M>()` dan disenaraikan dalam `module_li()` untuk modul yang diaktifkan semasa kompilasi.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: menjana alamat pendengaran modul berdasarkan IP alamat pendengaran asas `base` yang diberikan dan `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: jenis perkhidmatan protokol dengan peruntukan statik berasaskan `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, yang melaksanakan `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: memasang `PgProtocolServer<B, C>` menggunakan `Rc<EngineCtx<B>>`, tenant lalai pilihan `default_org`, `ServerCfg` dan `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: membina `ServerModuleSet` statik semasa kompilasi yang mengandungi `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Suis ciri
+L163qJnG5ZaxZODaEjOA5A Pakej ini pada masa ini hanya mendedahkan suis sambungan terbina dalam PostgreSQL dan ABI (lalai diaktifkan `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: mengaktifkan `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` dan `pgext` secara serentak.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: mengaktifkan `anydb_pg_engine/pg_abi` secara telus.
+pDxHIASlsCmPN3UBV5MgPg # Seni bina konfigurasi dan storan
+j0WARrkjRaX1odkNl3nZLw Konfigurasi terbenam dan masa jalan `AnyDbConfig` ditakrifkan oleh `anydb_runtime` (dan dieksport semula oleh `anydb_pg_engine`), meliputi direktori data tempatan `data_dir`, titik akhir rakan ke rakan berbilang nod `peer_endpoint_li`, awalan ruang kunci `keyspace`, perancangan teras `worker_core_cnt` / `pin_cpu_li`, memori pengendali `work_mem` dan tetingkap paginasi `paging_min` / `paging_max`, templat tamat masa lalai `default_org_timeout`, cache AutoID `autoid`, `on_conflict_defer_autoid`, polisi pendengaran TLS (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`), serta parameter penulisan semula penggunaan `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Semua paparan ruang kunci dan bacaan/tulisan transaksi diakses secara statik dan generik melalui `anydb_spi_kv::KvStore`:
+l55yyRC0L0ei7h2VQdWRGA Dalam proses daemon pengeluaran, `anydb_srv` melaksanakan penyesuaian `KvStore` melalui pajakan serpihan dan pautan storan objek (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA Dalam ujian dan pengesahan terbenam, instans storan yang melaksanakan `KvStore` (seperti `anydb_mock_kv::spi::ScopedMemKvStore`) boleh disuntik secara terus, dan digabungkan dengan `EngineCtx::from_backend`, `SessionHandle` atau `AnyDbBuilder` untuk membina topologi teras tunggal atau berbilang teras.
+q3IC8Wq4Usk3INE6NJCydw Kekangan konfigurasi utama:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` hanya berfungsi sebagai templat lalai semasa mencipta tenant dengan `CREATE ORG`; nilai lalai `0` bermakna tiada had; tamat masa sah sesi mengambil nilai terkecil antara konfigurasi bukan sifar pada empat peringkat: tenant, pangkalan data, peranan dan sesi.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` secara lalai ialah `TlsMode::Disabled`; hanya mengkonfigurasi pasangan sijil melalui `tls_cert` / `tls_key` tidak akan mengaktifkan TLS secara automatik, manakala `TlsMode::Require` memerlukan sijil dan kunci peribadi serentak.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` mestilah lebih besar daripada atau sama dengan `1`, dan `paging_min` tidak boleh melebihi `paging_max`.
+@README.md/uz/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` — AnyDB joylashtirilgan dvigatelini yig‘ish va protokollar kirish nuqtasi paketi: u `anydb_runtime`, `anydb_pg_engine` va `anydb_pg_server` ustida sof statik taqsimlangan `PgModule` modullarini ro‘yxatga olish hamda `PgProtocolServer` protokoli xizmatlarini yig‘ishni taqdim etadi; undan `anydb_srv` demoni va jarayon ichidagi chaqiruvchilar birgalikda foydalanadi.
+nkfMRxytX6hLMKtV-Ilslw Protokoldan mustaqil besh ko‘rinishli kalitlar makoni, boshqaruv sirtkatalogi, CDC bekor qilingan obunalari, hisob-kitob va GC xavfsizlik nuqtalarini muvofiqlashtirish `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`) tomonidan ta’minlanadi; PostgreSQL 19 dvigatel konteksti, SQL sessiyalari va mantiqiy replikatsiya backendlari `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`) tomonidan ta’minlanadi, saqlashga kirish esa yagona tarzda `anydb_spi_kv::KvStore` statik interfeysi orqali ulanadi.
+t42X9vbIVxNxWw4fc4mxcA # Modullar va protokollarni yig‘ish
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Asosiy eksportlar
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: `anydb_pg_engine` dan olingan PostgreSQL protokoli moduli tavsifi; standart port — `5432`, kalitlar makoni suffiksi — `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: `engine: EngineId`, `default_port: u16` va `keyspace_suffix: &'static str` ni o‘z ichiga oladi; u `module_desc::<M>()` orqali proyeksiyalanadi va `module_li()` da joriy kompilyatsiyada yoqilgan modullar ro‘yxatga olinadi.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: berilgan tinglov manzili `base` ning IP manzili va `EngineModuleDesc::default_port` asosida modulning tinglov manzilini hosil qiladi.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` ga asoslangan statik taqsimlangan protokol xizmati turi bo‘lib, `anydb_spi_net::ProtocolServerSpi` ni amalga oshiradi.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: `Rc<EngineCtx<B>>`, ixtiyoriy standart tenant `default_org`, `ServerCfg` va `NetCfg` yordamida `PgProtocolServer<B, C>` ni yig‘adi.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: `PgModule` ni o‘z ichiga olgan kompilyatsiya paytidagi statik `ServerModuleSet` ni tuzadi.
+NZhjUOEGQQhdouKPBrMO1w # Xususiyatlar kalitlari
+L163qJnG5ZaxZODaEjOA5A Joriy paket faqat PostgreSQL ichki kengaytmalari va ABI kalitlarini taqdim etadi (standart ravishda `default = ["builtin_all", "pg_abi"]` yoqilgan):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext` kengaytmalarini birgalikda yoqadi.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: `anydb_pg_engine/pg_abi` ni o‘tkazib yoqadi.
+pDxHIASlsCmPN3UBV5MgPg # Konfiguratsiya va saqlash arxitekturasi
+j0WARrkjRaX1odkNl3nZLw Joylashtirilgan va ish vaqti konfiguratsiyasi `AnyDbConfig` `anydb_runtime` (shuningdek, `anydb_pg_engine` tomonidan qayta eksport qilinadi) tomonidan aniqlanadi; u mahalliy ma’lumotlar katalogi `data_dir`, ko‘p tugunli tengdoshlar uchun endpointlar `peer_endpoint_li`, kalitlar makoni prefiksi `keyspace`, asosiy rejalashtirish `worker_core_cnt` / `pin_cpu_li`, operator xotirasi `work_mem` va sahifalash oynalari `paging_min` / `paging_max`, standart kechikish shabloni `default_org_timeout`, AutoID keshi `autoid`, `on_conflict_defer_autoid`, TLS tinglov strategiyasi (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`), shuningdek, hisob-kitob ma’lumotlarini yozish parametrlari `usage_flush_interval_ms` / `usage_hourly_retention_day` ni qamrab oladi.
+U6fjvJ_M2mvlJGW3VtF06g Barcha kalitlar makoni ko‘rinishlari va tranzaksiyali o‘qish-yozish operatsiyalari `anydb_spi_kv::KvStore` statik umumlashtirish orqali ulanadi:
+l55yyRC0L0ei7h2VQdWRGA Ishlab chiqarish demonida `anydb_srv` fragmentlar ijarasi va obyekt saqlash tarmog‘i (`ShardMgr` + `KvRpcClient` + `ObjStore`) orqali `KvStore` moslashtiruvchini amalga oshiradi;
+ri3y_kv_rjGNCOaBDG62gA Sinov va joylashtirilgan tekshiruvlarda `KvStore` ni amalga oshiruvchi saqlash instansini (masalan, `anydb_mock_kv::spi::ScopedMemKvStore`) bevosita uzatish mumkin; u `EngineCtx::from_backend`, `SessionHandle` yoki `AnyDbBuilder` bilan birga bir yadroli yoki ko‘p yadroli topologiya qurish uchun ishlatiladi.
+q3IC8Wq4Usk3INE6NJCydw Muhim konfiguratsiya cheklovlari:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` faqat `CREATE ORG` orqali tenant yaratishda standart shablon sifatida ishlatiladi, standart qiymat `0` cheklov yo‘qligini bildiradi; sessiyaning amaldagi kechikish vaqti tenant, ma’lumotlar bazasi, rol va sessiya — to‘rt darajadagi nolga teng bo‘lmagan konfiguratsiyalarning eng kichik qiymatini oladi.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` standart ravishda `TlsMode::Disabled` bo‘ladi; faqat `tls_cert` / `tls_key` sertifikat juftligini sozlash TLS ni avtomatik yoqmaydi, `TlsMode::Require` uchun sertifikat va shaxsiy kalit birgalikda taqdim etilishi shart.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` `1` dan katta yoki teng bo‘lishi, `paging_min` esa `paging_max` dan oshmasligi kerak.
+@README.md/en/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` is the assembly and protocol entry package for the AnyDB embedded engine: it provides purely statically dispatched `PgModule` module registration and `PgProtocolServer` protocol service assembly on top of `anydb_runtime`, `anydb_pg_engine`, and `anydb_pg_server`, shared between the `anydb_srv` daemon and in-process callers.
+nkfMRxytX6hLMKtV-Ilslw Protocol-agnostic five-view keyspaces, control-plane directories, CDC invalidation subscriptions, billing, and GC safety-point coordination are handled by `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); PostgreSQL 19 engine contexts, SQL sessions, and logical replication backends are handled by `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), with all storage access uniformly connected through the static `anydb_spi_kv::KvStore` interface.
+t42X9vbIVxNxWw4fc4mxcA # Module and Protocol Assembly
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Core Exports
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: a PostgreSQL protocol module descriptor from `anydb_pg_engine`, with a default port of `5432` and a keyspace suffix of `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: contains `engine: EngineId`, `default_port: u16`, and `keyspace_suffix: &'static str`; projected by `module_desc::<M>()` and enumerated in `module_li()` for modules enabled in the current compilation.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: generates a module listening address from the IP of a given base listening address `base` and `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: a statically dispatched protocol service type built on `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, implementing `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: assembles a `PgProtocolServer<B, C>` from an `Rc<EngineCtx<B>>`, an optional default tenant `default_org`, a `ServerCfg`, and a `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: constructs a compile-time static `ServerModuleSet` containing `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Feature Toggles
+L163qJnG5ZaxZODaEjOA5A This package currently exposes only PostgreSQL built-in extension and ABI toggles (enabled by default: `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: enables `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, and `pgext` simultaneously.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: forwards the enablement of `anydb_pg_engine/pg_abi`.
+pDxHIASlsCmPN3UBV5MgPg # Configuration and Storage Architecture
+j0WARrkjRaX1odkNl3nZLw The embedded and runtime configuration `AnyDbConfig` is defined by `anydb_runtime` (and re-exported by `anydb_pg_engine`), covering the local data directory `data_dir`, multi-node peer endpoints `peer_endpoint_li`, keyspace prefix `keyspace`, core scheduling `worker_core_cnt` / `pin_cpu_li`, operator memory `work_mem` and paging window `paging_min` / `paging_max`, default timeout template `default_org_timeout`, AutoID cache `autoid`, `on_conflict_defer_autoid`, TLS listening policies (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`), and usage-flushing parameters `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g All keyspace views and transactional reads/writes are accessed through the static generic `anydb_spi_kv::KvStore` interface:
+l55yyRC0L0ei7h2VQdWRGA In the production daemon, `anydb_srv` implements the `KvStore` adapter via the shard-lease and object-storage chain (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA In testing and embedded validation, you can directly pass a storage instance implementing `KvStore` (e.g. `anydb_mock_kv::spi::ScopedMemKvStore`) and combine it with `EngineCtx::from_backend`, `SessionHandle`, or `AnyDbBuilder` to build single-core or multi-core topologies.
+q3IC8Wq4Usk3INE6NJCydw Key configuration constraints:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` serves only as the default template when creating a tenant via `CREATE ORG`; a default value of `0` means no limit. The effective session timeout is the minimum of the non-zero values across the tenant, database, role, and session levels.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` defaults to `TlsMode::Disabled`; configuring only the certificate pair `tls_cert` / `tls_key` does not automatically enable TLS. `TlsMode::Require` requires both a certificate and a private key.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` must be greater than or equal to `1`, and `paging_min` must not exceed `paging_max`.
+@README.md/nl/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` is het assemblage- en protocol-entrypointpakket van de AnyDB-embedded engine: bovenop `anydb_runtime`, `anydb_pg_engine` en `anydb_pg_server` biedt het puur statisch gedispatchte `PgModule`-moduleregistratie en `PgProtocolServer`-protocolserviceassemblage, gedeeld door de daemon `anydb_srv` en in-procesaanroepers.
+nkfMRxytX6hLMKtV-Ilslw De protocolonafhankelijke keyspaces met vijf views, de control-plane-directory, CDC-invalidatiemeldingen, facturering en de coördinatie van GC-beveiligingspunten worden afgehandeld door `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); de PostgreSQL 19-enginecontext, SQL-sessies en de back-end voor logische replicatie worden afgehandeld door `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), waarbij de opslagttoegang uniform via de statische interface `anydb_spi_kv::KvStore` wordt gekoppeld.
+t42X9vbIVxNxWw4fc4mxcA # Module- en protocolassemblage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Kernexporten
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: de PostgreSQL-protocolmodulebeschrijving afkomstig van `anydb_pg_engine`, met standaardpoort `5432` en keyspace-suffix `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: bevat `engine: EngineId`, `default_port: u16` en `keyspace_suffix: &'static str`, geprojecteerd via `module_desc::<M>()` en opgesomd in `module_li()` voor de tijdens compilatie ingeschakelde modules.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: genereert het luisteradres van de module op basis van het IP-adres van het opgegeven luisteradres `base` en `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: een statisch gedispatcht protocoldiensttype gebaseerd op `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, dat `anydb_spi_net::ProtocolServerSpi` implementeert.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: assembleert `PgProtocolServer<B, C>` op basis van `Rc<EngineCtx<B>>`, een optionele standaardtenant `default_org`, `ServerCfg` en `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: construeert een compileertijdstatische `ServerModuleSet` die `PgModule` bevat.
+NZhjUOEGQQhdouKPBrMO1w # Kenmerkschakelaars
+L163qJnG5ZaxZODaEjOA5A Het huidige pakket exposeert alleen ingebouwde PostgreSQL-extensies en ABI-schakelaars (standaard ingeschakeld: `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: schakelt tegelijkertijd `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` en `pgext` in.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: schakelt `anydb_pg_engine/pg_abi` transparant door.
+pDxHIASlsCmPN3UBV5MgPg # Configuratie- en opslagarchitectuur
+j0WARrkjRaX1odkNl3nZLw De embedded- en runtimeconfiguratie `AnyDbConfig` wordt gedefinieerd door `anydb_runtime` (en opnieuw geëxporteerd door `anydb_pg_engine`) en dekt de lokale datadirectory `data_dir`, de peer-endpoints voor meerdere nodes `peer_endpoint_li`, de keyspace-prefix `keyspace`, de kernplanning `worker_core_cnt` / `pin_cpu_li`, het operatorgeheugen `work_mem` en de pagineringvensters `paging_min` / `paging_max`, de standaardtime-outtemplate `default_org_timeout`, de AutoID-cache `autoid`, `on_conflict_defer_autoid`, het TLS-luisterbeleid (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) en de parameters voor het wegschrijven van metingen `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Alle keyspaces-views en transactielees- en schrijfoperaties worden via de statisch gegenereerde interface `anydb_spi_kv::KvStore` aangesloten:
+l55yyRC0L0ei7h2VQdWRGA In productie-demons wordt `KvStore` door `anydb_srv` geïmplementeerd via shard-huurcontracten en objectopslagkoppelingen (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA Voor tests en embedded-verificatie kan direct een opslaginstantie die `KvStore` implementeert worden meegegeven (zoals `anydb_mock_kv::spi::ScopedMemKvStore`), in combinatie met `EngineCtx::from_backend`, `SessionHandle` of `AnyDbBuilder` om een single-core- of multi-core-topologie op te bouwen.
+q3IC8Wq4Usk3INE6NJCydw Belangrijke configuratiebeperkingen:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` dient uitsluitend als standaardtemplate bij het aanmaken van een tenant met `CREATE ORG`; een waarde van `0` betekent standaard geen beperking. De effectieve time-out van een sessie is de kleinste van de niet-nulwaarden op het niveau van tenant, database, rol en sessie.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` is standaard `TlsMode::Disabled`; alleen het configureren van het certificatenpaar `tls_cert` / `tls_key` schakelt TLS niet automatisch in, en voor `TlsMode::Require` moeten zowel het certificaat als de privésleutel worden opgegeven.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` moet groter zijn dan of gelijk aan `1`, en `paging_min` mag niet groter zijn dan `paging_max`.
+@README.md/tr/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb`, AnyDB gömülü motoru montajı ve protokol giriş paketidir: `anydb_runtime`, `anydb_pg_engine` ve `anydb_pg_server` katmanları üzerinde yalnızca statik dağıtımlı `PgModule` modül kaydı ile `PgProtocolServer` protokol hizmeti montajı sağlar; bu hizmetler `anydb_srv` arka plan işlemi ve işlem içi çağırıcılar tarafından ortaklaşa kullanılır.
+nkfMRxytX6hLMKtV-Ilslw Protokolden bağımsız beş görünümlü anahtar uzayı, kontrol düzlemi dizini, CDC geçersiz abonelikleri, ücretlendirme ve GC güvenlik noktası koordinasyonu `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`) tarafından üstlenilir; PostgreSQL 19 motoru bağlamı, SQL oturumları ve mantıksal replikasyon arka uçları ise `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`) tarafından yönetilir; depolama erişimi ise tek tip olarak `anydb_spi_kv::KvStore` statik arayüzü üzerinden bağlanır.
+t42X9vbIVxNxWw4fc4mxcA # Modül ve protokol montajı
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Çekirdek dışa aktarımlar
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: `anydb_pg_engine` modülünden gelen PostgreSQL protokol modülü tanımıdır; varsayılan portu `5432`, anahtar uzayı soneki ise `"pg"` şeklindedir.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: `engine: EngineId`, `default_port: u16` ve `keyspace_suffix: &'static str` alanlarını içerir; `module_desc::<M>()` aracılığıyla yansıtılır ve `module_li()` içinde derleme sırasında etkinleştirilmiş modüller listelenir.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: Verilen dinleme adresi `base` üzerindeki IP ve `EngineModuleDesc::default_port` değerine dayanarak modül dinleme adresini oluşturur.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` temelinde statik dağıtımlı bir protokol hizmeti türüdür ve `anydb_spi_net::ProtocolServerSpi` arayüzünü uygular.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: `Rc<EngineCtx<B>>`, isteğe bağlı varsayılan kiracı `default_org`, `ServerCfg` ve `NetCfg` üzerinden `PgProtocolServer<B, C>` örneğini kurar.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: `PgModule` içeren, derleme zamanı statik bir `ServerModuleSet` oluşturur.
+NZhjUOEGQQhdouKPBrMO1w # Özellik anahtarları
+L163qJnG5ZaxZODaEjOA5A Bu paket yalnızca PostgreSQL yerleşik uzantılarını ve ABI anahtarlarını sunar (varsayılan olarak `default = ["builtin_all", "pg_abi"]` etkinleştirilmiştir):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext` uzantılarının tümünü aynı anda etkinleştirir.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: `anydb_pg_engine/pg_abi` özelliğinin doğrudan etkinleştirilmesini sağlar.
+pDxHIASlsCmPN3UBV5MgPg # Yapılandırma ve depolama mimarisi
+j0WARrkjRaX1odkNl3nZLw Gömülü ve çalışma zamanı yapılandırması olan `AnyDbConfig`, `anydb_runtime` (ve `anydb_pg_engine` tarafından yeniden dışa aktarılarak) tarafından tanımlanır; yerel veri dizini `data_dir`, çok düğümlü eş uç noktalar `peer_endpoint_li`, anahtar uzayı ön eki `keyspace`, çekirdek planlama `worker_core_cnt` / `pin_cpu_li`, operatör belleği `work_mem` ve sayfalama pencereleri `paging_min` / `paging_max`, varsayılan zaman aşımı şablonu `default_org_timeout`, AutoID önbelleği `autoid`, `on_conflict_defer_autoid`, TLS dinleme politikası (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) ile kullanım ölçümü yazma parametreleri `usage_flush_interval_ms` / `usage_hourly_retention_day` alanlarını kapsar.
+U6fjvJ_M2mvlJGW3VtF06g Tüm anahtar uzayı görünümleri ve işlem okuma/yazma işlemleri `anydb_spi_kv::KvStore` statik genelleştirmesi üzerinden bağlanır:
+l55yyRC0L0ei7h2VQdWRGA Üretim arka plan işleminde `anydb_srv`, parçalama kiralama ve nesne depolama zinciri (`ShardMgr` + `KvRpcClient` + `ObjStore`) üzerinden `KvStore` uyarlamasını gerçekleştirir;
+ri3y_kv_rjGNCOaBDG62gA Test ve gömülü doğrulamada `KvStore` arayüzünü uygulayan bir depolama örneği (örneğin `anydb_mock_kv::spi::ScopedMemKvStore`) doğrudan aktarılabilir; bu örnek `EngineCtx::from_backend`, `SessionHandle` veya `AnyDbBuilder` ile birlikte tek çekirdekli veya çok çekirdekli topolojiler oluşturmak için kullanılabilir.
+q3IC8Wq4Usk3INE6NJCydw Önemli yapılandırma kısıtlamaları:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` yalnızca `CREATE ORG` ile kiracı oluşturulurken varsayılan şablon olarak kullanılır; varsayılan `0` sınırsız olduğunu belirtir; oturumun geçerli zaman aşımı süresi ise kiracı, veritabanı, rol ve oturum olmak üzere dört katmandaki sıfır olmayan yapılandırmaların en küçüğü olarak alınır.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` varsayılan olarak `TlsMode::Disabled` değerindedir; yalnızca `tls_cert` / `tls_key` sertifika çiftinin yapılandırılması TLS'i otomatik olarak açmaz; `TlsMode::Require` için hem sertifika hem de özel anahtar birlikte sağlanmalıdır.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` değeri `1` veya daha büyük olmalıdır; `paging_min` değeri `paging_max` değerini aşamaz.
+@README.md/ru/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` — это пакет для сборки встроенного движка AnyDB и входа в протокол: на базе `anydb_runtime`, `anydb_pg_engine` и `anydb_pg_server` он обеспечивает регистрацию модулей `PgModule` со статическим распределением и сборку сервисов протокола `PgProtocolServer`, совместно используемых демоном `anydb_srv` и вызывающими сторонами внутри процесса.
+nkfMRxytX6hLMKtV-Ilslw Независимое от протокола пространство ключей с пятью представлениями, каталог плоскости управления, отписки по CDC при сбоях, учёт и координация точек безопасности GC реализованы в `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); контекст движка PostgreSQL 19, SQL-сессии и бэкенд логической репликации — в `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), а доступ к хранилищу единообразно подключается через статический интерфейс `anydb_spi_kv::KvStore`.
+t42X9vbIVxNxWw4fc4mxcA # Сборка модулей и протоколов
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Основные экспорты
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: описание модуля протокола PostgreSQL из `anydb_pg_engine`; порт по умолчанию — `5432`, суффикс пространства ключей — `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: содержит `engine: EngineId`, `default_port: u16` и `keyspace_suffix: &'static str`; проецируется через `module_desc::<M>()` и перечисляется в `module_li()` для модулей, включённых в текущую сборку.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: формирует адрес прослушивания модуля на основе IP заданного адреса прослушивания `base` и `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: тип статически распределяемого сервиса протокола на базе `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, реализующий `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: собирает `PgProtocolServer<B, C>` из `Rc<EngineCtx<B>>`, опционального арендатора по умолчанию `default_org`, `ServerCfg` и `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: создаёт статический на этапе компиляции `ServerModuleSet`, содержащий `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Переключатели возможностей
+L163qJnG5ZaxZODaEjOA5A В настоящее время пакет предоставляет только встроенные расширения PostgreSQL и переключатели ABI (по умолчанию включены `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: одновременно включает `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext`.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: передаёт включение `anydb_pg_engine/pg_abi` дальше.
+pDxHIASlsCmPN3UBV5MgPg # Конфигурация и архитектура хранилища
+j0WARrkjRaX1odkNl3nZLw Конфигурация для встроенного режима и среды выполнения `AnyDbConfig` определяется в `anydb_runtime` (и повторно экспортируется из `anydb_pg_engine`); она охватывает локальный каталог данных `data_dir`, списки одноранговых точек входа для нескольких узлов `peer_endpoint_li`, префикс пространства ключей `keyspace`, планирование ядер `worker_core_cnt` / `pin_cpu_li`, память для операторов `work_mem`, окна пагинации `paging_min` / `paging_max`, шаблон таймаута по умолчанию `default_org_timeout`, кэш AutoID `autoid`, `on_conflict_defer_autoid`, политику TLS-прослушивания (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`), а также параметры сброса метрик `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Все представления пространств ключей и операции чтения/записи в транзакциях подключаются через обобщённый статический интерфейс `anydb_spi_kv::KvStore`:
+l55yyRC0L0ei7h2VQdWRGA в производном демоне `anydb_srv` адаптация `KvStore` реализуется через аренду фрагментов и цепочку объектного хранилища (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA при тестировании и проверке встроенной версии можно напрямую передавать экземпляры хранилища, реализующие `KvStore` (например, `anydb_mock_kv::spi::ScopedMemKvStore`), и с помощью `EngineCtx::from_backend`, `SessionHandle` или `AnyDbBuilder` строить одноядерную или многоядерную топологию.
+q3IC8Wq4Usk3INE6NJCydw Ключевые ограничения конфигурации:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` служит лишь шаблоном по умолчанию при создании арендатора через `CREATE ORG`; значение `0` по умолчанию означает отсутствие ограничений. Действительный таймаут сессии определяется как минимальное ненулевое значение из четырёх уровней: арендатор, база данных, роль и сессия.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` по умолчанию равен `TlsMode::Disabled`; указание только сертификатов `tls_cert` / `tls_key` не включает TLS автоматически. Для `TlsMode::Require` необходимо одновременно предоставить сертификат и приватный ключ.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` должно быть не меньше `1`, а `paging_min` не может превышать `paging_max`.
+@README.md/vi/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` là gói lắp ráp công cụ nhúng AnyDB và điểm vào giao thức: trên nền `anydb_runtime`, `anydb_pg_engine` và `anydb_pg_server`, gói này cung cấp đăng ký mô-đun `PgModule` và lắp ráp dịch vụ giao thức `PgProtocolServer` với cơ chế phân bổ hoàn toàn tĩnh, để tiến trình nền `anydb_srv` và các bên gọi trong cùng tiến trình cùng sử dụng.
+nkfMRxytX6hLMKtV-Ilslw Không gian khóa năm chế độ xem độc lập với giao thức, thư mục mặt phẳng điều khiển, hủy đăng ký CDC, tính phí và điều phối điểm an toàn GC được đảm nhận bởi `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); ngữ cảnh công cụ PostgreSQL 19, phiên SQL và hậu trường sao chép logic được đảm nhận bởi `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), còn truy cập lưu trữ thống nhất được kết nối qua giao diện tĩnh `anydb_spi_kv::KvStore`.
+t42X9vbIVxNxWw4fc4mxcA # Lắp ráp mô-đun và giao thức
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Các xuất cốt lõi
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: mô tả mô-đun giao thức PostgreSQL từ `anydb_pg_engine`, cổng mặc định là `5432`, hậu tố không gian khóa là `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: chứa `engine: EngineId`, `default_port: u16` và `keyspace_suffix: &'static str`, được chiếu từ `module_desc::<M>()` và liệt kê trong `module_li()` các mô-đun được bật trong lần biên dịch hiện tại.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: tạo địa chỉ lắng nghe của mô-đun dựa trên IP của địa chỉ lắng nghe cơ sở `base` đã cho và `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: kiểu dịch vụ giao thức phân bổ tĩnh dựa trên `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, triển khai `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: lắp ráp `PgProtocolServer<B, C>` từ `Rc<EngineCtx<B>>`, tenant mặc định tùy chọn `default_org`, `ServerCfg` và `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: xây dựng `ServerModuleSet` tĩnh tại thời điểm biên dịch chứa `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Các công tắc tính năng
+L163qJnG5ZaxZODaEjOA5A Gói hiện tại chỉ cung cấp các công tắc mở rộng tích hợp sẵn và ABI của PostgreSQL (mặc định bật `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: đồng thời bật `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext`.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: truyền thẳng để bật `anydb_pg_engine/pg_abi`.
+pDxHIASlsCmPN3UBV5MgPg # Cấu hình và kiến trúc lưu trữ
+j0WARrkjRaX1odkNl3nZLw Cấu hình nhúng và thời gian chạy `AnyDbConfig` được định nghĩa bởi `anydb_runtime` (và được xuất lại từ `anydb_pg_engine`), bao gồm thư mục dữ liệu cục bộ `data_dir`, các điểm cuối ngang hàng đa nút `peer_endpoint_li`, tiền tố không gian khóa `keyspace`, quy hoạch cốt lõi `worker_core_cnt` / `pin_cpu_li`, bộ nhớ toán tử `work_mem` và cửa sổ phân trang `paging_min` / `paging_max`, mẫu thời gian chờ mặc định `default_org_timeout`, bộ đệm AutoID `autoid`, `on_conflict_defer_autoid`, chính sách lắng nghe TLS (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) cùng các tham số ghi đo lường `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Mọi chế độ xem không gian khóa và hoạt động đọc/ghi giao dịch đều được truy cập qua giao diện tổng quát tĩnh `anydb_spi_kv::KvStore`:
+l55yyRC0L0ei7h2VQdWRGA Trong tiến trình nền sản xuất, `anydb_srv` triển khai bộ thích ứng `KvStore` thông qua hợp đồng thuê phân mảnh và liên kết lưu trữ đối tượng (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA Trong kiểm thử và xác minh nhúng, có thể truyền trực tiếp các thực thể lưu trữ triển khai `KvStore` (chẳng hạn `anydb_mock_kv::spi::ScopedMemKvStore`), kết hợp với `EngineCtx::from_backend`, `SessionHandle` hoặc `AnyDbBuilder` để xây dựng cấu trúc đơn nhân hoặc đa nhân.
+q3IC8Wq4Usk3INE6NJCydw Các ràng buộc cấu hình chính:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` chỉ đóng vai trò mẫu mặc định khi tạo tenant bằng `CREATE ORG`; giá trị mặc định `0` có nghĩa là không giới hạn. Thời gian chờ phiên hiệu dụng lấy giá trị nhỏ nhất trong các cấu hình khác không ở bốn cấp: tenant, cơ sở dữ liệu, vai trò và phiên.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` mặc định là `TlsMode::Disabled`; việc chỉ cấu hình cặp chứng chỉ `tls_cert` / `tls_key` sẽ không tự động bật TLS, còn `TlsMode::Require` yêu cầu phải cung cấp cả chứng chỉ và khóa riêng.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` phải lớn hơn hoặc bằng `1`, và `paging_min` không được vượt quá `paging_max`.
+@README.md/fr/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` est le paquet d'assemblage du moteur embarqué AnyDB et de point d'entrée des protocoles : au-dessus de `anydb_runtime`, `anydb_pg_engine` et `anydb_pg_server`, il fournit l'enregistrement de modules `PgModule` et l'assemblage de services de protocole `PgProtocolServer` à distribution purement statique, partagés entre le démon `anydb_srv` et les appelants intra-processus.
+nkfMRxytX6hLMKtV-Ilslw L'espace de clés à cinq vues indépendant du protocole, le catalogue du plan de contrôle, les abonnements à l'invalidation CDC, la facturation et la coordination des points de sécurité du GC sont pris en charge par `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`) ; le contexte du moteur PostgreSQL 19, les sessions SQL et les backends de réplication logique sont pris en charge par `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), tandis que l'accès au stockage passe uniformément par l'interface statique `anydb_spi_kv::KvStore`.
+t42X9vbIVxNxWw4fc4mxcA # Assemblage des modules et des protocoles
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Exportations principales
+d8YJV6UAW8AiSOg4wWIg-w `PgModule` : description du module de protocole PostgreSQL issue de `anydb_pg_engine`, avec un port par défaut de `5432` et un suffixe d'espace de clés égal à `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc` : contient `engine: EngineId`, `default_port: u16` et `keyspace_suffix: &'static str` ; il est projeté par `module_desc::<M>()` et énuméré dans `module_li()` pour lister les modules activés à la compilation courante.
+Fg-jxYorSEwOrL6gusMxsg `module_addr` : génère l'adresse d'écoute du module à partir de l'IP de l'adresse d'écoute donnée `base` et de `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>` : type de service de protocole à distribution statique basé sur `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, implémentant `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server` : assemble `PgProtocolServer<B, C>` à partir de `Rc<EngineCtx<B>>`, d'un locataire par défaut optionnel `default_org`, de `ServerCfg` et de `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set` : construit un `ServerModuleSet` statique à la compilation contenant `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Options de fonctionnalités
+L163qJnG5ZaxZODaEjOA5A Le paquet actuel n'expose que les extensions intégrées de PostgreSQL et les options ABI (activées par défaut : `default = ["builtin_all", "pg_abi"]`) :
+Yca5F9F-03gvFixxRefSXA `builtin_all` : active simultanément `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore`, `pgext`.
+kx91KLIM_UqPm8COtYpoww `pg_abi` : active par transparence `anydb_pg_engine/pg_abi`.
+pDxHIASlsCmPN3UBV5MgPg # Architecture de configuration et de stockage
+j0WARrkjRaX1odkNl3nZLw La configuration embarquée et d'exécution `AnyDbConfig` est définie par `anydb_runtime` (et réexportée par `anydb_pg_engine`) ; elle couvre le répertoire de données local `data_dir`, les points de terminaison pairs multi-nœuds `peer_endpoint_li`, le préfixe d'espace de clés `keyspace`, la planification centrale `worker_core_cnt` / `pin_cpu_li`, la mémoire des opérateurs `work_mem` et les fenêtres de pagination `paging_min` / `paging_max`, le modèle de délai d'expiration par défaut `default_org_timeout`, le cache AutoID `autoid`, `on_conflict_defer_autoid`, la stratégie d'écoute TLS (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`), ainsi que les paramètres de vidage des métriques `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Toutes les vues d'espace de clés et les opérations transactionnelles de lecture/écriture sont raccordées via la généralisation statique de `anydb_spi_kv::KvStore` :
+l55yyRC0L0ei7h2VQdWRGA Dans le démon de production, `anydb_srv` réalise l'adaptation de `KvStore` au moyen des baux de partitionnement et de la chaîne de stockage d'objets (`ShardMgr` + `KvRpcClient` + `ObjStore`) ;
+ri3y_kv_rjGNCOaBDG62gA Dans les tests et la validation embarquée, on peut transmettre directement une instance de stockage implémentant `KvStore` (telle que `anydb_mock_kv::spi::ScopedMemKvStore`), puis construire une topologie monocœur ou multicœur avec `EngineCtx::from_backend`, `SessionHandle` ou `AnyDbBuilder`.
+q3IC8Wq4Usk3INE6NJCydw Contraintes clés de configuration :
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` ne sert que de modèle par défaut lors de la création d'un locataire via `CREATE ORG` ; la valeur par défaut `0` signifie aucune limite ; le délai d'expiration effectif d'une session correspond à la valeur minimale parmi les configurations non nulles des quatre niveaux : locataire, base de données, rôle et session.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` vaut `TlsMode::Disabled` par défaut ; la simple configuration de la paire de certificats `tls_cert` / `tls_key` n'active pas automatiquement TLS, et `TlsMode::Require` exige la fourniture simultanée du certificat et de la clé privée.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` doit être supérieur ou égal à `1`, et `paging_min` ne doit pas dépasser `paging_max`.
+@README.md/ga/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA Is é `anydb` an pacáiste chun inneall leabaithe AnyDB a chomhlánú agus mar isteach prótacail: os cionn `anydb_runtime`, `anydb_pg_engine` agus `anydb_pg_server`, soláthraíonn sé cláráil modúil `PgModule` agus comhladh seirbhísí prótacail `PgProtocolServer` tríd an díghrádú statach glán, le húsáid chomhroinnte ag an nglacthaí `anydb_srv` agus ag na haigairtí in-inneall.
+nkfMRxytX6hLMKtV-Ilslw Glacann `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`) leis an nspás eochrach cúig-amhairc neamhspleách ar phrótacal, leis an gcatalóg an phlána rialaithe, le fógruithe neamhghníomhaíochta CDC, agus le comhordú cuntas agus pointí sábháilte GC; glacann `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`) le comhthéacs inneall PostgreSQL 19, le seisiúin SQL agus le cúilchúl cóipeála lóistigh, agus déantar rochtain stórála a chomhcheangal go haonfhoirmeach trí chomhéadan statach `anydb_spi_kv::KvStore`.
+t42X9vbIVxNxWw4fc4mxcA # Aontú modúl agus prótacal
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Easpóirt lárnacha
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: cur síos ar mhodúl prótacal PostgreSQL ó `anydb_pg_engine`; is é `5432` an port réamhshocraithe agus is é `"pg"` suaichead an spáis eochraigh.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: cuimsíonn sé `engine: EngineId`, `default_port: u16` agus `keyspace_suffix: &'static str`; taispeántar é trí `module_desc::<M>()` agus déantar na modúil atá cumasaithe sa chomhdhéanamh reatha a liostú in `module_li()`.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: gineann sé seoladh éisteachta an mhodúil bunaithe ar IP seoladh éisteachta `base` arna thabhairt agus ar `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: cineál seirbhíse prótacail ranníocaíochta stataigh bunaithe ar `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`; déanann sé `anydb_spi_net::ProtocolServerSpi` a chur chun feidhme.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: comhdaíonn sé `PgProtocolServer<B, C>` ó `Rc<EngineCtx<B>>`, ó ionadaí réamhshocraithe roghnach `default_org`, ó `ServerCfg` agus ó `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: cruthaíonn sé `ServerModuleSet` statach ag am comhdhéantaimh ina bhfuil `PgModule` ann.
+NZhjUOEGQQhdouKPBrMO1w # Suisí gnéithe
+L163qJnG5ZaxZODaEjOA5A Níl an pacáiste reatha ag nochtadh ach leathnúcháin ionsuithe PostgreSQL agus suisí ABI (tá `default = ["builtin_all", "pg_abi"]` cumasaithe go réamhshocraithe):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: cumasaíonn sé `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` agus `pgext` go léir.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: cumasaíonn sé `anydb_pg_engine/pg_abi` go trédhearcach.
+pDxHIASlsCmPN3UBV5MgPg # Ailtireacht chumraíochta agus stórála
+j0WARrkjRaX1odkNl3nZLw Sainmhíníonn `anydb_runtime` (agus ath-easpórthaíonn `anydb_pg_engine` é) an chumraíocht ionsuithe agus reatha `AnyDbConfig`, lena n-áirítear cartlann sonraí áitiúil `data_dir`, deiridhí idirpháirteacha il-nód `peer_endpoint_li`, roimhshuíomh an spáis eochraigh `keyspace`, pleanáil lárnach `worker_core_cnt` / `pin_cpu_li`, cuimhne oibreoirí `work_mem` agus fuinneog leathnaithe `paging_min` / `paging_max`, teimpléad tréimhse lofa réamhshocraithe `default_org_timeout`, taisc AutoID `autoid`, `on_conflict_defer_autoid`, straitéis éisteachta TLS (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) agus paraiméadair scribeála tomhais `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Déanann gach radharc spáis eochraigh agus gach léamh/scríobh trasdula rochtain ghinearálaithe statach trí `anydb_spi_kv::KvStore`:
+l55yyRC0L0ei7h2VQdWRGA I bpróiseas cosantaíochta táirgthe, déanann `anydb_srv` oiriúnú `KvStore` a chur chun feidhme trí chonarthaí cíos roinne agus nasc stórála oibiachtaí (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA I dtástálacha agus fíoruithe ionsuithe, is féidir sampla stórála a chur isteach go díreach a chuireann `KvStore` chun feidhme (mar shampla `anydb_mock_kv::spi::ScopedMemKvStore`), in éineacht le `EngineCtx::from_backend`, `SessionHandle` nó `AnyDbBuilder` chun topaileacht aon-chroí nó il-chroí a thógáil.
+q3IC8Wq4Usk3INE6NJCydw Srianta cumraíochta tábhachtacha:
+lvF5cB1XtMgRc9z1-TfSNw Níl `default_org_timeout` ach mar theimpléad réamhshocraithe ag cruthú ionadaithe le `CREATE ORG`; ciallaíonn `0` go réamhshocraithe nach bhfuil srian ann; roghnaítear an tréimhse lofa éifeachtach don seisiún mar an luach is lú idir na cumraíochtaí neamh-nialasacha sa cheithre leibhéal: ionadaí, bunachar sonraí, ról agus seisiún.
+O2q8-u5Qil17O7ygoEUlMQ Is é `TlsMode::Disabled` an réamhshocrú do `tls_mode`; ní chuirfidh cumraíocht péire teastaigh `tls_cert` / `tls_key` amháin TLS i gcumas go huathoibríoch; caithfidh `TlsMode::Require` teastach agus eochair phríobháideach a sholáthar araon.
+V7StPv8514vAX2kyhu0csQ Caithfidh `worker_core_cnt` a bheith níos mó ná nó cothrom le `1`; ní féidir le `paging_min` a bheith níos mó ná `paging_max`.
+@README.md/pt/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA O `anydb` é o pacote de montagem do motor embarcado AnyDB e de entrada de protocolo: sobre `anydb_runtime`, `anydb_pg_engine` e `anydb_pg_server`, oferece o registro de módulos `PgModule` com despacho puramente estático e a montagem de serviços de protocolo `PgProtocolServer`, para uso compartilhado pelo daemon `anydb_srv` e pelos chamadores no próprio processo.
+nkfMRxytX6hLMKtV-Ilslw O espaço de chaves de cinco visões independente de protocolo, o diretório do plano de controle, a assinatura de invalidação CDC, o faturamento e a coordenação de pontos de segurança de GC ficam a cargo de `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); o contexto do motor PostgreSQL 19, as sessões SQL e o backend de replicação lógica ficam a cargo de `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), com o acesso ao armazenamento unificado por meio da interface estática `anydb_spi_kv::KvStore`.
+t42X9vbIVxNxWw4fc4mxcA # Montagem de módulos e protocolos
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Exportações principais
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: descrição do módulo de protocolo PostgreSQL proveniente de `anydb_pg_engine`, com porta padrão `5432` e sufixo de espaço de chaves `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: contém `engine: EngineId`, `default_port: u16` e `keyspace_suffix: &'static str`, projetado por `module_desc::<M>()` e enumerado em `module_li()` para listar os módulos habilitados na compilação atual.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: gera o endereço de escuta do módulo com base no IP do endereço de escuta fornecido `base` e em `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: tipo de serviço de protocolo com despacho estático baseado em `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, que implementa `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: monta `PgProtocolServer<B, C>` a partir de `Rc<EngineCtx<B>>`, do locatário padrão opcional `default_org`, de `ServerCfg` e de `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: constrói um `ServerModuleSet` estático em tempo de compilação contendo `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Chaves de recursos
+L163qJnG5ZaxZODaEjOA5A O pacote atual expõe apenas as extensões nativas do PostgreSQL e as chaves de ABI (habilitadas por padrão como `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: habilita simultaneamente `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` e `pgext`.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: habilita por repasse `anydb_pg_engine/pg_abi`.
+pDxHIASlsCmPN3UBV5MgPg # Configuração e arquitetura de armazenamento
+j0WARrkjRaX1odkNl3nZLw A configuração embarcada e de tempo de execução `AnyDbConfig` é definida por `anydb_runtime` (e reexportada por `anydb_pg_engine`), abrangendo o diretório de dados local `data_dir`, os endpoints ponto a ponto entre vários nós `peer_endpoint_li`, o prefixo de espaço de chaves `keyspace`, o planejamento de núcleos `worker_core_cnt` / `pin_cpu_li`, a memória de operador `work_mem` e as janelas de paginação `paging_min` / `paging_max`, o modelo de tempo limite padrão `default_org_timeout`, o cache de AutoID `autoid`, `on_conflict_defer_autoid`, a política de escuta TLS (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) e os parâmetros de gravação de métricas `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Todas as visões de espaço de chaves e as leituras e gravações transacionais são acessadas por meio da generalização estática `anydb_spi_kv::KvStore`:
+l55yyRC0L0ei7h2VQdWRGA no daemon de produção, o `anydb_srv` implementa a adaptação de `KvStore` por meio da cadeia de arrendamentos de fragmentos e de armazenamento de objetos (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA em testes e validações embarcadas, é possível passar diretamente uma instância de armazenamento que implemente `KvStore` (como `anydb_mock_kv::spi::ScopedMemKvStore`), combinando-a com `EngineCtx::from_backend`, `SessionHandle` ou `AnyDbBuilder` para construir topologias de um ou vários núcleos.
+q3IC8Wq4Usk3INE6NJCydw Restrições importantes de configuração:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` serve apenas como modelo padrão ao criar locatários com `CREATE ORG`; o valor padrão `0` indica ausência de limite; o tempo limite efetivo da sessão é o menor valor entre as configurações não nulas nos quatro níveis — locatário, banco de dados, função e sessão.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` assume por padrão `TlsMode::Disabled`; apenas configurar o par de certificados `tls_cert` / `tls_key` não habilita automaticamente o TLS; `TlsMode::Require` exige o fornecimento simultâneo de certificado e chave privada.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` deve ser maior ou igual a `1`, e `paging_min` não pode exceder `paging_max`.
+@README.md/fa/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` بستهٔ ورودی نصب موتور جاسازی‌شده و پروتکل AnyDB است: این بسته بر پایهٔ `anydb_runtime`، `anydb_pg_engine` و `anydb_pg_server` ثبت ماژول `PgModule` با تخصیص کاملاً ایستا و نصب سرویس پروتکل `PgProtocolServer` را فراهم می‌کند تا فرآیند نگهبان `anydb_srv` و فراخواننده‌های درون‌فرآیندی از آن به‌طور مشترک استفاده کنند.
+nkfMRxytX6hLMKtV-Ilslw فضای کلیدِ پنج‌دیدگاهیِ مستقل از پروتکل، دایرکتوریِ لایهٔ کنترل، لغو اشتراک‌های CDC، هماهنگیِ نقاط امنِ صورتحساب‌دهی و GC توسط `anydb_runtime` (شامل `CoreClusterRuntime`، `CoreKeyspaceSet` و `AnyDbConfig`) بر عهده گرفته می‌شود؛ زمینهٔ موتور PostgreSQL 19، نشست‌های SQL و بک‌اندِ تکثیر منطقی توسط `anydb_pg_engine` (شامل `EngineCtx`، `SessionHandle`، `EmbedSqlSession`، `EmbedReplBackend`، `PgOrgAuth`، `KvOpener`، `AnyDbBuilder` و `AnyDbInstance`) بر عهده گرفته می‌شود و دسترسی به ذخیره‌سازی به‌طور یکپارچه از طریق رابط ایستای `anydb_spi_kv::KvStore` انجام می‌گیرد.
+t42X9vbIVxNxWw4fc4mxcA # نصب ماژول و پروتکل
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # خروجی‌های اصلی
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: توصیف ماژول پروتکل PostgreSQL از `anydb_pg_engine`؛ پورت پیش‌فرض `5432` و پسوند فضای کلید `"pg"` است.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: شامل `engine: EngineId`، `default_port: u16` و `keyspace_suffix: &'static str` است؛ از طریق `module_desc::<M>()` نگاشت می‌شود و در `module_li()` ماژول‌های فعال در زمان کامپایل جاری را برمی‌شمارد.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: بر پایهٔ IP آدرس گوش‌دادنِ داده‌شده `base` و `EngineModuleDesc::default_port`، آدرس گوش‌دادن ماژول را تولید می‌کند.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: نوع سرویس پروتکل با تخصیص ایستا بر پایهٔ `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` که `anydb_spi_net::ProtocolServerSpi` را پیاده‌سازی می‌کند.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: با استفاده از `Rc<EngineCtx<B>>`، تَنِنت پیش‌فرض اختیاری `default_org`، `ServerCfg` و `NetCfg`، `PgProtocolServer<B, C>` را نصب می‌کند.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: یک `ServerModuleSet` ایستای زمان کامپایل شامل `PgModule` می‌سازد.
+NZhjUOEGQQhdouKPBrMO1w # کلیدهای ویژگی
+L163qJnG5ZaxZODaEjOA5A بستهٔ فعلی تنها کلیدهای افزونه‌های داخلی PostgreSQL و ABI را در دسترس قرار می‌دهد (به‌طور پیش‌فرض `default = ["builtin_all", "pg_abi"]` فعال است):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: هم‌زمان `pg_trgm`، `pgcrypto`، `uuid_ossp`، `citext`، `unaccent`، `fuzzystrmatch`، `pgvector`، `hstore` و `pgext` را فعال می‌کند.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: فعال‌سازی `anydb_pg_engine/pg_abi` را به‌صورت شفاف منتقل می‌کند.
+pDxHIASlsCmPN3UBV5MgPg # پیکربندی و معماری ذخیره‌سازی
+j0WARrkjRaX1odkNl3nZLw پیکربندی جاسازی‌شده و زمان‌اجرا `AnyDbConfig` توسط `anydb_runtime` (و بازصادرکردن از `anydb_pg_engine`) تعریف می‌شود و شامل پوشهٔ دادهٔ محلی `data_dir`، نقاط انتهایی همتای چندگرهی `peer_endpoint_li`، پیشوند فضای کلید `keyspace`، برنامه‌ریزی هسته‌ها `worker_core_cnt` / `pin_cpu_li`، حافظهٔ عملگر `work_mem` و پنجره‌های صفحه‌بندی `paging_min` / `paging_max`، قالب پیش‌فرض زمان‌تایم‌اوت `default_org_timeout`، کش AutoID `autoid`، `on_conflict_defer_autoid`، سیاست گوش‌دادن TLS (شامل `tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) و پارامترهای تخلیهٔ سنجش `usage_flush_interval_ms` / `usage_hourly_retention_day` است.
+U6fjvJ_M2mvlJGW3VtF06g تمامی دیدگاه‌های فضای کلید و خواندن/نوشتن تراکنشی به‌طور یکپارچه از طریق تعمیم ایستای `anydb_spi_kv::KvStore` متصل می‌شوند:
+l55yyRC0L0ei7h2VQdWRGA در فرآیند نگهبانِ تولیدی، `anydb_srv` از طریق زنجیرهٔ اجارهٔ شارد و ذخیره‌سازی شیئی (شامل `ShardMgr` + `KvRpcClient` + `ObjStore`) سازگارسازی `KvStore` را پیاده‌سازی می‌کند؛
+ri3y_kv_rjGNCOaBDG62gA در تست‌ها و اعتبارسنجی‌های جاسازی‌شده می‌توان مستقیماً نمونهٔ ذخیره‌سازیِ پیاده‌ساز `KvStore` (مانند `anydb_mock_kv::spi::ScopedMemKvStore`) را وارد کرد و همراه با `EngineCtx::from_backend`، `SessionHandle` یا `AnyDbBuilder` یک توپولوژی تک‌هسته‌ای یا چند‌هسته‌ای ساخت.
+q3IC8Wq4Usk3INE6NJCydw محدودیت‌های کلیدی پیکربندی:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` صرفاً به‌عنوان قالب پیش‌فرض هنگام ایجاد تَنِنت با `CREATE ORG` است و مقدار پیش‌فرض `0` به معنای بدون محدودیت است؛ زمان‌تایم‌اوت مؤثر نشست، کمترین مقدار غیرصفر از میان پیکربندی‌های چهار لایهٔ تَنِنت، پایگاه‌داده، نقش و نشست است.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` به‌طور پیش‌فرض `TlsMode::Disabled` است؛ تنظیم صرفِ جفت گواهی `tls_cert` / `tls_key` به‌طور خودکار TLS را فعال نمی‌کند و `TlsMode::Require` باید هم‌زمان گواهی و کلید خصوصی ارائه دهد.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` باید بزرگ‌تر یا مساوی `1` باشد و `paging_min` نباید بیشتر از `paging_max` باشد.
+@README.md/pl/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` to pakiet odpowiedzialny za składanie wbudowanego silnika AnyDB oraz punkty wejściowe protokołu: na bazie `anydb_runtime`, `anydb_pg_engine` i `anydb_pg_server` zapewnia rejestrację modułu `PgModule` z czysto statycznym przydziałem oraz składanie usług protokołu `PgProtocolServer`, udostępniane wspólnie demonowi `anydb_srv` i wywołującym wewnątrz procesu.
+nkfMRxytX6hLMKtV-Ilslw Niezależna od protokołu przestrzeń kluczy pięciu widoków, katalog warstwy kontrolnej, subskrypcje CDC po awarii, rozliczenia oraz koordynacja punktów bezpieczeństwa GC są obsługiwane przez `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); kontekst silnika PostgreSQL 19, sesje SQL oraz backend replikacji logicznej są obsługiwane przez `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), a dostęp do pamięci masowej jest jednolicie realizowany przez statyczny interfejs `anydb_spi_kv::KvStore`.
+t42X9vbIVxNxWw4fc4mxcA # Składanie modułów i protokołów
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Główne eksporty
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: opis modułu protokołu PostgreSQL pochodzący z `anydb_pg_engine`; domyślny port to `5432`, a przyrostek przestrzeni kluczy to `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: zawiera `engine: EngineId`, `default_port: u16` oraz `keyspace_suffix: &'static str`; jest rzutowany przez `module_desc::<M>()` i wymieniany w `module_li()` w celu wyliczenia modułów włączonych w bieżącej kompilacji.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: generuje adres nasłuchiwania modułu na podstawie podanego adresu nasłuchiwania `base` oraz `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: typ usługi protokołu z statycznym przydziałem, oparty na `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, implementujący `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: składa `PgProtocolServer<B, C>` na podstawie `Rc<EngineCtx<B>>`, opcjonalnego domyślnego najemcy `default_org`, `ServerCfg` oraz `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: tworzy statyczny w czasie kompilacji `ServerModuleSet` zawierający `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Przełączniki funkcjonalności
+L163qJnG5ZaxZODaEjOA5A Obecny pakiet udostępnia jedynie wbudowane rozszerzenia PostgreSQL oraz przełączniki ABI (domyślnie włączone: `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: jednocześnie włącza `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` oraz `pgext`.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: transparentnie włącza `anydb_pg_engine/pg_abi`.
+pDxHIASlsCmPN3UBV5MgPg # Konfiguracja i architektura pamięci masowej
+j0WARrkjRaX1odkNl3nZLw Konfiguracja wbudowana i uruchomieniowa `AnyDbConfig` jest zdefiniowana w `anydb_runtime` (i ponownie eksportowana przez `anydb_pg_engine`); obejmuje lokalny katalog danych `data_dir`, punkty końcowe peer-to-peer dla wielu węzłów `peer_endpoint_li`, prefiks przestrzeni kluczy `keyspace`, podstawowe planowanie `worker_core_cnt` / `pin_cpu_li`, pamięć operatorów `work_mem` oraz okna paginacji `paging_min` / `paging_max`, domyślny szablon czasu oczekiwania `default_org_timeout`, pamięć podręczną AutoID `autoid`, `on_conflict_defer_autoid`, strategię nasłuchiwania TLS (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`), a także parametry zapisu metryk `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Wszystkie widoki przestrzeni kluczy oraz operacje odczytu i zapisu w transakcjach są realizowane przez uogólniony statyczny interfejs `anydb_spi_kv::KvStore`:
+l55yyRC0L0ei7h2VQdWRGA w produkcyjnym demonie `anydb_srv` adaptacja `KvStore` jest realizowana za pomocą dzierżaw fragmentów oraz połączeń z pamięcią obiektową (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA w testach i walidacji wbudowanej można bezpośrednio przekazać instancję pamięci masowej implementującą `KvStore` (np. `anydb_mock_kv::spi::ScopedMemKvStore`), a następnie zbudować topologię jednordzeniową lub wielordzeniową za pomocą `EngineCtx::from_backend`, `SessionHandle` lub `AnyDbBuilder`.
+q3IC8Wq4Usk3INE6NJCydw Kluczowe ograniczenia konfiguracji:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` służy wyłącznie jako domyślny szablon podczas tworzenia najemcy za pomocą `CREATE ORG`; wartość domyślna `0` oznacza brak ograniczenia; rzeczywisty czas oczekiwania sesji jest najmniejszą spośród niezerowych wartości ustawionych na czterech poziomach: najemcy, bazy danych, roli i sesji.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` domyślnie przyjmuje wartość `TlsMode::Disabled`; samo skonfigurowanie certyfikatu za pomocą `tls_cert` / `tls_key` nie włączy automatycznie TLS; tryb `TlsMode::Require` wymaga jednoczesnego podania certyfikatu i klucza prywatnego.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` musi być większe lub równe `1`, a `paging_min` nie może przekraczać `paging_max`.
+@README.md/de/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` ist das Paket für die Montage der AnyDB-Embedded-Engine und den Protokoll-Einstiegspunkt: Auf `anydb_runtime`, `anydb_pg_engine` und `anydb_pg_server` basierend bietet es die rein statisch zugewiesene Registrierung von `PgModule`-Modulen sowie die Montage von `PgProtocolServer`-Protokolldiensten, die sowohl vom Daemon `anydb_srv` als auch von prozessinternen Aufrufern gemeinsam genutzt werden.
+nkfMRxytX6hLMKtV-Ilslw Der protokollunabhängige Schlüsselraum mit fünf Ansichten, das Control-Plane-Verzeichnis, die CDC-Invalidierungsabonnements, die Abrechnung sowie die Koordination von GC-Sicherheitspunkten werden von `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`) übernommen; der PostgreSQL-19-Engine-Kontext, die SQL-Sitzungen und das Backend für die logische Replikation werden von `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`) übernommen, wobei der Speicherzugriff einheitlich über die statische Schnittstelle `anydb_spi_kv::KvStore` angebunden wird.
+t42X9vbIVxNxWw4fc4mxcA # Modul- und Protokollmontage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Kern-Exporte
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: Die aus `anydb_pg_engine` stammende Beschreibung des PostgreSQL-Protokollmoduls; der Standardport ist `5432`, das Schlüsselraum-Suffix lautet `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: Enthält `engine: EngineId`, `default_port: u16` und `keyspace_suffix: &'static str`; es wird durch `module_desc::<M>()` projiziert und in `module_li()` zur Aufzählung der aktuell kompilierten und aktivierten Module verwendet.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: Generiert die Modul-Listener-Adresse auf Basis der IP der angegebenen Listener-Adresse `base` und von `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: Ein statisch zugewiesener Protokolldiensttyp auf Basis von `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, der `anydb_spi_net::ProtocolServerSpi` implementiert.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: Montiert `PgProtocolServer<B, C>` aus `Rc<EngineCtx<B>>`, einem optionalen Standard-Tenant `default_org`, `ServerCfg` und `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: Erstellt ein zur Kompilierzeit statisches `ServerModuleSet`, das `PgModule` enthält.
+NZhjUOEGQQhdouKPBrMO1w # Feature-Schalter
+L163qJnG5ZaxZODaEjOA5A Das aktuelle Paket stellt lediglich Schalter für PostgreSQL-eingebaute Erweiterungen und die ABI bereit (standardmäßig aktiviert: `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: Aktiviert gleichzeitig `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` und `pgext`.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: Leitet die Aktivierung von `anydb_pg_engine/pg_abi` transparent weiter.
+pDxHIASlsCmPN3UBV5MgPg # Konfigurations- und Speicherarchitektur
+j0WARrkjRaX1odkNl3nZLw Die Embedded- und Laufzeitkonfiguration `AnyDbConfig` wird von `anydb_runtime` (und über `anydb_pg_engine` erneut exportiert) definiert und umfasst das lokale Datenverzeichnis `data_dir`, die Peer-Endpunkte für Mehrknotensysteme `peer_endpoint_li`, das Schlüsselraum-Präfix `keyspace`, die Kernplanung `worker_core_cnt` / `pin_cpu_li`, den Operator-Speicher `work_mem` sowie die Paging-Fenster `paging_min` / `paging_max`, die Standard-Timeout-Vorlage `default_org_timeout`, den AutoID-Cache `autoid`, `on_conflict_defer_autoid`, die TLS-Listener-Richtlinien (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) sowie die Parameter für die periodische Übertragung von Nutzungsdaten `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Alle Schlüsselraum-Ansichten sowie Transaktions-Lese- und Schreibvorgänge werden über die statische, generische Schnittstelle `anydb_spi_kv::KvStore` angebunden:
+l55yyRC0L0ei7h2VQdWRGA Im Produktions-Daemon wird die `KvStore`-Adaption durch `anydb_srv` über Shard-Leases und eine Objektspeicher-Verbindung (`ShardMgr` + `KvRpcClient` + `ObjStore`) realisiert;
+ri3y_kv_rjGNCOaBDG62gA Bei Tests und Embedded-Verifikationen kann direkt eine `KvStore`-implementierende Speicherinstanz übergeben werden (beispielsweise `anydb_mock_kv::spi::ScopedMemKvStore`), die zusammen mit `EngineCtx::from_backend`, `SessionHandle` oder `AnyDbBuilder` eine ein- oder mehrkernige Topologie aufbaut.
+q3IC8Wq4Usk3INE6NJCydw Wesentliche Konfigurationsbeschränkungen:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` dient lediglich als Standardvorlage bei der Erstellung eines Tenants mit `CREATE ORG`; der Standardwert `0` bedeutet keine Begrenzung. Das gültige Sitzungs-Timeout entspricht dem kleinsten der nicht-null Konfigurationen auf den vier Ebenen Tenant, Datenbank, Rolle und Sitzung.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` ist standardmäßig `TlsMode::Disabled`; die alleinige Konfiguration des Zertifikatspaars `tls_cert` / `tls_key` aktiviert TLS nicht automatisch. Für `TlsMode::Require` müssen sowohl Zertifikat als auch privater Schlüssel bereitgestellt werden.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` muss größer oder gleich `1` sein, und `paging_min` darf `paging_max` nicht überschreiten.
+@README.md/da/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` er en pakke til montering af AnyDBs indlejrede motor samt til protokolindgangspunkter: Oven på `anydb_runtime`, `anydb_pg_engine` og `anydb_pg_server` tilbyder den ren statisk allokeret registrering af `PgModule`-moduler og montering af `PgProtocolServer`-protokoltjenester, som både vagtprocessen `anydb_srv` og indprocessanmodere kan dele.
+nkfMRxytX6hLMKtV-Ilslw Den protokoluafhængige femvisningsnøgleplads, kontrolfladens katalog, udløbne CDC-abonnementer, fakturering og koordinering af sikkerhedspunkter for GC håndteres af `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); PostgreSQL 19-motorens kontekst, SQL-sessioner og logiske replikeringsbackend håndteres af `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), mens alle lagringsadgange via den statiske grænseflade `anydb_spi_kv::KvStore` kobles til.
+t42X9vbIVxNxWw4fc4mxcA # Modul- og protokolmontering
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Centrale eksporterede elementer
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: En beskrivelse af PostgreSQL-protokolmodulet fra `anydb_pg_engine`; standardporten er `5432`, og nøglepladsprefixet er `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: Indeholder `engine: EngineId`, `default_port: u16` og `keyspace_suffix: &'static str`; den projiceres via `module_desc::<M>()` og opregnes i `module_li()` for de moduler, der er aktiveret i den aktuelle kompilering.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: Genererer en lytteadresse for modulet ud fra IP-adressen på den angivne baseadresse `base` og `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: En statisk allokeret protokoltjenestetype baseret på `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, som implementerer `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: Monterer `PgProtocolServer<B, C>` ud fra en `Rc<EngineCtx<B>>`, en valgfri standardtenant `default_org`, `ServerCfg` og `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: Konstruerer en statisk `ServerModuleSet` på kompileringstidspunktet, som indeholder `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Funktionssvitsere
+L163qJnG5ZaxZODaEjOA5A Pakken eksponerer i øjeblikket kun indbyggede PostgreSQL-udvidelser og ABI-svitsere (standardaktivering: `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: Aktiverer samtidig `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` og `pgext`.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: Videreaktiverer `anydb_pg_engine/pg_abi`.
+pDxHIASlsCmPN3UBV5MgPg # Konfiguration og lagerarkitektur
+j0WARrkjRaX1odkNl3nZLw Den indlejrede og runtimebaserede konfiguration `AnyDbConfig` defineres af `anydb_runtime` (og reeksporteres via `anydb_pg_engine`) og omfatter den lokale datamappe `data_dir`, peer-endepunkter for flere noder `peer_endpoint_li`, nøglepladsprefixet `keyspace`, kerneplanlægningen `worker_core_cnt` / `pin_cpu_li`, operatorminnet `work_mem` og pagineringsvinduerne `paging_min` / `paging_max`, standardskabelonen for timeout `default_org_timeout`, AutoID-cachen `autoid`, `on_conflict_defer_autoid`, TLS-lyttestrategier (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) samt parametrene for udskrivning af målinger `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Alle nøglepladsvisninger og transaktionelle læse- og skriveoperationer tilgås statisk og generelt via `anydb_spi_kv::KvStore`:
+l55yyRC0L0ei7h2VQdWRGA I produktionsvagter implementeres `KvStore`-tilpasningen af `anydb_srv` gennem shard-lejemål og forbindelser til objektlagring (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA I test og indlejret validering kan man direkte overføre en lagerinstans, der implementerer `KvStore` (f.eks. `anydb_mock_kv::spi::ScopedMemKvStore`), og sammen med `EngineCtx::from_backend`, `SessionHandle` eller `AnyDbBuilder` opbygge en topologi med én eller flere kerner.
+q3IC8Wq4Usk3INE6NJCydw Vigtige konfigurationsbegrænsninger:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` fungerer kun som standardskabelon, når en tenant oprettes med `CREATE ORG`; værdien `0` betyder som standard ingen begrænsning. Den effektive timeout for en session er den mindste af de ikke-nulværdige konfigurationer på tenant-, database-, rolle- og sessionsniveau.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` er som standard `TlsMode::Disabled`; alene konfigurationen af certifikater via `tls_cert` / `tls_key` aktiverer ikke TLS automatisk. `TlsMode::Require` kræver både et certifikat og en privat nøgle.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` skal være mindst `1`, og `paging_min` må ikke overstige `paging_max`.
+@README.md/cs/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` je balíček pro sestavování vestavěného enginu AnyDB a vstupní bod protokolu: na bázi `anydb_runtime`, `anydb_pg_engine` a `anydb_pg_server` poskytuje registraci modulů `PgModule` s čistě statickým přidělováním a sestavení protokolových služeb `PgProtocolServer`, které sdílejí démon `anydb_srv` i volající v rámci procesu.
+nkfMRxytX6hLMKtV-Ilslw Na protokolu nezávislý prostor klíčů pěti pohledů, adresář řídicí roviny, odběry CDC po selhání, zúčtování a koordinaci bezpečnostních bodů GC zajišťuje `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); kontext enginu PostgreSQL 19, relace SQL a backendy logické replikace zajišťuje `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), přičemž přístup k úložišti je jednotně propojen prostřednictvím statického rozhraní `anydb_spi_kv::KvStore`.
+t42X9vbIVxNxWw4fc4mxcA # Sestavování modulů a protokolů
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Hlavní exporty
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: popis modulu protokolu PostgreSQL pocházející z `anydb_pg_engine`, výchozí port je `5432` a přípona prostoru klíčů je `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: obsahuje `engine: EngineId`, `default_port: u16` a `keyspace_suffix: &'static str`; projekci provádí `module_desc::<M>()` a v `module_li()` jsou vyjmenovány moduly povolené v aktuální kompilaci.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: generuje poslouchací adresu modulu na základě IP adresy zadané poslouchací adresy `base` a hodnoty `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: typ protokolové služby se statickým přidělováním založený na `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>`, implementující `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: sestavuje `PgProtocolServer<B, C>` pomocí `Rc<EngineCtx<B>>`, volitelného výchozího tenantu `default_org`, `ServerCfg` a `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: vytváří kompilačně statický `ServerModuleSet` obsahující `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Funkcionální přepínače
+L163qJnG5ZaxZODaEjOA5A Současný balíček vystavuje pouze vestavěná rozšíření PostgreSQL a přepínače ABI (ve výchozím nastavení jsou povoleny `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: současně povoluje `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` a `pgext`.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: zprostředkovává povolení `anydb_pg_engine/pg_abi`.
+pDxHIASlsCmPN3UBV5MgPg # Konfigurace a architektura úložiště
+j0WARrkjRaX1odkNl3nZLw Vestavěnou a runtime konfiguraci `AnyDbConfig` definuje `anydb_runtime` (a znovu ji exportuje `anydb_pg_engine`); zahrnuje místní datový adresář `data_dir`, body propojení mezi uzly `peer_endpoint_li`, prefix prostoru klíčů `keyspace`, plánování jader `worker_core_cnt` / `pin_cpu_li`, paměť operátorů `work_mem` a okna stránkování `paging_min` / `paging_max`, výchozí šablonu časových limitů `default_org_timeout`, mezipaměť AutoID `autoid`, `on_conflict_defer_autoid`, zásady TLS poslechu (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) a parametry zapisování metrik `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Všechny pohledy prostorů klíčů i čtení a zápis transakcí jsou přístupné prostřednictvím statického zobecnění `anydb_spi_kv::KvStore`:
+l55yyRC0L0ei7h2VQdWRGA V produkčním démonu `anydb_srv` je `KvStore` implementován prostřednictvím nájemů fragmentů a propojení s objektovým úložištěm (`ShardMgr` + `KvRpcClient` + `ObjStore`);
+ri3y_kv_rjGNCOaBDG62gA Při testování a ověřování vestavěného řešení lze přímo předat instanci úložiště implementující `KvStore` (například `anydb_mock_kv::spi::ScopedMemKvStore`) a pomocí `EngineCtx::from_backend`, `SessionHandle` nebo `AnyDbBuilder` vytvořit jednojadernou či vícejádrovou topologii.
+q3IC8Wq4Usk3INE6NJCydw Hlavní omezení konfigurace:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` slouží pouze jako výchozí šablona při vytváření tenantu příkazem `CREATE ORG`; výchozí hodnota `0` znamená, že není nastaven žádný limit. Efektivní časový limit relace je minimální z ne nulových hodnot nastavených na čtyřech úrovních: tenant, databáze, role a relace.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` má výchozí hodnotu `TlsMode::Disabled`; nastavení pouze certifikátů `tls_cert` / `tls_key` TLS automaticky nezapne. Pro `TlsMode::Require` je nutné poskytnout jak certifikát, tak soukromý klíč.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` musí být větší nebo rovno `1` a `paging_min` nesmí překročit `paging_max`.
+@README.md/ja/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` は AnyDB 組み込みエンジンのアセンブリおよびプロトコルエントリポイントパッケージです。`anydb_runtime`、`anydb_pg_engine`、`anydb_pg_server` を基盤として、純粋な静的割り当てによる `PgModule` モジュール登録と `PgProtocolServer` プロトコルサービスのアセンブリを提供し、デーモンプロセス `anydb_srv` とプロセス内呼び出し元で共有されます。
+nkfMRxytX6hLMKtV-Ilslw プロトコルに依存しない5つのビューのキー空間、コントロールプレーンディレクトリ、CDC 無効化サブスクリプション、課金、GC セーフティポイントの調整は `anydb_runtime`（`CoreClusterRuntime`、`CoreKeyspaceSet`、`AnyDbConfig`）が担当します。PostgreSQL 19 エンジンコンテキスト、SQL セッション、ロジカルレプリケーションバックエンドは `anydb_pg_engine`（`EngineCtx`、`SessionHandle`、`EmbedSqlSession`、`EmbedReplBackend`、`PgOrgAuth`、`KvOpener`、`AnyDbBuilder`、`AnyDbInstance`）が担当し、ストレージアクセスはすべて `anydb_spi_kv::KvStore` の静的インターフェースを介して静的に接続されます。
+t42X9vbIVxNxWw4fc4mxcA # モジュールとプロトコルのアセンブリ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # 主要なエクスポート
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: `anydb_pg_engine` 由来の PostgreSQL プロトコルモジュールの記述です。デフォルトポートは `5432`、キー空間サフィックスは `"pg"` です。
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: `engine: EngineId`、`default_port: u16`、`keyspace_suffix: &'static str` を含みます。`module_desc::<M>()` によって投影され、`module_li()` 内で現在コンパイルで有効なモジュールが列挙されます。
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: 指定されたリッスンアドレス `base` と `EngineModuleDesc::default_port` を基に、モジュールのリッスンアドレスを生成します。
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` を基盤とする静的割り当てプロトコルサービスの型で、`anydb_spi_net::ProtocolServerSpi` を実装します。
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: `Rc<EngineCtx<B>>`、オプションのデフォルトテナント `default_org`、`ServerCfg`、`NetCfg` を用いて `PgProtocolServer<B, C>` をアセンブリします。
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: `PgModule` を含むコンパイル時静的 `ServerModuleSet` を構築します。
+NZhjUOEGQQhdouKPBrMO1w # 機能スイッチ
+L163qJnG5ZaxZODaEjOA5A 現在、このパッケージは PostgreSQL 組み込み拡張と ABI のスイッチのみを公開します（デフォルトで `default = ["builtin_all", "pg_abi"]` が有効）：
+Yca5F9F-03gvFixxRefSXA `builtin_all`: `pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore`、`pgext` を同時に有効にします。
+kx91KLIM_UqPm8COtYpoww `pg_abi`: `anydb_pg_engine/pg_abi` の有効化を透過的に伝播します。
+pDxHIASlsCmPN3UBV5MgPg # 設定とストレージアーキテクチャ
+j0WARrkjRaX1odkNl3nZLw 組み込みおよびランタイムの設定 `AnyDbConfig` は `anydb_runtime`（および `anydb_pg_engine` からの再エクスポート）によって定義され、ローカルデータディレクトリ `data_dir`、マルチノードピアエンドポイント `peer_endpoint_li`、キー空間プレフィックス `keyspace`、コア計画 `worker_core_cnt` / `pin_cpu_li`、演算子メモリ `work_mem` とページングウィンドウ `paging_min` / `paging_max`、デフォルトタイムアウトテンプレート `default_org_timeout`、AutoID キャッシュ `autoid`、`on_conflict_defer_autoid`、TLS リッスンポリシー（`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`）、およびメトリクス書き込みパラメータ `usage_flush_interval_ms` / `usage_hourly_retention_day` をカバーします。
+U6fjvJ_M2mvlJGW3VtF06g すべてのキー空間ビューとトランザクションの読み書きは、`anydb_spi_kv::KvStore` の静的ジェネリクスを介してアクセスされます：
+l55yyRC0L0ei7h2VQdWRGA 本番デーモンプロセスでは、`anydb_srv` がシャードリースとオブジェクトストレージリンク（`ShardMgr` + `KvRpcClient` + `ObjStore`）を介して `KvStore` のアダプテーションを実装します；
+ri3y_kv_rjGNCOaBDG62gA テストおよび組み込み検証では、`KvStore` を実装するストレージインスタンス（例: `anydb_mock_kv::spi::ScopedMemKvStore`）を直接渡し、`EngineCtx::from_backend`、`SessionHandle` または `AnyDbBuilder` と組み合わせてシングルコアまたはマルチコアのトポロジーを構築できます。
+q3IC8Wq4Usk3INE6NJCydw 主要な設定制約：
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` は `CREATE ORG` によるテナント作成時のデフォルトテンプレートとしてのみ機能し、デフォルトの `0` は制限なしを意味します。セッションの有効タイムアウトは、テナント、データベース、ロール、セッションの4層における非ゼロ設定の最小値が採用されます。
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` のデフォルトは `TlsMode::Disabled` です。`tls_cert` / `tls_key` に証明書を設定するだけでは TLS は自動で有効にならず、`TlsMode::Require` を使用するには証明書と秘密鍵の両方を提供する必要があります。
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` は `1` 以上でなければならず、`paging_min` は `paging_max` を超えることはできません。
+@README.md/sv/MqF10fuqpGgznbNDfrp5lg
+4-OU-zagMCqhicPNtxQ7DA # anydb
+-kX9RoAtZAN4TbanMrdHqA `anydb` är montering- och protokollingångspaketet för AnyDBs inbyggda motor: ovanför `anydb_runtime`, `anydb_pg_engine` och `anydb_pg_server` tillhandahåller det ren statisk dispatch för `PgModule`-modulregistrering och `PgProtocolServer`-protokolltjänstmontering, avsedda att delas av daemonprocessen `anydb_srv` och anropare inom processen.
+nkfMRxytX6hLMKtV-Ilslw Protokolloberoende nyckelrymd med fem vyer, kontrollplanskatalog, CDC-avbrutna prenumerationer, fakturering och GC-säkerhetspunktsamordning hanteras av `anydb_runtime` (`CoreClusterRuntime`, `CoreKeyspaceSet`, `AnyDbConfig`); PostgreSQL 19-motorkontext, SQL-sessioner och logiska replikeringsbackend hanteras av `anydb_pg_engine` (`EngineCtx`, `SessionHandle`, `EmbedSqlSession`, `EmbedReplBackend`, `PgOrgAuth`, `KvOpener`, `AnyDbBuilder`, `AnyDbInstance`), och all lagringsåtkomst ansluts enhetligt via det statiska gränssnittet `anydb_spi_kv::KvStore`.
+t42X9vbIVxNxWw4fc4mxcA # Modul- och protokollmontering
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+DSo55_SObvwajtYsg3x33g use std::{net::SocketAddr, rc::Rc};
+r8wh4vX6MPRr72wVngrzZQ use anydb::{
+ZT1WqN3OzWyCNaBaJV6Q0g PgModule, PgProtocolServer, module_addr, module_desc, open_protocol_server, server_module_set,
+A5WBP0mAVma8rMGdbUp75Q use anydb_pg_engine::{AnyDbConfig, EngineCtx, cdc_feed::BackgroundCdcFeed};
+Y3WT_CaC3W_dkElyzOfS-Q use anydb_pg_net::NetCfg;
+ylEtXfl-hgt6laqKLwJ1HA use anydb_pg_server::ServerCfg;
+E74UC7jvws1qc3xWn3ulHQ use anydb_spi_kv::KvStore;
+GlIlNJ78khRhGmV27rrDKQ fn build_pg_server<B: KvStore + Clone + 'static>(
+qoQZhBASQfuKJMCjIDi00w store: B,
+fWqg1xqqbUyg3uUdnbfsdw base_addr: SocketAddr,
+RoSDud6xN8zP5DUlkIAVqw ) -> Result<(SocketAddr, PgProtocolServer<B, BackgroundCdcFeed>), Box<dyn core::error::Error>> {
+a5YQN6kaIgd6-URmYlD2PQ let desc = module_desc::<PgModule>();
+ynkivdi8T0ph0W4NR_XqRg let listen_addr = module_addr(base_addr, desc);
+ZNpVl3_gVs6fdqPs-jryNA let _modules = server_module_set();
+1iuomaQYfO-e70ropIaQcA let engine = Rc::new(EngineCtx::from_backend(store, &AnyDbConfig::default())?);
+LtOQsRlf-zfTJRSLg-HJYA let srv = open_protocol_server::<B, BackgroundCdcFeed>(
+5QaD_wjcS_Gu1GFUhlw9Nw engine,
+IQ_mj4IChqqd1PYU2DsqUw None,
+CEq46nTDyejN_nMKHAn4Iw ServerCfg::default(),
+A_nN6GGt7YipPOy-HyRmIQ NetCfg::default(),
+E7qOoU2LvxyYOh_qgdCZ0A Ok((listen_addr, srv))
+j9puHgaNvpb1sY_XsgqlVw ```
+4_eoyN0nTPfyHUYpn-XBEA # Kärnexport
+d8YJV6UAW8AiSOg4wWIg-w `PgModule`: Beskrivning av PostgreSQL-protokollmodulen från `anydb_pg_engine`, med standardporten `5432` och nyckelrumsuffixet `"pg"`.
+lrkOiJ4rA3PgXFs-kMNtgw `EngineModuleDesc`: Innehåller `engine: EngineId`, `default_port: u16` och `keyspace_suffix: &'static str`, projiceras med `module_desc::<M>()` och uppräknas i `module_li()` för de moduler som är aktiverade i aktuell kompilering.
+Fg-jxYorSEwOrL6gusMxsg `module_addr`: Genererar en modullyssningsadress utifrån IP-adressen i given lyssningsadress `base` och `EngineModuleDesc::default_port`.
+ehzAD4WBq-Pe5JvEU7YlXA `PgProtocolServer<B, C = BackgroundCdcFeed>`: En statiskt allokerad protokolltjänsttyp baserad på `PgHandler<EmbedSqlSession<B>, PgReplService<EmbedReplBackend<B, C>>, PgOrgAuth<B>, EmbedClusterHook<B, C>, KvOpener<B, C>>` som implementerar `anydb_spi_net::ProtocolServerSpi`.
+quqe38i5Q7ovHqy8KUyo-A `open_protocol_server`: Monterar `PgProtocolServer<B, C>` med hjälp av `Rc<EngineCtx<B>>`, valfri standardtenant `default_org`, `ServerCfg` och `NetCfg`.
+1dUBNePRgrK0FLouaUcvWg `server_module_set`: Bygger en kompileringstidsstatisk `ServerModuleSet` som innehåller `PgModule`.
+NZhjUOEGQQhdouKPBrMO1w # Funktionsswitchar
+L163qJnG5ZaxZODaEjOA5A Paketet exponerar för närvarande endast switchar för PostgreSQLs inbyggda tillägg och ABI (standardaktiverat `default = ["builtin_all", "pg_abi"]`):
+Yca5F9F-03gvFixxRefSXA `builtin_all`: Aktiverar samtidigt `pg_trgm`, `pgcrypto`, `uuid_ossp`, `citext`, `unaccent`, `fuzzystrmatch`, `pgvector`, `hstore` och `pgext`.
+kx91KLIM_UqPm8COtYpoww `pg_abi`: Aktiverar transparent `anydb_pg_engine/pg_abi`.
+pDxHIASlsCmPN3UBV5MgPg # Konfiguration och lagringsarkitektur
+j0WARrkjRaX1odkNl3nZLw Inbyggd- och runtime-konfigurationen `AnyDbConfig` definieras av `anydb_runtime` (och återexporteras av `anydb_pg_engine`) och omfattar lokal datamapp `data_dir`, peer-endpunkter för multi-node `peer_endpoint_li`, nyckelrumsprefix `keyspace`, kärnplanering `worker_core_cnt` / `pin_cpu_li`, operationsminne `work_mem` och sidningsfönster `paging_min` / `paging_max`, standardtimeout-mall `default_org_timeout`, AutoID-cache `autoid`, `on_conflict_defer_autoid`, TLS-lyssningspolicy (`tls_mode` / `tls_cert` / `tls_key` / `plain_listen` / `tls_listen`) samt mätvärdeskivningsparametrar `usage_flush_interval_ms` / `usage_hourly_retention_day`.
+U6fjvJ_M2mvlJGW3VtF06g Alla nyckelrumsvyer och transaktionsskriv/läs ansluts statiskt generiskt via `anydb_spi_kv::KvStore`:
+l55yyRC0L0ei7h2VQdWRGA I produktionsdaemonen implementeras `KvStore`-anpassningen av `anydb_srv` genom shard-lease
+ri3y_kv_rjGNCOaBDG62gA Vid testning och inbäddningsverifiering kan man direkt skicka in en lagringsinstans som implementerar `KvStore` (t.ex. `anydb_mock_kv::spi::ScopedMemKvStore`) och tillsammans med `EngineCtx::from_backend`, `SessionHandle` eller `AnyDbBuilder` bygga en enkelkärnig eller flerkärnig topologi.
+q3IC8Wq4Usk3INE6NJCydw Viktiga konfigurationsbegränsningar:
+lvF5cB1XtMgRc9z1-TfSNw `default_org_timeout` används endast som standardmall när en hyresgäst skapas med `CREATE ORG`; standardvärdet `0` innebär ingen begränsning. Den effektiva timeouten för en session är det minsta av de icke-nollvärden som konfigurerats på de fyra nivåerna hyresgäst, databas, roll och session.
+O2q8-u5Qil17O7ygoEUlMQ `tls_mode` är som standard `TlsMode::Disabled`; att enbart konfigurera certifikatparet `tls_cert` / `tls_key` aktiverar inte TLS automatiskt, och `TlsMode::Require` kräver att både certifikat och privat nyckel tillhandahålls.
+V7StPv8514vAX2kyhu0csQ `worker_core_cnt` måste vara större än eller lika med `1`, och `paging_min` får inte överstiga `paging_max`.

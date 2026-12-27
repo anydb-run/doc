@@ -1,12 +1,12 @@
 # anydb_cli
 
-`anydb` ni kuingilia kimuungano cha mstari wa amri cha anydb: ni mteja wa kuingiliana wa Rust safi kwa PostgreSQL v3, pia ni zana ya usimamizi ya jumla kwa ajili ya mashirika, hifadhi ya data, majukumu, naku na utungo. Binari hii imepangwa kama `anydb`, crate imepangwa kama `anydb_cli`, na kwa makusudi imepunguzwa kutegemea `app/embed`, iliweze kujenga sambamba na injini ya kuingizwa.
+`anydb` ni mlango mmoja wa mstari wa amri wa anydb: ni mteja shirikishi wa Rust tupu kwa PostgreSQL v3, na pia ni chombo cha uendeshaji kinacholenga mashirika, hifadhidata, majukumu, kunakili na malipo. Faili hii ya binary inaitwa `anydb`, crate inaitwa `anydb_cli`, na kwa makusudi inaepuka kutegemea `app/embed`, ili iweze kujengwa sambamba na injini iliyoingizwa.
 
-Tabaka la protokoli linarudisha moja kwa moja muundo wa fremu na usafirishaji wa TLS kutoka [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), pamoja na paki za kuanzisha, SCRAM-SHA-256, na encoding/decoding ya `RowDescription` na `DataRow` kutoka [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto). Amri za keyspaces na uchunguzi wa afu zinafikiwa kupitia PD HTTP API v2, bila haja ya kuanzisha runtime ya mteja wa TiKV.
+Tabaka la itifaki linatumia moja kwa moja umbizo la fremu na usafirishaji wa TLS kutoka [`pg/net`](https://atomgit.com/anydb/anydb/tree/main/pg/net), pamoja na usimbaji/kusimbua wa kifurushi cha kuanzisha, SCRAM-SHA-256, `RowDescription` na `DataRow` kutoka [`pg/proto`](https://atomgit.com/anydb/anydb/tree/main/pg/proto).
 
 ## Sifa za Uwezo
 
-- Chini ya runtime ya kizungu kimoja cha `hio`, muunganisho, TLS na ombi za PD HTTP zinasimuliwa kwenye kizungu halikwani, na hali haisambani kati ya misafiri tofauti.
+- Katika mazingira ya utekelezaji ya `hio` ya msingi mmoja, muunganisho na mkono wa TLS hushughulikiwa kwenye msingi wa sasa, na nyuzi hazishiriki hali.
 - `clap_args` hujibu uchakataji wa amri za mstari, na inaruhusu kutoa kiwewe `--version` / `--help`; kila subcommand ina ukurasa wake wa msaada tofauti.
 - `serde_nt` hutumika kusoma muundo wa NestedText; utaratibu umethibitishwa kuwa: mstari wa amri > kengele za mazingira > faili la `.nt` > thamani ya chasara.
 - Uthibitishaji wa utambulisho unaruhusu maandishi ya wazi, MD5 na SCRAM-SHA-256 (RFC 5802 / 7677).
@@ -21,7 +21,7 @@ cargo build -p anydb_cli
 target/debug/anydb --help
 ```
 
-Unaweza pia kuifanya moja kwa moja:
+Unaweza pia kuiendesha moja kwa moja:
 
 ```bash
 cargo run -p anydb_cli -- shell -c "SELECT 1"
@@ -29,22 +29,19 @@ cargo run -p anydb_cli -- shell -c "SELECT 1"
 
 ## Chaguo za Jumla
 
-| Chaguo | Maelezo |
-| --- | --- |
-| `--host <HOST>` | Anwani ya PostgreSQL / anydbd, kawaida `127.0.0.1` |
-| `--port <PORT>` | Bandari, kawaida `5432` |
-| `--user <USER>` | Jukumu la kuingia, inaweza kuandikwa katika umbo la `role@org` |
-| `--password <PASSWORD>` | Nenosiri; ikiwa hapatangizwa, `PGPASSWORD` itasomwa |
-| `--database <DATABASE>` | Hifadhidata inayolengwa |
-| `--org <ORG>` | Shirika la mkutano; utaratibu wake ni juu zaidi kuliko shirika katika `role@org` |
-| `--keyspace-prefix <PREFIX>` | Mwongozo wa keyspaces wa API v2, chasara `anydb` |
-| `--pd <PD>` | Anwani ya PD HTTP, kawaida `127.0.0.1:2379` |
-| `--sslmode <MODE>` | `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full` |
-| `--no-tls` | Kunyang'anya kutumia usafirishaji wa maandishi ya wazi, kuzima `sslmode` |
-| `--format <FORMAT>` | `table`, `json`, `csv`; chasara `table` |
-| `--config <PATH>` | Husoma faili ya usanifu ya `.nt` |
+- `--host <HOST>`: anwani ya PostgreSQL / anydbd, chaguo-msingi `127.0.0.1`
+- `--port <PORT>`: bandari, chaguo-msingi `5432`
+- `--user <USER>`: jukumu la kuingia, linaweza kuandikwa katika muundo wa `role@org`
+- `--password <PASSWORD>`: nenosiri; kama halikutolewa, basi `PGPASSWORD` itasomwa
+- `--database <DATABASE>`: hifadhidata lengwa
+- `--org <ORG>`: shirika la kipindi; kipaumbele chake ni cha juu kuliko shirika lililo katika `role@org`
+- `--keyspace-prefix <PREFIX>`: kiambishi awali cha keyspace kinachoshirikiwa na injini zote, chaguomsingi ni `anydb`
+- `--sslmode <MODE>`: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- `--no-tls`: kulazimisha usafirishaji wa maandishi wazi, kupuuza `sslmode`
+- `--format <FORMAT>`: `table`, `json`, `csv`; chaguomsingi ni `table`
+- `--config <PATH>`: kusoma faili ya usanidi ya `.nt`
 
-`--keyspace-prefix` inayotolewa kwa uwazi itapita kama parameter ya kuanzisha `keyspace` kwenda anydbd, na pia itatumika na subcommands `keyspace` / `doctor` kuufikia PD API v2.
+`--keyspace-prefix` iliyotolewa wazi hupitishwa kwa anydbd kama kigezo cha kuanzisha `keyspace`.
 
 Utaratibu wa kuingia unafanana na `pg/server`:
 
@@ -64,7 +61,6 @@ password: secret
 database: postgres
 org: acme
 keyspace_prefix: anydb
-pd: 127.0.0.1:2379
 sslmode: prefer
 format: json
 default_org_timeout: 5s
@@ -83,17 +79,6 @@ anydb --user alice@acme --format json shell -c "SELECT 1"
 ```
 
 `-c` inaweza kutumika mara nyingi. Katika hali ya kuingiliana, sentensi huishia na `;`, na `\q`, `quit` au `exit` zinaweza kumaliza mkutano. `RowDescription` na `DataRow` huundwa moja kwa moja na tabaka la protokoli; muundo wa jedwali huchukua mistari ili kufafanua unene wa safu; muundo wa CSV / JSON pia unakubalika.
-
-### `keyspace`
-
-```bash
-anydb keyspace list
-anydb keyspace load anydb --auto-create
-anydb keyspace create anydb
-anydb keyspace state anydb
-```
-
-`load` kwa sasa hufanya kazi ya kuchajia peke yake; ikiwa keyspace haipo, unaweza kuongeza `--auto-create` ili kutoa ombi la `POST /pd/api/v2/keyspaces`. Tukiwa hali sio `ENABLED`, `state` itaweka kodi ya kutokea isiyofanana na sifuri.
 
 ### `org`
 
@@ -164,7 +149,7 @@ anydb doctor
 anydb --keyspace-prefix anydb doctor --format json
 ```
 
-Kwa mpangilio angalia toleo la PD, hali ya nafasi ya ufunguo ya API v2, idadi ya maeneo, orodha ya Store (ikiwa PD inatoa `slow_score`, angalia pia), pamoja na muunganisho wa maandishi ya kawaida na jibu la `SSLRequest` kwenye bandari ya PostgreSQL. Ikiwa uchambuzi wa PD, TiKV (idadi ya maeneo au hali ya Store) au PostgreSQL unashindwa, au nafasi ya ufunguo haipo/imezuiwa, Store iko nje/imekumbishwa, au `slow_score` inazidi 1, programu itarudisha msimbo wa kutoka usio sifuri; hata hivyo, toleo kamili la ugunduzi litakazalishwa.
+Huripoti kiambishi awali cha keyspace kilichosanidiwa na injini iliyochaguliwa (`--engine`), na `pg` inapowezeshwa hukagua muunganisho wa wazi wa bandari ya PostgreSQL na mwitikio wa `SSLRequest`. Wakati thamani ya `--engine` si halali, uchunguzi wa PostgreSQL unashindwa au unapita muda, au TLS inahitajika na ikakataliwa, hurudisha msimbo wa kutoka usio sifuri; matokeo kamili ya utambuzi bado yatatolewa.
 
 ## Maelezo kuhusu TLS
 
@@ -176,8 +161,8 @@ Kwa mpangilio angalia toleo la PD, hali ya nafasi ya ufunguo ya API v2, idadi ya
 
 ## Vikwazo vinavyojulikana
 
-- `repl slot-status` inatoa LSN halisi kutoka `pg_replication_slots`; kuchelewa kutoka ncha hadi ncha kati ya `pgoutput` na `ResolvedTs` ya TiKV kunahitaji muunganisho wa moja kwa moja na matumizi ya TiKV/CDC, ambayo CLI hii haitengeni.
-- `doctor` inaripoti PD, nafasi ya ufunguo, jumla ya maeneo, afya ya Store (ikiwemo `slow_score` inayotolewa na PD) na ufikivu wa bandari ya PG; mgawanyo wa maeneo kwa kiwango cha jedwali na ugunduzi wa sehemu zenye msongamano vinahitaji vifaa vya ziada vya takwimu za PD.
+- `repl slot-status` hutoa LSN ghafi kutoka `pg_replication_slots`; ucheleweshaji wa mwanzo-hadi-mwisho kati ya `pgoutput` na watermark ya uzalishaji unahitaji kuhoji moja kwa moja runtime ya uzalishaji ya seva.
+- `doctor` hukagua uwezo wa kufikika wa nodi, majadiliano ya TLS na usanidi wa swichi za injini, haitoi taarifa za usambazaji wa vipande kwa kiwango cha jedwali.
 
 ## Majaribio
 
@@ -191,4 +176,4 @@ Upanuzi wa majaribio:
 - Uzalishaji wa SQL, uchanganuzi wa muda, uundaji wa maumbo ya JSON/CSV na mantiki ya kugawanya kwa hashi.
 - Kisimulisho pepesi cha jibu la PG Wire kilijengwa kwenye msikilizaji wa `pg/net`: kinaunga mkono uthibitishaji wa maandishi ya wazi na SCRAM-SHA-256, `shell -c`, `billing current`, uthibitishaji wa kupitisha DDL ya `org create` na kupitisha `42501`.
 - `sslmode=allow` inapokataliwa katika muunganisho wa maandishi ya wazi kwa sababu ya hitilafu `28000`, inageuka kuu na kuboresha hadi TLS; hata ikiwa hitilafu ya `hash_page` inatokea, muunganisho bado unaweza kutumiwa tena.
-- Kujigiza ncha za PD na PG ili kuthibitisha ikiwa `doctor` inarudisha msimbo wa kutoka usio sifuri wakati Store iko nje ya mtandao au imezidiwa uwezo, idadi ya Region haupo, au TLS inayohitajika inakataliwa.
+- Iga TCP ya PostgreSQL na ncha za `SSLRequest`, thibitisha kama `doctor` hurudisha msimbo wa kutoka usio sifuri wakati bandari haifikiki au TLS inayohitajika inakataliwa.

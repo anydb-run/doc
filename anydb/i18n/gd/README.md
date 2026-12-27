@@ -1,97 +1,97 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/gd/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/gd/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/gd/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/gd/mobile.24.svg" width="100%" alt="Clic airson stòr-dàta sgaoilte ioma-protacal AnyDB fheuchainn" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Cliog airson stòr-dàta sgaoilte ioma-phròtacal AnyDB fheuchainn" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-Is e stòr-dàta ioma-protacal a th' ann an AnyDB, air a sgrìobhadh gu tur ann an Rust, agus air a thogail air eadar-aghaidh stòraidh ùilleag-luach aon-ghnèitheach, àrainneachd-ruith aon-chridheach co-roinnte gun ghlas, agus einnsean stòraidh dùthchasach àrd-dùmhlachd.
+Is e stòr-dàta ioma-phròtacal a th’ ann an AnyDB, air a sgrìobhadh gu tur ann an Rust, agus air a thogail air eadar-aghaidh stòraidh iuchair-luach aonaichte, àrainneachd-ruith aon-chridhe gun ghlas a cho-roinnear, agus einnsean stòraidh ionadail àrd-dùmhlachd.
 
-Tha e a' co-aonadh ioma-protacal air bunait einnsean stòraidh aon-ghnèitheach, ioma-theanta agus tomhas cleachdaidh, gun fheum air innstansan fa leth a chumail airson einnseanan eadar-dhealaichte. Tha e a' toirt taic do leudachadh rèidh agus do dhì-hidrathadh is casaid airson milleanan de cheanglaichean neo-ghnìomhach.
+Tha e a’ cothlamadh iomadh pròtacal air einnsean stòraidh aonaichte, le ioma-theantachd agus bunait airson tomhas cleachdaidh, a’ toirt air falbh an fheum air earrannan fa leth a chumail airson einnseanan eadar-dhealaichte. Tha e a’ toirt taic do sgèileadh rèidh agus do chur an sàs a ghlacadh airson milleanan de cheanglaichean neo-ghnìomhach.
 
-A bharrachd air obrachadh mar phrìomh stòras-dàta neo-eisimeileach, faodar AnyDB a chur an sàs gu dìreach mar leth-bhreac de phrìomh stòras-dàta PostgreSQL (PG) no Valkey (Redis) ann an cleachdadh, airson beartachadh cùltaich, luchdadh a-mach anailisean leughaidh-a-mhàin agus gluasad mean-fhàsach. Tha comasan co-ionann airson MariaDB agus Oracle fhathast air an mapa-rathaid.
+A bharrachd air a ruith mar phrìomh stòr-dàta neo-eisimeileach, faodar AnyDB a chur an sàs gu dìreach mar atharrachadh air prìomh stòr-dàta PostgreSQL (PG) no Valkey (Redis) a th’ ann mar-thà, airson beartachadh far-loidhne, luchdachadh a-mach anailis aotrom-ghleoc, agus gluasad mean-fhàsach. Tha comasan co-ionann airson MariaDB agus Oracle fhathast air an liosta-rathaid.
 
-## Taic phròtacalan
+## Taic Phròtacalan
 
-Tha PostgreSQL agus Valkey air an comasachadh mar bhun-stèidh air an taobh-frithealaiche, agus faodar an gearradh a rèir fheum tro chomharran feart Cargo. Chan eil MariaDB agus Oracle am measg an t-setsa fheartan bunaiteach, agus feumar an comasachadh gu soilleir. Tha gach protacal ag èisteachd air port fa leth agus a' sgaradh a raon dàta fhèin tro ro-ràdh spàs-ùilleag, gus am faod an aon innstans ioma-àite-obrach a chumail gun chur bacadh air a chèile.
+Tha PostgreSQL agus Valkey air an comasachadh air an fhrithealaiche mar bhun-bheachd, agus faodar an lùghdachadh a rèir riatanas tro chomharran-àicheadh Cargo. Chan eil MariaDB agus Oracle nam pàirt den chruinneachadh gnàthach de ghnìomhan, agus feumar an comasachadh gu soilleir. Tha gach pròtacal ag èisteachd air a phòrt fhèin agus a’ sgaradh raon dàta sònraichte tro phrìoshailean spàs-iuchair, a’ leigeil le aon earrann ioma-àiteachan-obrach a chumail gun eadar-theachd.
 
-- PostgreSQL（`pg`，air a chomasachadh mar bhun-stèidh，port bunaiteach `5432`）：Protacal PostgreSQL 19 agus co-dhèanamh loidsigeach dà-shligheach stèidhichte air `pgoutput`。
-- Valkey（`valkey`，air a chomasachadh mar bhun-stèidh，port bunaiteach `6379`）：Protacal Valkey 9.2（RESP2 mar bhun-stèidh，air ùrachadh gu RESP3 tro `HELLO 3`），Lua 5.1/gnìomhan（RESP2 mar bhun-stèidh，RESP3 air a chomasachadh tro `setresp(3)`）agus co-dhèanamh `PSYNC2`/AOF。
-- MariaDB（`mariadb`，air a dhì-chomasachadh mar bhun-stèidh，air mapa-rathaid，port bunaiteach `3306`）：Protacal MariaDB 13.2 agus co-dhèanamh Binlog dà-shligheach。
-- Oracle（`oracle`，air a dhì-chomasachadh mar bhun-stèidh，air mapa-rathaid，port bunaiteach `1521`）：Semantachd stèidhichte air [IvorySQL](https://github.com/IvorySQL/IvorySQL)，protacal TNS agus sruth atharrachaidh loidsigeach。
+- PostgreSQL (`pg`, comasachichte mar bhun-bheachd, port bun-bheachd `5432`): pròtacal PostgreSQL 19 agus ath-dhèanamh loidsigeach dà-shligheach stèidhichte air `pgoutput`.
+- Valkey (`valkey`, comasachichte mar bhun-bheachd, port bun-bheachd `6379`): pròtacal Valkey 9.2 (RESP2 mar bhun-bheachd, air ùrachadh gu RESP3 tro `HELLO 3`), Lua 5.1/ghnìomhan (RESP2 mar bhun-bheachd, RESP3 comasachichte tro `setresp(3)`), agus ath-dhèanamh `PSYNC2`/AOF.
+- MariaDB (`mariadb`, mì-chomasachichte mar bhun-bheachd, air an liosta-rathaid, port bun-bheachd `3306`): pròtacal MariaDB 13.2 agus ath-dhèanamh Binlog dà-shligheach.
+- Oracle (`oracle`, mì-chomasachichte mar bhun-bheachd, air an liosta-rathaid, port bun-bheachd `1521`): seòmar-fhacail stèidhichte air [IvorySQL](https://github.com/IvorySQL/IvorySQL), pròtacal TNS, agus sruthan atharrachaidh loidsigeach.
 
-Deuchainnean ais-tharraing ceann gu ceann a tha a' còmhdach co-chòrdalachd le prìomh shruthan-obrach aplacaidean còd fosgailte agus innealan-stiùiridh; faic [compat](https://atomgit.com/anydb/compat) airson tuilleadh.
+Deuchainnean ais-tharraingidh ceann-ri-ceann a tha a’ còmhdach co-chòrdalachd le prìomh shreathan obrach de thagraidhean tùs fosgailte agus innealan stiùiridh; faic [compat](https://atomgit.com/anydb/compat) airson mion-fhiosrachadh.
 
-## Leth-bhreacan agus beartachadh cùltaich
+## Aithris & Cùl-taic far-làraich
 
-Tro ghabhail a-steach shruthan leth-bhreacaidh thùsail gach protacal, faodaidh AnyDB dàta a cho-chothromachadh mar leth-bhreac gun atharrachadh a dhèanamh air a' phrìomh stòras-dàta no air còd an aplacaid:
+Le bhith a’ gabhail a-steach sreathan aithris thùsail gach pròtacail, faodaidh AnyDB dàta a cho-òrdanachadh mar aithris gun na prìomh bhunachdan-dàta no an còd tagraidh a bhith air atharrachadh:
 
-- Cùl-taic ath-bheothachaidh bho thubaist air fad：Fo-sgrìobh ri atharrachaidhean prìomh-stòr-dàta suas-srutha thar ionadan-dàta，agus glèidh iad gu maireannach ann an stòradh ùilleag-luach aon-ghnèitheach。
-- Sgaradh luchdan leughaidh-a-mhàin is aithrisean: làimhseachadh ceistean gnìomhachais leughaidh-a-mhàin, às-tharraing staitistig agus tarraing beartachaidhean, gus an luchd air a' phrìomh stòras-dàta tùsail a lùghdachadh.
-- Casg cearcallan dà-shligheach agus gearradh mean-fhàsach: cleachd comharran tùs transactaigeach gus cearcallan leth-bhreacaidh a chasg, agus taic do choimeas sgrìobhadh dùbailte agus deuchainnean gearraidh rè an t-siubhail.
+- Cùl-taic ais-thogail bho thubaist eadar ionadan-dàta: Fo-sgrìobh ri atharrachaidhean air prìomh bhunachdan-dàta suas-rathaid thar ionadan-dàta agus glèidh iad anns an stòr iuchair-luach aonaichte.
+- Lasachadh leughaidh agus aithris: Làimhseachaidh e ceistean gnìomhachais leughaidh-mhàin, às-tharraingean staitistigeil agus tarraingean cùl-taic gus an luchd air a’ phrìomh bhunachd-dàta thùsail a lùghdachadh.
+- Sèisteadh lùb dà-thaobhach agus gluasad ceum air cheum: Cleachd comharran thùs gnothaichean gus lùban aithris a chasg, a’ toirt taic do choimeas sgrìobhaidh dùbailte agus cleachdaidhean gluasad rè iomlaid.
 
-## Ioma-thunais is riaghladh
+## Ioma-thaigheadais agus Riaghladh
 
-- Sgaradh eadar buidhnean agus stòran-dàta：A' toirt taic do chomharran-bhuidhne `u64` agus comharran-stòr-dàta `u64`。Cha chleachd buidhne neo-ghnìomhach ach mu 1 KB de mheta-dàta，agus cha tèid snàithleanan fa leth no roimnichean falamh a sònachadh dhi。
-- Sgiobadh ceanglaichean agus tiormachadh staid: tro [hio](https://crates.io/crates/hio), ceangal gach cridhe agus cearcall tachartasan lìonraidh gun ghlas. Faodar staid cheanglaichean neo-ghnìomhach a thiormachadh agus a chur an sàs, gus bun-loidhne na cuimhne a chumail taobh a-staigh raon reusanta.
-- Riaghladh ceithir ìrean de chuingealachadh-ùine: ghabh an luach as lugha nach eil neoni bho ìre an eagrachaidh, an stòrais-dàta, an neach-cleachdaidh agus an t-seisein mar uachdar chuingealachaidh-ùine, agus cuir cuingeachaidhean aon-fhoirmeach air ceistean slaodach agus transactaighean fada.
-- Tomhas cleachdaidh agus roinneadh cosgais: tomhais cleachdadh leughaidh-sgrìobhaidh, coimpiutaireachd agus stòraidh a rèir eagrachadh, stòras-dàta agus neach-cleachdaidh ann an àm fìor, gus siostam cìse ioma-eagrachaidh a thogail.
+- Stiùireadh agus sgaradh bunachdan-dàta: Tha e a’ toirt taic do chomharran stiùiridh `u64` agus comharran bunachd-dàta `u64`. Cha chleachd stiùireadh fuasgailte ach mu 1 KB de mheata-dàta agus cha chuireadh e snàithleanan no raointean sònraichte ri taobh.
+- Scheduladh ceanglaichean agus tiormachadh staid: Tha ceanglaichean-cridhe agus lùban tachartasan lìonraidh gun ghlas air an cur an gnìomh tro [hio](https://crates.io/crates/hio). Faodar staid ceanglaichean fuasgailte a thiormachadh agus a chur an sàs gus an ìre-bhunaiteach cuimhne a chumail taobh a-staigh crìochan reusanta.
+- Stiùireadh le ceithir ìrean de chuingealachadh-ama: Tha an luach as lugha nach eil neoni thar ìrean stiùiridh, bunachd-dàta, cleachdaiche agus seisein na shàilean-cuingealachaidh, a’ cur cuingeachadh co-ionann air ceistean slaodach agus gnothaichean fada.
+- Tomhas cleachdaidh agus roinnidh chosgaisean: Tha cleachdadh leughaidh/sgrìobhaidh, coimpiutaireachd agus stòraidh air a leantainn ann an àm fìor gach stiùireadh, bunachd-dàta agus cleachdaiche, a’ dèanamh siostaman cunntais ioma-stiùiridh nas fhasa.
 
-## Còmhdaichean aig sgèile mhòr agus sgaradh facal Sìneach
+## Còmhdaichean Ull-mhòra & Sgaradh Facalan Sìneach
 
-- Stòradh coitheadan aig ìre ceudan de mhilleanan：Thèid coitheadan Hash、Set、ZSet、List、Stream agus Bitmap ann an Valkey (Redis) a sgoltadh gu fo-ùilleagan le tionndaidhean agus an stòradh ann an stòradh ùilleag-luach。Thèid coitheadan mòra a sguabadh às tro chur an àite tionndaidh còmhla ri glanadh cùil neo-ghabhailteach，agus thèid snàithleanan-èisteachd a bhrosnachadh le sruthan atharrachaidh agus fiosan eadar-chridheach。
-- Sgaradh facal Sìneach agus lorg iomlan: cleachdaidh lorg iomlan SQL agus Valkey Search [mcut](https://crates.io/crates/mcut) airson sgaradh facal Sìneach, agus [lexf](https://crates.io/crates/lexf) airson normalachadh cruth-facal gus clàran-innse cùl-taice a thogail.
+- Stòradh còmhdaichean aig sgèile ceudan de mhilleanan: Tha còmhdaichean Hash, Set, ZSet, List, Stream agus Bitmap ann an Valkey (Redis) air an sgoltadh gu fo-iuchraichean le dreach agus air an stòradh anns an stòr iuchair-luach. Thèid còmhdaichean mòra a sguabadh às tro atharrachadh dreach còmhla ri glanadh cùl-raoin neo-riaghailteach, agus thèid dùsgadh feumachainn blocachaidh a stiùireadh le sreathan atharrachaidh agus fiosan eadar-chridhe.
+- Sgaradh facalan Sìneach agus lorg teacsa làn: Cleachdas an dà chuid lorg teacsa làn SQL agus Valkey Search [mcut](https://crates.io/crates/mcut) airson sgaradh facalan Sìneach agus [lexf](https://crates.io/crates/lexf) airson lemaigeanachadh gus clàran-taice inbheartach a thogail.
 
-## Mapa-rathaid: MariaDB agus Oracle
+## Mapa-rathaid: MariaDB & Oracle
 
-Aig an ìre seo, tha raon solair do luchd-cleachdaidh a' gabhail a-steach PostgreSQL, Valkey agus na co-phàirtean bunaiteach co-roinnte. Tha protacalan, dialeactan, seallaidhean siostaim, leth-bhreacadh agus seataichean co-chòrdalachd MariaDB agus Oracle fhathast ann an stòras-còd agus ann an geataichean deuchainn ais-tharraing, ach cha tèid an gabhail a-steach anns an dreach bhunaiteach:
+Tha raon lìbhrigidh a tha ri fhaicinn don neach-cleachdaidh airson an ìre seo a’ gabhail a-steach PostgreSQL, Valkey, agus bun-structar co-roinnte. Tha na pròtacalan, na dialectan, seallaidhean an t-siostaim, an rèplachadh, agus na seataichean co-chòrdalachd airson MariaDB agus Oracle fhathast sa bhunait chòd agus aig geataichean deuchainn ais-tharraing, ach chan eil iad air an gabhail a-steach san sgaoileadh àbhaisteach:
 
-- Chan eil feartan Cargo bunaiteach airson `app/srv` agus `app/embed` ach a' gabhail a-steach `pg`, `valkey`, `builtin_all` agus `pg_abi`; gus MariaDB no Oracle a thogail, feumar an comas `mariadb` no `oracle` a chur an comas gu soilleir.
-- Ann an rèiteachaidhean còmhdaichean agus leasachaidh ionadail, tha `mariadb.enabled` agus `oracle.enabled` air an suidheachadh gu `false` mar bhunaiteach; faodar an cur an comas a-rithist tro rèiteachaidhean amalaichte sònraichte.
-- Tha cairtean-obrach cho-cheangailte ann am pasgan `issue/next/`, air am buidheannadh a rèir seataichean co-chòrdalachd, stiùireadh, leth-bhreacadh, aplacaidean eag-shiostaim agus coileanadh. Chan eil slighean leasachaidh co-shìnte air an sgìomhadh dhaibh fhathast sa phrìomh shreath.
-- Tha `./test.sh` agus `./sh/clippy.sh` fhathast a' cleachdadh `--all-features`, agus mar sin tha na deuchainnean a th' ann mar-thà airson an dà eintinn fhathast nan geataichean deuchainn ais-tharraing, seach amasan gabhail a-steach làithreach.
+- Tha feartan Cargo àbhaisteach airson `app/srv` agus `app/embed` a’ gabhail a-steach dìreach `pg`, `valkey`, `builtin_all`, agus `pg_abi`; gus MariaDB no Oracle a thogail, feumar am feart `mariadb` no `oracle` a chur an gnìomh gu soilleir.
+- Ann an rèiteachaidhean co-dhlùthaidh agus leasachaidh ionadail, tha `mariadb.enabled` agus `oracle.enabled` air an suidheachadh gu `false` mar àbhaist; faodaidh pròifilean eadar-ghnìomhachaidh sònraichte an ath-chur an gnìomh.
+- Tha cairtean-obrach co-cheangailte suidhichte fo `issue/next/`, air am buidhneachadh a rèir roinnean-seòrsa leithid seataichean co-chòrdalachd, rianachd, rèplachadh, aplacaidean eag-shiostaim, agus coileanadh. Chan eil slighean leasachaidh co-shìnte air an sònrachadh dhaibh air a’ phrìomh-shreath an-dràsta.
+- Tha `./test.sh` agus `./sh/clippy.sh` fhathast a’ cleachdadh `--all-features`, agus mar sin tha na deuchainnean a bha ann mu thràth airson an dà innleachd fhathast nan geataichean deuchainn ais-tharraing seach nan slatan-tomhais gabhail ri làithreach.
 
-Gus an cur an comas a-rithist, feumar an toiseach na cùisean P0/P1 a chaidh a chur air ais airson PostgreSQL, Valkey agus na co-phàirtean bunaiteach co-roinnte a chrìochnachadh, co-dhiù aon shlighe gabhail a-steach fìor-aplacaidh a ghabhas ath-riochdachadh a thoirt seachad, agus dearbhadh nach bi iad a' gabhail thairis air an aon inneal-gnìomhach no slighe protacal a-rithist.
+Gus an ath-chur an gnìomh, feumar nithean cùl-stòir P0/P1 airson PostgreSQL, Valkey, agus bun-structar co-roinnte a chrìochnachadh an toiseach, slighe gabhail ri aon fhìor chleachdadh a ghabhas ath-riochdachadh a thoirt seachad, agus dearbhadh nach bi iad a’ farpais a-rithist airson coileanaichean co-roinnte no slighean pròtacail.
 
-## Cruth mòduilean
+## Structar nan Modalan
 
-- `core/`：Seòrsaichean bunaiteach neo-eisimeileach bho phrotacal，còdachadh àireamhach，sreathachadh tupailean，bun-structar lorgair teacsa làn agus luachadh abairtean vectarach。
-- `net/`：Prìomh-ghnìomhan lìonraidh co-roinnte eadar phrotacalan agus cur ri chèile èistear。
-- `kv/`：Eadar-aghaidh stòraidh aon-ghnèitheach（`spi`），cruthan teann，einnsean LSM dùthchasach，gnothaichean MVCC，ruathar sgaoilte，RPC agus brùthadh neo-ghabhailteach。
-- `engine/`：Meta-dàta catàlog，AutoID，clàran-amais，stòradh gnothaichean，DDL air-loidhne，pàirteachadh，lorgair teacsa làn，catàlog-bhuidhne，tomhas cleachdaidh agus glacadh atharrachaidh。
-- `sql/`：Diaileactan SQL，riochdachadh eadar-mheadhanach，leasachadh pleanan，neach-ruith，inneal-fhìor agus brosnachadairean。
-- `db/pg/`：Protacal PostgreSQL，sgrùdadh，ceangal，cothromachadh lìonraidh，einnsean，seallaidhean siostaim agus co-dhèanamh loidsigeach。
-- `db/valkey/`：Protacal Valkey，stòradh，frithealaiche，co-dhèanamh，sreathan，Lua，JSON agus lorg。
-- `db/mariadb/`、`db/oracle/`：Protacalan agus coileanaidhean MariaDB agus Oracle air an amas air mapa-rathaid。
-- `plugin/`：Plugaidean leudachaidh togte agus atharrachadaire co-chòrdail ri PG C ABI。
-- `app/`：Àrainneachd-ruith thiodhlacaithe，cùl-fhreagairean frithealaiche，eadar-aghaidh riaghlaidh agus innealan-linne-àireamh。
-- `dev/`：Ionadan-deuchainn agus àrainneachd-ruith chuideachaidh leasachaidh。
-- `tests/`：Deuchainnean measaidh co-chòrdalachd a' chridhe agus cùisean deuchainn dearbhaidh ceann-ri-cheann。
+- `core/`: Seòrsaichean bunaiteach neo-eisimeileach bho phròtacal, còdachadh aritmeetach, sèirialachadh tupalan, bun-structar làn-theacsa, agus measadh abairtean vectarach.
+- `net/`: Prìomh ghnìomhan lìonraidh co-roinnte agus cruinneachadh èistear thar phròtacalan.
+- `kv/`: Eadar-aghaidh stòraidh aonaichte (`spi`), cruthan teann, innleachd LSM ionadail, gnothaichean MVCC, seòladh shàrthan, RPC, agus brùthadh neo-cho-shìnte.
+- `engine/`: Mèta-dàta cataloig, AutoID, clàran-amais, stòras gnothaichean, DDL air-loidhne, pàirteachadh, lorg làn-theacsa, clàr-eagrachd, tomhas cleachdaidh, agus glacadh dàta-atharrachaidh.
+- `sql/`: Dialectan SQL, riochdachadh eadar-mheadhanach, optamachadh planaichean, coileanaiche, inneal-fhìor, agus brosnachaidhean.
+- `db/pg/`: Pròtacal PostgreSQL, sgrìobhadh, ceangal, ruigsinneachd lìonraidh, innleachd, seallaidhean an t-siostaim, agus rèplachadh loidsigeach.
+- `db/valkey/`: Pròtacal Valkey, stòradh, frithealaiche, rèplachadh, còrdan, Lua, JSON, agus lorg.
+- `db/mariadb/`, `db/oracle/`: Pròtacalan agus cur an gnìomh MariaDB agus Oracle air an sràid-chàrt.
+- `plugin/`: Plùgain leudachaidh togte agus atharraichean co-chòrdail ri ABI C PG.
+- `app/`: Rùn togte, daemonaichean seirbheis, eadar-aghaidhean riaghlaidh, agus innealan loidhne-àithne.
+- `dev/`: Stobhan deuchainn agus àrainnean ruith cuideachaidh leasachaidh.
+- `tests/`: Cùisean-deuchainn measadh co-chòrdalachd bunaiteach agus dearbhaidh ceann-ri-ceann.
 
-## Tòisich gu luath le coimeadaichean
+## Tòiseachadh luath le coimeadaichean
 
-Clon an [repositoire cur an gnìomh coitheadan AnyDB](https://github.com/anydb-run/docker) fa leth，gus àrainneachd leasachaidh aon-nòd ionadail no le tasglann togta a thòiseachadh le aon chliog：
+Clonaich an [stòras tar-chur coimeadaichean AnyDB neo-eisimeileach](https://github.com/anydb-run/docker) gus àrainneachd leasachaidh ionadail aon-nod no eadar-aghaidh togte a chur air bhog le aon òrdugh:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Frithealaiche aon-nòd as lugha（dàta glèidhte air a mhountadh gu ./data/anydb）
+# Seirbheis aon-nod as lugha (thèid an dàta a chumail ann an ./data/anydb)
 ./up.js
 
-# No tòisich tro àrainneachd leasachaidh ionadail le aon chliog，a tha a' gabhail a-steach tasglannan pgAdmin 4、phpMyAdmin agus DbGate gun fhacal-faire
+# No tòisich àrainneachd leasachaidh ionadail aon-ghuird a tha a' gabhail a-steach eadar-aghaidhean pgAdmin 4, phpMyAdmin agus DbGate gun fhacal-faire
 ./dev.js
 ```
 
-Airson lìonraidhean ann an Poblachd Shìona, faodar an seòladh AtomGit `https://atomgit.com/anydb/docker.git` a chleachdadh an àite; airson barrachd fiosrachaidh mu roghainnean agus paramadairean rèiteachaidh, faic [docker](https://atomgit.com/anydb/docker).
+Airson lìonraidhean ann an roinn mhòr Shìona, faodaidh tu an seòladh AtomGit `https://atomgit.com/anydb/docker.git` a chleachdadh an àite sin; airson barrachd fiosrachaidh mu roghainnean rèiteachaidh agus paramadairean, faic [docker](https://atomgit.com/anydb/docker).
 
-## Togail is ruith
+## A' Togail is A' Rùin
 
 ```bash
 ./init.sh
@@ -102,9 +102,9 @@ target/debug/anydbd --config anydb.nt
 ./sh/clippy.sh
 ```
 
-### Deuchainnean a ruith
+### Ruith deuchainnean
 
-Ruith `./test.sh` aig bun an reic, gus a h-uile gnìomh a chur an gnìomh, deuchainnean àbhaisteach a chur air dòigh agus na fàilligidhean a chruinneachadh. Nuair a bhios tu a' leasachadh, cleachd `-p` gus pacaidean a thaghadh agus `--test` gus buidhnean deuchainn a thaghadh, gus deuchainnean nach eil buntainneach a sheachnadh. Faodar pìos ainm-cùise a chur aig an deireadh.
+Ruith `./test.sh` ann am bun-rathad an stòrais gus na h-uile gnìomh a chur an gnìomh, deuchainnean àbhaisteach a ruith, agus teipichean a chur gu h-àireamh. Rè leasachaidh, cleachd `-p` gus pacaidhean a thaghadh agus `--test` gus buidhnean deuchainn a thaghadh, gus co-dhèanamh deuchainnean neo-cheangailte a sheachnadh. Faodaidh tu briseadh ainm cùis-deuchainn a chur aig an deireadh.
 
 ```bash
 ./test.sh -p anydb_org --test directory
@@ -112,13 +112,13 @@ Ruith `./test.sh` aig bun an reic, gus a h-uile gnìomh a chur an gnìomh, deuch
 ./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
 ```
 
-Tha cùisean ceadan, àithnean, lìonraidh, pìobairidhean agus stòraidh Valkey fo `access`, `command`, `network`, `pipeline` agus `storage` fa leth. Cuir cùisean ùra dhan fhòlder iomchaidh agus clàraich am modail ann am `main.rs`. Feumar cùisean a dh'fheumas co-roinnear ghnìomhan coitcheann neo-eisimeileach a cho-dhèanamh fa leth.
+Tha cùisean-deuchainn ceadan, òrdughan, lìonraidhean, pìobairidhean agus stòraidh Valkey fo `access`, `command`, `network`, `pipeline`, agus `storage`, fa leth. Cuir cùisean-deuchainn ùra sa chlàr-aigh iomchaidh agus clàraich am modul ann an `main.rs`. Feumar deuchainnean a dh'fheumas stòrasair coitcheann neo-eisimeileach a cho-dhèanamh fa leth.
 
-Tha àite-obrach neo-eisimeileach aig an eadar-aghaidh riaghlaidh; ruith `./app/admin/test.sh` gus ceadan ionadail agus leughadh-sgrìobhadh cleachdaidh a sgrùdadh. Cuir `--all` ris gus fosgladh fìor chunntais, buidhnean coimpiutaireachd agus pròiseasan tomhais a dhearbhadh aig an aon àm; feumar `anydbd` a thogail an toiseach.
+Tha àite-obrach aig an eadar-aghaidh riaghlaidh aige fhèin; ruith `./app/admin/test.sh` gus ceadan ionadail agus leughadh/sgrìobhadh cleachdaidh a dhearbhadh. Ma chuireas tu `--all` ris, dearbhaich e cuideachd cruthachadh fìor stòrais-dàta, buidhnean coimpiutaireachd, agus sruthan-obrach tomhais, ach feumaidh tu `anydbd` a thogail an toiseach.
 
 ### Rèiteachadh
 
-Tha am faidhle rèiteachaidh ann am foirmseachadh [NestedText](https://nestedtext.org/), agus thathar ga phàrsachadh le [serde_nt](https://crates.io/crates/serde_nt):
+Tha na faidhlichean rèiteachaidh a' cleachdadh cruth [NestedText](https://nestedtext.org/) agus thathar gan mìneachadh le [serde_nt](https://crates.io/crates/serde_nt):
 
 ```nt
 keyspace_prefix: anydb
@@ -141,32 +141,32 @@ valkey:
   inline_value_max_byte: 1024
 ```
 
-- `keyspace_prefix`：Ro-ràdh spàs-ùilleag co-roinnte leis na h-einnseanan uile。
-- `node_id`：Àireamh-nòd sònraichte air feadh an t-siostaim。
-- `auto_create_keyspace`：Am bi an spàs-ùilleag air a chruthachadh gu fèin-obrachail ma chan eil e ann。
-- `worker_core_cnt`: Àireamh nam prìomh chridhe obrach. Sònrachaidh an siostam cridhe bun-structair a bharrachd airson CDC agus GC.
-- `admin_listen`: Seòladh èisteachd airson an eadar-aghaidh riaghlaidh agus tomhasan sgrùdaidh.
-- `default_org_timeout`: Teampall ro-mhearachdach airson ùine-earrann nan eagrachaidhean ùra, ann am millisecond (tha `0` a' ciallachadh gun chrìoch).
-- `tls_mode`: Modh tèarainteachd còmhdhail; tha `disabled`, `allow` agus `require` rim faighinn. Feumar `tls_cert` agus `tls_key` a rèiteachadh còmhla airson an dà dheireannach.
-- `pg`、`mariadb`、`oracle`、`valkey`: Earrannan rèiteachaidh fa leth airson gach einnsean; tha `enabled` a' smachdachadh an èisteachd, agus tha `plain_listen` a' rèiteachadh seòladh èisteachd teacsa-shoilleir.
-- `valkey.inline_value_max_byte`: Uachdar stòraidh lìon-a-steach airson luachan; ma bhios e nas motha, thèid an luach a ghluasad gu slighe bhlocaichean.
+- `keyspace_prefix`: Ro-lèine an spàis-iuchair a thathar a' roinn eadar na h-innealan.
+- `node_id`: Sònraiche nod sònraichte gu h-ionaiteach.
+- `auto_create_keyspace`: An tèid an spàs-iuchair a chruthachadh gu fèin-ghnìomhach mura h-eil e ann.
+- `worker_core_cnt`: Àireamh nam cridhe obrach. Bidh an siostam a' toirt seachad cridhe bhunasach a bharrachd airson CDC agus GC.
+- `admin_listen`: Seòladh èisteachd an eadar-aghaidh riaghlaidh agus nam mìneachaidhean sgrùdaidh.
+- `default_org_timeout`: An teamplaid ùine-foillseachaidh àbhaisteach airson eagrachaidhean a tha air an cruthachadh às ùr, ann am mille-diog (`0` a' ciallachadh gun chrìoch).
+- `tls_mode`: Am modh tèarainteachd còmhdhail; a' toirt taic do `disabled`, `allow`, agus `require`, agus feumaidh an dà fhear mu dheireadh an dà chuid `tls_cert` agus `tls_key` a bhith air an rèiteachadh.
+- `pg`, `mariadb`, `oracle`, `valkey`: Earrannan rèiteachaidh neo-eisimeileach airson gach einnsean; tha `enabled` a' cumail smachd air a bheil an neach-èisteachd air a chomasachadh, agus tha `plain_listen` a' rèiteachadh an t-seòlaidh èisteachd teacsa-shìmplidh.
+- `valkey.inline_value_max_byte`: An meud as motha airson luachan a chur a-steach air an loidhne; thèid luachan a tha a' dol thairis air a' chrìoch seo don t-slighe phìosach.
 
-## Foillseachadh ro-thogte agus togail ioma-àrd-ùrlair
+## Sgaoilidhean Ro-chruinnichte agus Togail Thar-àrd-ùrlair
 
-Gach uair a thèid leubail `pg-v*` a phutadh, nì an sruth-obrach togail nan pacaidhean foillseachaidh airson sia amasan — Linux, macOS agus Windows (MSVC) — aig an aon àm ann an co-theacs Linux (`anydb.pg-<os>-<arch>.tar.zst` agus `SHA256SUMS.txt`), agus nì e foillseachadh orra air GitHub Releases.
+Nuair a thèid tag `pg-v*` a phutadh, bidh an t-sruth-obrach a' togail phacaidean sgaoilidh gu co-aideach airson sia targaidean thar Linux, macOS, agus Windows (MSVC) ann an soitheach Linux (`anydb.pg-<os>-<arch>.tar.zst` agus `SHA256SUMS.txt`) agus ga fhoillseachadh gu GitHub Releases.
 
-Pròiseas ionadail airson togail tiorca, dearbhadh agus foillseachadh le aon bhriogadh:
+Am pròiseas ionadail airson togail tiorma, dearbhadh, agus sgaoileadh le aon bhriog:
 
 ```bash
-# Dèan co-dhèanamh ioma-àrd-ùrlair le Docker gu h-ionadail agus dearbhaich gach amas (cleachd tùs dealbh `ci/env/local.env` mar àbhaist)
+# Tar-chruinnich agus dearbhaich na targaidean gu lèir gu h-ionadail le Docker (a' cleachdadh an stòr sgàthan ci/env/local.env mar àbhaist)
 bun ./ci/tool/build.js
 bun ./ci/tool/verify.js
 
-# Ro-sheall no ruith foillseachadh le aon bhriogadh (ùraich VERSION, cuir a-steach, cuir leubail air agus put gu GitHub tro SSH)
+# Ro-sheall no cuir an gnìomh sgaoileadh le aon bhriog (ùraich VERSION, dèan commit, cuir tag, agus put gu GitHub tro SSH)
 ./dist.js --dry-run
 ./dist.js
 ```
 
-Airson mìneachaidhean mu chomharrain-àrainneachd sreathaichte (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), ùrachadh ùineil nan dealbh agus sgriobt an t-sruth-obrach, faic [Togail ioma-àrd-ùrlair agus amalachadh leantainneach](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
+Airson caochladairean àrainneachd sreathaichte (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), ùrachaidhean ìomhaigh clàraichte, agus sgrìobhainnean sgriobt na sruth-obrach, faic [Sgaoileadh Thar-àrd-ùrlair agus Integrachadh Leantainneach](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
 
-Airson toraidhean deuchainnean cuideam coileanaidh agus coimeasan, faic [bench](https://atomgit.com/anydb/bench).
+Airson toraidhean deuchainn cuideim coileanaidh agus coimeis, faic [bench](https://atomgit.com/anydb/bench).

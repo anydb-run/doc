@@ -48,3 +48,70 @@ assert_eq!(PgModule::DEFAULT_PORT, 5432);
 - `cron`：启用 pg_cron 作业支持
 - `pg_abi`：链接原生 C 扩展宿主
 - `builtin_all` 及各独立扩展特性（`pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore`、`pgext`）：启用内置扩展
+
+## 在事务中修改列类型
+
+将 `integer` 加宽为 `bigint` 或将 `float4` 加宽为 `float8` 后，当前事务的读写、索引查找和存储过程立即使用新类型。其他会话在提交前查询系统目录仍看到原表定义。直接读写该表要等待排他锁释放，使用 `LOCK TABLE … NOWAIT` 会收到 `55P03`。
+
+`COMMIT` 一起提交新表定义、改写的旧行和事务内的写入。`ROLLBACK` 撤销这些变更。若改列或提交时因快照过旧收到 `40001`，请重试整个事务。
+
+### 用保存点撤销改列
+
+下面的事务先建索引，再试写超出 `integer` 范围的读数。回滚到保存点后，读数列恢复为 `integer`，试写的行被撤销，保存点之前创建的索引仍可提交。
+
+```sql
+CREATE TABLE readings (id bigint PRIMARY KEY, reading integer, site integer);
+INSERT INTO readings VALUES (1, -3, 5);
+
+BEGIN;
+CREATE INDEX readings_site ON readings (site);
+SAVEPOINT before_type;
+ALTER TABLE readings ALTER COLUMN reading TYPE bigint;
+INSERT INTO readings VALUES (2, 4294967297, 7);
+SELECT reading FROM readings WHERE site = 7;
+ROLLBACK TO SAVEPOINT before_type;
+RELEASE SAVEPOINT before_type;
+COMMIT;
+```
+
+### 同时修改表结构
+
+沿用上表，可以在加宽列的同一条语句中添加带常量默认值的列。下面的查询中，旧行和新行的 `quality` 都为 `17`。
+
+```sql
+BEGIN;
+ALTER TABLE readings
+  ALTER COLUMN reading TYPE bigint,
+  ADD COLUMN quality integer DEFAULT 17;
+INSERT INTO readings (id, reading, site) VALUES (2, 4294967297, 7);
+SELECT reading, site, quality FROM readings ORDER BY id;
+COMMIT;
+```
+
+加宽列还可以与 `ALTER COLUMN … SET NOT NULL` 或 `ENABLE ROW LEVEL SECURITY` 一起执行。直接执行或在存储过程中执行 `ADD COLUMN IF NOT EXISTS` 时，若列已存在，仅跳过该动作，其他变更仍按原有事务边界提交。
+
+以下组合会返回 `0A000`。如需拆成不同事务，请先确认可以接受部分操作先提交，后续事务无法将它们一起回滚。
+
+- 修改列类型时，在同一条 `ALTER TABLE` 中删除另一列，或新增带 `UNIQUE` 约束的列或需要逐行回填的列（如 `DEFAULT nextval('reading_seq')`）。调换动作顺序也不支持。
+- 同一张表的类型变更尚未提交时，再改表名、迁移到其他模式、删列、添加带 `UNIQUE` 约束的列或添加需要逐行回填的列。新建索引尚未提交时也不能改表名。
+
+### 行改写
+
+表中仍有行时，即使目标列全为 `NULL`，将 `bigint` 缩为 `integer` 或改为 `text` 也会返回 `0A000`。事务中删空表后可以改列，回滚会恢复原有数据和表定义。
+
+密集行的空值也占用定长槽位。在线加列回填产生的稀疏行中，非空浮点值仍有固定字节宽度。改写时保留行的原始事务标识。
+
+## 按名称删除列和约束
+
+删除列或约束时，未加引号的英文字母会转为小写，双引号内的名称保留大小写。若 `b` 和 `"B"` 同时存在，`DROP COLUMN B` 只删除 `b`，`DROP COLUMN "B"` 只删除 `"B"`。
+
+`IF EXISTS` 仅在找不到目标时跳过该动作。下面的表只有大写列 `"B"`，查询仍返回 `42`。
+
+```sql
+CREATE TABLE t(id int PRIMARY KEY, "B" int);
+INSERT INTO t VALUES (1,42);
+ALTER TABLE t DROP COLUMN IF EXISTS b;
+SELECT "B" FROM t;
+```
+
+同理，`DROP CONSTRAINT IF EXISTS UQ` 会保留名为 `"Uq"` 的唯一约束。要删除它，使用 `DROP CONSTRAINT "Uq"`。省略 `IF EXISTS` 时，找不到列返回 `42703`，找不到约束返回 `42704`。
