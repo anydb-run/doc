@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ko/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ko/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ko/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ko/mobile.24.svg" width="100%" alt="AnyDB 멀티프로토콜 분산 데이터베이스를 클릭해서 사용해보세요" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ko/mobile.24.svg" width="100%" alt="AnyDB 멀티프로토콜 분산 데이터베이스 사용 시도를 클릭하세요" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB는 Rust로 완전히 작성된 분산형 멀티프로토콜 데이터베이스입니다. [TiKV](https://github.com/tikv/tikv) 키
+AnyDB는 Rust로 완전히 개발된 멀티프로토콜 데이터베이스로, 통합 키-값 저장소 인터페이스, 단일
 
-다양한 프로토콜을 통합된 분산 스토리지, 멀티테넌트 및 사용량 계측 기반 위에 하나로 통합하여 각 엔진별로 독립 클러스터를 관리할 필요가 없습니다. 매끄러운 수평 확장을 지원하며 수천만 규모까지 확장 가능하며, 수백만 개의 유휴 연결을 처리할 수 있습니다.
+이 시스템은 여러 프로토콜을 통합된 저장 엔진, 멀티 테넌시 및 사용량 계량 기반으로 통합하여 각기 다른 엔진에 대해 별도 인스턴스를 유지할 필요가 없습니다. 매끄러운 스케일링과 수백만 개의 유휴 연결 드레인 및 일시 정지를 지원합니다.
 
 독립된 주 데이터베이스로 작동하는 것 외에도, AnyDB는 기존 PostgreSQL (PG) 또는 Valkey (Redis) 주 데이터베이스의 레플리카로 직접 마운트하여 원격 백업, 읽기 전용 분석 오프로드 및 증분 마이그레이션에 사용할 수 있습니다. MariaDB와 Oracle의 동등한 기능은 아직 로드맵에 남아 있습니다.
 
 ## 프로토콜 지원
 
-PostgreSQL과 Valkey는 기본적으로 서버에서 활성화되며, Cargo 기능 플래그를 통해 필요에 따라 제거할 수 있습니다. MariaDB와 Oracle은 기본 기능 집합에 포함되지 않으며, 명시적으로 활성화해야 합니다. 각 프로토콜은 독립된 포트를 모니터링하고, 구성 가능한 접두사를 통해 전용 키 공간에서 격리되어 하나의 TiKV 클러스터가 여러 AnyDB 인스턴스를 상호 간섭 없이 호스팅할 수 있습니다.
+PostgreSQL과 Valkey는 기본적으로 서버에서 활성화되며, 필요에 따라 Cargo 기능 플래그로 조정할 수 있습니다. MariaDB와 Oracle은 기본 기능 세트에 포함되지 않아 명시적으로 활성화해야 합니다. 각 프로토콜은 독립된 포트에서 리스닝하며, 키페이스 프리픽스를 통해 전용 데이터 구역을 격리하여 동일한 인스턴스가 여러 워크스페이스를 호스팅하되 서로 간섭하지 않도록 합니다.
 
-| 프로토콜 | 기본 포트 | 기능 플래그 | 기본 상태 | 호환성 및 레플리케이션 범위 |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | 활성화됨 | PostgreSQL 19 프로토콜 및 `pgoutput` 기반 양방향 논리 레플리케이션 |
-| Valkey(Redis) | `6379` | `valkey` | 활성화됨 | Valkey 9.2 프로토콜(기본 RESP2, `HELLO 3`으로 RESP3 업그레이드), Lua 5.1/함수(기본 RESP2, `setresp(3)`으로 RESP3 활성화) 및 `PSYNC2`/AOF 레플리케이션 |
-| MariaDB(MySQL) | `3306` | `mariadb` | 비활성화, 로드맵 | MariaDB 13.2 프로토콜 및 양방향 Binlog 레플리케이션 |
-| Oracle(IvorySQL) | `1521` | `oracle` | 비활성화, 로드맵 | [IvorySQL](https://github.com/IvorySQL/IvorySQL) 기반 의미론, TNS 프로토콜 및 논리 변경 스트림 |
+- PostgreSQL（`pg`, 기본 활성화, 기본 포트 `5432`）: PostgreSQL 19 프로토콜 및 `pgoutput` 기반 양방향 논리 리플리케이션.
+- Valkey（`valkey`, 기본 활성화, 기본 포트 `6379`）: Valkey 9.2 프로토콜（기본 RESP2, `HELLO 3`을 통해 RESP3로 업그레이드）, Lua 5.1/함수（기본 RESP2, `setresp(3)`로 RESP3 활성화） 및 `PSYNC2`/AOF 리플리케이션.
+- MariaDB（`mariadb`, 기본 비활성화, 로드맵, 기본 포트 `3306`）: MariaDB 13.2 프로토콜 및 양방향 Binlog 리플리케이션.
+- Oracle（`oracle`, 기본 비활성화, 로드맵, 기본 포트 `1521`）: [IvorySQL](https://github.com/IvorySQL/IvorySQL) 기반 의미론, TNS 프로토콜 및 논리 변경 스트림.
 
 오픈소스 애플리케이션 및 관리 도구의 핵심 워크플로우 호환성을 검증하는 엔드투엔드 회귀 테스트에 대해서는 [compat](https://atomgit.com/anydb/compat)을 참조하세요.
 
@@ -34,20 +32,20 @@ PostgreSQL과 Valkey는 기본적으로 서버에서 활성화되며, Cargo 기�
 
 각 프로토콜의 네이티브 레플리케이션 스트림을 취사함으로써 AnyDB는 기존 주 데이터베이스나 앱 코드를 수정하지 않고도 레플리카 방식으로 데이터를 동기화할 수 있습니다:
 
-- 원격 재해복구 백업: 데이터센터 간 상위 주 데이터베이스의 변경 사항을 구독하고 동일한 TiKV 클러스터에 집중적으로 영속화합니다.
+- 원격 디재스터 복구 백업: 데이터센터 간 어퍼스트림 마스터 변경 사항을 구독하고 이를 통합 키-값 저장소에 영속화합니다.
 - 읽기 전용 및 리포트 워크로드 분산: 읽기 전용 비즈니스 쿼리, 통계 내보내기 및 백업 가져오기를 처리하여 소스 주 데이터베이스의 부하를 줄입니다.
 - 양방향 루프 방지 및 단계별 전환: 트랜잭션 출처 식별자를 사용하여 레플리케이션 루프를 방지하고, 마이그레이션 중 이중 쓰기 비교 및 전환 훈련을 지원합니다.
 
 ## 멀티 테넌트 및 거버넌스
 
-- 조직 및 데이터베이스 격리: `u64` 조직 식별자와 `u64` 데이터베이스 식별자를 지원합니다. 유휴 조직은 약 1 KB의 메타데이터만 소비하며, 전용 스레드나 빈 Region을 배정하지 않습니다.
+- 조직 및 데이터베이스 격리: `u64` 조직 식별자와 `u64` 데이터베이스 식별자를 지원합니다. 유휴 조직은 약 1 KB의 메타데이터만 소비하며, 전용 스레드나 빈 영역을 할당하지 않습니다.
 - 연결 스케줄링 및 상태 탈수: [hio](https://crates.io/crates/hio)를 활용하여 코어당 바인딩 및 무경합 네트워크 이벤트 루프를 구현합니다. 유휴 연결 상태는 탈수되어 중단될 수 있으며, 이를 통해 메모리 베이스라인을 합리적인 수준으로 유지합니다.
 - 4단계 타임아웃 거버넌스: 조직, 데이터베이스, 사용자, 세션 레벨 중 가장 작은 0이 아닌 값을 타임아웃 상한으로 적용하여 느린 쿼리와 긴 트랜잭션에 일관된 제약을 가합니다.
 - 사용량 계측 및 비용 분담: 조직, 데이터베이스, 사용자별로 읽기/쓰기, 컴퓨트 및 스토리지 사용량을 실시간으로 집계하여 멀티조직 과금 시스템 구축에 활용합니다.
 
 ## 초대형 컨테이너 및 중국어 단어 분할
 
-- 수억 규모 컨테이너 스토리지: Valkey (Redis)의 Hash, Set, ZSet, List, Stream 및 Bitmap 컨테이너는 버전을 가진 서브키로 분할되어 TiKV에 저장됩니다. 대형 컨테이너는 버전 전환과 비동기 백그라운드 청소를 결합하여 삭제되며, 블로킹 큐의 웨이크업은 변경 스트림과 코어 간 알림으로 구동됩니다.
+- 수억 규모 컨테이너 저장: Valkey (Redis) 내 Hash, Set, ZSet, List, Stream 및 Bitmap 컨테이너는 버전이 부여된 서브키로 분해되어 키-값 저장소에 저장됩니다. 대규모 컨테이너는 버전 전환과 비동기 백그라운드 청소를 결합하여 삭제되며, 블로킹 큐의 웨이크업은 변경 스트림과 코어 간 알림에 의해 구동됩니다.
 - 중국어 단어 분할 및 전문 검색: SQL 전문 검색과 Valkey Search 모두 [mcut](https://crates.io/crates/mcut)을 사용하여 중국어 단어 분할을 수행하고, [lexf](https://crates.io/crates/lexf)를 사용하여 형태소 정규화를 통해 역색인 인덱스를 구축합니다.
 
 ## 로드맵: MariaDB 및 Oracle
@@ -63,33 +61,31 @@ PostgreSQL과 Valkey는 기본적으로 서버에서 활성화되며, Cargo 기�
 
 ## 모듈 구조
 
-| 디렉터리 | 책임 |
-| --- | --- |
-| `core/` | 프로토콜 무관 타입, 프레임 인/디코딩, 산술 코딩, 튜플 직렬화, 전문 기본 구조 및 벡터화 식 평가 |
-| `net/` | 프로토콜 간 공용 네트워크 원시 및 리스너 조립 |
-| `kv/` | TiKV gRPC 전송 레이어, 코프로세서, 트래픽 제어, Keyspace 핸들 및 트랜잭션 조정 |
-| `engine/` | 디렉터리 메타데이터, AutoID, 인덱스, 트랜잭션 스토리지, 온라인 DDL, 파티셔닝, 전문 검색, 조직 디렉터리, 사용량 계측 및 변경 캡처 |
-| `sql/` | SQL 방언, 중간 표현, 계획 최적화, 실행기, 가상 머신 및 트리거 |
-| `db/pg/` | PostgreSQL 프로토콜, 파싱, 바인딩, 네트워크 액세스, 엔진, 시스템 뷰 및 논리 복제 |
-| `db/valkey/` | Valkey 프로토콜, 스토리지, 서버, 복제, 큐, Lua, JSON 및 검색 |
-| `db/mariadb/`, `db/oracle/` | 로드맵에 포함된 MariaDB 및 Oracle 프로토콜과 구현 |
-| `plugin/` | 내장 확장 플러그인 및 PG C ABI 호환 어댑터 |
-| `app/` | 임베디드 런타임, 서비스 데몬, 관리 인터페이스 및 명령줄 도구 |
-| `dev/` | 테스트 스텁 및 개발 지원 런타임 |
-| `tests/` | 핵심 호환성 평가 및 엔드투엔드 검증 테스트 케이스 |
+- `core/`: 프로토콜 무관 기본 타입, 산술 인코딩, 튜플 직렬화, 풀텍스트 기본 구조 및 벡터화 표현식 평가.
+- `net/`: 프로토콜 간 공용 네트워크 원시 및 리스너 조립.
+- `kv/`: 통합 저장 인터페이스（`spi`）, 컴팩트 포맷, 로컬 LSM 엔진, MVCC 트랜잭션, 샤딩 라우팅, RPC 및 비동기 압축.
+- `engine/`: 카탈로그 메타데이터, AutoID, 인덱스, 트랜잭션 저장소, 온라인 DDL, 파티셔닝, 풀텍스트 검색, 조직 디렉터리, 사용량 계량 및 변경 캡처.
+- `sql/`: SQL 방언, 중간 표현（IR）, 계획 최적화, 실행기, 가상 머신 및 트리거.
+- `db/pg/`: PostgreSQL 프로토콜, 파싱, 바인딩, 네트워크 액세스, 엔진, 시스템 뷰 및
+- `db/valkey/`: Valkey 프로토콜, 스토리지, 서버, 레플리케이션, 큐, Lua, JSON 및 검색.
+- `db/mariadb/`, `db/oracle/`: 로드맵에 포함된 MariaDB 및 Oracle 프로토콜과 구현.
+- `plugin/`: 내장 확장 플러그인 및 PG C ABI 호환 어댑터.
+- `app/`: 임베디드 런타임, 서비스 데몬, 관리 인터페이스 및 명령줄 도구.
+- `dev/`: 테스트 스텁 및 개발 지원 런타임.
+- `tests/`: 핵심 호환성 평가 및 엔드투엔드 검증 테스트 케이스.
 
 ## 컨테이너를 사용한 빠른 시작
 
-독립적인 [AnyDB 컨테이너 배포 리포지토리](https://github.com/anydb-run/docker)를 클론하면 원클릭으로 데모 클러스터 또는 내장 콘솔이 포함된 로컬 개발 환경을 시작할 수 있습니다：
+독립적인 [AnyDB 컨테이너 배포 저장소](https://github.com/anydb-run/docker)를 클론하면 로컬 단일 노드 또는 내장 콘솔이 포함된 개발 환경을 원클릭으로 시작할 수 있습니다:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# 최소 핵심 클러스터(데이터 영속성은 ./data/pd 및 ./data/tikv에 마운트)
+# 최소 단일 노드 서비스 (데이터 영속화 마운트: ./data/anydb)
 ./up.js
 
-# 또는 원클릭 로컬 개발 환경을 통해 시작할 수 있으며, 이 환경에는 비밀번호가 없는 pgAdmin 4 및 phpMyAdmin 콘솔이 포함됩니다
+# 또는 원클릭 로컬 개발 환경으로 시작하며, 비밀번호 없는 pgAdmin 4, phpMyAdmin, DbGate 콘솔을 포함합니다
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: 각 엔진이 공유하는 API v2 키스페이스 접두사.
-- `node_id`: 전역적으로 고유한 계산 노드 번호.
-- `auto_create_keyspace`: 키스페이스가 존재하지 않을 경우 PD를 통해 자동으로 생성할지 여부.
+- `keyspace_prefix`: 각 엔진이 공유하는 키스페이스 접두사.
+- `node_id`: 전역 고유 노드 번호.
+- `auto_create_keyspace`: 키스페이스가 없으면 자동으로 생성할지 여부.
 - `worker_core_cnt`: 작업 코어 수. 시스템은 CDC 및 GC를 위해 추가로 하나의 인프라 코어를 자동으로 할당합니다.
 - `admin_listen`: 관리 인터페이스 및 모니터링 지표의 리스닝 주소.
 - `default_org_timeout`: 새로 생성된 조직의 기본 시간 초과 템플릿, 단위는 밀리초(`0`은 제한 없음).
 - `tls_mode`: 전송 보안 모드. `disabled`, `allow`, `require`를 지원하며, 후자의 두 옵션은 `tls_cert`와 `tls_key`를 함께 구성해야 합니다.
 - `pg`, `mariadb`, `oracle`, `valkey`: 각 엔진의 독립적인 구성 섹션. `enabled`는 리스닝 스위치를 제어하고, `plain_listen`은 평문 리스닝 주소를 구성합니다.
 - `valkey.inline_value_max_byte`: 값 인라인 저장 최대 크기. 이 크기를 초과하면 분할 경로로 전환됩니다.
-- `tikv.pd_endpoint_li`: PD 노드 주소의 쉼표로 구분된 목록.
 
 ## 사전 컴파일 배포 및 크로스 플랫폼 빌드
 

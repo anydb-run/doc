@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tl/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tl/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tl/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tl/mobile.24.svg" width="100%" alt="Pindutin upang subukan ang AnyDB multi-protocol distributed database" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tl/mobile.24.svg" width="100%" alt="I-click para subukan ang AnyDB multi-protocol distributed database" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-Ang AnyDB ay isang distributed multi-protocol na database na ganap na nakasulat sa Rust. Ito ay nakabatay sa [TiKV](https://github.com/tikv/tikv) key
+Ang AnyDB ay isang multi-protocol database na ganap na isinulat sa Rust, na nakabatay sa isang pinag-isang key-value storage interface, isang single-core shared lock-free runtime, at isang lokal na high-density storage engine.
 
-Pinag-iisa nito ang maraming protocol sa isang unified distributed storage, multi-tenancy, at usage metering na pundasyon, nang walang kailangang panatilihin ang independent na cluster para sa bawat engine. Maaari itong mag-smooth horizontal scaling, tumibay hanggang sa mga tensiyon na milyon, at maghawak ng ilang milyong idle connection.
+Pinagsasama nito ang iba't ibang protocol sa iisang storage engine, multi-tenant na arkitektura, at usage metering, kaya hindi na kailangang magpanatili ng magkakahiwalay na instance para sa bawat engine. Sinusuportahan nito ang makinis na pag-scale at ang dehydration suspend ng milyun-milyong idle connection.
 
 Bilang karagdagihan sa pag-operate bilang independent na primary database, maaaring ipatag ang AnyDB direktang bilang replica ng kasalukuyang PostgreSQL (PG) o Valkey (Redis) primary database, para sa offsite backup, read-only analytics offloading, at incremental migration. Ang katulad na kakayahan para sa MariaDB at Oracle ay nasa roadmap pa rin.
 
 ## Suporta sa Protocol
 
-Naka-enabled by default sa server side ang PostgreSQL at Valkey, na maaaring i-trim ayon sa pangangailalan gamit ang Cargo feature flags. Hindi kasama sa default feature set ang MariaDB at Oracle; kailangan ng explicit na pag-enable. Bawat protocol ay naglisten sa sariling port, at iniisolate ang kanyang exclusive keyspace gamit ang configurable prefix, na nagpapagana ng isang TiKV cluster na maghagib ng maraming AnyDB instance nang walang salungatan.
+Ang PostgreSQL at Valkey ay naka-enable sa server sa default, at maaaring i-trim ayon sa pangangailangan gamit ang mga Cargo feature flag. Ang MariaDB at Oracle ay hindi kasama sa default feature set at kailangang i-enable nang hayagan. Bawat protocol ay nakikinig sa magkahiwalay na port at inihihiwalay ang sarili nitong data range sa pamamagitan ng key space prefix, kaya maaaring mag-host ang iisang instance ng maraming workspace nang hindi nagkakagulo.
 
-| Protokol | Default Port | Feature Flag | Default Status | Kompatibilidad at Saklaw ng Replication |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Enabled | Protokol ng PostgreSQL 19 at bidirectional logical replication na batay sa `pgoutput` |
-| Valkey(Redis) | `6379` | `valkey` | Enabled | Protokol ng Valkey 9.2 (default RESP2, na ii-upgrade sa RESP3 gamit ang `HELLO 3`), Lua 5.1/functions (default RESP2, na mag-activate ng RESP3 gamit ang `setresp(3)`), at `PSYNC2`/AOF replication |
-| MariaDB(MySQL) | `3306` | `mariadb` | Disabled, nasa roadmap | Protokol ng MariaDB 13.2 at bidirectional Binlog replication |
-| Oracle(IvorySQL) | `1521` | `oracle` | Disabled, nasa roadmap | Semantics, TNS protocol, at logical change stream na batay sa [IvorySQL](https://github.com/IvorySQL/IvorySQL) |
+- PostgreSQL (`pg`, naka-enable sa default, default port `5432`): PostgreSQL 19 protocol at two-way logical replication batay sa `pgoutput`.
+- Valkey (`valkey`, naka-enable sa default, default port `6379`): Valkey 9.2 protocol (default na RESP2, i-upgrade sa RESP3 gamit ang `HELLO 3`), Lua 5.1/functions (default na RESP2, i-enable ang RESP3 gamit ang `setresp(3)`), at `PSYNC2`/AOF replication.
+- MariaDB (`mariadb`, hindi naka-enable sa default, nasa roadmap, default port `3306`): MariaDB 13.2 protocol at two-way Binlog replication.
+- Oracle (`oracle`, hindi naka-enable sa default, nasa roadmap, default port `1521`): Semantika batay sa [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS protocol, at logical change stream.
 
 End-to-end regression tests na sumasaklaw sa kompatibilidad ng core workflows ng open-source applications at management tools; tingnan ang [compat](https://atomgit.com/anydb/compat) para sa detalye.
 
@@ -34,20 +32,20 @@ End-to-end regression tests na sumasaklaw sa kompatibilidad ng core workflows ng
 
 Sa pamamagitan ng pag-ingest ng native replication stream ng bawat protocol, kaya ng AnyDB na i-sync ang data bilang replica, nang walang pagbabago sa kasalukuyang primary database o application code:
 
-- Offsite disaster recovery backup: mag-subscribe sa mga changes sa upstream primary sa iba't ibang data center, at i-persist lahat sa iisang TiKV cluster.
+- Disaster recovery backup sa magkakaibang lokasyon: Sinusubscribe ang mga pagbabago mula sa upstream primary database sa iba't ibang data center at ini-persist ang mga ito sa pinag-isang key-value storage.
 - Pag-ihiwalay ng read-only at reporting load: pagproseso ng read-only business queries, statistics export, at backup fetch upang mapagaan ang load sa source primary.
 - Bidirectional loop prevention at phased cutover: paggamit ng transaction source identifier upang maiwasan ang replication loops, at pagpapatupad ng dual-write comparison at cutover drills sa panahon ng migration.
 
 ## Multi-tenancy at Governance
 
-- Organizational at database isolation: suportado ang `u64` organization identifier at `u64` database identifier. Ang idle organization ay nag-a-assume lamang ng humigit-kumulang 1 KB metadata, at hindi nag-a-allocate ng dedicated thread o empty Region.
+- Isolasyon ng organisasyon at database: Sinusuportahan ang `u64` organization identifier at `u64` database identifier. Ang mga idle na organisasyon ay kumukonsumo lamang ng humigit-kumulang 1 KB na metadata at hindi naglalaan ng dedikadong thread o empty zone.
 - Connection scheduling at state dehydration: sa pamagitan ng [hio](https://crates.io/crates/hio), pinagkakaganapan ang per-core binding at lock-free network event loop. Ang idle connection state ay maaaring idehydrate at ipa-hang, upang panatilihing makatwir ang memory baseline.
 - Apat na antas na timeout governance: ang pinakamaliit na non-zero value mula sa organizational, database, user, at session level ang magiging timeout ceiling, na nagpapatupad ng isang unified constraint sa slow queries at mahahabang transactions.
 - Usage metering at cost allocation: real-time na pagtuklas ng read/write, compute, at storage usage ayon sa organization, database, at user, upang madaling ma-build ang multi-organization billing system.
 
 ## Ultra-large Scale Containers at Chinese Word Segmentation
 
-- Container storage sa antas ng hundreds of millions: ang Hash, Set, ZSet, List, Stream, at Bitmap containers sa Valkey (Redis) ay isinasaklop bilang versioned sub-keys at dinidiretso sa TiKV. Ang pagtanggal ng malalaking containers ay gamit ang version switching na pinagsama sa asynchronous background cleanup, at ang pagwaket ng blocking queues ay pinapatakbo ng change stream at inter-core notifications.
+- Storage para sa daan-daang milyong container: Ang mga Hash, Set, ZSet, List, Stream, at Bitmap container sa Valkey (Redis) ay hinahati sa mga versioned subkey at iniimbak sa key-value storage. Ang malalaking container ay binubura sa pamamagitan ng version switching kasama ng asynchronous background cleanup, habang ang pag-wake ng mga blocking queue ay pinapatakbo ng change stream at inter-core notification.
 - Chinese word segmentation at full-text search: ang SQL full-text search at Valkey Search ay parehong gumagamit ng [mcut](https://crates.io/crates/mcut) para sa Chinese word segmentation, at [lexf](https://crates.io/crates/lexf) para sa word normalization upang ma-build ang inverted index.
 
 ## Roadmap: MariaDB at Oracle
@@ -63,33 +61,31 @@ Kung gusto nilang i-re-enable, kailangan munang tapusin ang P0/P1 backlog ng Pos
 
 ## Estruktura ng Module
 
-| Directory | Responsibilidad |
-| --- | --- |
-| `core/` | Protocol-agnostic types, frame encoding/decoding, arithmetic coding, tuple serialization, full-text base structures at vectorized expression evaluation |
-| `net/` | Cross-protocol shared network primitives at listener assembly |
-| `kv/` | TiKV gRPC transport layer, coprocessors, flow control, Keyspace handles at transaction coordination |
-| `engine/` | Catalog metadata, AutoID, indexes, transactional storage, online DDL, partitioning, full-text search, organization directory, usage metering at change capture |
-| `sql/` | Mga dialect ng SQL, intermediate representation, plan optimization, executor, virtual machine, at trigger |
-| `db/pg/` | Protocol ng PostgreSQL, parsing, binding, network access, engine, system view, at logical replication |
-| `db/valkey/` | Protocol ng Valkey, storage, server, replication, queue, Lua, JSON, at search |
-| `db/mariadb/`、`db/oracle/` | Mga protocol at implementasyon ng MariaDB at Oracle sa roadmap |
-| `plugin/` | Mga built-in na extension plugin at adapter na compatible sa PG C ABI |
-| `app/` | Embedded runtime, service daemon, management interface, at command-line tool |
-| `dev/` | Test stubs at development helper runtime |
-| `tests/` | Mga test case para sa pangunahing compatibility assessment at end-to-end validation |
+- `core/`: Mga protocol-agnostic na basic type, arithmetic coding, tuple serialization, full-text infrastructure, at vectorized expression evaluation.
+- `net/`: Mga network primitive at listener assembly na magagamit sa iba't ibang protocol.
+- `kv/`: Pinag-isang storage interface (`spi`), compact format, lokal na LSM engine, MVCC transaction, sharding routing, RPC, at asynchronous compression.
+- `engine/`: Directory metadata, AutoID, index, transaction storage, online DDL, partitioning, full-text search, organization directory, usage metering, at change capture.
+- `sql/`: SQL dialect, intermediate representation, plan optimization, executor, virtual machine, at trigger.
+- `db/pg/`: PostgreSQL protocol, parsing, binding, network access, engine, system view, at logical replication.
+- `db/valkey/`: Valkey protocol, storage, server, replication, queue, Lua, JSON, at search.
+- `db/mariadb/`, `db/oracle/`: MariaDB at Oracle protocol at implementasyon na nasa roadmap.
+- `plugin/`: Mga built-in extension plugin at adapter na compatible sa PG C ABI.
+- `app/`: Embedded runtime, service daemon, management interface, at command-line tool.
+- `dev/`: Test stubs at development-assist runtime.
+- `tests/`: Mga test case para sa core compatibility assessment at end-to-end validation.
 
 ## Mabilis na pagsisimula gamit ang container
 
-I-clone ang hiwalay na [AnyDB container deployment repository](https://github.com/anydb-run/docker) upang ma-start sa isang click ang isang demo cluster o lokal na development environment na may built-in console:
+I-clone ang hiwalay na [AnyDB container deployment repository](https://github.com/anydb-run/docker) para simulan agad ang isang lokal na single-node o built-in console na development environment:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Pinakamaliit na core cluster (i-mount ang data persistence sa ./data/pd at ./data/tikv)
+# Minimal na single-node service (i-mount ang data persistence sa ./data/anydb)
 ./up.js
 
-# O simulan ang one-click na lokal na development environment, na may kasamang pgAdmin 4 at phpMyAdmin console na walang password
+# O simulan ang one-click na lokal na development environment, na may kasamang pgAdmin 4, phpMyAdmin, at DbGate console na walang password
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: Ang key space prefix para sa API v2 na pinagsasaluhan ng lahat ng engine.
-- `node_id`: Ang globally unique na numero ng compute node.
-- `auto_create_keyspace`: Kung awtomatikong gagawin ng PD ang key space kung wala pa ito.
+- `keyspace_prefix`: Key space prefix na pinagsasaluhan ng lahat ng engine.
+- `node_id`: Global na natatanging node number.
+- `auto_create_keyspace`: Kung awtomatikong gagawa ng key space kung hindi ito umiiral.
 - `worker_core_cnt`: Bilang ng worker core. Awtomatikong maglalaan ang system ng isang karagdagang infrastructure core para sa CDC at GC.
 - `admin_listen`: Ang listen address para sa management interface at monitoring metrics.
 - `default_org_timeout`: Ang default timeout template para sa mga bagong gawang organization, na nasa millisecond (`0` ay nangangahulugang walang limitasyon).
 - `tls_mode`: Ang transport security mode; sinusuportahan ang `disabled`, `allow`, at `require`. Ang huling dalawa ay nangangailangan ng sabay na configuration ng `tls_cert` at `tls_key`.
 - `pg`, `mariadb`, `oracle`, `valkey`: Mga hiwalay na configuration section para sa bawat engine; kinokontrol ng `enabled` ang pag-enable o pag-disable ng listen, at kinokonfigurang plaintext listen address ay `plain_listen`.
 - `valkey.inline_value_max_byte`: Ang maximum na sukat para sa inline value storage; kung lumampas dito, ililipat ito sa chunked path.
-- `tikv.pd_endpoint_li`: Isang listahan ng mga address ng PD node na pinaghihiwalay ng kuwit.
 
 ## Paunang Pag-compile para sa Release at Cross-Platform na Build
 

@@ -11,22 +11,20 @@
 
 # AnyDB
 
-AnyDB 是一個完全使用 Rust 編寫的分散式多協定資料庫。它基於 [TiKV](https://github.com/tikv/tikv) 鍵
+AnyDB 是一個完全使用 Rust 編寫的多協議資料庫，基於統一鍵值儲存介面、單核共享無鎖運行時與本地高密度儲存引擎構建。
 
-它將多種協定整合到統一的分散式儲存、多租戶和用量計量基礎之上，無需為不同引擎維護獨立叢集。它支援平滑的水平擴展，可擴展至數千萬級規模，並能承載數百萬個閒置連線。
+它將多種協議整合到統一的儲存引擎、多租戶與用量計量基礎之上，無需為不同引擎維護獨立實例。它支援平順擴充與數百萬個閒置連線脫水掛起。
 
 除作為獨立主資料庫運行外，AnyDB 還可直接掛載為現有 PostgreSQL (PG) 或 Valkey (Redis) 主資料庫的副本，用於異地備份、唯讀分析卸載及增量遷移。MariaDB 和 Oracle 的同等能力仍在路線圖中。
 
 ## 協定支援
 
-PostgreSQL 和 Valkey 預設在伺服器端啟用，可透過 Cargo 特性旗標按需裁剪。MariaDB 和 Oracle 不屬於預設特性集，需顯式開啟。每個協定監聽獨立連接埠，並透過可設定前綴隔離其專屬鍵空間，使單一 TiKV 叢集可託管多個 AnyDB 實例而互不干擾。
+PostgreSQL 和 Valkey 預設在伺服器端啟用，可透過 Cargo 特性標誌按需裁剪。MariaDB 和 Oracle 不屬於預設特性集，需顯式開啟。每個協議監聽獨立端口，並透過鍵空間前綴隔離其專屬資料區間，使同一實例可託管多個工作區而互不干擾。
 
-| 協定 | 預設連接埠 | 特性旗標 | 預設狀態 | 相容性與複製範圍 |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | 已啟用 | PostgreSQL 19 協定及基於 `pgoutput` 的雙向邏輯複製 |
-| Valkey(Redis) | `6379` | `valkey` | 已啟用 | Valkey 9.2 協定（預設 RESP2，透過 `HELLO 3` 升級至 RESP3）、Lua 5.1/函式（預設 RESP2，透過 `setresp(3)` 啟用 RESP3）及 `PSYNC2`/AOF 複製 |
-| MariaDB(MySQL) | `3306` | `mariadb` | 已停用，路線圖 | MariaDB 13.2 協定及雙向 Binlog 複製 |
-| Oracle(IvorySQL) | `1521` | `oracle` | 已停用，路線圖 | 基於 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 的語義、TNS 協定及邏輯變更串流 |
+- PostgreSQL（`pg`，預設啟用，預設端口 `5432`）：PostgreSQL 19 協議及基於 `pgoutput` 的雙向邏輯複製。
+- Valkey（`valkey`，預設啟用，預設端口 `6379`）：Valkey 9.2 協議（預設 RESP2，透過 `HELLO 3` 升級至 RESP3）、Lua 5.1/函式（預設 RESP2，透過 `setresp(3)` 啟用 RESP3）及 `PSYNC2`/AOF 複製。
+- MariaDB（`mariadb`，預設停用、路線圖，預設端口 `3306`）：MariaDB 13.2 協議及雙向 Binlog 複製。
+- Oracle（`oracle`，預設停用、路線圖，預設端口 `1521`）：基於 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 的語意、TNS 協議及邏輯變更流。
 
 涵蓋與開源應用及管理工具核心工作流程相容性的端到端回歸測試，詳見 [compat](https://atomgit.com/anydb/compat)。
 
@@ -34,20 +32,20 @@ PostgreSQL 和 Valkey 預設在伺服器端啟用，可透過 Cargo 特性旗標
 
 透過擷取各協定的原生複製串流，AnyDB 能夠以副本方式同步資料，而無需修改現有主資料庫或應用程式碼：
 
-- 異地災備備份：訂閱跨資料中心的上游主庫變更，並將其集中持久化至同一 TiKV 叢集。
+- 異地災備備份：訂閱跨資料中心的的上游主庫變更，並將其持久化至統一鍵值儲存。
 - 唯讀與報表負載分流：處理唯讀業務查詢、統計匯出及備份拉取，以減輕來源主庫負載。
 - 雙向迴路防止與分階段割接：利用交易來源識別碼防止複製迴路，支援遷移期間的雙寫比對與割接演練。
 
 ## 多租戶與治理
 
-- 組織與資料庫隔離：支援 `u64` 組織識別碼和 `u64` 資料庫識別碼。閒置組織僅消耗約 1 KB 中繼資料，不會分配專用執行緒或空 Region。
+- 組織與資料庫隔離：支援 `u64` 組織標識符和 `u64` 資料庫標識符。閒置組織僅消耗約 1 KB 金屬資料，不會分配專用執行緒或空區。
 - 連線排程與狀態脫水：藉助 [hio](https://crates.io/crates/hio) 實現每核綁定與無鎖網路事件迴圈。閒置連線狀態可被脫水並掛起，以將記憶體基準控制在合理範圍內。
 - 四級逾時治理：取組織、資料庫、使用者與工作階段層級中最小的非零值作為逾時上限，對慢查詢與長交易施加統一約束。
 - 用量計量與成本分攤：按組織、資料庫與使用者即時統計讀寫、計算及儲存用量，便於建構多組織計費系統。
 
 ## 超大規模容器與中文分詞
 
-- 數億級容器儲存：Valkey (Redis) 中的 Hash、Set、ZSet、List、Stream 和 Bitmap 容器會被拆分為帶版本的子鍵並存入 TiKV。大型容器透過版本切換結合非同步背景清理進行刪除，而阻塞佇列的喚醒由變更流與核間通知驅動。
+- 數億級容器儲存：Valkey (Redis) 中的 Hash、Set、ZSet、List、Stream 和 Bitmap 容器會被拆分為帶版本的子鍵並存入鍵值儲存。大型容器透過版本切換結合非同步背景清理進行刪除，而阻塞佇列的喚醒由變更流和核間通知驅動。
 - 中文分詞與全文搜尋：SQL 全文搜尋和 Valkey Search 均使用 [mcut](https://crates.io/crates/mcut) 進行中文分詞，並使用 [lexf](https://crates.io/crates/lexf) 進行詞形正規化以建構倒排索引。
 
 ## 路線圖：MariaDB 與 Oracle
@@ -63,33 +61,31 @@ PostgreSQL 和 Valkey 預設在伺服器端啟用，可透過 Cargo 特性旗標
 
 ## 模組結構
 
-| 目錄 | 職責 |
-| --- | --- |
-| `core/` | 協定無關類型、幀編解碼、算術編碼、元組序列化、全文基礎結構和向量化表達式求值 |
-| `net/` | 跨協定共用網路原語與監聽器裝配 |
-| `kv/` | TiKV gRPC 傳輸層、協處理器、流量控制、Keyspace 控制代碼和交易協調 |
-| `engine/` | 目錄中繼資料、AutoID、索引、交易儲存、線上 DDL、分割區、全文搜尋、組織目錄、用量計量與變更擷取 |
-| `sql/` | SQL 方言、中間表示、計劃優化、執行器、虛擬機和觸發器 |
-| `db/pg/` | PostgreSQL 協議、解析、綁定、網路存取、引擎、系統檢視和邏輯複製 |
-| `db/valkey/` | Valkey 協議、儲存、伺服器、複製、佇列、Lua、JSON 和搜尋 |
-| `db/mariadb/`、`db/oracle/` | 路線圖中的 MariaDB 與 Oracle 協議及實現 |
-| `plugin/` | 內置擴展外掛程式和 PG C ABI 相容適配器 |
-| `app/` | 嵌入式執行時、服務守護程序、管理介面和命令列工具 |
-| `dev/` | 測試替身與開發輔助執行時 |
-| `tests/` | 核心相容性評估和端到端驗證測試用例 |
+- `core/`：協議無關基礎類型、算術編碼、元組序列化、全文基礎結構和向量化表達式求值。
+- `net/`：跨協議共用網路原語與監聽器裝配。
+- `kv/`：統一儲存介面（`spi`）、緊湊格式、本地 LSM 引擎、MVCC 事務、分片路由、RPC 與非同步壓縮。
+- `engine/`：目錄金屬資料、AutoID、索引、事務儲存、線上 DDL、分區、全文搜尋、組織目錄、用量計量和變更擷取。
+- `sql/`：SQL 方言、中間表示、計劃優化、執行器、虛擬機器和觸發器。
+- `db/pg/`：PostgreSQL 協議、解析、綁定、網路存取、引擎、系統檢視和邏輯複製。
+- `db/valkey/`：Valkey 協議、儲存、伺服器、複製、佇列、Lua、JSON 和搜尋。
+- `db/mariadb/`、`db/oracle/`：路線圖中的 MariaDB 與 Oracle 協議及實作。
+- `plugin/`：內建擴充套件和 PG C ABI 相容適配器。
+- `app/`：嵌入式運行時、服務守護進程、管理介面和命令列工具。
+- `dev/`：測試替身與開發輔助運行時。
+- `tests/`：核心相容性評估和端到端驗證測試案例。
 
 ## 使用容器快速入門
 
-複製獨立的 [AnyDB 容器部署倉庫](https://github.com/anydb-run/docker)，即可一鍵啟動示範叢集或內置控制台的本地開發環境：
+複製獨立的 [AnyDB 容器部署倉庫](https://github.com/anydb-run/docker)，即可一鍵啟動本地單節點或內建控制台的開發環境：
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# 最小核心叢集（資料持久化掛載至 ./data/pd 和 ./data/tikv）
+# 最小單節點服務（資料持久化掛載至 ./data/anydb）
 ./up.js
 
-# 或透過一鍵式本地開發環境啟動，該環境包含免密碼的 pgAdmin 4 和 phpMyAdmin 控制台
+# 或透過一鍵式本地開發環境啟動，該環境包含免密碼的 pgAdmin 4、phpMyAdmin 和 DbGate 控制台
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`：各引擎共用的 API v2 鍵空間前綴。
-- `node_id`：全域唯一的計算節點編號。
-- `auto_create_keyspace`：若鍵空間不存在，是否透過 PD 自動建立。
+- `keyspace_prefix`：各引擎共用的鍵空間前綴。
+- `node_id`：全域唯一的節點編號。
+- `auto_create_keyspace`：若鍵空間不存在，是否自動建立。
 - `worker_core_cnt`：工作核心數。系統會自動額外分配一個基礎設施核心用於 CDC 和 GC。
 - `admin_listen`：管理介面和監控指標的監聽位址。
 - `default_org_timeout`：新建立組織預設的超時模板，單位為毫秒（`0` 表示無限制）。
 - `tls_mode`：傳輸安全模式；支援 `disabled`、`allow` 和 `require`，後兩者需要同時設定 `tls_cert` 與 `tls_key`。
 - `pg`、`mariadb`、`oracle`、`valkey`：各引擎獨立設定區段，`enabled` 控制監聽開關，`plain_listen` 設定明文監聽位址。
 - `valkey.inline_value_max_byte`：值內聯儲存上限，超過後轉入分塊路徑。
-- `tikv.pd_endpoint_li`：PD 節點位址的逗號分隔清單。
 
 ## 預編譯發布與跨平台建置
 

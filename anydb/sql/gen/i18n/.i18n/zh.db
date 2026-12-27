@@ -70,3 +70,39 @@ CrbeaH6bnYvLqM3n7rkjQw (String::from("format"), String::from("json")),
 3b4iy-1iDfybEE_xakpDiw let option = ExplainOption::from_option_li(&option_li)?;
 92n-0E1D-z18kMg75CHFVw explain::<PgDialect>(plan, &option, &(), &(), None)
 j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/en/CkfJmOGyvonbIdW4K1556A
+-wH1nRQI1FAg6Yuai-m0mA # anydb_gen
+4UTKb7qoLtkHnzy9IqVbGA SQL generator for PostgreSQL 19: deparses parsed ASTs and execution plans into valid SQL, and emits client-ready `EXPLAIN` output.
+mH0K052WOpeosZ3neprhIQ It addresses two needs: system functions and `pg_dump` require stable, reparseable definition text; pgAdmin 4's visual execution plans require strict PostgreSQL JSON fields.
+P8qUKcexVXr5GVY9UuiKKg # Deparsing
+4CnMBoyg4wVOdC4M7CgpxQ `deparse_sql` parses and normalizes a statement; `deparse_expr_sql` handles a single expression. Output is fully parenthesized, identifiers are quoted as needed, and built-in functions are qualified with `pg_catalog.` so semantics remain unchanged regardless of `search_path`. Array subqueries are emitted as `ARRAY(SELECT ...)`; `VALUES` as a FROM item is parenthesized. Clauses such as `ON CONFLICT ... WHERE`, `DO SELECT FOR ...`, `RETURNING WITH (OLD AS ..., NEW AS ...)`, `WITH`, target aliases, and `FOR UPDATE/SHARE` are all retained.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+IeNWAnDiJcDyLt1XXLIMXA use anydb_gen::deparse_sql;
+jCEFIyehWcY7kKLSyGNWmw fn main() -> Result<(), anydb_gen::Error> {
+uGmBGenUIUimRhNfH9aG8A let sql = deparse_sql(
+4MnfxDkme1Cjt7N5_J9ofw "CREATE VIEW public.v AS SELECT a, b + 1 AS c FROM public.t WHERE a IS NOT NULL",
+2AhepWgH7LY4zC7eKVEe4Q assert!(sql.contains("public"));
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+EAGdr1JsRWKitDPLqWIHRg Definitions for catalogs, constraints, and similar objects are generated from catalog metadata:
+dQqlmFz8SYh1KZCVp864yw `pg_get_expr`, `pg_get_viewdef`: re-emit stored expressions after parsing.
+P6DKklgFdNO2a5_CWroTxg `pg_get_indexdef`: supports either the full index or a single column.
+hQ3ViHRsDgj41z1jUUL0Ww `pg_get_constraintdef`: covers `CHECK`, `NOT NULL`, and `NOT ENFORCED`.
+HJq2pdOvaRBP5i_eyylw9A `pg_get_triggerdef`, `pg_get_functiondef`, `pg_get_ruledef`.
+RyqCf4X10eCOXSfM2jTW8Q `pg_get_partkeydef`, `pg_get_partbounddef`.
+emcYUqLGQAAe0AyTuPKtEw `quote_ident`, `quote_literal`, `format_type`.
+kLSJmUT5Y6kj48CYzrVRqA # Execution Plans
+BN7AcQsTU-VIcigLwxQTNg `explain` accepts a `PlanRef`, options, a name table, and a stats table, and outputs Text or JSON. The JSON fields match PostgreSQL 19, including `"Plan"`, `"Node Type"`, `"Actual Total Time"`, `"Shared Hit Blocks"`, and `"Plans"`; pgAdmin 4 can send `FORMAT JSON, ANALYZE` directly to render plans.
+BOmG7tIea2riMinjvTrjag `ON CONFLICT` nodes emit the actual `"Conflict Resolution"` value (`NOTHING`, `UPDATE`, `SELECT`, or `SELECT FOR ...`); when a lock strength is specified, `"Conflict Lock Strength"` is included as well.
+t3vDtuNQAeR2YP_zVOXz6Q `MEMORY` reports node memory and planner memory; `SERIALIZE` reports serialization overhead; `SCAN` appends one whole-plan `ScanStats` summary at the plan root, printed as `request_cnt`, `key_scanned`, `byte_read`, and `cache_hit` in text output and as `RequestCount`, `KeyScanned`, `BytesRead`, and `CacheHit` in JSON.
+y8Xz8Lzv-oisSwaSjy0cEg Unsupported combinations return SQLSTATE `0A000` rather than being silently ignored; `FORMAT XML` and `FORMAT YAML` likewise return `0A000` for now.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+bAZXjIpKsHNVAfRLg4AAgw use anydb_gen::{ExplainOption, explain};
+Nq-dom56-jydR5FKE-GAHw use anydb_sql_dialect::PgDialect;
+EksN7c6isLFPli-Hs7UXdQ fn run(plan: &anydb_plan::PlanRef) -> Result<String, anydb_gen::Error> {
+XigXyKjHSj777P5uFssWTg let option_li = [
+YoFUlxYC6Rdf_5OxqNZibg (String::from("analyze"), String::from("true")),
+CrbeaH6bnYvLqM3n7rkjQw (String::from("format"), String::from("json")),
+3b4iy-1iDfybEE_xakpDiw let option = ExplainOption::from_option_li(&option_li)?;
+92n-0E1D-z18kMg75CHFVw explain::<PgDialect>(plan, &option, &(), &(), None)
+j9puHgaNvpb1sY_XsgqlVw ```

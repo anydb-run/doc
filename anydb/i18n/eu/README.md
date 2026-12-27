@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/eu/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/eu/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/eu/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/eu/mobile.24.svg" width="100%" alt="Egin klik AnyDB datu-base banatua probatzeko (protokolo anitzekoa)" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/eu/mobile.24.svg" width="100%" alt="Klikatu eta probatu AnyDB, protokolo anitzeko datu-base banatua" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB Rust-en guztiz idatzita dagoen banatutako hainbat protokoldako datuabaria da. [TiKV](https://github.com/tikv/tikv) tekla
+AnyDB osorik Rust-en idatzitako protokolo anitzeko datu-basea da, giltz-balio-biltegiratze interfaze bateratuaren, nukle bakarreko partekatutako blokeorik gabeko exekuzio-ingurunearen eta lokal trinkotasun-ehundutako biltegiratze-errenaren oinarrian eraikitakoa.
 
-Protokolo anitzak banatutako gordetzaera, anitza-dun erabilerari eta erabilera-neurtzeari buruzko oinarri bateratu batean integratzen ditu, motor ezberdinei talde independentea mantendu beharrik gabe. Hedapen horizontala leunarekin onartzen du, hamarrengo milioi mailarako eskalatura iristeko, eta milioika konektio inaktibo jasaten ditu.
+Protokolo anitzak biltegiratze-erre bateratuaren, anitz-enplegatasunaren eta erabilera-neurtzearen oinarrian integratzen ditu, motor desberdinetarako ez baitira independentzia mantentzeko. Hedapen leunak eta milioika konekta libren deshidratazio eta geldiaraztea bultzatzen du.
 
 Datuabari nagusi independentea gisa funtzionatzeaz gain, AnyDB PostgreSQL (PG) edo Valkey (Redis) datuabari nagusi existenteen kopia zuzen gisa kargatu daiteke, urruneko babeskopia, irakurketa soileko analisia deskargatzea eta inkrementala migrazioa helburuaz. MariaDB eta Oracle-ren gaitasun baliokideak bide-irudian daude oraindik.
 
 ## Protokolo-euskarria
 
-PostgreSQL eta Valkey serbidorean lehenetsita gaituta daude, Cargo ezaugarri-banderen bidez beharrezkoa denean moztuta. MariaDB eta Oracle lehenetsitako ezaugarri-multzoa ez dira, eta esplizituki gaitu behar dira. Protokolo bakoitzak portu independentea entzuten du, eta konfiguragarriko aurrizki bidez bere tekla-espazioa bereizten du, TiKV talde bakarrak AnyDB instantzia anitzak elkar erasotzen gabe hartzeko.
+PostgreSQL eta Valkey serbidorean lehenetsia aktibatuta daude, eta Cargo ezaugarri-izenabidez beharrezkoetan laburtzen dira. MariaDB eta Oracle ez dira ezaugarri-multzo lehenetsian, espresuki aktibatu behar dira. Protokolo bakoitzak portu independentean entzuten du, eta giltz-espazio aurraren bidez bere datu-tarte espezifikoa isolatzen du, instantzia berean lan-eremu anitz agintzeko ahalmenak izateko interferentzarik gabe.
 
-| Protokoloa | Lehenetsitako portua | Ezaugarri-bandera | Lehenetsitako egoera | Konpatibiltasuna eta erreplikazio-eremua |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Gaituta | PostgreSQL 19 protokoloa eta `pgoutput`-n oinarritutako bidelarren logiko erreplikazioa |
-| Valkey(Redis) | `6379` | `valkey` | Gaituta | Valkey 9.2 protokoloa (lehenetsita RESP2, `HELLO 3` bidez RESP3-ra igoa), Lua 5.1/funtzioak (lehenetsita RESP2, `setresp(3)` bidez RESP3 gaitua) eta `PSYNC2`/AOF erreplikazioa |
-| MariaDB(MySQL) | `3306` | `mariadb` | Desgaituta, bide-irudia | MariaDB 13.2 protokoloa eta bidelarren Binlog erreplikazioa |
-| Oracle(IvorySQL) | `1521` | `oracle` | Desgaituta, bide-irudia | [IvorySQL](https://github.com/IvorySQL/IvorySQL)-n oinarritutako semantika, TNS protokoloa eta logiko aldaketa-erroa |
+- PostgreSQL (`pg`, lehenetsia aktiboa, portu lehenetsia `5432`): PostgreSQL 19 protokoloa eta `pgoutput`-n oinarritutako bikoizketa logiko biderekokoa.
+- Valkey (`valkey`, lehenetsia aktiboa, portu lehenetsia `6379`): Valkey 9.2 protokoloa (RESP2 lehenetsia, `HELLO 3` bidez RESP3-ra igotzen da), Lua 5.1/funtzioak (RESP2 lehenetsia, `setresp(3)` bidez RESP3 aktibatzen da) eta `PSYNC2`/AOF bikoizketa.
+- MariaDB (`mariadb`, lehenetsia desaktiboa, bide-irudia, portu lehenetsia `3306`): MariaDB 13.2 protokoloa eta Binlog bikoizketa biderekokoa.
+- Oracle (`oracle`, lehenetsia desaktiboa, bide-irudia, portu lehenetsia `1521`): [IvorySQL](https://github.com/IvorySQL/IvorySQL)-n oinarritutako semantika, TNS protokoloa eta aldaketen logika-korrika.
 
 Iturri irekiko aplikazioen eta kudeaketa tresnen lan-urrats nagusiekin konpatibiltasuna estaltzen duten muturretik-muturra erregrako probak; xehetasunez, [compat](https://atomgit.com/anydb/compat)-en.
 
@@ -34,20 +32,20 @@ Iturri irekiko aplikazioen eta kudeaketa tresnen lan-urrats nagusiekin konpatibi
 
 Protokolo bakoitzaren erreplikazio-lurre natiboak kontsumituz, AnyDB-k datuak kopiatzen gisa sinkronizatu ditzake, datuabari nagusi existenteak edo aplikazio-kodea aldatu gabe:
 
-- Urruneko kalamitate-babes babeskopia: datuzentroen arteko goiko mailako datuabari nagusiko aldaketak har ditzake, eta TiKV talde berean modu iraunkorrean gordetzen ditu.
+- Lurralde urruneko kaltetxanoen salbuespen-biltegiratzea: datu-zentroen arteko goiko nagusiko aldaketak harpidetu, eta giltz-balio-biltegiratze bateratuan iraunkartu.
 - Irakurketa soil eta txosten kargatzearen banaketa: irakurketa soileko eragintza-eskaerak, estatistika-esportazioa eta babeskopia-ekarpenak kudeatzen ditu, jatorrizko datuabari nagusiko karga araintzeko.
 - Bidelarren zirkuitu prebentzioa eta fasekatutako ebaketa: transakzio-jatorri identifikadoreak erreplikazio-zirkuituak saihesteko, migrazio aldian idazketa bikoizten konparaketa eta ebaketa-probak babesten du.
 
 ## Anitz-sutengea eta gobernantza
 
-- Antolamendu eta datuabari bereizketa: `u64` antolamendu-identifikatzaileak eta `u64` datuabari-identifikatzaileak onartzen ditu. Antolamendu inaktibo bakoitzak 1 KB metadata inguru besterik ez du kontsumitzen, ez du hilaba zehatzik edo Region hutsik banatzen.
+- Erakundeen eta datu-baseen isolamendua: `u64` erakunde-identifikatzaileak eta `u64` datu-base-identifikatzaileak onartzen ditu. Erakunde libreak inguru 1 KB metadatu soilik kontsumitzen dituzte, eta ez dute trene espezifikorik edo espazio hutsik esleitzen.
 - Konektioen eskaladorea eta egoera-segatzea: [hio](https://crates.io/crates/hio) bidez nukleo-bakarrik lotuta eta segale gabeko saregari gertakari-zikloa lortzen du. Konektio inaktiboen egoera segatu eta geldiarazi daitezke, memoria oinarrizkoa maila arrazoitzeko murrizteko.
 - Maila lauko denbora-muga kudeaketa: antolamendu, datuabari, erabiltzaile eta saio mailen artean txiki den balio ez-nolako bala denbora-muga gisa erabiltzen du, eskaera motelak eta transakzio luzeak murrizte bateratu batekin.
 - Erabilera-neurtzea eta kostu-repartzea: antolamendu, datuabari eta erabiltzailearen arabera denbora errealean irakurketa/idazketa, kalkulu eta gordetzerako erabilerak zenbatzen ditu, antolamendu anitzeko ordainketa-sistemak eraikitzeko.
 
 ## Eskala oso handiko konteinerrak eta txinatar hizkuntzako hitz-bat-bat
 
-- Ehun milioika mailako kontainer gordetzea: Valkey (Redis) barneko Hash, Set, ZSet, List, Stream eta Bitmap konteinerrak bertsioa duten azpitekletzat zatitu eta TiKV-n gordetzen dira. Kontainer handiak bertsio-truke eta asinkrono atzealdeko garbiketa konbinatuta ezabatzen dira, eta blokeo ilara piztea aldaketa-erroa eta nukleo arteko jakinarazpenek eragiten dute.
+- Ehun milioikako edukiontzi-biltegiratzea: Valkey (Redis)-ko Hash, Set, ZSet, List, Stream eta Bitmap edukiontzia bertsio-dun azpigailtzetan zatitu eta giltz-balio-biltegiratzean gordetzen dira. Edukiontz handiak bertsio-aldaketaren eta atzeko sinkrono garbiketak bidez ezabatzen dira, eta blokeo ilararen ezagutarazi aldaketa-korriak eta nukle-arteko jakinarazpenek bultzatzen dute.
 - Txinatar hizkuntzako hitz-bat-bat eta testu osoen bilatzailea: SQL testu osoen bilatzailea eta Valkey Search biek [mcut](https://crates.io/crates/mcut) erabiltzen dute txinatar hizkuntzako hitz-bat-batrako, eta [lexf](https://crates.io/crates/lexf) erabiltzen dute morfoa normalizaziorako inbertitu indizeak eraikitzeko.
 
 ## Bide-irudia: MariaDB eta Oracle
@@ -63,33 +61,31 @@ Berriz gaitzeko, PostgreSQL, Valkey eta partekatutako oinarrizko osagaien P0/P1 
 
 ## Moduluen egitura
 
-| Direktorioa | Zeregina |
-| --- | --- |
-| `core/` | Protokoloarekin zerikusia ez duten motak, marko kodeztaketa, aritmetika kodeztaketa, tupleen seriarizazioa, testu osoen oinarrizko egiturak eta adierazpen bektoreak baloratzea |
-| `net/` | Protokoloen artean partekatutako sare-primitiboak eta entzuleen muntaketa |
-| `kv/` | TiKV gRPC transferentzia-maila, lankide-prozesadoreak, fluxu-kudeaketa, Keyspace euskarriak eta transakzio koordinazioa |
-| `engine/` | Direktorio metadatuak, AutoID, indizeak, transakzio-gordetzailea, online DDL, partizioak, testu osoen bilatzailea, antolamendu-katalogoa, erabilera-neurtzea eta aldaketa-hartzailea |
-| `sql/` | SQL dialektak, adierazpen bitartekoa, plangintzaren optimizazioa, exekutzailea, makina birtuala eta triggerrak |
-| `db/pg/` | PostgreSQL protokoloa, analisila, loturak, sareko sarbidea, motorra, sistemako ikuspegiak eta erreplikazio logikoa |
-| `db/valkey/` | Valkey protokoloa, biltegiratzea, zerbitzaria, erreplikazioa, ilarak, Lua, JSON eta bilaketa |
-| `db/mariadb/`、`db/oracle/` | Bideorrian dauden MariaDB eta Oracle protokoloak eta haien inplementazioak |
-| `plugin/` | Barneko hedapen-pluginak eta PG C ABI-rekin bateragarriak diren egokitzailak |
-| `app/` | Sarbideko exekuzio-denborako ingurunea, zerbitzuetako demonioak, kudeaketa-interfazea eta komando-lerroko tresnak |
-| `dev/` | Proba-ordezkariak eta garapenerako exekuzio-denborako laguntzaileak |
-| `tests/` | Funtsezko bateragarritasun-ebaluazioak eta muturretik muturrerako baliozkotze-proben kasuak |
+- `core/`: protokolo-mendekotasunik gabeko oinarrizko motak, zenbatzaile-kodeatzea, metak serializazioa, testu-osoko oinarrizko egitura eta adierazpen bektorialen balioratzea.
+- `net/`: protokoloen artean partekatutako sare-jatorrizkoak eta entzule egituraketak.
+- `kv/`: biltegiratze interfaze bateratua (`spi`), formatu trinkoa, lokal LSM motorra, MVCC transakzioak, zatiketa-bidea, RPC eta sinkrono konprimaketa.
+- `engine/`: katalogu metadatuak, AutoID, aurkikuntzak, transakzio-biltegiratzea, linea DDL, partizioak, testu-osoko bilketa, erakunde-kataloia, erabilera-neurtzea eta aldaketen atxipena.
+- `sql/`: SQL dialektoak, ordezko adierazpena, plan-optimizazioa, exekutorea, makina irudikaria eta aktibatzaileak.
+- `db/pg/`: PostgreSQL protokoloa, analisia, lotura, sare-eskualdea, motorra, sistemako ikuspegiak eta bikoizketa logikoa.
+- `db/valkey/`: Valkey protokoloa, biltegiratzea, zerbitzaria, bikoizketa, ilarrak, Lua, JSON eta bilketa.
+- `db/mariadb/`, `db/oracle/`: bide-irudian MariaDB eta Oracle protokoloak eta inplementazioak.
+- `plugin/`: barnean sartutako hedapen pluginak eta PG C ABI konpatibile bideratzailea。
+- `app/`: leihotu exekuzio-ingurunea, zerbitzu harrapatu prozesuak, kudeaketa interfazea eta komando-lerro tresnak。
+- `dev/`: proba-ordezkariak eta garapen laguntza exekuzio-ingurunea。
+- `tests/`: nukleo konpatibiltasun ebaluazioa eta muturretik muturrerako egiaztapen proba-erabilgarriak。
 
 ## Abiarazpen azkarra konteinerrak erabiliz
 
-Klonatu [AnyDB konteinerrak bideratzeko biltegi independentea](https://github.com/anydb-run/docker), eta abiarazi egingo duzu, klik bakar batez, erakusteko klusterra edo barneko kontrol-panela duen tokiko garapen-ingurunea:
+Klonatu [AnyDB edukiontzi-inprimatze biltegia](https://github.com/anydb-run/docker) independentea, eta klik batean abiarazi lokal nodo bakarrekoa edo barneko kontsola duen garapen-ingurunea:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Funtsezko kluster minimoa (datuak ./data/pd eta ./data/tikv direktorioetan iraunkortasunez gordetzen)
+# Guren berritu nodo bakarreko zerbitzua (datu iraunkorrak ./data/anydb-ri muntatuta)
 ./up.js
 
-# Edo abiarazi klik bakar batez tokiko garapen-ingurunea, zeinak ez duen pasahiderik behar duen pgAdmin 4 eta phpMyAdmin kontrol-panelak barne hartzen baititu
+# edo klik bateko lokal garapen-ingurunearekin abiarazi, pasahitza ez duen pgAdmin 4, phpMyAdmin eta DbGate kontsola duena
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: motor guztiek partekatutako API v2-ko giltza-espazioaren prefijoa.
-- `node_id`: kalkulu-nodoaren zenbaki global eta bakarra.
-- `auto_create_keyspace`: giltza-espazioa ez badago, automatikoki sortu behar den ala ez PD bidez.
+- `keyspace_prefix`: motor guztien artean partekatutako giltz-espazio aurratua。
+- `node_id`: global bakandako nodo-zenbakia。
+- `auto_create_keyspace`: giltz-espazioa ez bada existitzen, automatikoki sortu。
 - `worker_core_cnt`: lan-nukleoen kopurua. Sistemak automatikoki esleitzen du nuklio osagarri bat, CDC eta GC prozesuetarako infraestruktura-nukio gisa.
 - `admin_listen`: kudeaketa-interfazearen eta monitorizazio-metrikentzako entzun-helbidea.
 - `default_org_timeout`: erakundebide berriarentzako denbora-muga lehenetsia, milisegundotan (`0` balioak mugarik ez duela adierazten du).
 - `tls_mode`: transferentziaren segurtasun-modua; `disabled`, `allow` eta `require` balioak onartzen ditu, eta azken bien kasuan `tls_cert` eta `tls_key` biak konfiguratu behar dira.
 - `pg`, `mariadb`, `oracle`, `valkey`: motor bakoitzaren konfigurazio-sektore independenteak; `enabled` parametroak entzun-zerbitzua pizten edo itzaltzen du, eta `plain_listen` parametroak testu arrunteko entzun-helbidea konfiguratzen du.
 - `valkey.inline_value_max_byte`: balioak barruan gordetzeko tamana-maximoa; muga hori gaindituz gero, bloke-etorbideera pasatzen dira.
-- `tikv.pd_endpoint_li`: PD nodoen helbiden zerrenda, komaz bereizita.
 
 ## Aurretik konpilatutako publikazioa eta plataforma arteko eraikitzea
 

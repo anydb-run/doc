@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ca/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ca/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ca/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ca/mobile.24.svg" width="100%" alt="Fesiona per provar AnyDB, una base de dades distribuïda multiprotocol" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ca/mobile.24.svg" width="100%" alt="Feu clic per provar AnyDB, una base de dades distribuïda multiprotocol" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB és una base de dades distribuïda multiprotocol·lo escrita íntegrament en Rust. Es basa en les claus de [TiKV](https://github.com/tikv/tikv)
+AnyDB és una base de dades multiprotocol escrita íntegrament en Rust, construïda sobre una interfície unificada d'emmagatzematge clau-valor, un temps d'execució mononucleu compartit i sense bloquejos, i un motor d'emmagatzematge local d'alta densitat.
 
-Integra múltiples protocols sobre una base unificada d'emmagatzematge distribuït, multilocatari i mesuració de consum, sense necessitat de mantenir clústers independents per a cada motor. Admet l'escalat horitzontal suau, amb capacitat per assolir una escala de desenes de milions, i suporta milions de connexions inactives.
+Integra diversos protocols sobre un motor d'emmagatzematge unificat, un model multiquilí i una base per al mesurament del consum, de manera que no cal mantenir instàncies independents per a cada motor. Admet una escalabilitat fluida i la suspensió i deshidratació de milions de connexions inactives.
 
 A més de funcionar com a base de dades principal independent, AnyDB també es pot muntar directament com a rèplica d'una base de dades principal PostgreSQL (PG) o Valkey (Redis) existent, per a còpies de seguretat en ubicacions remotes, alliberament d'anàlisi en només lectura i migracions incrementals. Les capacitats equivalents per a MariaDB i Oracle encara figuren a la rota.
 
 ## Suport de protocols
 
-PostgreSQL i Valkey estan activats per defecte al costat del servidor i es poden retallar segons les necessitats mitjançant banderes de característiques de Cargo. MariaDB i Oracle no formen part del conjunt de característiques per defecte i s'han d'activar explícitament. Cada protocol escolta a un port independent i aïlla el seu espai de claus exclusiu mitjançant prefius configurables, de manera que un únic clúster TiKV pot allotjar diverses instàncies d'AnyDB sense interferències.
+PostgreSQL i Valkey estan activats per defecte al servidor i es poden retallar a demanda mitjançant banderes de funcions de Cargo. MariaDB i Oracle no formen part del conjunt de funcions predeterminat i s'han d'activar explícitament. Cada protocol escolta en un port independent i aïlla el seu propi interval de dades mitjançant un prefix d'espai de claus, cosa que permet que una mateixa instància allotgi diversos espais de treball sense interferències mútues.
 
-| Protocol | Port per defecte | Bandera de característica | Estat per defecte | Abast de compatibilitat i replicació |
-| --- | --- | --- | --- | --- |
-| PostgreSQL (PG) | `5432` | `pg` | Activat | Protocol de PostgreSQL 19 i replicació lògica bidireccional basada en `pgoutput` |
-| Valkey (Redis) | `6379` | `valkey` | Activat | Protocol de Valkey 9.2 (RESP2 per defecte, amb actualització a RESP3 mitjançant `HELLO 3`), Lua 5.1/funcions (RESP2 per defecte, RESP3 activat mitjançant `setresp(3)`) i replicació `PSYNC2`/AOF |
-| MariaDB (MySQL) | `3306` | `mariadb` | Desactivat, a la rota | Protocol de MariaDB 13.2 i replicació bidireccional de Binlog |
-| Oracle (IvorySQL) | `1521` | `oracle` | Desactivat, a la rota | Semàntica basada en [IvorySQL](https://github.com/IvorySQL/IvorySQL), protocol TNS i flux de canvis lògics |
+- PostgreSQL (`pg`, actiu per defecte, port predeterminat `5432`): protocol PostgreSQL 19 i replicació lògica bidireccional basada en `pgoutput`.
+- Valkey (`valkey`, actiu per defecte, port predeterminat `6379`): protocol Valkey 9.2 (RESP2 per defecte, actualitzable a RESP3 mitjançant `HELLO 3`), Lua 5.1/funcions (RESP2 per defecte, amb RESP3 activat mitjançant `setresp(3)`) i replicació `PSYNC2`/AOF.
+- MariaDB (`mariadb`, desactivat per defecte, previst en el full de ruta, port predeterminat `3306`): protocol MariaDB 13.2 i replicació Binlog bidireccional.
+- Oracle (`oracle`, desactivat per defecte, previst en el full de ruta, port predeterminat `1521`): semàntica basada en [IvorySQL](https://github.com/IvorySQL/IvorySQL), protocol TNS i flux de canvis lògics.
 
 Proves de regressió de punta a punta que cobreixen la compatibilitat dels fluxs de treball clau amb aplicacions i eines de gestió de codi obert; vegeu [compat](https://atomgit.com/anydb/compat) per a més informació.
 
@@ -34,20 +32,20 @@ Proves de regressió de punta a punta que cobreixen la compatibilitat dels fluxs
 
 Mitjançant la ingesta dels fluxos de replicació natius de cada protocol, AnyDB pot sincronitzar dades en mode rèplica sense necessitat de modificar la base de dades principal ni el codi d'aplicació existents:
 
-- Còpia de seguretat de recuperació davant catàstrofes en ubicacions remotes: subscriu els canvis de la base principal amunt entre centres de dades i els persisteix de manera centralitzada al mateix clúster TiKV.
+- Còpia de seguretat i recuperació geogràfica davant desastres: subscripció als canvis d'una base de dades mestra upstream situada en un altre centre de dades i persistència d'aquests canvis en un emmagatzematge clau-valor unificat.
 - Alliberament de càrrega en només lectura i informes: processa consultes de negoci en només lectura, exportacions d'estadístiques i recuperacions de còpies de seguretat, per alliberar la càrrega de la base principal d'origen.
 - Prevenció de bucles bidireccionals i canvis de fase: utilitza identificadors d'origen de transaccions per prevenir bucles de replicació, i admet la comparació d'escriptura dual i els assaigs de canvi durant les migracions.
 
 ## Multinquilí i governança
 
-- Aïllament d'organitzacions i bases de dades: admet identificadors d'organització `u64` i identificadors de base de dades `u64`. Una organització inactiva només consumeix aproximadament 1 KB de metadades, sense assignar cap fil dedicat ni cap Regió buida.
+- Aïllament d'organitzacions i bases de dades: admet identificadors d'organització `u64` i identificadors de base de dades `u64`. Les organitzacions inactives només consumeixen aproximadament 1 KB de metadades i no reben fils d'execució ni espais reservats.
 - Planificació de connexions i deshidratació d'estat: mitjançant [hio](https://crates.io/crates/hio), implementa lligament per nucli i bucles d'esdeveniments de xarxa sense bloqueig. L'estat de connexions inactives es pot deshidratar i posar en suspens, per mantenir la línia de base de memòria en un rang raonable.
 - Govern de temps d'espera en quatre nivells: s'aplica com a límit el valor no nul·l més petit entre els nivells d'organització, base de dades, usuari i sessió, imposant una restricció unificada sobre consultes lentes i transaccions llargues.
 - Mesurament de consum i repartiment de costos: recull en temps real les xifres de lectura/escriptura, càlcul i emmagatzematge per organització, base de dades i usuari, per facilitar la construcció de sistemes de facturació multiorganització.
 
 ## Conteners d'escala massiva i segmentació de text xinès
 
-- Emmagatzament de conteners a escala de centenars de milions: els conteners Hash, Set, ZSet, List, Stream i Bitmap de Valkey (Redis) es divideixen en subclaus amb versió i s'emmagatzemen a TiKV. Les eliminacions de grans conteners s'efectuen mitjançant commutació de versions combinada amb neteja asíncrona en segon pla, mentre que el despertament de cues bloquejants el determinen els fluxos de canvis i les notificacions entre nuclis.
+- Emmagatzematge de centenars de milions de contenidors: els contenidors Hash, Set, ZSet, List, Stream i Bitmap de Valkey (Redis) es divideixen en subclaus amb versió i s'emmagatzemen en l'emmagatzematge clau-valor. Els contenidors grans s'esborren mitjançant canvis de versió combinats amb una neteja asíncrona en segon pla, mentre que el desbloqueig de cues de bloqueig es gestiona mitjançant fluxos de canvis i notificacions entre nuclis.
 - Segmentació de text xinès i cerca de text complet: la cerca de text complet SQL i Valkey Search utilitzen [mcut](https://crates.io/crates/mcut) per a la segmentació del xinès, i [lexf](https://crates.io/crates/lexf) per a la normalització de formes de paraula en la construcció de l'índex invers.
 
 ## Rota: MariaDB i Oracle
@@ -63,33 +61,31 @@ Per reactivar-les, cal primer completar les tasques pendents de P0/P1 de Postgre
 
 ## Estructura de mòduls
 
-| Directori | Responsabilitat |
-| --- | --- |
-| `core/` | Tipus independents del protocol, codificació i decodificació de trams, codificació aritmètica, serialització de tuples, estructura de base de text complet i avaluació d'expressions vectoritzades |
-| `net/` | Primitives de xarxa compartides entre protocols i muntatge de listeners |
-| `kv/` | Capa de transport gRPC de TiKV, coprocessadors, control de flux, manages de KeySpace i coordinació de transaccions |
-| `engine/` | Metadades de directori, AutoID, índexs, emmagatzament transaccional, DDL en línia, particionament, cerca de text complet, directoris d'organització, mesurament de consum i captura de canvis |
-| `sql/` | Dialectes SQL, representació intermèdia, optimització de plans, executor, màquina virtual i desencadenadors |
-| `db/pg/` | Protocol de PostgreSQL, anàlisi sintàctica, vinculació, accés de xarxa, motor, vistes del sistema i replicació lògica |
-| `db/valkey/` | Protocol de Valkey, emmagatzematge, servidor, replicació, cues, Lua, JSON i cerca |
-| `db/mariadb/`, `db/oracle/` | Protocols i implementacions de MariaDB i Oracle previstos al full de ruta |
-| `plugin/` | Connectors d’extensió integrats i adaptadors compatibles amb l’ABI de PG C |
-| `app/` | Entorn d’execució integrat, dimonis de servei, interfície d’administració i eines de línia d’ordres |
-| `dev/` | Simulacions de prova i entorn d’execució auxiliar per al desenvolupament |
-| `tests/` | Casos de prova de validació de la compatibilitat del nucli i de cap a cap |
+- `core/`: tipus bàsics independents del protocol, codificació aritmètica, serialització de tuples, estructures bàsiques de text complet i avaluació vectoritzada d'expressions.
+- `net/`: primitives de xarxa compartides entre protocols i configuració d'escoltes.
+- `kv/`: interfície d'emmagatzematge unificada (`spi`), format compacte, motor LSM local, transaccions MVCC, encaminament per fragments, RPC i compressió asíncrona.
+- `engine/`: metadades de directori, AutoID, índexs, emmagatzematge de transaccions, DDL en línia, particions, cerca de text complet, directori d'organitzacions, mesurament del consum i captura de canvis.
+- `sql/`: dialectes SQL, representació intermèdia, optimització de plans, executor, màquina virtual i desencadenadors.
+- `db/pg/`: protocol PostgreSQL, anàlisi sintàctica, vinculació, accés de xarxa, motor, vistes del sistema i replicació lògica.
+- `db/valkey/`: protocol Valkey, emmagatzematge, servidor, replicació, cues, Lua, JSON i cerca.
+- `db/mariadb/`, `db/oracle/`: protocols i implementacions de MariaDB i Oracle previstos en el full de ruta.
+- `plugin/`: complements integrats i adaptadors compatibles amb l'ABI de C de PG.
+- `app/`: temps d'execució integrat, dimonis de servei, interfície d'administració i eines de línia d'ordres.
+- `dev/`: substituts de prova i temps d'execució d'assistència al desenvolupament.
+- `tests/`: casos de prova per avaluar la compatibilitat del nucli i validar el funcionament de cap a cap.
 
 ## Inici ràpid amb contenidors
 
-Cloneu el repositori independent [AnyDB Container Deployment](https://github.com/anydb-run/docker) per iniciar amb un sol clic un clúster de demostració o un entorn de desenvolupament local amb consola integrada:
+Feu un clon del repositori independent [d'implementació de contenidors d'AnyDB](https://github.com/anydb-run/docker) per iniciar amb un sol clic un entorn de desenvolupament local d'un únic node o amb una consola integrada:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Clúster mínim del nucli (dades persistents muntades a ./data/pd i ./data/tikv)
+# Servei mínim d'un únic node (les dades persistents es muntaran a ./data/anydb)
 ./up.js
 
-# O inicieu l’entorn de desenvolupament local d’un sol clic, que inclou les consoles pgAdmin 4 i phpMyAdmin sense contrasenya
+# O inicieu l'entorn de desenvolupament local d'un sol clic, que inclou les consoles pgAdmin 4, phpMyAdmin i DbGate sense contrasenya
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: prefix de l’espai de claus de l’API v2 compartit per tots els motors.
-- `node_id`: identificador globalment únic del node de càlcul.
-- `auto_create_keyspace`: si l’espai de claus no existeix, si es crea automàticament mitjançant PD.
+- `keyspace_prefix`: prefix d'espai de claus compartit per tots els motors.
+- `node_id`: identificador globalment únic del node.
+- `auto_create_keyspace`: determina si s'ha de crear automàticament l'espai de claus si no existeix.
 - `worker_core_cnt`: nombre de nuclis de treball. El sistema assigna automàticament un nucli addicional per a infraestructura, destinat a CDC i GC.
 - `admin_listen`: adreça d’escolta de la interfície d’administració i de les mètriques de supervisió.
 - `default_org_timeout`: plantilla de temps d’espera predeterminada per a les organitzacions de nova creació, en mil·lisegons (`0` indica sense límit).
 - `tls_mode`: mode de seguretat del transport; admet `disabled`, `allow` i `require`; els dos darrers requereixen configurar alhora `tls_cert` i `tls_key`.
 - `pg`, `mariadb`, `oracle`, `valkey`: seccions de configuració independents per a cada motor; `enabled` controla l’activació de l’escolta i `plain_listen` configura l’adreça d’escolta en text pla.
 - `valkey.inline_value_max_byte`: límit màxim d’emmagatzematge en línia dels valors; si se supera, es passa a la ruta de fragmentació.
-- `tikv.pd_endpoint_li`: llista separada per comes d’adreces dels nodes de PD.
 
 ## Alliberament precompilat i construcció multip plataforma
 

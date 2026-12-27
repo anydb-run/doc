@@ -134,3 +134,71 @@ Zc2Af1qA2vutweRP4kLiCg ./build.sh clippy
 j9puHgaNvpb1sY_XsgqlVw ```
 Z-bT0shC1ZRyZPQNYMDKgQ When modifying the operator matrix, edit `tool/genMatrix.js` and run `./build.sh gen` to regenerate the Rust shards and SQL.
 lKlhvocLKESxLZ0Bl6z-Bw When building the image, preserve the relative paths of `plugin/pgext/` and `core/int/`, and copy the Cargo manifest and lock file from the repository root. Run `./build.sh package` to generate the extension package.
+@README.md/en/LrtBn7VNCv-EdzpYMqlnjQ
+MLDBowVG6QBBgkS2QICprg # PostgreSQL Fixed-Width Integer and Vector Extensions
+HsRElF8gLYDHF5X_qWNi8w PostgreSQL lacks single-byte integers and unsigned integers. This extension adds seven fixed-width types:
+Lb2Qi5w2UrlmHD1NV-BUeg `i8`: signed 8-bit, from `-128` to `127`
+DyvirerQTUfE4rF-LGYnXw `u8`: unsigned 8-bit, from `0` to `255`
+7RTsea7_VuXZXjmA3lDavw `u16`: unsigned 16-bit, from `0` to `65535`
+_Ej2GcQ06MXteFJji7DQwQ `u32`: unsigned 32-bit, from `0` to `4294967295`
+qxSL898EOSPGLGiuUKWTLw `u64`: unsigned 64-bit, from `0` to `18446744073709551615`
+Z90_fO_35GluXYygR9sDNg `i128`: signed 128-bit
+tczbDVjOUD7_Kxg0DUMDtg `u128`: unsigned 128-bit
+ZzaftFbZ3GASCMx8eOQpRA The first five types are passed by value; `i128` and `u128` are 16-byte fixed-width types passed by reference. All operations are delegated to `anydb_int`, sharing the same arithmetic checking, decimal parsing, and big-endian byte implementation as the anydb engine.
+y1aGn7geirGrHGY4lSaDKQ The `vector` type provides dense vectors compatible with pgvector and `anydb_tuple::VectorFloat32`, with full support for text and binary I/O, distance operators, comparison operators, and indexing.
+4hZR5xh1i1rh15f-AfF42A # Installation
+CwSaaY99sr6Oqs5A7VFcpg After installing the extension into PostgreSQL 19, run the following statements in each database that requires it.
+wrrKVvgOD6gqGrtKB4PSIQ ```sql
+fCHMILtGgikZ4UMIHcOYYw CREATE EXTENSION anydb_pgext;
+j9puHgaNvpb1sY_XsgqlVw ```
+BToVobQvOJ2eIicmbQg8UA # Usage
+wrrKVvgOD6gqGrtKB4PSIQ ```sql
+RskTnyKJ2WXmsW0Hbx-1yg CREATE TABLE counter (
+y8Lkg0Uv0Dwuvk7PjDP7nA id u32 PRIMARY KEY,
+wM2gWz1855niG8XooYKL7A delta i8 NOT NULL DEFAULT 1,
+pXdq2f5LP8OFOrLvxsdQMQ total u64 NOT NULL DEFAULT 0::u64
+rO0tZ97Ah90hh6fm04m0GA INSERT INTO counter VALUES (1::u32, 3, 7::u64), (2::u32, -2, 9::u64);
+_aV2Zk80JZjjLyX4mhbq8w SELECT id, total + delta FROM counter ORDER BY id;
+1kGM1oC7J95aRCKOB-JD1w SELECT sum(total), avg(total), min(total), max(total) FROM counter;
+Rerf12Y07_nkjSW_yhK6zA SELECT bit_and(total), bit_or(total), bit_xor(total) FROM counter;
+j9puHgaNvpb1sY_XsgqlVw ```
+9gYeFUlufj5DBwtkRk1Cvw Among the seven types, and between them and `int2`, `int4`, and `int8`, there are arithmetic, bitwise, and comparison operators. Between them and `real`, `double precision`, and `numeric`, there are arithmetic and comparison operators. Additional operators include unary `-` and `~`, as well as `<<` and `>>` for integers.
+61GbQiUc-z2znRu_WOukfg Arithmetic operations are fully checked: overflow raises `22003`, division by zero raises `22012`, negative or excessively wide shifts raise `22023`, and invalid text raises `22P02`. Narrow-integer operations mixing signed types are evaluated in the `i128` domain; if `u128` is involved, they are evaluated in the `u128` domain, and negative signed operands raise `22003`.
+txF4QaujhS1JQss-eWlopw # Conversions
+Al6BXqoAvIrRMNIYf6Jzlw Lossless widening is an implicit conversion, for example, from `u8` to `int4` or from `u64` to `i128`.
+f6npFhRKXZ5IGPstaQhjTQ Narrowing within the same sign domain is an assignment conversion, for example, from `u32` to `u16` or from `i128` to `i8`.
+KDBf5yHmO3nl38gV6gr83A Cross-sign conversions or conversions that may overflow are explicit conversions, for example, from `u8` to `i8` or from `u128` to `i128`.
+VXK0Y4OghQkXzJiuWi5JCA Converting to `numeric` is an implicit conversion (exact), while the reverse is an assignment conversion. Both directions to and from floating-point types are assignment conversions (lossy).
+ZLaTnFJggFe7Lalf3DQ7sg All narrowing conversions check the target range at runtime and do not truncate.
+Z3nAxzHI1p7SQroqFloziw # Indexing and Aggregation
+cfkqKuAPIsuRF36KuP4rEg Each type provides default `btree` and `hash` operator classes and is added to the `integer_ops` family to support cross-type comparisons. Aggregate functions include `sum`, `avg`, `min`, `max`, `bit_and`, `bit_or`, and `bit_xor`. `avg` accumulates using `numeric`, preserving precision regardless of bit width.
+QVpRx1x5SRL61Tk6dfUStA # Vectors
+O2grQS-MCgkIyvTgLs3_Ig `vector` stores between 1 and 16000 finite `float4` values. Text representation uses `[1,2.5,-3]`, with optional spaces inside and outside the brackets. Empty vectors, `NaN`, and infinity raise `22000`; invalid text syntax raises `22P02`.
+wrrKVvgOD6gqGrtKB4PSIQ ```sql
+ZMtczvzvsqwbG-A8h3YuJQ CREATE TABLE embedding (
+Gj-0LR4Z6B5E_TcjU0ruoA id u64 PRIMARY KEY,
+U2xMnys84OKFOOls-qTUYg value vector NOT NULL
+V_5CiP368ssr3KdqhgrOwQ INSERT INTO embedding VALUES ('1'::u64, '[1.0, 2.5, -3]');
+IXz9cDUL7EWHjMWT33iL7w SELECT id, l2_distance(value, '[1,2,3]'::vector) AS d
+27woFUjHsgkMVdq34bAaXQ FROM embedding ORDER BY d LIMIT 10;
+j9puHgaNvpb1sY_XsgqlVw ```
+X54G2XtqLwYGqA0Z1KD7KA `<->` and `l2_distance`: Euclidean distance.
+Y4USrUGgWaZzY2wU8Sn6MA `<=>` and `cosine_distance`: Cosine distance; yields `NaN` for zero vectors.
+RFMJrGDo_oncr5ExBsPAiQ `<#>`: The negation of the inner product, consistent with pgvector; the inner product itself is computed with `inner_product`.
+OybHDfiCU9cxfh5CrReFCw `l1_distance`: Manhattan distance.
+lg7o8KVb81cI9WBJMsKp-A `vector_dims`: Vector dimension.
+83Yx1lk9ncEMtaHVxhOoFg Distances are accumulated in `float4` and square roots are computed in `float8`, matching pgvector and `vec_dist` SIMD kernels. Vectors with different dimensions raise `22000`.
+JTkdT5jAX8t2XzGWYELfEA Comparison operators `=`, `<>`, `<`, `<=`, `>`, and `>=` compare elements first and then dimensions lexicographically, consistent with PostgreSQL arrays. Default `btree` and `hash` operator classes are provided. Primary keys, unique constraints, `ORDER BY`, hash joins, and merge joins can all be used directly.
+Hhx1PPOdV1L8boeBNLSV5Q The binary format consists of a 2-byte big-endian dimension, a 2-byte reserved field (always 0), and one or more 4-byte big-endian floating-point values, consistent with pgvector. Binary `COPY` and logical replication can round-trip data without loss.
+8bzhQ99zqSTscOZkZH7HOg `vector(n)` column-level dimension modifiers are not yet supported; dimensions are checked at input.
+cUS6ZfBRpGHjZEHX2ifVoQ # Vector Conversions
+3ZtUrwOmZ1qMHjigqR-f5g `real[]` to `vector` is an assignment conversion; the reverse is an implicit conversion. Arrays that are empty or not one-dimensional raise `22000`, and arrays containing `NULL` elements raise `22004`.
+d3PftrjokQ8kGu4AP10pdg `text` to `vector` is an assignment conversion that uses the type's input function.
+V3O8WWiFKgrjsNeMw6B_JQ # Building
+t0HM_QUz6RNexlV6LqWhgg This directory is a standalone Cargo workspace and is not part of the root workspace. The `build-std = ["std", "panic_abort"]` setting in the root `.cargo/config.toml` conflicts with the `panic = "unwind"` requirement of pgrx. Therefore, all builds are uniformly executed outside the repository in a working directory via `./build.sh`:
+84MNbPqybBXcVFq6tDEmOA ```bash
+oOB5m8JUA71IMj31iPmSBg ./build.sh test
+Zc2Af1qA2vutweRP4kLiCg ./build.sh clippy
+j9puHgaNvpb1sY_XsgqlVw ```
+Z-bT0shC1ZRyZPQNYMDKgQ When modifying the operator matrix, edit `tool/genMatrix.js` and run `./build.sh gen` to regenerate the Rust shards and SQL.
+lKlhvocLKESxLZ0Bl6z-Bw When building the image, preserve the relative paths of `plugin/pgext/` and `core/int/`, and copy the Cargo manifest and lock file from the repository root. Run `./build.sh package` to generate the extension package.

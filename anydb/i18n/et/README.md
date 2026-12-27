@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/et/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/et/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/et/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/et/mobile.24.svg" width="100%" alt="Klõpsi, et proovida AnyDB mitmeprotokolidega jaotatud andmebaasi" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/et/mobile.24.svg" width="100%" alt="Klõpsa, et proovida AnyDB mitme protokolliga jaotatud andmebaasi" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB on täielikult Rusti keeles kirjutatud hajutatud mitme protokolliga andmebaas. See põhineb [TiKV](https://github.com/tikv/tikv) võtme
+AnyDB on täielikult Rustis kirjutatud mitme protokolliga andmebaas, mis põhineb ühtsel võtme-väärtuse salvestusliidesel, ühe tuuma jagatud lukuvabal ajateenusel ja kohalikul suure tihedusega salvestusmootoril.
 
-See integreerib mitu protokelli ühtse hajutatud salvestuse, mitme tenandi ja kasutuse arvestamise alusarhitektuuri, ilma et erinevate mootorite jaoks oleks vajalik hoida eraldi klastrit. Toetab sujuvat horisontaalset laiendamist kümnete miljoni skaalani ning suudab kanda miljonit ooteseisundis olevat ühendust.
+See integreerib mitu protokkku ühtse salvestusmootori, mitmeüüringu ja kasutuse mõõtmise alusstruktuurile, ilma et oleks vaja eri mootorite jaoks hallata eraldiseisvaid instantsid. See toetab sujuvat skaleerumist ja miljoneid vabaolevate ühenduste dehüdratatsiooniga peatamist.
 
 Lisaks tegutsemisele sõltumatu põhiandmebaasinina suudab AnyDB kinnitada ka olemasoleva PostgreSQL (PG) või Valkey (Redis) põhiandmebaasi replikatsioonina, kaugvarunduse, lugemisreponeeringu ja inkrementaalse migratsiooni eesmärgil. MariaDB ja Oracle samaväärsed võimalused on endiselt teekaaardil.
 
 ## Protokolli toetus
 
-PostgreSQL ja Valkey on serveris vaikimisi lubatud ning neid on võimalik vajaduse järgi kärpida Cargo omaduslipude kaudu. MariaDB ja Oracle ei kuulu vaikimisi omadustekogusse ning need tuleb ekspliitselt lubada. Iga protokoll kuulab iseseisval poordil ning eraldab oma võtmeruumi konfigureeritava eesliiduga, mis võimaldab ühel TiKV klastril pidada mitut AnyDB eksemplarit üksteisele segamata.
+PostgreSQL ja Valkey on serveris vaikimisi lubatud ning neid saab vajadusel Cargo omaduslipudel kaudu kärpida. MariaDB ja Oracle ei kuulu vaikimisi omaduste hulka, vaid tuleb need selgelt sisse lülitada. Iga protokoll kuuleb eraldi portaalil ja eraldab oma andmepiirkonna võtmepiirkonna eesliitega, võimaldades samal instantsil olla mitu tööpiirkonda omavahel häiritamata.
 
-| Protokoll | Vaikimisi port | Omaduslipp | Vaikimisi olek | Ühilduvus ja replikatsiooni ulatus |
-| --- | --- | --- | --- | --- |
-| PostgreSQL (PG) | `5432` | `pg` | Lubatud | PostgreSQL 19 protokoll ning `pgoutput`-põhine kahesuunaline loogiline replikatsioon |
-| Valkey (Redis) | `6379` | `valkey` | Lubatud | Valkey 9.2 protokoll (vaikimisi RESP2, `HELLO 3` kaudu uuendatav RESP3-iks), Lua 5.1/funktsioonid (vaikimisi RESP2, RESP3 lubatav `setresp(3)` kaudu) ning `PSYNC2`/AOF replikatsioon |
-| MariaDB (MySQL) | `3306` | `mariadb` | Keelatud, teekaart | MariaDB 13.2 protokoll ning kahesuunaline Binlog replikatsioon |
-| Oracle (IvorySQL) | `1521` | `oracle` | Keelatud, teekaart | [IvorySQL](https://github.com/IvorySQL/IvorySQL) semantika, TNS protokoll ja loogiline muutuste voog |
+- PostgreSQL（`pg`，vaikimisi lubatud, vaikimisi port `5432`）: PostgreSQL 19 protokoll ja `pgoutput`-põhine kahepoolne loogiline replikatsioon.
+- Valkey（`valkey`，vaikimisi lubatud, vaikimisi port `6379`）: Valkey 9.2 protokoll (vaikimisi RESP2, `HELLO 3` kaudu uuendatakse RESP3-ks), Lua 5.1/funktsioonid (vaikimisi RESP2, `setresp(3)` abil lubatakse RESP3) ja `PSYNC2`/AOF replikatsioon.
+- MariaDB（`mariadb`，vaikimisi lubamata, teerajal, vaikimisi port `3306`）: MariaDB 13.2 protokoll ja kahepoolne Binlog replikatsioon.
+- Oracle（`oracle`，vaikimisi lubamata, teerajal, vaikimisi port `1521`）: [IvorySQL](https://github.com/IvorySQL/IvorySQL) -põhised semantika, TNS protokoll ja loogiline muutuste voog.
 
 Läbi-lõiku regressioonitestid, mis kaitsevad avatud lähtekoodiga rakenduste ja haldustööriistade põhitöövoogude ühilduvust; vaata lisaks [compat](https://atomgit.com/anydb/compat).
 
@@ -34,20 +32,20 @@ Läbi-lõiku regressioonitestid, mis kaitsevad avatud lähtekoodiga rakenduste j
 
 Seedides iga protokoli loodupärase replikatsiooni voogu suudab AnyDB sünkroniseerida andmeid replikatsioonina, ilma et oleks vaja muuta olemasolevat põhiandmebaasi või rakenduskoodi:
 
-- Kaugkatastroftaastumise varundus: tellib andmekeskuste vahelise ülesvoolu põhiandmebaasi muudatused ning salvestab need keskselt samasse TiKV klistri.
+- Kaugkatastroofi tagavara: jälgeb ülemvoolu peame muutused üle andmepäikede ning salvestab need püsivalt ühtse võtme-väärtuse salvestusesse.
 - Lugemis- ja aruandelaadistuse jaotamine: töötleb lugemisreponeeringu päringuid, statistika ekspordi ja varunduse allaalaadimisi, leevendades lähtepõhiandmebaasi koormust.
 - Kahesuunalise ringluse ennetamine ja etappide kaupa ülemineku simulatsioon: kasutab tehingute päritolu identifikaatoreid, et vältida replikatsiooni ringlusi ning toetab migratsiooni ajal topeltkirjutamise võrdlemist ja ülemineku harjutusi.
 
 ## Mitu rentnikku ja juhtimine
 
-- Organisatsiooni ja andmebaasi eraldamine: toetab `u64` organisatsiooni identifikaatorit ja `u64` andmebaasi identifikaatorit. Ooteseisundis olev organisatsioon tarbib vaid umbes 1 KB metaandmeid ega eralda spetsiaalset lõnga ega tühja Regiooni.
+- Organisatsioonide ja andmebaaside eraldamine: toetab `u64` organisatsioonitunnust ja `u64` andmebaasitunnust. Vabaolevad organisatsioonid tarbivad vaid umbes 1 kB metaandmeid, ilma et neile eraldataks pühendatud liini või tühja piirkonda.
 - Ühenduste ajastamine ja seisundi kuivatamine: kasutades [hio](https://crates.io/crates/hio) on võimalik iga tuumale fikseerimine ja lukuvaba võrgusündmuslõik. Ooteseisundis olevate ühenduste seisundit on võimalik kuivatada ja peatatuna hoida, et hoida mälualust taset mõistlikus piirides.
 - Neljatasemeliste aegumiste haldamine: võetakse organisatsiooni, andmebaasi, kasutaja ja sessiooni tasemel väikseim mittenulliväärtus aegumise piirina ning kehtestatakse aeglaste päringute ja pikkade tehingute suhtes ühtne piirang.
 - Kasutuse arvestamine ja kulude jaotamine: lugemis-, kirjutus-, arvutus- ja salvestusmahtude reaalajas koostamine organisatsiooni, andmebaasi ja kasutaja tasemel, mis hõlbustab mitme organisatsiooni arveitmissüsteemi ehitamist.
 
 ## Üleilma suurte konteinerite ja hiina keele sõnahakkamine
 
-- Sajamiljoni skaala konteinerite salvestus: Valkey (Redis) Hash, Set, ZSet, List, Stream ja Bitmap konteinerid jagatakse versioonidega alamvõtmeteks ning salvestatakse TiKV-sse. Suuri konteinerite kustutatakse versioonide lülituse ja asünkroonse taustapurgeerimise kaudu, samas blokeerivate jutude ärakasutamine juhitakse muutuste voogu ja tuumadevahelisi teavitusi.
+- Sadamiljoneid konteinerite salvestus: Valkey (Redis) Hash, Set, ZSet, List, Stream ja Bitmap konteinerid jagatakse versioonitud alamvõtmeks ja salvestatakse võtme-väärtuse salvestusesse. Suuride konteinerite kustutamine toimub versioonivahetusega koos asünkroonse taustapuhastusega, samal ajal kui blokeerivate järjekordede ärkamine juhitakse muutuste voo ja tuumadevaheliste teavituste kaudu.
 - Hiina keele sõnahakkamine ja täisteksti otsing: SQL täisteksti otsing ja Valkey Search kasutavad mõlemad hiina keele sõnahakkamiseks [mcut](https://crates.io/crates/mcut) ning [lexf](https://crates.io/crates/lexf) sõnavormi normaliseerimist pöördindeksi ehitamiseks.
 
 ## Teekaart: MariaDB ja Oracle
@@ -63,33 +61,31 @@ Nende uuesti lubamiseks tuleb esmalt lõpetada PostgreSQLi, Valkey ja jagatud al
 
 ## Moodulite struktuur
 
-| Kataloog | Ülesanne |
-| --- | --- |
-| `core/` | Protokollist sõltumatud tüübid, raamide kodeerimine/dkodeerimine, aritmeetiline kodeerimine, tupelite seerialiseerimine, täisteksti baasstruktuurid ja vektoriseeritud avaldiste väärtustamine |
-| `net/` | Mitme protokolliga jagatud võrguprimitiivid ja kuulaja koostamine |
-| `kv/` | TiKV gRPC edastamiskiht, kaasprotsessorid, voogukontroll, Keyspace käsiteldav ja tehingute koordineerimine |
-| `engine/` | Kataloogi metaandmed, AutoID, indekss, tehingute salvestus, võrgus DDL, partitsioneerimine, täisteksti otsing, organisatsiooni kataloog, kasutuse arvestamine ja muutuste püüdmine |
-| `sql/` | SQL dialekdid, vaheesitus, plaani optimeerimine, teostaja, virtuaalmasin ja triggerid |
-| `db/pg/` | PostgreSQL protokoll, parsimine, sidumine, võrguühendus, mootor, süsteemivaated ja loogiline replikatsioon |
-| `db/valkey/` | Valkey protokoll, salvestus, server, replikatsioon, järjed, Lua, JSON ja otsing |
-| `db/mariadb/`, `db/oracle/` | MariaDB ja Oracle protokollid ning rakendused teedikaardil |
-| `plugin/` | Sisseehitatud laienduspluginad ja PG C ABI ühilduv adapter |
-| `app/` | Sisseehitatud ajam, teenuse daemonid, haldusliides ja käsurea tööriistad |
-| `dev/` | Testide asendurid ja arendusabi ajam |
-| `tests/` | Põhilise ühilduvuse hindamine ja otsast otsani testimise juhud |
+- `core/`: protokollisõltumatud põhiliigid, aritmeetiline kodeering, tuppelite serializeerimine, täisteksti alusstruktuur ja vektoreeritud avalduste väärtustamine.
+- `net/`: protokollidevaheline ühine võrguprimitiivid ja kuulaja paigutus.
+- `kv/`: ühtne salvestusliides (`spi`), karge formaat, kohalik LSM mootor, MVCC transaktsioonid, siluute suunamine, RPC ja asünkroonne kompressioon.
+- `engine/`: kaugametaandmed, AutoID, indeksid, transaktsioonide salvestus, reaalaegne DDL, partitsioneerimine, täisteksti otsing, organisatsioonide kataloog, kasutuse mõõtmine ja muutuste tabamine.
+- `sql/`: SQL murre, vahes esindus, plaani optimeerimine, teostaja, virtuaalmasin ja trigger'id.
+- `db/pg/`: PostgreSQL protokoll, parsimine, sidumine, võrgu ligipääs, mootor, süsteemivaated ja loogiline replikatsioon.
+- `db/valkey/`: Valkey protokoll, salvestus, server, replikatsioon, järjed, Lua, JSON ja otsing.
+- `db/mariadb/`, `db/oracle/`: teerajal olevad MariaDB ja Oracle protokolid ja implementatsioonid.
+- `plugin/`: sisseehitatud laienduspluginad ja PG C ABI ühilduv adapter.
+- `app/`: sisseehitatud ajateenus, teenuse deemon, haldusliides ja käsurea tööriistad.
+- `dev/`: testidublikaadid ja arendusabi ajateenus.
+- `tests/`: tuuma ühilduvuse hindamine ja ots-otsi kontrollkatsejuhud.
 
 ## Kontaineritega kiirstart
 
-Kloneerige eraldiseisvaid [AnyDB kontaineri paigaldusrepo](https://github.com/anydb-run/docker) ja käivitage ühe klõpsuga demoklaaster või kohalik arenduskeskkond sisseehitatud konsooliga:
+Kloneeri eraldi [AnyDB konteineri paigaldusrepo](https://github.com/anydb-run/docker), et üheklõpsuga käivitada kohalikku üksik sõlme või sisseehitatud konsooli arenduskeskkonda:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimaalne tuumklaaster (andmete püsiv kinnitamine kaustadesse ./data/pd ja ./data/tikv)
+# Minimaalne üksik sõlme teenus (andmepüsivus kinnitatud ./data/anydb)
 ./up.js
 
-# Või käivitage ühe klõpsuga kohalik arenduskeskkond, mis sisaldab paroolita pgAdmin 4 ja phpMyAdmin konsoole
+# Või käivita üheklõpsuga kohalikku arenduskeskkonda, mis sisaldab paroolita pgAdmin 4, phpMyAdmin ja DbGate konsoole
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: kõigi mootorite ühine API v2 võimetiruumi eesliide.
-- `node_id`: globaalselt ainulaadne arvutuslõime number.
-- `auto_create_keyspace`: kas looda võimetiruum automaatselt PD kaudu, kui see puudub.
+- `keyspace_prefix`: kõigile mootoritele ühine võtmepiirkonna eesliide.
+- `node_id`: globaalselt unikaalne sõlme number.
+- `auto_create_keyspace`: kas luua võtmepiirkond automaatselt, kui see ei ole olemas.
 - `worker_core_cnt`: töötajate tuumade arv. Süsteem määrab automaatselt ühe täiendava infrastruktuuri tuuma, mis on ette nähtud CDC ja GC jaoks.
 - `admin_listen`: haldusliidese ja seiremeetrikute kuulaadress.
 - `default_org_timeout`: uute organisatsioonide vaikimisi ajaegelduse šabloon, millisekundites (`0` tähendab piiramatus).
 - `tls_mode`: edastuse turva režiim; toetatakse `disabled`, `allow` ja `require`, viimased kaks vajavad korraga määrata `tls_cert` ja `tls_key`.
 - `pg`, `mariadb`, `oracle`, `valkey`: iga mootori sõltumatu konfiguratsioonilõik; `enabled` juhib kuula lülitit, `plain_listen` määrab tavalise teksti kuulaadressi.
 - `valkey.inline_value_max_byte`: väärtuse sisaluse salvestamise ülemine piir, mille ületamisel lülitub osakute teele.
-- `tikv.pd_endpoint_li`: PD lõime aadresside koomaga eraldatud loetelu.
 
 ## Eelkompileeritud väljaminekud ja platsevaheline koostamine
 

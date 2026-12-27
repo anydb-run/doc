@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ku/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ku/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ku/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ku/mobile.24.svg" width="100%" alt="کلیک بکە بۆ تاقیکردنەوەی AnyDB، پانتۆری داتای دابەشکراوی چەندەم پڕۆتۆکۆل" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ku/mobile.24.svg" width="100%" alt="Klîk bikin da ku AnyDB database-a belavkirî ya pir-protokolê biceribînin" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB danezanîna daneyan a belavkirî ye ku bi temamî bi Rust hatî nivîsîn û protokolên pir-lîsteyî hêl dike. Li ser yekeyên [TiKV](https://github.com/tikv/tikv)
+AnyDB database-yeke pir-protokol e ku bi tevahî bi Rust hatiye nivîsandin, li ser bingeha rûbera yekgirtî ya hilanîna key-value, runtime-a bê-locked ya behsazî ya yek-ker û motor-a hilanîna nêzîkî ya tîrbûna bilind hatiye avakirin.
 
-Ew protokolên pir-lîsteyî li ser bingeha yekgirtî ya hilanîna daneyan a belavkirî, pir-mistareyî û pîvana bikaranînê hêl dike, bêyî ku clusterên serbixwe ji bo her motorê hewce be. Ew dirêjkirina asayî ya aliyê asayî hêl dike, heya dîjî mîlyonan yekeyan digihêje, û mîlyonan girêdanên bêkar hilgirtinê hêl dike.
+Ew gelek protokolan li ser bingeha yekgirtî ya motor-a hilanînê, pir-est û pîvandina bikaranînê yekeye, bêyî hewcedariya parastina mînan cuda ji bo motorên cuda. Ew piştgiriya firehbûna birêûbirê û hilgirtina milyonên girêdanên vala dike.
 
 Ji bilî ku wekî danezanîna daneyan a sereke ya serbixwe kar bike, AnyDB dikare rasterast wekî nûsara danezanîna daneyan a sereke ya PostgreSQL (PG) an Valkey (Redis) were zêdekirin — ji bo nûsara derve, barê analîza tenê-xwendinê û veguherandina zêdekirî. Tiştên wekhev ji bo MariaDB û Oracle hîn jî li ser nexşeya rê ne.
 
 ## Piştgiriya protokolan
 
-PostgreSQL û Valkey li aliyê serverê bi bingehîn destpêkirî ne û bi flagên taybetmendiyên Cargo bi awayê hewcekirî tên kurtkirin. MariaDB û Oracle di nav kombûna taybetmendiyên bingehîn de nînin û divê bi awayekî diyaker werin destpêkirin. Her protokol portek serbixwe dihewîne û bi pêşgirîya veastbarînavî key-spaceya xweyî veqetîne, da ku clusterê TiKV yek carhevî hejmarên AnyDB-ê hilgire bêyî şer.
+PostgreSQL û Valkey bi destpêkê li aliyê serverê ve hatine çalakkirin û bi flagên taybetmendiyê yên Cargo ve dikarin li gorî hewcedariyê bên kêmkirin. MariaDB û Oracle di kom-a taybetmendiyên bi-destpêkê de nînin, û divê bi awayekî zelal bên vekirin. Her protokol li ser port-a xweyî digihîşîne û bi pîşangoşa key-space ve beşa daneyên xwe yên taybet veqetîne, da ku mînaka yek çend cihên kar hildigire bêyî têkçûna yek ji din.
 
-| Protokol | Porta Bingehîn | Flagê Taybetmendiyê | Rewşa Bingehîn | Hevkariya û Mîqêsa Kopiyê |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Destpêkirî | Protokolê PostgreSQL 19 û kopîya mantîkî ya du-alî ya li ser `pgoutput` |
-| Valkey(Redis) | `6379` | `valkey` | Destpêkirî | Protokolê Valkey 9.2 (bingehîn RESP2, bi `HELLO 3` digihîje RESP3), Lua 5.1/fonksiyon (bingehîn RESP2, bi `setresp(3)` RESP3 destpêkê ve) û kopîya `PSYNC2`/AOF |
-| MariaDB(MySQL) | `3306` | `mariadb` | Girtî, nexşeya rê | Protokolê MariaDB 13.2 û kopîya Binlog ya du-alî |
-| Oracle(IvorySQL) | `1521` | `oracle` | Girtî, nexşeya rê | Wateya, protokolê TNS û rêça guherînên mantîkî ya li ser [IvorySQL](https://github.com/IvorySQL/IvorySQL) |
+- PostgreSQL (`pg`, bi-destpêkê çalak, port-a bi-destpêkê `5432`): Protokol-a PostgreSQL 19 û nûnekarîya lojîkî ya du-alî ya bingehdayî `pgoutput`.
+- Valkey (`valkey`, bi-destpêkê çalak, port-a bi-destpêkê `6379`): Protokol-a Valkey 9.2 (bi-destpêkê RESP2, bi `HELLO 3` ve hîjbûn bo RESP3), fonksiyonên Lua 5.1 (bi-destpêkê RESP2, bi `setresp(3)` ve RESP3 çalak) û nûnekarîya `PSYNC2`/AOF.
+- MariaDB (`mariadb`, bi-destpêkê neçalak, rêçerx, port-a bi-destpêkê `3306`): Protokol-a MariaDB 13.2 û nûnekarîya du-alî ya Binlog.
+- Oracle (`oracle`, bi-destpêkê neçalak, rêçerx, port-a bi-destpêkê `1521`): Semantîkên bingehdayî [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol-a TNS û rêya guherînên lojîkî.
 
 Testên vegerandina dawî-kêrî yên hevkariya bi karanînên bingehîn ên bernameyên vekirî û amûlên birêvebirinê, bave û [compat](https://atomgit.com/anydb/compat).
 
@@ -34,20 +32,20 @@ Testên vegerandina dawî-kêrî yên hevkariya bi karanînên bingehîn ên ber
 
 Bi rêya birêvebirina rêça kopiyê bingehîn a her protokolê, AnyDB dikare daneyan wekî nûsarê hîn bike, bêyî guherandina danezanîna daneyan a sereke ya niha an koda bernameyan:
 
-- Nûsara derve ya ewlehiyê: aboneya guherînên serekeya jor a di navbera navendên daneyan de û hevbirîna wan li clusterê TiKV yek.
+- Berhevkirina ewlekariya cih-dûr: Şîrkirina guherînên server-a sereke ya li navbera navendên dane û hilanîna wan di hilanîna yekgirtî ya key-value de.
 - Dabeşkirina barê tenê-xwendinê û raporan: karê pirsên karyarî yên tenê-xwendinê, derxistina îstatîstîk û nûsara kişandinê, da ku barê serekeya çêkerê kêm bibe.
 - Pêşvebirina çerxgirtina du-alî û veguherandina qat-bi-qat: bi karanîna nîşana çavkaniya bernameya guherandinê ji bo pêşvebirina çerxgirtina kopiyê, piştgiriya du-navnîşankirina berhevokî û ceribandina veguherandinê di dema veguherandinê de.
 
 ## Pir-xwedî û rêveberî
 
-- Veqetîna teşkilatî û danezanîna daneyan: piştgiriya nîşana teşkilatê ya `u64` û nîşana danezanîna daneyan ya `u64`. Teşkilata bêkar nîvê ~1 KB metadata dixwe, û threadê bingehîn an valahiya Region nayê dabeşkirin.
+- Veqetandina rêxistîn û database: Piştgiriya nîşandera rêxistinê ya `u64` û nîşandera database ya `u64`. Rêxistina vala tenê nêzîkî 1 KB metadata-yan dixwe û nexşeyê xeta taybet an qada vala nadin.
 - Rêveberiya girêdanê û wergirtina rewşê: bi [hio](https://crates.io/crates/hio) ve girêdayîna her-kerne û çervana bûyerên torê ya bê-qulîk. Rewşa girêdanên bêkar dikare were wergirtin û hilweşandin, da ku bingeha bîrânînê di nav sînorên guncaw de hatibike.
 - Rêveberiya sînora demê ya çar-qatî: nîşana ne-zero ya herî biçûk ji astên teşkilat, danezanîna daneyan, bikarhner û seysiyonê wekî sînora jor a demê-kurtkirînê tê girtin, da ku sînorkirina yekcarî li ser pirsên hêdî û bernameyên dirêj were sepandin.
 - Pîvana bikaranînê û parvekirina xerçeyê: li ser astên teşkilat, danezanîna daneyan û bikarhner, xwendin-navnîşankirin, hesabkirin û xerckirina hilanînê bi demê rast tên pîvandin, da ku sîstema birêvebirina xerçeyê ya pir-teşkilatî were avakirin.
 
 ## Konteynerên Mîlyonî û Parvekirina Pêşeka Çînî
 
-- Hilanîna mîlyonan konteyneran: Hash, Set, ZSet, List, Stream û Bitmap di Valkey (Redis) de parçeyên bi vjersyonê dibin û di TiKV de tên hilanîn. Konteynerên mezin bi gihandina vjersyonê û paqijkirina paşpor a asînkron tên jêbirin, û vekirina rêça rûniştî bi rêça guherînê û agahdariya navbera-kerne tê birêvebirin.
+- Hilanîna konteynerên sed-hezarîyonî: Konteynerên Hash, Set, ZSet, List, Stream û Bitmap di Valkey (Redis) de di keyên bin-cureyên bi-aster de tên parçekirin û di hilanîna key-value de tên danîn. Konteynerên mezin bi guherîna asterê bi kombînasyona paqijkirina paşverû ya asîngav tên jêbirin, û vekirina rêzika birîndar ji alî rêya guherînê û agahdariya navbera keran ve tê xwestin.
 - Parvekirina pêşeka Çînî û lêgerîna tevahî: lêgerîna tevahî ya SQL û Valkey Search her du jî [mcut](https://crates.io/crates/mcut) ji bo parvekirina pêşeka Çînî û [lexf](https://crates.io/crates/lexf) ji bo normalkirina şêweyên peyvê ji bo avakirina îndeksa paşpor bikar tînin.
 
 ## Nexşeya Rê: MariaDB û Oracle
@@ -63,33 +61,31 @@ Ger hûn bixwazin wan bersive bikin, pêşî divê karmeyên paşpor ên P0/P1 y
 
 ## Struktura modûlê
 
-| Peldank | Erk |
-| --- | --- |
-| `core/` | Taybetmendiyên bê-protokol, berhemkirina çarçoveyê, kodkirina hejmarî, seriyekirina tupel, bingehê lêgerîna tevahî û nirxandina îfadeya vektorî |
-| `net/` | Prensîbên torê yên hevbeş ên navbera-protokol û rûniştîna gihên |
-| `kv/` | Çerxa veguhestina gRPC ya TiKV, hêz-kar, rêveberiya herikînê, destê Key-space û hevpeyivîna bernameyê |
-| `engine/` | Metadataya katalogê, AutoID, îndeks, hilanîna bernameyê, DDL online, parvekirin, lêgerîna tevahî, kataloga teşkilatî, pîvana bikaranînê û grêbana guherînê |
-| `sql/` | Dialektên SQL, nûnendeya navîn, baştirkirina planan, cîbicîker, makîneya virtual û trigger |
-| `db/pg/` | Protokola PostgreSQL, şîrovekirin, girêdan, têketina torê, motor, dîtinên pergalê û kopîkirina lojîkî |
-| `db/valkey/` | Protokola Valkey, depokirin, server, kopîkirin, saf, Lua, JSON û lêgerîn |
-| `db/mariadb/`、`db/oracle/` | Protokol û pêkanînên MariaDB û Oracle li nexşeya rê de |
-| `plugin/` | Pêvekên berfirehkirinê yên hundirîn û adaptirên lihevhatî bi PG C ABI re |
-| `app/` | Demjimêra built-in, daemonên xizmetê, navrûyên rêveberiyê û amûrên xeta fermanê |
-| `dev/` | Cîgêzên ceribandinê û demjimêra alîkar a pêşxistinê |
-| `tests/` | Nirxandina lihevhatina bingehîn û rewşên ceribandinê yên piştrastkirinê ji destpêkê heta dawiyê |
+- `core/`: Cureyên bingehîn ên bê-protokol, kodkirina arîtmêtîk, serîzeka tûpal, bingehên texsta temam û nirxandina îfadeyên vektoralîze.
+- `net/`: Prensîbên torê yên hevpar navbera protokolan û avakirina guhêzgehan.
+- `kv/`: Rûbera hilanînê ya yekgirtî (`spi`), format-a tîr, motor-a LSM ya nêzîkî, tevûnên MVCC, rêvekirina parçeyan, RPC û pêçandina asîngav.
+- `engine/`: Metadata-yên karan, AutoID, îndeks, hilanîna tevûnan, DDL-a li ser xetê, parçebûn, lêkolîna bi texsta temam, pîvan rêxistin, pîvandina bikaranînê û girtina guherîn.
+- `sql/`: Lekanên SQL, nûnereya navîn, baştrinkirina planê, kerêx, maşîna vîrtûel û perwerdeh.
+- `db/pg/`: Protokol, parçandin, girêdan, têketina torê, motor, dîronên sîstem û nûnekarîya lojîkî ya PostgreSQL.
+- `db/valkey/`: Protokol, hilanîn, server, nûnekarî, rêzik, Lua, JSON û lêkolîn a Valkey.
+- `db/mariadb/`, `db/oracle/`: Protokol û bernameyên MariaDB û Oracle di rêçerxê de.
+- `plugin/`: Pluginên bingehîn ên nêzîk û adapter-a bi-berdest a PG C ABI.
+- `app/`: Runtime-a nêzîkî, daemon-a karûbaşê, rûbera rêvebirinê û amûrên lîsteya emirê.
+- `dev/`: Ciwî û runtime-a alîkarî ya pêşveçûnê ji bo testan.
+- `tests/`: Dêyên testan ji bo nirxandina bi-girêdayîna bingehîn û testên veqetandina dawî-dawî.
 
 ## Destpêka bilez bi konteyneran
 
-Depoya serbixwe ya [Deployemendina Konteynera AnyDB](https://github.com/anydb-run/docker) klone bikin; bi yek klikê dikarin komeka nîşandanê an jî hawîrdora pêşxistina herêmî ya bi konsola hundirîn ve dest pê bikin:
+Kopîkirina [qewra danîna konteynerên AnyDB-a serbixwe](https://github.com/anydb-run/docker), ku dikare hawîrdema pêşveçûnê ya yek-girêdanî an bi konsoleya nêzîkî ve bi tenê klîkekê ve dest pê bike:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Komeke bingehîn a herî kêm (daneyên domdar bi ./data/pd û ./data/tikv re tên girêdan)
+# Xزمîna yek-girêdanî ya herî biçûk (hilanîna daneyan li ./data/anydb tê qulînkirin)
 ./up.js
 
-# An jî bi hawîrdora pêşxistina herêmî ya bi yek klikê dest pê bikin; ev hawîrdor konsolên pgAdmin 4 û phpMyAdmin ên bê şîfreyê dihewîne
+# An bi hawîrdema pêşveçûnê ya nêzîkî ya bi-destpêkê ve dest pê bike, ev hawîrdem tê de bi-bê-paswora pgAdmin 4, phpMyAdmin û konsoleya DbGate hene
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: Pêşgirêkeke hevpar a qada mifteyan a API v2 ji bo hemû motoran.
-- `node_id`: Hejmara yekta ya tevahî ya têkiliya hesabkirinê.
-- `auto_create_keyspace`: Heke qada mifteyan tune be, gelo bi PD-ê bixweber tê afirandî.
+- `keyspace_prefix`: Pîşangoşa key-space ya hevpar a her motorê.
+- `node_id`: Hejmar-a gerdûnî ya yekta ya nodeyê.
+- `auto_create_keyspace`: Heke key-space nebe, çima otomatîk bên çêkirin.
 - `worker_core_cnt`: Hejmara navokên xebatê. Pergal bixweber navokeke din a altyapî ji bo CDC û GC veqetîne.
 - `admin_listen`: Adresa guhdarîkirinê ya rûyê rêveberiyê û nîşaneyên çavdêriyê.
 - `default_org_timeout`: Şablona dema bendê ya standard ji bo rêxistinên nû, yekeya wê mîlîçirqe ye (`0` bêdawî ye).
 - `tls_mode`: Modê ewlehiya veguhastinê; `disabled`, `allow` û `require` piştgirî dike, du modên dawî her du `tls_cert` û `tls_key` hewce dikin.
 - `pg`, `mariadb`, `oracle`, `valkey`: Beşên mîhengê yên serbixwe ji bo her motorê, `enabled` rewşa guhdarîkirinê kontrol dike, `plain_listen` jî adresa guhdarîkirina plain text mîheng dike.
 - `valkey.inline_value_max_byte`: Sînorê herî zêde yê hilanîna nirxê bi awayê inline; piştî derbasbûna vê sînorê, nirx diçe rêça parçeyan.
-- `tikv.pd_endpoint_li`: Lîsteya bi koma veqetandî ya adresên têkiliyên PD-ê.
 
 ## Pêş-berekirina weşanê û avakirina ser çend platforman
 

@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tr/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tr/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tr/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tr/mobile.24.svg" width="100%" alt="AnyDB Çok Protokollü Dağıtık Veritabanı'nı denemek için tıklayın" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tr/mobile.24.svg" width="100%" alt="AnyDB çok protokollü dağıtık veritabanını denemek için tıklayın" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB, tamamen Rust ile geliştirilmiş dağıtık çok protokol veritabanıdır. [TiKV](https://github.com/tikv/tikv) anahtar
+AnyDB, tamamen Rust ile yazılmış, birleşik anahtar-değer depolama arayüzü, tek çekirdekli paylaşımlı kilitsiz çalışma zamanı ve yerel yüksek yoğunluklu depolama motoru üzerine kurulu çok protokollü bir veritabanıdır.
 
-Birçok protokolü birleşik dağıtık depolama, çok kiracılı ve kullanım ölçümleme altyapısı üzerinde birleştirir; farklı motorlar için ayrı kümelerin bakımını gerektirmez. Pürüzsüz yatay ölçeklenmeyi destekler; on milyonlarca ölçeğe kadar genişletilebilir ve milyonlarca boş bağlantıyı barındırabilir.
+Birden fazla protokolü birleşik bir depolama motoru, çoklu kiracı desteği ve kullanım ölçümü temeli üzerinde bütünleştirir; farklı motorlar için ayrı örnekler yönetmeye gerek kalmaz. Sorunsuz ölçeklendirmeyi ve milyonlarca boşta bağlantının susuzlandırılıp askıya alınmasını destekler.
 
 Bağımsız bir ana veritabanı olarak çalışmanın ötesinde AnyDB, mevcut bir PostgreSQL (PG) veya Valkey (Redis) ana veritabanına doğrudan replika olarak bağlanabilir; bu sayede coğrafi yedekleme, salt okunur analiz yükü azaltma ve artımlı geçiş sağlanır. MariaDB ve Oracle için benzer yetenekler hâlâ yol haritasındadır.
 
 ## Protokol Desteği
 
-PostgreSQL ve Valkey varsayılan olarak sunucu tarafında etkinleştirilmiştir; Cargo özellik bayrakları aracılığıyla ihtiyaç duyulduğunda daraltılabilir. MariaDB ve Oracle varsayılan özellik setine dahil değildir ve açıkça etkinleştirilmelidir. Her protokol bağımsız bir port dinler ve yapılandırılabilir bir önek aracılığıyla kendi anahtar uzayını izole eder; böylece tek bir TiKV kümesi, birbirini etkilemeden birden fazla AnyDB örneğini barındırabilir.
+PostgreSQL ve Valkey varsayılan olarak sunucu tarafında etkinleştirilir ve Cargo özellik bayraklarıyla isteğe göre ayıklanabilir. MariaDB ve Oracle varsayılan özellik setine dahil değildir; açıkça etkinleştirilmeleri gerekir. Her protokol bağımsız bir portu dinler ve anahtar uzayı öneki aracılığıyla kendi özel veri aralığını izole eder; böylece aynı örnek, birbirini etkilemeden birden fazla çalışma alanı barındırabilir.
 
-| Protokol | Varsayılan Port | Özellik Bayrağı | Varsayılan Durum | Uyumluluk ve Replikasyon Kapsamı |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Etkin | PostgreSQL 19 protokolü ve `pgoutput` tabanlı çift yönlü mantıksal replikasyon |
-| Valkey(Redis) | `6379` | `valkey` | Etkin | Valkey 9.2 protokolü (varsayılan RESP2, `HELLO 3` ile RESP3'e yükseltilebilir), Lua 5.1/fonksiyonlar (varsayılan RESP2, `setresp(3)` ile RESP3 etkinleştirilebilir) ve `PSYNC2`/AOF replikasyonu |
-| MariaDB(MySQL) | `3306` | `mariadb` | Devre dışı, yol haritasında | MariaDB 13.2 protokolü ve çift yönlü Binlog replikasyonu |
-| Oracle(IvorySQL) | `1521` | `oracle` | Devre dışı, yol haritasında | [IvorySQL](https://github.com/IvorySQL/IvorySQL) tabanlı semantik, TNS protokolü ve mantıksal değişiklik akışı |
+- PostgreSQL (`pg`, varsayılan olarak etkin, varsayılan port `5432`): PostgreSQL 19 protokolü ve `pgoutput` tabanlı çift yönlü mantıksal replikasyon.
+- Valkey (`valkey`, varsayılan olarak etkin, varsayılan port `6379`): Valkey 9.2 protokolü (varsayılan olarak RESP2, `HELLO 3` ile RESP3'e yükseltilir), Lua 5.1/fonksiyonlar (varsayılan olarak RESP2, `setresp(3)` ile RESP3 etkinleştirilir) ve `PSYNC2`/AOF replikasyonu.
+- MariaDB (`mariadb`, varsayılan olarak devre dışı, yol haritasında, varsayılan port `3306`): MariaDB 13.2 protokolü ve çift yönlü Binlog replikasyonu.
+- Oracle (`oracle`, varsayılan olarak devre dışı, yol haritasında, varsayılan port `1521`): [IvorySQL](https://github.com/IvorySQL/IvorySQL) semantiğine, TNS protokolüne ve mantıksal değişiklik akışına dayanır.
 
 Açık kaynak uygulamalar ve yönetim araçlarının temel iş akışlarıyla uyumluluğu kapsayan uçtan uca regresyon testleri için ayrıntılar [compat](https://atomgit.com/anydb/compat) adresinde yer almaktadır.
 
@@ -34,20 +32,20 @@ Açık kaynak uygulamalar ve yönetim araçlarının temel iş akışlarıyla uy
 
 Her protokolün yerel replikasyon akışlarını işleyerek AnyDB, mevcut ana veritabanını veya uygulama kodunu değiştirmeden verileri replika olarak senkronize edebilir:
 
-- Coğrafi felaket kurtarma yedeklemesi: Veri merkezleri arası üst akış ana veritabanı değişikliklerini abonelik olarak alır ve bunları aynı TiKV kümesinde merkezi olarak kalıcı hale getirir.
+- Coğrafi olarak dağıtık felaket kurtarma yedeklemesi: Veri merkezleri arası üst akış ana veritabanı değişikliklerine abone olur ve bunları birleşik anahtar-değer depolamasında kalıcı olarak saklar.
 - Salt okuma ve raporlama yükü dağıtımı: Salt okuma iş sorgularını, istatistik dışa aktarmalarını ve yedek çekme işlemlerini işleyerek kaynak ana veritabanının yükünü azaltır.
 - Çift yönlü döngü önleme ve aşamalı geçiş: İşlem kaynak tanımlayıcılarını kullanarak replikasyon döngülerini önler; geçiş döneminde çift yazma karşılaştırması ve geçiş alıştırmasını destekler.
 
 ## Çok Kiracılı Yapı ve Yönetim
 
-- Organizasyon ve veritabanı izolasyonu: `u64` organizasyon tanımlayıcılarını ve `u64` veritabanı tanımlayıcılarını destekler. Boşta bekleyen organizasyonlar yalnızca yaklaşık 1 KB meta veri tüketir; özel iş parçacığı veya boş Region tahsis edilmez.
+- Organizasyon ve veritabanı izolasyonu: `u64` organizasyon tanımlayıcılarını ve `u64` veritabanı tanımlayıcılarını destekler. Boşta olan organizasyonlar yalnızca yaklaşık 1 KB meta veri tüketir; özel iş parçacığı veya boş alan tahsis edilmez.
 - Bağlantı zamanlaması ve durum susuzlaştırma: [hio](https://crates.io/crates/hio) ile çekirdek başına bağlama ve kilitsiz ağ olay döngüsü sağlanır. Boşta bağlantı durumları susuzlaştırılıp askıya alınarak bellek taban çizgisi makul bir aralıkta tutulur.
 - Dört düzeyli zaman aşımı yönetimi: Organizasyon, veritabanı, kullanıcı ve oturum düzeylerindeki en küçük sıfır olmayan değer zaman aşımı üst sınırı olarak alınır; yavaş sorgular ve uzun işlemlere tek tip kısıtlama uygulanır.
 - Kullanım ölçümü ve maliyet paylaşımı: Organizasyon, veritabanı ve kullanıcı bazında okuma/yazma, hesaplama ve depolama kullanımı gerçek zamanlı olarak istatistiklenir; böylece çoklu organizasyonlu faturalandırma sistemleri kurulması kolaylaşır.
 
 ## Süper Büyük Ölçekli Konteynerler ve Çince Kelime Ayrıştırma
 
-- Yüz milyonlarca düzeyinde konteyner depolama: Valkey (Redis) içindeki Hash, Set, ZSet, List, Stream ve Bitmap konteynerleri, sürüm bilgisi içeren alt anahtarlara bölünerek TiKV'ye yazılır. Büyük konteynerler, sürüm geçişi ile birlikte asenkron arka plan temizliği yoluyla silinir; bloklayıcı kuyrukların uyandırılması ise değişiklik akışları ve çekirdekler arası bildirimler tarafından yönlendirilir.
+- Yüz milyonlarca kapsayıcı depolaması: Valkey (Redis) içindeki Hash, Set, ZSet, List, Stream ve Bitmap kapsayıcıları sürüm bilgisi içeren alt anahtarlara bölünerek anahtar-değer depolamasına kaydedilir. Büyük kapsayıcılar, sürüm geçişleri ile asenkron arka plan temizleme mekanizması aracılığıyla silinir; bloklayan kuyrukların uyandırılması ise değişiklik akışları ve çekirdekler arası bildirimler tarafından yönetilir.
 - Çince kelime ayrıştırma ve tam metin arama: SQL tam metin araması ve Valkey Search, Çince kelime ayrıştırma için [mcut](https://crates.io/crates/mcut), terim normalleştirme için [lexf](https://crates.io/crates/lexf) kullanarak tersten indeks oluşturur.
 
 ## Yol Haritası: MariaDB ve Oracle
@@ -63,33 +61,31 @@ Bunları yeniden etkinleştirmek için önce PostgreSQL, Valkey ve paylaşılan 
 
 ## Modül Yapısı
 
-| Dizin | Sorumluluk |
-| --- | --- |
-| `core/` | Protokolden bağımsız türler, çerçeve kodlama/çözme, aritmetik kodlama, demet serileştirme, tam metin temel yapıları ve vektörleştirilmiş ifade değerlendirme |
-| `net/` | Protokoller arası ortak ağ ilkelikleri ve dinleyici kurulumu |
-| `kv/` | TiKV gRPC aktarım katmanı, yardımcı işlemci, trafik kontrolü, Keyspace işleyicileri ve işlem koordinasyonu |
-| `engine/` | Dizin meta verileri, AutoID, indeksler, işlem depolama, çevrimiçi DDL, bölümlendirme, tam metin arama, organizasyon dizini, kullanım ölçümü ve değişiklik yakalama |
-| `sql/` | SQL diyalektleri, ara gösterim, plan optimizasyonu, yürütücü, sanal makine ve tetikleyiciler |
-| `db/pg/` | PostgreSQL protokolü, ayrıştırma, bağlama, ağ erişimi, motor, sistem görünümleri ve mantıksal replikasyon |
-| `db/valkey/` | Valkey protokolü, depolama, sunucu, replikasyon, kuyruklar, Lua, JSON ve arama |
-| `db/mariadb/`, `db/oracle/` | Yol haritasındaki MariaDB ve Oracle protokolleri ile uygulamaları |
-| `plugin/` | Yerleşik genişletme eklentileri ve PG C ABI uyumlu adaptörler |
-| `app/` | Gömülü çalışma zamanı, hizmet daemon'ları, yönetim arayüzü ve komut satırı araçları |
-| `dev/` | Test dublörleri ve geliştirme yardımcı çalışma zamanları |
-| `tests/` | Çekirdek uyumluluk değerlendirmesi ve uçtan uca doğrulama test senaryoları |
+- `core/`: Protokolden bağımsız temel türler, aritmetik kodlama, demet serileştirme, tam metin temel yapıları ve vektörleştirilmiş ifade değerlendirme.
+- `net/`: Protokoller arası ortak ağ ilkelleri ve dinleyici kurulumu.
+- `kv/`: Birleşik depolama arayüzü (`spi`), kompakt format, yerel LSM motoru, MVCC işlemleri, parça yönlendirme, RPC ve asenkron sıkıştırma.
+- `engine/`: Katalog meta verileri, AutoID, indeksler, işlem depolaması, çevrimiçi DDL, bölümleme, tam metin arama, organizasyon kataloğu, kullanım ölçümü ve değişiklik yakalama.
+- `sql/`: SQL lehçeleri, ara temsil, plan optimizasyonu, yürütücü, sanal makine ve tetikleyiciler.
+- `db/pg/`: PostgreSQL protokolü, ayrıştırma, bağlama, ağ erişimi, motor, sistem görünümleri ve mantıksal replikasyon.
+- `db/valkey/`: Valkey protokolü, depolama, sunucu, replikasyon, kuyruklar, Lua, JSON ve arama.
+- `db/mariadb/`, `db/oracle/`: Yol haritasındaki MariaDB ve Oracle protokolleri ile uygulamaları.
+- `plugin/`: Yerleşik genişletme eklentileri ve PG C ABI uyumlu adaptörler.
+- `app/`: Gömülü çalışma zamanı, hizmet arka plan süreci, yönetim arayüzü ve komut satırı araçları.
+- `dev/`: Test taklitleri ve geliştirme yardımcı çalışma zamanı.
+- `tests/`: Çekirdek uyumluluk değerlendirmeleri ve uçtan uca doğrulama test durumları.
 
 ## Konteynerlerle hızlı başlangıç
 
-Bağımsız [AnyDB konteyner dağıtım deposunu](https://github.com/anydb-run/docker) klonlayarak tek tıkla bir gösteri kümesi veya yerleşik konsollu yerel geliştirme ortamı başlatabilirsiniz:
+Bağımsız [AnyDB kapsayıcı dağıtım deposunu](https://github.com/anydb-run/docker) klonlayarak tek tıkla yerel tek düğümlü veya yerleşik kontrol konsollu bir geliştirme ortamı başlatabilirsiniz:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimum çekirdek kümesi (veri kalıcılığı ./data/pd ve ./data/tikv dizinlerine bağlanır)
+# Minimum tek düğümlü hizmet (veriler ./data/anydb konumuna kalıcı olarak bağlanır)
 ./up.js
 
-# Veya şifresiz pgAdmin 4 ve phpMyAdmin konsollarını içeren tek tıkla yerel geliştirme ortamını başlatın
+# Veya şifresiz pgAdmin 4, phpMyAdmin ve DbGate konsollarını içeren tek tıkla yerel geliştirme ortamıyla başlatın
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: Tüm motorlar tarafından ortak kullanılan API v2 anahtar uzayı ön eki.
-- `node_id`: Küresel olarak benzersiz hesaplama düğümü numarası.
-- `auto_create_keyspace`: Anahtar uzayı mevcut değilse PD tarafından otomatik olarak oluşturulup oluşturulmayacağı.
+- `keyspace_prefix`: Tüm motorların ortak kullandığı anahtar uzayı öneki.
+- `node_id`: Global olarak benzersiz düğüm numarası.
+- `auto_create_keyspace`: Anahtar uzayı mevcut değilse otomatik olarak oluşturulup oluşturulmayacağı.
 - `worker_core_cnt`: Çalışma çekirdeği sayısı. Sistem, CDC ve GC için otomatik olarak ek bir altyapı çekirdeği ayırır.
 - `admin_listen`: Yönetim arayüzü ve izleme metriklerinin dinleme adresi.
 - `default_org_timeout`: Yeni oluşturulan organizasyonlar için varsayılan zaman aşımı şablonu; birimi milisaniyedir (`0` sınırsız anlamına gelir).
 - `tls_mode`: Aktarım güvenlik modu; `disabled`, `allow` ve `require` desteklenir. Son ikisi için `tls_cert` ve `tls_key` birlikte yapılandırılmalıdır.
 - `pg`, `mariadb`, `oracle`, `valkey`: Her motor için bağımsız yapılandırma bölümleri; `enabled` dinlemeyi etkinleştirir/devre dışı bırakır, `plain_listen` ise şifrelenmemiş dinleme adresini yapılandırır.
 - `valkey.inline_value_max_byte`: Değerin satır içi kaydedilebileceği üst sınır; bu değeri aşanlar parçalı yola aktarılır.
-- `tikv.pd_endpoint_li`: PD düğüm adreslerinin virgülle ayrılmış listesi.
 
 ## Ön Derlenmiş Yayın ve Çok Platformlu Derleme
 

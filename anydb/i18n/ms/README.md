@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/mobile.24.svg" width="100%" alt="Klik untuk cuba AnyDB pangkalan data bersebari multi protokol" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/mobile.24.svg" width="100%" alt="Klik untuk mencuba pangkalan data teragih berbilang protokol AnyDB" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB ialah pangkalan data protokol berbilang tersebar yang sepenuhnya ditulis dalam Rust. Ia berasaskan kekunci [TiKV](https://github.com/tikv/tikv)
+AnyDB ialah pangkalan data berbilang protokol yang ditulis sepenuhnya dalam Rust, dibina berasaskan antara muka storan kunci-nilai yang disatukan, masa jalan kongsi teras tunggal tanpa kunci, dan enjin storan padat tempatan.
 
-Ia mengintegrasikan pelbagai protokol ke atas tapak storan tersebar, penyewaan berbilang dan metering penggunaan yang bersatu, tanpa perlu mengekalkan kluster berasingan bagi setiap enjin. Ia menyokong pengembangan mendatar yang lancar, boleh dikembangkan hingga skala berpuluh-puluh juta, dan mampu menampung berbilang juta sambungan idle.
+Ia menyepadukan pelbagai protokol ke atas enjin storan, sokongan berbilang penyewa dan pengukuran penggunaan yang disatukan, tanpa perlu menyelenggara instans berasingan untuk enjin yang berbeza. Ia menyokong penskalaan lancar serta menggantung berjuta-juta sambungan tidak aktif secara dehidratif.
 
 Selain beroperasi sebagai pangkalan data utama berasingan, AnyDB juga boleh dipasang terus sebagai replika bagi pangkalan data utama PostgreSQL (PG) atau Valkey (Redis) sedia ada, untuk sandaran jarak jauh, pembebanan analisis baca-sahaja dan migrasi inkremental. Kecupan setara untuk MariaDB dan Oracle masih dalam peta jalan.
 
 ## Sokongan Protokol
 
-PostgreSQL dan Valkey dikaktifkan secara lalai di pelayan, dan boleh dipangkas mengikut keperluan melalui tanda ciri Cargo. MariaDB dan Oracle bukan sebahagian daripada set ciri lalai, dan perlu diaktifkan secara eksplisit. Setiap protokol mendengar port berasingan dan mengasingkan ruang kekunci eksklusifnya melalui prefiks boleh konfigurasi, membolehkan satu kluster TiKV melawankan beberapa instans AnyDB tanpa saling mengganggu.
+PostgreSQL dan Valkey diaktifkan secara lalai pada bahagian pelayan dan boleh disesuaikan mengikut keperluan melalui penanda ciri Cargo. MariaDB dan Oracle tidak termasuk dalam set ciri lalai, dan perlu diaktifkan secara eksplisit. Setiap protokol mendengar pada port berasingan dan mengasingkan julat data khususnya melalui awalan ruang kunci, membolehkan satu instans yang sama menghoskan beberapa ruang kerja tanpa saling mengganggu.
 
-| Protokol | Port Lalai | Tanda Ciri | Status Lalai | Kompatibiliti & Skop Replikasi |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Diaktifkan | Protokol PostgreSQL 19 dan replikasi logik dua arah berasaskan `pgoutput` |
-| Valkey(Redis) | `6379` | `valkey` | Diaktifkan | Protokol Valkey 9.2 (RESP2 lalai, naik taraf kepada RESP3 melalui `HELLO 3`), Lua 5.1/fungsi (RESP2 lalai, RESP3 diaktifkan melalui `setresp(3)`) dan replikasi `PSYNC2`/AOF |
-| MariaDB(MySQL) | `3306` | `mariadb` | Dilumpangkan, peta jalan | Protokol MariaDB 13.2 dan replikasi Binlog dua arah |
-| Oracle(IvorySQL) | `1521` | `oracle` | Dilumpangkan, peta jalan | Semantik berasaskan [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS dan aliran perubahan logik |
+- PostgreSQL (`pg`, diaktifkan secara lalai, port lalai `5432`): Protokol PostgreSQL 19 serta replikasi logik dua hala berasaskan `pgoutput`.
+- Valkey (`valkey`, diaktifkan secara lalai, port lalai `6379`): Protokol Valkey 9.2 (lalai RESP2, dinaik taraf kepada RESP3 melalui `HELLO 3`), Lua 5.1/fungsi (lalai RESP2, RESP3 diaktifkan melalui `setresp(3)`) serta replikasi `PSYNC2`/AOF.
+- MariaDB (`mariadb`, dilumpuhkan secara lalai, dalam pelan hala tuju, port lalai `3306`): Protokol MariaDB 13.2 serta replikasi Binlog dua hala.
+- Oracle (`oracle`, dilumpuhkan secara lalai, dalam pelan hala tuju, port lalai `1521`): Semantik berasaskan [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS serta aliran perubahan logik.
 
 Ujian regresi hujung-ke-hujung yang merangkumi kompatibiliti dengan aliran kerja teras aplikasi dan alat pengurusan open source, lihat [compat](https://atomgit.com/anydb/compat) untuk butiran.
 
@@ -34,20 +32,20 @@ Ujian regresi hujung-ke-hujung yang merangkumi kompatibiliti dengan aliran kerja
 
 Dengan menyerap aliran replikasi asli bagi setiap protokol, AnyDB boleh menyegerakkan data dalam mod replika tanpa mengubah pangkalan data utama atau kod aplikasi sedia ada:
 
-- Sandaran kecalaman jarak jauh: Langganan perubahan pangkalan utama hulu merentas pusat data, dan mempamekannya secara berpusat ke dalam kluster TiKV yang sama.
+- Sandaran pemulihan bencana jarak jauh: Melanggan perubahan pada pangkalan data induk huluan merentasi pusat data, dan menyimpannya secara kekal ke dalam storan kunci-nilai yang disatukan.
 - Pembahagian muatan baca-sahaja dan laporan: Menangani pertanyaan perniagaan baca-sahaja, eksport statistik dan penarikan sandaran, untuk mengurangkan muatan pada pangkalan utama sumber.
 - Pencegahan gelung dua arah dan pemutusan bertahap: Menggunakan pengenal pasti sumber urusan untuk mencegah gelung replikasi, menyokong perbandingan penulisan berganda dan latihan pemutusan semasa migrasi.
 
 ## Berbilang Penyewa dan Tadbir Urus
 
-- Pemisahan organisasi dan pangkalan data: Menyokong pengenal pasti organisasi `u64` dan pengenal pasti pangkalan data `u64`. Organisasi idle hanya menggunakan kira-kira 1 KB meta data, tanpa menugaskan benang khusus atau Region kosong.
+- Pengasingan organisasi dan pangkalan data: Menyokong pengecam organisasi `u64` dan pengecam pangkalan data `u64`. Organisasi tidak aktif hanya menggunakan kira-kira 1 KB metadata, tanpa memperuntukkan bebenang khusus atau zon kosong.
 - Jadualan sambungan dan penyusutan keadaan: Menggunakan [hio](https://crates.io/crates/hio) untuk mencapai pengikatan setiap teras dan gelung peristiwa rangkaian tanpa kunci. Keadaan sambungan idle boleh menyusut dan ditangguhkan untuk mengawal garis dasar memori dalam had yang munasabah.
 - Tadbiran masa tamat empat tahap: Mengambil nilai bukan sifar terkecil daripada peringkat organisasi, pangkalan data, pengguna dan sesi sebagai had atas masa tamat, mengenakan kekangan bersatu terhadap pertanyaan perlahan dan urusan panjang.
 - Metering penggunaan dan agihan kos: Menjana statistik masa nyata baca/tulis, pengkomputan dan penggunaan storan mengikut organisasi, pangkalan data dan pengguna, memudahkan pembinaan sistem pengebilan multi-organisasi.
 
 ## Kontena Skala Sangat Besar & Pembahagian Kata Bahasa Cina
 
-- Storan kontena skala beratus juta: Kontena Hash, Set, ZSet, List, Stream dan Bitmap dalam Valkey (Redis) akan dipecahkan kepada sub-kekunci berversi dan disimpan dalam TiKV. Kontena besar dihapus melalui penukaran versi digabungkan dengan pembersihan latar belakang asinkron, manakala pengaktifan barisan penghalang didorong oleh aliran perubahan dan notifikasi antara teras.
+- Storan kontainer berskala ratusan juta: Kontainer Hash, Set, ZSet, List, Stream dan Bitmap dalam Valkey (Redis) dipecahkan kepada subkunci berserta versi dan disimpan dalam storan kunci-nilai. Kontainer besar dipadamkan melalui penukaran versi yang digabungkan dengan pembersihan latar belakang secara asinkron, manakala kebangkitan baris gilir yang menyekat didorong oleh aliran perubahan dan pemberitahuan antara teras.
 - Pembahagian kata bahasa Cina & carian penuh: Carian penuh SQL dan Valkey Search kedua-duanya menggunakan [mcut](https://crates.io/crates/mcut) untuk pembahagian kata bahasa Cina, dan menggunakan [lexf](https://crates.io/crates/lexf) untuk normalisasi bentuk kata bagi pembinaan indeks terbalik.
 
 ## Peta Jalan: MariaDB & Oracle
@@ -63,33 +61,31 @@ Untuk mengaktifkannya semula, tugas tertunggak P0/P1 bagi PostgreSQL, Valkey dan
 
 ## Struktur Modul
 
-| Direktori | Tanggungjawab |
-| --- | --- |
-| `core/` | Jenis tak bergantung protokol, pengkodan/pemecahan bingkai, pengekodan aritmetik, penserasian tupel, struktur tapak carian penuh dan penilaian ungkapan vektor |
-| `net/` | Primitif rangkaian bersama merentas protokol dan perkhidmatan pendengar |
-| `kv/` | Lapisan penghantaran TiKV gRPC, pemproses bersama, kawalan trafik, pemegang Keyspace dan penyelarasan urusan |
-| `engine/` | Meta data katalog, AutoID, indeks, storan urusan, DDL dalam talian, pembahagian, carian penuh, katalog organisasi, metering penggunaan dan penangkapan perubahan |
-| `sql/` | Dialek SQL, perwakilan antara, pengoptimuman pelan, pelaksana, mesin maya, dan pencetus |
-| `db/pg/` | Protokol PostgreSQL, penghuraian, pengikatan, akses rangkaian, enjin, paparan sistem, dan replikasi logik |
-| `db/valkey/` | Protokol Valkey, storan, pelayan, replikasi, baris giliran, Lua, JSON, dan carian |
-| `db/mariadb/`、`db/oracle/` | Protokol dan pelaksanaan MariaDB serta Oracle dalam peta hala tuju |
-| `plugin/` | Pemalam lanjutan terbina dalam dan penyesuai serasi PG C ABI |
-| `app/` | Masa jalan terbenam, demon perkhidmatan, antara muka pengurusan, dan alat baris perintah |
-| `dev/` | Gantian ujian dan masa jalan bantuan pembangunan |
-| `tests/` | Kes ujian penilaian keserasian teras dan pengesahan hujung ke hujung |
+- `core/`: Jenis asas bebas protokol, pengekodan aritmetik, penjujukan tupel, struktur asas carian teks penuh dan penilaian ungkapan tervektor.
+- `net/`: Primitif rangkaian dan pemasangan pendengar yang dikongsi merentasi protokol.
+- `kv/`: Antara muka storan yang disatukan (`spi`), format padat, enjin LSM tempatan, transaksi MVCC, penghalaan serpihan, RPC dan pemampatan asinkron.
+- `engine/`: Metadata direktori, AutoID, indeks, storan transaksi, DDL dalam talian, partisi, carian teks penuh, direktori organisasi, pengukuran penggunaan dan penangkapan perubahan.
+- `sql/`: Dialek SQL, perwakilan antara, pengoptimuman pelan, pelaksana, mesin maya dan pencetus.
+- `db/pg/`: Protokol PostgreSQL, penghuraian, pengikatan, akses rangkaian, enjin, paparan sistem dan replikasi logik.
+- `db/valkey/`: Protokol Valkey, storan, pelayan, replikasi, baris gilir, Lua, JSON dan carian.
+- `db/mariadb/`, `db/oracle/`: Protokol serta pelaksanaan MariaDB dan Oracle yang berada dalam pelan hala tuju.
+- `plugin/`: Pemalam lanjutan terbina dalam dan penyesuai serasi PG C ABI.
+- `app/`: Masa jalan terbenam, demon perkhidmatan, antara muka pengurusan dan alat baris perintah.
+- `dev/`: Pengacuan ujian serta masa jalan bantuan pembangunan.
+- `tests/`: Kes ujian untuk penilaian keserasian teras dan pengesahan hujung ke hujung.
 
 ## Permulaan pantas menggunakan kontena
 
-Klon [repositori penggunaan kontena AnyDB](https://github.com/anydb-run/docker) yang berasingan, dan anda boleh memulakan kluster demonstrasi atau persekitaran pembangunan tempatan dengan konsol terbina dalam dalam satu klik:
+Klon [repositori pelarasan kontainer AnyDB](https://github.com/anydb-run/docker) yang berasingan untuk memulakan persekitaran pembangunan nod tunggal tempatan atau dengan konsol terbina dalam secara satu klik:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Kluster teras minimum (data dipertahankan secara kekal ke ./data/pd dan ./data/tikv)
+# Perkhidmatan nod tunggal minimum (data disimpan secara kekal ke ./data/anydb)
 ./up.js
 
-# Atau mulakan melalui persekitaran pembangunan tempatan satu klik, yang merangkumi konsol pgAdmin 4 dan phpMyAdmin tanpa kata laluan
+# Atau mulakan persekitaran pembangunan tempatan satu klik, yang merangkumi konsol pgAdmin 4, phpMyAdmin dan DbGate tanpa kata laluan
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: Awalan ruang kunci API v2 yang dikongsi oleh semua enjin.
-- `node_id`: Nombor nod pengiraan unik global.
-- `auto_create_keyspace`: Sama ada untuk mencipta ruang kunci secara automatik melalui PD jika ia tidak wujud.
+- `keyspace_prefix`: Awalan ruang kunci yang dikongsi oleh semua enjin.
+- `node_id`: Nombor nod yang unik secara global.
+- `auto_create_keyspace`: Sama ada untuk mencipta ruang kunci secara automatik jika ia tidak wujud.
 - `worker_core_cnt`: Bilangan teras pekerja. Sistem akan memperuntukkan satu teras infrastruktur tambahan secara automatik untuk CDC dan GC.
 - `admin_listen`: Alamat pendengaran untuk antara muka pengurusan dan metrik pemantauan.
 - `default_org_timeout`: Templat masa tamat lalai untuk organisasi yang baru dicipta, dalam milisaat (`0` bermakna tiada had).
 - `tls_mode`: Mod keselamatan penghantaran; menyokong `disabled`, `allow`, dan `require`; dua yang terakhir memerlukan konfigurasi serentak `tls_cert` dan `tls_key`.
 - `pg`, `mariadb`, `oracle`, `valkey`: Bahagian konfigurasi bebas bagi setiap enjin; `enabled` mengawal suis pendengaran, manakala `plain_listen` mengkonfigurasi alamat pendengaran teks biasa.
 - `valkey.inline_value_max_byte`: Had penyimpanan nilai dalam talian; setelah melebihi had ini, ia dipindahkan ke laluan berpecah.
-- `tikv.pd_endpoint_li`: Senarai alamat nod PD yang dipisahkan oleh koma.
 
 ## Pelepasan Pra-kompilasi dan Pembinaan Rentas Platform
 

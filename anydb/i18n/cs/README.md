@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/mobile.24.svg" width="100%" alt="Klepněte a vyzkoušejte víceprotokolovou distribuovanou databázi AnyDB" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/cs/mobile.24.svg" width="100%" alt="Kliknutím vyzkoušejte distribuovanou víceprotokolovou databázi AnyDB" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB je distribuovaná multiprotokolová databáze napísaná výhradně v jazyce Rust. Je založena na klíčovém úložišti [TiKV](https://github.com/tikv/tikv)
+AnyDB je víceprotokolová databáze napsaná zcela v jazyce Rust, postavená na jednotném rozhraní úložiště klíč-hodnota, sdíleném bezblokovacím runtime na jednom jádru a místním vysoce kompaktním úložném enginu.
 
-Integruje více protokolů do jedné unifikované základny distribuovaného úložiště, multi-tenancy a měření spotřeby, aniž by bylo nutné udržovat samostatné cluster pro jednotlivé enginy. Podporuje plynulou horizontální škálovatelnost až do řádu desítek milionů a zvládá miliony neaktivních připojení.
+Integruje více protokolů do jednotného úložného enginu, multi-tenantního prostředí a základů pro měření spotřeby, takže není nutné udržovat samostatné instance pro různé enginy. Podporuje plynulé škálování i uspaní milionů nečinných spojení.
 
 Kromě provozu jako samostatná primární databáze lze AnyDB připojit přímo jako repliku existující primární databáze PostgreSQL (PG) nebo Valkey (Redis), a to pro offsite zálohy, offloading pouze-čítacích analytických dotazů a inkrementální migrace. Odpovídající funkce pro MariaDB a Oracle jsou stále v plánování.
 
 ## Podpora protokolů
 
-PostgreSQL a Valkey jsou na straně serveru povoleny výchozí; lze je potřebovat podle Cargo feature flags. MariaDB a Oracle nepatří do výchozí sady funkcí a vyžadují explicitní aktivaci. Každý protokol naslouchá na vlastní port a jeho klíčový prostor je izolován konfigurovatelným prefixem, takže jeden cluster TiKV může hostovat více instancí AnyDB bez vzájemných zásahů.
+PostgreSQL a Valkey jsou ve výchozím nastavení povoleny na straně serveru a lze je podle potřeby omezit pomocí příznaků Cargo. MariaDB a Oracle nepatří do výchozího souboru funkcí a je třeba je explicitně povolit. Každý protokol naslouchá na samostatném portu a pomocí prefixu prostoru klíčů izoluje svůj datový rozsah, takže jedna instance může hostit více pracovních oblastí bez vzájemného rušení.
 
-| Protokol | Výchozí port | Flag funkce | Výchozí stav | Kompatibilita a rozsah replikace |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Povoleno | Protokolu PostgreSQL 19 a obousměrná logická replikace založená na `pgoutput` |
-| Valkey(Redis) | `6379` | `valkey` | Povoleno | Protokolu Valkey 9.2 (výchozí RESP2, upgrade na RESP3 přes `HELLO 3`), Lua 5.1/funkce (výchozí RESP2, RESP3 povolené přes `setresp(3)`) a replikace `PSYNC2`/AOF |
-| MariaDB(MySQL) | `3306` | `mariadb` | Zakázáno, plán | Protokolu MariaDB 13.2 a obousměrná replikace Binlogu |
-| Oracle(IvorySQL) | `1521` | `oracle` | Zakázáno, plán | Sémantika založená na [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokolu TNS a logický tok změn |
+- PostgreSQL (`pg`, výchozí zapnutí, výchozí port `5432`): protokol PostgreSQL 19 a obousměrná logická replikace založená na `pgoutput`.
+- Valkey (`valkey`, výchozí zapnutí, výchozí port `6379`): protokol Valkey 9.2 (výchozí RESP2, na RESP3 lze přejít pomocí `HELLO 3`), Lua 5.1/funkce (výchozí RESP2, RESP3 lze povolit pomocí `setresp(3)`) a replikace `PSYNC2`/AOF.
+- MariaDB (`mariadb`, výchozí vypnutí, plánované rozšíření, výchozí port `3306`): protokol MariaDB 13.2 a obousměrná replikace Binlog.
+- Oracle (`oracle`, výchozí vypnutí, plánované rozšíření, výchozí port `1521`): sémantika založená na [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokol TNS a tok logických změn.
 
 Konečné regresní testy pokrývající kompatibilitu s hlavními workflowmi open-source aplikací a správcovských nástrojů; viz [compat](https://atomgit.com/anydb/compat).
 
@@ -34,20 +32,20 @@ Konečné regresní testy pokrývající kompatibilitu s hlavními workflowmi op
 
 Sběrem nativních replikačních toků jednotlivých protokolů dokáže AnyDB synchronizovat data v režimu repliky, aniž by bylo nutné měnit existující primární databázi nebo kód aplikací:
 
-- Offsite záloha: odber změn z výchozího primárního serveru napříč datovými centry a jejich centralizovaná perzistence do stejného clusteru TiKV.
+- Zálohování a zotavení po havárii napříč lokacemi: odebírá změny z nadřazené primární databáze v jiném datovém centru a trvale je ukládá do jednotného úložiště klíč-hodnota.
 - Offloading čtení a reportů: zpracování pouze-čítacích obchodních dotazů, exportu statistik a stažení záloh, čímž se snižuje zátěž primární databáze.
 - Prevence obousměrných smyček a fázové přepnutí: využití identifikátoru původu transakce pro prevenci replikačních smyček; podpora porovnání dvojitého zápisu a cvičení přepnutí (cutover) během migrace.
 
 ## Multi-tenancy a správa
 
-- Izolace organizace a databáze: podpora `u64` identifikátoru organizace a `u64` identifikátoru databáze. Neaktivní organizace spotřebuje pouze přibližně 1 kB metadat a nealokuje vyhrazený vlákn ani prázdný Region.
+- Izolace organizací a databází: podporuje identifikátory organizací `u64` a identifikátory databází `u64`. Nečinná organizace spotřebuje pouze přibližně 1 KB metadat; nejsou jí přidělována samostatná vlákna ani prázdné oblasti.
 - Dispečink připojení a dehydratace stavu: pomocí [hio](https://crates.io/crates/hio) je dosaženo jádrové vazby a bezuzamkového sítěvého event loopu. Stav neaktivních připojení lze dehydatovat a pozastavit, čímž se baseline paměti drží v rozumných mezích.
 - Štírování časových limitů ve čtyřech úrovních: jako horní limit timeoutu se bere nejmenší nenulová hodnota z úrovní organizace, databáze, uživatele a relace, čímž se klade jednotné omezení na pomalé dotazy a dlouhé transakce.
 - Měření spotřeby a alokace nákladů: reálné vyhodnocování čtení, zápisu, výpočtu a úložiště podle organizace, databáze a uživatele, které usnadňuje stavbilling pro více organizací.
 
 ## Ultra-large kontejnery a čínské tokenizace
 
-- Úložiště kontejnerů v řádu stovek milionů: kontejnery Hash, Set, ZSet, List, Stream a Bitmap v Valkey (Redis) se rozkládají na verzované podklíče a ukládají do TiKV. Velké kontejnery se mažou přepnutím verzí v kombinaci s asynchronním pozadím čištěním; probuzení blokovaných front řídí tok změn a mezijádrové notifikace.
+- Úložiště pro stovky milionů kontejnerů: kontejnery Hash, Set, ZSet, List, Stream a Bitmap v Valkey (Redis) se rozdělí na podklíče s verzemi a uloží do úložiště klíč-hodnota. Velké kontejnery se odstraňují přepínáním verzí v kombinaci s asynchronním čištěním na pozadí; probuzení blokovacích front řídí tok změn a mezijádrová oznámení.
 - Čínská tokenizace a fulltextové vyhledávání: SQL fulltext search i Valkey Search používají [mcut](https://crates.io/crates/mcut) pro čínskou tokenizaci a [lexf](https://crates.io/crates/lexf) pro normalizaci tvarů slov při stav inverted indexu.
 
 ## Plán: MariaDB a Oracle
@@ -63,33 +61,31 @@ K jejich opětovnému povolení je nejdříve nutné dokončit P0/P1 backlogged 
 
 ## Struktura modulů
 
-| Adresář | Odpovědnost |
-| --- | --- |
-| `core/` | Protokoly nezávislé typy, frame kodek, aritmetické kódování, serializace trojc, plnoúložištní struktury a vektorizované vyhodnocování výrazů |
-| `net/` | Sdílené síťové prymity napříč protokoly a sestavení listenerů |
-| `kv/` | TiKV gRPC transportní vrstva, coprocessory, řízení toku, Keyspace handlery a koordinace transakcí |
-| `engine/` | Katalogové metadata, AutoID, indexy, transakční úložiště, online DDL, sekce, fulltext search, katalog organizací, měření spotřeby a zachytávání změn |
-| `sql/` | Dialekty SQL, mezipředstavení, optimalizace plánů, exekutor, virtuální stroj a spouštěče |
-| `db/pg/` | Protokol PostgreSQL, parser, vazba, síťový přístup, engine, systémová zobrazení a logická replikace |
-| `db/valkey/` | Protokol Valkey, úložiště, server, replikace, fronty, Lua, JSON a vyhledávání |
-| `db/mariadb/`、`db/oracle/` | Protokoly a implementace MariaDB a Oracle v roadmapě |
-| `plugin/` | Vestavěné rozšiřující pluginy a adaptéry kompatibilní s PG C ABI |
-| `app/` | Vestavěný runtime, servisní démon, administrační rozhraní a nástroje příkazového řádku |
-| `dev/` | Testovací náhražky a runtime pro vývojovou podporu |
-| `tests/` | Testovací případy pro hodnocení základní kompatibility a end-to-end ověření |
+- `core/`: protokolem nezávislé základní typy, aritmetické kódování, serializace tuple, základní struktury plnotextového vyhledávání a vyhodnocování vektorizovaných výrazů.
+- `net/`: síťová primitiva a sestavování naslouchačů sdílená napříč protokoly.
+- `kv/`: jednotné rozhraní úložiště (`spi`), kompaktní formát, místní LSM engine, transakce MVCC, směrování fragmentů, RPC a asynchronní komprese.
+- `engine/`: metadata adresáře, AutoID, indexy, úložiště transakcí, online DDL, partice, plnotextové vyhledávání, adresář organizací, měření spotřeby a zachycování změn.
+- `sql/`: SQL dialekty, mezipředstavení, optimalizace plánů, exekutor, virtuální stroj a spouštěče.
+- `db/pg/`: protokol PostgreSQL, analýza, vazba, síťový přístup, engine, systémová zobrazení a logická replikace.
+- `db/valkey/`: protokol Valkey, úložiště, server, replikace, fronty, Lua, JSON a vyhledávání.
+- `db/mariadb/`, `db/oracle/`: protokoly MariaDB a Oracle a jejich implementace v rámci plánovaných rozšíření.
+- `plugin/`: vestavěné rozšiřující pluginy a adaptéry kompatibilní s PG C ABI.
+- `app/`: vestavěný runtime, servisní démon, administrační rozhraní a nástroje příkazového řádku.
+- `dev/`: testovací náhražky a vývojové pomocné runtime.
+- `tests/`: testovací případy pro posouzení kompatibility jádra a end-to-end ověření.
 
 ## Rychlý start pomocí kontejnerů
 
-Klonování samostatného [repozitáře pro nasazení kontejnerů AnyDB](https://github.com/anydb-run/docker) umožní jedním příkazem spustit demonstrační cluster nebo místní vývojové prostředí s vestavěnou konzolí:
+Klonováním samostatného [úložiště pro nasazení kontejnerů AnyDB](https://github.com/anydb-run/docker) lze jedním krokem spustit místní jedno uzlové nebo vývojové prostředí s vestavěnou konzolí:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimální jádrový cluster (data se trvale ukládají do ./data/pd a ./data/tikv)
+# Minimální jedno uzlová služba (data jsou trvale uložena do ./data/anydb)
 ./up.js
 
-# Nebo spuštěním místního vývojového prostředí jedním příkazem, které zahrnuje konzoly pgAdmin 4 a phpMyAdmin bez nutnosti hesla
+# Nebo spuštění jednoúčelového místního vývojového prostředí, které obsahuje konzole pgAdmin 4, phpMyAdmin a DbGate bez nutnosti zadávat heslo
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: Předpona prostoru klíčů pro API v2, kterou sdílejí všechny enginy.
-- `node_id`: Globálně jedinečné číslo výpočetního uzlu.
-- `auto_create_keyspace`: Určuje, zda má být prostor klíčů automaticky vytvořen prostřednictvím PD, pokud neexistuje.
+- `keyspace_prefix`: společný prefix prostoru klíčů pro všechny enginy.
+- `node_id`: globálně jedinečné číslo uzlu.
+- `auto_create_keyspace`: zda se prostor klíčů automaticky vytvoří, pokud neexistuje.
 - `worker_core_cnt`: Počet pracovních jader. Systém automaticky přidělí další infrastrukturní jádro pro CDC a GC.
 - `admin_listen`: Adresa, na které se naslouchá administračnímu rozhraní a monitorovacím metrikám.
 - `default_org_timeout`: Výchozí šablona časového limitu pro nově vytvořené organizace, udávaná v milisekundách (`0` znamená neomezeně).
 - `tls_mode`: Režim zabezpečení přenosu; podporovány jsou hodnoty `disabled`, `allow` a `require`. Poslední dvě vyžadují současnou konfiguraci `tls_cert` a `tls_key`.
 - `pg`, `mariadb`, `oracle`, `valkey`: Samostatné konfigurační bloky pro jednotlivé enginy; `enabled` řídí zapnutí nebo vypnutí naslouchání a `plain_listen` nastavuje adresu pro naslouchání v nešifrované podobě.
 - `valkey.inline_value_max_byte`: Horní mez pro uložení hodnoty inline; po jejím překročení se hodnota přesune do cesty s rozdělením na bloky.
-- `tikv.pd_endpoint_li`: Seznam adres uzlů PD oddělených čárkami.
 
 ## Předkompilace vydání a multiplatformní sestavení
 

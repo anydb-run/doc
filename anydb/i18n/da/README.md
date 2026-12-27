@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/da/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/da/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/da/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/da/mobile.24.svg" width="100%" alt="Klik for at prøve AnyDB multiprotokol-distribueret database" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/da/mobile.24.svg" width="100%" alt="Klik for at prøve AnyDB multiprotokol distribueret database" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB er en distribueret database med flere protokoller, der er fuldstændigt skrevet i Rust. Den bygger på [TiKV](https://github.com/tikv/tikv) nøgle
+AnyDB er en multiprotokoldatabase skrevet fuldstændigt i Rust, baseret på en unificeret nøgle-værdi-lagergrænseflade, en delt låsfri enkeltkerne-runtime og en lokal højdensitets lageringsmotor.
 
-Den integrerer flere protokoller på et fælles fundament af distribueret lager, flerlejers og forbrugsregistrering, uden at skulle opretholde separate klynger for forskellige motorer. Den understøtter problemfri horisontal skalering op til titusindvis af millioner og kan håndtere millioner af inaktive forbindelser.
+Den integrerer flere protokoller på et unificeret lageringsmotor-, multi-tenant- og forbrugsafregningsgrundlag, så det ikke er nødvendigt at vedligeholde uafhængige instanser for hver motor. Den understøtter jævn skalering samt dehydrering og suspension af millioner af inaktive forbindelser.
 
 Ud over at køre som en selvstændig primærdatabase kan AnyDB også monteres direkte som replika for en eksisterende PostgreSQL (PG)- eller Valkey (Redis)-primærdatabase til georedundant backup, read-only-analyse-aflæsning og inkrementel migrering. Tilsvarende evner for MariaDB og Oracle er stadig på roadmapet.
 
 ## Protokollunderstøttelse
 
-PostgreSQL og Valkey er som standard aktiveret på serversiden og kan tilpasses efter behov via Cargo-funktionsflag. MariaDB og Oracle indgår ikke i standardfunktionssættet og skal aktiveres eksplicit. Hver protokol lytter på en separat port og isolerer sit eget key-space med et konfigurerbart præfiks, så et enkelt TiKV-kluster kan hoste flere AnyDB-instanser uden indbyrdes forstyrrelser.
+PostgreSQL og Valkey er standardaktiveret på serveren og kan tilskæres efter behov via Cargo-funktionsflags. MariaDB og Oracle indgår ikke i standardfunktionssættet og skal aktiveres eksplicit. Hver protokol lytter på en uafhængig port og isolerer sin dataområde via nøgle-namespace-præfiks, så samme instans kan værtflere arbejdsrum uden gensidig interferens.
 
-| Protokol | Standardport | Funktionsflag | Standardstatus | Kompatibilitet og replikationsomfang |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Aktiveret | PostgreSQL 19-protokol samt tovejs logisk replikation baseret på `pgoutput` |
-| Valkey(Redis) | `6379` | `valkey` | Aktiveret | Valkey 9.2-protokol (standard RESP2, opgraderes til RESP3 via `HELLO 3`), Lua 5.1/funktioner (standard RESP2, RESP3 aktiveres via `setresp(3)`) samt `PSYNC2`/AOF-replikation |
-| MariaDB(MySQL) | `3306` | `mariadb` | Deaktiveret, roadmap | MariaDB 13.2-protokol samt tovejs Binlog-replikation |
-| Oracle(IvorySQL) | `1521` | `oracle` | Deaktiveret, roadmap | Semantik baseret på [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS-protokol samt logisk ændringsstrøm |
+- PostgreSQL (`pg`, standardaktiveret, standardport `5432`): PostgreSQL 19-protokol samt tovejs logisk replikation baseret på `pgoutput`.
+- Valkey (`valkey`, standardaktiveret, standardport `6379`): Valkey 9.2-protokol (standard RESP2, opgraderes til RESP3 via `HELLO 3`), Lua 5.1/funktioner (standard RESP2, RESP3 aktiveres via `setresp(3)`) samt `PSYNC2`/AOF-replikation.
+- MariaDB (`mariadb`, standarddeaktiveret, vejkort, standardport `3306`): MariaDB 13.2-protokol samt tovejs Binlog-replikation.
+- Oracle (`oracle`, standarddeaktiveret, vejkort, standardport `1521`): Semantik baseret på [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS-protokol samt logisk ændringsstrøm.
 
 End-to-end-regressionstest, der dækker kompatibilitet med kernearbejdsgange i open source-applikationer og administrationsværktøjer; se [compat](https://atomgit.com/anydb/compat) for yderligere detaljer.
 
@@ -34,20 +32,20 @@ End-to-end-regressionstest, der dækker kompatibilitet med kernearbejdsgange i o
 
 Ved at optage de oprindelige replikeringsstrømme fra hver protokol kan AnyDB synkronisere data som replika uden at ændre den eksisterende primærdatabase eller applikationskode:
 
-- Georedundant katastrofegendannelse: Abonner på ændringer fra en primærdatabase i et andet datacenter og gem dem centraliseret og vedvarende i det samme TiKV-kluster.
+- Udistancet DR-beskyttelse: Abonnement på ændringer i opstrøms primærdatabase over datacentre, der persisteres i det unificerede nøgle-værdi-lager.
 - Aflæsning af read-only- og rapporteringsbelastninger: Håndter read-only-forretningsforespørgsler, eksport af statistikker og hentning af backups for at reducere belastningen på kildeprimærdatabasen.
 - Forhindring af tovejsreplikationsløkker og gradvis overtagelse: Brug transaktionskildidentifikatorer til at forhindre replikeringsløkker, og understøt sammenligning af dobbeltskrivning samt overtagelsestræning under migrering.
 
 ## Multi-tenant og governance
 
-- Organisation- og databaseisolering: Understøtter organisationsidentifikatorer af typen `u64` og databaseidentifikatorer af typen `u64`. Inaktive organisationer bruger kun ca. 1 KB metadata og får ikke tildelt dedikerede tråde eller tomme Region'er.
+- Organisations- og databaseisolation: Understøtter `u64`-organisationsidentifikatorer og `u64`-databaseidentifikatorer. Inaktive organisationer forbruger kun ca. 1 KB metadata og tildeler ingen dedikerede tråde eller tomme partitioner.
 - Forbindelsesplanlægning og tilstandsdehydrering: Realiser binding pr. kerne og låsfri netværkshændelseløkke via [hio](https://crates.io/crates/hio). Tilstanden for inaktive forbindelser kan dehydreres og sættes på pause, så mindegrundlinjen holdes inden for et rimeligt niveau.
 - Tidsgrænsestyring på fire niveauer: Brug den mindste ikke-nul-værdi blandt organisations-, database-, bruger- og sessionsniveauet som øvre tidsgrænse, og pålæg ensartede begrænsninger for langsomme forespørgsler og langvarige transaktioner.
 - Forbrugsregistrering og omkostningsfordeling: Registrer forbrug af læsning, skrivning, beregning og lagerplads i realtid pr. organisation, database og bruger, så det er muligt at opbygge et faktureringssystem til flere organisationer.
 
 ## Beholdere i ekstrem skala og kinesisk ordsegmentering
 
-- Lagerplads til hundredvis af millioner beholdere: Hash-, Set-, ZSet-, List-, Stream- og Bitmap-beholdere i Valkey (Redis) opdeles i versionerede subnøgler og gemmes i TiKV. Store beholdere slettes ved versionskift kombineret med asynkron baggrundsrydning, mens opvågning af blokerende køer styres af ændringsstrømme og kerneimellemnotifikationer.
+- Containerlager på hundredemillionskala: Hash-, Set-, ZSet-, List-, Stream- og Bitmap-containere i Valkey (Redis) opdeles i versionsubkeys og gemmes i nøgle-værdi-lageret. Store containere slettes via versionskift kombineret med asynkron baggrundsrydning, mens blokéringskøers opvågning drives af ændringsstrømme og interkernedesignaler.
 - Kinesisk ordsegmentering og fuldtekstsøgning: Både SQL-fuldtekstsøgning og Valkey Search bruger [mcut](https://crates.io/crates/mcut) til kinesisk ordsegmentering og [lexf](https://crates.io/crates/lexf) til leksikalsk normalisering for at opbygge et omvendt indeks.
 
 ## Roadmap: MariaDB og Oracle
@@ -63,33 +61,31 @@ Hvis de skal genaktiveres, skal P0/P1-opgaverne for PostgreSQL, Valkey og de fæ
 
 ## Modulstruktur
 
-| Katalog | Ansvar |
-| --- | --- |
-| `core/` | Protokoluafhængige typer, frame-kodning/-afkodning, aritmetisk kodning, tupleseriering, grundstrukturer til fuldtekstsøgning og vektoriseret udtryksudvurdering |
-| `net/` | Fælles netværksprimitiver og listener-sammensætning på tværs af protokoller |
-| `kv/` | TiKV gRPC-transportlag, coprocessorer, trafikstyring, Keyspace-håndtag og transaktionskoordinering |
-| `engine/` | Katalogmetadata, AutoID, indekser, transaktionslager, online DDL, partitionering, fuldtekstsøgning, organisationskatalog, forbrugsregistrering og ændringsfangst |
-| `sql/` | SQL-dialekter, mellemrepræsentation, planoptimering, eksekutor, virtuel maskine og triggere |
-| `db/pg/` | PostgreSQL-protokol, parsing, binding, netværksadgang, motor, systemvisninger og logisk replikering |
-| `db/valkey/` | Valkey-protokol, lagring, server, replikering, køer, Lua, JSON og søgning |
-| `db/mariadb/`、`db/oracle/` | MariaDB- og Oracle-protokoller samt implementeringer i roadmapet |
-| `plugin/` | Indbyggede udvidelsesplugins og adaptere med PG C ABI-kompatibilitet |
-| `app/` | Indlejret runtime, service-dæmoner, administrationsgrænseflader og kommandolinjeværktøjer |
-| `dev/` | Teststubs og udviklingsunderstøttende runtimes |
-| `tests/` | Kernetest til kompatibilitetsvurdering og end-to-end-validering |
+- `core/`: Protokoluhenselige grundtyper, aritmetisk kodning, tupleserialisering, fuldtekststruktur og vektoriseret udtryksevaluering.
+- `net/`: Netværksprimitiver fælles tværs protokoller samt lytteropsætning.
+- `kv/`: Unificeret lagergrænseflade (`spi`), kompakte formater, lokal LSM-motor, MVCC-transaktioner, shard-routing, RPC og asynkron kompression.
+- `engine/`: Katalogmetadata, AutoID, indekser, transaktionslager, online DDL, partitionering, fuldtekstsøgning, organisationkatalog, forbrugsafregning og ændringsoptagelse.
+- `sql/`: SQL-dialekter, mellemrepræsentation, planoptimering, eksekver, virtuel maskine og trigger.
+- `db/pg/`: PostgreSQL-protokol, parsing, binding, netværksadgang, motor, systemvisninger og logisk replikation.
+- `db/valkey/`: Valkey-protokol, lager, server, replikation, køer, Lua, JSON og søgning.
+- `db/mariadb/`, `db/oracle/`: MariaDB- og Oracle-protokol samt implementeringer i vejkortet.
+- `plugin/`: Indbyggede udvidelsesplugins og PG C ABI-kompatible adaptere.
+- `app/`: Indlejret runtime, servicedaemon, administrativ grænseflade og kommandolinjenværktøjer.
+- `dev/`: Test-stand-ins og udviklingsstøttende runtime.
+- `tests/`: Kompatibilitetsvurdering og end-to-end-verifikationstestcases.
 
 ## Kom hurtigt i gang med containere
 
-Klon det selvstændige [AnyDB-containerudplaceringsarkiv](https://github.com/anydb-run/docker) for med ét klik at starte et demonstrationskluster eller et lokalt udviklingsmiljø med indbygget konsol:
+Klón det uafhængige [AnyDB container-deployment-repositorium](https://github.com/anydb-run/docker) for at starte en lokal enkelt-node- eller indbygget konsol-baseret udviklingsmiljø med ét klik:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimal kernekluster (data persistent gemt i ./data/pd og ./data/tikv)
+# Minimal enkelt-node-service (data persisteres i ./data/anydb)
 ./up.js
 
-# Eller start et lokalt udviklingsmiljø med ét klik, som inkluderer pgAdmin 4- og phpMyAdmin-konsoller uden adgangskode
+# Eller start via et-kliks lokal udviklingsmiljø, der indeholder adgangskodefri pgAdmin 4, phpMyAdmin og DbGate-konsole
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: Det API v2-nøgleområdepræfiks, som alle motorer deler.
-- `node_id`: Et globalt unikt nummer for beregningsnoden.
-- `auto_create_keyspace`: Om et nøgleområde automatisk skal oprettes via PD, hvis det ikke findes.
+- `keyspace_prefix`: Nøgle-namespace-præfiks fælles for alle motorer.
+- `node_id`: Globalt unik nodeidentifikator.
+- `auto_create_keyspace`: Om nøgle-namespace skal oprettes automatisk, hvis det ikke eksisterer.
 - `worker_core_cnt`: Antallet af arbejdscores. Systemet allokerer automatisk en ekstra infrastrukturcore til CDC og GC.
 - `admin_listen`: Adressen, hvor administrationsgrænsefladen og overvågningsmålinger lytter.
 - `default_org_timeout`: Standard-timeoutskabelonen for nye organisationer, angivet i millisekunder (`0` betyder ubegrænset).
 - `tls_mode`: Transportbeskyttelsesmodus; understøtter `disabled`, `allow` og `require`. De to sidstnævnte kræver, at både `tls_cert` og `tls_key` konfigureres.
 - `pg`, `mariadb`, `oracle`, `valkey`: Uafhængige konfigurationsafsnit for hver motor. `enabled` styrer lytteknap, og `plain_listen` konfigurerer adressen for ukrypteret lytning.
 - `valkey.inline_value_max_byte`: Den maksimale størrelse for inline gemte værdier; værdier over denne grænse flyttes til den fragmenterede sti.
-- `tikv.pd_endpoint_li`: En kommaadskilt liste over PD-nodernes adresser.
 
 ## Forudkompilerede udgivelser og tværplatforms-byggeprocesser
 

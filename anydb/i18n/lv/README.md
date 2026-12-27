@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lv/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lv/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lv/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lv/mobile.24.svg" width="100%" alt="Pamēģiniet AnyDB – daudzprotokolu izplatītu datu bāzi" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/lv/mobile.24.svg" width="100%" alt="Noklikšķiniet, lai izmēģinātu AnyDB — daudzprotokolu izkliedēto datubāzi" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB ir izplatīta daudzu protokolu datubāze, kas pilnībā rakstīta Rust valodā. Tā balstās uz [TiKV](https://github.com/tikv/tikv) atslēgu
+AnyDB ir pilnībā Rustā rakstīta daudzprotokolu datubāze, kas būvēta, izmantojot vienotu atslēgu un vērtību glabāšanas saskarni, viena kodola kopīgo bezslēģa darbības laiku un lokālu augstas blīvuma glabāšanas dzinēju.
 
-Tā apvieno vairākus protokolus vienotā izplatītā glabāšanas, vairāku klientu un patēriņa uzskaites pamatā, tādēļ nav nepieciešams uzturēt atsevišķus klasterus dažādiem dzinējiem. Tā atbalsta plakanu horizontālo mērogošanu līdz desmitiem miljonu objektu un spēj apkalpot miljoniem neaktivizētu savienojumu.
+Tā apvieno vairākus protokolus, izmantojot vienotu glabāšanas dzinēju, vairāku nomīšu arhitektūru un resursu izmantošanas uzskaiti, tādēļ nav nepieciešams uzturēt atsevišķus eksemplārus dažādiem dzinējiem. Tā atbalsta plūstošu mērogošanu un vairāku miljonu neaktīvo savienojumu dehidrāciju un apturēšanu.
 
 Papildus darbībai kā neatkarīga galvenā datubāze AnyDB var tieši pieslēgt kā esošas PostgreSQL (PG) vai Valkey (Redis) galvenās datubāzes repliku, lai nodrošinātu dublējumus citā atrašanās vietā, izmantotu tikai lasāmu analīzi un veiktu inkrementālu migrāciju. MariaDB un Oracle līdzvērtīgas iespējas joprojām ir iekļautas izstrādes plānā.
 
 ## Protokolu atbalsts
 
-PostgreSQL un Valkey pēc noklusējuma ir iespējoti servera pusē, un tos var pēc vajadzības izņemt, izmantojot Cargo funkciju karodziņus. MariaDB un Oracle neietilpst noklusējuma funkciju kopā un jāieslēdz tieši. Katrs protokols klausās atsevišķā ostā un ar konfigurējamu prefiksu izolē savu atslēgu telpu, ļaujot vienam TiKV klasterim mitināt vairākus AnyDB eksemplārus, kas neietekmē cits citu.
+PostgreSQL un Valkey pēc noklusējuma ir iespējoti servera pusē, un tos var pēc vajadzības izslēgt, izmantojot Cargo funkciju karodziņus. MariaDB un Oracle neietilpst noklusējuma funkciju kopā un ir jāieslēdz eksplicīti. Katrs protokols klausās atsevišķā ostā un izolē savus datus, izmantojot atslēgu telpas prefiksu, tādēļ vienā eksemplārā var tikt mitināti vairāki darba apgabali, kas neietekmē cits citu.
 
-| Protokols | Noklusējuma osta | Funkcijas karodziņš | Noklusējuma stāvoklis | Saderība un replikācijas diapazons |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Iespējots | PostgreSQL 19 protokols un divvirzienu loģiskā replikācija, pamatojoties uz `pgoutput` |
-| Valkey(Redis) | `6379` | `valkey` | Iespējots | Valkey 9.2 protokols (noklusējuma RESP2, paaugstināms līdz RESP3 ar `HELLO 3`), Lua 5.1/funkcijas (noklusējuma RESP2, RESP3 iespējams ar `setresp(3)`) un `PSYNC2`/AOF replikācija |
-| MariaDB(MySQL) | `3306` | `mariadb` | Atspējots, izstrādes plānā | MariaDB 13.2 protokols un divvirzienu Binlog replikācija |
-| Oracle(IvorySQL) | `1521` | `oracle` | Atspējots, izstrādes plānā | Semantika, pamatojoties uz [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS protokols un loģisko izmaiņu plūsma |
+- PostgreSQL (`pg`, pēc noklusējuma iespējots, noklusējuma osta `5432`): PostgreSQL 19 protokols un divvirzienu loģiskā replikācija, pamatojoties uz `pgoutput`.
+- Valkey (`valkey`, pēc noklusējuma iespējots, noklusējuma osta `6379`): Valkey 9.2 protokols (pēc noklusējuma RESP2, ko var paaugstināt līdz RESP3, izmantojot `HELLO 3`), Lua 5.1/funkcijas (pēc noklusējuma RESP2, ko var iespējot, izmantojot `setresp(3)`) un `PSYNC2`/AOF replikācija.
+- MariaDB (`mariadb`, pēc noklusējuma atspējots, iekļauts attīstības plānā, noklusējuma osta `3306`): MariaDB 13.2 protokols un divvirzienu Binlog replikācija.
+- Oracle (`oracle`, pēc noklusējuma atspējots, iekļauts attīstības plānā, noklusējuma osta `1521`): semantika, kas balstīta uz [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS protokols un loģisko izmaiņu straume.
 
 Kompleksi regresijas testi, kas nodrošina saderību ar galvenajiem darba plūsmiem atklātā pirmkoda lietojumos un pārvaldības rīkos, skatīt [compat](https://atomgit.com/anydb/compat).
 
@@ -34,20 +32,20 @@ Kompleksi regresijas testi, kas nodrošina saderību ar galvenajiem darba plūsm
 
 Izmantojot katra protokola natīvo replikācijas plūsmu, AnyDB var sinhronizēt datus kā repliku, nemodificējot esošo galveno datubāzi vai lietojumprogrammas kodu:
 
-- Dublējumglabāšana katastrofu atjaunošanai citā atrašanās vietā: abonējiet uz galvenās datubāzes izmaiņām starp datu centriem un centralizēti saglabājiet tās vienā TiKV klasterī.
+- Attālā katastrofu atkopšanas dublēšana: abonē augšplūsmas galvenās datubāzes izmaiņas starp datu centriem un saglabā tās vienotā atslēgu un vērtību glabāšanā.
 - Tikai lasāmu un atskaišu slodzes novirzīšana: apstrādājiet tikai lasāmus biznesa vaicājumus, statistikas eksportus un dublējumglabāšanas datu iegūšanu, lai samazinātu avota galvenās datubāzes slodzi.
 - Divvirzienu cilpu novēršana un posmveida pāreja: izmantojiet darījumu avota identifikatorus, lai novērstu replikācijas cilpas, un migrācijas laikā atbalstiet divvirzienu rakstīšanas salīdzināšanu un pārejas izmēģinājumus.
 
 ## Daudznomnieku vide un pārvaldība
 
-- Organizāciju un datubāžu izolācija: tiek atbalstīti `u64` organizācijas identifikatori un `u64` datubāzes identifikatori. Neaktivizēta organizācija patērē tikai aptuveni 1 KB metadatu un tai netiek piešķirti atsevišķi pavedieni vai tukšas reģiona vienības.
+- Organizāciju un datubāžu izolācija: tiek atbalstīti `u64` organizācijas identifikatori un `u64` datubāzes identifikatori. Neaktīva organizācija patērē tikai aptuveni 1 KB metadatu un tai netiek piešķirti atsevišķi pavedieni vai tukšie apgabali.
 - Savienojumu plānošana un stāvokļa dehidratācija: izmantojot [hio](https://crates.io/crates/hio), tiek nodrošināta katra kodola piesaiste un bloķēšanas nevajadzīgs tīkla notikumu cilpas darbs. Neaktivizētu savienojumu stāvokli var dehidratēt un apturēt, lai uzturētu atmiņas pamatlīmeni saprātīgā diapazonā.
 - Četru līmeņu laika limitu pārvaldība: par laika limita augšējo robežu tiek izmantota mazākā nenulles vērtība organizācijas, datubāzes, lietotāja un sesijas līmenī, tādējādi vienoti ierobežojot lēnus vaicājumus un ilgstošus darījumus.
 - Patēriņa uzskaita un izmaksu sadale: reāllaikā tiek uzskaitīts organizācijas, datubāzes un lietotāja lasījumu, rakstīšanas, skaitļošanas un glabāšanas patēriņš, atvieglojot vairāku organizāciju maksājumu sistēmas izveidi.
 
 ## Īpaši lieli konteineri un ķīniešu teksta vārdu sadalīšana
 
-- Simtiem miljonu konteineru glabāšana: Valkey (Redis) konteineri — Hash, Set, ZSet, List, Stream un Bitmap — tiek sadalīti versijotos apakšatslēgās un saglabāti TiKV. Lielu konteineru dzēšana tiek veikta, izmantojot versiju pārslēgšanu un asinhronu fona tīrīšanu, savukārt bloķēšanas rindu atmodināšanu nodrošina izmaiņu plūsma un paziņojumi starp kodoliem.
+- Simtu miljonu līmeņa konteineru glabāšana: Valkey (Redis) konteineri — Hash, Set, ZSet, List, Stream un Bitmap — tiek sadalīti apakšatslēgās ar versijām un glabāti atslēgu un vērtību glabāšanā. Lielie konteineri tiek dzēsti, izmantojot versiju pārslēgšanu kopā ar asinhrono fona tīrīšanu, savukārt bloķējošo rindu atmodināšanu nodrošina izmaiņu straumes un paziņojumi starp kodoliem.
 - Ķīniešu teksta vārdu sadalīšana un pilnteksta meklēšana: gan SQL pilnteksta meklēšana, gan Valkey Search izmanto [mcut](https://crates.io/crates/mcut) ķīniešu teksta vārdu sadalīšanai un [lexf](https://crates.io/crates/lexf) vārdu formas normalizēšanai, lai izveidotu apgrieztos indeksus.
 
 ## Izstrādes plāns: MariaDB un Oracle
@@ -63,33 +61,31 @@ Lai tās atkārtoti iespējotu, vispirms jāpabeidz PostgreSQL, Valkey un kopīg
 
 ## Moduļu struktūra
 
-| Direktorijs | Atbildība |
-| --- | --- |
-| `core/` | Ar protokolu neatkarīgi tipi, kadru kodēšana un dekodēšana, aritmētiskā kodēšana, kārpiņu serializācija, pilnteksta pamatstruktūras un vektorizētu izteiksmju izvērtēšana |
-| `net/` | Starpprotokolu kopīgi tīkla primitīvi un klausītāju komplektācija |
-| `kv/` | TiKV gRPC transporta slānis, koprocesori, slodzes kontrole, Keyspace rokturi un darījumu koordinācija |
-| `engine/` | Katalogu metadati, AutoID, indeksi, darījumu glabāšana, tiešsaistes DDL, sadaļas, pilnteksta meklēšana, organizāciju katalogi, patēriņa uzskaita un izmaiņu uztveršana |
-| `sql/` | SQL dialekti, starpformāts, plāna optimizācija, izpildītājs, virtuālā mašīna un trigeri |
-| `db/pg/` | PostgreSQL protokols, parsēšana, piesaiste, tīkla piekļuve, dzinējs, sistēmas skati un loģiskā replikācija |
-| `db/valkey/` | Valkey protokols, glabātuve, serveris, replikācija, rinda, Lua, JSON un meklēšana |
-| `db/mariadb/`、`db/oracle/` | MariaDB un Oracle protokoli un to realizācijas izstrādes plānā |
-| `plugin/` | Iebūvētie paplašinājuma spraudņi un ar PG C ABI saderīgie adapteri |
-| `app/` | Iegultā izpildvide, pakalpojumu demoni, pārvaldības saskarne un komandrindas rīki |
-| `dev/` | Testu aizstājēji un izstrādes palīglīdzekļu izpildvide |
-| `tests/` | Kodola savietojamības novērtējuma un gala līdz gala validācijas testu gadījumi |
+- `core/`: ar protokolu neatkarīgi pamattipi, aritmētiskā kodēšana, kārbiņu serializācija, pilnteksta meklēšanas pamatstruktūras un vektorizētu izteiksmju izvērtēšana.
+- `net/`: starpprotokolu kopīgie tīkla primitīvi un klausītāju konfigurācija.
+- `kv/`: vienota glabāšanas saskarne (`spi`), kompakts formāts, lokāls LSM dzinējs, MVCC darījumi, fragmentu maršrutēšana, RPC un asinhrona kompresija.
+- `engine/`: direktoriju metadati, AutoID, indeksi, darījumu glabāšana, tiešsaistes DDL, partīcijas, pilnteksta meklēšana, organizāciju direktoriji, resursu izmantošanas uzskaites un izmaiņu fiksēšana.
+- `sql/`: SQL dialekti, starpformāts, plāna optimizācija, izpildītājs, virtuālā mašīna un trigeri.
+- `db/pg/`: PostgreSQL protokols, sintakses analīze, piesaiste, tīkla piekļuve, dzinējs, sistēmas skati un loģiskā replikācija.
+- `db/valkey/`: Valkey protokols, glabāšana, serveris, replikācija, rindas, Lua, JSON un meklēšana.
+- `db/mariadb/`, `db/oracle/`: attīstības plānā iekļautie MariaDB un Oracle protokoli un to realizācijas.
+- `plugin/`: iebūvēti paplašinājumu spraudņi un ar PG C ABI saderīgi adapteri.
+- `app/`: iegultais darbības laiks, servera demoni, pārvaldības saskarne un komandrindas rīki.
+- `dev/`: testa aizstājēji un izstrādes palīgrīki darbības laikā.
+- `tests/`: kodola saderības novērtējuma un gala līdz gala validācijas testu gadījumi.
 
 ## Ātra sākšana, izmantojot konteinerus
 
-Klonsējiet neatkarīgo [AnyDB konteineru nodošanas repozitoriju](https://github.com/anydb-run/docker), lai ar vienu komandu palaistu demonstrācijas klasteri vai lokālo izstrādes vidi ar iebūvētu vadības paneli:
+Klonsējiet neatkarīgo [AnyDB konteineru izvietošanas repozitoriju](https://github.com/anydb-run/docker), lai ar vienu komandu palaistu lokālu viena mezgla vai iebūvētas vadības konsoles izstrādes vidi:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimālais kodola klasteris (dati tiek pastāvīgi saglabāti mapēs ./data/pd un ./data/tikv)
+# Minimāls viena mezgla pakalpojums (datus pastāvīgi glabā mapē ./data/anydb)
 ./up.js
 
-# Vai arī palaidiet lokālo izstrādes vidi ar vienu komandu, kurā ietilpst pgAdmin 4 un phpMyAdmin paneļi bez paroles
+# Vai arī palaidiet viena klikšķa lokālo izstrādes vidi, kurā ietilpst pgAdmin 4, phpMyAdmin un DbGate konsoles bez paroles
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: visiem dzinējiem kopīgais API v2 atslēgu telpas prefikss.
-- `node_id`: globāli unikāls skaitļošanas mezgla identifikators.
-- `auto_create_keyspace`: vai PD automātiski izveidot atslēgu telpu, ja tā nepastāv.
+- `keyspace_prefix`: visiem dzinējiem kopīgs atslēgu telpas prefikss.
+- `node_id`: globāli unikāls mezgla numurs.
+- `auto_create_keyspace`: vai automātiski izveidot atslēgu telpu, ja tā nepastāv.
 - `worker_core_cnt`: darba kodolu skaits. Sistēma automātiski piešķirs vēl vienu infrastruktūras kodolu CDC un GC vajadzībām.
 - `admin_listen`: pārvaldības saskarnes un monitoringu rādītāju klausīšanās adrese.
 - `default_org_timeout`: jaunai izveidotai organizācijai noklusējuma pārtraukuma laika veidne milisekundēs (`0` nozīmē bez ierobežojuma).
 - `tls_mode`: pārraides drošības režīms; atbalstīti režīmi `disabled`, `allow` un `require`. Pēdējiem diviem nepieciešams vienlaikus konfigurēt `tls_cert` un `tls_key`.
 - `pg`、`mariadb`、`oracle`、`valkey`: katra dzinēja atsevišķā konfigurācijas sadaļa; `enabled` kontrolē klausīšanās aktivizēšanu, bet `plain_listen` norāda nešifrētas klausīšanās adresi.
 - `valkey.inline_value_max_byte`: maksimālais vērtības apjoms, ko var glabāt tieši; pārsniedzot šo robežu, vērtība tiek pārcelta uz fragmentētu glabāšanu.
-- `tikv.pd_endpoint_li`: ar komatiem atdalītu PD mezglu adresu saraksts.
 
 ## Iepriekš kompilēta izlaidīšana un daudzplatformu būvēšana
 

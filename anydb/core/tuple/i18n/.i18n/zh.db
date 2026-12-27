@@ -4448,3 +4448,55 @@ sCQasOJML7gq5OdaUrWSnw 行鍵：`b't' || encode_i64(table_id) || b"_r" || handle
 4tEwL5cCuGoSckphBtWQhw 索引鍵：`b't' || encode_i64(table_id) || b"_i" || encode_i64(index_id) || column_values || [handle]`。
 njkmSBymDgu1kLv7ToajCw `encode_common_handle_index_value`：`IndexValueForClusteredIndexVersion1`，編碼為 `tail_len | 125 | 1 | 127 | u16_be(length) | handle`；當長度為 9 位元組或更短時，TiKV 可能將其誤讀為舊版編碼，因此過短的句柄會被拒絕。
 z6hTx0t3-PXuw4furzAfEg `encode_memcmp` / `decode_memcmp`：TiKV 記憶體可比較字串，按 8 位元組分塊，不足部分以零填充，後接 `0xFF - pad_bytes` 標記。
+@README.md/en/yWlFeCsRFBZRFq1GHBM_Vg
+7_Yf9MiYM4RsMsfXqq4urQ # anydb_tuple
+mloaCDCedeOkN8snMBf1vA The encoding/decoding layer between PostgreSQL values and the unified key-value storage format (row format v2, Comparable Datum, `VectorFloat32`, and relative logical keys).
+RtV4zOxjy-6Yi17jnhsGPA Both the local execution engine and the key-value storage backend share this layer, guaranteeing byte-level consistency between writes and reads. Keys are always relative logical keys; the `x{keyspace}` prefix is injected or stripped by the shared `KeyspaceCodec`.
+mam74TXYfvXwZ8xNmyZa9A # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+LOAJRuBsfx9rYr-SmjeiXg use anydb_tuple::{KeyDatum, RowColumn, RowV2, VectorFloat32Ref, encode_key, encode_row};
+ukDfNO_CJpfHXhmSrLEfLg fn main() -> Result<(), anydb_tuple::Error> {
+LYm6teSTQGUphrNwbIgfAw // Row values use the compact v2 payload; NULL columns only record the column ID.
+thH2eARmd29LeQF3veWg7g let id = 7_i64.to_le_bytes();
+gnBe8xzI18wcf971AJr0Dw let text = b"hello";
+GWPFRT78urKaavw8k7XqNA let row = encode_row(&[
+j0nAsDICLMzWHrE8Qgp5BA RowColumn::new(1, Some(&id)),
+ultnfOP4reORnklxOJtV9A RowColumn::new(2, Some(text)),
+X-FNo1Sy_fcgZB_5-1FAFQ RowColumn::new(3, None),
+is-l3aBxKa3ob91T5RYhlg let parsed = RowV2::parse(&row)?;
+CAohrvXBr3xdjx1TYO0YUw assert_eq!(parsed.get(2)?, Some(text.as_slice()));
+EbmbxpL4dMUD6IBSdEUb-Q assert_eq!(parsed.get(3)?, None);
+6OkmJ69vxrsNHKDC_Pi9NQ assert!(parsed.is_null(3));
+6TXG7SKiwDL_S5KZEWPNKQ assert!(!parsed.is_null(4));
+p8ENBexQq2rYUjnA9zx0Lw // Distance kernels accumulate in f32.
+mZ5t2BA_tNt9Fw9wvtQ4iQ let left = VectorFloat32Ref::from_f32(&[1.0, 2.0])?;
+4tdrhDyaE3z3QPr1Kesc2A let right = VectorFloat32Ref::from_f32(&[4.0, 6.0])?;
+ykhrfNrAoSKwh04B9zzSWw assert_eq!(left.l2_distance(right)?, 5.0);
+iy_g9oi2H1jJ7HJUgdYfWw // Comparable Datum: the sign bit is inverted; floating-point NaN is normalized to sort above positive infinity.
+OIBQ7hQLdkD_yxZCMToyGg let mut key = Vec::new();
+JeCz-OeXNh6IAWc6g7hvaw encode_key(&KeyDatum::Int(-1), &mut key)?;
+w_V2WWcQe1YIN-s1ec_aEA assert_eq!(key, vec![0x03, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interfaces
+ukWaPpOA3S0nabZSuIso5g # Row Format v2
+rkjDzmr1M2gLGpRS_raSgg `RowColumn`: the column ID and its compact payload; `None` represents NULL.
+XeqP8XNnY3j3Ju6_Jc1z4A `encode_row`: small rows use `u8`/`u16_le`; when a column ID exceeds 255 or a payload exceeds 65535 bytes, it automatically switches to the large-row format `u32_le`.
+6TmGdsZ02MxUGAhnR9wWzA `encode_row_with_checksum_stream`: writes normalized column values in ascending column ID order into a streaming CRC32, appending a 5-byte or 9-byte tail, without allocating any intermediate buffers.
+wKSHlSgEJqNa9KlMQMaVSA `RowV2`: after parsing, performs binary search by column ID; `get` and `is_null` do not deserialize other columns. `verify_checksum_stream` recomputes the checksum in a streaming fashion and compares it against the tail checksum.
+iL6Tb7X1kWJeKSZ3wUu7Ig # Key-Value Encoding
+clHr_-2H8kWLYqDY61jl1w `encode_key` and `decode_key` handle order-preserving keys. `encode_key_li` encodes multiple fields in a single pass. `encode_value` and `decode_value` handle compact values. Each decoder rejects the tag reserved for the other category; an empty byte string also requires full encoding.
+7RijaJl1d-br2dq9TFFwag `key_datum_len` and `value_datum_len` locate the next field directly. Decimal length includes the header and the full payload; a truncated input returns an error.
+QK6PVwySqJDpWFeO-Yy4zQ Key encoding normalizes positive and negative zero as well as all NaNs; in sort order, NaNs rank above positive infinity. Value encoding preserves the negative-zero sign and the original bits of NaNs.
+QVpRx1x5SRL61Tk6dfUStA # Vectors
+cCckRDe6qYbHpsImHJbHdQ `VectorFloat32` / `VectorFloat32Ref`: composed of a `u32_le` dimension followed by consecutive `f32_le` values; an empty vector is `[0, 0, 0, 0]`.
+ERFqEKdIbEXzM91YIiksBw Construction and decoding strictly reject `NaN` and positive/negative infinity.
+NvEGC1BXwV8Bhqn-9Y3rvQ `l1_distance`, `l2_distance`, `inner_product`, `negative_inner_product`: accumulate in `f32` in element order so that a changed summation order does not produce different local versus pushed-down results.
+EuWdsHhR9lL4MqB4TGxxTw `l2_norm` reads little-endian bytes directly via `vec_dist::l2_norm_f32_le`, accumulating in `f64`, with no copying or alignment required. Callers propagate length errors with `l2_norm()?`.
+fB3_2e6P7zCkry4plprIYw `cosine_distance`: returns `NaN` for zero vectors.
+en5Fg-2KFbRxRiPPtjHtYQ # Logical Keys
+FJQ_m8FSVDseCmgG2DDiRw Table numbers and index numbers are encoded directly by `ordkey::encode_i64_arr`, which flips the sign bit and writes the value as big-endian bytes. `decode_i64` reads the first eight bytes of the input and reconstructs the number.
+mKUnWiMEBSpNSeaYEEZwPw `record_prefix_arr` builds the row prefix on the stack. A row key is composed, in order, of `b't'`, the table number, `b"_r"`, and the row handle.
+Huenw7fEtKxoGCgWYiFoHQ An index key is composed, in order, of `b't'`, the table number, `b"_i"`, the index number, the column value, and an optional row handle.
+njkmSBymDgu1kLv7ToajCw `encode_common_handle_index_value`: `IndexValueForClusteredIndexVersion1`, encoded as `tail_len | 125 | 1 | 127 | u16_be(length) | handle`; when the length is 9 bytes or fewer, it could collide with legacy short payloads, so overly short handles are rejected.
+z6hTx0t3-PXuw4furzAfEg `encode_memcmp` / `decode_memcmp`: memory-comparable strings, chunked in 8-byte units with zero padding for the remainder, followed by a `0xFF - pad_bytes` marker.

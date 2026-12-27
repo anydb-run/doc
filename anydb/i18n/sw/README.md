@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sw/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sw/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sw/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sw/mobile.24.svg" width="100%" alt="Bofya ujaribie AnyDB datastore ya usambazaji ya protokoli nyingi" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sw/mobile.24.svg" width="100%" alt="Bofya ujaribu AnyDB hifadhidata ya protokoli nyingi ya usambazaji" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB ni hifadhidata ya protokoli nyingi ya usambazaji inayoundwa kikamilifu kwa Rust. Inaungwa mkono na vitufe vya [TiKV](https://github.com/tikv/tikv)
+AnyDB ni hifadhidata ya protokoli nyingi iliyoundwa kikamilifu kwa Rust, iliyojengwa kwenye vifaa vya kifaa cha uhifadhi wa key-value, mazingira ya utendaji ya kisura moja, inayogawanywa, isiyo na kufunga, na injini ya uhifadhi ya mahali iliyo tulu.
 
-Inaunganisha protokoli nyingi juu ya msingi wa hifadhi ya usambazaji, wanahitaji wengi, na kipimo cha matumizi ambacho ni moja, bila haja ya kudhibiti mikundi tofauti kwa injini tofauti. Inaruhusu upanuzi wa pembeni usiosharubu, unaweza kupanuka hadi kiwango cha milioni mia, na inaweza kubeba miunganisho milioni tatanu ya bure.
+Inaunganisha protokoli nyingi kwenye msingi wa injini ya uhifadhi mojawe, watumiaji wengi na kupima matumizi, bila haja ya kulinda jiangu tofauti kwa injini tofauti. Inashirikiana ukuzaji sanifu na kupunguza hali na kusimamisha mamilioni ya muunganisho wa mandumo.
 
 Si tu kama hifadhidata ya msingi huru, AnyDB pia inaweza kuwa kopya ya moja kwa moja ya hifadhidata za msingi zilizopo za PostgreSQL (PG) au Valkey (Redis), kwa ajili ya nakala za umbali, kutolea kazi za uchambuzi wa kusoma pekee, na uhamisho waongezeo. Uwezo sawa kwa MariaDB na Oracle bado unapatikana kwenye ramani ya mkoa.
 
 ## Ulingani na Mikataba
 
-PostgreSQL na Valkey kwa chetu zimezaliwa upande wa mtoa huduma, na zinaweza kupunguzwa kulingana na mahitaji kupitia alama za sifa za Cargo. MariaDB na Oracle si sehemu ya mkusanyiko wa sifa za chetu, hivyo lazima ziwekwe wazi. Kila protokoli husikiliza kiingizo cha peke yake, na kutenganya eneo lake la vitufe kwa ahabu inayoweza kubadilishwa, ikiwa kiungo kimoja cha TiKV kaweza kustahimili mifano mingi ya AnyDB bila kukubalana.
+PostgreSQL na Valkey zimeanzishwa kwa sasa kwenye mstari wa huduma, na zinaweza kufutwa kulingana na haja kupitia alama za sifa za Cargo. MariaDB na Oracle si sehemu ya sifa za msingi, na lazima ziondolwe kwa wazi. Kila protokoli inasikilia port yake mwenyewe, na kutenganisha eneo lake la data kwa mfululizo wa awali wa nafasi ya vifungu, na kuwezesha jiangu moja kuhudumia maeneo mengine mengi bila kuathiri kila moja.
 
-| Protokoli | Kiingizo cha chetu | Alama ya sifa | Hali ya chetu | Mfumo na uenezi wa nakala |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Imewashwa | Protokoli ya PostgreSQL 19 na nakala ya kimantiki ya pande mbili isiyoshtomikia `pgoutput` |
-| Valkey(Redis) | `6379` | `valkey` | Imewashwa | Protokoli ya Valkey 9.2 (chetu RESP2, inapandishwa hadi RESP3 kupitia `HELLO 3`), Lua 5.1/vifungu (chetu RESP2, RESP3 inawashwa kupitia `setresp(3)`) na nakala ya `PSYNC2`/AOF |
-| MariaDB(MySQL) | `3306` | `mariadb` | Imezimwa, ramani ya mkoa | Protokoli ya MariaDB 13.2 na nakala ya Binlog ya pande mbili |
-| Oracle(IvorySQL) | `1521` | `oracle` | Imezimwa, ramani ya mkoa | Maana inayotokana na [IvorySQL](https://github.com/IvorySQL/IvorySQL), protokoli ya TNS na mtiririko wa mabadiliko ya kimantiki |
+- PostgreSQL (`pg`, imeanzishwa kwa sasa, port ya msingi `5432`): Protokoli ya PostgreSQL 19 na nakasura ya mantiki katika mwelekeo mwingi ikiwa na msingi `pgoutput`.
+- Valkey (`valkey`, imeanzishwa kwa sasa, port ya msingi `6379`): Protokoli ya Valkey 9.2 (kwa msingi RESP2, inaweza kuimarishwa hadi RESP3 kupitia `HELLO 3`), Lua 5.1/operesheni (kwa msingi RESP2, inaweza kuanzisha RESP3 kupitia `setresp(3)`), na nakasura ya `PSYNC2`/AOF.
+- MariaDB (`mariadb`, imezimwa kwa sasa, mpango wa kazi, port ya msingi `3306`): Protokoli ya MariaDB 13.2 na nakasura ya Binlog katika mwelekeo mwingi.
+- Oracle (`oracle`, imezimwa kwa sasa, mpango wa kazi, port ya msingi `1521`): Maana, protokoli ya TNS na mtiririko wa mabadiliko ya mantiki zilizowekwa juu ya [IvorySQL](https://github.com/IvorySQL/IvorySQL).
 
 Jaribio la urejeaji kutoka mwanzo hadi mwisho linalogusa ushirikiano wa mizunguko mkuu ya kazi za programu za chanzo na zana za utendaji, tazama [compat](https://atomgit.com/anydb/compat) kwa maelezo.
 
@@ -34,20 +32,20 @@ Jaribio la urejeaji kutoka mwanzo hadi mwisho linalogusa ushirikiano wa mizunguk
 
 Kupitia kunyamua mtiririko wa asili wa nakala wa kila protokoli, AnyDB inaweza usawa wa data kwa njia ya kopya, bila haja ya kubadilisha hifadhidata za msingi zilizopo au msimbo wa programu:
 
-- Nakala za kwingineko za hifadhi ya majanga: kujiandikisha katika mabadiliko ya hifadhidata ya msingi ya hapo juu ya vituo tafti, na kudumuisha kwa pamoja kwenye kiungo kimoja cha TiKV.
+- Hifadhi ya dharura ya kituo cha mbali: Kusajili mabadiliko ya hifadhidata ya mstari mkuu wa juu kati ya vituo tofauti vya data, na kudumisha data kwenye uhifadhi wa key-value wa uwiano.
 - Kugawanya mzigo wa kusoma pekee na ripoti: kukabiliana na tafiti za biashara za kusoma pekee, kutoa nje takwimu, na kuvuta nakala, ili kupunguza mzigo wa hifadhidata ya msingi.
 - Kuzuia mzunguko wa pande mbili na ukataji wa awamu: kutumia vitambulisho vya chanzo cha matokeo kuzuia mzunguko wa nakala, na kutoa huduma ya kulinganisha uandikaji wa pande mbili na mazoezi ya ukataji wakati wa uhamisho.
 
 ## Watumiaji Wengi na Usimamizi
 
-- Utengano wa mashirika na hifadhidata: inashikilia vitambulisho vya mashirika vya `u64` na vitambulisho vya hifadhidata vya `u64`. Shirika linalopumzika linapotea takriban 1 KB ya metadata tu, halitoani nyanda maalum au Eneo tupu.
+- Utenganisho wa shirika na hifadhidata: Inashirikiana `u64` kiambishi cha shirika na `u64` kiambishi cha hifadhidata. Shirika la mandumo hataumia takriban 1 KB tu ya meta-data, na haiwekwe uzi maalum wala sehemu tupu.
 - Usadikizi wa miunganisho na ukoweka hali: kupitia [hio](https://crates.io/crates/hio) inapatikana kuunganisha kila kiungo na mzunguko wa matukio ya mtandao isiyo na kizizi. Hali ya miunganisho inayopumzika inaweza kuondolewa na kusimamishwa, ili kudhibiti misingi ya hifadhi katika mipaka ya kina.
 - Utawala wa wakati wa kutikwa wa viwango viane: kuchukua thamani ndogo zaidi isiyokuwa sifuri kati ya viwango vya shirika, hifadhidata, mtumiaji na mwendelezo kama kipeo cha wakati wa kutikwa, kikubali kazi polepole na matokeo marefu kwa vigezo vya umoja.
 - Kupima matumizi na kugawanya gharama: kuhesabu kwa wakati halisi matumizi ya kuandika, kusoma, kukokotoa na hifadhi kulingana na shirika, hifadhidata na mtumiaji, ili kurahisisha kujenga mfumo wa malipo wa mashirika mengi.
 
 ## Chombo cha Kiwango cha Juu sana na Kuchonga Maneno ya Kichina
 
-- Uhifadhi wa vichombo cha kiwango cha milioni mia: Chombo vya Hash, Set, ZSet, List, Stream na Bitmap katika Valkey (Redis) vinafunguliwa vifurifu na vitufe vya chini vya toleo na kufanyika kwenye TiKV. Vichombo vikubwa vinafutwa kwa kubadilisha toleo pamoja na usafi wa nyuma usio wa wakati, wakati kufungua machoni kwa vilio vya kukataana vinaendeshwa na mtiririko wa mabadiliko na arifa za kati ya viungo.
+- Hali ya mia milioni ya vipande: Vipande vya Hash, Set, ZSet, List, Stream na Bitmap katika Valkey (Redis) vinagawanywa viambishi vya toleo na kuwekwa kwenye uhifadhi wa key-value. Vipande vikubwa vinatolewa kwa kubadilisha toleo pamoja na usafishaji wa kina wa mtindo usio wa mtazamo, na kuamsha mfuruto wenye uvunjio husimuliwa na mtiririko wa mabadiliko na taarifa kati ya visura.
 - Kuchonga maneno ya Kichina na utafutaji wa maandishi yote: Kutafuta maandishi yote ya SQL na Valkey Search zote hutumia [mcut](https://crates.io/crates/mcut) kuchonga maneno ya Kichina, na [lexf](https://crates.io/crates/lexf) kuufadhisha muundo wa maneno ili kujenga indeks iliyopangwa urahisishaji.
 
 ## Ramani ya Mkoa: MariaDB na Oracle
@@ -63,33 +61,31 @@ Ili kuwasha upya, ni lazima kumaliza kwanza kazi zilizobaki za P0/P1 za PostgreS
 
 ## Muundo wa Moduli
 
-| Direktori | Jukumu |
-| --- | --- |
-| `core/` | Aina zisizotegemea protokoli, kunakili na kufafanua fremu, mkusanyo wa hesabu, mzunguko wa mitambo, msingi wa maandishi yote na kukadiria ishara za vekta |
-| `net/` | Asili za mtandao zinazorutishwa kati ya protokoli na ujenzi wa wasikilizaji |
-| `kv/` | Tabaka la usafirishaji gRPC la TiKV, msaidi wa kiungo, udhibiti wa mtiririko, mkono wa Keyspace na muundo wa matokeo |
-| `engine/` | Metadata ya orodha, AutoID, indeksi, hifadhi ya matokeo, DDL ya mtanda, mgawanyiko, utafutaji wa maandishi yote, orodha ya mashirika, kupima matumizi na kukamata mabadiliko |
-| `sql/` | dialekti za SQL, uwakilishi wa kati, uboreshaji wa mipango, mtendaji, mashine bandia na viamsha |
-| `db/pg/` | itifaki ya PostgreSQL, uchanganuzi, uunganishaji, ufikiaji wa mtandao, injini, maoni ya mfumo na nakili ya kimantiki |
-| `db/valkey/` | itifaki ya Valkey, uhifadhi, seva, nakili, foleni, Lua, JSON na utafutaji |
-| `db/mariadb/`、`db/oracle/` | itifaki na utekelezaji wa MariaDB na Oracle katika ramani ya maendeleo |
-| `plugin/` | vifungu vya ziada vilivyowekwa ndani na virekebisho vinavyolingana na PG C ABI |
-| `app/` | mazingira ya uendeshaji yaliyofungwa ndani, dhahabu za huduma, vifaa vya usimamizi na zana za mstari wa amri |
-| `dev/` | vichukuzi vya majaribio na mazingira ya uendeshaji ya kusaidia maendeleo |
-| `tests/` | majaribio ya tathmini ya uendeshaji pamoja na uthibitishaji wa mwisho hadi mwisho |
+- `core/`: Aina za msingi zisizotegemea protokoli, mkusanyiko wa hesabu, usambazaji wa kipeo, muundo wa msingi wa maandishi kamili na kutathmini operesheni zilizogawanywa.
+- `net/`: Kanuni za mtandao za pamoja kati ya protokoli na uundaji wa wasikilizaji.
+- `kv/`: Kifaa cha uhifadhi cha uwiano (`spi`), muundo wa tulu, injini ya LSM ya mahali, biashara za MVCC, uongoji wa vito, RPC na mkusanyiko usio wa mtazamo.
+- `engine/`: Meta-data ya sanamu, AutoID, sifa, uhifadhi wa biashara, DDL ya mtandaoni, sehemu, utafutaji wa maandishi kamili, sanamu ya shirika, kupima matumizi na kukandaa mabadiliko.
+- `sql/`: Lafaza za SQL, muundo wa katikati, usawa wa mpango, mtendaji, kompyuta ya virtuali na mshawishi.
+- `db/pg/`: Protokoli ya PostgreSQL, uchambuzi, kufunga, uingizwaji wa mtandao, injini, maono ya mfumo na nakasura ya mantiki.
+- `db/valkey/`: Protokoli ya Valkey, uhifadhi, seva, nakasura, mfuruto, Lua, JSON na utafutaji.
+- `db/mariadb/`, `db/oracle/`: Protokoli na utendaji wa MariaDB na Oracle katika mpango wa kazi.
+- `plugin/`: Vipengele vya kuongeza vilivyowekwa ndani na muunganishaji wa PG C ABI.
+- `app/`: Mazingira ya utendaji yaliyosukumiwa, mlinzi wa huduma, vifaa vya usimamizi na zana za amri ya mstari.
+- `dev/`: Kitendesho cha majaribio na mazingira ya utendaji ya msaada wa maendeleo.
+- `tests/`: Tathmini ya uolingano wa kiini na mifano ya majaribio ya uthibitisho kutoka mwanzoni hadi mwisho.
 
 ## Kuanza haraka kwa kutumia kontena
 
-Chukua nakala ya [hifadhi ya uwekaji wa kontena ya AnyDB](https://github.com/anydb-run/docker) iliyojitenga, kisha uanze kwa kubofya mara moja kundi la maonyesho au mazingira ya maendeleo ya ndani yenye dhibitiwa jema lililojengwa ndani:
+Kunakala hifadhi ya [usambazaji wa kontena ya AnyDB](https://github.com/anydb-run/docker) ya kujitegemea, inaweza kuanzisha mazingira ya maendeleo ya nodi moja ya mahali au ya konsoli ya ndani kwa mkato mmoja:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Kundi dogo zaidi la kiini (data hudumu kwa kuunganishwa kwenye ./data/pd na ./data/tikv)
+# Huduma ndogo zaidi ya nodi moja (udumu wa data unaunganishwa kwenye ./data/anydb)
 ./up.js
 
-# Au uanze mazingira ya maendeleo ya ndani ya kubofya mara moja, ambayo yanajumuisha dhibitiwa jema za pgAdmin 4 na phpMyAdmin zisizohitaji nenosiri
+# Au kuanzisha mazingira ya maendeleo ya mahali kwa mkato mmoja, ambayo inajumuisha konsoli za pgAdmin 4, phpMyAdmin na DbGate ambazo hazitaki neno la siri
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: kiambishi cha awali cha nafasi ya ufunguo cha API v2 kinachoshirikiwa na injini zote.
-- `node_id`: namba ya kipekee ya kimataifa ya nodi ya ukokotoaji.
-- `auto_create_keyspace`: ikiwa nafasi ya ufunguo haipo, iwekezwe kiotomatiki kupitia PD.
+- `keyspace_prefix`: Mfululizo wa awali wa nafasi ya vifungu ambao hutumiwa pamoja na injini zote.
+- `node_id`: Namba ya nodi ya pekee katika mfumo mzima.
+- `auto_create_keyspace`: Ikiwa nafasi ya vifungu haipo, inaundwa yenyewe au la.
 - `worker_core_cnt`: idadi ya viini vya kazi. Mfumo utagawia kiotomatiki kiini kimoja cha ziada cha miundo ya msingi kwa ajili ya CDC na GC.
 - `admin_listen`: anwani ya kusikiliza ya kiolesura cha usimamizi na vipimo vya ufuatiliaji.
 - `default_org_timeout`: kiolezo cha awali cha muda wa kusubiri kwa shirika lililoanzishwa jipya, kwa vipimo vya milisecundo (`0` humaanisha hakuna kikomo).
 - `tls_mode`: hali ya usalama wa usafirishaji; inasaidia `disabled`, `allow` na `require`, huku hali mbili za mwisho zikihitaji usanidi wa `tls_cert` na `tls_key` kwa pamoja.
 - `pg`, `mariadb`, `oracle`, `valkey`: sehemu za usanidi zinazojitegemea za kila injini; `enabled` hudhibiti kuwasha au kuzima kusikiliza, na `plain_listen` husanidi anwani ya kusikiliza ya maandishi ya kawaida.
 - `valkey.inline_value_max_byte`: kikomo cha juu cha kuhifadhi thamani ndani ya mstari; thamani zilizozidi hihifadhiwa kwenye njia ya vipande.
-- `tikv.pd_endpoint_li`: orodha ya anwani za nodi za PD zilizotenganishwa kwa koma.
 
 ## Utoaji wa Vipaketi Vilivyotengenezwa Awali na Ujenzi wa Mifumo Tofauti
 
