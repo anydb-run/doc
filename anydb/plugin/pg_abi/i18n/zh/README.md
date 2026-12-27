@@ -18,6 +18,8 @@ PostgreSQL 19 原生 C-ABI 动态扩展加载宿主。
 
 集成测试用小型 SQL 宿主真实执行扩展安装脚本，覆盖 `CREATE TYPE`/`CREATE FUNCTION`/`CREATE OPERATOR`/`CREATE CAST`/`CREATE AGGREGATE` 等语句，并通过本地 C 夹具验证 `FuncCallContext` 集合返回、SPI 子查询、GUC 状态与 `palloc`/`MemoryContext` 分配、重置、删除生命周期。
 
-构建脚本在发现 PostgreSQL 19 服务端头文件时，会编译镜像于 `ref/protocol/postgres/contrib` 的上游源码。头文件目录可用 `PG_ABI_PG19_INCLUDE` 指定，源码目录可用 `PG_ABI_PG19_CONTRIB` 指定。上游构建启用后，任一预期模块缺失或编译失败都会直接终止构建；只有完全未找到 PostgreSQL 19 头文件时测试才跳过。
+扩展库与数据库引擎的集成测试共用 `plugin/pg_abi/tests/fixture_path` 查找动态库。调试构建生成本地 C 夹具。扩展库测试按构建脚本给出的目录查找，引擎测试只接受当前构建配置下唯一的夹具。缺失或有多个候选时，加载测试失败。生产代码通过扩展搜索目录加载用户指定的库。
+
+设置 `PG_ABI_PG19_CONTRIB` 指向上游源码目录，可用 `PG_ABI_PG19_INCLUDE` 指定 PostgreSQL 19 服务端头文件目录。缺少源码目录或头文件时跳过上游扩展测试。启用上游构建后，任一预期模块缺失或加载失败都会报错。
 
 为覆盖上述扩展，宿主补齐了 `hash_bytes`、`pg_strfold`/`str_tolower`/`varstr_cmp`、`pg_mblen_*`、`pg_crc32_table`、`pg_number_of_ones`、`pg_popcount_optimized`、`pq_*` 二进制收发、`pg_cryptohash_*`、`uuid_in`/`uuid_out`、`reloptions` 与溢出安全分配等 ABI 符号。Linux 使用 `--export-dynamic` 导出宿主符号，macOS 使用 `-Wl,-undefined,dynamic_lookup`。

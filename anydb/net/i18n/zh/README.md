@@ -14,7 +14,11 @@ anydb_net 为单核共享网络传输与百万连接脱水池，基于 hio 提�
 
 通过 `Error::Base` 传递的协议、编解码、取消和超时错误，经过 `hio_conn::Error` 往返后保留原类别。调用方可以直接匹配原始消息和超时种类。
 
-连接、监听参数、帧配置和证书来源直接从 `hio_conn` 导入。通过 `IoStream<PlatDriver>` 选择运行平台，`PlatDriver` 来自 `hio`。会话停放请求与生命周期接口由 `anydb_engine_spi` 定义。
+连接、监听参数、帧配置和证书来源直接从 `hio_conn` 导入。通过 `IoStream<PlatDriver>` 选择运行平台，`PlatDriver` 来自 `hio`。会话停放请求与生命周期接口由 `anydb_spi_net` 定义。
+
+`IdleSessionSpi::cancel_pid` 返回停放期间不变的会话编号。默认返回 `None`，不加入取消索引。连接被移除后，旧编号不能再取消复用该槽位的连接。
+
+`IdleParkReq::idle_timeout_ms` 是相对时长。填零时使用会话的超时时长，两者都为零时不设相对超时。若同时给出绝对截止时刻 `deadline_ms`，连接池按较早的时刻到期。
 
 `hio_conn::RecvBuf::read_into` 把数据读入指定范围。起点不能超过已初始化长度或终点，终点不能超过缓冲区容量或 `u32::MAX`。范围无效时返回 `InvalidInput`，原样归还池块或堆缓冲区，不发起读取。
 
@@ -26,8 +30,8 @@ anydb_net 为单核共享网络传输与百万连接脱水池，基于 hio 提�
 use core::time::Duration;
 use std::net::Ipv4Addr;
 
-use anydb_engine_spi::{DehydratedOverlay, IdleParkReq, IdleSessionSpi};
-use anydb_net::{IdleConnPool, NetListener, TlsAcceptorSlot};
+use anydb_net::{IdleConnPool, IdleParkReq, NetListener, TlsAcceptorSlot};
+use anydb_spi_net::{DehydratedOverlay, IdleSessionSpi, NetResult};
 use hio::{current_net_core, sync::AbortSource};
 use hio_conn::{ListenerCfg, TlsSource};
 
@@ -45,7 +49,7 @@ impl IdleSessionSpi for DemoSession {
     None
   }
 
-  fn rehydrate_overlay(&mut self, _payload: &[u8]) -> anydb_base::Result<()> {
+  fn rehydrate_overlay(&mut self, _payload: &[u8]) -> NetResult<()> {
     Ok(())
   }
 }
@@ -75,8 +79,11 @@ async fn demo(cert_der: Vec<u8>, key_der: Vec<u8>) -> anydb_net::Result<()> {
     io: transport.io,
     tls: transport.tls,
     abort: abort.token(),
-    session: DemoSession { timeout_ms: 0 },
+    session: DemoSession { timeout_ms: 30_000 },
+    idle_timeout_ms: 0,
     deep_delay_ms: 0,
+    tenant_id: None,
+    deadline_ms: None,
   })?;
   Ok(())
 }
