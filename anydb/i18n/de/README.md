@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/de/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/de/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/de/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/de/mobile.24.svg" width="100%" alt="Klicken Sie, um AnyDB Multi-Protokoll-Verteilte Datenbank auszuprobieren" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/de/mobile.24.svg" width="100%" alt="Jetzt AnyDB – die Mehrprotokoll-Datenbank – ausprobieren" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB ist eine vollständig in Rust geschriebene verteilte Multi-Protokoll-Datenbank. Sie basiert auf [TiKV](https://github.com/tikv/tikv)-Schlüssel
+AnyDB ist eine vollständig in Rust entwickelte Mehrprotokoll-Datenbank, die auf einer einheitlichen Key-Value-Speicherschnittstelle, einer Single-Core-Shared-Lock-Free-Laufzeitumgebung und einer lokalen, hochdichten Speicherebene basiert.
 
-Sie integriert mehrere Protokolle auf einer einheitlichen Basis aus verteiltem Speicher, Mandantenfähigkeit und Nutzungsmessung, ohne für verschiedene Engines separate Cluster betreiben zu müssen. Sie unterstützt nahtlose horizontale Skalierung bis in den Bereich von mehreren zehn Millionen und kann Millionen inaktiver Verbindungen tragen.
+Es integriert mehrere Protokolle auf einem einheitlichen Speicherfundament mit Multi-Tenancy- und Nutzungs-Metering-Unterstützung, ohne dass für verschiedene Engines separate Instanzen verwaltet werden müssen. Es unterstützt reibungslose Skalierung sowie das Auslagern und Suspendieren von Millionen inaktiver Verbindungen.
 
 Neben dem Betrieb als eigenständige Primärdatenbank kann AnyDB direkt als Replikat einer bestehenden PostgreSQL- (PG-) oder Valkey- (Redis-) Primärdatenbank eingebunden werden, für Offsite-Backups, Offloading schreibgeschützter Analysen und inkrementelle Migration. Entsprechende Fähigkeiten für MariaDB und Oracle befinden sich noch in der Roadmap.
 
 ## Protokollunterstützung
 
-PostgreSQL und Valkey sind serverseitig standardmäßig aktiviert und können über Cargo-Feature-Flags bedarfsgerecht zugeschnitten werden. MariaDB und Oracle gehören nicht zum Standard-Feature-Set und müssen explizit aktiviert werden. Jedes Protokoll lauscht auf einem eigenen Port und isoliert seinen spezifischen Keyspace über einen konfigurierbaren Präfix, sodass ein einzelner TiKV-Cluster mehrere AnyDB-Instanzen ohne gegenseitige Beeinträchtigung hosten kann.
+PostgreSQL und Valkey sind standardmäßig serverseitig aktiviert und können über Cargo-Feature-Flags bedarfsgerecht angepasst werden. MariaDB und Oracle gehören nicht zum Standard-Featureset und müssen explizit aktiviert werden. Jedes Protokoll lauscht auf einen eigenen Port und trennt seinen zugehörigen Datenbereich über Key-Space-Präfixe, sodass dieselbe Instanz mehrere Workspaces unabhängig voneinander hosten kann.
 
-| Protokoll | Standardport | Feature-Flag | Standardstatus | Kompatibilität und Replikationsumfang |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | aktiviert | PostgreSQL-19-Protokoll und bidirektionale logische Replikation auf Basis von `pgoutput` |
-| Valkey(Redis) | `6379` | `valkey` | aktiviert | Valkey-9.2-Protokoll (standardmäßig RESP2, Upgrade auf RESP3 über `HELLO 3`), Lua 5.1/Funktionen (standardmäßig RESP2, RESP3 über `setresp(3)` aktiviert) sowie `PSYNC2`/AOF-Replikation |
-| MariaDB(MySQL) | `3306` | `mariadb` | deaktiviert, Roadmap | MariaDB-13.2-Protokoll und bidirektionale Binlog-Replikation |
-| Oracle(IvorySQL) | `1521` | `oracle` | deaktiviert, Roadmap | Semantik von [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS-Protokoll und logische Änderungsströme |
+- PostgreSQL (`pg`, standardmäßig aktiviert, Standardport `5432`): PostgreSQL-19-Protokoll sowie bidirektionale logische Replikation auf Basis von `pgoutput`.
+- Valkey (`valkey`, standardmäßig aktiviert, Standardport `6379`): Valkey-9.2-Protokoll (standardmäßig RESP2, Upgrade auf RESP3 über `HELLO 3`), Lua 5.1/Funktionen (standardmäßig RESP2, Aktivierung von RESP3 über `setresp(3)`) sowie `PSYNC2`/AOF-Replikation.
+- MariaDB (`mariadb`, standardmäßig deaktiviert, Roadmap, Standardport `3306`): MariaDB 13.2-Protokoll und bidirektionale Binlog-Replikation.
+- Oracle (`oracle`, standardmäßig deaktiviert, Roadmap, Standardport `1521`): Semantik, TNS-Protokoll und logische Änderungsströme basierend auf [IvorySQL](https://github.com/IvorySQL/IvorySQL).
 
 End-to-End-Regressionstests zur Abdeckung der Kompatibilität mit den Kern-Workflows von Open-Source-Anwendungen und Verwaltungstools finden sich unter [compat](https://atomgit.com/anydb/compat).
 
@@ -34,20 +32,20 @@ End-to-End-Regressionstests zur Abdeckung der Kompatibilität mit den Kern-Workf
 
 Durch die Aufnahme der nativen Replikationsströme der jeweiligen Protokolle kann AnyDB Daten im Replikatmodus synchronisieren, ohne bestehende Primärdatenbanken oder Anwendungscode zu ändern:
 
-- Offsite-Notfallwiederherstellungs-Backup: Änderungen der Upstream-Primärdatenbank über Rechenzentren hinweg abonnieren und zentral im selben TiKV-Cluster persistent speichern.
+- Georedundantes Disaster-Recovery-Backup: Abonnement von Änderungen an der upstream-Primärinstanz über Datenzentren hinweg und Persistierung in einem einheitlichen Key-Value-Speicher.
 - Auslagerung von schreibgeschützten und Reporting-Workloads: Schreibgeschützte Geschäftsabfragen, Statistik-Exporte und Backup-Abbrüfe bearbeiten, um die Last der Quell-Primärdatenbank zu verringern.
 - Bidirektionale Schleifenvermeidung und gestufte Cutover: Transaktionsherkunfts-IDs verhindern Replikationsschleifen und unterstützen Dual-Write-Abgleich sowie Cutover-Übungen während der Migration.
 
 ## Multi-Tenant und Verwaltung
 
-- Organisations- und Datenbankisolierung: Unterstützt `u64`-Organisationskennungen und `u64`-Datenbankkennungen. Inaktive Organisationen verbrauchen nur etwa 1 KB Metadaten und weisen keine dedizierten Threads oder leeren Regions zu.
+- Organisation- und Datenbank-Isolation: Unterstützung von `u64`-Organisationskennungen und `u64`-Datenbankkennungen. Inaktive Organisationen verbrauchen nur ca. 1 KB Metadaten, ohne dedizierte Threads oder Leerraum zu belegen.
 - Verbindungs-Scheduling und Zustandsdehydrierung: Mit [hio](https://crates.io/crates/hio) werden Per-Core-Bindung und eine lockfreie Netzwerk-Ereignisschleife realisiert. Zustände inaktiver Verbindungen können dehydriert und ausgesetzt werden, um die Speicherbasis in einem angemessenen Rahmen zu halten.
 - Vierstufige Timeout-Steuerung: Der kleinste Nicht-Null-Wert auf Organisations-, Datenbank-, Benutzer- und Sitzungsebene dient als Timeout-Obergrenze und unterwirft langsame Abfragen und lang laufende Transaktionen einer einheitlichen Beschränkung.
 - Nutzungsmessung und Kostenaufteilung: Lese-/Schreib-, Rechen- und Speichernutzung in Echtzeit nach Organisation, Datenbank und Benutzer erfassen, um Multi-Organisations-Abrechnungssysteme aufzubauen.
 
 ## Container in extremem Umfang und chinesische Wortsegmentierung
 
-- Container-Speicher im Hunderte-Millionen-Bereich: Hash-, Set-, ZSet-, List-, Stream- und Bitmap-Container in Valkey (Redis) werden in versionierte Unterschlüssel aufgeteilt und in TiKV gespeichert. Große Container werden durch Versionswechsel in Kombination mit asynchroner Hintergrundbereinigung gelöscht, während das Aufwecken blockierter Warteschlangen durch Änderungsströme und Kern-zu-Kern-Benachrichtigungen angesteuert wird.
+- Container-Speicherverwaltung im Bereich von Hunderten Millionen: Hash-, Set-, ZSet-, List-, Stream- und Bitmap-Container in Valkey (Redis) werden in versionierte Subkeys zerlegt und im Key-Value-Speicher abgelegt. Große Container werden über Versionsumschaltung kombiniert mit asynchroner Hintergrundbereinigung gelöscht; das Aufwecken blockierender Queues erfolgt durch Änderungsströme und Kern-zu-Kern-Benachrichtigungen.
 - Chinesische Wortsegmentierung und Volltextsuche: Sowohl die SQL-Volltextsuche als auch Valkey Search verwenden [mcut](https://crates.io/crates/mcut) für die chinesische Wortsegmentierung und [lexf](https://crates.io/crates/lexf) für die Wortformnormalisierung zum Aufbau invertierter Indizes.
 
 ## Roadmap: MariaDB und Oracle
@@ -63,33 +61,31 @@ Um sie wieder zu aktivieren, müssen zunächst die P0/P1-Backlog-Aufgaben für P
 
 ## Modulstruktur
 
-| Verzeichnis | Aufgabe |
-| --- | --- |
-| `core/` | Protokollunabhängige Typen, Frame-Kodierung/-Dekodierung, arithmetische Kodierung, Tupelserialisierung, Volltext-Infrastruktur und vektorisierte Ausdrucksauswertung |
-| `net/` | Protokollübergreifend gemeinsame Netzwerkprimitive und Listener-Assemblierung |
-| `kv/` | TiKV-gRPC-Transportschicht, Coprocessoren, Flusskontrolle, Keyspace-Handles und Transaktionskoordination |
-| `engine/` | Katalogmetadaten, AutoID, Indizes, Transaktionsspeicher, Online-DDL, Partitionierung, Volltextsuche, Organisationskatalog, Nutzungsmessung und Änderungserfassung |
-| `sql/` | SQL-Dialekte, Zwischendarstellung, Planoptimierung, Executor, virtuelle Maschine und Trigger |
-| `db/pg/` | PostgreSQL-Protokoll, Parsing, Bindung, Netzwerkzugriff, Engine, Systemansichten und logische Replikation |
-| `db/valkey/` | Valkey-Protokoll, Speicherung, Server, Replikation, Warteschlangen, Lua, JSON und Suche |
-| `db/mariadb/`、`db/oracle/` | MariaDB- und Oracle-Protokolle sowie deren Implementierungen in der Roadmap |
-| `plugin/` | Eingebaute Erweiterungs-Plugins und PG-C-ABI-kompatible Adapter |
-| `app/` | Eingebettete Laufzeitumgebung, Service-Daemons, Verwaltungsinterface und Kommandozeilen-Tools |
-| `dev/` | Test-Stubs und Entwicklungs-Hilfslaufzeitumgebung |
-| `tests/` | Testfälle für die zentrale Kompatibilitätsbewertung und End-to-End-Validierung |
+- `core/`: Protokollunabhängige Basistypen, arithmetische Kodierung, Tupelserialisierung, Volltext-Basismodule und vektorisierte Auswertung von Ausdrücken.
+- `net/`: Gemeinsame Netzwerkprimitives und Listener-Einrichtung über Protokolle hinweg.
+- `kv/`: Einheitliche Speicher-Schnittstelle (`spi`), kompakte Formate, lokale LSM-Engine, MVCC-Transaktionen, Sharding-Router, RPC und asynchrone Komprimierung.
+- `engine/`: Katalog-Metadaten, AutoID, Indizes, transaktionaler Speicher, Online-DDL, Partitionierung, Volltextsuche, Organisationskatalog, Nutzungsabrechnung und Change-Data-Capture.
+- `sql/`: SQL-Dialekte, Zwischenrepräsentation, Query-Plan-Optimierung, Executor, virtuelle Maschine und Trigger.
+- `db/pg/`: PostgreSQL-Protokoll, Parser, Binding, Netzwerkzugriff, Engine, System-Views und logische Replikation.
+- `db/valkey/`: Valkey-Protokoll, Storage, Server, Replikation, Queues, Lua, JSON und Suche.
+- `db/mariadb/`, `db/oracle/`: MariaDB- und Oracle-Protokolle sowie -Implementierungen (Roadmap).
+- `plugin/`: Eingebaute Erweiterungs-Plugins und PG-C-ABI-kompatible Adapter.
+- `app/`: Eingebettete Runtime, Service-Daemon, Verwaltungs-API und Befehlszeilentools.
+- `dev/`: Testdoubles und Entwickler-Runtime.
+- `tests/`: Testfälle für Kernkompatibilitätsbewertung und End-to-End-Verifizierung.
 
 ## Schneller Einstieg mit Containern
 
-Klonen Sie das eigenständige [AnyDB-Container-Deploy-Repository](https://github.com/anydb-run/docker), um mit einem Klick einen Demo-Cluster oder eine lokale Entwicklungsumgebung mit integrierter Konsole zu starten:
+Klonen Sie das eigenständige [AnyDB-Container-Deployment-Repository](https://github.com/anydb-run/docker), um mit einem Klick eine lokale Single-Node- oder Embedded-Console-Entwicklungsumgebung zu starten:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimaler Kerncluster (Daten werden in ./data/pd und ./data/tikv persistent gespeichert)
+# Minimale Single-Node-Dienstkonfiguration (Daten werden unter ./data/anydb persistiert)
 ./up.js
 
-# Alternativ kann mit einem Klick eine lokale Entwicklungsumgebung gestartet werden, die pgAdmin 4 und phpMyAdmin ohne Passwort enthält
+# Oder starten Sie eine One-Click-lokale Entwicklungsumgebung, die passwortlose pgAdmin 4-, phpMyAdmin- und DbGate-Konsolen enthält
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: Der für alle Engines gemeinsame Präfix des API-v2-Keyspaces.
-- `node_id`: Die global eindeutige Kennung des Rechenknotens.
-- `auto_create_keyspace`: Gibt an, ob ein Keyspace bei Nichtvorhandensein automatisch durch PD erstellt werden soll.
+- `keyspace_prefix`: Gemeinsames Key-Space-Präfix für alle Engines.
+- `node_id`: Global eindeutige Node-Nummer.
+- `auto_create_keyspace`: Legt fest, ob der Key-Space automatisch erstellt wird, falls er nicht existiert.
 - `worker_core_cnt`: Anzahl der Worker-Kerne. Das System weist automatisch einen zusätzlichen Infrastruktur-Kern für CDC und GC zu.
 - `admin_listen`: Die Listener-Adresse für das Verwaltungsinterface und die Überwachungsmetriken.
 - `default_org_timeout`: Die Standard-Timeout-Vorlage für neu erstellte Organisationen, angegeben in Millisekunden (`0` bedeutet unbegrenzt).
 - `tls_mode`: Der Modus für die Transportsicherheit; unterstützt `disabled`, `allow` und `require`. Die beiden letzteren erfordern die gleichzeitige Konfiguration von `tls_cert` und `tls_key`.
 - `pg`, `mariadb`, `oracle`, `valkey`: Unabhängige Konfigurationsabschnitte für jede Engine. `enabled` steuert, ob der Listener aktiviert ist, während `plain_listen` die Klartext-Listener-Adresse konfiguriert.
 - `valkey.inline_value_max_byte`: Die maximale Größe für inline gespeicherte Werte; Werte darüber werden in Blockpfade ausgelagert.
-- `tikv.pd_endpoint_li`: Eine durch Kommata getrennte Liste der PD-Knotenadressen.
 
 ## Vorab-Kompilierung, Veröffentlichung und plattformübergreifende Erstellung
 

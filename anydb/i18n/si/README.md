@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/si/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/si/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/si/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/si/mobile.24.svg" width="100%" alt="ඉස්කුරු කරන්න AnyDB බහු-ප්‍රෝටෝකෝල් ව්‍යාප්තිත දත්ත අගෘහය" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/si/mobile.24.svg" width="100%" alt="AnyDB බහු-ප්‍රොටෝකෝල ව්‍යාප්ත දත්ත සමුදාය අත්හදා බැලීමට ක්ලික් කරන්න" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB යනු Rust භාවිතයෙන් සම්පූර්ණයෙන් ලියන ලද ව්‍යාප්තික බහු-ප්‍රොටෝකෝල දත්ත සමුදායකි. එය [TiKV](https://github.com/tikv/tikv) යතුරු-
+AnyDB යනු Rust භාෂාවෙන් සම්පූර්ණයෙන් ලියන ලද බහු-ප්‍රොටෝකෝල දත්ත සමුදායක් වන අතර, එය ඒකාබද්ධ key-value ගබඩා අතුරුමුහුණතක්, තනි-කෝර් බෙදාගත් lock-free රන්ටයිම් එකක් සහ දේශීය ඉහළ-ඝනත්ව ගබඩා එන්ජිමක් මත පදනම්ව ගොඩනඟා ඇත.
 
-එය විවිධ ප්‍රොටෝකෝල ඒකාබද්ධ ව්‍යාප්තික ගබඩාවක්, බහු-වැඩඉරියව් හා භාවිත මිනුම් පදනමක් යටතේ ඒකාබද්ධ කරන අතර, විවිධ එන්ජින සඳහා වෙන් වෙන් ක්ලස්ටර පවත්වාගෙන යාමට අවශ්‍ය නොවේ. එය සුමට සමතලා පරිමාණනයක් සහාය කරන අතර, කෝටි ගණනක පරිමාණය දක්වා විස්තාරණය විය හැකි අතර මිලියන ගණනක නිෂ්ක්‍රිය සම්බන්ධතා ද හකුළාගත හැකිය.
+එය බහු ප්‍රොටෝකෝල ඒකාබද්ධ ගබඩා එන්ජිමක්, බහු-හිමිකරු සහ භාවිත මිනුම් පදනමක් මත ඒකාබද්ධ කරන බැවින්, වෙනත් එන්ජින සඳහා වෙනම ඉන්ස්ටන්ස් පවත්වාගෙන යාම අවශ්‍ය නොවේ. සුමට ප්‍රසාරණය සහ මිලියන ගණනක් නිෂ්ක්‍රිය සම්බන්ධතා ජල-හිද්මනයෙන් සිරකිරීමට සහාය වේ.
 
 ස්වාධීන ප්‍රධාන දත්ත සමුදායක් ලෙස ක්‍රියා කිරීමට අමතරව, AnyDB වර්තමාන PostgreSQL (PG) හෝ Valkey (Redis) ප්‍රධාන දත්ත සමුදායක පිටපතක් ලෙස සෘජුවම සවි කළ හැකිය; එය දුරස්ථ ආරක්ෂිත පිටපත්, කියවීමට පමණක් වූ විශ්ලේෂණ බර අවතැන් කිරීම සහ අනුක්‍රමික සංක්‍රමණ සඳහා භාවිත කළ හැකිය. MariaDB සහ Oracle සඳහා සමාන හැකියාවන් තවමත් මාර්ග සටහනේ පවතී.
 
 ## ප්‍රොටෝකෝල සහාය
 
-PostgreSQL සහ Valkey පෙරනිමියෙන් සේවා පැත්තේ සක්‍රිය වන අතර, Cargo විශේෂාංග සංඥා මඟින් අවශ්‍යතාව අනුව ඉවත් කළ හැකිය. MariaDB සහ Oracle පෙරනිමි විශේෂාංග කට්ටලයට අයත් නොවන බැවින් ඒවා පැහැදිලිව සක්‍රිය කළ යුතුය. සෑම ප්‍රොටෝකෝලයක්ම වෙන් වෙන් පෝට් එකක් සවන්දර් කරන අතර, සැකසිය හැකි පූර්වපද මඟින් එහි විශේෂ යතුරු අවකාශය වෙන් කරයි; එමඟින් එක් TiKV ක්ලස්ටරයක් කිසිදු අන්තර්හසරයකින් තොරව AnyDB උදාහරණ කිහිපයක් සත්කාරය කළ හැකිය.
+PostgreSQL සහ Valkey සේවා-පැත්තේ ඩිෆෝල්ට්වයෙන් සක්‍රිය වන අතර, Cargo feature flags මඟින් අවශ්‍යතාව අනුව කපා හැරිය හැක. MariaDB සහ Oracle ඩිෆෝල්ට් feature set එකට අයත් නොවන බැවින් ඒවා පැහැදිලිව සක්‍රිය කළ යුතුය. සෑම ප්‍රොටෝකෝලයක්ම වෙනම port එකක් සවන්දර් කරන අතර, key-space prefix මඟින් එහි විශේෂ දත්ත පරාසය වෙන් කරයි. එමඟින් එකම ඉන්ස්ටන්සයක් එකිනෙකට බාධා නොකර වැඩ-ඉඩම් කිහිපයක් සත්කාරය කළ හැක.
 
-| ප්‍රොටෝකෝලය | පෙරනිමි පෝට් | විශේෂාංග සංඥාව | පෙරනිමි තත්ත්වය | අනුකූලතාව සහ පිටපත්කරණ පරාසය |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | සක්‍රියයි | PostgreSQL 19 ප්‍රොටෝකෝලය සහ `pgoutput` මත පදනම් වූ ද්විමාර්ග තාර්කික පිටපත්කරණය |
-| Valkey(Redis) | `6379` | `valkey` | සක්‍රියයි | Valkey 9.2 ප්‍රොටෝකෝලය (පෙරනිමියෙන් RESP2, `HELLO 3` මඟින් RESP3 දක්වා අප්ග්‍රේඩ්), Lua 5.1/ප්‍රමිතීන් (පෙරනිමියෙන් RESP2, `setresp(3)` මඟින් RESP3 සක්‍රිය), සහ `PSYNC2`/AOF පිටපත්කරණය |
-| MariaDB(MySQL) | `3306` | `mariadb` | අක්‍රියයි, මාර්ග සටහනේ පවතී | MariaDB 13.2 ප්‍රොටෝකෝලය සහ ද්විමාර්ග Binlog පිටපත්කරණය |
-| Oracle(IvorySQL) | `1521` | `oracle` | අක්‍රියයි, මාර්ග සටහනේ පවතී | [IvorySQL](https://github.com/IvorySQL/IvorySQL) මත පදනම් වූ අර්ථවිද්‍යාව, TNS ප්‍රොටෝකෝලය සහ තාර්කික වෙනස්කම් ප්‍රවාහය |
+- PostgreSQL (`pg`, ඩිෆෝල්ට්වයෙන් සක්‍රිය, ඩිෆෝල්ට් port `5432`): PostgreSQL 19 ප්‍රොටෝකෝලය සහ `pgoutput` මත පදනම් වූ ද්විමාර්ග තාර්කික පිටපත් කිරීම.
+- Valkey (`valkey`, ඩිෆෝල්ට්වයෙන් සක්‍රිය, ඩිෆෝල්ට් port `6379`): Valkey 9.2 ප්‍රොටෝකෝලය (ඩිෆෝල්ට් RESP2, `HELLO 3` මඟින් RESP3 දක්වා upgrade කළ හැක), Lua 5.1/functions (ඩිෆෝල්ට් RESP2, `setresp(3)` මඟින් RESP3 සක්‍රිය කළ හැක) සහ `PSYNC2`/AOF පිටපත් කිරීම.
+- MariaDB (`mariadb`, ඩිෆෝල්ට්වයෙන් අක්‍රිය, roadmap, ඩිෆෝල්ට් port `3306`): MariaDB 13.2 ප්‍රොටෝකෝලය සහ ද්විමාර්ග Binlog පිටපත් කිරීම.
+- Oracle (`oracle`, ඩිෆෝල්ට්වයෙන් අක්‍රිය, roadmap, ඩිෆෝල්ට් port `1521`): [IvorySQL](https://github.com/IvorySQL/IvorySQL) අර්ථවිද්‍යාව, TNS ප්‍රොටෝකෝලය සහ තාර්කික වෙනස්කම් ප්‍රවාහය.
 
 මූලාශ්‍ර විවෘත යෙදුම් හා කළමනාකරණ මෙවලම්වල ප්‍රධාන කාර්ය ප්‍රවාහ සමඟ අනුකූලතාව ආවරණය කරන අන්ත-අන්ත ප්‍රතිපරීක්ෂණ, [compat](https://atomgit.com/anydb/compat) බලන්න.
 
@@ -34,20 +32,20 @@ PostgreSQL සහ Valkey පෙරනිමියෙන් සේවා පැ�
 
 සෑම ප්‍රොටෝකෝලයකම මුල් පිටපත්කරණ ප්‍රවාහ භාරගැනීමෙන්, AnyDB වර්තමාන ප්‍රධාන දත්ත සමුදාය හෝ යෙදුම් කේතය වෙනස් නොකර පිටපතක් ලෙස දත්ත සමකරණය කළ හැකිය:
 
-- දුරස්ථ විපත්කරණ ආරක්ෂිත පිටපත්: දත්ත කේන්ද්‍ර අතර පිහිටි ඉහළ-පෙළ ප්‍රධාන සමුදායේ වෙනස්කම් සඳහා සාමාජිකත්වය ලබාගෙන, ඒවා එකම TiKV ක්ලස්ටරයකට කේන්ද්‍රගතව ස්ථිරව ගබඩා කිරීම.
+- දුරස්ථ disaster-recovery backup: දත්ත-කේන්ද්‍ර හරහා ඉහළ-පෙළ primary database එකේ වෙනස්කම් subscribe කර, ඒවා ඒකාබද්ධ key-value ගබඩාව තුළ ස්ථිරව ගබඩා කරයි.
 - කියවීමට පමණක් වූ හා වාර්තා බර අවතැන් කිරීම: කියවීමට පමණක් වූ ව්‍යාපාරික ප්‍රශ්න, සංඛ්‍යාන අපනයන සහ ආරක්ෂිත පිටපත් ලබාගැනීම් සැලකිල්ලට ගෙන, මූල ප්‍රධාන සමුදායේ බර අඩු කිරීම.
 - ද්විමාර්ග වෘත්ත ප්‍රතිරෝධය සහ අදියරෙන් අදියරට මාරුවීම: ගනුදෙනු මූලාශ්‍ර හඳුනාගැනීම් භාවිතයෙන් පිටපත්කරණ වෘත්ත වැළැක්වීම, සංක්‍රමණ කාලයේ ද්වි-ලේඛන සංසන්දනය සහ මාරු පරීක්ෂණ සහාය කිරීම.
 
 ## බහු-වාසස්ථාන සහ පාලනය
 
-- සංවිධාන හා දත්ත සමුදා පෘථක්කරණය: `u64` සංවිධාන හඳුනාගැනීම් සහ `u64` දත්ත සමුදා හඳුනාගැනීම් සහාය කිරීම. නිෂ්ක්‍රිය සංවිධාන සඳහා 1 KBක් පමණ දත්තාංග වැය වන අතර, විශේෂ තැන්පත් හෝ හිස් Region වෙන් නොකෙරේ.
+- සංවිධාන සහ database isolation: `u64` සංවිධාන identifier සහ `u64` database identifier සඳහා සහාය වේ. නිෂ්ක්‍රිය සංවිධාන metadata KB 1ක් පමණක් වැය කරන අතර, විශේෂ thread හෝ empty regions වෙන් නොකරයි.
 - සම්බන්ධතා කාලසටහන සහ තත්ත්ව ජලහරණය: [hio](https://crates.io/crates/hio) භාවිතයෙන් සෑම කොරයකටම බැඳීම සහ තාල්ප නොමැති ජාල සිදුවීම් චක්‍ර සාක්ෂාත් කිරීම. නිෂ්ක්‍රිය සම්බන්ධතා තත්ත්වය ජලහරණය කර නැවතුමට තැබිය හැකි බැවින්, මතක පාදක මට්ටම සාධාරණ පරාසයක තබාගත හැකිය.
 - මට්ටම් හතරක කාලසීමා කළමනාකරණය: සංවිධාන, දත්ත සමුදා, පරිශීලක සහ සැසි මට්ටම්වලින් කුඩාම �
 - පරිබාහූ මිනුම සහ වියදම් බෙදාහැරීම: සංවිධාන, දත්ත සමුදාය සහ පරිශීලකයන් අනුව කියවීම්/ලිවීම්, ගණනය කිරීම් සහ ගබඩා පරිබාහූ මිනුම් සැබෑ කාලයේ සංඛ්‍යාගත කර, බහු-සංවිධාන ගාස්තුකරණ පද්ධති ගොඩනැගීමට පහසුකම් සලසයි.
 
 ## අතිවිශාල පරිමාණයේ කොන්ටේනර් සහ චීන වචන විභේදනය
 
-- ශතකෝටි පරිමාණයේ කොන්ටේනර් ගබඩාව: Valkey (Redis) තුළ ඇති Hash, Set, ZSet, List, Stream සහ Bitmap කොන්ටේනර් අනුවාද-සහිත උප-කී ලෙස විභජනය කර TiKV තුළ ගබඩා කෙරේ. විශාල කොන්ටේනර් අනුවාද මාරු කිරීම සහ අසමකාලීන පසුබින පිරිසිදු කිරීම ඒකාබද්ධ කර ඉවත් කෙරෙන අතර, අවහිර කළ පෝලිම් අවදි කිරීම් වෙනස්කම් ප්‍රවාහ සහ න්‍යෂ්ටි-අතර දැනුම්දීම් මඟින් පාලනය කෙරේ.
+- අතීය-පරිමා container storage: Valkey (Redis) තුළ ඇති Hash, Set, ZSet, List, Stream සහ Bitmap containers versioned sub-keys ලෙස split කර key-value ගබඩාවට ගබඩා කෙරේ. විශාල containers version switching සහ async background cleanup ඒකාබද්ධ කර ඉවත් කරන අතර, blocking queue wake-up වෙනස්කම් ප්‍රවාහය සහ inter-core notifications මඟින් drive කරයි.
 - චීන වචන විභේදනය සහ සම්පූර්ණ-පාඨ සෙවීම: SQL සම්පූර්ණ-පාඨ සෙවීම සහ Valkey Search යන දෙකම චීන වචන විභේදනය සඳහා [mcut](https://crates.io/crates/mcut) භාවිත කරන අතර, ඉවෘත්ත දර්ශක ගොඩනැගීම සඳහා [lexf](https://crates.io/crates/lexf) භාවිතයෙන් වචන ආකාර සමානීකරණය කෙරේ.
 
 ## මාර්ග සටහන: MariaDB සහ Oracle
@@ -63,33 +61,31 @@ PostgreSQL සහ Valkey පෙරනිමියෙන් සේවා පැ�
 
 ## මොඩියුල ව්‍යුහය
 
-| නිෂ්කාශනය | වගකීම් |
-| --- | --- |
-| `core/` | ප්‍රොටෝකෝලයෙන් ස්වාධීන වර්ග, ෆ්‍රේම් කේතනය/විකේතනය, අංකගණිත කේතනය, ටපල් අනුක්‍රමණය, සම්පූර්ණ-පාඨ මූලික ව්‍යුහ සහ වෙක්ටරීකරණ ප්‍රකාශන අගය කිරීම |
-| `net/` | ප්‍රොටෝකෝල අතර පොදු ජාල මූලික ක්‍රියා සහ ශ්‍රවක සවි කිරීම |
-| `kv/` | TiKV gRPC ප්‍රවාහන ස්තරය, සහායක ප්‍රොසෙසර, ප්‍රවාහ පාලනය, Keyspace හැන්ඩ්ලර් සහ ගනුදෙනු සමන්වය කිරීම |
-| `engine/` | නිෂ්පාදන පෙට්ටි මෙටාදත්ත, AutoID, දර්ශක, ගනුදෙනු ගබඩාව, ඔන්ලයින DDL, කොටස්, සම්පූර්ණ-පාඨ සෙවීම, සංවිධාන නිෂ්පාදන පෙට්ටි, පරිබාහූ මිනුම සහ වෙනස්කම් සිර කිරීම |
-| `sql/` | SQL උපභාෂා, මධ්‍යස්ථ නිරූපණය, සැලැස්ම් ප්‍රශස්තිකරණය, ක්‍රියාත්මකකරණ යන්ත්‍රය, අතථ්‍ය යන්ත්‍රය සහ ට්‍රිගර් |
-| `db/pg/` | PostgreSQL ප්‍රොටෝකෝලය, විශ්ලේෂණය, බැඳීම, ජාල ප්‍රවේශය, එන්ජිම, පද්ධති දෘශ්‍ය සහ තාර්කික පිටපත් කිරීම |
-| `db/valkey/` | Valkey ප්‍රොටෝකෝලය, ගබඩා, සේවාදායකය, පිටපත් කිරීම, පෝලිම්, Lua, JSON සහ සෙවුම |
-| `db/mariadb/`、`db/oracle/` | මාර්ග සටහනේ MariaDB සහ Oracle ප්‍රොටෝකෝල සහ ක්‍රියාත්මක කිරීම් |
-| `plugin/` | අභ්‍යන්තර විස්තාරණ ප්ලගින සහ PG C ABI අනුකූල අනුවාදකය |
-| `app/` | අන්තර්නිවිෂ්ට ක්‍රියාකාලීන පරිසරය, සේවා ඩේමන්, කළමනාකරණ අතුරුමුහුණත සහ පණිවිඩ පේළි මෙවලම් |
-| `dev/` | පරීක්ෂණ ස්ටබ් සහ සංවර්ධන සහායක ක්‍රියාකාලීන පරිසරය |
-| `tests/` | මූලික අනුකූලතා ඇගයීම් සහ අන්තයෙන්-අන්තයට සත්‍යාපන පරීක්ෂණ අවස්ථා |
+- `core/`: ප්‍රොටෝකෝලයෙන් ස්වාධීන මූලික types, arithmetic encoding, tuple serialization, full-text මූලික ව්‍යුහ සහ vectorized expression evaluation.
+- `net/`: ප්‍රොටෝකෝල හරහා පොදු network primitives සහ listener assembly.
+- `kv/`: ඒකාබද්ධ storage interface (`spi`), compact formats, දේශීය LSM engine, MVCC transactions, sharding/routing, RPC සහ async compression.
+- `engine/`: directory metadata, AutoID, indexes, transaction storage, online DDL, partitioning, full-text search, organization directory, usage metering සහ change capture.
+- `sql/`: SQL dialects, IR (intermediate representation), plan optimization, executor, virtual machine සහ triggers.
+- `db/pg/`: PostgreSQL protocol, parsing, binding, network access, engine, system views සහ logical replication.
+- `db/valkey/`: Valkey protocol, storage, server, replication, queues, Lua, JSON සහ search.
+- `db/mariadb/`, `db/oracle/`: roadmap-හි ඇති MariaDB සහ Oracle protocols සහ implementations.
+- `plugin/`: built-in extension plugins සහ PG C ABI-compatible adapters.
+- `app/`: embedded runtime, service daemon, management interface සහ command-line tools.
+- `dev/`: test stubs සහ development helper runtime.
+- `tests/`: core compatibility evaluation සහ end-to-end verification test cases.
 
 ## කොන්ටේනර් භාවිතයෙන් ඉක්මන් ආරම්භය
 
-ස්වාධීන [AnyDB කොන්ටේනර් ප්‍රකාශන භාණ්ඩාගාරය](https://github.com/anydb-run/docker) ක්ලෝන් කළ විට, ප්‍රදර්ශන ක්ලස්ටරයක් හෝ අභ්‍යන්තර පාලන පුවරුවක් සහිත ප්‍රාදේශීය සංවර්ධන පරිසරයක් එක් ක්ලික් එකකින් ආරම්භ කළ හැකිය:
+[AnyDB container deployment repo](https://github.com/anydb-run/docker) එකෙන් ස්වාධීන clone ගෙන, single-click වලින් local single-node හෝ built-in console සහිත dev environment එකක් start කළ හැක:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# අවම මූලික ක්ලස්ටරය (දත්ත ස්ථිර ගබඩා ./data/pd සහ ./data/tikv වෙත මවුන්ට් කර ඇත)
+# අවම තනි-නෝඩ් සේවාව (දත්ත ස්ථිරව ./data/anydb වෙත mount කෙරේ)
 ./up.js
 
-# නැතහොත් එක් ක්ලික් ප්‍රාදේශීය සංවර්ධන පරිසරයෙන් ආරම්භ කරන්න; මෙයට රහස්පදයක් අවශ්‍ය නොවන pgAdmin 4 සහ phpMyAdmin පාලන පුවරු ඇතුළත් වේ
+# නැතහොත් password-free pgAdmin 4, phpMyAdmin සහ DbGate console ඇතුළත් one-click local dev environment මඟින් start කරන්න
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: සියලුම එන්ජින් සඳහා පොදු API v2 යතුරු අවකාශ පෙරපදය.
-- `node_id`: සමස්ත පද්ධතියේ අනන්‍ය ගණනය කිරීමේ නෝඩ් අංකය.
-- `auto_create_keyspace`: යතුරු අවකාශය නොපවතින විට PD හරහා එය ස්වයංක්‍රීයව නිර්මාණය කළ යුතු ද යන්න.
+- `keyspace_prefix`: සෑම engine එකක්ම share කරන key-space prefix.
+- `node_id`: globally unique node අංකය.
+- `auto_create_keyspace`: key-space නොපවතී නම් එය auto-create කළ යුතුද යන්න.
 - `worker_core_cnt`: ක්‍රියාකාරී කෝර් සංඛ්‍යාව. පද්ධතිය CDC සහ GC සඳහා අමතර යටිතල පහසුකම් කෝරයක් ස්වයංක්‍රීයව වෙන් කරයි.
 - `admin_listen`: කළමනාකරණ අතුරුමුහුණත සහ නිරීක්ෂණ මිනුම් සඳහා සවන් දෙනා ලිපිනය.
 - `default_org_timeout`: නව සංවිධානයක් සඳහා ඉතිරි වේලාවේ උදාහරණය; ඒකකය මිලිතත්පර වේ (`0` යනු සීමාවක් නොමැති බවයි).
 - `tls_mode`: ප්‍රවාහන ආරක්ෂණ ආකෘතිය; `disabled`、`allow` සහ `require` සඳහා සහාය දක්වයි. අවසන් දෙක සඳහා `tls_cert` සහ `tls_key` යන දෙකම වින්‍යාස කළ යුතුය.
 - `pg`、`mariadb`、`oracle`、`valkey`: එන්ජින් සෑම එකක් සඳහාම ස්වාධීන වින්‍යාස කොටසක්; `enabled` සවන් දෙනා සක්‍රීය/අක්‍රීය පාලනය කරන අතර `plain_listen` පැහැදිලි පෙළ සවන් දෙනා ලිපිනය වින්‍යාස කරයි.
 - `valkey.inline_value_max_byte`: අගය අන්තර්ගතව සංරක්ෂණය කළ හැකි උපරිම බයිට් සංඛ්‍යාව; මෙය ඉක්මවූ විට කොටස් මාර්ගයට මාරු වේ.
-- `tikv.pd_endpoint_li`: PD නෝඩ් ලිපිනාලි කොමා විසින් වෙන් කළ ලැයිස්තුව.
 
 ## පූර්ව-සංකේතන නිකුත් කිරීම සහ බහු-ප්ලැට්ෆෝම් ගොඩනැගීම
 

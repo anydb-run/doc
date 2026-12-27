@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/af/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/af/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/af/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/af/mobile.24.svg" width="100%" alt="Klik om AnyDB se multi-protokol gedistribueerde databasis te probeer" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/af/mobile.24.svg" width="100%" alt="Klik om AnyDB se multi-protokol-verspreide databasis te probeer" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB is 'n volledig in Rust ontwikkelde verspreide multi-protokol-databasis. Dit is gebaseer op [TiKV](https://github.com/tikv/tikv) sleutel
+AnyDB is 'n multi-protokol-databasis wat volledig in Rust geskryf is, gebou op 'n eenvormige sleutel-waarde-bergingskoppelvlak, 'n enkelkern-gedeelde sluitelose tydraamwerk en 'n plaaslike hoëdigtheid-bergingsenjin.
 
-Dit integreer verskeie protokole op 'n verenigde verspreide stoor-, multi-tenant- en verbruiksmetingsfundament, sonder om onafhanklike klusters vir verskillende enjins te moet handhaaf. Dit ondersteun gladde horisontale skaling tot op skaal van tientjone miljoene en kan miljoene idle verbindings dra.
+Dit integreer verskeie protokolle op 'n eenvormige bergingsenjin, multi-tenant-basis en verbruiksmeting, sonder dat afsonderlike instansies vir verskillende enjins onderhou hoef te word. Dit ondersteun gladde uitbreiding en dehidrasie en opskorting van miljoene inaktiewe verbindings.
 
 Besoens as 'n onafhanklike primêre databasis, kan AnyDB direk as 'n repliek gemonteer word op 'n bestaande PostgreSQL (PG) of Valkey (Redis) primêre databasis, vir offsite-backup, slegs-lees analise-aflossing en inkrementele migrasie. Gelykwaardige vermoëns vir MariaDB en Oracle is steeds op die roeteplan.
 
 ## Protokolondersteuning
 
-PostgreSQL en Valkey is per verstek op die bedienerkant geaktiveer en kan op eis bygesny word deur Cargo-funksievlagte. MariaDB en Oracle behort nie tot die verstek-funksiestel nie; hulle moet ekspliesie geaktiveer word. Elke protokol luister op 'n onafhanklike port en isoleer sy eie sleutelspasie deur 'n konfigureerbare voorvoegsel, sodat 'n enkele TiKV-kluster verskeie AnyDB-instanties kan gasheer sonder mekaar te belemmer.
+PostgreSQL en Valkey is standaard op die bediener ingeskakel en kan na gelang van behoeftes met Cargo-funksieflae afgesny word. MariaDB en Oracle maak nie deel van die standaardfunksieset uit nie en moet eksplisiet ingeskakel word. Elke protokol luister op 'n onafhanklike poort en isoleer sy eie datagebied deur middel van 'n sleutelruimte-voorsel, sodat dieselfde instansie verskeie werksruimtes kan huisves sonder dat hulle mekaar beïnvloed.
 
-| Protokol | Verstekport | Funksievlag | Verstekstatus | Kompatibiliteit en replikasie-omvang |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Geaktiveer | PostgreSQL 19-protokol en tweerigting logiese replikasie gebaseer op `pgoutput` |
-| Valkey(Redis) | `6379` | `valkey` | Geaktiveer | Valkey 9.2-protokol (per verstek RESP2, opgegradeer na RESP3 deur `HELLO 3`), Lua 5.1/funksies (per verstek RESP2, RESP3 geaktiveer deur `setresp(3)`) en `PSYNC2`/AOF-replikasie |
-| MariaDB(MySQL) | `3306` | `mariadb` | Gedeactiveer, roeteplan | MariaDB 13.2-protokol en tweerigting Binlog-replikasie |
-| Oracle(IvorySQL) | `1521` | `oracle` | Gedeactiveer, roeteplan | Semantiek gebaseer op [IvorySQL](https://github.com/IvorySQL/IvorySQL), TNS-protokol en logiese veranderingstroom |
+- PostgreSQL (`pg`, standaard ingeskakel, standaardpoort `5432`): PostgreSQL 19-protokol en tweerigtings-logiese replikasie gebaseer op `pgoutput`.
+- Valkey (`valkey`, standaard ingeskakel, standaardpoort `6379`): Valkey 9.2-protokol (standaard RESP2, opgegradeer na RESP3 met `HELLO 3`), Lua 5.1/funksies (standaard RESP2, RESP3 ingeskakel met `setresp(3)`) en `PSYNC2`/AOF-replikasie.
+- MariaDB (`mariadb`, standaard gedeaktiveer, op die roete
+- Oracle (`oracle`, standaard afgeskakel, roeteplan, standaardpoort `1521`): gebaseer op die semantiek, TNS-protokol en logiese veranderingsvloei van [IvorySQL](https://github.com/IvorySQL/IvorySQL).
 
 Uiteinde-na-uiteinde regressietesting wat kernwerkstroomkompatibiliteit met oopbronne-toepassings en bestuurstools dek; sien [compat](https://atomgit.com/anydb/compat) vir meer besonderhede.
 
@@ -34,20 +32,20 @@ Uiteinde-na-uiteinde regressietesting wat kernwerkstroomkompatibiliteit met oopb
 
 Deur die inheemse replikasiestrome van elke protokol te absorbeer, kan AnyDB data in repliekmodus sinkroniseer sonder om die bestaande primêre databasis of toepassingskode te wysig:
 
-- Offsite-rampback-up: Abonneer op veranderinge by die stroomop primêre database oor datastamme heen en persist hulle sentraal na dieselfde TiKV-kluster.
+- Afgeleë kalamiteitsherstelpunt: Inteken op veranderings by die stroomop-hoofdatastrook oor datacenters heen en persifiseer hulle in 'n eenvormige sleutel-waarde-berging.
 - Slegs-lees- en beriglaa-afvloeistroom: Hanteer slegs-lees gesigsvrae, statistiese uitvoer en backup-ophaling om die laai op die bronprimêre database te verlig.
 - Tweerigting lusvoorkom en gefaseerde oorhandiging: Maak gebruik van transaksiebronsidentifiseerders om replikasie-lusse te voorkom en ondersteun dubbelskryf-vergelyking en oorhandigings-oefeninge tydens migrasie.
 
 ## Multi-tenant en bestuur
 
-- Organisasie- en databasis-isolering: Ondersteun `u64`-organisasie-identifiseerders en `u64`-databasis-identifiseerders. 'n Idle organisasie verbruik slegs ongeveer 1 KB metadata; geen toegewyde draede of leë Regions word toegewys nie.
+- Organisasie- en databasis-sonderlingmaking: Ondersteun `u64`-organisasie-identifiseerders en `u64`-databasis-identifiseerders. Inaktiewe organisasies verbruik slegs ongeveer 1 KB metadata en kry geen toegewyde draad of leë sone nie.
 - Verbindingsskedulering en toestand-dedehidrasie: Met behulp van [hio](https://crates.io/crates/hio) word per-kern-binding en sluitelose netwerk-gebeurtenislusse gehandhaaf. Idle verbindingsstato's kan gedehidreer en opgesom word om die geheuebasislyn binne redelike grense te hou.
 - Vier-vlak tydelap-bestuur: Die kleinste nie-nul-waarde oor die organisasie-, databasis-, gebruiker- en sessievlakke word as die tydelap-bo-hpergrens gebruik, wat 'n vereinigde beperking op stadige vrae en lang transaksies plaas.
 - Verbruiksmeting en koste-verdeling: Lees/skryf-, berekenings- en stoorverbruik word in regtydstatisiek bygebring per organisasie, databasis en gebruiker, wat die bou van 'n multi-organisasie-betasingsisteemoontlik maak.
 
 ## Ultra-skale konteneiers en Chinese woordsegmentasie
 
-- Honderde miljoen konteneier-stoor: Hash, Set, ZSet, List, Stream en Bitmap-konteneiers in Valkey (Redis) word opgesny in versie-bepaalde sub-sleutels en in TiKV gestoor. Groot konteneiers word deur versieskakeling met asynkrone agtergrond-opruiming verwyder, en blokkerende reeks-ontwaking word deur veranderingstrome en kern-tussen-notifikasie aangedryf.
+- Berghouding op die skaal van honderde miljoene containers: Hash-, Set-, ZSet-, List-, Stream- en Bitmap-containers in Valkey (Redis) word opgesplits in subslute met weergawes en in die sleutel-waarde-berging gestoor. Groot containers word verwyder deur weergaweskakeling gekombineer met asynchrone agtergrondskoonmaak, terwyl die ontwaak van blokkerende rye aangedryf word deur die veranderingsvloei en interkernkennisgewing.
 - Chinese woordsegmentasie en voltekstsoektog: SQL-voltekstsoektog en Valkey Search gebruik albei [mcut](https://crates.io/crates/mcut) vir Chinese woordsegmentasie en [lexf](https://crates.io/crates/lexf) vir woordvorm-normering om omgekeerde indekse op te bou.
 
 ## Roeteplan: MariaDB en Oracle
@@ -63,33 +61,31 @@ Om hulle hervestig te moet, moet die P0/P1 opgesomde take vir PostgreSQL, Valkey
 
 ## Modulêre struktuur
 
-| Gids | Verantwoordelikheid |
-| --- | --- |
-| `core/` | Protokoelonafhanklike tipes, raam-kodeer/ontkodeer, aritiese kodering, touple-serialisering, voltekstfundamente en vektoriseerde uitdrukking-uitwaardering |
-| `net/` | Oor-protokol-gedeelde netwerkprimitiwe en luisterassemblage |
-| `kv/` | TiKV gRPC-oordraglaag, co-processors, strokkontrole, Keyspace-handvatsels en transaksie-koördinasie |
-| `engine/` | Verstek-metadata, AutoID, indekse, transaksie-stoor, aanlyn DDL, partisionering, voltekstsoektog, organisasie-verse, verbruiksmeting en veranderingvang |
-| `sql/` | SQL-dialekte, tussenvoorstelling, planoptimalisering, uitvoerder, virtuele masjien en snellers |
-| `db/pg/` | PostgreSQL-protokol, ontleding, binding, netwerktoegang, enjin, stelsel-uitsigte en logiese replikasie |
-| `db/valkey/` | Valkey-protokol, berging, bediener, replikasie, toue, Lua, JSON en soektogte |
-| `db/mariadb/`、`db/oracle/` | MariaDB- en Oracle-protokolle en -implementasies in die padkaart |
-| `plugin/` | Ingeboude uitbreidingsproppe en PG C ABI-versoenbare aanpassers |
-| `app/` | Ingebedde draaityd, diensdemon, bestuurskoppelvlak en opdragreëlinstrumente |
-| `dev/` | Toetsvervangings en ontwikkelingsondersteunende draaityd |
-| `tests/` | Kernversoenbaarheidsevaluasies en end-tot-end-verifiëringstoetsgevalle |
+- `core/`: Protokol-onafhanklike basistipes, rekenkundige kodering, tuple-serialisering, volledigeteks-basisstrukture en vektorvormige uitdrukkingsevaluering.
+- `net/`: Protokol-oorheuwende netwerkprimitiewe en luisteraar-opbou.
+- `kv/`: Eenvormige bergingskoppelvlak (`spi`), kompakte formaat, plaaslike LSM-enjin, MVCC-transaksies, fragmenteerderoeteplassering, RPC en asynchrone kompressie.
+- `engine/`: Katalogusmetadata, AutoID, indekse, transaksieberging, aanlyn DDL, partisionering, volledigetekssoektog, organisasiekatalogus, verbruiksmetings en veranderingsvangs.
+- `sql/`: SQL-dialekte, tussenvoorstelling, planoptimalisering, uitvoerder, virtuele masjien en snellers.
+- `db/pg/`: PostgreSQL-protokol, ontleding, binding, netwerkkonnekting, enjin, stelselbeskouings en logiese replikasie.
+- `db/valkey/`: Valkey-protokol, berging, bediener, replikasie, rye, Lua, JSON en soektog.
+- `db/mariadb/`, `db/oracle/`: MariaDB- en Oracle-protokolle en -implementerings in die roeteplan.
+- `plugin/`: Ingeboude uitbreidingsplug-ins en PG C ABI-kompatibele aanpassers.
+- `app/`: Ingeboude uitvoertyd, diensdemon, bestuurskoppelvlak en opdragreël-hulpmiddels.
+- `dev/`: Toetsvervangings en ontwikkelingshulp-uitvoertyd.
+- `tests/`: Kernkompatibiliteitsbeoordelings en end-tot-end-verifikasietoetsgevalle.
 
 ## Vinnige begin met houere
 
-Kloon die onafhanklike [AnyDB-houerverspreidingshulpbron](https://github.com/anydb-run/docker) om met een klik 'n demonstrasiekluster of 'n plaaslike ontwikkelingsomgewing met 'n ingeboude beheerkonsole te begin:
+Kloon die onafhanklike [AnyDB-container-uitrol-repositorium](https://github.com/anydb-run/docker) om met een klik 'n plaaslike enkelpunt- of ontwikkelingsomgewing met 'n ingeboude beheerkonsole te begin:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimale kernkluster (data word aanhoudend aan ./data/pd en ./data/tikv gekoppel)
+# Minimum enkelpuntdiens (data word persifiseer deur dit aan ./data/anydb te koppel)
 ./up.js
 
-# Of begin met die eenklik-plaaslike ontwikkelingsomgewing, wat pgAdmin 4 en phpMyAdmin-konsoles sonder wagwoord insluit
+# Of begin dit met 'n eenklik-plaaslike ontwikkelingsomgewing wat pgAdmin 4, phpMyAdmin en DbGate-konsoles sonder wagwoord insluit
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: Die API v2-sleutelruimtevoorvoegsel wat deur alle enjins gedeel word.
-- `node_id`: 'n Globaal unieke identifikasienommer vir die berekeningsknooppunt.
-- `auto_create_keyspace`: Of die sleutelruimte outomaties deur PD geskep word indien dit nie bestaan nie.
+- `keyspace_prefix`: Die sleutelruimte-voorvoegsel wat deur alle enjins gedeel word.
+- `node_id`: 'n Globaal unieke nodusnommer.
+- `auto_create_keyspace`: Of die sleutelruimte outomaties geskep moet word indien dit nie bestaan nie.
 - `worker_core_cnt`: Die aantal werkkerns. Die stelsel sal outomaties 'n ekstra infrastruktuurkern vir CDC en GC toeskryf.
 - `admin_listen`: Die luisteradres vir die bestuurskoppelvlak en moniteringsmetrieke.
 - `default_org_timeout`: Die verstek-oortydsskema vir nuut geskepte organisasies, in millisekondes (`0` beteken geen beperking nie).
 - `tls_mode`: Die oordragveiligheidsmodus; `disabled`, `allow` en `require` word ondersteun. Die laaste twee vereis dat sowel `tls_cert` as `tls_key` gekonfigureer word.
 - `pg`, `mariadb`, `oracle`, `valkey`: Onafhanklike konfigurasieafdelings per enjin; `enabled` beheer die luisterskakelaar, en `plain_listen` konfigureer die klare-tekst-luisteradres.
 - `valkey.inline_value_max_byte`: Die limiet vir inlyn-bergings van waardes; waardes wat hierdie limiet oorskry, word na die geblokkeerde pad verskuif.
-- `tikv.pd_endpoint_li`: 'n Komma-geskeerde lys van PD-knooppuntadresse.
 
 ## Voorgemikte vrystellings en kruisplatformbou
 

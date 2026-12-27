@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ga/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ga/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ga/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ga/mobile.24.svg" width="100%" alt="Cliceáil chun trial a dhéanamh ar eon sonraí scipthe ilghuthúnach AnyDB" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ga/mobile.24.svg" width="100%" alt="Cliceáil chun triail a bhaint as Bunachar Sonra Scaipthe Ilchomharsúid AnyDB" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-Is bunachar sonraí dáilte ilphrotacail é AnyDB a scríobhadh go hiomlán in Rust. Tá sé bunaithe ar eochairí [TiKV](https://github.com/tikv/tikv)
+Is éard is bunachar sonra ilchomharsúide é AnyDB, scríofa go hiomlán i Rust, agus tógtha ar eangach comhordanach stórála eochraeint, ar aonad rith gan ghuaisteach comhroinnte ar chearnóg amháin agus ar inneall stórála dlúis áitiúil.
 
-Cuireann sé ilghné phrótacal le chéile ar bhonn comhchosúil stórála dáilte, ilchónaíochta agus tomhais úsáide, gan gá clústair neamhspleácha a choinneáil do innill éagsúla. Tacaíonn sé le leathnú cothrománach réidh; is féidir é a scálú go dtí scála na gcéadta míle, agus is féidir leis na milliúin nasc fánacha a láimhseáil.
+Téann sí ilchomharsúidí i gcomhlacht le hinneall stórála comhchoiteann, le ilchónaitheoireacht agus le tomhas úsáide, gan gá le heagsamhla neamhspleách a choinneáil do ghnéithe éagsúla. Tacaíonn sí le leathnú glan agus le tarvlíonadh agus cur i gcúinne na míonna ceangal fánacha.
 
 Seachas é a rith mar phríomhbhunachar sonraí neamhspleách, is féidir AnyDB a chur suas go díreach mar chóip le príomhbhunachar PostgreSQL (PG) nó Valkey (Redis) atá ann cheana, chun cúltacaí i bhfad ón áit, díluchtú anailíse léite-amháin agus aistriú inchurtha a dhéanamh. Tá cumais chomhchosúla do MariaDB agus Oracle fós ar an mbealach.
 
 ## Tacaíocht Phrótacal
 
-Tá PostgreSQL agus Valkey cumaithe go réamhshocraithe ar an bhfreastalaí, agus is féidir iad a ghearradh de réir mar is gá trí chomharthaí gné Cargo. Níl MariaDB ná Oracle i measc na ngné chomhchreachta réamhshocraithe, agus caithfear iad a chumasú go sainráite. Éisteacht gach prótacail ar phort neamhspleách, agus scarann réimse roghnach a spás eochair féin, rud a fhágann gur féidir le clústar TiKV amháin ilfhreastalaíocht a dhéanamh ar iarratais AnyDB gan cur isteach ar a chéile.
+PostgreSQL agus Valkey cinnithe ag an bhfreastalaí go hardúil, agus is féidir iad a ghéagú de réir gá le caighdeáin ghnéithe Cargo. Níl MariaDB ná Oracle san eagrasc ghnéithe réamhshocraithe; is gá iad a chur ar shiúl go soiléir. Aclaíonn gach comharsúid port neamhspleách, agus éiríonn a dtionsóil sonraí aithinitheacht trí réamh-eochracha sraith eochracha, ionas go bhféadfaidh eagsamhál amháin gach oideann a óstáil gan tionchar idir a chéile.
 
-| Prótacal | Port réamhshocraithe | Comhartha gné | Stádas réamhshocraithe | Comhoiriúnacht agus raon cóipeála |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Cumaithe | Prótacal PostgreSQL 19 agus cóipeáil loighciúil dhá-threo bhunaithe ar `pgoutput` |
-| Valkey(Redis) | `6379` | `valkey` | Cumaithe | Prótacal Valkey 9.2 (RESP2 mar rogha réamhshocraithe, ardaithe go RESP3 trí `HELLO 3`), Lua 5.1/fheidhmeanna (RESP2 mar rogha réamhshocraithe, RESP3 cumaithe trí `setresp(3)`) agus cóipeáil `PSYNC2`/AOF |
-| MariaDB(MySQL) | `3306` | `mariadb` | Míchumaithe, ar an mbealach | Prótacal MariaDB 13.2 agus cóipeáil dhá-threo Binlog |
-| Oracle(IvorySQL) | `1521` | `oracle` | Míchumaithe, ar an mbealach | Sémantach bunaithe ar [IvorySQL](https://github.com/IvorySQL/IvorySQL), prótacal TNS agus sruth athrúcháin loighciúil |
+- PostgreSQL (`pg`, cinnithe go hardúil, port réamhshocraithe `5432`): Comharsúid PostgreSQL 19 agus athchóipeáil lógach dhéthreosach bunaithe ar `pgoutput`.
+- Valkey (`valkey`, cinnithe go hardúil, port réamhshocraithe `6379`): Comharsúid Valkey 9.2 (réamhshocaithe RESP2, a uasghrádú go RESP3 trí `HELLO 3`), Lua 5.1/fheidhmeanna (réamhshocaithe RESP2, a chur i bhfeidhm RESP3 trí `setresp(3)`) agus athchóipeáil `PSYNC2`/AOF.
+- MariaDB (`mariadb`, réamhshocaithe díobailt, léarscáil beatha, port réamhshocraithe `3306`): Comharsúid MariaDB 13.2 agus athchóipeáil Binlog dhéthreosach.
+- Oracle (`oracle`, réamhshocaithe díobailt, léarscáil beatha, port réamhshocraithe `1521`): Sémasaic bunaithe ar [IvorySQL](https://github.com/IvorySQL/IvorySQL), comharsúid TNS agus sruth athruithe lógacha.
 
 Tástálacha cúlaithe ceann-go-ceann a chumhdaíonn comhoiriúnacht le príomhshruthanna oibre aipeanna foinse oscailte agus uirlisí bainistíochta; féach [compat](https://atomgit.com/anydb/compat) do níos mó.
 
@@ -34,20 +32,20 @@ Tástálacha cúlaithe ceann-go-ceann a chumhdaíonn comhoiriúnacht le príomhs
 
 Trí shruthanna cóipeála dúchasacha gach prótacail a ionghabháil, is féidir le AnyDB sonraí a shioncronú mar chóipeanna gan aon athrú a dhéanamh ar an bpríomhbhunachar nó ar chód an aip atá ann cheana:
 
-- Cúltacaí téarnaimh ó thubaist i bhfad ón áit: sruthaíonn athruithe ó phríomhbhunachar suas thar ionaid sonraí éagsúla, agus stóráiltear iad go heagraithe sa chlustar TiKV céanna.
+- Cóipeáil chosanta ar bharúint i ngeall ar dhífhostú: Earráint ar athruithe príomhaí úpstrim idir dhátheicheadais, agus a bhruiteáil go dtí stóráil eochraeint chomhchoiteann.
 - Díluchtú do ghnó léite-amháin agus tuairiscí: láimhseáil ceisteanna gnó léite-amháin, easpórtáil staitisticí agus tarraingt cúltacaí, chun an ualach ar an bpríomhbhunachar foinse a laghdú.
 - Cosc ar lúba dhá-threo agus aistriú céimnithe: úsáidtear aithintitheoirí foinse trasnaithe chun lúba cóipeála a chosc, agus tacaítear le comparáid dhá-scríobha agus cleachtaí aistrithe le linn an aistrithe.
 
 ## Il-tenantaigh agus Baineasacht
 
-- Sciarraíocht eagraíochta agus bunachar sonraí: tacaítear le haidlontóirí eagraíochta `u64` agus aidlontóirí bunachar sonraí `u64`. Ní chaitheann eagraíocht fánach ach thart ar 1 KB de mheiteashonraí, agus ní dháiltear snáitheanna ná Réigiúin fhalasta uaidhe.
+- Aithinitheacht eagraíochta agus bunachair sonra: Tacaíonn sé le haitheanta `u64` eagraíochta agus aitheanta `u64` bunachair sonra. Úsáidtear thart ar 1 KB mheiteashonra do eagraíochta fánacha, gan teortha nó réigiúin folmha a dhíriú.
 - Sceidealú nasc agus dehidridiú stádais: bainimid úsáid as [hio](https://crates.io/crates/hio) chun nascadh gach croí agus ciorcad imeachtaí líonra gan ghlas a chur ar bun. Is féidir stádas nasc fánach a dhéhidridiú agus a chur ar fionraí chun líne na cuimhne a choinneáil i gcnéas réasúnta.
 - Bainistiú leithscéalta ceithre leibhéal: tógtar an luach is lú neamh-nialasach ó leibhéil an eagraíochta, an bhunachair sonraí, an úsáideora agus an tseisiúin mar uasteorainn leithscéil, agus cuirtear srianta aonfhoirmeacha ar chuardaigh mhall agus ar thrasnithe fada.
 - Tomhas úsáide agus roinnt costais: tomhaistear úsáid léite-scríobhtha, ríomhaireachta agus stórála go réadama de réir eagraíochta, bunachair sonraí agus úsáideora, rud a éascaíonn córas táillí il-eagraíochta a thógáil.
 
 ## Cóimhreasanna ollmhóra agus roinnt fhocal as Cétinéise
 
-- Stóráil chomhréacsanna ar scála na gcéadta milliún: roinntear cóimhreasanna Hash, Set, ZSet, List, Stream agus Bitmap i Valkey (Redis) ina fho-eochracha le leaganacha agus stóráiltear iad in TiKV. Scriostar comhréacsanna móra trí shwitch leagain i gcomhcheangal le glanadh cúlra asionraithe, agus spreagtar cuimil na gciúin blocálta trí shruthanna athrúcháin agus fógraí idir-chroíthe.
+- Stóráil na gcéad mhíonna coimeád: Déanta na comhchodúla Hash, Set, ZSet, List, Stream agus Bitmap in Valkey (Redis) ina heochra fo-labhairte le hionstraidhe agus stáiltear iad sa stóráil eochraeint. Déanfar coimeád mhóra a dhíol trí shuíomh ionstraidh agus glanadh cúinne asinxronach. Driotar déascáil a dhéanamh ar chros-choimeád crosnú agus ar airdeálú idir chearnóga.
 - Roinnt fhocal as Cétinéise agus cuardach iomlán: úsáideann cuardach iomlán SQL agus Valkey Search [mcut](https://crates.io/crates/mcut) chun roinnt fhocal as Cétinéise a dhéanamh, agus [lexf](https://crates.io/crates/lexf) chun foirm fhocal a chaighdeánú chun innéacs inbhéartach a thógáil.
 
 ## Bealach: MariaDB agus Oracle
@@ -63,33 +61,31 @@ Chun iad a athchumasú, caithfear ar dtús na cásanna P0/P1 atá fágtha i gcú
 
 ## Struchtúr Módúil
 
-| Eangaí | Dáil |
-| --- | --- |
-| `core/` | Cineálacha neamhspleácha ó phrótacal, códú/díchódú frámaí, códú uimhríochta, sraitheáil tupaile, struchtúir bhunúsacha cuardaigh iomláine agus luacháil chomhfhreagairtí veicteora |
-| `net/` | Bunphrimití líonra comhroinnte idir phrótacail agus comhtháthú éisteachtaí |
-| `kv/` | Sraith iompair gRPC TiKV, comhphróiseálaithe, rialú tráchta, láimhseálaithe Keyspace agus comhordú trasnithe |
-| `engine/` | Meiteashonraí catalóige, AutoID, innéacsanna, stóráil trasnithe, DDL ar líne, páirteanna, cuardach iomlán, catalóg eagraíochta, tomhas úsáide agus gabháil athrúcháin |
-| `sql/` | dialectaí SQL, ionramh idirmheánach, optamú pleananna, feidhmchláir fheidhmiúcháin, meaisíní fíorúla agus brúiteoirí |
-| `db/pg/` | prótacal PostgreSQL, parsáil, ceangal, rochtain líonra, innill, radhairc chórais agus cóipeáil loighciúil |
-| `db/valkey/` | prótacal Valkey, stóráil, freastalaí, cóipeáil, cainníochtaí, Lua, JSON agus cuardach |
-| `db/mariadb/`、`db/oracle/` | prótacail agus cur chun feidhme MariaDB agus Oracle sa chlar bealaigh |
-| `plugin/` | breiseáin leathnaithe ionsuite agus aiceadaí comhoiriúnacha le PG C ABI |
-| `app/` | rithchomhthéacsanna ionsuite, seirbhísí cúlra, comhéadain bhainistíochta agus uirlisí líne-ordaithe |
-| `dev/` | ionadaithe tástála agus rithchomhthéacsanna cúnta forbartha |
-| `tests/` | cásanna tástála chun comhoiriún
+- `core/`: Cineálacha bunúsacha neamhspleách ar chomharsúid, codáil uimheireachta, sriotalú peoigéid, bunstruchtú uathoibríoch agus meaváil shloinne veactúil.
+- `net/`: Prionsaibhíonna gréasta neamhspleách ar chomharsúid agus comhdhéanamh cluasairí.
+- `kv/`: Eangach stórála comhchoiteann (`spi`), formáidí dlúisa, inneall LSM áitiúil, trasnocht MVCC, rothlú sileálacha, RPC agus comhbhrú asinxronach.
+- `engine/`: Meiteashonraí comhadláir, AutoID, innéacsaí, stóráil trasnocht, DDL ar líne, eangail, cuimsiú uathoibríoch, comhadláir eagraíochta, tomhas úsáide agus gabháil athruithe.
+- `sql/`: Dialectaí SQL, léiriú idirmheánach, optamaithe pleanaí, meastóir, léiritheoir agus troigh.
+- `db/pg/`: Comharsúid PostgreSQL, parsáil, nascadh, rochtainn gréasta, inneall, radhairc córasa agus athchóipeáil lógach.
+- `db/valkey/`: Comharsúid Valkey, stóráil, freastalaí, athchóipeáil, ceo, Lua, JSON agus cuimsiú.
+- `db/mariadb/`, `db/oracle/`: Comharsúidí agus gnéithe MariaDB agus Oracle ar an léarscáil beatha.
+- `plugin/`: Leathnú suíomhach inmharthanta agus oiriúnaitheoir comhoibrithe PG C ABI.
+- `app/`: Riththaim amhaidh, freastalaí seirbhís, comhéagán riaracháin agus uirlis chomharda.
+- `dev/`: Stádaí deartháin agus riththaim cabhrach chun an chosaint a dhéanamh.
+- `tests/`: Cásanna tástála comhsheasmhainteachta croí agus tástálacha deireanacha.
 
 ## Tús tapa le húsáid chonair
 
-Clónaigh an [stór leaganachta suímh chonair AnyDB](https://github.com/anydb-run/docker) neamhspleách; is féidir leat an glúine léirithe nó an timpeallacht fhorbartha áitiúil le consól ionsuite a thosú le haon bhrú:
+Déan an [reicinisí stádán AnyDB amhaidh](https://github.com/anydb-run/docker) a ghreabháil, agus is féidir aon ghléas amháin a chur ar siúl mar ghníomhaireacht amháin nó mar chomhchoigrí thabairte do chomhpháirtíocht:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# An glúine bhunúsach is lú (sonraí buanaithe agus nasctha i ./data/pd agus ./data/tikv)
+# Seirbhís aon-nód ar a laghad (a chothú sa mhéid gurb é ./data/anydb an stóráil)
 ./up.js
 
-# Nó tosaithe trí thimpeallacht fhorbartha áitiúil aon-bhrú, lena n-áirítear consóil pgAdmin 4 agus phpMyAdmin gan focal faire
+# Nó cuir ar siúl aithint thabhairte do chomhpháirtíocht trí ghléas amháin, a bhfuil pgAdmin 4, phpMyAdmin agus DbGate ar an gcónsul saighnigh saighnigh aige
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: réimír spás eochair API v2 a roinntear idir gach innill.
-- `node_id`: uimhir uathúil foriomlán don nód ríofa.
-- `auto_create_keyspace`: an gcruthófar an spás eochair go huathoibríoch trí PD mura bhfuil sé ann.
+- `keyspace_prefix`: Réamh-eochair sraith eochracha a roinntear idir gach inneall.
+- `node_id`: Uimhir nód uathúil go huimhriúil.
+- `auto_create_keyspace`: An bhfuil an tsoth a chruthú go huathoibrigh má níl an tsoth ann.
 - `worker_core_cnt`: líon na gcroí oibre. Cuirfidh an córas croí bonneagair eile ar fáil go huathoibríoch do CDC agus GC.
 - `admin_listen`: seoladh éisteachta an aighnéad bainistíochta agus na mpointí sonraí monatóireachta.
 - `default_org_timeout`: teimpléad tréimhse loingseoireachta réamhshocraithe d'eagraíochtaí nua, i mílseaganda (`0` = gan teorainn).
 - `tls_mode`: mód sábháilteachta iompair; tacaítear le `disabled`, `allow` agus `require`; maidir leis an dá cheann dheireanacha, ní mór `tls_cert` agus `tls_key` a chumrú araon.
 - `pg`, `mariadb`, `oracle`, `valkey`: roinní cumraíochta neamhspleácha do gach innill; rialaíonn `enabled` an fionraíocht éisteachta, agus cumraíonn `plain_listen` an seoladh éisteachta téacs sholáite.
 - `valkey.inline_value_max_byte`: uasteorainn chun luach a stóráil go comhtháite; má sháraítear í, aistrítear chuig cosán bloic.
-- `tikv.pd_endpoint_li`: liosta de sheoltaí nóid PD, scartha le cuibhreanna.
 
 ## Scaoileadh Réamhchompilála agus Tógtha Trasplatfoirm
 

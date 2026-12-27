@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/es/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/es/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/es/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/es/mobile.24.svg" width="100%" alt="Haz clic para probar AnyDB, base de datos distribuida de multiprotocolo" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/es/mobile.24.svg" width="100%" alt="Haz clic para probar AnyDB, la base de datos distribuida multiprotocolo" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB es una base de datos distribuida y multiprotocolo escrita íntegramente en Rust. Se basa en [TiKV](https://github.com/tikv/tikv) y en la clave
+AnyDB es una base de datos multiprotocolo escrita íntegramente en Rust, construida sobre una interfaz unificada de almacenamiento clave-valor, un tiempo de ejecución mononúcleo compartido sin bloqueos y un motor de almacenamiento local de alta densidad.
 
-Integra múltiples protocolos sobre una base unificada de almacenamiento distribuido, multitenencia y medición del consumo, sin necesidad de mantener clústeres independientes para cada motor. Admite un escalado horizontal fluido, puede alcanzar decenas de millones de nodos y gestionar millones de conexiones inactivas.
+Integra múltiples protocolos sobre un motor de almacenamiento unificado, multiinquilino y con medición del uso, sin necesidad de mantener instancias independientes para cada motor. Admite una escalabilidad fluida y la suspensión y deshidratación de millones de conexiones inactivas.
 
 Además de funcionar como base de datos principal independiente, AnyDB puede montarse directamente como réplica de una base de datos principal existente de PostgreSQL (PG) o Valkey (Redis) para realizar copias de seguridad geográficas, descargar cargas de trabajo analíticas de solo lectura y efectuar migraciones incrementales. Las capacidades equivalentes para MariaDB y Oracle todavía están en la hoja de ruta.
 
 ## Soporte de protocolos
 
-PostgreSQL y Valkey están habilitados por defecto en el servidor y pueden personalizarse según las necesidades mediante banderas de características de Cargo. MariaDB y Oracle no forman parte del conjunto de características predeterminado y deben habilitarse explícitamente. Cada protocolo escucha en un puerto independiente y aísla su propio espacio de claves mediante un prefijo configurable, lo que permite que un único clúster de TiKV aloje varias instancias de AnyDB sin interferencias mutuas.
+PostgreSQL y Valkey están habilitados por defecto en el servidor y pueden recortarse a demanda mediante banderas de características de Cargo. MariaDB y Oracle no forman parte del conjunto de características predeterminado y deben activarse explícitamente. Cada protocolo escucha en un puerto independiente y aísla su propio intervalo de datos mediante un prefijo de espacio de claves, lo que permite que una misma instancia aloje varios espacios de trabajo sin interferencias mutuas.
 
-| Protocolo | Puerto predeterminado | Bandera de característica | Estado predeterminado | Compatibilidad y alcance de la replicación |
-| --- | --- | --- | --- | --- |
-| PostgreSQL (PG) | `5432` | `pg` | Habilitado | Protocolo de PostgreSQL 19 y replicación lógica bidireccional basada en `pgoutput` |
-| Valkey (Redis) | `6379` | `valkey` | Habilitado | Protocolo de Valkey 9.2 (RESP2 por defecto, actualizable a RESP3 mediante `HELLO 3`), Lua 5.1/funciones (RESP2 por defecto, RESP3 habilitable mediante `setresp(3)`) y replicación `PSYNC2`/AOF |
-| MariaDB (MySQL) | `3306` | `mariadb` | Deshabilitado, en la hoja de ruta | Protocolo de MariaDB 13.2 y replicación binlog bidireccional |
-| Oracle (IvorySQL) | `1521` | `oracle` | Deshabilitado, en la hoja de ruta | Semántica basada en [IvorySQL](https://github.com/IvorySQL/IvorySQL), protocolo TNS y flujo de cambios lógicos |
+- PostgreSQL (`pg`, habilitado por defecto, puerto predeterminado `5432`): protocolo PostgreSQL 19 y replicación lógica bidireccional basada en `pgoutput`.
+- Valkey (`valkey`, habilitado por defecto, puerto predeterminado `6379`): protocolo Valkey 9.2 (RESP2 por defecto, actualizable a RESP3 mediante `HELLO 3`), Lua 5.1/funciones (RESP2 por defecto, RESP3 activable mediante `setresp(3)`) y replicación `PSYNC2`/AOF.
+- MariaDB (`mariadb`, deshabilitado por defecto, en la hoja de ruta, puerto predeterminado `3306`): protocolo MariaDB 13.2 y replicación Binlog bidireccional.
+- Oracle (`oracle`, deshabilitado por defecto, en la hoja de ruta, puerto predeterminado `1521`): semántica basada en [IvorySQL](https://github.com/IvorySQL/IvorySQL), protocolo TNS y flujo de cambios lógicos.
 
 Pruebas de regresión de extremo a extremo que cubren la compatibilidad con los flujos de trabajo principales de aplicaciones de código abierto y herramientas de gestión; para más información, consulte [compat](https://atomgit.com/anydb/compat).
 
@@ -34,20 +32,20 @@ Pruebas de regresión de extremo a extremo que cubren la compatibilidad con los 
 
 Mediante la ingestión de los flujos de replicación nativos de cada protocolo, AnyDB puede sincronizar datos como réplica sin necesidad de modificar la base de datos principal existente ni el código de las aplicaciones:
 
-- Copias de seguridad para la recuperación ante desastres geográficas: suscríbase a los cambios de una base de datos principal upstream situada en otro centro de datos y persista dichos cambios de forma centralizada en el mismo clúster de TiKV.
+- Copia de seguridad y recuperación ante desastres remota: se suscribe a los cambios de la base de datos maestra upstream entre centros de datos y los persiste en el almacenamiento clave-valor unificado.
 - Desvío de cargas de solo lectura y de generación de informes: gestione las consultas de negocio de solo lectura, las exportaciones estadísticas y las extracciones de copias de seguridad para reducir la carga sobre la base de datos principal de origen.
 - Prevención de bucles de replicación bidireccionales y transiciones por fases: utilice identificadores de origen de transacciones para evitar bucles de replicación y admita la comparación de escrituras duales y los ensayos de transición durante la migración.
 
 ## Multitenant y gobernanza
 
-- Aislamiento de organizaciones y bases de datos: admite identificadores de organización y de base de datos de tipo `u64`. Las organizaciones inactivas solo consumen aproximadamente 1 KB de metadatos y no reciben hilos dedicados ni regiones vacías.
+- Aislamiento de organizaciones y bases de datos: admite identificadores de organización `u64` e identificadores de base de datos `u64`. Las organizaciones inactivas solo consumen alrededor de 1 KB de metadatos y no reciben hilos ni espacios dedicados.
 - Programación de conexiones y deshidratación del estado: aproveche [hio](https://crates.io/crates/hio) para la vinculación por núcleo y un bucle de eventos de red sin bloqueos. El estado de las conexiones inactivas puede deshidratarse y suspenderse para mantener la memoria base dentro de límites razonables.
 - Gestión de tiempos de espera de cuatro niveles: utilice el valor no nulo más pequeño entre los niveles de organización, base de datos, usuario y sesión como límite máximo de tiempo de espera, y aplique restricciones uniformes a las consultas lentas y a las transacciones prolongadas.
 - Medición del consumo y reparto de costes: recopile en tiempo real estadísticas sobre el consumo de lectura, escritura, computación y almacenamiento por organización, base de datos y usuario, lo que facilita la creación de sistemas de facturación multitenencia.
 
 ## Contenedores a gran escala y segmentación de texto chino
 
-- Almacenamiento de cientos de millones de contenedores: los contenedores Hash, Set, ZSet, List, Stream y Bitmap de Valkey (Redis) se dividen en subclaves con versión y se almacenan en TiKV. Los contenedores grandes se eliminan mediante el cambio de versión combinado con una limpieza asíncrona en segundo plano, mientras que la activación de las colas de bloqueo se impulsa mediante flujos de cambios y notificaciones entre núcleos.
+- Almacenamiento de contenedores a escala de cientos de millones: los contenedores Hash, Set, ZSet, List, Stream y Bitmap de Valkey (Redis) se dividen en subclaves con versión y se almacenan en el almacenamiento clave-valor. Los contenedores grandes se eliminan mediante el cambio de versiones combinado con una limpieza asíncrona en segundo plano, mientras que el despertar de las colas de bloqueo se impulsa mediante flujos de cambios y notificaciones entre núcleos.
 - Segmentación de texto chino y búsqueda de texto completo: tanto la búsqueda de texto completo en SQL como Valkey Search utilizan [mcut](https://crates.io/crates/mcut) para segmentar el texto chino y [lexf](https://crates.io/crates/lexf) para normalizar las formas de las palabras y construir índices invertidos.
 
 ## Hoja de ruta: MariaDB y Oracle
@@ -63,33 +61,31 @@ Para volver a habilitarlos, primero es necesario completar las tareas pendientes
 
 ## Estructura de módulos
 
-| Directorio | Responsabilidad |
-| --- | --- |
-| `core/` | Tipos independientes del protocolo, codificación y decodificación de tramas, codificación aritmética, serialización de tuplas, estructuras básicas de búsqueda de texto completo y evaluación vectorizada de expresiones |
-| `net/` | Primitivas de red compartidas entre protocolos y ensamblaje de escuchadores |
-| `kv/` | Capa de transporte gRPC de TiKV, coprocesadores, control de tráfico, manejadores de Keyspace y coordinación de transacciones |
-| `engine/` | Metadatos de directorio, AutoID, índices, almacenamiento de transacciones, DDL en línea, particiones, búsqueda de texto completo, directorios de organización, medición del consumo y captura de cambios |
-| `sql/` | dialectos SQL, representación intermedia, optimización de planes, ejecutor, máquina virtual y disparadores |
-| `db/pg/` | protocolo de PostgreSQL, análisis, vinculación, acceso de red, motor, vistas del sistema y replicación lógica |
-| `db/valkey/` | protocolo de Valkey, almacenamiento, servidor, replicación, colas, Lua, JSON y búsqueda |
-| `db/mariadb/`、`db/oracle/` | protocolos e implementaciones de MariaDB y Oracle incluidos en la hoja de ruta |
-| `plugin/` | complementos de extensión integrados y adaptadores compatibles con la ABI C de PG |
-| `app/` | entorno de ejecución embebido, demonios de servicio, interfaz de administración y herramientas de línea de comandos |
-| `dev/` | sustitutos de prueba y entornos de ejecución auxiliares para desarrollo |
-| `tests/` | casos de prueba para la evaluación de compatibilidad del núcleo y la validación de extremo a extremo |
+- `core/`: tipos básicos independientes del protocolo, codificación aritmética, serialización de tuplas, estructuras básicas de texto completo y evaluación de expresiones vectorizadas.
+- `net/`: primitivas de red compartidas entre protocolos y ensamblaje de escuchadores.
+- `kv/`: interfaz de almacenamiento unificada (`spi`), formato compacto, motor LSM local, transacciones MVCC, enrutamiento por fragmentos, RPC y compresión asíncrona.
+- `engine/`: metadatos de directorio, AutoID, índices, almacenamiento de transacciones, DDL en línea, particiones, búsqueda de texto completo, directorio de organizaciones, medición del uso y captura de cambios.
+- `sql/`: dialectos SQL, representación intermedia, optimización de planes, ejecutor, máquina virtual y disparadores.
+- `db/pg/`: protocolo PostgreSQL, análisis, vinculación, acceso de red, motor, vistas del sistema y replicación lógica.
+- `db/valkey/`: protocolo Valkey, almacenamiento, servidor, replicación, colas, Lua, JSON y búsqueda.
+- `db/mariadb/`, `db/oracle/`: protocolos e implementaciones de MariaDB y Oracle, incluidos en la hoja de ruta.
+- `plugin/`: complementos de extensión integrados y adaptadores compatibles con la ABI de C de PG.
+- `app/`: tiempo de ejecución embebido, demonios de servicio, interfaz de administración y herramientas de línea de comandos.
+- `dev/`: dobles de prueba y tiempo de ejecución de asistencia para el desarrollo.
+- `tests/`: casos de prueba para la evaluación de compatibilidad del núcleo y la validación de extremo a extremo.
 
 ## Inicio rápido con contenedores
 
-Clona el repositorio independiente de [despliegue de contenedores de AnyDB](https://github.com/anydb-run/docker) para iniciar con un solo clic un clúster de demostración o un entorno de desarrollo local con consola integrada:
+Clona el repositorio independiente de [despliegue de contenedores de AnyDB](https://github.com/anydb-run/docker) para iniciar con un solo clic un entorno de desarrollo local de nodo único o con consola integrada:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Clúster mínimo del núcleo (con persistencia de datos montada en ./data/pd y ./data/tikv)
+# Servicio mínimo de nodo único (los datos persistentes se montan en ./data/anydb)
 ./up.js
 
-# O inicia el entorno de desarrollo local con un solo clic, que incluye consolas de pgAdmin 4 y phpMyAdmin sin contraseña
+# O inicia el entorno de desarrollo local con un solo clic, que incluye las consolas pgAdmin 4, phpMyAdmin y DbGate sin contraseña
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: prefijo del espacio de claves de la API v2 compartido por todos los motores.
-- `node_id`: identificador único a nivel global del nodo de computación.
-- `auto_create_keyspace`: indica si se debe crear automáticamente el espacio de claves mediante PD cuando no exista.
+- `keyspace_prefix`: prefijo de espacio de claves compartido por todos los motores.
+- `node_id`: identificador único a nivel global del nodo.
+- `auto_create_keyspace`: indica si se debe crear automáticamente el espacio de claves si no existe.
 - `worker_core_cnt`: número de núcleos de trabajo. El sistema asignará automáticamente un núcleo adicional para infraestructura, destinado a CDC y GC.
 - `admin_listen`: dirección de escucha de la interfaz de administración y las métricas de supervisión.
 - `default_org_timeout`: plantilla de tiempo de espera predeterminada para las organizaciones recién creadas, en milisegundos (`0` indica sin límite).
 - `tls_mode`: modo de seguridad de transporte; admite `disabled`, `allow` y `require`. Los dos últimos requieren configurar simultáneamente `tls_cert` y `tls_key`.
 - `pg`, `mariadb`, `oracle`, `valkey`: secciones de configuración independientes para cada motor. `enabled` controla si se activa la escucha, y `plain_listen` configura la dirección de escucha en texto plano.
 - `valkey.inline_value_max_byte`: límite máximo para almacenar valores de forma incrustada; si se supera, se almacenan en rutas fragmentadas.
-- `tikv.pd_endpoint_li`: lista separada por comas de las direcciones de los nodos de PD.
 
 ## Publicación precompilada y compilación multiplataforma
 

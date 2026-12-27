@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/my/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/my/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/my/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/my/mobile.24.svg" width="100%" alt="နှိပ်၍ AnyDB များမတူ ပရိုတိုကိုယ် ဖြန့်ဝေ ဒေတာဘတ်စ်ကို မြှော်ခန်းကြည့်ပါ" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/my/mobile.24.svg" width="100%" alt="AnyDB မျိုးစုံပရိုတိုက် ဖြန့်ဝေထားသော ဒေတာဘေ့စ်ကို စမ်းသုံးရန် နှိပ်ပါ" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB သည် Rust ဖြင့်အပြည့်အစုံရေးသားထားသော distributed multi-protocol database ဖြစ်သည်။ ၎င်း [TiKV](https://github.com/tikv/tikv) key ကိုအခြေခံ
+AnyDB သည် Rust ဖြင့်သာ ရေးသားထားသော မျိုးစုံပရိုတိုက် ဒေတာဘေ့စ်ဖြစ်ပြီး၊ ပေါင်းစည်း Key-Value Storage Interface၊ Single-Core Shared Lock-Free Runtime နှင့် Local High-Density Storage Engine တို့အပေါ် အခြေခံတည်ဆောက်ထားသည်။
 
-Protocol အမျိုးအစားများကို unified distributed storage၊ multi-tenant နှင့် usage metering အခြေခံပေါ်တွင် ပေါင်းစပ်ထားပြီး engine မတူတူအတွက် သီးသန့် cluster များကို ထိန်းသိမ်းရန် မလိုအပ်ပါ။ Smooth horizontal scaling ကို ပံ့ပိုးပြီး tens of millions အဆင့်အထိ extend နိုင်သလို idle connections တွင်ကိန်းဂဏန်းပေါင်းများစွာကိုလည်း handle နိုင်ပါသည်။
+၎င်းသည် ပရိုတိုက်အမျိုးမျိုးကို Unified Storage Engine၊ Multi-Tenant နှင့် Usage Metering အခြေခံတစ်ခုတည်းအပေါ် ပေါင်းစပ်ထားသဖြင့် Engine တစ်ခုစီအတွက် သီးခြား Instance များကို ထိန်းသိမ်းစရာမလိုပေ။ Smooth Scaling နှင့် Idle Connection သန်းပေါင်းများစွာကို Dehydrate Suspend လုပ်နိုင်စွမ်းကို ပံ့ပိုးသည်။
 
 Standalone primary database အနေဖြင့် လည်ပတ်သည့်အပြင် AnyDB ကို existing PostgreSQL (PG) သို့မဟုတ် Valkey (Redis) primary database များ၏ replica အဖြစ် တိုက်ရိုက် mount လုပ်နိုင်ပြီး remote backup၊ read-only analytics offloading နှင့် incremental migration အတွက် အသုံးပြုနိုင်ပါသည်။ MariaDB နှင့် Oracle ၏ အလားတူ လုပ်ဆောင်ချက်များသည် roadmap တွင် ယခုအခိုက်အရင်း မှာ ရှိနေသေးပါသည်။
 
 ## Protocol Support
 
-PostgreSQL နှင့် Valkey သည် server-side တွင် default ဖြင့် enable ထားပြီး Cargo feature flags ဖင့် လိုအပ်သလို trim လုပ်နိုင်ပါသည်။ MariaDB နှင့် Oracle သည် default feature set တွင် မပါဝင်ဘဲ explicit ဖင့် enable လုပ်ရပါမည်။ Protocol တစ်ခုတစ်ခုသည် independent port တွင် listen လုပ်ပြီး configurable prefix ဖင့် သီးသန့် key space ကို isolate ထားသဖြင့် TiKV cluster တစ်ခုတည်းဖြင့် AnyDB instance များကို host လုပ်နိုင်ပြီး တစ်ခုနှင့်တစ်ခု မတားဆီးပါ။
+PostgreSQL နှင့် Valkey တို့ကို Server-Side တွင် Default Enable လုပ်ထားပြီး Cargo Feature Flag များဖြင့် လိုအပ်သလို ဖြတ်တောက်နိုင်သည်။ MariaDB နှင့် Oracle တို့မှာ Default Feature Set တွင် မပါဝင်သဖြင့် Explicit Enable လုပ်ရမည်။ ပရိုတိုက်တစ်ခုစီသည် သီးခြား Port တစ်ခုစီကို Listen လုပ်ပြီး Key Space Prefix များဖြင့် ၎င်းတို့၏ သီးသန့် Data Region ကို သီးခြားထားသဖြင့် Instance တစ်ခုတည်းတွင် Workspace အများအပြားကို အပြန်အလှန် မထိခိုက်ဘဲ Host လုပ်နိုင်သည်။
 
-| ပရိုတိုကေါ် | ပုံမှန် ပေါ့ | ဂုဏ်သတ္တိလက္ခဏာ | ပုံမှန် အခြေအနေ | အညီအတူကျမှုနှင့် ပွိုင်းဖော်အတွင်းဝန်း |
-| --- | --- | --- | --- | --- |
-| PostgreSQL(PG) | `5432` | `pg` | Enabled | PostgreSQL 19 protocol နှင့် `pgoutput` အခြေခံ bidirectional logical replication |
-| Valkey(Redis) | `6379` | `valkey` | Enabled | Valkey 9.2 protocol (default RESP2၊ `HELLO 3` ဖင့် RESP3 သို့ upgrade)၊ Lua 5.1/functions (default RESP2၊ `setresp(3)` ဖင့် RESP3 enable) နှင့် `PSYNC2`/AOF replication |
-| MariaDB(MySQL) | `3306` | `mariadb` | Disabled, roadmap | MariaDB 13.2 protocol နှင့် bidirectional Binlog replication |
-| Oracle(IvorySQL) | `1521` | `oracle` | Disabled, roadmap | [IvorySQL](https://github.com/IvorySQL/IvorySQL) အခြေခံ semantics, TNS protocol နှင့် logical change stream |
+- PostgreSQL（`pg`၊ Default Enable၊ Default Port `5432`）：PostgreSQL 19 Protocol နှင့် `pgoutput` အပေါ်အခြေခံသော Bidirectional Logical Replication။
+- Valkey（`valkey`၊ Default Enable၊ Default Port `6379`）：Valkey 9.2 Protocol（Default RESP2၊ `HELLO 3` ဖြင့် RESP3 သို့ Upgrade）、Lua 5.1/Function（Default RESP2၊ `setresp(3)` ဖင့် RESP3 Enable）နှင့် `PSYNC2`/AOF Replication။
+- MariaDB（`mariadb`၊ Default Disable၊ Roadmap၊ Default Port `3306`）：MariaDB 13.2 Protocol နှင့် Bidirectional Binlog Replication။
+- Oracle（`oracle`၊ Default Disable၊ Roadmap၊ Default Port `1521`）：[IvorySQL](https://github.com/IvorySQL/IvorySQL) ၏ Semantics၊ TNS Protocol နှင့် Logical Change Stream အပေါ် အခြေခံသည်။
 
 Open-source applications နှင့် management tools ၏ core workflow compatibility ကို ဖုံးကွယ်ထားသော end-to-end regression tests, အသေးစိတ် [compat](https://atomgit.com/anydb/compat) ကို ကြည့်ပါ။
 
@@ -34,20 +32,20 @@ Open-source applications နှင့် management tools ၏ core workflow comp
 
 Protocol တစ်ခုတစ်ခု၏ native replication stream များကို ingest လုပ်ခြင်းဖြင့် AnyDB သည် replica mode ဖင့် data ကို sync လုပ်နိုင်ပြီး existing primary database သို့မဟုတ် application code များကို ပြင်ဆင်ရန် မလိုအပ်ပါ -
 
-- Remote disaster recovery backup - Data center ကွဲကွဲတွင်ရှိသော upstream primary များ၏ changes များကို subscribe လုပ်ပြီး identical TiKV cluster တစ်ခုတည်းတွင် centralized persist လုပ်သည်။
+- Remote Disaster Recovery Backup：Data Center များကို ဖြတ်သန်းသော Upstream Primary Database ၏ Change များကို Subscribe လုပ်ပြီး Unified Key-Value Storage တွင် Persist လုပ်သည်။
 - Read-only နှင့် reporting workload offloading - Read-only business queries၊ statistics export နှင့် backup pulls ကို handle လုပ်ပြီး source primary ၏ load ကို လျှော့လှျော့သည်။
 - Bidirectional loop prevention နှင့် phased cutover - Transaction source identifiers ဖင့် replication loops ကို ရှောင်ကြဉ်ပြီး migration ကြားတွင် dual-write comparison နှင့် cutover drills ကို ပံ့ပိုးသည်။
 
 ## မှူလ်တီနန့်နှင့် အုပ်ချုပ်ရေး
 
-- Organization နှင့် database isolation - `u64` organization identifiers နှင့် `u64` database identifiers များကို support လုပ်သည်။ Idle organizations များသည် metadata 1 KB အနီးစပ်ဝန်းမျှသာ consume လုပ်ပြီး dedicated threads သို့မဟုတ် empty Regions များကို မ assign လုပ်ပါ။
+- Organization နှင့် Database Isolation：`u64` Organization ID နှင့် `u64` Database ID များကို ပံ့ပိုးသည်။ Idle Organization တစ်ခုစီသည် Metadata 1 KB ခန့်သာ သုံးစွဲပြီး Dedicated Thread သို့မဟုတ် Free Area များကို မအပ်ပေးပေ။
 - Connection scheduling နှင့် state dehydration - [hio](https://crates.io/crates/hio) ဖင့် per-core binding နှင့် lock-free network event loop များကို implement လုပ်နိုင်သည်။ Idle connection states များကို dehydrate လုပ်ပြီး suspend လုပ်ကာ memory baseline ကို reasonable range အတွင်း ထိန်းသိမ်းနိုင်သည်။
 - Four-level timeout governance - Organization, database, user နှင့် session layer များထဲမှ အငယ်ဆုံး non-zero value ကို timeout upper bound အဖြစ် take လုပ်ပြီး slow queries နှင့် long transactions တွင် unified constraint များကို apply လုပ်သည်။
 - Usage metering နှင့် cost allocation - Organization, database နှင့် user အလိုက် read/write, compute နှင့် storage usage များကို real-time တွက်ချက်ပြီး multi-organization billing systems များကို build လုပ်ရန် အကူအညီ ပြုလေ့လာသည်။
 
 ## Ultra-large-scale Containers နှင့် Chinese Word Segmentation
 
-- Hundreds of millions scale container storage - Valkey (Redis) တွင်ရှိသော Hash, Set, ZSet, List, Stream နှင့် Bitmap container များကို versioned sub-keys အဖြစ် split လုပ်ပြီး TiKV တွင် store လုပ်သည်။ Large container များကို version switching နှင့် asynchronous background cleanup ကို ပေါင်းစပ်၍ delete လုပ်ပြီး blocking queues ၏ wakeups များကို change streams နှင့် inter-core notifications များဖြင့် drive လုပ်သည်။
+- Hundred-Millions-Level Container Storage：Valkey (Redis) ထဲရှိ Hash၊ Set၊ ZSet၊ List၊ Stream နှင့် Bitmap Container များကို Version ပါသော Sub-Key များအဖြစ် ခွဲထုတ်ပြီး Key-Value Storage ထဲသို့ သိမ်းဆည်းသည်။ Large Container များကို Version Switch နှင့် Async Background Cleanup ပေါင်းစပ်၍ ဖျက်သိမ်းပြီး Blocking Queue များကို Wake Up လုပ်ခြင်းမှာ Change Stream နှင့် Inter-Core Notification တို့ဖြင့် မောင်းနှင်သည်။
 - Chinese word segmentation နှင့် full-text search - SQL full-text search နှင့် Valkey Search သင်တူညီစွာ [mcut](https://crates.io/crates/mcut) ဖင့် Chinese word segmentation ပြုလုပ်ပြီး [lexf](https://crates.io/crates/lexf) ဖင့် word normalization ပြုလုပ်ကာ inverted index များကို build လုပ်သည်။
 
 ## Roadmap - MariaDB နှင့် Oracle
@@ -63,33 +61,31 @@ Protocol တစ်ခုတစ်ခု၏ native replication stream မျာ�
 
 ## Module Structure
 
-| Directory | Responsibility |
-| --- | --- |
-| `core/` | Protocol-agnostic types, frame codecs, arithmetic encoding, tuple serialization, full-text infrastructure နှင့် vectorized expression evaluation |
-| `net/` | Cross-protocol shared network primitives နှင့် listener assembly |
-| `kv/` | TiKV gRPC transport layer, coprocessors, flow control, Keyspace handles နှင့် transaction coordination |
-| `engine/` | Catalog metadata, AutoID, indexes, transactional storage, online DDL, partitioning, full-text search, organization directories, usage metering နှင့် change capture |
-| `sql/` | SQL ဘာသာပြား၊ ကြားခံပြသနည်း၊ plan optimization၊ executor၊ virtual machineနှင့် trigger များ |
-| `db/pg/` | PostgreSQL protocol၊ parser၊ binding၊ network access၊ engine၊ system viewsနှင့် logical replication |
-| `db/valkey/` | Valkey protocol၊ storage၊ server၊ replication၊ queue၊ Lua၊ JSONနှင့် search |
-| `db/mariadb/`၊ `db/oracle/` | Roadmap မှာပါသော MariaDB နှင့် Oracle protocol တို့နှင့် implementation များ |
-| `plugin/` | Built-in extension plugin များနှင့် PG C ABI-compatible adapter |
-| `app/` | Embedded runtime၊ service daemon၊ admin interfaceနှင့် command-line tools |
-| `dev/` | Test stubsနှင့် development support runtime |
-| `tests/` | Core compatibility assessmentနှင့် end-to-end verification test cases |
+- `core/`：Protocol-Independent Basic Types၊ Arithmetic Encoding၊ Tuple Serialization၊ Full-Text Base Structure နှင့် Vectorized Expression Evaluation။
+- `net/`：Protocol အားလုံးတွင် အသုံးပြုသော Network Primitive များနှင့် Listener Assembly။
+- `kv/`：Unified Storage Interface（`spi`）、Compact Format၊ Local LSM Engine၊ MVCC Transaction၊ Sharding Routing၊ RPC နှင့် Async Compression။
+- `engine/`：Directory Metadata၊ AutoID၊ Index၊ Transaction Storage၊ Online DDL၊ Partition၊ Full-Text Search၊ Organization Directory၊ Usage Metering နှင့် Change Capture။
+- `sql/`：SQL Dialect များ၊ Intermediate Representation၊ Plan Optimization၊ Executor၊ Virtual Machine နှင့် Trigger များ။
+- `db/pg/`：PostgreSQL Protocol၊ Parsing၊ Binding၊ Network Access၊ Engine၊ System Views နှင့် Logical Replication။
+- `db/valkey/`：Valkey Protocol၊ Storage၊ Server၊ Replication၊ Queue၊ Lua၊ JSON နှင့် Search။
+- `db/mariadb/`၊ `db/oracle/`：Roadmap တွင်ပါဝင်သော MariaDB နှင့် Oracle Protocol များနှင့် Implementation များ။
+- `plugin/`：Built-in Extension Plugins နှင့် PG C ABI-Compatible Adapters။
+- `app/`：Embedded Runtime၊ Service Daemon၊ Management Interface နှင့် Command-Line Tools။
+- `dev/`：Test Stubs နှင့် Development Helper Runtime။
+- `tests/`：Core Compatibility Assessments နှင့် End-to-End Validation Test Cases။
 
 ## Container သုံးပြီးအမြန်စတင်နည်း
 
-[AnyDB container deployment repository](https://github.com/anydb-run/docker) ကိုသီးသန့် clone လုပ်ပြီး demo cluster သို့မဟုတ် built-in console ပါသော local development environment ကိုတစ်ချက်နဲ့ start လုပ်နိုင်ပါတယ်:
+သီးခြား [AnyDB Container Deployment Repository](https://github.com/anydb-run/docker) ကို Clone လုပ်ခြင်းဖြင့် Local Single-Node သို့မဟုတ် Built-in Console ပါသော Development Environment ကို တစ်ချက်နှိပ်၍ စတင်နိုင်သည်-
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimum core cluster (data persistence ကို ./data/pd နှင့် ./data/tikv တွေမှာ mount လုပ်ထားပါတယ်)
+# အနည်းဆုံး Single-Node Service（ဒေတာ Persistent Mount ကို ./data/anydb သို့ လုပ်ပါ）
 ./up.js
 
-# သို့မဟုတ် password မလိုသော pgAdmin 4 နှင့် phpMyAdmin console ပါဝင်သည့် one-click local development environment ကနေ start လုပ်ပါ
+# သို့မဟုတ် တစ်ချက်နှိပ် Local Development Environment ဖြင့် စတင်နိုင်ပြီး ၎င်းတွင် Password မလိုသော pgAdmin 4၊ phpMyAdmin နှင့် DbGate Console များ ပါဝင်သည်
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix` - Engine အားလုံးအတွက် shared API v2 keyspace prefix။
-- `node_id` - စုစုပေါင်းတစ်ခုတည်းသော compute node နံပါတ်။
-- `auto_create_keyspace` - Keyspace မရှိရင် PD ကနေ auto create လုပ်မလား။
+- `keyspace_prefix`：Engine အားလုံး အတူတကွ အသုံးပြုသော Key Space Prefix။
+- `node_id`：Global တစ်ခုတည်းသော Node ID။
+- `auto_create_keyspace`：Key Space မရှိပါက Auto Create လုပ်မည်/မလုပ်မည်။
 - `worker_core_cnt` - Worker core count။ System က CDC နှင့် GC အတွက် infrastructure core တစ်ခုကို automatically extra allocate လုပ်ပါတယ်။
 - `admin_listen` - Admin interface နှင့် monitoring metrics အတွက် listen address။
 - `default_org_timeout` - အသစ် create လုပ်တဲ့ organization အတွက် default timeout template၊ millisecond ယူနစ်နဲ့ (`0` မှာ unlimited ဆိုလိုတာ)။
 - `tls_mode` - Transport security mode; `disabled`၊ `allow`၊ `require` များကို support လုပ်ပြီး နောက်နှစ်ခုအတွက် `tls_cert` နှင့် `tls_key` တွေကိုလည်း config လုပ်ထားဖို့လိုပါတယ်။
 - `pg`၊ `mariadb`၊ `oracle`၊ `valkey` - Engine တစ်ခုချင်းစီအတွက် independent configuration section၊ `enabled` က listen switch ကို control လုပ်ပြီး `plain_listen` က plaintext listen address ကို config လုပ်ပါတယ်။
 - `valkey.inline_value_max_byte` - Value inline storage limit၊ limit ကျော်ရင် chunked path ကိုသွားပါတယ်။
-- `tikv.pd_endpoint_li` - PD node address များကို comma နဲ့ခွဲထားသော list။
 
 ## ကြိုတင်ဖြန့်ချိမှုနှင့် ပလက်ဖောင်းစုံ တည်ဆောက်မှု
 

@@ -4,29 +4,27 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/hu/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/hu/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/hu/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/hu/mobile.24.svg" width="100%" alt="Kattints, hogy kipróbáld az AnyDB többprotokolos elosztított adatbázist" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/hu/mobile.24.svg" width="100%" alt="Kattintson az AnyDB többprotokollú, elosztott adatbázis kipróbálásához" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-Az AnyDB egy teljesen Rustban írt, elosztott, több protokolt támogató adatbázis. A(z) [TiKV](https://github.com/tikv/tikv) kulcs
+Az AnyDB egy teljesen Rust nyelven írt többprotokollú adatbázis, amely egységes kulcs-érték tárolási interfészen, egymagos megosztott zárolásmentes futtatókörnyezeten és helyi nagy sűrűségű tárolómotoron alapul.
 
-Egyesíti a különböző protokollokat egységes elosztott tárolási, több bérlős és használatmérési alaprendszeren, így nem szükséges különálló klaszterek üzemeltetése motoronként. Sima vízszintes skálázást támogat, tízmilliók nagyságrendjéig méretezhető, és több millió inaktív kapcsolatot is képes kiszolgálni.
+Több protokollt integrál egy egységes tárolómotorba, valamint többbérlős és felhasználásmérő alrendszerbe, így nem kell külön példányokat fenntartani az egyes motorokhoz. Sima skálázást és többmillió inaktív kapcsolat kiszáradásos felfüggesztését támogatja.
 
 Független fő adatbázisként üzemeltetés mellett az AnyDB közvetlenül csatolható meglévő PostgreSQL (PG) vagy Valkey (Redis) fő adatbázis másolataként távoli mentéshez, csak olvasható elemzési terhelés átvételére és inkrementális migrációra. A MariaDB és Oracle megfelelő képességei még az útirvason vannak.
 
 ## Protokoltámogatás
 
-A PostgreSQL és a Valkey alapértelmezés szerint engedélyezve van a szerver oldalon, Cargo feature-jelekkel igény szerint testreszabható. A MariaDB és Oracle nem része az alapértelmezett feature-halmaznak, explicit engedélyezés szükséges. Minden protokoll saját portot figyel, és konfigurálható előtaggal szegregálja a saját kulcsterületét, így egyetlen TiKV klaszter több AnyDB példányt is zavarmentesen képes üzemeltetni.
+A PostgreSQL és a Valkey alapértelmezés szerint engedélyezve van a szerveroldalon, és Cargo-funkciók címkéivel igény szerint karcsúsíthatók. A MariaDB és az Oracle nem része az alapértelmezett funkciókészletnek, ezért kifejezetten engedélyezni kell őket. Minden protokoll külön portot figyel, és kulcsrésprefix segítségével elkülöníti a saját adathalmazát, így ugyanazon példányon több, egymást nem zavaró munkaterület is futtatható.
 
-| Protokoll | Alapértelmezett port | Feature-jel | Alapértelmezett állapot | Kompatibilitás és replikáció határa |
-| --- | --- | --- | --- | --- |
-| PostgreSQL (PG) | `5432` | `pg` | Engedélyezve | PostgreSQL 19 protokoll és `pgoutput`-on alapuló kétfelé logikai replikáció |
-| Valkey (Redis) | `6379` | `valkey` | Engedélyezve | Valkey 9.2 protokoll (alapértelmezett RESP2, `HELLO 3`-mal RESP3-ra váltható), Lua 5.1/függvény (alapértelmezett RESP2, `setresp(3)`-mal RESP3 engedélyezhető) és `PSYNC2`/AOF replikáció |
-| MariaDB (MySQL) | `3306` | `mariadb` | Letiltva, útirvason | MariaDB 13.2 protokoll és kétfelé Binlog-replikáció |
-| Oracle (IvorySQL) | `1521` | `oracle` | Letiltva, útirvason | [IvorySQL](https://github.com/IvorySQL/IvorySQL)-on alapuló szemantika, TNS-protokoll és logikai módosítási áram |
+- PostgreSQL (`pg`, alapértelmezés szerint engedélyezve, alapport: `5432`): PostgreSQL 19 protokoll, valamint kétirányú logikai replikáció a `pgoutput` segítségével.
+- Valkey (`valkey`, alapértelmezés szerint engedélyezve, alapértelmezett port: `6379`): Valkey 9.2 protokoll (alapértelmezett RESP2, `HELLO 3` paranccsal RESP3-ra frissíthető), Lua 5.1/függvények (alapértelmezett RESP2, `setresp(3)` paranccsal RESP3 engedélyezhető) és `PSYNC2`/AOF replikáció.
+- MariaDB (`mariadb`, alapértelmezés szerint letiltva, útiterv, alapértelmezett port: `3306`): MariaDB 13.2 protokoll és kétirányú Binlog-replikáció.
+- Oracle (`oracle`, alapértelmezés szerint letiltva, útiterv, alapértelmezett port: `1521`): [IvorySQL](https://github.com/IvorySQL/IvorySQL) alapú szemantika, TNS-protokoll és logikai változási folyamat.
 
 A nyílt forráskódú alkalmazások és kezelőeszközök alapvető munkafolyamataival való kompatibilitást fedő végpont-tesztek, lásd: [compat](https://atomgit.com/anydb/compat).
 
@@ -34,20 +32,20 @@ A nyílt forráskódú alkalmazások és kezelőeszközök alapvető munkafolyam
 
 A különböző protokollok natív replikációs áramainak beolvasásával az AnyDB másolatként szinkronizálhatja az adatokat anélkül, hogy a meglévő fő adatbázist vagy az alkalmazáskódot módosítaná:
 
-- Távoli katasztrófakorlátos mentés: Feliratkozás a távoli adatközpontban lévő upstream fő adatbázis módosításaira, és azok központi perzisztálása ugyanabba a TiKV klaszterbe.
+- Távolsági katasztrófavédelmi mentés: Felsőbbrendű, adatközpontokon átívelő master adatbázis változásainak előfizetése és azok tartós mentése egy egységes kulcs-érték tárolóba.
 - Csak olvasható és jelentéskészítő terhelés átvétele: Csak olvasható üzleti lekérdezések, statisztikai exportok és mentéshozzáférések feldolgozása a forrás fő adatbázis terhelésének csökkentése érdekében.
 - Kétfelé hurokmegelőzés és fokozatos átállás: Tranzakciós forrás-azonosítók használata a replikációs hurokok megakadályozására, dual-write összehasonlítás és átállási gyakorlat támogatása migráció során.
 
 ## Több tenansz és governance
 
-- Szervezeti és adatbázis-szegregáció: `u64` szervezeti azonosítók és `u64` adatbázis-azonosítók támogatása. Az inaktív szervezetek csak kb. 1 KB metaadatot használnak, nem kapnak dedikált szálakat vagy üres Regiókat.
+- Szervezeti és adatbázis-elválasztás: `u64` szervezeti azonosítókat és `u64` adatbázis-azonosítókat támogat. A tevékenytelen szervezetek mindössze körülbelül 1 KB metaadatot fogyasztanak, nem kapnak dedikált szálat vagy üres területet.
 - Kapcsolat-ütemezés és állapot-dehidratáció: A [hio](https://crates.io/crates/hio) segítségével magonkénti kötés és zármentes hálózati eseménykezelő. Az inaktív kapcsolatok állapota dehidratálható és felfüggeszthető, hogy a memória-alapvonalat kontrollálható szinten tartsák.
 - Négy szintű időtúllépés-kezelés: A szervezeti, adatbázis, felhasználói és munkameneti szintek közül a legkisebb nem nulla érték határozza meg az időtúllépés felső korlátját, egységes korlátot szabva a lassú lekérdezésekre és hosszú tranzakciókra.
 - Használatmérés és költségelosztás: Szervezeten, adatbázison és felhasználósonként valós idejű olvasás-írás, számítási és tárolási használat nyomon követése, több szervezetre vonatkozó számlázási rendszerek megépítéséhez.
 
 ## Nagyméretű konténerek és kínai szótagolás
 
-- Százezermilliók nagyságrendjének konténertárolás: A Valkey (Redis) Hash, Set, ZSet, List, Stream és Bitmap konténereit verziózott alkulcsokként szétválasztja és a TiKV-ba helyezi. A nagy konténerek verzióváltással és aszinkron háttér-takarítással törlődnek, míg a blokkolós sorok ébresztését a módosítási áram és a magok közti értesítések hajtják.
+- Százmillió nagyságrendű konténer-tárolás: A Valkey (Redis) Hash, Set, ZSet, List, Stream és Bitmap konténerei verzióval ellátott alkulcsokra bontva kerülnek a kulcs-érték tárolóba. A nagy konténerek törlése verzióváltással és aszinkron háttérbeli tisztítással történik, a blokkoló sorok ébresztését pedig a változási folyamat és a magok közti értesítések hajtják végre.
 - Kínai szótagolás és teljesszöveges keresés: Az SQL teljesszöveges keresés és a Valkey Search egyaránt a [mcut](https://crates.io/crates/mcut)-t használja kínai szótagolásra, és a [lexf](https://crates.io/crates/lexf)-t szói normalizálásra a fordított indexek építéséhez.
 
 ## Útirva: MariaDB és Oracle
@@ -63,33 +61,31 @@ Ez a fázis felhasználói kiszállítási határa a PostgreSQL, a Valkey és a 
 
 ## Modulstruktúra
 
-| Könyvtár | Feladat |
-| --- | --- |
-| `core/` | Protokollfüggetlen típusok, keret-kódolás/dekódolás, aritmetikus kódolás, tuple-szerializálás, teljesszöveges alapszerkezet és vektoros kifejezéskiszámítás |
-| `net/` | Több protokollt átfogó hálózati primitívek és listener-szerelés |
-| `kv/` | TiKV gRPC-transzportszint, coprocessorok, sávszabályozás, Keyspace-kezelők és tranzakció-koordinálás |
-| `engine/` | Katalógus-metaadatok, AutoID, indexek, tranzakciós tárolás, online DDL, partíciók, teljesszöveges keresés, szervezeti katalógus, használatmérés és módosításfogás (change capture) |
-| `sql/` | SQL-dialektusok, köztes reprezentáció, tervek optimalizálása, végrehajtó, virtuális gép és triggerek |
-| `db/pg/` | PostgreSQL-protokoll, elemzés, lekötés, hálózati hozzáférés, motor, rendszeres nézetek és logikai replikáció |
-| `db/valkey/` | Valkey-protokoll, tárolás, szerver, replikáció, sorok, Lua, JSON és keresés |
-| `db/mariadb/`、`db/oracle/` | A MariaDB- és Oracle-protokollok, valamint megvalósításaik az útitervben |
-| `plugin/` | Beépített bővítmények és PG C ABI-kompatibilis adapterek |
-| `app/` | Beágyazott futtatókörnyezet, szolgáltatási démonok, kezelőfelületek és parancssori eszközök |
-| `dev/` | Tesztdobok és fejlesztési segédfuttatókörnyezet |
-| `tests/` | Mag kompatibilitási értékelések és végponttól végpontig terjedő validációs tesztesetek |
+- `core/`: Protokollfüggetlen alaptípusok, aritmetikai kódolás, tuple-sorozatosítás, teljes szövegű alapstruktúrák és vektorizált kifejezés-kiértékelés.
+- `net/`: Protokollokon átívelő közös hálózati primitívek és figyelők összeállítása.
+- `kv/`: Egységes tárolási interfész (`spi`), kompakt formátum, helyi LSM-motor, MVCC-transzakciók, shard-alapú útválasztás, RPC és aszinkron tömörítés.
+- `engine/`: Könyvtár-metaadatok, AutoID, indexek, tranzakciós tárolás, online DDL, partíciók, teljes szövegű keresés, szervezeti könyvtárak, felhasználás-mérés és változás-követés.
+- `sql/`: SQL-dialektusok, köztes reprezentáció, lekérdezésterv-optimalizálás, végrehajtó, virtuális gép és triggerek.
+- `db/pg/`: PostgreSQL-protokoll, elemzés, lekötés, hálózati hozzáférés, motor, rendszernézetek és logikai replikáció.
+- `db/valkey/`: Valkey-protokoll, tárolás, szerver, replikáció, sorok, Lua, JSON és keresés.
+- `db/mariadb/`, `db/oracle/`: Az útitervben szereplő MariaDB- és Oracle-protokollok, valamint megvalósításaik.
+- `plugin/`: Be
+- `app/`: beágyazott futtatókörnyezet, szolgáltatási démon, kezelőfelület és parancssori eszközök.
+- `dev/`: teszthelyettesítők és fejlesztési segédfuttatókörnyezet.
+- `tests/`: alapvető kompatibilitás-értékelési és végponttól végpontig terjedő validációs tesztesetek.
 
 ## Gyors kezdés konténerekkel
 
-Klónozza le a [AnyDB konténeres telepítési tárhelyét](https://github.com/anydb-run/docker), és egyetlen paranccsal indíthat el egy bemutatóklasztert vagy beépített kezelőfelülettel rendelkező helyi fejlesztési környezetet:
+Klónozza az [AnyDB konténeres telepítési tárhelyét](https://github.com/anydb-run/docker), és egyetlen kattintással elindíthat egy helyi egycsomópontú vagy beépített konzollal rendelkező fejlesztőkörnyezetet:
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Minimális magklaszter (az adatok tartósan a ./data/pd és a ./data/tikv könyvtárakba vannak rögzítve)
+# Minimális egycsomópontú szolgáltatás (az adatok tartósan a ./data/anydb könyvtárhoz csatolva)
 ./up.js
 
-# Vagy indítsa el az egy kattintással létrehozható helyi fejlesztési környezetet, amely jelszó nélkül elérhető pgAdmin 4- és phpMyAdmin-kezelőfelületet tartalmaz
+# Vagy indítható egyetlen lépésben a helyi fejlesztőkörnyezet, amely jelszómentes pgAdmin 4, phpMyAdmin és DbGate konzolokat tartalmaz
 ./dev.js
 ```
 
@@ -143,20 +139,17 @@ valkey:
   enabled: true
   plain_listen: 127.0.0.1:6379
   inline_value_max_byte: 1024
-tikv:
-  pd_endpoint_li: 127.0.0.1:2379
 ```
 
-- `keyspace_prefix`: az egyes motorok által közösen használt API v2 kulcstér-előtag.
-- `node_id`: a számítási csomópont globálisan egyedi azonosítója.
-- `auto_create_keyspace`: ha a kulcstér nem létezik, automatikusan létrehozza-e a PD.
+- `keyspace_prefix`: az egyes motorok által közösen használt kulcstér-előtag.
+- `node_id`: globálisan egyedi csomópontazonosító.
+- `auto_create_keyspace`: ha a kulcstér nem létezik, automatikusan létrehozható-e.
 - `worker_core_cnt`: a munkaerőmagok száma. A rendszer automatikusan további egy infrastruktúra-magot rendel hozzá a CDC és a GC számára.
 - `admin_listen`: a kezelőfelület és a figyelési metrikák figyelési címe.
 - `default_org_timeout`: az újonnan létrehozott szervezetek alapértelmezett időtúllépési sablonja, millimásodpercben (`0` korlátlan időt jelent).
 - `tls_mode`: a transzportbiztonsági mód; a `disabled`, `allow` és `require` értékek támogatottak, az utóbbi kettőhöz a `tls_cert` és a `tls_key` együttes konfigurálása szükséges.
 - `pg`, `mariadb`, `oracle`, `valkey`: az egyes motorok külön konfigurációs szakaszai; az `enabled` beállítás kapcsolja be vagy ki a figyelést, a `plain_listen` pedig a nem titkosított figyelési címet állítja be.
 - `valkey.inline_value_max_byte`: a beágyazott értékek maximális mérete; ennél nagyobb értékek esetén a rendszer tömbösített útvonalra vált.
-- `tikv.pd_endpoint_li`: a PD-csomópontok címeinek vesszővel elválasztott listája.
 
 ## Előre fordított kiadás és platformon átívelő fordítás
 
