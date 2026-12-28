@@ -4,7 +4,7 @@
 
 ## 按连接控制外键
 
-AnyDB 的 PG 协议连接默认关闭外键检查。下面的连接显式开启检查。
+AnyDB 的 PG 协议连接和 Worker 内置 PG 对象默认都关闭外键检查。通过 PG 协议连接时，可以在连接串中显式开启检查。
 
 ```text
 postgresql://alice@localhost/app?options=-c%20anydb.foreign_key_checks%3Don
@@ -16,7 +16,9 @@ SELECT conname, pg_get_constraintdef(oid)
 FROM pg_constraint WHERE contype = 'f';
 ```
 
-同一数据库可以同时有开启和关闭检查的连接。设置固定在物理连接上。连接池应按设置分池，修改连接串后需要重连。内嵌 SQL 会话沿用开启检查的默认值。原生 PostgreSQL 不提供这个 AnyDB 开关。
+同一数据库可以同时有开启和关闭检查的连接。设置固定在物理连接上。连接池应按设置分池，修改连接串后需要重连。
+
+Worker 通过进程内绑定执行 SQL，不读取连接串。单条语句、批量操作和显式事务共用同一默认值。直接使用 Rust 接口 `SessionHandle::new` 创建的普通嵌入式会话仍默认开启检查。
 
 - 写入子表时，关闭检查允许缺少父记录。开启后按声明校验父键。
 - 更新或删除父键时，关闭检查会跳过反向检查和自动级联。开启后执行声明的限制、级联、置空或设默认值。
