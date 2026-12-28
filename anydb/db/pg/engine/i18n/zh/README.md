@@ -57,6 +57,34 @@ assert_eq!(PgModule::DEFAULT_PORT, 5432);
 
 发布后，已启用登录的所有者可以指定库名连接该库。访问其他数据库需要另行授权。
 
+## 按数据库分配角色
+
+每条授权有独立的 `grant_id`。`resource_id` 为空时表示租户级权限，指定数据库时仅适用于该库。修改登录角色不会合并该用户在不同数据库的授权。
+
+在租户内为每个数据库建立独立的只读组和读写组。`CONNECT` 决定是否允许连接，成员关系中的 `INHERIT` 允许自动继承对象权限，`SET` 允许切换角色。多级关系中，每一步都要允许相应操作。
+
+假设 `blog` 库已有只读组 `blog_read`，登录账号 `bob` 可按以下方式使用它。
+
+```sql
+GRANT CONNECT ON DATABASE blog TO bob;
+GRANT blog_read TO bob WITH INHERIT FALSE, SET TRUE;
+ALTER ROLE bob IN DATABASE blog SET role TO blog_read;
+```
+
+连接 `blog` 时自动切到 `blog_read`。执行 `RESET ROLE` 后恢复登录账号，不能再隐式使用该组的权限。将 `SET` 设为 `FALSE` 会禁止通过这条成员关系切换角色。
+
+账号的 `INHERIT` 属性只为新成员关系提供默认值。修改已有授权时，未指定的选项保持原值。`WITH ADMIN OPTION` 尚不支持。
+
+AnyDB 新建数据库默认不向 `PUBLIC` 授予 `CONNECT` 或 `TEMPORARY`。读写组需要创建临时表时，显式执行 `GRANT TEMPORARY ON DATABASE blog TO blog_write`。
+
+撤销 `blog` 的访问时，删除组成员关系、连接权限和该库的默认角色。其他数据库的授权仍然有效。
+
+```sql
+REVOKE blog_read FROM bob;
+REVOKE CONNECT ON DATABASE blog FROM bob;
+ALTER ROLE bob IN DATABASE blog RESET role;
+```
+
 ## 语句超时
 
 扩展查询在同一批次内用 `set_config('statement_timeout', '35', true)` 设置局部超时后，后续的 `SELECT pg_sleep(0.25)` 会在超时时返回 `57014`。隐式事务收到 `Sync` 后恢复原设置，显式事务则在提交或回滚后恢复。
