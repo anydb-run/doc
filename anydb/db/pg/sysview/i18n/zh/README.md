@@ -45,7 +45,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - 序列、约束、默认值、策略与触发器的 OID 由同一张快照级分配表按固定顺序生成：FNV-1a 种子加线性探测，先保留已存储 OID，多个对象永不重号。
 - `pg_auth_members` 显示角色成员关系及其授权选项。`pg_has_role` 按问题选择路径。比如将 bob 加入 readers，设置 `INHERIT FALSE, SET TRUE`，则 `MEMBER` 和 `SET` 为真，`USAGE` 为假。
 - `has_database_privilege` 按目标库检查管理接口的连接授权和 SQL 授权。能连接 blog 并不意味着能在 blog 建临时表。即使同一账号还获准连接另一个库，也要分别判断每个库的 `CONNECT` 和 `TEMPORARY`。
-- `pg_roles`、`pg_user`、`pg_authid` 与 `pg_db_role_setting` 由组织角色目录合成：连接上限、有效期与权限标志取自角色元数据，数据库与角色的超时上限分别投影为设置行；来源未提供角色元数据时回退为会话自身角色。
+- `pg_roles` 列出角色，`pg_user` 只列出能登录的账号，两者的密码列都显示 `********`。`pg_group` 列出不能登录的角色，`grolist` 包含所有直接成员的 OID，不受继承或角色切换选项影响。
+- `pg_shadow` 和 `pg_authid` 只向超级用户返回行。角色快照不含密码校验值，因此这两个视图的密码列均为 `NULL`。
+- `pg_db_role_setting` 按数据库和角色列出超时上限、默认角色和 `search_path`。角色视图中的 `rolconfig` 和 `useconfig` 仅显示适用于所有数据库的角色设置。
 - `pg_database.datconnlimit` 反映数据库连接上限，`0`（继承/不限）映射为 `-1`。
 - 监控视图覆盖 pgAdmin 4 仪表盘与对象树：`pg_stat_activity`、`pg_stat_gssapi`、`pg_stat_ssl`、`pg_stat_database`、`pg_stat_all_tables`、`pg_statio_all_*`、`pg_statio_all_sequences`、`pg_stat_replication`、`pg_stat_subscription`、`pg_stat_subscription_stats` 等。`rolbypassrls` 反映角色的真实 `BYPASSRLS` 属性，超级用户回退为真。
 - 全套 `information_schema`：`tables`、`columns`、`views`、`schemata`、`table_constraints`、`key_column_usage`、`routines`、`parameters`、`triggers`、`sequences` 等。

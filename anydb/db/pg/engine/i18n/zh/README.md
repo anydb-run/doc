@@ -85,6 +85,32 @@ REVOKE CONNECT ON DATABASE blog FROM bob;
 ALTER ROLE bob IN DATABASE blog RESET role;
 ```
 
+## 按模式分配角色
+
+同一数据库里的站点可以各用一个模式。以下命令让 `alice` 读取 `app` 库的 `site_1`，包括执行授权的角色今后在该模式创建的表。
+
+```sql
+CREATE ROLE site_1_read NOLOGIN;
+GRANT CONNECT ON DATABASE app TO alice;
+GRANT USAGE ON SCHEMA site_1 TO site_1_read;
+GRANT SELECT ON ALL TABLES IN SCHEMA site_1 TO site_1_read;
+ALTER DEFAULT PRIVILEGES IN SCHEMA site_1 GRANT SELECT ON TABLES TO site_1_read;
+GRANT site_1_read TO alice;
+ALTER ROLE alice IN DATABASE app SET search_path TO site_1, public;
+```
+
+`search_path` 决定省略模式名时的查找顺序。隔离依靠模式和表的权限。读写组可把两处 `SELECT` 换成 `SELECT, INSERT, UPDATE, DELETE`，无需授予建表或创建触发器的权限。
+
+角色的数据库级设置优先于该角色的全局设置。修改后重新连接生效。`ALTER ROLE alice IN DATABASE app RESET search_path` 只删除该库的搜索路径设置，保留默认角色。会话内的 `RESET search_path` 恢复本次登录时的路径。
+
+`ALTER ROLE alice IN DATABASE app RESET ALL` 清除该库的默认角色和搜索路径，重新登录后沿用全局设置。按库设置或重置单项超时会返回 `0A000`。
+
+## 授权创建触发器
+
+创建触发器需要目标表或视图的 `TRIGGER` 权限、触发函数的 `EXECUTE` 权限和对应模式的 `USAGE` 权限。约束触发器若指定 `FROM`，还需要引用表的 `TRIGGER` 权限。上述权限可以从角色组继承。
+
+撤权会阻止再次创建，不会停用已有触发器。改名、停用和删除仍要求表所有者权限。内置的 `anydb.invoke` 调用也仅允许表所有者安装。
+
 ## 语句超时
 
 扩展查询在同一批次内用 `set_config('statement_timeout', '35', true)` 设置局部超时后，后续的 `SELECT pg_sleep(0.25)` 会在超时时返回 `57014`。隐式事务收到 `Sync` 后恢复原设置，显式事务则在提交或回滚后恢复。

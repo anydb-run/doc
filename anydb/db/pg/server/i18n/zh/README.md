@@ -77,6 +77,8 @@ where
 
 `SessionIdentity` 在认证时一次写入，并以 `Rc<SessionIdentity>` 在活动会话与停放会话之间共享；其中的数据库名是裸名，与目录里的 `pg_database.datname` 一致。
 
+连接停放时保留登录角色的 OID。`pg_stat_activity.usesysid` 对应登录时的 `pg_roles.oid`，切换角色后仍可按原账号定位连接。管理员调用 `pg_terminate_backend(pid)` 会唤醒并关闭停放的连接。
+
 ## 查询协议
 
 简单查询按顶层分号拆分，拆分使用 `anydb_parser` 的词法器，因此引号、美元引用、注释与转义字符串里的分号不会误拆。单条出错即停止后续语句。

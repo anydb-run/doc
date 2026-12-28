@@ -1,8 +1,8 @@
 # anydb_trigger
 
-anydb 的 SQL 触发器引擎：按名分派、行改写后重校验、转换表落盘、复制角色过滤与递归保护。
+anydb 的 SQL 触发器引擎：按方言分派、行改写后重校验、转换表落盘、复制角色过滤与递归保护。
 
-触发器定义按 `tgname` 字典序排定，同一 `(时机, 粒度, 事件)` 相位共用一次分派。没有触发器的普通表只做一次位与，批量写入不会为触发器付出额外遍历。
+触发顺序由 `SqlDialect::TRIGGER_ORDER` 指定，同一 `(时机, 粒度, 事件)` 相位共用一次分派。没有触发器的普通表只做一次位与，批量写入不会为触发器付出额外遍历。
 
 `BEFORE` 行触发器改写 `NEW` 后，引擎依次重算生成列、复查 `NOT NULL` 与 `CHECK`、重建二级索引键、汇报分区路由；返回 `NULL` 得到 `Action::Skip`，整行被丢弃。
 
@@ -53,7 +53,7 @@ fn bump(
 
 ## 分派与掩码
 
-`TriggerSet::new` 校验全部描述，按 `tgname` 排序并建立 24 个相位索引，同时生成 `TriggerMask`。执行器把掩码缓存在表元数据旁：
+`TriggerSet::for_dialect::<D>` 校验定义，按方言建立 24 个相位索引并生成 `TriggerMask`。执行器把掩码缓存在表元数据旁。
 
 ```rust
 let need = TriggerMask::of(Timing::Before, Level::Row, Event::Insert);
@@ -62,7 +62,7 @@ if !table_mask.intersects(need) {
 }
 ```
 
-`TriggerSet` 的索引严格按名字升序，同相位的 `BEFORE`、`AFTER`、`INSTEAD OF` 各自独立。
+PG 按触发器名排序。当前 MariaDB 与 Oracle 策略保留输入顺序。 `BEFORE`、`AFTER`、`INSTEAD OF` 各自独立。
 
 `UPDATE OF col_li` 只匹配执行器给出的 `SET` 目标列，多个事件用 `OR` 组合时也只约束其中的 `UPDATE` 事件。`WHEN (...)` 在调用触发器函数之前求值；语句级触发器的 `WHEN` 不接触行值。
 
@@ -81,7 +81,7 @@ if !table_mask.intersects(need) {
 
 ## 行级改写
 
-`before_row` 只接受 `INSERT` 与 `UPDATE`。链上的触发器按名执行，`WHEN` 为假就跳过；函数返回 `NULL` 立即得到 `RowAction::action = Action::Skip`，不执行后续重校验。
+`before_row` 只接受 `INSERT` 与 `UPDATE`。链上的触发器按方言确定的顺序执行，`WHEN` 为假就跳过；函数返回 `NULL` 立即得到 `RowAction::action = Action::Skip`，不执行后续重校验。
 
 存活的行继续经过：
 
@@ -151,7 +151,7 @@ set.check_on_conflict_update()?; // SQLSTATE 0A000
 - `route_partition` 决定分区改投；
 - `checkpoint` 协作响应取消与超时。
 
-`TriggerRunner::with_abort` 接入取消令牌；`TriggerSet::for_dialect::<D>` 按方言的 `TRIGGER_ORDER` 决定同名相位内的触发顺序。
+`TriggerRunner::with_abort` 接入取消令牌；`TriggerSet::for_dialect::<D>` 按方言的 `TRIGGER_ORDER` 决定同一相位内的触发顺序。
 
 `TransitionSpill` 只搬运已封段的字节：
 
