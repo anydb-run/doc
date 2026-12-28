@@ -4,7 +4,7 @@ The declarative partitioning layer of anydb.
 
 `RANGE`, `LIST`, `HASH`, and multi-level subpartitioning share a single partition directory. Each partition has its own `phys_table_id`, and `DROP PARTITION` only needs to destroy a single physical range, with execution time independent of historical row count.
 
-Partition pruning does not depend on `TypePartitionTableScan`, which TiKV has yet to implement. The planner first prunes according to predicates, then expands the matching partitions into bounded-concurrency `Append` operations. Range routing performs a binary search over contiguous boundaries, list routing performs a single normalized tuple lookup, and hash routing performs a single modulo-based lookup.
+Partition pruning does not depend on a storage-side scan operator. The planner first prunes according to predicates, then expands the matching partitions into bounded-concurrency `Append` operations. Range routing performs a binary search over contiguous boundaries, list routing performs a single normalized tuple lookup, and hash routing performs a single modulo-based lookup.
 
 For cross-partition `UPDATE`, one-phase commit is prohibited when the source and target physical tables differ; all such operations follow a single Percolator transaction. For materialized view refresh and CDC incremental maintenance, see `anydb_ddl`.
 

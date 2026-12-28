@@ -1,8 +1,8 @@
 # 8 核 YCSB 对标基线与 CPU 热点
 
-本目录记录 AnyDB（PostgreSQL 线协议）与 TiDB 在同一套 TiKV 9 集群上的对称压测结果，作为后续内核优化的对照基线。
+本目录记录早期 AnyDB（PostgreSQL 线协议）与 TiDB 在同一套外部 TiKV 9 集群上的对称历史压测结果，作为后续内核演进的历史对照基线（当前 AnyDB 主干已切换为内置分布式 KV 与对象存储的对称节点架构，不再依赖外部 PD/TiKV）。
 
-当前压测配置使用 PD、TiKV 与 TiDB 的主线固定提交。PD 和 TiDB 均采用开源主线的 nextgen 构建。TiDB 使用 SYSTEM 键空间，AnyDB 的引擎数据使用单独的键空间。在 bench 仓运行 `docker compose --env-file docker/.env -f docker/docker-compose.yml pull --policy missing pd tikv tidb` 拉取三个镜像。主线用独立数据卷，复测时记录三个程序的完整提交号，以下旧版数字仅作历史对照。
+历史对比环境使用 PD、TiKV 与 TiDB 的固定提交（PD 和 TiDB 采用开源主线 nextgen 构建，TiDB 使用 SYSTEM 键空间，AnyDB 引擎数据使用单独键空间；以下镜像拉取与复现步骤仅作历史档案记录）。
 
 集群与两端服务均部署在本机，AnyDB 与 TiDB 共用同一个 TiKV / PD，差异只在计算层。
 

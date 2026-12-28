@@ -2,15 +2,17 @@
 
 Adaptive auto-increment ID allocation and bounded memory window for anydb.
 
-Each sequence retains a batch of claimed IDs in memory so that ordinary inserts no longer touch TiKV; the next batch is claimed with a single conditional update only when the window is exhausted. The step starts at 8 and doubles if the window is exhausted within a minute, then shrinks to match actual usage after an idle timeout—keeping batch inserts to a handful of RPCs while also minimizing gaps after restarts or evictions.
+Each sequence retains a batch of claimed IDs in memory so that ordinary inserts no longer touch the KV store; the next batch is claimed with a single conditional update only when the window is exhausted. The step starts at 8 and doubles if the window is exhausted within a minute, then shrinks to match actual usage after an idle timeout—keeping batch inserts to a handful of RPCs while also minimizing gaps after restarts or evictions.
 
 Windows are stored in a fixed-capacity LRU, with at most `65536` sequences resident per core, so an increase in the number of organizations does not raise heap memory usage.
 
 ## Usage
 
+The following example illustrates the bounded window and rollback APIs using the in-memory `MemAutoIdStore` test fixture:
+
 ```rust
 use anydb_autoid::{
-  AutoIdCfg, AutoIdKey, AutoIdKind, BoundedAutoIdCache, MemAutoIdStore,
+  AutoIdCfg, AutoIdKey, AutoIdKind, BoundedAutoIdCache,
 };
 
 async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
@@ -58,7 +60,7 @@ async fn demo() -> Result<(), anydb_autoid::AutoIdErr> {
 ### Storage
 
 - The key is `b't' || encode_i64(SYS_AUTOID=133) || b"_r" || org_id_be || db_id_be || seq_id_be`.
-- `TiKvAutoIdStore`: on `SYS_AUTOID`, reads then writes under the same `start_ts`; missing rows use `Assertion::NotExist`, existing rows use `Assertion::Exist`. On conflict, retries with bounded jittered backoff of 1–16 ms, up to 16 rounds; exhaustion returns `40001`.
-- `AutoIdStore::fetch_add_budget`: passes the caller's statement `TimeoutBudget` through read, pre-write, and commit, checking the deadline before each round; timeout returns `57014`.
-- `MemAutoIdStore`: a single-threaded in-memory implementation for testing and standalone use; `pause_next_fetch()` is a deterministic test hook exposed only by the in-memory implementation.
+- `KvAutoIdStore`: on `SYS_AUTOID`, reads then writes under the same `start_ts`; missing rows use `Assertion::NotExist`, existing rows use `Assertion::Exist`. On conflict, retries with bounded jittered backoff of 1–16 ms, up to 16 rounds; exhaustion returns `40001`.
+- `AutoIdStore::fetch_add`: passes the caller's statement `TimeoutBudget` through read, pre-write, and commit, checking the deadline before each round; timeout returns `57014`.
+- `MemAutoIdStore` (in `tests/support/mod.rs`): a single-threaded in-memory test store for unit tests and deterministic backoff verification; `pause_next_fetch()` is a deterministic test hook exposed only by the test fixture.
 - `SysIdAllocator`: provides allocation of table, schema, view, sequence, OID, row number, GIN document number, GC task number, and DDL job number on top of the same adaptive window cache; all stateless nodes share the same watermark row.

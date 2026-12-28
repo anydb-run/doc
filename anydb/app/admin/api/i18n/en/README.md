@@ -248,18 +248,9 @@ The settlement service calls `BillExt::publish_bill(org, month, &resource, &bill
 
 ## Validate management interfaces
 
-Run from the root directory of the AnyDB repository. Basic tests require only `valkey-server`, which uses a temporary socket and does not occupy any TCP ports. Parameterized tests also require `valkey-cli`. You can specify their paths via `VALKEY_SERVER` and `VALKEY_CLI`.
-
-- `./app/admin/test.sh` checks groups, read-only permissions, usage snapshots, and reconciliation.
-- `./app/admin/test.sh --policy` verifies only that the service can read calculation group policies.
-- `./app/admin/test.sh --tikv` verifies only management commands, database opening, and login.
-- `./app/admin/test.sh --ledger` verifies only the flow from usage writes to read-only queries.
-
-A full check shares a single temporary TiKV instance. First, prepare the local Docker images `anydb/pd:latest` and `anydb/tikv:latest`, then run the following commands.
+Run from the root directory of the AnyDB repository. Core permissions, usage snapshots, and reconciliation logic in `anydb_admin_core` can be verified directly under the `tenant` module; `admin_test` and `admin_live_test` in `anydb_srv` verify Prometheus metrics rendering and live `/metrics`, `/healthz`, and `/livez` HTTP admin endpoints:
 
 ```bash
-cargo build -p anydb_srv --bin anydbd --all-features
-./app/admin/test.sh --all
+./test.sh --module tenant -p anydb_admin_core
+./test.sh --module app -p anydb_srv --test admin_test --test admin_live_test
 ```
-
-The database-opening test defaults to `target/debug/anydbd`, but you can also set `ANYDBD_BIN`. The temporary cluster is automatically cleaned up after it exits. Setting `ANYDB_TEST_PD` makes it use the specified cluster and retains the written data; this option can only point to a test environment.

@@ -5,7 +5,7 @@ anydb 的行存储与事务路由。
 行数据按 Row Format v2 编码并附带 CRC32 校验；`values` 内是去标签的 v2 载荷（整数按最小宽度小端、浮点用 8 字节可比编码、文本与向量为原始字节），与 `anydb_tuple` 对齐，校验字节则按 `encode_for_checksum` 的 `i64_le`、`u64_le`、`u32_le(len) || raw` 规范计算。校验直接对原始载荷切片重算，部分列投影不会解码或复制未请求的列。读取时按列掩码投影，缺失列自动取 `ColumnMeta::default_val`，因此 `ADD COLUMN DEFAULT <常量>` 不需要重写存量行。
 
 
-事务层统一驱动悲观、乐观与流水线三种形态，直接构筑于 `anydb_kv_spi::KvStore`：`FOR SHARE` / `FOR KEY SHARE` 映射为 `LockMode::Shared`，`FOR UPDATE` / `FOR NO KEY UPDATE` 映射为 `LockMode::Exclusive`，均支持 `LockWaitPolicy::NoWait` 与 `LockWaitPolicy::SkipLocked`。
+事务层统一驱动悲观、乐观与流水线三种形态，直接构筑于 `anydb_spi_kv::KvStore`：`FOR SHARE` / `FOR KEY SHARE` 映射为 `LockMode::Shared`，`FOR UPDATE` / `FOR NO KEY UPDATE` 映射为 `LockMode::Exclusive`，均支持 `LockWaitPolicy::NoWait` 与 `LockWaitPolicy::SkipLocked`。
 
 `READ COMMITTED` 默认通过 `begin_stmt_snapshot` 刷新语句级快照：冲突在 `TimeoutBudget` 内做有界重试；分页扫描在刷新时间戳时重开整个扫描，避免同一语句跨页看到不同快照。
 
@@ -24,7 +24,7 @@ anydb 的行存储与事务路由。
 以下示例直接使用内存后端 `MemKvStore` 驱动事务：
 
 ```rust
-use anydb_kv_mock::spi::MemKvStore;
+use anydb_mock_kv::spi::MemKvStore;
 use anydb_store::{Error, SqlTxn, SqlTxnCfg};
 
 async fn demo(store: MemKvStore) -> Result<(), Error> {
@@ -52,7 +52,7 @@ async fn demo(store: MemKvStore) -> Result<(), Error> {
 
 ### 事务
 
-- `SqlTxn::begin`、`begin_with_start_ts`：基于任意 `anydb_kv_spi::KvStore` 创建事务，`SqlTxnCfg` 指定隔离级别、并发模式、`txn_source` 与超时预算。
+- `SqlTxn::begin`、`begin_with_start_ts`：基于任意 `anydb_spi_kv::KvStore` 创建事务，`SqlTxnCfg` 指定隔离级别、并发模式、`txn_source` 与超时预算。
 - `SqlTxn::get`、`batch_get`、`scan`、`put`、`delete`：点读先查叠加层，再读 KV 快照；`batch_get` 只把未命中叠加层的键送入一次批量快照读；扫描分页读取并合并本地写入，本地删除不会让结果少于 `limit`；流水线刷写后的范围扫描返回不支持。
 - `SqlTxn::lock_key_li`、`get_for_update`：按 `LockStrength` 与 `LockWait` 加锁；`NoWait` 返回 `55P03`，`SkipLocked` 跳过冲突键。
 - `SqlTxn::savepoint`、`release_savepoint`、`rollback_to_savepoint`、`notify`：子事务写入与通知缓冲；基础深度不记录叠加上层撤销日志，`RELEASE` 与 `ROLLBACK TO` 直接移出子事务日志并并入父层，不为每个键做克隆。

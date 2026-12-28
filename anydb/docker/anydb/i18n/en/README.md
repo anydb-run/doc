@@ -2,7 +2,7 @@
 
 Provides multi-architecture container image definitions, base service configurations, and automated build-and-push tooling for AnyDB.
 
-The image is built on a minimal dynamic runtime base, shrinking its footprint while retaining the ability to dynamically load external extension modules. It integrates with distributed key-value storage clusters out of the box and serves compatible protocol endpoints.
+The image is built on a minimal dynamic runtime base, shrinking its footprint while retaining the ability to dynamically load external extension modules, and starts out of the box as a hyper-converged single node serving compatible protocol endpoints.
 
 ## Directory Layout
 
@@ -12,18 +12,18 @@ The image is built on a minimal dynamic runtime base, shrinking its footprint wh
 - `dist.js`: A Bun-based script for cross-architecture compilation, public registry push, and description-page sync.
 - `conf/anydb.nt`: Default server-side configuration template baked into the image.
 
-## Quick-Start Container Cluster
+## Quick-Start Single-Node Container
 
-The deployment repository is responsible for building and publishing PD and TiKV images. The AnyDB image only packages its own server, client, and default configuration. Cloning the deployment repository is all it takes to start a cluster.
+The AnyDB image packages its own server, client, and default configuration. Cloning the deployment repository is all it takes to start a single-node service with optional consoles.
 
 ```bash
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
 
-# Start the minimal demo cluster (data stored in ./data/pd and ./data/tikv)
+# Start the minimal single-node service (data stored in ./data/anydb)
 ./up.js
 
-# Or start the one-click local dev environment with password-free pgAdmin and phpMyAdmin consoles (auto-adapts to system language)
+# Or start the one-click local dev environment with password-free consoles (auto-adapts to system language)
 ./dev.js
 ```
 

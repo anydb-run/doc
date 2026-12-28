@@ -1,8 +1,8 @@
 # 8-Core YCSB Benchmark Baseline and CPU Hotspots
 
-This directory records symmetric stress-test results of AnyDB (PostgreSQL wire protocol) and TiDB on the same TiKV 9 cluster, serving as the control baseline for subsequent kernel optimizations.
+This directory records earlier symmetric historical stress-test results of AnyDB (PostgreSQL wire protocol) and TiDB on the same external TiKV 9 cluster, serving as a historical comparison baseline for subsequent kernel evolution (current AnyDB mainline uses a symmetric node architecture with built-in distributed KV and object storage, without external PD/TiKV).
 
-The current benchmark configuration uses fixed mainline commits for PD, TiKV, and TiDB. PD and TiDB both adopt the open-source mainline nextgen builds. TiDB uses the SYSTEM keyspace; AnyDB's engine data uses a separate keyspace. Run `docker compose --env-file docker/.env -f docker/docker-compose.yml pull --policy missing pd tikv tidb` in the bench repo to pull the three images. The mainline uses independent data volumes; when re-testing, record the full commit hashes of all three programs. The older numbers below are for historical reference only.
+The historical comparison environment used fixed commits for PD, TiKV, and TiDB (PD and TiDB used open-source mainline nextgen builds; TiDB used the SYSTEM keyspace while AnyDB's engine data used a separate keyspace; the image pull and reproduction steps below are retained strictly for historical archival reference).
 
 The cluster and both service ends are deployed on the local machine; AnyDB and TiDB share the same TiKV / PD instance, with the only difference in the compute layer.
 

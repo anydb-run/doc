@@ -96,25 +96,20 @@ For networks in mainland China, you can use the AtomGit address `https://atomgit
 ```bash
 ./init.sh
 cargo build -p anydb_srv
-cargo build -p anydb_srv --no-default-features --features pg
-target/debug/anydbd --mock --worker-core-cnt 2
-target/debug/anydbd --config anydb.nt
+cargo build -p anydb_srv --no-default-features --features role-sql,role-kv,role-obj
+target/debug/anydbd --conf-dir docker/anydb/conf --data-dir /var/lib/anydb --worker-core-cnt 2
 ./sh/clippy.sh
 ```
 
 ### Run tests
 
-Run `./test.sh` in the repository root to enable all features, run regular tests, and summarize failures. During development, use `-p` to select packages and `--test` to select test groups, avoiding compiling unrelated tests. You can append a test case name fragment at the end.
+Run `./test.sh` in the repository root to execute workspace module tests and summarize failures. During development, use `--module` to select a sub-workspace, `-p` to select a package, and `--test` to select a test target, avoiding compiling unrelated tests.
 
 ```bash
-./test.sh -p anydb_org --test directory
-./test.sh -p anydb_valkey_server --test access --test pipeline
-./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
+./test.sh --module tenant -p anydb_tenant
+./test.sh --module rel -p anydb_store
+./test.sh --module app -p anydb_srv --test admin_test
 ```
-
-Valkey's permission, command, network, pipeline, and storage test cases are under `access`, `command`, `network`, `pipeline`, and `storage`, respectively. Put new test cases in the corresponding directory and register the module in `main.rs`. Tests that require an independent global allocator must be compiled separately.
-
-The management interface has its own workspace; run `./app/admin/test.sh` to verify local permissions and usage read/write. Adding `--all` also verifies actual database creation, compute groups, and metering workflows, but you must first build `anydbd`.
 
 ### Configuration
 

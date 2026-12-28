@@ -248,18 +248,9 @@ async fn main() -> Result<()> {
 
 ## 验证管理接口
 
-从 AnyDB 仓库根目录运行。基础测试只需 `valkey-server`，使用临时套接字，不占用 TCP 端口。带参数的测试还需要 `valkey-cli`。可通过 `VALKEY_SERVER` 和 `VALKEY_CLI` 指定路径。
-
-- `./app/admin/test.sh` 检查分组、只读权限、用量快照与对账。
-- `./app/admin/test.sh --policy` 只验证服务读取计算组策略。
-- `./app/admin/test.sh --tikv` 只验证管理命令、开库与登录。
-- `./app/admin/test.sh --ledger` 只验证从用量写入到只读查询的流程。
-
-完整检查共用一次临时 TiKV 启动。先准备本地 Docker 镜像 `anydb/pd:latest` 与 `anydb/tikv:latest`，再运行以下命令。
+从 AnyDB 仓库根目录运行。`anydb_admin_core` 的权限、用量快照与对账逻辑可在 `tenant` 模块直接验证；`anydb_srv` 的 `admin_test` 与 `admin_live_test` 覆盖 Prometheus 指标渲染及 `/metrics`、`/healthz`、`/livez` 实时 HTTP 管理端点：
 
 ```bash
-cargo build -p anydb_srv --bin anydbd --all-features
-./app/admin/test.sh --all
+./test.sh --module tenant -p anydb_admin_core
+./test.sh --module app -p anydb_srv --test admin_test --test admin_live_test
 ```
-
-开库测试默认使用 `target/debug/anydbd`，也可设置 `ANYDBD_BIN`。临时集群退出后自动清理。设置 `ANYDB_TEST_PD` 会改用指定集群并保留写入的数据，只能指向测试环境。

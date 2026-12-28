@@ -12,7 +12,7 @@ Default users cannot manage organization accounts, modify service configuration,
 
 ## Login Cache and Connection Quota
 
-When TiKV is used to store organization data, the first login loads identity and permissions by role. On a cache hit, repeated logins skip rescanning organization data. Each node caches identity independently, while the organization connection limit is shared across all nodes.
+When distributed KV is used to store organization data, the first login loads identity and permissions by role. On a cache hit, repeated logins skip rescanning organization data. Each node caches identity independently, while the organization connection limit is shared across all nodes.
 
 Idle connections receiving a `PING` also check for organization and user permission changes. When an organization is deactivated, a password is rotated, or a permission-change notification is interrupted, stale credentials cannot resume the connection directly. Other permission changes trigger a reload; only connections whose permissions still match are allowed to resume.
 

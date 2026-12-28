@@ -96,25 +96,20 @@ cd anydb-docker
 ```bash
 ./init.sh
 cargo build -p anydb_srv
-cargo build -p anydb_srv --no-default-features --features pg
-target/debug/anydbd --mock --worker-core-cnt 2
-target/debug/anydbd --config anydb.nt
+cargo build -p anydb_srv --no-default-features --features role-sql,role-kv,role-obj
+target/debug/anydbd --conf-dir docker/anydb/conf --data-dir /var/lib/anydb --worker-core-cnt 2
 ./sh/clippy.sh
 ```
 
 ### 运行测试
 
-在仓库根目录下运行 `./test.sh` 以启用所有功能、运行常规测试并汇总失败项。开发期间，可使用 `-p` 选择软件包，`--test` 选择测试组，从而避免编译无关测试。您还可以在末尾追加测试用例名称片段。
+在仓库根目录下运行 `./test.sh` 按模块执行测试并汇总失败项。开发期间，可使用 `--module` 指定子工作区，并用 `-p` 选择软件包、`--test` 选择测试目标，从而避免编译无关测试。
 
 ```bash
-./test.sh -p anydb_org --test directory
-./test.sh -p anydb_valkey_server --test access --test pipeline
-./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
+./test.sh --module tenant -p anydb_tenant
+./test.sh --module rel -p anydb_store
+./test.sh --module app -p anydb_srv --test admin_test
 ```
-
-Valkey 的权限、命令、网络、管道和存储测试用例分别位于 `access`、`command`、`network`、`pipeline` 和 `storage` 目录下。请将新测试用例放入相应目录，并在 `main.rs` 中注册模块。需要独立全局分配器的测试必须单独编译。
-
-管理界面有独立的工作区；运行 `./app/admin/test.sh` 可验证本地权限以及读写使用情况。添加 `--all` 参数后，还会验证实际的数据库创建、计算组和计量工作流程，但您必须先构建 `anydbd`。
 
 ### 配置
 
