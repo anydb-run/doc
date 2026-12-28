@@ -97,7 +97,20 @@ COMMIT;
 
 ### 行改写
 
-表中仍有行时，即使目标列全为 `NULL`，将 `bigint` 缩为 `integer` 或改为 `text` 也会返回 `0A000`。事务中删空表后可以改列，回滚会恢复原有数据和表定义。
+`USING` 对每一行的原始值求值，即使列类型保持不变。表达式可以引用同一行中的其他列。以下示例先转为大写，再显式截取前两个字符。
+
+```sql
+CREATE TABLE site (id bigint PRIMARY KEY, code varchar(8));
+INSERT INTO site VALUES (1, 'abc');
+ALTER TABLE site ALTER COLUMN code TYPE varchar(2) USING upper(code)::varchar(2);
+SELECT code FROM site;
+```
+
+结果为 `AB`。省去显式转换、只写 `USING upper(code)` 会因结果超长返回 `22001`，整条语句回滚。旧行缺失的列按当时的默认值读取，新插入的行仍按列定义取默认值。
+
+当前支持在独立的改列动作中使用确定性的标量表达式。分区表、分区、枚举目标、标识列，以及需要同步重建索引或约束的列会返回 `0A000`。修改 `char(n)` 宽度时会按新长度补空格，缩短时只允许省去多余的空格。
+
+省略 `USING` 且表中仍有行时，即使目标列全为 `NULL`，将 `bigint` 缩为 `integer` 或改为 `text` 也会返回 `0A000`。事务中删空表后可以改列，回滚会恢复原有数据和表定义。
 
 密集行的空值也占用定长槽位。在线加列回填产生的稀疏行中，非空浮点值仍有固定字节宽度。改写时保留行的原始事务标识。
 
@@ -115,3 +128,13 @@ SELECT "B" FROM t;
 ```
 
 同理，`DROP CONSTRAINT IF EXISTS UQ` 会保留名为 `"Uq"` 的唯一约束。要删除它，使用 `DROP CONSTRAINT "Uq"`。省略 `IF EXISTS` 时，找不到列返回 `42703`，找不到约束返回 `42704`。
+
+## 对照验证字符类型和改列
+
+在仓库根目录运行以下命令。将容器名设为开发环境中的 PostgreSQL 容器名。
+
+```sh
+ANYDB_PG_CONTAINER=anydb-srv-pg-1 ./test.sh --module db/pg -p anydb_pg_engine --test character_parity
+```
+
+测试让内嵌引擎与容器内的 PostgreSQL 执行同一组语句，逐条核对返回值、尾空格和 SQLSTATE。对照库在会话专用的 `pg_temp` 模式建表，断开后自动清理。不设环境变量时，内嵌引擎使用已记录的 PostgreSQL 结果验证。

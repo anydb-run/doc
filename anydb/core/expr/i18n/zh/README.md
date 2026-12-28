@@ -84,6 +84,20 @@ assert_eq!(batch.selected().collect::<Vec<_>>(), vec![1]);
 - `FuncId`、`FUNC_BY_NAME`：使用 `phf` 完美哈希的内置函数注册表。
 - `SchemaHint`、`ColumnHint`：列和参数的静态类型、`numeric` 精度以及文本排序规则。
 
+## 字符长度和数组转换
+
+`varchar(n)` 和 `char(n)` 按 Unicode 码点计算长度。省略长度时，`varchar` 不限长度，`char` 按一个字符处理。`char(n)` 会在短字符串末尾补足空格。
+
+写入列时，超出声明宽度的部分只能包含普通空格，否则返回 `22001`。显式转换会截取前缀。数组中的每个非空元素遵循同一规则，转换保留数组的维度、下界和空值。
+
+```sql
+SELECT '树🌳长'::varchar(2);
+SELECT octet_length('树'::char(2));
+SELECT ARRAY['中文长', NULL]::varchar(2)[];
+```
+
+三条查询分别返回 `树🌳`、`4` 和 `{中文,NULL}`。第二条按字节计数，汉字占三个字节，补齐的空格占一个字节。
+
 ## 内置函数
 
 - 字符串：`lower`、`upper`、`casefold`、`length`、`substr`、`strpos`、`replace`、`split_part`、`like`、`ilike`、`format`；子串搜索由 `memchr::memmem` 提供支持。
