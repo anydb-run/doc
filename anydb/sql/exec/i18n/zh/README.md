@@ -47,6 +47,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - 排序与落盘段用带 CRC32 的 `lz4_frame` 帧；校验失败的过滤器直接丢弃，改为无过滤扫描。有序段保持调用方的 `SortKeySpec` 顺序，降序键会禁用 memcomparable 摘要。
 - `SpillManager` 使用 `hio_buf::AlignedBuf` 写入，丢弃段时删除对应的 `spill-{id}.run` 文件，并在 `Drop` 时释放全部段。
 - 插件内部查询通过 `SysViewHostSpi::exec_spi` 调用。结果类型从 `anydb_engine_spi` 导入。未绑定会话时返回 `0A000`。
+- `DmlHostSpi::fk_enabled()` 表示本次写入需要执行外键逻辑。宿主根据连接策略和目标表的引用关系决定返回值。关闭时，公共执行器跳过批量预取、逐行验证及级联，继续执行普通约束和触发器。
 - `DmlHostSpi` 是协议无关的写入宿主契约。`InsertExec` 在非延迟路径先分配标识、跑 `before_row` 与生成列、核对分区，再探测仲裁；延迟路径先探测，未命中才分配并复查。`UpdateExec`、`DeleteExec` 与 `MergeExec` 依次调用 `before_stmt`、`before_row`、生成列、`CHECK`、分区改投、外键，自定义索引一律在存储写入成功后维护，随后才是 `after_row` 与 `after_stmt`。路由在锁定与探测之前完成：写子分区前先设置 schema fence，`UPDATE` 与 `DELETE` 会用 `target.projection` 重映射句柄；主键或分区键变化时先删旧行再插新行，并在目标子分区重新探测唯一键。默认实现只校验空值并编码主键，带触发器的方言覆盖对应钩子。
 - `defer_auto_id` 与 `defer_default` 在 `DmlHostSpi` 上通过 `target_meta`、`has_before_insert_trigger` 与 `has_partition_key` 统一求值，外层宿主重写这些方法后不会被内层 `DmlHost` 静默覆盖。只有存在显式非空仲裁、冲突表达式不读取 `EXCLUDED.<列名>`，且该列不是 `BEFORE INSERT` 触发器、`CHECK`、分区键、生成列或任何唯一键的一部分时才延迟。省略列的 `DEFAULT nextval(...)` 同样可以等待仲裁探测，冲突命中时不消费序列值；同一行兼有可延迟与不可延迟默认列时，不可延迟列在首轮探测前求值，可延迟列保留空占位并在探测未命中后求值，即使没有自治列也遵循同一顺序。
 - `SysViewHostSpi` 用 `open_scan`、`next_batch`、`close_scan` 句柄逐批输出系统视图；`SysScanExec` 首次拉取时打开句柄，批次耗尽后关闭。`LIMIT` 提前截断、父算子报错或取消时，`Drop` 通过冷路径关闭未读完的句柄。`PgSysViewProvider` 用 `VecDeque` 从队首逐批弹出，避免重复切片复制。

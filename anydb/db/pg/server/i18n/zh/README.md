@@ -64,7 +64,7 @@ where
 
 PostgreSQL 客户端连接默认关闭外键检查。用 `options='-c anydb.foreign_key_checks=on'` 为当前连接开启，也支持 `-canydb.foreign_key_checks=on`。只接受 `on` 和 `off`，缺值或值无效时拒绝登录并返回 `22023`。
 
-可用 `SHOW anydb.foreign_key_checks` 查看设置。空闲连接恢复后沿用原值。更改设置需要重新连接。
+可用 `SHOW anydb.foreign_key_checks` 查看设置。空闲连接恢复、执行 `RESET ALL` 或 `DISCARD ALL` 后沿用原值。对该参数单独执行 `SET`、`RESET` 或 `set_config()` 返回 `55P02`。更改设置需要重新连接。
 
 主版本必须为 3；次版本高于 3.2 时回落到 3.2，并先发送 `NegotiateProtocolVersion`。以 `_pq_.` 开头的未知启动参数同样通过该消息回报，客户端据此判断哪些协议扩展未被接受。
 

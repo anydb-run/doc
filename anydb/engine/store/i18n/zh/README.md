@@ -59,7 +59,8 @@ async fn demo(store: MemKvStore) -> Result<(), Error> {
 - `SqlTxn::flush_chunk`：仅在无悲观锁且无保存点时启用流水线刷写；刷写后拒绝 `ROLLBACK TO SAVEPOINT`。
 - `SqlTxn::commit`、`rollback`：提交前执行 SSI 校验，回滚立即释放全部锁，读取与提交通过底层 `KvStore` 提供的 `HlcTs` 时间戳单调推进。
 - `SqlTxn::attach_schema_validator`：挂接节点本地租约证明；租约有效且版本一致时提交跳过目录读，过期或版本不符时回退到权威的目录栅栏检查。
-- `SqlTxn::record_usage`、`usage_pending`、`TxnUsageBuf`：按保存点深度记录 `UsageDelta`（行字节、索引字节、写入行数）；`RELEASE` 合并、`ROLLBACK TO` 丢弃，仅在 `COMMIT` 的 `TxnOutcome.usage` 中折叠。
+- `SqlTxn::meter_reads` 按作用域内成功读取的键值计量。扫描先合并本地写入，再按最终返回的分页计量。主表读计行数和字节，二级索引读只计字节。空结果、当前事务的写入（含已刷写的值）、冲突重试丢弃的页面和锁校验的重复读取均不计。
+- `SqlTxn::record_usage` 按保存点深度累加 `RawUsageDelta`。`usage_pending` 可查当前增量。`RELEASE` 合并增量，`ROLLBACK TO` 丢弃撤销部分，`COMMIT` 通过 `TxnOutcome.usage` 返回结果。
 
 ### 状态与错误
 

@@ -2,6 +2,10 @@
 
 面向 PostgreSQL、MariaDB 与 Oracle 的编译期零成本 SQL 方言策略 trait 底座，用于在不引入虚表或重复代码的情况下共享 `sql/plan` 与 `sql/exec`。
 
+## 连接默认值
+
+`SqlDialect::WIRE_FOREIGN_KEY_CHECKS` 指定协议连接的默认外键策略。通用默认值为开启，AnyDB 的 PG 协议默认关闭。协议实现解析启动参数并将结果保存在该连接。其他数据库可以使用自己的变量名和默认值。共享目录和缓存计划不保存连接选项。
+
 ## 核心方言策略
 
 - 标识符大小写与引号规则：`PgDialect`（未加引号折叠小写）、`MariaDbDialect`（保留/大小写策略）、`OracleDialect`（未加引号折叠大写）。
