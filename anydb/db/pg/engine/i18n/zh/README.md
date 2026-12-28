@@ -49,6 +49,14 @@ assert_eq!(PgModule::DEFAULT_PORT, 5432);
 - `pg_abi`：链接原生 C 扩展宿主
 - `builtin_all` 及各独立扩展特性（`pg_trgm`、`pgcrypto`、`uuid_ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`pgvector`、`hstore`、`pgext`）：启用内置扩展
 
+## 按注册编号开通数据库
+
+控制面先在租户内预留资源和所有者，再调用 `EngineCtx::ensure_database_with_id`。数据库编号直接使用资源编号 `resource_id`。库名保留大小写，超过 63 字节会报错。普通 `CREATE DATABASE` 仍由引擎分配编号。
+
+引擎把数据库、`public` 模式和权限标记一起写入目录，再写入 `database_ext`。若第二步失败，用原租户、编号、名称和所有者重试即可补齐记录。若编号或名称已被其他数据库占用，或原数据库已删除，引擎拒绝接管。
+
+发布后，已启用登录的所有者可以指定库名连接该库。访问其他数据库需要另行授权。
+
 ## 在事务中修改列类型
 
 将 `integer` 加宽为 `bigint` 或将 `float4` 加宽为 `float8` 后，当前事务的读写、索引查找和存储过程立即使用新类型。其他会话在提交前查询系统目录仍看到原表定义。直接读写该表要等待排他锁释放，使用 `LOCK TABLE … NOWAIT` 会收到 `55P03`。
