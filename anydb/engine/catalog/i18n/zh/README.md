@@ -49,6 +49,7 @@ fn cached(cache: &CatalogCache, meta: TableMeta) -> usize {
 
 - `ColumnMeta`：`col_id >= 1`，`default_val` 支持 Row v2 零重写补列，`attgenerated` 区分普通、存储生成与虚拟生成列。
 - `ConstraintMeta`：支持 PostgreSQL 17+ 的一等 `NOT NULL` 约束（`contype = 'n'`）以及 `conenforced`、`conperiod`。
+- `ForeignKeyMeta.parent_oid` 保存分区外键的直接父约束编号，本地外键留空。父子约束可分别改名。分离分区时，子表外键转为本地约束，目录在同一事务中发布父表与子表各自的变更记录。
 - `IndexMeta`：保存序号表达式字节、`nulls_not_distinct`、`INCLUDE` 列与在线状态。
 - `OrgMeta`：`timeout_ceiling` 是组织级权威上限，`max_conn` 限制组织连接数（`0` 为不限），`require_tls` 按组织强制 TLS。
 - `DatabaseMeta`：除库名、所有者与排序信息外，还包含 `timeout_ceiling` 与 `max_conn`，写入时不得超过所属组织的限制。

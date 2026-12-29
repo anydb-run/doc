@@ -20,12 +20,29 @@ FROM pg_constraint WHERE contype = 'f';
 
 Worker 通过进程内绑定执行 SQL，不读取连接串。单条语句、批量操作和显式事务共用同一默认值。直接使用 Rust 接口 `SessionHandle::new` 创建的普通嵌入式会话仍默认开启检查。
 
+- 建表、加列和加约束时始终解析引用的表和列，检查候选键、类型与表级 `REFERENCES` 权限。关闭检查仅跳过数据探测。
 - 写入子表时，关闭检查允许缺少父记录。开启后按声明校验父键。
 - 更新或删除父键时，关闭检查会跳过反向检查和自动级联。开启后执行声明的限制、级联、置空或设默认值。
 - 用 `ALTER TABLE` 添加外键时，关闭检查会保存声明并标为尚未验证。开启后默认验证已有数据，也可显式指定 `NOT VALID`。
 - 关闭检查后，外键不会阻止 `TRUNCATE`。显式 `TRUNCATE ... CASCADE` 仍会清空依赖表。
 
 主键、唯一性、非空、CHECK、普通触发器和访问权限不受开关影响。重新连接并开启检查只约束后续写入。要确认现有数据一致，先停止未检查的写入，再执行 `ALTER TABLE child VALIDATE CONSTRAINT child_fk`。即使上次验证成功，本次也会重新检查外键。任何能自行建立未检查连接的写入者都能跳过检查，因此不能用这个选项强制跨连接的数据完整性。
+
+### 目录与验证
+
+引用按表和列的内部编号绑定。修改名称或切换搜索路径后，原约束仍指向同一个对象。分区继承的约束由 `pg_constraint.conparentid` 指向直接父约束，分离后成为本地约束。
+
+```sql
+SELECT conname, conrelid, confrelid, conparentid, convalidated
+FROM pg_constraint WHERE contype = 'f';
+ALTER TABLE child VALIDATE CONSTRAINT child_fk;
+```
+
+验证按行宽调整每批读取的行数，仅解码子表的外键列。每批合并相同的父键，跨批复用的查询结果有容量上限。遇到缺失的父键会报告 `23503`，失败不会将约束标成已验证。当前写入按行检查，不能依赖 `DEFERRABLE` 将检查推迟到提交时。
+
+把已有普通表挂接到带外键的分区表时，需要拥有这两张表。系统按列名映射，复用定义等价的本地外键，保留它的名称与编号。启用检查时，挂接会重新校验父表已验证的外键，复用分区范围检查读出的历史行。父外键标为 `NOT VALID` 时只检查后续写入。关闭检查并挂接非空表后，需显式验证父外键。
+
+以下挂接会返回 `0A000`。候选表本身是分区树，非空候选表需要在挂接前校验指向本分区树祖先或根表的外键，或关闭检查后需要同时把更上层的外键改为未验证。
 
 ### 外键检查的用量
 
@@ -71,7 +88,9 @@ assert_eq!(PgModule::NAME, "pg");
 assert_eq!(PgModule::DEFAULT_PORT, 5432);
 ```
 
-`PgModule` 是编译期 `ServerModule` 注册：暴露 `ENGINE`、`NAME`、`CONF_KEY`、`DEFAULT_PORT` 与静态 PostgreSQL 系统表模式列表（`static_schema_li`），供协议服务器组装。本 crate 还提供真实的组织认证（`PgOrgAuth`）、入站复制（`EmbedInboundSink`）、`pgoutput` 出站与线协议服务器类型；应用层可直接注册——无需占位桩代码。
+`PgModule` 通过 `ServerModule` 注册引擎标识、默认端口和系统表。应用组装 `EngineCtx<B, P>` 时传入存储和实现 `TenantPlaneSpi` 的租户服务。登录适配器 `PgOrgAuth` 从当前引擎取得租户服务，认证和连接租约始终使用同一实例。
+
+租户准备销毁后，按名称或编号登录均返回 `GateBlocked`。完成销毁后，旧名称在重新分配前返回 `NotFound`，原编号仍返回 `GateBlocked`。
 
 ## 特性
 

@@ -99,7 +99,9 @@ DDL 与权限：
 - 带 `ANALYZE`、`BUFFERS`、`VERBOSE`、`COSTS`、`SETTINGS`、`WAL`、`TIMING`、`SUMMARY`、`MEMORY`、`SERIALIZE [TEXT|BINARY]` 及 `FORMAT` 选项的 `EXPLAIN`，以及 `DO $$ ... $$`。
 - 实用语句：`VACUUM`、`ANALYZE`/`ANALYSE`、`CALL`、`REFRESH MATERIALIZED VIEW [CONCURRENTLY]`、`UNLISTEN`、`DISCARD`。
 
-未被单独建模的 PostgreSQL 语句（例如 `REINDEX`）在通过括号匹配校验后，以其关键字和作用域保留为 `Stmt::Generic`；以未知单词或数字开头的无效语句将作为错误被拒绝。
+`REINDEX` 解析为 `Stmt::Reindex`。索引、表和模式必须指定目标，数据库和系统目录允许省略目标。客户端应在发送前展开 psql 变量。
+
+未单独建模的语句通过括号匹配检查后，以关键字和作用域保留为 `Stmt::Generic`。以未知单词或数字开头的无效语句会被拒绝。
 
 walsender 文本复制协议通过专用入口点进行解析，该入口点绕过 SQL 词法分析器，涵盖 `IDENTIFY_SYSTEM`、`TIMELINE_HISTORY`、`CREATE_REPLICATION_SLOT`、`DROP_REPLICATION_SLOT` 和 `START_REPLICATION`。
 
