@@ -1,1 +1,0 @@
-# שגיאת anydb_mariadb

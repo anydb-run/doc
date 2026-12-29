@@ -1,1 +1,0 @@
-# Oracle-adatbázis-hiba

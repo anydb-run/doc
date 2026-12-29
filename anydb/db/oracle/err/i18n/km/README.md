@@ -1,1 +1,0 @@
-# កំហុស anydb_oracle

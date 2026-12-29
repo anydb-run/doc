@@ -1,1 +1,0 @@
-# Replicazione MariaDB generica

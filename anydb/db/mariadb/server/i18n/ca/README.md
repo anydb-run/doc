@@ -1,1 +1,0 @@
-# Qualsevol servidor MariaDB

@@ -1,1 +1,0 @@
-# Unrhyw wall Oracle

@@ -1,1 +1,0 @@
-# Wystąpił błąd w MariaDB

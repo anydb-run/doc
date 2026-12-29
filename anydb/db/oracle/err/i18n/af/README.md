@@ -1,1 +1,0 @@
-# Enige DB-Oracle-fout

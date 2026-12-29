@@ -1,1 +1,0 @@
-# AnyDB MariaDB parseris

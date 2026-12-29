@@ -1,1 +1,0 @@
-# Protokol anydb_mariadb

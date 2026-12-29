@@ -1,1 +1,0 @@
-# Errore orakularraren edozein

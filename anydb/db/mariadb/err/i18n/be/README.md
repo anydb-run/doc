@@ -1,1 +1,0 @@
-# Памылка anydb_mariadb

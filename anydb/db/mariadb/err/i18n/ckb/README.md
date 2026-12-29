@@ -1,1 +1,0 @@
-# هەڵەی anydb_mariadb

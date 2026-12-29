@@ -1,1 +1,0 @@
-# Qualsiasi parser Oracle

@@ -1,1 +1,0 @@
-# Kesalahan anydb_oracle

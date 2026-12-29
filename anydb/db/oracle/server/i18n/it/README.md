@@ -1,1 +1,0 @@
-# Server Oracle anydb

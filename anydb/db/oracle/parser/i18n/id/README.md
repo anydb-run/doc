@@ -1,1 +1,0 @@
-# Parser anydb_oracle

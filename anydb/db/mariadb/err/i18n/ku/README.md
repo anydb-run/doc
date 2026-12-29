@@ -1,1 +1,0 @@
-# Şaşiya anydb_mariadb

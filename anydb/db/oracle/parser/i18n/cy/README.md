@@ -1,1 +1,0 @@
-# Unrhyw ddehonglydd Oracle DB

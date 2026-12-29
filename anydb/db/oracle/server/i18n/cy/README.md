@@ -1,1 +1,0 @@
-# Gweinydd Oracle anydb

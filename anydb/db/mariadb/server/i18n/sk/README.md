@@ -1,1 +1,0 @@
-# Server MariaDB pre anydb
