@@ -1,0 +1,1425 @@
+$9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # 二进制字段的文本编解码
+UO__xCDhsbW7cj7HWTcXEA 读取 PostgreSQL 二进制字段的十六进制文本和旧式转义文本。普通输入直接借用原切片，转义输入复用调用方的缓冲区。发送二进制协议值时可以直接传原字节。
+mam74TXYfvXwZ8xNmyZa9A # 用法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` 向已有缓冲区追加带 `\x` 前缀的小写十六进制文本。`encode` 返回新字符串。无需前缀时可用 `write_hex` 或 `encode_hex`。向已有字符串追加无前缀的数字时用 `append_hex`。
+IWJ5K4hiX28ZisrLAaNDZA `decode` 接受 `\x` 或 `\X` 前缀，要求每个字节对应连续的两位十六进制数字，不跳过空白。无前缀时，双反斜杠表示一个反斜杠，三位八进制转义只能在 `\000` 到 `\377` 之间。遇到错误时清空暂存内容并保留容量。
+elUcWUMK1H7-iD1osFU0OQ 需要独立持有结果时用 `decode_owned`。单独处理无前缀十六进制数字时用 `decode_hex`。数组和导入文件可能已处理外层转义，调用方应先确定字段所处的编码层。
+myVElyUFLlTHVb_rkNuLtQ 向文件或终端输出无前缀的十六进制文本时，`write_hex_to` 在栈上分批编码，每次最多写入 512 字节，写入出错会立即返回。解析只允许一位或两位十六进制数字的转义时，用 `hex_digit` 读取单个字符，大小写均可。
+@README.md/en/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Text encoding and decoding of binary fields
+UO__xCDhsbW7cj7HWTcXEA Read hexadecimal text and legacy escape text from PostgreSQL binary fields. Ordinary input borrows the original slice directly; escaped input reuses the caller's buffer. When sending binary protocol values, the raw bytes can be passed directly.
+mam74TXYfvXwZ8xNmyZa9A # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` appends lowercase hexadecimal text with a `\x` prefix to an existing buffer. `encode` returns a new string. When a prefix is not needed, use `write_hex` or `encode_hex`. Use `append_hex` to append unprefixed numbers to an existing string.
+IWJ5K4hiX28ZisrLAaNDZA `decode` accepts a `\x` or `\X` prefix and requires each byte to correspond to two consecutive hexadecimal digits, without skipping whitespace. Without a prefix, a double backslash represents one backslash, and three-digit octal escapes can only be between `\000` and `\377`. On error, the decoder clears the scratch buffer and preserves its capacity.
+elUcWUMK1H7-iD1osFU0OQ Use `decode_owned` when you need to own the result independently. Use `decode_hex` when handling unprefixed hexadecimal digits separately. Arrays and import files may have already processed outer escaping, so callers should first determine the encoding layer of the field.
+myVElyUFLlTHVb_rkNuLtQ When outputting unprefixed hexadecimal text to a file or terminal, `write_hex_to` encodes it in batches on the stack, writing at most 512 bytes at a time and returning immediately on a write error. When parsing escapes that allow only one or two hexadecimal digits, use `hex_digit` to read a single character, in either case.
+@README.md/ug/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # بىنار مەيدانلارنىڭ تېكىست كودلاش ۋە دېكودلاش
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL بىنار مەيدانلىرىنىڭ ھەشپىنلى تېكىستى ۋە قوناق كۈندەلۈك ئەسكەرتىش تېكىستىنى ئوقۇيدۇ. ئاددىي كىرىم ئەسلى بۆلەكنى بىۋاسىتە ئىشلىتىدۇ، ئەسكەرتىلگەن كىرىم چاقۇرغۇچىنىڭ بۇففېرىنى قايتا ئىشلىتىدۇ. بىنار پروتوكول قىممىتىنى يەتكۈزگەندە ئەسلى بېيەتلەرنى بىۋاسىتە ئۇچۇرغىلى بولىدۇ.
+mam74TXYfvXwZ8xNmyZa9A # ئىشلىتىش
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` مەۋجۇت بۇففېرغا `\x` ئالدى قوشۇلغان كىچىك ھەرپلۈك ھەشپىنلى تېكىست قوشىدۇ. `encode` يېڭى ھەرپلەشمى قايتۇرىدۇ. ئالدى قوشۇلۇش كېرەك بولمىسا `write_hex` ياكى `encode_hex` ئىشلىتىلىدۇ. مەۋجۇت ھەرپلەشمىگە ئالدى قوشۇلۇشى يوق ساننى قوشقاندا `append_hex` ئىشلىتىلىدۇ.
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` ياكى `\X` ئالدى قوشۇلۇشىنى قوبۇل قىلىدۇ، ھەر بىر بېيت ئۈزلۈكسىز ئىككى رەقەملىك ھەشپىنلى رەقەمگە ماس كېلىشىنى تەلەپ قىلىدۇ، بوشلۇقنى سەكەتمەيدۇ. ئالدى قوشۇلۇشى يوق بولسا، ئىككى بارلىق بۇرۇنقى سىزىق بىر بارلىق بۇرۇنقى سىزىقنى بىلدۈرىدۇ، ئۈچ رەقەملىك سەككىزلىك ئەسكەرتىش پەقەت `\000` دىن `\377` غىچە بولۇشى مۇمكىن. خاتالىق كۆزىتىلگەندە ۋاقىتلىق مەزمۇن تازىلىنىدۇ ۋە سىغىم ساقلاندى.
+elUcWUMK1H7-iD1osFU0OQ نەتىجىنى مۇستەقىل ساغلاش كېرەك بولسا `decode_owned` ئىشلىتىلىدۇ. ئالدى قوشۇلۇشى يوق ھەشپىنلى سانلارنى ئايرىم مەشغۇللىغاندا `decode_hex` ئىشلىتىلىدۇ. مەتار ۋە ئېلىپ كىرىش ھۆججەتلىرى سىرتقى ئەسكەرتىشنى مەشغۇللىغان بولۇشى مۇمكىن، چاقۇرغۇچى ئاۋال مەيداننىڭ قايسى كودلاش قاتلامىدا ئىكەنلىكىنى بەلگىلىشى كېرەك.
+myVElyUFLlTHVb_rkNuLtQ ھۆججەت ياكى تېرمىنالغا ئالدى قوشۇلۇشى يوق ھەشپىنلى تېكىست چىقىرىلغاندا، `write_hex_to` ستېكتا پارچىلاپ كودلايدۇ، ھەر قېتىمدا ئەڭ كۆپ 512 بېيت يېزىلىدۇ، يېزىشتا خاتالىق كۆزىتىلگەندە دەرھال قايتىدۇ. پەقەت بىر ياكى ئىككى رەقەملىك ھەشپىنلى رەقەمنى قوبۇل قىلىدىغان ئەسكەرتىشنى تەھلىل قىلغاندا، `hex_digit` ئارقىلىق بىر ھەرپ ئوقۇلۇدۇ، چوڭ-كىچىك ھەرپ پەرقسىز.
+@README.md/pt/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Codificação e decodificação de texto para campos binários
+UO__xCDhsbW7cj7HWTcXEA Lê o texto hexadecimal e o texto com escape de estilo antigo de campos binários do PostgreSQL. Para entradas comuns, utiliza-se diretamente o slice original; para entradas com escape, reutiliza-se o buffer do chamador. Ao enviar valores do protocolo binário, os bytes originais podem ser passados diretamente.
+mam74TXYfvXwZ8xNmyZa9A # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` adiciona ao buffer existente um texto hexadecimal em minúsculas com o prefixo `\x`. `encode` retorna uma nova string. Quando não for necessário o prefixo, podem ser usados `write_hex` ou `encode_hex`. Para adicionar números sem prefixo a uma string existente, use `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` aceita os prefixos `\x` ou `\X` e exige que cada byte corresponda a dois dígitos hexadecimais consecutivos, sem ignorar espaços em branco. Na ausência de prefixo, duas barras invertidas representam uma única barra invertida, e os escapes octais de três dígitos devem estar entre `\000` e `\377`. Em caso de erro, o conteúdo temporário é limpo, mas a capacidade do buffer é mantida.
+elUcWUMK1H7-iD1osFU0OQ Para obter um resultado com propriedade independente, use `decode_owned`. Para processar separadamente números hexadecimais sem prefixo, use `decode_hex`. Arrays e arquivos importados podem já ter o escape de nível externo aplicado; o chamador deve primeiro determinar a camada de codificação em que o campo se encontra.
+myVElyUFLlTHVb_rkNuLtQ Ao gerar texto hexadecimal sem prefixo para um arquivo ou terminal, `write_hex_to` realiza a codificação em lotes na pilha, escrevendo no máximo 512 bytes por vez; qualquer erro de escrita faz com que a função retorne imediatamente. Para analisar escapes que permitem apenas um ou dois dígitos hexadecimais, use `hex_digit` para ler um único caractere, aceitando tanto maiúsculas quanto minúsculas.
+@README.md/nn/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Tekstkoding og -dekoding av binære felt
+UO__xCDhsbW7cj7HWTcXEA Les seksartalsbaserte tekstre og eldre unngangstekst for binære felt i PostgreSQL. Vanleg inndata låner rett ut frå opphavssnittet, medan unngangsinndata gjenbrukar kallarotas puffar. Når ein sender verdiar i binærprotokoll kan dei originale bytjene sendast direkte.
+mam74TXYfvXwZ8xNmyZa9A # Bruk
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` legg til småskriftlege seksartalsbaserte tekste med `\x`-prefiks til ein eksisterande puffar. `encode` gjev attende ein ny streng. Trengst det ikkje prefiks, kan ein bruke `write_hex` eller `encode_hex`. For å leggje tal utan prefiks til ein eksisterande streng, bruk `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` godtek `\x` eller `\X`-prefiks, og krev at kvar byte svarar til to samanhengjande seksartalsbaserte siffer utan å hoplei over blankstakar. Utan prefiks betyr to skråstrengar éin skråstreng, og tresifra oktal unngang må ligge mellom `\000` og `\377`. Ved feil vert det midlertidige innhaldet fjerna og kapasiteten bevart.
+elUcWUMK1H7-iD1osFU0OQ Bruk `decode_owned` når ein treng å halde resultatet for seg sjålv. `decode_hex` er for å handtere seksartalsbaserte siffer utan prefiks. Listar og importerte filar kan allereie ha behandla ytre unngang, så kallarotas bør først fastsette kva kodingsnivå feltet ligg på.
+myVElyUFLlTHVb_rkNuLtQ Ved utskrift av seksartalsbaserte tekste utan prefiks til fil eller terminal, koder `write_hex_to` i partar på hopen, med inntil 512 byte per skrift. Feil ved skrift gjev umiddelbar attendesending. Når ein tolkar unngang der berre eitt eller to seksartalsbaserte siffer er tillaten, bruk `hex_digit` for å lese éin karakter, versal eller småskrift.
+@README.md/it/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Codifica e decodifica testuale dei campi binari
+UO__xCDhsbW7cj7HWTcXEA Legge il testo esadecimale e il testo con escape di vecchia generazione dei campi binari di PostgreSQL. Per gli input non escapeati, si riutilizza direttamente lo slice originale; per quelli con escape, si riutilizza il buffer del chiamante. Quando si inviano valori del protocollo binario, è possibile passare direttamente i byte originali.
+mam74TXYfvXwZ8xNmyZa9A # Utilizzo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` aggiunge a un buffer esistente del testo esadecimale in minuscolo con prefisso `\x`. `encode` restituisce una nuova stringa. Se non è necessario alcun prefisso, si possono usare `write_hex` o `encode_hex`. Per aggiungere a una stringa esistente numeri senza prefisso, si usa `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` accetta i prefissi `\x` o `\X` e richiede che ogni byte corrisponda a due cifre esadecimali consecutive, senza saltare spazi bianchi. In assenza di prefisso, due backslash rappresentano un singolo backslash; gli escape ottali a tre cifre possono trovarsi solo tra `\000` e `\377`. In caso di errore, il contenuto temporaneo viene svuotato ma ne viene conservata la capacità.
+elUcWUMK1H7-iD1osFU0OQ Se è necessario disporre autonomamente del risultato, si usa `decode_owned`. Per elaborare separatamente numeri esadecimali senza prefisso, si usa `decode_hex`. Array e file importati potrebbero aver già elaborato gli escape di livello superiore; il chiamante deve quindi determinare innanzitutto il livello di codifica in cui si trova il campo.
+myVElyUFLlTHVb_rkNuLtQ Per produrre testo esadecimale senza prefisso su un file o un terminale, `write_hex_to` effettua la codifica a blocchi nello stack, scrivendo al massimo 512 byte per volta; in caso di errore di scrittura, restituisce immediatamente un errore. Quando l'analisi consente solo escape con una o due cifre esadecimali, si usa `hex_digit` per leggere un singolo carattere, in maiuscolo o minuscolo.
+@README.md/es/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Codificación y decodificación de texto para campos binarios
+UO__xCDhsbW7cj7HWTcXEA Lee el texto hexadecimal y el texto con escapes de estilo antiguo de los campos binarios de PostgreSQL. Para las entradas normales, se reutiliza directamente el slice original; para las entradas con escapes, se reutiliza el búfer del llamador. Al enviar valores del protocolo binario, se pueden pasar directamente los bytes originales.
+mam74TXYfvXwZ8xNmyZa9A # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` añade a un búfer existente texto hexadecimal en minúsculas con el prefijo `\x`. `encode` devuelve una nueva cadena. Cuando no se necesite prefijo, se pueden usar `write_hex` o `encode_hex`. Para añadir a una cadena existente números hexadecimales sin prefijo, usa `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` acepta los prefijos `\x` o `\X` y exige que cada byte corresponda a dos dígitos hexadecimales consecutivos, sin omitir espacios en blanco. Sin prefijo, dos barras invertidas representan una sola barra invertida, y los escapes octales de tres dígitos deben estar comprendidos entre `\000` y `\377`. En caso de error, se borra el contenido temporal y se conserva la capacidad.
+elUcWUMK1H7-iD1osFU0OQ Si se necesita conservar el resultado de forma independiente, usa `decode_owned`. Para procesar por separado números hexadecimales sin prefijo, usa `decode_hex`. Es posible que los arrays y los archivos importados ya hayan procesado los escapes externos; el llamador debe determinar primero la capa de codificación en la que se encuentra el campo.
+myVElyUFLlTHVb_rkNuLtQ Al generar texto hexadecimal sin prefijo en un archivo o terminal, `write_hex_to` codifica por lotes en la pila, escribiendo como máximo 512 bytes cada vez; si se produce un error de escritura, devuelve inmediatamente. Cuando el análisis solo permite escapes de uno o dos dígitos hexadecimales, usa `hex_digit` para leer un solo carácter, que puede estar en mayúsculas o minúsculas.
+@README.md/ja/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # バイナリフィールドのテキストエンコード/デコード
+UO__xCDhsbW7cj7HWTcXEA PostgreSQLのバイナリフィールドの16進テキストと旧式エスケープテキストを読み取ります。通常の入力は元のスライスをそのまま借用し、エスケープされた入力は呼び出し元のバッファを再利用します。バイナリプロトコルの値を送信する際は、元のバイトをそのまま渡すことができます。
+mam74TXYfvXwZ8xNmyZa9A # 使用方法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` は既存のバッファに `\x` プレフィックス付きの小文字16進テキストを追加します。`encode` は新しい文字列を返します。プレフィックスが不要な場合は `write_hex` または `encode_hex` を使用できます。既存の文字列にプレフィックスなしの16進数を追加するには `append_hex` を使用します。
+IWJ5K4hiX28ZisrLAaNDZA `decode` は `\x` または `\X` プレフィックスを受け付け、各バイトが連続する2桁の16進数に対応することを要求し、空白はスキップしません。プレフィックスがない場合、二重バックスラッシュは1つのバックスラッシュを表し、3桁の8進エスケープは `\000` から `\377` の範囲内に限定されます。エラーが発生した場合は一時保存された内容をクリアしますが容量は保持します。
+elUcWUMK1H7-iD1osFU0OQ 結果を独立して所有する必要がある場合は `decode_owned` を使用します。プレフィックスなしの16進数のみを処理する場合は `decode_hex` を使用します。配列やインポートファイルでは外側エスケープが既に処理済みの可能性があるため、呼び出し元はまずフィールドが属するエンコード層を確定する必要があります。
+myVElyUFLlTHVb_rkNuLtQ ファイルや端末にプレフィックスなしの16進テキストを出力する際、`write_hex_to` はスタック上でバッチ処理を行い、1回あたり最大512バイトを書き込みます。書き込みエラーが発生した場合は直ちにリターンします。1桁または2桁の16進数エスケープのみを許可して解析する場合は、`hex_digit` で1文字ずつ読み取ります。大文字・小文字は問いません。
+@README.md/de/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Textuelle Kodierung und Dekodierung von Binärfeldern
+UO__xCDhsbW7cj7HWTcXEA Liest den hexadezimalen Text und den veralteten Escape-Text von Binärfeldern in PostgreSQL. Bei normalem Input wird der ursprüngliche Slice direkt geliehen, bei Escape-Input wird der Puffer des Aufrufers wiederverwendet. Beim Senden von Binärprotokollwerten können die ursprünglichen Bytes direkt übergeben werden.
+mam74TXYfvXwZ8xNmyZa9A # Verwendung
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` fügt dem vorhandenen Puffer kleingeschriebenen hexadezimalen Text mit dem Präfix `\x` hinzu. `encode` gibt einen neuen String zurück. Ohne Präfix stehen `write_hex` oder `encode_hex` zur Verfügung. Um einen vorhandenen String ohne Präfix zu erweitern, dient `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` akzeptiert die Präfixe `\x` oder `\X` und verlangt, dass jedes Byte durch zwei aufeinanderfolgende hexadezimale Ziffern dargestellt wird; Leerzeichen werden nicht übersprungen. Ohne Präfix steht ein doppelter Backslash für einen einzelnen Backslash, und dreistellige Oktal-Escapes sind nur im Bereich von `\000` bis `\377` zulässig. Bei Fehlern wird der Pufferinhalt geleert, die Kapazität jedoch beibehalten.
+elUcWUMK1H7-iD1osFU0OQ Für ein eigenständiges Halten des Ergebnisses wird `decode_owned` verwendet. Zur separaten Verarbeitung hexadezimaler Zahlen ohne Präfix dient `decode_hex`. Bei Arrays und importierten Dateien können äußere Escapes bereits verarbeitet sein; der Aufrufer sollte daher zunächst die Kodierungsebene des Feldes bestimmen.
+myVElyUFLlTHVb_rkNuLtQ Beim Ausgeben von hexadezimalem Text ohne Präfix in eine Datei oder an das Terminal kodiert `write_hex_to` schrittweise im Stack und schreibt maximal 512 Bytes pro Durchlauf; bei Schreibfehlern wird sofort zurückgegeben. Wenn bei der Analyse nur ein- oder zweistellige hexadezimale Ziffern als Escapes erlaubt sind, wird `hex_digit` zum Lesen einzelner Zeichen verwendet; Groß- und Kleinschreibung sind beide zulässig.
+@README.md/ru/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Кодирование и декодирование текстового представления бинарных полей
+UO__xCDhsbW7cj7HWTcXEA Чтение шестнадцатеричного текста и текста в старом стиле с экранированием для бинарных полей PostgreSQL. Обычные входные данные напрямую заимствуют исходный срез, а данные с экранированием повторно используют буфер вызывающей стороны. При отправке значений по бинарному протоколу можно передавать исходные байты напрямую.
+mam74TXYfvXwZ8xNmyZa9A # Использование
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` добавляет в существующий буфер шестнадцатеричный текст в нижнем регистре с префиксом `\x`. `encode` возвращает новую строку. Если префикс не требуется, можно использовать `write_hex` или `encode_hex`. Для добавления чисел без префикса к существующей строке используйте `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` принимает префиксы `\x` или `\X` и требует, чтобы каждый байт соответствовал двум последовательным шестнадцатеричным цифрам; пробельные символы не пропускаются. Без префикса двойная обратная косая черта обозначает одну обратную косую черту, а трёхзначные восьмеричные экранированные последовательности могут находиться только в диапазоне от `\000` до `\377`. При возникновении ошибки временно сохранённые данные очищаются, но ёмкость буфера сохраняется.
+elUcWUMK1H7-iD1osFU0OQ Если требуется получить результат в отдельное владение, используйте `decode_owned`. Для отдельной обработки шестнадцатеричных чисел без префикса используйте `decode_hex`. Массивы и импортируемые файлы могут уже содержать обработанное внешнее экранирование, поэтому вызывающая сторона должна сначала определить уровень кодирования, на котором находится поле.
+myVElyUFLlTHVb_rkNuLtQ При выводе шестнадцатеричного текста без префикса в файл или терминал `write_hex_to` кодирует данные порциями в стеке, записывая не более 512 байт за раз; при ошибке записи функция немедленно возвращает управление. Если при разборе разрешены только одно- или двухзначные шестнадцатеричные экранированные последовательности, используйте `hex_digit` для чтения одного символа; регистр не имеет значения.
+@README.md/tl/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Pag-encode at pag-decode ng text para sa mga binary field
+UO__xCDhsbW7cj7HWTcXEA Binabasa ang hexadecimal text at lumang escaped text ng mga binary field sa PostgreSQL. Para sa ordinaryong input, direktang ginagamit ang orihinal na slice; para sa escaped input, muling ginagamit ang buffer ng tumatawag. Kapag nagpapadala ng mga value sa binary protocol, maaaring direktang ipasa ang orihinal na mga byte.
+mam74TXYfvXwZ8xNmyZa9A # Paggamit
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg Idinaragdag ng `write` sa isang umiiral na buffer ang lowercase hexadecimal text na may prefix na `\x`. Nagbabalik ang `encode` ng bagong string. Kung hindi kailangan ng prefix, maaaring gamitin ang `write_hex` o `encode_hex`. Para magdagdag ng mga numerong walang prefix sa isang umiiral na string, gamitin ang `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA Tinatanggap ng `decode` ang prefix na `\x` o `\X`, at kailangang tumugma ang bawat byte sa dalawang magkasunod na hexadecimal digit; hindi nito nilalaktawan ang mga whitespace. Kung walang prefix, ang dalawang backslash ay kumakatawan sa isang backslash, at ang tatlong-digit na octal escape ay dapat nasa pagitan lamang ng `\000` at `\377`. Kapag may error, nililinis ang pansamantalang nilalaman habang pinapanatili ang kapasidad.
+elUcWUMK1H7-iD1osFU0OQ Gamitin ang `decode_owned` kung kailangang magkaroon ng hiwalay na pagmamay-ari sa resulta. Gamitin ang `decode_hex` para sa pagproseso lamang ng mga hexadecimal numerong walang prefix. Maaaring naproseso na ng mga array at imported na file ang panlabas na escaping, kaya dapat munang tukuyin ng tumatawag kung nasaang layer ng encoding matatagpuan ang field.
+myVElyUFLlTHVb_rkNuLtQ Kapag naglalabas ng hexadecimal text na walang prefix sa isang file o terminal, ang `write_hex_to` ay nag-e-encode nang paunti-unti sa stack, na nagsusulat ng hanggang 512 bytes sa bawat pagkakataon; agad itong magbabalik kung magkaroon ng error sa pagsulat. Kapag ang parsing ay pinapayagan lamang ang isa o dalawang hexadecimal digit sa escape, gamitin ang `hex_digit` para basahin ang isang karakter; katanggap-tanggap ang parehong malaki at maliit na titik.
+@README.md/fi/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Binäärikenttien tekstimuotoinen koodaus ja purku
+UO__xCDhsbW7cj7HWTcXEA Lue PostgreSQLin binäärikenttien heksadesimaalitekstiä ja vanhan tyylin escape-tekstiä. Tavallinen syöte lainaa alkuperäisen sliisin suoraan, escape-syöte käyttää kutsujan puskuria uudelleen. Binäärisen protokollan arvoa lähetettäessä alkuperäiset tavut voidaan siirtää sellaisenaan.
+mam74TXYfvXwZ8xNmyZa9A # Käyttö
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` lisää olemassa olevaan puskuuriin heksadesimaalitekstiä, jossa on `\x`-esipäättely ja pienet kirjaimet. `encode` palauttaa uuden merkkijonon. Jos esipäättelyä ei tarvita, voi käyttää `write_hex`- tai `encode_hex`-toimintoa. Olemassa olevaan merkkijonoon lisätään esipäättelytön heksadesimaalidigi käyttäen `append_hex`-toimintoa.
+IWJ5K4hiX28ZisrLAaNDZA `decode` hyväksyy `\x`- tai `\X`-esipäättelyn ja vaatii, että jokainen tavu vastaa peräkkäisiä kahta heksadesimaalidigitiä, eikä välilyöntejä ohita. Ilman esipäättelyä kaksoistakaverkku edustaa yhtä takaverkkuja, ja kolmen merkin oktaali-escapet voivat olla ainoastaan välillä `\000`–`\377`. Virhetilanteessa väliaikainen sisältö tyhjennetään, mutta kapasiteetti säilytetään.
+elUcWUMK1H7-iD1osFU0OQ Jos tuloksen tulee olla itsenäinen kopio, käytä `decode_owned`. Jos käsitellään pelkkää heksadesimaalidigiä ilman esipäättelyä, käytä `decode_hex`. Taulukot ja tuodut tiedostot voivat jo sisältää ulkotasolla käsitellyn escapauksen; kutsujan tulee ensin määrittää, millä koodauskerroksella kenttä sijaitsee.
+myVElyUFLlTHVb_rkNuLtQ Kun heksadesimaalitekstiä ilman esipäättelyä kirjoitetaan tiedostoon tai päätteeseen, `write_hex_to` koodaa pinossa erissä, enintään 512 tavua kerrallaan, ja palauttaa heti kirjoitusvirheessä. Jos escapaus sallii vain yhden tai kahden heksadesimaalidiggin, käytä `hex_digit`-toimintoa yksittäisen merkin lukemiseen; isot ja pienet kirjaimet ovat molemmat sallittuja.
+@README.md/bn/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # বাইনারি ফিল্ডের টেক্সট এনকোডিং-ডিকোডিং
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL-এর বাইনারি ফিল্ডের হেক্সাডেসিমাল টেক্সট ও পুরনো-ধাঁচের এস্কেপ টেক্সট পড়া হয়। সাধারণ ইনপুটে মূল স্লাইস সরাসরি ধার নেওয়া হয়, এস্কেপ ইনপুটে কলারের বাফার পুনঃব্যবহার করা হয়। বাইনারি প্রোটোকল মান পাঠানোর সময় মূল বাইট সরাসরি পাঠানো যায়।
+mam74TXYfvXwZ8xNmyZa9A # ব্যবহার
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` বিদ্যমান বাফারে `\x` প্যারফিক্সসহ ছোট আকারের হেক্সাডেসিমাল টেক্সট যুক্ত করে। `encode` নতুন স্ট্রিং ফেরত দেয়। প্যারফিক্স প্রয়োজন না থাকলে `write_hex` বা `encode_hex` ব্যবহার করা যায়। বিদ্যমান স্ট্রিংয়ে প্যারফিক্সবিহীন সংখ্যা যুক্ত করতে `append_hex` ব্যবহার করুন।
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` বা `\X` প্যারফিক্স গ্রহণ করে, প্রতিটি বাইটের জন্য পরপর দুটি হেক্সাডেসিমাল সংখ্যা আবশ্যক, স্পেস উপেক্ষা করা হয় না। প্যারফিক্স ছাড়া থাকলে ডাবল ব্যাকসল্যাশ একটি ব্যাকসল্যাশ নির্দেশ করে, তিন অক্ষরের অক্টাল এস্কেপ শুধু `\000` থেকে `\377`-এর মধ্যে গ্রহণযোগ্য। ত্রুটি পাওয়া গেলে সঞ্চিত বিষয় মুছে ফেলা হয় কিন্তু ধারণক্ষমতা বজায় থাকে।
+elUcWUMK1H7-iD1osFU0OQ ফলাফল স্বাধীনভাবে ধরে রাখার জন্য `decode_owned` ব্যবহার করুন। প্যারফিক্সবিহীন হেক্সাডেসিমাল সংখ্যা আলাদাভাবে হ্যান্ডেল করতে `decode_hex` ব্যবহার করুন। অ্যারে ও ইমপোর্ট ফাইলে বাইরের স্তরের এস্কেপ ইতিমধ্যে প্রক্রিয়া করা থাকতে পারে, তাই কলারকে প্রথমে ফিল্ডটি কোন এনকোডিং স্তরে আছে তা নিশ্চিত হতে হবে।
+myVElyUFLlTHVb_rkNuLtQ ফাইল বা টার্মিনালে প্যারফিক্সবিহীন হেক্সাডেসিমাল টেক্সট আউটপুট দিতে `write_hex_to` স্ট্যাকে ধাপে ধাপে এনকোড করে, প্রতিবার সর্বোচ্চ ৫১২ বাইট লেখা হয়, লেখার সময় ত্রুটি হলে সাথে সাথে ফিরে আসে। শুধু এক বা দুই অক্ষরের হেক্সাডেসিমাল সংখ্যার এস্কেপ অনুমোদিত প্যার্সিংয়ে `hex_digit` দিয়ে একটি অক্ষর পড়া যায়, ক্যাপসময় ও লোয়ারকেস উভয়ই গ্রহণযোগ্য।
+@README.md/fr/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Codage et décodage textuel des champs binaires
+UO__xCDhsbW7cj7HWTcXEA Lecture du texte hexadécimal et des échappements anciens des champs binaires PostgreSQL. Pour les entrées ordinaires, la tranche d'origine est directement réutilisée ; pour les entrées avec échappements, le tampon de l'appelant est réutilisé. Lors de l'envoi de valeurs via le protocole binaire, les octets d'origine peuvent être transmis directement.
+mam74TXYfvXwZ8xNmyZa9A # Utilisation
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` ajoute à un tampon existant un texte hexadécimal en minuscules précédé de `\x`. `encode` renvoie une nouvelle chaîne. Lorsqu'aucun préfixe n'est requis, `write_hex` ou `encode_hex` peuvent être utilisés. Pour ajouter à une chaîne existante des nombres sans préfixe, utilisez `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` accepte les préfixes `\x` ou `\X` et exige que chaque octet corresponde à deux chiffres hexadécimaux consécutifs, sans ignorer les espaces blancs. En l'absence de préfixe, deux antislashs représentent un seul antislash ; les échappements octaux sur trois chiffres doivent se situer entre `\000` et `\377`. En cas d'erreur, le contenu temporaire est vidé tout en conservant la capacité allouée.
+elUcWUMK1H7-iD1osFU0OQ Utilisez `decode_owned` lorsque le résultat doit être détenu indépendamment. Pour traiter uniquement des nombres hexadécimaux sans préfixe, utilisez `decode_hex`. Les tableaux et les fichiers importés peuvent déjà avoir subi un traitement des échappements externes ; l'appelant doit d'abord déterminer la couche d'encodage du champ concerné.
+myVElyUFLlTHVb_rkNuLtQ Pour afficher du texte hexadécimal sans préfixe vers un fichier ou un terminal, `write_hex_to` effectue le codage par lots sur la pile, en écrivant au maximum 512 octets à chaque fois ; toute erreur d'écriture entraîne un retour immédiat. Pour l'analyse, lorsque seuls des échappements d'un ou deux chiffres hexadécimaux sont autorisés, utilisez `hex_digit` pour lire un seul caractère, en majuscules ou en minuscules.
+@README.md/eo/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Teksta kodado kaj malkodado de binaraj kampoj
+UO__xCDhsbW7cj7HWTcXEA Legu la deksesuman tekston kaj la malnovstilan eskapitan tekston de binaraj kampoj en PostgreSQL. Por ordinara enigo rekte pruntu la originalan tranĉaĵon; por eskapita enigo reuzu la buferon de la vokanto. Kiam oni sendas valorojn per la binara protokolo, oni povas rekte transdoni la originalajn bajtojn.
+mam74TXYfvXwZ8xNmyZa9A # Uzo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` aldonas al ekzistanta bufero minusklan deksesuman tekston kun la prefikso `\x`. `encode` redonas novan ĉenon. Kiam prefikso ne necesas, oni povas uzi `write_hex` aŭ `encode_hex`. Por aldoni senprefiksajn ciferojn al ekzistanta ĉeno, uzu `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` akceptas la prefiksojn `\x` aŭ `\X` kaj postulas, ke ĉiu bajto estu reprezentata de du sinsekvaj deksesumaj ciferoj; ĝi ne preterlasas blankaĵojn. Sen prefikso, duobla streketo reprezentas unu streketon, kaj tri-cifera okaŭskapaĵo povas troviĝi nur inter `\000` kaj `\377`. Ĉe eraro, ĝi malplenigas la provizoran enhavon sed konservas la kapaciton.
+elUcWUMK1H7-iD1osFU0OQ Se necesas memstare teni la rezulton, uzu `decode_owned`. Por aparte trakti senprefiksajn deksesumajn ciferojn, uzu `decode_hex`. Vicoj kaj importitaj dosieroj eble jam procesis la eksteran eskapadon; la vokanto unue devas determini la kodan nivelon, en kiu la kampo troviĝas.
+myVElyUFLlTHVb_rkNuLtQ Por elsendi senprefiksan deksesuman tekston al dosiero aŭ terminalo, `write_hex_to` kodas partope en la stako, skribante ĝis 512 bajtoj ĉiufoje; skriba eraro tuj kaŭzas revenon. Kiam dum analizo estas permesataj nur unu- aŭ du-ciferaj deksesumaj eskapaĵoj, uzu `hex_digit` por legi unu znakon; majuskloj kaj minuskloj ambaŭ estas akcepteblaj.
+@README.md/uk/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Кодування та декодування текстового представлення двійкових полів
+UO__xCDhsbW7cj7HWTcXEA Зчитування шістнадцяткового тексту та тексту зі старим стилем екранування для двійкових полів PostgreSQL. Для звичайного входу безпосередньо використовується початковий зріз, а для екранованого входу повторно використовується буфер викликача. Під час надання значень за двійковим протоколом можна безпосередньо передавати початкові байти.
+mam74TXYfvXwZ8xNmyZa9A # Використання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` додає до наявного буфера шістнадцятковий текст у нижньому регістрі з префіксом `\x`. `encode` повертає новий рядок. Якщо префікс не потрібен, можна скористатися `write_hex` або `encode_hex`. Для додавання числа без префікса до наявного рядка використовуйте `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` приймає префікси `\x` або `\X` і вимагає, щоб кожен байт відповідав двом послідовним шістнадцятковим цифрам; пробіли не пропускаються. Без префікса подвійний зворотний слеш означає один зворотний слеш, а тризначний восьмеричний екран застосовний лише в діапазоні від `\000` до `\377`. При помилці тимчасовий вміст очищується, а виділений обсяг зберігається.
+elUcWUMK1H7-iD1osFU0OQ Якщо потрібно отримати результат у незалежному володінні, використовуйте `decode_owned`. Для окремого оброблення шістнадцяткових чисел без префікса використовуйте `decode_hex`. Масиви та імпортовані файли можуть уже містити оброблене зовнішнє екранування, тому викликач спочатку має визначити рівень кодування, на якому перебуває поле.
+myVElyUFLlTHVb_rkNuLtQ Під час виведення шістнадцяткового тексту без префікса у файл або термінал `write_hex_to` кодує дані частинами на стеку, записуючи не більше 512 байтів за раз; у разі помилки запису функція негайно повертає контроль. Якщо під час розбору допускаються лише одно- або двоцифрові шістнадцяткові екрани, для зчитування одного символу використовуйте `hex_digit`; регістр не має значення.
+@README.md/hu/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Bináris mezők szöveges kódolása és dekódolása
+UO__xCDhsbW7cj7HWTcXEA Olvassa be a PostgreSQL bináris mezőinek hexadecimális szövegét és a régi formátumú escape-szövegét. Normál bemenet esetén közvetlenül átveszi az eredeti szeletet, escape-elt bemenet esetén újrahasználja a hívó fél pufferét. Bináris protokollértékek küldésekor közvetlenül átadhatók az eredeti bájtok.
+mam74TXYfvXwZ8xNmyZa9A # Használat
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg A `write` függvény `\x` prefixszel ellátott kisbetűs hexadecimális szöveget fűz a meglévő pufferhez. Az `encode` új karakterláncot ad vissza. Prefix nélkül a `write_hex` vagy az `encode_hex` használható. Prefix nélküli számok meglévő karakterlánchoz történő hozzáadásához az `append_hex` szolgál.
+IWJ5K4hiX28ZisrLAaNDZA A `decode` elfogadja a `\x` vagy `\X` prefixet; minden bájt két egymást követő hexadecimális számjegynek felel meg, a fehérjelegeket nem ugrálja át. Prefix hiányában a dupla vissza perjel egy vissza perjelet jelöl, a háromjegyű oktális escape-ek csak a `\000` és `\377` közötti értékekre korlátozódnak. Hiba esetén törli a gyűjtött tartalmat, de megőrzi a kapacitást.
+elUcWUMK1H7-iD1osFU0OQ Ha az eredményt önállóan kell tárolni, a `decode_owned` használható. A prefix nélküli hexadecimális számok külön feldolgozásához a `decode_hex` szolgál. A tömbök és a beimportált fájlok már kezelhették a külső szintű escape-eket, ezért a hívó félnek először meg kell határoznia, hogy a mező mely kódolási rétegben található.
+myVElyUFLlTHVb_rkNuLtQ Prefix nélküli hexadecimális szöveg fájlba vagy terminálba történő kiírásakor a `write_hex_to` veremenként, adagonként kódol, és egyszerre legfeljebb 512 bájtot ír; írási hiba esetén azonnal visszatér. Ha az elemzés csak egy- vagy kétjegyű hexadecimális escape-eket engedélyez, az `hex_digit` olvas egyetlen karaktert; a kis- és nagybetűk egyaránt elfogadhatók.
+@README.md/nl/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Tekstcodering en -decodering voor binaire velden
+UO__xCDhsbW7cj7HWTcXEA Lees de hexadecimale tekst en de verouderde escape-tekst van binaire velden in PostgreSQL. Voor gewone invoer wordt de oorspronkelijke slice direct overgenomen; voor invoer met escapes wordt de buffer van de aanroeper hergebruikt. Bij het verzenden van binaire protocolwaarden kunnen de oorspronkelijke bytes rechtstreeks worden doorgegeven.
+mam74TXYfvXwZ8xNmyZa9A # Gebruik
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` voegt kleine-hexadecimale tekst met een `\x`-prefix toe aan een bestaande buffer. `encode` geeft een nieuwe string terug. Als er geen prefix nodig is, kunnen `write_hex` of `encode_hex` worden gebruikt. Gebruik `append_hex` om getallen zonder prefix aan een bestaande string toe te voegen.
+IWJ5K4hiX28ZisrLAaNDZA `decode` accepteert een `\x`- of `\X`-prefix en vereist dat elke byte wordt vertegenwoordigd door twee opeenvolgende hexadecimale cijfers; witruimte wordt niet overgeslagen. Zonder prefix duidt een dubbele backslash op een enkele backslash, en drie-octale escapes mogen alleen tussen `\000` en `\377` liggen. Bij een fout wordt de tijdelijke inhoud gewist, maar blijft de capaciteit behouden.
+elUcWUMK1H7-iD1osFU0OQ Gebruik `decode_owned` als het resultaat onafhankelijk moet worden beheerd. Gebruik `decode_hex` voor het afzonderlijk verwerken van hexadecimale getallen zonder prefix. Arrays en geïmporteerde bestanden kunnen de externe escaping al hebben verwerkt; de aanroeper moet eerst bepalen op welk coderingsniveau het veld zich bevindt.
+myVElyUFLlTHVb_rkNuLtQ Wanneer hexadecimale tekst zonder prefix naar een bestand of terminal wordt geschreven, codeert `write_hex_to` deze in batches op de stack, waarbij telkens maximaal 512 bytes worden geschreven. Bij een schrijffout wordt onmiddellijk een fout geretourneerd. Als bij het parsen alleen escapes met één of twee hexadecimale cijfers zijn toegestaan, gebruik dan `hex_digit` om één teken te lezen; hoofdlettergevoeligheid is niet van belang.
+@README.md/af/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Tekskodeer- en -ontkodeer van binêre velde
+UO__xCDhsbW7cj7HWTcXEA Lees die heksadecimale teks en ou-styl-ontsnapte teks van PostgreSQL-binêre velde. Gewone invoer leen die oorspronklike skyf direk; ontsnapte invoer hergebruik die aanroeper se buffer. Wanneer binêre protokolwaardes gestuur word, kan die oorspronklike grepe direk oorgedra word.
+mam74TXYfvXwZ8xNmyZa9A # Gebruik
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` voeg kleinletter-heksadecimale teks met die `\x`-voorvoegsel by 'n bestaande buffer. `encode` gee 'n nuwe string terug. Wanneer geen voorvoegsel nodig is nie, kan `write_hex` of `encode_hex` gebruik word. Gebruik `append_hex` om getalle sonder 'n voorvoegsel by 'n bestaande string te voeg.
+IWJ5K4hiX28ZisrLAaNDZA `decode` aanvaar die `\x`- of `\X`-voorvoegsel en vereis dat elke greep deur twee aaneenlopende heksadecimale syfers voorgestel word; witruimte word nie oorgeslaan nie. Sonder 'n voorvoegsel dui 'n dubbele agteroorstreep op een agteroorstreep, en drie-syfer-ooktal-ontsnappings mag slegs tussen `\000` en `\377` wees. Wanneer 'n fout voorkom, word die tydelike inhoud gewis terwyl die kapasiteit behoue bly.
+elUcWUMK1H7-iD1osFU0OQ Gebruik `decode_owned` wanneer die resultaat afsonderlik besit moet word. Gebruik `decode_hex` om heksadecimale getalle sonder 'n voorvoegsel afsonderlik te verwerk. Rye en ingevoerde lêers kan reeds die buitenste ontsnappings verwerk het; die aanroeper moet eers vasstel in watter koderingslaag die veld geleë is.
+myVElyUFLlTHVb_rkNuLtQ Wanneer heksadecimale teks sonder 'n voorvoegsel na 'n lêer of terminaal uitgevoer word, kodereer `write_hex_to` dit in porsies op die stekel, met 'n maksimum van 512 grepe per skryfoperasie; enige skryffout word onmiddellik teruggegee. Wanneer ontleding slegs ontsnappings met een of twee heksadecimale syfers toelaat, gebruik `hex_digit` om 'n enkele karakter te lees; hoof- en kleinletters word albei aanvaar.
+@README.md/bg/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Текстово кодиране и декодиране на бинарни полета
+UO__xCDhsbW7cj7HWTcXEA Чете шестнадесетичния текст и стария екраниран текст на бинарни полета в PostgreSQL. При обикновени входни данни директно се използва оригиналният слайс, а при екранирани данни се препродава буферът на повикващия. При изпращане на стойности по бинарния протокол може директно да се предаде оригиналният байтов масив.
+mam74TXYfvXwZ8xNmyZa9A # Начин на употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` добавя към съществуващ буфер текст в шестнадесетична форма с малки букви и префикс `\x`. `encode` връща нов низ. Когато префикс не е необходим, могат да се използват `write_hex` или `encode_hex`. За добавяне на числа без префикс към съществуващ низ се използва `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` приема префикси `\x` или `\X` и изисква всеки байт да съответства на две последователни шестнадесетични цифри, без да пропуска празни знаци. Без префикс двойна обратна коса означава една обратна коса, а трицифрените октални екранирани знаци могат да бъдат само в диапазона от `\000` до `\377`. При грешка временно съхраняваното съдържание се изчиства, но запазената вместимост се запазва.
+elUcWUMK1H7-iD1osFU0OQ Когато резултатът трябва да се притежава независимо, се използва `decode_owned`. За самостоятелна обработка на шестнадесетични числа без префикс се използва `decode_hex`. Масивите и импортираните файлове може вече да са обработили външното екраниране, затова повикващият трябва първо да определи слоя на кодиране, в който се намира полето.
+myVElyUFLlTHVb_rkNuLtQ При извеждане на шестнадесетичен текст без префикс към файл или терминал `write_hex_to` кодира на части в стека, като наведнъж записва най-много 512 байта; при грешка при записването веднага се връща. Когато при разбора са допустими само едноцифрени или двуцифрени шестнадесетични екранирани знаци, се използва `hex_digit` за четене на един символ; допустими са както главни, така и малки букви.
+@README.md/sk/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Textové kódovanie a dekódovanie binárnych polí
+UO__xCDhsbW7cj7HWTcXEA Načíta hexadecimálny text a text so starým spôsobom eskapovania pre binárne polia PostgreSQL. Pri bežnom vstupe sa priamo používa pôvodný úsek, zatiaľ čo pri vstupe s eskapovaním sa opätovne využíva vyrovnávacia pamäť volajúceho. Pri odosielaní hodnôt v binárnom protokole možno priamo odoslať pôvodné bajty.
+mam74TXYfvXwZ8xNmyZa9A # Použitie
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` doplní do existujúcej vyrovnávacej pamäte malý hexadecimálny text s prefixom `\x`. `encode` vráti nový reťazec. Ak prefix nie je potrebný, možno použiť `write_hex` alebo `encode_hex`. Na doplnenie čísel bez prefixu do existujúceho reťazca slúži `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` akceptuje prefix `\x` alebo `\X` a vyžaduje, aby každý bajt zodpovedal dvom po sebe idúcim hexadecimálnym číslicám; medzery sa nevynechávajú. Bez prefixu znamenajú dva spätné lomítka jedno spätné lomítko a trojciferné oktálne eskapovanie musí byť v rozmedzí od `\000` do `\377`. V prípade chyby sa dočasne uložený obsah vymaže, pričom sa zachová jeho kapacita.
+elUcWUMK1H7-iD1osFU0OQ Ak je potrebné mať výsledok v samostatnom vlastníctve, použite `decode_owned`. Na samostatné spracovanie hexadecimálnych čísel bez prefixu slúži `decode_hex`. Polia a importované súbory môžu už prejsť spracovaním vonkajšieho eskapovania, preto by mal volajúci najprv určiť, v ktorej kódovacej vrstve sa dané pole nachádza.
+myVElyUFLlTHVb_rkNuLtQ Pri výstupe hexadecimálneho textu bez prefixu do súboru alebo terminálu `write_hex_to` kóduje dávkovo v zásobníku a naraz zapíše najviac 512 bajtov; ak dôjde k chybe zápisu, funkcia okamžite vráti chybu. Ak pri analýze pripúšťate iba jedno- alebo dvojmiestne hexadecimálne eskapovanie, použite `hex_digit` na načítanie jedného znaku; veľkosť písmen nezáleží.
+@README.md/gd/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Deachdadh is dhis-ghluasad teacsa raon dà-ghar
+UO__xCDhsbW7cj7HWTcXEA Leugh teacsa dheiche-sheachd agus teacsa tuath na seann dòigh airson raon dàta-dhùthain PostgreSQL. Airson ion-chur àbhaisteach, cuir an ghearradh tùsail an chead; airson ion-chur tuath, cur buifear an tè a ghairm gu bhith air a chleachdadh a-rithist. Nuair a dh'fhaodar luach pròtacail dàta-dhùthain a chur, faodar na bithean tùsail a chur gu dìreach.
+mam74TXYfvXwZ8xNmyZa9A # Dòigh-cleachdaidh
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` cuir ris a' bhuifear a tha ann mu thràth teacsa dheiche-sheachd beag le ro-mharc `\x`. `encode` a' till sreang ùr. Nuair nach eil ro-mharc a dhìth, faodaidh `write_hex` no `encode_hex` a bhith air an cleachdadh. Nuair a chuirear àireamhan gun ro-mharc ris an t-sreang a tha ann mu thràth, cleachd `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` a' gabhail ro-mharc `\x` no `\X`, a' feàrrnach gu bheil gach byte a' freagairt ri dà àireamh dheiche-sheachd leanail, gun a bhith a' leum seach blàthan. Gun ro-mharc, thathar a' cur dà chroiseag chòmhaig an àite aon chroiseag chòmhaig, agus chan eil tuath oidhcheach trì dhà-ghar ach eadar `\000` agus `\377`. Air mearachd, falamhaich an susbaint eadar-ama agus gleidh an comas.
+elUcWUMK1H7-iD1osFU0OQ Nuair a dh'fheumas toradh a bhith air a ghleidheadh gu neoni, cleachd `decode_owned`. Airson dhis-ghluasad àireamhan dheiche-sheachd gun ro-mharc gu h-eadar-dhealaichte, cleachd `decode_hex`. Faodaidh raointean agus faidhlichean a chaidh a luchdachadh a bhith air an tuath a-muigh mu thràth; bu chuideachd bu chòir don tè a ghairm an t-ùrlar deachdaidh a th' ann a dhearbhadh an toiseach.
+myVElyUFLlTHVb_rkNuLtQ Nuair a chuirear teacsa dheiche-sheachd gun ro-mharc a-mach gu faidhle no teirminal, `write_hex_to` a' deachdadh ann am bloighean air an t-stac, a' sgrìobhadh 512 byte as motha gach tur, agus a' tilleadh sa bhad nuair a bhios mearachd ann an sgrìobhadh. Nuair nach eil ach tuath a leigeas aon no dà àireamh dheiche-sheachd, leugh caractar singilte le `hex_digit`, ann an litrichean mòra no bheaga.
+@README.md/ar/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ترميز وفك ترميز النصوص للحقول الثنائية
+UO__xCDhsbW7cj7HWTcXEA يقرأ النصوص الست عشرية والنصوص المُهرَّبة بالطريقة القديمة لحقول PostgreSQL الثنائية. المدخلات العادية تستعير الشريحة الأصلية مباشرةً، أما المدخلات المُهرَّبة فتعيد استخدام مخزن المُستَدعي المؤقت. عند إرسال قيم بروتوكول ثنائي، يمكن تمرير البايتات الأصلية مباشرةً.
+mam74TXYfvXwZ8xNmyZa9A # الاستخدام
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg تضيف `write` إلى مخزن موجود نصوصًا ستَّية صغيرة الأحرف بادئة بـ `\x`. وترجع `encode` سلسلةً نصية جديدة. عند عدم الحاجة إلى بادئة، يمكن استخدام `write_hex` أو `encode_hex`. ولإضافة أرقام بدون بادئة إلى سلسلة نصية موجودة، يُستخدم `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA تقبل `decode` البادئة `\x` أو `\X`، وتتطلب أن يتوافق كل بايت مع رقمين ستَّين متتاليين، ولا تتجاوز المسافات البيضاء. عند عدم وجود بادئة، يدلّ شرطان مائلان على شرطة مائلة واحدة، وتقتصر عمليات الهروب الثمانية ذات الثلاثة أرقام على النطاق من `\000` إلى `\377`. عند وقوع خطأ، يُمسح المحتوى المؤقت مع الاحتفاظ بالسعة.
+elUcWUMK1H7-iD1osFU0OQ عند الحاجة إلى حيازة النتيجة بشكل مستقل، يُستخدم `decode_owned`. وللمعالجة المنفصلة للأرقام الستَّية بدون بادئة، يُستخدم `decode_hex`. قد تكون المصفوفات والملفات المستوردة قد عالجت الهروب الخارجي مسبقًا، لذا على المُستَدعي تحديد طبقة الترميز التي يقع فيها الحقل أولًا.
+myVElyUFLlTHVb_rkNuLtQ عند إخراج نصوص ستَّية بدون بادئة إلى ملف أو طرفية، تُرمِّز `write_hex_to` على دفعات في الذاكرة المكدَّسة، بحد أقصى 512 بايت في كل عملية كتابة، وتُرجِع فورًا عند حدوث خطأ في الكتابة. وعند التحليل الذي لا يسمح إلا بأرقام هروب من رقم واحد أو رقمين ستَّين، يُستخدم `hex_digit` لقراءة حرف واحد، ويُقبل كلا الأحرف الكبيرة والصغيرة.
+@README.md/sr/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Текстуално кодирање и декодирање бинарних поља
+UO__xCDhsbW7cj7HWTcXEA Чита хексадецимални текст и текст са старим обликом екранирања бинарних поља у PostgreSQL-у. За обичан улаз директно се позајмује изворни сечек, а за улаз са екранирањем поново се користи бафер позиваоца. При слању вредности бинарног протокола могу се директно проследити изворни бајтови.
+mam74TXYfvXwZ8xNmyZa9A # Употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` дописује постојећем баферу хексадецимални текст малим словима са префиксом `\x`. `encode` враћа нови стринг. Када префикс није потребан, могу се користити `write_hex` или `encode_hex`. За дописивање броја без префикса постојећем стрингу користи се `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` прихвата префикс `\x` или `\X` и захтева да сваки бајт одговара узастопним два хексадецимална знака; празнине се не прескачу. Без префикса, двоstrук коси цртић представља један коси цртић, а трочлани октални екранирани низ мора бити у распону од `\000` до `\377`. У случају грешке привремени садржај се чисти, а капацитет се задржава.
+elUcWUMK1H7-iD1osFU0OQ Када је потребно да се резултат држи као независно власништво, користи се `decode_owned`. За одвојено обрађивање хексадецималних бројева без префикса користи се `decode_hex`. Низови и увозне датотеке можда су већ обрадили спољашње екранирање, па позивалац прво треба да утврди на ком нивоу кодирања се поље налази.
+myVElyUFLlTHVb_rkNuLtQ При излазу хексадецималног текста без префикса у датотеку или терминал, `write_hex_to` врши кодирање у пакетима на стеку, уписујући највише 512 бајтова по кораку; у случају грешке при упису одмах враћа. Када парсирање дозвољава само екранирање са једним или два хексадецимална знака, за читање једног знака користи се `hex_digit`, при чему су и велико и мало слово дозвољени.
+@README.md/ca/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Codificació i descodificació textual de camps binaris
+UO__xCDhsbW7cj7HWTcXEA Llegeix el text hexadecimal i el text amb escapes d’estil antic dels camps binaris de PostgreSQL. Per a l’entrada normal, es reutilitza directament el tall original; per a l’entrada amb escapes, es reutilitza el búfer del cridant. En enviar valors del protocol binari, es poden transmetre directament els bytes originals.
+mam74TXYfvXwZ8xNmyZa9A # Ús
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` afegeix a un búfer existent text hexadecimal en minúscules amb el prefix `\x`. `encode` retorna una cadena nova. Quan no calgui cap prefix, es poden utilitzar `write_hex` o `encode_hex`. Per afegir a una cadena existent nombres sense prefix, utilitzeu `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` accepta els prefixes `\x` o `\X` i exigeix que cada byte correspongui a dos dígits hexadecimals consecutius, sense ometre espais en blanc. Sense prefix, dues barres invertides representen una barra invertida, i els escapes octals de tres dígits només poden estar compresos entre `\000` i `\377`. En cas d’error, es buida el contingut temporal i es conserva la capacitat.
+elUcWUMK1H7-iD1osFU0OQ Si cal conservar el resultat de manera independent, utilitzeu `decode_owned`. Per processar per separat nombres hexadecimals sense prefix, utilitzeu `decode_hex`. Les matrius i els fitxers importats poden haver processat ja els escapes externs; el cridant ha de determinar primer la capa de codificació en què es troba el camp.
+myVElyUFLlTHVb_rkNuLtQ Per imprimir text hexadecimal sense prefix en un fitxer o terminal, `write_hex_to` codifica per lots a la pila i escriu com a màxim 512 bytes cada vegada; si es produeix un error d’escriptura, retorna immediatament. Quan l’anàlisi només permet escapes d’un o dos dígits hexadecimals, utilitzeu `hex_digit` per llegir un sol caràcter, tant en majúscules com en minúscules.
+@README.md/vi/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Mã hóa/giải mã văn bản của trường nhị phân
+UO__xCDhsbW7cj7HWTcXEA Đọc văn bản hex và văn bản escape kiểu cũ của các trường nhị phân PostgreSQL. Đầu vào thông thường trực tiếp mượn slice gốc, đầu vào escape tái sử dụng buffer của bên gọi. Khi gửi giá trị giao thức nhị phân, có thể truyền trực tiếp byte gốc.
+mam74TXYfvXwZ8xNmyZa9A # Cách sử dụng
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` thêm văn bản hex chữ thường có tiền tố `\x` vào buffer có sẵn. `encode` trả về chuỗi mới. Khi không cần tiền tố, có thể dùng `write_hex` hoặc `encode_hex`. Khi thêm số hex không tiền tố vào chuỗi có sẵn, dùng `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` chấp nhận tiền tố `\x` hoặc `\X`, yêu cầu mỗi byte tương ứng với hai chữ số hex liên tiếp, không bỏ qua khoảng trắng. Khi không có tiền tố, hai backslash biểu thị một backslash, escape bát phân ba chữ số chỉ được phép trong khoảng `\000` đến `\377`. Khi gặp lỗi, xóa nội dung tạm và giữ lại dung lượng.
+elUcWUMK1H7-iD1osFU0OQ Khi cần giữ độc lập kết quả, dùng `decode_owned`. Khi xử lý riêng các số hex không tiền tố, dùng `decode_hex`. Mảng và tệp nhập có thể đã xử lý escape lớp ngoài, bên gọi nên xác định trước lớp mã hóa của trường.
+myVElyUFLlTHVb_rkNuLtQ Khi xuất văn bản hex không tiền tố ra tệp hoặc terminal, `write_hex_to` mã hóa phân lô trên stack, mỗi lần ghi tối đa 512 byte, gặp lỗi ghi sẽ trả về ngay. Khi giải thích escape chỉ cho phép một hoặc hai chữ số hex, dùng `hex_digit` để đọc một ký tự, hoa hay thường đều được.
+@README.md/cy/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Codio a dde-codio testun ar gyfer meysydd binaraidd
+UO__xCDhsbW7cj7HWTcXEA Darllen testun hexsaidegaidd ac echfynnu hen-ffurf meysydd binaraidd PostgreSQL. Mewn mewnbwn arferol, tynnir y ddarn wreiddiol yn uniongyrchol; mewn mewnbwn wedi'i echfynnu, ailddefnyddir cwpan y galw. Gellir anfon y baidiau gwreiddiol yn uniongyrchol wrth gyflwyno gwerth protocol binaraidd.
+mam74TXYfvXwZ8xNmyZa9A # Defnydd
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg Mae `write` yn ychwanegu testun hexsaidegaidd mewn llythrennau isel â rhagflaenydd `\x` at y cwpan presennol. Mae `encode` yn dychwelyn llinell newydd. Pan nad oes angen rhagflaenydd, defnyddiwch `write_hex` neu `encode_hex`. Defnyddiwch `append_hex` i ychwanegu rhifau hexsaidegaidd heb ragflaenydd at llinell bresennol.
+IWJ5K4hiX28ZisrLAaNDZA Mae `decode` yn derbyn rhagflaenydd `\x` neu `\X`, yn gofyn bod pob bait yn cyfateb i ddau ddigid hexsaidegaidd olynol, heb neilltuo gwareidd-dra. Pan nad oes rhagflaenydd, mae dwy flash yn golygu un flash, a dim ond rhwng `\000` a `\377` y gellir defnyddio echfynnu tridigwyddol. Ar gamgymeriad, clirir y cynnwys dros dro yn cadw'r gallu.
+elUcWUMK1H7-iD1osFU0OQ Defnyddiwch `decode_owned` pan fo angen cadw'r canlyniad yn annibynnol. Defnyddiwch `decode_hex` i drin rhifau hexsaidegaidd heb ragflaenydd ar wahân. Gallai meini a ffeiliau mewnforio fod wedi trin echfynnu allanol yn barod; dyleai'r galw bennaf bennu pa haen godi y mae'r maes ynddi'n gyntaf.
+myVElyUFLlTHVb_rkNuLtQ Wrth allbynnu testun hexsaidegaidd heb ragflaenydd i ffeil neu derminal, mae `write_hex_to` yn codio mewn darnau ar y stac, gan ysgrifennu hyd at 512 bait bob tro, ac os bydd ysgrifennu'n methu, dychwylir ar unwaith. Os yw'r dadansoddiad dim ond yn derbyn echfynnu un neu ddau ddigid hexsaidegaidd, defnyddiwch `hex_digit` i ddarllen un cymeriad, mai neu falf yn dderbyniol.
+@README.md/kk/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Бинарлық өрістерді мәтінге кодтау және кодтан ашу
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL бинарлық өрістерінің он алтылық мәтіні мен ескі форматтағы эскейпталған мәтінін оқу. Қарапайым кіріс түпнұсқа слайсты тікелей пайдаланады, эскейпталған кіріс шақырушы тараптың буферін қайта пайдаланады. Бинарлық протокол мәндерін жібергенде түпнұсқа байттарды тікелей жіберуге болады.
+mam74TXYfvXwZ8xNmyZa9A # Пайдалану
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` әдісі бар буферге `\x` префиксі бар кіші әріптермен жазылған он алтылық мәтінді қосады. `encode` жаңа жолды қайтарады. Префикс қажет болмаса, `write_hex` немесе `encode_hex` әдістерін қолдануға болады. Бар жолға префикссіз сандарды қосу үшін `append_hex` әдісін пайдаланыңыз.
+IWJ5K4hiX28ZisrLAaNDZA `decode` әдісі `\x` немесе `\X` префикстерін қабылдайды, әр байтқа қатарынан келетін екі он алтылық цифр сәйкес келуін талап етеді және бос орындарды өткізіп жібермейді. Префикс болмаған кезде екі слэш бір слэшті білдіреді, ал үш таңбалы сегіздік эскейптар тек `\000` пен `\377` аралығында болуы мүмкін. Қате кездессе, уақытша сақталған мазмұн тазартылады, бірақ буфердің сыйымдылығы сақталады.
+elUcWUMK1H7-iD1osFU0OQ Нәтижені дербес иелену қажет болса, `decode_owned` әдісін пайдаланыңыз. Префикссіз он алтылық сандарды жеке өңдеу үшін `decode_hex` әдісін қолданыңыз. Массивтер мен импортталған файлдар сыртқы эскейптауды алдын ала өңдеген болуы мүмкін, сондықтан шақырушы тарап алдымен өрістің қай кодтау деңгейінде екенін анықтауы керек.
+myVElyUFLlTHVb_rkNuLtQ Файлға немесе терминалға префикссіз он алтылық мәтін шығару кезінде `write_hex_to` стеке деректерді бөлік-бөлік кодтайды, әр жолы ең көбі 512 байт жазады; жазу кезінде қате болса, әдіс дереу қайтарылады. Талдау кезінде тек бір немесе екі он алтылық цифрдан тұратын эскейптарға ғана рұқсат етілсе, бір таңбаны оқу үшін `hex_digit` әдісін пайдаланыңыз; үлкен де кіші әріптер жарамды.
+@README.md/my/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ဘိုင်ဒရီ ဖီးလ်များအတွက် စာလုံးပေါင်း encode/decode
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL ဘိုင်ဒရီ ဖီးလ်များ၏ hex စာလုံးပေါင်းနှင့် legacy escape စာလုံးပေါင်းများကို ဖတ်ရှာသည်။ ပုံမှန် input သည် မူရင်း slice ကို တိုက်ရိုက် ယူစားပြီး၊ escape input သည် caller ၏ buffer ကို ပြန်အသုံးပြုသည်။ ဘိုင်ဒရီ protocol value များ ပို့ပီးသည့်အခါ မူရင်း bytes များကို တိုက်ရိုက် ပေးပို့နိုင်သည်။
+mam74TXYfvXwZ8xNmyZa9A # အသုံးပြုနည်း
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` သည် အရှိတော့ buffer သို့ `\x` prefix ပါသော lowercase hex စာလုံးပေါင်းကို ထပ်မံထည့်သည်။ `encode` သည် string အသစ်ကို ပြန်အမ်းသည်။ prefix မလိုဘူးဆိုရင် `write_hex` သို့မဟုတ် `encode_hex` ကို အသုံးပြုနိုင်သည်။ string မူရင်းထပ်မံ ထည့်သွင်းရန် prefix မပါသော ကိန်းဂဏန်းများအတွက် `append_hex` ကို အသုံးပြုပါ။
+IWJ5K4hiX28ZisrLAaNDZA `decode` သည် `\x` သို့မဟုတ် `\X` prefix ကို ဖြေရှင်းပေးပြီး၊ byte တစ်ခုစီသည် ဆက်စပ်နေသော hex digit ၂ လုံးနှင့် ကိုက်ညီရန် လိုအပ်သည်၊ whitespace မစေ့။ Prefix မပါက backslash နှစ်လုံးသည် backslash တစ်လုံးကို ဖော်ပြပြီး၊ digit ၃ လုံးပါ octal escape သည် `\000` မှ `\377` ကြားတွင်သာ ဖြစ်နိုင်သည်။ Error သွေ့လာသည့်အခါ buffer contents များကို ပြန်ရှင်းလင်းပြီး capacity ကို ချန်ထားသည်။
+elUcWUMK1H7-iD1osFU0OQ ရလဒ်ကို သီးသန့် ချယ်ထားလိုလျှင် `decode_owned` ကို အသုံးပြုပါ။ Prefix မပါသော hex ကိန်းဂဏန်းများကို သီးသန့် သီရန် `decode_hex` ကို အသုံးပြုပါ။ Array များနှင့် import file များသည် outer-level escape ကို နောက်မှ process ပြီးသော ဖြစ်နိုင်ခြေရှိပြီး၊ caller သည် ဖီးလ်၏ encoding layer မည်သည့် stage တွင် ရှိသနည်း ကို နောက်မှ သေချာအောင် စစ်ဆေးသင့်သည်။
+myVElyUFLlTHVb_rkNuLtQ File သို့မဟုတ် terminal သို့ prefix မပါသော hex စာလုံးပေါင်းများကို ထုတ်ပီးသည့်အခါ၊ `write_hex_to` သည် stack ပေါ်တွင် batch-wise encode လုပ်ပြီး၊ ကြိမ်တစ်ကြိမ်အတွက် bytes ၅၁၂ ကြောင်းအထိ သာ write လုပ်သည်၊ write error ဖြစ်ပါက နောက်မှ return လုပ်သည်။ Hex digit ၁ လုံး သို့မဟုတ် ၂ လုံးသာ ခွင့်ပြုသော escape များကို parse လုပ်သည့်အခါ၊ `hex_digit` ကို character တစ်လုံးဖတ်ရန် အသုံးပြုပါ၊ uppercase/lowercase နှစ်မျိုးလုံး ခွင့်ပြုသည်။
+@README.md/mr/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # द्विअंकी क्षेत्रांचे पाठ संचयन-असंचयन
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL च्या द्विअंकी क्षेत्रांच्या सैक्सैडेसिमल पाठ आणि जुन्या escape पाठ वाचते. साध्या इनपुटमध्ये मुळाव्या slice चा थेट वापर होतो; escape इनपुटमध्ये caller च्या buffer चा पुनर्वापर होतो. द्विअंकी protocol व्हॅल्यू पाठवताना मुळाव्या bytes थेट पाठवता येतात.
+mam74TXYfvXwZ8xNmyZa9A # वापर
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` सध्याच्या buffer मध्ये `\x` prefix असलेला लघु-अक्षरांचा सैक्सैडेसिमल पाठ जोडतो. `encode` नवीन string परतावतो. prefix नको असल्यास `write_hex` किंवा `encode_hex` वापरता येते. सध्याच्या string मध्ये prefix नसलेले अक्षर जोडायचे असल्यास `append_hex` वापरा.
+IWJ5K4hiX28ZisrLAaNDZA `decode` हे `\x` किंवा `\X` prefix स्वीकारते; प्रत्येक byte साठी सलग दोन सैक्सैडेसिमल अक्षर आवश्यक, whitespace skip करत नाही. prefix नसल्यास दुहेरी backslash म्हणजे एक backslash, तीन-अंकी octal escape फक्त `\000` ते `\377` मध्ये. त्रुटी आल्यास interim content साफ होते आणि capacity जपले जाते.
+elUcWUMK1H7-iD1osFU0OQ निकाल स्वतंत्रपणे धरण्यासाठी `decode_owned` वापरा. Prefix नसलेले सैक्सैडेसिमल अक्षर वेगळे process करायचे असल्यास `decode_hex` वापरा. Arrays आणि import files मध्ये बाह्य escaping आधीच process केली असू शकते; caller ला आधी क्षेत्र कोणत्या encoding स्तरावर आहे ते ठरवायला हवे.
+myVElyUFLlTHVb_rkNuLtQ फाइल किंवा terminal मध्ये prefix नसलेला सैक्सैडेसिमल पाठ output करताना, `write_hex_to` stack वर batch-आत encode करते, दर वेळी जास्तीत जास्त 512 bytes लिहितात, write त्रुटी आल्यास त्वरित परतणारे. फक्त एक किंवा दोन सैक्सैडेसिमल अक्षर accept करणारा escape parse करताना, `hex_digit` ने एक character वाचायचा; upper/lower case दोन्ही ठीक.
+@README.md/no/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Tekst-koding/dekoding av binære felter
+UO__xCDhsbW7cj7HWTcXEA Lese hex-tekst og eldre escape-tekst for binære felter i PostgreSQL. Vanlig inndata låner den opprinnelige slice-en direkte, mens escape-inndata gjenbruker kallerens buffer. Ved sending av binære protokollverdier kan de opprinnelige byttene sendes direkte.
+mam74TXYfvXwZ8xNmyZa9A # Bruk
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` legger til hex-tekst i lav skrift med `\x`-prefiks i en eksisterende buffer. `encode` returnerer en ny streng. Når prefiks ikke trengs, kan man bruke `write_hex` eller `encode_hex`. Bruk `append_hex` når du legger til tall uten prefiks i en eksisterende streng.
+IWJ5K4hiX28ZisrLAaNDZA `decode` godtar `\x`- eller `\X`-prefiks, krever at hver byte svarer til to sammenhengende hex-sifre, og hopper ikke over hvite rom. Uten prefiks betyr to omvendte skråstreker én omvendt skråstrek, og tre-sifrede oktale escape-sekvenser må ligge mellom `\000` og `\377`. Ved feil ryddes midlertidig innhold, men kapasiteten beholdes.
+elUcWUMK1H7-iD1osFU0OQ Bruk `decode_owned` når resultatet skal eies uavhengig. Bruk `decode_hex` for å håndtere hex-tall uten prefiks alene. Matriser og importerte filer kan allerede ha behyttet ytre escape, så kalleren bør først bestemme hvilket kodingslag feltet befinner seg i.
+myVElyUFLlTHVb_rkNuLtQ Ved å skrive ut hex-tekst uten prefiks til fil eller terminal, koder `write_hex_to` i partier på staden, og skriver inntil 512 bytes pr. part. Ved skrivefeil returneres det umiddelbart. Når parsing tillater kun én- eller to-sifrede hex-sifre som escape, les et enkelt tegn med `hex_digit`, store eller små bokstaver tillatt.
+@README.md/th/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # การแปลงโค้ดข้อความของฟิลด์ไบนารี
+UO__xCDhsbW7cj7HWTcXEA อ่านข้อความ hex และข้อความ escape แบบเดิมของฟิลด์ไบนารีใน PostgreSQL。อินพุตทั่วไปจะยืม slice ต้นฉบับโดยตรง ส่วนอินพุตแบบ escape จะนำ buffer ของผู้เรียกมาใช้งานใหม่。เมื่อส่งค่าโปรโตคอลไบนารี สามารถส่ง byte ต้นฉบับไปโดยตรงได้。
+mam74TXYfvXwZ8xNmyZa9A # การใช้งาน
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` จะต่อข้อความ hex ตัวพิมพ์เล็กพร้อมคำหน้า `\x` เข้าไปใน buffer ที่มีอยู่。`encode` คืนค่าเป็น string ตัวใหม่。เมื่อไม่ต้องการคำหน้า ใช้ `write_hex` หรือ `encode_hex` ได้。การต่อตัวเลข hex ไม่มีคำหน้าเข้า string ที่มีอยู่ ให้ใช้ `append_hex`。
+IWJ5K4hiX28ZisrLAaNDZA `decode` รับคำหน้า `\x` หรือ `\X` โดยแต่ละ byte ต้องตรงกับตัวเลข hex สองตัวติดกัน และไม่ข้ามช่องว่าง。เมื่อไม่มีคำหน้า backslash คู่หมายถึง backslash เดียว และ escape แบบ octal สามตำแหน่งได้เฉพาะ `\000` ถึง `\377` เท่านั้น。เมื่อพบข้อผิดพลาดจะล้างเนื้อหาที่เก็บไว้แต่ยังรักษาความจุเดิม。
+elUcWUMK1H7-iD1osFU0OQ เมื่อต้องการถือครองผลลัพธ์แบบอิสระ ใช้ `decode_owned`。ส่วนการประมวลผลตัวเลข hex ไม่มีคำหน้าโดยเฉพาะ ใช้ `decode_hex`。อาร์เรย์และไฟล์นำเข้าอาจถูกประมวลผล escape ชั้นนอกไปแล้ว ผู้เรียกควรระบุก่อนว่าฟิลด์นั้นอยู่ในชั้นการเข้ารหัสใด。
+myVElyUFLlTHVb_rkNuLtQ เมื่อต้องออกข้อความ hex ไม่มีคำหน้าไปยังไฟล์หรือเทอร์มินัล `write_hex_to` จะเข้ารหัสเป็นชุดบน stack ครั้งละไม่เกิน 512 byte และจะคืนค่าทันทีเมื่อการเขียนผิดพลาด。เมื่อวิเคราะห์ escape ที่รับเฉพาะตัวเลข hex หนึ่งหรือสองตัว ให้ใช้ `hex_digit` อ่านอักขระเดียว ตัวพิมพ์เล็กหรือพิมพ์ใหญ่ก็ได้。
+@README.md/ku/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Kodkirin û vekodkirina nivîskî ya qadên bînarî
+UO__xCDhsbW7cj7HWTcXEA Nivîsa heksadesîmal a qadên bînarî yên PostgreSQL û nivîsa kevn a bi veşartinê dixwîne. Ji bo têketina asayî, slice-a orîjînal rasterast tê bikaranîn; ji bo têketina bi veşartinê, buffer-a aliyê bangker ji nû ve tê bikaranîn. Dema nirxên protokola bînarî tên şandin, byteên orîjînal rasterast têne şandin.
+mam74TXYfvXwZ8xNmyZa9A # Bikaranîn
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` nivîsa heksadesîmal a biçûk bi pêşgirê `\x` li buffer-a heyî zêde dike. `encode` strîng-eke nû vedigerîne. Dema pêşgir ne pêwîst e, dikare `write_hex` an `encode_hex` bê bikaranîn. Dema hejmarên bê pêşgir li strîng-eke heyî tên zêdekirin, `append_hex` bi kar bînin.
+IWJ5K4hiX28ZisrLAaNDZA `decode` pêşgirên `\x` an `\X` qebûl dike; her byte divê bi du hejmarên heksadesîmal ên li pey hev re têkildar be û valahî nayên derbas kirin. Bê pêşgir, du backslash-yek backslash-yek nîşan dide; veşartina sêhêjmarî ya oktalî tenê di navbera `\000` û `\377` de destûrdayî ye. Dema xeletiyek çêdibe, naveroka demkî tê paqijkirin lê kapasîte tê parastin.
+elUcWUMK1H7-iD1osFU0OQ Dema hewceye ku encam bi awayekî serbixwe bê xwedîderketin, `decode_owned` bi kar bînin. Ji bo tenê çareserkirina hejmarên heksadesîmal ên bê pêşgir, `decode_hex` bi kar bînin. Dibe ku rêzike û pelên importkirî veşartina derveyî pêşwext çareser kiribe; aliyê bangker divê pêşî diyar bike ku qad di kîjan qata kodkirinê de ye.
+myVElyUFLlTHVb_rkNuLtQ Dema nivîsa heksadesîmal a bê pêşgir tê berdan bo pel an terminalê, `write_hex_to` li ser stackê bi parçeyan kod dike û her carê herî zêde 512 byte dinivîse; heke di dema nivîsandinê de xeletiyek çêbibe, yekser vedigere. Dema di dema vekodandinê de tenê veşartina bi yek an du hejmarên heksadesîmal destûrdayî ye, ji bo xwendina karakterekê `hex_digit` bi kar bînin; hem tîpên mezin hem jî yên biçûk qebûl dike.
+@README.md/sv/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Kodning och avkodning av text för binära fält
+UO__xCDhsbW7cj7HWTcXEA Läs hexadecimal text och äldre textformat med eskapement för binära fält i PostgreSQL. Normal indata lånar direkt den ursprungliga slice:n, medan eskapad indata återanvänder anroparens buffert. När du skickar binära protokollvärden kan de ursprungliga bytarna skickas direkt.
+mam74TXYfvXwZ8xNmyZa9A # Användning
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` lägger till hexadecimal text i gemener med ett `\x`-prefix till en befintlig buffert. `encode` returnerar en ny sträng. Använd `write_hex` eller `encode_hex` om inget prefix behövs. Använd `append_hex` för att lägga till siffror utan prefix till en befintlig sträng.
+IWJ5K4hiX28ZisrLAaNDZA `decode` accepterar prefixet `\x` eller `\X`, kräver att varje byte motsvaras av två på varandra följande hexadecimala siffror, och hoppar inte över mellanslag. Utan prefix betyder dubbel backslash en ensam backslash, och tresiffriga oktala eskapement får enbart vara mellan `\000` och `\377`. Vid ett fel raderas det tillfälliga innehållet medan buffertens kapacitet bevaras.
+elUcWUMK1H7-iD1osFU0OQ Använd `decode_owned` när resultatet ska hanteras oberoende. Använd `decode_hex` för att separat hantera hexadecimala siffror utan prefix. Array och importerade filer kan redan ha behandlat ytterligare eskapement, varför anroparen först bör fastställa vilken kodningsnivå fältet tillhör.
+myVElyUFLlTHVb_rkNuLtQ När du skriver ut hexadecimal text utan prefix till en fil eller terminal kodar `write_hex_to` i partier på stacken, skriver högst 512 byte åt gången och returnerar omedelbart vid skrivefel. När du parsar eskapement som endast tillåter en eller två hexadecimala siffror, läser du enskilda tecken med `hex_digit`, vilket accepterar både stora och små bokstäver.
+@README.md/sl/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Besedilno kodiranje in odkodiranje binarnih polj
+UO__xCDhsbW7cj7HWTcXEA Prebere šestnajsterično besedilo in preklicano besedilo v staro obliki za binarna polja PostgreSQLa. Navadni vnos neposredno uporabi izvirni kos, vnos s preklici pa ponovno uporabi buffer klicatelja. Pri pošiljanju vrednosti binarnega protokola lahko neposredno predate izvirne bajte.
+mam74TXYfvXwZ8xNmyZa9A # Uporaba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg ``write`` dodaja v obstoječi buffer šestnajsterično besedilo v malem pisavu s predpono `\x`. ``encode`` vrne nov niz. Ko predpone ni potrebno, lahko uporabite ``write_hex`` ali ``encode_hex``. Za dodajanje šestnajsteričnih števk brez predpone v obstoječi niz uporabite ``append_hex``.
+IWJ5K4hiX28ZisrLAaNDZA ``decode`` sprejme predponi `\x` ali `\X`, zahteva, da vsakemu byte-u ustreza neprekinjen par šestnajsteričnih števk, brez preskoka presledkov. Brez predpone dvojna obratna loženka pomeni eno obratno loženko, trimesna osmorijska preklica pa mora biti med `\000` in `\377`. Ob napaki se vmesna vsebina izprazni, kapaciteta pa se ohrani.
+elUcWUMK1H7-iD1osFU0OQ Če morate samostojno hraniti rezultat, uporabite ``decode_owned``. Za samostojno obdelavo šestnajsteričnih števk brez predpone uporabite ``decode_hex``. Polja in uvožene datoteke lahko že obdelujejo zunanje preklice, zato klicatelj naj predhodno ugotovi, v kateri zakodni plasti se polje nahaja.
+myVElyUFLlTHVb_rkNuLtQ Ob izpisu šestnajsteričnega besedila brez predpone v datoteko ali terminal ``write_hex_to`` na razpolagi koda v skupinah, največ 512 bajtov na obdelavo, ob napaki pisanja pa takoj vrne. Pri razlagi preklicov, ki dovoljujejo le eno ali dve šestnajsterični števkoma, uporabite ``hex_digit`` za branje posameznega znaka, dovoljena je obe obliki pisave.
+@README.md/ro/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Codificarea/decodificarea text a câmpurilor binare
+UO__xCDhsbW7cj7HWTcXEA Citește textul hexazecimal și textul cu escape-uri vechi pentru câmpurile binare PostgreSQL. Pentru intrările obișnuite, se împrumută direct slice-ul original; pentru intrările cu escape-uri, se reutilizează buffer-ul apelantului. La trimiterea valorilor din protocolul binar, se pot transmite direct octeții originali.
+mam74TXYfvXwZ8xNmyZa9A # Utilizare
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` adaugă la un buffer existent text hexazecimal cu litere mici, cu prefixul `\x`. `encode` returnează un șir nou. Când nu este necesar prefixul, se pot folosi `write_hex` sau `encode_hex`. Pentru a adăuga la un șir existent numere fără prefix, se folosește `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` acceptă prefixele `\x` sau `\X`, cerând ca fiecare octet să fie reprezentat de două cifre hexazecimale consecutive, fără a sări peste spații. Fără prefix, doi backslash-uri reprezintă un singur backslash, iar escape-urile octale de trei cifre trebuie să fie între `\000` și `\377`. În caz de eroare, conținutul temporar este golit, dar capacitatea este păstrată.
+elUcWUMK1H7-iD1osFU0OQ Folosiți `decode_owned` când trebuie să dețineți independent rezultatul. Pentru a procesa separat numerele hexazecimale fără prefix, folosiți `decode_hex`. Array-urile și fișierele importate pot avea deja procesate escape-urile externe; apelantul trebuie mai întâi să determine stratul de codificare în care se află câmpul.
+myVElyUFLlTHVb_rkNuLtQ Pentru a scrie text hexazecimal fără prefix într-un fișier sau terminal, `write_hex_to` codifică în loturi pe stivă, scriind cel mult 512 octeți deodată; în caz de eroare la scriere, returnează imediat. Pentru parsarea care permite doar escape-uri cu una sau două cifre hexazecimale, folosiți `hex_digit` pentru a citi un singur caracter, acceptând atât majuscule cât și minuscule.
+@README.md/da/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Tekstkodning og -afkodning af binære felter
+UO__xCDhsbW7cj7HWTcXEA Læs hexadecimal tekst og gammeldags escaped tekst fra binære felter i PostgreSQL. Ved almindelig input genbruges den oprindelige slice direkte, mens escaped input genbruger kaldende parts buffer. Ved afsendelse af værdier i den binære protokol kan de oprindelige bytes overføres direkte.
+mam74TXYfvXwZ8xNmyZa9A # Brug
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` føjer lowercase hexadecimal tekst med `\x`-præfiks til en eksisterende buffer. `encode` returnerer en ny streng. Hvis der ikke kræves noget præfiks, kan `write_hex` eller `encode_hex` bruges. Brug `append_hex` til at føje tal uden præfiks til en eksisterende streng.
+IWJ5K4hiX28ZisrLAaNDZA `decode` accepterer `\x`- eller `\X`-præfiks og kræver, at hver byte svarer til to sammenhængende hexadecimalcifre, uden at der springes over mellemrum. Uden præfiks betyder to backslashes ét backslash, og tre octale escape-sekvenser må kun ligge mellem `\000` og `\377`. Ved fejl tømmes det midlertidige indhold, mens kapaciteten bevares.
+elUcWUMK1H7-iD1osFU0OQ Brug `decode_owned`, hvis resultatet skal holdes separat. Brug `decode_hex` til alene at behandle hexadecimaltal uden præfiks. Tabeller og importerede filer kan allerede have behandlet det ydre escaping, så den kaldende part bør først fastslå, hvilket kodningsniveau feltet befinder sig på.
+myVElyUFLlTHVb_rkNuLtQ Når hexadecimal tekst uden præfiks skal skrives til en fil eller terminal, koder `write_hex_to` dataene i partier på stakken og skriver højst 512 bytes ad gangen. Hvis skrivningen fejler, returneres der øjeblikkeligt. Når parsing kun tillader escape-sekvenser med ét eller to hexadecimalcifre, bruges `hex_digit` til at læse ét tegn ad gangen; både store og små bogstaver er tilladt.
+@README.md/ckb/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # کۆدکردنەوەی دەقی خانەکانی دوویناری
+UO__xCDhsbW7cj7HWTcXEA خوێندنەوەی دەقی هێکساژیمەری و دەگی ترانکەی کۆنی خانەکانی دووینارییەکانی PostgreSQL. داخڵکردنی ئاسایی ڕاستەوخۆ پەڕۆکەی ئەسڵی بەکاردەهێنێت، داخڵکردنی ترانکەکراو بافەرێ خاوەن ڕای دەخایەنێتەوە. لە کاتی ناردنی بەهای ڕوودەری دوویناریدا، دەتوانرێت ڕاستەوخۆ بایتەکانی ئەسڵی بنێردرێت.
+mam74TXYfvXwZ8xNmyZa9A # ڕوونمای بەکارهێنان
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` دەقی هێکساژیمەرییەکی خوارەوە بە پیشەوەری `\x` بۆ بافەرێ هەبوو زیادە دەکات. `encode` نوێنێکی نوێ دەگەڕێنێتەوە. کاتێک پیشەوەر پێویست نەبێت، دەتوانرێت `write_hex` یان `encode_hex` بەکاربهێنرێت. کاتێک ژمارەیەکی بەبێ پیشەوەر بۆ نوێنێکی هەبوو زیادە دەکرێت، `append_hex` بەکاردەهێنرێت.
+IWJ5K4hiX28ZisrLAaNDZA `decode` پیشەوەری `\x` یان `\X` قبوڵ دەکات، داوا دەکات هەر بایتێک بگۆڕێتە ژمارەی هێکساژیمەرییەکی دوو ڕقەکی بەدوای یەکتر، بەبێ بەتاڵپارچەکان. کاتێک پیشەوەر نەبێت، دوو بڕیوارییەکی بەتاڵ نیشانەیەکی تاک دەکات، ترانکەی سێ ڕقەکییەکی هەشتەیی تەنها لە `\000` بۆ `\377` تادایە. لە کاتی هاتنی هەڵە، ناوەوەی پاشکی پاک دەکرێتەوە و جێگاکەی دەمێنێتەوە.
+elUcWUMK1H7-iD1osFU0OQ کاتێک پێویستە بەهای کۆتایی بەجیاوە ببەسترێت، `decode_owned` بەکاردەهێنرێت. بۆ کارکردنی تایبەت لەسەر ژمارە هێکساژیمەرییەکانی بەبێ پیشەوەر، `decode_hex` بەکاردەهێنرێت. دەسپاڵە و فایلە داخڵکراوەکان لەگەڵ ترانکەی دەرەکی کاریانکراو دەبن، ڕاگەیێنەر دەبێت سەرەتا ڕووبداتەوە کە خانەکە لە ڕەشی کۆدیککردنەوەی چووەدایە.
+myVElyUFLlTHVb_rkNuLtQ کاتێک دەقی هێکساژیمەرییەکی بەبێ پیشەوەر بۆ فایل یان تەرمیناڵ دەردەکرێت، `write_hex_to` بە پارچەکانی سەر ستێک کۆد دەکات، هەر جارە لە 512 بایت زیاتر ناکات، هەڵەی نووسین ڕاستەوخۆ دەگەڕێتەوە. کاتێک ڕوونکردنەوەی ترانکەی تەنها ژمارەی هێکساژیمەرییەکی یەک یان دوو ڕقەکی ڕەچاو دەکرێت، `hex_digit` بۆ خوێندنەوەی ڕقەکێکی تاک بەکاردەهێنرێت، بە هەر جۆرە نووسینەکە.
+@README.md/uz/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Binar maydonlarning matnli kodlash va dekodlash
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL binar maydonlaridagi oʻn oltilik matn va eski usuldagi qochirishli matnni oʻqish. Oddiy kirishda asl sliceʼdan bevosita foydalaniladi, qochirishli kirishda esa chaqiruvchi tomonidan berilgan bufer qayta ishlatiladi. Binar protokol qiymatlarini yuborishda asl baytlarni toʻgʻridan-toʻgʻri uzatish mumkin.
+mam74TXYfvXwZ8xNmyZa9A # Ishlatish
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` mavjud buferga `\x` prefiksi bilan boshlanadigan kichik harfli oʻn oltilik matnni qoʻshadi. `encode` yangi stringni qaytaradi. Prefiks kerak boʻlmasa, `write_hex` yoki `encode_hex` dan foydalanish mumkin. Mavjud stringga prefikssiz sonlarni qoʻshish uchun `append_hex` dan foydalaniladi.
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` yoki `\X` prefikslarini qabul qiladi; har bir bayt ketma-ket ikkita oʻn oltilik raqamga mos kelishi kerak, boʻshliqlar tashlab yuborilmaydi. Prefiks boʻlmasa, ikkita teskari qoʻshiqcha bitta teskari qoʻshiqchani bildiradi, uch xonali sakkizlik qochirish esa faqat `\000` dan `\377` gacha boʻlishi mumkin. Xato yuz bersa, vaqtinchalik saqlangan maʼlumotlar tozalanadi, biroq sigʻim saqlanib qoladi.
+elUcWUMK1H7-iD1osFU0OQ Natijani mustaqil ravishda oʻzlashtirish kerak boʻlsa, `decode_owned` dan foydalaniladi. Prefikssiz oʻn oltilik sonlarni alohida qayta ishlash uchun `decode_hex` dan foydalaniladi. Massivlar va import qilingan fayllarda tashqi qochirishlar allaqachon qayta ishlangan boʻlishi mumkin, shuning uchun chaqiruvchi avval maydon qaysi kodlash qatlamida ekanini aniqlashi kerak.
+myVElyUFLlTHVb_rkNuLtQ Fayl yoki terminalga prefikssiz oʻn oltilik matnni chiqarishda `write_hex_to` stakda qismlarga ajratib kodlashni amalga oshiradi; har safar koʻpi bilan 512 bayt yoziladi, yozishda xato yuz bersa darhol qaytariladi. Tahlilda faqat bitta yoki ikkita oʻn oltilik raqamli qochirishga ruxsat etilsa, bitta belgini oʻqish uchun `hex_digit` dan foydalaniladi; katta yoki kichik harf boʻlishi farq qilmaydi.
+@README.md/mn/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Бинар талбарын текст кодчлол, тайлалт
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL-ийн бинар талбарын арван зургаан тогтмол текст болон хуучин загварын эскейп текстийг уншина. Энгийн оролтын тохиолдолд эх слэгийг шууд ашиглана, эскейп оролтын тохиолдолд дуудлагчийн буферийг дахин ашиглана. Бинар протоколын утгыг илгээхдээ эх байтыг шууд дамжуулж болно.
+mam74TXYfvXwZ8xNmyZa9A # Хэрэглээ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` нь `\x` префикстэй жижиг үсгийн арван зургаан тогтмолыг бэлэн буферт нэмнэ. `encode` нь шинэ стринг буцаана. Префикс шаардлагагүй бол `write_hex` эсвэл `encode_hex`-ийг ашиглаж болно. Бэлэн стрингт префиксгүй тоо нэмэхдээ `append_hex`-ийг хэрэглэнэ.
+IWJ5K4hiX28ZisrLAaNDZA `decode` нь `\x` эсвэл `\X` префиксийг хүлээн авч, бүх байт тасралтгүй хоёр арван зургаан тогтмолын дүрсээр илэрхийлэгдэх ёстой бөгөөд хоосны зайг алгасахгүй. Префиксгүй тохиолдолд хоёр налуу шугам нь нэг налуу шугмыг илэрхийлнэ, гурван оронтой найман тогтмолын эскейп нь `\000`-аас `\377`-ийн хооронд байх ёстой. Алдаа гарвал түр хадгалагдсан агуулгыг цэвэрлэж, багтаамжийг хэвээр үлдээнэ.
+elUcWUMK1H7-iD1osFU0OQ Үр дүнг тусгаарлан эзэмших шаардлагатай бол `decode_owned`-ийг ашиглана. Префиксгүй арван зургаан тогтмолыг тусад нь боловсруулахдаа `decode_hex`-ийг ашиглана. Массив болон импортын файл гаднах эскейпыг аль хэдийн боловсруулсан байж болох тул дуудлагч талбарын кодчлолын давхаргыг эхлээд тодорхойлох ёстой.
+myVElyUFLlTHVb_rkNuLtQ Файл эсвэл терминалд префиксгүй арван зургаан тогтмолын текст гаргахдаа `write_hex_to` нь стек дээр хэсэгчлэн кодлож, нэг удаад хамгийн ихдээ 512 байт бичнэ; бичихэд алдаа гарвал даруй буцна. Зөвхөн нэг эсвэл хоёр арван зургаан тогтмолын дүрс бүхий эскейпийг зааглахдаа `hex_digit`-ээр нэг тэмдгийг уншина; их, жижиг үсэг хоёуланг нь хүлээн авна.
+@README.md/he/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # קידוד ופיעוד טקסט של שדות בינאריים
+UO__xCDhsbW7cj7HWTcXEA קריאת טקסט הקסדצימלי וטקסט נמטות ישן של שדות בינאריים ב־PostgreSQL. כניסה רגילה משתמשת ישירות בחיתוך המקורי; כניסה מנומטת משנה שוב את מאגר הזיכרון של הצד הקורא. בעת שליחת ערכי פרוטוקול בינארי ניתן להעביר ישירות את הבייטים המקוריים.
+mam74TXYfvXwZ8xNmyZa9A # שימוש
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` מוסיף טקסט הקסדצימלי באותיות קטנות עם קידומת `\x` למאגר זיכרון קיים. `encode` מחזיר מחרוזת חדשה. כאשר אין צורך בקידומת, ניתן להשתמש ב־`write_hex` או `encode_hex`. להוספת מספר ללא קידומת למחרוזת קיימת, יש להשתמש ב־`append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` מקבל קידומת `\x` או `\X`, דורש שכל בייט יתאים לשתי ספרות הקסדצימליות רצופות, ואינו מדלג על רווחים. ללא קידומת, שני ריפי־מקווק מסמנים ריפי־מקווק אחד, ונמטה אוקטלית בתלת־ספרה חייבת להיות בטווח `\000` עד `\377`. בעת שגיאה, התוכן הזמני נמחק והקיבולת נשמרת.
+elUcWUMK1H7-iD1osFU0OQ כשנדרש להחזיק בנפרד בתוצאה, יש להשתמש ב־`decode_owned`. לטיפול עצמאי במספרי הקסדצימלי ללא קידומת, יש להשתמש ב־`decode_hex`. ערכים וקבצי יבוא עשויים כבר לעבד את הנמטה החיצונית; על הצד הקורא לקבוע תחילה את שכבת הקידוד שבה נמצא השדה.
+myVElyUFLlTHVb_rkNuLtQ בעת הפלט של טקסט הקסדצימלי ללא קידומת לקובץ או למסוף, `write_hex_to` מקודד בחריגות על הצרור, כותב עד 512 בייטים בכל חריגה, וחוזר מיידית בשגיאת כתיבה. בניתוח נמטות המאפשרות רק ספרה או שתי ספרות הקסדצימליות, יש להשתמש ב־`hex_digit` לקריאת תו בודד; הן אות גדולה והן אות קטנה מקובלות.
+@README.md/el/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Κωδικοποίηση και αποκωδικοποίηση κειμένου για δυαδικά πεδία
+UO__xCDhsbW7cj7HWTcXEA Ανάγνωση δεκαεξαδικού κειμένου και παλιού κειμένου με καταφυγές για δυαδικά πεδία του PostgreSQL. Η απλή εισαγωγή χρησιμοποιεί απευθείας το αρχικό slice, ενώ η εισαγωγή με καταφυγές επαναχρησιμοποιεί τον buffer του καλούντος. Κατά την αποστολή τιμών μέσω του δυαδικού πρωτοκόλλου μπορούν να μεταδοθούν απευθείας τα αρχικά bytes.
+mam74TXYfvXwZ8xNmyZa9A # Χρήση
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg Η `write` προσθέτει σε υπάρχον buffer δεκαεξαδικό κείμενο σε μικρά γράμματα με πρόθημα `\x`. Η `encode` επιστρέφει νέα συμβολοσειρά. Όταν δεν απαιτείται πρόθημα, μπορούν να χρησιμοποιηθούν οι `write_hex` ή `encode_hex`. Για την προσθήκη αριθμών χωρίς πρόθημα σε υπάρχουσα συμβολοσειρά χρησιμοποιείται η `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA Η `decode` δέχεται πρόθημα `\x` ή `\X` και απαιτεί κάθε byte να αντιστοιχεί σε δύο διαδοχικά δεκαεξαδικά ψηφία, χωρίς να παραλείπει κενά. Χωρίς πρόθημα, δύο αλλεπάλληλες πλαγιές παριστάνουν μία πλαγιά, ενώ οι τριψήφιες οκταδικές καταφυγές πρέπει να βρίσκονται μεταξύ `\000` και `\377`. Σε περίπτωση σφάλματος, το προσωρινό περιεχόμενο εκκαθαρίζεται ενώ διατηρείται η χωρητικότητα.
+elUcWUMK1H7-iD1osFU0OQ Όταν απαιτείται ξεχωριστή κατοχή του αποτελέσματος, χρησιμοποιείται η `decode_owned`. Για την ξεχωριστή επεξεργασία δεκαεξαδικών αριθμών χωρίς πρόθημα χρησιμοποιείται η `decode_hex`. Οι πίνακες και τα εισαγόμενα αρχεία ενδέχεται να έχουν ήδη υποβληθεί σε επεξεργασία καταφυγών στο εξωτερικό επίπεδο· ο καλών πρέπει πρώτα να προσδιορίσει το επίπεδο κωδικοποίησης στο οποίο βρίσκεται το πεδίο.
+myVElyUFLlTHVb_rkNuLtQ Κατά την εξαγωγή δεκαεξαδικού κειμένου χωρίς πρόθημα σε αρχείο ή τερματικό, η `write_hex_to` πραγματοποιεί κωδικοποίηση σε παρτίδες στο stack, γράφοντας έως 512 bytes κάθε φορά· σε περίπτωση σφάλματος γραφής επιστρέφει αμέσως. Όταν κατά την ανάλυση επιτρέπονται μόνο καταφυγές με ένα ή δύο δεκαεξαδικά ψηφία, χρησιμοποιείται η `hex_digit` για την ανάγνωση ενός χαρακτήρα, είτε κεφαλαίου είτε μικρού.
+@README.md/ur/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # بائنری فیلڈز کے متن کو انکوڈ اور ڈیکوڈ کرنا
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL کے بائنری فیلڈز کا ہیکساڈیمل متن اور پرانے انداز کے ایسکیپ شدہ متن پڑھیں۔ عام ان پٹ کے لیے براہِ راست اصل اسلائس قرض لی جاتی ہے، ایسکیپ شدہ ان پٹ کے لیے کال کرنے والے کا بفر دوبارہ استعمال ہوتا ہے۔ بائنری پروٹوکول ویلیو بھیجتے وقت اصل بائٹس براہِ راست منتقل کیے جا سکتے ہیں۔
+mam74TXYfvXwZ8xNmyZa9A # استعمال
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` موجودہ بفر میں `\x` پریفکس والے چھوٹے حروف کے ہیکساڈیمل متن کو شامل کرتا ہے۔ `encode` ایک نئی اسٹرنگ واپس کرتا ہے۔ پریفکس کی ضرورت نہ ہو تو `write_hex` یا `encode_hex` استعمال کریں۔ موجودہ اسٹرنگ میں پریفکس کے بغیر اعداد شامل کرنے کے لیے `append_hex` استعمال کریں۔
+IWJ5K4hiX28ZisrLAaNDZA `decode`، `\x` یا `\X` پریفکس قبول کرتا ہے؛ ہر بائٹ کے لیے مسلسل دو ہیکساڈیمل اعداد لازمی ہیں اور خالی جگہیں نظرانداز نہیں کی جاتی۔ پریفکس نہ ہو تو دو بیک اسلیش ایک بیک اسلیش ظاہر کرتے ہیں، اور تین عددی ایسکیپ صرف `\000` سے `\377` کے درمیان ہو سکتے ہیں۔ غلطی پر عارضی مواد صاف کر دیا جاتا ہے اور گنجائش برقرار رہتی ہے۔
+elUcWUMK1H7-iD1osFU0OQ نتیجے کی الگ ملکیت درکار ہو تو `decode_owned` استعمال کریں۔ پریفکس کے بغیر ہیکساڈیمل اعداد کو الگ پروسیس کرنے کے لیے `decode_hex` استعمال کریں۔ ایریز اور درآمدی فائلیں بیرونی ایسکیپنگ پہلے ہی پروسیس کر چکی ہو سکتی ہیں، اس لیے کال کرنے والے کو پہلے فیلڈ کی انکوڈنگ سطح طے کرنی چاہیے۔
+myVElyUFLlTHVb_rkNuLtQ فائل یا ٹرمینل میں پریفکس کے بغیر ہیکساڈیمل متن آؤٹ پٹ کرنے کے لیے `write_hex_to` اسٹیک پر مرحلہ وار انکوڈنگ کرتا ہے، ہر بار زیادہ سے زیادہ 512 بائٹس لکھتا ہے، اور لکھنے میں غلطی پر فوراً واپس آ جاتا ہے۔ اگر پارسنگ میں صرف ایک یا دو ہیکساڈیمل عدد والی ایسکیپس کی اجازت ہو تو ایک حرف پڑھنے کے لیے `hex_digit` استعمال کریں؛ بڑے اور چھوٹے حروف دونوں قابلِ قبول ہیں۔
+@README.md/lt/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Dvjetainių laukų tekstinis kodavimas ir dekodavimas
+UO__xCDhsbW7cj7HWTcXEA Skaitymas PostgreSQL dvjetainių laukų šeštaprožinio teksto ir senojo stiliaus pabėgimo sekos. Įprastiniam įvedimui tiesiog paskolinamas pirminis pjaustys, pabėgimo įvedimui – skambintojo buferis. Siunčiant dvjetainius protokolo reikšmes galima tiesiog perduoti pirminius bajtus.
+mam74TXYfvXwZ8xNmyZa9A # Naudojimas
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` prie esamo buferio prideda mažosiomis raidėmis užrašytą šeštaprožinį tekstą su `\x` prefiksu. `encode` grąžina naują eilutę. Jei prefiksas nereikalingas, tinka `write_hex` arba `encode_hex`. Prie esamos eilutės pridedant be prefikso skaitmenis, naudoti `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` priima `\x` arba `\X` prefiksą; kiekvienas baitas turi atitikti dvi iš eiles esančias šeštaprožines skaitmenis, baltų vietų nepameta. Be prefikso dvigubas atgalinis paslankys reiškia vieną atgalinį paslankį, o tris skaitmenis aštuntinė pabėgimo seka gali būti tik `\000`–`\377` ribose. Klaidos atveju išvalomas laikinas turinys, talpa išsaugoma.
+elUcWUMK1H7-iD1osFU0OQ Jei rezultatas turi būti laikomas nepriklausomai, naudoti `decode_owned`. Atskirai apdorojant be prefikso šeštaprožinius skaitmenis, naudoti `decode_hex`. Masyvai ir importavimo failai gali jau būti ap
+myVElyUFLlTHVb_rkNuLtQ Kai į failą arba terminalą išvedamas šešioliktainis tekstas be prefikso, funkcija `write_hex_to` koduoja duomenis dalimis steko srityje, per vieną kartą įrašydama ne daugiau kaip 512 baitų; įrašymo klaida sukelia neatidėliotiną grąžinimą. Kai analizavimo metu leidžiami tik vieno arba dviejų šešioliktainių skaitmenų escape sekos, vienas simbolis skaitomas naudojant `hex_digit`; didžiosios ir mažosios raidės laikomos lygiavertėmis.
+@README.md/be/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Кадзіроўка і дэкідзіроўка тэксту бінарных палёў
+UO__xCDhsbW7cj7HWTcXEA Чытанне шасцідзяковага і старога пераноснага тэксту бінарных палёў PostgreSQL. Звычайны ўвод непасрэдна выкарыстоўвае зыхоўнае сечэнне, пераносны ўвод перыкарыстоўвае буфер кліента. Пры адпраўленні значэнняў бінарнага пратаколу можна непасрэдна перадаць зыхоўныя байт.
+mam74TXYfvXwZ8xNmyZa9A # Выкарыстанне
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` дадае ў існуючы буфер нізаведзены шасцідзяковы тэкст з прэфіксам `\x`. `encode` вяртае новы радок. Калі прэфікс не патрэбны, можна выкарыстаць `write_hex` або `encode_hex`. Пры даданні лічб без прэфікса да існуючага радка выкарыстоўваецца `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` прымае прэфікс `\x` або `\X`, патрабуе, каб кожны байт адпавядаў неперарўным дзвюма шасцідзяковым лічбам, не прапускае прабелы. Без прэфікса подвойны зворотны слэш азначае адзін зворотны слэш, трохзначныя ўсямразныя пераносныя запісы магчымыя толькі ў дыяпазоне `\000`–`\377`. Пры памылцы часовы змест зачышчаецца, ёмістасць захоўваецца.
+elUcWUMK1H7-iD1osFU0OQ Для незалежнага захоўвання выніка выкарыстоўвайце `decode_owned`. Для асобнай апрацоўкі шасцідзяковых лічб без прэфікса выкарыстоўвайце `decode_hex`. Масівы і імпартаваныя файлы могуць ужо мець апрацаваныя знешнія пераносныя запісы, таму кліент павінен спачатку вызначыць узровень кадзіроўкі палі.
+myVElyUFLlTHVb_rkNuLtQ Пры вывадзе шасцідзяковага тэксту без прэфікса ў файл або кансоль `write_hex_to` кадаструе ў астаку часткамі, кожная не больш за 512 байт; пры памылцы запісу вяртаецца імідз. Пры аналізе, дзе дапушчальныя толькі пераносныя запісы з адной або дзвюма шасцідзяковымі лічбамі, выкарыстоўвайце `hex_digit` для чытання аднаго сімвала, незалежна ад рэгістра.
+@README.md/ka/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ბინარული ველების ტექსტური კოდირება და დეკოდირება
+UO__xCDhsbW7cj7HWTcXEA კითხულობს PostgreSQL-ის ბინარული ველების ჰექსადეციმალურ ტექსტსა და ძველსტილის ესკეიპ-ტექსტს. ჩვეულებრივი შეყვანის შემთხვევაში პირდაპირ იყენებს საწყის სლაისს, ესკეიპ-შეყვანის შემთხვევაში კი — მოუწვევლის ბუფერს. ბინარული პროტოკოლის მნიშვნელობების გასაგზავნად შეგიძლიათ პირდაპირ გადასცეთ საწყისი ბაიტები.
+mam74TXYfvXwZ8xNmyZa9A # გამოყენება
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` არსებულ ბუფერში ამატებს `\x` პრეფიქსით აღნიშნულ პატარა ასოების ჰექსადეციმალურ ტექსტს. `encode` აბრუნებს ახალ სტრიქონს. პრეფიქსის გარეშე, შესაძლებელია `write_hex` ან `encode_hex`-ის გამოყენება. არსებულ სტრიქონში პრეფიქსის გარეშე რიცხვების შესატანად გამოიყენეთ `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` იღებს `\x` ან `\X` პრეფიქსს, თითოეული ბაიტი უნდა შეესაბამებოდეს ჰექსადეციმალური ციფრების თანმიმდევრულ ორ ნიშანს, ცარიელ სივრცეებს არ უგულებელყოფს. პრეფიქსის გარეშე ორმაგი უკუდასმით აღინიშნება ერთი უკუდასმა; სამნიშნა ოქტალური ესკეიპი მხოლოდ `\000`-დან `\377`-მდეა. შეცდომის შემთხვევაში დროებითი შინაარსი სრულად წმენდს, მოცულობას კი ინარჩუნებს.
+elUcWUMK1H7-iD1osFU0OQ თუ შედეგის დამოუკიდებლად შენახვაა საჭირო, გამოიყენეთ `decode_owned`. პრეფიქსის გარეშე ჰექსადეციმალური რიცხვების ცალკე დამუშავებისთვის გამოიყენეთ `decode_hex`. მასივებში და იმპორტირებულ ფაილებში გარე ესკეიპები შესაძლოა უკვე დამუშავებული იყოს, ამიტომ მომხმარებელმა პირველად უნდა დაადგინოს, რომელ კოდირების ფენაში მდებარეობს ველი.
+myVElyUFLlTHVb_rkNuLtQ ფაილში ან ტერმინალში პრეფიქსის გარეშე ჰექსადეციმალური ტექსტის შესატანად `write_hex_to` სტეკზე პაკეტებად აკოდირებს, თითო პაკეტში მაქსიმუმ 512 ბაიტს წერს; წერის შეცდომისას დაუყოვნებლივ ბრუნდება. თუ პარსებისას მხოლოდ ერთ- ან ორნიშნა ჰექსადეციმალური ესკეიპებია ნებადართული, ცალკეული სიმბოლოს წასაკითხად გამოიყენეთ `hex_digit`; შესაძლებელია როგორც დიდი, ისე პატარა ასოები.
+@README.md/id/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Pengodean dan penguraian teks untuk bidang biner
+UO__xCDhsbW7cj7HWTcXEA Membaca teks heksadesimal dan teks eskap gaya lama dari bidang biner PostgreSQL. Input biasa langsung menggunakan slice asli, sedangkan input yang di-escape menggunakan kembali buffer dari pemanggil. Saat mengirimkan nilai protokol biner, byte asli dapat langsung diteruskan.
+mam74TXYfvXwZ8xNmyZa9A # Penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` menambahkan teks heksadesimal huruf kecil berawalan `\x` ke buffer yang sudah ada. `encode` mengembalikan string baru. Jika tidak diperlukan awalan, gunakan `write_hex` atau `encode_hex`. Untuk menambahkan angka tanpa awalan ke string yang sudah ada, gunakan `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` menerima awalan `\x` atau `\X`, dengan syarat setiap byte diwakili oleh dua digit heksadesimal berurutan, dan spasi tidak dilewati. Tanpa awalan, dua backslash berarti satu backslash, dan eskap oktal tiga digit hanya boleh berada di antara `\000` dan `\377`. Jika terjadi kesalahan, konten sementara akan dihapus tetapi kapasitasnya tetap dipertahankan.
+elUcWUMK1H7-iD1osFU0OQ Gunakan `decode_owned` jika hasil perlu dimiliki secara terpisah. Untuk menangani angka heksadesimal tanpa awalan secara terpisah, gunakan `decode_hex`. Array dan file yang diimpor mungkin sudah memproses eskap lapisan luar, sehingga pemanggil harus terlebih dahulu menentukan lapisan pengodean tempat bidang tersebut berada.
+myVElyUFLlTHVb_rkNuLtQ Saat mengeluarkan teks heksadesimal tanpa awalan ke file atau terminal, `write_hex_to` melakukan pengodean secara bertahap di stack, dengan penulisan maksimal 512 byte setiap kali. Jika terjadi kesalahan penulisan, fungsi akan langsung mengembalikan hasil. Saat mengurai eskap yang hanya mengizinkan satu atau dua digit heksadesimal, gunakan `hex_digit` untuk membaca satu karakter, baik huruf besar maupun kecil.
+@README.md/gl/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Codificación e descodificación de texto para campos binarios
+UO__xCDhsbW7cj7HWTcXEA Leitura do texto hexadecimal e do texto con escapes de estilo antigo dos campos binarios de PostgreSQL. Para entradas normais, empréstase directamente a fatía orixinal; para entradas con escapes, reutilízase o búfer do chamador. Ao enviar valores mediante o protocolo binario, pódense transmitir directamente os bytes orixinais.
+mam74TXYfvXwZ8xNmyZa9A # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` engade a un búfer xa existente texto hexadecimal en minúsculas precedido por `\x`. `encode` devolve unha cadea nova. Cando non se requiren prefijos, pódense usar `write_hex` ou `encode_hex`. Para engadir a unha cadea xa existente números sen prefixo, úsase `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` acepta prefijos `\x` ou `\X` e esixe que cada byte corresponda a dous díxitos hexadecimais consecutivos, sen omitir espazos en branco. Sen prefixo, dúas barras invertidas representan unha soa barra invertida, e os escapes octais de tres díxitos deben estar comprendidos entre `\000` e `\377`. En caso de erro, limpase o contido provisional e mantense a capacidade.
+elUcWUMK1H7-iD1osFU0OQ Se se necesita posuír o resultado de forma independente, úsase `decode_owned`. Para procesar por separado números hexadecimais sen prefixo, úsase `decode_hex`. As matrices e os ficheiros importados poden xa ter procesado os escapes externos; o chamador debe determinar primeiro a capa de codificación na que se atopa o campo.
+myVElyUFLlTHVb_rkNuLtQ Para xerar texto hexadecimal sen prefixo nun ficheiro ou terminal, `write_hex_to` codifica por lotes na pila, escribindo como máximo 512 bytes cada vez; se se produce un erro de escritura, devolve inmediatamente. Cando a análise só permite escapes dun ou dous díxitos hexadecimais, úsase `hex_digit` para ler un único carácter, tanto en maiúsculas como en minúsculas.
+@README.md/ms/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Pengekodan dan penyahkodan teks medan binari
+UO__xCDhsbW7cj7HWTcXEA Membaca teks heksadesimal dan teks eskap lama bagi medan binari PostgreSQL. Input biasa terus menggunakan slice asal, manakala input yang di-escape menggunakan semula penimbal pihak pemanggil. Apabila menghantar nilai protokol binari, bait asal boleh dihantar secara terus.
+mam74TXYfvXwZ8xNmyZa9A # Penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` menambah teks heksadesimal huruf kecil berawalan `\x` ke dalam penimbal sedia ada. `encode` mengembalikan rentetan baharu. Jika tiada awalan diperlukan, `write_hex` atau `encode_hex` boleh digunakan. Untuk menambah nombor tanpa awalan ke dalam rentetan sedia ada, gunakan `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` menerima awalan `\x` atau `\X`, dan menghendaki setiap bait diwakili oleh dua digit heksadesimal yang bersebelahan, tanpa melangkau ruang kosong. Tanpa awalan, dua tanda garis miring terbalik mewakili satu tanda garis miring terbalik, manakala eskap oktal tiga digit hanya boleh berada dalam julat `\000` hingga `\377`. Apabila ralat berlaku, kandungan sementara akan dikosongkan tetapi kapasiti dikekalkan.
+elUcWUMK1H7-iD1osFU0OQ Gunakan `decode_owned` jika hasil perlu dipegang secara berasingan. Gunakan `decode_hex` untuk memproses nombor heksadesimal tanpa awalan secara berasingan. Tatasusunan dan fail yang diimport mungkin telah memproses eskap lapisan luar, jadi pihak pemanggil perlu menentukan dahulu lapisan pengekodan medan tersebut.
+myVElyUFLlTHVb_rkNuLtQ Apabila mengeluarkan teks heksadesimal tanpa awalan ke fail atau terminal, `write_hex_to` melakukan pengekodan secara berkelompok di atas timbunan, dengan maksimum 512 bait ditulis setiap kali; ralat penulisan akan menyebabkan fungsi ini segera dikembalikan. Apabila menghurai eskap yang hanya membenarkan satu atau dua digit heksadesimal, gunakan `hex_digit` untuk membaca satu aksara, sama ada huruf besar atau kecil.
+@README.md/pa/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ਬਾਈਨਰੀ ਫੀਲਡਾਂ ਦਾ ਟੈਕਸਟ ਐਨਕੋਡਿੰਗ ਅਤੇ ਡੀਕੋਡਿੰਗ
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL ਦੇ ਬਾਈਨਰੀ ਫੀਲਡਾਂ ਦਾ ਹੈਕਸਾਡੈਸੀਮਲ ਟੈਕਸਟ ਅਤੇ ਪੁਰਾਣੇ ਢੰਗ ਦਾ ਐਸਕੇਪ ਟੈਕਸਟ ਪੜ੍ਹੋ। ਆਮ ਇਨਪੁੱਟ ਲਈ ਮੂਲ ਸਲਾਈਸ ਨੂੰ ਸਿੱਧਾ ਵਰਤੋ, ਐਸਕੇਪ ਵਾਲੇ ਇਨਪੁੱਟ ਲਈ ਕਾਲ ਕਰਨ ਵਾਲੇ ਪੱਖ ਦਾ ਬਫ਼ਰ ਮੁੜ ਵਰਤੋ। ਬਾਈਨਰੀ ਪ੍ਰੋਟੋਕੋਲ ਮੁੱਲ ਭੇਜਦੇ ਸਮੇਂ ਮੂਲ ਬਾਈਟਾਂ ਨੂੰ ਸਿੱਧਾ ਪਾਸ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।
+mam74TXYfvXwZ8xNmyZa9A # ਵਰਤੋਂ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` ਮੌਜੂਦਾ ਬਫ਼ਰ ਵਿੱਚ `\x` ਪ੍ਰੀਫ਼ਿਕਸ ਵਾਲਾ ਛੋਟੇ ਅੱਖਰਾਂ ਵਿੱਚ ਲਿਖਿਆ ਹੈਕਸਾਡੈਸੀਮਲ ਟੈਕਸਟ ਜੋੜਦਾ ਹੈ। `encode` ਇੱਕ ਨਵੀਂ ਸਟਰਿੰਗ ਵਾਪਸ ਕਰਦਾ ਹੈ। ਪ੍ਰੀਫ਼ਿਕਸ ਦੀ ਲੋੜ ਨਾ ਹੋਣ `write_hex` ਜਾਂ `encode_hex` ਵਰਤੋ। ਮੌਜੂਦਾ ਸਟਰਿੰਗ ਵਿੱਚ ਬਿਨਾਂ ਪ੍ਰੀਫ਼ਿਕਸ ਵਾਲੀਆਂ ਸੰਖਿਆਵਾਂ ਜੋੜਨ ਲਈ `append_hex` ਵਰਤੋ।
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` ਜਾਂ `\X` ਪ੍ਰੀਫ਼ਿਕਸ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ; ਹਰ ਬਾਈਟ ਲਈ ਲਗਾਤਾਰ ਦੋ ਹੈਕਸਾਡੈਸੀਮਲ ਅੰਕ ਲਾਜ਼ਮੀ ਹਨ ਅਤੇ ਖਾਲੀ ਥਾਵਾਂ ਨੂੰ ਅਣਡਿੱਠਾ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ। ਪ੍ਰੀਫ਼ਿਕਸ ਨਾ ਹੋਣ `\\` ਨੂੰ ਇੱਕ ਬੈਕਸਲੈਸ਼ ਦਰਸਾਉਂਦਾ ਹੈ, ਅਤੇ ਤਿੰਨ-ਅੰਕੀ ਆਕਟਲ ਐਸਕੇਪ ਕੇਵਲ `\000` ਤੋਂ `\377` ਦੇ ਵਿਚਕਾਰ ਹੋ ਸਕਦਾ ਹੈ। ਗਲਤੀ ਮਿਲਣ `decode` ਅਸਥਾਈ ਸਮੱਗਰੀ ਸਾਫ਼ ਕਰਦਾ ਹੈ ਪਰ ਸਮਰੱਥਾ ਕਾਇਮ ਰੱਖਦਾ ਹੈ।
+elUcWUMK1H7-iD1osFU0OQ ਨਤੀਜੇ ਦੀ ਸੁਤੰਤਰ ਮਲਕੀਅਤ ਦੀ ਲੋੜ ਹੋਵੇ ਤਾਂ `decode_owned` ਵਰਤੋ। ਬਿਨਾਂ ਪ੍ਰੀਫ਼ਿਕਸ ਵਾਲੇ ਹੈਕਸਾਡੈਸੀਮਲ ਅੰਕਾਂ ਨੂੰ ਵੱਖਰੇ ਤੌਰ `decode_hex` ਨਾਲ ਸੰਭਾਲੋ। ਐਰੇ ਅਤੇ ਇੰਪੋਰਟ ਕੀਤੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਬਾਹਰੀ ਐਸਕੇਪ ਪਹਿਲਾਂ ਹੀ ਸੰਭਾਲੇ ਜਾ ਸਕਦੇ ਹਨ; ਕਾਲ ਕਰਨ ਵਾਲੇ ਪੱਖ ਨੂੰ ਪਹਿਲਾਂ ਫੀਲਡ ਦੇ ਐਨਕੋਡਿੰਗ ਪੱਧਰ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨੀ ਚਾਹੀਦੀ ਹੈ।
+myVElyUFLlTHVb_rkNuLtQ ਫ਼ਾਈਲ ਜਾਂ ਟਰਮੀਨਲ ਵਿੱਚ ਬਿਨਾਂ ਪ੍ਰੀਫ਼ਿਕਸ ਵਾਲਾ ਹੈਕਸਾਡੈਸੀਮਲ ਟੈਕਸਟ ਆਉਟਪੁੱਟ ਕਰਦੇ ਸਮੇਂ `write_hex_to` ਸਟੈਕ ਉੱਤੇ ਪੈਕਟਾਂ ਵਿੱਚ ਐਨਕੋਡ ਕਰਦਾ ਹੈ, ਹਰ ਵਾਰ ਵੱਧ ਤੋਂ ਵੱਧ 512 ਬਾਈਟ ਲਿਖਦਾ ਹੈ, ਅਤੇ ਲਿਖਣ ਵਿੱਚ ਵਿਫਲਤਾ ਹੁੰਦੇ ਹੀ ਤੁਰੰਤ ਵਾਪਸ ਕਰਦਾ ਹੈ। ਜੇ ਵਿਸ਼ਲੇਸ਼ਣ ਵਿੱਚ ਕੇਵਲ ਇੱਕ ਜਾਂ ਦੋ ਹੈਕਸਾਡੈਸੀਮਲ ਅੰਕਾਂ ਵਾਲੇ ਐਸਕੇਪਾਂ ਦੀ ਇਜਾਜ਼ਤ ਹੋਵੇ, ਤਾਂ ਇੱਕ ਅੱਖਰ ਪੜ੍ਹਨ ਲਈ `hex_digit` ਵਰਤੋ; ਵੱਡੇ ਜਾਂ ਛੋਟੇ ਅੱਖਰ ਦੋਵੇਂ ਚੱਲਦੇ ਹਨ।
+@README.md/et/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Binaarväljade tekstikodeerimine ja -dekodeerimine
+UO__xCDhsbW7cj7HWTcXEA Loeb PostgreSQLi binaarväljade kuuekümnendkuuekohalist teksti ja vanemate escape-vormidega tekste. Tavalise sisendi puhul kasutatakse otse algset lõigist, escape-sisendi puhul taaskasutatakse väljakutsuja puhverit. Binaarprotokolli väärtusi saatmisel saab otse edastada algseid baite.
+mam74TXYfvXwZ8xNmyZa9A # Kasutamine
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` lisab olemasolevale puhvrile `\x` eesliitega väiketähtedega kuuekümnendkuuekohalist teksti. `encode` tagastab uue stringi. Kui eesliide pole vajalik, võib kasutada `write_hex` või `encode_hex`. Olemasolevale stringile eesliideta numbrite lisamiseks kasutatakse `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` aktsepteerib `\x` või `\X` eesliiteid ning nõuab, et iga bait vastaks kahele järjestikusele kuuekümnendkuuekohalisele numbrile; tühikuid ei hüpatata. Eesliideta puhul tähistab kaks tagasilõiket ühte tagasilõike ja kolmekohaline oktaalne escape peab jääma vahemikku `\000` kuni `\377`. Vea korral tühjendatakse ajutine sisu, kuid mahutavus säilitatakse.
+elUcWUMK1H7-iD1osFU0OQ Kui tulemust tuleb eraldi hoida, kasutatakse `decode_owned`. Eesliideta kuuekümnendkuuekohaliste numbrite eraldiseisva töötlemiseks kasutatakse `decode_hex`. Massiivid ja imporditud failid võivad olla juba välimist escape'i töödeldud; väljakutsuja peab esmalt kindlaks määrama, millises kodeerimistasemes väli asub.
+myVElyUFLlTHVb_rkNuLtQ Eesliideta kuuekümnendkuuekohalist teksti faili või terminali väljastamisel kasutab `write_hex_to` stack'il korrulist kodeerimist, kirjutades korraga maksimaalselt 512 baiti; kirjutamisvea korral tagastatakse viga kohe. Kui analüüsimisel on lubatud ainult ühe- või kahekohalised kuuekümnendkuuekohalised escape'id, loetakse üks täht `hex_digit` abil; nii suured kui väikesed tähed on lubatud.
+@README.md/as/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # বাইনাৰী ফিল্ডৰ টেক্সট এনকোডিং-ডিকোডিং
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL-ৰ বাইনাৰী ফিল্ডৰ হেক্সাডেসিমেল টেক্সট আৰু পুৰণি শৈলীৰ এস্কেপ টেক্সট পঢ়ে। সাধাৰণ ইনপুটত মূল স্লাইচটো প্ৰত্যক্ষভাৱে ব্যৱহাৰ কৰা হয়, এস্কেপযুক্ত ইনপুটত কল কৰোঁতাৰ বাফাৰ পুনৰ ব্যৱহাৰ কৰা হয়। বাইনাৰী প্ৰ'ট'কল মান পঠিয়াওঁতে মূল বাইটসমূহ প্ৰত্যক্ষভাৱে পঠিয়াব পাৰি।
+mam74TXYfvXwZ8xNmyZa9A # ব্যৱহাৰ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write`-এ মৌজুদ বাফাৰত `\x` উপসৰ্গযুক্ত সৰু অক্ষৰৰ হেক্সাডেসিমেল টেক্সট যোগ কৰে। `encode`-এ এটা নতুন ষ্ট্ৰিং ঘূৰাই দিয়ে। উপসৰ্গৰ প্ৰয়োজন নাথাকিলে `write_hex` বা `encode_hex` ব্যৱহাৰ কৰিব পাৰি। মৌজুদ ষ্ট্ৰিংত উপসৰ্গবিহীন সংখ্যা যোগ কৰিবলৈ `append_hex` ব্যৱহাৰ কৰক।
+IWJ5K4hiX28ZisrLAaNDZA `decode`-এ `\x` বা `\X` উপসৰ্গ গ্ৰহণ কৰে, প্ৰতিটো বাইটৰ বাবে ক্ৰমাগত দুটা হেক্সাডেসিমেল অংক প্ৰয়োজন, আৰু ই ৰিক্ত স্থান উপেক্ষা নকৰে। উপসৰ্গ নথকা ক্ষেত্ৰত দুটা বেকছ্লেছ এটা বেকছ্লেছৰ প্ৰতিনিধিত্ব কৰে, তিনি-অংকী অক্টেল এস্কেপ কেৱল `\000`ৰ পৰা `\377`ৰ ভিতৰত হ'ব পাৰে। ত্ৰুটি দেখা দিলে অস্থায়ী সামগ্ৰী মুছাই ধাৰণক্ষমতা অক্ষুণ্ণ ৰখা হয়।
+elUcWUMK1H7-iD1osFU0OQ ফলাফল স্বতন্ত্ৰভাৱে ধাৰণ কৰিবলগীয়া হ'লে `decode_owned` ব্যৱহাৰ কৰক। উপসৰ্গবিহীন হেক্সাডেসিমেল সংখ্যা পৃথকভাৱে প্ৰক্ৰিয়া কৰিবলৈ `decode_hex` ব্যৱহাৰ কৰক। এৰে আৰু আমদানি কৰা ফাইলত বাহ্যিক এস্কেপ ইতিমধ্যে প্ৰক্ৰিয়া কৰা হৈ থাকিব পাৰে; কল কৰোঁতাই প্ৰথমে ফিল্ডটো কোনটো এনকোডিং স্তৰত আছে সেয়া নিশ্চিত কৰিব লাগিব।
+myVElyUFLlTHVb_rkNuLtQ ফাইল বা টাৰ্মিনেললৈ উপসৰ্গবিহীন হেক্সাডেসিমেল টেক্সট আউটপুট কৰোঁতে `write_hex_to`-এ ষ্টেকত খণ্ড-ক্ৰমে এনকোড কৰে, প্ৰতিবাৰে সৰ্বাধিক 512 বাইট লিখে; লিখোঁতে ত্ৰুটি গেলে তৎক্ষণাৎ ঘূৰাই দিয়ে। কেৱল এটা বা দুটা হেক্সাডেসিমেল অংকযুক্ত এস্কেপ প্ৰক্ৰিয়া কৰোঁতে `hex_digit` ব্যৱহাৰ কৰি এটা অক্ষৰ পঢ়ক; ডাঙৰ-সৰু অক্ষৰ—দুয়োটাই গ্ৰহণযোগ্য।
+@README.md/mk/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Текстуално кодирање и декодирање на бинарни полиња
+UO__xCDhsbW7cj7HWTcXEA Го чита хексадецималниот текст и текстот со старомодно екранирање на бинарните полиња во PostgreSQL. Обичниот влез директно го користи оригиналниот сеч; за влез со екранирање се користи баферот на повикувачот. При испраќање вредности според бинарниот протокол може директно да се пренесат оригиналните бајти.
+mam74TXYfvXwZ8xNmyZa9A # Употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` допишува во постојниот бафер хексадецимален текст во мали букви со префикс `\x`. `encode` враќа нов стринг. Кога не е потребен префикс, може да се користат `write_hex` или `encode_hex`. За допишување броеви без префикс во постојан стринг, користете `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` прифаќа префикси `\x` или `\X`, бара секој бајт да одговара на две последователни хексадецимални цифри и не прескокнува празнини. Без префикс, двојна задна слешка претставува една задна слешка, а троцифреното октално екранирање е дозволено само меѓу `\000` и `\377`. При грешка привремената содржина се чисти, а задржуваниот капацитет се зачувува.
+elUcWUMK1H7-iD1osFU0OQ Кога резултатот треба да се поседува одделно, користете `decode_owned`. За самостална обработка на хексадецимални броеви без префикс, користете `decode_hex`. Низите и увезените датотеки можеби веќе го обработиле надворешното екранирање, па повикувачот прво треба да утврди на кое ниво на кодирање се наоѓа полињото.
+myVElyUFLlTHVb_rkNuLtQ Кога се изведува хексадецимален текст без префикс во датотека или терминал, `write_hex_to` кодира во пакети на стекот, запишувајќи најмногу 512 бајти во секоја партия; при грешка при запишување веднаш враќа. При парсирање каде се дозволени само екранирања со една или две хексадецимални цифри, користете `hex_digit` за читање по еден знак; дозволени се и големи и мали букви.
+@README.md/hi/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # बाइनरी फ़ील्ड के टेक्स्ट एन्कोडिंग और डिकोडिंग
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL बाइनरी फ़ील्ड के हेक्साडेसिमल टेक्स्ट और पुराने-शैली एस्केप टेक्स्ट पढ़ें। सामान्य इनपुट के लिए मूल स्लाइस सीधे उधार ली जाती है, एस्केप इनपुट के लिए कॉलर का बफ़र पुनः उपयोग होता है। बाइनरी प्रोटोकॉल मान भेजने पर मूल बाइट्स को सीधे पास किया जा सकता है।
+mam74TXYfvXwZ8xNmyZa9A # उपयोग
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` मौजूदा बफ़र में `\x` प्रीफिक्स वाले लोअरकेस हेक्साडेसिमल टेक्स्ट जोड़ता है। `encode` एक नई स्ट्रिंग लौटाता है। प्रीफिक्स की आवश्यकता न हो तो `write_hex` या `encode_hex` का उपयोग कर सकते हैं। मौजूदा स्ट्रिंग में बिना प्रीफिक्स के अंक जोड़ने के लिए `append_hex` उपयोग करें।
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` या `\X` प्रीफिक्स स्वीकार करता है; आवश्यकता है कि हर बाइट के लिए लगातार दो हेक्साडेसिमल अंक हों, व्हाइटस्पेस नहीं छोड़ा जाता। बिना प्रीफिक्स पर, डबल बैकस्लाश एक बैकस्लाश दर्शाता है, तीन-अंकीय ऑक्टाल एस्केप केवल `\000` से `\377` के बीच हो सकते हैं। त्रुटि पर अस्थायी सामग्री साफ़ की जाती है और क्षमता संरक्षित रहती है।
+elUcWUMK1H7-iD1osFU0OQ परिणाम को स्वतंत्र रूप से रक्षित रखने के लिए `decode_owned` उपयोग करें। केवल बिना प्रीफिक्स हेक्साडेसिमल अंक संसाधित करने के लिए `decode_hex` उपयोग करें। ऐरे और आयातित फ़ाइल में बाहरी एस्केप पहले से संसाधित हो सकते हैं; कॉलर को पहले यह निर्धारित करना चाहिए कि फ़ील्ड किस एन्कोडिंग स्तर पर है।
+myVElyUFLlTHVb_rkNuLtQ फ़ाइल या टर्मिनल में बिना प्रीफिक्स हेक्साडेसिमल टेक्स्ट आउटपुट करते समय, `write_hex_to` स्टैक पर बैच-वार एन्कोड करता है, हर बार अधिकतम 512 बाइट्स लिखता है, और लिखने में त्रुटि होने पर तुरंत लौटता है। केवल एक या दो हेक्साडेसिमल अंकों वाले एस्केप की पड़ताल के लिए, एकल वर्ण पढ़ने के लिए `hex_digit` उपयोग करें, अपरकेस और लोअरकेस दोनों स्वीकार्य हैं।
+@README.md/or/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ବାଇନାରି ଫିଲ୍ଡର ଟେକ୍ସଟ୍ ଏନ୍‌କୋଡିଂ-ଡିକୋଡିଂ
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL-ର ବାଇନାରି ଫିଲ୍ଡର ହେକ୍ସାଡେସିମାଲ୍ ଟେକ୍ସଟ୍ ଏବଂ ପୁରୁଣା ଏସ୍କେପ୍ ଟେକ୍ସଟ୍ ପଢ଼ାଯାଏ। ସାଧାରଣ ଇନ୍‌ପୁଟ୍ ପାଇଁ ମୂଳ ସ୍ଲାଇସ୍ ସିଧାସଳଖ ବ୍ୟବହୃତ ହୁଏ, ଏସ୍କେପ୍ ଇନ୍‌ପୁଟ୍ ପାଇଁ କଲର୍‌ର ବଫର୍ ପୁନଃବ୍ୟବହୃତ ହୁଏ। ବାଇନାରି ପ୍ରୋଟୋକଲ୍ ମୂଲ୍ୟ ପଠାଇବାବେଳେ ମୂଳ ବାଇଟ୍ ସିଧାସଳଖ ଦିଆଯାଇପାରେ।
+mam74TXYfvXwZ8xNmyZa9A # ବ୍ୟବହାର
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` ଥିବା ବଫର୍‌ରେ `\x` ପ୍ରିଫିକ୍ସଯୁକ୍ତ ଛୋଟ ଅକ୍ଷରର ହେକ୍ସାଡେସିମାଲ୍ ଟେକ୍ସଟ୍ ଯୋଡ଼େ। `encode` ନୂଆ ଷ୍ଟ୍ରିଂ ଫେରାଏ। ପ୍ରିଫିକ୍ସ ଆବଶ୍ୟକ ନଥିଲେ `write_hex` କିମ୍ବା `encode_hex` ବ୍ୟବହାର କରାଯାଇପାରେ। ଥିବା ଷ୍ଟ୍ରିଂରେ ପ୍ରିଫିକ୍ସବିହୀନ ସଂଖ୍ୟା ଯୋଡ଼ିବା ପାଇଁ `append_hex` ବ୍ୟବହାର କରନ୍ତୁ।
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` କିମ୍ବା `\X` ପ୍ରିଫିକ୍ସ ଗ୍ରହଣ କରେ, ପ୍ରତ୍ୟେକ ବାଇଟ୍ ପାଇଁ ଲଗାତାର ଦୁଇଟି ହେକ୍ସାଡେସିମାଲ୍ ଅଙ୍କ ଆବଶ୍ୟକ, ଖାଲି ସ୍ଥାନ ଅତିକ୍ରମ କରାଯାଏ ନାହିଁ। ପ୍ରିଫିକ୍ସ ନଥିଲେ, ଦୁଇଟି ବ୍ୟାକସ୍ଲାଶ୍ ଏକ ବ୍ୟାକସ୍ଲାଶ୍‌କୁ ସୂଚାଏ, ତିନି ଅଙ୍କର ଅକ୍ଟାଲ୍ ଏସ୍କେପ୍ କେବଳ `\000` ରୁ `\377` ମଧ୍ୟରେ ଅବସ୍ଥିତ ହୋଇପାରେ। ତ୍ରୁଟି ଘଟିଲେ ଅସ୍ଥାୟୀ ସାମଗ୍ରୀ ଶୂନ୍ୟ କରାଯାଏ, କିନ୍ତୁ କ୍ଷମତା ବଜାୟ ରହେ।
+elUcWUMK1H7-iD1osFU0OQ ଫଳାଫଳ ସ୍ୱାଧୀନ ଭାବେ ରଖିବାକୁ ଆବଶ୍ୟକ ହେଲେ `decode_owned` ବ୍ୟବହାର କରନ୍ତୁ। ପ୍ରିଫିକ୍ସବିହୀନ ହେକ୍ସାଡେସିମାଲ୍ ସଂଖ୍ୟା ପୃଥକ ଭାବେ ସଂସ୍କରଣ କରିବା ପାଇଁ `decode_hex` ବ୍ୟବହାର କରନ୍ତୁ। ଆରେ ଏବଂ ଆମଦାନି କରାଯାଇଥିବା ଫାଇଲ୍‌ରେ ବାହ୍ୟ ସ୍ତରର ଏସ୍କେପ୍ ପୂର୍ବରୁ ସଂସ୍କୃତ ହୋଇଥାଇପାରେ; କଲର୍‌କୁ ପ୍ରଥମେ ଫିଲ୍ଡଟି କେଉଁ ଏନ୍‌କୋଡିଂ ସ୍ତରରେ ଅଛି ତାହା ନିର୍ଦ୍ଧାରଣ କରିବା ଉଚିତ।
+myVElyUFLlTHVb_rkNuLtQ ଫାଇଲ୍ କିମ୍ବା ଟର୍ମିନାଲ୍‌କୁ ପ୍ରିଫିକ୍ସବିହୀନ ହେକ୍ସାଡେସିମାଲ୍ ଟେକ୍ସଟ୍ ଆଉଟ୍‌ପୁଟ୍ କରିବାବେଳେ `write_hex_to` ଷ୍ଟାକ୍‌ରେ ଖଣ୍ଡ ଖଣ୍ଡରେ ଏନ୍‌କୋଡ୍ କରେ, ପ୍ରତ୍ୟେକ ଥର ସର୍ବାଧିକ 512 ବାଇଟ୍ ଲେଖେ, ଲେଖିବାରେ ତ୍ରୁଟି ହେଲେ ତୁରନ୍ତ ଫେରେ। କେବଳ ଗୋଟିଏ କିମ୍ବା ଦୁଇଟି ହେକ୍ସାଡେସିମାଲ୍ ଅଙ୍କର ଏସ୍କେପ୍ ଅନୁମତି ଦିଆଯାଉଥିବା ପାର୍ସିଂ ପାଇଁ, `hex_digit` ବ୍ୟବହାର କରି ଗୋଟିଏ ଅକ୍ଷର ପଢ଼ନ୍ତୁ, ବଡ଼ ଅକ୍ଷର କିମ୍ବା ଛୋଟ ଅକ୍ଷର—ଉଭୟ ଚାଲେ।
+@README.md/pl/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Kodowanie i dekodowanie tekstowe pól binarnych
+UO__xCDhsbW7cj7HWTcXEA Odczytuje tekst w formacie szesnastkowym oraz tekst z tradycyjnymi sekwencjami escape dla pól binarnych w PostgreSQL. Zwykłe dane wejściowe są bezpośrednio przekazywane z oryginalnego slice'a, a dane escape wykorzystują bufor wywołującego. Podczas wysyłania wartości w protokole binarnym można bezpośrednio przekazać oryginalne bajty.
+mam74TXYfvXwZ8xNmyZa9A # Sposób użycia
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` dołącza do istniejącego bufora tekst w formacie szesnastkowym w małych literach z prefiksem `\x`. `encode` zwraca nowy ciąg znaków. Gdy prefiks nie jest potrzebny, można użyć `write_hex` lub `encode_hex`. Do dołączania liczb bez prefiksu do istniejącego ciągu znaków służy `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` akceptuje prefiksy `\x` lub `\X` i wymaga, aby każdy bajt był reprezentowany przez dwie kolejne cyfry szesnastkowe, bez pomijania znaków białych. Bez prefiksu podwójny ukośnik odwrotny oznacza jeden ukośnik odwrotny, a trzycyfrowe sekwencje escape w systemie ósemkowym muszą mieścić się w zakresie od `\000` do `\377`. W przypadku błędu tymczasowa zawartość jest czyszczona, a pojemność bufora jest zachowywana.
+elUcWUMK1H7-iD1osFU0OQ Jeśli wymagane jest niezależne przechowywanie wyniku, należy użyć `decode_owned`. Do osobnego przetwarzania liczb szesnastkowych bez prefiksu służy `decode_hex`. Tablice i pliki importowane mogą już zawierać przetworzone zewnętrzne sekwencje escape, dlatego wywołujący powinien najpierw określić poziom kodowania, na którym znajduje się dane pole.
+myVElyUFLlTHVb_rkNuLtQ Podczas wypisywania tekstu w formacie szesnastkowym bez prefiksu do pliku lub terminala, `write_hex_to` koduje dane partiami na stosie, zapisując za każdym razem maksymalnie 512 bajtów; błąd zapisu powoduje natychmiastowe zwrócenie kontroli. Do parsowania sekwencji escape dopuszczających tylko jedną lub dwie cyfry szesnastkowe służy `hex_digit`, który odczytuje pojedynczy znak, niezależnie od wielkości liter.
+@README.md/sw/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Ufichu na utambuzi wa maandishi ya viwanja vya binary
+UO__xCDhsbW7cj7HWTcXEA Inasoma maandishi ya heksadesimali na maandishi ya zamani ya uishaji ya viwanja vya binary vya PostgreSQL. Kwa ingizo la kawaida, inatumia moja kwa moja sehemu ya asili; kwa ingizo la uishaji, inatumia tena kiolesura cha mteja. Wakati wa kutuma thamani za itifaki ya binary, unaweza kutuma byte za asili moja kwa moja.
+mam74TXYfvXwZ8xNmyZa9A # Matumizi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` huongeza maandishi ya heksadesimali ya herufi ndogo yenye kiambishi cha `\x` kwenye kiolesura kilichopo. `encode` hurejesha mstari mpya. Iwapo hakuna kiambishi kinachohitajika, unaweza kutumia `write_hex` au `encode_hex`. Ili kuongeza namba zisizo na kiambishi kwenye mstari uliopo, tumia `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` hukubali kiambishi cha `\x` au `\X`, inahitaji kila byte iwe na tarakimu mbili za heksadesimali zinazofuatana, na haipiti nafasi zisizo na maudhui. Iwapo hakuna kiambishi, backslash wawili huwakilisha backslash moja, na uishaji wa octal wenye tarakimu tatu unaruhusiwa tu kati ya `\000` na `\377`. Kama hitilafu inapotokea, maudhui ya muda hutolewa huku uwezo ukihifadhiwa.
+elUcWUMK1H7-iD1osFU0OQ Ukitaka kumiliki matokeo kimshikamano, tumia `decode_owned`. Ili kushughulikia pekee namba za heksadesimali zisizo na kiambishi, tumia `decode_hex`. Orodha na faili za kuingiza huenda zimeshaondoa uishaji wa nje; mteja anapaswa kwanza kubaini tabaka la uwekaji msimbio ambalo kiwanja lipo.
+myVElyUFLlTHVb_rkNuLtQ Wakati wa kutoa maandishi ya heksadesimali yasiyo na kiambishi kwenye faili au terminal, `write_hex_to` huandika kwa vipande kwenye stack, huku ikitoa byte 512 tu kwa kila mara; hitilafu yoyote ya uandikaji hurejesha mara moja. Wakati wa kutambua uishaji wenye tarakimu moja au mbili tu za heksadesimali, tumia `hex_digit` kusoma herufi moja; herufi kubwa au ndogo zote zinaruhusiwa.
+@README.md/tr/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # İkili Alanların Metin Kodlama ve Kod Çözme İşlemleri
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL ikili alanlarının onaltılık metin ve eski tarz kaçış metinlerini okur. Normal girdilerde orijinal dilim doğrudan kullanılır; kaçış girdilerde çağırıcının arabelleği yeniden kullanılır. İkili protokol değerleri gönderilirken orijinal baytlar doğrudan iletilebilir.
+mam74TXYfvXwZ8xNmyZa9A # Kullanım
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write`, mevcut bir arabelleğe `\x` önekiyle küçük harfli onaltılık metin ekler. `encode` yeni bir dize döndürür. Önek gerekmediğinde `write_hex` veya `encode_hex` kullanılabilir. Mevcut bir dizeye öneksiz sayılar eklemek için `append_hex` kullanılır.
+IWJ5K4hiX28ZisrLAaNDZA `decode`, `\x` veya `\X` öneklerini kabul eder; her baytın ardışık iki onaltılık basamağa karşılık gelmesi gerekir ve boşluklar atlanmaz. Önek yoksa çift ters eğik çizgi tek bir ters eğik çizgiyi temsil eder; üç basamaklı sekizlik kaçış karakterleri yalnızca `\000` ile `\377` arasında olabilir. Bir hata oluştuğunda geçici içerik temizlenir, ancak kapasite korunur.
+elUcWUMK1H7-iD1osFU0OQ Sonucun bağımsız olarak elde edilmesi gerektiğinde `decode_owned` kullanılır. Öneksiz onaltılık sayıların tek başına işlenmesi için `decode_hex` kullanılır. Diziler ve içe aktarılan dosyalar dış katman kaçış karakterlerini zaten işlemiş olabilir; bu nedenle çağırıcı, alanın bulunduğu kodlama katmanını önceden belirlemelidir.
+myVElyUFLlTHVb_rkNuLtQ Öneksiz onaltılık metnin bir dosyaya veya terminale yazdırılması gerektiğinde, `write_hex_to` yığın üzerinde toplu kodlama yapar ve her seferinde en fazla 512 bayt yazar; yazma hatası oluşursa derhal geri döner. Yalnızca bir veya iki onaltılık basamağı olan kaçış karakterlerinin ayrıştırılmasına izin verildiğinde, tek bir karakteri okumak için `hex_digit` kullanılır; büyük/küçük harf ayrımı yapılmaz.
+@README.md/kn/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ಬೈನರಿ ಫೀಲ್ಡ್‌ಗಳ ಪಠ್ಯ ಎನ್‌ಕೋಡಿಂಗ್ ಮತ್ತು ಡಿಕೋಡಿಂಗ್
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL ಬೈನರಿ ಫೀಲ್ಡ್‌ಗಳ ಹೆಕ್ಸಾಡೆಸಿಮಲ್ ಪಠ್ಯ ಮತ್ತು ಹಳೆಯ ಶೈಲಿಯ ಎಸ್ಕೇಪ್ ಪಠ್ಯವನ್ನು ಓದಿ. ಸಾಮಾನ್ಯ ಇನ್‌ಪುಟ್‌ಗಳು ಮೂಲ ಸ್ಲೈಸ್ ಅನ್ನು ನೇರವಾಗಿ ಬಳಸುತ್ತವೆ; ಎಸ್ಕೇಪ್ ಮಾಡಿದ ಇನ್‌ಪುಟ್‌ಗಳು ಕರೆಯುವವರ ಬಫರ್ ಅನ್ನು ಮರುಬಳಕೆ ಮಾಡುತ್ತವೆ. ಬೈನರಿ ಪ್ರೋಟೋಕಾಲ್ ಮೌಲ್ಯಗಳನ್ನು ಕಳುಹಿಸುವಾಗ ಮೂಲ ಬೈಟ್‌ಗಳನ್ನು ನೇರವಾಗಿ ಕಳುಹಿಸಬಹುದು.
+mam74TXYfvXwZ8xNmyZa9A # ಬಳಕೆ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` ಅಲ್‌ರೆಡಿ ಬಫರ್‌ಗೆ `\x` ಪೂರ್ವಪ್ರತ್ಯಯವಿರುವ ಚಿಕ್ಕ ಅಕ್ಷರಗಳ ಹೆಕ್ಸಾಡೆಸಿಮಲ್ ಪಠ್ಯವನ್ನು ಸೇರಿಸುತ್ತದೆ. `encode` ಹೊಸ ಸ್ಟ್ರಿಂಗ್ ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಪೂರ್ವಪ್ರತ್ಯಯ ಅಗತ್ಯವಿಲ್ಲದಿದ್ದರೆ `write_hex` ಅಥವಾ `encode_hex` ಅನ್ನು ಬಳಸಬಹುದು. ಪೂರ್ವಪ್ರತ್ಯಯವಿಲ್ಲದ ಸಂಖ್ಯೆಗಳನ್ನು ಅಲ್‌ರೆಡಿ ಸ್ಟ್ರಿಂಗ್‌ಗೆ ಸೇರಿಸಲು `append_hex` ಅನ್ನು ಬಳಸಿ.
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` ಅಥವಾ `\X` ಪೂರ್ವಪ್ರತ್ಯಯಗಳನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ; ಪ್ರತಿ ಬೈಟ್‌ಗೆ ಸತತವಾದ ಎರಡು ಹೆಕ್ಸಾಡೆಸಿಮಲ್ ಅಂಕೆಗಳು ಅಗತ್ಯವಾಗಿದ್ದು, ಖಾಲಿ ಜಾಗಗಳನ್ನು ಹಾಕಿಸುವುದಿಲ್ಲ. ಪೂರ್ವಪ್ರತ್ಯಯವಿಲ್ಲದಿದ್ದರೆ, ಎರಡು ಬ್ಯಾಕ್‌ಸ್ಲ್ಯಾಶ್‌ಗಳು ಒಂದು ಬ್ಯಾಕ್‌ಸ್ಲ್ಯಾಶ್ ಅನ್ನು ಸೂಚಿಸುತ್ತವೆ; ಮೂರು ಅಂಕೆಗಳ ಆಕ್ಟಲ್ ಎಸ್ಕೇಪ್‌ಗಳು `\000` ಮತ್ತು `\377` ನಡುವೆ ಇರಬೇಕು. ದೋಷ ಸಂಭವಿಸಿದಾಗ ತಾತ್ಕಾಲಿಕವಾಗಿ ಸಂಗ್ರಹಿಸಿದ ವಿಷಯವನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಿ, ಸಾಮರ್ಥ್ಯವನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ.
+elUcWUMK1H7-iD1osFU0OQ ಫಲಿತಾಂಶವನ್ನು ಸ್ವತಂತ್ರವಾಗಿ ಹೊಂದಿರಬೇಕಾದರೆ `decode_owned` ಅನ್ನು ಬಳಸಿ. ಪೂರ್ವಪ್ರತ್ಯಯವಿಲ್ಲದ ಹೆಕ್ಸಾಡೆಸಿಮಲ್ ಸಂಖ್ಯೆಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ನಿರ್ವಹಿಸಲು `decode_hex` ಅನ್ನು ಬಳಸಿ. ಆರೇಗಳು ಮತ್ತು ಆಮದು ಮಾಡಿದ ಫೈಲ್‌ಗಳು ಹೊರಪದರದ ಎಸ್ಕೇಪ್‌ಗಳನ್ನು ಈಗಾಗಲೇ ಸಂಸ್ಕರಿಸಿರಬಹುದು; ಕರೆಯುವವರು ಮೊದಲು ಫೀಲ್ಡ್ ಯಾವ ಎನ್‌ಕೋಡಿಂಗ್ ಪದರದಲ್ಲಿದೆ ಎಂಬುದನ್ನು ನಿರ್ಧರಿಸಬೇಕು.
+myVElyUFLlTHVb_rkNuLtQ ಫೈಲ್ ಅಥವಾ ಟರ್ಮಿನಲ್‌ಗೆ ಪೂರ್ವಪ್ರತ್ಯಯವಿಲ್ಲದ ಹೆಕ್ಸಾಡೆಸಿಮಲ್ ಪಠ್ಯವನ್ನು ಔಟ್‌ಪುಟ್ ಮಾಡುವಾಗ, `write_hex_to` ಸ್ಟ್ಯಾಕ್‌ನಲ್ಲಿ ಸಮೂಹಗಳಾಗಿ ಎನ್‌ಕೋಡ್ ಮಾಡುತ್ತದೆ; ಪ್ರತಿ ಬಾರಿ ಗರಿಷ್ಠ 512 ಬೈಟ್‌ಗಳನ್ನು ಬರೆಯುತ್ತದೆ ಮತ್ತು ಬರೆಯುವಾಗ ದೋಷ ಸಂಭವಿಸಿದರೆ ತಕ್ಷಣವೇ ಹಿಂತಿರುಗುತ್ತದೆ. ವಿಶ್ಲೇಷಣೆಯಲ್ಲಿ ಒಂದು ಅಥವಾ ಎರಡು ಹೆಕ್ಸಾಡೆಸಿಮಲ್ ಅಂಕೆಗಳ ಎಸ್ಕೇಪ್‌ಗಳನ್ನು ಮಾತ್ರ ಅನುಮತಿಸಬೇಕಾದರೆ, ಒಂದು ಅಕ್ಷರವನ್ನು ಓದಲು `hex_digit` ಅನ್ನು ಬಳಸಿ; ಅಕ್ಷರಗಳು ದೊಡ್ಡ ಅಥವಾ ಚಿಕ್ಕ ಅಕ್ಷರಗಳಾಗಿರಬಹುದು.
+@README.md/tg/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Рамзгузорӣ ва рамзбарории матнии майдонҳои байниӣ
+UO__xCDhsbW7cj7HWTcXEA Хондани матни шашдаҳӣ ва матни эскейпии куҳнаи майдонҳои байнии PostgreSQL. Дар вуруди оддӣ, слайси аслӣ мустақиман ба кор оварда мешавад; дар вуруди эскейпӣ, буфери тарафи даъваткунанда дубора ба кор оварда мешавад. Ҳангоми фиристодани қиматҳои протоколи байниӣ метавон мустақиман байтҳои аслӣ гузаронд.
+mam74TXYfvXwZ8xNmyZa9A # Тарзи истифода
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` матни шашдаҳии хурдро бо префикси `\x` ба буфери мавҷуда илова мекунад. `encode` сатри навро бармегардонад. Агар префикс лозим набошад, аз `write_hex` ё `encode_hex` истифода баред. Барои илова кардани рақамҳои бе префикс ба сатри мавҷуда, `append_hex`-ро истифода баред.
+IWJ5K4hiX28ZisrLAaNDZA `decode` префикси `\x` ё `\X`-ро қабул мекунад; ҳар байт бояд ба ду рақами пайдарпайи шашдаҳӣ мувофиқат кунад ва фосилаҳо сарфи назар намешаванд. Дар сурати набудани префикс, ду слэш як слэшро ифода мекунад ва эскейпи сеададии ҳаштӣ танҳо дар байни `\000` ва `\377` иҷозат дорад. Ҳангоми хато, муҳтавои муваққатӣ пок карда, ҳаҷм нигоҳ дошта мешавад.
+elUcWUMK1H7-iD1osFU0OQ Барои мустақилона нигоҳ доштани натиҷа, `decode_owned`-ро истифода баред. Барои коркарди алоҳидаи рақамҳои шашдаҳии бе префикс, `decode_hex`-ро истифода баред. Массивҳо ва файлҳои воридшуда метавонанд аллакай эскейпи беруниро коркард карда бошанд; тарафи даъваткунанда бояд аввал сатҳи рамзгузории майдонро муайян кунад.
+myVElyUFLlTHVb_rkNuLtQ Ҳангоми баровардани матни шашдаҳии бе префикс ба файл ё терминал, `write_hex_to` дар стек ба қисматҳо рамзгузорӣ мекунад ва ҳар дафъа на беш аз 512 байт менависад; дар сурати хатои навиштан фавран бармегардад. Ҳангоми таҳлиле, ки танҳо эскейпи як ё ду рақами шашдаҳиро иҷозат медиҳад, барои хондани як аломат аз `hex_digit` истифода баред
+@README.md/cs/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Textové kódování a dekódování binárních polí
+UO__xCDhsbW7cj7HWTcXEA Načítá šestnáctkový text a text ve starém způsobu eskapování pro binární pole PostgreSQL. Běžný vstup přímo využívá původní řez, zatímco vstup s eskapováním znovu používá vyrovnávací paměť volajícího. Při odesílání hodnot binárního protokolu lze přímo předat původní bajty.
+mam74TXYfvXwZ8xNmyZa9A # Použití
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` přidává do již existující vyrovnávací paměti malá písmena šestnáctkového textu s prefixem `\x`. `encode` vrací nový řetězec. Pokud prefix není potřeba, lze použít `write_hex` nebo `encode_hex`. K přidávání čísel bez prefixu do již existujícího řetězce slouží `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` přijímá prefixy `\x` nebo `\X` a vyžaduje, aby každý bajt odpovídal dvěma po sobě jdoucím šestnáctkovým číslicím; mezery nevynechává. Bez prefixu znamenají dvě zpětná lomítka jedno zpětné lomítko a trojmístná osmičková eskapování mohou být pouze v rozmezí od `\000` do `\377`. Při chybě se dočasně uložený obsah vymaže, ale kapacita se zachová.
+elUcWUMK1H7-iD1osFU0OQ Je-li nutné výsledek držet samostatně, použijte `decode_owned`. Pro samostatné zpracování šestnáctkových čísel bez prefixu slouží `decode_hex`. Pole a importované soubory již mohly projít zpracováním vnějších eskapování, takže volající by měl nejprve určit, v jaké kódovací vrstvě se dané pole nachází.
+myVElyUFLlTHVb_rkNuLtQ Při výstupu šestnáctkového textu bez prefixu do souboru nebo terminálu `write_hex_to` provádí kódování po dávkách ve zásobníku a pokaždé zapíše nejvýše 512 bajtů; při chybě zápisu okamžitě vrátí výsledek. Pokud analýza umožňuje pouze jedno- nebo dvoumístná šestnáctková eskapování, použijte `hex_digit` ke čtení jednotlivých znaků, přičemž lze použít velká i malá písmena.
+@README.md/sq/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Kodimi dhe dekodimi tekstual i fushave binare
+UO__xCDhsbW7cj7HWTcXEA Lexon tekstin heksadecimal dhe tekstin me evitime të vjetra të fushave binare të PostgreSQL. Për hyrjet e zakonshme përdoret drejtpërdrejt feli origjinale, ndërsa për hyrjet me evitime ripërdoret tamasi i thirrësit. Kur dërgohen vlera sipas protokollit binar, mund të përdoren drejtpërdrejt bajtet origjinale.
+mam74TXYfvXwZ8xNmyZa9A # Përdorimi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` i shton tamasi ekzistues tekstin heksadecimal me shkronja të vogla dhe me parashtesën `\x`. `encode` kthen një varg të ri. Kur parashtesa nuk nevojitet, mund të përdoren `write_hex` ose `encode_hex`. Për t'i shtuar numrave pa parashtesë një vargu ekzistues, përdorni `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` pranon parashtesat `\x` ose `\X` dhe kërkon që çdo bajt të përfaqësohet nga dy shifra heksadecimale radhazi, pa anashkaluar hapësirat. Kur parashtesa mungon, dy pjerrëza përfaqësojnë një pjerrëz, ndërsa evitimet me tre shifra oktale janë vetëm nga `\000` deri në `\377`. Në rast gabimi, përmbajtja e përkohshme zbrihet, por ruhet kapaciteti.
+elUcWUMK1H7-iD1osFU0OQ Për të zotëruar rezultatet në mënyrë të pavarur, përdorni `decode_owned`. Për të përpunuar veçmas numrat heksadecimale pa parashtesë, përdorni `decode_hex`. Tabela dhe skedarët e importuar mund të kenë përpunuar tashmë evitimet e shtresës së jashtme, prandaj thirrësi duhet të përcaktojë fillimisht shtresën e kodimit të fushës.
+myVElyUFLlTHVb_rkNuLtQ Për të nxjerrë në skedar ose terminal tekst heksadecimal pa parashtesë, `write_hex_to` e kodon atë në grupe në stack, duke shkruar deri në 512 bajta në çdo hap; në rast gabimi gjatë shkrimit, kthehet menjëherë. Kur gjatë analizës lejohen vetëm evitime me një ose dy shifra heksadecimale, përdorni `hex_digit` për të lexuar një karakter të vetëm; janë të pranueshme si shkronjat e mëdha, ashtu edhe të vogla.
+@README.md/az/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Binar sahələrin mətn kodlanması və dekodlanması
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL-in binar sahələrindəki onaltılıq mətni və köhnə tipli qaçış mətnini oxumaq. Adı girişdə ilkin dilim birbaşa istifadə olunur, qaçış girişdə isə çağıranın buferi yenidən istifadə olunur. Binar protokol dəyərinə göndərilərkən ilkin baytlar birbaşa ötürülə bilər.
+mam74TXYfvXwZ8xNmyZa9A # İstifadə
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` mövcud buferə `\x` prefiksi ilə kiçik hərfli onaltılıq mətn əlavə edir. `encode` yeni sətir qaytarır. Prefiks tələb olunmursa `write_hex` və ya `encode_hex` istifadə oluna bilər. Mövcud sətirə prefikssiz rəqəm əlavə etmək üçün `append_hex` istifadə olunur.
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` və ya `\X` prefiksini qəbul edir; hər bayta ardıcıl iki onaltılıq rəqmin mütləq müvafiq gəlməsini, boşluqların atlanmamasını tələb edir. Prefiks yoxdursa, iki ardıcıl geri mülhəz tək bir geri mülhəzi ifadə edir, üç rəqəmli səkkizlik qaçış yalnız `\000` ilə `\377` aralığında ola bilər. Xəta aşkarlandığı zaman müvəqqəti saxlanan məzmun təmizlənir, sığım isə saxlanılır.
+elUcWUMK1H7-iD1osFU0OQ Nəticəni müstəqil saxlamaq üçün `decode_owned` istifadə olunur. Tək başına prefikssiz onaltılıq rəqəmləri emal etmək üçün `decode_hex` istifadə olunur. Massivlər və import faylları xarici qaçışı artıq emal etmiş ola bilər, çağıran sahənin hansı kodlama təbəqəsində olduğunu əvvəlcə müəyyən etməlidir.
+myVElyUFLlTHVb_rkNuLtQ Fayla və ya terminala prefikssiz onaltılıq mətn yazılarkən, `write_hex_to` yığıda qismən kodlayır, hər dəfədə maksimum 512 bayt yazılır, yazma xətası olduqda dərhal qayıdır. Yalnız tək və ya iki rəqəmli onaltılıq rəqimin qaçışının icazə verildiyi təhlil zamanı `hex_digit` tək simvolu oxumaq üçün istifadə olunur, böyük və kiçik hərflər qəbul edilir.
+@README.md/si/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ද්විමය ක්ෂේත්‍රවල පෙළ කේතනය සහ විකේතනය
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL ද්විමය ක්ෂේත්‍රවල හෙක්සැඩෙසිමල් පෙළ සහ පැරණි ඉවත්කරණ පෙළ කියවයි. සාමාන්‍ය ආදානය සඳහා මුල් ස්ලයිස් එකම භාවිතා කරන අතර, ඉවත්කරණ ආදානය සඳහා කැඳවුම්කරුගේ බෆරය නැවත භාවිතා කරයි. ද්විමය ප්‍රොටෝකෝල අගයන් යවන විට මුල් බයිට් කෙළින්ම යවිය හැකිය.
+mam74TXYfvXwZ8xNmyZa9A # භාවිතය
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` විසින් `\x` පූර්වප්‍රතිරූපය සහිත කුඩා අකුරු හෙක්සැඩෙසිමල් පෙළ පවතින බෆරයකට අනුබද්ධ කරයි. `encode` විසින් නව පෙළයක් ආපසු ලබා දෙයි. පූර්වප්‍රතිරූපයක් අවශ්‍ය නොවන විට `write_hex` හෝ `encode_hex` භාවිතා කළ හැකිය. පවතින පෙළයකට පූර්වප්‍රතිරූපයක් නැති සංඛ්‍යා අනුබද්ධ කිරීමට `append_hex` භාවිතා කරන්න.
+IWJ5K4hiX28ZisrLAaNDZA `decode` විසින් `\x` හෝ `\X` පූර්වප්‍රතිරූපයන් පිළිගනී; සෑම බයිටයකටම අඛණ්ඩ හෙක්සැඩෙසිමල් අංක දෙකක් අවශ්‍ය වන අතර, හිස් අකුරු නොසලකා නොහරි. පූර්වප්‍රතිරූපයක් නොමැති විට, දෙවරක් පිටුපසට තීරුවක් එක පිටුපසට තීරුවක් නියෝජනය කරන අතර, තුන්-අංකිත අෂ්ටමය ඉවත්කරණ `\000` සහ `\377` අතර පමණක් විය යුතුය. දෝෂයක් ඇතිවන විට තාවකාලික අන්තර්ගතය මකා ධාරිතාව පවත්වා ගනී.
+elUcWUMK1H7-iD1osFU0OQ ප්‍රතිඵලය ස්වාධීනව තබා ගැනීමට අවශ්‍ය විට `decode_owned` භාවිතා කරන්න. පූර්වප්‍රතිරූපයක් නැති හෙක්සැඩෙසිමල් සංඛ්‍යා වෙන්ව සකසන්නේ `decode_hex` මගිනි. ඇරේ සහ ආයාත් ගොනු පිටත ඉවත්කරණ දැනටමත් සකසා තිබිය හැකි බැවින්, කැඳවුම්කරු පළමුව ක්ෂේත්‍රය පිහිටි කේතන ස්තරය තීරණය කළ යුතුය.
+myVElyUFLlTHVb_rkNuLtQ ගොනුවකට හෝ ටර්මිනලයකට පූර්වප්‍රතිරූපයක් නැති හෙක්සැඩෙසිමල් පෙළ නිකුත් කිරීමේදී, `write_hex_to` ස්ටැක් මත කොටස් ලෙස කේතනය කරන අතර, එක් වරකට වැඩිම බයිට් 512ක් ලියයි; ලිවීමේ දෝෂයක් ඇතිවන විට වහාම ආපසු ලබා දෙයි. විශ්ලේෂණයේදී එක හෝ දෙකක් හෙක්සැඩෙසිමල් අංක පමණක් සහිත ඉවත්කරණ අවසර දෙන විට, එක් අකුරක් කියවීමට `hex_digit` භාවිතා කරන්න; විශාල හෝ කුඩා අකුරු දෙකම පිළිගනී.
+@README.md/fa/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # رمزگذاری و رمزگشایی متنی فیلدهای باینری
+UO__xCDhsbW7cj7HWTcXEA متن شش‌ده‌ای و متن فرار قدیمی فیلدهای باینری PostgreSQL را می‌خواند. ورودی معمولی مستقیماً از اسلایس اصلی استفاده می‌کند و ورودی فراری، بافر فراخواننده را دوباره به‌کار می‌گیرد. هنگام ارسال مقادیر پروتکل باینری، می‌توان بایت‌های اصلی را مستقیماً عبور داد.
+mam74TXYfvXwZ8xNmyZa9A # نحوه استفاده
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` متن شش‌ده‌ای کوچک‌حروف با پیشوند `\x` را به بافر موجود می‌افزاید. `encode` رشته‌ای جدید برمی‌گرداند. در صورت عدم نیاز به پیشوند، می‌توان از `write_hex` یا `encode_hex` استفاده کرد. برای افزودن اعداد بدون پیشوند به رشته موجود، از `append_hex` استفاده کنید.
+IWJ5K4hiX28ZisrLAaNDZA `decode` پیشوندهای `\x` یا `\X` را می‌پذیرد و الزام می‌کند هر بایت با دو رقم شش‌ده‌ای متوالی نمایش داده شود؛ فاصله‌ها نادیده گرفته نمی‌شوند. در نبود پیشوند، دو بک‌اسلش به معنای یک بک‌اسلش است و فرار سه‌رقمی هشت‌ده‌ای تنها در بازه `\000` تا `\377` مجاز است. در صورت بروز خطا، محتوای موقت پاک و ظرفیت بافر حفظ می‌شود.
+elUcWUMK1H7-iD1osFU0OQ برای مالکیت مستقل نتیجه، از `decode_owned` استفاده کنید. برای پردازش جداگانه اعداد شش‌ده‌ای بدون پیشوند، از `decode_hex` استفاده کنید. آرایه‌ها و فایل‌های واردشده ممکن است فرارهای سطح بیرونی را از قبل پردازش کرده باشند؛ فراخواننده باید ابتدا لایه رمزگذاری فیلد را تعیین کند.
+myVElyUFLlTHVb_rkNuLtQ هنگام خروجی‌گیری متن شش‌ده‌ای بدون پیشوند به فایل یا ترمینال، `write_hex_to` روی پشته و به‌صورت دسته‌ای عملیات رمزگذاری را انجام می‌دهد و در هر مرحله حداکثر 512 بایت می‌نویسد؛ خطای نوشتن بلافاصله بازگشت می‌دهد. وقتی تجزیه تنها فرار با یک یا دو رقم شش‌ده‌ای را مجاز می‌داند، از `hex_digit` برای خواندن یک کاراکتر استفاده کنید؛ بزرگ و کوچک حروف هر دو مجازند.
+@README.md/ne/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # बाइनरी फिल्डका लागि टेक्स्ट एन्कोडिङ र डिकोडिङ
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL का बाइनरी फिल्डका हेक्साडेसिमल टेक्स्ट र पुरानो शैलीका एस्केप्ड टेक्स्ट पढ्नुहोस्। सामान्य इनपुटका लागि मूल स्लाइस नै प्रयोग गरिन्छ, जबकि एस्केप्ड इनपुटले कलरको बफर पुनःप्रयोग गर्छ। बाइनरी प्रोटोकल मान पठाउँदा मूल बाइटहरू सिधै पठाउन सकिन्छ।
+mam74TXYfvXwZ8xNmyZa9A # प्रयोग
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` ले `\x` उपसर्गसहितको साना अक्षरको हेक्साडेसिमल टेक्स्ट पहिलेबाट रहेको बफरमा थप्छ। `encode` ले नयाँ स्ट्रिङ फिर्ता गर्छ। उपसर्ग नचाहिने अवस्थामा `write_hex` वा `encode_hex` प्रयोग गर्न सकिन्छ। पहिलेबाट रहेको स्ट्रिङमा उपसर्गरहित सङ्ख्या थप्न `append_hex` प्रयोग गर्नुहोस्।
+IWJ5K4hiX28ZisrLAaNDZA `decode` ले `\x` वा `\X` उपसर्ग स्वीकार गर्छ र प्रत्येक बाइटसँग लगातार दुईवटा हेक्साडेसिमल अङ्क जोडिएको हुनुपर्छ; यसले खाली स्थानहरू बेवास्ता गर्दैन। उपसर्ग नभएको अवस्थामा दुईवटा ब्याकस्ल्याशले एउटा ब्याकस्ल्याश जनाउँछ, र तीनअङ्कीय अक्टल एस्केप `\000` देखि `\377` सम्मको मात्र हुन सक्छ। त्रुटि भएमा अस्थायी सामग्री सफा गरिन्छ तर क्षमता कायम राखिन्छ।
+elUcWUMK1H7-iD1osFU0OQ परिणाम स्वतन्त्र रूपमा राख्नुपर्ने अवस्थामा `decode_owned` प्रयोग गर्नुहोस्। उपसर्गरहित हेक्साडेसिमल सङ्ख्या छुट्टै प्रशोधन गर्न `decode_hex` प्रयोग गर्नुहोस्। ऐरे र आयात गरिएका फाइलहरूमा बाहिरी तहका एस्केपहरू पहिले नै प्रशोधन भइसकेका हुन सक्छन्, त्यसैले कलरले पहिले फिल्ड कुन एन्कोडिङ तहमा छ भन्ने निर्धारण गर्नुपर्छ।
+myVElyUFLlTHVb_rkNuLtQ फाइल वा टर्मिनलमा उपसर्गरहित हेक्साडेसिमल टेक्स्ट आउटपुट गर्दा `write_hex_to` ले स्ट्याकमै समूहहरूमा एन्कोड गर्छ र हरेकपटक बढीमा 512 बाइट लेख्छ; लेख्ने क्रममा त्रुटि भएमा तुरुन्तै फिर्ता गरिन्छ। विश्लेषणमा एउटा वा दुईवटा हेक्साडेसिमल अङ्क मात्र भएका एस्केप अनुमति भएमा एउटा अक्षर पढ्न `hex_digit` प्रयोग गर्नुहोस्; यसमा ठूला वा साना दुवै अक्षर स्वीकारिन्छन्।
+@README.md/eu/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Binario-sailen testu-kodekatzea eta -deskodekatzea
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL-eko binario-sailen testu hexadecimala eta ihes-testu zaharra irakurtzen ditu. Sarrera arruntak zuzenean hartzen du jatorrizko slice-a; ihes-sarrerek, berriz, deitzailearen buferrean berrerabiltzen dute. Protokolo binarioko balioak bidaltzean, jatorrizko byte-ak zuzenean pasa daitezke.
+mam74TXYfvXwZ8xNmyZa9A # Erabilera
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` funtzioak `\x` prefiksoa duen testu hexadecimal xehea gehitzen dio bufer existenti bati. `encode` funtzioak kate berri bat itzultzen du. Prefiksorik behar ez denean, `write_hex` edo `encode_hex` erabil daitezke. Prefiksorik gabeko zenbakiak kate existenti bati gehitzeko, `append_hex` erabili behar da.
+IWJ5K4hiX28ZisrLAaNDZA `decode` funtzioak `\x` edo `\X` prefiksoak onartzen ditu; byte bakoitzak jarraian datozkeen bi digitu hexadecimal izan behar ditu, eta ez ditu hutsuneak saltatzen. Prefiksorik gabe, bi barra atzerek barra atzera bat adierazten du; hiru digituko ihes octalaren balioak `\000` eta `\377` artean egon behar dira. Akats bat gertatzean, behin-behineko edukia garbitzen da, baina edukiera mantentzen da.
+elUcWUMK1H7-iD1osFU0OQ Emaitza bereizita eduki behar bada, `decode_owned` erabili behar da. Prefiksorik gabeko zenbaki hexadecimalak bereizki prozesatzeko, `decode_hex` erabili behar da. Artxiboek eta inportatutako fitxategiek kanpoko ihesak prozesatuak izan ditzakete; beraz, deitzaileak lehenik zehaztu behar du sailak duen kodeatze-geruza.
+myVElyUFLlTHVb_rkNuLtQ Prefiksorik gabeko testu hexadecimala fitxategi edo terminal batera irteeratzeko, `write_hex_to` funtzioak taldetan kodeatzen ditu stack-en, eta aldi bakoitzean gehienez 512 byte idazten ditu; idaztean akatsik gertatuz gero, berehala itzultzen du. Analisian digitu hexadecimal bakar bat edo bi dituzten ihesak soilik onartzen badira, `hex_digit` erabili behar da karaktere bakarra irakurtzeko; maiuskulak nahiz minuskulak onartzen ditu.
+@README.md/is/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Kóðun og afkóðun texta tvíundarsviða
+UO__xCDhsbW7cj7HWTcXEA Lesa sexdeimatexta og forna flýtingartexta tvíundarsviða PostgreSQL. Venjuleg inntök beita upprunalegri sker beint; flýtingarinntök endurnýta buffert kallaandans. Við sendingu gilda tvíundarsamskiptaráttar má senda upprunalega bitana beint.
+mam74TXYfvXwZ8xNmyZa9A # Notkun
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` bætir sexdeimatexti með smástöfum og `\x`-forskeyti við til staðar buffert. `encode` skilar nýrri streng. Þegar forskeyti er óþarfi má nota `write_hex` eða `encode_hex`. Til að bæta tölum án forskeytis við til staðar streng notaðu `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` tekur við `\x`- eða `\X`-forskeyti, krefst þess að hvert biti svari tveimur samfelldum sexdeimatölum og sleppur ekki hvíldum. Án forskeytis tákna tvö afturlökin einu afturlökinu, og þrístafa áttaflýtingar má aðeins vera á bilinu `\000` til `\377`. Við villu er tímabundið efni eytt en rýmið varðveitt.
+elUcWUMK1H7-iD1osFU0OQ Þegar þarf að halda árangri sjálfstætt notaðu `decode_owned`. Til að meðhöndla aðeins sexdeimatölur án forskeytis notaðu `decode_hex`. Fylki og innfluttar skrár kunna að hafa þegar fjarlægt ytri flýtingar; kalli ætti því fyrst að ákvarða hvaða kóðunarlaga sviðið tilheyrir.
+myVElyUFLlTHVb_rkNuLtQ Þegar sexdeimatexti án forskeytis er skrifaður í skrá eða línurit notar `write_hex_to` stafla til að kóða í lotum og skrifar að hámarki 512 bita í hvert sinn; ef skrif mistekst er strax skilað aftur. Þegar greining leyfir aðeins eina eða tvær sexdeimatölur í flýtingum notar `hex_digit` til að lesa eitt tákn; bæði stór og litlir stafir eru leyfðir.
+@README.md/lv/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Bināro lauku teksta kodēšana un dekodēšana
+UO__xCDhsbW7cj7HWTcXEA Lasiet PostgreSQL bināro lauku heksadecimālo tekstu un vecmodīgo ekscapes tekstu. Parastu ievadē sākotnējā šķele tiek tieši izmantota, bet ekscapes ievadē tiek atkal izmantots izsaukēja buferis. Sūtot binārā protokola vērtības, var tieši pārraidīt sākotnējos baitus.
+mam74TXYfvXwZ8xNmyZa9A # Lietošana
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` pievieno jau esošam buferim mazos burtos rakstītu heksadecimālo tekstu ar `\x` prefiksu. `encode` atgriež jaunu virkni. Ja prefikss nav nepieciešams, var izmantot `write_hex` vai `encode_hex`. Lai jau esošai virknei pievienotu skaitli bez prefiksa, izmantojiet `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` pieņem `\x` vai `\X` prefiksu; katram baitam jāatbilst diviem secīgiem heksadecimāliem cipariem, un tukšos simbolus neizlaiž. Bez prefiksa divi atpakaļslīpumi apzīmē vienu atpakaļslīpumu, bet trīsciparu oktālās ekscapes vērtībām jābūt diapazonā no `\000` līdz `\377`. Kļūdas gadījumā pagaidu saturs tiek iztīrīts, taču bufera ietilpība tiek saglabāta.
+elUcWUMK1H7-iD1osFU0OQ Ja rezultāts jāglabā neatkarīgi, izmantojiet `decode_owned`. Lai atsevišķi apstrādātu heksadecimālos skaitļus bez prefiksa, izmantojiet `decode_hex`. Masīvi un importētie faili var būt jau apstrādāti ar ārējo ekscapes slāni, tāpēc izsaukējam vispirms jānosaka, kurā kodēšanas slānī atrodas lauks.
+myVElyUFLlTHVb_rkNuLtQ Ja failā vai terminālī tiek izvadīts heksadecimālais teksts bez prefiksa, `write_hex_to` kodē pa daļām, izmantojot steku, un vienā reizē ieraksta ne vairāk kā 512 baitus; ierakstīšanas kļūdas gadījumā funkcija nekavējoties atgriežas. Ja parsēšanai pieļaujamas tikai viena vai divu heksadecimālo ciparu ekscapes, izmantojiet `hex_digit`, lai nolasītu vienu simbolu; lielie un mazie burti ir pieļaujami.
+@README.md/ml/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ബൈനറി ഫീൽഡുകളുടെ ടെക്സ്റ്റ് എൻകോഡിംഗും ഡീകോഡിംഗും
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL ബൈനറി ഫീൽഡുകളിലെ ഹെക്സാഡെസിമൽ ടെക്സ്റ്റും പഴയ രീതിയിലുള്ള എസ്കേപ്പ് ടെക്സ്റ്റും വായിക്കുക. സാധാരണ ഇൻപുട്ടുകൾക്ക് യഥാർത്ഥ സ്ലൈസ് നേരിട്ട് ഉപയോഗിക്കുക; എസ്കേപ്പ് ചെയ്ത ഇൻപുട്ടുകൾക്ക് കോളർ ചെയ്യുന്നവരുടെ ബഫർ തന്നെ പുനഃഉപയോഗിക്കുക. ബൈനറി പ്രോട്ടോകോൾ മൂല്യങ്ങൾ അയക്കുമ്പോൾ യഥാർത്ഥ ബൈറ്റുകൾ നേരിട്ട് കൈമാറാം.
+mam74TXYfvXwZ8xNmyZa9A # ഉപയോഗരീതി
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` എന്നത് `\x` പ്രീഫിക്സോടുകൂടിയ ചെറിയ അക്ഷരങ്ങളിലുള്ള ഹെക്സാഡെസിമൽ ടെക്സ്റ്റ് നിലവിലുള്ള ബഫറിൽ ചേർക്കുന്നു. `encode` ഒരു പുതിയ സ്ട്രിങ്ങാണ് തിരികെ നൽകുന്നത്. പ്രീഫിക്സ് ആവശ്യമില്ലെങ്കിൽ `write_hex` അല്ലെങ്കിൽ `encode_hex` ഉപയോഗിക്കാം. നിലവിലുള്ള സ്ട്രിങ്ങിൽ പ്രീഫിക്സില്ലാത്ത സംഖ്യകൾ ചേർക്കാൻ `append_hex` ഉപയോഗിക്കുക.
+IWJ5K4hiX28ZisrLAaNDZA `decode` എന്നത് `\x` അല്ലെങ്കിൽ `\X` പ്രീഫിക്സുകൾ സ്വീകരിക്കുന്നു; ഓരോ ബൈറ്റിനും തുടർച്ചയായ രണ്ട് ഹെക്സാഡെസിമൽ അക്ഷരങ്ങൾ ആവശ്യമാണ്, വെറ്റിടലുകൾ അവഗണിക്കില്ല. പ്രീഫിക്സില്ലാത്ത സാഹചര്യങ്ങളിൽ, ഇരട്ട ബാക്‌സ്ലാഷ് ഒരു ബാക്‌സ്ലാഷിനെ സൂചിപ്പിക്കുന്നു; മൂന്ന് അക്കങ്ങളുള്ള ഓക്ടൽ എസ്കേപ്പുകൾ `\000` മുതൽ `\377` വരെ മാത്രമായിരിക്കണം. പിശക് ഉണ്ടായാൽ താൽക്കാലികമായി സൂക്ഷിച്ച ഉള്ളടക്കം ഒഴിപ്പിച്ച് കപ്പാസിറ്റി നിലനിർത്തും.
+elUcWUMK1H7-iD1osFU0OQ ഫലം സ്വതന്ത്രമായി കൈവശം വേണമെങ്കിൽ `decode_owned` ഉപയോഗിക്കുക. പ്രീഫിക്സില്ലാത്ത ഹെക്സാഡെസിമൽ സംഖ്യകൾ മാത്രം പ്രോസസ്സ് ചെയ്യാൻ `decode_hex` ഉപയോഗിക്കുക. ആറേക്കളും ഇംപോർട്ട് ചെയ്ത ഫയലുകളും പുറത്തുവശത്തുള്ള എസ്കേപ്പുകൾ ഇതിനകം തന്നെ പ്രോസസ്സ് ചെയ്തിരിക്കാം; അതിനാൽ കോളർ ചെയ്യുന്നവർ ഫീൽഡ് സ്ഥിതിചെയ്യുന്ന എൻകോഡിങ് പാളി ആദ്യം നിർണയിക്കണം.
+myVElyUFLlTHVb_rkNuLtQ ഫയലിലേക്കോ ടെർമിനലിലേക്കോ പ്രീഫിക്സില്ലാത്ത ഹെക്സാഡെസിമൽ ടെക്സ്റ്റ് പുറത്തുവിടുമ്പോൾ, `write_hex_to` സ്റ്റാക്കിൽ ബാച്ചുകളായി എൻകോഡ് ചെയ്യുകയും ഓരോ തവണയും പരമാവധി 512 ബൈറ്റ് എഴുതുകയും ചെയ്യുന്നു; എഴുതുന്നതിൽ പിശക് ഉണ്ടായാൽ ഉടൻ തിരികെ നൽകും. ഒന്നോ രണ്ടോ ഹെക്സാഡെസിമൽ അക്ഷരങ്ങളുള്ള എസ്കേപ്പുകൾ മാത്രം അനുവദിക്കുന്ന പാഴിംഗിന്, വലിയ അക്ഷരമായോ ചെറിയ അക്ഷരമായോ ആണെങ്കിലും ഒരൊറ്റ അക്ഷരം വായിക്കാൻ `hex_digit` ഉപയോഗിക്കുക.
+@README.md/ga/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Comhcheangal agus díchomhcheangal téacs réimsí bhinéadacha
+UO__xCDhsbW7cj7HWTcXEA Léigh téacs heicseadach agus téacs eascaipeach seanmhoideach réimsí bhinéadacha PostgreSQL. Iolraíonn an tionsrán ghinearálta an gearán bunaidh go díreach; athúsáideann an tionsrán eascaipeach buafaire an ghlaomha. Nuair a sheoltar luach comhchodla bhinéadach, is féidir na bití bunaidh a chur ar aghaidh go díreach.
+mam74TXYfvXwZ8xNmyZa9A # Úsáid
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg Iolraíonn `write` téacs heicseadach íochtarach le réamhír `\x` chun buafaire atá ann cheana. Iníonn `encode` sreang nua. Mura bhfuil réamhír ag teastáil, is féidir `write_hex` nó `encode_hex` a úsáid. Chun uimhreacha heicseadacha gan réamhír a chur ar shreang atá ann cheana, úsáid `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA Glacann `decode` le réamhír `\x` nó `\X`; éileann sé go gcomhfreagráidh dhá uimhir heicseadacha leanúnacha le gach bit, gan spásán a shcaoileadh. Gan réamhír, seasann dhá chlarshaolas do chlarshaolas amháin, agus ní féidir éascú octaigéil trí uimhir ach idir `\000` agus `\377`. Ar earráid, glanann sé an ábhar sealadach agus coinníonn sé an toilleacht.
+elUcWUMK1H7-iD1osFU0OQ Úsáid `decode_owned` nuair atá gá le toradh a bhrú le féin. Úsáid `decode_hex` chun uimhreacha heicseadacha gan réamhír a láimhseáil aonair. B'fhéidir go bhfuil eascaipeacht sheachtrach déanta ag eagartha agus comhaidh ionchuir cheana; ba chóir don ghlaomh an t-anchéimh chomhcheangail a bhfuil an réimse ann a shainiú ar dtús.
+myVElyUFLlTHVb_rkNuLtQ Nuair a chuirtear téacs heicseadach gan réamhír amach le comhad nó le teirminéil, comhcheangaílann `write_hex_to` i mbréaga ar an stuap, ag scriobhadh go háirde 512 bheart gach uair; má thagann earráid le scriobhadh, fill láithreach. Nuair a bhreithníonn tú éascú a nglacann uimhir heicseadach amháin nó dhá uimhir, úsáid `hex_digit` chun carachtar amháin a léamh; glactar le litreacha móra nó bheaga.
+@README.md/te/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # బైనరీ ఫీల్డ్‌ల టెక్స్ట్ ఎన్‌కోడింగ్, డీకోడింగ్
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL బైనరీ ఫీల్డ్‌ల హెక్సాడెసిమల్ టెక్స్ట్, పాత శైలి ఎస్కేప్ టెక్స్ట్ చదవండి. సాధారణ ఇన్‌పుట్‌లో అసలు స్లైస్‌ను నేరుగా ఉపయోగిస్తారు; ఎస్కేప్ చేసిన ఇన్‌పుట్‌లో కాల్‌గ్రిడర్ బఫర్‌ను పునఃఉపయోగిస్తారు. బైనరీ ప్రోటోకాల్ విలువ పంపేటప్పుడు అసలు బైట్‌లను నేరుగా పంపవచ్చు.
+mam74TXYfvXwZ8xNmyZa9A # ఉపయోగం
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` అనేది ఇప్పటికే ఉన్న బఫర్‌లో `\x` ప్రీఫిక్స్‌తో కూడిన చిన్న అక్షర హెక్సాడెసిమల్ టెక్స్ట్‌ను చేరుస్తుంది. `encode` కొత్త స్ట్రింగ్‌ను తిరిగి ఇస్తుంది. ప్రీఫిక్స్ అవసరం లేకపోతే `write_hex` లేదా `encode_hex`ను ఉపయోగించవచ్చు. ఇప్పటికే ఉన్న స్ట్రింగ్‌లో ప్రీఫిక్స్ లేని సంఖ్యలను చేరుస్తే `append_hex`ను ఉపయోగించండి.
+IWJ5K4hiX28ZisrLAaNDZA `decode` అనేది `\x` లేదా `\X` ప్రీఫిక్స్‌ను స్వీకరిస్తుంది; ప్రతి బైట్‌కు అనుసరించి అంకెలుగా రెండు హెక్సాడెసిమల్ అక్షరాలు ఉండాలి, ఖాళీలను విస్కరించదు. ప్రీఫిక్స్ లేకపోతే, రెండు బ్యాక్‌స్లాష్‌లు ఒక బ్యాక్‌స్లాష్‌ను సూచిస్తాయి; మూడు ఆక్టల్ ఎస్కేప్‌లు `\000` నుంచి `\377` మధ్య మాత్రమే ఉండాలి. తప్పు ఎదురైనప్పుడు తాత్కాలికంగా నిల్వ చేసిన విషయాన్ని శుభ్రం చేసి, సామర్థ్యాన్ని మాత్రం కొనసాగిస్తుంది.
+elUcWUMK1H7-iD1osFU0OQ ఫలితాన్ని స్వతంత్రంగా కలిగి ఉండాల్సి వస్తే `decode_owned`ను ఉపయోగించండి. ప్రీఫిక్స్ లేని హెక్సాడెసిమల్ సంఖ్యలను విడిగా నిర్వహించాల్సి వస్తే `decode_hex`ను ఉపయోగించండి. ఆరేలు, దిగుమతి చేసిన ఫైల్‌లలో బాహ్య ఎస్కేపింగ్ ఇప్పటికే నిర్వహించబడి ఉండవచ్చు; కాబట్టి కాల్‌గ్రిడర్ ముందుగా ఫీల్డ్ ఏ ఎన్‌కోడింగ్ స్థాయిలో ఉందో నిర్ధారించాలి.
+myVElyUFLlTHVb_rkNuLtQ ఫైల్ లేదా టెర్మినల్‌కు ప్రీఫిక్స్ లేని హెక్సాడెసిమల్ టెక్స్ట్‌ను అవుట్‌పుట్ చేసేటప్పుడు, `write_hex_to` స్టాక్‌పై భాగాలుగా ఎన్‌కోడ్ చేసి, ప్రతిసారీ గరిష్ఠంగా 512 బైట్‌లు మాత్రమే రాస్తుంది; రాసేటప్పుడు తప్పు సంభవిస్తే వెంటనే తిరిగి వస్తుంది. విశ్లేషణలో ఒక లేదా రెండు హెక్సాడెసిమల్ అక్షరాల ఎస్కేప్‌లకు మాత్రమే అనుమతి ఉంటే, ఒక్కో అక్షరాన్ని చదవడానికి `hex_digit`ను ఉపయోగించండి; అక్షరాలు పెద్దదిగానో చిన్నదిగానో ఉండవచ్చు.
+@README.md/hr/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Tekstualno kodiranje i dekodiranje binarnih polja
+UO__xCDhsbW7cj7HWTcXEA Čitanje heksadecimalnog teksta i zastarjelog teksta s escapiranim znacima iz binarnih polja u PostgreSQLu. Običan ulaz izravno preuzima izvorni slice, a ulaz s escapiranim znacima ponovno koristi predmemoriju pozivatelja. Pri slanju vrijednosti binarnog protokala izravno se mogu proslijediti izvorni bajtovi.
+mam74TXYfvXwZ8xNmyZa9A # Upotreba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` dopisuje heksadecimalni tekst malim slovima s prefiksom `\x` u postojeću predmemoriju. `encode` vraća novi niz znakova. Ako prefiks nije potreban, upotrijebite `write_hex` ili `encode_hex`. Za dopisivanje broja bez prefiksa postojećem nizu znakova upotrijebite `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` prihvaća prefikse `\x` ili `\X` te zahtijeva da svaki bajt bude predstavljen dvjema uzastopnim heksadecimalnim znamenkama; praznine se ne preskaču. Bez prefiksa dvostruki nazadni kosički predstavlja jedan nazadni kosički, a troznamenkasti osamici escapirani znakovi valjani su samo između `\000` i `\377`. Pri pogrešci privremeni se sadržaj briše, ali se zadržava kapacitet.
+elUcWUMK1H7-iD1osFU0OQ Kada trebate zasebno posjedovati rezultat, upotrijebite `decode_owned`. Za zasebnu obradu heksadecimalnih brojeva bez prefiksa upotrijebite `decode_hex`. Nizovi i uvezene datoteke možda su već prošle kroz obradu vanjskih escapiranih znakova, pa pozivatelj najprije treba utvrditi sloj kodiranja u kojem se polje nalazi.
+myVElyUFLlTHVb_rkNuLtQ Prilikom pisanja heksadecimalnog teksta bez prefiksa u datoteku ili terminal, `write_hex_to` kodira podatke u dijelovima na steku, pri čemu se u svakom koraku upisuje najviše 512 bajtova; pri pogrešci pisanja odmah se vraća pogreška. Pri parsiranju escapiranih znakova u kojima je dopuštena samo jedna ili dvije heksadecimalne znamenke, za čitanje pojedinačnog znaka upotrijebite `hex_digit`; dopušteni su i velika i mala slova.
+@README.md/ta/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # இருமப் புலங்களின் உரை குறியாக்கம் மற்றும் விலக்குருதல்
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL இருமப் புலங்களின் பதினாறு அடிப்படையிலான உரையையும் பழைய வகை விலக்குரு உரையையும் படிக்கிறது. சாதாரண உள்ளீடுகள் அசல் துண்டை நேரடியாகக் கடன்வாங்குகின்றன; விலக்குரு உள்ளீடுகள் அழைப்பாளரின் பஃபரை மறுபயன்படுத்துகின்றன. இரும நெறிமுறை மதிப்புகளை அனுப்பும்போது அசல் பைட்டுகளை நேரடியாக அனுப்பலாம்.
+mam74TXYfvXwZ8xNmyZa9A # பயன்பாடு
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` ஏற்கனவே உள்ள பஃபரில் `\x` முன்னொட்டுடன் கூடிய சிறிய பதினாறு அடிப்படையிலான உரையைச் சேர்க்கிறது. `encode` புதிய தொடரைத் திருப்பி அளிக்கிறது. முன்னொட்டு தேவையில்லையெனில் `write_hex` அல்லது `encode_hex` ஆகியவற்றைப் பயன்படுத்தலாம். முன்னொட்டற்ற எண்களை ஏற்கனவே உள்ள தொடரில் சேர்க்க `append_hex`-ஐப் பயன்படுத்தவும்.
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` அல்லது `\X` முன்னொட்டுகளை ஏற்கிறது; ஒவ்வொரு பைட்டும் தொடர்ச்சியான இரண்டு பதினாறு அடிப்படையிலான குறியீடுகளுக்கு இணையாக இருக்க வேண்டும், வெற்றிடங்கள் புறக்கணிக்கப்படாது. முன்னொட்டு இல்லையெனில், இரட்டைப் பின்னடை ஒரு பின்னடையைக் குறிக்கிறது; மூன்று இடுக்கு எண் விலக்குருக்கள் `\000` முதல் `\377` வரை மட்டுமே இருக்கலாம். பிழை ஏற்படும்போது தற்காலிகமாகச் சேமிக்கப்பட்ட உள்ளடக்கம் நீக்கப்பட்டு, பஃபரின் திறன் பாதுகாக்கப்படும்.
+elUcWUMK1H7-iD1osFU0OQ முடிவைத் தனியாகக் கைப்பற்ற வேண்டுமெனில் `decode_owned`-ஐப் பயன்படுத்தவும். முன்னொட்டற்ற பதினாறு அடிப்படையிலான எண்களைத் தனியாகக் கையாள `decode_hex`-ஐப் பயன்படுத்தவும். அணிகள் மற்றும் இறக்குமதி செய்யப்பட்ட கோப்புகள் ஏற்கனவே வெளிப்புற விலக்குருக்களைக் கையாண்டிருக்கலாம்; எனவே அழைப்பாளர் முதலில் புலம் உள்ள குறியாக்க அடுக்கைத் தீர்மானிக்க வேண்டும்.
+myVElyUFLlTHVb_rkNuLtQ கோப்பு அல்லது முனையத்திற்கு முன்னொட்டற்ற பதினாறு அடிப்படையிலான உரையை வெளியிடும்போது, `write_hex_to` ஸ்டேக்கில் தொகுதியாகக் குறியாக்கி, ஒவ்வொரு முறையும் அதிகபட்சம் 512 பைட்டுகளை எழுதுகிறது; எழுதும்போது பிழை ஏற்பட்டால் உடனடியாகத் திருப்பி அளிக்கும். ஒன்று அல்லது இரண்டு பதினாறு அடிப்படையிலான குறியீடுகளை மட்டுமே அனுமதிக்கும் பகுப்பாய்வில், ஒற்றை எழுத்தைப் படிக்க `hex_digit`-ஐப் பயன்படுத்தவும்; பெரிய/சிறிய எழுத்துகள் இரண்டும் ஏற்றுக்கொள்ளப்படும்.
+@README.md/km/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ការកូដ និងដកកូដអត្ថបទសម្រាប់វាលប៊ីនារី
+UO__xCDhsbW7cj7HWTcXEA អានអត្ថបទហិចសាដិស្សន៍ និងអត្ថបទប្រែសំយោគបែបចាស់ របស់វាលប៊ីនារីក្នុង PostgreSQL។ ការបញ្ចូលធម្មតា ប្រើស្លាយស៍ដើមដោយផ្ទាល់ ហើយការបញ្ចូលដែលមានប្រែសំយោគ ប្រើប៊ូហ្វឺររបស់អ្នកហៅឡើងវិញ។ នៅពេលផ្ញើតម្លៃតាមពិធីការប៊ីនារី អាចបញ្ជូនបៃត៍ដើមដោយផ្ទាល់។
+mam74TXYfvXwZ8xNmyZa9A # របៀបប្រើ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` បន្ថែមអត្ថបទហិចសាដិស្សន៍អក្សរតូចដែលមានប្រាប់ `\x` ទៅក្នុងប៊ូហ្វឺរដែលមានស្រាប់។ `encode` ត្រឡប់ស្ត្រីងថ្មី។ នៅពេលមិនត្រូវការប្រាប់ អាចប្រើ `write_hex` ឬ `encode_hex`។ បន្ថែមលេខដែលគ្មានប្រាប់ទៅក្នុងស្ត្រីងដែលមានស្រាប់ ប្រើ `append_hex`។
+IWJ5K4hiX28ZisrLAaNDZA `decode` ទទួលប្រាប់ `\x` ឬ `\X` តម្រូវឱ្យបៃត៍នីមួយៗត្រូវនឹងលេខហិចសាដិស្សន៍ពីរខ្ទង់ជាប់គ្នា មិនលុបចោលចន្លោះទទេ។ នៅពេលគ្មានប្រាប់ ប្រាប់ពីរ (\\) តំណាងឱ្យប្រាប់មួយ (\) ហើយប្រែសំយោគអុកតាល ៣ខ្ទង់ត្រូវស្ថិតក្នុងចន្លោះពី `\000` ដល់ `\377`។ នៅពេលជួបកំហុស ដកចោលខ្លឹមសារបណ្តោះអាសន្ន ប៉ុន្តែរក្សាទំហំ។
+elUcWUMK1H7-iD1osFU0OQ បើត្រូវការកាន់កាប់លទ្ធផលដោយឯករាជ្យ ប្រើ `decode_owned`។ ដំណើរការលេខហិចសាដិស្សន៍ដែលគ្មានប្រាប់ដាច់ដោយឡែក ប្រើ `decode_hex`។ អារេ និងឯកសារនាំចូលអាចត្រូវបានដំណើរការប្រែសំយោគកម្រិតខាងក្រៅរួចហើយ ដូច្នេះអ្នកហៅគួរកំណត់ជាមុនថាវាលនោះស្ថិតនៅកម្រិតកូដណា។
+myVElyUFLlTHVb_rkNuLtQ នៅពេលបញ្ចេញអត្ថបទហិចសាដិស្សន៍ដែលគ្មានប្រាប់ទៅឯកសារ ឬតឺមីណាល់ `write_hex_to` ធ្វើការកូដជាដើមក្នុងស្តែក ម្តងមួយមិនលើស 512 បៃត៍ ហើយបើការសរសេរមានកំហុស វាត្រឡប់ភ្លាមៗ។ នៅពេលវិភាគដែលអនុញ្ញាតតែប្រែសំយោគដោយលេខហិចសាដិស្សន៍មួយ ឬពីរខ្ទង់ ប្រើ `hex_digit` ដើម្បីអានតួអក្សរតែមួយ ទាំងអក្សរធំនិងអក្សរតូច។
+@README.md/ko/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # 바이너리 필드의 텍스트 인코딩/디코딩
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL 바이너리 필드의 16진수 텍스트와 구식 이스케이프 텍스트를 읽습니다. 일반 입력은 원본 슬라이스를 그대로 빌려 사용하고, 이스케이프 입력은 호출 측의 버퍼를 재사용합니다. 바이너리 프로토콜 값을 전송할 때 원본 바이트를 직접 전달할 수 있습니다.
+mam74TXYfvXwZ8xNmyZa9A # 사용법
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write`는 기존 버퍼에 `\x` 접두사가 붙은 소문자 16진수 텍스트를 추가합니다. `encode`는 새 문자열을 반환합니다. 접두사가 필요 없는 경우 `write_hex` 또는 `encode_hex`를 사용할 수 있습니다. 기존 문자열에 접두사 없는 숫자를 추가할 때는 `append_hex`를 사용합니다.
+IWJ5K4hiX28ZisrLAaNDZA `decode`는 `\x` 또는 `\X` 접두사를 허용하며, 각 바이트는 연속된 두 자리 16진수 숫자에 대응해야 하고 공백은 건너뛰지 않습니다. 접두사가 없는 경우, 이중 백슬래시는 하나의 백슬래시를 나타내며, 3자리 8진수 이스케이프는 `\000`에서 `\377` 사이여야 합니다. 오류 발생 시 임시 저장 내용을 비우고 용량은 유지합니다.
+elUcWUMK1H7-iD1osFU0OQ 결과를 독립적으로 보유해야 할 때는 `decode_owned`를 사용하고, 접두사 없는 16진수 숫자만 별도로 처리할 때는 `decode_hex`를 사용합니다. 배열과 가져온 파일은 외부 이스케이프가 이미 처리되었을 수 있으므로, 호출 측에서 먼저 필드가 속한 인코딩 계층을 결정해야 합니다.
+myVElyUFLlTHVb_rkNuLtQ 파일 또는 터미널에 접두사 없는 16진수 텍스트를 출력할 때, `write_hex_to`는 스택에서 배치별로 인코딩하여 매번 최대 512바이트를 쓰며, 쓰기 오류 발생 시 즉시 반환합니다. 한 자리 또는 두 자리 16진수 숫자 이스케이프만 허용하는 파싱에서는 `hex_digit`로 단일 문자를 읽으며, 대소문자 모두 가능합니다.
+@README.md/gu/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # બાઇનરી ફિલ્ડ્સનું ટેક્સ્ટ એન્કોડિંગ અને ડિકોડિંગ
+UO__xCDhsbW7cj7HWTcXEA PostgreSQLના બાઇનરી ફિલ્ડ્સનું હેક્સાડેસિમલ ટેક્સ્ટ અને જૂની શૈલીનું એસ્કેપ્ડ ટેક્સ્ટ વાંચો. સામાન્ય ઇનપુટ માટે મૂળ સ્લાઇસનો જ ઉપયોગ કરો; એસ્કેપ્ડ ઇનપુટ માટે કોલરનું બફર ફરી વાપરો. બાઇનરી પ્રોટોકોલ મૂલ્યો મોકલતી વખતે મૂળ બાઇટ્સ સીધા પાસ કરી શકાય છે.
+mam74TXYfvXwZ8xNmyZa9A # ઉપયોગ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` મૂળ બફરમાં `\x` પ્રીફિક્સવાળું નાના અક્ષરોનું હેક્સાડેસિમલ ટેક્સ્ટ ઉમેરે છે. `encode` નવી સ્ટ્રિંગ પરત કરે છે. પ્રીફિક્સ જરૂરી ન હોય તો `write_hex` અથવા `encode_hex`નો ઉપયોગ કરી શકાય છે. મૂળ સ્ટ્રિંગમાં પ્રીફિક્સ વિનાના નંબર ઉમેરવા માટે `append_hex`નો ઉપયોગ કરો.
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` અથવા `\X` પ્રીફિક્સ સ્વીકારે છે; દરેક બાઇટ માટે સળંગ બે હેક્સાડેસિમલ અંકો જરૂરી છે અને ખાલી જગ્યાઓ અવગણાતી નથી. પ્રીફિક્સ વિના, બે બેકસ્લેશ એક બેકસ્લેશ દર્શાવે છે, અને ત્રણ-અંકના ઑક્ટલ એસ્કેપ્સ માત્ર `\000`થી `\377` વચ્ચે હોવા જોઈએ. ભૂલ આવે ત્યારે અસ્થાયી સામગ્રી સાફ કરીને ક્ષમતા જાળવી રાખવામાં આવે છે.
+elUcWUMK1H7-iD1osFU0OQ પરિણામનું સ્વતંત્ર સ્વામિત્વ જરૂરી હોય તો `decode_owned`નો ઉપયોગ કરો. પ્રીફિક્સ વિનાના હેક્સાડેસિમલ નંબરોને અલગથી સંભાળવા માટે `decode_hex`નો ઉપયોગ કરો. એરે અને આયાતિત ફાઇલોમાં બાહ્ય એસ્કેપિંગ પહેલેથી સંભાળવામાં આવી શકે છે; કોલરે પહેલાં નક્કી કરવું જોઈએ કે ફિલ્ડ કયા એન્કોડિંગ સ્તરમાં છે.
+myVElyUFLlTHVb_rkNuLtQ ફાઇલ અથવા ટર્મિનલમાં પ્રીફિક્સ વિનાનું હેક્સાડેસિમલ ટેક્સ્ટ આઉટપુટ કરતી વખતે, `write_hex_to` સ્ટેક પર બેચમાં એન્કોડ કરે છે અને દરેક વખતે વધુમાં વધુ 512 બાઇટ્સ લખે છે; લખવામાં ભૂલ આવતાં જ તરત પરત કરે છે. રિઝોલ્વ કરતી વખતે માત્ર એક અથવા બે હેક્સાડેસિમલ અંકવાળા એસ્કેપ્સની મંજૂરી હોય તો એક અક્ષર વાંચવા માટે `hex_digit`નો ઉપયોગ કરો; મોટા અથવા નાના અક્ષરો બંને ચાલે છે.
+@README.md/ky/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Бинардык талаалардын тексттик коддоо жана декоддоо
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL'дин бинардык талааларынын он алтылык текстин жана эскиче эскеп текстин окуу. Кадимки киргизүү түздөн-түз баштапкы слайсты колдонот, эскеп киргизүү чакыруучунун буферин кайра колдонот. Бинардык протоколдун маанилерин жөнөтүүдө баштапкы байттарды түздөн-түз өткөрүүгө болот.
+mam74TXYfvXwZ8xNmyZa9A # Колдонуу
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` бар болгон буферге `\x` префикси менен кичи тамчалуу он алтылык текстти кошот. `encode` жаңы сапты кайтарат. Префикс керек эмес болсо, `write_hex` же `encode_hex` колдонууга болот. Префиксисиз сандарды бар болгон сапка кошуу үчүн `append_hex` колдонулат.
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` же `\X` префикстерин кабыл алат; ар бир байт үзгүлтүксүз эки он алтылык цифрага туура келиши керек, боштуктар өткөрүлүп кетпейт. Префикс жок учурда эки слэш бир слешти билдирет, ал эми үч белгилүү сегиздик эскеп `\000` менен `\377` аралыгында гана болушу мүмкүн. Ката кетсе, убактылуу сакталган мазмун тазаланып, буфердин сыйымдуулугу сакталат.
+elUcWUMK1H7-iD1osFU0OQ Натыйжаны өзүнчө ээлеп туруу керек болсо, `decode_owned` колдонулат. Префиксисиз он алтылык сандарды өзүнчө иштетүү үчүн `decode_hex` колдонулат. Массивдер жана импорттолгон файлдар сырткы эскепти иштетип койгон болушу мүмкүн, ошондуктан чакыруучу талаанын кандай коддоо катмарында экенин адегенде аныкташы керек.
+myVElyUFLlTHVb_rkNuLtQ Файлга же терминалга префиксисиз он алтылык текстти чыгарууда `write_hex_to` стекте топтом-топтум коддоп, ар бир жолу эң көп дегенде 512 байт жазат; жазууда ката кетсе дароо кайтарат. Талдоодо бир же эки он алтылык цифрадан турган эскеп гана уруксат болсо, бир белгини окуу үчүн `hex_digit` колдонулат; тамчалар чоң же кичи болушу мүмкүн.
+@README.md/zh-TW/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # 二進制欄位的文字編解碼
+UO__xCDhsbW7cj7HWTcXEA 讀取 PostgreSQL 二進制欄位的十六進制文字與舊式轉義文字。一般輸入直接沿用原切片，轉義輸入則複用呼叫方的緩衝區。傳送二進制協定值時，可直接傳送原位元組。
+mam74TXYfvXwZ8xNmyZa9A # 用法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` 會將帶有 `\x` 前綴的小寫十六進制文字追加到既有緩衝區。`encode` 回傳新字串。若不需前綴，可使用 `write_hex` 或 `encode_hex`。向既有字串追加無前綴數字時，可使用 `append_hex`。
+IWJ5K4hiX28ZisrLAaNDZA `decode` 接受 `\x` 或 `\X` 前綴，要求每個位元組對應連續的兩位十六進制數字，不跳過空白。無前綴時，雙反斜線代表一個反斜線；三位八進制轉義只能落在 `\000` 到 `\377` 之間。遇到錯誤時，會清空暫存內容並保留容量。
+elUcWUMK1H7-iD1osFU0OQ 需要獨立持有結果時，使用 `decode_owned`。僅處理無前綴十六進制數字時，使用 `decode_hex`。陣列與匯入檔案可能已處理外層轉義，呼叫方應先確認欄位所在的編碼層。
+myVElyUFLlTHVb_rkNuLtQ 向檔案或終端輸出無前綴的十六進制文字時，`write_hex_to` 會在堆疊上分批編碼，每次最多寫入 512 位元組；寫出錯誤時會立即回傳。解析時若只允許一位或兩位十六進制數字的轉義，使用 `hex_digit` 讀取單一字符，大小寫皆可。
+@README.md/am/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # የባይነሪ ፊልዶች ጽሑፋዊ መመዝገብና መተርጎም
+UO__xCDhsbW7cj7HWTcXEA የ PostgreSQL የባይነሪ ፊልዶች ሄክሳደስ ጽሑፍና የቀድሞ ጊዜ የኤስኬፕ ጽሑፍን ያንብባል። መደበኛ ግብዓት የዋናውን ስላይስ በቀጥታ ይጠቀማል፤ የኤስኬፕ ግብዓት ደግሞ የጥሪውን ቡፈር እንደገና ይጠቀማል። የባይነሪ ፕሮቶኮል እሴቶችን ሲልኩ የዋናውን ባይቶች በቀጥታ መላክ ይቻላል።
+mam74TXYfvXwZ8xNmyZa9A # አጠቃቀም
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` በ `\x` ቅድመ-ቅጥያ የተጀመረን የትናንሽ ፊደላት ሄክሳደስ ጽሑፍ ወደ ከወዲሁ ያለ ቡፈር ይጨምራል። `encode` አዲስ ስትሪንግ ይመልሳል። ቅድመ-ቅጥያ ሳያስፈልግ ሲሆን `write_hex` ወይም `encode_hex` መጠቀም ይቻላል። ቅድመ-ቅጥያ የሌለውን ቁጥር ወደ ከወዲሁ ያለ ስትሪንግ ለመጨመር `append_hex` ይጠቀሙ።
+IWJ5K4hiX28ZisrLAaNDZA `decode` በ `\x` ወይም `\X` የተጀመረን ይቀበላል፤ እያንዳንዱ ባይቶ ለተከታታይ ሁለት ሄክሳደስ ገጸ ባህሪያት መወከል አለበት፣ ባዶ ቦታዎችን ደግሞ አይዘልቅ። ቅድመ-ቅጥያ ሳይኖር፣ ሁለት ተከታታይ ባክስላሽ ለአንድ ባክስላሽ ያመለክታል፤ ሦስት ገጸ ባህሪያት ያላቸው የኦክታል ኤስኬፖች ደግሞ ከ `\000` እስከ `\377` መካከል ብቻ መሆን አለባቸው። ስህተት ሲፈጠር ጊዜያዊውን ይዘት ያጸዳል፣ የቡፈሩን አቅም ግን ይጠብቃል።
+elUcWUMK1H7-iD1osFU0OQ ውጤቱን በነጻ መያዝ ከተፈለገ `decode_owned` ይጠቀሙ። ቅድመ-ቅጥያ የሌለውን ሄክሳደስ ቁጥር በተናጠል ለመቆጣጠር `decode_hex` ይጠቀሙ። አሬይዎችና የግቤ ፋይሎች የውጫዊውን ኤስኬፕ ሊያደራጁ ይችላሉ፤ ስለዚህ ጥሪው የፊልዱ ንብርብር የመመዝገቢያ ደረጃ መጀመሪያ መወሰን አለበት።
+myVElyUFLlTHVb_rkNuLtQ ቅድመ-ቅጥያ የሌለውን ሄክሳደስ ጽሑፍ ወደ ፋይል ወይም ቴርሚናል ለማውጣት `write_hex_to` በስታክ ላይ በቡድን ይመዘግባል፤ በእያንዳንዱ ጊዜ ቢበዛ 512 ባይቶችን ይጽፋል፣ የጽሑፍ ስህተት ሲከሰትም ወዲያው ይመልሳል። አንድ ወይም ሁለት ሄክሳደስ ገጸ ባህሪያት ብቻ የሚቻሉ ኤስኬፖችን ሲተነተን፣ አንድ ገጸ ባህሪያት ለማንበብ `hex_digit` ይጠቀሙ፤ ትልልቅም ሆነ ትናንሽ ፊደላት ይቀበላሉ።
+@README.md/tt/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Бинар кырларны текст белән кодлау һәм декодлау
+UO__xCDhsbW7cj7HWTcXEA PostgreSQL бинар кырларының ун алтылык текст һәм иске төрдәге экранирован текстларын укый. Гади керештә оригиналь слайс турыдан-туры җитәкләнә, экранирован керештә чакыручы якның буферы кабат файдаланыла. Бинар протокол кыйммәтләрен җибәргәндә оригиналь байтларны турыдан-тури тапшырырга мөмкин.
+mam74TXYfvXwZ8xNmyZa9A # Куллану
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` бар буферга `\x` префикслы кечкенә хәрефле ун алтылык текстны өсти. `encode` яңа җеп эчен кайтара. Префикс кирәк булмаса, `write_hex` яки `encode_hex` кулланырга мөмкин. Бар җеп эченә префикссыз саннар өстәү өчен `append_hex` кулланыла.
+IWJ5K4hiX28ZisrLAaNDZA `decode` `\x` яки `\X` префиксларын кабул итә; һәр байт өчен бер-бер артлы килгән ике ун алтылык цифра кирәк, бушлыклар ташлап үтелми. Префикс булмаганда, ике слэш бер слэшны белдерә, ә өч урынлы окталь экранирован кыйммәтләр `\000` белән `\377` арасында булырга тиеш. Хата очраганда вакытлыча сакланган эчтәлек юк ителә, ә буфер күләме саклана.
+elUcWUMK1H7-iD1osFU0OQ Нәтиҗәне аерым үзләштәрергә кирәк булса, `decode_owned` кулланыла. Префикссыз ун алтылык саннарны аерым эшкәртергә `decode_hex` кулланыла. Массивлар һәм импортланган файллар тышкы экранированлауны инде эшкәрткән булырга мөмкин, шуңа күрә чакыручы як кырның нинди кодлау катламында булуын алдан ачыкларга тиеш.
+myVElyUFLlTHVb_rkNuLtQ Файлга яки терминалга префикссыз ун алтылык текст чыгарганда, `write_hex_to` стек өстендә өлешләп кодлый һәм һәр юлы иң күбе 512 байт яза; язу хатасы шунда ук кайтарыла. Тик бер яки ике ун алтылык цифралы экранированлауларга гына рөхсәт ителгән очракта, бер билгене уку өчен `hex_digit` кулланыла; хәрефләрнең зур яки кечкенә булуы мөһим түгел.
+@README.md/hy/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # Բինար դաշտերի թեքստային կոդավորում և դեկոդավորում
+UO__xCDhsbW7cj7HWTcXEA Զգել PostgreSQL-ի բինար դաշտերի հեքսադեսնական թեքստը և հին ոճի էսկեյփ թեքստը։ Սովորական մուտքը ուղղակի կերպով օգտագործում է բնօրինակ կտորը, էսկեյփ մուտքը վերաօգտագործում է կոչողի բուֆերը։ Բինար պրոտոկոլի արժեք ուղարկելիս կարելի է ուղիղ փոխանցել բնօրինակ բայթերը։
+mam74TXYfvXwZ8xNmyZa9A # Օգտագործում
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write`՝ ավելացնում է գոյություն ունեցող բուֆերին `\x` նախագծով ցածրակարգ հեքսադեսնական թեքստ։ `encode`՝ վերադարձնում է նոր շղուծագիր։ Նախագիր չպահանջվելիս կարելի է օգտագործել `write_hex`-ը կամ `encode_hex`-ը։ Գոյություն ունեցող շղուծագրին նախագիր չունեցող թվեր ավելացնելիս օգտագործվում է `append_hex`-ը։
+IWJ5K4hiX28ZisrLAaNDZA `decode`՝ ընդունում է `\x` կամ `\X` նախագիր, պահանջում է, որ յուրաքանչյուր բայթը համապատասխանի զգլոխ հերթական երկու հեքսադեսնական թվին, չի թողնում բազմություններ։ Նախագիր չլինելիս զույգ հակահարկը նշանակում է մեկ հակահարկ, եռանիշ ութական էսկեյփը թույլատրվում է միայն `\000`-ից `\377` հատվածում։ Կարգախաղի դեպքում միջանկյալ բովանդակությունը մաքրվում է, իսկ տարածքը պահպանվում է։
+elUcWUMK1H7-iD1osFU0OQ Արդյունքը անկախ պահելիս օգտագործվում է `decode_owned`-ը։ Նախագիր չունեցող հեքսադեսնական թվերը առանձին մշակելիս՝ `decode_hex`-ը։ Ցուցակները և ավելացված ֆայլերը հնարավոր է մշակած են արտաքին էսկեյփը, կոչողը նախ պետք է որոշի, թե դաշտը թվանշման ո՞ր շերտում է գտնվում։
+myVElyUFLlTHVb_rkNuLtQ Ֆայլ կամ տերմինալ դուրս բերելիս նախագիր չունեցող հեքսադեսնական թեքստի դեպքում `write_hex_to`-ն սթեքում մաս-մաս կոդավորում է, յուրաքանչյուր գրիմում մինչև 512 բայթ է գրվում, գրախավի դեպքում անմիջապես վերադարձնում է։ Էսկեյփներ, որոնք թույլ են տալիս միայն մեկ կամ երկու հեքսադեսնական թվեր, վերլուծելիս՝ `hex_digit`-ով կարդացվում է մեկ նիշ, մեծ և փոքր տառերը հավասարարժեք են։
+@README.md/lo/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ການເຂົ້າລະຫັດ ແລະ ຖອດລະຫັດຂໍ້ຄວາມຂອງຊ່ອງຂໍ້ມູນແບບຖານສອງ
+UO__xCDhsbW7cj7HWTcXEA ອ່ານຂໍ້ຄວາມແບບເລກຖານສິບຫົກ ແລະ ຂໍ້ຄວາມແບບການຫຼົບໜີແບບເກົ່າຂອງຊ່ອງຂໍ້ມູນແບບຖານສອງໃນ PostgreSQL. ການປ້ອນຂໍ້ມູນປົກກະຕິຈະຢືມ slice ເດີມໂດຍກົງ, ການປ້ອນແບບຫຼົບໜີຈະນຳໃຊ້ buffer ຂອງຜູ້ເອີ້ນຄືນໃໝ່. ເມື່ອສົ່ງຄ່າໂປຣໂຕຄອນແບບຖານສອງ ສາມາດສົ່ງໄບຕ໌ເດີມໄດ້ໂດຍກົງ.
+mam74TXYfvXwZ8xNmyZa9A # ການນຳໃຊ້
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` ເພີ່ມຂໍ້ຄວາມເລກຖານສິບຫົກຕົວພິມນ້ອຍທີ່ມີຄຳນຳໜ້າ `\x` ເຂົ້າໃນບັຟເຟີທີ່ມີຢູ່ແລ້ວ. `encode` ຄືນຄ່າເປັນສະຕຣິງໃໝ່. ເມື່ອບໍ່ຕ້ອງການຄຳນຳໜ້າ, ສາມາດໃຊ້ `write_hex` ຫຼື `encode_hex`. ເມື່ອເພີ່ມຕົວເລກທີ່ບໍ່ມີຄຳນຳໜ້າເຂົ້າໃນສະຕຣິງທີ່ມີຢູ່ແລ້ວ, ໃຫ້ໃຊ້ `append_hex`.
+@README.md/lo/9A_U8eNwqarSkt4FhZAPdQ
+C4r5rUws1_RAlfs6KPrI3g # ການເຂົ້າລະຫັດ ແລະ ຖອດລະຫັດຂໍ້ຄວາມຂອງຊ່ອງຂໍ້ມູນແບບຖານສອງ
+UO__xCDhsbW7cj7HWTcXEA ອ່ານຂໍ້ຄວາມແບບເລກຖານສິບຫົກ ແລະ ຂໍ້ຄວາມແບບການຫຼົບໜີແບບເກົ່າຂອງຊ່ອງຂໍ້ມູນແບບຖານສອງໃນ PostgreSQL. ການປ້ອນຂໍ້ມູນປົກກະຕິຈະຢືມ slice ເດີມໂດຍກົງ, ການປ້ອນແບບຫຼົບໜີຈະນຳໃຊ້ buffer ຂອງຜູ້ເອີ້ນຄືນໃໝ່. ເມື່ອສົ່ງຄ່າໂປຣໂຕຄອນແບບຖານສອງ ສາມາດສົ່ງໄບຕ໌ເດີມໄດ້ໂດຍກົງ.
+mam74TXYfvXwZ8xNmyZa9A # ການນຳໃຊ້
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UbzIuMGoaPlUpnTvczJ8Eg use pg_bytea::{decode, encode};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+VULWbuDzQaXL_MuCvItlBQ let mut scratch = Vec::new();
+7XnVFirLUQ8PrqTc99xSLQ let text = encode(&[0, 92, 255]);
+aXgG_Z5E4IXW4VG5-QKZyw assert_eq!(text, r"\x005cff");
+JhHu7Hd8X7Ne9fSITwSEWQ assert_eq!(decode(text.as_bytes(), &mut scratch).unwrap(), [0, 92, 255]);
+GbgPOk-1PONFJ9B0vX7o6A assert_eq!(decode(br"cat\000", &mut scratch).unwrap(), b"cat\0");
+j9puHgaNvpb1sY_XsgqlVw ```
+seEeV3lf9JKWeFXv4oqklg `write` ເພີ່ມຂໍ້ຄວາມເລກຖານສິບຫົກຕົວພິມນ້ອຍທີ່ມີຄຳນຳໜ້າ `\x` ເຂົ້າໃນບັຟເຟີທີ່ມີຢູ່ແລ້ວ. `encode` ຄືນຄ່າເປັນສະຕຣິງໃໝ່. ເມື່ອບໍ່ຕ້ອງການຄຳນຳໜ້າ, ສາມາດໃຊ້ `write_hex` ຫຼື `encode_hex`. ເມື່ອເພີ່ມຕົວເລກທີ່ບໍ່ມີຄຳນຳໜ້າເຂົ້າໃນສະຕຣິງທີ່ມີຢູ່ແລ້ວ, ໃຫ້ໃຊ້ `append_hex`.
+IWJ5K4hiX28ZisrLAaNDZA `decode` ຮັບຄ່າທີ່ມີບັກກະລະພາກ `\x` ຫຼື `\X`, ໂດຍແຕ່ລະໄບຕ໌ຕ້ອງສອດຄ່ອງກັບຕົວເລກຮາດເດຊິມັນສອງຕົວທີ່ຕໍ່ເນື່ອງກັນ ແລະ ຈະບໍ່ຂ້າມຊ່ອງຫວ່າງ. ເມື່ອບໍ່ມີບັກກະລະພາກ, ບັກກະລະພາກຄູ່ຈະໝາຍເຖິງບັກກະລະພາກໜຶ່ງຕົວ, ສ່ວນການຫຼີກລ່ຽງແບບອອກຕາແບບສາມຕົວຈະສາມາດໃຊ້ໄດ້ແຕ່ໃນຊ່ວງ `\000` ຫາ `\377` ເທົ່ານັ້ນ. ເມື່ອເກີດຂໍ້ຜິດພາດ ຈະມີການລຶບຂໍ້ມູນທີ່ເກັບໄວ້ຊົ່ວຄາວ ແລະ ຮັກສາຂະໜາດໜ່ວຍຄວາມຈຳໄວ້.
+elUcWUMK1H7-iD1osFU0OQ ຫາກຕ້ອງການຖືຄອງຜົນລັບແບບເອກະລາດ ໃຫ້ໃຊ້ `decode_owned`. ສ່ວນການຈັດການກັບຕົວເລກຮາດເດຊິມັນທີ່ບໍ່ມີບັກກະລະພາກແບບດຽວໆ ໃຫ້ໃຊ້ `decode_hex`. ແຖວຂໍ້ມູນ ແລະ ໄຟລ໌ທີ່ນຳເຂົ້າອາດຈະໄດ້ຜ່ານການຈັດການບັກກະລະພາກຊັ້ນນອກແລ້ວ, ດັ່ງນັ້ນຝ່າຍທີ່ເອີ້ນໃຊ້ຄວນກວດສອບກ່ອນວ່າຟີລດ້ານັ້ນຢູ່ໃນຊັ້ນການເຂົ້າລະຫັດໃດ.
+myVElyUFLlTHVb_rkNuLtQ ເມື່ອສົ່ງອອກຂໍ້ຄວາມຮາດເດຊິມັນທີ່ບໍ່ມີບັກກະລະພາກໄປຍັງໄຟລ໌ ຫຼື ໂຕປະກອບສຳຜັດ, `write_hex_to` ຈະເຂົ້າລະຫັດເປັນຊຸດໆໃນສະຕັກ ໂດຍຂຽນບໍ່ເກີນ 512 ໄບຕ໌ໃນແຕ່ລະຄັ້ງ ແລະ ຈະກັບຄືນທັນທີຖ້າການຂຽນເກີດຂໍ້ຜິດພາດ. ເມື່ອການວິເຄາະອະນຸຍາດໃຫ້ໃຊ້ການຫຼີກລ່ຽງດ້ວຍຕົວເລກຮາດເດຊິມັນພຽງໜຶ່ງ ຫຼື ສອງຕົວເທົ່ານັ້ນ, ໃຫ້ໃຊ້ `hex_digit` ເພື່ອອ່ານອັກສອນແຕ່ລະຕົວ, ໂດຍຮັບໄດ້ທັງຕົວພິມໃຫຍ່ ແລະ ຕົວພິມນ້ອຍ.

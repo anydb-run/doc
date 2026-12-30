@@ -15,7 +15,7 @@ Li ser qata depokirina objeyan, bingeha daneyên têkildar a belavkirî ya bi aw
   Me pêvekên PostgreSQL ên jêrîn ên gelemperî bi Rust ji nû ve nivîsandin û rasterast di hundirê motorê de bicih kirine; ne hewce ye ku pirtûkxaneyên dînamîk ên derveyî bên sazkirin, tenê `CREATE EXTENSION` pêk bînin da ku wan çalak bikin:
 
   - [pgvector](https://github.com/pgvector/pgvector): Depokirina vektoran û lêgerîna mînahevî, ji bo bîra ajanên jîr û lêgerîna semantîk tê bikaranîn.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Karên demkî yên hundirîn ên bingeha daneyan; bi rêya zimanê standard ê Cronê SQLê bi demkî pêk tîne.
+  - [pg_cron](https://github.com/citusdata/pg_cron): bi awayê `cron` bi karûbarên demkî yên hundirê daneygehê re lihevhatî ye û bi rêzimanê standard ê Cronê SQLê bi demkî pêk tîne.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Hevberdana nivîsê ya nezelal û lêgerîna mînahevî li ser bingeha trigraman.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Fonksiyonên gelemperî yên şîfrekirin û şîfreşikandinê, wekî hashkirin, şîfrekirin û xulasên şîfreyan.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Hilberîna UUID-yên yekta yên gerdûnî bi gelek formên standard.
@@ -136,27 +136,18 @@ Avakirina bingeha daneyan û tabloyan ne dosyeyên fizîkî diafirîne, ne jî p
 
 Metadaneyên dema xebitandinê û blokkên daneyan li gorî hewcedariyê tên barkirin û dema vala bin bi xweber tên derxistin. Heta heke di komekê de bi milyonên bingehên daneyan û tabloyên ku ji aliyê ajanên zîrek ve hatine afirandin û demeke dirêj bêkar mane hebin, dema ku daxwaz tune be lêçûna bîranînê hema bêje sifir e; dema daxwaz hebe jî yekser bersiv didin, û di dema zêdebûna karsaziyê de heman mekanîzmaya parçeyên bingehîn bi xweber berfirehkirina asoyî pêk tîne.
 
-## Plana dûr
+## PostgreSQL û Valkey çawa dikarin kapasîteyên bingehîn parve bikin
 
-Di pêşerojê de, li ser heman bingehê piştgirî ji bo protokolên Valkey, MariaDB û Oracle jî dê were berfirehkirin.
+PostgreSQL û Valkey protokollên xerîdar ên cuda bi kar tînin, lê peldanka kirêkar, depokirina danûstandinan û mekanîzma berhevkirina bikaranînê parve dikin. Daneyên her duyan li gorî pêşgiravên mifteyan ji hev tên veqetandin, ji ber vê yekê sepandin ne hewce ye ku ji bo her kirêkarekî cuda instanceyek Valkey bi cih bike.
 
-Ev ne tenê têxistina çend bingehên daneyan di heman pêvajoyê de ye, lê ji sêwirana bingehîn a veqetandî tê:
+Rêveber di PostgreSQLê de `anydb.valkey_enable()` bang dikin da ku çavkanî çalak bikin, û bi rêya tabloyên tenê-xwendinê yên pergalê destûr û mîhengên kopiyê dipirsin. Sepandin bi rêya portê Valkey mifte-nirxan dixwîne û dinivîse, û fermanên di skriptan de heman danûstandinê ji nû ve bi kar tînin.
 
-- Veqetandina protokol û pêkanîna depokirinê:
-
-  Depokirina objeyan, daneyên danûstandinê yên belavkirî yên nirx-kefî, indeks, lêgerîna tevahî ya gotaran, herwiha plan û pêkînerên giştî yên daxwazên SQLê, hemû ji protokolên taybet ên bingehên daneyan hatine veqetandin.
-
-  Ji bo têxistina protokoleke nû ya bingeha daneyan, tenê divê adaptasyona protokola torê û şêwaza zimanî were pêkanîn; paşê dikare rasterast ji navoka depokirin û pêkanînê ya ceribandî sûd werbigire.
-
-- Veqetandina yekgirtî ya pir-xwedî û qada kef:
-
-  Guhdarîkirina torê, veqetandina rêxistanan, kontrolkirina destûran û pîvandina bikaranîna di dema rastîn de ji destpêka sêwiranê ve li gorî cureyê motorê hatine abstraktkirin; protokolên cuda daneyên xwe li gorî pêşgirên cuda yên qada kef diparêzin û yekî din asteng nake.
-
-  Di pêşerojê de, dema ku çend protokolên bingehên daneyan bên bikaranîn, hîn jî tenê hewce ye ku heman komeka depokirinê û pergala xebitandin û lênihêrînê were parastin; ne hewce ye ku ji bo her bingeha daneyan bi serbixwe bên bicihkirin û backupkirin.
+Protokollên MariaDB û Oracle hîn di bin plansaziyê de ne.
 
 ## Gava din
 
 - [Dema xebitandina fonksiyonan û xizmetên berfirehkirinê](./runtime.md): agahdarî li ser fonksiyonên bê-server di heman pêvajoyê de, peywirên demkî û altyapîya paşxaneya malperan.
 - [Vebijarkirina PostgreSQLê û destûr](../pg/provision.md): rêxistin, bingehên daneyan, rolan biafirînin û berfirehkirinên hundirîn çalak bikin.
 - [Girêdan û bikaranîna rojane](../pg/usage.md): `psql`, ajokarên ziman, lêgerîna vektorî, peywirên demkî û pirsên faturayê bi kar bînin.
+- [Çalak kirin û destûrdana Valkey](../valkey/provision.md)
 - [Komeka serhêl](../deploy/cluster.md): komeke bi sê têgehan a bi berxwedana bilind an komeke bi veqetandina hesabkirin û depokirinê bicih bikin.

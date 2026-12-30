@@ -1,0 +1,1377 @@
+$QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # 十进制数的二进制编解码
+Ynnt4wShn8XmB223yEocaA 在 PostgreSQL 的二进制数值格式与十进制系数之间转换。只读写字段内容，长度前缀由调用方处理。常用整数系数直接在栈上分组，解码借用输入，超出整数范围时才构造十进制字符串。
+d54OBAQ09ECSxNLy5MVdMg 本包处理 `NUMERIC`。日期、时间和间隔由同一工作区的 [pg_temporal_wire](../../../pg_temporal_wire) 处理。数据库类型转换及协议错误映射留在 `db/pg/proto`。
+mam74TXYfvXwZ8xNmyZa9A # 用法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA 系数乘以十的负标度次幂得到实际数值。`write_i128` 接受非负标度，`write_coefficient` 接受带可选正负号的十进制整数字符串，也支持负标度。`Special::write` 写入非数或正负无穷。写入追加到现有缓冲区，参数无效时保留原内容。
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` 校验整段数据，返回整数系数和标度、精确的小数文本或特殊值。显示标度最多为 16383，权重为有符号短整数，分组数量为无符号短整数。多余字节、非法分组和超出显示精度的非零数字都会报错。
+@README.md/ar/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # ترميز وفك ترميز الأعداد العشرية بصيغتها الثنائية
+Ynnt4wShn8XmB223yEocaA يُحوِّل بين الصيغة الثنائية للقيم الرقمية في PostgreSQL والمعاملات العشرية. يقتصر القراءة والكتابة على محتوى الحقل، ويتولّى المستدعي معالجة بادئة الطول. تُجمَّع المعاملات الصحيحة الشائعة مباشرةً على المكدس، ويستعير فك الترميز مدخلاته، ولا تُنشأ سلاسل عشرية إلا عند تجاوز نطاق الأعداد الصحيحة.
+d54OBAQ09ECSxNLy5MVdMg تتعامل هذه الحزمة مع `NUMERIC`. أما التواريخ والأوقات والفواصل الزمنية فتتولاها [pg_temporal_wire](../../../pg_temporal_wire) في مساحة العمل نفسها. ويُترك تحويل أنواع قواعد البيانات ورسم خرائط أخطاء البروتوكول في `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # الاستخدام
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA تُضرَب المعاملات في عشرة مرفوعة إلى أس سالب يساوي المقياس للحصول على القيمة الفعلية. تقبل `write_i128` مقياسًا غير سالب، وتقبل `write_coefficient` سلسلة نصية لعدد صحيح عشري مع إشارة اختيارية، كما تدعم المقاييس السالبة. وتكتب `Special::write` القيمة غير العددية أو اللانهاية الموجبة أو السالبة. تُضاف الكتابة إلى المخزن المؤقت الحالي، وعند تمرير وسائط غير صالحة يُحتفظ بالمحتوى الأصلي.
+xWBgJHQpbx8QUcjO9HRgGA تتحقق `Numeric::decode` من صحة البيانات بأكملها، وتُرجع المعامل الصحيح والمقياس، أو النص العشري الدقيق، أو قيمة خاصة. لا يتجاوز المقياس المعروض 16383، ويكون الوزن عددًا صحيحًا قصيرًا بإشارة، بينما يكون عدد المجموعات عددًا صحيحًا قصيرًا بدون إشارة. وتُرسل أخطاء عند وجود بايتات زائدة، أو مجموعات غير صالحة، أو أرقام غير صفرية تتجاوز الدقة المعروضة.
+@README.md/de/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Binäre Kodierung und Dekodierung von Dezimalzahlen
+Ynnt4wShn8XmB223yEocaA Konvertierung zwischen dem binären Zahlenformat von PostgreSQL und Dezimalkoeffizienten. Es werden nur die Inhalte der Felder gelesen und geschrieben; die Längenpräfixe werden vom Aufrufer behandelt. Häufig verwendete ganzzahlige Koeffizienten werden direkt im Stack gruppiert, bei der Dekodierung wird die Eingabe ausgeliehen, und eine Dezimalzeichenfolge wird erst erstellt, wenn der Wert den Bereich ganzer Zahlen überschreitet.
+d54OBAQ09ECSxNLy5MVdMg Dieses Paket verarbeitet `NUMERIC`. Datum, Uhrzeit und Intervalle werden von [pg_temporal_wire](../../../pg_temporal_wire) im selben Arbeitsbereich behandelt. Konvertierungen von Datenbanktypen sowie die Zuordnung von Protokollfehlern verbleiben in `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Verwendung
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Der Koeffizient wird mit zehn hoch dem negativen Skalenexponenten multipliziert, um den tatsächlichen Wert zu erhalten. `write_i128` akzeptiert eine nichtnegative Skala, während `write_coefficient` eine Dezimalzahlzeichenfolge mit optionalem Vorzeichen akzeptiert und auch negative Skalen unterstützt. `Special::write` schreibt Nicht-Zahlen oder positives bzw. negatives Unendlich. Das Schreiben erfolgt an den vorhandenen Puffer angehängt; bei ungültigen Parametern bleibt der ursprüngliche Inhalt erhalten.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` validiert den gesamten Datenbereich und gibt den ganzzahligen Koeffizienten und die Skala, einen exakten Dezimaltext oder einen Spezialwert zurück. Die angezeigte Skala beträgt höchstens 16383, das Gewicht ist eine vorzeichenbehaftete Kurzintegerzahl und die Anzahl der Gruppen eine vorzeichenlose Kurzintegerzahl. Überflüssige Bytes, ungültige Gruppen sowie von Null verschiedene Ziffern, die die angezeigte Genauigkeit überschreiten, führen zu einem Fehler.
+@README.md/es/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Codificación y decodificación binaria de números decimales
+Ynnt4wShn8XmB223yEocaA Convierte entre el formato numérico binario de PostgreSQL y los coeficientes decimales. Solo se leen y escriben los campos; el prefijo de longitud lo gestiona el llamador. Los coeficientes enteros habituales se agrupan directamente en la pila; la decodificación reutiliza la entrada y solo se construye una cadena decimal cuando se excede el rango de los enteros.
+d54OBAQ09ECSxNLy5MVdMg Este paquete gestiona `NUMERIC`. Las fechas, las horas y los intervalos los gestiona [pg_temporal_wire](../../../pg_temporal_wire) dentro del mismo espacio de trabajo. La conversión de tipos de base de datos y el mapeo de errores del protocolo quedan en `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Al multiplicar el coeficiente por diez elevado a la potencia negativa de la escala se obtiene el valor real. `write_i128` acepta una escala no negativa; `write_coefficient` acepta una cadena de dígitos enteros decimales con signo opcional y también admite escalas negativas. `Special::write` escribe valores no numéricos o infinito positivo o negativo. Las escrituras se añaden al búfer existente; si los parámetros no son válidos, se conserva el contenido original.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` valida todos los datos y devuelve el coeficiente entero y la escala, un texto decimal preciso o un valor especial. La escala mostrada no supera los 16383; el peso es un entero corto con signo, y el número de grupos es un entero corto sin signo. Cualquier byte sobrante, grupo no válido o dígito distinto de cero que exceda la precisión mostrada genera un error.
+@README.md/pt/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Codificação e decodificação binária de números decimais
+Ynnt4wShn8XmB223yEocaA Converte entre o formato numérico binário do PostgreSQL e os coeficientes decimais. Apenas os campos de leitura e escrita são processados; o prefixo de comprimento é tratado pelo chamador. Coeficientes inteiros comuns são agrupados diretamente na pilha; a decodificação reutiliza a entrada e só constrói uma string decimal quando o valor excede o intervalo de inteiros.
+d54OBAQ09ECSxNLy5MVdMg Este pacote lida com `NUMERIC`. Datas, horas e intervalos são processados por [pg_temporal_wire](../../../pg_temporal_wire) na mesma área de trabalho. A conversão de tipos de banco de dados e o mapeamento de erros de protocolo permanecem em `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Multiplicando o coeficiente por dez elevado à potência negativa da escala, obtém-se o valor real. `write_i128` aceita uma escala não negativa; `write_coefficient` aceita uma string de inteiro decimal com sinal opcional e também suporta escalas negativas. `Special::write` escreve valores não numéricos ou infinito positivo/negativo. As escritas são adicionadas ao buffer existente; em caso de parâmetros inválidos, o conteúdo original é mantido.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` valida todos os dados e retorna o coeficiente inteiro e a escala, o texto decimal exato ou um valor especial. A escala exibida é no máximo 16383, o peso é um inteiro curto com sinal e a quantidade de grupos é um inteiro curto sem sinal. Bytes extras, grupos inválidos e dígitos não nulos que excedam a precisão exibida geram erros.
+@README.md/nl/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Binair coderen en decoderen van decimale getallen
+Ynnt4wShn8XmB223yEocaA Converteert tussen het binaire getalsformaat van PostgreSQL en decimale coëfficiënten. Alleen leesbare en schrijfbare veldinhoud wordt verwerkt; de lengteprefix wordt door de aanroeper afgehandeld. Veelgebruikte gehele getallen worden direct in de stack gegroepeerd. Bij het decoderen wordt de invoer hergebruikt; pas wanneer de waarde buiten het bereik van gehele getallen valt, wordt een decimale string aangemaakt.
+d54OBAQ09ECSxNLy5MVdMg Dit pakket verwerkt `NUMERIC`. Datum, tijd en interval worden verwerkt door [pg_temporal_wire](../../../pg_temporal_wire) in dezelfde werkruimte. Conversie van databasetypen en mapping van protocolfouten blijven in `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Gebruik
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Door een coëfficiënt te vermenigvuldigen met tien tot de macht van de negatieve schaal, wordt de werkelijke waarde verkregen. `write_i128` accepteert een niet-negatieve schaal, terwijl `write_coefficient` een decimale gehele-getalstring met optioneel plusteken of minteken accepteert en ook een negatieve schaal ondersteunt. `Special::write` schrijft een niet-getal of plus- of minoneindig. Schrijfoperaties worden toegevoegd aan een bestaande buffer; bij ongeldige parameters blijft de oorspronkelijke inhoud behouden.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` valideert de volledige data en retourneert een geheel getal als coëfficiënt en schaal, een nauwkeurige decimale tekst of een speciale waarde. De weergegeven schaal mag maximaal 16383 zijn, het gewicht is een getekend kort geheel getal en het aantal groepen is een ongetekend kort geheel getal. Overbodige bytes, ongeldige groepen en niet-nulcijfers die de weergegeven precisie overschrijden, resulteren in een fout.
+@README.md/ja/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # 10進数のバイナリエンコード/デコード
+Ynnt4wShn8XmB223yEocaA PostgreSQL のバイナリ数値形式と10進係数の間で変換します。フィールドの内容のみを読み書きし、長さプレフィックスは呼び出し元が処理します。よく使われる整数係数はスタック上で直接グループ化し、デコード時は入力を借用し、整数範囲を超える場合にのみ10進文字列を構築します。
+d54OBAQ09ECSxNLy5MVdMg このパッケージは `NUMERIC` を扱います。日付、時刻、間隔は同じワークスペースの [pg_temporal_wire](../../../pg_temporal_wire) で扱います。データベース型の変換とプロトコルエラーのマッピングは `db/pg/proto` に残します。
+mam74TXYfvXwZ8xNmyZa9A # 使い方
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA 係数に10の負のスケール乗を掛けると実際の値になります。`write_i128` は非負のスケールを受け付け、`write_coefficient` は任意の符号付き10進整数文字列を受け付け、負のスケールもサポートします。`Special::write` は非数または正負の無限大を書き込みます。書き込みは既存のバッファに追加され、引数が無効な場合は元の内容が保持されます。
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` はデータ全体を検証し、整数係数とスケール、正確な小数テキスト、または特殊値を返します。表示スケールは最大 16383、重みは符号付き短整数、グループ数は符号なし短整数です。余分なバイト、不正なグループ、表示精度を超える非ゼロの数字はいずれもエラーになります。
+@README.md/ru/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Кодирование и декодирование десятичных чисел в двоичном виде
+Ynnt4wShn8XmB223yEocaA Преобразование между двоичным числовым форматом PostgreSQL и десятичными коэффициентами. Читается и записывается только содержимое поля; префикс длины обрабатывается вызывающей стороной. Часто используемые целочисленные коэффициенты группируются непосредственно в стеке; при декодировании входные данные заимствуются, а десятичная строка создаётся только при выходе за пределы диапазона целых чисел.
+d54OBAQ09ECSxNLy5MVdMg Этот пакет обрабатывает `NUMERIC`. Даты, время и интервалы обрабатываются модулем [pg_temporal_wire](../../../pg_temporal_wire) в той же рабочей области. Преобразование типов базы данных и отображение ошибок протокола остаются в `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Использование
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Фактическое значение получается умножением коэффициента на десять в степени минус масштаб. `write_i128` принимает неотрицательный масштаб, а `write_coefficient` — строку с десятичным целым числом и необязательным знаком плюс/минус; также поддерживается отрицательный масштаб. `Special::write` записывает нечисловое значение или плюс/минус бесконечность. Запись добавляется в существующий буфер; при недопустимых параметрах исходное содержимое сохраняется.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` проверяет весь фрагмент данных и возвращает целочисленный коэффициент и масштаб, точное десятичное текстовое представление или специальное значение. Отображаемый масштаб не превышает 16383, вес — знаковое короткое целое, количество групп — беззнаковое короткое целое. Лишние байты, недопустимые группы и ненулевые цифры за пределами отображаемой точности приводят к ошибке.
+@README.md/zh-TW/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # 十進位數的二進位編解碼
+Ynnt4wShn8XmB223yEocaA 在 PostgreSQL 的二進位數值格式與十進位係數之間進行轉換。僅讀寫欄位內容，長度前綴由呼叫方處理。常用整數係數直接在堆疊上分組，解碼借用輸入，超出整數範圍時才建構十進位字串。
+d54OBAQ09ECSxNLy5MVdMg 本套件處理 `NUMERIC`。日期、時間與間隔由同一工作區的 [pg_temporal_wire](../../../pg_temporal_wire) 處理。資料庫類型轉換及協定錯誤映射留在 `db/pg/proto`。
+mam74TXYfvXwZ8xNmyZa9A # 用法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA 係數乘以十的負標度次冪得到實際數值。`write_i128` 接受非負標度，`write_coefficient` 接受帶可選正負號的十進位整數字串，也支援負標度。`Special::write` 寫入非數或正負無窮。寫入追加到現有緩衝區，參數無效時保留原內容。
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` 校驗整段資料，回傳整數係數與標度、精確的小數文字或特殊值。顯示標度最多為 16383，權重為有符號短整數，分組數量為無符號短整數。多餘位元組、非法分組和超出顯示精度的非零數字都會報錯。
+@README.md/fr/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Encodage et décodage binaire des nombres décimaux
+Ynnt4wShn8XmB223yEocaA Convertit entre le format numérique binaire de PostgreSQL et les coefficients décimaux. Seul le contenu du champ est lu et écrit ; le préfixe de longueur est géré par l'appelant. Les coefficients entiers courants sont regroupés directement sur la pile, le décodage emprunte l'entrée, et une chaîne décimale n'est construite que lorsque la valeur dépasse la plage des entiers.
+d54OBAQ09ECSxNLy5MVdMg Ce paquet traite `NUMERIC`. Les dates, heures et intervalles sont traités par [pg_temporal_wire](../../../pg_temporal_wire) dans le même espace de travail. La conversion des types de base de données et le mappage des erreurs de protocole restent dans `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Utilisation
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Le coefficient multiplié par dix élevé à la puissance négative de l'échelle donne la valeur réelle. `write_i128` accepte une échelle non négative, `write_coefficient` accepte une chaîne d'entiers décimaux avec signe optionnel et prend aussi en charge les échelles négatives. `Special::write` écrit une valeur non numérique ou les infinis positif et négatif. L'écriture s'ajoute au tampon existant ; en cas de paramètres invalides, le contenu d'origine est conservé.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` valide l'intégralité des données et renvoie le coefficient entier et l'échelle, le texte décimal exact ou une valeur spéciale. L'échelle d'affichage est au maximum de 16383, le poids est un entier court signé, le nombre de groupes est un entier court non signé. Les octets superflus, les groupes illégaux et les chiffres non nuls dépassant la précision d'affichage génèrent tous une erreur.
+@README.md/ms/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Pengekodan dan penyahkodan binari bagi nombor perpuluhan
+Ynnt4wShn8XmB223yEocaA Menukar antara format nilai binari PostgreSQL dengan pekali perpuluhan. Hanya kandungan medan baca-tulis yang dikendalikan; awalan panjang diuruskan oleh pemanggil. Pekali integer yang biasa digunakan dikumpulkan terus pada tindanan. Penyahkodan menggunakan input sedia ada, dan rentetan perpuluhan hanya dibina apabila nilai melebihi julat integer.
+d54OBAQ09ECSxNLy5MVdMg Pakej ini mengendalikan `NUMERIC`. Tarikh, masa, dan selang dikendalikan oleh [pg_temporal_wire](../../../pg_temporal_wire) dalam ruang kerja yang sama. Penukaran jenis pangkalan data dan pemetaan ralat protokol kekal dalam `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Nilai sebenar diperoleh dengan mendarabkan pekali dengan sepuluh kuasa negatif skala. `write_i128` menerima skala bukan negatif, manakala `write_coefficient` menerima rentetan integer perpuluhan dengan tanda plus atau minus yang pilihan, serta menyokong skala negatif. `Special::write` menulis nilai bukan nombor atau positif/negatif tak terhingga. Penulisan ditambah pada penimbal sedia ada; jika parameter tidak sah, kandungan asal dikekalkan.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` mengesahkan keseluruhan data dan mengembalikan pekali integer serta skala, teks perpuluhan yang tepat, atau nilai khas. Skala yang dipaparkan tidak melebihi 16383; pemberatnya ialah integer pendek bertanda, manakala bilangan kumpulan ialah integer pendek tidak bertanda. Bayt berlebihan, kumpulan tidak sah, dan digit bukan sifar yang melebihi kejituan paparan akan menyebabkan ralat.
+@README.md/id/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Pengodean dan penguraian bilangan desimal ke biner
+Ynnt4wShn8XmB223yEocaA Mengonversi antara format numerik biner PostgreSQL dan koefisien desimal. Hanya membaca dan menulis isi bidang; prefiks panjang ditangani oleh pemanggil. Koefisien bilangan bulat umum langsung dikelompokkan di tumpukan, penguraian meminjam input, string desimal baru dibuat jika melebihi rentang bilangan bulat.
+d54OBAQ09ECSxNLy5MVdMg Paket ini menangani `NUMERIC`. Tanggal, waktu, dan interval ditangani oleh [pg_temporal_wire](../../../pg_temporal_wire) di ruang kerja yang sama. Konversi tipe basis data dan pemetaan kesalahan protokol dibiarkan di `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koefisien dikalikan sepuluh pangkat skala negatif untuk mendapatkan nilai aktual. `write_i128` menerima skala nonnegatif, `write_coefficient` menerima string bilangan bulat desimal dengan tanda plus/minus opsional, dan juga mendukung skala negatif. `Special::write` menulis nilai bukan-numerik atau plus/minus tak hingga. Penulisan ditambahkan ke buffer yang sudah ada; jika parameter tidak valid, isi asli dipertahankan.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` memvalidasi seluruh data dan mengembalikan koefisien bilangan bulat beserta skala, teks desimal presisi, atau nilai khusus. Skala tampilan maksimal 16383, bobot berupa bilangan bulat pendek bertanda, dan jumlah kelompok berupa bilangan bulat pendek tak bertanda. Byte berlebih, kelompok tidak sah, dan digit nonnol yang melebihi presisi tampilan akan memicu kesalahan.
+@README.md/ko/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # 10진수의 바이너리 인코딩 및 디코딩
+Ynnt4wShn8XmB223yEocaA PostgreSQL의 바이너리 수치 형식과 10진수 계수 간을 변환합니다. 필드 내용만 읽고 쓰며, 길이 접두사는 호출 측에서 처리합니다. 일반적인 정수 계수는 스택에서 직접 그룹화하고, 디코딩 시 입력을 그대로 재사용합니다. 정수 범위를 초과하는 경우에만 10진수 문자열을 생성합니다.
+d54OBAQ09ECSxNLy5MVdMg 이 패키지는 `NUMERIC`을 처리합니다. 날짜, 시간, 간격은 동일 워크스페이스의 [pg_temporal_wire](../../../pg_temporal_wire)에서 처리합니다. 데이터베이스 유형 변환 및 프로토콜 오류 매핑은 `db/pg/proto`에 유지합니다.
+mam74TXYfvXwZ8xNmyZa9A # 사용법
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA 계수에 10의 음수 스케일 거듭제곱을 곱하면 실제 수치가 됩니다. `write_i128`은 음수가 아닌 스케일을, `write_coefficient`는 선택적 부호가 있는 10진수 정수 문자열을 받으며, 음수 스케일도 지원합니다. `Special::write`는 NaN 또는 양/음의 무한대를 기록합니다. 기록은 기존 버퍼에 추가되며, 매개변수가 유효하지 않으면 기존 내용을 유지합니다.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode`는 전체 데이터를 검증하고, 정수 계수와 스케일, 정확한 소수 텍스트 또는 특수 값을 반환합니다. 표시 스케일은 최대 16383이며, 가중치는 부호 있는 short 정수, 그룹 수는 부호 없는 short 정수입니다. 불필요한 바이트, 잘못된 그룹, 표시 정밀도를 초과하는 0이 아닌 숫자는 모두 오류로 처리됩니다.
+@README.md/it/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Codifica e decodifica binaria per numeri decimali
+Ynnt4wShn8XmB223yEocaA Conversione tra il formato numerico binario di PostgreSQL e i coefficienti decimali. Si leggono e scrivono solo i contenuti dei campi; il prefisso di lunghezza è gestito dal chiamante. I coefficienti interi comuni vengono raggruppati direttamente sullo stack; durante la decodifica si fa riferimento all'input e la stringa decimale viene costruita solo se il valore supera l'intervallo degli interi.
+d54OBAQ09ECSxNLy5MVdMg Questo pacchetto gestisce `NUMERIC`. Date, orari e intervalli sono gestiti da [pg_temporal_wire](../../../pg_temporal_wire) all'interno della stessa area di lavoro. La conversione dei tipi del database e la mappatura degli errori di protocollo rimangono in `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Utilizzo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Il coefficiente moltiplicato per dieci elevato alla potenza negativa della scala dà il valore effettivo. `write_i128` accetta una scala non negativa; `write_coefficient` accetta una stringa di interi decimali con un eventuale segno positivo o negativo e supporta anche le scale negative. `Special::write` scrive valori non numerici o più/meno infinito. Le scritture vengono aggiunte al buffer esistente; in caso di parametri non validi, il contenuto originale viene mantenuto.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` convalida l'intero blocco di dati e restituisce il coefficiente intero e la scala, il testo decimale esatto o un valore speciale. La scala visualizzata non supera 16383; il peso è un intero breve con segno, mentre il numero di gruppi è un intero breve senza segno. Byte in eccesso, gruppi non validi e cifre non nulle che superano la precisione visualizzata generano un errore.
+@README.md/tr/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Ondalık sayıların ikili kodlaması ve kod çözümü
+Ynnt4wShn8XmB223yEocaA PostgreSQL'in ikili sayısal biçimi ile ondalık katsayılar arasında dönüştürür. Yalnızca alan içeriğini okur ve yazar; uzunluk önekini çağıran taraf işler. Yaygın tamsayı katsayıları doğrudan yığında gruplanır, kod çözme girdiyi ödünç alır ve yalnızca tamsayı aralığı aşıldığında ondalık dize oluşturulur.
+d54OBAQ09ECSxNLy5MVdMg Bu paket `NUMERIC` türünü işler. Tarih, saat ve zaman aralıkları aynı çalışma alanındaki [pg_temporal_wire](../../../pg_temporal_wire) tarafından işlenir. Veritabanı tür dönüşümleri ve protokol hata eşlemeleri `db/pg/proto` içinde kalır.
+mam74TXYfvXwZ8xNmyZa9A # Kullanım
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Katsayının on üzeri eksi ölçek ile çarpımı gerçek değeri verir. `write_i128` negatif olmayan ölçekleri kabul eder; `write_coefficient` isteğe bağlı artı veya eksi işaretli ondalık tamsayı dizelerini kabul eder ve negatif ölçekleri de destekler. `Special::write` NaN veya artı/eksi sonsuz değerleri yazar. Yazma işlemleri mevcut arabelleğe eklenir; parametreler geçersizse mevcut içerik korunur.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` tüm veriyi doğrular ve tamsayı katsayı ile ölçeği, kesin ondalık metni veya özel bir değeri döndürür. Görüntüleme ölçeği en fazla 16383'tür; ağırlık işaretli kısa tamsayı, grup sayısı işaretsiz kısa tamsayıdır. Fazla baytlar, geçersiz gruplar ve görüntüleme hassasiyetini aşan sıfır olmayan rakamlar hata verir.
+@README.md/vi/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Mã hóa và giải mã số thập phân sang dạng nhị phân
+Ynnt4wShn8XmB223yEocaA Chuyển đổi giữa định dạng số nhị phân và hệ số thập phân trong PostgreSQL. Chỉ đọc/ghi nội dung trường, tiền tố độ dài do bên gọi xử lý. Các hệ số nguyên thường được nhóm trực tiếp trên ngăn xếp, giải mã sử dụng lại dữ liệu đầu vào, chỉ khi vượt quá phạm vi số nguyên mới xây dựng chuỗi thập phân.
+d54OBAQ09ECSxNLy5MVdMg Gói này xử lý `NUMERIC`. Ngày, giờ và khoảng thời gian được xử lý bởi [pg_temporal_wire](../../../pg_temporal_wire) trong cùng một vùng làm việc. Việc chuyển đổi kiểu cơ sở dữ liệu và ánh xạ lỗi giao thức được giữ lại trong `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Cách sử dụng
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Nhân hệ số với 10 mũ bậc độ lệch âm để có được giá trị thực tế. `write_i128` chấp nhận bậc độ lệch không âm, `write_coefficient` chấp nhận chuỗi số nguyên thập phân có thể kèm dấu dương hoặc âm, đồng thời hỗ trợ bậc độ lệch âm. `Special::write` ghi các giá trị không phải số hoặc vô cùng dương/âm. Việc ghi được nối tiếp vào buffer hiện có; khi tham số không hợp lệ, nội dung gốc được giữ nguyên.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` kiểm tra toàn bộ dữ liệu, trả về hệ số nguyên và bậc độ lệch, văn bản thập phân chính xác hoặc giá trị đặc biệt. Bậc độ lệch hiển thị tối đa là 16383, trọng số là số nguyên short có dấu, số lượng nhóm là số nguyên short không dấu. Các byte dư, nhóm không hợp lệ và các chữ số khác không vượt quá độ chính xác hiển thị đều sẽ gây ra lỗi.
+@README.md/th/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # การเข้ารหัสและถอดรหัสเลขฐานสองของจำนวนทศนิยม
+Ynnt4wShn8XmB223yEocaA แปลงระหว่างรูปแบบค่าเลขฐานสองของ PostgreSQL กับสัมประสิทธิ์ทศนิยม อ่านและเขียนเฉพาะเนื้อหาของฟิลด์ ส่วนคำนำหน้าความยาวให้ฝั่งผู้เรียกใช้จัดการ สัมประสิทธิ์จำนวนเต็มที่ใช้บ่อยจะถูกจัดกลุ่มบนสแต็กโดยตรง การถอดรหัสจะยืมข้อมูลจากอินพุต และจะสร้างสตริงทศนิยมก็ต่อเมื่อค่าเกินช่วงของจำนวนเต็มเท่านั้น
+d54OBAQ09ECSxNLy5MVdMg แพ็กเกจนี้จัดการกับ `NUMERIC` ส่วนวันที่ เวลา และช่วงเวลาจะถูกจัดการโดย [pg_temporal_wire](../../../pg_temporal_wire) ในเวิร์กสเปซเดียวกัน การแปลงประเภทข้อมูลของฐานข้อมูลและการแมปข้อผิดพลาดของโปรโตคอลยังคงอยู่ใน `db/pg/proto`
+mam74TXYfvXwZ8xNmyZa9A # การใช้งาน
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA คูณสัมประสิทธิ์ด้วยสิบยกกำลังลบของระดับทศนิยมเพื่อให้ได้ค่าจริง `write_i128` รับระดับทศนิยมที่ไม่เป็นลบ ส่วน `write_coefficient` รับสตริงจำนวนเต็มทศนิยมที่อาจมีเครื่องหมายบวกหรือลบ และยังรองรับระดับทศนิยมที่เป็นลบด้วย `Special::write` จะเขียนค่าที่ไม่ใช่ตัวเลขหรือค่าบวกหรือลบอนันต์ การเขียนจะดำเนินการต่อจากบัฟเฟอร์ที่มีอยู่ และหากพารามิเตอร์ไม่ถูกต้อง เนื้อหาเดิมจะยังคงอยู่
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` จะตรวจสอบข้อมูลทั้งหมด แล้วคืนค่าสัมประสิทธิ์จำนวนเต็มและระดับทศิยม หรือข้อความทศิยมที่แม่นยำ หรือค่าพิเศษ ระดับทศิยมที่แสดงมีค่าสูงสุดไม่เกิน 16383 โดยมีน้ำหนักเป็นจำนวนเต็มสั้นแบบมีเครื่องหมาย และจำนวนกลุ่มเป็นจำนวนเต็มสั้นแบบไม่มีเครื่องหมาย ไบต์ส่วนเกิน กลุ่มที่ไม่ถูกต้อง และเลขที่ไม่ใช่ศูนย์ซึ่งเกินความละเอียดที่แสดงจะถือเป็นข้อผิดพลาด
+@README.md/da/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Binær kodning og afkodning af decimaltal
+Ynnt4wShn8XmB223yEocaA Konvertering mellem PostgreSQLs binære talformat og decimalkoefficienter. Der læses og skrives kun feltindhold; længdepræfikset håndteres af den kaldende part. Almindelige heltalskoefficienter grupperes direkte på stakken, afkodningen låner indtastningen, og en decimaltekst oprettes kun, når værdien ligger uden for heltalsområdet.
+d54OBAQ09ECSxNLy5MVdMg Denne pakke håndterer `NUMERIC`. Datoer, klokkeslæt og intervaller håndteres af [pg_temporal_wire](../../../pg_temporal_wire) i det samme arbejdsområde. Konvertering af databasetyper og kortlægning af protokolfejl forbliver i `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Anvendelse
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koefficienten multipliceres med ti ophøjet til den negative potens af skalaen for at få den faktiske værdi. `write_i128` accepterer en ikke-negativ skala, og `write_coefficient` accepterer en decimaltalsstreg med et valgfrit fortegn samt understøtter negativ skala. `Special::write` skriver ikke-tal eller plus- og minusuendelighed. Skrivning tilføjes til den eksisterende buffer, og ved ugyldige parametre bevares det oprindelige indhold.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` validerer hele datablokken og returnerer en heltalskoefficient og skala, en præcis decimaltekst eller en specialværdi. Den viste skala er højst 16383, vægten er et fortegnet kort heltal, og antallet af grupper er et usigneret kort heltal. Overflødige bytes, ugyldige grupper og ikke-nulcifre, der overskrider den viste præcision, giver fejl.
+@README.md/he/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # קידוד ופיענוח בינארי של מספרים עשרוניים
+Ynnt4wShn8XmB223yEocaA המרה בין פורמט הערכים הבינארי של PostgreSQL לבין מקדמים עשרוניים. קוראים וכותבים רק את תוכן השדה; קידומת האורך מטופלת על ידי הקורא. מקדמים שלמים נפוצים ממוקבצים ישירות בערימה, והפיענוח שואל את הקלט; מחרוזת עשרונית נבנית רק כאשר הערך חורג מתחום המספרים השלמים.
+d54OBAQ09ECSxNLy5MVdMg חבילה זו מטפלת ב-`NUMERIC`. תאריכים, זמנים ומרווחי זמן מטופלים על ידי [pg_temporal_wire](../../../pg_temporal_wire) באותו מרחב עבודה. המרת סוגי מסד הנתונים ומיפוי שגיאות פרוטוקול נותרות ב-`db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # שימוש
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA המקדם מוכפל בחזקה שלילית של עשר לפי הסקאלה ומתקבל הערך בפועל. `write_i128` מקבלת סקאלה לא שלילית, ואילו `write_coefficient` מקבלת מחרוזת של מספר שלם עשרוני עם סימן חיובי או שלילי אופציונלי, ותומכת גם בסקאלה שלילית. `Special::write` כותב ערך שאינו מספר או אינסוף חיובי/שלילי. הכתיבה מתווספת למחיצה קיימת; אם הפרמטרים אינם תקינים, התוכן המקורי נשמר.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` מאמתת את כל הנתונים ומחזירה מקדם שלם וסקאלה, טקסט עשרוני מדויק או ערך מיוחד. הסקאלה המוצגת היא עד 16383, המשקל הוא מספר שלם קצר עם סימן, ומספר הקבוצות הוא מספר שלם קצר ללא סימן. בתים מיותרים, קבוצות בלתי חוקיות וספרות שאינן אפס החורגות מהדיוק המוצג יגרמו לשגיאה.
+@README.md/sv/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Binär kodning och avkodning av decimala tal
+Ynnt4wShn8XmB223yEocaA Konverterar mellan PostgreSQL:s binära numeriska format och decimala koefficienter. Endast fältens innehåll läses och skrivs; längdprefixet hanteras av anroparen. Vanliga heltalskoefficienter grupperas direkt på stacken, avkodningen lånar indata och en decimal sträng konstrueras först när värdet överskrider heltalsintervallet.
+d54OBAQ09ECSxNLy5MVdMg Detta paket hanterar `NUMERIC`. Datum, tid och intervall hanteras av [pg_temporal_wire](../../../pg_temporal_wire) i samma arbetsområde. Konvertering av databastyper och mappning av protokollfel ligger kvar i `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Användning
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koefficienten multipliceras med tio upphöjt till den negativa skalan för att ge det faktiska värdet. `write_i128` accepterar en icke-negativ skala, `write_coefficient` accepterar en decimal heltalssträng med valfritt plus- eller minustecken och stöder även negativ skala. `Special::write` skriver icke-tal eller plus/minus oändlighet. Skrivningar läggs till i en befintlig buffert; vid ogiltiga parametrar bevaras det ursprungliga innehållet.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` validerar hela databiten och returnerar en heltalskoefficient och skala, en exakt decimaltext eller ett specialvärde. Den visade skalan är högst 16383, vikten är ett teckenförsett kort heltal och antalet grupper ett osignerat kort heltal. Överflödiga byte, ogiltiga grupper och nollskilda siffror som överskrider den visade precisionen ger fel.
+@README.md/cs/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Kódování a dekódování desítkových čísel do binární podoby
+Ynnt4wShn8XmB223yEocaA Převádí mezi binárním formátem čísel PostgreSQL a desítkovými koeficienty. Upravuje pouze obsah zapisovatelných polí; předponu délky zpracovává volající strana. Běžné celočíselné koeficienty se přímo seskupují na zásobníku a při dekódování se využívá vstupní data. Desítkový řetězec se vytváří pouze tehdy, překračuje-li hodnota rozsah celých čísel.
+d54OBAQ09ECSxNLy5MVdMg Tento balíček zpracovává typ `NUMERIC`. Data typu datum, čas a interval zpracovává [pg_temporal_wire](../../../pg_temporal_wire) ve stejném pracovním prostoru. Převody databázových typů a mapování chyb protokolu zůstávají v `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Použití
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Skutečnou hodnotu získáte vynásobením koeficientu deseti umocněným zápornou hodnotou skály. `write_i128` přijímá nezápornou škálu, zatímco `write_coefficient` přijímá desetinný řetězec představující celé číslo s volitelným znaménkem a podporuje také zápornou škálu. `Special::write` zapisuje hodnoty, které nejsou čísly, nebo plus či minus nekonečno. Zápis se přidává k již existujícímu vyrovnávacímu paměťovému poli; při neplatných parametrech zůstává původní obsah zachován.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` ověří celý datový blok a vrátí celočíselný koeficient a škálu, přesný desetinný text nebo speciální hodnotu. Zobrazovaná škála může mít maximálně 16383; váha je uložena jako znaménkové krátké celé číslo a počet skupin jako bezznaménkové krátké celé číslo. Nadbytečné bajty, neplatné skupiny i nenulové číslice překračující zobrazovanou přesnost vyvolají chybu.
+@README.md/no/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Dekoding og koding av desimaltall i binærformat
+Ynnt4wShn8XmB223yEocaA Konverterer mellom Postgres sitt binære tallformat og desimalkoeffisienter. Bare innholdet i lesefast felt blir skrevet til og lest fra; lengdeprefikset håndteres av den som kaller. Vanlige heltallskoeffisienter grupperes direkte på stakken. Dekodingen låner inndataene, og en desimalstreng konstrueres bare når verdien ligger utenfor heltallsområdet.
+d54OBAQ09ECSxNLy5MVdMg Denne pakken håndterer `NUMERIC`. Dato, klokkeslett og tidsintervaller håndteres av [pg_temporal_wire](../../../pg_temporal_wire) i samme arbeidsområde. Konvertering mellom databasetyper og kartlegging av protokollfeil blir liggende i `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Bruk
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koeffisienten multiplisert med ti opphøyd i den negative skalaen gir den faktiske verdien. `write_i128` godtar ikke-negativ skala, mens `write_coefficient` godtar en desimal heltallsstreng med valgfritt fortegn og støtter også negativ skala. `Special::write` skriver inn ikke-tall eller positiv og negativ uendelighet. Skrivingen legges til i en eksisterende buffer; hvis parameterne er ugyldige, beholdes det opprinnelige innholdet.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` validerer hele datamengden og returnerer en heltallskoeffisient og skala, en nøyaktig desimaltekst eller en spesialverdi. Den viste skalaen er maksimalt 16383, vekten er et tegnet kort heltall, og antallet grupper er et utegnet kort heltall. Overflødige byteer, ugyldige grupper og nullskilte tall utenfor den viste presisjonen gir feil.
+@README.md/ca/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Codificació i descodificació binària de nombres decimals
+Ynnt4wShn8XmB223yEocaA Converteix entre el format numèric binari de PostgreSQL i els coeficients decimals. Només es llegeixen i escriuen els camps; el prefix de longitud el gestiona el cridaner. Els coeficients enters habituals s'agrupen directament a la pila; la descodificació reutilitza l'entrada i només es construeix una cadena decimal quan se supera el rang dels enters.
+d54OBAQ09ECSxNLy5MVdMg Aquest paquet gestiona `NUMERIC`. Les dates, les hores i els intervals els gestiona [pg_temporal_wire](../../../pg_temporal_wire) dins del mateix espai de treball. La conversió de tipus de base de dades i el mapatge d'errors de protocol romanen a `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Ús
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA El coeficient multiplicat per deu elevat a menys l'escala dóna el valor real. `write_i128` accepta una escala no negativa; `write_coefficient` accepta una cadena d'enters decimals amb un signe opcional i també admet escales negatives. `Special::write` escriu valors no numèrics o infinit positiu o negatiu. L'escriptura s'afegeix al búfer existent i, si els paràmetres són invàlids, es conserva el contingut original.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` valida tot el bloc de dades i retorna el coeficient enter i l'escala, el text decimal exacte o un valor especial. L'escala mostrada és com a màxim 16383; el pes és un enter curt amb signe i el nombre de grups és un enter curt sense signe. Els bytes sobrants, els grups no vàlids i els dígits diferents de zero que superen la precisió mostrada provoquen un error.
+@README.md/ur/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # دسری اعداد کی بائنری انکوڈنگ اور ڈیکوڈنگ
+Ynnt4wShn8XmB223yEocaA PostgreSQL کی بائنری عددی فارمیٹ اور دسری ضریب کے درمیان تبدیل کرتا ہے۔ صرف پڑھنے کے قابل فیلڈز کا مواد لکھا جاتا ہے، جبکہ لمبائی کا پیشگی اشارہ کال کرنے والے فریق کے ذریعے سنبھالا جاتا ہے۔ عام صحیح عددی ضریب براہِ راست اسٹیک پر گروپ کیے جاتے ہیں؛ ڈیکوڈنگ ان پٹ سے قرض لیتی ہے، اور صرف صحیح عدد کی حد سے تجاوز کرنے پر ہی دسری اسٹرنگ تیار کی جاتی ہے۔
+d54OBAQ09ECSxNLy5MVdMg یہ پیکیج `NUMERIC` کو سنبھالتا ہے۔ تاریخ، وقت اور وقفے اسی ورک اسپیس کے [pg_temporal_wire](../../../pg_temporal_wire) کے ذریعے سنبھالے جاتے ہیں۔ ڈیٹا بیس ٹائپ کی تبدیلی اور پروٹوکول کی غلطیوں کا نقشہ بندی `db/pg/proto` میں رہتا ہے۔
+mam74TXYfvXwZ8xNmyZa9A # استعمال
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA ضریب کو دس کی منفی اسکیل توانائی سے ضرب دینے پر حقیقی عدد حاصل ہوتا ہے۔ `write_i128` غیر منفی اسکیل قبول کرتا ہے، جبکہ `write_coefficient` اختیاری مثبت یا منفی علامت کے ساتھ دسری صحیح عددی اسٹرنگ قبول کرتا ہے اور منفی اسکیل کو بھی سنبھالتا ہے۔ `Special::write` غیر عددی یا مثبت/منفی لامتناہی قدر لکھتا ہے۔ لکھائی موجودہ بفر میں شامل کی جاتی ہے؛ غیر مؤثر پیرامیٹر کی صورت میں اصل مواد برقرار رہتا ہے۔
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` پورے ڈیٹا کو چیک کرتا ہے اور صحیح عددی ضریب اور اسکیل، درست اعشاری متن، یا خصوصی قدر واپس کرتا ہے۔ ظاہر ہونے والا اسکیل زیادہ سے زیادہ 16383 ہو سکتا ہے؛ وزن سائن شدہ مختصر صحیح عدد ہے، جبکہ گروپوں کی تعداد غیر سائن شدہ مختصر صحیح عدد ہے۔ اضافی بائٹس، غیر قانونی گروپس، اور ظاہر ہونے والی درستگی سے تجاوز کرنے والے غیر صفر اعداد سبھی غلطی پیدا کرتے ہیں۔
+@README.md/fi/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Kymmenjärjestelmäisten lukujen binäärikoodaus ja -purku
+Ynnt4wShn8XmB223yEocaA Muuntaa PostgreSQLin binääristen lukumuotojen ja kymmenjärjestelmän kertoimien välillä. Kirjoittaa ja lukee vain kenttien sisältöä; pituusetuli käsitellään kutsujan puolella. Tavalliset kokonaislukukertoimet ryhmitellään suoraan pinolle, purku lainaa syötettä, ja kymmenjärjestelmäinen merkkijono rakennetaan vasta, kun arvo ylittää kokonaislukujen esitysvälin.
+d54OBAQ09ECSxNLy5MVdMg Tämä paketti käsittelee tyyppiä `NUMERIC`. Päivät, kellonajat ja aikavälit käsittelee samassa työtilassa oleva [pg_temporal_wire](../../../pg_temporal_wire). Tietokantatyyppien muunnokset ja protokollavirheiden kartoitus jäävät moduuliin `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Käyttö
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Kerroin kerrottuna kymmenen negatiivisen skaalan potenssilla antaa todellisen arvon. `write_i128` hyväksyy ei-negatiivisen skaalan, `write_coefficient` hyväksyy kymmenjärjestelmäisen kokonaislukumerkkijonon, jossa voi olla valinnainen etumerkki, ja tukee myös negatiivista skaalaa. `Special::write` kirjoittaa arvon, joka ei ole numero, tai positiivisen tai negatiivisen äärettömän. Kirjoitus lisätään olemassa olevaan puskuriin, ja virheellisillä parametreilla alkuperäinen sisältö säilyy.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` tarkistaa koko data-alueen ja palauttaa kokonaislukukertoimen ja skaalan, tarkan desimaalitekstin tai erityisarvon. Näkyvä skaala on enintään 16383, paino on etumerkillinen lyhyt kokonaisluku ja ryhmien määrä etumerkitön lyhyt kokonaisluku. Ylimääräiset tavut, kelvottomat ryhmät ja nollasta poikkeavat numerot, jotka ylittävät näkyvän tarkkuuden, aiheuttavat virheen.
+@README.md/bn/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # দশমিক সংখ্যার বাইনারি এনকোডিং ও ডিকোডিং
+Ynnt4wShn8XmB223yEocaA PostgreSQL-এর বাইনারি সংখ্যাগত ফরম্যাট এবং দশমিক সহগের মধ্যে রূপান্তর করে। শুধু ফিল্ডের বিষয়বস্তু লেখা-পড়া করে; দৈর্ঘ্য-প্রিফিক্সের ব্যবস্থা করে কলার। সাধারণ পূর্ণসংখ্যা সহগগুলো সরাসরি স্ট্যাকে গ্রুপ করা হয়; ডিকোডিং ইনপুট ধার করে, আর পূর্ণসংখ্যার পরিসর অতিক্রম করলেই শুধু দশমিক স্ট্রিং তৈরি করা হয়।
+d54OBAQ09ECSxNLy5MVdMg এই প্যাকেজটি `NUMERIC` পরিচালনা করে। তারিখ, সময় ও ব্যবধান একই ওয়ার্কস্পেসের [pg_temporal_wire](../../../pg_temporal_wire) দ্বারা পরিচালিত হয়। ডেটাবেস টাইপ রূপান্তর ও প্রোটোকল ত্রুটির ম্যাপিং `db/pg/proto`-তে রাখা হয়েছে।
+mam74TXYfvXwZ8xNmyZa9A # ব্যবহার
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA সহগকে দশের ঋণাত্মক স্কেল-ঘাত দিয়ে গুণ করলে বাস্তব মান পাওয়া যায়। `write_i128` অঋণাত্মক স্কেল গ্রহণ করে, `write_coefficient` বিকল্প ধনাত্মক বা ঋণাত্মক চিহ্নসহ দশমিক পূর্ণসংখ্যা স্ট্রিং গ্রহণ করে এবং ঋণাত্মক স্কেলও সমর্থন করে। `Special::write` অসংখ্যা বা ধনাত্মক/ঋণাত্মক অসীম লেখে। লেখাটি বিদ্যমান বাফারে যোগ হয়; প্যারামিটার অবৈধ হলে আগের বিষয়বস্তু অপরিবর্তিত থাকে।
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` পুরো ডেটা অংশ যাচাই করে, পূর্ণসংখ্যা সহগ ও স্কেল, নির্ভুল দশমিক টেক্সট অথবা বিশেষ মান ফেরত দেয়। প্রদর্শনযোগ্য স্কেল সর্বাধিক 16383, ওজন সাইনযুক্ত শর্ট ইন্টিজার এবং গ্রুপের সংখ্যা অসাইনযুক্ত শর্ট ইন্টিজার। অতিরিক্ত বাইট, অবৈধ গ্রুপ এবং প্রদর্শনযোগ্য নির্ভুলতার বাইরে থাকা অশূন্য অঙ্ক—সবই ত্রুটি দেয়।
+@README.md/pl/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Kodowanie i dekodowanie liczb dziesiętnych w formacie binarnym
+Ynnt4wShn8XmB223yEocaA Konwersja między binarnym formatem numerycznym PostgreSQL a współczynnikami dziesiętnymi. Pola są tylko do odczytu; prefiksy długości obsługuje strona wywołująca. Typowe współczynniki całkowite są grupowane bezpośrednio na stosie; podczas dekodowania wykorzystywane są dane wejściowe, a ciąg dziesiętny jest tworzony tylko w przypadku przekroczenia zakresu liczb całkowitych.
+d54OBAQ09ECSxNLy5MVdMg Ten pakiet obsługuje typ `NUMERIC`. Daty, czasy i interwały są obsługiwane przez [pg_temporal_wire](../../../pg_temporal_wire) w tym samym obszarze roboczym. Konwersje typów bazodanowych oraz mapowanie błędów protokołu pozostają w `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Użycie
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Aby uzyskać rzeczywistą wartość, współczynnik należy pomnożyć przez dziesięć podniesione do ujemnej potęgi skali. `write_i128` przyjmuje nieujemną skalę, natomiast `write_coefficient` przyjmuje dziesiętny ciąg znaków reprezentujący liczbę całkowitą z opcjonalnym znakiem plus lub minus i obsługuje również ujemne skale. `Special::write` zapisuje wartości niebędące liczbami lub dodatnią i ujemną nieskończoność. Zapisy są dołączane do istniejącego bufora; w przypadku nieprawidłowych parametrów jego zawartość pozostaje bez zmian.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` weryfikuje cały fragment danych i zwraca współczynik całkowity oraz skalę, precyzyjny tekst dziesiętny lub wartość specjalną. Wyświetlana skala może wynosić maksymalnie 16383; waga jest reprezentowana jako znakowana liczba całkowita krótkiego typu, a liczba grup — jako bezznakowa liczba całkowita krótkiego typu. Nadmiarowe bajty, nieprawidłowe grupy oraz niezerowe cyfry przekraczające precyzję wyświetlania powodują błąd.
+@README.md/sw/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Ukodishaji na Ukufunguliwa wa Msimbo wa Binaryi wa Nambili za Desimali
+Ynnt4wShn8XmB223yEocaA Hubadilishana kati ya muundo wa namba za binaryi wa PostgreSQL na vigawo vya desimali. Inasoma na kuandika maudhui ya uga tu; kiambatisho cha urefu huchunguzwa na upande unaoita. Vigawo vya namba kamili vinavyotumiwa mara kwa mara huvikundiwa moja kwa moja kwenye staki; ukufunguliwa hutumia ingizo, na mfuatano wa desimali huundwa tu ikiwa thamani inazidi upeo wa namba kamili.
+d54OBAQ09ECSxNLy5MVdMg Bao hili hushughulikia `NUMERIC`. Siku, wakati na vipindi vinashughulikiwa na [pg_temporal_wire](../../../pg_temporal_wire) katika eneo lilelile la kazi. Ubadilishaji wa aina za hifadhidata na uunganishaji wa makosa ya itifaki hukaa ndani ya `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Matumizi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Kigawo huzidishwa kwa kumi kilichoinuliwa kwa nguvu hasi ya kiwango ili kupata thamani halisi. `write_i128` hupokea kiwango kisicho hasi; `write_coefficient` hupokea mfuatano wa herufi wa namba kamili ya desimali wenye alama chanya au hasi inayoweza kuchaguliwa, na pia husaidia viwango vya hasi. `Special::write` huandika thamani ambayo si namba au infinite chanya/hasi. Uandikaji huongezwa kwenye bhafa iliyopo; ikiwa vigezo si halali, maudhui ya awali hubaki.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` huthibitisha data yote, kisha hurudisha kigawo cha namba kamili na kiwango, maandishi sahihi ya desimali, au thamani maalumu. Kiwango kinachoonyeshwa hakiwezi kuzidi 16383; uzito ni namba fupi yenye alama, na idadi ya vikundi ni namba fupi isiyo na alama. Baite ziada, vikundi visivyo halali, na tarakimu zisizo sifuri zinazozidi usahihi unaonyeshwa zote zitasababisha hitilafu.
+@README.md/ga/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Códú agus díchódú uimhreacha deiciméadacha i bhfoirm dhétha
+Ynnt4wShn8XmB223yEocaA Comhshó idir formáid uimhriúil dhétha PostgreSQL agus comhéifeachtaí deiciméadacha. Ní léitear ná scríobhtar ach ábhar na réimsí; déanann an ghlaoiteoir an réamhshloinn fad a láimhseáil. Grúpáiltear comhéifeachtaí slánuimhreacha coitianta go díreach ar an stac; bíonn an díchódú ag iasachaint an ionchuir, agus ní thógtar sreang deiciméadach ach nuair a sháraítear raon na slánuimhreacha.
+d54OBAQ09ECSxNLy5MVdMg Próiseálann an pacáiste seo `NUMERIC`. Déantar dátaí, taimh, agus idirthréimhsí a láimhseáil ag [pg_temporal_wire](../../../pg_temporal_wire) sa spás oibre céanna. Fágtar tiontuithe cineáil bunachair sonraí agus mapáil earráidí prótacail in `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Úsáid
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Faightear an fírluach trí an comhéifeacht a iolrú ag 10 arna ardú go dtí -scála. Glacann `write_i128` le scála neamhdhiúltach; glacann `write_coefficient` le sreang shlánuimhreach deiciméadaigh le comhartha roghnach, agus tacaíonn sé le scálaí diúltacha. Scríobhann `Special::write` luachanna nach uimhreacha iad nó neamhchríochtaí dearfacha nó diúltacha. Cuirtear an t-ábhar scríofa leis an mbuffar atá ann cheana; má bhíonn na paraiméadair neamhbhailí, fanann an t-ábhar bunaidh slán.
+xWBgJHQpbx8QUcjO9HRgGA Seiceálann `Numeric::decode` an t-idirbheart iomlán agus filleann sé ar chomhéifeacht shlánuimhreach agus ar an scála, ar theideal deiciméadach beacht, nó ar luach speisialta. Ní fhéadfaidh an scála taispeántais 16383 a shárú; is slánuimhir ghaird shínithe é an meáchan, agus is slánuimhir ghaird neamhdhiúltach é líon na ngrúpaí. Cuirtear earráid i gcás aon bhaitheanna breise, grúpaí neamhbhailí, nó digití neamh-nialasacha a sháraíonn an dochtúlacht taispeántais.
+@README.md/hr/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Binarno kodiranje i dekodiranje decimalnih brojeva
+Ynnt4wShn8XmB223yEocaA Konverzija između binarnog numeričkog formata u PostgreSQLu i decimalnih koeficijenata. Čitaju se i zapisuju samo sadržaji polja, dok se prefiks duljine obrađuje na strani pozivatelja. Uobičajeni cjelobrojni koeficijenti grupiraju se izravno na steku; dekodiranje se oslanja na ulaz, a decimalni se niz konstruira tek kada se prekorači raspon cjelobrojnih vrijednosti.
+d54OBAQ09ECSxNLy5MVdMg Ovaj paket obrađuje `NUMERIC`. Datume, vrijeme i intervale obrađuje [pg_temporal_wire](../../../pg_temporal_wire) iz istog radnog prostora. Pretvaranje tipova baze podataka i preslikavanje pogrešaka protokola ostaju u `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Upotreba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koeficijent se množi s deset na negativnu potenciju skale kako bi se dobila stvarna vrijednost. `write_i128` prihvaća nenegativnu skalu, dok `write_coefficient` prihvaća decimalni cijeli broj u obliku niza s opcionalnim predznakom, a podržava i negativne skale. `Special::write` zapisuje nenumeričke vrijednosti te pozitivnu i negativnu beskonačnost. Zapisivanje se nastavlja na postojeći međuspremnik, a pri nevaljanim parametrima njegov se sadržaj ostavlja nepromijenjenim.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` provjerava cijeli podatak i vraća cjelobrojni koeficijent i skalu, precizan decimalni tekst ili posebnu vrijednost. Prikazana skala može iznositi najviše 16383, težina se predstavlja kao potpisani kratki cijeli broj, a broj grupa kao nepotpisani kratki cijeli broj. Višak bajtova, nevaljane grupe i nulti brojevi izvan prikazane preciznosti dovode do pogreške.
+@README.md/kk/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Ондық сандарды екілік форматта кодтау және декодтау
+Ynnt4wShn8XmB223yEocaA PostgreSQL-дің екілік сандық форматы мен ондық коэффициенттер арасында түрлендіру жүргізеді. Өрістердің мазмұны ғана оқылады және жазылады, ұзындық префиксін шақырушы тарап өңдейді. Жиі қолданылатын бүтін коэффициенттер стекте тікелей топтастырылады, декодтау кезінде кіріс деректері пайдаланылады, ал бүтін сандар ауқымынан асқан жағдайда ғана ондық жол құрылады.
+d54OBAQ09ECSxNLy5MVdMg Бұл пакет `NUMERIC` типін өңдейді. Күн, уақыт және аралықтарды сол бір жұмыс аймағындағы [pg_temporal_wire](../../../pg_temporal_wire) өңдейді. Дерекқор типтерін түрлендіру және протокол қателерін сәйкестендіру `db/pg/proto` ішінде қалады.
+mam74TXYfvXwZ8xNmyZa9A # Қолдану тәсілі
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Коэффициентті онның теріс масштаб дәрежесіне көбейту арқылы нақты мән алынады. `write_i128` теріс емес масштабты қабылдайды, `write_coefficient` таңбасы таңдалмалы ондық бүтін жолды қабылдайды және теріс масштабты да қолдайды. `Special::write` сандық емес мәнді немесе оң және теріс шексіздікті жазады. Жазу бар буферге жалғанады, параметрлер жарамсыз болғанда бастапқы мазмұн сақталады.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` деректердің бүтін кесіндісін тексереді, бүтін коэффициент пен масштабты, дәл ондық мәтінді немесе арнайы мәнді қайтарады. Көрсетілетін масштаб ең көбі 16383, салмақ таңбалы қысқа бүтін сан, ал топтар саны таңбасыз қысқа бүтін сан болады. Артық байттар, жарамсыз топтар және көрсетілетін дәлдіктен асатын нөлден өзге цифрлар қателік ретінде хабарланады.
+@README.md/hu/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Tizedes számok bináris kódolása és dekódolása
+Ynnt4wShn8XmB223yEocaA Átváltás a PostgreSQL bináris numerikus formátuma és a tizedes együtthatók között. Csak a mező tartalmát olvassa és írja, a hossz-előtaggal a hívó fél foglalkozik. A gyakori egész együtthatók közvetlenül a vermen csoportosulnak, a dekódolás a bemenetet kölcsönzi, és csak az egész tartomány túllépésekor készül tizedes karakterlánc.
+d54OBAQ09ECSxNLy5MVdMg Ez a csomag a `NUMERIC`-et kezeli. A dátumot, időt és intervallumot ugyanazon munkaterület [pg_temporal_wire](../../../pg_temporal_wire) modulja kezeli. Az adatbázistípus-átalakítás és a protokollhiba-leképezés a `db/pg/proto`-ban marad.
+mam74TXYfvXwZ8xNmyZa9A # Használat
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Az együttható tíz negatív skálájának hatványával szorozva adja a tényleges értéket. A `write_i128` nem negatív skálát fogad el, a `write_coefficient` opcionális előjellel ellátott tizedes egész karakterláncot is elfogad, és a negatív skálát is támogatja. A `Special::write` nem számot vagy plusz/mínusz végtelent ír. Az írás a meglévő pufferhez fűződik, érvénytelen paraméter esetén az eredeti tartalom megmarad.
+xWBgJHQpbx8QUcjO9HRgGA A `Numeric::decode` ellenőrzi a teljes adatsort, és visszaadja az egész együtthatót és a skálát, a pontos tizedes szöveget vagy a speciális értéket. A megjelenített skála legfeljebb 16383, a súly előjeles rövid egész szám, a csoportok száma előjel nélküli rövid egész szám. A felesleges bájtok, az illegális csoportok és a megjelenített pontosságot meghaladó nem nulla számok hibát jeleznek.
+@README.md/sk/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Kódovanie a dekódovanie desatinných čísel do binárneho formátu
+Ynnt4wShn8XmB223yEocaA Konvertuje medzi binárnym číselným formátom PostgreSQL a desatinnými koeficientmi. Zapísané a prečítané sú iba obsahy polí, predponu dĺžky spracúva volajúca strana. Bežné celočíselné koeficienty sa priamo zoskupujú na zásobníku, dekódovanie požičiava si vstup a desatinný reťazec sa vytvára až vtedy, keď hodnota presiahne celočíselný rozsah.
+d54OBAQ09ECSxNLy5MVdMg Tento balík spracúva `NUMERIC`. Dátumy, časy a intervaly spracúva [pg_temporal_wire](../../../pg_temporal_wire) z rovnakého pracovného priestoru. Konverzie databázových typov a mapovanie chýb protokolu zostávajú v `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Použitie
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Skutočnú hodnotu získame vynásobením koeficientu desiatou mocninou na zápornú škálu. `write_i128` prijíma nezápornú škálu, `write_coefficient` prijíma desatinný reťazec celého čísla s voliteľným znamienkom plus alebo mínus a podporuje aj zápornú škálu. `Special::write` zapisuje nečíslo alebo kladné či záporné nekonečno. Zápis sa pripája k existujúcemu vyrovnávaciemu poľu; pri neplatných parametroch zostáva jeho pôvodný obsah zachovaný.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` overí celý údajový blok a vráti celočíselný koeficient a škálu, presný desatinný text alebo špeciálnu hodnotu. Zobrazovaná škála má hodnotu najviac 16383, váha je znamienkové krátke celé číslo a počet skupín je bez znamienka krátke celé číslo. Nadbytočné bajty, neplatné skupiny a nenulové číslice presahujúce zobrazovanú presnosť vyvolajú chybu.
+@README.md/af/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Binêre kodeer- en dekodeermetodes vir desimale getalle
+Ynnt4wShn8XmB223yEocaA Skakel tussen PostgreSQL se binêre getalformaat en desimale koëffisiënte. Slegs die veldinhoud word gelees en geskryf; die lengtevoorvoegsel word deur die oproeper hanteer. Algemene heelgetal-koëffisiënte word direk op die stapel gegroepeer; dekodering leen van die inset, en slegs wanneer die heelgetalbereik oorskry word, word 'n desimale tekenreeks geskep.
+d54OBAQ09ECSxNLy5MVdMg Hierdie pakket hanteer `NUMERIC`. Datums, tye en intervalle word deur [pg_temporal_wire](../../../pg_temporal_wire) in dieselfde werkspasie hanteer. Databasetipe-omskakeling en protokol-fouttoewysasie bly in `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Gebruik
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Die koëffisiënt word met tien tot die mag van die negatiewe skaal vermenigvuldig om die werklike waarde te kry. `write_i128` aanvaar 'n nie-negatiewe skaal, `write_coefficient` aanvaar 'n desimale heelgetaltekenreeks met 'n opsionele plusteken of minteken, en ondersteun ook negatiewe skale. `Special::write` skryf nie-getalle of positiewe en negatiewe oneindigheid. Skryfwerk word by die bestaande buffer gevoeg; wanneer parameters ongeldig is, word die oorspronklike inhoud behou.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` valideer die hele datastroom en gee die heelgetal-koëffisiënt en skaal, presiese desimale teks of 'n spesiale waarde terug. Die vertoonskaal is hoogstens 16383, die gewig is 'n getekende kortheelgetal en die aantal groepe is 'n ongetekende kortheelgetal. Oortollige grepe, ongeldige groepe en nie-nul-syfers wat die vertoonpresisie oorskry, gee almal 'n fout.
+@README.md/uz/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # O‘nlik sonlarni ikkilik kodlash va dekodlash
+Ynnt4wShn8XmB223yEocaA PostgreSQL’ning ikkilik son formati bilan o‘nlik koeffitsiyentlar o‘rtasida o‘zgartirish. Faqat maydon mazmunini o‘qish va yozish bilan shug‘ullanadi, uzunlik prefiksini chaqiruvchi tomon ishlaydi. Odatdagi butun sonli koeffitsiyentlar to‘g‘ridan-to‘g‘ri stekda guruhlanadi, dekodlash kirish ma’lumotlaridan foydalanadi, faqat butun sonlar diapazonidan oshganda o‘nlik satr tuziladi.
+d54OBAQ09ECSxNLy5MVdMg Bu paket `NUMERIC` bilan ishlaydi. Sana, vaqt va oraliqlarni ayni ish maydonidagi [pg_temporal_wire](../../../pg_temporal_wire) ishlaydi. Ma’lumotlar bazasi turlarini o‘zgartirish va protokol xatolarini aks ettirish `db/pg/proto` da qoladi.
+mam74TXYfvXwZ8xNmyZa9A # Ishlatish
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koeffitsiyentni o‘nning manfiy ko‘rsatkich darajasiga ko‘paytirib, haqiqiy qiymat olinadi. `write_i128` manfiy bo‘lmagan ko‘rsatkichni qabul qiladi, `write_coefficient` esa ixtiyoriy musbat yoki manfiy belgili o‘nlik butun son satrini qabul qiladi hamda manfiy ko‘rsatkichni ham qo‘llab-quvvatlaydi. `Special::write` son emaslik yoki musbat/manfiy cheksizlikni yozadi. Yozish mavjud buferga qo‘shiladi, parametrlar nojo‘ya bo‘lsa, avvalgi mazmun saqlanib qoladi.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` butun ma’lumotlar to‘plamini tekshirib, butun koeffitsiyent va ko‘rsatkichni, aniq o‘nlik matnni yoki maxsus qiymatni qaytaradi. Ko‘rsatiladigan ko‘rsatkich eng ko‘pi bilan 16383 bo‘lib, vazni belgili qisqa butun son, guruhlar soni esa belgisiz qisqa butun son hisoblanadi. Ortiqcha baytlar, nojo‘ya guruhlar va ko‘rsatiladigan aniqlikdan oshgan noldan farqli raqamlarning barchasi xatoga olib keladi.
+@README.md/mr/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # दशांश संख्यांचे बाइनरी एन्कोडिंग-डिकोडिंग
+Ynnt4wShn8XmB223yEocaA PostgreSQL च्या बाइनरी संख्यात्मक स्वरूप आणि दशांश गुणांक यांच्यात रूपांतर करते. केवळ फील्डचा आशय वाचला व लिहिला जातो; लांबीचा प्रीफिक्स कॉलर हाताळतो. सामान्य पूर्णांक गुणांक थेट स्टॅकवर गटबद्ध केले जातात; डिकोड करताना इनपुट उधार घेतला जातो आणि पूर्णांक मर्यादेबाहेर गेल्यावरच दशांश स्ट्रिंग तयार केली जाते.
+d54OBAQ09ECSxNLy5MVdMg हे पॅकेज `NUMERIC` हाताळते. तारीख, वेळ आणि अंतर यांची हाताळणी त्याच वर्कस्पेसमधील [pg_temporal_wire](../../../pg_temporal_wire) करते. डेटाबेस प्रकार रूपांतरण आणि प्रोटोकॉल त्रुटी मॅपिंग `db/pg/proto` मध्ये राहतात.
+mam74TXYfvXwZ8xNmyZa9A # वापर
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA गुणांकाला दहाच्या ऋण स्केल घाताने गुणल्यास प्रत्यक्ष मूल्य मिळते. `write_i128` ऋणेतर स्केल स्वीकारते; `write_coefficient` पर्यायी धन/ऋण चिन्हासह दशांश पूर्णांक स्ट्रिंग स्वीकारते आणि ऋण स्केललाही समर्थन देते. `Special::write` NaN किंवा धन/ऋण अनंत लिहिते. लेखन विद्यमान बफरमध्ये जोडले जाते; पॅरामीटर अवैध असल्यास मूळ आशय कायम राहतो.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` संपूर्ण डेटाची पडताळणी करते आणि पूर्णांक गुणांक व स्केल, अचूक दशांश मजकूर किंवा विशेष मूल्य परत करते. प्रदर्शित स्केल कमाल 16383 असते; वेट साइन्ड शॉर्ट इंटिजर असते आणि गटांची संख्या अनसाइन्ड शॉर्ट इंटिजर असते. अतिरिक्त बाइट्स, अवैध गट आणि प्रदर्शन अचूकतेबाहेर शून्येतर अंक यांसाठी त्रुटी येते.
+@README.md/sr/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Декодирање и кодирање децималних бројева у бинарном формату
+Ynnt4wShn8XmB223yEocaA Претварање између PostgreSQLовог бинарног формата бројева и децималних коефицијената. Обрађује се само садржај поља; префикс дужине обрађује позивалац. Уобичајени цели коефицијенти директно се групишу на стеку, при декодирању се користи улаз, а децимални низ се конструише тек када вредност пређе опсег целих бројева.
+d54OBAQ09ECSxNLy5MVdMg Овај пакет обрађује `NUMERIC`. Датуме, време и интервале обрађује [pg_temporal_wire](../../../pg_temporal_wire) у истом радном простору. Претварање базаподаточних типова и мапирање грешака протокола остају у `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Множењем коефицијента са десет на минус скалу добија се стварна вредност. `write_i128` прихвата ненегативну скалу, `write_coefficient` прихвата децимални низ целих бројева са опционалним знаком, а подржава и негативне скале. `Special::write` уписује не-број или позитивну/негативну бесконачност. Упис се надовезује на постојећи бафер; ако су параметри неважећи, његов садржај остаје непромењен.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` проверава цео податак и враћа цели број коефицијента и скалу, прецизан децимални текст или посебну вредност. Приказана скала може бити највише 16383; тежина је означен кратки цео број, а број група је неозначен кратки цео број. Вишкови бајтова, неважеће групе и не-нулте цифре које превазилазе приказану прецизност доводе до грешке.
+@README.md/eu/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Zenbaki hamartarren kode/deskodetza binarioa
+Ynnt4wShn8XmB223yEocaA PostgreSQL-en zenbaki-formatu binarioaren eta koefiziente hamartarren artean bihurtzen du. Atalen edukia bakarrik irakurri eta idazten du; luzera-prefikioa deitzaileak kudeatzen du. Zenbaki-osoko koefiziente arruntak pilan zuzenean multzokatzen dira; deskodetzeak sarrera mailegutan hartzen du, eta zenbaki-osoko tartea gainditzen denean bakarrik sortzen da hamartar-katea.
+d54OBAQ09ECSxNLy5MVdMg Pakete honek `NUMERIC` kudeatzen du. Datak, orduak eta tarteak lan-eremu bereko [pg_temporal_wire](../../../pg_temporal_wire) moduluan kudeatzen dira. Datu-baseko moten bihurketak eta protokolo-erroreen mapatzeak `db/pg/proto`-n geratzen dira.
+mam74TXYfvXwZ8xNmyZa9A # Erabilera
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koefizientea hamaren eskala negatiboko potentzia batez biderkatuz lortzen da benetako balioa. `write_i128`-k eskala negatibo-ezak onartzen du; `write_coefficient`-k zeinu aukeragarriko hamartar-osoko katea onartzen du, eskala negatiboak ere onartzen ditu. `Special::write`-k ez-zenbakiak edo plus/minus infinituak idazten ditu. Idazketak dagoeneko badagoen buferrean gehitzen da; parametroak baliogabeak badira, jatorrizko edukia gordetzen da.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode`-k datu-sekuentzia osoa egiaztatzen du, eta oso-koefizientea eta eskala, hamartar-testu zehatza edo balio berezi bat itzultzen ditu. Erakusten den eskala gehienez 16383 da; pisua oso labur sinatua da, eta multzo-kopurua oso labur sinatu gabea. Byte gehigarriek, multzo baliogabeek eta erakusteko zehaztasuna gainditzen duten zeroez bestelako zenbakiek errorea eragingo dute.
+@README.md/az/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Onluq ədədlərin ikilik kodlaşdırılması və açılması
+Ynnt4wShn8XmB223yEocaA PostgreSQL-in ikilik ədəd formatı ilə onluq əmsal arasında çevirmə aparır. Sadəcə sahə məzmunu oxunub yazılır, uzunluq prefiksi çağırıcı tərəfindən idarə olunur. Adətən istifadə olunan tam ədəd əmsalları birbaşa yığda qruplaşdırılır, açma girdini ödünç götürür; yalnız tam ədəd diapazonu aşdıqda onluq simvol sırası yaradılır.
+d54OBAQ09ECSxNLy5MVdMg Bu paket `NUMERIC`-i işləyir. Tarix, vaxt və interval eyni iş sahəsindəki [pg_temporal_wire](../../../pg_temporal_wire) tərəfindən işlənir. Verilənlər bazası növ çevrilməsi və protokol xəta xəritələməsi `db/pg/proto`-da qalır.
+mam74TXYfvXwZ8xNmyZa9A # İstifadə qaydası
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Əmsal onun mənfi miqyas qüvvətinə vurulduqda faktiki qiymət alınır. `write_i128` qeyri-mənfi miqyas qəbul edir, `write_coefficient` isə istəməyə görə müsbət və ya mənfi işarəli onluq tam ədəd simvol sırasını qəbul edir və mənfi miqyası da dəstəkləyir. `Special::write` NaN və ya müsbət/mənfi sonsuzluq yazır. Yazma mövcud buferə əlavə olunur; parametr etibarsızdırsa, əvvəlki məzmun qorunur.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` bütün məlumat seqmentini yoxlayaraq tam ədəd əmsalını və miqyası, dəqiq onluq mətni və ya xüsusi qiyməti qaytarır. Göstərilən miqyas ən çox 16383 ola bilər; çəki işarəli qısa tam ədəd, qrupların sayı isə işarəsiz qısa tam ədəd kimi təmsil olunur. Artıq baytlar, qeyri-qanuni qruplar və göstərilən dəqiqliyi aşan sıfırdan fərqli rəqəmlər xəta verir.
+@README.md/el/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Δυαδική κωδικοποίηση και αποκωδικοποίηση δεκαδικών αριθμών
+Ynnt4wShn8XmB223yEocaA Μετατροπή μεταξύ του δυαδικού αριθμητικού μορφώματος του PostgreSQL και των δεκαδικών συντελεστών. Γράφονται και διαβάζονται μόνο τα περιεχόμενα των πεδίων· η προθήκη μήκους διαχειρίζεται από την καλούσα πλευρά. Οι συνήθεις ακέραιοι συντελεστές ομαδοποιούνται απευθείας στη στοίβα· η αποκωδικοποίηση δανείζεται την είσοδο και δεκαδική συμβολοσειρά κατασκευάζεται μόνο όταν ξεπερνιέται το εύρος των ακεραίων.
+d54OBAQ09ECSxNLy5MVdMg Αυτό το πακέτο χειρίζεται τον τύπο `NUMERIC`. Ημερομηνίες, ώρες και διαστήματα χειρίζονται από το [pg_temporal_wire](../../../pg_temporal_wire) του ίδιου χώρου εργασίας. Οι μετατροπές τύπων βάσης δεδομένων και η αντιστοίχιση σφαλμάτων πρωτοκόλλου παραμένουν στο `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Χρήση
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Ο συντελεστής πολλαπλασιάζεται επί δέκα εις την αρνητική δύναμη της κλίμακας για να προκύψει η πραγματική τιμή. Η `write_i128` δέχεται μη αρνητική κλίμακα, ενώ η `write_coefficient` δέχεται δεκαδική συμβολοσειρά ακεραίου με προαιρετικό πρόσημο και υποστηρίζει επίσης αρνητική κλίμακα. Η `Special::write` γράφει μη αριθμητικές τιμές ή θετικό και αρνητικό άπειρο. Η εγγραφή γίνεται προσάρτηση σε υπάρχον buffer· σε άκυρη παράμετρο, το αρχικό περιεχόμενο διατηρείται.
+xWBgJHQpbx8QUcjO9HRgGA Η `Numeric::decode` επαληθεύει ολόκληρο το δεδομένο και επιστρέφει τον ακέραιο συντελεστή και την κλίμακα, το ακριβές δεκαδικό κείμενο ή μια ειδική τιμή. Η εμφανιζόμενη κλίμακα είναι το πολύ 16383, το βάρος είναι υπογεγραμμένος σύντομος ακέραιος και ο αριθμός των ομάδων είναι μη υπογεγραμμένος σύντομος ακέραιος. Επιπλέον bytes, μη έγκυρες ομάδες και μη μηδενικά ψηφία που υπερβαίνουν την εμφανιζόμενη ακρίβεια προκαλούν σφάλμα.
+@README.md/gl/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Codificación e decodificación binaria de números decimais
+Ynnt4wShn8XmB223yEocaA Converte entre o formato numérico binario de PostgreSQL e os coeficientes decimais. Só se len e escriben os campos; o prefixo de lonxitude trátao o chamador. Os coeficientes enteiros habituais agrúpanse directamente na pila; a decodificación toma prestada a entrada e só se constrúe unha cadea decimal cando se sae do rango dos enteiros.
+d54OBAQ09ECSxNLy5MVdMg Este paquete ocúpase de `NUMERIC`. As datas, as horas e os intervalos trátaos [pg_temporal_wire](../../../pg_temporal_wire), do mesmo espazo de traballo. A conversión de tipos da base de datos e o mapeo de erros do protocolo quedan en `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA O coeficiente multiplicado por dez elevado á potencia negativa da escala dá o valor real. `write_i128` acepta unha escala non negativa; `write_coefficient` acepta unha cadea de enteiros decimais cun signo positivo ou negativo opcional, e tamén admite escalas negativas. `Special::write` escribeNaN ou infinito positivo ou negativo. As escrituras engádense ao búfer existente; se os parámetros non son válidos, consérvase o contido orixinal.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` valida todos os datos e devolve o coeficiente enteiro e a escala, o texto decimal exacto ou un valor especial. A escala mostrada é como máximo 16383, a ponderación é un enteiro curto con signo e o número de grupos é un enteiro curto sen signo. Os bytes sobrantes, os grupos non válidos e os díxitos distintos de cero que excedan a precisión mostrada xeran un erro.
+@README.md/bg/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Двоично кодиране и декодиране на десетични числа
+Ynnt4wShn8XmB223yEocaA Преобразува между двоичния числов формат на PostgreSQL и десетичните коефициенти. Чете и записва само съдържанието на полето; префиксът за дължината се обработва от извикващата страна. Обичайните целочислени коефициенти се групират директно в стека, декодирането заема входните данни, а десетичен низ се конструира само когато стойността излезе извън диапазона на целите числа.
+d54OBAQ09ECSxNLy5MVdMg Този пакет обработва `NUMERIC`. Датите, времето и интервалите се обработват от [pg_temporal_wire](../../../pg_temporal_wire) в същата работна област. Преобразуването на типове в базата данни и отразяването на грешки в протокола остават в `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Начин на употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Коефициентът се умножава по десет на степен минус скалата, за да се получи действителната стойност. `write_i128` приема неотрицателна скала, а `write_coefficient` приема десетичен низ с целочислена стойност и опционален знак, като поддържа и отрицателна скала. `Special::write` записва нечислова стойност или плюс/минус безкрайност. Записването се добавя към съществуващия буфер; при невалидни параметри съдържанието му остава непроменено.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` проверява цялата данна и връща целочислен коефициент и скала, точен десетичен текст или специална стойност. Отображаемата скала е най-много 16383, теглото е знакова кратка цяла стойност, а броят на групите е беззнакова кратка цяла стойност. Излишни байтове, невалидни групи и ненулеви цифри извън отображаемата точност водят до грешка.
+@README.md/lt/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Dešimtainių skaičių binarinis kodavimas ir dekodavimas
+Ynnt4wShn8XmB223yEocaA Konvertuojama tarp PostgreSQL binarinio skaitmeninio formato ir dešimtainių koeficientų. Skaitomas ir rašomas tik lauko turinys, o ilgio prefiksą apdoroja kviečiantysis. Įprasti sveikaskaitiniai koeficientai grupuojami tiesiogiai krūvoje; dekoduojant pasiskolinama įvestis, o dešimtainė eilutė sukuriama tik tada, kai viršijamas sveikaskaitinių reikšmių intervalas.
+d54OBAQ09ECSxNLy5MVdMg Šis paketas apdoroja `NUMERIC`. Datos, laiko ir intervalus apdoroja tos pačios darbo srities [pg_temporal_wire](../../../pg_temporal_wire). Duomenų bazės tipų konvertavimas ir protokolo klaidų atvaizdavimas paliekami `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Naudojimas
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koeficientas padaugintas iš dešimties neigiamo mastelio laipsnio duoda faktinę reikšmę. `write_i128` priima neneigiamą mastelį, `write_coefficient` priima dešimtainę sveikaskaitinės reikšmės eilutę su neprivalomu teigiamu ar neigiamu ženklu ir taip pat palaiko neigiamą mastelį. `Special::write` įrašo ne skaičių arba teigiamą ar neigiamą begalybę. Įrašymas papildomas prie esamo buferio; netaisyklingiems parametrams išlieka ankstesnis turinys.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` patikrina visą duomenų seką ir grąžina sveikaskaitinį koeficientą bei mastelį, tikslią dešimtainės dalies eilutę arba specialią reikšmę. Rodomas mastelis ne didesnis kaip 16383, svoris yra žymimasis trumpasis sveikasis skaičius, o grupių skaičius – nežymimasis trumpasis sveikasis skaičius. Pertekliniai baitai, netaisyklingos grupės ir nuliniai skaitmenys, viršijantys rodomą tikslumą, sukelia klaidą.
+@README.md/be/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Кадараванне і дэкадаванне дзесяцічных лікаў у двайковы фармат
+Ynnt4wShn8XmB223yEocaA Пераўтварэнне паміж двайковым фарматам лікаў PostgreSQL і дзесяцічнымі каэфіцыентамі. Запісваецца і чытаецца толькі змест палёў, прэфікс даўжыні апрацоўвае выклікальнік. Звычайныя цэлалікавыя каэфіцыенты адразу групуюцца ў стэку, пры дэкадаванні выкарыстоўваюцца ўваходныя даныя, і толькі пры выхадзе за межы цэлалікавага дыяпазону ствараецца дзесяцічны радок.
+d54OBAQ09ECSxNLy5MVdMg Гэты пакет апрацоўвае `NUMERIC`. Даты, час і інтэрвалы апрацоўвае [pg_temporal_wire](../../../pg_temporal_wire) у той самай прасторы працы. Пераўтварэнне тыпаў базы даных і адлюстраванне пратакольных памылак застаюцца ў `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Выкарыстанне
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Каб атрымаць фактычнае значэнне, каэфіцыент памнажаецца на дзесяць у ступені адмоўнага маштабу. `write_i128` прымае неадмоўны маштаб, `write_coefficient` прымае радок дзесяцічнага цэлага ліку з неабавязковым знакам плюс або мінус і таксама падтрымлівае адмоўны маштаб. `Special::write` запісвае не лік або плюс/мінус бясконцасць. Запіс дадаецца да існуючага буфера; пры няправільных параметрах захоўваецца яго папярэдні змест.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` правярае ўвесь блок даных і вяртае цэлалікавы каэфіцыент і маштаб, дакладны дзесяцічны тэкст або спецыяльнае значэнне. Маштаб адлюстравання — не больш за 16383, вага — знакавае кароткае цэлае, колькасць груп — беззнакавае кароткае цэлае. Лішнія байты, недапушчальныя групы і ненулявыя лічбы, якія выходзяць за межы дакладнасці адлюстравання, выклікаюць памылку.
+@README.md/hi/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # दशमलव संख्याओं का बाइनरी एन्कोडिंग और डिकोडिंग
+Ynnt4wShn8XmB223yEocaA PostgreSQL के बाइनरी संख्यात्मक प्रारूप और दशमलव गुणांक के बीच रूपांतरण करता है। केवल फ़ील्ड की सामग्री पढ़ता/लिखता है, लंबाई का उपसर्ग कॉल करने वाला पक्ष संभालता है। सामान्य पूर्णांक गुणांक सीधे स्टैक पर समूहीकृत किए जाते हैं; डिकोडिंग इनपुट उधार लेती है, और पूर्णांक सीमा से बाहर होने पर ही दशमलव स्ट्रिंग बनाई जाती है।
+d54OBAQ09ECSxNLy5MVdMg यह पैकेज `NUMERIC` को संभालता है। तिथि, समय और अंतराल को उसी कार्यक्षेत्र के [pg_temporal_wire](../../../pg_temporal_wire) द्वारा संभाला जाता है। डेटाबेस प्रकार रूपांतरण और प्रोटोकॉल त्रुटि मैपिंग `db/pg/proto` में रहते हैं।
+mam74TXYfvXwZ8xNmyZa9A # उपयोग
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA गुणांक को दस की ऋणात्मक स्केल घात से गुणा करने पर वास्तविक मान प्राप्त होता है। `write_i128` गैर-ऋणात्मक स्केल स्वीकार करता है, `write_coefficient` वैकल्पिक धनात्मक/ऋणात्मक चिह्न वाली दशमलव पूर्णांक स्ट्रिंग स्वीकार करता है और ऋणात्मक स्केल का भी समर्थन करता है। `Special::write` नॉन-नंबर या धनात्मक/ऋणात्मक अनंत लिखता है। लेखन मौजूदा बफ़र में जोड़ा जाता है; अमान्य पैरामीटर होने पर मूल सामग्री बनी रहती है।
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` पूरे डेटा को सत्यापित करता है और पूर्णांक गुणांक तथा स्केल, सटीक दशमलव टेक्स्ट या विशेष मान लौटाता है। डिस्प्ले स्केल अधिकतम 16383 होता है, वेट साइन्ड शॉर्ट इंटीजर होता है, और समूहों की संख्या अनसाइन्ड शॉर्ट इंटीजर होती है। अतिरिक्त बाइट्स, अवैध समूह और डिस्प्ले सटीकता से अधिक के गैर-शून्य अंक सभी त्रुटि उत्पन्न करते हैं।
+@README.md/pa/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # ਦਸ਼ਮਲਵ ਸੰਖਿਆਵਾਂ ਦਾ ਬਾਈਨਰੀ ਐਨਕੋਡਿੰਗ ਅਤੇ ਡੀਕੋਡਿੰਗ
+Ynnt4wShn8XmB223yEocaA PostgreSQL ਦੇ ਬਾਈਨਰੀ ਸੰਖਿਆਤਮਕ ਫਾਰਮੈਟ ਅਤੇ ਦਸ਼ਮਲਵ ਗੁਣਾਂਕਾਂ ਵਿੱਚਕਾਰ ਰੂਪਾਂਤਰਣ। ਕੇਵਲ ਪੜ੍ਹਨਯੋਗ-ਲਿਖਣਯੋਗ ਫੀਲਡਾਂ ਦੀ ਸਮੱਗਰੀ ਨੂੰ ਸੰਸਾਧਿਤ ਕਰੋ; ਲੰਬਾਈ ਪ੍ਰੀਫਿਕਸ ਦਾ ਪ੍ਰਬੰਧਨ ਕਾਲ ਕਰਨ ਵਾਲਾ ਪਾਸਾ ਕਰੇਗਾ। ਆਮ ਪੂਰਨ-ਅੰਕ ਗੁਣਾਂਕਾਂ ਨੂੰ ਸਿੱਧਾ ਸਟੈਕ ਉੱਤੇ ਸਮੂਹਬੱਧ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਡੀਕੋਡਿੰਗ ਇਨਪੁੱਟ ਦੀ ਉਧਾਰ ਲੈਂਦੀ ਹੈ ਅਤੇ ਕੇਵਲ ਪੂਰਨ-ਅੰਕ ਦੀ ਸੀਮਾ ਤੋਂ ਬਾਹਰ ਹੋਣ 'ਤੇ ਹੀ ਦਸ਼ਮਲਵ ਸਟਰਿੰਗ ਬਣਾਈ ਜਾਂਦੀ ਹੈ।
+d54OBAQ09ECSxNLy5MVdMg ਇਹ ਪੈਕੇਜ `NUMERIC` ਨੂੰ ਸੰਸਾਧਿਤ ਕਰਦਾ ਹੈ। ਤਾਰੀਖ, ਸਮਾਂ ਅਤੇ ਅੰਤਰਾਲ ਉਸੇ ਵਰਕਸਪੇਸ ਦੇ [pg_temporal_wire](../../../pg_temporal_wire) ਦੁਆਰਾ ਸੰਸਾਧਿਤ ਹੁੰਦੇ ਹਨ। ਡਾਟਾਬੇਸ ਪ੍ਰਕਾਰ ਰੂਪਾਂਤਰਣ ਅਤੇ ਪ੍ਰੋਟੋਕੋਲ ਤਰੁੱਟੀ ਮੈਪਿੰਗ `db/pg/proto` ਵਿੱਚ ਰਹਿੰਦੀ ਹੈ।
+mam74TXYfvXwZ8xNmyZa9A # ਵਰਤੋਂ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA ਗੁਣਾਂਕ ਨੂੰ ਦਸ ਦੇ ਰਿਣਾਤਮਕ ਸਕੇਲ ਘਾਤ ਨਾਲ ਗੁਣਾ ਕਰਨ 'ਤੇ ਵਾਸਤਵਿਕ ਮੁੱਲ ਮਿਲਦਾ ਹੈ। `write_i128` ਗੈਰ-ਰਿਣਾਤਮਕ ਸਕੇਲ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ; `write_coefficient` ਵਿਕਲਪਿਕ ਧਨਾਤਮਕ ਜਾਂ ਰਿਣਾਤਮਕ ਚਿੰਨ੍ਹ ਵਾਲੀ ਦਸ਼ਮਲਵ ਪੂਰਨ-ਅੰਕ ਸਟਰਿੰਗ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ ਅਤੇ ਰਿਣਾਤਮਕ ਸਕੇਲ ਨੂੰ ਵੀ ਸਮਰਥਨ ਦਿੰਦਾ ਹੈ। `Special::write` ਗੈਰ-ਸੰਖਿਆ ਜਾਂ ਧਨਾਤਮਕ/ਰਿਣਾਤਮਕ ਅਨੰਤ ਲਿਖਦਾ ਹੈ। ਲਿਖਣ ਮੌਜੂਦਾ ਬਫ਼ਰ ਵਿੱਚ ਜੋੜੀ ਜਾਂਦੀ ਹੈ; ਅਮਾਨ ਪੈਰਾਮੀਟਰ ਹੋਣ 'ਤੇ ਮੂਲ ਸਮੱਗਰੀ ਬਰਕਰਾਰ ਰਹਿੰਦੀ ਹੈ।
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` ਪੂਰੇ ਡਾਟਾ ਟੁਕੜੇ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ ਅਤੇ ਪੂਰਨ-ਅੰਕ ਗੁਣਾਂਕ ਤੇ ਸਕੇਲ, ਸਟੀਕ ਦਸ਼ਮਲਵ ਪਾਥ ਜਾਂ ਵਿਸ਼ੇਸ਼ ਮੁੱਲ ਵਾਪਸ ਕਰਦਾ ਹੈ। ਪ੍ਰਦਰਸ਼ਿਤ ਸਕੇਲ ਵੱਧ ਤੋਂ ਵੱਧ 16383 ਹੁੰਦਾ ਹੈ; ਭਾਰ ਸਾਈਨਡ ਸ਼ੌਰਟ ਇੰਟੀਜਰ ਹੁੰਦਾ ਹੈ ਅਤੇ ਸਮੂਹਾਂ ਦੀ ਗਿਣਤੀ ਅਨਸਾਈਨਡ ਸ਼ੌਰਟ ਇੰਟੀਜਰ ਹੁੰਦੀ ਹੈ। ਵਾਧੂ ਬਾਈਟ, ਅਮਾਨ ਸਮੂਹ ਅਤੇ ਪ੍ਰਦਰਸ਼ਨ ਸਟੀਕਤਾ ਤੋਂ ਬਾਹਰ ਕੋਈ ਵੀ ਗੈਰ-ਸਿਫ਼ਰ ਅੰਕ ਤਰੁੱਟੀ ਪੈਦਾ ਕਰਦੇ ਹਨ।
+@README.md/is/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Tvíundarkóðun og afturkóðun tugtölunna
+Ynnt4wShn8XmB223yEocaA Umreikningur milli tvíundarmynstri talmagns í PostgreSQL og tugtölustuðla. Aðeins er lesið og skrifað innihald reita; lengdarforskeyti er afgreitt af kallanda. Algengir heiltalsstuðlar eru beint flokkaðir á staknum; afkóðunin aðlitar inntakið og strengur tugtölustreng aðeins þegar gildið er út fyrir heiltalsbil.
+d54OBAQ09ECSxNLy5MVdMg Þessi pakki útfærir `NUMERIC`. Dagsetningar, tímar og bil eru afgreidd af [pg_temporal_wire](../../../pg_temporal_wire) í sama vinnusvæði. Umbreyting gagnagrunnstegunda og vörpun samskiptaregluvilla er skilin eftir í `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Notkun
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Stuðullinn margfaldaður með tíu um neikvæðan veldisvís gefur raunverulegt gildi. `write_i128` tekur við ekki-neikvæðum veldisvísi, `write_coefficient` tekur við tugtölustreng heiltals með valfrjálsu frumstafi og styður einnig neikvæða veldisvís. `Special::write` skrifar ótölu eða jákvæðan og neikvæðan óendanleika. Skrif leggjast í núverandi buffert; við ógilda stillingar er upphaflegt innihald óskert.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` sannreynir allt gagnasafnið og skilar heiltalsstuðli með veldisvísi, nákvæmum tugtölutexta eða sérstöku gildi. Sýndarveldisvísinn er að hámarki 16383, þyngd er merkt stuttheiltala og hópa-fjöldi er ómerk stuttheiltala. Aukahleifar, ólöglegir hópar og ekki-núll tölustafir sem fara yfir sýndarnákvæmni valda villum.
+@README.md/et/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Kümendarvude binaarne kodeerimine ja dekodeerimine
+Ynnt4wShn8XmB223yEocaA Teisendab PostgreSQLi binaarse arvuvormingu ja kümnekoefitsientide vahel. Kirjutatakse ainult väljade sisu, pikkuse eesliidega tegeleb kutsuv pool. Levinud täisarvulised koefitsiendid grupeeritakse otse hunnikus; dekodeerimisel kasutatakse sisendandmeid laenuna ning kümnearvuline string konstrueeritakse ainult siis, kui väärtus ületab täisarvu vahemikku.
+d54OBAQ09ECSxNLy5MVdMg See pakett töötleb tüüpi `NUMERIC`. Kuupäevad, kellaajad ja ajaintervallid töötleb sama tööruumi [pg_temporal_wire](../../../pg_temporal_wire). Andmebaasi tüüpide teisendamine ja protokollevirgete kaardistamine jäävad moodulisse `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Kasutamine
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koefitsient, korrutatud kümne miinuskalaga astmega, annab tegeliku väärtuse. `write_i128` võtab vastu mittenegatiivse skaala, `write_coefficient` võtab vastu valikulise pluss- või miinusmärgiga kümnearvulise täisarvu stringi ning toetab ka negatiivset skaalat. `Special::write` kirjutab mittearvu või pluss- või miinuslõpmatuse. Kirjutamine lisatakse olemasolevale puhvrile; kehtetu parameetri korral säilitatakse senine sisu.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` kontrollib kogu andmeplokki ning tagastab täisarvulise koefitsiendi ja skaala, täpse kümnendkomaarvu teksti või eriväärtuse. Näidatava skaala maksimaalne väärtus on 16383; kaal on märgiga lühitäisarv ja rühmade arv on märkevaba lühitäisarv. Liigsed baitid, kehtetud rühmad ning nullist erinevad numbrid, mis ületavad näidatava täpsuse, põhjustavad vea.
+@README.md/sq/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Kodimi dhe dekodimi binar i numrave dhjetorë
+Ynnt4wShn8XmB223yEocaA Konverton mes formatit binar numerik të PostgreSQL-it dhe koeficientit dhjetor. Lexon dhe shkruan vetëm përmbajtjen e fushave; prefiksi i gjatësisë trajtohet nga thirrësi. Koeficientët e zakonshëm të plotë grupohen drejtpërdrejt në stivë; dekodimi huazon hyrjen dhe vargu dhjetor ndërtohet vetëm kur tejkalon diapazonin e numrave të plotë.
+d54OBAQ09ECSxNLy5MVdMg Ky paket trajton `NUMERIC`. Datat, orët dhe intervalet trajtohen nga [pg_temporal_wire](../../../pg_temporal_wire) në të njëjtin hapësirë pune. Konvertimi i llojeve të bazës së të dhënave dhe hartimi i gabimeve të protokollit mbeten në `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Përdorimi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koeficienti shumëzohet me dhjetë në fuqinë e shkallës negative për të marrë vlerën aktuale. `write_i128` pranon shkallë jo negative; `write_coefficient` pranon një varg numri të plotë dhjetor me shenjë plus ose minus opsionale dhe mbështet gjithashtu shkallë negative. `Special::write` shkruan vlera jo-numerike ose plus/minus pafundësi. Shkrimi shtohet në bufferin ekzistues; kur parametrat janë të pavlefshëm, përmbajtja origjinale ruhet.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` verifikon të gjithë pjesën e të dhënave dhe kthen koeficientin e plotë dhe shkallën, tekstin e saktë dhjetor ose një vlerë të veçantë. Shkalla e shfaqur është maksimumi 16383; pesha është një numër i plotë i shkurtër me shenjë, ndërsa numri i grupeve është një numër i plotë i shkurtër pa shenjë. Bajtët e tepërt, grupet e pavlefshme dhe shifrat jozero që tejkalojnë saktësinë e shfaqur shkaktojnë gabim.
+@README.md/nn/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Dekoding og koding av desimaltal i binærformat
+Ynnt4wShn8XmB223yEocaA Konverterer mellom det binære talfomatet i PostgreSQL og desimalkoeffisientar. Berre skriv innhaldet i lesefaste felt; kallaren handterer lengdeprefikset. Vanlege heiltalskoeffisientar blir grupperte direkte på stabelen. Dekodinga lånar inndata, og ein desimalstreng blir først konstruert når talet fell utanfor heiltalsområdet.
+d54OBAQ09ECSxNLy5MVdMg Pakken handterer `NUMERIC`. Dato, klokkeslett og tidsintervall blir handterte av [pg_temporal_wire](../../../pg_temporal_wire) i same arbeidsområde. Konvertering av databasetypar og kartlegging av protokollfeil blir liggjande att i `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Bruk
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Multipliser koeffisienten med ti opphøgd til den negative skalaen for å få den faktiske verdien. `write_i128` tek imot ein ikkje-negativ skala, medan `write_coefficient` tek imot ein desimal heiltalsstreng med valfritt forteikn og òg støttar negativ skala. `Special::write` skriv ikkje-tal eller pluss- og minusuendeleg. Skrivinga blir lagd til den eksisterande bufferten, og dersom parameterane er ugyldige, blir det opphavlege innhaldet bevart.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` validerer heile datablokket og returnerer heiltalskoeffisienten og skalaen, ein nøyaktig desimaltekst eller ein spesialverdi. Den viste skalaen kan vere på høgst 16383, vekta er eit forteikna kort heiltal, og talet på grupper er eit ulteikna kort heiltal. Overflødige byte, ugyldige grupper og nullskilande siffer som overstig den viste presisjonen, fører til feil.
+@README.md/sl/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Binarno kodiranje in dekodiranje decimalnih števil
+Ynnt4wShn8XmB223yEocaA Pretvarjanje med binarno numerično obliko PostgreSQL in decimalnimi koeficienti. Berljiva polja se pišejo neposredno, predpone dolžine pa obdeluje klicatelj. Običajni celoštevilski koeficienti se neposredno združujejo v skupine na skladu; dekodiranje uporablja vhodne podatke, decimalne nize pa se ustvarijo le, če vrednost preseže obseg celih števil.
+d54OBAQ09ECSxNLy5MVdMg Ta paket obravnava tip `NUMERIC`. Datume, ure in intervale obdeluje [pg_temporal_wire](../../../pg_temporal_wire) v istem delovnem območju. Pretvarjanje podatkovnih tipov in preslikovanje napak protokola ostajata v `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Uporaba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Dejansko vrednost dobimo tako, da koeficient pomnožimo z deset na negativno potenco skaliranja. `write_i128` sprejme nenegativno skaliranje, `write_coefficient` pa decimalno celoštevilska besedila z neobveznim predznakom; podpira tudi negativno skaliranje. `Special::write` zapiše neštevilsko vrednost ali pozitivno oziroma negativno neskončnost. Pisanje se nadaljuje v obstoječem pomnilniškem polju; če so parametri neveljavni, se prvotna vsebina ohrani.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` preveri celoten podatkovni blok in vrne celoštevilski koeficient in skaliranje, natančno decimalno besedilo ali posebno vrednost. Prikazano skaliranje znaša največ 16383, utež je predznakovano kratko celo število, število skupin pa nepredznakovano kratko celo število. Odvečni bajti, neveljavne skupine in ničelne številke, ki presegajo prikazno natančnost, povzročijo napako.
+@README.md/mk/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Бинарно кодирање и декодирање на децимални броеви
+Ynnt4wShn8XmB223yEocaA Конвертирање меѓу бинарниот формат на броеви во PostgreSQL и децималните коефициенти. Се читаат и запишуваат само содржините на полињата, а префиксот за должината го обработува повикувачот. Често користените целобројни коефициенти директно се групираат на стекот; декодирањето го позајмува влезот, а децимален стринг се конструира само кога вредноста го надминува опсегот на целите броеви.
+d54OBAQ09ECSxNLy5MVdMg Овој пакет ги обработува `NUMERIC`. Датумите, времето и интервалите ги обработува [pg_temporal_wire](../../../pg_temporal_wire) од истата работна област. Конверзиите на типовите на базата и мапирањето на грешките од протоколот остануваат во `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Коефициентот се множи со десет на негативната степен на скалата за да се добие вистинската вредност. `write_i128` прифаќа неотрицателна скала, `write_coefficient` прифаќа децимален целоброен стринг со опционален знак плус или минус, а поддржува и негативна скала. `Special::write` запишува не-број или позитивна/негативна бесконечност. Запишувањето се додава на постоечкиот бафер; кога параметрите се неважечки, се задржува претходната содржина.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` ја проверува целата податочна секција и враќа целоброен коефициент и скала, прецизен децимален текст или специјална вредност. Скалата за прикажување е најмногу 16383, тежината е означен краток цел број, а бројот на групи е неозначен краток цел број. Дополнителните бајти, неважечките групи и ненултите цифри што ја надминуваат прикажаната прецизност ќе предизвикаат грешка.
+@README.md/kn/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # ದಶಮಾಂಕ ಸಂಖ್ಯೆಗಳ ದ್ವಿಮಾನ ಕೋಡಿಂಗ್ ಮತ್ತು ಡಿಕೋಡಿಂಗ್
+Ynnt4wShn8XmB223yEocaA PostgreSQL ನ ದ್ವಿಮಾನ ಸಂಖ್ಯಾತ್ಮಕ ಫಾರ್ಮ್ಯಾಟ್ ಮತ್ತು ದಶಮಾಂಕ ಗುಣಾಂಕಗಳ ನಡುವೆ ಪರಿವರ್ತನೆ. ಓದುವಿಕೆ-ಮಾತ್ರ ಫೀಲ್ಡ್‌ಗಳ ವಿಷಯವನ್ನು ಬರೆಯಿರಿ; ಉದ್ದದ ಪೂರ್ವಸೂಚಕವನ್ನು ಕರೆಯುವ ಪಕ್ಷವು ನಿರ್ವಹಿಸುತ್ತದೆ. ಸಾಮಾನ್ಯವಾಗಿ ಬಳಸುವ ಪೂರ್ಣಾಂಕ ಗುಣಾಂಕಗಳನ್ನು ನೇರವಾಗಿ ಸ್ಟ್ಯಾಕ್‌ನಲ್ಲಿ ಗುಂಪುಗೊಳಿಸಲಾಗುತ್ತದೆ; ಡಿಕೋಡಿಂಗ್ ಇನ್‌ಪುಟ್ ಅನ್ನು ಸಾಲವಾಗಿ ಬಳಸುತ್ತದೆ, ಪೂರ್ಣಾಂಕ ವ್ಯಾಪ್ತಿಯನ್ನು ಮೀರಿದಾಗ ಮಾತ್ರ ದಶಮಾಂಕ ಸ್ಟ್ರಿಂಗ್ ಅನ್ನು ರಚಿಸಲಾಗುತ್ತದೆ.
+d54OBAQ09ECSxNLy5MVdMg ಈ ಪ್ಯಾಕೇಜ್ `NUMERIC` ಅನ್ನು ನಿರ್ವಹಿಸುತ್ತದೆ. ದಿನಾಂಕ, ಸಮಯ ಮತ್ತು ಅಂತರಗಳನ್ನು ಅದೇ ಕಾರ್ಯಕ್ಷೇತ್ರದ [pg_temporal_wire](../../../pg_temporal_wire) ನಿರ್ವಹಿಸುತ್ತದೆ. ಡೇಟಾಬೇಸ್ ಪ್ರಕಾರ ಪರಿವರ್ತನೆ ಮತ್ತು ಪ್ರೋಟೋಕಾಲ್ ದೋಷಗಳ ಮ್ಯಾಪಿಂಗ್ ಅನ್ನು `db/pg/proto` ನಲ್ಲಿ ಬಿಡಲಾಗಿದೆ.
+mam74TXYfvXwZ8xNmyZa9A # ಬಳಕೆ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA ಗುಣಾಂಕವನ್ನು ಹತ್ತರ ಋಣ ಸ್ಕೇಲ್ ಘಾತದಿಂದ ಗುಣಿಸಿದಾಗ ವಾಸ್ತವ ಮೌಲ್ಯ ಸಿಗುತ್ತದೆ. `write_i128` ಋಣೇತರ ಸ್ಕೇಲ್ ಅನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ; `write_coefficient` ಐಚ್ಛಿಕ ಧನಾತ್ಮಕ ಅಥವಾ ಋಣಾತ್ಮಕ ಚಿಹ್ನೆಯಿರುವ ದಶಮಾಂಕ ಪೂರ್ಣಾಂಕ ಸ್ಟ್ರಿಂಗ್ ಅನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ ಮತ್ತು ಋಣ ಸ್ಕೇಲ್ ಅನ್ನೂ ಬೆಂಬಲಿಸುತ್ತದೆ. `Special::write` ಅಸಂಖ್ಯಾತ ಅಥವಾ ಧನಾತ್ಮಕ/ಋಣಾತ್ಮಕ ಅನಂತವನ್ನು ಬರೆಯುತ್ತದೆ. ಬರೆಯುವಿಕೆ ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಬಫರ್‌ಗೆ ಸೇರಿಸಲಾಗುತ್ತದೆ; ಅಸಮರ್ಪಕ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳಿದ್ದರೆ ಮೂಲ ವಿಷಯವನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತದೆ.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` ಸಂಪೂರ್ಣ ಡೇಟಾವನ್ನು ಪರಿಶೀಲಿಸಿ, ಪೂರ್ಣಾಂಕ ಗುಣಾಂಕ ಮತ್ತು ಸ್ಕೇಲ್, ನಿಖರವಾದ ದಶಮಾಂಕ ಪಠ್ಯ ಅಥವಾ ವಿಶೇಷ ಮೌಲ್ಯವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಪ್ರದರ್ಶನ ಸ್ಕೇಲ್ ಗರಿಷ್ಠ 16383 ಆಗಿದ್ದು, ಭಾರವು ಸೈನ್‌ಯುಕ್ತ ಶಾರ್ಟ್ ಪೂರ್ಣಾಂಕವಾಗಿರುತ್ತದೆ; ಗುಂಪುಗಳ ಸಂಖ್ಯೆಯು ಅಸೈನ್‌ಯುಕ್ತ ಶಾರ್ಟ್ ಪೂರ್ಣಾಂಕವಾಗಿರುತ್ತದೆ. ಹೆಚ್ಚುವರಿ ಬೈಟ್‌ಗಳು, ಅಕ್ರಮ ಗುಂಪುಗಳು ಮತ್ತು ಪ್ರದರ್ಶನ ನಿಖರತೆಯನ್ನು ಮೀರಿದ ಶೂನ್ಯವಲ್ಲದ ಅಂಕೆಗಳೆಲ್ಲವೂ ದೋಷವನ್ನು ಉಂಟುಮಾಡುತ್ತವೆ.
+@README.md/tt/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Унлы саннарны икеле кодлау һәм декодлау
+Ynnt4wShn8XmB223yEocaA PostgreSQLның икеле сан форматы белән унлы коэффициентлар арасында үзара күчерү. Язу өчен укыла торган кырларның эчтәлеген генә эшкәртә, озынлык префиксын чакыручы як җайлый. Еш кулланыла торган бөтен сан коэффициентлары турыдан-туры стекта төркемләнә, декодлау кереш мәгълүматларын үзләштерә, ә бөтен сан диапазоныннан чыккан очракта гына унлы юл төзелә.
+d54OBAQ09ECSxNLy5MVdMg Бу пакет `NUMERIC` төрен эшкәртә. Дата, вакыт һәм интерваллар шул ук эшче өлкәдәге [pg_temporal_wire](../../../pg_temporal_wire) ярдәмендә эшкәртелә. Базаның типларын үзгәртү һәм протокол хаталарын чагылдыру `db/pg/proto` өлкәсендә калдырыла.
+mam74TXYfvXwZ8xNmyZa9A # Куллану
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Коэффициентны унның тискәре масштаб дәрәҗәсенә тапкырлап, чын сан алына. `write_i128` тискәре булмаган масштабны кабул итә, ә `write_coefficient` теләсә нинди уңай яки тискәре тамгалы унлы бөтен сан юлын кабул итә һәм тискәре масштабны да хуплый. `Special::write` сан булмаган кыйммәтләрне яки уңай/тискәре чиксезлекләрне яза. Язу бар булган буферга өстәлә, параметрлар дөрес булмаса, элекке эчтәлек саклана.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` мәгълүматның бөтен өлешен тикшерә һәм бөтен сан коэффициентын, масштабны, төгәл унлы текстны яки махсус кыйммәтне кайтара. Күрсәтелә торган масштаб иң күбе 16383 була, авырлык тамгалы кыска бөтен сан рәвешендә, ә төркемнәр саны тамгасыз кыска бөтен сан рәвешендә бирелә. Артык байтлар, ярамас төркемнәр һәм күрсәтелә торган төгәллектән чыккан нульдән аерым цифрлар хата тудыра.
+@README.md/ne/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # दशमलव सङ्ख्याको बाइनरी एन्कोडिङ र डिकोडिङ
+Ynnt4wShn8XmB223yEocaA PostgreSQL को बाइनरी सङ्ख्यात्मक प्रारूप र दशमलव गुणाङ्कबीच रूपान्तरण गर्छ। केवल पढ्न–लेख्न क्षेत्रको सामग्री हेर्छ; लम्बाइ उपसर्ग कलकर्ताले सम्हाल्छ। सामान्य पूर्णाङ्क गुणाङ्क सिधै स्ट्याकमा समूहीकरण गरिन्छ; डिकोडिङले इनपुट उधारो लिन्छ र पूर्णाङ्क दायराभन्दा बाहिर जाँदा मात्र दशमलव स्ट्रिङ निर्माण गरिन्छ।
+d54OBAQ09ECSxNLy5MVdMg यो प्याकेजले `NUMERIC` सम्हाल्छ। मिति, समय र अन्तराल उसै कार्यक्षेत्रमा रहेको [pg_temporal_wire](../../../pg_temporal_wire) ले सम्हाल्छ। डेटाबेस प्रकार–रूपान्तरण र प्रोटोकल त्रुटि–म्यापिङ `db/pg/proto` मै रहिरहेका छन्।
+mam74TXYfvXwZ8xNmyZa9A # प्रयोग
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA गुणाङ्कलाई दशको ऋणात्मक स्केल घातले गुणा गर्दा वास्तविक मान आउँछ। `write_i128` ले गैर–ऋणात्मक स्केल स्वीकार्छ; `write_coefficient` ले वैकल्पिक धनात्मक/ऋणात्मक चिह्नसहितको दशमलव पूर्णाङ्क स्ट्रिङ स्वीकार्छ र ऋणात्मक स्केल समर्थन गर्छ। `Special::write` ले NaN वा धनात्मक/ऋणात्मक अनन्त लेख्छ। लेखन मौजूदा बफरमा थपिन्छ; अमान्य प्यारामिटर भएमा पुरानो सामग्री कायम रहन्छ।
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` ले सम्पूर्ण डेटा खण्ड जाँच गर्छ र पूर्णाङ्क गुणाङ्क र स्केल, सटीक दशमलव टेक्स्ट, वा विशेष मान फिर्ता दिन्छ। प्रदर्शन स्केल अधिकतम 16383 हुन्छ; भार चिह्नयुक्त छोटो पूर्णाङ्क हो, समूह सङ्ख्या चिह्नहीन छोटो पूर्णाङ्क हो। अतिरिक्त बाइट, अवैध समूह, र प्रदर्शन परिशुद्धताभन्दा बाहिरका शून्येतर अङ्कहरूले त्रुटि दिन्छन्।
+@README.md/eo/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Binara kodado kaj malkodado de decaj nombroj
+Ynnt4wShn8XmB223yEocaA Inter la binara nombra formato de PostgreSQL kaj decaj koeficientoj konverti. Oni legas kaj skribas nur la enhavon de kampoj; la longoprefikson traktas la vokanto. Oftajn entierajn koeficientojn oni rekte grupigas en la stako; malkodado pruntedonas la enigan buferon, kaj decan ĉenon oni konstruas nur kiam la valoro superas la entieran intervalon.
+d54OBAQ09ECSxNLy5MVdMg Ĉi tiu pakaĵo traktas `NUMERIC`. Datojn, horojn kaj daŭrojn traktas [pg_temporal_wire](../../../pg_temporal_wire) en la sama laborspaco. Konvertado de datumbazaj tipoj kaj mapado de protokoleraroj restas en `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Uzo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA La koeficiento multiplikita per 10 en la potencio −skalo donas la faktan valoron. `write_i128` akceptas nenegativan skalon; `write_coefficient` akceptas decan entieran ĉenon kun opcia signo (+ aŭ −), kaj ankaŭ subtenas negativan skalon. `Special::write` skribas nonombrajn valorojn aŭ pozitiva/negativa senfinecon. Skribado aldoniĝas al la ekzistanta bufero; se la parametroj estas malvalidaj, la originala enhavo restas netuŝita.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` kontrolas la tutan datumsegmenton kaj revenas entieran koeficienton kaj skalon, precizan frakcian tekston aŭ specialan valoron. La montrata skalo atingas maksimume 16383; la pezo estas signita mallonga entjero, kaj la nombro de grupoj estas nesignita mallonga entjero. Supraj bajtoj, malvalidaj grupoj kaj nenulaj ciferoj super la montrata precizeco ĉiuj kaŭzas eraron.
+@README.md/ml/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # പത്താം അടിസ്ഥാന സംഖ്യകളുടെ ബൈനറി എൻകോഡിങ്-ഡീകോഡിങ്
+Ynnt4wShn8XmB223yEocaA PostgreSQL-ന്റെ ബൈനറി സംഖ്യാ ഫോർമാറ്റും പത്താം അടിസ്ഥാന ഗുണാങ്കവും തമ്മിൽ പരിവർത്തനം ചെയ്യുന്നു. ഫീൽഡ് ഉള്ളടക്കം മാത്രം വായിച്ച് എഴുതുന്നു; ദൈർഘ്യ മുൻപ്രയോഗം വിളിക്കുന്ന ഭാഗം കൈകാര്യം ചെയ്യുന്നു. സാധാരണ പൂർണ്ണസംഖ്യാ ഗുണാങ്കങ്ങൾ സ്റ്റാക്കിൽ തന്നെ ഗ്രൂപ്പ് ചെയ്യുന്നു; ഡീകോഡിംഗ് ഇൻപുട്ട് ഉടാവാൻ ഉപയോഗിക്കുന്നു, പൂർണ്ണസംഖ്യാ പരിധിക്ക് പുറത്താകുമ്പോൾ മാത്രം പത്താം അടിസ്ഥാന സ്ട്രിങ് സൃഷ്ടിക്കുന്നു.
+d54OBAQ09ECSxNLy5MVdMg ഈ പാക്കേജ് `NUMERIC` കൈകാര്യം ചെയ്യുന്നു. തീയതി, സമയം, ഇടവേള എന്നിവ അതേ വർക്ക്‌സ്പേസിലെ [pg_temporal_wire](../../../pg_temporal_wire) കൈകാര്യം ചെയ്യുന്നു. ഡാറ്റാബേസ് ടൈപ്പ് പരിവർത്തനവും പ്രോട്ടോക്കോൾ പിശക് മാപ്പിങ്ങും `db/pg/proto`-യിൽ തന്നെ വിടുന്നു.
+mam74TXYfvXwZ8xNmyZa9A # ഉപയോഗരീതി
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA ഗുണാങ്കത്തെ പത്തിന്റെ ഋണ സ്കെയിൽ ഘാതം കൊണ്ട് ഗുണിച്ച് യഥാർഥ മൂല്യം ലഭിക്കുന്നു. `write_i128` ഋണേതര സ്കെയിൽ സ്വീകരിക്കുന്നു; `write_coefficient` ഐച്ഛിക പോസിറ്റീവ്/നെഗറ്റീവ് ചിഹ്നമുള്ള പത്താം അടിസ്ഥാന പൂർണ്ണസംഖ്യാ സ്ട്രിങ് സ്വീകരിക്കുന്നു, കൂടാതെ ഋണ സ്കെയിലും പിന്തുണയ്ക്കുന്നു. `Special::write` NaN-ഉം പോസിറ്റീവ്/നെഗറ്റീവ് അനന്തതയും എഴുതുന്നു. എഴുത്ത് നിലവിലുള്ള ബഫറിലേക്ക് ചേർക്കുന്നു; പരാമീറ്ററുകൾ അസാധുവായാൽ ആദ്യ ഉള്ളടക്കം പരിരക്ഷിക്കുന്നു.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` മുഴുവൻ ഡാറ്റയും പരിശോധിച്ച്, പൂർണ്ണസംഖ്യാ ഗുണാങ്കവും സ്കെയിലും, കൃത്യമായ ദശാംശ ടെക്സ്റ്റോ, സ്പെഷ്യൽ മൂല്യമോ തിരികെ നൽകുന്നു. പ്രദർശിപ്പിക്കാവുന്ന സ്കെയിൽ പരമാവധി 16383; ഭാരം സൈൻഡ് ഷോർട്ട് ഇന്റീജറും, ഗ്രൂപ്പുകളുടെ എണ്ണം അൺസൈൻഡ് ഷോർട്ട് ഇന്റീജറുമാണ്. അധിക ബൈറ്റുകളും, അസാധു ഗ്രൂപ്പുകളും, പ്രദർശന കൃത്യതയ്ക്ക് പുറത്തുള്ള ശൂന്യമല്ലാത്ത അക്കങ്ങളും എല്ലാം പിശക് ഉണ്ടാക്കുന്നു.
+@README.md/ky/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Ондук сандарды экилик форматта коддоо жана декоддоо
+Ynnt4wShn8XmB223yEocaA PostgreSQL'дин экилик сандык форматы менен ондук коэффициенттеринин ортосунда которуу жүргүзөт. Окуу-жазуу талааларынын мазмунун гана иштетет, узундук префиксин чакыруучу тарап иштетет. Кеңири колдонулган бүтүн сан коэффициенттери түздөн-түз стекте топторго бөлүнөт, декоддоо киргизүүнү карызга алат, ал эми бүтүн сан диапазонунан ашканда гана ондук сап түзүлөт.
+d54OBAQ09ECSxNLy5MVdMg Бул пакет `NUMERIC` түрүн иштетет. Дата, убакыт жана интервалдар ошол эле иштөө аймагындагы [pg_temporal_wire](../../../pg_temporal_wire) аркылуу иштетилет. Маалыматтар базасынын типтерин которуу жана протоколдогу каталарды маанилерге чагылдыруу `db/pg/proto` бөлүмүндө калтырылат.
+mam74TXYfvXwZ8xNmyZa9A # Колдонуу
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Коэффициентти ондун терс масштаб даражасына көбөйткөндө чыныгы сан алынат. `write_i128` терс эмес масштабды кабыл алат, ал эми `write_coefficient` тандоо боюнча оң же терс белгиси бар ондук бүтүн сан сабын кабыл алат жана терс масштабды да колдойт. `Special::write` сан эмес маанини же оң/терс чексиздикти жазат. Жазуу бар болгон буферге кошулат, параметрлер жараксыз болсо баштапкы мазмун сакталат.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` маалыматтын бүтүн бөлүгүн текшерип, бүтүн сан коэффициентин жана масштабды, так ондук текстти же атайын маанини кайтарат. Көрсөтүү масштабы эң көп дегенде 16383 болот, салмагы белгилүү кыска бүтүн сан түрүндө, ал эми топтомдордун саны белгисиз кыска бүтүн сан түрүндө берилет. Өтүк байттар, жараксыз топтомдор жана көрсөтүлүү тактыгынан ашкан нөлдөн айырмалуу цифралар катаны пайда кылат.
+@README.md/ku/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Kodkirin û dekodkirina hejmarên onçî
+Ynnt4wShn8XmB223yEocaA Di navbera formata hejmarî ya bînarî ya PostgreSQL û koefîsyentên onçî de veguherandinê pêk tîne. Tenê naveroka qadê dixwîne û dinivîse; prefîksa dirêjahiyê ji aliyê bangker ve tê rêvebirin. Koefîsyentên hejmarên tam ên berbelav rasterast li ser stakê tên komkirin; dekodkirin ji têketinê deyn digire û tenê dema ku ji sînorên hejmarên tam derbas dibe, rêzika onçî tê avakirin.
+d54OBAQ09ECSxNLy5MVdMg Ev pakêt `NUMERIC`ê diparêze. Dîrok, dem û navber ji aliyê [pg_temporal_wire](../../../pg_temporal_wire) ve di heman qada xebatê de tên hilgirtin. Veguherandina cureyên daneyan û nexşandina xeletiyên protokolan li `db/pg/proto`ê dimînin.
+mam74TXYfvXwZ8xNmyZa9A # Bikaranîn
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koefîsyent bi hêza neyînî ya bingeha dehê tê zêdekirin da ku nirxa rastîn bide. `write_i128` skaleyên ne-negatîf qebûl dike; `write_coefficient` rêzika hejmareke tam a onçî bi nîşana erênî an neyînî ya vebijarkî qebûl dike û skaleya neyînî jî piştgirî dike. `Special::write` nirxên ne-hejmarî an bêdawîyên erênî û neyînî dinivîse. Nivîsandin li ser bafereke heyî tê zêdekirin; dema ku parametre nebaş bin, naveroka berê tê parastin.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` tevahiya daneyan kontrol dike û koefîsyenta hejmareke tam û skale, nivîsa rastîn a onçî an nirxên taybet vedigere. Skaleya nîşandayî herî zêde 16383 e; giranî wekî hejmareke kurt a bi nîşan tê hilanîn û hejmara koman wekî hejmareke kurt a bê nîşan tê hilanîn. Byteyên zêde, komên neqanûnî û hejmarên ne-sifir ên ku ji hûrbîna nîşandayî derbas dibin, hemû xeletiyê çêdikin.
+@README.md/as/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # দশমিক সংখ্যাৰ বাইনাৰী এনকোডিং আৰু ডিকোডিং
+Ynnt4wShn8XmB223yEocaA PostgreSQL-ৰ বাইনাৰী সংখ্যাগত ফৰ্মেট আৰু দশমিক গুণাংকৰ মাজত ৰূপান্তৰ কৰে। কেৱল ফিল্ডৰ বিষয়বস্তু পঢ়া আৰু লিখা হয়; দৈৰ্ঘ্য প্ৰিফিক্স কল কৰা পক্ষই পৰিচালনা কৰে। সাধাৰণতে ব্যৱহৃত পূৰ্ণসংখ্যা গুণাংকসমূহ সিধাই ষ্টেকত গ্ৰুপ কৰা হয়; ডিকোডিংত ইনপুট ধাৰ কৰা হয় আৰু পূৰ্ণসংখ্যাৰ পৰিসৰ অতিক্ৰম কৰিলেহে দশমিক ষ্ট্ৰিং নিৰ্মাণ কৰা হয়।
+d54OBAQ09ECSxNLy5MVdMg এই পেকেজে `NUMERIC` পৰিচালনা কৰে। তাৰিখ, সময় আৰু অন্তৰাল একে কাৰ্যক্ষেত্ৰৰ [pg_temporal_wire](../../../pg_temporal_wire)-এ পৰিচালনা কৰে। ডেটাবেছ টাইপ ৰূপান্তৰ আৰু প্ৰ’ট’কল ত্ৰুটিৰ মেপিং `db/pg/proto`-ত ৰখা হয়।
+mam74TXYfvXwZ8xNmyZa9A # ব্যৱহাৰ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA গুণাংকক দশৰ ঋণাত্মক স্কেল ঘাতেৰে গুণ কৰিলে প্ৰকৃত মান পোৱা যায়। `write_i128`-এ অ-ঋণাত্মক স্কেল গ্ৰহণ কৰে; `write_coefficient`-এ বৈকল্পিক ধনাত্মক বা ঋণাত্মক চিহ্নযুক্ত দশমিক পূৰ্ণসংখ্যাৰ ষ্ট্ৰিং গ্ৰহণ কৰে আৰু ঋণাত্মক স্কেলো সমৰ্থন কৰে। `Special::write`-এ অসংখ্যা বা ধনাত্মক/ঋণাত্মক অসীম লিখে। লেখাৰ কাৰ্যকলাপ বৰ্তমান বাফাৰত যোগ হয়; পাৰামিটৰ অৱৈধ হ’লে মূল বিষয়বস্তু অক্ষুণ্ণ ৰখা হয়।
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode`-এ সম্পূৰ্ণ ডেটা অংশটো যাচাই কৰি পূৰ্ণসংখ্যা গুণাংক আৰু স্কেল, নিৰ্ভুল দশমিক টেক্সট বা বিশেষ মান ঘূৰাই দিয়ে। প্ৰদৰ্শন স্কেল সৰ্বাধিক 16383; ওজন সংকেতযুক্ত শ্বৰ্ট ইণ্টিজাৰ হিচাপে আৰু গ্ৰুপৰ সংখ্যা সংকেতবিহীন শ্বৰ্ট ইণ্টিজাৰ হিচাপে থাকে। অতিৰিক্ত বাইট, অবৈধ গ্ৰুপ আৰু প্ৰদৰ্শনৰ প্ৰিসিজনৰ বাহিৰৰ অ-শূন্য অংক—সকলোৱে ত্ৰুটি দিয়ে।
+@README.md/tg/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Кодировка ва декодировкаи ададҳои даҳӣ дар шакли дуӣ
+Ynnt4wShn8XmB223yEocaA Дар байни формати дуии ададии PostgreSQL ва коэффисиентҳои даҳӣ табдил медиҳад. Танҳо муҳтавои майдонро мехонад ва менависад; префикси дарозӣ аз ҷониби тарафи даъваткунанда коркард мешавад. Коэффисиентҳои ададии маъмулӣ мустақиман дар стек гурӯҳбандӣ мешаванд, декодкунӣ аз вуруд қарз мегирад ва танҳо ҳангоми аз доираи ададӣ берун рафтан сатри даҳӣ сохта мешавад.
+d54OBAQ09ECSxNLy5MVdMg Ин баста `NUMERIC`-ро коркард мекунад. Таърих, вақт ва фосилаҳо аз ҷониби [pg_temporal_wire](../../../pg_temporal_wire) дар ҳамон фазои корӣ коркард мешаванд. Табдили навъҳои пойгоҳи додаҳо ва инъикоси хатоҳои протокол дар `db/pg/proto` боқӣ мемонад.
+mam74TXYfvXwZ8xNmyZa9A # Тарзи истифода
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Бо зарб кардани коэффисиент ба дараҷаи манфии даҳӣ арзиши воқеӣ ба даст меояд. `write_i128` дараҷаи ғайриманфиро қабул мекунад, `write_coefficient` сатри ададии даҳиро бо аломати ихтиёрии мусбат ё манфӣ қабул мекунад ва дараҷаи манфиро низ дастгирӣ менамояд. `Special::write` қиматҳои ғайриададӣ ё беандозагии мусбат ва манфиро менависад. Навиштан ба буфери мавҷуда илова мешавад; ҳангоми нодуруст будани параметрҳо муҳтавои аслӣ нигоҳ дошта мешавад.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` тамоми маълумотро санҷида, коэффисиенти ададӣ ва дараҷа, матни дақиқи камомадӣ ё қимати махсусро бармегардонад. Дараҷаи намоишӣ на бештар аз 16383 аст, вазн ҳамчун адади кӯтоҳи аломатдор ва шумораи гурӯҳҳо ҳамчун адади кӯтоҳи ғайриманфӣ нигоҳ дошта мешаванд. Байтҳои иловагӣ, гурӯҳҳои ғайриқонунӣ ва рақамҳои ғайрисифрӣ, ки аз дақиқии намоишӣ зиёданд, хато ба вуҷуд меоранд.
+@README.md/ug/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # ئونلۇق ساننىڭ ئىككىلىك كودلاش ۋە كوددىن چىقىرىشى
+Ynnt4wShn8XmB223yEocaA PostgreSQL نىڭ ئىككىلىك سان شەكلى بىلەن ئونلۇق كوئېففىتسېنت ئوتتۇرىسىدا ئۆزگەرتىش. پەقەت مەيدان مەزمۇنىنى ئوقۇش ۋە يېزىش، ئۇزۇنلۇق ئالدىنقى قوشۇمچىسىنى چاقىرغۇچى تەرەپ بىر تەرەپ قىلىدۇ. دائىم ئىشلىتىلىدىغان پۈتۈن سان كوئېففىتسېنتلىرى بىۋاسىتە يىغىندا گۇرۇپپىلىنىدۇ، كوددىن چىقىرىشتا كىرگۈزۈلمىدىن پايدىلىنىلىدۇ، پۈتۈن سان دائىرىسىدىن ئېشىپ كەتكەندىلا ئونلۇق سىزىقچە قۇرۇلىدۇ.
+d54OBAQ09ECSxNLy5MVdMg بۇ بوغچا `NUMERIC` نى بىر تەرەپ قىلىدۇ. چېسلا، ۋاقىت ۋە ئارىلىقنى ئوخشاش خىزمەت رايونىدىكى [pg_temporal_wire](../../../pg_temporal_wire) بىر تەرەپ قىلىدۇ. سانلىق مەلۇمات تىپىنى ئۆزگەرتىش ۋە پروتوكول خاتالىقلىرىنى ماسلاشتۇرۇش `db/pg/proto` دا قالدۇرۇلىدۇ.
+mam74TXYfvXwZ8xNmyZa9A # ئىشلىتىش ئۇسۇلى
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA كوئېففىتسېنتنى ئوننىڭ مەنپىي دەرىجىسى كۈچىگە كۆپەيتكەندە ئەمەلىي سان قىممىتى ھاسىل بولىدۇ. `write_i128` مەنپىي بولمىغان دەرىجىنى قوبۇل قىلىدۇ، `write_coefficient` ئىختىيارىي مۇسبەت-مەنپىي بەلگىلىك ئونلۇق پۈتۈن سان سىزىقچىسىنى قوبۇل قىلىدۇ، مەنپىي دەرىجىنىمۇ قوللايدۇ. `Special::write` سان ئەمەس ياكى مۇسبەت-مەنپىي چەكسىزلىكنى يازىدۇ. يېزىش مەۋجۇت بۇفېرغا قوشۇلىدۇ، پارامېتىر ئىناۋەتسىز بولغاندا ئەسلى مەزمۇن ساقلىنىدۇ.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` پۈتكۈل سانلىق مەلۇماتنى تەكشۈرۈپ، پۈتۈن سان كوئېففىتسېنتى ۋە دەرىجىسى، ئېنىق ئونلۇق سان تېكىستى ياكى ئالاھىدە قىممەتنى قايتۇرىدۇ. كۆرسىتىلىدىغان دەرىجە ئەڭ كۆپ بولغاندا 16383، ئېغىرلىق بەلگىلىك قىسقا پۈتۈن سان، گۇرۇپپا سانى بەلگىسىز قىسقا پۈتۈن سان بولىدۇ. ئارتۇق بايت، قانۇنسىز گۇرۇپپا ۋە كۆرسىتىش ئېنىقلىقىدىن ئېشىپ كەتكەن نۆل بولمىغان رەقەملەرنىڭ ھەممىسى خاتالىق بېرىدۇ.
+@README.md/mn/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Аравтын тоог хоёртын кодоор кодлох, тайлах
+Ynnt4wShn8XmB223yEocaA PostgreSQL-ийн хоёртын тооны формат болон аравтын коэффициентийн хооронд хөрвүүлнэ. Зөвхөн талбарын агуулгыг уншиж, бичнэ; уртын угтварыг дуудагч тал хариуцна. Түгээмэл бүхэл тооны коэффициентүүдийг стек дээр шууд бүлэглэнэ, тайлалт нь оролтыг зээлнэ, зөвхөн бүхэл тооны хүрээнээс хэтэрсэн үед л аравтын мөр үүсгэнэ.
+d54OBAQ09ECSxNLy5MVdMg Энэ багц `NUMERIC`-ийг боловсруулна. Огноо, цаг хугацаа болон интервалыг ижил ажлын талбар дахь [pg_temporal_wire](../../../pg_temporal_wire) боловсруулна. Өгөгдлийн сангийн төрлийн хөрвүүлэлт болон протоколын алдааны буулгалтыг `db/pg/proto`-д үлдээнэ.
+mam74TXYfvXwZ8xNmyZa9A # Хэрэглэл
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Коэффициентийг аравын сөрөг масштабын зэрэгт үржүүлбэл бодит утга гарна. `write_i128` нь сөрөг бус масштабыг хүлээн авна, `write_coefficient` нь сонголтоор эерэг/сөрөг тэмдэгтэй аравтын бүхэл тооны мөрийг хүлээн авч, сөрөг масштабыг ч дэмжинэ. `Special::write` нь тоо бус утга эсвэл эерэг/сөрөг хязгааргүйг бичнэ. Бичилт нь одоо байгаа буферт нэмэгдэнэ, параметрүүд хүчингүй үед анхны агуулгыг хадгална.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` нь бүх өгөгдлийг шалгаж, бүхэл тооны коэффициент болон масштаб, нарийн аравтын текст эсвэл тусгай утгыг буцаана. Харуулах масштаб нь хамгийн ихдээ 16383, жин нь тэмдэгтэй богино бүхэл тоо, бүлгийн тоо нь тэмдэггүй богино бүхэл тоо байна. Илүүдэл байт, хууль бус бүлэг болон харуулах нарийвчлалаас хэтэрсэн тэгээс ялгаатай цифрүүд бүгд алдаа гаргана.
+@README.md/lv/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Decimālo skaitļu binārā kodēšana un dekodēšana
+Ynnt4wShn8XmB223yEocaA Konvertē starp PostgreSQL bināro skaitļu formātu un decimālo koeficientu. Tiek lasīts un rakstīts tikai lauka saturs, garuma prefiksu apstrādā izsaucējs. Biežāk lietotie veselo skaitļu koeficienti tiek grupēti tieši stekā, dekodēšana aizņemas ievadi, un decimālā virkne tiek konstruēta tikai tad, kad vērtība pārsniedz veselo skaitļu diapazonu.
+d54OBAQ09ECSxNLy5MVdMg Šī pakotne apstrādā `NUMERIC`. Datumu, laiku un intervālus apstrādā tās pašas darbvietas [pg_temporal_wire](../../../pg_temporal_wire). Datubāzes tipu konversija un protokola kļūdu kartēšana paliek `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Lietošana
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Koeficientu reizinot ar desmit negatīvo skalas pakāpi, iegūst faktisko vērtību. `write_i128` pieņem nenegatīvu skalu, `write_coefficient` pieņem decimālu vesela skaitļa virkni ar neobligātu plusa vai mīnusa zīmi un atbalsta arī negatīvu skalu. `Special::write` ieraksta NaN vai plus/mīnus bezgalību. Ierakstīšana tiek pievienota esošajam buferim; ja parametri nav derīgi, sākotnējais saturs tiek saglabāts.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` pārbauda visus datus un atgriež veselo skaitļu koeficientu un skalu, precīzu decimālo tekstu vai īpašo vērtību. Attēlojamā skala ir ne vairāk kā 16383, svars ir parakstīts īsais veselais skaitlis, bet grupu skaits — neparakstīts īsais veselais skaitlis. Lieki baiti, nederīgas grupas un cipari, kas nav nulle un pārsniedz attēlojamo precizitāti, rada kļūdu.
+@README.md/hy/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Կէտային թիւերու երկուական կոդաւորում եւ ապակոդաւորում
+Ynnt4wShn8XmB223yEocaA Կատարում է փոխակերպում PostgreSQL-ի երկուական թուային ձեւաչափի եւ կէտային գործակիցներու միջեւ։ Կը կարդայ եւ կը գրէ միայն դաշտերու բովանդակութիւնը, իսկ երկարութեան նախածանցը կը մշակուի կանչող կողմին կողմէ։ Սովորական ամբողջաթիւ գործակիցները կը խմբաւորուին անմիջապէս կոյսային յիշողութեան մէջ, իսկ ապակոդաւորումը կը օգտագործէ մուտքային տուեալները։ Կէտային տող կը կառուցուի միայն այն պարագային, երբ թիւը դուրս կ՚ելլէ ամբողջաթիւերու տիրոյթէն։
+d54OBAQ09ECSxNLy5MVdMg Այս փաթեթը կը մշակէ `NUMERIC`-ը։ Ամսաթիւերը, ժամանակները եւ միջակայքերը կը մշակուին նոյն աշխատանքային տարածքի [pg_temporal_wire](../../../pg_temporal_wire)-ի կողմէ։ Գանձատան տիպերու փոխակերպումը եւ արձանագրութեան սխալներու արտապատկերումը կը թողուին `db/pg/proto`-ին։
+mam74TXYfvXwZ8xNmyZa9A # Օգտագործում
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Գործակիցը բազմապատկելով տասի բացասական սկալայի աստիճանով՝ կը ստացուի իրական արժէքը։ `write_i128`-ը կ՚ընդունի ոչ-բացասական սկալա, իսկ `write_coefficient`-ը՝ տասական ամբողջաթիւի տող՝ ընտրովի դրական կամ բացասական նշանով, եւ կ՚աջակցի նաեւ բացասական սկալային։ `Special::write`-ը կը գրէ ոչ-թուային արժէք կամ դրական կամ բացասական անվերջութիւն։ Գրումը կ՚աւելցուի գոյութիւն ունեցող բաֆերին, իսկ անվաւեր պարամետրերու պարագային բաֆերի նախկին բովանդակութիւնը կը պահպանուի։
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode`-ը կը ստուգէ տուեալներու ամբողջական հատուածը եւ կը վերադարձնէ ամբողջաթիւ գործակիցն ու սկալան, ճշգրիտ տասական տեքստը կամ յատուկ արժէքը։ Ցուցադրուող սկալան կրնայ առաւելագոյնը ըլլալ 16383, կշիռը՝ նշանով կարճ ամբողջաթիւ, իսկ խմբերու քանակը՝ առանց նշանի կարճ ամբողջաթիւ։ Աւելորդ բայթերը, անօրինական խմբերը եւ ցուցադրման ճշգրտութենէն դուրս ոչ-զրոյական թիւերը կը յանգին սխալի։
+@README.md/en/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Binary Encoding and Decoding of Decimal Numbers
+Ynnt4wShn8XmB223yEocaA Converts between PostgreSQL's binary numeric format and decimal coefficients. Only the field contents are read or written; the length prefix is handled by the caller. Common integer coefficients are grouped directly on the stack; decoding borrows from the input, and a decimal string is constructed only when the value exceeds the integer range.
+d54OBAQ09ECSxNLy5MVdMg This package handles `NUMERIC`. Dates, times, and intervals are handled by [pg_temporal_wire](../../../pg_temporal_wire) in the same workspace. Database type conversions and protocol error mappings remain in `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA The actual value is obtained by multiplying the coefficient by ten raised to the negative of the scale. `write_i128` accepts a non-negative scale; `write_coefficient` accepts a decimal integer string with an optional sign and also supports negative scales. `Special::write` writes NaN or positive/negative infinity. Writes are appended to the existing buffer, and the original content is preserved when parameters are invalid.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` validates the entire data segment and returns the integer coefficient and scale, the exact decimal text, or a special value. The display scale is at most 16383; the weight is a signed short integer, and the group count is an unsigned short integer. Extra bytes, invalid groups, and non-zero digits beyond the display precision all produce an error.
+@README.md/lo/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # ການເຂົ້າລະຫັດ ແລະ ການຖອດລະຫັດຈຳນວນຖານສິບເປັນຖານສອງ
+Ynnt4wShn8XmB223yEocaA ປ່ຽນແປງລະຫວ່າງຮູບແບບຈຳນວນແບບໄບນາຣີຂອງ PostgreSQL ແລະ ສຳປະສິດຖານສິບ. ອ່ານ-ຂຽນແຕ່ເນື້ອໃນຟີລ໌, ສ່ວນຄ່າຄວາມຍາວໂດຍປ່ານໃຫ້ຝ່າຍທີ່ເອີ້ນໃຊ້ຈັດການ. ສຳປະສິດຈຳນວນເຕັມທີ່ໃຊ້ເລື້ອຍໆຈະຖືກຈັດກຸ່ມໄວ້ເທິງສະແຕັກໂດຍກົງ, ການຖອດລະຫັດຈະໃຊ້ຂໍ້ມູນອິນພຸດ, ແລະ ຈະສ້າງສາຍຕົວເລກຖານສິບກໍຕໍ່ເມື່ອຄ່າຢູ່ນອກຂອບເຂດຈຳນວນເຕັມເທົ່ານັ້ນ.
+d54OBAQ09ECSxNLy5MVdMg ແປັກແກ້ນນີ້ຈັດການກັບ `NUMERIC`. ວັນທີ, ເວລາ ແລະ ໄລຍະເວລາຈະຖືກຈັດການໂດຍ [pg_temporal_wire](../../../pg_temporal_wire) ໃນເວີກສະເປດດຽວກັນ. ການປ່ຽນປະເພດຂໍ້ມູນຂອງຖານຂໍ້ມູນ ແລະ ການແປງຂໍ້ຜິດພາດຂອງໂປຣໂຕຄອນຈະຖືກເກັບໄວ້ໃນ `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # ວິທີໃຊ້ງານ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA ນຳສຳປະສິດຄູນດ້ວຍສິບກຳລັງລົບຂອງຄ່າສະເກລ ເພື່ອໃຫ້ໄດ້ຄ່າຈິງ. `write_i128` ຮັບຄ່າສະເກລທີ່ບໍ່ເປັນລົບ, `write_coefficient` ຮັບສາຍຕົວເລກຈຳນວນເຕັມຖານສິບທີ່ອາດມີເຄື່ອງໝາຍບວກຫຼືລົບ, ແລະ ຍັງສະໜັບສະໜູນຄ່າສະເກລລົບ. `Special::write` ຈະຂຽນຄ່າ NaN ຫຼື ຄ່າອະນັນບວກ/ລົບ. ການຂຽນຈະເພີ່ມເຂົ້າໄປໃນບັບເຟີທີ່ມີຢູ່ແລ້ວ, ແລະ ຖ້າພາລາມິເຕີບໍ່ຖືກຕ້ອງ ເນື້ອໃນເດີມຈະຖືກເກັບໄວ້.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` ຈະກວດສອບຂໍ້ມູນທັງໝົດ, ແລະ ສົ່ງຄືນສຳປະສິດຈຳນວນເຕັມ ແລະ ຄ່າສະເກລ, ຂໍ້ຄວາມທົດສະນິຍົມທີ່ແມ່ນຍຳ ຫຼື ຄ່າພິເສດ. ຄ່າສະເກລທີ່ສະແດງຈະມີຄ່າສູງສຸດ 16383, ນ້ຳໜັກເປັນຈຳນວນເຕັມສັ້ນທີ່ມີເຄື່ອງໝາຍ, ແລະ ຈຳນວນກຸ່ມເປັນຈຳນວນເຕັມສັ້ນທີ່ບໍ່ມີເຄື່ອງໝາຍ. ໄບຕ໌ສ່ວນເກີນ, ກຸ່ມທີ່ບໍ່ຖືກຕ້ອງ ແລະ ຕົວເລກທີ່ບໍ່ແມ່ນສູນທີ່ຢູ່ນອກຄວາມລະອຽດທີ່ສະແດງໄດ້ຈະເຮັດໃຫ້ເກີດຂໍ້ຜິດພາດ.
+@README.md/ka/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # ათობითი რიცხვების ბინარული კოდირება და დეკოდირება
+Ynnt4wShn8XmB223yEocaA PostgreSQL-ის ბინარული რიცხვითი ფორმატსა და ათობით კოეფიციენტებს შორის გარდაქმნა. მხოლოდ ველების შინაარსის მიკითხვა და ჩაწერა, სიგრძის პრეფიქსს გამომძახებელი ამუშავებს. ჩვეულებრივი მთელი რიცხვითი კოეფიციენტები პირდაპირ სტეკზე ჯგუფდება, დეკოდირება შეყვანას იყენებს, ათობითი სტრიქონი მხოლოდ მაშინ იქმნება, როცა მთელი რიცხვის დიაპაზონს სცდება.
+d54OBAQ09ECSxNLy5MVdMg ეს პაკეტი `NUMERIC`-ს ამუშავებს. თარიღს, დროსა და ინტერვალს იმავე სამუშაო სივრცის [pg_temporal_wire](../../../pg_temporal_wire) ამუშავებს. მონაცემთა ბაზის ტიპების გარდაქმნა და პროტოკოლის შეცდომების დამუშავება `db/pg/proto`-ში რჩება.
+mam74TXYfvXwZ8xNmyZa9A # გამოყენება
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA კოეფიციენტის ათის უარყოფითი სკალის ხარისხზე გამრავლებით მიიღება ფაქტობრივი მნიშვნელობა. `write_i128` იღებს არაუარყოფით სკალას, `write_coefficient` იღებს ათობით მთელი რიცხვის სტრიქონს არჩევითი პოზიტიური ან ნეგატიური ნიშნით, ასევე მხარს უჭერს უარყოფით სკალას. `Special::write` წერს არარიცხვს ან პოზიტიურ/ნეგატიურ უსასრულობას. წერა არსებულ ბუფერს ემატება; არამართებული პარამეტრებისას თავდაპირველი შინაარსი რჩება.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` ამოწმებს მთელ მონაცემთა სეგმენტს და აბრუნებს მთელ კოეფიციენტსა და სკალას, ზუსტ ათობით ტექსტს ან სპეციალურ მნიშვნელობას. საჩვენებელი სკალა მაქსიმუმ 16383-ია, წონა არის ნიშნიანი მოკლე მთელი რიცხვი, ჯგუფების რაოდენობა კი არანიშნიანი მოკლე მთელი რიცხვი. ზედმეტი ბაიტები, არაკანონიერი ჯგუფები და საჩვენებელი სიზუსტის მიღმა არსებული არანულოვანი ციფრები შეცდომას გამოიწვევს.
+@README.md/ckb/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # کۆدکردن و کۆدشکاندنەوەی ژمارە دەسییەکان بە شێوەی باینری
+Ynnt4wShn8XmB223yEocaA لە نێوان فۆرماتی باینریی ژمارەکانی PostgreSQL و کۆفیشێنتی دەسییدا گۆڕانکاری ئەنجام دەدات. تەنها ناوەڕۆکی مەیدانەکان دەخوێنرێتەوە و دەنووسرێتەوە؛ پێشەکیی درێژی لەلایەن بانگکەرەوە بەڕێوە دەبرێت. کۆفیشێنتە تەواوژمارە باوەکان ڕاستەوخۆ لەسەر ستەک کۆمەڵە دەکرێن؛ کۆدشکاندنەوە داتای هاتوو بە قەرز وەردەگرێت و تەنها کاتێک زنجیرەی دەسی دروست دەکات کە ژمارەکە لە مەودای تەواوژمارەکان دەرچێت.
+d54OBAQ09ECSxNLy5MVdMg ئەم پاکێجە `NUMERIC` بەڕێوە دەبات. بەروار، کات و ماوەکان لەلایەن [pg_temporal_wire](../../../pg_temporal_wire) لە هەمان بوارەی کاردا بەڕێوە دەبرێن. گۆڕینی جۆرەکانی داتابەیس و نەخشکردنی هەڵەکانی پرۆتۆکۆل لە `db/pg/proto` بەجێ دەهێڵرێن.
+mam74TXYfvXwZ8xNmyZa9A # شێوازی بەکارهێنان
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA کۆفیشێنت بە دەهە بۆ توانی نەرێنیی پێوانە لێک دەدرێت تا بەهای ڕاستەقینە بەدەست بێت. `write_i128` پێوانەی نەرێنی‌نەبوو وەردەگرێت، `write_coefficient` زنجیرەیەکی ژمارە تەواوی دەسی بە نیشانەی هەڵبژاردراوی پۆزەتیڤ یان نەرێتی وەردەگرێت و هەروەها پێوانەی نەرێتی پشتگیری دەکات. `Special::write` نەژمارە (NaN) یان بێکۆتایی پۆزەتیڤ یان نەرێتی دەنووسێت. نووسینەکان زیاد بە بفری کە هەڵدەستێت دەکرێن؛ ئەگەر پارامەتەرەکان نادروست بن، ناوەڕۆکی پێشوو هەر بەجێ دەمێنێتەوە.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` هەموو داتاکە دەپشکنێت و کۆفیشێنتی تەواوژمارە و پێوانە، دەقی وردی ژمارەکانی دوای خاڵ، یان بەهای تایبەت دەگەڕێنێتەوە. پێوانەی پیشاندراو زۆرترین 16383ە، کێش بە تەواوژمارەی کورتی نیشانەدارە و ژمارەی گرووپەکان بە تەواوژمارەی کورتی بێ‌نیشانەیە. هەر بایتێکی زیادە، گرووپێکی نادروست، یان ژمارەیەکی ناسفری دەرەوەی وردیی پیشاندراو هەڵە دروست دەکات.
+@README.md/si/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # දශම සංඛ්‍යාවල ද්විමය කේතනය සහ අකේතනය
+Ynnt4wShn8XmB223yEocaA PostgreSQL හි ද්විමය සංඛ්‍යාත්මක ආකෘතිය සහ දශම සංගුණක අතර පරිවර්තනය කරයි. ක්ෂේත්‍ර අන්තර්ගතය පමණක් කියවනු ලබන අතර ලියනු ලැබේ; දිග පූර්වප්‍රකාශකය කැඳවුම්කරු විසින් හසුරුවනු ලැබේ. සාමාන්‍ය පූර්ණ සංඛ්‍යා සංගුණක සෘජුවම තට්ටුවේ කණ්ඩායම් කරනු ලැබේ; අකේතනය ආදානය ණයට ගනී, පූර්ණ සංඛ්‍යා පරාසය ඉක්මවන විට පමණක් දශම අකුරු පෙළක් ගොඩනඟනු ලැබේ.
+d54OBAQ09ECSxNLy5MVdMg මෙම පැකේජය `NUMERIC` හසුරුවයි. දිනය, වේලාව සහ පරතරය එම වැඩ අවකාශයේම [pg_temporal_wire](../../../pg_temporal_wire) විසින් හසුරුවනු ලැබේ. දත්ත සමුදාය වර්ග පරිවර්තනය සහ ප්‍රොටෝකෝල දෝෂ සිතියම්කරණය `db/pg/proto` තුළ ඉතිරි වේ.
+mam74TXYfvXwZ8xNmyZa9A # භාවිතය
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA සංගුණකය දහයේ සෘණ පරිමාණ බලයෙන් ගුණ කිරීමෙන් සැබෑ අගය ලැබේ. `write_i128` සෘණ නොවන පරිමාණයක් පිළිගනී; `write_coefficient` විකල්ප ධන හෝ සෘණ ලකුණක් සහිත දශම පූර්ණ සංඛ්‍යා අකුරු පෙළක් පිළිගන්නා අතර සෘණ පරිමාණයට ද සහාය දක්වයි. `Special::write` අසංඛ්‍යාත්මක අගය හෝ ධන/සෘණ අනන්තය ලියයි. ලිවීම් පවතින බෆරයට එක් කරනු ලබන අතර, පරාමිතීන් අවලංගු වූ විට මුල් අන්තර්ගතය රඳවා ගනී.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` සම්පූර්ණ දත්ත කොටස පරීක්ෂා කර, පූර්ණ සංඛ්‍යා සංගුණකය සහ පරිමාණය, නිරවද්‍ය දශම අකුරු පෙළක් හෝ විශේෂ අගයක් ආපසු ලබා දෙයි. දර්ශනය කළ හැකි පරිමාණය උපරිම 16383 වන අතර, බර ලකුණ සහිත කෙටි පූර්ණ සංඛ්‍යාවක් ද, කණ්ඩායම් සංඛ්‍යාව ලකුණ රහිත කෙටි පූර්ණ සංඛ්‍යාවක් ද වේ. අතිරික්ත බයිට, අවලංගු කණ්ඩායම් සහ දර්ශන නිරවද්‍යතාව ඉක්මවන ශුන්‍ය නොවන සංඛ්‍යා සියල්ල දෝෂ ලෙස වාර්තා කරයි.
+@README.md/or/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # ଦଶମିକ ସଂଖ୍ୟାର ବାଇନାରୀ ଏନ୍‌କୋଡିଂ ଓ ଡିକୋଡିଂ
+Ynnt4wShn8XmB223yEocaA PostgreSQLର ବାଇନାରୀ ସଂଖ୍ୟାଗତ ଫର୍ମାଟ୍ ଓ ଦଶମିକ ଗୁଣାଙ୍କ ମଧ୍ୟରେ ରୂପାନ୍ତରଣ କରେ। କେବଳ ଲେଖନୀୟ ଫିଲ୍ଡର ବିଷୟବସ୍ତୁ ଲେଖାଯାଏ; ଦୈର୍ଘ୍ୟ ପ୍ରିଫିକ୍ସକୁ କଲର୍‌ ପକ୍ଷରୁ ସମ୍ଭାଳାଯାଏ। ସାଧାରଣତଃ ପୂର୍ଣ୍ଣସଂଖ୍ୟା ଗୁଣାଙ୍କଗୁଡ଼ିକୁ ସିଧାସଳଖ ଷ୍ଟାକ୍‌ରେ ଗ୍ରୁପ୍ କରାଯାଏ; ଡିକୋଡିଂ ସମୟରେ ଇନ୍‌ପୁଟ୍‌କୁ ଋଣ ନିଆଯାଏ, ଏବଂ ପୂର୍ଣ୍ଣସଂଖ୍ୟା ପରିସର ବାହାରେ ଥିଲେ ହିଁ ଦଶମିକ ଷ୍ଟ୍ରିଂ ତିଆରି କରାଯାଏ।
+d54OBAQ09ECSxNLy5MVdMg ଏହି ପ୍ୟାକେଜ୍ `NUMERIC`କୁ ସମ୍ଭାଳେ। ତାରିଖ, ସମୟ ଓ ଅନ୍ତରାଳକୁ ସେହି କାର୍ଯ୍ୟକ୍ଷେତ୍ରର [pg_temporal_wire](../../../pg_temporal_wire) ସମ୍ଭାଳେ। ଡାଟାବେସ୍ ପ୍ରକାର ରୂପାନ୍ତରଣ ଓ ପ୍ରୋଟୋକଲ୍ ତ୍ରୁଟିର ମ୍ୟାପିଂ `db/pg/proto`ରେ ରହିଛି।
+mam74TXYfvXwZ8xNmyZa9A # ବ୍ୟବହାର
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA ଗୁଣାଙ୍କକୁ ଦଶର ଋଣାତ୍ମକ ସ୍କେଲ୍ ଘାତରେ ଗୁଣ କଲେ ପ୍ରକୃତ ମୂଲ୍ୟ ମିଳେ। `write_i128` ଅଣ-ଋଣାତ୍ମକ ସ୍କେଲ୍ ଗ୍ରହଣ କରେ; `write_coefficient` ବୈକଳ୍ପିକ ଧନାତ୍ମକ କିମ୍ବା ଋଣାତ୍ମକ ଚିହ୍ନଯୁକ୍ତ ଦଶମିକ ପୂର୍ଣ୍ଣସଂଖ୍ୟା ଷ୍ଟ୍ରିଂ ଗ୍ରହଣ କରେ ଏବଂ ଋଣାତ୍ମକ ସ୍କେଲ୍‌କୁ ମଧ୍ୟ ସମର୍ଥନ କରେ। `Special::write` ଅସଂଖ୍ୟା କିମ୍ବା ଧନାତ୍ମକ/ଋଣାତ୍ମକ ଅସୀମ ଲେଖେ। ଲେଖାକାର୍ଯ୍ୟ ବିଦ୍ୟମାନ ବଫର୍‌ରେ ଯୋଡ଼ାଯାଏ; ପାରାମିଟର୍ ଅବୈଧ ହେଲେ ପୁରୁଣା ବିଷୟବସ୍ତୁ ଅପରିବର୍ତ୍ତିତ ରହେ।
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` ସମ୍ପୂର୍ଣ୍ଣ ଡାଟାକୁ ଯାଞ୍ଚ କରି ପୂର୍ଣ୍ଣସଂଖ୍ୟା ଗୁଣାଙ୍କ ଓ ସ୍କେଲ୍, ସଠିକ୍ ଦଶମିକ ଟେକ୍ସଟ୍ କିମ୍ବା ବିଶେଷ ମୂଲ୍ୟ ଫେରାଇ ଦେଇଥାଏ। ପ୍ରଦର୍ଶିତ ସ୍କେଲ୍‌ର ସର୍ବାଧିକ ମୂଲ୍ୟ 16383; ଭାର ସାଇନ୍‌ଯୁକ୍ତ ଛୋଟ ପୂର୍ଣ୍ଣସଂଖ୍ୟା ଏବଂ ଗ୍ରୁପ୍ ସଂଖ୍ୟା ଅଣ-ସାଇନ୍‌ଯୁକ୍ତ ଛୋଟ ପୂର୍ଣ୍ଣସଂଖ୍ୟା ହୋଇଥାଏ। ଅତିରିକ୍ତ ବାଇଟ୍, ଅବୈଧ ଗ୍ରୁପ୍ ଏବଂ ପ୍ରଦର୍ଶନ ସଂଖ୍ୟା ସୀମା ବାହାରେ ଥିବା ଅଶୂନ୍ୟ ଅଙ୍କଗୁଡ଼ିକ ତ୍ରୁଟି ସୃଷ୍ଟି କରେ।
+@README.md/ta/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # தசம எண்களின் இருநிலை குறியாக்கம் மற்றும் விலக்குருவாக்கம்
+Ynnt4wShn8XmB223yEocaA PostgreSQL-இன் இருநிலை எண் வடிவங்களுக்கும் தசம குணகங்களுக்கும் இடையே மாற்றம் செய்கிறது. புல உள்ளடக்கத்தை மட்டுமே படிக்கிறது/எழுதுகிறது; நீள முன்னுரைகளை அழைப்பு வழங்குபவர் கையாள வேண்டும். பொதுவாகப் பயன்படுத்தப்படும் முழு எண் குணகங்கள் நேரடியாக ஸ்டாக்கில் குழுப்படுத்தப்படுகின்றன; விலக்குருவாக்கம் உள்ளீட்டைக் கடனாகப் பயன்படுத்துகிறது, முழு எண் வரம்பைத் தாண்டும்போது மட்டுமே தசமத் தொடரை உருவாக்குகிறது.
+d54OBAQ09ECSxNLy5MVdMg இந்தப் பொதி `NUMERIC`-ஐக் கையாள்கிறது. தேதி, நேரம் மற்றும் இடைவெளிகள் அதே வேலைப்பகுதியிலுள்ள [pg_temporal_wire](../../../pg_temporal_wire) மூலம் கையாளப்படுகின்றன. தரவுத்தள வகை மாற்றங்களும் நெறிமுறைப் பிழைப் பொருத்தங்களும் `db/pg/proto`-வில் விடப்படுகின்றன.
+mam74TXYfvXwZ8xNmyZa9A # பயன்பாடு
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA குணகத்தை பத்தின் எதிர்மறை அளவுத்திறன் அடுக்கால் பெருக்கினால் உண்மையான மதிப்பு கிடைக்கும். `write_i128` எதிர்மறையற்ற அளவுத்திறனை ஏற்கிறது; `write_coefficient` விருப்பமான கூட்டல்/கழித்தல் குறியுடன் கூடிய தசம முழு எண் தொடரை ஏற்கிறது, எதிர்மறை அளவுத்திறனையும் ஆதரிக்கிறது. `Special::write` எண் அல்லாத மதிப்பையோ நேர்மறை/எதிர்மறை முடிவிலியையோ எழுதுகிறது. எழுதுதல் ஏற்கெனவே உள்ள இடையகத்தில் சேர்க்கப்படுகிறது; அளவுருக்கள் செல்லாதபோது அசல் உள்ளடக்கம் பாதுகாக்கப்படுகிறது.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` முழுத் தரவுத் தொகுதியையும் சரிபார்த்து, முழு எண் குணகம் மற்றும் அளவுத்திறன், துல்லியமான தசம உரை அல்லது சிறப்பு மதிப்பு ஆகியவற்றைத் திருப்பி அளிக்கிறது. காட்சி அளவுத்திறன் அதிகபட்சம் 16383; எடை குறியுள்ள குறுகிய முழு எண்ணாகவும், குழுக்களின் எண்ணிக்கை குறியில்லா குறுகிய முழு எண்ணாகவும் இருக்கும். மிகையான பைட்டுகள், செல்லாத குழுக்கள் மற்றும் காட்சி துல்லியத்தை மீறும் பூஜ்ஜியமல்லாத இலக்கங்கள் அனைத்தும் பிழையை ஏற்படுத்தும்.
+@README.md/my/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # ၁။ ဆယ်စုစုပေါင်းကိန်း၏ ဒွိစုစုပေါင်းကိန်းအဖြစ် ကုဒ်သွင်းခြင်းနှင့် ကုဒ်ဖြေခြင်း
+Ynnt4wShn8XmB223yEocaA PostgreSQL ၏ ဒွိစုစုပေါင်းကိန်းပုံစံနှင့် ဆယ်စုစုပေါင်းကိန်းညွှန်းကိန်းများအကြား ပြောင်းလဲပေးသည်။ ဖတ်သာရေးသားနိုင်သော ဖီးလ်အကြောင်းအရာကိုသာ ကိုင်တွယ်ပြီး အလျားရှေ့ဆက်ကို ခေါ်ယူသည့်ဘက်က ကိုင်တွယ်ရမည်။ အသုံးများသော ကိန်းပြည့်ညွှန်းကိန်းများကို စတက်ပေါ်တွင် တိုက်ရိုက်အုပ်စုခွဲထားပြီး ကုဒ်ဖြေခြင်းအတွက် ဝင်ရိုးကို အသုံးပြုသည်။ ကိန်းပြည့်အပိုင်းအခြားကို ကျော်လွန်သည့်အခါမှသာ ဆယ်စုစုပေါင်းစာတန်းကို ဖန်တီးသည်။
+d54OBAQ09ECSxNLy5MVdMg ဤပက်ကေ့ချ်သည် `NUMERIC` ကို ကိုင်တွယ်သည်။ ရက်စွဲ၊ အချိန်နှင့် အချိန်ကွာဟချက်များကို အလုပ်ခွင်တစ်ခုတည်းရှိ [pg_temporal_wire](../../../pg_temporal_wire) က ကိုင်တွယ်သည်။ ဒေတာဘေ့စ်အမျိုးအစားပြောင်းလဲမှုများနှင့် ပရိုတိုကောအမှားများ၏ မက်ပင်းချမှုကို `db/pg/proto` တွင် ထားရှိသည်။
+mam74TXYfvXwZ8xNmyZa9A # အသုံးပြုနည်း
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA ညွှန်းကိန်းကို ဆယ်၏ အနုတ်အဆင့်ကိန်းအထိ မြှောက်လိုက်သောအခါ လက်တွေ့တန်ဖိုးကို ရရှိသည်။ `write_i128` သည် အနုတ်မဟုတ်သော အဆင့်ကိန်းကို လက်ခံပြီး `write_coefficient` သည် ရွေးချယ်နိုင်သော အပေါင်း/အနုတ်လက္ခဏာပါသည့် ဆယ်စုစုပေါင်းကိန်းပြည့်စာတန်းကို လက်ခံသည်။ အနုတ်အဆင့်ကိန်းကိုလည်း ထောက်ပံ့သည်။ `Special::write` သည် ကိန်းမဟုတ်သောတန်ဖိုး သို့မဟုတ် အပေါင်း/အနုတ်အဆုံးမဲ့တန်ဖိုးများကို ရေးသားသည်။ ရေးသားမှုသည် ရှိနေပြီးသား ဘတ်ဖာထဲသို့ ဆက်လက်ထည့်သွင်းပြီး ပါရာမီတာများ မသင့်လျော်ပါက မူလအကြောင်းအရာကို ထိန်းသိမ်းထားသည်။
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` သည် ဒေတာတစ်ခုလုံးကို စစ်ဆေးပြီး ကိန်းပြည့်ညွှန်းကိန်းနှင့် အဆင့်ကိန်း၊ တိကျသော ဒသမစာတန်း သို့မဟုတ် အထူးတန်ဖိုးများကို ပြန်ပေးသည်။ ပြသနိုင်သော အဆင့်ကိန်းသည် အများဆုံး 16383 ဖြစ်ပြီး အလေးချိန်ကို နှစ်ခြမ်းပါသော short integer အဖြစ် ကိုယ်စားပြုသည်။ အုပ်စုအရေအတွက်ကိုမူ နှစ်ခြမ်းမပါသော short integer အဖြစ် ကိုယ်စားပြုသည်။ အပိုဘိုက်များ၊ မသင့်လျော်သော အုပ်စုများနှင့် ပြသနိုင်သော တိကျမှုအပိုင်းအခြားကို ကျော်လွန်သည့် သုညမဟုတ်သော ကိန်းများအားလုံးသည် အမှားဖြစ်စေသည်။
+@README.md/am/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # የዲሲማል ቁጥሮችን በቢኒሪ ማስተካከልና ማስወጣት
+Ynnt4wShn8XmB223yEocaA በ PostgreSQL ለቢኒሪ የቁጥር ቅርጽና ለዲሲማል ኮኤፊሺየንት መካከል ለመለወጥ። የንባብ-ብቻ የጽሑፍ መስኮችን ብቻ ይጽፋል፤ የረዝመት ፕሬፊክሱን ደግሞ ጥሪው ያስተዳድረዋል። ብዙ ጊዜ ጥቅም ላይ የሚውሉ የሙሉ ቁጥር ኮኤፊሺየንቶች በቀጥታ በስታክ ላይ ይመደባሉ፤ ማስወጣት የግብዓቱን ይጠቀማል፣ ከሙሉ ቁጥር ወሰን በላይ ሲሆን ብቻ የዲሲማል ስትሪንግ ይገነባል።
+d54OBAQ09ECSxNLy5MVdMg ይህ ፓኬጅ `NUMERIC`ን ይቆጣጠራል። ቀን፣ ሰዓትና ኢንተርቫል በተመሳሳይ የሥራ ስፍራ ያለው [pg_temporal_wire](../../../pg_temporal_wire) ይቆጣጠራቸዋል። የዳታቤዝ ዓይነት ለውጥና የፕሮቶኮል ስህተት ማሰራጨት ደግሞ በ `db/pg/proto` ይተዋሉ።
+mam74TXYfvXwZ8xNmyZa9A # አጠቃቀም
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA ኮኤፊሺየንቱን በአሥር አሉታዊ ስኬል ኃይል በማባዛት እውነተኛውን ዋጋ ያገኛሉ። `write_i128` አሉታዊ ያልሆነ ስኬል ይቀበላል፤ `write_coefficient` ደግሞ ምርጫዊ አዎንታዊ ወይም አሉታዊ ምልክት ያለውን የዲሲማል ሙሉ ቁጥር ስትሪንግ ይቀበላል፣ አሉታዊ ስኬልንም ይደግፋል። `Special::write` ወደ ዲሲማል ያልሆነ ዋጋ ወይም አዎንታዊ/አሉታዊ ወሰን የለሽ ዋጋ ይጽፋል። ጽሑፉ ወደ ነባር ቡፈር ይጨመራል፤ ፓራሜትሩ ስህተት ሲሆን ደግሞ የቀድሞውን ይዘት ይጠብቃል።
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` ሙሉውን ዳታ ይፈትሻል፤ የሙሉ ቁጥር ኮኤፊሺየንትና ስኬል፣ ትክክለኛ የዲሲማል ጽሑፍ ወይም ልዩ ዋጋ ይመልሳል። ለማሳየት የሚፈቀደው ስኬል ቢበዛ 16383 ነው፤ ክብደቱ ምልክት ያለው አጭር ቁጥር ሲሆን፣ የቡድኖች ብዛት ደግሞ ምልክት የሌለው አጭር ቁጥር ነው። ተጨማሪ ባይቶች፣ ሕገወጥ ቡድኖችና ከማሳየት ትክክለኛነት በላይ ያሉ ዜሮ ያልሆኑ ቁጥሮች ሁሉ ስህተት ይፈጥራሉ።
+@README.md/uk/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Двійкове кодування та декодування десяткових чисел
+Ynnt4wShn8XmB223yEocaA Перетворює між двійковим числовим форматом PostgreSQL і десятковими коефіцієнтами. Читає й записує лише вміст поля; префікс довжини обробляє викликач. Поширені цілочисельні коефіцієнти групуються безпосередньо в стеку; декодування позичає вхідні дані, а десятковий рядок створюється лише за перевищення межі цілих чисел.
+d54OBAQ09ECSxNLy5MVdMg Цей пакет обробляє `NUMERIC`. Дати, час і інтервали обробляє [pg_temporal_wire](../../../pg_temporal_wire) із того самого робочого простору. Перетворення типів бази даних і відображення помилок протоколу залишаються в `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Використання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Коефіцієнт, помножений на 10 у ступені −масштаб, дає фактичне значення. `write_i128` приймає невід'ємний масштаб. `write_coefficient` приймає десятковий цілочисловий рядок з необов'язковим знаком (+/−) і також підтримує від'ємний масштаб. `Special::write` записує NaN або +∞/−∞. Записи додаються до наявного буфера; якщо параметри некоректні, оригінальний вміст зберігається.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` перевіряє весь сегмент даних і повертає цілий коефіцієнт та масштаб, точний десятковий рядок або спеціальне значення. Максимальний відображуваний масштаб — 16383; вага — знакове коротке ціле число; кількість груп — беззнакове коротке ціле число. Надлишкові байти, недійсні групи та ненульові цифри, що виходять за межі відображуваної точності, призводять до помилок.
+@README.md/gd/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Co-dhàimh bhinnar is fuasgladh àireamhan deicheach
+Ynnt4wShn8XmB223yEocaA Tionndaidh e eadar cruth àireamhach bhinnar PostgreSQL agus co-èifeachdan deicheach. Leugh is sgrìobh e susbaint an raoin a-mhàin; bidh an neach-gairmidh a' làimhseachadh ro-rèiteachadh fha-dhail. Cruinnichidh e co-èifeachdan slàn-àireamh cumanta gu dìreach air an stac; gilleidh an fuasgladh an t-ion-chur, agus chan eil sreang deicheach ga chruthachadh ach nuair a bhios an raon a' dol thar slàn-àireamhan.
+d54OBAQ09ECSxNLy5MVdMg Bidh an pacaid seo a' làimhseachadh `NUMERIC`. Bidh dàtaichean, ùinean, agus eadar-amannan air an làimhseachadh le [pg_temporal_wire](../../../pg_temporal_wire) anns an aon raon-obrachaidh. Tha tionndadh seòrsaichean an dàta-bhasa agus mapaidh mearainn pròtocal ann an `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Cleachdadh
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Gheibhear an luach fìor le bhith a' iomadachadh na co-èifeachd le deich gu cumhachd àicheil na sgèile. Gabhaidh `write_i128` sgèil nach eil àicheil, gabhaidh `write_coefficient` teacsa slàn-àireamh deichean le comharra roghainneil, agus thathar a' cur taic ris an sgèil àicheil cuideachd. Sgrìobhaidh `Special::write` chan-e-àireamh no neo-chrìochnach deimhinneach no àicheil. Bidh sgrìobhadh a' cur ris a' bhufair current; nuair a tha paramadair mì-dhlighe, cumaidh an susbaint thùsail.
+xWBgJHQpbx8QUcjO9HRgGA Dearbhaichidh `Numeric::decode` na dàta slàn, agus nochdaidh e co-èifeachd shlàn agus sgèil, teacsa deicheach mionaideach, no luach sònraichte. Chan eil sgèil taisbeanaidh nas àirde na 16383; tha cuideam na àireamh goirid le comharra, agus tha àireamh nan grùpa na àireamh goirid gun chomharra. Gheibhear mearachd airson baidhsgearran a bharr, grùpa mì-dhlighe, no figearan neo-nul thairis air mionaideachd taisbeanaidh.
+@README.md/cy/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Amgodi a Dargoddi Binërol Rhifau Degol
+Ynnt4wShn8XmB223yEocaA Troi rhwng fformat rhifol binërol PostgreSQL a chyfernodau degol. Mae dim ond cynhwysiad y meysau yn cael ei darllen a'i ysgrifennu; mae'r galwodd yn trin y cyfran cyhyder. Mae cyfernodau cyfanrif cyffredin yn cael eu grwpio ar y stac yn uniongyrchol; mae dargoddi'n bonti'r mewnbwn, ac dim ond pryd mae gorgyffwrdd ystod y cyfanrif y mae llinell destun degol yn cael ei hadeiladu.
+d54OBAQ09ECSxNLy5MVdMg Mae'r pecyn hwn yn trin `NUMERIC`. Mae dyddiadau, amserau a chyfnodau amser yn cael eu trin gan [pg_temporal_wire](../../../pg_temporal_wire) yn y un gweithle. Mae trosi mathau databasia a map gwallau protocol yn aros yn `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Defnydd
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Mae'r gwerth gwirioneddol yn cael ei gyfrif trwy luosi'r cyfernod â deg i bŵer negatif y raddfa. Mae `write_i128` yn derbyn graddfa nad yw'n negatif; mae `write_coefficient` yn derbyn llinyn o gyfanrifau degol gydag arwydd plws neu finws dewisol, ac mae hefyd yn cefnogi graddfa negatif. Mae `Special::write` yn ysgrifennu "dim rhif" neu anfeidredd positif neu negatif. Mae ysgrifennu yn atodi at y byffer presennol; os yw'r paramedrau'n annilys, cedwir y cynnwys gwreiddiol.
+xWBgJHQpbx8QUcjO9HRgGA Mae `Numeric::decode` yn dilysu'r data cyfan, gan ddychwelyd cyfernod cyfan a graddfa, testun degol manwl gywir, neu werth arbennig. Mae'r raddfa arddangos yn 16383 ar y mwyaf; mae'r pwysau yn gyfanrif byr wedi'i lofnodi, ac mae nifer y grwpiau yn gyfanrif byr heb ei lofnodi. Bydd bytes ychwanegol, grwpiau annilys, a digidau nad ydynt yn sero sy'n rhagori ar fanwl gywirdeb yr arddangosfa i gyd yn achosi gwall.
+@README.md/tl/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # Binary na pag-encode at pag-decode ng mga decimal number
+Ynnt4wShn8XmB223yEocaA Nagko-convert sa pagitan ng binary na numeric na format ng PostgreSQL at ng mga decimal coefficient. Binabasa at isinusulat lamang ang mga nilalaman ng field; ang mga length prefix ay pinangangasiwaan ng tumatawag. Ang mga karaniwang integer coefficient ay direktang ipinapangkat sa stack; ang pag-decode ay humihiram sa input; gagawa lamang ng decimal string kapag lumampas sa saklaw ng integer.
+d54OBAQ09ECSxNLy5MVdMg Ang package na ito ay humahawak sa `NUMERIC`. Ang petsa, oras, at interval ay hinahawakan ng [pg_temporal_wire](../../../pg_temporal_wire) sa parehong workspace. Ang conversion ng uri ng database at pagmamapa ng mga error sa protocol ay nananatili sa `db/pg/proto`.
+mam74TXYfvXwZ8xNmyZa9A # Paggamit
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA Ang koepisyent na pinarami ng sampung nakataas sa negatibong iskala ay nagbibigay ng aktwal na halaga. Tumatanggap ang `write_i128` ng hindi negatibong iskala, tumatanggap ang `write_coefficient` ng decimal na string ng integer na may opsyonal na tandang positibo o negatibo, at sumusuporta rin ito ng negatibong iskala. Isinusulat ng `Special::write` ang NaN o positibo/negatibong infinity. Ang pagsulat ay idinadagdag sa umiiral na buffer, at pinapanatili ang orihinal na nilalaman kapag hindi valid ang mga parameter.
+xWBgJHQpbx8QUcjO9HRgGA Ini-validate ng `Numeric::decode` ang buong data, at ibinabalik ang integer na koepisyent at iskala, eksaktong tekstong desimal, o espesyal na halaga. Ang iskalang ipinapakita ay hanggang 16383, ang timbang ay signed short integer, at ang bilang ng grupo ay unsigned short integer. Magbabalik ng error ang mga labis na byte, hindi valid na grupo, at mga di-zerong digit na lumalampas sa katumpakan ng pagpapakita.
+@README.md/gu/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # દશાંશિક સંખ્યાનું દ્વિઆધારિત એન્કોડિંગ અને ડિકોડિંગ
+Ynnt4wShn8XmB223yEocaA PostgreSQL ના દ્વિઆધારિત સંખ્યાત્મક ફોર્મેટ અને દશાંશિક ગુણાંક વચ્ચે રૂપાંતર કરે છે. ફક્ત ફીલ્ડની સામગ્રી વાંચે અને લખે છે; લંબાઈનું ઉપસર્ગ કૉલર સંભાળે છે. સામાન્ય પૂર્ણાંક ગુણાંક સીધા સ્ટૅક પર જૂથબદ્ધ થાય છે, ડિકોડિંગ ઇનપુટ ઉધાર લે છે, અને પૂર્ણાંકની મર્યાદા ઓળંગાય ત્યારે જ દશાંશિક સ્ટ્રિંગ બને છે.
+d54OBAQ09ECSxNLy5MVdMg આ પૅકેજ `NUMERIC` સંભાળે છે. તારીખ, સમય અને અંતરાલ એ જ વર્કસ્પેસનું [pg_temporal_wire](../../../pg_temporal_wire) સંભાળે છે. ડૅટાબેઝ પ્રકારના રૂપાંતરણ અને પ્રોટોકૉલની ભૂલોનું મૅપિંગ `db/pg/proto` માં રહે છે.
+mam74TXYfvXwZ8xNmyZa9A # ઉપયોગ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA ગુણાંકને દસના ઋણ સ્કેલ ઘાતથી ગુણવાથી વાસ્તવિક મૂલ્ય મળે છે. `write_i128` અનૃણ સ્કેલ સ્વીકારે છે, `write_coefficient` વૈકલ્પિક ધન-ઋણ ચિહ્નવાળો દશાંશી પૂર્ણાંક શૃંખલા સ્વીકારે છે, અને ઋણ સ્કેલ પણ ધરાવે છે. `Special::write` NaN અથવા ધન/ઋણ અનંત લખે છે. લેખન અસ્તિત્વમાંના બફરમાં ઉમેરાય છે; પરિમાણ અમાન્ય હોય ત્યારે મૂળ કૉન્ટેન્ટ સંરક્ષિત રહે છે.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` આખા ડેટા બ્લોકની ચકાસણી કરે છે અને પૂર્ણાંક ગુણાંક, સ્કેલ, ચોકસાઈપૂર્વકની દશાંશી ટેક્સ્ટ અથવા વિશિષ્ટ મૂલ્ય પરત કરે છે. પ્રદર્શિત સ્કેલ વધુમાં વધુ 16383, વજન સાઇન્ડ શોર્ટ પૂર્ણાંક અને જૂથ પ્રમાણ અસાઇન્ડ શોર્ટ પૂર્ણ
+@README.md/fa/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # کدگذاری و رمزگشایی دودویی اعداد ده‌دهی
+Ynnt4wShn8XmB223yEocaA بین قالب دودویی مقادیر PostgreSQL و ضرایب ده‌دهی تبدیل می‌کند. فقط محتوای فیلد را می‌خواند و می‌نویسد؛ پیشوند طول توسط فراخواننده مدیریت می‌شود. ضرایب صحیح رایج مستقیماً روی پشته گروه‌بندی می‌شوند، رمزگشایی ورودی را قرض می‌گیرد، و فقط وقتی از محدوده عدد صحیح فراتر رود رشته ده‌دهی ساخته می‌شود.
+d54OBAQ09ECSxNLy5MVdMg این بسته `NUMERIC` را مدیریت می‌کند. تاریخ، زمان و فاصله توسط [pg_temporal_wire](../../../pg_temporal_wire) در همان فضای کاری مدیریت می‌شوند. تبدیل انواع پایگاه‌داده و نگاشت خطاهای پروتکل در `db/pg/proto` باقی می‌ماند.
+mam74TXYfvXwZ8xNmyZa9A # کاربرد
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA ضریب ضرب‌در ده به توان منفی مقیاس، مقدار واقعی را می‌دهد. `write_i128` مقیاس غیرمنفی را می‌پذیرد، `write_coefficient` رشتهٔ عدد صحیح ده‌دهی با علامت مثبت یا منفی اختیاری را می‌پذیرد و مقیاس منفی را نیز پشتیبانی می‌کند. `Special::write` مقدار NaN یا بی‌نهایت مثبت یا منفی را می‌نویسد. نوشتن به بافر موجود اضافه می‌شود و در صورت نامعتبر بودن پارامترها، محتوای اصلی حفظ می‌شود.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` کل بخش داده را اعتبارسنجی می‌کند و ضریب صحیح و مقیاس، متن اعشاری دقیق یا مقدار ویژه را برمی‌گرداند. مقیاس نمایش حداکثر 16383 است، وزن یک عدد صحیح کوتاه علامت‌دار و تعداد گروه‌ها یک عدد صحیح کوتاه بدون علامت است. بایت‌های اضافی، گروه‌های نامعتبر و ارقام غیرصفر فراتر از دقت نمایش همگی خطا می‌دهند.
+@README.md/te/QQZMgdS9gDAb4oVsbzm7tg
+8C2UiDD0okkW6kK5iA0sTw # పదాధార సంఖ్యల బైనరీ ఎన్‌కోడింగ్, డీకోడింగ్
+Ynnt4wShn8XmB223yEocaA PostgreSQL యొక్క బైనరీ సంఖ్యా ఫార్మాట్ మరియు పదాధార గుణకాల మధ్య మార్పిడి. క్షేత్ర కంటెంట్‌ను మాత్రమే చదువుతుంది, రాస్తుంది; పొడవు ప్రీఫిక్స్‌ను పిలిచే వైపు నిర్వహిస్తుంది. సాధారణ పూర్ణాంక గుణకాలను నేరుగా స్టాక్‌లో గ్రూప్ చేస్తుంది; డీకోడింగ్‌లో ఇన్‌పుట్‌ను అరువుగా ఉపయోగిస్తుంది, పూర్ణాంక పరిధిని మించినప్పుడు మాత్రమే పదాధార స్ట్రింగ్‌ను నిర్మిస్తుంది.
+d54OBAQ09ECSxNLy5MVdMg ఈ ప్యాకేజీ `NUMERIC`‌ను నిర్వహిస్తుంది. తేదీలు, సమయాలు మరియు అంతరాలను అదే వర్క్‌స్పేస్‌లోని [pg_temporal_wire](../../../pg_temporal_wire) నిర్వహిస్తుంది. డేటాబేస్ టైప్ మార్పిడులు మరియు ప్రోటోకాల్ తప్పుల మ్యాపింగ్ `db/pg/proto`లో ఉంటాయి.
+mam74TXYfvXwZ8xNmyZa9A # ఉపయోగం
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+x0bSkbugO3f_EqheUkRk8w use pg_numeric_wire::Numeric;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+X4pJ4atx7HZhL9yFde4dYQ let mut buf = Vec::new();
+zrx8BvX0uoGbpJ_MjjU-Pg Numeric::write_i128(&mut buf, -12345, 2).unwrap();
+3tjeMZ4tB0a8Ynnl1F0wqg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(-12345, 2));
+Gr74idE8qD6df33uG84Ohw buf.clear();
+MMYM-QHuN-BTXuRN3dNmwg Numeric::write_coefficient(&mut buf, "123", -2).unwrap();
+2OEes8xHtd3QuZczrPeEpg assert_eq!(Numeric::decode(&buf).unwrap(), Numeric::Small(12300, 0));
+j9puHgaNvpb1sY_XsgqlVw ```
+OrCklTet1F8Sd0_lKY6_qA గుణకాన్ని పదం యొక్క ఋణ స్కేల్ ఘాతంతో గుణిస్తే వాస్తవ విలువ లభిస్తుంది. `write_i128` ఋణేతర స్కేల్‌ను స్వీకరిస్తుంది; `write_coefficient` ఐచ్ఛిక ధన/ఋణ చిహ్నంతో కూడిన పదాధార పూర్ణాంక స్ట్రింగ్‌ను స్వీకరిస్తుంది, ఋణ స్కేల్‌కు కూడా మద్దతు ఇస్తుంది. `Special::write` సంఖ్య కాని విలువ లేదా ధన/ఋణ అనంతాన్ని రాస్తుంది. రాతలు ప్రస్తుత బఫర్‌కు అనుసంధానమవుతాయి; పరామితులు అమాన్యమైతే అసలు కంటెంట్‌ను అలాగే ఉంచుతుంది.
+xWBgJHQpbx8QUcjO9HRgGA `Numeric::decode` మొత్తం డేటాను ధృవీకరించి, పూర్ణాంక గుణకం మరియు స్కేల్, కచ్చితమైన దశాంశ టెక్స్ట్ లేదా ప్రత్యేక విలువను తిరిగి ఇస్తుంది. ప్రదర్శన స్కేల్ గరిష్ఠంగా 16383; భారం సైన్‌తో కూడిన షార్ట్ ఇంటీజర్‌గా, గ్రూప్‌ల సంఖ్య సైన్ లేని షార్ట్ ఇంటీజర్‌గా ఉంటుంది. అదనపు బైట్‌లు, అమాన్యమైన గ్రూప్‌లు మరియు ప్రదర్శన ఖచ్చితత్వానికి మించిన శూన్యేతర అంకెలు అన్నీ తప్పును సృష్టిస్తాయి.

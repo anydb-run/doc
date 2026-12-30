@@ -1,0 +1,1826 @@
+$MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew 硬件加速的 Castagnoli 校验库，支持流式零分配增量计算与无标准库环境下的安全表驱动回退。
+n69Cd7NvHk3F-bAHeFfKIw # 核心特性
+zIFIUqpvO_zy_fbQ1LFXaA 硬件指令快路径：在 aarch64 下使用三路并行 CRC 指令与编译期位移表折叠，在 x86_64 下使用三路 SSE4.2 指令并结合运行期特性检测自动分派。
+ls22D-QpUojyD_0pfIVF_Q 编译期安全回退：在不支持硬件加速或禁用 std 特性的目标上自动回退到编译期生成的八路切片查表实现。
+gak7JZfTdfZoPMdr8tmq6g 零分配流式接口：提供单次校验 crc32c、增量续算 crc32c_append 与可复用状态机 Crc32cHasher。
+d43qQInY_dId-WEfcYtS-g # 使用演示
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // 单次计算标准测试向量
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // 分段续算与流式哈希器结果一致
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/sq/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Bibliotekë verifikimi Castagnoli me nxitim të harduerit, me mbështetje për llogaritje inkrementale rrjedhëse pa ndarje dhe përmbetje të sigurt me tabela në mjedje pa bibliotekë standarde.
+n69Cd7NvHk3F-bAHeFfKIw # Veçoritë kryesore
+zIFIUqpvO_zy_fbQ1LFXaA Shteg i shpejtë me instruksione hardueri: Në aarch64 përdoren instruksione paralele CRC me tre shtegje dhe kombinim tabelash zhvendatjeje në kohën e kompilimit; në x86_64 përdoren instruksione paralele SSE4.2 me tre shtegje, të bashkuara me detektim të karakteristikeve në kohën e ekzekutimit për dërgesë automatike.
+ls22D-QpUojyD_0pfIVF_Q Përmbetje e sigurt në kohën e kompilimit: Në synimet që nuk mbështesin nxitimin me harduer ose kanë veçorën std të çaktivuar, kryhet përmbetje automatike te implementimi me kërkim tabela me tetë shtegje, i gjeneruar në kohën e kompilimit.
+gak7JZfTdfZoPMdr8tmq6g Ndërfaqe rrjedhëse pa ndarje: ofron verifikim të një veti crc32c, vazhdim inkremental crc32c_append dhe mašinë gjendjeshme të ripërdorshme Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Shembull përdorimi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Llogaritje e një veti me vektorë standardë të testit
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Rezultatet e vazhdimit fragmentor dhe të hashuesit rrjedhës përputhen
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ca/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Biblioteca de sumes de verificació Castagnoli amb acceleració per hardware, que admet el càlcul incremental per flux sense assignacions i una retroacció segura basada en taules en entorns sense biblioteca estàndard.
+n69Cd7NvHk3F-bAHeFfKIw # Característiques principals
+zIFIUqpvO_zy_fbQ1LFXaA Camí ràpid d'instruccions de hardware: a aarch64 s'usen instruccions CRC en tres camins en paral·lel amb plegat de taules de desplaçament en temps de compilació; a x86_64 s'usen instruccions SSE4.2 en tres camins amb detecció de característiques en temps d'execució i despatx automàtic.
+ls22D-QpUojyD_0pfIVF_Q Retroacció segura en temps de compilació: en objectius que no admeten acceleració per hardware o que tenen la característica std desactivada, es retorna automàticament a una implementació de consulta de taules per retalls de vuit generada en temps de compilació.
+gak7JZfTdfZoPMdr8tmq6g Interfície per flux sense assignacions: proporciona la verificació en un sol pas crc32c, la continuació incremental crc32c_append i el mecanisme d'estat reutilitzable Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Demostració d'ús
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Càlcul únic dels vectors de prova estàndard
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // El resultat de la continuació per segments coincideix amb el de l'hasher per flux
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/bg/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Библиотека за CRC на Castagnoli с хардуерно ускорение, поддържаща потоково инкрементално изчисление без аллокации и безопасно резервно изпълнение на база таблици в среда без стандартна библиотека.
+n69Cd7NvHk3F-bAHeFfKIw # Основни характеристики
+zIFIUqpvO_zy_fbQ1LFXaA Бърз път чрез хардуерни инструкции: при aarch64 се използват три паралелни CRC инструкции и свиване на таблици за отместване на етап компилиране, а при x86_64 — три SSE4.2 инструкции в комбинация с автоматично разпределяне въз основа на откриване на възможности по време на изпълнение.
+ls22D-QpUojyD_0pfIVF_Q Сигурно резервно изпълнение на етап компилиране: при целеви платформи, които не поддържат хардуерно ускорение или имат деактивирани възможности на std, автоматично се преминава към осемпътна реализация на база таблици за срезове, генерирана на етап компилиране.
+gak7JZfTdfZoPMdr8tmq6g Потоков интерфейс без аллокации: предлага crc32c за еднократно изчисляване, crc32c_append за инкрементално продължаване и многократно използваемата състояниенна машина Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Пример за употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Еднократно изчисляване на стандартен тестов вектор
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Резултатите от поетапното продължаване съвпадат с тези на потоковия хешер
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/tt/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Аппарат тизләтүле Castagnoli контроль суммасы китапханәсе, агымлы ноль бүленүле приростлы исәпләүне һәм стандарт китапханәсе булмаган тирмәндә имин җәдвәл нигезле кире кайтуды тәкъдим итә.
+n69Cd7NvHk3F-bAHeFfKIw # Төп мөмкинлекләр
+zIFIUqpvO_zy_fbQ1LFXaA Аппарат чыл тиз юлы: aarch64 өчен өч юллы параллель CRC чыллары белән компиляция вакытында күчеш таблицаларын кысыру, x86_64 өчен өч юллы SSE4.2 чыллары белән эш вакытында мөмкинлек тикшерүе аша авто бүлү кулланыла.
+ls22D-QpUojyD_0pfIVF_Q Компиляция вакытында тәэмин ителгән кире кайту: аппарат җәяләнүе яки std мөмкинлекләре тыелган максатларда, компиляция вакытында генерацияләнгән сәкән слитс-таблица реализациясенә автоматик рәвештә кире кайтыла.
+gak7JZfTdfZoPMdr8tmq6g Бүленешсез агым интерфейсы: бер тапкыр тикшерү crc32c, инкременталь дәвам crc32c_append һәм кабатланучы халәт машинасы Crc32cHasher бирелә.
+d43qQInY_dId-WEfcYtS-g # Куллану күрсәтүе
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Стандарт тест векторларын бер тапкыр исәпләү
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Секцияләп дәвам итү һәм агым хэше нәтиҗәләре туры килә
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/pa/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ਹਾਰਡਵੇਅਰ-ਤੇਜ਼ Castagnoli ਚੈਕਸਮ ਲਾਇਬ੍ਰੇਰੀ, ਜੋ ਸਟ੍ਰੀਮਿੰਗ ਜ਼ੀਰੋ-ਆਲਾਕੇਸ਼ਨ ਵਾਧਾਕਾਰ ਗਣਨਾ ਅਤੇ no_std ਵਾਤਾਵਰਣ ਵਿੱਚ ਸੁਰੱਖਿਅ ਟੇਬਲ-ਡਰਿਵਨ ਫਾਲਬੈਕ ਦਾ ਸਮਰਥਨ ਕਰਦੀ ਹੈ।
+n69Cd7NvHk3F-bAHeFfKIw # ਮੁੱਖ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ
+zIFIUqpvO_zy_fbQ1LFXaA ਹਾਰਡਵੇਅਰ ਆਦੇਸ਼ ਤੇਜ਼ ਮਾਰਗ: aarch64 ਉੱਤੇ ਤਿੰਨ-ਵੇਗ ਸਮਾਨਾਂਤਰ CRC ਆਦੇਸ਼ਾਂ ਅਤੇ ਕੰਪਾਈਲ-ਟਾਈਮ ਸ਼ਿਫਟ ਟੇਬਲ ਫੋਲਡਿੰਗ ਦੀ ਵਰਤੋਂ, x86_64 ਉੱਤੇ ਤਿੰਨ-ਵੇਗ SSE4.2 ਆਦੇਸ਼ਾਂ ਦੇ ਮਿਲਾਅ ਵਿੱਚ ਰਣਨੀਤੀ-ਕਾਲ ਖਾਸ-ਮਹੱਤਤਾ ਡੈਟੈਕਸ਼ਨ ਨਾਲ ਆਤਮਿਕ ਡਿਸਪੈਚ।
+ls22D-QpUojyD_0pfIVF_Q ਕੰਪਾਈਲ-ਟਾਈਮ ਸੁਰੱਖਿਅ ਫਾਲਬੈਕ: ਹਾਰਡਵੇਅਰ ਤੇਜ਼ੀ ਦੇ ਬਿਨਾਂ ਜਾਂ std ਖਾਸ-ਮਹੱਤਤਾ ਬੰਦ ਟਾਰਗਿੱਟਾਂ ਉੱਤੇ ਆਤਮਿਕ ਤੌਰ 'ਤੇ ਕੰਪਾਈਲ-ਟਾਈਮ ਤੋਂ ਪੈਦਾ ਆੱਟ-ਰਾਹ ਸਲਾਈਸ ਲੁੱਕਅੱਪ ਟੇਬਲ ਲਾਗੂਗਾਰੀ ਉੱਤੇ ਵਾਪਸ।
+gak7JZfTdfZoPMdr8tmq6g ਜ਼ੀਰੋ-ਆਲਾਕੇਸ਼ਨ ਸਟ੍ਰੀਮਿੰਗ ਇੰਟਰਫੇਸ: ਇੱਕ-ਗੁਜ਼ੇ ਚੈਕਸਮ crc32c, ਵਾਧਾਕਾਰ ਜ਼ਾਰੀ ਕਰਨਾ crc32c_append, ਅਤੇ ਮੁੜ-ਵਰਤੋਂ ਯੋਗ ਸਟੇਟ ਮਸ਼ੀਨ Crc32cHasher।
+d43qQInY_dId-WEfcYtS-g # ਵਰਤੋਂ ਦਰਸਾਅ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // ਇੱਕ-ਗੁਜ਼ੇ ਮਿਆਰੀ ਟੈਸਟ ਵੈਕਟਰ ਗਣਨਾ
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // ਖੰਡਬੰਦ ਜ਼ਾਰੀ ਗਣਨਾ ਅਤੇ ਸਟ੍ਰੀਮ
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/cs/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Hardwarově akcelerovaná knihovna Castagnoliho kontrolního součtu, podporující proudový přírůstkový výpočet bez alokace i bezpečný tabulkový fallback v prostředí bez standardní knihovny.
+n69Cd7NvHk3F-bAHeFfKIw # Klíčové vlastnosti
+zIFIUqpvO_zy_fbQ1LFXaA Rychlá cesta s hardwarovými instrukcemi: Na aarch64 se využívají třícestné paralelní instrukce CRC se skládáním posuvných tabulek v čase kompilace, na x86_64 se využívají třícestné instrukce SSE4.2 ve spojení s detekcí funkcí v provozním čase pro automatické směrování.
+ls22D-QpUojyD_0pfIVF_Q Bezpečný fallback v čase kompilace: Na cílech bez podpory hardwarové akcelerace nebo s vypnutou vlastností std se automaticky přepíná na implementaci s osemcestým slice-by-8 prohledáváním tabulky vygenerované v čase kompilace.
+gak7JZfTdfZoPMdr8tmq6g Proudové rozhraní bez alokace: poskytuje jednorázový výpočet crc32c, přírůstkové pokračování crc32c_append a opakovatelný stavový automat Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Příklad použití
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Jednorázový výpočet standardního testového vektoru
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Výsledky segmentovaného přírůstkového výpočtu i proudového hashovacího přístroje odpovídají
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/sr/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Hardverski ubrzana Castagnoli biblioteka za provjeru, podržava strujno proračunavanje bez alokacije i sigurno tabelarno povlačenje u okruženjima bez standardne biblioteke.
+n69Cd7NvHk3F-bAHeFfKIw # Ključne značajke
+zIFIUqpvO_zy_fbQ1LFXaA Brzi put hardverskim naredbama: Na aarch64 koriste se trostruke paralelne CRC naredbe sa sklapanjem tabele pomaka u trenutku prevodenja, na x86_64 trostruke SSE4.2 naredbe uz automatsko raspoređivanje kombinovano sa detekcijom sposobnosti u toku rada.
+ls22D-QpUojyD_0pfIVF_Q Sigurno povlačenje u trenutku prevodenja: Na ciljevima koji ne podržavaju hardversko ubrzanje ili imaju onemogućenu std osobinu automatski se prelazi na osmoslicnu tabelarnu implementaciju generisanu u trenutku prevodenja.
+gak7JZfTdfZoPMdr8tmq6g Strujni interfejs bez alokacije: Pruža jednokratnu provjeru crc32c, inkrementalno nastavak proračuna crc32c_append i ponovo iskorišćivu mašinu stanja Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Demo korištenja
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Jednokratno proračunavanje standardnog testnog vektora
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Naknadni proračun po segmentima i strujni hash daju isti rezultat
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/af/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Hardeware-versnelde Castagnoli-kontrole-biblioteek wat stroomtelling met nul-toewysing toekomsberekening en 'n veilige tabelgedrewe terugval in 'n sonder-standaardbibliotek-omgewing ondersteun.
+n69Cd7NvHk3F-bAHeFfKIw # Kern-funksies
+zIFIUqpvO_zy_fbQ1LFXaA Hardeware-instruksie-snelpad: Op aarch64 word drie-parallelle CRC-instruksies met kompiltietyd-verskuiwings-tabelvouing gebruik; op x86_64 word drie-parallelle SSE4.2-instruksies saam met loopstertyd-funksie-ontdekking vir outomatiese verspreiding gebruik.
+ls22D-QpUojyD_0pfIVF_Q Kompiltietyd-veilige terugval: Op teikens wat hardeware-akselerasie nie ondersteun nie of waar std-funksies gedeaktiveer is, word outomaties teruggevval na 'n kompiltietyd-gegenereerde ag-parallelle skyf-opsoektabel-ontwerp.
+gak7JZfTdfZoPMdr8tmq6g Nul-toewysing stroomtelling-koppelvlak: Verskaf enkelvoudige kontrole crc32c, toekomsberekening crc32c_append en 'n herbruikbare toestandsmasjien Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Gebruik-demonstrasie
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Enkelslag-berekening van standaardtoestellingsvektor
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Segment-aflopende berekening en stroomtelling-ontsluiter gee ooreenstemmende resultate
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/kn/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ಹಾರ್ಡ್ವೇರ್ ಅಕ್ಸಿಲರೇಷನ್‌ದ Castagnoli ವೆರಿಫಿಕೇಶನ್ ಲೈಬ್ರರಿ; ಸ್ಟ್ರೀಮಿಂಗ್ ಶೂನ್ಯ-ಅಲೋಕೇಶನ್ ಇಂಕ್ರಿಮೆಂಟಲ್ ಲೆಕ್ಕಾಚಾರ ಮತ್ತು no_std ಪರಿಸರದಲ್ಲಿ ಸುರಕ್ಷಿತ ಟೇಬಲ್-ಡ್ರಿವನ್ ಫಾಲ್‌ಬ್ಯಾಕ್ ಬೆಂಬಲಿಸುತ್ತದೆ.
+n69Cd7NvHk3F-bAHeFfKIw # ಪ್ರಮುಖ ಲಕ್ಷಣಗಳು
+zIFIUqpvO_zy_fbQ1LFXaA ಹಾರ್ಡ್ವೇರ್ ಸೂಚನೆ ಫಾಸ್ಟ್-ಪಾತ್: aarch64 ಮೇಲೆ ಮೂರು-ರಸ್ತೆ ಸಮಾಂತರ CRC ಸೂಚನೆಗಳು ಮತ್ತು ಕಂಪೈಲ್-ಟೈಮ್ ಶಿಫ್ಟ್ ಟೇಬಲ್ ಫೋಲ್ಡಿಂಗ್ ಬಳಸಲಾಗುತ್ತದೆ; x86_64 ಮೇಲೆ ಮೂರು-ರಸ್ತೆ SSE4.2 ಸೂಚನೆಗಳು ಮತ್ತು ರನ್‌ಟೈಮ್ ಫೀಚರ್ ಡಿಟೆಕ್ಷನ್‌ನೊಂದಿಗೆ ಸ್ವಯಂಚಾಲಿತ ಡಿಸ್ಪ್ಯಾಚ್ ಬಳಸಲಾಗುತ್ತದೆ.
+ls22D-QpUojyD_0pfIVF_Q ಕಂಪೈಲ್-ಟೈಮ್ ಸುರಕ್ಷಿತ ಫಾಲ್‌ಬ್ಯಾಕ್: ಹಾರ್ಡ್ವೇರ್ ಅಕ್ಸಿಲರೇಷನ್ ಬೆಂಬಲಿಸದ ಅಥವಾ std ಫೀಚರ್ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿದ ಟಾರ್ಗೆಟ್‌ಗಳಲ್ಲಿ, ಕಂಪೈಲ್-ಟೈಮ್ ಉತ್ಪನ್ನ ಎಂಟು-ರಸ್ತೆ ಸ್ಲೈಸ್-ಬೈ-ಆಟ್ ಲುಕ್ಅಪ್ ಟೇಬಲ್ ಅಭಿವೃದ್ಧಿಗೆ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಫಾಲ್‌ಬ್ಯಾಕ್ ಆಗುತ್ತದೆ.
+gak7JZfTdfZoPMdr8tmq6g ಶೂನ್ಯ-ಅಲೋಕೇಶನ್ ಸ್ಟ್ರೀಮಿಂಗ್ ಇಂಟರ್ಫೇಸ್: ಏಕ-ಪ್ರಯೋಗ ವೆರಿಫಿಕೇಶನ್ crc32c, ಇಂಕ್ರಿಮೆಂಟಲ್ ಲೆಕ್ಕಾಚಾರ crc32c_append, ಮತ್ತು ಪುನರ್ಬಳಸಬಹುದಾದ ಸ್ಟೇಟ್‌ಮ್ಯಾಷಿನ್ Crc32cHasher ಒದಗಿಸಲಾಗುತ್ತದೆ.
+d43qQInY_dId-WEfcYtS-g # ಬಳಕೆ ಡೆಮೋ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // ಏಕ-ಪ್ರಯೋಗ ಸ್ಟ್ಯಾಂಡರ್ಡ್ ಟೆಸ್ಟ್ ವೆಕ್ಟರ್ ಲೆಕ್ಕಾಚಾರ
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // ಪಾರ್ಷಲ್ ಲೆಕ್ಕಾಚಾರ ಮತ್ತು ಸ್ಟ್ರೀಮಿಂಗ್ ಹ್ಯಾಶರ್ ಫಲಿತಾಂಶಗಳು ಹೊಂದಿಕೆಯಿವೆ
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ur/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ہارڈویئر ایکسیلیریٹڈ کاسٹاگنولی چیکسم لائبریری، جو اسٹریمنگ زیرو-الوکیشن انکریمنٹل کمپیوٹنگ اور بغیر اسٹینڈرڈ لائبریری کے ماحول میں محفوظ ٹیبل-ڈرائیون فیل بیک کی حمایت کرتی ہے۔
+n69Cd7NvHk3F-bAHeFfKIw # بنیادی خصوصیات
+zIFIUqpvO_zy_fbQ1LFXaA ہارڈویئر انسٹرکشن فاسٹ پاتھ: aarch64 پر تین-راہ متوازی CRC انسٹرکشنز اور کمپائل ٹائم شفٹ ٹیبل فولڈنگ استعمال ہوتے ہیں، جبکہ x86_64 پر تین-راہ SSE4.2 انسٹرکشنز رن ٹائم فیچر ڈٹیکشن کے ذریعے خودکار ڈسپیچنگ کے ساتھ استعمال ہوتی ہیں۔
+ls22D-QpUojyD_0pfIVF_Q کمپائل ٹائم محفوظ فیل بیک: ہارڈویئر ایکسیلریشن کی حمایت نہ کرنے والے یا جن پر std فیچر غیر فعال ہو، ایسے اہداف پر یہ خودکار طور پر کمپائل ٹائم میں جنریٹ ہونے والی آٹھ-راہ سلائس-آف-وورڈ ٹیبل لوک اپ پیٹرن پر واپس آ جاتی ہے۔
+gak7JZfTdfZoPMdr8tmq6g زیرو-الوکیشن اسٹریمنگ انٹرفیس: ایک بار چیکسم کے لیے crc32c، انکریمنٹل تسلسل کے لیے crc32c_append، اور دوبارہ استعمال کے قابل اسٹیٹ مشین Crc32cHasher فراہم کرتا ہے۔
+d43qQInY_dId-WEfcYtS-g # استعمال کی نمائش
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // ایک بار حساب کا معیاری ٹیسٹ ویکٹر
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // مرحلہ وار تسلسلی حساب اور اسٹریمنگ ہیشر کے نتائج مطابقت رکھتے ہیں
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/hu/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Hardveres gyorsítású Castagnoli ellenőrzési könyvtár, amely streamelt, nulla memóriaköltségű, növekményes számítást és no_std környezetben biztonságos, táblázatvezérelt fallbackot támogat.
+n69Cd7NvHk3F-bAHeFfKIw # Főbb jellemzők
+zIFIUqpvO_zy_fbQ1LFXaA Hardveres gyorsút: aarch64 alatt hárompárhuzamos CRC-instrukciókat és fordítási időbeli eltolási táblázat-hajtogatást alkalmaz, x86_64 alatt hárompárhuzamos SSE4.2-instrukciókat runtime-funkciófelismeréssel és automatikus útválasztással.
+ls22D-QpUojyD_0pfIVF_Q Fordítási időbeli biztonságos fallback: hardveres gyorsítás hiányában vagy std funkciók letiltásakor a célplatformon automatikusan a fordítási időben generált, nyolcpárhuzamos, szeletek szerinti táblázat-kereső implementációra tér vissza.
+gak7JZfTdfZoPMdr8tmq6g Nulla memóriaköltségű streamelt interfész: egyszeri ellenőrzéshez crc32c, növekményes folytatáshoz crc32c_append, valamint újrafelhasználható állapotgéppel Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Használati példa
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Egyszeri számítás standard tesztvektorokkal
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // A szeletek szerinti folytatott számítás és a streamelt hashelő eredménye azonos
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/uk/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Бібліотека контрольних сум Castagnoli з апаратним прискоренням, з підтримкою потокового інкрементального обчислення без виділення пам'яті та безпечного табличного відкату в середовищах без стандартної бібліотеки.
+n69Cd7NvHk3F-bAHeFfKIw # Основні можливості
+zIFIUqpvO_zy_fbQ1LFXaA Швидкий шлях на апаратних інструкціях: на aarch64 — використання тривіткових паралельних CRC-інструкцій зі згортанням таблиці зсувів на етапі компіляції, на x86_64 — тривіткові інструкції SSE4.2 у поєднанні з детектуванням функцій на етапі виконання для автоматичного розподілу.
+ls22D-QpUojyD_0pfIVF_Q Безпечний відкат на етапі компіляції: на цілях без підтримки апаратного прискорення або з вимкненою можливістю std автоматично відбувається відкат до реалізації вісьмошвидкової таблиці пошуку, згенерованої на етапі компіляції.
+gak7JZfTdfZoPMdr8tmq6g Потоковий інтерфейс без виділення пам'яті: забезпечує одноразове обчислення crc32c, інкрементальне продовження crc32c_append та багаторазовий стан-автомат Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Приклад використання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Обчислення стандартного тестового вектора одним кроком
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Результати покрокового продовження та потокового хешувача збігаються
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/et/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Riistvarakiirendatud Castagnoli kontrollsumma teek, mis toetab voogpõhist null-eraldusega inkrementaalset arvutust ja ohutut tabelipõhist tagasivõtet no-std keskkonnas.
+n69Cd7NvHk3F-bAHeFfKIw # Põhilised omadused
+zIFIUqpvO_zy_fbQ1LFXaA Riistvaraliste juhiste kiirtee: aarch64 puhul kasutatakse kolme paralleelset CRC-juhist koos kompilaatoriaegse nihetabelite voltimisega, x86_64 puhul aga kolme paralleelset SSE4.2-juhist koos käitusajalise omaduste tuvastusega automaatseks jaotuseks.
+ls22D-QpUojyD_0pfIVF_Q Koodiajamise ohutu varurežiim: sihtidel, mis ei toeta riistvaralist kiirendust või millel on std-omadused keelatud, toimub automaatselt tagasivajumine koodiajamisel genereeritud kaheksa-tee lõikude tabelipõhisele implementatsioonile.
+gak7JZfTdfZoPMdr8tmq6g Null-allokatsiooniga vooluliides: pakub ühekordset crc32c kontrolli, inkrementaalset jätkuarvutust crc32c_append ja uuesti kasutatavat olekumasina Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Kasutuse näide
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Ühekorraga standardsete testvektorite arvutamine
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Segmenteeritud jätkuarvutuse ja vooluhasheeri tulemused ühtivad
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/uz/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Qattiq dasturiy tezlatilgan Castagnoli tekshiruv kutubxonasi, oqimli nol ajratishli inkremental hisoblashni va standart kutubxonasiz muhitda xavfsiz jadval asosidagi zaxira usulini qo‘llab-quvvatlaydi.
+n69Cd7NvHk3F-bAHeFfKIw # Asosiy xususiyatlar
+zIFIUqpvO_zy_fbQ1LFXaA Qattiq dasturiy buyruqlarning tezkor yo‘li: aarch64 da uch yo‘nalishli parallel CRC buyruqlari va kompilyatsiya paytidagi siljitish jadvalini yig‘ishdan, x86_64 da esa uch yo‘nalishli SSE4.2 buyruqlari hamda ish vaqtidagi xususiyatlarni aniqlash orqali avtomatik taqsimotdan foydalanadi.
+ls22D-QpUojyD_0pfIVF_Q Kompilyatsiya paytidagi xavfsiz zaxira usuli: qattiq dasturiy tezlatishni qo‘llab-quvvatlamaydigan yoki std xususiyatlari o‘chirilgan maqsadlarda kompilyatsiya paytida yaratilgan sakkiz yo‘nalishli slice-jadvalli amalga oshirishga avtomatik o‘tadi.
+gak7JZfTdfZoPMdr8tmq6g Nol ajratishli oqimli interfeys: bir martalik tekshiruv uchun crc32c, inkremental davom ettirish uchun crc32c_append va qayta ishlatiladigan holat mashinasi Crc32cHasher ni taqdim etadi.
+d43qQInY_dId-WEfcYtS-g # Foydalanish namoyishi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Bir martalik hisoblash uchun standart sinov vektori
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Bo‘laklab davom ettirish natijasi oqimli hashlash mashinasi natijasiga mos keladi
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ckb/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew کتەبگەی پشکنینی CASTAGNOLI بە بەهێزکردنی هارډوێر؛ پشتگیری ھەژمارکردنی زیادەبەزی ڕوونی بەبێ وەرگرتنی بیرەوەری و ڕووەسیشتنی ئەمنی بە بنەمای جەدوڵ لە ژینگەی بێ کتەبگەی ستاندارد.
+n69Cd7NvHk3F-bAHeFfKIw # تایبەتمەندی سەرەکی
+zIFIUqpvO_zy_fbQ1LFXaA ڕێڕەوی خێرای فەرمانی هارډوێر: لە aarch64 فەرمانی CRC ی سێڕەھەڵی هاوڕەندە بە تەنکردنی جەدوڵی جۆڵان لە کاتی ڕەوانەوە بەکاردەھێنرێت، لە x86_64 فەرمانی SSE4.2 ی سێڕەھەڵ بە دۆزینەوەی تایبەتمەندی لە کاتی ڕیکخستنەوە و وەرگرتنی ئۆتۆماتیکی.
+ls22D-QpUojyD_0pfIVF_Q ڕووەسیشتنی ئەمنی لە کاتی ڕەوانەوە: لە ئامانجی بەبێ پشتگیری بەهێزکردنی هارډوێر یان تایبەتمەندی std ڕەوانەکراو، ڕووەسیشتنی ئۆتۆماتیکی بۆ جێبەجێکاری جەدوڵی وەرگرتنی شێری هەشتڕەھەڵ لە کاتی ڕەوانەوە دروستکراو.
+gak7JZfTdfZoPMdr8tmq6g ڕووی کاری ڕوونی بەبێ وەرگرتنی بیرەوەری: پشکنینی تەنها جارێک crc32c، ھەژمارکردنی زیادەبەزی crc32c_append و مەشینی دۆخی دووبارەکاری Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # پیشاندانی بەکارهێنان
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // ھەژمارکردنی vectorی تاقیکردنەوەی ستانداردی تەنها جارێک
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // ئەنجامی ھەژمارکردنی بە بەشەکان و ھاشکەری ڕوونی یەکسانە
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ug/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew قاتتىق بىئەنسىك ۋاھۇشلاشتۇرۇلغان Castagnoli تەكشۈرۈش كۇنۇپكىسى، تېمىنلىك نۆل-بۆلۈشتۈرۈش زىيادىلىك ھېسابلاش ۋە ئۆلچەملىك كۇنۇپكا مۇھىتىسىز مۇھىتتا بىخەتەر جەدۈل باشقۇرۇلغان قايتىشنى قوللايدۇ.
+n69Cd7NvHk3F-bAHeFfKIw # ئاساسىي ئالاھىدىلىكلەر
+zIFIUqpvO_zy_fbQ1LFXaA قاتتىق بىئەنسىك بۇيرۇق تېز يولى: aarch64 مۇھىتىدا ئۈچ يوللۇق پاراللېل CRC بۇيرۇقلىرى ۋە كومپىلىت پەيتى يۆتكىلىش جەدۈلىنى قاتتىملاشتۇرۇش ئىشلىتىلىدۇ؛ x86_64 مۇھىتىدا ئۈچ يوللۇق SSE4.2 بۇيرۇقلىرى ۋە ئىجرا پەيتى ئالاھىدىلىك تەكشۈرۈشنى بىرلەشتۈرۈپ ئاپتوماتىك تەقسىملاش ئىشلىتىلىدۇ.
+ls22D-QpUojyD_0pfIVF_Q كومپىلىت پەيتى بىخەتەر قايتىش: قاتتىق بىئەنسىك ۋاھۇشلاشتۇرۇشنى قوللىمايدىغان ياكى std ئالاھىدىلىكى ئۆچۈرۈلگەن ئېھدىلدا، ئاپتوماتىك ھالەتتە كومپىلىت پەيتى ھاسىل قىلىنغان سەككىز يوللۇق ۋېزۇئال جەدۈل تەكشۈرۈش ئامېلىگە قايتىدۇ.
+gak7JZfTdfZoPMdr8tmq6g نۆل-بۆلۈشتۈرۈش تېمىنلىق ئۇچۇرلىنىش نۇقتىسى: بىر قېتىملىق تەكشۈرۈش crc32c، زىيادىلىك داۋاملىق ھېساب crc32c_append ۋە قايتا ئىشلىتىلىدىغان ھالەت ماشىنىسى Crc32cHasher نى تەمىنلايدۇ.
+d43qQInY_dId-WEfcYtS-g # ئىشلىتىش كۆرسىتىشى
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // بىر قېتىملىق ھېسابلاشتا ئۆلچەملىك سىناق ۋېكتورى
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // بۆلەك داۋاملىق ھېساب بىلەن تېمىنلىق ھېش ھېسابلىغۇچنىڭ نەتىجىسى ئوخشاش
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/sk/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Knihovna Castagnoliho kontrolných súčtov s hardvérovou akceleráciou, ktorá podporuje prúdové inkrementálne výpočty bez alokácie aj bezpečný tabuľkou riadený núdzový režim v prostredí bez štandardnej knižnice.
+n69Cd7NvHk3F-bAHeFfKIw # Hlavné funkcie
+zIFIUqpvO_zy_fbQ1LFXaA Rýchla cesta hardvérových inštrukcií: na aarch64 využíva tri paralelné inštrukcie CRC a zloženie posunových tabuľok v čase kompilácie, na x86_64 používa tri inštrukcie SSE4.2 spolu s automatickým priraďovaním na základe detekcie vlastností v čase spustenia.
+ls22D-QpUojyD_0pfIVF_Q Bezpečný núdzový režim v čase kompilácie: na cieľoch bez podpory hardvérovej akcelerácie alebo so zakázanou funkciou std sa automaticky prepne na implementáciu vyhľadávania v tabuľke s ôsmimi cestami vygenerovanú v čase kompilácie.
+gak7JZfTdfZoPMdr8tmq6g Prúdové rozhranie bez alokácie: poskytuje jednorazové overenie crc32c, inkrementálne pokračovanie crc32c_append a opakovane použiteľný stavový automat Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Ukážka použitia
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Jednorazový výpočet štandardného testovacieho vektora
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Výsledky segmentovaného pokračovania aj prúdového hashovača sú zhodné
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/nn/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Maskinvareakselerert Castagnoli-sjekksumsbibliotek som støttar strømbasert inkrementell utrekning utan minnetilvising og tryggt tabellstyrt tilbakeslag i miljø utan standardbibliotek.
+n69Cd7NvHk3F-bAHeFfKIw # Kjerneeigenskapar
+zIFIUqpvO_zy_fbQ1LFXaA Maskinvare-instruksjonssnarveg: På aarch64 brukar ein tre parallelle CRC-instruksjonar saman med kompileringstid-forskyvingstabellfolding, medan ein på x86_64 brukar tre parallelle SSE4.2-instruksjonar i kombinasjon med kjøretid-eigenskapsdetektering for automatisk sending.
+ls22D-QpUojyD_0pfIVF_Q Tryggt kompileringstid-tilbakeslag: På mål utan maskinvareakselerering eller med deaktiverte std-eigenskapar fell ein automatisk tilbake til ein ved kompilering generert implementasjon med åtte-vegs delt opptabell.
+gak7JZfTdfZoPMdr8tmq6g Strømgrensesnitt utan minnetilvising: gir enkelsjekk crc32c, inkrementell vidareutrekning crc32c_append og gjenbruksbar tilstandsmaskin Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Brukseksempel
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Enkel utrekning av standardtestvektorar
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Segmentert vidareutrekning gir same resultat som strømbasert hashar
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/cy/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Llyfrgell wirio Castagnoli gyda chyflymu caledwedd, sy'n cefnogi cyfrifiad cynyddol llifol heb neilltuo a gwrthdaro diogel seiliedig ar dabled mewn amgylchedd heb y llyfrgell safonol.
+n69Cd7NvHk3F-bAHeFfKIw # Prif nodweddion
+zIFIUqpvO_zy_fbQ1LFXaA Llwybr cyflym cyfarwyddiadau caledwedd: ar aarch64, defnyddir cyfarwyddiadau CRC tair llwybr yn gyfochrog a chymwystro tabled symudau yn ystod cyfieithu; ar x86_64, defnyddir cyfarwyddiadau SSE4.2 tair llwybr gyda chanfod nodweddion amser rhedeg a dosbarthu awtomatig.
+ls22D-QpUojyD_0pfIVF_Q Gwrthdaro diogel yn ystod cyfieithu: ar dargedau nad ydynt yn cefnogi cyflymu caledwedd neu sy'n analluogi nodwedd std, mae'n gwrthdaro'n awtomatig i weithrediad wyth llwybr holi dabled o dderfynau a gynhyrchir yn ystod cyfieithu.
+gak7JZfTdfZoPMdr8tmq6g Rhyngwyneb llifol heb neilltuo: darpariaeth crc32c ar gyfer gwirio unwaith, crc32c_append ar gyfer parhau yn gynyddol, a Crc32cHasher fel peiriant cyflwr ail-ddefnyddiadwy.
+d43qQInY_dId-WEfcYtS-g # Dangoswch defnydd
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Cyfrifiad unwaith ar fectorau profi safonol
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Mae canlyniadau parhau fesul darn a'r hashydd llifol yn gyson
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/hr/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Castagnolijeva provjerovna biblioteka s hardverskim ubrzavanjem, podržava strujno inkrementalno izračunavanje bez dodjele memorije i sigurno povlačenje na tabličnu implementaciju u okruženjima bez standardne biblioteke.
+n69Cd7NvHk3F-bAHeFfKIw # Ključne značajke
+zIFIUqpvO_zy_fbQ1LFXaA Brza putanja hardverskih uputa: na aarch64 koriste se tri paralelne CRC upute sa sklapanjem tablice pomaka u vrijeme kompilacije, na x86_64 koriste se tri SSE4.2 upute uz automatsku raspodjelu temeljenu na detekciji značajki u vrijeme izvršavanja.
+ls22D-QpUojyD_0pfIVF_Q Sigurno povlačenje u vrijeme kompilacije: na ciljevima koji ne podržavaju hardversko ubrzavanje ili imaju deaktiviranu značajku std automatski se prelazi na osmerostruku implementaciju tabličnog pretraživanja rezača generiranu u vrijeme kompilacije.
+gak7JZfTdfZoPMdr8tmq6g Strujno sučelje bez dodjele memorije: pruža jednokratnu provjeru crc32c, inkrementalno nastavljeno izračunavanje crc32c_append i ponovno upotrebljiv stanjski automat Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Primjer uporabe
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Jednokratno izračunavanje standardnih testnih vektora
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Segmentirano nastavljeno izračunavanje daje rezultate usklađene sa strujnim hašerom
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/mk/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Хардверски забрзана Castagnoli CRC библиотека со поддршка за стриминг со нула алокација, зголемена пресметка и безбедно таблично повлечување во no-std средина.
+n69Cd7NvHk3F-bAHeFfKIw # Основни карактеристики
+zIFIUqpvO_zy_fbQ1LFXaA Брз хардверски пат: на aarch64 се користат три-патни паралелни CRC инструкции со комбилирање на табла за поместување во фаза на компилација, а на x86_64 се користат три-патни SSE4.2 инструкции со авто-диспаучинг врз основа на runtime детекција на карактеристики.
+ls22D-QpUojyD_0pfIVF_Q Безбедно повлечување во фаза на компилација: на цели што не поддржуваат хардверско забрзување или каде што е оневозможена std функцијата, автоматски се повлечува кон во-компилациска генерирана осум-патна табла за претрага со исечоци.
+gak7JZfTdfZoPMdr8tmq6g Интерфејс за стриминг со нула алокација: нуди едно-патна CRC проверка crc32c, зголемена пресметка crc32c_append и повторливо користлива состојна машина Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Приказ за употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Пресметка во еден чекор со стандардни тестни вектори
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Резултатите од сегментна зголемена пресметка и стриминг хеширање се совпаѓаат
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/tl/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Librerang Castagnoli checksum na may hardware acceleration, sumusuporta sa streaming na zero-allocation incremental computation at sa maligtas na table-driven fallback sa mga target na walang standard library.
+n69Cd7NvHk3F-bAHeFfKIw # Pangunahing Katangian
+zIFIUqpvO_zy_fbQ1LFXaA Mabilis na hardware instruction path: Sa aarch64, gumagamit ng three-way parallel CRC instructions at compile-time shift table folding; sa x86_64, gumagamit ng three-way SSE4.2 instructions na may runtime feature detection para sa automatic dispatch.
+ls22D-QpUojyD_0pfIVF_Q Maligtas na compile-time fallback: Sa mga target na hindi sumusuporta sa hardware acceleration o naka-disable ang std feature, awtomatikong nagsasalo sa compile-time na eight-way slice-by-N table lookup implementation.
+gak7JZfTdfZoPMdr8tmq6g Zero-allocation streaming interface: Mayroong single-pass verification na crc32c, incremental continuation na crc32c_append, at reusable state machine na Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Demo ng Paggamit
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Single-pass computation ng standard test vectors
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Ang segmented continuation at ang streaming hasher ay magkaparehong resulta
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ne/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew हार्डवेयर-त्वरित Castagnoli प्रमाणीकरण पुस्तकालय, जसले प्रवाही शून्य-अनुवर्तन चरणबद्ध गणना र no_std वातावरणमा सुरक्षित तालिका-चालित फलब्याक समर्थन गर्छ।
+n69Cd7NvHk3F-bAHeFfKIw # मूल विशेषताहरू
+zIFIUqpvO_zy_fbQ1LFXaA हार्डवेयर निर्देशन छोटो-मार्ग: aarch64 मा तीन-तरफा समाान्तर CRC निर्देशनहरू र सङ्कलन-काल शिफ्ट-तालिका सङ्कुलन प्रयोग गरिन्छ, x86_64 मा तीन-तरफा SSE4.2 निर्देशनहरू सँग-सँग कार्यकाल विशेषता पत्ता लगाउने प्रयोग गरी स्वचालित अडान गरिन्छ।
+ls22D-QpUojyD_0pfIVF_Q सङ्कलन-काल सुरक्षित फलब्याक: हार्डवेयर त्वरणको समर्थन नभएका वा std विशेषता अक्षम गरिएका लक्ष्यहरूमा स्वचालित रूपमा सङ्कलन-काल उत्पादित आठ-तरफा स्लाइस-तालिका-खोजी अन्वयनमा फर्किन्छ।
+gak7JZfTdfZoPMdr8tmq6g शून्य-अनुवर्तन प्रवाही इन्टरफेस: एकपटक प्रमाणीकरण crc32c, चरणबद्ध जारी गणना crc32c_append र पुनःप्रयोज्य अवस्था-यन्त्र Crc32cHasher प्रदान गर्छ।
+d43qQInY_dId-WEfcYtS-g # प्रयोग प्रदर्शन
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // एकपटकमा मानक परीक्षण वेक्टर गणना
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // खण्डबद्ध जारी गणना र प्रवाही हैसर् नतिजा एउटै हुन्छ
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/hy/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Ապարատային արագացմամբ Castagnoli ստուգաթվի գրադարան՝ ապահովում է կապուղային, զրոյական առանձնացման, անդեղային հաշվարկ և առանց ստանդարտ գրադարանի միջավայրում անվտանգ աղյուսակներով վերադարձ։
+n69Cd7NvHk3F-bAHeFfKIw # Հիմնական հատկանիշներ
+zIFIUqpvO_zy_fbQ1LFXaA Ապարատային հրահանգների արագ ուղի․ aarch64-ում կիրառվում են եռաուղի զուգահեռ CRC հրահանգներ և կոմպիլյացիայի ժամանակ տեղաշարժային աղյուսակների միաձուլում, իսկ x86_64-ում՝ եռաուղի SSE4.2 հրահանգներ՝ գործարկման ժամանակ հնարավորությունների հայտնաբերմամբ և ինքնաբերաբար բաշխմամբ։
+ls22D-QpUojyD_0pfIVF_Q Կոմպիլյացիայի ժամանակ անվտանգ վերադարձ․ ապարատային արագացում չապահովող կամ std հատկանիշը անջատված թիրախներում ինքնաբերաբար անցնում է կոմպիլյացիայի ժամանակ ստեղծված ութսլայսի աղյուսակային իրականացմանը։
+gak7JZfTdfZoPMdr8tmq6g Զրոյական առանձնացման կապուղային ինտերֆեյս․ առաջարկում է մեկանգամյա ստուգման crc32c, անդեղային շարունակական հաշվարկի crc32c_append և կրկնակի օգտագործման համար Crc32cHasher վիճակային մեխանիզմ։
+d43qQInY_dId-WEfcYtS-g # Օգտագործման ցույց
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Ստանդարտ փորձնական վեկտորի մեկանգամյա հաշվարկ
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Հատվածային անդեղային հաշվարկի արդյունքը համընկնում է կապուղային հաշվիչի արդյունքի հետ
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/lv/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Aparatūras paātrināta Castagnoli pārbaudes summas bibliotēka, kas atbalsta strīmes nulles piešķīšanas inkrementālo aprēķinu un drošu tabulas vadītu rezerves risinājumu vidēs bez standarta bibliotēkas.
+n69Cd7NvHk3F-bAHeFfKIw # Galvenās iespējas
+zIFIUqpvO_zy_fbQ1LFXaA Aparatūras komandu ātrie ceļi: aarch64 izmanto trīsceļu paralēlas CRC komandas ar kompilācijas laika nobīdes tabulas salokīšanu, bet x86_64 izmanto trīsceļu SSE4.2 komandas, kombinējot ar darba laika funkcionalitātes noteikšanu un automātisko pārsūtīšanu.
+ls22D-QpUojyD_0pfIVF_Q Kompilācijas laika droša rezerves darbība: mērķos bez aparatūras paātrinājuma vai ar atspējotu std funkcionalitāti automātiski pārslēdzas uz kompilācijas laika ģenerētu astoņceļu segmenta meklēšanas tabulas realizāciju.
+gak7JZfTdfZoPMdr8tmq6g Nulles piešķīšanas strīmes saskarne: nodrošina vienkārtējo pārbaudi crc32c, inkrementālo turpināšanu crc32c_append un atkārtoti izmantojamu stāvokļa mašīnu Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Lietošanas piemērs
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Standarta testa vektora vienkārtējais aprēķins
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Segmentētās turpināšanas un strīmes hašešanas rezultāti sakrīt
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/fi/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Laitetehostettu Castagnoli-tarkistuskirjasto, joka tukee virtauspohjaista allokaatiotonta tilaislaskentaa ja turvaa taulopohjaisen paluun no_std-ympäristössä.
+n69Cd7NvHk3F-bAHeFfKIw # Keskeiset ominaisuudet
+zIFIUqpvO_zy_fbQ1LFXaA Laitesyrjan suorapolku: aarch64-alustalla käytetään kolmionauhaista parallia CRC-syrjäkomentoa ja käännösaikaisen siirtoaulun taitelemista, x86_64-alustalla kolmionauhaista SSE4.2-syrjäkomentoa yhdessä ajoaikaisen ominaisuustunnistuksen ja automaattisen jakamisen kanssa.
+ls22D-QpUojyD_0pfIVF_Q Käännösaikainen turvallinen paluu: alustalla, joka ei tue laitetehostetta tai jossa std-ominaisuus on poissa käytöstä, palataan automaattisesti käännösaikana generoituun 8-osaiseen viilauksen taulukatseluun perustuvaan toteutukseen.
+gak7JZfTdfZoPMdr8tmq6g Allokaatioton virtausrajapinta: tarjoaa yksittäisen tarkistuksen crc32c, inkrementaalisen jatkolaskennan crc32c_append ja uudelleenkäytettävän tilakonemekanismin Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Käyttöesimerkki
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Yksittäinen standardin testivektorin laskenta
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Viilauksen jatkolaskennan ja virtausimittimen tulokset ovat yhdenmukaiset
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/kk/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Аппараттық жылдамдауға ие Castagnoli тексеру кітапханасы, ағындық нөлбөлінділі инкременттік есептеуді және стандартты кітапханаға тәуелді емес ортада қауіпсіз кесте-базалық резервтеуді қолдайды.
+n69Cd7NvHk3F-bAHeFfKIw # Негізгі ерекшеліктер
+zIFIUqpvO_zy_fbQ1LFXaA Аппараттық инструкция жылдам жолы: aarch64-те үш жолды параллель CRC инструкциялары мен жинау кезіндегі ығыстыру кестесін қысқартуды пайдаланады, x86_64-те үш жолды SSE4.2 инструкцияларын орындау кезіндегі қасиеттерді анықтаумен біріктіріп автоматты таратады.
+ls22D-QpUojyD_0pfIVF_Q Жинау кезіндегі қауіпсіз резервтеу: аппараттық жылдамдауды қолдамайтын немесе std қасиеті өшірілген мақсатта жинау кезінде генерацияланған сегіз жолды талшық-кесте іске асыруына автоматты ауысады.
+gak7JZfTdfZoPMdr8tmq6g Нөлбөлінділі ағындық интерфейс: бір реттік тексеру crc32c, инкременттік жалғас есептеу crc32c_append және қайта пайдаланылатын күй машинасы Crc32cHasher қамтылады.
+d43qQInY_dId-WEfcYtS-g # Пайдалану мысалы
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Стандартты тестілік векторды бір рет есептеу
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Бөлік-бөлік жалғас есептеу мен ағындық хэш-эсептегіштің нәтижелері сәйкес
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/eu/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Hardware-azeleratutako Castagnoli egiaztapen-liburutegia; fluxu bidezko zero-eskudiruko kalkulu inkrementala eta no-std inguruneetan segurtasunezko taula-bidezko atzera-biratzea eskaintzen ditu.
+n69Cd7NvHk3F-bAHeFfKIw # Ezaugarri nagusiak
+zIFIUqpvO_zy_fbQ1LFXaA Hardware-instrukzioen bide azkarra: aarch64-n, hiru bideetako CRC instrukzio paraleloak eta konpilazio-momentuko desplazamendu-taulen konbinazioa erabiltzen dira; x86_64-n, hiru bideetako SSE4.2 instrukzioak exekuzio-momentuko ezaugarri-detekzioarekin konbinatuta automatikoki banatzen dira.
+ls22D-QpUojyD_0pfIVF_Q Konpilazio-momentuko atzera-biratze segurua: hardware-azeleraziorik gabeko edo std ezaugarria desgiratuta dagoen helburuetan, automatikoki itzultzen da konpilazioan sortutako zortzi tarteetako taula-bilaketa-errealizaziora.
+gak7JZfTdfZoPMdr8tmq6g Zero-eskudiruko fluxu-interfazea: crc32c behin-kalkulua, crc32c_append inkrementalki jarraitzeko funtzioa eta Crc32cHasher berrerabilgarriko egoera-makina eskaintzen ditu.
+d43qQInY_dId-WEfcYtS-g # Erabilera-adibidea
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Test-bektore estandarraren behin-kalkulua
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Atalaka jarraitzeko emaitzak fluxu-hashatzailearenak bera dira
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ml/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ഹാർഡ്‌വെയർ ആക്സിലറേഷൻ ഉപയോഗിക്കുന്ന Castagnoli ചെക്ക്സം ലൈബ്രറി; സ്ട്രീമിങ് സീറോ-അലോകേഷൻ ഇൻക്രിമെന്റൽ കണക്കുകൂട്ടലും no-std പരിതഃസ്ഥിതികളിൽ സുരക്ഷിതമായ ടേബിൾ-ഡ്രിവൻ ഫോൾബാക്കും പിന്തുണയ്ക്കുന്നു.
+n69Cd7NvHk3F-bAHeFfKIw # പ്രധാന സവിശേഷതകൾ
+zIFIUqpvO_zy_fbQ1LFXaA ഹാർഡ്‌വെയർ ഇൻസ്ട്രക്ഷൻ ഫാസ്റ്റ് പാത്ത്: aarch64-ൽ ത്രി-വേ പരസമാന്തര CRC ഇൻസ്ട്രക്ഷനുകളും കമ്പൈൽ-ടൈം ഷിഫ്റ്റ് ടേബിൾ ഫോൾഡിങ്ങും ഉപയോഗിക്കുന്നു; x86_64-ൽ ത്രി-വേ SSE4.2 ഇൻസ്ട്രക്ഷനുകളും റൺടൈം ഫീച്ചർ ഡിറ്റക്ഷനും ചേർത്ത് ഓട്ടോമാറ്റിക് ഡിസ്പാച്ച് നടത്തുന്നു.
+ls22D-QpUojyD_0pfIVF_Q കമ്പൈൽ-ടൈം സുരക്ഷിത ഫോൾബാക്ക്: ഹാർഡ്‌വെയർ ആക്സിലറേഷൻ പിന്തുണയ്ക്കാത്തതോ std ഫീച്ചർ നിഷ്ക്രിയമാക്കിയതോ ആയ ലക്ഷ്യങ്ങളിൽ, കമ്പൈൽ-ടൈമിൽ സൃഷ്ടിച്ച എട്ട്-വേ സ്ലൈസ്-ടേബിൾ ലുക്കപ്പ് നടപടിക്രമത്തിലേക്ക് സ്വയമേവ ഫോൾബാക്ക് ചെയ്യുന്നു.
+gak7JZfTdfZoPMdr8tmq6g സീറോ-അലോകേഷൻ സ്ട്രീമിങ് ഇന്റർഫേസ്: ഒറ്റത്തവണ ചെക്ക്സം crc32c, ഇൻക്രിമെന്റൽ തുടർക്കണക്കുകൂട്ടലിനുള്ള crc32c_append, പുനഃപ്രയോഗിക്കാവുന്ന സ്റ്റേറ്റ് മെഷീനായ Crc32cHasher എന്നിവ നൽകുന്നു.
+d43qQInY_dId-WEfcYtS-g # ഉപയോഗ ഉദാഹരണം
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // ഒറ്റത്തവണ സ്റ്റാൻഡേർഡ് ടെസ്റ്റ് വെക്റ്റർ കണക്കാക്കുന്നു
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // ഫ്രാഗ്മെന്റ് തുടർക്കണക്കുകൂട്ടലും സ്ട്രീമിങ് ഹാഷറിന്റെ ഫലവും ഒരുപോലെയാണ്
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/sl/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Knjižnica za Castagnolijevo kontrolno vsoto s strojno pospešitvijo, ki podpira pretočno izračunavanje brez alokacij in varno pregledniško zamenjavo v okoljih brez standardne knjižnice.
+n69Cd7NvHk3F-bAHeFfKIw # Ključne lastnosti
+zIFIUqpvO_zy_fbQ1LFXaA Hitra pot s strojnimi navodili: na aarch64 uporablja tri vzporedna CRC navodila in zloženje premikalnih preglednic, sestavljenih v času prevajanja, na x86_64 pa tri SSE4.2 navodila v kombinaciji z zaznavanjem značilnosti v času izvajanja za samodejno razporejanje.
+ls22D-QpUojyD_0pfIVF_Q Varne zamenjave v času prevajanja: na ciljih brez podpore za strojno pospešitev ali z onemogočenimi funkcijami std se samodejno preklopi na v času prevajanja sestavljeno izvedbo z osmimi preglednicami za rezine.
+gak7JZfTdfZoPMdr8tmq6g Pretočni vmesnik brez alokacij: ponuja enkratno izračunavanje crc32c, inkrementalno nadaljevanje s crc32c_append in ponovno uporabno stanjsko mašino Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Primer uporabe
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Enkratni izračun standardnega testnega vektorja
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Razdeljeno nadaljevanje in pretočni hasher podata enake rezultate
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/gd/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Leabharlann dhearbhaidh Castagnoli le luathachadh càraid, a' toirt taic do àireamhachadh meudachaidh sruthach gun stòradh agus tuairgeart saibhir dhraibhte le tabla ann an àrainneachd gun leabharlann stannardach.
+n69Cd7NvHk3F-bAHeFfKIw # Feartan bhunaiteach
+zIFIUqpvO_zy_fbQ1LFXaA Slighe luath òrdughan càraid: air aarch64, a' cleachdadh trì-ruth òrdughan CRC co-fhàrach le fùdarachadh taballan gluais aig ùine coimpiledh; air x86_64, a' cleachdadh trì-ruth òrdughan SSE4.2 còmhla ri sgrùdadh feartan aig ùine ruith le sgaoileadh fèin-ghluasadach.
+ls22D-QpUojyD_0pfIVF_Q Tuairgeart saibhir aig ùine coimpiledh: air targaidhean nach eil a' cur taic ri luathachadh càraid no far a bheil am feart std air a dhìonadh, a' tuairgeart gu fèin-ghluasadach gu eadar-ghnàthachadh taballa-lorg ochd sleachd a chaidh a ghineadh aig ùine coimpiledh.
+gak7JZfTdfZoPMdr8tmq6g Eadar-aghaidh sruthach gun stòradh: a' toirt dearbhadh aon-ùine crc32c, leanadh meudachaidh crc32c_append agus eileag staid Crc32cHasher a ghabhas a chleachdadh a-rithist.
+d43qQInY_dId-WEfcYtS-g # Sealladh cleachdadh
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // A' àireamhachadh aon-ùine de bheactairean deuchainn stannardaichte
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Tha toradh leanadh sreanta co-ionann ri toradh an srùdaiche sruthaidh
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/gl/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Biblioteca de verificación Castagnoli con aceleración por hardware, que admite cálculo incremental en fluxo sen asignacións e un retroceso seguro baseado en táboas en entornos sen biblioteca estándar.
+n69Cd7NvHk3F-bAHeFfKIw # Características principais
+zIFIUqpvO_zy_fbQ1LFXaA Camiño rápido mediante instrucións de hardware: en aarch64 empréganse tres instrucións CRC en paralelo e a compactación de táboas de desprazamento en tempo de compilación; en x86_64 empréganse tres instrucións SSE4.2 combinadas cunha detección de características en tempo de execución para a distribución automática.
+ls22D-QpUojyD_0pfIVF_Q Retroceso seguro en tempo de compilación: nos obxectivos que non admiten aceleración por hardware ou que teñen desactivadas as funcionalidades de std, retrocede automaticamente a unha implementación de oito vías baseada en táboas de consulta de fatías xerada en tempo de compilación.
+gak7JZfTdfZoPMdr8tmq6g Interfaz de fluxo sen asignacións: ofrece a verificación única crc32c, a continuación incremental crc32c_append e o Crc32cHasher, unha máquina de estados reutilizable.
+d43qQInY_dId-WEfcYtS-g # Exemplo de uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Cálculo único dun vector de proba estándar
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // O resultado da continuación por segmentos coincide co do hashador de fluxo
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/sw/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Maktaba ya uthibitishaji ya Castagnoli yenye kuongezeka kwa kasi kwa vifaa, inayounga mkono ukokotoaji wa ziada wa mtiririko bila ugawaji na kurudi nyuma kwa usalama kunaoongozwa na jedwali katika mazingira yasiyo na maktaba sanifu.
+n69Cd7NvHk3F-bAHeFfKIw # Sifa kuu
+zIFIUqpvO_zy_fbQ1LFXaA Njia ya haraka ya maagizo ya vifaa: Kwenye aarch64, hutumia maagizo matatu ya CRC yanayofanya kazi kwa sambamba na kujipangia jedwali la uhamisho wakati wa uundaji; kwenye x86_64, hutumia maagizo matatu ya SSE4.2 pamoja na uchunguzi wa sifa wakati wa uendeshaji ili kugawia kazi kiotomatiki.
+ls22D-QpUojyD_0pfIVF_Q Kurudi nyuma kwa usalama wakati wa uundaji: Kwenye malengo yasiyo na uwezo wa kuongezeka kwa kasi kwa vifaa au yaliyozima sifa za std, hurudi kiotomatiki kwenye utekelezaji wa kutafuta katika jedwali la vipande nane uliozalishwa wakati wa uundaji.
+gak7JZfTdfZoPMdr8tmq6g Kiolesura cha mtiririko bila ugawaji: Hutoa crc32c ya uthibitishaji mara moja, crc32c_append ya kuendeleza ukokotoaji, na Crc32cHasher ya mashini ya hali inayoweza kutumiwa tena.
+d43qQInY_dId-WEfcYtS-g # Onyesho la matumizi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Kukokotoa mara moja vekta sanifu ya majaribio
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Matokeo ya kuendeleza kwa vipande yanalingana na ya heshia ya mtiririko
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ka/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ჰარდ웨어ით აჩქარებული Castagnoli ღირსადო ბიბლიოთეკა, რომელიც მხარს უჭერს სტრიმულ, ნულოვან-მენძიფიკაციის მქონე ინკრემენტულ გამოთვლასა და სტანდარტული ბიბლიოთეკის გარეშე გარემოში უსაფრთხო, ცხდარზე დაფუძნულ აფთქირებას.
+n69Cd7NvHk3F-bAHeFfKIw # მთავარი ფუნქციონალობები
+zIFIUqpvO_zy_fbQ1LFXaA ჰარდ웨어 ინსტრუქციების სწრაფი გასასვლელი: aarch64-ზე გამოიყენება სამხაზო პარალელური CRC ინსტრუქციები კომპილაციის პერიოდის დეშის-ცხდარის შეკუმშვასთან ერთად, ხოლო x86_64-ზე – სამხაზო SSE4.2 ინსტრუქციები რანტაიმის ფუნქციონალობის დეტექციასა და ავტომატური დისპატჩინგით.
+ls22D-QpUojyD_0pfIVF_Q კომპილაციის პერიოდის უსაფრთხო აფთქირება: ჰარდ웨어ით აჩქარების მიუღებლობის ან std ფუნქციონალობის გაუქმების შემთხვევაში, ავტომატურად გადადის კომპილაციის პერიოდში გენერირებულ რვა-ბაითი სლიტ-ცხდარის გამოყენებით რეალიზაციაზე.
+gak7JZfTdfZoPMdr8tmq6g ნულოვან-მენძიფიკაციის სტრიმული ინტერფეისი: იძლევა ერთჯერად შემოწმებას crc32c, ინკრემენტულ განვითარებას crc32c_append და ხელახლა გამოყენებად მდგომარეობის მანქანას Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # გამოყენების დემონსტრაცია
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // ერთჯერადი გამოთვლა სტანდარტული ტესტის ვექტორებისთვის
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // პარციალური განვითარება და სტრიმული ჰაშერი ერთნაირ შედეგს იძლევა
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/el/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Βιβλιοθήκη ελέγχου Castagnoli με επιτάχυνση μέσω υλικού, που υποστηρίζει ροϊκό υπολογισμό χωρίς κατανομή μνήμης και ασφαλές υποκατάστημα βάσει πινάκων σε περιβάλλοντα χωρίς τυπική βιβλιοθήκη.
+n69Cd7NvHk3F-bAHeFfKIw # Βασικά χαρακτηριστικά
+zIFIUqpvO_zy_fbQ1LFXaA Γρήγορη διαδρομή μέσω εντολών υλικού: Στο aarch64 χρησιμοποιεί τρεις παράλληλες εντολές CRC και συρρίκνωση πίνακα μετατοπίσεων κατά τη μεταγλώττιση, ενώ στο x86_64 χρησιμοποιεί τρεις εντολές SSE4.2 και αυτοματοποιημένη κατανομή βάσει ανίχνευσης δυνατοτήτων κατά την εκτέλεση.
+ls22D-QpUojyD_0pfIVF_Q Ασφαλές υποκατάστημα κατά τη μεταγλώττιση: Σε στόχους που δεν υποστηρίζουν επιτάχυνση μέσω υλικού ή έχουν απενεργοποιηθεί οι δυνατότητες της std, υποκαθίσταται αυτόματα από μια οκταδρομική υλοποίηση με αναζητήσεις σε πίνακα, η οποία δημιουργείται κατά τη μεταγλώττιση.
+gak7JZfTdfZoPMdr8tmq6g Ροϊκή διεπαφή χωρίς κατανομή μνήμης: Παρέχει τον crc32c για μονοπλή επαλήθευση, τον crc32c_append για επαύξηση υπολογισμού και το επαναχρησιμοποιήσιμο μηχάνημα καταστάσεων Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Παράδειγμα χρήσης
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Μονοπλός υπολογισμός για τυπικό διάνυσμα ελέγχου
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Η επαύξηση ανά τμήματα δίνει το ίδιο αποτέλεσμα με τον ροϊκό αλγόριθμο κατακερματισμού
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ro/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Bibliotecă de verificare Castagnoli cu accelerare hardware, care suportă calculul incremental în flux fără alocare și revenirea sigură bazată pe tabele în medii no_std.
+n69Cd7NvHk3F-bAHeFfKIw # Caracteristici principale
+zIFIUqpvO_zy_fbQ1LFXaA Fast path cu instrucțiuni hardware: pe aarch64 utilizează instrucțiuni CRC paralele pe trei căi cu împăturirea tabelelor de deplasare la compilare, iar pe x86_64 utilizează instrucțiuni SSE4.2 pe trei căi, cu detecție a caracteristicilor la rulare și despachetare automată.
+ls22D-QpUojyD_0pfIVF_Q Revenire sigură la compilare: pe țintele fără accelerare hardware sau cu feature-ul std dezactivat, revine automat la implementarea cu căutare pe tabele în opt felii, generată la compilare.
+gak7JZfTdfZoPMdr8tmq6g Interfață în flux fără alocare: oferă verificarea unică crc32c, continuarea incrementală crc32c_append și mașina de stare reutilizabilă Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Demo de utilizare
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Calcul unic pe vectorii de test standard
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Rezultatele calculului continuu pe segmente și ale hash-ului în flux sunt în concordanță
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/is/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Vélbúnaðarhraðað Castagnoli-staðfestingarritgerð, sem styður streymislegan vaxandi reikning án minnisúthlutunar og öryggisvænt töflustýrt afturfall í umhverfi án staðlaðrar ritgerðar.
+n69Cd7NvHk3F-bAHeFfKIw # Helstu eiginleikar
+zIFIUqpvO_zy_fbQ1LFXaA Fljót leið með vélbúnaðarleiðbeiningum: Á aarch64 eru notaðar þrjár samhliða CRC-leiðbeiningar ásamt samanfestingu færslutöflu á þýðingartíma; á x86_64 eru notaðar þrjár SSE4.2-leiðbeiningar og sjálfvirk úthlutun byggð á eiginleikagreiningu á keyrslutíma.
+ls22D-QpUojyD_0pfIVF_Q Öruggt afturfall á þýðingartíma: Á markkerfum sem eiga ekki vélbúnaðarhraðun eða þar sem std-eiginleikar eru óvirkir, er sjálfkrafa farið yfir í áttaleiða slísatöfluleit útfærslu sem er búin til á þýðingartíma.
+gak7JZfTdfZoPMdr8tmq6g Streymisviðmót án minnisúthlutunar: Boðar crc32c fyrir eina staðfestingu, crc32c_append fyrir vaxandi viðbótareikning og endurnýtanlega ástandsvél Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Notkunardæmi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Staðlaðir prófunvektar fyrir einn útreikning
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Niðurstöður stökumáttaðs viðbótareiknings og streymishasharans samsvara
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/fa/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew کتابخانهٔ اعتبارسنجی کاستاگنولی با شتاب‌دهی سخت‌افزاری، که محاسبات افزایشیِ بدون تخصیص حافظه به‌صورت جریان‌ای و همچنین بازگشت ایمنِ مبتنی بر جدول را در محیط‌های فاقد کتابخانهٔ استاندارد پشتیبانی می‌کند.
+n69Cd7NvHk3F-bAHeFfKIw # ویژگی‌های اصلی
+zIFIUqpvO_zy_fbQ1LFXaA مسیر سریعِ دستورات سخت‌افزاری: در معماری aarch64 از سه دستور موازی CRC همراه با ادغام جدول‌های جابه‌جایی در زمان کامپایل استفاده می‌کند و در معماری x86_64 نیز سه دستور SSE4.2 را با تشخیص ویژگی‌های زمان اجرا برای تخصیص خودکار ترکیب می‌کند.
+ls22D-QpUojyD_0pfIVF_Q بازگشت ایمن در زمان کامپایل: در اهدافی که شتاب‌دهی سخت‌افزاری را پشتیبانی نمی‌کنند یا ویژگی‌های std غیرفعال شده‌اند، به‌طور خودکار به پیاده‌سازیِ مبتنی بر جدولِ هشت‌تکه‌ایِ تولیدشده در زمان کامپایل بازمی‌گردد.
+gak7JZfTdfZoPMdr8tmq6g رابط جریان‌ایِ بدون تخصیص حافظه: محاسبهٔ یک‌بارهٔ crc32c، محاسبهٔ افزایشیِ ادامه‌دارِ crc32c_append و ماشینِ حالتِ قابل‌بازاستفادهٔ Crc32cHasher را ارائه می‌دهد.
+d43qQInY_dId-WEfcYtS-g # نمونه استفاده
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // محاسبهٔ یک‌باره برای بردار آزمایشی استاندارد
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // محاسبهٔ ادامه‌دارِ چندبخشی با نتیجهٔ هش‌ساز جریان‌ای یکسان است
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/si/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew හාඩ්වෙයාර් ත්වරණය සහිත Castagnoli ක්‍රමාංකන පුස්තකාලයකි; ප්‍රවාහාත්මක ශුන්‍ය-වෙන්කිරීම් අනුක්‍රමික ගණනය කිරීම සහ std රහිත පරිසරවල ආරක්ෂිත වගු-පාදක පසුබැසීම සහාය දක්වයි.
+n69Cd7NvHk3F-bAHeFfKIw # ප්‍රධාන ලක්ෂණ
+zIFIUqpvO_zy_fbQ1LFXaA හාඩ්වෙයාර් නියම වේග මාර්ගය: aarch64 යටතේ ත්‍රි-මාර්ග සමාන්තර CRC නියම සහ සංකලන-කාලීන ස්ථානාන්තර වගු සංයෝජනය භාවිතා කරන අතර, x86_64 යටතේ ත්‍රි-මාර්ග SSE4.2 නියම භාවිතා කර ක්‍රියාකාරී-කාලීන ලක්ෂණ හඳුනාගැනීම සමඟ ස්වයංක්‍රීය බෙදාහැරීම සිදු කරයි.
+ls22D-QpUojyD_0pfIVF_Q සංකලන-කාලීන ආරක්ෂිත පසුබැසීම: හාඩ්වෙයාර් ත්වරණය සහාය නොදක්වන හෝ std ලක්ෂණ අක්‍රීය කර ඇති ඉලක්ක මත, සංකලන-කාලීනව ජනනය කරන ලද අට-මාර්ග ස්ලයිස්-වගු සාක්ෂාත්කරණයට ස්වයංක්‍රීයව පසුබසිනු ලැබේ.
+gak7JZfTdfZoPMdr8tmq6g ශුන්‍ය-වෙන්කිරීම් ප්‍රවාහාත්මක අතුරුමුහුණත: එක-වාරයේ පරීක්ෂාව crc32c, අනුක්‍රමික දිගටම ගණනය කිරීම crc32c_append සහ නැවත භාවිතා කළ හැකි තත්ත්ව යන්ත්‍රය Crc32cHasher සපයයි.
+d43qQInY_dId-WEfcYtS-g # භාවිතා නිදර්ශනය
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // එක-වාරයේ ප්‍රමිත පරීක්ෂණ දත්ත සමුදාය ගණනය කිරීම
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // කොටස්-භාවිත දිගටම ගණනය කිරීමේ ප්‍රතිඵලය ප්‍රවාහාත්මක හැෂර් ප්‍රතිඵලයට සමානයි
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ms/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Pustaka pengesahan Castagnoli yang dipesatkan dengan perkakasan, menyokong pengiraan inkremental aliran sifar alokasi dan pemulangan selamat yang dipacu tabel dalam persekitaran tanpa pustaka piawai.
+n69Cd7NvHk3F-bAHeFfKIw # Ciri teras
+zIFIUqpvO_zy_fbQ1LFXaA Laluan pantas arahan perkakasan: pada aarch64, menggunakan arahan CRC tiga lintasan selari dan lipatan tabel sesaran peringkat kompilasi; pada x86_64, menggunakan arahan SSE4.2 tiga lintasan selari dengan pengesanan ciri peringkat eksekusi untuk pemilihan automatik.
+ls22D-QpUojyD_0pfIVF_Q Pemulangan selamat peringkat kompilasi: pada sasaran yang tidak menyokong pecutan perkakasan atau ciri std yang dilumpuhkan, secara automatik memulangkan kepada pelaksanaan pencarrian tabel jalur lapan yang dijana peringkat kompilasi.
+gak7JZfTdfZoPMdr8tmq6g Antara muka aliran sifar alokasi: menyediakan pengesahan tunggal crc32c, pengiraan terusan inkremental crc32c_append, dan mesin keadaan boleh guna semula Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Demonstrasi penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Pengiraan tunggal vektor ujian piawai
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Hasil pengiraan terusan bersegmen dan penghura aliran selaras
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/as/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew হাৰ্ডৱেৰ-ত্বৰান্বিত Castagnoli চেকসাম লাইব্ৰেৰী, যিয়ে ষ্ট্ৰীমিং জীৰো-এল'কেচন ইনক্ৰিমেণ্টেল গণনা আৰু মানক লাইব্ৰেৰীবিহীন পৰিৱেশত নিৰাপদ টেবুল-ড্ৰাইভেন ফলবেকক সমৰ্থন কৰে।
+n69Cd7NvHk3F-bAHeFfKIw # মূল বৈশিষ্ট্য
+zIFIUqpvO_zy_fbQ1LFXaA হাৰ্ডৱেৰ নিৰ্দেশৰ দ্ৰুত পথ: aarch64-ত তিনি-পথ সমান্তৰাল CRC নিৰ্দেশ আৰু কম্পাইল-টাইম শিফ্ট টেবুল ফোল্ডিং ব্যৱহাৰ কৰে; x86_64-ত তিনি-পথ SSE4.2 নিৰ্দেশৰ লগত ৰানটাইম ফিচাৰ ডেটেকশন সংযুক্ত কৰি স্বয়ংক্ৰিয় ডিছ্পেচ কৰে।
+ls22D-QpUojyD_0pfIVF_Q কম্পাইল-টাইম নিৰাপদ ফলবেক: হাৰ্ডৱেৰ ত্বৰণ সমৰ্থন নথকা বা std ফিচাৰ নিষ্ক্ৰিয় কৰা টাৰ্গেটত স্বয়ংক্ৰিয়ভাৱে কম্পাইল-টাইমত তৈয়াৰ কৰা আঠ-পথ স্লাইচ টেবুল-লুকআপ ইম্প্লিমেন্টেশ্যনলৈ ফলবেক কৰে।
+gak7JZfTdfZoPMdr8tmq6g জীৰো-এল'কেচন ষ্ট্ৰীমিং ইণ্টাৰফেচ: এক-বাৰীয়া চেকসাম crc32c, ইনক্ৰিমেণ্টেল অব্যাহত গণনা crc32c_append আৰু পুনৰ ব্যৱহাৰযোগ্য ষ্টেট মেচিন Crc32cHasher প্ৰদান কৰে।
+d43qQInY_dId-WEfcYtS-g # ব্যৱহাৰৰ প্ৰদৰ্শন
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // এক-বাৰীয়া গণনাত মানক টেষ্ট ভেক্টৰ
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // খণ্ডিত অব্যাহত গণনা আৰু ষ্ট্ৰীমিং হেছাৰৰ ফলাফল একে
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/no/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Maskinvareakselerert Castagnoli-prøketallbibliotek med støtte for strømbasert inkrementell utregning uten allokeringer og sikker tabellstyrt tilbakefall i no_std-miljøer.
+n69Cd7NvHk3F-bAHeFfKIw # Kjerneegenskaper
+zIFIUqpvO_zy_fbQ1LFXaA Hurtigspor med maskinvareinstruksjoner: Bruker treveis parallelle CRC-instruksjoner med kompiltidsbasert felling av forskjuttingstabeller på aarch64, og treveis SSE4.2-instruksjoner med kjøretidsbasert kapasitetsdeteksjon for automatisk delegering på x86_64.
+ls22D-QpUojyD_0pfIVF_Q Sikker tilbakefall ved kompilering: Faller automatisk tilbake til en kompiltidsgenerert 8-veis skivebasert tabelloppslagsimplementasjon på mål som ikke støtter maskinvareakselerasjon eller som har std-funksjonen deaktivert.
+gak7JZfTdfZoPMdr8tmq6g Nullallokerende strømmegrensesnitt: Tilbyr enkel utregning crc32c, inkrementell fortsettelse crc32c_append og gjenbrukbar tilstandsmaskin Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Brukseksempler
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Enkel utregning av standard testvektorer
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Stykkvis fortsettelse og strømmehasker gir konsistente resultater
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/or/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ହାର୍ଡୱେର୍-ତ୍ୱରିତ Castagnoli ଚେକସମ୍ ଲାଇବ୍ରରୀ, ଯାହା ଷ୍ଟ୍ରିମିଂ ଜିରୋ-ଆଲୋକେସନ୍ ଇନ୍କ୍ରିମେଣ୍ଟାଲ୍ ଗଣନା ଏବଂ no-std ପରିବେଶରେ ସୁରକ୍ଷିତ ଟେବୁଲ୍-ଡ୍ରାଇଭ୍ ଫଲ୍‌ବ୍ୟାକ୍‌କୁ ସମର୍ଥନ କରେ।
+n69Cd7NvHk3F-bAHeFfKIw # ମୁଖ୍ୟ ବୈଶିଷ୍ଟ୍ୟ
+zIFIUqpvO_zy_fbQ1LFXaA ହାର୍ଡୱେର୍ ନିର୍ଦ୍ଦେଶ ଫାଷ୍ଟ-ପାଥ୍: aarch64 ରେ ତିନୋଟି ସମାନ୍ତରାଳ CRC ନିର୍ଦ୍ଦେଶ ଏବଂ କମ୍ପାଇଲ୍-ଟାଇମ୍ ଶିଫ୍ଟ-ଟେବୁଲ୍ ଫୋଲ୍ଡିଂ ବ୍ୟବହାର କରେ; x86_64 ରେ ତିନୋଟି SSE4.2 ନିର୍ଦ୍ଦେଶ ଏବଂ ରନ୍-ଟାଇମ୍ ବୈଶିଷ୍ଟ୍ୟ-ଚିହ୍ନଟକୁ ମିଶାଇ ସ୍ୱୟଂଚାଳିତ ଡିସ୍ପାଚ୍ କରେ।
+ls22D-QpUojyD_0pfIVF_Q କମ୍ପାଇଲ୍-ଟାଇମ୍ ସୁରକ୍ଷିତ ଫଲ୍‌ବ୍ୟାକ୍: ହାର୍ଡୱେର୍-ତ୍ୱରଣ ସମର୍ଥନ ନଥିବା କିମ୍ବା std ବୈଶିଷ୍ଟ୍ୟ ଅକ୍ଷମ ଟାର୍ଗେଟ୍‌ରେ ସ୍ୱୟଂଚାଳିତ ଭାବେ କମ୍ପାଇଲ୍-ଟାଇମ୍‌ରେ ଉତ୍ପାଦିତ ଅଷ୍ଟ-ପଥ ସ୍ଲାଇସ୍-ଲୁକ୍‌ଅପ୍ ଟେବୁଲ୍ କାର୍ଯ୍ୟାନ୍ୱୟନକୁ ଫଲ୍‌ବ୍ୟାକ୍ କରେ।
+gak7JZfTdfZoPMdr8tmq6g ଜିରୋ-ଆଲୋକେସନ୍ ଷ୍ଟ୍ରିମିଂ ଇଣ୍ଟରଫେସ୍: ଏକକ ଚେକସମ୍ crc32c, ଇନ୍କ୍ରିମେଣ୍ଟାଲ୍ ଚାଲୁ-ଗଣନା crc32c_append ଏବଂ ପୁନଃବ୍ୟବହାରଯୋଗ୍ୟ ଷ୍ଟେଟ୍-ମେଶିନ୍ Crc32cHasher ପ୍ରଦାନ କରେ।
+d43qQInY_dId-WEfcYtS-g # ବ୍ୟବହାର ଉଦାହରଣ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // ମାନକ ଟେଷ୍ଟ ଭେକ୍ଟର ପାଇଁ ଏକକ ଗଣନା
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // ଖଣ୍ଡ-ଭିତ୍ତିକ ଚାଲୁ-ଗଣନା ଏବଂ ଷ୍ଟ୍ରିମିଂ ହ୍ୟାଶର୍‌ର ଫଳାଫଳ ସମାନ
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/vi/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Thư viện kiểm tra tính toàn vẹn Castagnoli tăng tốc bằng phần cứng, hỗ trợ tính toán gia tăng theo luồng không cấp phát và cơ chế dự phòng an toàn dựa trên bảng trong môi trường không có thư viện chuẩn.
+n69Cd7NvHk3F-bAHeFfKIw # Các tính năng cốt lõi
+zIFIUqpvO_zy_fbQ1LFXaA Đường dẫn nhanh bằng lệnh phần cứng: trên aarch64 sử dụng ba lệnh CRC song song và gộp bảng dịch chuyển tại thời điểm biên dịch; trên x86_64 sử dụng ba lệnh SSE4.2 kết hợp phát hiện tính năng tại thời điểm chạy để tự động phân phối.
+ls22D-QpUojyD_0pfIVF_Q Cơ chế dự phòng an toàn tại thời điểm biên dịch: trên các mục tiêu không hỗ trợ tăng tốc phần cứng hoặc đã vô hiệu hóa tính năng std, tự động chuyển sang triển khai tra cứu bảng tám lát cắt được tạo tại thời điểm biên dịch.
+gak7JZfTdfZoPMdr8tmq6g Giao diện theo luồng không cấp phát: cung cấp crc32c để kiểm tra một lần, crc32c_append để tiếp tục tính toán gia tăng và Crc32cHasher là máy trạng thái có thể tái sử dụng.
+d43qQInY_dId-WEfcYtS-g # Ví dụ sử dụng
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Tính toán một lần cho vector kiểm tra chuẩn
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Kết quả tiếp tục tính toán theo từng đoạn và bộ băm theo luồng là nhất quán
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/gu/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew હાર્ડવેર એક્સિલરેશન ધરાવતી Castagnoli ચેકસમ લાઇબ્રેરી, જે સ્ટ્રીમિંગ ઝીરો-એલોકેશન ઇન્ક્રિમેન્ટલ ગણતરી અને સ્ટાન્ડર્ડ લાઇબ્રેરી વિનાના વાતાવરણમાં સુરક્ષિત ટેબલ-ડ્રિવન ફૉલબૅકને સપોર્ટ કરે છે.
+n69Cd7NvHk3F-bAHeFfKIw # મુખ્ય વિશેષતાઓ
+zIFIUqpvO_zy_fbQ1LFXaA હાર્ડવેર ઇન્સ્ટ્રક્શન ફાસ્ટ પાથ: aarch64 પર ત્રણ-વે પેરેલેલ CRC ઇન્સ્ટ્રક્શન અને કમ્પાઇલ-ટાઇમ શિફ્ટ-ટેબલ ફોલ્ડિંગનો ઉપયોગ કરે છે; x86_64 પર ત્રણ-વે SSE4.2 ઇન્સ્ટ્રક્શનનો ઉપયોગ કરીને રન-ટાઇમ ફીચર ડિટેક્શન સાથે સ્વચાલિત ડિસ્પેચ કરે છે.
+ls22D-QpUojyD_0pfIVF_Q કમ્પાઇલ-ટાઇમ સુરક્ષિત ફૉલબૅક: હાર્ડવેર એક્સિલરેશનને સપોર્ટ ન કરતા અથવા std ફીચર અક્ષમ કરેલા ટાર્ગેટ પર સ્વચાલિત રીતે કમ્પાઇલ-ટાઇમમાં જનરેટ થયેલા આઠ-વે સ્લાઇસ-ટેબલ લુકઅપ અમલીકરણ પર ફૉલબૅક કરે છે.
+gak7JZfTdfZoPMdr8tmq6g ઝીરો-એલોકેશન સ્ટ્રીમિંગ ઇન્ટરફેસ: એકવાર ચેકસમ માટે crc32c, ઇન્ક્રિમેન્ટલ ચાલુ ગણતરી માટે crc32c_append અને પુનઃપ્રયોજ્ય સ્ટેટ મશીન Crc32cHasher પૂરું પાડે છે.
+d43qQInY_dId-WEfcYtS-g # ઉપયોગનું દૃષ્ટાંત
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // એકવાર ગણતરી માટેનું સ્ટાન્ડર્ડ ટેસ્ટ વેક્ટર
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // વિભાગોમાં ચાલુ ગણતરી અને સ્ટ્રીમિંગ હેશરના પરિણામો સુસંગત છે
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/da/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Hardwareacceleret Castagnoli-kontrollbibliotek med understøttelse af strømbaseret inkremental beregning uden allokering samt sikker tabellstyret nedgradering i miljøer uden standardbibliotek.
+n69Cd7NvHk3F-bAHeFfKIw # Kernegenskaber
+zIFIUqpvO_zy_fbQ1LFXaA Hurtig vej med hardwareinstruktioner: På aarch64 bruges tre parallelle CRC-instruktioner med foldning af forskydningstabeller ved kompilering, mens x86_64 bruger tre parallelle SSE4.2-instruktioner kombineret med automatisk fordeling via runtime-detektion af egenskaber.
+ls22D-QpUojyD_0pfIVF_Q Sikker nedgradering ved kompilering: På mål uden hardwareacceleration eller hvor std-funktionen er deaktiveret, nedgraderes automatisk til en ved kompilering genereret slice-8 tabellimplementering.
+gak7JZfTdfZoPMdr8tmq6g Grænseflade uden allokering i strøm: Tilbyder engangs-verifikation crc32c, inkremental fortsættelse crc32c_append samt genanvendelig tilstandsmaskine Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Brugsdemo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Beregn standardtestvektor én gang
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Resultater fra segmenteret fortsættelse og strømbaseret hashmaskine er identiske
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ga/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Leabharlann deimhnithe Castagnoli le luasghéarú crua-earraí, ag tacú le ríomh méadaitheach sruthaithe gan leithdháileadh agus le cúltaca sábháilte bunaithe ar tháblaí in éagmais stádasleabharlann.
+n69Cd7NvHk3F-bAHeFfKIw # Príomhghnéithe
+zIFIUqpvO_zy_fbQ1LFXaA Bealach tapa treoracha crua-earraí: ar aarch64, úsáidtear treoracha CRC trí shnáitheanna comhthráthacha agus táblaí sraithe a fhilltí ag am compaiteála; ar x86_64, úsáidtear treoracha SSE4.2 trí shnáitheanna agus déantar aispéireas uathoibríoch trí bhrath ar ghnéithe ag am rite.
+ls22D-QpUojyD_0pfIVF_Q Cúltaca sábháilte ag am compaiteála: ar spriocanna nach dtacaíonn le luasghéarú crua-earraí nó a dhí-ghníomhachtaíonn gné std, déantar cúltaca go huathoibríoch go dtí cur i bhfeidhm cuimsithe táblaí ocht-snáitheanna a ghintear ag am compaiteála.
+gak7JZfTdfZoPMdr8tmq6g Comhéadan sruthaithe gan leithdháileadh: cuireann sé ar fáil deimhniú aon-uaire crc32c, ríomh méadaitheach leanúnach crc32c_append, agus meaisín stádais in-athúsáidte Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Léirithe úsáide
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Veicteoir tástála caighdeánach le haghaidh ríomh aon-uaire
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Is ionann toradh an ríomh méadaitheach ina gcodanna agus toradh an hashálaí sruthaithe
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/sv/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Hårdvaruaccelererat Castagnoli-kontrollsumbibliotek som stöder strömbaserad inkrementell beräkning utan minnesallokering samt säker tabellstyrd fallback i miljöer utan standardbibliotek.
+n69Cd7NvHk3F-bAHeFfKIw # Huvudfunktioner
+zIFIUqpvO_zy_fbQ1LFXaA Snabbväg med hårdvaruinstruktioner: På aarch64 används tre parallella CRC-instruktioner med kompileringsfasbaserad tabellfolding av bitförskjutningar, medan x86_64 använder tre SSE4.2-instruktioner i kombination med automatisk dispatch via detektering av körtidsfunktioner.
+ls22D-QpUojyD_0pfIVF_Q Säker fallback vid kompilering: På målplattformar utan stöd för hårdvaruacceleration eller där std-funktioner är inaktiverade sker automatisk fallback till en åtta-kanalig skivbaserad tabellsökning som genereras vid kompilering.
+gak7JZfTdfZoPMdr8tmq6g Strömbaserat gränssnitt utan allokering: Tillhandahåller engångskontrollsumma crc32c, inkrementell fortsättning crc32c_append samt återanvändbar tillståndsmaskin Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Användningsexempel
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Beräkna standardtestvektor en gång
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Segmentbaserad fortsättning ger samma resultat som strömbaserad hashare
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/eo/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Aparata-accelita Castagnoli-kontrolsuma biblioteko, kiu subtenas fluigan nul-allocan inkrementan kalkulon kaj sekuran tabel-drevenan malantaŭeniron en medioj sen norma biblioteko.
+n69Cd7NvHk3F-bAHeFfKIw # Ĉefaj ecoj
+zIFIUqpvO_zy_fbQ1LFXaA Rapida vojo per aparataj instrukcioj: sur aarch64 ĝi uzas tri paralelajn CRC-instrukciojn kaj faldas translokan tablon dum kompilado; sur x86_64 ĝi uzas tri SSE4.2-instrukciojn kaj, kun funkcio-detekto dum funkciado, aŭtomate distribuas la taŭgan vojon.
+ls22D-QpUojyD_0pfIVF_Q Sekura malantaŭeniro dum kompilado: sur celplatformoj, kiuj ne subtenas aparatan akcelon aŭ havas malŝaltitajn std-ecojn, ĝi aŭtomate malantaŭeniras al okvoja tabel-serĉa implemento generita dum kompilado.
+gak7JZfTdfZoPMdr8tmq6g Fluiga interfaco sen alokado: ĝi ofertas unufojan kontrolsumon per crc32c, inkrementan plilongigon per crc32c_append kaj re-uzeblan statmaŝinon Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Ekzemplo de uzo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Unufoja kalkulo de norma testvektoro
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // La rezulto de segmenta plilongigo kongruas kun tiu de la fluiga hachilo
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/pl/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Biblioteka kontroli Castagnoli z akceleracją sprzętową, obsługująca strumieniowe obliczenia inkrementalne bez alokacji oraz bezpieczne przełączanie na implementację opartą na tabelach w środowiskach bez biblioteki standardowej.
+n69Cd7NvHk3F-bAHeFfKIw # Główne cechy
+zIFIUqpvO_zy_fbQ1LFXaA Szybka ścieżka z instrukcjami sprzętowymi: na architekturze aarch64 wykorzystuje potrójnie równoległe instrukcje CRC oraz składaną w czasie kompilacji tabelę przesunięć, a na x86_64 stosuje potrójne instrukcje SSE4.2 w połączeniu z automatycznym doborem implementacji na podstawie wykrywania możliwości w czasie wykonania.
+ls22D-QpUojyD_0pfIVF_Q Bezpieczne przełączanie w czasie kompilacji: na celach bez obsługi akceleracji sprzętowej lub z wyłączoną opcją std automatycznie przełącza się na wygenerowaną w czasie kompilacji ośmiokrotnie równoległą implementację opartą na tablicach wyszukiwania dla wycinków.
+gak7JZfTdfZoPMdr8tmq6g Strumieniowy interfejs o zerowej alokacji: oferuje jednorazowe wyliczenie crc32c, inkrementalne kontynuowanie obliczeń przez crc32c_append oraz wielorazową maszynę stanów Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Przykład użycia
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Jednorazowe obliczenie standardowego wektora testowego
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Wynik kontynuacji obliczeń na segmentach jest zgodny z wynikiem strumieniowego haszerowania
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/tr/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Donanım hızlandırmalı Castagnoli CRC kütüphanesi; akışkan, sıfır atamalı artımsal hesaplama ile stdsuz ortamda güvenli tablo tabanlı geri düşmeyi destekler.
+n69Cd7NvHk3F-bAHeFfKIw # Temel Özellikler
+zIFIUqpvO_zy_fbQ1LFXaA Donanım emri hızlı yolu: aarch64'te üç yollu paralel CRC emirleri ve derleme zamanı kaydırma tablosu katlaması, x86_64'te üç yollu SSE4.2 emirleri ve çalışma zamanı özellik algılamasıyla otomatik yönlendirme.
+ls22D-QpUojyD_0pfIVF_Q Derleme zamanı güvenli geri düşme: Donanım hızlandırması desteklenmeyen veya std özelliği devre dışı bırakılmış hedeflerde, derleme zamanında üretilen sekiz yollu dilim tablo arama uygulamasına otomatik olarak geri düşülür.
+gak7JZfTdfZoPMdr8tmq6g Sıfır atamalı akışkan arayüz: Tek seferlik crc32c, artımsal crc32c_append ve yeniden kullanılabilir durum makinesi Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Kullanım Örneği
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Tek seferde standart test vektörü hesaplama
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Parçalı hesaplama ile akışkan özetleyici sonucu aynı
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/he/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ספריית אימות Castagnoli מואצת חומרה, התומכת בחישוב אינקרמנטלי בזרימה ללא הקצאה ובמעבר בטוח למימוש מבוסס טבלאות בסביבה ללא ספריית תקן.
+n69Cd7NvHk3F-bAHeFfKIw # תכונות מרכזיות
+zIFIUqpvO_zy_fbQ1LFXaA מסלול מהיר בהוראות חומרה: ב-aarch64 נעשה שימוש בשלושה מסלולי הוראות CRC מקבילים ובטבלאות הזזה הממוזגות בשלב הקומפילציה; ב-x86_64 נעשה שימוש בשלושה מסלולי SSE4.2 בשילוב זיהוי יכולות בזמן הריצה להקצאה אוטומטית.
+ls22D-QpUojyD_0pfIVF_Q מעבר בטוח בשלב הקומפילציה: במטרות שאינן תומכות בהאצה חומרתית או שבהן מושבתת תכונת std, מעבר אוטומטי למימוש טבלאות חיתוכים בשמונה מסלולים, המיוצר בשלב הקומפילציה.
+gak7JZfTdfZoPMdr8tmq6g ממשק זרימה ללא הקצאה: מספק crc32c לאימות חד-פעמי, crc32c_append לחישוב אינקרמנטלי מורחב, ו-Crc32cHasher – מכונת מצב ניתנת לשימוש חוזר.
+d43qQInY_dId-WEfcYtS-g # הדגמת שימוש
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // חישוב חד-פעמי של וקטורי בדיקה סטנדרטיים
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // המשך חישוב מקוטע תואם את תוצאת המהשׂה הזורמת
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/mr/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew हार्डवेअर-अॅक्सेलरेटेड Castagnoli चेकसम लायब्ररी, जी स्ट्रीमिंग शून्य-अलोकेशन वर्धित गणना आणि नॉन-स्टड वातावरणातील सुरक्षित टेबल-ड्रिव्हन फॉलबॅक समर्थित करते.
+n69Cd7NvHk3F-bAHeFfKIw # मुख्य वैशिष्ट्ये
+zIFIUqpvO_zy_fbQ1LFXaA हार्डवेअर निर्देशांचा द्रुत मार्ग: aarch64 वर तीन-वाहिनी समांतर CRC निर्देश आणि संकलन-कालीन शिफ्ट-टेबल फोल्डिंग वापरते, तर x86_64 वर तीन-वाहिनी SSE4.2 निर्देश वापरून चालू-कालीन वैशिष्ट्य-निरीक्षणाने स्वयंचलित डिस्पॅच करते.
+ls22D-QpUojyD_0pfIVF_Q संकलन-कालीन सुरक्षित फॉलबॅक: हार्डवेअर-अॅक्सेलरेशन समर्थित नसलेल्या किंवा std वैशिष्ट्ये निष्क्रिय केलेल्या लक्ष्यांवर स्वयंचलितपणे संकलन-कालीन तयार केलेल्या आठ-वाहिनी स्लाइस-टेबल लुकअप अंमलबजावणीकडे फॉलबॅक होते.
+gak7JZfTdfZoPMdr8tmq6g शून्य-अलोकेशन स्ट्रीमिंग इंटरफेस: एकदाची crc32c पडताळणी, वर्धित crc32c_append आणि पुनर्वापर करता येणारी Crc32cHasher स्टेट मशीन प्रदान करते.
+d43qQInY_dId-WEfcYtS-g # वापराचे उदाहरण
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // एकदाची मानक चाचणी-व्हेक्टर गणना
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // खंडित पुनर्गणनेचा आणि स्ट्रीमिंग हॅशरचा निकाल सुसंगत आहे
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/te/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew హార్డ్‌వేర్ యాక్సిలరేషన్‌తో Castagnoli చెక్‌సమ్ లైబ్రరీ; స్ట్రీమింగ్ జీరో-అలౌకేషన్ ఇన్‌క్రిమెంటల్ కంప్యూటేషన్ మరియు స్టాండర్డ్ లైబ్రరీ లేని వాతావరణంలో సురక్షిత టేబుల్-డ్రైవన్ ఫాల్‌బ్యాక్‌ను మద్దతు ఇస్తుంది.
+n69Cd7NvHk3F-bAHeFfKIw # ప్రధాన లక్షణాలు
+zIFIUqpvO_zy_fbQ1LFXaA హార్డ్‌వేర్ ఇన్‌స్ట్రక్షన్ ఫాస్ట్ పాత్: aarch64 వద్ద మూడు-వేల్ ప్యారలల్ CRC ఇన్‌స్ట్రక్షన్‌లు మరియు కంపైల్-టైమ్ షిఫ్ట్ టేబుల్ ఫోల్డింగ్ ఉపయోగిస్తుంది; x86_64 వద్ద మూడు-వేల్ SSE4.2 ఇన్‌స్ట్రక్షన్‌లను రన్‌టైమ్ ఫీచర్ డిటెక్షన్‌తో కలిపి స్వయంచాలకంగా డిస్పాచ్ చేస్తుంది.
+ls22D-QpUojyD_0pfIVF_Q కంపైల్-టైమ్ సురక్షిత ఫాల్‌బ్యాక్: హార్డ్‌వేర్ యాక్సిలరేషన్ మద్దతు లేని లేదా std ఫీచర్‌లు నిషిధించబడిన లక్ష్యాలపై, కంపైల్-టైమ్‌లో రూపొందించిన ఎనిమిది-వేల్ స్లైస్-టేబుల్ లుక్‌అప్ అమలుకు స్వయంచాలకంగా ఫాల్‌బ్యాక్ అవుతుంది.
+gak7JZfTdfZoPMdr8tmq6g జీరో-అలౌకేషన్ స్ట్రీమింగ్ ఇంటర్‌ఫేస్: ఒకేసారి చెక్‌సమ్ చేసే crc32c, ఇన్‌క్రిమెంటల్ కొనసాగింపు గణన crc32c_append మరియు పునర్వినియోగం చేయగల స్టేట్ మెషీన్ Crc32cHasher అందిస్తుంది.
+d43qQInY_dId-WEfcYtS-g # ఉపయోగ ఉదాహరణ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // ఒకేసారి గణించే ప్రామాణిక టెస్ట్ వెక్టర్
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // భాగాలుగా కొనసాగించిన ఫలితం స్ట్రీమింగ్ హ్యాషర్ ఫలితానికి సమానం
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ko/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew 하드웨어 가속 Castagnoli 체크섬 라이브러리로, 스트리밍 제로-할당 증분 계산과 표준 라이브러리 없는 환경에서의 안전한 테이블 기반 폴백을 지원합니다.
+n69Cd7NvHk3F-bAHeFfKIw # 핵심 기능
+zIFIUqpvO_zy_fbQ1LFXaA 하드웨어 명령어 패스: aarch64에서는 3-way 병렬 CRC 명령어와 컴파일 시점 시프트 테이블 접기를 사용하고, x86_64에서는 3-way SSE4.2 명령어와 실행 시점 기능 검사를 결합하여 자동으로 분배합니다.
+ls22D-QpUojyD_0pfIVF_Q 컴파일 시점 안전 폴백: 하드웨어 가속을 지원하지 않거나 std 기능이 비활성화된 대상에서는 컴파일 시점에 생성된 8-way 슬라이스 테이블 조회 구현으로 자동으로 폴백합니다.
+gak7JZfTdfZoPMdr8tmq6g 제로-할당 스트리밍 인터페이스: 단일 체크섬 계산용 crc32c, 증분 추가 계산용 crc32c_append, 재사용 가능한 상태 머신 Crc32cHasher를 제공합니다.
+d43qQInY_dId-WEfcYtS-g # 사용 예시
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // 단일 계산용 표준 테스트 벡터
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // 분할 추가 계산과 스트리밍 해시기의 결과가 일치합니다
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/zh-TW/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew 硬體加速的 Castagnoli 校驗庫，支援串流式零分配增量計算與無標準函式庫環境下的安全表格驅動後退。
+n69Cd7NvHk3F-bAHeFfKIw # 核心功能
+zIFIUqpvO_zy_fbQ1LFXaA 硬體指令快速路徑：在 aarch64 下使用三路並行 CRC 指令與編譯期位移表折疊，在 x86_64 下使用三路 SSE4.2 指令並結合執行期功能偵測自動分發。
+ls22D-QpUojyD_0pfIVF_Q 編譯期安全後退：在不支援硬體加速或停用 std 功能的目標上，自動後退至編譯期生成的八路切片查表實作。
+gak7JZfTdfZoPMdr8tmq6g 零分配串流式介面：提供單次校驗 crc32c、增量續算 crc32c_append 與可重用狀態機 Crc32cHasher。
+d43qQInY_dId-WEfcYtS-g # 使用範例
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // 單次計算標準測試向量
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // 分段續算與串流式雜湊器結果一致
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/nl/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Een hardwareversnelde Castagnoli-checksumbibliotheek met ondersteuning voor stream-gebaseerde, toewijvrije incrementele berekeningen en een veilige tabelgestuurde fallback in omgevingen zonder standaardbibliotheek.
+n69Cd7NvHk3F-bAHeFfKIw # Kernkenmerken
+zIFIUqpvO_zy_fbQ1LFXaA Snelle hardware-instructiepaden: op aarch64 worden drie parallelle CRC-instructies gecombineerd met compile-time samenvouwen van verschuivingstabellen; op x86_64 worden drie SSE4.2-instructies gebruikt met runtime-functiedetectie voor automatische dispatch.
+ls22D-QpUojyD_0pfIVF_Q Veilige compile-time fallback: op doelen zonder hardwareversnelling of met de std-functie uitgeschakeld, wordt automatisch teruggeschakeld naar een compile-time gegenereerde acht-kanale slice-lookup-tabelimplementatie.
+gak7JZfTdfZoPMdr8tmq6g Toewijvrije stream-interface: biedt een enkele checksum-berekening via crc32c, incrementele voortzetting via crc32c_append en een herbruikbare statemachine Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Gebruiksvoorbeeld
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Enkelvoudige berekening van een standaardtestvector
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Resultaten van gefragmenteerde voortzetting komen overeen met die van de stream-hasher
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/lo/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ຊັບສະແກນກວດສອບ Castagnoli ທີ່ເພີ່ມປະສິດທິພາບດ້ວຍ hardware, ສະໜັບສະໜູນການຄິດໄລ່ແບບ streaming ທີ່ບໍ່ມີການຈັດວາງ (zero-allocation) ແບບເສີມເຕີມ ແລະ ການກັບຄືນແບບ table-driven ທີ່ປອດໄພໃນແວດວົງທີ່ບໍ່ມີ standard library.
+n69Cd7NvHk3F-bAHeFfKIw # ຄວາມສາມາດຫຼັກ
+zIFIUqpvO_zy_fbQ1LFXaA ເສັ້ນທາງໄວຂອງມັນຊີຣ້ອງ hardware: ຢູ່ໃນ aarch64 ໃຊ້ມັນຊີຣ້ອງ CRC 3 ເສັ້ນພ້ອມກັນ ລວມກັບການຫຍໍ້ shift table ໃນ compile-time, ຢູ່ໃນ x86_64 ໃຊ້ມັນຊີຣ້ອງ SSE4.2 3 ເສັ້ນ ລວມກັບການຈັດຕັ້ງອັດຕະໂນມັດຜ່ານການກວດສອບຄວາມສາມາດໃນ runtime.
+ls22D-QpUojyD_0pfIVF_Q ການກັບຄືນທີ່ປອດໄພໃນ compile-time: ຢູ່ໃນ target ທີ່ບໍ່ຮອງຮັບການເພີ່ມປະສິດທິພາບດ້ວຍ hardware ຫຼື ປິດ std feature ຈະກັບຄືນໄປຍັງການອະທິບາຍ slice lookup table 8 ເສັ້ນທີ່ compile-time ສ້າງໄວ້ ອັດຕະໂນມັດ.
+gak7JZfTdfZoPMdr8tmq6g ເນື້ອ (interface) ແບບ streaming ທີ່ບໍ່ມີການຈັດວາງ: ໃຫ້ crc32c ສຳລັບການກວດສອບຄັ້ງດຽວ, crc32c_append ສຳລັບການຄິດໄລ່ເສີມເຕີມ ແລະ Crc32cHasher ເຊິ່ງເປັນ state machine ທີ່ນຳໃຊ້ຄືນໃໝ່ໄດ້.
+d43qQInY_dId-WEfcYtS-g # ຕົວຢ່າງການນຳໃຊ້
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // ຄິດໄລ່ເວັກເຕີການທົດສອບມາດຕະຖານຄັ້ງດຽວ
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // ຜົນການຄິດໄລ່ຕໍ່ເນື່ອງແບບ segment ກັບ hasher ແບບ streaming ກົງກັນ
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/id/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Pustaka checksum Castagnoli dengan akselerasi perangkat keras, mendukung komputasi inkremental streaming tanpa alokasi dan fallback berbasis tabel yang aman di lingkungan tanpa pustaka standar.
+n69Cd7NvHk3F-bAHeFfKIw # Fitur inti
+zIFIUqpvO_zy_fbQ1LFXaA Jalur cepat instruksi perangkat keras: pada aarch64 menggunakan instruksi CRC tiga jalur paralel dan lipatan tabel pergeseran pada saat kompilasi; pada x86_64 menggunakan instruksi SSE4.2 tiga jalur serta penugasan otomatis berdasarkan deteksi fitur saat runtime.
+ls22D-QpUojyD_0pfIVF_Q Fallback aman saat kompilasi: pada target yang tidak mendukung akselerasi perangkat keras atau menonaktifkan fitur std, secara otomatis beralih ke implementasi pencarian tabel delapan jalur yang dihasilkan saat kompilasi.
+gak7JZfTdfZoPMdr8tmq6g Antarmuka streaming tanpa alokasi: menyediakan crc32c untuk verifikasi satu kali, crc32c_append untuk komputasi inkremental lanjutan, serta Crc32cHasher berupa mesin status yang dapat digunakan kembali.
+d43qQInY_dId-WEfcYtS-g # Contoh penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Perhitungan satu kali untuk vektor pengujian standar
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Komputasi lanjutan secara bertahap menghasilkan hasil yang konsisten dengan hasher streaming
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/bn/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew হার্ডওয়্যার-অ্যাক্সিলারেটেড Castagnoli চেকসাম লাইব্রেরি, যা স্ট্রিমিং জিরো-অ্যালোকেশন ইনক্রিমেন্টাল গণনা এবং স্ট্যান্ডার্ড লাইব্রেরি-বিহীন পরিবেশে নিরাপদ টেবিল-চালিত ফলব্যাক সমর্থন করে।
+n69Cd7NvHk3F-bAHeFfKIw # মূল বৈশিষ্ট্যসমূহ
+zIFIUqpvO_zy_fbQ1LFXaA হার্ডওয়্যার ইনস্ট্রাকশন ফাস্ট পাথ: aarch64-এ তিন-পথ সমান্তরাল CRC ইনস্ট্রাকশন এবং কম্পাইল-টাইম শিফট টেবিল ফোল্ডিং ব্যবহার করে; x86_64-এ তিন-পথ SSE4.2 ইনস্ট্রাকশন এবং রানটাইম ফিচার শনাক্তকরণের সঙ্গে স্বয়ংক্রিয় ডিসপ্যাচ ব্যবহার করে।
+ls22D-QpUojyD_0pfIVF_Q কম্পাইল-টাইম নিরাপদ ফলব্যাক: হার্ডওয়্যার অ্যাক্সিলারেশন সমর্থন না করা বা std ফিচার নিষ্ক্রিয় লক্ষ্যে স্বয়ংক্রিয়ভাবে কম্পাইল-টাইমে তৈরি অষ্ট-পথ স্লাইস-টেবিল লুকআপ বাস্তবায়নে ফিরে যায়।
+gak7JZfTdfZoPMdr8tmq6g জিরো-অ্যালোকেশন স্ট্রিমিং ইন্টারফেস: একক চেকসামের জন্য crc32c, ইনক্রিমেন্টালভাবে চালিয়ে যাওয়ার জন্য crc32c_append এবং পুনর্ব্যবহারযোগ্য স্টেট মেশিন Crc32cHasher প্রদান করে।
+d43qQInY_dId-WEfcYtS-g # ব্যবহারের উদাহরণ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // একক গণনার জন্য মানক টেস্ট ভেক্টর
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // খণ্ডিতভাবে চালিয়ে যাওয়া এবং স্ট্রিমিং হ্যাশারের ফলাফল একই
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/it/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Libreria di checksum Castagnoli con accelerazione hardware, che supporta il calcolo incrementale in streaming senza allocazioni e un fallback sicuro basato su tabelle in ambienti senza libreria standard.
+n69Cd7NvHk3F-bAHeFfKIw # Caratteristiche principali
+zIFIUqpvO_zy_fbQ1LFXaA Percorso rapido tramite istruzioni hardware: su aarch64 utilizza tre istruzioni CRC in parallelo e la fusione delle tabelle di spostamento a tempo di compilazione; su x86_64 impiega tre istruzioni SSE4.2, integrate con il rilevamento delle funzionalità a runtime per la distribuzione automatica.
+ls22D-QpUojyD_0pfIVF_Q Fallback sicuro a tempo di compilazione: sui target senza accelerazione hardware o con la feature std disabilitata, passa automaticamente a un'implementazione a tabelle a otto vie generata a tempo di compilazione.
+gak7JZfTdfZoPMdr8tmq6g Interfaccia in streaming senza allocazioni: offre la checksum singola crc32c, il calcolo incrementale crc32c_append e il hasher di stato riutilizzabile Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Esempio d'uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Calcolo singolo sul vettore di test standard
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Il risultato del calcolo incrementale a blocchi coincide con quello dell'hasher in streaming
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/th/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ไลบรารีตรวจสอบ Castagnoli แบบเร่งด้วยฮาร์ดแวร์ รองรับการทำงานแบบสตรีมที่ไม่มีการจัดสรรหน่วยความจำและการคำนวณแบบเพิ่มส่วน พร้อม fallback แบบตารางที่ปลอดภัยสำหรับสภาพแวดล้อมที่ไม่มีไลบรารีมาตรฐาน
+n69Cd7NvHk3F-bAHeFfKIw # คุณสมบัติหลัก
+zIFIUqpvO_zy_fbQ1LFXaA เส้นทางคำสั่งฮาร์ดแวร์: บน aarch64 ใช้คำสั่ง CRC แบบขนานสามทางร่วมกับตารางเลื่อนบิตที่พับในขั้นตอนคอมไพล์ ส่วนบน x86_64 ใช้คำสั่ง SSE4.2 แบบขนานสามทางพร้อมการตรวจจับฟีเจอร์ขณะทำงานเพื่อเลือกเส้นทางโดยอัตโนมัติ
+ls22D-QpUojyD_0pfIVF_Q fallback ปลอดภัยในขั้นตอนคอมไพล์: บนเป้าหมายที่ไม่รองรับการเร่งความเร็วด้วยฮาร์ดแวร์หรือปิดใช้งานฟีเจอร์ std จะกลับคืนสู่การดำเนินการแบบตารางค้นหา 8 สไลซ์ที่สร้างขึ้นในขั้นตอนคอมไพล์โดยอัตโนมัติ
+gak7JZfTdfZoPMdr8tmq6g อินเทอร์เฟซสตรีมแบบไม่จัดสรรหน่วยความจำ: รองรับ crc32c สำหรับตรวจสอบแบบครั้งเดียว crc32c_append สำหรับคำนวณต่อแบบเพิ่มส่วน และ Crc32cHasher ซึ่งเป็นสเตตแมชชีนที่นำกลับมาใช้ใหม่ได้
+d43qQInY_dId-WEfcYtS-g # ตัวอย่างการใช้งาน
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // คำนวณเวกเตอร์ทดสอบมาตรฐานแบบครั้งเดียว
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // การคำนวณต่อแบบแบ่งส่วนให้ผลลัพธ์สอดคล้องกับแฮชเชอร์แบบสตรีม
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/tg/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Китоби санҷишии Castagnoli бо шитобдиҳии сахтафзорӣ, ки ҳисобкунии иловагии ҷараёнӣ бе ҷудокунии хотира ва бозгашти бехатари ҷадвалӣ дар муҳити бе китобхонаи стандартиро дастгирӣ мекунад.
+n69Cd7NvHk3F-bAHeFfKIw # Хусусиятҳои асосӣ
+zIFIUqpvO_zy_fbQ1LFXaA Роҳи зуд бо дастурҳои сахтафзорӣ: дар aarch64 дастурҳои параллелии сегонаи CRC ва ҷамъбасткунии ҷадвали ҷойивазкуниҳо дар давраи тарҷума истифода мешаванд; дар x86_64 дастурҳои сегонаи SSE4.2 бо ташхиси хусусиятҳо дар давраи иҷро муттаҳид шуда, тақсимкунии худкорро амалӣ мекунанд.
+ls22D-QpUojyD_0pfIVF_Q Бозгашти бехатар дар давраи тарҷума: дар ҳадафҳое, ки шитобдиҳии сахтафзориро дастгирӣ намекунанд ё хусусияти std-ро ғайрифаъол кардаанд, ба таври худкор ба иҷрои ҳашт-буридаи ҷадвалӣ, ки дар давраи тарҷума тавлид шудааст, мегузаранд.
+gak7JZfTdfZoPMdr8tmq6g Интерфейси ҷараёнӣ бе ҷудокунии хотира: функсияи санҷиши яккаии crc32c, идомаи иловагии crc32c_append ва машинаи ҳолатии такроран истифодашавандаи Crc32cHasher-ро пешниҳод мекунад.
+d43qQInY_dId-WEfcYtS-g # Намоиши истифода
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Ҳисобкунии якка барои вектори санҷишии стандартӣ
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Натиҷаи идомаи қисмат-ба-қисмат бо натиҷаи хешакунандаи ҷараёнӣ яксон аст
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/az/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Təchizat sürətləndirməli Castagnoli yoxlama kitabxanası, axınlı sıfır ayrılma artımlı hesablamaları və standart kitabxanasız mühitdə təhlükəsiz cədvəl əsaslı ehtiyat həllini dəstəkləyir.
+n69Cd7NvHk3F-bAHeFfKIw # Əsas xüsusiyyətlər
+zIFIUqpvO_zy_fbQ1LFXaA Təchizat təlimatlarının sürətli yolu: aarch64-də üç yollu paralel CRC təlimatları və kompilyasiya zamanı yerdəyişmə cədvəllərinin qatlanmasından, x86_64-də isə üç yollu SSE4.2 təlimatlarından və işləmə zamanı xüsusiyyət aşkarlanmasına əsaslanan avtomatik yönləndirmədən istifadə edir.
+ls22D-QpUojyD_0pfIVF_Q Kompilyasiya zamanı təhlükəsiz ehtiyat həlli: təchizat sürətləndirməsini dəstəkləməyən və ya std xüsusiyyəti qadağalanmış hədəflərdə kompilyasiya zamanı yaradılmış səkkiz yollu dilim cədvəl axtarışı həllinə avtomatik keçid edir.
+gak7JZfTdfZoPMdr8tmq6g Sıfır ayrılma axınlı interfeys: bir dəfəlik yoxlama üçün crc32c, artımlı davam hesablaması üçün crc32c_append və yenidən istifadə oluna bilən vəziyyət maşını Crc32cHasher təqdim edir.
+d43qQInY_dId-WEfcYtS-g # İstifadə nümunəsi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Standart test vektorunun bir dəfəlik hesablanması
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Bölünmüş davam hesablaması axınlı hash maşınının nəticəsi ilə eynidir
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/pt/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Biblioteca de verificação Castagnoli com aceleração por hardware, que suporta cálculo incremental em fluxo sem alocação e fallback seguro baseado em tabela em ambientes sem biblioteca padrão.
+n69Cd7NvHk3F-bAHeFfKIw # Recursos principais
+zIFIUqpvO_zy_fbQ1LFXaA Caminho rápido por instruções de hardware: em aarch64, utiliza três instruções CRC paralelas e tabelas de deslocamento compactadas em tempo de compilação; em x86_64, utiliza três instruções SSE4.2 e realiza despacho automático com base na detecção de recursos em tempo de execução.
+ls22D-QpUojyD_0pfIVF_Q Fallback seguro em tempo de compilação: em alvos que não suportam aceleração por hardware ou em que a funcionalidade std está desativada, faz fallback automaticamente para uma implementação de consulta a tabela de oito fatias gerada em tempo de compilação.
+gak7JZfTdfZoPMdr8tmq6g Interface de fluxo sem alocação: fornece verificação única via crc32c, cálculo incremental contínuo via crc32c_append e a máquina de estados reutilizável Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Exemplo de uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Cálculo único do vetor de teste padrão
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // O resultado da continuação por segmentos e o do hashador em fluxo são consistentes
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/mn/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Төхөөрөмжийн хурдасгалтай Castagnoli шалгах кодны сан нь урсгалаар тэг хуваарилалттай нэмэгдэн тооцоолол болон стандарт сангүй орчинд аюулгүй хүснэгтэд суурилсан буцах хувилбарыг дэмждэг.
+n69Cd7NvHk3F-bAHeFfKIw # Гол онцлогууд
+zIFIUqpvO_zy_fbQ1LFXaA Төхөөрөмжийн зааврын хурдан зам: aarch64 дээр гурван сувгийн параллель CRC заавар болон компиляцийн үеийн шилжүүлэлтийн хүснэгтийг нэгтгэн ашиглах, x86_64 дээр гурван сувгийн SSE4.2 заавар болон ажиллах үеийн онцлог илрүүлэлттэй хослуулан автоматаар хуваарилах.
+ls22D-QpUojyD_0pfIVF_Q Компиляцийн үеийн аюулгүй буцалт: төхөөрөмжийн хурдасгалыг дэмждэггүй эсвэл std онцлогийг идэвхгүй болгосон байршилд компиляцийн үеэр үүсгэсэн найман хэсгийн хүснэгт хайлтын хувилбар руу автоматаар буцна.
+gak7JZfTdfZoPMdr8tmq6g Тэг хуваарилалттай урсгалын интерфейс: нэг удаагийн шалгалт болох crc32c, нэмэгдэн тооцоолол болох crc32c_append болон дахин ашиглах боломжтой төлөвийн машин Crc32cHasher-ийг санал болгоно.
+d43qQInY_dId-WEfcYtS-g # Хэрэглээний жишээ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Нэг удаагийн тооцоолол: стандарт тестийн вектор
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Хэсэгчилсэн нэмэгдэн тооцоолол болон урсгалын хэшлагчийн үр дүн адилхан
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ta/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew வன்பொருள் முடுக்கம் கொண்ட Castagnoli சரிபார்ப்பு நூலகம்; ஸ்ட்ரீம் முறையில் பூஜ்ய ஒதுக்கீட்டுடன் தொடர்ச்சியான கணக்கீட்டையும், தரநூலகம் இல்லாத சூழல்களில் பாதுகாப்பான அட்டவணை-அடிப்படை பின்வாங்கலையும் ஆதரிக்கிறது.
+n69Cd7NvHk3F-bAHeFfKIw # முக்கிய அம்சங்கள்
+zIFIUqpvO_zy_fbQ1LFXaA வன்பொருள் உத்தரவுகளின் விரைவு பாதை: aarch64-இல் மூன்று வழி இணைக்கப்பட்ட CRC உத்தரவுகளையும் தொகுப்பு-கால நகர்த்தல் அட்டவணை ஒடுக்கத்தையும் பயன்படுத்துகிறது; x86_64-இல் மூன்று வழி SSE4.2 உத்தரவுகளைப் பயன்படுத்தி, இயங்கு-கால அம்சக் கண்டறிதலுடன் இணைத்து தானாக வழிவகைப்படுத்துகிறது.
+ls22D-QpUojyD_0pfIVF_Q தொகுப்பு-கால பாதுகாப்புப் பின்வாங்கல்: வன்பொருள் முடுக்கத்தை ஆதரிக்காத அல்லது std அம்சங்கள் முடக்கப்பட்ட இலக்குகளில், தொகுப்பு-காலத்தில் உருவாக்கப்பட்ட எட்டு வழி சிளைஸ்-அட்டவணை செயல்பாட்டிற்குத் தானாகப் பின்வாங்குகிறது.
+gak7JZfTdfZoPMdr8tmq6g பூஜ்ய ஒதுக்கீட்டு ஸ்ட்ரீம் இடைமுகம்: ஒருமுறை சரிபார்ப்புக்கான crc32c, தொடர்ச்சியாகச் சேர்க்கும் crc32c_append மற்றும் மறுபயன்பாட்டு நிலைப்பயனி Crc32cHasher ஆகியவற்றை வழங்குகிறது.
+d43qQInY_dId-WEfcYtS-g # பயன்பாட்டு விளக்கக்காட்சி
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // ஒருமுறை கணக்கீட்டுக்கான தரநிலைச் சோதனை வெக்டர்
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // துண்டுத் தொடர்ச்சிக் கணக்கீடும் ஸ்ட்ரீம் ஹாஷரின் முடிவும் ஒத்துப்போகும்
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ar/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew مكتبة تحقق Castagnoli مسرَّعة عتاديًا، تدعم الحساب التزايدي التدفقي بدون تخصيص ذاكرة والتراجع الآمن القائم على الجداول في بيئات خالية من المكتبة القياسية.
+n69Cd7NvHk3F-bAHeFfKIw # الميزات الأساسية
+zIFIUqpvO_zy_fbQ1LFXaA المسار السريع بالتعليمات العتادية: على معمارية aarch64، تُستخدم ثلاث تعليمات CRC متوازية مع دمج جداول الإزاحة في وقت الترجمة، وعلى معمارية x86_64، تُستخدم ثلاث تعليمات SSE4.2 مع الكشف عن الميزات في وقت التشغيل لتوزيع المهام تلقائيًا.
+ls22D-QpUojyD_0pfIVF_Q التراجع الآمن في وقت الترجمة: على الأهداف التي لا تدعم التسريع العتادي أو التي تُعطِّل ميزات std، يتم التراجع تلقائيًا إلى تطبيق قائم على الجداول ثماني المسارات ومُولَّد في وقت الترجمة.
+gak7JZfTdfZoPMdr8tmq6g واجهة تدفقية بدون تخصيص ذاكرة: توفر التحقق لمرة واحدة crc32c، والحساب التزايدي crc32c_append، وآلة الحالة القابلة لإعادة الاستخدام Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # مثال على الاستخدام
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // حساب متجه الاختبار القياسي لمرة واحدة
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // نتائج الحساب المقطعي التزايدي تتطابق مع نتيجة الهاشر التدفقي
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/es/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Biblioteca de checksums Castagnoli con aceleración por hardware, que admite cálculo incremental en streaming sin asignación de memoria y un mecanismo de respaldo seguro basado en tablas en entornos sin biblioteca estándar.
+n69Cd7NvHk3F-bAHeFfKIw # Características principales
+zIFIUqpvO_zy_fbQ1LFXaA Ruta rápida de instrucciones de hardware: en aarch64, utiliza tres instrucciones CRC en paralelo y una tabla de desplazamientos plegada en tiempo de compilación; en x86_64, emplea tres instrucciones SSE4.2 y una detección de características en tiempo de ejecución para el despacho automático.
+ls22D-QpUojyD_0pfIVF_Q Respaldo seguro en tiempo de compilación: en objetivos que no admiten aceleración por hardware o que tienen la característica std desactivada, se retrocede automáticamente a una implementación de consulta por tabla de ocho vías generada en tiempo de compilación.
+gak7JZfTdfZoPMdr8tmq6g Interfaz de streaming sin asignación: proporciona la comprobación única crc32c, la continuación incremental crc32c_append y el reutilizable Crc32cHasher basado en máquina de estados.
+d43qQInY_dId-WEfcYtS-g # Ejemplo de uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Cálculo único de un vector de prueba estándar
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // El resultado de la continuación segmentada coincide con el del hasher de streaming
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ru/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Библиотека контрольной суммы Кастальони с аппаратным ускорением, поддерживающая потоковые инкрементальные вычисления без выделения памяти и безопасный таблично-ориентированный резервный алгоритм в средах без стандартной библиотеки.
+n69Cd7NvHk3F-bAHeFfKIw # Основные возможности
+zIFIUqpvO_zy_fbQ1LFXaA Быстрый путь на аппаратных инструкциях: на aarch64 — три параллельные инструкции CRC и свёртка таблицы сдвигов на этапе компиляции, на x86_64 — три инструкции SSE4.2 с автоматическим распределением на основе определения возможностей во время выполнения.
+ls22D-QpUojyD_0pfIVF_Q Безопасный резервный алгоритм на этапе компиляции: на целевых платформах без поддержки аппаратного ускорения или с отключённым флагом std автоматически переключается на сгенерированную на этапе компиляции реализацию восьми-слайсового поиска по таблице.
+gak7JZfTdfZoPMdr8tmq6g Потоковый интерфейс без выделения памяти: однократная контрольная сумма crc32c, инкрементальное продолжение crc32c_append и повторно используемый конечный автомат Crc32cHasher。
+d43qQInY_dId-WEfcYtS-g # Пример использования
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Однократное вычисление для стандартного тестового вектора
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Результат постраничного продолжения вычисления совпадает с результатом потокового хэш-объекта
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ja/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ハードウェアアクセラレーション対応の Castagnoli 校验ライブラリ。ストリーミング方式のゼロアロケーション増分計算と、標準ライブラリなし環境における安全なテーブル駆動フォールバックに対応。
+n69Cd7NvHk3F-bAHeFfKIw # 主な特徴
+zIFIUqpvO_zy_fbQ1LFXaA ハードウェア命令による高速パス：aarch64 では 3WAY 並列 CRC 命令とコンパイル時シフトテーブルの折り畳みを使用し、x86_64 では 3WAY の SSE4.2 命令と実行時機能検出を組み合わせて自動ルーティングを切り替える。
+ls22D-QpUojyD_0pfIVF_Q コンパイル時安全フォールバック：ハードウェアアクセラレーション非対応または std 機能を無効化したターゲットでは、コンパイル時に生成された 8WAY スライステーブル参照実装に自動的にフォールバックする。
+gak7JZfTdfZoPMdr8tmq6g ゼロアロケーションストリーミングインターフェース：単回検証用 crc32c、増分継続計算用 crc32c_append、再利用可能な状態マシン Crc32cHasher を提供する。
+d43qQInY_dId-WEfcYtS-g # 使用例
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // 単回計算による標準テストベクトル
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // 分割継続計算とストリーミングハッシャーの結果が一致
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/en/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew A hardware-accelerated Castagnoli checksum library, supporting streaming zero-allocation incremental computation and a safe table-driven fallback in no-std environments.
+n69Cd7NvHk3F-bAHeFfKIw # Core Features
+zIFIUqpvO_zy_fbQ1LFXaA Hardware-instruction fast path: On aarch64, uses three-way parallel CRC instructions with compile-time shift-table folding; on x86_64, uses three-way SSE4.2 instructions combined with runtime feature detection for automatic dispatch.
+ls22D-QpUojyD_0pfIVF_Q Compile-time safe fallback: On targets without hardware acceleration support or with the std feature disabled, automatically falls back to an eight-way slice-based table-lookup implementation generated at compile time.
+gak7JZfTdfZoPMdr8tmq6g Zero-allocation streaming interface: Provides single-pass crc32c checksum, incremental crc32c_append, and a reusable Crc32cHasher state machine.
+d43qQInY_dId-WEfcYtS-g # Usage Example
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Single-pass computation of the standard test vector
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Segmented incremental computation yields the same result as the streaming hasher
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/fr/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Bibliothèque de checksum Castagnoli accélérée par le matériel, prenant en charge le calcul incrémental en flux sans allocation et un repli sécurisé piloté par table en environnement sans bibliothèque standard.
+n69Cd7NvHk3F-bAHeFfKIw # Fonctionnalités principales
+zIFIUqpvO_zy_fbQ1LFXaA Chemin rapide par instructions matérielles : sur aarch64, trois instructions CRC parallèles et fusion d'une table de décalage à la compilation ; sur x86_64, trois instructions SSE4.2 combinées à une détection des fonctionnalités à l'exécution pour une répartition automatique.
+ls22D-QpUojyD_0pfIVF_Q Repli sécurisé à la compilation : sur les cibles ne prenant pas en charge l'accélération matérielle ou ayant désactivé les fonctionnalités std, bascule automatiquement vers une implémentation par table de recherche à huit tranches générée à la compilation.
+gak7JZfTdfZoPMdr8tmq6g Interface en flux sans allocation : propose un calcul unique crc32c, un calcul incrémental continu crc32c_append et une machine à états réutilisable Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Démo d'utilisation
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Calcul unique d'un vecteur de test standard
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Le calcul incrémental par segments donne le même résultat que l'hasher en flux
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/de/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Hardwarebeschleunigte Castagnoli-Prüfsummenbibliothek, die streambasierte, nullallokative Inkrementalberechnung sowie einen sicheren, tabellenbasierten Fallback in standardlibrary-freien Umgebungen unterstützt.
+n69Cd7NvHk3F-bAHeFfKIw # Kernmerkmale
+zIFIUqpvO_zy_fbQ1LFXaA Hardware-Befehl-Optimierung: Auf aarch64 werden dreifach parallele CRC-Befehle und eine zur Kompilierzeit gefaltete Verschiebungstabelle verwendet; auf x86_64 kommen dreifach parallele SSE4.2-Befehle mit automatischer Verteilung auf Basis von Laufzeit-Feature-Detection zum Einsatz.
+ls22D-QpUojyD_0pfIVF_Q Compilerseitiger sicherer Fallback: Auf Zielen ohne Hardwarebeschleunigung oder mit deaktivierten std-Features wird automatisch auf eine zur Kompilierzeit generierte achtfache Slice-Tabellenimplementierung zurückgefallen.
+gak7JZfTdfZoPMdr8tmq6g Nullallokative Stream-Schnittstelle: Bietet die Einzelprüfung crc32c, die inkrementelle Fortsetzung crc32c_append sowie die wiederverwendbare Zustandsmaschine Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Anwendungsbeispiel
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Einmalige Berechnung des Standard-Testvektors
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Segmentierte Fortsetzung und Stream-Hasher liefern konsistente Ergebnisse
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/am/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew የሃርድዌር ማፋጠን ያለው የ Castagnoli ማረጋገጫ ላይብረሪ፣ ስትሪም ዜሮ-አሰሳ የጨመራ ስሌትን እንዲሁም መደበኛ ላይብረሪ ያለበት አካባቢ ውስጥ ደህንነት ያለውን በሰንጠረዥ የሚመራ የኋላ መመለሻ ይደግፋል።
+n69Cd7NvHk3F-bAHeFfKIw # ዋና ባህሪያት
+zIFIUqpvO_zy_fbQ1LFXaA የሃርድዌር ትእዛዝ ፈጣን መንገድ፦ በ aarch64 ላይ ሦስት-መስመራዊ CRC ትእዛዝዎችን ከኮምፓይል-ጊዜ የማዛወሪያ ሰንጠረዥ ማጣመር፤ በ x86_64 ላይ ሦስት-መስመራዊ SSE4.2 ትእዛዝዎችን ከሥራ-ጊዜ የባህሪ ምርመራ ጋር በማጣመር በራሱ ተስማሚውን መንገድ ይመርጣል።
+ls22D-QpUojyD_0pfIVF_Q በኮምፓይል ጊዜ ደህንነት ያለው የኋላ መመለሻ፦ ሃርድዌር ማፋጠንን ያልሚደግፍ ወይም የ std ባህሪያትን የሚያገድ ዒላማ ላይ በኮምፓይል ጊዜ ለተፈጠረ የስምንት-መስመራዊ ሰንጠረዥ-ፍለጋ አፈጻጸም በራሱ ይመለሳል።
+gak7JZfTdfZoPMdr8tmq6g ዜሮ-አሰሳ ስትሪም መገናኛ፦ አንድ-ጊዜ crc32c ማረጋገጫ፣ የጨመራ ቀጣይ crc32c_append እንዲሁም እንደገና ሊጠቀምባቸው የሚቻል Crc32cHasher ስቴት ማሽን ይሰጣል።
+d43qQInY_dId-WEfcYtS-g # የአጠቃቀም ምሳሌ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // አንድ-ጊዜ የመደበኛ የሙከራ ቬክተር ስሌት
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // በክፍል የጨመራ ቀጣይ ስሌት ከስትሪም ሃሽተር ውጤት ጋር ይስማማል
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ky/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Аппараттык ылдамдатуу менен иштеген Castagnoli текшерүү китепканасы, агымдык нөл бөлүштүрүүчү инкременттик эсептөөлөрдү жана стандарттык китепкана жок чөйрөдө коопсуз таблицалык резервдик иштөөнү колдойт.
+n69Cd7NvHk3F-bAHeFfKIw # Негизги өзгөчөлүктөр
+zIFIUqpvO_zy_fbQ1LFXaA Аппараттык буйруктардын тез жолу: aarch64 архитектурасында үч багытта параллелдүү CRC буйруктарын жана компиляция учурундагы жылыштар таблицасын биргелештирүүнү колдонсо, x86_64 архитектурасында үч багыттагы SSE4.2 буйруктарын жана иштөө учурундагы мүмкүнчүлүктөрдү аныктоо менен автоматтык бөлүштүрүүнү колдонот.
+ls22D-QpUojyD_0pfIVF_Q Компиляция учурундагы коопсуз резервдик иштөө: аппараттык ылдамдатуу колдоолонбогон же std мүмкүнчүлүктөрү өчүрүлгөн максаттарда автоматтык түрдө компиляция учурунда түзүлгөн сегиз багыттагы слайс-таблица ишке ашырылышына өтөт.
+gak7JZfTdfZoPMdr8tmq6g Нөл бөлүштүрүүчү агымдык интерфейс: бир жолку текшерүү үчүн crc32c, инкременттик уланды эсептөө үчүн crc32c_append жана кайра колдонулуучу абал машинасы Crc32cHasher камсыз кылат.
+d43qQInY_dId-WEfcYtS-g # Колдонуу мисалы
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Стандарттык тесттик векторду бир жолу эсептөө
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Бөлүктөп уланды эсептөөнүн натыйжасы агымдык хештегичтин натыйжасына дал келет
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/hi/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew हार्डवेयर-एक्सेलरेटेड Castagnoli चेकसम लाइब्रेरी, जो स्ट्रीमिंग ज़ीरो-एलोकेशन इंक्रीमेंटल कंप्यूटेशन और no_std वातावरण में सुरक्षित टेबल-ड्रिवन फॉलबैक का समर्थन करती है।
+n69Cd7NvHk3F-bAHeFfKIw # मुख्य विशेषताएँ
+zIFIUqpvO_zy_fbQ1LFXaA हार्डवेयर इंस्ट्रक्शन फास्ट-पाथ: aarch64 पर थ्री-वे पार्लल CRC इंस्ट्रक्शन और कंपाइल-टाइम शिफ्ट-टेबल फोल्डिंग का उपयोग; x86_64 पर थ्री-वे SSE4.2 इंस्ट्रक्शन का उपयोग और रनटाइम फीचर डिटेक्शन से ऑटोमैटिक डिस्पैच।
+ls22D-QpUojyD_0pfIVF_Q कंपाइल-टाइम सुरक्षित फॉलबैक: हार्डवेयर एक्सेलरेशन-असमर्थ या std-डिसेबल टार्गेट पर स्वतः कंपाइल-टाइम जनरेटेड आठ-वे स्लाइस लुकअप टेबल इम्प्लीमेंटेशन पर वापसी।
+gak7JZfTdfZoPMdr8tmq6g ज़ीरो-एलोकेशन स्ट्रीमिंग इंटरफ़ेस: एकल-पास crc32c, इंक्रीमेंटल कॉन्टिन्यूशन के लिए crc32c_append, और पुन:प्रयोज्य स्टेट मशीन Crc32cHasher उपलब्ध।
+d43qQInY_dId-WEfcYtS-g # उपयोग का प्रदर्शन
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // मानक टेस्ट वेक्टर की एकल गणना
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // खंड-बद्ध इंक्रीमेंटल गणना और स्ट्रीमिंग हैशर का परिणाम सुसंगत
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/be/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Апаратна паскарэная бібліятэка праверкі Кастагнолі, якая падтрымлівае патокавыя вылічэнні без выдзялення памяці і бяспечны запасны рэжым на аснове табліц без стандартнай бібліятэкі.
+n69Cd7NvHk3F-bAHeFfKIw # Асноўныя магчымасці
+zIFIUqpvO_zy_fbQ1LFXaA Хуткі шлях з апаратнымі інструкцыямі: на aarch64 выкарыстоўваюцца тры паралельныя інструкцыі CRC разам са складаннем зрухаў праз табліцу на этапе кампіляцыі, на x86_64 — тры інструкцыі SSE4.2 у спалучэнні з аўтаматычным размеркаваннем на аснове выяўлення магчымасцей у час выканання.
+ls22D-QpUojyD_0pfIVF_Q Бяспечны запасны рэжым на этапе кампіляцыі: на мэтавых платформах без падтрымкі апаратнага паскарэння або з адключанай магчымасцю std аўтаматычна пераключаецца на васьміканальную рэалізацыю з пошукам па табліцы зрэзаў, сфарміраваную на этапе кампіляцыі.
+gak7JZfTdfZoPMdr8tmq6g Патокавы інтэрфейс без выдзялення памяці: прапануюцца аднаразовая праверка crc32c, інкрементальнае дадаванне crc32c_append і шматразовы станавы аўтамат Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Прыклад выкарыстання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Аднаразовае вылічэнне стандартнага тэставага вектара
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Вынік паўторнага вылічэння па частках супадае з вынікам патокавага хэшавальніка
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/lt/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Aparatinės įrangos spartinama Castagnoli kontrolės sumos biblioteka, palaikanti srautinį didėjančių skaičiavimų atlikimą be atskirimo ir saugą lentelėmis grindžiamą atsarginę tvarką be standartinės bibliotekos aplinkoje.
+n69Cd7NvHk3F-bAHeFfKIw # Pagrindinės savybės
+zIFIUqpvO_zy_fbQ1LFXaA Aparatinių instrukcijų greitas kelias: aarch64 platformoje naudojamos trijų kelių lygiagrečios CRC instrukcijos kartu su kompiliacijos metu atliekamu poslinkių lentelės sulenkimu, o x86_64 platformoje – trijų kelių SSE4.2 instrukcijos kartu su vykdomojo metu atliekamu funkcionalumo aptikimu ir automatiniu paskirstymu.
+ls22D-QpUojyD_0pfIVF_Q Saugus atsarginis variantas kompiliacijos metu: taikiniuose, kuriuose nepalaikomas aparatinių įrangos spartinimas arba išjungta std savybė, automatiškai pereinama prie kompiliacijos metu sugeneruoto aštuonių skiltimių lentelės paieškos įgyvendinimo.
+gak7JZfTdfZoPMdr8tmq6g Srautinė sąsaja be atskirimo: teikia vienkartinio apskaičiavimo kontrolės sumą crc32c, didėjančio tęsinio funkciją crc32c_append ir daugkartinio naudojimo būsenos mašiną Crc32cHasher.
+d43qQInY_dId-WEfcYtS-g # Naudojimo pavyzdys
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Vienkartinis standartinio testinio vektoriaus apskaičiavimas
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Dalinto tęsinio ir srautinio maišos skaičiuoklio rezultatai sutampa
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/ku/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew Pirtûkxaneya kontrola Castagnoli ya bi lezkirina hardwareyê, piştgirîya hesabkirina zêdeker a herikbar û bê veqetandina bîranînê û vegerandina ewle ya bingeha tabloyê di hawîrdorên bê pirtûkxaneya standard de.
+n69Cd7NvHk3F-bAHeFfKIw # Taybetmendiyên bingehîn
+zIFIUqpvO_zy_fbQ1LFXaA Rêya bilez a fermanên hardwareyê: li ser aarch64, fermanên CRC yên sê-şaxî yên paralel û komkirina tabloya veguhastinê ya di dema berhevkirinê de bi kar tîne; li ser x86_64, fermanên SSE4.2 yên sê-şaxî bi tespîtkirina taybetmendiyên di dema pêkanînê re dike yek û belavkirina xweber pêk tîne.
+ls22D-QpUojyD_0pfIVF_Q Vegerandina ewle ya di dema berhevkirinê de: li ser armancên ku lezkirina hardwareyê piştgirî nakin an taybetmendiya std neçalak kiriye, bi xweber vedigere pêkanîna tablo-avêtinê ya heşt-parça (slice-8) ya di dema berhevkirinê de hatiye çêkirin.
+gak7JZfTdfZoPMdr8tmq6g Navgîna herikbar a bê veqetandin: crc32c ji bo kontrola yekcarî, crc32c_append ji bo domandina hesabkirinê bi awayê zêdeker û Crc32cHasher, ku makîneyeke rewşê ya ji nû ve bikaranînbar e, pêşkêş dike.
+d43qQInY_dId-WEfcYtS-g # Nimûneya bikaranînê
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // Hesabkirina yekcarî ya vektora standard a ceribandinê
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Encamên domandina parçe-parçe û hashera herikbar bi hev re yek in
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/km/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ក្រុមហ៊ុនត្រួតពិនិត្យ Castagnoli ដែលបង្កើនល្បឿនដោយហ្វ្រឹម គាំទ្រការគណនាបន្ថែមបែបហូរដោយគ្មានការចែកចាយ ព្រមទាំងការបម្រុងដោយសុវត្ថិភាពដែលប្រើតារាងនៅក្នុងបរិយាកាសគ្មានស្តង់ដារ។
+n69Cd7NvHk3F-bAHeFfKIw # លក្ខណៈសំខាន់ៗ
+zIFIUqpvO_zy_fbQ1LFXaA ផ្លូវលឿនដោយប្រើបញ្ជាហ្វ្រឹម៖ នៅលើ aarch64 ប្រើបញ្ជា CRC ប្រភេទ 3 ផ្លូវដែលដំណើរការប៉ុន្មានផ្លូវព្រមគ្នា រួមនឹងការបត់តារាងផ្លាស់ប្តូរនៅពេលកុំព្យូទ័រ ចំណែកនៅលើ x86_64 ប្រើបញ្ជា SSE4.2 ប្រភេទ 3 ផ្លូវ រួមនឹងការរកឃើញលក្ខណៈពិសេសនៅពេលដំណើរការ ដើម្បីចែកចាយដោយស្វ័យប្រវត្តិ។
+ls22D-QpUojyD_0pfIVF_Q ការបម្រុងដោយសុវត្ថិភាពនៅពេលកុំព្យូទ័រ៖ នៅលើគោលដៅដែលមិនគាំទ្រការបង្កើនល្បឿនដោយហ្វ្រឹម ឬដែលបានបិទលក្ខណៈ std វានឹងបម្រុងដោយស្វ័យប្រវត្តិទៅកាន់ការអនុវត្តដែលប្រើតារាងស្វែងរកប្រភេទ slice 8 ផ្លូវ ដែលត្រូវបានបង្កើតនៅពេលកុំព្យូទ័រ។
+gak7JZfTdfZoPMdr8tmq6g ចំណុចប្រើប្រាស់បែបហូរដោយគ្មានការចែកចាយ៖ ផ្តល់ crc32c សម្រាប់ការត្រួតពិនិត្យមួយដង  crc32c_append សម្រាប់ការបន្តគណនាបន្ថែម  និង Crc32cHasher ដែលជាម៉ាស៊ីនស្ថានភាពដែលអាចប្រើឡើងវិញ។
+d43qQInY_dId-WEfcYtS-g # ឧទាហរណ៍ប្រើប្រាស់
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // គណនាមួយដងសម្រាប់វ៉ិចទ័រតេស្តស្តង់ដារ
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // ការបន្តគណនាជាដំណាក់កាលផ្តល់លទ្ធផលដូចគ្នានឹងម៉ាស៊ីនហាសបែបហូរ
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```
+@README.md/my/MtEnnJDVny2ykjJ7dbQ4gw
+h9Nz8TMTxqbYnDgjflE6ng # crc32c_simd
+YAD8UCMI_fCDBjgr6ToBew ဝဲယီ အရှိန်မြှင့်ထားသော Castagnoli checksum ကိုယ်လုံး၊ allocation-free streaming incremental computation နှင့် no-standard-library environment တွင် ဘေးကင်းသော table-driven fallback ကို ပံ့ပိုးပေးသည်။
+n69Cd7NvHk3F-bAHeFfKIw # အဓိက လက္ခဏာများ
+zIFIUqpvO_zy_fbQ1LFXaA ဝဲယီ ညွှန်ကြားချက် fast path: aarch64 တွင် three-way parallel CRC instruction များနှင့် compile-time displacement table folding ကို အသုံးပြုပြီး၊ x86_64 တွင် three-way SSE4.2 instruction များနှင့် runtime feature detection ကို အသုံးပြု၍ automatic dispatch ပြုလုပ်သည်။
+ls22D-QpUojyD_0pfIVF_Q Compile-time safe fallback: hardware acceleration မပံ့ပိုးသော သို့မဟုတ် std feature ကို disable လုပ်ထားသော target များတွင် compile-time မှ generate လုပ်ထားသော eight-way slice lookup implementation သို့ အလိုအလျောက် fallback ပြုလုပ်သည်။
+gak7JZfTdfZoPMdr8tmq6g Allocation-free streaming interface: single-pass verification crc32c၊ incremental continuation crc32c_append နှင့် reusable state machine Crc32cHasher တို့ကို ပံ့ပိုးပေးသည်။
+d43qQInY_dId-WEfcYtS-g # အသုံးပြုမှု နမူနာ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+UVEXwe6kAHEoS3vn-oegEg use crc32c_simd::{Crc32cHasher, crc32c, crc32c_append};
+53yoarXKcgMFjPUtlkeeYw fn main() {
+cKKWC1XnMWCX80rdK25THw // စံ test vector များကို သုံး၍ single-pass computation
+KVaKYwl6YWWgzVeiQbzYAA let digest = crc32c(b"123456789");
+dNAhqpLfDj59gYc7F5R2YA assert_eq!(digest, 0xe306_9283);
+pZQarq1IAwZLQThtlCsYKg // Chunked continuation computation result သည် streaming hasher result နှင့် တူညီသည်
+sW7hx75WQPjvl9IKWb4Bsw let appended = crc32c_append(crc32c(b"1234"), b"56789");
+SK7MeUpxTrlf-9n3SQHhLQ let mut hasher = Crc32cHasher::new();
+sKEkaf2U-I7wsezo0sSJ8A hasher.update(b"1234");
+LU14c6wS4y8X9bsS7IvkyA hasher.update(b"56789");
+7aYf2V1O1ggrWqvbePgh6g assert_eq!(appended, digest);
+NtbZ3u5Gc09y-A5PMirV8g assert_eq!(hasher.finalize(), digest);
+j9puHgaNvpb1sY_XsgqlVw ```

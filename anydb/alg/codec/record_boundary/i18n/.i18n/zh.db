@@ -1,0 +1,1411 @@
+$gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # 跨块记录边界扫描
+rvteD6EM6PbrFzC5Q7vzBw 从任意切分的字节流中定位完整记录。扫描器保留字段起始、引用和转义状态，不保存输入，不分配内存。适合逐块读取分隔文本或按行发送已编码记录。
+mam74TXYfvXwZ8xNmyZa9A # 用法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` 依次接收分隔符、引号和转义符。仅字段开头的引号开启引用。引号与转义符相同时，连续两个引号表示字面引号。即使这两个字节分属不同数据块也能正确判断。`Scanner::text` 跳过转义符后的一个字节。
+T-co8lQ-CLacHeHW72DYlw `feed` 只接收尚未扫描的部分。返回长度从当前切片起点计算，含结束换行。读到边界时状态自动复位，剩余切片可继续传入。返回 `None` 表示当前块已用完，保留状态后传下一块。放弃当前记录时调用 `reset`。
+_k-vo3LdoIrzhvR5CCdsgw `split` 直接借用完整缓冲区里的记录，保留行尾和没有换行的最后一段。它只划分边界。输入结束时是否接受残缺引号、如何报告字段错误，由上层解析器决定。
+@README.md/en/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Record boundaries across chunks
+rvteD6EM6PbrFzC5Q7vzBw Locate complete records in an arbitrarily chunked byte stream. The scanner retains field-start, quoting, and escape state without buffering input or allocating memory. Suitable for reading delimited text chunk by chunk or streaming encoded records line by line.
+mam74TXYfvXwZ8xNmyZa9A # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` takes the delimiter, quote, and escape characters in that order. Only a quote at the start of a field opens quoting. When the quote and escape characters are the same, two consecutive quotes represent a literal quote. This is handled correctly even if the two bytes fall in different chunks. `Scanner::text` skips one byte after the escape character.
+T-co8lQ-CLacHeHW72DYlw `feed` accepts only the portion not yet scanned. The returned length is measured from the start of the current slice and includes the terminating newline. On reaching a boundary, the state resets automatically and the remaining slice can be fed in again. Returning `None` means the current chunk has been exhausted; the state is retained for the next chunk. Call `reset` to abandon the current record.
+_k-vo3LdoIrzhvR5CCdsgw `split` borrows records directly from the complete buffer, preserving line endings and a final segment with no newline. It only determines boundaries. Whether an unterminated quote is accepted at end of input and how field errors are reported are left to the upper-level parser.
+@README.md/bg/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Сканиране на границите на записи между блокове
+rvteD6EM6PbrFzC5Q7vzBw Позициониране на пълни записи от произволно разкъсан байтов поток. Скенерът поддържа състоянието за началото на поле, кавички и екраниране; не съхранява входа и не отделя памет. Подходящ за четене на разделен текст по блокове или за изпращане на кодирани записи ред по ред.
+mam74TXYfvXwZ8xNmyZa9A # Използване
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` последователно получава символ за разделяне, кавичка и символ за екраниране. Кавичка отваря цитиране само в началото на поле. Когато кавичката съвпада със символа за екраниране, две последователни кавички означават буквална кавичка. Преценката е правилна дори когато тези два байта принадлежат на различни блокове данни. `Scanner::text` пропуска един байт след символа за екраниране.
+T-co8lQ-CLacHeHW72DYlw `feed` приема само несканираната част. Върнатата дължина се изчислява от началото на текущия срез и включва завършващия нов ред. При достигане на граница състоянието се нулира автоматично и остатъкът от среза може да се подава напред. Връщане на `None` означава, че текущият блок е изчерпан; състоянието се запазва и се подава следващият блок. При отказ от текущия запис се извиква `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` директно ползва записите от пълния буфер, запазвайки края на ред и последния сегмент без нов ред. То само определя границите. Дали да се приемат несъвършени кавички при края на входа и как да се докладват грешки в полета — това решава горният ниво на анализатора.
+@README.md/tr/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Bloklar Arasında Kayıt Sınırı Taraması
+rvteD6EM6PbrFzC5Q7vzBw İstediğiniz şekilde bölünmüş bayt akışlarından tam kayıtları konumlandırır. Tarayıcı alan başlangıcı, tırnak ve kaçış durumunu korur; girdiyi saklamaz ve bellek ayırmaz. Ayraçlı metinleri blok blok okumak veya kodlanmış kayıtları satır satır göndermek için uygundur.
+mam74TXYfvXwZ8xNmyZa9A # Kullanım
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` sırasıyla ayırıcıyı, tırnağı ve kaçış karakterini alır. Yalnızca alanın başındaki tırnak referans modunu açar. Tırnak ile kaçış karakteri aynı olduğunda, art arda iki tırnak işareti metinsel tırnak anlamına gelir. Bu iki bayt farklı veri bloklarına ait olsa bile doğru biçimde algılanır. `Scanner::text`, kaçış karakterinden sonraki bir baytı atlar.
+T-co8lQ-CLacHeHW72DYlw `feed` yalnızca henüz taranmamış kısmı kabul eder. Dönen uzunluk, mevcut dilimin başlangıcından hesaplanır ve sondaki satır sonunu içerir. Bir sınıra ulaşıldığında durum otomatik sıfırlanır; kalan dilim aktarılmaya devam edilebilir. `None` döndürülmesi, mevcut bloğun tükendiği ve durumun korunarak bir sonraki bloğa geçilebileceği anlamına gelir. Mevcut kaydı bırakmak için `reset` çağrılır.
+_k-vo3LdoIrzhvR5CCdsgw `split`, tampon bellekteki kayıtları doğrudan referans olarak kullanır; satır sonlarını ve satır sonu içermeyen son parçayı korur. Yalnızca sınırları belirler. Girdi sonlandığında eksik tırnağın kabul edilip edilmeyeceği ve alan hatalarının nasıl raporlanacağı üst katman ayrıştırıcısına aittir.
+@README.md/da/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Scanning af postgrænser på tværs af blokke
+rvteD6EM6PbrFzC5Q7vzBw Find komplette poster i en vilkårligt opdelt bytestrøm. Scanneren sporer feltstart, citatstatus og escape-status, men gemmer ikke inddata og allokerer ikke hukommelse. Velegnet til blokvis læsning af adskilt tekst eller linjevis afsendelse af kodede poster.
+mam74TXYfvXwZ8xNmyZa9A # Brug
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` modtager separatoren, citattegnet og eskapetegnet i rækkefølge. Kun et citattegn i begyndelsen af et felt aktiverer citatstatus. Hvis citattegn og eskapetegn er identisk, betegner to på hinanden følgende citattegn et bogstavligt citattegn. Det kan afgøres korrekt, selv når de to bytes befinder sig i forskellige datablokke. `Scanner::text` springer én byte over efter et eskapetegn.
+T-co8lQ-CLacHeHW72DYlw `feed` modtager kun den del, der endnu ikke er scannet. Den returnerede længde beregnes fra startpunktet i det aktuelle udsnit og inkluderer det afsluttende linjeskift. Når en grænse nås, nulstilles status automatisk, og det resterende udsnit kan fortsat sendes ind. `None` returneres, når den aktuelle blok er udtømt; status bevares, mens den næste blok sendes. Når den aktuelle post opgives, kaldes `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` låner direkte poster fra den fulde buffer og bevarer linjeafslutning samt det sidste afsnit uden linjeskift. Den opdeler kun grænser. Om ufuldstændige citater accepteres ved indataslutning og hvordan feltfejl rapporteres, afgøres af den overordnede parser.
+@README.md/no/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Skanning av poster over blokkgrenser
+rvteD6EM6PbrFzC5Q7vzBw Localiser komplette poster i en vilkårlig oppdelt byteflyt. Skanneren beholder status for feltstart, sitat og escape, men lagrer ikke inndata og allokerer ikke minne. Egner seg for blokkvis lesing av avgrenset tekst eller for å sende kodede poster per linje.
+mam74TXYfvXwZ8xNmyZa9A # Bruk
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` tar imot avgrenser, sitat og escape-tegn i denne rekkefølgen. Bare sitat ved starten av et felt aktiverer sitatmodus. Når sitat- og escape-tegnet er det samme, betyr to påfølgende sitat-tegn et bokstavlig sitat. Dette avgjøres korrekt selv om de to byteene tilhører ulike datablokker. `Scanner::text` hopper over én byte etter et escape-tegn.
+T-co8lQ-CLacHeHW72DYlw `feed` tar bare imot den delen som ennå ikke er skannet. Den returnerte lengden beregnes fra starten av det aktuelle utsnittet og inkluderer avsluttende linjeskift. Når en grense nås, tilbakestilles statusen automatisk, og resten av utsnittet kan sendes inn senere. `None` betyr at den aktuelle blokken er brukt opp; behold statusen og send inn neste blokk. Kall `reset` for å forkaste den aktuelle posten.
+_k-vo3LdoIrzhvR5CCdsgw `split` låner direkte poster fra den komplette bufferen og beholder linjeskiftet på slutten samt det siste segmentet uten linjeskift. Den deler bare opp ved grenser. Om ufullstendige sitat skal godtas ved slutten av inndataen, og hvordan feltfeil skal rapporteres, avgjøres av parseren på et høyere nivå.
+@README.md/et/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Ristplokkide rekordipiiride skaneerimine
+rvteD6EM6PbrFzC5Q7vzBw Leidke täielikud rekordid mis tahes jaotatud baitivoo seast. Skanner säilitab väljade alguse, tsiteerimise ja escape oleku, kuid ei salvesta sisendit ega eralda mälu. Sobib eraldistega teksti plokkide kaupa lugemiseks või kodeeritud rekordite ridade kaupa saatmiseks.
+mam74TXYfvXwZ8xNmyZa9A # Kasutamine
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` võtab järjekorras vastu eraldaja, tsiteerimismärgi ja escape märgi. Ainult välja alguses olev tsiteerimismärk aktiveerib tsiteerimise. Kui tsiteerimismärk ja escape märk on samad, tähendavad kaks järjestikust tsiteerimismärki sõna-sõna tsiteerimismärki. Seda tuvastatakse õigesti isegi siis, kui need kaks baiti kuuluvad erinevatesse andmeplokkidesse. `Scanner::text` jätab escape märgi järgneva baidi vahele.
+T-co8lQ-CLacHeHW72DYlw `feed` võtab vastu ainult veel skaneerimata osa. Tagastatud pikkus arvutatakse praeguse lõike algusest ja sisaldab lõpuserindit. Piiri jõudmisel lähtestatakse olek automaatselt ning ülejäänud lõike saab edasi anda. `None` tagastamine tähendab, et praegune plokk on otsa saanud; olek säilitatakse järgmise ploki edasisaatmiseks. Praeguse rekordi loobumiseks kutsuge `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` laenab otse täielikust puhvrist rekordi, säilitades rea lõpuseadme ja viimase lõigu, millel puudub erind. See jaotab ainult piire. Kas sisendi lõpus on ebatäielikud tsiteerimismärgid lubatud ja kuidas väljavigu teatatakse, otsustab kõrgemataseme analüsaator.
+@README.md/fr/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Balayage des limites d'enregistrements inter-blocs
+rvteD6EM6PbrFzC5Q7vzBw Localise des enregistrements complets dans un flux d'octets découpé arbitrairement. Le balayeur conserve les états de début de champ, de citation et d'échappement, sans conserver l'entrée ni allouer de mémoire. Adapté à la lecture par blocs de texte délimité ou à l'envoi ligne par ligne d'enregistrements déjà encodés.
+mam74TXYfvXwZ8xNmyZa9A # Utilisation
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` reçoit successivement le séparateur, le guillemet et le caractère d'échappement. Seul un guillemet en début de champ active le mode citation. Lorsque le guillemet et le caractère d'échappement sont identiques, deux guillemets consécutifs représentent un guillemet littéral. Cette détection fonctionne correctement même lorsque ces deux octets appartiennent à des blocs de données distincts. `Scanner::text` saute l'octet suivant un caractère d'échappement.
+T-co8lQ-CLacHeHW72DYlw `feed` ne reçoit que la partie non encore balayée. La longueur retournée est calculée à partir du début de la tranche courante et inclut le saut de ligne final. Lorsqu'une frontière est atteinte, l'état est réinitialisé automatiquement ; le reste de la tranche peut être transmis ultérieurement. Un retour de `None` indique que le bloc courant est épuisé ; l'état est conservé pour le bloc suivant. Appelez `reset` pour abandonner l'enregistrement en cours.
+_k-vo3LdoIrzhvR5CCdsgw `split` emprunte directement les enregistrements présents dans le tampon complet, en conservant la fin de ligne ainsi que le dernier segment sans saut de ligne. Il se contente de délimiter les frontières. La décision d'accepter ou non des guillemets incomplets en fin d'entrée, ainsi que la manière de signaler les erreurs de champ, incombe à l'analyseur de niveau supérieur.
+@README.md/sr/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Скенирање граница записа преко блокова
+rvteD6EM6PbrFzC5Q7vzBw Лоцира потпуне записе у било ком распарчаном току бајтова. Скенер чува стање почетка поља, навођења и екранирања, не чува улаз и не додељује меморију. Погодан је за читање раздвојеног текста по блоковима или за слање кодираних записа по редовима.
+mam74TXYfvXwZ8xNmyZa9A # Начин употребе
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` последоватно прима разделник, наводнике и екранирајући знак. Само наводник на почетку поља активира навођење. Када су наводник и екранирајући знак исти, два узастопна наводника означавају литерални наводник. Ово се правилно препознаје чак и када та два бајта припадају различитим блоковима података. `Scanner::text` прескаче један бајт који следи после екранирајућег знака.
+T-co8lQ-CLacHeHW72DYlw `feed` прима само део који још није скениран. Дужина повраћаја рачуна се од почетка тренутног сечка и укључује завршни нови ред. Када се достигне граница записа, стање се аутоматски ресетује, а преостали сечак се може проследити даље. Повраћај `None` означава да је тренутни блок потрошен; стање се задржава за следећи блок. Када се тренутни запис одбаци, позвати `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` директно преузима записе из целог бафера, задржавајући завршне нове редове и последњи сегмент без новог реда. Он само дели по границама. Да ли се на крају улаза прихватају непотпуни наводници и како се пријављују грешке у пољима одређује парсер вишег нивоа.
+@README.md/ms/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Imbasan Sempadan Rekod Merentasi Blok
+rvteD6EM6PbrFzC5Q7vzBw Mengesan rekod lengkap daripada mana-mana aliran bait yang dibahagikan. Pengimbas mengekalkan keadaan permulaan medan, petikan dan pengelakan, tanpa menyimpan input atau memperuntukkan memori. Sesuai untuk membaca teks bersempadan secara blok demi blok atau menghantar rekod yang telah dikodkan baris demi baris.
+mam74TXYfvXwZ8xNmyZa9A # Penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` menerima pemisah, tanda petikan dan aksara pengelakan secara berturutan. Hanya tanda petikan pada permulaan medan yang mengaktifkan petikan. Apabila tanda petikan dan aksara pengelakan adalah sama, dua tanda petikan berturut-turut menandakan tanda petikan literal. Ini dapat dikenal pasti dengan betul walaupun kedua-dua bait tersebut tergolong dalam blok data yang berbeza. `Scanner::text` melangkau satu bait selepas aksara pengelakan.
+T-co8lQ-CLacHeHW72DYlw `feed` hanya menerima bahagian yang belum diimbas. Panjang yang dikembalikan dikira dari permulaan hirisan semasa dan termasuk baris baharu penamat. Apabila sempadan ditemui, keadaan akan ditetapkan semula secara automatik, dan hirisan yang tinggal boleh terus dihantar. `None` yang dikembalikan menandakan blok semasa telah habis digunakan; keadaan dikekalkan untuk menghantar blok seterusnya. Panggil `reset` untuk meninggalkan rekod semasa.
+_k-vo3LdoIrzhvR5CCdsgw `split` terus menggunakan rekod daripada penimbal yang lengkap, sambil mengekalkan akhir baris dan bahagian terakhir tanpa baris baharu. Ia hanya membahagikan sempadan. Sama ada petikan yang tidak lengkap diterima pada akhir input dan bagaimana ralat medan dilaporkan ditentukan oleh penghurai peringkat atasan.
+@README.md/pl/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Skanowanie granic rekordów między blokami
+rvteD6EM6PbrFzC5Q7vzBw Znajduje kompletne rekordy w dowolnie podzielonym strumieniu bajtów. Skaner zachowuje stan początku pól, cytowania i ucieczek, nie przechowuje danych wejściowych i nie alokuje pamięci. Nadaje się do odczytywania tekstu rozdzielonego po blokach lub przesyłania zakodowanych rekordów wiersz po wierszu.
+mam74TXYfvXwZ8xNmyZa9A # Użycie
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` kolejno przyjmuje separator, cudzysłów i znak ucieczki. Cytowanie włączane jest wyłącznie przez cudzysłów na początku pola. Gdy cudzysłów i znak ucieczki są identyczne, dwa kolejne cudzysłowy oznaczają dosłowny cudzysłów. Poprawna interpretacja jest możliwa nawet wtedy, gdy te dwa bajty należą do różnych bloków danych. `Scanner::text` pomija jeden bajt po znaku ucieczki.
+T-co8lQ-CLacHeHW72DYlw `feed` przyjmuje wyłącznie nieprzetworzoną część danych. Zwracana długość jest liczona od początku bieżącego wycinka i obejmuje końcowy znak nowej linii. Po osiągnięciu granicy stan jest automatycznie resetowany, a pozostały wycinek może być przekazany dalej. Zwrócenie `None` oznacza, że bieżący blok został wyczerpany; stan jest zachowywany przed przekazaniem następnego bloku. Aby porzucić bieżący rekord, należy wywołać `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` bezpośrednio odnosi się do rekordów w pełnym buforze, zachowując końcówki wierszy oraz ostatni fragment bez znaku nowej linii. Rozdziela jedynie granice. To parser wyższego poziomu decyduje, czy na końcu danych akceptować niedomknięte cudzysłowy i jak zgłaszać błędy w polach.
+@README.md/is/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Skoðun á mörkum skráa yfir blokkir
+rvteD6EM6PbrFzC5Q7vzBw Staðsetur heilar skrár í hvaða skiptu bítaflæði sem er. Skoðarinn geymir ástand upphafs reita, tilvitana og flýtímenna en geymir ekki inntakið og úthlutar engum minni. Hentar til að lesa aðskilinn texta blokk fyrir blokk eða senda kóðuðar skrár línu fyrir línu.
+mam74TXYfvXwZ8xNmyZa9A # Notkun
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` tekur aðskiljara, tilvitunareinkenni og flýtieinkenni í þessari röð. Aðeins tilvitunareinkenni í upphafi reits virkja tilvitun. Ef tilvitunareinkennið og flýtieinkennið eru eins tákna tvö tilvitunareinkenni á eftir hvoru öðru bókstaflegt tilvitunareinkenni. Þetta er greint rétt jafnvel þótt báðir bátarnir séu í mismunandi gagnablokkum. `Scanner::text` sleppir einum báta eftir flýtieinkenni.
+T-co8lQ-CLacHeHW72DYlw `feed` tekur aðeins þann hluta sem enn hefur ekki verið skoðaður. Skild lengd er reiknuð frá upphafi núverandi útsniðs og inniheldur línulok í enda. Þegar mörk skráar eru náð er ástandinu sjálfkrafa endurstillt og hægt er að senda áfram eftirstandandi útsnið. `None` skilað þýðir að núverandi blokk sé tekin upp en ástandi er haldið til að senda næsta blokk. Til að hætta við núverandi skrá skal kalla `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` aðlénir skrár beint úr heildarminnibúðinni og varðveitir línulok ásamt síðasta kafla án línuloks. Hún skiptir aðeins við mörkin. Þegar inntakið lýkur ákveður greinirinn ofar í keðjunni hvort ófullkomnum tilvitunareinkennum sé tekið til greina og hvernig villur í reitum skuli tilkynna.
+@README.md/fi/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Tietorajojen skannaus lohkosten yli
+rvteD6EM6PbrFzC5Q7vzBw Etsii kokonaiset tallenteet mielivaltaisesti jaetusta tavustrommasta. Skanneri säilyttää kentän aloitus-, lainaus- ja escape-tilan ilman, että se tallentaa syötteitä tai varaa muistia. Sopii erottelimerkittyjen tekstien lukemiseen lohko kerrallaan tai koodattujen tallenteiden lähettämiseen rivi kerrallaan.
+mam74TXYfvXwZ8xNmyZa9A # Käyttö
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` vastaanottaa erottimen, lainausmerkin ja escape-merkin järjestyksessä. Lainausmerkki avaa lainauksen vain kentän alussa. Kun lainausmerkki ja escape-merkki ovat samat, kaksi peräkkäistä lainausmerkkiä tarkoittaa kirjaimellista lainausmerkkiä. Tunnistetaan oikein vaikka nämä kaksi tavua olisivat erillisissä datalohkoissa. `Scanner::text` ohittaa yhden tavun escape-merkin jälkeen.
+T-co8lQ-CLacHeHW72DYlw `feed` vastaanottaa vain skannaamattoman osan. Palautetun pituuden laskenta alkaa nykyisen viipaleen alusta ja sisältää loppurivin. Kun raja tavataan, tila nollataan automaattisesti, ja jäljellä oleva viipale voidaan syöttää eteenpäin. Palautus `None` tarkoittaa, että nykyinen lohko on käytetty loppuun; tila säilytetään ja seuraava lohko syötetään. Kun nykyinen tallenne hylätään, kutsutaan `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` lainaa suoraan kokonaisesta buferista tallenteet ja säilyttää rivinpäätteet sekä viimeisen osuuden, jossa ei ole rivinvaihtoa. Se jakaa vain rajat. Syötteen lopussa se, otetaanko puutteellisia lainausmerkkejä vastaan ja miten kenttävirheet raportoidaan, määrää ylätasoparsija.
+@README.md/ky/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Блоктор ортосунда жазуу чек араларын сканерлөө
+rvteD6EM6PbrFzC5Q7vzBw Каалагандай бөлүнгөн байт агымынан толук жазууларды аныктоо. Сканер талаа башталыштарын, цитаталоо жана эске алуу абалдарын сактайт, бирок киргизүүнү сактабайт жана эстутум бөлбөйт. Бөлгүч белги бар текстти блок-блок окууга же коддолгон жазууларды сап сайын жөнөтүүгө ылайыктуу.
+mam74TXYfvXwZ8xNmyZa9A # Колдонуу
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` кезектеп бөлгүч белгини, цитаталоо жана эске алуу белгисин кабыл алат. Цитаталоо гана талаанын башындагы цитаталоо белгиси менен иштейт. Цитаталоо жана эске алуу белгилери бирдей болсо, катарынан эки цитаталоо белгиси жазуу түрүндөгү цитаталоону билдирет. Бул эки байт ар башка маалымат блокторунда болсо да туура аныкталат. `Scanner::text` эске алуу белгисинен кийинки бир байтты өткөрүп жиберет.
+T-co8lQ-CLacHeHW72DYlw `feed` азырынча сканерленбеген бөлүктү гана кабыл алат. Кайтарылган узундук учурдагы кесимдин башынан эсептелет жана аяктоочу сап алмашууну камтыйт. Чек аралга жеткенде абал автоматтык түрдө калыбына келтирилет, калган кесимди кайра өткөрүүгө болот. `None` кайтарылса, учурдагы блок толук колдонулганын билдирет; абал сакталып калып, кийинки блок өткөрүлөт. Учурдагы жазуудан баш тартуу үчүн `reset` функциясын чакырыңыз.
+_k-vo3LdoIrzhvR5CCdsgw `split` толук буфердеги жазууларды түздөн-түз пайдаланат, саптын аягындагы белгини жана сап алмашуусу жок акыркы бөлүктү сактайт. Ал гана чек араларды бөлөт. Киргизүү аяктаганда жарым-жартылай цитаталоону кабыл алуу жана талаа каталарын кантип билдирүү — жогорку деңгээлдеги талдоочунун чечимине жараша.
+@README.md/th/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # การสแกนข้ามบล็อกเพื่อระบุขอบเขตบันทึก
+rvteD6EM6PbrFzC5Q7vzBw ระบุบันทึกที่สมบูรณ์จากกระแสไบต์ที่ถูกแบ่งส่วนใดๆ ตัวสแกนจะรักษาสถานะของจุดเริ่มต้นฟิลด์ การอ้างอิง และการหลบหนี โดยไม่จัดเก็บอินพุตและไม่จัดสรรหน่วยความจำ เหมาะสำหรับการอ่านข้อความที่คั่นด้วยตัวคั่นทีละบล็อก หรือการส่งบันทึกที่เข้ารหัสแล้วทีละบรรทัด
+mam74TXYfvXwZ8xNmyZa9A # วิธีใช้งาน
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` รับตัวคั่น เครื่องหมายคำพูด และตัวอักษรหลบหนีตามลำดับ จะเปิดการอ้างอิงเฉพาะเมื่อมีเครื่องหมายคำพูดอยู่ที่ต้นฟิลด์เท่านั้น หากเครื่องหมายคำพูดและตัวอักษรหลบหนีเป็นตัวเดียวกัน เครื่องหมายคำพูดสองตัวที่อยู่ติดกันจะหมายถึงเครื่องหมายคำพูดตามตัวอักษร แม้ไบต์ทั้งสองนี้จะอยู่ในบล็อกข้อมูลคนละบล็อก ก็ยังคงตัดสินได้ถูกต้อง `Scanner::text` จะข้ามไบต์หนึ่งตัวหลังตัวอักษรหลบหนี
+T-co8lQ-CLacHeHW72DYlw `feed` รับเฉพาะส่วนที่ยังไม่ได้สแกน ค่าความยาวที่ส่งคืนจะนับจากจุดเริ่มต้นของสไลซ์ปัจจุบัน และรวมการสิ้นสุดด้วยบรรทัดใหม่ เมื่อถึงขอบเขต สถานะจะรีเซ็ตอัตโนมัติ และสไลซ์ที่เหลือสามารถส่งต่อได้ การส่งคืน `None` หมายความว่าบล็อกปัจจุบันใช้หมดแล้ว โดยจะรักษาสถานะไว้ก่อนส่งบล็อกถัดไป เมื่อต้องการละทิ้งบันทึกปัจจุบัน ให้เรียก `reset`
+_k-vo3LdoIrzhvR5CCdsgw `split` จะยืมบันทึกจากบัฟเฟอร์ที่สมบูรณ์โดยตรง โดยรักษาเครื่องหมายสิ้นสุดบรรทัดและส่วนสุดท้ายที่ไม่มีบรรทัดใหม่ไว้ จะแบ่งเฉพาะขอบเขตเท่านั้น ส่วนว่าจะยอมรับเครื่องหมายคำพูดที่ไม่สมบูรณ์เมื่ออินพุตสิ้นสุดลงหรือไม่ และจะรายงานข้อผิดพลาดของฟิลด์อย่างไร ขึ้นอยู่กับตัวแยกส่วนระดับบนเป็นผู้กำหนด
+@README.md/tl/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Pag-scan ng mga hangganan ng record sa pagitan ng mga block
+rvteD6EM6PbrFzC5Q7vzBw Matukoy ang kumpletong record mula sa anumang hinatining na byte stream. Pinapanatili ng scanner ang estado ng simula ng field, quoting, at escaping; hindi ito nag-iimbak ng input o naglalaan ng memorya. Angkop ito para sa pagbasa ng text na may separator nang bawat block o para sa pagpapadala ng mga naka-encode na record nang bawat linya.
+mam74TXYfvXwZ8xNmyZa9A # Paggamit
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg Sunud-sunod na tinatanggap ng `Scanner::csv` ang separator, quotation mark, at escape character. Ang quotation mark sa simula lang ng field ang nagbubukas ng quoting. Kapag magkapareho ang quotation mark at escape character, ang dalawang magkasunod na quotation mark ay kumakatawan sa literal na quotation mark. Tama pa rin itong matutukoy kahit na ang dalawang byte na ito ay nasa magkaibang data block. Nilalaktawan naman ng `Scanner::text` ang isang byte pagkatapos ng escape character.
+T-co8lQ-CLacHeHW72DYlw Tumatanggap lamang ang `feed` ng bahaging hindi pa na-scan. Ang ibinabalik na haba ay kinakalkula mula sa simula ng kasalukuyang slice at kasama ang nagtatapos na newline. Kapag naabot na ang hangganan, awtomatikong nire-reset ang estado, at maaaring ipagpatuloy ang pagpasa sa natitirang slice. Ang pagbalik ng `None` ay nangangahulugang naubos na ang kasalukuyang block; mapapanatili ang estado para sa susunod na block. Tawagin ang `reset` kung isusuko ang kasalukuyang record.
+_k-vo3LdoIrzhvR5CCdsgw Direktang hinuhiram ng `split` ang mga record mula sa buong buffer, habang pinapanatili ang dulo ng linya at ang huling segment na walang newline. Hangganan lang ang hinahati nito. Kung tatanggapin ba ang hindi kumpletong quotation mark sa pagtatapos ng input, at kung paano iuulat ang mga error sa field, ay pagpapasyahan ng upper-level parser.
+@README.md/ca/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Escaneig de límits de registres entre blocs
+rvteD6EM6PbrFzC5Q7vzBw Localitza registres complets dins de qualsevol flux de bytes fragmentat. L'escàner conserva l'estat d'inici de camp, de citació i d'escapament, sense emmagatzemar la entrada ni reservar memòria. És adequat per llegir text delimitat bloc a bloc o per enviar registres codificats línia per línia.
+mam74TXYfvXwZ8xNmyZa9A # Ús
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` rep successivament el delimitador, el caràcter de citació i el caràcter d'escapament. Només les citacions al començament d'un camp activen el mode de citació. Si el caràcter de citació i el d'escapament són el mateix, dues citacions consecutives indiquen una citació literal. Això es detecta correctament encara que aquests dos bytes pertanyin a blocs de dades diferents. `Scanner::text` omet el byte que segueix un caràcter d'escapament.
+T-co8lQ-CLacHeHW72DYlw `feed` només accepta la part que encara no s'ha escanejat. La longitud retornada es calcula des de l'inici del fragment actual i inclou el salt de línia final. Quan s'arriba a un límit, l'estat es reinicia automàticament i el fragment restant es pot continuar passant. `None` indica que el bloc actual s'ha esgotat; l'estat es conserva per al bloc següent. Per descartar el registre actual, crida `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` pren directament els registres del búfer complet, conservant el final de línia i l'últim fragment que no té cap salt de línia. Només divideix els límits. Si, al final de la entrada, s'accepten citacions incompletes i com s'informa dels errors de camp ho decideix el parser de nivell superior.
+@README.md/ta/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # பல பிளாக்குகளும் கடந்த பதிவு எல்லை அகல்தல்
+rvteD6EM6PbrFzC5Q7vzBw எப்படிப் பிரிக்கப்பட்ட பைட்டு ஓட்டத்திலிருந்தும் முழுமையான பதிவுகளைக் கண்டறியலாம். அகலி புலத் தொடக்கம், மேற்கோள் மற்றும் எஸ்கேப் நிலைகளைப் பதிவு செய்து வைத்திருக்கிறது; உள்ளீட்டைச் சேமிக்கவோ நினைவகத்தை ஒதுக்கவோ இல்லை. பிரிப்பு உரையைப் பிளாக்குகள் வாரியாக வாசிப்பதற்கோ குறியாக்கப்பட்ட பதிவுகளை வரிவாரி அனுப்புவதற்கோ இது பொருத்தமானது.
+mam74TXYfvXwZ8xNmyZa9A # பயன்பாடு
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` முறையே பிரிப்பு, மேற்கோள் மற்றும் எஸ்கேப் குறிகளை ஏற்கிறது. புலத்தின் தொடக்கத்தில் வரும் மேற்கோள்கள் மட்டுமே மேற்கோள் நிலையைத் தொடங்கும். மேற்கோள் குறி மற்றும் எஸ்கேப் குறி ஒன்றாக இருந்தால், தொடர்ச்சியாக வரும் இரண்டு மேற்கோள்கள் உருப்படியான மேற்கோளைக் குறிக்கும். அந்த இரண்டு பைட்டுகள் வெவ்வேறு தரவுப் பிளாக்குகளைச் சேர்ந்தவையாக இருந்தாலும் சரியாகக் கண்டறிய முடியும். `Scanner::text` எஸ்கேப் குறிக்குப் பிறகு வரும் ஒரு பைட்டைத் தவிர்க்கும்.
+T-co8lQ-CLacHeHW72DYlw `feed` இதுவரை அகலப்படாத பகுதியை மட்டுமே ஏற்கிறது. திரும்பப் பெறப்படும் நீளம் தற்போதைய சுருளின் தொடக்கத்திலிருந்து கணக்கிடப்படும்; முடிவில் வரும் வரிமாற்றமும் சேர்க்கப்படும். எல்லை எட்டியவுடன் நிலை தானாக மீட்டமைக்கப்படும்; மீதமுள்ள சுருளைத் தொடர்ந்து வழங்கலாம். தற்போதைய பிளாக் முடிந்துவிட்டதைக் குறிக்க `None` திரும்பப் பெறப்படும்; நிலை பாதுகாக்கப்பட்டு அடுத்த பிளாக் வழங்கப்படும். தற்போதைய பதிவைக் கைவிட விரும்பினால் `reset`-ஐ அழைக்கவும்.
+_k-vo3LdoIrzhvR5CCdsgw `split` முழுமையான பஃபரில் உள்ள பதிவுகளை நேரடியாக மேலெடுத்து, வரி முடிவுகளையும் வரிமாற்றமின்றி இருக்கும் கடைசிப் பகுதியையும் பாதுகாக்கும். அது எல்லைகளை மட்டுமே பிரிக்கும். உள்ளீடு முடிவடையும்போது பாதியில் நிற்கும் மேற்கோள்களை ஏற்பதா, புலப் பிழைகளை எவ்வாறு அறிவிப்பது என்பதை மேல்நிலைப் பகுப்பாய்வாளர் தீர்மானிக்கும்.
+@README.md/sq/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Skanimi i kufijve të regjistrimeve ndërmjet blloqeve
+rvteD6EM6PbrFzC5Q7vzBw Vendos regjistrime të plota brenda një fluksi byte-ash të ndarë arbitrarisht. Skaneri ruan gjendjen e fillimit të fushave, citimit dhe eskapimit, pa ruajtur hyrjet dhe pa ndarë memorie. Është i përshtatshëm për leximin e tekstit të ndarë bllok pas blloku ose për dërgimin e regjistrimeve të koduara rresht pas rreshti.
+mam74TXYfvXwZ8xNmyZa9A # Përdorimi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` merr radhazi ndarësin, shenjat e citimit dhe karakterin e eskapimit. Vetëm citimet në fillim të fushave aktivizojnë citimin. Kur shenja e citimit dhe karakteri i eskapimit janë njësoj, dy shenja citimi radhazi shënojnë një shenjë citimi letterale. Kjo dallohet saktë edhe kur këto dy byte ndodhen në blloqe të ndryshme të të dhënave. `Scanner::text` anashkalon një byte pas karakterit të eskapimit.
+T-co8lQ-CLacHeHW72DYlw `feed` merr vetëm pjesën që nuk është skanuar ende. Gjatësia e kthuar llogaritet nga fillimi i pjesëzimit aktual dhe përfshin rreshtin mbyllës. Kur arrihet një kufi, gjendja rivendoset automatikisht dhe pjesa e mbetur e pjesëzimit mund të dërgohet më tej. Kthimi i `None` tregon se blloku aktual është shteruar; gjendja ruhet për bllokun pasues. Për të hequr dorë nga regjistrimi aktual, thirrni `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` përdor drejtpërdrejt regjistrimet brenda tamponit të plotë, duke ruajtur fundin e rreshtit dhe pjesën e fundit pa rresht të ri. Ai vetëm ndan kufijtë. Në përfundim të hyrjes, a pranohen citimet e paplota dhe si raportohen gabimet e fushave, vendos parseri i nivelit të lartë.
+@README.md/mn/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Блок хоорондох бүртгэлийн заагийг сканлах
+rvteD6EM6PbrFzC5Q7vzBw Ямар ч хуваасан байтын урсгалаас бүрэн бүртгэлийг олоно. Сканер нь талбарын эхлэл, ишлэл болон дүрслэн тэмдэглэх төлөвийг хадгална, оролтыг хадгалахгүй, санах ой зарцуулахгүй. Хуваагч тэмдэгтэй текстыг блокоор унших эсвэл кодолсон бүртгэлийг мөрөөр илгээхэд тохиромжтой.
+mam74TXYfvXwZ8xNmyZa9A # Хэрэглээ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` нь хуваагч, ишлэлийн тэмдэг болон дүрслэн тэмдэглэх тэмдгийг дараалан хүлээн авна. Зөвхөн талбарын эхэнд байгаа ишлэлийн тэмдэг ишлэлийн төлөвийг идэвхжүүлнэ. Ишлэлийн болон дүрслэн тэмдэглэх тэмдэг ижил бол дараалсан хоёр ишлэлийн тэмдэг нь жинхэнэ ишлэлийн тэмдгийг илэрхийлнэ. Эдгээр хоёр байт өөр өөр өгөгдлийн блокт хамаарах тохиолдолд ч зөв тодорхойлно. `Scanner::text` нь дүрслэн тэмдэглэх тэмдгийн дараах нэг байтыг алгасна.
+T-co8lQ-CLacHeHW72DYlw `feed` нь сканлаагүй хэсгийг л хүлээн авна. Буцаах урт нь одоогийн хэсгийн эхлэлээс тооцогдох бөгөөд төгсгөлийн шугам шилжилтийг агуулна. Заагт хүрэхэд төлөв автоматаар дахин тохируулагдана, үлдсэн хэсгийг цаашид дамжуулж болно. `None` буцаах нь одоогийн блок дууссаныг илэрхийлэх бөгөөд төлөвийг хадгалж дараагийн блокийг дамжуулна. Одоогийн бүртгэлийг орхих үед `reset`-ийг дуудна.
+_k-vo3LdoIrzhvR5CCdsgw `split` нь бүтэн буфер доторх бүртгэлийг шууд ашиглан, мөрний төгсгөл болон шугам шилжилтгүй сүүлчийн хэсгийг хадгална. Энэ нь зөвхөн заагийг хуваадаг. Оролт дуусах үед дутуу ишлэлийн тэмдгийг хүлээн авах эсэх, талбарын алдааг хэрхэн мэдээлэхийг дээд түвшний задлагч шийднэ.
+@README.md/hu/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Határokon átívelő rekordhatár-keresés
+rvteD6EM6PbrFzC5Q7vzBw Bármilyen felosztású bájtfolyamból megkeresi a teljes rekordokat. A szkenner megőrzi a mezőindító, az idézési és az escape-állapotot, de nem tárolja a bemenetet, és nem foglal memóriát. Alkalmas az elválasztójeles szöveg blokkonkénti beolvasásához vagy a kódolt rekordok soronkénti továbbításához.
+mam74TXYfvXwZ8xNmyZa9A # Használat
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg A `Scanner::csv` sorrendben fogadja el az elválasztót, az idézőjelet és az escape-karaktert. Csak a mező elején álló idézőjel nyitja meg az idézést. Ha az idézőjel és az escape-karakter megegyezik, két egymást követő idézőjel szó szerinti idézőjelet jelent. Ez akkor is helyesen felismerhető, ha a két bájtszimbólum különböző adatkockákhoz tartozik. A `Scanner::text` kihagyja az escape-karaktert követő egyetlen bájtszimbólumot.
+T-co8lQ-CLacHeHW72DYlw A `feed` csak az addig be nem dolgozott részt fogadja el. A visszaadott hossz a jelenlegi szelet kezdettől számítandó, és tartalmazza a záró sortörést. Határ elérésekor az állapot automatikusan visszaáll, a fennmaradó szelet továbbadható. A `None` visszatérési érték azt jelzi, hogy a jelenlegi blokk teljesen feldolgozásra került; az állapot megőrzése után a következő blokk továbbadható. A jelenlegi rekord elvetéséhez hívja meg a `reset` függvényt.
+_k-vo3LdoIrzhvR5CCdsgw A `split` közvetlenül hivatkozik a teljes pufferben lévő rekordokra, megőrizve a sorvégjelet és a sortörés nélküli utolsó szakaszt. Kizárólag a határokat határozza meg. A bemenet végén a hiányos idézőjelek elfogadása, illetve a mezőhibák jelzésének módja a felsőbb szintű elemző feladata.
+@README.md/hi/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # क्रॉस-ब्लॉक रिकॉर्ड बाउंड्री स्कैनिंग
+rvteD6EM6PbrFzC5Q7vzBw किसी भी विभाजित बाइट स्ट्रीम में पूर्ण रिकॉर्ड का पता लगाएँ। स्कैनर फ़ील्ड की शुरुआत, रिफ़रेंस और एस्केप स्थिति को बनाए रखता है; इनपुट संग्रहीत नहीं करता और मेमोरी आवंटित नहीं करता। यह ब्लॉक-दर-ब्लॉक पढ़े जाने वाले डिलिमिटेड टेक्स्ट या लाइन-दर-लाइन भेजे जाने वाले एन्कोडेड रिकॉर्ड के लिए उपयुक्त है।
+mam74TXYfvXwZ8xNmyZa9A # उपयोग
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` क्रमशः डिलिमिटर, कोट और एस्केप कैरेक्टर स्वीकार करता है। केवल फ़ील्ड की शुरुआत पर आने वाला कोट ही रिफ़रेंस मोड को सक्रिय करता है। जब कोट और एस्केप कैरेक्टर समान हों, तो लगातार दो कोट एक शाब्दिक कोट का प्रतिनिधित्व करते हैं। भले ही ये दो बाइट अलग-अलग डेटा ब्लॉक में हों, पहचान सही रहती है। `Scanner::text` एस्केप कैरेक्टर के तुरंत बाद के एक बाइट को छोड़ देता है।
+T-co8lQ-CLacHeHW72DYlw `feed` केवल उन हिस्सों को स्वीकार करता है जिन्हें अभी तक स्कैन नहीं किया गया है। लौटी गई लंबाई वर्तमान स्लाइस की शुरुआत से गिनी जाती है, जिसमें समापन न्यूलाइन भी शामिल है। बाउंड्री तक पहुँचने पर स्थिति स्वतः रीसेट हो जाती है; बचा स्लाइस आगे पास किया जा सकता है। `None` लौटाने का अर्थ है कि वर्तमान ब्लॉक ख़त्म हो गया है — स्थिति को बनाए रखकर अगला ब्लॉक पास करें। वर्तमान रिकॉर्ड छोड़ने के लिए `reset` को कॉल करें।
+_k-vo3LdoIrzhvR5CCdsgw `split` पूरे बफ़र में मौजूद रिकॉर्ड का सीधे उधार लेता है; लाइन-एंड और बिना न्यूलाइन वाले अंतिम खंड को भी बनाए रखता है। यह केवल बाउंड्री विभाजन करता है। इनपुट समाप्त होने पर अपूर्ण कोट स्वीकार करना है या नहीं, और फ़ील्ड त्रुटियों की रिपोर्ट कैसे करनी है, यह ऊपरी-स्तरी पार्सर पर निर्भर है।
+@README.md/sk/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Hľadánie hraníc záznamov cez bloky
+rvteD6EM6PbrFzC5Q7vzBw Vyhľadáva celé záznamy v ľubovoľne sekcionovanom toku bajtov. Skener udržiava stav začiatku poľa, citovania a escapovania, neskladá vstup a nealokuje pamäť. Vhodné na čítanie oddelovaného textu blok po bloku alebo na posielsťovanie zakódovaných záznamov riadok po riadku.
+mam74TXYfvXwZ8xNmyZa9A # Použitie
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` v poradí prijíma oddeľovač, úvodzovky a znak escapovania. Citovanie sa aktivuje len úvodzovkou na začiatku poľa. Ak sa úvodzovka zhoduje so znakom escapovania, dva po sebe nasledujúce úvodzovky vyjadrujú doslovnú úvodzovku. Správne rozhodnutie sa vykoná aj vtedy, keď tieto dva bajty patria do rôznych dátových blokov. `Scanner::text` preskočí jeden bajt po značke escapovania.
+T-co8lQ-CLacHeHW72DYlw `feed` prijíma len časť, ktorá ešte nebola skenovaná. Vrátená dĺžka sa počíta od začiatku aktuálneho úseku a zahŕňa ukončujúci prelom riadka. Pri detekcii hranice sa stav automaticky reštartuje a zvyšný úsek sa dá ďalej odovzdávať. Návratová hodnota `None` znamená, že aktuálny blok sa vyčerpal; po zachovaní stavu sa odovzdá ďalší blok. Pre zrieknutie sa aktuálneho záznamu sa volá `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` priamo požičiava záznamy z úplného buffera, zachová koncové znaky riadkov aj poslednú časť bez prelomu riadka. Iba rozdeľuje hranice. Či sa na konci vstupu akceptujú neuzavreté úvodzovky a ako sa hlásia chyby polí, určuje vrchný analyzátor.
+@README.md/ug/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # بۆلەكلەر ئارىسىدىكى خاتىرە چېگرىسىنى سىكاننىرلاش
+rvteD6EM6PbrFzC5Q7vzBw خالىغانچە بۆلۈنگەن بايت ئېقىمىدىن تولۇق خاتىرىلەرنى ئېنىقلاش. سىكاننىر مەيدان باشلىنىشى، تىرناق ۋە قاچىلاش ھالىتىنى ساقلايدۇ، كىرگۈزۈلمىنى ساقلاپ قالمايدۇ، يادرو ئورنى ئايرىمايدۇ. بۆلەك-بۆلەك ئايرىلغان ماتېرىيالنى ئوقۇش ياكى قاتار-قاتار كودلىنغان خاتىرىلەرنى يوللاشقا ماس كېلىدۇ.
+mam74TXYfvXwZ8xNmyZa9A # ئىشلىتىش
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ئايرىغۇچ، تىرناق ۋە قاچىلاش بەلگىسىنى تەرتىپ بويىچە قوبۇل قىلىدۇ. پەقەت مەيداننىڭ بېشىدىكى تىرناقلا تىرناق ھالىتىنى ئاچىدۇ. تىرناق بىلەن قاچىلاش بەلگىسى ئوخشاش بولغاندا، ئۇدا كەلگەن ئىككى تىرناق بىۋاسىتە تىرناق بەلگىسىنى بىلدۈرىدۇ. بۇ ئىككى بايت ئوخشاش بولمىغان سانلىق مەلۇمات بۆلىكىگە تەۋە بولسىمۇ توغرا پەرقلەندۈرۈلىدۇ. `Scanner::text` قاچىلاش بەلگىسىدىن كېيىنكى بىر بايتنى سەپەرگەرلىككە قويىدۇ.
+T-co8lQ-CLacHeHW72DYlw `feed` پەقەت تېخى سىكاننىرلانمىغان قىسمىنىلا قوبۇل قىلىدۇ. قايتۇرۇلغان ئۇزۇنلۇق ھازىرقى كېسىك بۆلىكىنىڭ باشلىنىش نۇقتىسىدىن ھېسابلىنىدۇ، ئاخىرقى سەپەرگەرلىك بەلگىسىنىمۇ ئۆز ئىچىگە ئالىدۇ. چېگرىغا يېتىلگەندە ھالەت ئاپتوماتىك ھالدا تەڭشەپ قويۇلىدۇ، قالغان كېسىك بۆلىكىنى داۋاملىق يوللاشقا بولىدۇ. `None` قايتۇرۇلسا ھازىرقى بۆلەكنىڭ تاماملىنىشىنى بىلدۈرىدۇ، ھالەتنى ساقلاپ كېيىنكى بۆلەكنى يوللايدۇ. ھازىرقى خاتىرىدىن ۋاز كەچكەندە `reset` نى چاقىرىدۇ.
+_k-vo3LdoIrzhvR5CCdsgw `split` تولۇق بۇففېردىكى خاتىرىلەرنى بىۋاسىتە قەرزگە ئالىدۇ، سەپەرگەرلىك ئاخىرىدىكى قاتار ۋە سەپەرگەرلىكى يوق ئاخىرقى بۆلەكنى ساقلاپ قالدىرىدۇ. ئۇ پەقەت چېگرىلارنى بۆلىدۇ. كىرگۈزۈلمە ئاخىرلاشقاندا تىرناقنىڭ تولۇق بولماسلىقىنى قوبۇل قىلىش-قىلماسلىق ۋە مەيدان خاتالىقىنى قانداق ئېلان قىلىشنى يۇقىرى قاتلامدىكى تەھلىللىگۈچى بەلگىلەيدۇ.
+@README.md/uk/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Сканування меж записів між блоками
+rvteD6EM6PbrFzC5Q7vzBw Локалізує цілісні записи в довільно розділеному потоці байтів. Сканер зберігає стан початку поля, режиму цитування та екранування, не зберігає вхідні дані й не виділяє пам'ять. Підходить для поблокового читання розділеного тексту або відправки закодованих записів рядками.
+mam74TXYfvXwZ8xNmyZa9A # Використання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` послідовно приймає роздільник, символ лапки та символ екранування. Режим цитування вмикається лише за лапки на початку поля. Якщо символ лапки збігається з символом екранування, дві послідовні лапки означають літеральну лапку. Це коректно визначається навіть тоді, коли ці два байти належать до різних блоків даних. `Scanner::text` пропускає один байт після символу екранування.
+T-co8lQ-CLacHeHW72DYlw `feed` приймає лише частину даних, яку ще не було проскановано. Повернута довжина обчислюється від початку поточного зрізу й включає завершальний символ нового рядка. При досягненні межі запису стан автоматично скидається, а залишок зрізу можна передати далі. Повернення `None` означає, що поточний блок уже повністю оброблено; стан зберігається для наступного блоку. Щоб відмовитися від поточного запису, викличте `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` безпосередньо використовує записи з повного буфера, зберігаючи завершальні символи рядків і останній фрагмент без символу нового рядка. Він лише визначає межі. Чи приймати неповні цитування наприкінці вхідних даних і як повідомляти про помилки полів — вирішує парсер вищого рівня.
+@README.md/ka/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ჩანაწერების საზღვრების სკანირება ბლოკებს შორის
+rvteD6EM6PbrFzC5Q7vzBw მთლიანი ჩანაწერების მოძებნა ნებისმიერად დაყოფილი ბაიტების ნაკადიდან. სკანერი ინარჩუნებს ველების დასაწყისის, ციტირებისა და ესკეიპის მდგომარეობას, არ ინახავს შეყვანას და არ ათავისუფლებს მეხსიერებას. შესაფერისია გამყოფებით დაყოფილი ტექსტის ბლოკებად წაკითხვას ან კოდირებული ჩანაწერების სტრიქონებად გაგზავნას.
+mam74TXYfvXwZ8xNmyZa9A # გამოყენება
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ზედიზედ იღებს გამყოფს, ციტატასა და ესკეიპ-სიმბოლოს. ციტატა ციტირებას აქტიურებს მხოლოდ ველის დასაწყისში. როდესაც ციტატა და ესკეიპ-სიმბოლო ერთნაირია, ორი თანმიმდევრული ციტატა ნიშნავს ლიტერალურ ციტატას. ეს სწორად განისაზღვრება მაშინაც კი, თუ ეს ორი ბაიტი სხვადასხვა მონაცემთა ბლოკს მიეკუთვნება. `Scanner::text` უგულებელყოფს ესკეიპ-სიმბოლოს შემდგომ ერთ ბაიტს.
+T-co8lQ-CLacHeHW72DYlw `feed` იღებს მხოლოდ ჯერ კიდევ დაუსკანირებელ ნაწილს. დაბრუნებული სიგრძე გამოითვლება მიმდინარე ნაჭრის დასაწყისიდან და მოიცავს დასასრულის ახალ სტრიქონს. საზღვრის მიაღწევას მდგომარეობა ავტომატურად აღდგება, ხოლო დარჩენილი ნაჭრის შემდგომი გადაცემა შესაძლებელია. `None`-ის დაბრუნება ნიშნავს, რომ მიმდინარე ბლოკი ამოწურულია; მდგომარეობა შენარჩუნებული რჩება შემდეგი ბლოკისთვის. მიმდინარე ჩანაწერის უარყოფისას გამოიწვევეთ `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` პირდაპირ იყენებს სრულ ბუფერში არსებულ ჩანაწერებს, ინარჩუნებს სტრიქონის ბოლოსა და ახალი სტრიქონის გარეშე დარჩენილ ბოლო მონაკვეთს. ის მხოლოდ საზღვრებს ყოფს. შეყვანის დასრულებისას დაუშვებულია თუ არა დავალიანი ციტატები და როგორ უნდა მოხდეს ველების შეცდომების ანგარიშგება — ამას ზედა დონის პარსერი წყვეტს.
+@README.md/hy/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Գրառումների սահմանների քարոցային սկանավորում
+rvteD6EM6PbrFzC5Q7vzBw Լրիվ գրառումները որոնել ցանկացած կերպ բաժանված բայթային հոսքից։ Սկանավորիչը պահպանում է դաշտի սկզբի, մեջբերման և փախուստի վիճակները՝ չպահելով մուտքը և չհատկացնելով հիշողություն։ Հարմար է բաժանարարով տեքստը բլոկ-բլոկ կարդալու կամ կոդավորված գրառումները տող-տող ուղարկելու համար։
+mam74TXYfvXwZ8xNmyZa9A # Կիրառում
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv`-ը հերթականությամբ ընդունում է բաժանարարը, մեջբերման նշանը և փախուստի նշանը։ Միայն դաշտի սկզբում գտնվող մեջբերման նշանն է միացնում մեջբերման վիճակը։ Մեջբերման և փախուստի նշանները համընկնելու դեպքում երկու հաջորդական մեջբերման նշանները նշանակում են բառացի մեջբերման նշան։ Այդ երկու բայթերը տարբեր տվյալների բլոկներին պատկանելու դեպքում էլ որոշումը ճիշտ է։ `Scanner::text`-ը անտեսում է փախուստի նշանից հետո գտնվող մեկ բայթը։
+T-co8lQ-CLacHeHW72DYlw `feed`-ը ընդունում է միայն դեռ չսկանավորված մասը։ Հետադարձ արժեքի երկարությունը հաշվարկվում է ընթացիկ կտրվածքի սկզբից՝ ներառյալ ավարտող տողանցումը։ Սահմանին հասնելիս վիճակն ինքնաբերաբար վերականգնվում է, մնացած կտրվածքը կարելի է շարունակել փոխանցել։ `None`-ի վերադարձը նշանակում է, որ ընթացիկ բլոկն արդեն սպառվել է. վիճակը պահպանելուց հետո փոխանցեք հաջորդ բլոկը։ Ընթացիկ գրառումը լքելու համար կանչեք `reset`-ը։
+_k-vo3LdoIrzhvR5CCdsgw `split`-ն անմիջապես օգտագործում է ամբողջական բուֆերի գրառումները՝ պահպանելով տողի վերջը և առանց տողանցման վերջին հատվածը։ Այն միայն բաժանում է սահմանները։ Մուտքի ավարտին անավարտ մեջբերում ընդունելու կամ դաշտի սխալը ինչպես հաղորդելու մասին որոշումը կայացնում է վերին մակարդակի վերլուծիչը։
+@README.md/he/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # סרינת גבולות רשומות בין בלוקים
+rvteD6EM6PbrFzC5Q7vzBw מאתר רשומות שלמות מתוך זרם בתים בחיתוך שרירותי. הסורק שומר על מצב תחילת שדה, מצב ציטוט ומצב פליטה; לא שומר על הקלט, ללא Alloקציה של זיכרון. מתאים לקריאת טקסט מופרד בבלוקים, או לשליחת רשומות מקודדות שורה אחר שורה.
+mam74TXYfvXwZ8xNmyZa9A # שימוש
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` מקבל בסדר: תו הפרדה, תו ציטוט ותו פליטה. ציטוט נפתח רק בתחילת שדה. כאשר תו הציטוט זהה לתו הפליטה, שני ציטוטים רצופים מסמנים ציטוט מילולי. גם אם שני הבתים האלה שייכים לבלוקי נתונים שונים, ההחלטה נכונה. `Scanner::text` מדלג על בת אחד שמגיע אחרי תו הפליטה.
+T-co8lQ-CLacHeHW72DYlw `feed` מקבל רק את הקטע שעדיין לא סורק. האורך המוחזר נמדד מתחילת הקטע הנוכחי, כולל סיומת השורה. בעת גילוי גבול, המצב מתאפס אוטומטית, והקטע הנותר יכול להיזין בהמשך. החזרת `None` מרמז כי הבלוק הנוכחי נצרך במלואו; יש לשמור על המצב ולהזין את הבלוק הבא. להתנער מרשומה נוכחית יש להקריא `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` משאיל ישירות רשומות מהזיכרון המלא, תוך שמירה על סיומת שורה ועל הקטע האחרון ללא סיומת. הוא פוצל גבולות בלבד. האם לקבל ציטוט לא שלם בסיום הקלט, וכיצד לדווח על שגיאות שדות — נקבע ע"י הפרסר ברמת העל.
+@README.md/uz/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Blok orasidagi yozuv chegaralarini skanerlash
+rvteD6EM6PbrFzC5Q7vzBw Ixtiyoriy ajratilgan bayt oqimidan to'liq yozuvlarni aniqlash. Skeneryer maydon boshlanishini, sitata va qochirish holatini saqlaydi, kirish ma'lumotlarini saqlamaydi va xotira ajratmaydi. Blokma-block ajratgichli matn o'qish yoki kodlangan yozuvlarni qatorma-qator yuborish uchun mos.
+mam74TXYfvXwZ8xNmyZa9A # Ishlatish
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ajratgich, sitata belgisi va qochirish belgisini ketma-ket qabul qiladi. Faqat maydon boshidagi sitata belgisi sitata rejimini yoqadi. Sitata belgisi qochirish belgisi bilan bir xil bo'lsa, ketma-ket ikkita sitata belgisi matndagi sitatani bildiradi. Bu baytlar turli ma'lumot bloklariga tegishli bo'lsa ham to'g'ri aniqlanadi. `Scanner::text` qochirish belgisidan keyingi bir baytni o'tkazib yuboradi.
+T-co8lQ-CLacHeHW72DYlw `feed` faqat hali skanerlanmagan qismni qabul qiladi. Qaytariladigan uzunlik joriy kesma boshidan hisoblanadi va yakunlovchi satr almashinuvini o'z ichiga oladi. Chegaraga yetilganda holat avtomatik qayta o'rnatiladi, qolgan kesmani uzluksiz uzatish mumkin. `None` qaytarilishi joriy blok tugashini bildiradi; holat saqlanib, keyingi blok uzatiladi. Joriy yozuvdan voz kechilganda `reset` chaqiriladi.
+_k-vo3LdoIrzhvR5CCdsgw `split` to'liq buferdagi yozuvlarni bevosita o'zlashtiradi, satr oxirini va satr almashinuvisi bo'lmagan so'nggi qismni saqlab qoladi. U faqat chegaralarni ajratadi. Kirish tugaganda no'qis sitatalarni qabul qilish va maydon xatolarini qanday bildirish yuqori darajadagi tahlilchi tomonidan belgilanadi.
+@README.md/tt/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Блоклар арасындагы язмалар чиген сканерлау
+rvteD6EM6PbrFzC5Q7vzBw Теләсә нинди өлешләргә бүленгән байтлар агымыннан тулы язмаларны табу. Сканер кыр башланчыларын, кавыклы һәм эскеп халәтләрен саклый, керешне сакламый һәм хәтер бүлми. Аеручы белән аерылган текстны өлешләп уку яки кодланган язмаларны юллар буенча җибәрү өчен кулай.
+mam74TXYfvXwZ8xNmyZa9A # Куллану
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` аеручыны, кавыкны һәм эскеп билгесен чиратлап кабул итә. Кавыкны кыр башындагы кавык гына кабыза. Кавык белән эскеп билгесе бер үк булса, бер-бер артлы ике кавык сүзмә-сүз кавыкны белдерә. Бу ике байт төрле мәгълүмат блокларына керсә дә, дөрес билгеләнә. `Scanner::text` эскеп билгесеннән соң килгән бер байтны үткәрә.
+T-co8lQ-CLacHeHW72DYlw `feed` әлегә сканерланмаган өлешне генә кабул итә. Кайтарылган озынлык хәзерге киҫелеш башыннан исәпләнә, ахыргы юл алышын да үз эченә ала. Чиккә җиткәч халәт автоматик сөртелә, калган киҫелешне тагын тапшырырга мөмкин. `None` кайтару хәзерге блокның беткәнен белдерә; халәт сакланып киләсе блок тапшырыла. Хәзерге язманы ташлаганда `reset` чакырыла.
+_k-vo3LdoIrzhvR5CCdsgw `split` тулы буфердагы язмаларны турыдан-туры алып куллана, юл ахырын һәм юл алышы булмаган соңгы өлешне саклый. Ул чикләрне генә бүлә. Кереш тәмамланганда ярым кавыкны кабул итү-итмәү һәм кыр хаталарын ничек хәбәр итү өстендәге парсер хәл итә.
+@README.md/lv/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Pierakstu robežu skenēšana pāri blokiem
+rvteD6EM6PbrFzC5Q7vzBw Atrod pilnus pierakstus jebkurā sadalītā baitu plūsmā. Skenētājs saglabā lauka sākuma, citēšanas un ekšēna statusu, neuzglabā ievadi un nealocē atmiņu. Piemērots atdalīta teksta lasīšanai pa blokiem vai kodētu pierakstu nosūtīšanai pa rindām.
+mam74TXYfvXwZ8xNmyZa9A # Lietošana
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` secīgi pieņem atdalītāju, pēdiņu un ekšēna simbolu. Citēšana tiek aktivizēta tikai tad, ja pēdiņa atrodas lauka sākumā. Ja pēdiņa un ekšēna simbols sakrīt, divas pēc kārtas esošas pēdiņas apzīmē burtisku pēdiņu. Tās var pareizi atpazīt pat tad, ja abi šie baiti pieder dažādiem datu blokiem. `Scanner::text` izlaiž vienu baitu pēc ekšēna simbola.
+T-co8lQ-CLacHeHW72DYlw `feed` pieņem tikai vēl neskenēto daļu. Atgrieztais garums tiek aprēķināts no pašreizējā šķēluma sākuma un ietver noslēguma jauno rindu. Sasniedzot robežu, statuss tiek automātiski atiestatīts un atlikušo šķēlumu var turpināt pārsūtīt. `None` norāda, ka pašreizējais bloks ir izmantots; saglabājot statusu, pārsūta nākamo bloku. Lai atmestu pašreizējo pierakstu, izsauc `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` tieši emenu pilna bufera pierakstus, saglabājot rindas beigu simbolus un pēdējo daļu bez jaunās rindas. Tas tikai nosaka robežas. To, vai ievades beigās tiek pieņemta nepabeigta pēdiņa un kā tiek ziņots par lauka kļūdām, nosaka augstākā līmeņa parsētājs.
+@README.md/hr/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Skeniranje granica zapisa između blokova
+rvteD6EM6PbrFzC5Q7vzBw Pronalaženje cjelovitih zapisa u bilo kojem razdijeljenom toku bajtova. Skener zadržava početke polja, stanje navođenja i eskapiranja, ne sprema ulaz niti dodjeljuje memoriju. Pogodno za čitanje odvojenog teksta po blokovima ili slanje kodiranih zapisa po redovima.
+mam74TXYfvXwZ8xNmyZa9A # Upotreba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` redom prima separator, znak navođenja i eskapni znak. Samo znak navođenja na početku polja aktivira navođenje. Ako su znak navođenja i eskapni znak isti, dva uzastopna znaka navođenja predstavljaju doslovni znak navođenja. To se ispravno prepoznaje čak i kada ti bajtovi pripadaju različitim blokovima podataka. `Scanner::text` preskače jedan bajt nakon eskapnog znaka.
+T-co8lQ-CLacHeHW72DYlw `feed` prima samo dio koji još nije skeniran. Vraćena duljina računa se od početka trenutačnog presjeka i uključuje završni prelom retka. Kada se dosegne granica, stanje se automatski resetira, a preostali presjek može se nastaviti predavati. Vraćanje `None` znači da je trenutačni blok potrošen; stanje se zadržava za sljedeći blok. Za odustajanje od trenutačnog zapisa pozovite `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` izravno posuđuje zapise iz potpunog međuspremnika, zadržavajući završetak redaka i posljednji dio bez preloma. On samo razdvaja granice. Hoće li se na kraju ulaza prihvatiti nepotpuni navodi i kako će se prijaviti pogreške u poljima određuje parser višeg sloja.
+@README.md/ml/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ബ്ലോക്കുകൾക്കു കുറുകെ റെക്കോർഡ് അതിരുകൾ സ്കാൻ ചെയ്യൽ
+rvteD6EM6PbrFzC5Q7vzBw ഏതുവിധം വിഭജിച്ച ബൈറ്റ് സ്ട്രീമിൽനിന്നും പൂർണ്ണമായ റെക്കോർഡുകൾ കണ്ടെത്തുക. സ്കാൻ ചെയ്യുന്നത് ഫീൽഡ് തുടക്കം, റഫറൻസ്, എസ്കേപ്പ് അവസ്ഥകൾ മാത്രം സൂക്ഷിക്കും; ഇൻപുട്ട് സൂക്ഷിക്കുകയോ മെമ്മറി അലോകേറ്റ് ചെയ്യുകയോ ചെയ്യില്ല. വിഭജകങ്ങളുള്ള ടെക്സ്റ്റ് ബ്ലോക്ക് ബ്ലോക്കായി വായിക്കാനോ എൻകോഡ് ചെയ്ത റെക്കോർഡുകൾ വരിപ്രകാരം അയയ്ക്കാനോ ഇത് അനുയോജ്യമാണ്.
+mam74TXYfvXwZ8xNmyZa9A # ഉപയോഗരീതി
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` വിഭജകം, ഉദ്ധരണചിഹ്നം, എസ്കേപ്പ് ചിഹ്നം എന്നിവ ക്രമമായി സ്വീകരിക്കും. ഫീൽഡിന്റെ തുടക്കത്തിലുള്ള ഉദ്ധരണചിഹ്നം മാത്രമാണ് റഫറൻസ് സജീവമാക്കുക. ഉദ്ധരണചിഹ്നവും എസ്കേപ്പ് ചിഹ്നവും ഒരേതാണെങ്കിൽ, തുടർച്ചയായി വരുന്ന രണ്ട് ഉദ്ധരണചിഹ്നങ്ങൾ അക്ഷരാർഥത്തിലുള്ള ഒരു ഉദ്ധരണചിഹ്നത്തെ സൂചിപ്പിക്കും. ഈ രണ്ട് ബൈറ്റുകൾ വ്യത്യസ്ത ഡാറ്റാ ബ്ലോക്കുകളിൽ പെടുന്നതാണെങ്കിലും ഇത് ശരിയായി തിരിച്ചറിയും. `Scanner::text` എസ്കേപ്പ് ചിഹ്നത്തിനുശേഷമുള്ള ഒരു ബൈറ്റ് വിട്ടുകളയും.
+T-co8lQ-CLacHeHW72DYlw `feed` ഇതുവരെ സ്കാൻ ചെയ്യാത്ത ഭാഗം മാത്രമാണ് സ്വീകരിക്കുക. തിരിച്ചുനൽകുന്ന നീളം നിലവിലെ സ്ലൈസിന്റെ തുടക്കം മുതലാണ് കണക്കാക്കുക; അവസാനത്തെ ന്യൂലൈൻ അതിൽ ഉൾപ്പെടും. അതിർത്തിയിലെത്തുമ്പോൾ അവസ്ഥ സ്വയം റീസെറ്റ് ചെയ്യും; ശേഷിക്കുന്ന സ്ലൈസ് തുടർന്നും നൽകാം. നിലവിലെ ബ്ലോക്ക് ഉപയോഗിച്ചുതീർന്നതായി സൂചിപ്പിക്കാൻ `None` തിരിച്ചുനൽകും; അവസ്ഥ സൂക്ഷിച്ചുവെച്ചുകൊണ്ട് അടുത്ത ബ്ലോക്ക് നൽകാം. നിലവിലെ റെക്കോർഡ് ഉപേക്ഷിക്കുമ്പോൾ `reset` വിളിക്കുക.
+_k-vo3LdoIrzhvR5CCdsgw `split` പൂർണ്ണമായ ബഫറിലുള്ള റെക്കോർഡുകൾ നേരിട്ട് ഉപയോഗിക്കുകയും വരിയുടെ അവസാനവും ന്യൂലൈൻ ഇല്ലാത്ത അവസാന ഭാഗവും സൂക്ഷിക്കുകയും ചെയ്യും. അതിർത്തികൾ മാത്രമാണ് ഇത് വിഭജിക്കുക. ഇൻപുട്ട് അവസാനിക്കുമ്പോൾ പൂർണ്ണമല്ലാത്ത ഉദ്ധരണങ്ങൾ സ്വീകരിക്കണമോ, ഫീൽഡ് പിശകുകൾ എങ്ങനെ റിപ്പോർട്ട് ചെയ്യണമോ എന്നത് ഉപരിതലത്തിലെ പാർസർ തീരുമാനിക്കും.
+@README.md/mr/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # क्रॉस-ब्लॉक रेकॉर्ड बाउंड्री स्कॅनिंग
+rvteD6EM6PbrFzC5Q7vzBw कोणत्याही प्रकारे विभागलेल्या बाइट स्ट्रीममध्ये पूर्ण रेकॉर्ड शोधा. स्कॅनर फील्डची सुरुवात, रिफरन्स आणि एस्केप स्थिती जतन करतो; इनपुट साठवत नाही किंवा मेमरी वाटत नाही. विभाजित मजकूर ब्लॉक-ब्लॉक वाचण्यासाठी किंवा एन्कोड केलेले रेकॉर्ड प्रत्येक रो म्हणून पाठवण्यासाठी हे योग्य आहे.
+mam74TXYfvXwZ8xNmyZa9A # वापर
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` क्रमाने डिलिमिटर, कोट आणि एस्केप कॅरेक्टर स्वीकारतो. केवळ फील्डच्या सुरुवातीला येणारे कोटच रिफरन्स सुरू करतात. कोट आणि एस्केप कॅरेक्टर समान असल्यास, सलग दोन कोट यांचा अर्थ लिटरल कोट असा होतो. हे दोन बाइट्स वेगवेगळ्या डेटा ब्लॉकमध्ये असले तरीही त्यांची योग्य ओळख होते. `Scanner::text` एस्केप कॅरेक्टरनंतरचा एक बाइट वगळतो.
+T-co8lQ-CLacHeHW72DYlw `feed` केवळ अजून स्कॅन केलेला नसलेला भाग स्वीकारतो. परत मिळणारी लांबी सध्याच्या स्लाइसच्या सुरुवातीपासून मोजली जाते आणि त्यात शेवटची न्यूलाइन समाविष्ट असते. बाउंड्री गाठल्यावर स्थिती स्वयंचलितपणे रीसेट होते; उरलेला स्लाइस पुढे पाठवता येतो. `None` परत मिळाल्याचा अर्थ सध्याचा ब्लॉक संपला आहे; स्थिती जतन करून पुढचा ब्लॉक पाठवा. सध्याचे रेकॉर्ड त्यागल्यास `reset` कॉल करा.
+_k-vo3LdoIrzhvR5CCdsgw `split` पूर्ण बफरमधील रेकॉर्ड थेट उधार घेतो आणि रोच्या शेवटील तसेच न्यूलाइन नसलेला शेवटचा भाग जतन करतो. तो केवळ बाउंड्री विभागतो. इनपुट संपल्यानंतर अपूर्ण कोट स्वीकारायचे की नाही आणि फील्डच्या त्रुटी कशा रिपोर्ट करायच्या, याचा निर्णय वरच्या स्तरावरील पार्सर करतो.
+@README.md/am/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # በብሎኮች መካከል የመዝገብ ወሰን ማጥናት
+rvteD6EM6PbrFzC5Q7vzBw ከማንኛውም በተከፋፈለ የባይት ፍሰት ውስጥ ሙሉ መዝገቦችን ይፈልጋል። ማጥናቱ የቅንጣት መነሻን፣ የማጣቀሻንና የመሸጋገር ሁኔታ ይጠብቃል፤ ግብዓቱን አይቀምጥም፣ ማህደረ ትውስታም አይመድብም። ለተከፋፈለ ጽሑፍ በብሎክ በመንበብ ወይም ለተመዘገቡ መዝገቦች በመስመር በመላክ ለመሥራት ተስማሚ ነው።
+mam74TXYfvXwZ8xNmyZa9A # አጠቃቀም
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` በተከታታይ የመከፋፈያውን፣ የማጣቀሻውንና የመሸጋገሪያውን ምልክት ይቀበላል። የማጣቀሻ ሁኔታ የሚጀምረው በቅንጣት መነሻ ላይ ያለ ምልክት ብቻ ነው። የማጣቀሻውና የመሸጋገሪያው ምልክቶች ተመሳሳይ ከሆኑ፣ ሁለት ተከታታይ የማጣቀሻ ምልክቶች ቀጥተኛ የማጣቀሻ ምልክትን ያመለክታሉ። እነዚህ ሁለት ባይቶች በተለያዩ የውሂብ ብሎኮች ውስጥ ቢሆኑም በትክክል ይለያያሉ። `Scanner::text` ከመሸጋገሪያ ምልክት በኋላ የሚመጣውን አንድ ባይት ይዘልፋል።
+T-co8lQ-CLacHeHW72DYlw `feed` እስካሁን ያልተጠናዩትን ክፍል ብቻ ይቀበላል። የሚመለሰው ርዝመት ከአሁኑ ክፍል መነሻ ላይ ይሰላል፣ የመጨረሻውን የመስመር መለወጫም ያካትታል። ወሰን ሲደርስ ሁኔታው በራሱ ይመለሳል፤ የቀረው ክፍል መቀጠል ይችላል። `None` መመለስ የአሁኑን ብሎክ ሙሉ በሙሉ መጠቀም መጨረሱን ያመለክታል፤ ሁኔታውን በመጠበቅ ቀጣዩን ብሎክ ያስተላፍታል። አሁኑን መዝገብ ለመተው `reset` ይጠራል።
+_k-vo3LdoIrzhvR5CCdsgw `split` በሙሉ ቁልቁል ውስጥ ያሉትን መዝገቦች በቀጥታ ይጠቀማል፤ የመስመር መጨረሻውንና የመስመር መለወጫ የሌለውን የመጨረሻ ክፍል ይጠብቃል። ወሰኖችን ብቻ ይከፋፍላል። ግብዓቱ ሲያበቃ ሙሉ ያልሆኑ የማጣቀሻ ምልክቶችን መቀበል ወይም የቅንጣት ስህተቶችን እንዴት ማሳወቅ እንዳለበት የሚወስነው ከላይ ያለው ትንታኢ ነው።
+@README.md/pt/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Varredura de limites de registros entre blocos
+rvteD6EM6PbrFzC5Q7vzBw Localiza registros completos em qualquer fluxo de bytes particionado. O varredor mantém o estado de início de campo, aspas e escape, sem armazenar a entrada nem alocar memória. Adequado para leitura de texto delimitado bloco a bloco ou envio de registros codificados linha por linha.
+mam74TXYfvXwZ8xNmyZa9A # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` recebe, em sequência, o delimitador, o caractere de aspa e o caractere de escape. Apenas aspas no início de um campo ativam o modo de aspas. Quando o caractere de aspa e o de escape são iguais, duas aspas consecutivas representam uma aspa literal. Isso é detectado corretamente mesmo que os dois bytes pertençam a blocos de dados diferentes. `Scanner::text` pula o byte que segue um caractere de escape.
+T-co8lQ-CLacHeHW72DYlw `feed` recebe apenas a parte ainda não varrida. O comprimento retornado é calculado a partir do início do fatiamento atual e inclui a quebra de linha final. Ao atingir um limite, o estado é redefinido automaticamente, e o restante do fatiamento pode ser enviado novamente. `None` indica que o bloco atual se esgotou; o estado é mantido para o envio do próximo bloco. Chame `reset` para descartar o registro atual.
+_k-vo3LdoIrzhvR5CCdsgw `split` utiliza diretamente os registros presentes no buffer completo, preservando o final da linha e o último trecho sem quebra de linha. Ele apenas delimita as fronteiras. Ao final da entrada, cabe ao parser de nível superior decidir se aceita aspas incompletas e como relatar erros de campo.
+@README.md/nl/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Scannen van recordgrenzen over blokken heen
+rvteD6EM6PbrFzC5Q7vzBw Localiseer volledige records in een willekeurig opgedeelde byte-stroom. De scanner onthoudt de startpositie van velden, de aanhalingstatus en de escapestatus, maar bewaart geen invoer en reserveert geen geheugen. Geschikt voor het bloksgewijs lezen van gescheiden tekst of het per regel verzenden van gecodeerde records.
+mam74TXYfvXwZ8xNmyZa9A # Gebruik
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` accepteert achtereenvolgens een scheidingsteken, aanhalingstekens en een escape-teken. Alleen een aanhalingsteken aan het begin van een veld activeert de aanhalingstatus. Wanneer het aanhalingsteken en het escape-teken overeenkomen, staan twee opeenvolgende aanhalingstekens voor een letterlijk aanhalingsteken. Dit wordt correct herkend, zelfs als de twee bytes in verschillende datablokken liggen. `Scanner::text` slaat één byte na een escape-teken over.
+T-co8lQ-CLacHeHW72DYlw `feed` accepteert alleen het nog niet gescande deel. De geretourneerde lengte wordt berekend vanaf het begin van de huidige slice en omvat de afsluitende nieuwe regel. Bij het bereiken van een grens wordt de status automatisch gereset; de resterende slice kan verder worden doorgegeven. Een terugkeerwaarde van `None` geeft aan dat het huidige blok is uitgeput; de status wordt behouden voor het volgende blok. Roep `reset` aan om het huidige record te verwerpen.
+_k-vo3LdoIrzhvR5CCdsgw `split` leent records direct uit de volledige buffer en behoudt de regelafsluiting alsook het laatste segment zonder nieuwe regel. Het splitst uitsluitend op grenzen. Of onvolledige aanhalingstekens aan het einde van de invoer worden geaccepteerd en hoe veldfouten worden gemeld, is aan de bovenliggende parser.
+@README.md/ar/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # مسح حدود السجلات عبر الكتل
+rvteD6EM6PbrFzC5Q7vzBw تحديد السجلات الكاملة ضمن أيّ تدفّق بايتات مقسّم. يحتفظ الماسح بحالة بداية الحقل والإحالة والتهريب، دون حفظ المدخلات أو تخصيص الذاكرة. مناسب لقراءة النصوص المفصّلة كتلةً كتلةً أو لإرسال السجلات المُرمَّزة سطرًا بسطر.
+mam74TXYfvXwZ8xNmyZa9A # الاستخدام
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg تستقبل `Scanner::csv` على التوالي الفاصل وعلامات الاقتباس ورمز التهريب. لا تُفعِّل الإحالة إلا علامات الاقتباس الواقعة في بداية الحقل. وعند تطابق علامتي الاقتباس والتهريب تُفسَّر علامتا اقتباس متتاليتان كعلامة اقتباس حرفية، ويمكن اكتشاف ذلك صحيحًا حتى لو انقسمت هاتان البايتات بين كتل بيانات مختلفة. أما `Scanner::text` فتتخطّى بايتًا واحدًا يلي رمز التهريب.
+T-co8lQ-CLacHeHW72DYlw تستقبل `feed` الجزء الذي لم يُفحص بعد فقط. ويُحسب الطول المُرجَع بدءًا من بداية الشريحة الحالية، بما في ذلك سطر النهاية. وعند بلوغ حدّ السجلّ تُعاد الحالة تلقائيًا ويمكن تمرير ما تبقّى من الشريحة. تُرجِع الدالة `None` عند استنفاد الكتلة الحالية، مع الاحتفاظ بالحالة لتمرير الكتلة التالية. ولإهمال السجلّ الحالي استدعِ `reset`.
+_k-vo3LdoIrzhvR5CCdsgw تستعير `split` السجلات مباشرةً من المخزن المؤقّت الكامل، مع الاحتفاظ بنهاية السطر والجزء الأخير الخالي من سطر جديد. وهي تقتصر على تحديد الحدود فقط. أما قبول علامات الاقتباس غير المكتملة عند انتهاء المدخلات وكيفية الإبلاغ عن أخطاء الحقول، فيترك لقرار المُحلِّل الأعلى مستوى.
+@README.md/ga/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Im scrúdú teorainneacha taifid idir bloic
+rvteD6EM6PbrFzC5Q7vzBw Suigh na taifid iomlána as sruthanna báite a roinneadh ar aonair. Coinníonn an scandálaí staid tosaíocht an réimse, na gciallú agus an scapa, ní stóráiltear an t-ionchur, ní dhéantar cuimhne a dháileadh. Oiriúnach do théacs le scaoilteoirí a léamh bloc ar bloc nó taifid chódaithe a sheoladh líne ar líne.
+mam74TXYfvXwZ8xNmyZa9A # Úsáid
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ghlacann sé an scaoilteoir, an ciallú agus an scap in oird. Ní osclaítear ciallú ach amháin nuair atá ciallú ag tosach an réimse. Nuair a bhíonn an ciallú agus an scap mar an gcéanna, léiríonn dhá chiallú leanúnach ciallú litriúil. Déantar é seo a dheisiú go ceart fiú má bhíonn an dá bháite i mboilc shain eile. Léimeann `Scanner::text` thar an mbáite arna dtuairt leis an scap a dhéantach.
+T-co8lQ-CLacHeHW72DYlw Glacann `feed` ach an chuid nach scáinneadh amháin. Filleann fad ó thús an sliseáin iarúil, agus líne deiridh san áireamh. Athshocraíonn an staid go huathoibríoch nuair a léitear teorainn, is féidir an sliseán fágtha a leanúint isteach. Ciallaíonn `None` go bhfuil an bloc reatha éagórtha, coinnigh an staid agus seol an chéad bloic eile. Glaoch ar `reset` chun an taifid reatha a fágáil.
+_k-vo3LdoIrzhvR5CCdsgw Iompraíonn `split` taifid go díreach ón bhualán iomlán, ag coinneáil deireadh líne agus an t-aonad deireannach gan líne. Ní roinneann sé ach teorainneacha. An bhfacaítear ciallú neamhiomlán ag deireadh an t-ionchuir, agus conas earráideacha réimse a thuairisciú, cinnteoidh an parséir uachtarach é.
+@README.md/de/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Scannen von Datensatzgrenzen über Blockgrenzen hinweg
+rvteD6EM6PbrFzC5Q7vzBw Ort vollständige Datensätze in einem willkürlich aufgeteilten Byte-Stream. Der Scanner behält den Zustand für Feldanfänge, Anführungszeichen und Escapes bei, speichert keine Eingabedaten und weist keinen Speicher zu. Geeignet für das blockweise Lesen von getrenntem Text oder die zeilenweise Übertragung kodierter Datensätze.
+mam74TXYfvXwZ8xNmyZa9A # Verwendung
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` empfängt nacheinander das Trennzeichen, die Anführungszeichen und das Escape-Zeichen. Nur Anführungszeichen am Feldanfang aktivieren die Anführungszeichenbehandlung. Sind Anführungszeichen und Escape-Zeichen identisch, stehen zwei aufeinanderfolgende Anführungszeichen für ein wörtliches Anführungszeichen. Dies wird auch dann korrekt erkannt, wenn die beiden Bytes zu unterschiedlichen Datenblöcken gehören. `Scanner::text` überspringt ein Byte nach einem Escape-Zeichen.
+T-co8lQ-CLacHeHW72DYlw `feed` empfängt nur den noch nicht gescannten Teil. Die zurückgegebene Länge wird vom Startpunkt des aktuellen Slice berechnet und schließt den abschließenden Zeilenumbruch ein. Beim Erreichen einer Grenze wird der Zustand automatisch zurückgesetzt; der verbleibende Slice kann weitergegeben werden. `None` bedeutet, dass der aktuelle Block aufgebraucht ist; der Zustand bleibt erhalten, um den nächsten Block zu verarbeiten. Rufen Sie `reset` auf, um den aktuellen Datensatz abzubrechen.
+_k-vo3LdoIrzhvR5CCdsgw `split` entlehnt Datensätze direkt aus dem vollständigen Puffer und behält den Zeilenabschluss sowie den letzten Abschnitt ohne Zeilenumbruch bei. Es teilt lediglich die Grenzen auf. Ob am Ende der Eingabe unvollständige Anführungszeichen akzeptiert werden und wie Feldfehler gemeldet werden, entscheidet der übergeordnete Parser.
+@README.md/gl/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Escaneo de límites de rexistros entre bloques
+rvteD6EM6PbrFzC5Q7vzBw Localiza rexistros completos dentro de calquera fluxo de bytes partido. O escáner conserva o estado de inicio de campo, citas e escapadas, sen gardar a entrada nin asignar memoria. É axeitado para ler texto delimitado bloque a bloque ou para enviar rexistros codificados liña por liña.
+mam74TXYfvXwZ8xNmyZa9A # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` recibe sucesivamente o delimitador, o carácter de cita e o de escape. Só a cita ao comezo dun campo activa o modo de cita. Se o carácter de cita e o de escape son iguais, dúas citas consecutivas representan unha cita literal. Aínda que estes dous bytes pertenzan a bloques de datos diferentes, determínase correctamente. `Scanner::text` omite o byte que segue a un carácter de escape.
+T-co8lQ-CLacHeHW72DYlw `feed` só recibe a parte que aínda non foi escaneada. A lonxitude devolta calcúlase desde o inicio do fragmento actual e inclúe o salto de liña final. Ao alcanzar un límite, o estado réstase automaticamente e o fragmento restante pode seguir pasándose. Devolver `None` indica que o bloque actual se esgotou; consérvese o estado para o bloque seguinte. Para descartar o rexistro actual, chámase a `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` toma directamente os rexistros do búfer completo, conservando os finais de liña e o último segmento sen salto de liña. Só delimita as fronteiras. Ao rematar a entrada, o parser de nivel superior decide se se aceptan citas incompletas e como se informan os erros dos campos.
+@README.md/mk/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Скенирање на граници на записи низ повеќе блокови
+rvteD6EM6PbrFzC5Q7vzBw Лоцира целосни записи од кој било поделен тек на бајти. Скенирачот ги зачувува состојбите за почеток на полиња, цитирање и екранирање, без да го зачувува влезот или да алоцира меморија. Погоден е за читање на одделен текст по блокови или за испраќање кодирани записи ред по ред.
+mam74TXYfvXwZ8xNmyZa9A # Употреба
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` последователно прима разделник, знаци за цитирање и екранирање. Само знакот за цитирање на почетокот на полињето го активира цитирањето. Кога знаците за цитирање и екранирање се исти, два последователни знака за цитирање означуваат буквално цитирање. Ова правилно се препознава дури и кога двата бајти припаѓаат на различни блокови на податоци. `Scanner::text` го прескокнува еден бајт по екранираниот знак.
+T-co8lQ-CLacHeHW72DYlw `feed` прима само делот што сè уште не е скениран. Должината на враќаниот резултат се пресметува од почетокот на тековниот сечок и го вклучува завршниот нов ред. При достигнување на граница, состојбата автоматски се ресетира, а преостанатиот сечок може да се проследи понатаму. Враќање на `None` означава дека тековниот блок е потрошен; состојбата се зачувува за следниот блок. За да се отфрли тековниот запис, повикајте `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` директно ги позајмува записите од целосниот бафер, зачувувајќи го завршниот нов ред и последниот сегмент без нов ред. Тој само ги дели границите. Дали на крајот од влезот се прифаќаат нецелосни цитати и како се пријавуваат грешки во полињата одредува горниот ниво на парсерот.
+@README.md/si/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # කොටස් හරහා වාර්තා සීමා ස්කෑන් කිරීම
+rvteD6EM6PbrFzC5Q7vzBw ඕනෑම ආකාරයකට කොටස් වශයෙන් බෙදූ බයිට් ප්‍රවාහයකින් සම්පූර්ණ වාර්තා හඳුනා ගනී. ස්කෑනරය ක්ෂේත්‍ර ආරම්භ, උපුටා දැක්වීම සහ ඉස්කේප් තත්ත්වයන් සුරකින අතර ආදානය සුරකින්නේ නැත, මතකය වෙන් කරන්නේ නැත. වෙන්කරන ලකුණු සහිත පෙළ කොටස් අනුව කියවීමට හෝ කේතනය කළ වාර්තා පේළි අනුව යවීමට සුදුසුය.
+mam74TXYfvXwZ8xNmyZa9A # භාවිතය
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` වෙන්කරන ලකුණ, උපුටා දැක්වීම සහ ඉස්කේප් අක්ෂර පිළිවෙළින් පිළිගනී. ක්ෂේත්‍රයක ආරම්භයේ ඇති උපුටා දැක්වීම් පමණක් උපුටා දැක්වීම් තත්ත්වය සක්‍රිය කරයි. උපුටා දැක්වීම සහ ඉස්කේප් අක්ෂර එකම නම්, එකිනෙකට අසලින් ඇති උපුටා දැක්වීම් දෙක අක්ෂරශ්‍රීය උපුටා දැක්වීමක් නියෝජනය කරයි. මෙම බයිට් දෙක වෙනත් දත්ත කොටස්වලට අයත් වුවත් එය නිවැරදිව හඳුනා ගනී. `Scanner::text` ඉස්කේප් අක්ෂරයකට පසුව එන බයිට් එක නොසලකා හරියි.
+T-co8lQ-CLacHeHW72DYlw `feed` තවමත් ස්කෑන් නොකළ කොටස පමණක් පිළිගනී. භාර දෙන දිග වර්තමාන කැපුමේ ආරම්භයෙන් ගණනය කරන අතර අවසාන පේළි නවත්තුම ඇතුළත් වේ. සීමාවකට ළඟා වූ විට තත්ත්වය ස්වයංක්‍රීයව ප්‍රතිස්ථාපනය වන අතර ඉතිරි කැපුම තවදුරටත් යවිය හැකියි. `None` භාර දීමෙන් වර්තමාන කොටස භාවිතයෙන් ඉවර බව දැන්වේ; තත්ත්වය සුරකින අතර ඊළඟ කොටසට යොදා ගත හැකියි. වර්තමාන වාර්තාව අතහැර දැමීමට `reset` හැටි කරන්න.
+_k-vo3LdoIrzhvR5CCdsgw `split` සම්පූර්ණ බුෆරයේ ඇති වාර්තා සෘජුවම උපයෝගී කරගනී, පේළි අවසාන සහ පේළි නවත්තුමක් නොමැති අවසාන කොටස සුරකියි. එය සීමා පමණක් බෙදයි. ආදානය අවසන් වන විට අසම්පූර්ණ උපුටා දැක්වීම් පිළිගන්නා ආකාරය සහ ක්ෂේත්‍ර දෝෂ වාර්තා කරන ආකාරය ඉහළ මට්ටමේ විශ්ලේෂකය තීරණය කරයි.
+@README.md/ne/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ब्लकहरू पार गरी रेकर्ड सीमा स्क्यान गर्ने
+rvteD6EM6PbrFzC5Q7vzBw जुनसुकै विधिले विभाजन गरिएको बाइट स्ट्रिमबाट पूर्ण रेकर्डहरू पहिचान गर्नुहोस्। स्क्यानरले फिल्ड सुरु, उद्धरण र एस्केप अवस्था कायम राख्छ, इनपुट सञ्चय गर्दैन, मेमोरी आवंटन गर्दैन। खण्ड-खण्डमा पढिने विभाजित टेक्स्ट वा पङ्क्तिअनुसार पठाइएका एन्कोड गरिएका रेकर्डहरूका लागि उपयुक्त छ।
+mam74TXYfvXwZ8xNmyZa9A # प्रयोग
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ले क्रमशः विभाजक, उद्धरण चिह्न र एस्केप चिह्न स्वीकार गर्छ। केवल फिल्डको सुरुमा आएको उद्धरण चिह्नले उद्धरण अवस्था सक्रिय गर्छ। उद्धरण र एस्केप चिह्न एउटै भए, लगातार दुई उद्धरण चिह्नले शाब्दिक उद्धरण जनाउँछन्। ती दुई बाइट फरक-फरक डेटा ब्लकमा परे पनि सही पहिचान हुन्छ। `Scanner::text` ले एस्केप चिह्नपछिको एउटा बाइट बेवास्ता गर्छ।
+T-co8lQ-CLacHeHW72DYlw `feed` ले अझै स्क्यान नगरिएको भाग मात्र स्वीकार गर्छ। फिर्ता गरिएको लम्बाइ वर्तमान स्लाइसको सुरुवातबाट गणना गरिन्छ, अन्तिम लाइनब्रेक समावेश। सीमा पुगेपछि अवस्था स्वतः रिसेट हुन्छ, बाँकी स्लाइस पुनः पास गर्न सकिन्छ। `None` फिर्ता गर्नुको अर्थ वर्तमान ब्लक सकियो, अवस्था कायम राखेर अर्को ब्लक पास गर्नुहोस्। वर्तमान रेकर्ड त्याग्न `reset` कल गर्नुहोस्।
+_k-vo3LdoIrzhvR5CCdsgw `split` ले पूर्ण बफरभित्रका रेकर्ड सिधै उधार लिन्छ, पङ्क्ति अन्त्य र लाइनब्रेक नभएको अन्तिम खण्ड कायम राख्छ। यसले सीमा मात्र विभाजन गर्छ। इनपुट सकिँदा अधूरा उद्धरण स्वीकार गर्ने कि नगर्ने र फिल्ड त्रुटि कसरी रिपोर्ट गर्ने भन्ने माथिल्लो पार्सरले निर्णय गर्छ।
+@README.md/kk/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Блоктар аралық жазба шекараларын сканерлеу
+rvteD6EM6PbrFzC5Q7vzBw Кез келген бөлінген байт ағысынан толық жазбаларды анықтау. Сканер өріс басы, цитаталау және қашыру күйін сақтайды, кірісті сақтамайды және жады бөлмейді. Бөлінген мәтінді блоктармен оқуға немесе кодталған жазбаларды жолдар бойынша жіберуге қолайлы.
+mam74TXYfvXwZ8xNmyZa9A # Қолдану
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` бөлігішті, цитаталау белгісін және қашыру таңбасын кезекпен қабылдайды. Цитаталау тек өріс басындағы цитаталау белгісі арқылы қосылады. Цитаталау белгісі мен қашыру таңбасы бірдей болғанда, қатар келген екі цитаталау белгісі нақты цитаталау белгісін білдіреді. Бұл екі байт әртүрлі дерек блоктарына тиесілі болса да, дұрыс анықталады. `Scanner::text` қашыру таңбасынан кейінгі бір байтты өткізіп жібереді.
+T-co8lQ-CLacHeHW72DYlw `feed` тек әлі сканерленбеген бөлікті қабылдайды. Қайтарылған ұзындық қазіргі тізбектің басынан есептеледі және аяқталу жол белгісін қамтиды. Шекараға жеткенде күй автоматты түрде қайта бапталып, қалған тізбекті жіберуді жалғастыруға болады. `None` қайтарылса, қазіргі блок толық пайдаланылғанын білдіреді; күй сақталып, келесі блок жіберіледі. Қазіргі жазбадан бас тартқанда `reset` шақырылады.
+_k-vo3LdoIrzhvR5CCdsgw `split` толық буфердегі жазбаларды тікелей пайдаланып, жол аяғы мен жол белгісі жоқ соңғы үзіндіні сақтайды. Ол тек шекараларды бөледі. Кіріс аяқталғанда жартылай цитаталуды қабылдау-қабылдамау және өріс қателерін қалай хабарлау жоғары деңгейлі талдаушыға байланысты.
+@README.md/ckb/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # پشکنینی سنووری تۆمارەکان لە نێوان بلۆکەکان
+rvteD6EM6PbrFzC5Q7vzBw لە ڕەوتێکی بایتی دابەشکراودا، تۆماری تەواو دیاری بکە. پشکنینکەر دۆخی دەستپێکی مەیدان، ئاماژەکردن و ڕوونکردنەوە هەڵدەگرێت؛ نە دەرخستەکان هەڵدەگرێت و نە بیرگە تەرخان دەکات. بۆ خوێندنەوەی بلۆک‌بلۆکی دەقی جیاکەرەوە یان ناردنی تۆماری کۆدکراو بە ڕیز گونجاوە.
+mam74TXYfvXwZ8xNmyZa9A # شێوازی بەکارهێنان
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` بە ڕیز جیاکەرەوە، هێماکانی ناوگرتن و هێمای ڕوونکردنەوە وەردەگرێت. تەنها هێمای ناوگرتن لە دەستپێکی مەیداندا دۆخی ئاماژەکردن چالاک دەکات. ئەگەر هێمای ناوگرتن و هێمای ڕوونکردنەوە یەکسان بن، دوو هێمای ناوگرتنی بەردەوام واتای هێمای ناوگرتنی ڕاستەقینە دەدەن. هەر ئەگەر ئەم دوو بایتە لە بلۆکی جیاوازی داتادا بن، هێشتا بە دروستی دەستنیشان دەکرێت. `Scanner::text` یەک بایت دوای هێمای ڕوونکردنەوە پشتگوێ دەخات.
+T-co8lQ-CLacHeHW72DYlw `feed` تەنها ئەو بەشە وەردەگرێت کە هێشتا پشکنین نەکراوە. درێژییەکەی لە خاڵی دەستپێکی بڕگەی ئێستا هەژمار دەکرێت و هێڵی نوێکردنەوەی کۆتایی تێدایە. کاتێک پشکنین بە سنوور دەگات، دۆخەکە بە خۆکار دەستپێشخراو دەکرێتەوە و بەشی ماوەی بڕگەکە دەتوانرێت بەردەوام گوازرێتەوە. گەڕاندنەوەی `None` واتای ئەوەیە بلۆکی ئێستا تەواو بووە؛ دۆخەکە هەڵدەگیرێت و بلۆکی داهاتوو گوازرێتەوە. بۆ وازهێنان لە تۆماری ئێستا، `reset` بانگ بکە.
+_k-vo3LdoIrzhvR5CCdsgw `split` ڕاستەوخۆ تۆمارەکانی ناو بیرگەی تەواو بە قەرز دەگرێت و کۆتایی ڕیزەکان و دوا بەشی بێ هێڵی نوێ هەڵدەگرێت. ئەمە تەنها سنوورەکان دابەش دەکات. ئەوەی لە کۆتایی دەرخستنەکەدا هێماکانی ناوگرتنی ناتەواو قبوڵ بکرێن یان نا، و چۆن هەڵەکانی مەیدان ڕاپۆرت بکرێن، بە پێش‌شیکەرەوەی پلەی سەرەوە دەگەڕێتەوە.
+@README.md/gd/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Sganadh crìochan chlàran thar bhlocaichean
+rvteD6EM6PbrFzC5Q7vzBw Lorg clàran slàn ann an sruth bhithichean air a roinn ann an dòigh sam bith. Cumaidh an sganaiche staid toiseach raointean, iomraidh agus sàrachadh; chan eil e a’ cumail an t-inntrigeadh, chan eil e a’ sgaradh cuimhne. Tha e freagarrach airson teacsa sgaraidh a leughadh bloca air bhloca, no clàran còdaichte a chur loidhne air loidhne.
+mam74TXYfvXwZ8xNmyZa9A # Cleachdadh
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg Gabhaidh `Scanner::csv` an t-sgaradair, an comharra-iomraidh agus an comharra-sàrachaidh ann an òrdugh. Chan eil comharra-iomraidh aig toiseach raoin ach a’ cur iomradh an gnìomh. Nuair a tha an comharra-iomraidh agus an comharra-sàrachaidh co-ionann, tha dà chomharra-iomraidh an dèidh a chèile a’ riochdachadh comharra-iomraidh fhìor. Nì e an dearbhadh ceart fiù ’s ma tha an dà bhith a’ buntainn ri blocaichean dàta eadar-dhealaichte. Leigidh `Scanner::text` aon bhith às dèidh an comharra-sàrachaidh seachad.
+T-co8lQ-CLacHeHW72DYlw Chan eil `feed` a’ gabhail ach am pàirt nach deach a sganadh fhathast. Tha an fhaid a thilleas air a tomhas bho thoiseach an t-sleamhnain làithrich, a’ gabhail a-steach an loidhne-nuadhachaidh aig an deireadh. Nuair a ruigear crìoch, ath-shuidhichear an staid gu fèin-obrachail, agus faodar an t-sleamhainn a tha air fhàgail a chur a-steach a-rithist. Ma thilleas `None`, tha am bloca làithreach air a chleachdadh; cumar an staid agus cuiribh am bloca atharrachaidh. Gus an clàr làithreach a leigeil dheth, glaodh `reset`.
+_k-vo3LdoIrzhvR5CCdsgw Gabhaidh `split` clàran dìreach bhon bhùfar slàn, a’ cumail deireadh na loidhne agus am pàirt mu dheireadh gun loidhne-nuadhachaidh. Chan eil e ach a’ sgaradh nan crìochan. Nuair a thig an t-inntrigeadh gu crìch, bidh an parser àrd-ìre a’ co-dhùnadh an gabh ri comharra-iomraidh neo-chruinn agus ciamar a chaidh mearachdan raoin a thaisbeanadh.
+@README.md/ko/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # 블록 간 레코드 경계 스캔
+rvteD6EM6PbrFzC5Q7vzBw 임의로 분할된 바이트 스트림에서 완전한 레코드를 찾아냅니다. 스캐너는 필드 시작, 인용 및 이스케이프 상태를 유지하지만 입력을 저장하거나 메모리를 할당하지 않습니다. 분할된 텍스트를 블록 단위로 읽거나 인코딩된 레코드를 줄 단위로 전송하는 데 적합합니다.
+mam74TXYfvXwZ8xNmyZa9A # 사용법
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv`는 구분자, 따옴표, 이스케이프 문자를 순서대로 받습니다. 필드 시작 부분의 따옴표만 인용 모드를 활성화합니다. 따옴표와 이스케이프 문자가 동일한 경우, 연속된 두 개의 따옴표는 문자 그대로의 따옴표를 의미합니다. 이 두 바이트가 서로 다른 데이터 블록에 속해 있더라도 정확하게 판단할 수 있습니다. `Scanner::text`는 이스케이프 문자 다음 바이트를 건너뜁니다.
+T-co8lQ-CLacHeHW72DYlw `feed`는 아직 스캔되지 않은 부분만 받습니다. 반환되는 길이는 현재 슬라이스의 시작 지점부터 계산되며, 끝에 있는 줄바꿈 문자를 포함합니다. 경계에 도달하면 상태가 자동으로 초기화되며, 남은 슬라이스는 계속해서 전달할 수 있습니다. `None`을 반환하면 현재 블록이 모두 사용되었음을 의미하며, 상태를 유지한 채 다음 블록을 전달할 수 있습니다. 현재 레코드를 포기하려면 `reset`을 호출합니다.
+_k-vo3LdoIrzhvR5CCdsgw `split`은 전체 버퍼에 있는 레코드를 직접 가져오며, 줄바꿈 문자가 없는 마지막 부분과 줄바꿈 문자를 보존합니다. 이 메서드는 경계만 구분합니다. 입력이 끝났을 때 불완전한 따옴표를 허용할지, 필드 오류를 어떻게 보고할지는 상위 파서가 결정합니다.
+@README.md/sl/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Skeniranje meja zapisov med bloki
+rvteD6EM6PbrFzC5Q7vzBw V poljubno razdeljenem toku bajtov poišči popolne zapise. Skenirnik ohranja stanje začetka polja, navajanja in pobega, ne shranjuje vnosa in ne prireja pomnilnika. Primeren je za branje ločenega besedila po blokih ali pošiljanje kodiranih zapisov po vrsticah.
+mam74TXYfvXwZ8xNmyZa9A # Uporaba
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` zaporedoma sprejme ločilo, narekovaje in pobeg. Navajanje vklopijo samo narekovaji na začetku polja. Če sta narekovaj in pobeg enaka, dva zaporedna narekovaja pomenita literalni narekovaj. Pravilno se presodi tudi, če ta dva bajta pripadata različnima podatkovnima blokoma. `Scanner::text` preskoči en bajt za pobegom.
+T-co8lQ-CLacHeHW72DYlw `feed` sprejme le še neskenerirani del. Vrnjena dolžina se izračuna od začetka trenutnega reza in vključuje končno novo vrstico. Ob dosegu meje se stanje samodejno ponastavi, preostanek reza pa se lahko posreduje naprej. `None` pomeni, da je trenutni blok porabljen; stanje se ohrani za naslednji blok. Za opustitev trenutnega zapisa pokličite `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` neposredno izposodi zapise iz celotnega medpomnilnika, ohrani konce vrstic in zadnji del brez nove vrstice. Določi samo meje. Ali se ob koncu vnosa sprejmejo nepopolni narekovaji in kako se poroča o napakah v poljih, odloči razčlenjevalnik višje ravni.
+@README.md/ja/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ブロックをまたぐレコード境界のスキャン
+rvteD6EM6PbrFzC5Q7vzBw 任意に分割されたバイトストリームから完全なレコードを特定します。スキャナーはフィールドの開始位置、引用状態、エスケープ状態を保持しますが、入力自体を保存したりメモリを割り当てたりしません。分割されたテキストをチャンクごとに読み込む場合や、エンコード済みのレコードを行単位で送信する場合に適しています。
+mam74TXYfvXwZ8xNmyZa9A # 使用方法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` は、区切り文字、引用符、エスケープ文字を順に受け取ります。フィールドの先頭にある引用符のみが引用状態を有効にします。引用符とエスケープ文字が同じ場合、2つ連続した引用符はリテラルの引用符を表します。これら2バイトが異なるデータブロックにまたがっている場合でも正しく判定できます。`Scanner::text` は、エスケープ文字の後の1バイトをスキップします。
+T-co8lQ-CLacHeHW72DYlw `feed` は、まだスキャンされていない部分のみを受け取ります。返される長さは現在のスライスの先頭から計算され、末尾の改行も含まれます。境界に達すると状態は自動的にリセットされ、残りのスライスを引き続き渡すことができます。`None` が返された場合は、現在のチャンクが使い切られたことを意味し、状態は保持されたまま次のチャンクが渡されます。現在のレコードを破棄する場合は `reset` を呼び出します。
+_k-vo3LdoIrzhvR5CCdsgw `split` は、完全なバッファ内にあるレコードを直接借用し、行末と改行のない最後の部分を保持します。これは境界のみを分割します。入力が終了した際に不完全な引用符を受け入れるかどうかや、フィールドのエラーをどのように報告するかは、上位のパーサーが決定します。
+@README.md/be/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Сканыраванне меж запісаў паміж блокамі
+rvteD6EM6PbrFzC5Q7vzBw Вызначэнне поўных запісаў у любым разбітым на фрагменты патoku байтаў. Сканер захоўвае стан пачатку палёў, кавалачак і экраниравання, не захоўвае ўваходныя даныя і не выдзяляе памяць. Падыходзіць для паблокавага чытання тэксту з раздзяляльнікамі або пакавага адпраўлення ўжо кадаваных запісаў.
+mam74TXYfvXwZ8xNmyZa9A # Спосаб выкарыстання
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` па чарзе прымае раздзяляльнік, кавалачкі і знак экраниравання. Кавалачкі толькі ў пачатку палёў актыўтуюць рэжым кавалачак. Калі кавалачкі і знак экраниравання супадаюць, дзве кавалачкі запар абазначаюць літаральную кавалачку. Нават калі гэтыя два байты належаць розным блокам даных, вырашэнне прымаецца правільна. `Scanner::text` прапускае адзін байт пасля знака экраниравання.
+T-co8lQ-CLacHeHW72DYlw `feed` прымае толькі тую частку, якая яшчэ не прасканавана. Вярнутая даўжыня лічыцца ад пачатку бягучага зрэзу і ўключае канцавы перанос радка. Пры дасягненні мяжы стан аўтаматычна сцёраецца, а астатні зраз можна працягваць перадаваць. Вяртанне `None` азначае, што бягучы блок вычарпаны; стан захоўваецца для перадачы наступнага блока. Для адкіду бягучага запісу выклікаецца `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` непасрэдна выкарыстоўвае запісы з поўнага буфера, захоўваючы канцы радкоў і апошні адрэзак без пераносу радка. Ён толькі раздзяляе па межах. Ці прымаць няпоўныя кавалачкі пры заканчэнні ўваходу і як паведамляць пра памылкі палёў — вырашае парсер вышэйшага ўзроўню.
+@README.md/ku/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Skanîna sînorên tomaran di navbera blokan de
+rvteD6EM6PbrFzC5Q7vzBw Tomarên temam di her herikîna byteyên parçebûyî de bibîne. Skaner rewşa destpêka qadan, rewşa referansê û rewşa veşartinê diparêze; tu daneke têketinê nayê hilanîn û tu bîr nayê veqetandin. Ji bo xwendina metnên veqetandî blok bi blok an şandina tomarên kodkirî rêz bi rêz guncaw e.
+mam74TXYfvXwZ8xNmyZa9A # Awayê bikaranînê
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` bi rêz veqetîner, nîşana referansê û nîşana veşartinê werdigire. Tenê nîşana referansê ya li destpêka qadê referansê destpê dike. Dema nîşana referansê û nîşana veşartinê wek hev bin, du nîşanên referansê yên li pey hev nîşana referansê ya rastîn nîşan didin. Heta heke her du byte di blokeke daneyê ya cuda de bin jî, ev bi rastî tê diyarkirin. `Scanner::text` byteyekê piştî nîşana veşartinê derbas dike.
+T-co8lQ-CLacHeHW72DYlw `feed` tenê beşa ku hîn nehatiye skankirin werdigire. Dirêjahiya veghartinê ji destpêka parçeya heyî tê hesabkirin û nîşana dawiya rêzê jî dihewîne. Dema sînor tê xwendin, rewş bixweber tê sifirkirin; parçeya mayî dikare dîsa were şandin. Veguhastina `None` tê wê wateyê ku bloka heyî qediye; rewş tê parastin da ku bloka din were şandin. Dema destûr li tomarê heyî bê dayîn, `reset` tê bangkirin.
+_k-vo3LdoIrzhvR5CCdsgw `split` tomaran rasterast ji nav tampona temam deyn dike; nîşana dawiya rêzê û beşa dawî ya bê nîşana nûkirina rêzê têne parastin. Ew tenê sînoran veqetîne. Ka di dawiya têketinê de nîşanên referansê yên nîvqedî werin pejirandin û xeletiyên qadan çawa bên ragihandin, ji aliyê şîrovekarê asta jorîn ve tê diyarkirin.
+@README.md/kn/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ಬ್ಲಾಕ್‌ಗಳನ್ನು ದಾಟಿ ರೆಕಾರ್ಡ್ ಗಡಿಗಳನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡುವುದು
+rvteD6EM6PbrFzC5Q7vzBw ಯಾವುದೇ ರೀತಿಯಲ್ಲಿ ವಿಭಜಿಸಲಾದ ಬೈಟ್ ಸ್ಟ್ರೀಮ್‌ನಲ್ಲಿ ಪೂರ್ಣ ರೆಕಾರ್ಡ್‌ಗಳ ಸ್ಥಾನವನ್ನು ಗುರುತಿಸಬಹುದು. ಸ್ಕ್ಯಾನರ್ ಫೀಲ್ಡ್ ಆರಂಭ, ರೆಫರೆನ್ಸ್ ಮತ್ತು ಎಸ್ಕೇಪ್ ಸ್ಥಿತಿಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ, ಇನ್‌ಪುಟ್ ಅನ್ನು ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ, ಮೆಮೊರಿ ಹಂಟಿಡುವುದಿಲ್ಲ. ವಿಭಜಕ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಬ್ಲಾಕ್‌ಗಳ ಮೂಲಕ ಓದಲು ಅಥವಾ ಎನ್‌ಕೋಡ್ ಮಾಡಿದ ರೆಕಾರ್ಡ್‌ಗಳನ್ನು ಸಾಲುಗಳಾಗಿ ಕಳುಹಿಸಲು ಇದು ಸೂಕ್ತ.
+mam74TXYfvXwZ8xNmyZa9A # ಬಳಕೆ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ವಿಭಜಕ, ಉದ್ಧರಣ ಚಿಹ್ನೆ ಮತ್ತು ಎಸ್ಕೇಪ್ ಚಿಹ್ನೆಯನ್ನು ಕ್ರಮವಾಗಿ ಸ್ವೀಕರಿಸುತ್ತದೆ. ಫೀಲ್ಡ್ ಆರಂಭದಲ್ಲಿರುವ ಉದ್ಧರಣ ಚಿಹ್ನೆ ಮಾತ್ರ ರೆಫರೆನ್ಸ್‌ನನ್ನು ಪ್ರಾರಂಭಿಸುತ್ತದೆ. ಉದ್ಧರಣ ಮತ್ತು ಎಸ್ಕೇಪ್ ಚಿಹ್ನೆಗಳು ಒಂದೇ ಆಗಿದ್ದಾಗ, ಸತತವಾಗಿ ಬರುವ ಎರಡು ಉದ್ಧರಣ ಚಿಹ್ನೆಗಳು ಅಕ್ಷರಶಃ ಉದ್ಧರಣ ಚಿಹ್ನೆಯನ್ನು ಸೂಚಿಸುತ್ತವೆ. ಆ ಎರಡು ಬೈಟ್‌ಗಳು ವಿಭಿನ್ನ ಡೇಟಾ ಬ್ಲಾಕ್‌ಗಳಿಗೆ ಸೇರಿದ್ದರೂ ಸಹ ಸರಿಯಾಗಿ ಗುರುತಿಸಬಹುದು. `Scanner::text` ಎಸ್ಕೇಪ್ ಚಿಹ್ನೆಯ ನಂತರದ ಒಂದು ಬೈಟ್ ಅನ್ನು ಹಾರಿಸುತ್ತದೆ.
+T-co8lQ-CLacHeHW72DYlw `feed` ಇನ್ನೂ ಸ್ಕ್ಯಾನ್ ಮಾಡದ ಭಾಗವನ್ನು ಮಾತ್ರ ಸ್ವೀಕರಿಸುತ್ತದೆ. ಹಿಂತಿರುಗಿಸುವ ಉದ್ದವನ್ನು ಪ್ರಸ್ತುತ ಸ್ಲೈಸ್‌ನ ಆರಂಭದಿಂದ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ, ಅಂತ್ಯದ ನ್ಯೂಲೈನ್ ಅನ್ನು ಒಳಗೊಂಡು. ಗಡಿಯನ್ನು ಪಡೆದಾಗ ಸ್ಥಿತಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ರೀಸೆಟ್ ಆಗುತ್ತದೆ; ಉಳಿದ ಸ್ಲೈಸ್ ಅನ್ನು ಮುಂದುವರಿಸಿ ಪಾಸ್ ಮಾಡಬಹುದು. `None` ಹಿಂತಿರುಗಿಸುವುದು ಪ್ರಸ್ತುತ ಬ್ಲಾಕ್ ಬಳಕೆಯಾಗಿದೆ ಎಂದನ್ನು ಸೂಚಿಸುತ್ತದೆ; ಸ್ಥಿತಿಯನ್ನು ಉಳಿಸಿಕೊಂಡು ಮುಂದಿನ ಬ್ಲಾಕ್ ಅನ್ನು ಪಾಸ್ ಮಾಡಿ. ಪ್ರಸ್ತುತ ರೆಕಾರ್ಡ್ ಅನ್ನು ತ್ಯಜಿಸಿದಾಗ `reset` ಅನ್ನು ಕರೆಯಿರಿ.
+_k-vo3LdoIrzhvR5CCdsgw `split` ಪೂರ್ಣ ಬಫರ್‌ನಲ್ಲಿರುವ ರೆಕಾರ್ಡ್‌ಗಳನ್ನು ನೇರವಾಗಿ ಬೋರೋ ಮಾಡುತ್ತದೆ, ಸಾಲಿನ ಅಂತ್ಯದ ಭಾಗ ಮತ್ತು ನ್ಯೂಲೈನ್ ಇಲ್ಲದ ಕೊನೆಯ ಭಾಗವನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ. ಅದು ಗಡಿಗಳನ್ನು ಮಾತ್ರ ವಿಭಜಿಸುತ್ತದೆ. ಇನ್‌ಪುಟ್ ಮುಗಿದಾಗ ಅಪೂರ್ಣ ಉದ್ಧರಣಗಳನ್ನು ಸ್ವೀಕರಿಸಬೇಕೇ ಮತ್ತು ಫೀಲ್ಡ್ ದೋಷಗಳನ್ನು ಹೇಗೆ ವರದಿ ಮಾಡಬೇಕು ಎಂಬುದನ್ನು ಮೇಲಿನ ಪಾರ್ಸರ್ ನಿರ್ಧರಿಸುತ್ತದೆ.
+@README.md/lt/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Įrašų ribų skenavimas per blokus
+rvteD6EM6PbrFzC5Q7vzBw Nustato visus įrašus bet kuriuo suskaidytu baitų sraute. Skenavimas išsaugo laukų pradžios, citavimo ir eskalavimo būsenas, neįrašo įvesties ir neskiria atminties. Tinka atskirais blokais skaitomam atskirtuvu teksto ar eilutėmis siųstamams koduotiems įrašams.
+mam74TXYfvXwZ8xNmyZa9A # Naudojimas
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` iš eilės priima atskirtuvą, kabutes ir eskalavimo simbolį. Citavimas įjungiamas tik tada, kai kabutė stovi lauko pradžioje. Kai kabutė ir eskalavimo simbolis sutampa, dvi iš eilės einančios kabutės reiškia literalinę kabutę. Tai teisingai nustatoma net tada, kai šie du baitai priklauso skirtingiems duomenų blokams. `Scanner::text` praleidžia vieną baitą po eskalavimo simbolio.
+T-co8lQ-CLacHeHW72DYlw `feed` priima tik dar nenuskaitytą dalį. Grąžinamas ilgis skaičiuojamas nuo einamojo pjūvio pradžios ir apima baigiamąjį naujos eilutės simbolį. Pasiekus ribą, būsena automatiškai atnaujinama, o likusį pjūvį galima toliau perduoti. `None` reiškia, kad einamasis blokas baigtas; būsena išsaugojama ir perduodama į kitą bloką. Atsisakant einamojo įrašo, iškviečiamas `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` tiesiogiai pasitelkia visą buferio įrašą, išsaugodamas eilutės pabaigą ir paskutinę dalį be naujos eilutės. Jis tik skaido ribas. Ar įvesties pabaigoje priimami nebaigti citavimai ir kaip pranešama apie laukų klaidas, nusprendžia aukštesnio lygio analizatorius.
+@README.md/ur/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # کراس بلاک ریکارڈ باؤنڈری اسکیننگ
+rvteD6EM6PbrFzC5Q7vzBw کسی بھی طرح سے تقسیم شدہ بایٹ اسٹریم میں مکمل ریکارڈ تلاش کریں۔ اسکینر فیلڈ کے آغاز، ریفرنسنگ اور ایسکیپنگ کی حالت محفوظ رکھتا ہے، ان پٹ محفوظ نہیں کرتا اور نہ ہی میموری مختص کرتا ہے۔ یہ تقسیم شدہ متن کو بلاک بہ بلاک پڑھنے یا انکوڈ شدہ ریکارڈز کو قطار وار بھیجنے کے لیے موزوں ہے۔
+mam74TXYfvXwZ8xNmyZa9A # استعمال
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ترتیب سے ڈیلیٹر، کوٹیشن اور ایسکیپ کارکٹر قبول کرتا ہے۔ صرف فیلڈ کے آغاز میں موجود کوٹیشن ہی ریفرنسنگ فعال کرتی ہے۔ جب کوٹیشن اور ایسکیپ کارکٹر ایک ہی ہوں، تو مسلسل دو کوٹیشنز کا مطلب حرفی کوٹیشن ہے۔ یہ تشخیص اس صورت میں بھی درست رہتی ہے جب یہ دونوں بایٹس مختلف ڈیٹا بلاکس میں تقسیم ہوں۔ `Scanner::text` ایسکیپ کارکٹر کے بعد آنے والے ایک بایٹ کو نظرانداز کرتا ہے۔
+T-co8lQ-CLacHeHW72DYlw `feed` صرف وہ حصہ قبول کرتا ہے جو ابھی اسکین نہیں ہوا۔ اس کی واپس کردہ لمبائی موجودہ اسلائیس کے آغاز سے شمار ہوتی ہے اور اختتامی لائن بریک بھی شامل ہوتی ہے۔ باؤنڈری تک پہنچنے پر حالت خودکار طور پر بحال ہو جاتی ہے، اور باقی اسلائیس کو مزید فراہم کیا جا سکتا ہے۔ `None` کی واپسی کا مطلب ہے کہ موجودہ بلاک ختم ہو چکا ہے؛ حالت محفوظ رکھی جاتی ہے اور اگلا بلاک بھیجا جا سکتا ہے۔ موجودہ ریکارڈ ترک کرنے کے لیے `reset` کال کریں۔
+_k-vo3LdoIrzhvR5CCdsgw `split` مکمل بفر میں موجود ریکارڈز کو براہِ راست استعمال کرتا ہے، اور قطار کے اختتامی بریک اور بغیر لائن بریک والے آخری حصے کو برقرار رکھتا ہے۔ یہ صرف باؤنڈری تقسیم کرتا ہے۔ ان پٹ ختم ہونے پر ناقص کوٹیشنز قبول کی جائیں گی یا نہیں، اور فیلڈ کی غلطیاں کیسے رپورٹ کی جائیں گی، اس کا فیصلہ اوپری سطح کے پارسر کو کرنا ہے۔
+@README.md/az/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Blokdan-bloğa qeyd sərhədlərinin skan edilməsi
+rvteD6EM6PbrFzC5Q7vzBw Hər hansı şəkildə bölgülmüş bayt axınında tam qeydləri müəyyənləşdirir. Skaner sahələrin başlanğıcını, sitat və qaçış vəziyyətlərini saxlayır, girişi yaddaşa yazmır və yaddaş ayırmır. Ayırıcılarla ayrılmış mətnin bloklarla oxunması və ya kodlaşdırılmış qeydlərin sətir-sətir göndərilməsi üçün uyğundur.
+mam74TXYfvXwZ8xNmyZa9A # İstifadə qaydası
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ayırıcıyı, sitat işarəsini və qaçış işarəsini ardıcıl qəbul edir. Yalnız sahənin əvvəlindəki sitat işarəsi sitat rejimini aktivləşdirir. Sitat işarəsi ilə qaçış işarəsi eyni olduqda, ardıcıl iki sitat işarəsi hərfi sitatı bildirir. Bu iki bayt müxtəlif məlumat bloklarına aid olsa belə, düzgün müəyyənləşdirilir. `Scanner::text` qaçış işarəsindən sonrakı bir baytı keçir.
+T-co8lQ-CLacHeHW72DYlw `feed` yalnız hələ skan edilməmiş hissəni qəbul edir. Qaytarılan uzunluq cari dilimin başlanğıcından hesablanır və sonundakı yeni sətir işarəsini də əhatə edir. Sərhədə çatdıqda vəziyyət avtomatik sıfırlanır, qalan dilim isə yenidən ötürülə bilər. `None` qaytarılması cari blokun tükəndiyini, vəziyyətin isə saxlanıldığını və növbəti blokun ötürüləcəyini bildirir. Cari qeyddən imtina etmək üçün `reset` çağırılmalıdır.
+_k-vo3LdoIrzhvR5CCdsgw `split` tam buferdəki qeydləri birbaşa istifadəyə götürür, sətir sonlarını və yeni sətir işarəsi olmayan son hissəni saxlayır. O yalnız sərhədləri bölür. Giriş başa çatdıqda qeyri-tam sitatların qəbul edilib-edilməyəcəyini və sahə xətalarının necə bildiriləcəyini yuxarı səviyyəli ayırdedici müəyyənləşdirir.
+@README.md/fa/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # اسکن مرزهای ثبت در چند بلوک
+rvteD6EM6PbrFzC5Q7vzBw ثبت‌های کامل را از میان هر جریان بایتی که به‌شکل دلخواه تقسیم شده است، شناسایی کنید. اسکنر وضعیت شروع فیلد، حالت ارجاع و حالت فرار را نگه می‌دارد؛ بدون ذخیره‌سازی ورودی و بدون تخصیص حافظه. برای خواندن متون جداشده به‌صورت بلوکی یا ارسال ثبت‌های رمزگذاری‌شده به‌شکل سطر مناسب است.
+mam74TXYfvXwZ8xNmyZa9A # نحوه استفاده
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` به‌ترتیب جداکننده، علامت نقل‌قول و کاراکتر فرار را می‌پذیرد. تنها علامت نقل‌قول در ابتدای فیلد حالت ارجاع را فعال می‌کند. اگر علامت نقل‌قول و کاراکتر فرار یکسان باشند، دو علامت نقل‌قول پیاپی به‌معنای یک علامت نقل‌قول واقعی است. حتی اگر این دو بایت در بلوک‌های دادهٔ متفاوتی قرار داشته باشند، تشخیص به‌درستی انجام می‌شود. `Scanner::text` یک بایت پس از کاراکتر فرار را نادیده می‌گیرد.
+T-co8lQ-CLacHeHW72DYlw `feed` تنها بخشی را می‌پذیرد که هنوز اسکن نشده است. طول بازگشتی از ابتدای برش فعلی محاسبه می‌شود و خط‌پایان را نیز دربر می‌گیرد. هنگام رسیدن به مرز، وضعیت به‌طور خودکار بازنشانی می‌شود و می‌توان برش باقی‌مانده را ادامهً ارسال کرد. بازگشت `None` نشان می‌دهد بلوک فعلی تمام شده است؛ وضعیت حفظ می‌شود تا بلوک بعدی ارسال شود. برای کنار گذاشتن ثبت فعلی، `reset` را فراخوانی کنید.
+_k-vo3LdoIrzhvR5CCdsgw `split` مستقیماً ثبت‌های موجود در بافر کامل را در اختیار می‌گیرد و خط‌پایان‌ها و بخش انتهایی فاقد خط‌پایان را حفظ می‌کند. این تابع تنها مرزها را تقسیم می‌کند. اینکه در پایان ورودی آیا نقل‌قول‌های ناتمام پذیرفته شوند و خطاهای فیلد چگونه گزارش شوند، به عهدهٔ تجزیه‌گر سطح بالاتر است.
+@README.md/ro/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Scanare a granițelor de înregistrare între blocuri
+rvteD6EM6PbrFzC5Q7vzBw Localizează înregistrări complete dintr-un flux de octeți divizat arbitrar. Scannerul păstrează starea de început de câmp, de citare și de escapare, fără a stoca intrarea și fără a aloca memorie. Potrivit pentru citirea pe blocuri a textului delimitat sau pentru transmiterea pe rânduri a înregistrărilor codificate.
+mam74TXYfvXwZ8xNmyZa9A # Utilizare
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` primește succesiv separatorul, ghilimelele și caracterul de escapare. Doar ghilimelele de la începutul unui câmp activează citarea. Când ghilimelele și caracterul de escapare sunt identice, două ghilimele consecutive reprezintă o ghilimeală literală. Detectarea este corectă chiar dacă cei doi octeți se află în blocuri de date diferite. `Scanner::text` sare peste un octet care urmează unui caracter de escapare.
+T-co8lQ-CLacHeHW72DYlw `feed` primește doar porțiunea nescanată. Lungimea returnată se calculează de la începutul secțiunii curente și include noul rând final. La atingerea unei granițe, starea se resetează automat, iar secțiunea rămasă poate fi transmisă în continuare. `None` indică faptul că blocul curent a fost epuizat; starea se păstrează pentru transmiterea blocului următor. Apelați `reset` pentru a abandona înregistrarea curentă.
+_k-vo3LdoIrzhvR5CCdsgw `split` împrumută direct înregistrările dintr-un buffer complet, păstrând terminațiile de linie și ultimul segment fără noul rând. Acesta delimitează doar granițele. La sfârșitul intrării, acceptarea sau nu a ghilimelelor incomplete și modul de raportare a erorilor de câmp sunt decise de parserul de nivel superior.
+@README.md/my/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ဘလောက်များကို ဖြတ်ကျော်ပြီး မှတ်တမ်းနယ်နိမိတ်များ ရှာဖွေခြင်း
+rvteD6EM6PbrFzC5Q7vzBw မည်သည့်အပိုင်းအခြားခွဲထားသော ဘိုက်စီးဆင်းမှုတစ်ခုမဆိုမှ မှတ်တမ်းပြည့်စုံများကို ရှာဖွေသတ်မှတ်ပါ။ စကင်နာသည် ဖီးလ်အစများ၊ ရည်ညွှန်းမှုအခြေအနေနှင့် အထူးပြုသင်္ကေတအခြေအနေများကို သိမ်းဆည်းထားပြီး ဝင်ရိုးများကို မသိမ်းဆည်းဘဲ မေမိုရီလည်း မခွဲဝေပါ။ ခွဲထားသော စာသားများကို ဘလောက်တစ်ခုစီဖြင့် ဖတ်ရှုခြင်း သို့မဟုတ် ကုဒ်ချထားသော မှတ်တမ်းများကို မျဉ်းတစ်မျဉ်းစီ ပို့ဆောင်ခြင်းတို့အတွက် သင့်လျော်ပါသည်။
+mam74TXYfvXwZ8xNmyZa9A # အသုံးပြုနည်း
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` သည် ခွဲထားသောသင်္ကေတ၊ နှစ်ခုပိတ်သင်္ကေတနှင့် အထူးပြုသင်္ကေတတို့ကို အစဉ်လိုက် လက်ခံပါသည်။ ဖီးလ်အစတွင်ရှိသော နှစ်ခုပိတ်သင်္ကေတများသာ ရည်ညွှန်းမှုအခြေအနေကို စတင်စေပါသည်။ နှစ်ခုပိတ်သင်္ကေတနှင့် အထူးပြုသင်္ကေတတို့ တူညီပါက ဆက်တိုက်နှစ်ကြိမ်ရှိသော နှစ်ခုပိတ်သင်္ကေတသည် လက်တွေ့နှစ်ခုပိတ်သင်္ကေတတစ်ခုကို ကိုယ်စားပြုပါသည်။ ဤဘိုက်နှစ်ခုသည် မတူညီသော ဒေတာဘလောက်များတွင် နေရာယူထားသော်လည်း မှန်ကန်စွာ ဆုံးဖြတ်နိုင်ပါသည်။ `Scanner::text` သည် အထူးပြုသင်္ကေတနောက်တွင်ရှိသော ဘိုက်တစ်ခုကို ချော်သွားစေပါသည်။
+T-co8lQ-CLacHeHW72DYlw `feed` သည် မစကင်းရသေးသော အပိုင်းကိုသာ လက်ခံပါသည်။ ပြန်ပေးသော အလျားသည် လက်ရှိစလိုက်၏ အစမှ တွက်ချက်ပြီး အဆုံးမှဇာတ်သစ်စာပါဝင်ပါသည်။ နယ်နိမိတ်တစ်ခုသို့ ရောက်ရှိသောအခါ အခြေအနေကို အလိုအလျောက် ပြန်လည်သတ်မှတ်ပြီး ကျန်ရှိသော စလိုက်ကို ဆက်လက်ပို့နိုင်ပါသည်။ `None` ကို ပြန်ပေးခြင်းသည် လက်ရှိဘလောက်ကို အသုံးပြုပြီးသွားပြီဖြစ်ကြောင်း ဖော်ပြပြီး အခြေအနေကို ထိန်းသိမ်းထားပြီး နောက်ဘလောက်ကို ဆက်လက်ပို့နိုင်ပါသည်။ လက်ရှိမှတ်တမ်းကို စွန့်လွှတ်သောအခါ `reset` ကို ခေါ်ဆိုပါ။
+_k-vo3LdoIrzhvR5CCdsgw `split` သည် ပြည့်စုံသော ဘัဖာတစ်ခုအတွင်းရှိ မှတ်တမ်းများကို တိုက်ရိုက်အသုံးပြုပြီး မျဉ်းအဆုံးနှင့် ဇာတ်သစ်စာမပါသော နောက်ဆုံးအပိုင်းတို့ကို ထိန်းသိမ်းထားပါသည်။ ၎င်းသည် နယ်နိမိတ်များကိုသာ ခွဲခြားပါသည်။ ဝင်ရိုးအဆုံးတွင် မပြည့်စုံသော နှစ်ခုပိတ်သင်္ကေတများကို လက်ခံမလက်ခံနှင့် ဖီးလ်အမှားများကို မည်သို့အစီရင်ခံမည်ဆိုသည်တို့ကို အထက်အလွှာရှိ ဖတ်ရှုသတ်မှတ်သူက ဆုံးဖြတ်ပါသည်။
+@README.md/as/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ব্লক-সীমান্ত পাৰ হৈ ৰেকৰ্ড স্কেন কৰা
+rvteD6EM6PbrFzC5Q7vzBw যিকোনোভাৱে বিভক্ত কৰা বাইট-ষ্ট্ৰীমৰ পৰা সম্পূৰ্ণ ৰেকৰ্ড চিনাক্ত কৰে। স্কেনাৰে ফিল্ডৰ আৰম্ভণি, ৰেফাৰেন্স আৰু এস্কেপ স্থিতি সংৰক্ষণ কৰে, ইনপুট সঞ্চয় নকৰে আৰু মেমৰি বণ্টন নকৰে। বিভাজকযুক্ত টেক্সট ব্লকবিলৈ পঢ়া বা এনকোড কৰা ৰেকৰ্ড লাইন অনুসৰি পঠিয়াবলৈ উপযুক্ত।
+mam74TXYfvXwZ8xNmyZa9A # ব্যৱহাৰ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv`-এ ক্ৰমে বিভাজক, উদ্ধৃতি আৰু এস্কেপ বৰ্ণ গ্ৰহণ কৰে। কেৱল ফিল্ডৰ আৰম্ভণিত থকা উদ্ধৃতিয়েই ৰেফাৰেন্স সক্ৰিয় কৰে। উদ্ধৃতি আৰু এস্কেপ বৰ্ণ একে হ'লে, ক্ৰমাগত দুটা উদ্ধৃতিয়ে আক্ষৰিক উদ্ধৃতি বুজায়। এই দুটা বাইট বেলেগ বেলেগ ডেটা ব্লকত থাকিলেও ইয়াক সঠিকভাৱে চিনাক্ত কৰিব পাৰে। `Scanner::text`-এ এস্কেপ বৰ্ণৰ পিছৰ এটা বাইট উপেক্ষা কৰে।
+T-co8lQ-CLacHeHW72DYlw `feed`-এ কেৱল এতিয়াও স্কেন কৰা নোহোৱা অংশহে গ্ৰহণ কৰে। প্ৰত্যাৱৰ্তনৰ দৈৰ্ঘ্য বৰ্তমানৰ চ্লাইচৰ আৰম্ভণিৰ পৰা গণনা কৰা হয়, শেষৰ নিউলাইন অন্তৰ্ভুক্ত। সীমান্তত উপস্থিত হ'লে স্থিতি স্বয়ংক্ৰিয়ভাৱে পুনৰাৰম্ভ হয়, আৰু বাকী চ্লাইচ পুনৰ পাঠ কৰিব পাৰি। `None` প্ৰত্যাৱৰ্তন কৰিলে বুজায় যে বৰ্তমানৰ ব্লকটো শেষ হৈছে; স্থিতি সংৰক্ষণ কৰি পৰৱৰ্তী ব্লক পাঠ কৰিব পাৰি। বৰ্তমানৰ ৰেকৰ্ডটো ত্যাগ কৰিলে `reset` কল কৰক।
+_k-vo3LdoIrzhvR5CCdsgw `split`-এ সম্পূৰ্ণ বাফাৰত থকা ৰেকৰ্ড পোনপটীয়াকৈ ব্যৱহাৰ কৰে, লাইনৰ শেষ আৰু নিউলাইনবিহীন অন্তিম অংশ সংৰক্ষণ কৰে। ই কেৱল সীমান্তসমূহ বিভাজন কৰে। ইনপুট শেষ হ'লে অসম্পূৰ্ণ উদ্ধৃতি গ্ৰহণ কৰিব লাগিব নে নাই আৰু ফিল্ডৰ ত্ৰুটি কেনেকৈ প্ৰতিবেদন কৰিব, সেয়া ওপৰৰ স্তৰৰ পাৰ্সাৰে নিৰ্ধাৰণ কৰে।
+@README.md/cs/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Skenování hranic záznamů napříč bloky
+rvteD6EM6PbrFzC5Q7vzBw Určuje úplné záznamy v libovolně rozděleném toku bajtů. Skener uchovává stav počátku pole, uvozování a eskapování, neponechává si vstup a nealokuje paměť. Vhodné pro čtení odděleného textu blok po bloku nebo pro odesílání zakódovaných záznamů řádek po řádku.
+mam74TXYfvXwZ8xNmyZa9A # Použití
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` po sobě přijímá oddělovač, uvozovku a eskapovací znak. Uvozování se aktivuje pouze uvozovkou na počátku pole. Pokud uvozovka a eskapovací znak jsou stejné, dva po sobě jdoucí uvozovky označují doslovnou uvozovku. Správně se to rozpozná i tehdy, když tyto dva bajty patří do různých datových bloků. `Scanner::text` přeskočí jeden bajt za eskapovacím znakem.
+T-co8lQ-CLacHeHW72DYlw `feed` přijímá pouze dosud neskenerovanou část. Vrácená délka se počítá od počátku aktuálního řezu a zahrnuje koncový nový řádek. Po dosažení hranice se stav automaticky zresetuje a zbývající řez lze předat dále. Návrat `None` znamená, že je aktuální blok spotřebován; po zachování stavu se předá další blok. Při zavržení aktuálního záznamu zavolejte `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` přímo vypůjčí záznamy z kompletního bufferu a zachová koncové řádky i poslední úsek bez nového řádku. Rozděluje pouze hranice. Zda se na konci vstupu akceptují neuzavřené uvozovky a jak se hlásí chyby v polích, rozhoduje nadřazený parser.
+@README.md/es/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Escaneo de límites de registros entre bloques
+rvteD6EM6PbrFzC5Q7vzBw Localiza registros completos en cualquier flujo de bytes fragmentado. El escáner conserva el estado de inicio de campo, de comillas y de escape; no almacena la entrada ni asigna memoria. Es adecuado para leer texto delimitado bloque a bloque o para transmitir registros codificados línea a línea.
+mam74TXYfvXwZ8xNmyZa9A # Uso
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` recibe sucesivamente el delimitador, la comilla y el carácter de escape. Solo una comilla al inicio de un campo abre el modo de comillas. Si el carácter de comilla y el de escape son idénticos, dos comillas consecutivas representan una comilla literal. Esto se detecta correctamente incluso si ambos bytes pertenecen a bloques de datos distintos. `Scanner::text` omite el byte que sigue a un carácter de escape.
+T-co8lQ-CLacHeHW72DYlw `feed` solo recibe la parte aún no escaneada. La longitud devuelta se calcula desde el inicio del fragmento actual e incluye el salto de línea final. Al alcanzar un límite, el estado se reinicia automáticamente y el fragmento restante puede seguir pasándose. Un valor `None` indica que el bloque actual se ha agotado; se conserva el estado y se pasa al siguiente bloque. Para descartar el registro actual, llame a `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` toma por referencia los registros en el búfer completo, conservando el final de línea y el último fragmento sin salto de línea. Solo divide en los límites. Si al final de la entrada se aceptan comillas incompletas y cómo se informan los errores de campo, lo decide el analizador de nivel superior.
+@README.md/af/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Rekordsgrensskandeering oor blokke
+rvteD6EM6PbrFzC5Q7vzBw Lokaliseer volledige rekords in 'n willekeurig verdeelde greepstroom. Die skandeerder behou die veldebeginposisie, aanhalingstoestand en ontsnappingstoestand; dit stoor nie die invoer nie en ken geen geheue toe nie. Geskik om afgeskeide teks bloksgewys te lees of gekodeerde rekords reeks per reeks te stuur.
+mam74TXYfvXwZ8xNmyZa9A # Gebruik
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ontvang onderskeidelik die skeier, aanhalingsteken en ontsnappingsteken. Slegs 'n aanhalingsteken aan die begin van 'n veld aktiveer aanhaling. As die aanhalingsteken en ontsnappingsteken dieselfde is, dui twee opeenvolgende aanhalingstekens 'n letterlike aanhalingsteken aan. Selfs as hierdie twee grepe in verskillende datablokke val, word dit korrek herken. `Scanner::text` slaan een greep ná 'n ontsnappingsteken oor.
+T-co8lQ-CLacHeHW72DYlw `feed` ontvang slegs die nog nie-geskandeerde gedeelte. Die teruggegee lengte word vanaf die beginpunt van die huidige snit bereken, insluitende die afsluitende nuwereël. Wanneer 'n grens bereik word, word die toestand outomaties teruggestel; die oorblywende snit kan voortgesit word. `None` dui aan dat die huidige blok uitgeput is; die toestand bly behoue vir die volgende blok. Roep `reset` aan om die huidige rekord te laat vaar.
+_k-vo3LdoIrzhvR5CCdsgw `split` leen direk rekords uit die volledige buffervoorraad en behou die reëleinde en die laaste segment sonder nuwereël. Dit verdeel slegs die grense. Of onvolledige aanhalingstekens aan die einde van die invoer aanvaar word, en hoe veldfoute aangemeld word, word deur die oorkoepelende ontleder bepaal.
+@README.md/eu/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Bloke arteko erregistro-muga eskaneatzea
+rvteD6EM6PbrFzC5Q7vzBw Erregistro osoak bilatzen ditu edozein zatitutako byte-fluxutik. Eskaneatzaileak eremuaren hasiera, aipamena eta ihes-egoera gordetzen ditu; ez du sarrerarik gordetzen eta ez du memoria esleitzen. Egokia da bereizlekin bereiztutako testua blokeka irakurteko edo kodeatutako erregistroak lerroka bidaltzeko.
+mam74TXYfvXwZ8xNmyZa9A # Erabilera
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv`-k bereizlea, aipu-zeinua eta ihes-zeinua hartzen ditu, hurrenez hurren. Eremuaren hasieran dagoen aipu-zeinua bakarrik aktibatzen du aipamena. Aipu-zeinua eta ihes-zeinua berdinak badira, bi aipu-zeinu jarraikiek aipu-zeinu literala adierazten dute. Bi byte horiek datu-bloke desberdinetan badaude ere, behar bezala hautematen da. `Scanner::text`-ek ihes-zeinuaren ondorengo byte bat saltatzen du.
+T-co8lQ-CLacHeHW72DYlw `feed`-ek oraindik eskaneatu gabeko zatia baino ez du jasotzen. Itzultzen den luzera uneko zatiketaren hasieratik kalkulatzen da, amaierako itxaldia barne. Mugara iristean, egoera automatikoki berreskuratzen da, eta gainerako zatiketa iragarkian igorri daiteke. `None` itzultzeak adierazten du uneko blokea agortu dela; egoera gordeta, hurrengo blokea igorri daiteke. Uneko erregistroa baztertu nahi bada, `reset` deitu.
+_k-vo3LdoIrzhvR5CCdsgw `split`-ek zuzenean maileguan hartzen ditu bufer osoan dauden erregistroak, lerro-amaiera eta itxaldirik gabeko azken zatia gordetzera. Mugak bakarrik bereizten ditu. Sarrera amaitzean aipu-zeinu osorik gabekoak onartuko diren eta eremu-akatsak nola jakinaraziko diren, goi-mailako analisatzaileak erabakitzen du.
+@README.md/vi/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Quét biên ghi đa khối
+rvteD6EM6PbrFzC5Q7vzBw Định vị các bản ghi hoàn chỉnh từ bất kỳ luồng byte nào được chia nhỏ. Bộ quét duy trì trạng thái bắt đầu trường, trạng thái trích dẫn và trạng thái thoát ký tự mà không lưu trữ dữ liệu đầu vào hay cấp phát bộ nhớ. Thích hợp cho việc đọc văn bản được phân tách theo từng khối hoặc gửi các bản ghi đã mã hóa theo từng dòng.
+mam74TXYfvXwZ8xNmyZa9A # Cách sử dụng
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` lần lượt nhận các tham số là dấu phân tách, dấu ngoặc kép và ký tự thoát. Chỉ dấu ngoặc kép xuất hiện ở đầu trường mới kích hoạt trạng thái trích dẫn. Khi dấu ngoặc kép và ký tự thoát giống nhau, hai dấu ngoặc kép liên tiếp biểu thị một dấu ngoặc kép nguyên văn. Ngay cả khi hai byte này thuộc về các khối dữ liệu khác nhau, bộ quét vẫn xác định chính xác. `Scanner::text` bỏ qua một byte ngay sau ký tự thoát.
+T-co8lQ-CLacHeHW72DYlw `feed` chỉ nhận phần dữ liệu chưa được quét. Độ dài trả về được tính từ vị trí bắt đầu của lát cắt hiện tại và bao gồm cả ký tự xuống dòng kết thúc. Khi đạt đến biên bản ghi, trạng thái sẽ tự động được đặt lại, phần lát cắt còn lại có thể tiếp tục được truyền vào. Trả về `None` cho biết khối hiện tại đã xử lý xong, trạng thái được giữ lại để truyền khối tiếp theo. Gọi `reset` để bỏ bản ghi hiện tại.
+_k-vo3LdoIrzhvR5CCdsgw `split` trực tiếp trích xuất các bản ghi từ bộ đệm hoàn chỉnh, giữ lại phần cuối dòng và đoạn cuối cùng không có ký tự xuống dòng. Hàm này chỉ phân chia các biên bản ghi. Việc có chấp nhận dấu ngoặc kép chưa đóng khi kết thúc đầu vào hay không, cũng như cách báo cáo lỗi trường, do trình phân tích cú pháp cấp cao hơn quyết định.
+@README.md/or/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ବ୍ଲକ୍-ପାର ରେକର୍ଡ ସୀମା ସ୍କାନ୍
+rvteD6EM6PbrFzC5Q7vzBw ଯେକୌଣସି ଭାବେ ବିଭକ୍ତ ବାଇଟ୍‌ସ୍ଟ୍ରିମ୍‌ରୁ ସମ୍ପୂର୍ଣ୍ଣ ରେକର୍ଡଗୁଡ଼ିକୁ ଚିହ୍ନଟ କରେ। ସ୍କାନର୍‌ଟି ଫିଲ୍ଡର ଆରମ୍ଭ, ରେଫରେନ୍ସ ଏବଂ ଏସ୍କେପ୍ ସ୍ଥିତିକୁ ସଂରକ୍ଷଣ କରେ, କିନ୍ତୁ ଇନ୍‌ପୁଟ୍ ସଂରକ୍ଷଣ କରେ ନାହିଁ ଓ ମେମୋରି ଆବଣ୍ଟନ କରେ ନାହିଁ। ଏହା ଖଣ୍ଡ ଖଣ୍ଡରେ ବିଭକ୍ତ ଟେକ୍ସଟ୍ ପଢ଼ିବା କିମ୍ବା ଏନ୍‌କୋଡ୍ କରାଯାଇଥିବା ରେକର୍ଡଗୁଡ଼ିକୁ ଧାଡ଼ି ଅନୁସାରେ ପଠାଇବା ପାଇଁ ଉପଯୁକ୍ତ।
+mam74TXYfvXwZ8xNmyZa9A # ବ୍ୟବହାର
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` କ୍ରମାନୁସାରେ ଡିଲିମିଟର୍, କୋଟି ଏବଂ ଏସ୍କେପ୍ ଚାରିଟ୍ର ଗ୍ରହଣ କରେ। କେବଳ ଫିଲ୍ଡର ଆରମ୍ଭରେ ଥିବା କୋଟି ହିଁ ରେଫରେନ୍ସକୁ ସକ୍ରିୟ କରେ। କୋଟି ଏବଂ ଏସ୍କେପ୍ ଚାରିଟ୍ର ସମାନ ହେଲେ, ଲଗାତାର ଦୁଇଟି କୋଟି ଏକ ଲିଟେରାଲ୍ କୋଟିକୁ ସୂଚାଏ। ଏହି ଦୁଇଟି ବାଇଟ୍ ଭିନ୍ନ ଭିନ୍ନ ଡାଟା ବ୍ଲକ୍‌ରେ ଥିଲେ ମଧ୍ୟ ଏହା ସଠିକ୍ ଭାବେ ନିର୍ଣ୍ଣୟ କରିପାରେ। `Scanner::text` ଏସ୍କେପ୍ ଚାରିଟ୍ର ପରେ ଥିବା ଗୋଟିଏ ବାଇଟ୍‌କୁ ଅଣଦେଖା କରେ।
+T-co8lQ-CLacHeHW72DYlw `feed` କେବଳ ସେହି ଅଂଶକୁ ଗ୍ରହଣ କରେ ଯାହା ଏପର୍ଯ୍ୟନ୍ତ ସ୍କାନ୍ ହୋଇନାହିଁ। ଏହା ଫେରାଇଥିବା ଦୈର୍ଘ୍ୟ ବର୍ତ୍ତମାନର ସ୍ଲାଇସ୍‌ର ଆରମ୍ଭବିନ୍ଦୁରୁ ହିସାବ କରାଯାଏ ଏବଂ ଶେଷର ନ୍ୟୁଲାଇନ୍‌କୁ ମଧ୍ୟ ଅନ୍ତର୍ଭୁକ୍ତ କରେ। ସୀମା ପହଞ୍ଚିଲେ ସ୍ଥିତି ସ୍ୱୟଂଚାଳିତ ଭାବେ ପୁନଃସଂରେଚିତ ହୁଏ, ଏବଂ ବାକି ସ୍ଲାଇସ୍‌କୁ ପରେ ମଧ୍ୟ ପଠାଯାଇପାରେ। `None` ଫେରାଇବାର ଅର୍ଥ ହେଉଛି ବର୍ତ୍ତମାନର ବ୍ଲକ୍ ସମାପ୍ତ ହୋଇଛି; ସ୍ଥିତିକୁ ସଂରକ୍ଷଣ କରି ପରବର୍ତ୍ତୀ ବ୍ଲକ୍ ପଠାଯାଏ। ବର୍ତ୍ତମାନର ରେକର୍ଡକୁ ଛାଡ଼ିଦେବା ପାଇଁ `reset` କୁ କଲ୍ କରନ୍ତୁ।
+_k-vo3LdoIrzhvR5CCdsgw `split` ସିଧାସଳଖ ସମ୍ପୂର୍ଣ୍ଣ ବଫର୍‌ରେ ଥିବା ରେକର୍ଡଗୁଡ଼ିକୁ ଉଧାର କରେ ଏବଂ ଧାଡ଼ିର ଶେଷ ଓ ନ୍ୟୁଲାଇନ୍‌ବିହୀନ ଶେଷ ଅଂଶକୁ ସଂରକ୍ଷଣ କରେ। ଏହା କେବଳ ସୀମାଗୁଡ଼ିକୁ ବିଭକ୍ତ କରେ। ଇନ୍‌ପୁଟ୍ ଶେଷ ହେଲେ ଅସମ୍ପୂର୍ଣ୍ଣ କୋଟିକୁ ଗ୍ରହଣ କରାଯିବ କି ନାହିଁ ଏବଂ ଫିଲ୍ଡ ତ୍ରୁଟିକୁ କିପରି ରିପୋର୍ଟ କରାଯିବ, ତାହା ଉପର ସ୍ତରର ପାର୍ସର୍ ନିର୍ଣ୍ଣୟ କରେ।
+@README.md/cy/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Sganio ffiniau cofnodion ar draws blociau
+rvteD6EM6PbrFzC5Q7vzBw Lleoleiddio cofnodion cyflawn o lif bytiau wedi'u rannu yn unigol. Mae'r sganiwr yn cadw cyflwr dechrau maes, cyfeirio a hymddangosio, heb storio'r mewnbwn na neilltuo cof. Addas ar gyfer darllen testun wedi'i wahanu bloc wrth bloc neu anfon cofnodion wedi'u codio llinell wrth linell.
+mam74TXYfvXwZ8xNmyZa9A # Defnydd
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg Mae `Scanner::csv` yn derbyn y gwahanwr, y dyfynnod a'r nod ymddangosyn yn dilynol. Dim ond dyfynnod ar ddechrau maes sy'n agor cyfeirio. Pan fo'r dyfynnod a'r nod ymddangosyn yr un peth, mae dau ddyfynnod yn olynol yn cynrychioli dyfynnod llythrennol. Gellir eu hadnabod yn gywir hyd yn oed os yw'r ddau fyt yn perthyn i wahanol flociau data. Mae `Scanner::text` yn neidio dros un byt ar ôl nod ymddangosyn.
+T-co8lQ-CLacHeHW72DYlw Mae `feed` yn derbyn dim ond y rhan heb ei sganio eto. Cyfrifir yr hyd a ddychwelir o ddechrau'r darn presennol, gan gynnwys y llinell newydd derfynol. Pan fydd ffin yn cael ei chyrraedd, ailosodir y cyflwr yn awtomatig; gellir pasio'r darn sy'n weddill yn barhau. Mae dychwelyd `None` yn golygu bod y bloc presennol wedi'i ddefnydu'n llawn; cadwch y cyflwr a phaswch y bloc nesaf. Galwch `reset` i fagu'r cofnod presennol.
+_k-vo3LdoIrzhvR5CCdsgw Mae `split` yn cymryd gollwng uniongyrchol o gofnodion y byffer cyflawn, gan gadw diweddau llinell a'r segment diweddol heb linell newydd. Dim ond ffiniau y mae'n eu rhannu. Pan fydd y mewnbwn yn dod i ben, penderfynir gan y dehonglydd uwch a yw dyfynnod anghyflawn yn cael ei dderbyn a sut i adrodd camgymeriadau maes.
+@README.md/zh-TW/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # 跨區塊記錄邊界掃描
+rvteD6EM6PbrFzC5Q7vzBw 從任意切分的位元組流中定位完整記錄。掃描器保留欄位起始、引用與轉義狀態，不儲存輸入，不分配記憶體。適合逐區塊讀取分隔文本，或逐行傳送已編碼記錄。
+mam74TXYfvXwZ8xNmyZa9A # 用法
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` 依序接收分隔符、引號與轉義符。僅欄位開頭的引號會開啟引用。引號與轉義符相同時，連續兩個引號表示字面引號。即使這兩個位元組分屬不同資料區塊也能正確判斷。`Scanner::text` 會跳過轉義符後的一個位元組。
+T-co8lQ-CLacHeHW72DYlw `feed` 只接收尚未掃描的部分。回傳長度從目前切片的起點計算，包含結尾換行。讀到邊界時狀態自動重設，剩餘切片可繼續傳入。回傳 `None` 表示目前區塊已用完，保留狀態後傳入下一區塊。放棄目前記錄時呼叫 `reset`。
+_k-vo3LdoIrzhvR5CCdsgw `split` 直接借用完整快衝區裡的記錄，保留行尾與沒有換行的最後一段。它只劃分邊界。輸入結束時是否接受殘缺引號、如何回報欄位錯誤，由上層解析器決定。
+@README.md/eo/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Skanado de registroj trans blokoj
+rvteD6EM6PbrFzC5Q7vzBw El ajne dividita bajtofluo trovi kompletajn registrojn. La skanilo konservas la komencon de la kampoj, la citadon kaj la eskapstatuson, sen stoki la enigaĵon aŭ asigni memoron. Ĝi taŭgas por bloke legi apartigitan tekston aŭ sendi koditajn registrojn linio post linio.
+mam74TXYfvXwZ8xNmyZa9A # Uzo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` akceptas sinsekve la apartigilon, la citilon kaj la eskapilon. Nur citilo ĉe la komenco de kampo aktivigas citadon. Se la citilo kaj la eskapilo samas, du sinsekvaj citiloj signifas unu literan citilon. Tio estas ĝuste detektata eĉ se tiuj du bajtoj apartenas al malsamaj datumblokoj. `Scanner::text` preterlasas unu bajton post eskapilo.
+T-co8lQ-CLacHeHW72DYlw `feed` akceptas nur la parton, kiu ankoraŭ ne estis skanita. La revenigita longo estas kalkulata ekde la komenco de la nuna tranĉaĵo, inkluzive de la fina novlinio. Kiam atingiĝas limo, la stato aŭtomate resetiĝas, kaj la restanta tranĉaĵo povas esti plu transdonita. `None` indikas, ke la nuna bloko jam estas eluzita; la stato restas konservita por la sekva bloko. Por rezigni pri la nuna registro, nomu `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` rekte pruntedemas registrojn el la kompleta bufero, konservante la linifinon kaj la lastan segmenton sen novlinio. Ĝi nur dividas la limojn. Ĉu nekompletaj citiloj estas akceptataj ĉe la fino de la enigaĵo kaj kiel kampaj eraroj estas raportataj, tion decidas la supera analizilo.
+@README.md/ru/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Сканирование границ записей между блоками
+rvteD6EM6PbrFzC5Q7vzBw Находит целые записи в любом разбитом потоке байтов. Сканер сохраняет состояние начала полей, кавычек и экранирования, не хранит входные данные и не выделяет память. Подходит для постраничного чтения разделённого текста или отправки закодированных записей по строкам.
+mam74TXYfvXwZ8xNmyZa9A # Использование
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` последовательно принимает разделитель, кавычки и символ экранирования. Кавычки активируют режим цитирования только в начале поля. Если кавычки и символ экранирования совпадают, две идущие подряд кавычки означают литеральную кавычку. Это корректно определяется даже если эти два байта находятся в разных блоках данных. `Scanner::text` пропускает один байт после символа экранирования.
+T-co8lQ-CLacHeHW72DYlw `feed` принимает только ту часть данных, которая ещё не была отсканирована. Возвращаемая длина отсчитывается от начала текущего среза и включает завершающий перевод строки. При достижении границы состояние автоматически сбрасывается, а оставшуюся часть среза можно передать далее. Возврат `None` означает, что текущий блок исчерпан; состояние сохраняется для передачи следующего блока. Чтобы отбросить текущую запись, вызовите `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` напрямую использует записи из полного буфера, сохраняя конец строки и последний сегмент без перевода строки. Он лишь определяет границы. Принимать ли неполные кавычки в конце входных данных и как сообщать об ошибках полей — решает верхний уровень парсинга.
+@README.md/it/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Scansione dei confini di record tra blocchi
+rvteD6EM6PbrFzC5Q7vzBw Localizza record completi all'interno di un flusso di byte arbitrariamente suddiviso. Lo scanner mantiene lo stato di inizio campo, citazione ed escape senza conservare l'input né allocare memoria. Ideale per la lettura frammentata di testi a campi separati o per l'invio di record codificati riga per riga.
+mam74TXYfvXwZ8xNmyZa9A # Utilizzo
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` accetta in sequenza separatore, delimitatore di citazione e carattere di escape. Solo la citazione all'inizio di un campo attiva la modalità citazione. Se il delimitatore di citazione coincide con il carattere di escape, due citazioni consecutive rappresentano una citazione letterale. L'interpretazione è corretta anche se i due byte appartengono a blocchi di dati diversi. `Scanner::text` salta il byte successivo al carattere di escape.
+T-co8lQ-CLacHeHW72DYlw `feed` accetta solo la parte non ancora scansionata. La lunghezza restituita è calcolata a partire dall'inizio dello slice corrente e include il newline terminale. Al raggiungimento di un confine, lo stato viene automaticamente azzerato e lo slice rimanente può essere nuovamente passato in input. `None` indica che il blocco corrente è esaurito; lo stato viene mantenuto per il blocco successivo. Per abbandonare il record corrente, chiamare `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` prende in prestito direttamente i record dal buffer completo, conservando il terminale di riga e l'ultimo segmento privo di newline. Si limita a individuare i confini. A fine input, la decisione su come gestire citazioni incomplete e su come segnalare gli errori nei campi spetta al parser di livello superiore.
+@README.md/tg/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Сканикуни ҳудуди сабтҳо байни блокҳо
+rvteD6EM6PbrFzC5Q7vzBw Сабтҳои пурра аз ҷараёни байтҳо бо ҳар гуна тарзи тақсим муайян карда мешаванд. Сканер ҳолати оғози майдонҳо, иқтибос ва паноҳро нигоҳ медорад, вурудро захира намекунад ва хотира ҷудо намекунад. Барои хондани матни бо ҷудокунандаҳо блок ба блок ё фиристодани сабтҳои рамзгузоришуда сатр ба сатр мувофиқ аст.
+mam74TXYfvXwZ8xNmyZa9A # Тарзи истифода
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` пайдарпай рамзи ҷудокунак, иқтибос ва рамзи паноҳро қабул мекунад. Танҳо иқтибос дар оғози майдон реҷаи иқтибосро мекушояд. Агар иқтибос ва рамзи паноҳ яксон бошанд, ду иқтибоси пайдарпай иқтибоси ҳарфиро ифода мекунанд. Ҳатто агар ин ду байт ба блокҳои гуногуни додаҳо тааллуқ дошта бошанд ҳам, дуруст муайян карда мешавад. `Scanner::text` як байтро пас аз рамзи паноҳ сарфи назар мекунад.
+T-co8lQ-CLacHeHW72DYlw `feed` танҳо қисми то ҳол насканшударо қабул мекунад. Дарозии баргардонидашуда аз оғози буриши ҷорӣ ҳисоб шуда, сатри нав-поёни анҷомро дар бар мегирад. Ҳангоми хондани ҳудуд, ҳолат худ аз худ сифр карда мешавад ва буриши боқимонда метавонад минбаъда истифода шавад. Баргардондани `None` нишон медиҳад, ки блоки ҷорӣ ба охир расидааст; ҳолат нигоҳ дошта мешавад, то блоки навбатӣ фиристода шавад. Барои партофтани сабти ҷорӣ `reset`-ро даъват кунед.
+_k-vo3LdoIrzhvR5CCdsgw `split` сабтро мустақиман аз буфери пурра истиқрол мекунад, охири сатрҳо ва қисми охиринро бе сатри нав нигоҳ медорад. Он танҳо ҳудудҳоро ҷудо мекунад. Дар охири вуруд қабул кардани иқтибоси нокамол ва тарзи гузориши хатоҳои майдонро парсерҳои сатҳи болоӣ муайян мекунанд.
+@README.md/id/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Pemindaian batas rekaman lintas blok
+rvteD6EM6PbrFzC5Q7vzBw Menemukan rekaman lengkap dari aliran byte yang dipotong sembarang. Pemindai mempertahankan status awal bidang, kutipan, dan pengescapean tanpa menyimpan masukan atau mengalokasikan memori. Cocok untuk membaca teks terpisah per blok atau mengirimkan rekaman yang telah disandikan per baris.
+mam74TXYfvXwZ8xNmyZa9A # Penggunaan
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` menerima pemisah, tanda kutip, dan karakter pengescape secara berurutan. Hanya tanda kutip di awal bidang yang mengaktifkan mode kutipan. Jika tanda kutip dan karakter pengescape sama, dua tanda kutip berurutan menandakan tanda kutip literal. Hal ini tetap dapat dikenali dengan benar meskipun kedua byte tersebut berada di blok data yang berbeda. `Scanner::text` melewati satu byte setelah karakter pengescape.
+T-co8lQ-CLacHeHW72DYlw `feed` hanya menerima bagian yang belum dipindai. Panjang yang dihitung dimulai dari awal irisan saat ini dan mencakup baris baru penutup. Saat batas tercapai, status diatur ulang secara otomatis, dan sisa irisan dapat diteruskan kembali. Mengembalikan `None` menandakan blok saat ini telah habis; status tetap dipertahankan untuk meneruskan blok berikutnya. Panggil `reset` jika rekaman saat ini dibatalkan.
+_k-vo3LdoIrzhvR5CCdsgw `split` langsung meminjam rekaman dari buffer lengkap, dengan mempertahankan akhir baris dan bagian terakhir yang tidak diakhiri baris baru. Metode ini hanya membagi batas. Apakah kutipan yang tidak lengkap diterima saat masukan berakhir dan bagaimana kesalahan bidang dilaporkan ditentukan oleh parser tingkat atas.
+@README.md/te/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # బ్లాక్ల మధ్య రికార్డ్ సరిహద్దు స్కానింగ్
+rvteD6EM6PbrFzC5Q7vzBw ఏదైనా విభజించిన బైట్‌స్ట్రీమ్‌లో పూర్తి రికార్డులను గుర్తించండి. స్కానర్ ఫీల్డ్ ప్రారంభ స్థితి, ఊదావణ స్థితి మరియు ఎస్కేప్ స్థితిని నిలుపుకుంటుంది; ఇన్‌పుట్‌ను సేవ్ చేయదు, మెమరీని కేటాయించదు. విభజన టెక్స్ట్‌ను బ్లాక్ల వారీగా చదవడానికి లేదా ఎన్‌కోడ్ చేసిన రికార్డులను వరుసల వారీగా పంపడానికి అనువైనది.
+mam74TXYfvXwZ8xNmyZa9A # ఉపయోగం
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` విభజకం, ఊదావణ చిహ్నం మరియు ఎస్కేప్ చిహ్నాన్ని వరుసగా స్వీకరిస్తుంది. ఫీల్డ్ ప్రారంభంలో ఉన్న ఊదావణ చిహ్నం మాత్రమే ఊదావణ స్థితిని ప్రారంభిస్తుంది. ఊదావణ చిహ్నం మరియు ఎస్కేప్ చిహ్నం ఒకటే అయినప్పుడు, వరుసగా రెండు ఊదావణ చిహ్నాలు అక్షర ఊదావణాన్ని సూచిస్తాయి. ఈ రెండు బైట్లు వేర్వేరు డేటా బ్లాక్లకు చెందినప్పటికీ సరిగ్గా గుర్తించగలదు. `Scanner::text` ఎస్కేప్ చిహ్నం తర్వాతి ఒక బైట్‌ను ఊరుస్తుంది.
+T-co8lQ-CLacHeHW72DYlw `feed` ఇంకా స్కాన్ చేయని భాగం మాత్రమే స్వీకరిస్తుంది. తిరిగిచ్చే పొడవు ప్రస్తుత స్లైస్ ప్రారంభం నుండి లెక్కించబడుతుంది, ముగింపు లైన్‌బ్రీక్‌తో సహా. సరిహద్దును చదివినప్పుడు స్థితి స్వయంగా రీసెట్ అవుతుంది; మిగిలిన స్లైస్‌ను కొనసాగించి పంపవచ్చు. `None` తిరిగిచ్చినప్పుడు ప్రస్తుత బ్లాక్ అయిపోయిందని అర్థం, స్థితిని నిలుపుకుని తదుపరి బ్లాక్‌ను పంపాలి. ప్రస్తుత రికార్డును వదులుకున్నప్పుడు `reset`‌ను పిలవాలి.
+_k-vo3LdoIrzhvR5CCdsgw `split` పూర్తి బఫర్‌లోని రికార్డులను నేరుగా వాడుకుంటుంది; లైన్‌ఎండ్‌లు మరియు లైన్‌బ్రీక్ లేని చివరి భాగాన్ని నిలుపుకుంటుంది. ఇది సరిహద్దులను మాత్రమే విభజిస్తుంది. ఇన్‌పుట్ ముగిసినప్పుడు అసంపూర్ణ ఊదావణ చిహ్నాలను అంగీకరించడానికి మరియు ఫీల్డ్ తప్పులను ఎలా నివేదించాలో అప్‌స్ట్రీమ్ పార్సర్ నిర్ణయిస్తుంది.
+@README.md/gu/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ક્રોસ-બ્લોક રેકોર્ડ સીમા સ્કેનિંગ
+rvteD6EM6PbrFzC5Q7vzBw કોઈપણ રીતે વિભાજિત બાઇટ સ્ટ્રીમમાંથી સંપૂર્ણ રેકોર્ડ ઓળખી ઓખો. સ્કેનર ફિલ્ડની શરૂઆત, ક્વોટિંગ અને એસ્કેપ સ્થિતિ જાળવી રાખે છે; ઇનપુટ સંગ્રહિત કરતો નથી અને મેમરી ફાળવતો નથી. વિભાજક ટેક્સ્ટને બ્લોકવાર વાંચવા અથવા એન્કોડ કરેલા રેકોર્ડને લાઇનવાર મોકલવા માટે યોગ્ય છે.
+mam74TXYfvXwZ8xNmyZa9A # ઉપયોગ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ક્રમશઃ વિભાજક, ક્વોટ અને એસ્કેપ અક્ષર સ્વીકારે છે. ફક્ત ફિલ્ડની શરૂઆતમાં આવતું ક્વોટ જ ક્વોટિંગ શરૂ કરે છે. ક્વોટ અને એસ્કેપ અક્ષર સમાન હોય ત્યારે સળંગ બે ક્વોટનો અર્થ શાબ્દિક ક્વોટ હોય છે. આ બે બાઇટ અલગ-અલગ ડેટા બ્લોકમાં હોય તો પણ તેની ઓળખ યોગ્ય રીતે થાય છે. `Scanner::text` એસ્કેપ અક્ષર પછીના એક બાઇટને અવગણે છે.
+T-co8lQ-CLacHeHW72DYlw `feed` ફક્ત હજુ સ્કેન ન થયેલો ભાગ સ્વીકારે છે. પાછળથી મળતી લંબાઈ વર્તમાન સ્લાઇસના પ્રારંભથી ગણાય છે અને તેમાં અંતની ન્યૂલાઇન પણ સામેલ છે. સીમા સુધી પહોંચતાં સ્થિતિ સ્વચાલિત રીતે રીસેટ થાય છે અને બાકીનો સ્લાઇસ આગળ પાસ કરી શકાય છે. `None` પાછું મળવાનો અર્થ છે કે વર્તમાન બ્લોક પૂર્ણ થઈ ગયો છે; સ્થિતિ જાળવી રાખીને આગળનો બ્લોક પાસ કરો. વર્તમાન રેકોર્ડ ત્યજવા માટે `reset` કૉલ કરો.
+_k-vo3LdoIrzhvR5CCdsgw `split` સીધો જ સંપૂર્ણ બફરમાં રહેલા રેકોર્ડનો ઉપયોગ કરે છે અને લાઇનના અંત તથા ન્યૂલાઇન વિનાના અંતિમ ભાગને જાળવી રાખે છે. તે ફક્ત સીમાઓ વિભાજિત કરે છે. ઇનપુટ સમાપ્ત થતાં અધૂરું ક્વોટ સ્વીકારવું કે નહીં અને ફિલ્ડની ભૂલો કેવી રીતે જણાવવી, તે ઉપરના સ્તરના પાર્સર પર નિર્ભર છે.
+@README.md/el/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Σάρωση ορίων εγγραφών μεταξύ μπλοκ
+rvteD6EM6PbrFzC5Q7vzBw Εντοπισμός πλήρων εγγραφών από οποιονδήποτε διαιρεμένο ρεύμα bytes. Ο σαρωτής διατηρεί την κατάσταση έναρξης πεδίου, απόστροφes και escape, χωρίς αποθήκευση εισόδου και χωρίς κατανομή μνήμης. Κατάλληλος για ανάγνωση διαχωρισμένου κειμένου ανά μπλοκ ή για μεταφορά κωδικοποιημένων εγγραφών γραμμή-προς-γραμμή.
+mam74TXYfvXwZ8xNmyZa9A # Χρήση
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg Το `Scanner::csv` δέχεται κατά σειρά τον διαχωριστή, τις απόστροφes και τον escape. Απόστροφes ενεργοποιούνται μόνο στην αρχή πεδίου. Όταν απόστροφes και escape ταυτίζονται, δύο διαδοχικές απόστροφes υποδηλώνουν απόστροφο ελεύθερης μορφής. Η διαπίστωση παραμένει σωστή ακόμα και αν τα δύο αυτά bytes ανήκουν σε διαφορετικά μπλοκ δεδομένων. Το `Scanner::text` παραλείπει ένα byte μετά τον escape.
+T-co8lQ-CLacHeHW72DYlw Το `feed` δέχεται μόνο το μη σαρωμένο τμήμα. Το μήκος απόκρισης υπολογίζεται από την αρχή του τρέχοντος slice, συμπεριλαμβανομένου του τελικού χαρακτήρα γραμμής. Κατά την ανάγνωση ορίου, η κατάσταση επαναφέρεται αυτόματα και τα υπολείμενα slices μπορούν να παραδίδονται συνέχεια. Η επιστροφή `None` υποδηλώνει ότι το τρέχον μπλοκ εξετράπη· διατηρείται η κατάσταση και παραδίδεται το επόμενο. Για εγκατάλειψη της τρέχουσας εγγραφής, καλείται το `reset`.
+_k-vo3LdoIrzhvR5CCdsgw Το `split` δανείζεται άμεσα τις εγγραφές από το πλήρες buffer, διατηρώντας τους χαρακτήρες τέλους γραμμής και το τελευταίο τμήμα χωρίς αλλαγή γραμμής. Οριοθετεί μόνο. Το αν αποδέχονται ελλιπείς απόστροφes στο τέλος της εισόδου και πώς αναφέρονται σφάλματα πεδίου, αποφασίζεται από τον ερμηνευτή ανώτερου επιπέδου.
+@README.md/sw/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Ukaguzi wa Mipaka ya Rekodi Kati ya Vibloko
+rvteD6EM6PbrFzC5Q7vzBw Tambua rekodi kamili kutoka mtiririko wa baiti uliofungwa kwa njia yoyote. Skana huhifadhi hali ya mwanzo wa uga, hali ya quote, na hali ya escape; haifadhi ingizo na haigawi kumbukumbu. Inaendana na kusoma maandishi ya kawaida kwa bloko kwa bloko au kutuma rekodi zilizoelekezwa kwa mstari kwa mstari.
+mam74TXYfvXwZ8xNmyZa9A # Matumizi
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` hupokea alama ya kugawanyia, alama ya quote, na alama ya escape kwa mpanga. Tu quote iliyo kwenye mwanzo wa uga hufungua quote. Tukiwa na quote na alama ya escape zikifanana, quote mbili zikifuatana zinawakilisha quote ya kweli. Hata ikiwa baiti hizi mbili ziko katika vibloko tofauti vya data, inajibiwa kwa usahihi. `Scanner::text` hukita baiti moja baada ya alama ya escape.
+T-co8lQ-CLacHeHW72DYlw `feed` hupokea sehemu tu ambayo bado haijakaguzwa. Urefu unarudishwa unakokotolewa kutoka mwanzo wa slaisi ya sasa, ikiwa ni pamoja na mstari wa mwisho. Wapotea mipaka, hali huwepotezwa kiotomatiki, na slaisi iliyo baki inaweza kuendelea kupitishwa. Kurudisha `None` inamaanisha bloko ya sasa imetiwa na, hali huhifadhiwa na bloko ijayo ipitishwe. Piga `reset` wakati wa kupuuza rekodi ya sasa.
+_k-vo3LdoIrzhvR5CCdsgw `split` hutumia moja kwa moja rekodi zilizopo kwenye buffa kamili, inakiuka mwisho wa mistari na sehemu ya mwisho isiyo na mstari mpya. Inagawanya mipaka tu. Ikiwa quote isiyo kamili inakubaliwa mwishoni mwa ingizo, na jinsi ya kuripoti makosa ya uga, yanajibiwa na parser ya kiwango cha juu.
+@README.md/km/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ការស្កេនព្រំដែនកំណត់ត្រាកាត់ប្លុក
+rvteD6EM6PbrFzC5Q7vzBw កំណត់ទីតាំងកំណត់ត្រាពេញលេញពីលំហូរបៃតណ៍ណាមួយដែលត្រូវបានបែងចែក។ ឧបករណ៍ស្កេនរក្សាស្ថានភាពចំណុចចាប់ផ្តើមវាល ការយោង និងការផ្លាស់ប្តូរ ដោយមិនរក្សាទិន្នន័យបញ្ចូល និងមិនចែកចាយអង្គចងចាំ។ ស័ក្តិសមសម្រាប់អានអត្ថបទដែលបំបែកតាមប្លុកជាបន្តបន្ទាប់ ឬផ្ញើកំណត់ត្រាដែលបានអ៊ិនកូដតាមត្រង់។
+mam74TXYfvXwZ8xNmyZa9A # របៀបប្រើ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ទទួលតួបំបែក អក្សរដកស្រង់ និងតួផ្លាស់ប្តូរជាលំដាប់។ មានតែអក្សរដកស្រង់នៅចំណុចចាប់ផ្តើមវាលប៉ុណ្ណោះដែលបើកការយោង។ បើអក្សរដកស្រង់ និងតួផ្លាស់ប្តូរដូចគ្នា អក្សរដកស្រង់ពីរដែលនៅជាប់គ្នាតំណាងឱ្យអក្សរដកស្រង់តាមអក្សរ។ ទោះបីជាបៃតណ៍ទាំងពីរនេះស្ថិតក្នុងប្លុកទិន្នន័យខុសគ្នាក៏ដោយ ក៏នៅអាចកំណត់បានត្រឹមត្រូវ។ `Scanner::text` រំលងបៃតណ៍មួយដែលនៅក្រោយតួផ្លាស់ប្តូរ។
+T-co8lQ-CLacHeHW72DYlw `feed` ទទួលតែផ្នែកដែលមិនទាន់ស្កេន។ ប្រវែងដែលត្រឡប់មកត្រូវបានគណនាចាប់ពីចំណុចចាប់ផ្តើមស្លាយបច្ចុប្បន្ន រួមបញ្ចូលត្រង់បញ្ចប់។ នៅពេលអានដល់ព្រំដែន ស្ថានភាពកំណត់ឡើងវិញដោយស្វ័យប្រវត្តិ ហើយស្លាយដែលនៅសល់អាចបញ្ជូនបន្ត។ ការត្រឡប់ `None` មានន័យថាប្លុកបច្ចុប្បន្នត្រូវបានប្រើអស់ រក្សាស្ថានភាពរួចបញ្ជូនប្លុកបន្ទាប់។ ពេលបោះបង់កំណត់ត្រាបច្ចុប្បន្ន ហៅ `reset`។
+_k-vo3LdoIrzhvR5CCdsgw `split` យកកំណត់ត្រាដោយផ្ទាល់ពីប៊ូហ្វឺរពេញលេញ រក្សាដើមត្រង់ និងផ្នែកចុងក្រោយដែលគ្មានត្រង់បញ្ចប់។ វាតែងបែងចែកព្រំដែន។ ពេលទិន្នន័យបញ្ចប់ តើទទួលយកអក្សរដកស្រង់មិនពេញលេញឬកម្រាស់ ក៏ដូចជារបៀបរាយការណ៍កំហុសវាល ត្រូវបានកំណត់ដោយកម្មវិធីវិភាគថ្នាក់ខាងលើ។
+@README.md/sv/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Gränsskanning av poster över block
+rvteD6EM6PbrFzC5Q7vzBw Lokalisera kompletta poster i en godtyckligt uppdelad byte-ström. Skannern behåller fältstart, citat- och escape-status, sparar inte indata och allokerar inget minne. Lämplig för att läsa avgränsad text blockvis eller skicka kodade poster rad för rad.
+mam74TXYfvXwZ8xNmyZa9A # Användning
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` tar emot avgränsare, citattecken och escape-tecken i tur och ordning. Endast citattecken i början av ett fält aktiverar citering. När citattecken och escape-tecken är desamma representerar två på varandra följande citattecken ett bokstavligt citattecken. Detta avgörs korrekt även om de två bytena tillhör olika datablock. `Scanner::text` hoppar över en byte efter escape-tecknet.
+T-co8lQ-CLacHeHW72DYlw `feed` tar endast emot den del som ännu inte har skannats. Den returnerade längden beräknas från den aktuella skivans startpunkt och inkluderar avslutande radbrytning. När en gräns nås återställs statusen automatiskt, och den återstående skivan kan skickas in igen. `None` betyder att det aktuella blocket är slut; statusen bevaras och nästa block skickas in. Anropa `reset` när den aktuella posten överges.
+_k-vo3LdoIrzhvR5CCdsgw `split` lånar direkt posterna i en komplett buffert och behåller radslut samt den sista sektionen utan radbrytning. Den delar endast upp vid gränser. Huruvida ofullständiga citattecken accepteras vid indatas slut och hur fältfel rapporteras avgörs av den överordnade parsern.
+@README.md/lo/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ການສະແກນຂອບເຂດບັນທຶກຂ້າມບລັອກ
+rvteD6EM6PbrFzC5Q7vzBw ກຳນົດບ່ອນຕັ້ງຂອງບັນທຶກທີ່ສົມບູນຈາກໄຫຼບາຍຕົວທີ່ຖືກແບ່ງແບບໃດກໍໄດ້. ໂຕສະແກນຈະຮັກສາສະຖານະຂອງຈຸດເລີ່ມຕົ້ນຂອງຟີລດ, ການອ້າງອີງ ແລະ ຕົວເສີມສັນຍານໄວ້ ໂດຍບໍ່ບັນທຶກຂໍ້ມູນເຂົ້າ ແລະ ບໍ່ຈັດສັນໜ່ວຍຄວາມຈຳ. ເໝາະສົມສຳລັບການອ່ານຂໍ້ຄວາມທີ່ແບ່ງດ້ວຍຕົວແຍກເທື່ອລະບລັອກ ຫຼື ການສົ່ງບັນທຶກທີ່ເຂົ້າລະຫັດແລ້ວເທື່ອລະແຖວ.
+mam74TXYfvXwZ8xNmyZa9A # ວິທີໃຊ້ງານ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ຮັບຕົວແຍກ, ຕົວເອົາເວົ້າ ແລະ ຕົວເສີມສັນຍານຕາມລຳດັບ. ຕົວເອົາເວົ້າທີ່ຢູ່ຕອນເລີ່ມຕົ້ນຂອງຟີລດເທົ່ານັ້ນຈະເປີດການອ້າງອີງ. ເມື່ອຕົວເອົາເວົ້າ ແລະ ຕົວເສີມສັນຍານເປັນຕົວດຽວກັນ, ຕົວເອົາເວົ້າສອງໂຕທີ່ຢູ່ຕິດກັນຈະໝາຍເຖິງຕົວເອົາເວົ້າຕາມຕົວ. ເຖິງແມ່ນວ່າບາຍຕົວທັງສອງນີ້ຢູ່ໃນບລັອກຂໍ້ມູນທີ່ຕ່າງກັນກໍຍັງສາມາດກວດສອບໄດ້ຢ່າງຖືກຕ້ອງ. `Scanner::text` ຈະຂ້າມບາຍຕົວໜຶ່ງໂຕທີ່ຢູ່ຫຼັງຕົວເສີມສັນຍານ.
+T-co8lQ-CLacHeHW72DYlw `feed` ຮັບພຽງສ່ວນທີ່ຍັງບໍ່ທັນໄດ້ສະແກນເທົ່ານັ້ນ. ຄວາມຍາວທີ່ສົ່ງຄືນຈະຄິດຈາກຈຸດເລີ່ມຕົ້ນຂອງຊິບທີ່ໃຊ້ຢູ່ໃນປັດຈຸບັນ ແລະ ລວມເອົາຕົວຂຶ້ນແຖວທີ່ຢູ່ທ້າຍ. ເມື່ອອ່ານຮອດຂອບເຂດ, ສະຖານະຈະຖືກຣີເຊັດໂດຍອັດຕະໂນມັດ ແລະ ສ່ວນທີ່ເຫຼືອຂອງຊິບສາມາດສົ່ງຕໍ່ໄດ້. ການສົ່ງຄືນ `None` ໝາຍຄວາມວ່າບລັອກປັດຈຸບັນຖືກໃຊ້ຈົນໝົດແລ້ວ, ໂດຍຍັງຮັກສາສະຖານະໄວ້ເພື່ອສົ່ງບລັອກຕໍ່ໄປ. ເມື່ອຍອມເຖິຍບັນທຶກປັດຈຸບັນ, ໃຫ້ເອີ້ນ `reset`.
+_k-vo3LdoIrzhvR5CCdsgw `split` ຍືມບັນທຶກຈາກບັບເຟ
+@README.md/bn/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # বহু-ব্লক রেকর্ড সীমা স্ক্যানিং
+rvteD6EM6PbrFzC5Q7vzBw যেকোনোভাবে বিভক্ত বাইট স্ট্রিম থেকে সম্পূর্ণ রেকর্ড শনাক্ত করে। স্ক্যানার ফিল্ডের সূচনা, রেফারেন্স ও এস্কেপ অবস্থা সংরক্ষণ করে; ইনপুট সংরক্ষণ করে না, মেমোরি বরাদ্দ করে না। বিভাজকযুক্ত টেক্সট ব্লকে ব্লকে পড়ার বা এনকোড করা রেকর্ড লাইনভিত্তিক পাঠানোর জন্য উপযুক্ত।
+mam74TXYfvXwZ8xNmyZa9A # ব্যবহার
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` পর্যায়ক্রমে বিভাজক, উদ্ধৃতি চিহ্ন ও এস্কেপ চিহ্ন গ্রহণ করে। শুধু ফিল্ডের সূচনাতে থাকা উদ্ধৃতি চিহ্নই রেফারেন্স সক্রিয় করে। উদ্ধৃতি চিহ্ন ও এস্কেপ চিহ্ন একই হলে পরপর দুটি উদ্ধৃতি চিহ্ন আক্ষরিক উদ্ধৃতি নির্দেশ করে। এই দুটি বাইট আলাদা ডেটা ব্লকে পড়ে থাকলেও সঠিকভাবে শনাক্ত করে। `Scanner::text` এস্কেপ চিহ্নের পরবর্তী একটি বাইট উপেক্ষা করে।
+T-co8lQ-CLacHeHW72DYlw `feed` শুধুমাত্র অবস্ক্যানিত অংশ গ্রহণ করে। ফেরত দেওয়া দৈর্ঘ্য বর্তমান স্লাইসের সূচনা থেকে গণনা করা হয়, শেষের লাইনব্রেকসহ। সীমাতে পৌঁছালে অবস্থা স্বয়ংক্রিয়ভাবে রিসেট হয়; অবশিষ্ট স্লাইস পুনরায় পাঠানো যায়। `None` ফেরত এলে বর্তমান ব্লক শেষ হয়েছে বোঝায়; অবস্থা সংরক্ষণ করে পরবর্তী ব্লক পাঠানো যায়। বর্তমান রেকর্ড ত্যাগ করতে `reset` কল করুন।
+_k-vo3LdoIrzhvR5CCdsgw `split` সম্পূর্ণ বাফারে থাকা রেকর্ড সরাসরি রেফারেন্স করে, লাইনশেষ ও লাইনব্রেকবিহীন শেষ অংশ সংরক্ষণ করে। এটি কেবল সীমা বিভাজন করে। ইনপুট শেষে অসম্পূর্ণ উদ্ধৃতি গ্রহণযোগ্য কি না, ফিল্ড ত্রুটি কীভাবে প্রতিবেদন করা হবে, তা ঊর্ধ্বস্তরের পার্সার নির্ধারণ করে।
+@README.md/pa/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # ਕ੍ਰਾਸ-ਬਲਾਕ ਰਿਕਾਰਡ ਸੀਮਾਵਾਂ ਦਾ ਸਕੈਨਿੰਗ
+rvteD6EM6PbrFzC5Q7vzBw ਕਿਸੇ ਵੀ ਤਰ੍ਹਾਂ ਵਿਭਾਜਿਤ ਬਾਈਟ ਸਟ੍ਰੀਮ ਵਿੱਚੋਂ ਪੂਰੇ ਰਿਕਾਰਡਾਂ ਦਾ ਪਤਾ ਲਗਾਓ। ਸਕੈਨਰ ਫੀਲਡ ਦੀ ਸ਼ੁਰੂਆਤ, ਕੋਟੀਕਰਨ ਅਤੇ ਐਸਕੇਪ ਸਥਿਤੀ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦਾ ਹੈ, ਇਨਪੁੱਟ ਨੂੰ ਸੰਭਾਲ ਕੇ ਨਹੀਂ ਰੱਖਦਾ ਅਤੇ ਨਾ ਹੀ ਮੈਮੋਰੀ ਐਲੋਕੇਟ ਕਰਦਾ ਹੈ। ਇਹ ਵੰਡੇ ਹੋਏ ਟੈਕਸਟ ਨੂੰ ਬਲਾਕ-ਦਰ-ਬਲਾਕ ਪੜ੍ਹਨ ਜਾਂ ਐਨਕੋਡ ਕੀਤੇ ਰਿਕਾਰਡਾਂ ਨੂੰ ਲਾਈਨ-ਵਾਰ ਭੇਜਣ ਲਈ ਢੁਕਵਾਂ ਹੈ।
+mam74TXYfvXwZ8xNmyZa9A # ਵਰਤੋਂ
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` ਕ੍ਰਮਵਾਰ ਵੱਖਕਾਰ, ਕੋਟੀ ਅਤੇ ਐਸਕੇਪ ਕੈਰੈਕਟਰ ਲੈਂਦਾ ਹੈ। ਕੇਵਲ ਫੀਲਡ ਦੀ ਸ਼ੁਰੂਆਤ ਵਿੱਚ ਆਉਣ ਵਾਲੀ ਕੋਟੀ ਹੀ ਕੋਟੀਕਰਨ ਸਥਿਤੀ ਚਾਲੂ ਕਰਦੀ ਹੈ। ਜਦੋਂ ਕੋਟੀ ਅਤੇ ਐਸਕੇਪ ਕੈਰੈਕਟਰ ਇੱਕੋ ਹੋਣ, ਤਾਂ ਲਗਾਤਾਰ ਦੋ ਕੋਟੀਆਂ ਦਾ ਅਰਥ ਸ਼ਾਬਦਿਕ ਕੋਟੀ ਹੁੰਦਾ ਹੈ। ਭਾਵੇਂ ਇਹ ਦੋਵੇਂ ਬਾਈਟ ਵੱਖਰੇ ਡਾਟਾ ਬਲਾਕਾਂ ਵਿੱਚ ਹੋਣ, ਫਿਰ ਵੀ ਇਸ ਦਾ ਸਹੀ ਪਤਾ ਲਗਾਇਆ ਜਾ ਸਕਦਾ ਹੈ। `Scanner::text` ਐਸਕੇਪ ਕੈਰੈਕਟਰ ਤੋਂ ਬਾਅਦ ਆਉਣ ਵਾਲੇ ਇੱਕ ਬਾਈਟ ਨੂੰ ਅਣਡਿੱਠਾ ਕਰਦਾ ਹੈ।
+T-co8lQ-CLacHeHW72DYlw `feed` ਕੇਵਲ ਉਹ ਹਿੱਸਾ ਲੈਂਦਾ ਹੈ ਜਿਸ ਦਾ ਸਕੈਨਿੰਗ ਹਾਲੇ ਨਹੀਂ ਹੋਈ। ਇਸ ਦਾ ਵਾਪਸ ਕੀਤਾ ਲੰਬਾਈ ਮੌਜੂਦਾ ਸਲਾਈਸ ਦੇ ਸ਼ੁਰੂਆਤੀ ਬਿੰਦੂ ਤੋਂ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਇਸ ਵਿੱਚ ਅੰਤ ਦੀ ਨਿਊਲਾਈਨ ਵੀ ਸ਼ਾਮਲ ਹੁੰਦੀ ਹੈ। ਸੀਮਾ ਤੱਕ ਪਹੁੰਚਣ ’ਤੇ ਸਥਿਤੀ ਆਪਣੇ ਆਪ ਰੀਸੈਟ ਹੋ ਜਾਂਦੀ ਹੈ ਅਤੇ ਬਚੀ ਹੋਈ ਸਲਾਈਸ ਨੂੰ ਅੱਗੇ ਭੇਜਿਆ ਜਾ ਸਕਦਾ ਹੈ। `None` ਵਾਪਸ ਕਰਨ ਦਾ ਅਰਥ ਹੈ ਕਿ ਮੌਜੂਦਾ ਬਲਾਕ ਮੁੱਕ ਗਿਆ ਹੈ; ਸਥਿਤੀ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖ ਕੇ ਅਗਲਾ ਬਲਾਕ ਭੇਜੋ। ਮੌਜੂਦਾ ਰਿਕਾਰਡ ਛੱਡਣ ਵੇਲੇ `reset` ਕਾਲ ਕਰੋ।
+_k-vo3LdoIrzhvR5CCdsgw `split` ਸਿੱਧਾ ਪੂਰੇ ਬਫ਼ਰ ਵਿੱਚ ਮੌਜੂਦ ਰਿਕਾਰਡਾਂ ਨੂੰ ਉਧਾਰ ਲੈਂਦਾ ਹੈ ਅਤੇ ਲਾਈਨ ਦੇ ਅੰਤ ਅਤੇ ਬਿਨਾਂ ਨਿਊਲਾਈਨ ਵਾਲੇ ਆਖ਼ਰੀ ਟੁਕੜੇ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦਾ ਹੈ। ਇਹ ਕੇਵਲ ਸੀਮਾਵਾਂ ਨੂੰ ਵੰਡਦਾ ਹੈ। ਇਨਪੁੱਟ ਅੰਤ ਵਿੱਚ ਅਧੂਰੀ ਕੋਟੀਆਂ ਨੂੰ ਸਵੀਕਾਰਿਆ ਜਾਵੇ ਜਾਂ ਨਹੀਂ ਅਤੇ ਫੀਲਡ ਦੀਆਂ ਗਲਤੀਆਂ ਦੀ ਰਿਪੋਰਟ ਕਿਵੇਂ ਕੀਤੀ ਜਾਵੇ, ਇਹ ਉੱਪਰਲੇ ਪਾਰਸਰ ਦਾ ਫ਼ੈਸਲਾ ਹੁੰਦਾ ਹੈ।
+@README.md/nn/gFBNsKjp652hvf5P5TPw6A
+hCmvw3J-zI2ocIKNxTItzA # Grenseskanning av postgrenser på tvers av blokker
+rvteD6EM6PbrFzC5Q7vzBw Localiser komplette postar i ein bytestraum som er delt opp på vilkårleg vis. Skannaren held ved lag status for feltstart, sitjasjon og skifting, men lagrar ikkje inndata og allokerer ikkje minne. Han eignar seg for å lese avskild tekst blokk for blokk eller sende koderte postar linje for linje.
+mam74TXYfvXwZ8xNmyZa9A # Bruk
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+d0n6mTv1Ojjrf_WRYyPiDg use record_boundary::Scanner;
+53yoarXKcgMFjPUtlkeeYw fn main() {
+b_42_U88NWuerVOHbTU-1w let mut scan = Scanner::csv(b',', b'"', b'"');
+H9xxVZqVo7OK-afdoAZeBw assert_eq!(scan.feed(b"1,\"two\n"), None);
+eXZEfhAvFMuTXU_7nvsX0A assert_eq!(scan.feed(b"lines\"\nnext"), Some(7));
+YUK5plmu068JwKyr4Qm38w let mut row = scan.split(b"a,b\r\nc,d");
+sbG-FQLRFjgCOPOsRjbakQ assert_eq!(row.next(), Some(&b"a,b\r\n"[..]));
+cPYF0soIcTa4Jv14d8o1FQ assert_eq!(row.next(), Some(&b"c,d"[..]));
+j9puHgaNvpb1sY_XsgqlVw ```
+XfGuUB32iXwXISW0sQh0Xg `Scanner::csv` tek imot skiljeteikn, sitat og skiftingsteikn i denne rekkjefølgja. Berre sitat i byrjinga av eit felt opnar sitjasjon. Når sitatet og skiftingsteiknet er det same, tyder to sitat etter kvarandre eit bokstavleg sitat. Dette blir avgjort korrekt sjølv om dei to bytea høyrer til ulike datablokker. `Scanner::text` hoppar over éin byte etter skiftingsteiknet.
+T-co8lQ-CLacHeHW72DYlw `feed` tek berre imot den delen som enno ikkje er skanna. Lengda som blir returnert, blir rekna frå starten av den gjeldande skiva og omfattar den avsluttande radbrytinga. Når grensa blir nådd, blir statusen nullstilt automatisk, og resten av skiva kan sendast inn vidare. Returverdien `None` tyder på at den gjeldande blokka er brukt opp; statusen blir halden ved lag før neste blokk blir send inn. Kall `reset` når du vil forkaste den gjeldande posten.
+_k-vo3LdoIrzhvR5CCdsgw `split` låner postane direkte frå den komplette bufferen og tek vare på radsluttane og den siste delen som ikkje har noka radbryting. Han deler berre opp ved grensene. Om ufullstendige sitat blir godtekne ved slutten av inndataen, og korleis feltfeil blir rapporterte, blir avgjort av parseren på høgare nivå.
