@@ -1,25 +1,34 @@
 - README
-- arch/overview
-- arch/storage
-- arch/db
-- arch/runtime
-- deploy/dev
-- deploy/cluster
-- deploy/init
-- deploy/control
-- deploy/ops
-- deploy/config
-- pg/provision
-- pg/usage
-- storage/provision
-- storage/usage
-- storage/ops
-- fn/provision
-- fn/trigger
-- fn/binding
-- dns/provision
-- dns/synth
-- cert/provision
-- cert/sync
-- mail/provision
-- mail/usage
+-
+  arch:
+    - overview
+    - storage
+    - db
+    - runtime
+  deploy:
+    - dev
+    - cluster
+    - init
+    - control
+    - ops
+    - config
+  pg:
+    - provision
+    - usage
+  storage:
+    - provision
+    - usage
+    - ops
+  fn:
+    - provision
+    - trigger
+    - binding
+  dns:
+    - provision
+    - synth
+  cert:
+    - provision
+    - sync
+  mail:
+    - provision
+    - usage
