@@ -51512,3 +51512,917 @@ qK8JPEsgDBLGKtvhMcvbsA ./dist.js
 j9puHgaNvpb1sY_XsgqlVw ```
 qZcg9cpXKRQsnn5AqHDwMQ За променливите на околината по слоеви (`ci/env/base.env`, `ci/env/ci.env`, `ci/env/local.env`), закажаните ажурирања на имиџи и документацијата за скриптите на работниот тек, погледнете [Вкрстено-платформско објавување и континуирана интеграција](https://atomgit.com/anydb/anydb/blob/main/ci/README.md).
 IQdTYvtcJtq-KaDItFJwsw За резултатите од стрес-тестовите за перформанси и споредбите, погледнете [bench](https://atomgit.com/anydb/bench).
+$zG72uCFjXSj9frKBGoXq-A
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="点击试用 AnyDB 分布式数据库" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ 人工智能时代，数据库的主要使用者，正在从人类变成智能体。
+taQ3AzsnCiWmJCocXqV06A 一次对话、一个任务、一次应用生成，数据库随时随地创建，持续增长。
+oH_OkWKbmp208v1FLTscyg 这种无限数据库的新模式，直接击穿了传统数据库架构：
+QDI5rwsoQAzYS5g-jjWK9w 扛不住的海量微库：
+M-JG9I6JrGHdo8WYKZ1M8w 传统数据库按实例分配进程、共享内存与连接池，空跑也要占用大量内存。
+AvKkP3da4Gqk_y7GC-_aAQ 面对随时创建、长期休眠的无限微库，硬件与账单都算不过账。
+dDkOdUjsMqrGEw2e4mrIoQ 运维复杂度高：
+X6IUlHQJSWEu4rCeXN4enQ 随着开发成本不断降低，「一句话做一个网站」成为常态。
+gZ8OqJ22WKhwBsORdvnB7g 给智能体搭建环境、配置密钥，正在成为新的运维成本。
+8mbt42ooWxWM0z-s6SjzNg 数据库、对象存储、域名、证书、邮件与定时任务，等等等等。
+mgwEB-i60zHz1XmO0oj_xQ 多套服务各自为政，维护成本高。
+lktzlZhkp5MIJ0crXP4Bkg 可扩容性受限：
+KoarZrpNzRkf_LWd0dk1Aw 以 [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) 为代表的方案基于 SQLite 与对象存储构建，虽然起步轻，但单库容量上限只有 10 GB，写入也受限于单点串行。
+c6IAxCc9hTJYJWKePVXa4g 一旦某个随手创建的应用流量暴涨、数据激增，很快就会撞上容量与吞吐的架构天花板。
+LceGlNBX52xYouGo46s79w 新的时代，需要新的架构。
+-PYfCCNlO4fGiDsggz30JQ AnyDB 为此而生，基于 Rust 从零开始构建。
+qU3Y1yUnbjqCMcstGKHl-w # 技术架构
+t-SswxowhIRmVl3SNG-A5g AnyDB = 对象存储 + 数据库 + 无服务器函数运行时 + 定时任务 + 邮件服务器 + 证书自动化申请 + 域名解析 + …
+NapekvnFKKh8HVpvRL_8AA # 对象存储层
+BQcohqlZ4F_3MYJKqxD0xw 对象存储层是整个系统的持久化底座，采用对等节点设计，不依赖外部服务即可建立共识，基于纠删码与分层透明压缩存储数据，支持不停服在线热扩容。
+mgzaXTeaa94zMVVQTX5iaQ # 兼容 S3 协议
+bNO15y8cvnUe3UcxJLZxBg 标准接口开箱即用：
+VkaFw5Mai8M8X0wk4wLxCQ 对外原生兼容 S3 协议，支持签名鉴权、分片上传、版本控制、服务端加密、访问策略、跨域配置与生命周期自动过期清理。
+rll4t5BdTN1-sPPZtcg84w 现有各语言 S3 客户端与工具无需改动即可直接接入。
+5QwbnsGDQGMPaJBs67Lcxw 大小对象一体优化：
+8oC4o6wFRyxY5qdnfTSzIw 小对象在写入前自动打包归并，避免海量小文件撑爆索引；大对象采用流式读写，不把整份文件缓存在内存。
+p4Du2h3Pow7Ipro2Wsmdqg 存储桶与对象元数据复用分布式键值层，实际数据块直落对象存储层。
+JdXZ8P9WBlqlXPDRLiT67A # 纠删码存储
+hv8_2SUbjAqtOtts__tkfA 按集群规模灵活配置：
+Y_PysrbG5B2P4I60otKjsg 纠删码把一份数据切成 `K` 份数据块，再算出 `M` 份校验块，一共 `K+M` 份分片，分散存到不同节点或硬盘上。
+bmnVWNDMkSODPLXzaa3T0w 无论损坏的是数据块还是校验块，只要同时损坏不超过 `M` 份，靠剩下的任意 `K` 份分片就能完整反算出原始数据。
+E2mH3ofRNywCF0a-PSoQgw 例如 `2+1` 共 3 份，坏掉任意 1 份，剩下 2 份即可恢复；`4+2` 共 6 份，同时坏掉任意 2 份也能完整恢复。
+8o1dwC5I9vWpmHKHlBV_iQ 单机默认直写（`1+0`），零额外冗余。
+gYfBsDHJGprgGiGFhvaciw 集群节点越多，校验块就能分摊到更多数据块上，单位有效存储成本越低。
+YtreAY3i3AzRp74a-r_9Jg 3 节点小集群可配 `2+1`，只需要 1.5 倍空间，比三副本省 50% 硬盘；6 盘以上可配 `4+2`，在同样 1.5 倍空间下能同时容忍两块盘故障；10 盘以上的大集群可配 `8+2` 或 `16+4`，只需要 1.25 倍空间，比三副本省 58% 以上硬盘。
+JJBo1VAksbfjl7U8JmTLpg 慢盘跳过与并发读取：
+1k64zfP37cmZLccYt4Dk3Q 系统实时跟踪每块硬盘的健康状况，遇到慢盘或故障盘自动跳过。
+jYD_BRgSlzCxuZESHHvKuw 读取时多盘并发拉取，只要凑齐 `K` 份分片就立刻拼回完整数据，不被单块慢盘拖慢整体响应。
+nEWtFifv7n2iqKT2wpCAqA 后台自愈与自动让路：
+xkNndfGyzIU6t3ZDiuhBrQ 后台定期巡检并修复损坏或缺失的数据分片。
+Vi42a2Cm_L4f81cCUZr6eg 检测到线上读写繁忙时，自愈任务自动降速让路，不抢占业务带宽。
+zmfiW8cqjZJQlVpsNOArgw # 分层透明压缩
+B6SlQlxtSk2FrZQQav6R5A 冷热分级压缩：
+Pgv9WYBLU5MdpsOqyEEB6A 底层整合了纯 Rust 实现的 `mzstd`（Zstandard）与 LZ4。
+wLyytZL1i9rRH6J_OA7TNw 热数据走极速压缩保延迟，温冷数据走高压缩比 `mzstd` 并支持共享字典；对数据库记录、JSON、日志和文本等常见数据，通常还能再省下 50% 至 75% 空间。
+6k8Tw9xYMuB5IDRwMGLUMg 自动跳过不可压数据：
+QX_zy46KiPyWQ6gFbAgS7g 自动识别 JPEG、PNG、WebP、MP4、GZIP 等已压缩格式以及加密高熵数据，压不动就直接原样落盘，不浪费 CPU；压缩收益极小时也自动存原文。
+-_6YWH4w8qkSnKAId-EGTQ 叠加降本：
+qlg6jBLUKjX9wjWW5yzZIA 纠删码配合透明压缩，相比传统未压缩三副本方案，常见文本与结构化数据的硬盘占用通常可降到原来的四分之一到八分之一。
+VE6Sx9xCopMhkqeb65IAbQ # 在线热扩容与优雅下线
+zK9-vgje5-pzBvCbiCl7ag 新增池在线升级（如 `2+1` 升 `8+2`）：
+Lk28FM0xB7MGviOJ4HamSw 既有存储池的 `K+M` 落盘锁定，扩容不需要推倒旧盘重算数据。
+mPXZtJCvpMnH3LsDSViqXQ 集群从小规模扩大后，只需将新机器按更省空间的宽比例（如 `8+2`）编成新池，系统预检全部新节点在线、盘数匹配且地址无冲突后即可原子上线，全程不停服。
+8pU2QCcSHObD2VlPfA9ANw 各节点后台持续监听集群拓扑变化，节点增删或更换地址时自动热刷新连接，无需重启服务。
+uzFub-BAFclAg5lbUfFR5Q 按权重引流新数据：
+sZ9-9GjYfFLGTt2JTT4Yvg 每个池可独立调整写入权重。新池上线后调高权重，新增数据就会自动流向更省空间的新池，老数据留在原池照常读取。
+YNDahK30f6Q5waqmx7sc7g 限速排空与安全退役老池：
+wHHYzgu8vc0SbgTraRhCmA 需要退役旧的 `2+1` 池或淘汰旧机器时，把老池权重设为 0 进入排空状态。
+0e-ndYR8m-vbFWOmg9OwtA 后台会限速把老数据搬迁到新池，支持断点续传和内容校验，切换索引后再删除旧数据；遇到并发写入自动避让，搬空后即可安全退役老池或回收旧机器。
+Ck3Q1BzHh69_wZmJvQSXVA # 共识协议与一致性路由
+dJgJGmzA3RQHfzsf2ef2TA QuePaxa 见证共识：
+YIQlEQBPPw6_O5GeflYlvQ 基于自研 [quepaxa_io](https://atomgit.com/anydb/alg-dist/tree/main/quepaxa_io) 管理集群成员、分片归属与主备切换，不依赖独立的元数据集群。
+y4FpRjO-Yb_9ea4rPLU0GA 正常情况下一轮网络往返即可确认提交；遇到网络抖动或节点故障时自动切换收敛，避免脑裂。
+xnyaj-G5b9SqWD6h8d2-ww MementoHash 一致性路由：
+TIiHGQmDojK2i6uqixlzjA 基于 [memento_hash](https://atomgit.com/anydb/alg-dist/tree/main/memento_hash) 把分片均匀映射到各个节点，无需维护笨重的虚拟节点环。
+9fRcBIHFDIEY791JmGNpuA 新增或下线节点时只迁移受影响的那一小部分数据，避免扩容引发全网数据大搬家。
+VtXOIOQixn6Bqlfz2QSC2Q # 本地目录与 Linux 裸盘直写
+WsWvjE4SDbsRhU9FB51duA 开发与轻量部署直接读写本地目录，开箱即用。
+Q06KBbzwZasonSbM89kzng Linux 生产集群可直接接管裸硬盘，绕过文件系统减少额外开销。
+y4FI633WC03w_F0hNf5d1w # 关系数据库层
+W5cbF6nWW-D3Q6Sehj2Ylw 在对象存储层之上，构建原生兼容 PostgreSQL 的分布式关系数据库，兼顾单机轻量化与水平扩容能力。
+dMaYPhxEDfQ0yd75k10XEA # 兼容 PostgreSQL
+E75BZyDrKyWXwRkPblkj1w 原生协议与生态兼容：
+Mgdn9iMV31S_oEgKCJCmXg 直接兼容 PostgreSQL 线协议，可用 `psql` 与各语言现有驱动无缝连接，无需改写业务代码。
+91tXAzhgVhYb_bKkcGa12Q 支持完整事务、查询优化、在线改表与逻辑复制；除作为独立主库运行外，也可订阅现有 PostgreSQL 逻辑复制流用于备份、只读分流或平滑迁移。
+a4U14HwbQgpjmJDYfi1qrg 开箱即用的内置插件：
+uPuly9noA4z_PgHYYn4gWw 我们用 Rust 重写了以下常用 PostgreSQL 插件，直接内置在引擎中，无需安装外部动态库，执行 `CREATE EXTENSION` 即可启用：
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector)：向量存储与相似度检索，用于智能体记忆与语义搜索。
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron)：数据库内置定时任务，用标准 Cron 语法定期执行 SQL。
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)：基于三元组的文本模糊匹配与相似度检索。
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html)：哈希、加密与密码摘要等常用加解密函数。
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html)：生成多种标准格式的全局唯一标识 UUID。
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html)：忽略大小写的字符串类型，常用于邮箱与用户名。
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html)：去除多语种字符重音符号，便于统一检索。
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html)：计算字符串编辑距离与读音近似度。
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html)：在单列内存储轻量键值对集合。
+FhFpD6FHkNp1K5-SiDb8fw 此外，引擎原生支持中文及多语言全文检索，同时提供原生 C 扩展兼容层，可按需加载外部 PostgreSQL 插件。
+Xom61WouHuYEg5A9l4-TCw # 建在对象存储上的键值引擎
+MRWnIBBPI9qAlJZ2oyJQJQ 面向对象存储的分布式引擎（参考 [SlateDB](https://github.com/slatedb/slatedb)）：
+oI-almlhMq1fQKJ9vz4NMQ 传统数据库直接把表和索引写成一堆本地文件，受限于单机容量和文件句柄数量。
+hB4mxtYITgowXVxCBEHYoQ AnyDB 参考 [SlateDB](https://github.com/slatedb/slatedb) 的思路，把分布式 LSM 引擎直接建在对象存储层之上：写入先落预写日志，数据刷盘后形成不可变有序数据文件与版本清单，全部沉淀到对象存储层。
+gd0jMvlPhFyZiPi4g9WrBQ 相比传统三副本分布式数据库（数据存三份副本、三份各自重复合并），直接落在对象存储层天然继承纠删码与透明压缩优势，硬盘占用省下一半以上，也消除了多副本重复合并带来的额外写入与算力浪费。
+yZtIsmRgm7rz5uFuT84K3A 后台数据文件合并与垃圾回收只需执行一次，还能拆给独立进程 `anydb-compactd` 部署在廉价机器上异步完成，不抢占在线查询的 CPU 与磁盘带宽。
+azJ70yVgijX8x6d505w8ig 对象存储与数据库引擎融合，省去远程调用开销：
+aYV_x7wljJjFw4xuYd94CA 市面上常见的「数据库加云对象存储」方案，每次日志落盘或冷数据回源都要走 HTTPS 调用外部 S3 服务，经过域名解析、加密握手、签名鉴权与网关转发，单次请求通常需要 10 至 50 毫秒，长尾常达 50 至 150 毫秒以上，高频写入还会产生可观的接口调用账单。
+UkhEWJc2OOaPo7SrNhXObQ AnyDB 把对象存储与数据库引擎做到了一套系统里，彻底绕开外部 S3 网关链路：
+cXt9EdEUBgFgFciXku_4FQ 单机或存算混部节点上，数据库引擎在同一个进程内直接调用对象存储层，零网络序列化开销，直接走本地 NVMe 读写，单次往返在 0.1 至 0.5 毫秒级别。
+LRtLQwGNOXwo3May3MigEQ 多节点集群中，即便跨机器读写，节点之间也走轻量 QUIC 二进制长连接直连通信（内网默认免加密直传配合 CRC32C 校验，跨公网按需开启双向 TLS 加密认证），局域网内往返通常在 0.5 至 2 毫秒左右。
+Njn1CR5bAySG-01mKkRVTA 综合估算，相比外接云对象存储的架构，AnyDB 在事务日志同步落盘和冷查询回源这两条核心路径上，延迟通常可降低 10 到 50 倍（从数十毫秒降至亚毫秒或 1 至 2 毫秒），同时完全省去外部对象存储的按次请求费用。
+IeJd7YmwkUgrt_JF--dslw 在 8 核 YCSB 基准实测中，端到端 SQL 点查中位延迟约 0.13 毫秒，读写混合负载中位延迟约 0.86 毫秒，整体响应接近本地数据库水平。
+5EgcxSQnzdYrGCijrhNlbg # 两级混合缓存与按需冷读
+5VEcpo8fytwriQTCG38_Yg 内存加本地盘两级混合缓存（参考 [foyer](https://github.com/foyer-rs/foyer)）：
+Mro204BhAmrvWYrG_3-SgQ 为了既有对象存储的低成本与无限容量，又有本地数据库般的低延迟，引擎参考 [foyer](https://github.com/foyer-rs/foyer) 实现了每核无锁的两级混合缓存。
+hueIHbsaiJ7iVsSddCBwMw 第一级使用内存中的 `S3-FIFO` 缓存，第二级使用本地 NVMe 区域盘缓存，并通过频率过滤器只让反复访问的热点数据块入盘，避免偶发的大表扫描把热缓存冲空。
+leRHYiIKTAOwfL6P2belTg 同一数据块的并发回源请求还会自动合并去重，防止热点失效引发缓存击穿。
+yda2QgxaXfQCCQPRQ-acQA 细粒度按需冷读：
+bsB0WfrsDQa4TNJWEVeBAg 冷查询未命中缓存时，无需下载整个数据文件。
+9lGL6uASmXNbsNBj50RRXw 点查按默认 16 KB 数据块（可调 4 KB 至 64 KB）精确范围拉取，首次读取冷文件尾部时按 64 KB 一次合并拉回索引与过滤器。
+EBQBGzD5t0-b_6MfipUlFw 范围扫描则把相邻块自动合并为最大 1 MB 的连续读取，兼顾冷启动延迟与顺序吞吐。
+6gi6vvn5_DJAwy1iK8NKxw # 无状态计算与持久化保证
+DtSCLSDudS25oSj8riuV8Q 计算层无状态，随时扩缩容、宕机无负担：
+k45XaVF6pS0P27v1i6I8sA 负责连接与查询执行的 SQL 网关完全无状态，本地不存任何持久数据，可以按流量随时增减节点。
+1Hz7-6Ft5JRbHp7M8yRUKA 承载分片读写的键值计算节点同样不依赖本地盘保存权威数据：内存写缓冲、两级缓存都只是可随时丢弃的加速层，节点仅通过带租约的独占权服务分片。
+fX_dZoavitWEbQDKe3mC8Q 任何计算节点意外断电、被杀掉或直接下线，都不需要人工抢救或拷贝本地盘。
+RW4AQ9La66sDNhSgcUhgNQ 旧节点租约到期（默认 15 秒，可按需配置）或主动停机交接后，集群内其他节点自动接管分片：先在对象存储层原子递增纪元号立起栅栏，直接拒绝旧节点可能残留的延迟写入，防止脑裂；再从对象存储读取最新清单并重放未刷盘日志，即可迅速恢复服务。
+4JKZTtDv9rxceulnUbOdrA 持久化保证（已提交事务零丢失）：
+4tPCS7mZ-AaX_8rhQYV0Vg 关系数据库的所有事务提交——无论是单分片还是跨分片——都强制走同步组提交路径：多个并发事务的预写日志合并成批，必须等待持久化写入对象存储层并收到确认后，才向客户端返回提交成功。
+8a9R-QfoVDzD0hljqMteMA 多节点集群下，日志会经过底层多机冗余落盘；只要客户端收到 `COMMIT` 成功，即便计算节点下一毫秒断电，已提交数据也绝不丢失（零数据丢失），未提交事务则在故障恢复后自动回滚。
+blgx9m0_-9N-m8_hSJNyaQ 底层键值引擎同时也保留了可选的异步批量落盘模式，供能容忍极短窗口丢数据、追求极致吞吐的缓存类场景按需选用，而标准 SQL 事务默认严格保证同步落盘。
+p6G6wue8QOSbCO4N0mmbQQ # 分布式事务实现
+IHkZR7rXKZaX6ob1exXlTA 无中心授时与多版本快照：
+hSoXaZRcuI65s8ofnO6BvQ AnyDB 不依赖独立的中心授时服务器，避免了中心单点瓶颈与跨节点取时间戳的额外往返。
+4iOM_M-Q99h9-m9LlOleYw 每个节点使用混合逻辑时钟（HLC）生成全局单调递增的版本时间戳，所有数据按键加时间戳多版本保存，读请求直接读取对应快照版本，读写互不阻塞。
+m_x9_U9a1-pN10WaC4iRxg 本地写缓冲与轻量保存点：
+W90JM9zm0a-733yB47gS7Q 事务执行期间的修改先缓存在本地覆盖层，提交前不污染底层存储。
+AgIev_MzErOedBRhbR8IcQ 嵌套 `SAVEPOINT` 与局部回滚只撤销该子事务自身修改的键，开销与子事务改动量成正比，适合复杂业务逻辑与异常处理。
+3PKAZav1rq6H6lHcybKzDw 单分片零协调快速路径：
+LPBr8Vhug-2sZX1PZd5_OA 绝大多数单库或单分片事务无需启动复杂的两阶段提交。
+7Lcsch4x0RpbJ4TAXXalZg 提交时如果所有修改落在同一个分片，引擎直接在分片内串行校验写冲突与前置条件，通过一次同步组提交写入日志即原子生效，没有额外事务状态记录，也没有跨节点协调开销。
+71bz3kUjT7UhyL5zlrCXtQ 跨分片按需两阶段提交：
+QBqR0Q5LakFFUR3IS52z4A 当一个事务同时修改多个分片时，自动升级为以主键作为单一原子提交点的两阶段提交：
+lk-VI8tDpHQtYlomywuOpw 第一阶段（准备）：并发向所有参与分片写入持久化的意图锁（记录主键位置与过期时间）和待定记录并同步落盘；任一分片发现冲突则立即中止并清理意图锁。
+gO0gSsGUVikmtv9Kh1hAGw 第二阶段（主键原子提交）：向主键所在分片写入已提交状态与提交时间戳并同步落盘。这一步一旦成功，整个分布式事务即宣告原子生效；即便协调节点此时崩溃，后续读到残留意图锁的请求也会自动查询主键状态，推进提交或清理过期锁。
+flAipbxHirv9T7CnEcMLag 第三阶段（从分片生效）：并发将其他参与分片的意图锁转为正式数据版本并清理锁记录。
+HHRkNhrqq56NTJu5SROxyg 完整隔离级别与悲观行锁：
+T0F8OX2eC7Lb9Qy1dDbH1g 原生支持 PostgreSQL 标准的 `READ COMMITTED`（默认，每条语句读取最新已提交快照）、`REPEATABLE READ`（事务级快照隔离）以及分布式 `SERIALIZABLE`（提交时校验读集与谓词纪元，防止写偏斜）。
+VKVWDmepbnMxOey2RRvKcg 同时支持 `SELECT ... FOR UPDATE` 与 `FOR SHARE` 悲观行锁，高竞争热点行更新直接排队加锁，避免乐观重试空转。
+RCCQkJ4hM_eLbgT2Iv4M7g # 无限数据库与无限表
+qtAENDcmEoA37QdUZv_wOA 原生 PostgreSQL 每建一个库或一张表，都要在文件系统上新建目录、多个物理文件并复制系统目录，占用数 MB 磁盘与可观的常驻内存和文件句柄，建到上万个就会拖垮节点。
+RTx2r-ARH7sAhm-n_-7afg 在 AnyDB 中，每个组织、数据库和表只是统一有序键空间里的轻量编号前缀，所有行数据、索引与系统目录都以统一键值编码存放。
+EQBa7kIqYwVw_EG1aBHH0Q 建库和建表不创建物理文件、不分配独立进程或固定内存池：新建一个空组织或空数据库，磁盘上只增加约 1 KB 元数据；新建一张空表，只增加几百字节表结构元数据。
+jT4lRDnW2AoBxzguIoc1Yg 运行期元数据与数据块按需加载、空闲自动淘汰。即便集群中躺着数百万个智能体创建后长期休眠的数据库与表，无请求时内存开销几乎为零，有请求时即刻响应，业务爆量时同一套底层分片机制自动水平扩容。
+U7SUZfnnIpHkWvveCv2Ifw # 远期规划
+PzjqfVRg1u8xtoB1H4PNGw 后续将在同一套底座上扩展 Valkey、MariaDB 与 Oracle 协议支持。
+jjWo-jDjtP8gkmZKeHOK_w 这并非简单把多个数据库塞进同一个进程，而是源于底层的解耦设计：
+J-vi1jivE9QjcCOoQRIO5Q 协议与存储执行解耦：
+VKIdmXpB72nxvMdq8RpFVQ 对象存储、分布式事务键值、索引、全文检索以及通用的 SQL 查询计划与执行器，全部与具体数据库线协议解耦。
+OUwKBxAlueoiKbPF3-xAHw 接入新数据库协议，只需实现对应的网络协议与语法方言适配，直接复用经过验证的存储与执行内核。
+sklc-bwBI8qHvVuzzgSy6w 统一的多租户与键空间隔离：
+sRhKGg5ftQi3zLRS3pvWug 网络监听、组织隔离、权限校验与实时用量计量从设计之初就按引擎类型抽象，不同协议按独立键空间前缀存放数据、互不干扰。
+tTMMW927ldITkM3nao4Bag 未来启用多种数据库协议时，仍只需维护同一套存储集群与运维体系，无需为每种数据库单独部署和备份。
+coOpqWldVJ7Zr_z8z898oA # 无服务器函数运行时层
+NIAC5VbczytVs_nHPIv1gg 集成 Cloudflare 开源引擎 [workerd](https://github.com/cloudflare/workerd) 作为无服务器函数运行时，支持直接运行 JavaScript 与 WebAssembly 代码，让智能体和开发者把业务逻辑直接部署在数据旁边。
+8UHBOszDOnWaMa1hDFhrhw 同进程直连数据库、对象存储与邮件：
+Uq6slvZUTrjn-7x75Z7SwA 函数运行在 AnyDB 同一套服务体系内，通过内置绑定即可直接访问本组织的数据库（只读或读写）、对象存储桶与邮件发送能力。
+6DVNz4HRGYDVmFN9rF_f5w 业务代码无需再拼装外部连接串和一堆第三方接口密钥，也省去了跨外网网关的额外延迟。
+rblH19hKOTgSRxp75__6Kg 同时提供加密密钥管理、标准 `fetch` 请求与出站网络策略控制。
+lsdC4fPKM65K8UZDvwNhLQ 原子发布与事务事件触发：
+vY1j76ilUOETLNTlKzhROg 代码包以版本清单原子发布和切换，部署时自动同步关联的定时任务配置。
+Q7_5Ca3zO_zPDYy263OHdA 内置基于数据库事务发件箱的事件触发机制：业务写库的同时在同一事务内登记触发事件，确保数据提交与函数触发严格一致，投递失败按指数退避自动重试。
+P6MaNO_Sri0xDkIOfY0KwQ 多租户隔离与资源护栏：
+XZnOsY_qGZw2Z00pjQTr_A 依托 V8 隔离沙箱运行，按核控制并发实例数，并对单实例内存（默认 64 MB）与单次执行超时（默认 30 秒）设限，防止异常脚本拖垮节点。
+_kiBEDUzMrxNYEQmHB5iGw # 定时任务层
+Or5zzzyHpg53r-6nLEkhYg 建在分布式键值底座之上的统一调度层，一份引擎同时覆盖数据库周期任务与无服务器函数定时唤醒，无需再单独部署外部调度系统。
+Bb7IVZ7Ztl2PG9NywBGb3g 兼容 `pg_cron` 与跨服务调度：
+DOYfWQO7BxdQk7WT04QMJg 数据库内原生兼容 `pg_cron` 1.6，用标准 SQL 即可管理周期任务与一次性定时任务，并可查询执行历史。
+7d6QE2rPnOFKOE5HsbM11A 同一套调度引擎还能按计划直接触发无服务器函数或事件流，适合定期清理数据、定时汇总报表以及智能体定时唤醒。
+ZpzjiEjYaE2LEAH5O-4wig 分布式防重跑与故障自愈：
+eaKH6ybFMiKatvM9E0mc7Q 调度状态持久化在分布式键值分片中，结合分片纪元栅栏与任务租约（默认 30 秒）认领执行。
+ngCf6lkKXDHIeKMpra6P0g 每个到期任务在同一时间点只由合法主节点认领一次；如果执行节点中途宕机，租约过期后由其他节点自动接管，既不漏跑也不重复执行。
+PDcOhLZxRmF58f8oFcQoDA 事件驱动唤醒与并发控制：
+hces5C-T8v7dJbWgWstRYQ 调度循环按最早到期时间精确休眠唤醒，新任务写入或分片切换时立即响应，避免高频空轮询消耗 CPU；同时限制单机最大并发数，防止集中触发打垮下游。
+7kNFnXx5WRxC0Cq5Qs0-wA # 邮件、证书与域名解析
+oXA5ilucHI3TC6qeLVKwpw 面向「一句话上线完整网站」场景，按需启用即可补齐网站后端常用的网络与通信基础设施，共享同一套存储与多租户权限体系：
+wETU9tbUMAmTuC4wSGCYuw 邮件服务：按需启用入站收信与出站发信能力，并支持与无服务器函数联动处理邮件。
+j_-e4wSF8yzQRZmdE4b6cQ 证书自动化申请：集中校验、存储并下发域名 TLS 证书，简化多域名 HTTPS 运维。
+EkkngG7fmUR3WuEC1jHiTA 权威域名解析：内置 UDP/TCP 权威域名解析服务，配合数据库与对象存储一站完成站点托管。
+njnme5Yq-BMBYbQkQsTiSQ # 多租户治理层
+bLPkQ_IxVhgOfAj1ypD_0w 统一的多租户机制贯穿所有协议，让海量组织安全共享同一套集群。
+3BNe7odHP0lFR52VedQ2Dw 轻量隔离：
+7X8OgBWeEPACWGMTcH8Vjg 按组织与数据库隔离数据空间和权限，空闲组织几乎不占常驻线程与内存。
+s6AuiXZYsfTWQ5MYy3VJVQ 超时与配额：
+4b-oGTUjXFqQDYBCx-E_Jg 支持组织、数据库、角色与会话四级超时限制，统一约束 PostgreSQL 与 S3 的资源配额。
+xxpxA0Z1ZBZ7tGaZad63VQ 实时计量：
+XhXYD5cpaq7W4tNTgWTakQ 按组织持续统计计算、读写与存储用量，方便直接对接计费与成本分摊。
+yTm8VnkOY9VAolxuTAtwQQ # 各层如何整合
+1mXIBrr21ssczzt3qkEwMg 分层不意味着多套微服务来回转发。AnyDB 通过两套机制把所有能力整合成一个整体。
+IdnbyM9BiSt7yt-gScdCnA 同进程直连与跨节点透明切换：
+fiPcxcE1DnEHqTDbGPUpyg 单机部署时，各层在同一个进程内直接调用，没有网络序列化开销。
+4ZZ8t6l-ksE9OKdpfjFkIw 拆成多台机器后，同一套接口自动切换为节点间 QUIC 网络调用（内网默认免加密 + CRC32C 校验降开销，跨公网启用双向 TLS 加密认证），上层逻辑不变。
+FsWl7T5EHMTE0LiNFMMm5g 按需裁剪与目录式角色编排：
+gNaK1CZhV7SO2xXEW11ORQ 服务端支持编译期按需裁剪模块，运行时只需在配置目录放入对应的 `.nt` 文件即可决定本机角色。
+ZqtCuAlK-Utn_-3wJwKkXA 同一份镜像，既可以启动全能单节点，也可以拆分为纯存储节点、共识见证节点、后台合并节点或无状态协议网关。
+NSyzpLMs7Ih4qy57wzIgTg # 架构优势
+9HAr07FFgIDCdO25DT2ALA # 高密度微库与极低闲置开销
+lvez2dqBvi77n0pETOKGnw 单核极低底噪：
+Eq9J75AKGXQiAlS7ZZTrkQ 底层基于自研每核单线程运行时 [hio](https://atomgit.com/anydb/hio)，单核常驻内存低于 64 KB，核内无锁调度。
+maQ6SrenftGTOPvlfqlApg 在 11 台跨平台真机、103 项基准场景对比中，相对主流 Rust 异步运行时平均提速 ×1.4。
+IpPHjDdv6htGU_3JOuLZhA 海量空闲连接几乎不占内存：
+X0LRxxCn1vVbmkrOvHTaiA Linux 上实测 20,000 条空闲 TCP 连接仅占 311.2 KiB 堆内存，折合每条连接 15 字节（见 [hio_bench_mem](https://atomgit.com/anydb/hio/tree/main/bench/mem)）。
+3Um6iMip8rRh0QYbBvvzGQ 长期空闲的会话会自动脱水休眠，并把空闲物理内存归还操作系统。
+0QTVKF9cOYWeNdztKuYPeA 空闲微库零常驻进程：
+uqn2G5hKYlK66qjm_ccbpw 组织与数据库在统一键空间内轻量隔离，不为空闲库分配独立进程或固定内存池，单机即可承载海量休眠库。
+VtELTQ8qEuKopDX6kW4v8A # 存储成本大幅下降
+c9Zm3zbCrAUbhg-R-RiFIA 纠删码叠加透明压缩：
+EfjogePkYJ_h5v-02Cy8NA 纠删码先比传统三副本省下 50% 至 58% 以上硬盘空间，再叠加 `mzstd` 与 LZ4 分层透明压缩，结构化与文本类数据的实际硬盘占用可降至传统未压缩三副本的四分之一到八分之一。
+fTuACKuJ1OFJ4bRtFmKrMQ 免去外部对象存储账单：
+fOxEBtKEHigoyoKoAL3MNQ 数据直接落在自有硬盘上，省去外购云对象存储的请求费与出网流量费。
+tsKFImhZ3pc76TWdpZUxiA # 突破单库上限，平滑水平扩容
+zrIDrhl153tonklyblTk7w 起步极轻，爆量不迁库：
+Gl_sv_K4lMNpM4YvUv3zPw 不同于单库受限于 10 GB 与单点写入的方案，AnyDB 底层天然基于分布式分片存储。
+RYunxFALF2E-ewCzuCe2Kw 随手创建的微库在流量暴涨时自动跨分片、跨节点扩展，无需停机拆分或跨引擎迁移。
+7f7niPRlcVwobcC5fQZ8Ag 后台合并与在线查询解耦：
+1knUWxMmLqFdh0VOACzW_w 重磁盘的数据合并与回收可剥离到独立低成本机器运行，保障高并发下的查询延迟稳定。
+31cW9T8WejEOTf5KtHUq1A # 一套底座覆盖全栈，降低运维成本
+XMKGw-AmVCn1TP1m6KdL7w 告别多套外部服务拼装：
+bX5bGsv2KSYaWCP52hk8Mg 一份镜像统一承载数据库（含向量与全文检索）、S3 对象存储，以及按需启用的域名解析、证书自动化申请、邮件、定时任务与无服务器函数运行时。
+0UIkWw8G_WOApmJ9N1eXpQ 不再需要在十几个外部云服务间反复配置密钥，围绕单个组织即可统一授权、限额与一键回收。
+goEfXbJqaE_p5qOhV5_PUw 原生保护与按量计量：
+135lvfJc5dEd3f64XJi9Iw 四级超时控制、资源配额与实时用量计量覆盖全协议，既能拦住失控任务，也方便直接按实际消耗计费。
+xoJjPklBW0zXVN0VoALYYg # 单机开发教程
+FvpJEMzH1V6w9ZwcLOt8Lw 官方镜像发布在 [Docker Hub](https://hub.docker.com/r/anydb/anydb)（`anydb/anydb`），提供 Linux AMD64 与 ARM64 双架构，基于非特权 `distroless` 构建。
+Qs9SMcX_e3UAEb19qG6e1A 镜像内置服务端 `anydbd`、客户端 `anydb` 与默认单节点配置，启动即启用对象存储、PostgreSQL、S3 网关与管理监控接口。
+hUreR0BZ1UtjhbvKBlKRJw # 一条命令启动
+2p8-wQIxZdmRO6VfK60DTw 拉取镜像并启动带持久卷的单节点实例，将口令替换为你的密码：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+NaUGvykbXszuUhdm8RqUnA 默认暴露的本地端口如下：
+q9_Mxg63V48JFYlVim5pIA `127.0.0.1:5432`：PostgreSQL 协议入口，默认用户名与库名均为 `anydb`。
+siNmxqxLYwm2cMiUeve4NQ `127.0.0.1:9000`：S3 对象存储入口，默认开启 SigV4 签名校验。
+BCAqL0QZFgMqJXJrQyrj6Q `127.0.0.1:9187`：运维管理入口，提供 `/livez` 存活探测、`/healthz` 就绪探测与 `/metrics` 监控指标。
+_gaQR3eCqSE0FF2nZvyLEA 若希望将数据直接挂到宿主机目录，建议传入与当前用户一致的 `--user` 以避免非特权容器（默认 UID `65532`）写权限不足：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+hU4nfXz4lfLppuTOppWSjg mkdir -p ./anydb-data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+uohtDNIyByrG8RvyeLoORg -v "$PWD/anydb-data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+U7bXfQnqnTSopSTmJ9veMg # 检查节点健康状态
+DU6dNAx8Peqe0gov1X9vPg 确认节点就绪并查看指标输出：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+2IBRdff5kjQkPdKST-SIIA curl -i http://127.0.0.1:9187/healthz
+NMy7JCr4qmPgg6jSSLkU6g curl -s http://127.0.0.1:9187/metrics | head -n 20
+j9puHgaNvpb1sY_XsgqlVw ```
+P0sH5M9THYRRnGzD6cf6KQ 也可以直接运行镜像内置的诊断命令检测 PostgreSQL 协议栈：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+lR8-mZ9wfdOtfWDT5A6SSQ docker exec anydb /usr/local/bin/anydb --host 127.0.0.1 --port 5432 doctor --engine pg
+j9puHgaNvpb1sY_XsgqlVw ```
+svQOtBnRrrXudiopj6PsOA # 连接数据库并验证持久化
+H2r7IySnAPDS26cnasgjww 镜像自带客户端 `anydb`，即使宿主机没有安装 `psql` 也可以直接建表查询：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+E2IHHJVcYl2ycAmde41GRQ docker exec -it -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+yiNAonAqiXk0u2lZGCZ_SQ shell -c "CREATE TABLE note (id int PRIMARY KEY, body text); INSERT INTO note VALUES (1, 'hello anydb'); SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+G4GUwBQ_jkNLUqbimv6CuA 本机装有 `psql` 或任意语言 PostgreSQL 驱动时，直接按标准方式连接：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jsMIOthdAhLrpWqu8xrkYg PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+j9puHgaNvpb1sY_XsgqlVw ```
+c4JB4nUhZCKgIK6sxvE7Rg 重启容器，确认数据已持久化到下层对象段存储中：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+efzEUesuQ19csnKzLOQmsw docker restart anydb
+lXXSupDcWFOe-1MhBXZdkw PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+n6Yka6RTxWOGb2ZEXv-C0A # 体验多组织管理与 S3 网关
+QdzWiBacQIJKo74QgULnFw 用内置客户端创建组织并查看组织列表：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+kvVtDDcgaFere0C072XD5Q org create acme --if-not-exists
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+3S8GTVlbBsWIWnXzJogeGw org list
+j9puHgaNvpb1sY_XsgqlVw ```
+EUJgavspV_zPmr0nFQASIg 检测同节点 S3 网关端口。匿名访问根路径会按 S3 规范返回 `403 AccessDenied`，说明鉴权链路已生效：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+qPWZkOAnlvVqEogosZp4Ag curl -i http://127.0.0.1:9000/
+j9puHgaNvpb1sY_XsgqlVw ```
+RwuKnQll91_c0tdYZSckvQ 为组织签发访问密钥后，即可将任意兼容 S3 的 SDK 或命令行工具端点指向 `http://127.0.0.1:9000`，在同一实例内读写对象。
+3y1CS4jl679iGRUbYwlv6A # 使用 Compose 编排本地开发环境
+A3Rofs8FAxVstb26U3iiaQ 本地长期开发推荐使用 `compose.yaml` 管理口令、数据卷与健康检查：
+VwjH1P1a_gdCBlNSRMOrPg ```yaml
+-dEJppiYPLC_Kw0a8SEEQw services:
+Rtv66dqWPi4c1VAy0RvCfA anydb:
+ekfHb3hr6Sh-c2tMcnXkEg image: anydb/anydb:latest
+bEZNOL77vS-5UaN-v4fuvA restart: unless-stopped
+oiYFAKCZjBj_VNpx_zLbuA environment:
+DsqJ9yFpW_gbQtDbMYhoPQ ANYDB_POSTGRESQL_PASSWORD: change-me-now
+VpzJIprm4D7EcUX2lYsZIQ ports:
+hzwB70TWy961C03w-qZvWQ volumes:
+bu9sByKy7Sn20LIFFY-0nw - anydb_data:/var/lib/anydb
+sjpIVA7jFVTiqPD267i5wQ healthcheck:
+tHI9wR62MOojVF3fhBCJrQ test: ["CMD", "/usr/local/bin/anydb", "--host", "127.0.0.1", "--port", "5432", "doctor", "--engine", "pg"]
+ThGUGsSiWHgsrZXXnK0lKA interval: 3s
+U8VY8OVA2NBePwnmwj1OFQ timeout: 5s
+QdhCOZGadYyxaxBcMoPV6A retries: 40
+hzwB70TWy961C03w-qZvWQ volumes:
+VxTifaelnRUS3wJ3eIpTRw anydb_data:
+j9puHgaNvpb1sY_XsgqlVw ```
+sukvkDW82w3W7dExeWAUYQ 启动并等待健康检查通过：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+eM1af6Z0DSkY60O165gRTA docker compose up -d --wait
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+j9puHgaNvpb1sY_XsgqlVw ```
+V2QYr7isEUToMf2UpqKSiQ 如需带有免密网页控制台（pgAdmin 4、DbGate 等）或原生 PostgreSQL 对照环境的一键编排，可直接使用独立的 [容器部署仓库](https://github.com/anydb-run/docker)（国内镜像：[AtomGit](https://atomgit.com/anydb/docker)）：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+eBNZm34y6hPuAsHyNyh4Xg ./up.js anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+ZZXFbjlXZPvauuZubjiZDQ # 集群部署教程
+7VKkF73k-uHdJB1cAe9VVw 从单机迈向集群，不需要更换镜像或引入外部协调组件。
+TCAw6uLekW_JyXuhalAqRw 只需为每台主机准备一份 [NestedText](https://nestedtext.org/) 配置目录并挂载到 `/etc/anydb`，即可拉起三节点高可用集群，或进一步拆分为存算分离架构。
+qk-L0d_v47y1dPGymYoYzA # 端口与网络规划
+k7j0pgKk9AmQqf5zPW7n9A 除对外端口（`5432`、`9000`、`9187`）外，节点间 QUIC 通信会占用自 `peer_listen` 起的连续三个 UDP 端口（默认 `9200` 至 `9202`）。
+7QEKtATgDmR6cBT1PkfvLA 部署前请在集群内网防火墙放通这组 UDP 端口。
+0OxkbqrCHNbjYpewybEQYw # 场景一：三节点对称高可用集群
+15VXgn6Yu_wYb4-WiZkWuA 假设三台内网主机分别为 `10.0.0.1`（节点 1）、`10.0.0.2`（节点 2）、`10.0.0.3`（节点 3），共同组成三副本见证共识与 `2+1` 纠删码对象池，容忍单节点宕机不丢数据、不断服务。
+tbPE3czTaMW9o9Z3-AdLpw 在节点 1 上创建配置目录 `./conf`，写入以下四个文件：
+tuhVCq7BX_eDSfTS2JcYtg `./conf/node.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+P9_CSEkaX_GMX94mFTrV6w node_id: 1
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3aG2LtRPyiU8iNdYw7_tVw data_dir: /var/lib/anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+RbNDKC7ug8ys1r5VzSY__w peer_listen: 10.0.0.1:9200
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+fhZUf49rF0mkoEiSiuSU1A shard_count: 16
+6JO3dhEc1UvMp4m0RsGAhg consensus_peer_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+2vmzmat7cOs8YclLo8346A `./conf/obj.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+-cZrsB8pSC24DqiJcWGrPw pool_li:
+PwqJFXVJ_JHDQmpvtmnvcQ - name: default
+urM_CnifsgeuqH0QjaJtIQ ec: 2+1
+2IRZzcgbxNOmozpn9Keudg stripe_byte: 65536
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+eBSIKGjZ-SXttsWv4YwzlQ `./conf/pg.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+j9puHgaNvpb1sY_XsgqlVw ```
+bc1bYWeDXS5tzd6vPH0L1Q `./conf/s3.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+qrAq45YFc_uCh5fuqrbFiA listen: 0.0.0.0:9000
+j9puHgaNvpb1sY_XsgqlVw ```
+JL7TX45IrJHSeoY4ATJpTw 在节点 2 与节点 3 上使用相同目录，仅将 `node.nt` 中的 `node_id` 与 `peer_listen` 分别改为 `2` / `10.0.0.2:9200` 和 `3` / `10.0.0.3:9200`。
+c0E54d3B7puTjCMfkz5Wbw 三台主机分别挂载本地配置与数据目录，以宿主机网络模式启动容器：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jHy1Txh09EEhRsy1BoGKLw mkdir -p ./data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+eRvRfj985M3rIGIPS0mC2w --restart unless-stopped \
+mK5n1mhspUKeObAiqHhWYw --network host \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+ZbB7mI9MKn47V-C2TrvTxQ -e ANYDB_POSTGRESQL_PASSWORD=your-cluster-password \
+J5nH8HuVhO7TwAnBEWtKxg -e ANYDB_ADMIN_TOKEN=your-admin-token \
+1wxN40Wr8PSTngud5XZUSA -v "$PWD/conf:/etc/anydb:ro" \
+ZIS_iFhYH52o4gG_pbdQfg -v "$PWD/data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+EXbh8PnTt2GvBUDrP9C8iA 三台节点全部启动后，验证节点就绪状态与见证共识成员：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+T2jY0iK2O6cyGRA1Ap3W4A curl -i http://10.0.0.1:9187/healthz
+I1uhdkO3tzunGPsVNmfx8w curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/witness/status
+ML5RafTj0ZBCmOm6dux26g curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/cluster/members
+j9puHgaNvpb1sY_XsgqlVw ```
+2tDMhqyUHeO4lq-A-WPXYg 此时向任意节点的 `5432` 或 `9000` 端口写入数据，都会经由分片路由与对象层自动完成跨节点持久化；业务侧在前端挂接常规四层负载均衡器即可对外提供统一入口。
+g2ZY_XsNV7Q1WbQphzsgKw # 场景二：按角色拆分为存算分离集群
+2QV-ajMswJoEU2QHYT5SoQ 当业务吞吐继续增长时，可以把有状态存储与无状态计算入口拆开部署，各层独立扩缩。
+xCwmCa5ysatKv-HXqNPp5A 独立无状态协议网关（例如节点 4 `10.0.0.4`）：
+j55H8sGfk5S8s6oSw4UqBQ 在 `node.nt` 中关闭本地存储与共识，只保留指向后端集群的路由列表，并在配置目录中仅放置 `pg.nt` 或 `s3.nt`。
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+gej3jNolXl_Jqrw3boIrrg node_id: 4
+O35D4EE_VsR2Q7OhI2zWug worker_core_cnt: 8
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+gdlEJNa3eLvXo7F-XL7v7A peer_listen: 10.0.0.4:9200
+pxjVlW0uhZq_MbGQvyoPww kv_enabled: false
+herZdfVuSMaGSDiD_5Mnuw consensus_enabled: false
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+T9JpRppaZ9YW0Pk0JXcJXQ seed_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+X3xpU8b6YaQwSP1MdvLliw 独立异步压实节点：
+DnZ2INk1YXYXKcDDNEoruA 在低成本机器上配置 `compact.nt`，运行 `anydbd --roles compact` 或独立守护进程 `anydb-compactd`。
+-oopTfKh8NnRgKkGt8859A 将 LSM 合并与垃圾回收移出在线查询节点。
+FUz6GATRZ3FlZjabI_2fPA 跨机房双向 TLS 加固：
+MHB5JZPjyDnjTctzPZ9nTw 节点跨公网通信时，必须在 `node.nt` 的 `tls` 段配置完整的 `peer_ca_cert`、`peer_cert` 与 `peer_key`，启用节点间 QUIC 双向认证与加密。
+mvbWvUw3M75RDbhrtNofEg Linux 裸 NVMe 直写：
+vigi9TMTRjXjzK0v2UyfLQ 生产存储节点可在 `obj.nt` 的 `nvme_li` 中声明裸块设备路径。
+QTn9w3-Rd-v-sifHHG49Ow 首次初始化空白裸盘，须通过 `--roles obj --init-raw-cluster <32位十六进制集群标识> --init-raw-device <主设备号:次设备号:字节数>` 显式核准设备身份，避免误写系统盘。
+l_Fd1nLb_mk8ZMXbEt2uxg # 配置项速查
+k6LCWTPP3MzcOKG-a4kWcA `node.nt` 常用字段说明：
+_4ztn2jUKQcne1o1NhVCYA `node_id`：集群内唯一的节点编号。
+MSI1AFOOpVR5YgW19WiDhA `worker_core_cnt`：工作核心数，系统会为每个工作核绑定独立事件循环，并额外保留基础设施核心处理后台回收与变更流。
+VDz876QZGCtPm6BtYS_Guw `pin_cpu_li`：可选的 CPU 核心绑定列表（如 `1,2,3,4`），用于生产环境核间隔离。
+u1QtASpmuthkuziVuxqokQ `keyspace_prefix`：各引擎共享的键空间逻辑前缀。
+duq3eTkyH9wcNp4hGohRbQ `data_dir`：本地对象段与目录元数据落盘路径。
+-Ifdp3z4H14S7PK4cqpI1A `admin_listen`：健康检查、监控指标与管理接口监听地址。
+qP40opCLI1cvC3yEn70oYQ `peer_listen`：节点间 QUIC 内部通道监听地址。
+-SVyNUwNLh6QVzaEwF4B_Q `consensus`：集群标识 `cluster_id`、共识成员 `consensus_peer_li`、种子地址 `seed_li`、见证列表 `witness_li` 与初始分片数 `shard_count`。
+KA3vF5cM4oK99Vvbodcp5Q `tls`：客户端与节点间传输安全配置，包含 `mode`（`disabled`、`allow`、`require`）、`cert`、`key` 以及节点间双向认证的 `peer_ca_cert`、`peer_cert`、`peer_key`。
+D7DHw05YD-cQANitBMhIUg 可选角色文件：同目录内可按需增减 `obj.nt`、`pg.nt`、`s3.nt`、`compact.nt`、`cron.nt`、`worker.nt`、`dns.nt` 与 `mail.nt`。
+NFo5S4KP58yWp4-yBVrgdw # 从源码构建
+4eJjWfmYl52oOVcrM-jugg 如需按角色裁剪二进制体积或参与内核开发，可在主仓库根目录初始化并编译：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+Uu622q83wAsfj2havvix-w 按角色组合独立构建示例：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # 仅构建存储底座（对象、键值、共识与压实）
+mWsUYOlftdPT5Bx0GO-VQQ cargo build --manifest-path app/Cargo.toml --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # 仅构建 PostgreSQL 与 S3 网关
+qV45jZP8YCtuMXI5QE55yw cargo build --manifest-path app/Cargo.toml --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+cI5xPO3CfZIrZx1Knb_WWA 单仓工作区校验、按模块运行测试与离线构建说明，见 [单仓构建与测试](https://atomgit.com/anydb/anydb/blob/main/BUILD.md)。
+OuctlOVSMa_6mbQfUBCIQw # 相关仓库与延伸阅读
+imIK1z8X2k4Cx3JuLCp7Rg [Docker Hub 官方镜像](https://hub.docker.com/r/anydb/anydb)：Linux AMD64 与 ARM64 双架构预构建镜像。
+KFGnndlDl_9pY1qw037jgQ [容器编排与一键开发环境](https://github.com/anydb-run/docker)：单机与双库开发编排、原生 PostgreSQL 对照环境与网页控制台。
+pSXzT2j04eUeZ3vIUuFv6g [兼容性测试套件](https://atomgit.com/anydb/compat)：面向真实驱动与开源应用的端到端兼容验证。
+v8-FM91es_uqaD-G7kn2IA [性能评测工作区](https://atomgit.com/anydb/bench)：YCSB、TPC-H 与对象存储混合负载基准测试。
+@README.md/vi/zG72uCFjXSj9frKBGoXq-A
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Bấm để dùng thử cơ sở dữ liệu phân tán AnyDB" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ Trong kỷ nguyên trí tuệ nhân tạo, người sử dụng chính của cơ sở dữ liệu đang chuyển từ con người sang các agent.
+taQ3AzsnCiWmJCocXqV06A Một cuộc hội thoại, một tác vụ, một lần sinh ứng dụng – cơ sở dữ liệu được tạo ra mọi lúc mọi nơi, tăng trưởng không ngừng.
+oH_OkWKbmp208v1FLTscyg Mô hình cơ sở dữ liệu vô hạn này đã xuyên thủng thẳng vào kiến trúc cơ sở dữ liệu truyền thống:
+QDI5rwsoQAzYS5g-jjWK9w Hàng loạt micro-DB không chịu nổi:
+M-JG9I6JrGHdo8WYKZ1M8w Cơ sở dữ liệu truyền thống cấp phát tiến trình, bộ nhớ chia sẻ và pool kết nối theo từng instance; dù chạy rỗng vẫn chiếm lượng lớn RAM.
+AvKkP3da4Gqk_y7GC-_aAQ Trước vô số micro-DB có thể tạo bất cứ lúc nào và ngủ đông dài hạn, cả phần cứng lẫn hóa đơn đều không thể cân đối được.
+dDkOdUjsMqrGEw2e4mrIoQ Độ phức tạp vận hành cao:
+X6IUlHQJSWEu4rCeXN4enQ Chi phí phát triển càng giảm, việc "nói một câu là có một website" trở thành điều bình thường.
+gZ8OqJ22WKhwBsORdvnB7g Xây dựng môi trường, cấu hình khóa cho agent đang trở thành chi phí vận hành mới.
+8mbt42ooWxWM0z-s6SjzNg Cơ sở dữ liệu, lưu trữ đối tượng, tên miền, chứng chỉ, email và tác vụ định kỳ, vân vân.
+mgwEB-i60zHz1XmO0oj_xQ Nhiều dịch vụ vận hành riêng lẻ, chi phí bảo trì cao.
+lktzlZhkp5MIJ0crXP4Bkg Khả năng mở rộng bị giới hạn:
+KoarZrpNzRkf_LWd0dk1Aw Các giải pháp tiêu biểu như [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) được xây dựng trên SQLite và lưu trữ đối tượng; tuy khởi đầu nhẹ, nhưng dung lượng tối đa mỗi DB chỉ 10 GB và ghi bị giới hạn ở chế độ đơn điểm tuần tự.
+c6IAxCc9hTJYJWKePVXa4g Chỉ cần một ứng dụng tạo ngẫu nhiên nào đó đột ngột tăng lưu lượng và dữ liệu, rất nhanh sẽ chạm trần kiến trúc về dung lượng và thông lượng.
+LceGlNBX52xYouGo46s79w Thời đại mới cần kiến trúc mới.
+-PYfCCNlO4fGiDsggz30JQ AnyDB ra đời vì điều đó, được xây dựng từ đầu bằng Rust.
+qU3Y1yUnbjqCMcstGKHl-w # Kiến trúc kỹ thuật
+t-SswxowhIRmVl3SNG-A5g AnyDB = Lưu trữ đối tượng + Cơ sở dữ liệu + Runtime hàm serverless + Tác vụ định kỳ + Máy chủ email + Cấp chứng chỉ tự động + Phân giải tên miền + …
+NapekvnFKKh8HVpvRL_8AA # Lớp lưu trữ đối tượng
+BQcohqlZ4F_3MYJKqxD0xw Lớp lưu trữ đối tượng là nền tảng bền vững của toàn bộ hệ thống, áp dụng thiết kế node ngang hàng, thiết lập đồng thuận mà không cần dịch vụ bên ngoài, lưu trữ dữ liệu dựa trên mã sửa lỗi và nén trong suốt phân tầng, hỗ trợ mở rộng nóng online không gián đoạn。
+mgzaXTeaa94zMVVQTX5iaQ # Tương thích giao thức S3
+bNO15y8cvnUe3UcxJLZxBg Giao diện chuẩn dùng ngay:
+VkaFw5Mai8M8X0wk4wLxCQ Tương thích native giao thức S3 ở lớp ngoại vi, hỗ trợ xác thực chữ ký, upload phân đoạn, quản lý phiên bản, mã hóa phía server, chính sách truy cập, cấu hình CORS và tự động dọn theo vòng đời.
+rll4t5BdTN1-sPPZtcg84w Các client S3 và công cụ hiện có ở mọi ngôn ngữ có thể kết nối trực tiếp mà không cần chỉnh sửa.
+5QwbnsGDQGMPaJBs67Lcxw Tối ưu thống nhất đối tượng lớn – nhỏ:
+8oC4o6wFRyxY5qdnfTSzIw Đối tượng nhỏ được tự động đóng gói gộp trước khi ghi, tránh hàng loạt file nhỏ làm vỡ index; đối tượng lớn dùng đọc/ghi dạng stream, không cache toàn bộ file trong bộ nhớ。
+p4Du2h3Pow7Ipro2Wsmdqg Metadata bucket và đối tượng tái sử dụng lớp key-value phân tán; khối dữ liệu thực ghi trực tiếp xuống lớp lưu trữ đối tượng.
+JdXZ8P9WBlqlXPDRLiT67A # Lưu trữ mã sửa lỗi (Erasure Coding)
+hv8_2SUbjAqtOtts__tkfA Cấu hình linh hoạt theo quy mô cluster:
+Y_PysrbG5B2P4I60otKjsg Mã sửa lỗi chia một phần dữ liệu thành `K` khối dữ liệu, tính thêm `M` khối kiểm tra, tổng cộng `K+M` phân mảnh, phân tán trên các node hoặc ổ đĩa khác nhau.
+bmnVWNDMkSODPLXzaa3T0w Dù hỏng khối dữ liệu hay khối kiểm tra, chỉ cần đồng thời hỏng không quá `M` phân mảnh, bất kỳ `K` phân mảnh còn lại đều có thể phục hồi toàn bộ dữ liệu gốc。
+E2mH3ofRNywCF0a-PSoQgw Ví dụ `2+1` tổng 3 phần, hỏng bất kỳ 1 phần thì 2 phần còn lại đủ phục hồi; `4+2` tổng 6 phần, đồng thời hỏng bất kỳ 2 phần vẫn phục hồi toàn bộ.
+8o1dwC5I9vWpmHKHlBV_iQ Máy đơn mặc định ghi trực tiếp (`1+0`), không có dư thừa nào.
+gYfBsDHJGprgGiGFhvaciw Càng nhiều node cluster, các khối kiểm tra càng được phân bổ cho nhiều khối dữ liệu hơn, chi phí lưu trữ hiệu dụng trên đơn vị càng thấp.
+YtreAY3i3AzRp74a-r_9Jg Cluster nhỏ 3 node dùng `2+1`, chỉ cần 1,5 lần dung lượng, tiết kiệm 50% đĩa so với ba bản sao; từ 6 đĩa trở lên dùng `4+2`, cùng 1,5 lần dung lượng mà chịu được 2 đĩa hỏng đồng thời; cluster lớn từ 10 đĩa trở lên dùng `8+2` hoặc `16+4`, chỉ cần 1,25 lần dung lượng, tiết kiệm hơn 58% đĩa so với ba bản sao.
+JJBo1VAksbfjl7U8JmTLpg Bỏ qua đĩa chậm và đọc song song:
+1k64zfP37cmZLccYt4Dk3Q Hệ thống theo dõi thời gian thực tình trạng sức khỏe từng ổ đĩa, tự động bỏ qua đĩa chậm hoặc đĩa lỗi.
+jYD_BRgSlzCxuZESHHvKuw Khi đọc, nhiều đĩa kéo dữ liệu song song; hễ gom đủ `K` phân mảnh là ghép lại dữ liệu hoàn chỉnh ngay lập tức, không bị một đĩa chậm làm trễ toàn bộ.
+nEWtFifv7n2iqKT2wpCAqA Tự chữa lành nền và tự nhường đường:
+xkNndfGyzIU6t3ZDiuhBrQ Nền định kỳ quét và sửa chữa các phân mảnh dữ liệu bị hỏng hoặc thiếu.
+Vi42a2Cm_L4f81cCUZr6eg Khi phát hiện đọc/ghi online bận, tác vụ tự chữa tự động giảm tốc để nhường, không tranh băng thông nghiệp vụ.
+zmfiW8cqjZJQlVpsNOArgw # Nén trong suốt phân tầng
+B6SlQlxtSk2FrZQQav6R5A Nén phân cấp nóng – lạnh:
+Pgv9WYBLU5MdpsOqyEEB6A Lớp dưới tích hợp `mzstd` (Zstandard) viết thuần Rust và LZ4。
+wLyytZL1i9rRH6J_OA7TNw Dữ liệu nóng dùng nén siêu tốc giữ latency thấp; dữ liệu ấm – lạnh dùng `mzstd` tỷ lệ nén cao và hỗ trợ từ điển chung; với dữ liệu phổ biến như ghi CSDL, JSON, log và văn bản, thường tiết kiệm thêm 50% đến 75% dung lượng.
+6k8Tw9xYMuB5IDRwMGLUMg Tự động bỏ qua dữ liệu không nén được:
+QX_zy46KiPyWQ6gFbAgS7g Tự động nhận dạng các định dạng đã nén như JPEG, PNG, WebP, MP4, GZIP cùng dữ liệu mã hóa entropy cao; không nén được thì ghi nguyên dạng xuống đĩa, không lãng phí CPU; lợi ích nén quá nhỏ cũng tự động lưu bản gốc.
+-_6YWH4w8qkSnKAId-EGTQ Chiết khấu chồng lớp:
+qlg6jBLUKjX9wjWW5yzZIA Erasure coding kết hợp nén trong suốt, so với phương án ba bản sao không nén truyền thống, dung lượng đĩa cho văn bản và dữ liệu cấu trúc thông dụng thường giảm còn một phần tư đến một phần tám.
+VE6Sx9xCopMhkqeb65IAbQ # Mở rộng nóng online và decommission tinh tế
+zK9-vgje5-pzBvCbiCl7ag Nâng cấp online pool mới (ví dụ từ `2+1` lên `8+2`):
+Lk28FM0xB7MGviOJ4HamSw `K+M` của pool lưu trữ hiện có được khóa trên đĩa; mở rộng không cần xóa đĩa cũ và tính lại dữ liệu.
+mPXZtJCvpMnH3LsDSViqXQ Sau khi mở rộng từ quy mô nhỏ, chỉ cần đưa máy mới vào pool theo tỷ lệ rộng hơn tiết kiệm hơn (ví dụ `8+2`); hệ thống pre-check toàn bộ node mới online, số đĩa khớp và địa chỉ không xung đột rồi đi live atomic, quá trình không gián đoạn.
+8pU2QCcSHObD2VlPfA9ANw Mỗi node nền liên tục giám sát thay đổi topology cluster; khi thêm/bớt node hoặc đổi địa chỉ, kết nối tự động hot-refresh, không cần restart dịch vụ。
+uzFub-BAFclAg5lbUfFR5Q Dẫn lưu lượng dữ liệu mới theo trọng số:
+sZ9-9GjYfFLGTt2JTT4Yvg Mỗi pool có thể điều chỉnh trọng số ghi độc lập. Sau khi pool mới online, tăng trọng số lên, dữ liệu mới tự động chảy về pool mới tiết kiệm hơn; dữ liệu cũ ở pool gốc vẫn đọc bình thường.
+YNDahK30f6Q5waqmx7sc7g Hạ lưu lượng drain và decommission an toàn pool cũ:
+wHHYzgu8vc0SbgTraRhCmA Khi cần decommission pool `2+1` cũ hoặc loại bỏ máy cũ, đặt trọng số pool cũ về 0 để vào trạng thái drain.
+0e-ndYR8m-vbFWOmg9OwtA Nền sẽ hạ băng thông khi di chuyển dữ liệu cũ sang pool mới, hỗ trợ tiếp tục từ điểm đứt và kiểm tra nội dung; sau khi chuyển index mới xóa dữ liệu cũ; gặp ghi đồng thời tự động tránh, khi di chuyển xong có thể an toàn decommission pool cũ hoặc thu hồi máy cũ.
+Ck3Q1BzHh69_wZmJvQSXVA # Giao thức đồng thuận và định tuyến nhất quán
+dJgJGmzA3RQHfzsf2ef2TA QuePaxa chứng thực đồng thuận:
+YIQlEQBPPw6_O5GeflYlvQ Dựa trên [quepaxa_io](https://atomgit.com/anydb/alg-dist/tree/main/quepaxa_io) tự phát triển để quản lý thành viên cluster, quyền sở hữu shard và chuyển đổi primary/standby, không phụ thuộc cluster metadata riêng.
+y4FpRjO-Yb_9ea4rPLU0GA Trong điều kiện bình thường, một lượt round-trip mạng là xác nhận commit; gặp jitter mạng hoặc node lỗi thì tự động chuyển đổi hội tụ, tránh split-brain.
+xnyaj-G5b9SqWD6h8d2-ww MementoHash định tuyến nhất quán:
+TIiHGQmDojK2i6uqixlzjA Dựa trên [memento_hash](https://atomgit.com/anydb/alg-dist/tree/main/memento_hash) ánh xạ đều shard sang các node, không cần duy trì vòng node ảo cồng kềnh.
+9fRcBIHFDIEY791JmGNpuA Khi thêm hoặc gỡ node, chỉ di chuyển một phần nhỏ dữ liệu bị ảnh hưởng, tránh việc mở rộng gây di cư dữ liệu toàn cluster.
+VtXOIOQixn6Bqlfz2QSC2Q # Thư mục cục bộ và ghi trực tiếp đĩa trần Linux
+WsWvjE4SDbsRhU9FB51duA Phát triển và triển khai nhẹ đọc/ghi trực tiếp thư mục cục bộ, dùng ngay không cần cấu hình.
+Q06KBbzwZasonSbM89kzng Các cụm Linux sản xuất có thể trực tiếp quản lý đĩa trần, bỏ qua hệ thống tệp để giảm chi phí bổ sung.
+y4FI633WC03w_F0hNf5d1w # Tầng cơ sở dữ liệu quan hệ
+W5cbF6nWW-D3Q6Sehj2Ylw Xây dựng trên tầng lưu trữ đối tượng một cơ sở dữ liệu quan hệ phân tán tương thích gốc với PostgreSQL, đồng thời cân bằng khả năng vận hành nhẹ trên một máy với khả năng mở rộng ngang.
+dMaYPhxEDfQ0yd75k10XEA # Tương thích PostgreSQL
+E75BZyDrKyWXwRkPblkj1w Tương thích giao thức và hệ sinh thái gốc:
+Mgdn9iMV31S_oEgKCJCmXg Tương thích trực tiếp với giao thức wire của PostgreSQL, có thể kết nối liền mạch bằng `psql` và các trình điều khiển hiện có của nhiều ngôn ngữ, không cần viết lại mã nghiệp vụ.
+91tXAzhgVhYb_bKkcGa12Q Hỗ trợ giao dịch đầy đủ, tối ưu truy vấn, sửa đổi lược đồ trực tuyến và sao chép logic; ngoài việc chạy như một máy chủ chính độc lập, hệ thống còn có thể đăng ký các luồng sao chép logic PostgreSQL hiện có để sao lưu, phân luồng chỉ đọc hoặc di chuyển suôn sẻ.
+a4U14HwbQgpjmJDYfi1qrg Các tiện ích mở rộng tích hợp sẵn dùng ngay khỏi hộp:
+uPuly9noA4z_PgHYYn4gWw Chúng tôi đã viết lại bằng Rust các tiện ích mở rộng PostgreSQL thông dụng dưới đây, tích hợp trực tiếp vào bộ máy, không cần cài thư viện động bên ngoài, chỉ cần thực thi `CREATE EXTENSION` là kích hoạt được:
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector): Lưu trữ vector và tìm kiếm tương tự, dùng cho bộ nhớ tác tử (agent) và tìm kiếm ngữ nghĩa.
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron): Công việc định thời tích hợp sẵn trong cơ sở dữ liệu, dùng cú pháp Cron tiêu chuẩn để thực thi SQL định kỳ.
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Khớp mờ và tìm kiếm tương tự văn bản dựa trên bộ ba ký tự (trigram).
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Các hàm băm, mã hóa và tóm tắt mật khẩu thông dụng.
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Tạo định danh toàn cầu duy nhất (UUID) theo nhiều định dạng chuẩn.
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html): Kiểu chuỗi không phân biệt hoa thường, thường dùng cho địa chỉ email và tên người dùng.
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html): Loại bỏ dấu phụ từ ký tự đa ngôn ngữ, thuận tiện cho tìm kiếm thống nhất.
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): Tính khoảng cách chỉnh sửa chuỗi và độ gần tương đồng âm vị.
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html): Lưu trữ tập hợp các cặp khóa-giá trị nhẹ trong một cột duy nhất.
+FhFpD6FHkNp1K5-SiDb8fw Ngoài ra, bộ máy hỗ trợ gốc tìm kiếm toàn văn tiếng Trung và đa ngôn ngữ, đồng thời cung cấp lớp tương thích tiện ích mở rộng C, cho phép tải các tiện ích mở rộng PostgreSQL bên ngoài theo nhu cầu.
+Xom61WouHuYEg5A9l4-TCw # Bộ máy khóa-giá trị xây trên lưu trữ đối tượng
+MRWnIBBPI9qAlJZ2oyJQJQ Bộ máy phân tán hướng đến lưu trữ đối tượng (tham khảo [SlateDB](https://github.com/slatedb/slatedb)):
+oI-almlhMq1fQKJ9vz4NMQ Các cơ sở dữ liệu truyền thống ghi trực tiếp bảng và chỉ mục thành một tập các tệp cục bộ, bị giới hạn bởi dung lượng máy đơn và số lượng tài nguyên tệp (file handle).
+hB4mxtYITgowXVxCBEHYoQ AnyDB tham khảo cách tiếp cận của [SlateDB](https://github.com/slatedb/slatedb), xây dựng bộ máy LSM phân tán ngay trên tầng lưu trữ đối tượng: dữ liệu ghi trước tiên được đưa vào nhật ký ghi trước, sau khi đổ đĩa tạo thành các tệp dữ liệu có thứ tự bất biến cùng danh mục phiên bản, tất cả được tích lũy xuống tầng lưu trữ đối tượng.
+gd0jMvlPhFyZiPi4g9WrBQ So với cơ sở dữ liệu phân tán ba bản sao truyền thống (dữ liệu lưu ba bản, mỗi bản tự hợp nhất riêng), việc ghi trực tiếp xuống tầng lưu trữ đối tượng tự kế thừa lợi thế của mã hóa xóa (erasure coding) và nén trong suốt, tiết kiệm hơn một nửa dung lượng ổ đĩa, đồng thời loại bỏ sự lãng phí ghi và công suất tính toán do hợp nhất đa bản gây ra.
+yZtIsmRgm7rz5uFuT84K3A Việc hợp nhất tệp dữ liệu và thu gom rác ở nền chỉ cần thực thi một lần, có thể tách cho tiến trình độc lập `anydb-compactd` triển khai trên máy giá rẻ để hoàn thành bất đồng bộ, không tranh giành CPU và băng thông ổ đĩa với các truy vấn trực tuyến.
+azJ70yVgijX8x6d505w8ig Tích hợp lưu trữ đối tượng và bộ máy cơ sở dữ liệu, loại bỏ chi phí gọi từ xa:
+aYV_x7wljJjFw4xuYd94CA Phương án phổ biến trên thị trường "cơ sở dữ liệu kèm lưu trữ đối tượng đám mây", mỗi lần nhật ký ghi xuống đĩa hay truy xuất lại dữ liệu lạnh đều phải gọi dịch vụ S3 bên ngoài qua HTTPS, trải qua phân giải tên miền, bắt tay mã hóa, xác thực chữ ký và chuyển tiếp qua cổng, một yêu cầu thường mất 10 đến 50 mili giây, phần đuôi dài (long-tail) thường lên tới 50 đến 150 mili giây trở lên, ghi tần suất cao còn phát sinh hóa đơn gọi API đáng kể.
+UkhEWJc2OOaPo7SrNhXObQ AnyDB tích hợp lưu trữ đối tượng và bộ máy cơ sở dữ liệu vào cùng một hệ thống, loại bỏ hoàn toàn chuỗi cổng S3 bên ngoài:
+cXt9EdEUBgFgFciXku_4FQ Trên nút đơn hoặc nút hỗn hợp lưu trữ-tính toán, bộ máy cơ sở dữ liệu gọi trực tiếp tầng lưu trữ đối tượng trong cùng một tiến trình, không có chi phí tổ hợp (serialization) mạng, đọc ghi trực tiếp NVMe cục bộ, mỗi lần đi-về (round-trip) ở mức 0,1 đến 0,5 mili giây.
+LRtLQwGNOXwo3May3MigEQ Trong cụm nhiều nút, ngay cả khi đọc ghi vượt máy, giữa các nút vẫn dùng kết nối dài nhị phân QUIC nhẹ truyền thẳng (nội mạng mặc định truyền thẳng không mã hóa kèm kiểm tra CRC32C, vượt mạng công khai thì bật xác thực mã hóa TLS hai chiều theo nhu cầu), thời gian đi-về nội mạng thường ở mức 0,5 đến 2 mili giây.
+Njn1CR5bAySG-01mKkRVTA Ước tính tổng thể, so với kiến trúc kết hợp lưu trữ đối tượng đám mây bên ngoài, AnyDB giảm độ trễ 10 đến 50 lần trên hai đường dẫn cốt lõi là đồng bộ ghi nhật ký giao dịch xuống đĩa và truy xuất lại dữ liệu lạnh cho truy vấn (từ hàng chục mili giây xuống dưới mili giây hoặc 1 đến 2 mili giây), đồng thời loại bỏ hoàn toàn phí tính theo lượt gọi của lưu trữ đối tượng bên ngoài.
+IeJd7YmwkUgrt_JF--dslw Trong benchmark YCSB 8 nhân, độ trễ trung vị truy vấn điểm SQL end-to-end khoảng 0,13 mili giây, độ trễ trung vị tải hỗn hợp đọc-ghi khoảng 0,86 mili giây, phản hồi tổng thể tiệm cận mức của cơ sở dữ liệu cục bộ.
+5EgcxSQnzdYrGCijrhNlbg # Bộ đệm hybrid hai tầng và đọc lạnh theo nhu cầu
+5VEcpo8fytwriQTCG38_Yg Bộ đệm hybrid hai tầng gồm bộ nhớ và đĩa cục bộ (tham khảo [foyer](https://github.com/foyer-rs/foyer)):
+Mro204BhAmrvWYrG_3-SgQ Để vừa có chi phí thấp và dung lượng không giới hạn của lưu trữ đối tượng, vừa có độ trễ thấp như cơ sở dữ liệu cục bộ, bộ máy tham khảo [foyer](https://github.com/foyer-rs/foyer) để triển khai bộ đệm hybrid hai tầng không khóa (lock-free) trên từng nhân.
+hueIHbsaiJ7iVsSddCBwMw Tầng thứ nhất dùng bộ đệm `S3-FIFO` trong bộ nhớ, tầng thứ hai dùng bộ đệm vùng đĩa NVMe cục bộ, đồng thời qua bộ lọc tần số chỉ cho các khối dữ liệu nóng được truy cập lặp lại mới ghi xuống đĩa, tránh để các thao tác quét bảng lớn ngẫu nhiên làm tràn hết bộ đệm nóng.
+leRHYiIKTAOwfL6P2belTg Các yêu cầu truy xuất lại đồng thời cho cùng một khối dữ liệu cũng được tự động hợp nhất và khử trùng, ngăn chặn hiện tượng khóa nóng hết hạn gây áp đảo bộ đệm (cache stampede).
+yda2QgxaXfQCCQPRQ-acQA Đọc lạnh chi tiết theo nhu cầu:
+bsB0WfrsDQa4TNJWEVeBAg Khi truy vấn lạnh không trúng bộ đệm, không cần tải xuống toàn bộ tệp dữ liệu.
+9lGL6uASmXNbsNBj50RRXw Truy vấn điểm kéo chính xác phạm vi theo khối dữ liệu mặc định 16 KB (điều chỉnh được từ 4 KB đến 64 KB), lần đọc đầu tiên phần đuôi tệp lạnh thì hợp nhất kéo về chỉ mục và bộ lọc trong một lượt 64 KB.
+EBQBGzD5t0-b_6MfipUlFw Quét phạm vi sẽ tự động hợp nhất các khối liền kề thành các lần đọc liên tục tối đa 1 MB, cân bằng giữa độ trễ khởi động lạnh và thông lượng tuần tự.
+6gi6vvn5_DJAwy1iK8NKxw # Tính toán không trạng thái và đảm bảo tính bền vững
+DtSCLSDudS25oSj8riuV8Q Tầng tính toán không trạng thái, có thể mở rộng hoặc thu hẹp bất cứ lúc nào, không gánh nặng khi máy chủ bị sập:
+k45XaVF6pS0P27v1i6I8sA Cổng SQL chịu trách nhiệm kết nối và thực thi truy vấn hoàn toàn không trạng thái, không lưu trữ bất kỳ dữ liệu bền vững nào cục bộ, có thể tăng hoặc giảm nút theo lưu lượng bất cứ lúc nào.
+1Hz7-6Ft5JRbHp7M8yRUKA Các nút tính toán khóa-giá trị đảm nhận việc đọc-ghi phân mảnh cũng không phụ thuộc đĩa cục bộ để lưu trữ dữ liệu có thẩm quyền: bộ đệm ghi trong bộ nhớ và bộ đệm hai cấp chỉ là các tầng tăng tốc có thể loại bỏ bất cứ lúc nào, nút chỉ phục vụ phân mảnh thông qua quyền độc quyền có thuê bao.
+fX_dZoavitWEbQDKe3mC8Q Bất kỳ nút tính toán nào bị ngắt điện bất ngờ, bị chấm dứt hoặc trực tiếp ngoại tuyến đều không cần cứu trợ thủ công hay sao chép đĩa cục bộ.
+RW4AQ9La66sDNhSgcUhgNQ Sau khi thuê bao của nút cũ hết hạn (mặc định 15 giây, có thể cấu hình theo nhu cầu) hoặc nút chủ động dừng và bàn giao, các nút khác trong cụm sẽ tự động tiếp quản phân mảnh: trước tiên tăng nguyên tử số kỷ nguyên ở tầng lưu trữ đối tượng để thiết lập hàng rào, trực tiếp từ chối các ghi trễ có thể còn sót lại của nút cũ nhằm ngăn chặn split-brain; sau đó đọc danh sách mới nhất từ lưu trữ đối tượng và phát lại các nhật ký chưa được ghi xuống đĩa để nhanh chóng khôi phục dịch vụ.
+4JKZTtDv9rxceulnUbOdrA Đảm bảo tính bền vững (giao dịch đã cam kết không mất mát):
+4tPCS7mZ-AaX_8rhQYV0Vg Tất cả các giao dịch cam kết của cơ sở dữ liệu quan hệ — dù trong một phân mảnh hay liên phân mảnh — đều bắt buộc đi qua đường dẫn cam kết nhóm đồng bộ: nhật ký ghi trước của nhiều giao dịch đồng thời được gộp thành lô, phải đợi đến khi được ghi bền vững vào tầng lưu trữ đối tượng và nhận được xác nhận mới trả về kết quả cam kết thành công cho máy khách.
+8a9R-QfoVDzD0hljqMteMA Trong cụm đa nút, nhật ký sẽ được ghi dự phòng trên nhiều máy ở tầng dưới; chỉ cần máy khách nhận được `COMMIT` thành công, ngay cả khi nút tính toán bị ngắt điện ngay mili giây tiếp theo, dữ liệu đã cam kết cũng tuyệt đối không bị mất (không mất dữ liệu), còn các giao dịch chưa cam kết sẽ tự động hoàn tác sau khi khôi phục sự cố.
+blgx9m0_-9N-m8_hSJNyaQ Công cụ khóa-giá trị tầng dưới cũng duy trì chế độ ghi lô bất đồng bộ tùy chọn, dành cho các kịch bản bộ nhớ đệm có thể chấp nhận mất dữ liệu trong khoảng thời gian rất ngắn và theo đuổi thông lượng tối đa, trong khi các giao dịch SQL tiêu chuẩn mặc định đảm bảo nghiêm ngặt việc ghi đồng bộ xuống đĩa.
+p6G6wue8QOSbCO4N0mmbQQ # Thực hiện giao dịch phân tán
+IHkZR7rXKZaX6ob1exXlTA Phân phối thời gian phi tập trung và ảnh chụp nhanh đa phiên bản:
+hSoXaZRcuI65s8ofnO6BvQ AnyDB không phụ thuộc vào máy chủ phân phối thời gian trung tâm độc lập, tránh được nút thắt cổ chai điểm đơn trung tâm và các lượt đi về bổ sung để lấy dấu thời gian giữa các nút.
+4iOM_M-Q99h9-m9LlOleYw Mỗi nút sử dụng đồng hồ logic hỗn hợp (HLC) để tạo ra dấu thời gian phiên bản tăng dần toàn cục, tất cả dữ liệu được lưu trữ đa phiên bản theo khóa cộng dấu thời gian, yêu cầu đọc trực tiếp đọc phiên bản ảnh chụp nhanh tương ứng, đọc và ghi không chặn nhau.
+m_x9_U9a1-pN10WaC4iRxg Bộ đệm ghi cục bộ và điểm lưu giữ nhẹ:
+W90JM9zm0a-733yB47gS7Q Các thay đổi trong quá trình thực thi giao dịch trước tiên được đệm ở tầng ghi đè cục bộ, không làm ảnh hưởng đến bộ lưu trữ tầng dưới trước khi cam kết.
+AgIev_MzErOedBRhbR8IcQ `SAVEPOINT` lồng nhau và hoàn tác cục bộ chỉ hủy bỏ các khóa do chính giao dịch con đó thay đổi, chi phí tỷ lệ thuận với lượng thay đổi của giao dịch con, phù hợp với logic nghiệp vụ phức tạp và xử lý ngoại lệ.
+3PKAZav1rq6H6lHcybKzDw Đường dẫn nhanh không phối hợp trong một phân mảnh:
+LPBr8Vhug-2sZX1PZd5_OA Đa số các giao dịch trên một cơ sở dữ liệu hoặc một phân mảnh không cần khởi động cơ chế cam kết hai giai đoạn phức tạp.
+7Lcsch4x0RpbJ4TAXXalZg Nếu tất cả các thay đổi khi cam kết đều nằm trong cùng một phân mảnh, công cụ sẽ trực tiếp tuần tự xác minh xung đột ghi và các điều kiện tiên quyết ngay trong phân mảnh, ghi vào nhật ký thông qua một lần cam kết nhóm đồng bộ để có hiệu lực nguyên tử, không có ghi nhận trạng thái giao dịch bổ sung và không có chi phí phối hợp liên nút.
+71bz3kUjT7UhyL5zlrCXtQ Cam kết hai giai đoạn theo nhu cầu liên phân mảnh:
+QBqR0Q5LakFFUR3IS52z4A Khi một giao dịch đồng thời thay đổi nhiều phân mảnh, nó sẽ tự động nâng cấp lên cam kết hai giai đoạn sử dụng khóa chính làm điểm cam kết nguyên tử duy nhất:
+lk-VI8tDpHQtYlomywuOpw Giai đoạn một (chuẩn bị): ghi đồng thời khóa ý định bền vững (ghi lại vị trí khóa chính và thời gian hết hạn) cùng các bản ghi chờ xử lý vào tất cả các phân mảnh tham gia và ghi đồng bộ xuống đĩa; bất kỳ phân mảnh nào phát hiện xung đột sẽ ngay lập tức hủy bỏ và dọn dẹp khóa ý định.
+gO0gSsGUVikmtv9Kh1hAGw Giai đoạn hai (cam kết nguyên tử theo khóa chính): ghi trạng thái đã cam kết và dấu thời gian cam kết vào phân mảnh chứa khóa chính và ghi đồng bộ xuống đĩa. Một khi bước này thành công, toàn bộ giao dịch phân tán được coi là có hiệu lực nguyên tử; ngay cả khi nút điều khiển bị sập ngay lúc đó, các yêu cầu sau này đọc được khóa ý định còn sót lại sẽ tự động tra cứu trạng thái khóa chính, tiếp tục quá trình cam kết hoặc dọn dẹp khóa đã hết hạn.
+flAipbxHirv9T7CnEcMLag Giai đoạn ba (có hiệu lực từ các phân nhánh phụ): đồng thời chuyển các khóa ý định ở các phân mảnh tham gia khác thành phiên bản dữ liệu chính thức và dọn dẹp bản ghi khóa.
+HHRkNhrqq56NTJu5SROxyg Mức độ cô lập đầy đủ và khóa hàng bi quan:
+T0F8OX2eC7Lb9Qy1dDbH1g Hỗ trợ gốc các mức độ cô lập tiêu chuẩn của PostgreSQL là `READ COMMITTED` (mặc định, mỗi câu lệnh đọc ảnh chụp nhanh đã cam kết mới nhất), `REPEATABLE READ` (cô lập ảnh chụp nhanh cấp giao dịch) và `SERIALIZABLE` phân tán (xác minh tập đọc và kỷ nguyên vị từ khi cam kết để ngăn chặn độ lệch ghi).
+VKVWDmepbnMxOey2RRvKcg Đồng thời hỗ trợ khóa hàng bi quan `SELECT ... FOR UPDATE` và `FOR SHARE`, các cập nhật hàng nóng có cạnh tranh cao sẽ trực tiếp xếp hàng để khóa, tránh lãng phí thời gian do thử lại theo mô hình lạc quan.
+RCCQkJ4hM_eLbgT2Iv4M7g # Cơ sở dữ liệu và bảng vô hạn
+qtAENDcmEoA37QdUZv_wOA Trong PostgreSQL gốc, mỗi khi tạo một cơ sở dữ liệu hoặc một bảng, hệ thống phải tạo thư mục mới, nhiều tệp vật lý và sao chép thư mục hệ thống trong hệ thống tệp, chiếm vài MB dung lượng đĩa cùng bộ nhớ thường trú và số lượng descriptor tệp đáng kể; khi tạo đến hàng chục nghìn sẽ làm quá tải nút.
+RTx2r-ARH7sAhm-n_-7afg Trong AnyDB, mỗi tổ chức, cơ sở dữ liệu và bảng chỉ là một tiền tố được đánh số nhẹ trong không gian khóa thống nhất và có thứ tự, tất cả dữ liệu hàng, chỉ mục và thư mục hệ thống đều được lưu trữ bằng mã hóa khóa-giá trị thống nhất.
+EQBa7kIqYwVw_EG1aBHH0Q Việc tạo cơ sở dữ liệu và bảng không tạo tệp vật lý, không cấp phát tiến trình độc lập hay vùng nhớ cố định: tạo một tổ chức hoặc cơ sở dữ liệu trống mới chỉ làm tăng khoảng 1 KB siêu dữ liệu trên đĩa; tạo một bảng trống mới chỉ làm tăng vài trăm byte siêu dữ liệu cấu trúc bảng.
+jT4lRDnW2AoBxzguIoc1Yg Siêu dữ liệu và khối dữ liệu trong thời gian chạy được tải theo nhu cầu, tự động loại bỏ khi rảnh. Ngay cả khi trong cụm có hàng triệu cơ sở dữ liệu và bảng do các tác nhân thông minh tạo ra rồi ngủ yên trong thời gian dài, chi phí bộ nhớ khi không có yêu cầu gần như bằng không, khi có yêu cầu sẽ phản hồi ngay lập tức, và khi khối lượng nghiệp vụ tăng đột biến, cơ chế phân mảnh tầng dưới sẽ tự động mở rộng theo chiều ngang.
+U7SUZfnnIpHkWvveCv2Ifw # Kế hoạch dài hạn
+PzjqfVRg1u8xtoB1H4PNGw Sau này sẽ mở rộng hỗ trợ giao thức Valkey, MariaDB và Oracle trên cùng một nền tảng.
+jjWo-jDjtP8gkmZKeHOK_w Đây không đơn thuần là nhồi nhét nhiều cơ sở dữ liệu vào cùng một tiến trình, mà bắt nguồn từ thiết kế tách rời ở tầng dưới:
+J-vi1jivE9QjcCOoQRIO5Q Tách rời giao thức và thực thi lưu trữ:
+VKIdmXpB72nxvMdq8RpFVQ Lưu trữ đối tượng, khóa-giá trị giao dịch phân tán, chỉ mục, tìm kiếm toàn văn cũng như kế hoạch và bộ thực thi truy vấn SQL chung đều được tách rời khỏi giao thức tuyến của từng cơ sở dữ liệu cụ thể.
+OUwKBxAlueoiKbPF3-xAHw Để kết nối giao thức cơ sở dữ liệu mới, chỉ cần triển khai bộ thích ứng giao thức mạng và phương ngữ cú pháp tương ứng, sau đó trực tiếp tái sử dụng nhân lưu trữ và thực thi đã được kiểm chứng.
+sklc-bwBI8qHvVuzzgSy6w Cô lập đa thuê bao và không gian khóa thống nhất:
+sRhKGg5ftQi3zLRS3pvWug Nghe mạng, cô lập tổ chức, xác minh quyền và đo lường mức sử dụng theo thời gian thực đều được trừu tượng hóa theo loại công cụ ngay từ đầu thiết kế, các giao thức khác nhau lưu trữ dữ liệu theo tiền tố không gian khóa độc lập, không ảnh hưởng lẫn nhau.
+tTMMW927ldITkM3nao4Bag Khi trong tương lai kích hoạt nhiều giao thức cơ sở dữ liệu, vẫn chỉ cần duy trì cùng một cụm lưu trữ và hệ thống vận hành, không cần triển khai và sao lưu riêng cho từng loại cơ sở dữ liệu.
+coOpqWldVJ7Zr_z8z898oA # Tầng thực thi hàm máy chủ không
+NIAC5VbczytVs_nHPIv1gg Tích hợp công cụ mã nguồn mở [workerd](https://github.com/cloudflare/workerd) của Cloudflare làm tầng thực thi hàm máy chủ không, hỗ trợ chạy trực tiếp mã JavaScript và WebAssembly, giúp các tác nhân thông minh và nhà phát triển có thể triển khai logic nghiệp vụ ngay cạnh dữ liệu.
+8UHBOszDOnWaMa1hDFhrhw Kết nối trực tiếp trong cùng tiến trình với cơ sở dữ liệu, lưu trữ đối tượng và thư điện tử:
+Uq6slvZUTrjn-7x75Z7SwA Hàm chạy trong cùng một hệ thống dịch vụ của AnyDB, thông qua các liên kết tích hợp sẵn có thể trực tiếp truy cập cơ sở dữ liệu (chỉ đọc hoặc đọc-ghi), các thùng lưu trữ đối tượng và khả năng gửi thư điện tử của tổ chức đó.
+6DVNz4HRGYDVmFN9rF_f5w Mã nghiệp vụ không cần phải lắp ghép chuỗi kết nối bên ngoài và một loạt khóa API của bên thứ ba, đồng thời tiết kiệm được độ trễ bổ sung khi đi qua các cổng mạng ngoài.
+rblH19hKOTgSRxp75__6Kg Đồng thời cung cấp quản lý khóa mã hóa, yêu cầu `fetch` tiêu chuẩn và kiểm soát chính sách mạng đi ra.
+lsdC4fPKM65K8UZDvwNhLQ Phát hành nguyên tử và kích hoạt sự kiện giao dịch:
+vY1j76ilUOETLNTlKzhROg Gói mã được phát hành và chuyển đổi nguyên tử theo danh sách phiên bản, khi triển khai sẽ tự động đồng bộ hóa cấu hình tác vụ định kỳ liên quan.
+Q7_5Ca3zO_zPDYy263OHdA Cơ chế kích hoạt sự kiện tích hợp sẵn dựa trên hộp thư giao dịch của cơ sở dữ liệu: khi nghiệp vụ ghi vào cơ sở dữ liệu, đồng thời đăng ký sự kiện kích hoạt trong cùng một giao dịch, đảm bảo việc cam kết dữ liệu và kích hoạt hàm nhất quán chặt chẽ, nếu gửi thất bại sẽ tự động thử lại theo cơ chế lùi lại theo hàm mũ.
+P6MaNO_Sri0xDkIOfY0KwQ Cô lập đa thuê bao và rào chắn tài nguyên:
+XZnOsY_qGZw2Z00pjQTr_A Chạy trong hộp cát V8 cách ly, kiểm soát số instance song song theo số nhân, đồng thời giới hạn bộ nhớ mỗi instance (mặc định 64 MB) và thời gian chờ mỗi lần thực thi (mặc định 30 giây), ngăn kịch bản bất thường kéo sập node.
+_kiBEDUzMrxNYEQmHB5iGw # Tầng nhiệm vụ định kỳ
+Or5zzzyHpg53r-6nLEkhYg Tầng lập lịch thống nhất xây trên hạ tầng khóa–trị phân tán, một engine duy nhất phủ đồng thời nhiệm vụ chu kỳ của cơ sở dữ liệu và đánh thức định kỳ hàm serverless, không cần triển khai riêng hệ thống lập lịch bên ngoài.
+Bb7IVZ7Ztl2PG9NywBGb3g Tương thích `pg_cron` và lập lịch liên dịch vụ:
+DOYfWQO7BxdQk7WT04QMJg Tương thích nguyên sinh `pg_cron` 1.6 ngay trong cơ sở dữ liệu, chỉ cần SQL chuẩn để quản lý nhiệm vụ chu kỳ và nhiệm vụ định thời một lần, đồng thời truy vấn được lịch sử thực thi.
+7d6QE2rPnOFKOE5HsbM11A Cùng engine lập lịch đó còn kích hoạt trực tiếp hàm serverless hoặc luồng sự kiện theo lịch, phù hợp cho việc dọn dữ liệu định kỳ, tổng hợp báo cáo định thời và đánh thức agent theo lịch.
+ZpzjiEjYaE2LEAH5O-4wig Chống chạy lặp phân tán và tự phục hồi sự cố:
+eaKH6ybFMiKatvM9E0mc7Q Trạng thái lập lịch được lưu bền vững trong phân đoạn khóa–trị phân tán, kết hợp hàng rào kỷ nguyên phân đoạn và giấy thuê nhiệm vụ (mặc định 30 giây) để nhận và thực thi.
+ngCf6lkKXDHIeKMpra6P0g Mỗi nhiệm vụ đến hạn tại cùng một thời điểm chỉ được nhận bởi đúng một node chủ hợp lệ; nếu node thực thi bị sự cố giữa chừng, sau khi giấy thuê hết hạn thì node khác tự động tiếp quản, vừa không bỏ lỡ chạy vừa không thực thi lặp.
+PDcOhLZxRmF58f8oFcQoDA Đánh thức theo sự kiện và kiểm soát độ song song:
+hces5C-T8v7dJbWgWstRYQ Vòng lặp lập lịch ngủ chờ và đánh thức chính xác theo thời điểm đến hạn sớm nhất, phản ứng ngay khi có nhiệm vụ mới ghi vào hoặc chuyển phân đoạn, tránh vòng lặp trống tần suất cao tiêu hao CPU; đồng thời giới hạn độ song song tối đa trên một máy, ngăn kích hoạt tập trung làm sập phía dưới.
+7kNFnXx5WRxC0Cq5Qs0-wA # Thư điện tử, chứng chỉ và phân giải tên miền
+oXA5ilucHI3TC6qeLVKwpw Hướng tới kịch bản 「một câu ra mắt trang web hoàn chỉnh」, chỉ cần kích hoạt theo nhu cầu là bổ sung đủ hạ tầng mạng và truyền thông thường dùng cho phía sau website, dùng chung cùng một hệ thống lưu trữ và phân quyền đa tenant:
+wETU9tbUMAmTuC4wSGCYuw Dịch vụ thư điện tử: kích hoạt theo nhu cầu khả năng nhận thư đến và gửi thư đi, đồng thời hỗ trợ liên động với hàm serverless để xử lý thư.
+j_-e4wSF8yzQRZmdE4b6cQ Tự động hóa chứng chỉ: xác thực, lưu trữ và phân phát tập trung chứng chỉ TLS tên miền, đơn giản hóa vận hành HTTPS đa tên miền.
+EkkngG7fmUR3WuEC1jHiTA Phân giải tên miền thẩm quyền: tích hợp sẵn dịch vụ phân giải tên miền thẩm quyền UDP/TCP, kết hợp cơ sở dữ liệu và lưu trữ đối tượng để hoàn tất quản trị website tại một nơi.
+njnme5Yq-BMBYbQkQsTiSQ # Tầng quản trị đa tenant
+bLPkQ_IxVhgOfAj1ypD_0w Cơ chế đa tenant thống nhất xuyên suốt mọi giao thức, cho phép vô số tổ chức chia sẻ an toàn cùng một cụm.
+3BNe7odHP0lFR52VedQ2Dw Cách ly nhẹ:
+7X8OgBWeEPACWGMTcH8Vjg Cách ly không gian dữ liệu và quyền theo tổ chức và cơ sở dữ liệu, tổ chức nhàn rỗi hầu như không chiếm thread và bộ nhớ thường trú.
+s6AuiXZYsfTWQ5MYy3VJVQ Thời gian chờ và hạn mức:
+4b-oGTUjXFqQDYBCx-E_Jg Hỗ trợ giới hạn thời gian chờ bốn cấp: tổ chức, cơ sở dữ liệu, vai trò và phiên, thống nhất ràng buộc hạn mức tài nguyên của PostgreSQL và S3.
+xxpxA0Z1ZBZ7tGaZad63VQ Đo lường thời gian thực:
+XhXYD5cpaq7W4tNTgWTakQ Liên tục thống kê lượng sử dụng tính toán, đọc/ghi và lưu trữ theo tổ chức, thuận tiện kết nối trực tiếp với thanh toán và phân bổ chi phí.
+yTm8VnkOY9VAolxuTAtwQQ # Cách các tầng tích hợp với nhau
+1mXIBrr21ssczzt3qkEwMg Phân tầng không có nghĩa là nhiều bộ microservice chuyển tiếp qua lại. AnyDB dùng hai cơ chế để tích hợp mọi khả năng thành một thể thống nhất.
+IdnbyM9BiSt7yt-gScdCnA Gọi trực tiếp cùng tiến trình và chuyển đổi trong suốt giữa các node:
+fiPcxcE1DnEHqTDbGPUpyg Khi triển khai trên một máy, các tầng gọi trực tiếp trong cùng tiến trình, không có chi phí chuỗi hóa mạng.
+4ZZ8t6l-ksE9OKdpfjFkIw Khi tách thành nhiều máy, cùng một bộ giao diện tự động chuyển sang gọi mạng QUIC giữa các node (mạng nội bộ mặc định không mã hóa + kiểm tra CRC32C giảm chi phí, mạng công khai kích hoạt xác thực TLS song phương mã hóa), logic phía trên không đổi.
+FsWl7T5EHMTE0LiNFMMm5g Cắt xén theo nhu cầu và triển khai vai trò theo thư mục:
+gNaK1CZhV7SO2xXEW11ORQ Phía máy chủ hỗ trợ cắt xén module theo nhu cầu ở thời điểm biên dịch, lúc chạy chỉ cần đặt file `.nt` tương ứng vào thư mục cấu hình để xác định vai trò của máy này.
+ZqtCuAlK-Utn_-3wJwKkXA Cùng một ảnh, có thể khởi động node đơn năng lực toàn diện, cũng có thể tách thành node lưu trữ thuần túy, node chứng kiến đồng thuận, node hợp nhất nền hoặc cổng giao thức không trạng thái.
+NSyzpLMs7Ih4qy57wzIgTg # Lợi thế kiến trúc
+9HAr07FFgIDCdO25DT2ALA # Cơ sở dữ liệu vi mô mật độ cao và chi phí nhàn rỗi cực thấp
+lvez2dqBvi77n0pETOKGnw Nền tiếng cực thấp trên một nhân:
+Eq9J75AKGXQiAlS7ZZTrkQ Nền tảng dựa trên runtime đơn luồng mỗi nhân tự phát triển [hio](https://atomgit.com/anydb/hio), bộ nhớ thường trú trên một nhân dưới 64 KB, lịch trình không khóa trong nhân.
+maQ6SrenftGTOPvlfqlApg Trong so sánh 103 kịch bản chuẩn trên 11 máy thực đa nền tảng, nhanh hơn trung bình ×1.4 so với runtime bất đồng bộ Rust phổ biến.
+IpPHjDdv6htGU_3JOuLZhA Hàng loạt kết nối nhàn rỗi hầu như không chiếm bộ nhớ:
+X0LRxxCn1vVbmkrOvHTaiA Đo thực tế trên Linux, 20.000 kết nối TCP nhàn rỗi chỉ chiếm 311,2 KiB bộ nhớ heap, quy đổi 15 byte mỗi kết nối (xem [hio_bench_mem](https://atomgit.com/anydb/hio/tree/main/bench/mem)).
+3Um6iMip8rRh0QYbBvvzGQ Phiên nhàn rỗi lâu ngày sẽ tự động cô đặc và ngủ đông, đồng thời trả bộ nhớ vật lý nhàn rỗi cho hệ điều hành.
+0QTVKF9cOYWeNdztKuYPeA Cơ sở dữ liệu vi mô nhàn rỗi không có tiến trình thường trú:
+uqn2G5hKYlK66qjm_ccbpw Tổ chức và cơ sở dữ liệu được cách ly nhẹ trong không gian khóa thống nhất, không phân bổ tiến trình độc lập hay vùng nhớ cố định cho cơ sở dữ liệu nhàn rỗi, một máy có thể chứa hàng loạt cơ sở dữ liệu ngủ đông.
+VtELTQ8qEuKopDX6kW4v8A # Chi phí lưu trữ giảm mạnh
+c9Zm3zbCrAUbhg-R-RiFIA Mã xóa kết hợp nén trong suốt:
+EfjogePkYJ_h5v-02Cy8NA Mã xóa trước tiên tiết kiệm 50% đến hơn 58% không gian ổ cứng so với ba bản sao truyền thống, sau đó kết hợp nén trong suốt phân tầng `mzstd` và LZ4, dung lượng ổ cứng thực tế của dữ liệu có cấu trúc và văn bản có thể giảm xuống còn một phần tư đến một phần tám so với ba bản sao không nén truyền thống.
+fTuACKuJ1OFJ4bRtFmKrMQ Loại bỏ hóa đơn lưu trữ đối tượng bên ngoài:
+fOxEBtKEHigoyoKoAL3MNQ Dữ liệu lưu trực tiếp trên ổ cứng sở hữu, tiết kiệm phí yêu cầu và phí lưu lượng ra của lưu trữ đối tượng đám mây mua ngoài.
+tsKFImhZ3pc76TWdpZUxiA # Vượt giới hạn đơn cơ sở dữ liệu, mở rộng ngang mượt mà
+zrIDrhl153tonklyblTk7w Khởi điểm cực nhẹ, lưu lượng bùng nổ không phải di chuyển cơ sở dữ liệu:
+Gl_sv_K4lMNpM4YvUv3zPw Khác với các giải pháp giới hạn đơn cơ sở dữ liệu ở mức 10 GB và điểm ghi đơn, AnyDB ở tầng dưới vốn dựa trên lưu trữ phân đoạn phân tán.
+RYunxFALF2E-ewCzuCe2Kw Cơ sở dữ liệu vi mô tạo tùy tiện sẽ tự động mở rộng liên phân đoạn, liên node khi lưu lượng tăng đột biến, không cần ngừng máy phân tách hay di chuyển giữa các engine.
+7f7niPRlcVwobcC5fQZ8Ag Hợp nhất nền và truy vấn trực tuyến tách rời:
+1knUWxMmLqFdh0VOACzW_w Hợp nhất và thu hồi dữ liệu nặng ổ cứng có thể tách sang máy chi phí thấp độc lập, đảm bảo độ trễ truy vấn ổn định dưới mức độ song song cao.
+31cW9T8WejEOTf5KtHUq1A # Một nền tảng phủ toàn bộ stack, giảm chi phí vận hành
+XMKGw-AmVCn1TP1m6KdL7w Tạm biệt việc lắp ráp nhiều dịch vụ bên ngoài:
+bX5bGsv2KSYaWCP52hk8Mg Một ảnh duy nhất thống nhất vận hành cơ sở dữ liệu (gồm truy xuất vector và toàn văn), lưu trữ đối tượng S3, cùng phân giải tên miền, tự động hóa chứng chỉ, thư điện tử, nhiệm vụ định thời và runtime hàm serverless kích hoạt theo nhu cầu.
+0UIkWw8G_WOApmJ9N1eXpQ Không cần lặp lại cấu hình khóa giữa hàng chục dịch vụ đám mây bên ngoài, chỉ cần xoay quanh một tổ chức để thống nhất cấp quyền, giới hạn hạn mức và thu hồi bằng một cú nhấp.
+goEfXbJqaE_p5qOhV5_PUw Bảo vệ nguyên sinh và đo lường theo lượng:
+135lvfJc5dEd3f64XJi9Iw Kiểm soát thời gian chờ bốn cấp, hạn mức tài nguyên và đo lường sử dụng thời gian thực phủ toàn giao thức, vừa chặn được nhiệm vụ mất kiểm soát, vừa thuận tiện tính phí theo lượng tiêu thụ thực tế.
+xoJjPklBW0zXVN0VoALYYg # Hướng dẫn phát triển đơn máy
+FvpJEMzH1V6w9ZwcLOt8Lw Ảnh chính thức được phát hành trên [Docker Hub](https://hub.docker.com/r/anydb/anydb) (`anydb/anydb`), cung cấp hai kiến trúc Linux AMD64 và ARM64, xây dựng trên `distroless` không đặc quyền.
+Qs9SMcX_e3UAEb19qG6e1A Ảnh tích hợp sẵn phía máy chủ `anydbd`, phía khách `anydb` và cấu hình node đơn mặc định, khởi động là kích hoạt lưu trữ đối tượng, PostgreSQL, cổng S3 và giao diện quản lý theo dõi.
+hUreR0BZ1UtjhbvKBlKRJw # Khởi động bằng một lệnh
+2p8-wQIxZdmRO6VfK60DTw Kéo ảnh và khởi tạo instance node đơn với ổ đĩa bền vững, thay mật khẩu bằng mật khẩu của bạn:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+NaUGvykbXszuUhdm8RqUnA Các cổng cục bộ mặc định mở như sau:
+q9_Mxg63V48JFYlVim5pIA `127.0.0.1:5432`: cổng giao thức PostgreSQL, tên người dùng và tên cơ sở dữ liệu mặc định đều là `anydb`.
+siNmxqxLYwm2cMiUeve4NQ `127.0.0.1:9000`: cổng lưu trữ đối tượng S3, mặc định bật xác thực chữ ký SigV4.
+BCAqL0QZFgMqJXJrQyrj6Q `127.0.0.1:9187`: cổng quản trị vận hành, cung cấp thăm dò sống `/livez`, thăm dò sẵn sàng `/healthz` và chỉ số theo dõi `/metrics`.
+_gaQR3eCqSE0FF2nZvyLEA Nếu muốn gắn dữ liệu trực tiếp vào thư mục máy chủ, nên truyền `--user` khớp với người dùng hiện tại để tránh thiếu quyền ghi cho container không đặc quyền (UID mặc định `65532`):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+hU4nfXz4lfLppuTOppWSjg mkdir -p ./anydb-data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+uohtDNIyByrG8RvyeLoORg -v "$PWD/anydb-data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+U7bXfQnqnTSopSTmJ9veMg # Kiểm tra trạng thái hoạt động của node
+DU6dNAx8Peqe0gov1X9vPg Xác nhận nút đã sẵn sàng và xem đầu ra chỉ số:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+2IBRdff5kjQkPdKST-SIIA curl -i http://127.0.0.1:9187/healthz
+NMy7JCr4qmPgg6jSSLkU6g curl -s http://127.0.0.1:9187/metrics | head -n 20
+j9puHgaNvpb1sY_XsgqlVw ```
+P0sH5M9THYRRnGzD6cf6KQ Cũng có thể chạy trực tiếp lệnh chẩn đoán tích hợp trong image để kiểm tra ngăn xếp giao thức PostgreSQL:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+lR8-mZ9wfdOtfWDT5A6SSQ docker exec anydb /usr/local/bin/anydb --host 127.0.0.1 --port 5432 doctor --engine pg
+j9puHgaNvpb1sY_XsgqlVw ```
+svQOtBnRrrXudiopj6PsOA # Kết nối CSDL và xác minh tính bền vững
+H2r7IySnAPDS26cnasgjww Image có sẵn client `anydb`, ngay cả khi máy chủ không cài `psql` vẫn tạo bảng và truy vấn trực tiếp:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+E2IHHJVcYl2ycAmde41GRQ docker exec -it -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+yiNAonAqiXk0u2lZGCZ_SQ shell -c "CREATE TABLE note (id int PRIMARY KEY, body text); INSERT INTO note VALUES (1, 'hello anydb'); SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+G4GUwBQ_jkNLUqbimv6CuA Khi máy cục bộ đã có `psql` hoặc driver PostgreSQL của bất kỳ ngôn ngữ nào, kết nối trực tiếp theo cách tiêu chuẩn:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jsMIOthdAhLrpWqu8xrkYg PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+j9puHgaNvpb1sY_XsgqlVw ```
+c4JB4nUhZCKgIK6sxvE7Rg Khởi động lại container, xác nhận dữ liệu đã được lưu bền vững vào bộ lưu trữ phân đoạn đối tượng tầng dưới:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+efzEUesuQ19csnKzLOQmsw docker restart anydb
+lXXSupDcWFOe-1MhBXZdkw PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+n6Yka6RTxWOGb2ZEXv-C0A # Trải nghiệm quản lý đa tổ chức và gateway S3
+QdzWiBacQIJKo74QgULnFw Dùng client tích hợp để tạo tổ chức và xem danh sách tổ chức:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+kvVtDDcgaFere0C072XD5Q org create acme --if-not-exists
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+3S8GTVlbBsWIWnXzJogeGw org list
+j9puHgaNvpb1sY_XsgqlVw ```
+EUJgavspV_zPmr0nFQASIg Kiểm tra cổng gateway S3 trên cùng nút. Truy cập ẩn danh vào đường dẫn gốc sẽ trả về `403 AccessDenied` theo chuẩn S3, cho thấy chuỗi xác thực đã có hiệu lực:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+qPWZkOAnlvVqEogosZp4Ag curl -i http://127.0.0.1:9000/
+j9puHgaNvpb1sY_XsgqlVw ```
+RwuKnQll91_c0tdYZSckvQ Sau khi cấp khóa truy cập cho tổ chức, có thể trỏ endpoint của bất kỳ SDK hoặc công cụ dòng lệnh nào tương thích S3 đến `http://127.0.0.1:9000` để đọc ghi đối tượng trong cùng instance.
+3y1CS4jl679iGRUbYwlv6A # Dùng Compose để điều phối môi trường phát triển cục bộ
+A3Rofs8FAxVstb26U3iiaQ Phát triển cục bộ dài hạn nên dùng `compose.yaml` để quản lý mật khẩu, volume dữ liệu và kiểm tra trạng thái:
+VwjH1P1a_gdCBlNSRMOrPg ```yaml
+-dEJppiYPLC_Kw0a8SEEQw services:
+Rtv66dqWPi4c1VAy0RvCfA anydb:
+ekfHb3hr6Sh-c2tMcnXkEg image: anydb/anydb:latest
+bEZNOL77vS-5UaN-v4fuvA restart: unless-stopped
+oiYFAKCZjBj_VNpx_zLbuA environment:
+DsqJ9yFpW_gbQtDbMYhoPQ ANYDB_POSTGRESQL_PASSWORD: change-me-now
+VpzJIprm4D7EcUX2lYsZIQ ports:
+hzwB70TWy961C03w-qZvWQ volumes:
+bu9sByKy7Sn20LIFFY-0nw - anydb_data:/var/lib/anydb
+sjpIVA7jFVTiqPD267i5wQ healthcheck:
+tHI9wR62MOojVF3fhBCJrQ test: ["CMD", "/usr/local/bin/anydb", "--host", "127.0.0.1", "--port", "5432", "doctor", "--engine", "pg"]
+ThGUGsSiWHgsrZXXnK0lKA interval: 3s
+U8VY8OVA2NBePwnmwj1OFQ timeout: 5s
+QdhCOZGadYyxaxBcMoPV6A retries: 40
+hzwB70TWy961C03w-qZvWQ volumes:
+VxTifaelnRUS3wJ3eIpTRw anydb_data:
+j9puHgaNvpb1sY_XsgqlVw ```
+sukvkDW82w3W7dExeWAUYQ Khởi động và chờ kiểm tra trạng thái hoàn tất:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+eM1af6Z0DSkY60O165gRTA docker compose up -d --wait
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+j9puHgaNvpb1sY_XsgqlVw ```
+V2QYr7isEUToMf2UpqKSiQ Nếu cần điều phối một lần với bảng điều khiển web không mật khẩu (pgAdmin 4, DbGate, v.v.) hoặc môi trường đối chiếu PostgreSQL gốc, có thể dùng trực tiếp [kho triển khai container độc lập](https://github.com/anydb-run/docker) (image nội địa: [AtomGit](https://atomgit.com/anydb/docker)):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+eBNZm34y6hPuAsHyNyh4Xg ./up.js anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+ZZXFbjlXZPvauuZubjiZDQ # Hướng dẫn triển khai cụm
+7VKkF73k-uHdJB1cAe9VVw Chuyển từ đơn nút sang cụm không cần thay image hay đưa thêm thành phần điều phối bên ngoài.
+TCAw6uLekW_JyXuhalAqRw Chỉ cần chuẩn bị một thư mục cấu hình [NestedText](https://nestedtext.org/) cho mỗi máy chủ và gắn vào `/etc/anydb` là có thể khởi động cụm HA ba nút, hoặc tiếp tục tách thành kiến trúc lưu-tính rời.
+qk-L0d_v47y1dPGymYoYzA # Quy hoạch cổng và mạng
+k7j0pgKk9AmQqf5zPW7n9A Ngoài các cổng công khai (`5432`, `9000`, `9187`), giao tiếp QUIC giữa các nút sẽ chiếm ba cổng UDP liên tiếp bắt đầu từ `peer_listen` (mặc định từ `9200` đến `9202`).
+7QEKtATgDmR6cBT1PkfvLA Trước khi triển khai, vui lòng mở thông nhóm cổng UDP này trên tường lửa nội bộ của cụm.
+0OxkbqrCHNbjYpewybEQYw # Kịch bản 1: Cụm HA đối xứng ba nút
+15VXgn6Yu_wYb4-WiZkWuA Giả sử ba máy chủ nội mạng lần lượt là `10.0.0.1` (nút 1), `10.0.0.2` (nút 2), `10.0.0.3` (nút 3), cùng tạo pool đối tượng gồm ba bản sao witness đồng thuận và mã xóa lỗi `2+1`, chịu được một nút sập mà không mất dữ liệu, không gián đoạn dịch vụ.
+tbPE3czTaMW9o9Z3-AdLpw Trên nút 1, tạo thư mục cấu hình `./conf` và ghi bốn tệp sau:
+tuhVCq7BX_eDSfTS2JcYtg `./conf/node.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+P9_CSEkaX_GMX94mFTrV6w node_id: 1
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3aG2LtRPyiU8iNdYw7_tVw data_dir: /var/lib/anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+RbNDKC7ug8ys1r5VzSY__w peer_listen: 10.0.0.1:9200
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+fhZUf49rF0mkoEiSiuSU1A shard_count: 16
+6JO3dhEc1UvMp4m0RsGAhg consensus_peer_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+2vmzmat7cOs8YclLo8346A `./conf/obj.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+-cZrsB8pSC24DqiJcWGrPw pool_li:
+PwqJFXVJ_JHDQmpvtmnvcQ - name: default
+urM_CnifsgeuqH0QjaJtIQ ec: 2+1
+2IRZzcgbxNOmozpn9Keudg stripe_byte: 65536
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+eBSIKGjZ-SXttsWv4YwzlQ `./conf/pg.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+j9puHgaNvpb1sY_XsgqlVw ```
+bc1bYWeDXS5tzd6vPH0L1Q `./conf/s3.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+qrAq45YFc_uCh5fuqrbFiA listen: 0.0.0.0:9000
+j9puHgaNvpb1sY_XsgqlVw ```
+JL7TX45IrJHSeoY4ATJpTw Trên nút 2 và nút 3 dùng cùng thư mục, chỉ thay `node_id` và `peer_listen` trong `node.nt` lần lượt thành `2` / `10.0.0.2:9200` và `3` / `10.0.0.3:9200`.
+c0E54d3B7puTjCMfkz5Wbw Ba máy chủ lần lượt gắn thư mục cấu hình và dữ liệu cục bộ, khởi động container ở chế độ mạng host:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jHy1Txh09EEhRsy1BoGKLw mkdir -p ./data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+eRvRfj985M3rIGIPS0mC2w --restart unless-stopped \
+mK5n1mhspUKeObAiqHhWYw --network host \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+ZbB7mI9MKn47V-C2TrvTxQ -e ANYDB_POSTGRESQL_PASSWORD=your-cluster-password \
+J5nH8HuVhO7TwAnBEWtKxg -e ANYDB_ADMIN_TOKEN=your-admin-token \
+1wxN40Wr8PSTngud5XZUSA -v "$PWD/conf:/etc/anydb:ro" \
+ZIS_iFhYH52o4gG_pbdQfg -v "$PWD/data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+EXbh8PnTt2GvBUDrP9C8iA Sau khi cả ba nút đã khởi động, xác minh trạng thái sẵn sàng và các thành viên witness đồng thuận:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+T2jY0iK2O6cyGRA1Ap3W4A curl -i http://10.0.0.1:9187/healthz
+I1uhdkO3tzunGPsVNmfx8w curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/witness/status
+ML5RafTj0ZBCmOm6dux26g curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/cluster/members
+j9puHgaNvpb1sY_XsgqlVw ```
+2tDMhqyUHeO4lq-A-WPXYg Lúc này ghi dữ liệu vào cổng `5432` hoặc `9000` của bất kỳ nút nào đều tự động hoàn tất lưu bền vững đa nút qua định tuyến phân mảnh và tầng đối tượng; phía nghiệp vụ chỉ cần gắn một bộ cân bằng tải lớp 4 thông thường ở phía trước để cung cấp cổng vào thống nhất ra ngoài.
+g2ZY_XsNV7Q1WbQphzsgKw # Kịch bản 2: Tách theo vai trò thành cụm lưu-tính rời
+2QV-ajMswJoEU2QHYT5SoQ Khi thông lượng nghiệp vụ tiếp tục tăng, có thể tách riêng lưu trữ có trạng thái và cổng tính toán không trạng thái để triển khai, mỗi tầng mở rộng và thu hẹp độc lập.
+xCwmCa5ysatKv-HXqNPp5A Gateway giao thức không trạng thái độc lập (ví dụ nút 4 `10.0.0.4`):
+j55H8sGfk5S8s6oSw4UqBQ Trong `node.nt`, tắt lưu trữ cục bộ và đồng thuận, chỉ giữ danh sách định tuyến trỏ đến cụm backend, trong thư mục cấu hình chỉ đặt `pg.nt` hoặc `s3.nt`.
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+gej3jNolXl_Jqrw3boIrrg node_id: 4
+O35D4EE_VsR2Q7OhI2zWug worker_core_cnt: 8
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+gdlEJNa3eLvXo7F-XL7v7A peer_listen: 10.0.0.4:9200
+pxjVlW0uhZq_MbGQvyoPww kv_enabled: false
+herZdfVuSMaGSDiD_5Mnuw consensus_enabled: false
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+T9JpRppaZ9YW0Pk0JXcJXQ seed_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+X3xpU8b6YaQwSP1MdvLliw Nút compact bất đồng bộ độc lập:
+DnZ2INk1YXYXKcDDNEoruA Trên máy chi phí thấp, cấu hình `compact.nt`, chạy `anydbd --roles compact` hoặc tiến trình nền độc lập `anydb-compactd`.
+-oopTfKh8NnRgKkGt8859A Di chuyển hợp nhất LSM và thu gom rác ra khỏi các nút truy vấn trực tuyến.
+FUz6GATRZ3FlZjabI_2fPA Tăng cường TLS hai chiều giữa các trung tâm dữ liệu:
+MHB5JZPjyDnjTctzPZ9nTw Khi các nút giao tiếp qua mạng công cộng, bắt buộc phải cấu hình đầy đủ `peer_ca_cert`, `peer_cert` và `peer_key` trong đoạn `tls` của `node.nt` để kích hoạt xác thực và mã hóa QUIC hai chiều giữa các nút.
+mvbWvUw3M75RDbhrtNofEg Ghi trực tiếp NVMe bare-metal trên Linux:
+vigi9TMTRjXjzK0v2UyfLQ Nút lưu trữ sản xuất có thể khai báo đường dẫn thiết bị khối thô trong `nvme_li` của `obj.nt`.
+QTn9w3-Rd-v-sifHHG49Ow Lần đầu khởi tạo đĩa thô trống, phải xác nhận danh tính thiết bị rõ ràng qua `--roles obj --init-raw-cluster <32位十六进制集群标识> --init-raw-device <主设备号:次设备号:字节数>` để tránh ghi nhầm đĩa hệ thống.
+l_Fd1nLb_mk8ZMXbEt2uxg # Tham khảo nhanh mục cấu hình
+k6LCWTPP3MzcOKG-a4kWcA Giải thích các trường thường dùng trong `node.nt`:
+_4ztn2jUKQcne1o1NhVCYA `node_id`: Số định danh duy nhất của nút trong cụm.
+MSI1AFOOpVR5YgW19WiDhA `worker_core_cnt`: Số lõi làm việc, hệ thống sẽ gắn một vòng lặp sự kiện độc lập cho mỗi lõi làm việc và giữ thêm các lõi hạ tầng xử lý thu gom nền và luồng thay đổi.
+VDz876QZGCtPm6BtYS_Guw `pin_cpu_li`: Danh sách lõi CPU ràng buộc tùy chọn (ví dụ `1,2,3,4`), dùng cho cách ly giữa các lõi trong môi trường sản xuất.
+u1QtASpmuthkuziVuxqokQ `keyspace_prefix`: Tiền tố logic chung của không gian khóa cho các engine.
+duq3eTkyH9wcNp4hGohRbQ `data_dir`: Đường dẫn ghi phân đoạn đối tượng và siêu dữ liệu thư mục xuống đĩa cục bộ.
+-Ifdp3z4H14S7PK4cqpI1A `admin_listen`: Địa chỉ lắng nghe cho kiểm tra trạng thái, chỉ số giám sát và giao diện quản lý.
+qP40opCLI1cvC3yEn70oYQ `peer_listen`: Địa chỉ lắng nghe kênh nội bộ QUIC giữa các nút.
+-SVyNUwNLh6QVzaEwF4B_Q `consensus`: Bao gồm `cluster_id` (mã định danh cụm), `consensus_peer_li` (danh sách thành viên đồng thuận), `seed_li` (danh sách địa chỉ seed), `witness_li` (danh sách witness) và `shard_count` (số phân mảnh ban đầu).
+KA3vF5cM4oK99Vvbodcp5Q `tls`: Cấu hình bảo mật truyền tải giữa client và các nút, bao gồm `mode` (`disabled`, `allow`, `require`), `cert`, `key` cùng `peer_ca_cert`, `peer_cert`, `peer_key` cho xác thực hai chiều giữa các nút.
+D7DHw05YD-cQANitBMhIUg Tệp vai trò tùy chọn: Trong cùng thư mục có thể thêm hoặc bớt `obj.nt`, `pg.nt`, `s3.nt`, `compact.nt`, `cron.nt`, `worker.nt`, `dns.nt` và `mail.nt` theo nhu cầu.
+NFo5S4KP58yWp4-yBVrgdw # Xây dựng từ mã nguồn
+4eJjWfmYl52oOVcrM-jugg Nếu cần cắt giảm kích thước nhị phân theo vai trò hoặc tham gia phát triển kernel, có thể khởi tạo và biên dịch tại thư mục gốc của kho chính:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+Uu622q83wAsfj2havvix-w Ví dụ xây dựng độc lập theo tổ hợp vai trò:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # Chỉ build nền tảng lưu trữ (đối tượng, khóa-giá trị, đồng thuận và compact)
+mWsUYOlftdPT5Bx0GO-VQQ cargo build --manifest-path app/Cargo.toml --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # Chỉ build PostgreSQL và gateway S3
+qV45jZP8YCtuMXI5QE55yw cargo build --manifest-path app/Cargo.toml --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+cI5xPO3CfZIrZx1Knb_WWA Hướng dẫn xác minh workspace single-repo, chạy kiểm thử theo module và build ngoại tuyến, xem [Build và kiểm thử single-repo](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
+OuctlOVSMa_6mbQfUBCIQw # Các kho liên quan và tài liệu đọc thêm
+imIK1z8X2k4Cx3JuLCp7Rg [Image chính thức trên Docker Hub](https://hub.docker.com/r/anydb/anydb): Image build sẵn cho cả hai kiến trúc Linux AMD64 và ARM64.
+KFGnndlDl_9pY1qw037jgQ [Điều phối container và môi trường phát triển một-click](https://github.com/anydb-run/docker): Điều phối phát triển trên một máy và hai cơ sở dữ liệu, môi trường đối chứng PostgreSQL gốc và bảng điều khiển web.
+pSXzT2j04eUeZ3vIUuFv6g [Bộ kiểm thử tương thích](https://atomgit.com/anydb/compat): Xác minh tương thích đầu cuối cho các driver thực tế và ứng dụng mã nguồn mở.
+v8-FM91es_uqaD-G7kn2IA [Không gian làm việc đánh giá hiệu năng](https://atomgit.com/anydb/bench): Kiểm tra chuẩn YCSB, TPC-H và tải hỗn hợp cho bộ lưu trữ đối tượng.

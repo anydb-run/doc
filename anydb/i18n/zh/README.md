@@ -610,7 +610,7 @@ node_id: 1
 worker_core_cnt: 4
 keyspace_prefix: anydb
 data_dir: /var/lib/anydb
-admin_listen: 0.0.0.0:9187
+admin_listen: 10.0.0.1:9187
 peer_listen: 10.0.0.1:9200
 consensus:
   cluster_id: 1
@@ -653,7 +653,7 @@ enabled: true
 listen: 0.0.0.0:9000
 ```
 
-在节点 2 与节点 3 上使用相同目录，仅将 `node.nt` 中的 `node_id` 与 `peer_listen` 分别改为 `2` / `10.0.0.2:9200` 和 `3` / `10.0.0.3:9200`。
+在节点 2 与节点 3 上使用相同目录，仅将 `node.nt` 中的 `node_id`、`admin_listen` 与 `peer_listen` 分别改为节点 2（`2`、`10.0.0.2:9187`、`10.0.0.2:9200`）和节点 3（`3`、`10.0.0.3:9187`、`10.0.0.3:9200`）。
 
 三台主机分别挂载本地配置与数据目录，以宿主机网络模式启动容器：
 
@@ -676,7 +676,6 @@ docker run -d \
 ```sh
 curl -i http://10.0.0.1:9187/healthz
 curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/witness/status
-curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/cluster/members
 ```
 
 此时向任意节点的 `5432` 或 `9000` 端口写入数据，都会经由分片路由与对象层自动完成跨节点持久化；业务侧在前端挂接常规四层负载均衡器即可对外提供统一入口。
@@ -693,7 +692,7 @@ curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/clu
   node_id: 4
   worker_core_cnt: 8
   keyspace_prefix: anydb
-  admin_listen: 0.0.0.0:9187
+  admin_listen: 10.0.0.4:9187
   peer_listen: 10.0.0.4:9200
   kv_enabled: false
   consensus_enabled: false
@@ -738,7 +737,7 @@ curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/clu
 - `pin_cpu_li`：可选的 CPU 核心绑定列表（如 `1,2,3,4`），用于生产环境核间隔离。
 - `keyspace_prefix`：各引擎共享的键空间逻辑前缀。
 - `data_dir`：本地对象段与目录元数据落盘路径。
-- `admin_listen`：健康检查、监控指标与管理接口监听地址。
+- `admin_listen`：内置 HTTP 运维与管理接口监听地址，提供 `/healthz`、`/livez`、`/metrics` 探针指标，以及函数部署、触发器、证书与见证共识管理接口；生产环境建议绑定内网或本机地址，避免暴露到公网。
 - `peer_listen`：节点间 QUIC 内部通道监听地址。
 - `consensus`：集群标识 `cluster_id`、共识成员 `consensus_peer_li`、种子地址 `seed_li`、见证列表 `witness_li` 与初始分片数 `shard_count`。
 - `tls`：客户端与节点间传输安全配置，包含 `mode`（`disabled`、`allow`、`require`）、`cert`、`key` 以及节点间双向认证的 `peer_ca_cert`、`peer_cert`、`peer_key`。
