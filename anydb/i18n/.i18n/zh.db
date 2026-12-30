@@ -97139,3 +97139,1087 @@ Kiy6brS5QnZqx6PgP-2c7A [Време на извршување на функции
 ACZ0rpqMhuM3sDsKbXvIVQ [Активирање и овластувања за PostgreSQL](../pg/provision.md): креирање организација, база податоци, улоги и активирање вградени проширувања.
 Y8vNRW4VKWigmRR0Qmk6Gw [Поврзување и секојдневна употреба](../pg/usage.md): користење на `psql`, возачи за јазик, векторско пребарување, закажани задачи и преглед на сметки.
 vZU4WXId8oVTGXNkScixGw [Онлајн кластер](../deploy/cluster.md): деплотирање на кластер со висока достапност од три јазли или кластер со одвоени ресурси за складирање и пресметување.
+@arch/db.md/th/C3FefYV6fsSQZIHuF_VxMw
+y4FI633WC03w_F0hNf5d1w # ชั้นฐานข้อมูลเชิงสัมพันธ์
+W5cbF6nWW-D3Q6Sehj2Ylw เหนือชั้นที่จัดเก็บอ็อบเจกต์ขึ้นไป ได้มีการสร้างฐานข้อมูลเชิงสัมพันธ์แบบกระจายที่เข้ากันได้กับ PostgreSQL โดยกำเนิด ซึ่งสมดุลระหว่างความเบาของการทำงานบนเครื่องเดี่ยวกับความสามารถในการขยายขนาดในแนวนอน
+dMaYPhxEDfQ0yd75k10XEA # ความเข้ากันได้กับ PostgreSQL
+E75BZyDrKyWXwRkPblkj1w ความเข้ากันได้ของโปรโตคอลและระบบนิเวศโดยกำเนิด:
+Mgdn9iMV31S_oEgKCJCmXg เข้ากันได้กับโปรโตคอลของ PostgreSQL โดยตรง สามารถใช้ `psql` และไดรเวอร์ที่มีอยู่ของภาษาต่างๆ เชื่อมต่อได้อย่างราบรื่นโดยไม่จำเป็นต้องแก้ไขโค้ดธุรกิจ
+91tXAzhgVhYb_bKkcGa12Q รองรับธุรกรรมเต็มรูปแบบ การปรับปรุงคิวรี การแก้ไขตารางแบบออนไลน์ และการทำสำเนาแบบตรรกะ นอกเหนือจากการใช้งานในฐานะฐานข้อมูลหลักแบบเดี่ยวแล้ว ยังสามารถสมัครรับสตรีมการสำเนาแบบตรรกะจาก PostgreSQL ที่มีอยู่เพื่อใช้ในการสำรองข้อมูล การแยกส่วนสำหรับการอ่านอย่างเดียว หรือการย้ายระบบอย่างราบรื่น
+a4U14HwbQgpjmJDYfi1qrg ปลั๊กอินในตัวที่พร้อมใช้งานทันที:
+uPuly9noA4z_PgHYYn4gWw เราได้เขียนปลั๊กอิน PostgreSQL ที่ใช้กันทั่วไปต่อไปนี้ใหม่ด้วยภาษา Rust และรวมอยู่ในเอนจินโดยไม่ต้องติดตั้งไลบรารีไดนามิกภายนอก เพียงรัน `CREATE EXTENSION` ก็เปิดใช้งานได้:
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector): การจัดเก็บเวกเตอร์และการค้นหาความคล้ายคลึง ใช้สำหรับความจำของเอเจนต์และการค้นหาเชิงความหมาย
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron): งานตามเวลาที่ตั้งไว้ในฐานข้อมูล ใช้ไวยากรณ์ Cron มาตรฐานในการรัน SQL ตามกำหนด
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): การจับคู่แบบคลุมเครือและการค้นหาความคล้ายคลึงของข้อความโดยอาศัยไตรแกรม
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): ฟังก์ชันการเข้ารหัส-ถอดรหัสที่ใช้กันทั่วไป เช่น แฮช การเข้ารหัส และการสรุปรหัสผ่าน
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): สร้าง UUID ที่ไม่ซ้ำกันทั่วโลกในรูปแบบมาตรฐานได้หลายแบบ
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html): ชนิดสตริงที่ไม่แยกระหว่างตัวพิมพ์ใหญ่และเล็ก มักใช้กับอีเมลและชื่อผู้ใช้
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html): ตัดเครื่องหมายวรรณยุกต์ออกจากรหัสอักขระหลายภาษา เพื่อให้การค้นหามีความสม่ำเสมอ
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): คำนวณระยะแก้ไขและความใกล้เคียงของเสียงระหว่างสตริง
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html): การจัดเก็บชุดคีย์-แวลูแบบเบาภายในคอลัมน์เดียว
+FhFpD6FHkNp1K5-SiDb8fw นอกจากนี้ เอนจินรองรับการค้นหาคำเต็มในภาษาจีนและหลายภาษาโดยกำเนิด พร้อมชั้นความเข้ากันได้สำหรับส่วนขยาย C โดยกำเนิด สามารถโหลดปลั๊กอิน PostgreSQL ภายนอกได้ตามต้องการ
+Xom61WouHuYEg5A9l4-TCw # เอนจินคีย์-แวลูที่ตั้งอยู่บนที่จัดเก็บอ็อบเจกต์
+MRWnIBBPI9qAlJZ2oyJQJQ เอนจินแบบกระจายที่ออกแบบมาสำหรับที่จัดเก็บอ็อบเจกต์ (อ้างอิง [SlateDB](https://github.com/slatedb/slatedb)):
+oI-almlhMq1fQKJ9vz4NMQ ฐานข้อมูลแบบดั้งเดิมจะเขียนตารางและดัชนีลงเป็นไฟล์ในเครื่องจำนวนมาก ซึ่งถูกจำกัดด้วยพื้นที่จัดเก็บของเครื่องเดี่ยวและจำนวนไฟล์ที่เปิดค้างอยู่
+hB4mxtYITgowXVxCBEHYoQ AnyDB อ้างอิงแนวทางของ [SlateDB](https://github.com/slatedb/slatedb) โดยสร้างเอนจิน LSM แบบกระจายขึ้นบนชั้นที่จัดเก็บอ็อบเจกต์โดยตรง: ข้อมูลที่เขียนจะถูกบันทึกลงในบันทึกก่อนเขียนก่อน จากนั้นเมื่อกดดันข้อมูลลงดิสก์แล้วจะกลายเป็นไฟล์ข้อมูลแบบไม่เปลี่ยนแปลงที่เรียงลำดับพร้อมรายการเวอร์ชัน ซึ่งทั้งหมดจะถูกเก็บไว้ในชั้นที่จัดเก็บอ็อบเจกต์
+gd0jMvlPhFyZiPi4g9WrBQ เมื่อเทียบกับฐานข้อมูลแบบกระจายสามสำเนาแบบดั้งเดิม (เก็บข้อมูลสามสำเนา แต่ละสำเนาทำคอมไพล์ซ้ำกัน) การวางบนชั้นที่จัดเก็บอ็อบเจกต์โดยตรงจะรับข้อดีของโค้ดลบข้อผิดพลาดและการบีบอัดแบบโปร่งใสโดยอัตโนมัติ พื้นที่ดิสก์ที่ใช้ลดลงได้เกินครึ่ง และยังขจัดการเขียนและพลังประมวลผลส่วนเกินที่เกิดจากการคอมไพล์ซ้ำของหลายสำเนา
+yZtIsmRgm7rz5uFuT84K3A การรวมไฟล์ข้อมูลและเก็บกวาดขยะในพื้นหลังต้องรันเพียงครั้งเดียวเท่านั้น อีกทั้งยังแยกไปให้โปรเซสอิสระ `anydb-compactd` ที่วางบนเครื่องราคาประหยัดทำงานแบบไม่ซิงโครนัสได้ โดยไม่แย่ง CPU และแบนด์วิดท์ดิสก์ของคิวรีออนไลน์
+azJ70yVgijX8x6d505w8ig การผสานที่จัดเก็บอ็อบเจกต์กับเอนจินฐานข้อมูล ช่วยลดค่าใช้จ่ายในการเรียกใช้ระยะไกล:
+aYV_x7wljJjFw4xuYd94CA โซลูชัน "ฐานข้อมูลบวกที่จัดเก็บอ็อบเจกต์บนคลาวด์" ที่พบทั่วไปในตลาด ทุกครั้งที่บันทึกข้อมูลลงดิสก์หรือดึงข้อมูลเย็นกลับมา จะต้องเรียกใช้บริการ S3 ภายนอกผ่าน HTTPS ซึ่งต้องผ่านการแปลงชื่อโดเมน การเจรจาการเข้ารหัส การตรวจสอบสิทธิ์ด้วยลายเซ็น และการส่งต่อผ่านเกตเวย์ โดยปกติแล้วคำขอแต่ละครั้งใช้เวลาราว 10 ถึง 50 มิลลิวินาที ส่วนค่าท้ายมักจะสูงถึง 50 ถึง 150 มิลลิวินาทีขึ้นไป การเขียนบ่อยครั้งยังก่อให้เกิดบิลค่าเรียกใช้ API ที่ไม่เบาอีกด้วย
+UkhEWJc2OOaPo7SrNhXObQ AnyDB รวมที่จัดเก็บอ็อบเจกต์และเอนจินฐานข้อมูลเข้าไว้ในระบบเดียวกัน ทำให้หลีกเลี่ยงเส้นทางเกตเวย์ S3 ภายนอกได้อย่างสิ้นเชิง:
+cXt9EdEUBgFgFciXku_4FQ บนเครื่องเดี่ยวหรือโหนดที่รวมการจัดเก็บและประมวลผลไว้ด้วยกัน เอนจินฐานข้อมูลจะเรียกใช้ชั้นที่จัดเก็บอ็อบเจกต์โดยตรงภายในโปรเซสเดียวกัน โดยไม่มีค่าใช้จ่ายในการแปลงข้อมูลเครือข่าย และอ่าน-เขียนผ่าน NVMe ในเครื่องโดยตรง โดยเวลาไป-กลับแต่ละครั้งอยู่ในระดับ 0.1 ถึง 0.5 มิลลิวินาที
+LRtLQwGNOXwo3May3MigEQ ในคลัสเตอร์หลายโหนด แม้เป็นการอ่าน-เขียนข้ามเครื่อง โหนดแต่ละตัวก็สื่อสารกันโดยตรงผ่านคอนเนกชันไบนารี QUIC แบบเบา (ในเครือข่ายภายในจะส่งตรงโดยไม่เข้ารหัสพร้อมการตรวจสอบ CRC32C ส่วนเมื่อข้ามเครือข่ายสาธารณะจะเปิดการเข้ารหัสและยืนยันตัวตน TLS แบบสองทางตามต้องการ) โดยเวลาไป-กลับในเครือข่ายท้องถิ่นจะอยู่ที่ประมาณ 0.5 ถึง 2 มิลลิวินาที
+Njn1CR5bAySG-01mKkRVTA จากการประเมินโดยรวม เมื่อเทียบกับสถาปัตยกรรมที่ต่อที่จัดเก็บอ็อบเจกต์บนคลาวด์ภายนอก AnyDB สามารถลดความล่าช้าลงได้ 10 ถึง 50 เท่า (จากหลายสิบมิลลิวินาทีลดลงเหลือระดับต่ำกว่ามิลลิวินาทีหรือ 1 ถึง 2 มิลลิวินาที) ในเส้นทางหลักทั้งสองทางคือการซิงค์บันทึกธุรกรรมลงดิสก์และการดึงข้อมูลเย็นกลับ พร้อมกันนั้นยังลดค่าเรียกใช้รายครั้งของที่จัดเก็บอ็อบเจกต์ภายนอกได้ทั้งหมด
+IeJd7YmwkUgrt_JF--dslw ในการทดสอบมาตรฐาน YCSB บน 8 คอร์จริง ความล่าช้ามัธยฐานของคิวรีจุด SQL แบบครบวงจรอยู่ที่ประมาณ 0.13 มิลลิวินาที และความล่าช้ามัธยฐานภายใต้โหลดผสมอ่าน-เขียนอยู่ที่ประมาณ 0.86 มิลลิวินาที ซึ่งการตอบสนองโดยรวมใกล้เคียงกับระดับของฐานข้อมูลในเครื่อง
+5EgcxSQnzdYrGCijrhNlbg # แคชผสมสองระดับและการอ่านข้อมูลเย็นตามต้องการ
+5VEcpo8fytwriQTCG38_Yg แคชผสมสองระดับที่ประกอบด้วยหน่วยความจำและดิสก์ในเครื่อง (อ้างอิง [foyer](https://github.com/foyer-rs/foyer)):
+Mro204BhAmrvWYrG_3-SgQ เพื่อให้ได้ทั้งต้นทุนต่ำและความจุไร้ขีดจำกัดของที่จัดเก็บอ็อบเจกต์พร้อมทั้งความล่าช้าต่ำแบบฐานข้อมูลในเครื่อง เอนจินจึงนำแนวทางของ [foyer](https://github.com/foyer-rs/foyer) มาสร้างแคชผสมสองระดับแบบไม่ล็อกต่อคอร์
+hueIHbsaiJ7iVsSddCBwMw ระดับแรกใช้แคช `S3-FIFO` ในหน่วยความจำ ส่วนระดับที่สองใช้แคชบนดิสก์ NVMe ในเครื่อง และใช้ตัวกรองความถี่เพื่อให้เฉพาะบล็อกข้อมูลจุดร้อนที่ถูกเข้าถึงซ้ำเท่านั้นที่จะถูกบันทึกลงดิสก์ เพื่อป้องกันไม่ให้การสแกนตารางใหญ่ที่เกิดเป็นครั้งคราวล้างแคชร้อนจนหมด
+leRHYiIKTAOwfL6P2belTg คำขอกู้ข้อมูลบล็อกเดียวกันแบบขนานยังจะถูกรวมและกำจัดซ้ำโดยอัตโนมัติ เพื่อป้องกันไม่ให้จุดร้อนหมดอายุทำให้เกิดการทะลุแคช
+yda2QgxaXfQCCQPRQ-acQA การอ่านข้อมูลเย็นตามความต้องการในระดับละเอียด:
+bsB0WfrsDQa4TNJWEVeBAg เมื่อคิวรีข้อมูลเย็นไม่พบในแคช ก็ไม่จำเป็นต้องดาวน์โหลดไฟล์ข้อมูลทั้งไฟล์
+9lGL6uASmXNbsNBj50RRXw คิวรีจุดจะดึงข้อมูลตามช่วงที่แม่นยำด้วยบล็อกข้อมูลขนาดเริ่มต้น 16 KB (ปรับได้ตั้งแต่ 4 KB ถึง 64 KB) และเมื่ออ่านส่วนท้ายของไฟล์เย็นเป็นครั้งแรก จะดึงดัชนีและตัวกรองกลับมาพร้อมกันในครั้งเดียวขนาด 64 KB
+EBQBGzD5t0-b_6MfipUlFw การสแกนช่วงจะรวมบล็อกที่อยู่ติดกันโดยอัตโนมัติเป็นการอ่านต่อเนื่องสูงสุด 1 MB เพื่อสร้างสมดุลระหว่างความล่าช้าในการเริ่มจากเย็นกับปริมาณงานแบบลำดับ
+6gi6vvn5_DJAwy1iK8NKxw # การประมวลผลแบบไม่มีสถานะและการรับประกันการจัดเก็บถาวร
+DtSCLSDudS25oSj8riuV8Q ชั้นการคำนวณไม่มีสถานะ ขยายหรือลดขนาดได้ตลอดเวลา การล่มไม่มีภาระ:
+k45XaVF6pS0P27v1i6I8sA SQL Gateway ที่ดูแลการเชื่อมต่อและการดำเนินการคำสั่งสอบถามนั้นไม่มีสถานะโดยสมบูรณ์ ไม่เก็บข้อมูลถาวรใดๆ ไว้ในเครื่อง เพิ่มหรือลดโหนดได้ตามปริมาณทราฟฟิกได้ตลอดเวลา
+1Hz7-6Ft5JRbHp7M8yRUKA โหนดคำนวณคีย์-แวลูที่ดูแลการอ่าน-เขียนแบบแบ่งส่วน (shard) ก็ไม่พึ่งพาดิสก์ในเครื่องสำหรับเก็บข้อมูลที่เป็นแหล่งอ้างอิงหลักเช่นเดียวกัน: บัฟเฟอร์เขียนในหน่วยความจำและแคชสองระดับเป็นเพียงชั้นเร่งความเร็วที่สามารถทิ้งได้ตลอดเวลา โหนดจะให้บริการ shard ผ่านสิทธิ์การใช้งานเฉพาะที่มีระยะเวลาเช่าเท่านั้น
+fX_dZoavitWEbQDKe3mC8Q ไม่ว่าโหนดคำนวณใดจะถูกตัดไฟโดยไม่คาดคิด ถูกสั่งปิด หรือถูกนำออกจากเครือข่ายโดยตรง ก็ไม่จำเป็นต้องกู้คืนด้วยตนเองหรือคัดลอกข้อมูลจากดิสก์ในเครื่อง
+RW4AQ9La66sDNhSgcUhgNQ หลังจากรายการเช่าของโหนดเก่าหมดอายุ (ค่าเริ่มต้น 15 วินาที ปรับค่าได้ตามต้องการ) หรือส่งมอบงานก่อนปิดตัว โหนดอื่นในคลัสเตอร์จะเข้าควบคุม shard โดยอัตโนมัติ: ขั้นแรก เพิ่มหมายเลข epoch แบบอะตอมมิกในชั้นจัดเก็บอ็อบเจกต์เพื่อสร้างแนวกั้น ปฏิเสธการเขียนที่ล่าช้าซึ่งอาจหลงเหลือจากโหนดเก่าโดยตรง เพื่อป้องกันภาวะสมองแยก; จากนั้นอ่านรายการล่าสุดจากจัดเก็บอ็อบเจกต์และเล่นซ้ำล็อกที่ยังไม่ได้บันทึกลงดิสก์ ก็สามารถกู้คืนบริการได้อย่างรวดเร็ว
+4JKZTtDv9rxceulnUbOdrA การรับประกันความคงทนของข้อมูล (ธุรกรรมที่คอมมิตแล้วไม่สูญหาย):
+4tPCS7mZ-AaX_8rhQYV0Vg การคอมมิตธุรกรรมทั้งหมดของฐานข้อมูลเชิงสัมพันธ์ ไม่ว่าจะอยู่ใน shard เดียวหรือข้าม shard จะต้องผ่านเส้นทางการคอมมิตแบบกลุ่มพร้อมกัน (synchronous group commit) เสมอ: ล็อกก่อนเขียน (pre-write log) ของธุรกรรมที่เกิดขึ้นพร้อมกันหลายรายการจะถูกรวมเป็นชุด และจะต้องรอจนกว่าจะบันทึกลงจัดเก็บอ็อบเจกต์อย่างถาวรและได้รับการยืนยันแล้วเท่านั้น จึงจะตอบกลับไคลเอนต์ว่าคอมมิตสำเร็จ
+8a9R-QfoVDzD0hljqMteMA ในคลัสเตอร์หลายโหนด ล็อกจะถูกบันทึกซ้ำหลายเครื่องในระดับล่าง ตราบใดที่ไคลเอนต์ได้รับการยืนยัน `COMMIT` สำเร็จ แม้โหนดคำนวณจะถูกตัดไฟในมิลลิวินาทีถัดไป ข้อมูลที่คอมมิตแล้วก็จะไม่สูญหายโดยเด็ดขาด (ไม่มีการสูญเสียข้อมูล) ส่วนธุรกรรมที่ยังไม่ได้คอมมิตจะถูกย้อนกลับโดยอัตโนมัติหลังการกู้คืนจากความผิดปกติ
+blgx9m0_-9N-m8_hSJNyaQ เอนจินคีย์-แวลูระดับล่างยังคงมีโหมดการบันทึกข้อมูลลงดิสก์แบบไม่พร้อมกันเป็นชุด (asynchronous batch) เป็นตัวเลือกสำหรับสถานการณ์ประเภทแคชที่ยอมรับการสูญเสียข้อมูลในช่วงเวลาสั้นๆ ได้และต้องการปริมาณงานสูงสุด โดยสามารถเลือกใช้ตามความต้องการได้ ในขณะที่ธุรกรรม SQL มาตรฐานจะรับประกันการบันทึกข้อมูลแบบพร้อมกันอย่างเข้มงวดเป็นค่าเริ่มต้น
+p6G6wue8QOSbCO4N0mmbQQ # การดำเนินการธุรกรรมแบบกระจาย
+IHkZR7rXKZaX6ob1exXlTA การให้เวลาแบบไร้ศูนย์กลางและสแนปช็อตหลายเวอร์ชัน:
+hSoXaZRcuI65s8ofnO6BvQ AnyDB ไม่พึ่งพาเซิร์ฟเวอร์ให้เวลาส่วนกลางที่แยกต่างหาก ซึ่งช่วยหลีกเลี่ยงคอขวดจากจุดศูนย์กลางเพียงเดียวและการไป-กลับเพิ่มเติมเพื่อรับค่าตราเวลาข้ามโหนด
+4iOM_M-Q99h9-m9LlOleYw แต่ละโหนดใช้ลอจิกคล็อกแบบผสม (HLC) เพื่อสร้างสแตมป์เวอร์ชันที่เพิ่มขึ้นอย่างต่อเนื่องในระดับโลก ข้อมูลทั้งหมดถูกเก็บไว้หลายเวอร์ชันโดยใช้คีย์บวกสแตมป์เวลา คำขออ่านจะอ่านสแนปช็อตเวอร์ชันที่เกี่ยวข้องโดยตรง ทำให้การอ่านและการเขียนไม่ขัดขวางกัน
+m_x9_U9a1-pN10WaC4iRxg บัฟเฟอร์เขียนในเครื่องและจุดบันทึกแบบเบา:
+W90JM9zm0a-733yB47gS7Q การเปลี่ยนแปลงระหว่างดำเนินการธุรกรรมจะถูกเก็บไว้ในชั้นครอบคลุมในเครื่องก่อน และจะไม่ส่งผลกระทบต่อหน่วยจัดเก็บข้อมูลระดับล่างจนกว่าจะคอมมิต
+AgIev_MzErOedBRhbR8IcQ `SAVEPOINT` แบบซ้อนกันและการย้อนกลับเฉพาะส่วนจะยกเลิกเฉพาะคีย์ที่ธุรกรรมย่อยนั้นๆ แก้ไขเอง ค่าใช้จ่ายจึงเป็นสัดส่วนกับปริมาณการเปลี่ยนแปลงของธุรกรรมย่อย เหมาะสำหรับตรรกะทางธุรกิจที่ซับซ้อนและการจัดการข้อผิดพลาด
+3PKAZav1rq6H6lHcybKzDw เส้นทางเร็วสำหรับ shard เดียวโดยไม่ต้องประสานงาน:
+LPBr8Vhug-2sZX1PZd5_OA ธุรกรรมส่วนใหญ่ที่อยู่ในฐานข้อมูลเดียวหรือ shard เดียวไม่จำเป็นต้องเริ่มการคอมมิตแบบสองขั้นตอนที่ซับซ้อน
+7Lcsch4x0RpbJ4TAXXalZg เมื่อคอมมิต หากการเปลี่ยนแปลงทั้งหมดอยู่ใน shard เดียวกัน เอนจินจะตรวจสอบความขัดแย้งในการเขียนและเงื่อนไขเบื้องต้นตามลำดับภายใน shard นั้นโดยตรง แล้วเขียนลงล็อกด้วยการคอมมิตแบบกลุ่มพร้อมกันเพียงครั้งเดียวเพื่อให้มีผลอย่างอะตอมมิก โดยไม่มีการบันทึกสถานะธุรกรรมเพิ่มเติมและไม่มีค่าใช้จ่ายในการประสานงานข้ามโหนด
+71bz3kUjT7UhyL5zlrCXtQ การคอมมิตแบบสองขั้นตอนตามความจำเป็นสำหรับข้าม shard:
+QBqR0Q5LakFFUR3IS52z4A เมื่อธุรกรรมหนึ่งแก้ไขหลาย shard พร้อมกัน จะเปลี่ยนเป็นการคอมมิตแบบสองขั้นตอนโดยอัตโนมัติ โดยใช้คีย์หลักเป็นจุดคอมมิตอะตอมมิกเพียงจุดเดียว:
+lk-VI8tDpHQtYlomywuOpw ขั้นตอนที่ 1 (เตรียมการ): เขียนล็อกเจตนา (intent lock) ที่บันทึกตำแหน่งคีย์หลักและเวลาหมดอายุ รวมถึงระเบียนที่รอการดำเนินการ ลงใน shard ที่เกี่ยวข้องทั้งหมดพร้อมกันและบันทึกอย่างถาวร หาก shard ใดพบความขัดแย้ง จะยุติกระบวนการทันทีและลบล็อกเจตนาทิ้ง
+gO0gSsGUVikmtv9Kh1hAGw ขั้นตอนที่ 2 (คอมมิตคีย์หลักแบบอะตอมมิก): เขียนสถานะที่คอมมิตแล้วและสแตมป์เวลาที่คอมมิตลง ใน shard ที่มีคีย์หลักอยู่ พร้อมบันทึกอย่างถาวร เมื่อขั้นตอนนี้สำเร็จ ธุรกรรมแบบกระจายทั้งหมดจะถือว่ามีผลอย่างอะตอมมิก แม้โหนดประสานงานจะล่มในขณะนั้น คำขอที่อ่านพบล็อกเจตนาที่ค้างอยู่ในภายหลังจะตรวจสอบสถานะคีย์หลักโดยอัตโนมัติ เพื่อดำเนินการคอมมิตต่อหรือลบล็อกที่หมดอายุ
+flAipbxHirv9T7CnEcMLag ขั้นตอนที่ 3 (มีผลใน shard อื่น): แปลงล็อกเจตนาใน shard ที่เกี่ยวข้องอื่นๆ ให้เป็นเวอร์ชันข้อมูลจริงและลบบันทึกล็อกโดยพร้อมกัน
+HHRkNhrqq56NTJu5SROxyg ระดับการแยกข้อมูลที่สมบูรณ์และล็อกแถวแบบมองโลกในแง่ร้าย:
+T0F8OX2eC7Lb9Qy1dDbH1g รองรับมาตรฐาน PostgreSQL อย่าง `READ COMMITTED` (ค่าเริ่มต้น อ่านสแนปช็อตล่าสุดที่คอมมิตแล้วในแต่ละคำสั่ง), `REPEATABLE READ` (การแยกสแนปช็อตระดับธุรกรรม) และ `SERIALIZABLE` แบบกระจาย (ตรวจสอบชุดที่อ่านและ epoch ของพรีดิเคตเมื่อคอมมิต เพื่อป้องกันความเบ้ของการเขียน)
+VKVWDmepbnMxOey2RRvKcg ยังรองรับล็อกแถวแบบมองโลกในแง่ร้ายด้วย `SELECT ... FOR UPDATE` และ `FOR SHARE` การอัปเดตแถวที่มีการแข่งขันสูงจะถูกจัดคิวเพื่อล็อกโดยตรง เพื่อหลีกเลี่ยงการลองใหม่ซ้ำๆ แบบมองโลกในแง่ดีที่สิ้นเปลืองทรัพยากรไปโดยเปล่าประโยชน์
+RCCQkJ4hM_eLbgT2Iv4M7g # ฐานข้อมูลและตารางที่ไม่มีขีดจำกัด
+qtAENDcmEoA37QdUZv_wOA ใน PostgreSQL มาตรฐาน ทุกครั้งที่สร้างฐานข้อมูลหรือตาราง จะต้องสร้างไดเรกทอรีใหม่ ไฟล์กายภาพหลายไฟล์ และคัดลอกไดเรกทอรีระบบ ซึ่งใช้พื้นที่ดิสก์หลายเมกะไบต์ รวมถึงหน่วยความจำคงที่และฟิลแฮนเดิลจำนวนมาก หากสร้างถึงหลายหมื่นรายการจะทำให้โหนดทำงานช้าลงจนล่มได้
+RTx2r-ARH7sAhm-n_-7afg ใน AnyDB องค์กร ฐานข้อมูล และตารางแต่ละรายการเป็นเพียงคำนำหน้าที่มีหมายเลขลำดับแบบเบาในพื้นที่คีย์ที่เป็นระเบียบเดียวกัน ข้อมูลแถว ดัชนี และไดเรกทอรีระบบทั้งหมดจะถูกจัดเก็บในรูปแบบคีย์-แวลูที่เป็นมาตรฐานเดียวกัน
+EQBa7kIqYwVw_EG1aBHH0Q การสร้างฐานข้อมูลและตารางไม่ได้สร้างไฟล์กายภาพ ไม่ได้จัดสรรโปรเซสแยกหรือพูลหน่วยความจำคงที่: การสร้างองค์กรหรือฐานข้อมูลว่างใหม่จะเพิ่มเมทาดาทาเพียงประมาณ 1 KB บนดิสก์ การสร้างตารางว่างใหม่จะเพิ่มเมทาดาทาโครงสร้างตารางเพียงไม่กี่ร้อยไบต์
+jT4lRDnW2AoBxzguIoc1Yg เมทาดาทาและบล็อกข้อมูลในระหว่างทำงานจะถูกโหลดตามความจำเป็นและถูกคัดออกอัตโนมัติเมื่อไม่ได้ใช้งาน แม้ในคลัสเตอร์จะมีฐานข้อมูลและตารางหลายล้านรายการที่เอเจนต์สร้างไว้แล้วอยู่ในสถานะสลัมเป็นเวลานาน เมื่อไม่มีคำขอมา ค่าใช้จ่ายด้านหน่วยความจำก็แทบเป็นศูนย์ เมื่อมีคำขอมาจะตอบสนองได้ทันที และเมื่อปริมาณงานพุ่งสูง กลไกการแบ่งส่วนข้อมูลระดับล่างชุดเดียวกันจะขยายในแนวนอนโดยอัตโนมัติ
+U7SUZfnnIpHkWvveCv2Ifw # แผนระยะยาว
+PzjqfVRg1u8xtoB1H4PNGw ในอนาคตจะขยายการรองรับโปรโตคอล Valkey, MariaDB และ Oracle บนฐานเดียวกัน
+jjWo-jDjtP8gkmZKeHOK_w นี่ไม่ใช่การนำฐานข้อมูลหลายตัวมารวมอยู่ในโปรเซสเดียวกันแบบง่ายๆ แต่เกิดจากการออกแบบที่แยกส่วนประกอบกันในระดับล่าง:
+J-vi1jivE9QjcCOoQRIO5Q การแยกส่วนระหว่างโปรโตคอลกับการประมวลผลด้านจัดเก็บ:
+VKIdmXpB72nxvMdq8RpFVQ ทั้งการเก็บข้อมูลแบบอ็อบเจกต์ คีย์-แวลูสำหรับธุรกรรมแบบกระจาย อินเด็กซ์ การค้นหาแบบเต็มข้อความ รวมถึงแผนการสืบค้นและตัวประมวลผล SQL แบบทั่วไป ล้วนถูกแยกออกจากโปรโตคอลสายของฐานข้อมูลแต่ละตัว
+OUwKBxAlueoiKbPF3-xAHw เมื่อต้องการเชื่อมต่อโปรโตคอลฐานข้อมูลใหม่ เพียงแค่สร้างการรองรับโปรโตคอลเครือข่ายและปรับไวยากรณ์เฉพาะตัวให้เข้ากัน ก็สามารถนำแกนกลางด้านการจัดเก็บและการประมวลผลที่พิสูจน์แล้วมาใช้ซ้ำได้โดยตรง
+sklc-bwBI8qHvVuzzgSy6w การแยกส่วนหลายผู้เช่าและพื้นที่คีย์แบบรวมศูนย์:
+sRhKGg5ftQi3zLRS3pvWug การรับฟังเครือข่าย การแยกองค์กร การตรวจสอบสิทธิ์ และการวัดปริมาณการใช้งานแบบเรียลไทม์ ได้รับการออกแบบให้เป็นนามธรรมตามประเภทของเอนจินมาตั้งแต่แรก โปรโตคอลที่แตกต่างกันจะจัดเก็บข้อมูลตามคำนำหน้าพื้นที่คีย์ที่แยกจากกัน ไม่รบกวนซึ่งกันและกัน
+tTMMW927ldITkM3nao4Bag ในอนาคตเมื่อเปิดใช้งานโปรโตคอลฐานข้อมูลหลายประเภท ก็ยังคงต้องดูแลรักษากลุ่มเซิร์ฟเวอร์จัดเก็บและระบบปฏิบัติการเพียงชุดเดียว ไม่จำเป็นต้องติดตั้งและสำรองข้อมูลแยกสำหรับฐานข้อมูลแต่ละประเภท
+-HMaVpe48ryYJj-2UgS1kA # ขั้นตอนต่อไป
+Kiy6brS5QnZqx6PgP-2c7A [รันไทม์ฟังก์ชันและบริการขยาย](./runtime.md): ทำความเข้าใจเกี่ยวกับฟังก์ชันไร้เซิร์ฟเวอร์ในโปรเซสเดียวกัน งานที่กำหนดเวลา และโครงสร้างพื้นฐานส่วนหลังของเว็บไซต์
+ACZ0rpqMhuM3sDsKbXvIVQ [การเปิดใช้งานและสิทธิ์ PostgreSQL](../pg/provision.md): สร้างองค์กร ฐานข้อมูล บทบาท และการเปิดใช้งานส่วนขยายในตัว
+Y8vNRW4VKWigmRR0Qmk6Gw [การเชื่อมต่อและการใช้งานประจำวัน](../pg/usage.md): การใช้ `psql` ไดรเวอร์ภาษา การค้นหาเวกเตอร์ งานที่กำหนดเวลา และการตรวจสอบบิล
+vZU4WXId8oVTGXNkScixGw [คลัสเตอร์ออนไลน์](../deploy/cluster.md): การติดตั้งคลัสเตอร์ที่มีความพร้อมใช้งานสูงแบบสามโหนด หรือคลัสเตอร์แบบแยกส่วนจัดเก็บและประมวลผล
+@README.md/sw/93NSmuoNM-bhGIWCUmGJbg
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Bofya kuanza kutumia hifadhidata iliyosambazwa ya AnyDB" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ Katika enzi ya akili bandia, watumiaji wakuu wa hifadhidata wanabadilika kutoka binadamu kwenda viumbe mahiri.
+taQ3AzsnCiWmJCocXqV06A Kwa mazungumzo mmoja, kazi moja, au uzalishaji wa programu moja—hifadhidata inaweza kuundwa wakati wowote na mahali popote, huku ikikua kimya kimya.
+oH_OkWKbmp208v1FLTscyg Muundo huu mpya wa hifadhidata zisizo na kikomo unavunja moja kwa moja miundo ya jadi ya hifadhidata:
+QDI5rwsoQAzYS5g-jjWK9w Hifadhidata ndogo nyingi zisizokidhi:
+M-JG9I6JrGHdo8WYKZ1M8w Hifadhidata za jadi hugawanya michakato, kumbukumbu inayoshirikiwa na makundi ya viungano kwa kila mfano—hata bila kazi, hutumia kumbukumbu nyingi.
+qpKbqgiXRXpEi-ZBpw9H5g Kukabilikia hifadhidata ndogo nyingi isiyo na kikomo, zinazoundwa wakati wowala na kushuka muda mrefu, rasilimali za kifaa zinapoganda, na mtu anajiamini amri mbele ya bahari.
+dDkOdUjsMqrGEw2e4mrIoQ Uchanganifu wa uendeshaji na matunzo ni wa juu:
+X6IUlHQJSWEu4rCeXN4enQ Kadiri gharama za uendelezaji zinavyopungua, "kutengeneza tovuti kwa sentensi moja" kimekuwa jambo la kawaida.
+gZ8OqJ22WKhwBsORdvnB7g Kuwazidia viumbe mahiri mazingira na kuweka fungu za siri kunakuwa gharama mpya ya uendeshaji.
+8mbt42ooWxWM0z-s6SjzNg Hifadhidata, hifadhidata ya vitu, majina ya kikoa, vyeti, barua pepe, majukumu ya muda, na nyingine nyingi zaidi.
+mgwEB-i60zHz1XmO0oj_xQ Huduma nyingi zinafanya kazi zenyewe mwenyewe, na gharama za matengenezo ni kubwa.
+lktzlZhkp5MIJ0crXP4Bkg Uwezo wa kupanukiwa ni mdogo:
+KoarZrpNzRkf_LWd0dk1Aw Suluhisho kama [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) limejengwa kwa kutumia SQLite na hifadhidata ya vitu. Ingawa linaanza kwa urahisi, ukomo wa ukubwa wa hifadhidata moja ni GB 10 pekee, na uandikaji pia unakabiliwa na kikomo cha mfululuo wa sehemu moja.
+c6IAxCc9hTJYJWKePVXa4g Mara tu trafiki ya programu iliyoundwa kwa urahisi inapopanda ghafla na data inazidi, hifadhidata hupanda haraka kwenye ukomo wa muundo wa ukubwa na kasi ya mchakato.
+LceGlNBX52xYouGo46s79w Enzi mpya inahitaji muundo mpya.
+gNNfL4lh-pEm6MhemlcO7Q AnyDB imetengenezwa kwa maana haya; imejengwa kutoka sifuri kwenye Rust, ikibuni msingi kamili wa tekinolojia unaoshikilia hifadhidata isiyo na kikomo kwa era ya akili bandia.
+t-SswxowhIRmVl3SNG-A5g AnyDB = hifadhidata ya vitu + hifadhidata + mazingira ya utekelezaji ya vitendaji visivyo na seva + majukumu ya muda + seva ya barua pepe + maombi ya vyeti ya kiotomatiki + utambuzi wa majina ya kikoa + …
+NSyzpLMs7Ih4qy57wzIgTg # Faida za usanifu
+vxxLUgs0V3FB2ceA6axTOw # Hifadhidata na Mijariti Isiyo na Kikomo
+m3osd_ju4VLEzBxx0ha5mw Hifadhidata za jadi kila unapounda hifadhidata au jafti mpya, inahitaji kuunda kifuu na faili za kimwili nyingi kwenye mfumo wa faili, kukusanya kifuu cha mfumo, na kuchukua nafasi ya MB kadhaa kwenye diski pamoja na kumbukumbu na vidakuzi vya faili vinavyoongezeka; ukifika maelfu, inaweza kuvunja nodi.
+KLJf1nVTyO9dTs_kYNnVMA Kwenye AnyDB, kila kitengo, hifadhidata na jafti ni kumbukumbu ndogo ya namba kwenye nafasi ya vifungo yenyengo; haitengenezi faili za kimwili, na haiamini mchakato wa pekee au kiini cha kumbukumbu cha kudumu.
+WyR4UW5gHf1YQB0KbjoWTQ Kuunda kitengo kipya tupu au hifadhidata tupu, kinaongeza takribani KB 1 tu ya metadata kwenye diski; kuunda jafti tupu, kinaongeza baibu chache tu za metadata.
+79lTW1r2neASh39LySm8XQ Data na metadata hukuzwa kama inavyohitajika, na kutorishwa otomatiki wakati wa kusitisha: hata kama kwenye kikundi kiko hifadhidata na mijariti nyingi za mia milioni ya mawakala walioounda na kulala muda mrefu, bila maombi kumbukumbu inayotumika ni karibu sifuri, na maombi yanapotoka, majibu yanatoka mara moja.
+31cW9T8WejEOTf5KtHUq1A # Msingi mmoja unashughulikia teksi nzima, huku ukipunguza gharama za uendeshaji
+lBSqXyUyWUUXbqbSjDotJg Picha moja ya pamoja inabeba uwezo wote unaohitajika kwa upande wa nyuma wa tovuti kamili, inawezeshwa kama inavyohitajika:
+d0v184UE_RMb8wdgPnPnZQ Hifadhidata ya uhusiano ya usambazaji (inayolingana na PostgreSQL, ikiwa na utafutaji wa vekta na maandishi yote kwa ndani)
+jdbH_7wTkBd8cpY1r8SeqQ Hifadhidata ya vitu inayolingana na S3
+ezFsa5m1Wi9PA_sA2n-pZA Mfumo wa michakato ya kazi bila seva
+2knNN6U8UFXwZk65GOIHIw Kazi za kipindi za usambazaji
+l7z8XMdjX7Gs-OY9peRSVA Seva ya barua pepe
+FE6dF85kE5p32R46ek9O7A Ombi la cheti la kufanya kazi kwa kiumare
+hItM7hlf-aUDcf4xniL0kg Ufumbuzi wa jina la tovuti la mamlaka
+0UIkWw8G_WOApmJ9N1eXpQ Hakuna tena haja ya kusanidi tena tena vitambulisho kati ya huduma nyingi za wingu; idara moja inaweza kusimamia idhini, mipaka na uondoaji kwa mabadiliko moja.
+kLAppohbynO8BUR43a5_LA Kujumuisha mfumo wa michakato ya kazi bila seva, injini ya hifadhidata na hifadhidata ya vitu kwenye mchakato mmoja, inaweza pia kuondoa kwa moja gharama za mawasiliano kati ya huduma, na kuleta ongezeko kubwa la uwezo:
+2LPwTJWuAacaZ3qDw-oKFA Kupunguza gharama za mtandao wenye nguzo nyingi na kizuani:
+jnER_EIXU-LUCm-RM75cnA Katika muundo wa wingu wa jadi, michakato ya kazi ikichunguza hifadhidata inahitaji kupita mtandao, mgongano wa TLS na kizuani cha mkusanyiko wa mawasiliano (ndani ya chumba moja kwa kawaida ni ms 1 hadi 5, kati ya kuta au kupitia kizuani cha HTTP mara nyingi huenda hadi ms 10 hadi 30); michakato au hifadhidata ikikosa au kuandika kwenye hifadhidata ya vitu vya wingu pia inahitaji kupitia HTTPS, uthibitisho wa saina na kutuma kwa kizuani (mara moja ms 10 hadi 50, mwisho mrefu mara nyingi huenda hadi ms 50 hadi 150).
+wnv10BOD4WTVYUN7vl2RCw Maombi moja ya biashara inayojumuisha machunguzo machache ya hifadhidata na ukosa/kuandika wa faili mara moja au mbili, mtandao kati ya huduma pekee unaweza kulisha ms chache hadi zaidi ya 100.
+k-2EsAu-dvd1nhSXzB_ZfA Mawasiliano ya moja kwa moja ndani ya mchakato, kasi ya kumalizio hadi kumalizio inayoongezeka kwa mkali:
+3_hF3Tu22Qhl4b_OZDPbwg AnyDB inajumuisha mfumo wa michakato ya kazi wa ndani ya `workerd`, injini ya hifadhidata na hifadhidata ya vitu kwenye mchakato mmoja, ikishiriki mzunguko mmoja wa matukio ya `hio`; michakato ya kazi ikisambaa hifadhidata ya nodi hii, hifadhidata ya vitu na kizuani cha matukio hutumia moja kwa moja njia ya ndani ya mchakato, HTTP sifuri, mgongano wa nyongeza wa usimbikizaji sifuri, kutuma kwa nje kwa kizuani sifuri.
+F2-FTE72FM1JRGbYEOVfng Ndani ya nodi hii, machunguzo ya hifadhidata mara moja na ukosa/kuandika wa vitu vimeshuka hadi ngazi ya ms 0.1 hadi 0.5 (kati ya nodi za kikundi kupitia QUIC ya ndani pia ni ms 0.5 hadi 2 tu).
+P_qkCSDVay8PwSck0havfw Kulinganisha na muundo wa huduma nyingi za jadi zinazojumuishwa, uchelewushaji wa mawasiliano ya hifadhi na machunguzo ya hifadhidata mara moja unaweza kupunguzwa mara 10 hadi 50; kwa ajili ya kifuani cha kawaida na kazi za mawakali zenyo machunguzo mfululuzi ya hifadhidata, ukosa/kuandika wa faili na kuzuia callback ndani ya maombi ya kila mara, kasi ya kujibu kumalizio hadi kumalizio kwa kawaida huongezeka mara 5 hadi 20, na uchelewushaji mrefu wa mkali zaidi pia hupunguzwa kwa mkali.
+VtELTQ8qEuKopDX6kW4v8A # Kupunguza gharama za uhifadhi kwa kiasi kikubwa
+LFSRNrw7QBPTiA--1kZJRg Hifadhidata ya vitu: Kode za ukusanya na ukandamizaji wa wazi wa ngazi
+b0riutchxAv2az0DRGNh3w Kulinganisha na nakala tatu za jadi zinazochukua nafasi 3x ya diski, kode za ukusanya zinahitaji tu 1.5x (kikundi dogo `2+1`, `4+2`) hata 1.25x (kikundi kikubwa `8+2`, `16+4`); kwa njia ya ziada pekee, nafasi inayopunguzwa ni 50% hadi zaidi ya 58%.
+iFxR1n9oTexk9I9gFoYXeQ Kuongeza ukandamizaji wa wazi wa ngazi wa `mzstd` na LZ4 zilizotekelezwa kwa Rust safi, kwa vitu vya rekodi, JSON na maandishi kwa kawaida bado vinaweza kupunguza 50% hadi 75% (vitu vilivyopunguzwa vya sauti, video na picha huitwa kwa kisheria, na kompyuta haitumii kwa ushindi).
+5jAaBVzvkzVJGcVjd6igoQ Hifadhidata ya uhusiano: Kupunguza gharama kwa mkali ukilinganisha na nakala tatu za PostgreSQL za jadi
+v0iuwonRm6BeI06KLeHF1g PostgreSQL ya jadi yenye uendeshaji wa juu kwa kawaida hutumiwa kwenye muundo wa kiti kimoja na vifupi viwili vinavyounda nakala tatu, data ya mijariti, chati na rekodi zote zinapaswa hifadhiwa kwa nakala tatu.
+qHGYR5J4yQo8SJJl_5BmSQ Pamoja na hilo, PostgreSQL kwa msingi hushawishi tu ukandamizaji wa thamani moja (TOAST, inayotumia `pglz` au `lz4`) kwa saua zilizopita KB 2; katika mijariti ya biashara ya kawaida, mistari midogo nyingi, maandishi mafupi na kurasa za chati kwa msingi hazikandamiziwi.
+shi81ofb_AKQMy5dVqqi_Q AnyDB hufanya ukandamizaji wa ngazi kwa kundi la data kwa ujumla kwa mijariti na chati (ngazi ya joto hutumia LZ4, ngazi ya baridi na joto hafifu hutumia `mzstd` yenye uwiano wa ukandamizaji mkubwa zaidi na inayokidhi kamusi ya pamoja), kisha inahakikisha kwenye diski kwa njia ya kode za ukusanya (1.5x au 1.25x), na katika mandhari pia inahitaji kugusanya mara moja tu.
+cjtoTs4fHH1kKh1mIpk2og Kufanana kwa uwiano wa ukandamizaji na faida za kode za ukusanya: hata kama biashara inaunganiwa na maandishi makubwa (PostgreSQL ilishawisha TOAST ukandamizaji), jumla ya nafasi ya diski kwa kawaida ni kiasi cha tatu hadi kiasi cha tano la nakala tatu za jadi; kama biashara inaunganiwa na mistari midogo ya kawaida na chati nyingi, nafasi ya diski hata inaweza kushuka hadi kiasi cha tano hadi kiasi kumi.
+tsKFImhZ3pc76TWdpZUxiA # Kuvuka kikomo cha hifadhidata moja na kupanua kwa urahisi kwa upande wa mlalo
+zrIDrhl153tonklyblTk7w Aziwa kwa urahisi, bila kuhamisha hifadhidata wakati wa kuongezeka kwa data:
+1WpQBAywIVNiDQ9HM1kkYw AnyDB chini chimegawa mwelekeo unaojengwa kulingana na hifadhidata ya usambazaji wa vipande.
+RYunxFALF2E-ewCzuCe2Kw Mikoa midogo inayoundwa kwa urahisi hupanuka kiotomatiki katika vipande na nodi mbalimbali wakati wa kuongezeka kwa mkondo, bila kuhitaji kuzima huduma ili kugawanya au kuhamisha kati ya mazingira.
+JC09HrwRvgeXUMVsVeQ6ww Tabaka la hesabu lisilo na hali:
+oYZKBBkWqTJcCskW2_6Pag Data yote la kudumu limejaa katika tabaka la hifadhidata ya vitu; nodi za hesabu kwa mahali pa karibu zinaacha tu kumbukumbu ya kukuza ambayo inaweza kubadilishwa wakati wowala.
+BqfmNA37hhA6xzOGZ-Ru9g Nodi za hesabu zinaweza ongelezwa au punguzwa wakati wowala kulingana na msongamano; hata ukileta kwa ajili ya ushindi, hakuna haja ya kufuta diski ya mahali pa karibu, baada ya mkataba kukwisha (sekunde 15 kwa msingi, inaweza kupanga kama inavyohitajika) nodi nyingine zikachukua kazi kwa kiumare, miamala iliyoandikishwa haina upotevu wowote.
+jlOOL5CoGkpczBhj7Pr4aA Inakidhi ongezeko la kasi:
+KFS3GVaHEtTkAWqaZ-sKpw Nodi za hifadhi na poole za hifadhi zote zinakidhi usambazaji wa mtandaoni bila kukatisha, bila haja ya kuzima na kuhamisha hifadhid
+f-0bcghyvVf9VhPpOG6JcQ Kwa mfano, katika hatua za awali tumetumia mashine 3 kuunda poole ya hifadhi ya `2+1`; baada ya kuongeza mashine mpya kadiri data inavyokua, tunaweza kuunganisha poole mpya kwa uwiano wa `8+2` unaohifadhi nafasi zaidi, kisha kuongeza uzani wa poole hiyo ili data mpya iendekezeke kwenye poole hiyo kiotomatiki.
+66lqV8IhERULO-pp_8cM-w Unapohitaji kuondoa mashine za zamani, punguza uzani wa poole ya zamani hadi 0; mfumo wa nyuma utapunguza kasi kiotomatiki na kuhamisha data ya zamani kwenye poole mpya ili kutoa nafasi kwa usomaji na uandishi wa mtandaoni, na baada ya data yote kuondolewa, poole ya zamani inaweza kuondolewa salama.
+7f7niPRlcVwobcC5fQZ8Ag Kutenganisha ulinganishaji wa nyuma na uwezo wa kuuliza wakati wa uendeshaji:
+zpTqkURaNRX3VunWU113DQ Uunganishaji wa data na ukusanyaji wa takataka unaotumia diski sana unaweza kuwekwa kwenye mashine nyingine za bei nafuu na kufanywa kwa njia isiyo ya wakati halisi, bila kuteka uwezo wa kompyuta au upana wa bendi wa diski wa maswali ya mtandaoni, hivyo kuhakikisha uthabiti wa ucheleweshaji hata chini ya mawasiliano mengi.
+LrIMtjqqpeNTj4SfI6gwGg # Mfumo wa msingi uliotengenezwa wenyewe na kulala kwa viungo
+rNKDCp3-HlD8ojsWMR38oQ Mfumo wa msingi uliotengenezwa wenyewe wa kazi zisizo za wakati halisi na maktaba ya mtandao:
+fm8pOs_C9oXryfo7G6Hxug Ufundu wa msingi unategemea [hio](https://atomgit.com/anydb/hio) tuliyotengeneza wenyewe, unaojumuisha kikamilifu upangaji usio wa wakati halisi, I/O ya faili, pamoja na mifumo ya mtandao ya TCP, UDP, TLS, HTTP na QUIC; kwenye Linux, kwa msingi hutumia `io_uring` na kulingana kiotomatiki na `epoll`.
+OHrLv6ZnOMI18dPylp31yw Unatumia usanifu wa utiifu mmoja kwa kila kiini, huku nyuzi za kazi zikihusishwa moja kwa moja na viini vya CPU; kila kiini hupata mzunguko wake wa matukio na kiini chake cha kumbukumbu, hivyo kuondoa ushindani wa funguo kati ya viini na kubadilisha muktadha kwenye njia zenye kasi zaidi.
+maQ6SrenftGTOPvlfqlApg Katika ulinganisho uliofanywa kwenye mashine halisi 11 za majukwaa mbalimbali na mazingira 103 ya kipimo, kasi iliongezeka kwa wastani ×1.4 ikilinganishwa na mazingira ya kawaida ya uendeshaji wa asynchronous ya Rust.
+IpPHjDdv6htGU_3JOuLZhA Muunganisho mingi isiyo na shughuli karibu haiteumi kumbukumbu:
+egLACMwNu9PTW651iXtWDw Kwenye Linux, vipimo vya kweli vya viungo 20,000 vya TCP vilivyokuwa visitumikaji vilichukua tu 311.2 KiB za kumbukumbu ya heap, yaani, takribani byte 15 kwa kila kiungo.
+g_-ZQjPN6TVwHXkKxhVlFQ Kiungo kikishakuwa kisichotumika, mfumo huachia kumbukumbu yake ya kusoma na kuandika pamoja na muktadha wake wa utekelezaji, huku kikiacha tu kiashiria kidogo sana cha kusikiliza bandari, bila tena kutumia kumbukumbu bure.
+XeWhsG0dx9ZzD809btlEwg Viungo visivyotumika kwa muda mrefu hupangwa pamoja katika makundi ya hali za mazungumzo; kumbukumbu ya kimwili iliyobaki hutungwa mara kwa mara na kurudishwa kwa mfumo uendeshaji.
+TgBX5pCyLnuSQ-_xTa3_uA Mara tu mteja anapotuma ombi jipya, mfumo huamsha na kurejesha hali ya awali mara moja, bila biashara kujua kilichotokea.
+brWGjfRn0ewi874sZItaXw # Uzoefu wa haraka
+FYldAx9_dkHjeBpHOrWR6w Tumia Docker na amri moja kuamsha toleo la nodi moja lenye volim ya kudumu (badilisha maneno ya siri kwa nenosiri lako):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+kKeIojGdDXvbwCOCHDpsaA Kwa maelezo zaidi kuhusu maendeleo ya ndani, ukaguzi wa afya na upangaji wa Compose, tazama [Mazingira ya Maendeleo](./deploy/dev.md); kwa usakinishaji wa faili za binary kwenye mashine za mtandaoni na kikundi cha uendeshaji wa juu, tazama [Kikundi cha Mtandaoni](./deploy/cluster.md).
+K0ocs24FuqxhAVx_tzzMWQ `ANYDB_POSTGRESQL_PASSWORD` inatumika tu kuweka nywaka ya chaguo-msingi ya PostgreSQL; ikiwa unahitaji kuanzisha kwa pamoja siri za kuingia kwenye hifadhi ya vitu ya S3, angalia [Kuanzisha na Usimamizi wa Uhakika](./deploy/init.md).
+2qDWSDrr57HLB1a8G_uJEg # Njia za Hati
+MVSzP0NYdZVTsxMSbTPmLA [Muhtasari wa Muundo](./arch/overview.md): umelekezi ya tabaka za stack nzima, utawala wa mwenyeji wengi na mifumo ya kuunganisha katika mchakato mmoja kwa kila tabaka.
+vKJZWafCQa-QVdiHIvnq3g [Tabaka la Hifadhi ya Vitu](./arch/storage.md): unufiki na protokoli ya S3, mifumo ya kusahihisha mlio, ukandamizaji wa tabaka, upandishaji wa kasi, usambazaji wa makubaliano na kuandika moja kwa moja kwenye diski tupu.
+xzrLKbUMOV-Gqxab9Ok72w [Tabaka la Bebedia ya Uhusiano](./arch/db.md): unufiki na PostgreSQL, injini ya kichwa-changa kwa hifadhi yenye kubuni kama vitu, kumbukumbu ya ngazi mbili, hesabu bila hali na matukio ya usambazaji.
+SsdUoGqVG-qpjGXwFZCJAw [Runtime ya Funkseni na Huduma za Upanuzi](./arch/runtime.md): runtime ya funkseni ya kuingia ndani ya `workerd`, kazi za muda wa usambazaji, barua pepe, vishahada na uchambuzi wa majina ya domain.
+57n8E9wwA9tsBYRGC7kMUQ [Mazingira ya Uhandisi](./deploy/dev.md): uanzishaji wa haraka wa nodi moja ya Docker, uhakiki wa uendeshaji endelevu, usimamizi wa viungo viwili na mipangilio ya Compose.
+Yiki61EFtX-eSyFOkYt7rg [Kikundi cha Mtandaoni](./deploy/cluster.md): chaguo la kubuni Linux na uwekaji wa systemd, upatikanaji wa nodi tatu na kikundi cha kutenganisha hifadhi na hesabu.
+BBvFQ4PL-59P0yz_w6vSFQ [Kuanzisha na Usimamizi wa Uhakika](./deploy/init.md): nywaka ya kompyuta moja, uanzishaji wa injini zote (PostgreSQL na siri za S3) na urejeshaji wa msimamizi mkuu.
+npVC9dfa65E_zeDNanePjw [Aibu za Udhibiti na Alama za Mvuto](./deploy/control.md): mgawanyo kati ya bebedia na kiolezo cha HTTP pamoja na muundo wa alama moja.
+PXawqn7VwJTnhhUJBzb0AQ [Kufungua PostgreSQL na Vihakiki](./pg/provision.md): usimamizi wa viungo na bebedia nyingi, idhini ya wadhifa na vipanuzi vilivyowekwa ndani.
+CrHB59DzkYcjh46BATY1DQ [Kufungua na Kuweka Hifadhi ya Vitu](./storage/provision.md): mtoho wa hifadhi, siri za kuingia, muunganisho wa mteja na upanuzi wa mtandaoni.
+xorouzE75EEK7QX33ctuIA [Kufungua na Kuweka Runtime ya Funkseni](./fn/provision.md): utangazaji wa funkseni, wito wa kisababishaji na kuunganisha ndani ya mchakato.
+bd8m8q8iR03KEiiY8JBSpw [Mwongozo wa Faili za Mipangilio](./deploy/config.md): maelezo kamili ya faili ya `node.nt` na faili za `.nt` za kila wadhifa wa chaguo pamoja na vigezo vya mazingira.
+5P8wm1vf_xC95ClBcyrwdg [Uchambuzi wa Domain](./dns/provision.md): mkoa na rekodi za siri, rekodi za kuchanganya za barua pepe.
+YPC7rb7-PLnnMb3weGRUDA [Uotomatiki wa Vishahada](./cert/provision.md): utoaji na uwezekaji wa ACME, kupakia upya kwa kasi na usafirishaji kwa mipeto nyingi.
+fzLcrdtuLKk7yYqew13qzw [Huduma ya Barua Pepe](./mail/provision.md): kufungua domain ya barua pepe, DKIM, usafirishaji wa njia na akaunti za kutuma barua pepe.
+NFo5S4KP58yWp4-yBVrgdw # Jenga kutoka kwenye msimbo chanzo
+-kqpKpXMiwmFRagA-kZvkg Ikiwa unahitaji kupunguza ukubwa wa faili la binary kwa wadhifu au kushiriki katika maendeleo ya kernel, unaweza kukopya kituo cha hewai `anydb` kufanyia kubuni (weka Rust toolchain na [Bun](https://bun.sh) kabla):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+NzodZ5tufn5qkXr5IFDMKQ git clone https://atomgit.com/anydb/anydb.git
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+gntFKl6U4lYKrjeYzwCb6A # Kuchukua toleo la imara la workerd ya kienyi (inayohitajika kushughulikia kipeo cha eneo la programu)
+Iu2UAjgycHKUTNedffwafA ./sync.js
+BnvoXf4dd6tOCCdj6K7XTQ # Kubuni seva (anydbd) na zana ya mstari wa amri (anydb)
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+6SFLOYrPV8fTetaoQkdWoQ Kubuni la chaguo-msingi linajumuisha PostgreSQL, S3, hifadhi ya vitu, kichwa-changa cha usambazaji, makubaliano, kazi za muda, uchambuzi wa domain na uwezo wa barua pepe, bila haja ya kubuni Bazel. Ikiwa unataka kujumuisha runtime ya funkseni bila seva (`workerd`) pamoja, boresha Bazel na kufungua sifa ya `worker_workerd`.
+Uu622q83wAsfj2havvix-w Mfano wa kujenga kando kwa kuzingatia majukumu:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # Jenga tu msingi wa hifadhi (vitu, ufunguo-thekisi, makubaliano na ukamilishaji)
+hWDEwaWsZ29x1ed7QLw18g cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # Jenga tu lango la PostgreSQL na S3
+n5Syt_wDG-eXYftDx6bNCg cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+nD3cEi8yW0CgTedfe2z-rw Ikiwa unataka kushiriki katika maendeleo na kuendesha seti ya majaribio, tegea `./init.sh` kubuni skripti za pamoja za uhandisi kishaendesha `./test.sh`; kabla ya kubuni, unaweza kutumia `./sync.js --dry-run` kufanya ukaguzi wa msingi wa saru ya eneo la programu. Maelezo zaidi ya uhakiki wa eneo la programu, majaribio kwa moduli na kubuni nje ya mtandao, angalia [Kubuni na Kujaribu Kiti Mmoja](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
+OuctlOVSMa_6mbQfUBCIQw # Maghala Yanayohusiana na Masomo ya Ziada
+imIK1z8X2k4Cx3JuLCp7Rg [Imej Rasmi ya Docker Hub](https://hub.docker.com/r/anydb/anydb): Imej iliyojengwa mapema kwa hifadhi mbili za ujenzi, Linux AMD64 na ARM64.
+KFGnndlDl_9pY1qw037jgQ [Umpangaji wa Kontena na Mazingira ya Maendeleo ya Kubonyeza Mara Moja](https://github.com/anydb-run/docker): Umpangaji wa maendeleo kwa kompyuta moja na hifadhi mbili za data, mazingira ya kulinganisha ya PostgreSQL asili na dhibitiwa ya wavuti.
+pSXzT2j04eUeZ3vIUuFv6g [Seti ya Majaribio ya Uendanao](https://atomgit.com/anydb/compat): Uthibitisho wa uendanao wa mwisho hadi mwisho unaolenga madhayivu halisi na programu za chanzo huria.
+v8-FM91es_uqaD-G7kn2IA [Eneo la Kazi la Tathmini ya Utendaji](https://atomgit.com/anydb/bench): Majaribio ya kigezo ya YCSB, TPC-H na mzigo mseto wa uhifadhi wa vitu.
+@arch/db.md/ar/C3FefYV6fsSQZIHuF_VxMw
+y4FI633WC03w_F0hNf5d1w # طبقة قاعدة البيانات العلائقية
+W5cbF6nWW-D3Q6Sehj2Ylw على طبقة تخزين الكائنات، قاعدة بيانات علائقية موزّعة متوافقة أصليًا مع PostgreSQL، تجمع بين خفّة الأداء الفردي وإمكانية التوسّع الأفقي.
+dMaYPhxEDfQ0yd75k10XEA # التوافق مع PostgreSQL
+E75BZyDrKyWXwRkPblkj1w توافق أصلي في البروتوكول والإيكوسستم:
+Mgdn9iMV31S_oEgKCJCmXg توافق مباشر مع بروتوكول الخطّ الخاص بـ PostgreSQL، ما يتيح الاتصال السلس عبر `psql` وسائقات اللغات القائمة دون الحاجة إلى تعديل كود التطبيق.
+91tXAzhgVhYb_bKkcGa12Q يدعم المعاملات الكاملة وتحسين الاستعلامات وتعديل الجداول على الخطّ والنسخ المنطقي؛ وبالإضافة إلى العمل كقاعدة بيانات رئيسية مستقلة، يمكن الاشتراك في تيار النسخ المنطقي القائم على PostgreSQL للاستخدام في النسخ الاحتياطي أو توزيع الطلبات للقراءة فقط أو الترحيل السلس.
+a4U14HwbQgpjmJDYfi1qrg إضافات مدمجة جاهزة للاستخدام فورًا:
+uPuly9noA4z_PgHYYn4gWw أعدنا كتابة الإضافات الشائعة التالية لـ PostgreSQL بلغة Rust ودمجناها مباشرة في محرّك التشغيل، دون الحاجة إلى تثبيت مكتبات ديناميكية خارجية، ويُفعَّل أيّ منها بتنفيذ أمر `CREATE EXTENSION`:
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector): تخزين متجهات وبَحث بالتشابه، مخصّص لذاكرة الوكلاء والبحث الدلالي.
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron): مهام مجدولة مدمجة في قاعدة البيانات، تنفّذ أوامر SQL دوريًا وفق قواعَد Cron القياسية.
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): مطابقة نصوصية مرنة وبَحث بالتشابه قائمان على ثلاثيات الأحرف.
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): دوال التشفير والفكّ الشائعة بما في ذلك التجزئة والتشفير وملخّصات التشفير.
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): توليد معرفات فريدة عامة UUID بعدة صيغ قياسية.
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html): نوع نصّي يتجاهل أحجام الأحرف، يُستخدم كثيرًا للعناوين البريدية وأسماء المستخدمين.
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html): إزالة العَلامات الصوتية من الحروف بلغات متعددة لتسهيل البحث الموحد.
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): حساب مسافة تحرير النصوص ودرجة تقارب النطق.
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html): تخزين مجموعات أزواج مفتاح-قيمة خفيفة داخل عمود واحد.
+FhFpD6FHkNp1K5-SiDb8fw إضافة إلى ذلك، يدعم المحرّك بحث النصوص الكامل بالغة الصينية ولغات متعددة بشكل أصلي، مع توفير طبقة توافق أصلية للإضافات C، مما يتيح تحميل إضافات PostgreSQL خارجية عند الحاجة.
+Xom61WouHuYEg5A9l4-TCw # محرّك مفتاح-قيمة مبني على تخزين الكائنات
+MRWnIBBPI9qAlJZ2oyJQJQ محرّك موزّع يستهدف تخزين الكائنات (مع الاستعانة بـ [SlateDB](https://github.com/slatedb/slatedb)):
+oI-almlhMq1fQKJ9vz4NMQ تكتب قواعد البيانات التقليدية الجداول والفهارس مباشرة كمجموعة من الملفات المحلية، وتخضع لقيود سعة العُقدة الواحدة وعدد مقابض الملفات.
+hB4mxtYITgowXVxCBEHYoQ يستلهم AnyDB نهج [SlateDB](https://github.com/slatedb/slatedb) ويبني محرّك LSM الموزّع مباشرة فوق طبقة تخزين الكائنات: تُسجَّل الكتابة أولًا في سجلّ ما قبل الكتابة، وبعد غسل البيانات إلى القرص تتشكّل ملفات بيانات مرتّبة غير قابلة للتغيير مع قوائم إصدارات، وتنحصر جميعها في طبقة تخزين الكائنات.
+gd0jMvlPhFyZiPi4g9WrBQ مقارنةً بقواعد البيانات الموزّعة التقليدية ذات الثلاثة نسخ احتياطي (تُخزَّن البيانات في ثلاث نسخ، ويُعاد دمج كل نسخة على حدة)، فإنّ التخزين المباشر على طبقة تخزين الكائنات يرث بشكل طبيعيّ مزايا ترميز التصحيح الشطبّي والضغط الشفاف، ما يُوفّر أكثر من نصف سعة القرص ويُلغي هدر الكتابة وموارد المعالجة الناتج عن دمج النسخ المتعددة.
+yZtIsmRgm7rz5uFuT84K3A يُنفَّذ دمج ملفات البيانات في الخلفية والجمع القمامي مرة واحدة فقط، ويمكن تفريغه إلى عملية مستقلة باسم `anydb-compactd` تُشغَّل على آلات منخفضة التكلفة بشكل غير متزامن، دون منافسة استعلامات الخطّ على معالج CPU أو نطاق عرض القرص.
+azJ70yVgijX8x6d505w8ig دمج تخزين الكائنات مع محرّك قاعدة البيانات يُقضي على تكاليف الاستدعاء عن بُعد:
+aYV_x7wljJjFw4xuYd94CA الأنماط السائدة من نمط «قاعدة بيانات مع تخزين كائنات سحابي» تتطلب لكلّ تسجيل في السجلّ أو جلب بيانات باردة استدعاء HTTPS لخدمة S3 خارجية، عبر تحليل اسم النطاق ومصافحة التشفير والتوثيق بالتوقيع وتحويل البوابة، فيستغرق الطلب الفردي عادةً 10 إلى 50 ميلي ثانية، وقد تتجاوز الذيل الطويل 50 إلى 150 ميلي ثانية، بينما تُولّد الكتابة عالية التردد فواتير استدعاءات واجهة برمجة تُحتسب بالطلب.
+UkhEWJc2OOaPo7SrNhXObQ يُدمج AnyDB تخزين الكائنات مع محرّك قاعدة البيانات في نظام واحد، مع تجاوز مسار بوابة S3 الخارجية كليًا:
+cXt9EdEUBgFgFciXku_4FQ على عُقدة فردية أو عُقدة تجمع بين التخزين والحوسبة، يستدعي محرّك قاعدة البيانات طبقة تخزين الكائنات مباشرةً ضمن العملية نفسها، دون أيّ تكلفة تسلسل شبكي، عبر قراءة وكتابة محلية NVMe مباشرة، بمدة ذهاب وإياب في نطاق 0.1 إلى 0.5 ميلي ثانية.
+LRtLQwGNOXwo3May3MigEQ في عناقيد متعددة العقد، حتى عند القراءة والكتابة عبر آلات مختلفة، تتواصل العقد معًا عبر اتصالات طويلة مباشرة خفيفة باستخدام بروتوكول QUIC ثنائي (شبكة داخلية: نقل مباشر دون تشفير افتراضيًا مع تحقّق CRC32C، وعبر الشبكة العامة: تفعيل التشفير والتوثيق ثنائي الاتجاه TLS عند الحاجة)، وتتراوح مدة الذهاب والإياب داخل الشبكة المحلية عادةً بين 0.5 و2 ميلي ثانية.
+Njn1CR5bAySG-01mKkRVTA بالإجمال، مقارنةً ببنية تخزين الكائنات السحابي الخارجي، تُقلّل AnyDB الكمون في المسارين الأساسيين — غسل سجلّ المعاملات المتزامن وجلب البيانات الباردة للاستعلام — بعامل 10 إلى 50 (من عشرات الميلي ثوانٍ إلى أقلّ من ميلي ثانية أو 1 إلى 2 ميلي ثانية)، مع إلغاء كامل لرسوم الطلبات المفردة على تخزين الكائنات الخارجي.
+IeJd7YmwkUgrt_JF--dslw في اختبارات معيارية YCSB على 8 أنوية، بلغ الكمون الوسيط للاستعلامات النقطية SQL من طرف إلى طرف نحو 0.13 ميلي ثانية، ولتحمّل مختلط القراءة والكتابة نحو 0.86 ميلي ثانية، بمتوسط استجابة يقارب مستوى قاعدة البيانات المحلية.
+5EgcxSQnzdYrGCijrhNlbg # تخزين مؤقت هجين على مستويين مع القراءة الباردة عند الطلب
+5VEcpo8fytwriQTCG38_Yg تخزين مؤقت هجين على مستويين: ذاكرة + قرص محلي (مع الاستعانة بـ [foyer](https://github.com/foyer-rs/foyer)):
+Mro204BhAmrvWYrG_3-SgQ لجمع بين التكلفة المنخفضة والسعة غير المحدودة لتخزين الكائنات والكمون المنخفض المماثل لقاعدة بيانات محلية، نفّذ المحرّك — بالاستناد إلى [foyer](https://github.com/foyer-rs/foyer) — تخزينًا مؤقّتًا هجينًا على مستويين خاليًا من القفل لكل نواة.
+hueIHbsaiJ7iVsSddCBwMw يستخدم المستوى الأول تخزينًا مؤقّتًا بالذاكرة وفق خوارزمية `S3-FIFO`، بينما يعتمد المستوى الثاني قرص NVMe محليًا مقسّمًا إلى مناطق، مع مرشِّح تكرار يضمن نقل الكتل الساخنة المتكررة إلى القرص فقط، لتفادي تفريغ التخزين المؤقّت الحارّ بفعل عمليات مسح عابرة لجداول كبيرة.
+leRHYiIKTAOwfL6P2belTg تُجمَّع طلبات الجلب المتزامنة لنفس الكتلة تلقائيًا وتُستبعد المكرّرة منها، منعًا لانهيار التخزين المؤقّت بسبب انتهاء صلاحية العنصر الحارّ.
+yda2QgxaXfQCCQPRQ-acQA قراءة باردة عند الطلب بدقة حبيبية عالية:
+bsB0WfrsDQa4TNJWEVeBAg عندما يُخفق الاستعلام البارد في الوصول إلى التخزين المؤقّت، لا حاجة لتحميل ملف البيانات بأكمله.
+9lGL6uASmXNbsNBj50RRXw تُنفَّذ الاستعلامات النقطية بسحب نطاقات دقيقة بحجم كتلة بيانات افتراضي 16 KB (قابلة للتعديل بين 4 KB و64 KB)، وعند أول قراءة لنهاية ملف بارد تُسحَب الفهارس والمرشِّحات دفعة واحدة بحجم 64 KB.
+EBQBGzD5t0-b_6MfipUlFw أما المسح النطاقي فيدمج الكتل المتجاورة تلقائيًا في قراءات متتالية بحدّ أقصى 1 MB، موازنةً بين كمون البدء البارد وعرض نطاق القراءة المتسلسل.
+6gi6vvn5_DJAwy1iK8NKxw # حوسبة بلا حالة مع ضمانات الديمومة
+DtSCLSDudS25oSj8riuV8Q طبقة الحوسبة عديمة الحالة، يمكن توسيعها أو تقليصها في أي وقت، وتعطلها بلا أي عبء:
+k45XaVF6pS0P27v1i6I8sA بوابة SQL المسؤولة عن الاتصال وتنفيذ الاستعلامات عديمة الحالة تمامًا، ولا تخزّن أي بيانات دائمة محليًا، ويمكن زيادة أو تقليل العقد في أي وقت حسب حجم الحركة.
+1Hz7-6Ft5JRbHp7M8yRUKA عقد الحوسبة القائمة على مفتاح-قيمة والتي تتولى قراءة وكتابة الأجزاء لا تعتمد هي الأخرى على الأقراص المحلية لحفظ البيانات المرجعية: فمخزّن الكتابة المؤقت في الذاكرة وذاكرة التخزين المؤقت من مستويين ما هي إلا طبقات تسريع يمكن الاستغناء عنها في أي وقت، ولا تدير العقد الأجزاء إلا عبر حق حصرية ذات عقد إيجار.
+fX_dZoavitWEbQDKe3mC8Q إذا انقطعت الكهرباء عن أي عقدة حوسبة بشكل غير متوقع، أو أُغلقت قسرًا، أو أُزيلت من الخدمة مباشرة، فلا حاجة إلى أي تدخل يدوي لإنقاذها أو نسخ أقراصها المحلية.
+RW4AQ9La66sDNhSgcUhgNQ عند انتهاء مدة عقد إيجار العقدة القديمة (الافتراضية ١٥ ثانية، ويمكن ضبطها حسب الحاجة) أو بعد إيقافها الطوعي وتسليم المهام، تتولى العقد الأخرى في العنقود إدارة الأجزاء تلقائيًا: تبدأ برفع حاجز عن طريق زيادة ذرية لرقم الحقبة في طبقة تخزين الكائنات، وترفض مباشرةً أي كتابة متأخرة قد تكون متبقية من العقدة القديمة لمنع انقسام الدماغ؛ ثم تقرأ أحدث قائمة من تخزين الكائنات وتعيد تشغيل السجلات التي لم تُكتب على القرص بعد، فتستعيد الخدمة بسرعة.
+4JKZTtDv9rxceulnUbOdrA ضمان الاستمرارية (صفر فقدان للمعاملات المُرسَّلة):
+4tPCS7mZ-AaX_8rhQYV0Vg تخضع جميع عمليات إرسال معاملات قواعد البيانات العلائقية — سواء ضمن جزء واحد أو عبر أجزاء متعددة — إجباريًا لمسار الإرسال المتزامن للمجموعة: تُدمج سجلات الكتابة المسبقة لمعاملات متزامنة متعددة في دفعات، ولا يُرجَع للعميل تأكيد نجاح الإرسال إلا بعد اكتمال الكتابة الدائمة في طبقة تخزين الكائنات واستلام التأكيد.
+8a9R-QfoVDzD0hljqMteMA في العناقيد متعددة العقد، تُكتب السجلات بشكل زائد عبر عدة أجهزة على المستوى الأدنى؛ وما دام العميل قد استلم نجاح `COMMIT`، فلن تُفقد البيانات المرسَّلة أبدًا حتى لو انقطعت الكهرباء عن عقدة الحوسبة في المللي ثانية التالية (صفر فقدان للبيانات)، بينما تُتراجع المعاملات غير المرسَّلة تلقائيًا بعد استعادة الخدمة من العطل.
+blgx9m0_-9N-m8_hSJNyaQ يحتفظ محرك مفتاح-قيمة الأساسي أيضًا بوضع اختياري للكتابة الدفعية غير المتزامنة، يمكن لسيناريوهات التخزين المؤقت التي تتحمل فقدان البيانات خلال نافذة قصيرة جدًا وتسعى إلى أقصى إنتاجية اختياره حسب الحاجة، بينما تضمن معاملات SQL القياسية افتراضيًا الكتابة المتزامنة بدقة.
+p6G6wue8QOSbCO4N0mmbQQ # تنفيذ المعاملات الموزعة
+IHkZR7rXKZaX6ob1exXlTA لا يوجد تنسيق زمني مركزي ولا لقطات متعددة الإصدارات:
+hSoXaZRcuI65s8ofnO6BvQ لا تعتمد AnyDB على خادم مركزي مستقل لتنسيق الوقت، مما يتجنب اختناق النقطة المركزية والرحلات الإضافية ذهابًا وإيابًا للحصول على الطابع الزمني عبر العقد.
+4iOM_M-Q99h9-m9LlOleYw تستخدم كل عقدة ساعة منطقية هجينة (HLC) لتوليد طوابع زمنية عالمية متزايدة بشكل رتيب، وتُخزَّن جميع البيانات بإصدارات متعددة باستخدام المفتاح والطابع الزمني، فتقرأ طلبات القراءة اللقطة المناسبة مباشرةً دون أن تعيق القراءة الكتابة أو العكس.
+m_x9_U9a1-pN10WaC4iRxg مخزّن الكتابة المؤقت المحلي ونقاط الحفظ الخفيفة:
+W90JM9zm0a-733yB47gS7Q تُخزَّن التعديلات التي تجريها المعاملة مؤقتًا في طبقة التغطية المحلية أثناء تنفيذها، ولا تلوّث التخزين الأساسي قبل الإرسال.
+AgIev_MzErOedBRhbR8IcQ تتراجع `SAVEPOINT` المتداخلة والتراجع الجزئي فقط عن المفاتيح التي عدّلتها تلك المعاملة الفرعية ذاتها، وتتناسب التكلفة مع حجم تعديلات المعاملة الفرعية، مما يجعلها مناسبة للمنطق التجاري المعقد ومعالجة الاستثناءات.
+3PKAZav1rq6H6lHcybKzDw مسار سريع بدون تنسيق للمعاملات ضمن جزء واحد:
+LPBr8Vhug-2sZX1PZd5_OA لا تحتاج الغالبية العظمى من المعاملات التي تعمل على قاعدة بيانات واحدة أو جزء واحد إلى بدء عملية الإرسال المكونة من مرحلتين والمعقدة.
+7Lcsch4x0RpbJ4TAXXalZg عند الإرسال، إذا وقعت جميع التعديلات ضمن الجزء نفسه، يتحقق المحرك محليًا من تعارضات الكتابة والشروط المسبقة بالتسلسل، ثم يكتب في السجل عبر إرسال متزامن واحد للمجموعة فتصبح نافذة الذرة دون تسجيل حالة إضافية للمعاملة أو تحمل تكاليف التنسيق عبر العقد.
+71bz3kUjT7UhyL5zlrCXtQ الإرسال المكون من مرحلتين حسب الحاجة عبر الأجزاء:
+QBqR0Q5LakFFUR3IS52z4A عندما تعدّل معاملة واحدة أجزاء متعددة في الوقت نفسه، تترقى تلقائيًا إلى إرسال مكون من مرحلتين يستخدم المفتاح الأساسي كنقطة إرسال ذرية واحدة:
+lk-VI8tDpHQtYlomywuOpw المرحلة الأولى (التحضير): تُكتب أقفال نية دائمة — تسجّل موقع المفتاح الأساسي ووقت انتهاء صلاحيته — وسجلات معلقة بالتوازي في جميع الأجزاء المشاركة، وتُكتب على القرص بشكل متزامن؛ وإذا اكتشف أي جزء تعارضًا، يوقف العملية فورًا ويمسح أقفال النية.
+gO0gSsGUVikmtv9Kh1hAGw المرحلة الثانية (الإرسال الذري عبر المفتاح الأساسي): تُكتب حالة الإرسال والطابع الزمني في الجزء الذي يقع فيه المفتاح الأساسي، وتُكتب على القرص بشكل متزامن. وبمجرد نجاح هذه الخطوة، تُعلن المعاملة الموزعة بأكملها نافذة الذرة؛ وحتى لو تعطلت عقدة التنسيق في هذه اللحظة، فإن الطلبات اللاحقة التي تقرأ أقفال النية المتبقية ستتحقق تلقائيًا من حالة المفتاح الأساسي، وتُكمل الإرسال أو تمسح الأقفال منتهية الصلاحية.
+flAipbxHirv9T7CnEcMLag المرحلة الثالثة (النفاذ من الأجزاء الفرعية): تُحوَّل أقفال النية في الأجزاء المشاركة الأخرى بالتوازي إلى إصدارات بيانات رسمية، وتُحذف سجلات الأقفال.
+HHRkNhrqq56NTJu5SROxyg مستويات العزل الكاملة والأقفال الصفّية التشاؤمية:
+T0F8OX2eC7Lb9Qy1dDbH1g تدعم أصلاً مستويات PostgreSQL القياسية: `READ COMMITTED` (الافتراضية، حيث تقرأ كل عبارة أحدث لقطة مرسَّلة)، و`REPEATABLE READ` (عزل بلقطة على مستوى المعاملة)، بالإضافة إلى `SERIALIZABLE` الموزعة (التي تتحقق عند الإرسال من مجموعة القراءة وحقبة الشرط لمنع الانحراف الكتابي).
+VKVWDmepbnMxOey2RRvKcg تدعم أيضًا `SELECT ... FOR UPDATE` و`FOR SHARE` كأقفال صفوف تشاؤمية، فتتصطف تحديثات الصفوف الساخنة ذات المنافسة العالية مباشرةً للحصول على الأقفال، مما يتجنب الدوران الفارغ الناتج عن إعادة المحاولة التفاؤلية.
+RCCQkJ4hM_eLbgT2Iv4M7g # قواعد بيانات وجداول غير محدودة
+qtAENDcmEoA37QdUZv_wOA في PostgreSQL الأصلي، يؤدي إنشاء كل قاعدة بيانات أو جدول إلى إنشاء دليل جديد في نظام الملفات وعدة ملفات مادية ونسخ دليل النظام، مما يستهلك عدة ميجابايت من القرص وكمية ملحوظة من الذاكرة الدائمة واصفات الملفات؛ وعند بلوغ عشرات الآلاف، تنهار العقدة.
+RTx2r-ARH7sAhm-n_-7afg في AnyDB، لا تمثل كل منظمة وقاعدة بيانات وجدول سوى بادئة خفيفة مرقّمة ضمن مساحة مفاتيح موحدة ومرتبطة، وتُخزَّن جميع بيانات الصفوف والفهارس ودلائل النظام بتشفير موحّد للمفتاح-القيمة.
+EQBa7kIqYwVw_EG1aBHH0Q لا ينشئ إنشاء قاعدة بيانات أو جدول ملفات مادية، ولا يخصص عمليات مستقلة أو مجمعات ذاكرة ثابتة: فإضافة منظمة فارغة أو قاعدة بيانات فارغة لا تزيد مساحة القرص إلا بحوالي ١ كيلوبايت من البيانات الوصفية؛ وإنشاء جدول فارغ لا يزيد سوى بضع مئات من البايتات من بيانات هيكل الجدول الوصفية.
+jT4lRDnW2AoBxzguIoc1Yg تُحمَّل البيانات الوصفية وكتل البيانات أثناء التشغيل حسب الحاجة، وتُزال تلقائيًا عند الخمول. وحتى لو وُجدت في العنقود ملايين قواعد البيانات والجداول التي أنشأها وكلاء أذكياء وظلت خاملة لفترة طويلة، فإن استهلاك الذاكرة عند عدم وجود طلبات يكاد يكون صفرًا، بينما تستجيب فورًا عند وجود طلبات، وعندما ينفجر حجم الأعمال تتوسع آلية التجزئة الأساسية نفسها أفقيًا تلقائيًا.
+U7SUZfnnIpHkWvveCv2Ifw # التخطيط المستقبلي
+PzjqfVRg1u8xtoB1H4PNGw سيتم لاحقًا توسيع دعم بروتوكولات Valkey وMariaDB وOracle على نفس البنية الأساسية.
+jjWo-jDjtP8gkmZKeHOK_w ولا يقتصر الأمر على حشر عدة قواعد بيانات في عملية واحدة، بل ينبع من تصميم أساسي مفكّك الارتباط:
+J-vi1jivE9QjcCOoQRIO5Q فصل البروتوكول عن تنفيذ التخزين:
+VKIdmXpB72nxvMdq8RpFVQ تُفصل طبقة تخزين الكائنات، ومفتاح-قيمة المعاملات الموزعة، والفهارس، والبحث النصي الكامل، بالإضافة إلى خطط تنفيذ SQL العامة ومنفّذوها، عن بروتوكول خط قاعدة البيانات المحدد.
+OUwKBxAlueoiKbPF3-xAHw لإضافة بروتوكول قاعدة بيانات جديد، لا يلزم سوى تنفيذ بروتوكول الشبكة وتكيّف اللهجة النحوية المقابل، مع إعادة استخدام نواة التخزين والتنفيذ المثبتة مباشرةً.
+sklc-bwBI8qHvVuzzgSy6w عزل موحد متعدد المستأجرين لمساحة المفاتيح:
+sRhKGg5ftQi3zLRS3pvWug صُمم الاستماع الشبكي وعزل المنظمات والتحقق من الأذونات وقياس الاستخدام الفوري منذ البداية بحسب نوع المحرك، فتخزّن البروتوكولات المختلفة بياناتها ضمن بادئات مساحة مفاتيح مستقلة دون تداخل.
+tTMMW927ldITkM3nao4Bag عند تفعيل بروتوكولات قواعد بيانات متعددة مستقبلًا، سيظل المطلوب صيانة مجموعة تخزين ونظام تشغيل وصيانة واحد فقط، دون الحاجة إلى نشر كل قاعدة بيانات ونسخها احتياطيًا على حدة.
+-HMaVpe48ryYJj-2UgS1kA # الخطوة التالية
+Kiy6brS5QnZqx6PgP-2c7A [وقت تشغيل الدوال وخدمات التوسّع](./runtime.md): تعرّف على الدوال عديمة الخادم ضمن العملية نفسها، والمهام المجدولة، والبنية التحتية للواجهة الخلفية للمواقع.
+ACZ0rpqMhuM3sDsKbXvIVQ [تفعيل PostgreSQL والأذونات](../pg/provision.md): أنشئ منظمات وقواعد بيانات وأدوارًا، وفعّل الإضافات المدمجة.
+Y8vNRW4VKWigmRR0Qmk6Gw [الاتصال والاستخدام اليومي](../pg/usage.md): استخدم `psql`، ومحركات اللغات، والبحث المتجهي، والمهام المجدولة، والاستعلام عن الفواتير.
+vZU4WXId8oVTGXNkScixGw [عنقود الإنتاج](../deploy/cluster.md): انشر عنقودًا عالي التوافر من ثلاث عقد أو عنقودًا يفصل بين الحوسبة والتخزين.
+@arch/db.md/az/C3FefYV6fsSQZIHuF_VxMw
+y4FI633WC03w_F0hNf5d1w # Münasibət verilənlər bazası qatı
+W5cbF6nWW-D3Q6Sehj2Ylw Obyekt anbarı qatının üzərində PostgreSQL ilə yerli şəkildə uyğun, həm tək maşın rejimində yüngüllüyü, həm də üfüqi genişləndirmə imkanlarını təmin edən paylanmış münasibət verilənlər bazası qurulur.
+dMaYPhxEDfQ0yd75k10XEA # PostgreSQL ilə uyğunluq
+E75BZyDrKyWXwRkPblkj1w Yerli protokol və ekosistem uyğunluğu:
+Mgdn9iMV31S_oEgKCJCmXg PostgreSQL xətt protokoluna birbaşa uyğundur; `psql` və müxtəlif dillərdəki mövcud driverlər vasitəsilə biznes kodunu dəyişdirmədən qüsursuz şəkildə qoşulmaq mümkündür.
+91tXAzhgVhYb_bKkcGa12Q Əməliyyatların tam dəstəyi, sorğu optimallaşdırması, cədvəllərin onlayn dəyişdirilməsi və lojik replikasiya təqdim olunur; əsas verilənlər bazası kimi işləməklə yanaşı, ehtiyat nüsxə, yalnız-oxu paylanması və ya rəvan köçürmə üçün mövcud PostgreSQL lojik replikasiya axınlarına abunə olmaq da mümkündür.
+a4U14HwbQgpjmJDYfi1qrg Qutudan çıxan daxili plaginlər:
+uPuly9noA4z_PgHYYn4gWw Aşağıdakı geniş istifadə olunan PostgreSQL plaginlərini Rust dilində yenidən yazaraq mühərrikin tərkibinə daxili şəkildə daxil etmişik; xarici dinamik kitabxanaların quraşdırılmasına ehtiyac yoxdur, aktivləşdirmək üçün `CREATE EXTENSION` əmrini icra etmək kifayətdir:
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector): Vektorların saxlanması və oxşarlıq axtarışı; agentlərin yaddaşı və semantik axtarış üçün istifadə olunur.
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron): Verilənlər bazasında daxili vaxtlaşdırılmış tapşırıqlar; standart Cron sintaksisi ilə SQL əməliyyatlarını müəyyən aralıqlarla icra edir.
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Üçlüklərə əsaslanan mətnin qeyri-dəqiq uyğunlaşdırılması və oxşarlıq axtarışı.
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Hashlama, şifrələmə və parol xülasələri kimi geniş istifadə olunan şifrələmə və şifrəni açma funksiyaları.
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Müxtəlif standart formatlarda qlobal bənzərsiz UUID identifikatorları yaradır.
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html): Böyük-kiçik hərfləri nəzərə almayan simvol tipli; əsasən e-poçt ünvanları və istifadəçi adları üçün istifadə olunur.
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html): Çoxdilli simvolların aksent nişanlarını aradan qaldıraraq vahid axtarışı asanlaşdırır.
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): Simvollar arası redaktə məsafəsini və səslənmə oxşarlığını hesablayır.
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html): Bir sütunda yüngül açar-deyər cütləri toplusunu saxlayır.
+FhFpD6FHkNp1K5-SiDb8fw Bundan əlavə, mühərrik çin və çoxdilli tam mətn axtarışını yerli şəkildə dəstəkləyir, həmçinin ehtiyaca görə xarici PostgreSQL plaginlərinin yüklənməsinə imkan verən yerli C genişləndirmə uyğunluq qatı təqdim edir.
+Xom61WouHuYEg5A9l4-TCw # Obyekt anbarı üzərində qurulmuş açar-deyər mühərriki
+MRWnIBBPI9qAlJZ2oyJQJQ Obyekt anbarına yönəlmiş paylanmış mühərrik ([SlateDB](https://github.com/slatedb/slatedb) istinadla):
+oI-almlhMq1fQKJ9vz4NMQ Ənənəvi verilənlər bazaları cədvəlləri və indeksləri birbaşa bir qrup yerli fayla yazır; bu da tək maşının tutumu və fayl descriptoru sayı ilə məhdudlaşır.
+hB4mxtYITgowXVxCBEHYoQ AnyDB, [SlateDB](https://github.com/slatedb/slatedb) yanaşmasını nəzərə alaraq paylanmış LSM mühərrikini birbaşa obyekt anbarı qatı üzərində qurur: yazma əməliyyatları əvvəlcə yazma öncəsi jurnalda saxlanılır, verilənlər diski boşaldıldıqdan sonra dəyişdirilməz, sıralanmış verilənlər faylları və versiya siyahıları formalaşır və hamısı obyekt anbarı qatında saxlanılır.
+gd0jMvlPhFyZiPi4g9WrBQ Ənənəvi üç nüsxəli paylanmış verilənlər bazaları ilə müqayisədə (verilənlər üç nüsxədə saxlanılır və hər üç nüsxə ayrı-ayrılıqda yenidən birləşdirilir), obyekt anbarı qatında birbaşa yerləşmə silinmə kodu və şəffaf sıxışdırma üstünlüklərini təbii şəkildə miras alır; disk tutumu yarıdan çox azalır, çoxnüsxəli yenidən birləşdirmənin yaratdığı əlavə yazma və hesablama itkiləri də aradan qalxır.
+yZtIsmRgm7rz5uFuT84K3A Fon rejimində verilənlər fayllarının birləşdirilməsi və zibilin təmizlənməsi yalnız bir dəfə icra olunur; üstəlik, bu işlər ucuz maşınlar üzərində tətbiq edilmiş ayrıca `anydb-compactd` prosesinə bölüşdürülərək onlayn sorğuların CPU və disk zolağını işğal etmədən asinxron şəkildə tamamlana bilər.
+azJ70yVgijX8x6d505w8ig Obyekt anbarı ilə verilənlər bazası mühərrikinin birləşdirilməsi uzaq çağırış xərclərini aradan qaldırır:
+aYV_x7wljJjFw4xuYd94CA Bazarda geniş yayılmış «verilənlər bazası + bulud obyekt anbarı» həllərində hər jurnal yazma və ya soyuq verilənlərin geri yüklənməsi zamanı xarici S3 xidmətinə HTTPS çağırışı edilməlidir; domen adının həll edilməsi, şifrəli əl sıxışdırması, imza ilə autentifikasiya və şlyuz vasitəsilə ötürülmə səbəbindən tək sorğu adətən 10–50 millisekund çəkir, uzun quyruq hallarında isə 50–150 millisekunddan çox ola bilər. Yüksək tezlikli yazma əməliyyatları həmçinin əhəmiyyətli interfeys çağırışları hesabı yaradır.
+UkhEWJc2OOaPo7SrNhXObQ AnyDB obyekt anbarı ilə verilənlər bazası mühərrikini vahid sistemdə birləşdirərək xarici S3 şlyuz kanalını tamamilə aradan qaldırır:
+cXt9EdEUBgFgFciXku_4FQ Tək maşın və ya hesablama-anbar qarışıq düyünlərdə verilənlər bazası mühərriki eyni proses daxilində obyekt anbarı qatına birbaşa müraciət edir; şəbəkə serializasiyası xərcləri sıfırdır, birbaşa yerli NVMe oxu-yazma əməliyyatlarından istifadə olunur, tək gediş-gəliş 0,1–0,5 millisekund səviyyəsindədir.
+LRtLQwGNOXwo3May3MigEQ Çoxdüyünlü klasterlərdə, hətta müxtəlif maşınlar arasında oxu-yazma zamanı da düyünlər arası yüngül QUIC ikili uzunmüddətli birbaşa əlaqədən istifadə olunur (daxili şəbəkədə standart olaraq şifrələnməmiş birbaşa ötürülmə və CRC32C yoxlaması, internet üzərindən isə ehtiyaca görə ikitərəfli TLS şifrəli autentifikasiyası tətbiq edilir); yerli şəbəkədə gediş-gəliş adətən 0,5–2 millisekund çəkir.
+Njn1CR5bAySG-01mKkRVTA Ümumi hesablamalara görə, xarici bulud obyekt anbarına qoşulan arxitekturalarla müqayisədə AnyDB əməliyyat jurnallarının sinxron yazılması və soyuq sorğuların geri yüklənməsi sahəsindəki iki əsas yolda gecikməni adətən 10–50 dəfə azalda bilir (bir neçə on millisekunddan submillisekund və ya 1–2 millisekund səviyyəsinə), eyni zamanda xarici obyekt anbarının sorğu başına hesablanan xərclərini tamamilə aradan qaldırır.
+IeJd7YmwkUgrt_JF--dslw 8 nüvəli YCSB etalon testində ucdan-uca SQL nöqtə sorğularının median gecikməsi təxminən 0,13 millisekund, oxu-yazma qarışıq yükündə median gecikmə isə təxminən 0,86 millisekund olmuşdur; ümumi cavab yerli verilənlər bazası səviyyəsindədir.
+5EgcxSQnzdYrGCijrhNlbg # İki səviyyəli qarışıq keş və ehtiyaca görə soyuq oxu
+5VEcpo8fytwriQTCG38_Yg Yaddaş və yerli diskdən ibarət iki səviyyəli qarışıq keş ([foyer](https://github.com/foyer-rs/foyer) istinadla):
+Mro204BhAmrvWYrG_3-SgQ Obyekt anbarının aşağı xərci və sonsuz tutumunu, həmçinin yerli verilənlər bazası səviyyəsində aşağı gecikməni bir araya gətirmək üçün mühərrik [foyer](https://github.com/foyer-rs/foyer) yanaşmasını nəzərə alaraq hər nüvə üçün kilidsiz iki səviyyəli qarışıq keş həyata keçirib.
+hueIHbsaiJ7iVsSddCBwMw Birinci səviyyədə yaddaş daxilində `S3-FIFO` keşindən, ikinci səviyyədə isə yerli NVMe bölgə diski keşindən istifadə olunur; tez-tez daxil olunan isti verilənlər bloklarını yalnız diske keçirmək üçün tezlik filtrindən istifadə edilərək, bəzən baş verən böyük cədvəl skanlarının isti keşi boşaltmasının qarşısı alınır.
+leRHYiIKTAOwfL6P2belTg Eyni verilənlər blokuna eyni vaxtda daxil olan geri yüklənmə sorğuları da avtomatik olaraq birləşdirilərək təkrarlanmadan çıxılır; bu, isti verilənlərin keşdən çıxmasının keşin çökməsinə səbəb olmasının qarşısını alır.
+yda2QgxaXfQCCQPRQ-acQA Ətraflı ehtiyaca görə soyuq oxu:
+bsB0WfrsDQa4TNJWEVeBAg Soyuq sorğu keşdə tapılmadıqda, bütün verilənlər faylını yükləməyə ehtiyac yoxdur.
+9lGL6uASmXNbsNBj50RRXw Nöqtə sorğuları standart 16 KB verilənlər bloku ölçüsü (4 KB–64 KB arasında tənzimlənə bilər) ilə dəqiq aralıq əsasında götürülür; soyuq faylın son hissəsi ilk dəfə oxunduqda indeks və filtrlər 64 KB-lıq bloklarla birləşdirilərək geri yüklənir.
+EBQBGzD5t0-b_6MfipUlFw Aralıq skanları isə bitişik blokları avtomatik olaraq maksimum 1 MB-lik fasiləsiz oxu hissələrinə birləşdirərək soyuq başlanğıc gecikməsi ilə ardıcıl ötürmə qabiliyyəti arasında tarazlıq yaradır.
+6gi6vvn5_DJAwy1iK8NKxw # Vəziyyətsiz hesablama və dayanıqlıq təminatı
+DtSCLSDudS25oSj8riuV8Q Hesablama qatı vəziyyətsizdir, istənilən vaxt genişləndirilə və ya kiçildilə bilər, nasazlıq yükü yoxdur:
+k45XaVF6pS0P27v1i6I8sA Bağlantılar və sorğuların icrasından məsul SQL şlyuzu tamamilə vəziyyətsizdir, yerli sahədə heç bir daimi məlumat saxlamır, trafikə uyğun olaraq düyünlərin sayı istənilən vaxt artırılıb azaldıla bilər.
+1Hz7-6Ft5JRbHp7M8yRUKA Şerqlərə bölünmüş oxuma-yazma əməliyyatlarını həyata keçirən açar-dəyər hesablama düyünləri də etibarlı məlumatı yerli diskdə saxlamağa arxalanmır: yaddaş yazma buferləri və iki səviyyəli keş yalnız istənilən vaxt atıla bilən sürətləndirmə qatlarıdır; düyünlər şerqlərə yalnız müddətli müstəsra hüquq əsasında xidmət göstərir.
+fX_dZoavitWEbQDKe3mC8Q İstənilən hesablama düyünü gözlənilməzdən enerjisi kəsilə, proses öldürülə və ya birbaşa çıxarılırsa, əl ilə bərpa və ya yerli diskdən köçürmə tələb olunmur.
+RW4AQ9La66sDNhSgcUhgNQ Köhnə düyünün müddəti başa çatdıqda (varsayılan olaraq 15 saniyə, ehtiyaca görə konfiqurasiya edilə bilər) və ya o, öhdəliyi ötürmək üçün fəal şəkildə söndürüldükdə, klasterdəki digər düyünlər şerqləri avtomatik olaraq öz üzərinə götürür: əvvəlcə obyekt saxlama qatında dövr nömrəsi atomar şəkildə artırılaraq maneə qurulur və köhnə düyündən qala biləcək gecikmiş yazmalar birbaşa rədd edilməklə beyni bölünmənin qarşısı alınır; sonra obyekt saxlamaqatından ən son siyahı oxunur və diska yazılmamış jurnallar yenidən işlənir, beləliklə xidmət sürətlə bərpa olunur.
+4JKZTtDv9rxceulnUbOdrA Daimiləşdirmə təminatı (təsdiqlənmiş əməliyyatlarda sıfır itki):
+4tPCS7mZ-AaX_8rhQYV0Vg Münasibət verilənlər bazasındakı bütün əməliyyatların təsdiqlənməsi — istər bir şerqdə, istərsə də şerqlərarası olsun — mütləq sinxron qrup təsdiqi yolundan keçir: bir neçə paralel əməliyyatın əvvəlcədən yazılmış jurnalları partiyalar halında birləşdirilir və yalnız obyekt saxlama qatına daimi şəkildə yazılıb təsdiq alındıqdan sonra müştəriyə təsdiqin uğurlu olduğu bildirilir.
+8a9R-QfoVDzD0hljqMteMA Bir neçə düyünlü klasterdə jurnallar alt qatda bir neçə maşın üzrə ehtiyatlı şəkildə disklərə yazılır; müştəri `COMMIT` əməliyyatının uğurlu olduğunu aldıqdan sonra, hesablama düyününün növbəti millisekundda enerjisi kəsilərsə belə, təsdiqlənmiş məlumatlar heç vaxt itmir (sıfır məlumat itkisi), təsdiqlənməmiş əməliyyatlar isə nasazlıqdan sonra bərpa zamanı avtomatik olaraq geri alınır.
+blgx9m0_-9N-m8_hSJNyaQ Alt qatdakı açar-dəyər mühərriki eyni zamanda seçili asinxron partiya halında diskə yazma rejimini qoruyub saxlayır; bu rejim çox qısa zaman pəncərəsində məlumat itkisinə dözməyə və maksimum ötürmə qabiliyyəti təmin etməyə üstünlük verən keş tipli ssenarilərdə tələbə görə seçilə bilər, standart SQL əməliyyatları isə varsayılan qaydada sinxron diskə yazmanı ciddi şəkildə təmin edir.
+p6G6wue8QOSbCO4N0mmbQQ # Dağıdılmış əməliyyatların reallaşdırılması
+IHkZR7rXKZaX6ob1exXlTA Mərkəzsiz zaman təminatı və çoxversiyalı anlık görüntülər:
+hSoXaZRcuI65s8ofnO6BvQ AnyDB müstəqil mərkəzi zaman serverinə arxalanmır; bununla da mərkəzi tək nöqtə maneəsi və düyünlərarası zaman möhürü əldə etmək üçün əlavə gediş-gəlişlər aradan qaldırılır.
+4iOM_M-Q99h9-m9LlOleYw Hər bir düyün ümumi monoton artan versiya zaman möhürləri yaratmaq üçün qarışıq məntiq saatından (HLC) istifadə edir; bütün məlumatlar açar və zaman möhürü əsasında çoxversiyalı şəkildə saxlanılır, oxuma sorğuları isə birbaşa müvafiq anlık görüntü versiyasını oxuyur, oxuma ilə yazma bir-birini bloklamır.
+m_x9_U9a1-pN10WaC4iRxg Yerli yazma buferi və yüngül saxlama nöqtələri:
+W90JM9zm0a-733yB47gS7Q Əməliyyatın icrası zamanı edilən dəyişikliklər əvvəlcə yerli örtük qatında buferlənir və təsdiq edilənədək alt qatdakı saxlama sistemini çirkləndirmir.
+AgIev_MzErOedBRhbR8IcQ Daxiləşdirilmiş `SAVEPOINT` və lokal geri alma yalnız həmin alt əməliyyatın öz dəyişdirdiyi açarları ləğv edir; xərclər alt əməliyyatın dəyişiklik miqdarı ilə düz mütənasibdir və mürəkkəb biznes məntiqi ilə istisna idarəetməsi üçün uyğundur.
+3PKAZav1rq6H6lHcybKzDw Bir şerqli sıfır koordinasiya sürətli yolu:
+LPBr8Vhug-2sZX1PZd5_OA Əksər hallarda bir verilənlər bazası və ya bir şerq daxilindəki əməliyyatlar mürəkkəb iki mərhələli təsdiq prosedurasını işə salmağa ehtiyac duymur.
+7Lcsch4x0RpbJ4TAXXalZg Təsdiq zamanı bütün dəyişikliklər eyni şerqdə yerləşirsə, mühərrik şerq daxilində yazma toqquşmalarını və ilkin şərtləri ardıcıl yoxlayır, bir dəfə sinxron qrup təsdiqi ilə jurnala yazaraq atomar şəkildə qüvvəyə minir; əlavə əməliyyat vəziyyəti qeydi və düyünlərarası koordinasiya xərcləri olmur.
+71bz3kUjT7UhyL5zlrCXtQ Şerqlərarası ehtiyaca görə iki mərhələli təsdiq:
+QBqR0Q5LakFFUR3IS52z4A Bir əməliyyat eyni vaxtda bir neçə şerqi dəyişdirdikdə, avtomatik olaraq birincil açarı yeganə atomar təsdiq nöqtəsi kimi istifadə edən iki mərhələli təsdiqə keçir:
+lk-VI8tDpHQtYlomywuOpw Birinci mərhələ (hazırlıq): iştirakçı bütün şerqlərə paralel şəkildə daimi niyyət kilidləri (birincil açarın yerini və müddətini qeyd edir) və gözləyən qeydlər yazılır, sinxron şəkildə disklərə salınır; istənilən şerq toqquşma aşkar etdikdə əməliyyat dərhal dayandırılır və niyyət kilidləri təmizlənir.
+gO0gSsGUVikmtv9Kh1hAGw İkinci mərhələ (birincil açar üzrə atomar təsdiq): birincil açarın yerləşdiyi şerqə təsdiqlənmiş vəziyyət və təsdiq zaman möhürü yazılır, sinxron şəkildə disklərə salınır. Bu addım uğurla tamamlandıqda bütün dağıdılmış əməliyyat atomar şəkildə qüvvəyə minmiş sayılır; koordinasiya düyünü həmin anda çöksə belə, sonradan qalmış niyyət kilidlərini oxuyan sorğular avtomatik olaraq birincil açarın vəziyyətini yoxlayaraq təsdiqi davam etdirəcək və ya müddəti keçmiş kilidləri təmizləyəcəkdir.
+flAipbxHirv9T7CnEcMLag Üçüncü mərhələ (qalan şerqlərdə qüvvəyə minmə): digər iştirakçı şerqlərdəki niyyət kilidləri paralel şəkildə rəsmi məlumat versiyalarına çevrilir və kilid qeydləri təmizlənir.
+HHRkNhrqq56NTJu5SROxyg Tam təcrid səviyyələri və pessimist sətir kilidləri:
+T0F8OX2eC7Lb9Qy1dDbH1g PostgreSQL standartlarına uyğun `READ COMMITTED` (varsayılan, hər bir ifadə ən son təsdiqlənmiş anlık görüntünü oxuyur), `REPEATABLE READ` (əməliyyat səviyyəli anlık görüntü təcridi) və dağıdılmış `SERIALIZABLE` (təsdiq zamanı oxu çoxluğunu və predikat dövrünü yoxlayaraq yazma əyilməsinin qarşısını alır) təcrid səviyyələrinə yerli dəstək verilir.
+VKVWDmepbnMxOey2RRvKcg Həmçinin `SELECT ... FOR UPDATE` və `FOR SHARE` pessimist sətir kilidləri dəstəklənir; yüksək rəqabətli populyar sətirlərin yenilənmələri birbaşa növbəyə qoyularaq kilidlənir, optimist təkrar cəhdlərin boşuna dövr etməsinin qarşısı alınır.
+RCCQkJ4hM_eLbgT2Iv4M7g # Sonsuz verilənlər bazaları və sonsuz cədvəllər
+qtAENDcmEoA37QdUZv_wOA Standart PostgreSQL-də hər yeni verilənlər bazası və ya cədvəl yaradıldıqda fayl sisteminə yeni qovluq, bir neçə fiziki fayl yaradılır və sistem kataloqları kopyalanır; bu, bir neçə MB disk sahəsi, nəzərəçarpacaq daimi yaddaş və fayl desriptoru tələb edir, on minlərlə belə obyektlə düyün çökə bilər.
+RTx2r-ARH7sAhm-n_-7afg AnyDB-də hər bir təşkilat, verilənlər bazası və cədvəl yalnız vahid, sıralanmış açar fəzasındakı yüngül nömrələnmiş prefiksdən ibarətdir; bütün sətir məlumatları, indekslər və sistem kataloqları vahid açar-dəyər kodlaşdırması ilə saxlanılır.
+EQBa7kIqYwVw_EG1aBHH0Q Verilənlər bazası və cədvəl yaratmaq fiziki fayllar yaratmır, ayrıca proses və ya sabit yaddaş havuzu ayırmır: boş bir təşkilat və ya verilənlər bazası yaradıldıqda diskdə yalnız təxminən 1 KB metaməlumat əlavə olunur; boş cədvəl yaradıldıqda isə cədvəl strukturuna aid yalnız bir neçə yüz bayt metaməlumat əlavə edilir.
+jT4lRDnW2AoBxzguIoc1Yg İş vaxtı metaməlumatlar və məlumat blokları ehtiyaca görə yüklənir, boş qalanlar isə avtomatik silinir. Klasterdə milyonlarla agentin yaratdığı, lakin uzun müddət fəal olmayan verilənlər bazaları və cədvəllər olsa belə, sorğu olmadıqda yaddaş xərcləri demək olar ki, sıfırdır; sorğu gələndə isə dərhal cavab verilir, biznes yükü kəskin artdıqda eyni alt qat şerqləmə mexanizmi
+U7SUZfnnIpHkWvveCv2Ifw # Uzaq perspektiv planı
+PzjqfVRg1u8xtoB1H4PNGw Gələcəkdə eyni baza üzərində Valkey, MariaDB və Oracle protokolları üçün dəstək genişləndiriləcək.
+jjWo-jDjtP8gkmZKeHOK_w Bu, sadəcə bir neçə verilənlər bazasını eyni prosesə yerləşdirmək deyil, əksinə, alt qatın ayrılma dizaynından irəli gəlir:
+J-vi1jivE9QjcCOoQRIO5Q Protokol ilə yaddaş icrasının ayrılması:
+VKIdmXpB72nxvMdq8RpFVQ Obyekt yaddaşı, paylanmış əməliyyat açar-dəyərləri, indekslər, tam mətn axtarışı, eləcə də ümumi SQL sorğu planı və icraçı — hamısı konkret verilənlər bazası xətti protokollarından ayrılıb.
+OUwKBxAlueoiKbPF3-xAHw Yeni verilənlər bazası protokolunu əlavə etmək üçün yalnız müvafiq şəbəkə protokolunu və sintaksis dialektinə uyğunlaşdırmanı həyata keçirmək kifayətdir; sınaqdan keçirilmiş yaddaş və icra nüvəsi birbaşa yenidən istifadə olunur.
+sklc-bwBI8qHvVuzzgSy6w Birləşdirilmiş çoxtenantlı və açar fəzası təcridi:
+sRhKGg5ftQi3zLRS3pvWug Şəbəkə dinləməsi, təşkilati təcrid, icazələrin yoxlanılması və real vaxt istifadə ölçməsi dizaynın ilk mərhələsindən etibarən mühərrik növünə görə abstraktlaşdırılıb; müxtəlif protokollar məlumatları müstəqil açar fəzası prefiksləri ilə saxlayaraq bir-birinə təsir etmir.
+tTMMW927ldITkM3nao4Bag Gələcəkdə bir neçə verilənlər bazası protokolu işə salındıqda belə, yalnız eyni yaddaş klasterini və istismar sistemi dəstəkləmək kifayət edəcək; hər bir verilənlər bazası üçün ayrıca yerləşdirmə və ehtiyat nüsxələmə tələb olunmayacaq.
+-HMaVpe48ryYJj-2UgS1kA # Növbəti addım
+Kiy6brS5QnZqx6PgP-2c7A [Funksiyaların işləmə zamanı və genişləndirmə xidmətləri](./runtime.md): Eyni prosesdəki serversiz funksiyalar, vaxtlaşdırılmış tapşırıqlar və veb-sayt arxa infrastrukturunu öyrənin.
+ACZ0rpqMhuM3sDsKbXvIVQ [PostgreSQL-in aktivləşdirilməsi və icazələr](../pg/provision.md): Təşkilat, verilənlər bazası və rol yaradın, daxili genişləndirmələri aktivləşdirin.
+Y8vNRW4VKWigmRR0Qmk6Gw [Qoşulma və gündəlik istifadə](../pg/usage.md): `psql`, dil sürücüləri, vektor axtarışı, vaxtlaşdırılmış tapşırıqlar və hesabat sorğularından istifadə edin.
+vZU4WXId8oVTGXNkScixGw [Onlayn klaster](../deploy/cluster.md): Üç düyünlü yüksək mövcudluqlu və ya yaddaş-hesablama ayrılıqlı klaster yerləşdirin.
+@README.md/tg/93NSmuoNM-bhGIWCUmGJbg
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Барои санҷиши пойгоҳи додаҳои тақсимшудаи AnyDB клик кунед" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ Дар давраи зеҳни сунъӣ корбарони асосии пойгоҳҳои додаҳо тадриҷан аз инсонҳо ба агентҳои зеҳнӣ табдил меёбанд.
+taQ3AzsnCiWmJCocXqV06A Бо як суҳбат, як вазифа ё як бор тавлиди татбиқ — пойгоҳи додаҳо дар ҳар вақт ва ҳар ҷо сохта шуда, пайваста афзоиш меёбад.
+oH_OkWKbmp208v1FLTscyg Ин модели нави пойгоҳҳои додаҳои беохир ба меъмории анъанавии пойгоҳҳои додаҳо бевосита зарба мезанад:
+QDI5rwsoQAzYS5g-jjWK9w Миқдори азими пойгоҳҳои хурди, ки дигар бардошта намешаванд:
+M-JG9I6JrGHdo8WYKZ1M8w Пойгоҳҳои додаҳои анъанавӣ барои ҳар як инстанс раванд, хотираи муштарак ва захираи пайвастагиҳо ҷудо мекунанд; ҳатто ҳолати холӣ низ миқдори зиёди хотираро ишғол мекунад.
+qpKbqgiXRXpEi-ZBpw9H5g Дар баробари микробанкаҳои беандозае, ки ҳар лаҳза сохта шуда, муддати дароз хоб мекунанд, сахтафзор қуввае надорад ва наметавонад ҷавоб гӯяд.
+dDkOdUjsMqrGEw2e4mrIoQ Мураккабии баланди идоракунӣ:
+X6IUlHQJSWEu4rCeXN4enQ Бо пайваста паст шудани хароҷоти таҳия, «бо як ҷумла як сомона сохтан» ба ҳолати маъмулӣ табдил ёфтааст.
+gZ8OqJ22WKhwBsORdvnB7g Таъмин кардани муҳит ва танзими калидҳо барои агентҳои зеҳнӣ тадриҷан ба хароҷоти нави идоракунӣ табдил меёбад.
+8mbt42ooWxWM0z-s6SjzNg Пойгоҳи додаҳо, захираи объектҳо, домен, сертификатҳо, почта, вазифаҳои ҷадвалӣ ва ғайра ва ғайра.
+mgwEB-i60zHz1XmO0oj_xQ Маҷмӯаҳои гуногуни хидматҳо ҳар кадом мустақилона кор мекунанд ва хароҷоти нигоҳдорӣ баланд аст.
+lktzlZhkp5MIJ0crXP4Bkg Имкони маҳдуди васеъ кардан:
+KoarZrpNzRkf_LWd0dk1Aw Роҳҳалҳое мисли [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/), ки бар асоси SQLite ва захираи объектҳо сохта шудаанд, гарчанде оғози сабук доранд, ҳадди ниҳоии ҳаҷми ҳар як пойгоҳ танҳо 10 GB аст ва навишт низ ба сабаби иҷрои яктоя ва пайдарпай маҳдуд мешавад.
+c6IAxCc9hTJYJWKePVXa4g Ҳамин ки трафики ягон татбиқи тасодуфан сохташуда ногаҳон афзоиш ёфта, ҳаҷми додаҳо ба таври шадид меафзояд, он зуд ба сарҳади меъмории ҳаҷм ва тавоноии гузаронанда мерасад.
+LceGlNBX52xYouGo46s79w Давраи нав меъмории нав талаб мекунад.
+gNNfL4lh-pEm6MhemlcO7Q AnyDB маҳз барои ҳамин эҷод шудааст: аз сифр бо Rust сохта шуда, махсус барои асри ҳушмандии сунъӣ заминаи пурраи платформаи дастгирикунандаи базаҳои додаҳои беандозаро фароҳам меорад.
+t-SswxowhIRmVl3SNG-A5g AnyDB = захираи объектҳо + пойгоҳи додаҳо + муҳити иҷрои функсияҳои сервернобар + вазифаҳои ҷадвалӣ + сервери почта + дархости автоматии сертификатҳо + таҳлили доменҳо + …
+NSyzpLMs7Ih4qy57wzIgTg # Бартарии меъморӣ
+vxxLUgs0V3FB2ceA6axTOw # Дастгирии базаҳои додаҳо ва ҷадвалҳои беандоза
+m3osd_ju4VLEzBxx0ha5mw Дар базаҳои додаҳои анъанавӣ ҳар як база ё ҷадвали нав бояд дар системаи файлҳо паҳлӯи нав ва чандин файли физикӣ сохта, паҳлӯи системавӣ нусхабардорӣ шавад; ин чанд МБ ҷойи диск, миқдори назарраси хотира ва дескрипторҳои файлро ишғол мекунад ва сохтани даҳҳо ҳазор чунин объект гиреҳро аз кор меандозад.
+KLJf1nVTyO9dTs_kYNnVMA Дар AnyDB ҳар як ташкилот, базаи додаҳо ва ҷадвал танҳо префикси сабуки рақамдор дар фазои ягонаи калидҳо мебошад: файли физикӣ эҷод намешавад, на раванди алоҳида ва на маҷмӯи собити хотира ҷудо карда мешавад.
+WyR4UW5gHf1YQB0KbjoWTQ Сохтани ташкилот ё базаи додаҳои холии нав дар диск ҳамагӣ тақрибан 1 KB метадода илова мекунад; сохтани ҷадвали холии нав бошад, ҳамагӣ чандсад байт метадода.
+79lTW1r2neASh39LySm8XQ Додаҳо ва метадодаҳо тибқи талаб бор карда шуда, ҳангоми бефоида мондан худкор хориҷ мешаванд: ҳатто агар дар кластер миллионҳо база ва ҷадвале бошанд, ки агентҳои ҳушманд сохта ва онҳо муддати дароз хоб кунанд, ҳангоми набудани дархост хароҷоти хотира қариб сифр аст ва бо пайдо шудани дархост фавран ҷавоб медиҳанд.
+31cW9T8WejEOTf5KtHUq1A # Як пойдеҳ барои тамоми stack, кам кардани хароҷоти идоракунии техникӣ
+lBSqXyUyWUUXbqbSjDotJg Як инъикос ҳамаи имкониятҳои зарурии қисми қафои сомонаро дар бар мегирад ва тибқи талаб фаъол карда мешавад:
+d0v184UE_RMb8wdgPnPnZQ Базои додаҳои муносибати тақсимшуда (бо PostgreSQL мутобиқ, дорои ҷустуҷӯи векторӣ ва матни пурраи дохилӣ)
+jdbH_7wTkBd8cpY1r8SeqQ Анбори объектҳои мутобиқ ба S3
+ezFsa5m1Wi9PA_sA2n-pZA Муҳити иҷрои функсияҳои бе сервер
+2knNN6U8UFXwZk65GOIHIw Вазифаҳои вақтгузоришудаи тақсимшуда
+l7z8XMdjX7Gs-OY9peRSVA Сервери почта
+FE6dF85kE5p32R46ek9O7A Дархоти автоматии сертификатҳо
+hItM7hlf-aUDcf4xniL0kg Тафшироти ҳокими номҳои доменӣ
+0UIkWw8G_WOApmJ9N1eXpQ Дигар лозим нест, ки дар байни бисёр хизматҳои абрии беруна барор-барор калидҳоро танзим кунад; дар атрофи як ташкилот иҷозатнома, маҳдудият ва баргардонии бо як зарб якҷоя сурат мегирад.
+kLAppohbynO8BUR43a5_LA Якҷоя кардани муҳити иҷрои функсияҳои бе сервер, муҳаррики базаи додаҳо ва анбори объектҳо дар як раванд хароҷоти алоқаи байни хидматҳоро комилан бартараф карда, беҳбудии назарраси суръатро ба бор меоварад:
+2LPwTJWuAacaZ3qDw-oKFA Бартараф кардани хароҷоти чандин гузаргоҳи шабакавӣ ва шлюзҳо:
+jnER_EIXU-LUCm-RM75cnA Дар меъмории анъанавии абрӣ функсияе, ки ба базаи додаҳо муроҷиат мекунад, бояд шабака, мувофиқаи TLS ва прокси-маҷмӯи пайвастагиҳо гузаронад (дар як маркази додаҳо одатан 1 то 5 миллисония, дар байни минтақаҳо ё тавассути шлюзи HTTP аксаран 10 то 30 миллисония); хондану навиштани функсия ё базаи додаҳо ба анбори объекти абрӣ низ бояд тавассути HTTPS, тасдиқи имзо ва гузаргоҳи шлюз анҷом дода шавад (як бор 10 то 50 миллисония, дарозпои охир аксаран 50 то 150 миллисония).
+wnv10BOD4WTVYUN7vl2RCw Агар як дархости тиҷоратӣ танҳо чанд муроҷиат ба базаи додаҳо ва як ё ду хондану навиштани файлро дар бар гирад, танҳо рафтуомади шабакавӣ байни хидматҳо даҳҳо то садҳо миллисонияро сарф мекунад.
+k-2EsAu-dvd1nhSXzB_ZfA Пайвастагии мустақими дохили раванд суръатро аз охири то охир ба таври назаррас меафзояд:
+3_hF3Tu22Qhl4b_OZDPbwg AnyDB муҳити иҷрои функсияҳои дохилшудаи `workerd`, муҳаррики базаи додаҳо ва анбори объектҳоро дар як раванд якҷоя карда, як ҳалқаи ягонаи ҳодисаҳои `hio`-ро ба онҳо мутақобила менамояд. Функсияҳо барои дастрасӣ ба базаи додаҳо, анбори объектҳо ва ангезандаҳои ҳодисаҳои ҳамин гиреҳ мустақиман аз каналҳои дохили раванд мегузаранд: сифри HTTP, сифри мувофиқаи иловагии рамзгузорӣ, сифри гузаргоҳи берунии шлюз.
+F2-FTE72FM1JRGbYEOVfng Дар дохили ҳамин гиреҳ як муроҷиат ба базаи додаҳо ё хондану навиштани объект ба сатҳи 0.1 то 0.5 миллисония мерасад (ҳатто пайвастагии мустақими QUIC-и дохили шабака байни гиреҳҳои кластер ҳамагӣ 0.5 то 2 миллисония).
+P_qkCSDVay8PwSck0havfw Дар муқоиса бо меъмории анъанавии аз хидматҳои зиёд таркибшуда, таъхири якбораи алоқа бо анбор ва базаи додаҳо 10 то 50 баробар кам мешавад; барои интерфейси маъмулӣ ва вазифаҳои агентҳои ҳушманде, ки дар як дархост пайдарпай ба базаи додаҳо муроҷиат карда, файлҳоро мехонанду менависанд ва коллбекро ангеза мекунанд, суръати ҷавоб аз охири то охир одатан 5 то 20 баробар меафзояд ва дарозпои таъхир дар ҳолати борҳои баланд низ ба таври назаррас кам мешавад.
+VtELTQ8qEuKopDX6kW4v8A # Камашавии калон дар хароҷоти нигоҳдорӣ
+LFSRNrw7QBPTiA--1kZJRg Анбори объектҳо: рамзи ислоҳкунанда бо фишурдани шаффофи қабатбандишуда
+b0riutchxAv2az0DRGNh3w Дар муқоиса бо се нусхаи анъанавӣ, ки 3 баробар ҷойи дискро ишғол мекунад, рамзи ислоҳкунанда танҳо 1.5 баробар (дар кластерҳои хурд `2+1`, `4+2`) ё ҳатто 1.25 баробар (дар кластерҳои калон `8+2`, `16+4`) ҷой талаб мекунад; танҳо бо роҳи избыткияк беш аз 50% то 58% ҷой сарфа мешавад.
+iFxR1n9oTexk9I9gFoYXeQ Агар ба ин фишурдани шаффофи қабатбандишудаи `mzstd` ва LZ4-ро, ки комилан бо Rust сохта шудаанд, илова кунем, барои логҳо, JSON ва объектҳои матнӣ одатан боз 50% то 75% ҷой сарфа мешавад (файлҳои аудиоӣ ва тасвирҳои аллакай фишурдашуда худкор гузашта мешаванд ва қувваи ҳисоббарорӣ сарф намешавад).
+5jAaBVzvkzVJGcVjd6igoQ Базои додаҳои муносибатӣ: коҳиши назарраси хароҷот дар муқоиса бо се нусхаи анъанавии PostgreSQL
+v0iuwonRm6BeI06KLeHF1g PostgreSQL-и анъанавии дастрасии баланд одатан бо як гиреҳи асосӣ, ду гиреҳи фаръӣ ва се нусха ҷойгир карда мешавад; додаҳои ҷадвалҳо, индексҳо ва логҳо ҳама бояд пурра дар се нусха нигоҳ дошта шаванд.
+qHGYR5J4yQo8SJJl_5BmSQ Ҳамзамон PostgreSQL аз рӯйи фарз танҳо барои майдонҳои калони беш аз 2 KB фишурдани якқиматро (TOAST, бо `pglz` ё `lz4`) фаъол мекунад; дар ҷадвалҳои кории маъмулӣ, ки пур аз сатрҳои хурд, матнҳои кӯтоҳ ва саҳифаҳои индекс мебошанд, қариб ҳеҷ чиз фишурда намешавад.
+shi81ofb_AKQMy5dVqqi_Q AnyDB ҷадвалҳо ва индексҳоро дар шакли блокҳои додаҳо ба таври якҷоя бо усули қабатбандишуда фишурда мекунад (қабати гарм — LZ4, қабатҳои гарму сард — `mzstd`-и дорои нисбати фишурдан баландтар бо дастгирии луғати муштарак), сипас онҳоро тибқи рамзи ислоҳкунанда (1.5 ё 1.25 баробар) ба диск менависад; дар пасзамина низ танҳо як бор муттаҳидсозӣ анҷом дода мешавад.
+cjtoTs4fHH1kKh1mIpk2og Бо дарназардошти фишурдани умумӣ ва бартариҳои рамзи ислоҳкунанда: ҳатто агар кор асосан ба матнҳои калон такя кунад (PostgreSQL аллакай фишурдани TOAST-ро фаъол кардааст), ҳаҷми умумии ишғолкардаи диск одатан танҳо аз як саввум то як панҷуми се нусхаи анъанавӣ аст; агар кор асосан ба сатрҳои хурди маъмулӣ ва индексҳои зиёд такя кунад, ҳаҷми ишғолкардаи диск ҳатто ба як панҷум то як даҳум мерасад.
+tsKFImhZ3pc76TWdpZUxiA # Аз ҳадди як маъмули додаҳо берун шудан, васеъшавии равони уфуқӣ
+zrIDrhl153tonklyblTk7w Оғози хеле сабук, афзайиши ғайриоддӣ бе интиқол:
+1WpQBAywIVNiDQ9HM1kkYw Қабати поёнии AnyDB табиатан бар анбори тақсимшудаи фрагментӣ асос ёфтааст.
+RYunxFALF2E-ewCzuCe2Kw Маъмули додаҳои хурди сохтаи осон ҳангоми афзайиши ғайриоддии трафик худӣ байни парчаҳо ва нӯдаҳо васеъ мешавад, бидуни бозистода, тақсим ё интиқол байни мошинҳо.
+JC09HrwRvgeXUMVsVeQ6ww Қабати ҳисоббарории беҳолат:
+oYZKBBkWqTJcCskW2_6Pag Ҳамаи додаҳои доимӣ дар қабати анбори объектҳо ҷамъ оварда мешаванд ва дар гиреҳҳои ҳисоббарорӣ танҳо кэши тезкунандае боқӣ мемонад, ки ҳар лаҳза партофта шуда метавонад.
+BqfmNA37hhA6xzOGZ-Ru9g Гиреҳҳои ҳисоббарориро тибқи ҳаҷми трафик ҳар вақт афзудан ё кам кардан мумкин аст; ҳатто агар тасодуфан аз кор монанд, ниёзе ба наҷот додани диски маҳаллӣ нест: пас аз ба охир расидани иҷора (аз рӯйи фарз 15 сония, вале тибқи талаб танзимшаванда) гиреҳҳои дигар худкор идораро ба даст мегиранд ва транзаксияҳои қабулшуда комилан гум намешаванд.
+jlOOL5CoGkpczBhj7Pr4aA Дастгирии васеъкунии гарм:
+KFS3GVaHEtTkAWqaZ-sKpw Гиреҳҳои анбор ва маҷмӯаҳои анбор дар тамоми раванд бе қатъ кардани хидмат онлайн васеъ карда мешаванд; ниёзе ба таваққуф барои кӯчондани база ё аз нав сохтани додаҳои кӯҳна нест.
+f-0bcghyvVf9VhPpOG6JcQ Масалан, дар марҳилаи ибтидоӣ бо 3 мошин маҷмӯаи анбори `2+1` сохта мешавад; бо афзоиши додаҳо ва харидани мошинҳои нав, маҷмӯаи навро мустақиман бо нисбати камтар ҷойгиркунандаи `8+2` пайваст кардан мумкин аст ва бо баланд бардоштани вазни маҷмӯаи нав додаҳои нав худсарона ба он ҷармон мешаванд.
+66lqV8IhERULO-pp_8cM-w Ҳангоми зарурати хориҷ кардани мошинҳои кӯҳна, вазни маҷмӯаи кӯҳнаро ба 0 коҳиш медиҳанд; пасзамина суръатро худсарона маҳдуд карда, додаҳои кӯҳнаро ба маҷмӯаи нав мегузаронад ва барои хондану навиштани онлайн роҳ мекушояд. Пас аз пурра кӯчондан маҷмӯаи кӯҳнаро бехатар аз кор хориҷ кардан мумкин аст.
+7f7niPRlcVwobcC5fQZ8Ag Ҷудосазии якҷоякунии замина аз суали воқеӣ:
+zpTqkURaNRX3VunWU113DQ Муттаҳидсозии додаҳо ва ҷамъоварии партовҳои вобаста ба дискро метавон ба мошинҳои алоҳидаи арзонтар гузарида, ба таври асинхронӣ иҷро кард; ин қувваи ҳисоббарорӣ ва паҳнои диски саволи онлайнро ишғол намекунад ва дар ҳолати борҳои баланд устувории таъхирро таъмин мекунад.
+LrIMtjqqpeNTj4SfI6gwGg # Муҳити иҷрои поёнии худсохта ва хобондани пайвастагиҳо
+rNKDCp3-HlD8ojsWMR38oQ Муҳити иҷрои асинхронӣ ва китобхонаи шабакавии худсохта:
+fm8pOs_C9oXryfo7G6Hxug Қабати поёнӣ ба [hio](https://atomgit.com/anydb/hio)-и худсохта асос ёфта, мутамарказсозии асинхронӣ, I/O-и файлҳо ва тӯдаҳои шабакавии TCP, UDP, TLS, HTTP ва QUIC-ро пурра дар бар мегирад; дар Linux аз рӯйи фарз `io_uring` фаъол шуда, ба `epoll` низ худсарона мутобиқ мегардад.
+OHrLv6ZnOMI18dPylp31yw Архитектураи якравандӣ барои ҳар як هستа истифода мешавад: риштаҳои корӣ ба هستаҳои CPU як ба як пайваст шуда, ҳар هستа ҳалқаи ҳодисаҳо ва маҷмӯи хотираи мустақил дорад; ин рақобати қулфҳои байни هستаҳо ва ивазкунии контекстро дар роҳҳои сербор бартараф мекунад.
+maQ6SrenftGTOPvlfqlApg Дар муқоиса дар 11 асбоби ҳақиқии байниплатформа, 103 сценарии меъёрӣ, нисбати runtime-ҳои асосии Rust-и асинхронӣ ҳисобкиши тезшавӣ ба ×1.4 расид.
+IpPHjDdv6htGU_3JOuLZhA Пайвастҳои бехолати зиёд дарвожа хотираро ишғол намекунанд:
+egLACMwNu9PTW651iXtWDw Санҷиш дар Linux нишон дод, ки 20,000 пайвастагии TCP-и бефоида ҳамагӣ 311.2 KiB хотираи heap-ро ишғол мекунанд, ки ба ҳар як пайвастагӣ 15 байт рост меояд.
+g_-ZQjPN6TVwHXkKxhVlFQ Ҳамин ки пайвастагӣ бефоида мемонад, система кэши хондану навиштан ва контексти иҷрои онро озод карда, танҳо аломати хеле хурдеро барои назорати порт боқӣ мегузорад ва дигар хотираро беҳуда сарф намекунад.
+XeWhsG0dx9ZzD809btlEwg Агар пайвастагӣ муддати дароз беҳаракат бимонад, ҳолати сессия боз ҳам мутамарказ карда мешавад; хотираи физикии озодшуда мунтазам мураттаб гардида, ба системаи оперативӣ баргардонда мешавад.
+TgBX5pCyLnuSQ-_xTa3_uA Ҳамин ки муштарӣ дархости нав мефиристад, система фавран онро бедор карда, вазъияти қаблӣ барқарор мекунад; корбар ҳеҷ тафовутеро эҳсос намекунад.
+brWGjfRn0ewi874sZItaXw # Таҷрибаи зуд
+FYldAx9_dkHjeBpHOrWR6w Бо як фармони Docker нусхаи якгиреҳиро бо ҳаҷми доимӣ ба кор андозед (паролро бо пароли худ иваз кунед):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+kKeIojGdDXvbwCOCHDpsaA Барои тафсилоти бештар дар бораи таҳияи маҳаллӣ, санҷиши саломатӣ ва ташкили Compose ба [Муҳити таҳия](./deploy/dev.md) муроҷиат кунед; барои насби бинарии истеҳсолӣ дар мошини холи ва кластери дастрасии баланд ба [Кластери онлайн](./deploy/cluster.md) муроҷиат кунед.
+K0ocs24FuqxhAVx_tzzMWQ `ANYDB_POSTGRESQL_PASSWORD` танҳо барои муайян кардани калимаи махфии пешфарзи PostgreSQL истифода мешавад; агар ҳамзамон калимаҳои дастрасии захираи объектии S3-ро ибтидоӣ кардан лозим бошад, ба [Ибтидоӣ кардан ва идоракунии маълумоти дастрасӣ](./deploy/init.md) муроҷиат намоед.
+2qDWSDrr57HLB1a8G_uJEg # Роҳнамои ҳуҷҷат
+MVSzP0NYdZVTsxMSbTPmLA [Назари умумӣ ба меъморӣ](./arch/overview.md): муайян кардани мавқеи қабатҳои пурраи технологӣ, идоракунии бисёрмуштарию механизми якҷоя кардани ҳамаи қабатҳо дар як раванд.
+vKJZWafCQa-QVdiHIvnq3g [Қабати захираи объектӣ](./arch/storage.md): мутобиқат ба протоколи S3, коди ислоҳкунанда, фишурдасозии қабатӣ, васеъ кардани гарм, роҳёбии консенсусӣ ва навиштани мустақим ба диски беҳошия.
+xzrLKbUMOV-Gqxab9Ok72w [Қабати пойгоҳи додаҳои муносибатӣ](./arch/db.md): мутобиқ ба PostgreSQL, муҳаррики қиматҳои калидӣ барои захиракунии объектунамо, кэши дуҳайат, ҳисоббарории беҳолат ва муомилаҳои тақсимшуда.
+SsdUoGqVG-qpjGXwFZCJAw [Муҳити иҷрои функсияҳо ва хидматҳои васеъшаванда](./arch/runtime.md): муҳити иҷрои функсияҳои `workerd`-и ҷойгиршуда, вазифаҳои муқаррарии тақсимшуда, почта, сертификатҳо ва тафсири доменҳо.
+57n8E9wwA9tsBYRGC7kMUQ [Муҳити таҳия](./deploy/dev.md): оғози суръатии якгиреҳ бо Docker, санҷиши нигоҳдорӣ, идоракунии чандин созмон ва оркестрбандӣ бо Compose.
+Yiki61EFtX-eSyFOkYt7rg [Кластери онлайнӣ](./deploy/cluster.md): бастаи насби бинарии Linux ва ҷойгиркунӣ бо systemd, кластери дастрасии баланди се-гиреҳӣ ва ҷудосозии захиравӣ аз ҳисоббарорӣ.
+BBvFQ4PL-59P0yz_w6vSFQ [Оғоз ва идоракунии маълумоти мушаххаскунанда](./deploy/init.md): калимаи гузарии якгиреҳ, оғози тамоми муҳаррикҳо (PostgreSQL ва калидҳои S3) ва барқарорсозии маъмури решагӣ.
+npVC9dfa65E_zeDNanePjw [Тақсимоти сатҳи идоракунӣ ва тасдиқномаҳо](./deploy/control.md): тақсимоти кор байни пойгоҳи додаҳо ва интерфейси HTTP, инчунин модели ягонаи тасдиқномаҳо.
+PXawqn7VwJTnhhUJBzb0AQ [Фаъолсозӣ ва иҷозатҳои PostgreSQL](./pg/provision.md): идоракунии чандин созмон ва чандин пойгоҳи додаҳо, иҷозатдиҳии нақшҳо ва васеъкуниҳои дохилшуда.
+CrHB59DzkYcjh46BATY1DQ [Фаъолсозӣ ва ҷойгиркунии захиракунии объектунамо](./storage/provision.md): маҷмӯаҳои захиравӣ, калидҳои дастрасӣ, пайвастшавии муштариён ва васеъкунии онлайнӣ.
+xorouzE75EEK7QX33ctuIA [Фаъолсозӣ ва ҷойгиркунии вақти иҷрои функсияҳо](./fn/provision.md): нашр кардани функсияҳо, даъвати триггерҳо ва пайвасткунии дохилираванд.
+bd8m8q8iR03KEiiY8JBSpw [Истиноди файлҳои конфигуратсия](./deploy/config.md): шарҳи мукаммали `node.nt` ва файлҳои `.nt`-и ролҳои ихтиёрӣ, инчунин тағйирёбандаҳои муҳит.
+5P8wm1vf_xC95ClBcyrwdg [Тафсири доменҳо](./dns/provision.md): минтақаҳои ваколатдор ва сабтҳо, инчунин тавлиди динамии сабтҳои почта.
+YPC7rb7-PLnnMb3weGRUDA [Автоматизатсияи сертификатҳо](./cert/provision.md): содир ва навсозии автоматии ACME, боркунии гарм ва фиристодан ба чанд тараф.
+fzLcrdtuLKk7yYqew13qzw [Хидмати почта](./mail/provision.md): фаъол кардани домени почта, DKIM, роҳнамоӣ ва аккаунтҳои фиристодани почта.
+NFo5S4KP58yWp4-yBVrgdw # Сохтани аз мақоми манбаъ
+-kqpKpXMiwmFRagA-kZvkg Агар лозим бошад, ки ҳаҷми байнарӣ-ро мутобиқи рол кам кунед ё дар таҳияи меҳвар иштирок намоед, метавонед репозитории кушодаи `anydb`-ро мустақиман клон карда, сохтанро оғоз намоед (пешакӣ занҷири абзори Rust ва [Bun](https://bun.sh)-ро насб кунед):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+NzodZ5tufn5qkXr5IFDMKQ git clone https://atomgit.com/anydb/anydb.git
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+gntFKl6U4lYKrjeYzwCb6A # Гирифтани версияи қатъшудаи workerd-и мустақил (барои тафсири вобастагиҳои фазои кории барнома зарур аст)
+Iu2UAjgycHKUTNedffwafA ./sync.js
+BnvoXf4dd6tOCCdj6K7XTQ # Сохтани тарафи сервер (anydbd) ва абзори сатри фармон (anydb)
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+6SFLOYrPV8fTetaoQkdWoQ Сохтани пешфарз аллакай PostgreSQL, S3, захираи объектҳо, калид-қимати тақсимшуда, консенсус, вазифаҳои муайянкунидашуда, тафсири домен ва имконоти почтаро дар бар мегирад ва насби Bazel зарур нест. Агар лозим бошад, ки вақти иҷрои функсияҳои бехидмат (`workerd`) низ ҳамроҳ ворид карда шавад, пас аз насби Bazel хусусияти `worker_workerd`-ро фаъол кунед.
+Uu622q83wAsfj2havvix-w Намунаи сохтани мустақил бо нақшҳои ҷамъбаста:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # Танҳо сохтани асоси захира (объектҳо, калид-қиматҳо, консенсус ва компактӣ)
+hWDEwaWsZ29x1ed7QLw18g cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # Танҳо сохтани PostgreSQL ва шлюзи S3
+n5Syt_wDG-eXYftDx6bNCg cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+nD3cEi8yW0CgTedfe2z-rw Агар хоҳед дар таҳия иштирок карда, маҷмӯи санҷишҳоро иҷро намоед, `./init.sh`-ро иҷро кунед, то скриптҳои муштараки таҳия насб шаванд, баъд `./test.sh`-ро иҷро намоед; пеш аз сохтан инчунин метавонед бо `./sync.js --dry-run` паҳлуҳои фазои кориро пешакӣ санҷед. Барои маълумоти бештар дар бораи санҷиши фазои корӣ, санҷишҳо мутобиқи модуль ва сохтани офлайнӣ, ба [Сохт ва санҷиши ягона репозиторий](https://atomgit.com/anydb/anydb/blob/main/BUILD.md) муроҷиат кунед.
+OuctlOVSMa_6mbQfUBCIQw # Репозиториҳои дахлдор ва хонданҳои иловагӣ
+imIK1z8X2k4Cx3JuLCp7Rg [Имиджи расмии Docker Hub](https://hub.docker.com/r/anydb/anydb): имиджҳои пешакӣ сохташуда барои ду меъморӣ — Linux AMD64 ва ARM64.
+KFGnndlDl_9pY1qw037jgQ [Организатсияи контейнерҳо ва муҳити рушди яккарата](https://github.com/anydb-run/docker): организатсияи рушд дар як компютер ва бо ду репозиторий, муҳити муқоисавии PostgreSQL-и аслӣ ва консоли вебӣ.
+pSXzT2j04eUeZ3vIUuFv6g [Маҷмӯи санҷиши мувофиқатпазирӣ](https://atomgit.com/anydb/compat): санҷиши саросарии мувофиқатпазирӣ бар драйверҳои воқеӣ ва барномаҳои манбаи кушода.
+v8-FM91es_uqaD-G7kn2IA [Фазои кории арзёбии самаранокӣ](https://atomgit.com/anydb/bench): санҷишҳои меъёрии борҳои омехтаи YCSB, TPC-H ва захиракунии объектӣ.
+@arch/db.md/cy/C3FefYV6fsSQZIHuF_VxMw
+y4FI633WC03w_F0hNf5d1w # Haen y Gronfa Ddata Gysylltiadol
+W5cbF6nWW-D3Q6Sehj2Ylw Uwchlaw'r haen storio gwrthrychau, adeiladwyd gronfa ddata gysylltiadol ddiduedd sy'n gwneud PostgreSQL yn wreiddiol, gan gydbwyso ysgafnder un peiriant â gallu ehangu llorweddol.
+dMaYPhxEDfQ0yd75k10XEA # Cydnaws â PostgreSQL
+E75BZyDrKyWXwRkPblkj1w Cydnawsrwydd protocol gwreiddiol a eco-system:
+Mgdn9iMV31S_oEgKCJCmXg Cydnaws yn uniongyrchol â phrotocol llinell PostgreSQL; gellir cysylltu'n ddi-draen â `psql` a gyriant presennol pob iaith heb newid cod busnes.
+91tXAzhgVhYb_bKkcGa12Q Cefnoga thrafodion cyflawn, optimeiddio ymholiadau, newid tablau ar-lein a chopi rhesymegol; ar wahân i weithredu fel prif-faen annibynnol, gellir hefyd danysgrifio i lif copi rhesymegol PostgreSQL presennol ar gyfer cefndiriadu, rhannu darllen dim ond neu dargludo llyfn.
+a4U14HwbQgpjmJDYfi1qrg Plwginiau mewnol sy'n barod i'w defnyddio:
+uPuly9noA4z_PgHYYn4gWw Rydym wedi ail-ysgrifennu'r plwginiau PostgreSQL cyffredin canlynol yn Rust, wedi'u hymgorffori'n uniongyrchol yn yr injan, heb orfod gosod llyfrau dynamig allanol; dim ond rhedeg `CREATE EXTENSION` sydd ei angen i'w galluogi:
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector): Storio fectorau a chwiliad tebygrwydd, ar gyfer cof agentaidd a chwiliad semantig.
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron): Tasgau amserlen mewnol i'r gronfa ddata, gan ddefnyddio ieithyddiaeth Cron safonol i weithredu SQL yn rheolaidd.
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Cydweddu testun amwys a chwiliad tebygrwydd ar sail trigramau.
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Swyddogaethau amgyfrinedig cyffredin fel hashio, amgryptio a chrynoadau cyfrinair.
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Cynhyrchu UUID unigryw byd-eang mewn nifer o fformatiau safonol.
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html): Math llinyn sy'n anwybyddu prif-lythrennau, yn aml ar gyfer cyfeiriadau e-bost a enwau defnyddwyr.
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html): Tynnu symbolau acen o nodau aml-iaithog i hwyluso chwiliad unedig.
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): Cyfrifo pellter golygu llinyn a thebygrwydd ffonetig.
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html): Storio casgliadau ysgafn o bâr allwedd-gwerth mewn un golofn.
+FhFpD6FHkNp1K5-SiDb8fw Yn ogystal, mae'r injan yn cefnogi chwiliad testun llawn Tsieineaidd ac aml-iaithog yn wreiddiol, gan ddarparu hefyd haen gydnawsedd estyniad C gwreiddiol i lwytho plwginiau PostgreSQL allanol ar gyfaint.
+Xom61WouHuYEg5A9l4-TCw # Injan Allwedd-Gwerth wedi'i Adeiladu ar Storio Gwrthrychau
+MRWnIBBPI9qAlJZ2oyJQJQ Injan ddiduedd ar gyfer storio gwrthrychau (cyfeirwch at [SlateDB](https://github.com/slatedb/slatedb)):
+oI-almlhMq1fQKJ9vz4NMQ Mae cronfeydd data traddodiadol yn ysgrifennu tablau a mynegai yn uniongyrchol i gasgliad o ffeiliau lleol, wedi'u cyfyngu gan allu un peiriant a nifer o glynau ffeil.
+hB4mxtYITgowXVxCBEHYoQ Mae AnyDB, gan ystyried syniad [SlateDB](https://github.com/slatedb/slatedb), yn adeiladu injan LSM ddiduedd yn uniongyrchol ar y haen storio gwrthrychau: mae ysgrifennu'n mynd yn gyntaf i'r log ysgrifennu yn ymlaen llaw, ac ar ôl i'r data gael ei brysio i ddisg, mae'n ffurfio ffeiliau data trefnus annewidiol a rhestr fersiynau, cyfan yn cael eu cadw yn y haen storio gwrthrychau.
+gd0jMvlPhFyZiPi4g9WrBQ O'i gymharu â chronfeydd data diduedd traddodiadol â thri chopi (lle cair data ei gadw mewn tri chopi a chyfuno copïau'n ailadroddus), mae gosod yn uniongyrchol ar y haen storio gwrthrychau yn etifeddu'n naturiol manteisiau cod dileu a chwasgu tryloyw, gan arbed mwy na hanner o ofod disg, ac yn dileu gwastraff ysgrifennu a chyfrifiadu ychwanegol a draddoeddir gan gyfuno copïau lluosog.
+yZtIsmRgm7rz5uFuT84K3A Dim ond unwaith y mae angen cyfuno ffeiliau data a glanhau sbwriel yn y cefndir; gellir hefyd eu rhannu i broses annibynnol `anydb-compactd` a osodir ar beiriant rhad i'w gwblhau'n anghyd-urochrhannol, heb gymryd CPU na band-lled disg yr ymholiadau ar-lein.
+azJ70yVgijX8x6d505w8ig Integreiddio storio gwrthrychau a'r injan gronfa ddata, gan ddileu cost galwadau pellter:
+aYV_x7wljJjFw4xuYd94CA Mewn cynlluniau cyffredin o "gronfa ddata ynghyd â storio gwrthrychau cwmwl", mae pob gweithred o log i ddisg neu dychwelyd data oer yn galw wasanaeth S3 allanol drwy HTTPS, gan fynd trwy ddatganiad enw parth, llawesgryptio, dilysu llofnod a chyfarchu'r porthwr; mae galwad unigol fel arfer yn cymryd 10 i 50 milisec ond, gyda thail hir yn aml yn cyrraedd 50 i 150 milisec ond neu fwy, ac mae ysgrifennu amlder uchel hefyd yn cynhyrchu biliau galwadau rhyngwyneb sylweddol.
+UkhEWJc2OOaPo7SrNhXObQ Mae AnyDB wedi integreiddio storio gwrthrychau a'r injan gronfa ddata i un system, gan osgoi'n llwyr y linc porthwr S3 allanol:
+cXt9EdEUBgFgFciXku_4FQ Ar un peiriant neu nodyn cymysg storio/cyfrifiadu, mae'r injan gronfa ddata yn galw'r haen storio gwrthrychau yn uniongyrchol o fewn yr un broses, heb gost dilyniannu rhwydwaith, gan ddefnyddio darllen/ysgrifennu NVMe lleol yn uniongyrchol, gyda phob taith yn cymryd 0.1 i 0.5 milisec ond.
+LRtLQwGNOXwo3May3MigEQ Mewn clwstwr aml-nod, hyd yn oed wrth darllen ac ysgrifennu ar draws peiriannau, mae nodau'n defnyddio cysylltiadau binary QUIC ysgafn i gyfathrebu'n uniongyrchol (ar y rhwydwaith mewnol, trosglwyddo uniongyrchol heb ei amgryptio yn ddiofyn gyda gwirio CRC32C; ar y rhwydwaith cyhoeddus, galluogi amgryptio a dilysiant TLS dwyochrog ar gyfaint), gyda phob taith ar y rhwydwaith lleol fel arfer yn cymryd tua 0.5 i 2 milisec ond.
+Njn1CR5bAySG-01mKkRVTA Yn ôl amcangyfrif cyffredinol, o'i gymharu â phensaernïaeth sy'n cysylltu â storio gwrthrychau cwmwl allanol, mae AnyDB yn gallu lleihau oedi ar y ddwy lwybr craidd o gydamseru log traffod i ddisg a dychwelyd oer ar gyfer ymholiadau o 10 i 50 gwaith (o ddegau o filisec ond i is-filisec ond neu 1 i 2 milisec ond), gan ddileu'n llwyr costau galwadau fesul defnydd storio gwrthrychau allanol.
+IeJd7YmwkUgrt_JF--dslw Mewn prawf safonol YCSB 8 craidd, roedd yr oedi canolradd ar gyfer chwiliad pwynt SQL pen i ben tua 0.13 milisec ond, ac oedi canolradd ar gyfer llwyth cymysg darllen/ysgrifennu tua 0.86 milisec ond, gyda ymateb cyffredinol yn agos at lefel cronfa ddata lleol.
+5EgcxSQnzdYrGCijrhNlbg # Caching Cymysg Dau Lefel a Darllen Oer ar Gyfaint
+5VEcpo8fytwriQTCG38_Yg Caching cymysg dau lefel â cof a disg lleol (cyfeirwch at [foyer](https://github.com/foyer-rs/foyer)):
+Mro204BhAmrvWYrG_3-SgQ I gyfuno cost isel a gallu anfeidrol storio gwrthrychau ag oedi isel cronfa ddata lleol, mae'r injan, gan ystyried [foyer](https://github.com/foyer-rs/foyer), wedi gweithredu caching cymysg dau lefel heb glo ar gyfer pob craidd.
+hueIHbsaiJ7iVsSddCBwMw Mae'r lefel gyntaf yn defnyddio caching `S3-FIFO` yn y cof, tra bod y lefel ail yn defnyddio caching disg ardal NVMe lleol; mae hidlydd amlder yn sicrhau mai dim ond blociau data poeth a mynychir droeon sy'n cael eu hysgrifennu i'r ddisg, gan atal sganiadau tabl mawr digyffyrddiad rhag gwagio'r caching poeth.
+leRHYiIKTAOwfL6P2belTg Mae cae ceisiadau dychwelyd data ar gyfer yr un bloc data yn cael eu cyfuno a'u dileu'n awtomatig, gan atal chwalu caching a achosir gan golli data poeth.
+yda2QgxaXfQCCQPRQ-acQA Darllen oer ar gyfaint â manylder manwl:
+bsB0WfrsDQa4TNJWEVeBAg Pan fydd ymholiad oer yn methu â'r caching, nid oes angen lawrlwytho'r ffeil data gyfan.
+9lGL6uASmXNbsNBj50RRXw Ar gyfer chwiliad pwynt, mae data'n cael ei dynnu'n fanwl yn ôl blociau data 16 KB diofyn (gellir eu haddasu o 4 KB i 64 KB); wrth ddarllen pen ddiwedd ffeil oer am y tro cyntaf, mae'r mynegai a'r hidlydd yn cael eu tynnu'n gyfunol mewn blociau 64 KB.
+EBQBGzD5t0-b_6MfipUlFw Ar gyfer sganiad ystod, mae blociau cyfagos yn cael eu cyfuno'n awtomatig i ddarllen parhaus hyd at 1 MB, gan gydbwyso oedi dechrau oer a trywydd dilynol.
+6gi6vvn5_DJAwy1iK8NKxw # Cyfrifiadu Heb Ddedwydd a Sicrwydd Parhau
+DtSCLSDudS25oSj8riuV8Q Mae'r haen gyfrifiadu'n hewydol, yn gallu ehangu neu gostwng unrhyw bryd, dim pwysau fethiant:
+k45XaVF6pS0P27v1i6I8sA Mae'r porth SQL sy'n gyfrifol am gysylltiadau a gweithredu hoesi'n hewydol yn llwyr, nid yw'n cadw unrhyw ddata parhaus yn leol, ac mae modd ychwanegu neu ddileu noddau ar unrhyw adeg yn ôl y llif.
+1Hz7-6Ft5JRbHp7M8yRUKA Nid yw'r noddau cyfrifiadu allwedd-gwerth sy'n cario darllen a chofnodi sgwariau'n dibynnu ar ddisgiau lleol i gadw data awdurdodol hefyd: mae byfferau ysgrifennu mewncof a chais dwy lefel ond yn haenau cyflymu y gellir eu disgyrchu unrhyw bryd, mae noddau'n gwasanaethu sgwariau drwy hawliau esblyg gyda rhentynau yn unig.
+fX_dZoavitWEbQDKe3mC8Q Pe baent nodyn cyfrifiadu'n colli pŵer yn annisgwyliedig, cael ei ladd, neu roi allan, nid oes angen achub llaw na chopïo disgiau lleol.
+RW4AQ9La66sDNhSgcUhgNQ Ar ôl i rentyn y nodyn gwrthrych ddedynnu (15 eiliad ar y rhagosodiad, cynhwysol ar olwg) neu ddilyniad troid o ddal, mae noddau eraill yn y grwp yn cymryd dros y sgwariau'n awtomatig: yn gyntaf, cynyddu rhif y oes ar y haen storio object mewn ffordd atomig i godi rhwymyn, gwrthod unrhyw ysgrifeniadau oedol sy'n debygol o fod wedi aros gan y nodyn gwrthrych, atal gollwng brain; yna darllen yr amgansoddiad diweddaraf o'r storio object a ail-weithredu logi heb eu gwepu i'r disg, gan adfer gwasanaeth yn gyflym.
+4JKZTtDv9rxceulnUbOdrA Sicrwydd parhau (dim colled trefnyddion wedi'u cymeradwyo):
+4tPCS7mZ-AaX_8rhQYV0Vg Mae bob cymeradwyaeth trefnydd yn y ddata-baith perthnasol—un sgwar neu ar draws sgwariau—yn gorfod dilyn llwybr cymeradwyaeth grŵp gychwynnol: mae logi cyn-ysgrifennu nifer o drefnyddion gychwynnol wedi'u cyfuno mewn bathyn, rhaid aros am ysgrifennu parhaus i'r haen storio object a derbyn cadarnhad cyn dychwelyd llwyddiant cymeradwyaeth i'r clympwr.
+8a9R-QfoVDzD0hljqMteMA Yn grwpiau aml-nod, mae logi'n mynd drwy adnabod disgiau mewn llawer o fecanydd; cyn bod gan y clympwr `COMMIT` llwyddiant, hyd yn oed os yw'r nodyn cyfrifiadu yn colli pŵer ar yr eiliad canlynol, nid yw dim ond data wedi'i gymeradwyo yn cael ei golli (dim colled ddata), mae trefnyddion heb eu cymeradwyo'n cael eu camddychwelyd yn awtomatig ar ôl adfer methiant.
+blgx9m0_-9N-m8_hSJNyaQ Mae'r einjin allwedd-gwerth sylfaenol hefyd yn cadw modd gwrth-ddarlleniad yn detholadwy ar gyfer ysgogi disgiau mewn bathyn ar gyfer achosion rhwystwr sy'n gallu brofi colled ddata mewn ffenestr fer iawn, chwarae drwythraffig eithafol, tra bod trefnyddion SQL safonol yn sicrhau darlleniad gychwynnol yn ddof.
+p6G6wue8QOSbCO4N0mmbQQ # Gweithredu Trefnyddion Dosbarthol
+IHkZR7rXKZaX6ob1exXlTA Dim ffynhonnell amser ganolog a lluniau aml-fersiwn:
+hSoXaZRcuI65s8ofnO6BvQ Nid yw AnyDB yn dibynnu ar gweinydd amser canolog annibynnol, sy'n gorki gwlwm pumwynt canolog a thaith bell ychwanegol ar gyfer derbyn argraff amser rhwng noddau.
+4iOM_M-Q99h9-m9LlOleYw Mae pob nodyn yn defnyddio cloc logic ymhell (HLC) i greu argraffi amser fersiwn sydd yn cynyddu'n gyson ar y byd, mae pob data wedi'i gynnal mewn llawer o fersiynau yn ôl allwedd a argraff amser, mae caeuddi darllen yn darllen y fersiwn lun gwrthgweini yn uniongyrchol, nid yw darllen a chofnodu'n rhwystro ein gilydd.
+m_x9_U9a1-pN10WaC4iRxg Byffer cofnodu lleol a phwyntiau cadw ysgafn:
+W90JM9zm0a-733yB47gS7Q Mae newidiadau yn ystod gweithredu trefnydd yn cael eu cachio yn y haen oruchwilio lleol yn gyntaf, heb ladau'r storio sylfaenol cyn cymeradwyaeth.
+AgIev_MzErOedBRhbR8IcQ Mae `SAVEPOINT` mewnol a pherthnau rhannol yn dychwelyd allweddion y dan drefnydd ei hun yn unig, mae'r cynswr mewn cyfradd â maint newidiadau'r dan drefnydd, addas ar gyfer logeg masnachol gymhleth a phrofiad camgymhell.
+3PKAZav1rq6H6lHcybKzDw Llwybr cyflym dim-cydnabod ar gyfer sgwar unig:
+LPBr8Vhug-2sZX1PZd5_OA Yr rhan fwyaf o drefnyddion data-baith neu sgwar unig heb eu rhagor o gynnal cymeradwyaeth ddwy ystod gymhleth.
+7Lcsch4x0RpbJ4TAXXalZg Ar bryd cymeradwyaeth, os yw pob newidiad yn gorwedd yn yr un sgwar, mae'r einjin yn gwneud profi gwrthdro clyfar a chondysiynau cyn-ol yn gyfrol yn y sgwar, drwy un ysgrifennu log cymeradwyaeth grŵp gychwynnol mae'n dod i rhyngweled mewn ffordd atomig, heb gofnod cyflwr trefnydd ychwanegol, heb gynnwys cydnabod rhwng noddau.
+71bz3kUjT7UhyL5zlrCXtQ Cymeradwyaeth ddwy ystod ar olwg ar draws sgwariau:
+QBqR0Q5LakFFUR3IS52z4A Pan fo trefnydd yn newid sawl sgwar ar yr un pryd, mae'n cael ei gynyddu'n awtomatig i gymeradwyaeth ddwy ystod gyda'r allwedd bennaf fel pwyddyn cymeradwyaeth atomig unig:
+lk-VI8tDpHQtYlomywuOpw Ystod un (paratoi): Yn gychwynnol, ysgrifennu clynnau bwyddeb parhaus (cofnodi lleoliad yr allwedd bennaf a amser ymlaeniad) a chofnodion ar ymlaeniad i bob sgwar gylchoedol a gwno i'r disg yn gychwynnol; os darganfod gwrthdro mewn unrhyw sgwar, oedi ar unwaith a glanhau clynnau bwyddeb.
+gO0gSsGUVikmtv9Kh1hAGw Ystod dau (cymeradwyaeth atomig allwedd bennaf): Ysgrifennu cyflwr cymeradwy a argraff amser cymeradwyaeth i'r sgwar lle mae'r allwedd bennaf, a gwno i'r disg yn gychwynnol. Unwaith y canlyn y cam hwn, caiff y trefnydd dosbarthol cyfan ei gael mewn ffordd atomig; hyd yn oed os yw'r nodyn cydlynu'n gwyro ar y pryd, bydd caeuddi yn darllen clynnau bwyddeb ar ôl yn ceisio cyflwr yr allwedd bennaf yn awtomatig, rhagor oes cymeradwyaeth neu glanhau clynnau gwreiddiol.
+flAipbxHirv9T7CnEcMLag Ystod tri (gweithredu sgwariau llun): Yn gychwynnol, troi clynnau bwyddeb yr sgwariau cylchoedol eraill i fersiynau data swyddogol a glanhau cofnodion clynnau.
+HHRkNhrqq56NTJu5SROxyg Lefelau rhwymo llawn a chlynnau rhes anhyg:
+T0F8OX2eC7Lb9Qy1dDbH1g Cefnogaeth brodorol i safonau PostgreSQL `READ COMMITTED` (ar y rhagosodiad, mae pob datganiad yn darllen yr hyn llaethaf wedi'i gymeradwyo), `REPEATABLE READ` (rhwymo lun ar lefel trefnydd) a `SERIALIZABLE` dosbarthol (profio set darllen a oes rhagdybiaeth ar bryd cymeradwyaeth, atal gwall cofnodu).
+VKVWDmepbnMxOey2RRvKcg Cefnogaeth hefyd i `SELECT ... FOR UPDATE` a `FOR SHARE` clynnau rhes anhyg, mae diweddaru rheses poeth â gwrthdro uchel yn cael eu rhestru'n uniongyrchol ar gyfer cloi, gan atal aildarllen hyfforddus gwaith.
+RCCQkJ4hM_eLbgT2Iv4M7g # Data-baithau anfeiddgar a Chartrefi Anfeiddgar
+qtAENDcmEoA37QdUZv_wOA Yn PostgreSQL brodorol, pob tro pan fo data-baith neu gartref newydd, mae angen creu cynefin newydd, nifer o ffeiliau ffisegol a pherthnau catalydd system ar y ffeil systrum, yn cymryd sawl MB o ddisg a chof amlwg a lleisiau ffeil, creu ddeg miloedd byddai'n tynnu noddau i lawr.
+RTx2r-ARH7sAhm-n_-7afg Yn AnyDB, pob sefydlogaeth, data-baith a chartref yw rhagosodiad rhif ysgafn mewn gofod allwedd unedig trefedig, mae pob data rhes, indecsau a chatalyddau system wedi'u cadw gyda amgodiad allwedd-gwerth unedig.
+EQBa7kIqYwVw_EG1aBHH0Q Creu data-baith neu gartref nid yw'n creu ffeiliau ffisegol, nid yw'n rhannu prosesau annibynnol neu phwliau cof bennedig: creu sefydlogaith wag neu data-baith wag newydd, dim ond tua 1 KB o ddarllen yn cael ei ychwanegu i'r disg; creu cartref wag newydd, dim ond sawl cant o ddarllen strwythur cartref.
+jT4lRDnW2AoBxzguIoc1Yg Mae darllen a chytiau data ar olwg yn cael eu llwytho, eu cychwanegu'n awtomatig pan nad oes gweithredoedd. Hyd yn oed os oes miliynau o ddata-baithau a chartrefi a grwyddwyd gan asiantau sydd wedi cysgu am amser hir yn y grwp, pan nad oes caeuddi mae'r cynswr cof bron yn sero, pan fo caeuddi ymateb ar unwaith, pan fo rhyngweled masnachu mae yr un mecanwaith sgwario sylfaenol yn ehangu'n awtomatig yn lorweddol.
+U7SUZfnnIpHkWvveCv2Ifw # Cynlluniau pell
+PzjqfVRg1u8xtoB1H4PNGw Yn ddiweddarch fydd cynnal cefnogaeth protocol Valkey, MariaDB a Oracle ar yr un sylfaen.
+jjWo-jDjtP8gkmZKeHOK_w Nid yw hyn yn syml rhagor o ddata-baithau mewn un proses, ond yn deillio o ddyluniad adael sylfaenol:
+J-vi1jivE9QjcCOoQRIO5Q Protocol a gweithredu storio wedi'u dadleoli:
+VKIdmXpB72nxvMdq8RpFVQ Storio object, trefnyddion dosbarthol allwedd-gwerth, indecsau, chwilio testun llawn a chynllun a gweithredydd hoesi SQL cyffredinol, pob un wedi'i wahanu o brotocolau data-baith penodol.
+OUwKBxAlueoiKbPF3-xAHw I gysylltu protocol data-baith newydd, dim ond gosod y protocol rhwyd a chyfwerth iaith, rhagor oes storio a chroesweithredu wedi'u profi.
+sklc-bwBI8qHvVuzzgSy6w Rhannu aml-ddeallus a rhwymo gofod allwedd unedig:
+sRhKGg5ftQi3zLRS3pvWug Glywed rhwyd, rhwymo sefydlogaeth, gwerthuso hawliau a mesur defnydd amser real wedi'u harchifio yn ôl math einjin o'r prif dyluniad, mae protocolau gwahanol yn cadw data drwy rhagosodiadau gofod allwedd annibynnol, heb wneud rhwystro i'r llall.
+tTMMW927ldITkM3nao4Bag Yn y dyfodol wrth gynnal sawl protocol data-baith, dim ond cadw'r un grwp storio a system weithredol, dim angen gosod a chadw wrth gwledig ar gyfer pob data-baith.
+-HMaVpe48ryYJj-2UgS1kA # Cam nesaf
+Kiy6brS5QnZqx6PgP-2c7A [Rhedeg swyddogaethau a gwasanaethau ehangu](./runtime.md): Deall swyddogaethau di-weinydd mewn un proses, tasgau trefnedig a sefydlogaeth cefnweithgaredd gwefan.
+ACZ0rpqMhuM3sDsKbXvIVQ [Gweithredu a hawliau PostgreSQL](../pg/provision.md): Creu sefydlogaeth, data-baith, roliau a chynnal ehangu mewnol.
+Y8vNRW4VKWigmRR0Qmk6Gw [Cysylltu a defnydd dyddiol](../pg/usage.md): Defnyddio `psql`, gyrrwyr iaith, chwilio fector, tasgau trefnedig a ymchwiliadau bil.
+vZU4WXId8oVTGXNkScixGw [Grwp ar-lein](../deploy/cluster.md): Gosod grwp trychwant uchel tri nodyn neu grwp adael storio a chyfrifiadu.
+@arch/db.md/kk/C3FefYV6fsSQZIHuF_VxMw
+y4FI633WC03w_F0hNf5d1w # Қатынастық дерекқор қабаты
+W5cbF6nWW-D3Q6Sehj2Ylw Объекттік сақтау қабатының үстіне PostgreSQL-мен нативті үйлесімді, бір компьютерде жеңіл жұмыс істеу мен горизонталь масштабтау мүмкіндігін қатар ұсынатын үлестірілген қатынастық дерекқор құрылады.
+dMaYPhxEDfQ0yd75k10XEA # PostgreSQL-мен үйлесімділік
+E75BZyDrKyWXwRkPblkj1w Нативті протокол мен экожүйемен үйлесімділік:
+Mgdn9iMV31S_oEgKCJCmXg PostgreSQL желілік протоколымен тікелей үйлесімді: `psql` және әртүрлі тілдердегі қолданыстағы драйверлер арқылы бизнес-кодты өзгертпей-ақ кедергісіз қосылуға болады.
+91tXAzhgVhYb_bKkcGa12Q Толық транзакцияларды, сұрауларды оңтайландыруды, кестелерді онлайн өзгертуді және логикалық репликацияны қолдайды; дербес негізгі дерекқор ретінде жұмыс істеуден бөлек, резервтік көшірме жасау, тек оқуға арналған трафикті бөлу немесе кедергісіз ауыстыру үшін қолданыстағы PostgreSQL логикалық репликация ағынына жазылуға болады.
+a4U14HwbQgpjmJDYfi1qrg Дәл қолдануға дайын кіріктірілген плагиндер:
+uPuly9noA4z_PgHYYn4gWw Біз PostgreSQL-тің төмендегі жиі қолданылатын плагиндерін Rust тілінде қайта жазып, оларды қозғалтқышқа тікелей кіріктірдік; сыртқы динамикалық кітапханаларды орнату қажет емес, `CREATE EXTENSION` командасын орындау арқылы қосуға болады:
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector): векторларды сақтау және ұқсастық бойынша іздеу, агенттердің жады мен семантикалық іздеуі үшін қолданылады.
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron): дерекқорға кіріктірілген уақыт бойынша тапсырмалар; стандартты Cron синтаксисімен SQL-ді белгілі бір уақытта орындайды.
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): үш таңбалы тізбектерге негізделген мәтіндік бұлдыр сәйкестік пен ұқсастық бойынша іздеу.
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): хэштеу, шифрлау және құпиясөз хэштері сияқты жиі қолданылатын шифрлау-шифрды ашу функциялары.
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): әртүрлі стандартты форматтағы глобалды бірегей идентификаторлар — UUID-терді генерациялайды.
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html): әріптер регистрін елемейтін жол түрі; электрондық пошта мекенжайлары мен пайдаланушы атауларында жиі қолданылады.
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html): көптілді таңбалардың акцент белгілерін алып тастап, бірыңғай іздеуді жеңілдетеді.
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): жолдардың редакциялық қашықтығы мен дыбыстық ұқсастығын есептейді.
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html): бір бағанда жеңіл кілт-мән жиынын сақтайды.
+FhFpD6FHkNp1K5-SiDb8fw Сонымен қатар, қозғалтқыш қытай және басқа да көп тілдердегі толық мәтіндік іздеуді нативті қолдайды, сондай-ақ қажет болған кезде сыртқы PostgreSQL плагиндерін жүктеуге мүмкіндік беретін нативті C кеңейтулерінің үйлесімділік қабатын ұсынады.
+Xom61WouHuYEg5A9l4-TCw # Объекттік сақтау негізінде құрылған кілт-мән қозғалтқышы
+MRWnIBBPI9qAlJZ2oyJQJQ Объекттік сақтауға бағытталған үлестірілген қозғалтқыш ([SlateDB](https://github.com/slatedb/slatedb) дереккөзі):
+oI-almlhMq1fQKJ9vz4NMQ Дәстүрлі дерекқорлар кестелер мен индекстерді бірқатар жергілікті файлдар ретінде тікелей жазады, сондықтан бір компьютердің сыйымдылығы мен файл дескрипторларының санымен шектеледі.
+hB4mxtYITgowXVxCBEHYoQ AnyDB [SlateDB](https://github.com/slatedb/slatedb) идеясын пайдаланып, үлестірілген LSM қозғалтқышын тікелей объекттік сақтау қабатының үстіне құрады: жазулар алдымен алдын ала жазу журналына түседі, деректер дискіге шығарылғаннан кейін өзгертілмейтін реттелген дерек файлдары мен нұсқалар тізімі қалыптасады және бәрі объекттік сақтау қабатына жинақталады.
+gd0jMvlPhFyZiPi4g9WrBQ Дәстүрлі үш даналы үлестірілген дерекқормен (деректердің үш данасы сақталып, әрқайсысы қайта-қайта біріктіріледі) салыстырғанда, объекттік сақтау қабатына тікелей орналасу эразау кодтары мен мөлдір сығудың артықшылықтарын табиғи түрде иеленеді; дискідегі орын жартысынан астам үнемделіп, бірнеше дананы қайта-қайта біріктіруден туындайтын қосымша жазу шығындары мен есептеу қуатының босқа кетуі де жойылады.
+yZtIsmRgm7rz5uFuT84K3A Фондық дерек файлдарын біріктіру мен қоқысты жинақтауды тек бір рет орындау жеткілікті; бұл тапсырманы арзан машиналарға орнатылған `anydb-compactd` дербес процесіне бөліп, асинхронды орындатуға болады, сондықтан онлайн сұраулардың CPU мен дискілік өткізу қабілеті басып алынбайды.
+azJ70yVgijX8x6d505w8ig Объекттік сақтау мен дерекқор қозғалтқышының бірігуі қашықтан шақыру шығындарын жояды:
+aYV_x7wljJjFw4xuYd94CA Нарықтағы кең таралған «дерекқор плюс бұлттық объекттік сақтау» шешімдерінде журналды дискіге жазу немесе салқын деректерді қайта жүктеу кезінде әрбір шақыру сыртқы S3 қызметіне HTTPS арқылы жіберіледі; домендік адрестерді анықтау, шифрланған қол қою, қолтаңбамен аутентификация және шлюз арқылы жіберу кезінде бір сұрауға әдетте 10–50 миллисекунд кетеді, ал ұзақ созылған жағдайларда 50–150 миллисекундтан асады. Жиі жазулар интерфейске шақырулар бойынша елеулі ақы да туғызады.
+UkhEWJc2OOaPo7SrNhXObQ AnyDB объекттік сақтау мен дерекқор қозғалтқышын бір жүйеге біріктіріп, сыртқы S3 шлюзі арқылы өтетін жолды толықтай айналып өтеді:
+cXt9EdEUBgFgFciXku_4FQ Бір компьютердегі немесе есептеу мен сақтауды біріктірген түйіндерде дерекқор қозғалтқышы бір процестің ішінде объекттік сақтау қабатына тікелей шақыру жасайды; желілік сериалдау шығыны нөлге тең, жергілікті NVMe арқылы оқу-жазу жүзеге асырылады және бір барып-қайту уақыты 0,1–0,5 миллисекунд деңгейінде болады.
+LRtLQwGNOXwo3May3MigEQ Көп түйінді кластерде машиналар арасында оқу-жазу жүргізілсе де, түйіндер жеңіл QUIC бинарлық тұрақты қосылымы арқылы тікелей байланысады (ішкі желіде шифрлаусыз тікелей жіберу және CRC32C тексеруі қолданылады, ал интернет арқылы жіберу кезінде қажет болған жағдайда екіжақты TLS шифрлауы мен аутентификациясы қосылады); жергілікті желіде бір барып-қайту уақыты әдетте 0,5–2 миллисекундты құрайды.
+Njn1CR5bAySG-01mKkRVTA Жалпы есептеу бойынша, сыртқы бұлттық объекттік сақтаумен жұмыс істейтін архитектуралармен салыстырғанда, AnyDB транзакциялық журналды синхронды түрде дискіге жазу және салқын сұраулар үшін деректерді қайта жүктеу сияқты екі негізгі жолда кідірісті әдетте 10–50 есе азайтады (бірнеше ондаған миллисекундтан субмиллисекундтық немесе 1–2 миллисекундтық деңгейге), сонымен қатар сыртқы объекттік сақтауға әр сұрау үшін төленетін ақыларды толықтай жояды.
+IeJd7YmwkUgrt_JF--dslw 8 ядролы YCSB стандартты сынағында SQL нүктелік сұрауларының медианалық кідірісі шамамен 0,13 миллисекунд, ал оқу-жазу аралас жүктемесіндегі медианалық кідіріс шамамен 0,86 миллисекунд болды; жалпы жауап беру уақыты жергілікті дерекқор деңгейіне жақын.
+5EgcxSQnzdYrGCijrhNlbg # Екі деңгейлі аралас кэш пен қажет болғанда салқын оқу
+5VEcpo8fytwriQTCG38_Yg Жад пен жергілікті дискіден тұратын екі деңгейлі аралас кэш ([foyer](https://github.com/foyer-rs/foyer) дереккөзі):
+Mro204BhAmrvWYrG_3-SgQ Объекттік сақтаудың төмен құны мен шексіз сыйымдылығын, сондай-ақ жергілікті дерекқорға тән төмен кідірісті біріктіру үшін қозғалтқыш [foyer](https://github.com/foyer-rs/foyer) идеясын пайдаланып, әр ядроға арналған құлпы жоқ екі деңгейлі аралас кэшті іске асырды.
+hueIHbsaiJ7iVsSddCBwMw Бірінші деңгейде жадтағы `S3-FIFO` кэші, ал екінші деңгейде жергілікті NVMe аймақтық дискісінің кэші қолданылады; жиі қайта қолданылатын ыстық дерек блоктарын ғана дискіге түсіру үшін жиілік сүзгісі арқылы бақыланады, сондықтан сирек орындалатын үлкен кестелерді сканерлеу ыстық кэшті толықтырып жібермейді.
+leRHYiIKTAOwfL6P2belTg Бір дерек блогына бір мезгілде келген қайта жүктеу сұраулары автоматты түрде біріктіріліп, қайталануы алынып тасталады; бұл ыстық деректердің жарамсыз болуынан кэштің кенет құлдырауын болдырмайды.
+yda2QgxaXfQCCQPRQ-acQA Ұсақ гранулярлы қажет болғанда салқын оқу:
+bsB0WfrsDQa4TNJWEVeBAg Салқын сұрау кэштен табылмаса, бүкіл дерек файлын жүктеудің қажеті жоқ.
+9lGL6uASmXNbsNBj50RRXw Нүктелік сұраулар стандартты 16 KB дерек блогымен (4 KB–64 KB аралығында реттелуге болады) нақты ауқымда жүктеледі; салқын файлдың соңғы бөлігі алғаш рет оқылғанда индекстер мен сүзгілер 64 KB мөлшерінде біріктіріліп жүктеледі.
+EBQBGzD5t0-b_6MfipUlFw Ауқымды сканерлеу кезінде көршілес блоктар автоматты түрде ең көбі 1 MB болатын бірізді оқу блоктарына біріктіріледі, бұл салқын іске қосу кідірісі мен тізбекті өткізу қабілетін тепе-тең етеді.
+6gi6vvn5_DJAwy1iK8NKxw # Күйсіз есептеу және тұрақты сақтау кепілдігі
+DtSCLSDudS25oSj8riuV8Q Есептеу деңгейі күйсіз, кез келген уақытта масштабтауға, құлдырауға тапшылықсыз төзімді:
+k45XaVF6pS0P27v1i6I8sA Қосылымдар мен сұрауды орындауды қамтамасыз ететін SQL шлюзі толықтай күйсіз, жергілікті тұрақты дерек сақтамайды, трафикке сай түйіндерді кез келген уақытта қосу/азайтуға болады.
+1Hz7-6Ft5JRbHp7M8yRUKA Бөлімдердің оқу/жазуына жауап беретін кілт-мән есептеу түйіндері де авторитеттік деректерді жергілікті дискте сақтауға тәуелді емес: жадыдағы жазу буфері, екі деңгейлі кэш – бәрі де кез келген уақытта тасталуы мүмкін жылдамдау қабілеті, түйін тек жалғаулы эксклюзивді құқы арқылы бөлімге қызмет көрсетеді.
+fX_dZoavitWEbQDKe3mC8Q Кез келген есептеу түйінін еркін сөндіру, өтуді өткізу немесе тікелей астыңғылау – оңтайлы қолдануды немесе жергілікті дискті көшіруді қажет етпейді.
+RW4AQ9La66sDNhSgcUhgNQ Ескі түйіннің жалғау мерзімі (кез келу 15 секунд, қажет болса баптауға болады) өткенде немесе белсенді тоқтау келісімінен кейін, кластердегі басқа түйіндер бөлімді автоматты түрде алады: алдымен объекттік сақтау деңгейінде атомарлы эпоха нөмірін арттырып қорғаныс қоры тұрады, ескі түйіннен қалған кешіктірілген жазуларды тікелей бас тарту, «ми бөлінуін» (brain split) алдын алу; сонда объекттік сақтау ең жаңа тізінін оқып, дискке жазылмаған логтарды қайта орындау арқылы қызметті жылдам қалпына келтіру мүмкіндігі.
+4JKZTtDv9rxceulnUbOdrA Тұрақтылық кепілі (жоспарланған транзакциялардың нөл дерек жоғалтуы):
+4tPCS7mZ-AaX_8rhQYV0Vg Бағдарламалық деректер базасының барлық транзакция жазылулары – жекелеген бөлім немесе кросс-бөлім болсын – міндетті түрде синхронды топтық commit жолынан өтеді: бірнеше параллель транзакцияның алдын жазу логтары бір пакетте біріктіріледі, объекттік сақтау деңгейіне тұрақты жазылып расталғанша, клиентке жазылу сәтті екенін хабарламайды.
+8a9R-QfoVDzD0hljqMteMA Көп түйінді кластерде логтар төменгі деңгейдегі көп машиналық резервтік жазудың арқасында сақталады; клиент `COMMIT` сәтті алған соң, есептеу түйіні келесі миллисекунда сөңдірілгенімен де, жоспарланған деректер ешқашан жоғалмайды (нөл дерек жоғалтуы), жоспарланбаған транзакциялар апаттан қалпына келткенде автоматты қайтарлады.
+blgx9m0_-9N-m8_hSJNyaQ Төменгі кілт-мән қоймашысы мінсіздіксіз асинхронды пакетті жазу режимін де қалдырады, өте қысқа терезеде дерек жоғалтуын қабылдай алатын, максималды өткізбелікті мақсаттаған кэш тәрізді сценарийлерге қажет болса таңдау үшін, ал стандартты SQL транзакциялары кез келу жоспарлы синхронды жазуды қатаң кепілдейді.
+p6G6wue8QOSbCO4N0mmbQQ # Тараулы транзакцияларды орындау
+IHkZR7rXKZaX6ob1exXlTA Орталық уақыт беруісіз және көп нұсқалы снапшот:
+hSoXaZRcuI65s8ofnO6BvQ AnyDB бөлек орталық уақыт беруі серверіне тәуелді емес, орталық бірлік иірімінің және түйіндер арасында уақыт штабын алу үшін қосымша келісім-шартты болдырмайды.
+4iOM_M-Q99h9-m9LlOleYw Әр түйін аралас логикалық сағатты (HLC) пайдаланып, жүйелі өсімді нұсқа уақыт штабын генерациялайды, барлық деректер кілт және уақыт штабы арқылы көп нұсқалы сақталады, оқу сұраулары тиісті снапшот нұсқасын тікелей оқиды, оқу және жазу бір-бірін блокалдамайды.
+m_x9_U9a1-pN10WaC4iRxg Жергілікті жазу буфері мен жеңіл сақтау белгілері:
+W90JM9zm0a-733yB47gS7Q Транзакция орындау кезеңіндегі өзгерістер алдымен жергілікті жабу қабатында буферленеді, commit алдыңғы төменгі сақтау лабалап кетпейді.
+AgIev_MzErOedBRhbR8IcQ Ішкі қабаттасқан `SAVEPOINT` мен жергілікті қайтару тек сол ішкі транзакцияның өз өзгерістерінің кілттерін қайтарады, шығындар ішкі транзакцияның өзгеріс көлеміне пропорционалды, күрделі бизнес логикасы мен қателерді өңдеуге ыңғайлы.
+3PKAZav1rq6H6lHcybKzDw Жекелеген бөлімдер үшін координациясыз жылдам жол:
+LPBr8Vhug-2sZX1PZd5_OA Абсолют көпшілік жекелеген деректер базасы немесе жекелеген бөлім транзакциялары күрделі екі кезеңдік commit қосуды қажет етпейді.
+7Lcsch4x0RpbJ4TAXXalZg Commit кезінде барлық өзгерістер бір бөлімге тиіс болса, қоймашы бөлім ішінде тізбекті жазу қақтығысы мен алғашқы шарттарды тексеруді орындайды, бір синхронды топтық commit арқысы логты жазу арқылы атомарлы күшіне енеді, қосымша транзакция күйі жазбалары жоқ, түйіндер арасында координация шығыны жоқ.
+71bz3kUjT7UhyL5zlrCXtQ Кросс-бөлімге қажетті болса екі кезеңдік commit:
+QBqR0Q5LakFFUR3IS52z4A Бір транзакция бір уақытта бірнеше бөлімді өзгертегенде, автоматты түрде негізгі кілт жалғыз атомарлы commit нүктесі ретінде қолданылатын екі кезеңдік commit-ке көтеріледі:
+lk-VI8tDpHQtYlomywuOpw Бірінші кезең (даярдық): барлық қатысушы бөлімдерге параллель түрде тұрақты ниет блокирлерін (негізгі кілт орнын және мерзімі аяқталу уақытын жазатын) мен уақытша жазбаларды жазып синхронды дискке жазу; кез келген бөлім қақтығысты анықтаса, бірден тоқтайды және ниет блокирлерін тазалайды.
+gO0gSsGUVikmtv9Kh1hAGw Екінші кезең (негізгі кілт атомарлы commit): негізгі кілт орналасқан бөлімге жазылған күй және commit уақыт штабын жазып синхронды дискке жазу. Бұл қадам сәтті болған соң, бүкіл тармақтранзакция атомарлы қолданылған деп жарияланады; координатор түйін сол сәтте құлдырағанда, қалған ниет блокирлерін оқыған сұраулар автоматты түрде негізгі кілт күйін тексереді, commit-ті алға жылжытады немесе мерзімі өткен блокирлерді тазалайды.
+flAipbxHirv9T7CnEcMLag Үшінші кезең (әлеуметтік бөлімдер күшіне ену): қалған қатысушы бөлімдердегі ниет блокирлерін ресми дерек нұсқаларына айналдырып, блок жазбаларын тазалау параллель орындалады.
+HHRkNhrqq56NTJu5SROxyg Толық оқшаулау деңгейі және пессимистік жолдық блок:
+T0F8OX2eC7Lb9Qy1dDbH1g Табиги түрде PostgreSQL стандартын қолдайды: `READ COMMITTED` (кез келу, әр сұрау ең жаңа жоспарланған снапшотты оқиды), `REPEATABLE READ` (транзакция деңгейінде снапшот оқшаулау) және тармақтранзакциялық `SERIALIZABLE` (commit кезінде оқу жиынтығын және предикат эпохасын тексеру, жазу секіруін алдын алу).
+VKVWDmepbnMxOey2RRvKcg Сонымен қатар `SELECT ... FOR UPDATE` мен `FOR SHARE` пессимистік жолдық блокты қолдайды, жоғары бәсекелестік қызбалы жолдарды жаңарту кезінде тізбекке блок қою орындалады, оптимистік қайталаудың қысқа жүрісін болдырмайды.
+RCCQkJ4hM_eLbgT2Iv4M7g # Шексіз деректер базасы және шексіз кесте
+qtAENDcmEoA37QdUZv_wOA Табиги PostgreSQL-де әрбір деректер базасы немесе кесте құру үшін файл жүйесінде жаңа қойма, бірнеше физикалық файл жасалып, жүйелік тізімдіктер көшіріледі, бірнеше MB диск және зор тұрақты жады мен файл дескрипторлары жұмсалады, он мыңға жеткенде түйін құлдырайды.
+RTx2r-ARH7sAhm-n_-7afg AnyDB-да әр ұйым, деректер базасы және кесте – бірыңғай реттелген кілт кеңістігіндегі жеңіл нөмірлік префикс, барлық жол деректері, индекстер және жүйелік тізімдіктер бірыңғай кілт-мән кодтаумен сақталады.
+EQBa7kIqYwVw_EG1aBHH0Q Деректер базасы мен кесте құру физикалық файл жасатпайды, бөлек процесс немесе тұрақты жады қоймасын бөлмейді: жаңа бос ұйым немесе бос деректер базасы құрғанда дискте тек ~1 KB метадерек қосылады; жаңа бос кесте құрғанда тек бірнеше жүз байт кесте құрылымы метадерек қосылады.
+jT4lRDnW2AoBxzguIoc1Yg Жұмыс кезіндегі метадеректер мен дерек блоктары қажет болған сайын жүктеледі, бос қалғанда автоматты шығарылады. Кластерде миллиондаған агент құрған ұзақ уақыт ұйықтап жатқан деректер базалары мен кестелер болса да, сұрау болмаса жады шығыны дегенмен нөлге жақын, сұрау болса сол сәтте жауап береді, бизнес өсуі кезінде бірдей төменгі бөлім механизмі автоматты горизонталь масштабтау жасайды.
+U7SUZfnnIpHkWvveCv2Ifw # Алдағы жоспар
+PzjqfVRg1u8xtoB1H4PNGw Кейін бұл негізгі құрылымда Valkey, MariaDB және Oracle протокол қолдауын кеңейтеміз.
+jjWo-jDjtP8gkmZKeHOK_w Бұл бірнеше деректер базасын бір процесске салу емес, төменгі бөлінген дизайннан туындайды:
+J-vi1jivE9QjcCOoQRIO5Q Протокол мен сақтау/орындау бөлінген:
+VKIdmXpB72nxvMdq8RpFVQ Объекттік сақтау, тармақтранзакциялық кілт-мән, индекстеу, толық мәтіндік іздеу және жалпы SQL сұрау жоспары мен орындағыш – бәрі нақты деректер базасы сызықтық протоколымен бөлінген.
+OUwKBxAlueoiKbPF3-xAHw Жаңа деректер базасы протоколын қосу үшін тек тиіс желілік протокол мен синтаксис диалектісін бейімдеу жеткілікті, тексерілген сақтау мен орындау ядросын тікелей қайта пайдалануға болады.
+sklc-bwBI8qHvVuzzgSy6w Бірыңғай көп жалтаулы және кілт кеңістігі оқшаулау:
+sRhKGg5ftQi3zLRS3pvWug Желі тыңдау, ұйым оқшаулау, құқық тексеру және нақты уақыттағы пайдалану өлшеу бастапқы дизайннан бастап қоймашы түрі бойынша абстракцияланған, түрлі протоколдар тәуелсіз кілт кеңістігі префиксі арқылы дерек сақтайды, бір-бірін бұзбайды.
+tTMMW927ldITkM3nao4Bag Болашақта бірнеше деректер базасы протоколын қосқанда, по-кәликі бірдей сақтау кластері мен қызмет көрсету жүйесін ғана қолдану жеткілікті, әр деректер базасы үшін жеке орнату және резервтік көшіру қажет емес.
+-HMaVpe48ryYJj-2UgS1kA # Келесі қадам
+Kiy6brS5QnZqx6PgP-2c7A [Функциялар runtime және кеңейту қызметтері](./runtime.md): бір процесс ішіндегі serverless функцияларды, кезекті тапсырмаларды және веб-сайт аркасын түсіну.
+ACZ0rpqMhuM3sDsKbXvIVQ [PostgreSQL қосылу және құқықтар](../pg/provision.md): ұйым, деректер базасы, рөлдерді құру және ішкі кеңейтулерді қосу.
+Y8vNRW4VKWigmRR0Qmk6Gw [Қосылу және күнделікті қолдану](../pg/usage.md): `psql`, тіл драйверлері, векторлық іздеу, кезекті тапсырмалар және ағымда есепті қолдану.
+vZU4WXId8oVTGXNkScixGw [Онлайн кластер](../deploy/cluster.md): үш түйінді жоғары қолжетімділік немесе есептеу-сақтау бөлінген кластер орнату.
+@README.md/bn/93NSmuoNM-bhGIWCUmGJbg
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="ক্লিক করে AnyDB ডিস্ট্রিবিউটেড ডাটাবেস পরীক্ষা করুন" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ কৃত্রিম বুদ্ধিমত্তার যুগে, ডাটাবেসের প্রধান ব্যবহারকারীরা এখন মানুষ থেকে এজেন্টে পরিণত হচ্ছে।
+taQ3AzsnCiWmJCocXqV06A একটি সংলাপ, একটি টাস্ক, একটি অ্যাপ্লিকেশন জেনারেশন—ডাটাবেস যেকোনো সময়, যেকোনো জায়গায় তৈরি হয় এবং অবিরত বৃদ্ধি পায়।
+oH_OkWKbmp208v1FLTscyg এই অসীম ডাটাবেসের নতুন মডেলটি পারাম্পরিক ডাটাবেস আর্কিটেকচারকে সরাসরি ভেঙে দেয়:
+QDI5rwsoQAzYS5g-jjWK9w সংচালনযোগ্য নয় এমন অসংখ্য মাইক্রো-ডাটাবেস:
+M-JG9I6JrGHdo8WYKZ1M8w পারাম্পরিক ডাটাবেস প্রতিটি ইনস্ট্যান্সে প্রসেস, শেয়ার্ড মেমরি ও কানেকশন পুল অ্যাসাইন করে; ইডিলা স্টেটেও প্রচুর মেমরি দখল করে।
+qpKbqgiXRXpEi-ZBpw9H5g যেকোনো সময় তৈরি হয়ে দীর্ঘদিন নিষ্ক্রিয় থাকতে পারে এমন অসীম সংখ্যক মাইক্রো-ডেটাবেসের মুখোমুখি হলে হার্ডওয়্যারের সীমাবদ্ধতায় শুধু হতাশ হয়ে দেখা যায়।
+dDkOdUjsMqrGEw2e4mrIoQ ওপারেটিং জটিলতা উচ্চ:
+X6IUlHQJSWEu4rCeXN4enQ ডেভেলপমেন্ট খরচ ক্রমাগত কমে যাওয়ায়, 'এক বাক্যে একটি ওয়েবসাইট বানানো' এখন স্বাভাবিক হয়ে দাঁড়িয়েছে।
+gZ8OqJ22WKhwBsORdvnB7g এজেন্টের জন্য এনভায়রনমেন্ট সেটআপ ও কী কনফিগারেশন এখন নতুন অপারেটিং খরচে পরিণত হচ্ছে।
+8mbt42ooWxWM0z-s6SjzNg ডাটাবেস, অবজেক্ট স্টোরেজ, ডোমেইন, সার্টিফিকেট, ইমেইল ও স্কেজুলড টাস্ক, ইত্যাদি ইত্যাদি।
+mgwEB-i60zHz1XmO0oj_xQ কয়েকটি সার্ভিস আলাদাভাবে চলে, রক্ষণাবেক্ষণের খরচ প্রচুর।
+lktzlZhkp5MIJ0crXP4Bkg স্কেলেবিলিটি সীমিত:
+KoarZrpNzRkf_LWd0dk1Aw [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) নির্ভর সমাধানগুলো SQLite ও অবজেক্ট স্টোরেজের ওপর তৈরি; হালকা শুরু হলেও প্রতিটি ডাটাবেসের ধারণক্ষমতার ছাদ মাত্র 10 GB, আর রাইট সিঙ্গেল-পয়েন্ট সিরিয়াল প্রসেসিংয়ে সীমিত।
+c6IAxCc9hTJYJWKePVXa4g যেকোনো ক্যাশুয়ালি তৈরি অ্যাপ্লিকেশনের ট্রাফিক বা ডাটা দ্রুত বাড়লে, তা খুব তাড়াতাড়ি ক্যাপাসিটি ও থ্রুপুটের আর্কিটেকচারাল সেলিংয়ে ধাক্কা খায়।
+LceGlNBX52xYouGo46s79w নতুন যুগের জন্য নতুন আর্কিটেকচার দরকার।
+gNNfL4lh-pEm6MhemlcO7Q AnyDB-এর জন্যই এটি তৈরি—Rust ভিত্তিক শূন্য থেকে নির্মিত, কৃত্রিম বুদ্ধিমত্তার যুগের জন্য অসীম ডেটাবেস সমর্থনকারী একটি সম্পূর্ণ স্ট্যাক ভিত্তি।
+t-SswxowhIRmVl3SNG-A5g AnyDB = অবজেক্ট স্টোরেজ + ডাটাবেস + সার্ভারলেস ফাংশন রানটাইম + স্কেজুলড টাস্ক + ইমেইল সার্ভার + সার্টিফিকেট স্বয়ংক্রিয় আবেদন + ডোমেইন রেজোলিউশন + …
+NSyzpLMs7Ih4qy57wzIgTg # আর্কিটেকচারের সুবিধা
+vxxLUgs0V3FB2ceA6axTOw # অসীম ডেটাবেস ও অসীম টেবিল সমর্থন
+m3osd_ju4VLEzBxx0ha5mw প্রচলিত ডেটাবেসে প্রতিটি ডেটাবেস বা টেবিল তৈরি করলে ফাইল সিস্টেমে নতুন ডিরেক্টরি ও একাধিক ফিজিক্যাল ফাইল তৈরি করতে হয়, সঙ্গে সিস্টেম ডিরেক্টরিও কপি করতে হয়। এতে কয়েক MB ডিস্ক স্থান এবং যথেষ্ট মেমোরি ও ফাইল হ্যান্ডল ব্যয় হয়; হাজার হাজার টেবিল তৈরি হলে নোডটিই ধসে পড়ে।
+KLJf1nVTyO9dTs_kYNnVMA AnyDB-এ প্রতিটি অর্গানাইজেশন, ডেটাবেস ও টেবিল কেবল একীভূত কী-স্পেসের একটি হালকা নম্বরযুক্ত প্রিফিক্স। এগুলো কোনো ফিজিক্যাল ফাইল তৈরি করে না, না স্বতন্ত্র প্রসেস বা স্থির মেমোরি পুল বরাদ্দ করে।
+WyR4UW5gHf1YQB0KbjoWTQ একটি খালি অর্গানাইজেশন বা খালি ডেটাবেস তৈরি করলে ডিস্কে মাত্র প্রায় 1 KB মেটাডেটা যোগ হয়; একটি খালি টেবিল তৈরি করলে যোগ হয় মাত্র কয়েকশো বাইট মেটাডেটা।
+79lTW1r2neASh39LySm8XQ ডেটা ও মেটাডেটা প্রয়োজন অনুযায়ী লোড হয় এবং নিষ্ক্রিয় থাকলে স্বয়ংক্রিয়ভাবে অপসারণ হয়: ক্লাস্টারে মিলিয়ন মিলিয়ন এজেন্টের তৈরি করে দীর্ঘদিন নিষ্ক্রিয় রাখা ডেটাবেস ও টেবিল থাকলেও, কোনো অনুরোধ না থাকলে মেমোরি ব্যয় প্রায় শূন্য; অনুরোধ এলেই তাৎক্ষণিক সাড়া দেয়।
+31cW9T8WejEOTf5KtHUq1A # এক প্ল্যাটফর্মে পুরো স্ট্যাক কভার, অপস কোস্ট কমানো
+lBSqXyUyWUUXbqbSjDotJg একটি মিররই সম্পূর্ণ ওয়েবসাইটের ব্যাকএন্ডের প্রয়োজনীয় সক্ষমতা বহন করে; প্রয়োজন অনুযায়ী সক্রিয় করলেই চলে:
+d0v184UE_RMb8wdgPnPnZQ বণ্টিত রিলেশনাল ডেটাবেস (PostgreSQL-সামঞ্জস্যপূর্ণ, অন্তর্নিহিত ভেক্টর ও পূর্ণ-পাঠ্য অনুসন্ধান সহ)
+jdbH_7wTkBd8cpY1r8SeqQ S3-সামঞ্জস্যপূর্ণ অবজেক্ট স্টোরেজ
+ezFsa5m1Wi9PA_sA2n-pZA সার্ভারলেস ফাংশন রানটাইম
+2knNN6U8UFXwZk65GOIHIw বণ্টিত সময়নির্ধারিত টাস্ক
+l7z8XMdjX7Gs-OY9peRSVA ইমেইল সার্ভার
+FE6dF85kE5p32R46ek9O7A সার্টিফিকেটের স্বয়ংক্রিয় আবেদন
+hItM7hlf-aUDcf4xniL0kg প্রামাণিক ডোমেইন রেজোলিউশন
+0UIkWw8G_WOApmJ9N1eXpQ আর দশটিরও বেশি এক্সটার্নাল ক্লাউড সার্ভিসে বারবার কী কনফিগ করতে হবে না; একটি অর্গানাইজেশনের চারপাশেই ইউনিফাইড অথরাইজেশন, কোটা ও ওয়ান-ক্লিক রিভোকেশন।
+kLAppohbynO8BUR43a5_LA সার্ভারলেস ফাংশন রানটাইম, ডেটাবেস ইঞ্জিন ও অবজেক্ট স্টোরেজকে একই প্রসেসে একীভূত করলে সার্ভিস-আন্তঃসংযোগের খরচও সরাসরি দূর হয়, ফলে উল্লেখযোগ্য কর্মদক্ষতা বৃদ্ধি পায়:
+2LPwTJWuAacaZ3qDw-oKFA একাধিক নেটওয়ার্ক হপ ও গেটওয়ের খরচ বাদ:
+jnER_EIXU-LUCm-RM75cnA প্রচলিত ক্লাউড আর্কিটেকচারে ফাংশন থেকে ডেটাবেসে কোয়েরি করতে নেটওয়ার্ক, TLS হ্যান্ডশেক ও কানেকশন-পুল প্রক্সি পার হতে হয় (একই ডেটা সেন্টারে সাধারণত 1 থেকে 5 মিলিসেকেন্ড; বিভিন্ন অঞ্চলে বা HTTP গেটওয়ের মাধ্যমে প্রায়ই 10 থেকে 30 মিলিসেকেন্ড); ফাংশন বা ডেটাবেস থেকে ক্লাউড অবজেক্ট স্টোরেজে পড়া-লেখা করতেও HTTPS, স্বাক্ষরভিত্তিক সনাক্তকরণ ও গেটওয়ে ফরোয়ার্ডিং পার হতে হয় (প্রতি বার 10 থেকে 50 মিলিসেকেন্ড; দীর্ঘ-লেজের ক্ষেত্রে প্রায়ই 50 থেকে 150 মিলিসেকেন্ড)।
+wnv10BOD4WTVYUN7vl2RCw একটি ব্যবসায়িক অনুরোধে কয়েকবার ডেটাবেস কোয়েরি এবং এক-দুবার ফাইল পড়া-লেখা থাকলেই শুধু সার্ভিস-আন্তঃসংযোগের যাওয়া-আসায় কয়েক দশ থেকে শত মিলিসেকেন্ড ব্যয় হয়।
+k-2EsAu-dvd1nhSXzB_ZfA প্রসেস-অভ্যন্তরীণ সরাসরি সংযোগে প্রান্ত থেকে প্রান্ত পর্যন্ত উল্লেখযোগ্য গতি বৃদ্ধি:
+3_hF3Tu22Qhl4b_OZDPbwg AnyDB অন্তর্নিহিত `workerd` ফাংশন রানটাইম, ডেটাবেস ইঞ্জিন ও অবজেক্ট স্টোরেজকে একই প্রসেসে একীভূত করে এবং একই `hio` ইভেন্ট লুপ ভাগ করে নেয়। ফাংশন থেকে স্থানীয় নোডের ডেটাবেস, অবজেক্ট স্টোরেজ ও ইভেন্ট ট্রিগারে অ্যাক্সেস সরাসরি প্রসেস-অভ্যন্তরীণ চ্যানেলের মাধ্যমে হয়—কোনো HTTP, অতিরিক্ত এনক্রিপশন হ্যান্ডশেক বা বাহ্যিক গেটওয়ে ফরোয়ার্ডিং নেই।
+F2-FTE72FM1JRGbYEOVfng স্থানীয় নোডে একবারের ডেটাবেস কোয়েরি ও অবজেক্ট পড়া-লেখার সময় কমে 0.1 থেকে 0.5 মিলিসেকেন্ডের স্তরে (ক্লাস্টারজুড়ে নোড-আন্তঃসংযোগে অভ্যন্তরীণ QUIC সরাসরি সংযোগেও মাত্র 0.5 থেকে 2 মিলিসেকেন্ড)।
+P_qkCSDVay8PwSck0havfw প্রচলিত একাধিক সার্ভিস জোড়াই করে তৈরি আর্কিটেকচারের তুলনায় একবারের স্টোরেজ ও ডেটাবেস যোগাযোগের বিলম্ব 10 থেকে 50 গুণ কমতে পারে; একটি অনুরোধে পরপর ডেটাবেস কোয়েরি, ফাইল পড়া-লেখা ও কলব্যাক ট্রিগার করার সাধারণ ইন্টারফেস ও এজেন্ট টাস্কের ক্ষেত্রে প্রান্ত থেকে প্রান্ত পর্যন্ত প্রতিক্রিয়ার গতি সাধারণত 5 থেকে 20 গুণ বাড়ে, আর উচ্চ সমকালীন চাপে দীর্ঘ-লেজের বিলম্বও উল্লেখযোগ্যভাবে কমে।
+VtELTQ8qEuKopDX6kW4v8A # স্টোরেজ খরচে ব্যাপক হ্রাস
+LFSRNrw7QBPTiA--1kZJRg অবজেক্ট স্টোরেজ: ইরাজার কোডসহ স্তরভিত্তিক স্বচ্ছ কম্প্রেশন
+b0riutchxAv2az0DRGNh3w প্রচলিত তিনটি রেপ্লিকায় 3 গুণ ডিস্ক স্থান লাগার তুলনায় ইরাজার কোডে মাত্র 1.5 গুণ (ছোট ক্লাস্টারে `2+1`, `4+2`) এমনকি 1.25 গুণ (বড় ক্লাস্টারে `8+2`, `16+4`) স্থান লাগে; শুধু রিডান্ডেন্সির মাধ্যমেই 50% থেকে 58%-এর বেশি স্থান সাশ্রয় হয়।
+iFxR1n9oTexk9I9gFoYXeQ এর সঙ্গে সম্পূর্ণ Rust-এ নির্মিত `mzstd` ও LZ4-এর স্তরভিত্তিক স্বচ্ছ কম্প্রেশন যোগ করলে লগ, JSON ও টেক্সট-ধরনের অবজেক্টের ক্ষেত্রে সাধারণত আরও 50% থেকে 75% স্থান সাশ্রয় হয় (ইতিমধ্যে কম্প্রেসড অডিও-ভিডিও ও ছবি স্বয়ংক্রিয়ভাবে এড়িয়ে যায়, ফলে কম্পিউটিং শক্তি অপচয় হয় না)।
+5jAaBVzvkzVJGcVjd6igoQ রিলেশনাল ডেটাবেস: প্রচলিত PostgreSQL-এর তিনটি রেপ্লিকার তুলনায় ব্যয়ে ব্যাপক হ্রাস
+v0iuwonRm6BeI06KLeHF1g প্রচলিত উচ্চ-উপলব্ধতাসম্পন্ন PostgreSQL সাধারণত একটি প্রাইমারি ও দুটি সেকেন্ডারি—মোট তিনটি রেপ্লিকায় পরিচালিত হয়; টেবিলের ডেটা, ইনডেক্স ও লগ সবই পুরোপুরি তিন কপি করে সংরক্ষণ করতে হয়।
+qHGYR5J4yQo8SJJl_5BmSQ একই সঙ্গে PostgreSQL ডিফল্টতে কেবল 2 KB-এর বেশি বড় ফিল্ডেই একক-মান কম্প্রেশন (TOAST, `pglz` বা `lz4` ব্যবহার করে) চালু করে; সাধারণ ব্যবসায়িক টেবিলের অসংখ্য ছোট রো, সংক্ষিপ্ত টেক্সট ও ইনডেক্স পৃষ্ঠা প্রায়ই কম্প্রেস হয় না।
+shi81ofb_AKQMy5dVqqi_Q AnyDB টেবিল ও ইনডেক্সকে ডেটা ব্লক হিসেবে সামগ্রিকভাবে স্তরভিত্তিকভাবে কম্প্রেস করে (হট স্তরে LZ4, ওয়ার্ম ও কোল্ড স্তরে উচ্চতর কম্প্রেশন অনুপাতের `mzstd` এবং শেয়ারড ডিকশনারি সমর্থন করে), তারপর ইরাজার কোড অনুযায়ী (1.5 গুণ বা 1.25 গুণ) ডিস্কে লেখে; ব্যাকগ্রাউন্ডেও মাত্র একবার মার্জ করলেই হয়।
+cjtoTs4fHH1kKh1mIpk2og সমন্বিত কম্প্রেশন ও ইরাজার কোডের সুবিধা মিলিয়ে: ব্যবসায়িক ডেটা প্রধানত বড় টেক্সট হলেও (PostgreSQL ইতিমধ্যে TOAST কম্প্রেশন চালু করেছে) মোট ডিস্ক ব্যবহার সাধারণত প্রচলিত তিনটি রেপ্লিকার এক-তৃতীয়াংশ থেকে এক-পঞ্চমাংশ; সাধারণ ছোট রো ও বহু ইনডেক্সের ক্ষেত্রে ডিস্ক ব্যবহার এক-পঞ্চমাংশ থেকে এক-দশমাংশ পর্যন্ত কমতে পারে।
+tsKFImhZ3pc76TWdpZUxiA # সিংগল-ডেটাবেস সীমা অতিক্রম, স্মুথ হরাইজন্টাল স্কেলিং
+zrIDrhl153tonklyblTk7w অতি হালকা শুরু, ট্র্যাফিক স্পাইকে ডেটাবেস মাইগ্রেশন লাগে না:
+1WpQBAywIVNiDQ9HM1kkYw AnyDB-এর নিম্নস্তর স্বাভাবিকভাবেই বণ্টিত শার্ডেড স্টোরেজের ওপর নির্মিত।
+RYunxFALF2E-ewCzuCe2Kw সহজে তৈরি করা মাইক্রো ডেটাবেস ট্র্যাফিক স্পাইকে স্বয়ংক্রিয়ভাবে ক্রস-শার্ড ও ক্রস-নোড এক্সপ্যান্ড হয়; ডাউনটাইম-সহ স্প্লিট বা ক্রস-এঞ্জিন মাইগ্রেশনের দরকার নেই।
+JC09HrwRvgeXUMVsVeQ6ww স্টেটলেস কম্পিউটিং স্তর:
+oYZKBBkWqTJcCskW2_6Pag সমস্ত স্থায়ী ডেটা অবজেক্ট স্টোরেজ স্তরে জমা থাকে; কম্পিউটিং নোডে কেবল যেকোনো সময় ফেলে দেওয়া যায় এমন ত্বরান্বিত ক্যাশ থাকে।
+BqfmNA37hhA6xzOGZ-Ru9g ট্রাফিক অনুযায়ী কম্পিউটিং নোড যেকোনো সময় বাড়ানো বা কমানো যায়; অপ্রত্যাশিতভাবে বন্ধ হয়ে গেলেও স্থানীয় ডিস্ক উদ্ধার করার দরকার নেই। ভাড়ার মেয়াদ শেষ হলে (ডিফল্ট 15 সেকেন্ড, প্রয়োজন অনুযায়ী কনফিগার করা যায়) অন্য নোড স্বয়ংক্রিয়ভাবে দায়িত্ব নেয় এবং ইতিমধ্যে কমিট হওয়া লেনদেনের কোনো ক্ষতি হয় না।
+jlOOL5CoGkpczBhj7Pr4aA হট স্কেল-আউট সমর্থন:
+KFS3GVaHEtTkAWqaZ-sKpw স্টোরেজ নোড ও স্টোরেজ পুল পুরো প্রক্রিয়াজুড়ে সার্ভিস বন্ধ না করেই অনলাইনে সম্প্রসারণ সমর্থন করে; ডেটাবেস স্থানান্তর বা পুরোনো ডেটা পুনর্নির্মাণের জন্য সিস্টেম বন্ধ রাখতে হয় না।
+f-0bcghyvVf9VhPpOG6JcQ উদাহরণস্বরূপ, শুরুর পর্যায়ে 3টি মেশিন দিয়ে `2+1` স্টোরেজ পুল তৈরি করা হয়েছে। ডেটা বাড়ার সঙ্গে নতুন মেশিন যোগ করার পর সরাসরি আরও স্থান-সাশ্রয়ী `8+2` অনুপাতে নতুন পুল মাউন্ট করে পুরোনো পুলের ওজন কমিয়ে নতুন পুলের ওজন বাড়ালে নতুন ডেটা স্বয়ংক্রিয়ভাবে নতুন পুলে চলে যাবে।
+66lqV8IhERULO-pp_8cM-w পুরোনো মেশিন বন্ধ করতে হলে পুরোনো পুলের ওজন 0-এ নামিয়ে আনলে ব্যাকগ্রাউন্ড স্বয়ংক্রিয়ভাবে গতি সীমিত করে পুরোনো ডেটা নতুন পুলে স্থানান্তর করবে এবং অনলাইন পড়া-লেখার জন্য স্থান খালি করবে; পুরো স্থানান্তর শেষ হলে পুরোনো পুল নিরাপদে অবসর দেওয়া যাবে।
+7f7niPRlcVwobcC5fQZ8Ag ব্যাকগ্রাউন্ড মার্জ ও অনলাইন কুয়েরি ডিকপল:
+zpTqkURaNRX3VunWU113DQ ডিস্ক-গুরুতর ডেটা মার্জিং ও গার্বেজ কালেকশনকে স্বতন্ত্র নিম্ন-ব্যয়ের মেশিনে অ্যাসিঙ্ক্রোনাসভাবে চালানো যায়; এতে অনলাইন কোয়েরির কম্পিউটিং শক্তি ও ডিস্ক ব্যান্ডউইডথ দখল হয় না, ফলে উচ্চ সমকালীন চাপেও বিলম্ব স্থিতিশীল থাকে।
+LrIMtjqqpeNTj4SfI6gwGg # স্ব-উন্নয়নকৃত নিম্নস্তর রানটাইম ও কানেকশন স্লিপিং
+rNKDCp3-HlD8ojsWMR38oQ স্ব-উন্নয়নকৃত অ্যাসিঙ্ক্রোনাস রানটাইম ও নেটওয়ার্ক লাইব্রেরি:
+fm8pOs_C9oXryfo7G6Hxug নিম্নস্তরে স্ব-উন্নয়নকৃত [hio](https://atomgit.com/anydb/hio) ব্যবহৃত হয়, যা অ্যাসিঙ্ক্রোনাস শিডিউলিং, ফাইল I/O এবং TCP, UDP, TLS, HTTP ও QUIC নেটওয়ার্ক স্ট্যাক—সবই সম্পূর্ণভাবে অন্তর্ভুক্ত করে। Linux-এ ডিফল্টতে `io_uring` সক্রিয় থাকে এবং `epoll`-এর সঙ্গে স্বয়ংক্রিয়ভাবে সামঞ্জস্যপূর্ণ।
+OHrLv6ZnOMI18dPylp31yw প্রতি কোরে একটি থ্রেডের আর্কিটেকচার ব্যবহার করা হয়; ওয়ার্কার থ্রেডগুলো CPU কোরের সঙ্গে এক-একভাবে বাঁধা থাকে। প্রতি কোরের স্বতন্ত্র ইভেন্ট লুপ ও মেমোরি পুল থাকে, ফলে হট পাথে কোর-আন্তঃসংযোগ লক প্রতিযোগিতা ও কনটেক্সট সুইচিং দূর হয়।
+maQ6SrenftGTOPvlfqlApg ১১টি ক্রস-প্ল্যাটফর্ম রিয়েল ডিভাইস ও ১০৩টি বেঞ্চমার্ক সিনারিও-এর তুলনায়, মূলস্ট্রিম Rust অ্যাসিনক্রোনাস রানটাইমের চেয়ে গড় পারফরম্যান্স ×1.4 দ্রুত।
+IpPHjDdv6htGU_3JOuLZhA অসংখ্য নিষ্ক্রিয় সংযোগ প্রায় কোনো মেমোরি ব্যবহার করে না:
+egLACMwNu9PTW651iXtWDw Linux-এ পরীক্ষায় 20,000টি নিষ্ক্রিয় TCP কানেকশন মাত্র 311.2 KiB হিপ মেমোরি ব্যবহার করেছে—প্রতিটি কানেকশনে গড়ে 15 বাইট।
+g_-ZQjPN6TVwHXkKxhVlFQ কানেকশন নিষ্ক্রিয় হলেই সিস্টেম তার রিড-রাইট ক্যাশ ও এক্সিকিউশন কনটেক্সট মুক্ত করে দেয়; শুধু পোর্ট পর্যবেক্ষণের জন্য একটি অতি ছোট চিহ্ন রেখে দেয়, ফলে আর অকারণে মেমোরি ব্যয় হয় না।
+XeWhsG0dx9ZzD809btlEwg দীর্ঘ সময় কোনো কার্যকলাপ না থাকলে সেশনের অবস্থা আরও কেন্দ্রীভূতভাবে প্যাকেজ করা হয়; খালি হওয়া ফিজিক্যাল মেমোরি নিয়মিতভাবে সাজিয়ে অপারেটিং সিস্টেমে ফেরত দেওয়া হয়।
+TgBX5pCyLnuSQ-_xTa3_uA ক্লায়েন্ট থেকে নতুন অনুরোধ এলেই সিস্টেম তাৎক্ষণিকভাবে সেটি জাগিয়ে আগের অবস্থা পুনরুদ্ধার করে; ব্যবসায়িক পরিষেবায় কোনো সংবেদনশীলতা থাকে না।
+brWGjfRn0ewi874sZItaXw # দ্রুত পরীক্ষা
+FYldAx9_dkHjeBpHOrWR6w একটি Docker কমান্ডে পারম্যানেন্ট ভলিউমসহ একক-নোড ইনস্ট্যান্স চালু করুন (পাসওয়ার্ডের জায়গায় আপনার পাসওয়ার্ড লিখুন):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+kKeIojGdDXvbwCOCHDpsaA আরও স্থানীয় ডেভেলপমেন্ট, হেলথ চেক ও Compose অর্কেস্ট্রেশনের তথ্যের জন্য [ডেভেলপমেন্ট পরিবেশ](./deploy/dev.md) দেখুন; প্রোডাকশন বেয়ার-মেশিন বাইনারি ইনস্টলেশন ও উচ্চ-উপলব্ধতাসম্পন্ন ক্লাস্টারের জন্য [অনলাইন ক্লাস্টার](./deploy/cluster.md) দেখুন।
+K0ocs24FuqxhAVx_tzzMWQ `ANYDB_POSTGRESQL_PASSWORD` শুধুমাত্র ডিফল্ট PostgreSQL পাসওয়ার্ড সেট করার জন্য ব্যবহৃত হয়; একই সাথে S3 অবজেক্ট স্টোরেজের অ্যাক্সেস কী ইনিশিয়ালাইজ করার প্রয়োজন হলে [ইনিশিয়ালাইজেশন ও ক্রেডেনশিয়াল ব্যবস্থাপনা](./deploy/init.md) দেখুন।
+2qDWSDrr57HLB1a8G_uJEg # নথি নেভিগেশন
+MVSzP0NYdZVTsxMSbTPmLA [আর্কিটেকচারের সারসংক্ষেপ](./arch/overview.md): সম্পূর্ণ স্ট্যাকের স্তরভিত্তিক অবস্থান, মাল্টি-টেন্যান্ট গভর্ন্যান্স এবং প্রতিটি স্তরের একই প্রসেসে একীকরণ প্রক্রিয়া।
+vKJZWafCQa-QVdiHIvnq3g [অবজেক্ট স্টোরেজ স্তর](./arch/storage.md): S3 প্রোটোকলের সাথে সামঞ্জস্যতা, এরশার কোড, স্তরভিত্তিক সংকোচন, হট স্কেল-আউট, কনসেনসাস রাউটিং এবং র‍্যু ডিস্কে সরাসরি লেখা।
+xzrLKbUMOV-Gqxab9Ok72w [রিলেশনাল ডেটাবেস স্তর](./arch/db.md): PostgreSQL-এর সাথে সামঞ্জস্যতা, অবজেক্ট-অরিয়েন্টেড স্টোরেজের কী-ভ্যালু ইঞ্জিন, দুই-স্তরের ক্যাশ, স্টেটলেস গণনা এবং বিকেন্দ্রীভূত লেনদেন।
+SsdUoGqVG-qpjGXwFZCJAw [ফাংশন রানটাইম ও সম্প্রসারিত পরিষেবা](./arch/runtime.md): অন্তর্নিহিত `workerd` ফাংশন রানটাইম, বিকেন্দ্রীভূত সময়নির্ধারিত টাস্ক, ইমেইল, সার্টিফিকেট ও ডোমেইন নাম রিজোলিউশন।
+57n8E9wwA9tsBYRGC7kMUQ [ডেভেলপমেন্ট পরিবেশ](./deploy/dev.md): Docker একক-নোড দ্রুত স্টার্টআপ, পারসিস্টেন্স যাচাই, মাল্টি-অর্গানাইজেশন ব্যবস্থাপনা এবং Compose অর্কেস্ট্রেশন।
+Yiki61EFtX-eSyFOkYt7rg [প্রোডাকশন ক্লাস্টার](./deploy/cluster.md): Linux বাইনারি ইনস্টলার ও systemd ডিপ্লয়মেন্ট, তিন-নোড হাই-অ্যাভেইলেবিলিটি এবং স্টোরেজ-কম্পিউটিং বিচ্ছিন্নকরণ ক্লাস্টার।
+BBvFQ4PL-59P0yz_w6vSFQ [ইনিশিয়ালাইজেশন ও ক্রেডেনশিয়াল ব্যবস্থাপনা](./deploy/init.md): সিংগল-মেশিন পাসওয়ার্ড, সম্পূর্ণ ইঞ্জিন ইনিশিয়ালাইজেশন (PostgreSQL ও S3 কী) এবং রুট অ্যাডমিন পুনরুদ্ধার।
+npVC9dfa65E_zeDNanePjw [নিয়ন্ত্রণ প্লেনের কাজের বিভাজন ও টোকেন](./deploy/control.md): ডেটাবেস ও HTTP ইন্টারফেসের কাজের বিভাজন এবং ঐক্যত টোকেন মডেল।
+PXawqn7VwJTnhhUJBzb0AQ [PostgreSQL প্রাতিষ্ঠানিকরণ ও অনুমতি](./pg/provision.md): বহু-সংস্থা বহু-ডেটাবেস ব্যবস্থাপনা, ভূমিকা-ভিত্তিক অনুমোদন এবং প্রি-বিল্ট এক্সটেনশন।
+CrHB59DzkYcjh46BATY1DQ [অবজেক্ট স্টোরেজ প্রাতিষ্ঠানিকরণ ও ডিপ্লয়মেন্ট](./storage/provision.md): স্টোরেজ পুল, অ্যাক্সেস কী, ক্লায়েন্ট সংযোগ এবং অনলাইন স্কেলিং।
+xorouzE75EEK7QX33ctuIA [ফাংশন রানটাইম প্রাতিষ্ঠানিকরণ ও ডিপ্লয়মেন্ট](./fn/provision.md): ফাংশন প্রকাশ, ট্রিগার কল এবং প্রসেস-অভ্যন্তরীণ বাইন্ডিং।
+bd8m8q8iR03KEiiY8JBSpw [কনফিগারেশন ফাইল রিফারেন্স](./deploy/config.md): `node.nt` এবং প্রতিটি বৈকল্যিক ভূমিকার `.nt` ফাইল ও পরিবেশ চলক সম্পর্কে সম্পূর্ণ বর্ণনা।
+5P8wm1vf_xC95ClBcyrwdg [ডোমেইন নেম রেজোলিউশন](./dns/provision.md): অথোরিটেটিভ জোন ও রেকর্ড, ইমেইলের ডাইনামিক সিনথেসাইজড রেকর্ড।
+YPC7rb7-PLnnMb3weGRUDA [সার্টিফিকেট স্বয়ংক্রিয়করণ](./cert/provision.md): ACME স্বয়ংক্রিয় ইস্যু ও নবায়ন, হট-লোডিং এবং মাল্টি-এন্ডপয়েন্ট পুশ।
+fzLcrdtuLKk7yYqew13qzw [ইমেইল সার্ভিস](./mail/provision.md): ইমেইল ডোমেইন প্রাতিষ্ঠানিকরণ, DKIM, রাউটিং ও ফরওয়ার্ডিং এবং মেইলিং অ্যাকাউন্ট।
+NFo5S4KP58yWp4-yBVrgdw # সোর্স কোড থেকে বিল্ড
+-kqpKpXMiwmFRagA-kZvkg যদি ভূমিকা অনুযায়ী বাইনারির আকার কমানো বা কর্নেল ডেভেলপমেন্টে অংশগ্রহণ করা দরকার হয়, তাহলে ওপেন-সোর্স রিপোজিটরি `anydb` সরাসরি ক্লোন করে বিল্ড করা যাবে (আগে Rust টুলচেইন ও [Bun](https://bun.sh) ইনস্টল করুন):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+NzodZ5tufn5qkXr5IFDMKQ git clone https://atomgit.com/anydb/anydb.git
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+gntFKl6U4lYKrjeYzwCb6A # পিন করা ভার্সনের স্বাধীন workerd ডাউনলোড করুন (অ্যাপ্লিকেশন ওয়ার্কস্পেসের ডিপেন্ডেন্সি রেজোলিউশনের জন্য প্রয়োজনীয়)
+Iu2UAjgycHKUTNedffwafA ./sync.js
+BnvoXf4dd6tOCCdj6K7XTQ # সার্ভার-সাইড (anydbd) ও কমান্ড-লাইন টুল (anydb) বিল্ড করুন
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+6SFLOYrPV8fTetaoQkdWoQ ডিফল্ট বিল্ডে PostgreSQL, S3, অবজেক্ট স্টোরেজ, ডিস্ট্রিবিউটেড কি-ভ্যালু, কনসেনসাস, স্কিউলড টাস্ক, ডোমেইন নেম রেজোলিউশন এবং ইমেইল সক্ষমতা আগে থেকেই অন্তর্ভুক্ত; Bazel ইনস্টল করার প্রয়োজন নেই। সার্ভারলেস ফাংশন রানটাইম (`workerd`) একসঙ্গে কম্পাইল করতে চাইলে Bazel ইনস্টল করে `worker_workerd` ফিচার চালু করুন।
+Uu622q83wAsfj2havvix-w রোল কম্বিনেশন অনুযায়ী আলাদা বিল্ডের উদাহরণ:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # শুধু স্টোরেজ ফাউন্ডেশন (অবজেক্ট, কী-ভ্যালু, কনসেনসাস ও কমপ্যাকশন) বিল্ড
+hWDEwaWsZ29x1ed7QLw18g cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # শুধু PostgreSQL ও S3 গেটওয়ে বিল্ড
+n5Syt_wDG-eXYftDx6bNCg cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+nD3cEi8yW0CgTedfe2z-rw ডেভেলপমেন্টে অংশগ্রহণ ও টেস্ট স্যুট চালানোর জন্য, প্রথমে `./init.sh` চালিয়ে শেয়ার্ড ডেভেলপমেন্ট স্ক্রিপ্ট ইনস্টল করুন, এরপর `./test.sh` চালুন; বিল্ডের আগে `./sync.js --dry-run` দিয়ে ওয়ার্কস্পেস ডিরেক্টরি প্রি-চেকও করা যায়। ওয়ার্কস্পেস ভ্যালিডেশন, মডিউলভিত্তিক টেস্টিং এবং অফলাইন বিল্ড সম্পর্কে বিস্তারিত জানতে দেখুন [সিঙ্গেল-রো বিল্ড ও টেস্টিং](https://atomgit.com/anydb/anydb/blob/main/BUILD.md)।
+OuctlOVSMa_6mbQfUBCIQw # সংশ্লিষ্ট রিপোজিটরি ও অতিরিক্ত পঠনসামগ্রী
+imIK1z8X2k4Cx3JuLCp7Rg [Docker Hub-এর অফিসিয়াল ইমেজ](https://hub.docker.com/r/anydb/anydb): Linux AMD64 ও ARM64—দুই আর্কিটেকচারের প্রি-বিল্ড ইমেজ।
+KFGnndlDl_9pY1qw037jgQ [কনটেইনার অর্কেস্ট্রেশন ও এক-ক্লিক ডেভেলপমেন্ট পরিবেশ](https://github.com/anydb-run/docker): সি
+pSXzT2j04eUeZ3vIUuFv6g [সামঞ্জস্যতা পরীক্ষা কিট](https://atomgit.com/anydb/compat)：প্রকৃত ড্রাইভার ও ওপেন-সোর্স অ্যাপ্লিকেশনের জন্য প্রান্ত-থেকে-প্রান্ত সামঞ্জস্যতা যাচাই।
+v8-FM91es_uqaD-G7kn2IA [কর্মক্ষমতা মূল্যায়ন কর্মক্ষেত্র](https://atomgit.com/anydb/bench)：YCSB, TPC-H এবং অবজেক্ট স্টোরেজের মিশ্র লোডের বেঞ্চমার্ক পরীক্ষা।
+@arch/db.md/mn/C3FefYV6fsSQZIHuF_VxMw
+y4FI633WC03w_F0hNf5d1w # Харилцаатай өгөгдлийн сангийн давхарга
+W5cbF6nWW-D3Q6Sehj2Ylw Объектын хадгалалтын давхаргын дээр PostgreSQL-тэй угаасаа нийцдэг тархсан харилцаатай өгөгдлийн санг байгуулж, нэг машины хөнгөн бүтэц болон хэвтээ өргөтгөх чадварыг хослуулна.
+dMaYPhxEDfQ0yd75k10XEA # PostgreSQL-тэй нийцтэй
+E75BZyDrKyWXwRkPblkj1w Угаасаа протокол болон экосистемийн нийцэл:
+Mgdn9iMV31S_oEgKCJCmXg PostgreSQL-ийн шугаман протоколтой шууд нийцдэг; `psql` болон янз бүрийн хэлний одоо байгаа драйверуудаар бизнесийн кодыг өөрчлөхгүйгээр саадгүй холбогдоно.
+91tXAzhgVhYb_bKkcGa12Q Бүрэн транзакц, хайлтын оновчлол, онлайн хуудас өөрчлөлт болон логик репликациийг дэмжинэ; бие даасан гол сан болгон ажиллахаас гадна, одоо байгаа PostgreSQL логик репликацийн урсгалд захиалга авч нөөцлөлт, зөвхөн унших хуваариалт эсвэл саадгүй шилжилтэд ашиглаж болно.
+a4U14HwbQgpjmJDYfi1qrg Шууд ашиглахад бэлэн дотоод плагинууд:
+uPuly9noA4z_PgHYYn4gWw Бид дараах түгээмэл PostgreSQL плагинуудыг Rust-аар дахин бичиж хөдөлгүүрт шууд суулгасан тул гадаад динамик библиотек суулгах шаардлагагүй; `CREATE EXTENSION` гүйцэтгэхэд л идэвхжино:
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector) — Вектор хадгалалт болон төстэй байдлын хайлт; агентийн ой санамж болон утгын хайлтад ашиглана.
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron) — Өгөгдлийн сангийн доторх хугацаат даалгавар; стандарт Cron хэлбэрээр SQL-ийг тогтмол гүйцэтгэнэ.
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html) — Гурван үсэгт суурилсан текстийн бүдүүвч тохирол болон төстэй байдлын хайлт.
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html) — Хэшлэг, шифрлэлт болон нууцлалтын товчлал зэрэг түгээмэл шифрлэлт, шифр тайлалтын функцүүд.
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html) — Олон стандарт форматаар глобалын өвөрмөц танигч UUID үүсгэнэ.
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html) — Их, жижиг үсгийг ялгахгүй мөрний төрөл; цахилгаан шуудан болон хэрэглэгчийн нэрт түгээмэл ашиглана.
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html) — Олон хэлний тэмдэгтүүдийн цансаны тэмдгийг арилгаж нэгдсэн хайлтыг хялбарчилна.
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html) — Мөрний засварын зай болон дуугийн төстэй байдлыг тооцоолно.
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html) — Нэг баганад хөнгөн түлхүүр-үнэ цуглуулга хадгална.
+FhFpD6FHkNp1K5-SiDb8fw Үүнээс гадна хөдөлгүүр нь хятад болон олон хэлний бүрэн текстийн хайлтыг угаасаа дэмжихийн зэрэгцээ дотоод C өргөтгөлийн нийцлийн давхаргыг санал болгож, гадаад PostgreSQL плагинуудыг шаардлагатайгаар ачаалж болно.
+Xom61WouHuYEg5A9l4-TCw # Объектын хадгалалтын дээр байгуулсан түлхүүр-үнэ хөдөлгүүр
+MRWnIBBPI9qAlJZ2oyJQJQ Объектын хадгалалт руу чиглэсэн тархсан хөдөлгүүр ([SlateDB](https://github.com/slatedb/slatedb)-ийг үзнэ үү):
+oI-almlhMq1fQKJ9vz4NMQ Уламжлалт өгөгдлийн сан нь хуудас болон индексийг олон локал файл болгон шууд бичдэг тул нэг машины багтаамж болон файл дескрипторын тооны хязгаарлалтад орно.
+hB4mxtYITgowXVxCBEHYoQ AnyDB нь [SlateDB](https://github.com/slatedb/slatedb)-ийн санааг үндэслэн тархсан LSM хөдөлгүүрийг объектын хадгалалтын давхаргын дээр шууд байгуулна: бичлэг эхлээд урьдчилан бичих журналд орж, өгөгдөл дискэнд бичигдэж дууссаны дараа өөрчлөгдөшгүй, эрэмбэлэгдсэн өгөгдлийн файл болон хувилбарын жагсаалт болон бүрэлдэж, бүх нь объектын хадгалалтын давхаргад хуримтлагдана.
+gd0jMvlPhFyZiPi4g9WrBQ Уламжлалт гурван хуулбартай тархсан өгөгдлийн сантай (өгөгдлийг гурван хуулбар болгон хадгалж, гурван хуулбар тус тусдаа давтан нэгтгэдэг) харьцуулахад объектын хадгалалтын давхаргад шууд суурилах нь эрсдэл дарах код болон ил тод шахалтын давуу талыг угаасаа өвлөдөг тул диск эзлэхүүнийг тал гаруй хэмнэнэ; мөн олон хуулбарыг давтан нэгтгэхээс үүсэх нэмэлт бичлэг болон тооцоолох хүчний үр ашиггүй зардлыг арилгана.
+yZtIsmRgm7rz5uFuT84K3A Дэвсгэрийн өгөгдлийн файлын нэгтгэлт болон хог цэвэрлэлт нь зөвхөн нэг удаа гүйцэтгэгдэж, `anydb-compactd` гэсэн тусдаа процесс болгон хямд машин дээр суулгаж асинхрон байдлаар гүйцэтгэхэд хангалттай; ингэснээр онлайн асуулга, хайлтын CPU болон диск зурвасыг эзлэхгүй.
+azJ70yVgijX8x6d505w8ig Объектын хадгалалт болон өгөгдлийн сангийн хөдөлгүүр нэгтгэгдснээр алсын дуудлагын зардлыг арилгана:
+aYV_x7wljJjFw4xuYd94CA Зах зээлд түгээмэл байдаг «өгөгдлийн сан + үүлэн объектын хадгалалт» шийдэлд журналыг дискэнд бичих эсвэл хүйтэн өгөгдлийг эхэнд буцаж авахын тулд HTTPS-аар гадаад S3 үйлчилгээ рүү дуудлага явуулах шаардлагатай; домэйн нэрийн шийдвэрлэлт, шифрлэсэн хошилгоо, гарын үсэгт баталгаажуулалт болон шлюзийн дамжуулалтаар дамждаг тул нэг удаагийн хүсэлт ихэвчлэн 10–50 миллисекунд, сүүдэрийн хожимдол нь 50–150 миллисекундээс дээш байдаг; өндөр давтамжтай бичлэг нь мөн интерфейсийн дуудлагын ноцол төлбөрийг үүсгэнэ.
+UkhEWJc2OOaPo7SrNhXObQ AnyDB нь объектын хадгалалт болон өгөгдлийн сангийн хөдөлгүүрийг нэг системд нэгтгэснээр гадаад S3 шлюзийн холбоосыг бүрэн тойрон өнгөрнө:
+cXt9EdEUBgFgFciXku_4FQ Нэг машин эсвэл тооцоолол, хадгалалтыг хослуулсан зангилаа дээр өгөгдлийн сангийн хөдөлгүүр нь ижил процессын дотор объектын хадгалалтын давхаргыг шууд дууддаг тул сүлжээний сериалчлалын зардал тэг байх бөгөөд локал NVMe-ийн уншилт, бичлэгийг шууд ашиглана; нэг удаагийн харилцан илгээлт 0.1–0.5 миллисекунд түвшинд байна.
+LRtLQwGNOXwo3May3MigEQ Олон зангилаатай кластерт машин хооронд уншилт, бичлэг хийх үед ч зангилаанууд хөнгөн QUIC бинар урт холболтоор шууд харилцан холбогдоно (дотоод сүлжээнд шифрлэлтгүй шууд дамжуулалтыг стандарт болгож CRC32C шалгалт хийнэ; олон улсын сүлжээнд шаардлагатайгаар хоёр талт TLS шифрлэлт, баталгаажуулалтыг идэвхжүүлнэ); орон нутгийн сүлжээнд нэг удаагийн харилцан илгээлт ихэвчлэн 0.5–2 миллисекунд орчим байна.
+Njn1CR5bAySG-01mKkRVTA Нийтдөө тооцоолж болбололгоод гадаад үүлэн объектын хадгалалттай холбосон архитектуртай харьцуулахад AnyDB нь транзакцийн журналыг синхрон бичих болон хүйтэн хайлтын эхэнд буцаан авалт гэдэг хоёр гол замаар хожимдлыг ихэвчлэн 10–50 дахин бууруулна (хэдэн арван миллисекундээс миллисекундээс бага эсвэл 1–2 миллисекунд хүртэл) болон гадаад объектын хадгалалтын дуудлага тутмын төлбөрийг бүрэн арилгана.
+IeJd7YmwkUgrt_JF--dslw 8 цөмт YCSB стандартын бодит хэмжилтэд төгсгөлөөс төгсгөл рүү SQL цэгийн хайлтын дундаж хожимдол ойролцоогоор 0.13 миллисекунд, уншилт-бичлэгийн холимог ачааллын дундаж хожимдол ойролцоогоор 0.86 миллисекунд байсан бөгөөд нийт хариу үйлдэл нь локал өгөгдлийн сангийн түвшинд ойролцоо байна.
+5EgcxSQnzdYrGCijrhNlbg # Хоёр түвшний холимог кэш болон шаардлагатайгаар хүйтэн уншилт
+5VEcpo8fytwriQTCG38_Yg Дурсамж болон локал дискний хоёр түвшний холимог кэш ([foyer](https://github.com/foyer-rs/foyer)-ийг үзнэ үү):
+Mro204BhAmrvWYrG_3-SgQ Объектын хадгалалтын бага өртөг, хязгааргүй багтаамж болон локал өгөгдлийн сан шиг бага хожимдлыг зэрэгцүүлэн хангахын тулд хөдөлгүүр нь [foyer](https://github.com/foyer-rs/foyer)-ийг үлгэрлэн цөм бүр тусдаа түгжээгүй хоёр түвшний холимог кэшийг хэрэгжүүлсэн.
+hueIHbsaiJ7iVsSddCBwMw Эхний түвшинд дурсамж доторх `S3-FIFO` кэшийг, хоёрдугаар түвшинд локал NVMe зона дискний кэшийг ашиглаж, давтамжийн шүүгчээр дамжуулж зөвхөн дахин дахин хандах халуун өгөгдлийн блокуудыг дискэнд оруулснаар ховор тохиолдлын том хуудасны скан халуун кэшийг хоослохоос сэргийлнэ.
+leRHYiIKTAOwfL6P2belTg Ижил өгөгдлийн блокийн зэрэгцээ ирэх буцаан авалтын хүсэлтүүд автоматаар нэгтгэгдэж давтагдахаас хамгаалагддаг тул халуун өгөгдөл бүдэрч кэш мөчлөхөөс сэргийлнэ.
+yda2QgxaXfQCCQPRQ-acQA Нарийвчилсан шаардлагатай хүйтэн уншилт:
+bsB0WfrsDQa4TNJWEVeBAg Хүйтэн хайлт кэшээс таарахгүй болсон үед бүхэлд нь өгөгдлийн файлыг татах шаардлагагүй.
+9lGL6uASmXNbsNBj50RRXw Цэгийн хайлт стандарт 16 KB өгөгдлийн блокоор (4 KB–64 KB хооронд тохируулж болно) нарийн хүрээгээр татаж, хүйтэн файлыг анх удаа унших үед сүүл хэсгийн 64 KB-ыг нэг дор нэгтгэн индекс болон шүүгчийг буцаан авна.
+EBQBGzD5t0-b_6MfipUlFw Харин хүрээний скан хийхэд хажуугийн блокуудыг автоматаар нэгтгэж хамгийн ихдээ 1 MB-ын тасралтгүй уншилт болгож, хүйтэн эхлэлтийн хожимдол болон дараалсан урсгалыг хослуулна.
+6gi6vvn5_DJAwy1iK8NKxw # Төлөвгүй тооцоолол болон тогтвортой хадгалалтын баталгаа
+DtSCLSDudS25oSj8riuV8Q Тооцоолох давхарга нь төлөвгүй тул дурын үед өргөтгөх, багасгах боломжтой бөгөөд ажиллагаа тасарсан ч ачаалал үүсэхгүй:
+k45XaVF6pS0P27v1i6I8sA Холболт болон хайлтын гүйцэтгэлийг хариуцдаг SQL гарц нь бүрэн төлөвгүй бөгөөд орон нутагт ямар ч тогтвортой өгөгдөл хадгалдаггүй; хандалтад тохируулан зангилааг дурын үед нэмж, хасж болно.
+1Hz7-6Ft5JRbHp7M8yRUKA Хэсгүүдийн уншилт, бичлэгийг гүйцэтгэдэг түлхүүр-үүнэ тооцоолох зангилаа нь мөн эрх бүхий өгөгдлийг орон нутгийн дискэнд хадгалахаас хамаардаггүй: санах ойд бичих буфер, хоёр түвшний кэш нь дурын үед хаяж болох хурдасгалын давхарга төдий бөгөөд зангилаа нь хугацаатай тусгай эрхийн үйлчилгээгээр дамжуулан зөвхөн хэсгийг удирдана.
+fX_dZoavitWEbQDKe3mC8Q Тооцоолох зангилаа дурын нь санамсаргүй тасарч, алга болгогдож эсвэл шууд сүлжээнээс гарсан ч гар аргаар аврах эсвэл орон нутгийн дискийг хуулах шаардлагагүй.
+RW4AQ9La66sDNhSgcUhgNQ Хуучин зангилааны хугацаатай эрх дуусгахад (мөнгөн хэлбэрээр 15 секунд, шаардлагатайгаар тохируулж болно) эсвэл санаатайгаар ажиллагаа зогсоон шилжүүлэлт хийсний дараа кластерийн бусад зангилаа хэсгийг автоматаар хүлээн авна: эхлээд объект хадгалах давхаргад эриний дугаарыг атомоор нэмж хамгаалалтын хашаа босгож, хуучин зангилаанаас үлдэж болох хоцрогдсон бичлэгийг шууд татан зогсоон тархалтыг сэргийлнэ; дараа нь объект хадгалахаас хамгийн сүүлийн жагсаалтыг уншиж, дискэнд бичигдээгүй логийг дахин гүйцэтгэснээр үйлчилгээг хурдан сэргээнэ.
+4JKZTtDv9rxceulnUbOdrA Тогтвортой хадгалалтын баталгаа (баталгаажсан транзакцуудын тэг алдагдал):
+4tPCS7mZ-AaX_8rhQYV0Vg Харилцаат өгөгдлийн баазын бүх транзакцийн баталгаажуулалт — нэг хэсэг доторх ч бай, хэд хэдэн хэсгийг хөндсөн ч бай — заавал синхрон группийн баталгаажуулалтын замаар явна: хэд хэдэн зэрэгцээ транзакцийн урьдчилан бичсэн логог багцлан нэгтгэж, объект хадгалах давхаргад тогтвортой бичигдэж баталгаажсан тухай хариу авсны дараа л клиентэд баталгаажсан гэж мэдэгдэнэ.
+8a9R-QfoVDzD0hljqMteMA Олон зангилаатай кластерт логог доод түвшний олон машины илүүдэл хадгалаалтаар дамжуулна; клиент `COMMIT`-ыг амжилттай хүлээн авсан бол тооцоолох зангилаа дараагийн миллисекунд тасарсан ч баталгаажсан өгөгдөл огт алдагдахгүй (тэг өгөгдлийн алдагдал), харин баталгаажуулаагүй транзакцууд алдаа сэргээсний дараа автоматаар буцаагдана.
+blgx9m0_-9N-m8_hSJNyaQ Доод түвшний түлхүүр-үүнэ движин мөн сонголтын асинхрон багцлан дискэнд бичих горимыг хадгалдаг бөгөөд маш богино хугацааны өгөгдлийн алдааг тэвчиж, дээд талын дамжуулалтын хэмжээнд түшиглэх кэшийн төрлийн нөхцөлд шаардлагатайгаар сонгож болно; харин стандарт SQL транзакцууд синхрон дискэнд бичлэгийг анхнаас нь хатуу баталгаажуулна.
+p6G6wue8QOSbCO4N0mmbQQ # Тархмал транзакцийн хэрэгжилт
+IHkZR7rXKZaX6ob1exXlTA Төвгүй цаг тогтоолт болон олон хувилбарын агшин:
+hSoXaZRcuI65s8ofnO6BvQ AnyDB нь тусдаа төв цаг тогтоох серверээс хамаарахгүй тул төвийн ганц цэгийн хавчаар болон зангилаа хооронд цаг дугаар авах нэмэлт харилцааг арилгана.
+4iOM_M-Q99h9-m9LlOleYw Зангилаа бүр холимог логик цаг (HLC) ашиглан дэлхийн хэмжээнд монотоноор өсөх хувилбарын цаг дугаар үүсгэнэ; бүх өгөгдлийг түлхүүр дээр цаг дугаар нэмж олон хувилбараар хадгална. Уншилтын хүсэлт нь холбогдох агшингийн хувилбарыг шууд уншдаг тул уншилт, бичлэг хоёр бие биед саад болдоггүй.
+m_x9_U9a1-pN10WaC4iRxg Орон нутгийн бичих буфер болон хөнгөн хадгалах цэг:
+W90JM9zm0a-733yB47gS7Q Транзакцийн гүйцэтгэлийн үеийн өөрчлөлтийг эхлээд орон нутгийн халхавч давхаргад буферчилнэ; баталгаажуулахаас өмнө доод түвшний хадгалаалтад нөлөөлөхгүй.
+AgIev_MzErOedBRhbR8IcQ Доторх `SAVEPOINT` болон хэсэгчилсэн буцаалт нь зөвхөн тухайн дэд транзакцийн өөрчилсөн түлхүүрүүдийг буцаах тул зардал нь дэд транзакцийн өөрчлөлтийн хэмжээтэй шууд хамаарна; энэ нь нарийн бизнес логикийн болон алдааны боловсруулалтын нөхцөлд тохиромжтой.
+3PKAZav1rq6H6lHcybKzDw Нэг хэсэгт зохицуулалтгүй хурдан зам:
+LPBr8Vhug-2sZX1PZd5_OA Ихэнх нэг өгөгдлийн бааз эсвэл нэг хэсэгт транзакц нь нарийн төвөгтэй хоёр үе шаттай баталгаажуулалтыг эхлүүлэх шаардлагагүй.
+7Lcsch4x0RpbJ4TAXXalZg Баталгаажуулах үед бүх өөрчлөлт нэг хэсэгт багтсан бол движин тухайн хэсэг дотор бичлэгийн мөргөлдөөн болон урьдчилсан нөхцөлийг дараалан шалгаж, нэг удаагийн синхрон группийн баталгаажуулалтаар логод бичиж атомоор хүчин төгөлдөр болгоно; нэмэлт транзакцийн төлөвийн тэмдэглэгээ эсвэл зангилаа хоорондын зохицуулалтын зардал байхгүй.
+71bz3kUjT7UhyL5zlrCXtQ Хэд хэдэн хэсгийг хөндөхдөө шаардлагатайгаар хоёр үе шаттай баталгаажуулалт:
+QBqR0Q5LakFFUR3IS52z4A Нэг транзакц хэд хэдэн хэсгийг зэрэг өөрчилбөл гол түлхүүрийг ганц атом бүхий баталгаажуулалтын цэг болгосон хоёр үе шаттай баталгаажуулалтад автоматаар шилжинэ:
+lk-VI8tDpHQtYlomywuOpw Эхний үе шат (бэлтгэл): оролцогч бүх хэсэгт тогтвортой бичих зориулалттай түгжээ (гол түлхүүрийн байршил болон хугацааг тэмдэглэнэ) болон түр тэмдэглэсэн бичлэгийг зэрэгцээ бичиж, дискэнд синхрон хадгална; аль нэг хэсэг мөргөлдөөн илрүүлбэл шууд зогсоон түгжээг цэвэрлэнэ.
+gO0gSsGUVikmtv9Kh1hAGw Хоёрдугаар үе шат (гол түлхүүрийн атом бүхий баталгаажуулалт): гол түлхүүрийн байрлах хэсэгт баталгаажсан төлөв болон баталгаажуулалтын цаг дугаарыг бичиж, дискэнд синхрон хадгална. Энэ алхам амжилттай дуусмагц тархмал транзакц бүхэлдээ атом бүхий байдлаар хүчин төгөлдөр болно; зохицуулагч зангилаа энэ үед нурвал ч дараа нь үлдсэн түгжээг уншсан хүсэлтүүд гол түлхүүрийн төлөвийг автоматаар шалгаж, баталгаажуулалтыг үргэлжлүүлэх эсвэл хугацаа нь дууссан түгжээг цэвэрлэнэ.
+flAipbxHirv9T7CnEcMLag Гуравдугаар үе шат (нөөц хэсгүүдэд хүчин төгөлдөр болох): бусад оролцогч хэсгийн түгжээг зэрэгцээ албан ёсны өгөгдлийн хувилбар болгон хувиргаж, түгжээний тэмдэглэгээг цэвэрлэнэ.
+HHRkNhrqq56NTJu5SROxyg Бүрэн тусгаарлалтын түвшин болон пессимистик мөрөн түгжээ:
+T0F8OX2eC7Lb9Qy1dDbH1g PostgreSQL-ийн стандарт `READ COMMITTED` (мөнгөн хэлбэрээр, мөр бүр хамгийн сүүлийн баталгаажсан агшныг уншина), `REPEATABLE READ` (транзакцийн түвшний агшин тусгаарлалт) болон тархмал `SERIALIZABLE` (баталгаажуулах үед уншилтын цогц болон предикатын эриний дугаарыг шалгаж, бичлэгийн хазайлтаас сэргийлнэ) зэрэг тусгаарлалтыг угаасаа дэмжинэ.
+VKVWDmepbnMxOey2RRvKcg Мөн `SELECT ... FOR UPDATE` болон `FOR SHARE` пессимистик мөрөн түгжээг дэмждэг; өрсөлдөөн ихтэй халуун мөрний шинэчлэлтийг шууд дараалалд оруулж түгжээ авдаг тул оптимистик дахин оролдох үед хий хоосон эргэлт гарахгүй.
+RCCQkJ4hM_eLbgT2Iv4M7g # Хязгааргүй өгөгдлийн бааз ба хязгааргүй хүснэгт
+qtAENDcmEoA37QdUZv_wOA PostgreSQL-д угаасаа нэг бааз эсвэл нэг хүснэгт бүтээхэд файлын системд шинэ директор, хэд хэдэн
+RTx2r-ARH7sAhm-n_-7afg AnyDB-д байгууллага, өгөгдлийн сан, хүснэгт бүр нь нэгдмэл эрэмбэтэй түлхүүрийн огторгуй дахь хөнгөн дугаарлагдсан урд нэр төдий бөгөөд бүх мөрний өгөгдөл, индекс болон системийн каталог нэгдмэл түлхүүр-хүртээмжийн кодолоор хадгалагдана.
+EQBa7kIqYwVw_EG1aBHH0Q Өгөгдлийн сан болон хүснэгт үүсгэхэд физик файл үүсгэхгүй, тусдаа процесс эсвэл тогтмол санах ойн багц хуваарилахгүй: хоосон байгууллага эсвэл хоосон өгөгдлийн сан шинээр үүсгэхэд диск дээр ердөө ойролцоогоор 1 KB метадата нэмэгдэнэ; хоосон хүснэгт шинээр үүсгэхэд хэдэн зуун байт хүснэгтийн бүтцийн метадата л нэмэгдэнэ.
+jT4lRDnW2AoBxzguIoc1Yg Ажиллагааны үеийн метадата болон өгөгдлийн блокүүд шаардлагаар ачаалагдаж, тайван үед автоматаар хасна. Кластер дээр сая сая агентийн үүсгэсэн, удаан хугацаагаар сэрээгүй өгөгдлийн сан, хүснэгт байсан ч хүсэлт ирэхгүй үед санах ойн зардал бараг тэгтэй тэнцүү, хүсэлт ирэхэд тэр даруй хариу өгнө; бизнесийн ачаалал огцом нэмэгдэхэд ижил доод түвшний шанталга механизм автоматаар хэвтээ өргөжлөнө.
+U7SUZfnnIpHkWvveCv2Ifw # Алсын төлөвлөгөө
+PzjqfVRg1u8xtoB1H4PNGw Дараа нь ижил суурь платформ дээр Valkey, MariaDB болон Oracle протоколын дэмжлэгийг тэлнэ.
+jjWo-jDjtP8gkmZKeHOK_w Энэ нь хэд хэдэн өгөгдлийн санг нэг процесс руу энгийнээр хийх биш, харин доод түвшний салгаарчилсан загвараас үүдэлтэй:
+J-vi1jivE9QjcCOoQRIO5Q Протокол болон хадгалалтын гүйцэтгэлийг салгаарчилсан:
+VKIdmXpB72nxvMdq8RpFVQ Объектын хадгалалт, тархмал транзакцийн түлхүүр-хүртээмж, индекс, бүтэн текст хайлт, мөн ерөнхий SQL хайлтын төлөвлөгөө болон гүйцэтгэгч бүгд тодорхой өгөгдлийн сангийн wire протоколаас салгаарчилсан.
+OUwKBxAlueoiKbPF3-xAHw Шинэ өгөгдлийн сангийн протокол холбохдоо зөвхөн холбогдох сүлжээний протокол болон синтаксисын салбарын тохируулгыг хэрэгжүүлээд, баталгаажсан хадгалалт болон гүйцэтгэлийн цөмийг шууд ашиглах боломжтой.
+sklc-bwBI8qHvVuzzgSy6w Нэгдмэл олон түрээслэгчийн болон түлхүүрийн огторгуйн тусгаарлалт:
+sRhKGg5ftQi3zLRS3pvWug Сүлжээний сонсголт, байгууллагын тусгаарлалт, эрхийн шалгалт болон бодит цагийн хэрэглээний тооллого анхнаас л движкийн төрлөөр абстракцчилсан бөгөөд өөр өөр протокол өгөгдлөө тус тусын түлхүүрийн огторгуйн урд нэрээр хадгалж, бие биедээ саад учруулахгүй.
+tTMMW927ldITkM3nao4Bag Ирээдүйд олон төрлийн өгөгдлийн сангийн протокол идэвхжүүлэхэд ч ижил хадгалалтын кластер болон ашиглалт, засварын системийг л хадгалж хангах шаардлагатай бөгөөд өгөгдлийн сан бүр тус тусад нь тусгайлан байршуулж, нөөцлөх шаардлагагүй.
+-HMaVpe48ryYJj-2UgS1kA # Дараагийн алхам
+Kiy6brS5QnZqx6PgP-2c7A [Функцын ажиллагааны үе болон тэлбэрийн үйлчилгээ](./runtime.md): Нэг процесс доторх сервергүй функц, хугацаатай даалгавар болон вэбсайтын арын дэд бүтцийн талаар мэдэж авна уу.
+ACZ0rpqMhuM3sDsKbXvIVQ [PostgreSQL-ийг идэвхжүүлэх ба эрх](../pg/provision.md): Байгууллага, өгөгдлийн сан, роль үүсгэж, дотоод тэлбэрүүдийг идэвхжүүлнэ.
+Y8vNRW4VKWigmRR0Qmk6Gw [Холболт болон өдөр тутмын хэрэглээ](../pg/usage.md): `psql`, хэлний драйвер, векторын хайлт, хугацаатай даалгавар болон төлбөрийн мэдээллийг ашиглах.
+vZU4WXId8oVTGXNkScixGw [Онлайн кластер](../deploy/cluster.md): Гурван зангилаатай өндөр найдвартай эсвэл хадгалалт-гүйдэл тусгаарлагдсан кластер байршуулах.
+@README.md/sr/93NSmuoNM-bhGIWCUmGJbg
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Кликните и пробите AnyDB дистрибутивну базу података" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ У ери вештачке интелигенције, главни корисници база података прелазе са људских бића на агента.
+taQ3AzsnCiWmJCocXqV06A Један разговор, један задатак, једно генерисање апликације – база података се креира било где и било када и непрекидно расте.
+oH_OkWKbmp208v1FLTscyg Овај нови модел безграничних база података директно руши традиционалну архитектуру база података:
+QDI5rwsoQAzYS5g-jjWK9w Неиздржива огромна количина микро-база података:
+M-JG9I6JrGHdo8WYKZ1M8w Традиционалне базе података по инстанци додељују процесе, заједничку меморију и базен веза; чак и празан инстанс заузима значајну количину меморије.
+qpKbqgiXRXpEi-ZBpw9H5g Suочени s neograničenim brojem mikrobaza koje se mogu u svakom trenutku kreirati, a zatim dugo ostati neaktivne, hardverski resursi su
+dDkOdUjsMqrGEw2e4mrIoQ Комплексност операције је висока:
+X6IUlHQJSWEu4rCeXN4enQ Како се трошкови развоја стално смањују, „једном реченицом направити сајт“ постаје норма.
+gZ8OqJ22WKhwBsORdvnB7g Подешавање средине за агента и конфигуришење кључева постаје нови оперативни трошак.
+8mbt42ooWxWM0z-s6SjzNg Базе података, објектно складиште, домени, сертификати, пошта и закажани задаци, и тако даље и даље.
+mgwEB-i60zHz1XmO0oj_xQ Више независних услуга које раде свака сама за себе, а трошак одржавања је висок.
+lktzlZhkp5MIJ0crXP4Bkg Ограничена скалирабилност:
+KoarZrpNzRkf_LWd0dk1Aw Решења попут [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) изграђена су на SQLite-у и објектном складишту; иако су лака за почетак, максималан капацитет једне базе износи само 10 GB, а уписи су ограничени једном тачком и серијским протоком.
+c6IAxCc9hTJYJWKePVXa4g Чим апликација створена на лету доживи експлозиван раст саобраћаја и података, брзо се упира у архитектурски plafon капацитета и пропусне способности.
+LceGlNBX52xYouGo46s79w Ново доба захтева нову архитектуру.
+gNNfL4lh-pEm6MhemlcO7Q AnyDB je stvoren upravo za to – izgrađen od nule na Rustu, kao svestrani temelj prilagođen dobu veštačke inteligencije koji podržava neograničen broj baza podataka.
+t-SswxowhIRmVl3SNG-A5g AnyDB = објектно складиште + база података + безсерверски рантим за функције + закажани задаци + мејл сервер + аутоматско издавање сертификата + DNS резолуција + …
+NSyzpLMs7Ih4qy57wzIgTg # Предности архитектуре
+vxxLUgs0V3FB2ceA6axTOw # Podrška za neograničen broj baza podataka i tabela
+m3osd_ju4VLEzBxx0ha5mw Kod konvencionalnih baza podataka svaka nova baza ili tabela zahteva kreiranje novog direktorijuma i više fizičkih datoteka u sistemu datoteka, kopiranje sistemskih direktorijuma, zauzimanje nekoliko MB disk prostora uz značajan utrošak memorije i ručica datoteka – pri desetinama hiljada objekata čvor postaje nestabilan.
+KLJf1nVTyO9dTs_kYNnVMA U AnyDB-u svaka organizacija, baza podataka i tabela predstavljaju samo lak numerički prefiks u ujednačenom prostoru ključeva – ne kreiraju se fizičke datoteke niti se dodeljuju nezavisni procesi ili fiksni memorijski pool.
+WyR4UW5gHf1YQB0KbjoWTQ Kreiranje prazne organizacije ili prazne baze podataka dodaje na disku samo oko 1 KB metapodataka; prazna tabela dodaje samo nekoliko stotina bajtova metapodataka.
+79lTW1r2neASh39LySm8XQ Podaci i metapodaci se učitavaju po potrebi i automatski izbacuju u neaktivnom stanju: čak i ako u klasteru leže stotine hiljada baza i tabela koje su agenti kreirali i dugo nisu aktivni, trošak memorije bez zahteva je blizu nule, a po dolasku zahteva odgovor je trenutni.
+31cW9T8WejEOTf5KtHUq1A # Једна основа покрива цео стек и смањује трошкове одржавања
+lBSqXyUyWUUXbqbSjDotJg Jedna slika (image) sadrži sve kapacitete potrebne za kompletan backend veb sajt – aktiviraju se po potrebi:
+d0v184UE_RMb8wdgPnPnZQ Distribuirana relacionalna baza podataka (kompatibilna sa PostgreSQL, ugrađena vektorska i punotekstualna pretraga)
+jdbH_7wTkBd8cpY1r8SeqQ Objektno skladište kompatibilno sa S3
+ezFsa5m1Wi9PA_sA2n-pZA Serverless okruženje za izvršavanje funkcija
+2knNN6U8UFXwZk65GOIHIw Distribuirani planirani zadaci
+l7z8XMdjX7Gs-OY9peRSVA Server za elektronsku poštu
+FE6dF85kE5p32R46ek9O7A Automatizovano izdavanje sertifikata
+hItM7hlf-aUDcf4xniL0kg Autoritativno rešavanje domena (DNS)
+0UIkWw8G_WOApmJ9N1eXpQ Више није потребно више пута конфигурисати кључеве између десетина спољних облачних сервиса; за једну организацију могу се јединствено додељивати овлашћења, ограничаваати квоте и једним кликом повлачити ресурсе.
+kLAppohbynO8BUR43a5_LA Sprezanjem serverless okruženja za funkcije, engine-a baze podataka i objektnog skladišta u istom procesu direktno se eliminišu troškovi međusluge komuniciranja, što donosi značajno poboljšanje performansi:
+2LPwTJWuAacaZ3qDw-oKFA Eliminacija višestrukih mrežnih skokova i troškova gateway-a:
+jnER_EIXU-LUCm-RM75cnA U tradicionalnim cloud arhitekturama, kada funkcija pristupa bazi podataka, podrazumeva se mrežni saobraćaj, TLS pregovaranje i posrednik poola veza (u istom centru podataka obično 1–5 ms, preko regija ili HTTP gateway-a često 10–30 ms); čitanje/pisanje objektnog skladišta iz funkcije ili baze podataka dodatno zahteva HTTPS, potpisanu autentikaciju i forwardovanje preko gateway-a (pojedinačno 10–50 ms, dugi rep često 50–150 ms).
+wnv10BOD4WTVYUN7vl2RCw Poslovna transakcija koja sadrži nekoliko pristupa bazi i jedan ili dva čitanja/pisanja datoteka troši samim mrežnim RTT-om između servisa nekoliko do stotinjak milisekundi.
+k-2EsAu-dvd1nhSXzB_ZfA Direktna veza unutar procesa, znatno ubrzanje od kraja do kraja:
+3_hF3Tu22Qhl4b_OZDPbwg AnyDB ugrađuje `workerd` runtime za funkcije, engine baze podataka i objektno skladište u isti proces i deli isti `hio` event loop; pristup bazi, skladištu i triggerima na istom čvoru ide direktno kroz kanal unutar procesa – nula HTTP, nula dodatno šifrovano pregovaranje, nula forwardovanje preko spoljnog gateway-a.
+F2-FTE72FM1JRGbYEOVfng Pojedinačni pristup bazi i čitanje/pisanje objekata na istom čvoru spušta se na nivo 0,1–0,5 ms (međučvorni pristup preko internog QUIC-a unutar klastera takođe samo 0,5–2 ms).
+P_qkCSDVay8PwSck0havfw U poređenju sa tradicionalnom arhitekturom više servisa, latencija pojedinačne komunikacije sa skladištem i bazom može se smanjiti 10–50 puta; za tipične interfejse i zadatke agenata koji u jednoj transakciji sadrže nizove pristupa bazi, čitanje/pisanje datoteka i aktiviranje kallbackova, end-to-end brzina odziva obično raste 5–20 puta, a dugi rep latencije pod visokom konkurencijom značajno se sužava.
+VtELTQ8qEuKopDX6kW4v8A # Значајно смањење трошкова складиштења
+LFSRNrw7QBPTiA--1kZJRg Objektno skladište: kod korekcije grešaka i višeslojna transparentna kompresija
+b0riutchxAv2az0DRGNh3w U odnosu na tradicionalne tri replike koje zauzimaju 3× disk prostor, kod korekcije grešaka traži samo 1,5× (mali klasteri `2+1`, `4+2`) ili čak 1,25× (veliki klasteri `8+2`, `16+4`) – sam načinom redundancije štedi se 50% do 58% i više prostora.
+iFxR1n9oTexk9I9gFoYXeQ Dodatno, višeslojna transparentna kompresija čistim Rustom (`mzstd` i LZ4) za log datoteke, JSON i tekstualne objekte obično štedi još 50%–75% (već komprimovani audio, video i slike automatski se preskaču, bez potrošnje računskih resursa).
+5jAaBVzvkzVJGcVjd6igoQ Relacionalna baza podataka: značajno sniženje troškova u odnosu na tradicionalne tri replike PostgreSQL-a
+v0iuwonRm6BeI06KLeHF1g Tradicionalno visoko dostupno PostgreSQL okruženje obično koristi postavu jedan primary i dva replica (tri replike); podaci tabela, indeksi i logovi čuvaju se u trostruko kopijama.
+qHGYR5J4yQo8SJJl_5BmSQ Takođe, PostgreSQL po osobi aktivira kompresiju pojedinačnih vrednosti (TOAST, korišćenjem `pglz` ili `lz4`) samo za polja koja prelaze 2 KB; uobičajene poslovne tabele sa velikim brojem malih redova, kratkim tekstom i stranicama indeksa ostaju uglavnom nekomprimirane.
+shi81ofb_AKQMy5dVqqi_Q AnyDB tabele i indekse tretira kao cele podatkovne blokove i vrši višeslojnu kompresiju (topli sloj – LZ4, mladi i hladni sloj – `mzstd` sa boljim odnosom kompresije i podrškom za shared dictionary), zatim ih upisuje na disk pomoću korekcije grešaka (1,5× ili 1,25×), a pozadinski proces zahteva samo jedno spajanje (compaction).
+cjtoTs4fHH1kKh1mIpk2og Kombinovani efekat kompresije i korekcije grešaka: čak i kad poslovanje prevagira velikim tekstovima (gde PostgreSQL već aktivira TOAST kompresiju), ukupan disk zauzeće obično iznosi jednu trećinu do jednu petinu u odnosu na tradicionalne tri replike; kad su pretežno mali redovi i više indeksa, zauzeće može pasti na jednu petinu do jednu desetinu.
+tsKFImhZ3pc76TWdpZUxiA # Прелазак преко граница једне базе и глатко хоризонтално проширење
+zrIDrhl153tonklyblTk7w Почетак је изузетно лак, а раст не захтева пресељавање:
+1WpQBAywIVNiDQ9HM1kkYw AnyDB na najnižem nivou prirodno zasniva skladištenje na distribuiranim shardovima.
+RYunxFALF2E-ewCzuCe2Kw Микробазе које се лако креирају аутоматски се проширују преко фрагмената и чворова када промет нагло порасте, без заустављања ради дељења или преласка између погонских система.
+JC09HrwRvgeXUMVsVeQ6ww Stateless sloj za izračunavanje:
+oYZKBBkWqTJcCskW2_6Pag Svi perzistentni podaci se skladište u sloju objektnog skladišta; na čvoru za izračunavanje lokalno postoji samo keš za ubrzanje koji se u bilo koji trenutak može odbaciti.
+BqfmNA37hhA6xzOGZ-Ru9g Čvorovi za izračunavanje mogu se skalirati prema saobraćaju u bilo kom trenutku; čak i kod neočekivanog pada nije potrebno spašavati lokalni disk – po isteku lizencije (podrazumevano 15 s, podesivo) drugi čvor automatski preuzima, a commitovane transakcije ostaju netaknute.
+jlOOL5CoGkpczBhj7Pr4aA Podržava vruće skaliranje:
+KFS3GVaHEtTkAWqaZ-sKpw Čvorovi za skladištenje i poolovi tokom celog procesa podržavaju ekstenziju bez stanka – bez gašenja, preseljenja podataka ili izgradnje starih podataka.
+f-0bcghyvVf9VhPpOG6JcQ Na primer, na početku se sa 3 mašine napravi `2+1` pool skladištenja; kako podaci rastu, dodaju se nove mašine i može se direktno montirati novi pool sa štedljivijim omjerom `8+2` – podizanjem težine novog poola, novi podaci automatski teku tamo.
+66lqV8IhERULO-pp_8cM-w Kada treba povući staru mašinu, težina starog poola se spusti na 0; pozadinski proces automatski (sa ograničenom brzinom) preseljava stare podatke u novi pool, dajući prioritet online čitanju/pisanju – kada se prazno, stari pool se može bezbedno povući.
+7f7niPRlcVwobcC5fQZ8Ag Одвођење позадинског спајања од упита у реалном времену:
+zpTqkURaNRX3VunWU113DQ Intenzivne disk operacije poput spajanja podataka i oporavka otpada mogu se odvojiti na jeftinije mašine i pokretati asinhrono, bez oduzimanja računskih resursa i disk bandwidth-a od online upita, čime se osigurava stabilnost latencije pod visokom konkurencijom.
+LrIMtjqqpeNTj4SfI6gwGg # Samorazvijen runtime na najnižem nivou i hibernacija veza
+rNKDCp3-HlD8ojsWMR38oQ Samorazvijen asinhroni runtime i mrežna biblioteka:
+fm8pOs_C9oXryfo7G6Hxug Osnovano na samorazvijenoj [hio](https://atomgit.com/anydb/hio), koja obuhvata asinhrono raspoređivanje, I/O datoteka, kao i TCP, UDP, TLS, HTTP i QUIC mrežni stek; na Linuxu podrazumevano koristi `io_uring` i automatski je kompatibilno sa `epoll`.
+OHrLv6ZnOMI18dPylp31yw Arhitektura jednog thread-a po jezgru: radni threadovi su jedan-na-jedan vezani za CPU jezgre, svako jezgro ima isključiv event loop i memorijski pool, čime se eliminišu mehanizmi zaključavanja i prekid konteksta na vrućim putanjama.
+maQ6SrenftGTOPvlfqlApg У поређењу на 11 стварних машина различитих платформи и у 103 сценарија бенчмарка, просечно је убрзан ×1.4 у односу на водеће Rust асинхроне рунтајмове.
+IpPHjDdv6htGU_3JOuLZhA Велики број неактивних веза готово да не заузима меморију:
+egLACMwNu9PTW651iXtWDw Merenjem na Linuxu, 20.000 idle TCP veza zauzima samo 311,2 KiB heap memorije, što iznosi 15 bajtova po vezi.
+g_-ZQjPN6TVwHXkKxhVlFQ Kada veza uđe u idle stanje, sistem oslobađa read/write keševe i izvršni kontekst, ostavljajući samo veoma mali marker za poslušanje porta – bez daljeg trošenja memorije.
+XeWhsG0dx9ZzD809btlEwg Dugo neaktivne veze imaju sesiono stanje koje se dodatno konsoliduje i pakuje; oslobođena fizička memorija se redovno uredi i vrati operativnom sistemu.
+TgBX5pCyLnuSQ-_xTa3_uA Čim klijent pošalje novi zahtev, sistem trenutno budi i restaurira stanje – posao to ne primećuje.
+brWGjfRn0ewi874sZItaXw # Brzo probajte
+FYldAx9_dkHjeBpHOrWR6w Komandom sa Dockerom pokrenite jednočvorni instance sa perzistentnim volumenom (zamenite lozinku svojom):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+kKeIojGdDXvbwCOCHDpsaA Za lokalni razvoj, proveru zdravlja i Compose orkestraciju pogledajte [dev okruženje](./deploy/dev.md); za instalaciju binarnog na goleskom hardveru i visokodostupni klaster pogledajte [production klaster](./deploy/cluster.md).
+K0ocs24FuqxhAVx_tzzMWQ `ANYDB_POSTGRESQL_PASSWORD` користи се искључиво за подешавање подразумеване PostgreSQL лозинке; ако желите и да иницијализујете приступне кључеве за S3 објектну складишну меморију, погледајте [Иницијализација и управљање поверљивим подацима](./deploy/init.md).
+2qDWSDrr57HLB1a8G_uJEg # Навигација кроз документацију
+MVSzP0NYdZVTsxMSbTPmLA [Преглед архитектуре](./arch/overview.md): позиционирање слојева целог стека, управљање више корисника и механизми интеграције свих слојева у оквиру истог процеса.
+vKJZWafCQa-QVdiHIvnq3g [Слој објектне складишне меморије](./arch/storage.md): компатибилност са S3 протоколом, код елиминације грешака, вишеслојна компресија, топло проширење, консензусно рутовање и директно писање на сирове дискове.
+xzrLKbUMOV-Gqxab9Ok72w [Слој релационе базе података](./arch/db.md): компатибилност са PostgreSQL-ом, кључ-вредносни механизам за објектно засновано складиштење, двостепени кеш, рачунање без стања и дистрибуиране трансакције.
+SsdUoGqVG-qpjGXwFZCJAw [Радно окружење за функције и проширене услуге](./arch/runtime.md): уграђено радно окружење за функције `workerd`, дистрибуиране временски планиране задатке, електронску пошту, сертификате и разрешавање домена.
+57n8E9wwA9tsBYRGC7kMUQ [Развојно окружење](./deploy/dev.md): брзо покретање на једном чвору помоћу Docker-а, провера перзистенције, управљање више организација и оркестрација помоћу Compose-а.
+Yiki61EFtX-eSyFOkYt7rg [Кластер у производном окружењу](./deploy/cluster.md): инсталациони пакет у Linux бинарном формату и деплојмент помоћу systemd-а, висока расположивост на три чвора и кластер са одвојеним складиштењем и рачунањем.
+BBvFQ4PL-59P0yz_w6vSFQ [Иницијализација и управљање поверљивим подацима](./deploy/init.md): лозинка за један чвор, иницијализација свих механизама (PostgreSQL и S3 кључеви) и опоравак администратора са коренским правима.
+npVC9dfa65E_zeDNanePjw [Подела улога и токени контролне површине](./deploy/control.md): подела улога између базе података и HTTP интерфејса, као и јединствени модел токена.
+PXawqn7VwJTnhhUJBzb0AQ [Активација PostgreSQL-а и доделу права](./pg/provision.md): управљање више организација и више база података, доделу права улогама и уграђена проширења.
+CrHB59DzkYcjh46BATY1DQ [Активација и деплојмент објектне складишне меморије](./storage/provision.md): пулови за складиштење, приступни кључеви, приступ клијената и проширење уживо.
+xorouzE75EEK7QX33ctuIA [Активација и деплојмент радног окружења за функције](./fn/provision.md): објављивање функција, позиви тригера и везивање унутар процеса.
+bd8m8q8iR03KEiiY8JBSpw [Референца конфигурационих датотека](./deploy/config.md): потпуна упутства за датотеку `node.nt` и датотеке `.nt` за сваку од могућих улога, као и за променљиве окружења.
+5P8wm1vf_xC95ClBcyrwdg [Разрешавање домена](./dns/provision.md): ауторитативне зоне и записи, као и динамичко генерисање записа за електронску пошту.
+YPC7rb7-PLnnMb3weGRUDA [Аутоматизација сертификата](./cert/provision.md): аутоматско издавање и обнављање преко ACME-а, топло учитавање и пошиљање на више крајева.
+fzLcrdtuLKk7yYqew13qzw [Услуга електронске поште](./mail/provision.md): активација домена за електронску пошту, DKIM, рутовање и прослеђивање, као и налози за слање порука.
+NFo5S4KP58yWp4-yBVrgdw # Изградња из изворног кода
+-kqpKpXMiwmFRagA-kZvkg Ако желите да смањите обим бинарне датотеке у складу са улогом или да учествујете у развоју језгра, можете директно да клонирајте отворени репозиторијум `anydb` и направите изградњу (унапред инсталирајте Rust алатни ланац и [Bun](https://bun.sh)):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+NzodZ5tufn5qkXr5IFDMKQ git clone https://atomgit.com/anydb/anydb.git
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+gntFKl6U4lYKrjeYzwCb6A # Преузмите закључану верзију независног workerd-а (потребна за разрешавање зависности радног простора апликације)
+Iu2UAjgycHKUTNedffwafA ./sync.js
+BnvoXf4dd6tOCCdj6K7XTQ # Направите изградњу сервера (anydbd) и командно-редног алата (anydb)
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+6SFLOYrPV8fTetaoQkdWoQ Подразумевана изградња већ укључује PostgreSQL, S3, складиштење објеката, дистрибуирани кључ-вредностни систем, консензус, заказане задатке, разрешавање домена и могућности слања е-поште, па није потребно инсталирати Bazel. Ако желите да уградите и време извршавања функција без сервера (`workerd`), инсталирајте Bazel, а затим омогућите функцију `worker_workerd`.
+Uu622q83wAsfj2havvix-w Пример независне изградње комбиновањем улога:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # Изградите само складишни основни слој (објекте, кључ-вредност, консензус и компактификацију)
+hWDEwaWsZ29x1ed7QLw18g cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # Изградите само PostgreSQL и S3 гејтвеј
+n5Syt_wDG-eXYftDx6bNCg cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+nD3cEi8yW0CgTedfe2z-rw Ако желите да учествујете у развоју и покренете пакет тестова, извршите `./init.sh` да инсталирате заједничке развојне скрипте, а затим покрените `./test.sh`; пре изградње можете користити и `./sync.js --dry-run` за претходну проверу директоријума радног простора. Више информација о провери радног простора, тестирању по модулима и ванмрежној изградњи наћи ћете у [Изградњи и тестирању у једном репозиторијуму](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
+OuctlOVSMa_6mbQfUBCIQw # Повезани репозиторијуми и додатна литература
+imIK1z8X2k4Cx3JuLCp7Rg [Званични имиџи на Docker Hub-у](https://hub.docker.com/r/anydb/anydb): унапред припремљени имиџи за Linux AMD64 и ARM64 архитектуру.
+KFGnndlDl_9pY1qw037jgQ [Оркестрација контејнера и развојно окружење једним кликом](https://github.com/anydb-run/docker): оркестрација развоја на једном чвору и са две базе, поредно окружење са изворним PostgreSQL-ом и веб-конзола.
+pSXzT2j04eUeZ3vIUuFv6g [Скуп тестова компатибилности](https://atomgit.com/anydb/compat): крај-до-крај верификација компатибилности у односу на стварне драјвере и апликације отвореног кода.
+v8-FM91es_uqaD-G7kn2IA [Радни простор за мерење перформанси](https://atomgit.com/anydb/bench): референтни тестови са мешовитим оптерећењима YCSB, TPC-H и објектног складишта.
