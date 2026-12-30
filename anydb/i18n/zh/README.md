@@ -745,24 +745,32 @@ curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/wit
 
 ## 从源码构建
 
-如需按角色裁剪二进制体积或参与内核开发，可在主仓库根目录初始化并编译：
+如需按角色裁剪二进制体积或参与内核开发，可直接克隆开源仓库 `anydb` 构建（提前安装 Rust 工具链与 [Bun](https://bun.sh)）：
 
 ```sh
-./init.sh
+git clone https://atomgit.com/anydb/anydb.git
+cd anydb
+
+# 拉取锁定版本的独立 workerd（解析应用工作区依赖所需）
+./sync.js
+
+# 构建服务端（anydbd）与命令行工具（anydb）
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
+
+默认构建已包含 PostgreSQL、S3、对象存储、分布式键值、共识、定时任务、域名解析与邮件能力，无需安装 Bazel。如需将无服务器函数运行时（`workerd`）一并编入，安装 Bazel 后开启 `worker_workerd` 特性即可。
 
 按角色组合独立构建示例：
 
 ```sh
 # 仅构建存储底座（对象、键值、共识与压实）
-cargo build --manifest-path app/Cargo.toml --no-default-features --features role-storage -p anydb_srv
+cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
 
 # 仅构建 PostgreSQL 与 S3 网关
-cargo build --manifest-path app/Cargo.toml --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
+cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
 ```
 
-单仓工作区校验、按模块运行测试与离线构建说明，见 [单仓构建与测试](https://atomgit.com/anydb/anydb/blob/main/BUILD.md)。
+如需参与开发并运行测试套件，执行 `./init.sh` 安装共享开发脚本后再运行 `./test.sh`；构建前也可用 `./sync.js --dry-run` 预检工作区目录。更多工作区校验、按模块测试与离线构建说明，见 [单仓构建与测试](https://atomgit.com/anydb/anydb/blob/main/BUILD.md)。
 
 ## 相关仓库与延伸阅读
 
