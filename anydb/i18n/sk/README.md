@@ -21,7 +21,7 @@ Tento nový model nekonečných databáz priamo preráža architektúru tradičn
 
   Tradičné databázy priraďujú procesy, zdieľanú pamäť a pooly pripojení podľa inštancií – aj bežiaci naprázdno zabierajú veľa pamäte.
 
-  Vzhľadom na nekonečné mikróbázy, ktoré sa kedykoľvek dajú vytvoriť a dlhodovo zostávajú v spánku, je hardvér preťažený – siahame po ňom len málo.
+  Vzhľadom na nespočetné mikrodatabázy, ktoré sa vytvárajú kedykoľvek a dlhodobo spia, zostáva hardvér bezmocný a môže len obdivovať rozmer výzvy.
 
 - Vysoká zložitosť prevádzky:
 
@@ -41,119 +41,120 @@ Tento nový model nekonečných databáz priamo preráža architektúru tradičn
 
 Nová éra vyžaduje novú architektúru.
 
-AnyDB bol stvorený práve pre tento účel: postavený od základov v jazyku Rust, kompletný celoštackový základ navrhnutý špeciálne pre éru umelej inteligencie, schopný podporovať nekonečné databázy.
+AnyDB vzniklo práve na tento účel. Je postavené od nuly v jazyku Rust a ako celokomplexná základňa pre neobmedzené databázy bolo navrhnuté špeciálne pre éru umelej inteligencie.
 
 AnyDB = objektové úložisko + databáza + serverless runtime pre funkcie + plánované úlohy + e-mailový server + automatizované vyžiadanie certifikátov + riešenie domén + …
 
 ## Výhody architektúry
 
-### Podpora nekonečných databáz a nekonečného počtu tabuliek
+### Podpora neobmedzeného počtu databáz a tabuliek
 
-Tradičné databázy pri každom vytvorení databázy či tabuľky musia v súborovom systéme založiť nový adresár a viacero fyzických súborov, skopírovať systémové adresáre, čím obsadzujú niekoľko MB disku, značné množstvo pamäte a súborových handle; pri desaťtisícoch tabuliek uvalia uzel doslova do kolapsu.
+Každé vytvorenie databázy alebo tabuľky v tradičnom databázovom systéme si vyžaduje založiť nový adresár a viacero fyzických súborov v súborovom systéme, skopírovať systémové adresáre, čím sa zaberá niekoľko MB disku, nemalé množstvo pamäte a súborových deskriptorov. Pri desiatkach tisíc takýchto objektov by bol uzel zahliadnutý.
 
-V AnyDB je každá organizácia, databáza aj tabuľka len ľahký číslovaný prefix v jednotnom kľúčovom priestore – nevytvárajú sa fyzické súbory, nedefinujú sa samostatné procesy ani fixné pamätové siete.
+V AnyDB predstavuje každá organizácia, databáza aj tabuľka iba ľahkú číselnú predponu v jednotnom kľúčovom priestore. Nevytvárajú sa žiadne fyzické súbory ani nepridelujú samostatné procesy či pevne stanovené pamäťové pooly.
 
-Nová prázdna organizácia alebo prázdna databáza pridá na disk len cca 1 kB metadát; nová prázdna tabuľka len niekoľko stoviek bajtov metadát.
+Vytvorenie prázdnej organizácie alebo prázdnej databázy zvýši využitie disku len o približne 1 KB metadát; vytvorenie prázdnej tabuľky o niekoľko stoviek bajtov metadát.
 
-Dáta aj metadáta sa načítavajú na požiadanie a v nečinnosti sa automaticky vyhadzujú: aj keď v klaстере leží niekoľko miliónov databáz a tabuliek vytvorených agentmi, ktoré dlhodovo zostávajú v spánku, pamäťová záťaž pri absencii požiadaviek je takmer nulová a po príchode požiadavky sa systém okamžite odozve.
+Dáta aj metadáta sa načítavajú podľa potreby a pri nečinnosti sa automaticky odstraňujú. Aj keď by sa v klasteri nachádzali milióny databáz a tabuliek vytvorených inteligentnými agentmi, ktoré dlhodobo spia, pri absencii požiadaviek je spotreba pamäte takmer nulová a po príchode požiadavky sa okamžite reaguje.
 
 ### Jeden základ pokrýva celý technologický stack a znižuje náklady na prevádzku
 
-Jedinečný image zoskupuje všetky schopnosti potrebné pre kompletný webový back-end – aktivujte ich podľa potreby:
+Jedna obrazová inštancia pokrýva všetky schopnosti potrebné pre backend celého webu; stačí ich aktivovať podľa potreby:
 
-- Distribuovaná relačná databáza (kompatibilná s PostgreSQL, so zabudovaným vektorovým a fulltextovým vyhľadávaním)
-- Objektové úložisko kompatibilné s S3
-- Serverless runtime pre funkcie
+- Distribuovaná relačná databáza (kompatibilná s PostgreSQL, so zabudovanou podporou vektorov a fulltextového vyhľadávania)
+- Čítanie a zápis do kľúč-hodnotového úložiska Valkey, Lua skripty a čitateľné repliky (aktivujú sa podľa potreby)
+- Úložisko objektov kompatibilné so S3
+- Bezserverový runtime funkcií
 - Distribuované plánované úlohy
-- E-mailový server
-- Automatizovaná žiadosť o certifikáty
-- Autoritatívne riešenie domén (DNS)
+- Poštový server
+- Automatizované vybavovanie certifikátov
+- Autoritatívne riešenie DNS
 
 Už nie je potrebné opakovane nastavovať kľúče medzi desiatkami externých cloudových služieb. Pre každú organizáciu možno jednotne prideľovať oprávnenia, nastavovať limity a všetko jedným kliknutím odvolať.
 
-Integráciou serverless runtime, databázového engine a objektového úložiska do jedného procesu sa priamo eliminuje medzizlužobná komunikácia a dosahuje sa významný prírastok výkonu:
+Spojenie bezserverového runtime funkcií, databázového engina a objektového úložiska do jediného procesu úplne odstraňuje náklady na medzislužbovú komunikáciu a prináša citeľné zvýšenie výkonu:
 
-- Úspora viacerych sietových skokov a bránisk:
+- Odpadnú náklady na viaceré sieťové skoky a brány:
 
-  V tradičných cloudových architektúrach musí funkcia na prístup k databáze prechádzať sieťou, TLS handshake a proxy poolom spojení (v rámci jedného DC typicky 1 – 5 ms, medzi zónami alebo cez HTTP bránisko často 10 – 30 ms); čítanie a zápis do cloudového objektového úložiska zo strany funkcie alebo databázy navyše prechádza HTTPS, signovaným overovaním a forwardovaním cez bránisko (jednotlivé operácie 10 – 50 ms, v dlhom chvoste často 50 – 150 ms).
+  V tradičnej cloudovej architektúre musí funkcia pri prístupe do databázy prejsť sieťou, absolvovať TLS handshake a prejsť cez proxy konekčného poolu (v rovnakom dátovom centre zvyčajne 1 až 5 ms, medzi regiónmi alebo cez HTTP bránu často 10 až 30 ms). Pri čítaní alebo zápise funkciou či databázou do cloudového objektového úložiska navyše prebieha HTTPS, podpisové overenie a preposlanie cez bránu (jeden cyklus 10 až 50 ms, dlhý chvost často 50 až 150 ms).
 
-  Jednotlivá obchodná požiadavka, ktorá zahŕňa niekoľko databázových dotazov a jedno až dve operácie so súbormi, stratí len na sietových retných cestách medzi službami desiatky až stovky milisekúnd.
+  Ak jedna obchodná požiadavka obsahuje len niekoľko prístupov do databázy a jedno až dve operácie so súbormi, samotné cesty medzi službami môžu spotrebovať desiatky až stovky milisekúnd.
 
-- Priamy prístup v procese – výrazné zrýchlenie end-to-end:
+- Priame spoje v rámci procesu výrazne zrýchľujú celý prenos:
 
-  AnyDB integruje zabudovaný `workerd` runtime pre funkcie, databázový engine a objektové úložisko do toho istého procesu a zdieľa jednotný `hio` event loop. Prístup funkcie k databáze, objektovému úložisku a udalostným triggerom v danom uzle prebieha priamo v procese – nula HTTP, nula ďalších šifrovaných handshake, nula externého brániskového forwardovania.
+  AnyDB integruje zabudovaný runtime funkcií `workerd`, databázový engin a objektové úložisko do jediného procesu, pričom všetky zdieľajú rovnaký eventový cyklus `hio`. Funkcie pristupujúce k databáze, objektovému úložisku a spúšťačom udalostí na rovnakom uzle používajú priamo vnútroprocesové kanály – bez HTTP, bez dodatočného šifrovacieho handshake a bez preposielania cez externú bránu.
 
-  V rámci jedného uzla klesne jednorazový dotaz do databázy aj čítanie/zápis objektov na úroveň 0,1 – 0,5 ms (medziuzel v klaстере cez internú sieť QUIC 0,5 – 2 ms).
+  Jednotlivé prístupy do databázy a objektového úložiska na rovnakom uzle klesnú na úroveň 0,1 až 0,5 ms (medziuzlové priame spojenie QUIC cez internú sieť v klasteri sú len 0,5 až 2 ms).
 
-  V porovnaní s tradičnou architektúrou skladanou z viacerých služieb sa latencia jednotlivých komunikácií s úložiskom a databázou zníži o 10- až 50-násobok; pri typických rozhraniach a agentických úlohách, kde jedna požiadavka zahŕňa viaceré databázové dotazy, čítanie/zápis súborov a vyvolanie callbackov, sa end-to-end rýchlosť odozvy zvyčajne zvýši o 5- až 20-násobok a aj dlhý chvost latencie pri vysokom konkurencii sa výrazne zúži.
+  V porovnaní s tradičnou architektúrou zostavenou z viacerých služieb možno latenciu jednej komunikácie s úložiskom alebo databázou znížiť 10- až 50-násobne. Pri bežných rozhraniach a úlohách inteligentných agentov, ktoré v rámci jednej požiadavky postupne čítajú databázu, pracujú so súbormi a spúšťajú spätné volania, sa end-to-end rýchlosť odozvy zvyčajne zvýši 5- až 20-násobne a dlhý chvost latencie pri vysokej konkurencii sa výrazne zúži.
 
 ### Výrazné zníženie nákladov na úložisko
 
-- Objektové úložisko: korekčné kódovanie a vrstvená priehľadná kompresia
+- Objektové úložisko: erózny kód a vrstvená transparentná kompresia
 
-  V porovnaní s tradičnými tromi kópiami, ktoré vyžadujú 3-násobný objem disku, korekčné kódovanie stačí len 1,5-násobok (malé klastry `2+1`, `4+2`) alebo 1,25-násobok (veľké klastry `8+2`, `16+4`) – samotný spôsob redundancy ušetrí 50 – 58 % a viac miesta.
+  Tradičné trojité replikovanie zaberá 3-násobok priestoru na disku, zatiaľ čo erózny kód potrebuje iba 1,5-násobok (pri malých klasteroch `2+1`, `4+2`) alebo dokonca 1,25-násobok (pri veľkých klasteroch `8+2`, `16+4`). Už samotný spôsob redundancie tak ušetrí 50 % až vyše 58 % priestoru.
 
-  Pridaním vrstvenej priehľadnej kompresie `mzstd` (čisto v Raste) a LZ4 sa pri logoch, JSON a textových objektoch typicky ušetrí ďalších 50 – 75 % (už skomprimované audio, video a obrázky sa automaticky preskočia, čím sa neplytva výpočtovým výkonom).
+  Keď sa k tomu pridá vrstvená transparentná kompresia `mzstd` a LZ4 (implementovaná úplne v Ruste), pri logoch, objektoch vo formáte JSON a textových údajoch možno zvyčajne ušetriť ďalších 50 % až 75 % (už komprimované audio, video a obrázky sa automaticky preskočia, aby sa nemárnila výpočetná kapacita).
 
-- Relačná databáza: výrazné zníženie nákladov v porovnaní s tradičným PostgreSQL s tromi kópiami
+- Relačná databáza: výrazné zníženie nákladov oproti tradičnej trojitej replike PostgreSQL
 
-  Tradične vysoko-dostupný PostgreSQL sa zvyčajne nasadzuje ako jeden primár s dvoma sekundárnymi – tri kópie; dáta tabuľok, indexy aj logy sa musia ukladať v troch kompletných kopiách.
+  Tradične nasadzovaná vysokodostupná PostgreSQL používa jednu primárnu a dve sekundárne inštancie, teda trojitú repliku, pričom údaje tabuliek, indexy aj logy sa ukladajú v troch úplných kópiách.
 
-  Okrem toho PostgreSQL vo výchozom nastavení spúšťa kompresiu jednotlivých hodnôt (TOAST, pomocou `pglz` alebo `lz4`) len pre stĺpce nad 2 kB; bežné menšie riadky, krátke texty aj indexové stránky v bežných operáciách zostávajú vo výchozom stave prakticky nekomprimované.
+  Navyše PostgreSQL predvolene spúšťa kompresiu jednotlivých hodnôt (TOAST, pomocou `pglz` alebo `lz4`) iba pri veľkých poliach väčších než 2 KB. Bežné obchodné tabuľky s množstvom malých riadkov, krátkych textov a indexových strán sa preto v zásade nekomprimujú.
 
-  AnyDB komprimuje tabuľky aj indexy ako celé dátové bloky vrstvenou stratégiou (teplá vrstva LZ4, teplej-chladsia vrstva s vyšším pomerom kompresie `mzstd` so zdieľaným slovníkom), potom ich zapisuje podľa korekčných kódov (1,5-násobok alebo 1,25-násobok) a backend spája len raz.
+  AnyDB komprimuje tabuľky a indexy ako celky po dátových blokoch pomocou vrstvenej kompresie (teplá vrstva používa LZ4, teplá a studená vrstva `mzstd` s vyšším kompresným pomerom a podporou zdieľaných slovníkov) a následne ich zapisuje na disk podľa erózneho kódu (1,5- alebo 1,25-násobok). Pozadie navyše potrebuje vykonať iba jednu zlúčeniu.
 
-  Komplexný pomer kompresie a výhoda korekčných kódov: aj keď je prevážna časť údajov dlhý text (v PostgreSQL už aktivovaná TOAST kompresia), celková disková záber bude typicky len 1/3 až 1/5 tradičných troch kópií; ak ide o bežné krátke riadky s viacerými indexmi, disková záber klesne až na 1/5 – 1/10.
+  Kombináciou kompresného pomeru a výhod erózneho kódu: aj keď prevládajú veľké textové údaje (PostgreSQL už spustila kompresiu TOAST), celkové využitie disku je zvyčajne len jedna tretina až jedna pätina priestoru tradičnej trojitej repliky. Ak prevažujú bežné malé riadky a početné indexy, môže klesnúť dokonca na jednu pätinu až jednu desatinu.
 
 ### Prekonanie limitov jednej databázy a plynulé horizontálne škálovanie
 
 - Nízka vstupná záťaž bez presunu databáz pri prudkom náraste:
 
-  AnyDB je na svojom základe prirodzene založený na distribuovanom úložisku s šikovaním (sharding).
+  Základ AnyDB je od počiatku postavený na distribuovanom fragmentovanom úložisku.
 
   Mikrodatabázy vytvorené na počkanie sa pri prudkom náraste prevádzky automaticky rozširujú naprieč fragmentmi a uzlami, bez potreby vypnutia, rozdelenia alebo migrácie medzi engine.
 
-- Stateless výpočtová vrstva:
+- Bezstavová výpočetná vrstva:
 
-  Všetky perzistentné údaje sa uskladňujú v vrstve objektového úložiska; výpočtové uzly si lokálne ponechávajú len akcelačnú cache, ktorá sa kedykoľvek dá zahodiť.
+  Všetky trvalé údaje sú uložené vo vrstve objektového úložiska; výpočetné uzly si lokálne uchovávajú iba zrýchľovaciu vyrovnávaciu pamäť, ktorú možno kedykoľvek zahodiť.
 
-  Výpočtové uzly sa môžu podľa prílivu/odtoku kedykoľvek škálovať nahor aj nadol; aj pri neočakávanom výpade nie je potrebné zachraňovať lokálny disk – po vypršaní nájmu (výchozo 15 s, konfigurovateľné) ostatné uzly automaticky preberú úlohu a žiadne commitnuté transakcie sa nestratia.
+  Počet výpočetných uzlov možno podľa prevádzky kedykoľvek zvyšovať alebo znižovať. Aj pri neočakávanom výpadku nie je potrebné zachraňovať lokálny disk: po uplynutí prenájmu (predvolene 15 s, nastaviteľné podľa potreby) ho automaticky prevezmú iné uzly a žiadne potvrdené transakcie sa nestratia.
 
-- Podpora horúceho škálovania:
+- Podpora rozširovania za chodu:
 
-  Úložiskové uzly aj úložiskové pooly podporujú online rozširovanie bez prerušenia – nie je nutné vypnúť službu, presúvať údaje ani prebudovať staré dáta.
+  Ukladacie uzly aj úložiskové pooly možno počas nepretržitej prevádzky rozširovať bez odstavenia služby, bez presúvania databáz alebo prebudovania existujúcich údajov.
 
-  Príklad: na štarte sa z 3 strojov vytvoril `2+1` úložiskový pool; keď dáta rastú a pridajú sa nové stroje, stačí ihneď pripojiť nový pool s úspornejším pomerom `8+2` a zvýšiť jeho váhu – nové údaje budú automaticky tečieť do nového poolu.
+  Napríklad na začiatku možno na 3 strojoch vytvoriť úložiskový pool `2+1`. Po pridaní nových strojov v priebehu rastu údajov možno priamo pripojiť nový pool s úspornejším pomerom `8+2` a zvýšením jeho váhy sa nové údaje automaticky presmerujú doňho.
 
-  Keď je potrebné stiahnuť staré stroje, stačí znížiť váhu starého poolu na 0; backend automaticky s obmedzenou rýchlosťou presunie staré údaje do nového poolu a pri tom uvoľní priestor pre online čítanie/zápis – po presune starý pool možno bezpečne vyradiť.
+  Keď je potrebné staré stroje vyradiť, stačí znížiť váhu starého poolu na 0. Pozadie potom automaticky spomalí presun údajov do nového poolu a uvoľní mu cestu pre bežné čítania a zápisy. Po úplnom presune možno starý pool bezpečne vyradiť.
 
 - Oddelenie pozadového zlúčenia od online dopytov:
 
-  Náročná disková kompaktácia údajov a zber nepotrebných dát sa dá odstrihnúť na nezávislé, lacnejšie stroje a spúšťať asynchrone – bez krádeže výpočtového výkonu ani diskového pásma pre online dotazy, čím sa udržiava stabilná latencia aj pri vysokom konkurencii.
+  Zlučovanie údajov a odstraňovanie nepotrebných údajov, ktoré intenzívne zaťažujú disk, možno presunúť na samostatné lacnejšie stroje a spúšťať ich asynchrónne. Tým sa neovplyvňuje výpočetná kapacita ani disková šírka pásma potrebná pre online dotazy a latencia pri vysokej konkurencii zostáva stabilná.
 
-### Vlastný základený runtime a spánok spojení
+### Vlastný základný runtime a uspávanie pripojení
 
 - Vlastný asynchrónny runtime a sieťová knižnica:
 
-  Základná vrstva je postavená na vlastnej knižnici [hio](https://atomgit.com/anydb/hio), ktorá komplečne pokrýva asynchrónne plánovanie, I/O súborov a sieťové stacky TCP, UDP, TLS, HTTP a QUIC; na Linuxe sa výchozo povoľuje `io_uring` s automatickou kompatibilitou s `epoll`.
+  Základ tvorí vlastná knižnica [hio](https://atomgit.com/anydb/hio), ktorá úplne pokrýva asynchrónne plánovanie, vstupno-výstupné operácie so súbormi a sieťové stohy TCP, UDP, TLS, HTTP a QUIC. Pod Linuxom sa predvolene používa `io_uring` a automaticky sa prispôsobuje aj `epoll`.
 
-  Architektúra s jedným vláknom na každé jadro: pracovné vlákna sú viazané 1:1 na CPU jadrá, každé jadro má exkluzívny event loop a pamäťový pool, čím sa odstráni konkurencia zámkov a prepínanie kontextu v horúcej ceste.
+  Používa sa architektúra s jedným vláknom na jedno jadro, pričom pracovné vlákna sú jednoznačne priradené k jadrám CPU. Každé jadro má vlastný eventový cyklus a pamäťový pool, čím sa na kritických cestách eliminuje pretekanie o zámky medzi jadrami aj prepínanie kontextu.
 
   V porovnaní na 11 skutočných zariadeniach s rôznymi platformami a v 103 benchmarkových scenároch dosahuje v porovnaní s bežnými asynchrónnymi runtime v Ruste priemerné zrýchlenie ×1,4.
 
 - Obrovské množstvo nečinných pripojení takmer nezaberá pamäť:
 
-  Meranie na Linuxe: 20 000 neaktívnych TCP spojení obsadí len 311,2 KiB heap pamäte – čo zodpovedá 15 bajtom na spojenie.
+  Merania na Linuxe ukazujú, že 20 000 nečinných TCP pripojení zaberá iba 311,2 KiB heapovej pamäte, čo predstavuje 15 bajtov na jedno pripojenie.
 
-  Ak spojenie prejde do nečinnosti, systém uvoľní jeho čítacie a zápisové buffer aj exekučný kontext; ponechá sa len minimálny marker na naslúchanom porte, čím sa prestane plytvať pamäťou.
+  Len čo je pripojenie nečinné, systém uvoľní jeho čitateľskú a zapisovaciu vyrovnávaciu pamäť aj kontext vykonávania a ponechá iba malú značku monitorujúcu port, takže už nemrhá pamäťou.
 
-  U dlhodobo neaktívnych spojení sa stav relácie ďalej konsoliduje a balí dohromady; uvoľnená fyzická pamäť sa periodicky upratuje a vracia sa operačnému systému.
+  Ak pripojenie dlhší čas nevykazuje žiadnu aktivitu, jeho stav relácie sa ďalej centralizovane zabalí. Uvoľnená fyzická pamäť sa pravidelne usporiada a vráti operačnému systému.
 
-  V momente, keď klient pošle novú požiadavku, systém sa okamžite prebudí a obnoví kontext – pre obchodné procesy je to neviditeľné.
+  Len čo klient pošle novú požiadavku, systém pripojenie okamžite prebudí a obnoví jeho stav, pričom aplikácia si nič nevšimne.
 
-## Rýchly štart
+## Rýchly začiatok
 
-Spustenie jednouzelovej inštancie s persistentým zväzom jedným Docker príkazom (heslo nahraďte vlastným):
+Jediným príkazom v Dockeri spustíte jednouzlovú inštanciu s trvalým zväzkom (heslo nahraďte svojím):
 
 ```sh
 docker run -d \
@@ -166,44 +167,45 @@ docker run -d \
   anydb/anydb:latest
 ```
 
-Ďalšie informácie o lokálnom vývoji, health checkoch a Compose orchestri nájdete v [Vývojové prostredie](./deploy/dev.md); inštaláciu binárky na productívnom stroji a vysoko-dostupný klastr nájdete v [Productívny klastr](./deploy/cluster.md).
+Ďalšie informácie o lokálnom vývoji, kontrolách stavu a orchestrácii pomocou Compose nájdete v časti [Vývojové prostredie](./deploy/dev.md); inštaláciu binárnych súborov na fyzické stroje v produkčnom prostredí a vysokodostupné klastery opisuje časť [Online klaster](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` slúži len na nastavenie predvolkaného hesla PostgreSQL; ak chcete súčasne inicializovať kľúč prístupu S3 úložiska objektov, pozrite si [Inicializácia a správa prístupových údajov](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` slúži iba na nastavenie predvoleného hesla PostgreSQL; ak chcete súčasne inicializovať prístupové kľúče objektového úložiska S3, pozrite si [Inicializácia a správa poverení](./deploy/init.md).
 
 ## Navigácia v dokumentácii
 
-- [Prehľad architektúry](./arch/overview.md): vrstvové usporiadanie celého technického steku, spravovanie viacerých nájomcov a mechanizmy zosúladenia jednotlivých vrstiev do jediného procesu.
-- [Vrstva úložiska objektov](./arch/storage.md): kompatibilita s protokolom S3, erasure coding, vrstvové kompresovanie, online rozširovanie, konsenzusné smerovanie a priamy zápis na syrové disky.
-- [Vrstva relačnej databázy](./arch/db.md): kompatibilita s PostgreSQLom, kľúčovo-hodnotový engine orientovaný na objekty, dvojúrovňové kešovanie, bezstavový výpočet a distribuované transakcie.
-- [Vykonačné prostredie funkcií a rozšírené služby](./arch/runtime.md): zabudované vykonačné prostredie funkcií `workerd`, distribuované plánované úlohy, e-mail, certifikáty a riešenie doménových mien.
-- [Vývojové prostredie](./deploy/dev.md): rýchle spustenie jedného uzla cez Docker, overenie perzistentnosti, spravovanie viacerých organizácií a orchestračia pomocou Compose.
-- [Produkčné klastre](./deploy/cluster.md): inštalácia binárneho balíka pre Linux a nasadenie cez systemd, vysokodostupný trojuglový cluster s oddeleným úložiskom a výpočtovou vrstvou.
-- [Inicializácia a správa prístupových údajov](./deploy/init.md): heslo na jednotlivom uzle, inicializácia všetkých engineov (kľúče PostgreSQL a S3) a obnova root správcu.
-- [Rozdelenie rolí riadiacej roviny a tokeny](./deploy/control.md): rozdelenie úloh medzi databázové a HTTP rozhrania a jednotný tokenový model
-- [Aktivácia a oprávnenia PostgreSQL](./pg/provision.md): Správa viacerých organizácií a databáz, pridelenie rolí a zabudované rozšírenia.
-- [Aktivácia a nasadenie objektového úložiska](./storage/provision.md): Pooly úložiska, prístupové kľúče, pripojenie klientov a online rozšírenie kapacity.
-- [Aktivácia a nasadenie runtime pre funkcie](./fn/provision.md): Publikovanie funkcií, volanie spúšťačov a viazanie v procese.
-- [Príručka konfiguračných súborov](./deploy/config.md): Úplné popisy súboru `node.nt`, voliteľných súborov `.nt` pre jednotlivé role a premenných prostredia.
-- [Rozklad doménového mena](./dns/provision.md): Autoritatívne zóny a záznamy, dynamicke syntetizované záznamy e-mailu.
-- [Automatizácia certifikátov](./cert/provision.md): Automatické vydávanie a obnovovanie cez ACME, načítanie za chodu a odosielanie na viac koncov.
-- [Poštová služba](./mail/provision.md): Aktivácia poštovej domény, DKIM, smerovanie a presmerovanie a účty na odosielanie.
+- [Prehľad architektúry](./arch/overview.md): vrstvené rozloženie celého stacku, správa viacerých tenantov a mechanizmy integrácie jednotlivých vrstiev v rámci jedného procesu.
+- [Vrstva objektového úložiska](./arch/storage.md): kompatibilita s protokolom S3, kód erázie, vrstvená kompresia, dynamické rozširovanie, konsenzuálne smerovanie a priame zapisovanie na fyzické disky.
+- [Vrstva relačnej databázy](./arch/db.md): kompatibilita s PostgreSQL, kľúčovo-hodnotový engine pre objektové úložisko, dvojrýchlostná vyrovnávacia pamäť, bezstavové výpočty a distribuované transakcie.
+- [Spustenie funkcií a rozširujúce služby](./arch/runtime.md): integrované spustenie funkcií `workerd`, distribuované časovačové úlohy, e-mailové služby, certifikáty a DNS.
+- [Vývojové prostredie](./deploy/dev.md): rýchle spustenie jedného uzla pomocou Dockera, overenie trvalého ukladania, správa viacerých organizácií a orchesterácia pomocou Compose.
+- [Produkčný klaster](./deploy/cluster.md): inštalačné balíčky v binárnej podobe pre Linux a nasadenie pomocou systemd, vysoká dostupnosť na troch uzloch a klaster s oddelením výpočtov a úložiska.
+- [Inicializácia a správa poverení](./deploy/init.md): heslo pre samostatný uzol, inicializácia všetkých enginov (PostgreSQL a kľúče S3) a obnovenie prístupu správcu root.
+- [Rozdelenie úloh a tokeny riadiacej roviny](./deploy/control.md): rozdelenie úloh medzi databázové a HTTP rozhrania, autorizácia pomocou natívnych rolí a jednotný model tokenov.
+- [Aktivácia a oprávnenia PostgreSQL](./pg/provision.md): správa viacerých organizácií a databáz, udeľovanie oprávnení roliam a zabudované rozšírenia.
+- [Aktivácia a autorizácia Valkey](./valkey/provision.md), vrátane [Pripojenie a čítanie/zápis](./valkey/usage.md), [Spúšťanie skriptov Lua](./valkey/lua.md), [Len na čítanie replika](./valkey/replica.md) a [Zisťovanie spotreby](./valkey/metering.md).
+- [Aktivácia a nasadenie objektového úložiska](./storage/provision.md): úložiskové pooly, prístupové kľúče, pripojenie klientov a online rozširovanie.
+- [Aktivácia a nasadenie spustenia funkcií](./fn/provision.md): zverejňovanie funkcií, volania spúšťačov a väzba v rámci procesu.
+- [Referencia konfiguračných súborov](./deploy/config.md): kompletný popis súboru `node.nt`, súborov `.nt` pre jednotlivé voliteľné roly a environmentálnych premenných.
+- [DNS](./dns/provision.md): autoritatívne zóny a záznamy, dynamické vytváranie e-mailových záznamov.
+- [Automatizácia certifikátov](./cert/provision.md): automatické vydávanie a obnovovanie certifikátov prostredníctvom ACME, dynamické načítavanie a doručovanie do viacerých koncov.
+- [E-mailová služba](./mail/provision.md): aktivácia e-mailovej domény, DKIM, smerovanie a preposielanie e-mailov a účty na odosielanie e-mailov.
 
 ## Vytvorenie zo zdrojového kódu
 
-Ak potrebujete podľa role zmenšiť veľkosť binárneho súboru alebo sa zúčastniť vývoja jadra, môžete priamo naklonovať open-source repozitár `anydb` a zostaviť ho (predtým nainštalujte nástrojový reťazec Rust a [Bun](https://bun.sh)):
+Ak chcete zmenšiť veľkosť binárnych súborov podľa jednotlivých rolí alebo sa zapojiť do vývoja jadra, môžete si priamo naklonovať open-source úložisko `anydb` a zostaviť ho (vopred nainštalujte nástrojový reťazec Rust a [Bun](https://bun.sh)):
 
 ```sh
 git clone https://atomgit.com/anydb/anydb.git
 cd anydb
 
-# Stiahnutie pevne priradeného samostatného workerd (potrebné na riešenie závislostí pracovného priestora aplikácie)
+# Stiahnutie samostatného workerd uzamknutou verziou (potrebné na vyriešenie závislostí pracovného priestoru aplikácie)
 ./sync.js
 
-# Zostavenie serverovej časti (anydbd) a príkazového riadka (anydb)
+# Zostavenie serverovej časti (anydbd) a príkazového nástroja (anydb)
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-Predvolený build už obsahuje PostgreSQL, S3, objektové úložisko, distribuovanú kľúč–hodnotu, konsenzus, plánované úlohy, rozklad doménového mena a poštovú schopnosť – nie je potrebné inštalovať Bazel. Ak chcete zahrnúť aj bezserverový runtime pre funkcie (`workerd`), po inštalácii Bazelu stačí aktivovať vlastnosť `worker_workerd`.
+Predvolené zostavenie už zahŕňa PostgreSQL, S3, objektové úložisko, distribuované úložisko kľúč-hodnota, konsenzus, plánované úlohy, riešenie mien a e-mailové funkcie, preto nie je potrebné inštalovať Bazel. Ak chcete do zostavenia zahrnúť aj bezserverové prostredie pre funkcie (`workerd`), nainštalujte Bazel a zapnite funkciu `worker_workerd`.
 
 Príklady nezávislých zostavení podľa kombinácie úloh:
 
@@ -215,7 +217,7 @@ cargo build --manifest-path app/Cargo.toml --release --no-default-features --fea
 cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
 ```
 
-Ak sa chcete zúčastniť vývoja a spustiť testovú sadu, spustite `./init.sh` na inštaláciu zdieľaných vývojových skriptov a potom `./test.sh`; pred zostavením môžete použiť `./sync.js --dry-run` na predbežnú kontrolu adresára pracovného priestora. Ďalšie informácie o overovaní pracovného priestora, testovaní podľa modulov a offline zostavaní nájdete v [Zostavenie a testovanie v jednom repozitári](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
+Ak chcete prispievať do vývoja a spúšťať testovaciu sadu, vykonajte `./init.sh` na inštaláciu zdieľaných vývojových skriptov a potom spustite `./test.sh`; pred zostavením môžete tiež použiť `./sync.js --dry-run` na predbežnú kontrolu adresára pracovného priestoru. Ďalšie informácie o overovaní pracovného priestoru, testovaní podľa modulov a offline zostavaní nájdete v časti [Zostavenie a testovanie v jedinom repozitári](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
 
 ## Súvisiace repozitáre a ďalšie zdroje
 

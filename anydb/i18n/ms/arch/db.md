@@ -1,162 +1,153 @@
 # Lapisan Pangkalan Data Hubungan
 
-Di atas lapisan storan objek, bina pangkalan data hubungan teragih yang serasi secara asli dengan PostgreSQL, menggabungkan rekabentuk ringan mesin tunggal dengan keupayaan penskalaan mendatar.
+Di atas lapisan storan objek, bina pangkalan data hubungan teragih yang serasi secara asli dengan PostgreSQL, mengimbangi kecairan operasi pada satu mesin dengan keupayaan penskalaan mendatar.
 
-## Serasi dengan PostgreSQL
+## Keserasian dengan PostgreSQL
 
 - Keserasian protokol dan ekosistem secara asli:
 
-  Serasi terus dengan protokol talian PostgreSQL; boleh disambungkan secara lancar melalui `psql` dan driver sedia ada dalam pelbagai bahasa, tanpa perlu menulis semula kod perniagaan.
+  Serasi secara langsung dengan protokol baris PostgreSQL; sambungan lancar boleh dibuat melalui `psql` dan pemacu sedia ada bagi pelbagai bahasa tanpa perlu mengubah suai kod perniagaan.
 
-  Menyokong transaksi penuh, pengoptimuman pertanyaan, pembaharuan skema dalam talian dan replikasi logik; selain beroperasi sebagai pangkalan utama bebas, ia juga boleh melanggan aliran replikasi logik PostgreSQL sedia ada untuk sandaran, pengalihan beban hanya-baca, atau pemigresan lancar.
+  Menyokong transaksi penuh, pengoptimuman pertanyaan, pengubahsuaian jadual dalam talian dan replikasi logik; selain beroperasi sebagai pangkalan data utama bebas, ia juga boleh melanggan aliran replikasi logik PostgreSQL sedia ada untuk sandaran, pembahagian beban bacaan sahaja atau penghijrahan lancar.
 
-- Plugin terbina yang boleh terus digunakan:
+- Plugin terbina dalam yang sedia guna:
 
-  Kami menulis semula plugin PostgreSQL biasa berikut dalam Rust dan membina terus ke dalam enjin, tanpa perlu memasang perpustakaan dinamik luar; jalankan `CREATE EXTENSION` untuk mengaktifkannya:
+  Kami telah menulis semula plugin PostgreSQL berikut yang biasa digunakan dalam Rust, dan membina terus
 
   - [pgvector](https://github.com/pgvector/pgvector): Storan vektor dan carian keserupaan, digunakan untuk memori ejen dan carian semantik.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Kerja berjadual terbina dalam pangkalan data, menjalankan SQL secara berkala menggunakan sintaks Cron piawai.
-  - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Padanan teks kabur dan carian keserupaan berdasarkan trigram.
-  - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Fungsi kriptografi biasa termasuk hash, penyulitan, dan ringkasan kriptografi.
-  - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Menghasilkan UUID pengenalan global unik dalam pelbagai format piawai.
-  - [citext](https://www.postgresql.org/docs/current/citext.html): Jenis rentetan yang mengabaikan huruf besar/kecil, biasa digunakan untuk e-mel dan nama pengguna.
-  - [unaccent](https://www.postgresql.org/docs/current/unaccent.html): Menghilangkan tanda suar pada aksara pelbagai bahasa, memudahkan carian seragam.
-  - [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): Mengira jarak sunting rentetan dan tahap keserupaan sebutan.
-  - [hstore](https://www.postgresql.org/docs/current/hstore.html): Menyimpan set pasangan kekunci-nilai ringan dalam satu lajur.
+  - [pg_cron](https://github.com/citusdata/pg_cron): Serasi dengan tugas berjadual terbina dalam pangkalan data dalam mod `cron`, melaksanakan SQL secara berkala menggunakan sintaks Cron standard.
+  - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Padanan kabur teks dan carian persamaan berdasarkan trigram.
+  - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Fungsi penyulitan dan penyahsulitan biasa seperti cincangan, penyulitan dan digest kata laluan.
+  - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Menjana pengecam unik global UUID dalam pelbagai format standard.
+  - [citext](https://www.postgresql.org/docs/current/citext.html): Jenis rentetan tidak sensitif huruf besar-kecil, biasa digunakan untuk e-mel dan nama pengguna.
+  - [unaccent](https://www.postgresql.org/docs/current/unaccent.html): Membuang tanda aksen daripada aksara pelbagai bahasa untuk memudahkan carian bersatu.
+  - [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): Mengira jarak suntingan rentetan dan persamaan fonetik.
+  - [hstore](https://www.postgresql.org/docs/current/hstore.html): Menyimpan koleksi pasangan nilai kunci ringan dalam satu lajur.
 
-  Tambahan lagi, enjin menyokong carian penuh dalam bahasa Cina dan pelbagai bahasa secara asli, serta menyediakan lapisan keserasian peluasan C asli yang membolehkan pemuatan plugin PostgreSQL luaran mengikut keperluan.
+  Selain itu, enjin ini menyokong carian teks penuh bahasa Cina dan pelbagai bahasa secara asli, serta menyediakan lapisan keserasian sambungan C asli yang boleh memuatkan pemalam PostgreSQL luaran mengikut keperluan.
 
-## Enjin Kunci-Nilai yang Dibina di Atas Storan Objek
+## Enjin nilai kunci yang dibina di atas storan objek
 
-- Enjin teragih yang berorientasi ke storan objek (rujukan [SlateDB](https://github.com/slatedb/slatedb)):
+- Enjin teragih berorientasikan storan objek (merujuk [SlateDB](https://github.com/slatedb/slatedb)):
 
-  Pangkalan data tradisional secara langsung menulis jadual dan indeks sebagai sekumpulan fail tempatan, terhad kepada kapasiti mesin tunggal dan bilangan pemegang fail.
+  Pangkalan data tradisional menulis jadual dan indeks terus sebagai sekumpulan fail tempatan, terhad oleh kapasiti satu mesin dan bilangan pemegang fail.
 
-  AnyDB merujuk pendekatan [SlateDB](https://github.com/slatedb/slatedb), membina enjin LSM teragih terus di atas lapisan storan objek: penulisan terlebih dahulu direkodkan dalam log pra-tulisan, selepas data di-flush ke cakera ia membentuk fail data bersekuens tidak boleh diubahsuai dan senarai versi, kesemuanya disimpan di lapisan storan objek.
+  AnyDB merujuk pendekatan [SlateDB](https://github.com/slatedb/slatedb), membina enjin LSM teragih terus di atas lapisan storan objek: tulisan mula-mula masuk ke log pratulis, selepas data dilimbah ke cakera terbentuk fail data tersusun tidak berubah dan manifes versi, semuanya dimendapkan ke lapisan storan objek.
 
-  Berbanding pangkalan data teragih tiga salinan tradisional (data disimpan dalam tiga salinan, masing-masing menggabungkan secara berasingan), penempatan langsung di lapisan storan objek secara semula jadi mewarisi kelebihan kod pembaikan ralat dan mampatan telus, menjimatkan lebih daripada separuh ruang cakera, serta menghapuskan pembaziran penulisan dan kuasa pengiraan akibat penggabungan berlipat antara salinan.
+  Berbanding pangkalan data teragih tiga replika tradisional (data disimpan dalam tiga replika, tiga salinan masing-masing bergabung semula secara berulang), mendarat terus di lapisan storan objek secara semula jadi mewarisi kelebihan kod pemadaman dan pemampatan telus, penggunaan cakera keras dijimatkan lebih separuh, serta menghapuskan tulisan tambahan dan pembaziran kuasa pengiraan akibat penggabungan semula berulang berbilang replika.
 
-  Penggabungan fail data latar dan pengumpulan sampah cukup dijalankan sekali, dan boleh dipecahkan kepada proses bebas `anydb-compactd` yang dilesakan pada mesin murah untuk diselesaikan secara tak sinkron, tanpa merebut CPU dan jalur lebar cakera untuk pertanyaan dalam talian.
+  Penggabungan fail data latar belakang dan pengumpulan sampah hanya perlu dijalankan sekali, malah boleh dipecahkan kepada proses berasingan `anydb-compactd` yang digunakan pada mesin murah untuk disiapkan secara tak segerak, tanpa merampas CPU dan lebar jalur cakera carian dalam talian.
 
-- Pengintegrasian storan objek dan enjin pangkalan data, menjimatkan kos panggilan jauh:
+- Storan objek dan enjin pangkalan data digabungkan, menjimatkan overhed panggilan jauh:
 
-  Pelan umum di pasaran "pangkalan data plus storan objek awan" memerlukan setiap log direkodkan ke cakera atau data sejuk ditarik semula melalui HTTPS kepada perkhidmatan S3 luaran, melalui resolusi nama domain, pertukaran genggam kriptografi, pengesahan tandatangan, dan penerusan gerbang; setiap permintaan biasanya mengambil 10 hingga 50 milisaat, dengan ekor panjang selalunya mencecah 50 hingga 150 milisaat atau lebih, dan penulisan frekuensi tinggi turut menghasilkan bilan panggilan API yang ketara.
+  Penyelesaian biasa di pasaran "pangkalan data tambah storan objek awan", setiap kali log dilimbah ke cakera atau data sejuk diambil semula perlu melalui HTTPS untuk memanggil perkhidmatan S3 luaran, melalui resolusi domain, jabat tangan penyulitan, pengesahan tandatangan dan penghantaran gerbang, satu permintaan biasanya memerlukan 10 hingga 50 milisaat, ekor panjang sering mencapai 50 hingga 150 milisaat ke atas, tulisan berfrekuensi tinggi juga menghasilkan bil panggilan API yang besar.
 
-  AnyDB menyatukan storan objek dan enjin pangkalan data ke dalam satu sistem, sepenuhnya mengelak litar gerbang S3 luaran:
+  AnyDB menyatukan storan objek dan enjin pangkalan data dalam satu sistem, memintas sepenuhnya pautan gerbang S3 luaran:
 
-  Pada mesin tunggal atau nod pencampuran storan dan pengiraan, enjin pangkalan data memanggil lapisan storan objek secara langsung dalam proses yang sama, sifar kos siri jala-jala, terus membaca dan menulis melalui NVMe tempatan, dengan satu pusingan pergi-balik pada tahap 0.1 hingga 0.5 milisaat.
+  Pada nod tunggal atau nod campuran storan-pengkomputeran, enjin pangkalan data memanggil lapisan storan objek secara terus dalam proses yang sama, sifar overhed pensirilan rangkaian, terus melalui baca-tulis NVMe tempatan, satu perjalanan pergi balik pada tahap 0.1 hingga 0.5 milisaat.
 
-  Dalam kluster berbilang nod, walaupun membaca dan menulis merentasi mesin, nod berkomunikasi melalui sambungan panjang binari ringan QUIC secara langsung (dalam rangkaian dalaman, penghantaran terus tanpa penyulitan secara lalai dengan pengesahan CRC32C; merentasi rangkaian awan, pengesahan kriptografi TLS dua hala boleh diaktifkan mengikut keperluan); pusingan pergi-balik dalam rangkaian tempatan biasanya sekitar 0.5 hingga 2 milisaat.
+  Dalam kluster berbilang nod, walaupun baca-tulis merentas mesin, antara nod juga menggunakan komunikasi sambungan panjang binari QUIC ringan secara terus (rangkaian dalaman lalai penghantaran terus tanpa penyulitan dengan pengesahan CRC32C, merentas rangkaian awam mengaktifkan pengesahan penyulitan TLS dua hala mengikut keperluan), perjalanan pergi balik dalam LAN biasanya sekitar 0.5 hingga 2 milisaat.
 
-  Anggaran keseluruhan, berbanding seni bina storan objek awan luaran, pada dua laluan teras iaitu penyegerakan log transaksi ke cakera dan penarikan semula data sejuk, latensi AnyDB biasanya boleh dikurangkan 10 hingga 50 kali (dari beberapa puluh milisaat kepada sub-milisaat atau 1 hingga 2 milisaat), serta sepenuhnya menjimatkan kos permintaan mengikut guna storan objek luaran.
+  Anggaran menyeluruh, berbanding seni bina storan objek awan luaran, AnyDB pada dua laluan teras iaitu penyegerakan log transaksi ke cakera dan pengambilan semula data sejuk carian, kependaman biasanya dapat dikurangkan 10 hingga 50 kali (daripada puluhan milisaat kepada sub-milisaat atau 1 hingga 2 milisaat), pada masa yang sama menjimatkan sepenuhnya kos permintaan setiap kali storan objek luaran.
 
-  Dalam ujian sebenar penanda aras YCSB 8 teras, latensi median pertanyaan titik SQL dari hujung ke hujung adalah sekitar 0.13 milisaat, latensi median beban baca-tulis campuran sekitar 0.86 milisaat, dan respons keseluruhan mendekati tahap pangkalan data tempatan.
+  Dalam ujian penanda aras YCSB 8 teras, kependaman median carian titik SQL hujung ke hujung kira-kira 0.13 milisaat, kependaman median beban campuran baca-tulis kira-kira 0.86 milisaat, tindak balas keseluruhan menghampiri tahap pangkalan data tempatan.
 
-## Cache Campuran Dua Peringkat dan Baca Sejuk Mengikut Keperluan
+## Cache hibrid dua peringkat dan bacaan sejuk mengikut keperluan
 
-- Cache campuran dua peringkat memori dan cakera tempatan (rujukan [foyer](https://github.com/foyer-rs/foyer)):
+- Cache hibrid dua peringkat memori tambah cakera tempatan (merujuk [foyer](https://github.com/foyer-rs/foyer)):
 
-  Bagi memiliki kos rendah dan kapasiti tidak terhad storan objek serta latensi rendah seperti pangkalan data tempatan, enjin merujuk [foyer](https://github.com/foyer-rs/foyer) dan melaksanakan cache campuran dua peringkat tanpa kuncian per teras.
+  Untuk mendapatkan kos rendah dan kapasiti tanpa had storan objek, serta kependaman rendah seperti pangkalan data tempatan, enjin merujuk [foyer](https://github.com/foyer-rs/foyer) melaksanakan cache hibrid dua peringkat tanpa kunci setiap teras.
 
-  Peringkat pertama menggunakan cache `S3-FIFO` dalam memori, peringkat kedua menggunakan cache cakera kawasan NVMe tempatan, dan melalui penapis frekuensi hanya membolehkan blok data suam yang berulang kali diakses ditulis ke cakera, mengelakkan pemindaan jadual besar sesekali membasmi cache panas.
+  Peringkat pertama menggunakan cache `S3-FIFO` dalam memori, peringkat kedua menggunakan cache cakera zon NVMe tempatan, dan melalui penapis kekerapan hanya membenarkan blok data panas yang diakses berulang kali masuk ke cakera, mengelakkan imbasan jadual besar sekali-sekala mengosongkan cache panas.
 
-  Permintaan penarikan semula serentak bagi blok data yang sama turut digabungkan dan ditiadakan duplikatnya secara automatik, mencegah penembusan cache apabila kekunci panas gagal.
+  Permintaan pengambilan semula serentak bagi blok data yang sama juga digabungkan dan dinyahpendua secara automatik, mencegah kegagalan titik panas menyebabkan penembusan cache.
 
-- Baca sejuk berbutir halus mengikut keperluan:
+- Bacaan sejuk mengikut keperluan berbutir halus:
 
-  Apabila pertanyaan sejuk tidak menemui cache, tidak perlu memuat turun keseluruhan fail data.
+  Apabila carian sejuk tidak mengenai cache, tidak perlu memuat turun keseluruhan fail data.
 
-  Persoalan titik menarik julat tepat mengikut blok data 16 KB secara lalai (boleh disesuaikan 4 KB hingga 64 KB), dan pada bacaan pertama hujung fail sejuk, indeks dan penapis ditarik semula secara serentak dalam 64 KB.
+  Carian titik ditarik mengikut julat tepat blok data lalai 16 KB (boleh dilaraskan 4 KB hingga 64 KB), apabila kali pertama membaca hujung fail sejuk, indeks dan penapis ditarik balik sekali gus dalam 64 KB.
 
-  Pindaan julat menggabungkan blok bersebelahan secara automatik menjadi bacaan bersambung sehingga 1 MB, menyeimbangkan latensi permulaan sejuk dengan throughput bersekuens.
+  Imbasan julat pula menggabungkan blok bersebelahan secara automatik menjadi bacaan berterusan maksimum 1 MB, mengimbangi kependaman permulaan sejuk dan daya pemprosesan berjujukan.
 
-## Pengiraan Tanpa Keadaan dan Jaminan Keabadian
+## Pengiraan Tanpa Keadaan dan Jaminan Ketekalan
 
-- Lapisan komputasi bebas keadaan, boleh diperluas atau dikurangkan pada bila-bila masa, dan gangguan tidak membebankan:
+- Lapisan pengiraan tanpa keadaan, boleh diskala naik atau turun pada bila-bila masa, dan tiada beban semasa kegagalan:
 
-  Gerbang SQL yang bertanggungjawab untuk penyambungan dan pelaksanaan pertanyaan sepenuhnya bebas keadaan, tiada data kekal disimpan setempat, dan nod boleh ditambah atau dikurangkan mengikut trafik pada bila-bila masa.
+  Gerbang SQL yang bertanggungjawab untuk sambungan dan pelaksanaan pertanyaan adalah sepenuhnya tanpa keadaan; tiada data berterusan disimpan secara setempat, dan nod boleh ditambah atau dikurangkan pada bila-bila masa mengikut trafik.
 
-  Nod komputasi berpasangan kunci yang membawa bacaan dan tulisan pecahan juga tidak bergantung pada cakera setempat untuk menyimpan data berwibawa: penapis tulis memori dan dua peringkat storan sementara hanyalah lapisan pecajuan yang boleh dibuang pada bila-bila masa, dan nod hanya melayani pecahan melalui hak eksklusif bersewa.
+  Nod pengiraan kunci-nilai yang mengendalikan bacaan dan tulisan sharding juga tidak bergantung pada cakera setempat untuk menyimpan data berautoriti: penimbal tulisan memori dan cache dua peringkat hanyalah lapisan pecutan yang boleh dibuang pada bila-bila masa; nod hanya mengendalikan sharding melalui hak eksklusif dengan pajakan.
 
-  Apabila mana-mana nod komputasi kehilangan kuasa secara tidak sengaja, dimatikan, atau diturunkan terus, tiada penyelamatan manual atau salinan cakera setempat diperlukan.
+  Jika mana-mana nod pengiraan terputus bekalan kuasa secara tidak dijangka, dihentikan secara paksa, atau diluar talian, tiada penyelamatan manual atau penyalinan cakera setempat diperlukan.
 
-  Apabila sewa nod lama tamat tempoh (lalai 15 saat, boleh dikonfigurasi mengikut keperluan) atau setelah penghentian aktif untuk pengalihan, nod lain dalam kelompok akan mengambil alih pecahan secara automatik: pertama, tingkatkan nombor era secara atomik di lapisan storan objek untuk membina pagar, terus tolak tulisan tertangguh yang mungkin masih berbaki daripada nod lama bagi mencegah pecah otak; kemudian, baca senarai terkini dari storan objek dan main semula log yang belum disimpan ke cakera, maka perkhidmatan boleh dipulihkan dengan pantas.
+  Selepas pajakan nod lama tamat (lalai 15 saat, boleh dikonfigurasikan mengikut keperluan) atau nod tersebut berhenti secara proaktif dan menyerahkan tugas, nod lain dalam kluster akan mengambil alih sharding secara automatik: pertama, nombor era ditingkatkan secara atomik pada lapisan storan objek untuk mewujudkan penghadang, menolak terus tulisan tertunda yang mungkin masih ada pada nod lama bagi mengelakkan split-brain; kemudian, senarai terkini dibaca dari storan objek dan log yang belum ditulis ke cakera dimainkan semula, membolehkan perkhidmatan dipulihkan dengan cepat.
 
-- Jaminan kekekalan (sifar kehilangan bagi transaksi yang telah dkmit):
+- Jaminan ketekalan (tiada kehilangan bagi transaksi yang telah disahkan):
 
-  Semua pengkmitan transaksi dalam pangkalan data relasi—sama ada pecahan tunggal atau rentas pecahan—dipaksa melalui laluan pengkmitan kelompok bersepadu: log prapenulisan bagi beberapa transaksi serentak digabungkan menjadi kelompok, dan harus menunggu penulisan kekal ke lapisan storan objek serta menerima pengesahan sebelum mengembalikan maklumbalas pengkmitan berjaya kepada klien.
+  Semua pengesahan transaksi dalam pangkalan data hubungan—sama ada dalam satu sharding atau merentasi sharding—mesti melalui laluan pengesahan kumpulan segerak: log pra-tulisan bagi beberapa transaksi serentak digabungkan secara berkelompok, dan hanya selepas ia ditulis secara berterusan ke lapisan storan objek dan pengesahan diterima, barulah klien dimaklumkan bahawa transaksi telah berjaya disahkan.
 
-  Dalam kelompok berbilang nod, log akan melalui penulisan ke cakera dengan redundansi berbilang mesin di lapisan bawah; selagi klien menerima `COMMIT` berjaya, walaupun nod komputasi kehilangan kuasa pada milisaat seterusnya, data yang telah dkmit tidak akan hilang sama sekali (sifar kehilangan data), dan transaksi yang belum dkmit akan dipulangkan secara automatik selepas pemulihan gangguan.
+  Dalam kluster berbilang nod, log akan ditulis redundan ke beberapa mesin pada lapisan bawah; selagi klien menerima pengesahan `COMMIT` berjaya, data yang telah disahkan tidak akan hilang sama sekali (sifar kehilangan data), walaupun nod pengiraan terputus bekalan kuasa pada milisaat berikutnya; transaksi yang belum disahkan pula akan digulung balik secara automatik selepas pemulihan kegagalan.
 
-  Enjin berpasangan kunci di lapisan bawah juga mengekalkan mod penulisan kelompok tidak bersepadu yang boleh dipilih, untuk senario jenis kepekatan yang boleh toleransi kehilangan data dalam tetingkap yang sangat singkat dan mengejar keluaran maksimum, manakala transaksi SQL piawai secara lalai menjamin penulisan bersepadu secara ketat.
+  Enjin kunci-nilai lapisan bawah juga menyediakan mod tulisan berkelompok asinkron sebagai pilihan, untuk digunakan mengikut keperluan dalam senario seumpama cache yang boleh bertoleransi kehilangan data dalam jendela masa yang sangat singkat dan mengutamakan daya pemprosesan maksimum, manakala transaksi SQL standard secara lalai menjamin tulisan segerak secara ketat.
 
-## Pelaksanaan Transaksi Terdistribusi
+## Pelaksanaan Transaksi Teragih
 
-- Tiada pusat perkhidmatan waktu dan snapshot berbilang versi:
+- Penetapan masa tanpa pusat dan petikan berbilang versi:
 
-  AnyDB tidak bergantung pada pelayan pusat perkhidmatan waktu yang berasingan, mengelakkan botol leher titik tunggal pusat dan pusingan tambahan untuk mendapatkan tanda waktu merentasi nod.
+  AnyDB tidak bergantung pada pelayan penetapan masa pusat yang berasingan, sekali gus mengelakkan kesesakan titik tunggal pusat dan perjalanan ulang-alik tambahan untuk mendapatkan cap masa merentasi nod.
 
-  Setiap nod menggunakan jam logik kacukan (HLC) untuk menjana tanda waktu versi global yang meningkat secara monotonik, semua data disimpan dalam berbilang versi berdasarkan kunci ditambah tanda waktu, permintaan bacaan membaca terus versi snapshot yang sepadan, dan bacaan serta tulisan tidak menghalang antara satu sama lain.
+  Setiap nod menggunakan jam logik hibrid (HLC) untuk menjana cap masa versi global yang meningkat secara monoton; semua data disimpan dalam berbilang versi berdasarkan kunci dan cap masa, dan permintaan bacaan terus membaca versi petikan yang sepadan tanpa bacaan dan tulisan saling menghalang.
 
-- Penapis tulis setempat dan titik simpan ringkas:
+- Penimbal tulisan setempat dan titik simpanan ringan:
 
-  Pindaan semasa pelaksanaan transaksi terlebih dahulu disimpan dalam lapisan lipatan setempat, tidak mencemarkan storan di lapisan bawah sebelum pengkmitan.
+  Perubahan semasa pelaksanaan transaksi disimpan terlebih dahulu dalam penimbal lapisan setempat dan tidak mencemari storan bawah sebelum pengesahan.
 
-  `SAVEPOINT` tersarang dan pengembalian tempatan hanya membatalkan kunci yang dpinda oleh transaksi anak itu sendiri, kos berkadar terus dengan jumlah pindaan transaksi anak, sesuai untuk logik perniagaan kompleks dan rawatan pengecualian.
+  `SAVEPOINT` bersarang dan penggulungan separa hanya membatalkan kunci yang diubah oleh subtransaksi itu sendiri; kosnya berkadar dengan jumlah perubahan subtransaksi, menjadikannya sesuai untuk logik perniagaan yang kompleks dan pengendalian pengecualian.
 
-- Laluan pantas sifar penyelarasan bagi pecahan tunggal:
+- Laluan pantas tanpa penyelarasan untuk satu sharding:
 
-  Sebahagian besar transaksi pangkalan tunggal atau pecahan tunggal tidak memerlukan pelancaran pengkmitan dua fasa yang kompleks.
+  Kebanyakan transaksi dalam satu pangkalan data atau satu sharding tidak perlu memulakan pengesahan dua fasa yang rumit.
 
-  Semasa pengkmitan, jika semua pindaan berada dalam pecahan yang sama, enjin terus memaklum secara beruntun konflik tulisan dan prasyarat di dalam pecahan, dan melalui satu penulisan log pengkmitan kelompok bersepadu sahaja ia berkesan secara atomik, tiada rekod keadaan transaksi tambahan, dan tiada kos penyelarasan merentasi nod.
+  Semasa pengesahan, jika semua perubahan terletak dalam sharding yang sama, enjin akan menyemak konflik tulisan dan prasyarat secara berjujukan di dalam sharding tersebut; melalui satu tulisan log pengesahan kumpulan segerak, perubahan berkuat kuasa secara atomik, tanpa rekod status transaksi tambahan atau kos penyelarasan merentasi nod.
 
-- Pengkmitan dua fasa rentas pecahan mengikut keperluan:
+- Pengesahan dua fasa mengikut keperluan untuk merentasi sharding:
 
-  Apabila satu transaksi pada masa yang sama mendera beberapa pecahan, ia dinaikkan secara automatik kepada pengkmitan dua fasa dengan kunci utama sebagai titik pengkmitan atomik tunggal:
+  Apabila satu transaksi mengubah beberapa sharding secara serentak, ia dinaik taraf secara automatik kepada pengesahan dua fasa yang menggunakan kunci utama sebagai titik pengesahan atomik tunggal:
 
-  Fasa pertama (persediaan): tulis kekunci niat kekal (merekodkan kedudukan kunci utama dan masa tamat tempoh) dan rekod tertangguh secara serentak ke semua pecahan yang terlibat dan simpan ke cakera secara bersepadu; jika mana-mana pecahan mengesan konflik, hentikan serta-merta dan bersihkan kekunci niat.
+  Fasa pertama (penyediaan): kunci niat berterusan (merekod kedudukan kunci utama dan masa luput) serta rekod tertunda ditulis secara serentak ke semua sharding yang terlibat dan ditulis ke storan; jika mana-mana sharding mengesan konflik, ia akan segera menghentikan proses dan membersihkan kunci niat.
 
-  Fasa kedua (pengkmitan atomik kunci utama): tulis keadaan telah dkmit dan tanda waktu pengkmitan ke pecahan yang mengandungi kunci utama dan simpan ke cakera secara bersepadu. Sebaik sahaja langkah ini berjaya, keseluruhan transaksi terdistribusi dianggap berkesan secara atomik; walaupun nod penyelarasan runtuh pada saat itu, permintaan seterusnya yang membaca kekunci niat yang masih berbaki akan secara automatik menginterogasi status kunci utama, meneruskan pengkmitan atau membersihkan kekunci yang telah tamat tempoh.
+  Fasa kedua (pengesahan atomik kunci utama): status telah disahkan dan cap masa pengesahan ditulis ke sharding yang mengandungi kunci utama dan ditulis ke storan. Sebaik sahaja langkah ini berjaya, keseluruhan transaksi teragih dianggap berkuat kuasa secara atomik; walaupun nod penyelarasan gagal pada ketika ini, permintaan yang kemudiannya menemui kunci niat tertinggal akan secara automatik menyemak status kunci utama, meneruskan pengesahan atau membersihkan kunci yang telah luput.
 
-  Fasa ketiga (pengaktifan dari pecahan): tukar kekunci niat pada pecahan lain yang terlibat kepada versi data rasmi secara serentak dan bersihkan rekod kekunci.
+  Fasa ketiga (penguatkuasaan dari sharding): kunci niat di sharding lain yang terlibat ditukar kepada versi data rasmi dan rekod kunci dibersihkan secara serentak.
 
-- Tahap pengasingan penuh dan kekunci baris pesimis:
+- Tahap pengasingan lengkap dan kunci baris pesimistik:
 
-  Menyokong secara asli piawaian PostgreSQL `READ COMMITTED` (lalai, setiap pernyataan membaca snapshot terkini yang telah dkmit), `REPEATABLE READ` (pengasingan snapshot pada peringkat transaksi) serta `SERIALIZABLE` terdistribusi (memerikseti set bacaan dan era predikat semasa pengkmitan, mencegah kecondongan tulisan).
+  Mendukung secara asli standard PostgreSQL iaitu `READ COMMITTED` (lalai, setiap pernyataan membaca petikan terkini yang telah disahkan), `REPEATABLE READ` (pengasingan petikan peringkat transaksi), serta `SERIALIZABLE` teragih (menyemak set bacaan dan era predikat semasa pengesahan untuk mengelakkan kemelencengan tulisan).
 
-  Menyokong juga kekunci baris pesimis `SELECT ... FOR UPDATE` dan `FOR SHARE`, kemas kini baris titik panas bersaingan tinggi terus di barisan untuk dikunci, mengelakkan percubaan semula optimis yang tidak berkesan.
+  Juga mendukung kunci baris pesimistik `SELECT ... FOR UPDATE` dan `FOR SHARE`; kemas kini baris popular yang mengalami persaingan tinggi akan beratur untuk mendapatkan kunci, mengelakkan kitaran cubaan semula optimistik yang sia-sia.
 
-## Pangkalan Data Tanpa Hujung dan Jadual Tanpa Hujung
+## Pangkalan Data dan Jadual Tanpa Had
 
-PostgreSQL asli setiap kali membuat pangkalan atau jadual baharu, perlu mencipta direktori baharu, beberapa fail fizikal dan menyalin direktori sistem dalam sistem fail, menggunakan berbilang MB cakera dan memori serta pemegang fail yang ketara, dan jika dibina sehingga puluhan ribu, nod akan runtuh.
+Dalam PostgreSQL asli, setiap kali pangkalan data atau jadual dicipta, direktori baharu dan beberapa fail fizikal perlu dibuat dalam sistem fail serta direktori sistem disalin, yang menggunakan beberapa MB ruang cakera serta memori kekal dan pemegang fail yang ketara; penciptaan puluhan ribu daripadanya akan melumpuhkan nod.
 
-Dalam AnyDB, setiap organisasi, pangkalan data dan jadual hanyalah awalan nombor ringan dalam ruang kunci teratur seragam, semua data baris, indeks dan direktori sistem disimpan dengan pengkodan berpasangan kunci seragam.
+Dalam AnyDB, setiap organisasi, pangkalan data dan jadual hanyalah awalan bernombor ringan dalam ruang kunci terurut yang seragam; semua data baris, indeks dan direktori sistem disimpan menggunakan pengekodan kunci-nilai yang seragam.
 
-Pembuatan pangkalan data dan jadual tidak membentuk fail fizikal, tidak menugaskan proses bebas atau kolam memori tetap: menghidupkan organisasi kosong atau pangkalan data kosong hanya menambah kira-kira 1 KB metadata pada cakera; membuat jadual kosong hanya menambah beberapa ratus bait metadata struktur jadual.
+Mencipta pangkalan data dan jadual tidak mencipta fail fizikal, tidak memperuntukkan proses berasingan atau kumpulan memori tetap: mencipta organisasi atau pangkalan data kosong hanya menambah kira-kira 1 KB metadata pada cakera; mencipta jadual kosong hanya menambah beberapa ratus bait metadata struktur jadual.
 
-Metadata dan blok data semasa operasi dimuatkan mengikut keperluan dan dibuang secara automatik apabila menganggur. Walaupun terdapat jutaan pangkalan data dan jadual yang dicipta oleh ejen pintar dan telah berhiburan dalam tempoh panjang dalam kelompok, penggunaan memori hampir sifar apabila tiada permintaan, dan bila ada permintaan ia bertindak balas serta-merta; apabila jumlah perniagaan memuncak, mekanisme pecahan di lapisan bawah yang sama akan memperluaskan secara mendatar secara automatik.
+Metadata dan blok data semasa operasi dimuatkan mengikut keperluan dan dibuang secara automatik apabila tidak digunakan. Walaupun terdapat berjuta-juta pangkalan data dan jadual yang telah lama tidak aktif selepas dicipta oleh ejen pintar dalam kluster, penggunaan memori hampir sifar apabila tiada permintaan; apabila permintaan tiba, ia bertindak balas serta-merta, dan apabila beban perniagaan melonjak, mekanisme sharding lapisan bawah yang sama akan melakukan penskalaan mendatar secara automatik.
 
-## Perancangan Jangka Panjang
+## Bagaimana PostgreSQL dan Valkey Berkongsi Keupayaan Lapisan Bawah
 
-Ke hadapan, sokongan protokol Valkey, MariaDB dan Oracle akan diperluaskan di atas tapak yang sama.
+PostgreSQL dan Valkey menggunakan protokol klien yang berbeza, tetapi berkongsi direktori penyewa, storan transaksi dan mekanisme ringkasan penggunaan. Data kedua-duanya diasingkan mengikut awalan kunci, jadi aplikasi tidak perlu melancarkan instans Valkey berasingan untuk setiap penyewa.
 
-Ini bukan sekadar memasukkan beberapa pangkalan data ke dalam proses yang sama, malah berpunca daripada reka bentuk peleraian di lapisan bawah:
+Pentadbir mengaktifkan sumber dalam PostgreSQL dengan memanggil `anydb.valkey_enable()`, dan menyemak kebenaran serta konfigurasi penyalinan melalui jadual sistem baca-sahaja. Aplikasi membaca dan menulis kunci-nilai melalui port Valkey, dan arahan dalam skrip menggunakan transaksi yang sama.
 
-- Peleraian protokol dan pelaksanaan storan:
-
-  Storan objek, berpasangan kunci transaksi terdistribusi, indeks, carian teks penuh serta rancangan dan pelaksanar query SQL am, semuanya dpeleraikan daripada protokol rangkaian pangkalan data khusus.
-
-  Untuk menyambungkan protokol pangkalan data baharu, cukup melaksanakan penyesuaian protokol rangkaian dan dialek sintaks yang sepadan, terus menggunakan semula teras storan dan pelaksanaan yang telah terbukti.
-
-- Pengasingan multi-penyewa dan ruang kunci seragam:
-
-  Penjejakan rangkaian, pengasingan organisasi, pengesahan kebenaran dan pengukuran penggunaan masa nyata telah diabstrakkan mengikut jenis enjin sejak awal reka bentuk, protokol yang berbeza menyimpan data menggunakan awalan ruang kunci yang berbeza, tidak saling mengganggu.
-
-  Apabila pelbagai protokol pangkalan data diaktifkan pada masa hadapan, masih cukup mengekalkan satu kelompok storan dan sistem operasi penyelenggaraan yang sama, tanpa perlu penyebaran dan sandaran berasingan untuk setiap pangkalan data.
+Protokol MariaDB dan Oracle masih dalam perancangan.
 
 ## Langkah Seterusnya
 
-- [Masa Pelaksanaan Fungsi dan Perkhidmatan Pengembangan](./runtime.md): Ketahui fungsi tanpa pelayan dalam proses yang sama, kerja berjadual dan infrastruktur belakang tapak web.
-- [Pembukaan PostgreSQL dan Kebenaran](../pg/provision.md): Cipta organisasi, pangkalan data, watak dan aktifkan peluasan terbina dalam.
-- [Penyambungan dan Penggunaan Harian](../pg/usage.md): Gunakan `psql`, pemacu bahasa, carian vektor, kerja berjadual dan pertanyaan bil.
-- [Kelompok Dalam Talian](../deploy/cluster.md): Terapkan kelompok ketersediaan tinggi tiga nod atau kelompok pemisahan storan dan komputasi.
+- [Masa jalan fungsi dan perkhidmatan lanjutan](./runtime.md): Ketahui tentang fungsi tanpa pelayan dalam proses yang sama, tugas berjadual dan infrastruktur bahagian belakang laman web.
+- [Pengaktifan dan kebenaran PostgreSQL](../pg/provision.md): Cipta organisasi, pangkalan data, peranan dan aktifkan lanjutan terbina dalam.
+- [Sambungan dan penggunaan harian](../pg/usage.md): Gunakan `psql`, pemacu bahasa, carian vektor, tugas berjadual dan pertanyaan bil.
+- [Pengaktifan dan kebenaran Valkey](../valkey/provision.md)
+- [Kluster dalam talian](../deploy/cluster.md): Lancarkan kluster ketersediaan tinggi tiga nod atau kluster pengasingan pengiraan-storan.

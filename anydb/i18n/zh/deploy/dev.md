@@ -2,7 +2,7 @@
 
 官方镜像发布在 [Docker Hub](https://hub.docker.com/r/anydb/anydb)（`anydb/anydb`），提供 Linux AMD64 与 ARM64 双架构，基于非特权 `distroless` 构建。
 
-镜像内置服务端 `anydbd`、客户端 `anydb` 与默认单节点配置，启动即启用对象存储、PostgreSQL、S3 网关与管理监控接口。
+镜像内置服务端 `anydbd`、客户端 `anydb` 与默认单节点配置，启动即启用对象存储、PostgreSQL、Valkey、S3 网关与管理监控接口。
 
 ## 一条命令启动
 
@@ -13,6 +13,7 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
@@ -21,9 +22,10 @@ docker run -d \
 
 默认暴露的本地端口如下：
 
-- `127.0.0.1:5432`：PostgreSQL 协议入口，默认用户名与库名均为 `anydb`。
-- `127.0.0.1:9000`：S3 对象存储入口，默认开启 SigV4 签名校验。
-- `127.0.0.1:9187`：运维管理入口，提供 `/livez` 存活探测、`/healthz` 就绪探测与 `/metrics` 监控指标。
+- `127.0.0.1:5432`：PostgreSQL 协议入口，兼容 `psql` 与标准驱动，默认用户名与库名均为 `anydb`。
+- `127.0.0.1:6379`：Valkey 协议入口（兼容 Redis 客户端），按租户资源编号与 `adb1` 令牌认证；使用前需在 PostgreSQL 中开通，详见 [Valkey 开通与授权](../valkey/provision.md)。
+- `127.0.0.1:9000`：S3 对象存储 HTTP 网关，默认开启 SigV4 签名校验。
+- `127.0.0.1:9187`：运维管理入口，提供 `/livez` 存活探测、`/healthz` 就绪探测、`/metrics` 监控指标与管理接口。
 
 若希望将数据直接挂到宿主机目录，建议传入与当前用户一致的 `--user` 以避免非特权容器（默认 UID `65532`）写权限不足：
 
@@ -34,6 +36,7 @@ docker run -d \
   --user "$(id -u):$(id -g)" \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v "$PWD/anydb-data:/var/lib/anydb" \
@@ -105,6 +108,7 @@ services:
       ANYDB_POSTGRESQL_PASSWORD: change-me-now
     ports:
       - "127.0.0.1:5432:5432"
+      - "127.0.0.1:6379:6379"
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9187:9187"
     volumes:
@@ -138,6 +142,7 @@ cd anydb-docker
 
 - [初始化与凭据管理](./init.md)：了解单机口令、`anydb init` 全引擎初始化与根凭据恢复。
 - [PostgreSQL 开通与权限](../pg/provision.md)：连接数据库、管理多组织与多数据库、使用扩展与定时任务。
+- [Valkey 开通与授权](../valkey/provision.md)：开通租户 Valkey 资源、限制逻辑库与键前缀并签发令牌。
 - [对象存储开通与部署](../storage/provision.md)：使用访问密钥通过 AWS CLI 或 SDK 读写对象。
 - [函数运行时开通与部署](../fn/provision.md)：发布函数、配置触发器与进程内绑定。
 - [线上集群](./cluster.md)：部署三节点对称高可用集群或存算分离集群。

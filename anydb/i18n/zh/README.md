@@ -62,7 +62,7 @@ AnyDB = 对象存储 + 数据库 + 无服务器函数运行时 + 定时任务 + 
 一份镜像统一承载完整网站后端所需能力，按需启用即可：
 
 - 分布式关系数据库（兼容 PostgreSQL，内置向量与全文检索）
-- Valkey 键值读写、Lua 脚本与只读副本（按需启用）
+- Valkey 键值读写、Lua 脚本与只读副本
 - 兼容 S3 的对象存储
 - 无服务器函数运行时
 - 分布式定时任务
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+映射的本地端口用途如下：
+
+- `127.0.0.1:5432`：PostgreSQL 协议入口，兼容 `psql` 与标准驱动，默认用户与库均为 `anydb`。
+- `127.0.0.1:6379`：Valkey 协议入口（兼容 Redis 客户端），按租户资源编号与令牌认证。
+- `127.0.0.1:9000`：兼容 S3 的对象存储 HTTP 网关，默认开启 SigV4 签名校验。
+- `127.0.0.1:9187`：运维管理与监控入口，提供 `/livez`、`/healthz` 探针、`/metrics` 指标与管理接口。
+
 更多本地开发、健康检查与 Compose 编排见 [开发环境](./deploy/dev.md)；生产裸机二进制安装与高可用集群见 [线上集群](./deploy/cluster.md)。
 
-`ANYDB_POSTGRESQL_PASSWORD` 仅用于设置默认 PostgreSQL 密码；如需同时初始化 S3 对象存储访问密钥，请查看 [初始化与凭据管理](./deploy/init.md)。
+`ANYDB_POSTGRESQL_PASSWORD` 仅用于设置默认 PostgreSQL 密码；S3 访问密钥需通过 [初始化与凭据管理](./deploy/init.md) 获取，Valkey 资源与令牌需按 [Valkey 开通与授权](./valkey/provision.md) 在 PostgreSQL 中开通。
 
 ## 文档导航
 

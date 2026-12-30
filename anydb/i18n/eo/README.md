@@ -21,7 +21,7 @@ Tiu nova modelo de senfinaj datumbazoj rekte rompas la tradician arkitekturon de
 
   Tradiciaj datumbazoj asignas procezojn, komunan memoron kaj konektujojn laŭ instanco; eĉ sentaska ekzistado okupas grandan kvanton da memoro.
 
-  Antaŭ senfinaj mikrobazoj kreblaj ajnmomente kaj longtempe dormantaj, la hardenaro streĉiĝas ĝis la rando kaj nur senpove suspiras.
+  Fronte al senlimigitaj mikro-bazoj, kiuj povas esti kreitaj en ajna momento kaj resti longtempe dormantaj, la aparataro estas severe limigita kaj povas nur senpove rigardi.
 
 - Alta komplekseco de funkciado:
 
@@ -41,119 +41,120 @@ Tiu nova modelo de senfinaj datumbazoj rekte rompas la tradician arkitekturon de
 
 Nova epoko bezonas novan arkitekturon.
 
-AnyDB naskiĝis precize por tio: konstruita de nulo sur Rust, ĝi estas plustaka fundamento por senfinaj databazoj en la erao de artefita inteligenteco.
+AnyDB estis kreita ĝuste por tio: konstruita ekde nulo per Rust, ĝi estas tuta-staka fundamento speciale desegnita por la epoko de artefarita inteligenteco, kiu subtenas senlimigitajn datumbazojn.
 
 AnyDB = objekta konservado + datumbazo + ekzecaĵo por sen-servilaj funkcioj + horloĝigitaj taskoj + retpoŝta servilo + aŭtomatizado de atestila peto + domajna solvo + …
 
 ## Arkitekturaj avantaĝoj
 
-### Subteno de senfinaj databazoj kaj senfinaj tabeloj
+### Subteno por senlimigitaj datumbazoj kaj senlimigitaj tabeloj
 
-Tradiciaj databazoj por ĉiu nova bazo aŭ tabalo kreos novan dosierujon kaj plurajn fizikajn dosierojn en la dosiersistemo, kopios sisteman katalogon, kaj okupos plurajn MB da diskspaco kaj konsiderindan kvanton da memoro kaj dosieraj poĉoj; post dek miloj la nodo kolapsas.
+En tradiciaj datumbazoj, ĉiu nova datumbazo aŭ tabelo postulas novan direktorion kaj plurajn fizikajn dosierojn en la dosiersistemo, kune kun kopioj de sistemaj direktorioj; tio okupas plurajn MB da diskejo, rimarkindan memoron kaj multajn dosierajn pruntojn, kaj kiam la nombro atingas dekojn da miloj, la nodoj kolapsas.
 
-En AnyDB, ĉiu organizaĵo, databazo kaj tabalo estas nur leĝera numerita prefikso en unuigita ŝlosila spaco; oni ne kreas fizikajn dosierojn, ne asignas sendependajn procezojn aŭ fiksajn memorpoŝojn。
+En AnyDB, ĉiu organizaĵo, datumbazo kaj tabelo estas nur malpezaj numeritaj prefiksoj en unuigita ŝlosilspaco; neniu fizika dosiero estas kreata, kaj nek aparta procezo nek fiksa memoraro estas asignata.
 
-Kreo de malplena organizaĵo aŭ malplena databazo aldonas nur ĉirkaŭ 1 KB da metadatoj sur la disko; kreco de malplena tabalo aldonas nur kelkcentojn da bajtoj da metadatoj.
+Krei novan malplenan organizaĵon aŭ datumbazon aldonas nur ĉirkaŭ 1 KB da metadatoj al la diskejo; krei novan malplenan tabelon aldonas nur kelkcent bajtojn da metadatoj.
 
-Datumoj kaj metadatoj ŝargiĝas laŭ demando kaj aŭtomate foriĝas kiam senaktivaj: eĉ se en la grupo kuŝas miloj da databazoj kaj tabeloj kreitaj de agentoj kaj longtempe dormantaj, la memora kosto sen petoj estas preskaŭ nula, kaj kun petoj la respondo estas tuj.
+Datumoj kaj metadatoj estas ŝarĝataj laŭbezone kaj aŭtomate forigitaj kiam ne uzataj: eĉ se en la klastero kuŝas milionoj da datumbazoj kaj tabeloj, kreitaj de inteligentaj agentoj kaj longtempe dormantaj, la memorokosto sen petoj estas preskaŭ nula, dum kun petoj ili reagas tuj.
 
 ### Unu fundo kovras la tutan stackon, reduktante funkciadkostojn
 
-Unu imago kunigas ĉiujn kapablojn bezonatajn por tuta rettabla fono, aktivigeblaj laŭ demando:
+Unu sola bildo portas ĉiujn kapablojn bezonatajn de la tuta malantaŭa flanko de retejo, kaj ili povas esti aktivigitaj laŭbezone:
 
-- Distribuita relacia databazo (PostgreSQL-kongrua, kun enkonstruita vektora kaj plenteksta serĉo)
-- Objekta stokado S3-kongrua
-- Sen-servera funkciruna tempo
-- Distribuitaj planitaj taskoj
-- Poŝta servilo
-- Aŭtomata atestila apliko
-- Aŭtoritata domajna rezolvo
+- Distribuita rilata datumbazo (kongrua kun PostgreSQL, kun enkonstruitaj vektoraj kaj plen-tekstaj serĉkapabloj)
+- Valkey por ŝlosil-valora legado kaj skribado, Lua-skriptoj kaj nur-legaj kopioj (aktivigeblaj laŭbezone)
+- S3-kongrua objekta konservado
+- Senservera funkci-rundiga medio
+- Distribuitaj tempigitaj taskoj
+- Retpoŝta servilo
+- Aŭtomata petado de atestiloj
+- Aŭtoritata domajna nomresolvo
 
 Ne plu necesas ripetite konfiguri ŝlosilojn inter dek eksteraj kludservoj; ĉirkaŭ unu organizo eblas unuigi aŭtorizon, limojn kaj unu-klakan revokon.
 
-Kunigo de la sen-servera funkciruna tempo, databaza inĝeno kaj objekta stokado en sama procezo rekte forigas inter-servan komunikan koston kaj donas konsiderindan rendimentan plibonigon:
+Integri la senserveran funkci-rundigan medion, la datumbazan motoron kaj la objektan konservadon en la saman procezon ankaŭ forigas rekte la koston de komunikado inter servoj kaj alportas rimarkindan plibonigon de rendimento:
 
-- Forigo de pluraŭda retera kaj ŝluzeja kosto:
+- Forigi la koston de pluraj retaj saltetoj kaj pordegoj:
 
-  En tradicia kluva arĥitekturo funkcio serĉanta en databazo devas trapasi reton, TLS-manŝaklon kaj ligan poĉan agenton (samejo kutime 1–5 ms; zono-traversa aŭ tra HTTP-ŝluzo ofte 10–30 ms); funkcio aŭ databazo leganta/skrabanta kluvan objekta stokadon ankoraŭ devas uzi HTTPS, subskriban aŭtentigon kaj ŝluzan transdonadon (unufoje 10–50 ms; longa vosto ofte 50–150 ms).
+  En tradiciaj nubaj arkitekturoj, funkcio kiu serĉas datumbazon devas trapasi la reton, TLS-manoskatadon kaj konektan poŝan antaŭenigilon (kutime 1 ĝis 5 milisekundoj en la sama datumcentro, sed ofte 10 ĝis 30 milisekundoj inter regionoj aŭ per HTTP-pordegilo); kiam funkcio aŭ datumbazo legas aŭ skribas en nuban objektkovradon, ĝi devas ankaŭ uzi HTTPS, signatur-bazitan aŭtentigon kaj pordegan antaŭenigon (10 ĝis 50 milisekundoj por unu operacio, kun longaj vostoj ofte atingantaj 50 ĝis 150 milisekundojn).
 
-  Unu biznesa peto, enhavante kelkajn databazajn serĉojn kaj unu-du dosierajn leg/skrabojn, jam konsumas dekonojn ĝis centoj da milisekundoj nur pro inter-serva reta irado-veno.
+  Se unu komerca peto enhavas nur kelkajn datumbazajn serĉojn kaj unu aŭ du legojn aŭ skribojn de dosieroj, la retaj vetiroj inter servoj mem povas konsumi de dekoj ĝis pli ol cent milisekundojn.
 
-- Direkta konekto ene de procezo, substara fin-ĝis-fin akcelo:
+- Rekta konekto ene de procezo signife akcelas la tutan vojon:
 
-  AnyDB kunligas la enkorpon `workerd` funkcirunan tempon, databazan inĝenon kaj objekta stokadon en sama procezo, dividanta saman `hio` eventan ciklon; funkcioj alirantaj la nodan databazon, objekta stokadon kaj eventajn trigerilojn rekte uzas procezaŭjn kanalojn – nula HTTP, nula kroma cifriga manŝako, nula eksterŝluza transdonado.
+  AnyDB integras la enkonstruitan funkcian rundigan medion `workerd`, la datumbazan motoron kaj la objektan konservadon en la saman procezon, kaj ili kune uzas la saman event-ciklon `hio`; kiam funkcio aliras la datumbazon, objektkovradon aŭ event-lanĉilon sur la sama nodo, ĝi rekte uzas internprocezan kanalon — nula HTTP, nulo pliaj ĉifraj manoskatadoj, nula ekstera pordega antaŭenigo.
 
-  En la nodo unufoja databaza serĉo kaj objekta leg/skrabo malaltiĝas al 0,1–0,5 ms (interserĉa inter-noda tra enreta QUIC-rekta konekto estas nur 0,5–2 ms).
+  Unuopa datumbaza serĉo aŭ objekta legado-scribo sur la sama nodo falas al 0,1 ĝis 0,5 milisekundoj; eĉ interklastera komunikado per interna reta rekta konekto per QUIC daŭras nur 0,5 ĝis 2 milisekundojn.
 
-  Kompare al tradicia multserva kunmetita arĥitekturo la latenco de unufoja stokado kaj databaza komunko reduktetas 10–50 foje; por tipaj interfacoj kaj agentaj taskoj kun konsekutivaj databazaj serĉoj, dosieraj leg/skraboj kaj kolumvokoj en unu peto la fina fina responda rapido kutime pliboniĝas 5–20 foje, kaj la longa-vosta latenco sub alta konkureco ankaŭ ampleksmalpliĝas.
+  Kompare kun tradiciaj arkitekturoj el pluraj kunmetitaj servoj, la komunikada prokrasto por unuopa konservado aŭ datumbaza serĉo povas malpliiĝi de 10 ĝis 50 fojoj; por tipaj interfacoj kaj taskoj de inteligentaj agentoj, kiuj en unu peto sinsekve serĉas datumbazon, legas aŭ skribas dosierojn kaj lanĉas revenvokojn, la fino-fina respondrapideco kutime pliiĝas de 5 ĝis 20 fojoj, kaj la longaj vostoj de prokrasto ĉe alta samtempeco ankaŭ multe malpliiĝas.
 
 ### Granda redukto de stokadkostoj
 
-- Objekta stokado: Forigokodo kun etapa travidebla kompresio
+- Objekta konservado: forĉifraj kodoj plus tavoligita travidebla kunpremado
 
-  Kompare al tradicia trikopio kiu okupas 3-foldan diskon, forigokodo bezonas nur 1,5-foldon (malgrandaj grupoj `2+1`, `4+2`) eĉ 1,25-foldon (grandaj grupoj `8+2`, `16+4`); per la reduneca maniero sola oni ŝparas 50%–58% aŭ pli da spaco.
+  Kompare kun la tradicia tri-kopia sistemo, kiu okupas 3-oblan diskejan spacon, forĉifraj kodoj bezonas nur 1,5-oblan (en malgrandaj klasteroj `2+1`, `4+2`) aŭ eĉ 1,25-oblan (en grandaj klasteroj `8+2`, `16+4`); nur per la maniero de redundeco ili do ŝparas 50% ĝis pli ol 58% da spaco.
 
-  Aldonante puran Rust-bazitan `mzstd` kaj LZ4-etapan travideblan kompresion, por ĵurnaloj, JSON kaj tekstaj objektoj oni kutime pliaŭ ŝparas 50%–75% (jam kompresitaj aŭdiovideoj kaj bildoj aŭtomate preteratariĝas, ne ĝenante komputkapaciton).
+  Aldone, la tavoligita travidebla kunpremado per `mzstd` kaj LZ4, ambaŭ tute realigitaj per Rust, kutime ŝparas pliajn 50% ĝis 75% por logoj, JSON-datumoj kaj tekstaj objektoj; jam kunpremitaj aŭd- kaj videodokumentoj kaj bildoj estas aŭtomate preterlasataj, por ne malŝpari komputan potencon.
 
-- Relacia databazo: Substara kostoreduktado kompare al tradicia PostgreSQL trikopio
+- Rilata datumbazo: granda kostoredukto kompare kun tradicia tri-kopia PostgreSQL
 
-  Tradicia altehavebla PostgreSQL kutime uzas unu ĉefan kaj du servan kopiojn; tabulaj datumoj, indicoj kaj ĵurnaloj ĉiuj stokatas trioble.
+  Tradicia alta-disponebla PostgreSQL kutime estas deplojita kiel unu ĉefa nodo kaj du sekvaj nodoj (tri kopioj), kaj tabelaj datumoj, indeksoj kaj logoj ĉiuj devas esti konservataj en tri kopioj.
 
-  Samtempe PostgreSQL defaŭte nur aktivigas unuvaloran kompresion (TOAST, uzante `pglz` aŭ `lz4`) por kampoj super 2 KB; en kutimaj negocaj tabeloj granda kvanto da malgrandaj linioj, mallongaj tekstoj kaj indicaj paĝoj estas preskaŭ ne kompresataj.
+  Samtempe, PostgreSQL defaŭlte kunpremas nur grandajn valorojn super 2 KB per unuvalora kunpremado (TOAST, uzante `pglz` aŭ `lz4`); en ordinaraj komercaj tabeloj granda kvantumo da malgrandaj vicoj, mallongaj tekstoj kaj indekspagejaj blokoj restas esence nekunpremitaj.
 
-  AnyDB kompresas tabelojn kaj indicojn po datumaj blokoj etape (varma etapo per LZ4; varmetala kaj malvarma etapoj per `mzstd` kun pli alta kompresa proporcio kaj subteno de dividita vortaro), poste skribas per forigokodo (1,5- aŭ 1,25-foldo) al disko, kaj la fona tasko bezonas nur unufojan kunmeton.
+  AnyDB tavolige kunpremas tabelojn kaj indeksojn laŭ datumblokoj (varma tavolo uzas LZ4; varmega kaj malvarma tavoloj uzas la pli altan kunpremrapordon `mzstd` kaj subtenas komunan vortaron), poste konservas ilin sur diskejo laŭ forĉifraj kodoj (1,5- aŭ 1,25-obla spaco), kaj ankaŭ la fona kunfandado bezonas nur unu paŝon.
 
-  Kun kompresia proporcio kaj forigokoda avantaĝo: eĉ se la negoco ĉefe konsistas el grandaj tekstoj (PostgreSQL jam aktivigis TOAST-kompresson), la tuta diska uzado kutime estas nur la triona ĝis kvina parto de tradicia trikopio; se la negoco ĉefe konsistas el normalaj malgrandaj linioj kaj multaj indicoj, la diska uzado eĉ povas malaltiĝi al la kvina ĝis dekua parto.
+  Pro la kombinitaj avantaĝoj de kunpremado kaj forĉifraj kodoj: eĉ se la komercaj datumoj konsistas ĉefe el longa teksto (kiam PostgreSQL jam aktivigis TOAST-kunpremado), la totala diskeja okupo kutime estas nur unu triono ĝis unu kvina parto de tiu de la tradicia tri-kopia sistemo; se la datumoj konsistas ĉefe el ordinaraj malgrandaj vicoj kaj multaj indeksoj, la diskeja okupo povas eĉ falis ĝis unu kvina aŭ unu deka parto.
 
 ### Rompi la limon de unu datumbazo, glata horizontala vastigo
 
 - Tre malpeza ekstarto, sen datumbaza transloko ĉe trafikoesplodo:
 
-  AnyDB fone nature baziĝas sur distribuita pecuma stokado.
+  La suba tavolo de AnyDB nature baziĝas sur distribuita fragmentita konservado.
 
   Mikrodatabumbazo kreita laŭvole aŭtomate etendiĝas tra ĉiopiecoj kaj nodoj kiam trafiko eksplodas, sen neceso de serva ĉesigo, splito aŭ inter-ilo migrado.
 
-- Senstata komputa etoso:
+- Senstata komputa tavolo:
 
-  Ĉiuj persistantaj datumoj depoviĝas en la objekta stokada etoso; la komputa nodo loke tenas nur akcelan kaŝmemoron, kiun oni povas ajnmomente ĵeti for.
+  Ĉiuj daŭraj datumoj estas konservataj en la objekta konservada tavolo; komputaj nodoj loke tenas nur rapidigan bufradon, kiun oni povas forĵeti en ajna momento.
 
-  Komputaj nodoj povas ajnmomente aldoniĝi aŭ foriri laŭ trafiko; eĉ ĉe neatendita falado ne bezonas savado de lokaj diskoj – post la lojka periodo (defaŭte 15 sekundoj, agordebla laŭ bezono) aliaj nodoj aŭtomate prenas, kun nula perdo de jam submetitaj transakcioj.
+  Komputaj nodoj povas je ajna momento esti aldonataj aŭ forigitaj laŭ la trafiko; eĉ ĉe subita malfunkcio ne neceszas savi la lokan diskon — post la eksvalidiĝo de la lezo (defaŭlte 15 sekundoj, agordebla laŭ bezono), aliaj nodoj aŭtomate transprenas ĝin, kaj nula la perdo de jam konfirmitaj transakcioj.
 
-- Subteno de varma plivastigo:
+- Subteno por varma plivastigo:
 
-  Stokaj nodoj kaj stokaj poŝoj dum la tuta procezo subtenas enretan etendadon sen haltigo; ne bezonas haltado por datumtransloko nek refabro de malnovaj datumoj。
+  Konservaj nodoj kaj konservaj basenoj subtenas enretan plivastigon sen interrompo de la servo, tra tuta la procezo; ne neceszas haltigi la sistemon por transmeti datumbazojn aŭ rekonstrui malnovajn datumojn.
 
-  Ekzemple en la komenco oni kreis `2+1`-stokan poĉon per 3 maŝinoj; post aldono de novaj maŝinoj laŭ datumkresko, oni povas rekte ŝargi novan poĉon laŭ pli spacaŭta `8+2`-proporcio, kaj simple altigante la pezon de la nova poĉo, novaj datumoj aŭtomate fluas al ĝi.
+  Ekzemple, en la komenca etapo oni konstruis `2+1`-stokadan puŝon per 3 maŝinoj; kiam la datumoj kreskis kaj oni aldonis novajn maŝinojn, oni povis rekte monti novan puŝon laŭ la pli sparema proporcio `8+2` kaj per altigo de la pezo de la nova puŝo igi novajn datumojn aŭtomate flui tien.
 
-  Kiam necesas forigi malnovan maŝinion, reduktu la pezon de la malnova poĉo al 0; la fona tasko aŭtomate limos la rapidecon por transloki malnovajn datumojn al la nova poĉo kaj cedi la vojon al enretaj leg/skraboj – post plena transloko la malnova poĉo povas sekure retiriĝi.
+  Kiam necesas forigi malnovan maŝinon, oni faligu la pezon de la malnova puŝo al 0; la fona sistemo aŭtomate limos la trapaseblecon kaj translokos la malnovajn datumojn al la nova puŝo, donante prioritatecon al retaj legado kaj skribado. Post kiam la malnova puŝo estos malplenigita, oni povos sekure ĝin forlasi.
 
 - Disigo de fona kunigo kaj reta petado:
 
-  Diska-intensa datumkunmeto kaj rubo-ĝisigo povas esti eligitaj al aparta malkarisma maŝino kaj ruli asinkrone, ne preante la komputkapaciton aŭ diskbanĝon de enretaj enketadoj, garantante latencstabilecon sub alta konkureco.
+  Diskointensivaj datum-kunfandiĝo kaj ruba rikoltado povas esti transigitaj al sendependa malmultekosta maŝino por asinkrona funkcii, ne konkure pri la komputa kapablo kaj diska bandaĝo de retaj demandoj, garantante stabilan latentecon eĉ ĉe alta samtempa aliro.
 
-### Propra fona rultempo kaj konekta dormo
+### Proprietara suba rultempo kaj konekta dormigo
 
-- Propra asinkrona rultempo kaj reta biblio:
+- Proprietara asinkrona rultempo kaj reta biblioteko:
 
-  Fone baziĝas sur propra [hio](https://atomgit.com/anydb/hio), ĉipavume kovrante asinkronan disponadon, dosieran I/O kaj TCP-, UDP-, TLS-, HTTP- kaj QUIC-retajn stakojn; sur Linux defaŭte aktivigas `io_uring` kaj aŭtomate kongruas kun `epoll`.
+  La suba tavolo baziĝas sur la proprietara [hio](https://atomgit.com/anydb/hio), kiu plene kovras asinkronan ordigadon, dosieran I/O kaj la retajn stakojn TCP, UDP, TLS, HTTP kaj QUIC. Sub Linux ĝi defaŭlte aktivigas `io_uring` kaj aŭtomate kongruas kun `epoll`.
 
-  Uzante unufaditan arkitekturon po kerno, laborfadetoj estas unu-al-unu ligitaj al CPU-kerno; ĉiu kerno posedas ekzkluzivan eventaĵan ciklon kaj memoran poĉon, forigante interkernan ŝlosilan konkurecon kaj kontekstŝanĝon en varmpintaj vojoj.
+  Ĝi uzas arkitekturon de unu fadeno per kerno: laborfadenoj estas unu-al-unu ligitaj al CPU-kernoj, kaj ĉiu kerno havas ekskluzivan eventociklon kaj memorpuŝon, forigante interkernan seruran konkuron kaj kuntekstajn ŝanĝojn sur varmaj vojoj.
 
   En komparo sur 11 realaj maŝinoj de diversaj platformoj kaj 103 bazskuraj scenaroj, la averaĝa akcelo estas ×1.4 kompare kun ĉeffluaj asinkronaj Rust-rultempoj.
 
 - Grandega nombro da neaktivaj konektoj preskaŭ ne okupas memoron:
 
-  Sur Linux mezuriĝis, ke 20 000 idle TCP-konektoj okupas nur 311,2 KiB da stakmemoro, ekvivalente al 15 bajtoj po konekto.
+  Sur Linux, praktika testado montris, ke 20 000 senaktivaj TCP-konektoj okupas nur 311,2 Ki
 
-  Kiam konekto fariĝas idle, la sistemo liberigas ĝian leg/skrab-kaŝmemoron kaj ekzektan kontekston, lasante nur tre etan markon por la aŭskulta pordo, ne plu malplene konsumante memoron.
+  Kiam la konekto trankviliĝas, la sistemo liberigas ĝiajn leg-skriv-buferejojn kaj ekzekan kontekston, lasante nur tre malgrandan markilon aŭskulti la havenon, kaj ne plu senutile konsumante memoron.
 
-  Por longtempe neaktivaj konektoj sesiaj statoj estas plue kolektite pakaĵigitaj; la liberiĝinta fizika memoro estas regule ordigata kaj restarata al la operaciumo.
+  Konektoj, kiuj longe restis neaktivaj, havas siajn sesiajn statojn plu centralizite pakotajn; la tiel liberigita fizika memoro estas regule ordenata kaj redonata al la operaciumo.
 
-  Poste kiam la kliento sendas novan peton la sistemo momente vigliĝas kaj restarigas la lokon, sen perceptebla efiko al la negoco.
+  Tuj kiam la kliento sendas novan peton, la sistemo en momento vekiĝas kaj restarigas la antaŭan staton, kaj la negoco tion ne rimarkas.
 
-## Rapida sperto
+## Rapida provado
 
-Per unu Docker-ordono lanĉu ununodecan instancon kun daŭra volumo (anstataŭu la pason vian ŝifron):
+Per unu sola Docker-komando vi povas lanĉi ununodan ekzemplon kun daŭraj volumenoj (anstataŭigu la ŝablonan pasvorton per via propra):
 
 ```sh
 docker run -d \
@@ -166,44 +167,45 @@ docker run -d \
   anydb/anydb:latest
 ```
 
-Pli pri loka evoluo, sanaĵkontrolo kaj Compose-organizado vidi [Milda medio](./deploy/dev.md); por produksa nura-maŝina binara instalado kaj altehavebla grupo vidi [Enreta grupo](./deploy/cluster.md)。
+Pli da informoj pri loka programado, sanokontroloj kaj Compose-aranĝado konsultu en [Loka programmedio](./deploy/dev.md); produktada binara instalado sur nuda maŝino kaj alt disponebla klastero konsultu en [Retklastero](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` estas nur uzata por fiksi la defaŭtan PostgreSQL-pasfrazon; se vi samtempe bezonas ankaŭ inicii la S3-objektostor-akcesojn, rigardu [Iniciado kaj Kredencadministrado](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` estas nur por agordi la defaŭltan parolon de PostgreSQL; se vi samtempe bezonas inicialigi la alirŝlosilojn de la S3-objekta konservilo, bonvolu konsulti [Inicialigo kaj administrado de kredencialoj](./deploy/init.md).
 
-## Dokumenta Navigado
+## Dokumenta navigado
 
-- [Arkitektura Supervido](./arch/overview.md): tutaĵa etaga poziciado, plutenanta administrado kaj sam-procesa integriĝ-mekanismo de ĉiuj etagoj.
-- [Objektostora Etage](./arch/storage.md): S3-protokola kongruo, forigokodado, etaga kompresado, varma etendo, konsensa itinero kaj rektaj rakordoj al nuan diskon.
-- [Reldatumumbaza Etage](./arch/db.md): PostgreSQL-kongruo, objektorientita klava-valora inĝeno, duetaĵa kaŝmemoro, senstata komputado kaj distribuitaj transakcioj.
-- [Funkcia Runtimo kaj Etendaj Servoj](./arch/runtime.md): enmetita `workerd`-funkcia runtimo, distribuitaj planitaj taskoj, poŝto, atestiloj kaj domajna rezolvo.
-- [Dumeza Medio](./deploy/dev.md): Docker-ununoda rapida ekfaro, valida daŭrigo, plurorganiza administrado kaj Compose-aranĝo.
-- [Lindra Klustro](./deploy/cluster.md): Linux-binara instaldosiero kaj systemd-deployo, tri-noda alte disponebla kaj stok-komputa separateca klustro.
-- [Iniciado kaj Kredencadministrado](./deploy/init.md): unumasha pasfrazo, plena inĝena iniciado (PostgreSQL kaj S3 ŝlosiloj) kaj restarigo de kradministranto.
-- [Kontrolplana Taskodivido kaj Pastroj](./deploy/control.md): datumumbaza kaj HTTP-interfa taskodivido kiel ankaŭ unuigita pastro-modelo.
-- [PostgreSQL-Provizado kaj Permesoj](./pg/provision.md): plurorganiza plurdatumumbaza administrado, rola permesigo kaj enkonstruitaj etendoj.
-- [Objektostora Provizado kaj Deployo](./storage/provision.md): stokpulo, akcesaj ŝlosiloj, klientala aliro kaj retempa etendo.
-- [Funkcia Runtima Provizado kaj Deployo](./fn/provision.md): publikigo de funkcioj, alvoko de kaŝantuloj kaj enprocesa ligo.
-- [Agorddosiera Referenco](./deploy/config.md): `node.nt` kaj ĉiuj elekteblaj rola `.nt`-dosieroj, kune kun tuta priskribo de medivariabloj.
-- [Domajna Rezolvo](./dns/provision.md): aŭtoritataj zonoj kaj registraroj, dinamike sintezitaj poŝtaj registraroj.
-- [Atestila Aŭtomatigo](./cert/provision.md): ACME-aŭtomata emisiado kaj renovigo, varmŝarĝo kaj multronduma puŝo.
-- [Poŝta Servo](./mail/provision.md): poŝta domajna provizado, DKIM, itinera transigo kaj sendanta konto.
+- [Arkitektura superrigardo](./arch/overview.md): poziciigo de la tuta stako laŭ tavoloj, plur-tenanta administrado kaj mekanismoj de integriĝo inter tavoloj en la sama procezo.
+- [Tavolo de objekta konservilo](./arch/storage.md): kongrueco kun la S3-protokolo, forviŝkodo, tavolita kunpremado, varma plivastigo, konsensa rutadado kaj rekta skribo al nudaj diskoj.
+- [Tavolo de rilataj datumbazoj](./arch/db.md): kongrueco kun PostgreSQL, ŝlosil-valora motoro por objektorientita konservado, du-nivela bufermemoro, senstata komputado kaj distribuataj transakcioj.
+- [Funkcia rultempo kaj kromservoj](./arch/runtime.md): enkonstruita funkcirultempo `workerd`, distribuataj tempigataj taskoj, retmesaĝado, atestiloj kaj domajna nomresolvo.
+- [Disvolvmedio](./deploy/dev.md): rapida ununoda startigo per Docker, kontrolo de daŭreco, plur-organiza administrado kaj orkestrado per Compose.
+- [Reta klastero](./deploy/cluster.md): binaraj instalpaketoj por Linux kaj deplojo per systemd, tri-noda althaveco kaj klastero kun apartigitaj komputado kaj konservado.
+- [Inicialigo kaj administrado de kredencialoj](./deploy/init.md): ununoda parolo, inicialigo de ĉiuj motoroj (PostgreSQL kaj S3-ŝlosiloj) kaj restarigo de la ĉefadministranto.
+- [Divido de roloj kaj jetonoj en la kontroltavolo](./deploy/control.md): divido de laboroj inter la datumbazo kaj HTTP-interfacoj, permesado laŭ nativaj roloj kaj unuigita jetona modelo.
+- [Aktivigo kaj permesoj por PostgreSQL](./pg/provision.md): plur-organiza kaj plur-databaza administrado, rola permesado kaj enkonstruitaj kromprogramoj.
+- [Aktivigo kaj permesado por Valkey](./valkey/provision.md), inkluzive de [Konekto kaj legado-skribo](./valkey/usage.md), [Plenumado de Lua-skriptoj](./valkey/lua.md), [Nurlegaj kopioj](./valkey/replica.md) kaj [Kontrolo de uzokvanto](./valkey/metering.md).
+- [Aktivigo kaj deplojo de objekta konservilo](./storage/provision.md): konservaj poŝeloj, alirŝlosiloj, klientaj konektoj kaj reta pliv
+- [Aktivigo kaj deplojo de funkcirundiro](./fn/provision.md)：eldonado de funkcioj, alvokado de stimuloj kaj interna ligado.
+- [Referenco pri agorddosieroj](./deploy/config.md)：plena priskribo de `node.nt`, diversaj opcionaj rolaj `.nt`-dosieroj kaj mediovariabloj.
+- [Domajna nomrezolvo](./dns/provision.md)：aŭtoritataj zonoj kaj enskriboj, dinamike sintezataj poŝtaj enskriboj.
+- [Aŭtomatigo de atestiloj](./cert/provision.md)：aŭtomata eldonado kaj renovigo de ACME, varmlaŝado kaj pluraplikata puŝado.
+- [Poŝta servo](./mail/provision.md)：aktivigo de poŝta domajno, DKIM, reĝisorado kaj antaŭenigo, kaj sendkontoj.
 
 ## Konstrui de la fontkodo
 
-Se vi bezonas redukti la binaran volumon laŭ rolo aŭ partopreni en kerna disvolvo, vi povas rekte kloni la malferman fontodeponejon `anydb` por konstrui (antaŭe instalu la Rust-ilaron kaj [Bun](https://bun.sh)):
+Se necesas redukti la binaran volumon laŭ rolo aŭ partopreni en kernprogramado, oni povas rekte kloni la malfermfontan repozitorion `anydb` por konstrui (antaŭe instalu la Rust-ilaron kaj [Bun](https://bun.sh)):
 
 ```sh
 git clone https://atomgit.com/anydb/anydb.git
 cd anydb
 
-# Preni la fiksan version de la memstara workerd (necesa por rezolvi la interdependecojn de la aplika laborspaco)
+# Elprenu fiksitan version de sendependa workerd (necesa por rezolvi dependecojn de la aplika laborspaco)
 ./sync.js
 
-# Konstrukti la servan flankon (anydbd) kaj la komandlinian ilon (anydb)
+# Konstruu la servilan flankon (anydbd) kaj la komandlinian ilon (anydb)
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-La defaŭlta konstruo jam enhavas la kapablojn de PostgreSQL, S3, objektostoko, distribuita klava-valora etoso, konsenso, planitaj taskoj, domajna rezolvo kaj poŝto; ne necesas instali Bazel. Se vi volas ankaŭ enmeti la sen-servan funkcian runtimon (`workerd`), post instalo de Bazel simple aktivigu la `worker_workerd`-traion.
+La defaŭlta konstruo jam enhavas kapablojn pri PostgreSQL, S3, objekta stokado, distribuŝlosvalora, konsento, tempigaj taskoj, domajna nomrezolvo kaj poŝto; Bazel ne bezonas esti instalita. Se bezonas ankaŭ enkonstrui la senserveran funkcirundiron (`workerd`), instalu Bazel kaj aktivigu la trajton `worker_workerd`.
 
 Ekzemplo de sendepa kombina konstruado laŭ roloj:
 
@@ -215,7 +217,7 @@ cargo build --manifest-path app/Cargo.toml --release --no-default-features --fea
 cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
 ```
 
-Se vi volas partopreni en disvolvo kaj ruli la provpakon, eksploru `./init.sh` por instali la komunajn devajn skriptojn, tiam rulu `./test.sh`; antaŭ konstruado vi ankaŭ povas uzi `./sync.js --dry-run` por antaŭkontroli la laborspacajn dosierujojn. Pri pluaj laborspacaj validoj, modulaj provoj kaj senreta konstruado, vidu [Unudeponeja Konstruo kaj Provoj](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
+Se vi volas partopreni en programado kaj ruli la testaron, plenumu `./init.sh` por instali la kundivitajn evoluigajn skriptojn, kaj poste rulu `./test.sh`; antaŭ konstruado vi ankaŭ povas uzi `./sync.js --dry-run` por antaŭkontroli la laborspacajn dosierojn. Por pliaj informoj pri laborspaca kontrolado, modulaj testoj kaj senretaj konstruoj, vidu [Konstruado kaj testado en unu repozitorio](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
 
 ## Rilataj repozitorioj kaj plia legado
 
