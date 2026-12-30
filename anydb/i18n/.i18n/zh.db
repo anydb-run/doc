@@ -108688,3 +108688,312 @@ ACZ0rpqMhuM3sDsKbXvIVQ [Стварэнне PostgreSQL і правы доступ
 Y8vNRW4VKWigmRR0Qmk6Gw [Падключэнне і штодзённае выкарыстанне](../pg/usage.md): выкарыстоўвайце `psql`, драйверы для розных моў, вектарны пошук, планаваныя задачы і запыты на звесткі аб плацяжах.
 S8knS7prCBiSLrmG_j3YqA [Актывацыя і аўтарызацыя Valkey](../valkey/provision.md)
 vZU4WXId8oVTGXNkScixGw [Прамы кластар](../deploy/cluster.md): разгортвайце высокадаступны кластар з трох вузлоў або кластар з асобнымі вылічэннямі і захоўваннем.
+@arch/db.md/cy/4J8nUW6tQbgBEVvu9rJbWA
+y4FI633WC03w_F0hNf5d1w # Haen y Gronfa Ddata Gysylltiadol
+W5cbF6nWW-D3Q6Sehj2Ylw Uwchlaw'r haen storio gwrthrychau, adeiladwyd gronfa ddata gysylltiadol ddiduedd sy'n gwneud PostgreSQL yn wreiddiol, gan gydbwyso ysgafnder un peiriant â gallu ehangu llorweddol.
+dMaYPhxEDfQ0yd75k10XEA # Cydnaws â PostgreSQL
+E75BZyDrKyWXwRkPblkj1w Cydnawsrwydd protocol gwreiddiol a eco-system:
+Mgdn9iMV31S_oEgKCJCmXg Cydnaws yn uniongyrchol â phrotocol llinell PostgreSQL; gellir cysylltu'n ddi-draen â `psql` a gyriant presennol pob iaith heb newid cod busnes.
+91tXAzhgVhYb_bKkcGa12Q Cefnoga thrafodion cyflawn, optimeiddio ymholiadau, newid tablau ar-lein a chopi rhesymegol; ar wahân i weithredu fel prif-faen annibynnol, gellir hefyd danysgrifio i lif copi rhesymegol PostgreSQL presennol ar gyfer cefndiriadu, rhannu darllen dim ond neu dargludo llyfn.
+a4U14HwbQgpjmJDYfi1qrg Plwginiau mewnol sy'n barod i'w defnyddio:
+uPuly9noA4z_PgHYYn4gWw Rydym wedi ail-ysgrifennu'r plwginiau PostgreSQL cyffredin canlynol yn Rust, wedi'u hymgorffori'n uniongyrchol yn yr injan, heb orfod gosod llyfrau dynamig allanol; dim ond rhedeg `CREATE EXTENSION` sydd ei angen i'w galluogi:
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector): Storio fectorau a chwiliad tebygrwydd, ar gyfer cof agentaidd a chwiliad semantig.
+0GumCcnKmBUXsEUXrH3oXQ [pg_cron](https://github.com/citusdata/pg_cron): Yn cydweddu â thasgau amserlennu mewnol y gronfa ddata yn null `cron`, gan weithredu SQL yn rheolaidd gyda chystrawen Cron safonol.
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Cydweddu testun amwys a chwiliad tebygrwydd ar sail trigramau.
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Swyddogaethau amgyfrinedig cyffredin fel hashio, amgryptio a chrynoadau cyfrinair.
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Cynhyrchu UUID unigryw byd-eang mewn nifer o fformatiau safonol.
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html): Math llinyn sy'n anwybyddu prif-lythrennau, yn aml ar gyfer cyfeiriadau e-bost a enwau defnyddwyr.
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html): Tynnu symbolau acen o nodau aml-iaithog i hwyluso chwiliad unedig.
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): Cyfrifo pellter golygu llinyn a thebygrwydd ffonetig.
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html): Storio casgliadau ysgafn o bâr allwedd-gwerth mewn un golofn.
+FhFpD6FHkNp1K5-SiDb8fw Yn ogystal, mae'r injan yn cefnogi chwiliad testun llawn Tsieineaidd ac aml-iaithog yn wreiddiol, gan ddarparu hefyd haen gydnawsedd estyniad C gwreiddiol i lwytho plwginiau PostgreSQL allanol ar gyfaint.
+Xom61WouHuYEg5A9l4-TCw # Injan Allwedd-Gwerth wedi'i Adeiladu ar Storio Gwrthrychau
+MRWnIBBPI9qAlJZ2oyJQJQ Injan ddiduedd ar gyfer storio gwrthrychau (cyfeirwch at [SlateDB](https://github.com/slatedb/slatedb)):
+oI-almlhMq1fQKJ9vz4NMQ Mae cronfeydd data traddodiadol yn ysgrifennu tablau a mynegai yn uniongyrchol i gasgliad o ffeiliau lleol, wedi'u cyfyngu gan allu un peiriant a nifer o glynau ffeil.
+hB4mxtYITgowXVxCBEHYoQ Mae AnyDB, gan ystyried syniad [SlateDB](https://github.com/slatedb/slatedb), yn adeiladu injan LSM ddiduedd yn uniongyrchol ar y haen storio gwrthrychau: mae ysgrifennu'n mynd yn gyntaf i'r log ysgrifennu yn ymlaen llaw, ac ar ôl i'r data gael ei brysio i ddisg, mae'n ffurfio ffeiliau data trefnus annewidiol a rhestr fersiynau, cyfan yn cael eu cadw yn y haen storio gwrthrychau.
+gd0jMvlPhFyZiPi4g9WrBQ O'i gymharu â chronfeydd data diduedd traddodiadol â thri chopi (lle cair data ei gadw mewn tri chopi a chyfuno copïau'n ailadroddus), mae gosod yn uniongyrchol ar y haen storio gwrthrychau yn etifeddu'n naturiol manteisiau cod dileu a chwasgu tryloyw, gan arbed mwy na hanner o ofod disg, ac yn dileu gwastraff ysgrifennu a chyfrifiadu ychwanegol a draddoeddir gan gyfuno copïau lluosog.
+yZtIsmRgm7rz5uFuT84K3A Dim ond unwaith y mae angen cyfuno ffeiliau data a glanhau sbwriel yn y cefndir; gellir hefyd eu rhannu i broses annibynnol `anydb-compactd` a osodir ar beiriant rhad i'w gwblhau'n anghyd-urochrhannol, heb gymryd CPU na band-lled disg yr ymholiadau ar-lein.
+azJ70yVgijX8x6d505w8ig Integreiddio storio gwrthrychau a'r injan gronfa ddata, gan ddileu cost galwadau pellter:
+aYV_x7wljJjFw4xuYd94CA Mewn cynlluniau cyffredin o "gronfa ddata ynghyd â storio gwrthrychau cwmwl", mae pob gweithred o log i ddisg neu dychwelyd data oer yn galw wasanaeth S3 allanol drwy HTTPS, gan fynd trwy ddatganiad enw parth, llawesgryptio, dilysu llofnod a chyfarchu'r porthwr; mae galwad unigol fel arfer yn cymryd 10 i 50 milisec ond, gyda thail hir yn aml yn cyrraedd 50 i 150 milisec ond neu fwy, ac mae ysgrifennu amlder uchel hefyd yn cynhyrchu biliau galwadau rhyngwyneb sylweddol.
+UkhEWJc2OOaPo7SrNhXObQ Mae AnyDB wedi integreiddio storio gwrthrychau a'r injan gronfa ddata i un system, gan osgoi'n llwyr y linc porthwr S3 allanol:
+cXt9EdEUBgFgFciXku_4FQ Ar un peiriant neu nodyn cymysg storio/cyfrifiadu, mae'r injan gronfa ddata yn galw'r haen storio gwrthrychau yn uniongyrchol o fewn yr un broses, heb gost dilyniannu rhwydwaith, gan ddefnyddio darllen/ysgrifennu NVMe lleol yn uniongyrchol, gyda phob taith yn cymryd 0.1 i 0.5 milisec ond.
+LRtLQwGNOXwo3May3MigEQ Mewn clwstwr aml-nod, hyd yn oed wrth darllen ac ysgrifennu ar draws peiriannau, mae nodau'n defnyddio cysylltiadau binary QUIC ysgafn i gyfathrebu'n uniongyrchol (ar y rhwydwaith mewnol, trosglwyddo uniongyrchol heb ei amgryptio yn ddiofyn gyda gwirio CRC32C; ar y rhwydwaith cyhoeddus, galluogi amgryptio a dilysiant TLS dwyochrog ar gyfaint), gyda phob taith ar y rhwydwaith lleol fel arfer yn cymryd tua 0.5 i 2 milisec ond.
+Njn1CR5bAySG-01mKkRVTA Yn ôl amcangyfrif cyffredinol, o'i gymharu â phensaernïaeth sy'n cysylltu â storio gwrthrychau cwmwl allanol, mae AnyDB yn gallu lleihau oedi ar y ddwy lwybr craidd o gydamseru log traffod i ddisg a dychwelyd oer ar gyfer ymholiadau o 10 i 50 gwaith (o ddegau o filisec ond i is-filisec ond neu 1 i 2 milisec ond), gan ddileu'n llwyr costau galwadau fesul defnydd storio gwrthrychau allanol.
+IeJd7YmwkUgrt_JF--dslw Mewn prawf safonol YCSB 8 craidd, roedd yr oedi canolradd ar gyfer chwiliad pwynt SQL pen i ben tua 0.13 milisec ond, ac oedi canolradd ar gyfer llwyth cymysg darllen/ysgrifennu tua 0.86 milisec ond, gyda ymateb cyffredinol yn agos at lefel cronfa ddata lleol.
+5EgcxSQnzdYrGCijrhNlbg # Caching Cymysg Dau Lefel a Darllen Oer ar Gyfaint
+5VEcpo8fytwriQTCG38_Yg Caching cymysg dau lefel â cof a disg lleol (cyfeirwch at [foyer](https://github.com/foyer-rs/foyer)):
+Mro204BhAmrvWYrG_3-SgQ I gyfuno cost isel a gallu anfeidrol storio gwrthrychau ag oedi isel cronfa ddata lleol, mae'r injan, gan ystyried [foyer](https://github.com/foyer-rs/foyer), wedi gweithredu caching cymysg dau lefel heb glo ar gyfer pob craidd.
+hueIHbsaiJ7iVsSddCBwMw Mae'r lefel gyntaf yn defnyddio caching `S3-FIFO` yn y cof, tra bod y lefel ail yn defnyddio caching disg ardal NVMe lleol; mae hidlydd amlder yn sicrhau mai dim ond blociau data poeth a mynychir droeon sy'n cael eu hysgrifennu i'r ddisg, gan atal sganiadau tabl mawr digyffyrddiad rhag gwagio'r caching poeth.
+leRHYiIKTAOwfL6P2belTg Mae cae ceisiadau dychwelyd data ar gyfer yr un bloc data yn cael eu cyfuno a'u dileu'n awtomatig, gan atal chwalu caching a achosir gan golli data poeth.
+yda2QgxaXfQCCQPRQ-acQA Darllen oer ar gyfaint â manylder manwl:
+bsB0WfrsDQa4TNJWEVeBAg Pan fydd ymholiad oer yn methu â'r caching, nid oes angen lawrlwytho'r ffeil data gyfan.
+9lGL6uASmXNbsNBj50RRXw Ar gyfer chwiliad pwynt, mae data'n cael ei dynnu'n fanwl yn ôl blociau data 16 KB diofyn (gellir eu haddasu o 4 KB i 64 KB); wrth ddarllen pen ddiwedd ffeil oer am y tro cyntaf, mae'r mynegai a'r hidlydd yn cael eu tynnu'n gyfunol mewn blociau 64 KB.
+EBQBGzD5t0-b_6MfipUlFw Ar gyfer sganiad ystod, mae blociau cyfagos yn cael eu cyfuno'n awtomatig i ddarllen parhaus hyd at 1 MB, gan gydbwyso oedi dechrau oer a trywydd dilynol.
+6gi6vvn5_DJAwy1iK8NKxw # Cyfrifiadu Heb Ddedwydd a Sicrwydd Parhau
+DtSCLSDudS25oSj8riuV8Q Mae'r haen gyfrifiadu'n hewydol, yn gallu ehangu neu gostwng unrhyw bryd, dim pwysau fethiant:
+k45XaVF6pS0P27v1i6I8sA Mae'r porth SQL sy'n gyfrifol am gysylltiadau a gweithredu hoesi'n hewydol yn llwyr, nid yw'n cadw unrhyw ddata parhaus yn leol, ac mae modd ychwanegu neu ddileu noddau ar unrhyw adeg yn ôl y llif.
+1Hz7-6Ft5JRbHp7M8yRUKA Nid yw'r noddau cyfrifiadu allwedd-gwerth sy'n cario darllen a chofnodi sgwariau'n dibynnu ar ddisgiau lleol i gadw data awdurdodol hefyd: mae byfferau ysgrifennu mewncof a chais dwy lefel ond yn haenau cyflymu y gellir eu disgyrchu unrhyw bryd, mae noddau'n gwasanaethu sgwariau drwy hawliau esblyg gyda rhentynau yn unig.
+fX_dZoavitWEbQDKe3mC8Q Pe baent nodyn cyfrifiadu'n colli pŵer yn annisgwyliedig, cael ei ladd, neu roi allan, nid oes angen achub llaw na chopïo disgiau lleol.
+RW4AQ9La66sDNhSgcUhgNQ Ar ôl i rentyn y nodyn gwrthrych ddedynnu (15 eiliad ar y rhagosodiad, cynhwysol ar olwg) neu ddilyniad troid o ddal, mae noddau eraill yn y grwp yn cymryd dros y sgwariau'n awtomatig: yn gyntaf, cynyddu rhif y oes ar y haen storio object mewn ffordd atomig i godi rhwymyn, gwrthod unrhyw ysgrifeniadau oedol sy'n debygol o fod wedi aros gan y nodyn gwrthrych, atal gollwng brain; yna darllen yr amgansoddiad diweddaraf o'r storio object a ail-weithredu logi heb eu gwepu i'r disg, gan adfer gwasanaeth yn gyflym.
+4JKZTtDv9rxceulnUbOdrA Sicrwydd parhau (dim colled trefnyddion wedi'u cymeradwyo):
+4tPCS7mZ-AaX_8rhQYV0Vg Mae bob cymeradwyaeth trefnydd yn y ddata-baith perthnasol—un sgwar neu ar draws sgwariau—yn gorfod dilyn llwybr cymeradwyaeth grŵp gychwynnol: mae logi cyn-ysgrifennu nifer o drefnyddion gychwynnol wedi'u cyfuno mewn bathyn, rhaid aros am ysgrifennu parhaus i'r haen storio object a derbyn cadarnhad cyn dychwelyd llwyddiant cymeradwyaeth i'r clympwr.
+8a9R-QfoVDzD0hljqMteMA Yn grwpiau aml-nod, mae logi'n mynd drwy adnabod disgiau mewn llawer o fecanydd; cyn bod gan y clympwr `COMMIT` llwyddiant, hyd yn oed os yw'r nodyn cyfrifiadu yn colli pŵer ar yr eiliad canlynol, nid yw dim ond data wedi'i gymeradwyo yn cael ei golli (dim colled ddata), mae trefnyddion heb eu cymeradwyo'n cael eu camddychwelyd yn awtomatig ar ôl adfer methiant.
+blgx9m0_-9N-m8_hSJNyaQ Mae'r einjin allwedd-gwerth sylfaenol hefyd yn cadw modd gwrth-ddarlleniad yn detholadwy ar gyfer ysgogi disgiau mewn bathyn ar gyfer achosion rhwystwr sy'n gallu brofi colled ddata mewn ffenestr fer iawn, chwarae drwythraffig eithafol, tra bod trefnyddion SQL safonol yn sicrhau darlleniad gychwynnol yn ddof.
+p6G6wue8QOSbCO4N0mmbQQ # Gweithredu Trefnyddion Dosbarthol
+IHkZR7rXKZaX6ob1exXlTA Dim ffynhonnell amser ganolog a lluniau aml-fersiwn:
+hSoXaZRcuI65s8ofnO6BvQ Nid yw AnyDB yn dibynnu ar gweinydd amser canolog annibynnol, sy'n gorki gwlwm pumwynt canolog a thaith bell ychwanegol ar gyfer derbyn argraff amser rhwng noddau.
+4iOM_M-Q99h9-m9LlOleYw Mae pob nodyn yn defnyddio cloc logic ymhell (HLC) i greu argraffi amser fersiwn sydd yn cynyddu'n gyson ar y byd, mae pob data wedi'i gynnal mewn llawer o fersiynau yn ôl allwedd a argraff amser, mae caeuddi darllen yn darllen y fersiwn lun gwrthgweini yn uniongyrchol, nid yw darllen a chofnodu'n rhwystro ein gilydd.
+m_x9_U9a1-pN10WaC4iRxg Byffer cofnodu lleol a phwyntiau cadw ysgafn:
+W90JM9zm0a-733yB47gS7Q Mae newidiadau yn ystod gweithredu trefnydd yn cael eu cachio yn y haen oruchwilio lleol yn gyntaf, heb ladau'r storio sylfaenol cyn cymeradwyaeth.
+AgIev_MzErOedBRhbR8IcQ Mae `SAVEPOINT` mewnol a pherthnau rhannol yn dychwelyd allweddion y dan drefnydd ei hun yn unig, mae'r cynswr mewn cyfradd â maint newidiadau'r dan drefnydd, addas ar gyfer logeg masnachol gymhleth a phrofiad camgymhell.
+3PKAZav1rq6H6lHcybKzDw Llwybr cyflym dim-cydnabod ar gyfer sgwar unig:
+LPBr8Vhug-2sZX1PZd5_OA Yr rhan fwyaf o drefnyddion data-baith neu sgwar unig heb eu rhagor o gynnal cymeradwyaeth ddwy ystod gymhleth.
+7Lcsch4x0RpbJ4TAXXalZg Ar bryd cymeradwyaeth, os yw pob newidiad yn gorwedd yn yr un sgwar, mae'r einjin yn gwneud profi gwrthdro clyfar a chondysiynau cyn-ol yn gyfrol yn y sgwar, drwy un ysgrifennu log cymeradwyaeth grŵp gychwynnol mae'n dod i rhyngweled mewn ffordd atomig, heb gofnod cyflwr trefnydd ychwanegol, heb gynnwys cydnabod rhwng noddau.
+71bz3kUjT7UhyL5zlrCXtQ Cymeradwyaeth ddwy ystod ar olwg ar draws sgwariau:
+QBqR0Q5LakFFUR3IS52z4A Pan fo trefnydd yn newid sawl sgwar ar yr un pryd, mae'n cael ei gynyddu'n awtomatig i gymeradwyaeth ddwy ystod gyda'r allwedd bennaf fel pwyddyn cymeradwyaeth atomig unig:
+lk-VI8tDpHQtYlomywuOpw Ystod un (paratoi): Yn gychwynnol, ysgrifennu clynnau bwyddeb parhaus (cofnodi lleoliad yr allwedd bennaf a amser ymlaeniad) a chofnodion ar ymlaeniad i bob sgwar gylchoedol a gwno i'r disg yn gychwynnol; os darganfod gwrthdro mewn unrhyw sgwar, oedi ar unwaith a glanhau clynnau bwyddeb.
+gO0gSsGUVikmtv9Kh1hAGw Ystod dau (cymeradwyaeth atomig allwedd bennaf): Ysgrifennu cyflwr cymeradwy a argraff amser cymeradwyaeth i'r sgwar lle mae'r allwedd bennaf, a gwno i'r disg yn gychwynnol. Unwaith y canlyn y cam hwn, caiff y trefnydd dosbarthol cyfan ei gael mewn ffordd atomig; hyd yn oed os yw'r nodyn cydlynu'n gwyro ar y pryd, bydd caeuddi yn darllen clynnau bwyddeb ar ôl yn ceisio cyflwr yr allwedd bennaf yn awtomatig, rhagor oes cymeradwyaeth neu glanhau clynnau gwreiddiol.
+flAipbxHirv9T7CnEcMLag Ystod tri (gweithredu sgwariau llun): Yn gychwynnol, troi clynnau bwyddeb yr sgwariau cylchoedol eraill i fersiynau data swyddogol a glanhau cofnodion clynnau.
+HHRkNhrqq56NTJu5SROxyg Lefelau rhwymo llawn a chlynnau rhes anhyg:
+T0F8OX2eC7Lb9Qy1dDbH1g Cefnogaeth brodorol i safonau PostgreSQL `READ COMMITTED` (ar y rhagosodiad, mae pob datganiad yn darllen yr hyn llaethaf wedi'i gymeradwyo), `REPEATABLE READ` (rhwymo lun ar lefel trefnydd) a `SERIALIZABLE` dosbarthol (profio set darllen a oes rhagdybiaeth ar bryd cymeradwyaeth, atal gwall cofnodu).
+VKVWDmepbnMxOey2RRvKcg Cefnogaeth hefyd i `SELECT ... FOR UPDATE` a `FOR SHARE` clynnau rhes anhyg, mae diweddaru rheses poeth â gwrthdro uchel yn cael eu rhestru'n uniongyrchol ar gyfer cloi, gan atal aildarllen hyfforddus gwaith.
+RCCQkJ4hM_eLbgT2Iv4M7g # Data-baithau anfeiddgar a Chartrefi Anfeiddgar
+qtAENDcmEoA37QdUZv_wOA Yn PostgreSQL brodorol, pob tro pan fo data-baith neu gartref newydd, mae angen creu cynefin newydd, nifer o ffeiliau ffisegol a pherthnau catalydd system ar y ffeil systrum, yn cymryd sawl MB o ddisg a chof amlwg a lleisiau ffeil, creu ddeg miloedd byddai'n tynnu noddau i lawr.
+RTx2r-ARH7sAhm-n_-7afg Yn AnyDB, pob sefydlogaeth, data-baith a chartref yw rhagosodiad rhif ysgafn mewn gofod allwedd unedig trefedig, mae pob data rhes, indecsau a chatalyddau system wedi'u cadw gyda amgodiad allwedd-gwerth unedig.
+EQBa7kIqYwVw_EG1aBHH0Q Creu data-baith neu gartref nid yw'n creu ffeiliau ffisegol, nid yw'n rhannu prosesau annibynnol neu phwliau cof bennedig: creu sefydlogaith wag neu data-baith wag newydd, dim ond tua 1 KB o ddarllen yn cael ei ychwanegu i'r disg; creu cartref wag newydd, dim ond sawl cant o ddarllen strwythur cartref.
+jT4lRDnW2AoBxzguIoc1Yg Mae darllen a chytiau data ar olwg yn cael eu llwytho, eu cychwanegu'n awtomatig pan nad oes gweithredoedd. Hyd yn oed os oes miliynau o ddata-baithau a chartrefi a grwyddwyd gan asiantau sydd wedi cysgu am amser hir yn y grwp, pan nad oes caeuddi mae'r cynswr cof bron yn sero, pan fo caeuddi ymateb ar unwaith, pan fo rhyngweled masnachu mae yr un mecanwaith sgwario sylfaenol yn ehangu'n awtomatig yn lorweddol.
+hQdJF8rCOlZoqPBWYe7HNA # Sut mae PostgreSQL a Valkey yn rhannu galluoedd sylfaenol
+ZwWMeeDO1NHQ0fJojthDYA Mae PostgreSQL a Valkey yn defnyddio protocolau cleient gwahanol, ond maent yn rhannu cyfeiriadur tenantiaid, storfa trafodion a mecanwaith crynhoi defnydd. Mae data'r ddau wedi'i wahanu yn ôl rhagddodiad allwedd, felly nid oes angen i'r cymhwysiad defnyddio enghraifft Valkey ar wahân ar gyfer pob tenant.
+SUqbLOk9xRc_7kJU-frvdw Mae gweinyddwyr yn galw `anydb.valkey_enable()` yn PostgreSQL i ddarparu adnoddau, ac yn ymholi awdurdodau a ffurfweddiad copïo trwy dablau system darllen-unig. Mae'r cymhwysiad yn darllen ac yn ysgrifennu allweddi a gwerthoedd trwy borth Valkey, ac mae'r gorchmynion yn y sgriptiau'n ailddefnyddio'r un trafodyn.
+b2T_kUV8MxNfPSIIpzUpjA Mae protocolau MariaDB ac Oracle yn dal i fod yn y cam cynllunio.
+-HMaVpe48ryYJj-2UgS1kA # Cam nesaf
+Kiy6brS5QnZqx6PgP-2c7A [Rhedeg swyddogaethau a gwasanaethau ehangu](./runtime.md): Deall swyddogaethau di-weinydd mewn un proses, tasgau trefnedig a sefydlogaeth cefnweithgaredd gwefan.
+ACZ0rpqMhuM3sDsKbXvIVQ [Gweithredu a hawliau PostgreSQL](../pg/provision.md): Creu sefydlogaeth, data-baith, roliau a chynnal ehangu mewnol.
+Y8vNRW4VKWigmRR0Qmk6Gw [Cysylltu a defnydd dyddiol](../pg/usage.md): Defnyddio `psql`, gyrrwyr iaith, chwilio fector, tasgau trefnedig a ymchwiliadau bil.
+S8knS7prCBiSLrmG_j3YqA [Darparu ac awdurdodi Valkey](../valkey/provision.md)
+vZU4WXId8oVTGXNkScixGw [Grwp ar-lein](../deploy/cluster.md): Gosod grwp trychwant uchel tri nodyn neu grwp adael storio a chyfrifiadu.
+@arch/db.md/zh-TW/4J8nUW6tQbgBEVvu9rJbWA
+y4FI633WC03w_F0hNf5d1w # 關係型資料庫層
+W5cbF6nWW-D3Q6Sehj2Ylw 在物件儲存層之上，建構原生相容 PostgreSQL 的分散式關係型資料庫，兼顧單機輕量化與水平擴充能力。
+dMaYPhxEDfQ0yd75k10XEA # 相容 PostgreSQL
+E75BZyDrKyWXwRkPblkj1w 原生協定與生態系相容：
+Mgdn9iMV31S_oEgKCJCmXg 直接相容 PostgreSQL 線路協定，可使用 `psql` 與各語言現有的驅動程式無縫連接，無需改寫業務程式碼。
+91tXAzhgVhYb_bKkcGa12Q 支援完整事務、查詢最佳化、線上改表與邏輯複製；除了作為獨立主庫運作外，也可訂閱現有的 PostgreSQL 邏輯複製流，用於備份、唯讀分流或平滑遷移。
+a4U14HwbQgpjmJDYfi1qrg 開箱即用的內建外掛：
+uPuly9noA4z_PgHYYn4gWw 我們用 Rust 重寫了以下常用的 PostgreSQL 外掛，直接內建於引擎中，無需安裝外部動態函式庫，執行 `CREATE EXTENSION` 即可啟用：
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector)：向量儲存與相似度檢索，用於智慧體記憶與語義搜尋。
+0GumCcnKmBUXsEUXrH3oXQ [pg_cron](https://github.com/citusdata/pg_cron)：以 `cron` 模式相容資料庫內建的定時任務，用標準 Cron 語法定期執行 SQL。
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)：基於三元組的文字模糊比對與相似度檢索。
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html)：雜湊、加密與密碼摘要等常用的加解密函式。
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html)：產生多種標準格式的全域唯一識別碼 UUID。
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html)：忽略大小寫的字串型別，常用於電子郵件與使用者名稱。
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html)：去除多語言字元上的重音符號，便於統一檢索。
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html)：計算字串的編輯距離與發音近似度。
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html)：在單欄中儲存輕量鍵值對集合。
+FhFpD6FHkNp1K5-SiDb8fw 此外，引擎原生支援中文及多語言全文檢索，同時提供原生 C 擴充相容層，可按需載入外部 PostgreSQL 外掛。
+Xom61WouHuYEg5A9l4-TCw # 建在物件儲存上的鍵值引擎
+MRWnIBBPI9qAlJZ2oyJQJQ 面向物件儲存的分散式引擎（參考 [SlateDB](https://github.com/slatedb/slatedb)）：
+oI-almlhMq1fQKJ9vz4NMQ 傳統資料庫直接把表格與索引寫成一堆本機檔案，受限於單機容量與檔案句柄數量。
+hB4mxtYITgowXVxCBEHYoQ AnyDB 參考 [SlateDB](https://github.com/slatedb/slatedb) 的思路，把分散式 LSM 引擎直接建在物件儲存層之上：寫入時先記錄到預寫日誌，資料刷盤後形成不可變的有序資料檔案與版本清單，全部沉澱到物件儲存層。
+gd0jMvlPhFyZiPi4g9WrBQ 相比傳統三副本分散式資料庫（資料存三份副本、三份各自重複合併），直接建在物件儲存層上天然繼承糾刪碼與透明壓縮的優勢，磁碟佔用節省一半以上，也消除了多副本重複合併所帶來的額外寫入與運算資源浪費。
+yZtIsmRgm7rz5uFuT84K3A 後台資料檔案合併與垃圾回收只需執行一次，還能拆給獨立程序 `anydb-compactd`，部署在平價機器上異步完成，不搶佔線上查詢的 CPU 與磁碟頻寬。
+azJ70yVgijX8x6d505w8ig 物件儲存與資料庫引擎融合，省去遠端呼叫開銷：
+aYV_x7wljJjFw4xuYd94CA 市面上常見的「資料庫加雲端物件儲存」方案，每次日誌落盤或冷資料回源都要透過 HTTPS 呼叫外部 S3 服務，經過網域解析、加密握手、簽名鑑權與閘道轉發，單次請求通常需要 10 至 50 毫秒，長尾常達 50 至 150 毫秒以上，高頻寫入還會產生可觀的介面呼叫帳單。
+UkhEWJc2OOaPo7SrNhXObQ AnyDB 將物件儲存與資料庫引擎整合到同一套系統中，徹底繞過外部 S3 閘道鏈路：
+cXt9EdEUBgFgFciXku_4FQ 在單機或存算混部節點上，資料庫引擎在同一個程序內直接呼叫物件儲存層，零網路序列化開銷，直接走本機 NVMe 讀寫，單次往返約在 0.1 至 0.5 毫秒級別。
+LRtLQwGNOXwo3May3MigEQ 在多節點叢集中，即使跨機器讀寫，節點之間也採用輕量 QUIC 二進位長連接直連通訊（內網預設免加密直傳，並搭配 CRC32C 校驗；跨公網則按需開啟雙向 TLS 加密認證），區域網路內往返通常在 0.5 至 2 毫秒左右。
+Njn1CR5bAySG-01mKkRVTA 綜合估算，相比外接雲端物件儲存的架構，AnyDB 在事務日誌同步落盤與冷查詢回源這兩條核心路徑上，延遲通常可降低 10 到 50 倍（從數十毫秒降至亞毫秒或 1 至 2 毫秒），同時完全省去外部物件儲存的按次請求費用。
+IeJd7YmwkUgrt_JF--dslw 在 8 核心 YCSB 基準實測中，端到端 SQL 點查中位延遲約 0.13 毫秒，讀寫混合負載中位延遲約 0.86 毫秒，整體回應接近本機資料庫水平。
+5EgcxSQnzdYrGCijrhNlbg # 兩級混合快取與按需冷讀
+5VEcpo8fytwriQTCG38_Yg 記憶體加本機磁碟兩級混合快取（參考 [foyer](https://github.com/foyer-rs/foyer)）：
+Mro204BhAmrvWYrG_3-SgQ 為了兼具物件儲存的低成本與無限容量，以及本機資料庫般的低延遲，引擎參考 [foyer](https://github.com/foyer-rs/foyer) 實現了每核心無鎖的兩級混合快取。
+hueIHbsaiJ7iVsSddCBwMw 第一級使用記憶體中的 `S3-FIFO` 快取，第二級使用本機 NVMe 區域磁碟快取，並透過頻率過濾器只讓反覆存取的熱點資料區塊寫入磁碟，避免偶發的大表掃描把熱快取沖空。
+leRHYiIKTAOwfL6P2belTg 同一資料區塊的並行回源請求還會自動合併去重，防止熱點失效引發快取擊穿。
+yda2QgxaXfQCCQPRQ-acQA 細粒度按需冷讀：
+bsB0WfrsDQa4TNJWEVeBAg 冷查詢未命中快取時，無需下載整個資料檔案。
+9lGL6uASmXNbsNBj50RRXw 點查預設以 16 KB 資料區塊（可調 4 KB 至 64 KB）精確範圍擷取；首次讀取冷檔案尾部時，以 64 KB 一次合併回載索引與過濾器。
+EBQBGzD5t0-b_6MfipUlFw 範圍掃描則會將相鄰區塊自動合併為最大 1 MB 的連續讀取，兼顧冷啟動延遲與順序吞吐量。
+6gi6vvn5_DJAwy1iK8NKxw # 無狀態運算與持久化保證
+DtSCLSDudS25oSj8riuV8Q 運算層為無狀態設計，隨時可擴縮容，節點宕機也毫無負擔：
+k45XaVF6pS0P27v1i6I8sA 負責連線與查詢執行的 SQL 閘道器完全無狀態，本機不儲存任何持久化資料，可依流量隨時增減節點。
+1Hz7-6Ft5JRbHp7M8yRUKA 負責分片讀寫的金鑰值運算節點同樣不依賴本機磁碟儲存權威資料：記憶體寫入緩衝區與兩級快取都只是隨時可捨棄的加速層，節點僅透過具有租約的獨佔權來服務分片。
+fX_dZoavitWEbQDKe3mC8Q 任何運算節點若意外斷電、被強制終止或直接下線，都無需人工搶救或複製本機磁碟。
+RW4AQ9La66sDNhSgcUhgNQ 舊節點的租約到期（預設 15 秒，可依需求設定）或主動停止並交接後，叢集內的其他節點會自動接管分片：先在物件儲存層以原子方式遞增紀元號，建立一道防護柵欄，直接拒絕舊節點可能殘留的延遲寫入，防止腦裂；再從物件儲存讀取最新清單並重播尚未寫入磁碟的日誌，即可迅速恢復服務。
+4JKZTtDv9rxceulnUbOdrA 持久化保證（已提交事務零遺失）：
+4tPCS7mZ-AaX_8rhQYV0Vg 關係型資料庫的所有事務提交——無論是在單一分片內或跨分片——都強制採用同步群組提交路徑：多個並行事務的預寫日誌會合併成批次處理，必須等待持久化寫入物件儲存層並收到確認後，才會向客戶端傳回提交成功的結果。
+8a9R-QfoVDzD0hljqMteMA 在多節點叢集中，日誌會經過底層多機冗餘寫入磁碟；只要客戶端收到 `COMMIT` 成功的回應，即使運算節點在下一毫秒斷電，已提交資料也絕對不會遺失（零資料遺失），而未提交事務則會在故障恢復後自動回滾。
+blgx9m0_-9N-m8_hSJNyaQ 底層金鑰值引擎同時保留了可選的異步批次寫入磁碟模式，供那些能容忍極短時間內發生資料遺失、追求極致吞吐量的快取類場景按需選用；而標準 SQL 事務預設則嚴格保證同步寫入磁碟。
+p6G6wue8QOSbCO4N0mmbQQ # 分散式事務實現
+IHkZR7rXKZaX6ob1exXlTA 無中心化授時與多版本快照：
+hSoXaZRcuI65s8ofnO6BvQ AnyDB 不依賴獨立的中心化授時伺服器，從而避免單一節點瓶頸，也省去了跨節點取得時間戳所需的額外往返時間。
+4iOM_M-Q99h9-m9LlOleYw 每個節點皆使用混合邏輯時鐘（HLC）產生全域單調遞增的版本時間戳，所有資料都依金鑰加時間戳以多版本方式儲存；讀取請求可直接讀取對應的快照版本，讀寫互不阻塞。
+m_x9_U9a1-pN10WaC4iRxg 本機寫入緩衝與輕量保存點：
+W90JM9zm0a-733yB47gS7Q 事務執行期間的修改會先緩衝在本機覆蓋層，提交前不會污染底層儲存。
+AgIev_MzErOedBRhbR8IcQ 嵌套式 `SAVEPOINT` 與局部回滾只會撤銷該子事務本身修改的金鑰，其開銷與子事務的改動量成正比，適用於複雜業務邏輯與異常處理。
+3PKAZav1rq6H6lHcybKzDw 單一分片的零協調快速路徑：
+LPBr8Vhug-2sZX1PZd5_OA 絕大多數單一資料庫或單一分片事務，都無需啟動複雜的兩階段提交。
+7Lcsch4x0RpbJ4TAXXalZg 提交時，若所有修改都位於同一個分片，引擎會直接在分片內依序驗證寫入衝突與前置條件，透過一次同步群組提交將日誌寫入即能原子生效，沒有額外的事務狀態記錄，也沒有跨節點協調開銷。
+71bz3kUjT7UhyL5zlrCXtQ 跨分片按需兩階段提交：
+QBqR0Q5LakFFUR3IS52z4A 當一個事務同時修改多個分片時，會自動升級為以主鍵作為單一原子提交點的兩階段提交：
+lk-VI8tDpHQtYlomywuOpw 第一階段（準備）：並行向所有參與分片寫入持久化的意圖鎖（記錄主鍵位置與過期時間）以及待定記錄，並同步寫入磁碟；任何分片若發現衝突，會立即中止並清理意圖鎖。
+gO0gSsGUVikmtv9Kh1hAGw 第二階段（主鍵原子提交）：向主鍵所在分片寫入已提交狀態與提交時間戳，並同步寫入磁碟。這一步一旦成功，整個分散式事務即宣告原子生效；即使協調節點在此時崩潰，後續讀取到殘留意圖鎖的請求也會自動查詢主鍵狀態，推進提交或清理過期的鎖。
+flAipbxHirv9T7CnEcMLag 第三階段（從分片生效）：並行將其他參與分片的意圖鎖轉換為正式資料版本，並清理鎖記錄。
+HHRkNhrqq56NTJu5SROxyg 完整隔離等級與悲觀式行鎖：
+T0F8OX2eC7Lb9Qy1dDbH1g 原生支援 PostgreSQL 標準的 `READ COMMITTED`（預設，每個語句讀取最新已提交的快照）、`REPEATABLE READ`（事務級快照隔離），以及分散式的 `SERIALIZABLE`（提交時驗證讀集與謂詞紀元，防止寫偏斜）。
+VKVWDmepbnMxOey2RRvKcg 同時支援 `SELECT ... FOR UPDATE` 與 `FOR SHARE` 悲觀式行鎖，針對競爭激烈的熱點行更新會直接排隊加鎖，避免樂觀式重試造成無謂的空轉。
+RCCQkJ4hM_eLbgT2Iv4M7g # 無限資料庫與無限資料表
+qtAENDcmEoA37QdUZv_wOA 在原生 PostgreSQL 中，每建立一個資料庫或一張資料表，都必須在檔案系統中新建目錄、多個實體檔案，並複製系統目錄，這會佔用數 MB 磁碟空間與相當可觀的常駐記憶體及檔案描述符；當建立數量達到數萬個時，就會拖垮節點。
+RTx2r-ARH7sAhm-n_-7afg 在 AnyDB 中，每個組織、資料庫與資料表都只是統一有序金鑰空間中的輕量編號前綴，所有行資料、索引與系統目錄都以統一的金鑰值編碼方式儲存。
+EQBa7kIqYwVw_EG1aBHH0Q 建立資料庫與資料表時不會產生實體檔案，也不會分配獨立程序或固定記憶體池：建立一個空的組織或資料庫，磁碟上只會增加約 1 KB 的資料結構；建立一個空的資料表，則只會增加幾百位元組的表結構資料結構。
+jT4lRDnW2AoBxzguIoc1Yg 執行期間的資料結構與資料區塊會按需載入，閒置時自動汰換。即使叢集中有數百萬個由智能體建立後長期休眠的資料庫與資料表，在無請求時記憶體開銷幾乎為零；有請求時則能立即回應，業務量暴增時，同一套底層分片機制會自動進行水平擴充。
+hQdJF8rCOlZoqPBWYe7HNA # PostgreSQL 與 Valkey 如何共享底層能力
+ZwWMeeDO1NHQ0fJojthDYA PostgreSQL 與 Valkey 使用不同的客戶端協定，但共用租戶目錄、事務儲存與用量彙總機制。兩者的資料會依金鑰前綴進行隔離，應用程式無需為每個租戶個別部署 Valkey 實例。
+SUqbLOk9xRc_7kJU-frvdw 管理員可在 PostgreSQL 中呼叫 `anydb.valkey_enable()` 啟用資源，並透過唯讀系統表查詢權限與複製設定。應用程式則可透過 Valkey 埠讀寫金鑰值，且腳本中的命令會複用同一個事務。
+b2T_kUV8MxNfPSIIpzUpjA MariaDB 與 Oracle 協定仍在規劃中。
+-HMaVpe48ryYJj-2UgS1kA # 下一步
+Kiy6brS5QnZqx6PgP-2c7A [函式執行時與擴展服務](./runtime.md)：了解同進程無伺服器函式、定時任務與網站後端基礎設施。
+ACZ0rpqMhuM3sDsKbXvIVQ [PostgreSQL 啟用與權限](../pg/provision.md)：建立組織、資料庫、角色並啟用內建擴展。
+Y8vNRW4VKWigmRR0Qmk6Gw [連線與日常使用](../pg/usage.md)：使用 `psql`、語言驅動、向量搜尋、定時任務與帳單查詢。
+S8knS7prCBiSLrmG_j3YqA [Valkey 啟用與授權](../valkey/provision.md)
+vZU4WXId8oVTGXNkScixGw [線上叢集](../deploy/cluster.md)：部署三節點高可用性或儲存與運算分離叢集。
+@README.md/pl/Ra4TR-M_5btozvW6ZE7dUA
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Kliknij, aby wypróbować rozproszoną bazę danych AnyDB" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ W erze sztucznej inteligacji głównymi użytkownikami baz danych coraz częściej stają się agenci, a nie ludzie.
+taQ3AzsnCiWmJCocXqV06A Jedna rozmowa, jedno zadanie, jedno wygenerowanie aplikacji – bazy danych tworzą się w dowolnym miejscu i czasie, rosnąc nieustannie.
+oH_OkWKbmp208v1FLTscyg Ten nowy model nieskończenie wielu baz danych burzy tradycyjną architekturę baz danych:
+QDI5rwsoQAzYS5g-jjWK9w Zbyt duża liczba mikrobaz do obsłużenia:
+M-JG9I6JrGHdo8WYKZ1M8w Tradycyjne bazy danych przydzielają procesy, współdzieloną pamięć i pula połączeń per instancja – nawet w trybie bezczynnym zużywają znaczną ilość pamięci.
+qpKbqgiXRXpEi-ZBpw9H5g W obliczu nieograniczonej liczby mikrobaz danych, które mogą być tworzone w każdej chwili, a następnie przez długi czas pozostawać uśpione, zasoby sprzętowe szybko się wyczerpują, pozostawiając nas bezradnymi.
+dDkOdUjsMqrGEw2e4mrIoQ Wysoka złożoność operacyjna:
+X6IUlHQJSWEu4rCeXN4enQ W miarę nieustannego spadania kosztów rozwoju „zbuduj stronę jednym zdaniem" staje się normą.
+gZ8OqJ22WKhwBsORdvnB7g Konfigurowanie środowisk i kluczy dla agentów staje się nowym kosztem operacyjnym.
+8mbt42ooWxWM0z-s6SjzNg Bazy danych, przechowywanie obiektów, domeny, certyfikaty, poczta, zadania okresowe i tak dalej.
+mgwEB-i60zHz1XmO0oj_xQ Wiele usług działa osobno, co znacząco podnosi koszty utrzymania.
+lktzlZhkp5MIJ0crXP4Bkg Ograniczona skalowalność:
+KoarZrpNzRkf_LWd0dk1Aw Rozwiązania takie jak [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) opierają się na SQLite i przechowywaniu obiektów – choć start jest lekki, pojemność pojedynczej bazy jest ograniczona do 10 GB, a zapisy ogranicza sekwencyjność pojedynczego punktu.
+c6IAxCc9hTJYJWKePVXa4g Gdyby jakaś przypadkowo stworzona aplikacja doświadczyła gwałtownego wzrostu ruchu i danych, szybko natrafiłaby na architektoniczny limit pojemności i przepustowości.
+LceGlNBX52xYouGo46s79w Nowa era wymaga nowej architektury.
+gNNfL4lh-pEm6MhemlcO7Q AnyDB powstało właśnie po to: zbudowane od zera w Rust, stanowi w pełni zintegrowaną bazę dla nieograniczonych baz danych, stworzoną specjalnie na potrzeby ery sztucznej inteligencji.
+t-SswxowhIRmVl3SNG-A5g AnyDB = przechowywanie obiektów + baza danych + runtime funkcji bezserwerowych + zadania okresowe + serwer poczty + automatyczne wydawanie certyfikatów + rozwiązywanie nazw domen + …
+NSyzpLMs7Ih4qy57wzIgTg # Zalety architektury
+vxxLUgs0V3FB2ceA6axTOw # Obsługa nieograniczonych baz danych i tabel
+m3osd_ju4VLEzBxx0ha5mw W tradycyjnych bazach danych utworzenie każdej nowej bazy lub tabeli wymaga utworzenia nowego katalogu w systemie plików oraz wielu fizycznych plików, a także skopiowania katalogów systemowych. Zajmuje to kilka MB na dysku oraz znaczną ilość pamięci i deskryptorów plików. Utworzenie dziesiątek tysięcy takich obiektów może doprowadzić do załamania węzła.
+KLJf1nVTyO9dTs_kYNnVMA W AnyDB każda organizacja, baza danych i tabela to jedynie lekki, numerowany prefiks w ujednoliconej przestrzeni kluczy. Nie tworzy się fizycznych plików ani nie przydziela oddzielnych procesów czy stałych pul pamięci.
+WyR4UW5gHf1YQB0KbjoWTQ Utworzenie pustej organizacji lub pustej bazy danych zwiększa zużycie dysku jedynie o około 1 KB metadanych; utworzenie pustej tabeli dodaje zaledwie kilkaset bajtów metadanych.
+79lTW1r2neASh39LySm8XQ Dane i metadane są ładowane na żądanie, a w stanie bezczynności automatycznie usuwane: nawet jeśli w klastrze znajdują się miliony baz danych i tabel utworzonych przez agentów, które od dawna pozostają uśpione, zużycie pamięci przy braku żądań jest niemal zerowe, a przy ich pojawieniu się odpowiedź jest natychmiastowa.
+31cW9T8WejEOTf5KtHUq1A # Jedna podstawa obejmuje cały stos, obniżając koszty operacyjne
+lBSqXyUyWUUXbqbSjDotJg Jedna wersja obrazu integruje wszystkie funkcjonalności potrzebne do obsługi backendu pełnej witryny internetowej, a poszczególne komponenty można włączać na żądanie:
+d0v184UE_RMb8wdgPnPnZQ Rozproszona baza danych relacyjnych (kompatybilna z PostgreSQL, z wbudowanym wsparciem dla wektorów i wyszukiwania pełnotekstowego)
+MSAH5g3hnxQiRrsBuCVr6A Odczyt i zapis kluczy-wartości w Valkey, skrypty Lua oraz repliki tylko-do-odczytu (włączane na żądanie)
+jdbH_7wTkBd8cpY1r8SeqQ Przechowywanie obiektów kompatybilne z S3
+ezFsa5m1Wi9PA_sA2n-pZA Środowisko uruchomieniowe dla funkcji bezserwerowych
+2knNN6U8UFXwZk65GOIHIw Rozproszone zadania harmonogramu
+l7z8XMdjX7Gs-OY9peRSVA Serwer poczty elektronicznej
+FE6dF85kE5p32R46ek9O7A Automatyczne ubieganie się o certyfikaty
+hItM7hlf-aUDcf4xniL0kg Autorytatywne rozwiązywanie nazw domenowych
+0UIkWw8G_WOApmJ9N1eXpQ Nie ma już potrzeby wielokrotnego konfigurowania kluczy uwierzytelniających między kilkunastoma zewnętrznymi usługami chmurowymi; dla pojedynczej organizacji można scentralizować autoryzację, limity i odzyskiwanie zasobów jednym kliknięciem.
+kLAppohbynO8BUR43a5_LA Zintegrowanie środowiska uruchomieniowego dla funkcji bezserwerowych, silnika bazy danych i systemu przechowywania obiektów w jednym procesie pozwala całkowicie wyeliminować narzut związany z komunikacją między usługami, co przynosi znaczną poprawę wydajności:
+2LPwTJWuAacaZ3qDw-oKFA Eliminacja narzutu związanego z wieloma skokami sieciowymi i bramkami:
+jnER_EIXU-LUCm-RM75cnA W tradycyjnej architekturze chmurowej zapytanie funkcji do bazy danych musi przejść przez sieć, proces uzgadniania TLS oraz proxy puli połączeń (w obrębie tego samego centrum danych zajmuje to zwykle 1–5 ms, a między regionami lub przez bramkę HTTP nawet 10–30 ms); odczyt lub zapis funkcji bądź bazy danych do obiektów w chmurze wymaga ponadto protokołu HTTPS, uwierzytelniania podpisem oraz przekazywania przez bramkę (pojedyncze żądanie zajmuje 10–50 ms, a w skrajnych przypadkach nawet 50–150 ms).
+wnv10BOD4WTVYUN7vl2RCw Jeśli pojedyncze żądanie biznesowe obejmuje zaledwie kilka zapytań do bazy danych oraz jeden lub dwa odczyty/zapisy plików, sam czas podróży sieciowej między usługami może pochłonąć od kilkudziesięciu do ponad stu milisekund.
+k-2EsAu-dvd1nhSXzB_ZfA Bezpośrednie połączenia wewnątrz procesu znacznie przyspieszają komunikację od początku do końca:
+3_hF3Tu22Qhl4b_OZDPbwg AnyDB integruje osadzone środowisko uruchomieniowe funkcji `workerd`, silnik bazy danych i system przechowywania obiektów w jednym procesie, udostępniając im wspólną pętlę zdarzeń `hio`. Dostęp funkcji do bazy danych, obiektów oraz wyzwalaczy zdarzeń na tym samym węźle odbywa się bezpośrednio kanałami wewnątrzprocesowymi — bez HTTP, bez dodatkowego uzgadniania szyfrowania i bez przekazywania przez zewnętrzne bramki.
+F2-FTE72FM1JRGbYEOVfng Pojedyncze zapytanie do bazy danych oraz odczyt/zapis obiektu na tym samym węźle skracają się do poziomu 0,1–0,5 ms (a komunikacja między węzłami klastra przez wewnętrzną sieć QUIC zajmuje zaledwie 0,5–2 ms).
+P_qkCSDVay8PwSck0havfw W porównaniu z tradycyjną architekturą składającą się z wielu usług, opóźnienie pojedynczej komunikacji z pamięcią masową i bazą danych może spaść od 10 do 50 razy. W przypadku typowych interfejsów i zadań agentów, które w ramach jednego żądania kolejno odpytują bazę danych, odczytują i zapisują pliki oraz wyzwalają funkcje zwrotne, całkowity czas odpowiedzi zazwyczaj skraca się od 5 do 20 razy, a opóźnienia w skrajnych przypadkach przy dużym obciążeniu również znacznie maleją.
+VtELTQ8qEuKopDX6kW4v8A # Znaczący spadek kosztów magazynowania
+LFSRNrw7QBPTiA--1kZJRg Przechowywanie obiektów: kody erazji plus warstwowa, transparentna kompresja
+b0riutchxAv2az0DRGNh3w W porównaniu z tradycyjnymi trzema replikami, które zajmują 3-krotnie więcej miejsca na dysku, kody erazji wymagają zaledwie 1,5-krotności (w małych klastrach: `2+1`, `4+2`), a nawet 1,25-krotności (w dużych klastrach: `8+2`, `16+4`). Samo podejście oparte na nadmiarowości pozwala zaoszczędzić od 50% do ponad 58% miejsca.
+iFxR1n9oTexk9I9gFoYXeQ Dodatkowo, dzięki warstwowej, transparentnej kompresji `mzstd` i LZ4, zaimplementowanej w czystym Rust, w przypadku logów, danych JSON oraz obiektów tekstowych można zaoszczędzić kolejne 50%–75% miejsca (skompresowane pliki audio, wideo i grafiki są automatycznie pomijane, aby nie marnować zasobów obliczeniowych).
+5jAaBVzvkzVJGcVjd6igoQ Baza danych relacyjnych: znaczne obniżenie kosztów w porównaniu z tradycyjnym PostgreSQL z trzema replikami
+v0iuwonRm6BeI06KLeHF1g Tradycyjne, wysokodostępne wdrożenia PostgreSQL zazwyczaj wykorzystują architekturę z jednym węzłem głównym i dwoma podrzędnymi — łącznie trzy repliki. Dane tabel, indeksy oraz logi są przechowywane w trzech kopiach.
+qHGYR5J4yQo8SJJl_5BmSQ Co więcej, PostgreSQL domyślnie uruchamia kompresję pojedynczych wartości (TOAST, z użyciem `pglz` lub `lz4`) tylko dla dużych pól przekraczających 2 KB. W typowych tabelach biznesowych, zawierających wiele małych wierszy, krótkich tekstów i stron indeksów, kompresja w zasadzie nie jest stosowana.
+shi81ofb_AKQMy5dVqqi_Q AnyDB stosuje warstwową kompresję całych bloków danych tabel i indeksów (warstwa gorąca wykorzystuje LZ4, a warstwy ciepła i zimna — `mzstd` o wyższym współczynniku kompresji, z obsługą współdzielonych słowników), a następnie zapisuje je na dysku przy użyciu kodów erazji (1,5-krotnie lub 1,25-krotnie więcej danych). W tle wystarczy wykonać tylko jedną operację łączenia.
+cjtoTs4fHH1kKh1mIpk2og Dzięki połączeniu korzyści płynących z kompresji i kodów erazji: nawet gdy dane biznesowe składają się głównie z dużych tekstów (dla których PostgreSQL już zastosował kompresję TOAST), całkowite zużycie dysku wynosi zazwyczaj od jednej trzeciej do jednej piątej wartości dla tradycyjnych trzech replik. W przypadku danych zdominowanych przez małe wiersze i liczne indeksy zużycie dysku może spaść nawet do jednej piątej lub jednej dziesiątej.
+tsKFImhZ3pc76TWdpZUxiA # Przełamanie limitów pojedynczej bazy i płynne skalowanie horyzontalne
+zrIDrhl153tonklyblTk7w Bardzo lekki start, brak migracji bazy przy gwałtownym wzroście obciążenia:
+1WpQBAywIVNiDQ9HM1kkYw Podstawowa architektura AnyDB od początku opiera się na rozproszonym przechowywaniu danych w fragmentach.
+RYunxFALF2E-ewCzuCe2Kw Mikro-bazy tworzone na bieżąco automatycznie rozszerzają się na kolejne fragmenty i węzły w przypadku gwałtownego wzrostu ruchu, bez konieczności przerywania pracy w celu podziału czy migracji między różnymi silnikami.
+JC09HrwRvgeXUMVsVeQ6ww Bezstanowa warstwa obliczeniowa:
+oYZKBBkWqTJcCskW2_6Pag Wszystkie dane trwałe są przechowywane w warstwie obiektowej, a na węzłach obliczeniowych pozostaje jedynie pamięć podręczna, którą można w każdej chwili odrzucić.
+BqfmNA37hhA6xzOGZ-Ru9g Liczba węzłów obliczeniowych może być dowolnie zwiększana lub zmniejszana w zależności od natężenia ruchu. Nawet w przypadku awarii nie ma potrzeby ratowania lokalnego dysku — po wygaśnięciu dzierżawy (domyślnie po 15 sekundach, z możliwością konfiguracji) inne węzły automatycznie przejmują obsługę, a zatwierdzone transakcje nie są tracone.
+jlOOL5CoGkpczBhj7Pr4aA Obsługa skalowania w locie:
+KFS3GVaHEtTkAWqaZ-sKpw Węzły pamięci masowej oraz pule pamięci mogą być rozszerzane online w trakcie pracy systemu, bez konieczności zatrzymywania serwera, migracji baz danych czy ponownego tworzenia starych danych.
+f-0bcghyvVf9VhPpOG6JcQ Na przykład na początkowym etapie można utworzyć pulę pamięci `2+1` na 3 maszynach. W miarę wzrostu ilości danych i dodawania nowych maszyn można bezpośrednio zamontować nową pulę o proporcjach `8+2`, które zużywają mniej miejsca, a następnie zwiększyć jej wagę, aby nowe dane automatycznie trafiały właśnie tam.
+66lqV8IhERULO-pp_8cM-w Gdy trzeba wycofać stare maszyny, wystarczy obniżyć wagę starej puli do 0. System w tle automatycznie ograniczy prędkość migracji, przenosząc stare dane do nowej puli i uwalniając zasoby dla bieżących operacji odczytu i zapisu. Po całkowitym przeniesieniu starą pulę można bezpiecznie wyłączyć.
+7f7niPRlcVwobcC5fQZ8Ag Oddzielenie fuzji w tle od zapytań online:
+zpTqkURaNRX3VunWU113DQ Łączenie danych wymagające dużej przepustowości dysku oraz usuwanie niepotrzebnych danych (garbage collection) można przenieść na oddzielne, tanie maszyny i uruchamiać asynchronicznie, aby nie zabierać zasobów obliczeniowych ani przepustowości dysku zapytaniom online, co zapewnia stabilne opóźnienia nawet przy dużym obciążeniu.
+LrIMtjqqpeNTj4SfI6gwGg # Własne środowisko uruchomieniowe na najniższym poziomie oraz uśpienie połączeń
+rNKDCp3-HlD8ojsWMR38oQ Autorski asynchroniczny runtime i biblioteka sieciowa:
+fm8pOs_C9oXryfo7G6Hxug Podstawowa warstwa opiera się na autorskim [hio](https://atomgit.com/anydb/hio), w pełni obejmującym asynchroniczne planowanie zadań, operacje wejścia/wyjścia na plikach oraz stosy sieciowe TCP, UDP, TLS, HTTP i QUIC. W systemie Linux domyślnie włączany jest `io_uring`, z automatycznym fallbackiem na `epoll`.
+OHrLv6ZnOMI18dPylp31yw Architektura jeden wątek na rdzeń: wątki robocze są przypisane do rdzeni CPU w relacji jeden do jednego, każdy rdzeń posiada własną, niezależną pętlę zdarzeń i pulę pamięci – co eliminuje międzyrdzeniową konkurencję o blokady oraz przełączania kontekstu na gorących ścieżkach.
+maQ6SrenftGTOPvlfqlApg W porównaniu przeprowadzonym na 11 rzeczywistych maszynach o różnych platformach i w 103 scenariuszach benchmarkowych osiągnięto średnie przyspieszenie ×1,4 w stosunku do popularnych asynchronicznych środowisk uruchomieniowych w Rust.
+IpPHjDdv6htGU_3JOuLZhA Olbrzymia liczba bezczynnych połączeń prawie nie zajmuje pamięci:
+egLACMwNu9PTW651iXtWDw W pomiarach na systemie Linux 20 000 bezczynnych połączeń TCP zajmuje zaledwie 311,2 KiB pamięci sterty, co daje 15 bajtów na połączenie.
+g_-ZQjPN6TVwHXkKxhVlFQ Gdy połączenie staje się bezczynne, system zwalnia jego bufory odczytu i zapisu oraz kontekst wykonawczy, pozostawiając jedynie minimalny znacznik nasłuchujący na porcie – bez dalszego zużywania pamięci.
+XeWhsG0dx9ZzD809btlEwg W przypadku połączeń bez aktywności przez dłuższy czas stany sesji są dodatkowo zbierane i pakowane, a zwolniona pamięć fizyczna jest regularnie defragmentowana i zwracana systemowi operacyjnemu.
+TgBX5pCyLnuSQ-_xTa3_uA Gdy klient wyśle nowe żądanie, system natychmiast przywraca poprzedni stan – usługa nie odczuwa żadnego zakłócenia.
+brWGjfRn0ewi874sZItaXw # Szybki start
+FYldAx9_dkHjeBpHOrWR6w Uruchom jednowęzłową instancję z trwałym woluminem jednym poleceniem Docker (zamień hasło na swoje):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+kKeIojGdDXvbwCOCHDpsaA Więcej informacji o lokalnym środowisku deweloperskim, sprawdzaniu stanu oraz orkiestracji Compose znajdziesz w [środowisku deweloperskim](./deploy/dev.md); instalacja binarna na maszynach produkcyjnych i klastry wysokiej dostępności – w [dokumentacji klastra produkcyjnego](./deploy/cluster.md).
+K0ocs24FuqxhAVx_tzzMWQ `ANYDB_POSTGRESQL_PASSWORD` służy wyłącznie do ustawienia domyślnego hasła PostgreSQL; jeśli chcesz jednocześnie zainicjować klucze dostępu do obiektowego magazynu S3, zobacz [Inicjalizacja i zarządzanie poświadczeniami](./deploy/init.md).
+2qDWSDrr57HLB1a8G_uJEg # Nawigacja po dokumentacji
+MVSzP0NYdZVTsxMSbTPmLA [Przegląd architektury](./arch/overview.md): pozycjonowanie warstwowe pełnego stosu, zarządzanie wielodostępnością oraz mechanizmy integracji poszczególnych warstw w ramach jednego procesu.
+vKJZWafCQa-QVdiHIvnq3g [Warstwa obiektowego magazynu danych](./arch/storage.md): zgodność z protokołem S3, kodowanie korekcyjne, kompresja warstwowa, skalowanie w locie, routing konsensusowy i bezpośredni zapis na surowym dysku.
+xzrLKbUMOV-Gqxab9Ok72w [Warstwa relacyjnej bazy danych](./arch/db.md): zgodność z PostgreSQL, silnik klucz-wartość oparty na obiektowym magazynie danych, dwupoziomowa pamięć podręczna, obliczenia bezstanowe i transakcje rozproszone.
+SsdUoGqVG-qpjGXwFZCJAw [Środowisko uruchomieniowe funkcji i usługi rozszerzeń](./arch/runtime.md): wbudowane środowisko uruchomieniowe funkcji `workerd`, rozproszone zadania okresowe, poczta elektroniczna, certyfikaty oraz rozwiązywanie nazw domenowych.
+57n8E9wwA9tsBYRGC7kMUQ [Środowisko programistyczne](./deploy/dev.md): szybkie uruchomienie pojedynczego węzła za pomocą Dockera, weryfikacja trwałości danych, zarządzanie wieloma organizacjami oraz orkiestracja Compose.
+Yiki61EFtX-eSyFOkYt7rg [Klaster produkcyjny](./deploy/cluster.md): pakiety instalacyjne binarne dla Linuxa i wdrożenie za pomocą systemd, wysoka dostępność na trzech węzłach oraz klaster z oddzielnymi zasobami obliczeniowymi i pamięci masowej.
+BBvFQ4PL-59P0yz_w6vSFQ [Inicjalizacja i zarządzanie poświadczeniami](./deploy/init.md): hasło dla pojedynczej instancji, inicjalizacja wszystkich silników (PostgreSQL i klucze S3) oraz odzyskiwanie konta administratora głównego.
+JHsAhbsxEsEVJXNc10DG0A [Podział ról w płaszczyźnie sterowania i tokeny](./deploy/control.md): podział zadań między bazę danych a interfejs HTTP, autoryzacja na podstawie natywnych ról oraz jednolity model tokenów.
+PXawqn7VwJTnhhUJBzb0AQ [Wdrażanie i uprawnienia PostgreSQL](./pg/provision.md): zarządzanie wieloma organizacjami i bazami danych, autoryzacja ról oraz wbudowane rozszerzenia.
+i1OsL1duNxYy7kn2QAgLxg [Wdrażanie i autoryzacja Valkey](./valkey/provision.md), w tym [połączenie oraz operacje odczytu i zapisu](./valkey/usage.md), [wykonywanie skryptów Lua](./valkey/lua.md), [odczytne repliki](./valkey/replica.md) oraz [zapytania o zużycie](./valkey/metering.md).
+CrHB59DzkYcjh46BATY1DQ [Wdrażanie i konfiguracja obiektowego magazynu danych](./storage/provision.md): puli pamięci masowej, klucze dostępu, podłączanie klientów oraz skalowanie online.
+xorouzE75EEK7QX33ctuIA [Wdrażanie i konfiguracja środowiska uruchomieniowego funkcji](./fn/provision.md): publikowanie funkcji, wywoływanie wyzwalaczy oraz wiązanie w ramach procesu.
+bd8m8q8iR03KEiiY8JBSpw [Referencja plików konfiguracyjnych](./deploy/config.md): pełny opis plików `node.nt` oraz plików `.nt` dla poszczególnych opcjonalnych ról i zmiennych środowiskowych.
+5P8wm1vf_xC95ClBcyrwdg [Rozwiązywanie nazw domenowych](./dns/provision.md): strefy autorytatywne i rekordy, dynamicznie generowane rekordy pocztowe.
+YPC7rb7-PLnnMb3weGRUDA [Automatyzacja certyfikatów](./cert/provision.md): automatyczne wystawianie i odnawianie certyfikatów przez ACME, ładowanie na gorąco oraz przesyłanie do wielu punktów końcowych.
+fzLcrdtuLKk7yYqew13qzw [Usługa poczty elektronicznej](./mail/provision.md): wdrażanie domeny pocztowej, DKIM, przekazywanie wiadomości oraz konta do wysyłania poczty.
+NFo5S4KP58yWp4-yBVrgdw # Budowanie z kodu źródłowego
+-kqpKpXMiwmFRagA-kZvkg Jeśli chcesz zmniejszyć rozmiar pliku binarnego poprzez wyłączenie niepotrzebnych ról lub wziąć udział w rozwoju jądra, możesz bezpośrednio sklonować repozytorium open source `anydb` i zbudować oprogramowanie (wcześniej zainstaluj zestaw narzędzi Rust oraz [Bun](https://bun.sh)):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+NzodZ5tufn5qkXr5IFDMKQ git clone https://atomgit.com/anydb/anydb.git
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+gntFKl6U4lYKrjeYzwCb6A # Pobierz izolowaną wersję workerd o ustalonej wersji (potrzebną do analizy zależności środowiska roboczego aplikacji)
+Iu2UAjgycHKUTNedffwafA ./sync.js
+BnvoXf4dd6tOCCdj6K7XTQ # Zbuduj serwer (anydbd) oraz narzędzie wiersza poleceń (anydb)
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+6SFLOYrPV8fTetaoQkdWoQ Domyślne budowanie obejmuje PostgreSQL, S3, obiektowy magazyn danych, rozproszony silnik klucz-wartość, konsensus, zadania okresowe, rozwiązywanie nazw domenowych oraz funkcjonalność poczty elektronicznej; nie ma potrzeby instalowania Bazel. Jeśli chcesz również dołączyć bezserwerowe środowisko uruchomieniowe funkcji (`workerd`), zainstaluj Bazel, a następnie włącz funkcjonalność `worker_workerd`.
+Uu622q83wAsfj2havvix-w Przykłady niezależnych budowań z różnymi kombinacjami ról:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # Zbuduj tylko podstawę pamięci (obiekty, para klucz-wartość, konsensus i zagęszczanie)
+hWDEwaWsZ29x1ed7QLw18g cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # Zbuduj tylko PostgreSQL i bramę S3
+n5Syt_wDG-eXYftDx6bNCg cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+nD3cEi8yW0CgTedfe2z-rw Jeśli chcesz wziąć udział w rozwoju i uruchomić zestaw testów, wykonaj `./init.sh`, aby zainstalować współdzielone skrypty deweloperskie, a następnie uruchom `./test.sh`; przed budowaniem możesz również użyć `./sync.js --dry-run` do wstępnej weryfikacji katalogu środowiska roboczego. Więcej informacji na temat walidacji środowiska roboczego, testowania poszczególnych modułów oraz budowania w trybie offline znajdziesz w dokumencie [Budowanie i testowanie w jednym repozytorium](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
+OuctlOVSMa_6mbQfUBCIQw # Powiązane repozytoria i materiały do dalszej lektury
+imIK1z8X2k4Cx3JuLCp7Rg [Oficjalne obrazy na Docker Hub](https://hub.docker.com/r/anydb/anydb): prekompilowane obrazy dla architektur Linux AMD64 i ARM64.
+KFGnndlDl_9pY1qw037jgQ [Orkiestracja kontenerów i środowisko deweloperskie jednym kliknięciem](https://github.com/anydb-run/docker): orkiestracja środowisk deweloperskich na jednym hostie i z dwoma bazami danych, porównawcze środowisko z natywnym PostgreSQL oraz konsola webowa.
+pSXzT2j04eUeZ3vIUuFv6g [Zestaw testów kompatybilności](https://atomgit.com/anydb/compat): weryfikacja kompatybilności od końca do końca z użyciem rzeczywistych sterowników i aplikacji open source.
+v8-FM91es_uqaD-G7kn2IA [Obszar roboczy do testów wydajności](https://atomgit.com/anydb/bench): testy porównawcze oparte na mieszanych obciążeniach YCSB, TPC-H i pamięci obiektowej.

@@ -15,7 +15,7 @@ Uwchlaw'r haen storio gwrthrychau, adeiladwyd gronfa ddata gysylltiadol ddiduedd
   Rydym wedi ail-ysgrifennu'r plwginiau PostgreSQL cyffredin canlynol yn Rust, wedi'u hymgorffori'n uniongyrchol yn yr injan, heb orfod gosod llyfrau dynamig allanol; dim ond rhedeg `CREATE EXTENSION` sydd ei angen i'w galluogi:
 
   - [pgvector](https://github.com/pgvector/pgvector): Storio fectorau a chwiliad tebygrwydd, ar gyfer cof agentaidd a chwiliad semantig.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Tasgau amserlen mewnol i'r gronfa ddata, gan ddefnyddio ieithyddiaeth Cron safonol i weithredu SQL yn rheolaidd.
+  - [pg_cron](https://github.com/citusdata/pg_cron): Yn cydweddu â thasgau amserlennu mewnol y gronfa ddata yn null `cron`, gan weithredu SQL yn rheolaidd gyda chystrawen Cron safonol.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Cydweddu testun amwys a chwiliad tebygrwydd ar sail trigramau.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Swyddogaethau amgyfrinedig cyffredin fel hashio, amgryptio a chrynoadau cyfrinair.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Cynhyrchu UUID unigryw byd-eang mewn nifer o fformatiau safonol.
@@ -136,27 +136,18 @@ Creu data-baith neu gartref nid yw'n creu ffeiliau ffisegol, nid yw'n rhannu pro
 
 Mae darllen a chytiau data ar olwg yn cael eu llwytho, eu cychwanegu'n awtomatig pan nad oes gweithredoedd. Hyd yn oed os oes miliynau o ddata-baithau a chartrefi a grwyddwyd gan asiantau sydd wedi cysgu am amser hir yn y grwp, pan nad oes caeuddi mae'r cynswr cof bron yn sero, pan fo caeuddi ymateb ar unwaith, pan fo rhyngweled masnachu mae yr un mecanwaith sgwario sylfaenol yn ehangu'n awtomatig yn lorweddol.
 
-## Cynlluniau pell
+## Sut mae PostgreSQL a Valkey yn rhannu galluoedd sylfaenol
 
-Yn ddiweddarch fydd cynnal cefnogaeth protocol Valkey, MariaDB a Oracle ar yr un sylfaen.
+Mae PostgreSQL a Valkey yn defnyddio protocolau cleient gwahanol, ond maent yn rhannu cyfeiriadur tenantiaid, storfa trafodion a mecanwaith crynhoi defnydd. Mae data'r ddau wedi'i wahanu yn ôl rhagddodiad allwedd, felly nid oes angen i'r cymhwysiad defnyddio enghraifft Valkey ar wahân ar gyfer pob tenant.
 
-Nid yw hyn yn syml rhagor o ddata-baithau mewn un proses, ond yn deillio o ddyluniad adael sylfaenol:
+Mae gweinyddwyr yn galw `anydb.valkey_enable()` yn PostgreSQL i ddarparu adnoddau, ac yn ymholi awdurdodau a ffurfweddiad copïo trwy dablau system darllen-unig. Mae'r cymhwysiad yn darllen ac yn ysgrifennu allweddi a gwerthoedd trwy borth Valkey, ac mae'r gorchmynion yn y sgriptiau'n ailddefnyddio'r un trafodyn.
 
-- Protocol a gweithredu storio wedi'u dadleoli:
-
-  Storio object, trefnyddion dosbarthol allwedd-gwerth, indecsau, chwilio testun llawn a chynllun a gweithredydd hoesi SQL cyffredinol, pob un wedi'i wahanu o brotocolau data-baith penodol.
-
-  I gysylltu protocol data-baith newydd, dim ond gosod y protocol rhwyd a chyfwerth iaith, rhagor oes storio a chroesweithredu wedi'u profi.
-
-- Rhannu aml-ddeallus a rhwymo gofod allwedd unedig:
-
-  Glywed rhwyd, rhwymo sefydlogaeth, gwerthuso hawliau a mesur defnydd amser real wedi'u harchifio yn ôl math einjin o'r prif dyluniad, mae protocolau gwahanol yn cadw data drwy rhagosodiadau gofod allwedd annibynnol, heb wneud rhwystro i'r llall.
-
-  Yn y dyfodol wrth gynnal sawl protocol data-baith, dim ond cadw'r un grwp storio a system weithredol, dim angen gosod a chadw wrth gwledig ar gyfer pob data-baith.
+Mae protocolau MariaDB ac Oracle yn dal i fod yn y cam cynllunio.
 
 ## Cam nesaf
 
 - [Rhedeg swyddogaethau a gwasanaethau ehangu](./runtime.md): Deall swyddogaethau di-weinydd mewn un proses, tasgau trefnedig a sefydlogaeth cefnweithgaredd gwefan.
 - [Gweithredu a hawliau PostgreSQL](../pg/provision.md): Creu sefydlogaeth, data-baith, roliau a chynnal ehangu mewnol.
 - [Cysylltu a defnydd dyddiol](../pg/usage.md): Defnyddio `psql`, gyrrwyr iaith, chwilio fector, tasgau trefnedig a ymchwiliadau bil.
+- [Darparu ac awdurdodi Valkey](../valkey/provision.md)
 - [Grwp ar-lein](../deploy/cluster.md): Gosod grwp trychwant uchel tri nodyn neu grwp adael storio a chyfrifiadu.
