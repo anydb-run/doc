@@ -21,7 +21,7 @@
 
   传统数据库按实例分配进程、共享内存与连接池，空跑也要占用大量内存。
 
-  面对随时创建、长期休眠的无限微库，硬件与账单都算不过账。
+  面对随时创建、长期休眠的无限微库，硬件捉襟见肘，望洋兴叹。
 
 - 运维复杂度高：
 
@@ -399,7 +399,7 @@ Linux 生产集群可直接接管裸硬盘，绕过文件系统减少额外开�
 
 - 海量空闲连接几乎不占内存：
 
-  Linux 上实测 20,000 条空闲 TCP 连接仅占 311.2 KiB 堆内存，折合每条连接 15 字节（见 [hio_bench_mem](https://atomgit.com/anydb/hio/tree/main/bench/mem)）。
+  Linux 上实测 20, 000 条空闲 TCP 连接仅占 311.2 KiB 堆内存，折合每条连接 15 字节（见 [hio_bench_mem](https://atomgit.com/anydb/hio/tree/main/bench/mem)）。
 
   长期空闲的会话会自动脱水休眠，并把空闲物理内存归还操作系统。
 
@@ -767,7 +767,7 @@ cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
 
 # 仅构建 PostgreSQL 与 S3 网关
-cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
+cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
 ```
 
 如需参与开发并运行测试套件，执行 `./init.sh` 安装共享开发脚本后再运行 `./test.sh`；构建前也可用 `./sync.js --dry-run` 预检工作区目录。更多工作区校验、按模块测试与离线构建说明，见 [单仓构建与测试](https://atomgit.com/anydb/anydb/blob/main/BUILD.md)。
