@@ -1,0 +1,1 @@
+# Tekniskā arhitektūra

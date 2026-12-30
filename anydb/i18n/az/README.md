@@ -21,7 +21,7 @@ Bu sonsuz məlumat bazası modeli ənənəvi məlumat bazası memarlığını bi
 
   Ənənəvi məlumat bazaları instans üzrə proses, ümumi yaddaş və bağlantı qabı ayırır; boş işləyərkən belə böyük yaddaş sahəsini tutur.
 
-  İstənilən vaxt yaradıla bilən, uzun müddət pasiv qalan sonsuz mikrobazalar qarşısında həm donanım, həm də xərccədvəli rəqəmləri tutmur.
+  İstənilən vaxt yaradılan və uzun müddət yuxuda olan sonsuz mikrodatabazalar qarşısında donanım sərhədlərinə çatır və aciz qalır.
 
 - İdarəetmə mürəkkəbliyi yüksəkdir:
 
@@ -41,415 +41,119 @@ Bu sonsuz məlumat bazası modeli ənənəvi məlumat bazası memarlığını bi
 
 Yeni dövr yeni memarlıq tələb edir.
 
-AnyDB məqsədən üçün yaradılıb, Rust-dan sıfırdan qurulub.
-
-## Texniki memarlıq
+AnyDB məhz bu üçün yaradılıb: Rust-dan sıfırdan qurulub, süni intellekt dövrü üçün sonsuz databazaları dəstəkləyən tamstək təməl platforma kimi dizayn edilib.
 
 AnyDB = obekt saxlanma + məlumat bazası + serversiz funksion icra mühiti + zamanlanmış tapşırıqlar + e-poçt serveri + sertifikatların avtomatlaşdırılmış müraciəti + domen adı təhlili + …
 
-### Obekt saxlanma qatı
-
-Obekt saxlanma qatı bütün sistemin davamlı saxlanma təməlidir. Bərabər düyünlər dizaynından istifadə edir, xarici xidmətlərdən asılı olmadan konsensus formalaşdırır, silmə kodu və qatlı şəffaf sıxışdırma ilə məlumat saxlayır, fasiləsiz online istilik genişləndirməni dəstəkləyir.
-
-#### S3 protokoluna uyğunluq
-
-- Standart interfeys istifadəyə hazırdır:
-
-  Xaricə S3 protokolunu təbii dəstəkləyir: imza autentifikasiyası, parça yükləmə, versiya idarəetməsi, server tərəfindən şifrələmə, giriş siyasəti, cross-origin konfiqurasiyası və həyat dövrü əsasınca avtomat möhlət quruması.
-
-  Mövcud proqramlaşdırma dillərindəki S3 müştəri proqramları və alətlərini heç bir dəyişiklik olmadan birbaşa qoşmaq mümkündür.
-
-- Böyük və kiçik obyektlərin birləşdirilmiş optimallaşdırması:
-
-  Kiçik obyektlər yazılmadan əvvəl avtomat şəkildə birləşdirilib paketləndirilir, kütləvi kiçik faylların indeksi partlatmasının qarşısı alınır; böyük obyektlər üçün axın oxuma-yazma tətbiq olunur, bütün fayl yaddaşda saxlanmır.
-
-  Saxlanma bəkərləri və obekt mətn-məlumatı paylaşımlı key-value qatından istifadə edir, real data blokları birbaşa obekt saxlanma qatına yerləşdirilir.
-
-#### Silmə kodu saxlanma
-
-- Klaster miqyasına uyğun çevik konfiqurasiya:
-
-  Silmə kodu bir məlumatı `K` data bloku, daha sonra isə `M` yoxlama bloku kimi kəsir; ümumi `K+M` parça müxtəlif düyünlərə və ya disklərə bölünərək saxlanılır.
-
-  Xəbərdar olunmuş data bloku olunsun, yoxsa yoxlama bloku — eyni vaxtda `M`-dən çox parça pozaılmadığı müddətcə qalan istənilən `K` parça ilə orijinal məlumat tam bərpası mümkündür.
-
-  Məsələn, `2+1` ümumi 3 parça — istənilən 1 parça pozulsa, qalan 2 ilə bərpa; `4+2` ümumi 6 parça — eyni vaxtda istənilən 2 parça pozulsa belə tam bərpa.
-
-  Tək maşında defolt birbaşa yazma (`1+0`), əlavə rezervi yoxdur.
-
-  Klaster düyünləri çoxaldıqca, yoxlama blokları daha çox data bloku üzərində paylanır və vahid effektiv saxlanma xərcləri azalır.
-
-  3 düyünlü kiçik klaster üçün `2+1` seçmək olar, cəmi 1.5 dəfə sahə kifayətdir, üç nüsxəli replikasiyaya nisbətən 50% disk qənaəti; 6 və daha çox disk üçün `4+2` seçmək olar, eyni 1.5 dəfə sahədə 2 diskin eyni vaxtda arızasını dözmək mümkündür; 10 və daha çox diskli böyük klaster üçün `8+2` və ya `16+4` seçmək olar, cəmi 1.25 dəfə sahə kifayətdir, üç nüsxəli replikasiyaya nisbətən 58% və ya daha çox disk qənaəti.
-
-- Yavaş disk atlanması və paralel oxuma:
-
-  Sistem hər diskin səhhətini real vaxtda izləyir, yavaş və ya arızalı disklərdən avtomat şəkildə keçir.
-
-  Oxuma zamanı bir neçə diskdən paralel çəkilmə aparmır, `K` parça toplanan anda tam məlumat bərpa olunur, tək bir yavaş disk ümumi cavab sürətini yavaşlatmır.
-
-- Fon selfi-bərpa və avtomat yol vermə:
-
-  Fon rejimi mütəmadi yoxlanış keçirir, pozulmuş və ya itirmə məlumat parçalarını bərpa edir.
-
-  Online oxuma-yazma sıxlığı yüksəldikdə, selfi-bərpa tapşırığı avtomatik sürəti azaldır, biznes yadrosunu qoruyur.
-
-#### Qatlı şəffaf sıxışdırma
-
-- Sıcak-soyuq qruplandırma sıxışdırması:
-
-  Aşağı qatda saf Rust-dan tətbiq edilən `mzstd` (Zstandard) və LZ4 inteqrasiya olunub.
-
-  Sıcak məlumatlar sürətli sıxışdırma ilə gecikməni azaldır; ılıq-soyuq məlumatlar yüksək sıxışdırma nisbətləri ilə `mzstd` istifadə edir və ortaq lüğət dəstəyini verir; məlumat bazası qeydləri, JSON, loqlar və mətn kimi adətən məlumatlar üçün əlavə 50%–75% sahə qənaəti mümkündür.
-
-- Sıxışdırılamaz məlumatlara avtomat keçmə:
-
-  JPEG, PNG, WebP, MP4, GZIP kimi artıq sıxışdırılmış formatlar və şifrələnmiş yüksək entropiyalı məlumatlar avtomatik tanınır; sıxışdırılmırsa birbaşa olduğu kimi diskə yazılır, CPU harcaması olmaz; sıxışdırma təsiri cəmi olduqda da avtomatik orijinal qeydlənir.
-
-- Qatlanan xərclar azaltması:
-
-  Silmə kodu və şəffaf sıxışdırma birləşdirildikdə, ənənəvi sıxışdırılmamış üçlü nüsxələməyə nisbətən, adətən mətn və struktur məlumatları üçün disk sahəsi dördə birdə və ya səkkizə birdə endirilə bilər.
-
-#### Online istilik genişləndirmə və zərif xaricetmə
-
-- Yeni hovuzun online tərtilməsi (məs., `2+1` → `8+2`):
-
-  Mövcud saxlanma hovuzlarının `K+M` diskə yazılması kəsilməzdir; genişləndirmə üçün köhnə diskləri silib data yenidən hesablamaq lazım deyil.
-
-  Klaster kiçik ölçüdən genişləndiriləndə, yeni maşınları daha yerdə qənaət edən geniş nisbətlə (məs., `8+2`) yeni hovuz kimi qeydiyyatdan keçirmək kifayətdir; sistem bütün yeni düyünlərin online olduğunu, disk sayının uyğunluğunu və ünvan ziddiyyətsizliyini qabaqcadan yoxladıqda atomik şəkildə qoşulma baş verir, fasiləsiz işləmə davam edir.
-
-  Hər düyün fon rejimində klaster topologiyasındakı dəyişiklikləri izləyir; düyün əlavə olunduqda, silinəndə və ya ünvan dəyişəndə bağlantılar avtomat istilik yenilənir, xidmətin yenidən başlanmasına ehtiyac yoxdur.
-
-- Özlüyə əsasən yeni məlumatları yönləndirmə:
-
-  Hər hovuz üçün yazma özlüyü müstəqil tənzimlənə bilər. Yeni hovuz online olduqda özlüyü yüksəldilib, yeni məlumatlar avtomatik daha yerdə qənaət edən yeni hovuza axır; köhnə məlumatlar orijinal hovuzda olduğu kimi oxunur.
-
-- Sürət məhdudlaşdırılmış boşaltma və köhnə hovuzun təhlükəsiz xaricetməsi:
-
-  Köhnə `2+1` hovuzunun xaricetməsi və ya köhnə maşınların arxadan qoşulması üçün köhnə hovuzun özlüyünü 0-a qoyub boşaltma vəziyyətinə gətirin.
-
-  Fon rejimində sürət məhdudlaşdırımlı köhnə məlumatların yeni hovuza köçürülməsi aparılır; köçürülmənin davam etdirilməsi və məzmun təsdiqi dəstəklənir, indeks dəyişdirildikdən sonra köhnə məlumat silinir; paralel yazma qarşılaşanda avtomat şəkildə yol verir, boşaltma tamamlandıqdan sonra köhnə hovuz təhlükəsiz xaric edilə və ya köhnə maşınlar geri qaytarıla bilər.
-
-#### Konsensus protokolı və uyğunluq marşrutlaşması
-
-- QuePaxa şahidlik konsensusu:
-
-  Xüsusilə [quepaxa_io](https://atomgit.com/anydb/alg-dist/tree/main/quepaxa_io) əsasında klaster üzvlərini, parça mülkiyyətini və baş-yedək dəyişmələrini idarə edir, ayrı-ayrı metadata klasterinə ehtiyac yoxdur.
-
-  Normale halda bir şəbəkə gedə-gəli ilə təsdiq olunur; şəbəkə qeyri-sabitliyi və ya düyün arızasında avtomatik konverqsiya dəyişməsi, split-brain-dən qorunur.
-
-- MementoHash uyğunluq marşrutlaşması:
-
-  [memento_hash](https://atomgit.com/anydb/alg-dist/tree/main/memento_hash) əsasında parçalar müxtəlif düyünlərə bərabər şəkildə xaric olunur, ağır virtual düyün halqasının saxlanmasına ehtiyac yoxdur.
-
-  Yeni düyün əlavə edildikdə və ya xaric edildikdə cəmi təsirə uğrayan kiçik məlumat həcmi köçürülür; genişləndirmənin şəbəkə boyu məlumat köçürməsinə səbəb olmasının qarşısı alınır.
-
-#### Lokal qovluq və Linux hamili disk birbaşa yazma
-
-Təkmilləşdirmə və yüngül tətbiq üçün lokal qovluğa birbaşa oxuma-yazma, istifadəyə hazırdır.
-
-Linux prodaksiya klasteraları çiplik sabit diskləri birbaşa qabağa alaraq, fayl sistemini atlayır və əlavə xərcləri azaldır.
-
-### Relation verilənlər bazası qatı
-
-Obyekt saxlama qatı üzərində PostgreSQL ilə native uyğunluğa malik paylanmış relation verilənlər bazası qurulur; tək düyün üçün asan işləmə ilə horizontaldı genişləndirmə qabiliyyətini eyni zamanda nəzərə alır.
-
-#### PostgreSQL uyğunluğu
-
-- Native protokol və ekosistem uyğunluğu:
-
-  PostgreSQL wire protokoluna birbaşa uyğunluq təmin olunur; `psql` və müxtəlif dillərdə mövcud sürücülərlə səmərəli bağlantı mümkündür, biznes kodunu yenidən yazmağa ehtiyac yoxdur.
-
-  Tam transaktsiyalar, sorğuların optimallaşdırılması, onlayn cədvəl dəyişiklikləri və loqik replikasiya dəstəklənir; müstəqil baş verilənlər bazası kimi işləmənin əlavəsinə, mövcud PostgreSQL loqik replikasiya axınlarına abunə olmaq mümkündür – ehtiyat nüsxəsi, yalnız oxunma yükünün bölüşdürülməsi və səmərəli miqrasiya üçün.
-
-- Qutudan hazır əmələ gətirilmiş extension-lər:
-
-  Aşağıdakı geniş istifadə olunan PostgreSQL extension-lərini Rust üzərində yenidən yazdıq; onlar engine-ə birbaşa daxildir, xarici dinamik kitabxanaların quraşdırılmasına ehtiyac yoxdur, sadəcə `CREATE EXTENSION` əmrini icra etmək kifayətdir:
-
-  - [pgvector](https://github.com/pgvector/pgvector): vektor saxlama və bənzərlik axtarışı – intellektual agent yaddaş və semantik axtarış üçün.
-  - [pg_cron](https://github.com/citusdata/pg_cron): verilənlər bazasında daxili zamanlayıcı işlər; standart Cron sintaksisi ilə mütəmadi SQL icrası.
-  - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): üçlüklərə (trigram) əsaslanan mətnin təxmini (fuzzy) uyğunluğu və bənzərlik axtarışı.
-  - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): heş, şifrələmə və şifrə xülasəsi kimi geniş istifadə olunan şifrələmə/deşifrələmə funksiyaları.
-  - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): müxtəlif standart formatlarda qlobal unikal identifikator (UUID) generasiyası.
-  - [citext](https://www.postgresql.org/docs/current/citext.html): böyük/kiçik hərfləri nəzərə almıyan simvol ardıcıllığı tipi; adətən e-poçt və istifadəçi adları üçün.
-  - [unaccent](https://www.postgresql.org/docs/current/unaccent.html): müxtəlif dillərdəki hərflərdən diaqritik işarələri götürmək, bərabər axtarış üçün.
-  - [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): simvol ardıcıllığının redaktə məsafəsinin və oxunuş yaxınlığının hesablanması.
-  - [hstore](https://www.postgresql.org/docs/current/hstore.html): tək sütun daxilində yüngül açar-dəyər cütləri toplusunun saxlanması.
-
-  Əlavə olaraq, engine native olaraq Çin dilində və köpüldilli tam mətn axtarışını dəstəkləyir; eyni zamanda native C extension uyğunluq qatı təklif edir – xarici PostgreSQL extension-ları ehtiyac olarkən yüklənə bilər.
-
-#### Obyekt saxlama üzərində qurulan açar-dəyər engine
-
-- Obyekt saxlama üçün paylanmış engine (əsasən [SlateDB](https://github.com/slatedb/slatedb)):
-
-  Ənənəvi verilənlər bazaları cədvəlləri və indeksləri birbaşa lokal fayl toplusu kimi yazır; bu, tək düyün tutumu və fayl sapası sayı ilə məhdudlaşır.
-
-  AnyDB [SlateDB](https://github.com/slatedb/slatedb) yanaşmasına əsasən, paylanmış LSM engine-i birbaşa obyekt saxlama qatı üzərində qurur: yazılar əvvəlcə əvvəlcədən-yazma jurnalına (write-ahead log) göndərilir, data diskə yazıldıqdan sonra dəyişməz sıralı data faylları və versiya siyahıları əmələ gəlir, hamısı obyekt saxlama qatına yerləşir.
-
-  Ənənəvi üç replikalı paylanmış verilənlər bazalarına (data üç replika şəklində saxlanılır, hər üçdə təkrar birləşdirmə aparılır) nisbətlə, birbaşa obyekt saxlama qatına yerləşmə silmə kodlaması (erasure coding) və şəffaf sıxışdırma üstünlüklərini təbii qəbul edir; disk tutumunda yarından çox qənaət olunur, çox replikalı təkrar birləşdirmənin əlavə yazı və hesablama xərcləri aradan qaldırılır.
-
-  Fon data fayllarının birləşdirməsi və zibil təmizlənməsi yalnız bir dəfə icra olunur; əlavə olaraq, bu iş `anydb-compactd` adlı ayrıca prosesə bölünərək ucuz maşınlarda asyncron icra oluna bilər, onlayn sorğularla CPU və disk zolağı bant genişliyi uğrunda rəqabətə düşmür.
-
-- Obyekt saxlama və verilənlər bazası engine-inin birləşməsi – uzaq çağırış xərcləri aradan qaldırılır:
-
-  Bazarda geniş yayılmış «verilənlər bazası + bulud obyekt saxlama» həllərlərdə hər jurnal diskə yazılış və ya soyuq data qaytarılış zamanı xarici S3 xidmətinə HTTPS çağırışı aparılır; domen həlli, şifrə əl-salamı, imza təsdiqi və qayırıcı (gateway) ötürülməsi yolu ilə keçid olunur. Tək çağırış adətən 10–50 ms çəkir, uzun quyruq isə 50–150 ms-dən çox ola bilər; yüksək tezlikli yazılar əhəmiyyətli API çağırış xərcləri yaradır.
-
-  AnyDB obyekt saxlamanı və verilənlər bazası engine-ini tək sistemə birləşdirir, xarici S3 qayırıcı zəncirini tam atlayır:
-
-  Tək düyün və ya saxlama-hesablama eyni yerdə yerləşən düyünlərdə verilənlər bazası engine-i eyni proses daxilində birbaşa obyekt saxlama qatını çağırır; sıfır şəbəkə serialaşdırma xərcləri ilə birbaşa lokal NVMe oxuma-yazma aparılır, tək gediş-geliş 0,1–0,5 ms səviyyəsindədir.
-
-  Çoxdünyüllü klasterlərdə, hətta düyünlərarası oxuma-yazma zamanı da düyünlər yüngül QUIC binar uzunmüddətli bağlantılar vasitəsilə birbaşa ünsiyyət qurur (daxili şəbəkədə standart olaraq şifrələnmədən birbaşa ötürmə CRC32C yoxlaması ilə, ictimai şəbəkəyə keçid zamanı ehtiyacına görə qarşılıqlı TLS şifrə təsdiqi aktivləşdirilir); lokal şəbəkədə gediş-geliş adətən 0,5–2 ms ətrafındadır.
-
-  Ümumi hesablamaya görə, xarici bulud obyekt saxlama memarlığına nisbətlə, AnyDB transaktsiya jurnalının sinkron diskə yazılışı və soyuq sorğu qaytarılması bu iki əsas yolda gecikməni adətən 10–50 dəfə azaldır (onlarla ms-dən sub-ms və ya 1–2 ms-a), eyni zamanda xarici obyekt saxlamanın hər çağırış haqqını tam ləğv edir.
-
-  8 çərpək YCSB standart testlərində uçdan-uca SQL nöqtə sorğusunun median gecikməsi təxminən 0,13 ms, oxuma-yazma qarışıq yük median gecikməsi isə təxminən 0,86 ms-dir; ümumi cavab lokal verilənlər bazası səviyyəsinə yaxındır.
-
-#### İki səviyyəli hibrit keş və ehtiyaca görə soyuq oxuma
-
-- Yaddaş + lokal disk – iki səviyyəli hibrit keş (əsasən [foyer](https://github.com/foyer-rs/foyer)):
-
-  Obyekt saxlamanın aşağı xərcləri və sonsuz tutumuna yanaşı lokal verilənlər bazası kimi aşağı gecikməyə nail olmaq üçün engine [foyer](https://github.com/foyer-rs/foyer) əsasən hər çərpəkdə qıfalsız iki səviyyəli hibrit keş həyata keçirir.
-
-  Birinci səviyyə yaddaşda `S3-FIFO` keşindən istifadə edir, ikinci səviyyə lokal NVMe regional disk keşindən; tezlik filtri yalnız təkrar-təkrar oxunan isti data bloklarının diskə yazılmasına icazə verir, təsadüfi böyük cədvəl skanının isti keşi boşalmasına mane olur.
-
-  Eyni data bloku üçün eyni anda gedən qaytarılma çağırışları avtomatik birləşdirilə və təkrarları aradan qaldırılır – bu, isti açarın keşdə invalidasiyasından keş süqutunun qarşısını alır.
-
-- İncə dənəli ehtiyaca görə soyuq oxuma:
-
-  Sovuq sorğu keşdən tapılmadığında bütün data faylını yükləməyə ehtiyac yoxdur.
-
-  Nöqtə sorğuları standart 16 KB data bloku üzrə dəqiq diapazon çəkərək əldə olunur (4 KB–64 KB aralığında tənzimlənə bilər); soyuq faylın sonunun ilk oxuma zamanı indeks və filtr birbaşa 64 KB partiyada bərabər götürülür.
-
-  Aralıq skanlaşması qonşu blokları avtomatik olaraq maksimum 1 MB-lik ardıcıl oxuma əməliyyatlarına birləşdirərək soyuq başlanğıc gecikməsi ilə ardıcıl ötürmə qabiliyyəti arasında tarazlıq yaradır.
-
-#### Vəziyyətsiz hesablama və dayanıqlıq təminatı
-
-- Hesablama qatı vəziyyətsizdir; istənilən vaxt genişləndirilə və ya kiçildilə bilər, nasazlıq zamanı heç bir yük yaranmır:
-
-  Əlaqələndirmə və sorğuların icrasından məsul SQL şlyuz tamamilə vəziyyətsizdir; yerli olaraq heç bir dayanıqlı məlumat saxlamır və trafikə uyğun olaraq düyünlərin sayı istənilən vaxt artırıla və ya azaldıla bilər.
-
-  Fragmentların oxunma və yazılmasını həyata keçirən açar-dəyər hesablama düyünləri də etibarlı məlumatı saxlamaq üçün yerli disklərə arxalanmır: yaddaş yazma buferləri və iki səviyyəli keş yalnız istənilən vaxt atıla bilən sürətləndirmə qatlarıdır; düyünlər fragmentları yalnız müddətli münasibət hüququ ilə xidmət göstərir.
-
-  Hesablama düyünlərindən hər hansı biri gözlənilməzdən kəsilə, öldürülə və ya birbaşa şəbəkədən çıxarılsa, əl ilə bərpa və ya yerli diskdən məlumat köçürmə tələb olunmur.
-
-  Köhnə düyünün münasibəti bitdikdə (varsayılan olaraq 15 saniyə, ehtiyaca görə konfiqurasiya edilə bilər) və ya o, öhdəliyi təhvil vermək üçün fəal şəkildə söndürüldükdə, klasterdəki digər düyünlər fragmentları avtomatik olaraq öz üzərinə götürür: əvvəlcə obyekt anbarı qatında dövr nömrəsi atomik şəkildə artırılaraq maneə yaradılır və köhnə düyünün qala biləcək gecikmiş yazmaları birbaşa rədd edərək beyn bölgüsünün qarşısı alınır; sonra obyekt anbarından ən son siyahı oxunur və diske yazılmamış jurnallar yenidən işlənərək xidmət sürətlə bərpa edilir.
-
-- Dayanıqlıq təminatı (təsdiqlənmiş əməliyyatlarda sıfır itki):
-
-  Münasibət verilənlər bazasındakı bütün əməliyyatların təsdiqlənməsi — istər bir fragment daxilində, istərsə də fragmentlar arası olsun — mütləq sinxron qrup təsdiqi yolundan keçir: bir neçə paralel əməliyyatın əvvəlcədən yazılmış jurnalları partiyalar halında birləşdirilir və yalnız obyekt anbarı qatına dayanıqlı şəkildə yazıldıqdan və təsdiq alındıqdan sonra müştəriyə təsdiqin uğurlu olduğu bildirilir.
-
-  Çoxdüyünlü klasterdə jurnallar alt qatda çoxmaşın artıqlıqla disklərə yazılır; müştəri `COMMIT` əməliyyatının uğurlu olduğunu aldıqdan sonra, hesablama düyünü növbəti millisekundda elektrikdən kəsilərsə belə, təsdiqlənmiş məlumatlar heç vaxt itmir (sıfır məlumat itkisi), təsdiqlənməmiş əməliyyatlar isə nasazlıqdan sonra bərpa zamanı avtomatik olaraq geri alınır.
-
-  Alt qatdakı açar-dəyər mühərriki həmçinin seçmə qeyri-sinxron toplu diskə yazma rejimini qoruyur; bu rejim çox qısa zaman aralığında məlumat itkisinə dözümlü olan və maksimum ötürmə qabiliyyəti arzulayan keş tipli ssenarilərdə ehtiyaca görə istifadə edilə bilər, standart SQL əməliyyatları isə varsayılan olaraq sinxron diskə yazmanı ciddi şəkildə təmin edir.
-
-#### Paylanmış əməliyyatların həyata keçirilməsi
-
-- Mərkəzsiz zaman təminatı və çoxversiyalı anlık görüntülər:
-
-  AnyDB müstəqil mərkəzi zaman serverinə arxalanmır, bununla da mərkəzi tək nöqtə maneəsini və düyünlər arasında zaman möhürü əldə etmək üçün əlavə gediş-gəlişləri aradan qaldırır.
-
-  Hər bir düyün ümumi monoton artan versiya zaman möhürlərini yaratmaq üçün qarışıq məntiq saatından (HLC) istifadə edir; bütün məlumatlar açar və zaman möhürü əsasında çoxversiyalı saxlanılır, oxuma sorğuları isə birbaşa müvafiq anlık görüntü versiyasını oxuyur, buna görə oxuma və yazma bir-birini bloklamır.
-
-- Yerli yazma buferi və yüngül saxlama nöqtələri:
-
-  Əməliyyat icrası zamanı edilən dəyişikliklər əvvəlcə yerli örtük qatında buferlənir və təsdiq edilənədək alt qat anbarına təsir göstərmir.
-
-  İç-içə `SAVEPOINT` və yerli geri alımlar yalnız həmin alt əməliyyatın dəyişdirdiyi açarları geri alır; xərclər alt əməliyyatın dəyişiklik miqdarı ilə mütənasib olduğundan mürəkkəb biznes məntiqi və xəta idarəetməsi üçün uyğundur.
-
-- Bir fragmentlı koordinasiyasız sürətli yol:
-
-  Əksər hallarda bir verilənlər bazası və ya bir fragment daxilindəki əməliyyatlar mürəkkəb iki mərhələli təsdiq mexanizmini işə salmağa ehtiyac duymur.
-
-  Təsdiq zamanı bütün dəyişikliklər eyni fragment daxilində yerləşirsə, mühərrik fragment daxilində yazma toqquşmalarını və ilkin şərtləri ardıcıl yoxlayır, bir dəfə sinxron qrup təsdiqi ilə jurnala yazaraq atomik şəkildə qüvvəyə mindirir; əlavə əməliyyat vəziyyəti qeydi və düyünlərarası koordinasiya xərcləri olmur.
-
-- Fragmentlar arası ehtiyaca görə iki mərhələli təsdiq:
-
-  Bir əməliyyat eyni vaxtda bir neçə fragmentı dəyişdirdikdə, avtomatik olaraq birincil açarı yeganə atomik təsdiq nöqtəsi kimi istifadə edən iki mərhələli təsdiqə keçir:
-
-  Birinci mərhələ (hazırlıq): iştirakçı bütün fragmentlara eyni vaxtda dayanıqlı niyyət kilidləri (birincil açarın mövqeyi və müddəti qeyd olunur) və gözlənilən qeydlər yazılır, həmçinin bunlar sinxron şəkildə disklərə salınır; fragmentlardan hər hansı biri toqquşma aşkar etdikdə əməliyyat dərhal dayandırılır və niyyət kilidləri təmizlənir.
-
-  İkinci mərhələ (birincil açar üzrə atomik təsdiq): birincil açarın yerləşdiyi fragmenta təsdiqlənmiş vəziyyət və təsdiq zaman möhürü yazılır və sinxron şəkildə disklərə salınır. Bu addım uğurla tamamlandıqda bütün paylanmış əməliyyat atomik şəkildə qüvvəyə minmiş sayılır; koordinasiya düyünü həmin anda çöksə belə, sonradan qalmış niyyət kilidlərini oxuyan sorğular avtomatik olaraq birincil açarın vəziyyətini yoxlayaraq təsdiqi davam etdirəcək və ya müddəti keçmiş kilidləri təmizləyəcək.
-
-  Üçüncü mərhələ (qalan fragmentlarda qüvvəyə minmə): digər iştirakçı fragmentlardakı niyyət kilidləri paralel şəkildə rəsmi məlumat versiyalarına çevrilir və kilid qeydləri təmizlənir.
-
-- Full izolyasiya səviyyəsi və pessimist sətir kilidləri:
-
-  PostgreSQL standartlarına uyğun `READ COMMITTED` (varsayılan, hər bir ifadə ən son təsdiqlənmiş anlık görüntünü oxuyur), `REPEATABLE READ` (əməliyyat səviyyəli anlık görüntü izolyasiyası) və paylanmış `SERIALIZABLE` (təsdiq zamanı oxu çoxluğunu və predikat dövr nömrələrini yoxlayaraq yazma qeyri-bərabərliyinin qarşısını alır) izolyasiya səviyyələrinə yerli dəstək verir.
-
-  Həmçinin `SELECT ... FOR UPDATE` və `FOR SHARE` pessimist sətir kilidlərinə dəstək verir; yüksək rəqabətli populyar sətirlərin yenilənmələri növbəyə dayanaraq kilidlənir və optimist təkrar cəhdlərin boşuna işləməsinin qarşısı alınır.
-
-#### Sonsuz verilənlər bazaları və sonsuz cədvəllər
-
-PostgreSQL-də hər yeni verilənlər bazası və ya cədvəl yaradıldıqda fayl sisteminə yeni qovluq, bir neçə fiziki fayl yaradılır və sistem kataloqları kopyalanır; bu isə bir neçə MB disk sahəsi, xeyli daimi yaddaş və fayl desriptoru tutur, on minlərlə belə obyektlə düyün iflic ola bilər.
-
-AnyDB-də hər bir təşkilat, verilənlər bazası və cədvəl yalnız vahid, sıralanmış açar fəzasındakı yüngül nömrələnmiş prefiksdən ibarətdir; bütün sətir məlumatları, indekslər və sistem kataloqları vahid açar-dəyər kodlaşdırması ilə saxlanılır.
-
-Verilənlər bazası və cədvəl yaratmaq fiziki fayllar yaratmır, ayrıca proses və ya sabit yaddaş bloku ayırmır: boş təşkilat və ya boş verilənlər bazası yaradıldıqda diskdə yalnız təxminən 1 KB metaməlumat əlavə olunur; boş cədvəl yaradıldıqda isə cədvəl strukturuna aid yalnız bir neçə yüz bayt metaməlumat əlavə edilir.
-
-İş vaxtı metaməlumatları və məlumat blokları ehtiyaca görə yüklənir, boş qalanlar isə avtomatik olaraq silinir. Klasterdə milyonlarla agentin yaratdığı, lakin uzun müddət fəal olmayan verilənlər bazaları və cədvəllər olsa belə, sorğu olmadıqda yaddaş xərcləri demək olar ki, sıfırdır; sorğu gələndə isə dərhal cavab verilir, biznes yükü kəskin artdıqda eyni alt qat fragment mexanizmi avtomatik olaraq üfüqi şəkildə genişlənir.
-
-#### Uzaq perspektiv planları
-
-Gələcəkdə eyni bazada Valkey, MariaDB və Oracle protokollarına dəstək genişləndiriləcək.
-
-Bu, sadəcə bir neçə verilənlər bazasını eyni prosesə yerləşdirmək deyil, alt qatdakı ayrılma dizaynından irəli gələn həlldir:
-
-- Protokol və anbar icrasının ayrılması:
-
-  Obyekt anbarı, paylanmış əməliyyat açar-dəyəri, indekslər, tam mətn axtarışı, eləcə də ümumi SQL sorğu planları və icraçılarının hamısı konkret verilənlər bazası protokollarından ayrılıb.
-
-  Yeni verilənlər bazası protokolunu əlavə etmək üçün yalnız müvafiq şəbəkə protokolunu və sintaksis dialektini uyğunlaşdırmaq kifayətdir; sınaqdan keçirilmiş anbar və icra nüvəsindən birbaşa istifadə edilə bilər.
-
-- Vahid çoxmüstəvili izolyasiya və açar fəzası ayrılığı:
-
-  Şəbəkə dinləməsi, təşkilat izolyasiyası, icazə yoxlaması və real vaxt istifadə ölçülməsi dizaynın ilk mərhələsindən mühərrik növlərinə uyğun abstraksiya edilib; müxtəlif protokollar məlumatları müstəqil açar fəzası prefiksləri ilə saxlayaraq bir-birinə təsir göstərmir.
-
-  Gələcəkdə bir neçə verilənlər bazası protokolu işə salındıqda belə, hər bir verilənlər bazası üçün ayrıca quraşdırma və ehtiyat nüsxələmə tələb olunmadan yalnız vahid anbar klasteri və əməliyyat-baxım sistemi idarə ediləcək.
-
-### Serversiz funksiya icra mühiti qatı
-
-Cloudflare-in açıq mənbəli [workerd](https://github.com/cloudflare/workerd) mühərriki serversiz funksiya icra mühiti kimi inteqrasiya edilib; bu, agentlərin və tərtibatçıların biznes məntiqini birbaşa məlumatların yanında yerləşdirməyə imkan verir.
-
-- Eyni proses daxilində verilənlər bazasına, obyekt anbarına və e-poçta birbaşa əlaqə:
-
-  Funksiyalar AnyDB-nin eyni xidmət sistemində işləyir və daxili bağlamalar vasitəsilə həmin təşkilatın verilənlər bazasına (yalnız oxu və ya oxu-yazma), obyekt anbarı vedrələrinə və e-poçt göndərmə imkanlarına birbaşa daxil ola bilir.
-
-  Biznes kodu artıq xarici əlaqə zəncirləri və çoxsaylı üçüncü tərəf interfeys açarları yığmağa ehtiyac duymur, həmçinin xarici şəbəkə şlyuzları üzərindən əlavə gecikmələrdən qurtulur.
-
-  Həmçinin şifrələmə açarlarının idarə edilməsi, standart `fetch` sorğuları və çıxış şəbəkəsi siyasətlərinin idarə edilməsi təmin edilir.
-
-- Atomik yayım və əməliyyat hadisəsinin işə salınması:
-
-  Kod paketi versiya siyahısı ilə atomik şəkildə yayımlanır və dəyişdirilir; quraşdırma zamanı əlaqəli zamanlaşdırılmış tapşırıqların konfiqurasiyaları da avtomatik olaraq sinxronlaşdırılır.
-
-  Daxili, verilənlər bazası əməliyyatlarının göndərmə qutusu əsasında işə salınan hadisə mexanizmi: biznes verilənlər bazasına yazı edərkən eyni əməliyyat daxilində işə salınacaq hadisə də qeyd olunur; bu, məlumatların təsdiqlənməsi ilə funksiyanın işə salınmasının ciddi şəkildə uyğun olmasını təmin edir, çatdırma uğursuz olduqda isə eksponensial gecikmə ilə avtomatik təkrar cəhd edilir.
-
-- Çoxmüstəvili izolyasiya və resurs maneələri:
-
-  V8 izolyasiya sandboksunda işlədilir; core-ə görə paralel instans sayı idarə olunur, tək instans yaddaşı (standart 64 MB) və tək icra vaxt limiti (standart 30 saniyə) qoyulur, anormal skriptlərin düyünü sıradan çıxarması qarşısı alınır.
-
-### Zamanlı tapşırıq qatı
-
-Paylaşımlı açar-qiymət əsası üzərində qurulan bəhdus sədləşdirmə qatı; tək mühərriklə həm məlumat bazasının dövri tapşıqlarını, həm də serversiz funksiyaların zamanlı oyatılmasını eyni vaxtda qaplayır, ayrıca xarici sədləşdirmə sisteminin quraşdırılmasına ehtiyac qalmır.
-
-- `pg_cron`-a və xidmətlərarası sədləşdirməyə uyğunluq:
-
-  Məlumat bazası daxilində `pg_cron` 1.6 ilə yerli uyğunluq; standart SQL ilə dövri tapşıqlar və tək dəfəlik zamanlı tapşıqlar idarə olunur, icra tarixçəsi sorğulanır.
-
-  Eyni sədləşdirmə mühərriki plana görə serversiz funksiyaları və ya hadisə axınlarını birbaşa işə salır; dövri data təmizlənməsi, zamanlı hesabat cəmi və aqentlərin zamanlı oyatılması üçün uyğundur.
-
-- Paylaşımlı təkrar icradan qorunma və nasazlıqdan öz-özünə bərpa:
-
-  Sədləşdirmə vəziyyəti paylaşımlı açar-qiymət bölməsində saxlanılır; bölmə dövrü qəfəsi və tapşırıq icarəsi (standart 30 saniyə) ilə icra iddiası aparılır.
-
-  Hər mövcud tapşırıq eyni vaxt nöqtəsində yalnız qanuni baş düyün tərəfindən bir dəfə qəbul edilir; icra düyünü vasitədən qusanda, icarə müddəti bitdikdə digər düyün avtomatik qəbul edir — nə təkrar icra, nə də çatmamaq olmur.
-
-- Hadisə əsaslı oyatma və paralellik idarəetməsi:
-
-  Sədləşdirmə dövrü ən erkən bitmə vaxtına görə dəqiq uyanış rejimində işləyir; yeni tapşırıq yazıldıqda və ya bölmə dəyişdikdə dərhal reaksiya göstərir, yüksək tezlikli boş gözləmənin CPU-yə yük vurmasının qarşısını alır; eyni vaxtda tək düyündə maksimum paralel tapşırıq sayı məhdudlaşdırılır, mərkəzi yükün aşağı axını sıradan çıxarması qarşılanır.
-
-### Poçt, sertifikat və domen adının təhlili
-
-«Bir cümlə ilə tam saytın işə salınması» ssenarisinə yönəlmişdir; lazımlı hallarda aktivləşdirməklə sayt backendi üçün adətən istifadə olunan şəbəkə və rabitə infrastrukturunu tamamlayır; eyni saxlama və çoxtenantlı icazə sistemini paylaşır:
-
-- Poçt xidməti: lazımlı hallarda giriş poçt qəbulu və çıxış poçt göndərişi qabiliyyətləri aktivləşdirilir, serversiz funksiyalarla əlaqəli poçt emalı dəstəklənir.
-- Sertifikatların avtomatik tələb edilməsi: domen TLS sertifikatları mərkəzləşdirilmiş şəkildə yoxlanılır, saxlanılır və paylanır; çoxsaylı domen üçün HTTPS əməliyyatları sadələşdirilir.
-- Səlahiyyətli domen təhlili: daxili UDP/TCP səlahiyyətli domen adı təhlili xidməti; məlumat bazası və obyektlər saxlama ilə bərabər şəkildə sayt hostinqini bir tərəfdə tamamlayır.
-
-### Çoxtenantlı idarəetmə qatı
-
-Bəhdus çoxtenantlı mexanizm bütün protokollara nüfuz edir, sayı böyük təşkilatlar eyni klasteri təhlükəsiz şəkildə paylaşır.
-
-- Yüngül izolyasiya:
-
-  Təşkilat və məlumat bazasına görə data məkanı və icazələr ayrılır; boşda olan təşkilatlar daimi thread və yaddaş demək olar ki, tutmur.
-
-- Vaxt limiti və kvota:
-
-  Təşkilat, məlumat bazası, rol və sessiya dərəcəli vaxt limiti dəstəklənir; PostgreSQL və S3 resurs kvotaları bəhdus məhdudlaşdırılır.
-
-- Realvaxt ölçmə:
-
-  Təşkilata görə hesablamalar, oxuma-yazma və saxlama istifadəsi davamlı statistikalanır; birbaşa fəhtəsxana və xərçət paylanması ilə əlaqələndirmə asanlaşdırılır.
-
-### Qatların necə inteqrasiyası
-
-Qatlaşma bir neçə mikroxidmə arasındakı gediş-geliş demək deyil. AnyDB iki mexanizm vasitəsilə bütün qabiliyyətləri bəhdus bir bütünə inteqrasiya edir.
-
-- Eyni prosesdə birbaşa əlaqə və düyünlərarası şəffaf keçid:
-
-  Tək maşında quraşdırdıqda qatlar eyni proses daxilində birbaşa çağırılır; şəbəkə serialization xərcləri yoxdur.
-
-  Bir neçə maşına bölündükdən sonra eyni interfeyslər avtomatik olaraq düyünlərarası QUIC şəbəkə çağırışlarına keçir (daxili şəbəkədə standart olaraq şifrələməsiz + CRC32C yoxlama xərcləri azalır, ictimai şəbəkə arası keçidlərdə ikiistiqamətli TLS şifrəli təsdiqi aktivləşir); yuxarı qatdakı məntiq dəyişmir.
-
-- Lazımlılıqdan asılı kəsilmə və kataloq əsaslı rol tərtibi:
-
-  Server tərəfi kompilasiya zamanı lazımlılıqdan asılı modulların kəsilməsini dəstəkləyir; runtime-da konfiqurasiya qovuğuna müvafiq `.nt` faylı qoyulması ilə yerli rol müəyyən olunur.
-
-  Eyni image həm qədrətli tək düyün işə salmaq, həm də təmiz saxlama düyünü, konsensus şahid düyünü, background birləşdirmə düyünü və ya haləsiz protokol qapısı kimi bölünmək üçün istifadə oluna bilər.
-
 ## Arxitektura üstünlükləri
 
-### Yüksək sıxlıqlı mikro-BM və çox aşağı boşda saxlama xərcləri
+### Sonsuz databazalar və sonsuz cədvəllər üçün dəstək
 
-- Tək core üçün çox aşağı daxili səs-küy:
+Anan databazalarda hər yeni baza və ya cədvəl yaradıldıqda fayl sistemində yeni qovluqlar və bir neçə fiziki fayl açılır, sistem kataloqları kopyalanır, bir neçə MB disk, nəzərəçarpan dərəcədə xatıma və fayl descriptoru tutulur; on minlərlə obyekt yaradıldıqda düyün batır.
 
-  Əsas təbii olaraq inhisar edilmiş core-ə-dək tək-thread runtime [hio](https://atomgit.com/anydb/hio) üzərində qurulur; tək core daimi yaddaşı 64 KB-dan aşağıdır, core daxilində qüfəsiz sədləşdirmə aparılır.
+AnyDB-də hər təşkilat, baza və cədvəl bəndirilmiş açar məkanında yüngül nömrələnmiş prefiksdən ibarətdir; fiziki fayl yaradılmır, müstəqil proses və ya sabit xatıma hovuzu da qoşulmur.
 
-  11 platforma-üstü real maşında, 103 benchmark ssenarisinin müqayisəsində, əsaslı Rust async runtime-a nisbətən orta mərtəbə xısalması ×1.4-dir.
+Boş təşkilat və ya boş baza yaradıldıqda diskdə cəmi ~1 KB metaməlumat artır; boş cədvəl yaradıldıqda isə yalnız bir neçə yüz bayt metaməlumat əlavə olunur.
 
-- Böyük miqdardakı boşda bağlantılar demək olar ki, yaddaş tutmur:
+Məlumat və metaməlumatlar tələb olunanda yüklənir, boş qalanda avtomatik sıxışdırılır: klasterdə agentlər tərəfindən yaradılmış və uzun müddət yuxuda olan milyonlarla baza və cədvəl olsa belə, tələb olmadığı anda xatıma xərci demək olar ki, sıfırdır, tələb gəldikdə dərhal cavab verilir.
 
-  Linux-da 20,000 boşda TCP bağlantısının yalnızca 311.2 KiB heap yaddaşı tutması, hər bağlantıya 15 bayt düşməsi (bax: [hio_bench_mem](https://atomgit.com/anydb/hio/tree/main/bench/mem)).
+### Tək əsas platforma bütün steki qaplayır, əməliyyat xərclərini azaldır
 
-  Uzunmüddətli boşda olan sessiyalar avtomatik dehidratasiya-yuxu rejiminə keçir və boşda fiziki yaddaşı əməliyyat sistemində sərbəst burudur.
+Tək bir obraz tam veb sayt arxa tərəfinin bütün qabiliyyətlərini birləşdirir, tələbə görə aktivləşdirmək kifayətdir:
 
-- Boşda mikro-BM-lər üçün sıfır daimi proses:
+- Dəfralandırılmış əlaqəli baza (PostgreSQL ilə uyğun, daxili vektor və tam mətn axtarışı ilə)
+- S3 uyğun obyekt saxlanması
+- Serverless funksiya işçi mühiti
+- Dəfralandırılmış zamanlı zadlar
+- Poçt serveri
+- Sertifikatların avtomatlaşdırılmış əldə edilməsi
+- İnəncləndirilmiş domen adları qeydiyyatı
 
-  Təşkilatlar və məlumat bazaları bəhdus açar məkanında yüngül şəkildə ayrılır; boşda olan BZ-lərə ayrıca proses və ya sabit yaddaş havuzu ayırmır, tək maşınlarda böyük sayda yuxuda olan BZ-lər saxlanıla bilər.
+Onlarla xarici bulud xidmətləri arasında təkrar-təkrar açar tənzimlənməsinə ehtiyac qalmır; tək təşkilat ətrafında icazələr, limitlər və bir kliklə geri qaytarma bəhdus şəkildə idarə olunur.
+
+Serverless funksiya işçi mühitini, baza mühərrikinə və obyekt saxlamasını eyni prosesdə birləşdirmək xidmətlərarası rabitə xərcini birbaşa ləğv edir və nəzərəçatdır performans qazancı gətirir:
+
+- Çox pilləli şəbəkə və şəbəkə qapısı xərcindən imtina:
+
+  Anan bulud arxitekturasında funksiyanın bazaya müraciəti şəbəkə, TLS əl-salamlaşması və bağlantı hovuzu vəkili vasitəsilə keçir (eyni server otağında adətən 1–5 ms, bölgəarası və ya HTTP qapıçılığı ilə tez-tez 10–30 ms); funksiya və ya bazanın bulud obyekt saxlanmasına oxuma-yazma əməliyyatları HTTPS, imza təsdiqi və qapıçı yönləndirməsindən keçməlidir (dəfə-dəfə 10–50 ms, uzun quyruq adətən 50–150 ms).
+
+  Yaradılmış biznes tələbində cəmi bir neçə baza sorğusu və bir-iki fayl oxuma-yazması olsa belə, birbaşa xidmətlərarası şəbəkə gedə-gəlişi onlarla–yüzlərlə milliseconds sərf edir.
+
+- Proses daxilində birbaşa bağlantı, uc-dan uca xeyli sürətlənmə:
+
+  AnyDB daxili `workerd` funksiya işçi mühitini, baza mühərrikinə və obyekt saxlamasını eyni prosesdə birləşdirir və hamısı eyni `hio` hadisə dövrünü paylaşır; funksiyaların bu düyündəki baza, obyekt saxlama və hadisə tetikləyicilərinə müraciəti birbaşa prosesdaxili kanaldan keçir — sıfır HTTP, əlavə şifrələmə əl-salamlaşması yox, xarici qapıçı yönləndirməsi yox.
+
+  Bu düyün daxilində tək baza sorğusu və obyekt oxuma-yazması 0,1–0,5 ms səviyyəsinə enir (klaster daxilində düyünlərarası daxili şəbəkə QUIC birbaşa bağlantısı belə yalnız 0,5–2 ms).
+
+  Anan çox xidmətli birməşğul arxitekturala nisbətən tək saxlama və baza sorğusu rabitə gecikməsi 10–50 dəfə azalır; bir tələbdə ardıcıl baza sorğuları, fayl oxuma-yazması və geri çağırma tetikləməsi olan tipik interfeyslər və agent zadları üçün uc-dan uca cavab sürəti adətən 5–20 dəfə artır, yüksək konkurentlıqda uzun quyruq gecikmə də xeyli daralır.
 
 ### Saxlama xərclərinin kəskin azalması
 
-- Erasure coding və şəffaf sıxışdırmanın tətbiqi:
+- Obyekt saxlama: Silmə-kodu və təbəqəli şeffaf sıxışdırma
 
-  Erasure coding ənənəvi üçlü nüsxəyə nisbətən disk məkanının 50 faizdən 58 faizdən çoxunu qənaət edir; sonra `mzstd` və LZ4 təbəqəli şəffaf sıxışdırma əlavə olunur — strukturlaşdırılmış və mətn növü məlumatların real disk zəmti ənənəvi sıxışdırılmamış üçlü nüsxənin dörd dəfədən səkkiz dəfəyə qədər azalır.
+  Anan üç qat nüsxə 3 dəfə HDD sahəsi tələb etdiyi halda, silmə-kodu cəmi 1.5 dəfə (kiçik klaster `2+1`, `4+2`) hətta 1.25 dəfə (böyük klaster `8+2`, `16+4`) sahə yetərli olur; yalnız artıqlıq şəkli ilə 50%–58% və daha çox yer qənaət olunur.
 
-- Xarici obyektlər saxlama fəhtəsxanalarından xilas:
+  Üstəgəl təmiz Rust-da tətbiq olunan `mzstd` və LZ4 təbəqəli şeffaf sıxışdırması ilə jurnal, JSON və mətn tipli obyektlər adətən əlavə 50%–75% yer qənaət edir (əvvəlcədən sıxılmış audio-video və şəkillər avtomatik keçilir, hesablamaya boşa xərclənir).
 
-  Data birbaşa öz disklərinə düşür; xarici bulud obyektlər saxlamasının sorğu haqları və xarici şəbəkə trafiki xərcləri kəsilir.
+- Əlaqəli baza: Anan PostgreSQL üç qat nüsxə ilə müqayisədə xeyli xərclər azalması
+
+  Anan yüksək əlçatanlıq PostgreSQL adətən bir başlıca–iki ikinçi üç nüsxə yerləşdirilməsi ilə işləyir; cədvəl məlumatları, indekslər və jurnallar hamısı tam üç nüsxə saxlanılır.
+
+  Həmçinin, PostgreSQL standart olaraq yalnız 2 KB-dan böyük sahələr üçün tək dəyər sıxışdırmasını (TOAST, `pglz` və ya `lz4` ilə) təmin edir; adi biznes cədvəllərindəki sayı çox olan kiçik sətirlər, qısa mətnlər və indeks səhifələri demək olar ki, sıxışdırılmır.
+
+  AnyDB cədvəlləri və indeksləri məlumat blokları bütövlüyü ilə təbəqəli sıxışdırır (isti təbəqə üçün LZ4, ilıq-sərdəli təbəqə üçün sıxışdırma nisbəti daha yüksək `mzstd` və paylaşılan leksikon dəstəyi), sonra silmə-kodu ilə (1.5 dəfə və ya 1.25 dəfə) diske yazılır; fon işində də yalnız bir dəfə birləşdirmə aparılır.
+
+  Sıxışdırma nisbəti və silmə-kodu üstünlüklərinin ümumi nəticəsi: işload əsasən böyük mətnlərdən ibarət olsa belə (PostgreSQL artıq TOAST sıxışdırmasını tetikləmişdir), ümumi HDD istifadəsi adətən anan üç nüsxənin üçdə birindən beşdə birinə düşür; əgər işload əsasən adi kiçik sətirlər və çox sayda indeksdirsə, HDD istifadəsi hətta beşdə birə ondda birə qədər enir.
 
 ### Tək BZ limitinin aşılması, hamar üfuqi genişlənmə
 
 - Çox yüngül başlanğıc, həddən artıq trafikdə BZ köçürülməsi yoxdur:
 
-  Tək BZ-nin 10 GB və tək nöqtə yazma məhdudiyyəti ilə sıxışdırılmış həlllərdən fərqli olaraq, AnyDB təməl səviyyədə paylaşımlı bölməli saxlama əsasındadır.
+  AnyDB əsasda təbii şəkildə dafralandırılmış parçalı saxlamaya əsaslanır.
 
   İxtiyarla yaradılan mikro-BZ-lər trafik kəskin artanda avtomatik olaraq bölmələr və düyünlər üzərində genişləyir; fasiləsiz bölmə və ya mühərrik-üstü köçürmə tələb olunmur.
 
+- Vəziyyətsiz hesablamada qatı:
+
+  Bütün davamlı məlumatlar obyekt saxlama qatında toplanır; hesablama düyünləri lokal yalnız istənilən vaxt atıla bilən sürətləndirici keş saxlayır.
+
+  Hesablama düyünləri trafikə görə istənilən vaxt artırılıb-azaldıla bilər; gözlənilmədən söndülsə belə lokal diski xilas etmək lazım deyil — icara müddəti bitdikdə (standart 15 sn, tələbə görə konfiqurasiya oluna bilər) digər düyünlər avtomatik idarəni öz üzərinə götürür, commit edilmiş əməliyyatlar sıfır itki ilə qorunur.
+
+- Sıx isledildikdə genişləndirmə dəstəyi:
+
+  Saxlama düyünləri və saxlama hovuzları fasiləsiz onlayn genişləndirməni tam dəstəkləyir; fasilə, baza köçürmə və ya köhnə məlumatların yenidən qurulması tələb olunmur.
+
+  Məsələn, başlanğıc mərhələsində 3 maşınla `2+1` saxlama hovuzu qurulub; məlumat artdıqca yeni maşınlar əlavə olunduqda daha sərfəli `8+2` nisbəti ilə yeni hovuz birbaşa quraşdırıla bilər — yeni hovuzun çəkisini artırmaq kifayətdir ki, yeni məlumatlar avtomatik olaraq yeni hovuza yönəlşin.
+
+  Köhnə maşınları işdən çıxarmaq lazım olduqda köhnə hovuzun çəkisini 0-a endirin; fon işi köhnə məlumatları yeni hovuza avtomatik, məhdudlaşdırılmış sürətlə köçürərək onlayn oxuma-yazma trafiyinin yolunu açıb, boşaldıqdan sonra köhnə hovuz təhlükəsiz şəkildə işdən çıxarıla bilər.
+
 - Background birləşdirmə və onlayn sorğuların ayrılması:
 
-  Disk üçün ağır olan data birləşdirməsi və geri qaytarma ayrıca aşağı xərc maşınlarında işlədirilə bilər; yüksək paralellikdə sorğaların gecikməsini sabit saxlayır.
+  Diskə ağır düşən məlumat birləşdirməsi və zibil yığımı müstəqil, ucuz maşınlara ayrılıb asinxron rejimdə işlədilə bilər; bu, onlayn sorğuların hesablama qabiliyyətinə və disk zolaq eninə xələl gətirmir, yüksək konkurentlıqda gecikmənin sabitliyini təmin edir.
 
-### Tək əsas platforma bütün steki qaplayır, əməliyyat xərclərini azaldır
+### Özümüzün ayaqaltı işçi mühiti və bağlantı yuxusu
 
-- Bir neçə xarici xidmətin yığılmasından xilas:
+- Özümüzün asinxron işçi mühiti və şəbəkə kitabxanası:
 
-  Tək image bəhdus olaraq məlumat bazasını (vəktorrə və tam-mətn axtarış daxil), S3 obyektlər saxlamasını, lazımlı hallarda aktivləşdirilən domen təhlilini, sertifikatların avtomatik tələbini, poçtu, zamanlı tapşıqları və serversiz funksiyaların runtime-ını daşıyır.
+  Ayaqaltı qat özümüzün [hio](https://atomgit.com/anydb/hio) kitabxanasına əsaslanır; asinxron planlaşdırma, fayl I/O, eləcə də TCP, UDP, TLS, HTTP və QUIC şəbəkə yığınlarını tam əhatə edir; Linux-da standart `io_uring` aktivdir və `epoll` ilə avtomatik uyğunluq saxlanılır.
 
-  Onlarla xarici bulud xidmətləri arasında təkrar-təkrar açar tənzimlənməsinə ehtiyac qalmır; tək təşkilat ətrafında icazələr, limitlər və bir kliklə geri qaytarma bəhdus şəkildə idarə olunur.
+  Hər mərkəzə bir iş parçası arxitekturası tətbiq olunur: işçi iş parçaları CPU mərkəzləri ilə bir-birinə bağlıdır, hər mərkəz fərdi hadisə dövrü və xatıma hovuzu ilə ayrılıqda saxlanılır; isti yollarda mərkəzarası qıfıl mübarizəsi və kontekst dəyişməsi aradan qaldırılır.
 
-- Yerli qorunma və istismar əsaslı ölçmə:
+  11 platforma-üstü real maşında, 103 benchmark ssenarisinin müqayisəsində, əsaslı Rust async runtime-a nisbətən orta mərtəbə xısalması ×1.4-dir.
 
-  Dərəcəli vaxt limiti, resurs kvotaları və realvaxt istifadə ölçməsi bütün protokolları qaplayır; nəzarətdən çıxmış tapşıqları saxlamaqla yanaşı, real istismar əsaslı birbaşa fəhtəsxana asanlaşdırılır.
+- Böyük miqdardakı boşda bağlantılar demək olar ki, yaddaş tutmur:
 
-## Tək maşında inkişaf öyrənişi
+  Linux-da həqiqi ölçməyə görə 20,000 boş TCP bağlantısı cəmi 311.2 KiB yığın xatıması tutur — bağlantı başına 15 bayt.
 
-Rəsmi image [Docker Hub](https://hub.docker.com/r/anydb/anydb)da (`anydb/anydb`) yayımlanır; Linux AMD64 və ARM64 arxitekturaları təmin edilir, imtiyazsız `distroless` əsasında qurulur.
+  Bağlantı boş qaldıqda sistem onun oxuma-yazma keşlərini və icra kontekstini azad edir, yalnız çox kiçik bir marker ilə port dinləməyi saxlayır, xatıma boşa sərf etmir.
 
-Image daxilində server tərəfi `anydbd`, istifadəçi tərəfi `anydb` və standart tək-düyün konfiqurasiyası var; işə salındıqda obyektlər saxlama, PostgreSQL, S3 qapısı və idarəetmə/monitorinq interfeysləri aktivləşir.
+  Uzun müddət hərəkətsiz bağlantılarda sessiya vəziyyəti daha da mərkəzləşdirilip paketləşdirilir; boşalan fiziki xatıma müntəzəm şəkildə təşkil olunub əməliyyat sistemə qaytarılır.
 
-### Tək əmrlə işə salma
+  Müştəri yeni tələb göndərdiyi anda sistem dərhal oyanıb əvvəlki vəziyyəti bərpa edir; biznes tərəf üçün heç bir kənar təsir yoxdur.
 
-Image-i çəkin və davamlı qovşuqlu tək-düyün instansını işə salın; şifrəni öz parolunuzla əvəz edin:
+## Sürətli tanışıq
+
+Docker-da tək əmrlə davamlı həcmi olan tək-düyün nümunəsini başlat (şifrəni öz şifrənizlə əvəz edin):
 
 ```sh
 docker run -d \
@@ -462,308 +166,56 @@ docker run -d \
   anydb/anydb:latest
 ```
 
-Standart olaraq açıq olan yerli portlar:
-
-- `127.0.0.1:5432`: PostgreSQL protokol girişi; standart istifadəçi adı və BZ adı hər ikisi `anydb`-dir.
-- `127.0.0.1:9000`: S3 obyektlər saxlama girişi; standart olaraq SigV4 imza yoxlaması açıqdır.
-- `127.0.0.1:9187`: Əməliyyat idarəetmə girişi; `/livez` canlılıq yoxlanması, `/healthz` hazırlıq yoxlanması və `/metrics` monitorinq göstəriciləri təqdim olunur.
-
-Əgər datanı birbaşa ev maşın qovuğuna asmaq istəyirsinizsə, imtiyazsız konteynerin (standart UID `65532`) yazma icazəsi çatışmazlığından qaçınmaq üçün cari istifadəçi ilə uyğun `--user` ötürmək tövsiyə olunur:
-
-```sh
-mkdir -p ./anydb-data
-docker run -d \
-  --name anydb \
-  --user "$(id -u):$(id -g)" \
-  -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
-  -p 127.0.0.1:5432:5432 \
-  -p 127.0.0.1:9000:9000 \
-  -p 127.0.0.1:9187:9187 \
-  -v "$PWD/anydb-data:/var/lib/anydb" \
-  anydb/anydb:latest
-```
-
-### Düyünün sağlam vəziyyətini yoxlama
-
-Düyünün hazır olduğunu təsdiqləyin və göstəricilərin çıxışına baxın:
-
-```sh
-curl -i http://127.0.0.1:9187/healthz
-curl -s http://127.0.0.1:9187/metrics | head -n 20
-```
-
-Görüntünün daxili diaqnoz əmrini birbaşa işlədərək PostgreSQL protokol yığınını da yoxlaya bilərsiniz:
-
-```sh
-docker exec anydb /usr/local/bin/anydb --host 127.0.0.1 --port 5432 doctor --engine pg
-```
-
-### Veritabanına qoşulun və dayanıqlı saxlamanı yoxlayın
-
-Görüntüdə `anydb` müştərisi əvvəlcədən daxildir; hətta ev sahibi sistemdə `psql` quraşdırılmamış olsa belə, birbaşa cədvəl yarada və sorğu edə bilərsiniz:
-
-```sh
-docker exec -it -e PGPASSWORD=change-me-now anydb \
-  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
-  shell -c "CREATE TABLE note (id int PRIMARY KEY, body text); INSERT INTO note VALUES (1, 'hello anydb'); SELECT * FROM note;"
-```
-
-Yerli sistemdə `psql` və ya istənilən dil üçün PostgreSQL sürücüsü quraşdırılıbsa, standart üsulla birbaşa qoşulun:
-
-```sh
-PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
-```
-
-Konteyneri yenidən başladın və məlumatların alt səviyyəli obyekt seqmenti yaddaşında dayanıqlı şəkildə saxlandığını təsdiqləyin:
-
-```sh
-docker restart anydb
-PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT * FROM note;"
-```
-
-### Bir neçə təşkilatın idarə edilməsini və S3 şlyuzunu sınayın
-
-Daxili müştəri vasitəsilə təşkilat yaradın və təşkilatlar siyahısına baxın:
-
-```sh
-docker exec -e PGPASSWORD=change-me-now anydb \
-  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
-  org create acme --if-not-exists
-
-docker exec -e PGPASSWORD=change-me-now anydb \
-  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
-  org list
-```
-
-Eyni düyündəki S3 şlyuz portunu yoxlayın. Kök yola anonim giriş S3 standartlarına uyğun olaraq `403 AccessDenied` qaytarırsa, bu, autentifikasiya zəncirinin qüvvədə olduğunu göstərir:
-
-```sh
-curl -i http://127.0.0.1:9000/
-```
-
-Təşkilat üçün giriş açarı verdiyinizdən sonra istənilən S3-ə uyğun SDK-nın və ya komanda xətti alətinin ucunu `http://127.0.0.1:9000` ünvanına yönəldərək eyni instans daxilində obyektləri oxuyub yaza bilərsiniz.
-
-### Compose vasitəsilə yerli inkişaf mühitini orkestrasiya edin
-
-Uzunmüddətli yerli inkişaf üçün parolları, məlumat volümlərini və sağlamlıq yoxlamalarını idarə etmək məqsədilə `compose.yaml` istifadə tövsiyə olunur:
-
-```yaml
-services:
-  anydb:
-    image: anydb/anydb:latest
-    restart: unless-stopped
-    environment:
-      ANYDB_POSTGRESQL_PASSWORD: change-me-now
-    ports:
-      - "127.0.0.1:5432:5432"
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9187:9187"
-    volumes:
-      - anydb_data:/var/lib/anydb
-    healthcheck:
-      test: ["CMD", "/usr/local/bin/anydb", "--host", "127.0.0.1", "--port", "5432", "doctor", "--engine", "pg"]
-      interval: 3s
-      timeout: 5s
-      retries: 40
-
-volumes:
-  anydb_data:
-```
-
-Başladın və sağlamlıq yoxlamasının uğurla keçməsini gözləyin:
-
-```sh
-docker compose up -d --wait
-docker compose ps
-```
-
-Parolsuz veb konsolu (pgAdmin 4, DbGate və s.) və ya nativ PostgreSQL müqayisə mühiti ilə bir klikli orkestrasiya lazımdırsa, müstəqil [konteyner yerləşdirmə anbarından](https://github.com/anydb-run/docker) birbaşa istifadə edə bilərsiniz (Çin içi güzgü: [AtomGit](https://atomgit.com/anydb/docker)):
-
-```sh
-git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
-cd anydb-docker
-./up.js anydb
-```
-
-## Klaster yerləşdirmə təlimatı
-
-Tək düyünlü sistemdən klasterə keçmək üçün görüntünü dəyişməyə və ya xarici koordinasiya komponentləri əlavə etməyə ehtiyac yoxdur.
-
-Hər ev sahibi sistem üçün yalnız bir [NestedText](https://nestedtext.org/) konfiqurasiya qovluğu hazırlayıb onu `/etc/anydb` yoluna bağlamaq kifayətdir; bununla üçdüyünlü yüksək mötəbərlik klasterini başlata və ya daha sonra hesablama ilə saxlama ayrılışı arxitekturasına bölə bilərsiniz.
-
-### Port və şəbəkə planlaşdırması
-
-Xarici portlardan (`5432`, `9000`, `9187`) əlavə, düyünlərarası QUIC rabitəsi `peer_listen` portundan başlayaraq ardıcıl üç UDP portundan (sözbazı `9200`–`9202`) istifadə edəcək.
-
-Yerləşdirmədən əvvəl klasterin daxili şəbəkə firewallunda bu UDP portları qrupuna girişə icazə verin.
-
-### Ssenari 1: Üçdüyünlü simmetrik yüksək mötəbərlik klasteri
-
-Daxili şəbəkədəki üç ev sahibi sistemin müvafiq olaraq `10.0.0.1` (düyün 1), `10.0.0.2` (düyün 2) və `10.0.0.3` (düyün 3) olduğunu fərz edək. Onlar birgə üç nüsxəli şahid konsensusu və `2+1` silinmə kodlu obyekt hovuzu yaradaraq, tək düyünün fasiləsinə baxmayaraq məlumat itkisi və xidmət dayanması olmadan işə davam edə bilər.
-
-Düyün 1-də `./conf` konfiqurasiya qovluğunu yaradın və aşağıdakı dörd faylı daxil edin:
-
-`./conf/node.nt`
-
-```nt
-node_id: 1
-worker_core_cnt: 4
-keyspace_prefix: anydb
-data_dir: /var/lib/anydb
-admin_listen: 0.0.0.0:9187
-peer_listen: 10.0.0.1:9200
-consensus:
-  cluster_id: 1
-  shard_count: 16
-  consensus_peer_li:
-    - 1@10.0.0.1:9200
-    - 2@10.0.0.2:9200
-    - 3@10.0.0.3:9200
-kv_peer_li:
-  - 10.0.0.1:9200
-  - 10.0.0.2:9200
-  - 10.0.0.3:9200
-```
-
-`./conf/obj.nt`
-
-```nt
-enabled: true
-pool_li:
-  - name: default
-    ec: 2+1
-    stripe_byte: 65536
-obj_peer_li:
-  - 10.0.0.1:9200
-  - 10.0.0.2:9200
-  - 10.0.0.3:9200
-```
-
-`./conf/pg.nt`
-
-```nt
-enabled: true
-plain_listen: 0.0.0.0:5432
-```
-
-`./conf/s3.nt`
-
-```nt
-enabled: true
-listen: 0.0.0.0:9000
-```
-
-Düyün 2 və düyün 3-də eyni qovluqdan istifadə edin, yalnız `node.nt` faylında `node_id` və `peer_listen` dəyərlərini müvafiq olaraq `2` / `10.0.0.2:9200` və `3` / `10.0.0.3:9200` kimi dəyişdirin。
-
-Üç əsas maşində (host) yerli konfiqurasiya və məlumat qovluqlarını ayrı-ayrılıqda qoşun, konteynerləri host şəbəkə rejimində başlatın:
-
-```sh
-mkdir -p ./data
-docker run -d \
-  --name anydb \
-  --restart unless-stopped \
-  --network host \
-  --user "$(id -u):$(id -g)" \
-  -e ANYDB_POSTGRESQL_PASSWORD=your-cluster-password \
-  -e ANYDB_ADMIN_TOKEN=your-admin-token \
-  -v "$PWD/conf:/etc/anydb:ro" \
-  -v "$PWD/data:/var/lib/anydb" \
-  anydb/anydb:latest
-```
-
-Bütün üç düyün başladıqdan sonra, düyün hazır vəziyyətini və şahid konsensus üzvlərini yoxlayın:
-
-```sh
-curl -i http://10.0.0.1:9187/healthz
-curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/witness/status
-curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/cluster/members
-```
-
-Bu məqamda istənilən düyünün `5432` və ya `9000` portuna yazılan məlumat, parçalama marşrutlaşdırması və obyektlər qatı vasitəsilə avtomatik olaraq düyünlararası davamlı saxlanma ilə tamam olunur; biznes tərəfi ön planda adi dördüncü qat yük balansı qoşaraq xaricə bərabər giriş təmin edə bilər。
-
-### Səhnə 2: Rol əsasınca ayrıştırılmış saxlama və hesablamalar klasteri
-
-İş yükü davamlı artdıqca, vəziyyət saxlayan yaddaşı vəziyyətsiz hesablama girişindən ayırmaq olar, hər qatı müstəqil şəkildə genişləndirib kiçildmək olar.
-
-- Müstəqil vəziyyətsiz protokol qapısı (məsələn, 4-cü düyün `10.0.0.4`):
-
-  `node.nt`-də yerli yaddaş və konsensusu söndürün, yalnız arxa plan klasterinə aparan marşrut siyahısını saxlayın və konfiqurasiya qovluğuna yalnız `pg.nt` və ya `s3.nt` yerləşdirin.
-
-  ```nt
-  node_id: 4
-  worker_core_cnt: 8
-  keyspace_prefix: anydb
-  admin_listen: 0.0.0.0:9187
-  peer_listen: 10.0.0.4:9200
-  kv_enabled: false
-  consensus_enabled: false
-  consensus:
-    cluster_id: 1
-    seed_li:
-      - 10.0.0.1:9200
-      - 10.0.0.2:9200
-      - 10.0.0.3:9200
-  kv_peer_li:
-    - 10.0.0.1:9200
-    - 10.0.0.2:9200
-    - 10.0.0.3:9200
-  obj_peer_li:
-    - 10.0.0.1:9200
-    - 10.0.0.2:9200
-    - 10.0.0.3:9200
-  ```
-
-- Müstəqil asinxron sıxma düyünü:
-
-  Aşağı xərc maşında `compact.nt`-ni quraşdırın və `anydbd --roles compact` əmrini və ya müstəqil demon prosesi `anydb-compactd`-ni işə salın.
-
-  LSM birləşməsini və zibil toplanmasını onlayn sorğu düyünlərindən çıxarın.
-
-- Müxtəlif server otaqları arasında ikitərəfli TLS gücləndirməsi:
-
-  Düyünlər ictimai şəbəkə üzərindən ünsiyyət qurarkən, `node.nt`-nin `tls` bölməsində tam `peer_ca_cert`, `peer_cert` və `peer_key` parametrlərini quraşdırmaq və düyünlərarası QUIC ikitərəfli autentifikasiyası və şifrələməsini aktivləşdirmək zərurətdir.
-
-- Linux-da yalın NVMe vasitəsilə birbaşa yazma:
-
-  İstehsal yaddaş düyünləri `obj.nt`-nin `nvme_li` sahəsində yalın bloklu cihazın yolunu müəyyən edə bilər.
-
-  Boş yalın diski ilk dəfə ilkinləşdirərkən, sistem diskinə səhvən yazılmasının qarşısını almaq üçün `--roles obj --init-raw-cluster <32-bit altılıq klaster identifikatoru> --init-raw-device <əsas cihaz nömrəsi:ikinci cihaz nömrəsi:bayt sayı>` parametrləri ilə cihaz kimliyini açıq şəkildə təsdiqləmək lazımdır.
-
-### Konfiqurasiya parametrlərinə sürətli baxış
-
-`node.nt`-nin çox işlədilmiş sahələrinin izahı:
-
-- `node_id`: Klaster daxilində unikal düyün nömrəsi.
-- `worker_core_cnt`: İşçi nüvələrin sayı; sistem hər işçi nüvəyə müstəqil hadisə dövrəsi əlaqələndirir və arxa plan zibil toplanması ilə dəyişiklik axınlarını emal etmək üçün əlavə infrastruktur nüvələrini saxlayır.
-- `pin_cpu_li`: İxtiyari CPU nüvələri əlaqə siyahısı (məsələn, `1,2,3,4`); istehsal mühitində nüvələr arası təcrid üçün istifadə olunur.
-- `keyspace_prefix`: Bütün mühərriklər tərəfindən ortaq istifadə olunan açar fəzasının məntiqi prefiksi.
-- `data_dir`: Yerli obyekt hissələrinin və kataloq meta-məlumatlarının disyə yazıldığı yol.
-- `admin_listen`: Sağlamlıq yoxlaması, monitorinq göstəriciləri və idarəetmə interfeysinin dinləmə ünvanı.
-- `peer_listen`: Düyünlərarası daxili QUIC kanalının dinləmə ünvanı.
-- `consensus`: Klaster identifikatoru `cluster_id`, konsensus üzvləri `consensus_peer_li`, toxum ünvanları `seed_li`, şahidlər siyahısı `witness_li` və ilkin şard sayı `shard_count`.
-- `tls`: Müştəri ilə düyün arasında ötürmə təhlükəsizliyi konfiqurasiyası; `mode` (`disabled`, `allow`, `require`), `cert`, `key` və düyünlərarası ikitərəfli autentifikasiya üçün `peer_ca_cert`, `peer_cert`, `peer_key` parametrlərini əhatə edir.
-- İxtiyari rol faylları: Eyni qovluqda `obj.nt`, `pg.nt`, `s3.nt`, `compact.nt`, `cron.nt`, `worker.nt`, `dns.nt` və `mail.nt` fayllarını ehtiyaca uyğun əlavə etmək və ya silmək olar.
+Daha ətraflı lokal inkişaf, sağlamlaşma yoxlaması və Compose orqanlaşdırması üçün [İnkişaf mühiti](./deploy/dev.md)-nə baxın; istehsal üçün çıplak maşın ikili quraşdırması və yüksək əlçatanlıq klasteri üçün [İstehsal klasteri](./deploy/cluster.md)-nə baxın.
+
+`ANYDB_POSTGRESQL_PASSWORD` yalnız standart PostgreSQL parolunu təyin etmək üçün nəzərdə tutulur; S3 obyektlərin saxlanması giriş açarlarını eyni zamanda intizamlaşdırmaq istəyirsinizsə, [İntizamlaşdırma və etibarlılıq idarəetməsi](./deploy/init.md) səhifəsinə baxın.
+
+## Sənəd naviqasiyası
+
+- [Arxitektura ümumi baxışı](./arch/overview.md): tam stek qatlar üzrə mövqeləndirmə, multi-tenant idarəetməsi və hər qatın eyni prosessdə inteqrasiya mexanizmi.
+- [Obyektlərin saxlanması qatı](./arch/storage.md): S3 protokoluna uyğunluq, erasure kodu, qatlı sıxışdırma, dinamik genişləndirmə, konsensus yönləndirməsi və boş diska birbaşa yazma.
+- [Relasiyalı verilənlər bazası qatı](./arch/db.md): PostgreSQL-ə uyğunluq, obyektlərə əsaslanan saxlama üçün açar-dəyər mühərriki, iki səviyyəli kəşf, vəziyyətsiz hesablama və paylanmış tranzaksiyalar.
+- [Funksiyaların işlətmə mühiti və genişləndirilən xidmətlər](./arch/runtime.md): daxili `workerd` funksiyaların işlətmə mühiti, paylanmış zamanlanmış tapşırıqlar, elektron poçt, sertifikatlar və domen adının həlli.
+- [Tərtibat mühiti](./deploy/dev.md): Docker tək düyün sürətli işə düşməsi, davamlılığın yoxlanılması, çox təşkilatlı idarəetmə və Compose orkestrasiyası.
+- [Onlayn klaster](./deploy/cluster.md): Linux ikilik quraşdırma paketi və systemd ilə quraşdırma, üç düyünlü yüksək əlçatanlıq və yaddaş-hesablama ayrılığı klasteri.
+- [İntizamlaşdırma və etibarlılıq idarəetməsi](./deploy/init.md): tək maşın şifrəsi, bütün mühərriklərin intizamlaşdırılması (PostgreSQL və S3 açarları) və kök administratorun bərpası.
+- [İdarəetmə səthində bölgü və tokenlar](./deploy/control.md): verilənlər bazarı və HTTP interfeysləri arasında bölgü və bəhdə token modeli.
+- [PostgreSQL aktivləşdirmə və icazələri](./pg/provision.md): çox təşkilatlı, çox bazarlı idarəetmə, rolların təsdiqlənməsi və daxili genişləndirmələr.
+- [Obyektlərin saxlanması aktivləşdirmə və quraşdırması](./storage/provision.md): yaddaş hövzəsi, giriş açarları, müştərinin qoşulması və onlayn genişləndirmə.
+- [Funksiyaların işlətmə mühiti aktivləşdirmə və quraşdırması](./fn/provision.md): funksiyaların nəşri, tetikləyicinin çağırılması və proses daxilində bağlanma.
+- [Konfiqurasiya faylları istinadı](./deploy/config.md): `node.nt` və hər bir seçilə bilən rol `.nt` faylları ilə mühit dəyişənlərinin tam izahı.
+- [Domen adının həlli](./dns/provision.md): avtoritar zonalar və qeydlər, elektron poçt dinamik sintez qeydləri.
+- [Sertifikatların avtomatlaşdırılması](./cert/provision.md): ACME avtomatik sertifikatların verilməsi və davam etdirilməsi, dinamik yükləmə və çox nöqtəli push.
+- [Elektron poçt xidməti](./mail/provision.md): elektron poçt domeninin aktivləşdirilməsi, DKIM, yönləndirmə və göndərmə hesabı.
 
 ## Mənbə kodundan quraşdırma
 
-Əgər ikili faylın həcmini rolə uyğun azaltmaq və ya əsas qovşağın inkişafında iştirak etmək lazımdırsa, əsas repozitoriyun kök qovluğunda ilkinləşdirmə aparıb kompilyasiya etmək olar:
+Rollara görə ikilik ölçüsünü kəsmək və ya nüvənin inkişafında iştirak etmək istəyirsinizsə, açıq kod anbarını birbaşa klonlayıb quraşdırma apara bilərsiniz (əlindən Rust alətlər zənciri və [Bun](https://bun.sh) quraşdırın):
 
 ```sh
-./init.sh
+git clone https://atomgit.com/anydb/anydb.git
+cd anydb
+
+# Qidalanmış versiyalı müstəqil workerd-i əldə et (tətbiq emek sahəsinin asılılıqlarını həll etmək üçün lazımdır)
+./sync.js
+
+# Server tərəfini (anydbd) və komanda sətri alətini (anydb) quraşdır
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
+
+Standart quraşdırmada PostgreSQL, S3, obyektlərin saxlanması, paylanmış açar-dəyər, konsensus, zamanlanmış tapşırıqlar, domen adının həlli və elektron poçt qabiliyyətləri artıq daxildir, Bazel quraşdırmaq tələb olunmur. Serverless funksiyaların işlətmə mühitini (`workerd`) də daxil etmək istəyirsinizsə, Bazel quraşdırdıqdan sonra `worker_workerd` xüsusiyyətini aktivləşdirin.
 
 Rolların birləşməsinə görə müstəqil quraşdırma nümunələri:
 
 ```sh
 # Yalnız yaddaş təməlinin (obyektlər, açar-dəyər, konsensus və sıxma) quraşdırılması
-cargo build --manifest-path app/Cargo.toml --no-default-features --features role-storage -p anydb_srv
+cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
 
 # Yalnız PostgreSQL və S3 qapılarının quraşdırılması
-cargo build --manifest-path app/Cargo.toml --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
+cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
 ```
 
-Tək repozitoriyalı iş sahəsinin yoxlanılması, modullar üzrə testlərin icrası və oflayn quruluş təlimatları haqqında [Tək repozitoriyalı quruluş və testlər](https://atomgit.com/anydb/anydb/blob/main/BUILD.md) sənədinə baxın.
+İnkişafda iştirak etmək və test dəstini işlətmək istəyirsinizsə, əvvəlcə `./init.sh` əmrini icra edərək ortaq tərtibat ssenarilərini quraşdırın, sonra `./test.sh` əmrini işlətin; quraşdırma əvvəl `./sync.js --dry-run` əmri ilə emek sahəsi qovluğunun əvvəlcədən yoxlanılması da mümkündür. Əlavə emek sahəsi yoxlaması, modula görə test və offlayn quraşdırma haqqında məlumat üçün [Tək anbar quraşdırması və test](https://atomgit.com/anydb/anydb/blob/main/BUILD.md) baxın.
 
 ## Əlaqəli repozitoriyalar və əlavə oxu materialları
 

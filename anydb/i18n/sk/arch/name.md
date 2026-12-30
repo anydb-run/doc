@@ -1,0 +1,1 @@
+# Technická architektúra
