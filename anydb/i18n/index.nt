@@ -23,6 +23,7 @@ storage:
   - provision
   - usage
   - ops
+  - recovery
 fn:
   - provision
   - trigger
