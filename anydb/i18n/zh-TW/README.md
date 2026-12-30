@@ -4,169 +4,770 @@
       <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
       <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="點擊試用 AnyDB 多協定分散式資料庫" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="點擊試用 AnyDB 分散式資料庫" />
     </picture>
   </a>
 </p>
 
 # AnyDB
 
-AnyDB 是一款完全以 Rust 撰寫的多協定資料庫，建構於統一的鍵值儲存介面、單核心共享無鎖執行環境，以及本機高密度儲存引擎之上。
+人工智慧時代，資料庫的主要使用者，正在從人類變成智慧體。
 
-它在統一的儲存引擎、多租戶與用量計量基礎上整合多種協定，因此不必為不同引擎維護各自獨立的執行個體。它支援數百萬個閒置連線的平滑擴縮與脫水暫停。
+一次對話、一個任務、一次應用程式生成，資料庫隨時隨地建立，持續成長。
 
-除了可作為獨立的主資料庫運作外，AnyDB 也能直接掛載為現有 PostgreSQL（PG）或 Valkey（Redis）主資料庫的複本，用於異地備份、唯讀分析卸載與增量遷移。MariaDB 與 Oracle 的同等能力仍在開發藍圖中。
+這種無限資料庫的新模式，直接擊穿了傳統資料庫架構：
 
-## 協定支援
+- 扛不住的海量微資料庫：
 
-PostgreSQL 與 Valkey 在伺服器端預設啟用，並可視需要透過 Cargo feature flags 精簡。MariaDB 與 Oracle 不屬於預設功能集，必須明確啟用。每種協定各自監聽專屬連接埠，並透過 keyspace 前綴隔離其專用資料範圍，讓單一執行個體能承載多個工作區而不互相干擾。
+  傳統資料庫按執行個體分配行程、共享記憶體與連線池，空轉也要占用大量記憶體。
 
-- PostgreSQL（`pg`，預設啟用，預設連接埠 `5432`）：PostgreSQL 19 協定，以及基於 `pgoutput` 的雙向邏輯複寫。
-- Valkey（`valkey`，預設啟用，預設連接埠 `6379`）：Valkey 9.2 協定（預設為 RESP2，可透過 `HELLO 3` 升級至 RESP3）、Lua 5.1／函式（預設為 RESP2，可透過 `setresp(3)` 啟用 RESP3），以及 `PSYNC2`／AOF 複寫。
-- MariaDB（`mariadb`，預設停用，開發藍圖，預設連接埠 `3306`）：MariaDB 13.2 協定與雙向 Binlog 複寫。
-- Oracle（`oracle`，預設停用，開發藍圖，預設連接埠 `1521`）：以 [IvorySQL](https://github.com/IvorySQL/IvorySQL) 為基礎的語意、TNS 協定與邏輯變更串流。
+  面對隨時建立、長期休眠的無限微資料庫，硬體與帳單都算不過帳。
 
-涵蓋開源應用與管理工具核心工作流程相容性的端到端回歸測試；詳情請參閱 [compat](https://atomgit.com/anydb/compat)。
+- 維運複雜度高：
 
-## 複製與異地備份
+  隨著開發成本不斷降低，「一句話做一個網站」成為常態。
 
-透過擷取各協議的原生複製串流，AnyDB 得以在不修改既有主資料庫或應用程式碼的前提下，將資料同步為複製副本：
+  為智慧體建置環境、設定金鑰，正在成為新的維運成本。
 
-- 跨資料中心災難恢復備份：訂閱跨資料中心上游主資料庫的變更，並將其持久化至統一的鍵值儲存。
-- 唯讀與報表卸載：承接唯讀業務查詢、統計匯出與備份拉取，以減輕來源端主資料庫的負載。
-- 雙向複製迴圈防護與分階段切換：利用交易來源識別碼防止複製迴圈，支援雙寫比對與遷移期間的切換演練。
+  資料庫、物件儲存、網域、憑證、電子郵件與排程任務，等等等等。
 
-## 多租戶與治理
+  多套服務各自為政，維護成本高。
 
-- 組織與資料庫隔離：支援 `u64` 組織識別碼與 `u64` 資料庫識別碼。閒置組織約消耗 1 KB 的原始資料，且不分配專用執行緒或記憶體池。
-- 連線排程與狀態脫水：透過 [hio](https://crates.io/crates/hio) 實作每核心綁定與無鎖網路事件迴圈。閒置連線的狀態可進行脫水並暫停，以將記憶體基線控制在合理範圍內。
-- 四層級逾時治理：取組織、資料庫、使用者與會話四層級中最小的非零值作為逾時上限，對慢查詢與長時間交易施加統一約束。
-- 用量計量與成本分攤：各組織、資料庫與使用者的讀寫、運算及儲存用量均即時追蹤，以支援多組織計費系統。
+- 可擴展性受限：
 
-## 超大型容器與中文分詞
+  以 [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) 為代表的方案基於 SQLite 與物件儲存構建，雖然起步輕，但單庫容量上限只有 10 GB，寫入也受限于單點串列。
 
-- 數億級別的容器儲存：Valkey（Redis）中的 Hash、Set、ZSet、List、Stream 與 Bitmap 容器會被拆解為具版本控制的子鍵，並儲存於鍵值儲存中。大型容器透過版本切換搭配非同步背景清理機制進行刪除，而阻塞佇列的喚醒則由變更串流與核心間通知驅動。
-- 中文分詞與全文搜尋：SQL 全文搜尋與 Valkey Search 皆使用 [mcut](https://crates.io/crates/mcut) 進行中文分詞，並搭配 [lexf](https://crates.io/crates/lexf) 進行詞形還原，以建立倒排索引。
+  一旦某個隨手建立的應用程式流量暴漲、資料激增，很快就會撞上容量與吞吐的架構天花板。
 
-## 路線圖：MariaDB 與 Oracle
+新的時代，需要新的架構。
 
-本階段對使用者可見的交付範圍包含 PostgreSQL、Valkey 與共用基礎設施。MariaDB 和 Oracle 的協定、方言、系統視圖、複製機制以及相容性測試套件仍保留在程式碼庫與回歸測試閘道中，但並未納入預設發行版。
+AnyDB 為此而生，基於 Rust 從零開始建置。
 
-- `app/srv` 和 `app/embed` 的預設 Cargo 功能僅包含 `pg`、`valkey`、`builtin_all` 和 `pg_abi`；若要編譯 MariaDB 或 Oracle，必須明確啟用 `mariadb` 或 `oracle` 功能。
-- 容器與本機開發設定中，`mariadb.enabled` 和 `oracle.enabled` 預設值為 `false`；專用整合配置文件可重新啟用這些功能。
-- 相關任務卡片位於 `issue/next/` 下，並依相容性測試套件、管理、複製、生態系應用與效能等類別進行分類。目前主線開發流程尚未針對這些任務指派並行開發軌道。
-- `./test.sh` 和 `./sh/clippy.sh` 仍使用 `--all-features`，因此兩個引擎的既有測試仍維持為回歸測試閘道，而非現行驗收標準。
+## 技術架構
 
-若要重新啟用這些功能，必須先完成 PostgreSQL、Valkey 與共用基礎設施的 P0/P1 待辦項目，提供至少一條可重現的真實應用驗收路徑，並確認這些功能不會再次爭用共用執行器或協定路徑。
+AnyDB = 物件儲存 + 資料庫 + 無伺服器函式執行階段 + 排程任務 + 電子郵件伺服器 + 憑證自動化申請 + 網域解析 + …
 
-## 模組結構
+### 物件儲存層
 
-- `core/`：協定無關的基礎類型、算術編碼、元組序列化、全文搜尋基礎設施與向量化表達式求值。
-- `net/`：跨協定的共用網路基礎元件與聆聽器組裝。
-- `kv/`：統一的儲存介面（`spi`）、緊緻格式、本機 LSM 引擎、MVCC 事務、分片路由、RPC 與非同步壓縮。
-- `engine/`：目錄原資料、AutoID、索引、事務性儲存、線上 DDL、分區、全文搜尋、組織目錄、用量計費與變更資料擷取。
-- `sql/`：SQL 方言、中間表示、計劃最佳化、執行器、虛擬機器與觸發器。
-- `db/pg/`：PostgreSQL 協定、解析、綁定、網路存取、引擎、系統視圖與邏輯複製。
-- `db/valkey/`：Valkey 協定、儲存、伺服器、複製、佇列、Lua、JSON 與搜尋。
-- `db/mariadb/`, `db/oracle/`：已列入路線圖的 MariaDB 和 Oracle 協定與實作。
-- `plugin/`：內建擴充插件與 PG C ABI 相容的適配器。
-- `app/`：嵌入式執行環境、服務守護程序、管理介面與命令列工具。
-- `dev/`：測試樁與開發輔助執行環境。
-- `tests/`：核心相容性評估與端到端驗證測試案例。
+物件儲存層是整個系統的持久化底座，採用同儕節點設計，不依賴外部服務即可建立共識，基於糾刪碼與分層透明壓縮儲存資料，支援不停機線上熱擴展。
 
-## 使用容器快速開始
+#### 相容 S3 協定
 
-複製獨立的 [AnyDB 容器部署儲存庫](https://github.com/anydb-run/docker)，即可用單一指令啟動本機單節點或內建控制台的開發環境：
+- 標準介面開箱即用：
 
-```bash
+  對外原生相容 S3 協定，支援簽名鑑權、分片上傳、版本控制、伺服器端加密、存取策略、跨域設定與生命週期自動過期清理。
+
+  現有各語言 S3 用戶端與工具無需改動即可直接接入。
+
+- 大小物件一體最佳化：
+
+  小物件在寫入前自動打包歸併，避免海量小檔案撐爆索引；大物件採用串流讀寫，不把整份檔案快取在記憶體。
+
+  儲存桶與物件金資料複用分散式鍵值層，實際資料塊直落物件儲存層。
+
+#### 糾刪碼儲存
+
+- 依叢集規模彈性設定：
+
+  糾刪碼把一份資料切成 `K` 份資料塊，再算出 `M` 份校驗塊，一共 `K+M` 份分片，分散存到不同節點或硬碟上。
+
+  無論損壞的是資料塊還是校驗塊，只要同時損壞不超過 `M` 份，靠剩下的任意 `K` 份分片就能完整反算出原始資料。
+
+  例如 `2+1` 共 3 份，壞掉任意 1 份，剩下 2 份即可恢復；`4+2` 共 6 份，同時壞掉任意 2 份也能完整恢復。
+
+  單機預設直寫（`1+0`），零額外冗餘。
+
+  叢集節點越多，校驗塊就能分攤到更多資料塊上，單位有效儲存成本越低。
+
+  3 節點小叢集可配 `2+1`，只需要 1.5 倍空間，比三副本省 50% 硬碟；6 塊硬碟以上可配 `4+2`，在同樣 1.5 倍空間下能同時容忍兩塊硬碟故障；10 塊硬碟以上的大叢集可配 `8+2` 或 `16+4`，只需要 1.25 倍空間，比三副本省 58% 以上硬碟。
+
+- 慢速硬碟跳過與並列讀取：
+
+  系統即時追蹤每塊硬碟的健康狀況，遇到慢速硬碟或故障硬碟自動跳過。
+
+  讀取時多塊硬碟並列擷取，只要湊齊 `K` 份分片就立刻拼回完整資料，不被單塊慢速硬碟拖慢整體回應。
+
+- 背景自愈與自動讓路：
+
+  背景定期巡檢並修復損壞或缺失的資料分片。
+
+  偵測到線上讀寫繁忙時，自愈任務自動降速讓路，不搶占業務頻寬。
+
+#### 分層透明壓縮
+
+- 冷熱分級壓縮：
+
+  底層整合了純 Rust 實現的 `mzstd`（Zstandard）與 LZ4。
+
+  熱資料走極速壓縮保延遲，溫冷資料走高壓縮比 `mzstd` 並支援共享字典；對資料庫記錄、JSON、日誌和文字等常見資料，通常還能再省下 50% 至 75% 空間。
+
+- 自動跳過不可壓縮資料：
+
+  自動辨識 JPEG、PNG、WebP、MP4、GZIP 等已壓縮格式以及加密高熵資料，壓不動就直接原樣落碟，不浪費 CPU；壓縮收益極小時也自動存原文。
+
+- 疊加降本：
+
+  糾刪碼配合透明壓縮，相比傳統未壓縮三副本方案，常見文字與結構化資料的硬碟占用通常可降到原來的四分之一到八分之一。
+
+#### 線上熱擴展與優雅離線
+
+- 新增儲存池線上升級（如 `2+1` 升 `8+2`）：
+
+  既有儲存池的 `K+M` 落碟鎖定，擴展不需要推倒舊碟重算資料。
+
+  叢集從小規模擴大後，只需將新機器按更省空間的寬比例（如 `8+2`）編成新池，系統預檢全部新節點線上、碟數匹配且地址無衝突後即可原子上線，全程不停機。
+
+  各節點背景持續監聽叢集拓撲變化，節點增刪或更換地址時自動熱更新連線，無需重啟服務。
+
+- 依權重導流新資料：
+
+  每個池可獨立調整寫入權重。新池上線後調高權重，新增資料就會自動流向更省空間的新池，舊資料留在原池照常讀取。
+
+- 限速排空與安全退役舊池：
+
+  需要退役舊的 `2+1` 池或淘汰舊機器時，把舊池權重設為 0 進入排空狀態。
+
+  背景會限速把舊資料搬遷到新池，支援中斷點續傳和內容校驗，切換索引後再刪除舊資料；遇到並列寫入自動避讓，搬空後即可安全退役舊池或回收舊機器。
+
+#### 共識協定與一致性路由
+
+- QuePaxa 見證共識：
+
+  基於自研 [quepaxa_io](https://atomgit.com/anydb/alg-dist/tree/main/quepaxa_io) 管理叢集成員、分片歸屬與主備切換，不依賴獨立的金資料叢集。
+
+  正常情況下一輪網路往返即可確認提交；遇到網路抖動或節點故障時自動切換收斂，避免腦裂。
+
+- MementoHash 一致性路由：
+
+  基於 [memento_hash](https://atomgit.com/anydb/alg-dist/tree/main/memento_hash) 把分片均勻映射到各個節點，無需維護笨重的虛擬節點環。
+
+  新增或離線節點時只遷移受影響的那一小部分資料，避免擴展引發全網資料大搬遷。
+
+#### 本機目錄與 Linux 裸碟直寫
+
+開發與輕量部署直接讀寫本機目錄，開箱即用。
+
+Linux 生產叢集可直接接管裸硬碟，繞過檔案系統減少額外開銷。
+
+### 關係資料庫層
+
+在物件儲存層之上，建構原生相容 PostgreSQL 的分散式關係資料庫，兼顧單機輕量化與水平擴充能力。
+
+#### 相容 PostgreSQL
+
+- 原生協定與生態相容：
+
+  直接相容 PostgreSQL 線協定，可用 `psql` 與各語言現有驅動無縫連接，無需改寫業務代碼。
+
+  支援完整事務、查詢最佳化、線上改表與邏輯複製；除作為獨立主庫運作外，也可訂閱現有 PostgreSQL 邏輯複製流，用於備份、只讀分流或平滑遷移。
+
+- 開箱即用的內置外掛：
+
+  我們用 Rust 重寫了以下常用 PostgreSQL 外掛，直接內置在引擎中，無需安裝外部動態庫，執行 `CREATE EXTENSION` 即可啟用：
+
+  - [pgvector](https://github.com/pgvector/pgvector)：向量儲存與相似度檢索，用於智能體記憶與語義搜尋。
+  - [pg_cron](https://github.com/citusdata/pg_cron)：資料庫內置定時任務，用標準 Cron 語法定期執行 SQL。
+  - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)：基於三元組的文本模糊匹配與相似度檢索。
+  - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html)：雜湊、加密與密碼摘要等常用加解密函數。
+  - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html)：生成多種標準格式的全局唯一識別 UUID。
+  - [citext](https://www.postgresql.org/docs/current/citext.html)：忽略大小寫的字串類型，常用於信箱與使用者名稱。
+  - [unaccent](https://www.postgresql.org/docs/current/unaccent.html)：去除多語種字元重音符號，便於統一檢索。
+  - [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html)：計算字串編輯距離與讀音近似度。
+  - [hstore](https://www.postgresql.org/docs/current/hstore.html)：在單列內儲存輕量鍵值對集合。
+
+  此外，引擎原生支援中文及多語種全文檢索，同時提供原生 C 擴展相容層，可按需載入外部 PostgreSQL 外掛。
+
+#### 建在物件儲存上的鍵值引擎
+
+- 面向物件儲存的分散式引擎（參考 [SlateDB](https://github.com/slatedb/slatedb)）：
+
+  傳統資料庫直接把表和索引寫成一堆本機檔案，受限於單機容量和檔案描述符數量。
+
+  AnyDB 參考 [SlateDB](https://github.com/slatedb/slatedb) 的思路，把分散式 LSM 引擎直接建在物件儲存層之上：寫入先落預寫日誌，資料刷盤後形成不可變有序資料檔案與版本清單，全部沉澱到物件儲存層。
+
+  相比傳統三副本分散式資料庫（資料存三份副本、三份各自重複合併），直接落在物件儲存層天然繼承糾刪碼與透明壓縮優勢，硬碟佔用省下一半以上，也消除了多副本重複合併帶來的額外寫入與運算力浪費。
+
+  後台資料檔案合併與垃圾回收只需執行一次，還能拆給獨立程式 `anydb-compactd` 部署在廉價機器上異步完成，不搶佔線上查詢的 CPU 與磁碟頻寬。
+
+- 物件儲存與資料庫引擎融合，省去遠端呼叫開銷：
+
+  市面上常見的「資料庫加雲物件儲存」方案，每次日誌落盤或冷資料回源都要走 HTTPS 呼叫外部 S3 服務，經過域名解析、加密握手、簽名鑑權與閘道轉發，單次請求通常需要 10 至 50 毫秒，長尾常達 50 至 150 毫秒以上，高頻寫入還會產生可觀的介面調用帳單。
+
+  AnyDB 把物件儲存與資料庫引擎做到了一套系統裡，徹底繞開外部 S3 閘道鏈路：
+
+  單機或存算混部節點上，資料庫引擎在同一個進程內直接呼叫物件儲存層，零網路序列化開銷，直接走本機 NVMe 讀寫，單次往返在 0.1 至 0.5 毫秒級別。
+
+  多節點叢集當中，即便跨機器讀寫，節點之間也走輕量 QUIC 二進制長連接直連通訊（內網預設免加密直傳，搭配 CRC32C 校驗；跨公網則按需開啟雙向 TLS 加密認證），區域網內往返通常在 0.5 至 2 毫秒左右。
+
+  綜合估算，相比外接雲物件儲存的架構，AnyDB 在事務日誌同步落盤和冷查詢回源這兩條核心路徑上，延遲通常可降低 10 到 50 倍（從數十毫秒降至亞毫秒或 1 至 2 毫秒），同時完全省去外部物件儲存的按次請求費用。
+
+  在 8 核 YCSB 基準實測中，端到端 SQL 點查中位延遲約 0.13 毫秒，讀寫混合負載中位延遲約 0.86 毫秒，整體回應接近本機資料庫水平。
+
+#### 兩級混合快取與按需冷讀
+
+- 記憶體加本機磁盤兩級混合快取（參考 [foyer](https://github.com/foyer-rs/foyer)）：
+
+  為了既有物件儲存的低成本與無限容量，又有本機資料庫般的低延遲，引擎參考 [foyer](https://github.com/foyer-rs/foyer) 實現了每核無鎖的兩級混合快取。
+
+  第一級使用記憶體中的 `S3-FIFO` 快取，第二級使用本機 NVMe 區域磁盤快取，並透過頻率過濾器只讓反覆訪問的熱點資料區塊入盤，避免偶發的大表掃描把熱快取衝空。
+
+  同一資料區塊的並發回源請求還會自動合併去重，防止熱點失效引發快取擊穿。
+
+- 細粒度按需冷讀：
+
+  冷查詢未命中快取時，無需下載整個資料檔案。
+
+  點查預設以 16 KB 資料區塊（可調 4 KB 至 64 KB）精確範圍擷取；首次讀取冷檔案尾部時，則以 64 KB 一次合併擷回索引與過濾器。
+
+  範圍掃描則將相鄰區塊自動合併為最大 1 MB 的連續讀取，兼顧冷啟動延遲與順序吞吐量。
+
+#### 無狀態計算與持久化保證
+
+- 計算層為無狀態設計，隨時可擴縮容，宕機無負擔：
+
+  負責連線與查詢執行的 SQL 閘道器完全無狀態，本機不儲存任何持久化資料，可依流量隨時增減節點。
+
+  負責分片讀寫的鍵值計算節點同樣不依賴本機磁碟儲存權威資料：記憶體寫入緩衝區與兩層快取都只是隨時可捨棄的加速層，節點僅透過附帶租約的獨占權服務分片。
+
+  任何計算節點若意外斷電、被強制終止或直接下線，都無需人工搶救或複製本機磁碟。
+
+  舊節點租約到期（預設 15 秒，可依需設定）或主動停機完成交接後，叢集內其他節點會自動接管分片：先在物件儲存層以原子方式遞增紀元號、立起柵欄，直接拒絕舊節點可能殘留的延遲寫入，防止腦裂；再從物件儲存讀取最新清單並重放尚未寫入磁碟的日誌，即可迅速恢復服務。
+
+- 持久化保證（已提交事務零遺失）：
+
+  關係型資料庫的所有事務提交——無論是在單一分片內還是跨分片——都強制走同步群組提交路徑：多個並發事務的預寫日誌會合併成批次，必須等待持久化寫入物件儲存層並收到確認後，才向用戶端回傳提交成功。
+
+  多節點叢集下，日誌會經底層多機冗餘寫入磁碟；只要用戶端收到 `COMMIT` 成功，即使計算節點下一毫秒就斷電，已提交資料也絕不遺失（零資料遺失），未提交事務則在故障恢復後自動回滾。
+
+  底層鍵值引擎同時也保留了可選的非同步批次寫入磁碟模式，供能容忍極短時間窗內資料遺失、追求極致吞吐量的快取類場景按需選用，而標準 SQL 事務預設則嚴格保證同步寫入磁碟。
+
+#### 分散式事務實作
+
+- 無中心授時與多版本快照：
+
+  AnyDB 不依賴獨立的中心授時伺服器，避免了中心單點瓶頸與跨節點取得時間戳的額外往返。
+
+  每個節點使用混合邏輯時鐘（HLC）產生全域單調遞增的版本時間戳，所有資料按鍵加時間戳以多版本方式儲存，讀取請求直接讀取對應的快照版本，讀寫互不阻塞。
+
+- 本機寫入緩衝與輕量保存點：
+
+  事務執行期間的修改會先暫存於本機覆蓋層，提交前不污染底層儲存。
+
+  巢狀 `SAVEPOINT` 與局部回滾只撤銷該子事務自身修改的鍵，開銷與子事務的改動量成正比，適合複雜業務邏輯與異常處理。
+
+- 單一分片零協調快速路徑：
+
+  絕大多數單資料庫或單一分片事務無需啟動複雜的兩階段提交。
+
+  提交時，如果所有修改都落在同一個分片，引擎直接在分片內以序列方式驗證寫入衝突與前置條件，透過一次同步群組提交寫入日誌即原子生效，沒有額外的事務狀態記錄，也沒有跨節點協調開銷。
+
+- 跨分片按需兩階段提交：
+
+  當一個事務同時修改多個分片時，會自動升級為以主鍵作為單一原子提交點的兩階段提交：
+
+  第一階段（準備）：並發向所有參與分片寫入持久化的意圖鎖（記錄主鍵位置與過期時間）和暫定記錄，並同步寫入磁碟；任一分片發現衝突則立即中止並清理意圖鎖。
+
+  第二階段（主鍵原子提交）：向主鍵所在分片寫入已提交狀態與提交時間戳，並同步寫入磁碟。這一步一旦成功，整個分散式事務即宣告原子生效；即使協調節點此時崩潰，後續讀到殘留意圖鎖的請求也會自動查詢主鍵狀態，推進提交或清理過期鎖。
+
+  第三階段（從分片生效）：並發將其他參與分片的意圖鎖轉為正式資料版本，並清理鎖記錄。
+
+- 完整隔離等級與悲觀列鎖：
+
+  原生支援 PostgreSQL 標準的 `READ COMMITTED`（預設，每條陳述式讀取最新已提交快照）、`REPEATABLE READ`（事務級快照隔離），以及分散式 `SERIALIZABLE`（提交時驗證讀取集與謂詞紀元，防止寫偏斜）。
+
+  同時支援 `SELECT ... FOR UPDATE` 與 `FOR SHARE` 悲觀列鎖，高競爭熱點列的更新會直接排隊加鎖，避免樂觀重試空轉。
+
+#### 無限資料庫與無限表
+
+原生 PostgreSQL 每建立一個資料庫或一張表，都必須在檔案系統上新建目錄、多個實體檔案並複製系統目錄，會佔用數 MB 磁碟空間以及相當可觀的常駐記憶體與檔案描述子；建立到上萬個時就會拖垮節點。
+
+在 AnyDB 中，每個組織、資料庫與表都只是統一有序鍵空間中的輕量編號前綴，所有列資料、索引與系統目錄都以統一的鍵值編碼方式儲存。
+
+建立資料庫與表不會產生實體檔案，也不會分配獨立程序或固定記憶體池：新建一個空的組織或資料庫，磁碟上只會增加約 1 KB 的詮釋資料；新建一張空的表，只會增加幾百位元組的表結構詮釋資料。
+
+執行期的詮釋資料與資料區塊會按需載入，閒置時自動汰換。即使叢集中有數百萬個由智能體建立後長期休眠的資料庫與表，在無請求時記憶體開銷幾乎為零；有請求時則能立即回應，業務量暴增時，同一套底層分片機制會自動水平擴充。
+
+#### 遠期規劃
+
+後續將在同一套底層基礎上擴展 Valkey、MariaDB 與 Oracle 協定支援。
+
+這並非簡單將多個資料庫塞進同一個程序，而是源自底層的解耦設計：
+
+- 協定與儲存執行解耦：
+
+  物件儲存、分散式事務鍵值、索引、全文檢索，以及通用的 SQL 查詢計畫與執行器，全都與具體資料庫的線協定解耦。
+
+  接入新的資料庫協定時，只需實作對應的網路協定與語法方言適配，即可直接複用經過驗證的儲存與執行核心。
+
+- 統一的多人租與鍵空間隔離：
+
+  網路監聽、組織隔離、權限驗證與即時用量計量，從設計之初就依引擎類型進行抽象，不同協定以獨立的鍵空間前綴儲存資料，彼此互不干擾。
+
+  未來啟用多種資料庫協定時，仍只需維護同一套儲存叢集與維運體系，無需為每種資料庫單獨部署與備份。
+
+### 無伺服器函數執行階段層
+
+整合 Cloudflare 開源引擎 [workerd](https://github.com/cloudflare/workerd) 作為無伺服器函數執行階段，支援直接執行 JavaScript 與 WebAssembly 程式碼，讓智能體與開發者能將業務邏輯直接部署在資料旁邊。
+
+- 同程序直連資料庫、物件儲存與電子郵件：
+
+  函數在 AnyDB 的同一套服務體系內執行，透過內建綁定即可直接存取本組織的資料庫（唯讀或讀寫）、物件儲存桶與電子郵件發送功能。
+
+  業務程式碼無需再拼裝外部連線字串和一堆第三方 API 金鑰，也省去了跨外網閘道的額外延遲。
+
+  同時提供加密金鑰管理、標準 `fetch` 請求與出站網路策略控制。
+
+- 原子發布與事務事件觸發：
+
+  程式碼套件以版本清單進行原子發布與切換，部署時會自動同步關聯的排程任務設定。
+
+  內建基於資料庫事務發件箱的事件觸發機制：業務寫入資料庫的同時，可在同一事務內登記觸發事件，確保資料提交與函數觸發嚴格一致；投递失敗時會以指數退避自動重試。
+
+- 多人租隔離與資源護欄：
+
+  依托 V8 隔離沙盒執行，依核心數量控制並發實例數，並限制單一實例記憶體（預設 64 MB）與單次執行逾時（預設 30 秒），防止異常腳本拖垮節點。
+
+### 定時任務層
+
+建基於分散式鍵值底座的統一調度層，單一引擎即可同時涵蓋資料庫週期任務與無伺服器函式的定時喚醒，無需另外部署外部調度系統。
+
+- 相容 `pg_cron` 與跨服務調度：
+
+  資料庫內原生相容 `pg_cron` 1.6，使用標準 SQL 即可管理週期任務與一次性定時任務，並能查詢執行歷史。
+
+  同一套調度引擎還能依照計劃直接觸發無伺服器函式或事件流，適用於定期清理資料、定時彙總報表以及智能體定時喚醒。
+
+- 分散式防重複執行與故障自愈：
+
+  調度狀態持久化於分散式鍵值分片中，結合分片紀元閘欄與任務租約（預設 30 秒）認領執行。
+
+  每個到期任務在同一時間點只由合法主節點認領一次；若執行節點中途宕機，租約過期後由其他節點自動接管，既不漏跑也不重複執行。
+
+- 事件驅動喚醒與並發控制：
+
+  調度迴圈依最早到期時間精確休眠與喚醒，新任務寫入或分片切換時立即響應，避免高頻空輪詢消耗 CPU；同時限制單機最大並發數，防止集中觸發擊垮下游。
+
+### 電子郵件、憑證與網域名稱解析
+
+針對「一句話上線完整網站」場景，隨需啟用即可補足網站後端常用的網路與通訊基礎設施，共用同一套儲存與多租戶權限體系：
+
+- 電子郵件服務：隨需啟用入站收信與出站發信功能，並支援與無伺服器函式聯動處理電子郵件。
+- 憑證自動化申請：集中驗證、儲存並下發網域名稱 TLS 憑證，簡化多網域名稱 HTTPS 運維。
+- 權威網域名稱解析：內建 UDP/TCP 權威網域名稱解析服務，搭配資料庫與物件儲存，一站完成網站託管。
+
+### 多租戶治理層
+
+統一的多租戶機制貫穿所有協定，讓海量組織安全共用同一套叢集。
+
+- 輕量隔離：
+
+  依組織與資料庫隔離資料空間與權限，閒置組織幾乎不佔用常駐執行緒與記憶體。
+
+- 逾時與配額：
+
+  支援組織、資料庫、角色与会話四級逾時限制，統一約束 PostgreSQL 與 S3 的資源配額。
+
+- 實時計量：
+
+  依組織持續統計計算、讀寫與儲存用量，方便直接對接計費與成本攤分。
+
+### 各層如何整合
+
+分層並不意味著多套微服務來回轉發。AnyDB 透過兩套機制把所有能力整合成一個整體。
+
+- 同進程直連與跨節點透明切換：
+
+  單機部署時，各層在同一個進程內直接呼叫，沒有網路序列化開銷。
+
+  拆成多台機器後，同一套介面自動切換為節點間 QUIC 網路呼叫（內網預設免加密 + CRC32C 校驗降低開銷，跨公網啟用雙向 TLS 加密認證），上層邏輯不變。
+
+- 隨需裁減與目錄式角色編排：
+
+  伺服器端支援編譯期隨需裁減模組，執行時只需在設定目錄放入對應的 `.nt` 檔案，即可決定本機角色。
+
+  同一份映像，既可以啟動全能單節點，也可以拆分為純儲存節點、共識見證節點、後台合併節點或無狀態協定閘道。
+
+## 架構優勢
+
+### 高密度微庫與極低閒置開銷
+
+- 單核極低底噪：
+
+  底層基於自研每核單執行緒運行時 [hio](https://atomgit.com/anydb/hio)，單核常駐記憶體低於 64 KB，核內無鎖調度。
+
+  在 11 台跨平台實體機、103 項基準場景對比中，相對於主流 Rust 非同步運行時平均提速 ×1.4。
+
+- 海量閒置連線幾乎不佔記憶體：
+
+  Linux 上實測 20,000 條閒置 TCP 連線僅佔 311.2 KiB 堆記憶體，折合約每條連線 15 位元組（見 [hio_bench_mem](https://atomgit.com/anydb/hio/tree/main/bench/mem)）。
+
+  長期閒置的會話會自動脫水休眠，並將閒置實體記憶體歸還作業系統。
+
+- 閒置微庫零常駐進程：
+
+  組織與資料庫在統一鍵空間內輕量隔離，不為閒置庫分配獨立進程或固定記憶體池，單機即可承載海量休眠庫。
+
+### 儲存成本大幅下降
+
+- 糾刪碼疊加透明壓縮：
+
+  糾刪碼先比傳統三副本省下 50% 至 58% 以上硬碟空間，再疊加 `mzstd` 與 LZ4 分層透明壓縮，結構化與文本類資料的實際硬碟佔用可降至傳統未壓縮三副本的四分之一到八分之一。
+
+- 免去外部物件儲存帳單：
+
+  資料直接落在自有硬碟上，省去外購雲端物件儲存的請求費與出網流量費。
+
+### 突破單庫上限，平滑水平擴充
+
+- 起步極輕，爆量不遷庫：
+
+  不同於單庫受限於 10 GB 與單點寫入的方案，AnyDB 底層天然基於分散式分片儲存。
+
+  隨手創建的微庫在流量暴漲時自動跨分片、跨節點擴展，無需停機拆分或跨引擎遷移。
+
+- 後台合併與線上查詢解耦：
+
+  重磁碟的資料合併與回收可剝離到獨立低成本機器執行，保障高並發下的查詢延遲穩定。
+
+### 一套底座涵蓋全棧，降低運維成本
+
+- 告別多套外部服務拼裝：
+
+  一份映像統一承載資料庫（含向量與全文檢索）、S3 物件儲存，以及隨需啟用的網域名稱解析、憑證自動化申請、電子郵件、定時任務與無伺服器函式運行時。
+
+  不再需要在十幾個外部雲端服務間反覆設定金鑰，圍繞單一組織即可統一授權、限額與一鍵回收。
+
+- 原生保護與按量計量：
+
+  四級逾時控制、資源配額與實時用量計量覆蓋全協定，既能攔住失控任務，也方便直接按實際消耗計費。
+
+## 單機開發教學
+
+官方映像發布在 [Docker Hub](https://hub.docker.com/r/anydb/anydb)（`anydb/anydb`），提供 Linux AMD64 與 ARM64 雙架構，基於非特權 `distroless` 構建。
+
+映像內建伺服器端 `anydbd`、客戶端 `anydb` 與預設單節點設定，啟動即啟用物件儲存、PostgreSQL、S3 閘道與管理監控介面。
+
+### 一條命令啟動
+
+拉取映像並啟動帶持久卷的單節點實例，將口令替換為你的密碼：
+
+```sh
+docker run -d \
+  --name anydb \
+  -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+  -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:9000:9000 \
+  -p 127.0.0.1:9187:9187 \
+  -v anydb_data:/var/lib/anydb \
+  anydb/anydb:latest
+```
+
+預設暴露的本機端口如下：
+
+- `127.0.0.1:5432`：PostgreSQL 協定入口，預設使用者名與庫名均為 `anydb`。
+- `127.0.0.1:9000`：S3 物件儲存入口，預設開啟 SigV4 簽名驗證。
+- `127.0.0.1:9187`：運維管理入口，提供 `/livez` 存活探測、`/healthz` 就緒探測與 `/metrics` 監控指標。
+
+若希望將資料直接掛載到宿主機目錄，建議傳入與目前使用者一致的 `--user`，以避免非特權容器（預設 UID `65532`）寫入權限不足：
+
+```sh
+mkdir -p ./anydb-data
+docker run -d \
+  --name anydb \
+  --user "$(id -u):$(id -g)" \
+  -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+  -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:9000:9000 \
+  -p 127.0.0.1:9187:9187 \
+  -v "$PWD/anydb-data:/var/lib/anydb" \
+  anydb/anydb:latest
+```
+
+### 檢查節點健康狀態
+
+確認節點就緒並檢視指標輸出：
+
+```sh
+curl -i http://127.0.0.1:9187/healthz
+curl -s http://127.0.0.1:9187/metrics | head -n 20
+```
+
+也可以直接執行影像內建的診斷指令，檢測 PostgreSQL 協定棧：
+
+```sh
+docker exec anydb /usr/local/bin/anydb --host 127.0.0.1 --port 5432 doctor --engine pg
+```
+
+### 連接資料庫並驗證持久化
+
+影像自帶 `anydb` 客戶端，即使宿主機未安裝 `psql`，也能直接建立表格並進行查詢：
+
+```sh
+docker exec -it -e PGPASSWORD=change-me-now anydb \
+  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+  shell -c "CREATE TABLE note (id int PRIMARY KEY, body text); INSERT INTO note VALUES (1, 'hello anydb'); SELECT * FROM note;"
+```
+
+若本機已安裝 `psql` 或任意語言的 PostgreSQL 驅動程式，可直接以標準方式連接：
+
+```sh
+PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+```
+
+重新啟動容器，確認資料已持久化到底層物件段儲存中：
+
+```sh
+docker restart anydb
+PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT * FROM note;"
+```
+
+### 體驗多組織管理與 S3 閘道
+
+使用內建客戶端建立組織並檢視組織清單：
+
+```sh
+docker exec -e PGPASSWORD=change-me-now anydb \
+  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+  org create acme --if-not-exists
+
+docker exec -e PGPASSWORD=change-me-now anydb \
+  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+  org list
+```
+
+檢測同一節點上的 S3 閘道埠位。匿名存取根路徑時，會依照 S3 規範回傳 `403 AccessDenied`，表示鑑權鏈路已生效：
+
+```sh
+curl -i http://127.0.0.1:9000/
+```
+
+為組織簽發存取金鑰後，即可將任意相容 S3 的 SDK 或命令列工具的端點指向 `http://127.0.0.1:9000`，在同一實例內讀寫物件。
+
+### 使用 Compose 編排本機開發環境
+
+長期本機開發建議使用 `compose.yaml` 管理密碼、資料卷與健康檢查：
+
+```yaml
+services:
+  anydb:
+    image: anydb/anydb:latest
+    restart: unless-stopped
+    environment:
+      ANYDB_POSTGRESQL_PASSWORD: change-me-now
+    ports:
+      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9187:9187"
+    volumes:
+      - anydb_data:/var/lib/anydb
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/anydb", "--host", "127.0.0.1", "--port", "5432", "doctor", "--engine", "pg"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  anydb_data:
+```
+
+啟動並等待健康檢查通過：
+
+```sh
+docker compose up -d --wait
+docker compose ps
+```
+
+若需要具備免密網頁控制台的（pgAdmin 4、DbGate 等）或原生 PostgreSQL 對照環境的一鍵編排，可直接使用獨立的 [容器部署倉庫](https://github.com/anydb-run/docker)（國內影像：[AtomGit](https://atomgit.com/anydb/docker)）：
+
+```sh
 git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
 cd anydb-docker
-
-# 最小單節點服務（資料持久化至 ./data/anydb）
-./up.js
-
-# 或啟動一鍵式本機開發環境，內含免密碼的 pgAdmin 4、phpMyAdmin 與 DbGate 控制台
-./dev.js
+./up.js anydb
 ```
 
-若您位於中國大陸網路環境，可改用 AtomGit 位址 `https://atomgit.com/anydb/docker.git`；更多設定選項與參數的說明請參閱 [docker](https://atomgit.com/anydb/docker)。
+## 叢集部署教學
 
-## 建置與執行
+從單機進階到叢集，無需更換影像或引入外部協調元件。
 
-```bash
-./init.sh
-cargo build -p anydb_srv
-cargo build -p anydb_srv --no-default-features --features pg
-target/debug/anydbd --mock --worker-core-cnt 2
-target/debug/anydbd --config anydb.nt
-./sh/clippy.sh
-```
+只需為每台主機準備一份 [NestedText](https://nestedtext.org/) 設定目錄，並掛載至 `/etc/anydb`，即可啟動三節點高可用性叢集，或進一步拆分為儲存與運算分離架構。
 
-### 執行測試
+### 埠位與網路規劃
 
-在儲存庫根目錄執行 `./test.sh`，即可啟用所有功能、執行一般測試並彙總失敗結果。開發期間可使用 `-p` 選擇套件、以 `--test` 選擇測試群組，避免編譯無關的測試。您也可以在最後附加測試案例名稱的片段。
+除對外埠位（`5432`、`9000`、`9187`）外，節點間的 QUIC 通訊會佔用從 `peer_listen` 開始的三個連續 UDP 埠位（預設為 `9200` 至 `9202`）。
 
-```bash
-./test.sh -p anydb_org --test directory
-./test.sh -p anydb_valkey_server --test access --test pipeline
-./test.sh -p anydb --test core_cluster_runtime_test cancel_hub_and_gc_tick
-```
+部署前請於叢集內網防火牆開放這組 UDP 埠位。
 
-Valkey 的權限、指令、網路、管線與儲存測試案例分別位於 `access`、`command`、`network`、`pipeline` 與 `storage`。請將新的測試案例放入對應目錄，並在 `main.rs` 中註冊模組。需要獨立全域配置器的測試必須分開編譯。
+### 情境一：三節點對稱高可用性叢集
 
-管理介面有專屬的工作空間；執行 `./app/admin/test.sh` 可驗證本機權限與使用量讀寫。加上 `--all` 還會驗證實際的資料庫建立、計算群組與計量流程，但必須先建置 `anydbd`。
+假設三台內網主機分別為 `10.0.0.1`（節點 1）、`10.0.0.2`（節點 2）、`10.0.0.3`（節點 3），共同組成三副本見證共識與 `2+1` 糾錯碼物件池，可容忍單節點宕機而不遺失資料、不斷服務。
 
-### 設定
+在節點 1 上建立設定目錄 `./conf`，並寫入以下四個檔案：
 
-設定檔採用 [NestedText](https://nestedtext.org/) 格式，並由 [serde_nt](https://crates.io/crates/serde_nt) 解析：
+`./conf/node.nt`
 
 ```nt
-keyspace_prefix: anydb
-auto_create_keyspace: true
 node_id: 1
 worker_core_cnt: 4
-admin_listen: 127.0.0.1:9187
-default_org_timeout: 0
-tls_mode: disabled
-pg:
-  enabled: true
-  plain_listen: 127.0.0.1:5432
-mariadb:
-  enabled: false
-oracle:
-  enabled: false
-valkey:
-  enabled: true
-  plain_listen: 127.0.0.1:6379
-  inline_value_max_byte: 1024
+keyspace_prefix: anydb
+data_dir: /var/lib/anydb
+admin_listen: 0.0.0.0:9187
+peer_listen: 10.0.0.1:9200
+consensus:
+  cluster_id: 1
+  shard_count: 16
+  consensus_peer_li:
+    - 1@10.0.0.1:9200
+    - 2@10.0.0.2:9200
+    - 3@10.0.0.3:9200
+kv_peer_li:
+  - 10.0.0.1:9200
+  - 10.0.0.2:9200
+  - 10.0.0.3:9200
 ```
 
-- `keyspace_prefix`：各引擎共用的鍵空間前綴。
-- `node_id`：全域唯一的節點識別碼。
-- `auto_create_keyspace`：鍵空間不存在時是否自動建立。
-- `worker_core_cnt`：工作核心數量。系統會自動額外配置一個基礎設施核心，供 CDC 與 GC 使用。
-- `admin_listen`：管理介面與監控指標的監聽位址。
-- `default_org_timeout`: 新建組織的預設超時範本，單位為毫秒（`0` 表示無限制）。
-- `tls_mode`: 傳輸安全模式；支援 `disabled`、`allow` 與 `require`，後兩者均需同時設定 `tls_cert` 與 `tls_key`。
-- `pg`、`mariadb`、`oracle`、`valkey`：各引擎的獨立設定區塊；`enabled` 控制是否啟用聆聽器，`plain_listen` 設定純文字聆聽位址。
-- `valkey.inline_value_max_byte`：內嵌值的最大大小；超過此限制的值將轉至分塊路徑。
+`./conf/obj.nt`
 
-## 預編譯發布與跨平台建置
-
-每當推送 `pg-v*` 標籤時，工作流程會在 Linux 容器中並行為 Linux、macOS 及 Windows（MSVC）的六個目標建置發布套件（`anydb.pg-<os>-<arch>.tar.zst` 與 `SHA256SUMS.txt`），並將其發布至 GitHub Releases。
-
-本機模擬建置、驗證與一鍵發布流程：
-
-```bash
-# 使用 Docker 在本機跨編譯並驗證所有目標（預設使用 ci/env/local.env 的鏡像來源）
-bun ./ci/tool/build.js
-bun ./ci/tool/verify.js
-
-# 預覽或執行一鍵發布（更新 VERSION、提交、建立標籤，並透過 SSH 推送到 GitHub）
-./dist.js --dry-run
-./dist.js
+```nt
+enabled: true
+pool_li:
+  - name: default
+    ec: 2+1
+    stripe_byte: 65536
+obj_peer_li:
+  - 10.0.0.1:9200
+  - 10.0.0.2:9200
+  - 10.0.0.3:9200
 ```
 
-關於層級式環境變數（`ci/env/base.env`、`ci/env/ci.env`、`ci/env/local.env`）、排程影像更新及工作流程腳本文件，請參閱[跨平台發布與持續整合](https://atomgit.com/anydb/anydb/blob/main/ci/README.md)。
+`./conf/pg.nt`
 
-關於效能壓力測試與比較結果，請參閱[bench](https://atomgit.com/anydb/bench)。
+```nt
+enabled: true
+plain_listen: 0.0.0.0:5432
+```
+
+`./conf/s3.nt`
+
+```nt
+enabled: true
+listen: 0.0.0.0:9000
+```
+
+在節點 2 與節點 3 上使用相同的目錄，僅將 `node.nt` 中的 `node_id` 與 `peer_listen` 分別改為 `2` / `10.0.0.2:9200` 和 `3` / `10.0.0.3:9200`。
+
+三台主機分別掛載本機設定與資料目錄，並以宿主機網路模式啟動容器：
+
+```sh
+mkdir -p ./data
+docker run -d \
+  --name anydb \
+  --restart unless-stopped \
+  --network host \
+  --user "$(id -u):$(id -g)" \
+  -e ANYDB_POSTGRESQL_PASSWORD=your-cluster-password \
+  -e ANYDB_ADMIN_TOKEN=your-admin-token \
+  -v "$PWD/conf:/etc/anydb:ro" \
+  -v "$PWD/data:/var/lib/anydb" \
+  anydb/anydb:latest
+```
+
+三台節點全部啟動後，驗證節點就緒狀態與見證共識成員：
+
+```sh
+curl -i http://10.0.0.1:9187/healthz
+curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/witness/status
+curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/cluster/members
+```
+
+此時向任意節點的 `5432` 或 `9000` 埠位寫入資料，都會透過分片路由與物件層自動完成跨節點持久化；業務側可在前端接上一般的四層負載平衡器，即可對外提供統一的存取入口。
+
+### 情境二：依角色拆分為儲存與運算分離叢集
+
+當業務吞吐量持續增加時，可將有狀態儲存與無狀態運算入口分開部署，使各層獨立擴縮。
+
+- 獨立的無狀態協定閘道（例如節點 4 `10.0.0.4`）：
+
+  在 `node.nt` 中關閉本機儲存與共識，只保留指向後端叢集的路由清單，並在設定目錄中僅放置 `pg.nt` 或 `s3.nt`。
+
+  ```nt
+  node_id: 4
+  worker_core_cnt: 8
+  keyspace_prefix: anydb
+  admin_listen: 0.0.0.0:9187
+  peer_listen: 10.0.0.4:9200
+  kv_enabled: false
+  consensus_enabled: false
+  consensus:
+    cluster_id: 1
+    seed_li:
+      - 10.0.0.1:9200
+      - 10.0.0.2:9200
+      - 10.0.0.3:9200
+  kv_peer_li:
+    - 10.0.0.1:9200
+    - 10.0.0.2:9200
+    - 10.0.0.3:9200
+  obj_peer_li:
+    - 10.0.0.1:9200
+    - 10.0.0.2:9200
+    - 10.0.0.3:9200
+  ```
+
+- 獨立的異步壓縮節點：
+
+  在低成本機器上設定 `compact.nt`，執行 `anydbd --roles compact` 或獨立的守護程序 `anydb-compactd`。
+
+  將 LSM 合併與垃圾回收移出線上查詢節點。
+
+- 跨機房雙向 TLS 強化：
+
+  節點跨公開網路通訊時，必須在 `node.nt` 的 `tls` 區塊中設定完整的 `peer_ca_cert`、`peer_cert` 與 `peer_key`，以啟用節點間的 QUIC 雙向認證與加密。
+
+- Linux 裸 NVMe 直接寫入：
+
+  生產環境的儲存節點可在 `obj.nt` 的 `nvme_li` 中宣告裸磁碟裝置路徑。
+
+  首次初始化空白裸磁碟時，必須透過 `--roles obj --init-raw-cluster <32位十六進制叢集識別碼> --init-raw-device <主裝置號:次裝置號:位元組數>` 顯式核准裝置身分，以避免誤寫入系統磁碟。
+
+### 設定項目快速查詢
+
+`node.nt` 常用欄位說明：
+
+- `node_id`：叢集內唯一的節點編號。
+- `worker_core_cnt`：工作核心數，系統會為每個工作核心綁定獨立的事件迴圈，並額外保留基礎設施核心處理後台回收與變更流。
+- `pin_cpu_li`：可選的 CPU 核心綁定清單（例如 `1,2,3,4`），用於生產環境的核間隔離。
+- `keyspace_prefix`：各引擎共享的鍵空間邏輯前綴。
+- `data_dir`：本機物件段與目錄原數據的磁碟路徑。
+- `admin_listen`：健康檢查、監控指標與管理介面的監聽位址。
+- `peer_listen`：節點間 QUIC 內部通道的監聽位址。
+- `consensus`：叢集識別碼 `cluster_id`、共識成員 `consensus_peer_li`、種子位址 `seed_li`、見證清單 `witness_li` 與初始分片數 `shard_count`。
+- `tls`：客戶端與節點間傳輸安全設定，包含 `mode`（`disabled`、`allow`、`require`）、`cert`、`key`，以及節點間雙向認證所需的 `peer_ca_cert`、`peer_cert`、`peer_key`。
+- 可選角色檔案：可在同一目錄中按需增減 `obj.nt`、`pg.nt`、`s3.nt`、`compact.nt`、`cron.nt`、`worker.nt`、`dns.nt` 與 `mail.nt`。
+
+## 從原始碼建置
+
+若需依角色裁減二進位檔案大小或參與核心開發，可在主倉庫根目錄進行初始化與編譯：
+
+```sh
+./init.sh
+cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+```
+
+依角色組合獨立建置的範例：
+
+```sh
+# 僅建置儲存基礎（物件、鍵值、共識與壓縮）
+cargo build --manifest-path app/Cargo.toml --no-default-features --features role-storage -p anydb_srv
+
+# 僅建置 PostgreSQL 與 S3 閘道
+cargo build --manifest-path app/Cargo.toml --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
+```
+
+單倉工作區校驗、按模組執行測試與離線建置說明，見 [單倉建置與測試](https://atomgit.com/anydb/anydb/blob/main/BUILD.md)。
+
+## 相關儲存庫與延伸閱讀
+
+- [Docker Hub 官方映像](https://hub.docker.com/r/anydb/anydb)：Linux AMD64 與 ARM64 雙架構預建置映像。
+- [容器編排與一鍵開發環境](https://github.com/anydb-run/docker)：單機與雙資料庫開發編排、原生 PostgreSQL 對照環境與網頁主控台。
+- [相容性測試套件](https://atomgit.com/anydb/compat)：針對真實驅動程式與開源應用程式的端對端相容驗證。
+- [效能評測工作區](https://atomgit.com/anydb/bench)：YCSB、TPC-H 與物件儲存混合負載基準測試。

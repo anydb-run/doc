@@ -53797,3 +53797,1831 @@ imIK1z8X2k4Cx3JuLCp7Rg [Imágenes oficiales de Docker Hub](https://hub.docker.co
 KFGnndlDl_9pY1qw037jgQ [Orquestación de contenedores y entorno de desarrollo con un solo clic](https://github.com/anydb-run/docker): orquestación de desarrollo en una sola máquina y con doble base de datos, entorno de referencia con PostgreSQL nativo y consola web.
 pSXzT2j04eUeZ3vIUuFv6g [Suite de pruebas de compatibilidad](https://atomgit.com/anydb/compat): validación de compatibilidad de extremo a extremo para controladores reales y aplicaciones de código abierto.
 v8-FM91es_uqaD-G7kn2IA [Espacio de trabajo de evaluación de rendimiento](https://atomgit.com/anydb/bench): pruebas de referencia con YCSB, TPC-H y cargas de trabajo mixtas de almacenamiento de objetos.
+@README.md/zh-TW/zG72uCFjXSj9frKBGoXq-A
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="點擊試用 AnyDB 分散式資料庫" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ 人工智慧時代，資料庫的主要使用者，正在從人類變成智慧體。
+taQ3AzsnCiWmJCocXqV06A 一次對話、一個任務、一次應用程式生成，資料庫隨時隨地建立，持續成長。
+oH_OkWKbmp208v1FLTscyg 這種無限資料庫的新模式，直接擊穿了傳統資料庫架構：
+QDI5rwsoQAzYS5g-jjWK9w 扛不住的海量微資料庫：
+M-JG9I6JrGHdo8WYKZ1M8w 傳統資料庫按執行個體分配行程、共享記憶體與連線池，空轉也要占用大量記憶體。
+AvKkP3da4Gqk_y7GC-_aAQ 面對隨時建立、長期休眠的無限微資料庫，硬體與帳單都算不過帳。
+dDkOdUjsMqrGEw2e4mrIoQ 維運複雜度高：
+X6IUlHQJSWEu4rCeXN4enQ 隨著開發成本不斷降低，「一句話做一個網站」成為常態。
+gZ8OqJ22WKhwBsORdvnB7g 為智慧體建置環境、設定金鑰，正在成為新的維運成本。
+8mbt42ooWxWM0z-s6SjzNg 資料庫、物件儲存、網域、憑證、電子郵件與排程任務，等等等等。
+mgwEB-i60zHz1XmO0oj_xQ 多套服務各自為政，維護成本高。
+lktzlZhkp5MIJ0crXP4Bkg 可擴展性受限：
+KoarZrpNzRkf_LWd0dk1Aw 以 [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) 為代表的方案基於 SQLite 與物件儲存構建，雖然起步輕，但單庫容量上限只有 10 GB，寫入也受限于單點串列。
+c6IAxCc9hTJYJWKePVXa4g 一旦某個隨手建立的應用程式流量暴漲、資料激增，很快就會撞上容量與吞吐的架構天花板。
+LceGlNBX52xYouGo46s79w 新的時代，需要新的架構。
+-PYfCCNlO4fGiDsggz30JQ AnyDB 為此而生，基於 Rust 從零開始建置。
+qU3Y1yUnbjqCMcstGKHl-w # 技術架構
+t-SswxowhIRmVl3SNG-A5g AnyDB = 物件儲存 + 資料庫 + 無伺服器函式執行階段 + 排程任務 + 電子郵件伺服器 + 憑證自動化申請 + 網域解析 + …
+NapekvnFKKh8HVpvRL_8AA # 物件儲存層
+BQcohqlZ4F_3MYJKqxD0xw 物件儲存層是整個系統的持久化底座，採用同儕節點設計，不依賴外部服務即可建立共識，基於糾刪碼與分層透明壓縮儲存資料，支援不停機線上熱擴展。
+mgzaXTeaa94zMVVQTX5iaQ # 相容 S3 協定
+bNO15y8cvnUe3UcxJLZxBg 標準介面開箱即用：
+VkaFw5Mai8M8X0wk4wLxCQ 對外原生相容 S3 協定，支援簽名鑑權、分片上傳、版本控制、伺服器端加密、存取策略、跨域設定與生命週期自動過期清理。
+rll4t5BdTN1-sPPZtcg84w 現有各語言 S3 用戶端與工具無需改動即可直接接入。
+5QwbnsGDQGMPaJBs67Lcxw 大小物件一體最佳化：
+8oC4o6wFRyxY5qdnfTSzIw 小物件在寫入前自動打包歸併，避免海量小檔案撐爆索引；大物件採用串流讀寫，不把整份檔案快取在記憶體。
+p4Du2h3Pow7Ipro2Wsmdqg 儲存桶與物件金資料複用分散式鍵值層，實際資料塊直落物件儲存層。
+JdXZ8P9WBlqlXPDRLiT67A # 糾刪碼儲存
+hv8_2SUbjAqtOtts__tkfA 依叢集規模彈性設定：
+Y_PysrbG5B2P4I60otKjsg 糾刪碼把一份資料切成 `K` 份資料塊，再算出 `M` 份校驗塊，一共 `K+M` 份分片，分散存到不同節點或硬碟上。
+bmnVWNDMkSODPLXzaa3T0w 無論損壞的是資料塊還是校驗塊，只要同時損壞不超過 `M` 份，靠剩下的任意 `K` 份分片就能完整反算出原始資料。
+E2mH3ofRNywCF0a-PSoQgw 例如 `2+1` 共 3 份，壞掉任意 1 份，剩下 2 份即可恢復；`4+2` 共 6 份，同時壞掉任意 2 份也能完整恢復。
+8o1dwC5I9vWpmHKHlBV_iQ 單機預設直寫（`1+0`），零額外冗餘。
+gYfBsDHJGprgGiGFhvaciw 叢集節點越多，校驗塊就能分攤到更多資料塊上，單位有效儲存成本越低。
+YtreAY3i3AzRp74a-r_9Jg 3 節點小叢集可配 `2+1`，只需要 1.5 倍空間，比三副本省 50% 硬碟；6 塊硬碟以上可配 `4+2`，在同樣 1.5 倍空間下能同時容忍兩塊硬碟故障；10 塊硬碟以上的大叢集可配 `8+2` 或 `16+4`，只需要 1.25 倍空間，比三副本省 58% 以上硬碟。
+JJBo1VAksbfjl7U8JmTLpg 慢速硬碟跳過與並列讀取：
+1k64zfP37cmZLccYt4Dk3Q 系統即時追蹤每塊硬碟的健康狀況，遇到慢速硬碟或故障硬碟自動跳過。
+jYD_BRgSlzCxuZESHHvKuw 讀取時多塊硬碟並列擷取，只要湊齊 `K` 份分片就立刻拼回完整資料，不被單塊慢速硬碟拖慢整體回應。
+nEWtFifv7n2iqKT2wpCAqA 背景自愈與自動讓路：
+xkNndfGyzIU6t3ZDiuhBrQ 背景定期巡檢並修復損壞或缺失的資料分片。
+Vi42a2Cm_L4f81cCUZr6eg 偵測到線上讀寫繁忙時，自愈任務自動降速讓路，不搶占業務頻寬。
+zmfiW8cqjZJQlVpsNOArgw # 分層透明壓縮
+B6SlQlxtSk2FrZQQav6R5A 冷熱分級壓縮：
+Pgv9WYBLU5MdpsOqyEEB6A 底層整合了純 Rust 實現的 `mzstd`（Zstandard）與 LZ4。
+wLyytZL1i9rRH6J_OA7TNw 熱資料走極速壓縮保延遲，溫冷資料走高壓縮比 `mzstd` 並支援共享字典；對資料庫記錄、JSON、日誌和文字等常見資料，通常還能再省下 50% 至 75% 空間。
+6k8Tw9xYMuB5IDRwMGLUMg 自動跳過不可壓縮資料：
+QX_zy46KiPyWQ6gFbAgS7g 自動辨識 JPEG、PNG、WebP、MP4、GZIP 等已壓縮格式以及加密高熵資料，壓不動就直接原樣落碟，不浪費 CPU；壓縮收益極小時也自動存原文。
+-_6YWH4w8qkSnKAId-EGTQ 疊加降本：
+qlg6jBLUKjX9wjWW5yzZIA 糾刪碼配合透明壓縮，相比傳統未壓縮三副本方案，常見文字與結構化資料的硬碟占用通常可降到原來的四分之一到八分之一。
+VE6Sx9xCopMhkqeb65IAbQ # 線上熱擴展與優雅離線
+zK9-vgje5-pzBvCbiCl7ag 新增儲存池線上升級（如 `2+1` 升 `8+2`）：
+Lk28FM0xB7MGviOJ4HamSw 既有儲存池的 `K+M` 落碟鎖定，擴展不需要推倒舊碟重算資料。
+mPXZtJCvpMnH3LsDSViqXQ 叢集從小規模擴大後，只需將新機器按更省空間的寬比例（如 `8+2`）編成新池，系統預檢全部新節點線上、碟數匹配且地址無衝突後即可原子上線，全程不停機。
+8pU2QCcSHObD2VlPfA9ANw 各節點背景持續監聽叢集拓撲變化，節點增刪或更換地址時自動熱更新連線，無需重啟服務。
+uzFub-BAFclAg5lbUfFR5Q 依權重導流新資料：
+sZ9-9GjYfFLGTt2JTT4Yvg 每個池可獨立調整寫入權重。新池上線後調高權重，新增資料就會自動流向更省空間的新池，舊資料留在原池照常讀取。
+YNDahK30f6Q5waqmx7sc7g 限速排空與安全退役舊池：
+wHHYzgu8vc0SbgTraRhCmA 需要退役舊的 `2+1` 池或淘汰舊機器時，把舊池權重設為 0 進入排空狀態。
+0e-ndYR8m-vbFWOmg9OwtA 背景會限速把舊資料搬遷到新池，支援中斷點續傳和內容校驗，切換索引後再刪除舊資料；遇到並列寫入自動避讓，搬空後即可安全退役舊池或回收舊機器。
+Ck3Q1BzHh69_wZmJvQSXVA # 共識協定與一致性路由
+dJgJGmzA3RQHfzsf2ef2TA QuePaxa 見證共識：
+YIQlEQBPPw6_O5GeflYlvQ 基於自研 [quepaxa_io](https://atomgit.com/anydb/alg-dist/tree/main/quepaxa_io) 管理叢集成員、分片歸屬與主備切換，不依賴獨立的金資料叢集。
+y4FpRjO-Yb_9ea4rPLU0GA 正常情況下一輪網路往返即可確認提交；遇到網路抖動或節點故障時自動切換收斂，避免腦裂。
+xnyaj-G5b9SqWD6h8d2-ww MementoHash 一致性路由：
+TIiHGQmDojK2i6uqixlzjA 基於 [memento_hash](https://atomgit.com/anydb/alg-dist/tree/main/memento_hash) 把分片均勻映射到各個節點，無需維護笨重的虛擬節點環。
+9fRcBIHFDIEY791JmGNpuA 新增或離線節點時只遷移受影響的那一小部分資料，避免擴展引發全網資料大搬遷。
+VtXOIOQixn6Bqlfz2QSC2Q # 本機目錄與 Linux 裸碟直寫
+WsWvjE4SDbsRhU9FB51duA 開發與輕量部署直接讀寫本機目錄，開箱即用。
+Q06KBbzwZasonSbM89kzng Linux 生產叢集可直接接管裸硬碟，繞過檔案系統減少額外開銷。
+y4FI633WC03w_F0hNf5d1w # 關係資料庫層
+W5cbF6nWW-D3Q6Sehj2Ylw 在物件儲存層之上，建構原生相容 PostgreSQL 的分散式關係資料庫，兼顧單機輕量化與水平擴充能力。
+dMaYPhxEDfQ0yd75k10XEA # 相容 PostgreSQL
+E75BZyDrKyWXwRkPblkj1w 原生協定與生態相容：
+Mgdn9iMV31S_oEgKCJCmXg 直接相容 PostgreSQL 線協定，可用 `psql` 與各語言現有驅動無縫連接，無需改寫業務代碼。
+91tXAzhgVhYb_bKkcGa12Q 支援完整事務、查詢最佳化、線上改表與邏輯複製；除作為獨立主庫運作外，也可訂閱現有 PostgreSQL 邏輯複製流，用於備份、只讀分流或平滑遷移。
+a4U14HwbQgpjmJDYfi1qrg 開箱即用的內置外掛：
+uPuly9noA4z_PgHYYn4gWw 我們用 Rust 重寫了以下常用 PostgreSQL 外掛，直接內置在引擎中，無需安裝外部動態庫，執行 `CREATE EXTENSION` 即可啟用：
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector)：向量儲存與相似度檢索，用於智能體記憶與語義搜尋。
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron)：資料庫內置定時任務，用標準 Cron 語法定期執行 SQL。
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)：基於三元組的文本模糊匹配與相似度檢索。
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html)：雜湊、加密與密碼摘要等常用加解密函數。
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html)：生成多種標準格式的全局唯一識別 UUID。
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html)：忽略大小寫的字串類型，常用於信箱與使用者名稱。
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html)：去除多語種字元重音符號，便於統一檢索。
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html)：計算字串編輯距離與讀音近似度。
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html)：在單列內儲存輕量鍵值對集合。
+FhFpD6FHkNp1K5-SiDb8fw 此外，引擎原生支援中文及多語種全文檢索，同時提供原生 C 擴展相容層，可按需載入外部 PostgreSQL 外掛。
+Xom61WouHuYEg5A9l4-TCw # 建在物件儲存上的鍵值引擎
+MRWnIBBPI9qAlJZ2oyJQJQ 面向物件儲存的分散式引擎（參考 [SlateDB](https://github.com/slatedb/slatedb)）：
+oI-almlhMq1fQKJ9vz4NMQ 傳統資料庫直接把表和索引寫成一堆本機檔案，受限於單機容量和檔案描述符數量。
+hB4mxtYITgowXVxCBEHYoQ AnyDB 參考 [SlateDB](https://github.com/slatedb/slatedb) 的思路，把分散式 LSM 引擎直接建在物件儲存層之上：寫入先落預寫日誌，資料刷盤後形成不可變有序資料檔案與版本清單，全部沉澱到物件儲存層。
+gd0jMvlPhFyZiPi4g9WrBQ 相比傳統三副本分散式資料庫（資料存三份副本、三份各自重複合併），直接落在物件儲存層天然繼承糾刪碼與透明壓縮優勢，硬碟佔用省下一半以上，也消除了多副本重複合併帶來的額外寫入與運算力浪費。
+yZtIsmRgm7rz5uFuT84K3A 後台資料檔案合併與垃圾回收只需執行一次，還能拆給獨立程式 `anydb-compactd` 部署在廉價機器上異步完成，不搶佔線上查詢的 CPU 與磁碟頻寬。
+azJ70yVgijX8x6d505w8ig 物件儲存與資料庫引擎融合，省去遠端呼叫開銷：
+aYV_x7wljJjFw4xuYd94CA 市面上常見的「資料庫加雲物件儲存」方案，每次日誌落盤或冷資料回源都要走 HTTPS 呼叫外部 S3 服務，經過域名解析、加密握手、簽名鑑權與閘道轉發，單次請求通常需要 10 至 50 毫秒，長尾常達 50 至 150 毫秒以上，高頻寫入還會產生可觀的介面調用帳單。
+UkhEWJc2OOaPo7SrNhXObQ AnyDB 把物件儲存與資料庫引擎做到了一套系統裡，徹底繞開外部 S3 閘道鏈路：
+cXt9EdEUBgFgFciXku_4FQ 單機或存算混部節點上，資料庫引擎在同一個進程內直接呼叫物件儲存層，零網路序列化開銷，直接走本機 NVMe 讀寫，單次往返在 0.1 至 0.5 毫秒級別。
+LRtLQwGNOXwo3May3MigEQ 多節點叢集當中，即便跨機器讀寫，節點之間也走輕量 QUIC 二進制長連接直連通訊（內網預設免加密直傳，搭配 CRC32C 校驗；跨公網則按需開啟雙向 TLS 加密認證），區域網內往返通常在 0.5 至 2 毫秒左右。
+Njn1CR5bAySG-01mKkRVTA 綜合估算，相比外接雲物件儲存的架構，AnyDB 在事務日誌同步落盤和冷查詢回源這兩條核心路徑上，延遲通常可降低 10 到 50 倍（從數十毫秒降至亞毫秒或 1 至 2 毫秒），同時完全省去外部物件儲存的按次請求費用。
+IeJd7YmwkUgrt_JF--dslw 在 8 核 YCSB 基準實測中，端到端 SQL 點查中位延遲約 0.13 毫秒，讀寫混合負載中位延遲約 0.86 毫秒，整體回應接近本機資料庫水平。
+5EgcxSQnzdYrGCijrhNlbg # 兩級混合快取與按需冷讀
+5VEcpo8fytwriQTCG38_Yg 記憶體加本機磁盤兩級混合快取（參考 [foyer](https://github.com/foyer-rs/foyer)）：
+Mro204BhAmrvWYrG_3-SgQ 為了既有物件儲存的低成本與無限容量，又有本機資料庫般的低延遲，引擎參考 [foyer](https://github.com/foyer-rs/foyer) 實現了每核無鎖的兩級混合快取。
+hueIHbsaiJ7iVsSddCBwMw 第一級使用記憶體中的 `S3-FIFO` 快取，第二級使用本機 NVMe 區域磁盤快取，並透過頻率過濾器只讓反覆訪問的熱點資料區塊入盤，避免偶發的大表掃描把熱快取衝空。
+leRHYiIKTAOwfL6P2belTg 同一資料區塊的並發回源請求還會自動合併去重，防止熱點失效引發快取擊穿。
+yda2QgxaXfQCCQPRQ-acQA 細粒度按需冷讀：
+bsB0WfrsDQa4TNJWEVeBAg 冷查詢未命中快取時，無需下載整個資料檔案。
+9lGL6uASmXNbsNBj50RRXw 點查預設以 16 KB 資料區塊（可調 4 KB 至 64 KB）精確範圍擷取；首次讀取冷檔案尾部時，則以 64 KB 一次合併擷回索引與過濾器。
+EBQBGzD5t0-b_6MfipUlFw 範圍掃描則將相鄰區塊自動合併為最大 1 MB 的連續讀取，兼顧冷啟動延遲與順序吞吐量。
+6gi6vvn5_DJAwy1iK8NKxw # 無狀態計算與持久化保證
+DtSCLSDudS25oSj8riuV8Q 計算層為無狀態設計，隨時可擴縮容，宕機無負擔：
+k45XaVF6pS0P27v1i6I8sA 負責連線與查詢執行的 SQL 閘道器完全無狀態，本機不儲存任何持久化資料，可依流量隨時增減節點。
+1Hz7-6Ft5JRbHp7M8yRUKA 負責分片讀寫的鍵值計算節點同樣不依賴本機磁碟儲存權威資料：記憶體寫入緩衝區與兩層快取都只是隨時可捨棄的加速層，節點僅透過附帶租約的獨占權服務分片。
+fX_dZoavitWEbQDKe3mC8Q 任何計算節點若意外斷電、被強制終止或直接下線，都無需人工搶救或複製本機磁碟。
+RW4AQ9La66sDNhSgcUhgNQ 舊節點租約到期（預設 15 秒，可依需設定）或主動停機完成交接後，叢集內其他節點會自動接管分片：先在物件儲存層以原子方式遞增紀元號、立起柵欄，直接拒絕舊節點可能殘留的延遲寫入，防止腦裂；再從物件儲存讀取最新清單並重放尚未寫入磁碟的日誌，即可迅速恢復服務。
+4JKZTtDv9rxceulnUbOdrA 持久化保證（已提交事務零遺失）：
+4tPCS7mZ-AaX_8rhQYV0Vg 關係型資料庫的所有事務提交——無論是在單一分片內還是跨分片——都強制走同步群組提交路徑：多個並發事務的預寫日誌會合併成批次，必須等待持久化寫入物件儲存層並收到確認後，才向用戶端回傳提交成功。
+8a9R-QfoVDzD0hljqMteMA 多節點叢集下，日誌會經底層多機冗餘寫入磁碟；只要用戶端收到 `COMMIT` 成功，即使計算節點下一毫秒就斷電，已提交資料也絕不遺失（零資料遺失），未提交事務則在故障恢復後自動回滾。
+blgx9m0_-9N-m8_hSJNyaQ 底層鍵值引擎同時也保留了可選的非同步批次寫入磁碟模式，供能容忍極短時間窗內資料遺失、追求極致吞吐量的快取類場景按需選用，而標準 SQL 事務預設則嚴格保證同步寫入磁碟。
+p6G6wue8QOSbCO4N0mmbQQ # 分散式事務實作
+IHkZR7rXKZaX6ob1exXlTA 無中心授時與多版本快照：
+hSoXaZRcuI65s8ofnO6BvQ AnyDB 不依賴獨立的中心授時伺服器，避免了中心單點瓶頸與跨節點取得時間戳的額外往返。
+4iOM_M-Q99h9-m9LlOleYw 每個節點使用混合邏輯時鐘（HLC）產生全域單調遞增的版本時間戳，所有資料按鍵加時間戳以多版本方式儲存，讀取請求直接讀取對應的快照版本，讀寫互不阻塞。
+m_x9_U9a1-pN10WaC4iRxg 本機寫入緩衝與輕量保存點：
+W90JM9zm0a-733yB47gS7Q 事務執行期間的修改會先暫存於本機覆蓋層，提交前不污染底層儲存。
+AgIev_MzErOedBRhbR8IcQ 巢狀 `SAVEPOINT` 與局部回滾只撤銷該子事務自身修改的鍵，開銷與子事務的改動量成正比，適合複雜業務邏輯與異常處理。
+3PKAZav1rq6H6lHcybKzDw 單一分片零協調快速路徑：
+LPBr8Vhug-2sZX1PZd5_OA 絕大多數單資料庫或單一分片事務無需啟動複雜的兩階段提交。
+7Lcsch4x0RpbJ4TAXXalZg 提交時，如果所有修改都落在同一個分片，引擎直接在分片內以序列方式驗證寫入衝突與前置條件，透過一次同步群組提交寫入日誌即原子生效，沒有額外的事務狀態記錄，也沒有跨節點協調開銷。
+71bz3kUjT7UhyL5zlrCXtQ 跨分片按需兩階段提交：
+QBqR0Q5LakFFUR3IS52z4A 當一個事務同時修改多個分片時，會自動升級為以主鍵作為單一原子提交點的兩階段提交：
+lk-VI8tDpHQtYlomywuOpw 第一階段（準備）：並發向所有參與分片寫入持久化的意圖鎖（記錄主鍵位置與過期時間）和暫定記錄，並同步寫入磁碟；任一分片發現衝突則立即中止並清理意圖鎖。
+gO0gSsGUVikmtv9Kh1hAGw 第二階段（主鍵原子提交）：向主鍵所在分片寫入已提交狀態與提交時間戳，並同步寫入磁碟。這一步一旦成功，整個分散式事務即宣告原子生效；即使協調節點此時崩潰，後續讀到殘留意圖鎖的請求也會自動查詢主鍵狀態，推進提交或清理過期鎖。
+flAipbxHirv9T7CnEcMLag 第三階段（從分片生效）：並發將其他參與分片的意圖鎖轉為正式資料版本，並清理鎖記錄。
+HHRkNhrqq56NTJu5SROxyg 完整隔離等級與悲觀列鎖：
+T0F8OX2eC7Lb9Qy1dDbH1g 原生支援 PostgreSQL 標準的 `READ COMMITTED`（預設，每條陳述式讀取最新已提交快照）、`REPEATABLE READ`（事務級快照隔離），以及分散式 `SERIALIZABLE`（提交時驗證讀取集與謂詞紀元，防止寫偏斜）。
+VKVWDmepbnMxOey2RRvKcg 同時支援 `SELECT ... FOR UPDATE` 與 `FOR SHARE` 悲觀列鎖，高競爭熱點列的更新會直接排隊加鎖，避免樂觀重試空轉。
+RCCQkJ4hM_eLbgT2Iv4M7g # 無限資料庫與無限表
+qtAENDcmEoA37QdUZv_wOA 原生 PostgreSQL 每建立一個資料庫或一張表，都必須在檔案系統上新建目錄、多個實體檔案並複製系統目錄，會佔用數 MB 磁碟空間以及相當可觀的常駐記憶體與檔案描述子；建立到上萬個時就會拖垮節點。
+RTx2r-ARH7sAhm-n_-7afg 在 AnyDB 中，每個組織、資料庫與表都只是統一有序鍵空間中的輕量編號前綴，所有列資料、索引與系統目錄都以統一的鍵值編碼方式儲存。
+EQBa7kIqYwVw_EG1aBHH0Q 建立資料庫與表不會產生實體檔案，也不會分配獨立程序或固定記憶體池：新建一個空的組織或資料庫，磁碟上只會增加約 1 KB 的詮釋資料；新建一張空的表，只會增加幾百位元組的表結構詮釋資料。
+jT4lRDnW2AoBxzguIoc1Yg 執行期的詮釋資料與資料區塊會按需載入，閒置時自動汰換。即使叢集中有數百萬個由智能體建立後長期休眠的資料庫與表，在無請求時記憶體開銷幾乎為零；有請求時則能立即回應，業務量暴增時，同一套底層分片機制會自動水平擴充。
+U7SUZfnnIpHkWvveCv2Ifw # 遠期規劃
+PzjqfVRg1u8xtoB1H4PNGw 後續將在同一套底層基礎上擴展 Valkey、MariaDB 與 Oracle 協定支援。
+jjWo-jDjtP8gkmZKeHOK_w 這並非簡單將多個資料庫塞進同一個程序，而是源自底層的解耦設計：
+J-vi1jivE9QjcCOoQRIO5Q 協定與儲存執行解耦：
+VKIdmXpB72nxvMdq8RpFVQ 物件儲存、分散式事務鍵值、索引、全文檢索，以及通用的 SQL 查詢計畫與執行器，全都與具體資料庫的線協定解耦。
+OUwKBxAlueoiKbPF3-xAHw 接入新的資料庫協定時，只需實作對應的網路協定與語法方言適配，即可直接複用經過驗證的儲存與執行核心。
+sklc-bwBI8qHvVuzzgSy6w 統一的多人租與鍵空間隔離：
+sRhKGg5ftQi3zLRS3pvWug 網路監聽、組織隔離、權限驗證與即時用量計量，從設計之初就依引擎類型進行抽象，不同協定以獨立的鍵空間前綴儲存資料，彼此互不干擾。
+tTMMW927ldITkM3nao4Bag 未來啟用多種資料庫協定時，仍只需維護同一套儲存叢集與維運體系，無需為每種資料庫單獨部署與備份。
+coOpqWldVJ7Zr_z8z898oA # 無伺服器函數執行階段層
+NIAC5VbczytVs_nHPIv1gg 整合 Cloudflare 開源引擎 [workerd](https://github.com/cloudflare/workerd) 作為無伺服器函數執行階段，支援直接執行 JavaScript 與 WebAssembly 程式碼，讓智能體與開發者能將業務邏輯直接部署在資料旁邊。
+8UHBOszDOnWaMa1hDFhrhw 同程序直連資料庫、物件儲存與電子郵件：
+Uq6slvZUTrjn-7x75Z7SwA 函數在 AnyDB 的同一套服務體系內執行，透過內建綁定即可直接存取本組織的資料庫（唯讀或讀寫）、物件儲存桶與電子郵件發送功能。
+6DVNz4HRGYDVmFN9rF_f5w 業務程式碼無需再拼裝外部連線字串和一堆第三方 API 金鑰，也省去了跨外網閘道的額外延遲。
+rblH19hKOTgSRxp75__6Kg 同時提供加密金鑰管理、標準 `fetch` 請求與出站網路策略控制。
+lsdC4fPKM65K8UZDvwNhLQ 原子發布與事務事件觸發：
+vY1j76ilUOETLNTlKzhROg 程式碼套件以版本清單進行原子發布與切換，部署時會自動同步關聯的排程任務設定。
+Q7_5Ca3zO_zPDYy263OHdA 內建基於資料庫事務發件箱的事件觸發機制：業務寫入資料庫的同時，可在同一事務內登記觸發事件，確保資料提交與函數觸發嚴格一致；投递失敗時會以指數退避自動重試。
+P6MaNO_Sri0xDkIOfY0KwQ 多人租隔離與資源護欄：
+XZnOsY_qGZw2Z00pjQTr_A 依托 V8 隔離沙盒執行，依核心數量控制並發實例數，並限制單一實例記憶體（預設 64 MB）與單次執行逾時（預設 30 秒），防止異常腳本拖垮節點。
+_kiBEDUzMrxNYEQmHB5iGw # 定時任務層
+Or5zzzyHpg53r-6nLEkhYg 建基於分散式鍵值底座的統一調度層，單一引擎即可同時涵蓋資料庫週期任務與無伺服器函式的定時喚醒，無需另外部署外部調度系統。
+Bb7IVZ7Ztl2PG9NywBGb3g 相容 `pg_cron` 與跨服務調度：
+DOYfWQO7BxdQk7WT04QMJg 資料庫內原生相容 `pg_cron` 1.6，使用標準 SQL 即可管理週期任務與一次性定時任務，並能查詢執行歷史。
+7d6QE2rPnOFKOE5HsbM11A 同一套調度引擎還能依照計劃直接觸發無伺服器函式或事件流，適用於定期清理資料、定時彙總報表以及智能體定時喚醒。
+ZpzjiEjYaE2LEAH5O-4wig 分散式防重複執行與故障自愈：
+eaKH6ybFMiKatvM9E0mc7Q 調度狀態持久化於分散式鍵值分片中，結合分片紀元閘欄與任務租約（預設 30 秒）認領執行。
+ngCf6lkKXDHIeKMpra6P0g 每個到期任務在同一時間點只由合法主節點認領一次；若執行節點中途宕機，租約過期後由其他節點自動接管，既不漏跑也不重複執行。
+PDcOhLZxRmF58f8oFcQoDA 事件驅動喚醒與並發控制：
+hces5C-T8v7dJbWgWstRYQ 調度迴圈依最早到期時間精確休眠與喚醒，新任務寫入或分片切換時立即響應，避免高頻空輪詢消耗 CPU；同時限制單機最大並發數，防止集中觸發擊垮下游。
+7kNFnXx5WRxC0Cq5Qs0-wA # 電子郵件、憑證與網域名稱解析
+oXA5ilucHI3TC6qeLVKwpw 針對「一句話上線完整網站」場景，隨需啟用即可補足網站後端常用的網路與通訊基礎設施，共用同一套儲存與多租戶權限體系：
+wETU9tbUMAmTuC4wSGCYuw 電子郵件服務：隨需啟用入站收信與出站發信功能，並支援與無伺服器函式聯動處理電子郵件。
+j_-e4wSF8yzQRZmdE4b6cQ 憑證自動化申請：集中驗證、儲存並下發網域名稱 TLS 憑證，簡化多網域名稱 HTTPS 運維。
+EkkngG7fmUR3WuEC1jHiTA 權威網域名稱解析：內建 UDP/TCP 權威網域名稱解析服務，搭配資料庫與物件儲存，一站完成網站託管。
+njnme5Yq-BMBYbQkQsTiSQ # 多租戶治理層
+bLPkQ_IxVhgOfAj1ypD_0w 統一的多租戶機制貫穿所有協定，讓海量組織安全共用同一套叢集。
+3BNe7odHP0lFR52VedQ2Dw 輕量隔離：
+7X8OgBWeEPACWGMTcH8Vjg 依組織與資料庫隔離資料空間與權限，閒置組織幾乎不佔用常駐執行緒與記憶體。
+s6AuiXZYsfTWQ5MYy3VJVQ 逾時與配額：
+4b-oGTUjXFqQDYBCx-E_Jg 支援組織、資料庫、角色与会話四級逾時限制，統一約束 PostgreSQL 與 S3 的資源配額。
+xxpxA0Z1ZBZ7tGaZad63VQ 實時計量：
+XhXYD5cpaq7W4tNTgWTakQ 依組織持續統計計算、讀寫與儲存用量，方便直接對接計費與成本攤分。
+yTm8VnkOY9VAolxuTAtwQQ # 各層如何整合
+1mXIBrr21ssczzt3qkEwMg 分層並不意味著多套微服務來回轉發。AnyDB 透過兩套機制把所有能力整合成一個整體。
+IdnbyM9BiSt7yt-gScdCnA 同進程直連與跨節點透明切換：
+fiPcxcE1DnEHqTDbGPUpyg 單機部署時，各層在同一個進程內直接呼叫，沒有網路序列化開銷。
+4ZZ8t6l-ksE9OKdpfjFkIw 拆成多台機器後，同一套介面自動切換為節點間 QUIC 網路呼叫（內網預設免加密 + CRC32C 校驗降低開銷，跨公網啟用雙向 TLS 加密認證），上層邏輯不變。
+FsWl7T5EHMTE0LiNFMMm5g 隨需裁減與目錄式角色編排：
+gNaK1CZhV7SO2xXEW11ORQ 伺服器端支援編譯期隨需裁減模組，執行時只需在設定目錄放入對應的 `.nt` 檔案，即可決定本機角色。
+ZqtCuAlK-Utn_-3wJwKkXA 同一份映像，既可以啟動全能單節點，也可以拆分為純儲存節點、共識見證節點、後台合併節點或無狀態協定閘道。
+NSyzpLMs7Ih4qy57wzIgTg # 架構優勢
+9HAr07FFgIDCdO25DT2ALA # 高密度微庫與極低閒置開銷
+lvez2dqBvi77n0pETOKGnw 單核極低底噪：
+Eq9J75AKGXQiAlS7ZZTrkQ 底層基於自研每核單執行緒運行時 [hio](https://atomgit.com/anydb/hio)，單核常駐記憶體低於 64 KB，核內無鎖調度。
+maQ6SrenftGTOPvlfqlApg 在 11 台跨平台實體機、103 項基準場景對比中，相對於主流 Rust 非同步運行時平均提速 ×1.4。
+IpPHjDdv6htGU_3JOuLZhA 海量閒置連線幾乎不佔記憶體：
+X0LRxxCn1vVbmkrOvHTaiA Linux 上實測 20,000 條閒置 TCP 連線僅佔 311.2 KiB 堆記憶體，折合約每條連線 15 位元組（見 [hio_bench_mem](https://atomgit.com/anydb/hio/tree/main/bench/mem)）。
+3Um6iMip8rRh0QYbBvvzGQ 長期閒置的會話會自動脫水休眠，並將閒置實體記憶體歸還作業系統。
+0QTVKF9cOYWeNdztKuYPeA 閒置微庫零常駐進程：
+uqn2G5hKYlK66qjm_ccbpw 組織與資料庫在統一鍵空間內輕量隔離，不為閒置庫分配獨立進程或固定記憶體池，單機即可承載海量休眠庫。
+VtELTQ8qEuKopDX6kW4v8A # 儲存成本大幅下降
+c9Zm3zbCrAUbhg-R-RiFIA 糾刪碼疊加透明壓縮：
+EfjogePkYJ_h5v-02Cy8NA 糾刪碼先比傳統三副本省下 50% 至 58% 以上硬碟空間，再疊加 `mzstd` 與 LZ4 分層透明壓縮，結構化與文本類資料的實際硬碟佔用可降至傳統未壓縮三副本的四分之一到八分之一。
+fTuACKuJ1OFJ4bRtFmKrMQ 免去外部物件儲存帳單：
+fOxEBtKEHigoyoKoAL3MNQ 資料直接落在自有硬碟上，省去外購雲端物件儲存的請求費與出網流量費。
+tsKFImhZ3pc76TWdpZUxiA # 突破單庫上限，平滑水平擴充
+zrIDrhl153tonklyblTk7w 起步極輕，爆量不遷庫：
+Gl_sv_K4lMNpM4YvUv3zPw 不同於單庫受限於 10 GB 與單點寫入的方案，AnyDB 底層天然基於分散式分片儲存。
+RYunxFALF2E-ewCzuCe2Kw 隨手創建的微庫在流量暴漲時自動跨分片、跨節點擴展，無需停機拆分或跨引擎遷移。
+7f7niPRlcVwobcC5fQZ8Ag 後台合併與線上查詢解耦：
+1knUWxMmLqFdh0VOACzW_w 重磁碟的資料合併與回收可剝離到獨立低成本機器執行，保障高並發下的查詢延遲穩定。
+31cW9T8WejEOTf5KtHUq1A # 一套底座涵蓋全棧，降低運維成本
+XMKGw-AmVCn1TP1m6KdL7w 告別多套外部服務拼裝：
+bX5bGsv2KSYaWCP52hk8Mg 一份映像統一承載資料庫（含向量與全文檢索）、S3 物件儲存，以及隨需啟用的網域名稱解析、憑證自動化申請、電子郵件、定時任務與無伺服器函式運行時。
+0UIkWw8G_WOApmJ9N1eXpQ 不再需要在十幾個外部雲端服務間反覆設定金鑰，圍繞單一組織即可統一授權、限額與一鍵回收。
+goEfXbJqaE_p5qOhV5_PUw 原生保護與按量計量：
+135lvfJc5dEd3f64XJi9Iw 四級逾時控制、資源配額與實時用量計量覆蓋全協定，既能攔住失控任務，也方便直接按實際消耗計費。
+xoJjPklBW0zXVN0VoALYYg # 單機開發教學
+FvpJEMzH1V6w9ZwcLOt8Lw 官方映像發布在 [Docker Hub](https://hub.docker.com/r/anydb/anydb)（`anydb/anydb`），提供 Linux AMD64 與 ARM64 雙架構，基於非特權 `distroless` 構建。
+Qs9SMcX_e3UAEb19qG6e1A 映像內建伺服器端 `anydbd`、客戶端 `anydb` 與預設單節點設定，啟動即啟用物件儲存、PostgreSQL、S3 閘道與管理監控介面。
+hUreR0BZ1UtjhbvKBlKRJw # 一條命令啟動
+2p8-wQIxZdmRO6VfK60DTw 拉取映像並啟動帶持久卷的單節點實例，將口令替換為你的密碼：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+NaUGvykbXszuUhdm8RqUnA 預設暴露的本機端口如下：
+q9_Mxg63V48JFYlVim5pIA `127.0.0.1:5432`：PostgreSQL 協定入口，預設使用者名與庫名均為 `anydb`。
+siNmxqxLYwm2cMiUeve4NQ `127.0.0.1:9000`：S3 物件儲存入口，預設開啟 SigV4 簽名驗證。
+BCAqL0QZFgMqJXJrQyrj6Q `127.0.0.1:9187`：運維管理入口，提供 `/livez` 存活探測、`/healthz` 就緒探測與 `/metrics` 監控指標。
+_gaQR3eCqSE0FF2nZvyLEA 若希望將資料直接掛載到宿主機目錄，建議傳入與目前使用者一致的 `--user`，以避免非特權容器（預設 UID `65532`）寫入權限不足：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+hU4nfXz4lfLppuTOppWSjg mkdir -p ./anydb-data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+uohtDNIyByrG8RvyeLoORg -v "$PWD/anydb-data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+U7bXfQnqnTSopSTmJ9veMg # 檢查節點健康狀態
+DU6dNAx8Peqe0gov1X9vPg 確認節點就緒並檢視指標輸出：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+2IBRdff5kjQkPdKST-SIIA curl -i http://127.0.0.1:9187/healthz
+NMy7JCr4qmPgg6jSSLkU6g curl -s http://127.0.0.1:9187/metrics | head -n 20
+j9puHgaNvpb1sY_XsgqlVw ```
+P0sH5M9THYRRnGzD6cf6KQ 也可以直接執行影像內建的診斷指令，檢測 PostgreSQL 協定棧：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+lR8-mZ9wfdOtfWDT5A6SSQ docker exec anydb /usr/local/bin/anydb --host 127.0.0.1 --port 5432 doctor --engine pg
+j9puHgaNvpb1sY_XsgqlVw ```
+svQOtBnRrrXudiopj6PsOA # 連接資料庫並驗證持久化
+H2r7IySnAPDS26cnasgjww 影像自帶 `anydb` 客戶端，即使宿主機未安裝 `psql`，也能直接建立表格並進行查詢：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+E2IHHJVcYl2ycAmde41GRQ docker exec -it -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+yiNAonAqiXk0u2lZGCZ_SQ shell -c "CREATE TABLE note (id int PRIMARY KEY, body text); INSERT INTO note VALUES (1, 'hello anydb'); SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+G4GUwBQ_jkNLUqbimv6CuA 若本機已安裝 `psql` 或任意語言的 PostgreSQL 驅動程式，可直接以標準方式連接：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jsMIOthdAhLrpWqu8xrkYg PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+j9puHgaNvpb1sY_XsgqlVw ```
+c4JB4nUhZCKgIK6sxvE7Rg 重新啟動容器，確認資料已持久化到底層物件段儲存中：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+efzEUesuQ19csnKzLOQmsw docker restart anydb
+lXXSupDcWFOe-1MhBXZdkw PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+n6Yka6RTxWOGb2ZEXv-C0A # 體驗多組織管理與 S3 閘道
+QdzWiBacQIJKo74QgULnFw 使用內建客戶端建立組織並檢視組織清單：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+kvVtDDcgaFere0C072XD5Q org create acme --if-not-exists
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+3S8GTVlbBsWIWnXzJogeGw org list
+j9puHgaNvpb1sY_XsgqlVw ```
+EUJgavspV_zPmr0nFQASIg 檢測同一節點上的 S3 閘道埠位。匿名存取根路徑時，會依照 S3 規範回傳 `403 AccessDenied`，表示鑑權鏈路已生效：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+qPWZkOAnlvVqEogosZp4Ag curl -i http://127.0.0.1:9000/
+j9puHgaNvpb1sY_XsgqlVw ```
+RwuKnQll91_c0tdYZSckvQ 為組織簽發存取金鑰後，即可將任意相容 S3 的 SDK 或命令列工具的端點指向 `http://127.0.0.1:9000`，在同一實例內讀寫物件。
+3y1CS4jl679iGRUbYwlv6A # 使用 Compose 編排本機開發環境
+A3Rofs8FAxVstb26U3iiaQ 長期本機開發建議使用 `compose.yaml` 管理密碼、資料卷與健康檢查：
+VwjH1P1a_gdCBlNSRMOrPg ```yaml
+-dEJppiYPLC_Kw0a8SEEQw services:
+Rtv66dqWPi4c1VAy0RvCfA anydb:
+ekfHb3hr6Sh-c2tMcnXkEg image: anydb/anydb:latest
+bEZNOL77vS-5UaN-v4fuvA restart: unless-stopped
+oiYFAKCZjBj_VNpx_zLbuA environment:
+DsqJ9yFpW_gbQtDbMYhoPQ ANYDB_POSTGRESQL_PASSWORD: change-me-now
+VpzJIprm4D7EcUX2lYsZIQ ports:
+hzwB70TWy961C03w-qZvWQ volumes:
+bu9sByKy7Sn20LIFFY-0nw - anydb_data:/var/lib/anydb
+sjpIVA7jFVTiqPD267i5wQ healthcheck:
+tHI9wR62MOojVF3fhBCJrQ test: ["CMD", "/usr/local/bin/anydb", "--host", "127.0.0.1", "--port", "5432", "doctor", "--engine", "pg"]
+ThGUGsSiWHgsrZXXnK0lKA interval: 3s
+U8VY8OVA2NBePwnmwj1OFQ timeout: 5s
+QdhCOZGadYyxaxBcMoPV6A retries: 40
+hzwB70TWy961C03w-qZvWQ volumes:
+VxTifaelnRUS3wJ3eIpTRw anydb_data:
+j9puHgaNvpb1sY_XsgqlVw ```
+sukvkDW82w3W7dExeWAUYQ 啟動並等待健康檢查通過：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+eM1af6Z0DSkY60O165gRTA docker compose up -d --wait
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+j9puHgaNvpb1sY_XsgqlVw ```
+V2QYr7isEUToMf2UpqKSiQ 若需要具備免密網頁控制台的（pgAdmin 4、DbGate 等）或原生 PostgreSQL 對照環境的一鍵編排，可直接使用獨立的 [容器部署倉庫](https://github.com/anydb-run/docker)（國內影像：[AtomGit](https://atomgit.com/anydb/docker)）：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+eBNZm34y6hPuAsHyNyh4Xg ./up.js anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+ZZXFbjlXZPvauuZubjiZDQ # 叢集部署教學
+7VKkF73k-uHdJB1cAe9VVw 從單機進階到叢集，無需更換影像或引入外部協調元件。
+TCAw6uLekW_JyXuhalAqRw 只需為每台主機準備一份 [NestedText](https://nestedtext.org/) 設定目錄，並掛載至 `/etc/anydb`，即可啟動三節點高可用性叢集，或進一步拆分為儲存與運算分離架構。
+qk-L0d_v47y1dPGymYoYzA # 埠位與網路規劃
+k7j0pgKk9AmQqf5zPW7n9A 除對外埠位（`5432`、`9000`、`9187`）外，節點間的 QUIC 通訊會佔用從 `peer_listen` 開始的三個連續 UDP 埠位（預設為 `9200` 至 `9202`）。
+7QEKtATgDmR6cBT1PkfvLA 部署前請於叢集內網防火牆開放這組 UDP 埠位。
+0OxkbqrCHNbjYpewybEQYw # 情境一：三節點對稱高可用性叢集
+15VXgn6Yu_wYb4-WiZkWuA 假設三台內網主機分別為 `10.0.0.1`（節點 1）、`10.0.0.2`（節點 2）、`10.0.0.3`（節點 3），共同組成三副本見證共識與 `2+1` 糾錯碼物件池，可容忍單節點宕機而不遺失資料、不斷服務。
+tbPE3czTaMW9o9Z3-AdLpw 在節點 1 上建立設定目錄 `./conf`，並寫入以下四個檔案：
+tuhVCq7BX_eDSfTS2JcYtg `./conf/node.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+P9_CSEkaX_GMX94mFTrV6w node_id: 1
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3aG2LtRPyiU8iNdYw7_tVw data_dir: /var/lib/anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+RbNDKC7ug8ys1r5VzSY__w peer_listen: 10.0.0.1:9200
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+fhZUf49rF0mkoEiSiuSU1A shard_count: 16
+6JO3dhEc1UvMp4m0RsGAhg consensus_peer_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+2vmzmat7cOs8YclLo8346A `./conf/obj.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+-cZrsB8pSC24DqiJcWGrPw pool_li:
+PwqJFXVJ_JHDQmpvtmnvcQ - name: default
+urM_CnifsgeuqH0QjaJtIQ ec: 2+1
+2IRZzcgbxNOmozpn9Keudg stripe_byte: 65536
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+eBSIKGjZ-SXttsWv4YwzlQ `./conf/pg.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+j9puHgaNvpb1sY_XsgqlVw ```
+bc1bYWeDXS5tzd6vPH0L1Q `./conf/s3.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+qrAq45YFc_uCh5fuqrbFiA listen: 0.0.0.0:9000
+j9puHgaNvpb1sY_XsgqlVw ```
+JL7TX45IrJHSeoY4ATJpTw 在節點 2 與節點 3 上使用相同的目錄，僅將 `node.nt` 中的 `node_id` 與 `peer_listen` 分別改為 `2` / `10.0.0.2:9200` 和 `3` / `10.0.0.3:9200`。
+c0E54d3B7puTjCMfkz5Wbw 三台主機分別掛載本機設定與資料目錄，並以宿主機網路模式啟動容器：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jHy1Txh09EEhRsy1BoGKLw mkdir -p ./data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+eRvRfj985M3rIGIPS0mC2w --restart unless-stopped \
+mK5n1mhspUKeObAiqHhWYw --network host \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+ZbB7mI9MKn47V-C2TrvTxQ -e ANYDB_POSTGRESQL_PASSWORD=your-cluster-password \
+J5nH8HuVhO7TwAnBEWtKxg -e ANYDB_ADMIN_TOKEN=your-admin-token \
+1wxN40Wr8PSTngud5XZUSA -v "$PWD/conf:/etc/anydb:ro" \
+ZIS_iFhYH52o4gG_pbdQfg -v "$PWD/data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+EXbh8PnTt2GvBUDrP9C8iA 三台節點全部啟動後，驗證節點就緒狀態與見證共識成員：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+T2jY0iK2O6cyGRA1Ap3W4A curl -i http://10.0.0.1:9187/healthz
+I1uhdkO3tzunGPsVNmfx8w curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/witness/status
+ML5RafTj0ZBCmOm6dux26g curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/cluster/members
+j9puHgaNvpb1sY_XsgqlVw ```
+2tDMhqyUHeO4lq-A-WPXYg 此時向任意節點的 `5432` 或 `9000` 埠位寫入資料，都會透過分片路由與物件層自動完成跨節點持久化；業務側可在前端接上一般的四層負載平衡器，即可對外提供統一的存取入口。
+g2ZY_XsNV7Q1WbQphzsgKw # 情境二：依角色拆分為儲存與運算分離叢集
+2QV-ajMswJoEU2QHYT5SoQ 當業務吞吐量持續增加時，可將有狀態儲存與無狀態運算入口分開部署，使各層獨立擴縮。
+xCwmCa5ysatKv-HXqNPp5A 獨立的無狀態協定閘道（例如節點 4 `10.0.0.4`）：
+j55H8sGfk5S8s6oSw4UqBQ 在 `node.nt` 中關閉本機儲存與共識，只保留指向後端叢集的路由清單，並在設定目錄中僅放置 `pg.nt` 或 `s3.nt`。
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+gej3jNolXl_Jqrw3boIrrg node_id: 4
+O35D4EE_VsR2Q7OhI2zWug worker_core_cnt: 8
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+gdlEJNa3eLvXo7F-XL7v7A peer_listen: 10.0.0.4:9200
+pxjVlW0uhZq_MbGQvyoPww kv_enabled: false
+herZdfVuSMaGSDiD_5Mnuw consensus_enabled: false
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+T9JpRppaZ9YW0Pk0JXcJXQ seed_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+X3xpU8b6YaQwSP1MdvLliw 獨立的異步壓縮節點：
+DnZ2INk1YXYXKcDDNEoruA 在低成本機器上設定 `compact.nt`，執行 `anydbd --roles compact` 或獨立的守護程序 `anydb-compactd`。
+-oopTfKh8NnRgKkGt8859A 將 LSM 合併與垃圾回收移出線上查詢節點。
+FUz6GATRZ3FlZjabI_2fPA 跨機房雙向 TLS 強化：
+MHB5JZPjyDnjTctzPZ9nTw 節點跨公開網路通訊時，必須在 `node.nt` 的 `tls` 區塊中設定完整的 `peer_ca_cert`、`peer_cert` 與 `peer_key`，以啟用節點間的 QUIC 雙向認證與加密。
+mvbWvUw3M75RDbhrtNofEg Linux 裸 NVMe 直接寫入：
+vigi9TMTRjXjzK0v2UyfLQ 生產環境的儲存節點可在 `obj.nt` 的 `nvme_li` 中宣告裸磁碟裝置路徑。
+QTn9w3-Rd-v-sifHHG49Ow 首次初始化空白裸磁碟時，必須透過 `--roles obj --init-raw-cluster <32位十六進制叢集識別碼> --init-raw-device <主裝置號:次裝置號:位元組數>` 顯式核准裝置身分，以避免誤寫入系統磁碟。
+l_Fd1nLb_mk8ZMXbEt2uxg # 設定項目快速查詢
+k6LCWTPP3MzcOKG-a4kWcA `node.nt` 常用欄位說明：
+_4ztn2jUKQcne1o1NhVCYA `node_id`：叢集內唯一的節點編號。
+MSI1AFOOpVR5YgW19WiDhA `worker_core_cnt`：工作核心數，系統會為每個工作核心綁定獨立的事件迴圈，並額外保留基礎設施核心處理後台回收與變更流。
+VDz876QZGCtPm6BtYS_Guw `pin_cpu_li`：可選的 CPU 核心綁定清單（例如 `1,2,3,4`），用於生產環境的核間隔離。
+u1QtASpmuthkuziVuxqokQ `keyspace_prefix`：各引擎共享的鍵空間邏輯前綴。
+duq3eTkyH9wcNp4hGohRbQ `data_dir`：本機物件段與目錄原數據的磁碟路徑。
+-Ifdp3z4H14S7PK4cqpI1A `admin_listen`：健康檢查、監控指標與管理介面的監聽位址。
+qP40opCLI1cvC3yEn70oYQ `peer_listen`：節點間 QUIC 內部通道的監聽位址。
+-SVyNUwNLh6QVzaEwF4B_Q `consensus`：叢集識別碼 `cluster_id`、共識成員 `consensus_peer_li`、種子位址 `seed_li`、見證清單 `witness_li` 與初始分片數 `shard_count`。
+KA3vF5cM4oK99Vvbodcp5Q `tls`：客戶端與節點間傳輸安全設定，包含 `mode`（`disabled`、`allow`、`require`）、`cert`、`key`，以及節點間雙向認證所需的 `peer_ca_cert`、`peer_cert`、`peer_key`。
+D7DHw05YD-cQANitBMhIUg 可選角色檔案：可在同一目錄中按需增減 `obj.nt`、`pg.nt`、`s3.nt`、`compact.nt`、`cron.nt`、`worker.nt`、`dns.nt` 與 `mail.nt`。
+NFo5S4KP58yWp4-yBVrgdw # 從原始碼建置
+4eJjWfmYl52oOVcrM-jugg 若需依角色裁減二進位檔案大小或參與核心開發，可在主倉庫根目錄進行初始化與編譯：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+Uu622q83wAsfj2havvix-w 依角色組合獨立建置的範例：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # 僅建置儲存基礎（物件、鍵值、共識與壓縮）
+mWsUYOlftdPT5Bx0GO-VQQ cargo build --manifest-path app/Cargo.toml --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # 僅建置 PostgreSQL 與 S3 閘道
+qV45jZP8YCtuMXI5QE55yw cargo build --manifest-path app/Cargo.toml --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+cI5xPO3CfZIrZx1Knb_WWA 單倉工作區校驗、按模組執行測試與離線建置說明，見 [單倉建置與測試](https://atomgit.com/anydb/anydb/blob/main/BUILD.md)。
+OuctlOVSMa_6mbQfUBCIQw # 相關儲存庫與延伸閱讀
+imIK1z8X2k4Cx3JuLCp7Rg [Docker Hub 官方映像](https://hub.docker.com/r/anydb/anydb)：Linux AMD64 與 ARM64 雙架構預建置映像。
+KFGnndlDl_9pY1qw037jgQ [容器編排與一鍵開發環境](https://github.com/anydb-run/docker)：單機與雙資料庫開發編排、原生 PostgreSQL 對照環境與網頁主控台。
+pSXzT2j04eUeZ3vIUuFv6g [相容性測試套件](https://atomgit.com/anydb/compat)：針對真實驅動程式與開源應用程式的端對端相容驗證。
+v8-FM91es_uqaD-G7kn2IA [效能評測工作區](https://atomgit.com/anydb/bench)：YCSB、TPC-H 與物件儲存混合負載基準測試。
+@README.md/ja/zG72uCFjXSj9frKBGoXq-A
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="AnyDB 分散型データベースを体験する" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ AI 時代、データベースの主要ユーザーは人間からエージェントへと変わりつつある。
+taQ3AzsnCiWmJCocXqV06A 会話 1 回、タスク 1 件、アプリ生成 1 回——データベースはいつでもどこでも作成され、増え続けていく。
+oH_OkWKbmp208v1FLTscyg この無限データベースの新モデルは、従来のデータベースアーキテクチャを根本から突き破る：
+QDI5rwsoQAzYS5g-jjWK9w 処理しきれない膨大なマイクロ DB：
+M-JG9I6JrGHdo8WYKZ1M8w 従来のデータベースはインスタンスごとにプロセス、共有メモリ、コネクションプールを割り当てる。アイドルでも大量のメモリを消費する。
+AvKkP3da4Gqk_y7GC-_aAQ いつでも作成され、長期休眠する無限のマイクロ DB に直面すれば、ハードウェアもコストも計算が成り立たない。
+dDkOdUjsMqrGEw2e4mrIoQ 運用複雑度が高い：
+X6IUlHQJSWEu4rCeXN4enQ 開発コストが下がり続ける中、「1 文でサイトを作る」が標準になりつつある。
+gZ8OqJ22WKhwBsORdvnB7g エージェントへの環境構築や鍵の設定が、新たな運用コストになりつつある。
+8mbt42ooWxWM0z-s6SjzNg データベース、オブジェクトストレージ、ドメイン、証明書、メール、定時タスク……まだまだある。
+mgwEB-i60zHz1XmO0oj_xQ 複数のサービスがそれぞれ勝手に動いており、メンテナンスコストが高い。
+lktzlZhkp5MIJ0crXP4Bkg スケーラビリティに限界：
+KoarZrpNzRkf_LWd0dk1Aw [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) を代表とするソリューションは SQLite とオブジェクトストレージをベースに構築されており、導入は軽いが、単一 DB の容量上限はわずか 10 GB、書き込みは単一ポイントの直列処理に制約される。
+c6IAxCc9hTJYJWKePVXa4g 気軽に作ったアプリのトラフィックやデータが急増すれば、すぐに容量とスループットのアーキテクチャの天井にぶつかる。
+LceGlNBX52xYouGo46s79w 新しい時代には、新しいアーキテクチャが必要だ。
+-PYfCCNlO4fGiDsggz30JQ AnyDB はそのために生まれた。Rust でゼロから構築。
+qU3Y1yUnbjqCMcstGKHl-w # 技術アーキテクチャ
+t-SswxowhIRmVl3SNG-A5g AnyDB = オブジェクトストレージ + データベース + サーバーレス関数ランタイム + 定時タスク + メールサーバー + 証明書の自動取得 + ドメイン解析 + …
+NapekvnFKKh8HVpvRL_8AA # オブジェクトストレージ層
+BQcohqlZ4F_3MYJKqxD0xw オブジェクトストレージ層はシステム全体の永続化の基盤であり、ピアノード設計を採用している。外部サービスに依存せずにコンセンサスを構築でき、erasure coding と階層型透過圧縮でデータを保存し、停止せずにオンラインでのホットスケーリングに対応する。
+mgzaXTeaa94zMVVQTX5iaQ # S3 プロトコル互換
+bNO15y8cvnUe3UcxJLZxBg 標準インターフェースがそのまま使える：
+VkaFw5Mai8M8X0wk4wLxCQ 対外にはネイティブで S3 プロトコルに互換し、署名認証、マルチパートアップロード、バージョン管理、サーバーサイド暗号化、アクセスポリシー、CORS 設定、ライフサイクルによる自動期限切れ削除に対応する。
+rll4t5BdTN1-sPPZtcg84w 既存の各言語の S3 クライアントやツールは、改修なしでそのまま接続できる。
+5QwbnsGDQGMPaJBs67Lcxw 大小オブジェクトの統合最適化：
+8oC4o6wFRyxY5qdnfTSzIw 小オブジェクトは書き込み前に自動でパッケージ統合され、膨大な小ファイルでインデックスを肥大化させない。大オブジェクトはストリーミング読み書きを採用し、ファイル全体をメモリにキャッシュしない。
+p4Du2h3Pow7Ipro2Wsmdqg バケットとオブジェクトのメタデータは分散キーバリュー層を再利用し、実際のデータブロックはオブジェクトストレージ層に直接格納される。
+JdXZ8P9WBlqlXPDRLiT67A # Erasure Coding ストレージ
+hv8_2SUbjAqtOtts__tkfA クラスター規模に応じて柔軟に設定：
+Y_PysrbG5B2P4I60otKjsg Erasure coding は 1 つのデータを `K` 個のデータブロックに分割し、さらに `M` 個のパリティブロックを生成して合計 `K+M` 個のシャードとし、異なるノードやディスクに分散して格納する。
+bmnVWNDMkSODPLXzaa3T0w データブロックでもパリティブロックでも、同時に `M` 個を超えない範囲で損傷が発生していても、残った任意の `K` 個のシャードから元のデータを完全に復元できる。
+E2mH3ofRNywCF0a-PSoQgw 例えば `2+1` の合計 3 個では、どれか 1 個が壊れても残る 2 個で復元可能。`4+2` の合計 6 個でも、同時に任意の 2 個が壊れても完全復元できる。
+8o1dwC5I9vWpmHKHlBV_iQ 単一ノードではデフォルトで直接書き込み（`1+0`）、追加冗長なし。
+gYfBsDHJGprgGiGFhvaciw クラスターのノードが増えるほど、パリティブロックをより多くのデータブロックに分散でき、実効ストレージあたりのコストが下がる。
+YtreAY3i3AzRp74a-r_9Jg 3 ノードの小型クラスターには `2+1` を設定でき、1.5 倍の空き容量で 3 冗長コピーより 50% ディスクを節約。6 ディスク以上では `4+2` が可能で、同じ 1.5 倍の容量で 2 枚のディスク障害を同時に耐える。10 ディスク以上の大型クラスターでは `8+2` や `16+4` が可能で、1.25 倍の容量で 3 冗長コピー比 58% 以上を節約。
+JJBo1VAksbfjl7U8JmTLpg スローディスクのスキップと並列読み込み：
+1k64zfP37cmZLccYt4Dk3Q システムは各ディスクのヘルス状態をリアルタイムで監視し、スローディスクや故障ディスクを自動でスキップする。
+jYD_BRgSlzCxuZESHHvKuw 読み込み時は複数ディスクから並列取得し、`K` 個のシャードが揃ったら即座に完全データを再構築。1 枚のスローディスクで全体の応答が鈍くなることはない。
+nEWtFifv7n2iqKT2wpCAqA バックグラウンドの自己修復と自動譲位：
+xkNndfGyzIU6t3ZDiuhBrQ バックグラウンドで定期的に巡回検査し、損傷或缺失したデータシャードを修復する。
+Vi42a2Cm_L4f81cCUZr6eg オンラインの読み書きが混雑していると検知すると、自己修復タスクは自動でスローダウンして業務帯域を妨げない。
+zmfiW8cqjZJQlVpsNOArgw # 階層型透過圧縮
+B6SlQlxtSk2FrZQQav6R5A コールド・ホットの段階的圧縮：
+Pgv9WYBLU5MdpsOqyEEB6A 基盤には純 Rust 実装の `mzstd`（Zstandard）と LZ4 を統合。
+wLyytZL1i9rRH6J_OA7TNw ホットデータは超高速圧縮でレイテンシを維持、ウォーム・コールドデータは高圧縮率の `mzstd` に共有辞書に対応。データベースレコード、JSON、ログ、テキストなどの一般的なデータでは、さらに 50%〜75% の容量削減が期待できる。
+6k8Tw9xYMuB5IDRwMGLUMg 圧縮不可能データは自動スキップ：
+QX_zy46KiPyWQ6gFbAgS7g JPEG、PNG、WebP、MP4、GZIP などの既圧縮フォーマットや暗号化された高エントロピーデータを自動判別し、圧縮できない場合はそのままディスクに書き込み、CPU を無駄にしない。圧縮効果が極めて小さい場合も自動で原文を保存する。
+-_6YWH4w8qkSnKAId-EGTQ 積み重ねによるコスト削減：
+qlg6jBLUKjX9wjWW5yzZIA Erasure coding と透過圧縮の組み合わせにより、従来の未圧縮 3 冗長コピー方式と比較して、一般的なテキストや構造化データのディスク使用量は通常、元の 1/4 から 1/8 にまで削減可能。
+VE6Sx9xCopMhkqeb65IAbQ # オンラインホットスケーリングと graceful なリタイア
+zK9-vgje5-pzBvCbiCl7ag 新規プールのオンライン昇格（例：`2+1` を `8+2` に）：
+Lk28FM0xB7MGviOJ4HamSw 既存ストレージプールの `K+M` はディスク上でロックされており、スケーリング時に旧ディスクの破棄やデータ再計算は不要。
+mPXZtJCvpMnH3LsDSViqXQ クラスターを小規模から拡大した後は、新しいマシンをより省スペースな広い比率（例：`8+2`）で新しいプールとして編成すればよい。システムが全新規ノードのオンライン確認、ディスク数の一致、アドレス衝突のなさを事前チェックしてから、アトミックにオンライン化でき、停止なしで完了する。
+8pU2QCcSHObD2VlPfA9ANw 各ノードはバックグラウンドで継続的にクラスタートポロジ変更を監視し、ノードの追加・削除やアドレス変更時に自動でホットリフレッシュ接続。サービス再起動不要。
+uzFub-BAFclAg5lbUfFR5Q 重みによる新データ誘導：
+sZ9-9GjYfFLGTt2JTT4Yvg 各プールの書き込み重みを独立に調整可能。新プールがオンラインになったら重みを上げると、新規データは自動的に省スペースな新プールに流れ、旧データは元のプールに留まったまま読み込み可。
+YNDahK30f6Q5waqmx7sc7g レート制限による排空と旧プールの安全なリタイア：
+wHHYzgu8vc0SbgTraRhCmA 旧 `2+1` プールや旧マシンのリタイアが必要な場合、旧プールの重みを 0 に設定してドレイン状態にする。
+0e-ndYR8m-vbFWOmg9OwtA バックグラウンドでレート制限しながら旧データを新プールへ移行。断点再開と内容検証に対応。インデックス切替後に旧データを削除。並行書き込みがあれば自動避让。移行完了後に旧プールの安全なリタイアや旧マシンのリサイクルが可能。
+Ck3Q1BzHh69_wZmJvQSXVA # コンセンサスプロトコルと一貫ルーティング
+dJgJGmzA3RQHfzsf2ef2TA QuePaxa ウィットネスコンセンサス：
+YIQlEQBPPw6_O5GeflYlvQ 独自開発の [quepaxa_io](https://atomgit.com/anydb/alg-dist/tree/main/quepaxa_io) をベースにクラスターメンバー、シャード帰属、プライマリ/スタンバイ切替を管理。独立したメタデータクラスターに依存しない。
+y4FpRjO-Yb_9ea4rPLU0GA 通常はネットワーク往復 1 回でコミットを確認。ネットワーク不安定やノード故障時は自動で収束切替し、スプライト（split-brain）を防止。
+xnyaj-G5b9SqWD6h8d2-ww MementoHash 一貫ルーティング：
+TIiHGQmDojK2i6uqixlzjA [memento_hash](https://atomgit.com/anydb/alg-dist/tree/main/memento_hash) をベースにシャードを各ノードへ均等マップ。重い仮想ノードリングの管理が不要。
+9fRcBIHFDIEY791JmGNpuA ノードの追加やリタイア時は影響を受ける一部データのみを移行し、スケーリングによる全データ移行を防止。
+VtXOIOQixn6Bqlfz2QSC2Q # ローカルディレクトリと Linux バールドライブ直接書き込み
+WsWvjE4SDbsRhU9FB51duA 開発や軽量デプロイではローカルディレクトリの直接読み書きに対応。そのまま使える。
+Q06KBbzwZasonSbM89kzng Linux 本番クラスタでは生のディスクを直接引き継ぐことができ、ファイルシステムをバイパスして追加オーバーヘッドを削減します。
+y4FI633WC03w_F0hNf5d1w # 関係データベース層
+W5cbF6nWW-D3Q6Sehj2Ylw オブジェクトストレージ層の上に、PostgreSQL にネイティブ互換の分散型リレーショナルデータベースを構築し、単一ノードの軽量さと水平スケールを両立します。
+dMaYPhxEDfQ0yd75k10XEA # PostgreSQL 互換
+E75BZyDrKyWXwRkPblkj1w ネイティブプロトコルおよびエコシステムとの互換性：
+Mgdn9iMV31S_oEgKCJCmXg PostgreSQL 線プロトコルに直接互換しており、`psql` および各言語の既存ドライバーでシームレスに接続でき、業務コードの書き換えは不要です。
+91tXAzhgVhYb_bKkcGa12Q 完全なトランザクション、クエリ最適化、オンライン DDL、論理レプリケーションをサポートします。独立プライマリとして動作するほか、既存の PostgreSQL 論理レプリケーションストリームをサブスクライブしてバックアップ、読み取り専用オフロード、またはスムーズな移行にも利用できます。
+a4U14HwbQgpjmJDYfi1qrg そのまま使える組み込みプラグイン：
+uPuly9noA4z_PgHYYn4gWw 以下は Rust で再実装し、エンジンに直接組み込んだ PostgreSQL の主要プラグインです。外部の動的ライブラリ（.so）をインストールする必要
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector)：ベクトル保存と類似性検索。エージェントのメモリとセマンティック検索に使用。
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron)：データベース組み込みの定期タスク。標準 Cron 構文で SQL を定期的に実行。
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)：3-gram に基づくテキストのあいまいマッチングと類似性検索。
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html)：ハッシュ、暗号化、メッセージダイジェストなど一般的な暗号化・復号関数。
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html)：各種標準形式のグローバル一意識別子 UUID を生成。
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html)：大文字小文字を区別しない文字列型。メールアドレスやユーザー名に多用。
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html)：多言語文字の発音記号を除去し、統一的な検索を可能にする。
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html)：文字列の編集距離と発音の近似度を計算。
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html)：単一カラム内に軽量なキー・バリュー集合を保存。
+FhFpD6FHkNp1K5-SiDb8fw 加えて、エンジンは中国語を含む多言語フルテキスト検索をネイティブサポートし、ネイティブ C 拡張互換レイヤーを備えることで、必要に応じて外部の PostgreSQL プラグインを読み込める。
+Xom61WouHuYEg5A9l4-TCw # オブジェクトストレージ上に構築した KV エンジン
+MRWnIBBPI9qAlJZ2oyJQJQ オブジェクトストレージ指向の分散型エンジン（[SlateDB](https://github.com/slatedb/slatedb) 参照）：
+oI-almlhMq1fQKJ9vz4NMQ 従来のデータベースはテーブルやインデックスをローカルファイル群として直接書き込むため、単一ノードの容量とファイルハンドル数の制約を受ける。
+hB4mxtYITgowXVxCBEHYoQ AnyDB は [SlateDB](https://github.com/slatedb/slatedb) の設計思想を参考に、分散型 LSM エンジンをオブジェクトストレージ層上に直接構築する：書き込みはまず WAL（予書き込みログ）に記録し、データがディスクにフラッシュされた後に不変のソート済みデータファイルとバージョンマニフェストが形成され、すべてオブジェクトストレージ層に蓄積される。
+gd0jMvlPhFyZiPi4g9WrBQ 従来の 3 レプリカ分散型データベース（データを 3 副本保存し、各副本が重複してマージ実行）と比べて、オブジェクトストレージ層に直接配置することで、誤り訂正符号（ECC）と透過的圧縮の利点を天然に継承し、ディスク占用を半分以上削減でき、多副本の重複マージによる余計な書き込みと計算資源の浪費も解消される。
+yZtIsmRgm7rz5uFuT84K3A バックグラウンドのデータファイルマージとゴミ回収は一度のみ実行すればよく、独立プロセス `anydb-compactd` に分割して低コストマシンにデプロイし非同期で完了させることもでき、オンラインクエリの CPU とディスク帯域を奪わない。
+azJ70yVgijX8x6d505w8ig オブジェクトストレージとデータベースエンジンの融合によるリモート呼び出しコストの削減：
+aYV_x7wljJjFw4xuYd94CA 市販の「データベース＋クラウドオブジェクトストレージ」ソリューションでは、各回のログ書き込みやコールドデータのバックエンド取得たびに HTTPS で外部 S3 サービスを呼び出す必要があり、DNS 解決、暗号化ハンドシェイク、署名認証、ゲートウェイ転送を経るため、1 リクエストあたり通常 10〜50 ms、長尾では 50〜150 ms 以上に達し、高頻度書き込み時には多大な API 呼び出し費用が発生する。
+UkhEWJc2OOaPo7SrNhXObQ AnyDB はオブジェクトストレージとデータベースエンジンを 1 システムに統合し、外部 S3 ゲートウェイの経路を完全に回避する：
+cXt9EdEUBgFgFciXku_4FQ シングルノードやストレージ・コンピューティング混在ノードでは、データベースエンジンが同一プロセス内でオブジェクトストレージ層を直接呼び出し、ネットワークシリアライゼーションコストがゼロ。ローカル NVMe を直接読み書きし、1 往復は 0.1〜0.5 ms 級。
+LRtLQwGNOXwo3May3MigEQ マルチノードクラスタでは、マシン間をまたぐ読み書きであっても、ノード間は軽量な QUIC バイナリ長コネクションで直接通信する（社内 LAN は暗号化なしの直接転送＋ CRC32C チェックをデフォルト採用、パブリックネットワーク経由時は双向 TLS 暗号化認証を必要に応じて有効化）。LAN 内往復は通常 0.5〜2 ms 前後。
+Njn1CR5bAySG-01mKkRVTA 総合的に見積もると、外部クラウドオブジェクトストレージ接続アーキテクチャと比較して、AnyDB はトランザクションログの同期ディスク書き込みとコールドクエリのバックエンド取得という 2 つのコアパスにおいて、レイテンシを通常 10〜50 倍（十数 ms から亜 ms〜1〜2 ms に）低減でき、同時に外部オブジェクトストレージのリクエスト単位の費用を完全に排除できる。
+IeJd7YmwkUgrt_JF--dslw 8 コア YCSB ベンチマーク実測では、エンドツーエンドの SQL ポイントクエリの中央値レイテンシは約 0.13 ms、読み書き混合ワークロードの中央値レイテンシは約 0.86 ms、全体での応答はローカルデータベースレベルに近い。
+5EgcxSQnzdYrGCijrhNlbg # 2 段ハイブリッドキャッシュとオンデマンドコールドリード
+5VEcpo8fytwriQTCG38_Yg メモリ＋ローカルディスクの 2 段ハイブリッドキャッシュ（[foyer](https://github.com/foyer-rs/foyer) 参照）：
+Mro204BhAmrvWYrG_3-SgQ オブジェクトストレージのコスト低さと無限容量を維持しつつ、ローカルデータベース並みの低レイテンシを達成するため、エンジンは [foyer](https://github.com/foyer-rs/foyer) を参考に、コア単位でロックフリーの 2 段ハイブリッドキャッシュを実装した。
+hueIHbsaiJ7iVsSddCBwMw 第 1 段はメモリ上の `S3-FIFO` キャッシュ、第 2 段はローカル NVMe ゾーニングディスクのキャッシュを使用し、頻度フィルタを通じて繰り返しアクセスされるホットデータブロックのみをディスクへ格納することで、偶発的な大テーブルスキャンがホットキャッシュを追い出すのを防止する。
+leRHYiIKTAOwfL6P2belTg 同一データブロックへの並行バックエンド取得リクエストは自動的にマージ・重複排除され、ホットデータ失効によるキャッシュブラッシュアウトを防止する。
+yda2QgxaXfQCCQPRQ-acQA 細粒度オンデマンドコールドリード：
+bsB0WfrsDQa4TNJWEVeBAg コールドクエリがキャッシュにヒットしなくても、データファイル全体をダウンロードする必要はない。
+9lGL6uASmXNbsNBj50RRXw ポイントクエリはデフォルト 16 KB データブロック（4 KB〜64 KB に調整可）で正確な範囲をフェッチし、コールドファイルの末尾を初めて読み取る際は 64 KB 単位でインデックスとフィルタを一度にまとめて取得する。
+EBQBGzD5t0-b_6MfipUlFw 範囲スキャンでは、隣接ブロックを最大 1 MB の連続読み取りに自動マージし、コールドスタートのレイテンシとシーケンシャルスループットを両立させます。
+6gi6vvn5_DJAwy1iK8NKxw # ステートレス計算と永続化の保証
+DtSCLSDudS25oSj8riuV8Q 計算レイヤーはステートレスであり、いつでもスケールイン/アウトが可能で、ノードダウン時もリカバリの負担が 없습니다：
+k45XaVF6pS0P27v1i6I8sA 接続とクエリ実行を担当する SQL ゲートウェイは完全にステートレスで、ローカルに永続データを一切保存しないため、トラフィックに応じてノードを自由に増減できます。
+1Hz7-6Ft5JRbHp7M8yRUKA シャードの読み書きを担う KV 計算ノードも、ローカルディスクに権威データを保存する仕組みには依存していません。メモリ上のライトバッファや 2 レベルキャッシュはいずれもいつでも破棄可能なアクセラレーションレイヤーであり、ノードはリーシングされた独占権を通じてシャードにサービスを提供します。
+fX_dZoavitWEbQDKe3mC8Q いかなる計算ノードが予期しない停電、強制終了、または直接オフラインになっても、手動によるデータ回収やローカルディスクのコピーは不要です。
+RW4AQ9La66sDNhSgcUhgNQ 旧ノードのリーシングが期限切れになった場合（デフォルト 15 秒、必要に応じて設定可能）または意図的な停止・引き継ぎの後、クラスタ内の他のノードが自動的にシャードを引き継ぎます。まずオブジェクトストレージレイヤーでエポック番号をアトミックにインクリメントしてフェンスを確立し、旧ノードに残存する可能性のある遅延書き込みを即座に拒否してスプリットブレン（分割脳）を防止します。次にオブジェクトストレージから最新のマニフェストを読み取り、未フラッシュのログをリプレイすることで、迅速にサービスを復旧します。
+4JKZTtDv9rxceulnUbOdrA 永続性の保証（コミット済みトランザクションのゼロロス）：
+4tPCS7mZ-AaX_8rhQYV0Vg 関係データベースのすべてのトランザクションコミット——シングルシャードでもクロスシャードでも——は、必ず同期グループコミットパスを経由します。複数の並行トランザクションの事前書き込みログ（WAL）をバッチに統合し、オブジェクトストレージレイヤーへの永続化書き込みが完了して確認を受信した後にのみ、クライアントへコミット成功を返します。
+8a9R-QfoVDzD0hljqMteMA マルチノードクラスタでは、ログは基盤レイヤーの複数ノード冗長化によってディスクに書き込まれます。クライアントが `COMMIT` の成功を受け取った時点で、計算ノードが直後に停電しても、コミット済みデータは絶対に失われることはありません（ゼロデータロス）。未コミットトランザクションは障害復旧後に自動的にロールバックされます。
+blgx9m0_-9N-m8_hSJNyaQ 基盤の KV エンジンは、オプションの非同期バッチフラッシュモードも併設しています。極めて短いウィンドウでのデータ喪失を許容でき、極限スループットを求めるキャッシュ系シナリオでは必要に応じて利用できます。一方、標準 SQL トランザクションはデフォルトで同期フラッシュを厳格に保証します。
+p6G6wue8QOSbCO4N0mmbQQ # 分散トランザクションの実装
+IHkZR7rXKZaX6ob1exXlTA 中心時刻サービスに依存しない構成とマルチバージョンスナップショット：
+hSoXaZRcuI65s8ofnO6BvQ AnyDB は独立した中心時刻サーバーに依存しておらず、センtral単一点のボトルネックや、ノード間でタイムスタンプを取得するための追加ラウンドトリップを回避しています。
+4iOM_M-Q99h9-m9LlOleYw 各ノードは HLC（ハイブリッドロジカルクロック）を用いて、グローバルに単調増加するバージョンタイムスタンプを生成します。すべてのデータはキー＋タイムスタンプでマルチバージョンとして保存され、読み取りリクエストは対応するスナップショットバージョンを直接参照します。読み書きが互いにブロックすることはありません。
+m_x9_U9a1-pN10WaC4iRxg ローカルライトバッファと軽量セーブポイント：
+W90JM9zm0a-733yB47gS7Q トランザクション実行中の変更はまずローカルのオーバーレイ層にキャッシュされ、コミット前に基盤ストレージを汚染しません。
+AgIev_MzErOedBRhbR8IcQ ネストした `SAVEPOINT` とローカルロールバックでは、該当サブトランザクション自身が変更したキーのみが取り消されます。コストはサブトランザクションの変更量に比例するため、複雑なビジネスロジックや例外処理に適しています。
+3PKAZav1rq6H6lHcybKzDw シングルシャード向けゼロコーディネーション・クイックパス：
+LPBr8Vhug-2sZX1PZd5_OA 大多数のシングルデータベースまたはシングルシャードトランザクションでは、複雑な 2 フェーズコミットを起動する必要はありません。
+7Lcsch4x0RpbJ4TAXXalZg コミット時にすべての変更が同一シャード内に集約される場合、エンジンはシャード内で直列的に書き込み競合とプレコンディションを検証し、一度の同期グループコミットでログを書き込むことでアトミックに反映されます。追加のトランザクション状態記録もなく、ノード間コーディネーションのコストもありません。
+71bz3kUjT7UhyL5zlrCXtQ クロスシャード向けオンデマンド 2 フェーズコミット：
+QBqR0Q5LakFFUR3IS52z4A トランザクションが同時に複数のシャードを変更する場合、プライマリキーを単一のアトミックコミットポイントとして用いる 2 フェーズコミットに自動昇格します：
+lk-VI8tDpHQtYlomywuOpw フェーズ 1（準備）：すべての参加シャードに対して、永続化される意図ロック（プライマリキーの位置と有効期限を記録）と保留レコードを並行して書き込み、同期フラッシュします。いかなるシャードでも競合を検出した場合、即座に中止し意図ロックをクリーンアップします。
+gO0gSsGUVikmtv9Kh1hAGw フェーズ 2（プライマリキーアトミックコミット）：プライマリキーが属するシャードにコミット済み状態とコミットタイムスタンプを書き込み、同期フラッシュします。このステップが成功した時点で、分散トランザクション全体がアトミックに有効になります。コーディネーターノードがこの時点でクラッシュしても、その後に残留した意図ロックを読み取ったリクエストはプライマリキーの状態を自動的に照会し、コミットを推進するか、期限切れロックをクリーンアップします。
+flAipbxHirv9T7CnEcMLag フェーズ 3（従属シャードでの有効化）：他の参加シャードの意図ロックを並行して正式なデータバージョンに変換し、ロックレコードをクリーンアップします。
+HHRkNhrqq56NTJu5SROxyg 完全な分離レベルと悲観的行ロック：
+T0F8OX2eC7Lb9Qy1dDbH1g PostgreSQL 標準の `READ COMMITTED`（デフォルト。各ステートメントで最新のコミット済みスナップショットを読み取る）、`REPEATABLE READ`（トランザクションレベルのスナップショット分離）、および分散型 `SERIALIZABLE`（コミット時にリードセットと述語エポックを検証し、ライトスケー（write skew）を防止）をネイティブでサポートしています。
+VKVWDmepbnMxOey2RRvKcg また `SELECT ... FOR UPDATE` および `FOR SHARE` の悲観的行ロックにも対応しており、競合の多いホットスポット行の更新では直接キューイングしてロックを取得し、楽観的リトライによる無駄な空転を回避します。
+RCCQkJ4hM_eLbgT2Iv4M7g # 無制限のデータベースと無制限のテーブル
+qtAENDcmEoA37QdUZv_wOA ネイティブ PostgreSQL では、データベースやテーブルを 1 つ作成するたびに、ファイルシステム上に新しいディレクトリを作成し、複数の物理ファイルとシステムカタログのコピーを生成します。これにより数 MB のディスク容量と相当量の常駐メモリ・ファイルハンドルを消費し、1 万件超を作成するとノードが耐えきれなくなります。
+RTx2r-ARH7sAhm-n_-7afg AnyDB では、各組織・データベース・テーブルはすべて統一された順序付きキー空間内の軽量な番号プレフィックスに過ぎず、すべての行データ・インデックス・システムカタログが統一的な KV コーデイングで格納されます。
+EQBa7kIqYwVw_EG1aBHH0Q データベースやテーブルの作成は物理ファイルを作成せず、独立プロセスや固定メモリプールを割り当てません。空の組織または空のデータベースを作成してもディスク上には約 1 KB のメタデータのみが増加し、空のテーブルを作成しても数百バイトのテーブル構造メタデータのみが増加します。
+jT4lRDnW2AoBxzguIoc1Yg 実行時のメタデータとデータブロックは必要に応じてロードされ、アイドル状態では自動で淘汰されます。クラスタ内に数百万のエージェントが作成したデータベースやテーブルが長期スリープ状態で放置されていても、リクエストがない限りメモリオーバーヘッドはほぼゼロです。リクエストがあれば即座に応答し、トラフィックの急増時には同一の基盤シャード機構が自動的に水平スケールアウトします。
+U7SUZfnnIpHkWvveCv2Ifw # 将来のロードマップ
+PzjqfVRg1u8xtoB1H4PNGw 今後、同一の基盤上で Valkey、MariaDB、および Oracle プロトコルのサポートを拡張します。
+jjWo-jDjtP8gkmZKeHOK_w これは複数のデータベースを単純に同一プロセスに詰め込むというものではなく、基盤レイヤーのデカップリング設計に由来しています：
+J-vi1jivE9QjcCOoQRIO5Q プロトコルとストレージ実行のデカップリング：
+VKIdmXpB72nxvMdq8RpFVQ オブジェクトストレージ、分散トランザクション KV、インデックス、全文検索、および汎用 SQL クエリプランナーとエグゼキューターは、いずれも特定のデータベースワイヤプロトコルとデカップリングされています。
+OUwKBxAlueoiKbPF3-xAHw 新しいデータベースプロトコルを導入するには、対応するネットワークプロトコルと SQL 文法方言の適応を実装するだけで、検証済みのストレージ・実行カーネルをそのまま再利用できます。
+sklc-bwBI8qHvVuzzgSy6w 統一されたマルチテナント分離とキー空間の分離：
+sRhKGg5ftQi3zLRS3pvWug ネットワークリスニング、組織分離、権限検証、リアルタイム使用量メータリングは、設計当初からエンジンタイプごとに抽象化されており、異なるプロトコルは独立したキー空間プレフィックスでデータを格納し、互いに干渉しません。
+tTMMW927ldITkM3nao4Bag 今後、複数のデータベースプロトコルを有効にしても、同一のストレージクラスタと運用体系のメンテナンスだけで済みます。データベースごとに個別のデプロイやバックアップは不要です。
+coOpqWldVJ7Zr_z8z898oA # サーバーレス関数ランタイム層
+NIAC5VbczytVs_nHPIv1gg Cloudflare のオープンソースエンジン [workerd](https://github.com/cloudflare/workerd) をサーバーレス関数ランタイムとして統合し、JavaScript および WebAssembly コードの直接実行に対応しています。これにより、エージェントや開発者がビジネスロジックをデータのそばに直接デプロイできます。
+8UHBOszDOnWaMa1hDFhrhw 同一プロセス内からのデータベース・オブジェクトストレージ・メールへの直結：
+Uq6slvZUTrjn-7x75Z7SwA 関数は AnyDB の同一サービス基盤内で実行され、組み込みバインディングを通じて、所属組織のデータベース（読み取り専用または読み書き）、オブジェクトストレージバケット、メール送信機能を直接アクセスできます。
+6DVNz4HRGYDVmFN9rF_f5w ビジネスコードは外部接続文字列やサードパーティ API キーの組立が不要になり、外部ネットワークゲートウェイ経由の追加レイテンシも解消されます。
+rblH19hKOTgSRxp75__6Kg また、暗号鍵の管理、標準 `fetch` リクエスト、アウトバウンドネットワークポリシー制御も提供されています。
+lsdC4fPKM65K8UZDvwNhLQ アトミックパブリッシュとトランザクションイベントトリガー：
+vY1j76ilUOETLNTlKzhROg コードパッケージはバージョンマニフェストによるアトミックなパブリッシュと切替が行われ、デプロイ時に関連するスケジュールタスク設定が自動的に同期されます。
+Q7_5Ca3zO_zPDYy263OHdA データベーストランザクションのアウトボックスに基づくイベントトリガ機構を内蔵しています。業務処理がデータベースに書き込むと同時に、同一トランザクション内でトリガーイベントを登録することで、データコミットと関数トリガーの厳密な一致を確保します。配信失敗時は指数バックオフで自動リトライします。
+P6MaNO_Sri0xDkIOfY0KwQ マルチテナント分離とリソースガードレール：
+XZnOsY_qGZw2Z00pjQTr_A V8 の隔離サンドボックスで実行し、コアごとに並行インスタンス数を制御。単一インスタンスのメモリ（デフォルト 64 MB）と 1 回の実行タイムアウト（デフォルト 30 秒）に上限を設け、異常スクリプトによるノードの障害を防止します。
+_kiBEDUzMrxNYEQmHB5iGw # 定期タスク層
+Or5zzzyHpg53r-6nLEkhYg 分散キーバリュー基盤の上に構築された統一スケジューラ層。1 つのエンジンでデータベースの定期タスクとサーバーレス関数の定時起動を同時にカバーするため、外部スケジューラシステムの個別デプロイは不要です。
+Bb7IVZ7Ztl2PG9NywBGb3g `pg_cron` およびサービス横断スケジューリングに対応：
+DOYfWQO7BxdQk7WT04QMJg データベース内で `pg_cron` 1.6 にネイティブ対応。標準 SQL で定期タスクや単発タスクを管理でき、実行履歴の照会も可能です。
+7d6QE2rPnOFKOE5HsbM11A 同じスケジューラエンジンで、スケジュールに基づいてサーバーレス関数やイベントストリームを直接トリガーできます。定期データクリーンアップ、定時レポート集計、エージェントの定時起動に適しています。
+ZpzjiEjYaE2LEAH5O-4wig 分散型重複実行防止と故障セルフヒーリング：
+eaKH6ybFMiKatvM9E0mc7Q スケジューラ状態は分散キーバリューのシャードに永続化され、シャードエポックフェンスとタスクリース（デフォルト 30 秒）を組み合わせて実行を引き受けます。
+ngCf6lkKXDHIeKMpra6P0g 期限を迎えた各タスクは同一時点で正当なプライマリノードによって 1 回のみ引き受けます。実行ノードが途中でダウンした場合、リースの有効期限超過後に他のノードが自動的に引き継ぐため、実行漏れも重複実行も発生しません。
+PDcOhLZxRmF58f8oFcQoDA イベント駆動型のウェイクアップと並行制御：
+hces5C-T8v7dJbWgWstRYQ スケジューラループは最も早い期限到来時刻に合わせて精密にスリープ・ウェイクアップし、新タスクの書き込みやシャード切り替え時に即座に応答することで、高頻度の空ポーリングによる CPU 消費を回避します。同時に単一マシンの最大並行数を制限し、集中トリガーによる下流障害を防ぎます。
+7kNFnXx5WRxC0Cq5Qs0-wA # メール、証明書、ドメインネーム解決
+oXA5ilucHI3TC6qeLVKwpw 「ワンコマンドで完全なサイトを公開する」シナリオ向けに、必要に応じて有効化するだけで、サイトバックエンドで一般的に利用されるネットワーク・通信インフラを補完します。同一のストレージとマルチテナント権限体系を共有します：
+wETU9tbUMAmTuC4wSGCYuw メールサービス：必要に応じて受信（インバウンド）と送信（アウトバウンド）機能を有効化でき、サーバーレス関数と連携してメールを処理することも可能です。
+j_-e4wSF8yzQRZmdE4b6cQ 証明書の自動申請：ドメイン TLS 証明書を集中して検証・保存・発行し、複数ドメインの HTTPS 運用を簡素化します。
+EkkngG7fmUR3WuEC1jHiTA 権威 DNS：UDP/TCP 対応の権威 DNS サービスを内蔵し、データベースとオブジェクトストレージと組み合わせてワンストップでサイトホスティングを完結します。
+njnme5Yq-BMBYbQkQsTiSQ # マルチテナントガバナンス層
+bLPkQ_IxVhgOfAj1ypD_0w 統一されたマルチテナントメカニズムが全プロトコルを貫き、多数の組織が同一クラスタを安全に共有できます。
+3BNe7odHP0lFR52VedQ2Dw 軽量隔離：
+7X8OgBWeEPACWGMTcH8Vjg 組織とデータベースごとにデータ空間と権限を隔離し、アイドル状態の組織は常駐スレッドやメモリをほとんど消費しません。
+s6AuiXZYsfTWQ5MYy3VJVQ タイムアウトとクォータ：
+4b-oGTUjXFqQDYBCx-E_Jg 組織・データベース・ロール・セッションの 4 段階でタイムアウト制限をサポートし、PostgreSQL と S3 のリソースクォータを統一的に制御します。
+xxpxA0Z1ZBZ7tGaZad63VQ リアルタイム計測：
+XhXYD5cpaq7W4tNTgWTakQ 組織ごとに計算・読み書き・ストレージ使用量を継続的に集計し、課金やコスト配分に直接連携できます。
+yTm8VnkOY9VAolxuTAtwQQ # 各層の統合方法
+1mXIBrr21ssczzt3qkEwMg レイヤリングは複数のマイクロサービス間を往復転送することを意味しません。AnyDB は 2 つのメカニズムで全機能を 1 つの統合体としてまとめます。
+IdnbyM9BiSt7yt-gScdCnA 同一プロセス内直接呼び出しとノード横断の透過的切替：
+fiPcxcE1DnEHqTDbGPUpyg 単一マシンでデプロイした場合、各層は同一プロセス内で直接呼び出しを行うため、ネットワークのシリアライズ・デシリアライズによるオーバーヘッドは発生しません。
+4ZZ8t6l-ksE9OKdpfjFkIw 複数マシンに分割した場合、同一インターフェースが自動的にノード間 QUIC ネットワーク呼び出しに切替されます（社内ネットワークではデフォルトで暗号化なし + CRC32C チェックサムでオーバーヘッドを削減、パブリックネットワークをまたぐ場合は双方向 TLS 暗号化認証を有効化）。上位レイヤーのロジックは変更されません。
+FsWl7T5EHMTE0LiNFMMm5g 必要に応じたモジュール裁断とディレクトリベースのロール編成：
+gNaK1CZhV7SO2xXEW11ORQ サーバー側はコンパイル時に必要に応じてモジュールを裁断でき、実行時には設定ディレクトリに該当の `.nt` ファイルを配置するだけで、そのマシンのロールを決定できます。
+ZqtCuAlK-Utn_-3wJwKkXA 同一イメージで、オールインワンの単一ノードを起動することも、純ストレージノード・コンセンサス証人ノード・バックグラウンドマージノード・ステートレスプロトコルゲートウェイに分割することも可能です。
+NSyzpLMs7Ih4qy57wzIgTg # アーキテクチャの優位性
+9HAr07FFgIDCdO25DT2ALA # 高密度マイクロ DB と極めて低いアイドルオーバーヘッド
+lvez2dqBvi77n0pETOKGnw シングルコアの極めて低いアイドルノイズ：
+Eq9J75AKGXQiAlS7ZZTrkQ 基盤は自社開発のコアあたり単一スレッド実行時環境 [hio](https://atomgit.com/anydb/hio) を採用。シングルコアの常駐メモリは 64 KB 未満、コア内ロックフリーなスケジューリングを実現します。
+maQ6SrenftGTOPvlfqlApg 11 台のクロスプラットフォーム実機・103 項目のベンチマーク比較において、主要な Rust 非同期ランタイムに対して平均 ×1.4 の高速化を達成。
+IpPHjDdv6htGU_3JOuLZhA 大量のアイドル接続でもメモリをほとんど消費しない：
+X0LRxxCn1vVbmkrOvHTaiA Linux での実測では、20,000 件のアイドル TCP 接続が占めるヒープメモリはわずか 311.2 KiB であり、接続あたり 15 バイトに相当します（[hio_bench_mem](https://atomgit.com/anydb/hio/tree/main/bench/mem) 参照）。
+3Um6iMip8rRh0QYbBvvzGQ 長時間アイドル状態のセッションは自動的に脱水スリープし、空き物理メモリを OS に返却します。
+0QTVKF9cOYWeNdztKuYPeA アイドルマイクロ DB は常駐プロセスゼロ：
+uqn2G5hKYlK66qjm_ccbpw 組織とデータベースは統一キー空間内で軽量に隔離され、アイドル状態の DB に独立プロセスや固定メモリプールを割り当てないため、単一マシンで多数のスリープ中 DB を処理できます。
+VtELTQ8qEuKopDX6kW4v8A # ストレージコストの大幅削減
+c9Zm3zbCrAUbhg-R-RiFIA エラー訂正符号と透過的圧縮の重ね合わせ：
+EfjogePkYJ_h5v-02Cy8NA エラー訂正符号だけで従来の 3 レプリカ方式より 50%～58% 以上のディスク容量を節約し、さらに `mzstd` と LZ4 の階層透過圧縮を重ねることで、構造化データとテキストデータの実際のディスク使用量は、従来の非圧縮 3 レプリカの 1/4～1/8 にまで削減可能。
+fTuACKuJ1OFJ4bRtFmKrMQ 外部オブジェクトストレージの請求を不要に：
+fOxEBtKEHigoyoKoAL3MNQ データを直接自社ハードディスクに保存することで、外部クラウドオブジェクトストレージのリクエスト料とアウトバウンド通信料を省けます。
+tsKFImhZ3pc76TWdpZUxiA # 単一 DB の上限を突破し、スムーズな水平スケーリング
+zrIDrhl153tonklyblTk7w 極めて軽量な開始、トラフィック急増時も DB 移行不要：
+Gl_sv_K4lMNpM4YvUv3zPw 10 GB と単一書き込みポイントに制約される単一 DB 方式とは異なり、AnyDB の基盤は本来分散シャードストレージに基づいています。
+RYunxFALF2E-ewCzuCe2Kw 気軽に作成したマイクロ DB はトラフィック急増時に自動的にシャード・ノードを横断して拡張され、停止中での分割やエンジン横断のマイグレーションは不要です。
+7f7niPRlcVwobcC5fQZ8Ag バックグラウンドマージとオンラインクエリの分離：
+1knUWxMmLqFdh0VOACzW_w ディスク負荷の高いデータマージと回収を独立した低コストマシンに分離して実行できるため、高並行でもクエリのレイテンシを安定させます。
+31cW9T8WejEOTf5KtHUq1A # 1 つの基盤でフルスタックをカバーし、運用コストを削減
+XMKGw-AmVCn1TP1m6KdL7w 複数外部サービスの組み合わせを卒業：
+bX5bGsv2KSYaWCP52hk8Mg 1 つのイメージで、データベース（ベクトル検索・全文検索含む）、S3 オブジェクトストレージ、および必要に応じて有効化するドメインネーム解決、証明書自動申請、メール、定期タスク、サーバーレス関数ランタイムを統一的に提供。
+0UIkWw8G_WOApmJ9N1eXpQ 十数個の外部クラウドサービス間で繰り返し認証情報を設定する必要がなくなり、単一組織を軸に権限付与・上限設定・ワンクリック回収を統一できます。
+goEfXbJqaE_p5qOhV5_PUw ネイティブ保護と従量計測：
+135lvfJc5dEd3f64XJi9Iw 4 段階タイムアウト制御・リソースクォータ・リアルタイム使用量計測が全プロトコルをカバー。暴走タスクを遮断できるだけでなく、実際のコストに基づく課金にも直接対応します。
+xoJjPklBW0zXVN0VoALYYg # シングルマシン開発チュートリアル
+FvpJEMzH1V6w9ZwcLOt8Lw 公式イメージは [Docker Hub](https://hub.docker.com/r/anydb/anydb)（`anydb/anydb`）で公開されており、Linux AMD64 と ARM64 の両アーキテクチャに対応。非特権 `distroless` をベースにビルドされています。
+Qs9SMcX_e3UAEb19qG6e1A イメージにはサーバー `anydbd`、クライアント `anydb`、デフォルト単一ノード設定が同梱されており、起動と同時にオブジェクトストレージ・PostgreSQL・S3 ゲートウェイ・管理監視インターフェースが有効化されます。
+hUreR0BZ1UtjhbvKBlKRJw # ワンコマンドで起動
+2p8-wQIxZdmRO6VfK60DTw イメージをプルして永続ボリューム付きの単一ノードインスタンスを起動します。パスワードをそのままご自身のものに置き換えてください：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+NaUGvykbXszuUhdm8RqUnA デフォルトで公開されるローカルポートは次のとおりです：
+q9_Mxg63V48JFYlVim5pIA `127.0.0.1:5432`：PostgreSQL プロトコルエントリ。デフォルトのユーザー名と DB 名はいずれも `anydb`。
+siNmxqxLYwm2cMiUeve4NQ `127.0.0.1:9000`：S3 オブジェクトストレージエントリ。デフォルトで SigV4 署名検証が有効。
+BCAqL0QZFgMqJXJrQyrj6Q `127.0.0.1:9187`：運用管理エントリ。`/livez`（ライブチェック）・`/healthz`（レディネスチェック）・`/metrics`（監視メトリクス）を提供。
+_gaQR3eCqSE0FF2nZvyLEA データをホストマシンのディレクトリに直接マウントしたい場合は、非特権コンテナ（デフォルト UID `65532`）の書き込み権限不足を避けるため、現在のユーザーと一致する `--user` を指定することを推奨します：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+hU4nfXz4lfLppuTOppWSjg mkdir -p ./anydb-data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+uohtDNIyByrG8RvyeLoORg -v "$PWD/anydb-data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+U7bXfQnqnTSopSTmJ9veMg # ノードのヘルスチェック
+DU6dNAx8Peqe0gov1X9vPg ノードの準備状態を確認し、メトリクス出力を表示する：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+2IBRdff5kjQkPdKST-SIIA curl -i http://127.0.0.1:9187/healthz
+NMy7JCr4qmPgg6jSSLkU6g curl -s http://127.0.0.1:9187/metrics | head -n 20
+j9puHgaNvpb1sY_XsgqlVw ```
+P0sH5M9THYRRnGzD6cf6KQ イメージに同梱の診断コマンドを直接実行して PostgreSQL プロトコルスタックを検証することもできる：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+lR8-mZ9wfdOtfWDT5A6SSQ docker exec anydb /usr/local/bin/anydb --host 127.0.0.1 --port 5432 doctor --engine pg
+j9puHgaNvpb1sY_XsgqlVw ```
+svQOtBnRrrXudiopj6PsOA # データベースに接続し永続化を検証する
+H2r7IySnAPDS26cnasgjww イメージにはクライアント `anydb` が同梱されており、ホストに `psql` がインストールされていなくても直接テーブル作成やクエリが実行できる：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+E2IHHJVcYl2ycAmde41GRQ docker exec -it -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+yiNAonAqiXk0u2lZGCZ_SQ shell -c "CREATE TABLE note (id int PRIMARY KEY, body text); INSERT INTO note VALUES (1, 'hello anydb'); SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+G4GUwBQ_jkNLUqbimv6CuA 本机に `psql` や任意の言語の PostgreSQL ドライバがインストールされている場合は、標準的な方法で直接接続する：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jsMIOthdAhLrpWqu8xrkYg PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+j9puHgaNvpb1sY_XsgqlVw ```
+c4JB4nUhZCKgIK6sxvE7Rg コンテナを再起動し、データが下層オブジェクトセグメントストレージに永続化されたことを確認する：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+efzEUesuQ19csnKzLOQmsw docker restart anydb
+lXXSupDcWFOe-1MhBXZdkw PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+n6Yka6RTxWOGb2ZEXv-C0A # 多組織管理と S3 ゲートウェイを試す
+QdzWiBacQIJKo74QgULnFw 内蔵クライアントで組織を作成し、組織リストを確認する：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+kvVtDDcgaFere0C072XD5Q org create acme --if-not-exists
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+3S8GTVlbBsWIWnXzJogeGw org list
+j9puHgaNvpb1sY_XsgqlVw ```
+EUJgavspV_zPmr0nFQASIg 同一ノードの S3 ゲートウェイポートを検証する。匿名でルートパスにアクセスすると S3 仕様に従い `403 AccessDenied` が返され、認証チェーンが有効化されていることが確認できる：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+qPWZkOAnlvVqEogosZp4Ag curl -i http://127.0.0.1:9000/
+j9puHgaNvpb1sY_XsgqlVw ```
+RwuKnQll91_c0tdYZSckvQ 組織にアクセスキーを発行した後、S3 互換の SDK やコマンドラインツールのエンドポイントを `http://127.0.0.1:9000` に設定すれば、同一インスタンス内でオブジェクトの読み書きが可能になる。
+3y1CS4jl679iGRUbYwlv6A # Compose を使用してローカル開発環境を編成する
+A3Rofs8FAxVstb26U3iiaQ ローカルでの長期開発には `compose.yaml` でパスワード、データボリューム、ヘルスチェックを管理することを推奨する：
+VwjH1P1a_gdCBlNSRMOrPg ```yaml
+-dEJppiYPLC_Kw0a8SEEQw services:
+Rtv66dqWPi4c1VAy0RvCfA anydb:
+ekfHb3hr6Sh-c2tMcnXkEg image: anydb/anydb:latest
+bEZNOL77vS-5UaN-v4fuvA restart: unless-stopped
+oiYFAKCZjBj_VNpx_zLbuA environment:
+DsqJ9yFpW_gbQtDbMYhoPQ ANYDB_POSTGRESQL_PASSWORD: change-me-now
+VpzJIprm4D7EcUX2lYsZIQ ports:
+hzwB70TWy961C03w-qZvWQ volumes:
+bu9sByKy7Sn20LIFFY-0nw - anydb_data:/var/lib/anydb
+sjpIVA7jFVTiqPD267i5wQ healthcheck:
+tHI9wR62MOojVF3fhBCJrQ test: ["CMD", "/usr/local/bin/anydb", "--host", "127.0.0.1", "--port", "5432", "doctor", "--engine", "pg"]
+ThGUGsSiWHgsrZXXnK0lKA interval: 3s
+U8VY8OVA2NBePwnmwj1OFQ timeout: 5s
+QdhCOZGadYyxaxBcMoPV6A retries: 40
+hzwB70TWy961C03w-qZvWQ volumes:
+VxTifaelnRUS3wJ3eIpTRw anydb_data:
+j9puHgaNvpb1sY_XsgqlVw ```
+sukvkDW82w3W7dExeWAUYQ 起動してヘルスチェックがパスするまで待機する：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+eM1af6Z0DSkY60O165gRTA docker compose up -d --wait
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+j9puHgaNvpb1sY_XsgqlVw ```
+V2QYr7isEUToMf2UpqKSiQ パススレスの Web コンソール（pgAdmin 4、DbGate 等）やネイティブ PostgreSQL 対比環境を備えたワンクリックオーケストレーションが必要な場合は、独立した[コンテナデプロイリポジトリ](https://github.com/anydb-run/docker)（国内ミラー：[AtomGit](https://atomgit.com/anydb/docker)）を直接使用できる：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+eBNZm34y6hPuAsHyNyh4Xg ./up.js anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+ZZXFbjlXZPvauuZubjiZDQ # クラスタデプロイガイド
+7VKkF73k-uHdJB1cAe9VVw シングルノードからクラスタへの移行にあたり、イメージの差し替えや外部コーディネーションコンポーネントの導入は不要である。
+TCAw6uLekW_JyXuhalAqRw 各ホストに [NestedText](https://nestedtext.org/) 設定ディレクトリを一つ用意して `/etc/anydb` にマウントするだけで、3 ノード高可用性クラスタを起動でき、さらにストレージとコンピューティング分離アーキテクチャにすることもできる。
+qk-L0d_v47y1dPGymYoYzA # ポートとネットワークの設計
+k7j0pgKk9AmQqf5zPW7n9A 対外ポート（`5432`、`9000`、`9187`）のほかに、ノード間 QUIC 通信は `peer_listen` を起点とする連続 3 つの UDP ポートを使用する（デフォルトは `9200`〜`9202`）。
+7QEKtATgDmR6cBT1PkfvLA デプロイ前に、クラスタ内網ファイアウォールでこの UDP ポート群を許可すること。
+0OxkbqrCHNbjYpewybEQYw # シナリオ 1：3 ノード対称型高可用性クラスタ
+15VXgn6Yu_wYb4-WiZkWuA 内網ホスト 3 台がそれぞれ `10.0.0.1`（ノード 1）、`10.0.0.2`（ノード 2）、`10.0.0.3`（ノード 3）であると仮定する。これらで 3 副本ウィットネスコンセンサスと `2+1` 誤り訂正符号オブジェクトプールを構成し、単一ノード停止時にデータ喪失なくサービスを継続できる。
+tbPE3czTaMW9o9Z3-AdLpw ノード 1 で設定ディレクトリ `./conf` を作成し、以下の 4 ファイルを記述する：
+tuhVCq7BX_eDSfTS2JcYtg `./conf/node.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+P9_CSEkaX_GMX94mFTrV6w node_id: 1
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3aG2LtRPyiU8iNdYw7_tVw data_dir: /var/lib/anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+RbNDKC7ug8ys1r5VzSY__w peer_listen: 10.0.0.1:9200
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+fhZUf49rF0mkoEiSiuSU1A shard_count: 16
+6JO3dhEc1UvMp4m0RsGAhg consensus_peer_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+2vmzmat7cOs8YclLo8346A `./conf/obj.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+-cZrsB8pSC24DqiJcWGrPw pool_li:
+PwqJFXVJ_JHDQmpvtmnvcQ - name: default
+urM_CnifsgeuqH0QjaJtIQ ec: 2+1
+2IRZzcgbxNOmozpn9Keudg stripe_byte: 65536
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+eBSIKGjZ-SXttsWv4YwzlQ `./conf/pg.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+j9puHgaNvpb1sY_XsgqlVw ```
+bc1bYWeDXS5tzd6vPH0L1Q `./conf/s3.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+qrAq45YFc_uCh5fuqrbFiA listen: 0.0.0.0:9000
+j9puHgaNvpb1sY_XsgqlVw ```
+JL7TX45IrJHSeoY4ATJpTw ノード 2 とノード 3 では同じディレクトリを使用し、`node.nt` 内の `node_id` と `peer_listen` をそれぞれ `2` / `10.0.0.2:9200`、`3` / `10.0.0.3:9200` に変更する。
+c0E54d3B7puTjCMfkz5Wbw 3 台のホストそれぞれでローカル設定ディレクトリとデータディレクトリをマウントし、ホストネットワークモードでコンテナを起動する：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jHy1Txh09EEhRsy1BoGKLw mkdir -p ./data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+eRvRfj985M3rIGIPS0mC2w --restart unless-stopped \
+mK5n1mhspUKeObAiqHhWYw --network host \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+ZbB7mI9MKn47V-C2TrvTxQ -e ANYDB_POSTGRESQL_PASSWORD=your-cluster-password \
+J5nH8HuVhO7TwAnBEWtKxg -e ANYDB_ADMIN_TOKEN=your-admin-token \
+1wxN40Wr8PSTngud5XZUSA -v "$PWD/conf:/etc/anydb:ro" \
+ZIS_iFhYH52o4gG_pbdQfg -v "$PWD/data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+EXbh8PnTt2GvBUDrP9C8iA 3 ノードがすべて起動したら、ノードの準備状態とウィットネスコンセンサスメンバーを検証する：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+T2jY0iK2O6cyGRA1Ap3W4A curl -i http://10.0.0.1:9187/healthz
+I1uhdkO3tzunGPsVNmfx8w curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/witness/status
+ML5RafTj0ZBCmOm6dux26g curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/cluster/members
+j9puHgaNvpb1sY_XsgqlVw ```
+2tDMhqyUHeO4lq-A-WPXYg この時点で任意のノードの `5432` または `9000` ポートにデータを書き込むと、シャードルーティングとオブジェクト層を介してノード間永続化が自動的に実行される。業務側はフロントエンドに通常の 4 層ロードバランサを接続するだけで、統一的な対外エントリポイントを提供できる。
+g2ZY_XsNV7Q1WbQphzsgKw # シナリオ 2：役割別分割によるストレージ・コンピューティング分離クラスタ
+2QV-ajMswJoEU2QHYT5SoQ 業務スループットがさらに増加する場合は、ステートフルストレージとステートレス計算エントリポイントを分離デプロイし、各レイヤーを独立にスケールできる。
+xCwmCa5ysatKv-HXqNPp5A 独立ステートレスプロトコルゲートウェイ（例：ノード 4 `10.0.0.4`）：
+j55H8sGfk5S8s6oSw4UqBQ `node.nt` でローカルストレージとコンセンサスを無効化し、バックエンドクラスタを指すルーティングリストのみを残す。設定ディレクトリには `pg.nt` または `s3.nt` のみを配置する。
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+gej3jNolXl_Jqrw3boIrrg node_id: 4
+O35D4EE_VsR2Q7OhI2zWug worker_core_cnt: 8
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+gdlEJNa3eLvXo7F-XL7v7A peer_listen: 10.0.0.4:9200
+pxjVlW0uhZq_MbGQvyoPww kv_enabled: false
+herZdfVuSMaGSDiD_5Mnuw consensus_enabled: false
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+T9JpRppaZ9YW0Pk0JXcJXQ seed_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+X3xpU8b6YaQwSP1MdvLliw 独立アシンクコンパクションノード：
+DnZ2INk1YXYXKcDDNEoruA ローコストマシンで `compact.nt` を設定し、`anydbd --roles compact` または独立デーモン `anydb-compactd` を実行する。
+-oopTfKh8NnRgKkGt8859A LSM マージとガベージコレクションをオンラインクエリノードから分離する。
+FUz6GATRZ3FlZjabI_2fPA マシンルーム間相互 TLS 強化：
+MHB5JZPjyDnjTctzPZ9nTw ノードがパブリックネットワークを跨いで通信する場合は、`node.nt` の `tls` セクションで `peer_ca_cert`、`peer_cert`、`peer_key` を完全に設定し、ノード間 QUIC の相互認証と暗号化を有効にする必要がある。
+mvbWvUw3M75RDbhrtNofEg Linux 裸 NVMe 直接書き込み：
+vigi9TMTRjXjzK0v2UyfLQ 本番ストレージノードでは `obj.nt` の `nvme_li` に裸ブロックデバイスパスを宣言できる。
+QTn9w3-Rd-v-sifHHG49Ow 初期化されていない裸ディスクを初めて初期化する際は、`--roles obj --init-raw-cluster <32桁16進数クラスタ識別子> --init-raw-device <メジャーデバイス番号:マイナーデバイス番号:バイト数>` でデバイスアイデンティティを明示的に承認し、システムディスクへの誤書き込みを防ぐこと。
+l_Fd1nLb_mk8ZMXbEt2uxg # 設定項目クイックリファレンス
+k6LCWTPP3MzcOKG-a4kWcA `node.nt` のよく使われるフィールドの説明：
+_4ztn2jUKQcne1o1NhVCYA `node_id`：クラスタ内で一意のノード番号。
+MSI1AFOOpVR5YgW19WiDhA `worker_core_cnt`：ワーカークロック数。システムは各ワーカークロックに独立したイベントループを割り当て、加えてインフラ用コアを確保してバックグラウンドリカバリと変更ストリームを処理する。
+VDz876QZGCtPm6BtYS_Guw `pin_cpu_li`：オプションの CPU コアバインドリスト（例 `1,2,3,4`）。本番環境でのコア間分離に使用する。
+u1QtASpmuthkuziVuxqokQ `keyspace_prefix`：各エンジンで共有するキースペース論理プレフィックス。
+duq3eTkyH9wcNp4hGohRbQ `data_dir`：ローカルオブジェクトセグメントとディレクトリメタデータのディスク書き込みパス。
+-Ifdp3z4H14S7PK4cqpI1A `admin_listen`：ヘルスチェック、モニタリングメトリクス、管理インターフェースのリスンアドレス。
+qP40opCLI1cvC3yEn70oYQ `peer_listen`：ノード間 QUIC 内部チャネルのリスンアドレス。
+-SVyNUwNLh6QVzaEwF4B_Q `consensus`：クラスタ識別子 `cluster_id`、コンセンサスメンバー `consensus_peer_li`、シードアドレス `seed_li`、ウィットネスリスト `witness_li`、初期シャード数 `shard_count`。
+KA3vF5cM4oK99Vvbodcp5Q `tls`：クライアントとノード間のトランスポートセキュリティ設定。`mode`（`disabled`、`allow`、`require`）、`cert`、`key`、およびノード間相互認証の `peer_ca_cert`、`peer_cert`、`peer_key` を含む。
+D7DHw05YD-cQANitBMhIUg オプションのロールファイル：同じディレクトリ内で必要に応じて `obj.nt`、`pg.nt`、`s3.nt`、`compact.nt`、`cron.nt`、`worker.nt`、`dns.nt`、`mail.nt` を追加・削除できる。
+NFo5S4KP58yWp4-yBVrgdw # ソースコードからビルド
+4eJjWfmYl52oOVcrM-jugg ロール別にバイナリサイズを削減したい場合やカーネル開発に関わる場合は、メインリポジトリのルートディレクトリで初期化してコンパイルできる：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+Uu622q83wAsfj2havvix-w ロール組み合わせごとの独立ビルド例：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # ストレージ基盤（オブジェクト、キーバリュー、コンセンサス、コンパクション）のみビルド
+mWsUYOlftdPT5Bx0GO-VQQ cargo build --manifest-path app/Cargo.toml --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # PostgreSQL と S3 ゲートウェイのみビルド
+qV45jZP8YCtuMXI5QE55yw cargo build --manifest-path app/Cargo.toml --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+cI5xPO3CfZIrZx1Knb_WWA 単一リポジトリワークスペースの検証、モジュール単位のテスト実行、およびオフラインビルドの説明は、[単一リポジトリのビルドとテスト](https://atomgit.com/anydb/anydb/blob/main/BUILD.md)を参照。
+OuctlOVSMa_6mbQfUBCIQw # 関連リポジトリと関連資料
+imIK1z8X2k4Cx3JuLCp7Rg [Docker Hub 公式イメージ](https://hub.docker.com/r/anydb/anydb)：Linux AMD64 と ARM64 の 2 アーキテクチャ対応事前ビルド済みイメージ。
+KFGnndlDl_9pY1qw037jgQ [コンテナオーケストレーションとワンクリック開発環境](https://github.com/anydb-run/docker)：単一マシンおよびデュアルデータベースの開発用オーケストレーション、ネイティブ PostgreSQL 比較環境、Web コンソール。
+pSXzT2j04eUeZ3vIUuFv6g [互換性テストスイート](https://atomgit.com/anydb/compat)：実際のドライバとオープンソースアプリケーションを対象としたエンドツーエンドの互換性検証。
+v8-FM91es_uqaD-G7kn2IA [パフォーマンス評価ワークスペース](https://atomgit.com/anydb/bench)：YCSB、TPC-H、およびオブジェクトストレージの混合ワークロード ベンチマークテスト。
+@README.md/bg/zG72uCFjXSj9frKBGoXq-A
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Кликнете, за да опитате разпределената база данни AnyDB" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ В епохата на изкуствения интелект основните потребители на базите данни се променят – от хора към агенти.
+taQ3AzsnCiWmJCocXqV06A Един разговор, една задача, едно генерирано приложение – базите данни се създават навсякъде и по всяко време, като непрекъснато нарастват.
+oH_OkWKbmp208v1FLTscyg Тази нова парадигма на безкрайните бази данни директно превишава традиционната архитектура:
+QDI5rwsoQAzYS5g-jjWK9w Неиздържимо количество микро-базы:
+M-JG9I6JrGHdo8WYKZ1M8w Традиционните бази данни разпределят процеси, споделена памет и пулове от връзки на инстанция – дори на празен ход консумират значителна памет.
+AvKkP3da4Gqk_y7GC-_aAQ Лицата на безкрайните микро-базы, създавани по всяко време и дълго в сън, нито хардуерът, нито разходите не излизат.
+dDkOdUjsMqrGEw2e4mrIoQ Висока сложност на експлоатацията:
+X6IUlHQJSWEu4rCeXN4enQ С непрекъснато падащите разходи за разработка „направи уебсайт с една фраза" става норма.
+gZ8OqJ22WKhwBsORdvnB7g Настройването на среди и конфигурирането на ключове за агентите става нов разход за експлоатация.
+8mbt42ooWxWM0z-s6SjzNg Бази данни, обектно съхранение, домейни, сертификати, имейли и планирани задачи – и т.н.
+mgwEB-i60zHz1XmO0oj_xQ Няколко независими услуги, висока цена за поддръжка.
+lktzlZhkp5MIJ0crXP4Bkg Ограничена мащабируемост:
+KoarZrpNzRkf_LWd0dk1Aw Решения като [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/), построени върху SQLite и обектно съхранение, са леки за старт, но лимитът на капацитет на база данни е само 10 GB, а записите са ограничени до единичен последователен нод.
+c6IAxCc9hTJYJWKePVXa4g Щом случайно създадено приложение види експлозия на трафика и данните, бързо ще удраспи в архитектурния таван на капацитет и пропусковата способност.
+LceGlNBX52xYouGo46s79w Нова епоха изисква нова архитектура.
+-PYfCCNlO4fGiDsggz30JQ AnyDB е създаден точно за това, изграден от нулата върху Rust.
+qU3Y1yUnbjqCMcstGKHl-w # Техническа архитектура
+t-SswxowhIRmVl3SNG-A5g AnyDB = Обектно съхранение + База данни + Безсървърно изпълнение на функции + Планирани задачи + Имейл сървър + Автоматично получаване на сертификати + DNS разрешаване + …
+NapekvnFKKh8HVpvRL_8AA # Етаж за обектно съхранение
+BQcohqlZ4F_3MYJKqxD0xw Етажът за обектно съхранение е перзистентната основа на цялата система – използва peer-to-peer дизайн, който не зависи от външни услуги за постигане на консенсус, съхранява данни чрез корекционни кодове и прозрачна компресия по нива, и поддържа горещо разширяване без спиране.
+mgzaXTeaa94zMVVQTX5iaQ # Съвместимост с протокол S3
+bNO15y8cvnUe3UcxJLZxBg Стандартният интерфейс е готов за употреба веднага:
+VkaFw5Mai8M8X0wk4wLxCQ Нативно съвместим с протокол S3, поддържа автентикация чрез подписване, качване на части, версиониране, сървърно шифроване, достъпни политики, CORS конфигурация и автоматично изтичане на жизнения цикъл.
+rll4t5BdTN1-sPPZtcg84w Съществуващи S3 клиенти и инструменти в различни езици могат да се включат директно без изменения.
+5QwbnsGDQGMPaJBs67Lcxw Интегрирана оптимизация за големи и малки обекти:
+8oC4o6wFRyxY5qdnfTSzIw Малките обекти се опаковат и обединяват автоматично преди запис, избягвайки претоварване на индекса от масови малки файлове; големите обекти използват потоково четене/записване, без цял файл да се кешира в памет.
+p4Du2h3Pow7Ipro2Wsmdqg Метаданните за бъкове и обекти се реизползват от разпределения ключ-стойност етаж, а фактическите данъчни блокове отиват директно в етаж за обектно съхранение.
+JdXZ8P9WBlqlXPDRLiT67A # Съхранение с корекционни кодове
+hv8_2SUbjAqtOtts__tkfA Гъвкава конфигурация според мащаба на кластера:
+Y_PysrbG5B2P4I60otKjsg Корекционният код разбива данните на `K` данъчни блока и изчислява `M` блокове за проверка – общо `K+M` парчета, разпределени на различни възли или дискове.
+bmnVWNDMkSODPLXzaa3T0w Независимо дали повреденият блок е данъчен или за проверка, стига едновременно повредените да не надхвърлят `M`, оригиналните данни могат да се възстановят напълно от произволни `K` парчета.
+E2mH3ofRNywCF0a-PSoQgw Например `2+1` – общо 3 парчета, при повреда на 1, останалите 2 са достатъчни за възстановяване; `4+2` – общо 6 парчета, едновременна повреда на 2 също позволява пълно възстановяване.
+8o1dwC5I9vWpmHKHlBV_iQ По подразбиране за самостоятелна машина е директен запис (`1+0`), без допълнителен реверданс.
+gYfBsDHJGprgGiGFhvaciw Колкото повече възли в кластера, толкова повече данни се разпределят на блоковете за проверка – по-ниската цена на единица ефективни съхранение.
+YtreAY3i3AzRp74a-r_9Jg Малък кластер от 3 възли може да използва `2+1` – само 1.5× място, икономия от 50% дискове спрямо три пъти репликация; 6+ диска – `4+2`, при същото 1.5× място може да попуси едновременна повреда на два диска; 10+ диска – `8+2` или `16+4`, само 1.25× място, икономия от 58%+ дискове спрямо три пъти репликация.
+JJBo1VAksbfjl7U8JmTLpg Пропускане на бавни дискове и паралелно четене:
+1k64zfP37cmZLccYt4Dk3Q Системата проследява в реално време здравето на всеки диск и автоматично пропуска бавни или повредени.
+jYD_BRgSlzCxuZESHHvKuw При четене много дискове се четат едновременно – стига да се съберат `K` парчета, данните се реставират веднага, без да се забавят от един бавен диск.
+nEWtFifv7n2iqKT2wpCAqA Фондови само-поправки и автоматично отстъпване:
+xkNndfGyzIU6t3ZDiuhBrQ В фона – редовен мониторинг и поправка на повредени или липсващи данъчни парчета.
+Vi42a2Cm_L4f81cCUZr6eg При откриване на активен онлайн трафик задачата за самопоправяне автоматично забавя скоростта си, без да отнема пропусковата способност на бизнесите.
+zmfiW8cqjZJQlVpsNOArgw # Прозрачна компресия по нива
+B6SlQlxtSk2FrZQQav6R5A Компресия според студени/горещи данни:
+Pgv9WYBLU5MdpsOqyEEB6A Низовият ниво интегрира `mzstd` (Zstandard) и LZ4, имплементирани на чисто Rust.
+wLyytZL1i9rRH6J_OA7TNw Горещите данни използват ултра-бърза компресия за минимална латентност; топлите и студените данни използват висок съотношение на компресия с `mzstd` и поддръжка на споделени речници. За обичайни данни като записи в бази данни, JSON, логове и текст – обикновено се спестяват допълнително 50% до 75% място.
+6k8Tw9xYMuB5IDRwMGLUMg Автоматично пропуска на не-компресирани данни:
+QX_zy46KiPyWQ6gFbAgS7g Автоматично разпознава JPEG, PNG, WebP, MP4, GZIP и други вече компресирани формати, както и шифрована високо-ентропийна данни. Ако не може да се компреси, пада директно като е, без да губи CPU; при минимална полза от компресия също се пази оригиналът.
+-_6YWH4w8qkSnKAId-EGTQ Комбинирано намаляване на разходите:
+qlg6jBLUKjX9wjWW5yzZIA Корекционни кодове в комбинация с прозрачна компресия – спрямо традиционна не-компресирана три-репликация, типични текстове и структурирани данни обикновено заемат четвърт до осмина от първоначалното място на дискове.
+VE6Sx9xCopMhkqeb65IAbQ # Горещо разширяване без спиране и елегантно изключване
+zK9-vgje5-pzBvCbiCl7ag Онлайн надграждане на нов пул (напр. `2+1` → `8+2`):
+Lk28FM0xB7MGviOJ4HamSw Записаните `K+M` на съществуващите съхранителни пулове са фиксирани – разширението не изисква преизчисляване на данните от стари дискове.
+mPXZtJCvpMnH3LsDSViqXQ След разширение на кластера от малък мащаб, просто се добавят нови машини с по-ефективно съотношение (напр. `8+2`) като нов пул. Системата предварително проверява дали всички нови възли са онлайн, броят на дисковете съвпада и няма адресни конфликти, след което новият пул се добавя атомно – цял процес без спиране.
+8pU2QCcSHObD2VlPfA9ANw Всеки възел непрекъснато следи промените в топологията на кластера – добавяне, премахване или промяна на адреси автоматично обновява връзките без рестарт.
+uzFub-BAFclAg5lbUfFR5Q Разпределение на новите данни по тежести:
+sZ9-9GjYfFLGTt2JTT4Yvg Всеки пул може да има независимо регулирано тегло за запис. След добавянето на нов пул се увеличава неговото тегло – новите данни автоматично отиват към по-ефективния пул, докато старите се четат от оригиналното място.
+YNDahK30f6Q5waqmx7sc7g Лимитирано изпразване и безопасно пенсиониране на стари пулове:
+wHHYzgu8vc0SbgTraRhCmA При нужда да се пенсионира стар `2+1` пул или да се премахнат стари машини, старият пул се настройва с тежест 0 и влиза в режим на изпразване.
+0e-ndYR8m-vbFWOmg9OwtA В фона старите данни се мигрират към новия пул с лимитирана скорост, с поддръжка на преустановяем трансфер и валидация на съдържанието. След превключването на индекса старите данни се изтриват; при едновременни записвания автоматично се избягва конфликт. След изпразване старият пул или машината се пенсионира безопасно.
+Ck3Q1BzHh69_wZmJvQSXVA # Протокол за консенсус и последователно маршрутиране
+dJgJGmzA3RQHfzsf2ef2TA QuePaxa свидетелски консенсус:
+YIQlEQBPPw6_O5GeflYlvQ Базиран на собствения [quepaxa_io](https://atomgit.com/anydb/alg-dist/tree/main/quepaxa_io) за управление на членовете на кластера, принадлежност на парчетата и превключване между основен/резервен, без да зависи от отделен метаданъчен кластер.
+y4FpRjO-Yb_9ea4rPLU0GA В нормален случай един мрежов RTT е достатъчен за потвърждаване на запис; при мрежови тремове или повреда на възел автоматично се превключва и конвергира, избягвайки split-brain.
+xnyaj-G5b9SqWD6h8d2-ww MementoHash последователно маршрутиране:
+TIiHGQmDojK2i6uqixlzjA Базиран на [memento_hash](https://atomgit.com/anydb/alg-dist/tree/main/memento_hash), разпределя парчетата равномерно на възли, без поддръжка на тежък пръстен от виртуални ноди.
+9fRcBIHFDIEY791JmGNpuA При добавяне или премахване на възел се мигрира само засегнатата малка част от данните, избягвайки масово пренасяне на данни при разширение.
+VtXOIOQixn6Bqlfz2QSC2Q # Локален каталог и директен запис на сурови дискове в Linux
+WsWvjE4SDbsRhU9FB51duA За разработка и леки разполагания – директно четене/записване от локален каталог, готово за употреба веднага.
+Q06KBbzwZasonSbM89kzng Продуктивният Linux кластер може директно да поеме сурови дискове, заобикаляйки файловата система и намалявайки допълнителните разходи по ресурси.
+y4FI633WC03w_F0hNf5d1w # Релационен слой за бази от данни
+W5cbF6nWW-D3Q6Sehj2Ylw Над слоя за обектно съхранение се изгражда разпределена релационна база данни, нативно съвместима с PostgreSQL, която балансира лекотата на еднокомпютърна конфигурация с възможностите за хоризонтално разширяване.
+dMaYPhxEDfQ0yd75k10XEA # Съвместимост с PostgreSQL
+E75BZyDrKyWXwRkPblkj1w Нативна съвместимост с протокола и екосистемата:
+Mgdn9iMV31S_oEgKCJCmXg Директно съвместим с кабелния протокол на PostgreSQL — свързва се безпроблемно чрез `psql` и съществуващите драйвери на езици, без да е нужно да се преразписва бизнес код.
+91tXAzhgVhYb_bKkcGa12Q Поддържа пълни транзакции, оптимизация на запитвания, онлайн промяна на схеми и логическа репликация; освен работа като независим основен сървър, може да абонира и съществуващи потоци за логическа репликация на PostgreSQL за резервно копиране, разпределяне на четене или плавно мигриране.
+a4U14HwbQgpjmJDYfi1qrg Вградени разширения, готови за употреба веднага:
+uPuly9noA4z_PgHYYn4gWw Пренаписахме на Rust следните често използвани PostgreSQL разширения, вградени директно в двигателя — без нужда от инсталиране на външни динамични библиотек; достатъчно е да се изведе `CREATE EXTENSION`, за да се активират:
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector): Съхранение на вектори и търсене по приличие — за памет на агенти и семантично търсене.
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron): Вградени планирани задачи в базата данни, изпълняващи SQL периодично чрез стандартен Cron синтаксис.
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Приблизително текстуално съвпадане и търсене по приличие, базирани на триграми.
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Често използвани функции за хеширане, криптиране/дешифриране и криптографски референти.
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Генериране на глобално уникални идентификатори UUID в различни стандартни формати.
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html): Тип низ, който игнорира главни/малки букви, често използван за имейл адреси и потребителски имена.
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html): Отстраняване на диакритични знаци от мултиезични символи за обединено търсене.
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): Изчисляване на редакционно разстояние и прилика в произношението на низове.
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html): Съхранение на леки множества ключ-стойност в отделен колон.
+FhFpD6FHkNp1K5-SiDb8fw Освен това двигателът нативно поддържа пълнотекстово търсене на китайски и многоезично, като осигурява и нативен слой за съвместимост с C разширения, чрез който могат да се зареждат външни PostgreSQL разширения по изискване.
+Xom61WouHuYEg5A9l4-TCw # Ключ-стойност двигател, построен върху обектно съхранение
+MRWnIBBPI9qAlJZ2oyJQJQ Разпределен двигател за обектно съхранение (вижте [SlateDB](https://github.com/slatedb/slatedb)):
+oI-almlhMq1fQKJ9vz4NMQ Традиционните бази данни записват таблици и индекси директно като множество локални файлове, ограничени от капацитета на един сървър и броя на файловите дескриптори.
+hB4mxtYITgowXVxCBEHYoQ AnyDB, вдъхновен от подхода на [SlateDB](https://github.com/slatedb/slatedb), изгражда разпределен LSM двигател директно върху слоя за обектно съхранение: писането първо отива в предварителен журнал за писане, а след изчистване на данните на диска се формират неменими сортирани файлове и списъци на версии, като всички се съхраняват в обектното съхранение.
+gd0jMvlPhFyZiPi4g9WrBQ В сравнение с традиционните разпределени бази данни с тройно репликиране (данните се съхраняват в три копия, всяко от които извършва собствено сливане), директното поставяне в обектното съхранение естествено наследява предимствата на корекция на грешки с код и прозрачно компресиране, като заемането на дисково пространство се намалява с повече от половината и се елиминира допълнителното писане и загубата на изчислителна мощност, причинени от сливане на множество реплики.
+yZtIsmRgm7rz5uFuT84K3A Фоново сливане на файлове със данни и рециклиране на боклук се извършва само веднъж и може да се разпредели на отделен процес `anydb-compactd`, работещ на евтино хардуерно оборудване и завършващ асинхронно, без да отнема CPU и дисков трафик от онлайн запитванията.
+azJ70yVgijX8x6d505w8ig Интеграция на обектно съхранение и двигател на базата данни, заобикаляйки разходите за отдалечени извиквания:
+aYV_x7wljJjFw4xuYd94CA Честите на пазара решения за „база данни + облачно обектно съхранение" изискват HTTPS извикване на външна S3 услуга при всяко изчистване на журнала или връщане на студени данни, като преминават през резолюция на домейн, криптирано ръкуване, подписване и верификация и маршрутиране през гейтвей. Единичните извиквания обикновено изискват 10 до 50 милисекунди, като опашката често достига 50 до 150 милисекунди или повече, а високочестотното писане генерира значителни разходи по извикване на API.
+UkhEWJc2OOaPo7SrNhXObQ AnyDB интегрира обектното съхранение и двигателя на базата данни в една и съща система, като напълно заобикаля външната S3 гейтвей верига:
+cXt9EdEUBgFgFciXku_4FQ В еднокомпютърна или конфигурация със съвместно съхранение и изчисления, двигателят на базата данни извиква директно слоя за обектно съхранение в същия процес, без разходи за мрежово сериализация, като пряко използва локален NVMe за четене/писане — единичната тръгна-и-обратно е в диапазона 0.1 до 0.5 милисекунди.
+LRtLQwGNOXwo3May3MigEQ В мулти-възелов кластер, дори при между-машинно четене/писане, възлите комуникират директно чрез лек QUIC двоичен дълъг връзка (вътре в мрежата по подразбиране — директна пренос без криптиране, подкрепен от CRC32C проверка; при междумрежовен достъп — по изискване двустранно TLS криптиране и автентификация), като локалната тръгна-и-обратно обикновено е около 0.5 до 2 милисекунди.
+Njn1CR5bAySG-01mKkRVTA Обобщено, в сравнение с архитектура с външно облачно обектно съхранение, AnyDB обикновено намалява закъснението по 10 до 50 пъти по двете основни пътя — синхронно изчистване на журнала за транзакции и връщане на студени данни при запитване (от десетки милисекунди до суб-милисекунди или 1 до 2 милисекунди), като напълно заобикаля разходите за едно-по-едно извикване на външното обектно съхранение.
+IeJd7YmwkUgrt_JF--dslw В тестване YCSB на 8-ядрена конфигурация медианното крайно-до-крайно закъснение на SQL точково запитване е около 0.13 милисекунди, медианното закъснение при смесено четене/писане е около 0.86 милисекунди, като общият отговор е близък до нивото на локална база данни.
+5EgcxSQnzdYrGCijrhNlbg # Двуетапна хибридна кеш и студено четене по изискване
+5VEcpo8fytwriQTCG38_Yg Двуетапна хибридна кеш от памет и локален диск (вижте [foyer](https://github.com/foyer-rs/foyer)):
+Mro204BhAmrvWYrG_3-SgQ За да се ползват едновременно ниската цена и неограниченият капацитет на обектното съхранение и ниското закъснение на локална база данни, двигателът, вдъхновен от [foyer](https://github.com/foyer-rs/foyer), реализира беззаключваща двуетапна хибридна кеш на ядро.
+hueIHbsaiJ7iVsSddCBwMw Първият етап използва в-паметна `S3-FIFO` кеш, вторият — кеш на локален NVMe областен диск, а чрез филтър на честота само повтарящо се достъпваните горещи блокове данни се записват на диска, за да се избегне изтласкване на горещия кеш от случайно сканиране на големи таблици.
+leRHYiIKTAOwfL6P2belTg Едновременните извиквания за връщане на същия блок данни се автоматично сливат и дедупликират, предотвратявайки пробив на кеша при изтичане на горещи данни.
+yda2QgxaXfQCCQPRQ-acQA Мелко-честотно студено четене по изискване:
+bsB0WfrsDQa4TNJWEVeBAg Когато студено запитване не попадне в кеша, не е нужно да се изтегли целият файл със данни.
+9lGL6uASmXNbsNBj50RRXw Точковите запитвания извличат точни диапазони по подразбищащ 16 KB блок данни (настроим от 4 KB до 64 KB), а при първо четене на края на студени файл индексът и филтърът се извличат едновременно в 64 KB пакет.
+EBQBGzD5t0-b_6MfipUlFw Обхватното сканиране автоматично обединява съседните блокове в последователни четения с максимален размер 1 MB, като отчита латентността при първоначално стартиране и последователната пропускливост.
+6gi6vvn5_DJAwy1iK8NKxw # Безстанова компютърна обработка и гарантиране на перзистентност
+DtSCLSDudS25oSj8riuV8Q Слойът за изчисления е безстанов: може да се мащабира къмгоре и надолу по всяко време, а при отказ на възел няма допълнителна тежест:
+k45XaVF6pS0P27v1i6I8sA SQL вратата, отговаряща за свързването и изпълнението на запитвания, е изцяло безстанова, не съхранява локално никакво перзистентно данни и възлите могат да се добавят или премахват по всяко време според трафика.
+1Hz7-6Ft5JRbHp7M8yRUKA Кластерните възли за ключ-стойност, които осъществяват четене и запис на партиции, също не разчитат на локален диск за съхранение на авторитетни данни: буферът за запис в паметта и двустирановият кеш са само ускоряващи слоеве, които могат да се изхвърлят по всяко време; възелът обслужва партицията единствено чрез ексклузивна аренда.
+fX_dZoavitWEbQDKe3mC8Q При неочаквано прекъсване на захранването на който и да е изчислителен възел, принудително спиране или директно изключване от експлоатацията не е необходимо ръчно спасяване или копиране на локалния диск.
+RW4AQ9La66sDNhSgcUhgNQ След изтичане на арендата на стария възел (по подразбиране 15 секунди, конфигурируемо по желание) или след активно спиране и предаване, другите възли в кластера автоматично поемат партицията: първо атомно увеличават епохата на нивото на обектово хранилище и поставят брана, директно отхвърляйки потенциално останали закъснели записи от стария възел и предотвратявайки разцепване; после четат последния списък от обектовото хранилище и преизпълняват незаписаните на диск дневници, с което бързо възстановяват обслужването.
+4JKZTtDv9rxceulnUbOdrA Гарантиране на перзистентност (нулева загуба на комитнати транзакции):
+4tPCS7mZ-AaX_8rhQYV0Vg Всички транзакционни комити в релационната база данни — независимо дали са в една партиция или между партиции — по необходимост следват пътя на синхронна групова подача: предварителните дневници за писане на множество едновременни транзакции се обединяват в серии и задължително се изчаква перзистентен запис в нивото на обектово хранилище и получаване на потвърждение, преди на клиента да се върне успешно комитане.
+8a9R-QfoVDzD0hljqMteMA В многовъзлов кластер дневниците преминават през ниското ниво на многоняко машинно резервирано записване на диск; докато клиентът е получил успешно `COMMIT`, дори изчислителният възел да загуби захранване в следващата милисекунда, комитаните данни не се губят никога (нулева загуба на данни), а некомитаните транзакции автоматично се откатват след възстановяване от повреда.
+blgx9m0_-9N-m8_hSJNyaQ Двигателят на ключ-стойности на ниското ниво също запазва опционален асинхронен пакетен режим за записване на диск, предназначен за кешови сценарии, при които се допуска изключително кратък прозорец на загуба на данни в замяна на крайна пропускливост; стандартните SQL транзакции по подразбиране строго гарантират синхронно записване на диск.
+p6G6wue8QOSbCO4N0mmbQQ # Реализация на разпределени транзакции
+IHkZR7rXKZaX6ob1exXlTA Липса на централно предоставяне на време и многоверсионни снимки:
+hSoXaZRcuI65s8ofnO6BvQ AnyDB не разчита на отделен централизован сървър за предоставяне на време, като по този начин се избягва централна една-точкова слабост и допълнително идване-връщане за получаване на времеви печати между възли.
+4iOM_M-Q99h9-m9LlOleYw Всеки възел използва хибриден логически часовник (HLC) за генериране на глобално монотонно растящи версиони времеви печати; всички данни се съхраняват в многоверсионален режим по ключ и времеви печат, четните заявки директно четат съответната версионална снимка, а четенето и писането не се блокират взаимно.
+m_x9_U9a1-pN10WaC4iRxg Локален буфер за писане и леки точки за задръжка:
+W90JM9zm0a-733yB47gS7Q Промяните по време на изпълнението на транзакцията първо се буферизират в локален покривен слой и не замърсават ниското ниво на хранилище преди комитане.
+AgIev_MzErOedBRhbR8IcQ Вложените `SAVEPOINT` и локалното откатване откатват единствено промяните на съответната под-транзакция върху ключовете; разходите са пропорционални на обема на промяните в под-транзакцията, което я прави подходяща за сложна бизнес логика и обработка на изключения.
+3PKAZav1rq6H6lHcybKzDw Нулево-координационен бърз път за една партиция:
+LPBr8Vhug-2sZX1PZd5_OA Повечето транзакции за една база данни или една партиция не изискват задействане на сложна двустъпалова подача.
+7Lcsch4x0RpbJ4TAXXalZg При комитане, ако всички промяни попаднат в една и съща партиция, двигателят директно извършва сериална валидация на писателни конфликти и предпоставки вътре в партицията; чрез едно синхронно групово записване на дневника промяната атомно влиза в сила — без допълнителни записвания на транзакционно състояние и без разходи за между-възлова координация.
+71bz3kUjT7UhyL5zlrCXtQ Между-партиционна двустъпалова подача при нужда:
+QBqR0Q5LakFFUR3IS52z4A Когато една транзакция едновременно променя множество партиции, тя автоматично се надгражда до двустъпалова подача с основен ключ като единствена атомна точка за комитане:
+lk-VI8tDpHQtYlomywuOpw Първи етап (подготовка): едновременно записване на перзистентни ключалки за намерение (с отбелязване на местоположението на основния ключ и времето на изтичане) и отложени записи във всички участващи партиции с синхронно записване на диск; ако която и да е партиция открие конфликт, процесът веднага се прекратява и ключалките за намерение се изчистват.
+gO0gSsGUVikmtv9Kh1hAGw Втори етап (атомно комитане на основен ключ): записване на състояние „комитнато" и времев печат за комитане в партицията, съдържаща основния ключ, с синхронно записване на диск. Щом този етап е успешен, цялата разпределена транзакция се обявява атомно влязла в сила; дори координиращият възел да се срути в този момент, по-късните заявки, които открият оставени ключалки за намерение, автоматично запитват състоянието на основния ключ и или довършват комитането, или изчистват изтекли ключалки.
+flAipbxHirv9T7CnEcMLag Трети етап (влизане в сила в подчинените партиции): едновременно превръщане на ключалките за намерение в останалите участващи партиции в официални верзии данни и изчистване на записите за ключалки.
+HHRkNhrqq56NTJu5SROxyg Пълни нива на изолиране и песимистични ключалки върху редове:
+T0F8OX2eC7Lb9Qy1dDbH1g Нативна поддръжка на стандартните за PostgreSQL `READ COMMITTED` (по подразбиране, всяка инструкция чете последната комитната снимка), `REPEATABLE READ` (транзакционно ниво на снимково изолиране) и разпределено `SERIALIZABLE` (при комитане валидира множество от прочитания и епохи на предикати, предотвратявайки кривинено писане).
+VKVWDmepbnMxOey2RRvKcg Също така се поддържат песимистични ключалки върху редове чрез `SELECT ... FOR UPDATE` и `FOR SHARE`; при висок конкурс актуализациите на горещи редове директно стават на опашка за ключалка, избягвайки празно въртене на оптимистични повторни опити.
+RCCQkJ4hM_eLbgT2Iv4M7g # Неограничени бази данни и неограничени таблици
+qtAENDcmEoA37QdUZv_wOA При стандартния PostgreSQL всяко създаване на база данни или таблица изисква нов каталог, множество физически файлове и копиране на системния каталог във файловата система, което заема няколко MB диск и значително постоянно памет и файлови дръжки; при достигане на десетки хиляди възелът се претоварва.
+RTx2r-ARH7sAhm-n_-7afg В AnyDB всяка организация, база данни и таблица е просто лек числов префикс в обединено подредено ключово пространство; всички редови данни, индекси и системни каталози се съхраняват като обединено кодирани ключ-стойности.
+EQBa7kIqYwVw_EG1aBHH0Q Създаването на база данни и таблица не създава физически файлове, не отделя отделен процес или фиксиран паметов пул: новата празна организация или база данни добавя само около 1 KB метаданни на диска; новата празна таблица добавя само няколко стотини байта метаданни за структурата на таблицата.
+jT4lRDnW2AoBxzguIoc1Yg Работещите метаданни и блокове с данни се зареждат при нужда и автоматично се освобождават при бездейност. Дори ако в кластера лежат милиони бази данни и таблици, създадени от агенти и отдавна заспали, паметовата тежест при липса на заявки е практически нула; при заявка се отговаря мигновено, а при бизнесен взрив същият ниско-нивов партиционен механизъм автоматично мащабира хоризонтално.
+U7SUZfnnIpHkWvveCv2Ifw # Бъдещи планове
+PzjqfVRg1u8xtoB1H4PNGw По-късно ще се разшири поддръжка на протоколите Valkey, MariaDB и Oracle върху същата платформа.
+jjWo-jDjtP8gkmZKeHOK_w Това не е просто натикаване на множество бази данни в един и същ процес, а произтича от разкопчаването на ниското ниво:
+J-vi1jivE9QjcCOoQRIO5Q Разкопчаване на протокол и изпълнение на хранилище:
+VKIdmXpB72nxvMdq8RpFVQ Обектово хранилище, разпределени транзакционни ключ-стойности, индекси, търсене в пълен текст, както и общият планировач и изпълнител на SQL запитвания, са изцяло разкопчани от конкретния мрежов протокол на базата данни.
+OUwKBxAlueoiKbPF3-xAHw Интегрирането на нов базов данничен протокол изисква единствено реализация на съответния мрежов протокол и синтактичен диалектен адаптер, като директно се повторно използват прегледаното хранилищно и изпълнително ядро.
+sklc-bwBI8qHvVuzzgSy6w Обединена мулти-наемателна и ключова-пространствена изолация:
+sRhKGg5ftQi3zLRS3pvWug Мрежовото наблюдение, организационната изолация, проверката на права и реалновремево измерване на потребление са абстрактирани по тип двигател още от самото проектиране; различните протоколи съхраняват данните си под независими префикси в ключовото пространство, без да се пречат взаимно.
+tTMMW927ldITkM3nao4Bag Когато в бъдеще бъдат активирани множество базови даннични протоколи, пак ще бъде необходимо да се поддържа единствено същият хранилищен кластер и експлоатационна система, без отделно разгръщане и архивиране за всеки отделен базов данничен продукт.
+coOpqWldVJ7Zr_z8z898oA # Слой за безсървърен функциален рантайм
+NIAC5VbczytVs_nHPIv1gg Интегриран е отвореният двигател на Cloudflare [workerd](https://github.com/cloudflare/workerd) като безсървърен функциален рантайм, който позволява директно изпълнение на JavaScript и WebAssembly код, като дава на агентите и разработчиците възможност да разгръщат бизнес логиката директно до данните.
+8UHBOszDOnWaMa1hDFhrhw Прям съвпроцесов достъп до базата данни, обектовото хранилище и пощата:
+Uq6slvZUTrjn-7x75Z7SwA Функциите се изпълняват в същата сярвисна система на AnyDB; чрез вградените връзки имат директен достъп до базите данни на организациията (само за четене или четене и писане), обектовите кофери и способността за изпращане на поща.
+6DVNz4HRGYDVmFN9rF_f5w Бизнес кодът вече не изисква ръчно сглобяване на външни строки за свързване и куп трети-странови ключове за API, а и премахва допълнителната закъснение през външния мрежов гейт.
+rblH19hKOTgSRxp75__6Kg Освен това се осигурява управление на шифровъчни ключове, стандартни `fetch` заявки и контрол на изходяща мрежова политика.
+lsdC4fPKM65K8UZDvwNhLQ Атомно публикуване и транзакционни събитийни тригери:
+vY1j76ilUOETLNTlKzhROg Кодовите пакети се публикуват и превключват атомно чрез версиониран манифест; при разгръщане автоматично се синхронизират свързаните конфигурации на планираните задачи.
+Q7_5Ca3zO_zPDYy263OHdA Вграден е механизъм за събитийни тригери, основан на транзакционна изходяща кутия за база данни: докато бизнес кодът записва в базата, съответното събитие се регистрира в същата транзакция, като се гарантира строго съвпадение между комитането на данни и тригерването на функцията; при неуспешна доставка автоматично се повтаря с експоненциално отстъпване.
+P6MaNO_Sri0xDkIOfY0KwQ Мулти-наемателна изолация и защитни огради за ресурси:
+XZnOsY_qGZw2Z00pjQTr_A Изпълнява се в изолирана V8 пясъчна кутия, с контрол на броя паралелни инстанци ядро по ядро и ограничение на паметта за всяка инстанция (по подразбиране 64 MB) и на времето за едно изпълнение (по подразбиране 30 секунди), за да се предотврати претоварване на възлите от аварийни скриптове.
+_kiBEDUzMrxNYEQmHB5iGw # Слой за планирани задачи
+Or5zzzyHpg53r-6nLEkhYg Обединен слой за планиране, изграден върху разпределена ключ-стойност основа; един двигател покрива едновременно периодични задачи на базата данни и планирано будене на безсърверни функции, без отделно разгръщане на външна планираща система.
+Bb7IVZ7Ztl2PG9NywBGb3g Съвместимост с `pg_cron` и междуслужебно планиране:
+DOYfWQO7BxdQk7WT04QMJg Нативна съвместимост с `pg_cron` 1.6 в рамките на базата данни; стандартен SQL за управление на периодични и еднократни планирани задачи и справка по история на изпълненията.
+7d6QE2rPnOFKOE5HsbM11A Същият двигател за планиране може да задейства безсърверни функции или потоци от събития по график — подходящо за периодично почистване на данни, редовно съставяне на отчети и планирано будене на агентни модели.
+ZpzjiEjYaE2LEAH5O-4wig Разпределена защита от повторни изпълнения и самозасяване при повреди:
+eaKH6ybFMiKatvM9E0mc7Q Състоянието на планирането се перзистира в разпределени ключ-стойност фрагменти; в комбинация с бариери за епохи на фрагментите и лизинг на задачи (по подразбиране 30 секунди) се осъществява присвояването на изпълнението.
+ngCf6lkKXDHIeKMpra6P0g Всяка просрочена задача се присвоява само от легитимния основен възел в съответния момент; при отказ на изпълняващия възел, след изтичане на лизинга друг възел автоматично поема задачата — нито пропуск, нито повторение.
+PDcOhLZxRmF58f8oFcQoDA Събитийно-базирано будене и контрол на паралелизма:
+hces5C-T8v7dJbWgWstRYQ Планиращият цикъл прецизно си почива до най-ранния срок на изтичане и реагира незабавно при записване на нова задача или при смяна на фрагмент, избягвайки високофренционно празно запитване, което консумира процесор; едновременно се ограничава максималният паралелизъм на един възел, за да се предотврати прекомерна едновременна активация и претоварване на разпореждащите се компоненти.
+7kNFnXx5WRxC0Cq5Qs0-wA # Имейл, сертификати и DNS
+oXA5ilucHI3TC6qeLVKwpw За сценария „сайт, стартиран с една команда", по изискване се активират мрежовата и комуникационната инфраструктура, стандартна за задния край на уебсайтове, споделяйки същата основа за съхранение и многостановническа система за права:
+wETU9tbUMAmTuC4wSGCYuw Имейл услуга: активира се по изискване — входяща и изходяща поща, с възможност за съвместна обработка с безсърверни функции.
+j_-e4wSF8yzQRZmdE4b6cQ Автоматизирано издаване на сертификати: централизирана валидация, съхранение и разпространение на TLS сертификати за домейни, опростяване на HTTPS експлоатацията за множество домейни.
+EkkngG7fmUR3WuEC1jHiTA Авторитетен DNS: вграден UDP/TCP авторитетен DNS сервис, в комбинация с базата данни и обектното съхранение осигурява цялостно хостиране на сайтове.
+njnme5Yq-BMBYbQkQsTiSQ # Слой за многостановническо управление
+bLPkQ_IxVhgOfAj1ypD_0w Обединен многостановнически механизъм, проникващ през всички протоколи, позволява на огромно брой организации да споделят безопасно един и същи клъстър.
+3BNe7odHP0lFR52VedQ2Dw Лека изолация:
+7X8OgBWeEPACWGMTcH8Vjg Изолация на данните и правата по организация и база данни; неактивни организации практически не заемат трайни нишки и памет.
+s6AuiXZYsfTWQ5MYy3VJVQ Времеви лимити и квоти:
+4b-oGTUjXFqQDYBCx-E_Jg Поддържа се четиристепенно ограничение за времево изтичане — организация, база данни, роля и сесия — с обединено контролиране на ресурсните квоти за PostgreSQL и S3.
+xxpxA0Z1ZBZ7tGaZad63VQ Мониторинг в реално време:
+XhXYD5cpaq7W4tNTgWTakQ Непрекъснато отчитане на изчисленията, четенето/писането и паметта по организация, за улеснено директно свързване на тарифициране и разпределяне на разходите.
+yTm8VnkOY9VAolxuTAtwQQ # Как се интегрират нивовете
+1mXIBrr21ssczzt3qkEwMg Разделянето на нива не означава множество микросервиси, които си препращат. AnyDB интегрира всички възможности в цялост чрез два механизма.
+IdnbyM9BiSt7yt-gScdCnA Права връзка в същия процес и прозрачно превключване между възли:
+fiPcxcE1DnEHqTDbGPUpyg При едновозелова инсталация всички нива се призовават директно в един и същ процес, без мрежова сериализация.
+4ZZ8t6l-ksE9OKdpfjFkIw При разграждане на множество машини същите интерфейси автоматично се превключват към QUIC мрежови повиквания между възли (в интрамрежа по подразбиране без шифроване + CRC32C проверка за по-нисък разход, при обща мрежа — двунаправлено TLS шифроване и автентикация); логиката на горните нива остава непроменена.
+FsWl7T5EHMTE0LiNFMMm5g Отрязване по изискване и каталогова ролева оркестрация:
+gNaK1CZhV7SO2xXEW11ORQ Сървъра поддържа компилаторно отрязване на модули по изискване; при изпълнение е достатъчно да се постави съответният `.nt` файл в конфигурационния каталог, за да се определи ролята на дадения възел.
+ZqtCuAlK-Utn_-3wJwKkXA Един и същи образ може да стартира пълнофункционален едно-възелов инстанс или да се раздели на чисто съхранителен възел, консенсусен свидетел, фонов възел за сливане или безсъстоятелен протоколен врат.
+NSyzpLMs7Ih4qy57wzIgTg # Архитектурни предимства
+9HAr07FFgIDCdO25DT2ALA # Висока плътност на микробазите и минимален фонов разход
+lvez2dqBvi77n0pETOKGnw Изключително нисък фонов шум на едно ядро:
+Eq9J75AKGXQiAlS7ZZTrkQ Основа на собствена еднонишкова изпълнителна среда на ядро [hio](https://atomgit.com/anydb/hio); трайната памет на едно ядро е под 64 KB, без блокиращо планиране в ядрото.
+maQ6SrenftGTOPvlfqlApg В сравнение на 103 референтни сценария върху 11 физически устройства на различни платформи, средното ускорение спрямо основните Rust асинхронни изпълнителни среди е ×1.4.
+IpPHjDdv6htGU_3JOuLZhA Огромно брой неактивни връзки, практически без памет:
+X0LRxxCn1vVbmkrOvHTaiA На Linux 20 000 неактивни TCP връзки заемат само 311.2 KiB хип памет, т.е. 15 байта на връзка (вижте [hio_bench_mem](https://atomgit.com/anydb/hio/tree/main/bench/mem)).
+3Um6iMip8rRh0QYbBvvzGQ Дълготрайно неактивни сесии автоматично се „дехидратират" и заспиват, като свободната физическа памет се връща на операционната система.
+0QTVKF9cOYWeNdztKuYPeA Неактивни микробазы с нула трайни процеси:
+uqn2G5hKYlK66qjm_ccbpw Организация и бази данни са леко изолирани в общо ключово пространство; за неактивни бази не се отделят отделни процеси или фиксирани паметни пулове, един възел може да обслужи огромно брой заспиващи бази.
+VtELTQ8qEuKopDX6kW4v8A # Драстично намаляване на разходите за съхранение
+c9Zm3zbCrAUbhg-R-RiFIA Коригиращ код върху прозрачно сгъстяване:
+EfjogePkYJ_h5v-02Cy8NA Коригиращият код първо спестява 50% до над 58% дисково пространство спрямо традиционното трикратно копие, след което се комбинира със стегано прозрачно сгъстяване чрез `mzstd` и LZ4; фактическата дискова заетост на структурирани и текстови данни може да намалее до една четвърта до една осма от несгъстения трикратно копиран вариант.
+fTuACKuJ1OFJ4bRtFmKrMQ Избягване на сметки за външно обектно съхранение:
+fOxEBtKEHigoyoKoAL3MNQ Данните се записват директно на собствени дискове, без разходи за заявки и изходящ трафик към облачно обектно съхранение.
+tsKFImhZ3pc76TWdpZUxiA # Превиждане ограниченията на единна база, плавно хоризонтално разширение
+zrIDrhl153tonklyblTk7w Изключително леко начало, без миграция при натрупване:
+Gl_sv_K4lMNpM4YvUv3zPw За разлика от решенията, ограничени до 10 GB на база и с едноточково писане, AnyDB по същество е изграден върху разпределено фрагментно съхранение.
+RYunxFALF2E-ewCzuCe2Kw Микробазата, създадена на пръв поглед, при рязко нарастване на трафика автоматично се разширява между фрагменти и възли, без спиране за разделителна операция или мигриране между двигатели.
+7f7niPRlcVwobcC5fQZ8Ag Фоново сливане и декуплиране от онлайн запитвания:
+1knUWxMmLqFdh0VOACzW_w Тезко-дисковите операции по сливане и възстановяване могат да се прехвърлят на отделни евтини машини, за да се запази стабилността на закъснението при висока едновременност.
+31cW9T8WejEOTf5KtHUq1A # Единна основа за целия стек, намалени експлоатационни разходи
+XMKGw-AmVCn1TP1m6KdL7w Завършете с външни микросервизи:
+bX5bGsv2KSYaWCP52hk8Mg Един образ поема едновременно базата данни (включвайки векторен и пълнотекстов поискване), S3 обектно съхранение, както и DNS, автоматизирано издаване на сертификати, имейл, планирани задачи и безсърверен функционен изпълнител — всички по изискване.
+0UIkWw8G_WOApmJ9N1eXpQ Не е необходимо повторно конфигуриране на ключове между десетина външни облачни услуги; около една организация може да се унифицират правата, лимитите и еднократно освобождаване.
+goEfXbJqaE_p5qOhV5_PUw Нативна защита и тарифициране по реално потребление:
+135lvfJc5dEd3f64XJi9Iw Четиристепенният контрол на времето, ресурсните квоти и реалновремето отчитане на потреблението покриват всички протоколи — както блокират неуправляеми задачи, така и улесняват директно тарифициране според фактическото потребление.
+xoJjPklBW0zXVN0VoALYYg # Един-възелов учебник
+FvpJEMzH1V6w9ZwcLOt8Lw Официалният образ е публикуван в [Docker Hub](https://hub.docker.com/r/anydb/anydb) (`anydb/anydb`), за Linux AMD64 и ARM64, изграден върху непъривилегирован `distroless`.
+Qs9SMcX_e3UAEb19qG6e1A Образът съдържа сървъра `anydbd`, клиента `anydb` и подразбираща се едно-възелова конфигурация; при стартиране се активират обектно съхранение, PostgreSQL, S3 врат и интерфейс за управление и мониторинг.
+hUreR0BZ1UtjhbvKBlKRJw # Стартиране с една команда
+2p8-wQIxZdmRO6VfK60DTw Изтегляне на образа и стартиране на едно-възелов инстанс с траен том; заменете паролата с вашата:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+NaUGvykbXszuUhdm8RqUnA Подразбиращи се локални портове:
+q9_Mxg63V48JFYlVim5pIA `127.0.0.1:5432`: вход за PostgreSQL протокола; подразбиращи се потребител и база са `anydb`.
+siNmxqxLYwm2cMiUeve4NQ `127.0.0.1:9000`: вход за S3 обектно съхранение; по подразбиране е активирана SigV4 проверка на подписите.
+BCAqL0QZFgMqJXJrQyrj6Q `127.0.0.1:9187`: вход за експлоатационно управление; предлага `/livez` за проверка на живота, `/healthz` за готовност и `/metrics` за метрики за мониторинг.
+_gaQR3eCqSE0FF2nZvyLEA Ако искате данните да се монтират директно в каталог на хоста, препоръчително е да предадете `--user`, съвпадащ с текущия потребител, за да се избегне липса на права за запис в непъривилегирован контейнер (подразбиращ се UID `65532`):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+hU4nfXz4lfLppuTOppWSjg mkdir -p ./anydb-data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+uohtDNIyByrG8RvyeLoORg -v "$PWD/anydb-data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+U7bXfQnqnTSopSTmJ9veMg # Проверка на здравословното състояние на възела
+DU6dNAx8Peqe0gov1X9vPg Потвърдете готовността на възела и прегледайте изхода на показателите:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+2IBRdff5kjQkPdKST-SIIA curl -i http://127.0.0.1:9187/healthz
+NMy7JCr4qmPgg6jSSLkU6g curl -s http://127.0.0.1:9187/metrics | head -n 20
+j9puHgaNvpb1sY_XsgqlVw ```
+P0sH5M9THYRRnGzD6cf6KQ Можете също директно да изпълните вградената в образа диагностична команда за проверка на протоколния стек на PostgreSQL:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+lR8-mZ9wfdOtfWDT5A6SSQ docker exec anydb /usr/local/bin/anydb --host 127.0.0.1 --port 5432 doctor --engine pg
+j9puHgaNvpb1sY_XsgqlVw ```
+svQOtBnRrrXudiopj6PsOA # Свържете се с базата данни и проверете трайното съхранение
+H2r7IySnAPDS26cnasgjww Образът включва вграден клиент `anydb`, така че дори без инсталиран `psql` на хост машината можете директно да създавате таблици и да изпълнявате заявки:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+E2IHHJVcYl2ycAmde41GRQ docker exec -it -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+yiNAonAqiXk0u2lZGCZ_SQ shell -c "CREATE TABLE note (id int PRIMARY KEY, body text); INSERT INTO note VALUES (1, 'hello anydb'); SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+G4GUwBQ_jkNLUqbimv6CuA Ако на местната машина е инсталиран `psql` или драйвер за PostgreSQL на който и да е език, свържете се по стандартния начин:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jsMIOthdAhLrpWqu8xrkYg PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+j9puHgaNvpb1sY_XsgqlVw ```
+c4JB4nUhZCKgIK6sxvE7Rg Рестартирайте контейнера и потвърдете, че данните са трайно запазени в хранилището на обектни сегменти на по-ниското ниво:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+efzEUesuQ19csnKzLOQmsw docker restart anydb
+lXXSupDcWFOe-1MhBXZdkw PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+n6Yka6RTxWOGb2ZEXv-C0A # Изпробвайте управлението на множество организации и S3 шлюза
+QdzWiBacQIJKo74QgULnFw Създайте организация с вградения клиент и прегледайте списъка с организации:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+kvVtDDcgaFere0C072XD5Q org create acme --if-not-exists
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+3S8GTVlbBsWIWnXzJogeGw org list
+j9puHgaNvpb1sY_XsgqlVw ```
+EUJgavspV_zPmr0nFQASIg Проверете порта на S3 шлюза на същия възел. Анонимният достъп до кореновия път ще върне `403 AccessDenied` според спецификацията на S3, което показва, че веригата за удостоверяване вече е активна:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+qPWZkOAnlvVqEogosZp4Ag curl -i http://127.0.0.1:9000/
+j9puHgaNvpb1sY_XsgqlVw ```
+RwuKnQll91_c0tdYZSckvQ След издаване на ключ за достъп за организацията можете да насочите крайната точка на всеки съвместим със S3 SDK или инструмент от командния ред към `http://127.0.0.1:9000` и да четете и записвате обекти в рамките на същия екземпляр.
+3y1CS4jl679iGRUbYwlv6A # Оркестрирайте локална среда за разработка с Compose
+A3Rofs8FAxVstb26U3iiaQ За продължителна локална разработка се препоръчва да използвате `compose.yaml` за управление на пароли, томови обеми и проверки за здравословно състояние:
+VwjH1P1a_gdCBlNSRMOrPg ```yaml
+-dEJppiYPLC_Kw0a8SEEQw services:
+Rtv66dqWPi4c1VAy0RvCfA anydb:
+ekfHb3hr6Sh-c2tMcnXkEg image: anydb/anydb:latest
+bEZNOL77vS-5UaN-v4fuvA restart: unless-stopped
+oiYFAKCZjBj_VNpx_zLbuA environment:
+DsqJ9yFpW_gbQtDbMYhoPQ ANYDB_POSTGRESQL_PASSWORD: change-me-now
+VpzJIprm4D7EcUX2lYsZIQ ports:
+hzwB70TWy961C03w-qZvWQ volumes:
+bu9sByKy7Sn20LIFFY-0nw - anydb_data:/var/lib/anydb
+sjpIVA7jFVTiqPD267i5wQ healthcheck:
+tHI9wR62MOojVF3fhBCJrQ test: ["CMD", "/usr/local/bin/anydb", "--host", "127.0.0.1", "--port", "5432", "doctor", "--engine", "pg"]
+ThGUGsSiWHgsrZXXnK0lKA interval: 3s
+U8VY8OVA2NBePwnmwj1OFQ timeout: 5s
+QdhCOZGadYyxaxBcMoPV6A retries: 40
+hzwB70TWy961C03w-qZvWQ volumes:
+VxTifaelnRUS3wJ3eIpTRw anydb_data:
+j9puHgaNvpb1sY_XsgqlVw ```
+sukvkDW82w3W7dExeWAUYQ Стартирайте и изчакайте проверката за здравословно състояние да премине успешно:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+eM1af6Z0DSkY60O165gRTA docker compose up -d --wait
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+j9puHgaNvpb1sY_XsgqlVw ```
+V2QYr7isEUToMf2UpqKSiQ Ако ви е необходима оркестрация с едно действие с уеб конзола без парола (pgAdmin 4, DbGate и др.) или с естествена среда за сравнение с PostgreSQL, можете директно да използвате отделното [хранилище за внедряване в контейнери](https://github.com/anydb-run/docker) (местно огледало: [AtomGit](https://atomgit.com/anydb/docker)):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+eBNZm34y6hPuAsHyNyh4Xg ./up.js anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+ZZXFbjlXZPvauuZubjiZDQ # Ръководство за внедряване на клъстер
+7VKkF73k-uHdJB1cAe9VVw Преходът от единичен възел към клъстер не изисква смяна на образа или въвеждане на външни компоненти за координация.
+TCAw6uLekW_JyXuhalAqRw Достатъчно е да подготвите каталог с конфигурации [NestedText](https://nestedtext.org/) за всеки хост и да го монтирате към `/etc/anydb`, за да стартирате високодостъпен клъстер с три възела или допълнително да го разделите на архитектура със съхранение и изчисления на отделни нива.
+qk-L0d_v47y1dPGymYoYzA # Планиране на портове и мрежа
+k7j0pgKk9AmQqf5zPW7n9A Освен външните портове (`5432`, `9000`, `9187`), комуникацията между възлите чрез QUIC ще използва три последователни UDP порта, започващи от `peer_listen` (по подразбиране от `9200` до `9202`).
+7QEKtATgDmR6cBT1PkfvLA Преди внедряването разрешете този набор от UDP портове във вътрешния защитен огън на клъстера.
+0OxkbqrCHNbjYpewybEQYw # Сценарий 1: Симетричен високодостъпен клъстер с три възела
+15VXgn6Yu_wYb4-WiZkWuA Да предположим, че трите вътрешни хоста са съответно `10.0.0.1` (възел 1), `10.0.0.2` (възел 2) и `10.0.0.3` (възел 3). Те заедно образуват трикопийно свидетелско съгласие и пул от обекти с `2+1` код за корекция на грешки, като понасят отказ на един възел без загуба на данни или прекъсване на услугата.
+tbPE3czTaMW9o9Z3-AdLpw На възел 1 създайте каталога за конфигурации `./conf` и запишете следните четири файла:
+tuhVCq7BX_eDSfTS2JcYtg `./conf/node.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+P9_CSEkaX_GMX94mFTrV6w node_id: 1
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3aG2LtRPyiU8iNdYw7_tVw data_dir: /var/lib/anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+RbNDKC7ug8ys1r5VzSY__w peer_listen: 10.0.0.1:9200
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+fhZUf49rF0mkoEiSiuSU1A shard_count: 16
+6JO3dhEc1UvMp4m0RsGAhg consensus_peer_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+2vmzmat7cOs8YclLo8346A `./conf/obj.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+-cZrsB8pSC24DqiJcWGrPw pool_li:
+PwqJFXVJ_JHDQmpvtmnvcQ - name: default
+urM_CnifsgeuqH0QjaJtIQ ec: 2+1
+2IRZzcgbxNOmozpn9Keudg stripe_byte: 65536
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+eBSIKGjZ-SXttsWv4YwzlQ `./conf/pg.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+j9puHgaNvpb1sY_XsgqlVw ```
+bc1bYWeDXS5tzd6vPH0L1Q `./conf/s3.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+qrAq45YFc_uCh5fuqrbFiA listen: 0.0.0.0:9000
+j9puHgaNvpb1sY_XsgqlVw ```
+JL7TX45IrJHSeoY4ATJpTw На възли 2 и 3 използвайте същия каталог, като само промените `node_id` и `peer_listen` в `node.nt` съответно на `2` / `10.0.0.2:9200` и `3` / `10.0.0.3:9200`.
+c0E54d3B7puTjCMfkz5Wbw Всеки от трите хоста монтира локалните каталози за конфигурации и данни и стартира контейнера в мрежовия режим на хост машината:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jHy1Txh09EEhRsy1BoGKLw mkdir -p ./data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+eRvRfj985M3rIGIPS0mC2w --restart unless-stopped \
+mK5n1mhspUKeObAiqHhWYw --network host \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+ZbB7mI9MKn47V-C2TrvTxQ -e ANYDB_POSTGRESQL_PASSWORD=your-cluster-password \
+J5nH8HuVhO7TwAnBEWtKxg -e ANYDB_ADMIN_TOKEN=your-admin-token \
+1wxN40Wr8PSTngud5XZUSA -v "$PWD/conf:/etc/anydb:ro" \
+ZIS_iFhYH52o4gG_pbdQfg -v "$PWD/data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+EXbh8PnTt2GvBUDrP9C8iA След стартирането и на трите възела проверете състоянието на готовност и членовете на свидетелското съгласие:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+T2jY0iK2O6cyGRA1Ap3W4A curl -i http://10.0.0.1:9187/healthz
+I1uhdkO3tzunGPsVNmfx8w curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/witness/status
+ML5RafTj0ZBCmOm6dux26g curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/cluster/members
+j9puHgaNvpb1sY_XsgqlVw ```
+2tDMhqyUHeO4lq-A-WPXYg По това време всяко записване на данни към порт `5432` или `9000` на който и да е възел автоматично се трайно запазва между възлите чрез маршрутизиране по фрагменти и обектното ниво; от приложението е достатъчно да се включи обичаен четирипрофилен балансьор на натоварването към фронтенда, за да се предостави единна външна точка за достъп.
+g2ZY_XsNV7Q1WbQphzsgKw # Сценарий 2: Разделяне на клъстера по роли за съхранение и изчисления
+2QV-ajMswJoEU2QHYT5SoQ Когато пропускатната способност на приложението продължава да нараства, можете да внедрите съхранението със запазено състояние и входовете за изчисления без запазено състояние отделно, така че всяко ниво да може да се мащабира независимо.
+xCwmCa5ysatKv-HXqNPp5A Независим шлюз за протоколи без запазено състояние (например възел 4 `10.0.0.4`):
+j55H8sGfk5S8s6oSw4UqBQ В `node.nt` деактивирайте локалното съхранение и съгласието, като запазите само списъка с маршрути към задния клъстер, и поставете в каталога за конфигурации единствено `pg.nt` или `s3.nt`.
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+gej3jNolXl_Jqrw3boIrrg node_id: 4
+O35D4EE_VsR2Q7OhI2zWug worker_core_cnt: 8
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+gdlEJNa3eLvXo7F-XL7v7A peer_listen: 10.0.0.4:9200
+pxjVlW0uhZq_MbGQvyoPww kv_enabled: false
+herZdfVuSMaGSDiD_5Mnuw consensus_enabled: false
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+T9JpRppaZ9YW0Pk0JXcJXQ seed_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+X3xpU8b6YaQwSP1MdvLliw Независим възел за асинхронно компресиране:
+DnZ2INk1YXYXKcDDNEoruA На евтина машина конфигурирайте `compact.nt` и изпълнете `anydbd --roles compact` или отделния демон `anydb-compactd`.
+-oopTfKh8NnRgKkGt8859A Преместете сливането на LSM и събирането на боклука извън възлите за онлайн заявки.
+FUz6GATRZ3FlZjabI_2fPA Двупосочно TLS укрепване между центрове за данни:
+MHB5JZPjyDnjTctzPZ9nTw Когато възлите комуникират през публичната мрежа, в раздела `tls` на `node.nt` задължително трябва да бъдат конфигурирани пълните `peer_ca_cert`, `peer_cert` и `peer_key`, за да се активира двупосочно удостоверяване и криптиране между възлите чрез QUIC.
+mvbWvUw3M75RDbhrtNofEg Директно записване към необработен NVMe под Linux:
+vigi9TMTRjXjzK0v2UyfLQ Производствените възли за съхранение могат да посочат пътя към необработеното блочно устройство в `nvme_li` на `obj.nt`.
+QTn9w3-Rd-v-sifHHG49Ow При първоначалната инициализация на празен необработен диск трябва изрично да се потвърди самоличността на устройството чрез `--roles obj --init-raw-cluster <32-битов шестнадесетичен идентификатор на клъстера> --init-raw-device <главен_устройствен_номер:вторичен_устройствен_номер:брой_байтове>`, за да се избегне погрешно записване върху системния диск.
+l_Fd1nLb_mk8ZMXbEt2uxg # Бърза справка по конфигурационни елементи
+k6LCWTPP3MzcOKG-a4kWcA Обяснение на често използваните полета в `node.nt`:
+_4ztn2jUKQcne1o1NhVCYA `node_id`: уникален номер на възела в клъстера.
+MSI1AFOOpVR5YgW19WiDhA `worker_core_cnt`: брой на работните ядра. Системата ще свърже отделен цикъл на събития с всяко работно ядро и ще запази допълнително ядра за инфраструктурата, които обработват фоновото освобождаване и потоците от промени.
+VDz876QZGCtPm6BtYS_Guw `pin_cpu_li`: опционален списък за обвързване на ядра (например `1,2,3,4`), използван за изолиране на ядрата в производствена среда.
+u1QtASpmuthkuziVuxqokQ `keyspace_prefix`: логически префикс на ключовото пространство, споделен от всички механизми.
+duq3eTkyH9wcNp4hGohRbQ `data_dir`: път за локално записване на обектни сегменти и метаданни на каталози.
+-Ifdp3z4H14S7PK4cqpI1A `admin_listen`: адрес за прослушване на проверките за здравословно състояние, показателите за мониторинг и интерфейса за управление.
+qP40opCLI1cvC3yEn70oYQ `peer_listen`: адрес за прослушване на вътрешния канал QUIC между възлите.
+-SVyNUwNLh6QVzaEwF4B_Q `consensus`: идентификатор на клъстера `cluster_id`, членове на съгласието `consensus_peer_li`, адреси на семена `seed_li`, списък със свидетели `witness_li` и начален брой фрагменти `shard_count`.
+KA3vF5cM4oK99Vvbodcp5Q `tls`: конфигурация за сигурност при предаване между клиенти и възли, включително `mode` (`disabled`, `allow`, `require`), `cert`, `key` и двупосочните удостоверения между възлите `peer_ca_cert`, `peer_cert` и `peer_key`.
+D7DHw05YD-cQANitBMhIUg Опционални файлове за роли: в същия каталог могат по желание да се добавят или премахват `obj.nt`, `pg.nt`, `s3.nt`, `compact.nt`, `cron.nt`, `worker.nt`, `dns.nt` и `mail.nt`.
+NFo5S4KP58yWp4-yBVrgdw # Изграждане от изходен код
+4eJjWfmYl52oOVcrM-jugg Ако искате да намалите размера на двоичния файл според избраните роли или да участвате в разработката на ядрото, можете да инициализирате и компилирате в кореновия каталог на основното хранилище:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+Uu622q83wAsfj2havvix-w Примери за независимо изграждане чрез комбиниране на роли:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # Изградете само основата за съхранение (обекти, ключ-стойност, съгласие и компресиране)
+mWsUYOlftdPT5Bx0GO-VQQ cargo build --manifest-path app/Cargo.toml --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # Изградете само PostgreSQL и S3 шлюза
+qV45jZP8YCtuMXI5QE55yw cargo build --manifest-path app/Cargo.toml --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+cI5xPO3CfZIrZx1Knb_WWA Проверка на едно-репозиторийното работно пространство, изпълнение на тестове по модули и указания за офлайн събиране – вижте [Едно-репозиторийно събиране и тестове](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
+OuctlOVSMa_6mbQfUBCIQw # Свързани репозитории и допълнителни материали
+imIK1z8X2k4Cx3JuLCp7Rg [Официален Docker Hub образ](https://hub.docker.com/r/anydb/anydb): преизградени образи за Linux AMD64 и ARM64 (двойна архитектура).
+KFGnndlDl_9pY1qw037jgQ [Оркестрация на контейнери и еднокликово разработъчно околнение](https://github.com/anydb-run/docker): оркестрация на разработката на една машина и с две бази данни, референтно околнение с натурален PostgreSQL и уеб конзола.
+pSXzT2j04eUeZ3vIUuFv6g [Комплект за съвместимостни тестове](https://atomgit.com/anydb/compat): крайно-до-крайна верификация на съвместимостта с реални драйвери и приложения с отворен код.
+v8-FM91es_uqaD-G7kn2IA [Работно пространство за оценяване на производителността](https://atomgit.com/anydb/bench): базови тестове с комбинирано натоварване от YCSB, TPC-H и объектно хранилище.
+@README.md/en/zG72uCFjXSj9frKBGoXq-A
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+WY9tcARgzECWBsvf5IVj7A <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
+vsOm0ASC1vces78XZwpXCw <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
+bEieDEtx166Z3XaDfgsf9w <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
+ZtLV3QBsePXQZMBP3bLp7w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Click to try AnyDB distributed database" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ In the age of artificial intelligence, the primary users of databases are shifting from humans to intelligent agents.
+taQ3AzsnCiWmJCocXqV06A A single conversation, task, or app generation creates a database anytime, anywhere—and they keep growing.
+oH_OkWKbmp208v1FLTscyg This new model of infinite databases directly breaks through traditional database architectures:
+QDI5rwsoQAzYS5g-jjWK9w An overwhelming volume of micro-databases:
+M-JG9I6JrGHdo8WYKZ1M8w Traditional databases allocate processes, shared memory, and connection pools per instance, consuming significant memory even when idle.
+AvKkP3da4Gqk_y7GC-_aAQ Faced with an endless stream of micro-databases that are created on the fly and sit dormant for long periods, neither hardware nor billing math works out.
+dDkOdUjsMqrGEw2e4mrIoQ High operational complexity:
+X6IUlHQJSWEu4rCeXN4enQ As development costs continue to drop, "building a website with a single sentence" has become the norm.
+gZ8OqJ22WKhwBsORdvnB7g Setting up environments and configuring secrets for agents is becoming a new operational cost.
+8mbt42ooWxWM0z-s6SjzNg Databases, object storage, domain names, certificates, email services, scheduled tasks, and so on, and so on.
+mgwEB-i60zHz1XmO0oj_xQ Multiple services each operating independently drive up maintenance costs.
+lktzlZhkp5MIJ0crXP4Bkg Limited scalability:
+KoarZrpNzRkf_LWd0dk1Aw Solutions like [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/), built on SQLite and object storage, are lightweight to start with but cap each database at 10 GB, with writes constrained by single-point serialization.
+c6IAxCc9hTJYJWKePVXa4g Once an app created on a whim sees a traffic spike and data surge, it quickly hits the architectural ceiling on capacity and throughput.
+LceGlNBX52xYouGo46s79w A new era demands a new architecture.
+-PYfCCNlO4fGiDsggz30JQ AnyDB was built for this, constructed from scratch in Rust.
+qU3Y1yUnbjqCMcstGKHl-w # Technical Architecture
+t-SswxowhIRmVl3SNG-A5g AnyDB = Object Storage + Database + Serverless Function Runtime + Scheduled Tasks + Email Server + Automated Certificate Management + Domain Name Resolution + …
+NapekvnFKKh8HVpvRL_8AA # Object Storage Layer
+BQcohqlZ4F_3MYJKqxD0xw The object storage layer is the persistent foundation of the entire system. It uses a peer-to-peer node design that reaches consensus without external services, stores data via erasure coding and hierarchical transparent compression, and supports online hot expansion without service interruption.
+mgzaXTeaa94zMVVQTX5iaQ # S3 Protocol Compatibility
+bNO15y8cvnUe3UcxJLZxBg Standard interfaces, ready out of the box:
+VkaFw5Mai8M8X0wk4wLxCQ Natively compatible with the S3 protocol, supporting signature-based authentication, multipart uploads, versioning, server-side encryption, access policies, CORS configuration, and automatic lifecycle-based expiration and cleanup.
+rll4t5BdTN1-sPPZtcg84w Existing S3 clients and tools in various languages can connect directly without modification.
+5QwbnsGDQGMPaJBs67Lcxw Unified optimization for objects of all sizes:
+8oC4o6wFRyxY5qdnfTSzIw Small objects are automatically batched and merged before writing to prevent the index from being overwhelmed by a flood of small files. Large objects use streaming reads and writes, avoiding caching entire files in memory.
+p4Du2h3Pow7Ipro2Wsmdqg Bucket and object metadata are shared with the distributed key-value layer, while actual data blocks are written directly to the object storage layer.
+JdXZ8P9WBlqlXPDRLiT67A # Erasure Code Storage
+hv8_2SUbjAqtOtts__tkfA Flexible configuration based on cluster size:
+Y_PysrbG5B2P4I60otKjsg Erasure codes split a piece of data into `K` data blocks and compute `M` parity blocks, yielding `K+M` shards in total, distributed across different nodes or disks.
+bmnVWNDMkSODPLXzaa3T0w Whether the damaged shards are data blocks or parity blocks, as long as no more than `M` are lost simultaneously, the original data can be fully reconstructed from any remaining `K` shards.
+E2mH3ofRNywCF0a-PSoQgw For example, `2+1` (3 shards total): losing any 1 shard allows recovery from the remaining 2. `4+2` (6 shards total): losing any 2 simultaneously still allows full recovery.
+8o1dwC5I9vWpmHKHlBV_iQ Single-node defaults to direct write (`1+0`) with zero additional redundancy.
+gYfBsDHJGprgGiGFhvaciw The more nodes in a cluster, the more data blocks can share parity overhead, reducing the cost per unit of effective storage.
+YtreAY3i3AzRp74a-r_9Jg A small 3-node cluster can use `2+1`, requiring only 1.5× the space and saving 50% of disk compared to three replicas. Clusters with 6 or more disks can use `4+2`, tolerating two simultaneous disk failures within the same 1.5× space. Large clusters with 10 or more disks can use `8+2` or `16+4`, requiring just 1.25× the space and saving over 58% of disk compared to three replicas.
+JJBo1VAksbfjl7U8JmTLpg Slow-disk skipping and concurrent reads:
+1k64zfP37cmZLccYt4Dk3Q The system continuously monitors the health of each disk and automatically skips slow or faulty ones.
+jYD_BRgSlzCxuZESHHvKuw During reads, multiple disks are accessed concurrently. As soon as `K` shards are gathered, the complete data is reconstructed immediately, so a single slow disk does not delay overall response.
+nEWtFifv7n2iqKT2wpCAqA Background self-healing and automatic yielding:
+xkNndfGyzIU6t3ZDiuhBrQ Background processes periodically inspect and repair damaged or missing data shards.
+Vi42a2Cm_L4f81cCUZr6eg When high online read/write activity is detected, self-healing tasks automatically slow down to yield priority, without competing for business bandwidth.
+zmfiW8cqjZJQlVpsNOArgw # Hierarchical Transparent Compression
+B6SlQlxtSk2FrZQQav6R5A Hot/cold tier compression:
+Pgv9WYBLU5MdpsOqyEEB6A The underlying layer integrates `mzstd` (Zstandard) and LZ4, both implemented in pure Rust.
+wLyytZL1i9rRH6J_OA7TNw Hot data uses fast compression to minimize latency, while warm and cold data use high-compression-ratio `mzstd` with shared dictionaries. For common data types such as database records, JSON, logs, and text, this typically saves an additional 50% to 75% of space.
+6k8Tw9xYMuB5IDRwMGLUMg Automatic skipping of incompressible data:
+QX_zy46KiPyWQ6gFbAgS7g It automatically identifies already compressed formats such as JPEG, PNG, WebP, MP4, and GZIP, as well as encrypted high-entropy data, and writes them directly to disk without compression to avoid wasting CPU cycles. Data with minimal compression gains is also stored in its original form.
+-_6YWH4w8qkSnKAId-EGTQ Stacked cost reduction:
+qlg6jBLUKjX9wjWW5yzZIA Combining erasure coding with transparent compression, disk usage for common text and structured data is typically reduced to one-fourth to one-eighth of what traditional uncompressed three-replica solutions require.
+VE6Sx9xCopMhkqeb65IAbQ # Online Hot Expansion and Graceful Decommissioning
+zK9-vgje5-pzBvCbiCl7ag Online upgrades for new pools (e.g., `2+1` to `8+2`):
+Lk28FM0xB7MGviOJ4HamSw The on-disk `K+M` layout of existing storage pools is locked in place, so expansion does not require tearing down old disks and recalculating data.
+mPXZtJCvpMnH3LsDSViqXQ After expanding from a smaller scale, simply configure the new machines into a new pool using a more space-efficient wide ratio (such as `8+2`). Once the system pre-checks confirm that all new nodes are online, the disk count matches, and there are no address conflicts, the pool is brought online atomically—no service interruption required.
+8pU2QCcSHObD2VlPfA9ANw Each node continuously monitors cluster topology changes in the background. When nodes are added, removed, or have their addresses changed, connections are automatically hot-refreshed without requiring service restarts.
+uzFub-BAFclAg5lbUfFR5Q Directing new data by weight:
+sZ9-9GjYfFLGTt2JTT4Yvg Each pool can independently adjust its write weight. After a new pool comes online, increasing its weight automatically directs new data to the more space-efficient pool, while old data remains in the original pool for normal reads.
+YNDahK30f6Q5waqmx7sc7g Rate-limited draining and safe retirement of old pools:
+wHHYzgu8vc0SbgTraRhCmA To retire an old `2+1` pool or decommission old machines, set the old pool's weight to 0 to enter a draining state.
+0e-ndYR8m-vbFWOmg9OwtA The background process rate-limits migration of old data to the new pool, supporting resumable transfers and content verification. After switching the index, the old data is deleted. Concurrent writes are automatically avoided, and once migration is complete, the old pool can be safely retired or the old machines reclaimed.
+Ck3Q1BzHh69_wZmJvQSXVA # Consensus Protocol and Consistent Routing
+dJgJGmzA3RQHfzsf2ef2TA QuePaxa Witness Consensus:
+YIQlEQBPPw6_O5GeflYlvQ Based on the in-house [quepaxa_io](https://atomgit.com/anydb/alg-dist/tree/main/quepaxa_io), it manages cluster membership, shard ownership, and primary-replica failover without relying on a separate metadata cluster.
+y4FpRjO-Yb_9ea4rPLU0GA Under normal conditions, a single network round trip is sufficient to confirm a commit. In the event of network jitter or node failures, it automatically converges to avoid split-brain scenarios.
+xnyaj-G5b9SqWD6h8d2-ww MementoHash Consistent Routing:
+TIiHGQmDojK2i6uqixlzjA Based on [memento_hash](https://atomgit.com/anydb/alg-dist/tree/main/memento_hash), it evenly maps shards to nodes without maintaining a cumbersome virtual node ring.
+9fRcBIHFDIEY791JmGNpuA When nodes are added or taken offline, only a small affected portion of data is migrated, preventing a cluster-wide data reshuffle during expansion.
+VtXOIOQixn6Bqlfz2QSC2Q # Local Directories and Raw Disk Direct Writes on Linux
+WsWvjE4SDbsRhU9FB51duA For development and lightweight deployments, it reads from and writes to local directories directly, ready to use out of the box.
+Q06KBbzwZasonSbM89kzng Linux production clusters can directly take over raw disks, bypassing the file system to reduce overhead.
+y4FI633WC03w_F0hNf5d1w # Relational Database Layer
+W5cbF6nWW-D3Q6Sehj2Ylw Built on top of the object storage layer, a distributed relational database with native PostgreSQL compatibility, balancing lightweight single-node operation with horizontal scalability.
+dMaYPhxEDfQ0yd75k10XEA # PostgreSQL Compatibility
+E75BZyDrKyWXwRkPblkj1w Native protocol and ecosystem compatibility:
+Mgdn9iMV31S_oEgKCJCmXg Natively compatible with the PostgreSQL wire protocol; connect seamlessly using `psql` and existing drivers for various languages, with no need to rewrite business code.
+91tXAzhgVhYb_bKkcGa12Q Supports full transactions, query optimization, online schema changes, and logical replication. Besides running as a standalone primary, it can also subscribe to existing PostgreSQL logical replication streams for backups, read-only offloading, or smooth migrations.
+a4U14HwbQgpjmJDYfi1qrg Ready-to-use built-in plugins:
+uPuly9noA4z_PgHYYn4gWw We have rewritten the following commonly used PostgreSQL plugins in Rust, embedding them directly into the engine. No external shared libraries are required; simply run `CREATE EXTENSION` to enable them:
+XDZgEMu-KTXZ5DfrM59Rcg [pgvector](https://github.com/pgvector/pgvector): Vector storage and similarity search for agent memory and semantic search.
+l3tbDHX81uBSOTNfTsLdwQ [pg_cron](https://github.com/citusdata/pg_cron): Built-in database scheduler that executes SQL on a schedule using standard Cron syntax.
+Z38Frgb_nJ70FSBq1QDdfw [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Trigram-based text fuzzy matching and similarity search.
+D5mQpG8OxeoXWcnV8xFdgQ [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Common cryptographic functions, including hashing, encryption, and password digests.
+qFW5hWXHYRwF0Xu198XVmQ [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Generates universally unique identifiers (UUIDs) in multiple standard formats.
+F-ePlj54vJvioBAx0jr8WA [citext](https://www.postgresql.org/docs/current/citext.html): Case-insensitive string type, commonly used for email addresses and usernames.
+8JxG2HxnUmMlYceL2DK2EQ [unaccent](https://www.postgresql.org/docs/current/unaccent.html): Strips diacritics from multilingual characters to facilitate unified search.
+1frer6UYFW0qm4nx_pMv7Q [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): Computes string edit distance and phonetic similarity.
+w2EXTkODik-7vYXeqFJQJA [hstore](https://www.postgresql.org/docs/current/hstore.html): Stores lightweight key-value pair collections within a single column.
+FhFpD6FHkNp1K5-SiDb8fw In addition, the engine natively supports Chinese and multilingual full-text search, while also providing a native C extension compatibility layer for loading external PostgreSQL plugins on demand.
+Xom61WouHuYEg5A9l4-TCw # Key-Value Engine Built on Object Storage
+MRWnIBBPI9qAlJZ2oyJQJQ A distributed engine designed for object storage (see [SlateDB](https://github.com/slatedb/slatedb)):
+oI-almlhMq1fQKJ9vz4NMQ Traditional databases write tables and indexes as a collection of local files, constrained by single-node capacity and file handle limits.
+hB4mxtYITgowXVxCBEHYoQ Drawing on the approach of [SlateDB](https://github.com/slatedb/slatedb), AnyDB builds a distributed LSM engine directly on top of the object storage layer: writes first go to the write-ahead log, and after data is flushed, they form immutable, sorted data files and version manifests, all residing in object storage.
+gd0jMvlPhFyZiPi4g9WrBQ Compared to traditional three-replica distributed databases (where data is stored in three copies, each performing redundant merging), placing data directly on object storage inherently benefits from erasure coding and transparent compression, reducing disk usage by more than half, and eliminating the extra write and compute waste caused by redundant multi-replica merging.
+yZtIsmRgm7rz5uFuT84K3A Background data file compaction and garbage collection need to run only once and can be offloaded to a separate `anydb-compactd` process deployed on inexpensive machines for asynchronous completion, without competing for CPU or disk bandwidth with online queries.
+azJ70yVgijX8x6d505w8ig Fusion of object storage and the database engine eliminates remote call overhead:
+aYV_x7wljJjFw4xuYd94CA Common "database plus cloud object storage" solutions in the market route every log flush or cold data retrieval through HTTPS calls to an external S3 service, involving DNS resolution, TLS handshake, signature authentication, and gateway forwarding. A single request typically takes 10 to 50 ms, with tail latencies often exceeding 50 to 150 ms. High-frequency writes also generate substantial API call charges.
+UkhEWJc2OOaPo7SrNhXObQ AnyDB integrates object storage and the database engine into a single system, completely bypassing the external S3 gateway:
+cXt9EdEUBgFgFciXku_4FQ On a single node or a compute-storage hybrid node, the database engine calls the object storage layer directly within the same process, incurring zero network serialization overhead and using local NVMe reads and writes. A single round trip is in the 0.1 to 0.5 ms range.
+LRtLQwGNOXwo3May3MigEQ In a multi-node cluster, even for cross-machine reads and writes, nodes communicate directly over lightweight QUIC binary long-lived connections (default unencrypted direct transfer with CRC32C checksums on the internal network; optional mutual TLS encryption and authentication for public-network traffic). Round-trip times within a LAN are typically 0.5 to 2 ms.
+Njn1CR5bAySG-01mKkRVTA Overall, compared to architectures relying on external cloud object storage, AnyDB typically reduces latency by 10 to 50 times on the two core paths—synchronous transaction log flushing and cold query retrieval—dropping from tens of milliseconds to sub-millisecond or 1 to 2 ms, while completely eliminating per-request charges for external object storage.
+IeJd7YmwkUgrt_JF--dslw In 8-core YCSB benchmarks, the median end-to-end SQL point-query latency was approximately 0.13 ms, and the median latency under mixed read-write workloads was about 0.86 ms, with overall response times approaching those of a local database.
+5EgcxSQnzdYrGCijrhNlbg # Two-Tier Hybrid Cache and On-Demand Cold Reads
+5VEcpo8fytwriQTCG38_Yg Two-tier hybrid cache combining memory and local disk (see [foyer](https://github.com/foyer-rs/foyer)):
+Mro204BhAmrvWYrG_3-SgQ To combine the low cost and virtually unlimited capacity of object storage with the low latency of a local database, the engine implements a per-core, lock-free two-tier hybrid cache inspired by [foyer](https://github.com/foyer-rs/foyer).
+hueIHbsaiJ7iVsSddCBwMw The first tier uses an in-memory `S3-FIFO` cache, and the second tier uses a local NVMe SSD cache. A frequency filter ensures that only frequently accessed hot data blocks are persisted to disk, preventing occasional large table scans from flushing the hot cache.
+leRHYiIKTAOwfL6P2belTg Concurrent miss requests for the same data block are automatically coalesced and deduplicated, preventing cache stampedes triggered by hot key expiration.
+yda2QgxaXfQCCQPRQ-acQA Fine-grained on-demand cold reads:
+bsB0WfrsDQa4TNJWEVeBAg When a cold query misses the cache, there is no need to download the entire data file.
+9lGL6uASmXNbsNBj50RRXw Point queries fetch data in precise 16 KB chunks by default (adjustable from 4 KB to 64 KB). When reading the tail of a cold file for the first time, the index and bloom filter are fetched together in a single 64 KB merge.
+EBQBGzD5t0-b_6MfipUlFw Range scans automatically merge adjacent blocks into contiguous reads of up to 1 MB, balancing cold-start latency with sequential throughput.
+6gi6vvn5_DJAwy1iK8NKxw # Stateless Computation and Durability Guarantees
+DtSCLSDudS25oSj8riuV8Q The compute layer is stateless, allowing scaling up or down at any time with no burden from node failures:
+k45XaVF6pS0P27v1i6I8sA The SQL gateway, responsible for connections and query execution, is completely stateless and stores no persistent data locally, enabling nodes to be added or removed at any time based on traffic.
+1Hz7-6Ft5JRbHp7M8yRUKA The key-value compute nodes handling shard reads and writes likewise do not rely on local disks to store authoritative data: in-memory write buffers and two-level caches are merely accelerator layers that can be discarded at any time; nodes serve shards solely through lease-based exclusive ownership.
+fX_dZoavitWEbQDKe3mC8Q If any compute node loses power unexpectedly, is killed, or is taken offline, no manual rescue or local-disk copying is needed.
+RW4AQ9La66sDNhSgcUhgNQ After the old node's lease expires (default: 15 seconds, configurable as needed) or it voluntarily hands over, other nodes in the cluster automatically take over the shard: they first atomically increment the epoch at the object storage layer to erect a barrier, rejecting any delayed writes that may linger from the old node and preventing split-brain; they then read the latest manifest from object storage and replay unflushed logs to quickly restore service.
+4JKZTtDv9rxceulnUbOdrA Durability Guarantees (zero loss of committed transactions):
+4tPCS7mZ-AaX_8rhQYV0Vg All transaction commits in the relational database—whether single-shard or cross-shard—are forced through the synchronous group-commit path: the pre-write logs of multiple concurrent transactions are batched together, and the client is not returned a commit success until the data has been persisted to the object storage layer and an acknowledgment is received.
+8a9R-QfoVDzD0hljqMteMA In a multi-node cluster, logs are redundantly persisted across multiple machines at the underlying layer; as long as the client receives a successful `COMMIT`, even if the compute node loses power the very next millisecond, committed data will never be lost (zero data loss), while uncommitted transactions are automatically rolled back after recovery.
+blgx9m0_-9N-m8_hSJNyaQ The underlying key-value engine also retains an optional asynchronous batch-persistence mode, available on demand for cache-like scenarios that can tolerate data loss within extremely short windows and prioritize maximum throughput, while standard SQL transactions strictly guarantee synchronous persistence by default.
+p6G6wue8QOSbCO4N0mmbQQ # Distributed Transaction Implementation
+IHkZR7rXKZaX6ob1exXlTA Decentralized Timekeeping and Multi-Version Snapshots:
+hSoXaZRcuI65s8ofnO6BvQ AnyDB does not depend on a standalone centralized timekeeping server, avoiding both a central single point of failure and the extra round-trip of fetching timestamps across nodes.
+4iOM_M-Q99h9-m9LlOleYw Each node uses a hybrid logical clock (HLC) to generate globally monotonically increasing version timestamps. All data is stored in multiple versions by key plus timestamp; read requests directly access the corresponding snapshot version, and reads and writes do not block each other.
+m_x9_U9a1-pN10WaC4iRxg Local Write Buffers and Lightweight Savepoints:
+W90JM9zm0a-733yB47gS7Q Modifications made during transaction execution are first buffered in a local overlay layer, keeping the underlying storage uncontaminated before commit.
+AgIev_MzErOedBRhbR8IcQ Nested `SAVEPOINT`s and partial rollbacks undo only the keys modified by the subtransaction itself; the overhead is proportional to the subtransaction's change volume, making this well suited to complex business logic and exception handling.
+3PKAZav1rq6H6lHcybKzDw Zero-Coordination Fast Path for Single-Shard Transactions:
+LPBr8Vhug-2sZX1PZd5_OA The vast majority of single-database or single-shard transactions do not need to invoke the complex two-phase commit protocol.
+7Lcsch4x0RpbJ4TAXXalZg At commit time, if all modifications fall within the same shard, the engine serially verifies write conflicts and preconditions within that shard; a single synchronous group commit writes to the log and takes effect atomically, with no extra transaction-state records and no cross-node coordination overhead.
+71bz3kUjT7UhyL5zlrCXtQ Two-Phase Commit on Demand for Cross-Shard Transactions:
+QBqR0Q5LakFFUR3IS52z4A When a transaction modifies multiple shards simultaneously, it automatically escalates to two-phase commit with the primary key as the single atomic commit point:
+lk-VI8tDpHQtYlomywuOpw Phase 1 (Prepare): Intent locks (recording the primary key's location and expiration time) and pending records are concurrently written and synchronously persisted across all participating shards. If any shard detects a conflict, the operation is immediately aborted and intent locks are cleaned up.
+gO0gSsGUVikmtv9Kh1hAGw Phase 2 (Primary-Key Atomic Commit): The committed status and commit timestamp are written to the shard containing the primary key and synchronously persisted. Once this step succeeds, the entire distributed transaction is declared atomically effective. Even if the coordinator node crashes at this point, subsequent requests that encounter lingering intent locks will automatically query the primary key's status to advance the commit or clean up expired locks.
+flAipbxHirv9T7CnEcMLag Phase 3 (Non-Primary Shard Effectuation): Intent locks in the remaining participating shards are concurrently converted into formal data versions, and lock records are cleaned up.
+HHRkNhrqq56NTJu5SROxyg Full Isolation Levels and Pessimistic Row Locks:
+T0F8OX2eC7Lb9Qy1dDbH1g It natively supports the PostgreSQL-standard `READ COMMITTED` (default—each statement reads the latest committed snapshot), `REPEATABLE READ` (transaction-level snapshot isolation), and distributed `SERIALIZABLE` (validating the read set and predicate epoch at commit to prevent write skew).
+VKVWDmepbnMxOey2RRvKcg It also supports `SELECT ... FOR UPDATE` and `FOR SHARE` pessimistic row locks. Updates to hot rows under high contention are queued directly for locking, avoiding busy-waiting from optimistic retries.
+RCCQkJ4hM_eLbgT2Iv4M7g # Infinite Databases and Infinite Tables
+qtAENDcmEoA37QdUZv_wOA In native PostgreSQL, creating each database or table requires a new directory, multiple physical files, and copies of system catalogs on the filesystem, consuming several megabytes of disk space as well as significant resident memory and file descriptors. Tens of thousands of such creations can overwhelm a node.
+RTx2r-ARH7sAhm-n_-7afg In AnyDB, each organization, database, and table is merely a lightweight numbered prefix within a unified, ordered key space. All row data, indexes, and system catalogs are stored using a unified key-value encoding.
+EQBa7kIqYwVw_EG1aBHH0Q Creating databases and tables does not create physical files or allocate dedicated processes or fixed memory pools: creating an empty organization or database adds only about 1 KB of metadata to disk; creating an empty table adds just a few hundred bytes of table-structure metadata.
+jT4lRDnW2AoBxzguIoc1Yg Runtime metadata and data blocks are loaded on demand and automatically evicted when idle. Even if millions of databases and tables created by agents sit dormant in the cluster for long periods, memory overhead is near zero when no requests arrive, responses are immediate when they do, and during traffic surges the same underlying sharding mechanism scales horizontally automatically.
+U7SUZfnnIpHkWvveCv2Ifw # Future Plans
+PzjqfVRg1u8xtoB1H4PNGw Subsequent enhancements will extend the same foundation to support Valkey, MariaDB, and Oracle protocols.
+jjWo-jDjtP8gkmZKeHOK_w This is not simply about cramming multiple databases into a single process; it stems from the decoupled design at the core:
+J-vi1jivE9QjcCOoQRIO5Q Protocol Decoupled from Storage and Execution:
+VKIdmXpB72nxvMdq8RpFVQ Object storage, distributed-transaction key-value services, indexes, full-text search, and the generic SQL query planner and executor are all decoupled from any specific database wire protocol.
+OUwKBxAlueoiKbPF3-xAHw To add a new database protocol, you only need to implement the corresponding network protocol and syntax-dialect adaptation, directly reusing the proven storage and execution engine.
+sklc-bwBI8qHvVuzzgSy6w Unified Multi-Tenancy and Key-Space Isolation:
+sRhKGg5ftQi3zLRS3pvWug Network listening, organization isolation, permission validation, and real-time usage metering were abstracted by engine type from the design outset; different protocols store data under independent key-space prefixes without interfering with one another.
+tTMMW927ldITkM3nao4Bag When multiple database protocols are enabled in the future, only a single storage cluster and operations system will need to be maintained, with no need to deploy and back up separately for each database.
+coOpqWldVJ7Zr_z8z898oA # Serverless Function Runtime Layer
+NIAC5VbczytVs_nHPIv1gg It integrates Cloudflare's open-source engine [workerd](https://github.com/cloudflare/workerd) as a serverless function runtime, supporting direct execution of JavaScript and WebAssembly code so that agents and developers can deploy business logic right next to the data.
+8UHBOszDOnWaMa1hDFhrhw In-Process Direct Access to Databases, Object Storage, and Email:
+Uq6slvZUTrjn-7x75Z7SwA Functions run within AnyDB's unified service framework and can directly access their organization's database (read-only or read-write), object storage buckets, and email-sending capabilities through built-in bindings.
+6DVNz4HRGYDVmFN9rF_f5w Business code no longer needs to assemble external connection strings or juggle a host of third-party API keys, and the extra latency of crossing external network gateways is eliminated.
+rblH19hKOTgSRxp75__6Kg It also provides cryptographic key management, standard `fetch` requests, and outbound network policy controls.
+lsdC4fPKM65K8UZDvwNhLQ Atomic Deployment and Transaction-Driven Event Triggers:
+vY1j76ilUOETLNTlKzhROg Code packages are atomically published and switched via version manifests, with associated scheduled-task configurations synchronized automatically at deployment time.
+Q7_5Ca3zO_zPDYy263OHdA A built-in event-triggering mechanism based on a database transaction outbox: while business code writes to the database, trigger events are registered within the same transaction, ensuring strict consistency between data commits and function invocations. Delivery failures are retried automatically with exponential backoff.
+P6MaNO_Sri0xDkIOfY0KwQ Multi-Tenant Isolation and Resource Guardrails:
+XZnOsY_qGZw2Z00pjQTr_A Runs in an isolated V8 sandbox, limits the number of concurrent instances per core, and enforces per-instance memory (default 64 MB) and per-execution timeout (default 30 seconds) to prevent misbehaving scripts from bringing down a node.
+_kiBEDUzMrxNYEQmHB5iGw # Scheduled Tasks Layer
+Or5zzzyHpg53r-6nLEkhYg A unified scheduling layer built on top of a distributed key-value foundation. A single engine covers both periodic database tasks and timed wake-ups of serverless functions, eliminating the need to deploy a separate external scheduler.
+Bb7IVZ7Ztl2PG9NywBGb3g Compatible with `pg_cron` and cross-service scheduling:
+DOYfWQO7BxdQk7WT04QMJg Natively compatible with `pg_cron` 1.6 inside the database; periodic and one-time scheduled tasks can be managed with standard SQL, and execution history is queryable.
+7d6QE2rPnOFKOE5HsbM11A The same scheduling engine can also trigger serverless functions or event streams on a schedule, making it suitable for periodic data cleanup, scheduled report aggregation, and timed agent wake-ups.
+ZpzjiEjYaE2LEAH5O-4wig Distributed duplicate-prevention and self-healing:
+eaKH6ybFMiKatvM9E0mc7Q Scheduling state is persisted across distributed key-value shards; execution is claimed using shard epoch barriers and task leases (default 30 seconds).
+ngCf6lkKXDHIeKMpra6P0g Each due task is claimed exactly once at a given moment only by the legitimate primary node. If the executing node crashes mid-flight, other nodes automatically take over after the lease expires, ensuring no missed runs and no duplicates.
+PDcOhLZxRmF58f8oFcQoDA Event-driven wake-up and concurrency control:
+hces5C-T8v7dJbWgWstRYQ The scheduling loop sleeps and wakes precisely at the earliest due time, responding instantly to new task writes or shard switches to avoid CPU waste from high-frequency empty polling. It also caps the maximum concurrency per machine to prevent a burst of triggers from overwhelming downstream services.
+7kNFnXx5WRxC0Cq5Qs0-wA # Email, Certificates, and Domain Name Resolution
+oXA5ilucHI3TC6qeLVKwpw Designed for the "launch a complete website in one sentence" scenario; enable on demand to complete the networking and communication infrastructure commonly needed by website back ends, all sharing the same storage and multi-tenant permission system:
+wETU9tbUMAmTuC4wSGCYuw Email service: enable inbound mail reception and outbound mail sending on demand, with support for coordinating with serverless functions to process email.
+j_-e4wSF8yzQRZmdE4b6cQ Automated certificate provisioning: centrally validate, store, and distribute TLS certificates for domain names, simplifying multi-domain HTTPS operations.
+EkkngG7fmUR3WuEC1jHiTA Authoritative DNS: built-in UDP/TCP authoritative name resolution service, completing site hosting in one platform when combined with the database and object storage.
+njnme5Yq-BMBYbQkQsTiSQ # Multi-Tenant Governance Layer
+bLPkQ_IxVhgOfAj1ypD_0w A unified multi-tenant mechanism spans all protocols, enabling a large number of organizations to securely share the same cluster.
+3BNe7odHP0lFR52VedQ2Dw Lightweight isolation:
+7X8OgBWeEPACWGMTcH8Vjg Data spaces and permissions are isolated by organization and database; idle organizations consume virtually no resident threads or memory.
+s6AuiXZYsfTWQ5MYy3VJVQ Timeouts and quotas:
+4b-oGTUjXFqQDYBCx-E_Jg Supports four-level timeout limits across organizations, databases, roles, and sessions, with unified enforcement of resource quotas for both PostgreSQL and S3.
+xxpxA0Z1ZBZ7tGaZad63VQ Real-time metering:
+XhXYD5cpaq7W4tNTgWTakQ Continuously tracks compute, read/write, and storage usage by organization, making it easy to plug directly into billing and cost allocation.
+yTm8VnkOY9VAolxuTAtwQQ # How the Layers Integrate
+1mXIBrr21ssczzt3qkEwMg Layering does not mean multiple micro-services forwarding requests back and forth. AnyDB integrates all capabilities into a single whole through two mechanisms.
+IdnbyM9BiSt7yt-gScdCnA In-process direct calls and transparent cross-node switching:
+fiPcxcE1DnEHqTDbGPUpyg In a single-machine deployment, all layers call each other directly within the same process, with no network serialization overhead.
+4ZZ8t6l-ksE9OKdpfjFkIw Once scaled across multiple machines, the same interface automatically switches to inter-node QUIC calls (intranet traffic defaults to unencrypted + CRC32C checksum to reduce overhead; cross-public-network traffic enables mutual TLS encryption and authentication), with upper-layer logic remaining unchanged.
+FsWl7T5EHMTE0LiNFMMm5g On-demand module trimming and directory-based role orchestration:
+gNaK1CZhV7SO2xXEW11ORQ The server supports compile-time module trimming; at runtime, simply place the corresponding `.nt` file in the configuration directory to determine the local node's role.
+ZqtCuAlK-Utn_-3wJwKkXA The same image can launch a full-featured single node or be split into a pure storage node, a consensus witness node, a background merge node, or a stateless protocol gateway.
+NSyzpLMs7Ih4qy57wzIgTg # Architectural Advantages
+9HAr07FFgIDCdO25DT2ALA # High-Density Micro-Databases with Extremely Low Idle Overhead
+lvez2dqBvi77n0pETOKGnw Extremely low per-core baseline noise:
+Eq9J75AKGXQiAlS7ZZTrkQ The foundation is built on a self-developed per-core single-threaded runtime [hio](https://atomgit.com/anydb/hio), with per-core resident memory under 64 KB and lock-free scheduling within each core.
+maQ6SrenftGTOPvlfqlApg In a comparison across 11 real machines on different platforms and 103 benchmark scenarios, it achieved an average ×1.4 speedup over mainstream Rust async runtimes.
+IpPHjDdv6htGU_3JOuLZhA Massive idle connections consume almost no memory:
+X0LRxxCn1vVbmkrOvHTaiA On Linux, 20,000 idle TCP connections were measured to use only 311.2 KiB of heap memory, roughly 15 bytes per connection (see [hio_bench_mem](https://atomgit.com/anydb/hio/tree/main/bench/mem)).
+3Um6iMip8rRh0QYbBvvzGQ Long-idle sessions are automatically dehydrated and put to sleep, returning idle physical memory to the operating system.
+0QTVKF9cOYWeNdztKuYPeA Idle micro-databases have zero resident processes:
+uqn2G5hKYlK66qjm_ccbpw Organizations and databases are lightly isolated within a unified key space; no separate process or fixed memory pool is allocated for an idle database, so a single machine can host a massive number of dormant databases.
+VtELTQ8qEuKopDX6kW4v8A # Significant Reduction in Storage Costs
+c9Zm3zbCrAUbhg-R-RiFIA Erasure coding stacked with transparent compression:
+EfjogePkYJ_h5v-02Cy8NA Erasure coding alone saves 50% to over 58% of disk space compared with traditional three-way replication. Layered transparent compression with `mzstd` and LZ4 on top can reduce the actual disk usage of structured and text-based data to one-fourth to one-eighth of traditional uncompressed three-way replication.
+fTuACKuJ1OFJ4bRtFmKrMQ Eliminates external object storage bills:
+fOxEBtKEHigoyoKoAL3MNQ Data is stored directly on your own disks, avoiding request fees and egress traffic charges from purchasing external cloud object storage.
+tsKFImhZ3pc76TWdpZUxiA # Breaking Single-Database Limits with Smooth Horizontal Scaling
+zrIDrhl153tonklyblTk7w Extremely lightweight start; no database migration during traffic spikes:
+Gl_sv_K4lMNpM4YvUv3zPw Unlike solutions where a single database is capped at 10 GB and limited to a single write point, AnyDB is natively built on distributed sharded storage.
+RYunxFALF2E-ewCzuCe2Kw Micro-databases created on the fly automatically scale across shards and nodes when traffic surges, with no downtime for splitting or cross-engine migration required.
+7f7niPRlcVwobcC5fQZ8Ag Decoupling background merging from online queries:
+1knUWxMmLqFdh0VOACzW_w Disk-intensive data merging and reclamation can be offloaded to separate low-cost machines, keeping query latency stable under high concurrency.
+31cW9T8WejEOTf5KtHUq1A # A Single Foundation Covers the Full Stack, Reducing Operational Costs
+XMKGw-AmVCn1TP1m6KdL7w No more piecing together multiple external services:
+bX5bGsv2KSYaWCP52hk8Mg A single image uniformly provides the database (including vector and full-text search), S3 object storage, and on-demand domain name resolution, automated certificate provisioning, email, scheduled tasks, and a serverless function runtime.
+0UIkWw8G_WOApmJ9N1eXpQ No more repeatedly configuring keys across a dozen external cloud services; authorization, quotas, and one-click revocation can all be managed uniformly around a single organization.
+goEfXbJqaE_p5qOhV5_PUw Native protection and pay-as-you-go metering:
+135lvfJc5dEd3f64XJi9Iw Four-level timeout controls, resource quotas, and real-time usage metering span all protocols, both capping runaway tasks and enabling direct billing based on actual consumption.
+xoJjPklBW0zXVN0VoALYYg # Single-Machine Development Tutorial
+FvpJEMzH1V6w9ZwcLOt8Lw The official image is published on [Docker Hub](https://hub.docker.com/r/anydb/anydb) (`anydb/anydb`), available in both Linux AMD64 and ARM64 architectures, built on a non-privileged `distroless` base.
+Qs9SMcX_e3UAEb19qG6e1A The image ships with the server `anydbd`, the client `anydb`, and a default single-node configuration. On startup, object storage, PostgreSQL, the S3 gateway, and management/monitoring interfaces are all enabled.
+hUreR0BZ1UtjhbvKBlKRJw # Launch with a Single Command
+2p8-wQIxZdmRO6VfK60DTw Pull the image and launch a single-node instance with a persistent volume; replace the password placeholder with your own:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+NaUGvykbXszuUhdm8RqUnA The default locally exposed ports are as follows:
+q9_Mxg63V48JFYlVim5pIA `127.0.0.1:5432`: PostgreSQL protocol entry point; the default username and database name are both `anydb`.
+siNmxqxLYwm2cMiUeve4NQ `127.0.0.1:9000`: S3 object storage entry point; SigV4 signature verification is enabled by default.
+BCAqL0QZFgMqJXJrQyrj6Q `127.0.0.1:9187`: Operations and management entry point, providing `/livez` for liveness probes, `/healthz` for readiness probes, and `/metrics` for monitoring metrics.
+_gaQR3eCqSE0FF2nZvyLEA If you want to mount data directly to a host directory, pass a `--user` that matches the current user to avoid insufficient write permissions for the non-privileged container (default UID `65532`):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+hU4nfXz4lfLppuTOppWSjg mkdir -p ./anydb-data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+uohtDNIyByrG8RvyeLoORg -v "$PWD/anydb-data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+U7bXfQnqnTSopSTmJ9veMg # Check Node Health Status
+DU6dNAx8Peqe0gov1X9vPg Confirm node readiness and review the metrics output:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+2IBRdff5kjQkPdKST-SIIA curl -i http://127.0.0.1:9187/healthz
+NMy7JCr4qmPgg6jSSLkU6g curl -s http://127.0.0.1:9187/metrics | head -n 20
+j9puHgaNvpb1sY_XsgqlVw ```
+P0sH5M9THYRRnGzD6cf6KQ You can also run the built-in diagnostic command in the image to probe the PostgreSQL protocol stack:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+lR8-mZ9wfdOtfWDT5A6SSQ docker exec anydb /usr/local/bin/anydb --host 127.0.0.1 --port 5432 doctor --engine pg
+j9puHgaNvpb1sY_XsgqlVw ```
+svQOtBnRrrXudiopj6PsOA # Connect to the database and verify persistence
+H2r7IySnAPDS26cnasgjww The image ships with a built-in client `anydb`, so you can create tables and run queries directly even if `psql` is not installed on the host:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+E2IHHJVcYl2ycAmde41GRQ docker exec -it -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+yiNAonAqiXk0u2lZGCZ_SQ shell -c "CREATE TABLE note (id int PRIMARY KEY, body text); INSERT INTO note VALUES (1, 'hello anydb'); SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+G4GUwBQ_jkNLUqbimv6CuA If your host has `psql` or a PostgreSQL driver in any language installed, simply connect using the standard method:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jsMIOthdAhLrpWqu8xrkYg PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+j9puHgaNvpb1sY_XsgqlVw ```
+c4JB4nUhZCKgIK6sxvE7Rg Restart the container and confirm that data has been persisted to the underlying object-segment storage:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+efzEUesuQ19csnKzLOQmsw docker restart anydb
+lXXSupDcWFOe-1MhBXZdkw PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT * FROM note;"
+j9puHgaNvpb1sY_XsgqlVw ```
+n6Yka6RTxWOGb2ZEXv-C0A # Explore multi-organization management and the S3 gateway
+QdzWiBacQIJKo74QgULnFw Use the built-in client to create an organization and view the organization list:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+kvVtDDcgaFere0C072XD5Q org create acme --if-not-exists
+mQ18qk65xibHVOGZf3kC-Q docker exec -e PGPASSWORD=change-me-now anydb \
+d-OIZ59XpeGxUkq7L0P_jQ /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+3S8GTVlbBsWIWnXzJogeGw org list
+j9puHgaNvpb1sY_XsgqlVw ```
+EUJgavspV_zPmr0nFQASIg Probe the S3 gateway port on the same node. An anonymous request to the root path returns `403 AccessDenied` per the S3 specification, confirming that the authentication chain is in effect:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+qPWZkOAnlvVqEogosZp4Ag curl -i http://127.0.0.1:9000/
+j9puHgaNvpb1sY_XsgqlVw ```
+RwuKnQll91_c0tdYZSckvQ After issuing access credentials for an organization, you can point any S3-compatible SDK or CLI tool to `http://127.0.0.1:9000` to read and write objects within the same instance.
+3y1CS4jl679iGRUbYwlv6A # Orchestrate a local development environment with Compose
+A3Rofs8FAxVstb26U3iiaQ For long-term local development, `compose.yaml` is recommended to manage credentials, data volumes, and health checks:
+VwjH1P1a_gdCBlNSRMOrPg ```yaml
+-dEJppiYPLC_Kw0a8SEEQw services:
+Rtv66dqWPi4c1VAy0RvCfA anydb:
+ekfHb3hr6Sh-c2tMcnXkEg image: anydb/anydb:latest
+bEZNOL77vS-5UaN-v4fuvA restart: unless-stopped
+oiYFAKCZjBj_VNpx_zLbuA environment:
+DsqJ9yFpW_gbQtDbMYhoPQ ANYDB_POSTGRESQL_PASSWORD: change-me-now
+VpzJIprm4D7EcUX2lYsZIQ ports:
+hzwB70TWy961C03w-qZvWQ volumes:
+bu9sByKy7Sn20LIFFY-0nw - anydb_data:/var/lib/anydb
+sjpIVA7jFVTiqPD267i5wQ healthcheck:
+tHI9wR62MOojVF3fhBCJrQ test: ["CMD", "/usr/local/bin/anydb", "--host", "127.0.0.1", "--port", "5432", "doctor", "--engine", "pg"]
+ThGUGsSiWHgsrZXXnK0lKA interval: 3s
+U8VY8OVA2NBePwnmwj1OFQ timeout: 5s
+QdhCOZGadYyxaxBcMoPV6A retries: 40
+hzwB70TWy961C03w-qZvWQ volumes:
+VxTifaelnRUS3wJ3eIpTRw anydb_data:
+j9puHgaNvpb1sY_XsgqlVw ```
+sukvkDW82w3W7dExeWAUYQ Start the stack and wait for the health check to pass:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+eM1af6Z0DSkY60O165gRTA docker compose up -d --wait
+ucELGxbT5q1GuGl7dJ5k6g docker compose ps
+j9puHgaNvpb1sY_XsgqlVw ```
+V2QYr7isEUToMf2UpqKSiQ For one-click orchestration with a password-free web console (pgAdmin 4, DbGate, etc.) or a native PostgreSQL reference environment, use the standalone [container deployment repository](https://github.com/anydb-run/docker) (China mirror: [AtomGit](https://atomgit.com/anydb/docker)):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+PGYyv4yIq2QOLTprP1HUpA git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+TtskSdO_DXg2IjHFfNx72g cd anydb-docker
+eBNZm34y6hPuAsHyNyh4Xg ./up.js anydb
+j9puHgaNvpb1sY_XsgqlVw ```
+ZZXFbjlXZPvauuZubjiZDQ # Cluster Deployment Guide
+7VKkF73k-uHdJB1cAe9VVw Moving from a single node to a cluster requires no image swap or external coordination component.
+TCAw6uLekW_JyXuhalAqRw Simply prepare a [NestedText](https://nestedtext.org/) configuration directory on each host and mount it to `/etc/anydb` to bring up a three-node high-availability cluster, or further decompose it into a storage-compute separation architecture.
+qk-L0d_v47y1dPGymYoYzA # Port and Network Planning
+k7j0pgKk9AmQqf5zPW7n9A In addition to the externally facing ports (`5432`, `9000`, `9187`), inter-node QUIC traffic occupies three consecutive UDP ports starting from `peer_listen` (default: `9200` through `9202`).
+7QEKtATgDmR6cBT1PkfvLA Before deployment, allow this set of UDP ports through the cluster's internal firewall.
+0OxkbqrCHNbjYpewybEQYw # Scenario 1: Three-Node Symmetric High-Availability Cluster
+15VXgn6Yu_wYb4-WiZkWuA Assume three internal hosts at `10.0.0.1` (node 1), `10.0.0.2` (node 2), and `10.0.0.3` (node 3) that together form a three-replica witness consensus and a `2+1` erasure-coded object pool, tolerating a single-node failure without data loss or service interruption.
+tbPE3czTaMW9o9Z3-AdLpw On node 1, create the configuration directory `./conf` and write the following four files:
+tuhVCq7BX_eDSfTS2JcYtg `./conf/node.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+P9_CSEkaX_GMX94mFTrV6w node_id: 1
+YQV48e8xDuvb6NNiLpcJ0A worker_core_cnt: 4
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3aG2LtRPyiU8iNdYw7_tVw data_dir: /var/lib/anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+RbNDKC7ug8ys1r5VzSY__w peer_listen: 10.0.0.1:9200
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+fhZUf49rF0mkoEiSiuSU1A shard_count: 16
+6JO3dhEc1UvMp4m0RsGAhg consensus_peer_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+2vmzmat7cOs8YclLo8346A `./conf/obj.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+-cZrsB8pSC24DqiJcWGrPw pool_li:
+PwqJFXVJ_JHDQmpvtmnvcQ - name: default
+urM_CnifsgeuqH0QjaJtIQ ec: 2+1
+2IRZzcgbxNOmozpn9Keudg stripe_byte: 65536
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+eBSIKGjZ-SXttsWv4YwzlQ `./conf/pg.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+31GCt_p2V-G-wPdqGYlfQw plain_listen: 0.0.0.0:5432
+j9puHgaNvpb1sY_XsgqlVw ```
+bc1bYWeDXS5tzd6vPH0L1Q `./conf/s3.nt`
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+W8yUDRXuszg9G69q5j6DNA enabled: true
+qrAq45YFc_uCh5fuqrbFiA listen: 0.0.0.0:9000
+j9puHgaNvpb1sY_XsgqlVw ```
+JL7TX45IrJHSeoY4ATJpTw On nodes 2 and 3, use the same directory structure, changing only the `node_id` and `peer_listen` values in `node.nt` to `2` / `10.0.0.2:9200` and `3` / `10.0.0.3:9200` respectively.
+c0E54d3B7puTjCMfkz5Wbw On each host, mount the local configuration and data directories, then start the container in host network mode:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+jHy1Txh09EEhRsy1BoGKLw mkdir -p ./data
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+eRvRfj985M3rIGIPS0mC2w --restart unless-stopped \
+mK5n1mhspUKeObAiqHhWYw --network host \
+1lLpRRibjLroUFUMkV_0gA --user "$(id -u):$(id -g)" \
+ZbB7mI9MKn47V-C2TrvTxQ -e ANYDB_POSTGRESQL_PASSWORD=your-cluster-password \
+J5nH8HuVhO7TwAnBEWtKxg -e ANYDB_ADMIN_TOKEN=your-admin-token \
+1wxN40Wr8PSTngud5XZUSA -v "$PWD/conf:/etc/anydb:ro" \
+ZIS_iFhYH52o4gG_pbdQfg -v "$PWD/data:/var/lib/anydb" \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+EXbh8PnTt2GvBUDrP9C8iA After all three nodes are up, verify node readiness status and witness consensus membership:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+T2jY0iK2O6cyGRA1Ap3W4A curl -i http://10.0.0.1:9187/healthz
+I1uhdkO3tzunGPsVNmfx8w curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/witness/status
+ML5RafTj0ZBCmOm6dux26g curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/cluster/members
+j9puHgaNvpb1sY_XsgqlVw ```
+2tDMhqyUHeO4lq-A-WPXYg Writing data to port `5432` or `9000` on any node is automatically persisted across nodes via sharded routing and the object layer; on the application side, simply front with a standard Layer-4 load balancer to expose a unified entry point.
+g2ZY_XsNV7Q1WbQphzsgKw # Scenario 2: Role-Based Storage-Compute Separation Cluster
+2QV-ajMswJoEU2QHYT5SoQ As business throughput continues to grow, you can deploy stateful storage and stateless compute entry points separately, scaling each layer independently.
+xCwmCa5ysatKv-HXqNPp5A Standalone stateless protocol gateway (e.g., node 4 at `10.0.0.4`):
+j55H8sGfk5S8s6oSw4UqBQ In `node.nt`, disable local storage and consensus, keeping only the routing list pointing to the backend cluster, and place only `pg.nt` or `s3.nt` in the configuration directory.
+T2Jn8-IYCeAVTkPQ7bEYww ```nt
+gej3jNolXl_Jqrw3boIrrg node_id: 4
+O35D4EE_VsR2Q7OhI2zWug worker_core_cnt: 8
+a_ynubmkDycvVLkpICx_HA keyspace_prefix: anydb
+3V4HsBv73xyTcoJ3-1Gisg admin_listen: 0.0.0.0:9187
+gdlEJNa3eLvXo7F-XL7v7A peer_listen: 10.0.0.4:9200
+pxjVlW0uhZq_MbGQvyoPww kv_enabled: false
+herZdfVuSMaGSDiD_5Mnuw consensus_enabled: false
+osb06I_4Vw6f1zRJbElWOA consensus:
+yXAaZiE32kXqX89csrFWKA cluster_id: 1
+T9JpRppaZ9YW0Pk0JXcJXQ seed_li:
+wcrnBWtU6uKOzaOt0oy3rg kv_peer_li:
+vGh9cZzIv3XAi_q0dZSVow obj_peer_li:
+j9puHgaNvpb1sY_XsgqlVw ```
+X3xpU8b6YaQwSP1MdvLliw Standalone asynchronous compaction node:
+DnZ2INk1YXYXKcDDNEoruA On a low-cost machine, configure `compact.nt` and run `anydbd --roles compact` or the standalone daemon `anydb-compactd`.
+-oopTfKh8NnRgKkGt8859A Move LSM compaction and garbage collection off the online query nodes.
+FUz6GATRZ3FlZjabI_2fPA Mutual TLS hardening across data centers:
+MHB5JZPjyDnjTctzPZ9nTw When nodes communicate over the public internet, you must configure the complete `peer_ca_cert`, `peer_cert`, and `peer_key` in the `tls` section of `node.nt` to enable mutual authentication and encryption for inter-node QUIC.
+mvbWvUw3M75RDbhrtNofEg Bare NVMe direct-write on Linux:
+vigi9TMTRjXjzK0v2UyfLQ Production storage nodes can declare the raw block device path in `nvme_li` within `obj.nt`.
+QTn9w3-Rd-v-sifHHG49Ow When initializing a blank raw disk for the first time, you must explicitly authenticate the device identity via `--roles obj --init-raw-cluster <32-char hex cluster ID> --init-raw-device <major:minor:byte_count>` to prevent accidentally writing to a system disk.
+l_Fd1nLb_mk8ZMXbEt2uxg # Configuration Reference
+k6LCWTPP3MzcOKG-a4kWcA Common `node.nt` fields:
+_4ztn2jUKQcne1o1NhVCYA `node_id`: Unique node number within the cluster.
+MSI1AFOOpVR5YgW19WiDhA `worker_core_cnt`: Number of worker cores. The system binds a dedicated event loop to each worker core and reserves additional infrastructure cores for background reclamation and the change stream.
+VDz876QZGCtPm6BtYS_Guw `pin_cpu_li`: Optional list of CPU cores to pin (e.g., `1,2,3,4`), used for per-core isolation in production.
+u1QtASpmuthkuziVuxqokQ `keyspace_prefix`: Logical key-space prefix shared across all engines.
+duq3eTkyH9wcNp4hGohRbQ `data_dir`: On-disk path for local object segments and directory metadata.
+-Ifdp3z4H14S7PK4cqpI1A `admin_listen`: Listen address for health checks, monitoring metrics, and management APIs.
+qP40opCLI1cvC3yEn70oYQ `peer_listen`: Listen address for the internal QUIC channel between nodes.
+-SVyNUwNLh6QVzaEwF4B_Q `consensus`: Cluster identifier `cluster_id`, consensus members `consensus_peer_li`, seed addresses `seed_li`, witness list `witness_li`, and initial shard count `shard_count`.
+KA3vF5cM4oK99Vvbodcp5Q `tls`: Transport security configuration between clients and nodes, including `mode` (`disabled`, `allow`, `require`), `cert`, `key`, and mutual authentication fields for inter-node communication: `peer_ca_cert`, `peer_cert`, `peer_key`.
+D7DHw05YD-cQANitBMhIUg Optional role files: Within the same directory, add or remove `obj.nt`, `pg.nt`, `s3.nt`, `compact.nt`, `cron.nt`, `worker.nt`, `dns.nt`, and `mail.nt` as needed.
+NFo5S4KP58yWp4-yBVrgdw # Building from Source
+4eJjWfmYl52oOVcrM-jugg To trim the binary size per role or contribute to kernel development, initialize and build in the root of the main repository:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+ufyYxUn0X9AOLevfAVQEqA ./init.sh
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+Uu622q83wAsfj2havvix-w Examples of building individual role combinations:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # Build only the storage foundation (object, key-value, consensus, and compaction)
+mWsUYOlftdPT5Bx0GO-VQQ cargo build --manifest-path app/Cargo.toml --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # Build only the PostgreSQL and S3 gateway
+qV45jZP8YCtuMXI5QE55yw cargo build --manifest-path app/Cargo.toml --no-default-features --features role-sql,role-s3,builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+cI5xPO3CfZIrZx1Knb_WWA For single-repo workspace validation, module-level test runs, and offline build instructions, see [Single-Repo Build and Test](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
+OuctlOVSMa_6mbQfUBCIQw # Related Repositories and Further Reading
+imIK1z8X2k4Cx3JuLCp7Rg [Docker Hub official images](https://hub.docker.com/r/anydb/anydb): Prebuilt images for both Linux AMD64 and ARM64.
+KFGnndlDl_9pY1qw037jgQ [Container orchestration and one-click dev environment](https://github.com/anydb-run/docker): Single-node and dual-database development orchestration, a native PostgreSQL reference environment, and a web console.
+pSXzT2j04eUeZ3vIUuFv6g [Compatibility test suite](https://atomgit.com/anydb/compat): End-to-end compatibility verification against real-world drivers and open-source applications.
+v8-FM91es_uqaD-G7kn2IA [Performance benchmarking workspace](https://atomgit.com/anydb/bench): YCSB, TPC-H, and object-storage mixed-workload benchmarks.
