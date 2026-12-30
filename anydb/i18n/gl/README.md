@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Preme para probar a base de datos distribuída AnyDB" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/gl/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/gl/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/gl/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/gl/mobile.24.svg" width="100%" alt="Preme para probar a base de datos distribuída AnyDB" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Os datos e os metadatos cárganse segundo sexan necesarios e elimínanse automat
 
 ### Unha única base abrangue toda a pila e reduce os custos operativos
 
-Unha única imaxe agrupa todas as capacidades necesarias para o backend dun sitio web completo e pódense activar segundo sexan necesarias:
+Unha imaxe que incorpora os compoñentos completos do backend dun sitio web, activables segundo as necesidades:
 
 - Base de datos relacional distribuída (compatible con PostgreSQL, con busca vectorial e busca de texto completo integradas)
-- Lectura/escritura de clave-valor en Valkey, scripts Lua e réplicas de só lectura (activación baixo demanda)
+- Lectura/escrita de clave-valor en Valkey, scripts Lua e réplicas de só lectura
 - Almacenamento de obxectos compatible con S3
 - Entorno de execución de funcións sen servidor
 - Tarefas programadas distribuídas
@@ -70,7 +70,7 @@ Unha única imaxe agrupa todas as capacidades necesarias para o backend dun siti
 - Solicitude automática de certificados
 - Resolución DNS autoritativa
 
-Xa non é necesario configurar repetidamente claves entre máis dunha ducia de servizos en nube; para cada organización pódense centralizar as autorizacións, os límites e a recuperación cunha soa acción.
+Xestión unificada, arredor dunha única organización, dos permisos, límites e recollida de todos os servizos.
 
 Integrar o entorno de execución de funcións sen servidor, o motor da base de datos e o almacenamento de obxectos no mesmo proceso tamén permite eliminar directamente os custos de comunicación entre servizos, o que supón unha mellora considerable do rendemento:
 
@@ -80,13 +80,13 @@ Integrar o entorno de execución de funcións sen servidor, o motor da base de d
 
   Se unha única solicitude de negocio inclúe só unhas cantas consultas á base de datos e unha ou dúas lecturas ou escrituras de ficheiros, as idas e voltas pola rede entre servizos poden consumir entre decenas e centos de milisegundos.
 
-- A conexión directa dentro do mesmo proceso acelera significativamente todo o percorrido:
+- Conexión directa dentro do proceso, que reduce drasticamente a latencia:
 
   AnyDB integra no mesmo proceso o entorno de execución de funcións `workerd` incorporado, o motor da base de datos e o almacenamento de obxectos, e fai que compartan o mesmo bucle de eventos `hio`. Así, cando unha función accede á base de datos, ao almacenamento de obxectos ou aos activadores de eventos do seu propio nodo, utilízase directamente un canal interno do proceso, sen HTTP, sen acordos de cifrado adicionais nin reenvío por pasarelas externas.
 
   Nun mesmo nodo, unha consulta á base de datos ou unha lectura/escritura de obxectos redúcese a entre 0,1 e 0,5 ms; mesmo cando se comunica entre nodos do clúster mediante conexións directas QUIC internas, só leva entre 0,5 e 2 ms.
 
-  En comparación coas arquitecturas tradicionais baseadas na combinación de múltiples servizos, a latencia de cada comunicación de almacenamento ou consulta á base de datos pode reducirse entre 10 e 50 veces. Para interfaces típicas e tarefas de axentes intelixentes que consultan sucesivamente a base de datos, leen ou escriben ficheiros e activan devolucións de chamada nunha única solicitude, a velocidade de resposta de extremo a extremo adoita aumentar entre 5 e 20 veces, e a latencia atípica baixo alta concorrencia redúcese considerablemente.
+  En comparación coa arquitectura tradicional de varios servizos ensamblados, a latencia dunha única comunicación de almacenamento e consulta pódese reducir entre 10 e 50 veces; para as interfaces habituais e tarefas de axentes intelixentes que, nunha soa solicitude, consultan a base de datos sucesivamente, leen e escriben ficheiros e activan devolucións de chamada, a velocidade global de resposta adoita mellorar entre 5 e 20 veces, e a latencia de cola longa en concorrencia alta tamén se reduce notablemente.
 
 ### Redución significativa dos custos de almacenamento
 
@@ -112,21 +112,21 @@ Integrar o entorno de execución de funcións sen servidor, o motor da base de d
 
   AnyDB está deseñado de maneira innata sobre un almacenamento distribuído fragmentado.
 
-  As microbases de datos creadas facilmente escálense automaticamente entre fragmentos e nodos cando o tráfico aumenta bruscamente, sen necesidade de interromper o servizo para dividilas nin de migralas entre motores.
+  As microbases de datos creadas sobre a marcha escálanse automaticamente entre fragmentos e nodos cando o tráfico aumenta bruscamente, en liña e sen parada.
 
 - Capa de cálculo sen estado:
 
   Todos os datos persistentes quedan asentados na capa de almacenamento de obxectos, mentres que os nodos de cálculo só conservan localmente cachés de aceleración que poden descartarse en calquera momento.
 
-  Os nodos de cálculo poden aumentarse ou diminuírse en calquera momento segundo o tráfico; mesmo se fallan inesperadamente, non é necesario rescatar os seus discos locais. Cando expira o alugueiro (15 segundos por defecto, configurable segundo as necesidades), outros nodos asumen automaticamente o control, sen perder ningunha transacción xa confirmada.
+  Os nodos de computación poden aumentarse ou diminuírse en calquera momento segundo o tráfico. Cando un nodo deixa de funcionar, unha vez expirado o alugueiro (15 segundos por defecto, configurable), os demais nodos asumen automaticamente o control, sen perder ningunha transacción xa confirmada.
 
 - Admisión de ampliación en quente:
 
-  Tanto os nodos de almacenamento como os conxuntos de almacenamento permiten ampliar o sistema en liña en todo momento, sen necesidade de apagar o servizo, migrar bases de datos ou reconstruír os datos existentes.
+  Os nodos de almacenamento e os conxuntos de almacenamento admiten ampliación en liña; durante o proceso, as lectura e escritura continúan con normalidade e os datos antigos permáncen no seu lugar.
 
   Por exemplo, se na fase inicial se creou un conxunto de almacenamento `2+1` con 3 máquinas, ao engadir novas máquinas conforme medran os datos pódese montar directamente un novo conxunto cunha proporción máis eficiente, como `8+2`, e aumentar a súa ponderación para que os novos datos se redirixan automaticamente a el.
 
-  Cando sexa necesario retirar unha máquina antiga, redúzase a ponderación do conxunto antigo a 0. O proceso en segundo plano limitará automaticamente a velocidade para migrar os datos antigos ao novo conxunto e liberar recursos para as lecturas e escrituras en liña; unha vez baleiro, o conxunto antigo poderá retirarse con seguridade.
+  Cando sexa preciso desactivar un conxunto antigo, redúcese a súa ponderación a 0 para que entre no estado `Draining` e deixe de aceptar novas escrituras; os datos existentes seguirán podendo lerse mentres estean vivos en polo menos `K` fragmentos. A migración automática de datos entre conxuntos aínda non está integrada no lado do servidor.
 
 - Desacoplamento da consolidación en segundo plano e das consultas en liña:
 
@@ -146,7 +146,7 @@ Integrar o entorno de execución de funcións sen servidor, o motor da base de d
 
   Nas probas realizadas en Linux, 20.000 conexións TCP ociosas ocuparon só 311,2 KiB de memoria heap, o que equivale a 15 bytes por conexión.
 
-  En canto unha conexión queda ociosa, o sistema libera a súa caché de lectura e escritura e o seu contexto de execución, deixando unicamente unha marca diminuta que escucha o porto, sen seguir consumindo memoria en balde.
+  Cando a conexión permanece inactiva, o sistema libera a memoria caché de lectura/escritura e o contexto de execución, conservando só unha marca mínima para continuar escoitando a porta.
 
   Se unha conexión permanece inactiva durante moito tempo, o estado da sesión empaquétase de forma centralizada; a memoria física liberada organízase periodicamente e devólvese ao sistema operativo.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+O uso dos portos locais mapeados é o seguinte:
+
+- `127.0.0.1:5432`: punto de entrada do protocolo PostgreSQL, compatible con `psql` e cos controladores estándar; por defecto, tanto o usuario como a base de datos son `anydb`.
+- `127.0.0.1:6379`: punto de entrada do protocolo Valkey (compatible con clientes de Redis), autenticado mediante o número de recursos do inquilino e un token.
+- `127.0.0.1:9000`: pasarela HTTP de almacenamento de obxectos compatible con S3, que activa por defecto a verificación de sinaturas SigV4.
+- `127.0.0.1:9187`: punto de entrada para a xestión e supervisión; ofrece as sondas `/livez` e `/healthz`, as métricas `/metrics` e as interfaces de xestión.
+
 Para obter máis información sobre o desenvolvemento local, as comprobacións de estado e a orquestración con Compose, consulta [Entorno de desenvolvemento](./deploy/dev.md); para a instalación de binarios en máquinas sen sistema operativo en produción e a creación de clústeres de alta dispoñibilidade, consulta [Clúster en liña](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` só se utiliza para establecer a contrasinal predeterminada de PostgreSQL; se tamén se necesitan inicializar as claves de acceso ao almacenamento de obxectos S3, consulte [Inicialización e xestión de credenciais](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` só se emprega para establecer a contrasinal predeterminada de PostgreSQL; as claves de acceso a S3 deben obterse mediante [Inicialización e xestión de credenciais](./deploy/init.md), e os recursos e tokens de Valkey deben activarse en PostgreSQL segundo [Activación e autorización de Valkey](./valkey/provision.md).
 
 ## Navegación da documentación
 
@@ -183,7 +191,7 @@ Para obter máis información sobre o desenvolvemento local, as comprobacións d
 - [División de funcións e tokens da capa de control](./deploy/control.md): división de funcións entre a base de datos e a interface HTTP, autorización nativa por roles e modelo unificado de tokens.
 - [Activación e permisos de PostgreSQL](./pg/provision.md): xestión de múltiples organizacións e bases de datos, autorización de roles e extensións integradas.
 - [Provisión e autorización de Valkey](./valkey/provision.md), incluíndo [conexión e lectura/escritura](./valkey/usage.md), [execución de scripts Lua](./valkey/lua.md), [réplicas de só lectura](./valkey/replica.md) e [consulta de uso](./valkey/metering.md).
-- [Activación e implementación do almacenamento de obxectos](./storage/provision.md): conxuntos de almacenamento, claves de acceso, conexión de clientes e ampliación en liña.
+- [Activación e implementación do almacenamento de obxectos](./storage/provision.md): conxuntos de almacenamento, claves de acceso, conexión de clientes, ampliación en liña e [Recuperación ante fallos](./storage/recovery.md).
 - [Activación e implementación do tempo de execución de funcións](./fn/provision.md): publicación de funcións, invocación mediante activadores e vinculación dentro do proceso.
 - [Referencia dos ficheiros de configuración](./deploy/config.md): explicación completa de `node.nt`, dos ficheiros `.nt` dos distintos roles opcionais e das variables de contorno.
 - [Resolución de nomes de dominio](./dns/provision.md): zonas e rexistros autoritativos, así como xeración dinámica de rexistros de correo electrónico.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-A compilación predeterminada xa inclúe PostgreSQL, S3, almacenamento de obxectos, clave-valor distribuída, consenso, tarefas programadas, resolución de nomes de dominio e capacidades de correo electrónico, polo que non é necesario instalar Bazel. Se tamén desexa incorporar o tempo de execución de funcións sen servidor (`workerd`), instale Bazel e active a funcionalidade `worker_workerd`.
+A compilación predeterminada inclúe PostgreSQL, Valkey, S3, almacenamento de obxectos, clave-valor distribuído, consenso, tarefas programadas, resolución de dominios e capacidade de correo, e só depende da cadea de ferramentas de Rust. Se se desexa incluir tamén o tempo de execución de funcións sen servidor (`workerd`), instálase Bazel e actívase a funcionalidade `worker_workerd`.
 
 Exemplos de compilación independente por combinación de rols:
 
@@ -223,5 +231,5 @@ Se desexa participar no desenvolvemento e executar a suite de probas, execute `.
 
 - [Imaxe oficial de Docker Hub](https://hub.docker.com/r/anydb/anydb): imaxes preconstruídas para as dúas arquitecturas Linux AMD64 e ARM64.
 - [Orquestración de contedores e entorno de desenvolvemento dun só clic](https://github.com/anydb-run/docker): orquestración de desenvolvemento para unha soa máquina e para dous repositorios, entorno de referencia con PostgreSQL nativo e consola web.
-- [Conxunto de probas de compatibilidade](https://atomgit.com/anydb/compat): validación de compatibilidade de extremo a extremo con controladores reais e aplicacións de código aberto.
+- [Conxunto de probas de compatibilidade](https://atomgit.com/anydb/compat): validación da compatibilidade con controladores reais e aplicacións de código aberto.
 - [Espazo de traballo para avaliación de rendemento](https://atomgit.com/anydb/bench): probas de referencia con YCSB, TPC-H e cargas de traballo mixtas de almacenamento de obxectos.

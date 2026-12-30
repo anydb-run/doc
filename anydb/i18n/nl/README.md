@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Klik om AnyDB gedistribueerde database te proberen" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/nl/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/nl/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/nl/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/nl/mobile.24.svg" width="100%" alt="Klik om de AnyDB gedistribueerde database uit te proberen" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Gegevens en metadata worden op verzoek geladen en bij inactiviteit automatisch v
 
 ### Eén basis voor de volledige stack, met lagere operationele kosten
 
-Eén image dekt alle functionaliteit die een complete website-backend vereist, te activeren naar behoefte:
+Eén image bevat een volledige website-backendstack, inschakelbaar op aanvraag:
 
 - Gedistribueerde relationele database (PostgreSQL-compatibel, met ingebouwde vector- en full-text-zoekfunctionaliteit)
-- Valkey sleutel-waarde lezen en schrijven, Lua-scripts en read-only replica's (optioneel inschakelen)
+- Valkey key-value-lezen/schrijven, Lua-scripting en read-only replica's
 - S3-compatibele objectopslag
 - Serverless-functierunttijd
 - Gedistribueerde geplande taken
@@ -70,7 +70,7 @@ Eén image dekt alle functionaliteit die een complete website-backend vereist, t
 - Automatische certificaataanvraag
 - Autoritatieve domeinopzoeking
 
-Er hoeven geen sleutels meer herhaaldelijk te worden geconfigureerd voor een tiental externe clouddiensten; voor elke organisatie kunnen autorisaties, limieten en intrekking centraal en met één klik worden beheerd.
+Centrale beheersing van rechten, quotum en intrekking voor alle diensten binnen één organisatie.
 
 Door de serverless-functierunttijd, de database-engine en de objectopslag in hetzelfde proces te integreren, vallen cross-service-communicatiekosten direct weg, wat een aanzienlijke prestatieverhoging oplevert:
 
@@ -80,13 +80,13 @@ Door de serverless-functierunttijd, de database-engine en de objectopslag in het
 
   Een zakelijke aanvraag met slechts een paar databasequeries en één of twee bestandslees/schrijfoperaties kost alleen al door de cross-service-netwerkreislaten tientallen tot honderden milliseconden.
 
-- Directe in-procesverbinding, met aanzienlijke end-to-end snelheidsverbetering:
+- In-proces directe verbinding, met aanzienlijk lagere latentie:
 
   AnyDB integreert de ingebouwde `workerd`-funktierunttijd, de database-engine en de objectopslag in hetzelfde proces en deelt één enkele `hio`-eventloop. Functies die de database, objectopslag en eventtriggers van het lokale knooppunt aanspreken, gebruiken directe in-proceskanalen: geen HTTP, geen extra encryptie-handshakes, geen externe gateway-forwarding.
 
   Binnen een knooppunt daalt een enkele databasequery of objectlees/schrijfoperatie naar het niveau van 0,1 tot 0,5 milliseconden (in een cluster via interne QUIC-verbindingen tussen knooppunten slechts 0,5 tot 2 milliseconden).
 
-  Tegenover traditionele multi-service-architectuur daalt de communicatielantency voor opslag- en databasecommunicatie met een factor 10 tot 50; voor typische API's en agenttaken met opeenvolgende databasequeries, bestandslezen/schrijven en callback-triggering per aanvraag, kan de end-to-end responsietijd doorgaans met een factor 5 tot 20 worden verbeterd, waarbij de staartlatency bij hoge concurrentie aanzienlijk wordt ingekort.
+  Tegenover een traditionele multi-service-architectuur kan de latentie per opslag- en databasecommunicatiestuk met een factor 10 tot 50 worden verlaagd; voor typische API's en agent-taken die binnen één verzoek opeenvolgend de database raadplegen, bestanden lezen/schrijven en callbacks activeren, kan de totale responstijd doorgaans met een factor 5 tot 20 worden verbeterd, en de staartlatentie bij hoge concurrentie wordt aanzienlijk ingeperkt.
 
 ### Sterk verlaagde opslagkosten
 
@@ -112,21 +112,21 @@ Door de serverless-functierunttijd, de database-engine en de objectopslag in het
 
   AnyDB is van nature gebouwd op gedistribueerde shard-basis opslag.
 
-  Microdatabases die ter plekke worden aangemaakt, schalen bij een plotse verkeerspiek automatisch over meerdere shards en knooppunten heen, zonder downtime voor opsplitsing of migratie tussen engines.
+  Micro-databases die op het vlekje worden aangemaakt, schalen automatisch uit over shards en nodes bij verkeerstoeslagen, volledig online, zonder downtime.
 
 - Staatloze berekeningslaag:
 
   Alle persistente gegevens worden vastgelegd in de objectopslaglaag; op de berekennodes zelf blijft alleen een versnelde cache die op elk moment kan worden weggegooid.
 
-  Berekennodes kunnen op elk moment worden geschaald op basis van verkeer; bij een onverwachte uitval is er geen noodzaak om de lokale schijf te redden en na afloop van de lease (standaard 15 seconden, naar wens configureerbaar) nemen andere knooppunten automatisch over, met nul verlies van reeds ge-committe transacties.
+  Compute-nodes kunnen op elk moment schalen omhoog of omlaag op basis van verkeer. Nadat een node is uitgevallen, nemen andere nodes automatisch over zodra de lease verlopen is (standaard 15 seconden, configureerbaar), met nuls verlies van gecommitte transacties.
 
 - Warm schalen ondersteund:
 
-  Opshoefknooppunten en opslagpools kunnen gedurende het gehele proces online worden uitgebreid zonder onderbreking, zonder dat er een uitval nodig is voor datamigratie of heropbouw van oude data.
+  Storage-nodes en storage-pool ondersteunen online uitbreiding; lees- en schrijftoegang verloopt tijdens de uitbreiding gewoon, en oude data blijft op z'n plek bewaard.
 
   Bijvoorbeeld: in de startfase een `2+1`-opslagpool op drie machines opgebouwd; naarmate de data groeit en nieuwe machines worden toegevoegd, kan rechtstreeks een `8+2`-pool met hogere ruimte-efficiëntie worden gemonteerd, en door het gewicht van de nieuwe pool te verhogen, stroomt nieuwe data automatisch naar de nieuwe pool.
 
-  Wanneer oude machines moeten worden uitgeschaald, wordt het gewicht van de oude pool op 0 gezet, waarna de backend automatisch met een snelheidsbeperking de oude data naar de nieuwe pool verplaatst, terwijl online lees/schrijfoperaties de voorrang krijgen; nadat de verhuizing is voltooid, kan de oude pool veilig worden teruggetrokken.
+  Om een oude pool uit te faseren, verlaag je het gewicht van die pool naar 0 zodat hij de `Draining`-status ingaat en geen nieuwe schrijvers meer accepteert; bestaande data blijft leesbaar zolang er minstens `K` shard-replica's levend zijn. Automatische cross-pool data-migratie is nog niet geïntegreerd in de server.
 
 - Ontkoppeling van achtergrondsamenvoeging en online queries:
 
@@ -146,7 +146,7 @@ Door de serverless-functierunttijd, de database-engine en de objectopslag in het
 
   Op Linux is gemeten dat 20.000 inactieve TCP-verbindingen slechts 311,2 KiB heap-geheugen in beslag nemen, wat neerkomt op 15 bytes per verbinding.
 
-  Zodra een verbinding inactief raakt, geeft het systeem de lees/schrijfcaches en de uitvoeringscontext vrij en houdt alleen een minimale listener-marker op de poort, zonder onnodig geheugen te verbruiken.
+  Wanneer een verbinding inactief is, lost het systeem lees-/schrijfcaches en de uitvoeringscontext vrij en houdt alleen een minimale marker aan om te blijven luisteren op de poort.
 
   Voor langdurig inactieve verbindingen wordt de sessiestatus verder geconsolideerd en gebundeld; het vrijgekomen fysieke geheugen wordt periodiek geherorganiseerd en aan het besturingssysteem teruggestuurd.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+De gemapte lokale poorten dienen als volgt:
+
+- `127.0.0.1:5432`: PostgreSQL-protocol ingress, compatibel met `psql` en standaard drivers; de standaardgebruiker en -database zijn beide `anydb`.
+- `127.0.0.1:6379`: Valkey-protocolingang (compatibel met Redis-clients), met authenticatie op basis van tenantresource-ID en token.
+- `127.0.0.1:9000`: HTTP-gateway voor objectopslag die compatibel is met S3, met standaard ingeschakelde SigV4-signatuurverificatie.
+- `127.0.0.1:9187`: Ingang voor beheer en monitoring, met `/livez`- en `/healthz`-probes, `/metrics`-metrieken en beheerinterfaces.
+
 Meer over lokale ontwikkeling, health checks en Compose-orchestratie zie [Ontwikkelomgeving](./deploy/dev.md); voor productie-bare-metal-binary installatie en high-availability cluster zie [Productiecluster](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` wordt uitsluitend gebruikt om het standaardwachtwoord voor PostgreSQL in te stellen; als u tegelijkertijd de toegangssleutels voor S3-objectopslag wilt initialiseren, raadpleeg dan [Initialisatie en beheer van inloggegevens](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` wordt uitsluitend gebruikt om het standaardwachtwoord voor PostgreSQL in te stellen; S3-toegangssleutels moeten worden verkregen via [Initialisatie en beheer van inloggegevens](./deploy/init.md), en Valkey-resources en -tokens moeten volgens [Valkey-activering en -autorisatie](./valkey/provision.md) in PostgreSQL worden geactiveerd.
 
 ## Documentatienavigatie
 
@@ -183,7 +191,7 @@ Meer over lokale ontwikkeling, health checks en Compose-orchestratie zie [Ontwik
 - [Takenverdeling en tokens in het besturingsvlak](./deploy/control.md): takenverdeling tussen database en HTTP-interface, native rolautorisatie en uniform tokenmodel.
 - [Provisioning en rechten voor PostgreSQL](./pg/provision.md): beheer van meerdere organisaties en databases, rolgebaseerde autorisatie en ingebouwde extensies.
 - [Valkey inschakelen en autoriseren](./valkey/provision.md), inclusief [verbinding en lezen/schrijven](./valkey/usage.md), [Lua-scripts uitvoeren](./valkey/lua.md), [read-only replica's](./valkey/replica.md) en [gebruik opvragen](./valkey/metering.md).
-- [Provisioning en implementatie van objectopslag](./storage/provision.md): opslagpools, toegangssleutels, clienttoegang en online uitbreiding.
+- [Activering en implementatie van objectopslag](./storage/provision.md): opslagpools, toegangssleutels, clienttoegang, online uitbreiding en [herstel bij storingen](./storage/recovery.md).
 - [Provisioning en implementatie van de functieruntime](./fn/provision.md): publiceren van functies, aanroepen via triggers en binding binnen hetzelfde proces.
 - [Referentie voor configuratiebestanden](./deploy/config.md): volledige beschrijving van `node.nt` en de `.nt`-bestanden voor elke optionele rol, plus omgevingsvariabelen.
 - [Domeinnaamresolutie](./dns/provision.md): autoritatieve zones en records, dynamische generatie van e-mailrecords.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-De standaardbuild bevat PostgreSQL, S3, objectopslag, een gedistribueerde key-value-engine, consensus, geplande taken, domeinnaamresolutie en e-mailfunctionaliteit; Bazel hoeft niet te worden geïnstalleerd. Als u de serverloze functieruntime (`workerd`) ook wilt opnemen, installeer dan Bazel en schakel de feature `worker_workerd` in.
+De standaardbuild bevat PostgreSQL, Valkey, S3, objectopslag, een gedistribueerde key-value-opslag, consensus, geplande taken, domeinnaamresolutie en e-mailfunctionaliteit, en is uitsluitend afhankelijk van de Rust-toolchain. Als u de serverloze functietijd (`workerd`) ook wilt opnemen, installeert u Bazel en schakelt u de `worker_workerd`-functie in.
 
 Voorbeelden van onafhankelijke builds per rolcombinatie:
 
@@ -223,5 +231,5 @@ Als u wilt deelnemen aan de ontwikkeling en de testsuite wilt uitvoeren, voer da
 
 - [Officiële Docker Hub-images](https://hub.docker.com/r/anydb/anydb): vooraf gebouwde images voor Linux AMD64 en ARM64.
 - [Containerorchestratie en ontwikkelomgeving met één klik](https://github.com/anydb-run/docker): ontwikkel-orchestratie voor single-node en twee-database-configuraties, een native PostgreSQL-vergelijkingsomgeving en een webconsole.
-- [Compatibiliteitstestpakket](https://atomgit.com/anydb/compat): end-to-end compatibiliteitsverificatie voor echte drivers en open-source-applicaties.
+- [Compatibiliteitstestsuite](https://atomgit.com/anydb/compat): compatibiliteitsverificatie gericht op echte drivers en open-sourceapplicaties.
 - [Prestatie-evaluatieworkspace](https://atomgit.com/anydb/bench): benchmarktests met YCSB, TPC-H en gemengde objectopslagworkloads.
