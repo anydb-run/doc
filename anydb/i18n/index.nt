@@ -8,4 +8,5 @@
 - usage/init
 - usage/pg
 - usage/s3
+- usage/control
 - config
