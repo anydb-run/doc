@@ -101,4 +101,4 @@ anydb billing export --kind daily --out billing.csv
 
 - [对象存储开通与部署](../storage/provision.md)：在同一套底座上启用 S3 对象存储。
 - [触发器调用函数](../fn/trigger.md)：在表变更后异步调用函数运行时。
-- [配置文件参考](../config.md)：查看 `pg.nt`、`cron.nt` 与用量计量配置项。
+- [配置文件参考](../deploy/config.md)：查看 `pg.nt`、`cron.nt` 与用量计量配置项。

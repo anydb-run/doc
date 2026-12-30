@@ -93,4 +93,4 @@ anydb recover-root \
 - [PostgreSQL 开通与权限](../pg/provision.md)：创建组织、数据库、角色与授权。
 - [对象存储开通与部署](../storage/provision.md)：配置存储池与 S3 访问密钥。
 - [控制面分工与令牌](./control.md)：了解数据库与 HTTP 接口分工以及统一令牌模型。
-- [配置文件参考](../config.md)：查看 `admin_uds`、`node_key` 与各模块配置项。
+- [配置文件参考](./config.md)：查看 `admin_uds`、`node_key` 与各模块配置项。

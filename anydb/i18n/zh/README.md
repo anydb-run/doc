@@ -183,7 +183,10 @@ docker run -d \
 - [PostgreSQL 开通与权限](./pg/provision.md)：多组织多库管理、角色授权与内置扩展。
 - [对象存储开通与部署](./storage/provision.md)：存储池、访问密钥、客户端接入与在线扩容。
 - [函数运行时开通与部署](./fn/provision.md)：发布函数、触发器调用与进程内绑定。
-- [配置文件参考](./config.md)：`node.nt` 及各可选角色 `.nt` 文件与环境变量完整说明。
+- [配置文件参考](./deploy/config.md)：`node.nt` 及各可选角色 `.nt` 文件与环境变量完整说明。
+- [域名解析](./dns/provision.md)：权威区域与记录、邮件动态合成记录。
+- [证书自动化](./cert/provision.md)：ACME 自动签发续期、热加载与多端推送。
+- [邮件服务](./mail/provision.md)：开通邮件域名、DKIM、路由转发与发信账号。
 
 ## 从源码构建
 

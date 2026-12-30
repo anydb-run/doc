@@ -141,4 +141,4 @@ cd anydb-docker
 - [对象存储开通与部署](../storage/provision.md)：使用访问密钥通过 AWS CLI 或 SDK 读写对象。
 - [函数运行时开通与部署](../fn/provision.md)：发布函数、配置触发器与进程内绑定。
 - [线上集群](./cluster.md)：部署三节点对称高可用集群或存算分离集群。
-- [配置文件参考](../config.md)：自定义 `node.nt` 与各角色模块配置项。
+- [配置文件参考](./config.md)：自定义 `node.nt` 与各角色模块配置项。

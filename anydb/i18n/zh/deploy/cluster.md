@@ -41,7 +41,7 @@ sudo systemctl enable --now anydb
 
 生产环境请通过 `/etc/default/anydb` 或 systemd 覆盖文件（`sudo systemctl edit anydb`）设置 `ANYDB_POSTGRESQL_PASSWORD` 与 `ANYDB_ADMIN_TOKEN`，避免将密钥硬编码进单元文件。
 
-各配置文件字段含义与默认值见 [配置文件参考](../config.md)。
+各配置文件字段含义与默认值见 [配置文件参考](./config.md)。
 
 ## 端口与网络规划
 
@@ -213,5 +213,5 @@ curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/wit
 - [对象存储开通与部署](../storage/provision.md)：获取访问密钥并通过 AWS CLI 或 SDK 读写对象。
 - [对象存储在线扩容与运维](../storage/ops.md)：预检、热扩容、权重引流与优雅排空。
 - [函数运行时开通与部署](../fn/provision.md)：部署函数、管理密钥与配置触发器。
-- [配置文件参考](../config.md)：查阅所有 `.nt` 配置文件与环境变量的完整说明。
+- [配置文件参考](./config.md)：查阅所有 `.nt` 配置文件与环境变量的完整说明。
 - [架构总览](../arch/overview.md)：了解分层设计、多租户治理与各层整合方式（详见 [对象存储层](../arch/storage.md) 与 [关系数据库层](../arch/db.md)）。

@@ -38,7 +38,7 @@ aws --endpoint-url http://127.0.0.1:9000 s3 rm s3://demo/hello.txt
 
 使用 IP 或 `localhost` 接入 AWS SDK、MinIO Client（`mc`）、`rclone` 等工具时，请显式开启强制路径风格（Force Path Style）。
 
-如需虚拟主机风格访问，可在 `s3.nt` 中配置 `virtual_host_domain_li`，详见 [配置文件参考](../config.md)。
+如需虚拟主机风格访问，可在 `s3.nt` 中配置 `virtual_host_domain_li`，详见 [配置文件参考](../deploy/config.md)。
 
 目前网关已支持以下常用能力：
 

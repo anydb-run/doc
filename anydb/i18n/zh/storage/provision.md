@@ -16,7 +16,7 @@ enabled: true
 listen: 0.0.0.0:9000
 ```
 
-如需启用虚拟主机风格访问（`http://<bucket>.<domain>/<key>`），可在 `s3.nt` 中配置 `virtual_host_domain_li`（当前嵌入式网关最多支持 1 个域名），完整字段详见 [配置文件参考](../config.md)。
+如需启用虚拟主机风格访问（`http://<bucket>.<domain>/<key>`），可在 `s3.nt` 中配置 `virtual_host_domain_li`（当前嵌入式网关最多支持 1 个域名），完整字段详见 [配置文件参考](../deploy/config.md)。
 
 首次启动并完成引导后，各池的纠删码比例会持久化在共识状态中并在重启时做防篡改校验。
 

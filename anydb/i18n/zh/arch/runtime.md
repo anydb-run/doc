@@ -56,4 +56,8 @@
 
 - [架构总览](./overview.md)：回顾分层结构、多租户治理与各层整合机制。
 - [开发环境](../deploy/dev.md)：用 Docker 快速启动单节点体验。
-- [配置文件参考](../config.md)：查看 `worker.nt`、`cron.nt`、`mail.nt` 与 `dns.nt` 的配置说明。
+- [配置文件参考](../deploy/config.md)：查看 `worker.nt`、`cron.nt`、`mail.nt` 与 `dns.nt` 的配置说明。
+- [函数运行时开通与部署](../fn/provision.md)：发布函数、配置定时表达式与管理密钥。
+- [域名解析](../dns/provision.md)：权威区域、记录与动态合成记录。
+- [证书自动化](../cert/provision.md)：自动签发续期与零重启热加载。
+- [邮件服务](../mail/provision.md)：开通邮件服务、域名验证与路由账号配置。

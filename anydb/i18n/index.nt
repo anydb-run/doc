@@ -7,6 +7,7 @@
 - deploy/cluster
 - deploy/init
 - deploy/control
+- deploy/config
 - pg/provision
 - pg/usage
 - storage/provision
@@ -15,4 +16,9 @@
 - fn/provision
 - fn/trigger
 - fn/binding
-- config
+- dns/provision
+- dns/synth
+- cert/provision
+- cert/sync
+- mail/provision
+- mail/usage
