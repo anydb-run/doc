@@ -1,162 +1,153 @@
 # Capa de base de datos relacional
 
-Sobre a capa de almacenamento de obxectos, constrúese unha base de datos relacional distribuída compatible de forma nativa con PostgreSQL, que combina a lixeireza dun único nodo coa capacidade de escalar horizontalmente.
+Por riba da capa de almacenamento de obxectos, constrúese unha base de datos relacional distribuída compatible de maneira nativa con PostgreSQL, que combina un funcionamento lixeiro nunha única máquina coa capacidade de escalar horizontalmente.
 
 ## Compatibilidade con PostgreSQL
 
 - Compatibilidade nativa con protocolos e ecosistema:
 
-  Compatibilidade directa co protocolo de liña de PostgreSQL; permítense conexións sen fricción mediante `psql` e os controladores existentes de cada linguaxe, sen necesidade de modificar o código de negocio.
+  Compatibilidade directa co protocolo de liña de PostgreSQL, o que permite conectarse sen problemas mediante `psql` e os controladores xa existentes para cada linguaxe, sen necesidade de modificar o código de negocio.
 
-  Admite transaccións completas, optimización de consultas, modificación en liña de tabeiras e replicación lóxica; ademais de funcionar como base de datos principal independente, tamén pode subscribirse a fluxos de replicación lóxica de PostgreSQL existentes para copias de seguridade, distribución de consultas de só lectura ou migracións sen interrupción.
+  Admite transaccións completas, optimización de consultas, modificacións en liña de tabeiras e replicación lóxica; ademais de funcionar como base de datos principal independente, tamén pode subscribirse a fluxos de replicación lóxica de PostgreSQL existentes para realizar copias de seguridade, derivar consultas de soa lectura ou efectuar migracións sen interrupcións.
 
 - Engadidos integrados listos para usar:
 
-  Reescribimos en Rust os seguintes engadidos de PostgreSQL de uso habitual e incorporámosos directamente no motor, sen necesidade de instalar bibliotecas dinámicas externas; basta con executar `CREATE EXTENSION` para activalos:
+  Reescribimos en Rust os seguintes engadidos de PostgreSQL de uso habitual e incorporámoos directamente no motor, sen necesidade de instalar bibliotecas dinámicas externas; abonda con executar `CREATE EXTENSION` para activalos:
 
   - [pgvector](https://github.com/pgvector/pgvector): almacenamento de vectores e recuperación por semellanza, destinado á memoria dos axentes intelixentes e á busca semántica.
-  - [pg_cron](https://github.com/citusdata/pg_cron): tarefas programadas integradas na base de datos que executan SQL periodicamente mediante a sintaxe estándar de Cron.
-  - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): correspondencia aproximada de texto e recuperación por semellanza baseadas en trígramas.
-  - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): funcións habituais de cifrado e descifrado, como resumos criptográficos, cifrado e resumos de contrasinal.
-  - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): xeración de UUID globais en varios formatos estándar.
-  - [citext](https://www.postgresql.org/docs/current/citext.html): tipo de cadea de caracteres que ignora maiúsculas e minúsculas, empregado habitualmente para enderezos de correo electrónico e nomes de usuario.
-  - [unaccent](https://www.postgresql.org/docs/current/unaccent.html): eliminación dos acentos diacríticos de caracteres multilingües para facilitar unha busca unificada.
-  - [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): cálculo da distancia de edición entre cadeas de caracteres e da súa aproximación fonética.
+  - [pg_cron](https://github.com/citusdata/pg_cron): compatibilidade con tarefas programadas integradas na base de datos mediante o modo `cron`, executando SQL periodicamente con sintaxe Cron estándar.
+  - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): coincidencia aproximada de textos e recuperación por semellanza baseadas en trígramas.
+  - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): funcións habituais de cifrado e descifrado, como hash, cifrado e resumos criptográficos.
+  - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): xeración de UUID globais únicos en varios formatos estándar.
+  - [citext](https://www.postgresql.org/docs/current/citext.html): tipo de cadea que ignora as maiúsculas e minúsculas, empregado habitualmente para enderezos de correo electrónico e nomes de usuario.
+  - [unaccent](https://www.postgresql.org/docs/current/unaccent.html): eliminación de acentos de caracteres multilingües para facilitar unha busca unificada.
+  - [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): cálculo da distancia de edición entre cadeas e do seu grao de semellanza fonética.
   - [hstore](https://www.postgresql.org/docs/current/hstore.html): almacenamento de conxuntos lixeiros de pares clave-valor nunha única columna.
 
-  Ademais, o motor admite de forma nativa a busca de texto completo en chinés e en varias linguas, e tamén ofrece unha capa de compatibilidade nativa para extensións en C que permite cargar engadidos externos de PostgreSQL segundo as necesidades.
+  Ademais, o motor admite de maneira nativa a busca de texto completo en chinés e en varias linguas, e tamén ofrece unha capa de compatibilidade para extensións nativas en C, coa que se poden cargar externamente engadidos de PostgreSQL segundo as necesidades.
 
 ## Motor clave-valor construído sobre almacenamento de obxectos
 
 - Motor distribuído orientado ao almacenamento de obxectos (véxase [SlateDB](https://github.com/slatedb/slatedb)):
 
-  As bases de datos tradicionais escriben directamente as tabeiras e os índices nun conxunto de ficheiros locais, polo que están limitadas pola capacidade dun único nodo e polo número de descritores de ficheiro.
+  As bases de datos tradicionais escriben directamente as tabeiras e os índices nun conxunto de ficheiros locais, polo que están limitadas pola capacidade dunha única máquina e polo número de descritores de ficheiros.
 
-  AnyDB, inspirándose na proposta de [SlateDB](https://github.com/slatedb/slatedb), constrúe directamente un motor LSM distribuído sobre a capa de almacenamento de obxectos: as escrituras rediríxense primeiro ao rexistro de preescritura e, unha vez persistidos os datos en disco, xéranse ficheiros de datos ordenados inmutables e listas de versións, que se almacenan integramente na capa de almacenamento de obxectos.
+  AnyDB, inspirándose na proposta de [SlateDB](https://github.com/slatedb/slatedb), constrúe directamente o motor LSM distribuído sobre a capa de almacenamento de obxectos: as escrituras rediríxense primeiro ao rexistro de pregravación e, tras persistiren en disco, convértense en ficheiros de datos ordenados inmutables e listas de versións, que se almacenan integramente na capa de almacenamento de obxectos.
 
-  En comparación coas bases de datos distribuídas tradicionais con tres réplicas —que almacenan tres copias dos datos e cada unha realiza a súa propia fusión—, o feito de operar directamente sobre a capa de almacenamento de obxectos permite aproveitar de maneira natural as vantaxes da codificación de borrado de erros e da compresión transparente, reducindo o espazo en disco en máis da metade e eliminando o desperdicio adicional de escrituras e recursos computacionais provocado pola fusión múltiple de réplicas.
+  En comparación coas bases de datos distribuídas tradicionais con tres réplicas —que almacenan tres copias dos datos e fusionan cada unha delas por separado—, o feito de residir directamente na capa de almacenamento de obxectos permite aproveitar de maneira natural as vantaxes da codificación de borrado e da compresión transparente, reducindo o espazo en disco en máis da metade e eliminando o desperdicio adicional de escrituras e recursos computacionais causado polas fusiones redundantes entre réplicas.
 
-  A fusión de ficheiros de datos e a recuperación de espazo en segundo plano só deben executarse unha vez; ademais, poden delegarse ao proceso independente `anydb-compactd`, implantado en máquinas económicas, para que se completen de forma asíncrona sen ocupar a CPU nin o ancho de banda do disco das consultas en liña.
+  A fusión de ficheiros de datos e a recollida de lixo en segundo plano só se executan unha vez; ademais, poden delegarse ao proceso independente `anydb-compactd`, implantado en máquinas económicas, para que se completen de maneira asíncrona sen competir pola CPU nin polo ancho de banda do disco coas consultas en liña.
 
 - Integración do almacenamento de obxectos e do motor da base de datos para eliminar os custos das chamadas remotas:
 
-  Nas solucións habituais do mercado que combinan unha base de datos cun almacenamento de obxectos en nube, cada escritura de rexistro en disco ou recuperación de datos fríos debe realizar unha chamada HTTPS ao servizo S3 externo. O percorrido inclúe a resolución DNS, o acordo de man cifrado, a autenticación por sinatura e o reenvío pola pasarela; unha soa solicitude adoita tardar entre 10 e 50 milisegundos, mentres que os casos máis prolongados poden alcanzar entre 50 e 150 milisegundos ou máis. As escrituras de alta frecuencia tamén xeran custos considerables polas chamadas á API.
+  Nas solucións habituais do mercado que combinan unha base de datos cun almacenamento de obxectos en nube, cada escritura dun rexistro ou recuperación de datos fríos debe realizar unha chamada HTTPS ao servizo S3 externo. O proceso inclúe a resolución DNS, o acordo de cifrado, a autenticación mediante sinaturas e o reenvío pola pasarela; unha única solicitude adoita tardar entre 10 e 50 milisegundos, mentres que os casos máis prolongados poden alcanzar entre 50 e 150 milisegundos ou máis. As escrituras de alta frecuencia tamén xeran custos considerables polas chamadas á API.
 
-  AnyDB integra o almacenamento de obxectos e o motor da base de datos nun único sistema, eliminando por completo a dependencia da pasarela externa de S3:
+  AnyDB integra o almacenamento de obxectos e o motor da base de datos nun único sistema, eliminando por completo a ruta da pasarela externa de S3:
 
-  Nun único nodo ou nun nodo que combine almacenamento e computación, o motor da base de datos chama directamente á capa de almacenamento de obxectos dentro do mesmo proceso, sen custos de serialización de rede e utilizando as operacións de lectura e escritura NVMe locais; unha ida e volta adoita durar entre 0,1 e 0,5 milisegundos.
+  Nunha única máquina ou nun nodo que combine almacenamento e computación, o motor da base de datos chama directamente á capa de almacenamento de obxectos dentro do mesmo proceso, sen custos de serialización de rede e utilizando directamente as operacións de lectura e escritura NVMe locais; cada ida e volta adoita durar entre 0,1 e 0,5 milisegundos.
 
-  Nun clúster de varios nodos, mesmo cando as lecturas e escrituras se realizan entre máquinas diferentes, os nodos comunicanse mediante conexións binarias persistentes e lixeiras de QUIC (na rede interna transmítese directamente sen cifrado, complementado con verificación CRC32C; ao cruzar a Internet, actívase segundo sexa necesario a autenticación e o cifrado TLS bidireccional). Nunha rede local, unha ida e volta adoita durar entre 0,5 e 2 milisegundos.
+  Nun clúster de varios nodos, mesmo cando as lecturas e escrituras se realizan entre máquinas diferentes, os nodos comunicanse directamente mediante conexións binarias persistentes e lixeiras QUIC (na rede interna utilízase por defecto unha transmisión directa sen cifrado, complementada con verificación CRC32C; ao atravesar Internet, actívase segundo sexa necesario a autenticación mediante cifrado TLS bidireccional). Nunha rede local, cada ida e volta adoita tardar entre 0,5 e 2 milisegundos.
 
-  Segundo as estimacións globais, fronte a unha arquitectura que conecta externamente un almacenamento de obxectos en nube, AnyDB reduce habitualmente entre 10 e 50 veces a latencia nos dous trazados principais —a sincronización e persistencia dos rexistros de transaccións e a recuperación de datos fríos para consultas—, pasando de decenas de milisegundos a menos dun milisegundo ou a entre 1 e 2 milisegundos; ao mesmo tempo, elimina por completo os custos por solicitude do almacenamento de obxectos externo.
+  Segundo as estimacións globais, fronte a unha arquitectura que utiliza un almacenamento de obxectos en nube externo, AnyDB pode reducir entre 10 e 50 veces a latencia nas dúas rutas principais —a sincronización e persistencia dos rexistros de transaccións e a recuperación de datos fríos para consultas—, pasando de decenas de milisegundos a menos dun milisegundo ou a entre 1 e 2 milisegundos; ao mesmo tempo, elimina por completo os custos por solicitude do almacenamento de obxectos externo.
 
-  Nas probas de referencia YCSB realizadas cunha máquina de 8 núcleos, a latencia mediana das consultas puntuais SQL de extremo a extremo foi duns 0,13 milisegundos, mentres que a mediana baixo cargas mixtas de lectura e escritura foi duns 0,86 milisegundos; a resposta xeral achégase ao nivel dunha base de datos local.
+  Nas probas de referencia YCSB realizadas nunha máquina de 8 núcleos, a latencia mediana das consultas puntuais SQL de extremo a extremo foi duns 0,13 milisegundos, mentres que a mediana baixo cargas mixtas de lectura e escritura foi duns 0,86 milisegundos; a resposta xeral achégase ao nivel dunha base de datos local.
 
 ## Caché híbrido de dous niveis e lectura en frío sob demanda
 
 - Caché híbrido de dous niveis con memoria e disco local (véxase [foyer](https://github.com/foyer-rs/foyer)):
 
-  Para combinar o baixo custo e a capacidade ilimitada do almacenamento de obxectos coa baixa latencia dunha base de datos local, o motor implementa, inspirándose en [foyer](https://github.com/foyer-rs/foyer), un caché híbrido de dous niveis sen bloqueos por núcleo.
+  Para combinar o baixo custo e a capacidade ilimitada do almacenamento de obxectos coa baixa latencia propia dunha base de datos local, o motor implementa, inspirándose en [foyer](https://github.com/foyer-rs/foyer), un caché híbrido de dous niveis sen bloqueos por núcleo.
 
-  O primeiro nivel emprega un caché `S3-FIFO` en memoria, mentres que o segundo utiliza un caché local nunha unidade NVMe por zonas. Un filtro de frecuencia permite almacenar no disco unicamente os bloques de datos de acceso repetido, evitando que os escaneos ocasionais de tabeiras grandes saturen o caché quente.
+  O primeiro nivel utiliza o caché `S3-FIFO` na memoria, mentres que o segundo emprega un caché local en discos NVMe por zonas. Un filtro de frecuencia permite almacenar no disco unicamente os bloques de datos de acceso repetido, evitando que os escaneos ocasionais de tabeiras grandes esgoten o caché quente.
 
-  As solicitudes concurrentes para recuperar o mesmo bloque de datos tamén se fusionan e desduplican automaticamente, impedindo que a invalidación de datos populares provoque un colapso do caché.
+  As solicitudes concurrentes para recuperar o mesmo bloque de datos tamén se fusionan e deduplican automaticamente, impedindo que a invalidación de datos populares provoque un colapso do caché.
 
 - Lectura en frío granular e sob demanda:
 
   Cando unha consulta en frío non atopa os datos no caché, non é necesario descargar o ficheiro de datos completo.
 
-  As consultas puntuais descargan con precisión o bloque de datos predeterminado de 16 KB (axustable entre 4 KB e 64 KB); ao ler por primeira vez o final dun ficheiro frío, recuperan nun só bloque de 64 KB, de forma combinada, o índice e os filtros.
+  As consultas puntuais descargan con precisión o bloque de datos predeterminado de 16 KB (axustable entre 4 KB e 64 KB). Cando se le por primeira vez a parte final dun ficheiro en frío, recuperanse de maneira combinada o índice e os filtros nunha única operación de 64 KB.
 
-  Os escaneos por rango fusionan automaticamente os bloques adxacentes en lecturas continuas de ata 1 MB, equilibrando a latencia da inicialización en frío co rendemento secuencial.
+  Os escaneos por rango fusionan automaticamente os bloques adxacentes en operacións de lectura continuas de ata 1 MB, equilibrando a latencia da inicialización en frío co rendemento secuencial.
 
 ## Computación sen estado e garantías de persistencia
 
-- Capa de cómputo sen estado, escalable en calquera momento, sen carga ante caída:
+- A capa de computación é sen estado, polo que se pode ampliar ou reducir en calquera momento sen carga adicional ante caídas:
 
-  A pasarela SQL encargada das conexións e da execución de consultas é completamente sen estado, non almacena ningún dato persistente a nivel local e pódense engadir ou retirar nodos en calquera momento segundo o tráfico.
+  A pasarela SQL, encargada de xestionar as conexións e executar as consultas, é totalmente sen estado e non almacena localmente ningún dato persistente, polo que se poden engadir ou eliminar nós en función do tráfico.
 
-  Os nodos de cómputo chave-valor que traballan as lecturas e escrituras de fragmentos tampouco dependen do disco local para gardar datos autoritativos: o buffer de escritura en memoria e a caché de dous niveis son simplemente capas de aceleración que se poden descartar en calquera momento; o nodo atende os fragmentos só mediante dereitos exclusivos con leza.
+  Os nós de computación de clave-valor que asumen as lecturas e escrituras de particións tampouco dependen do disco local para gardar datos de autoridade: os búferes de escritura en memoria e as cachés de dous niveis son unicamente capas de aceleración que se poden descartar en calquera momento; os nós acceden ás particións mediante un dereito exclusivo con alugueiro.
 
-  Cando calquera nodo de cómputo perde a alimentación de forma imprevista, é finalizado ou é posto fóra de liña directamente, non se require intervención manual nin copia do disco local.
+  Se algún nó de computación perde alimentación inesperadamente, se o deteñen ou se o retiran directamente, non é necesario intervir manualmente nin copiar o disco local.
 
-  Despois de que a leza do nodo antigo expire (por defeito 15 segundos, configurable segundo a necesidade) ou tras unha parada activa con transición, os demais nodos do conxunto asumen automaticamente o fragmento: primeiro incrementan atomicamente o número de era na capa de almacenamento de obxectos para establecer unha valla, rexeitando directamente as escrituras retardadas que puidesen quedar do nodo antigo e evitando o fallo de cerebro dividido; despois leen a lista máis recente do almacenamento de obxectos e reproducen os rexistros non vertidos ao disco, recuperando rapidamente o servizo.
+  Unha vez que expira o alugueiro do nó antigo (15 segundos por defecto, con configuración opcional) ou que este o entrega tras apagarse voluntariamente, os demais nós do clúster asumen automaticamente a partición: primeiro incrementan atómicamente o número de era na capa de almacenamento de obxectos para establecer unha barreira e rexeitar as escrituras atrasadas que poidan quedar do nó antigo, evitando así unha división do cerebro; despois leen a lista máis recente do almacenamento de obxectos e reproducen os rexistros aínda non gravados no disco, o que permite restablecer rapidamente o servizo.
 
-- Garantía de persistencia (perda cero de transaccións comprometidas):
+- Garantías de persistencia (zero perdas de transaccións xa confirmadas):
 
-  Todos os compromisos de transacción na base de datos relacional —sean dun único fragmento ou entre varios— pasan obrigatoriamente pola vía de compromiso grupal síncrono: os rexistros de preescritura de varias transaccións en concorrencia agrúpanse en lotes e é necesario agardar a que a escritura persistente chegue ao almacenamento de obxectos e se receba a confirmación antes de devolver ao cliente o éxito do compromiso.
+  Todas as confirmacións de transaccións da base de datos relacional —tanto as dunha soa partición como as que abranguen varias— obrigan a seguir a ruta de confirmación en grupo sincrónica: os rexistros de escritura previa de varias transaccións concurrentes agrúpanse e non se responde ao cliente con confirmación de éxito ata que se completa a gravación persistente no almacenamento de obxectos e se recibe a correspondente confirmación.
 
-  Nun conxunto de varios nodos, os rexistros pasan por unha persistencia redundante en varias máquinas a nivel inferior; sempre que o cliente receba un `COMMIT` correcto, aínda que o nodo de cómputo perca a alimentación un milisegundo despois, os datos comprometidos nunca se perden (perda cero de datos) e as transaccións non comprometidas rétroceden automaticamente tras a recuperación do fallo.
+  En clústeres con varios nós, os rexistros grávanse de forma redundante en varios equipos mediante a capa subxacente; mentres o cliente reciba unha confirmación de éxito de `COMMIT`, os datos xa confirmados non se perderán en ningún caso, mesmo se o nó de computación perde alimentación ao milisegundo seguinte (zero perdas de datos); as transaccións non confirmadas revórtanse automaticamente tras a recuperación ante fallos.
 
-  O motor clave-valor a nivel inferior tamén conserva un modo opcional de vertido asíncrono por lotes, para escenarios de caché que toleran pequenas xanelas de perda de datos e buscan un throughput extremo, elegíbel segundo a necesidade, mentres que as transaccións SQL estándar garanten por defecto o vertido síncrono estrito.
+  A capa subxacente de clave-valor tamén ofrece un modo opcional de gravación en lote asíncrona, para que os escollan segundo as necesidades os escenarios de caché que poidan tolerar perdas de datos durante intervalos moi curtos e busquen un rendemento máximo; pola contra, as transaccións SQL estándar garanten por defecto unha gravación sincrónica estrita.
 
 ## Implementación de transaccións distribuídas
 
-- Sen sincronización central de reloxo e con instantáneas multiversión:
+- Sincronización sen servidor central e instantáneas multiversión:
 
-  AnyDB non depende dun servidor central de sincronización de reloxo independente, o que evita o enguro de punto único central e as idas e voltas adicionais para obter a marca de tempo entre nodos.
+  AnyDB non depende dun servidor central independente para a sincronización temporal, o que evita o cuello de botella dun punto único central e os desprazamentos adicionais necesarios para obter a marca temporal entre nós.
 
-  Cada nodo usa un reloxo lóxico híbrido (HLC) para xerar marcas de tempo de versión globalmente monótonas e crecentes; todos os datos guárdanse en varias versións por chave e marca de tempo, as peticións de lectura leen directamente a versión de instantánea correspondente, sen que lecturas e escrituras se bloqueen entre si.
+  Cada nó xera marcas temporais de versión globalmente crecentes mediante un reloxo lóxico híbrido (HLC); todos os datos gardanse en múltiples versións mediante a clave e a marca temporal, e as solicitudes de lectura acceden directamente á instantánea correspondente, sen que as lecturas e as escrituras se bloqueen mutuamente.
 
-- Buffer local de escritura e puntos de garda lixeiros:
+- Búfer local de escrituras e puntos de gardado lixeiros:
 
-  As modificacións durante a execución da transacción guárdanse antes nunha capa de sobreposición local, sen ensuciar o almacenamento inferior antes do compromiso.
+  As modificacións realizadas durante a execución dunha transacción almacénanse primeiro nunha capa de cobertura local, sen contaminar o almacenamento subxacente ata a confirmación.
 
-  Un `SAVEPOINT` anidado e un rétroceso local só desfan as chaves modificadas polo propio subproceso, cun custo proporcional ao volume de modificacións do subproceso, axeitado para lóxica de negocio complexa e xestión de excepcións.
+  Os `SAVEPOINT` anidados e as revogacións locais só desfán as claves modificadas pola propia subtransacción; o custo é proporcional aos cambios efectuados pola subtransacción, o que resulta axeitado para lóxicas de negocio complexas e xestión de excepcións.
 
-- Vía rápida sen coordinación para un único fragmento:
+- Ruta rápida sen coordinación para particións individuais:
 
-  A gran maioría das transaccións dun único banco ou dun único fragmento non precisan activar un complicado compromiso en dúas fases.
+  A maioría das transaccións que afectan a unha soa base de datos ou partición non precisan iniciar unha complexa confirmación en dúas fases.
 
-  No compromiso, se todas as modificacións caen nun mesmo fragmento, o motor fai directamente a validación serial de conflitos de escritura e precondicións dentro do fragmento, e unha única escritura de compromiso grupal síncrono ao rexistro xera efecto atómico, sen rexistros adicionais de estado de transacción nin sobrecarga de coordinación entre nodos.
+  Se todas as modificacións dunha transacción pertencen á mesma partición durante a confirmación, o motor comprueba en serie os conflitos de escritura e as condicións previas dentro desa partición; mediante unha única gravación sincrónica en grupo no rexistro, a transacción faise efectiva de forma atómica, sen rexistros adicionais do estado da transacción nin custos de coordinación entre nós.
 
-- Compromiso en dúas fases entre fragmentos segundo a necesidade:
+- Confirmación en dúas fases opcional para múltiples particións:
 
-  Cando unha transacción modifica varios fragmentos simultaneamente, escálase automaticamente a un compromiso en dúas fases cuxo punto de compromiso atómico único é a chave primaria:
+  Cando unha transacción modifica simultaneamente varias particións, ascende automaticamente a unha confirmación en dúas fases que utiliza a clave primaria como único punto de confirmación atómica:
 
-  Primeira fase (preparación): escríbense en concorrencia en todos os fragmentos participantes candados de intención persistentes (que rexistran a posición da chave primaria e a hora de caducidade) e rexistros pendentes, cun vertido síncrono; se calquera fragmento detecta un conflito, abortase inmediatamente e limpánselle os candados de intención.
+  Primeira fase (preparación): escríbense de forma concurrente en todas as particións participantes bloqueos de intención persistentes —que rexistran a posición da clave primaria e o seu tempo de expiración— e rexistros pendentes, e grávanse de forma sincrónica no disco; se calquera partición detecta un conflito, interrompe inmediatamente a operación e elimina os bloqueos de intención.
 
-  Segunda fase (compromiso atómico da chave primaria): escríbese no fragmento onde reside a chave primaria o estado de comprometido e a marca de tempo de compromiso, cun vertido síncrono. En canto a esta etapa teña éxito, a transacción distribuída enteira declárase efectiva de forma atómica; aínda que o nodo coordinador colapse nese momento, as peticións posteriores que lean candados de intención residuais consultarán automaticamente o estado da chave primaria, avanzando o compromiso ou limpando os candados caducados.
+  Segunda fase (confirmación atómica da clave primaria): escríbese o estado confirmado e a marca temporal da confirmación na partición que contén a clave primaria, e grávanse de forma sincrónica no disco. Unha vez completada con éxito esta etapa, toda a transacción distribuída considérase efectiva de forma atómica; mesmo se o nó de coordinación falla nese momento, as solicitudes posteriores que atopen bloqueos de intención residuais consultarán automaticamente o estado da clave primaria para avanzar coa confirmación ou eliminar os bloqueos caducados.
 
-  Tercera fase (dende a activación da partición): convértese de forma concurrente o candado de intención das outras particións implicadas en versións formais de datos e límpanse os rexistros de candado.
+  Terceira fase (efectivación nas particións secundarias): convértense de forma concurrente os bloqueos de intención das demais particións participantes en versións de datos oficiais e elimínanse os rexistros de bloqueo.
 
-- Niveis de illamento completos e candados pesimistas de liña:
+- Nivel de illamento completo e bloqueos pesimistas de filas:
 
-  Adoita de forma nativa o estándar de PostgreSQL `READ COMMITTED` (predeterminado, cada instrución le a última instantánea xa cometida), `REPEATABLE READ` (illamento de instantánea a nivel de transacción) e `SERIALIZABLE` distribuído (verifica o conxunto de lectura e as eras de predicados no momento do compromiso, evitando o sesgo de escritura).
+  Ofrece compatibilidade nativa cos niveis estándar de PostgreSQL `READ COMMITTED` (por defecto; cada instrución le a instantánea máis recente de datos xa confirmados), `REPEATABLE READ` (illamento mediante instantáneas a nivel de transacción) e `SERIALIZABLE` distribuído (comproba o conxunto lido e a era dos predicados durante a confirmación para evitar desviacións nas escrituras).
 
-  Adoita tamén os candados pesimistas de liña `SELECT ... FOR UPDATE` e `FOR SHARE`; as actualizacións de liñas quentes con alta contención coláanse directamente para obter o candado, evitando a xira en baleiro de reintentos optimistas.
+  Tamén admite bloqueos pesimistas de filas mediante `SELECT ... FOR UPDATE` e `FOR SHARE`; as actualizacións de filas populares con alta contención encadéanse directamente para obter o bloqueo, evitando ciclos inútiles de reintento optimista.
 
-## Base de datos infinitas e táboas infinitas
+## Bases de datos e táboas ilimitadas
 
-No PostgreSQL nativo, cada vez que se crea unha base de datos ou unha táboa, é necesario crear novos directorios no sistema de ficheiros, múltiples ficheiros físicos e copiar o directorio de sistema, ocupando varios MB de disco e unha cantidade considerable de memoria residente e descritores de ficheiros; ao chegar a decenas de miles, os nodos colapsan.
+En PostgreSQL nativo, cada vez que se crea unha base de datos ou unha táboa cómpre crear un novo directorio no sistema de ficheiros, varios ficheiros físicos e copiar os directorios do sistema, o que ocupa varios MB de disco, unha cantidade considerable de memoria residente e descritores de ficheiros; ao chegar a decenas de miles, estes recursos poden colapsar o nó.
 
-En AnyDB, cada organización, base de datos e táboa non é máis que un prefixo numérico lixeiro nun espazo de chaves ordenado unificado; todos os datos de liñas, índices e directorios de sistema guárdanse con codificación de chave-valor unificada.
+En AnyDB, cada organización, base de datos e táboa non é máis ca un prefixo lixeiro numerado dentro dun espazo de claves unificado e ordenado; todos os datos das filas, os índices e os directorios do sistema almacénanse mediante unha codificación uniforme de clave-valor.
 
-A creación de bases de datos e táboas non xera ficheiros físicos, non asina procesos independentes nin pochas de memoria fixas: ao crear unha organización ou base de datos baleira nova, só se engaden uns 1 KB de metadatos no disco; ao crear unha táboa baleira nova, só se engaden uns centos de bytes de metadatos de estrutura da táboa.
+A creación de bases de datos e táboas non xera ficheiros físicos nin asigna procesos independentes ou conxuntos de memoria fixos: crear unha organización ou unha base de datos baleiras só engade arredor de 1 KB de metadatos ao disco; crear unha táboa baleira só engade uns centos de bytes de metadatos da estrutura da táboa.
 
-Os metadatos e os bloques de datos en tempo de execución cárganse sob demanda e elimínanse automaticamente ao estar inactivos. Aínda que no conxunto haxa millóns de bases de datos e táboas creadas por axentes que levan tempo en inactividade, a sobrecarga de memoria sen peticións é case nula; ao haber peticións, a resposta é inmediata; cando o volume de traballo disparase, o mesmo mecanismo subxacente de partición escala automaticamente en horizontal.
+Os metadatos e os bloques de datos cárgananse segundo as necesidades durante a execución e elimínanse automaticamente cando quedan ociosos. Mesmo se no clúster hai millóns de bases de datos e táboas creadas por axentes intelixentes que permanecen inactivas durante moito tempo, o consumo de memoria é practicamente nulo cando non hai solicitudes; cando aparecen, a resposta é inmediata, e ante un crecemento repentino da carga o mesmo mecanismo subxacente de particións amplía automaticamente o sistema horizontalmente.
 
-## Planificación a longo prazo
+## Como comparten PostgreSQL e Valkey as capacidades subxacentes
 
-Posteriormente estenderase o apoio dos protocolos Valkey, MariaDB e Oracle sobre a mesma plataforma base.
+PostgreSQL e Valkey empregan protocolos de cliente diferentes, pero comparten o directorio de inquilinos, o almacenamento de transaccións e o mecanismo de resumo do consumo. Os datos de ambos illanse mediante prefixos de clave, polo que as aplicacións non necesitan implantar instancias separadas de Valkey para cada inquilino.
 
-Non se trata simplemente de meter varias bases de datos no mesmo proceso, senón que xorde do deseño desacoplado a nivel subxacente:
+O administrador activa os recursos en PostgreSQL chamando a `anydb.valkey_enable()` e consulta os permisos e a configuración de réplica mediante táboas do sistema de só lectura. A aplicación le e escribe claves-valor a través da porta de Valkey, e os comandos dos scripts reutilizan a mesma transacción.
 
-- Desacoplamento do protocolo e da execución de almacenamento:
+Os protocolos de MariaDB e Oracle aínda están en fase de planificación.
 
-  O almacenamento de obxectos, o chave-valor transaccional distribuído, os índices, a busca a texto completo e o planificador e executor xerais de consultas SQL están todos desacoplados dos protocolos de fío específicos da base de datos.
+## Pasos seguintes
 
-  Para integrar un novo protocolo de base de datos, só é necesario implementar a adaptación do protocolo de rede e do dialecto de sintaxe correspondentes, reutilizando directamente o núcleo de almacenamento e execución validado.
-
-- Illamento unificado de multiinquilino e de espazo de chaves:
-
-  A escucha de rede, o illamento de organización, a validación de permisos e a medición de uso en tempo real abstractáronse polo tipo de motor dende o comezo do deseño; os distintos protocolos gardan datos baixo prefixos de espazo de chaves independentes, sen interferir uns nos outros.
-
-  Cando no futuro se activen varios protocolos de base de datos, seguirase a necesitar só a mesma plataforma de conxunto de almacenamento e de xestión operacional, sen necesidade de implantar e facer copia de seguridade por separado para cada base de datos.
-
-## Próximos pasos
-
-- [Tempo de execución de funcións e servizos de extensión](./runtime.md): coñecer as funcións sen servidor no mesmo proceso, as tarefas programadas e a infraestrutura backend do sitio web.
-- [Provisionamento e permisos de PostgreSQL](../pg/provision.md): crear organizacións, bases de datos, roles e activar extensións integradas.
-- [Conexión e uso diario](../pg/usage.md): uso de `psql`, condutores de idioma, busca vectorial, tarefas programadas e consultas de facturación.
-- [Conxunto en liña](../deploy/cluster.md): implantar un conxunto de tres nodos de alta dispoñibilidade ou de separación de almacenamento e cómputo.
+- [Tempo de execución de funcións e servizos de extensión](./runtime.md): coñeza as funcións sen servidor no mesmo proceso, as tarefas programadas e a infraestrutura de backend para sitios web.
+- [Activación e permisos de PostgreSQL](../pg/provision.md): cree organizacións, bases de datos e roles, e habilite as extensións integradas.
+- [Conexión e uso diario](../pg/usage.md): use `psql`, controladores de linguaxes, busca vectorial, tarefas programadas e consultas de facturación.
+- [Activación e autorización de Valkey](../valkey/provision.md)
+- [Clúster en produción](../deploy/cluster.md): implante un clúster de alta dispoñibilidade con tres nós ou un clúster con computación e almacenamento separados.
