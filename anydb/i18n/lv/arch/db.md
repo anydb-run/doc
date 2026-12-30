@@ -15,7 +15,7 @@ Pār objektu glabāšanas slāni tiek uzbūvēts izplatīts relāciju datubāzes
   Šādus bieži izmantotos PostgreSQL spraudņus esam pārrakstījuši Rust valodā un tieši iebūvējuši dzinī. Nav nepieciešams instalēt ārējās dinamiskās bibliotēkas — pietiek izpildīt `CREATE EXTENSION`, lai tos aktivizētu:
 
   - [pgvector](https://github.com/pgvector/pgvector): vektoru glabāšana un līdzības meklēšana, kas paredzēta aģentu atmiņai un semantiskajai meklēšanai.
-  - [pg_cron](https://github.com/citusdata/pg_cron): datubāzē iebūvēti plānoti uzdevumi, kas ar standarta Cron sintaksi periodiski izpilda SQL.
+  - [pg_cron](https://github.com/citusdata/pg_cron): nodrošina saderību ar datubāzes iebūvētajiem periodiskajiem uzdevumiem `cron` režīmā, regulāri izpildot SQL ar standarta Cron sintaksi.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): teksta aptuveno saskaņošanu un līdzības meklēšanu, pamatojoties uz trimēm.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): bieži izmantotas šifrēšanas un atšifrēšanas funkcijas, tostarp hašēšana, šifrēšana un parolu kontroļsummas.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): globāli unikālu identifikatoru UUID ģenerēšana vairākos standarta formātos.
@@ -136,27 +136,18 @@ Datubāzes un tabulas izveide nerada fiziskus failus un nepiešķir neatkarīgus
 
 Darbības laikā metadati un datu bloki tiek ielādēti pēc vajadzības, bet neizmantotie tiek automātiski izmesti. Pat ja klasterī atrodas miljoniem ilgstoši neaktivizētu datubāžu un tabulu, ko izveidojuši intelektuālie aģenti, bez pieprasījumiem to atmiņas patēriņš ir gandrīz nulle; parādoties pieprasījumam, tās nekavējoties reaģē, un strauja slodzes pieauguma gadījumā tas pats zemākā līmeņa fragmentēšanas mehānisms automātiski paplašina klasteri horizontāli.
 
-## Tālākā plānošana
+## Kā PostgreSQL un Valkey koplieto zemākā līmeņa iespējas
 
-Nākamajā posmā uz tās pašas pamatnes tiks paplašināts Valkey, MariaDB un Oracle protokolu atbalsts.
+PostgreSQL un Valkey izmanto atšķirīgus klientu protokolus, taču koplieto nomnieku katalogu, transakciju krātuvi un patēriņa apkopošanas mehānismu. Abu sistēmu dati tiek izolēti pēc atslēgu prefiksa, tāpēc lietotnēm nav nepieciešams katram nomniekam izvietot atsevišķu Valkey instanci.
 
-Šis nav vienkārši vairāku datubāžu ievietošana vienā procesā, bet gan izrieto no zemākā līmeņa atsaistītās arhitektūras:
+Administrators PostgreSQL izsauc `anydb.valkey_enable()`, lai aktivizētu resursus, un ar tikai lasāmu sistēmas tabulu palīdzību pārbauda atļaujas un replikācijas konfigurāciju. Lietotne caur Valkey portu lasa un raksta atslēgu vērtības, un skripta komandas izmanto vienu un to pašu transakciju.
 
-- Protokola un glabāšanas izpildes atsaistīšana:
-
-  Objekta glabāšana, izplatīto darījumu atslēgu–vērtību slānis, indeksi, pilnteksta meklēšana, kā arī vispārīgie SQL vaicājumu plānotāji un izpildītāji ir pilnībā atsaistīti no konkrētā datubāzes protokola.
-
-  Lai pievienotu jaunu datubāzes protokolu, jāīsteno tikai attiecīgais tīkla protokols un sintakses dialektu atbilstības slānis; pārējais, jau pārbaudītais glabāšanas un izpildes kodols tiek izmantots tieši.
-
-- Vienota daudzuzņēmēju arhitektūra un atslēgu telpas izolācija:
-
-  Tīkla klausīšanās, organizāciju izolācija, tiesību pārbaude un reāllaika resursu izmantošanas uzskaitē jau no paša sākuma ir abstrahētas atbilstoši dzinīša tipam; dažādi protokoli glabā datus ar neatkarīgiem atslēgu telpas prefiksiem, tādēļ tie neietekmē viens otru.
-
-  Nākotnē, ieviešot vairākus datubāzu protokolus, joprojām būs jāuztur tikai viens glabāšanas klasteris un viena uzturēšanas sistēma, nevis katram datubāzes veidam atsevišķi jānodrošina izvietošana un dublēšana.
+MariaDB un Oracle protokoli joprojām ir plānošanas posmā.
 
 ## Nākamais solis
 
 - [Funkciju izpildlaiks un papildu pakalpojumi](./runtime.md): uzziniet par bezservera funkcijām vienā procesā, grafiskajiem uzdevumiem un vietņu aizmugures infrastruktūru.
 - [PostgreSQL aktivizēšana un tiesības](../pg/provision.md): izveidojiet organizāciju, datubāzi, lomu un aktivizējiet iebūvētos papildinājumus.
 - [Savienošana un ikdienas lietošana](../pg/usage.md): izmantojiet `psql`, valodu draiverus, vektoru meklēšanu, grafiskos uzdevumus un rēķinu pārbaudi.
+- [Valkey aktivizēšana un autorizācija](../valkey/provision.md)
 - [Tiešsaistes klasteris](../deploy/cluster.md): izvietojiet trīs mezglu augstas pieejamības klasteri vai atsevišķa aprēķina un glabāšanas klasteri.
