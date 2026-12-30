@@ -32,8 +32,8 @@ flowchart TD
 
   WEB --> WK
   CRON -. 唤醒 .-> WK
-  WK ==>|同进程直连| PG
-  WK ==>|直连读写| S3
+  WK ==>|SQL 读写| PG
+  WK ==>|对象读写| OBJ
   PG ==> KV
   KV ==>|WAL / SST| OBJ
   S3 ==> OBJ
