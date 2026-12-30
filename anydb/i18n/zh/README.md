@@ -179,7 +179,7 @@ docker run -d \
 - [开发环境](./deploy/dev.md)：Docker 单节点快速启动、验证持久化、多组织管理与 Compose 编排。
 - [线上集群](./deploy/cluster.md)：Linux 二进制安装包与 systemd 部署、三节点高可用与存算分离集群。
 - [初始化与凭据管理](./deploy/init.md)：单机口令、全引擎初始化（PostgreSQL 与 S3 密钥）与根管理员恢复。
-- [控制面分工与令牌](./deploy/control.md)：数据库与 HTTP 接口分工以及统一令牌模型。
+- [控制面分工与令牌](./deploy/control.md)：数据库与 HTTP 接口分工、原生角色授权与统一令牌模型。
 - [PostgreSQL 开通与权限](./pg/provision.md)：多组织多库管理、角色授权与内置扩展。
 - [对象存储开通与部署](./storage/provision.md)：存储池、访问密钥、客户端接入与在线扩容。
 - [函数运行时开通与部署](./fn/provision.md)：发布函数、触发器调用与进程内绑定。

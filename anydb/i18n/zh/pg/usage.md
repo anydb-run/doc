@@ -57,7 +57,7 @@ WHERE to_tsvector('simple', content) @@ to_tsquery('simple', 'AnyDB');
 
 ## 定时任务
 
-在配置目录启用 `cron.nt` 后，可以直接通过兼容 `pg_cron` 的函数与视图管理定时 SQL 任务：
+在配置目录启用 `cron.nt` 后，可以直接通过 `cron` 模式（兼容 `pg_cron`）的函数与视图管理定时 SQL 任务：
 
 ```sql
 SELECT cron.schedule(

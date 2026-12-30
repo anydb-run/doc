@@ -8,7 +8,7 @@ flowchart TD
     direction LR
     WEB["DNS / 证书 / 邮件<br>按需启用"]
     WK["函数运行时<br>内嵌 workerd"]
-    CRON["定时任务<br>pg_cron / 触发器"]
+    CRON["定时任务<br>cron / 触发器"]
   end
 
   subgraph db["数据库与接口层"]

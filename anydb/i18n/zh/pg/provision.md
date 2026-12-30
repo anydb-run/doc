@@ -1,6 +1,6 @@
 # 开通与权限
 
-在完成 [初始化与凭据管理](../deploy/init.md) 后，可以通过配置 `pg.nt` 启用 PostgreSQL 协议监听（默认端口 `5432`），并按「组织 → 数据库 → 角色」的层级为业务或租户开通数据库资源。
+在完成 [初始化与凭据管理](../deploy/init.md) 后，可以通过配置 `pg.nt` 启用 PostgreSQL 协议监听（默认端口 `5432`），并按「组织 → 数据库 → 角色」的层级为业务或租户开通数据库资源。PostgreSQL 自定义模式仅保留两个：`cron`（兼容 `pg_cron`）与 `anydb`。
 
 ## 启用 PostgreSQL 服务
 
@@ -89,7 +89,19 @@ anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --org acme \
 PGPASSWORD='user-pass' psql -h 127.0.0.1 -p 5432 -U 'app_user@acme' -d app_db
 ```
 
-也可以在 SQL 会话中通过 `CREATE ROLE`、`GRANT` 或受控系统表 `anydb.db_user`、`anydb.db_user_member`、`anydb.grant` 完成细分授权。
+身份与授权统一复用 PostgreSQL 原生语句，账号停用与恢复使用 `ALTER ROLE <role> NOLOGIN` 与 `ALTER ROLE <role> LOGIN`：
+
+```sql
+-- 创建角色并授予租户管理员预定义角色
+CREATE ROLE app_user LOGIN PASSWORD 'user-pass';
+GRANT anydb_tenant_admin TO app_user;
+
+-- 停用与恢复登录
+ALTER ROLE app_user NOLOGIN;
+ALTER ROLE app_user LOGIN;
+```
+
+预定义系统管理员角色为 `anydb_tenant_admin` 与 `anydb_cluster_admin`，其中 `anydb_cluster_admin` 仅根租户可用，且两者禁止 `ALTER ROLE` 与 `DROP ROLE`。全部 `anydb.*` 系统表对 SQL 严格只读，仅支持 `SELECT`；`anydb.db_user`、`anydb.db_user_pg`、`anydb.db_user_member` 与 `anydb.grant` 等表由原生角色语句与 `anydb.*` 控制面函数维护，不再支持直接 `INSERT`、`UPDATE` 或 `DELETE`。
 
 ## 启用内置扩展
 
@@ -104,7 +116,7 @@ AnyDB 用 Rust 重写了常用的 PostgreSQL 扩展并内置编译，无需额�
 - `unaccent`：去变音符号
 - `fuzzystrmatch`：模糊字符串匹配
 
-如需启用定时任务，在配置目录开启 `cron.nt` 后即可使用兼容 `pg_cron` 的函数与视图。
+如需启用定时任务，在配置目录开启 `cron.nt` 后即可使用 `cron` 模式（兼容 `pg_cron`）的函数与视图。
 
 ## 下一步
 

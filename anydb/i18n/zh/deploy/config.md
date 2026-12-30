@@ -129,6 +129,8 @@ plain_listen: 0.0.0.0:5432
 - `tls`：独立 TLS 覆盖段，继承自 `node.nt` 的 `tls` 默认配置。
 - `default_org_timeout`：默认语句超时上限（毫秒）。
 
+PostgreSQL 侧自定义模式仅保留 `cron`（兼容 `pg_cron`）与 `anydb`，不再提供其他自定义模式。
+
 ## S3 对象存储网关：s3.nt
 
 启用兼容 S3 的对象存储 HTTP 网关。

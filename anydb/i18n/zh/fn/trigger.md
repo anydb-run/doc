@@ -98,7 +98,7 @@ export default {
 
 ## 方式二：事件订阅规则表
 
-除了表级 SQL 触发器，还可以通过系统表 `anydb.trigger_rule` 订阅跨引擎与控制面事件（例如对象存储变更或证书生命周期事件 `sys/cert/<域名>`）：
+除了表级 SQL 触发器，还可以通过 `anydb.trigger_rule_set` 创建或更新事件订阅规则，订阅跨引擎与控制面事件（例如对象存储变更或证书生命周期事件 `sys/cert/<域名>`）：
 
 - `scope`：`0` 仅匹配本租户，`1` 匹配子树租户（控制面事件）。
 - `engine_mask` 与 `event_mask`：指定订阅的引擎与事件类型位图。
@@ -107,7 +107,7 @@ export default {
 - `max_depth`、`timeout_ms`、`max_attempts`、`base_backoff_ms`：控制防环深度、超时与重试退避。
 - `is_alert_rule`：标记告警规则，避免终端失败再次递归产生错误记录。
 
-`anydb.trigger_rule` 支持在当前租户作用域内直接通过 SQL 管理，也可以走管理端口 `/api/v1/trigger/rule`（详见 [控制面分工与令牌](../deploy/control.md)）。
+触发器规则统一通过 SQL 控制面函数管理：`anydb.trigger_rule_set` 幂等写入或更新规则，`anydb.trigger_rule_rm` 删除当前租户内的规则；测试发送与失败重放分别使用 `anydb.trigger_emit` 与 `anydb.trigger_replay`。`anydb.trigger_rule` 系统表对 SQL 严格只读，仅支持 `SELECT` 查询，管理端口不再提供重复的触发器管理路由（详见 [控制面分工与令牌](../deploy/control.md)）。
 
 ## 防环保护与错误排查
 
@@ -129,4 +129,4 @@ LIMIT 20;
 
 - [开通与部署](./provision.md)：部署函数、配置定时表达式与管理密钥。
 - [访问数据库与对象存储](./binding.md)：了解函数内的同进程绑定用法。
-- [控制面分工与令牌](../deploy/control.md)：了解触发器管理接口与统一令牌模型。
+- [控制面分工与令牌](../deploy/control.md)：了解触发器 SQL 控制面函数与统一令牌模型。

@@ -29,9 +29,27 @@ listen: 0.0.0.0:9000
 - `Access Key ID`：命令输出的 `s3=` 后的字符串。
 - `Secret Access Key`：执行 `anydb init` 时传入的密码。
 
-当前版本中，系统表 `anydb.credential` 在 PostgreSQL 里仅支持只读查询，且密钥验证字段已隐藏，暂不支持直接通过 SQL `INSERT` 签发 S3 密钥。
+系统表 `anydb.credential` 在 PostgreSQL 里严格只读且密钥验证字段已隐藏，不支持直接通过 SQL `INSERT`、`UPDATE` 或 `DELETE` 修改。租户管理员可在 PostgreSQL 连接中通过内置 `anydb.*` 控制面函数自助管理 S3 访问密钥：
 
-按租户签发、限定桶与前缀权限、设置过期时间以及吊销 S3 访问密钥的底层接口已就绪，后续版本会通过 `s3.*` SQL 扩展对外开放（详见 [控制面分工与令牌](../deploy/control.md)）。
+```sql
+-- 为指定主体签发长期密钥（非限域重载）
+SELECT anydb.s3_key_new(2, '<secret>');
+
+-- 签发限定桶、前缀、权限位、单对象大小与有效期的限时密钥（6 参数重载）
+SELECT anydb.s3_key_new(
+  bucket => 'demo',
+  key_prefix => 'uploads/',
+  secret => '<secret>',
+  cap_mask => 3,
+  max_object_bytes => 1048576,
+  ttl_secs => 3600
+);
+
+-- 按 Access Key ID 吊销密钥
+SELECT anydb.s3_key_revoke('<access_key>');
+```
+
+`anydb.s3_key_new` 返回 `access_key`、`principal_id`、`tenant_id` 等非敏感元数据，不回显 `secret`；限域重载还会返回 `security_token` 与过期时间。调用方必须具备 `CAP_TENANT_ADMIN` 权限，跨租户操作会被拒绝。
 
 ## 验证网关就绪
 
@@ -48,3 +66,4 @@ curl -i http://127.0.0.1:9000/
 - [读写与客户端接入](./usage.md)：使用 AWS CLI、MinIO Client、`rclone` 与 SDK 读写对象。
 - [在线扩容与运维](./ops.md)：预检并挂载更宽比例的新池，按权重引流与优雅排空老池。
 - [对象存储层架构](../arch/storage.md)：了解纠删码、透明压缩与节点对等设计。
+- [控制面分工与令牌](../deploy/control.md)：了解 `anydb.*` 控制面函数与统一令牌模型。

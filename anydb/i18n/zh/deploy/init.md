@@ -48,7 +48,7 @@ docker exec anydb /usr/local/bin/anydb init \
 
 - 创建根组织 `root` 与根管理员账号（默认名为 `root`）。
 - 使用同一个密码为所有已启用引擎签发根凭据：PostgreSQL 侧保存 SCRAM-SHA-256 验证器，S3 侧自动编码生成带路由信息的 `Access Key ID`，并以本次密码作为 `Secret Access Key`。
-- 在标准输出中打印已签发的根凭据（例如 `pg=root, s3=<access_key>`）。
+- 在标准输出中打印已签发的根凭据（例如 `pg=root, s3=<access_key>`）以及根租户初始 `adb1` 令牌（`api_token`，明文仅输出一次）。
 
 请妥善保存命令输出的 S3 `Access Key ID`。
 
@@ -92,5 +92,5 @@ anydb recover-root \
 
 - [PostgreSQL 开通与权限](../pg/provision.md)：创建组织、数据库、角色与授权。
 - [对象存储开通与部署](../storage/provision.md)：配置存储池与 S3 访问密钥。
-- [控制面分工与令牌](./control.md)：了解数据库与 HTTP 接口分工以及统一令牌模型。
+- [控制面分工与令牌](./control.md)：了解数据库与 HTTP 接口分工以及统一令牌与权限模型。
 - [配置文件参考](./config.md)：查看 `admin_uds`、`node_key` 与各模块配置项。

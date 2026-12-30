@@ -1,12 +1,12 @@
 # 开通与部署
 
-AnyDB 的证书自动化模块基于「数据库状态表 + SQL 触发器 + 定时扫描 + 函数运行时」实现全流程自动签发与续期，并把证书写入 `anydb.tls_cert_store` 供邮件服务与数据库零重启热加载。
+AnyDB 的证书自动化模块基于「数据库状态表 + SQL 触发器 + 定时扫描 + 函数运行时」实现全流程自动签发与续期，并通过 `anydb.tls_cert_set` 把证书写入只读系统表 `anydb.tls_cert_store`，供邮件服务与数据库零重启热加载。
 
 模块源码位于 `proto/cert/`，流程状态全部持久化在数据库表中，不依赖内存保存任务状态，进程重启后可自动恢复。
 
 ## 组成与依赖
 
-- `pg_cron`：启用 `cron.nt` 后，使用定时任务定期唤醒全量扫描（`worker:///cert/scan`）。
+- `cron` 模式（兼容 `pg_cron`）：启用 `cron.nt` 后，使用定时任务定期唤醒全量扫描（`worker:///cert/scan`）。
 - 函数运行时：启用 `worker.nt`，部署证书自动化函数并绑定数据库。
 - 域名 DNS 接口：支持通过阿里云、华为云、腾讯云的云 DNS API 自动读写与清理 ACME `DNS-01` 验证 `TXT` 记录。
 
@@ -21,7 +21,7 @@ SELECT cron.schedule('cert-scan', '* * * * *', 'worker:///cert/scan');
 ```
 
 2. 部署证书自动化函数（`proto/cert/package/worker/`），确保 `anydb.invoke` 使用的路径映射至同一函数入口，并按 [开通与部署](../fn/provision.md) 配置函数密钥（云 DNS 凭据与 ACME 账号密钥通过信封加密存储，不写入代码包）。
-3. 在 `cert.*` 状态表中登记需要自动管理证书的域名与对应 DNS 账号。
+3. 在 `cert.*` 状态表中登记需要自动管理证书的域名与对应 DNS 账号；证书写入统一通过 `anydb.tls_cert_set` 完成，系统表本身对 SQL 严格只读。
 
 `proto/cert/deploy.js` 已封装了上述 SQL 导入与函数部署流程，可直接作为自动化部署入口参考。
 

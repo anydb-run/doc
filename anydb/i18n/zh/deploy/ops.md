@@ -1,12 +1,12 @@
 # 运维命令行与接口说明
 
-AnyDB 的 Worker 代码部署、对象存储池运维、见证节点共识变更以及令牌生命周期管理，都通过管理 HTTP 接口完成。
+AnyDB 的 Worker 部署、函数密钥管理、对象存储池运维与见证节点共识变更通过管理 HTTP 接口完成；`adb1` 令牌生命周期则通过 `anydb token` 直连 PostgreSQL 调用 `anydb.*` SQL 函数完成。
 
-`anydb` 命令行在这些接口之上提供子命令入口，客户端只负责参数整理、鉴权与结果展示，不在本地绕过服务端校验，也不重复实现写盘逻辑。
+`anydb` 命令行在这些入口之上提供子命令包装，客户端只负责参数整理、鉴权与结果展示，不在本地绕过服务端校验，也不重复实现写盘逻辑。
 
 ## 管理地址与鉴权
 
-管理命令统一使用以下连接参数：
+管理 HTTP 命令统一使用以下连接参数：
 
 - `--admin-addr HOST:PORT`：管理 HTTP 地址，默认 `127.0.0.1:9100`，也可通过环境变量 `ANYDB_ADMIN_ADDR` 指定；只接受 `HOST:PORT`，不接受带 `http://` 或 `https://` 协议前缀的地址。
 - `--token-stdin`：从标准输入读取令牌，适合流水线与容器环境。
@@ -19,11 +19,11 @@ AnyDB 的 Worker 代码部署、对象存储池运维、见证节点共识变更
 
 不同操作需要的权限如下：
 
-- Worker 部署：具备目标租户部署权限的 `adb1` 令牌。
+- Worker 部署与函数密钥管理：目标租户且具备 `CAP_TENANT_ADMIN` 的 `adb1` 令牌。
 - 存储池运维与见证节点变更：根租户且具备 `CAP_CLUSTER_ADMIN` 的 `adb1` 令牌。
-- 令牌管理：任意已通过验证的 `adb1` 令牌，且不能超出调用方自身权限范围。
+- 令牌管理：`anydb token` 直连 PostgreSQL，按当前登录身份执行 `anydb.*` SQL 函数，权限范围不能超出调用方自身授权。
 
-未配置令牌、令牌无效或权限不足时，命令会返回非零退出码并给出安全提示。
+未配置令牌、令牌无效或权限不足时，命令会返回非零退出码并给出安全提示；直连 SQL 的命令同样需要先通过 PostgreSQL 身份认证。
 
 ## Worker 部署
 
@@ -40,6 +40,26 @@ ANYDB_API_TOKEN='adb1.<tenant_id>.<key_id>.<secret>' \
 - `chunk_li`：分块载荷列表，每项包含包内相对路径 `path` 与标准 Base64 编码的 `data_b64`。
 
 服务端会校验 `manifest.tenant_id` 与令牌所属租户一致，非根租户不能跨租户部署；根租户集群管理员可代为部署。成功响应返回本次部署清单的 `etag`。
+
+## 管理函数密钥
+
+使用 `anydb worker secret` 子命令调用 `GET / POST / DELETE /api/v1/worker/secret`，管理信封加密后注入函数 `env` 的密钥：
+
+```sh
+# 从标准输入写入或轮换密钥，避免明文出现在命令参数与终端历史
+printf '%s' '<密钥值>' | ANYDB_API_TOKEN='adb1.<tenant_id>.<key_id>.<secret>' \
+  anydb worker secret set --worker site --key API_KEY --value-stdin
+
+# 列出密钥名称与更新时间，不返回明文或密文
+ANYDB_API_TOKEN='adb1.<tenant_id>.<key_id>.<secret>' \
+  anydb worker secret ls --worker site
+
+# 删除指定密钥
+ANYDB_API_TOKEN='adb1.<tenant_id>.<key_id>.<secret>' \
+  anydb worker secret rm --worker site --key API_KEY
+```
+
+`--value-stdin` 与 `--value-file` 二选一；`--value-file` 必须是权限为 `0600` 的普通文件，不能是符号链接。命令不会在输出或错误信息中回显密钥值。
 
 ## 对象存储池运维
 
@@ -129,49 +149,51 @@ anydb witness begin-reconfig \
 
 重配置受追赶门槛约束，候选节点追平前不会进入投票集合。
 
-纯见证节点若未部署对外管理 HTTP 服务，本地排障与初始化应在节点本机通过权限为 `0600` 的 `admin.sock` 完成，例如执行 `anydb init` 与 `anydb recover-root`，不要放宽套接字权限或额外暴露管理端口。
+纯见证节点不挂载对外管理 HTTP，仅挂载本机 `0600` 权限的 `admin.sock`；本地排障、初始化与恢复应在节点本机通过该套接字完成，例如执行 `anydb init` 与 `anydb recover-root`，不要放宽套接字权限或额外暴露管理端口。
 
 ## 令牌生命周期管理
 
-以下命令调用 `/api/v1/token` 接口，需要携带有效 `adb1` 令牌。
+令牌管理不再经过管理 HTTP，改用 `anydb token` 直连 PostgreSQL，通过 `anydb.token_new`、`anydb.token_ls` 与 `anydb.token_revoke` 执行；连接参数使用标准 PostgreSQL 连接项（如 `--host`、`--port`、`--user`、`--database` 与 `PGPASSWORD`）。
 
 ### 签发令牌
 
 ```sh
-anydb token create \
+PGPASSWORD='<密码>' anydb --host 127.0.0.1 --port 5432 --no-tls --user root --database anydb \
+  token new \
   --label ci \
   --principal-id 2 \
   --engine-mask 5 \
   --cap-mask 7 \
   --resource-id 9 \
-  --expires-ms 1767225600000 \
-  --token-file /etc/anydb/token
+  --expires-ms 1767225600000
 ```
 
-调用 `POST /api/v1/token` 签发令牌。`--label`、`--principal-id`、`--engine-mask`、`--cap-mask`、`--resource-id` 与 `--expires-ms` 均可省略，省略时由服务端按调用方身份与权限范围补齐。
+执行 `SELECT anydb.token_new(...)`。`--label`、`--principal-id`、`--engine-mask`、`--cap-mask`、`--resource-id` 与 `--expires-ms` 均可省略，省略时由服务端按调用方身份与权限范围补齐。
 
 令牌明文只在签发响应中返回一次，请立即安全保存。
 
 ### 查询令牌元数据
 
 ```sh
-anydb token list --principal-id 2 --token-file /etc/anydb/token
+PGPASSWORD='<密码>' anydb --host 127.0.0.1 --port 5432 --no-tls --user root --database anydb \
+  token ls --principal-id 2
 ```
 
-调用 `GET /api/v1/token`，可附带 `principal_id` 查询条件。响应只返回凭据标识、所属租户与主体、标签、权限范围、创建时间、过期时间、最近使用时间与启用状态，不返回令牌明文。
+执行 `SELECT anydb.token_ls(...)`，可附带 `principal_id` 查询条件。结果只返回凭据标识、所属租户与主体、标签、权限范围、创建时间、过期时间、最近使用时间与启用状态，不返回令牌明文。
 
 ### 吊销令牌
 
 ```sh
-anydb token revoke --credential-id 11 --token-file /etc/anydb/token
+PGPASSWORD='<密码>' anydb --host 127.0.0.1 --port 5432 --no-tls --user root --database anydb \
+  token revoke --credential-id 11
 ```
 
-调用 `DELETE /api/v1/token`，请求体包含 `credential_id`，返回吊销结果。
+执行 `SELECT anydb.token_revoke(11)`，返回吊销结果。
 
-吊销后该令牌立即失效，无需等待服务端重启。
+吊销后该令牌立即失效，无需等待服务端重启。`token_revoke` 吊销凭据并保留审计轨迹，便于后续追溯；若目标是删除某项配置而非吊销凭据，应使用对应控制面函数的 `rm` 变体，例如 `anydb.trigger_rule_rm`、`anydb.dns_zone_rm` 与 `anydb.mail_forward_dest_rm`。
 
 ## 下一步
 
-- [控制面分工与令牌](./control.md)：了解数据库与 HTTP 接口分工以及统一令牌模型。
+- [控制面分工与令牌](./control.md)：了解数据库与 HTTP 接口分工以及统一令牌与权限模型。
 - [初始化与凭据管理](./init.md)：查看全引擎初始化与根凭据恢复流程。
 - [配置文件参考](./config.md)：查看 `admin_listen`、`admin_uds` 等配置项。

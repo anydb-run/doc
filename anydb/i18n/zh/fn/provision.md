@@ -16,7 +16,7 @@ enabled: true
 
 ## 部署函数
 
-向管理端口发送 `POST /api/v1/worker/deploy`，请求头携带租户部署令牌（`Authorization: Bearer <token>`；关于旧令牌淘汰与统一 `adb1` 令牌演进见 [控制面分工与令牌](../deploy/control.md)）。
+向管理端口发送 `POST /api/v1/worker/deploy`，请求头携带租户部署凭据 `Authorization: Bearer adb1.<tenant_id>.<key_id>.<secret>`，需要目标租户且具备 `CAP_TENANT_ADMIN` 权限的 `adb1` 令牌（详见 [控制面分工与令牌](../deploy/control.md)）。
 
 请求体为 JSON，包含三个顶层字段：
 
@@ -46,11 +46,12 @@ enabled: true
 
 函数运行所需的第三方 API 密钥或私钥不要写死在代码包中，应通过信封加密存储在 `anydb.worker_secret` 中，由运行时安全注入 `env`。
 
-当前版本可通过管理接口管理密钥（后续会同步补齐 SQL 加密写入函数）：
+`anydb.worker_secret` 对标 Cloudflare Workers 的环境密钥注入，不提供 SQL 管理函数，系统表对 SQL 严格只读；密钥管理统一通过管理接口与命令行完成：
 
 - `POST /api/v1/worker/secret`：加密写入或更新指定函数的密钥。
 - `GET /api/v1/worker/secret`：列出密钥名称与版本元数据（不返回明文或密文）。
 - `DELETE /api/v1/worker/secret`：删除指定密钥。
+- 命令行入口为 `anydb worker secret {set,ls,rm}`，密钥值仅允许通过 `--value-stdin` 或 `0600` 的 `--value-file` 提供，具体用法见 [运维命令行与接口说明](../deploy/ops.md)。
 
 ## 定时触发函数
 
@@ -71,4 +72,4 @@ export default {
 
 - [触发器调用函数](./trigger.md)：通过 SQL 触发器或事件规则异步调用函数。
 - [访问数据库与对象存储](./binding.md)：了解进程内直连绑定与新用户开户流程。
-- [控制面分工与令牌](../deploy/control.md)：了解租户部署令牌与后续统一命令行计划。
+- [控制面分工与令牌](../deploy/control.md)：了解租户部署凭据与统一命令行工具。

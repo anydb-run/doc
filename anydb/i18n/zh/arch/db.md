@@ -15,7 +15,7 @@
   我们用 Rust 重写了以下常用 PostgreSQL 插件，直接内置在引擎中，无需安装外部动态库，执行 `CREATE EXTENSION` 即可启用：
 
   - [pgvector](https://github.com/pgvector/pgvector)：向量存储与相似度检索，用于智能体记忆与语义搜索。
-  - [pg_cron](https://github.com/citusdata/pg_cron)：数据库内置定时任务，用标准 Cron 语法定期执行 SQL。
+  - [pg_cron](https://github.com/citusdata/pg_cron)：以 `cron` 模式兼容数据库内置定时任务，用标准 Cron 语法定期执行 SQL。
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)：基于三元组的文本模糊匹配与相似度检索。
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html)：哈希、加密与密码摘要等常用加解密函数。
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html)：生成多种标准格式的全局唯一标识 UUID。
