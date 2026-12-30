@@ -1,0 +1,148 @@
+# 开发环境部署
+
+官方镜像发布在 [Docker Hub](https://hub.docker.com/r/anydb/anydb)（`anydb/anydb`），提供 Linux AMD64 与 ARM64 双架构，基于非特权 `distroless` 构建。
+
+镜像内置服务端 `anydbd`、客户端 `anydb` 与默认单节点配置，启动即启用对象存储、PostgreSQL、S3 网关与管理监控接口。
+
+## 一条命令启动
+
+拉取镜像并启动带持久卷的单节点实例，将口令替换为你的密码：
+
+```sh
+docker run -d \
+  --name anydb \
+  -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+  -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:9000:9000 \
+  -p 127.0.0.1:9187:9187 \
+  -v anydb_data:/var/lib/anydb \
+  anydb/anydb:latest
+```
+
+默认暴露的本地端口如下：
+
+- `127.0.0.1:5432`：PostgreSQL 协议入口，默认用户名与库名均为 `anydb`。
+- `127.0.0.1:9000`：S3 对象存储入口，默认开启 SigV4 签名校验。
+- `127.0.0.1:9187`：运维管理入口，提供 `/livez` 存活探测、`/healthz` 就绪探测与 `/metrics` 监控指标。
+
+若希望将数据直接挂到宿主机目录，建议传入与当前用户一致的 `--user` 以避免非特权容器（默认 UID `65532`）写权限不足：
+
+```sh
+mkdir -p ./anydb-data
+docker run -d \
+  --name anydb \
+  --user "$(id -u):$(id -g)" \
+  -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+  -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:9000:9000 \
+  -p 127.0.0.1:9187:9187 \
+  -v "$PWD/anydb-data:/var/lib/anydb" \
+  anydb/anydb:latest
+```
+
+## 检查节点健康状态
+
+确认节点就绪并查看指标输出：
+
+```sh
+curl -i http://127.0.0.1:9187/healthz
+curl -s http://127.0.0.1:9187/metrics | head -n 20
+```
+
+也可以直接运行镜像内置的诊断命令检测 PostgreSQL 协议栈：
+
+```sh
+docker exec anydb /usr/local/bin/anydb --host 127.0.0.1 --port 5432 doctor --engine pg
+```
+
+## 连接数据库并验证持久化
+
+镜像自带客户端 `anydb`，即使宿主机没有安装 `psql` 也可以直接建表查询：
+
+```sh
+docker exec -it -e PGPASSWORD=change-me-now anydb \
+  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+  shell -c "CREATE TABLE note (id int PRIMARY KEY, body text); INSERT INTO note VALUES (1, 'hello anydb'); SELECT * FROM note;"
+```
+
+本机装有 `psql` 或任意语言 PostgreSQL 驱动时，直接按标准方式连接：
+
+```sh
+PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT version();"
+```
+
+重启容器，确认数据已持久化到下层对象段存储中：
+
+```sh
+docker restart anydb
+PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT * FROM note;"
+```
+
+## 体验多组织管理与 S3 网关
+
+用内置客户端创建组织并查看组织列表：
+
+```sh
+docker exec -e PGPASSWORD=change-me-now anydb \
+  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+  org create acme --if-not-exists
+
+docker exec -e PGPASSWORD=change-me-now anydb \
+  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
+  org list
+```
+
+检测同节点 S3 网关端口。匿名访问根路径会按 S3 规范返回 `403 AccessDenied`，说明鉴权链路已生效：
+
+```sh
+curl -i http://127.0.0.1:9000/
+```
+
+为组织签发访问密钥后，即可将任意兼容 S3 的 SDK 或命令行工具端点指向 `http://127.0.0.1:9000`，在同一实例内读写对象。
+
+## 使用 Compose 编排本地开发环境
+
+本地长期开发推荐使用 `compose.yaml` 管理口令、数据卷与健康检查：
+
+```yaml
+services:
+  anydb:
+    image: anydb/anydb:latest
+    restart: unless-stopped
+    environment:
+      ANYDB_POSTGRESQL_PASSWORD: change-me-now
+    ports:
+      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9187:9187"
+    volumes:
+      - anydb_data:/var/lib/anydb
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/anydb", "--host", "127.0.0.1", "--port", "5432", "doctor", "--engine", "pg"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  anydb_data:
+```
+
+启动并等待健康检查通过：
+
+```sh
+docker compose up -d --wait
+docker compose ps
+```
+
+如需带有免密网页控制台（pgAdmin 4、DbGate 等）或原生 PostgreSQL 对照环境的一键编排，可直接使用独立的 [容器部署仓库](https://github.com/anydb-run/docker)（国内镜像：[AtomGit](https://atomgit.com/anydb/docker)）：
+
+```sh
+git clone --depth 1 https://github.com/anydb-run/docker.git anydb-docker
+cd anydb-docker
+./up.js anydb
+```
+
+## 下一步
+
+- [线上集群部署](./cluster.md)：部署三节点对称高可用集群或存算分离集群。
+- [配置文件参考](../config.md)：自定义 `node.nt` 与各角色模块配置项。
