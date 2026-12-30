@@ -13,6 +13,12 @@ deploy:
 pg:
   - provision
   - usage
+valkey:
+  - provision
+  - usage
+  - lua
+  - replica
+  - metering
 storage:
   - provision
   - usage

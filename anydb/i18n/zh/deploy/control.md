@@ -28,7 +28,7 @@ AnyDB 把管理操作拆成两条路径：
 AnyDB 以统一的 `adb1` 自路由 Bearer 令牌承载租户与集群运维凭据，不保留旧令牌格式：
 
 - 令牌格式为 `adb1.<tenant_id>.<key_id>.<secret>`，明文仅在签发响应中返回一次。
-- 鉴权采用交集模型：每次请求实时取「所属 `db_user` 当前 `grant` 权限」与「令牌自身收窄范围」的交集；撤销授权、冻结账号、禁用凭证或超过过期时间后，令牌立即失效。
+- 验证令牌时取账号当前授权与令牌范围的交集。Valkey 还会检查资源、逻辑库和键前缀，已建立的连接定期复核授权。
 - 集群运维权限（存储池扩容、共识成员变更、统计重置等）并入根租户的 `CAP_CLUSTER_ADMIN` 权限位，日常运维不再依赖配置文件中的静态管理令牌；首次初始化与应急恢复统一走 `anydb init` 与本机 `0600` 管理套接字 `anydb recover-root`。
 - 令牌生命周期统一通过 SQL 函数 `anydb.token_new`、`anydb.token_ls` 与 `anydb.token_revoke` 管理，命令行入口为直连 PostgreSQL 的 `anydb token {new,ls,revoke}`。
 - `anydb.token_revoke` 吊销凭据并保留审计轨迹，便于追溯历史签发与使用记录，不等同于删除配置的 `rm` 操作（如 `trigger_rule_rm`、`dns_zone_rm`、`mail_forward_dest_rm`）。
@@ -42,6 +42,7 @@ AnyDB 以统一的 `adb1` 自路由 Bearer 令牌承载租户与集群运维凭�
 - 定时任务：使用 `cron` 模式（兼容 `pg_cron`），通过 `cron.schedule`、`cron.schedule_in_database`、`cron.alter_job`、`cron.unschedule` 管理任务。
 - 触发器规则：通过 `CREATE TRIGGER ... EXECUTE FUNCTION anydb.invoke('/函数名/子路径')` 配置表级回调，通过 `anydb.trigger_rule_set` 与 `anydb.trigger_rule_rm` 维护事件订阅规则，通过 `anydb.trigger_emit` 测试发送事件，通过 `anydb.trigger_replay` 重放失败事件；失败记录从只读表 `anydb.trigger_error` 查询。
 - 令牌：使用 `anydb.token_new`、`anydb.token_ls`、`anydb.token_revoke` 签发、查询与吊销 `adb1` 令牌。
+- [Valkey](../valkey/provision.md) 使用 `anydb.valkey_enable` 开通资源，使用 `anydb.valkey_acl_set` 和 `anydb.valkey_acl_rm` 维护账号权限。通过 `anydb.valkey_replica_set` 和 `anydb.valkey_replica_rm` 设置或移除[复制上游](../valkey/replica.md)。
 - S3 访问密钥：使用 `anydb.s3_key_new`（支持 2 参数非限域与 6 参数限域两种重载）与 `anydb.s3_key_revoke` 签发与吊销。
 - TLS 证书：使用 `anydb.tls_cert_set` 写入并热加载证书与私钥。
 - 邮件服务：使用内置 `anydb_mail` 扩展提供的 `anydb.mail_enable`、`anydb.mail_domain_bind`、`anydb.mail_domain_verify`、`anydb.mail_domain_mode_set`、`anydb.mail_forward_dest_set`、`anydb.mail_forward_dest_verify`、`anydb.mail_forward_dest_resend`、`anydb.mail_forward_dest_rm`、`anydb.mail_route_set`、`anydb.mail_quota_group_set`、`anydb.mail_quota_group_assign`、`anydb.mail_account_set`、`anydb.mail_dkim_ensure` 完成开通与日常配置，并从邮件只读视图查看域名、路由、转发目标、配额、流量与投递日志。
@@ -55,6 +56,7 @@ AnyDB 以统一的 `adb1` 自路由 Bearer 令牌承载租户与集群运维凭�
 - `anydb.tenant`：租户生命周期通过 `CREATE ORG` 等语句或控制面操作。
 - `anydb.db_user`、`anydb.db_user_pg`、`anydb.db_user_member`、`anydb.grant`：身份与授权通过原生角色语句及控制面函数维护。
 - `anydb.credential`：隐藏密钥验证字段，禁止在 SQL 层直接写入明文凭证。
+- `anydb.valkey_acl` 和 `anydb.valkey_replica` 分别显示账号访问范围和上游地址。
 - `anydb.worker_secret`：保存信封加密后的函数密钥，仅可通过 `/api/v1/worker/secret` 写入或删除。
 - `anydb.tls_cert_store`：保存加密后的 TLS 证书与私钥，仅可通过 `anydb.tls_cert_set` 写入。
 - `anydb.trigger_rule`、`anydb.dns_zone`、`anydb.dns_record`：只能通过对应的 `anydb.*` 控制面函数写入。

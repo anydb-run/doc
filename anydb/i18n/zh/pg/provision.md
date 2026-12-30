@@ -121,5 +121,6 @@ AnyDB 用 Rust 重写了常用的 PostgreSQL 扩展并内置编译，无需额�
 ## 下一步
 
 - [连接与日常使用](./usage.md)：使用 `psql`、语言驱动、向量检索、定时任务与账单查询。
+- [Valkey 开通与授权](../valkey/provision.md) 使用现有账号配置逻辑库和键前缀。
 - [触发器调用函数](../fn/trigger.md)：在表变更后异步调用函数运行时。
 - [控制面分工与令牌](../deploy/control.md)：了解数据库与 HTTP 接口分工。

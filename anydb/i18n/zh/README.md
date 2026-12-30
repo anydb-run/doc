@@ -62,6 +62,7 @@ AnyDB = 对象存储 + 数据库 + 无服务器函数运行时 + 定时任务 + 
 一份镜像统一承载完整网站后端所需能力，按需启用即可：
 
 - 分布式关系数据库（兼容 PostgreSQL，内置向量与全文检索）
+- Valkey 键值读写、Lua 脚本与只读副本（按需启用）
 - 兼容 S3 的对象存储
 - 无服务器函数运行时
 - 分布式定时任务
@@ -181,6 +182,7 @@ docker run -d \
 - [初始化与凭据管理](./deploy/init.md)：单机口令、全引擎初始化（PostgreSQL 与 S3 密钥）与根管理员恢复。
 - [控制面分工与令牌](./deploy/control.md)：数据库与 HTTP 接口分工、原生角色授权与统一令牌模型。
 - [PostgreSQL 开通与权限](./pg/provision.md)：多组织多库管理、角色授权与内置扩展。
+- [Valkey 开通与授权](./valkey/provision.md)，包括[连接与读写](./valkey/usage.md)、[执行 Lua 脚本](./valkey/lua.md)、[只读副本](./valkey/replica.md)与[用量查询](./valkey/metering.md)。
 - [对象存储开通与部署](./storage/provision.md)：存储池、访问密钥、客户端接入与在线扩容。
 - [函数运行时开通与部署](./fn/provision.md)：发布函数、触发器调用与进程内绑定。
 - [配置文件参考](./deploy/config.md)：`node.nt` 及各可选角色 `.nt` 文件与环境变量完整说明。

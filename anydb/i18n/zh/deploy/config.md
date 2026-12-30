@@ -131,6 +131,19 @@ plain_listen: 0.0.0.0:5432
 
 PostgreSQL 侧自定义模式仅保留 `cron`（兼容 `pg_cron`）与 `anydb`，不再提供其他自定义模式。
 
+## Valkey 协议：valkey.nt
+
+Valkey 监听由 `sql` 角色提供，默认关闭。启用监听后，还需在 PostgreSQL 中[开通资源并授权](../valkey/provision.md)。
+
+```nt
+enabled: true
+plain_listen: 127.0.0.1:6379
+```
+
+- `enabled` 控制是否启用监听。配置目录中存在 `valkey.nt` 时默认启用。
+- `plain_listen` 指定明文 TCP 地址，默认仅监听本机。当前不支持独立 TLS 端口或强制 TLS 模式。
+- `replica_source_li` 是可选的[只读副本](../valkey/replica.md)上游列表。每项采用 `租户编号@IP:端口` 格式，同一租户不能重复配置。
+
 ## S3 对象存储网关：s3.nt
 
 启用兼容 S3 的对象存储 HTTP 网关。

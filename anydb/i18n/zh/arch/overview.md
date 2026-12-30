@@ -14,6 +14,7 @@ flowchart TD
   subgraph db["数据库与接口层"]
     direction LR
     PG["PostgreSQL 协议<br>pgvector / 全文检索"]
+    VK["Valkey 协议<br>字符串 / Lua 脚本"]
     KV["分布式键值与事务<br>LSM / 两级混合缓存"]
     S3["S3 对象网关<br>9000"]
   end
@@ -35,6 +36,7 @@ flowchart TD
   WK ==>|SQL 读写| PG
   WK ==>|对象读写| OBJ
   PG ==> KV
+  VK ==> KV
   KV ==>|WAL / SST| OBJ
   S3 ==> OBJ
   OBJ -. 拓扑成员 .-> CON
@@ -46,6 +48,7 @@ flowchart TD
 
 - [对象存储层](./storage.md)：兼容 S3 协议、纠删码、分层压缩、热扩容、共识路由与裸盘直写。
 - [关系数据库层](./db.md)：兼容 PostgreSQL、面向对象存储的键值引擎、两级缓存、无状态计算与分布式事务。
+- [Valkey](../valkey/provision.md) 通过 PostgreSQL 管理授权，通过独立的协议端口读写键值。
 - [函数运行时与扩展服务](./runtime.md)：内嵌 `workerd` 函数运行时、分布式定时任务、邮件、证书与域名解析。
 
 ## 各层如何整合
@@ -70,7 +73,7 @@ flowchart TD
 
 - 轻量隔离：按组织与数据库隔离数据空间和权限，空闲组织几乎不占常驻线程与内存。
 - 超时与配额：支持组织、数据库、角色与会话四级超时限制，统一约束 PostgreSQL 与 S3 的资源配额。
-- 实时计量：按组织持续统计计算、读写与存储用量，方便直接对接计费与成本分摊。
+- 用量统计按引擎分开汇总。[Valkey 用量](../valkey/metering.md)包括请求与回复的字节数，以及 Lua 脚本占用的线程 CPU 时间。
 
 ## 下一步
 
