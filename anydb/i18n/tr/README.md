@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="AnyDB dağıtık veritabanını denemek için tıklayın" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tr/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tr/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tr/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tr/mobile.24.svg" width="100%" alt="AnyDB dağıtık veritabanını denemek için tıklayın" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Veriler ve meta veriler isteğe göre yüklenir, boşta kaldığında otomatik o
 
 ### Tek Altyapı Tüm Yığını Kapsar, İşletme Maliyetlerini Düşürür
 
-Tek bir imaj, tam bir web sitesi arka ucunun gerektirdiği tüm yetenekleri tek çatı altında toplar; istenildiği gibi etkinleştirilir:
+Tek bir imaj, tam bir web sitesi arka uç bileşenlerini içerir; ihtiyaca göre etkinleştirilir:
 
 - Dağıtık ilişkisel veritabanı (PostgreSQL uyumlu, yerleşik vektör ve tam metin aramalı)
-- Valkey anahtar-değer okuma/yazma, Lua betikleri ve salt okunur replikalar (isteğe bağlı etkinleştirme)
+- Valkey anahtar-değer okuma/yazma, Lua betikleri ve salt okunur kopyalar
 - S3 uyumlu nesne depolama
 - Sunucusuz fonksiyon çalışma zamanı
 - Dağıtık zamanlanmış görevler
@@ -70,7 +70,7 @@ Tek bir imaj, tam bir web sitesi arka ucunun gerektirdiği tüm yetenekleri tek 
 - Sertifikaların otomatik başvurusu
 - Yetkili alan adı çözümlemesi
 
-Artık onlarca harici bulut hizmeti arasında anahtarları tekrar tekrar yapılandırmaya gerek kalmaz; tek bir kuruluş etrafında yetkilendirme, kotalama ve tek tıkla geri alma işlemleri merkezi olarak yönetilir.
+Tek bir organizasyon etrafında tüm servislerin izinleri, sınırları ve geri alma işlemleri birleşik olarak yönetilir.
 
 Sunucusuz fonksiyon çalışma zamanını, veritabanı motorunu ve nesne depolamayı tek bir süreçte birleştirmek, hizmetler arası iletişim maliyetini doğrudan ortadan kaldırarak kayda değer bir performans artışı sağlar:
 
@@ -80,13 +80,13 @@ Sunucusuz fonksiyon çalışma zamanını, veritabanı motorunu ve nesne depolam
 
   Bir iş isteği yalnızca birkaç veritabanı sorgusu ve bir-iki dosya okuma/yazma işlemi içerdiğinde bile, hizmetler arası ağ gidiş-dönüşü onlarca ila yüzlerce milisaniye tüketebilir.
 
-- Süreç içi doğrudan bağlantıyla uçtan uca belirgin hızlanma:
+- Süreç içi doğrudan bağlantı, gecikmeyi önemli ölçüde azaltır:
 
   AnyDB, gömülü `workerd` fonksiyon çalışma zamanını, veritabanı motorunu ve nesne depolamayı aynı süreçte birleştirir ve hepsi aynı `hio` olay döngüsünü paylaşır. Fonksiyonlar, kendi düğümündeki veritabanına, nesne depolamaya ve olay tetikleyicilere doğrudan süreç içi kanallardan erişir: sıfır HTTP, sıfır ek şifreleme el sıkışması, sıfır harici ağ geçidi yönlendirmesi.
 
   Kendi düğüm içinde tek bir veritabanı sorgusu ile nesne okuma/yazma 0,1–0,5 ms seviyesine iner (küme içi düğümler arası iç ağ QUIC doğrudan bağlantısı bile yalnızca 0,5–2 ms).
 
-  Geleneksel çoklu hizmet mimarisine kıyasla, tek bir depolama ve veritabanı sorgusu iletişim gecikmesi 10 ila 50 kat azaltılabilir; bir istek içinde ardışık veritabanı sorgusu, dosya okuma/yazma ve geri çağırma tetikleme içeren tipik API ve ajan görevlerinde uçtan uca yanıt hızı genellikle 5 ila 20 kat artar, yüksek eşzamanlılıktaki uzun kuyruk gecikmeleri de belirgin biçimde daralır.
+  Geleneksel çoklu servis mimarisine kıyasla, tek seferlik depolama ve sorgu iletişim gecikmesi 10 ila 50 kat azaltılabilir; bir istek içinde art arda sorgu, dosya okuma/yazma ve geri çağrı tetikleyen tipik API ve ajan görevlerinde genel yanıt hızı genellikle 5 ila 20 kat artar, yüksek eşzamanlılıktaki uzun kuyruk gecikmeleri de önemli ölçüde daralır.
 
 ### Depolama Maliyetlerinde Büyük Düşüş
 
@@ -112,21 +112,21 @@ Sunucusuz fonksiyon çalışma zamanını, veritabanı motorunu ve nesne depolam
 
   AnyDB'nin altyapısı doğal olarak dağıtık parçalı depolamaya dayanır.
 
-  Kolayca oluşturulan mikro veritabanları trafik aniden arttığında otomatik olarak parçalar ve düğümler arası genişler; kesinti gerektiren bölme veya motorlar arası taşıma işlemi gerekmez.
+  Kolayca oluşturulan mikro veritabanları, trafikte ani bir artış olduğunda otomatik olarak şardlar arası ve düğümler arası ölçeklenir; çevrimiçi tamamlanır, çalışma durdurulmaz.
 
 - Durumsuz hesaplama katmanı:
 
   Tüm kalıcı veriler nesne depolama katmanında tutulur; hesaplama düğümlerinde yalnızca istendiğinde anında atılabilecek hızlandırma önbellekleri yer alır.
 
-  Hesaplama düğümleri trafiğe göre her an artırılıp azaltılabilir; beklenmedik bir çökme yaşansa bile yerel diski kurtarmaya gerek kalmaz, kira süresi dolduğunda (varsayılan 15 sn, isteğe bağlı yapılandırılabilir) diğer düğümler otomatik olarak devralır ve onaylanmış işlemlerde sıfır veri kaybı yaşanır.
+  Hesaplama düğümleri trafiğe göre istenildiğinde artırılabilir veya azaltılabilir. Bir düğüm devre dışı kaldığında, kira süresi dolunca (varsayılan 15 saniye, yapılandırılabilir) diğer düğümler tarafından otomatik olarak devralınır; onaylanmış işlemlerde sıfır veri kaybı.
 
 - Sıcak ekleme desteği:
 
-  Depolama düğümleri ve depolama havuzları, hizmet kesintisi olmadan çevrimiçi olarak genişletilebilir; veritabanını durdurup aktarmaya veya eski verileri yeniden oluşturmaya gerek yoktur.
+  Depolama düğümleri ve depolama havuzları çevrimiçi genişletmeyi destekler; genişletme sırasında okuma/yazma normal devam eder, eski veri yerinde korunur.
 
   Örneğin başlangıçta 3 makineyle `2+1` depolama havuzu oluşturulduysa, veri artışıyla yeni makineler eklenince daha az alan kullanan `8+2` oranıyla yeni bir havuz doğrudan bağlanabilir; yeni havuzun ağırlığı artırılarak yeni verilerin otomatik olarak bu havuza akması sağlanır.
 
-  Eski makineleri hizmet dışı bırakmak gerektiğinde, eski havuzun ağırlığı 0'a düşürülür; arka plan işlemi otomatik olarak hızı sınırlayarak eski verileri yeni havuza taşır ve çevrimiçi okuma/yazma işlemlerine öncelik tanır. Taşınma tamamlandığında eski havuz güvenle emekli edilebilir.
+  Eski havuzu devre dışı bırakmak gerektiğinde, eski havuzun ağırlığı 0'a indirilerek `Draining` durumuna geçilir ve yeni yazımlar kabul edilmez; mevcut veri, en az `K` şardda canlı kaldığı sürece normal şekilde okunur. Havuzlar arası otomatik veri taşıma henüz sunucu tarafına bağlanmamıştır.
 
 - Arka plan birleştirme ile çevrimiçi sorgulamanın ayrılması:
 
@@ -146,7 +146,7 @@ Sunucusuz fonksiyon çalışma zamanını, veritabanı motorunu ve nesne depolam
 
   Linux üzerinde yapılan ölçümlerde 20.000 adet boşta TCP bağlantısı yalnızca 311,2 KiB yığın belleği kullanmıştır; bu da bağlantı başına 15 bayta denk gelmektedir.
 
-  Bir bağlantı boşta kaldığında sistem, okuma/yazma önbelleklerini ve yürütme bağlamını serbest bırakır; yalnızca portu dinleyen çok küçük bir işaretçi kalır, artık boş yere bellek tüketilmez.
+  Bağlantı boşta kaldığında sistem okuma/yazma önbelleklerini ve yürütme bağlamını serbest bırakır; yalnızca çok küçük bir işaretçi ile portu dinlemeye devam eder.
 
   Uzun süre hareketsiz kalan bağlantıların oturum durumları daha da merkezi olarak paketlenir; boşalan fiziksel bellek düzenli olarak toparlanıp işletim sistemine iade edilir.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+Eşlenen yerel portların kullanımları aşağıdadır:
+
+- `127.0.0.1:5432`: PostgreSQL protokol girişi, `psql` ve standart sürücülerle uyumlu; varsayılan kullanıcı ve veritabanı `anydb`'dir.
+- `127.0.0.1:6379`: Valkey protokol girişi (Redis istemcileriyle uyumlu), kiracı kaynak numarası ve belirteçle kimlik doğrulama.
+- `127.0.0.1:9000`: S3 uyumlu nesne depolama HTTP geçidi; varsayılan olarak SigV4 imza doğrulaması etkin.
+- `127.0.0.1:9187`: Operasyon yönetimi ve izleme girişi; `/livez`, `/healthz` sonda uçları, `/metrics` metrik ve yönetim arayüzü sağlar.
+
 Daha fazla yerel geliştirme, sağlık kontrolü ve Compose düzenlemesi için [Geliştirme Ortamı](./deploy/dev.md) bölümüne; üretim ortamında fiziksel makineye ikili dosya kurulumu ve yüksek kullanılabilirlikli küme için [Çevrimiçi Küme](./deploy/cluster.md) bölümüne bakın.
 
-`ANYDB_POSTGRESQL_PASSWORD` yalnızca varsayılan PostgreSQL parolasını ayarlamak için kullanılır; S3 nesne depolama erişim anahtarlarını da başlatmanız gerekiyorsa [Başlatma ve Kimlik Bilgisi Yönetimi](./deploy/init.md) bölümüne bakın.
+`ANYDB_POSTGRESQL_PASSWORD` yalnızca varsayılan PostgreSQL şifresini ayarlamak için kullanılır; S3 erişim anahtarları [Başlatma ve Kimlik Bilgisi Yönetimi](./deploy/init.md) üzerinden alınır, Valkey kaynakları ve belirteçleri [Valkey Açma ve Yetkilendirme](./valkey/provision.md) talimatlarına göre PostgreSQL içinde oluşturulur.
 
 ## Dokümantasyon gezintisi
 
@@ -183,7 +191,7 @@ Daha fazla yerel geliştirme, sağlık kontrolü ve Compose düzenlemesi için [
 - [Yönetim katmanı görev dağılımı ve tokenlar](./deploy/control.md): Veritabanı ve HTTP arayüzü görev dağılımı, yerel rol yetkilendirmesi ve birleşik token modeli.
 - [PostgreSQL etkinleştirme ve izinler](./pg/provision.md): Çoklu kuruluş ve çoklu veritabanı yönetimi, rol yetkilendirmesi ve yerleşik uzantılar.
 - [Valkey kurulumu ve yetkilendirmesi](./valkey/provision.md), [bağlantı ve okuma/yazma](./valkey/usage.md), [Lua betikleri yürütme](./valkey/lua.md), [salt okunur replikalar](./valkey/replica.md) ve [kullanım sorgulama](./valkey/metering.md) içerir.
-- [Nesne depolama etkinleştirme ve dağıtımı](./storage/provision.md): Depolama havuzu, erişim anahtarı, istemci erişimi ve çevrimiçi genişletme.
+- [Nesne Depolama Açma ve Dağıtımı](./storage/provision.md): Depolama havuzları, erişim anahtarları, istemci bağlanması, çevrimiçi genişletme ve [Arıza Kurtarma](./storage/recovery.md).
 - [İşlev çalışma zamanı etkinleştirme ve dağıtımı](./fn/provision.md): İşlev yayınlama, tetikleyici çağrıları ve süreç içi bağlama.
 - [Yapılandırma dosyası referansı](./deploy/config.md): `node.nt` ve isteğe bağlı rollerin `.nt` dosyaları ile ortam değişkenlerinin tam açıklaması.
 - [Alan adı çözümlemesi](./dns/provision.md): Otorite alanları ve kayıtları, e-posta dinamik sentezleme kayıtları.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-Varsayılan derleme PostgreSQL, S3, nesne depolama, dağıtık anahtar-değer, fikir birliği, zamanlanmış görevler, alan adı çözümlemesi ve e-posta yeteneklerini içerir; Bazel kurulumu gerekmez. Sunucusuz işlev çalışma zamanını (`workerd`) da dahil etmek isterseniz, Bazel'i kurduktan sonra `worker_workerd` özelliğini etkinleştirmeniz yeterlidir.
+Varsayılan derleme PostgreSQL, Valkey, S3, nesne depolama, dağıtık anahtar-değer, konsensüs, zamanlanmış görev, alan adı çözümleme ve e-posta yeteneklerini içerir; yalnızca Rust araç zincirine bağımlıdır. Sunucusuz işlev çalışma zamanını (`workerd`) birlikte derlemeye dahil etmek için Bazel kurduktan sonra `worker_workerd` özelliğini etkinleştirmeniz yeterlidir.
 
 Rollere göre bağımsız derleme örnekleri:
 
@@ -223,5 +231,5 @@ Geliştirmeye katılmak ve test paketini çalıştırmak isterseniz, önce `./in
 
 - [Docker Hub resmi imajı](https://hub.docker.com/r/anydb/anydb): Linux AMD64 ve ARM64 için çift mimarili önceden derlenmiş imajlar.
 - [Konteyner orkestrasyonu ve tek tıkla geliştirme ortamı](https://github.com/anydb-run/docker): Tek makine ve çift depolu geliştirme orkestrasyonu, yerel PostgreSQL karşılaştırma ortamı ve web konsolu.
-- [Uyumluluk test paketi](https://atomgit.com/anydb/compat): Gerçek sürücüler ve açık kaynak uygulamalar için uçtan uca uyumluluk doğrulaması.
+- [Uyumluluk Test Kiti](https://atomgit.com/anydb/compat): Gerçek sürücüler ve açık kaynak uygulamalar için uyumluluk doğrulaması.
 - [Performans değerlendirme çalışma alanı](https://atomgit.com/anydb/bench): YCSB, TPC-H ve nesne depolama karma yükleri için temel testler.

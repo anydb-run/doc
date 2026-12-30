@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Cliquez pour essayer AnyDB, base de données distribuée" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fr/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fr/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fr/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fr/mobile.24.svg" width="100%" alt="Cliquez pour essayer la base de données distribuée AnyDB" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Les données et les métadonnées sont chargées à la demande et évacuées aut
 
 ### Une seule base couvre toute la pile et réduit les coûts d'exploitation
 
-Une image unique regroupe l'ensemble des capacités requises par un back-end complet de site web, activables à la demande :
+Une image regroupe l'ensemble des composants backend d'un site web, activables à la demande :
 
 - Base de données relationnelle distribuée (compatible PostgreSQL, avec recherche vectorielle et en texte intégral intégrées)
-- Lectures/écritures de clés-valeurs avec Valkey, scripts Lua et répliques en lecture seule (activables à la demande)
+- Lecture/écriture clé-valeur avec Valkey, scripts Lua et répliques en lecture seule
 - Stockage d'objets compatible S3
 - Environnement d'exécution de fonctions serverless
 - Tâches planifiées distribuées
@@ -70,7 +70,7 @@ Une image unique regroupe l'ensemble des capacités requises par un back-end com
 - Provisionnement automatisé de certificats
 - Résolution DNS autoritaire
 
-Plus besoin de configurer à plusieurs reprises des clés d'authentification entre une douzaine de services cloud externes ; l'autorisation, les quotas et la suppression en un clic peuvent être gérés de manière centralisée pour chaque organisation.
+Gestion centralisée des autorisations, des quotas et du recyclage de tous les services au sein d'une même organisation.
 
 Intégrer l'environnement d'exécution serverless, le moteur de base de données et le stockage d'objets dans un même processus supprime directement les frais de communication inter-services et apporte des gains de performance substantiels :
 
@@ -80,13 +80,13 @@ Intégrer l'environnement d'exécution serverless, le moteur de base de données
 
   Une seule requête métier ne comportant que quelques interrogations de base et une ou deux lectures/écritures de fichiers consomme déjà des dizaines à des centaines de millisecondes rien qu'en aller-retours réseau inter-services.
 
-- Connexion directe au niveau du processus, accélération mesurable de bout en bout :
+- Connexion directe en mémoire, réduisant considérablement la latence :
 
   AnyDB intègre son environnement d'exécution `workerd` embarqué, son moteur de base de données et son stockage d'objets dans un même processus partageant une unique boucle d'événements `hio` ; les accès d'une fonction à la base, au stockage d'objets et aux déclencheurs du nœud local passent directement par des canaux intra-processus, sans HTTP, sans poignée de main cryptographique supplémentaire et sans routage par une passerelle externe.
 
   Sur un nœud unique, une interrogation de base ou une lecture/écriture d'objet descend à l'échelle de 0,1 à 0,5 ms (entre nœuds du cluster via une connexion QUIC directe sur le réseau interne, comptez seulement 0,5 à 2 ms).
 
-  Par rapport aux architectures multi-services assemblées à l'ancienne, la latence de communication par opération de stockage ou d'interrogation de base peut être divisée par 10 à 50 ; pour les API et tâches agent typiques qui enchaînent, dans une même requête, des interrogations de base, des lectures/écritures de fichiers et des callbacks, la vitesse de réponse de bout en bout s'améliore généralement de 5 à 20 fois, et les latences de queue sous forte concurrence se resserrent considérablement.
+  Par rapport à une architecture multi-services classique, la latence de chaque échange de stockage ou de requête peut être réduite de 10 à 50 fois ; pour les API typiques et les tâches d'agents qui effectuent en séquence des requêtes successives, des opérations de fichiers et des rappels dans une même requête, la vitesse de réponse globale est généralement améliorée de 5 à 20 fois, et la latence en queue sous forte concurrence est nettement réduite.
 
 ### Réduction significative des coûts de stockage
 
@@ -112,21 +112,21 @@ Intégrer l'environnement d'exécution serverless, le moteur de base de données
 
   À sa base, AnyDB repose naturellement sur un stockage sharded distribué.
 
-  Les micro-bases créées à la volée s'étendent automatiquement sur plusieurs fragments et nœuds lorsque le trafic explose, sans nécessiter d'arrêt pour partitionnement ni de migration entre moteurs.
+  Les micro-bases créées à la volée s'étendent automatiquement au-delà des shards et des nœuds en cas de pic de trafic, en ligne et sans interruption de service.
 
 - Couchée de calcul sans état :
 
   Toutes les données persistantes résident dans la couche de stockage d'objets ; les nœuds de calcul ne conservent localement que des caches d'accélération jetables à tout moment.
 
-  Les nœuds de calcul peuvent être ajoutés ou retirés à tout instant en fonction du trafic ; même en cas de panne inopinée, inutile de récupérer les disques locaux — à l'expiration du bail (15 s par défaut, configurable), un autre nœud prend automatiquement le relais, sans aucune perte de transactions engagées.
+  Les nœuds de calcul peuvent être ajoutés ou retirés à tout moment selon le trafic. En cas de panne, à l'expiration du bail (15 s par défaut, configurable), les autres nœuds prennent automatiquement le relais ; aucune transaction validée n'est perdue.
 
 - Extension à chaud prise en charge :
 
-  Les nœuds de stockage et les pools de stockage se dimensionnent en ligne sans interruption de service ; aucune mise hors ligne, migration de données ou reconstruction des volumes existants n'est nécessaire.
+  Les nœuds et pools de stockage prennent en charge l'extension en ligne : les opérations de lecture et d'écriture se poursuivent normalement et les données existantes restent en place.
 
   Par exemple, si vous avez démarré avec 3 machines dans un pool `2+1`, vous pouvez, au fil de la croissance des données et de l'ajout de nouvelles machines, monter directement un nouveau pool au ratio plus économe en espace `8+2` ; il suffit d'augmenter le poids du nouveau pool pour que les données fraîches y affluent automatiquement.
 
-  Lorsqu'il faut retirer des machines anciennes, ramenez le poids du vieux pool à 0 : le système migre alors en arrière-plan, de manière limitée en débit, les données résiduelles vers le nouveau pool en cédant la priorité aux lectures et écritures en production, puis le vieux pool peut être mis hors service en toute sécurité une fois vidé.
+  Pour désactiver un pool ancien, il suffit de ramener sa pondération à 0 : il passe en état `Draining` et cesse de recevoir de nouvelles écritures. Les données existantes restent lisibles tant qu'au moins `K` répliques du shard subsistent. La migration automatique des données entre pools n'est pas encore disponible côté serveur.
 
 - Découplage entre la fusion en arrière-plan et les requêtes en ligne :
 
@@ -146,7 +146,7 @@ Intégrer l'environnement d'exécution serverless, le moteur de base de données
 
   Sous Linux, 20 000 connexions TCP en veille n'occupent que 311,2 Ko de mémoire tas en pratique, soit 15 octets par connexion.
 
-  Dès qu'une connexion devient inactived, le système libère ses tampons de lecture/écriture et son contexte d'exécution, ne conservant qu'un marqueur minimal à l'écoute du port ; plus aucune mémoire gaspillée à l'état inactif.
+  Lorsqu'une connexion est inactive, le système libère les caches de lecture/écriture et le contexte d'exécution, ne conservant qu'un marqueur minimal pour continuer à écouter le port.
 
   Pour les connexions silencieuses depuis longtemps, l'état de session est consolidé et regroupé ; la mémoire physique dégagée est périodiquement fragmentée puis restituée au système d'exploitation.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+Les ports locaux mappés servent aux usages suivants :
+
+- `127.0.0.1:5432` : point d'entrée du protocole PostgreSQL, compatible avec `psql` et les pilotes standards ; l'utilisateur et la base par défaut sont tous deux `anydb`.
+- `127.0.0.1:6379` : point d'entrée du protocole Valkey (compatible avec les clients Redis), authentification par numéro de ressource et jeton du locataire.
+- `127.0.0.1:9000` : passerelle HTTP de stockage d'objets compatible S3, avec vérification de la signature SigV4 activée par défaut.
+- `127.0.0.1:9187` : point d'entrée de la gestion opérationnelle et de la surveillance, offrant les sondes `/livez` et `/healthz`, les métriques `/metrics` ainsi que des interfaces de gestion.
+
 Pour aller plus loin sur le développement en local, les vérifications d'intégrité et l'orchestration Compose, consultez [Environnement de développement](./deploy/dev.md) ; pour l'installation binaire sur serveur nu en production et les clusters haute disponibilité, consultez [Clusters en production](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` ne sert qu'à définir le mot de passe par défaut de PostgreSQL ; si vous devez également initialiser les clés d'accès au stockage d'objets S3, consultez [Initialisation et gestion des identifiants](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` ne sert qu'à définir le mot de passe PostgreSQL par défaut. Les clés d'accès S3 s'obtiennent via [Initialisation et gestion des identifiants](./deploy/init.md) ; les ressources et jetons Valkey se provisionnent dans PostgreSQL conformément à [Provisionnement et autorisation Valkey](./valkey/provision.md).
 
 ## Navigation du document
 
@@ -183,7 +191,7 @@ Pour aller plus loin sur le développement en local, les vérifications d'intég
 - [Répartition des rôles du plan de contrôle et jetons](./deploy/control.md) : répartition des rôles entre la base de données et l'interface HTTP, authentification native des rôles et modèle unifié de jetons.
 - [Activation et autorisations PostgreSQL](./pg/provision.md) : gestion multi-organisation et multi-base de données, autorisation des rôles et extensions intégrées.
 - [Activation et autorisation de Valkey](./valkey/provision.md), incluant [Connexion et opérations de lecture/écriture](./valkey/usage.md), [Exécution de scripts Lua](./valkey/lua.md), [Répliques en lecture seule](./valkey/replica.md) et [Requête sur l'utilisation](./valkey/metering.md).
-- [Activation et déploiement du stockage d'objets](./storage/provision.md) : pools de stockage, clés d'accès, connexion des clients et extension en ligne.
+- [Provisionnement et déploiement du stockage d'objets](./storage/provision.md) : pools de stockage, clés d'accès, connexion des clients, extension en ligne et [reprise après sinistre](./storage/recovery.md).
 - [Activation et déploiement du temps d'exécution des fonctions](./fn/provision.md) : publication de fonctions, appels de déclencheurs et liaison intra-processus.
 - [Référence des fichiers de configuration](./deploy/config.md) : description complète du fichier `node.nt`, des fichiers `.nt` pour chaque rôle optionnel et des variables d'environnement.
 - [Résolution de noms de domaine](./dns/provision.md) : zones et enregistrements faisant autorité, enregistrements générés dynamiquement pour la messagerie.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-La construction par défaut inclut PostgreSQL, S3, le stockage d'objets, le système clé-valeur distribué, le consensus, les tâches planifiées, la résolution de noms de domaine et les capacités de messagerie, sans nécessiter l'installation de Bazel. Pour intégrer également le temps d'exécution des fonctions serverless (`workerd`), installez Bazel puis activez la fonctionnalité `worker_workerd`.
+La compilation par défaut intègre PostgreSQL, Valkey, S3, le stockage d'objets, le clé-valeur distribué, le consensus, les tâches planifiées, la résolution de noms de domaine et les capacités e-mail, avec pour unique dépendance la chaîne d'outils Rust. Pour inclure le temps d'exécution de fonctions sans serveur (`workerd`), installez Bazel puis activez la fonctionnalité `worker_workerd`.
 
 Exemples de compilation indépendante combinant les rôles :
 
@@ -223,5 +231,5 @@ Pour participer au développement et exécuter la suite de tests, exécutez `./i
 
 - [Image officielle Docker Hub](https://hub.docker.com/r/anydb/anydb) : images préconstruites pour les architectures Linux AMD64 et ARM64.
 - [Orchestration de conteneurs et environnement de développement en un clic](https://github.com/anydb-run/docker) : orchestration de développement sur machine unique et à deux bases de données, environnement de référence PostgreSQL natif et console web.
-- [Suite de tests de compatibilité](https://atomgit.com/anydb/compat) : validation de compatibilité de bout en bout pour des pilotes réels et des applications open source.
+- [Suite de tests de compatibilité](https://atomgit.com/anydb/compat) : vérification de la compatibilité avec de véritables pilotes et des applications open source.
 - [Espace de travail d'évaluation des performances](https://atomgit.com/anydb/bench) : tests de référence YCSB, TPC-H et charges mixtes sur stockage objet.

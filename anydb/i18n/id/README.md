@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Klik untuk mencoba AnyDB, database terdistribusi" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/id/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/id/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/id/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/id/mobile.24.svg" width="100%" alt="Klik untuk mencoba basis data terdistribusi AnyDB" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Data dan metadata dimuat sesuai kebutuhan dan otomatis dievakuasi saat menganggu
 
 ### Satu Fondasi Mencakup Full-Stack, Menurunkan Biaya Operasional
 
-Satu image mengintegrasikan seluruh kemampuan backend website yang lengkap, aktifkan sesuai kebutuhan:
+Satu image berisi komponen backend situs web lengkap, aktifkan sesuai kebutuhan:
 
 - Database relasional terdistribusi (kompatibel dengan PostgreSQL, dilengkapi pencarian vektor dan full-text search bawaan)
-- Valkey baca-tulis kunci-nilai, skrip Lua, dan replika read-only (diaktifkan sesuai kebutuhan)
+- Baca-tulis kunci-nilai Valkey, skrip Lua, dan replika baca-saja
 - Penyimpanan objek kompatibel S3
 - Runtime fungsi serverless
 - Jadwal tugas terdistribusi
@@ -70,7 +70,7 @@ Satu image mengintegrasikan seluruh kemampuan backend website yang lengkap, akti
 - Pengajuan sertifikat otomatis
 - Penguraian domain otoritatif
 
-Tidak perlu lagi mengonfigurasi kunci di antara belasan layanan cloud eksternal; cukup berpusat pada satu organisasi untuk otorisasi terpadu, pembatasan kuota, dan pencabutan satu klik.
+Kelola secara terpusat di sekitar satu organisasi: izin, batasan, dan pencabutan untuk semua layanan.
 
 Mengintegrasikan runtime fungsi serverless, engine database, dan penyimpanan objek dalam satu proses yang sama secara langsung menghilangkan overhead komunikasi lintas layanan, menghasilkan peningkatan kinerja yang signifikan:
 
@@ -80,13 +80,13 @@ Mengintegrasikan runtime fungsi serverless, engine database, dan penyimpanan obj
 
   Hanya beberapa kali query database dan satu-dua kali baca/tulis file dalam satu permintaan bisnis sudah menghabiskan puluhan hingga ratusan milidetik hanya untuk round-trip jaringan lintas layanan.
 
-- Koneksi langsung dalam proses, percepatan end-to-end yang signifikan:
+- Koneksi langsung intra-proses, menurunkan latensi secara signifikan:
 
   AnyDB mengintegrasikan runtime fungsi `workerd` tertanam, engine database, dan penyimpanan objek dalam proses yang sama serta berbagi satu event loop `hio`—fungsi mengakses database, penyimpanan objek, dan event trigger di node yang sama berjalan langsung melalui kanal in-proses: nol HTTP, nol handshake enkripsi tambahan, nol forward gateway eksternal.
 
   Query database dan baca/tulis objek sekali dalam satu node turun ke level 0,1–0,5 ms (lintas node dalam kluster via QUIC direct di jaringan internal pun hanya 0,5–2 ms).
 
-  Dibandingkan arsitektur multi-layanan tradisional, latensi komunikasi penyimpanan dan query sekali dapat dikurangi 10–50 kali; untuk antarmuka dan tugas agen tipikal yang menjalankan beberapa query beruntun, baca/tulis file, dan memicu callback dalam satu permintaan, kecepatan respons end-to-end umumnya meningkat 5–20 kali, dan ekor latensi di bawah konkurensi tinggi juga menyempit drastis.
+  Dibandingkan arsitektur multi-layanan tradisional, latensi komunikasi penyimpanan dan kueri basis data sekali jalan dapat dikurangi 10 hingga 50 kali; untuk tugas antarmuka dan agen tipikal yang secara berurutan melakukan kueri basis data, baca-tulis file, dan memicu callback dalam satu permintaan, kecepatan respons keseluruhan biasanya meningkat 5 hingga 20 kali, dan latensi ekor di bawah konkurensi tinggi juga sangat menyusut.
 
 ### Biaya Penyimpanan Turun Signifikan
 
@@ -112,21 +112,21 @@ Mengintegrasikan runtime fungsi serverless, engine database, dan penyimpanan obj
 
   AnyDB secara arsitektural dibangun di atas penyimpanan shard terdistribusi.
 
-  Mikro-database yang dibuat secara kasual akan berekspansi otomatis melampaui shard dan node saat trafik melonjak, tanpa perlu downtime untuk splitting atau migrasi lintas engine.
+  Basis data mikro yang dibuat seadanya secara otomatis berekstens melintasi shard dan node saat lonjakan trafik, selesai secara online tanpa downtime.
 
 - Lapisan komputasi stateless:
 
   Seluruh data persisten disimpan di lapisan penyimpanan objek; node komputasi lokal hanya menyimpan cache percepatan yang bisa dibuang kapan saja.
 
-  Node komputasi dapat ditambah/dikurangi kapan saja sesuai beban trafik; bahkan jika crash tak terduga, tidak perlu menyelamatkan disk lokal—setelah lease (default 15 detik, dapat dikonfigurasi) kadaluarsa, node lain otomatis mengambil alih, dengan nol kehilangan transaksi yang sudah ter-commit.
+  Node komputasi dapat ditambah atau dikurangi kapan saja sesuai trafik. Setelah sebuah node gagal, lease berakhir (default 15 detik, dapat dikonfigurasi) dan node lain otomatis mengambil alih; transaksi yang sudah dikomitmikan tanpa kehilangan.
 
 - Mendukung hot scaling:
 
-  Node penyimpanan dan pool penyimpanan mendukung ekstensi online tanpa downtime—tidak perlu shutdown, migrasi database, atau rekonstruksi data lama.
+  Node penyimpanan dan pool penyimpanan mendukung pengskalaan online; selama pengskalaan, baca-tulis tetap berjalan normal dan data lama tetap di tempat.
 
   Misalnya, saat awal menggunakan 3 mesin untuk membangun pool penyimpanan `2+1`, setelah data bertumbuh dan menambah mesin baru, Anda bisa langsung mem-mount pool baru dengan rasio `8+2` yang lebih hemat ruang—cukup naikkan bobot pool baru agar data yang datang otomatis mengalir ke pool tersebut.
 
-  Jika perlu mengundurkan mesin lama, turunkan bobot pool lama menjadi 0; backend secara otomatis akan membatasi laju untuk memindahkan data lama ke pool baru sambil memberi jalan bagi baca/tulis online, dan setelah selesai pool lama dapat dipensiunkan dengan aman.
+  Untuk menonaktifkan pool lama, turunkan bobot pool lama menjadi 0 sehingga masuk ke status `Draining` dan berhenti menerima penulisan baru; data yang sudah ada tetap bisa dibaca normal selama setidaknya `K` replika shard hidup. Migrasi data otomatis lintas pool belum terintegrasi ke sisi server.
 
 - Pemisahan merge latar dan kueri online:
 
@@ -146,7 +146,7 @@ Mengintegrasikan runtime fungsi serverless, engine database, dan penyimpanan obj
 
   Pengujian di Linux menunjukkan 20.000 koneksi TCP idle hanya mengonsumsi 311,2 KiB memori heap, setara 15 byte per koneksi.
 
-  Setelah koneksi idle, sistem melepaskan buffer baca/tulis dan konteks eksekusinya, menyisakan hanya penanda kecil pada port pendengar—tidak lagi menguras memori secara sia-sia.
+  Saat koneksi idle, sistem melepaskan cache baca-tulis dan konteks eksekusi, hanya meninggalkan penanda sangat kecil untuk tetap mendengarkan port.
 
   Untuk koneksi yang lama tidak aktif, status sesi dikemas lebih rapat secara terpusat; memori fisik yang kosong akan dirapikan secara berkala dan dikembalikan ke sistem operasi.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+Berikut kegunaan port lokal yang dipetakan:
+
+- `127.0.0.1:5432`: Entri protokol PostgreSQL, kompatibel dengan `psql` dan driver standar; pengguna dan basis data default keduanya `anydb`.
+- `127.0.0.1:6379`: Entri protokol Valkey (kompatibel dengan klien Redis), autentikasi berdasarkan nomor sumber daya tenant dan token.
+- `127.0.0.1:9000`: Gateway HTTP penyimpanan objek kompatibel S3, validasi tanda tangan SigV4 diaktifkan secara default.
+- `127.0.0.1:9187`: Entri manajemen dan monitoring ops, menyediakan probe `/livez`, `/healthz`, metrik `/metrics`, dan antarmuka manajemen.
+
 Untuk pengembangan lokal, health check, dan orkestrasi Compose, lihat [Lingkungan Pengembangan](./deploy/dev.md); instalasi binari bare-metal produksi dan kluster high-availability, lihat [Kluster Produksi](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` hanya digunakan untuk mengatur kata sandi default PostgreSQL; jika Anda perlu menginisialisasi kunci akses penyimpanan objek S3 secara bersamaan, silakan lihat [Inisialisasi dan Manajemen Kredensial](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` hanya digunakan untuk mengatur kata sandi PostgreSQL default; kunci akses S3 perlu diperoleh melalui [Inisialisasi dan Manajemen Kredensial](./deploy/init.md), sumber daya dan token Valkey perlu diaktifkan di PostgreSQL sesuai [Aktivasi dan Otorisasi Valkey](./valkey/provision.md).
 
 ## Navigasi Dokumentasi
 
@@ -183,7 +191,7 @@ Untuk pengembangan lokal, health check, dan orkestrasi Compose, lihat [Lingkunga
 - [Pembagian tugas control plane dan token](./deploy/control.md): Pembagian tugas antara basis data dan antarmuka HTTP, otorisasi peran bawaan, dan model token terpadu.
 - [Aktivasi dan Izin PostgreSQL](./pg/provision.md): manajemen multi-organisasi dan multi-database, otorisasi peran, serta ekstensi bawaan.
 - [Provisioning dan otorisasi Valkey](./valkey/provision.md), mencakup [koneksi dan baca-tulis](./valkey/usage.md), [eksekusi skrip Lua](./valkey/lua.md), [replika read-only](./valkey/replica.md), dan [kueri penggunaan](./valkey/metering.md).
-- [Aktivasi dan Penerapan Penyimpanan Objek](./storage/provision.md): pool penyimpanan, kunci akses, akses klien, dan penambahan kapasitas secara online.
+- [Aktivasi dan Pemasangan Penyimpanan Objek](./storage/provision.md): pool penyimpanan, kunci akses, koneksi klien, pengskalaan online, dan [Pemulihan Gangguan](./storage/recovery.md).
 - [Aktivasi dan Penerapan Waktu Jalan Fungsi](./fn/provision.md): merilis fungsi, pemanggilan pemicu, dan pengikatan dalam proses.
 - [Referensi Konfigurasi](./deploy/config.md): penjelasan lengkap file `node.nt`, file `.nt` untuk setiap peran opsional, serta variabel lingkungan.
 - [Resolusi Nama Domain](./dns/provision.md): zona otoritatif dan record, serta pembuatan record email secara dinamis.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-Pembuatan default sudah mencakup kemampuan PostgreSQL, S3, penyimpanan objek, key-value terdistribusi, konsensus, tugas terjadwal, resolusi nama domain, dan email, sehingga tidak perlu menginstal Bazel. Jika Anda ingin menyertakan waktu jalan fungsi serverless (`workerd`), instal Bazel lalu aktifkan fitur `worker_workerd`.
+Build default mencakup PostgreSQL, Valkey, S3, penyimpanan objek, kunci-nilai terdistribusi, konsensus, tugas terjadwal, resolusi nama domain, dan kemampuan email; hanya bergantung pada toolchain Rust. Jika runtime fungsi serverless (`workerd`) perlu disertakan, cukup instal Bazel lalu aktifkan fitur `worker_workerd`.
 
 Contoh build terpisah berdasarkan peran:
 
@@ -223,5 +231,5 @@ Jika Anda ingin berpartisipasi dalam pengembangan dan menjalankan suite pengujia
 
 - [Citra Resmi Docker Hub](https://hub.docker.com/r/anydb/anydb): Citra prebuilt arsitektur ganda Linux AMD64 dan ARM64.
 - [Orkestrasi Container dan Lingkungan Pengembangan Sekali Klik](https://github.com/anydb-run/docker): Orkestrasi pengembangan node tunggal dan basis data ganda, lingkungan pembanding PostgreSQL native, dan konsol web.
-- [Suite Uji Kompatibilitas](https://atomgit.com/anydb/compat): Verifikasi kompatibilitas end-to-end untuk driver riil dan aplikasi open source.
+- [Koleksi Uji Kompatibilitas](https://atomgit.com/anydb/compat): verifikasi kompatibilitas untuk driver dan aplikasi open source yang sebenarnya.
 - [Workspace Penilaian Performa](https://atomgit.com/anydb/bench): Uji benchmark beban campuran YCSB, TPC-H, dan penyimpanan objek.

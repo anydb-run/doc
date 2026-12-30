@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Fai clic per provare il database distribuito AnyDB" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/it/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/it/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/it/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/it/mobile.24.svg" width="100%" alt="Clicca per provare il database distribuito AnyDB" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Dati e metadati vengono caricati on demand ed eliminati automaticamente quando i
 
 ### Una singola piattaforma copre l'intero stack, riducendo i costi operativi
 
-Un'unica immagine contiene tutte le capacità richieste per il back-end di un intero sito web, attivabili in base alle esigenze:
+Un'unica immagine integra i componenti backend di un'intera piattaforma web, attivabili su richiesta:
 
 - Database relazionale distribuito (compatibile con PostgreSQL, con ricerca vettoriale e full-text integrate)
-- Lettura e scrittura di chiavi-valori in Valkey, script Lua e repliche di sola lettura (abilitate su richiesta)
+- Lettura/scrittura key-value Valkey, script Lua e repliche in sola lettura
 - Storage di oggetti compatibile con S3
 - Runtime di funzioni serverless
 - Task schedulati distribuiti
@@ -70,7 +70,7 @@ Un'unica immagine contiene tutte le capacità richieste per il back-end di un in
 - Richiesta automatizzata di certificati
 - Risoluzione DNS autoritativa
 
-Non è più necessario configurare ripetutamente le chiavi tra decine di servizi cloud esterni: autorizzazione, limiti e revoca con un clic possono essere gestiti in modo unificato a livello di singola organizzazione.
+Gestione centralizzata di autorizzazioni, limiti e revoca per tutti i servizi attorno a un'unica organizzazione.
 
 Integrare il runtime serverless, il motore del database e lo storage di oggetti in un singolo processo elimina direttamente l'overhead di comunicazione tra servizi, con un netto miglioramento delle prestazioni:
 
@@ -80,13 +80,13 @@ Integrare il runtime serverless, il motore del database e lo storage di oggetti 
 
   Un singolo richiamo di business che comprenda qualche interrogazione al database e uno o due accessi a file perde già decine, a volte centinaia, di millisecondi solo nei round-trip di rete tra servizi.
 
-- Connessione diretta intra-processo, netta accelerazione end-to-end:
+- Connessione in-processo diretta, riduzione drastica della latenza:
 
   AnyDB integra il runtime di funzioni `workerd` incorporato, il motore del database e lo storage di oggetti nello stesso processo, condividendo il medesimo event loop `hio`: le funzioni accedono al database, allo storage di oggetti e ai trigger di eventi del nodo locale tramite canali intra-processo, senza HTTP, senza ulteriori handshaking di crittografia e senza instradamento tramite gateway esterno.
 
   All'interno del nodo locale, una singola interrogazione al database o una lettura/scrittura di oggetti scende a 0,1–0,5 ms (anche a livello di cluster, con collegamento QUIC diretto sulla rete interna tra nodi, si resta tra 0,5 e 2 ms).
 
-  Rispetto alle architetture multi-servizio tradizionali, la latenza di comunicazione per singola operazione di storage o interrogazione al database si riduce da 10 a 50 volte; per le interfacce tipiche e i task degli agenti in cui una singola richiesta comporta interrogazioni al database in sequenza, letture e scritture di file e attivazione di callback, la velocità di risposta end-to-end migliora tipicamente da 5 a 20 volte, e anche la latenza di coda a forte concorrenza si riduce drasticamente.
+  Rispetto all'architettura tradizionale a più servizi, la latenza di comunicazione per una singola operazione di storage e query può essere ridotta di 10–50 volte; per interfacce e task di agenti tipici in cui una singola richiesta esegue query in sequenza, letture/scritture di file e callback, la velocità di risposta complessiva è generalmente migliorata di 5–20 volte, con una marcata riduzione anche della latenza di coda sotto alto carico concorrente.
 
 ### Riduzione significativa dei costi di archiviazione
 
@@ -112,21 +112,21 @@ Integrare il runtime serverless, il motore del database e lo storage di oggetti 
 
   A livello di storage, AnyDB si basa nativamente su shard distribuiti.
 
-  I micro-database creati al volo si espandono automaticamente tra shard e nodi in caso di picchi di traffico, senza necessità di arresto per partizionamento o migrazione tra motori diversi.
+  I micro-database creati al volo si espandono automaticamente tra shard e nodi in caso di picchi di traffico, in modalità online e senza interruzioni.
 
 - Livello di calcolo stateless:
 
   Tutti i dati persistenti risiedono nello strato di storage di oggetti; i nodi di calcolo conservano in locale solo cache di accelerazione liberamente scartabili.
 
-  I nodi di calcolo possono essere aggiunti o rimossi in qualsiasi momento in base al traffico; in caso di crash imprevisto non è necessario recuperare il disco locale: alla scadenza del lease (predefinito 15 s, configurabile) altri nodi prendono il controllo automaticamente, con perdita zero delle transazioni già commit-tate.
+  I nodi di calcolo possono essere aggiunti o rimossi in qualsiasi momento in base al traffico. Dopo il fallimento di un nodo, al scadere del lease (15 s di default, configurabile) un altro nodo rileva automaticamente, con zero perdita di transazioni già commitate.
 
 - Supporto all'espansione a caldo:
 
-  I nodi di storage e i pool di storage supportano l'estensione online senza interruzioni: non è necessaria alcuna fermo macchina per migrazioni o ricostruzioni di dati preesistenti.
+  I nodi di storage e gli storage pool supportano il dimensionamento online; durante l'espansione le operazioni di lettura e scrittura procedono regolarmente e i dati esistenti restano sul posto.
 
   Ad esempio, in fase iniziale con 3 macchine è stato creato un pool di storage `2+1`; man mano che i dati crescono e si acquisiscono nuove macchine, è possibile montare direttamente un nuovo pool con il rapporto `8+2`, che richiede meno spazio: basta alzare il peso del nuovo pool affinché i nuovi dati vi fluiscano automaticamente.
 
-  Per far scivolare un vecchio server, basta impostare a 0 il peso del pool associato: in background, con velocità limitata e senza interferire sulle letture/scritture in produzione, i dati vengono migrati al pool nuovo; una volta completato il trasferimento, il vecchio pool può essere ritirato con sicurezza.
+  Per disattivare un pool preesistente, si riduce il peso a 0 per far entrare il pool nello stato `Draining` e interrompere le nuove scritture; i dati esistenti restano leggibili finché sono presenti su almeno `K` repliche. La migrazione automatica dei dati tra pool non è ancora disponibile lato server.
 
 - Compattazione in background disaccoppiata dalle query online:
 
@@ -146,7 +146,7 @@ Integrare il runtime serverless, il motore del database e lo storage di oggetti 
 
   Su Linux, test reali confermano che 20.000 connessioni TCP idle occupano appena 311,2 KiB di memoria heap, ovvero 15 byte per connessione.
 
-  Appena una connessione va inattiva, il sistema rilascia i suoi buffer di lettura/scrittura e il contesto di esecuzione, tenendo in ascolto solo un marcatore di dimensioni minime, per non sprecare memoria.
+  Quando una connessione è inattiva, il sistema rilascia le cache di lettura/scrittura e il contesto di esecuzione, mantenendo solo un marcatore minimale per continuare ad ascoltare sulla porta.
 
   Per le connessioni rimaste inattive a lungo, lo stato di sessione viene ulteriormente aggregato e impacchettato in modo compatto; la memoria fisica liberata viene periodicamente deframmentata e restituita all'OS.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+Le porte locali mappate hanno i seguenti scopi:
+
+- `127.0.0.1:5432`: ingresso protocollo PostgreSQL, compatibile con `psql` e driver standard; utente e database di default sono entrambi `anydb`.
+- `127.0.0.1:6379`: ingresso protocollo Valkey (compatibile con client Redis), autenticazione tramite ID risorsa del tenant e token.
+- `127.0.0.1:9000`: gateway HTTP per object storage compatibile S3, con verifica della firma SigV4 abilitata di default.
+- `127.0.0.1:9187`: ingresso per gestione operativa e monitoraggio, che espone le probe `/livez` e `/healthz`, l'endpoint `/metrics` e le interfacce di gestione.
+
 Per lo sviluppo locale, i health check e l'orchestrazione con Compose, consulta [Ambiente di sviluppo](./deploy/dev.md); per l'installazione binaria su bare metal in produzione e il cluster ad alta disponibilità, consulta [Cluster in produzione](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` serve solo a impostare la password predefinita di PostgreSQL; se è necessario inizializzare contemporaneamente le chiavi di accesso per l'archiviazione oggetti S3, consultare [Inizializzazione e gestione delle credenziali](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` è utilizzato esclusivamente per impostare la password di default di PostgreSQL; le chiavi di accesso S3 vanno ottenute tramite [Inizializzazione e gestione delle credenziali](./deploy/init.md), mentre le risorse e i token Valkey vanno attivati in PostgreSQL seguendo [Attivazione e autorizzazione Valkey](./valkey/provision.md).
 
 ## Navigazione della documentazione
 
@@ -183,7 +191,7 @@ Per lo sviluppo locale, i health check e l'orchestrazione con Compose, consulta 
 - [Ripartizione del piano di controllo e token](./deploy/control.md): ripartizione tra database e interfacce HTTP, autorizzazione nativa per ruoli e modello di token unificato.
 - [Provisioning e autorizzazioni di PostgreSQL](./pg/provision.md): gestione multi-organizzazione e multi-database, autorizzazione dei ruoli ed estensioni integrate.
 - [Attivazione e autorizzazione di Valkey](./valkey/provision.md), inclusi [connessione e lettura/scrittura](./valkey/usage.md), [esecuzione di script Lua](./valkey/lua.md), [repliche di sola lettura](./valkey/replica.md) e [consultazione dei consumi](./valkey/metering.md).
-- [Provisioning e deployment dell'archiviazione oggetti](./storage/provision.md): pool di storage, chiavi di accesso, connessione dei client ed espansione online.
+- [Attivazione e deploy dell'object storage](./storage/provision.md): storage pool, chiavi di accesso, integrazione client, dimensionamento online e [recupero da guasti](./storage/recovery.md).
 - [Provisioning e deployment del runtime per funzioni](./fn/provision.md): pubblicazione di funzioni, invocazione tramite trigger e binding intra-processo.
 - [Riferimento ai file di configurazione](./deploy/config.md): descrizione completa del file `node.nt`, dei file `.nt` per i vari ruoli opzionali e delle variabili d'ambiente.
 - [Risoluzione dei nomi di dominio](./dns/provision.md): zone e record autorevoli, generazione dinamica di record per la posta elettronica.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-La compilazione predefinita include già PostgreSQL, S3, archiviazione oggetti, chiave-valore distribuita, consenso, task programmati, risoluzione dei nomi di dominio e funzionalità di posta elettronica; non è necessario installare Bazel. Se si desidera includere anche il runtime per funzioni serverless (`workerd`), installare Bazel e abilitare la feature `worker_workerd`.
+La build di default include PostgreSQL, Valkey, S3, object storage, key-value distribuito, consenso, task schedulati, risoluzione DNS e funzionalità mail, dipendendo solo dalla toolchain Rust. Per includere nel binario il runtime di funzioni serverless (`workerd`), è sufficiente installare Bazel e abilitare la feature `worker_workerd`.
 
 Esempio di compilazione indipendente combinando i ruoli:
 
@@ -223,5 +231,5 @@ Per partecipare allo sviluppo ed eseguire la suite di test, eseguire `./init.sh`
 
 - [Immagine ufficiale su Docker Hub](https://hub.docker.com/r/anydb/anydb): immagini precompilate per le architetture Linux AMD64 e ARM64.
 - [Orchestrazione container e ambiente di sviluppo con un clic](https://github.com/anydb-run/docker): orchestrazione per lo sviluppo su singola macchina e con due repository, ambiente di confronto con PostgreSQL nativo e console web.
-- [Suite di test di compatibilità](https://atomgit.com/anydb/compat): validazione end-to-end della compatibilità con driver reali e applicazioni open source.
+- [Suite di test di compatibilità](https://atomgit.com/anydb/compat): verifica di compatibilità con driver reali e applicazioni open source.
 - [Area di lavoro per la valutazione delle prestazioni](https://atomgit.com/anydb/bench): test di benchmark con carichi di lavoro misti YCSB, TPC-H e storage a oggetti.

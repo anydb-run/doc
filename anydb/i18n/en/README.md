@@ -59,10 +59,10 @@ Data and metadata are loaded on demand and automatically evicted when idle: even
 
 ### A Single Foundation Covers the Full Stack, Reducing Operational Costs
 
-A single image delivers the complete backend a website needs—enable only what you require:
+One image has built-in full-stack web backend components, enabled on demand:
 
 - Distributed relational database (PostgreSQL-compatible, with built-in vector and full-text search)
-- Valkey Key-Value Read/Write, Lua Scripts, and Read-Only Replicas (Enable On Demand)
+- Valkey key-value read/write, Lua scripts, and read-only replicas
 - S3-compatible object storage
 - Serverless function runtime
 - Distributed scheduled tasks
@@ -70,7 +70,7 @@ A single image delivers the complete backend a website needs—enable only what 
 - Automated certificate provisioning
 - Authoritative DNS resolution
 
-No more repeatedly configuring keys across a dozen external cloud services; authorization, quotas, and one-click revocation can all be managed uniformly around a single organization.
+Manage permissions, quotas, and reclamation for all services in a unified way around a single organization.
 
 Collapsing the serverless function runtime, database engine, and object storage into a single process eliminates cross-service communication overhead entirely, yielding a significant performance boost:
 
@@ -80,13 +80,13 @@ Collapsing the serverless function runtime, database engine, and object storage 
 
   A single business request that involves a few database queries and one or two file reads or writes can burn tens to hundreds of milliseconds on cross-service network round trips alone.
 
-- In-process direct connection—dramatic end-to-end speedup:
+- In-process direct connection greatly reduces latency:
 
   AnyDB integrates its embedded `workerd` function runtime, database engine, and object storage within a single process, all sharing the same `hio` event loop. Functions accessing the local node's database, object storage, and event triggers go directly over in-process channels—zero HTTP, zero additional TLS handshake, zero external gateway forwarding.
 
   Single database queries and object reads/writes on the local node drop to the 0.1–0.5 ms range (cross-node within the cluster over private-network QUIC direct connection stays at 0.5–2 ms).
 
-  Compared with a conventional multi-service composition, per-operation storage and database communication latency is cut by a factor of 10 to 50; for typical API and agent workloads that chain database queries, file I/O, and callback triggers within a single request, end-to-end response times typically improve by 5× to 20×, with long-tail latency under high concurrency significantly narrowed as well.
+  Compared with traditional multi-service assembled architectures, per-operation storage and database-query communication latency can be reduced by 10 to 50 times; for typical APIs and agent tasks that sequentially query databases, read/write files, and trigger callbacks within a single request, overall response speed can usually improve by 5 to 20 times, and long-tail latency under high concurrency is also greatly reduced.
 
 ### Significant Reduction in Storage Costs
 
@@ -112,21 +112,21 @@ Collapsing the serverless function runtime, database engine, and object storage 
 
   AnyDB's storage layer is natively built on distributed sharding.
 
-  Micro-databases created on the fly automatically scale across shards and nodes when traffic surges, with no downtime for splitting or cross-engine migration required.
+  Micro-databases created on the fly automatically scale across shards and nodes when traffic spikes, completed online without downtime.
 
 - Stateless compute tier:
 
   All persistent data lives in the object storage layer; compute nodes keep only disposable local acceleration caches.
 
-  Compute nodes scale in and out on traffic demand; even on an unexpected crash there is no need to rescue local disks—after the lease expires (default 15 s, configurable) other nodes take over automatically, with zero loss of committed transactions.
+  Compute nodes can be added or removed at any time based on traffic. After a node goes down, once its lease expires (default 15 seconds, configurable), another node automatically takes over, with zero loss of committed transactions.
 
 - Hot scaling supported:
 
-  Storage nodes and storage pools support online expansion without downtime—no need to stop the service, dump data, or rebuild existing data.
+  Storage nodes and storage pools support online expansion; reads and writes continue as usual during expansion, and old data remains in place.
 
   For example, you might start with 3 machines in a `2+1` storage pool. As data grows and you add new machines, you can directly mount a new pool at a more space-efficient `8+2` ratio; simply raise the new pool's weight and new data will automatically flow to it.
 
-  When it is time to retire old machines, drop the old pool's weight to 0; the system will automatically throttle and migrate old data to the new pool while yielding to live reads and writes, after which the old pool can be safely decommissioned.
+  When an old pool needs to be deactivated, lower its weight to 0 to enter the `Draining` state and stop accepting new writes; existing data remains readable as usual as long as at least `K` shard copies are alive. Cross-pool automatic data migration has not yet been integrated into the server.
 
 - Decoupling background merging from online queries:
 
@@ -146,7 +146,7 @@ Collapsing the serverless function runtime, database engine, and object storage 
 
   In Linux benchmarks, 20,000 idle TCP connections consume only 311.2 KiB of heap memory—roughly 15 bytes per connection.
 
-  The moment a connection goes idle, the system releases its read/write buffers and execution context, leaving just a tiny marker listening on the port so it stops consuming memory.
+  When connections are idle, the system releases read/write caches and execution contexts, retaining only a minimal marker to continue listening on the port.
 
   For connections that have been silent for an extended period, session state is further consolidated and packed; freed physical memory is periodically reclaimed and returned to the OS.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+The mapped local ports are used as follows:
+
+- `127.0.0.1:5432`: PostgreSQL protocol entry point, compatible with `psql` and standard drivers; default user and database are both `anydb`.
+- `127.0.0.1:6379`: Valkey protocol entry point (compatible with Redis clients), authenticated by tenant resource ID and token.
+- `127.0.0.1:9000`: S3-compatible object storage HTTP gateway, with SigV4 signature verification enabled by default.
+- `127.0.0.1:9187`: operations management and monitoring entry point, providing `/livez`, `/healthz` probes, `/metrics` metrics, and management APIs.
+
 For local development, health checks, and Compose-based orchestration, see [Development Environment](./deploy/dev.md); for bare-metal binary installation and high-availability cluster deployment, see [Production Cluster](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` is used only to set the default PostgreSQL password; if you also need to initialize the S3 object storage access key, see [Initialization and Credential Management](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` is only used to set the default PostgreSQL password; S3 access keys must be obtained via [Initialization and Credential Management](./deploy/init.md), and Valkey resources and tokens must be provisioned in PostgreSQL according to [Valkey Provisioning and Authorization](./valkey/provision.md).
 
 ## Documentation Navigation
 
@@ -183,7 +191,7 @@ For local development, health checks, and Compose-based orchestration, see [Deve
 - [Control Plane Division of Labor and Tokens](./deploy/control.md): Division of responsibilities between the database and HTTP APIs, native role-based authorization, and a unified token model.
 - [PostgreSQL Provisioning and Permissions](./pg/provision.md): Multi-organization and multi-database management, role-based authorization, and built-in extensions.
 - [Valkey Provisioning and Authorization](./valkey/provision.md), including [Connection and Read/Write](./valkey/usage.md), [Execute Lua Scripts](./valkey/lua.md), [Read-Only Replicas](./valkey/replica.md), and [Usage Query](./valkey/metering.md).
-- [Object Storage Provisioning and Deployment](./storage/provision.md): Storage pools, access keys, client access, and online scaling.
+- [Object Storage Provisioning and Deployment](./storage/provision.md): storage pools, access keys, client integration, online expansion, and [Failure Recovery](./storage/recovery.md).
 - [Function Runtime Provisioning and Deployment](./fn/provision.md): Publishing functions, trigger invocations, and in-process binding.
 - [Configuration File Reference](./deploy/config.md): Complete descriptions of `node.nt` and optional role-specific `.nt` files, as well as environment variables.
 - [Domain Name Resolution](./dns/provision.md): Authoritative zones and records, and dynamic email record generation.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-The default build includes PostgreSQL, S3, object storage, distributed key-value storage, consensus, scheduled tasks, domain name resolution, and email capabilities, and does not require Bazel. If you also want to embed the serverless function runtime (`workerd`), install Bazel and then enable the `worker_workerd` feature.
+The default build includes PostgreSQL, Valkey, S3, object storage, distributed key-value, consensus, scheduled tasks, DNS resolution, and email capabilities, and depends only on the Rust toolchain. If you want to compile the serverless function runtime (`workerd`) in as well, install Bazel and enable the `worker_workerd` feature.
 
 Examples of building individual role combinations:
 
@@ -223,5 +231,5 @@ If you want to contribute to development and run the test suite, execute `./init
 
 - [Docker Hub official images](https://hub.docker.com/r/anydb/anydb): Prebuilt images for both Linux AMD64 and ARM64.
 - [Container orchestration and one-click dev environment](https://github.com/anydb-run/docker): Single-node and dual-database development orchestration, a native PostgreSQL reference environment, and a web console.
-- [Compatibility test suite](https://atomgit.com/anydb/compat): End-to-end compatibility verification against real-world drivers and open-source applications.
+- [Compatibility Test Suite](https://atomgit.com/anydb/compat): compatibility verification against real drivers and open-source applications.
 - [Performance benchmarking workspace](https://atomgit.com/anydb/bench): YCSB, TPC-H, and object-storage mixed-workload benchmarks.

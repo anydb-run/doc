@@ -1,18 +1,18 @@
 # Relational Database Layer
 
-On top of the object storage layer, a distributed relational database is built that is natively PostgreSQL-compatible, balancing single-node lightness with horizontal scalability.
+A distributed relational database built on top of object storage, natively compatible with PostgreSQL. It starts lightweight on a single instance and automatically scales horizontally as data grows.
 
 ## PostgreSQL Compatibility
 
 - Native Protocol and Ecosystem Compatibility:
 
-  Natively compatible with the PostgreSQL wire protocol; connect seamlessly via `psql` and existing drivers in any language without rewriting business code.
+  Directly compatible with the PostgreSQL wire protocol; `psql` and existing drivers for various languages can connect directly.
 
   Supports full transactions, query optimization, online schema changes, and logical replication. Beyond running as a standalone primary, it can also subscribe to existing PostgreSQL logical replication streams for backup, read-only offloading, or smooth migration.
 
-- Built-in Extensions Ready Out of the Box:
+- Built-in commonly used plugins:
 
-  We rewrote the following commonly used PostgreSQL extensions in Rust and embedded them directly into the engine. No external shared libraries are required; simply run `CREATE EXTENSION` to enable:
+  The following commonly used PostgreSQL plugins have been rewritten in Rust and compiled into the engine. Run `CREATE EXTENSION` to enable them directly:
 
   - [pgvector](https://github.com/pgvector/pgvector): Vector storage and similarity search for agent memory and semantic search.
   - [pg_cron](https://github.com/citusdata/pg_cron): Provides compatibility with built-in database scheduled tasks in `cron` mode, executing SQL periodically with standard Cron syntax.
@@ -24,7 +24,7 @@ On top of the object storage layer, a distributed relational database is built t
   - [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html): Compute string edit distance and phonetic similarity.
   - [hstore](https://www.postgresql.org/docs/current/hstore.html): Store lightweight key-value pair sets within a single column.
 
-  Additionally, the engine natively supports Chinese and multilingual full-text search, and provides a C extension compatibility layer for loading external PostgreSQL plugins on demand.
+  The engine also includes built-in full-text search for Chinese and multiple other languages, and provides a native C extension compatibility layer for loading external PostgreSQL plugins.
 
 ## A Key-Value Engine Built on Object Storage
 
@@ -42,7 +42,7 @@ On top of the object storage layer, a distributed relational database is built t
 
   The common "database plus cloud object storage" approach on the market requires every log flush or cold-data retrieval to make an HTTPS call to an external S3 service, going through DNS resolution, TLS handshake, signature authentication, and gateway forwarding. A single request typically takes 10–50 ms, with tail latencies often exceeding 50–150 ms, and high-frequency writes generate significant API-call charges.
 
-  AnyDB integrates object storage and the database engine into a single system, completely bypassing the external S3 gateway path:
+  AnyDB integrates object storage and the database engine into a single system, eliminating the need for an external S3 gateway:
 
   On a single node or a compute-storage hybrid node, the database engine calls the object storage layer in-process with zero network serialization overhead, reading and writing directly from local NVMe. A single round trip is in the 0.1–0.5 ms range.
 
@@ -50,13 +50,13 @@ On top of the object storage layer, a distributed relational database is built t
 
   In aggregate, compared to architectures that rely on an external cloud object storage service, AnyDB typically reduces latency by 10× to 50× on two critical paths—synchronous WAL flush and cold-query data retrieval (from tens of milliseconds down to sub-millisecond or 1–2 ms)—while completely eliminating per-request charges for external object storage.
 
-  In an 8-core YCSB benchmark, end-to-end SQL point-query median latency was approximately 0.13 ms and mixed read-write median latency was approximately 0.86 ms, with overall response approaching that of a local database.
+  In an 8-core YCSB benchmark test, the median latency for SQL point queries was approximately 0.13 ms, and the median latency for mixed read-write workloads was about 0.86 ms, with overall response times approaching those of a local database.
 
 ## Two-Level Hybrid Cache and On-Demand Cold Reads
 
 - A two-level memory-plus-local-disk hybrid cache (see [foyer](https://github.com/foyer-rs/foyer)):
 
-  To enjoy both the low cost and virtually unlimited capacity of object storage and the low latency of a local database, the engine implements a per-core, lock-free two-level hybrid cache inspired by [foyer](https://github.com/foyer-rs/foyer).
+  Drawing on [foyer](https://github.com/foyer-rs/foyer), the engine implements a per-core, lock-free two-level hybrid cache that delivers read latency close to that of a local disk on top of object storage.
 
   The first level uses an in-memory `S3-FIFO` cache; the second level uses a local NVMe SSD cache. A frequency filter ensures that only repeatedly accessed hot data blocks are written to disk, preventing occasional full-table scans from evicting the hot cache.
 
@@ -64,11 +64,11 @@ On top of the object storage layer, a distributed relational database is built t
 
 - Fine-Grained On-Demand Cold Reads:
 
-  When a cold query misses the cache, there is no need to download the entire data file.
+  When a cold query misses the cache, only the required bytes are fetched by block range:
 
   Point queries fetch precise ranges in the default 16 KB data block (configurable from 4 KB to 64 KB); when reading the tail of a cold file for the first time, the index and filters are fetched together in a single 64 KB batch.
 
-  Range scans automatically merge adjacent blocks into contiguous reads of up to 1 MB, balancing cold-start latency against sequential throughput.
+  Range scans automatically merge adjacent blocks into contiguous reads of up to 1 MB, controlling initial packet latency and improving sequential throughput.
 
 ## Stateless Compute and Durability Guarantees
 
@@ -78,7 +78,7 @@ On top of the object storage layer, a distributed relational database is built t
 
   The key-value compute nodes that handle shard reads and writes also do not rely on local disks to store authoritative data: in-memory write buffers and two-level caches are merely acceleration layers that can be discarded at any time. Nodes manage shards solely through exclusive lease-based services.
 
-  If any compute node unexpectedly loses power, is terminated, or is taken offline, no manual recovery or local disk copying is required.
+  When a compute node fails or is taken offline, the cluster automatically recovers without needing to copy local disks.
 
   After an old node's lease expires (default: 15 seconds, configurable as needed) or it voluntarily hands over control, other nodes in the cluster automatically take over the shard: first, they atomically increment the epoch number in the object storage layer to establish a barrier, directly rejecting any delayed writes that might remain from the old node and preventing split-brain scenarios; then, they read the latest manifest from object storage and replay any unflushed logs to quickly restore service.
 
@@ -106,7 +106,7 @@ On top of the object storage layer, a distributed relational database is built t
 
 - Fast path with no coordination for single-shard transactions:
 
-  The vast majority of single-database or single-shard transactions do not need to invoke the complex two-phase commit protocol.
+  Transactions on a single database or shard take the single-shard fast path and commit locally.
 
   If all modifications in a transaction fall within the same shard at commit time, the engine simply serializes and verifies write conflicts and preconditions within that shard. A single synchronous group commit writes the changes to the log, making them take effect atomically—with no additional transaction state records or cross-node coordination overhead.
 
@@ -138,7 +138,7 @@ Runtime metadata and data blocks are loaded on demand and automatically evicted 
 
 ## How PostgreSQL and Valkey Share Underlying Capabilities
 
-PostgreSQL and Valkey use different client protocols while sharing the tenant directory, transaction storage, and usage aggregation mechanisms. Their data is isolated by key prefix, so applications do not need to deploy a separate Valkey instance for each tenant.
+PostgreSQL and Valkey use different client protocols but share the same tenant directory, transaction storage, and usage aggregation mechanism. Data from both is isolated by key prefix, and multiple tenants share the same set of Valkey listening ports.
 
 Administrators call `anydb.valkey_enable()` in PostgreSQL to provision resources, and query permissions and replication configuration through read-only system tables. Applications read and write key-value pairs through the Valkey port, and commands in scripts reuse the same transaction.
 

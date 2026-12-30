@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="I-click upang subukan ang AnyDB Distributed Database" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tl/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tl/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tl/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/tl/mobile.24.svg" width="100%" alt="I-click para subukan ang AnyDB distributed database" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Ang data at metadata ay kino-load ayon sa pangangailangan at awtomatikong inaali
 
 ### Isang Foundation para sa Buong Stack, na Nagpapababa sa Operations Cost
 
-Isang solong image ang naglalaman ng lahat ng kakayahang kailangan para sa backend ng isang buong website, at maaaring i-enable ayon sa pangangailangan:
+Ang isang mirror ay may kasamang kumpletong backend components para sa website, na maaaring i-enable ayon sa pangangailangan:
 
 - Distributed relational database (compatible sa PostgreSQL, may built-in vector at full-text search)
-- Pagbasa at pagsulat ng key-value sa Valkey, mga Lua script, at read-only replica (i-enable ayon sa pangangailangan)
+- Pagsulat at pagbasa ng key-value sa Valkey, Lua scripts, at read-only replicas
 - Object storage na compatible sa S3
 - Serverless function runtime
 - Distributed scheduled task
@@ -70,7 +70,7 @@ Isang solong image ang naglalaman ng lahat ng kakayahang kailangan para sa backe
 - Awtomatikong pag-apply para sa certificate
 - Authoritative domain name resolution
 
-Hindi na kailangang paulit-ulit na i-configure ang mga key sa pagitan ng dose-dosenang external cloud service; para sa isang organisasyon, maaaring i-unify ang authorization, limitasyon, at one-click na revocation.
+Sentralisadong pamamahala sa mga pahintulot, limitasyon, at pagbawi para sa lahat ng serbisyo sa loob ng iisang organisasyon.
 
 Ang pagsasama-sama ng serverless function runtime, database engine, at object storage sa iisang proseso ay direktang nag-aalis din ng gastos sa komunikasyon sa pagitan ng mga serbisyo, na nagdudulot ng malaking pagtaas sa performance:
 
@@ -80,13 +80,13 @@ Ang pagsasama-sama ng serverless function runtime, database engine, at object st
 
   Kung ang isang business request ay may kasamang ilang database query at isa o dalawang file read/write, ang round-trip sa network sa pagitan ng mga serbisyo pa lamang ay maaaring umubos ng sampu hanggang daan-daang millisecond.
 
-- Ang direct intra-process connection ay nagpapabilis nang malaki sa end-to-end na komunikasyon:
+- Direktang koneksyon sa loob ng proseso, na lubos na nagpapababa ng latency:
 
   Pinagsasama ng AnyDB ang naka-embed na `workerd` function runtime, database engine, at object storage sa iisang proseso, at pinagsasaluhan ang iisang `hio` event loop. Kapag ina-access ng function ang database, object storage, at event trigger sa parehong node, dumadaan ito nang direkta sa intra-process channel—walang HTTP, walang karagdagang encryption handshake, at walang external gateway forwarding.
 
   Ang isang database query o object read/write sa loob ng parehong node ay bumababa sa antas na 0.1 hanggang 0.5 millisecond (kahit ang cross-node na komunikasyon sa loob ng cluster gamit ang internal QUIC direct link ay 0.5 hanggang 2 millisecond lamang).
 
-  Kung ikukumpara sa tradisyonal na arkitektura na binubuo ng maraming serbisyo, ang latency sa bawat storage at database communication ay maaaring mabawasan nang 10 hanggang 50 beses; para sa mga karaniwang interface at agent task na sunud-sunod na nagsasagawa ng database query, file read/write, at callback trigger sa iisang request, ang end-to-end response time ay karaniwang bumibilis nang 5 hanggang 20 beses, at malaki rin ang pagliit ng long-tail latency sa ilalim ng mataas na concurrency.
+  Kumpara sa tradisyonal na arkitektura na binubuo ng maraming serbisyo, maaaring mabawasan ng 10 hanggang 50 beses ang latency sa bawat komunikasyon para sa storage at database query; para sa mga karaniwang interface at gawain ng agent na sunud-sunod na nagsasagawa ng database query, pagbasa at pagsulat ng file, at pag-trigger ng callback sa iisang request, karaniwang tumataas ang kabuuang bilis ng pagtugon ng 5 hanggang 20 beses, at lubos ding kumikitid ang long-tail latency sa ilalim ng mataas na concurrency.
 
 ### Malaking Pagbaba sa Storage Cost
 
@@ -112,21 +112,21 @@ Ang pagsasama-sama ng serverless function runtime, database engine, at object st
 
   Ang underlying layer ng AnyDB ay likas na nakabatay sa distributed sharded storage.
 
-  Ang mga micro-database na madaling ginawa ay awtomatikong nag-e-expand sa iba't ibang shard at node kapag biglang tumaas ang traffic, nang walang downtime para sa paghahati o migration sa pagitan ng iba't ibang engine.
+  Ang mga micro-database na basta na lang ginawa ay awtomatikong nag-e-expand sa iba't ibang shard at node kapag biglang tumaas ang traffic, nang online at nang hindi itinitigil ang serbisyo.
 
 - Stateless na compute layer:
 
   Ang lahat ng persistent data ay nakaimbak sa object storage layer; ang mga compute node ay nagpapanatili lamang ng acceleration cache na maaaring itapon anumang oras.
 
-  Maaaring dagdagan o bawasan ang mga compute node anumang oras ayon sa traffic; kahit na biglang mag-crash, hindi na kailangang iligtas ang local disk. Kapag nag-expire ang lease (15 segundo sa default, ngunit maaaring i-configure), awtomatikong aako ang ibang node, at walang mawawalang committed transaction.
+  Maaaring dagdagan o bawasan anumang oras ang mga compute node ayon sa traffic. Kapag nag-down ang isang node, awtomatikong kukunin ito ng ibang node pagkatapos mag-expire ang lease (15 segundo bilang default, ngunit maaaring i-configure), nang walang anumang pagkawala ng mga naisumiteng transaction.
 
 - Sinusuportahan ang hot scaling:
 
-  Ang mga storage node at storage pool ay maaaring palawakin online nang hindi itinitigil ang serbisyo, nang hindi nangangailangan ng downtime para sa data migration o muling pagbuo ng lumang data.
+  Sinusuportahan ng mga storage node at storage pool ang online expansion; habang nag-e-expand, patuloy ang pagbasa at pagsulat, at nananatili sa lugar ang lumang data.
 
   Halimbawa, kung sa simula ay gumamit ng 3 machine para bumuo ng isang `2+1` storage pool, habang lumalaki ang data, maaaring magdagdag ng mga bagong machine at direktang i-mount ang isang bagong pool gamit ang mas matipid na `8+2` ratio. Sa pagtaas lamang ng weight ng bagong pool, awtomatikong dadaloy ang bagong data dito.
 
-  Kapag kailangang i-offline ang mga lumang machine, ibaba lang ang weight ng lumang pool sa 0. Awtomatikong babagalin ng background process ang paglipat ng lumang data sa bagong pool para bigyang-daan ang online read at write; kapag naubos na ang paglipat, ligtas nang i-retire ang lumang pool.
+  Kung kailangang i-decommission ang lumang pool, ibaba lang ang weight nito sa 0 para pumasok ito sa `Draining` state at tumigil sa pagtanggap ng bagong write. Ang umiiral na data ay mababasa pa rin basta't mayroong hindi bababa sa `K` na buhay na shard. Hindi pa kasalukuyang sinusuportahan ng server ang awtomatikong pag-migrate ng data sa pagitan ng mga pool.
 
 - Paghihiwalay ng background merge at online query:
 
@@ -146,7 +146,7 @@ Ang pagsasama-sama ng serverless function runtime, database engine, at object st
 
   Sa mga pagsusuri sa Linux, 20,000 idle TCP connection ang kumakain lamang ng 311.2 KiB na heap memory—katumbas ng 15 byte bawat connection.
 
-  Kapag naging idle na ang isang connection, inilalabas ng system ang read/write cache at execution context nito, at nag-iiwan lamang ng isang napakaliit na marker para mag-monitor sa port, nang hindi na nag-aaksaya ng memorya.
+  Kapag hindi ginagamit ang koneksyon, inilalabas ng system ang read-write cache at execution context, at nag-iiwan lamang ng napakaliit na marker para patuloy na mag-monitor sa port.
 
   Para sa mga connection na matagal nang walang aktibidad, ang session state ay mas pinagsasama-sama at ini-package; ang napalayang physical memory ay regular na inaayos at ibinabalik sa operating system.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+Narito ang mga gamit ng mga na-map na lokal na port:
+
+- `127.0.0.1:5432`: PostgreSQL protocol entry point, compatible sa `psql` at mga standard driver; ang default na user at database ay parehong `anydb`.
+- `127.0.0.1:6379`: Valkey protocol entry point (compatible sa mga Redis client), na nag-a-authenticate gamit ang tenant resource ID at token.
+- `127.0.0.1:9000`: HTTP gateway para sa object storage na compatible sa S3; naka-enable bilang default ang SigV4 signature verification.
+- `127.0.0.1:9187`: Entry point para sa operations management at monitoring, na nagbibigay ng `/livez` at `/healthz` probes, `/metrics` metrics, at mga management interface.
+
 Para sa karagdagang impormasyon tungkol sa local development, health checks, at Compose orchestration, tingnan ang [Development Environment](./deploy/dev.md); para sa production bare-metal binary installation at high-availability cluster, tingnan ang [Online Cluster](./deploy/cluster.md).
 
-Ang `ANYDB_POSTGRESQL_PASSWORD` ay para lamang sa pagtatakda ng default na password ng PostgreSQL; kung kailangan ding i-initialize ang access key para sa S3 object storage, tingnan ang [Pag-initialize at Pamamahala ng Credentials](./deploy/init.md).
+Ang `ANYDB_POSTGRESQL_PASSWORD` ay para lamang sa pagtatakda ng default na PostgreSQL password; kailangang kunin ang S3 access key sa pamamagitan ng [Inisyalisasyon at Pamamahala ng Credentials](./deploy/init.md), habang kailangang i-activate ang Valkey resources at token sa PostgreSQL ayon sa [Pag-activate at Pagbibigay-Awtorisasyon sa Valkey](./valkey/provision.md).
 
 ## Navigasyon ng Dokumentasyon
 
@@ -183,7 +191,7 @@ Ang `ANYDB_POSTGRESQL_PASSWORD` ay para lamang sa pagtatakda ng default na passw
 - [Paghahati ng gawain sa control plane at token](./deploy/control.md): paghahati ng gawain sa pagitan ng database at HTTP interface, native na awtorisasyon ng role, at pinag-isang modelo ng token.
 - [Pag-activate at mga Permisyon ng PostgreSQL](./pg/provision.md): Pamamahala ng maraming organisasyon at database, role-based authorization, at built-in na mga extension.
 - [Pag-activate at awtorisasyon ng Valkey](./valkey/provision.md), kabilang ang [Pagkonekta at pagbasa/pagsulat](./valkey/usage.md), [Pagpapatakbo ng Lua script](./valkey/lua.md), [Read-only replica](./valkey/replica.md), at [Pagtatanong sa paggamit](./valkey/metering.md).
-- [Pag-activate at Deployment ng Object Storage](./storage/provision.md): Storage pool, access key, pag-access ng client, at online scaling.
+- [Pag-activate at Pag-deploy ng Object Storage](./storage/provision.md): storage pool, access key, client access, online expansion, at [Pag-recover mula sa Failure](./storage/recovery.md).
 - [Pag-activate at Deployment ng Function Runtime](./fn/provision.md): Pag-publish ng function, pag-trigger ng invocation, at in-process binding.
 - [Sanggunian sa Configuration File](./deploy/config.md): Kumpletong paliwanag sa `node.nt` at sa mga opsyonal na `.nt` file para sa bawat role, pati na rin sa mga environment variable.
 - [Domain Name Resolution](./dns/provision.md): Authoritative zone at mga record, pati na rin ang dynamic na pagbuo ng mga email record.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-Kasama na sa default build ang mga kakayahan ng PostgreSQL, S3, object storage, distributed key-value, consensus, scheduled tasks, domain name resolution, at email, kaya hindi na kailangang mag-install ng Bazel. Kung nais i-compile ang serverless function runtime (`workerd`) kasama, i-install muna ang Bazel, tapos i-enable ang feature na `worker_workerd`.
+Kasama sa default build ang PostgreSQL, Valkey, S3, object storage, distributed key-value, consensus, scheduled tasks, domain name resolution, at email capabilities, at umaasa lamang ito sa Rust toolchain. Kung nais ding isama ang serverless function runtime (`workerd`), i-install ang Bazel at i-enable ang `worker_workerd` feature.
 
 Halimbawa ng hiwalay na build na pinagsama-ayon sa role:
 
@@ -223,5 +231,5 @@ Kung nais makilahok sa development at patakbuhin ang test suite, i-run ang `./in
 
 - [Opisyal na Docker Hub Image](https://hub.docker.com/r/anydb/anydb): Prebuilt image para sa Linux AMD64 at ARM64.
 - [Container Orchestration at One-Click Development Environment](https://github.com/anydb-run/docker): Orchestration para sa single-machine at dual-repo development, native PostgreSQL comparison environment, at web console.
-- [Compatibility Test Suite](https://atomgit.com/anydb/compat): End-to-end na pag-verify ng compatibility para sa mga totoong driver at open-source na application.
+- [Compatibility Test Suite](https://atomgit.com/anydb/compat): para sa pag-verify ng compatibility sa mga totoong driver at open-source na application.
 - [Performance Evaluation Workspace](https://atomgit.com/anydb/bench): Mga benchmark test gamit ang YCSB, TPC-H, at mixed workloads para sa object storage.

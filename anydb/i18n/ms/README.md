@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Klik untuk cuba pangkalan data terabangan AnyDB" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/ms/mobile.24.svg" width="100%" alt="Klik untuk cuba AnyDB Pangkalan Data Teragih" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Data dan meta-data dimuatkan mengikut keperluan dan dibuang secara automatik apa
 
 ### Satu Tapak Merangkumi Seluruh Tegak, Mengurangkan Kos Operasi dan Penyelenggaraan
 
-Satu imej tunggal memuat kesemua keupayaan yang diperlukan untuk bahagian belakang laman web penuh, diaktifkan mengikut keperluan:
+Satu imej bawaan mengandungi komponen backend laman web yang lengkap, diaktifkan mengikut keperluan:
 
 - Basis data relasi tersebar (serasi PostgreSQL, terbina dengan carian vektor dan teks penuh)
-- Valkey baca-tulis kunci-nilai, skrip Lua dan replika baca-sahaja (diaktifkan mengikut keperluan)
+- Baca dan tulis kunci-nilai Valkey, skrip Lua, dan salinan baca sahaja
 - Penyimpanan objek serasi S3
 - Masa laluan fungsi tanpa pelayan
 - Tugasan berkala tersebar
@@ -70,7 +70,7 @@ Satu imej tunggal memuat kesemua keupayaan yang diperlukan untuk bahagian belaka
 - Permohonan sijil secara automatik
 - Penyelesaian nama domain berkuasa
 
-Tidak perlu lagi mengkonfigurasikan kekunci berulang kali antara belasan perkhidmatan awan luaran; berpusat kepada satu organisasi sahaja boleh mengautori, menetapkan had dan menarik balik secara seragam dengan satu klik.
+Pengurusan berpusat kuasa, had, dan penarikan semula semua perkhidmatan di sekeliling satu organisasi.
 
 Mengintegrasikan masa laluan fungsi tanpa pelayan, enjin basis data dan penyimpanan objek dalam satu proses yang sama, terus menghapuskan kos komunikasi antara perkhidmatan, dan memberikan peningkatan prestasi yang ketara:
 
@@ -80,13 +80,13 @@ Mengintegrasikan masa laluan fungsi tanpa pelayan, enjin basis data dan penyimpa
 
   Satu permintaan perniagaan yang mengandungi beberapa kali carian basis data dan satu hingga dua kali baca/tulis fail sahaja sudah menggunakan puluhan hingga ratusan milisaat untuk bolak-balik rangkaian antara perkhidmatan.
 
-- Sambungan terus dalam proses, pecutan ketara dari hujung ke hujung:
+- Sambungan langsung dalam proses, mengurangkan kelewatan secara ketara:
 
   AnyDB mengintegrasikan masa laluan fungsi terbina `workerd`, enjin basis data dan penyimpanan objek dalam satu proses yang sama dan berkongsi satu set gelung peristiwa `hio`; fungsi mengakses basis data, penyimpanan objek dan pencetus peristiwa nod setempat melalui saluran dalam proses — sifar HTTP, sifar jabat tangan penyulitan tambahan, sifar pengantaran gerbang luaran.
 
   Dalam nod setempat, satu carian basis data dan baca/tulis objek turun ke tahap 0.1 hingga 0.5 milisaat (lintas nod kluster melalui sambungan terus QUIC dalam rangkaian dalaman pun hanya 0.5 hingga 2 milisaat).
 
-  Berbanding seni bina berbilang perkhidmatan tradisional, kelewatan komunikasi sekali simpan dan carian basis data boleh dikurangkan 10 hingga 50 kali; untuk antara muka tipikal dan tugas ejen-intelegan yang melibatkan carian basis data bersambung, baca/tulis fail dan pencetus callback dalam satu permintaan, kelajuan respons hujung ke hujung biasanya boleh ditingkatkan 5 hingga 20 kali, kelewatan ekor panjang di bawah sajianan tinggi juga dipadatkan dengan ketara.
+  Berbanding seni bina pelbagai perkhidmatan tradisional, kelewatan komunikasi storan dan pertanyaan pangkalan data sekali boleh dikurangkan 10 hingga 50 kali; untuk tugas antaramuka dan ejen tipikal yang menjalankan pertanyaan beruntun, baca/tulis fail, dan mencetuskan balikan dalam satu permintaan, kelajuan respons keseluruhan biasanya boleh ditingkatkan 5 hingga 20 kali, dan kelewatan ekor panjang dalam keadaan konkriti tinggi turut diperkecil secara ketara.
 
 ### Pengurangan Kos Storan Secara Beransur
 
@@ -112,21 +112,21 @@ Mengintegrasikan masa laluan fungsi tanpa pelayan, enjin basis data dan penyimpa
 
   Lapisan bawah AnyDB secara semula jadi dibina atas penyimpanan sebaran berpecah.
 
-  Mikrobasis data yang dicipta dengan mudah secara automatik meluaskan merentasi pecahan dan nod apabila lonjakan trafik berlaku, tiada keperluan berhenti untuk pecahkan atau pindahkan rentas enjin.
+  Pangkalan data mikro yang dicipta pada bila-bila masa akan diperluaskan secara automatik merentasi sececah dan nod apabila trafik melonjak, dilakukan secara dalam talian tanpa gangguan.
 
 - Lapisan pengiraan tanpa keadaan:
 
   Semua data kekal berakar di lapisan penyimpanan objek; nod pengiraan setempat hanya menyimpan cache pecutan yang boleh dibuang pada bila-bila masa.
 
-  Nod pengiraan boleh ditambah atau dikurangkan mengikut trafik pada bila-bila masa; walaupun down secara tidak sengaja, tidak perlu menyelamatkan disk setempat — selepas tempahan tamat (lalai 15 saat, boleh dikonfigurasi mengikut keperluan), nod lain akan mengambil alih secara automatik, transaksi yang dihantar sifar kehilangan.
+  Nod pengiraan boleh ditambah atau dikurangkan mengikut trafik pada bila-bila masa. Apabila nod jatuh, setelah sewaan tamat (lalai 15 saat, boleh dikonfigurasi), nod lain akan mengambil alih secara automatik; transaksi yang telah dihantar tidak akan hilang.
 
 - Menyokong pengembangan panas:
 
-  Nod penyimpanan dan kolam penyimpanan menyokong pengembangan dalam talian tanpa gangguan sepanjang proses, tanpa perlu menghentikan perkhidmatan untuk memindahkan basis data atau membina semula data lama.
+  Nod storan dan kolam storan menyokong pengluasan dalam talian; baca dan tulis berjalan seperti biasa semasa pengluasan, dan data lama kekal di lokasi asal.
 
   Contohnya, pada peringkat permulaan menggunakan 3 mesin untuk membina kolam penyimpanan `2+1`; apabila data meningkat dan mesin baharu ditambah, boleh terus menalup kolam baharu mengikut nisbah `8+2` yang lebih menjimatkan ruang — menaikkan berat kolam baharu sahaja dan data baharu akan mengalir secara automatik ke kolam baharu.
 
-  Apabila perlu mengundurkan mesin lama, turunkan berat kolam lama kepada 0; di belakang akan secara automatik mengehadkan kadar pemindahan data lama ke kolam baharu dan memberi laluan kepada baca/tulis dalam talian — selepas dipindahkan sepenuhnya, kolam lama boleh ditamatkan perkhidmatannya dengan selamat.
+  Apabila kolam lama perlu dimatikan, kurangkan bobot kolam lama kepada 0 untuk memasuki keadaan `Draining` dan berhenti menerima tulisan baharu; data sedia ada boleh dibaca seperti biasa selagi sekurang-kurangnya `K` sececah masih hidup. Pemindahan data automatik merentasi kolam belum disambungkan ke pelayan.
 
 - Penggabungan latar belakang dan pertanyaan dalam talian dipisahkan:
 
@@ -146,7 +146,7 @@ Mengintegrasikan masa laluan fungsi tanpa pelayan, enjin basis data dan penyimpa
 
   Ujian sebenar di Linux menunjukkan 20,000 sambungan TCP kosong hanya menggunakan 311.2 KiB memori tumpuk, bersamaan 15 bait per sambungan.
 
-  Apabila sambungan menjadi kosong, sistem akan membebaskan cache baca/tulis dan konteks eksekusinya, hanya meninggalkan penanda kecil yang memantau port, tidak lagi membazirkan memori.
+  Apabila sambungan tidak aktif, sistem membebaskan kumulaan baca/tulis dan konteks pelaksanaan, hanya mengekalkan penanda kecil untuk terus memantau port.
 
   Sambungan yang tidak aktif untuk masa yang lama, keadaan sesinya akan dipadatkan dan dibungkus secara berpusat; memori fizikal yang terbebas akan disusun dan dikembalikan kepada sistem pengendalian secara berkala.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+Kegunaan port tempatan yang dipetakan adalah seperti berikut:
+
+- `127.0.0.1:5432`: Pintu masuk protokol PostgreSQL, serasi dengan `psql` dan pemacu standard; pengguna dan pangkalan data lalai ialah `anydb`.
+- `127.0.0.1:6379`: Pintu masuk protokol Valkey (serasi dengan klien Redis), pengesahan berdasarkan nombor sumber penyewa dan token.
+- `127.0.0.1:9000`: Gerbang HTTP storan objek serasi S3, pengesahan tandatangan SigV4 diaktifkan secara lalai.
+- `127.0.0.1:9187`: Pintu masuk pengurusan operasi dan pemantauan, menyediakan prob `/livez` dan `/healthz`, metrik `/metrics`, serta antaramuka pengurusan.
+
 Untuk pembangunan setempat, semakan kesihatan dan penyusunan Compose yang lebih lanjut, lihat [Persekitaran Pembangunan](./deploy/dev.md); untuk pemasangan binari telanji pada peranti produksi dan kluster kebolehcapaian tinggi, lihat [Kluster Dalam Talian](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` hanya digunakan untuk menetapkan kata laluan PostgreSQL lalai; jika anda perlu memulakan kunci akses storan objek S3 pada masa yang sama, sila rujuk [Pemulaan dan Pengurusan Kredensial](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` hanya digunakan untuk menetapkan kata laluan PostgreSQL lalai; kunci akses S3 perlu diperoleh melalui [Inisialisasi dan Pengurusan Kredensial](./deploy/init.md); sumber dan token Valkey perlu diaktifkan dalam PostgreSQL mengikut [Pengaktifan dan Pemberian Kuasa Valkey](./valkey/provision.md).
 
 ## Navigasi Dokumentasi
 
@@ -183,7 +191,7 @@ Untuk pembangunan setempat, semakan kesihatan dan penyusunan Compose yang lebih 
 - [Pembahagian tugas muka kawalan dan token](./deploy/control.md): pembahagian tugas antara pangkalan data dan antara muka HTTP, kebenaran peranan asli serta model token bersepadu.
 - [Pengaktifan dan Kebenaran PostgreSQL](./pg/provision.md): pengurusan berbilang organisasi dan pangkalan data, pemberian kebenaran peranan, serta sambungan terbina dalam.
 - [Pengaktifan dan kebenaran Valkey](./valkey/provision.md), termasuk [sambungan dan baca-tulis](./valkey/usage.md), [menjalankan skrip Lua](./valkey/lua.md), [replika baca-sahaja](./valkey/replica.md) dan [semakan penggunaan](./valkey/metering.md).
-- [Pengaktifan dan Penggunaan Storan Objek](./storage/provision.md): kolam storan, kunci akses, penyertaan klien, dan pengembangan dalam talian.
+- [Pengaktifan dan Pelaksanaan Storan Objek](./storage/provision.md): Kolam storan, kunci akses, penyambungan klien, pengluasan dalam talian, dan [Pemulihan Kerosakan](./storage/recovery.md).
 - [Pengaktifan dan Penggunaan Masa Jalan Fungsi](./fn/provision.md): penerbitan fungsi, panggilan pencetus, dan pengikatan dalam proses.
 - [Rujukan Fail Konfigurasi](./deploy/config.md): penjelasan lengkap fail `node.nt` dan fail `.nt` bagi setiap peranan pilihan, serta pemboleh ubah persekitaran.
 - [Penyelesaian Nama Domain](./dns/provision.md): zon dan rekod berautoriti, serta rekod sintesis dinamik e-mel.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-Binaan lalai sudah merangkumi keupayaan PostgreSQL, S3, storan objek, kunci-nilai teragih, konsensus, tugas berjadual, penyelesaian nama domain, dan e-mel, tanpa memerlukan pemasangan Bazel. Jika anda ingin menyepadukan masa jalan fungsi tanpa pelayan (`workerd`) sekali gus, pasang Bazel kemudian aktifkan ciri `worker_workerd`.
+Binaan lalai mengandungi keupayaan PostgreSQL, Valkey, S3, storan objek, kunci-nilai teragih, konsensus, tugas berjadual, resolusi nama domain, dan e-mel, hanya bergantung pada rantaian alat Rust. Untuk memasukkan masa pelaksanaan fungsi tanpa pelayan (`workerd`) sekali gus, pasang Bazel kemudian aktifkan ciri `worker_workerd`.
 
 Contoh binaan bebas mengikut gabungan peran:
 
@@ -223,5 +231,5 @@ Jika anda ingin menyertai pembangunan dan menjalankan suite ujian, laksanakan `.
 
 - [Imej rasmi Docker Hub](https://hub.docker.com/r/anydb/anydb): Imej prapembinaan dwi-arsitektur untuk Linux AMD64 dan ARM64.
 - [Orkestrasi kontena dan persekitaran pembangunan satu-klik](https://github.com/anydb-run/docker): Orkestrasi pembangunan satu-mesin dan dwi-pangkalan data, persekitaran rujukan PostgreSQL asli, dan konsol web.
-- [Sistem ujian keserasian](https://atomgit.com/anydb/compat): Pengesahan keserasian hujung-ke-hujung untuk pemacu sebenar dan aplikasi kod sumber terbuka.
+- [Suis Ujian Keserasian](https://atomgit.com/anydb/compat): Pengesahan keserasian untuk pemacu sebenar dan aplikasi kod sumber terbuka.
 - [Ruang kerja penilaian prestasi](https://atomgit.com/anydb/bench): Ujian asas beban bercampur untuk YCSB, TPC-H, dan stor objek.

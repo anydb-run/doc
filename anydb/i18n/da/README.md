@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Klik for at prøve AnyDB-distribuerede databaser" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/da/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/da/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/da/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/da/mobile.24.svg" width="100%" alt="Klik for at prøve AnyDB-distribueret database" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Data og metadata indlæses efter behov og fjernes automatisk, når de ikke læng
 
 ### Én basis dækker hele stakken og reducerer driftsomkostningerne
 
-Én enkelt image rummer samlet alle de funktioner, der kræves til en komplet webstedsbackend, og de kan aktiveres efter behov:
+Ét enkelt image indeholder komplette website-backendkomponenter, som aktiveres efter behov:
 
 - Distribueret relationsdatabase (kompatibel med PostgreSQL med indbygget vektor- og fuldtekstsøgning)
-- Valkey nøgle-værdi læs/skriv, Lua-scripts og read-only-replikaer (aktiveres efter behov)
+- Valkey-læsning og -skrivning af nøgle-værdi-par, Lua-scripts og skrivebeskyttede replikaer
 - S3-kompatibel objektlagring
 - Serverløs funktionskørselsmiljø
 - Distribuerede tidsplanlagte opgaver
@@ -70,7 +70,7 @@ Data og metadata indlæses efter behov og fjernes automatisk, når de ikke læng
 - Automatisk ansøgning om certifikater
 - Autoritativ domænenavneopløsning
 
-Der er ikke længere behov for gentagne konfigurationer af nøgler mellem et dusin eksterne cloudtjenester. For hver organisation kan rettigheder, kvoter og ressourcefritagelse håndteres centralt med ét klik.
+Centraliseret styring af rettigheder, kvoter og tilbagekaldelse på tværs af alle tjenester inden for én organisation.
 
 Når serverløse funktionskørselsmiljøer, databaseengine og objektlagring integreres i samme proces, kan omkostningerne ved kommunikation mellem tjenester elimineres direkte, hvilket giver en betydelig ydeevneforbedring:
 
@@ -80,13 +80,13 @@ Når serverløse funktionskørselsmiljøer, databaseengine og objektlagring inte
 
   Hvis en enkelt forretningsforespørgsel blot indeholder et par databaseforespørgsler og en eller to fillæsninger eller -skrivninger, kan selve netværkskommunikationen mellem tjenester alene forbruge flere dusin til over hundrede millisekunder.
 
-- Direkte forbindelse inden for samme proces giver en markant hurtigere ende-til-ende-ydeevne:
+- Direkte forbindelse inden for samme proces reducerer forsinkelsen markant:
 
   AnyDB integrerer den indbyggede `workerd`-funktionskørselsmiljø, databaseengine og objektlagring i samme proces, hvor de deler den samme `hio`-eventloop. Når funktioner tilgår databasen, objektlagringen og eventtriggerne på samme node, foregår det direkte via interne proceskanaler – uden HTTP, uden ekstra krypteringshåndtryk og uden videresendelse gennem en ekstern gateway.
 
   En enkelt databaseforespørgsel eller læse-/skriveoperation til objektlagring på samme node reduceres til 0,1 til 0,5 millisekunder (selv direkte QUIC-forbindelser på tværs af noder i klusteret tager kun 0,5 til 2 millisekunder).
 
-  Sammenlignet med traditionelle arkitekturer, der sammensætter flere tjenester, kan forsinkelsen ved hver enkelt lagrings- og databasekommunikation reduceres 10 til 50 gange. For typiske grænseflader og agentopgaver, der i én forespørgsel udfører flere databaseforespørgsler, fillæsninger og -skrivninger samt udløser callbacks, kan den samlede responstid typisk forbedres 5 til 20 gange, mens haleforsinkelserne ved høj belastning også reduceres markant.
+  Sammenlignet med traditionelle arkitekturer, der sammensætter flere tjenester, kan kommunikationsforsinkelsen ved en enkelt lagrings- og databaseforespørgsel reduceres 10 til 50 gange; for typiske grænseflader og agentopgaver, hvor én forespørgsel indeholder flere databaseforespørgsler, fil-læsning/-skrivning og udløsning af callbacks, kan den samlede responstid typisk forbedres 5 til 20 gange, og den lange hale af forsinkelser ved høj samtidighed reduceres også markant.
 
 ### Markant lavere lageromkostninger
 
@@ -112,21 +112,21 @@ Når serverløse funktionskørselsmiljøer, databaseengine og objektlagring inte
 
   AnyDB er i bund og grund baseret på distribueret sharded lagring.
 
-  Mikrobaser, der oprettes hurtigt, udvides automatisk på tværs af partitioner og noder, når trafikken eksploderer, uden behov for nedetid, opdeling eller migration mellem forskellige motorer.
+  Mikrodatabaser, der oprettes uden videre, skalerer automatisk på tværs af shards og noder, når trafikken stiger eksplosivt, og udvidelsen sker online uden nedetid.
 
 - Tilstandsfrilagt beregningslag:
 
   Alle permanente data lagres i objektlagringslaget, mens beregningsnoden lokalt kun gemmer en hurtig cache, der når som helst kan kasseres.
 
-  Beregningsnoder kan tilføjes eller fjernes efter behov alt efter trafikken. Selv ved uventet nedbrud er der ingen lokal disk, der skal reddes. Når lejeperioden udløber (standard 15 sekunder, men kan konfigureres efter behov), overtager andre noder automatisk, og allerede committede transaktioner går ikke tabt.
+  Beregningsnoder kan tilføjes eller fjernes til enhver tid afhængigt af trafikken. Når en node går ned, overtager andre noder automatisk arbejdet, når leasen udløber (standard 15 sekunder, konfigurerbart), uden tab af allerede committede transaktioner.
 
 - Understøtter udvidelse under drift:
 
-  Lagernoder og lagringspuljen understøtter onlineudvidelse uden nedetid, uden behov for at standse systemet, migrere databaser eller genopbygge eksisterende data.
+  Lagringsnoder og lagerpuljer understøtter online udvidelse; læsning og skrivning fortsætter som normalt under udvidelsen, og ældre data bevares på stedet.
 
   Hvis man eksempelvis i begyndelsen opretter en `2+1`-lagringspulje på 3 maskiner, kan man efterhånden som dataene vokser tilføje nye maskiner og direkte montere en ny pulje med den mere pladsbesparende `8+2`-konfiguration. Ved blot at øge vægten på den nye pulje flyttes nye data automatisk dertil.
 
-  Når en gammel maskine skal tages ud af drift, sænkes vægten på den gamle pulje til 0. Baggrunden begrænser derefter automatisk hastigheden og flytter de gamle data til den nye pulje, så der frigives plads til online-læsning og -skrivning. Når puljen er tom, kan den gamle pulje sikkert afvikles.
+  Når en gammel pulje skal deaktiveres, sættes dens vægt til 0, så den går i tilstanden `Draining` og ophører med at modtage nye skrivninger; eksisterende data kan fortsat læses, så længe mindst `K` shard-kopier er til stede. Automatisk datamigrering mellem puljer er endnu ikke integreret i serverdelen.
 
 - Afkobling mellem baggrundssammenføjning og onlineforespørgsler:
 
@@ -146,7 +146,7 @@ Når serverløse funktionskørselsmiljøer, databaseengine og objektlagring inte
 
   På Linux optager 20.000 inaktive TCP-forbindelser målt kun 311,2 KiB heap-hukommelse, svarende til 15 bytes pr. forbindelse.
 
-  Så snart en forbindelse bliver inaktiv, frigiver systemet dens læse- og skrivecache samt dens kørselskontekst og efterlader kun et meget lille markørobjekt, der lytter efter indkommende forbindelser. Dermed forbruges der ikke længere hukommelse unødigt.
+  Når en forbindelse er inaktiv, frigiver systemet læse- og skrivecache samt udførelseskontekst og bevarer kun en meget lille markør til fortsat at lytte på porten.
 
   Hvis en forbindelse forbliver inaktiv i længere tid, pakkes sessionsstatussen yderligere centraliseret. Den frigivne fysiske hukommelse ryddes regelmæssigt og returneres til operativsystemet.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+De tilknyttede lokale porte anvendes som følger:
+
+- `127.0.0.1:5432`: Indgang for PostgreSQL-protokollen, kompatibel med `psql` og standarddrivere; standardbruger og standarddatabase er begge `anydb`.
+- `127.0.0.1:6379`: Indgang for Valkey-protokollen (kompatibel med Redis-klienter), med autentificering baseret på lejerens ressource-ID og token.
+- `127.0.0.1:9000`: S3-kompatibel HTTP-gateway til objektlagring, med SigV4-signaturvalidering aktiveret som standard.
+- `127.0.0.1:9187`: Indgang for driftsstyring og overvågning, som tilbyder `/livez`- og `/healthz`-prober, `/metrics`-målinger og administrationsgrænseflader.
+
 Se mere om lokal udvikling, sundhedskontrol og Compose-orchestrering i [Udviklingsmiljø](./deploy/dev.md); se [Produktionskluster](./deploy/cluster.md) for installation af binære filer på fysiske maskiner i produktion og oprettelse af højtilgængelige klustere.
 
-`ANYDB_POSTGRESQL_PASSWORD` bruges udelukkende til at indstille standardadgangskoden til PostgreSQL; hvis du samtidig vil initialisere S3-objektlagringsadgangsnøgler, se [Initialisering og legitimationsoplysningstyring](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` bruges kun til at indstille standardadgangskoden til PostgreSQL; S3-adgangsnøgler hentes via [Initialisering og styring af legitimationsoplysninger](./deploy/init.md), mens Valkey-ressourcer og tokens skal aktiveres i PostgreSQL i henhold til [Aktivering og autorisation af Valkey](./valkey/provision.md).
 
 ## Dokumentationsnavigation
 
@@ -183,7 +191,7 @@ Se mere om lokal udvikling, sundhedskontrol og Compose-orchestrering i [Udviklin
 - [Opdeling af kontrolfladen og tokens](./deploy/control.md): opdeling mellem database og HTTP-grænseflade, nativ rolleautorisering samt enhedlig tokenmodel.
 - [Aktivering og rettigheder for PostgreSQL](./pg/provision.md): Styring af flere organisationer og databaser, rollebaserede rettigheder samt indbyggede udvidelser.
 - [Valkey opsætning og autorisering](./valkey/provision.md), herunder [forbindelse og læs/skriv](./valkey/usage.md), [kørsel af Lua-scripts](./valkey/lua.md), [read-only-replikaer](./valkey/replica.md) og [anvendelsesforespørgsel](./valkey/metering.md).
-- [Aktivering og deployment af objektlagring](./storage/provision.md): Lagerpuljer, adgangsnøgler, klientadgang og online udvidelse.
+- [Aktivering og implementering af objektlagring](./storage/provision.md): Lagerpuljer, adgangsnøgler, klientadgang, online udvidelse og [genopretning efter fejl](./storage/recovery.md).
 - [Aktivering og deployment af funktionstidsløb](./fn/provision.md): Publicering af funktioner, anrop via triggere og binding inden for samme proces.
 - [Reference til konfigurationsfiler](./deploy/config.md): Fuldstændig beskrivelse af `node.nt`, de valgfrie rollers `.nt`-filer og miljøvariabler.
 - [Domænenavnsoversættelse](./dns/provision.md): Autoritative zoner og poster samt dynamisk genererede e-mailposter.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-Standardbygningen omfatter PostgreSQL, S3, objektlagring, distribueret nøgle-værdi-lagring, konsensus, tidsbestemte opgaver, domænenavnsoversættelse og e-mail-funktionalitet, så Bazel behøver ikke installeres. Hvis du også vil inkludere det serverløse funktionstidsløb (`workerd`), skal du installere Bazel og aktivere funktionen `worker_workerd`.
+Standardbyggeriet omfatter PostgreSQL, Valkey, S3, objektlagring, distribueret nøgle-værdi, konsensus, planlagte opgaver, domænenavnsopslag og e-mailfunktioner og afhænger kun af Rust-værktøjskæden. Hvis serverløs funktionskørsel (`workerd`) også skal inkluderes, installeres Bazel, og funktionen `worker_workerd` aktiveres.
 
 Eksempel på separat bygning baseret på rollekombinationer:
 
@@ -223,5 +231,5 @@ Hvis du vil deltage i udviklingen og køre testsuiten, skal du køre `./init.sh`
 
 - [Officielle Docker Hub-images](https://hub.docker.com/r/anydb/anydb): Forbyggede images til både Linux AMD64 og ARM64.
 - [Containerorkestrering og udviklingsmiljø med ét klik](https://github.com/anydb-run/docker): Orkestrering af udvikling på én maskine og med to databaser, et referencemiljø med ren PostgreSQL samt en webkonsol.
-- [Kompatibilitetstestsæt](https://atomgit.com/anydb/compat): Ende-til-ende-kompatibilitetsvalidering med virkelige drivere og open source-applikationer.
+- [Kompatibilitetstestsuite](https://atomgit.com/anydb/compat): Kompatibilitetsvalidering mod rigtige drivere og open source-applikationer.
 - [Arbejdsområde for ydeevneevaluering](https://atomgit.com/anydb/bench): Benchmarktest med YCSB, TPC-H og blandede belastninger på objektlagring.
