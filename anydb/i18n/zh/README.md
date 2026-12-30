@@ -147,11 +147,21 @@ Linux 生产集群可直接接管裸硬盘，绕过文件系统减少额外开�
 
   支持完整事务、查询优化、在线改表与逻辑复制；除作为独立主库运行外，也可订阅现有 PostgreSQL 逻辑复制流用于备份、只读分流或平滑迁移。
 
-- 开箱即用的内置扩展：
+- 开箱即用的内置插件：
 
-  纯 Rust 内置 `pgvector` 向量检索、`pg_cron` 定时任务、`pg_trgm`、`pgcrypto`、`uuid-ossp`、`citext`、`unaccent`、`fuzzystrmatch`、`hstore` 等常用扩展，执行 `CREATE EXTENSION` 即可直接启用。
+  我们用 Rust 重写了以下常用 PostgreSQL 插件，直接内置在引擎中，无需安装外部动态库，执行 `CREATE EXTENSION` 即可启用：
 
-  原生支持中文及多语言全文检索，同时提供原生 C 扩展兼容层，可按需加载外部 PostgreSQL 扩展。
+  - [pgvector](https://github.com/pgvector/pgvector)：向量存储与相似度检索，用于智能体记忆与语义搜索。
+  - [pg_cron](https://github.com/citusdata/pg_cron)：数据库内置定时任务，用标准 Cron 语法定期执行 SQL。
+  - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)：基于三元组的文本模糊匹配与相似度检索。
+  - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html)：哈希、加密与密码摘要等常用加解密函数。
+  - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html)：生成多种标准格式的全局唯一标识 UUID。
+  - [citext](https://www.postgresql.org/docs/current/citext.html)：忽略大小写的字符串类型，常用于邮箱与用户名。
+  - [unaccent](https://www.postgresql.org/docs/current/unaccent.html)：去除多语种字符重音符号，便于统一检索。
+  - [fuzzystrmatch](https://www.postgresql.org/docs/current/fuzzystrmatch.html)：计算字符串编辑距离与读音近似度。
+  - [hstore](https://www.postgresql.org/docs/current/hstore.html)：在单列内存储轻量键值对集合。
+
+  此外，引擎原生支持中文及多语言全文检索，同时提供原生 C 扩展兼容层，可按需加载外部 PostgreSQL 插件。
 
 #### 分布式键值与混合缓存
 
