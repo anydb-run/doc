@@ -62,6 +62,7 @@ Gögn og lýsigögn eru hlaðin að þörfum og fjarlægð sjálfkrafa þegar mi
 Einn og sá sami spegilmyndin berr alla þá getu sem þarf fyrir bakendan á heilli vefsíðu og virkjað aðeins það sem þarf:
 
 - Útbreiddur samskiptagagnagrunnur (samkvæmur PostgreSQL, með innbyggðum vektor- og fulltextaleit)
+- Valkey lestrar- og skriftaraðgangur að lyklum og gildum, Lua-skript og aðeins-lestrasafrit (virkjað að þörfum)
 - Gagnageymsla samkvæm S3
 - Þjónulaus reiktilur
 - Útbreiddar tímasettar uppgáfur
@@ -179,8 +180,9 @@ Fyrir frekari upplýsingar um staðbundna þróun, heilsufarsskoðanir og Compos
 - [Þróunarumhverfi](./deploy/dev.md): hraður upphafur á einum hnút með Docker, staðfesting varanlegrar geymslu, stjórnun margra stofnana og Compose-samstilling.
 - [Línuhópur](./deploy/cluster.md): Linux-frumkóðauppsetningarpakki og systemd-útfærsla, þriggja hnúta háaðgengni og hópur með aðskildri reikni- og geymsluþjónustu.
 - [Upphafstilling og stjórnun aðgangsupplýsinga](./deploy/init.md): lykilorð fyrir eina vél, upphafstilling allra vélbúnaða (PostgreSQL og S3-lyklar) og endurheimt rótaraðgangsaðila.
-- [Verkaskipting stjórnunarflatarins og auðkenni](./deploy/control.md): verkaskipting gagnagrunns og HTTP-viðmóts og samræmt auðkennalíkan.
+- [Hlutaskipting stýrihluta og auðkenni](./deploy/control.md): hlutaskipting gagnagrunns og HTTP-viðmóts, innbyggð hlutverkaleyfi og samræmt auðkenningarlíkan.
 - [Opnun og aðgangsheimildir PostgreSQL](./pg/provision.md): stjórnun margra stofnana og gagnagrunna, veiting hlutverksheimilda og innbyggðar viðbætur.
+- [Virkjun og leyfisveiting Valkey](./valkey/provision.md), þar á meðal [tenging og lestrar-/skriftaraðgangur](./valkey/usage.md), [keyrsla Lua-skrita](./valkey/lua.md), [aðeins-lestrasafrit](./valkey/replica.md) og [spurning um notkunarmagn](./valkey/metering.md).
 - [Opnun og útfærsla gagnageymslu](./storage/provision.md): geymslupóll, aðgangarlyklar, skráning viðskiptavina og stækkun án niðrunnar.
 - [Opnun og útfærsla keyrsluþjónustu falla](./fn/provision.md): útgáfa falla, kveikjuauðlun og tengd innan ferlis.
 - [Tilvísun í stillingarskrár](./deploy/config.md): fullfárin lýsing á `node.nt`, `.nt`-skráum fyrir valfrjáls hlutverk og umhverfisbreytum.

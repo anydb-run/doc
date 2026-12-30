@@ -62,6 +62,7 @@ Maʼlumotlar va metadanlar talabga qarab yuklanadi, boʻsh turganda avtomatik ch
 Bitta obraz toʻliq veb-sayt backend uchun kerakli barcha imkoniyatlarni birlashtiradi, talabga qarab yoqish kifoya:
 
 - Taqsimlangan munosabatlar bazasi (PostgreSQL bilan mos, ichki vektor va toʻliq matn qidiruv)
+- Valkey kalit-qimmat o‘qish-yozish, Lua skriptlari va faqat o‘qish nusxalari (zarur bo‘lganda yoqiladi)
 - S3 bilan mos obekt saqlash
 - Serverless funksiyalar runtime
 - Taqsimlangan rejalashtirilgan vazifalar
@@ -179,8 +180,9 @@ Qoʻshimcha mahalliy ishlab chiqish, salomatlik tekshiruvi va Compose orkestrats
 - [Ishlab chiqish muhiti](./deploy/dev.md): Docker yordamida bir tugunli tezkor ishga tushirish, doimiy saqlashni tekshirish, koʻp tashkilotli boshqaruv va Compose orkestratsiyasi.
 - [Onlayn klaster](./deploy/cluster.md): Linux ikkilik oʻrnatish paketi va systemd orqali joylashtirish, uch tugunli yuqori mavjudlik va saqlash–hisoblash ajratilgan klaster.
 - [Dastlabki sozlash va maʼlumotnomalarni boshqarish](./deploy/init.md): bir tugunli parol, barcha dvigatellarni dastlabki sozlash (PostgreSQL va S3 kalitlari) hamda ildiz administratorni tiklash.
-- [Boshqaruv qonidagi vazifa taqsimoti va tokenlar](./deploy/control.md): maʼlumotlar bazasi va HTTP interfeyslari oʻrtasidagi vazifa taqsimoti hamda yagona token modeli.
+- [Boshqaruv qatlami vazifalar bo‘linishi va tokenlar](./deploy/control.md): ma’lumotlar bazasi va HTTP interfeysi vazifalar bo‘linishi, mahalliy rollar asosida ruxsat berish va yagona token modeli.
 - [PostgreSQLʼni yoqish va huquqlar](./pg/provision.md): koʻp tashkilot va koʻp maʼlumotlar bazasi boshqaruvi, rollarga huquqlar berish hamda ichki kengaytmalar.
+- [Valkey’ni ishga tushirish va ruxsat berish](./valkey/provision.md), jumladan [ulashish va o‘qish-yozish](./valkey/usage.md), [Lua skriptlarini bajarish](./valkey/lua.md), [faqat o‘qish nusxalari](./valkey/replica.md) va [foydalanish hajmini tekshirish](./valkey/metering.md).
 - [Obyekt saqlashni yoqish va joylashtirish](./storage/provision.md): saqlash havzalari, kirish kalitlari, mijozlarni ulash va onlayn kengaytirish.
 - [Funksiya ish vaqtini yoqish va joylashtirish](./fn/provision.md): funksiyalarni eʼlon qilish, triggerlar orqali chaqirish va jarayon ichidagi bogʻlanish.
 - [Konfiguratsiya fayllari boʻyicha maʼlumotnoma](./deploy/config.md): `node.nt` va har bir tanlanadigan rolning `.nt` fayllari hamda atrof-muhit oʻzgaruvchilari toʻliq tushuntirishlari.

@@ -15,7 +15,7 @@ Deasupra stratului de stocare obiect, se construiește o bază de date relațion
   Am rescris în Rust următoarele module PostgreSQL frecvent utilizate și le-am integrat direct în motor, fără a necesita instalarea de biblioteci dinamice externe; se pot activa pur și simplu prin `CREATE EXTENSION`:
 
   - [pgvector](https://github.com/pgvector/pgvector): Stocare de vectori și căutare de similaritate, utilizată pentru memoria agenților inteligenți și căutarea semantică.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Sarcini programate integrate în baza de date, care execută SQL periodic folosind sintaxa standard Cron.
+  - [pg_cron](https://github.com/citusdata/pg_cron): oferă compatibilitate cu sarcinile programate integrate în baza de date în modul `cron`, executând SQL periodic folosind sintaxa standard Cron.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Potrivire fuzzy a textului și căutare de similaritate bazată pe trigrame.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Funcții comune de criptare și decriptare, precum hashing, criptare și rezumate criptografice.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Generare de identificatori unici globali (UUID) în diverse formate standard.
@@ -136,27 +136,18 @@ Crearea unei baze de date sau a unui tabel nu generează fișiere fizice și nu 
 
 Metadatele și blocurile de date sunt încărcate la cerere în timpul rulării și eliminate automat când nu mai sunt utilizate. Chiar dacă în cluster există milioane de baze de date și tabele create de agenți inteligenți care au rămas inactive pentru perioade lungi, consumul de memorie este aproape zero în absența cererilor; la apariția unei cereri, răspunsul este instantaneu, iar în caz de creștere bruscă a traficului, același mecanism de fragmentare de bază se scalează orizontal automat.
 
-## Planuri pe termen lung
+## Cum partajează PostgreSQL și Valkey capacitățile de bază
 
-Ulterior, se va extinde suportul pentru protocoalele Valkey, MariaDB și Oracle pe aceeași infrastructură de bază.
+PostgreSQL și Valkey folosesc protocoale diferite pentru clienți, dar partajează directorul de locatari, stocarea tranzacțiilor și mecanismul de agregare a consumului. Datele celor două sisteme sunt izolate pe prefixul cheilor, astfel încât aplicațiile nu trebuie să dezvolte o instanță Valkey separată pentru fiecare locatar.
 
-Aceasta nu înseamnă simpla integrare a mai multor baze de date într-un singur proces, ci rezultă dintr-un design decuplat la nivel de bază:
+Administratorul activează resursele în PostgreSQL apelând `anydb.valkey_enable()` și interoghează permisiunile și configurația de replicare prin tabelele de sistem cu acces doar-citire. Aplicația citește și scrie perechi cheie-valoare prin portul Valkey, iar comenzile din scripturi reutilizează aceeași tranzacție.
 
-- Decuplarea între protocol și execuția stocării:
-
-  Stocarea de obiecte, tranzacțiile distribuite key-value, indicii, căutarea full-text, precum și planificatorul și executorul general de interogări SQL sunt toate decuplate de protocolul specific al bazei de date.
-
-  Pentru a adăuga un nou protocol de bază de date, este suficient să se implementeze adaptarea corespunzătoare a protocolului de rețea și a dialectului sintactic, reutilizând direct nucleul de stocare și execuție deja validat.
-
-- Izolare unificată multi-tenant și a spațiului de chei:
-
-  Ascultarea rețelei, izolarea organizațiilor, verificarea permisiunilor și măsurarea în timp real a utilizării au fost abstractizate încă de la proiectare în funcție de tipul motorului; diferitele protocoale stochează datele sub prefixe separate ale spațiului de chei, fără a se interfera reciproc.
-
-  Pe viitor, chiar și atunci când vor fi activate mai multe protocoale de baze de date, va fi necesară menținerea unui singur cluster de stocare și a unui singur sistem de operațiuni și întreținere, fără a fi nevoie de implementări și backup-uri separate pentru fiecare bază de date.
+Protocoalele pentru MariaDB și Oracle sunt încă în faza de planificare.
 
 ## Următorul pas
 
 - [Rularea funcțiilor și serviciile de extensie](./runtime.md): Aflați despre funcțiile fără server în același proces, sarcinile programate și infrastructura de backend pentru site-uri web.
 - [Activarea PostgreSQL și permisiuni](../pg/provision.md): Creați organizații, baze de date, roluri și activați extensiile integrate.
 - [Conectare și utilizare zilnică](../pg/usage.md): Utilizați `psql`, drivere de limbaj, căutare vectorială, sarcini programate și interogarea facturării.
+- [Activarea și autorizarea Valkey](../valkey/provision.md)
 - [Cluster online](../deploy/cluster.md): Implementați un cluster cu disponibilitate ridicată pe trei noduri sau un cluster cu separarea calculului și a stocării.

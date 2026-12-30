@@ -15,7 +15,7 @@ Auf der Objektspeicherschicht aufbauend: eine verteilte relationale Datenbank mi
   Wir haben die folgenden gängigen PostgreSQL-Erweiterungen in Rust neu implementiert und direkt in die Engine integriert – keine externe dynamische Bibliothek nötig, Aktivierung per `CREATE EXTENSION`:
 
   - [pgvector](https://github.com/pgvector/pgvector): Vektorspeicherung und Ähnlichkeitssuche für Agent-Memory und semantische Suche.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Eingebaute geplante Tasks in der Datenbank, SQL-Ausführung per Standard-Cron-Syntax.
+  - [pg_cron](https://github.com/citusdata/pg_cron): Kompatibel mit integrierten Datenbank-Zeitplänen im `cron`-Modus; führt SQL regelmäßig mit Standard-Cron-Syntax aus.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Text-Fuzzy-Matching und Ähnlichkeitssuche auf Trigramm-Basis.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Gängige Funktionen für Hashing, Verschlüsselung und Passworthash.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Erzeugung von UUIDs in gängigen Standardformaten.
@@ -136,27 +136,18 @@ Beim Erstellen von Datenbanken und Tabellen werden keine physischen Dateien ange
 
 Laufzeit-Metadaten und Datenblöcke werden bei Bedarf geladen und bei Inaktivität automatisch aus dem Speicher entfernt. Selbst wenn Millionen von Agenten im Cluster Datenbanken und Tabellen erstellt haben, die über lange Zeit inaktiv bleiben, ist der Speicherbedarf bei fehlenden Anfragen nahezu null. Bei eingehenden Anfragen wird sofort reagiert, und bei stark steigender Auslastung skaliert derselbe zugrunde liegende Sharding-Mechanismus automatisch horizontal.
 
-## Langfristige Roadmap
+## Wie PostgreSQL und Valkey gemeinsame Basisfunktionen nutzen
 
-Zukünftig werden auf derselben Basis auch die Protokolle von Valkey, MariaDB und Oracle unterstützt.
+PostgreSQL und Valkey verwenden unterschiedliche Client-Protokolle, teilen sich jedoch das Mandantenverzeichnis, die Transaktionspersistenz und den Mechanismus zur Nutzungs-Zusammenfassung. Die Daten beider Systeme werden über Schlüsselpräfixe isoliert, sodass Anwendungen keine dedizierten Valkey-Instanzen pro Mandant bereitstellen müssen.
 
-Es geht nicht darum, einfach mehrere Datenbanken in denselben Prozess zu packen, sondern um eine Entkopplungsarchitektur im Kern:
+Der Administrator aktiviert Ressourcen in PostgreSQL über `anydb.valkey_enable()` und prüft Berechtigungen sowie Replikationskonfigurationen über schreibgeschützte Systemtabellen. Die Anwendung liest und schreibt Schlüssel-Wert-Paare über den Valkey-Port; die Befehle im Skript teilen dieselbe Transaktion.
 
-- Entkopplung von Protokoll und Speicher-/Ausführungsschicht:
-
-  Objektspeicher, verteilte Transaktions-Key-Value-Engine, Indizes, Volltextsuche sowie der generische SQL-Query-Planner und -Executor sind vollständig von den konkreten Datenbank-Drahtprotokollen entkoppelt.
-
-  Zur Anbindung eines neuen Datenbankprotokolls genügt die Implementierung des jeweiligen Netzprotokolls und der Syntax-Dialekt-Anpassung; der bewährte Speicher- und Ausführungskern wird direkt wiederverwendet.
-
-- Einheitliche Multi-Tenant- und Schlüsselraum-Isolation:
-
-  Netzwerk-Listening, Organisationsisolierung, Berechtigungsprüfung und Echtzeit-Verbrauchs messung wurden von Beginn an nach Engine-Typ abstrahiert. Verschiedene Protokolle speichern ihre Daten unter unabhängigen Schlüsselraum-Präfixen, ohne sich gegenseitig zu beeinflussen.
-
-  Auch bei der Aktivierung mehrerer Datenbankprotokolle muss lediglich ein gemeinsamer Speichercluster und ein einheitliches Betriebssystem gepflegt werden – keine separate Bereitstellung und Sicherung pro Datenbank erforderlich.
+Die Protokolle für MariaDB und Oracle befinden sich noch in der Planung.
 
 ## Nächsteschritte
 
 - [Function Runtime und Extension Services](./runtime.md): Serverlose Funktionen im selben Prozess, geplante Tasks und Web-Backend-Infrastruktur im Überblick.
 - [PostgreSQL Provisionierung und Berechtigungen](../pg/provision.md): Organisation, Datenbanken und Rollen erstellen sowie Built-in-Extensions aktivieren.
 - [Verbindung und tägliche Nutzung](../pg/usage.md): `psql`, Language-Drivers, Vector Search, geplante Tasks und Rechnungsabfrage nutzen.
+- [Valkey bereitstellen und autorisieren](../valkey/provision.md)
 - [Produktions-Cluster](../deploy/cluster.md): Drei-Knoten-High-Availability- oder Storage-Compute-Separation-Cluster bereitstellen.

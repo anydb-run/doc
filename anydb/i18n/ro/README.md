@@ -62,6 +62,7 @@ Datele și metadatele se încarcă la cerere și sunt eliminate automat când nu
 O singură imagine de container cuprinde toată funcționalitatea necesară pentru un backend complet de site, activată la cerere:
 
 - Bază de date relațională distribuită (compatibilă cu PostgreSQL, cu suport integrat pentru vectori și căutare full-text)
+- Citire și scriere cheie-valoare cu Valkey, scripturi Lua și replici read-only (activabile la cerere)
 - Stocare de obiecte compatibilă cu S3
 - Runtim pentru funcții serverless
 - Lucrări programate distribuite
@@ -179,8 +180,9 @@ Pentru mai multe detalii despre dezvoltare locală, verificări de sănătate ș
 - [Mediul de dezvoltare](./deploy/dev.md): pornire rapidă pe un singur nod cu Docker, verificare a persistenței, gestionare multi-organizație și orchestrare cu Compose.
 - [Cluster online](./deploy/cluster.md): pachet de instalare binar pentru Linux și implementare cu systemd, disponibilitate ridicată pe trei noduri și cluster cu separare între stocare și calcul.
 - [Inițializare și gestionarea acreditivelor](./deploy/init.md): parolă pentru nod unic, inițializare completă a motoarelor (PostgreSQL și chei S3) și recuperare a administratorului root.
-- [Împărțirea responsabilităților planului de control și jetoane](./deploy/control.md): împărțirea responsabilităților între interfața de bază de date și cea HTTP, precum și modelul unificat de jetoane.
+- [Distribuirea responsabilităților planului de control și a tokenurilor](./deploy/control.md): împărțirea sarcinilor între baza de date și interfața HTTP, autorizarea nativă a rolurilor și modelul unificat de tokenuri.
 - [Activare și permisiuni PostgreSQL](./pg/provision.md): gestionare multi-organizație și multi-bază de date, autorizare a rolurilor și extensii încorporate.
+- [Activarea și autorizarea Valkey](./valkey/provision.md), inclusiv [conectare și citire-scriere](./valkey/usage.md), [executarea scripturilor Lua](./valkey/lua.md), [replici read-only](./valkey/replica.md) și [interogarea consumului](./valkey/metering.md).
 - [Activare și implementare a stocării de obiecte](./storage/provision.md): pool-uri de stocare, chei de acces, conectarea clienților și extindere online.
 - [Activare și implementare a mediului de rulare pentru funcții](./fn/provision.md): publicare de funcții, apeluri prin declanșatori și legare în interiorul procesului.
 - [Referință pentru fișierele de configurare](./deploy/config.md): descriere completă a fișierului `node.nt`, a fișierelor `.nt` pentru rolurile opționale și a variabilelor de mediu.

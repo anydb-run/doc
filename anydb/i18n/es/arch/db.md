@@ -15,7 +15,7 @@ Sobre la capa de almacenamiento de objetos, se construye una base de datos relac
   Hemos reescrito en Rust los siguientes plugins habituales de PostgreSQL y los hemos integrado directamente en el motor, sin necesidad de instalar bibliotecas dinámicas externas. Basta con ejecutar `CREATE EXTENSION` para activarlos:
 
   - [pgvector](https://github.com/pgvector/pgvector): almacenamiento de vectores y búsqueda por similitud, utilizado para la memoria de agentes inteligentes y la búsqueda semántica.
-  - [pg_cron](https://github.com/citusdata/pg_cron): tareas programadas integradas en la base de datos que ejecutan SQL periódicamente mediante la sintaxis estándar de Cron.
+  - [pg_cron](https://github.com/citusdata/pg_cron): compatible con las tareas programadas integradas en la base de datos mediante el modo `cron`, ejecutando SQL periódicamente con la sintaxis estándar de Cron.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): coincidencia aproximada de texto y búsqueda por similitud basadas en trigramas.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): funciones habituales de cifrado y descifrado, como hash, cifrado y resúmenes criptográficos.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): genera identificadores únicos globales (UUID) en varios formatos estándar.
@@ -136,27 +136,18 @@ La creación de bases de datos y tablas no genera archivos físicos ni asigna pr
 
 Los metadatos y los bloques de datos se cargan bajo demanda durante la ejecución y se eliminan automáticamente cuando están inactivos. Incluso si en el clúster hay millones de bases de datos y tablas creadas por agentes inteligentes y permanecen inactivas durante largos períodos, el consumo de memoria es prácticamente nulo cuando no hay solicitudes; en cuanto llega una, la respuesta es inmediata, y ante un pico de actividad, el mismo mecanismo de fragmentación subyacente escala horizontalmente de forma automática.
 
-## Planificación futura
+## Cómo comparten PostgreSQL y Valkey las capacidades subyacentes
 
-Posteriormente, se ampliará la misma base para admitir los protocolos de Valkey, MariaDB y Oracle.
+PostgreSQL y Valkey utilizan protocolos de cliente diferentes y comparten el directorio de inquilinos, el almacenamiento transaccional y el mecanismo de agregación de consumo. Los datos de ambos están aislados por prefijo de clave, por lo que las aplicaciones no necesitan desplegar una instancia de Valkey independiente para cada inquilino.
 
-Esto no consiste simplemente en agrupar varias bases de datos en un único proceso, sino que se fundamenta en un diseño subyacente desacoplado:
+El administrador llama a `anydb.valkey_enable()` en PostgreSQL para habilitar los recursos y consulta los permisos y la configuración de replicación mediante tablas del sistema de solo lectura. La aplicación lee y escribe pares clave-valor a través del puerto de Valkey, y los comandos de los scripts reutilizan la misma transacción.
 
-- Desacoplamiento entre protocolos y ejecución del almacenamiento:
-
-  El almacenamiento de objetos, el sistema de clave-valor para transacciones distribuidas, los índices, la búsqueda de texto completo, así como los planes y ejecutores de consultas SQL genéricos, están todos desacoplados de los protocolos específicos de cada base de datos.
-
-  Para incorporar un nuevo protocolo de base de datos, solo es necesario implementar la adaptación correspondiente al protocolo de red y al dialecto sintáctico, reutilizando directamente el núcleo de almacenamiento y ejecución ya validado.
-
-- Aislamiento unificado multitenant y del espacio de claves:
-
-  La escucha de red, el aislamiento entre organizaciones, la verificación de permisos y la medición del uso en tiempo real se abstraen desde el diseño inicial según el tipo de motor; los distintos protocolos almacenan sus datos bajo prefijos de espacio de claves independientes, sin interferir entre sí.
-
-  Cuando en el futuro se habiliten varios protocolos de base de datos, seguirá siendo necesario mantener un único clúster de almacenamiento y un único sistema de operaciones y mantenimiento, sin necesidad de desplegar y realizar copias de seguridad por separado para cada base de datos.
+Los protocolos de MariaDB y Oracle siguen en fase de planificación.
 
 ## Siguiente paso
 
 - [Entorno de ejecución de funciones y servicios de extensión](./runtime.md): conozca las funciones sin servidor dentro del mismo proceso, las tareas programadas y la infraestructura del backend web.
 - [Provisionamiento y permisos de PostgreSQL](../pg/provision.md): cree organizaciones, bases de datos y roles, y habilite las extensiones integradas.
 - [Conexión y uso diario](../pg/usage.md): utilice `psql`, controladores de lenguajes, búsqueda vectorial, tareas programadas y consultas de facturación.
+- [Habilitación y autorización de Valkey](../valkey/provision.md)
 - [Clúster en producción](../deploy/cluster.md): despliegue un clúster de alta disponibilidad de tres nodos o uno con separación de cómputo y almacenamiento.

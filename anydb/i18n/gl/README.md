@@ -62,6 +62,7 @@ Os datos e os metadatos cárganse segundo sexan necesarios e elimínanse automat
 Unha única imaxe agrupa todas as capacidades necesarias para o backend dun sitio web completo e pódense activar segundo sexan necesarias:
 
 - Base de datos relacional distribuída (compatible con PostgreSQL, con busca vectorial e busca de texto completo integradas)
+- Lectura/escritura de clave-valor en Valkey, scripts Lua e réplicas de só lectura (activación baixo demanda)
 - Almacenamento de obxectos compatible con S3
 - Entorno de execución de funcións sen servidor
 - Tarefas programadas distribuídas
@@ -179,8 +180,9 @@ Para obter máis información sobre o desenvolvemento local, as comprobacións d
 - [Contorno de desenvolvemento](./deploy/dev.md): arranque rápido nun único nodo con Docker, verificación da persistencia, xestión de múltiples organizacións e orquestración con Compose.
 - [Clúster en produción](./deploy/cluster.md): paquete de instalación binario para Linux e implementación con systemd, alta dispoñibilidade con tres nodos e clúster con separación de almacenamento e computación.
 - [Inicialización e xestión de credenciais](./deploy/init.md): contrasinal para un único nodo, inicialización de todos os motores (PostgreSQL e claves de S3) e recuperación do administrador raíz.
-- [División de responsabilidades e tokens do plano de control](./deploy/control.md): división de responsabilidades entre a base de datos e as interfaces HTTP, así como modelo unificado de tokens.
+- [División de funcións e tokens da capa de control](./deploy/control.md): división de funcións entre a base de datos e a interface HTTP, autorización nativa por roles e modelo unificado de tokens.
 - [Activación e permisos de PostgreSQL](./pg/provision.md): xestión de múltiples organizacións e bases de datos, autorización de roles e extensións integradas.
+- [Provisión e autorización de Valkey](./valkey/provision.md), incluíndo [conexión e lectura/escritura](./valkey/usage.md), [execución de scripts Lua](./valkey/lua.md), [réplicas de só lectura](./valkey/replica.md) e [consulta de uso](./valkey/metering.md).
 - [Activación e implementación do almacenamento de obxectos](./storage/provision.md): conxuntos de almacenamento, claves de acceso, conexión de clientes e ampliación en liña.
 - [Activación e implementación do tempo de execución de funcións](./fn/provision.md): publicación de funcións, invocación mediante activadores e vinculación dentro do proceso.
 - [Referencia dos ficheiros de configuración](./deploy/config.md): explicación completa de `node.nt`, dos ficheiros `.nt` dos distintos roles opcionais e das variables de contorno.

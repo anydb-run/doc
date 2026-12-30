@@ -62,6 +62,7 @@ Tha dàta is miota-dhàta air an luchdachadh air iarraidh, air an toirt air falb
 Aon ìomhaigh a' giùlan gach comas a dh'fheumas cùl-ghnàth làraich-lìn, air a chur an gnìomh air iarraidh:
 
 - Dàta-bhàsa co-sgaoilte co-mhanaidhte (co-thaobhail ri PostgreSQL, le lorg bheactairean is lorg slàn-ainm a-staigh)
+- Leughadh is sgrìobhadh iuchair-luach Valkey, sgriobtannan Lua agus lethbhreacan leughaidh a-mhàin (air an cur an gnìomh air iarrtas)
 - Tùs-dhàta co-thaobhail ri S3
 - Gun seirbheis: còrr-rèit fincshon
 - Obair phlanntaichte co-sgaoilte
@@ -179,8 +180,9 @@ Airson barrachd mu leasachadh ionadail, sgrùdadh fallmachd is cruth-ghnàth Com
 - [Àrainneachd Leasachaidh](./deploy/dev.md): tòiseachadh luath aon-nòd le Docker, dearbhadh seasmhachd, riaghladh ioma-eagrachaidh agus òrdachadh Compose.
 - [Clasair Oidhirpeach](./deploy/cluster.md): pacaid stàlaidh binnearach Linux agus stàladh systemd, àrd-ruigsinneachd trì-nòd agus clasair le stòradh is coimpiutaireachd air an sgaradh.
 - [Tòiseachadh agus Stiùireadh Creidseachd](./deploy/init.md): facal-faire aon-inneil, tòiseachadh a h-uile einnsean (PostgreSQL agus iuchairan S3) agus ath-mhullachadh an rianadair-rìgh.
-- [Roinneadh-obrach an Sràid Riaghlaidh agus Tokenan](./deploy/control.md): roinneadh-obrach eadar am bunait-dàta agus eadar-aghaidh HTTP agus modal token aonaichte.
+- [Roinneadh obrach a’ phlèana smachd agus tòcanan](./deploy/control.md): roinneadh obrach eadar an stòr-dàta agus an eadar-aghaidh HTTP, ùghdarrasachadh dreuchdan dùthchasach agus modail tòcan aonaichte.
 - [Cuir PostgreSQL air Bhog agus Ceadan](./pg/provision.md): riaghladh ioma-eagrachaidh ioma-bhunait-dàta, ceadachadh dreuchdan agus leudachaidhean togte.
+- [Solar Valkey agus ùghdarrasachadh](./valkey/provision.md), a’ gabhail a-steach [ceangal agus leughadh-sgrìobhadh](./valkey/usage.md), [sgriobt Lua a ruith](./valkey/lua.md), [lethbhreacan leughaidh a-mhàin](./valkey/replica.md) agus [ceasnachadh cleachdaidh](./valkey/metering.md).
 - [Cuir Stòradh-oibseactan air Bhog agus Stàladh](./storage/provision.md): pùil stòraidh, iuchairan ruigsinn, ceangal luchd-cleachdaidh agus leudachadh air-loidhne.
 - [Cuir Àrainneachd Ruith Fhiancagan air Bhog agus Stàladh](./fn/provision.md): foillseachadh fiancagan, gairmean brosnachaidh agus ceangal taobh a-staigh a' phròiseis.
 - [Tagradh Sgrìobhainnean Suidheachaidh](./deploy/config.md): mìneachadh iomlan air `node.nt` agus gach sgrìobhainn `.nt` dreuchd roghnach a bharrachd air caochladairean àrainneachd.

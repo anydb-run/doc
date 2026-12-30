@@ -62,6 +62,7 @@ Data og metadata blir lasta inn ved behov og automatisk fjerna når dei ikkje er
 Eitt enkelt spegelbilete omfattar all kapasiteten ein heil nettstad-backend treng, og funksjonane kan aktiverast etter behov:
 
 - Distribuert relasjonsdatabase (kompatibel med PostgreSQL, med innebygd vektor- og fulltekstsøking)
+- Valkey nøkkel-verdi lesing og skriving, Lua-skript og berre-lesereplikaer (aktivert etter behov)
 - S3-kompatibel objektlagring
 - Serverlaus funksjonskjøretid
 - Distribuerte tidsstyrte oppgåver
@@ -179,8 +180,9 @@ Meir om lokal utvikling, helsekontrollar og Compose-koordinering finn du i [Utvi
 - [Utviklingsmiljø](./deploy/dev.md): Rask oppstart med Docker på éin node, verifisering av permanent lagring, styring av fleire organisasjonar og Compose-orkestrering.
 - [Produksjonskluster](./deploy/cluster.md): Linux-binære installasjonspakkar og systemd-drift, tre-nodes kluster med høgt tilgjengelegheit og skilda lagring og databehandling.
 - [Initialisering og hantering av legitimasjon](./deploy/init.md): Løyningsord for éin maskin, initialisering av alle motorar (PostgreSQL og S3-nøkler) og gjenoppretting av rotadministrator.
-- [Oppgåvefordeling og token på kontrollplanet](./deploy/control.md): Oppgåvefordeling mellom databasen og HTTP-grensesnittet samt einheitsmodell for token.
+- [Oppgåvefordeling og token i kontrollflata](./deploy/control.md): oppgåvefordeling mellom databasen og HTTP-grensesnittet, opphavleg rolleautorisering og ein einsarta tokenmodell.
 - [Aktivering og tilgangsstyring for PostgreSQL](./pg/provision.md): Styring av fleire organisasjonar og databasar, rolleautorisering og innebygde utvidingar.
+- [Aktivering og autorisering av Valkey](./valkey/provision.md), med [tilkopling og lese- og skriving](./valkey/usage.md), [utføring av Lua-skript](./valkey/lua.md), [berre-lesereplikaer](./valkey/replica.md) og [forespurnad om forbruk](./valkey/metering.md).
 - [Aktivering og drift av objektlagring](./storage/provision.md): Lagringsbasseng, tilgangsnøkler, klienttilkopling og utviding medan systemet køyrer.
 - [Aktivering og drift av kjøretid for funksjonar](./fn/provision.md): Publisering av funksjonar, utløysarkall og binding innanfor prosessen.
 - [Referanse for konfigurasjonsfiler](./deploy/config.md): Fullstendig forklaring av `node.nt`, dei valfrie rollefilene med endinga `.nt` og miljøvariablar.

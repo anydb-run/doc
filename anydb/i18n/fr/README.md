@@ -62,6 +62,7 @@ Les données et les métadonnées sont chargées à la demande et évacuées aut
 Une image unique regroupe l'ensemble des capacités requises par un back-end complet de site web, activables à la demande :
 
 - Base de données relationnelle distribuée (compatible PostgreSQL, avec recherche vectorielle et en texte intégral intégrées)
+- Lectures/écritures de clés-valeurs avec Valkey, scripts Lua et répliques en lecture seule (activables à la demande)
 - Stockage d'objets compatible S3
 - Environnement d'exécution de fonctions serverless
 - Tâches planifiées distribuées
@@ -179,8 +180,9 @@ Pour aller plus loin sur le développement en local, les vérifications d'intég
 - [Environnement de développement](./deploy/dev.md) : démarrage rapide en nœud unique avec Docker, vérification de la persistance, gestion multi-organisation et orchestration Compose.
 - [Cluster de production](./deploy/cluster.md) : paquets d'installation binaires pour Linux et déploiement avec systemd, haute disponibilité sur trois nœuds et cluster à stockage et calcul séparés.
 - [Initialisation et gestion des identifiants](./deploy/init.md) : mot de passe pour machine unique, initialisation de tous les moteurs (PostgreSQL et clés S3) et restauration de l'administrateur racine.
-- [Répartition du plan de contrôle et jetons](./deploy/control.md) : répartition entre la base de données et l'interface HTTP, ainsi que modèle unifié de jetons.
+- [Répartition des rôles du plan de contrôle et jetons](./deploy/control.md) : répartition des rôles entre la base de données et l'interface HTTP, authentification native des rôles et modèle unifié de jetons.
 - [Activation et autorisations PostgreSQL](./pg/provision.md) : gestion multi-organisation et multi-base de données, autorisation des rôles et extensions intégrées.
+- [Activation et autorisation de Valkey](./valkey/provision.md), incluant [Connexion et opérations de lecture/écriture](./valkey/usage.md), [Exécution de scripts Lua](./valkey/lua.md), [Répliques en lecture seule](./valkey/replica.md) et [Requête sur l'utilisation](./valkey/metering.md).
 - [Activation et déploiement du stockage d'objets](./storage/provision.md) : pools de stockage, clés d'accès, connexion des clients et extension en ligne.
 - [Activation et déploiement du temps d'exécution des fonctions](./fn/provision.md) : publication de fonctions, appels de déclencheurs et liaison intra-processus.
 - [Référence des fichiers de configuration](./deploy/config.md) : description complète du fichier `node.nt`, des fichiers `.nt` pour chaque rôle optionnel et des variables d'environnement.

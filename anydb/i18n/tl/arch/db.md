@@ -15,7 +15,7 @@ Sa ibabaw ng object storage layer, binubuo ang isang distributed relational data
   Muling isinulat namin sa Rust ang mga sumusunod na karaniwang ginagamit na PostgreSQL plugin at direktang in-embed sa engine, kaya hindi na kailangan mag-install ng external dynamic library; i-execute lang ang `CREATE EXTENSION` para i-enable:
 
   - [pgvector](https://github.com/pgvector/pgvector): Vector storage at similarity search, para sa agent memory at semantic search.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Built-in scheduled task sa database, na gumagamit ng standard Cron syntax para regular na i-execute ang SQL.
+  - [pg_cron](https://github.com/citusdata/pg_cron): Sumusuporta sa built-in na scheduled task ng database gamit ang `cron` mode, at nagsasagawa ng SQL nang regular gamit ang standard na Cron syntax.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Text fuzzy matching at similarity search batay sa trigram.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Mga karaniwang encryption at decryption function tulad ng hashing, encryption, at cryptographic digest.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Bumubuo ng global unique identifier (UUID) sa iba't ibang standard format.
@@ -136,27 +136,18 @@ Ang paggawa ng database at table ay hindi lumilikha ng physical file, hindi nag-
 
 Ang metadata at data block sa runtime ay ina-load ayon sa pangangailangan at awtomatikong ina-evict kapag idle. Kahit may milyun-milyong database at table sa cluster na matagal nang dormant matapos gawin ng mga agent, halos zero ang memory overhead kapag walang request; agad na tumutugon kapag may request, at kapag biglang dumami ang traffic, awtomatikong nagha-horizontal scale ang parehong underlying shard mechanism.
 
-## Pangmatagalang plano
+## Paano nagbabahagi ng underlying capabilities ang PostgreSQL at Valkey
 
-Sa hinaharap, palalawakin ang suporta para sa Valkey, MariaDB, at Oracle protocol gamit ang iisang pundasyon.
+Gumagamit ang PostgreSQL at Valkey ng magkaibang client protocol, ngunit magkasama nilang ginagamit ang tenant directory, transaction storage, at usage aggregation mechanism. Naihihiwalay ang data ng dalawa batay sa key prefix, kaya hindi na kailangang mag-deploy ang application ng hiwalay na Valkey instance para sa bawat tenant.
 
-Hindi ito simpleng pagsasama ng maraming database sa iisang proseso, kundi nagmumula ito sa decoupled na disenyo ng underlying layer:
+Nagta-tawag ang administrator ng `anydb.valkey_enable()` sa PostgreSQL upang mag-provision ng resources, at tinatanong ang mga permission at replication configuration gamit ang read-only system table. Binabasa at isinusulat ng application ang mga key-value sa pamamagitan ng Valkey port, at ginagamit ng mga command sa script ang iisang transaction.
 
-- Paghihiwalay ng protocol at storage execution:
-
-  Ang object storage, distributed transaction key-value, index, full-text search, pati na ang pangkalahatang SQL query plan at executor, ay lahat hiwalay sa partikular na database wire protocol.
-
-  Para magpasok ng bagong database protocol, kailangan lang i-implement ang kaukulang network protocol at syntax dialect adapter, at direktang gamitin ang napatunayang storage at execution core.
-
-- Pinag-isang multi-tenancy at key-space isolation:
-
-  Ang network listening, organization isolation, permission validation, at real-time usage metering ay na-abstract mula pa sa simula ayon sa uri ng engine; ang iba't ibang protocol ay nag-iimbak ng data gamit ang hiwalay na key-space prefix at hindi nakakaapekto sa isa't isa.
-
-  Kapag nagamit na sa hinaharap ang maraming database protocol, kailangan pa ring i-maintain ang iisang storage cluster at operations system; hindi na kailangang mag-individual deploy at backup para sa bawat database.
+Nasa planning stage pa ang mga protocol para sa MariaDB at Oracle.
 
 ## Susunod na hakbang
 
 - [Function runtime at extension service](./runtime.md): Alamin ang tungkol sa in-process serverless function, scheduled task, at website backend infrastructure.
 - [PostgreSQL provisioning at permission](../pg/provision.md): Gumawa ng organization, database, at role, at i-enable ang built-in extension.
 - [Koneksyon at pang-araw-araw na paggamit](../pg/usage.md): Gumamit ng `psql`, language driver, vector search, scheduled task, at billing inquiry.
+- [Pagpapagana at Pag-authorization sa Valkey](../valkey/provision.md)
 - [Production cluster](../deploy/cluster.md): I-deploy ang three-node high-availability o compute-storage separation cluster.

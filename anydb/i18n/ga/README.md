@@ -62,6 +62,7 @@ Lódáiltear sonraí agus meiteashonra ar dhéanamh, agus scaoiltear iad go huat
 Seachra aonair a iompráil na hábaltachtaí iomlána atá uaithe chun teirreim shuíomh gréasáin a bhaint — féadfar iad a chumasú ar dhéanamh:
 
 - Bun deáta gaolmhach caipilte (comhoibríoch le PostgreSQL, cuimsithe ag veicteoirí agus amlíonchuardach)
+- Léamh agus scríobh eochair-luach Valkey, scripteanna Lua agus leagain léamh-amháin (gníomhachtaithe de réir mar is gá)
 - Stóráil eintitigh a oireann do S3
 - Rithse mar ghnáthaí gan seirbhís
 - Dashairtí ama caipilte
@@ -179,8 +180,9 @@ Feic go leor eolais faoi fhorbairt áitiúil, seiceáil fíorais agus comhordana
 - [Comhshaol Forbartha](./deploy/dev.md): tosú tapa aon-nóid le Docker, fíorú maise, bainistiú il-eagraíochtaí agus eagrú Compose.
 - [Grúpa ar Líne](./deploy/cluster.md): pacáiste suiteála binéireach Linux agus cur chun feidhme le systemd, grúpaí trí-nóid ard-inbhuaite agus grúpaí le stóráil agus ríomh scartha.
 - [Tionscnamh agus Bainistiú Creidiúnais](./deploy/init.md): pasfhocal aon-nóid, tionscnamh na n-inneall ar fad (PostgreSQL agus eochracha S3) agus aisghabháil riarthóra bunaidh.
-- [Rannán Tráchtais an Dromchla Rialaithe agus Teidil](./deploy/control.md): rannán idir bunachar sonraí agus comhéadan HTTP, chomh maith le samhail aontaithe teidil.
+- [Rannán tráchta an aghaidh rialaithe agus teidil](./deploy/control.md): rannán tráchta idir bunachar sonraí agus comhéadan HTTP, údarú rólanna bunaidh agus samhail aontaithe teidil.
 - [Cumasú PostgreSQL agus Ceadanna](./pg/provision.md): bainistiú il-eagraíochtaí agus ilbhunachar sonraí, údarú rólanna agus leathnuithe ionsuite.
+- [Gníomhachtú agus údarú Valkey](./valkey/provision.md), lena n-áirítear [Nascadh agus léamh/scríobh](./valkey/usage.md), [Scripteanna Lua a chur chun feidhme](./valkey/lua.md), [Leagain léamh-amháin](./valkey/replica.md) agus [Fiosrú úsáide](./valkey/metering.md).
 - [Cumasú agus Cur chun Feidhme Stórála Oibiachtaí](./storage/provision.md): sáinn stórála, eochracha rochtana, rochtain chliaint agus leathnú ar líne.
 - [Cumasú agus Cur chun Feidhme Rithchomhthéacs Feidhmeanna](./fn/provision.md): foilsiú feidhmeanna, glaoch spreagthóraí agus nascadh inphróiseas.
 - [Tagairt do Chomhaid Chumraíochta](./deploy/config.md): míniú iomlán ar `node.nt` agus ar chomhaid `.nt` do gach ról roghnach, chomh maith le hathróga timpeallachta.

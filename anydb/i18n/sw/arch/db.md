@@ -15,7 +15,7 @@ Juu ya tabaka la hifadhidata ya vitu, tunajenga hifadhidata mahusiano iliyogawan
   Tumeanzisha upya kwa Rust viambatisho vya PostgreSQL vinavyotumiwa sana hivi, tukuviunda moja kwa moja ndani ya injini; hakuna haja ya kusakinisha maktaba za dinamikali za nje, na unaweza kuvifungua kwa kutekeleza `CREATE EXTENSION`:
 
   - [pgvector](https://github.com/pgvector/pgvector): Uhifadhi wa vekta na utafutaji wa ufanano, unaotumiwa kwa kumbukumbu za ajen mwenendo na utafutaji wa kimaanisha.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Majukumu ya muda yaliyojengwa ndani ya hifadhidata, yanayotekeleza SQL mara kwa mara kwa kutumia lugha sanifu ya Cron.
+  - [pg_cron](https://github.com/citusdata/pg_cron): Inaendana na majukumu ya ndani ya hifadhi ya data yaliyopangwa kwa wakati katika hali ya `cron`, ikitekeleza SQL mara kwa mara kwa kutumia muundo sanifu wa Cron.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Ulinganishaji wa maandishi kwa njia ya ukamilifu na utafutaji wa ufanano kwa kutumia trigramu.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Vitendaji vya kawaida vya uifungishaji na ufungashaji, kama vile hashing, uifungishaji na muhtasari wa siri.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Huzalisha UUID za kitambulisho kipekee duniani katika maumbo mbalimbali ya msingi.
@@ -136,27 +136,18 @@ Kuunda hifadhidata na meza hakunaundaji faili za kimwili, wala kugawia mchakato 
 
 Metadeta na vizuizi vya data vya wakati wa uendeshaji hupakuliwa kulingana na mahitaji na kufutwa moja kwa moja vinapokuwa visivyo na matumizi. Hata kama kuna mamilioni ya hifadhidata na meza zilizoundwa na viumbe mahiri zilizobaki zikiwa zimeshuka kwa muda mrefu kwenye kundi, gharama ya kumbukumbu karibu ni sifuri wakati hakuna maombi; maombi yanapokuwapo, huduma hujibu mara moja, na wakati biashara inapopanda sana, mfumo uleule wa vipinge wa chini huongeza uwezo kwa upana moja kwa moja.
 
-## Mpango wa siku zijazo
+## Jinsi PostgreSQL na Valkey zinavyoshiriki uwezo wa msingi
 
-Baadaye, utendaji wa protokoli za Valkey, MariaDB na Oracle utapanuliwa kwenye msingi uleule.
+PostgreSQL na Valkey hutumia mikataba tofauti ya wateja, lakini zinaushiriki rejista ya wateja, uhifadhi wa miamala na mfumo wa muhtasari wa matumizi. Data zao hutenganishwa kwa viambishi vya awali vya ufunguo, hivyo programu hazihitaji kuweka toleo tofauti la Valkey kwa kila mteja.
 
-Hii si tu kuweka hifadhidata nyingi ndani ya mchakato mmoja, bali inatokana na muundo wa chini uliotenganishwa:
+Msimamaji anaita `anydb.valkey_enable()` ndani ya PostgreSQL kuwasha rasilimali, akichunguza idhini na usanidi wa nakili kupitia jedwali la mfumo la kusoma tu. Programu husoma na kuandika viambishi thamani kupitia bandari ya Valkey, na amri kwenye skripti hushiriki miamala ile ile.
 
-- Kutenganisha protokoli na utekelezaji wa hifadhi:
-
-  Uhifadhi wa vitu, key-value ya maamuzi yaliyotawanyika, fahirisi, utafutaji wa maandishi yote, pamoja na mipango ya maombi ya SQL na viatekelezaji vya jumla, vyote vimejitenga na protokoli mahususi za hifadhidata.
-
-  Kuongeza protokoli mpya ya hifadhidata kunahitaji tu kutekeleza protokoli ya mtandao na kurekebisha lugha ya kanuni inayolingana, huku ukitumia moja kwa moja kiini kilichothibitishwa cha hifadhi na utekelezaji.
-
-- Utegemezi wa pamoja wa wateja wengi na utenganishaji wa nafasi ya ufunguo:
-
-  Kusikiliza mtandao, utenganishaji wa mashirika, uthibitishaji wa idhini na upimaji wa matumizi ya wakati halisi vimefanywa kuwa vifaa vya jumla kulingana na aina ya injini tangu mwanzo; protokoli tofauti huhifadhi data kwa viambishi tofauti vya nafasi ya ufunguo bila kuingiliana.
-
-  Wakati protokoli nyingi za hifadhidata zitaanzishwa baadaye, bado itahitaji tu kudumisha kundi moja la hifadhi na mfumo mmoja wa uendeshaji na matengenezo, badala ya kuweka na kuiga kila hifadhidata kando.
+Mikataba ya MariaDB na Oracle bado iko katika hatua ya kupangwa.
 
 ## Hatua inayofuata
 
 - [Muda wa uendeshaji wa vitendaji na huduma za ziada](./runtime.md): Jifunze kuhusu vitendaji visivyo na seva ndani ya mchakato mmoja, majukumu ya muda na miundo ya msingi ya upande wa nyuma wa tovuti.
 - [Kuwasha PostgreSQL na idhini](../pg/provision.md): Unda mashirika, hifadhidata, majukumu na washa viendeshaji vilivyowekwa ndani.
 - [Uunganishaji na matumizi ya kila siku](../pg/usage.md): Tumia `psql`, viendeshaji vya lugha, utafutaji wa vekta, majukumu ya muda na uchunguzi wa bili.
+- [Uwazishwaji na Uidhini ya Valkey](../valkey/provision.md)
 - [Kundi la mtandaoni](../deploy/cluster.md): Weka kundi lenye upatikanaji wa juu wa nodi tatu au kundi linalotenganisha uhifadhi na ukokotoaji.

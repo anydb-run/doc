@@ -62,6 +62,7 @@ Data dan meta-data dimuatkan mengikut keperluan dan dibuang secara automatik apa
 Satu imej tunggal memuat kesemua keupayaan yang diperlukan untuk bahagian belakang laman web penuh, diaktifkan mengikut keperluan:
 
 - Basis data relasi tersebar (serasi PostgreSQL, terbina dengan carian vektor dan teks penuh)
+- Valkey baca-tulis kunci-nilai, skrip Lua dan replika baca-sahaja (diaktifkan mengikut keperluan)
 - Penyimpanan objek serasi S3
 - Masa laluan fungsi tanpa pelayan
 - Tugasan berkala tersebar
@@ -179,8 +180,9 @@ Untuk pembangunan setempat, semakan kesihatan dan penyusunan Compose yang lebih 
 - [Persekitaran Pembangunan](./deploy/dev.md): permulaan pantas nod tunggal Docker, pengesahan pemeliharaan data, pengurusan berbilang organisasi, dan orkestrasi Compose.
 - [Kluster Dalam Talian](./deploy/cluster.md): pakej pemasangan binari Linux dan penggunaan systemd, ketersediaan tinggi tiga nod, serta kluster pengasingan storan dan pengiraan.
 - [Pemulaan dan Pengurusan Kredensial](./deploy/init.md): kata laluan nod tunggal, pemulaan semua enjin (PostgreSQL dan S3), serta pemulihan pentadbir root.
-- [Pembahagian Tugas Satah Kawalan dan Token](./deploy/control.md): pembahagian tugas antara antara muka pangkalan data dan HTTP, serta model token bersepadu.
+- [Pembahagian tugas muka kawalan dan token](./deploy/control.md): pembahagian tugas antara pangkalan data dan antara muka HTTP, kebenaran peranan asli serta model token bersepadu.
 - [Pengaktifan dan Kebenaran PostgreSQL](./pg/provision.md): pengurusan berbilang organisasi dan pangkalan data, pemberian kebenaran peranan, serta sambungan terbina dalam.
+- [Pengaktifan dan kebenaran Valkey](./valkey/provision.md), termasuk [sambungan dan baca-tulis](./valkey/usage.md), [menjalankan skrip Lua](./valkey/lua.md), [replika baca-sahaja](./valkey/replica.md) dan [semakan penggunaan](./valkey/metering.md).
 - [Pengaktifan dan Penggunaan Storan Objek](./storage/provision.md): kolam storan, kunci akses, penyertaan klien, dan pengembangan dalam talian.
 - [Pengaktifan dan Penggunaan Masa Jalan Fungsi](./fn/provision.md): penerbitan fungsi, panggilan pencetus, dan pengikatan dalam proses.
 - [Rujukan Fail Konfigurasi](./deploy/config.md): penjelasan lengkap fail `node.nt` dan fail `.nt` bagi setiap peranan pilihan, serta pemboleh ubah persekitaran.

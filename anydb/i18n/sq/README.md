@@ -62,6 +62,7 @@ Të dhënat dhe metadatat ngarkohen sipas nevojës dhe hiqen automatikisht kur j
 Një imazh i vetëm mbart të gjitha aftësitë e nevojshme për backend-in e një siti të plotë dhe mund të aktivizohen sipas nevojës:
 
 - Bază e dhënash relacionale e shpërndarë (e përputhshme me PostgreSQL, me kërkim vektorial dhe të plotë të integruar)
+- Leximi dhe shkrimi i çelës-vlerave në Valkey, skriptet Lua dhe kopjet vetëm-lexuese (aktivizohen sipas nevojës)
 - Ruajtje objekteve e përputhshme me S3
 - Mjedisi ekzekutues i funksioneve pa server
 - Detyra të shpërndara me kohëzmatim
@@ -179,8 +180,9 @@ Për më shumë informacione mbi zhvillimin lokal, kontrollin e shëndetit dhe o
 - [Mjedisi i zhvillimit](./deploy/dev.md): nisje e shpejtë me një nod në Docker, verifikim i persistimit, menaxhim me shumë organizata dhe orkestrim me Compose.
 - [Klasteri prodhimi](./deploy/cluster.md): paketë instalimi binare për Linux dhe depërtim me systemd, dispozitivitet i lartë me tre nod-e dhe klaster me ndarje llogaritje-ruajtje.
 - [Inicializimi dhe menaxhimi i kredencialeve](./deploy/init.md): fjalëkalim për një makinë të vetme, inicializim i plotë i motorëve (PostgreSQL dhe çelësat S3) dhe rikuperim i administratorit rrënjë.
-- [Përgjegjësitë e planit të kontrollit dhe tokenët](./deploy/control.md): ndarja e përgjegjësive ndërmjet bazës së të dhënave dhe ndërfaqes HTTP, si dhe modeli i unifikuar i tokenëve.
+- [Ndarja e përgjegjësive në sipën e kontrollit dhe tokenet](./deploy/control.md): ndarja e përgjegjësive mes bazës së të dhënave dhe ndërfaqes HTTP, autorizimi i roleve natyrore dhe modeli i unifikuar i tokenëve.
 - [Aktivizimi dhe lejet e PostgreSQL](./pg/provision.md): menaxhim me shumë organizata dhe baza të dhënash, autorizim role dhe zgjerime të integruara.
+- [Aktivizimi dhe autorizimi i Valkey](./valkey/provision.md), duke përfshirë [lidhjen dhe leximin/shkrimin](./valkey/usage.md), [ekzekutimin e skriptëve Lua](./valkey/lua.md), [kopjet vetëm-lexuese](./valkey/replica.md) dhe [pyetjet e përdorimit](./valkey/metering.md).
 - [Aktivizimi dhe depërtimi i ruajtjes së objekteve](./storage/provision.md): grupe ruajtjeje, çelësa aksesit, lidhja e klientëve dhe zgjerim në kohë reale.
 - [Aktivizimi dhe depërtimi i mjedisit të ekzekutimit të funksioneve](./fn/provision.md): publikim funksionesh, thirrje nga trigger-at dhe lidhje brenda procesit.
 - [Referencë e skedarëve të konfigurimit](./deploy/config.md): përshkrim i plotë i skedarit `node.nt`, skedarëve `.nt` të roleve të zgjedhura dhe ndryshoreve të mjedisit.

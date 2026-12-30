@@ -62,6 +62,7 @@ Podatki in metapodatki se nalagajo po potrebi, neaktivni pa se samodejno odstran
 Ena sama slika združuje vse zmogljivosti, ki jih potrebuje zaledni del celotnega spletnega mesta, in jih je mogoče omogočiti po potrebi:
 
 - Porazdeljena relacijska baza podatkov (združljiva s PostgreSQLjem, z vgrajenim vektorskim in polnim besedilnim iskanjem)
+- Valkey: branje in zapisovanje ključev in vrednosti, skripti Lua ter samočitne replike (omogočeno po potrebi)
 - Objektovna shramba, združljiva s S3
 - Brezstrežniško izvajalno okolje za funkcije
 - Porazdeljene časovno načrtovane naloge
@@ -179,8 +180,9 @@ Več o lokalnem razvoju, preverjanju zdravja in orkestraciji s Compose najdete v
 - [Razvojno okolje](./deploy/dev.md): hitri zagon enega vozlišča z Dockerjem, preverjanje trajnega shranjevanja, upravljanje več organizacij in orkestracija s Compose.
 - [Produkcijski klaster](./deploy/cluster.md): namestitveni paketi v obliki binarnih datotek za Linux in namestitev s systemd, visoka razpoložljivost na treh vozliščih ter klaster z ločenim shranjevanjem in izračuni.
 - [Inicializacija in upravljanje poverilnic](./deploy/init.md): geslo za eno vozlišče, inicializacija vseh mehanizmov (PostgreSQL in S3 ključi) ter obnovitev skrbniškega računa.
-- [Razdelitev nalog nadzorne ravni in žetoni](./deploy/control.md): razdelitev nalog med zbirko podatkov in vmesnik HTTP ter enoten model žetonov.
+- [Delitev nalog v nadzorni ploskvi in žetoni](./deploy/control.md): delitev nalog med podatkovno zbirko in vmesnikom HTTP, avtorizacija izvornih vlog ter enoten model žetonov.
 - [Vzpostavitev in dovoljenja PostgreSQL](./pg/provision.md): upravljanje več organizacij in več baz podatkov, dodeljevanje vlog ter vgrajene razširitve.
+- [Vzpostavitev in avtorizacija Valkeyja](./valkey/provision.md), vključno s [povezovanjem ter branjem in zapisovanjem](./valkey/usage.md), [izvajanjem skriptov Lua](./valkey/lua.md), [samočitnimi replikami](./valkey/replica.md) in [povpraševanjem o porabi](./valkey/metering.md).
 - [Vzpostavitev in namestitev shrambe objektov](./storage/provision.md): skladiščne skupine, dostopni ključi, povezovanje odjemalcev in online povečevanje zmogljivosti.
 - [Vzpostavitev in namestitev časovnega izvajalca funkcij](./fn/provision.md): objavljanje funkcij, klici sprožilcev in notranje povezovanje procesa.
 - [Referenca konfiguracijskih datotek](./deploy/config.md): celovita pojasnila za datoteko `node.nt`, datoteke `.nt` posameznih izbirnih vlog in spremenljivke okolja.

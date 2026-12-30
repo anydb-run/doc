@@ -62,6 +62,7 @@ Dati e metadati vengono caricati on demand ed eliminati automaticamente quando i
 Un'unica immagine contiene tutte le capacità richieste per il back-end di un intero sito web, attivabili in base alle esigenze:
 
 - Database relazionale distribuito (compatibile con PostgreSQL, con ricerca vettoriale e full-text integrate)
+- Lettura e scrittura di chiavi-valori in Valkey, script Lua e repliche di sola lettura (abilitate su richiesta)
 - Storage di oggetti compatibile con S3
 - Runtime di funzioni serverless
 - Task schedulati distribuiti
@@ -179,8 +180,9 @@ Per lo sviluppo locale, i health check e l'orchestrazione con Compose, consulta 
 - [Ambiente di sviluppo](./deploy/dev.md): avvio rapido su singolo nodo con Docker, verifica della persistenza, gestione multi-organizzazione e orchestrazione con Compose.
 - [Cluster di produzione](./deploy/cluster.md): pacchetto di installazione binario per Linux e deployment con systemd, alta disponibilità su tre nodi e cluster con separazione tra storage e calcolo.
 - [Inizializzazione e gestione delle credenziali](./deploy/init.md): password per istanza singola, inizializzazione di tutti i motori (PostgreSQL e chiavi S3) e ripristino dell'amministratore root.
-- [Divisione dei compiti del control plane e token](./deploy/control.md): suddivisione dei compiti tra database e interfaccia HTTP, nonché modello unificato dei token.
+- [Ripartizione del piano di controllo e token](./deploy/control.md): ripartizione tra database e interfacce HTTP, autorizzazione nativa per ruoli e modello di token unificato.
 - [Provisioning e autorizzazioni di PostgreSQL](./pg/provision.md): gestione multi-organizzazione e multi-database, autorizzazione dei ruoli ed estensioni integrate.
+- [Attivazione e autorizzazione di Valkey](./valkey/provision.md), inclusi [connessione e lettura/scrittura](./valkey/usage.md), [esecuzione di script Lua](./valkey/lua.md), [repliche di sola lettura](./valkey/replica.md) e [consultazione dei consumi](./valkey/metering.md).
 - [Provisioning e deployment dell'archiviazione oggetti](./storage/provision.md): pool di storage, chiavi di accesso, connessione dei client ed espansione online.
 - [Provisioning e deployment del runtime per funzioni](./fn/provision.md): pubblicazione di funzioni, invocazione tramite trigger e binding intra-processo.
 - [Riferimento ai file di configurazione](./deploy/config.md): descrizione completa del file `node.nt`, dei file `.nt` per i vari ruoli opzionali e delle variabili d'ambiente.

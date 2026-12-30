@@ -62,6 +62,7 @@ Data dan metadata dimuat sesuai kebutuhan dan otomatis dievakuasi saat menganggu
 Satu image mengintegrasikan seluruh kemampuan backend website yang lengkap, aktifkan sesuai kebutuhan:
 
 - Database relasional terdistribusi (kompatibel dengan PostgreSQL, dilengkapi pencarian vektor dan full-text search bawaan)
+- Valkey baca-tulis kunci-nilai, skrip Lua, dan replika read-only (diaktifkan sesuai kebutuhan)
 - Penyimpanan objek kompatibel S3
 - Runtime fungsi serverless
 - Jadwal tugas terdistribusi
@@ -179,8 +180,9 @@ Untuk pengembangan lokal, health check, dan orkestrasi Compose, lihat [Lingkunga
 - [Lingkungan Pengembangan](./deploy/dev.md): startup cepat satu node dengan Docker, verifikasi persistensi, manajemen multi-organisasi, dan orkestrasi Compose.
 - [Klaster Produksi](./deploy/cluster.md): paket instalasi biner Linux dan penerapan systemd, ketersediaan tinggi tiga node, serta klaster dengan pemisahan penyimpanan dan komputasi.
 - [Inisialisasi dan Manajemen Kredensial](./deploy/init.md): kata sandi untuk satu mesin, inisialisasi semua mesin (kunci PostgreSQL dan S3), serta pemulihan administrator root.
-- [Pembagian Tugas dan Token Control Plane](./deploy/control.md): pembagian tugas antara antarmuka database dan HTTP, serta model token terpadu.
+- [Pembagian tugas control plane dan token](./deploy/control.md): Pembagian tugas antara basis data dan antarmuka HTTP, otorisasi peran bawaan, dan model token terpadu.
 - [Aktivasi dan Izin PostgreSQL](./pg/provision.md): manajemen multi-organisasi dan multi-database, otorisasi peran, serta ekstensi bawaan.
+- [Provisioning dan otorisasi Valkey](./valkey/provision.md), mencakup [koneksi dan baca-tulis](./valkey/usage.md), [eksekusi skrip Lua](./valkey/lua.md), [replika read-only](./valkey/replica.md), dan [kueri penggunaan](./valkey/metering.md).
 - [Aktivasi dan Penerapan Penyimpanan Objek](./storage/provision.md): pool penyimpanan, kunci akses, akses klien, dan penambahan kapasitas secara online.
 - [Aktivasi dan Penerapan Waktu Jalan Fungsi](./fn/provision.md): merilis fungsi, pemanggilan pemicu, dan pengikatan dalam proses.
 - [Referensi Konfigurasi](./deploy/config.md): penjelasan lengkap file `node.nt`, file `.nt` untuk setiap peran opsional, serta variabel lingkungan.

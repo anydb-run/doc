@@ -62,6 +62,7 @@ Data and metadata are loaded on demand and automatically evicted when idle: even
 A single image delivers the complete backend a website needs—enable only what you require:
 
 - Distributed relational database (PostgreSQL-compatible, with built-in vector and full-text search)
+- Valkey Key-Value Read/Write, Lua Scripts, and Read-Only Replicas (Enable On Demand)
 - S3-compatible object storage
 - Serverless function runtime
 - Distributed scheduled tasks
@@ -179,8 +180,9 @@ For local development, health checks, and Compose-based orchestration, see [Deve
 - [Development Environment](./deploy/dev.md): Quick single-node startup with Docker, persistence verification, multi-organization management, and Compose orchestration.
 - [Production Clusters](./deploy/cluster.md): Linux binary installation packages and systemd deployment, three-node high availability, and compute-storage-separated clusters.
 - [Initialization and Credential Management](./deploy/init.md): Single-node passwords, full engine initialization (PostgreSQL and S3 keys), and root administrator recovery.
-- [Control Plane Responsibilities and Tokens](./deploy/control.md): Division of responsibilities between the database and HTTP interfaces, and a unified token model.
+- [Control Plane Division of Labor and Tokens](./deploy/control.md): Division of responsibilities between the database and HTTP APIs, native role-based authorization, and a unified token model.
 - [PostgreSQL Provisioning and Permissions](./pg/provision.md): Multi-organization and multi-database management, role-based authorization, and built-in extensions.
+- [Valkey Provisioning and Authorization](./valkey/provision.md), including [Connection and Read/Write](./valkey/usage.md), [Execute Lua Scripts](./valkey/lua.md), [Read-Only Replicas](./valkey/replica.md), and [Usage Query](./valkey/metering.md).
 - [Object Storage Provisioning and Deployment](./storage/provision.md): Storage pools, access keys, client access, and online scaling.
 - [Function Runtime Provisioning and Deployment](./fn/provision.md): Publishing functions, trigger invocations, and in-process binding.
 - [Configuration File Reference](./deploy/config.md): Complete descriptions of `node.nt` and optional role-specific `.nt` files, as well as environment variables.

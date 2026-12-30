@@ -62,6 +62,7 @@ Data i metadata se načítají podle potřeby a při nečinnosti se automaticky 
 Jedna obrazová kopie sjednoceně poskytuje všechny kapacity potřebné pro backend celého webu a stačí je aktivovat podle potřeby:
 
 - Distribuovaná relační databáze (kompatibilní s PostgreSQL, s vestavěnou podporou vektorů a fulltextového vyhledávání)
+- Valkey – klíč–hodnotové čtení a zápis, Lua skripty a čítací replikace (zapnutí na požádání)
 - Úložiště objektů kompatibilní se S3
 - Bezserverový runtime funkcí
 - Distribuované plánované úlohy
@@ -179,8 +180,9 @@ Další informace o místním vývoji, kontrolách stavu a orchestraci pomocí C
 - [Vývojové prostředí](./deploy/dev.md): rychlé spuštění jednoho uzlu pomocí Dockeru, ověření trvalého úložiště, správa více organizací a orchestrace pomocí Compose.
 - [Produkční klaster](./deploy/cluster.md): instalační balíčky v podobě binárních souborů pro Linux a nasazení pomocí systemd, tříuzlová vysoká dostupnost a klaster s oddělenými výpočetními a úložnými prostředky.
 - [Inicializace a správa přihlašovacích údajů](./deploy/init.md): heslo pro jeden uzel, inicializace všech enginů (PostgreSQL a klíče S3) a obnovení přístupů administrátora root.
-- [Rozdělení rolí řídicí roviny a tokeny](./deploy/control.md): rozdělení odpovědností mezi databází a rozhraním HTTP a jednotný model tokenů.
+- [Rozdělení kontrolní roviny a tokeny](./deploy/control.md): rozdělení mezi databázi a HTTP rozhraní, nativní autorizace rolí a jednotný model tokenů.
 - [Zprovoznění a oprávnění PostgreSQL](./pg/provision.md): správa více organizací a databází, udělování rolí a vestavěná rozšíření.
+- [Zprovoznění a autorizace Valkey](./valkey/provision.md), včetně [spojení a čtení/zápisu](./valkey/usage.md), [spuštění Lua skriptů](./valkey/lua.md), [čítací replikace](./valkey/replica.md) a [dotazování na spotřebu](./valkey/metering.md).
 - [Zprovoznění a nasazení objektového úložiště](./storage/provision.md): úložné pooly, přístupové klíče, připojení klientů a online rozšiřování.
 - [Zprovoznění a nasazení prostředí pro spouštění funkcí](./fn/provision.md): zveřejňování funkcí, volání spouštěčů a vazba v rámci procesu.
 - [Reference konfiguračních souborů](./deploy/config.md): kompletní popis souboru `node.nt`, souborů `.nt` pro jednotlivé volitelné role a environmentálních proměnných.

@@ -62,6 +62,7 @@ Data og metadata lastes ved behov og fjernes automatisk når de ikke brukes: Sel
 Én enkelt avbildning rommer samlet alt backenden til et komplett nettsted trenger, og alt kan aktiveres ved behov:
 
 - Distribuert relasjonsdatabase (kompatibel med PostgreSQL, med innebygd vektor- og fulltekstsøk)
+- Valkey – lesing og skriving av nøkkel-verdipar, Lua-skript og bare-les-replikaer (aktiveres ved behov)
 - S3-kompatibel objektlagring
 - Serverløs funksjonskjøremiljø
 - Distribuerte tidsstyrte oppgaver
@@ -179,8 +180,9 @@ Se [utviklingsmiljøet](./deploy/dev.md) for mer om lokal utvikling, helsetjekke
 - [Utviklingsmiljø](./deploy/dev.md): Rask oppstart med én Docker-node, verifisering av persistens, styring av flere organisasjoner og Compose-orkestrering.
 - [Produksjonskluster](./deploy/cluster.md): Linux-binære installasjonspakker og systemd-utplassering, høy tilgjengelighet med tre noder og kluster med atskilt lagring og beregning.
 - [Initialisering og håndtering av legitimasjon](./deploy/init.md): Passord for enkeltmaskin, initialisering av alle motorer (PostgreSQL og S3-nøkler) og gjenoppretting av rotadministrator.
-- [Ansvarsfordeling for kontrollplanet og tokener](./deploy/control.md): Ansvarsfordeling mellom databasen og HTTP-grensesnittet samt en enhetlig tokenmodell.
+- [Ansvarsfordeling og tokener i kontrollflaten](./deploy/control.md): Ansvarsfordeling mellom database og HTTP-grensesnitt, innebygd rolleautorisering og en enhetlig tokenmodell.
 - [Aktivering og rettigheter for PostgreSQL](./pg/provision.md): Styring av flere organisasjoner og databaser, rolleautorisering og innebygde utvidelser.
+- [Aktivering og autorisering av Valkey](./valkey/provision.md), inkludert [tilkobling og lesing/skriving](./valkey/usage.md), [kjøring av Lua-skript](./valkey/lua.md), [bare-les-replikaer](./valkey/replica.md) og [forespørsler om forbruk](./valkey/metering.md).
 - [Aktivering og utplassering av objektlagring](./storage/provision.md): Lagringsbassenger, tilgangsnøkler, klienttilkobling og utvidelse under drift.
 - [Aktivering og utplassering av funksjonskjøretid](./fn/provision.md): Publisering av funksjoner, anrop av triggere og binding inne i prosessen.
 - [Referanse for konfigurasjonsfiler](./deploy/config.md): Fullstendig beskrivelse av `node.nt` og de valgfrie `.nt`-filene for hver rolle samt miljøvariabler.

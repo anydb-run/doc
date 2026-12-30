@@ -15,7 +15,7 @@ Super la tavolo de objekta konservado, konstruas distribuitan relatan datumaron,
   Ni reskribis per Rust la jenajn ofte uzatajn kromprogramojn de PostgreSQL kaj rekte enkonstruis ilin en la motoron; eksteraj dinamaj bibliotekoj ne bezonas instali – simple plenumu `CREATE EXTENSION` por aktivigi ilin:
 
   - [pgvector](https://github.com/pgvector/pgvector): vektora konservado kaj simileca serĉado, uzata por la memoro de inteligentaj agentoj kaj semantika serĉado.
-  - [pg_cron](https://github.com/citusdata/pg_cron): en-datumaraj tempigitaj taskoj, kiuj per la norma Cron-sintakso regulare plenumas SQL.
+  - [pg_cron](https://github.com/citusdata/pg_cron): en `cron`-reĝimo kongruas kun la enkonstruitaj tempigataj taskoj de la datumbazo, periodale plenumante SQL laŭ norma Cron-sintakso.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): neklara teksta kongruo kaj simileca serĉado bazitaj sur trigramoj.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): oftaj kriptaj funkcioj kiaj haŝado, ĉifrado kaj pasvorta resumo.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): generas tutmondajn unikajn identigilojn UUID en pluraj normaj formatoj.
@@ -136,27 +136,18 @@ Kreado de datumbazo aŭ tabulo ne kreas fizikajn dosierojn nek asignas sendepend
 
 Metadatumoj kaj datumblokoj estas ŝarĝataj laŭbezone dum funkciado kaj aŭtomate forigitaj kiam ili senaktivas. Eĉ se en la klastero kuŝas milionoj da datumbazoj kaj tabuloj kreitaj de agentoj kaj longe senaktivaj, la memorokosto sen petoj estas preskaŭ nula; kiam peto alvenas, la sistemo tuj respondas, kaj dum eksplodo de negoca ŝarĝo la sama suba fragmenta mekanismo aŭtomate horizontale vastiĝas.
 
-## Longtempaj planoj
+## Kiel PostgreSQL kaj Valkey kundividas subajn kapablojn
 
-Poste oni vastigos la saman suban bazon por subteni ankaŭ la protokolojn de Valkey, MariaDB kaj Oracle.
+PostgreSQL kaj Valkey uzas malsamajn klientajn protokolojn, sed kunhavas la mekanismon por lokatanta katalogo, transakcia konservado kaj konsuma resumo. La datumoj de ambaŭ estas izolitaj laŭ ŝlosilprefiksoj; aplikoj ne bezonas deploji apartan Valkey-instancion por ĉiu lokatanto.
 
-Ĉi tio ne estas simple enmeti plurajn datumbazojn en la saman procezon, sed rezulto de la malkupla arkitekturo de la suba tavolo:
+Administrantoj aktivigas rimedojn en PostgreSQL per `anydb.valkey_enable()` kaj demandas permesojn kaj kopiecan agordon tra legebla sistema tabelo. Aplikoj legas kaj skribas ŝlosilo-valorojn per la Valkey-haveno; komandoj en skriptoj reuzas la saman transakcion.
 
-- Malkuplo inter protokolo kaj konservada plenumo:
-
-  La objekta konservotavolo, la ŝlosil-valora sistemo por distribuataj transakcioj, indeksoj, plena-teksta serĉado, kaj la ĝeneralaj planilo kaj plenumilo de SQL-demandoj estas ĉiuj malkuplitaj de la specifaj datumbazaj protokoloj.
-
-  Por aldoni novan datumbazan protokolon, necesas nur realigi la respondan retan protokolon kaj adapti la sintaksan dialekton; oni povas rekte reuzi la jam kontrolitan konservadan kaj plenan kernon.
-
-- Unuigita plur-luanta izoleco kaj ŝlosilspaco:
-
-  La retaj aŭskultiloj, organizaĵa izoleco, permeskontrolado kaj realtempa mezurado de uzado estis abstraktitaj laŭ la motorotipo jam ekde la komenca projektado; diversaj protokoloj konservas datumojn sub sendependaj ŝlosilspacaj prefiksoj kaj ne malhelpas unu la alian.
-
-  Kiam diversaj datumbazaj protokoloj estos aktivigitaj estonte, oni ankoraŭ bezonos nur unu konservan klasteron kaj unu operacian sistemon, sen neceso aparte deploji kaj sekurkopii ĉiun datumbazon.
+La protokoloj por MariaDB kaj Oracle ankoraŭ estas planataj.
 
 ## Sekva paŝo
 
 - [Tempo de funkciado de funkcioj kaj etendaj servoj](./runtime.md): eksciu pri senserveraj funkcioj en la sama procezo, tempigataj taskoj kaj infrastrukturo por retejaj backendoj.
 - [Aktivigo de PostgreSQL kaj permesoj](../pg/provision.md): kreu organizaĵojn, datumbazojn kaj rolojn, kaj aktivigu enkonstruitajn etendojn.
 - [Konekto kaj ĉiutaga uzado](../pg/usage.md): uzu `psql`, lingvajn stirilojn, vektoran serĉadon, tempigatajn taskojn kaj fakturajn demandojn.
+- [Aktivigo kaj rajtigo de Valkey](../valkey/provision.md)
 - [Reta klastero](../deploy/cluster.md): deploju tri-nodan altdisponan klasteron aŭ klasteron kun apartigita komputado kaj konservado.

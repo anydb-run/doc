@@ -15,7 +15,7 @@ On top of the object storage layer, a distributed relational database is built t
   We rewrote the following commonly used PostgreSQL extensions in Rust and embedded them directly into the engine. No external shared libraries are required; simply run `CREATE EXTENSION` to enable:
 
   - [pgvector](https://github.com/pgvector/pgvector): Vector storage and similarity search for agent memory and semantic search.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Built-in database scheduling; execute SQL periodically using standard Cron syntax.
+  - [pg_cron](https://github.com/citusdata/pg_cron): Provides compatibility with built-in database scheduled tasks in `cron` mode, executing SQL periodically with standard Cron syntax.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Trigram-based text fuzzy matching and similarity search.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Common cryptographic functions including hashing, encryption, and message digests.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Generate globally unique identifiers (UUIDs) in multiple standard formats.
@@ -136,27 +136,18 @@ Creating a database or table does not generate physical files, nor does it alloc
 
 Runtime metadata and data blocks are loaded on demand and automatically evicted when idle. Even if millions of databases and tables created by agents remain dormant for long periods, memory consumption is nearly zero when there are no requests. When requests arrive, they are served immediately, and the same underlying sharding mechanism automatically scales horizontally during traffic spikes.
 
-## Future plans
+## How PostgreSQL and Valkey Share Underlying Capabilities
 
-Subsequent development will extend the same foundation to support Valkey, MariaDB, and Oracle protocols.
+PostgreSQL and Valkey use different client protocols while sharing the tenant directory, transaction storage, and usage aggregation mechanisms. Their data is isolated by key prefix, so applications do not need to deploy a separate Valkey instance for each tenant.
 
-This is not simply a matter of packing multiple databases into a single process; it stems from the decoupled design at the core:
+Administrators call `anydb.valkey_enable()` in PostgreSQL to provision resources, and query permissions and replication configuration through read-only system tables. Applications read and write key-value pairs through the Valkey port, and commands in scripts reuse the same transaction.
 
-- Decoupling of protocols and storage execution:
-
-  Object storage, distributed transaction key-value services, indexes, full-text search, and the generic SQL query planner and executor are all decoupled from the specific database wire protocols.
-
-  To add a new database protocol, you only need to implement the corresponding network protocol and syntax dialect, then directly reuse the proven storage and execution core.
-
-- Unified multi-tenancy and key-space isolation:
-
-  Network listening, organization isolation, permission validation, and real-time usage metering were abstracted by engine type from the outset. Different protocols store data under separate key-space prefixes and do not interfere with one another.
-
-  When multiple database protocols are supported in the future, you will still need to maintain only a single storage cluster and operations system, without having to deploy and back up a separate instance for each database type.
+The MariaDB and Oracle protocols are still in planning.
 
 ## Next steps
 
 - [Function runtime and extension services](./runtime.md): Learn about in-process serverless functions, scheduled tasks, and web backend infrastructure.
 - [PostgreSQL provisioning and permissions](../pg/provision.md): Create organizations, databases, roles, and enable built-in extensions.
 - [Connecting and daily use](../pg/usage.md): Use `psql`, language drivers, vector search, scheduled tasks, and billing queries.
+- [Valkey Provisioning and Authorization](../valkey/provision.md)
 - [Online clusters](../deploy/cluster.md): Deploy a three-node high-availability cluster or a compute-storage separation cluster.

@@ -15,7 +15,7 @@ Sobre la capa d'emmagatzematge d'objectes, es construeix una base de dades relac
   Hem reescrit en Rust els següents complements habituals de PostgreSQL i els hem integrat directament al motor, de manera que no cal instal·lar cap biblioteca dinàmica externa; n'hi ha prou d'executar `CREATE EXTENSION` per activar-los:
 
   - [pgvector](https://github.com/pgvector/pgvector): emmagatzematge de vectors i cerca de similitud, destinat a la memòria dels agents intel·ligents i a la cerca semàntica.
-  - [pg_cron](https://github.com/citusdata/pg_cron): tasques programades integrades a la base de dades que executen SQL periòdicament mitjançant la sintaxi estàndard de Cron.
+  - [pg_cron](https://github.com/citusdata/pg_cron): compatible amb les tasques programades integrades a la base de dades en mode `cron`, i executa SQL periòdicament mitjançant la sintaxi estàndard de Cron.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): coincidència difusa de text i cerca de similitud basades en trigrames.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): funcions habituals de xifrat i desxifrat, com ara hash, xifrat i resums criptogràfics.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): genera UUID únics a escala mundial en diversos formats estàndard.
@@ -136,27 +136,18 @@ Crear una base de dades o una taula no crea fitxers físics ni assigna processos
 
 Les metadades i els blocs de dades es carreguen segons calgui durant l'execució i s'eliminen automàticament quan queden inactius. Encara que al clúster hi hagi milions de bases de dades i taules creades per agents intel·ligents que romanen inactives durant molt de temps, el consum de memòria és gairebé nul quan no hi ha peticions, i quan n'hi ha responen a l'instant; si el negoci esclata, el mateix mecanisme de particions inferior escala horitzontalment de manera automàtica.
 
-## Planificació a llarg termini
+## Com comparteixen PostgreSQL i Valkey les capacitats subjacents
 
-Més endavant s'ampliarà el suport dels protocols de Valkey, MariaDB i Oracle sobre la mateixa base.
+PostgreSQL i Valkey utilitzen protocols de client diferents, però comparteixen el directori de l'inqüilí, l'emmagatzematge de transaccions i el mecanisme de resum del consum. Les dades de tots dos queden aïllades segons el prefix de les claus, de manera que les aplicacions no necessiten desplegar una instància de Valkey per a cada inqüilí.
 
-Això no consisteix simplement a ficar diverses bases de dades dins d'un mateix procés, sinó que prové del disseny desacoblat de la capa inferior:
+Els administradors activen els recursos a PostgreSQL mitjançant `anydb.valkey_enable()` i consulten els permisos i la configuració de replicació a través de les taules del sistema de només lectura. Les aplicacions llegeixen i escriuen claus i valors mitjançant el port de Valkey, i els comandaments dels scripts reutilitzen la mateixa transacció.
 
-- Desacoblament entre els protocols i l'execució de l'emmagatzematge:
-
-  L'emmagatzematge d'objectes, el clau-valor de transaccions distribuïdes, els índexs, la cerca de text complet i el planificador i executor genèrics de consultes SQL estan tots desacoblats dels protocols de fila concrets de cada base de dades.
-
-  Per incorporar un nou protocol de base de dades, només cal implementar l'adaptació del protocol de xarxa i del dialecte sintàctic corresponents i reutilitzar directament el nucli d'emmagatzematge i execució ja validat.
-
-- Aïllament unificat de multinquilins i d'espai de claus:
-
-  L'escolta de xarxa, l'aïllament d'organitzacions, la validació de permisos i el mesurament d'ús en temps real s'han abstret des del disseny inicial segons el tipus de motor; els diferents protocols desen les dades amb prefixos d'espai de claus independents i no es molesten entre si.
-
-  Quan en el futur s'activin diversos protocols de base de dades, encara caldrà mantenir només un mateix clúster d'emmagatzematge i un mateix sistema d'explotació, sense caldre desplegar i fer còpies de seguretat per separat de cada base de dades.
+Els protocols de MariaDB i Oracle encara estan en fase de planificació.
 
 ## Passos següents
 
 - [Entorn d'execució de funcions i serveis d'extensió](./runtime.md): descobriu les funcions sense servidor dins del mateix procés, les tasques programades i la infraestructura de backend web.
 - [Habilitació i permisos de PostgreSQL](../pg/provision.md): creeu organitzacions, bases de dades i rols, i activeu les extensions integrades.
 - [Connexió i ús diari](../pg/usage.md): feu servir `psql`, controladors de llenguatge, cerca vectorial, tasques programades i consultes de facturació.
+- [Activació i autorització de Valkey](../valkey/provision.md)
 - [Clúster en producció](../deploy/cluster.md): desplegueu un clúster d'alta disponibilitat de tres nodes o un clúster amb separació de càlcul i emmagatzematge.

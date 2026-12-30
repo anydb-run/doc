@@ -62,6 +62,7 @@ Podaci i metapodaci se učitavaju po potrebi i automatski izbacuju u neaktivnom 
 Jedna slika (image) sadrži sve kapacitete potrebne za kompletan backend veb sajt – aktiviraju se po potrebi:
 
 - Distribuirana relacionalna baza podataka (kompatibilna sa PostgreSQL, ugrađena vektorska i punotekstualna pretraga)
+- Valkey – читање и записивање кључ-вредности, Lua скрипте и реплика само за читање (омогућавање по потреби)
 - Objektno skladište kompatibilno sa S3
 - Serverless okruženje za izvršavanje funkcija
 - Distribuirani planirani zadaci
@@ -179,8 +180,9 @@ Za lokalni razvoj, proveru zdravlja i Compose orkestraciju pogledajte [dev okru�
 - [Развојно окружење](./deploy/dev.md): брзо покретање на једном чвору помоћу Docker-а, провера перзистенције, управљање више организација и оркестрација помоћу Compose-а.
 - [Кластер у производном окружењу](./deploy/cluster.md): инсталациони пакет у Linux бинарном формату и деплојмент помоћу systemd-а, висока расположивост на три чвора и кластер са одвојеним складиштењем и рачунањем.
 - [Иницијализација и управљање поверљивим подацима](./deploy/init.md): лозинка за један чвор, иницијализација свих механизама (PostgreSQL и S3 кључеви) и опоравак администратора са коренским правима.
-- [Подела улога и токени контролне површине](./deploy/control.md): подела улога између базе података и HTTP интерфејса, као и јединствени модел токена.
+- [Дељење улога на контролној површини и токени](./deploy/control.md): дељење задатака између базе података и HTTP интерфејса, изворна ауторизација улога и јединствени модел токена.
 - [Активација PostgreSQL-а и доделу права](./pg/provision.md): управљање више организација и више база података, доделу права улогама и уграђена проширења.
+- [Покретање и ауторизација Valkey-а](./valkey/provision.md), укључујући [повезивање и читање/записивање](./valkey/usage.md), [извршавање Lua скрипти](./valkey/lua.md), [реплике само за читање](./valkey/replica.md) и [упит за потрошњу](./valkey/metering.md).
 - [Активација и деплојмент објектне складишне меморије](./storage/provision.md): пулови за складиштење, приступни кључеви, приступ клијената и проширење уживо.
 - [Активација и деплојмент радног окружења за функције](./fn/provision.md): објављивање функција, позиви тригера и везивање унутар процеса.
 - [Референца конфигурационих датотека](./deploy/config.md): потпуна упутства за датотеку `node.nt` и датотеке `.nt` за сваку од могућих улога, као и за променљиве окружења.

@@ -15,7 +15,7 @@ Nằm trên lớp lưu trữ đối tượng, xây dựng cơ sở dữ liệu q
   Chúng tôi đã viết lại các plugin PostgreSQL thường dùng sau đây bằng Rust và tích hợp trực tiếp vào engine, không cần cài đặt thư viện động bên ngoài, chỉ cần thực hiện `CREATE EXTENSION` là có thể kích hoạt:
 
   - [pgvector](https://github.com/pgvector/pgvector): Lưu trữ vector và truy xuất tương tự, dùng cho trí nhớ agent và tìm kiếm ngữ nghĩa.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Tác vụ định kỳ tích hợp sẵn trong cơ sở dữ liệu, dùng cú pháp Cron tiêu chuẩn để thực thi SQL định kỳ.
+  - [pg_cron](https://github.com/citusdata/pg_cron): tương thích với tác vụ định kỳ tích hợp sẵn của cơ sở dữ liệu ở chế độ `cron`, thực thi SQL định kỳ bằng cú pháp Cron tiêu chuẩn.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): So khớp văn bản mờ và truy xuất tương tự dựa trên bộ ba ký tự.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Các hàm mã hóa và giải mã thường dùng như băm, mã hóa và tóm tắt mật khẩu.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Tạo UUID định danh duy nhất toàn cục theo nhiều định dạng tiêu chuẩn.
@@ -136,27 +136,18 @@ Tạo cơ sở dữ liệu và bảng không tạo tệp vật lý, không cấp
 
 Siêu dữ liệu và khối dữ liệu trong thời gian chạy được tải theo nhu cầu, tự động loại bỏ khi rảnh. Dù trong cụm có hàng triệu cơ sở dữ liệu và bảng do các tác tử tạo ra rồi ngủ yên lâu ngày, khi không có yêu cầu chi phí bộ nhớ gần như bằng không, khi có yêu cầu phản hồi ngay, khi khối lượng nghiệp vụ tăng vọt cơ chế phân mảnh tầng dưới tự động mở rộng ngang.
 
-## Kế hoạch dài hạn
+## PostgreSQL và Valkey chia sẻ năng lực nền tảng như thế nào
 
-Tiếp theo sẽ mở rộng hỗ trợ giao thức Valkey, MariaDB và Oracle trên cùng một nền tảng.
+PostgreSQL và Valkey sử dụng các giao thức máy khách khác nhau, nhưng dùng chung thư mục tenant, cơ chế lưu trữ giao dịch và tổng hợp mức sử dụng. Dữ liệu của cả hai được phân tách theo tiền tố khóa, ứng dụng không cần triển khai riêng một thực thể Valkey cho mỗi tenant.
 
-Điều này không đơn thuần là nhồi nhiều cơ sở dữ liệu vào cùng một tiến trình, mà bắt nguồn từ thiết kế tách rời ở tầng dưới:
+Quản trị viên gọi `anydb.valkey_enable()` trong PostgreSQL để kích hoạt tài nguyên, đồng thời truy vấn quyền truy cập và cấu hình sao chép thông qua bảng hệ thống chỉ đọc. Ứng dụng đọc/ghi các cặp khóa-giá trị qua cổng Valkey, các lệnh trong tập lệnh tái sử dụng cùng một giao dịch.
 
-- Giao thức và thực thi lưu trữ tách rời:
-
-  Lưu trữ đối tượng, khóa-giá trị giao dịch phân tán, chỉ mục, tìm kiếm toàn văn cũng như kế hoạch và bộ thực thi truy vấn SQL chung đều được tách rời khỏi giao thức mạng của từng cơ sở dữ liệu cụ thể.
-
-  Để tích hợp giao thức cơ sở dữ liệu mới, chỉ cần triển khai bộ thích ứng giao thức mạng và phương ngữ cú pháp tương ứng, sau đó tái sử dụng trực tiếp nhân lưu trữ và thực thi đã được kiểm chứng.
-
-- Cô lập đa người dùng và không gian khóa thống nhất:
-
-  Lắng nghe mạng, cô lập tổ chức, xác minh quyền và đo mức sử dụng theo thời gian thực ngay từ đầu đã được trừu tượng hóa theo loại công cụ, các giao thức khác nhau lưu dữ liệu theo tiền tố không gian khóa độc lập, không ảnh hưởng lẫn nhau.
-
-  Khi triển khai nhiều giao thức cơ sở dữ liệu trong tương lai, vẫn chỉ cần duy trì cùng một cụm lưu trữ và hệ thống vận hành, không cần triển khai và sao lưu riêng cho từng loại cơ sở dữ liệu.
+Giao thức của MariaDB và Oracle vẫn đang trong giai đoạn lên kế hoạch.
 
 ## Bước tiếp theo
 
 - [Thời gian chạy hàm và dịch vụ mở rộng](./runtime.md): tìm hiểu về hàm không máy chủ trong cùng tiến trình, tác vụ định kỳ và cơ sở hạ tầng phía sau cho trang web.
 - [Kích hoạt PostgreSQL và quyền](../pg/provision.md): tạo tổ chức, cơ sở dữ liệu, vai trò và kích hoạt tiện ích mở rộng tích hợp sẵn.
 - [Kết nối và sử dụng hàng ngày](../pg/usage.md): sử dụng `psql`, trình điều khiển ngôn ngữ, tìm kiếm véc-tơ, tác vụ định kỳ và tra cứu hóa đơn.
+- [Kích hoạt và cấp quyền cho Valkey](../valkey/provision.md)
 - [Cụm trực tuyến](../deploy/cluster.md): triển khai cụm ba nút sẵn sàng cao hoặc cụm tách rời tính toán và lưu trữ.

@@ -15,7 +15,7 @@ Mbi shtresën e ruajtjes së objekteve, ndërtohet një bazë e të dhënave rel
   I kemi ripërsëritur me Rust pluginet e mëposhtëm të përdorur shpesh në PostgreSQL dhe i kemi integruar drejtpërdrejt në motor; nuk kërkon instalimin e librarisë dinamike të jashtme, mjafton të ekzekutohet `CREATE EXTENSION` për t'i aktivizuar:
 
   - [pgvector](https://github.com/pgvector/pgvector): Ruajtje vektoriiale dhe kërkim i ngjashmërisë, për memorien e agjentëve inteligjentë dhe kërkimin semantik.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Detyra të programuara të integruara në bazën e të dhënave, që ekzekutojnë SQL periodikisht me sintaksen standarde të Cron.
+  - [pg_cron](https://github.com/citusdata/pg_cron): i kompatible me detyrat e integruara të planifikuara të bazës së të dhënave në modalitetin `cron`, ekzekuton SQL në mënyrë periodike me sintaksën standarde të Cron-it.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Përputhje e paqartë e tekstit dhe kërkim i ngjashmërisë bazuar në trigramë.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Funksione të zakonshme kriptografike: hash, enkriptim dhe përmbledhje fjalëshkalimi.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Gjenerim i UUID-ve unike globalisht në disa formate standarde.
@@ -136,27 +136,18 @@ Ndërtimi i bazave dhe tabelave nuk krijon skedare fizike, nuk ndan proces të p
 
 Metadatat dhe bllokat e të dhënave në kohën ekzekutimi ngarkohen sipas nevojës dhe heqin vetisht kur janë pa veprimtari. Edhe nëse cluster-i mban dhjetëra mijëra baza e tabela të krijuara nga agjentë dhe të fshira gjatë kohe, kostoja e memorieje pa kërkesa është afërsisht zero; me kërkesa, përgjigja është menjëherë, dhe kur vëllimi i punës shpërthen, mekanizmi i njëjtë i shard-imit bazë zgjerohet automatikisht horizontalisht.
 
-## Planifikim afatgjatë
+## Si pjesëtojnë PostgreSQL dhe Valkey aftësitë në nivel të ulët
 
-Më vonë do të zgjerohet mbështetja e protokolleve Valkey, MariaDB dhe Oracle mbi të njëjtën bazë.
+PostgreSQL dhe Valkey përdorin protokolle klienti të ndryshme, por ndajnë direktorinë e qiradhënësve, ruajtjen e transaksioneve dhe mekanizmin e përmbledhjes së përdorimit. Të dhënat e të dyve izolohen sipas parashtesës së çelësit, prandaj aplikacionet nuk kanë nevojë të vendosin veçmas një instancë Valkey për çdo qiradhënës.
 
-Kjo nuk është thjesht futja e shumë bazave të të dhënave në të njëjtin proces, por rrjedh nga dizajni bazë i zinxhirë:
+Administratorët thërrasin `anydb.valkey_enable()` në PostgreSQL për të aktivizuar burimet dhe kontrollojnë lejet si dhe konfigurimin e kopjimit përmes tabelave të vetëm për lexim të sistemit. Aplikacionet lexojnë dhe shkrinë çiftet çelës-vlerë përmes portës së Valkey; komandat në skriptet ripërdorin të njëjtën transaksion.
 
-- Zinxhirimi i protokollit nga ruajtja dhe ekzekutimi:
-
-  Ruajtja objektore, çelës-vlera e transaksioneve të shpërndara, indekset, kërkimi i tekstit të plotë si edhe planifikuesi dhe ekzekutori e përgjithshëm i pyetjeve SQL, të gjitha janë të zinxhiruara nga protokollat konkrete të bazave të të dhënave.
-
-  Për të lidhur një protokol të ri baze të të dhënave, mjafton të zbatohet protokolli përkatës rrjeti dhe përshtatja e dialektit sinaksor, duke ripërdorur drejtpërdrejt bërthamën e provuar të ruajtjes dhe ekzekutimit.
-
-- Izolim i unifikuar shumëqirësi dhe hapësirash çelësesh:
-
-  Dëgjimi rrjet, izolimi i organizatave, validimi i lejeve dhe matja në kohë reale e përdorimit janë abstraktuar që nga fillimi sipas llojit të motorit; protokollat e ndryshme ruajnë të dhënat me prefikse të pavarura hapësirash çelësesh, pa ndikuar njëri-tjetri.
-
-  Kur të aktivizohen shumë protokolle baza të të dhënave në të ardhmen, do të duhet të mbahet vetëm cluster-i i njëjtë i ruajtjes dhe sistemi i operimit, pa nevojë për vendosje dhe siguri të veçme për çdo bazë të të dhënave.
+Protokollet për MariaDB dhe Oracle janë ende në planifikim.
 
 ## Hapi tjetër
 
 - [Kohë ekzekutimi i funksioneve dhe shërbime zgjerimi](./runtime.md): Zbuloni funksionet pa server në të njëjtin proces, detyrat e kohëzavarueshme dhe infrastrukturën pas-mbulese të faqeve të internetit.
 - [Aktivizimi i PostgreSQL dhe lejet](../pg/provision.md): Krijimi i organizatave, bazave të të dhënave, rollet dhe aktivizimi i zgjerimeve të brendshme.
 - [Lidhja dhe përdorimi i përditshëm](../pg/usage.md): Përdorimi i `psql`, drejtuesve gjuhësor, kërkimit vektorik, detyrave të kohëzvarueshme dhe pyetjeve për fatura.
+- [Aktivizimi dhe autorizimi i Valkey](../valkey/provision.md)
 - [Cluster në prodhim](../deploy/cluster.md): Vendosje e cluster me disponueshmëri të lartë me tre node ose me ndarje ruajtje/llogaritje.

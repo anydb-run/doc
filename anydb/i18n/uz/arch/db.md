@@ -15,7 +15,7 @@
   Қуйидаги кенг қўлланадиган PostgreSQL плагинларини Rust тилида қайта ёздик ва уларни двигателга бевосита ичкарига жойлаштирдик; ташқи динамик кутубхоналарни ўрнатиш шарт эмас, `CREATE EXTENSION` буюрмасини бажариш билан ишга тушириш мумкин:
 
   - [pgvector](https://github.com/pgvector/pgvector): векторларни сақлаш ва ўхшашлик бўйича қидирув; агент хотираси ва семантик қидирув учун ишлатилади.
-  - [pg_cron](https://github.com/citusdata/pg_cron): маълумотлар базасига ички жадвалланган вазифалар; стандарт Cron синтаксиси орқали SQL буюртмаларини мунтазам бажариш.
+  - [pg_cron](https://github.com/citusdata/pg_cron)：`cron` rejimi orqali ma'lumotlar bazasining ichki rejadagi vaqtli vazifalarni qo'llab-quvvatlaydi, standart Cron sintaksisida SQL so'rovlarni muntazam bajaradi.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): триграммаларга асосланган матнни хиралаштириб мослаштириш ва ўхшашлик бўйича қидирув.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): хешлаш, шифрлаш ва парол хулосалари каби кенг қўлланадиган шифрлаш ва шифрни очиш функциялари.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): турли стандарт форматларда глобал ўзига хос идентификаторларни (UUID) яратиш.
@@ -136,27 +136,18 @@ Ma’lumotlar ombori yoki jadval yaratishda jismoniy fayllar yaratilmaydi, alohi
 
 Ish vaqtidagi metama’lumotlar va ma’lumot bloklari ehtiyojga ko‘ra yuklanadi, bo‘sh qolganlari esa avtomatik ravishda keshdan chiqariladi. Klasterda millionlab agentlar yaratib, uzoq vaqt uyqu rejimida qolgan ma’lumotlar omborlari va jadvallar mavjud bo‘lsa ham, so‘rov bo‘lmaganda xotira xarajati deyarli nolga teng; so‘rov kelishi bilan ular darhol javob beradi, biznes hajmi keskin oshsa esa ayni quyi qatlamdagi fragment mexanizmi avtomatik ravishda gorizontal kengayadi.
 
-## Uzoq muddatli rejalashtirish
+## PostgreSQL va Valkey quyi darajadagi imkoniyatlarni qanday birgalikda ishlatadi
 
-Keyingi bosqichda ayni quyi platforma asosida Valkey, MariaDB va Oracle protokollarini qo‘llab-quvvatlash imkoniyati kengaytiriladi.
+PostgreSQL va Valkey turli mijoz protokollaridan foydalanadi, lekin umumiy ijarachi kataloqi, tranzaksiyalar saqlash va foydalanish ko'rsatkichlarini umumlashtirish mexanizmlaridan birga foydalanadi. Ikkalasining ma'lumotlari kalit prefikslari asosida ajratilgan, shuning uchun ilovaga har bir ijarachi uchun alohida Valkey instansini joylashtirish shart emas.
 
-Bu shunchaki bir nechta ma’lumotlar omborini bir jarayon ichiga joylashtirish emas, balki quyi qatlamdagi uzviy ajratilish dizaynidan kelib chiqadi:
+Ma'mur PostgreSQL ichida resurslarni yoqish uchun `anydb.valkey_enable()` funksiyasini chaqiradi, faqat o'qish uchun tizim jadvallari orqali ruxsatlar va nusxalash sozlamalarini ko'rish mumkin. Ilova Valkey porti orqali kalit-qimmat juftlarini o'qiydi va yozadi; skriptdagi buyruqlar bir xil tranzaksiyadan foydalanadi.
 
-- Protokol va saqlash–bajarilishining ajratilishi:
-
-  Obyekt saqlash, taqsimlangan tranzaksiyalar kalit–qimmat mexanizmi, indekslar, to‘liq matnli qidiruv hamda umumiy SQL so‘rov rejalari va bajaruvchi modullarning barchasi muayyan ma’lumotlar ombori liniya protokollaridan ajratilgan.
-
-  Yangi ma’lumotlar ombori protokolini ulash uchun faqat tegishli tarmoq protokolining va sintaksis dialektining moslashuvini amalga oshirish kifoya; ishlashi sinovdan o‘tkazilgan saqlash va bajaruv yadrosidan bevosita foydalanish mumkin.
-
-- Birlashtirilgan ko‘p ijarachilik va kalit makonining izolyatsiyasi:
-
-  Tarmoqni tinglash, tashkilotlarni izolyatsiya qilish, huquqlarni tekshirish va real vaqtda foydalanishni hisobga olish mexanizmlari dastlabki loyihalash bosqichidayoq mexanizm turlariga ko‘ra abstraksiya qilingan; turli protokollar ma’lumotlarni alohida kalit makoni prefikslari ostida saqlaydi va bir-biriga xalaqit bermaydi.
-
-  Kelajakda bir nechta ma’lumotlar ombori protokoli ishga tushirilganda ham har bir ombor uchun alohida joylashtirish va zaxiralashga hojat qolmaydi; faqat yagona saqlash klasteri va operativ-texnik xizmat tizimini saqlab borish kifoya bo‘ladi.
+MariaDB va Oracle protokollari hali rejalashtirilish bosqichida.
 
 ## Keyingi qadam
 
 - [Funksiyalar ish vaqti va kengaytmalar xizmatlari](./runtime.md): bir jarayon ichidagi serversiz funksiyalar, rejalashtirilgan vazifalar va veb-sayt orqa infratuzilmasi haqida bilib oling.
 - [PostgreSQLni ishga tushirish va huquqlar](../pg/provision.md): tashkilot, ma’lumotlar ombori va rollar yaratish hamda ichki kengaytmalarni yoqish.
 - [Ulanish va kundalik foydalanish](../pg/usage.md): `psql`, tillar uchun drayverlar, vektorli qidiruv, rejalashtirilgan vazifalar va hisob-kitob so‘rovlaridan foydalanish.
+- [Valkey'ni yoqish va ruxsat berish](../valkey/provision.md)
 - [Onlayn klaster](../deploy/cluster.md): uch tugunli yuqori mavjudlikka ega yoki hisoblash bilan saqlash ajratilgan klasterlarni joylashtirish.

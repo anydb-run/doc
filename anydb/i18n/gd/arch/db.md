@@ -15,7 +15,7 @@ Os cionn sreath an stòrais oibseact, thèid bunachd-dàta dàimheach sgaoilte a
   Tha sinn air na pluganaichean PostgreSQL cumanta a leanas ath-sgrìobhadh ann an Rust agus an togail dìreach a-steach don einnsean; chan eil feum air leabharlannan dinimigeach taobh a-muigh a stàladh, agus faodar an comasachadh le bhith a' ruith `CREATE EXTENSION`:
 
   - [pgvector](https://github.com/pgvector/pgvector): Stòradh vectar is lorg coltachd, airson cuimhne ginearan tuigseach is lorg semantach.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Gnìomhan ùineachaidh togte sa bhunachd-dàta, a' cleachdadh cànan Cron àbhaisteach gus SQL a chur an gnìomh gu cunbhalach.
+  - [pg_cron](https://github.com/citusdata/pg_cron)：A' toirt taic do ghnìomhan tiomnaichte a-staigh a' bhunachd-dàta ann an modh `cron`, a' cleachdadh foirmleachadh Cron àbhaisteach gus SQL a chur an gnìomh gu cunbhalach.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Co-fhreagairt teacsa neo-shoilleir is lorg coltachd stèidhichte air thrì-phàirtean.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Gnìomhan cumanta crioptachaidh is de-chrioptachaidh, leithid hashadh, crioptachadh is geàrr-chunntasan facal-faire.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): A' gineadh UUIDan sònraichte gu h-àrd-sgoile ann an iomadh cruth àbhaisteach.
@@ -136,27 +136,18 @@ Chan eil cruthachadh stòran-dàta no clàran a' cruthachadh faidhlichean corpor
 
 Thèid meata-dàta agus blocaichean-dàta a luchdadh a rèir feumalachd rè obrachaidh, agus thèid an fheadhainn nach eil gan cleachdadh a thoirt air falbh gu fèin-obrachail. Fiù 's ma tha milleanan de stòran-dàta agus clàran anns an sgioba a chruthaich gnìomhaichean agus a tha air a bhith fo chadal fad ùine mhòr, cha mhòr nach eil cosgais-cuimhne ann nuair nach eil iarrtas ann; nuair a thig iarrtas, freagairidh iad sa bhad, agus nuair a dh'èireas tomhas-gnìomhachais gu h-obann, leudaichidh an t-siostam sgaoilte ìosal aon-ghnèitheach gu còmhnard gu fèin-obrachail.
 
-## Planaichean fad-ùine
+## Mar a cho-roinneas PostgreSQL agus Valkey comasan ìre-ìosal
 
-San àm ri teachd, leudaichidh sinn taic do phròtacolan Valkey, MariaDB agus Oracle air an aon bhunait.
+Tha PostgreSQL agus Valkey a' cleachdadh phròtacalan neach-dèiligidh eadar-dhealaichte, ach co-roinneas iad an aon phasgan sealbhadairean, stòras gnothaichean agus uidheamachd cruinneachaidh cleachdaidh. Tha dàta an dà chuid air a sgaradh a rèir ro-ràdhan iuchair; chan fheum an aplacaid earrann Valkey a chur air bhog fa leth airson gach sealbhadair.
 
-Chan e dìreach cur grunn stòran-dàta a-steach don aon phròiseas a th' ann; tha e ag èirigh bho dhealbhadh sgaraidh aig an ìre ìosal:
+Tha rianadair a' gairm `anydb.valkey_enable()` ann am PostgreSQL gus na goireasan a ghnìomhachadh, agus a' faighneachd mu chomasan agus rèiteachaidhean lethbhreac tro chlàran-siostaim dì-read-only. Bidh an aplacaid a' leughadh agus a' sgrìobhadh iuchair-leughaidhean tro phòrt Valkey, agus bidh na h-òrdughan anns na sgriobtaichean ag ath-chleachdadh an aon ghnìomh.
 
-- Pròtacal agus cur an gnìomh stòrais air an sgaradh:
-
-  Tha stòras nithean, an t-einnsean iuchair-is-luach airson gnothaichean sgaoilte, clàran-amais, rannsachadh teacsa-làn, agus planaichean agus einnseanan gnìomhachaidh rannsachaidh SQL coitcheann uile air an sgaradh bho phròtacal loidhne-sònraichte stòir-dàta sam bith.
-
-  Gus pròtacal stòir-dàta ùr a chur a-steach, chan eil agad ach an pròtacal lìonraidh a chur an gnìomh agus an diofar chànan a ghabhail a-steach, agus faodaidh tu an t-einnsean stòrais agus gnìomhachaidh a chaidh a dhearbhadh a chleachdadh gu dìreach.
-
-- Eadar-dhealachadh ioma-chleachdaiche agus àite-iuchair aon-ghnèitheach:
-
-  Bho thùs, chaidh èisteachd lìonraidh, eadar-dhealachadh eagrachaidh, dearbhadh còraichean agus tomhas cleachdaidh beò a chur a-steach a rèir seòrsa einnsean; bidh pròtacalan eadar-dhealaichte a' stòradh dàta fo ro-ràdh àite-iuchair neo-eisimeileach, gun bhuaidh a thoirt air a chèile.
-
-  Nuair a thèid iomadh pròtacal stòir-dàta a chur an gnìomh san àm ri teachd, cha bhi feum ach air an aon sgioba stòrais agus an aon siostam obrachaidh is gleidhidh, seach a bhith a' cur gach stòr-dàta air dòigh agus a' dèanamh cùl-taic air leth.
+Tha pròtacalan MariaDB agus Oracle fhathast fo phlanadh.
 
 ## An ath cheum
 
 - [Àm ruith gnìomhan agus seirbheisean leudachaidh](./runtime.md): ionnsaich mu ghnìomhan gun fhrithealaiche taobh a-staigh an aon phròiseis, gnìomhan àm-stèidhichte, agus bun-structar cùl-taice làrach-lìn.
 - [Cruthachadh PostgreSQL agus còraichean](../pg/provision.md): cruthaich eagrachaidhean, stòran-dàta, dreuchdan agus cuir leudachaidhean togte an gnìomh.
 - [Ceangal agus cleachdadh làitheil](../pg/usage.md): cleachd `psql`, draibhearan cànan, rannsachadh vectar, gnìomhan àm-stèidhichte agus ceistean cunntais.
+- [Gnìomhachadh agus ceadachadh Valkey](../valkey/provision.md)
 - [Sgioba air-loidhne](../deploy/cluster.md): cuir sgioba àrd-ruigsinneachd trì-nòd no sgioba le stòras agus coimpiutaireachd air an sgaradh an gnìomh.

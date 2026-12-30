@@ -62,6 +62,7 @@ Gegevens en metadata worden op verzoek geladen en bij inactiviteit automatisch v
 Eén image dekt alle functionaliteit die een complete website-backend vereist, te activeren naar behoefte:
 
 - Gedistribueerde relationele database (PostgreSQL-compatibel, met ingebouwde vector- en full-text-zoekfunctionaliteit)
+- Valkey sleutel-waarde lezen en schrijven, Lua-scripts en read-only replica's (optioneel inschakelen)
 - S3-compatibele objectopslag
 - Serverless-functierunttijd
 - Gedistribueerde geplande taken
@@ -179,8 +180,9 @@ Meer over lokale ontwikkeling, health checks en Compose-orchestratie zie [Ontwik
 - [Ontwikkelomgeving](./deploy/dev.md): snelle start van een Docker-singlenode, verificatie van persistentie, beheer van meerdere organisaties en Compose-orchestratie.
 - [Productiecluster](./deploy/cluster.md): Linux-binair installatiepakket en systemd-implémentatie, high availability met drie nodes en een cluster met gescheiden compute- en opslagcapaciteit.
 - [Initialisatie en beheer van inloggegevens](./deploy/init.md): wachtwoord voor een enkele node, initialisatie van alle engines (PostgreSQL en S3-sleutels) en herstel van de rootbeheerder.
-- [Taakverdeling en tokens voor het control plane](./deploy/control.md): taakverdeling tussen de database en de HTTP-interface, en een uniform tokenmodel.
+- [Takenverdeling en tokens in het besturingsvlak](./deploy/control.md): takenverdeling tussen database en HTTP-interface, native rolautorisatie en uniform tokenmodel.
 - [Provisioning en rechten voor PostgreSQL](./pg/provision.md): beheer van meerdere organisaties en databases, rolgebaseerde autorisatie en ingebouwde extensies.
+- [Valkey inschakelen en autoriseren](./valkey/provision.md), inclusief [verbinding en lezen/schrijven](./valkey/usage.md), [Lua-scripts uitvoeren](./valkey/lua.md), [read-only replica's](./valkey/replica.md) en [gebruik opvragen](./valkey/metering.md).
 - [Provisioning en implementatie van objectopslag](./storage/provision.md): opslagpools, toegangssleutels, clienttoegang en online uitbreiding.
 - [Provisioning en implementatie van de functieruntime](./fn/provision.md): publiceren van functies, aanroepen via triggers en binding binnen hetzelfde proces.
 - [Referentie voor configuratiebestanden](./deploy/config.md): volledige beschrijving van `node.nt` en de `.nt`-bestanden voor elke optionele rol, plus omgevingsvariabelen.

@@ -62,6 +62,7 @@ Podaci i metapodaci učitavaju se prema potrebi, a neaktivni se automatski ispu�
 Jedna slika objedinjuje sve sposobnosti potrebne za pozadinski dio web-stranice, a pojedinačne komponente mogu se uključiti prema potrebi:
 
 - Distribuirana relacijska baza podataka (kompatibilna s PostgreSQLom, s ugrađenom podrškom za vektore i punotekstno pretraživanje)
+- Valkey čitanje i zapisivanje ključeva i vrijednosti, Lua skripte te samočitljive replike (omogućenje prema potrebi)
 - Objektne pohrane kompatibilne sa S3-om
 - Vrijednosno okruženje za funkcije bez poslužitelja
 - Distribuirani zakazani zadaci
@@ -179,8 +180,9 @@ Više informacija o lokalnom razvoju, provjerama zdravstvenog stanja i orkestrac
 - [Razvojno okruženje](./deploy/dev.md): brz pokretanje jednog čvora uz Docker, provjera trajnog pohraništa, upravljanje višestrukim organizacijama i orkestracija uz Compose.
 - [Produkcijski klaster](./deploy/cluster.md): Linux instalacijski paketi u binarnom obliku i implementacija uz systemd, visoka dostupnost s tri čvora te klasteri s odvojenim pohraništem i računalnim resursima.
 - [Inicijalizacija i upravljanje vjerodajnicama](./deploy/init.md): lozinka za pojedinačni čvor, inicijalizacija svih mehanizama (PostgreSQL i S3 ključevi) te oporavak root administratora.
-- [Podjela poslova i tokeni upravljačke ravnine](./deploy/control.md): podjela poslova između baze podataka i HTTP sučelja te jedinstveni model tokena.
+- [Podjela poslova upravljačke ravnine i tokeni](./deploy/control.md): podjela poslova između baze podataka i HTTP sučelja, izvorna autorizacija uloga te jedinstveni model tokena.
 - [Uspostava i ovlaštenja za PostgreSQL](./pg/provision.md): upravljanje višestrukim organizacijama i bazama podataka, dodjela uloga i ugrađeni moduli.
+- [Uspostavljanje i autorizacija Valkeyja](./valkey/provision.md), uključujući [povezivanje te čitanje i zapisivanje](./valkey/usage.md), [izvršavanje Lua skripti](./valkey/lua.md), [samočitljive replike](./valkey/replica.md) i [upit potrošnje](./valkey/metering.md).
 - [Uspostava i implementacija objektnog pohraništa](./storage/provision.md): bazeni za pohranu, pristupni ključevi, povezivanje klijenata i dinamičko povećanje kapaciteta.
 - [Uspostava i implementacija vremena izvršavanja funkcija](./fn/provision.md): objavljivanje funkcija, pozivi okidača i povezivanje unutar procesa.
 - [Referenca konfiguracijskih datoteka](./deploy/config.md): potpuni opis datoteke `node.nt`, datoteka `.nt` za svaku odabranu ulogu te varijabli okruženja.

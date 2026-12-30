@@ -62,6 +62,7 @@ Les dades i les metadades es carreguen segons calgui i es retiren automàticamen
 Una única imatge integra totes les capacitats necessàries per al backend d'un lloc web complet i només cal activar-les segons calgui:
 
 - Base de dades relacional distribuïda (compatible amb PostgreSQL i amb cerca vectorial i a text complet integrades)
+- Lectura i escriptura de clau-valor a Valkey, scripts Lua i rèpliques de només lectura (activació sota demanda)
 - Emmagatzematge d'objectes compatible amb S3
 - Entorn d'execució de funcions sense servidor
 - Tasques programades distribuïdes
@@ -179,8 +180,9 @@ Per a més informació sobre el desenvolupament local, les comprovacions d'estat
 - [Entorn de desenvolupament](./deploy/dev.md): inici ràpid d'un sol node amb Docker, verificació de la persistència, gestió multiorganitzativa i orquestració amb Compose.
 - [Clúster en producció](./deploy/cluster.md): paquets d'instal·lació binaris per a Linux i desplegament amb systemd, alta disponibilitat de tres nodes i clúster amb separació d'emmagatzematge i computació.
 - [Inicialització i gestió de credencials](./deploy/init.md): contrasenya per a un sol node, inicialització de tots els motors (PostgreSQL i claus S3) i recuperació de l'administrador arrel.
-- [Divisió de responsabilitats i tokens del pla de control](./deploy/control.md): divisió de responsabilitats entre la base de dades i la interfície HTTP, així com el model unificat de tokens.
+- [Divisió de funcions del pla de control i tokens](./deploy/control.md): divisió de funcions entre la base de dades i la interfície HTTP, autorització de rols natius i model unificat de tokens.
 - [Provisionament i permisos de PostgreSQL](./pg/provision.md): gestió multiorganitzativa i multi-base de dades, autorització de rols i extensions integrades.
+- [Provisionament i autorització de Valkey](./valkey/provision.md), incloent-hi [connexió i operacions de lectura i escriptura](./valkey/usage.md), [execució de scripts Lua](./valkey/lua.md), [rèpliques de només lectura](./valkey/replica.md) i [consultes de consum](./valkey/metering.md).
 - [Provisionament i desplegament de l'emmagatzematge d'objectes](./storage/provision.md): pools d'emmagatzematge, claus d'accés, connexió de clients i ampliació en línia.
 - [Provisionament i desplegament de l'entorn d'execució de funcions](./fn/provision.md): publicació de funcions, invocació de desencadenadors i vinculació intra-procés.
 - [Referència de fitxers de configuració](./deploy/config.md): descripció completa de `node.nt`, dels fitxers `.nt` de cada rol opcional i de les variables d'entorn.

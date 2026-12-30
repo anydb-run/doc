@@ -15,7 +15,7 @@ Au-dessus de la couche de stockage d'objets, nous construisons une base de donn�
   Nous avons réécrit en Rust les plugins PostgreSQL courants suivants, intégrés directement dans le moteur sans nécessiter d'installation de bibliothèques dynamiques externes ; il suffit d'exécuter `CREATE EXTENSION` pour les activer :
 
   - [pgvector](https://github.com/pgvector/pgvector) : stockage de vecteurs et recherche de similarité, utilisé pour la mémoire des agents intelligents et la recherche sémantique.
-  - [pg_cron](https://github.com/citusdata/pg_cron) : tâches planifiées intégrées à la base de données, exécutant périodiquement des requêtes SQL selon une syntaxe Cron standard.
+  - [pg_cron](https://github.com/citusdata/pg_cron) : compatible avec les tâches planifiées intégrées à la base de données en mode `cron`, exécutant périodiquement des requêtes SQL selon la syntaxe standard de Cron.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html) : correspondance floue de texte et recherche de similarité basées sur les trigrammes.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html) : fonctions courantes de chiffrement et de déchiffrement, telles que le hachage, le chiffrement et les résumés cryptographiques.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html) : génération d'identifiants uniques globaux (UUID) sous plusieurs formats standards.
@@ -136,27 +136,18 @@ La création de bases et de tables ne génère aucun fichier physique, n'alloue 
 
 Les métadonnées et les blocs de données sont chargés à la demande et automatiquement évacués lorsqu'ils ne sont plus utilisés. Même si des millions de bases et de tables créées par des agents intelligents restent longtemps inactives dans le cluster, la consommation mémoire est quasi nulle en l'absence de requêtes ; la réponse est immédiate dès qu'une requête arrive, et en cas de pic d'activité, le même mécanisme de fragmentation sous-jacent assure automatiquement une mise à l'échelle horizontale.
 
-## Planification à long terme
+## Comment PostgreSQL et Valkey partagent leurs capacités sous-jacentes
 
-La prise en charge des protocoles Valkey, MariaDB et Oracle sera ultérieurement étendue sur la même base.
+PostgreSQL et Valkey utilisent des protocoles clients différents, mais partagent le répertoire des locataires, le stockage des transactions et le mécanisme de synthèse de la consommation. Les données des deux systèmes sont isolées par préfixe de clé, de sorte que l'application n'a pas besoin de déployer une instance Valkey distincte pour chaque locataire.
 
-Il ne s'agit pas simplement d'intégrer plusieurs bases de données dans un même processus, mais du résultat d'une conception découplée au niveau fondamental :
+L'administrateur active les ressources dans PostgreSQL en appelant `anydb.valkey_enable()`, puis consulte les autorisations et la configuration de réplication via des tables système en lecture seule. L'application lit et écrit des paires clé-valeur via le port Valkey, et les commandes des scripts réutilisent la même transaction.
 
-- Découplage entre protocoles et exécution du stockage :
-
-  Le stockage d'objets, le moteur clé-valeur pour transactions distribuées, les index, la recherche plein texte, ainsi que les planificateurs et exécuteurs de requêtes SQL génériques sont tous découplés des protocoles réseau spécifiques des bases de données.
-
-  Pour intégrer un nouveau protocole de base de données, il suffit d'implémenter l'adaptation du protocole réseau et du dialecte syntaxique correspondant, tout en réutilisant directement le noyau de stockage et d'exécution éprouvé.
-
-- Isolation unifiée multi-locataires et de l'espace de clés :
-
-  L'écoute réseau, l'isolation des organisations, la vérification des autorisations et la mesure de la consommation en temps réel ont été abstraits dès la conception en fonction du type de moteur ; les différents protocoles stockent leurs données sous des préfixes d'espace de clés distincts, sans interférence mutuelle.
-
-  Lors de l'activation future de plusieurs protocoles de base de données, il suffira de maintenir un unique cluster de stockage et un système de gestion opérationnelle, sans avoir à déployer et sauvegarder séparément chaque base de données.
+Les protocoles pour MariaDB et Oracle sont encore en cours de planification.
 
 ## Prochaines étapes
 
 - [Environnement d'exécution des fonctions et services d'extension](./runtime.md) : découvrez les fonctions sans serveur au sein du même processus, les tâches planifiées et l'infrastructure backend de site web.
 - [Activation de PostgreSQL et autorisations](../pg/provision.md) : créez des organisations, des bases de données, des rôles et activez les extensions intégrées.
 - [Connexion et utilisation quotidienne](../pg/usage.md) : utilisez `psql`, les pilotes de langage, la recherche vectorielle, les tâches planifiées et la consultation des factures.
+- [Activation et autorisation de Valkey](../valkey/provision.md)
 - [Cluster en production](../deploy/cluster.md) : déployez un cluster haute disponibilité à trois nœuds ou un cluster à séparation du calcul et du stockage.

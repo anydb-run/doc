@@ -62,6 +62,7 @@ Veriler ve meta veriler isteğe göre yüklenir, boşta kaldığında otomatik o
 Tek bir imaj, tam bir web sitesi arka ucunun gerektirdiği tüm yetenekleri tek çatı altında toplar; istenildiği gibi etkinleştirilir:
 
 - Dağıtık ilişkisel veritabanı (PostgreSQL uyumlu, yerleşik vektör ve tam metin aramalı)
+- Valkey anahtar-değer okuma/yazma, Lua betikleri ve salt okunur replikalar (isteğe bağlı etkinleştirme)
 - S3 uyumlu nesne depolama
 - Sunucusuz fonksiyon çalışma zamanı
 - Dağıtık zamanlanmış görevler
@@ -179,8 +180,9 @@ Daha fazla yerel geliştirme, sağlık kontrolü ve Compose düzenlemesi için [
 - [Geliştirme ortamı](./deploy/dev.md): Docker ile tek düğüm hızlı başlatma, kalıcılık doğrulaması, çoklu kuruluş yönetimi ve Compose orkestrasyonu.
 - [Çevrimiçi küme](./deploy/cluster.md): Linux ikili kurulum paketleri ve systemd dağıtımı, üç düğümlü yüksek kullanılabilirlik ile hesaplama-depolama ayrımı kümeleri.
 - [Başlatma ve kimlik bilgisi yönetimi](./deploy/init.md): Tek makine parolası, tüm motorların başlatılması (PostgreSQL ve S3 anahtarları) ve kök yönetici kurtarma.
-- [Kontrol düzlemi görev dağılımı ve jetonlar](./deploy/control.md): Veritabanı ve HTTP arayüzü görev dağılımı ile birleşik jeton modeli.
+- [Yönetim katmanı görev dağılımı ve tokenlar](./deploy/control.md): Veritabanı ve HTTP arayüzü görev dağılımı, yerel rol yetkilendirmesi ve birleşik token modeli.
 - [PostgreSQL etkinleştirme ve izinler](./pg/provision.md): Çoklu kuruluş ve çoklu veritabanı yönetimi, rol yetkilendirmesi ve yerleşik uzantılar.
+- [Valkey kurulumu ve yetkilendirmesi](./valkey/provision.md), [bağlantı ve okuma/yazma](./valkey/usage.md), [Lua betikleri yürütme](./valkey/lua.md), [salt okunur replikalar](./valkey/replica.md) ve [kullanım sorgulama](./valkey/metering.md) içerir.
 - [Nesne depolama etkinleştirme ve dağıtımı](./storage/provision.md): Depolama havuzu, erişim anahtarı, istemci erişimi ve çevrimiçi genişletme.
 - [İşlev çalışma zamanı etkinleştirme ve dağıtımı](./fn/provision.md): İşlev yayınlama, tetikleyici çağrıları ve süreç içi bağlama.
 - [Yapılandırma dosyası referansı](./deploy/config.md): `node.nt` ve isteğe bağlı rollerin `.nt` dosyaları ile ortam değişkenlerinin tam açıklaması.

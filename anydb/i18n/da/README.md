@@ -62,6 +62,7 @@ Data og metadata indlæses efter behov og fjernes automatisk, når de ikke læng
 Én enkelt image rummer samlet alle de funktioner, der kræves til en komplet webstedsbackend, og de kan aktiveres efter behov:
 
 - Distribueret relationsdatabase (kompatibel med PostgreSQL med indbygget vektor- og fuldtekstsøgning)
+- Valkey nøgle-værdi læs/skriv, Lua-scripts og read-only-replikaer (aktiveres efter behov)
 - S3-kompatibel objektlagring
 - Serverløs funktionskørselsmiljø
 - Distribuerede tidsplanlagte opgaver
@@ -179,8 +180,9 @@ Se mere om lokal udvikling, sundhedskontrol og Compose-orchestrering i [Udviklin
 - [Udviklingsmiljø](./deploy/dev.md): Hurtig opstart på én node med Docker, validering af persistent lagring, styring af flere organisationer og Compose-orkestring.
 - [Produktionskluster](./deploy/cluster.md): Linux-binære installationspakker med systemd-deployment, høj tilgængelighed med tre noder og adskilt beregning og lagring i klusteret.
 - [Initialisering og legitimationsoplysningstyring](./deploy/init.md): Adgangskode til en enkelt node, initialisering af alle motorer (PostgreSQL og S3-nøgler) samt gendannelse af rodadministratoren.
-- [Ansvarsfordeling i kontrolfladen og tokens](./deploy/control.md): Ansvarsfordeling mellem databasen og HTTP-grænsefladen samt en enhedlig tokemodel.
+- [Opdeling af kontrolfladen og tokens](./deploy/control.md): opdeling mellem database og HTTP-grænseflade, nativ rolleautorisering samt enhedlig tokenmodel.
 - [Aktivering og rettigheder for PostgreSQL](./pg/provision.md): Styring af flere organisationer og databaser, rollebaserede rettigheder samt indbyggede udvidelser.
+- [Valkey opsætning og autorisering](./valkey/provision.md), herunder [forbindelse og læs/skriv](./valkey/usage.md), [kørsel af Lua-scripts](./valkey/lua.md), [read-only-replikaer](./valkey/replica.md) og [anvendelsesforespørgsel](./valkey/metering.md).
 - [Aktivering og deployment af objektlagring](./storage/provision.md): Lagerpuljer, adgangsnøgler, klientadgang og online udvidelse.
 - [Aktivering og deployment af funktionstidsløb](./fn/provision.md): Publicering af funktioner, anrop via triggere og binding inden for samme proces.
 - [Reference til konfigurationsfiler](./deploy/config.md): Fuldstændig beskrivelse af `node.nt`, de valgfrie rollers `.nt`-filer og miljøvariabler.

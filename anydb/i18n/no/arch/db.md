@@ -15,7 +15,7 @@ Over objektlagringslaget bygges en distribuert relasjonsdatabase med innfødt ko
   Vi har skrevet om følgende vanlige PostgreSQL-tillegg i Rust og bygd dem direkte inn i motoren. Det kreves ingen installasjon av eksterne dynamiske biblioteker; aktiver dem med `CREATE EXTENSION`:
 
   - [pgvector](https://github.com/pgvector/pgvector): Lagring av vektorer og søk etter likhet, brukt til minne og semantisk søk i intelligente agenter.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Innebygde tidsstyrte oppgaver i databasen som kjører SQL regelmessig med standard Cron-syntaks.
+  - [pg_cron](https://github.com/citusdata/pg_cron): Kompatibel med innebygde tidsstyrte oppgaver i databasen i `cron`-modus, og utfører SQL regelmessig med standard Cron-syntaks.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Tekstbasert uskarpt matching og likhetssøk basert på trigrammer.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Vanlige krypterings- og dekrypteringsfunksjoner som hashing, kryptering og kryptografiske sammendrag.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Genererer globale unike identifikatorer (UUID) i flere standardformater.
@@ -136,27 +136,18 @@ Opprettelse av databaser og tabeller skaper ingen fysiske filer og tildeler inge
 
 Metadata og datablokker lastes ved behov under kjøring, og ledig plass fjernes automatisk. Selv om klyngen inneholder millioner av databaser og tabeller som opprettes av intelligente agenter og deretter forblir inaktive over lang tid, er minnebruken nesten null når ingen forespørsler kommer inn. Ved forespørsel svarer systemet umiddelbart, og ved plutselig vekst i forretningsmengden skalerer det samme underliggende shapingsystemet automatisk horisontalt.
 
-## Langsiktig planlegging
+## Hvordan PostgreSQL og Valkey deler underliggende funksjonalitet
 
-Senere skal støtte for Valkey-, MariaDB- og Oracle-protokollene utvides på samme grunnlag.
+PostgreSQL og Valkey bruker forskjellige klientprotokoller, men deler katalog for leietakere, transaksjonslagring og mekanisme for oppsummering av forbruk. Dataene isoleres ved hjelp av nøkkelprefikser, slik at applikasjoner ikke trenger å distribuere en egen Valkey-instans for hver leietaker.
 
-Dette innebærer ikke bare å pakke flere databaser inn i samme prosess, men bygger på en frakoblet arkitektur på lavt nivå:
+Administratorer aktiverer ressurser i PostgreSQL ved å kalle `anydb.valkey_enable()`, og bruker deretter skrivebeskyttede systemtabeller til å slå opp tilgangsrettigheter og replikasjonskonfigurasjoner. Applikasjoner leser og skriver nøkkel–verdi-parer via Valkey-porten, og kommandoene i skriptene gjenbruker den samme transaksjonen.
 
-- Frakobling av protokoll og lagringsutførelse:
-
-  Objektlagring, distribuert transaksjonsnøkkel-verdi-lagring, indekser, fulltekstsøk samt generelle planleggings- og utførelsesmekanismer for SQL er alle frakoblet den spesifikke databasens protokoll.
-
-  For å koble til en ny databaseprotokoll trenger man bare å implementere den tilhørende nettverksprotokollen og dialekttilpasningen, og deretter gjenbruke den velprøvde kjernen for lagring og utførelse.
-
-- Enhetlig flerbrukerisolering og nøkkelromisolering:
-
-  Nettverkslytting, organisasjonsisolering, rettighetskontroll og måling av forbruk i sanntid er fra starten av abstrahert etter motoretype. Data for ulike protokoller lagres med separate nøkkelromsprefikser og påvirker ikke hverandre.
-
-  Når flere databaseprotokoller tas i bruk fremover, vil det fortsatt være nok å vedlikeholde ett og samme lagringsklynge- og driftssystem, uten behov for å distribuere og sikkerhetskopiere hver database separat.
+Protokollene for MariaDB og Oracle er fortsatt under planlegging.
 
 ## Neste steg
 
 - [Kjøretid for funksjoner og utvidelsestjenester](./runtime.md): Lær om serverløse funksjoner, tidsstyrte oppgaver og
 - [PostgreSQL aktivering og tilganger](../pg/provision.md): Opprett organisasjon, database og rolle, samt aktiver innebygde utvidelser.
 - [Tilkobling og daglig bruk](../pg/usage.md): Bruk `psql`, språkdrivere, vektorsøk, planlagte oppgaver og fakturasøking.
+- [Aktivering og autorisering av Valkey](../valkey/provision.md)
 - [Produksjonsklynge](../deploy/cluster.md): Implementer en høytilgjengelig klynge med tre noder eller en klynge med separert lagring og beregning.

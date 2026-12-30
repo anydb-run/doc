@@ -15,7 +15,7 @@ Obyekt anbarı qatının üzərində PostgreSQL ilə yerli şəkildə uyğun, h�
   Aşağıdakı geniş istifadə olunan PostgreSQL plaginlərini Rust dilində yenidən yazaraq mühərrikin tərkibinə daxili şəkildə daxil etmişik; xarici dinamik kitabxanaların quraşdırılmasına ehtiyac yoxdur, aktivləşdirmək üçün `CREATE EXTENSION` əmrini icra etmək kifayətdir:
 
   - [pgvector](https://github.com/pgvector/pgvector): Vektorların saxlanması və oxşarlıq axtarışı; agentlərin yaddaşı və semantik axtarış üçün istifadə olunur.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Verilənlər bazasında daxili vaxtlaşdırılmış tapşırıqlar; standart Cron sintaksisi ilə SQL əməliyyatlarını müəyyən aralıqlarla icra edir.
+  - [pg_cron](https://github.com/citusdata/pg_cron): `cron` rejimində verilənlər bazasının daxili vaxtlaşdırılmış tapşırıqlarını dəstəkləyir, standart Cron sintaksisi ilə SQL əməliyyatlarını müntəzəm icra edir.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Üçlüklərə əsaslanan mətnin qeyri-dəqiq uyğunlaşdırılması və oxşarlıq axtarışı.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Hashlama, şifrələmə və parol xülasələri kimi geniş istifadə olunan şifrələmə və şifrəni açma funksiyaları.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Müxtəlif standart formatlarda qlobal bənzərsiz UUID identifikatorları yaradır.
@@ -136,27 +136,18 @@ Verilənlər bazası və cədvəl yaratmaq fiziki fayllar yaratmır, ayrıca pro
 
 İş vaxtı metaməlumatlar və məlumat blokları ehtiyaca görə yüklənir, boş qalanlar isə avtomatik silinir. Klasterdə milyonlarla agentin yaratdığı, lakin uzun müddət fəal olmayan verilənlər bazaları və cədvəllər olsa belə, sorğu olmadıqda yaddaş xərcləri demək olar ki, sıfırdır; sorğu gələndə isə dərhal cavab verilir, biznes yükü kəskin artdıqda eyni alt qat şerqləmə mexanizmi
 
-## Uzaq perspektiv planı
+## PostgreSQL və Valkey alt qat imkanlarını necə paylaşır
 
-Gələcəkdə eyni baza üzərində Valkey, MariaDB və Oracle protokolları üçün dəstək genişləndiriləcək.
+PostgreSQL və Valkey fərqli müştəri protokollarından istifadə edir, lakin ortaq tenant kataloqu, əməliyyat yaddaşı və istifadənin ümumiləşdirilməsi mexanizmlərini paylaşır. Məlumatlar hər iki sistemdə açar prefiksləri vasitəsilə ayrılır, tətbiqlərin isə hər tenant üçün ayrıca Valkey nümunəsi yerləşdirməyə ehtiyacı yoxdur.
 
-Bu, sadəcə bir neçə verilənlər bazasını eyni prosesə yerləşdirmək deyil, əksinə, alt qatın ayrılma dizaynından irəli gəlir:
+İnzibatçılar PostgreSQL-də `anydb.valkey_enable()` funksiyasını çağıraraq resursları aktivləşdirir, yalnız oxuna bilən sistem cədvəlləri vasitəsilə icazələri və replikasiya quraşdırmasını yoxlayır. Tətbiqlər Valkey portu vasitəsilə açar-dəyər məlumatlarını oxuyub yazır, skriptlərdəki əmrlər isə eyni əməliyyatdan istifadə edir.
 
-- Protokol ilə yaddaş icrasının ayrılması:
-
-  Obyekt yaddaşı, paylanmış əməliyyat açar-dəyərləri, indekslər, tam mətn axtarışı, eləcə də ümumi SQL sorğu planı və icraçı — hamısı konkret verilənlər bazası xətti protokollarından ayrılıb.
-
-  Yeni verilənlər bazası protokolunu əlavə etmək üçün yalnız müvafiq şəbəkə protokolunu və sintaksis dialektinə uyğunlaşdırmanı həyata keçirmək kifayətdir; sınaqdan keçirilmiş yaddaş və icra nüvəsi birbaşa yenidən istifadə olunur.
-
-- Birləşdirilmiş çoxtenantlı və açar fəzası təcridi:
-
-  Şəbəkə dinləməsi, təşkilati təcrid, icazələrin yoxlanılması və real vaxt istifadə ölçməsi dizaynın ilk mərhələsindən etibarən mühərrik növünə görə abstraktlaşdırılıb; müxtəlif protokollar məlumatları müstəqil açar fəzası prefiksləri ilə saxlayaraq bir-birinə təsir etmir.
-
-  Gələcəkdə bir neçə verilənlər bazası protokolu işə salındıqda belə, yalnız eyni yaddaş klasterini və istismar sistemi dəstəkləmək kifayət edəcək; hər bir verilənlər bazası üçün ayrıca yerləşdirmə və ehtiyat nüsxələmə tələb olunmayacaq.
+MariaDB və Oracle protokolları hələ planlaşdırma mərhələsindədir.
 
 ## Növbəti addım
 
 - [Funksiyaların işləmə zamanı və genişləndirmə xidmətləri](./runtime.md): Eyni prosesdəki serversiz funksiyalar, vaxtlaşdırılmış tapşırıqlar və veb-sayt arxa infrastrukturunu öyrənin.
 - [PostgreSQL-in aktivləşdirilməsi və icazələr](../pg/provision.md): Təşkilat, verilənlər bazası və rol yaradın, daxili genişləndirmələri aktivləşdirin.
 - [Qoşulma və gündəlik istifadə](../pg/usage.md): `psql`, dil sürücüləri, vektor axtarışı, vaxtlaşdırılmış tapşırıqlar və hesabat sorğularından istifadə edin.
+- [Valkey-in aktivləşdirilməsi və icazələndirilməsi](../valkey/provision.md)
 - [Onlayn klaster](../deploy/cluster.md): Üç düyünlü yüksək mövcudluqlu və ya yaddaş-hesablama ayrılıqlı klaster yerləşdirin.

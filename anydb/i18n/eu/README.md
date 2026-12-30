@@ -62,6 +62,7 @@ Datuak eta metadatuak behar izatean kargatzen dira, inaktiboan automatikoki kanp
 Irudi bakarrak webgunearen atzealdearen funtzionamendu osoa jasotzen du, behar izatean gaituzteko:
 
 - Datu-base erlazioan distribuitua (PostgreSQLarekin bateragarria, bektore eta testu-osoko bilaketak barne)
+- Valkey-ren giltza-balio irakurketa-idazketa, Lua eskuizkribuak eta irakurketa-soilik erreplikak (beharren arabera aktibatuz)
 - S3-rekin bateragarria den objektu biltegia
 - Serverless funktzioen exekuzio-ingurunea
 - Zerbitzu banatutako eginkizun programatuak
@@ -179,8 +180,9 @@ Garapen lokal gehiagorako osasun egiaztapena eta Compose antolamendua [Garapen i
 - [Garapen-ingurunea](./deploy/dev.md): Docker bidezko nodo bakarreko abiarazte azkarra, iraunkortasuna egiaztatzea, erakunde anitzeko kudeaketa eta Compose bidezko orkestrazioa.
 - [Lineako klusterra](./deploy/cluster.md): Linux-eko binario-paketeak eta systemd bidezko instalazioa, hiru nodoko erabilgarritasun handia eta biltegiratze-konputazio bereiziko klusterra.
 - [Hasieraketa eta kredituak kudeatzea](./deploy/init.md): nodo bakarreko pasahitzak, motor guztien hasieraketa (PostgreSQL eta S3 giltzak) eta administratzaile nagusiaren berreskuratzea.
-- [Kontrol-aurpegiaren banaketa eta tokenak](./deploy/control.md): datu-basearen eta HTTP interfazeen arteko lan-banaketa, baita tokenen modeloa bateratua ere.
+- [Kontrol-geruzaren lan-banaketa eta tokenak](./deploy/control.md): datu-basearen eta HTTP interfazearen lan-banaketa, jatorrizko rolen baimenak eta token-eredu bateratua.
 - [PostgreSQL aktibatzea eta baimenak](./pg/provision.md): erakunde eta datu-base anitzeko kudeaketa, erabiltzaile-rolentzako baimenak eta barneko hedapenak.
+- [Valkey aktibatzea eta baimentzea](./valkey/provision.md), non barne [konexioa eta irakurketa-idazketa](./valkey/usage.md), [Lua eskuizkribuak exekutatzea](./valkey/lua.md), [irakurketa-soilik erreplikak](./valkey/replica.md) eta [erabilera-kontsultak](./valkey/metering.md).
 - [Objektu-biltegiratzea aktibatzea eta instalatzea](./storage/provision.md): biltegiratze-putzuak, sarbide-gakoa, bezeroen konexioa eta lineako eskalatzea.
 - [Funtzioen exekuzio-ingurunea aktibatzea eta instalatzea](./fn/provision.md): funtzioak argitaratzea, pizgarrien bidezko deiak eta prozesu barruko lotura.
 - [Konfigurazio-fitxategien erreferentzia](./deploy/config.md): `node.nt` fitxategiaren eta aukerako rol bakoitzeko `.nt` fitxategien, baita ingurune-aldagaien ere, azalpen osoa.

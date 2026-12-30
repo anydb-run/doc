@@ -15,7 +15,7 @@ Powyżej warstwy obiektowej pamięci masowej zbudowano rozproszoną relacyjną b
   Przepisaliśmy w Rust następujące popularne rozszerzenia PostgreSQL i zintegrowaliśmy je bezpośrednio z silnikiem – nie wymagają instalacji zewnętrznych bibliotek dynamicznych; wystarczy wykonać `CREATE EXTENSION`, aby je włączyć:
 
   - [pgvector](https://github.com/pgvector/pgvector): przechowywanie wektorów i wyszukiwanie podobieństw, wykorzystywane do pamięci agentów inteligentnych oraz wyszukiwania semantycznego.
-  - [pg_cron](https://github.com/citusdata/pg_cron): wbudowane w bazę danych zadania cykliczne, wykonujące SQL w określonych odstępach czasu za pomocą standardowej składni Cron.
+  - [pg_cron](https://github.com/citusdata/pg_cron): Zapewnia zgodność z wbudowanymi w bazę zadaniami okresowymi w trybie `cron`, wykonując zapytania SQL cyklicznie według standardowej składni Cron.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): dopasowywanie nieprecyzyjne i wyszukiwanie podobieństw tekstowych oparte na trigramach.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): popularne funkcje kryptograficzne, takie jak haszowanie, szyfrowanie i generowanie skrótów kryptograficznych.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): generowanie uniwersalnie unikalnych identyfikatorów UUID w wielu standardowych formatach.
@@ -136,27 +136,18 @@ Tworzenie baz danych i tabel nie wiąże się z tworzeniem plików fizycznych an
 
 Metadane i bloki danych w czasie wykonania są ładowane na żądanie, a nieużywane są automatycznie usuwane. Nawet jeśli w klastrze znajdują się miliony baz danych i tabel utworzonych przez agentów inteligentnych, które przez długi czas pozostają uśpione, zużycie pamięci przy braku żądań jest niemal zerowe; w momencie pojawienia się żądania system reaguje natychmiast, a przy gwałtownym wzroście obciążenia ten sam mechanizm fragmentacji w warstwie niższej automatycznie skaluje się poziomo.
 
-## Plany długoterminowe
+## Jak PostgreSQL i Valkey współdzielą możliwości na poziomie infrastruktury
 
-W kolejnym etapie na tej samej platformie zostanie rozszerzone wsparcie dla protokołów Valkey, MariaDB i Oracle.
+PostgreSQL i Valkey korzystają z różnych protokołów klienckich, ale współdzielą katalog najemców, magazyn transakcji oraz mechanizm zbierania danych o zużyciu. Dane obu systemów są izolowane na podstawie prefiksów kluczy, dzięki czemu aplikacje nie muszą wdrażać osobnych instancji Valkey dla każdego najemcy.
 
-Nie jest to proste umieszczenie wielu baz danych w jednym procesie, lecz rezultat odseparowania komponentów w warstwie niższej:
+Administratorzy włączają zasoby w PostgreSQL, wywołując `anydb.valkey_enable()`, a następnie sprawdzają uprawnienia i konfigurację replikacji za pomocą tabel systemowych dostępnych tylko do odczytu. Aplikacje odczytują i zapisują pary klucz-wartość przez port Valkey, a polecenia w skryptach współdzielą tę samą transakcję.
 
-- Odseparowanie protokołu od wykonania magazynu:
-
-  Magazyn obiektów, klucz–wartość do transakcji rozproszonych, indeksy, wyszukiwanie pełnotekstowe oraz ogólne plany i wykonawcy zapytań SQL są całkowicie odseparowane od konkretnych protokołów liniowych baz danych.
-
-  Podłączenie nowego protokołu baz danych wymaga jedynie implementacji odpowiedniej adaptacji protokołu sieciowego i dialektu składniowego, z jednoczesnym ponownym wykorzystaniem sprawdzonego rdzenia magazynu i wykonania.
-
-- Ujednolicona izolacja wielodostępności i przestrzeni kluczy:
-
-  Nasłuchiwanie sieciowe, izolacja organizacji, weryfikacja uprawnień oraz monitorowanie zużycia w czasie rzeczywistym zostały od początku zaprojektowane jako abstrakcje oparte na typach silników; różne protokoły przechowują dane w oddzielnych prefiksach przestrzeni kluczy, nie zakłócając się wzajemnie.
-
-  Po wdrożeniu wielu protokołów baz danych w przyszłości nadal będzie wymagana jedynie jedna grupa magazynowa i jeden system operacyjny, bez potrzeby osobnego wdrażania i tworzenia kopii zapasowych dla każdej bazy danych.
+Protokoły dla MariaDB i Oracle są wciąż w fazie planowania.
 
 ## Następne kroki
 
 - [Środowisko uruchomieniowe funkcji i usługi rozszerzeń](./runtime.md): Poznaj funkcje bezserwerowe działające w tym samym procesie, zadania okresowe oraz infrastrukturę backendową dla stron internetowych.
 - [Udostępnianie PostgreSQL i uprawnienia](../pg/provision.md): Tworzenie organizacji, baz danych, ról oraz włączanie wbudowanych rozszerzeń.
 - [Łączenie i codzienne użytkowanie](../pg/usage.md): Używanie `psql`, sterowników językowych, wyszukiwania wektorowego, zadań okresowych oraz sprawdzania rozliczeń.
+- [Włączanie i autoryzacja Valkey](../valkey/provision.md)
 - [Klaster produkcyjny](../deploy/cluster.md): Wdrażanie klastra o wysokiej dostępności z trzema węzłami lub klastra z oddzielonymi zasobami obliczeniowymi i magazynowymi.

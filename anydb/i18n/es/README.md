@@ -62,6 +62,7 @@ Los datos y los metadatos se cargan bajo demanda y se eliminan automáticamente 
 Una única imagen integra todas las capacidades necesarias para el backend de un sitio web completo, y basta con activar las que se necesiten:
 
 - Base de datos relacional distribuida (compatible con PostgreSQL, con búsqueda vectorial y de texto completo integradas)
+- Lectura/escritura de claves y valores en Valkey, scripts Lua y réplicas de solo lectura (activación bajo demanda)
 - Almacenamiento de objetos compatible con S3
 - Entorno de ejecución de funciones sin servidor
 - Tareas programadas distribuidas
@@ -179,8 +180,9 @@ Para más información sobre el desarrollo local, las comprobaciones de estado y
 - [Entorno de desarrollo](./deploy/dev.md): inicio rápido en un solo nodo con Docker, verificación de persistencia, gestión de múltiples organizaciones y orquestación con Compose.
 - [Clúster en producción](./deploy/cluster.md): paquete de instalación binario para Linux y despliegue con systemd, alta disponibilidad en tres nodos y clúster con separación de almacenamiento y computación.
 - [Inicialización y gestión de credenciales](./deploy/init.md): contraseña para un solo nodo, inicialización de todos los motores (PostgreSQL y claves de S3) y recuperación del administrador raíz.
-- [División de responsabilidades del plano de control y tokens](./deploy/control.md): división de responsabilidades entre la base de datos y la interfaz HTTP, así como un modelo unificado de tokens.
+- [División de funciones y tokens en el plano de control](./deploy/control.md): división de funciones entre la base de datos y la interfaz HTTP, autorización nativa de roles y modelo unificado de tokens.
 - [Activación y permisos de PostgreSQL](./pg/provision.md): gestión de múltiples organizaciones y bases de datos, autorización de roles y extensiones integradas.
+- [Activación y autorización de Valkey](./valkey/provision.md), que incluye [conexión y lectura/escritura](./valkey/usage.md), [ejecución de scripts Lua](./valkey/lua.md), [réplicas de solo lectura](./valkey/replica.md) y [consulta de uso](./valkey/metering.md).
 - [Activación y despliegue del almacenamiento de objetos](./storage/provision.md): pools de almacenamiento, claves de acceso, conexión de clientes y expansión en línea.
 - [Activación y despliegue del entorno de ejecución de funciones](./fn/provision.md): publicación de funciones, llamadas de disparadores y vinculación dentro del proceso.
 - [Referencia de archivos de configuración](./deploy/config.md): descripción completa de `node.nt`, los archivos `.nt` de cada rol opcional y las variables de entorno.

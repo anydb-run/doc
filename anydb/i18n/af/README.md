@@ -62,6 +62,7 @@ Data en meta-data word na behoefte gelaai en outomaties uit die geheue verwyder 
 Een enkele spieël bevat al die vermoëns wat ’n volledige webwerf se agterkant benodig, en kan na behoefte geaktiveer word:
 
 - Verspreide relasionele databasis (versoenbaar met PostgreSQL, met ingeboude vektor- en volledigetekssoektogte)
+- Valkey-sleutelwaarde-lees- en skryfoperasies, Lua-skripte en lees-enige-replika's (op aanvraag ingeskakel)
 - S3-versoenbare objekberging
 - Bedryfstyd vir bedienerslose funksies
 - Verspreide beplande take
@@ -179,8 +180,9 @@ Vir meer inligting oor plaaslike ontwikkeling, gesondheidskontroles en Compose-o
 - [Ontwikkelingsomgewing](./deploy/dev.md): vinnige eenknooppunt-opstart met Docker, verifikasie van duursamenheid, bestuur van verskeie organisasies en Compose-orkestrasie.
 - [Aanlynkluster](./deploy/cluster.md): Linux-binêre pakkette en systemd-uitrol, drie-knooppunt-hoogbeskikbaarheid en 'n kluster met geskeide berging en berekening.
 - [Initialisering en bewysbestuur](./deploy/init.md): enkelmasjien-wagwoorde, initialisering van alle enjins (PostgreSQL en S3-sleutels) en herstel van die stamadministrator.
-- [Verdeling van die beheervlak en tokens](./deploy/control.md): verdeling van verantwoordelikhede tussen die databasis en HTTP-koppelvlakke, asook 'n eenvormige tokemodel.
+- [Kontrolevlak-taakverdeling en tokens](./deploy/control.md): taakverdeling tussen databasis en HTTP-koppelvlakke, inheemse roltoekennings en 'n eenvormige tokenmodel.
 - [PostgreSQL-aktivering en regte](./pg/provision.md): bestuur van verskeie organisasies en -databases, roltoekennings en ingeboude uitbreidings.
+- [Valkey-aktivering en -toekennings](./valkey/provision.md), insluitend [verbindings- en lees-/skryfwerk](./valkey/usage.md), [Lua-skripte uitvoer](./valkey/lua.md), [lees-enige-replika's](./valkey/replica.md) en [gebruiksnavrae](./valkey/metering.md).
 - [Aktivering en uitrol van objekberging](./storage/provision.md): bergingspoel, toegangssleutels, kliëntekoppelvlak en aanlyn-uitbreiding.
 - [Aktivering en uitrol van die funksie-uitvoeringstyd](./fn/provision.md): publiseer funksies, trigger-aanroepies en bind binne die proses.
 - [Verwysing na konfigurasielêers](./deploy/config.md): volledige beskrywings van `node.nt` en die `.nt`-lêers vir elke opsionele rol, asook omgewingsvariabele.

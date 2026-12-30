@@ -62,6 +62,7 @@ Ang data at metadata ay kino-load ayon sa pangangailangan at awtomatikong inaali
 Isang solong image ang naglalaman ng lahat ng kakayahang kailangan para sa backend ng isang buong website, at maaaring i-enable ayon sa pangangailangan:
 
 - Distributed relational database (compatible sa PostgreSQL, may built-in vector at full-text search)
+- Pagbasa at pagsulat ng key-value sa Valkey, mga Lua script, at read-only replica (i-enable ayon sa pangangailangan)
 - Object storage na compatible sa S3
 - Serverless function runtime
 - Distributed scheduled task
@@ -179,8 +180,9 @@ Ang `ANYDB_POSTGRESQL_PASSWORD` ay para lamang sa pagtatakda ng default na passw
 - [Development Environment](./deploy/dev.md): Mabilis na single-node startup gamit ang Docker, pag-verify ng persistence, pamamahala ng maraming organisasyon, at Compose orchestration.
 - [Production Cluster](./deploy/cluster.md): Linux binary installation package at deployment gamit ang systemd, three-node high availability, at cluster na may hiwalay na storage at compute.
 - [Pag-initialize at Pamamahala ng Credentials](./deploy/init.md): Password para sa single-node, pag-initialize ng lahat ng engine (PostgreSQL at S3 key), at pag-recover ng root administrator.
-- [Paghahati ng Gawain sa Control Plane at Token](./deploy/control.md): Paghahati ng gawain sa pagitan ng database at HTTP interface, pati na rin ang unified token model.
+- [Paghahati ng gawain sa control plane at token](./deploy/control.md): paghahati ng gawain sa pagitan ng database at HTTP interface, native na awtorisasyon ng role, at pinag-isang modelo ng token.
 - [Pag-activate at mga Permisyon ng PostgreSQL](./pg/provision.md): Pamamahala ng maraming organisasyon at database, role-based authorization, at built-in na mga extension.
+- [Pag-activate at awtorisasyon ng Valkey](./valkey/provision.md), kabilang ang [Pagkonekta at pagbasa/pagsulat](./valkey/usage.md), [Pagpapatakbo ng Lua script](./valkey/lua.md), [Read-only replica](./valkey/replica.md), at [Pagtatanong sa paggamit](./valkey/metering.md).
 - [Pag-activate at Deployment ng Object Storage](./storage/provision.md): Storage pool, access key, pag-access ng client, at online scaling.
 - [Pag-activate at Deployment ng Function Runtime](./fn/provision.md): Pag-publish ng function, pag-trigger ng invocation, at in-process binding.
 - [Sanggunian sa Configuration File](./deploy/config.md): Kumpletong paliwanag sa `node.nt` at sa mga opsyonal na `.nt` file para sa bawat role, pati na rin sa mga environment variable.

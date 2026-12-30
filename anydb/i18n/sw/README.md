@@ -62,6 +62,7 @@ Data na metadata hukuzwa kama inavyohitajika, na kutorishwa otomatiki wakati wa 
 Picha moja ya pamoja inabeba uwezo wote unaohitajika kwa upande wa nyuma wa tovuti kamili, inawezeshwa kama inavyohitajika:
 
 - Hifadhidata ya uhusiano ya usambazaji (inayolingana na PostgreSQL, ikiwa na utafutaji wa vekta na maandishi yote kwa ndani)
+- Uandikaji na usomaji wa thamani za funguo za Valkey, skripti za Lua na nakala za usomaji pekee (huwashwa kadiri inavyohitajika)
 - Hifadhidata ya vitu inayolingana na S3
 - Mfumo wa michakato ya kazi bila seva
 - Kazi za kipindi za usambazaji
@@ -179,8 +180,9 @@ Kwa maelezo zaidi kuhusu maendeleo ya ndani, ukaguzi wa afya na upangaji wa Comp
 - [Mazingira ya Uhandisi](./deploy/dev.md): uanzishaji wa haraka wa nodi moja ya Docker, uhakiki wa uendeshaji endelevu, usimamizi wa viungo viwili na mipangilio ya Compose.
 - [Kikundi cha Mtandaoni](./deploy/cluster.md): chaguo la kubuni Linux na uwekaji wa systemd, upatikanaji wa nodi tatu na kikundi cha kutenganisha hifadhi na hesabu.
 - [Kuanzisha na Usimamizi wa Uhakika](./deploy/init.md): nywaka ya kompyuta moja, uanzishaji wa injini zote (PostgreSQL na siri za S3) na urejeshaji wa msimamizi mkuu.
-- [Aibu za Udhibiti na Alama za Mvuto](./deploy/control.md): mgawanyo kati ya bebedia na kiolezo cha HTTP pamoja na muundo wa alama moja.
+- [Mgawanyo wa majukumu na tokeni za upande wa udhibiti](./deploy/control.md): mgawanyo kati ya hifadhidata na violesura vya HTTP, uidhinishaji wa majukumu asilia na muundo wa tokeni moja kwa wote.
 - [Kufungua PostgreSQL na Vihakiki](./pg/provision.md): usimamizi wa viungo na bebedia nyingi, idhini ya wadhifa na vipanuzi vilivyowekwa ndani.
+- [Kuanzisha na kuidhinisha Valkey](./valkey/provision.md), ikiwemo [kuunganisha na kusoma/kuandika](./valkey/usage.md), [kutekeleza skripti za Lua](./valkey/lua.md), [nakala za usomaji pekee](./valkey/replica.md) na [kuchunguza matumizi](./valkey/metering.md).
 - [Kufungua na Kuweka Hifadhi ya Vitu](./storage/provision.md): mtoho wa hifadhi, siri za kuingia, muunganisho wa mteja na upanuzi wa mtandaoni.
 - [Kufungua na Kuweka Runtime ya Funkseni](./fn/provision.md): utangazaji wa funkseni, wito wa kisababishaji na kuunganisha ndani ya mchakato.
 - [Mwongozo wa Faili za Mipangilio](./deploy/config.md): maelezo kamili ya faili ya `node.nt` na faili za `.nt` za kila wadhifa wa chaguo pamoja na vigezo vya mazingira.

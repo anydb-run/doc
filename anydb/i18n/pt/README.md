@@ -62,6 +62,7 @@ Dados e metadados são carregados sob demanda e descartados automaticamente quan
 Uma única imagem carrega todas as capacidades necessárias para o backend completo de um site, ativas conforme a necessidade:
 
 - Banco de dados relacional distribuído (compatível com PostgreSQL, com busca vetorial e em texto completo integradas)
+- Leitura e escrita de valores-chave no Valkey, scripts Lua e réplicas somente leitura (ativação sob demanda)
 - Armazenamento de objetos compatível com S3
 - Runtime de funções serverless
 - Agendamento de tarefas distribuídas
@@ -179,8 +180,9 @@ Para mais detalhes sobre desenvolvimento local, health checks e orquestração c
 - [Ambiente de desenvolvimento](./deploy/dev.md): inicialização rápida em um único nó com Docker, verificação da persistência, gerenciamento de múltiplas organizações e orquestração com Compose.
 - [Cluster em produção](./deploy/cluster.md): pacote de instalação binário para Linux e implantação com systemd, alta disponibilidade em três nós e cluster com separação de armazenamento e computação.
 - [Inicialização e gerenciamento de credenciais](./deploy/init.md): senha para uma única máquina, inicialização de todos os motores (PostgreSQL e chaves S3) e recuperação do administrador raiz.
-- [Divisão de responsabilidades do plano de controle e tokens](./deploy/control.md): divisão de responsabilidades entre o banco de dados e a interface HTTP, além do modelo unificado de tokens.
+- [Divisão do plano de controle e tokens](./deploy/control.md): divisão entre banco de dados e interface HTTP, autorização por papéis nativos e modelo de token unificado.
 - [Provisionamento e permissões do PostgreSQL](./pg/provision.md): gerenciamento de múltiplas organizações e bancos de dados, autorização de funções e extensões integradas.
+- [Provisionamento e autorização do Valkey](./valkey/provision.md), incluindo [conexão e leitura/escrita](./valkey/usage.md), [execução de scripts Lua](./valkey/lua.md), [réplicas somente leitura](./valkey/replica.md) e [consulta de uso](./valkey/metering.md).
 - [Provisionamento e implantação do armazenamento de objetos](./storage/provision.md): pools de armazenamento, chaves de acesso, conexão de clientes e expansão online.
 - [Provisionamento e implantação do tempo de execução de funções](./fn/provision.md): publicação de funções, chamadas de gatilhos e vinculação dentro do processo.
 - [Referência de arquivos de configuração](./deploy/config.md): descrição completa do arquivo `node.nt`, dos arquivos `.nt` de cada função opcional e das variáveis de ambiente.

@@ -62,6 +62,7 @@ Duomenys ir metaduomenys įkelami tik prireikus, o neaktyvūs automatiškai išm
 Viena konteinerio kopija apjungia visus visos svetainės užnugario reikalingus gebėjimus, kuriuos galima įjungti tik prireikus:
 
 - Paskirstyta santykinių duomenų bazė (suderinama su „PostgreSQL", integruota vektorinė ir visatekstinė paieška)
+- Valkey raktų vertių skaitymas ir rašymas, Lua scenarijai bei tik skaitymo kopijos (įjungiamos pagal poreikį)
 - Su S3 suderinama objektinė saugykla
 - Be serverio funkcijų vykdymo aplinka
 - Paskirstytos suplanuotos užduotys
@@ -179,8 +180,9 @@ Daugiau informacijos apie vietinę kūrimo aplinką, sveikatos patikrą ir Compo
 - [Kūrimo aplinka](./deploy/dev.md): greitas paleidimas vienu Docker mazgu, išlaikomumo patikrinimas, kelių organizacijų valdymas ir Compose orkestravimas.
 - [Gyvoji klasterio aplinka](./deploy/cluster.md): Linux binarinių paketų diegimas ir naudojimas su systemd, trijų mazgų didelis patikimumas bei skaičiavimo ir saugojimo atskyrimas.
 - [Inicijavimas ir kredencialų valdymas](./deploy/init.md): vieno įrenginio slaptažodis, visų variklių inicijavimas (PostgreSQL ir S3 raktai) bei root administratoriaus paskyros atkūrimas.
-- [Valdymo paviršiaus atsakomybių pasidalijimas ir žetonai](./deploy/control.md): duomenų bazių ir HTTP sąsajų atsakomybių pasidalijimas bei vieningas žetonų modelis.
+- [Kontrolinio paviršiaus funkcijų pasidalijimas ir žetonai](./deploy/control.md): duomenų bazių ir HTTP sąsajų funkcijų pasidalijimas, natūralių vaidmenų autorizacija bei vieningas žetonų modelis.
 - [PostgreSQL įgalinimas ir teisės](./pg/provision.md): kelių organizacijų ir kelių duomenų bazių valdymas, vaidmenų suteikimas ir integruoti papildiniai.
+- [Valkey įdiegimas ir autorizavimas](./valkey/provision.md), apimantis [prisijungimą bei duomenų skaitymą ir rašymą](./valkey/usage.md), [Lua scenarijų vykdymą](./valkey/lua.md), [tik skaitymo kopijas](./valkey/replica.md) ir [naudojimo apimties užklausas](./valkey/metering.md).
 - [Objektų saugyklos įgalinimas ir diegimas](./storage/provision.md): saugojimo baseinai, prieigos raktai, klientų prisijungimas ir mastelio didinimas veikiant sistemai.
 - [Funkcijų vykdymo aplinkos įgalinimas ir diegimas](./fn/provision.md): funkcijų skelbimas, trigerių kvietimai ir prisijungimas tame pačiame procese.
 - [Konfigūracijos failų nuoroda](./deploy/config.md): išsamus `node.nt` ir kiekvieno pasirenkamo vaidmens `.nt` failų bei aplinkos kintamųjų aprašymas.

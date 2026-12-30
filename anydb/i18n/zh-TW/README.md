@@ -62,6 +62,7 @@ AnyDB = 物件儲存 + 資料庫 + 無伺服器函式執行階段 + 排程任務
 一份映像即可統一承載完整網站後端所需的功能，按需啟用即可：
 
 - 分散式關係型資料庫（相容 PostgreSQL，內建向量與全文搜尋）
+- Valkey 鍵值讀寫、Lua 腳本與唯讀副本（按需啟用）
 - 相容 S3 的物件儲存
 - 無伺服器函式執行時環境
 - 分散式定時任務
@@ -179,8 +180,9 @@ docker run -d \
 - [開發環境](./deploy/dev.md)：Docker 單節點快速啟動、驗證持久化、多組織管理與 Compose 編排。
 - [線上叢集](./deploy/cluster.md)：Linux 二進位安裝包與 systemd 部署、三節點高可用與存算分離叢集。
 - [初始化與憑證管理](./deploy/init.md)：單機口令、全引擎初始化（PostgreSQL 與 S3 金鑰）與根管理員恢復。
-- [控制面分工與令牌](./deploy/control.md)：資料庫與 HTTP 介面分工以及統一令牌模型。
+- [控制面分工與令牌](./deploy/control.md)：資料庫與 HTTP 介面分工、原生角色授權與統一令牌模型。
 - [PostgreSQL 啟用與權限](./pg/provision.md)：多組織多庫管理、角色授權與內建擴展。
+- [Valkey 開通與授權](./valkey/provision.md)，包括[連接與讀寫](./valkey/usage.md)、[執行 Lua 腳本](./valkey/lua.md)、[唯讀副本](./valkey/replica.md)與[用量查詢](./valkey/metering.md)。
 - [物件儲存啟用與部署](./storage/provision.md)：儲存池、存取金鑰、客戶端接入與線上擴充。
 - [函數執行時啟用與部署](./fn/provision.md)：發布函數、觸發器呼叫與進程內綁定。
 - [設定檔參考](./deploy/config.md)：`node.nt` 及各可選角色 `.nt` 檔案與環境變數完整說明。

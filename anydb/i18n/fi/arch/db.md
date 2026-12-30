@@ -15,7 +15,7 @@ Objektistokerroksen päälle rakennetaan natiivi, PostgreSQL-yhteensopiva hajaut
   Olemme kirjoittaneet seuraavat yleiset PostgreSQL-lisäosat uudelleen Rust-kielellä ja sisällyttäneet ne suoraan moottoriin. Ulkoisia dynaamisia kirjastoja ei tarvitse asentaa; lisäosan voi ottaa käyttöön komennolla `CREATE EXTENSION`:
 
   - [pgvector](https://github.com/pgvector/pgvector): Vektorien tallennus ja samankaltaisuushaku, jota käytetään älyagenttien muistiin ja semanttiseen hakuun.
-  - [pg_cron](https://github.com/citusdata/pg_cron): Tietokannan sisäänrakennetut ajoitetut tehtävät, jotka suorittavat SQL-komentoja säännöllisesti standardin Cron-kielen mukaisesti.
+  - [pg_cron](https://github.com/citusdata/pg_cron)：Tukee tietokannan sisäänrakennettuja ajoitettuja tehtäviä `cron`-tilassa ja suorittaa SQL-kyselyjä säännöllisesti standardin Cron-syntaksilla.
   - [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html): Trigrammeihin perustuva epätarkka tekstihaku ja samankaltaisuushaku.
   - [pgcrypto](https://www.postgresql.org/docs/current/pgcrypto.html): Yleiset salaus- ja salaustietojen käsittelytoiminnot, kuten hajautusfunktiot, salaus ja salasanatiivistykset.
   - [uuid-ossp](https://www.postgresql.org/docs/current/uuid-ossp.html): Monia standardimuotoja tukevien globaalisti yksikäsitteisten UUID-tunnisteiden generointi.
@@ -136,27 +136,18 @@ Tietokantojen ja taulukoiden luonti ei luo fyysisiä tiedostoja eikä varaa eril
 
 Suoritusajan metatiedot ja tietolohkot ladataan tarpeen mukaan ja poistetaan automaattisesti, kun ne ovat vapaana. Vaikka klusterissa olisi miljoonia älyagenttien luomia tietokantoja ja taulukoita, jotka pysyvät pitkään lepotilassa, niiden muistikuorma on pyyntöjen puuttuessa lähes nolla; pyynnöt käsitellään välittömästi, ja liikkeen äkillisen kasvun yhteydessä sama alustason fragmentointimekanismi skaalaa järjestelmää automaattisesti vaakasuunnassa.
 
-## Pitkän aikavälin suunnitelmat
+## Miten PostgreSQL ja Valkey jakavat alustavan tason kyvykkyyksiä
 
-Jatkossa samalle alustalle laajennetaan Valkey-, MariaDB- ja Oracle-protokollien tuki.
+PostgreSQL ja Valkey käyttävät erilaisia asiakasprotokollia, mutta jakavat vuokraajahakemiston, transaktiotallennuksen ja käytön yhteenlaskentamekanismin. Molempien tiedot erotetaan avainten etuliitteiden perusteella, joten sovellusten ei tarvitse ottaa käyttöön erillistä Valkey-instanssia jokaiselle vuokraajalle.
 
-Kyse ei ole yksinkertaisesti useiden tietokantojen pakkaamisesta samaan prosessiin, vaan ratkaisu perustuu alustavan tason irralliseen suunnitteluun:
+Ylläpitäjä ottaa resurssit käyttöön PostgreSQL-tietokannassa kutsumalla `anydb.valkey_enable()`-toimintoa ja tarkistaa käyttöoikeudet sekä toistomääritykset vain-lukuisten järjestelmätaulukoiden kautta. Sovellus lukee ja kirjoittaa avain-arvopareja Valkey-portin kautta, ja skriptien komennot käyttävät samaa transaktiota.
 
-- Protokollien ja tallennuksen suorituksen irrottaminen:
-
-  Objektitallennus, hajautettujen transaktioiden avain-arvomekanismi, indeksit, täystekstihaku sekä yleiset SQL-kyselysuunnittelijat ja -suorittimet on irrotettu kaikista tietokantojen protokollakohtaisista toteutuksista.
-
-  Uuden tietokantaprotokollan lisääminen edellyttää ainoastaan vastaavan verkkoprotokollan ja kieli-idioomin mukaisen sovitteen toteuttamista, sillä todistetusti toimiva tallennus- ja suoritusydin voidaan käyttää suoraan uudelleen.
-
-- Yhtenäinen monen vuokraajan tuki ja avainavaruuden eristys:
-
-  Verkkokuuntelu, organisaatioiden eristys, käyttöoikeuksien tarkistus ja reaaliaikainen käytön laskutus on alusta asti abstrahoitu moottorityypin mukaan; eri protokollat tallentavat tietonsa erillisiin avainavaruuden etuliitteisiin eivätkä häiritse toisiaan.
-
-  Kun tulevaisuudessa otetaan käyttöön useita tietokantaprotokollia, ylläpidettävänä pysyy edelleen vain yksi tallennusklusteri ja yksi ylläpitojärjestelmä; jokaiselle tietokantatyypille ei tarvitse määrittää erillistä käyttöönottoa eikä varmuuskopiointia.
+MariaDB- ja Oracle-protokollat ovat vielä suunnitteluvaiheessa.
 
 ## Seuraava askel
 
 - [Toiminta-aika ja laajennuspalvelut](./runtime.md): Tutustu samaan prosessiin integroituihin palvelinattomiin funktioihin, ajoitettuihin tehtäviin ja verkkosivustojen taustainfrastruktuuriin.
 - [PostgreSQL:n käyttöönotto ja käyttöoikeudet](../pg/provision.md): Luo organisaatioita, tietokantoja ja käyttäjärooleja sekä ota sisäänrakennetut laajennukset käyttöön.
 - [Yhteydet ja päivittäinen käyttö](../pg/usage.md): Käytä `psql`-työkalua, kielidrivereitä, vektorihakuja, ajoitettuja tehtäviä ja laskutustietojen tarkastelua.
+- [Valkey:n käyttöönotto ja valtuutus](../valkey/provision.md)
 - [Verkkotason klusteri](../deploy/cluster.md): Ota käyttöön kolmen solmun korkean käytettävyyden klusteri tai erilliseen laskenta- ja tallennuskerrokseen perustuva klusteri.
