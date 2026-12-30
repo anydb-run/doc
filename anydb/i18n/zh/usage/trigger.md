@@ -58,9 +58,13 @@ EXECUTE FUNCTION anydb.invoke('/cert/push');
 - `op`：变更类型，取值为 `INSERT`、`UPDATE`、`DELETE` 或 `TRUNCATE`。
 - `old`、`new`：变更前后的行快照（不存在时为 `null`）。
 
-当前实现中，单条 `anydb.invoke` 内联载荷上限为 `16 KiB`；超出该上限时写入事务会返回 `SQLSTATE 54000`。
+当单条 `anydb.invoke` 内联载荷超过 `16 KiB` 时，事务不会失败，系统会自动切换为截断定位模式：
 
-如果业务表包含大字段，建议只把触发器挂在轻量状态表或变更通知表上，让 Worker 收到事件后再通过进程内 SQL 按主键回查完整内容。
+- 置 `truncated = true`，清空 `inline_payload`。
+- 在 `locator` 中写入紧凑的主键定位 JSON（例如 `{"pk":{"id":1001}}`；无主键表或语句级触发器为 `{"pk":null}`）。
+- 仅当主键定位信息本身超过 `16 KiB` 时，写入事务才会返回 `SQLSTATE 54000`。
+
+Worker 收到截断事件后，可结合事件信封中的 `source_path` 与 `locator` 通过进程内 SQL 按主键回查完整行数据。
 
 ## Worker 端接收与重试
 
