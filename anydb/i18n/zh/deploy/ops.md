@@ -190,7 +190,7 @@ PGPASSWORD='<密码>' anydb --host 127.0.0.1 --port 5432 --no-tls --user root --
 
 执行 `SELECT anydb.token_revoke(11)`，返回吊销结果。
 
-吊销后该令牌立即失效，无需等待服务端重启。`token_revoke` 吊销凭据并保留审计轨迹，便于后续追溯；若目标是删除某项配置而非吊销凭据，应使用对应控制面函数的 `rm` 变体，例如 `anydb.trigger_rule_rm`、`anydb.dns_zone_rm` 与 `anydb.mail_forward_dest_rm`。
+吊销后该令牌立即失效。`token_revoke` 吊销凭据并保留审计轨迹，便于追溯；删除某项配置时使用对应控制面函数的 `rm` 变体，例如 `anydb.trigger_rule_rm`、`anydb.dns_zone_rm` 与 `anydb.mail_forward_dest_rm`。
 
 ## 下一步
 

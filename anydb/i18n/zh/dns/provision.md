@@ -18,7 +18,7 @@ AnyDB 内置权威域名解析服务，与关系数据库共享底层记录表�
 - `anydb.dns_record_set` 与 `anydb.dns_record_rm`：新增或更新、删除区域下的资源记录（如 `A`、`AAAA`、`CNAME`、`TXT`、`MX`、`NS`、`SRV`、`CAA` 等）。
 - 只读表 `anydb.dns_zone`、`anydb.dns_record` 与系统内部分配表 `anydb.dns_alloc`：全部 `anydb.*` 系统表对 SQL 严格只读，仅支持 `SELECT`。
 
-控制面函数会在服务端完成行级领域校验，覆盖域名格式、记录类型、`TTL` 合法范围与 `zone` 归属租户边界，非法写入返回 `SQLSTATE 23514`，跨租户访问返回 `SQLSTATE 42501`。修改落库后会同步驱动权威解析应答，无需重启解析进程。
+控制面函数会在服务端完成行级领域校验，覆盖域名格式、记录类型、`TTL` 合法范围与 `zone` 归属租户边界，非法写入返回 `SQLSTATE 23514`，跨租户访问返回 `SQLSTATE 42501`。修改落库后实时驱动权威解析应答。
 
 ## 与证书和邮件的配合
 

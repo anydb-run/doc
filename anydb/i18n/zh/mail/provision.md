@@ -47,7 +47,7 @@ SELECT * FROM anydb.mail_domain;
 ## 与证书的联动说明
 
 - 端口 `465`（SMTPS）要求隐式 TLS；端口 `587`（Submission）要求显式 `STARTTLS` 升级后再认证提交；端口 `25` 仅用于外部邮件服务器入站投递。
-- 若 [证书自动化](../cert/sync.md) 已通过 `anydb.tls_cert_set` 将对应域名证书写入 `anydb.tls_cert_store`，证书续期后邮件服务会自动切换至新证书，无需手动重启。
+- 若 [证书自动化](../cert/sync.md) 已通过 `anydb.tls_cert_set` 将对应域名证书写入 `anydb.tls_cert_store`，证书续期后邮件服务自动热加载新证书。
 
 ## 下一步
 

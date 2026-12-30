@@ -105,7 +105,7 @@ ALTER ROLE app_user LOGIN;
 
 ## 启用内置扩展
 
-AnyDB 用 Rust 重写了常用的 PostgreSQL 扩展并内置编译，无需额外安装 `.so` 文件，直接执行 `CREATE EXTENSION` 即可启用：
+AnyDB 用 Rust 重写了常用的 PostgreSQL 扩展并编入引擎，执行 `CREATE EXTENSION` 直接启用：
 
 - `vector`：向量检索
 - `pg_trgm`：三元组相似匹配

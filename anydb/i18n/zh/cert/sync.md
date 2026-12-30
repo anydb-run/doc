@@ -7,7 +7,7 @@
 AnyDB 邮件服务（`465` 隐式 TLS 与 `587` 显式 STARTTLS）直接从系统表 `anydb.tls_cert_store` 读取加密存储的证书与私钥：
 
 - 证书自动化流程完成签发或续签后，通过 SQL 函数 `anydb.tls_cert_set` 将最新证书写入 `anydb.tls_cert_store`。
-- 邮件服务检测到证书版本更新后自动热加载，线上连接无需中断，也不需要重启进程。
+- 邮件服务检测到证书版本更新后自动热加载，线上连接保持不断开。
 - 如需手动或由外部流水线写入证书，同样调用加密 SQL 函数 `anydb.tls_cert_set(domain, cert_pem, key_pem)`；`anydb.tls_cert_store` 对 SQL 严格只读，仅支持 `SELECT`。
 
 ## 云 CDN 绑定与 TCP 推送

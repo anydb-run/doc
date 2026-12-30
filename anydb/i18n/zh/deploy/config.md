@@ -191,7 +191,7 @@ bottommost_level: 6
 
 ## 无服务器函数运行时：worker.nt
 
-配置无服务器函数隔离实例的资源护栏。
+配置无服务器函数隔离实例的并发、内存与超时上限。
 
 ```nt
 enabled: true

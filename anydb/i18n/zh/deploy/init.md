@@ -10,7 +10,7 @@ AnyDB 提供两套初始化路径，分别对应本地仅体验 PostgreSQL 与�
 
 若未设置该变量，默认口令会回退为 `secret`，仅建议在本地开发测试中使用。
 
-需要注意的是，这条路径只会引导 PostgreSQL 引擎，不会签发 S3 访问密钥。
+这条路径只初始化 PostgreSQL 默认角色，不会签发 S3 访问密钥。
 
 如果你只需要在本地通过 `psql` 或驱动连接 PostgreSQL，使用 [开发环境](./dev.md) 中的 `docker run` 命令即可上手。
 

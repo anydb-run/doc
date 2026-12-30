@@ -1,6 +1,6 @@
 # 线上集群
 
-从单机迈向线上集群，无需更换镜像或引入外部协调组件。
+使用同一份镜像即可从单机扩展为线上集群，内置共识。
 
 只需为每台主机准备一份 [NestedText](https://nestedtext.org/) 配置目录并放到 `/etc/anydb`，即可部署三节点对称高可用集群，或进一步按角色拆分为存算分离架构。
 
@@ -222,7 +222,7 @@ curl -H "Authorization: Bearer adb1.<tenant_id>.<key_id>.<secret>" http://10.0.0
 - [初始化与凭据管理](./init.md)：在集群节点通过 `admin_uds` 与 `anydb init` 完成全引擎统一初始化。
 - [PostgreSQL 开通与权限](../pg/provision.md)：连接数据库、管理多组织资源、使用内置扩展与查询用量。
 - [对象存储开通与部署](../storage/provision.md)：获取访问密钥并通过 AWS CLI 或 SDK 读写对象。
-- [对象存储在线扩容与运维](../storage/ops.md)：预检、热扩容、权重引流与优雅排空。
+- [对象存储在线扩容与运维](../storage/ops.md)：预检、热扩容、权重引流与限速排空。
 - [函数运行时开通与部署](../fn/provision.md)：部署函数、管理密钥与配置触发器。
 - [配置文件参考](./config.md)：查阅所有 `.nt` 配置文件与环境变量的完整说明。
 - [架构总览](../arch/overview.md)：了解分层设计、多租户治理与各层整合方式（详见 [对象存储层](../arch/storage.md) 与 [关系数据库层](../arch/db.md)）。
