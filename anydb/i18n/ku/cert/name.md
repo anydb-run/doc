@@ -1,0 +1,1 @@
+# Otomatîkkirina Sertîfîkan

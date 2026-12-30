@@ -1,0 +1,1 @@
+# Automatizarea certificatelor

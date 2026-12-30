@@ -1,0 +1,1 @@
+# Avtomatizacija certifikatov

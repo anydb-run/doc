@@ -1,0 +1,1 @@
+# Automatizace certifikátů
