@@ -168,7 +168,7 @@ docker run -d \
 
 更多本地开发、健康检查与 Compose 编排见 [开发环境](./deploy/dev.md)；生产裸机二进制安装与高可用集群见 [线上集群](./deploy/cluster.md)。
 
-`ANYDB_POSTGRESQL_PASSWORD` 仅用于设置默认 PostgreSQL 密码；如需同时初始化 S3 对象存储访问密钥，请查看 [初始化与凭据管理](./usage/init.md)。
+`ANYDB_POSTGRESQL_PASSWORD` 仅用于设置默认 PostgreSQL 密码；如需同时初始化 S3 对象存储访问密钥，请查看 [初始化与凭据管理](./deploy/init.md)。
 
 ## 文档导航
 
@@ -178,9 +178,11 @@ docker run -d \
 - [函数运行时与扩展服务](./arch/runtime.md)：内嵌 `workerd` 函数运行时、分布式定时任务、邮件、证书与域名解析。
 - [开发环境](./deploy/dev.md)：Docker 单节点快速启动、验证持久化、多组织管理与 Compose 编排。
 - [线上集群](./deploy/cluster.md)：Linux 二进制安装包与 systemd 部署、三节点高可用与存算分离集群。
-- [初始化与凭据管理](./usage/init.md)：单机口令、全引擎初始化（PostgreSQL 与 S3 密钥）与根管理员恢复。
-- [PostgreSQL 使用指南](./usage/pg.md)：连接方式、多组织多库管理、向量与全文检索、定时任务与用量查询。
-- [S3 对象存储使用指南](./usage/s3.md)：获取访问密钥、使用 AWS CLI 与 SDK 读写对象与虚拟主机模式。
+- [初始化与凭据管理](./deploy/init.md)：单机口令、全引擎初始化（PostgreSQL 与 S3 密钥）与根管理员恢复。
+- [控制面分工与令牌](./deploy/control.md)：数据库与 HTTP 接口分工以及统一令牌模型。
+- [PostgreSQL 开通与权限](./pg/provision.md)：多组织多库管理、角色授权与内置扩展。
+- [对象存储开通与部署](./storage/provision.md)：存储池、访问密钥、客户端接入与在线扩容。
+- [函数运行时开通与部署](./fn/provision.md)：发布函数、触发器调用与进程内绑定。
 - [配置文件参考](./config.md)：`node.nt` 及各可选角色 `.nt` 文件与环境变量完整说明。
 
 ## 从源码构建

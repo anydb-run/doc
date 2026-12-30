@@ -12,9 +12,9 @@ AnyDB 提供两套初始化路径，分别对应本地仅体验 PostgreSQL 与�
 
 需要注意的是，这条路径只会引导 PostgreSQL 引擎，不会签发 S3 访问密钥。
 
-如果你只需要在本地通过 `psql` 或驱动连接 PostgreSQL，使用 [开发环境](../deploy/dev.md) 中的 `docker run` 命令即可上手。
+如果你只需要在本地通过 `psql` 或驱动连接 PostgreSQL，使用 [开发环境](./dev.md) 中的 `docker run` 命令即可上手。
 
-## 方式二：全引擎统一初始化（PostgreSQL 与 S3）
+## 方式二：全引擎统一初始化
 
 当你需要使用 S3 对象存储，或部署线上集群时，推荐通过本地管理套接字执行 `anydb init`。
 
@@ -90,7 +90,7 @@ anydb recover-root \
 
 ## 下一步
 
-- [PostgreSQL 使用指南](./pg.md)：连接数据库、管理多组织多库、使用向量检索与定时任务。
-- [S3 对象存储使用指南](./s3.md)：使用根密钥接入 AWS CLI 与各类 S3 SDK。
+- [PostgreSQL 开通与权限](../pg/provision.md)：创建组织、数据库、角色与授权。
+- [对象存储开通与部署](../storage/provision.md)：配置存储池与 S3 访问密钥。
 - [控制面分工与令牌](./control.md)：了解数据库与 HTTP 接口分工以及统一令牌模型。
 - [配置文件参考](../config.md)：查看 `admin_uds`、`node_key` 与各模块配置项。

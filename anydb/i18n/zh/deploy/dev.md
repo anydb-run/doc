@@ -90,7 +90,7 @@ curl -i http://127.0.0.1:9000/
 
 需要注意，上面启动时传入的 `ANYDB_POSTGRESQL_PASSWORD` 仅初始化 PostgreSQL 默认角色，不会签发 S3 访问密钥。
 
-如需签发 S3 密钥并读写对象，请先按 [初始化与凭据管理](../usage/init.md) 执行 `anydb init`，再查看 [S3 对象存储使用指南](../usage/s3.md)；多组织管理、向量检索与定时任务等用法见 [PostgreSQL 使用指南](../usage/pg.md)。
+如需签发 S3 密钥并读写对象，请先按 [初始化与凭据管理](./init.md) 执行 `anydb init`，再查看 [对象存储开通与部署](../storage/provision.md)；多组织管理、向量检索与定时任务等用法见 [PostgreSQL 开通与权限](../pg/provision.md)。
 
 ## 使用 Compose 编排本地开发环境
 
@@ -136,8 +136,9 @@ cd anydb-docker
 
 ## 下一步
 
-- [初始化与凭据管理](../usage/init.md)：了解单机口令、`anydb init` 全引擎初始化与根凭据恢复。
-- [PostgreSQL 使用指南](../usage/pg.md)：连接数据库、管理多组织与多数据库、使用扩展与定时任务。
-- [S3 对象存储使用指南](../usage/s3.md)：使用访问密钥通过 AWS CLI 或 SDK 读写对象。
+- [初始化与凭据管理](./init.md)：了解单机口令、`anydb init` 全引擎初始化与根凭据恢复。
+- [PostgreSQL 开通与权限](../pg/provision.md)：连接数据库、管理多组织与多数据库、使用扩展与定时任务。
+- [对象存储开通与部署](../storage/provision.md)：使用访问密钥通过 AWS CLI 或 SDK 读写对象。
+- [函数运行时开通与部署](../fn/provision.md)：发布函数、配置触发器与进程内绑定。
 - [线上集群](./cluster.md)：部署三节点对称高可用集群或存算分离集群。
 - [配置文件参考](../config.md)：自定义 `node.nt` 与各角色模块配置项。

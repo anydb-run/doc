@@ -2,7 +2,7 @@
 
 AnyDB 把管理操作拆成两条路径：
 
-- 业务资源与租户自助配置走 PostgreSQL SQL，方便应用后端和 Worker 在同一个数据库连接里完成开户与配置。
+- 业务资源与租户自助配置走 PostgreSQL SQL，方便应用后端和函数运行时在同一个数据库连接里完成开户与配置。
 - 代码制品上传与集群底层运维走 HTTP 管理接口，避免把代码包、裸盘操作和密文私钥塞进普通表写入。
 
 ## 统一身份与权限底座
@@ -32,7 +32,7 @@ AnyDB 在底层表和各协议前端之间提供统一的身份与授权模型�
 - 组织、数据库、模式与角色：使用 `CREATE ORG`、`CREATE DATABASE`、`CREATE SCHEMA`、`CREATE ROLE`、`CREATE EXTENSION`。
 - 权限与资源目录：按当前租户作用域受控写入 `anydb.db_user`、`anydb.db_user_member`、`anydb.grant`、`anydb.resource`。
 - 定时任务：启用 `pg_cron` 扩展，通过 `cron.schedule`、`cron.schedule_in_database`、`cron.alter_job`、`cron.unschedule` 或受控表 `anydb.cron_job` 管理任务。
-- 触发器规则：通过 `CREATE TRIGGER ... EXECUTE FUNCTION anydb.invoke('/worker/path')` 或受控表 `anydb.trigger_rule` 配置事件回调；失败记录从只读表 `anydb.trigger_error` 查询。
+- 触发器规则：通过 `CREATE TRIGGER ... EXECUTE FUNCTION anydb.invoke('/函数名/子路径')` 或受控表 `anydb.trigger_rule` 配置事件回调；失败记录从只读表 `anydb.trigger_error` 查询。
 - 邮件服务：使用内置 `anydb_mail` 扩展提供的 `mail.enable_service`、`mail.bind_domain`、`mail.verify_domain`、`mail.set_domain_mode`、`mail.add_forward_dest`、`mail.verify_forward_dest`、`mail.resend_forward_verify`、`mail.remove_forward_dest`、`mail.set_route`、`mail.upsert_quota_group`、`mail.assign_quota_group`、`mail.upsert_account` 完成开通与日常配置，并从邮件只读视图查看域名、路由、配额、流量与投递日志。
 - 权威域名解析：启用 `dns` 特性后，可通过 `anydb.dns_zone` 与 `anydb.dns_record` 管理区域与解析记录。
 
@@ -42,7 +42,7 @@ AnyDB 在底层表和各协议前端之间提供统一的身份与授权模型�
 
 - `anydb.tenant`：租户生命周期通过 `CREATE ORG` 等语句或控制面操作。
 - `anydb.credential`：隐藏密钥验证字段，禁止在 SQL 层直接写入明文凭证。
-- `anydb.worker_secret`：保存信封加密后的 Worker 密钥。
+- `anydb.worker_secret`：保存信封加密后的函数密钥。
 - `anydb.tls_cert_store`：保存加密后的 TLS 证书与私钥。
 - 运行态与计量表：如 `anydb.usage_*`、`anydb.outbox`、`anydb.cron_run`、`anydb.trigger_error`、`anydb.dns_alloc`。
 
@@ -51,8 +51,8 @@ AnyDB 在底层表和各协议前端之间提供统一的身份与授权模型�
 管理端口按调用场景分为两类路径：
 
 - 租户部署与开发路径（供网站控制台、命令行工具或持续集成流水线调用）：
-  - `POST /api/v1/worker/deploy`：上传并发布 Worker 代码与路由绑定。
-  - `GET / POST / DELETE /api/v1/worker/secret`：读写与删除信封加密的 Worker 密钥。
+  - `POST /api/v1/worker/deploy`：上传并发布函数代码与绑定配置。
+  - `GET / POST / DELETE /api/v1/worker/secret`：读写与删除信封加密的函数密钥。
   - `GET / POST / PATCH / DELETE /api/v1/trigger/rule`、`GET /api/v1/trigger/error`、`POST /api/v1/trigger/emit`、`POST /api/v1/trigger/replay`：触发器规则管理、测试发送与失败重放。
 - 集群运维路径（仅限根租户运维权限调用，建议仅在内网或管理网开放）：
   - `POST /api/v1/obj/pool/expand/preflight`、`expand`、`weight`、`drain`、`drive`：对象存储池预检、在线热扩容、权重引流、排空与盘状态管理。
@@ -70,13 +70,14 @@ AnyDB 在底层表和各协议前端之间提供统一的身份与授权模型�
 以下能力将在后续版本陆续上线，同步更新本文档前请按上文当前方式调用：
 
 - 落地统一 `adb1` 令牌模型、`auth.*` SQL 入口、`/api/v1/token` 接口，并彻底清理旧令牌实现与环境变量。
-- 在 SQL 侧通过内置加密与控制函数补齐租户级 S3 访问密钥签发与吊销、`mail.ensure_dkim`、TLS 证书写入、Worker 密钥管理以及触发器发送与重放。
+- 在 SQL 侧通过内置加密与控制函数补齐租户级 S3 访问密钥签发与吊销、`mail.ensure_dkim`、TLS 证书写入、函数密钥管理以及触发器发送与重放。
 - 为 `anydb.dns_zone` 与 `anydb.dns_record` 补齐受控 DML 的领域校验规则。
-- 为 Worker 部署、令牌管理、存储池运维与共识变更补充统一的命令行子命令包装。
+- 为函数部署、令牌管理、存储池运维与共识变更补充统一的命令行子命令包装。
 
 ## 下一步
 
 - [初始化与凭据管理](./init.md)：查看全引擎初始化与根凭据恢复流程。
-- [PostgreSQL 使用指南](./pg.md)：查看数据库连接、组织管理与常用扩展用法。
-- [触发器调用 Worker](./trigger.md)：了解 `anydb.invoke`、事件载荷、防环熔断与错误排查。
-- [S3 对象存储使用指南](./s3.md)：查看 S3 网关接入方式。
+- [PostgreSQL 开通与权限](../pg/provision.md)：创建组织、数据库与角色。
+- [对象存储在线扩容与运维](../storage/ops.md)：了解存储池管理接口。
+- [函数运行时开通与部署](../fn/provision.md)：发布函数与管理密钥。
+- [触发器调用函数](../fn/trigger.md)：了解 `anydb.invoke`、事件载荷与错误排查。
