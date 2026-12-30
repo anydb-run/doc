@@ -248,6 +248,8 @@ anydbd --conf-dir "$OBJ_CONF" --roles obj \
 
 每个管理端连接在独立任务中处理，读请求头有超时，并发数有上限，慢客户端不会阻塞 `/metrics`、`/healthz` 或 `/livez`。
 
+`/api/v1/` 下的管理路由统一使用根令牌或租户 `adb1` API 令牌校验，请求头为 `Authorization: Bearer adb1.<tenant_id>.<key_id>.<secret>`。`anydb init` 与 `anydb recover-root` 成功后会在响应中一次性返回根租户令牌；也可通过 SQL 函数 `auth.create_token`、`auth.list_tokens`、`auth.revoke_token` 或 `GET`/`POST`/`DELETE /api/v1/token` 管理令牌。令牌的有效能力是主体授权与令牌范围的交集，引擎范围与能力范围都必须满足路由声明，签发时还会按调用方自身的引擎范围、资源绑定与能力位做单调衰减；`/api/v1/point-stats/reset`、`/api/v1/witness/*` 与 `/api/v1/obj/pool/*` 只允许根租户的集群管理员访问，普通租户管理员只能管理自己租户的令牌。旧的静态管理令牌与部署令牌不再生效。
+
 ## 网络与内核
 
 macOS 上，多个对象网关工作核共享同一个监听队列。每核最多为其他核保留一个待接管的连接。目标忙或已停止时，由接收连接的核就地处理。停止时按同一排空时限处理已接收的连接与进行中的请求。

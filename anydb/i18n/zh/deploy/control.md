@@ -16,9 +16,9 @@ AnyDB 在底层表和各协议前端之间提供统一的身份与授权模型�
 
 邮件终端邮箱账号（`mail_account`）属于业务终端用户，继续与控制面身份解耦，不混入 `db_user`。
 
-## 统一令牌模型（规划落地中）
+## 统一令牌模型
 
-为消除历史多套令牌并存的问题，AnyDB 规划以统一的 `adb1` 自路由 Bearer 令牌取代旧的 `adw1` 部署令牌与日常静态管理令牌，不保留向下兼容：
+为消除历史多套令牌并存的问题，AnyDB 以统一的 `adb1` 自路由 Bearer 令牌取代旧版部署令牌与日常静态管理令牌，不保留向下兼容：
 
 - 令牌格式为 `adb1.<tenant_id>.<key_id>.<secret>`，明文仅在签发响应中返回一次。
 - 鉴权采用交集模型：每次请求实时取「所属 `db_user` 当前 `grant` 权限」与「令牌自身收窄范围」的交集；撤销授权、冻结账号、禁用凭证或超过过期时间后，令牌立即失效。
@@ -61,22 +61,21 @@ AnyDB 在底层表和各协议前端之间提供统一的身份与授权模型�
   - `POST /api/v1/mail/dkim/ensure`：确保域名的 DKIM 密钥并获取需要配置的 DNS TXT 记录。
   - `POST /api/v1/point-stats/reset`：重置采样统计。
 
-当前代码正在从旧版 `adw1` 部署令牌及静态环境变量（`ANYDB_ADMIN_TOKEN`、`ANYDB_DEPLOY_TOKEN`）切换至统一 `adb1` 令牌模型。
+上述路径统一校验 `adb1` 令牌与对应权限位，不再接受旧令牌格式或匿名重置请求；令牌由 `anydb init`、`anydb recover-root` 或 `auth.*` 入口签发。
 
-切换完成后，上述路径将统一校验 `adb1` 令牌与对应权限位，不再接受旧令牌格式或匿名重置请求。
+上述管理 HTTP 接口已提供 `anydb` 命令行子命令入口，包括 `anydb worker deploy`、`anydb pool {status,weight,drain,drive,expand}`、`anydb witness {status,add-candidate,begin-reconfig}` 与 `anydb token {create,list,revoke}`，命令行用法、令牌来源与接口约定见 [运维命令行与接口说明](./ops.md)。
 
 ## 后续补齐内容
 
 以下能力将在后续版本陆续上线，同步更新本文档前请按上文当前方式调用：
 
-- 落地统一 `adb1` 令牌模型、`auth.*` SQL 入口、`/api/v1/token` 接口，并彻底清理旧令牌实现与环境变量。
 - 在 SQL 侧通过内置加密与控制函数补齐租户级 S3 访问密钥签发与吊销、`mail.ensure_dkim`、TLS 证书写入、函数密钥管理以及触发器发送与重放。
 - 为 `anydb.dns_zone` 与 `anydb.dns_record` 补齐受控 DML 的领域校验规则。
-- 为函数部署、令牌管理、存储池运维与共识变更补充统一的命令行子命令包装。
 
 ## 下一步
 
 - [初始化与凭据管理](./init.md)：查看全引擎初始化与根凭据恢复流程。
+- [运维命令行与接口说明](./ops.md)：查看 Worker 部署、存储池运维、见证节点共识变更与令牌管理的命令用法。
 - [PostgreSQL 开通与权限](../pg/provision.md)：创建组织、数据库与角色。
 - [对象存储在线扩容与运维](../storage/ops.md)：了解存储池管理接口。
 - [函数运行时开通与部署](../fn/provision.md)：发布函数与管理密钥。

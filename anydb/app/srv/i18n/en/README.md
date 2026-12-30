@@ -161,6 +161,8 @@ enabled: true
 
 Each management endpoint connection is handled in an independent task. Read request headers have timeouts, and concurrency is capped. Slow clients will not block `/metrics`, `/healthz`, or `/livez`.
 
+All `/api/v1/` management routes authenticate with a root or tenant `adb1` API token supplied as `Authorization: Bearer adb1.<tenant_id>.<key_id>.<secret>`. A successful `anydb init` or `anydb recover-root` returns a one-time root-tenant token. Tokens can also be issued, listed, and revoked through `auth.create_token`, `auth.list_tokens`, `auth.revoke_token`, or `GET`/`POST`/`DELETE /api/v1/token`. The effective capability is the intersection of the principal grant and the token scope, and both the engine scope and capability scope must satisfy the route requirement; issuance applies monotonic attenuation against the caller engine scope, resource binding, and capability bits. `/api/v1/point-stats/reset`, `/api/v1/witness/*`, and `/api/v1/obj/pool/*` require a root-tenant cluster administrator, while ordinary tenant administrators only manage tokens of their own tenant. Static admin tokens and deploy tokens are no longer accepted.
+
 ## Network and kernel
 
 The listener enables `SO_REUSEPORT` and `TCP_DEFER_ACCEPT`, and sets keep-alive and best-effort `TCP_USER_TIMEOUT` for connections. It relies solely on automatic tuning of the sysctls `tcp_rmem` / `tcp_wmem` / `tcp_moderate_rcvbuf`, does not clamp `SO_RCVBUF`, and avoids disabling automatic receive-window tuning.

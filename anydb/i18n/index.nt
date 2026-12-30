@@ -7,6 +7,7 @@
 - deploy/cluster
 - deploy/init
 - deploy/control
+- deploy/ops
 - deploy/config
 - pg/provision
 - pg/usage

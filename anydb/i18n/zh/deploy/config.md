@@ -272,4 +272,4 @@ port_li:
 
 - `ANYDB_CONF_DIR`：指定配置目录路径；未传命令行 `--conf-dir` 时生效，未设置时默认读取 `/etc/anydb`。
 - `ANYDB_POSTGRESQL_PASSWORD`：设置默认 PostgreSQL 超级用户口令。
-- `ANYDB_ADMIN_TOKEN`：设置管理 HTTP 接口鉴权令牌（调用管理接口时通过 `Authorization: Bearer <token>` 传入）。
+- 管理 HTTP 接口不再读取静态令牌环境变量；请使用 `anydb init` 或 `anydb recover-root` 签发的 `adb1` 令牌，通过 `Authorization: Bearer adb1.<tenant_id>.<key_id>.<secret>` 传入。

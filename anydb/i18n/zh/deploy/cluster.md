@@ -39,7 +39,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now anydb
 ```
 
-生产环境请通过 `/etc/default/anydb` 或 systemd 覆盖文件（`sudo systemctl edit anydb`）设置 `ANYDB_POSTGRESQL_PASSWORD` 与 `ANYDB_ADMIN_TOKEN`，避免将密钥硬编码进单元文件。
+生产环境请通过 `/etc/default/anydb` 或 systemd 覆盖文件（`sudo systemctl edit anydb`）设置 `ANYDB_POSTGRESQL_PASSWORD`，避免将口令硬编码进单元文件；根租户 `adb1` 管理令牌请在首次部署后通过 `anydb init` 获取。
 
 各配置文件字段含义与默认值见 [配置文件参考](./config.md)。
 
@@ -113,13 +113,12 @@ listen: 0.0.0.0:9000
 
 方式 A：裸机 systemd 启动
 
-将配置复制到 `/etc/anydb`，在 `/etc/default/anydb` 写入口令与管理令牌后启动：
+将配置复制到 `/etc/anydb`，在 `/etc/default/anydb` 写入数据库口令后启动：
 
 ```sh
 sudo cp ./conf/*.nt /etc/anydb/
 sudo tee /etc/default/anydb >/dev/null <<'EOF'
 ANYDB_POSTGRESQL_PASSWORD=your-cluster-password
-ANYDB_ADMIN_TOKEN=your-admin-token
 EOF
 sudo chmod 600 /etc/default/anydb
 sudo systemctl restart anydb
@@ -143,7 +142,6 @@ docker run -d \
   --network host \
   --user "$(id -u):$(id -g)" \
   -e ANYDB_POSTGRESQL_PASSWORD=your-cluster-password \
-  -e ANYDB_ADMIN_TOKEN=your-admin-token \
   -v "$PWD/conf:/etc/anydb:ro" \
   -v "$PWD/data:/var/lib/anydb" \
   anydb/anydb:latest
@@ -151,9 +149,11 @@ docker run -d \
 
 三台节点全部启动后，验证节点就绪状态与见证共识状态：
 
+先从节点响应中的一次性根租户 `adb1` 令牌获取管理凭据，再执行以下管理接口查询。
+
 ```sh
 curl -i http://10.0.0.1:9187/healthz
-curl -H "Authorization: Bearer your-admin-token" http://10.0.0.1:9187/api/v1/witness/status
+curl -H "Authorization: Bearer adb1.<tenant_id>.<key_id>.<secret>" http://10.0.0.1:9187/api/v1/witness/status
 ```
 
 此时向任意节点的 `5432` 或 `9000` 端口写入数据，都会经由分片路由与对象层自动完成跨节点持久化；业务侧在前端挂接常规四层负载均衡器即可对外提供统一入口。
