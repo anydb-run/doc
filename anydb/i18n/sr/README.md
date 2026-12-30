@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Кликните и пробите AnyDB дистрибутивну базу података" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/mobile.24.svg" width="100%" alt="Кликните да испробате дистрибуирану базу података AnyDB" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Podaci i metapodaci se učitavaju po potrebi i automatski izbacuju u neaktivnom 
 
 ### Једна основа покрива цео стек и смањује трошкове одржавања
 
-Jedna slika (image) sadrži sve kapacitete potrebne za kompletan backend veb sajt – aktiviraju se po potrebi:
+Једна слика садржи комплетне компоненте позадинског система веб-сајта, које се омогућавају по потреби:
 
 - Distribuirana relacionalna baza podataka (kompatibilna sa PostgreSQL, ugrađena vektorska i punotekstualna pretraga)
-- Valkey – читање и записивање кључ-вредности, Lua скрипте и реплика само за читање (омогућавање по потреби)
+- Valkey за читање и писање кључ-вредности, Lua скрипте и само за читање реплика
 - Objektno skladište kompatibilno sa S3
 - Serverless okruženje za izvršavanje funkcija
 - Distribuirani planirani zadaci
@@ -70,7 +70,7 @@ Jedna slika (image) sadrži sve kapacitete potrebne za kompletan backend veb saj
 - Automatizovano izdavanje sertifikata
 - Autoritativno rešavanje domena (DNS)
 
-Више није потребно више пута конфигурисати кључеве између десетина спољних облачних сервиса; за једну организацију могу се јединствено додељивати овлашћења, ограничаваати квоте и једним кликом повлачити ресурсе.
+Уједињено управљање овлашћењима, лимитима и повлачењима свих услуга у оквиру једне организације.
 
 Sprezanjem serverless okruženja za funkcije, engine-a baze podataka i objektnog skladišta u istom procesu direktno se eliminišu troškovi međusluge komuniciranja, što donosi značajno poboljšanje performansi:
 
@@ -80,13 +80,13 @@ Sprezanjem serverless okruženja za funkcije, engine-a baze podataka i objektnog
 
   Poslovna transakcija koja sadrži nekoliko pristupa bazi i jedan ili dva čitanja/pisanja datoteka troši samim mrežnim RTT-om između servisa nekoliko do stotinjak milisekundi.
 
-- Direktna veza unutar procesa, znatno ubrzanje od kraja do kraja:
+- Директна веза унутар процеса знатно смањује кашњење:
 
   AnyDB ugrađuje `workerd` runtime za funkcije, engine baze podataka i objektno skladište u isti proces i deli isti `hio` event loop; pristup bazi, skladištu i triggerima na istom čvoru ide direktno kroz kanal unutar procesa – nula HTTP, nula dodatno šifrovano pregovaranje, nula forwardovanje preko spoljnog gateway-a.
 
   Pojedinačni pristup bazi i čitanje/pisanje objekata na istom čvoru spušta se na nivo 0,1–0,5 ms (međučvorni pristup preko internog QUIC-a unutar klastera takođe samo 0,5–2 ms).
 
-  U poređenju sa tradicionalnom arhitekturom više servisa, latencija pojedinačne komunikacije sa skladištem i bazom može se smanjiti 10–50 puta; za tipične interfejse i zadatke agenata koji u jednoj transakciji sadrže nizove pristupa bazi, čitanje/pisanje datoteka i aktiviranje kallbackova, end-to-end brzina odziva obično raste 5–20 puta, a dugi rep latencije pod visokom konkurencijom značajno se sužava.
+  У поређењу са традиционалном архитектуром састављеном од више услуга, кашњење једног поступка комуникације за чување и упит базе података може се смањити од 10 до 50 пута; за типичне интерфејсе и задатке паметних агената који у оквиру једног захтева узастопно извршавају упите базе, читају и пишу датотеке и покрећу повратне позиве, укупна брзина одзива обично се повећава од 5 до 20 пута, а дугмешто кашњење при великој истовремености такође се знатно смањује.
 
 ### Значајно смањење трошкова складиштења
 
@@ -112,21 +112,21 @@ Sprezanjem serverless okruženja za funkcije, engine-a baze podataka i objektnog
 
   AnyDB na najnižem nivou prirodno zasniva skladištenje na distribuiranim shardovima.
 
-  Микробазе које се лако креирају аутоматски се проширују преко фрагмената и чворова када промет нагло порасте, без заустављања ради дељења или преласка између погонских система.
+  Микробазе података створене на лету аутоматски се проширују преко фрагмената и чворова при naglom скоку промета, и то онлајн, без заустављања система.
 
 - Stateless sloj za izračunavanje:
 
   Svi perzistentni podaci se skladište u sloju objektnog skladišta; na čvoru za izračunavanje lokalno postoji samo keš za ubrzanje koji se u bilo koji trenutak može odbaciti.
 
-  Čvorovi za izračunavanje mogu se skalirati prema saobraćaju u bilo kom trenutku; čak i kod neočekivanog pada nije potrebno spašavati lokalni disk – po isteku lizencije (podrazumevano 15 s, podesivo) drugi čvor automatski preuzima, a commitovane transakcije ostaju netaknute.
+  Рачунарски чворови могу се повећавати или смањивати у сваком тренуту у складу са прометом. Након што чвор не ради, по истеку рока закупа (подразумевано 15 секунди, конфигурабилно) други чворови аутоматски преузимају контролу, без икаквог губитка већ потврђених трансакција.
 
 - Podržava vruće skaliranje:
 
-  Čvorovi za skladištenje i poolovi tokom celog procesa podržavaju ekstenziju bez stanka – bez gašenja, preseljenja podataka ili izgradnje starih podataka.
+  Чворови за складиштење и складишни пулови подржавају онлајн проширење; током проширења читање и писање настављају се без прекида, а стари подаци остају на месту.
 
   Na primer, na početku se sa 3 mašine napravi `2+1` pool skladištenja; kako podaci rastu, dodaju se nove mašine i može se direktno montirati novi pool sa štedljivijim omjerom `8+2` – podizanjem težine novog poola, novi podaci automatski teku tamo.
 
-  Kada treba povući staru mašinu, težina starog poola se spusti na 0; pozadinski proces automatski (sa ograničenom brzinom) preseljava stare podatke u novi pool, dajući prioritet online čitanju/pisanju – kada se prazno, stari pool se može bezbedno povući.
+  Када је потребно деактивирати стари пул, смањите његову тежину на 0 како би ушао у стање `Draining` и престао да прима нова писања; постојећи подаци и даље се читају све док постоји најмање `K` копија фрагмената. Аутоматско преносење података између пулова још није повезано са серверском страном.
 
 - Одвођење позадинског спајања од упита у реалном времену:
 
@@ -146,7 +146,7 @@ Sprezanjem serverless okruženja za funkcije, engine-a baze podataka i objektnog
 
   Merenjem na Linuxu, 20.000 idle TCP veza zauzima samo 311,2 KiB heap memorije, što iznosi 15 bajtova po vezi.
 
-  Kada veza uđe u idle stanje, sistem oslobađa read/write keševe i izvršni kontekst, ostavljajući samo veoma mali marker za poslušanje porta – bez daljeg trošenja memorije.
+  Када веза није активна, систем ослобађа кеш за читање и писање и контекст извршавања, задржавајући само минималну ознаку ради даљег слушања порта.
 
   Dugo neaktivne veze imaju sesiono stanje koje se dodatno konsoliduje i pakuje; oslobođena fizička memorija se redovno uredi i vrati operativnom sistemu.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+Намене мапираних локалних портова су следеће:
+
+- `127.0.0.1:5432`: Улазна тачка за протокол PostgreSQL, компатибилна са `psql` и стандардним драјверима; подразумевани корисник и база података су `anydb`.
+- `127.0.0.1:6379`: Улазна тачка за протокол Valkey (компатибилна са Redis клијентима), са аутентификацијом преко броја ресурса закупца и токена.
+- `127.0.0.1:9000`: HTTP капи за објектно складиштење компатибилан са S3; подразумевано је омогућена провера потписа SigV4.
+- `127.0.0.1:9187`: Улазна тачка за оперативно управљање и праћење, пружа сонде `/livez` и `/healthz`, метрике `/metrics` и управљачке интерфејсе.
+
 Za lokalni razvoj, proveru zdravlja i Compose orkestraciju pogledajte [dev okruženje](./deploy/dev.md); za instalaciju binarnog na goleskom hardveru i visokodostupni klaster pogledajte [production klaster](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` користи се искључиво за подешавање подразумеване PostgreSQL лозинке; ако желите и да иницијализујете приступне кључеве за S3 објектну складишну меморију, погледајте [Иницијализација и управљање поверљивим подацима](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` служи искључиво за подешавање подразумеване лозинке за PostgreSQL; приступни кључ за S3 треба прибавити преко [Иницијализације и управљања поверљивим подацима](./deploy/init.md), док се ресурси и токени за Valkey морају омогућити у PostgreSQL-у у складу са [Активирањем и овлашћењем за Valkey](./valkey/provision.md).
 
 ## Навигација кроз документацију
 
@@ -183,7 +191,7 @@ Za lokalni razvoj, proveru zdravlja i Compose orkestraciju pogledajte [dev okru�
 - [Дељење улога на контролној површини и токени](./deploy/control.md): дељење задатака између базе података и HTTP интерфејса, изворна ауторизација улога и јединствени модел токена.
 - [Активација PostgreSQL-а и доделу права](./pg/provision.md): управљање више организација и више база података, доделу права улогама и уграђена проширења.
 - [Покретање и ауторизација Valkey-а](./valkey/provision.md), укључујући [повезивање и читање/записивање](./valkey/usage.md), [извршавање Lua скрипти](./valkey/lua.md), [реплике само за читање](./valkey/replica.md) и [упит за потрошњу](./valkey/metering.md).
-- [Активација и деплојмент објектне складишне меморије](./storage/provision.md): пулови за складиштење, приступни кључеви, приступ клијената и проширење уживо.
+- [Активирање и деплојмент објектног складишта](./storage/provision.md): складишни пулови, приступни кључеви, повезивање клијената, онлајн проширење и [опоравак после квара](./storage/recovery.md).
 - [Активација и деплојмент радног окружења за функције](./fn/provision.md): објављивање функција, позиви тригера и везивање унутар процеса.
 - [Референца конфигурационих датотека](./deploy/config.md): потпуна упутства за датотеку `node.nt` и датотеке `.nt` за сваку од могућих улога, као и за променљиве окружења.
 - [Разрешавање домена](./dns/provision.md): ауторитативне зоне и записи, као и динамичко генерисање записа за електронску пошту.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-Подразумевана изградња већ укључује PostgreSQL, S3, складиштење објеката, дистрибуирани кључ-вредностни систем, консензус, заказане задатке, разрешавање домена и могућности слања е-поште, па није потребно инсталирати Bazel. Ако желите да уградите и време извршавања функција без сервера (`workerd`), инсталирајте Bazel, а затим омогућите функцију `worker_workerd`.
+Подразумевана изградња обухвата PostgreSQL, Valkey, S3, објектно складиште, дистрибуирано кључ-вредносно складиште, консензус, временски планиране задатке, разрешавање домена и могућност слања електронске поште, а зависи искључиво од Rust алатног ланца. Ако желите да уградите и време извршавања безсерверских функција (`workerd`), након инсталирања Bazel-а довољно је омогућити карактеристику `worker_workerd`.
 
 Пример независне изградње комбиновањем улога:
 
@@ -223,5 +231,5 @@ cargo build --manifest-path app/Cargo.toml --release --no-default-features --fea
 
 - [Званични имиџи на Docker Hub-у](https://hub.docker.com/r/anydb/anydb): унапред припремљени имиџи за Linux AMD64 и ARM64 архитектуру.
 - [Оркестрација контејнера и развојно окружење једним кликом](https://github.com/anydb-run/docker): оркестрација развоја на једном чвору и са две базе, поредно окружење са изворним PostgreSQL-ом и веб-конзола.
-- [Скуп тестова компатибилности](https://atomgit.com/anydb/compat): крај-до-крај верификација компатибилности у односу на стварне драјвере и апликације отвореног кода.
+- [Скуп тестова компатибилности](https://atomgit.com/anydb/compat): провера компатибилности са стварним драјверима и апликацијама отвореног кода.
 - [Радни простор за мерење перформанси](https://atomgit.com/anydb/bench): референтни тестови са мешовитим оптерећењима YCSB, TPC-H и објектног складишта.

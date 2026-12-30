@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://anydb.run">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg#still" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg#still" />
-      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/wide.34.svg" />
-      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/en/mobile.24.svg" width="100%" alt="Kliknite a vyskúšajte distribuovanú databázu AnyDB" />
+      <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sk/wide.34.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sk/mobile.24.svg#still" />
+      <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sk/wide.34.svg" />
+      <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sk/mobile.24.svg" width="100%" alt="Vyskúšajte distribuovanú databázu AnyDB" />
     </picture>
   </a>
 </p>
@@ -59,10 +59,10 @@ Dáta aj metadáta sa načítavajú podľa potreby a pri nečinnosti sa automati
 
 ### Jeden základ pokrýva celý technologický stack a znižuje náklady na prevádzku
 
-Jedna obrazová inštancia pokrýva všetky schopnosti potrebné pre backend celého webu; stačí ich aktivovať podľa potreby:
+Jedna obrazová verzia obsahuje kompletné komponenty backendu webovej stránky, ktoré možno aktivovať podľa potreby:
 
 - Distribuovaná relačná databáza (kompatibilná s PostgreSQL, so zabudovanou podporou vektorov a fulltextového vyhľadávania)
-- Čítanie a zápis do kľúč-hodnotového úložiska Valkey, Lua skripty a čitateľné repliky (aktivujú sa podľa potreby)
+- Operácie čítania a zápisu kľúč-hodnota v Valkey, skripty Lua a iba čitateľné repliky
 - Úložisko objektov kompatibilné so S3
 - Bezserverový runtime funkcií
 - Distribuované plánované úlohy
@@ -70,7 +70,7 @@ Jedna obrazová inštancia pokrýva všetky schopnosti potrebné pre backend cel
 - Automatizované vybavovanie certifikátov
 - Autoritatívne riešenie DNS
 
-Už nie je potrebné opakovane nastavovať kľúče medzi desiatkami externých cloudových služieb. Pre každú organizáciu možno jednotne prideľovať oprávnenia, nastavovať limity a všetko jedným kliknutím odvolať.
+Centralizované spravovanie oprávnení, limitov a obnovenia všetkých služieb v rámci jednej organizácie.
 
 Spojenie bezserverového runtime funkcií, databázového engina a objektového úložiska do jediného procesu úplne odstraňuje náklady na medzislužbovú komunikáciu a prináša citeľné zvýšenie výkonu:
 
@@ -80,13 +80,13 @@ Spojenie bezserverového runtime funkcií, databázového engina a objektového 
 
   Ak jedna obchodná požiadavka obsahuje len niekoľko prístupov do databázy a jedno až dve operácie so súbormi, samotné cesty medzi službami môžu spotrebovať desiatky až stovky milisekúnd.
 
-- Priame spoje v rámci procesu výrazne zrýchľujú celý prenos:
+- Priame pripojenie v rámci procesu výrazne znižuje oneskorenie:
 
   AnyDB integruje zabudovaný runtime funkcií `workerd`, databázový engin a objektové úložisko do jediného procesu, pričom všetky zdieľajú rovnaký eventový cyklus `hio`. Funkcie pristupujúce k databáze, objektovému úložisku a spúšťačom udalostí na rovnakom uzle používajú priamo vnútroprocesové kanály – bez HTTP, bez dodatočného šifrovacieho handshake a bez preposielania cez externú bránu.
 
   Jednotlivé prístupy do databázy a objektového úložiska na rovnakom uzle klesnú na úroveň 0,1 až 0,5 ms (medziuzlové priame spojenie QUIC cez internú sieť v klasteri sú len 0,5 až 2 ms).
 
-  V porovnaní s tradičnou architektúrou zostavenou z viacerých služieb možno latenciu jednej komunikácie s úložiskom alebo databázou znížiť 10- až 50-násobne. Pri bežných rozhraniach a úlohách inteligentných agentov, ktoré v rámci jednej požiadavky postupne čítajú databázu, pracujú so súbormi a spúšťajú spätné volania, sa end-to-end rýchlosť odozvy zvyčajne zvýši 5- až 20-násobne a dlhý chvost latencie pri vysokej konkurencii sa výrazne zúži.
+  V porovnaní s tradičnou architektúrou zostavenou z viacerých služieb možno oneskorenie jednej komunikácie so skladovaním a databázou znížiť 10- až 50-násobne. Pri bežných rozhraniach a úlohách inteligentných agentov, ktoré v rámci jednej požiadavky postupne čítajú z databázy, zapisujú a čítajú súbory a spúšťajú spätné volania, sa celková rýchlosť odozvy zvyčajne zvýši 5- až 20-násobne a pri vysokej súbežnosti sa výrazne zúži aj dlhý chvost oneskorení.
 
 ### Výrazné zníženie nákladov na úložisko
 
@@ -112,21 +112,21 @@ Spojenie bezserverového runtime funkcií, databázového engina a objektového 
 
   Základ AnyDB je od počiatku postavený na distribuovanom fragmentovanom úložisku.
 
-  Mikrodatabázy vytvorené na počkanie sa pri prudkom náraste prevádzky automaticky rozširujú naprieč fragmentmi a uzlami, bez potreby vypnutia, rozdelenia alebo migrácie medzi engine.
+  Mikrodatabázy vytvorené jednoducho sa pri prudkom náraste prevádzky automaticky rozširujú naprieč fragmentmi a uzlami, pričom celý proces prebieha online bez odstávky.
 
 - Bezstavová výpočetná vrstva:
 
   Všetky trvalé údaje sú uložené vo vrstve objektového úložiska; výpočetné uzly si lokálne uchovávajú iba zrýchľovaciu vyrovnávaciu pamäť, ktorú možno kedykoľvek zahodiť.
 
-  Počet výpočetných uzlov možno podľa prevádzky kedykoľvek zvyšovať alebo znižovať. Aj pri neočakávanom výpadku nie je potrebné zachraňovať lokálny disk: po uplynutí prenájmu (predvolene 15 s, nastaviteľné podľa potreby) ho automaticky prevezmú iné uzly a žiadne potvrdené transakcie sa nestratia.
+  Počítacie uzly možno podľa potreby kedykoľvek pridávať alebo odoberať. Po výpadku uzla ho po uplynutí prenájmu (štandardne 15 sekúnd, nastaviteľne) automaticky prevezmú ostatné uzly a žiadne odoslané transakcie sa nestratia.
 
 - Podpora rozširovania za chodu:
 
-  Ukladacie uzly aj úložiskové pooly možno počas nepretržitej prevádzky rozširovať bez odstavenia služby, bez presúvania databáz alebo prebudovania existujúcich údajov.
+  Uzly úložiska a úložiskové pooly podporujú online rozširovanie. Počas rozširovania pokračuje čítanie a zápis bez prerušenia a staré údaje zostávajú na pôvodných miestach.
 
   Napríklad na začiatku možno na 3 strojoch vytvoriť úložiskový pool `2+1`. Po pridaní nových strojov v priebehu rastu údajov možno priamo pripojiť nový pool s úspornejším pomerom `8+2` a zvýšením jeho váhy sa nové údaje automaticky presmerujú doňho.
 
-  Keď je potrebné staré stroje vyradiť, stačí znížiť váhu starého poolu na 0. Pozadie potom automaticky spomalí presun údajov do nového poolu a uvoľní mu cestu pre bežné čítania a zápisy. Po úplnom presune možno starý pool bezpečne vyradiť.
+  Ak je potrebné starý pool vypnúť, znížte jeho váhu na 0, čím prejde do stavu `Draining` a prestane prijímať nové zápisy. Existujúce údaje sa naďalej čítajú, pokiaľ aspoň `K` fragmentov zostane dostupných. Automatická migrácia údajov medzi poolmi zatiaľ nie je integrovaná na strane servera.
 
 - Oddelenie pozadového zlúčenia od online dopytov:
 
@@ -146,7 +146,7 @@ Spojenie bezserverového runtime funkcií, databázového engina a objektového 
 
   Merania na Linuxe ukazujú, že 20 000 nečinných TCP pripojení zaberá iba 311,2 KiB heapovej pamäte, čo predstavuje 15 bajtov na jedno pripojenie.
 
-  Len čo je pripojenie nečinné, systém uvoľní jeho čitateľskú a zapisovaciu vyrovnávaciu pamäť aj kontext vykonávania a ponechá iba malú značku monitorujúcu port, takže už nemrhá pamäťou.
+  Počas nečinnosti pripojenia systém uvoľní vyrovnávacie pamäte čítania a zápisu aj kontexty vykonávania a ponechá iba veľmi malú značku, ktorá pokračuje v počúvaní portu.
 
   Ak pripojenie dlhší čas nevykazuje žiadnu aktivitu, jeho stav relácie sa ďalej centralizovane zabalí. Uvoľnená fyzická pamäť sa pravidelne usporiada a vráti operačnému systému.
 
@@ -161,15 +161,23 @@ docker run -d \
   --name anydb \
   -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
   -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:6379:6379 \
   -p 127.0.0.1:9000:9000 \
   -p 127.0.0.1:9187:9187 \
   -v anydb_data:/var/lib/anydb \
   anydb/anydb:latest
 ```
 
+Miestne mapované porty slúžia na tieto účely:
+
+- `127.0.0.1:5432`: vstupný bod protokolu PostgreSQL, kompatibilný s `psql` a štandardnými ovládačmi; používateľ aj databáza majú predvolene hodnotu `anydb`.
+- `127.0.0.1:6379`: vstupný bod protokolu Valkey (kompatibilný s klientmi Redis), overovanie prebieha podľa čísla zdroja a tokenu tenantu.
+- `127.0.0.1:9000`: HTTP brána objektového úložiska kompatibilná so S3; predvolene je zapnuté overovanie podpisu SigV4.
+- `127.0.0.1:9187`: vstupný bod pre správu a monitorovanie prevádzky, ktorý poskytuje sondy `/livez` a `/healthz`, metriky `/metrics` a rozhrania na správu.
+
 Ďalšie informácie o lokálnom vývoji, kontrolách stavu a orchestrácii pomocou Compose nájdete v časti [Vývojové prostredie](./deploy/dev.md); inštaláciu binárnych súborov na fyzické stroje v produkčnom prostredí a vysokodostupné klastery opisuje časť [Online klaster](./deploy/cluster.md).
 
-`ANYDB_POSTGRESQL_PASSWORD` slúži iba na nastavenie predvoleného hesla PostgreSQL; ak chcete súčasne inicializovať prístupové kľúče objektového úložiska S3, pozrite si [Inicializácia a správa poverení](./deploy/init.md).
+`ANYDB_POSTGRESQL_PASSWORD` slúži iba na nastavenie predvoleného hesla PostgreSQL; prístupový kľúč S3 je potrebné získať prostredníctvom [inicializácie a správy poverení](./deploy/init.md), pričom zdroje a tokeny Valkey je potrebné v PostgreSQL aktivovať podľa pokynov v časti [aktivácia a autorizácia Valkey](./valkey/provision.md).
 
 ## Navigácia v dokumentácii
 
@@ -183,7 +191,7 @@ docker run -d \
 - [Rozdelenie úloh a tokeny riadiacej roviny](./deploy/control.md): rozdelenie úloh medzi databázové a HTTP rozhrania, autorizácia pomocou natívnych rolí a jednotný model tokenov.
 - [Aktivácia a oprávnenia PostgreSQL](./pg/provision.md): správa viacerých organizácií a databáz, udeľovanie oprávnení roliam a zabudované rozšírenia.
 - [Aktivácia a autorizácia Valkey](./valkey/provision.md), vrátane [Pripojenie a čítanie/zápis](./valkey/usage.md), [Spúšťanie skriptov Lua](./valkey/lua.md), [Len na čítanie replika](./valkey/replica.md) a [Zisťovanie spotreby](./valkey/metering.md).
-- [Aktivácia a nasadenie objektového úložiska](./storage/provision.md): úložiskové pooly, prístupové kľúče, pripojenie klientov a online rozširovanie.
+- [Aktivácia a nasadenie objektového úložiska](./storage/provision.md): úložiskové pooly, prístupové kľúče, pripojenie klientov, online rozširovanie a [obnova po zlyhaní](./storage/recovery.md).
 - [Aktivácia a nasadenie spustenia funkcií](./fn/provision.md): zverejňovanie funkcií, volania spúšťačov a väzba v rámci procesu.
 - [Referencia konfiguračných súborov](./deploy/config.md): kompletný popis súboru `node.nt`, súborov `.nt` pre jednotlivé voliteľné roly a environmentálnych premenných.
 - [DNS](./dns/provision.md): autoritatívne zóny a záznamy, dynamické vytváranie e-mailových záznamov.
@@ -205,7 +213,7 @@ cd anydb
 cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
 ```
 
-Predvolené zostavenie už zahŕňa PostgreSQL, S3, objektové úložisko, distribuované úložisko kľúč-hodnota, konsenzus, plánované úlohy, riešenie mien a e-mailové funkcie, preto nie je potrebné inštalovať Bazel. Ak chcete do zostavenia zahrnúť aj bezserverové prostredie pre funkcie (`workerd`), nainštalujte Bazel a zapnite funkciu `worker_workerd`.
+Predvolená zostava obsahuje PostgreSQL, Valkey, S3, objektové úložisko, distribuované kľúč-hodnota, konsenzus, plánované úlohy, DNS a e-mailové funkcie a závisí iba od nástrojového reťazca Rust. Ak chcete do zostavy zahrnúť aj bežné prostredie bezserverových funkcií (`workerd`), po nainštalovaní Bazelu stačí aktivovať funkciu `worker_workerd`.
 
 Príklady nezávislých zostavení podľa kombinácie úloh:
 
@@ -223,5 +231,5 @@ Ak chcete prispievať do vývoja a spúšťať testovaciu sadu, vykonajte `./ini
 
 - [Oficiálne obrazy na Docker Hub](https://hub.docker.com/r/anydb/anydb): vopred zostavené obrazy pre architektúry Linux AMD64 a ARM64.
 - [Orchestrácia kontajnerov a vývojové prostredie na jedno kliknutie](https://github.com/anydb-run/docker): orchestrácia vývoja pre samostatné aj dvoj-databázové prostredia, referenčné prostredie s natívnym PostgreSQL a webová konzola.
-- [Sada testov kompatibility](https://atomgit.com/anydb/compat): end-to-end overenie kompatibility s reálnymi ovládačmi a open-source aplikáciami.
+- [Súbor testov kompatibility](https://atomgit.com/anydb/compat): overenie kompatibility so skutočnými ovládačmi a open-source aplikáciami.
 - [Pracovný priestor na hodnotenie výkonu](https://atomgit.com/anydb/bench): benchmarkové testy s kombinovanou záťažou YCSB, TPC-H a objektového úložiska.

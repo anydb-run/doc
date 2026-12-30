@@ -113281,3 +113281,591 @@ imIK1z8X2k4Cx3JuLCp7Rg [Docker Hub 公式イメージ](https://hub.docker.com/r/
 KFGnndlDl_9pY1qw037jgQ [コンテナオーケストレーションとワンクリック開発環境](https://github.com/anydb-run/docker)：単一マシンおよびデュアルデータベースの開発用オーケストレーション、ネイティブ PostgreSQL 比較環境、Web コンソール。
 PiwnHxNWS2wyEctK2kHzMQ [互換性テストスイート](https://atomgit.com/anydb/compat)：実際のドライバおよびオープンソースアプリケーションを対象とした互換性検証。
 v8-FM91es_uqaD-G7kn2IA [パフォーマンス評価ワークスペース](https://atomgit.com/anydb/bench)：YCSB、TPC-H、およびオブジェクトストレージの混合ワークロード ベンチマークテスト。
+@README.md/fa/-4GTeznmmliu1lF54cE0Yw
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+iVxutGYxCBKSPYHX9WmIzw <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fa/wide.34.svg#still" />
+KbTdhmewMqFn2hDLhivEqg <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fa/mobile.24.svg#still" />
+oBUdQqXakhGy7XSsqi6GqA <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fa/wide.34.svg" />
+B6y0UNJcm78uc6PwsPtP1w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/fa/mobile.24.svg" width="100%" alt="برای امتحان پایگاه داده توزیع‌شده AnyDB کلیک کنید" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ در عصر هوش مصنوعی، کاربران اصلی پایگاه‌های داده در حال گذار از انسان‌ها به عامل‌های هوشمند هستند.
+taQ3AzsnCiWmJCocXqV06A یک گفت‌وگو، یک کار، یک تولید برنامه — پایگاه داده در هر زمان و جایی ساخته می‌شود و بی‌وقفه رشد می‌کند.
+oH_OkWKbmp208v1FLTscyg این الگوی تازهٔ پایگاه داده‌های بی‌شمار، به‌طور مستقیم معماری سنتی پایگاه داده را در هم می‌شکند:
+QDI5rwsoQAzYS5g-jjWK9w انبوهی از پایگاه‌های ریز که از عهده‌شان برنمی‌آید:
+M-JG9I6JrGHdo8WYKZ1M8w پایگاه داده‌های سنتی برای هر نمونه فرآیند، حافظهٔ مشترک و استخر اتصال تخصیص می‌دهند؛ حتی در حالت بیکار، حجم قابل‌توجهی از حافظه را اشغال می‌کنند.
+qpKbqgiXRXpEi-ZBpw9H5g در برابر بی‌شمار دیتابیس‌های میکرویی که هر لحظه ایجاد و برای مدت‌های طولانی در خواب باقی می‌شوند، منابع سخت‌افزاری تنگ‌دست‌اند و جز نگاهی به دریای بی‌کران و ناله‌ای، راهی نیست.
+dDkOdUjsMqrGEw2e4mrIoQ پیچیدگی بالای عملیات و نگهداری:
+X6IUlHQJSWEu4rCeXN4enQ با کاهش پیوستهٔ هزینهٔ توسعه، «ساخت یک وب‌سایت با یک جمله» به امری روزمره تبدیل شده است.
+gZ8OqJ22WKhwBsORdvnB7g راه‌اندازی محیط و تنظیم کلیدها برای عامل‌های هوشمند، هزینهٔ تازه‌ای برای عملیات و نگهداری ایجاد کرده است.
+8mbt42ooWxWM0z-s6SjzNg پایگاه داده، ذخیره‌سازی شیء، دامنه، گواهی، ایمیل و وظایف زمان‌بندی‌شده و…
+mgwEB-i60zHz1XmO0oj_xQ چندین سرویس به‌صورت مجزا عمل می‌کنند و هزینهٔ نگهداری بالایی دارند.
+lktzlZhkp5MIJ0crXP4Bkg محدودیت در قابلیت توسعه:
+KoarZrpNzRkf_LWd0dk1Aw راه‌حل‌هایی مانند [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) بر پایهٔ SQLite و ذخیره‌سازی شیء ساخته می‌شوند؛ اگرچه آغاز سبک دارند، اما سقف ظرفیت هر پایگاه تنها 10 گیگابایت است و نوشتن هم به‌صورت سریال تک‌نقطه‌ای محدود شده است.
+c6IAxCc9hTJYJWKePVXa4g به‌محض اینکه ترافیک یک برنامهٔ به‌راحتی ساخته‌شده جهش ناگهانی کند و داده‌ها به‌شدت افزایش یابند، به‌سرعت به سقف معماری ظرفیت و پهنای باند می‌رسد.
+LceGlNBX52xYouGo46s79w عصر تازه، به معماری تازه نیاز دارد.
+gNNfL4lh-pEm6MhemlcO7Q AnyDB دقیقاً برای همین به‌دنیا آمده؛ از صفر بر پایهٔ Rust بنا شده و زیرساخت تمام‌استکه‌ای را برای عصر هوش مصنوعی می‌سازد که دیتابیس‌های بی‌نهایت را پشتیبانی می‌کند.
+t-SswxowhIRmVl3SNG-A5g AnyDB = ذخیره‌سازی شیء + پایگاه داده + محیط اجرای توابع بدون سرور + وظایف زمان‌بندی‌شده + سرور ایمیل + درخواست خودکار گواهی + حل دامنه + …
+NSyzpLMs7Ih4qy57wzIgTg # برتری‌های معماری
+vxxLUgs0V3FB2ceA6axTOw # پشتیبانی از دیتابیس‌های بی‌نهایت و جداول بی‌نهایت
+m3osd_ju4VLEzBxx0ha5mw در دیتابیس‌های سنتی، ساخت هر دیتابیس یا جدول، ایجاد دایرکتوری و چند فایل فیزیکی در سیستم فایل، کپی کاتالوگ‌های سیستمی و اشغال چند مگابایت دیسک به‌علاوهٔ مقدار قابل‌توجهی حافظه و دستگیرهٔ فایل را لازم می‌آورد؛ رسیدن به ده‌ها هزار دیتابیس، نود را از پای می‌اندازد.
+KLJf1nVTyO9dTs_kYNnVMA در AnyDB، هر سازمان، دیتابیس و جدول صرفاً یک پیشوند عددی سبک در یک فضای کلید یکپارچه است؛ نه فیزیکی‌ای ساخته می‌شود و نه فرآیند مستقلی یا استخر حافظهٔ ثابت تخصیص می‌یابد.
+WyR4UW5gHf1YQB0KbjoWTQ ایجاد یک سازمان یا دیتابیس خالی، تنها حدود 1 KB متادیتا روی دیسک اضافه می‌کند؛ ایجاد یک جدول خالی نیز فقط چند صد بایت متادیتا.
+79lTW1r2neASh39LySm8XQ داده‌ها و متادیتا در صورت نیاز بارگذاری و در حالت خالی به‌طور خودکار طرد می‌شوند: حتی اگر میلیون‌ها دیتابیس و جدول ساخته‌شده توسط اِجنت‌ها در خوشه در خواب باقی مانده باشند، بدون درخواست، بار حافظه تقریباً صفر است و با ورود درخواست، پاسخ آنی داده می‌شود.
+31cW9T8WejEOTf5KtHUq1A # یک زیرساختِ تمام‌پشته، با هزینهٔ عملیات پایین‌تر
+Q0mmoQhLADeuVkXoPhQSNQ یک تصویر شامل تمام مؤلفه‌های ضروری بخش پشتی وب‌سایت است که می‌توان آن‌ها را بر اساس نیاز فعال کرد:
+d0v184UE_RMb8wdgPnPnZQ دیتابیس رابطه‌ای توزیع‌شده (سازگار با PostgreSQL، با جستجوی برداری و متن‌ساز کاملِ درون‌سازی‌شده)
+1osHayEIoGz663ywv2-etQ خواندن و نوشتن کلید-مقدار در Valkey، اسکریپت‌های Lua و نسخه‌های تک‌رویه فقط‌خواندن
+jdbH_7wTkBd8cpY1r8SeqQ ذخیره‌سازی آبجکتی سازگار با S3
+ezFsa5m1Wi9PA_sA2n-pZA ران‌تایم تابع بدون سرور
+2knNN6U8UFXwZk65GOIHIw وظایف زمان‌بندی‌شدهٔ توزیع‌شده
+l7z8XMdjX7Gs-OY9peRSVA سرور ایمیل
+FE6dF85kE5p32R46ek9O7A صدور خودکار گواهی‌نامه
+hItM7hlf-aUDcf4xniL0kg تحلیل‌دهی مرجعی نام دامنه
+qulHaDyBntJBau4fyS_3LA مدیریت یکپارچه دسترسی‌ها، محدودیت‌ها و بازیابی تمام سرویس‌ها درون یک سازمان.
+kLAppohbynO8BUR43a5_LA یکپارچه‌سازی ران‌تایم تابع بدون سرور، موتور دیتابیس و ذخیره‌سازی آبجکتی در یک فرآیند واحد، مستقیماً سربار ارتباط بین‌سرویس را از میان برمی‌دارد و بهبود قابل‌توجهی در عملکرد به‌هم می‌آورد:
+2LPwTJWuAacaZ3qDw-oKFA حذف سربار شبکهٔ چندپرش و گیت‌وی:
+jnER_EIXU-LUCm-RM75cnA در معماری ابری سنتی، پرس‌وجوی دیتابیس توسط تابع باید از شبکه، دست‌زدن TLS و پروکسی استخر اتصال بگذرد (در همان دیتاسنتر معمولاً 1 تا 5 میلی‌ثانیه، بین‌منطقه‌ای یا از طریق گیت‌وی HTTP اغلب تا 10 تا 30 میلی‌ثانیه)؛ خواندن و نوشتن ذخیره‌سازی آبجکتی ابری توسط تابع یا دیتابیس نیز باید از HTTPS، احراز هویت امضایی و FORWARDING گیت‌وی بگذرد (در هر بار 10 تا 50 میلی‌ثانیه، در دم‌دراز اغلب تا 50 تا 150 میلی‌ثانیه).
+wnv10BOD4WTVYUN7vl2RCw یک درخواست تجاری که تنها چند پرس‌وجوی دیتابیس و یک تا دو بار خواندن/نوشتن فایل داشته باشد، صرفاً با رفت‌وآمد شبکهٔ بین‌سرویس، ده‌ها تا بیش از صد میلی‌ثانیه زمان می‌سوزاند.
+CNcPG_-QguY73OBK-Ay3xw اتصال مستقیم درون فرایند برای کاهش چشمگیر تأخیر:
+3_hF3Tu22Qhl4b_OZDPbwg AnyDB ران‌تایم تابع درون‌کارخانه‌ای `workerd`، موتور دیتابیس و ذخیره‌سازی آبجکتی را در یک فرآیند واحد یکپارچه کرده و یک حلقهٔ رویداد `hio` مشترک دارند؛ دسترسی تابع به دیتابیس، ذخیره‌سازی آبجکتی و تریگرهای رویداد همین نود مستقیماً از کانال درون‌فرآیندی انجام می‌شود: بدون HTTP، بدون دست‌زدن اضافی رمزنگاری، بدون FORWARDING گیت‌وی خارجی.
+F2-FTE72FM1JRGbYEOVfng در نود فعلی، یک بار پرس‌وجوی دیتابیس و خواندن/نوشتن آبجکت به سطح 0.1 تا 0.5 میلی‌ثانیه کاهش می‌یابد (حتی بین نودها در خوشه، با اتصال مستقیم QUIC روی شبکهٔ داخلی نیز تنها 0.5 تا 2 میلی‌ثانیه).
+aMGS-H41RyibGbbyJBOuNQ در مقایسه با معماری سنتیِ متشکل از چندین سرویس، تأخیر ارتباطی برای هر عملیات ذخیره‌سازی و جست‌وجو در پایگاه داده می‌تواند ۱۰ تا ۵۰ برابر کاهش یابد؛ برای رابط‌های معمولی و وظایف عامل‌های هوشمند که در یک درخواست، به‌ترتیب پایگاه داده را جست‌وجو می‌کنند، فایل‌ها را می‌خوانند یا در آن‌ها می‌نویسند و سپس فراخوانی‌های برگشتی را فعال می‌کنند، سرعت پاسخ‌گویی کلی معمولاً ۵ تا ۲۰ برابر افزایش می‌یابد و تأخیرهای طولانی در شرایط بار بالا نیز به‌طور قابل‌توجهی کاهش پیدا می‌کنند.
+VtELTQ8qEuKopDX6kW4v8A # کاهش چشمگیر هزینهٔ ذخیره‌سازی
+LFSRNrw7QBPTiA--1kZJRg ذخیره‌سازی آبجکتی: کد اصلاح‌کننده + فشرده‌سازی شفاف پلنگه‌ای
+b0riutchxAv2az0DRGNh3w در مقایسه با سه‌نسخه‌ایِ سنتی که 3 برابر فضای دیسک می‌خواهد، کد اصلاح‌کننده تنها 1.5 برابر (در خوشه‌های کوچک `2+1`، `4+2`) و حتی 1.25 برابر (در خوشه‌های بزرگ `8+2`، `16+4`) است؛ صرفاً با همین روش افزونگی، 50 تا 58 درصد یا بیشتر فضا صرفه‌جویی می‌شود.
+iFxR1n9oTexk9I9gFoYXeQ با لایه‌سازی فشرده‌سازی شفاف `mzstd` (پیاده‌سازی‌شدهٔ خالص در Rust) و LZ4، برای آبجکت‌های لاگ، JSON و متنی معمولاً 50 تا 75 درصد دیگر صرفه‌جویی می‌شود (فایل‌های صوتی/تصویری و تصویرهای پیش‌فشرده‌شده به‌طور خودکار رد می‌شوند تا ظرفیت پردازشی هدر نرود).
+5jAaBVzvkzVJGcVjd6igoQ دیتابیس رابطه‌ای: کاهش چشمگیر هزینه در مقایسه با سه‌نسخه‌ایِ PostgreSQL سنتی
+v0iuwonRm6BeI06KLeHF1g PostgreSQL پرتراکنشِ سنتی معمولاً به‌صورت یک اصلی و دو پیرو (سه‌نسخه‌ای) چیده می‌شود؛ دادهٔ جداول، شاخص‌ها و لاگ‌ها هر سه در سه نسخه ذخیره می‌شوند.
+qHGYR5J4yQo8SJJl_5BmSQ همچنین، PostgreSQL به‌طور پیش‌فرض فقط برای فیلدهای بزرگ‌تر از 2 KB فشرده‌سازی تک‌مقداری (TOAST، با `pglz` یا `lz4`) را فعال می‌کند؛ در جداول تجاری متعارف، ردیف‌های کوچک، متن‌های کوتاه و صفحات شاخص عملاً فشرده نمی‌شوند.
+shi81ofb_AKQMy5dVqqi_Q AnyDB جداول و شاخص‌ها را به‌صورت بلوکیِ کلی، پلنگه‌ای فشرده می‌کند (لایهٔ داغ با LZ4، لایه‌های ولرم و سرد با `mzstd` که نسبت فشرده‌سازی بالاتری دارد و از فرهنگ مشترک پشتیبانی می‌کند) و سپس با کد اصلاح‌کننده (1.5 یا 1.25 برابر) روی دیسک می‌نویسد؛ در پس‌زمینه نیز تنها یک بار ادغام لازم است.
+cjtoTs4fHH1kKh1mIpk2og با در نظر گرفتن هم‌زمان فشرده‌سازی و کد اصلاح‌کننده: حتی اگر داده‌های بزرگ متنی غالب باشند (و TOAST در PostgreSQL فعال شده باشد)، فضای کل دیسک معمولاً یک‌سوم تا یک‌پنجم سه‌نسخه‌ای سنتی است؛ اگر ردیف‌های کوچک متعارف و شاخص‌های متعدد غالب باشند، حتی یک‌پنجم تا یک‌دهم.
+tsKFImhZ3pc76TWdpZUxiA # عبور از سقف پایگاه‌دادهٔ منفرد با گسترش افقی روان
+zrIDrhl153tonklyblTk7w شروع بسیار سبک، بدون مهاجرت در اوج ترافیک:
+1WpQBAywIVNiDQ9HM1kkYw AnyDB در لایهٔ پایین، ذاتاً بر ذخیره‌سازی قطعه‌ایِ توزیع‌شده استوار است.
+6E0KDKHtRrb6W1sRy9OwYA پایگاه‌های داده ریزی که به‌سادگی ایجاد شده‌اند، هنگام افزایش ناگهانی ترافیک به‌طور خودکار در میان شیارها و گره‌ها گسترش می‌یابند؛ این فرایند به‌صورت آنلاین و بدون توقف سرویس انجام می‌شود.
+JC09HrwRvgeXUMVsVeQ6ww لایهٔ محاسباتی بی‌حالت:
+oYZKBBkWqTJcCskW2_6Pag کل داده‌های ماندگار در لایهٔ ذخیره‌سازی آبجکتی نشسته‌اند و در نود محاسباتی فقط یک کش شتاب‌دهندهٔ قابل‌حذفِ هر‌لحظه باقی می‌ماند.
+lSxbjk2xgQRAyK-Bh21z1A تعداد گره‌های محاسباتی را می‌توان در هر زمان و متناسب با ترافیک افزایش یا کاهش داد. پس از ازکارافتادن یک گره، پس از انقضای اجاره‌نامه (به‌طور پیش‌فرض ۱۵ ثانیه و قابل‌پیکربندی)، گره‌های دیگر به‌طور خودکار مسئولیت آن را بر عهده می‌گیرند و هیچ داده‌ای از تراکنش‌های ثبت‌شده از دست نمی‌رود.
+jlOOL5CoGkpczBhj7Pr4aA پشتیبانی از گسترش داگ:
+SXqqpGCHTCYO-trKC3Narg گره‌های ذخیره‌سازی و مجموعه‌های ذخیره‌سازی از افزایش ظرفیت به‌صورت آنلاین پشتیبانی می‌کنند؛ در طول این فرایند، عملیات خواندن و نوشتن بدون وقفه ادامه می‌یابد و داده‌های قدیمی در جای خود باقی می‌مانند.
+f-0bcghyvVf9VhPpOG6JcQ مثلاً در مرحلهٔ شروع با 3 دستگاه استخر `2+1` ساخته‌اید؛ وقتی با رشد داده دستگاه جدید اضافه می‌شود، می‌توانید مستقیماً استخر جدیدی با نسبت `8+2` (کم‌فاشتر) مانت کنید و با بالا بردن وزن استخر جدید، داده‌های نو به‌طور خودکار به آنجا سرازیر شوند.
+ZtB78QJmPafR-P4hG0zhmQ اگر نیاز به غیرفعال‌کردن مجموعه ذخیره‌سازی قدیمی باشد، کافی است وزن آن را به ۰ کاهش دهید تا وارد حالت `Draining` شود و دیگر نوشتن داده‌های جدید را نپذیرد. داده‌های موجود نیز تا زمانی که دست‌کم در `K` شیار باقی مانده باشند، همچنان قابل‌خواندن خواهند بود. انتقال خودکار داده‌ها میان مجموعه‌های ذخیره‌سازی هنوز به بخش سرور اضافه نشده است.
+7f7niPRlcVwobcC5fQZ8Ag جداسازی ادغام پس‌زمینه از پرس‌وجوی آنلاین:
+zpTqkURaNRX3VunWU113DQ ادغام داده‌های پرتحریک دیسک و جمع‌آوری زباله را می‌توان به دستگاه‌های مستقلِ کم‌هزینه سپرد و به‌صورت ناهمگام اجرا کرد، تا با منابع محاسباتی و پهنای‌باند دیسکِ پرس‌وجوهای آنلاین رقابت نکند و ثبات تأخیر در بار هم‌زمانی بالا تضمین شود.
+LrIMtjqqpeNTj4SfI6gwGg # ران‌تایم بنیادینِ بومی و حالت خفتهٔ اتصال
+rNKDCp3-HlD8ojsWMR38oQ ران‌تایم ناهمزمان و کتابخانهٔ شبکهٔ بومی:
+fm8pOs_C9oXryfo7G6Hxug لایهٔ زیرین بر پایهٔ [hio](https://atomgit.com/anydb/hio) (توسعه‌یافتهٔ داخلی) بنا شده و به‌طور کامل زمان‌بندی ناهمزمان، I/O فایل و استک شبکهٔ TCP، UDP، TLS، HTTP و QUIC را پوشش می‌دهد؛ روی Linux به‌طور پیش‌فرض `io_uring` فعال است و سازگاری خودکار با `epoll` دارد.
+OHrLv6ZnOMI18dPylp31yw معماری تک‌نیت‌برفیِ هر-هسته (ONE THREAD PER CORE) به‌کار رفته؛ نیت‌های کارگر یک‌به‌یک به هسته‌های CPU بسته‌اند، هر هسته حلقهٔ رویداد و استخر حافظهٔ اختصاصی خود را دارد و رقابت قفل و سوییچ CONTEXT در مسیرهای داغ بین‌هسته‌ای حذف شده است.
+maQ6SrenftGTOPvlfqlApg در مقایسهٔ معیاری روی 11 دستگاه واقعیِ چندپلتفرم و 103 سناریو، میانگین سرعت نسبت به زمان‌اجرای غیرهمگامِ رایج Rust حدود ×1.4 بالاتر است.
+IpPHjDdv6htGU_3JOuLZhA اتصالات خالیِ بی‌شمار تقریباً حافظه‌ای اشغال نمی‌کنند:
+egLACMwNu9PTW651iXtWDw در تست عملی روی Linux، 20,000 اتصال TCP خالی تنها 311.2 KiB حافظهٔ HEAP مصرف کرده، یعنی به‌طور میانگین 15 بایت برای هر اتصال.
+gNKEEmKXoXuCfeUGPceXXQ هنگامی که اتصال بی‌استفاده باشد، سیستم کش‌های خواندن و نوشتن و زمینه‌های اجرایی را آزاد می‌کند و تنها یک نشانگر بسیار کوچک را برای ادامه شنیدن درگاه نگه می‌دارد.
+XeWhsG0dx9ZzD809btlEwg اتصالاتی که مدتی بدون فعالیت بوده‌اند، وضعیت SESSION آن‌ها به‌طور مرکزی بسته‌بندی می‌شود؛ حافظهٔ فیزیکی آزادشده نیز به‌طور دوره‌ای مرتب و به سیستم‌عامل بازمحوله می‌شود.
+TgBX5pCyLnuSQ-_xTa3_uA به محض رسیدن درخواست جدید از سمت کلاینت، سیستم آنی بیدار شده و صحنه را بازسازی می‌کند؛ کاربر نهایی چیزی درک نمی‌کند.
+brWGjfRn0ewi874sZItaXw # تجربهٔ سریع
+FYldAx9_dkHjeBpHOrWR6w با یک دستور Docker یک نمونهٔ تک‌نودی با پیوند ماندگار راه‌اندازی کنید (رمز عبور خود را جایگزین کنید):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+rWoOtuFICJbHaETF24xj6g -p 127.0.0.1:6379:6379 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+a7zBwS1zVliD3ZHdhtI2CA کاربرد درگاه‌های محلی نگاشته‌شده به شرح زیر است:
+Z17Kg8AByEVWOaCmSTtOxA `127.0.0.1:5432`：درگاه ورودی پروتکل PostgreSQL، سازگار با `psql` و درایورهای استاندارد؛ کاربر و پایگاه داده پیش‌فرض هر دو `anydb` هستند.
+AjZoHrmnGRFSZlS-JRyObQ `127.0.0.1:6379`：درگاه ورودی پروتکل Valkey (سازگار با کلاینت‌های Redis) که بر اساس شماره منابع و نشانه‌های مربوط به هر مشتری احراز هویت می‌شود.
+Bhd3MzsMHPhphD4PPp_9pQ `127.0.0.1:9000`：درگاه HTTP ذخیره‌سازی اشیاء سازگار با S3 که اعتبارسنجی امضای SigV4 را به‌طور پیش‌فرض فعال می‌کند.
+9TwtorFJ6zMbaIS7EybWIw `127.0.0.1:9187`：درگاه مدیریت عملیاتی و مانیتورینگ که نقاط پایانی `/livez` و `/healthz` برای بررسی وضعیت، شاخص‌های `/metrics` و رابط‌های مدیریتی را ارائه می‌دهد.
+kKeIojGdDXvbwCOCHDpsaA برای جزئیات بیشتر دربارهٔ توسعهٔ محلی، بررسی سلامت و Orchestration با Compose به [محیط توسعه](./deploy/dev.md) مراجعه کنید؛ نصب باینری روی بستر Bare-metal در تولید و خوشهٔ پرتراکنش را در [خوشهٔ تولیدی](./deploy/cluster.md) ببینید.
+8MKNwVUPmSt84YmvPz6mZA `ANYDB_POSTGRESQL_PASSWORD` تنها برای تنظیم رمز عبور پیش‌فرض PostgreSQL به کار می‌رود؛ کلیدهای دسترسی S3 را باید از طریق [راه‌اندازی و مدیریت اعتبارنامه‌ها](./deploy/init.md) دریافت کنید و منابع و نشانه‌های Valkey را نیز باید مطابق با [فعال‌سازی و اعطای مجوز Valkey](./valkey/provision.md) در PostgreSQL فعال کنید.
+2qDWSDrr57HLB1a8G_uJEg # پیمایش مستندات
+MVSzP0NYdZVTsxMSbTPmLA [نمای کلی معماری](./arch/overview.md): تعیین جایگاه لایه‌بندی پشته کامل، حاکمیت چنداجاره‌ای و سازوکار یکپارچه‌سازی لایه‌ها در فرایند واحد.
+vKJZWafCQa-QVdiHIvnq3g [لایه ذخیره‌سازی اشیاء](./arch/storage.md): سازگاری با پروتکل S3، کد اصلاح خطا، فشرده‌سازی لایه‌ای، افزایش ظرفیت داغ، مسیریابی اجماعی و نوشتن مستقیم روی دیسک خالص.
+xzrLKbUMOV-Gqxab9Ok72w [لایه پایگاه داده رابطه‌ای](./arch/db.md): سازگاری با PostgreSQL، موتور کلید-مقدار برای ذخیره‌سازی شیءمحور، کش دو سطحی، محاسبات بی‌حالت و تراکنش‌های توزیع‌شده.
+SsdUoGqVG-qpjGXwFZCJAw [زمان‌اجرای توابع و خدمات افزونه](./arch/runtime.md): زمان‌اجرای تابع `workerd` یکپارچه، وظایف زمان‌بندی‌شده توزیع‌شده، ایمیل، گواهی و تحلیل نام دامنه.
+57n8E9wwA9tsBYRGC7kMUQ [محیط توسعه](./deploy/dev.md): راه‌اندازی سریع تک‌گره‌ای با Docker، تأیید پایدارسازی، مدیریت چندسازمانی و تنظیم Compose.
+Yiki61EFtX-eSyFOkYt7rg [کلاستر تولید](./deploy/cluster.md): بسته نصب باینری Linux و استقرار با systemd، پایداری بالا با سه گره و کلاستر جداسازی حافظه و محاسبات.
+BBvFQ4PL-59P0yz_w6vSFQ [ایجاد اولیه و مدیریت گواهی‌ها](./deploy/init.md): رمز عبور تک‌گره‌ای، اولیه‌سازی همه موتورهای سیستم (PostgreSQL و کلیدهای S3) و بازیابی مدیر ریشه.
+JHsAhbsxEsEVJXNc10DG0A [تقسیم وظایف لایهٔ کنترل و توکن‌ها](./deploy/control.md): تقسیم وظایف بین پایگاه داده و رابط HTTP، مجوزدهی نقش‌های بومی و مدل توکن واحد.
+PXawqn7VwJTnhhUJBzb0AQ [فعال‌سازی و مجوزهای PostgreSQL](./pg/provision.md): مدیریت چندسازمانی و چندپایگاه‌داده، اعطای مجوز به نقش‌ها و افزونه‌های داخلی.
+i1OsL1duNxYy7kn2QAgLxg [راه‌اندازی و مجوزدهی Valkey](./valkey/provision.md)، شامل [اتصال و خواندن/نوشتن](./valkey/usage.md)، [اجرای اسکریپت‌های Lua](./valkey/lua.md)، [نسخهٔ فقط‌خواندنی](./valkey/replica.md) و [استعلام مصرف](./valkey/metering.md).
+rDizJTvUP3WkhAvK0WtnJQ [فعال‌سازی و استقرار ذخیره‌سازی اشیاء](./storage/provision.md): مجموعه‌های ذخیره‌سازی، کلیدهای دسترسی، اتصال کلاینت‌ها، افزایش ظرفیت به‌صورت آنلاین و [بازیابی پس از خرابی](./storage/recovery.md).
+xorouzE75EEK7QX33ctuIA [فعال‌سازی و استقرار زمان‌اجرای توابع](./fn/provision.md): انتشار توابع، فراخوانی محرک‌ها و اتصال درون‌فرایندی.
+bd8m8q8iR03KEiiY8JBSpw [ارجاع به فایل‌های پیکربندی](./deploy/config.md): توضیحات کامل `node.nt` و فایل‌های `.nt` مربوط به نقش‌های اختیاری و متغیرهای محیطی.
+5P8wm1vf_xC95ClBcyrwdg [تحلیل نام دامنه](./dns/provision.md): مناطق و رکوردهای مرجع، رکوردهای پویای ترکیبی ایمیل.
+YPC7rb7-PLnnMb3weGRUDA [اتوماسیون گواهی‌ها](./cert/provision.md): صدور و تمدید خودکار ACME، بارگذاری داغ و ارسال به چند سرانجام.
+fzLcrdtuLKk7yYqew13qzw [سرویس ایمیل](./mail/provision.md): فعال‌سازی دامنه ایمیل، DKIM، مسیریابی و انتقال و حساب‌های ارسال.
+NFo5S4KP58yWp4-yBVrgdw # ساخت از سورس کد
+-kqpKpXMiwmFRagA-kZvkg اگر بخواهید حجم باینری را بر اساس نقش کاهش دهید یا در توسعه هسته مشارکت کنید، می‌توانید مستقیماً مخزن متن‌باز `anydb` را کلون کرده و بسازید (پیشاپیش زنجیره ابزار Rust و [Bun](https://bun.sh) را نصب کنید):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+NzodZ5tufn5qkXr5IFDMKQ git clone https://atomgit.com/anydb/anydb.git
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+gntFKl6U4lYKrjeYzwCb6A # دریافت نسخه قفل‌شده مستقل workerd (برای تحلیل وابستگی‌های فضای کار برنامه)
+Iu2UAjgycHKUTNedffwafA ./sync.js
+BnvoXf4dd6tOCCdj6K7XTQ # ساخت سرور (anydbd) و ابزار خط فرمان (anydb)
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+tOLxAq0ouLFRV77jOjdm9A بیلد پیش‌فرض شامل PostgreSQL، Valkey، S3، ذخیره‌سازی اشیاء، کلید-مقدار توزیع‌شده، سازوکار اجماع، وظایف زمان‌بندی‌شده، تجزیه دامنه و قابلیت ارسال ایمیل است و تنها به زنجیره ابزار Rust وابسته است. اگر می‌خواهید زمان‌اجرای تابع بدون سرور (`workerd`) را نیز درون تصویر ادغام کنید، پس از نصب Bazel کافی است ویژگی `worker_workerd` را فعال کنید.
+Uu622q83wAsfj2havvix-w نمونه ساخت مستقل بر اساس ترکیب نقش‌ها:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # فقط ساخت لایه ذخیره‌سازی (اشیاء، کلید-ارزش، اجماع و فشرده‌سازی)
+hWDEwaWsZ29x1ed7QLw18g cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # فقط ساخت دروازه PostgreSQL و S3
+n5Syt_wDG-eXYftDx6bNCg cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+nD3cEi8yW0CgTedfe2z-rw اگر بخواهید در توسعه مشارکت کنید و مجموعه آزمایش‌ها را اجرا کنید، ابتدا `./init.sh` را اجرا کنید تا اسکریپت‌های مشترک توسعه نصب شوند، سپس `./test.sh` را اجرا کنید؛ پیش از ساخت نیز می‌توانید با `./sync.js --dry-run` دایرکتوری فضای کار را پیش‌بررسی کنید. برای اطلاعات بیشتر درباره اعتبارسنجی فضای کار، آزمایش ماژول‌محور و ساخت آفلاین، به [ساخت و آزمایش تک‌مخزن](https://atomgit.com/anydb/anydb/blob/main/BUILD.md) مراجعه کنید.
+OuctlOVSMa_6mbQfUBCIQw # مخازن مرتبط و مطالعات تکمیلی
+imIK1z8X2k4Cx3JuLCp7Rg [ایمیج رسمی Docker Hub](https://hub.docker.com/r/anydb/anydb) : ایمج‌های پیش‌ساخته با معماری‌های دوتایی Linux AMD64 و ARM64.
+KFGnndlDl_9pY1qw037jgQ [مدیریت کانتینرها و محیط توسعه یک‌کلیکی](https://github.com/anydb-run/docker) : مدیریت توسعه روی یک دستگاه و با دو پایگاه‌داده، محیط مقایسه‌ای PostgreSQL بومی و کنسول تحت وب.
+PiwnHxNWS2wyEctK2kHzMQ [مجموعه آزمایش‌های سازگاری](https://atomgit.com/anydb/compat): برای بررسی سازگاری با درایورهای واقعی و برنامه‌های متن‌باز.
+v8-FM91es_uqaD-G7kn2IA [فضای کاری ارزیابی عملکرد](https://atomgit.com/anydb/bench) : تست‌های معیار YCSB، TPC-H و بارهای ترکیبی ذخیره‌سازی شیء.
+@README.md/th/-4GTeznmmliu1lF54cE0Yw
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+iVxutGYxCBKSPYHX9WmIzw <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/th/wide.34.svg#still" />
+KbTdhmewMqFn2hDLhivEqg <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/th/mobile.24.svg#still" />
+oBUdQqXakhGy7XSsqi6GqA <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/th/wide.34.svg" />
+B6y0UNJcm78uc6PwsPtP1w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/th/mobile.24.svg" width="100%" alt="คลิกเพื่อลองใช้ฐานข้อมูลแบบกระจาย AnyDB" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ ในยุคปัญญาประดิษฐ์ ผู้ใช้หลักของฐานข้อมูลกำลังเปลี่ยนจากมนุษย์ไปเป็นเอเจนต์
+taQ3AzsnCiWmJCocXqV06A บทสนทนาเดียว งานชิ้นเดียว การสร้างแอปพลิเคชันครั้งเดียว ฐานข้อมูลถูกสร้างได้ทุกที่ทุกเวลาและเติบโตอย่างต่อเนื่อง
+oH_OkWKbmp208v1FLTscyg รูปแบบใหม่ของฐานข้อมูลแบบไม่จำกัดนี้ได้ทลายสถาปัตยกรรมฐานข้อมูลแบบดั้งเดิม:
+QDI5rwsoQAzYS5g-jjWK9w ไมโครฐานข้อมูลจำนวนมหาศาลที่รองรับไม่ไหว:
+M-JG9I6JrGHdo8WYKZ1M8w ฐานข้อมูลแบบดั้งเดิมจะจัดสรรกระบวนการ unit หน่วยความจำร่วมและพูลการเชื่อมต่อตามอินสแตนซ์ แม้ไม่ได้ใช้งานจริงก็ยังคงกินหน่วยความจำจำนวนมาก
+qpKbqgiXRXpEi-ZBpw9H5g เมื่อต้องรับมือกับไมโครฐานข้อมูลจำนวนไม่จำกัดที่อาจถูกสร้างได้ทุกเมื่อและนอนหลับระยะยาว ฮาร์ดแวร์ก็ตึงมือจนทำอะไรไม่ได้.
+dDkOdUjsMqrGEw2e4mrIoQ ความซับซ้อนด้านการปฏิบัติการสูง:
+X6IUlHQJSWEu4rCeXN4enQ เมื่อต้นทุนการพัฒนาถูกลงเรื่อย ๆ การ "สร้างเว็บไซต์ด้วยคำสั่งเดียว" กลายเป็นเรื่องปกติ
+gZ8OqJ22WKhwBsORdvnB7g การเตรียมสภาพแวดล้อมและตั้งค่าคีย์ให้อีเจนต์กำลังกลายเป็นต้นทุนด้านการปฏิบัติการรูปแบบใหม่
+8mbt42ooWxWM0z-s6SjzNg ฐานข้อมูล, การเก็บข้อมูลแบบออบเจ็กต์, โดเมน, เซอร์ทิฟิก, อีเมล และงานครอน ฯลฯ
+mgwEB-i60zHz1XmO0oj_xQ บริการหลายชุดทำงานแบบไม่ประสานกัน ค่าบำรุงรักษาค่อนข้างสูง
+lktzlZhkp5MIJ0crXP4Bkg การขยายขนาดถูกจำกัด:
+KoarZrpNzRkf_LWd0dk1Aw โซลูชันอย่าง [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) ซึ่งใช้ SQLite และการเก็บข้อมูลแบบออบเจ็กต์เป็นฐาน แม้เริ่มต้นจะเบา แต่ขีดจำกัดความจุต่อฐานข้อมูลอยู่ที่เพียง 10 GB และการเขียนข้อมูลก็ถูกจำกัดด้วย serial ในจุดเดียว
+c6IAxCc9hTJYJWKePVXa4g ทันทีที่แอปที่ถูกสร้างแบบไม่ตั้งใจมีทราฟฟิกพุ่งสูงขึ้นและข้อมูลเพิ่มขึ้นอย่างรวดเร็ว ก็จะชนเพดานด้านความจุและ throughput ของสถาปัตยกรรมในไม่ช้า
+LceGlNBX52xYouGo46s79w ยุคใหม่ต้องการสถาปัตยกรรมใหม่
+gNNfL4lh-pEm6MhemlcO7Q AnyDB เกิดขึ้นมาเพื่อสิ่งนี้ สร้างขึ้นจากศูนย์บน Rust เป็นโครงสร้างพื้นฐานแบบ full-stack ที่รองรับฐานข้อมูลไม่จำกัดสำหรับยุคปัญญาประดิษฐ์.
+t-SswxowhIRmVl3SNG-A5g AnyDB = การเก็บข้อมูลแบบออบเจ็กต์ + ฐานข้อมูล + รันไทม์ฟังก์ชันแบบ serverless + งานครอน + เซิร์ฟเวอร์อีเมล + การขอ certificate อัตโนมัติ + DNS resolution + …
+NSyzpLMs7Ih4qy57wzIgTg # ข้อได้เปรียบด้านสถาปัตยกรรม
+vxxLUgs0V3FB2ceA6axTOw # รองรับการสร้างฐานข้อมูลและตารางไม่จำกัด
+m3osd_ju4VLEzBxx0ha5mw ฐานข้อมูลแบบดั้งเดิม ทุกครั้งที่สร้างฐานข้อมูลหรือตาราง ต้องสร้างไดเรกทอรีและไฟล์กายภาพหลายไฟล์ในระบบไฟล์ คัดลอก catalog ระบบ ใช้พื้นที่ดิสก์หลาย MB พร้อม RAM และ file handle จำนวนมาก เมื่อสร้างถึงหลักหมื่นจะลากนอด์ดล่ม.
+KLJf1nVTyO9dTs_kYNnVMA ใน AnyDB แต่ละองค์กร ฐานข้อมูล และตารางเป็นเพียงพิกัดจำนวนน้ำหนักเบาใน unified key space ไม่สร้างไฟล์กายภาพ ไม่แยก process หรือ memory pool ส่วนตัว.
+WyR4UW5gHf1YQB0KbjoWTQ สร้างองค์กรหรือฐานข้อมูลว่างใหม่ พื้นที่ดิสก์เพิ่มเพียงราว 1 KB ของ metadata; สร้างตารางว่างใหม่ เพิ่ม metadata เพียงหลักร้อยไบต์.
+79lTW1r2neASh39LySm8XQ ข้อมูลและ metadata โหลดตามการใช้งาน และถูกกำจัดอัตโนมัติเมื่อว่าง: แม้ในคลัสเตอร์จะมีฐานข้อมูลและตารางหลายล้านตัวที่ถูกสร้างโดยเอเจนต์แล้วนอนหลับมานาน เมื่อไม่มีคำขอ ภาระ RAM แทบเป็นศูนย์ เมื่อมีคำขอ ตอบสนองทันที.
+31cW9T8WejEOTf5KtHUq1A # พื้นฐานชุดเดียวครอบคลุมทั้งสแต็ก ลดต้นทุนการดำเนินงาน
+Q0mmoQhLADeuVkXoPhQSNQ อิมเมจเดียวมีส่วนประกอบส่วนหลังของเว็บไซต์ครบชุดในตัว เปิดใช้งานตามความต้องการ:
+d0v184UE_RMb8wdgPnPnZQ ฐานข้อมูลเชิงสัมพันธ์แบบกระจาย (รองรับ PostgreSQL ในตัว vector และ full-text search)
+1osHayEIoGz663ywv2-etQ การอ่านเขียนคีย์-แวลูของ Valkey สคริปต์ Lua และโหนดสำเนาแบบอ่านอย่างเดียว
+jdbH_7wTkBd8cpY1r8SeqQ Object storage ที่รองรับ S3
+ezFsa5m1Wi9PA_sA2n-pZA รันไทม์ฟังก์ชันไร้เซิร์ฟเวอร์
+2knNN6U8UFXwZk65GOIHIw งานตั้งเวลาแบบกระจาย
+l7z8XMdjX7Gs-OY9peRSVA เซิร์ฟเวอร์อีเมล
+FE6dF85kE5p32R46ek9O7A การขอ certificate อัตโนมัติ
+hItM7hlf-aUDcf4xniL0kg การ resolve ชื่อโดเมนแบบ authoritative
+qulHaDyBntJBau4fyS_3LA จัดการสิทธิ์ การจำกัดโควตา และการกู้คืนทรัพยากรของทุกบริการรวมศูนย์ภายในองค์กรเดียว
+kLAppohbynO8BUR43a5_LA การรวม serverless function runtime, database engine และ object storage ไว้ใน process เดียวกัน ช่วยตัด overhead การสื่อสารข้าม service ออกไปตรงๆ ให้ประโยชน์ด้านประสิทธิภาพอย่างชัดเจน:
+2LPwTJWuAacaZ3qDw-oKFA ลด overhead ของ network แบบ multi-hop และ gateway:
+jnER_EIXU-LUCm-RM75cnA ในสถาปัตยกรรมคลาวด์แบบดั้งเดิม เมื่อ function ต้องการ query ฐานข้อมูลต้องผ่าน network, TLS handshake และ connection pool proxy (ใน data center เดียวกันปกติ 1-5 มิลลิวินาที ข้ามโซนหรือผ่าน HTTP gateway มักอยู่ที่ 10-30 มิลลิวินาที); การอ่าน/เขียน object storage บนคลาวด์ของ function หรือฐานข้อมูลต้องผ่าน HTTPS, signature auth และ gateway forwarding (ครั้งละ 10-50 มิลลิวินาที, long tail มักไปถึง 50-150 มิลลิวินาที).
+wnv10BOD4WTVYUN7vl2RCw คำขอทางธุรกิจเพียงครั้งเดียวที่มี query ฐานข้อมูลเพียงไม่กี่ครั้งและอ่าน/เขียนไฟล์สักหนึ่งสองครั้ง ระยะเวลา network round-trip ข้าม service ก็กินเวลาหลักสิบถึงร้อยมิลลิวินาทีแล้ว.
+CNcPG_-QguY73OBK-Ay3xw เชื่อมต่อโดยตรงภายในโปรเซสเดียวกัน ช่วยลดความหน่วงได้อย่างมาก:
+3_hF3Tu22Qhl4b_OZDPbwg AnyDB รวม `workerd` function runtime ที่ฝังอยู่, database engine และ object storage ไว้ใน process เดียวและใช้ `hio` event loop ชุดเดียวกัน function ที่เข้าถึง database, object storage และ event trigger บนนอด์ดเดียวกันเดินผ่าน in-process channel โดยตรง HTTP เป็นศูนย์ encrypt handshake เพิ่มเป็นศูนย์ gateway forwarding ภายนอกเป็นศูนย์.
+F2-FTE72FM1JRGbYEOVfng query เดียวและการอ่าน/เขียน object ในนอด์ดเดียวกันลดลงเหลือระดับ 0.1-0.5 มิลลิวินาที (ข้ามนอด์ดในคลัสเตอร์ผ่าน QUIC ตรงบน intranet ก็อยู่ที่ 0.5-2 มิลลิวินาทีเท่านั้น).
+aMGS-H41RyibGbbyJBOuNQ เมื่อเทียบกับสถาปัตยกรรมแบบประกอบหลายบริการแบบดั้งเดิม ความหน่วงในการสื่อสารเพื่อบันทึกและค้นหาข้อมูลในแต่ละครั้งสามารถลดลงได้ 10 ถึง 50 เท่า สำหรับอินเทอร์เฟซทั่วไปและงานของเอเจนต์อัจฉริยะที่ต้องค้นหาฐานข้อมูลต่อเนื่อง อ่านเขียนไฟล์ และเรียกใช้ฟังก์ชันตอบกลับภายในคำขอเดียว ความเร็วในการตอบสนองโดยรวมมักจะเพิ่มขึ้น 5 ถึง 20 เท่า ขณะที่ความหน่วงส่วนหางภายใต้ภาระงานสูงพร้อมกันก็ลดลงอย่างมากเช่นกัน
+VtELTQ8qEuKopDX6kW4v8A # ต้นทุนด้านพื้นที่จัดเก็บลดลงอย่างมาก
+LFSRNrw7QBPTiA--1kZJRg Object storage: erasure code ประกอบกับการ compress แบบ layered ที่โปร่งใส
+b0riutchxAv2az0DRGNh3w เมื่อเทียบกับแบบ 3-replica ดั้งเดิมที่ต้องใช้พื้นที่ดิสก์ 3 เท่า erasure code ใช้เพียง 1.5 เท่า (คลัสเตอร์เล็ก `2+1`, `4+2`) หรือแม้แต่ 1.25 เท่า (คลัสเตอร์ใหญ่ `8+2`, `16+4`) แค่เปลี่ยนวิธีการ redundant ก็ประหยัดพื้นที่ได้ 50%-58% ขึ้นไป.
+iFxR1n9oTexk9I9gFoYXeQ เติม `mzstd` และ LZ4 ที่เขียนด้วย Rust ล้วน ทำ compress แบบ layered ที่โปร่งใส ต่อ object ประเภท log, JSON และข้อความ มักประหยัดเพิ่มได้อีก 50%-75% (เสียง/ภาพและวิดีโอที่ compress ไว้แล้วจะข้ามอัตโนมัติ ไม่เปลือง compute).
+5jAaBVzvkzVJGcVjd6igoQ ฐานข้อมูลเชิงสัมพันธ์: ลดต้นทุนอย่างมากเมื่อเทียบกับ PostgreSQL 3-replica แบบดั้งเดิม
+v0iuwonRm6BeI06KLeHF1g PostgreSQL แบบ high availability ดั้งเดิมมักใช้การ deploy แบบ 1 primary 2 standby รวม 3 replica ข้อมูลตาราง index และ log ต้องเก็บครบ 3 ชุด.
+qHGYR5J4yQo8SJJl_5BmSQ ทั้งนี้ PostgreSQL โดยค่าเริ่มต้นจะ compress เฉพาะ field ขนาดใหญ่เกิน 2 KB (TOAST ใช้ `pglz` หรือ `lz4`) แถวเล็ก ข้อความสั้น และ index page ในตารางธุรกิจทั่วไปแทบจะไม่ถูก compress.
+shi81ofb_AKQMy5dVqqi_Q AnyDB compress ตารางและ index ตาม data block ทั้งหมดแบบ layered (ชั้นร้อนใช้ LZ4, ชั้นอุ่น/เย็นใช้ `mzstd` ที่ ratio สูงกว่า รองรับ shared dictionary) แล้วเขียนลงดิสก์ด้วย erasure code (1.5 เท่าหรือ 1.25 เท่า) background ต้อง compact เพียงครั้งเดียว.
+cjtoTs4fHH1kKh1mIpk2og รวมผลของ compression ratio และข้อดีของ erasure code: แม้ธุรกิจจะเน้นข้อความขนาดใหญ่ (PostgreSQL ได้ trigger TOAST compression แล้ว) พื้นที่ดิสก์รวมมักเหลือเพียง 1 ใน 3 ถึง 1 ใน 5 ของ 3-replica แบบดั้งเดิม; หากเน้นแถวเล็กทั่วไปและ index หลายตัว พื้นที่ดิสก์อาจลดลงเหลือ 1 ใน 5 ถึง 1 ใน 10.
+tsKFImhZ3pc76TWdpZUxiA # ทะลุขีดจำกัดของฐานข้อมูลเดียวและขยายขนาดแนวนอนได้อย่างราบรื่น
+zrIDrhl153tonklyblTk7w เริ่มต้นได้ง่ายมากและขยายขนาดได้โดยไม่ต้องย้ายฐานข้อมูลเมื่อปริมาณงานเพิ่มขึ้น:
+1WpQBAywIVNiDQ9HM1kkYw AnyDB ระดับล่างอิงการ store แบบ distributed sharded โดยธรรมชาติ.
+6E0KDKHtRrb6W1sRy9OwYA ไมโครฐานข้อมูลที่สร้างขึ้นง่ายๆ จะขยายข้ามชาร์ดและข้ามโหนดโดยอัตโนมัติเมื่อปริมาณการใช้งานพุ่งขึ้น ดำเนินการออนไลน์โดยไม่ต้องหยุดระบบ
+JC09HrwRvgeXUMVsVeQ6ww ชั้น compute แบบ stateless:
+oYZKBBkWqTJcCskW2_6Pag ข้อมูลถาวรทั้งหมดถูกเก็บในชั้น object storage นอด์ด compute ทิ้ง cache เร่งความเร็วในเครื่องได้ตลอดเวลา.
+lSxbjk2xgQRAyK-Bh21z1A โหนดประมวลผลสามารถเพิ่มหรือลดได้ตลอดเวลาตามปริมาณการใช้งาน เมื่อโหนดล้มเหลว โหนดอื่นจะเข้าควบคุมโดยอัตโนมัติเมื่อสัญญาเช่าหมดอายุ (ค่าเริ่มต้น 15 วินาที กำหนดค่าได้) โดยธุรกรรมที่ส่งแล้วไม่สูญหายแม้แต่รายการเดียว
+jlOOL5CoGkpczBhj7Pr4aA รองรับ hot scale:
+SXqqpGCHTCYO-trKC3Narg โหนดจัดเก็บข้อมูลและพูลจัดเก็บข้อมูลรองรับการขยายขนาดแบบออนไลน์ ในระหว่างการขยาย การอ่านเขียนยังคงดำเนินไปตามปกติ และข้อมูลเดิมยังคงเก็บไว้ที่เดิม
+f-0bcghyvVf9VhPpOG6JcQ เช่น ในระยะเริ่มต้นใช้เครื่อง 3 เครื่องสร้าง storage pool `2+1` เมื่อข้อมูลโตและเพิ่มเครื่องใหม่ สามารถ mount pool ใหม่ด้วยอัตราส่วน `8+2` ที่ประหยัดพื้นที่กว่า ปรับน้ำหนัก pool ใหม่สูงขึ้น ข้อมูลใหม่จะไหลไป pool ใหม่โดยอัตโนมัติ.
+ZtB78QJmPafR-P4hG0zhmQ เมื่อต้องการยกเลิกการใช้งานพูลเก่า ให้ลดน้ำหนักของพูลเก่าลงเหลือ 0 เพื่อเข้าสู่สถานะ `Draining` และหยุดรับข้อมูลเขียนใหม่ ข้อมูลที่มีอยู่ยังคงอ่านได้ตามปกติตราบใดที่มีชาร์ดข้อมูลอย่างน้อย `K` ชาร์ดยังอยู่ การย้ายข้อมูลอัตโนมัติข้ามพูลยังไม่ได้เชื่อมต่อกับฝั่งเซิร์ฟเวอร์
+7f7niPRlcVwobcC5fQZ8Ag การแยกการรวมข้อมูลเบื้องหลังออกจากการสอบถามแบบออนไลน์:
+zpTqkURaNRX3VunWU113DQ การ compact และ garbage collect ข้อมูลที่ใช้ดิสก์มากสามารถโยนไปรันบนเครื่องต้นทุนต่ำแยกแบบ asyn ไม่แย่ง compute และ bandwidth ดิสก์จาก query ออนไลน์ ทำให้ latency คงที่ภายใต้ concurrency สูง.
+LrIMtjqqpeNTj4SfI6gwGg # Runtime ระดับล่างและการพัก connection ที่พัฒนาขึ้นเอง
+rNKDCp3-HlD8ojsWMR38oQ Async runtime และ network library ที่พัฒนาขึ้นเอง:
+fm8pOs_C9oXryfo7G6Hxug ฐานล่างใช้ [hio](https://atomgit.com/anydb/hio) ที่พัฒนาขึ้นเอง ครอบคลุม async scheduling, file I/O และ network stack TCP, UDP, TLS, HTTP, QUIC อย่างครบถ้วน บน Linux เปิด `io_uring` เป็นค่าเริ่มต้น และ auto-compatible กับ `epoll`.
+OHrLv6ZnOMI18dPylp31yw ใช้สถาปัตยกรรม per-core single-thread worker thread ต่อ 1 CPU core แบบ 1:1 แต่ละ core ครอบครอง event loop และ memory pool ส่วนตัว ลดการแข่ง lock ข้าม core และ context switch บน hot path ลงได้หมด.
+maQ6SrenftGTOPvlfqlApg จากการเปรียบเทียบบนเครื่องจริงข้ามแพลตฟอร์ม 11 เครื่อง และเกณฑ์มาตรฐาน 103 รายการ พบว่าทำงานเร็วกว่ารันไทม์อะซิงโครนัสยอดนิยมของ Rust เฉลี่ย ×1.4 เท่า
+IpPHjDdv6htGU_3JOuLZhA การเชื่อมต่อที่ไม่ได้ใช้งานจำนวนมากแทบไม่ใช้หน่วยความจำ:
+egLACMwNu9PTW651iXtWDw บน Linux วัดจริง connection TCP ว่าง 20,000 ตัวใช้ heap memory เพียง 311.2 KiB คิดเป็น 15 ไบต์ต่อ connection.
+gNKEEmKXoXuCfeUGPceXXQ เมื่อการเชื่อมต่อไม่มีการใช้งาน ระบบจะปล่อยแคชการอ่านเขียนและคอนเท็กซ์การประมวลผล โดยคงไว้เพียงมาร์กเกอร์ขนาดเล็กมากเพื่อเฝ้าฟังพอร์ตต่อไป
+XeWhsG0dx9ZzD809btlEwg Connection ที่ว่างนาน session state จะถูก compact เพิ่ม และ physical memory ที่ว่างลงจะถูก defrag แล้วคืนให้ OS เป็นระยะ.
+TgBX5pCyLnuSQ-_xTa3_uA เมื่อ client ส่งคำขอใหม่ ระบบจะตื่นและ restore สถานะทันที ธุรกิจไม่รู้สึกถึงความเปลี่ยนแปลง.
+brWGjfRn0ewi874sZItaXw # ทดลองใช้เร็วๆ
+FYldAx9_dkHjeBpHOrWR6w ใช้ Docker 1 คำสั่งเริ่ม node เดียวพร้อม persistent volume (เปลี่ยน password เป็นของคุณ):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+rWoOtuFICJbHaETF24xj6g -p 127.0.0.1:6379:6379 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+a7zBwS1zVliD3ZHdhtI2CA พอร์ตท้องถิ่นที่แมปไว้มีประโยชน์ดังนี้:
+Z17Kg8AByEVWOaCmSTtOxA `127.0.0.1:5432`: จุดเข้าใช้งานโปรโตคอล PostgreSQL เข้ากันได้กับ `psql` และไดรเวอร์มาตรฐาน โดยค่าเริ่มต้นทั้งผู้ใช้และฐานข้อมูลคือ `anydb`
+AjZoHrmnGRFSZlS-JRyObQ `127.0.0.1:6379`: จุดเข้าใช้งานโปรโตคอล Valkey (เข้ากันได้กับไคลเอนต์ Redis) ยืนยันตัวตนตามหมายเลขทรัพยากรและโทเค็นของผู้เช่า
+Bhd3MzsMHPhphD4PPp_9pQ `127.0.0.1:9000`: เกตเวย์ HTTP ของสตอเรจอ็อบเจกต์ที่เข้ากันได้กับ S3 โดยค่าเริ่มต้นเปิดการตรวจสอบลายเซ็น SigV4
+9TwtorFJ6zMbaIS7EybWIw `127.0.0.1:9187`: จุดเข้าใช้งานสำหรับการจัดการและตรวจสอบการดำเนินงาน มีพร็อบ `/livez`, `/healthz`, ตัวชี้วัด `/metrics` และอินเทอร์เฟซการจัดการ
+kKeIojGdDXvbwCOCHDpsaA การพัฒนา local เพิ่มเติม, health check และ Compose orchestration ดูที่ [สภาพแวดล้อมการพัฒนา](./deploy/dev.md); การติดตั้ง binary บน bare-metal สำหรับ production และ HA cluster ดูที่ [คลัสเตอร์ production](./deploy/cluster.md).
+8MKNwVUPmSt84YmvPz6mZA `ANYDB_POSTGRESQL_PASSWORD` ใช้สำหรับตั้งรหัสผ่าน PostgreSQL เริ่มต้นเท่านั้น คีย์เข้าถึง S3 ต้องรับผ่าน [การเริ่มต้นและการจัดการข้อมูลประจำตัว](./deploy/init.md) ส่วนทรัพยากรและโทเค็นของ Valkey ต้องเปิดใช้งานใน PostgreSQL ตาม [การเปิดใช้งานและการให้สิทธิ์ Valkey](./valkey/provision.md)
+2qDWSDrr57HLB1a8G_uJEg # การนำทางเอกสาร
+MVSzP0NYdZVTsxMSbTPmLA [ภาพรวมสถาปัตยกรรม](./arch/overview.md)：การวางตำแหน่งแบบเลเยอร์ฟูลสแต็ก การกำกับดูแลแบบมัลติเทนานต์ และกลไกการรวมเลเยอร์ทั้งหมดไว้ในโพรเซสเดียวกัน
+vKJZWafCQa-QVdiHIvnq3g [เลเยอร์ Object Storage](./arch/storage.md)：รองรับโปรโตคอล S3, erasure coding, การบีบอัดแบบหลายระดับ, การขยายขนาดแบบ hot, การกำหนดเส้นทางแบบฉันทามติ และการเขียนลงดิสก์แบบ raw
+xzrLKbUMOV-Gqxab9Ok72w [เลเยอร์ฐานข้อมูลเชิงสัมพันธ์](./arch/db.md)：รองรับ PostgreSQL, เอนจิน key-value สำหรับการจัดเก็บแบบ object-oriented, แคชสองระดับ, การประมวลผล stateless และธุรกรรมแบบกระจาย
+SsdUoGqVG-qpjGXwFZCJAw [Runtime ฟังก์ชันและบริการเสริม](./arch/runtime.md)：Runtime ฟังก์ชัน `workerd` ในตัว, งานตามเวลาแบบกระจาย, อีเมล, ใบรับรอง และการแก้ไขชื่อโดเมน
+57n8E9wwA9tsBYRGC7kMUQ [สภาพแวดล้อมการพัฒนา](./deploy/dev.md)：การเริ่มทำงานแบบโหนดเดียวด้วย Docker แบบรวดเร็ว, การตรวจสอบ persistence, การจัดการหลายองค์กร และการจัดการด้วย Compose
+Yiki61EFtX-eSyFOkYt7rg [คลัสเตอร์ออนไลน์](./deploy/cluster.md)：แพ็กเกจติดตั้งไบนารีสำหรับ Linux และการติดตั้งด้วย systemd, ความพร้อมใช้งานสูงแบบ 3 โหนด และคลัสเตอร์ที่แยก storage ออกจาก compute
+BBvFQ4PL-59P0yz_w6vSFQ [การจัดการการเริ่มต้นและข้อมูลประจำตัว](./deploy/init.md)：รหัสผ่านแบบ single-node, การเริ่มต้นทุกเอนจิน (PostgreSQL และคีย์ S3) และการกู้คืน root administrator
+JHsAhbsxEsEVJXNc10DG0A [การแบ่งหน้าที่ของ Control Plane และโทเค็น](./deploy/control.md): การแบ่งหน้าที่ระหว่างฐานข้อมูลกับอินเทอร์เฟซ HTTP, การให้สิทธิ์ด้วยบทบาทดั้งเดิม และโมเดลโทเค็นแบบรวมศูนย์.
+PXawqn7VwJTnhhUJBzb0AQ [การเปิดใช้งานและสิทธิ์ PostgreSQL](./pg/provision.md)：การจัดการหลายองค์กรหลายฐานข้อมูล, การให้สิทธิ์แก่ role และ extension ในตัว
+i1OsL1duNxYy7kn2QAgLxg [การเปิดใช้งานและให้สิทธิ์ Valkey](./valkey/provision.md) รวมถึง [การเชื่อมต่อและการอ่าน-เขียน](./valkey/usage.md), [การรันสคริปต์ Lua](./valkey/lua.md), [สำเนาแบบอ่านอย่างเดียว](./valkey/replica.md) และ [การตรวจสอบปริมาณการใช้งาน](./valkey/metering.md).
+rDizJTvUP3WkhAvK0WtnJQ [การเปิดใช้งานและการปรับใช้สตอเรจอ็อบเจกต์](./storage/provision.md): พูลจัดเก็บข้อมูล, คีย์เข้าถึง, การเชื่อมต่อไคลเอนต์, การขยายขนาดแบบออนไลน์ และ[การกู้คืนจากเหตุขัดข้อง](./storage/recovery.md)
+xorouzE75EEK7QX33ctuIA [การเปิดใช้งานและการติดตั้งรันไทม์ฟังก์ชัน](./fn/provision.md)：การ publish ฟังก์ชัน, การเรียกใช้ trigger และการ bind ภายในโพรเซส
+bd8m8q8iR03KEiiY8JBSpw [การกำหนดค่าไฟล์](./deploy/config.md)：คำอธิบายฉบับสมบูรณ์ของ `node.nt` และไฟล์ `.nt` สำหรับ role เลือกได้ รวมถึงตัวแปร environment
+5P8wm1vf_xC95ClBcyrwdg [การแก้ไขชื่อโดเมน](./dns/provision.md)：โซน authority และ record, record อีเมลแบบสร้างไดนามิก
+YPC7rb7-PLnnMb3weGRUDA [การรับรองอัตโนมัติ](./cert/provision.md)：การออกและต่ออายุใบรับรองอัตโนมัติด้วย ACME, การโหลดแบบ hot และการ push ไปยังหลายปลายทาง
+fzLcrdtuLKk7yYqew13qzw [บริการอีเมล](./mail/provision.md)：การเปิดใช้งานโดเมนอีเมล, DKIM, การ route และ forward รวมถึงบัญชีส่งอีเมล
+NFo5S4KP58yWp4-yBVrgdw # การคอมไพล์จากซอร์สโค้ด
+-kqpKpXMiwmFRagA-kZvkg หากต้องการปรับขนาดไบนารีให้เล็กลงตาม role หรือมีส่วนร่วมในการพัฒนา kernel สามารถ clone รีโพสิทอรีโอเพนซอร์ส `anydb` เพื่อ build ได้โดยตรง (ติดตั้ง Rust toolchain และ [Bun](https://bun.sh) ล่วงหน้า)：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+NzodZ5tufn5qkXr5IFDMKQ git clone https://atomgit.com/anydb/anydb.git
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+gntFKl6U4lYKrjeYzwCb6A # ดึง workerd แบบแยกส่วนที่ล็อกเวอร์ชันไว้ (จำเป็นสำหรับ resolve dependencies ของ app workspace)
+Iu2UAjgycHKUTNedffwafA ./sync.js
+BnvoXf4dd6tOCCdj6K7XTQ # build ฝั่งเซิร์ฟเวอร์ (anydbd) และเครื่องมือ command-line (anydb)
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+tOLxAq0ouLFRV77jOjdm9A การสร้างเริ่มต้นประกอบด้วย PostgreSQL, Valkey, S3, สตอเรจอ็อบเจกต์, คีย์-แวลูแบบกระจาย, ระบบฉันทามติ, งานตามกำหนดเวลา, การแปลงชื่อโดเมน และความสามารถด้านอีเมล โดยพึ่งพาเพียง Rust toolchain เท่านั้น หากต้องการรวมรันไทม์ฟังก์ชันไร้เซิร์ฟเวอร์ (`workerd`) เข้าไปด้วย หลังจากติดตั้ง Bazel แล้วเพียงเปิดใช้งานฟีเจอร์ `worker_workerd` ก็สามารถทำได้
+Uu622q83wAsfj2havvix-w ตัวอย่างการคอมไพล์แยกตามชุดบทบาท:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # คอมไพล์เฉพาะฐานการจัดเก็บ (อ็อบเจกต์, คีย์-แวลู, คอนเซนซัส และคอมแพกชัน)
+hWDEwaWsZ29x1ed7QLw18g cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # คอมไพล์เฉพาะ PostgreSQL และเกตเวย์ S3
+n5Syt_wDG-eXYftDx6bNCg cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+nD3cEi8yW0CgTedfe2z-rw หากต้องการมีส่วนร่วมในการพัฒนาและรัน test suite ให้รัน `./init.sh` เพื่อติดตั้งสคริปต์พัฒนาที่ใช้ร่วมกัน จากนั้นรัน `./test.sh`；ก่อน build สามารถใช้ `./sync.js --dry-run` เพื่อ pre-check ไดรเรกทอรี workspace ได้ สำหรับรายละเอียดเพิ่มเติมเกี่ยวกับการตรวจสอบ workspace, ทดสอบตามโมดูล และการ build แบบออฟไลน์ ดู [การ build และทดสอบใน single-repo](https://atomgit.com/anydb/anydb/blob/main/BUILD.md)
+OuctlOVSMa_6mbQfUBCIQw # คลังที่เกี่ยวข้องและเอกสารอ่านเพิ่มเติม
+imIK1z8X2k4Cx3JuLCp7Rg [อิมเมจอย่างเป็นทางการบน Docker Hub](https://hub.docker.com/r/anydb/anydb): อิมเมจที่สร้างไว้ล่วงหน้าสำหรับสถาปัตยกรรม Linux AMD64 และ ARM64
+KFGnndlDl_9pY1qw037jgQ [การจัดการคอนเทนเนอร์และสภาพแวดล้อมการพัฒนาแบบคลิกเดียว](https://github.com/anydb-run/docker): การจัดการสภาพแวดล้อมการพัฒนาแบบเครื่องเดียวและสองคลัง สภาพแวดล้อมเปรียบเทียบ PostgreSQL แบบเนทีฟ และคอนโซลเว็บ
+PiwnHxNWS2wyEctK2kHzMQ [ชุดทดสอบความเข้ากันได้](https://atomgit.com/anydb/compat): การตรวจสอบความเข้ากันได้กับไดรเวอร์จริงและแอปพลิเคชันโอเพนซอร์ส
+v8-FM91es_uqaD-G7kn2IA [พื้นที่ทำงานสำหรับประเมินประสิทธิภาพ](https://atomgit.com/anydb/bench): การทดสอบเปรียบเทียบประสิทธิภาพด้วยภาระงานแบบผสมผสานของ YCSB, TPC-H และ object storage
+@README.md/sk/-4GTeznmmliu1lF54cE0Yw
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+iVxutGYxCBKSPYHX9WmIzw <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sk/wide.34.svg#still" />
+KbTdhmewMqFn2hDLhivEqg <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sk/mobile.24.svg#still" />
+oBUdQqXakhGy7XSsqi6GqA <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sk/wide.34.svg" />
+B6y0UNJcm78uc6PwsPtP1w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sk/mobile.24.svg" width="100%" alt="Vyskúšajte distribuovanú databázu AnyDB" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ V ére umelej inteligencie sa hlavnými používateľmi databáz stávajú agenty, nie ľudia.
+taQ3AzsnCiWmJCocXqV06A Jedna konverzácia, jedna úloha, jedno vygenerovanie aplikácie – databázy sa vytvárajú kedykoľvek a kdekoľvek a neustále rastú.
+oH_OkWKbmp208v1FLTscyg Tento nový model nekonečných databáz priamo preráža architektúru tradičných databáz:
+QDI5rwsoQAzYS5g-jjWK9w Neúnosné objemy mikrodatabáz:
+M-JG9I6JrGHdo8WYKZ1M8w Tradičné databázy priraďujú procesy, zdieľanú pamäť a pooly pripojení podľa inštancií – aj bežiaci naprázdno zabierajú veľa pamäte.
+qpKbqgiXRXpEi-ZBpw9H5g Vzhľadom na nespočetné mikrodatabázy, ktoré sa vytvárajú kedykoľvek a dlhodobo spia, zostáva hardvér bezmocný a môže len obdivovať rozmer výzvy.
+dDkOdUjsMqrGEw2e4mrIoQ Vysoká zložitosť prevádzky:
+X6IUlHQJSWEu4rCeXN4enQ So znižovanými nákladmi na vývoj sa „jedno vetou postaviť web“ stáva bežnou praxou.
+gZ8OqJ22WKhwBsORdvnB7g Zriaďovanie prostredí a nastavovanie kľúčov pre agentov sa stáva novou prevádzkovou nákladovkou.
+8mbt42ooWxWM0z-s6SjzNg Databázy, objektové úložisko, domény, certifikáty, e-maily, plánované úlohy – a tak ďalej a ďalej.
+mgwEB-i60zHz1XmO0oj_xQ Každá služba pôsobí vlastným smerom, náklady na údržbu sú vysoké.
+lktzlZhkp5MIJ0crXP4Bkg Obmedzená škálovateľnosť:
+KoarZrpNzRkf_LWd0dk1Aw Riešenia typu [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) sú postavené na SQLite a objektovej pamäti – hoci štartujú ľahko, kapacita jednej databázy je stropovaná na 10 GB a zápis je viazaný na sériový jednobodový kanál.
+c6IAxCc9hTJYJWKePVXa4g Stačí, aby hociktorá ľahko vytvorená aplikácia zaznamenala prudký nárast premávky a dát, a hneď narazí na architektonickú stropnú hranicu kapacity aj prechodového výkonu.
+LceGlNBX52xYouGo46s79w Nová éra vyžaduje novú architektúru.
+gNNfL4lh-pEm6MhemlcO7Q AnyDB vzniklo práve na tento účel. Je postavené od nuly v jazyku Rust a ako celokomplexná základňa pre neobmedzené databázy bolo navrhnuté špeciálne pre éru umelej inteligencie.
+t-SswxowhIRmVl3SNG-A5g AnyDB = objektové úložisko + databáza + serverless runtime pre funkcie + plánované úlohy + e-mailový server + automatizované vyžiadanie certifikátov + riešenie domén + …
+NSyzpLMs7Ih4qy57wzIgTg # Výhody architektúry
+vxxLUgs0V3FB2ceA6axTOw # Podpora neobmedzeného počtu databáz a tabuliek
+m3osd_ju4VLEzBxx0ha5mw Každé vytvorenie databázy alebo tabuľky v tradičnom databázovom systéme si vyžaduje založiť nový adresár a viacero fyzických súborov v súborovom systéme, skopírovať systémové adresáre, čím sa zaberá niekoľko MB disku, nemalé množstvo pamäte a súborových deskriptorov. Pri desiatkach tisíc takýchto objektov by bol uzel zahliadnutý.
+KLJf1nVTyO9dTs_kYNnVMA V AnyDB predstavuje každá organizácia, databáza aj tabuľka iba ľahkú číselnú predponu v jednotnom kľúčovom priestore. Nevytvárajú sa žiadne fyzické súbory ani nepridelujú samostatné procesy či pevne stanovené pamäťové pooly.
+WyR4UW5gHf1YQB0KbjoWTQ Vytvorenie prázdnej organizácie alebo prázdnej databázy zvýši využitie disku len o približne 1 KB metadát; vytvorenie prázdnej tabuľky o niekoľko stoviek bajtov metadát.
+79lTW1r2neASh39LySm8XQ Dáta aj metadáta sa načítavajú podľa potreby a pri nečinnosti sa automaticky odstraňujú. Aj keď by sa v klasteri nachádzali milióny databáz a tabuliek vytvorených inteligentnými agentmi, ktoré dlhodobo spia, pri absencii požiadaviek je spotreba pamäte takmer nulová a po príchode požiadavky sa okamžite reaguje.
+31cW9T8WejEOTf5KtHUq1A # Jeden základ pokrýva celý technologický stack a znižuje náklady na prevádzku
+Q0mmoQhLADeuVkXoPhQSNQ Jedna obrazová verzia obsahuje kompletné komponenty backendu webovej stránky, ktoré možno aktivovať podľa potreby:
+d0v184UE_RMb8wdgPnPnZQ Distribuovaná relačná databáza (kompatibilná s PostgreSQL, so zabudovanou podporou vektorov a fulltextového vyhľadávania)
+1osHayEIoGz663ywv2-etQ Operácie čítania a zápisu kľúč-hodnota v Valkey, skripty Lua a iba čitateľné repliky
+jdbH_7wTkBd8cpY1r8SeqQ Úložisko objektov kompatibilné so S3
+ezFsa5m1Wi9PA_sA2n-pZA Bezserverový runtime funkcií
+2knNN6U8UFXwZk65GOIHIw Distribuované plánované úlohy
+l7z8XMdjX7Gs-OY9peRSVA Poštový server
+FE6dF85kE5p32R46ek9O7A Automatizované vybavovanie certifikátov
+hItM7hlf-aUDcf4xniL0kg Autoritatívne riešenie DNS
+qulHaDyBntJBau4fyS_3LA Centralizované spravovanie oprávnení, limitov a obnovenia všetkých služieb v rámci jednej organizácie.
+kLAppohbynO8BUR43a5_LA Spojenie bezserverového runtime funkcií, databázového engina a objektového úložiska do jediného procesu úplne odstraňuje náklady na medzislužbovú komunikáciu a prináša citeľné zvýšenie výkonu:
+2LPwTJWuAacaZ3qDw-oKFA Odpadnú náklady na viaceré sieťové skoky a brány:
+jnER_EIXU-LUCm-RM75cnA V tradičnej cloudovej architektúre musí funkcia pri prístupe do databázy prejsť sieťou, absolvovať TLS handshake a prejsť cez proxy konekčného poolu (v rovnakom dátovom centre zvyčajne 1 až 5 ms, medzi regiónmi alebo cez HTTP bránu často 10 až 30 ms). Pri čítaní alebo zápise funkciou či databázou do cloudového objektového úložiska navyše prebieha HTTPS, podpisové overenie a preposlanie cez bránu (jeden cyklus 10 až 50 ms, dlhý chvost často 50 až 150 ms).
+wnv10BOD4WTVYUN7vl2RCw Ak jedna obchodná požiadavka obsahuje len niekoľko prístupov do databázy a jedno až dve operácie so súbormi, samotné cesty medzi službami môžu spotrebovať desiatky až stovky milisekúnd.
+CNcPG_-QguY73OBK-Ay3xw Priame pripojenie v rámci procesu výrazne znižuje oneskorenie:
+3_hF3Tu22Qhl4b_OZDPbwg AnyDB integruje zabudovaný runtime funkcií `workerd`, databázový engin a objektové úložisko do jediného procesu, pričom všetky zdieľajú rovnaký eventový cyklus `hio`. Funkcie pristupujúce k databáze, objektovému úložisku a spúšťačom udalostí na rovnakom uzle používajú priamo vnútroprocesové kanály – bez HTTP, bez dodatočného šifrovacieho handshake a bez preposielania cez externú bránu.
+F2-FTE72FM1JRGbYEOVfng Jednotlivé prístupy do databázy a objektového úložiska na rovnakom uzle klesnú na úroveň 0,1 až 0,5 ms (medziuzlové priame spojenie QUIC cez internú sieť v klasteri sú len 0,5 až 2 ms).
+aMGS-H41RyibGbbyJBOuNQ V porovnaní s tradičnou architektúrou zostavenou z viacerých služieb možno oneskorenie jednej komunikácie so skladovaním a databázou znížiť 10- až 50-násobne. Pri bežných rozhraniach a úlohách inteligentných agentov, ktoré v rámci jednej požiadavky postupne čítajú z databázy, zapisujú a čítajú súbory a spúšťajú spätné volania, sa celková rýchlosť odozvy zvyčajne zvýši 5- až 20-násobne a pri vysokej súbežnosti sa výrazne zúži aj dlhý chvost oneskorení.
+VtELTQ8qEuKopDX6kW4v8A # Výrazné zníženie nákladov na úložisko
+LFSRNrw7QBPTiA--1kZJRg Objektové úložisko: erózny kód a vrstvená transparentná kompresia
+b0riutchxAv2az0DRGNh3w Tradičné trojité replikovanie zaberá 3-násobok priestoru na disku, zatiaľ čo erózny kód potrebuje iba 1,5-násobok (pri malých klasteroch `2+1`, `4+2`) alebo dokonca 1,25-násobok (pri veľkých klasteroch `8+2`, `16+4`). Už samotný spôsob redundancie tak ušetrí 50 % až vyše 58 % priestoru.
+iFxR1n9oTexk9I9gFoYXeQ Keď sa k tomu pridá vrstvená transparentná kompresia `mzstd` a LZ4 (implementovaná úplne v Ruste), pri logoch, objektoch vo formáte JSON a textových údajoch možno zvyčajne ušetriť ďalších 50 % až 75 % (už komprimované audio, video a obrázky sa automaticky preskočia, aby sa nemárnila výpočetná kapacita).
+5jAaBVzvkzVJGcVjd6igoQ Relačná databáza: výrazné zníženie nákladov oproti tradičnej trojitej replike PostgreSQL
+v0iuwonRm6BeI06KLeHF1g Tradične nasadzovaná vysokodostupná PostgreSQL používa jednu primárnu a dve sekundárne inštancie, teda trojitú repliku, pričom údaje tabuliek, indexy aj logy sa ukladajú v troch úplných kópiách.
+qHGYR5J4yQo8SJJl_5BmSQ Navyše PostgreSQL predvolene spúšťa kompresiu jednotlivých hodnôt (TOAST, pomocou `pglz` alebo `lz4`) iba pri veľkých poliach väčších než 2 KB. Bežné obchodné tabuľky s množstvom malých riadkov, krátkych textov a indexových strán sa preto v zásade nekomprimujú.
+shi81ofb_AKQMy5dVqqi_Q AnyDB komprimuje tabuľky a indexy ako celky po dátových blokoch pomocou vrstvenej kompresie (teplá vrstva používa LZ4, teplá a studená vrstva `mzstd` s vyšším kompresným pomerom a podporou zdieľaných slovníkov) a následne ich zapisuje na disk podľa erózneho kódu (1,5- alebo 1,25-násobok). Pozadie navyše potrebuje vykonať iba jednu zlúčeniu.
+cjtoTs4fHH1kKh1mIpk2og Kombináciou kompresného pomeru a výhod erózneho kódu: aj keď prevládajú veľké textové údaje (PostgreSQL už spustila kompresiu TOAST), celkové využitie disku je zvyčajne len jedna tretina až jedna pätina priestoru tradičnej trojitej repliky. Ak prevažujú bežné malé riadky a početné indexy, môže klesnúť dokonca na jednu pätinu až jednu desatinu.
+tsKFImhZ3pc76TWdpZUxiA # Prekonanie limitov jednej databázy a plynulé horizontálne škálovanie
+zrIDrhl153tonklyblTk7w Nízka vstupná záťaž bez presunu databáz pri prudkom náraste:
+1WpQBAywIVNiDQ9HM1kkYw Základ AnyDB je od počiatku postavený na distribuovanom fragmentovanom úložisku.
+6E0KDKHtRrb6W1sRy9OwYA Mikrodatabázy vytvorené jednoducho sa pri prudkom náraste prevádzky automaticky rozširujú naprieč fragmentmi a uzlami, pričom celý proces prebieha online bez odstávky.
+JC09HrwRvgeXUMVsVeQ6ww Bezstavová výpočetná vrstva:
+oYZKBBkWqTJcCskW2_6Pag Všetky trvalé údaje sú uložené vo vrstve objektového úložiska; výpočetné uzly si lokálne uchovávajú iba zrýchľovaciu vyrovnávaciu pamäť, ktorú možno kedykoľvek zahodiť.
+lSxbjk2xgQRAyK-Bh21z1A Počítacie uzly možno podľa potreby kedykoľvek pridávať alebo odoberať. Po výpadku uzla ho po uplynutí prenájmu (štandardne 15 sekúnd, nastaviteľne) automaticky prevezmú ostatné uzly a žiadne odoslané transakcie sa nestratia.
+jlOOL5CoGkpczBhj7Pr4aA Podpora rozširovania za chodu:
+SXqqpGCHTCYO-trKC3Narg Uzly úložiska a úložiskové pooly podporujú online rozširovanie. Počas rozširovania pokračuje čítanie a zápis bez prerušenia a staré údaje zostávajú na pôvodných miestach.
+f-0bcghyvVf9VhPpOG6JcQ Napríklad na začiatku možno na 3 strojoch vytvoriť úložiskový pool `2+1`. Po pridaní nových strojov v priebehu rastu údajov možno priamo pripojiť nový pool s úspornejším pomerom `8+2` a zvýšením jeho váhy sa nové údaje automaticky presmerujú doňho.
+ZtB78QJmPafR-P4hG0zhmQ Ak je potrebné starý pool vypnúť, znížte jeho váhu na 0, čím prejde do stavu `Draining` a prestane prijímať nové zápisy. Existujúce údaje sa naďalej čítajú, pokiaľ aspoň `K` fragmentov zostane dostupných. Automatická migrácia údajov medzi poolmi zatiaľ nie je integrovaná na strane servera.
+7f7niPRlcVwobcC5fQZ8Ag Oddelenie pozadového zlúčenia od online dopytov:
+zpTqkURaNRX3VunWU113DQ Zlučovanie údajov a odstraňovanie nepotrebných údajov, ktoré intenzívne zaťažujú disk, možno presunúť na samostatné lacnejšie stroje a spúšťať ich asynchrónne. Tým sa neovplyvňuje výpočetná kapacita ani disková šírka pásma potrebná pre online dotazy a latencia pri vysokej konkurencii zostáva stabilná.
+LrIMtjqqpeNTj4SfI6gwGg # Vlastný základný runtime a uspávanie pripojení
+rNKDCp3-HlD8ojsWMR38oQ Vlastný asynchrónny runtime a sieťová knižnica:
+fm8pOs_C9oXryfo7G6Hxug Základ tvorí vlastná knižnica [hio](https://atomgit.com/anydb/hio), ktorá úplne pokrýva asynchrónne plánovanie, vstupno-výstupné operácie so súbormi a sieťové stohy TCP, UDP, TLS, HTTP a QUIC. Pod Linuxom sa predvolene používa `io_uring` a automaticky sa prispôsobuje aj `epoll`.
+OHrLv6ZnOMI18dPylp31yw Používa sa architektúra s jedným vláknom na jedno jadro, pričom pracovné vlákna sú jednoznačne priradené k jadrám CPU. Každé jadro má vlastný eventový cyklus a pamäťový pool, čím sa na kritických cestách eliminuje pretekanie o zámky medzi jadrami aj prepínanie kontextu.
+maQ6SrenftGTOPvlfqlApg V porovnaní na 11 skutočných zariadeniach s rôznymi platformami a v 103 benchmarkových scenároch dosahuje v porovnaní s bežnými asynchrónnymi runtime v Ruste priemerné zrýchlenie ×1,4.
+IpPHjDdv6htGU_3JOuLZhA Obrovské množstvo nečinných pripojení takmer nezaberá pamäť:
+egLACMwNu9PTW651iXtWDw Merania na Linuxe ukazujú, že 20 000 nečinných TCP pripojení zaberá iba 311,2 KiB heapovej pamäte, čo predstavuje 15 bajtov na jedno pripojenie.
+gNKEEmKXoXuCfeUGPceXXQ Počas nečinnosti pripojenia systém uvoľní vyrovnávacie pamäte čítania a zápisu aj kontexty vykonávania a ponechá iba veľmi malú značku, ktorá pokračuje v počúvaní portu.
+XeWhsG0dx9ZzD809btlEwg Ak pripojenie dlhší čas nevykazuje žiadnu aktivitu, jeho stav relácie sa ďalej centralizovane zabalí. Uvoľnená fyzická pamäť sa pravidelne usporiada a vráti operačnému systému.
+TgBX5pCyLnuSQ-_xTa3_uA Len čo klient pošle novú požiadavku, systém pripojenie okamžite prebudí a obnoví jeho stav, pričom aplikácia si nič nevšimne.
+brWGjfRn0ewi874sZItaXw # Rýchly začiatok
+FYldAx9_dkHjeBpHOrWR6w Jediným príkazom v Dockeri spustíte jednouzlovú inštanciu s trvalým zväzkom (heslo nahraďte svojím):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+rWoOtuFICJbHaETF24xj6g -p 127.0.0.1:6379:6379 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+a7zBwS1zVliD3ZHdhtI2CA Miestne mapované porty slúžia na tieto účely:
+Z17Kg8AByEVWOaCmSTtOxA `127.0.0.1:5432`: vstupný bod protokolu PostgreSQL, kompatibilný s `psql` a štandardnými ovládačmi; používateľ aj databáza majú predvolene hodnotu `anydb`.
+AjZoHrmnGRFSZlS-JRyObQ `127.0.0.1:6379`: vstupný bod protokolu Valkey (kompatibilný s klientmi Redis), overovanie prebieha podľa čísla zdroja a tokenu tenantu.
+Bhd3MzsMHPhphD4PPp_9pQ `127.0.0.1:9000`: HTTP brána objektového úložiska kompatibilná so S3; predvolene je zapnuté overovanie podpisu SigV4.
+9TwtorFJ6zMbaIS7EybWIw `127.0.0.1:9187`: vstupný bod pre správu a monitorovanie prevádzky, ktorý poskytuje sondy `/livez` a `/healthz`, metriky `/metrics` a rozhrania na správu.
+kKeIojGdDXvbwCOCHDpsaA Ďalšie informácie o lokálnom vývoji, kontrolách stavu a orchestrácii pomocou Compose nájdete v časti [Vývojové prostredie](./deploy/dev.md); inštaláciu binárnych súborov na fyzické stroje v produkčnom prostredí a vysokodostupné klastery opisuje časť [Online klaster](./deploy/cluster.md).
+8MKNwVUPmSt84YmvPz6mZA `ANYDB_POSTGRESQL_PASSWORD` slúži iba na nastavenie predvoleného hesla PostgreSQL; prístupový kľúč S3 je potrebné získať prostredníctvom [inicializácie a správy poverení](./deploy/init.md), pričom zdroje a tokeny Valkey je potrebné v PostgreSQL aktivovať podľa pokynov v časti [aktivácia a autorizácia Valkey](./valkey/provision.md).
+2qDWSDrr57HLB1a8G_uJEg # Navigácia v dokumentácii
+MVSzP0NYdZVTsxMSbTPmLA [Prehľad architektúry](./arch/overview.md): vrstvené rozloženie celého stacku, správa viacerých tenantov a mechanizmy integrácie jednotlivých vrstiev v rámci jedného procesu.
+vKJZWafCQa-QVdiHIvnq3g [Vrstva objektového úložiska](./arch/storage.md): kompatibilita s protokolom S3, kód erázie, vrstvená kompresia, dynamické rozširovanie, konsenzuálne smerovanie a priame zapisovanie na fyzické disky.
+xzrLKbUMOV-Gqxab9Ok72w [Vrstva relačnej databázy](./arch/db.md): kompatibilita s PostgreSQL, kľúčovo-hodnotový engine pre objektové úložisko, dvojrýchlostná vyrovnávacia pamäť, bezstavové výpočty a distribuované transakcie.
+SsdUoGqVG-qpjGXwFZCJAw [Spustenie funkcií a rozširujúce služby](./arch/runtime.md): integrované spustenie funkcií `workerd`, distribuované časovačové úlohy, e-mailové služby, certifikáty a DNS.
+57n8E9wwA9tsBYRGC7kMUQ [Vývojové prostredie](./deploy/dev.md): rýchle spustenie jedného uzla pomocou Dockera, overenie trvalého ukladania, správa viacerých organizácií a orchesterácia pomocou Compose.
+Yiki61EFtX-eSyFOkYt7rg [Produkčný klaster](./deploy/cluster.md): inštalačné balíčky v binárnej podobe pre Linux a nasadenie pomocou systemd, vysoká dostupnosť na troch uzloch a klaster s oddelením výpočtov a úložiska.
+BBvFQ4PL-59P0yz_w6vSFQ [Inicializácia a správa poverení](./deploy/init.md): heslo pre samostatný uzol, inicializácia všetkých enginov (PostgreSQL a kľúče S3) a obnovenie prístupu správcu root.
+JHsAhbsxEsEVJXNc10DG0A [Rozdelenie úloh a tokeny riadiacej roviny](./deploy/control.md): rozdelenie úloh medzi databázové a HTTP rozhrania, autorizácia pomocou natívnych rolí a jednotný model tokenov.
+PXawqn7VwJTnhhUJBzb0AQ [Aktivácia a oprávnenia PostgreSQL](./pg/provision.md): správa viacerých organizácií a databáz, udeľovanie oprávnení roliam a zabudované rozšírenia.
+i1OsL1duNxYy7kn2QAgLxg [Aktivácia a autorizácia Valkey](./valkey/provision.md), vrátane [Pripojenie a čítanie/zápis](./valkey/usage.md), [Spúšťanie skriptov Lua](./valkey/lua.md), [Len na čítanie replika](./valkey/replica.md) a [Zisťovanie spotreby](./valkey/metering.md).
+rDizJTvUP3WkhAvK0WtnJQ [Aktivácia a nasadenie objektového úložiska](./storage/provision.md): úložiskové pooly, prístupové kľúče, pripojenie klientov, online rozširovanie a [obnova po zlyhaní](./storage/recovery.md).
+xorouzE75EEK7QX33ctuIA [Aktivácia a nasadenie spustenia funkcií](./fn/provision.md): zverejňovanie funkcií, volania spúšťačov a väzba v rámci procesu.
+bd8m8q8iR03KEiiY8JBSpw [Referencia konfiguračných súborov](./deploy/config.md): kompletný popis súboru `node.nt`, súborov `.nt` pre jednotlivé voliteľné roly a environmentálnych premenných.
+5P8wm1vf_xC95ClBcyrwdg [DNS](./dns/provision.md): autoritatívne zóny a záznamy, dynamické vytváranie e-mailových záznamov.
+YPC7rb7-PLnnMb3weGRUDA [Automatizácia certifikátov](./cert/provision.md): automatické vydávanie a obnovovanie certifikátov prostredníctvom ACME, dynamické načítavanie a doručovanie do viacerých koncov.
+fzLcrdtuLKk7yYqew13qzw [E-mailová služba](./mail/provision.md): aktivácia e-mailovej domény, DKIM, smerovanie a preposielanie e-mailov a účty na odosielanie e-mailov.
+NFo5S4KP58yWp4-yBVrgdw # Vytvorenie zo zdrojového kódu
+-kqpKpXMiwmFRagA-kZvkg Ak chcete zmenšiť veľkosť binárnych súborov podľa jednotlivých rolí alebo sa zapojiť do vývoja jadra, môžete si priamo naklonovať open-source úložisko `anydb` a zostaviť ho (vopred nainštalujte nástrojový reťazec Rust a [Bun](https://bun.sh)):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+NzodZ5tufn5qkXr5IFDMKQ git clone https://atomgit.com/anydb/anydb.git
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+gntFKl6U4lYKrjeYzwCb6A # Stiahnutie samostatného workerd uzamknutou verziou (potrebné na vyriešenie závislostí pracovného priestoru aplikácie)
+Iu2UAjgycHKUTNedffwafA ./sync.js
+BnvoXf4dd6tOCCdj6K7XTQ # Zostavenie serverovej časti (anydbd) a príkazového nástroja (anydb)
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+tOLxAq0ouLFRV77jOjdm9A Predvolená zostava obsahuje PostgreSQL, Valkey, S3, objektové úložisko, distribuované kľúč-hodnota, konsenzus, plánované úlohy, DNS a e-mailové funkcie a závisí iba od nástrojového reťazca Rust. Ak chcete do zostavy zahrnúť aj bežné prostredie bezserverových funkcií (`workerd`), po nainštalovaní Bazelu stačí aktivovať funkciu `worker_workerd`.
+Uu622q83wAsfj2havvix-w Príklady nezávislých zostavení podľa kombinácie úloh:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # Vytvorte iba úložnú základňu (objekty, kľúč-hodnota, konsenzus a kompaktácia)
+hWDEwaWsZ29x1ed7QLw18g cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # Vytvorte iba bránu PostgreSQL a S3
+n5Syt_wDG-eXYftDx6bNCg cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+nD3cEi8yW0CgTedfe2z-rw Ak chcete prispievať do vývoja a spúšťať testovaciu sadu, vykonajte `./init.sh` na inštaláciu zdieľaných vývojových skriptov a potom spustite `./test.sh`; pred zostavením môžete tiež použiť `./sync.js --dry-run` na predbežnú kontrolu adresára pracovného priestoru. Ďalšie informácie o overovaní pracovného priestoru, testovaní podľa modulov a offline zostavaní nájdete v časti [Zostavenie a testovanie v jedinom repozitári](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
+OuctlOVSMa_6mbQfUBCIQw # Súvisiace repozitáre a ďalšie zdroje
+imIK1z8X2k4Cx3JuLCp7Rg [Oficiálne obrazy na Docker Hub](https://hub.docker.com/r/anydb/anydb): vopred zostavené obrazy pre architektúry Linux AMD64 a ARM64.
+KFGnndlDl_9pY1qw037jgQ [Orchestrácia kontajnerov a vývojové prostredie na jedno kliknutie](https://github.com/anydb-run/docker): orchestrácia vývoja pre samostatné aj dvoj-databázové prostredia, referenčné prostredie s natívnym PostgreSQL a webová konzola.
+PiwnHxNWS2wyEctK2kHzMQ [Súbor testov kompatibility](https://atomgit.com/anydb/compat): overenie kompatibility so skutočnými ovládačmi a open-source aplikáciami.
+v8-FM91es_uqaD-G7kn2IA [Pracovný priestor na hodnotenie výkonu](https://atomgit.com/anydb/bench): benchmarkové testy s kombinovanou záťažou YCSB, TPC-H a objektového úložiska.
+@README.md/sr/-4GTeznmmliu1lF54cE0Yw
+H_Qy9MZulLCsbN4tVI9MwA <p align="center">
+kYlrgeZ2QWX_wcki1xAJKg <a href="https://anydb.run">
+6C5VAkPVXQjk1Se_nL9xAA <picture>
+iVxutGYxCBKSPYHX9WmIzw <source media="(prefers-reduced-motion: reduce) and (min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/wide.34.svg#still" />
+KbTdhmewMqFn2hDLhivEqg <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/mobile.24.svg#still" />
+oBUdQqXakhGy7XSsqi6GqA <source media="(min-width: 900px)" srcset="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/wide.34.svg" />
+B6y0UNJcm78uc6PwsPtP1w <img src="https://cdn.jsdmirror.com/gh/anydb-run/.github@95af260/out/sr/mobile.24.svg" width="100%" alt="Кликните да испробате дистрибуирану базу података AnyDB" />
+YIldxEBYyLKIB1WBVYxXlw </picture>
+0_1oyZ1EQeMedBCbG4ZO_g </a>
+E9Gmmm6fYSv6nqc1EnQfwQ </p>
+pFtNChM_WYM5dmxoNSb14A # AnyDB
+YbUIbUk2RstyvKm3Kta5dQ У ери вештачке интелигенције, главни корисници база података прелазе са људских бића на агента.
+taQ3AzsnCiWmJCocXqV06A Један разговор, један задатак, једно генерисање апликације – база података се креира било где и било када и непрекидно расте.
+oH_OkWKbmp208v1FLTscyg Овај нови модел безграничних база података директно руши традиционалну архитектуру база података:
+QDI5rwsoQAzYS5g-jjWK9w Неиздржива огромна количина микро-база података:
+M-JG9I6JrGHdo8WYKZ1M8w Традиционалне базе података по инстанци додељују процесе, заједничку меморију и базен веза; чак и празан инстанс заузима значајну количину меморије.
+qpKbqgiXRXpEi-ZBpw9H5g Suочени s neograničenim brojem mikrobaza koje se mogu u svakom trenutku kreirati, a zatim dugo ostati neaktivne, hardverski resursi su
+dDkOdUjsMqrGEw2e4mrIoQ Комплексност операције је висока:
+X6IUlHQJSWEu4rCeXN4enQ Како се трошкови развоја стално смањују, „једном реченицом направити сајт“ постаје норма.
+gZ8OqJ22WKhwBsORdvnB7g Подешавање средине за агента и конфигуришење кључева постаје нови оперативни трошак.
+8mbt42ooWxWM0z-s6SjzNg Базе података, објектно складиште, домени, сертификати, пошта и закажани задаци, и тако даље и даље.
+mgwEB-i60zHz1XmO0oj_xQ Више независних услуга које раде свака сама за себе, а трошак одржавања је висок.
+lktzlZhkp5MIJ0crXP4Bkg Ограничена скалирабилност:
+KoarZrpNzRkf_LWd0dk1Aw Решења попут [Cloudflare D1](https://developers.cloudflare.com/d1/platform/limits/) изграђена су на SQLite-у и објектном складишту; иако су лака за почетак, максималан капацитет једне базе износи само 10 GB, а уписи су ограничени једном тачком и серијским протоком.
+c6IAxCc9hTJYJWKePVXa4g Чим апликација створена на лету доживи експлозиван раст саобраћаја и података, брзо се упира у архитектурски plafon капацитета и пропусне способности.
+LceGlNBX52xYouGo46s79w Ново доба захтева нову архитектуру.
+gNNfL4lh-pEm6MhemlcO7Q AnyDB je stvoren upravo za to – izgrađen od nule na Rustu, kao svestrani temelj prilagođen dobu veštačke inteligencije koji podržava neograničen broj baza podataka.
+t-SswxowhIRmVl3SNG-A5g AnyDB = објектно складиште + база података + безсерверски рантим за функције + закажани задаци + мејл сервер + аутоматско издавање сертификата + DNS резолуција + …
+NSyzpLMs7Ih4qy57wzIgTg # Предности архитектуре
+vxxLUgs0V3FB2ceA6axTOw # Podrška za neograničen broj baza podataka i tabela
+m3osd_ju4VLEzBxx0ha5mw Kod konvencionalnih baza podataka svaka nova baza ili tabela zahteva kreiranje novog direktorijuma i više fizičkih datoteka u sistemu datoteka, kopiranje sistemskih direktorijuma, zauzimanje nekoliko MB disk prostora uz značajan utrošak memorije i ručica datoteka – pri desetinama hiljada objekata čvor postaje nestabilan.
+KLJf1nVTyO9dTs_kYNnVMA U AnyDB-u svaka organizacija, baza podataka i tabela predstavljaju samo lak numerički prefiks u ujednačenom prostoru ključeva – ne kreiraju se fizičke datoteke niti se dodeljuju nezavisni procesi ili fiksni memorijski pool.
+WyR4UW5gHf1YQB0KbjoWTQ Kreiranje prazne organizacije ili prazne baze podataka dodaje na disku samo oko 1 KB metapodataka; prazna tabela dodaje samo nekoliko stotina bajtova metapodataka.
+79lTW1r2neASh39LySm8XQ Podaci i metapodaci se učitavaju po potrebi i automatski izbacuju u neaktivnom stanju: čak i ako u klasteru leže stotine hiljada baza i tabela koje su agenti kreirali i dugo nisu aktivni, trošak memorije bez zahteva je blizu nule, a po dolasku zahteva odgovor je trenutni.
+31cW9T8WejEOTf5KtHUq1A # Једна основа покрива цео стек и смањује трошкове одржавања
+Q0mmoQhLADeuVkXoPhQSNQ Једна слика садржи комплетне компоненте позадинског система веб-сајта, које се омогућавају по потреби:
+d0v184UE_RMb8wdgPnPnZQ Distribuirana relacionalna baza podataka (kompatibilna sa PostgreSQL, ugrađena vektorska i punotekstualna pretraga)
+1osHayEIoGz663ywv2-etQ Valkey за читање и писање кључ-вредности, Lua скрипте и само за читање реплика
+jdbH_7wTkBd8cpY1r8SeqQ Objektno skladište kompatibilno sa S3
+ezFsa5m1Wi9PA_sA2n-pZA Serverless okruženje za izvršavanje funkcija
+2knNN6U8UFXwZk65GOIHIw Distribuirani planirani zadaci
+l7z8XMdjX7Gs-OY9peRSVA Server za elektronsku poštu
+FE6dF85kE5p32R46ek9O7A Automatizovano izdavanje sertifikata
+hItM7hlf-aUDcf4xniL0kg Autoritativno rešavanje domena (DNS)
+qulHaDyBntJBau4fyS_3LA Уједињено управљање овлашћењима, лимитима и повлачењима свих услуга у оквиру једне организације.
+kLAppohbynO8BUR43a5_LA Sprezanjem serverless okruženja za funkcije, engine-a baze podataka i objektnog skladišta u istom procesu direktno se eliminišu troškovi međusluge komuniciranja, što donosi značajno poboljšanje performansi:
+2LPwTJWuAacaZ3qDw-oKFA Eliminacija višestrukih mrežnih skokova i troškova gateway-a:
+jnER_EIXU-LUCm-RM75cnA U tradicionalnim cloud arhitekturama, kada funkcija pristupa bazi podataka, podrazumeva se mrežni saobraćaj, TLS pregovaranje i posrednik poola veza (u istom centru podataka obično 1–5 ms, preko regija ili HTTP gateway-a često 10–30 ms); čitanje/pisanje objektnog skladišta iz funkcije ili baze podataka dodatno zahteva HTTPS, potpisanu autentikaciju i forwardovanje preko gateway-a (pojedinačno 10–50 ms, dugi rep često 50–150 ms).
+wnv10BOD4WTVYUN7vl2RCw Poslovna transakcija koja sadrži nekoliko pristupa bazi i jedan ili dva čitanja/pisanja datoteka troši samim mrežnim RTT-om između servisa nekoliko do stotinjak milisekundi.
+CNcPG_-QguY73OBK-Ay3xw Директна веза унутар процеса знатно смањује кашњење:
+3_hF3Tu22Qhl4b_OZDPbwg AnyDB ugrađuje `workerd` runtime za funkcije, engine baze podataka i objektno skladište u isti proces i deli isti `hio` event loop; pristup bazi, skladištu i triggerima na istom čvoru ide direktno kroz kanal unutar procesa – nula HTTP, nula dodatno šifrovano pregovaranje, nula forwardovanje preko spoljnog gateway-a.
+F2-FTE72FM1JRGbYEOVfng Pojedinačni pristup bazi i čitanje/pisanje objekata na istom čvoru spušta se na nivo 0,1–0,5 ms (međučvorni pristup preko internog QUIC-a unutar klastera takođe samo 0,5–2 ms).
+aMGS-H41RyibGbbyJBOuNQ У поређењу са традиционалном архитектуром састављеном од више услуга, кашњење једног поступка комуникације за чување и упит базе података може се смањити од 10 до 50 пута; за типичне интерфејсе и задатке паметних агената који у оквиру једног захтева узастопно извршавају упите базе, читају и пишу датотеке и покрећу повратне позиве, укупна брзина одзива обично се повећава од 5 до 20 пута, а дугмешто кашњење при великој истовремености такође се знатно смањује.
+VtELTQ8qEuKopDX6kW4v8A # Значајно смањење трошкова складиштења
+LFSRNrw7QBPTiA--1kZJRg Objektno skladište: kod korekcije grešaka i višeslojna transparentna kompresija
+b0riutchxAv2az0DRGNh3w U odnosu na tradicionalne tri replike koje zauzimaju 3× disk prostor, kod korekcije grešaka traži samo 1,5× (mali klasteri `2+1`, `4+2`) ili čak 1,25× (veliki klasteri `8+2`, `16+4`) – sam načinom redundancije štedi se 50% do 58% i više prostora.
+iFxR1n9oTexk9I9gFoYXeQ Dodatno, višeslojna transparentna kompresija čistim Rustom (`mzstd` i LZ4) za log datoteke, JSON i tekstualne objekte obično štedi još 50%–75% (već komprimovani audio, video i slike automatski se preskaču, bez potrošnje računskih resursa).
+5jAaBVzvkzVJGcVjd6igoQ Relacionalna baza podataka: značajno sniženje troškova u odnosu na tradicionalne tri replike PostgreSQL-a
+v0iuwonRm6BeI06KLeHF1g Tradicionalno visoko dostupno PostgreSQL okruženje obično koristi postavu jedan primary i dva replica (tri replike); podaci tabela, indeksi i logovi čuvaju se u trostruko kopijama.
+qHGYR5J4yQo8SJJl_5BmSQ Takođe, PostgreSQL po osobi aktivira kompresiju pojedinačnih vrednosti (TOAST, korišćenjem `pglz` ili `lz4`) samo za polja koja prelaze 2 KB; uobičajene poslovne tabele sa velikim brojem malih redova, kratkim tekstom i stranicama indeksa ostaju uglavnom nekomprimirane.
+shi81ofb_AKQMy5dVqqi_Q AnyDB tabele i indekse tretira kao cele podatkovne blokove i vrši višeslojnu kompresiju (topli sloj – LZ4, mladi i hladni sloj – `mzstd` sa boljim odnosom kompresije i podrškom za shared dictionary), zatim ih upisuje na disk pomoću korekcije grešaka (1,5× ili 1,25×), a pozadinski proces zahteva samo jedno spajanje (compaction).
+cjtoTs4fHH1kKh1mIpk2og Kombinovani efekat kompresije i korekcije grešaka: čak i kad poslovanje prevagira velikim tekstovima (gde PostgreSQL već aktivira TOAST kompresiju), ukupan disk zauzeće obično iznosi jednu trećinu do jednu petinu u odnosu na tradicionalne tri replike; kad su pretežno mali redovi i više indeksa, zauzeće može pasti na jednu petinu do jednu desetinu.
+tsKFImhZ3pc76TWdpZUxiA # Прелазак преко граница једне базе и глатко хоризонтално проширење
+zrIDrhl153tonklyblTk7w Почетак је изузетно лак, а раст не захтева пресељавање:
+1WpQBAywIVNiDQ9HM1kkYw AnyDB na najnižem nivou prirodno zasniva skladištenje na distribuiranim shardovima.
+6E0KDKHtRrb6W1sRy9OwYA Микробазе података створене на лету аутоматски се проширују преко фрагмената и чворова при naglom скоку промета, и то онлајн, без заустављања система.
+JC09HrwRvgeXUMVsVeQ6ww Stateless sloj za izračunavanje:
+oYZKBBkWqTJcCskW2_6Pag Svi perzistentni podaci se skladište u sloju objektnog skladišta; na čvoru za izračunavanje lokalno postoji samo keš za ubrzanje koji se u bilo koji trenutak može odbaciti.
+lSxbjk2xgQRAyK-Bh21z1A Рачунарски чворови могу се повећавати или смањивати у сваком тренуту у складу са прометом. Након што чвор не ради, по истеку рока закупа (подразумевано 15 секунди, конфигурабилно) други чворови аутоматски преузимају контролу, без икаквог губитка већ потврђених трансакција.
+jlOOL5CoGkpczBhj7Pr4aA Podržava vruće skaliranje:
+SXqqpGCHTCYO-trKC3Narg Чворови за складиштење и складишни пулови подржавају онлајн проширење; током проширења читање и писање настављају се без прекида, а стари подаци остају на месту.
+f-0bcghyvVf9VhPpOG6JcQ Na primer, na početku se sa 3 mašine napravi `2+1` pool skladištenja; kako podaci rastu, dodaju se nove mašine i može se direktno montirati novi pool sa štedljivijim omjerom `8+2` – podizanjem težine novog poola, novi podaci automatski teku tamo.
+ZtB78QJmPafR-P4hG0zhmQ Када је потребно деактивирати стари пул, смањите његову тежину на 0 како би ушао у стање `Draining` и престао да прима нова писања; постојећи подаци и даље се читају све док постоји најмање `K` копија фрагмената. Аутоматско преносење података између пулова још није повезано са серверском страном.
+7f7niPRlcVwobcC5fQZ8Ag Одвођење позадинског спајања од упита у реалном времену:
+zpTqkURaNRX3VunWU113DQ Intenzivne disk operacije poput spajanja podataka i oporavka otpada mogu se odvojiti na jeftinije mašine i pokretati asinhrono, bez oduzimanja računskih resursa i disk bandwidth-a od online upita, čime se osigurava stabilnost latencije pod visokom konkurencijom.
+LrIMtjqqpeNTj4SfI6gwGg # Samorazvijen runtime na najnižem nivou i hibernacija veza
+rNKDCp3-HlD8ojsWMR38oQ Samorazvijen asinhroni runtime i mrežna biblioteka:
+fm8pOs_C9oXryfo7G6Hxug Osnovano na samorazvijenoj [hio](https://atomgit.com/anydb/hio), koja obuhvata asinhrono raspoređivanje, I/O datoteka, kao i TCP, UDP, TLS, HTTP i QUIC mrežni stek; na Linuxu podrazumevano koristi `io_uring` i automatski je kompatibilno sa `epoll`.
+OHrLv6ZnOMI18dPylp31yw Arhitektura jednog thread-a po jezgru: radni threadovi su jedan-na-jedan vezani za CPU jezgre, svako jezgro ima isključiv event loop i memorijski pool, čime se eliminišu mehanizmi zaključavanja i prekid konteksta na vrućim putanjama.
+maQ6SrenftGTOPvlfqlApg У поређењу на 11 стварних машина различитих платформи и у 103 сценарија бенчмарка, просечно је убрзан ×1.4 у односу на водеће Rust асинхроне рунтајмове.
+IpPHjDdv6htGU_3JOuLZhA Велики број неактивних веза готово да не заузима меморију:
+egLACMwNu9PTW651iXtWDw Merenjem na Linuxu, 20.000 idle TCP veza zauzima samo 311,2 KiB heap memorije, što iznosi 15 bajtova po vezi.
+gNKEEmKXoXuCfeUGPceXXQ Када веза није активна, систем ослобађа кеш за читање и писање и контекст извршавања, задржавајући само минималну ознаку ради даљег слушања порта.
+XeWhsG0dx9ZzD809btlEwg Dugo neaktivne veze imaju sesiono stanje koje se dodatno konsoliduje i pakuje; oslobođena fizička memorija se redovno uredi i vrati operativnom sistemu.
+TgBX5pCyLnuSQ-_xTa3_uA Čim klijent pošalje novi zahtev, sistem trenutno budi i restaurira stanje – posao to ne primećuje.
+brWGjfRn0ewi874sZItaXw # Brzo probajte
+FYldAx9_dkHjeBpHOrWR6w Komandom sa Dockerom pokrenite jednočvorni instance sa perzistentnim volumenom (zamenite lozinku svojom):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+fCI2-FgJbh9G4vke_pZvdw docker run -d \
+nVuRfWuV5Etu8tA21DJqUA --name anydb \
+H8dUDxCeGiuGw0kwCHQagw -e ANYDB_POSTGRESQL_PASSWORD=change-me-now \
+tnzZ7FNBOXgwwJEwVtsbSg -p 127.0.0.1:5432:5432 \
+rWoOtuFICJbHaETF24xj6g -p 127.0.0.1:6379:6379 \
+oUkFVr8AbA8tM7f-7L9fyg -p 127.0.0.1:9000:9000 \
+L-JSy8WQpHFneZvtlLKfqg -p 127.0.0.1:9187:9187 \
+JBg37yrmXeqkIHVJiALgZg -v anydb_data:/var/lib/anydb \
+GdLOE9XV9vIrbp48PxWxDg anydb/anydb:latest
+j9puHgaNvpb1sY_XsgqlVw ```
+a7zBwS1zVliD3ZHdhtI2CA Намене мапираних локалних портова су следеће:
+Z17Kg8AByEVWOaCmSTtOxA `127.0.0.1:5432`: Улазна тачка за протокол PostgreSQL, компатибилна са `psql` и стандардним драјверима; подразумевани корисник и база података су `anydb`.
+AjZoHrmnGRFSZlS-JRyObQ `127.0.0.1:6379`: Улазна тачка за протокол Valkey (компатибилна са Redis клијентима), са аутентификацијом преко броја ресурса закупца и токена.
+Bhd3MzsMHPhphD4PPp_9pQ `127.0.0.1:9000`: HTTP капи за објектно складиштење компатибилан са S3; подразумевано је омогућена провера потписа SigV4.
+9TwtorFJ6zMbaIS7EybWIw `127.0.0.1:9187`: Улазна тачка за оперативно управљање и праћење, пружа сонде `/livez` и `/healthz`, метрике `/metrics` и управљачке интерфејсе.
+kKeIojGdDXvbwCOCHDpsaA Za lokalni razvoj, proveru zdravlja i Compose orkestraciju pogledajte [dev okruženje](./deploy/dev.md); za instalaciju binarnog na goleskom hardveru i visokodostupni klaster pogledajte [production klaster](./deploy/cluster.md).
+8MKNwVUPmSt84YmvPz6mZA `ANYDB_POSTGRESQL_PASSWORD` служи искључиво за подешавање подразумеване лозинке за PostgreSQL; приступни кључ за S3 треба прибавити преко [Иницијализације и управљања поверљивим подацима](./deploy/init.md), док се ресурси и токени за Valkey морају омогућити у PostgreSQL-у у складу са [Активирањем и овлашћењем за Valkey](./valkey/provision.md).
+2qDWSDrr57HLB1a8G_uJEg # Навигација кроз документацију
+MVSzP0NYdZVTsxMSbTPmLA [Преглед архитектуре](./arch/overview.md): позиционирање слојева целог стека, управљање више корисника и механизми интеграције свих слојева у оквиру истог процеса.
+vKJZWafCQa-QVdiHIvnq3g [Слој објектне складишне меморије](./arch/storage.md): компатибилност са S3 протоколом, код елиминације грешака, вишеслојна компресија, топло проширење, консензусно рутовање и директно писање на сирове дискове.
+xzrLKbUMOV-Gqxab9Ok72w [Слој релационе базе података](./arch/db.md): компатибилност са PostgreSQL-ом, кључ-вредносни механизам за објектно засновано складиштење, двостепени кеш, рачунање без стања и дистрибуиране трансакције.
+SsdUoGqVG-qpjGXwFZCJAw [Радно окружење за функције и проширене услуге](./arch/runtime.md): уграђено радно окружење за функције `workerd`, дистрибуиране временски планиране задатке, електронску пошту, сертификате и разрешавање домена.
+57n8E9wwA9tsBYRGC7kMUQ [Развојно окружење](./deploy/dev.md): брзо покретање на једном чвору помоћу Docker-а, провера перзистенције, управљање више организација и оркестрација помоћу Compose-а.
+Yiki61EFtX-eSyFOkYt7rg [Кластер у производном окружењу](./deploy/cluster.md): инсталациони пакет у Linux бинарном формату и деплојмент помоћу systemd-а, висока расположивост на три чвора и кластер са одвојеним складиштењем и рачунањем.
+BBvFQ4PL-59P0yz_w6vSFQ [Иницијализација и управљање поверљивим подацима](./deploy/init.md): лозинка за један чвор, иницијализација свих механизама (PostgreSQL и S3 кључеви) и опоравак администратора са коренским правима.
+JHsAhbsxEsEVJXNc10DG0A [Дељење улога на контролној површини и токени](./deploy/control.md): дељење задатака између базе података и HTTP интерфејса, изворна ауторизација улога и јединствени модел токена.
+PXawqn7VwJTnhhUJBzb0AQ [Активација PostgreSQL-а и доделу права](./pg/provision.md): управљање више организација и више база података, доделу права улогама и уграђена проширења.
+i1OsL1duNxYy7kn2QAgLxg [Покретање и ауторизација Valkey-а](./valkey/provision.md), укључујући [повезивање и читање/записивање](./valkey/usage.md), [извршавање Lua скрипти](./valkey/lua.md), [реплике само за читање](./valkey/replica.md) и [упит за потрошњу](./valkey/metering.md).
+rDizJTvUP3WkhAvK0WtnJQ [Активирање и деплојмент објектног складишта](./storage/provision.md): складишни пулови, приступни кључеви, повезивање клијената, онлајн проширење и [опоравак после квара](./storage/recovery.md).
+xorouzE75EEK7QX33ctuIA [Активација и деплојмент радног окружења за функције](./fn/provision.md): објављивање функција, позиви тригера и везивање унутар процеса.
+bd8m8q8iR03KEiiY8JBSpw [Референца конфигурационих датотека](./deploy/config.md): потпуна упутства за датотеку `node.nt` и датотеке `.nt` за сваку од могућих улога, као и за променљиве окружења.
+5P8wm1vf_xC95ClBcyrwdg [Разрешавање домена](./dns/provision.md): ауторитативне зоне и записи, као и динамичко генерисање записа за електронску пошту.
+YPC7rb7-PLnnMb3weGRUDA [Аутоматизација сертификата](./cert/provision.md): аутоматско издавање и обнављање преко ACME-а, топло учитавање и пошиљање на више крајева.
+fzLcrdtuLKk7yYqew13qzw [Услуга електронске поште](./mail/provision.md): активација домена за електронску пошту, DKIM, рутовање и прослеђивање, као и налози за слање порука.
+NFo5S4KP58yWp4-yBVrgdw # Изградња из изворног кода
+-kqpKpXMiwmFRagA-kZvkg Ако желите да смањите обим бинарне датотеке у складу са улогом или да учествујете у развоју језгра, можете директно да клонирајте отворени репозиторијум `anydb` и направите изградњу (унапред инсталирајте Rust алатни ланац и [Bun](https://bun.sh)):
+IvYB-8GN3Em4pXgppeN0-w ```sh
+NzodZ5tufn5qkXr5IFDMKQ git clone https://atomgit.com/anydb/anydb.git
+WV2v0duk4TCu_uA_3ZCKkQ cd anydb
+gntFKl6U4lYKrjeYzwCb6A # Преузмите закључану верзију независног workerd-а (потребна за разрешавање зависности радног простора апликације)
+Iu2UAjgycHKUTNedffwafA ./sync.js
+BnvoXf4dd6tOCCdj6K7XTQ # Направите изградњу сервера (anydbd) и командно-редног алата (anydb)
+3Mvxukn3jTFdKXe1KuY0lw cargo build --manifest-path app/Cargo.toml --release -p anydb_srv -p anydb_cli
+j9puHgaNvpb1sY_XsgqlVw ```
+tOLxAq0ouLFRV77jOjdm9A Подразумевана изградња обухвата PostgreSQL, Valkey, S3, објектно складиште, дистрибуирано кључ-вредносно складиште, консензус, временски планиране задатке, разрешавање домена и могућност слања електронске поште, а зависи искључиво од Rust алатног ланца. Ако желите да уградите и време извршавања безсерверских функција (`workerd`), након инсталирања Bazel-а довољно је омогућити карактеристику `worker_workerd`.
+Uu622q83wAsfj2havvix-w Пример независне изградње комбиновањем улога:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+wVsGSxqdKQg7A_8qPWoAow # Изградите само складишни основни слој (објекте, кључ-вредност, консензус и компактификацију)
+hWDEwaWsZ29x1ed7QLw18g cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-storage -p anydb_srv
+RhHIeA1pWOCKvpAXS5GMVQ # Изградите само PostgreSQL и S3 гејтвеј
+n5Syt_wDG-eXYftDx6bNCg cargo build --manifest-path app/Cargo.toml --release --no-default-features --features role-sql, role-s3, builtin_all -p anydb_srv
+j9puHgaNvpb1sY_XsgqlVw ```
+nD3cEi8yW0CgTedfe2z-rw Ако желите да учествујете у развоју и покренете пакет тестова, извршите `./init.sh` да инсталирате заједничке развојне скрипте, а затим покрените `./test.sh`; пре изградње можете користити и `./sync.js --dry-run` за претходну проверу директоријума радног простора. Више информација о провери радног простора, тестирању по модулима и ванмрежној изградњи наћи ћете у [Изградњи и тестирању у једном репозиторијуму](https://atomgit.com/anydb/anydb/blob/main/BUILD.md).
+OuctlOVSMa_6mbQfUBCIQw # Повезани репозиторијуми и додатна литература
+imIK1z8X2k4Cx3JuLCp7Rg [Званични имиџи на Docker Hub-у](https://hub.docker.com/r/anydb/anydb): унапред припремљени имиџи за Linux AMD64 и ARM64 архитектуру.
+KFGnndlDl_9pY1qw037jgQ [Оркестрација контејнера и развојно окружење једним кликом](https://github.com/anydb-run/docker): оркестрација развоја на једном чвору и са две базе, поредно окружење са изворним PostgreSQL-ом и веб-конзола.
+PiwnHxNWS2wyEctK2kHzMQ [Скуп тестова компатибилности](https://atomgit.com/anydb/compat): провера компатибилности са стварним драјверима и апликацијама отвореног кода.
+v8-FM91es_uqaD-G7kn2IA [Радни простор за мерење перформанси](https://atomgit.com/anydb/bench): референтни тестови са мешовитим оптерећењима YCSB, TPC-H и објектног складишта.
