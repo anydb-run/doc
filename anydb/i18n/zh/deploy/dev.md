@@ -1,4 +1,4 @@
-# 开发环境部署
+# 开发环境
 
 官方镜像发布在 [Docker Hub](https://hub.docker.com/r/anydb/anydb)（`anydb/anydb`），提供 Linux AMD64 与 ARM64 双架构，基于非特权 `distroless` 构建。
 
@@ -78,27 +78,19 @@ docker restart anydb
 PGPASSWORD=change-me-now psql -h 127.0.0.1 -p 5432 -U anydb -d anydb -c "SELECT * FROM note;"
 ```
 
-## 体验多组织管理与 S3 网关
+## 验证 S3 网关入口
 
-用内置客户端创建组织并查看组织列表：
-
-```sh
-docker exec -e PGPASSWORD=change-me-now anydb \
-  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
-  org create acme --if-not-exists
-
-docker exec -e PGPASSWORD=change-me-now anydb \
-  /usr/local/bin/anydb --host 127.0.0.1 --port 5432 --no-tls --user anydb --database anydb \
-  org list
-```
-
-检测同节点 S3 网关端口。匿名访问根路径会按 S3 规范返回 `403 AccessDenied`，说明鉴权链路已生效：
+匿名访问同节点的 S3 网关根路径：
 
 ```sh
 curl -i http://127.0.0.1:9000/
 ```
 
-为组织签发访问密钥后，即可将任意兼容 S3 的 SDK 或命令行工具端点指向 `http://127.0.0.1:9000`，在同一实例内读写对象。
+收到 `403 AccessDenied` 响应说明 S3 网关与 SigV4 鉴权链路已生效。
+
+需要注意，上面启动时传入的 `ANYDB_POSTGRESQL_PASSWORD` 仅初始化 PostgreSQL 默认角色，不会签发 S3 访问密钥。
+
+如需签发 S3 密钥并读写对象，请先按 [初始化与凭据管理](../usage/init.md) 执行 `anydb init`，再查看 [S3 对象存储使用指南](../usage/s3.md)；多组织管理、向量检索与定时任务等用法见 [PostgreSQL 使用指南](../usage/pg.md)。
 
 ## 使用 Compose 编排本地开发环境
 
@@ -144,5 +136,8 @@ cd anydb-docker
 
 ## 下一步
 
-- [线上集群部署](./cluster.md)：部署三节点对称高可用集群或存算分离集群。
+- [初始化与凭据管理](../usage/init.md)：了解单机口令、`anydb init` 全引擎初始化与根凭据恢复。
+- [PostgreSQL 使用指南](../usage/pg.md)：连接数据库、管理多组织与多数据库、使用扩展与定时任务。
+- [S3 对象存储使用指南](../usage/s3.md)：使用访问密钥通过 AWS CLI 或 SDK 读写对象。
+- [线上集群](./cluster.md)：部署三节点对称高可用集群或存算分离集群。
 - [配置文件参考](../config.md)：自定义 `node.nt` 与各角色模块配置项。

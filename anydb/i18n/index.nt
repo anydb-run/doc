@@ -1,5 +1,11 @@
 - README
-- arch
+- arch/overview
+- arch/storage
+- arch/db
+- arch/runtime
 - deploy/dev
 - deploy/cluster
+- usage/init
+- usage/pg
+- usage/s3
 - config
