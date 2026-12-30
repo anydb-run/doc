@@ -1,10 +1,31 @@
-# 控制面分工与接口
+# 控制面分工与令牌
 
-AnyDB 把管理操作拆成两条路径：与租户业务强相关的资源配置直接通过 PostgreSQL SQL 完成；代码包上传和集群底层运维通过 HTTP 管理接口完成。
+AnyDB 把管理操作拆成两条路径：
 
-这样划分可以让应用后端或 Worker 在同一个数据库连接里完成开户与配置，同时避免把代码制品、裸盘操作和密文私钥直接暴露成普通表写入。
+- 业务资源与租户自助配置走 PostgreSQL SQL，方便应用后端和 Worker 在同一个数据库连接里完成开户与配置。
+- 代码制品上传与集群底层运维走 HTTP 管理接口，避免把代码包、裸盘操作和密文私钥塞进普通表写入。
 
-## 通过数据库管理的能力
+## 统一身份与权限底座
+
+AnyDB 在底层表和各协议前端之间提供统一的身份与授权模型，所有控制面身份共用同一套系统表：
+
+- `anydb.db_user`：统一登录身份（用户、角色、服务账号与系统身份），按 `tenant_id` 隔离。
+- `anydb.db_user_pg` 与 `anydb.db_user_member`：挂在 `db_user` 上的 PostgreSQL 属性投影与角色继承关系。
+- `anydb.credential`：保存各协议凭证，`verifier` 字段在 SQL 中隐藏；不同协议保留各自握手所需的校验材料（PostgreSQL 使用 SCRAM-SHA-256，S3 使用 SigV4 密钥，HTTP 通用令牌使用 SHA-256 摘要）。
+- `anydb.grant`：按 `(tenant_id, resource_id, db_user_id)` 记录能力位图权限。
+
+邮件终端邮箱账号（`mail_account`）属于业务终端用户，继续与控制面身份解耦，不混入 `db_user`。
+
+## 统一令牌模型（规划落地中）
+
+为消除历史多套令牌并存的问题，AnyDB 规划以统一的 `adb1` 自路由 Bearer 令牌取代旧的 `adw1` 部署令牌与日常静态管理令牌，不保留向下兼容：
+
+- 令牌格式为 `adb1.<tenant_id>.<key_id>.<secret>`，明文仅在签发响应中返回一次。
+- 鉴权采用交集模型：每次请求实时取「所属 `db_user` 当前 `grant` 权限」与「令牌自身收窄范围」的交集；撤销授权、冻结账号、禁用凭证或超过过期时间后，令牌立即失效。
+- 集群运维权限（存储池扩容、共识成员变更、统计重置等）并入根租户的 `CAP_CLUSTER_ADMIN` 权限位，日常运维不再依赖配置文件中的静态管理令牌；首次初始化与应急恢复统一走 `anydb init` 与本机 `0600` 管理套接字 `anydb recover-root`。
+- 令牌生命周期将同时通过 SQL 扩展（`auth.create_token`、`auth.list_tokens`、`auth.revoke_token`）、HTTP 接口（`GET / POST / DELETE /api/v1/token`）以及 `anydb init` 初始签发提供。
+
+## 当前已可通过数据库管理的能力
 
 连接 PostgreSQL 后，当前版本已支持直接开通或配置以下服务：
 
@@ -17,35 +38,41 @@ AnyDB 把管理操作拆成两条路径：与租户业务强相关的资源配�
 
 ## 只读系统表与敏感字段
 
-以下系统表在 PostgreSQL 里仅支持只读查询，用于保证凭证哈希与信封加密不绕过服务端校验：
+以下系统表在 PostgreSQL 中仅支持只读查询，确保凭证哈希与信封加密不绕过服务端校验：
 
 - `anydb.tenant`：租户生命周期通过 `CREATE ORG` 等语句或控制面操作。
-- `anydb.credential`：隐藏密钥验证字段，避免在 SQL 层直接写入明文凭证。
+- `anydb.credential`：隐藏密钥验证字段，禁止在 SQL 层直接写入明文凭证。
 - `anydb.worker_secret`：保存信封加密后的 Worker 密钥。
 - `anydb.tls_cert_store`：保存加密后的 TLS 证书与私钥。
 - 运行态与计量表：如 `anydb.usage_*`、`anydb.outbox`、`anydb.cron_run`、`anydb.trigger_error`、`anydb.dns_alloc`。
 
 ## 通过 HTTP 接口管理的能力
 
-管理端口按鉴权范围分为两类路径：
+管理端口按调用场景分为两类路径：
 
-- 租户部署路径（使用租户部署凭证，供网站控制台、命令行工具或持续集成流水线调用）：
+- 租户部署与开发路径（供网站控制台、命令行工具或持续集成流水线调用）：
   - `POST /api/v1/worker/deploy`：上传并发布 Worker 代码与路由绑定。
   - `GET / POST / DELETE /api/v1/worker/secret`：读写与删除信封加密的 Worker 密钥。
   - `GET / POST / PATCH / DELETE /api/v1/trigger/rule`、`GET /api/v1/trigger/error`、`POST /api/v1/trigger/emit`、`POST /api/v1/trigger/replay`：触发器规则管理、测试发送与失败重放。
-- 集群运维路径（使用集群管理员令牌，仅建议在内网或管理网开放）：
+- 集群运维路径（仅限根租户运维权限调用，建议仅在内网或管理网开放）：
   - `POST /api/v1/obj/pool/expand/preflight`、`expand`、`weight`、`drain`、`drive`：对象存储池预检、在线热扩容、权重引流、排空与盘状态管理。
   - `GET /api/v1/witness/status`、`POST /api/v1/witness/add-candidate`、`begin-reconfig`：共识成员状态查询与变更。
   - `POST /api/v1/tls-cert/upsert`：写入并热加载 TLS 证书。
   - `POST /api/v1/mail/dkim/ensure`：确保域名的 DKIM 密钥并获取需要配置的 DNS TXT 记录。
+  - `POST /api/v1/point-stats/reset`：重置采样统计。
 
-## 后续补齐计划
+当前代码正在从旧版 `adw1` 部署令牌及静态环境变量（`ANYDB_ADMIN_TOKEN`、`ANYDB_DEPLOY_TOKEN`）切换至统一 `adb1` 令牌模型。
 
-以下能力将在后续版本中继续打通，在文档同步更新前请按上文现有方式调用：
+切换完成后，上述路径将统一校验 `adb1` 令牌与对应权限位，不再接受旧令牌格式或匿名重置请求。
 
+## 后续补齐内容
+
+以下能力将在后续版本陆续上线，同步更新本文档前请按上文当前方式调用：
+
+- 落地统一 `adb1` 令牌模型、`auth.*` SQL 入口、`/api/v1/token` 接口，并彻底清理旧令牌实现与环境变量。
 - 在 SQL 侧通过内置加密与控制函数补齐租户级 S3 访问密钥签发与吊销、`mail.ensure_dkim`、TLS 证书写入、Worker 密钥管理以及触发器发送与重放。
 - 为 `anydb.dns_zone` 与 `anydb.dns_record` 补齐受控 DML 的领域校验规则。
-- 为 Worker 部署、存储池运维与共识变更补充统一的命令行子命令包装。
+- 为 Worker 部署、令牌管理、存储池运维与共识变更补充统一的命令行子命令包装。
 
 ## 下一步
 

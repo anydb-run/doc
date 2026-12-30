@@ -186,4 +186,5 @@ anydb billing export --kind daily --out billing.csv
 
 - [S3 对象存储使用指南](./s3.md)：在同一套底座上通过 S3 协议读写对象。
 - [初始化与凭据管理](./init.md)：查看全引擎统一初始化与根凭据恢复流程。
+- [控制面分工与令牌](./control.md)：了解哪些服务通过数据库开通、哪些通过接口管理。
 - [配置文件参考](../config.md)：查看 `pg.nt`、`cron.nt` 与用量计量配置项。

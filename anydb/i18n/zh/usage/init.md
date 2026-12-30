@@ -92,4 +92,5 @@ anydb recover-root \
 
 - [PostgreSQL 使用指南](./pg.md)：连接数据库、管理多组织多库、使用向量检索与定时任务。
 - [S3 对象存储使用指南](./s3.md)：使用根密钥接入 AWS CLI 与各类 S3 SDK。
+- [控制面分工与令牌](./control.md)：了解数据库与 HTTP 接口分工以及统一令牌模型。
 - [配置文件参考](../config.md)：查看 `admin_uds`、`node_key` 与各模块配置项。
