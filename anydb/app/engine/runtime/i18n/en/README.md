@@ -22,6 +22,9 @@ Every core on a compute node must resolve its keyspaces, open the catalog, read 
 The storage backend and the CDC feed body are static generics, so every call is monomorphised and no storage variant is selected at run time. `slot_li` lists the control plane and each engine plane. The caller resolves one `(slot, codec, backend)` triple per enabled keyspace view, then assembles the runtime:
 
 ```rust
+use std::rc::Rc;
+
+use anydb_ddl::SafePointSet;
 use anydb_runtime::{CoreClusterRuntime, CoreKeyspaceSet, Result};
 use anydb_spi_kv::KvStore;
 use anydb_spi_type::{KeyspaceCodec, KeyspaceLayout, KeyspaceSlot};
@@ -30,9 +33,10 @@ use anydb_spi_type::{KeyspaceCodec, KeyspaceLayout, KeyspaceSlot};
 fn assemble<B: KvStore + Clone>(
   layout: KeyspaceLayout,
   view_li: impl IntoIterator<Item = (KeyspaceSlot, KeyspaceCodec, B)>,
+  safe_point: Rc<SafePointSet>,
 ) -> Result<CoreClusterRuntime<B>> {
   let keyspace = CoreKeyspaceSet::from_view_li(layout, view_li)?;
-  CoreClusterRuntime::new(7, keyspace)
+  CoreClusterRuntime::from_part(7, keyspace, safe_point)
 }
 ```
 
@@ -42,10 +46,10 @@ fn assemble<B: KvStore + Clone>(
 
 - `CoreKeyspaceSet<B>`: the resolved keyspace views, built by `from_view_li` from `(slot, codec, backend)` triples
 - `CoreClusterRuntime<B, S = BackgroundCdcFeed>`: the node-local runtime of one core, handing out `node_id()`, `keyspace()`, `catalog()`, `safe_point()`, `tenant_plane()`, `usage_store()`, `open_usage_channel()`, `cancel_hub()`, `cancel_registry()`, and `delete_keyspace_range()`
-- `CoreClusterRuntime::register_safe_point`: pins one keyspace watermark for the lifetime of a long job and returns a renewable handle
+- `CoreClusterRuntime::register_kv_barrier`: pins one keyspace watermark for the lifetime of a long job and returns a renewable handle
 - `open_sys_meta_cdc` and `open_key_range_cdc`: open one ordered change feed per keyspace over the static feed body `S`
 - `runtime::advance_gc` and `runtime::advance_gc_routed`: advance keyspace safe points against live barriers and drain the eligible GC tasks
-- `AnyDbConfig`: the complete engine configuration; `validate` turns it into a `ValidatedConfig` that carries the proven `TlsPolicy` and `ResourceGroupPolicy`
+- `AnyDbConfig`: the complete engine configuration; `validate` turns it into a `ValidatedConfig` that carries the proven `TlsPolicy`
 - `RuntimeMetric`: per-core counters sampled by the daemon `/metrics` endpoint
 
 ## Features

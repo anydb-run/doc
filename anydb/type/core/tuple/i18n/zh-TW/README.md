@@ -46,7 +46,7 @@ fn main() -> Result<(), anydb_tuple::Error> {
 - `encode_row_with_checksum_stream`：按欄位 ID 升序將歸一化的欄位值寫入流式 CRC32，並追加 5 位元組或 9 位元組的結尾，全程不分配中間緩衝區。
 - `RowV2`：解析後按欄位 ID 進行二分搜尋；`get` 與 `is_null` 不會反序列化其他欄位。`verify_checksum_stream` 以流式方式重新計算校驗和，並將其與結尾校驗和比較。
 
-### Comparable Datum
+### 可比較資料值
 
 - `KeyDatum`：`Null`、`Bytea`、`Int`、`Uint`、`Float`、`Decimal`、`Duration`、`Json`、`Vector`、`Min`、`Max`。
 - `encode_key` / `encode_value`：分別產生可比較鍵的編碼與緊縮值的編碼；`encode_key_li` 可連續編碼多個值。

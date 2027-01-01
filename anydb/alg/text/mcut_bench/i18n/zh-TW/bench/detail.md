@@ -1,6 +1,6 @@
 ![mcut 與主流 Rust 分詞庫冷啟動、堆分配與全場景吞吐明細](https://x-0.kdns.fr/lCV2ykMVSeIu7K5qxaXxgWFVs94SZvlpyPo8zrSFkVM)
 
-測試環境：**Apple M2 Max**（`darwin · arm64 · 本機實測 · bench profile (LTO=fat)`），編譯配置 `profile.bench`（`opt-level = 3, lto = "fat", codegen-units = 1`），每次測試預熱 8 輪並自適應校準至 ≥ `350 ms`。
+測試環境：Apple M2 Max（`darwin · arm64 · 本機實測 · bench profile (LTO=fat)`），編譯配置 `profile.bench`（`opt-level = 3, lto = "fat", codegen-units = 1`），每次測試預熱 8 輪並自適應校準至 ≥ `350 ms`。
 
 測試語料：`zh_short` (1026 B)、`zh_doc` (5934 B)、`zht_doc` (2652 B)、`zh_search` (5934 B)、`ja_doc` (2304 B)、`th_doc` (2830 B)、`mixed_doc` (3126 B)。
 

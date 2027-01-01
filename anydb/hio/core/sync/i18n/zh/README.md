@@ -250,7 +250,7 @@ fn main() {
 
 - `Watch<T>`：可直接内嵌而无需 `Rc`；提供 `new`、`version`、`is_closed`、`borrow`、`send`、`send_replace`、`send_modify`、`send_if_modified`、`close` 与 `changed`，并实现 `Default` 与 `Debug`。
 - `WatchTx<T>`：可克隆的发送端，提供 `send`、`send_replace`、`send_modify`、`send_if_modified`、`borrow`、`subscribe`、`is_closed` 与 `close`；最后一个发送端析构时自动关闭通道。
-- `WatchRx<T>`：可克隆的订阅端，跟踪各自已读版本号；提供 `borrow`、`borrow_and_update`、`has_changed`、`mark_unchanged`、`mark_changed`、`changed` 与 `wait_until`。
+- `WatchRx<T>`：可克隆的订阅端，跟踪各自已读版本号；提供 `borrow`、`borrow_and_update`、`has_changed`、`changed` 与 `wait_until`。
 - `WatchRef<'a, T>`：实现 `Deref<Target = T>` 的共享借用守卫，提供 `version` 与 `has_changed`。
 - `WatchChangedFut<'a, T>`：由 `Watch::changed` 与 `WatchRx::changed` 返回的零分配 `!Unpin` Future，完成时返回 `Result<(), WatchClosed>`。
 

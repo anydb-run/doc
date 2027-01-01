@@ -250,7 +250,7 @@ With the `hio_exec` feature enabled, `acquire_timeout(n, dur)`, `acquire_pair_ti
 
 - `Watch<T>`: can be embedded directly without `Rc`; provides `new`, `version`, `is_closed`, `borrow`, `send`, `send_replace`, `send_modify`, `send_if_modified`, `close`, and `changed`, and implements `Default` and `Debug`.
 - `WatchTx<T>`: a cloneable sender providing `send`, `send_replace`, `send_modify`, `send_if_modified`, `borrow`, `subscribe`, `is_closed`, and `close`; the channel is automatically closed when the last sender is dropped.
-- `WatchRx<T>`: a cloneable subscriber that tracks its own read version; provides `borrow`, `borrow_and_update`, `has_changed`, `mark_unchanged`, `mark_changed`, `changed`, and `wait_until`.
+- `WatchRx<T>`: a cloneable subscriber that tracks its own read version; provides `borrow`, `borrow_and_update`, `has_changed`, `changed`, and `wait_until`.
 - `WatchRef<'a, T>`: a shared borrow guard implementing `Deref<Target = T>`, providing `version` and `has_changed`.
 - `WatchChangedFut<'a, T>`: a zero-allocation `!Unpin` Future returned by `Watch::changed` and `WatchRx::changed`, completing with `Result<(), WatchClosed>`.
 

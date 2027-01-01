@@ -8,9 +8,9 @@
 
 啟動階段支援 v3.0 至 v3.2：`CancelRequest` 與 `BackendKeyData` 的金鑰長度會從線上長度解析得出，v3.2 可容納 4 到 256 位元組的金鑰。`PG19_PARAMETER_STATUS` 列出 PG 19 啟動完成後伺服器應回報的標準參數。
 
-## Usage
+## 用法
 
-### Messages and Frames
+### 訊息與封幀
 
 ```rust
 use std::error::Error;
@@ -88,7 +88,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 請參閱 `examples/scram_handshake.rs` 查看完整範例。
 
-## API
+## 介面
 
 ### 啟動與前端
 

@@ -22,6 +22,9 @@
 存储后端与变更流主体都是静态泛型，所有调用单态化，运行期不选择存储变体。`slot_li` 列出控制面与各引擎平面。调用方为每个启用的键空间视图解析一个 `(槽位, 编解码器, 后端)` 三元组，再装配运行时：
 
 ```rust
+use std::rc::Rc;
+
+use anydb_ddl::SafePointSet;
 use anydb_runtime::{CoreClusterRuntime, CoreKeyspaceSet, Result};
 use anydb_spi_kv::KvStore;
 use anydb_spi_type::{KeyspaceCodec, KeyspaceLayout, KeyspaceSlot};
@@ -30,9 +33,10 @@ use anydb_spi_type::{KeyspaceCodec, KeyspaceLayout, KeyspaceSlot};
 fn assemble<B: KvStore + Clone>(
   layout: KeyspaceLayout,
   view_li: impl IntoIterator<Item = (KeyspaceSlot, KeyspaceCodec, B)>,
+  safe_point: Rc<SafePointSet>,
 ) -> Result<CoreClusterRuntime<B>> {
   let keyspace = CoreKeyspaceSet::from_view_li(layout, view_li)?;
-  CoreClusterRuntime::new(7, keyspace)
+  CoreClusterRuntime::from_part(7, keyspace, safe_point)
 }
 ```
 
@@ -42,10 +46,10 @@ fn assemble<B: KvStore + Clone>(
 
 - `CoreKeyspaceSet<B>`：解析后的键空间视图，由 `from_view_li` 从 `(槽位, 编解码器, 后端)` 三元组构建
 - `CoreClusterRuntime<B, S = BackgroundCdcFeed>`：单核的节点内运行时，提供 `node_id()`、`keyspace()`、`catalog()`、`safe_point()`、`tenant_plane()`、`usage_store()`、`open_usage_channel()`、`cancel_hub()`、`cancel_registry()` 与 `delete_keyspace_range()`
-- `CoreClusterRuntime::register_safe_point`：为长任务固定一个键空间水位，返回可续期的句柄
+- `CoreClusterRuntime::register_kv_barrier`：为长任务固定一个键空间水位，返回可续期的句柄
 - `open_sys_meta_cdc` 与 `open_key_range_cdc`：基于静态变更流主体 `S` 为每个键空间打开一条有序变更流
 - `runtime::advance_gc` 与 `runtime::advance_gc_routed`：按存活屏障推进键空间安全点，并清空可回收的 GC 任务
-- `AnyDbConfig`：完整的引擎配置；`validate` 将其转为 `ValidatedConfig`，其中带有已校验的 `TlsPolicy` 与 `ResourceGroupPolicy`
+- `AnyDbConfig`：完整的引擎配置；`validate` 将其转为 `ValidatedConfig`，其中带有已校验的 `TlsPolicy`
 - `RuntimeMetric`：守护进程 `/metrics` 端点采样的每核计数器
 
 ## 特性

@@ -54,7 +54,28 @@ AnyDB 的对象存储与关系数据库共用同一套纠删码底座。本页�
 
   新节点加入集群后，不会自动进入已有对象存储池的 `K+M` 集合，也不会自动触发跨节点分片重平衡或迁移。
 
-  当前 `POST /api/v1/obj/pool/expand` 仅支持本机目录池规格（`LocalPoolSpec`）；`POST /api/v1/obj/pool/drain` 仅将目标池置为 `Draining` 并将写入权重归零（停止接收新写入，老数据在至少 `K` 份分片存活时仍可读取），跨池后台数据迁移尚未接入服务端。
+  `POST /api/v1/obj/pool/expand` 支持本机目录池规格（`LocalPoolSpec`）与跨节点池规格（`ClusterPoolSpec`）。
+
+  `POST /api/v1/obj/pool/drain` 将目标池置为 `Draining` 并将写入权重归零（停止接收新写入，老数据在至少 `K` 份分片存活时仍可读取），同时已接入 Core 0 跨池后台迁移调度器：复用 `PoolRebalancer`，经 `SharedIoBudget` 与 `HealBudget` 在前台业务繁忙时降速让路，通过单主租约避免多节点重复迁移，并将游标与世代号写入检查点支持断点续传；迁完且确认零引用后自动进入 `Decommissioned`。
+
+  迁移进度可通过 `GET /api/v1/obj/pool/rebalance` 查询，返回以下顶层字段：
+
+  - `ok`：请求是否成功。
+  - `active`：是否有活跃排空池且调度器在运行。
+  - `draining_pool_li`：处于 `Draining` 的池编号列表。
+  - `current_pool_id`：最近处理的源池编号。
+  - `migrated_objs`：累计已迁移对象数。
+  - `migrated_bytes`：累计已迁移字节数。
+  - `skipped_objs`：累计跳过对象数。
+  - `conflicts`：累计目标端内容冲突数。
+  - `version_conflicts`：累计源版本冲突数。
+  - `cleaned_up`：累计清理的历史已提交切换记录数。
+  - `decommissioned_pools`：累计已进入 `Decommissioned` 的池数量。
+  - `errors`：累计调度错误数。
+  - `last_error`：最近一次错误信息。
+  - `batch_cnt`：最近检查点累计批次数。
+  - `completed`：最近检查点是否完成扫描。
+  - `stopped`：调度器是否已正常退出。
 
 ## 老节点恢复重新上线
 
@@ -65,6 +86,14 @@ AnyDB 的对象存储与关系数据库共用同一套纠删码底座。本页�
 - 磁盘与池布局校验：
 
   本地盘通过 `catalog/vol_bind.bin`（`2/4` 超级块法定数）绑定 `(vol_kind, cluster_uuid, vol_uuid)`，并配合 `sys/node/vol_owner` 与 `PECL`（`sys/node/pool_layout`）校验精确的 `vol_uuid` 槽位。身份冲突或已被移出的老节点在启动阶段会被纠删码池拒收。
+
+- 降级纠删码冷启动：
+
+  当 `PECL`（`sys/node/pool_layout`）与 `sys/pool/topo/head` 均已存在、每个纠删码集合在线盘数 `>= K` 且 `meta_store` 可达法定数时，允许集群在缺盘状态下启动并继续读写存量对象。
+
+  对于启动时缺失的远端盘，服务端会注入具备自动重连能力的占位 `NodeObjDrive` 并在内存中标为 `CircuitOpen`；远端节点恢复后自动探测并恢复连接，随后触发后台自愈补齐缺失分片。
+
+  首次建池与未完成 `pool_init` 引导时仍要求全盘在线。
 
 - 元数据追平与分片修复：
 
