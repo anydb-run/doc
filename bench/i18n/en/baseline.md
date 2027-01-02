@@ -25,7 +25,7 @@ docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
 cd ../anydb
 CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none \
   cargo build --release -p anydb_srv --bin anydbd
-../anydb/target/release/anydbd -c ../bench/docker/anydb.nt &
+../anydb/target/release/anydbd --conf-dir ../bench/docker/conf/pg &
 
 cd ../bench
 cargo run --release -p anydb_bench --bin ycsb -- \
